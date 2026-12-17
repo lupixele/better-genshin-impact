@@ -11,7 +11,7 @@
     <ui:FluentWindow.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <!-- 通用参数卡片模板属于窗口本身，不依赖打开它的页面资源。 -->
+                <!-- The general parameter card template belongs to the window itself and does not depend on the page resource that opens it. -->
                 <ResourceDictionary Source="/BetterGI;component/View/Controls/PuloniaOneDragonParameterResources.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <Style x:Key="ResinPlanDialogButton" TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
@@ -28,7 +28,7 @@
         </Grid.RowDefinitions>
         <ui:TitleBar Title="{Binding Title, Mode=OneWay}" ShowMinimize="False" ShowMaximize="False" />
 
-        <!-- 子任务设置卡片：与一条龙通用设置卡片一致 -->
+        <!-- Subtask setting card: consistent with the one-stop general setting card -->
         <ScrollViewer Grid.Row="1" Padding="20,4,20,12" VerticalScrollBarVisibility="Auto">
             <StackPanel>
                 <TextBlock Margin="0,0,0,12" Text="{Binding Description, Mode=OneWay}" TextWrapping="Wrap"
@@ -39,7 +39,7 @@
             </StackPanel>
         </ScrollViewer>
 
-        <!-- 底部：校验提示与确认按钮 -->
+        <!-- Bottom: Verification prompt and confirmation button -->
         <Border Grid.Row="2" Padding="20,12" Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -50,9 +50,9 @@
                            Text="{Binding ValidationMessage, Mode=OneWay}"
                            Foreground="{DynamicResource SystemFillColorCautionBrush}" />
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <ui:Button Content="确定" Style="{StaticResource ResinPlanDialogButton}" Appearance="Primary" IsDefault="True"
+                    <ui:Button Content="OK" Style="{StaticResource ResinPlanDialogButton}" Appearance="Primary" IsDefault="True"
                                Click="Confirm_Click" Margin="0,0,8,0" />
-                    <ui:Button Content="取消" Style="{StaticResource ResinPlanDialogButton}" IsCancel="True" Click="Cancel_Click" />
+                    <ui:Button Content="Cancel" Style="{StaticResource ResinPlanDialogButton}" IsCancel="True" Click="Cancel_Click" />
                 </StackPanel>
             </Grid>
         </Border>

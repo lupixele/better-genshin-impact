@@ -1,50 +1,50 @@
-# Pulonia：旧代码重构与迁移
+# Pulonia: Refactoring and Migrating Old Code
 
-[返回总览](README.md) · [用户故事](requirements.md) · [路线图](roadmap.md)
+[Back to Overview](README.md) · [User Stories](requirements.md) · [Roadmap](roadmap.md)
 
-列出必须解耦的现有代码和一次性数据迁移策略。新菜单达到约定替代范围并通过用户验收后，才进入旧菜单切换。
+List existing code that must be decoupled and a one-time data migration strategy. Only after the new menu reaches the agreed replacement range and is accepted by the user can the old menu be switched.
 
-## 原项目需要怎样重构
+## How to reconstruct the original project
 
-| 部分 | 处理方式 |
+| Part | Processing |
 | --- | --- |
-| `ScriptControlViewModel`、`OneDragonFlowViewModel`、旧配置组/一条龙模型 | 新页面和新模型替代，不继续叠加新需求 |
-| `ScriptService.RunMulti`、`TaskRunner` | 保留旧配置组与独立任务的现有执行入口；Pulonia 继续由 `PuloniaTaskService` 执行，不再增加公共执行协调层 |
-| `ISoloTask` 和既有内置任务 | 初期适配成能力，逐项补强类型参数、结果和取消；不能包装 `TaskRunner` 后仍吞掉错误 |
-| `ScriptProject` | 分离资源描述、参数编辑器、脚本执行器；保留引擎与脚本 API 兼容面 |
-| JS `Dispatcher.RunTask`、`Genshin` 等 | 移除 ViewModel 取配置，转向能力注册表和本次上下文；旧名称提供兼容映射 |
-| `TaskContext`、`RunnerContext`、取消令牌 | 删除全局 `CancellationContext`；普通任务和脚本沿调用链显式传递令牌，Pulonia 每次运行继续拥有自己的 CTS；`TaskStopService` 只转发外部停止信号，不提供令牌 |
-| `GameRuntimeService`、输入框架、截图 Provider | 复用；增加租约/所有权与取消衔接，保留已有线程要求 |
-| `TaskTriggerDispatcher` | 保持截图帧实时辅助职责；与定时/热键请求触发器明确分离，支持动作作用域撤销 |
-| 完成日志、锄地统计、断点记录 | 完成记录与节点结果成为依据；旧日志可作历史展示，未经证实不得直接导入为某账户的可靠路线 CD |
-| 全局 `AllConfig` 与各功能设置页 | 设备配置保留，业务参数变成任务参数与共享设置（可存为设置方案，也可“从全局配置创建”方案）；取消页面之间隐式取值 |
-| 仓库与路线/脚本管理 | 保留资源获取和文件格式适配能力，新增任务流程接管查找与添加，专用页面继续负责编辑 |
-| 快捷键与启动命令 | 统一提交请求，取消直接调用页面执行方法的分支 |
-| d-v3 的任务树模型与树表、选择器、记录详情 | 作为新实现参考，按 Pulonia 命名迁入；保留交互，补稳定 ID、参数校验、懒加载和保存边界 |
-| d-v3 的 Converter / Factory / BaseGearTask 树 / Runner 链 | 合并重复转换与调度职责；允许一次构建只读执行树，保留有价值的强类型参数与行为绑定；旧文件迁移单独处理 |
-| d-v3 的 EventBus / HistoryRecorder | UI 进度用轻量通知；关键结果直接等待文件保存，历史写入由 Store 完成 |
-| d-v3 的 Quartz 配置与 Job | 不迁入；转换可表示的日程，其余规则明确列出迁移差异 |
+| `ScriptControlViewModel`, `OneDragonFlowViewModel`, old configuration group/one-stop model | New page and new model replacement, no new requirements will be added |
+| `ScriptService.RunMulti`, `TaskRunner` | Retain the existing execution entries of the old configuration group and independent tasks; Pulonia continues to be executed by `PuloniaTaskService`, and no public execution coordination layer will be added |
+| `ISoloTask` and existing built-in tasks | Initial adaptation to capabilities, strengthening type parameters, results and cancellation item by item; errors still swallowed after wrapping `TaskRunner` |
+| `ScriptProject` | Separate resource description, parameter editor, and script executor; retain engine and script API compatibility |
+| JS `Dispatcher.RunTask`, `Genshin`, etc. | Remove ViewModel configuration, turn to capability registry and this context; old name provides compatible mapping |
+| `TaskContext`, `RunnerContext`, cancel token | Remove global `CancellationContext`; Ordinary tasks and scripts pass tokens explicitly along the call chain, Pulonia continues to have its own CTS for each run; `TaskStopService` Only forwards external stop signals and does not provide tokens |
+| `GameRuntimeService`, input frame, screenshot Provider | Reuse; add lease/ownership and cancel connection, retain existing thread requirements |
+| `TaskTriggerDispatcher` | Maintain real-time auxiliary responsibility for screenshot frames; clearly separated from timed/hotkey request triggers, support action scope undo |
+| Completion logs, hoeing statistics, breakpoint records | Completion records and node results become the basis; old logs can be used for historical display, and cannot be directly imported as a reliable route for an account without verification CD |
+| Global `AllConfig` and each function setting page | The device configuration is retained, and the business parameters become task parameters and shared settings (can be saved as a setting plan, or can be "created from global configuration" plan); cancel the implicit value between pages |
+| Warehouse and route/script management | The resource acquisition and file format adaptation capabilities are retained, the new task process takes over the search and addition, and the dedicated page continues to be responsible for editing |
+| Shortcut keys and startup commands | Submit requests uniformly and cancel the branch that directly calls the page execution method |
+| d-v3's task tree model and tree table, selector, record details | As a new implementation reference, migrate in according to Pulonia naming; retain interactions, add stable ID, parameter verification, lazy loading and save boundaries |
+| d-v3's Converter/Factory/BaseGearTask tree/Runner chain | Merge duplicate conversion and scheduling responsibilities; allow a read-only execution tree to be built once, retaining valuable strongly typed parameters and behavior bindings; old file migration is handled separately |
+| EventBus/HistoryRecorder of d-v3 | Use lightweight notifications for UI progress; key results directly wait for file saving, and history writing is completed by Store |
+| Quartz configuration and Job for d-v3 | No migration; convert representable schedules, remaining rules explicitly list migration differences |
 
-不需要先重写识别、地图匹配、战斗和所有路线算法。真正的前置重构是：显式参数、真实结果、可取消生命周期、状态作用域、输入所有权。
+No need to rewrite recognition, map matching, combat and all routing algorithms first. The real front-end refactoring is: explicit parameters, real results, cancelable lifecycle, state scope, input ownership.
 
-## 旧数据导入
+## Import old data
 
-“放弃旧实现”可以同时保留一次性导入器：把旧配置组转换为 `group` 加具体类型节点，把一条龙转换成新计划，把旧功能设置提取为预设。d-v3 的 `GearTaskDefinitionData / GearTaskData` 按原有 `root_task / children` 直接迁移，补 ID，转换参数字符串和目录类型；不要求重新手工录入。导入器应识别重复名称、旧周期语义、反射方法和无法映射的参数，生成差异报告。
+"Drop the old implementation" can keep the one-time importer at the same time: convert the old configuration group to `group` plus concrete type nodes, convert the train to the new plan, extract the old feature settings into presets. `GearTaskDefinitionData / GearTaskData` of d-v3 is directly migrated according to the original `root_task / children`, supplementing the ID, converting parameter strings and directory types; no manual re-entry is required. The importer should identify duplicate names, old cycle semantics, reflection methods, and unmappable parameters and generate a diff report.
 
-保留原始文件和注释，迁移只写新存储。旧版无法确认账户归属的成功记录只读展示或让用户显式归属，不默认影响新账户的路线 CD。新入口达到功能对等后移除旧菜单，最终执行只有一套引擎。
+The original files and comments are preserved, and the migration only writes to the new storage. The old version cannot confirm the successful record of account ownership by displaying it read-only or allowing users to explicitly attribute it, and does not affect the route CD of new accounts by default. After the new portal reaches functional equivalence, the old menu will be removed, and only one engine will be implemented in the end.
 
-### 已实现的导入器（步骤 9）
+### Implemented Importer (Step 9)
 
-“新一条龙 → 更多 → 导入旧配置”提供旧 JSON 多选、预览、确认写入与可复制的差异报告（写入 `User/Pulonia/imports/<时间>.txt`）。对应实现为 `PuloniaTaskLegacyImporter`，只产生预览、不调用旧执行引擎；验收由用户选择自己实际使用的旧配置，逐项对照原文件、导入结果及真实运行行为，标准见[路线图的验收规则](roadmap.md#验收规则)。原“任务计划”UI 和旧菜单继续保留。从该入口导入生成的计划 `purpose` 标记为 OneDragon；其引用的既有普通计划归属保持 General，不因导入改变。
+"New one-stop → More → Import old configuration" provides old JSON multi-selection, preview, confirmation writing and copyable difference report (write `User/Pulonia/imports/<时间>.txt`). The corresponding implementation is `PuloniaTaskLegacyImporter`, which only generates a preview and does not call the old execution engine; for acceptance, the user selects the old configuration actually used by himself and compares the original files, import results and real running behavior item by item. See [Acceptance Rules for Roadmap](roadmap.md#验收规则) for the standard. The original Task Scheduler UI and old menus remain. The plan `purpose` generated by importing from this entrance is marked as OneDragon; the existing ordinary plan it refers to remains General and will not be changed due to the import.
 
-| 来源 | 已转换 | 需核对的差异 |
+| Source | Converted | Differences to be reconciled |
 | --- | --- | --- |
-| 旧配置组 | Index 顺序、开关、重复分组、JS 设置原始类型、路线/录制资源、Shell 命令；配置组设置转为分组的共享设置，只写与默认值不同的项 | 未启用配置组设置（`Enabled=false`）时改为条件选队，并固定导入时的全局自动战斗与地图追踪条件配置，写进差异报告；按资源区分的 JS 组设置和独立任务组覆盖不再导入；非空旧周期暂时禁用对应节点并报告；旧完成跳过、优先级与断点不迁入 |
-| 旧一条龙 | 显式顺序、同名重复步骤、开关、八类内置步骤及本地配置组引用；隐式战斗配置冻结为任务参数（不再创建预设）；秘境/地脉周配置 | 首领累计上限无法可靠归属时禁用；旧执行标记、成功次数及完成后关机等仅报告 |
-| d-v3 树 | 分组、父子开关与展开状态、可映射 JS/路线/录制/Shell、参数字符串和目录来源 | 任意反射或未知参数保留为禁用 `legacy.unsupported`；Quartz 调度需重建 |
+| Old configuration group | Index sequence, switch, repeated grouping, JS settings original type, route/recording resources, Shell command; configuration group settings are converted to grouped shared settings, only items different from the default value are written | When the configuration group setting (`Enabled=false`) is not enabled, it is changed to conditional team selection, and the global automatic battle and map tracking condition configuration during import is fixed, written into the difference report; JS differentiated by resources Group settings and independent task group overrides are no longer imported; non-empty old cycles temporarily disable corresponding nodes and report; old completion skips, priorities and breakpoints are not migrated |
+| Old one-stop | Explicit sequence, repeated steps with the same name, switches, eight types of built-in steps and local configuration group references; implicit combat configurations are frozen as mission parameters (presets are no longer created); secret realm/ley line configurations | Disabled when the cumulative upper limit of bosses cannot be reliably assigned; old execution marks, number of successes, shutdown after completion, etc. are only reported |
+| d-v3 tree | Grouping, parent-child switch and expansion state, mappable JS/route/recording/shell, parameter string and directory source | Any reflection or unknown parameters are left disabled `legacy.unsupported`; Quartz schedule needs to be rebuilt |
 
-资源指纹使用与新运行一致的 `PuloniaTaskResourceVersionService`，资源缺失时保留任务并禁用。导入不执行任何步骤、不覆盖源文件，也不把旧成功日志写入完成记录。旧一条龙的内置步骤按独立任务参数合同构造强类型参数后写成 `solo.*` 节点（见 [task-contract.md](../task-contract.md) 7.3）；秘境、首领、幽境和地脉花借用的全局配置在导入时复制冻结为预设，战斗策略按名称保存、运行时解析。运行结果按独立任务的结构化结果映射（成功、未核验、部分成功、跳过、失败），差异报告提示旧领取流程结果仍需核验。冻结预设所需的全局 `AllConfig` 由 `PuloniaOneDragonViewModel.ImportLegacyAsync` 从 `ConfigService.Config` 读取后传入导入器（见[总览的已知偏差](README.md#已知偏差)）。
+The resource fingerprint uses `PuloniaTaskResourceVersionService` consistent with the new run, and the task is retained and disabled when the resource is missing. Importing does not perform any steps, does not overwrite the source file, and does not write the old success log to the completion record. The built-in steps of the old dragon are written as `solo.*` nodes after constructing strong type parameters according to independent task parameter contracts (see [task-contract.md](../task-contract.md) 7.3); the global configurations borrowed from secret realms, bosses, secluded realms and leyline flowers are copied and frozen as defaults when imported, and combat strategies are saved by name and analyzed at runtime. The running results are mapped according to the structured results of independent tasks (successful, unverified, partially successful, skipped, failed), and the difference report indicates that the results of the old collection process still need to be verified. The global `AllConfig` required to freeze the preset is passed into the importer after being read from `ConfigService.Config` by `PuloniaOneDragonViewModel.ImportLegacyAsync` (see [Known deviations of overview](README.md#已知偏差)).
 
-## 实例与账户统筹迁移
+## Coordinated migration of instances and accounts
 
-[实例、账户与路线 CD 统筹设计](../instance-account-model.md)已于 2026-11-01 实施，这次改造不迁移旧数据。Pulonia 尚未发版，开发期的旧数据由开发者直接删除后重建。程序读到旧格式的文件时报错（格式版本不支持），提示删除对应文件。详见[统筹设计第 11 节](../instance-account-model.md#11-迁移)。
+[Instances, Accounts and Routes CD Co-ordinated Design](../instance-account-model.md) has been on 2026-11-01. Old data will not be migrated during this transformation. Pulonia has not yet been released, and the old data during the development period will be directly deleted and rebuilt by the developers. When the program reads a file in the old format, an error occurs (the format version is not supported), prompting the user to delete the corresponding file. See [Co-ordinated Design No. Section 11](../instance-account-model.md#11-迁移) for details.

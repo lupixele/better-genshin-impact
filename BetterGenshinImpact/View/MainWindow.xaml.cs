@@ -40,7 +40,7 @@ public partial class MainWindow : FluentWindow, INavigationWindow
 
     public MainWindow(MainWindowViewModel viewModel, INavigationService navigationService, ISnackbarService snackbarService)
     {
-        _logger.LogDebug("主窗体实例化");
+        _logger.LogDebug("Main form instantiation");
         DataContext = ViewModel = viewModel;
 
         InitializeComponent();
@@ -62,7 +62,7 @@ public partial class MainWindow : FluentWindow, INavigationWindow
         if (scrollViewer == null)
             return;
 
-        // 仅显式选择原生滚动的控件退出接管，保留库存表格虚拟化。
+        // Only controls that explicitly select native scrolling exit takeover, leaving the inventory table virtualized.
         if (NativeScrolling.GetIsEnabled(scrollViewer))
             return;
 
@@ -71,7 +71,7 @@ public partial class MainWindow : FluentWindow, INavigationWindow
         if (_currentScrollViewer != scrollViewer)
         {
             _currentScrollViewer = scrollViewer;
-            // 其他页面沿用原有物理滚动，更新布局后再读取像素偏移。
+            // Other pages continue to use the original physical scrolling, and then read the pixel offset after updating the layout.
             if (scrollViewer.CanContentScroll)
             {
                 scrollViewer.CanContentScroll = false;
@@ -88,25 +88,25 @@ public partial class MainWindow : FluentWindow, INavigationWindow
         _targetOffset -= scrollAmount;
         _targetOffset = Math.Max(0, Math.Min(_targetOffset, scrollViewer.ScrollableHeight));
 
-        // 鼠标滚轮 delta 固定为 ±120，触控板 delta 小且变化（通常 < 50）
+        // Mouse wheel delta is fixed at ±120, trackpad delta is small and varies (usually < 50)
         bool isMouseWheel = Math.Abs(delta) >= 100;
 
         if (!isMouseWheel)
         {
-            // 触控板：累积速度用于后续惯性
+            // Trackpad: Accumulated velocity for subsequent inertia
             _isContinuousInput = true;
             _inputVelocity = -scrollAmount * 0.35;
         }
         else
         {
-            // 鼠标滚轮：目标位移已在 _targetOffset 中，无需惯性
+            // Mouse wheel: target displacement is already in _targetOffset, no inertia required
             _isContinuousInput = false;
             _inputVelocity = 0;
         }
         _isInertiaActive = false;
         _lastInputTime = now;
 
-        // 按需订阅：有滚动活动才监听渲染帧
+        // On-demand subscription: only listen to rendering frames when there is scrolling activity
         if (!_isRenderingSubscribed)
         {
             _lastFrameTime = DateTime.Now;
@@ -168,7 +168,7 @@ public partial class MainWindow : FluentWindow, INavigationWindow
 
         if (Math.Abs(diff) < 0.1 && Math.Abs(_inputVelocity) < _minVelocity)
         {
-            // 滚动结束，取消渲染订阅
+            // Scroll ends, cancel rendering subscription
             if (_isRenderingSubscribed)
             {
                 _isRenderingSubscribed = false;
@@ -244,7 +244,7 @@ public partial class MainWindow : FluentWindow, INavigationWindow
     }
 
     /// <summary>
-    /// 托盘图标和提示文本随实例身份（是否显示角标、已连接子实例）变化。
+    /// The tray icon and prompt text change according to the instance identity (whether to display the badge and connected child instances).
     /// </summary>
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -264,7 +264,7 @@ public partial class MainWindow : FluentWindow, INavigationWindow
 
     protected override void OnClosed(EventArgs e)
     {
-        _logger.LogDebug("主窗体退出");
+        _logger.LogDebug("main form exit");
         ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
         _trayIcon?.Dispose();
         _trayIcon = null;

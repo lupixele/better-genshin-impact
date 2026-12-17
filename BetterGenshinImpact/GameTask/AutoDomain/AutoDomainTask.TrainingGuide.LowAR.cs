@@ -13,13 +13,13 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 
 namespace BetterGenshinImpact.GameTask.AutoDomain;
 
-// 低世界等级适配：识别入口布局、校验选中与解锁状态，并选择可用难度。
+// Low world level adaptation: Identify entrance layout, verify selected and unlocked status, and select available difficulty.
 public partial class AutoDomainTask
 {
     private TrainingGuideEntryLayout? _guideEntryLayout;
     private readonly Dictionary<bool, int> _guideDifficultyCaps = new();
 
-    // 识别入口布局，为按材料家族选择可用难度提供行号。
+    // Identifies the portal layout, providing row numbers for selecting available difficulties by material family.
     private async Task<TrainingGuideEntry[]> PrepareGuideEntriesForLowAR(bool allOpen)
     {
         using (var screen = _runtime.CaptureToRectArea())
@@ -43,47 +43,47 @@ public partial class AutoDomainTask
                 var rawRows = rows.Select(r => new { Region = r, Entry = TrainingGuideEntryCatalog.Find(_guideDomainName!, r.Text),
                     CenterY = r.Y + r.Height / 2d }).OrderBy(r => r.CenterY).ToArray();
                 TrainingGuideDiagnostics.LogEntryVerification(groupingId,
-                    $"分组初始化；轮次={attempt + 1}/3；限时全开={allOpen}；画面={capture.Width}x{capture.Height}；原始OCR=" +
-                    string.Join(" | ", rawRows.Select(r => $"[{r.Region.Text}]，区域=({r.Region.X},{r.Region.Y},{r.Region.Width},{r.Region.Height})，中心Y={r.CenterY:F1}，匹配={r.Entry?.Entry ?? "未确认"}")));
-                // 先保留物理标题行，不能先删除名称匹配失败的行再从上方补足三行。
-                var titleRows = rawRows.Where(r => r.Entry != null || r.Region.Text.Contains("秘境")).ToArray();
-                // 同一标题的重复OCR只算一行；冲突或未识别结果交由下方校验拒绝。
+                    $"Group initialization; round ={attempt + 1}/3；限时全开={allOpen};Screen={capture.Width}x{capture.Height};Original OCR=" +
+                    string.Join(" | ", rawRows.Select(r => $"[{r.Region.Text}]，区域=({r.Region.X},{r.Region.Y},{r.Region.Width},{r.Region.Height}), center Y={r.CenterY:F1}, match ={r.Entry?.Entry ?? "Not confirmed"}")));
+                // Keep the physical header row first. You cannot first delete the row whose name fails to match and then add three rows from above.
+                var titleRows = rawRows.Where(r => r.Entry != null || r.Region.Text.Contains("Domain")).ToArray();
+                // Duplicate OCR of the same title will only count as one line; conflicting or unrecognized results will be rejected by the verification below.
                 var physicalRows = titleRows.Where((r, i) => i == 0 ||
                     r.CenterY - titleRows[i - 1].CenterY > 20 * scale).ToArray();
                 var count = allOpen ? 3 : 4;
                 var bottomRows = physicalRows.TakeLast(count).ToArray();
                 TrainingGuideDiagnostics.LogEntryVerification(groupingId,
-                    $"标题OCR数={titleRows.Length}；去重后物理行数={physicalRows.Length}；待核验底部行=" +
-                    string.Join(" | ", bottomRows.Select(r => $"[{r.Region.Text}]@{r.CenterY:F1}=>{r.Entry?.Entry ?? "未确认"}")));
+                    $"Title OCR number={titleRows.Length}; number of physical lines after deduplication={physicalRows.Length}; bottom line to be verified=" +
+                    string.Join(" | ", bottomRows.Select(r => $"[{r.Region.Text}]@{r.CenterY:F1}=>{r.Entry?.Entry ?? "Not confirmed"}")));
                 if (bottomRows.Length != count || bottomRows.Any(r => r.Entry == null) ||
                     bottomRows.Zip(bottomRows.Skip(1), (a, b) => b.CenterY - a.CenterY)
                         .Any(gap => gap < 90 * scale || gap > 130 * scale))
-                    throw new InvalidOperationException("底部连续入口缺行、行距异常或名称未确认，不能用上方入口补位");
-                // 即使整条标题漏读，也不能将其上方一组误当成列表末尾。
-                if (rawRows.Any(r => r.Region.Text.Contains("推荐") && r.Region.Text.Contains("等级") &&
+                    throw new InvalidOperationException("The continuous entry at the bottom is missing a line, the line spacing is abnormal, or the name is not confirmed, and the top entry cannot be used to fill the space.");
+                // Even if the entire title is missed, the group above it cannot be mistaken for the end of the list.
+                if (rawRows.Any(r => r.Region.Text.Contains("Recommended") && r.Region.Text.Contains("grade") &&
                     r.CenterY > bottomRows[^1].CenterY + 90 * scale))
-                    throw new InvalidOperationException("最后标题下方仍存在其他入口说明，疑似末行标题漏读");
+                    throw new InvalidOperationException("There are still other entrance instructions below the last title, and it is suspected that the last line of title has been missed.");
                 var namedRows = physicalRows.Where(r => r.Entry != null).ToArray();
-                // 普通开放仅四行，必须完整识别，避免将漏读末行后的 III 当成 IV。
+                // There are only four lines in the normal opening, which must be completely identified to avoid missing the III after the last line as IV.
                 if (!allOpen && (namedRows.Length != 4 || namedRows.Select(r => r.Entry).Distinct().Count() != 1 ||
                     namedRows.Any(r => r.Region.Y <= capture.Height * .12 ||
                         r.Region.Y + r.Region.Height >= capture.Height * .96)))
-                    throw new InvalidOperationException("普通开放未确认完整的四个同名入口");
+                    throw new InvalidOperationException("Four unconfirmed and complete entrances with the same name are generally open.");
                 _guideEntryLayout = new TrainingGuideEntryLayout(namedRows.Select(r =>
                     new TrainingGuideEntryLayout.Row(r.Entry!, r.Region.Y + r.Region.Height / 2d)).ToArray(),
                     allOpen ? 3 : 1, capture.Height / 1080d);
                 candidates = _guideEntryLayout.Group;
-                TrainingGuideDiagnostics.Detail("培养入口分组：每组 {Count} 行，底部为 IV，行距 {Pitch:F1}；名称顺序 {Names}；罗马数字不参与定位",
+                TrainingGuideDiagnostics.Detail("Training entrance grouping: {Count} rows for each group, IV at the bottom, line spacing {Pitch:F1}; name order {Names}; Roman numerals do not participate in positioning",
                     candidates.Length, _guideEntryLayout.Pitch, string.Join("、", candidates.Select(e => e.Entry)));
                 if (!allOpen && attempt == 0)
-                    TrainingGuideDiagnostics.Detail("培养入口：普通开放四行完整可见，跳过滚动，直接按位置选择难度");
+                    TrainingGuideDiagnostics.Detail("Training entrance: All four rows are fully visible in normal open mode. Skip scrolling and select difficulty directly by location.");
                 break;
             }
             catch (InvalidOperationException e)
             {
                 TrainingGuideDiagnostics.Save(capture.SrcMat, "failed-screen", groupingId);
                 TrainingGuideDiagnostics.LogEntryVerification(groupingId,
-                    $"分组失败；原因={e.Message}；后续={(attempt == 2 ? "停止" : !allOpen && attempt == 0 ? "滚到底后复查" : "原地等待后复查")}");
+                    $"Grouping failed; reason ={e.Message};Follow-up={(attempt == 2 ? "Stop" : !allOpen && attempt == 0 ? "Check again after scrolling to the bottom" : "Wait and review later")}");
                 if (attempt == 2) throw;
             }
             finally { foreach (var row in rows) row.Dispose(); }
@@ -94,7 +94,7 @@ public partial class AutoDomainTask
 
     private sealed record GuideEntryClick(string Text, double CenterY, int Width, int Height, int Index);
 
-    // 列表到底后按同一家族逐级查找；不能把相邻的其他家族入口当作低一级。
+    // After the list reaches the bottom, search by the same family level by level; other adjacent family entries cannot be regarded as lower levels.
     private async Task<int> SelectGuideEntryForLowAR(TrainingGuideEntry entry, int difficulty)
     {
         for (; difficulty >= 1; difficulty--)
@@ -114,7 +114,7 @@ public partial class AutoDomainTask
                 var titleDetails = string.Empty;
                 try
                 {
-                    var entryRows = titles.Where(r => r.Text.Contains("秘境")).Select(r => new
+                    var entryRows = titles.Where(r => r.Text.Contains("Domain")).Select(r => new
                     {
                         Row = r,
                         NameMatches = TrainingGuideEntryCatalog.Find(entry.Domain, r.Text) == entry,
@@ -134,40 +134,40 @@ public partial class AutoDomainTask
                         layout.IsTarget(new TrainingGuideEntryLayout.Row(entry,
                             selectedRows[0].Row.Y + selectedRows[0].Row.Height / 2d), clicked.Index);
                     titleDetails = string.Join(" | ", entryRows.Select(r =>
-                            $"原文=[{r.Row.Text}]，位置=({r.Row.X},{r.Row.Y},{r.Row.Width},{r.Row.Height})，名称匹配={r.NameMatches}，解析难度={r.Difficulty}，高亮比例={r.HighlightRatio:F4}"));
+                            $"原文=[{r.Row.Text}]，位置=({r.Row.X},{r.Row.Y},{r.Row.Width},{r.Row.Height}), name match ={r.NameMatches}, parsing difficulty ={r.Difficulty}, highlight ratio ={r.HighlightRatio:F4}"));
                 }
                 finally { foreach (var title in titles) title.Dispose(); }
                 using var button = screen.Find(RecognitionObject.Ocr(screen.Width * .48, screen.Height * .80, screen.Width * .5, screen.Height * .18));
                 var text = TrainingGuideMaterialCatalog.Normalize(button.Text);
                 if (selectionConfirmed)
                 {
-                    if (text.Contains("冒险等阶") && text.Contains("解锁")) unlocked = false;
+                    if (text.Contains("adventure level") && text.Contains("Unlock")) unlocked = false;
                     else if (text.Contains(singlePlayerChallengeString)) unlocked = true;
                 }
                 if (TrainingGuideDiagnostics.Enabled)
                 {
                     var captureId = $"entry-check-{captureStartedAt:yyyyMMdd-HHmmss-fff}-{Guid.NewGuid():N}";
-                    var message = $"目标={entry.Domain}/{entry.Entry}；目标难度={difficulty}；验证轮次={attempt + 1}/3；截图开始={captureStartedAt:O}；点击方法返回后耗时={elapsedBeforeCapture:F0}ms（方法内已等待700ms）；画面={screen.Width}x{screen.Height}；左侧OCR区域=(0%,12%,47%,84%)；入口行=[{titleDetails}]；点击前原文=[{clicked.Text}]；点击前中心Y={clicked.CenterY:F1}；匹配行数={stableAnchors}；整体位移={_guideEntryLayout!.LastShift:F1}；底部起行号={clicked.Index}；列表位置稳定={layoutStable}；确认难度依据=底部IV分组及行序；高亮阈值={TrainingGuideEntrySelection.MinimumHighlightRatio:F2}；目标行选中确认={selectionConfirmed}；按钮OCR区域=(48%,80%,50%,18%)；按钮原文=[{button.Text}]；按钮标准化=[{text}]；包含冒险等阶={text.Contains("冒险等阶")}；包含解锁={text.Contains("解锁")}；挑战匹配词=[{singlePlayerChallengeString}]；包含挑战={text.Contains(singlePlayerChallengeString)}；结果={(unlocked == true ? "已解锁" : unlocked == false ? "未解锁" : "未确认")}";
+                    var message = $"target ={entry.Domain}/{entry.Entry};Target difficulty ={difficulty};Verification round={attempt + 1}/3；截图开始={captureStartedAt:O}; Time consuming after clicking method returns={elapsedBeforeCapture:F0}ms (700ms has been waited in the method); screen ={screen.Width}x{screen.Height}；左侧OCR区域=(0%,12%,47%,84%)；入口行=[{titleDetails}]；点击前原文=[{clicked.Text}]；点击前中心Y={clicked.CenterY:F1};Number of matching lines={stableAnchors};Overall displacement ={_guideEntryLayout!.LastShift:F1}; Bottom line number ={clicked.Index}; List position is stable ={layoutStable}; Confirm difficulty basis = bottom IV grouping and row order; highlight threshold ={TrainingGuideEntrySelection.MinimumHighlightRatio:F2}; Target row selected and confirmed ={selectionConfirmed}；按钮OCR区域=(48%,80%,50%,18%)；按钮原文=[{button.Text}]；按钮标准化=[{text}]；包含冒险等阶={text.Contains("adventure level")};contains unlock={text.Contains("Unlock")}；挑战匹配词=[{singlePlayerChallengeString}]；包含挑战={text.Contains(singlePlayerChallengeString)};result={(unlocked == true ? "Unlocked" : unlocked == false ? "Not unlocked" : "Not confirmed")}";
                     TrainingGuideDiagnostics.LogEntryVerification(captureId, message);
                     TrainingGuideDiagnostics.Save(screen.SrcMat, "screen", captureId);
                 }
                 if (unlocked != null) break;
                 if (!layoutStable && attempt < 2)
-                    Logger.LogWarning("培养入口排列暂未确认：{Entry} 难度 {Difficulty}，等待稳定后复查",
+                    Logger.LogWarning("The arrangement of the training entrance has not yet been confirmed: {Entry} Difficulty {Difficulty}, waiting for review after stabilization",
                         entry.Entry, difficulty);
                 await _runtime.Delay(400, _ct);
             }
             if (unlocked == true) return difficulty;
-            if (unlocked == null) throw new InvalidOperationException($"{entry.Entry}：未确认选中难度或挑战按钮，不能将识别失败当作未解锁");
+            if (unlocked == null) throw new InvalidOperationException($"{entry.Entry}: The selected difficulty or challenge button has not been confirmed, and the recognition failure cannot be regarded as not unlocked.");
             _guideDifficultyCaps[entry.IsWeapon] = difficulty - 1;
-            Logger.LogInformation("培养计划：{Entry} 难度 {Difficulty} 未解锁，同类材料后续从低一级检查", entry.Entry, difficulty);
+            Logger.LogInformation("Training plan: {Entry} Difficulty {Difficulty} Not unlocked, similar materials will be checked from a lower level later", entry.Entry, difficulty);
         }
-        throw new InvalidOperationException($"{entry.Entry}：所有难度均未解锁，停止培养规划");
+        throw new InvalidOperationException($"{entry.Entry}: All difficulties have not been unlocked, and the training plan has been stopped.");
     }
 
     private async Task<GuideEntryClick> ClickGuideEntryForLowAR(TrainingGuideEntry entry, int difficulty)
     {
-        var layout = _guideEntryLayout ?? throw new InvalidOperationException("尚未建立入口分组");
+        var layout = _guideEntryLayout ?? throw new InvalidOperationException("Entry group has not been established yet");
         var targetIndex = layout.Index(entry, difficulty);
         var failedFrames = 0;
         var missingTargetFrames = 0;
@@ -185,7 +185,7 @@ public partial class AutoDomainTask
                         r.Entry!, r.Region.Y + r.Region.Height / 2d)).ToArray(), afterUpwardScroll))
                 {
                     if (++failedFrames >= 3)
-                        throw new InvalidOperationException("入口排列或位移不明确，停止以避免误选难度");
+                        throw new InvalidOperationException("Entrance arrangement or displacement is unclear, stop to avoid mis-selection difficulty");
                 }
                 else
                 {
@@ -198,18 +198,18 @@ public partial class AutoDomainTask
                     {
                         var clicked = new GuideEntryClick(target.Region.Text,
                             target.Region.Y + target.Region.Height / 2d, screen.Width, screen.Height, targetIndex);
-                        TrainingGuideDiagnostics.Detail("培养入口顺序定位：{Entry} 难度 {Difficulty}，底部起行号 {Index}，中心Y {Y:F1}，整体位移 {Shift:F1}",
+                        TrainingGuideDiagnostics.Detail("Sequential positioning of the cultivation entrance: {Entry} Difficulty {Difficulty}, Bottom starting line number {Index}, Center Y {Y:F1}, Overall displacement {Shift:F1}",
                             entry.Entry, difficulty, targetIndex, clicked.CenterY, layout.LastShift);
                         target.Region.Click();
                         await _runtime.Delay(700, _ct);
                         return clicked;
                     }
                     var y = layout.Y(targetIndex);
-                    // 可见范围内漏读时原地重试，不能通过滚动猜测难度。
+                    // If you miss a read within the visible range, try again in place. You cannot guess the difficulty by scrolling.
                     if (y < screen.Height * .17) direction = 1;
                     else if (y > screen.Height * .92) direction = -1;
                     else if (++missingTargetFrames >= 3)
-                        throw new InvalidOperationException($"{entry.Entry} 难度 {difficulty}：目标位置可见，但原地复查三次仍未确认可点击入口，停止查找");
+                        throw new InvalidOperationException($"{entry.Entry} Difficulty {difficulty}: The target location is visible, but if it is still not confirmed after checking three times in situ, click on the entrance to stop searching.");
                 }
             }
             finally { foreach (var row in rows) row.Dispose(); }
@@ -217,7 +217,7 @@ public partial class AutoDomainTask
             {
                 missingTargetFrames = 0;
                 _runtime.GameRegion1080PPosMove((int)(screen.Width * .25), (int)(screen.Height * .5));
-                // 普通开放的入口同名，每次只滚一格，保持小幅位移跟踪；全开模式可按名称周期对齐。
+                // Normally open entrances have the same name and only roll one space at a time to maintain small displacement tracking; fully open modes can be aligned according to the name cycle.
                 var scrollCount = direction > 0 && layout.Group.Length > 1 ? 5 : 1;
                 for (var step = 0; step < scrollCount; step++)
                 {
@@ -225,15 +225,15 @@ public partial class AutoDomainTask
                     await _runtime.Delay(60, _ct);
                 }
                 afterUpwardScroll = direction > 0 && scrollCount > 1;
-                TrainingGuideDiagnostics.Detail("培养入口查找：滚动方向 {Direction}，本次 {Count} 格，等待后重新确认入口排列",
-                    direction > 0 ? "向上" : "向下", scrollCount);
+                TrainingGuideDiagnostics.Detail("Training entrance search: scrolling direction {Direction}, this time {Count} grid, wait and re-confirm the entrance arrangement",
+                    direction > 0 ? "up" : "down", scrollCount);
             }
             await _runtime.Delay(500, _ct);
         }
-        throw new InvalidOperationException($"未找到 {entry.Entry} 难度 {difficulty}，停止以避免选择其他材料家族");
+        throw new InvalidOperationException($"Not found {entry.Entry} Difficulty {difficulty}, stopped to avoid selecting other material families");
     }
 
-    /// <summary>从底部 IV 组建立行号；普通开放按小幅位移跟踪，全开时按入口名称周期对齐。</summary>
+    /// <summary>Create the row number from the bottom IV group; normal opening is tracked by small displacement, and fully open is aligned by the entrance name cycle. </summary>
     private sealed class TrainingGuideEntryLayout
     {
         internal sealed record Row(TrainingGuideEntry Entry, double Y);
@@ -248,24 +248,24 @@ public partial class AutoDomainTask
         {
             rows = rows.OrderBy(r => r.Y).ToArray();
             if (rows.Length < Math.Max(3, groupSize))
-                throw new InvalidOperationException("底部入口不足，无法建立难度分组");
+                throw new InvalidOperationException("Insufficient entrances at the bottom to create difficulty groups");
             _tolerance = 12 * scale;
             var gaps = rows.Zip(rows.Skip(1), (a, b) => b.Y - a.Y)
                 .Where(g => g >= 90 * scale && g <= 130 * scale).OrderBy(g => g).ToArray();
-            if (gaps.Length < 2) throw new InvalidOperationException("入口行距未确认，停止建立难度分组");
+            if (gaps.Length < 2) throw new InvalidOperationException("Entry line spacing is not confirmed, stop creating difficulty groups");
             Pitch = gaps[gaps.Length / 2];
             Group = rows.TakeLast(groupSize).Select(r => r.Entry).ToArray();
             if (Group.Distinct().Count() != groupSize)
-                throw new InvalidOperationException("底部入口组名称重复，停止建立难度分组");
+                throw new InvalidOperationException("The entry group name at the bottom is duplicated, stop creating difficulty groups.");
             BottomY = rows[^1].Y;
-            if (!TryUpdate(rows)) throw new InvalidOperationException("底部入口排列不符合难度分组，停止规划");
+            if (!TryUpdate(rows)) throw new InvalidOperationException("The bottom entrance arrangement does not conform to the difficulty grouping, so planning is stopped.");
         }
 
         public int Index(TrainingGuideEntry entry, int difficulty)
         {
             var member = Array.IndexOf(Group, entry);
             if (member < 0 || difficulty is < 1 or > 4)
-                throw new InvalidOperationException("目标不属于当前入口分组");
+                throw new InvalidOperationException("The target does not belong to the current entry group");
             return (4 - difficulty) * Group.Length + Group.Length - 1 - member;
         }
 
@@ -280,8 +280,8 @@ public partial class AutoDomainTask
         {
             if (afterUpwardScroll && Group.Length > 1)
                 return TryUpdateAfterUpwardScroll(rows);
-            // 位移限制在半行以内，防止普通开放时同名的邻级被当成原行。
-            // 调用方每次只滚一格，并在下一次滚动前重新截图确认。
+            // The displacement is limited to half a row to prevent adjacent levels with the same name from being regarded as the original row during normal opening.
+            // The caller only scrolls one space at a time and takes a screenshot again to confirm before the next scroll.
             var shifts = new List<double>();
             foreach (var row in rows)
             {
@@ -306,8 +306,8 @@ public partial class AutoDomainTask
         private bool TryUpdateAfterUpwardScroll(IReadOnlyList<Row> rows)
         {
             if (rows.Count < 2) return false;
-            // 向上五格会跨行；按三种名称的周期对齐，允许正向移动但不跨完整同名周期。
-            // 多个对齐结果或超过范围时拒绝，不能将五格直接当作五行。
+            // Five spaces upward will cross rows; aligned by the three named cycles, allowing forward movement but not across a complete cycle of the same name.
+            // Reject if there are multiple alignment results or exceed the range. Five grids cannot be directly regarded as five lines.
             var candidates = new List<double>();
             for (var index = 0; index < Group.Length * 4; index++)
             {
@@ -330,15 +330,15 @@ public partial class AutoDomainTask
         }
     }
 
-    /// <summary>检查左侧入口标题所在行的浅色选中背景；不使用锁图标判断选中。</summary>
+    /// <summary> Check the light selected background of the row with the portal title on the left; do not use the lock icon to determine selection. </summary>
     private static class TrainingGuideEntrySelection
     {
         public const double MinimumHighlightRatio = .8;
 
         public static double HighlightRatio(Mat screen, int titleY, int titleHeight)
         {
-            // 取列表右侧、与标题同高的空白区域，避开文字、锁和左侧悬浮日志。
-            // 必须由当前截图的 OCR 提供位置，不能复用滚动前的坐标。
+            // Take the blank area on the right side of the list and at the same height as the title, avoiding text, locks, and floating logs on the left.
+            // The position must be provided by the OCR of the current screenshot, and the coordinates before scrolling cannot be reused.
             var left = (int)(screen.Width * .32);
             var right = (int)(screen.Width * .43);
             if (titleHeight <= 0 || titleY < screen.Height * .12 ||
@@ -358,7 +358,7 @@ public partial class AutoDomainTask
                 var pixel = bgr.At<Vec3b>(y, x);
                 var minimum = Math.Min(pixel.Item0, Math.Min(pixel.Item1, pixel.Item2));
                 var maximum = Math.Max(pixel.Item0, Math.Max(pixel.Item1, pixel.Item2));
-                // 米白色高亮；普通深蓝底和黄色悬停边框不能满足大面积浅色条件。
+                // Off-white highlights; ordinary dark blue background and yellow hovering border cannot meet the conditions for large areas of light color.
                 if (minimum >= 170 && maximum - minimum <= 75 && pixel.Item2 + 10 >= pixel.Item0)
                     highlighted++;
             }

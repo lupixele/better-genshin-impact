@@ -3,8 +3,8 @@ namespace BetterGenshinImpact.Core.Mask;
 public static class MaskWindowDrawingConversions
 {
     /// <summary>
-    /// 捕获像素坐标系下的 OpenCV 矩形转换为遮罩窗口绘制矩形。
-    /// 只能用于坐标已经是整个游戏捕获区域的矩形；子区域内的坐标请用 Region.ToMaskWindowDrawingRect
+    /// Captures an OpenCV rectangle in pixel coordinates and converts it to a mask window drawing rectangle.
+    /// It can only be used for rectangles whose coordinates are already in the entire game capture area; please use Region.ToMaskWindowDrawingRect for coordinates within a sub-area.
     /// </summary>
     public static MaskWindowDrawingRect ToMaskWindowDrawingRect(this OpenCvSharp.Rect rect, System.Drawing.Pen? pen = null)
     {

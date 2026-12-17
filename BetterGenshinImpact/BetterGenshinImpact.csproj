@@ -38,7 +38,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<!-- 云原神网页版输入 SDK，由 WebView2InputBridge.InstallAsync 读取并注入页面 -->
+		<!-- Cloud Genshin web input SDK; read and injected into the page by WebView2InputBridge.InstallAsync -->
 		<None Remove="Resources\JavaScript\ys-input-inject.js" />
 		<EmbeddedResource Include="Resources\JavaScript\ys-input-inject.js" LogicalName="BetterGenshinImpact.Resources.JavaScript.ys-input-inject.js" />
 		<!-- 悬浮小窗播放桥：B 站适配与通用播放桥，由 GuidePlayerBridge 按顺序注入页面 -->
@@ -97,7 +97,7 @@
 		<PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4258.31" />
 		<PackageReference Include="MimeKit" Version="4.16.0" />
 		<PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
-		<!-- QuestVoice 原神配音：沿用已验证的图像预处理与共享模式音频输出。 -->
+		<!-- QuestVoice Genshin voice: uses the verified image preprocessing and shared-mode audio output. -->
 		<PackageReference Include="SkiaSharp" Version="3.119.4" />
 		<PackageReference Include="NAudio" Version="2.2.1" />
 		<PackageReference Include="OpenccNetLib" Version="1.7.0" />

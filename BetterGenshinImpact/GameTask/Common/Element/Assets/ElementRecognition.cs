@@ -20,7 +20,7 @@ public static class ElementRecognition
     }
 
     /// <summary>
-    /// 按运行环境的画面尺寸获取识别对象。手头有整帧截图时优先使用 <see cref="Get(string, Region)"/>
+    /// Obtain the recognition object according to the screen size of the running environment. Use it first when you have a full frame screenshot on hand <see cref="Get(string, Region)"/>
     /// </summary>
     public static RecognitionObject Get(string objectName, ISystemInfo systemInfo)
     {
@@ -28,9 +28,9 @@ public static class ElementRecognition
     }
 
     /// <summary>
-    /// 聊天界面左上角的返回按钮。素材尺寸按截图帧推导
+    /// The back button in the upper left corner of the chat interface. Material size is derived based on screenshot frame
     /// </summary>
-    /// <param name="region">截图区域，用于推导截图帧的尺寸</param>
+    /// <param name="region">Screenshot area, used to derive the size of the screenshot frame</param>
     public static RecognitionObject GetChatBackButton(Region region)
     {
         var assetScale = region.GetAssetScale();

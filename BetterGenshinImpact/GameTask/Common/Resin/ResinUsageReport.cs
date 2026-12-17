@@ -1,26 +1,26 @@
 namespace BetterGenshinImpact.GameTask.Common.Resin;
 
-/// <summary>一次运行的树脂使用报告，不包含任务结果种类或游戏操作。</summary>
+/// <summary>Resin usage report for one run, does not include mission result types or game operations. </summary>
 public sealed class ResinUsageReport
 {
-    /// <summary>本次使用方式。</summary>
+    /// <summary>How to use this time. </summary>
     public ResinUsageMode Mode { get; set; }
 
-    /// <summary>成功领奖次数。</summary>
+    /// <summary>The number of times you successfully claimed the prize. </summary>
     public int ClaimCount { get; set; }
 
-    /// <summary>目标次数：指定次数为总目标，分别指定为各类之和，耗尽为 null。</summary>
+    /// <summary>Target times: Specify the number of times as the total target, respectively specify as the sum of each type, and exhaustion is null. </summary>
     public int? TargetCount { get; set; }
 
-    /// <summary>分别指定时各类目标的快照，供输出“原粹 3/4”等文案；其他方式为 null。</summary>
+    /// <summary>Specify snapshots of various targets respectively, for outputting copywriting such as "Original 3/4"; other methods are null. </summary>
     public ResinKindValues<int>? TargetCounts { get; set; }
 
-    /// <summary>各类树脂用于领奖的次数；首领只有原粹。</summary>
+    /// <summary>The number of times each type of resin is used to receive rewards; the leader only has the original essence. </summary>
     public ResinKindValues<int> Claims { get; set; } = new();
 
-    /// <summary>消耗量：原粹为点数，其余为个数；战前补充只计入这里，不计入领奖次数。</summary>
+    /// <summary>Consumption: The original points are points, and the rest are numbers; replenishment before the war is only counted here, not the number of times you receive the prize. </summary>
     public ResinKindValues<int> Consumed { get; set; } = new();
 
-    /// <summary>结束原因。</summary>
+    /// <summary>End reason. </summary>
     public ResinStopReason StopReason { get; set; }
 }

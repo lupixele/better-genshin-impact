@@ -6,43 +6,43 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// 保存当前进程内复制的 Pulonia 子树、复制时的有效参数和子树外层的有效共享设置，用于跨计划粘贴。
+/// Saves the Pulonia subtree copied within the current process, the valid parameters at the time of copying, and the valid sharing settings for the subtree's outer layer, for cross-schedule pasting.
 /// </summary>
 public sealed class PuloniaTaskClipboardService
 {
     /// <summary>
-    /// 保留原节点 ID 的剪贴板副本，仅用于关联复制时的有效参数。
+    /// Keeps a clipboard copy of the original node ID, only used to associate valid parameters when copying.
     /// </summary>
     private PuloniaTask? _sourceSubtree;
 
     /// <summary>
-    /// 以原节点 ID 为键的叶子有效参数副本。
+    /// A copy of the leaf's valid parameters keyed by the original node ID.
     /// </summary>
     private IReadOnlyDictionary<string, JObject> _effectiveParametersByTaskId =
         new Dictionary<string, JObject>(StringComparer.Ordinal);
 
     /// <summary>
-    /// 复制时子树外层的有效共享设置：设置项 ID 到值。
+    /// Effective shared settings for the subtree outer layer when copying: Set item ID to value.
     /// </summary>
     private JObject _outerSettings = new();
 
     /// <summary>
-    /// 复制来源计划的用户可见名称。
+    /// The user-visible name of the plan to copy from.
     /// </summary>
     public string? SourcePlanName { get; private set; }
 
     /// <summary>
-    /// 当前是否存在可粘贴的子树。
+    /// Whether a pastable subtree currently exists.
     /// </summary>
     public bool HasContent => _sourceSubtree is not null;
 
     /// <summary>
-    /// 用独立副本替换剪贴板内容，避免后续编辑污染已复制内容。
+    /// Replace the clipboard contents with an independent copy to prevent subsequent edits from contaminating the copied content.
     /// </summary>
-    /// <param name="sourcePlanName">来源计划名称。</param>
-    /// <param name="subtree">复制的子树。</param>
-    /// <param name="effectiveParametersByTaskId">复制时每个叶子的有效参数。</param>
-    /// <param name="outerSettings">复制时子树外层的有效共享设置。</param>
+    /// <param name="sourcePlanName">Source plan name. </param>
+    /// <param name="subtree">The copied subtree. </param>
+    /// <param name="effectiveParametersByTaskId">Valid parameters for each leaf when copying. </param>
+    /// <param name="outerSettings">The effective sharing settings for the outer layer of the subtree when copying. </param>
     public void Set(string sourcePlanName, PuloniaTask subtree,
         IReadOnlyDictionary<string, JObject> effectiveParametersByTaskId, JObject outerSettings)
     {
@@ -60,7 +60,7 @@ public sealed class PuloniaTaskClipboardService
     }
 
     /// <summary>
-    /// 建立一次粘贴所需的原 ID 副本、新 ID 副本、有效参数副本和外层共享设置副本。
+    /// Create a copy of the original ID, a copy of the new ID, a copy of the valid parameters, and a copy of the outer shared settings required for a paste.
     /// </summary>
     public bool TryCreatePaste(out PuloniaTask? sourceSubtree, out PuloniaTask? pastedSubtree,
         out IReadOnlyDictionary<string, JObject> effectiveParametersByTaskId, out JObject outerSettings)
@@ -85,7 +85,7 @@ public sealed class PuloniaTaskClipboardService
     }
 
     /// <summary>
-    /// 通过临时计划复用正式 JSON 合同，深复制子树但保留稳定 ID。
+    /// Reuse formal JSON contracts via ad hoc plans, deep copying subtrees but retaining stable IDs.
     /// </summary>
     private static PuloniaTask ClonePreservingIds(PuloniaTask subtree)
     {

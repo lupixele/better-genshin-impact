@@ -1,4 +1,4 @@
-﻿// <copyright file="ClipboardInterceptor.cs" company="BetterGenshinImpact">
+// <copyright file="ClipboardInterceptor.cs" company="BetterGenshinImpact">
 // Part of the BetterGenshinImpact (GPL-3.0) - https://github.com/babalae/better-genshin-impact
 // 
 // Original Source:
@@ -225,7 +225,7 @@ namespace BetterGenshinImpact.View.Behavior
             }
             ;
 
-            // 获取选中单元格内容，拼成制表符分隔的文本
+            // Get the contents of the selected cell and spell it into tab-delimited text
             var selectedCells = dg.SelectedCells;
             if (selectedCells == null || selectedCells.Count == 0)
             {

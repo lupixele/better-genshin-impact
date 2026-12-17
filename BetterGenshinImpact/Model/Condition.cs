@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.ObjectModel;
 using System.Text.Json.Serialization;
 
@@ -7,16 +7,16 @@ namespace BetterGenshinImpact.Model;
 public partial class Condition : ObservableObject
 {
     [ObservableProperty]
-    private string? _subject;// 主体
+    private string? _subject;// main body
 
     [ObservableProperty]
-    private string _predicate = "包含"; // 谓语
+    private string _predicate = "Include"; // predicate
 
     [ObservableProperty]
-    private ObservableCollection<string> _object = []; // 宾语
+    private ObservableCollection<string> _object = []; // object
 
     [ObservableProperty]
-    private string? _result; // 条件结果
+    private string? _result; // condition result
 
     [JsonIgnore]
     public ConditionDefinition Definition => string.IsNullOrEmpty(Subject) ? new ConditionDefinition() : ConditionDefinitions.Definitions[Subject];
@@ -24,7 +24,7 @@ public partial class Condition : ObservableObject
     partial void OnSubjectChanged(string? value)
     {
         Object?.Clear();
-        // 通知 Definition 属性的变化
+        // Notify changes to Definition properties
         OnPropertyChanged(nameof(Definition));
     }
 }

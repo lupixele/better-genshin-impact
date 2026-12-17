@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.GameTask.AutoPathing.Model.Enum;
+using BetterGenshinImpact.GameTask.AutoPathing.Model.Enum;
 using System;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
@@ -18,29 +18,29 @@ public class PathingTaskInfo
     public string? Version { get; set; }
 
     /// <summary>
-    /// 制作时 BetterGI 的版本，用于兼容性检查
+    /// The version of BetterGI at the time of production, used for compatibility checking
     /// </summary>
     public string? BgiVersion { get; set; }
 
     /// <summary>
-    /// 任务类型
+    /// Task type
     /// <see cref="PathingTaskType"/>
     /// </summary>
     public string Type { get; set; } = string.Empty;
     
     /// <summary>
-    /// 排序
-    /// 同个文件夹下的任务会根据 Order 排序进入调度器
+    /// sort
+    /// Tasks in the same folder will be sorted into the scheduler according to Order
     /// </summary>
     public int Order { get; set; } = 0;
     
     /// <summary>
-    /// 标签，用于展示
+    /// label for display
     /// </summary>
     public string[] Tags { get; set; } = [];
 
     /// <summary>
-    /// 区分怪物拾取
+    /// Differentiate monster pickups
     /// </summary>
     public bool EnableMonsterLootSplit { get; set; } = false;
 
@@ -48,15 +48,15 @@ public class PathingTaskInfo
     public string TypeDesc => PathingTaskType.GetMsgByCode(Type);
     
     /// <summary>
-    /// 地图名称
+    /// Map name
     /// </summary>
     public string MapName { get; set; } = nameof(MapTypes.Teyvat);
     
     /// <summary>
-    /// 默认的地图匹配方式
-    /// SIFT 老的匹配方式
-    /// TemplateMatch 支持分层地图
-    /// 数据类由 JSON 反序列化创建，没有创建方传入配置，默认值暂时读配置根（见 task-context-removal.md 第 5 节）
+    /// Default map matching method
+    /// SIFT old matching method
+    /// TemplateMatch supports layered maps
+    /// The data class is created by JSON deserialization, no configuration is passed in by the creator, and the default value is temporarily read from the configuration root (see section 5 of task-context-removal.md)
     /// </summary>
     public string MapMatchMethod { get; set; } = ConfigService.Config!.PathingConditionConfig.MapMatchingMethod;
     

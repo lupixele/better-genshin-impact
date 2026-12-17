@@ -9,8 +9,8 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.I18n
         private static readonly string Directory = Path.Combine(AppContext.BaseDirectory, "GameTask", "I18n");
 
         /// <summary>
-        /// 已知缺项基线：改造前 resx 中就缺失的条目。补上译文后请同步从这里删除；新增缺项会导致测试失败。
-        /// 只包含内置语言；意大利语已迁移到 bettergi-plugins 仓库的 lang_it 插件。
+        /// Known missing item baseline: items that were missing in resx before the transformation. After filling in the translation, please delete it from here simultaneously; adding missing items will cause the test to fail.
+        /// Contains only built-in languages; Italian has been moved to the lang_it plugin of the bettergi-plugins repository.
         /// </summary>
         private static readonly Dictionary<string, string[]> KnownMissingKeys = new()
         {
@@ -159,7 +159,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.I18n
         [Fact]
         public void BuiltinLanguages_ShouldNotContainPluginLanguage()
         {
-            // 意大利语由 lang_it 插件提供，未启用插件时不可选，按基准语言取值
+            // Italian is provided by the lang_it plug-in. It is not selectable when the plug-in is not enabled. The value is based on the base language.
             var sut = CreateSut();
             Assert.False(sut.IsAvailable("it"));
             Assert.Equal("复苏", sut.Get(GameTextKeys.Common.Revive, "it"));
@@ -178,9 +178,9 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.I18n
             Assert.True(sut.IsAvailable("it"));
             Assert.Contains(sut.Languages, l => l is { Code: "it", DisplayName: "Italiano" });
             Assert.Equal("Rianima", sut.Get(GameTextKeys.Common.Revive, "it"));
-            // 地区变体沿父区域找到插件语言
+            // Region variants find the plugin language along the parent region
             Assert.Equal("Rianima", sut.Get(GameTextKeys.Common.Revive, "it-IT"));
-            // 插件缺少的条目回退到基准语言
+            // Plugin missing entries fallback to base language
             Assert.Equal("快速编队", sut.Get(GameTextKeys.Domain.QuickSetup, "it"));
         }
 
@@ -191,9 +191,9 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.I18n
             sut.AddPluginLanguages("lang_en", [Pack("en", "English (plugin)", (GameTextKeys.Common.Revive, "Revive!"))]);
 
             Assert.Equal("Revive!", sut.Get(GameTextKeys.Common.Revive, "en"));
-            // 插件缺少的条目取内置文本
+            // Entries missing from the plug-in take the built-in text
             Assert.Equal("(Challenge|Completed)", sut.Get(GameTextKeys.Domain.ChallengeCompleted, "en"));
-            // 被覆盖的内置语言保持原位置和名称，不重复出现
+            // The overwritten built-in languages ​​retain their original positions and names and do not appear repeatedly.
             Assert.Equal(GameTextService.BuiltinLanguages, sut.Languages);
         }
 
@@ -218,7 +218,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.I18n
             sut.LanguagesChanged += (_, _) => changed++;
 
             sut.RemovePluginLanguages("lang_it");
-            // 没有登记过的来源不触发变化
+            // Sources that have not been registered will not trigger changes
             sut.RemovePluginLanguages("lang_it");
             sut.AddPluginLanguages("other", []);
 
@@ -230,7 +230,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.I18n
         }
 
         /// <summary>
-        /// 构造一个插件游戏语言。
+        /// Construct a plug-in game language.
         /// </summary>
         private static GameTextPack Pack(string code, string displayName, params (string Key, string Value)[] entries)
         {

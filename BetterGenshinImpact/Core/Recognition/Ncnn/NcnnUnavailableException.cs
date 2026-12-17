@@ -3,7 +3,7 @@ using System;
 namespace BetterGenshinImpact.Core.Recognition.Ncnn;
 
 /// <summary>
-///     ncnn 运行库或模型产物不可用：文件缺失、版本过旧、会话创建失败。
-///     消息里带上可直接排查的路径与首个失败原因，供设置页与启动校验原样展示。
+///     The ncnn runtime library or model product is unavailable: the file is missing, the version is out of date, or the session creation failed.
+///     The message contains the path that can be directly investigated and the first failure reason, so that the settings page and startup verification can be displayed as they are.
 /// </summary>
 public sealed class NcnnUnavailableException(string message) : Exception(message);

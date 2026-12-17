@@ -5,31 +5,31 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
 /// <summary>
-/// 一个可选为“实例当前账户”的账户：账户页顶部、标题栏账户徽标、主实例的子实例菜单和新建云原神实例窗口共用。
+/// An account that can be selected as "Instance Current Account": shared at the top of the account page, the account logo in the title bar, the sub-instance menu of the main instance, and the new Yuanyuanshin instance window.
 /// </summary>
 public sealed partial class PuloniaAccountChoiceViewModel : ObservableObject
 {
-    /// <summary>账户 ID。</summary>
+    /// <summary>Account ID. </summary>
     public string Id { get; }
 
-    /// <summary>账户名称。</summary>
+    /// <summary>Account name. </summary>
     public string Name { get; }
 
-    /// <summary>下拉框与菜单中的显示文字：名称加 UID 尾号。</summary>
+    /// <summary>The display text in the drop-down box and menu: name plus UID suffix. </summary>
     public string DisplayText { get; }
 
-    /// <summary>是否是所属实例的当前账户，菜单据此显示勾选。</summary>
+    /// Whether <summary> is the current account of the instance to which it belongs, the menu displays a check accordingly. </summary>
     [ObservableProperty] private bool _isCurrent;
 
-    /// <summary>选择此账户的命令；只用于显示的场合（下拉框）为 null。</summary>
+    /// <summary>Select the command for this account; only used for display (drop-down box) is null. </summary>
     public ICommand? SelectCommand { get; }
 
     /// <summary>
-    /// 由账户资料建立选项。
+    /// Options created from account information.
     /// </summary>
-    /// <param name="account">已保存的账户资料</param>
-    /// <param name="isCurrent">是否是所属实例的当前账户</param>
-    /// <param name="selectCommand">选择此账户的命令，参数为本选项</param>
+    /// <param name="account">Saved account information</param>
+    /// Is <param name="isCurrent"> the current account of the instance? </param>
+    /// <param name="selectCommand">Select the command for this account, the parameter is this option </param>
     public PuloniaAccountChoiceViewModel(PuloniaGenshinAccountProfile account, bool isCurrent = false, ICommand? selectCommand = null)
     {
         Id = account.Id;
@@ -40,13 +40,13 @@ public sealed partial class PuloniaAccountChoiceViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 账户的显示文字：“乙（UID 尾号 1234）”；没有 UID 时只显示名称。
+    /// The display text of the account: "B (UID tail number 1234)"; when there is no UID, only the name is displayed.
     /// </summary>
-    /// <param name="account">账户资料</param>
+    /// <param name="account">Account Information</param>
     public static string Describe(PuloniaGenshinAccountProfile account)
-        => account.Uid is { Length: > 0 } uid ? $"{account.Name}（UID 尾号 {UidTail(uid)}）" : account.Name;
+        => account.Uid is { Length: > 0 } uid ? $"{account.Name} (UID tail number {UidTail(uid)})" : account.Name;
 
-    /// <summary>UID 尾号（最后 4 位）。</summary>
-    /// <param name="uid">完整 UID</param>
+    /// <summary>UID tail number (last 4 digits). </summary>
+    /// <param name="uid">Full UID</param>
     public static string UidTail(string uid) => uid.Length <= 4 ? uid : uid[^4..];
 }

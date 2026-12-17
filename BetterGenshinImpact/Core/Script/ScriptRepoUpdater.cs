@@ -38,76 +38,76 @@ namespace BetterGenshinImpact.Core.Script;
 public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
 {
     /// <summary>
-    /// 配置根。单例没有创建方可以传参，暂时读配置根（见 task-context-removal.md 第 5 节）
+    /// Configure root. Singletons without a creator can pass parameters and temporarily read the configuration root (see section 5 of task-context-removal.md)
     /// </summary>
     private static AllConfig Config => ConfigService.Config!;
 
     private readonly ILogger<ScriptRepoUpdater> _logger = App.GetLogger<ScriptRepoUpdater>();
 
     /// <summary>
-    /// 程序代理，用于 Git 拉取时按网络设置决定是否走代理。单例不经 DI 创建，从容器获取
+    /// Program proxy is used to decide whether to use the proxy according to the network settings when pulling Git. The singleton is created without DI and obtained from the container.
     /// </summary>
     private static AppWebProxy? AppProxy => App.GetService<AppWebProxy>();
 
     /// <summary>
-    /// 临时文件服务，用于仓库 ZIP 导入解压和更换仓库地址时的重新克隆。单例不经 DI 创建，从容器获取
+    /// Temporary file service, used for re-cloning when importing and decompressing the warehouse ZIP and changing the warehouse address. The singleton is created without DI and obtained from the container.
     /// </summary>
     private static ITempFileService TempFiles => App.GetService<ITempFileService>()
-                                                 ?? throw new InvalidOperationException("临时文件服务尚未注册");
+                                                 ?? throw new InvalidOperationException("The temporary file service has not been registered yet");
 
     /// <summary>
-    /// 全局互斥锁，串行化所有对仓库目录和用户脚本目录的写操作，
-    /// 防止自动更新、手动更新、ZIP 导入等并发冲突。
+    /// Global mutex, serializes all write operations to the warehouse directory and user script directory,
+    /// Prevent concurrency conflicts such as automatic updates, manual updates, ZIP imports, etc.
     /// </summary>
     private readonly SemaphoreSlim _repoWriteLock = new(1, 1);
 
     /// <summary>
-    /// 指示后台自动更新是否正在进行。
-    /// Dialog 可据此禁用手动操作按钮并显示进度提示。
+    /// Indicates whether automatic background updates are in progress.
+    /// Dialog can disable manual operation buttons and display progress prompts accordingly.
     /// </summary>
     private volatile bool _isAutoUpdating;
     public bool IsAutoUpdating => _isAutoUpdating;
 
     /// <summary>
-    /// 后台自动更新状态变化事件（开始/结束），
-    /// 注意：可能在非 UI 线程触发，订阅方需自行 Dispatch。
+    /// Automatically update status change events (start/end) in the background,
+    /// Note: It may be triggered in a non-UI thread, and subscribers need to Dispatch themselves.
     /// </summary>
     public event EventHandler? AutoUpdateStateChanged;
 
     /// <summary>
-    /// 任务开始前等待订阅脚本自动更新的最长时间。
-    /// git 拉取与跨进程锁等待都不支持取消，超时后让本轮任务失败，避免无人值守时一直卡住
+    /// The maximum time to wait for the subscription script to automatically update before starting the task.
+    /// Both git pull and cross-process lock waiting do not support cancellation. After the timeout, the current round of tasks will fail to avoid being stuck when unattended.
     /// </summary>
     private static readonly TimeSpan AutoUpdateWaitTimeout = TimeSpan.FromMinutes(10);
 
     /// <summary>
-    /// 最近一次启动的订阅脚本自动更新。
-    /// 自动更新会先删除用户脚本目录再从仓库检出，任务开始前等待它结束，避免执行脚本时读到更新了一半的目录。
-    /// 启动流程写入、任务线程读取，因此使用 volatile；初始为已完成的 Task，无需判空
+    /// The most recently started subscription script is automatically updated.
+    /// Automatic updates will first delete the user script directory and then check it out from the warehouse. Wait for it to end before starting the task to avoid reading a half-updated directory when executing the script.
+    /// Start process writing and task thread reading, so use volatile; initially it is a completed Task, no need to check for null
     /// </summary>
     private volatile Task _autoUpdateTask = Task.CompletedTask;
 
-    // 仓储位置
+    // Warehousing location
     public static readonly string ReposPath = Global.Absolute("Repos");
 
     /// <summary>
-    /// 订阅脚本更新前的用户文件备份目录。备份属于用户数据：全部恢复后删除；
-    /// 更新中断或未能恢复时保留，并在下次启动时提示用户
+    /// The user file backup directory before the subscription script is updated. The backup belongs to user data: delete it after all restoration;
+    /// Retain when updates are interrupted or fail to resume, and prompt the user on next startup
     /// </summary>
     public static readonly string ScriptUpdateBackupPath = Global.Absolute(Path.Combine("User", "Backup", "ScriptUpdate"));
 
-    // // 中央仓库信息地址
+    // // Central warehouse information address
     // public static readonly List<string> CenterRepoInfoUrls =
     // [
     //     "https://raw.githubusercontent.com/babalae/bettergi-scripts-list/refs/heads/main/repo.json",
     //     "https://r2-script.bettergi.com/github_mirror/repo.json",
     // ];
 
-    // 中央仓库默认文件夹名
+    // Central warehouse default folder name
     public static readonly string CenterRepoFolderName = "bettergi-scripts-list";
 
     /// <summary>
-    /// 官方中央仓库的固定目录，切换更新渠道不会改变本地副本位置。
+    /// The fixed directory of the official central warehouse. Switching the update channel will not change the location of the local copy.
     /// </summary>
     public static string CenterRepoPath
     {
@@ -139,17 +139,17 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
     //         Directory.CreateDirectory(ReposPath);
     //     }
     //
-    //     // 判断更新周期是否到达
+    //     // Determine whether the update period has arrived
     //     if (DateTime.Now - scriptConfig.LastUpdateScriptRepoTime >=
     //         TimeSpan.FromDays(scriptConfig.AutoUpdateScriptRepoPeriod))
     //     {
-    //         // 更新仓库
+    //         //Update warehouse
     //         Task.Run(async () =>
     //         {
     //             try
     //             {
     //                 var (repoPath, updated) = await UpdateCenterRepo();
-    //                 Debug.WriteLine($"脚本仓库更新完成，路径：{repoPath}");
+    //                 Debug.WriteLine($"Script warehouse update completed, path: {repoPath}");
     //                 scriptConfig.LastUpdateScriptRepoTime = DateTime.Now;
     //                 if (updated)
     //                 {
@@ -158,20 +158,20 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
     //             }
     //             catch (Exception e)
     //             {
-    //                 _logger.LogDebug(e, $"脚本仓库更新失败：{e.Message}");
+    //                 _logger.LogDebug(e, $"Script warehouse update failed: {e.Message}");
     //             }
     //         });
     //     }
     // }
 
     /// <summary>
-    /// 在线程池中启动一次订阅脚本自动更新，并记录为进行中的更新。平时启动和命令行启动共用这个入口，
-    /// 任务开始前通过 <see cref="WaitForAutoUpdateAsync"/> 等待它结束
+    /// Start an automatic update of the subscription script in the thread pool and record it as an ongoing update. Normal startup and command line startup share this entry.
+    /// Pass <see cref="WaitForAutoUpdateAsync"/> before task starts and wait for it to finish
     /// </summary>
     public void StartAutoUpdate()
     {
-        // 使用 Task.Run 确保整个流程在线程池执行，避免 WPF SynchronizationContext
-        // 将 await 后续调度回 UI 线程导致大量 IO/Git 操作阻塞界面
+        // Use Task.Run to ensure that the entire process is executed in the thread pool and avoid WPF SynchronizationContext
+        // Subsequent scheduling of await back to the UI thread causes a large number of IO/Git operations to block the interface
         _autoUpdateTask = Task.Run(async () =>
         {
             try
@@ -180,17 +180,17 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             }
             catch (Exception e)
             {
-                // 更新主体已自行捕获异常，这里兜住订阅路径迁移等前置步骤，保证记录的 Task 不会以失败结束
-                _logger.LogWarning(e, "自动更新订阅脚本失败：{Message}", e.Message);
+                // The update subject has caught the exception by itself. Here we cover the pre-steps such as subscription path migration to ensure that the recorded Task will not end in failure.
+                _logger.LogWarning(e, "Auto-renew subscription script failed: {Message}", e.Message);
             }
         });
     }
 
     /// <summary>
-    /// 等待进行中的订阅脚本自动更新结束；没有进行中的更新时立即返回
+    /// Wait for the automatic update of the ongoing subscription script to end; return immediately if there is no update in progress
     /// </summary>
-    /// <param name="ct">当前任务的取消令牌</param>
-    /// <exception cref="TimeoutException">等待超过 <see cref="AutoUpdateWaitTimeout"/></exception>
+    /// <param name="ct">Cancellation token of current task</param>
+    /// <exception cref="TimeoutException">Waiting for more than <see cref="AutoUpdateWaitTimeout"/></exception>
     public async Task WaitForAutoUpdateAsync(CancellationToken ct)
     {
         var pending = _autoUpdateTask;
@@ -199,39 +199,39 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             return;
         }
 
-        _logger.LogInformation("正在等待订阅脚本更新完成...");
+        _logger.LogInformation("Waiting for subscription script update to complete...");
         try
         {
             await pending.WaitAsync(AutoUpdateWaitTimeout, ct);
         }
         catch (TimeoutException)
         {
-            // 更新仍在后台继续，下一轮任务会再次等待
-            throw new TimeoutException($"等待订阅脚本更新超时（{AutoUpdateWaitTimeout.TotalMinutes:0} 分钟），本次任务不再执行");
+            // The update is still continuing in the background, and the next round of tasks will wait again.
+            throw new TimeoutException($"Timeout waiting for subscription script update ({AutoUpdateWaitTimeout.TotalMinutes:0} minutes), this task will no longer be executed.");
         }
 
-        _logger.LogInformation("订阅脚本更新完成，继续执行任务");
+        _logger.LogInformation("The subscription script update is completed and the task continues.");
     }
 
     /// <summary>
-    /// 自动更新已订阅的脚本
-    /// 在启动时先拉取最新仓库，然后检查已订阅的脚本是否有更新，
-    /// 如果有则自动从仓库中检出最新版本到用户目录。
-    /// 类似于 Web 端的"一键更新"功能
+    /// Automatically update subscribed scripts
+    /// First pull the latest repository at startup, and then check whether the subscribed scripts have been updated.
+    /// If there is, the latest version will be automatically checked out from the warehouse to the user directory.
+    /// Similar to the "one-click update" function on the Web
     /// </summary>
     private async Task AutoUpdateSubscribedScripts()
     {
-        // 迁移旧 config.json 中的订阅路径到独立文件
+        // Migrate the subscription path in the old config.json to a separate file
         MigrateSubscribedPathsFromConfig();
 
         try
         {
             var scriptConfig = Config.ScriptConfig;
 
-            // 检查是否启用自动更新
+            // Check if automatic updates are enabled
             if (!scriptConfig.AutoUpdateSubscribedScripts)
             {
-                _logger.LogDebug("已禁用自动更新订阅脚本");
+                _logger.LogDebug("Auto-renew subscription script disabled");
                 return;
             }
 
@@ -241,12 +241,12 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             await _repoWriteLock.WaitAsync();
             try
             {
-                // 与仓库版本保留共用按目录的跨进程锁，避免读取到更新过程中的混合来源；只锁官方仓库目录。
+                // Keep cross-process locks sharing the same directory with the warehouse version to avoid reading mixed sources during the update process; only lock the official warehouse directory.
                 using var resourceAccess = await ScriptRepositoryStore.Shared.EnterSourceAccessAsync(CenterRepoPath);
                 var subscribedPaths = GetSubscribedPathsForCurrentRepo();
                 if (subscribedPaths.Count == 0)
                 {
-                    _logger.LogDebug("没有已订阅的脚本，跳过自动更新");
+                    _logger.LogDebug("No scripts subscribed, auto-update skipped");
                     return;
                 }
 
@@ -254,8 +254,8 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
 
                 if (successCount > 0)
                 {
-                    _logger.LogInformation("自动更新订阅脚本完成: 成功 {Success} 个, 失败 {Fail} 个", successCount, failCount);
-                    UIDispatcherHelper.Invoke(() => Toast.Success($"已自动更新 {successCount} 个订阅脚本"));
+                    _logger.LogInformation("Automatic renewal subscription script completed: {Success} successful, {Fail} failed", successCount, failCount);
+                    UIDispatcherHelper.Invoke(() => Toast.Success($"{successCount} subscription scripts automatically updated"));
                 }
             }
             finally
@@ -265,7 +265,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
         }
         catch (Exception e)
         {
-            _logger.LogDebug(e, "自动更新订阅脚本失败");
+            _logger.LogDebug(e, "Auto-renew subscription script failed");
         }
         finally
         {
@@ -275,8 +275,8 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
     }
 
     /// <summary>
-    /// 手动一键更新已订阅的脚本（不检查 AutoUpdateSubscribedScripts 配置开关）。
-    /// 更新所有订阅脚本。
+    /// Manually update subscribed scripts with one click (without checking the AutoUpdateSubscribedScripts configuration switch).
+    /// Update all subscription scripts.
     /// </summary>
     public async Task ManualUpdateSubscribedScripts()
     {
@@ -287,24 +287,24 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             var subscribedPaths = GetSubscribedPathsForCurrentRepo();
             if (subscribedPaths.Count == 0)
             {
-                _logger.LogInformation("没有已订阅的脚本");
-                UIDispatcherHelper.Invoke(() => Toast.Information("没有已订阅的脚本，请先在仓库中订阅脚本"));
+                _logger.LogInformation("No scripts subscribed");
+                UIDispatcherHelper.Invoke(() => Toast.Information("There is no subscribed script, please subscribe to the script in the warehouse first"));
                 return;
             }
 
             await _repoWriteLock.WaitAsync();
             try
             {
-                // 与仓库版本保留共用按目录的跨进程锁，避免读取到更新过程中的混合来源；只锁官方仓库目录。
+                // Keep cross-process locks sharing the same directory with the warehouse version to avoid reading mixed sources during the update process; only lock the official warehouse directory.
                 using var resourceAccess = await ScriptRepositoryStore.Shared.EnterSourceAccessAsync(CenterRepoPath);
                 var (successCount, failCount) = await UpdateAllSubscribedScriptsCore(scriptConfig);
-                _logger.LogInformation("一键更新订阅脚本完成: 成功 {Success} 个, 失败 {Fail} 个", successCount, failCount);
+                _logger.LogInformation("One-click update subscription script completed: {Success} successful, {Fail} failed", successCount, failCount);
                 UIDispatcherHelper.Invoke(() =>
                 {
                     if (failCount == 0)
-                        Toast.Success($"已更新 {successCount} 个订阅脚本");
+                        Toast.Success($"{successCount} subscription scripts updated");
                     else
-                        Toast.Warning($"已更新 {successCount} 个订阅脚本，{failCount} 个失败");
+                        Toast.Warning($"{successCount} subscription scripts updated, {failCount} failed");
                 });
             }
             finally
@@ -314,36 +314,36 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "一键更新订阅脚本失败");
-            UIDispatcherHelper.Invoke(() => Toast.Error($"更新订阅脚本失败，建议重置仓库后重试\n原因：{ex.Message}"));
+            _logger.LogWarning(ex, "One-click update subscription script failed");
+            UIDispatcherHelper.Invoke(() => Toast.Error($"The update subscription script failed. It is recommended to reset the warehouse and try again \n Reason: {ex.Message}"));
         }
     }
 
     /// <summary>
-    /// 自动/手动更新所有订阅脚本的通用核心逻辑。
-    /// 更新全部订阅脚本，不检查 hasUpdate 标记。
+    /// Common core logic for automatic/manual updates of all subscription scripts.
+    /// Update all subscription scripts without checking the hasUpdate flag.
     /// </summary>
     private async Task<(int successCount, int failCount)> UpdateAllSubscribedScriptsCore(ScriptConfig scriptConfig)
     {
-        // 第一步：拉取最新仓库
+        // Step 1: Pull the latest warehouse
         await UpdateCenterRepoSilently(scriptConfig);
 
-        // 检查仓库是否存在
+        // Check if the warehouse exists
         if (!Directory.Exists(CenterRepoPath))
         {
-            _logger.LogWarning("仓库文件夹不存在，请先更新仓库");
-            UIDispatcherHelper.Invoke(() => Toast.Warning("仓库文件夹不存在，请先更新仓库"));
+            _logger.LogWarning("The warehouse folder does not exist, please update the warehouse first");
+            UIDispatcherHelper.Invoke(() => Toast.Warning("The warehouse folder does not exist, please update the warehouse first"));
             return (0, 0);
         }
 
-        // 重新加载订阅路径
+        // Reload subscription path
         var subscribedPaths = GetSubscribedPathsForCurrentRepo();
         if (subscribedPaths.Count == 0)
         {
             return (0, 0);
         }
 
-        // 查找仓库路径
+        // Find warehouse path
         string repoPath;
         try
         {
@@ -351,18 +351,18 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "查找中央仓库路径失败");
-            UIDispatcherHelper.Invoke(() => Toast.Warning("查找仓库路径失败，请先更新仓库"));
+            _logger.LogWarning(ex, "Failed to find central repository path");
+            UIDispatcherHelper.Invoke(() => Toast.Warning("Failed to find the warehouse path, please update the warehouse first"));
             return (0, 0);
         }
 
-        // 展开所有订阅路径
+        // Expand all subscription paths
         var expandedPaths = ExpandTopLevelPaths(subscribedPaths, repoPath);
 
-        // 过滤掉仓库中已不存在的路径（幽灵订阅），避免删除用户文件后检出空内容
+        // Filter out paths that no longer exist in the warehouse (ghost subscriptions) to avoid checking out empty content after deleting user files
         var validPaths = FilterExistingPaths(expandedPaths, repoPath);
 
-        // 清理订阅文件中的幽灵项：直接对原始订阅路径做过滤
+        // Clean up ghost items in subscription files: directly filter the original subscription path
         if (validPaths.Count < expandedPaths.Count)
         {
             var cleaned = FilterExistingPaths(subscribedPaths, repoPath);
@@ -379,31 +379,31 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
         {
             try
             {
-                // 订阅路径来自订阅链接或订阅文件，拒绝绝对路径和 ..，防止删除或覆盖脚本目录之外的文件
+                // The subscription path comes from a subscription link or subscription file. Absolute paths and .. are rejected to prevent deletion or overwriting of files outside the script directory.
                 if (!SafePath.IsSafeRelativePath(path))
                 {
                     failCount++;
-                    _logger.LogWarning("跳过不安全的订阅路径: {Path}", path);
+                    _logger.LogWarning("Skip unsafe subscription path: {Path}", path);
                     continue;
                 }
 
                 var (first, remainingPath) = GetFirstFolderAndRemainingPath(path);
                 if (!PathMapper.TryGetValue(first, out var userPath))
                 {
-                    _logger.LogDebug("未知的脚本路径类型: {Path}", path);
+                    _logger.LogDebug("Unknown script path type: {Path}", path);
                     continue;
                 }
 
                 var destPath = Path.Combine(userPath, remainingPath);
 
-                // 备份需要保存的文件（仅 JS 脚本）
+                // Back up files that need to be saved (JS script only)
                 ScriptFileBackup? backup = null;
                 if (first == "js")
                 {
                     backup = BackupScriptFiles(path, repoPath);
                 }
 
-                // 删除旧文件/目录
+                // Delete old files/directories
                 if (Directory.Exists(destPath))
                 {
                     DirectoryHelper.DeleteDirectoryWithReadOnlyCheck(destPath);
@@ -413,34 +413,34 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                     File.Delete(destPath);
                 }
 
-                // 从仓库检出最新文件
+                // Check out the latest files from the warehouse
                 CheckoutPath(repoPath, path, destPath);
 
-                // 图标处理（仅对目录）
+                // Icon handling (directories only)
                 if (Directory.Exists(destPath))
                 {
                     DealWithIconFolder(destPath);
                 }
 
-                // 恢复备份的文件
+                // Restore backed up files
                 if (backup != null)
                 {
                     RestoreScriptFiles(backup, path, repoPath);
                 }
 
-                // 解析 JS 脚本依赖
+                // Parse JS script dependencies
                 if (first == "js")
                 {
                     ResolveScriptDependencies(repoPath, destPath);
                 }
 
                 successCount++;
-                _logger.LogInformation("更新脚本成功: {Path}", path);
+                _logger.LogInformation("Update script successful: {Path}", path);
             }
             catch (Exception ex)
             {
                 failCount++;
-                _logger.LogWarning(ex, "更新脚本失败: {Path}", path);
+                _logger.LogWarning(ex, "Update script failed: {Path}", path);
             }
         }
 
@@ -453,9 +453,9 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
     }
 
     /// <summary>
-    /// 展开裸顶层路径为其子目录（如 "pathing" -> "pathing/xxx", "pathing/yyy"；"js" -> "js/aaa", "js/bbb"）。
-    /// 这样可以避免后续检出时 destPath 等于整个用户目录而误删所有用户脚本。
-    /// 非 PathMapper 顶层 key 或已包含子路径的条目原样保留。
+    /// Expand the bare top-level path into its subdirectories (such as "pathing" -> "pathing/xxx", "pathing/yyy"; "js" -> "js/aaa", "js/bbb").
+    /// This can avoid accidentally deleting all user scripts when destPath is equal to the entire user directory during subsequent checkouts.
+    /// Entries that are not PathMapper top-level keys or that already contain subpaths are left intact.
     /// </summary>
     private List<string> ExpandTopLevelPaths(List<string> paths, string repoPath)
     {
@@ -464,7 +464,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
 
         foreach (var path in paths)
         {
-            // 仅当路径恰好是一个裸顶层 key（如 "pathing"、"js"、"combat"）时才展开
+            // Expand only if path happens to be a bare top-level key (e.g. "pathing", "js", "combat")
             if (!topLevelKeys.Contains(path))
             {
                 result.Add(path);
@@ -510,7 +510,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
     }
 
     /// <summary>
-    /// 过滤掉仓库中已不存在的路径，防止幽灵订阅导致误删用户文件。
+    /// Filter out paths that no longer exist in the warehouse to prevent ghost subscriptions from accidentally deleting user files.
     /// </summary>
     private List<string> FilterExistingPaths(List<string> paths, string repoPath)
     {
@@ -547,56 +547,56 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
     }
 
     /// <summary>
-    /// 静默更新中央仓库（用于自动更新订阅脚本前同步最新仓库内容）。
-    /// 注意：此方法设计为在 _repoWriteLock 持有期间调用，
-    /// 内部直接调用 UpdateCenterRepoByGitCore 而非带锁包装的 UpdateCenterRepoByGit，以避免死锁。
+    /// Silently update the central repository (used to synchronize the latest repository content before automatically updating the subscription script).
+    /// NOTE: This method is designed to be called while _repoWriteLock is held,
+    /// UpdateCenterRepoByGitCore is called internally instead of UpdateCenterRepoByGit wrapped with a lock to avoid deadlocks.
     /// </summary>
     private async Task UpdateCenterRepoSilently(ScriptConfig scriptConfig)
     {
         try
         {
-            // 获取仓库URL
+            // Get warehouse URL
             var repoUrl = ResolveRepoUrl(scriptConfig);
             if (string.IsNullOrEmpty(repoUrl))
             {
-                _logger.LogDebug("无法确定仓库URL，跳过仓库更新");
+                _logger.LogDebug("Unable to determine warehouse URL, skipping warehouse update");
                 return;
             }
 
-            _logger.LogInformation("自动更新订阅脚本：开始静默更新脚本仓库...");
+            _logger.LogInformation("Automatically update subscription script: Start silently updating the script repository...");
 
             var (_, updated) = await UpdateCenterRepoByGitCore(repoUrl, null);
 
             if (updated)
             {
-                _logger.LogInformation("自动更新订阅脚本：仓库有新内容");
+                _logger.LogInformation("Automatically update subscription script: there is new content in the warehouse");
                 scriptConfig.ScriptRepoHintDotVisible = true;
             }
             else
             {
-                _logger.LogDebug("自动更新订阅脚本：仓库已是最新");
+                _logger.LogDebug("Automatically update subscription script: the warehouse is up to date");
             }
 
             scriptConfig.LastUpdateScriptRepoTime = DateTime.Now;
         }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex, "静默更新仓库失败，将基于本地仓库继续检查订阅更新");
+            _logger.LogDebug(ex, "Silently updating the warehouse failed, and will continue to check for subscription updates based on the local warehouse.");
         }
     }
 
     /// <summary>
-    /// 渠道名称到URL的映射
+    /// Channel name to URL mapping
     /// </summary>
     public static readonly Dictionary<string, string> RepoChannels = new()
     {
         { "CNB", "https://cnb.cool/bettergi/bettergi-scripts-list" },
-        // { "GitCode", "https://gitcode.com/huiyadanli/bettergi-scripts-list" },  // 由于 10MB限制，下掉
+        // { "GitCode", "https://gitcode.com/huiyadanli/bettergi-scripts-list" }, // Due to 10MB limit, downloaded
         { "GitHub", "https://github.com/babalae/bettergi-scripts-list" },
     };
 
     /// <summary>
-    /// 根据用户配置中的渠道名称解析仓库URL
+    /// Resolve warehouse URL based on channel name in user configuration
     /// </summary>
     private static string? ResolveRepoUrl(ScriptConfig scriptConfig)
     {
@@ -604,11 +604,11 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
 
         if (string.IsNullOrEmpty(channelName))
         {
-            // 默认使用 CNB
+            // Use CNB by default
             return RepoChannels["CNB"];
         }
 
-        if (channelName == "自定义")
+        if (channelName == "Custom")
         {
             var customUrl = scriptConfig.CustomRepoUrl;
             if (!string.IsNullOrWhiteSpace(customUrl) && customUrl != "https://example.com/custom-repo")
@@ -623,8 +623,8 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
     }
 
     /// <summary>
-    /// 从仓库 URL 中提取文件夹名称（用于按仓库分开存储）
-    /// 优先查找持久化的 URL→文件夹名 映射，若无映射则根据 URL 结构推导
+    /// Extract folder names from repository URL (for separate storage by repository)
+    /// First look for the persistent URL→folder name mapping. If there is no mapping, it will be deduced based on the URL structure.
     /// </summary>
     internal static string GetRepoFolderName(string? repoUrl)
     {
@@ -633,17 +633,17 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
 
         var trimmedUrl = repoUrl.TrimEnd('/');
 
-        // 优先查找已保存的映射（基于目录结构重合度确定的文件夹名）
+        // Prioritize the search for saved mappings (folder names determined based on directory structure overlap)
         var mapping = LoadFolderMapping();
         if (mapping.TryGetValue(trimmedUrl, out var savedName) && !string.IsNullOrEmpty(savedName))
             return savedName;
 
-        // 无映射，根据 URL 推导默认名称
+        // No mapping, default name is deduced from URL
         return DeriveBaseFolderName(trimmedUrl);
     }
 
     /// <summary>
-    /// 根据 URL 推导基础文件夹名称（仅使用仓库名，不包含拥有者）
+    /// Deducing the base folder name from the URL (using only the repository name, not the owner)
     /// </summary>
     private static string DeriveBaseFolderName(string trimmedUrl)
     {
@@ -661,7 +661,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
 
             var repoName = segments.Last();
 
-            // 去掉 .git 后缀
+            // Remove the .git suffix
             if (repoName.EndsWith(".git", StringComparison.OrdinalIgnoreCase))
                 repoName = repoName[..^4];
 
@@ -674,7 +674,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
     }
 
     /// <summary>
-    /// 净化文件夹名称，移除不合法字符
+    /// Purify folder names and remove illegal characters
     /// </summary>
     private static string SanitizeFolderName(string name)
     {
@@ -684,29 +684,29 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
     }
 
     /// <summary>
-    /// 获取当前活跃仓库对应的 repo_updated.json 路径（位于仓库文件夹内部）
+    /// Get the repo_updated.json path corresponding to the currently active warehouse (located inside the warehouse folder)
     /// </summary>
     public static string RepoUpdatedJsonPath => Path.Combine(CenterRepoPath, "repo_updated.json");
 
     /// <summary>
-    /// 根据仓库文件夹名获取对应的 repo_updated.json 路径（位于仓库文件夹内部）
+    /// Get the corresponding repo_updated.json path based on the warehouse folder name (located inside the warehouse folder)
     /// </summary>
     internal static string GetRepoUpdatedJsonPathForFolder(string repoFolderName)
     {
         return Path.Combine(ReposPath, repoFolderName, "repo_updated.json");
     }
 
-    // URL → 文件夹名 映射文件路径
+    // URL → folder name mapping file path
     private static readonly string FolderMappingPath = Path.Combine(ReposPath, "repo_folder_mapping.json");
 
     /// <summary>
-    /// 缓存的 URL→文件夹名 映射，避免每次访问 CenterRepoPath 都读磁盘
+    /// Cached URL → folder name mapping to avoid reading the disk every time CenterRepoPath is accessed
     /// </summary>
     private static Dictionary<string, string>? _folderMappingCache;
     private static readonly object _cacheLock = new();
 
     /// <summary>
-    /// 从磁盘读取映射文件（不加锁，调用方负责加锁）
+    /// Read the mapped file from the disk (no locking, the caller is responsible for locking)
     /// </summary>
     private static Dictionary<string, string>? ReadFolderMappingFromDisk()
     {
@@ -720,13 +720,13 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[ScriptRepoUpdater] 读取映射文件失败: {ex.Message}");
+            Debug.WriteLine($"[ScriptRepoUpdater] Failed to read mapping file:{ex.Message}");
         }
         return null;
     }
 
     /// <summary>
-    /// 加载 URL→文件夹名 映射（带内存缓存，线程安全）
+    /// Load URL→folder name mapping (with memory cache, thread-safe)
     /// </summary>
     private static Dictionary<string, string> LoadFolderMapping()
     {
@@ -741,7 +741,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
     }
 
     /// <summary>
-    /// 保存 URL→文件夹名 映射（同时刷新内存缓存，线程安全）
+    /// Save URL→folder name mapping (refresh memory cache at the same time, thread-safe)
     /// </summary>
     private static void SaveFolderMapping(string url, string folderName)
     {
@@ -754,7 +754,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                     ?? (_folderMappingCache != null ? new Dictionary<string, string>(_folderMappingCache) : new());
 
                 mapping[url.TrimEnd('/')] = folderName;
-                // 先写磁盘，成功后再更新缓存，确保一致性
+                // Write to the disk first, and then update the cache after success to ensure consistency.
                 var jsonOut = Newtonsoft.Json.JsonConvert.SerializeObject(mapping, Newtonsoft.Json.Formatting.Indented);
                 File.WriteAllText(FolderMappingPath, jsonOut);
                 _folderMappingCache = mapping;
@@ -762,12 +762,12 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"保存仓库文件夹映射失败: {ex.Message}");
+            Debug.WriteLine($"Failed to save repository folder mapping: {ex.Message}");
         }
     }
 
     /// <summary>
-    /// 生成不重复的文件夹名（使用数字后缀 _1, _2, ...）
+    /// Generate unique folder names (use numeric suffixes _1, _2, ...)
     /// </summary>
     private static string GenerateUniqueFolderName(string baseName)
     {
@@ -778,12 +778,12 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             if (!Directory.Exists(candidatePath))
                 return candidate;
         }
-        // 极端情况：100个同名文件夹都被占用，使用更大的数字
+        // Extreme case: 100 folders with the same name are all occupied, use a larger number
         return $"{baseName}_{DateTime.Now.Ticks}";
     }
 
     /// <summary>
-    /// 从映射中移除指定 URL 的条目（线程安全）
+    /// Removes the entry for the specified URL from the map (thread-safe)
     /// </summary>
     private static void RemoveFolderMapping(string url)
     {
@@ -804,19 +804,19 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"移除仓库映射失败: {ex.Message}");
+            Debug.WriteLine($"Failed to remove warehouse mapping: {ex.Message}");
         }
     }
 
     /// <summary>
-    /// 重置当前活跃仓库（带写锁，同时清理映射条目）
+    /// Reset the currently active warehouse (with write lock and clear mapping entries)
     /// </summary>
     public async Task ResetCurrentRepoAsync()
     {
         await _repoWriteLock.WaitAsync();
         try
         {
-            // 与仓库版本保留共用按目录的跨进程锁，避免读取到更新过程中的混合来源；只锁官方仓库目录。
+            // Keep cross-process locks sharing the same directory with the warehouse version to avoid reading mixed sources during the update process; only lock the official warehouse directory.
             using var resourceAccess = await ScriptRepositoryStore.Shared.EnterSourceAccessAsync(CenterRepoPath);
             var config = Config.ScriptConfig;
             var repoUrl = ResolveRepoUrl(config);
@@ -828,7 +828,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                 DirectoryHelper.DeleteReadOnlyDirectory(repoPath);
             }
 
-            // 清理 URL → 文件夹名 映射
+            // Cleanup URL → folder name mapping
             if (!string.IsNullOrEmpty(repoUrl))
             {
                 RemoveFolderMapping(repoUrl);
@@ -845,7 +845,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
         await _repoWriteLock.WaitAsync();
         try
         {
-            // 与仓库版本保留共用按目录的跨进程锁，避免读取到更新过程中的混合来源；只锁官方仓库目录。
+            // Keep cross-process locks sharing the same directory with the warehouse version to avoid reading mixed sources during the update process; only lock the official warehouse directory.
             using var resourceAccess = await ScriptRepositoryStore.Shared.EnterSourceAccessAsync(CenterRepoPath);
             return await UpdateCenterRepoByGitCore(repoUrl, onCheckoutProgress);
         }
@@ -855,18 +855,18 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
         }
     }
 
-    /// <summary>保留原有 URL 映射实现和阶段注释；官方与 Pulonia 的更新改用明确固定目录的入口。</summary>
+    /// <summary>Retain the original URL mapping implementation and stage annotations; the official and Pulonia updates use clear fixed directory entries instead. </summary>
     private async Task<(string, bool)> UpdateMappedRepositoryByGitCore(string repoUrl, CheckoutProgressHandler? onCheckoutProgress)
     {
         if (string.IsNullOrEmpty(repoUrl))
         {
-            throw new ArgumentException("仓库URL不能为空", nameof(repoUrl));
+            throw new ArgumentException("Warehouse URL cannot be empty", nameof(repoUrl));
         }
 
         var repoPath = Path.Combine(ReposPath, GetRepoFolderName(repoUrl));
         var updated = false;
 
-        // 备份相关变量
+        // Backup related variables
         string? oldRepoJsonContent = null;
 
         await Task.Run(() =>
@@ -877,8 +877,8 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                 GlobalSettings.SetOwnerValidation(false);
                 if (!Directory.Exists(repoPath))
                 {
-                    // 如果仓库不存在，执行浅克隆操作
-                    _logger.LogInformation($"浅克隆仓库: {repoUrl} 到 {repoPath}");
+                    // If the repository does not exist, perform a shallow clone operation
+                    _logger.LogInformation($"Shallow clone repository: {repoUrl} to {repoPath}");
 
                     CloneRepository(repoUrl, repoPath, "release", onCheckoutProgress);
                     SaveFolderMapping(repoUrl.TrimEnd('/'), Path.GetFileName(repoPath));
@@ -888,7 +888,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                 {
                     try
                     {
-                        // 检测repo.json是否存在，存在则备份
+                        // Check whether repo.json exists and back it up if it exists.
                         var oldRepoJsonPath = Path.Combine(repoPath, "repo.json");
                         if (File.Exists(oldRepoJsonPath))
                         {
@@ -897,14 +897,14 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                     }
                     catch (Exception ex)
                     {
-                        _logger.LogWarning(ex, "备份repo.json失败，继续更新仓库");
+                        _logger.LogWarning(ex, "Failed to back up repo.json, continue to update the warehouse");
                     }
 
-                    // 检查是否为有效的Git仓库
+                    // Check if it is a valid Git repository
                     if (!Repository.IsValid(repoPath))
                     {
-                        Toast.Error($"不是有效的Git仓库，将重新克隆");
-                        UIDispatcherHelper.Invoke(() => Toast.Error("不是有效的Git仓库，将重新克隆"));
+                        Toast.Error($"Not a valid Git repository, will be re-cloned");
+                        UIDispatcherHelper.Invoke(() => Toast.Error("Not a valid Git repository, will be re-cloned"));
                         CloneRepository(repoUrl, repoPath, "release", onCheckoutProgress);
                         updated = true;
                         return;
@@ -912,19 +912,19 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
 
                     repo = new Repository(repoPath);
 
-                    // 检查远程URL是否需要更新
+                    // Check if the remote URL needs to be updated
                     var origin = repo.Network.Remotes["origin"];
                     if (origin.Url != repoUrl)
                     {
-                        // 远程URL已更改，克隆到临时文件夹后基于目录结构重合度决定存放位置
-                        _logger.LogInformation($"远程URL已更改: 从 {origin.Url} 到 {repoUrl}");
+                        // The remote URL has changed. After cloning to the temporary folder, the storage location is determined based on the overlap of the directory structure.
+                        _logger.LogInformation($"Remote URL changed: from {origin.Url} to {repoUrl}");
                         repo?.Dispose();
                         repo = null;
 
-                        // 克隆到独占的临时目录，作用域结束时删除残留；Data/Temp 与 Repos 同在程序目录，可直接移动
+                        // Clone to an exclusive temporary directory and delete the residue when the scope ends; Data/Temp and Repos are in the same program directory and can be moved directly
                         using var cloneTemp = TempFiles.CreateScope(TempCategories.ScriptRepository);
                         var tempPath = cloneTemp.GetPath("repo");
-                        // Step 1: 克隆到临时文件夹
+                        // Step 1: Clone to temporary folder
                         bool cloneSucceeded = false;
                         try
                         {
@@ -933,12 +933,12 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                         }
                         catch (Exception cloneEx)
                         {
-                            _logger.LogError(cloneEx, "克隆到临时文件夹失败，保留原仓库");
+                            _logger.LogError(cloneEx, "Cloning to the temporary folder failed and the original repository was retained.");
                             if (Directory.Exists(tempPath))
                                 DirectoryHelper.DeleteReadOnlyDirectory(tempPath);
                         }
 
-                        // Step 2: 基于目录结构重合度决定存放位置
+                        // Step 2: Determine storage location based on directory structure overlap
                         if (cloneSucceeded)
                         {
                             try
@@ -954,19 +954,19 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
 
                                 if (overlapRatio >= 0.5)
                                 {
-                                    // 目录结构重合度高 → 同一仓库的不同镜像，替换原文件夹
-                                    _logger.LogInformation("目录结构重合度 {Ratio:P0}，判定为同一仓库镜像，替换原文件夹", overlapRatio);
+                                    // High degree of overlap in directory structure → Different images of the same warehouse, replacing the original folder
+                                    _logger.LogInformation("If the directory structure overlap is {Ratio:P0}, it is determined to be the same warehouse image and the original folder is replaced.", overlapRatio);
                                     DirectoryHelper.DeleteReadOnlyDirectory(repoPath);
                                     Directory.Move(tempPath, repoPath);
                                     SaveFolderMapping(repoUrl.TrimEnd('/'), Path.GetFileName(repoPath));
                                 }
                                 else
                                 {
-                                    // 目录结构重合度低 → 不同仓库，创建新文件夹
+                                    // Directory structure overlap is low → Different warehouses, create new folders
                                     var baseName = DeriveBaseFolderName(repoUrl.TrimEnd('/'));
                                     var uniqueName = GenerateUniqueFolderName(baseName);
                                     var newRepoPath = Path.Combine(ReposPath, uniqueName);
-                                    _logger.LogInformation("目录结构重合度 {Ratio:P0}，判定为不同仓库，创建新文件夹: {Folder}", overlapRatio, uniqueName);
+                                    _logger.LogInformation("The directory structure overlap is {Ratio:P0}, it is determined that they are different warehouses, and a new folder is created: {Folder}", overlapRatio, uniqueName);
                                     Directory.Move(tempPath, newRepoPath);
                                     repoPath = newRepoPath;
                                     SaveFolderMapping(repoUrl.TrimEnd('/'), uniqueName);
@@ -974,10 +974,10 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                             }
                             catch (Exception moveEx)
                             {
-                                _logger.LogError(moveEx, "处理临时文件夹失败，清理临时目录，保留原仓库");
+                                _logger.LogError(moveEx, "Failed to process the temporary folder. Clean the temporary directory and retain the original warehouse.");
                                 if (Directory.Exists(tempPath))
                                     DirectoryHelper.DeleteReadOnlyDirectory(tempPath);
-                                cloneSucceeded = false; // move 失败，视为未更新
+                                cloneSucceeded = false; // move fails and is considered not updated
                             }
                         }
 
@@ -985,27 +985,27 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                         return;
                     }
 
-                    // 直接获取远程分支的 Commit SHA
+                    // Get the Commit SHA of the remote branch directly
                     var remoteReferences = repo.Network.ListReferences(repoUrl, CreateCredentialsHandler(), GitProxy.Create(AppProxy, repoUrl));
                     var remoteBranch = remoteReferences.FirstOrDefault(r => r.CanonicalName == "refs/heads/release");
 
                     if (remoteBranch == null)
                     {
-                        throw new Exception("未找到远程release分支");
+                        throw new Exception("Remote release branch not found");
                     }
 
                     var remoteCommitSha = remoteBranch.TargetIdentifier;
                     var currentCommitSha = repo.Branches["release"]?.Tip?.Sha;
 
-                    // 比较本地和远程commit
+                    // Compare local and remote commits
                     if (currentCommitSha == remoteCommitSha)
                     {
-                        _logger.LogInformation("本地仓库已是最新版本，无需更新");
+                        _logger.LogInformation("The local repository is already the latest version and does not need to be updated.");
                         updated = false;
                     }
                     else
                     {
-                        _logger.LogInformation($"检测到远程更新: 本地 {currentCommitSha?[..7] ?? "无"} -> 远程 {remoteCommitSha[..7]}");
+                        _logger.LogInformation($"Remote update detected: local{currentCommitSha?[..7] ?? "none"}->Remote{remoteCommitSha[..7]}");
                         repo?.Dispose();
                         repo = null;
                         CloneRepository(repoUrl, repoPath, "release", onCheckoutProgress);
@@ -1015,8 +1015,8 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Git仓库更新失败");
-                UIDispatcherHelper.Invoke(() => Toast.Error("脚本仓库更新异常，直接删除后重新克隆\n原因：" + ex.Message));
+                _logger.LogError(ex, "Git repository update failed");
+                UIDispatcherHelper.Invoke(() => Toast.Error("The script warehouse update is abnormal, delete it directly and then clone it again \n Reason:" + ex.Message));
                 repo?.Dispose();
                 repo = null;
                 CloneRepository(repoUrl, repoPath, "release", onCheckoutProgress);
@@ -1028,16 +1028,16 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             }
         });
 
-        // 标记新repo.json中的更新节点
+        // Mark updated nodes in new repo.json
         try
         {
-            // 查找repo.json文件
+            // Find the repo.json file
             var newRepoJsonPath = Directory.GetFiles(repoPath, "repo.json", SearchOption.AllDirectories).FirstOrDefault();
             if (!string.IsNullOrEmpty(newRepoJsonPath))
             {
                 var newRepoJsonContent = await File.ReadAllTextAsync(newRepoJsonPath);
 
-                // 检查是否存在repo_updated.json，如果存在则直接与它比对
+                // Check if repo_updated.json exists and compare it directly with it if it exists
                 var repoFolderName = GetRepoFolderName(repoUrl);
                 var repoUpdateJsonPath = GetRepoUpdatedJsonPathForFolder(repoFolderName);
                 string updatedContent;
@@ -1046,11 +1046,11 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                 {
                     var repoUpdateContent = await File.ReadAllTextAsync(repoUpdateJsonPath);
 
-                    // 检查目录结构重合度，低于阈值则判定为不同仓库，不继承旧的更新标记
+                    // Check the directory structure overlap. If it is lower than the threshold, it will be judged as a different warehouse and the old update mark will not be inherited.
                     var overlapRatio = CalculateRepoOverlapRatio(repoUpdateContent, newRepoJsonContent);
                     if (overlapRatio < 0.5)
                     {
-                        _logger.LogInformation("仓库目录结构重合度低 ({Ratio:P0})，判定为不同仓库，不继承旧的更新标记", overlapRatio);
+                        _logger.LogInformation("The warehouse directory structure overlap is low ({Ratio:P0}), it is determined to be a different warehouse, and the old update mark is not inherited.", overlapRatio);
                         updatedContent = newRepoJsonContent;
                     }
                     else
@@ -1060,11 +1060,11 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                 }
                 else if (!string.IsNullOrEmpty(oldRepoJsonContent))
                 {
-                    // 如果没有repo_updated.json，则使用备份的旧内容进行比对
+                    // If there is no repo_updated.json, use the old backup content for comparison.
                     var overlapRatio = CalculateRepoOverlapRatio(oldRepoJsonContent, newRepoJsonContent);
                     if (overlapRatio < 0.5)
                     {
-                        _logger.LogInformation("仓库目录结构重合度低 ({Ratio:P0})，判定为不同仓库，不继承旧的更新标记", overlapRatio);
+                        _logger.LogInformation("The warehouse directory structure overlap is low ({Ratio:P0}), it is determined to be a different warehouse, and the old update mark is not inherited.", overlapRatio);
                         updatedContent = newRepoJsonContent;
                     }
                     else
@@ -1074,19 +1074,19 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                 }
                 else
                 {
-                    // 全新仓库，无旧内容可比对
+                    // Brand new warehouse, no old content to compare
                     updatedContent = newRepoJsonContent;
                 }
 
-                // 保存到按仓库区分的 repo_updated 文件
+                // Save to repo_updated files by repository
                 var updatedRepoJsonPath = GetRepoUpdatedJsonPathForFolder(repoFolderName);
                 await File.WriteAllTextAsync(updatedRepoJsonPath, updatedContent);
-                _logger.LogInformation($"已标记repo.json中的更新节点并保存到: {updatedRepoJsonPath}");
+                _logger.LogInformation($"Updated nodes in repo.json marked and saved to: {updatedRepoJsonPath}");
             }
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "标记repo.json更新节点失败");
+            _logger.LogWarning(ex, "Mark repo.json update node failed");
         }
 
         if (updated) ScriptRepositoryStore.Shared.NotifyUpdated(repoPath);
@@ -1094,12 +1094,12 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
     }
 
     /// <summary>
-    /// 计算两个 repo.json 的目录结构重合度（基于目录路径的 Overlap Coefficient）
-    /// 用于判断是否为同一仓库的不同版本还是完全不同的仓库
+    /// Calculate the overlap degree of the directory structure of two repo.json (based on the Overlap Coefficient of directory paths)
+    /// Used to determine whether they are different versions of the same warehouse or a completely different warehouse
     /// </summary>
-    /// <param name="oldContent">旧版 repo.json 内容</param>
-    /// <param name="newContent">新版 repo.json 内容</param>
-    /// <returns>重合度 0.0 ~ 1.0，解析失败返回 -1.0</returns>
+    /// <param name="oldContent">Old repo.json content</param>
+    /// <param name="newContent">New version repo.json content</param>
+    /// <returns>Coincidence 0.0 ~ 1.0, if the analysis fails, -1.0</returns> is returned
     private double CalculateRepoOverlapRatio(string oldContent, string newContent)
     {
         try
@@ -1119,23 +1119,23 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             var intersection = oldPaths.Intersect(newPaths).Count();
             var minCount = Math.Min(oldPaths.Count, newPaths.Count);
 
-            // 使用 Overlap Coefficient: intersection / min(|A|, |B|)
-            // 对仓库正常增长（目录只增不减）更加宽容
+            // Use Overlap Coefficient: intersection / min(|A|, |B|)
+            // Be more tolerant of the normal growth of the warehouse (the catalog will only increase but not decrease)
             var ratio = minCount > 0 ? (double)intersection / minCount : 0.0;
-            _logger.LogDebug("仓库目录结构重合度(Overlap): {Ratio:P0} (旧 {OldCount} 个目录, 新 {NewCount} 个目录, 交集 {Intersection} 个)",
+            _logger.LogDebug("Warehouse directory structure overlap: {Ratio:P0} (old {OldCount} directories, new {NewCount} directories, intersection {Intersection})",
                 ratio, oldPaths.Count, newPaths.Count, intersection);
             return ratio;
         }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex, "计算仓库重合度失败（JSON 解析异常）");
+            _logger.LogDebug(ex, "Failed to calculate warehouse coincidence degree (JSON parsing exception)");
             return -1.0;
         }
     }
 
     /// <summary>
-    /// 递归收集 indexes 中的所有目录节点路径（仅 type == "directory" 的节点）
-    /// 只用目录结构判断仓库重合度，不受具体文件增删影响
+    /// Recursively collect all directory node paths in indexes (only nodes with type == "directory")
+    /// Only the directory structure is used to determine the overlap of the warehouse, and it is not affected by the addition or deletion of specific files.
     /// </summary>
     private void CollectDirectoryPaths(JArray? nodes, string prefix, HashSet<string> paths)
     {
@@ -1159,11 +1159,11 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
     }
 
     /// <summary>
-    /// 在新repo.json中添加更新标记
+    /// Add update tag in new repo.json
     /// </summary>
-    /// <param name="oldContent">旧版repo.json内容</param>
-    /// <param name="newContent">新版repo.json内容</param>
-    /// <returns>添加了hasUpdate标记的新repo.json内容</returns>
+    /// <param name="oldContent">Old version repo.json content</param>
+    /// <param name="newContent">New version repo.json content</param>
+    /// <returns>Added new repo.json content with hasUpdate tag</returns>
     private string AddUpdateMarkersToNewRepo(string oldContent, string newContent)
     {
         try
@@ -1186,40 +1186,40 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "标记repo.json更新失败，返回原内容");
+            _logger.LogWarning(ex, "Mark repo.json update failed, return to the original content");
             return newContent;
         }
     }
 
     /// <summary>
-    /// 直接在新版节点上标记更新
+    /// Mark updates directly on new version nodes
     /// </summary>
-    /// <param name="newNode">新版节点</param>
-    /// <param name="oldNodes">老版节点数组</param>
-    /// <returns>是否有更新（节点本身或子树）</returns>
+    /// <param name="newNode">New version node</param>
+    /// <param name="oldNodes">Old version node array</param>
+    /// <returns> Whether there is an update (node ​​itself or subtree) </returns>
     private bool MarkNodeUpdates(JObject newNode, JArray oldNodes)
     {
         var newName = newNode["name"]?.ToString();
         if (string.IsNullOrEmpty(newName))
             return false;
 
-        // 在老版节点中查找对应的节点
+        // Find the corresponding node in the old version of the node
         var oldNode = oldNodes.FirstOrDefault(n => n is JObject obj && obj["name"]?.ToString() == newName) as JObject;
 
         bool hasDirectUpdate = false;
         bool hasChildUpdate = false;
 
-        // 检查节点本身是否有更新
+        // Check if the node itself has been updated
         if (oldNode != null)
         {
-            // 若历史上已标记，则保留该标记
+            // If it has been marked in history, keep the mark
             if (IsTruthy(oldNode["hasUpdate"]))
             {
                 newNode["hasUpdate"] = true;
                 hasDirectUpdate = true;
             }
 
-            // 对比时间戳
+            // Compare timestamps
             var oldTime = ParseLastUpdated(oldNode["lastUpdated"]?.ToString());
             var newTime = ParseLastUpdated(newNode["lastUpdated"]?.ToString());
 
@@ -1235,12 +1235,12 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             hasDirectUpdate = true;
         }
 
-        // 处理子节点
+        // Process child nodes
         if (newNode["children"] is JArray newChildren && newChildren.Count > 0)
         {
             var oldChildren = oldNode?["children"] as JArray ?? new JArray();
 
-            // 遍历新版的每个子节点
+            // Traverse each child node of the new version
             foreach (var newChild in newChildren)
             {
                 if (newChild is JObject newChildObj)
@@ -1250,7 +1250,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                     {
                         hasChildUpdate = true;
 
-                        // 如果是叶子节点更新，父节点也标记更新
+                        // If the leaf node is updated, the parent node is also marked for update.
                         var isLeafChild = newChildObj["children"] == null ||
                                           !((JArray?)newChildObj["children"])?.Any() == true;
                         if (isLeafChild && IsTruthy(newChildObj["hasUpdate"]))
@@ -1276,10 +1276,10 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
 
 
     /// <summary>
-    /// 解析lastUpdated时间戳
+    /// Parse lastUpdated timestamp
     /// </summary>
-    /// <param name="timeString">时间字符串</param>
-    /// <returns>DateTime对象</returns>
+    /// <param name="timeString">Time string</param>
+    /// <returns>DateTime object</returns>
     private DateTime ParseLastUpdated(string? timeString)
     {
         if (string.IsNullOrEmpty(timeString))
@@ -1311,29 +1311,29 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
     {
         var options = new CloneOptions
         {
-            BranchName = "release", // 指定分支
+            BranchName = "release", // Specify branch
             Checkout = true,
             IsBare = false,
-            RecurseSubmodules = false, // 不递归克隆子模块
+            RecurseSubmodules = false, // Don't clone submodules recursively
             OnCheckoutProgress = onCheckoutProgress
         };
-        // options.FetchOptions.Depth = 1; // 浅克隆，只获取最新的提交
-        // 设置凭据处理器
+        // options.FetchOptions.Depth = 1; // Shallow clone, only get the latest commit
+        // Set up the credential handler
         options.FetchOptions.CredentialsProvider = Instance.CreateCredentialsHandler();
         GitProxy.Apply(options.FetchOptions.ProxyOptions, AppProxy, repoUrl);
         options.FetchOptions.OnTransferProgress = progress =>
         {
-            onCheckoutProgress?.Invoke($"拉取对象 {progress.ReceivedObjects}/{progress.TotalObjects}", progress.ReceivedObjects, progress.TotalObjects);
+            onCheckoutProgress?.Invoke($"Pull objects{progress.ReceivedObjects}/{progress.TotalObjects}", progress.ReceivedObjects, progress.TotalObjects);
             return true;
         };
-        // 克隆仓库
+        // Clone repository
         Repository.Clone(repoUrl, repoPath, options);
     }
 
     /// <summary>
-    /// 克隆Git仓库（只检出repo.json）
-    /// 相当于 Repository.Clone(repoUrl, repoPath, options);
-    /// 代理按“网络与代理”设置决定，默认直连（与原先无视本地代理的行为一致）
+    /// Clone the Git repository (checkout only repo.json)
+    /// Equivalent to Repository.Clone(repoUrl, repoPath, options);
+    /// The proxy is determined by the "Network and Proxy" settings, and the default is direct connection (consistent with the original behavior of ignoring local proxies)
     /// </summary>
     /// <param name="repoUrl"></param>
     /// <param name="repoPath"></param>
@@ -1354,40 +1354,40 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             ct.ThrowIfCancellationRequested();
             GitConfig(repo);
 
-            // 添加远程源
+            // Add remote source
             Remote remote = repo.Network.Remotes.Add("origin", repoUrl);
 
-            // 只拉取指定分支
+            // Only pull the specified branch
             var fetchOptions = new FetchOptions
             {
                 TagFetchMode = TagFetchMode.None,
-                Depth = 1, // 浅拉取，只获取最新的提交
-                CredentialsProvider = CreateCredentialsHandler(), // 添加凭据处理器
+                Depth = 1, // Shallow pull, only get the latest commit
+                CredentialsProvider = CreateCredentialsHandler(), // Add credential handler
                 OnTransferProgress = progress =>
                 {
-                    onCheckoutProgress?.Invoke($"拉取对象 {progress.ReceivedObjects}/{progress.TotalObjects}", progress.ReceivedObjects, progress.TotalObjects);
+                    onCheckoutProgress?.Invoke($"Pull objects{progress.ReceivedObjects}/{progress.TotalObjects}", progress.ReceivedObjects, progress.TotalObjects);
                     return !ct.IsCancellationRequested;
                 }
             };
-            // 代理按“网络与代理”设置：默认直连，与原先无视本地代理的行为一致；只有自定义代理时才经代理拉取
+            // The proxy is set according to "Network and Proxy": the default is direct connection, which is consistent with the original behavior of ignoring the local proxy; only when the proxy is customized, it is pulled through the proxy
             GitProxy.Apply(fetchOptions.ProxyOptions, AppProxy, repoUrl);
             string refSpec = $"+refs/heads/{branchName}:refs/remotes/origin/{branchName}";
-            Commands.Fetch(repo, remote.Name, new[] { refSpec }, fetchOptions, "初始化拉取");
+            Commands.Fetch(repo, remote.Name, new[] { refSpec }, fetchOptions, "Initialize pull");
             ct.ThrowIfCancellationRequested();
 
-            // 获取远程分支
+            // Get remote branch
             var remoteBranch = repo.Branches[$"origin/{branchName}"];
             if (remoteBranch == null)
-                throw new Exception($"远程仓库中未找到 {branchName} 分支");
+                throw new Exception($"Branch {branchName} not found in the remote repository");
 
-            // 创建本地分支
+            // Create a local branch
             var localBranch = repo.CreateBranch(branchName, remoteBranch.Tip);
             repo.Branches.Update(localBranch, b => b.TrackedBranch = remoteBranch.CanonicalName);
 
-            // 手动检出HEAD到新分支
+            // Manually checkout HEAD to a new branch
             repo.Refs.UpdateTarget(repo.Refs.Head, localBranch.CanonicalName);
 
-            // 手动检出 repo.json 文件
+            // Manually check out the repo.json file
             CheckoutRepoJson(repo, remoteBranch.Tip);
         }
         finally
@@ -1397,7 +1397,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
     }
 
     /// <summary>
-    /// 从Git仓库检出repo.json文件到工作目录
+    /// Check out the repo.json file from the Git repository to the working directory
     /// </summary>
     /// <param name="repo"></param>
     /// <param name="commit"></param>
@@ -1405,21 +1405,21 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
     {
         try
         {
-            // 查找repo.json文件
+            // Find the repo.json file
             var repoJsonEntry = commit.Tree.FirstOrDefault(e => e.Name == "repo.json");
             if (repoJsonEntry != null && repoJsonEntry.TargetType == TreeEntryTargetType.Blob)
             {
                 var blob = (Blob)repoJsonEntry.Target;
                 var repoJsonPath = Path.Combine(repo.Info.WorkingDirectory ?? repo.Info.Path, "repo.json");
 
-                // 创建目录（如果需要）
+                // Create directory (if needed)
                 var dir = Path.GetDirectoryName(repoJsonPath);
                 if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
                 {
                     Directory.CreateDirectory(dir);
                 }
 
-                // 写入文件
+                // write file
                 using (var contentStream = blob.GetContentStream())
                 using (var fileStream = File.Create(repoJsonPath))
                 {
@@ -1428,37 +1428,37 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             }
             else
             {
-                _logger.LogWarning("未在仓库中找到 repo.json 文件");
+                _logger.LogWarning("repo.json file not found in repository");
             }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "检出 repo.json 失败");
+            _logger.LogError(ex, "Checkout of repo.json failed");
         }
     }
 
     /// <summary>
-    /// 检查指定路径是否为 Git 仓库（非文件式仓库）
+    /// Check whether the specified path is a Git repository (non-file repository)
     /// </summary>
-    /// <param name="repoPath">仓库路径</param>
-    /// <returns>如果是 Git 仓库返回 true，否则返回 false</returns>
+    /// <param name="repoPath">Warehouse path</param>
+    /// <returns>If it is a Git warehouse, return true, otherwise return false</returns>
     private bool IsGitRepository(string repoPath)
     {
         return Repository.IsValid(repoPath) && !Directory.Exists(Path.Combine(repoPath, "repo"));
     }
 
     /// <summary>
-    /// 获取仓库中 repo/ 子目录的树对象
+    /// Get the tree object of the repo/ subdirectory in the warehouse
     /// </summary>
     private Tree GetRepoSubdirectoryTree(Repository repo)
     {
         var commit = repo.Head?.Tip;
         if (commit == null)
         {
-            throw new Exception("仓库HEAD未指向任何提交");
+            throw new Exception("Repository HEAD does not point to any commit");
         }
 
-        // 脚本内容都在 repo/ 子目录下
+        // The script contents are all in the repo/ subdirectory
         var repoEntry = commit.Tree["repo"];
         if (repoEntry == null || repoEntry.TargetType != TreeEntryTargetType.Tree)
         {
@@ -1469,17 +1469,17 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
     }
 
     /// <summary>
-    /// 从中央仓库读取文件内容
+    /// Read file contents from central repository
     /// </summary>
-    /// <param name="relPath">相对于仓库根目录的路径</param>
-    /// <returns>文件内容，如果文件不存在则返回null</returns>
+    /// <param name="relPath">The path relative to the repository root directory</param>
+    /// <returns>File content, if the file does not exist, return null</returns>
     public string? ReadFileFromCenterRepo(string relPath)
     {
         try
         {
             var repoPath = CenterRepoPath;
 
-            // 判断是否为 Git 仓库
+            // Determine whether it is a Git repository
             bool isGitRepo = IsGitRepository(repoPath);
 
             if (isGitRepo)
@@ -1488,7 +1488,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             }
             else
             {
-                // 文件式仓库：从文件系统读取
+                // File warehouse: reading from the file system
                 var filePath = Path.Combine(repoPath, "repo", relPath);
                 if (File.Exists(filePath))
                 {
@@ -1499,23 +1499,23 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, $"从中央仓库读取文件失败: {relPath}");
+            _logger.LogError(ex, $"Failed to read file from central repository: {relPath}");
             return null;
         }
     }
 
     /// <summary>
-    /// 从中央仓库读取二进制文件
+    /// Read binary files from central repository
     /// </summary>
-    /// <param name="relPath">相对于仓库根目录的路径</param>
-    /// <returns>文件字节数组，如果文件不存在则返回null</returns>
+    /// <param name="relPath">The path relative to the repository root directory</param>
+    /// <returns>File byte array, if the file does not exist, return null</returns>
     public byte[]? ReadBinaryFileFromCenterRepo(string relPath)
     {
         try
         {
             var repoPath = CenterRepoPath;
 
-            // 判断是否为 Git 仓库
+            // Determine whether it is a Git repository
             bool isGitRepo = IsGitRepository(repoPath);
 
             if (isGitRepo)
@@ -1524,7 +1524,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             }
             else
             {
-                // 文件式仓库：从文件系统读取
+                // File warehouse: reading from the file system
                 var filePath = Path.Combine(repoPath, "repo", relPath);
                 if (File.Exists(filePath))
                 {
@@ -1535,19 +1535,19 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, $"从中央仓库读取二进制文件失败: {relPath}");
+            _logger.LogError(ex, $"Failed to read binary file from central repository: {relPath}");
             return null;
         }
     }
 
     /// <summary>
-    /// 从Git仓库读取文件内容
+    /// Read file contents from Git repository
     /// </summary>
     private string? ReadFileFromGitRepository(string repoPath, string filePath)
     {
         try
         {
-            // 判断是否为 Git 仓库
+            // Determine whether it is a Git repository
             bool isGitRepo = IsGitRepository(repoPath);
             if (!isGitRepo)
             {
@@ -1591,19 +1591,19 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, $"从Git仓库读取文件失败: {filePath}");
+            _logger.LogError(ex, $"Failed to read file from Git repository: {filePath}");
             return null;
         }
     }
 
     /// <summary>
-    /// 从Git仓库读取二进制文件内容
+    /// Read binary file contents from Git repository
     /// </summary>
     private byte[]? ReadBinaryFileFromGitRepository(string repoPath, string filePath)
     {
         try
         {
-            // 判断是否为 Git 仓库
+            // Determine whether it is a Git repository
             bool isGitRepo = IsGitRepository(repoPath);
             if (!isGitRepo)
             {
@@ -1648,35 +1648,35 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, $"从Git仓库读取二进制文件失败: {filePath}");
+            _logger.LogError(ex, $"Failed to read binary file from Git repository: {filePath}");
             return null;
         }
     }
 
     /// <summary>
-    /// 从仓库中检出指定路径的文件或文件夹到目标位置
+    /// Check out the file or folder with the specified path from the warehouse to the target location
     /// </summary>
-    /// <param name="repoPath">仓库路径</param>
-    /// <param name="sourcePath">仓库中的相对路径</param>
-    /// <param name="destPath">目标路径</param>
+    /// <param name="repoPath">Warehouse path</param>
+    /// <param name="sourcePath"> Relative path in warehouse </param>
+    /// <param name="destPath">Target path</param>
     private void CheckoutPath(string repoPath, string sourcePath, string destPath)
     {
-        // 判断仓库类型：检查是否为 Git 仓库且不存在 repo/ 子目录
+        // Determine the warehouse type: check whether it is a Git warehouse and there is no repo/ subdirectory
         bool isGitRepo = IsGitRepository(repoPath);
 
         if (isGitRepo)
         {
-            // 从Git仓库检出
+            // Checkout from Git repository
             using var repo = new Repository(repoPath);
             var commit = repo.Head.Tip;
 
             if (commit == null)
             {
-                _logger.LogError($"仓库HEAD未指向任何提交。HEAD: {repo.Head?.CanonicalName ?? "null"}");
-                throw new Exception("仓库HEAD未指向任何提交");
+                _logger.LogError($"Repository HEAD does not point to any commit. HEAD:{repo.Head?.CanonicalName ?? "null"}");
+                throw new Exception("Repository HEAD does not point to any commit");
             }
 
-            // 递归查找路径
+            // Recursive search path
             TreeEntry? entry = null;
             var pathParts = sourcePath.Split(new[] { '/', '\\' }, StringSplitOptions.RemoveEmptyEntries);
             Tree currentTree = GetRepoSubdirectoryTree(repo);
@@ -1686,11 +1686,11 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                 entry = currentTree[pathParts[i]];
                 if (entry == null)
                 {
-                    // 调试信息：列出当前树中的所有条目
+                    // Debug information: List all entries in the current tree
                     // var availableEntries = string.Join(", ", currentTree.Select(e => e.Name));
-                    // _logger.LogError($"在路径 '{string.Join("/", pathParts.Take(i))}' 中未找到 '{pathParts[i]}'");
-                    // _logger.LogError($"可用的条目: {availableEntries}");
-                    // throw new Exception($"仓库中不存在路径: {sourcePath}");
+                    // _logger.LogError($"'{pathParts[i]}' not found in path '{string.Join("/", pathParts.Take(i))}'");
+                    // _logger.LogError($"Available entries: {availableEntries}");
+                    // throw new Exception($"The path does not exist in the warehouse: {sourcePath}");
                     return;
                 }
 
@@ -1698,25 +1698,25 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                 {
                     if (entry.TargetType != TreeEntryTargetType.Tree)
                     {
-                        throw new Exception($"路径中间部分不是目录: {string.Join("/", pathParts.Take(i + 1))}");
+                        throw new Exception($"The middle part of the path is not a directory:{string.Join("/", pathParts.Take(i + 1))}");
                     }
                     currentTree = (Tree)entry.Target;
                 }
             }
 
-            // 检出文件或目录
+            // Check out a file or directory
             if (entry == null)
             {
-                // throw new Exception($"未找到路径: {sourcePath}");
+                // throw new Exception($"Path not found: {sourcePath}");
                 return;
             }
 
             if (entry.TargetType == TreeEntryTargetType.Blob)
             {
-                // 检出单个文件
+                // Check out a single file
                 var blob = (Blob)entry.Target;
 
-                // 确保目标目录存在
+                // Make sure the target directory exists
                 var dir = Path.GetDirectoryName(destPath);
                 if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
                 {
@@ -1731,24 +1731,24 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             }
             else if (entry.TargetType == TreeEntryTargetType.Tree)
             {
-                // 检出目录
+                // Check out directory
                 var tree = (Tree)entry.Target;
                 CheckoutTree(tree, destPath, sourcePath);
             }
         }
         else
         {
-            // 文件式仓库：从文件系统复制
+            // File-based repository: copy from file system
             var scriptPath = Path.Combine(repoPath, sourcePath);
 
             if (Directory.Exists(scriptPath))
             {
-                // 复制目录
+                // copy directory
                 CopyDirectory(scriptPath, destPath);
             }
             else if (File.Exists(scriptPath))
             {
-                // 复制文件
+                // Copy files
                 var dir = Path.GetDirectoryName(destPath);
                 if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
                 {
@@ -1758,13 +1758,13 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             }
             else
             {
-                throw new Exception($"仓库中不存在路径: {sourcePath}");
+                throw new Exception($"Path does not exist in the warehouse: {sourcePath}");
             }
         }
     }
 
     /// <summary>
-    /// 递归检出树对象
+    /// Recursively check out tree objects
     /// </summary>
     private void CheckoutTree(Tree tree, string destPath, string currentPath)
     {
@@ -1795,32 +1795,32 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
 
     private void GitConfig(Repository repo)
     {
-        // 设置 Git 配置
-        // 1. 设置 core.longpaths 为 true
+        // Set up Git configuration
+        // 1. Set core.longpaths to true
         repo.Config.Set("core.longpaths", true);
 
-        // 2. 添加 safe.directory *
+        // 2. Add safe.directory *
         repo.Config.Set("safe.directory", "*");
 
-        // 3. 移除 http.proxy 和 https.proxy 配置
+        // 3. Remove http.proxy and https.proxy configurations
         repo.Config.Unset("http.proxy");
         repo.Config.Unset("https.proxy");
     }
 
     /// <summary>
-    /// 创建凭据处理器（用于私有仓库身份验证）
+    /// Create a credential handler (for private repository authentication)
     /// </summary>
-    /// <returns>凭据处理器</returns>
+    /// <returns>Credential Processor</returns>
     private CredentialsHandler? CreateCredentialsHandler()
     {
-        // 从凭据管理器读取 Git 凭据
+        // Read Git credentials from the credential manager
         var credential = CredentialManagerHelper.ReadCredential("BetterGenshinImpact.GitCredentials");
 
 
-        // 返回凭据处理器
+        // Return credential handler
         return (url, usernameFromUrl, types) =>
         {
-            _logger.LogInformation($"使用配置的Git凭据进行身份验证");
+            _logger.LogInformation($"Authenticate using configured Git credentials");
             return new UsernamePasswordCredentials
             {
                 Username = credential?.UserName ?? "",
@@ -1832,18 +1832,18 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
     // [Obsolete]
     // public async Task<(string, bool)> UpdateCenterRepo()
     // {
-    //     // 测速并获取信息
+    //     // Measure speed and obtain information
     //     var (fastUrl, jsonString) = await ProxySpeedTester.GetFastestUrlAsync(CenterRepoInfoUrls);
     //     if (string.IsNullOrEmpty(jsonString))
     //     {
-    //         throw new Exception("从互联网下载最新的仓库信息失败");
+    //         throw new Exception("Failed to download the latest warehouse information from the Internet");
     //     }
     //
     //     var (time, url, file) = ParseJson(jsonString);
     //
     //     var updated = false;
     //
-    //     // 检查仓库是否存在，不存在则下载
+    //     // Check if the warehouse exists, if not, download it
     //     var needDownload = false;
     //     if (Directory.Exists(CenterRepoPath))
     //     {
@@ -1864,28 +1864,28 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
     //         updated = true;
     //     }
     //
-    //     // 搜索本地的 repo.json
+    //     // Search local repo.json
     //     var localRepoJsonPath = Directory.GetFiles(CenterRepoPath, file, SearchOption.AllDirectories).FirstOrDefault();
     //     if (localRepoJsonPath is null)
     //     {
-    //         throw new Exception("本地仓库缺少 repo.json");
+    //         throw new Exception("The local repository is missing repo.json");
     //     }
     //
     //     var (time2, url2, file2) = ParseJson(await File.ReadAllTextAsync(localRepoJsonPath));
     //
-    //     // 检查是否需要更新
+    //     // Check if updates are needed
     //     if (long.Parse(time) > long.Parse(time2))
     //     {
     //         await DownloadRepoAndUnzip(url2);
     //         updated = true;
     //     }
     //
-    //     // 获取与 localRepoJsonPath 同名（无扩展名）的文件夹路径
+    //     // Get the folder path with the same name (without extension) as localRepoJsonPath
     //     var folderName = Path.GetFileNameWithoutExtension(localRepoJsonPath);
     //     var folderPath = Path.Combine(Path.GetDirectoryName(localRepoJsonPath)!, folderName);
     //     if (!Directory.Exists(folderPath))
     //     {
-    //         throw new Exception("本地仓库文件夹不存在");
+    //         throw new Exception("The local warehouse folder does not exist");
     //     }
     //
     //     return (folderPath, updated);
@@ -1893,7 +1893,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
 
     public string FindCenterRepoPath()
     {
-        // 查找 repo.json 文件
+        // Find the repo.json file
         var repoJsonPath = Path.Combine(CenterRepoPath, "repo.json");
         string? repoJsonDir = null;
 
@@ -1903,7 +1903,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
         }
         else
         {
-            // 递归查找 repo.json
+            // Recursively search repo.json
             var localRepoJsonPath = Directory
                 .GetFiles(CenterRepoPath, "repo.json", SearchOption.AllDirectories).FirstOrDefault();
             if (localRepoJsonPath != null)
@@ -1914,19 +1914,19 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
 
         if (string.IsNullOrEmpty(repoJsonDir))
         {
-            throw new Exception("本地仓库缺少 repo.json");
+            throw new Exception("The local repository is missing repo.json");
         }
 
-        // 检查 repo.json 同级是否存在 repo/ 目录来判断仓库类型
+        // Check whether the repo/ directory exists at the same level of repo.json to determine the warehouse type
         var repoSubDir = Path.Combine(repoJsonDir, "repo");
         if (Directory.Exists(repoSubDir))
         {
-            // 存在 repo/ 目录，说明是文件式仓库
+            // The repo/ directory exists, indicating that it is a file-based warehouse
             return repoSubDir;
         }
         else
         {
-            // 不存在 repo/ 目录，说明是 Git 仓库
+            // The repo/ directory does not exist, indicating that it is a Git warehouse
             return repoJsonDir;
         }
     }
@@ -1937,29 +1937,29 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
         var time = json["time"]?.ToString();
         var url = json["url"]?.ToString();
         var file = json["file"]?.ToString();
-        // 检查是否有空值
+        // Check if there is a null value
         if (time is null || url is null || file is null)
         {
-            throw new Exception("repo.json 解析失败");
+            throw new Exception("repo.json parsing failed");
         }
 
         return (time, url, file);
     }
 
     /// <summary>
-    /// 统一的本地 zip 导入方法
-    /// 解压后自动识别仓库内容，基于目录结构重合度决定覆盖已有仓库还是创建新文件夹，
-    /// 并生成 repo_updated.json 更新标记
+    /// Unified local zip import method
+    /// Automatically identify the contents of the warehouse after decompression, and decide whether to overwrite the existing warehouse or create a new folder based on the overlap of the directory structure.
+    /// and generate repo_updated.json update tag
     /// </summary>
-    /// <param name="zipFilePath">本地 zip 文件路径</param>
-    /// <param name="onProgress">进度回调 (0-100, 描述文本)</param>
-    /// <returns>导入后的仓库文件夹路径</returns>
+    /// <param name="zipFilePath">Local zip file path</param>
+    /// <param name="onProgress">Progress callback (0-100, description text)</param>
+    /// <returns>The imported warehouse folder path</returns>
     public async Task<string> ImportLocalRepoZip(string zipFilePath, Action<int, string>? onProgress = null)
     {
         await _repoWriteLock.WaitAsync();
         try
         {
-            // 目标目录要在解压分析后才能确定，按目录的来源锁在 Core 中确定目标后再取得。
+            // The target directory can only be determined after decompression and analysis. According to the source of the directory, the target is determined in Core and then obtained.
             return await ImportLocalRepoZipCore(zipFilePath, onProgress);
         }
         finally
@@ -1970,39 +1970,39 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
 
     private async Task<string> ImportLocalRepoZipCore(string zipFilePath, Action<int, string>? onProgress = null)
     {
-        // 解压到独占的临时目录，在 finally 中删除
+        // Unzip to an exclusive temporary directory and delete in finally
         var importTemp = TempFiles.CreateScope(TempCategories.ScriptRepository);
         var tempUnzipDir = importTemp.DirectoryPath;
         string targetFolderName = CenterRepoFolderName;
-        // 目标仓库目录的来源锁；确定目标后取得，持有到发布更新通知之后，只阻塞读取该仓库的会话。
+        // The source lock of the target warehouse directory; obtained after the target is determined, held until the update notification is released, and only blocks the session reading the warehouse.
         FileStream? resourceAccess = null;
 
         try
         {
-            // 阶段1: 准备 (0-10%)
-            onProgress?.Invoke(0, "正在准备导入环境...");
-            onProgress?.Invoke(10, "准备完成，开始解压文件...");
+            // Stage 1: Preparation (0-10%)
+            onProgress?.Invoke(0, "Preparing to import environment...");
+            onProgress?.Invoke(10, "Ready to complete, start decompressing the file...");
 
-            // 阶段2: 解压 (10-50%)
+            // Phase 2: Decompression (10-50%)
             await Task.Run(() => ZipFile.ExtractToDirectory(zipFilePath, tempUnzipDir, true));
-            onProgress?.Invoke(50, "文件解压完成，正在验证仓库结构...");
+            onProgress?.Invoke(50, "File decompression completed, verifying warehouse structure...");
 
-            // 阶段3: 查找 repo.json (50-55%)
+            // Stage 3: Find repo.json (50-55%)
             var repoJsonPath = Directory.GetFiles(tempUnzipDir, "repo.json", SearchOption.AllDirectories).FirstOrDefault();
             if (repoJsonPath == null)
             {
-                throw new FileNotFoundException("未找到 repo.json 文件，不是有效的脚本仓库压缩包。");
+                throw new FileNotFoundException("The repo.json file was not found and is not a valid script warehouse compressed package.");
             }
 
             var repoDir = Path.GetDirectoryName(repoJsonPath)!;
             var newRepoJsonContent = await File.ReadAllTextAsync(repoJsonPath);
-            onProgress?.Invoke(55, "仓库结构验证通过，正在分析仓库内容...");
+            onProgress?.Invoke(55, "Warehouse structure verification passed, warehouse content is being analyzed...");
 
-            // 阶段4: 基于目录结构重合度决定目标文件夹 (55-70%)
+            // Stage 4: Determine the target folder based on directory structure overlap (55-70%)
             string? bestMatchFolder = null;
             double bestOverlap = 0;
 
-            // 扫描已有仓库，找目录结构重合度最高的
+            // Scan existing warehouses and find the one with the highest directory structure overlap.
             if (Directory.Exists(ReposPath))
             {
                 foreach (var existingDir in Directory.GetDirectories(ReposPath))
@@ -2010,10 +2010,10 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                     try
                     {
                         var dirName = Path.GetFileName(existingDir);
-                        // Pulonia 是多个独立托管仓库的容器，不能按其中任意一个 repo.json 的重合度整体覆盖。
+                        // Pulonia is a container for multiple independent hosting warehouses and cannot be fully covered by the overlap of any one repo.json.
                         if (dirName is "Temp" or "Pulonia") continue;
 
-                        // 尝试读取已有仓库的 repo.json 或 repo_updated.json
+                        // Try to read repo.json or repo_updated.json of an existing repository
                         var existingRepoUpdated = Path.Combine(existingDir, "repo_updated.json");
                         var existingRepoJson = Directory.GetFiles(existingDir, "repo.json", SearchOption.AllDirectories).FirstOrDefault();
                         var existingContent = File.Exists(existingRepoUpdated)
@@ -2032,25 +2032,25 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                     }
                     catch (Exception ex)
                     {
-                        _logger.LogDebug(ex, "Zip导入：扫描仓库目录 {Dir} 时出错，跳过", existingDir);
+                        _logger.LogDebug(ex, "Zip import: Error while scanning warehouse directory {Dir}, skipped", existingDir);
                     }
                 }
             }
 
-            onProgress?.Invoke(65, "内容分析完成，正在确定目标位置...");
+            onProgress?.Invoke(65, "Content analysis completed, determining target location...");
 
             string targetPath;
             string? oldRepoContent = null;
 
             if (bestOverlap >= 0.5 && bestMatchFolder != null)
             {
-                // 高重合度 → 覆盖已有仓库
+                // High overlap → covering existing warehouses
                 targetFolderName = bestMatchFolder;
                 targetPath = Path.Combine(ReposPath, targetFolderName);
-                _logger.LogInformation("Zip导入：目录结构重合度 {Ratio:P0}，覆盖已有仓库 {Folder}", bestOverlap, targetFolderName);
+                _logger.LogInformation("Zip import: directory structure overlap {Ratio:P0}, covering existing warehouse {Folder}", bestOverlap, targetFolderName);
                 resourceAccess = await ScriptRepositoryStore.Shared.EnterSourceAccessAsync(targetPath);
 
-                // 读取旧的 repo_updated.json 用于生成更新标记
+                // Read the old repo_updated.json for generating update markers
                 var oldUpdatedPath = Path.Combine(targetPath, "repo_updated.json");
                 if (File.Exists(oldUpdatedPath))
                 {
@@ -2067,9 +2067,9 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             }
             else if (bestOverlap < 0.5 && bestMatchFolder != null)
             {
-                // 低重合度 → 全新仓库，创建新文件夹
+                // Low overlap → Brand new warehouse, create new folder
                 var baseName = CenterRepoFolderName;
-                // 如果默认文件夹不存在，就用默认名
+                // If the default folder does not exist, use the default name
                 if (!Directory.Exists(Path.Combine(ReposPath, baseName)))
                 {
                     targetFolderName = baseName;
@@ -2079,17 +2079,17 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                     targetFolderName = GenerateUniqueFolderName(baseName);
                 }
                 targetPath = Path.Combine(ReposPath, targetFolderName);
-                _logger.LogInformation("Zip导入：目录结构重合度 {Ratio:P0}，创建新文件夹 {Folder}", bestOverlap, targetFolderName);
+                _logger.LogInformation("Zip import: Directory structure overlap {Ratio:P0}, create new folder {Folder}", bestOverlap, targetFolderName);
                 resourceAccess = await ScriptRepositoryStore.Shared.EnterSourceAccessAsync(targetPath);
             }
             else
             {
-                // 没有已有仓库，使用默认文件夹名
+                // If there is no existing repository, use the default folder name.
                 targetPath = Path.Combine(ReposPath, targetFolderName);
                 resourceAccess = await ScriptRepositoryStore.Shared.EnterSourceAccessAsync(targetPath);
                 if (Directory.Exists(targetPath))
                 {
-                    // 读取旧内容用于生成更新标记
+                    // Reading old content is used to generate update markers
                     var oldUpdatedPath = Path.Combine(targetPath, "repo_updated.json");
                     if (File.Exists(oldUpdatedPath))
                         oldRepoContent = await File.ReadAllTextAsync(oldUpdatedPath);
@@ -2098,13 +2098,13 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                 }
             }
 
-            onProgress?.Invoke(70, "正在复制仓库文件...");
+            onProgress?.Invoke(70, "Copying warehouse files...");
 
-            // 阶段5: 拷贝仓库到目标位置 (70-90%)
+            // Stage 5: Copy the repository to the target location (70-90%)
             DirectoryHelper.CopyDirectory(repoDir, targetPath);
-            onProgress?.Invoke(90, "仓库复制完成，正在生成更新标记...");
+            onProgress?.Invoke(90, "Warehouse copy completed, update tag is being generated...");
 
-            // 阶段6: 生成 repo_updated.json (90-95%)
+            // Stage 6: Generate repo_updated.json (90-95%)
             try
             {
                 var updatedJsonPath = Path.Combine(targetPath, "repo_updated.json");
@@ -2115,72 +2115,72 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                     {
                         var updatedContent = AddUpdateMarkersToNewRepo(oldRepoContent, newRepoJsonContent);
                         await File.WriteAllTextAsync(updatedJsonPath, updatedContent);
-                        _logger.LogInformation("Zip导入：已生成更新标记 repo_updated.json");
+                        _logger.LogInformation("Zip import: Update tag generated repo_updated.json");
                     }
                     else
                     {
-                        // 目录结构差异太大，直接使用新内容
+                        // The directory structure is too different, use the new content directly
                         await File.WriteAllTextAsync(updatedJsonPath, newRepoJsonContent);
                     }
                 }
                 else
                 {
-                    // 全新导入，直接使用新内容
+                    // New import, use new content directly
                     await File.WriteAllTextAsync(updatedJsonPath, newRepoJsonContent);
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "Zip导入：生成 repo_updated.json 失败");
+                _logger.LogWarning(ex, "Zip import: Failed to generate repo_updated.json");
             }
 
-            // 仍持有目标目录的来源锁时发布通知：重写的 repo_updated.json 改变文件式修订，并清空本实例的文件哈希缓存。
+            // Publish a notification while still holding the source lock on the target directory: the rewritten repo_updated.json changes the file revision and clears the file hash cache of this instance.
             ScriptRepositoryStore.Shared.NotifyUpdated(targetPath);
-            onProgress?.Invoke(95, "正在清理临时文件...");
+            onProgress?.Invoke(95, "Cleaning temporary files...");
         }
         finally
         {
             resourceAccess?.Dispose();
-            // 阶段7: 清理 (95-100%)：删除临时解压目录
+            // Stage 7: Cleanup (95-100%): Delete temporary unzipped directory
             importTemp.Dispose();
         }
 
-        onProgress?.Invoke(100, "导入完成");
-        _logger.LogInformation("Zip导入完成，目标文件夹: {Folder}", targetFolderName);
+        onProgress?.Invoke(100, "Import completed");
+        _logger.LogInformation("Zip import completed, target folder: {Folder}", targetFolderName);
         return Path.Combine(ReposPath, targetFolderName);
     }
 
     public async Task ImportScriptFromClipboard(string clipboardText)
     {
-        // 获取剪切板内容
+        // Get clipboard contents
         try
         {
             await ImportScriptFromUri(clipboardText, true);
         }
         catch (Exception e)
         {
-            // 剪切板内容可能获取会失败
+            // Retrieval of clipboard content may fail
             Console.WriteLine(e);
         }
     }
 
     public async Task ImportScriptFromUri(string uri, bool formClipboard)
     {
-        // 检查剪切板内容是否符合特定的URL格式
+        // Check if clipboard content matches a specific URL format
         if (!string.IsNullOrEmpty(uri) && uri.Trim().ToLower().StartsWith("bettergi://script?import="))
         {
-            Debug.WriteLine($"脚本订购内容：{uri}");
-            // 执行相关操作
+            Debug.WriteLine($"Script order content:{uri}");
+            // Perform related actions
             var pathJson = ParseUri(uri);
             if (!string.IsNullOrEmpty(pathJson))
             {
                 var uiMessageBox = new Wpf.Ui.Controls.MessageBox
                 {
-                    Title = "脚本订阅",
+                    Title = "Script subscription",
                     Content =
-                        $"检测到{(formClipboard ? "剪切板上存在" : "")}脚本订阅链接，解析后需要导入的脚本为：{pathJson}。\n是否导入并覆盖此文件或者文件夹下的脚本？",
-                    CloseButtonText = "关闭",
-                    PrimaryButtonText = "确认导入",
+                        $"detected{(formClipboard ? "exists on clipboard" : "")}Script subscription link, the script that needs to be imported after parsing is:{pathJson}. \nDo you want to import and overwrite the scripts in this file or folder?",
+                    CloseButtonText = "Close",
+                    PrimaryButtonText = "Confirm import",
                     Owner = Application.Current.MainWindow,
                     WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 };
@@ -2195,10 +2195,10 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
 
                 // ContentDialog dialog = new()
                 // {
-                //     Title = "脚本订阅",
-                //     Content = $"检测到{(formClipboard ? "剪切板上存在" : "")}脚本订阅链接，解析后需要导入的脚本为：{pathJson}。\n是否导入并覆盖此文件或者文件夹下的脚本？",
-                //     CloseButtonText = "关闭",
-                //     PrimaryButtonText = "确认导入",
+                //     Title = "Script Subscription",
+                //     Content = $"Detected {(formClipboard ? "剪切板上存在" : "")} script subscription link, the script that needs to be imported after parsing is: {pathJson}. \n Do you want to import and overwrite the script in this file or folder?",
+                //     CloseButtonText = "Close",
+                //     PrimaryButtonText = "Confirm import",
                 // };
                 //
                 // var result = await dialog.ShowAsync();
@@ -2210,7 +2210,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
 
             if (formClipboard)
             {
-                // 清空剪切板内容
+                // Clear clipboard contents
                 Clipboard.Clear();
             }
         }
@@ -2220,20 +2220,20 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
     {
         var uri = new Uri(uriString);
 
-        // 获取 query 参数
+        // Get query parameters
         string query = uri.Query;
         Debug.WriteLine($"Query: {query}");
 
-        // 解析 query 参数
+        // Parse query parameters
         var queryParams = System.Web.HttpUtility.ParseQueryString(query);
         var import = queryParams["import"];
         if (string.IsNullOrEmpty(import))
         {
-            Debug.WriteLine("未找到 import 参数");
+            Debug.WriteLine("import parameter not found");
             return null;
         }
 
-        // Base64 解码后再使用url解码
+        // Base64 decode and then use url decoding
         byte[] data = Convert.FromBase64String(import);
         return System.Web.HttpUtility.UrlDecode(System.Text.Encoding.UTF8.GetString(data));
     }
@@ -2243,7 +2243,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
         await _repoWriteLock.WaitAsync();
         try
         {
-            // 与仓库版本保留共用按目录的跨进程锁，避免读取到更新过程中的混合来源；只锁官方仓库目录。
+            // Keep cross-process locks sharing the same directory with the warehouse version to avoid reading mixed sources during the update process; only lock the official warehouse directory.
             using var resourceAccess = await ScriptRepositoryStore.Shared.EnterSourceAccessAsync(CenterRepoPath);
             await ImportScriptFromPathJsonCore(pathJson);
         }
@@ -2258,16 +2258,16 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
         var paths = Newtonsoft.Json.JsonConvert.DeserializeObject<List<string>>(pathJson);
         if (paths is null || paths.Count == 0)
         {
-            Toast.Warning("订阅脚本路径为空");
+            Toast.Warning("Subscription script path is empty");
             return;
         }
 
-        // 订阅链接来自剪贴板等外部输入，拒绝绝对路径和 ..，防止删除或覆盖脚本目录之外的文件
+        // Subscription links come from external input such as the clipboard, reject absolute paths and .., and prevent files outside the script directory from being deleted or overwritten
         var unsafePaths = paths.Where(path => !SafePath.IsSafeRelativePath(path)).ToList();
         if (unsafePaths.Count > 0)
         {
-            _logger.LogWarning("订阅链接包含不安全的脚本路径，已忽略: {Paths}", string.Join(", ", unsafePaths));
-            Toast.Warning($"已忽略 {unsafePaths.Count} 个不安全的脚本路径");
+            _logger.LogWarning("Subscription link contains unsafe script path, ignored: {Paths}", string.Join(", ", unsafePaths));
+            Toast.Warning($"{unsafePaths.Count} unsafe script paths ignored");
             paths = paths.Except(unsafePaths).ToList();
             if (paths.Count == 0)
             {
@@ -2275,10 +2275,10 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             }
         }
 
-        // 保存订阅信息（按当前仓库存储到文件）
+        // Save subscription information (stored to file according to current warehouse)
         AddSubscribedPathsForCurrentRepo(paths);
 
-        Toast.Information("获取最新仓库信息中...");
+        Toast.Information("Getting the latest warehouse information...");
 
         string repoPath;
         try
@@ -2287,12 +2287,12 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
         }
         catch
         {
-            await ThemedMessageBox.ErrorAsync("本地无仓库信息，请至少成功更新一次脚本仓库信息！");
+            await ThemedMessageBox.ErrorAsync("There is no local warehouse information. Please successfully update the script warehouse information at least once!");
             return;
         }
 
 
-        // // 收集将被覆盖的文件和文件夹
+        // // Collect files and folders that will be overwritten
         // var filesToOverwrite = new List<string>();
         // foreach (var path in paths)
         // {
@@ -2318,20 +2318,20 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
         //     }
         //     else
         //     {
-        //         Toast.Warning($"未知的脚本路径：{path}");
+        //         Toast.Warning($"Unknown script path:{path}");
         //     }
         // }
         //
-        // // 提示用户确认
+        // // Prompt user for confirmation
         // if (filesToOverwrite.Count > 0)
         // {
-        //     var message = "以下文件和文件夹将被覆盖:\n" + string.Join("\n", filesToOverwrite) + "\n是否覆盖所有文件和文件夹？";
+        //     var message = "The following files and folders will be overwritten:\n" + string.Join("\n", filesToOverwrite) + "Does \n overwrite all files and folders?";
         //     var uiMessageBox = new Wpf.Ui.Controls.MessageBox
         //     {
-        //         Title = "确认覆盖",
+        //         Title = "Confirm Coverage",
         //         Content = message,
-        //         CloseButtonText = "取消",
-        //         PrimaryButtonText = "确认覆盖",
+        //         CloseButtonText = "Cancel",
+        //         PrimaryButtonText = "Confirm override",
         //         WindowStartupLocation = WindowStartupLocation.CenterOwner,
         //         Owner = Application.Current.MainWindow,
         //     };
@@ -2343,10 +2343,10 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
         //     }
         // }
 
-        //顶层目录订阅时，展开 "pathing" 等顶层路径为具体子目录
+        //When subscribing to the top-level directory, expand the top-level paths such as "pathing" to specific subdirectories.
         List<string> newPaths = ExpandTopLevelPaths(paths, repoPath);
 
-        // 从 Git 仓库检出文件到用户文件夹
+        // Check out files from Git repository to user folder
         foreach (var path in newPaths)
         {
             var (first, remainingPath) = GetFirstFolderAndRemainingPath(path);
@@ -2354,14 +2354,14 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             {
                 var destPath = Path.Combine(userPath, remainingPath);
 
-                // 备份需要保存的文件
+                // Back up files that need to be saved
                 ScriptFileBackup? backup = null;
-                if (first == "js") // 只对JS脚本进行备份
+                if (first == "js") // Only back up JS scripts
                 {
                     backup = BackupScriptFiles(path, repoPath);
                 }
 
-                // 如果目标路径存在，先删除
+                // If the target path exists, delete it first
                 if (Directory.Exists(destPath))
                 {
                     DirectoryHelper.DeleteDirectoryWithReadOnlyCheck(destPath);
@@ -2371,17 +2371,17 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                     File.Delete(destPath);
                 }
 
-                // 从 Git 仓库检出文件或目录
+                // Check out a file or directory from a Git repository
                 CheckoutPath(repoPath, path, destPath);
 
-                // 图标处理（仅对目录）
+                // Icon handling (directories only)
                 if (Directory.Exists(destPath))
                 {
                     DealWithIconFolder(destPath);
                 }
 
-                // 恢复备份的文件
-                if (backup != null) // 只有JS脚本会产生备份
+                // Restore backed up files
+                if (backup != null) // Only JS scripts will generate backups
                 {
                     RestoreScriptFiles(backup, path, repoPath);
                 }
@@ -2393,25 +2393,25 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                 }
 
                 UpdateSubscribedScriptPaths();
-                Toast.Success("脚本订阅链接导入完成");
+                Toast.Success("Script subscription link import completed");
             }
             else
             {
-                Toast.Warning($"未知的脚本路径：{path}");
+                Toast.Warning($"Unknown script path: {path}");
             }
         }
     }
 
-    // ========== 文件级订阅路径存储 ==========
-    // 订阅数据存储在 User/subscriptions/{repoFolderName}.json，与仓库目录和主配置解耦
+    // ========== File-level subscription path storage ==========
+    // Subscription data is stored in User/subscriptions/{repoFolderName}.json, decoupled from the warehouse directory and main configuration
 
     /// <summary>
-    /// 订阅文件存储目录
+    /// Subscription file storage directory
     /// </summary>
     public static readonly string SubscriptionsPath = Global.Absolute(@"User\Subscriptions");
 
     /// <summary>
-    /// 获取当前活跃仓库的文件夹名称
+    /// Get the folder name of the currently active repository
     /// </summary>
     private static string GetCurrentRepoFolderName()
     {
@@ -2419,7 +2419,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
     }
 
     /// <summary>
-    /// 获取指定仓库的订阅文件路径
+    /// Get the subscription file path of the specified warehouse
     /// </summary>
     private static string GetSubscriptionFilePath(string repoFolderName)
     {
@@ -2427,7 +2427,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
     }
 
     /// <summary>
-    /// 获取当前仓库的已订阅脚本路径列表
+    /// Get the subscribed script path list of the current warehouse
     /// </summary>
     public static List<string> GetSubscribedPathsForCurrentRepo()
     {
@@ -2436,7 +2436,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
     }
 
     /// <summary>
-    /// 设置当前仓库的已订阅脚本路径列表
+    /// Set the subscribed script path list of the current warehouse
     /// </summary>
     private static void SetSubscribedPathsForCurrentRepo(List<string> paths)
     {
@@ -2445,8 +2445,8 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
     }
 
     /// <summary>
-    /// 向当前仓库的已订阅路径中追加新路径（自动去重）。
-    /// 注意：内部的读-合并-写不是原子操作，调用方应持有 _repoWriteLock 以避免并发丢失更新。
+    /// Append new paths to the subscribed paths of the current warehouse (automatic deduplication).
+    /// NOTE: The internal read-merge-write is not an atomic operation and the caller should hold a _repoWriteLock to avoid concurrent lost updates.
     /// </summary>
     private static void AddSubscribedPathsForCurrentRepo(List<string> paths)
     {
@@ -2456,12 +2456,12 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
     }
 
     /// <summary>
-    /// 订阅文件读写锁，允许并发读、互斥写
+    /// Subscribe to file read-write locks, allowing concurrent reads and mutually exclusive writes
     /// </summary>
     private static readonly ReaderWriterLockSlim _subscriptionRwLock = new();
 
     /// <summary>
-    /// 从订阅文件读取路径列表
+    /// Read list of paths from subscription file
     /// </summary>
     private static List<string> ReadSubscriptionFile(string filePath)
     {
@@ -2479,7 +2479,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[ScriptRepoUpdater] 读取订阅文件失败: {filePath}，订阅数据可能已损坏: {ex.Message}");
+            Debug.WriteLine($"[ScriptRepoUpdater] Failed to read subscription file:{filePath}, the subscription data may be corrupted:{ex.Message}");
             return new List<string>();
         }
         finally
@@ -2489,7 +2489,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
     }
 
     /// <summary>
-    /// 将路径列表写入订阅文件
+    /// Write a list of paths to a subscription file
     /// </summary>
     private static void WriteSubscriptionFile(string filePath, List<string> paths)
     {
@@ -2501,7 +2501,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
 
             if (paths.Count == 0)
             {
-                // 空列表时删除文件
+                // Delete files when list is empty
                 if (File.Exists(filePath))
                     File.Delete(filePath);
                 return;
@@ -2512,8 +2512,8 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[ScriptRepoUpdater] 写入订阅文件失败: {filePath}: {ex.Message}");
-            throw; // 传播异常让调用方决定如何处理
+            Debug.WriteLine($"[ScriptRepoUpdater] Failed to write subscription file:{filePath}: {ex.Message}");
+            throw; // Propagate exceptions and let the caller decide how to handle them
         }
         finally
         {
@@ -2522,14 +2522,14 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
     }
 
     /// <summary>
-    /// 在启动时从旧 config.json 中的 subscribedScriptPaths 迁移到独立订阅文件。
-    /// 通过框架反序列化读取旧数据，迁移后清空配置属性让框架自动保存。
+    /// Migrate from subscribedScriptPaths in the old config.json to a standalone subscription file on startup.
+    /// Read the old data through framework deserialization, and clear the configuration properties after migration to allow the framework to save it automatically.
     /// </summary>
     public void MigrateSubscribedPathsFromConfig()
     {
         try
         {
-            // 如果订阅目录已存在且非空，说明已迁移过
+            // If the subscription directory already exists and is not empty, it means it has been migrated
             if (Directory.Exists(SubscriptionsPath) && Directory.GetFiles(SubscriptionsPath, "*.json").Length > 0)
                 return;
 
@@ -2538,20 +2538,20 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             if (oldPaths.Count == 0)
                 return;
 
-            // 全部归入当前仓库，幽灵路径由后续 UpdateAllSubscribedScriptsCore 统一清理
+            // All are included in the current warehouse, and the ghost paths will be cleaned up by the subsequent UpdateAllSubscribedScriptsCore
             WriteSubscriptionFile(GetSubscriptionFilePath(GetCurrentRepoFolderName()), [.. oldPaths]);
 
-            // 清空配置属性，框架自动保存
+            // Clear the configuration properties and the framework will be automatically saved.
             scriptConfig.SubscribedScriptPaths = new List<string>();
-            _logger.LogInformation("已完成订阅路径迁移到独立文件: {Count} 个路径", oldPaths.Count);
+            _logger.LogInformation("Migration of subscription paths to independent files completed: {Count} paths", oldPaths.Count);
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "从 config.json 迁移订阅路径到独立文件失败");
+            _logger.LogWarning(ex, "Failed to migrate subscription path from config.json to standalone file");
         }
     }
 
-    // 更新订阅脚本路径列表，移除无效路径（仅处理当前仓库的订阅）
+    // Update the subscription script path list and remove invalid paths (only processing subscriptions for the current warehouse)
     public void UpdateSubscribedScriptPaths()
     {
         var validRoots = PathMapper.Keys.ToHashSet();
@@ -2577,7 +2577,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             if (!Directory.Exists(userPath) && !File.Exists(userPath))
                 continue;
 
-            // 检查是否已被父路径覆盖
+            // Check if it has been overridden by the parent path
             bool isCoveredByParent = pathsToKeep.Any(p =>
                 path.StartsWith(p + "/") || path == p);
 
@@ -2587,10 +2587,10 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             }
         }
 
-        // 添加父节点自动订阅逻辑
+        // Add automatic subscription logic for parent nodes
         try
         {
-            // 获取所有可用路径
+            // Get all available paths
             var allAvailablePaths = new HashSet<string>();
             var repoJsonPath = Directory.GetFiles(CenterRepoPath, "repo.json", SearchOption.AllDirectories).FirstOrDefault();
             if (!string.IsNullOrEmpty(repoJsonPath))
@@ -2600,7 +2600,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
 
                 if (jsonObj["indexes"] is JArray indexes)
                 {
-                    // 递归收集所有路径
+                    // Collect all paths recursively
                     void CollectPaths(JArray nodes, string currentPath)
                     {
                         foreach (var node in nodes)
@@ -2626,13 +2626,13 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                 }
             }
 
-            // 如果父节点的所有直接子节点都已被订阅，则将父节点也加入订阅
+            // If all direct child nodes of the parent node are already subscribed, add the parent node to the subscription as well.
             if (allAvailablePaths.Count > 0)
             {
-                // 构建父子关系映射，只记录直接子节点
+                // Build a parent-child relationship mapping and only record direct child nodes
                 var parentChildMap = new Dictionary<string, List<string>>();
 
-                // 遍历所有路径，找到每个节点的父节点
+                // Traverse all paths and find the parent node of each node
                 foreach (var path in allAvailablePaths)
                 {
                     var pathParts = path.Split('/');
@@ -2651,24 +2651,24 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                     }
                 }
 
-                // 递归检查父节点，直到没有新的父节点需要添加
+                // Check parent nodes recursively until no new parent nodes need to be added
                 bool hasNewPaths;
                 do
                 {
                     hasNewPaths = false;
                     var pathsToAdd = new HashSet<string>();
 
-                    // 检查每个父节点
+                    // Check each parent node
                     foreach (var kvp in parentChildMap)
                     {
                         var parentPath = kvp.Key;
                         var directChildren = kvp.Value;
 
-                        // 检查所有直接子节点是否都已被订阅
+                        // Check if all direct children are subscribed
                         bool allDirectChildrenSubscribed = directChildren.All(child =>
                             pathsToKeep.Contains(child));
 
-                        // 如果所有直接子节点都已被订阅，且父节点本身未被订阅，则添加父节点
+                        // If all direct children are subscribed and the parent itself is not subscribed, add the parent node
                         if (allDirectChildrenSubscribed && !pathsToKeep.Contains(parentPath))
                         {
                             pathsToAdd.Add(parentPath);
@@ -2676,7 +2676,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                         }
                     }
 
-                    // 将需要添加的父节点加入订阅列表
+                    // Add the parent node that needs to be added to the subscription list
                     foreach (var pathToAdd in pathsToAdd)
                     {
                         pathsToKeep.Add(pathToAdd);
@@ -2686,7 +2686,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "添加父节点时发生错误");
+            _logger.LogError(ex, "An error occurred while adding a parent node");
         }
 
         SetSubscribedPathsForCurrentRepo(pathsToKeep
@@ -2696,31 +2696,31 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
 
     private void CopyDirectory(string sourceDir, string destDir)
     {
-        // 创建目标目录
+        // Create target directory
         Directory.CreateDirectory(destDir);
 
-        // 拷贝文件
+        // Copy files
         foreach (var file in Directory.GetFiles(sourceDir))
         {
             var destFile = Path.Combine(destDir, Path.GetFileName(file));
             File.Copy(file, destFile, true);
         }
 
-        // 拷贝子目录
+        // copy subdirectory
         foreach (var dir in Directory.GetDirectories(sourceDir))
         {
             var destSubDir = Path.Combine(destDir, Path.GetFileName(dir));
             CopyDirectory(dir, destSubDir);
-            // 图标处理
+            // Icon handling
             DealWithIconFolder(destSubDir);
         }
     }
 
     /// <summary>
-    /// 解析并下载脚本依赖 (packages)
+    /// Parse and download script dependencies (packages)
     /// </summary>
-    /// <param name="repoPath">仓库路径</param>
-    /// <param name="localScriptPath">本地脚本路径</param>
+    /// <param name="repoPath">Warehouse path</param>
+    /// <param name="localScriptPath">Local script path</param>
     private void ResolveScriptDependencies(string repoPath, string localScriptPath)
     {
         try
@@ -2728,7 +2728,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             var processedFiles = new HashSet<string>();
             var processingQueue = new Queue<string>();
             
-            // 确定根目录
+            // Determine the root directory
             string baseDestDir;
             if (File.Exists(localScriptPath))
             {
@@ -2738,7 +2738,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             else if (Directory.Exists(localScriptPath))
             {
                 baseDestDir = localScriptPath;
-                // 初始加入目录下的所有 JS 文件
+                // Initial addition of all JS files in the directory
                 foreach (var f in Directory.GetFiles(localScriptPath, "*.js", SearchOption.AllDirectories))
                 {
                     processingQueue.Enqueue(f);
@@ -2749,22 +2749,22 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                 return;
             }
 
-            // 清理 packages
+            // Clean packages
             var targetPackagesDir = Path.Combine(baseDestDir, "packages");
             if (Directory.Exists(targetPackagesDir))
             {
                 try
                 {
                     Directory.Delete(targetPackagesDir, true);
-                    // _logger.LogInformation($"已清理旧依赖目录: {targetPackagesDir}");
+                    // _logger.LogInformation($"Cleaned old dependency directory: {targetPackagesDir}");
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogWarning($"清理依赖目录失败: {ex.Message}");
+                    _logger.LogWarning($"Failed to clean up dependent directories: {ex.Message}");
                 }
             }
 
-            // 捕获导入的变量名
+            // Capture imported variable names
             var regex = new System.Text.RegularExpressions.Regex(
                 @"(import\s+([\w\d_$]+)\s+from\s+['""]|import\s+(?:[\w\s{},*]*?from\s+)?['""]|export\s+(?:[\w\s{},*]*?from\s+)?['""]|import\s+['""]|require\s*\(\s*['""])([^'""\n]+)(['""])");
 
@@ -2772,7 +2772,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             {
                 var currentFile = processingQueue.Dequeue();
                 
-                // 避免重复处理
+                // Avoid duplication of processing
                 if (processedFiles.Contains(currentFile)) continue;
                 processedFiles.Add(currentFile);
 
@@ -2788,27 +2788,27 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                         var originalPath = match.Groups[3].Value;
                         string? packagePath = null;
 
-                        // 识别是否为 packages 引用
+                        // Identify whether it is a package reference
                         int packageIndex = originalPath.IndexOf("packages/", StringComparison.OrdinalIgnoreCase);
                         if (packageIndex >= 0)
                         {
                             packagePath = originalPath.Substring(packageIndex).Replace('\\', '/');
                         }
-                        // 识别是否为 packages 内部的相对引用
+                        // Identify whether it is a relative reference within packages
                         else if (originalPath.StartsWith("."))
                         {
-                            // 检查当前文件是否在 packages 目录下
+                            // Check if the current file is in the packages directory
                             var localPackagesDir = Path.Combine(baseDestDir, "packages");
                             if (currentFile.StartsWith(localPackagesDir, StringComparison.OrdinalIgnoreCase))
                             {
-                                // 计算当前文件对应的 repo 路径
+                                // Calculate the repo path corresponding to the current file
                                 var relToScript = Path.GetRelativePath(baseDestDir, currentFile);
                                 var relDir = Path.GetDirectoryName(relToScript); // e.g. packages/utils
                                 
                                 if (relDir != null)
                                 {
                                     var depPackagePath = Path.Combine(relDir, originalPath).Replace('\\', '/');
-                                    // 规范化路径
+                                    // normalized path
                                     depPackagePath = Path.GetFullPath(Path.Combine(baseDestDir, depPackagePath));
                                     depPackagePath = Path.GetRelativePath(baseDestDir, depPackagePath).Replace('\\', '/');
 
@@ -2825,31 +2825,31 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                             var destPath = Path.Combine(baseDestDir, packagePath);
                             bool isCode = packagePath.EndsWith(".js", StringComparison.OrdinalIgnoreCase);
 
-                            // 如果文件不存在，下载
+                            // If the file does not exist, download it
                             if (!File.Exists(destPath))
                             {
                                 bool downloaded = false;
                                 
-                                // 尝试精确下载
+                                // Try to download accurately
                                 if (DownloadAndQueue(repoPath, packagePath, destPath, processingQueue)) 
                                 {
                                     downloaded = true;
                                 }
-                                // 尝试 .js
+                                // try .js
                                 else if (isCode || packagePath.IndexOf('.') == -1) 
                                 {
-                                    // 尝试补充 .js
+                                    // Try adding .js
                                     if (DownloadAndQueue(repoPath, packagePath + ".js", destPath + ".js", processingQueue)) downloaded = true;
                                 }
 
                                 if (!downloaded)
                                 {
-                                     _logger.LogWarning($"依赖未找到: {packagePath} (in {Path.GetFileName(currentFile)})");
+                                     _logger.LogWarning($"Dependency not found: {packagePath} (in {Path.GetFileName(currentFile)})");
                                 }
                             }
                             else
                             {
-                                // 文件已存在
+                                // File already exists
                                 if (isCode)
                                 {
                                     if (!processedFiles.Contains(destPath) && !processingQueue.Contains(destPath)) processingQueue.Enqueue(destPath);
@@ -2860,13 +2860,13 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogWarning($"分析文件依赖出错: {currentFile}, {ex.Message}");
+                    _logger.LogWarning($"Error analyzing file dependencies: {currentFile}, {ex.Message}");
                 }
             }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "解析脚本依赖主流程失败");
+            _logger.LogError(ex, "Failed to parse script dependent on main process");
         }
     }
 
@@ -2881,9 +2881,9 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
     }
 
     /// <summary>
-    /// 从仓库根目录检出指定路径
+    /// Check out the specified path from the repository root directory
     /// </summary>
-    /// <returns>是否成功检出</returns>
+    /// Whether <returns> successfully detected </returns>
     private bool CheckoutRepoRootPath(string repoPath, string sourcePath, string destPath)
     {
          bool isGitRepo = IsGitRepository(repoPath);
@@ -2893,7 +2893,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             using var repo = new Repository(repoPath);
             var commit = repo.Head.Tip;
 
-            if (commit == null) throw new Exception("仓库HEAD未指向任何提交");
+            if (commit == null) throw new Exception("Repository HEAD does not point to any commit");
 
             TreeEntry? entry = null;
             var pathParts = sourcePath.Split(new[] { '/', '\\' }, StringSplitOptions.RemoveEmptyEntries);
@@ -2907,7 +2907,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                 if (i < pathParts.Length - 1)
                 {
                     if (entry.TargetType != TreeEntryTargetType.Tree)
-                         // 路径中间部分不是目录，说明路径错误
+                         // The middle part of the path is not a directory, indicating that the path is wrong.
                          return false;
                     currentTree = (Tree)entry.Target;
                 }
@@ -2959,17 +2959,17 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
 
     private static (string firstFolder, string remainingPath) GetFirstFolderAndRemainingPath(string path)
     {
-        // 检查路径是否为空或仅包含部分字符
+        // Check if the path is empty or contains only some characters
         if (string.IsNullOrEmpty(path))
         {
             return (string.Empty, string.Empty);
         }
 
-        // 使用路径分隔符分割路径
+        // Split paths using path separators
         string[] parts = path.Split(new char[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar },
             StringSplitOptions.RemoveEmptyEntries);
 
-        // 返回第一个文件夹和剩余路径
+        // Return the first folder and remaining paths
         return parts.Length > 0
             ? (parts[0], string.Join(Path.DirectorySeparatorChar, parts.Skip(1)))
             : (string.Empty, string.Empty);
@@ -2982,7 +2982,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
         {
             var scriptConfig = Config.ScriptConfig;
 
-            // 计算宽高（默认0.7屏幕宽高）
+            // Calculate width and height (default 0.7 screen width and height)
             double width = scriptConfig.WebviewWidth == 0
                 ? SystemParameters.WorkArea.Width * 0.7
                 : scriptConfig.WebviewWidth;
@@ -2991,7 +2991,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                 ? SystemParameters.WorkArea.Height * 0.7
                 : scriptConfig.WebviewHeight;
 
-            // 计算位置（默认居中）
+            // Calculate position (default centered)
             double left = scriptConfig.WebviewLeft == 0
                 ? (SystemParameters.WorkArea.Width - width) / 2
                 : scriptConfig.WebviewLeft;
@@ -3003,7 +3003,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             WindowState state = scriptConfig.WebviewState;
             var screen = SystemParameters.WorkArea;
             bool isSmallScreen = screen.Width <= 1600 || screen.Height <= 900;
-            // 如果未设置或非法值，则默认 Normal，小屏则直接最大化
+            // If it is not set or has an illegal value, it will default to Normal, and for small screens, it will be maximized directly.
             if (isSmallScreen)
             {
                 state = WindowState.Maximized;
@@ -3019,7 +3019,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             
             _webWindow = new WebpageWindow
             {
-                Title = "Genshin Copilot Scripts | BetterGI 脚本本地中央仓库",
+                Title = "Genshin Copilot Scripts | BetterGI script local central repository",
                 Width = width,
                 Height = height,
                 Left = left,
@@ -3027,7 +3027,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                 WindowStartupLocation = WindowStartupLocation.Manual,
                 WindowState = state
             };
-            // 关闭时保存窗口位置与大小
+            // Save window position and size when closing
             _webWindow.Closed += (s, e) =>
             {
                 if (_webWindow != null)
@@ -3057,7 +3057,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
 
                 _webWindow.Panel!.WebView.CoreWebView2.AddHostObjectToScript("repoWebBridge", new RepoWebBridge(Config));
 
-                // 内部外链使用默认浏览器打开：由 WebViewSetup 统一处理，只放行 http、https 地址
+                // Internal and external links are opened using the default browser: handled uniformly by WebViewSetup, and only http and https addresses are allowed.
             };
 
             _webWindow.NavigateToUri(new Uri("https://bettergi.local/index.html"));
@@ -3076,7 +3076,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
     }
 
     /// <summary>
-    /// 处理带有 icon.ico 和 desktop.ini 的文件夹
+    /// Process folders with icon.ico and desktop.ini
     /// </summary>
     /// <param name="folderPath"></param>
     private void DealWithIconFolder(string folderPath)
@@ -3084,36 +3084,36 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
         if (Directory.Exists(folderPath)
             && File.Exists(Path.Combine(folderPath, "desktop.ini")))
         {
-            // 使用 Vanara 库中的 SetFileAttributes 函数设置文件夹属性
+            // Set folder attributes using the SetFileAttributes function from the Vanara library
             if (Kernel32.SetFileAttributes(folderPath, FileFlagsAndAttributes.FILE_ATTRIBUTE_READONLY))
             {
-                Debug.WriteLine($"成功将文件夹设置为只读: {folderPath}");
+                Debug.WriteLine($"Successfully set folder to read-only: {folderPath}");
             }
             else
             {
-                Debug.WriteLine($"无法设置文件夹为只读: {folderPath}");
+                Debug.WriteLine($"Unable to set folder read-only: {folderPath}");
             }
         }
     }
 
     /// <summary>
-    /// 根据通配符或正则表达式获取匹配的文件列表
+    /// Get a list of matching files based on wildcards or regular expressions
     /// </summary>
-    /// <param name="basePath">基础路径</param>
-    /// <param name="pattern">通配符模式或正则表达式</param>
-    /// <returns>匹配的文件路径列表</returns>
+    /// <param name="basePath">Basic path</param>
+    /// <param name="pattern">Wildcard pattern or regular expression </param>
+    /// <returns> Matching file path list </returns>
     private List<string> GetMatchedFiles(string basePath, string pattern)
     {
         var matchedFiles = new List<string>();
 
         try
         {
-            // 检查是否是正则表达式（以^开头或包含特殊字符）
+            // Check if it is a regular expression (starts with ^ or contains special characters)
             bool isRegex = pattern.StartsWith("^") || pattern.Contains(".*") || pattern.Contains("\\d") || pattern.Contains("\\w");
 
             if (isRegex)
             {
-                // 使用正则表达式匹配
+                // Use regular expression matching
                 var regex = new System.Text.RegularExpressions.Regex(pattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase);
                 var allFiles = Directory.GetFiles(basePath, "*", SearchOption.AllDirectories);
 
@@ -3128,19 +3128,19 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             }
             else
             {
-                // 使用通配符匹配
+                // Use wildcard matching
                 var searchPattern = Path.GetFileName(pattern);
                 var searchDir = Path.GetDirectoryName(pattern);
 
                 if (string.IsNullOrEmpty(searchDir))
                 {
-                    // 只在当前目录搜索
+                    // Search only in current directory
                     var files = Directory.GetFiles(basePath, searchPattern);
                     matchedFiles.AddRange(files);
                 }
                 else
                 {
-                    // 在指定子目录搜索
+                    // Search in specified subdirectory
                     var searchPath = Path.Combine(basePath, searchDir);
                     if (Directory.Exists(searchPath))
                     {
@@ -3152,93 +3152,93 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, $"获取匹配文件时发生错误: {pattern}");
+            _logger.LogError(ex, $"An error occurred while retrieving matching files: {pattern}");
         }
 
         return matchedFiles;
     }
 
     /// <summary>
-    /// 一次脚本更新前的用户文件备份
+    /// Backup of user files before a script update
     /// </summary>
-    /// <param name="SessionDirectory">本次备份的根目录，恢复完成后整体删除</param>
-    /// <param name="ScriptDirectory">该脚本的备份目录，即 SessionDirectory 下的脚本路径</param>
-    /// <param name="Files">已备份的文件或目录</param>
+    /// <param name="SessionDirectory">The root directory of this backup will be deleted entirely after the recovery is completed</param>
+    /// <param name="ScriptDirectory">The backup directory of the script, that is, the script path under SessionDirectory</param>
+    /// <param name="Files">Backed up files or directories</param>
     private sealed record ScriptFileBackup(string SessionDirectory, string ScriptDirectory, List<string> Files);
 
     /// <summary>
-    /// 备份脚本中需要保存的文件到 <see cref="ScriptUpdateBackupPath"/>。
-    /// 每次备份使用独立目录，不会覆盖上次中断时留下的备份
+    /// The files that need to be saved in the backup script are saved to <see cref="ScriptUpdateBackupPath"/>.
+    /// Each backup uses a separate directory and will not overwrite the backup left after the last interruption.
     /// </summary>
-    /// <param name="scriptPath">脚本在中央仓库中的路径，调用方已校验为安全的相对路径</param>
-    /// <param name="repoPath">中央仓库路径</param>
-    /// <returns>备份信息；没有需要备份的文件时为 null</returns>
+    /// <param name="scriptPath">The path of the script in the central warehouse. The caller has verified that it is a safe relative path</param>
+    /// <param name="repoPath">Central Warehouse Path</param>
+    /// <returns>Backup information; null</returns> when there are no files that need to be backed up
     private ScriptFileBackup? BackupScriptFiles(string scriptPath, string repoPath)
     {
         var backupFiles = new List<string>();
         var sessionDir = Path.Combine(ScriptUpdateBackupPath, $"{DateTime.Now:yyyyMMdd-HHmmss}-{ShortId.Create(null, 8)}");
-        // 备份目录在实际复制文件时才创建，没有需要备份的文件时不留下空目录
+        // The backup directory is created when the files are actually copied, and no empty directory is left when there are no files that need to be backed up.
         var backupScriptDir = SafePath.Combine(sessionDir, scriptPath);
         try
         {
-            // 获取脚本的manifest文件内容
+            // Get the contents of the manifest file of the script
             string? manifestContent = null;
 
-            // 判断仓库类型
+            // Determine warehouse type
             bool isGitRepo = IsGitRepository(repoPath);
 
             if (isGitRepo)
             {
-                // 从Git仓库读取
+                // Read from Git repository
                 manifestContent = ReadFileFromGitRepository(repoPath, $"{scriptPath}/manifest.json");
                 if (manifestContent == null)
                 {
-                    _logger.LogWarning($"脚本manifest文件不存在: {scriptPath}/manifest.json");
+                    _logger.LogWarning($"The script manifest file does not exist:{scriptPath}/manifest.json");
                     return null;
                 }
             }
             else
             {
-                // 文件式仓库：从文件系统读取
+                // File warehouse: reading from the file system
                 var scriptManifestPath = Path.Combine(repoPath, scriptPath, "manifest.json");
                 if (!File.Exists(scriptManifestPath))
                 {
-                    _logger.LogWarning($"脚本manifest文件不存在: {scriptManifestPath}");
+                    _logger.LogWarning($"The script manifest file does not exist: {scriptManifestPath}");
                     return null;
                 }
                 manifestContent = File.ReadAllText(scriptManifestPath);
             }
 
-            // 解析manifest文件获取savedFiles
+            // Parse the manifest file to obtain savedFiles
             var manifest = Manifest.FromJson(manifestContent);
 
             if (manifest.SavedFiles == null || manifest.SavedFiles.Length == 0)
             {
-                _logger.LogInformation($"脚本 {scriptPath} 没有需要保存的文件");
+                _logger.LogInformation($"Script {scriptPath} has no files to save");
                 return null;
             }
 
-            // 获取脚本在用户目录中的路径
+            // Get the path of the script in the user directory
             var (first, remainingPath) = GetFirstFolderAndRemainingPath(scriptPath);
             if (!PathMapper.TryGetValue(first, out var userPath))
             {
-                _logger.LogWarning($"未知的脚本路径映射: {scriptPath}");
+                _logger.LogWarning($"Unknown script path mapping: {scriptPath}");
                 return null;
             }
 
             var scriptUserPath = Path.Combine(userPath, remainingPath);
 
-            // 备份每个需要保存的文件
+            // Back up every file that needs to be saved
             foreach (var savedFileRaw in manifest.SavedFiles)
             {
-                // savedFiles 来自仓库中的 manifest，拒绝越出脚本目录的路径
+                // savedFiles comes from the manifest in the repository, rejecting paths beyond the script directory.
                 if (!SafePath.IsSafeRelativePath(savedFileRaw?.TrimEnd('/', '\\')))
                 {
-                    _logger.LogWarning("忽略不安全的 savedFiles 路径: {SavedFile}", savedFileRaw);
+                    _logger.LogWarning("Ignore unsafe savedFiles paths: {SavedFile}", savedFileRaw);
                     continue;
                 }
 
-                // 自动补全所有目录路径为以/结尾
+                // Automatically complete all directory paths ending with /
                 var savedFile = savedFileRaw!;
                 var fullPath = Path.Combine(scriptUserPath, savedFile.TrimEnd('/', '\\'));
                 bool isDir = savedFile.EndsWith("/") || Directory.Exists(fullPath);
@@ -3259,7 +3259,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                     }
                     else
                     {
-                        _logger.LogWarning($"需要备份的文件夹不存在: {dirPath}");
+                        _logger.LogWarning($"The folder to be backed up does not exist: {dirPath}");
                     }
                 }
                 else
@@ -3282,87 +3282,87 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                         }
                         catch (Exception ex)
                         {
-                            _logger.LogError(ex, $"备份文件失败: {matchedFile}");
+                            _logger.LogError(ex, $"Backup file failed: {matchedFile}");
                         }
                     }
 
                     if (matchedFiles.Count == 0)
                     {
-                        _logger.LogWarning($"没有找到匹配的文件: {savedFile}");
+                        _logger.LogWarning($"No matching file found: {savedFile}");
                     }
                 }
             }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, $"备份脚本文件时发生错误: {scriptPath}");
+            _logger.LogError(ex, $"An error occurred while backing up script file: {scriptPath}");
         }
 
-        // 部分文件备份失败时仍返回已备份的部分，让更新后能恢复
+        // Even if some files fail to be backed up, the backed up parts will still be returned so that they can be restored after updates.
         return backupFiles.Count > 0 ? new ScriptFileBackup(sessionDir, backupScriptDir, backupFiles) : null;
     }
 
     /// <summary>
-    /// 恢复备份的文件到指定位置。全部恢复成功才删除备份；
-    /// 其他情况保留备份，下次启动时由 <see cref="FindUnrestoredBackups"/> 发现并提示用户
+    /// Restore backed up files to the specified location. Delete the backup only after all restores are successful;
+    /// In other cases, the backup will be retained and will be discovered by <see cref="FindUnrestoredBackups"/> and prompt the user the next time it is started.
     /// </summary>
-    /// <param name="backup">更新前的备份</param>
-    /// <param name="scriptPath">脚本在中央仓库中的路径</param>
-    /// <param name="repoPath">中央仓库路径</param>
+    /// <param name="backup">Backup before update</param>
+    /// <param name="scriptPath">The path of the script in the central repository</param>
+    /// <param name="repoPath">Central Warehouse Path</param>
     private void RestoreScriptFiles(ScriptFileBackup backup, string scriptPath, string repoPath)
     {
         var backupScriptDir = backup.ScriptDirectory;
         var restoredAll = false;
         try
         {
-            // 获取脚本的manifest文件内容
+            // Get the contents of the manifest file of the script
             string? manifestContent = null;
 
-            // 判断仓库类型
+            // Determine warehouse type
             bool isGitRepo = IsGitRepository(repoPath);
 
             if (isGitRepo)
             {
-                // 从Git仓库读取
+                // Read from Git repository
                 manifestContent = ReadFileFromGitRepository(repoPath, $"{scriptPath}/manifest.json");
                 if (manifestContent == null)
                 {
-                    _logger.LogWarning($"脚本manifest文件不存在: {scriptPath}/manifest.json");
+                    _logger.LogWarning($"The script manifest file does not exist:{scriptPath}/manifest.json");
                     return;
                 }
             }
             else
             {
-                // 文件式仓库：从文件系统读取
+                // File warehouse: reading from the file system
                 var scriptManifestPath = Path.Combine(repoPath, scriptPath, "manifest.json");
                 if (!File.Exists(scriptManifestPath))
                 {
-                    _logger.LogWarning($"脚本manifest文件不存在: {scriptManifestPath}");
+                    _logger.LogWarning($"The script manifest file does not exist: {scriptManifestPath}");
                     return;
                 }
                 manifestContent = File.ReadAllText(scriptManifestPath);
             }
 
-            // 解析manifest文件获取savedFiles
+            // Parse the manifest file to obtain savedFiles
             var manifest = Manifest.FromJson(manifestContent);
 
             if (manifest.SavedFiles == null || manifest.SavedFiles.Length == 0)
             {
-                _logger.LogInformation($"脚本 {scriptPath} 没有需要恢复的文件");
+                _logger.LogInformation($"Script {scriptPath} has no files to restore");
                 return;
             }
 
-            // 获取脚本在用户目录中的路径
+            // Get the path of the script in the user directory
             var (first, remainingPath) = GetFirstFolderAndRemainingPath(scriptPath);
             if (!PathMapper.TryGetValue(first, out var userPath))
             {
-                _logger.LogWarning($"未知的脚本路径映射: {scriptPath}");
+                _logger.LogWarning($"Unknown script path mapping: {scriptPath}");
                 return;
             }
 
             var scriptUserPath = Path.Combine(userPath, remainingPath);
 
-            // 还原所有备份文件
+            // Restore all backup files
             if (Directory.Exists(backupScriptDir))
             {
                 var failedCount = 0;
@@ -3383,7 +3383,7 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
                     catch (Exception ex)
                     {
                         failedCount++;
-                        _logger.LogError(ex, $"恢复文件失败: {file} -> {restorePath}");
+                        _logger.LogError(ex, $"Failed to restore files: {file} -> {restorePath}");
                     }
                 }
 
@@ -3391,36 +3391,36 @@ public partial class ScriptRepoUpdater : Singleton<ScriptRepoUpdater>
             }
             else
             {
-                _logger.LogWarning($"备份目录不存在: {backupScriptDir}");
+                _logger.LogWarning($"The backup directory does not exist: {backupScriptDir}");
             }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, $"恢复脚本文件时发生错误: {scriptPath}");
+            _logger.LogError(ex, $"An error occurred while restoring script file: {scriptPath}");
         }
         finally
         {
-            // 清理该脚本的备份：只在全部恢复成功后删除，否则保留，避免用户数据随备份一起丢失
+            // Clean up the backup of this script: delete it only after all restorations are successful, otherwise keep it to avoid user data being lost along with the backup.
             if (restoredAll)
             {
                 var cleanup = StorageFileOperations.DeletePath(backup.SessionDirectory);
                 if (cleanup.SkippedFiles > 0)
                 {
-                    _logger.LogWarning("清理脚本备份目录失败: {Directory}", backup.SessionDirectory);
+                    _logger.LogWarning("Cleanup script backup directory failed: {Directory}", backup.SessionDirectory);
                 }
             }
             else if (Directory.Exists(backup.SessionDirectory))
             {
-                _logger.LogWarning("脚本 {ScriptPath} 的数据备份未能全部恢复，已保留在 {Directory}", scriptPath, backup.SessionDirectory);
+                _logger.LogWarning("The data backup of script {ScriptPath} could not be fully restored and has been retained in {Directory}", scriptPath, backup.SessionDirectory);
             }
         }
     }
 
     /// <summary>
-    /// 查找本进程启动之前留下、尚未恢复的脚本数据备份目录。
-    /// 本进程启动之后创建的备份属于正在进行的更新，不计入
+    /// Find the script data backup directory that was left before this process was started and has not yet been restored.
+    /// Backups created after this process is started belong to ongoing updates and are not counted.
     /// </summary>
-    /// <param name="startedAt">本进程的启动时间</param>
+    /// <param name="startedAt">Startup time of this process</param>
     public static IReadOnlyList<string> FindUnrestoredBackups(DateTimeOffset startedAt)
     {
         try

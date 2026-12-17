@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -12,10 +12,10 @@ using BetterGenshinImpact.GameTask.QuestVoice.Core.Audio;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Continuous;
 
-/// <summary>ContinuousVoiceSession：原神自动配音的业务类型。</summary>
+/// <summary>ContinuousVoiceSession: Genshin Impact’s automatic dubbing business type. </summary>
 public sealed partial class ContinuousVoiceSession
 {
-    /// <summary>新句完整音频或流式有效首段准备好且观察租约归还后，再接替旧句。</summary>
+    /// <summary>After the complete audio or streaming valid first paragraph of the new sentence is ready and the observation lease is returned, the old sentence will be replaced. </summary>
     private async Task PlaybackPumpAsync()
     {
         while (true)
@@ -45,7 +45,7 @@ public sealed partial class ContinuousVoiceSession
         }
     }
 
-    /// <summary>启动一个已经校验并保存的音频，记录实际播放所有权。</summary>
+    /// <summary>Start a verified and saved audio, recording the actual playback ownership. </summary>
     private void StartPlayback(ReadyAudio ready)
     {
         if (!IsCurrent(ready.Work.Candidate) || _observations != 0) { ready.Stream?.Dispose(); return; }
@@ -64,7 +64,7 @@ public sealed partial class ContinuousVoiceSession
         _ = ObservePlaybackAsync(operation, playback);
     }
 
-    /// <summary>观察播放的真实结束，释放取消源并允许下一句接替。</summary>
+    /// <summary>Observe the actual end of playback, release the cancellation source and allow the next sentence to take over. </summary>
     private async Task ObservePlaybackAsync(Task operation, Playback playback)
     {
         Exception? failure = null;
@@ -90,7 +90,7 @@ public sealed partial class ContinuousVoiceSession
         }
     }
 
-    /// <summary>只请求当前播放停止，完成状态由实际播放任务决定。</summary>
+    /// <summary>Only requests the current playback to stop, and the completion status is determined by the actual playback task. </summary>
     private void RequestStop(Playback? playback, string reason)
     {
         if (playback is null || playback.StopRequested) return;

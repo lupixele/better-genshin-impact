@@ -4,12 +4,12 @@ using System.Windows.Controls;
 namespace BetterGenshinImpact.View.Controls.Plugins;
 
 /// <summary>
-/// 插件详情页：DataContext 由插件页绑定为 PluginDetailViewModel，自身不持有状态。
+/// Plug-in details page: DataContext is bound to PluginDetailViewModel by the plug-in page and does not hold state.
 /// </summary>
 public partial class PluginDetailView : UserControl
 {
     /// <summary>
-    /// 创建视图。
+    /// Create a view.
     /// </summary>
     public PluginDetailView()
     {
@@ -18,8 +18,8 @@ public partial class PluginDetailView : UserControl
     }
 
     /// <summary>
-    /// 每次打开详情都会新建视图（关闭时插件页丢弃详情）。页面滚动位置沿用列表中的位置，
-    /// 这里把详情顶部滚入可见区域，从“返回”按钮和封面开始显示。纯界面行为，不涉及 ViewModel。
+    /// A new view will be created every time the details are opened (the plug-in page discards the details when closed). The page scroll position inherits the position in the list,
+    /// Here, the top of the details is scrolled into the visible area, starting from the "Back" button and the cover. Pure interface behavior, no ViewModel involved.
     /// </summary>
     private void OnLoaded(object sender, RoutedEventArgs e)
     {

@@ -49,7 +49,7 @@ public class OneBotNotifier : INotifier
 
         try
         {
-            // 确保URL以/send_msg结尾
+            // Make sure the URL ends with /send_msg
             var url = Endpoint.TrimEnd('/');
             if (!url.EndsWith("/send_msg"))
             {
@@ -58,7 +58,7 @@ public class OneBotNotifier : INotifier
 
             bool success = true;
 
-            // 处理私聊消息
+            // Handle private messages
             if (!string.IsNullOrEmpty(UserId))
             {
                 var privateResponse = await SendMessage(url, content, true);
@@ -68,7 +68,7 @@ public class OneBotNotifier : INotifier
                 }
             }
 
-            // 处理群聊消息
+            // Handle group chat messages
             if (!string.IsNullOrEmpty(GroupId))
             {
                 var groupResponse = await SendMessage(url, content, false);
@@ -95,7 +95,7 @@ public class OneBotNotifier : INotifier
 
     private async Task<bool> SendMessage(string url, BaseNotificationData content, bool isPrivate)
     {
-        // 构建消息内容
+        // Build message content
         var messageContent = new List<object>
         {
             new
@@ -105,7 +105,7 @@ public class OneBotNotifier : INotifier
             }
         };
 
-        // 如果有截图，添加图片消息
+        // If you have a screenshot, add a picture message
         if (content.Screenshot != null)
         {
             using var ms = new MemoryStream();
@@ -119,7 +119,7 @@ public class OneBotNotifier : INotifier
             });
         }
 
-        // 创建请求体
+        // Create request body
         var requestData = new Dictionary<string, object>
         {
             { "message", messageContent },
@@ -141,17 +141,17 @@ public class OneBotNotifier : INotifier
             "application/json"
         );
 
-        // 添加请求头
+        // Add request header
         using var request = new HttpRequestMessage(HttpMethod.Post, url);
         request.Content = jsonContent;
 
-        // 如果设置了Token，添加到请求头
+        // If Token is set, add it to the request header
         if (!string.IsNullOrEmpty(Token))
         {
             request.Headers.Add("Authorization", $"Bearer {Token}");
         }
 
-        // 发送请求
+        // Send request
         using var response = await _httpClient.SendAsync(request);
         if (!response.IsSuccessStatusCode)
         {

@@ -6,90 +6,90 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.ViewModel.Windows.Pulonia;
 
 /// <summary>
-/// 设置项有效值的来源种类，编辑器据此显示来源图标；完整来源文字放在悬停说明中。
+/// The source type of the valid value of the setting item, the editor displays the source icon accordingly; the complete source text is placed in the hover description.
 /// </summary>
 public enum PuloniaSharedSettingSourceKind
 {
-    /// <summary>整条设置链都没有修改，使用默认值；方案中表示未设置。</summary>
+    /// <summary>The entire setting chain has not been modified, and the default value is used; the plan indicates that it is not set. </summary>
     Default,
 
-    /// <summary>来自上层节点（计划、分组、引用）自身的修改。</summary>
+    /// <summary>Modifications from the upper node (plan, group, reference) itself. </summary>
     Inherited,
 
-    /// <summary>来自某一层所挂的设置方案。</summary>
+    /// <summary>comes from the setting plan attached to a certain layer. </summary>
     Profile,
 
-    /// <summary>编辑对象自身的修改（本节点，或方案中已设置）。</summary>
+    /// <summary>Edit the modification of the object itself (this node, or already set in the plan). </summary>
     Own
 }
 
 /// <summary>
-/// 设置项的有效值与来源。
+/// Valid values ​​and sources for setting items.
 /// </summary>
-/// <param name="Value">有效值。</param>
-/// <param name="Source">来源文字，例如“分组「蒙德」”“方案「深渊队」（本节点）”。</param>
-/// <param name="Kind">来源种类。</param>
+/// <param name="Value">Valid value. </param>
+/// <param name="Source">Source text, such as "Group "Mondstadt"" "Project "Team Abyss" (this node)". </param>
+/// <param name="Kind">Source type. </param>
 public sealed record PuloniaSharedSettingEffectiveValue(JToken Value, string Source, PuloniaSharedSettingSourceKind Kind);
 
 /// <summary>
-/// 共享设置编辑器的编辑对象：任务树节点（显示继承）或设置方案草稿（不显示继承）。
-/// 编辑器只通过这里读取有效值和写入修改，不关心值存放在哪里。
+/// The shared settings editor is edited for: task tree nodes (shows inheritance) or settings scenario drafts (does not show inheritance).
+/// The editor only reads valid values ​​and writes modifications here, and does not care where the values ​​are stored.
 /// </summary>
 public abstract class PuloniaSharedSettingsTarget : IDisposable
 {
-    /// <summary>编辑器标题，例如“共享设置 · 分组「蒙德」”。</summary>
+    /// <summary>Editor title, e.g. "Sharing Settings · Group "Mond"". </summary>
     public abstract string Title { get; }
 
-    /// <summary>标题下的说明。</summary>
+    /// Description under the <summary> title. </summary>
     public abstract string Description { get; }
 
-    /// <summary>是否按设置链显示继承来源；方案草稿为 false。</summary>
+    /// <summary>Whether to display inheritance sources by setting chain; false for scheme draft. </summary>
     public abstract bool ShowsInheritance { get; }
 
-    /// <summary>是否可以为编辑对象选择设置方案。</summary>
+    /// <summary>Whether it is possible to select a setting scheme for the editing object. </summary>
     public virtual bool SupportsProfile => false;
 
-    /// <summary>编辑对象是否仍然存在；节点被删除后为 false，编辑器转为只读。</summary>
+    /// <summary>Whether the editing object still exists; it is false after the node is deleted, and the editor becomes read-only. </summary>
     public virtual bool IsAvailable => true;
 
     /// <summary>
-    /// 编辑对象能使用的设置项；为 null 表示全部（分组、计划根、方案）。叶子只能使用其能力绑定的设置项。
+    /// Settings that can be used by the editing object; null means all (grouping, plan root, scheme). Leaves can only use the setting items bound to their abilities.
     /// </summary>
     public abstract IReadOnlySet<string>? AllowedKeys { get; }
 
     /// <summary>
-    /// 每个类别影响的任务数说明；为空表示不显示。类别 ID 不在其中时视为没有任务使用。
+    /// Description of the number of tasks affected by each category; empty means not displayed. If the category ID is not among them, it is deemed that there is no task to use.
     /// </summary>
     public abstract IReadOnlyDictionary<string, string>? CategoryUsage { get; }
 
-    /// <summary>编辑对象自身的设置覆盖（节点自身设置或方案内容）。</summary>
+    /// <summary>Edit the object's own settings override (node's own settings or scheme content). </summary>
     public abstract JObject OwnSettings { get; }
 
-    /// <summary>读取每个设置项的有效值、来源文本与来源种类。</summary>
+    /// <summary>Read the valid value, source text and source type of each setting item. </summary>
     public abstract IReadOnlyDictionary<string, PuloniaSharedSettingEffectiveValue> GetEffective();
 
-    /// <summary>读取恢复继承后每个设置项的值。</summary>
+    /// <summary>Read the value of each setting item after restoring inheritance. </summary>
     public abstract IReadOnlyDictionary<string, JToken> GetInherited();
 
-    /// <summary>设置项沿设置链的取值说明，用于悬停查看；不显示继承时为空。</summary>
+    /// <summary>The value description of the setting item along the setting chain, used for hover viewing; empty when inheritance is not displayed. </summary>
     public abstract string GetHistoryText(string key);
 
-    /// <summary>覆盖一个设置项。</summary>
+    /// <summary>Override a setting item. </summary>
     public abstract void Set(string key, JToken value);
 
-    /// <summary>恢复一个设置项的继承（方案中为移除该项）。</summary>
+    /// <summary>Restore the inheritance of a setting item (remove the item in the plan). </summary>
     public abstract void Reset(string key);
 
-    /// <summary>恢复全部设置项的继承。</summary>
+    /// <summary>Restore inheritance of all setting items. </summary>
     public abstract void ResetAll();
 
-    /// <summary>编辑对象的内容在外部发生变化（撤销、其他窗口修改、方案刷新）。</summary>
+    /// <summary>The content of the editing object changes externally (undo, other window modifications, scheme refresh). </summary>
     public event EventHandler? Changed;
 
-    /// <summary>通知编辑器重新读取。</summary>
+    /// <summary>Notifies the editor to reread. </summary>
     protected void RaiseChanged() => Changed?.Invoke(this, EventArgs.Empty);
 
-    /// <summary>解除对外部事件的订阅。</summary>
+    /// <summary>Unsubscribe from external events. </summary>
     public virtual void Dispose()
     {
     }

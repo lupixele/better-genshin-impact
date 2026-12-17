@@ -14,9 +14,9 @@ public partial class PathingConfigViewModel : ObservableObject, IViewModel
     public AllConfig Config { get; }
 
     /// <summary>
-    /// 创建地图追踪设置 ViewModel（DI 单例）
+    /// Create map tracking settings ViewModel (DI singleton)
     /// </summary>
-    /// <param name="config">配置根（DI 注入）</param>
+    /// <param name="config">Configuration Root (DI Injection) </param>
     public PathingConfigViewModel(AllConfig config)
     {
         Config = config;
@@ -25,9 +25,9 @@ public partial class PathingConfigViewModel : ObservableObject, IViewModel
     [ObservableProperty]
     private ObservableCollection<KeyValuePair<RecoverTiming, string>> _recoverTimingSource = new()
     {
-        new KeyValuePair<RecoverTiming, string>(RecoverTiming.AnyWaypoint, "任何路径点"),
-        new KeyValuePair<RecoverTiming, string>(RecoverTiming.OnlyTeleport, "只在传送点"),
-        new KeyValuePair<RecoverTiming, string>(RecoverTiming.Never, "不回复"),
+        new KeyValuePair<RecoverTiming, string>(RecoverTiming.AnyWaypoint, "any waypoint"),
+        new KeyValuePair<RecoverTiming, string>(RecoverTiming.OnlyTeleport, "Only at teleport point"),
+        new KeyValuePair<RecoverTiming, string>(RecoverTiming.Never, "No reply"),
     };
 
     [RelayCommand]
@@ -50,7 +50,7 @@ public partial class PathingConfigViewModel : ObservableObject, IViewModel
     {
         Config.PathingConditionConfig.AvatarConditions.Add(new Condition
         {
-            Subject = "队伍中角色"
+            Subject = "Role in the team"
         });
     }
 

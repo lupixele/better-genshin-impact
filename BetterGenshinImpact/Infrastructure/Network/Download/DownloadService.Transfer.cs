@@ -13,44 +13,44 @@ using Microsoft.Extensions.Logging;
 namespace BetterGenshinImpact.Infrastructure.Network.Download;
 
 /// <summary>
-/// 下载服务的传输部分：复用已下载的文件、Range 续传、超时与重试、大小和哈希校验
+/// Transfer portion of the download service: reuse of downloaded files, range resuming, timeouts and retries, size and hash verification
 /// </summary>
 public sealed partial class DownloadService
 {
     /// <summary>
-    /// 等待响应头的最长时间
+    /// Maximum time to wait for response headers
     /// </summary>
     private static readonly TimeSpan HeaderTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// 读取过程中多久没有收到数据视为停滞
+    /// How long the data is not received during the reading process is regarded as stagnant
     /// </summary>
     private static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(60);
 
     /// <summary>
-    /// 进度报告间隔（毫秒）
+    /// Progress report interval (milliseconds)
     /// </summary>
     private const long ProgressIntervalMilliseconds = 150;
 
     /// <summary>
-    /// 速度按最近这段时间计算（毫秒）
+    /// Speed ​​is calculated based on the most recent period of time (milliseconds)
     /// </summary>
     private const long SpeedWindowMilliseconds = 3000;
 
     /// <summary>
-    /// 读写缓冲区大小
+    /// Read and write buffer size
     /// </summary>
     private const int BufferSize = 81920;
 
     /// <summary>
-    /// 下载到 filePath 并校验，返回 filePath。已有完整且校验通过的文件时直接复用
+    /// Download to filePath and verify, return filePath. If there is already a complete and verified file, it can be reused directly.
     /// </summary>
     private async Task<string> DownloadToFileAsync(DownloadTask task, string filePath, CancellationToken ct)
     {
         var request = task.Request;
         var partPath = filePath + ".part";
 
-        // 1. 只有能校验（已知大小或哈希）时才复用已完成的文件，否则无法确认内容没有变化
+        // 1. Reuse the completed file only if it can be verified (known size or hash), otherwise it cannot be confirmed that the content has not changed
         var canVerify = request.ExpectedSize is not null || request.ExpectedHash is not null;
         if (File.Exists(filePath))
         {
@@ -62,7 +62,7 @@ public sealed partial class DownloadService
             File.Delete(filePath);
         }
 
-        // 2. 已知大小时检查 .part：超出说明不是同一个文件，正好等于说明上次只差校验
+        // 2. Check .part when the size is known: if it exceeds the limit, it means it is not the same file. It means that the last time it is just the difference is the verification.
         var partLength = File.Exists(partPath) ? new FileInfo(partPath).Length : 0;
         if (request.ExpectedSize is { } expectedSize && partLength >= expectedSize)
         {
@@ -76,14 +76,14 @@ public sealed partial class DownloadService
             partLength = 0;
         }
 
-        // 3. 已知大小时先检查磁盘空间，不足时不开始下载
+        // 3. If the size is known, check the disk space first and do not start downloading if it is insufficient.
         if (request.ExpectedSize is { } size)
         {
             EnsureFreeSpace(filePath, size - partLength);
         }
 
-        // 4. 依次尝试主地址和备用地址，每个地址内对可重试错误重试；超出大小上限等错误直接结束
-        // 已取得下载位置，连接期间也显示为下载中，而不是排队
+        // 4. Try the primary address and backup address in sequence, and retry retryable errors within each address; errors such as exceeding the upper limit of the size will be terminated directly.
+        // The download location has been obtained, and it is also displayed as downloading during the connection instead of being queued.
         Report(task, new DownloadProgress(DownloadState.Downloading, partLength, request.ExpectedSize, 0));
         Uri[] urls = [request.Url, .. request.Mirrors];
         Exception? lastError = null;
@@ -99,14 +99,14 @@ public sealed partial class DownloadService
 
         if (!completed)
         {
-            throw new HttpRequestException(lastError?.Message ?? "下载失败", lastError);
+            throw new HttpRequestException(lastError?.Message ?? "Download failed", lastError);
         }
 
-        // 5. 校验大小和哈希；失败的 .part 不能续传，直接删除
+        // 5. Verify size and hash; failed .part cannot be resumed and will be deleted directly
         if (!await VerifyAsync(task, partPath, ct).ConfigureAwait(false))
         {
             File.Delete(partPath);
-            throw new InvalidDataException("文件校验失败，请重新下载");
+            throw new InvalidDataException("File verification failed, please download again");
         }
 
         File.Move(partPath, filePath, true);
@@ -114,9 +114,9 @@ public sealed partial class DownloadService
     }
 
     /// <summary>
-    /// 从一个地址下载：网络错误和 5xx 按 <see cref="RetryDelays"/> 重试，每次从已下载位置续传；4xx 不重试
+    /// Download from an address: Network error and 5xx Press <see cref="RetryDelays"/> to retry, and resume downloading from the downloaded location each time; 4xx does not retry
     /// </summary>
-    /// <returns>是否下载完成，以及失败时最后一次的错误</returns>
+    /// <returns>Whether the download is completed, and the last error when it failed</returns>
     private async Task<(bool Completed, Exception? Error)> TryUrlAsync(DownloadTask task, Uri url, string partPath,
         CancellationToken ct)
     {
@@ -129,7 +129,7 @@ public sealed partial class DownloadService
             }
             catch (RejectedDownloadException e)
             {
-                _logger.LogWarning("下载地址被拒绝：{Name}（{Host}），{Reason}", task.Request.DisplayName, url.Host, e.Message);
+                _logger.LogWarning("Download address rejected: {Name} ({Host}), {Reason}", task.Request.DisplayName, url.Host, e.Message);
                 return (false, e);
             }
             catch (TransientDownloadException e)
@@ -139,9 +139,9 @@ public sealed partial class DownloadService
                     return (false, e);
                 }
 
-                _logger.LogInformation("下载中断，{Delay} 秒后重试（第 {Attempt} 次）：{Name}（{Host}），{Reason}",
+                _logger.LogInformation("Download interrupted, retry after {Delay} seconds ({Attempt}th time): {Name} ({Host}), {Reason}",
                     RetryDelays[attempt].TotalSeconds, attempt + 1, task.Request.DisplayName, url.Host, e.Message);
-                // 等待重试期间没有速度，避免界面继续显示中断前的速度和剩余时间
+                // There is no speed while waiting for retry to prevent the interface from continuing to display the speed and remaining time before the interruption.
                 Report(task, task.Progress with { BytesPerSecond = 0 });
                 await Task.Delay(RetryDelays[attempt], ct).ConfigureAwait(false);
             }
@@ -149,7 +149,7 @@ public sealed partial class DownloadService
     }
 
     /// <summary>
-    /// 发送一次请求并把响应写入 .part。存在 .part 时用 Range 续传：206 时校验起点，200 时从头写
+    /// Send a request and write the response to .part. When .part exists, use Range to continue the transmission: verify the starting point at 206, and write from the beginning at 200
     /// </summary>
     private async Task TransferAsync(DownloadTask task, Uri url, string partPath, CancellationToken ct)
     {
@@ -161,7 +161,7 @@ public sealed partial class DownloadService
             message.Headers.Range = new RangeHeaderValue(offset, null);
         }
 
-        // 同一个计时器先限制等待响应头，再在每次读取前重置为停滞超时
+        // The same timer first limits the wait for response headers and then resets to the stall timeout before each read.
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(HeaderTimeout);
         HttpResponseMessage response;
@@ -172,11 +172,11 @@ public sealed partial class DownloadService
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            throw new TransientDownloadException($"服务器 {HeaderTimeout.TotalSeconds:0} 秒内没有响应");
+            throw new TransientDownloadException($"Server did not respond within {HeaderTimeout.TotalSeconds:0} seconds");
         }
         catch (HttpRequestException e)
         {
-            throw new TransientDownloadException($"无法连接服务器：{e.Message}", e);
+            throw new TransientDownloadException($"Unable to connect to server: {e.Message}", e);
         }
 
         using (response)
@@ -186,7 +186,7 @@ public sealed partial class DownloadService
             var total = headers.ContentRange?.Length ?? (headers.ContentLength + offset) ?? request.ExpectedSize;
             if (total > request.MaxBytes)
             {
-                throw new InvalidDataException($"文件大小超过 {ByteSizeFormatter.Format(request.MaxBytes)} 的限制");
+                throw new InvalidDataException($"File size exceeds {ByteSizeFormatter.Format(request.MaxBytes)} limit");
             }
 
             if (total is { } knownTotal)
@@ -200,21 +200,21 @@ public sealed partial class DownloadService
     }
 
     /// <summary>
-    /// 检查响应状态，返回实际的写入起点：206 时为原起点，200 时为 0
+    /// Check the response status and return the actual writing starting point: 206 is the original starting point and 200 is 0
     /// </summary>
     private static long CheckResponse(HttpResponseMessage response, long offset, string partPath)
     {
-        // .part 已经不小于服务器上的文件，说明不是同一个文件，删除后从头下载
+        // .part is no longer smaller than the file on the server, which means it is not the same file. Delete it and download it from the beginning.
         if (response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable && offset > 0)
         {
             File.Delete(partPath);
-            throw new TransientDownloadException("续传位置无效，将从头下载");
+            throw new TransientDownloadException("The resume location is invalid and will be downloaded from the beginning.");
         }
 
         if (!response.IsSuccessStatusCode)
         {
             var code = (int)response.StatusCode;
-            var reason = $"服务器返回 {code} {response.ReasonPhrase}".TrimEnd();
+            var reason = $"The server returns {code} {response.ReasonPhrase}".TrimEnd();
             if (code >= 500 || code is 408 or 429)
             {
                 throw new TransientDownloadException(reason);
@@ -231,14 +231,14 @@ public sealed partial class DownloadService
         if (response.Content.Headers.ContentRange?.From != offset)
         {
             File.Delete(partPath);
-            throw new TransientDownloadException("服务器返回了错误的续传位置，将从头下载");
+            throw new TransientDownloadException("The server returned the wrong resume location and will download from the beginning.");
         }
 
         return offset;
     }
 
     /// <summary>
-    /// 把响应内容追加（offset 大于 0）或覆盖写入 .part，按间隔报告进度
+    /// Append the response content (offset is greater than 0) or overwrite it into .part, and report the progress at intervals.
     /// </summary>
     private async Task CopyToPartAsync(DownloadTask task, HttpResponseMessage response, string partPath, long offset,
         long? total, CancellationTokenSource timeout, CancellationToken ct)
@@ -261,11 +261,11 @@ public sealed partial class DownloadService
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
-                throw new TransientDownloadException($"{StallTimeout.TotalSeconds:0} 秒没有收到数据，连接可能已中断");
+                throw new TransientDownloadException($"No data received for {StallTimeout.TotalSeconds:0} seconds, the connection may have been interrupted");
             }
             catch (Exception e) when (e is IOException or HttpRequestException)
             {
-                throw new TransientDownloadException("网络连接中断", e);
+                throw new TransientDownloadException("Network connection interrupted", e);
             }
 
             if (read == 0)
@@ -276,7 +276,7 @@ public sealed partial class DownloadService
             received += read;
             if (received > maxBytes)
             {
-                throw new InvalidDataException($"文件大小超过 {ByteSizeFormatter.Format(maxBytes)} 的限制");
+                throw new InvalidDataException($"File size exceeds {ByteSizeFormatter.Format(maxBytes)} limit");
             }
 
             await output.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
@@ -288,15 +288,15 @@ public sealed partial class DownloadService
             }
         }
 
-        // 服务器正常关闭连接但内容不完整时，按中断处理，下次从这里续传
+        // When the server closes the connection normally but the content is incomplete, it will be processed as interrupted and the upload will be resumed from here next time.
         if (total is { } expected && received < expected)
         {
-            throw new TransientDownloadException("连接提前断开");
+            throw new TransientDownloadException("Connection disconnected early");
         }
     }
 
     /// <summary>
-    /// 校验文件的大小和哈希；没有期望值的项不校验
+    /// Verify file size and hash; items with no expected value are not verified
     /// </summary>
     private async Task<bool> VerifyAsync(DownloadTask task, string path, CancellationToken ct)
     {
@@ -327,9 +327,9 @@ public sealed partial class DownloadService
     }
 
     /// <summary>
-    /// 检查文件所在磁盘的剩余空间
+    /// Check the remaining space on the disk where the file is located
     /// </summary>
-    /// <exception cref="IOException">剩余空间不足</exception>
+    /// <exception cref="IOException">Insufficient remaining space</exception>
     private static void EnsureFreeSpace(string path, long requiredBytes)
     {
         if (requiredBytes <= 0 || Path.GetPathRoot(Path.GetFullPath(path)) is not { Length: > 0 } root)
@@ -344,32 +344,32 @@ public sealed partial class DownloadService
         }
         catch (Exception e) when (e is ArgumentException or IOException or UnauthorizedAccessException)
         {
-            // 网络路径等无法读取剩余空间时不检查，写入失败时再报错
+            // If the network path cannot read the remaining space, it will not be checked, and an error will be reported if the writing fails.
             return;
         }
 
         if (available < requiredBytes)
         {
-            throw new IOException($"磁盘空间不足，还需要 {ByteSizeFormatter.Format(requiredBytes)}，" +
-                                  $"当前剩余 {ByteSizeFormatter.Format(available)}");
+            throw new IOException($"Insufficient disk space, {ByteSizeFormatter.Format(requiredBytes)} needed," +
+                                  $"Current remaining {ByteSizeFormatter.Format(available)}");
         }
     }
 
     /// <summary>
-    /// 按最近 3 秒的数据计算下载速度
+    /// Calculate download speed based on the last 3 seconds of data
     /// </summary>
     private sealed class SpeedSampler
     {
         /// <summary>
-        /// 采样点：时间（毫秒）与累计字节数
+        /// Sampling point: time (milliseconds) and cumulative number of bytes
         /// </summary>
         private readonly Queue<(long Time, long Bytes)> _samples = new();
 
-        /// <param name="initialBytes">开始时已有的字节数（续传的起点）</param>
+        /// <param name="initialBytes">The number of bytes existing at the beginning (the starting point of resume transfer) </param>
         public SpeedSampler(long initialBytes) => _samples.Enqueue((Environment.TickCount64, initialBytes));
 
         /// <summary>
-        /// 加入一个采样点并返回每秒字节数
+        /// Adds a sample point and returns bytes per second
         /// </summary>
         public double Add(long time, long bytes)
         {
@@ -385,13 +385,13 @@ public sealed partial class DownloadService
     }
 
     /// <summary>
-    /// 可重试的错误：网络中断、超时、5xx。下次从已下载位置续传
+    /// Retryable errors: network outage, timeout, 5xx. Resume the download from the downloaded location next time
     /// </summary>
     private sealed class TransientDownloadException(string message, Exception? inner = null)
         : Exception(message, inner);
 
     /// <summary>
-    /// 地址被服务器拒绝（4xx），不重试，换下一个地址
+    /// The address was rejected by the server (4xx), do not try again, change to the next address
     /// </summary>
     private sealed class RejectedDownloadException(string message) : Exception(message);
 }

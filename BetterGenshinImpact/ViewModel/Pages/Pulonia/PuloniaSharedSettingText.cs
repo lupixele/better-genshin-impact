@@ -7,26 +7,26 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
 /// <summary>
-/// 把共享设置值转换为界面短文本：选项显示名称、开关显示开或关、数值带单位。
+/// Convert shared setting values ​​into interface short text: option display name, switch display on or off, value with unit.
 /// </summary>
 internal static class PuloniaSharedSettingText
 {
-    /// <summary>格式化设置值；未知设置项按紧凑 JSON 显示。</summary>
-    /// <param name="key">设置项 ID。</param>
-    /// <param name="value">设置值。</param>
+    /// <summary>Format setting value; unknown setting items are displayed as compact JSON. </summary>
+    /// <param name="key">Set item ID. </param>
+    /// <param name="value">Set value. </param>
     public static string Format(string key, JToken? value)
     {
         if (value is null || value.Type == JTokenType.Null)
-            return "未设置";
+            return "not set";
         if (!PuloniaSettingCatalog.TryGet(key, out var definition))
             return value.ToString(Formatting.None);
         if (definition.Choices.FirstOrDefault(choice => JToken.DeepEquals(choice.Value, value)) is { } choice)
             return choice.Label;
         return definition.Editor switch
         {
-            PuloniaSettingEditorKind.Boolean => value.Value<bool>() ? "开" : "关",
+            PuloniaSettingEditorKind.Boolean => value.Value<bool>() ? "open" : "close",
             PuloniaSettingEditorKind.RouteCooldown => PuloniaRouteCooldown.DescribeSettings(value),
-            _ when value.Type == JTokenType.String && string.IsNullOrEmpty(value.Value<string>()) => "空",
+            _ when value.Type == JTokenType.String && string.IsNullOrEmpty(value.Value<string>()) => "null",
             _ when value.Type == JTokenType.String => value.Value<string>()!,
             _ => value.ToString(Formatting.None) + (definition.Unit is { } unit ? " " + unit : string.Empty)
         };

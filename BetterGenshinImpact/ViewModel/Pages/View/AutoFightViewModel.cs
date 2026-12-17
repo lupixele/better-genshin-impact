@@ -20,7 +20,7 @@ public partial class AutoFightViewModel : ObservableObject, IViewModel
         _strategyList = LoadCustomScript(Global.Absolute(@"User\AutoGeniusInvokation"));
     }
 
-    // 战斗策略目录由 CombatStrategyPicker 按需加载；此处只保留七圣召唤列表。
+    // The combat strategy directory is loaded on demand by CombatStrategyPicker; only the Seven Saint summons list is kept here.
     [ObservableProperty]
     private string[] _strategyList;
 

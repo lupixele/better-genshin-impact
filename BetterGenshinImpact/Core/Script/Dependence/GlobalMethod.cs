@@ -20,43 +20,43 @@ using Microsoft.Extensions.Logging;
 namespace BetterGenshinImpact.Core.Script.Dependence;
 
 /// <summary>
-/// 注册给 JS 的全局方法。
-/// 与运行环境、游戏尺寸无关的方法（纯输入、版本号、文字输入等）保持静态，C# 代码也可以直接调用；
-/// 依赖运行环境或脚本设置的游戏尺寸的方法是实例方法，每个脚本引擎一个实例（由 EngineExtend.InitHost 创建），
-/// 因此 setGameMetrics 设置的尺寸只作用于当前脚本，不再在多个脚本之间共享。
+/// Global method registered to JS.
+/// Methods that have nothing to do with the running environment and game size (pure input, version number, text input, etc.) remain static, and C# code can also be called directly;
+/// Methods that rely on the game size set by the runtime environment or script are instance methods, one instance per script engine (created by EngineExtend.InitHost),
+/// Therefore, the size set by setGameMetrics only affects the current script and is no longer shared among multiple scripts.
 /// </summary>
 public class GlobalMethod
 {
     /// <summary>
-    /// 本次脚本运行使用的运行环境，坐标换算、截图都作用在它上面
+    /// The running environment used for running this script, coordinate conversion and screenshots are all applied to it.
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根，创建队伍识别对象时使用
+    /// Configuration root, used when creating team identification objects
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 脚本声明的游戏宽度（脚本坐标系），默认 1920
+    /// The game width declared by the script (script coordinate system), default 1920
     /// </summary>
     private int _gameWidth = 1920;
 
     /// <summary>
-    /// 脚本声明的游戏高度（脚本坐标系），默认 1080
+    /// The game height declared by the script (script coordinate system), default 1080
     /// </summary>
     private int _gameHeight = 1080;
 
     /// <summary>
-    /// 脚本声明的 DPI 缩放（脚本坐标系），默认 1
+    /// DPI scaling declared by the script (script coordinate system), default 1
     /// </summary>
     private double _dpi = 1;
 
     /// <summary>
-    /// 创建绑定到指定运行环境的全局方法实例
+    /// Create a global method instance bound to the specified runtime environment
     /// </summary>
-    /// <param name="runtime">本次脚本运行使用的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The running environment used to run this script</param>
+    /// <param name="config">Configure root </param>
     public GlobalMethod(GameRuntime runtime, AllConfig config)
     {
         _runtime = runtime;
@@ -64,11 +64,11 @@ public class GlobalMethod
     }
 
     /// <summary>
-    /// 使用当前脚本执行令牌异步等待指定时间。
+    /// Waits asynchronously for the specified time using the current script execution token.
     /// </summary>
     public static async Task Sleep(int millisecondsTimeout, CancellationToken ct)
     {
-        // 登记本轮 JS 宿主操作；脚本停止后必须等待业务方法真正退出再释放游戏所有权。
+        // Register this round of JS host operations; after the script stops, you must wait for the business method to actually exit before releasing the game ownership.
         using var scriptOperation = ScriptHostOperations.Enter();
         await Task.Delay(millisecondsTimeout, ct);
     }
@@ -80,8 +80,8 @@ public class GlobalMethod
 
     #region 键盘操作
 
-    // 鼠标键（VK_LBUTTON、VK_RBUTTON、VK_MBUTTON、VK_XBUTTON1、VK_XBUTTON2）由输入通道转成对应的鼠标键，
-    // 扩展键的处理也在通道内部完成
+    // Mouse keys (VK_LBUTTON, VK_RBUTTON, VK_MBUTTON, VK_XBUTTON1, VK_XBUTTON2) are converted from input channels to corresponding mouse keys.
+    // The processing of extended keys is also done inside the channel
     public static void KeyDown(string key)
     {
         InputHub.Foreground.Keyboard.KeyDown(KeyBindingsSettingsPageViewModel.MappingKey(ToVk(key)));
@@ -105,7 +105,7 @@ public class GlobalMethod
         }
         catch
         {
-            throw new ArgumentException($"键盘编码必须是VirtualKeyCodes枚举中的值，当前传入的 {key} 不合法");
+            throw new ArgumentException($"The keyboard encoding must be the value in the VirtualKeyCodes enumeration. The currently passed in {key} is illegal.");
         }
     }
 
@@ -115,10 +115,10 @@ public class GlobalMethod
 
     public void SetGameMetrics(int width, int height, double dpi = 1)
     {
-        // 必须16:9 的分辨率
+        // Requires 16:9 resolution
         if (width * 9 != height * 16)
         {
-            throw new ArgumentException("游戏分辨率必须是16:9的分辨率");
+            throw new ArgumentException("The game resolution must be 16:9 resolution");
         }
 
         _gameWidth = width;
@@ -133,7 +133,7 @@ public class GlobalMethod
 
     public void MoveMouseBy(int x, int y)
     {
-        // 按本运行环境的 DPI 与脚本声明的 DPI 之比换算位移
+        // The displacement is converted according to the ratio of the DPI of this running environment to the DPI declared by the script.
         var realDpi = _runtime.SystemInfo.DpiScale;
         x = (int)(x * realDpi / _dpi);
         y = (int)(y * realDpi / _dpi);
@@ -144,7 +144,7 @@ public class GlobalMethod
     {
         if (x < 0 || x > _gameWidth || y < 0 || y > _gameHeight)
         {
-            throw new ArgumentException("鼠标坐标超出游戏窗口范围");
+            throw new ArgumentException("Mouse coordinates exceed the scope of the game window");
         }
 
         _runtime.GameRegionMove((size, s2) =>
@@ -232,12 +232,12 @@ public class GlobalMethod
     #region 文字输入操作
 
     /// <summary>
-    /// 通过本机剪贴板 + Ctrl+V 输入文字。
+    /// Enter text via the native clipboard + Ctrl+V.
     /// <para>
-    /// 注意：云原神网页版（WebSdk 后端）尚未适配。写本机剪贴板对云端无效，Ctrl+V 粘贴不到内容。
-    /// 需要时可以在 <c>InputHub.Backend is WebSdkInputBackend web</c> 分支里，把"写本机剪贴板"换成
-    /// <c>web.Sdk.Invoke("sendClipboard", text)</c> 后再发 Ctrl+V，或直接调用 <c>web.Sdk.Invoke("sendIme", text)</c>。
-    /// 两种方式都未实测。
+    /// Note: Yuanyuanshen web version (WebSdk backend) has not been adapted yet. Writing to the local clipboard does not work on the cloud, and Ctrl+V cannot paste the content.
+    /// If necessary, you can replace "write to local clipboard" in the <c>InputHub.Backend is WebSdkInputBackend web</c> branch.
+    /// <c>web.Sdk.Invoke("sendClipboard", text)</c> and then send Ctrl+V, or directly call <c>web.Sdk.Invoke("sendIme", text)</c>.
+    /// Both methods have not been tested in practice.
     /// </para>
     /// </summary>
     public static void InputText(string text)
@@ -247,32 +247,32 @@ public class GlobalMethod
             return;
         }
 
-        // 保存当前剪贴板内容 保存恢复的功能不太正常
+        // Save the current clipboard content. The save and restore function is not working properly.
         // string? originalClipboardText = null;
         // UIDispatcherHelper.Invoke(() => originalClipboardText = Clipboard.GetText());
         try
         {
-            // 将要输入的文本复制到剪贴板
+            // Copy the text to be entered to the clipboard
             UIDispatcherHelper.Invoke(() => Clipboard.SetDataObject(text));
 
-            // 通过剪贴板 + Ctrl+V 输入文字，只面向键鼠后端。
-            // 手柄场景用不到文字输入，这里不做手柄适配；将来如果需要，请单独实现，不要依赖 Ctrl 的映射。
+            // Enter text via Clipboard + Ctrl+V, only for keyboard and mouse backends.
+            // The controller scene does not require text input, so there is no controller adaptation here; if necessary in the future, please implement it separately and do not rely on Ctrl mapping.
             InputHub.Foreground.Keyboard.KeyDown(VK.VK_CONTROL);
             Thread.Sleep(20);
             InputHub.Foreground.Keyboard.KeyPress(VK.VK_V);
             Thread.Sleep(20);
             InputHub.Foreground.Keyboard.KeyUp(VK.VK_CONTROL);
 
-            // 等待一小段时间确保粘贴完成
+            // Wait a short time to make sure the paste is complete
             Thread.Sleep(100);
         }
         catch (Exception ex)
         {
-            TaskControl.Logger.LogDebug("输入文本时发生错误: {Msg}", ex.Message);
+            TaskControl.Logger.LogDebug("An error occurred while entering text: {Msg}", ex.Message);
         }
         finally
         {
-            // // 恢复原始剪贴板内容
+            // //Restore original clipboard contents
             // if (!string.IsNullOrEmpty(originalClipboardText))
             // {
             //     UIDispatcherHelper.Invoke(() => Clipboard.SetDataObject(originalClipboardText));

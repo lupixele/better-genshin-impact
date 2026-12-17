@@ -9,10 +9,10 @@ using OpenCvSharp;
 namespace BetterGenshinImpact.Core.Recognition.Ncnn;
 
 /// <summary>
-///     ncnn Vulkan 后端的检测器（实验性）：动态方形画布单模型（det_dyn），
-///     输入 pad 到「内容对齐 32 的最小正方形」，ncnn 输出 [1,1,B,B] 概率图后
-///     交给同一套 DbPostProcessor 出文本框。
-///     shim 由装配方注入并持有生命周期，本类只负责会话与推理。
+///     Detector for the ncnn Vulkan backend (experimental): dynamic square canvas single model (det_dyn),
+///     Input pad to "the smallest square with content alignment 32", and ncnn outputs the [1,1,B,B] probability map
+///     Give the same set of DbPostProcessor the text box.
+///     The shim is injected by the assembly method and holds the life cycle. This class is only responsible for conversation and reasoning.
 /// </summary>
 internal sealed class NcnnDet : IOcrDetector
 {
@@ -20,7 +20,7 @@ internal sealed class NcnnDet : IOcrDetector
     private readonly OcrVersionConfig _config;
     private readonly NcnnTuningSettings _tuning;
 
-    /// <summary>det 内容边长上限（与 Det.LimitSideLen 默认值一致）。</summary>
+    /// <summary>det The upper limit of content side length (consistent with the default value of Det.LimitSideLen). </summary>
     public int LimitSideLen { get; set; } = 960;
 
     public int MaxSideLimit { get; set; } = 4000;
@@ -41,7 +41,7 @@ internal sealed class NcnnDet : IOcrDetector
     private readonly int _gpuIndex;
     private readonly NcnnSession _session;
 
-    /// <summary>动态方形画布上限（构造时按 LimitSideLen 对齐 32）；输入缓冲按此上限分配。</summary>
+    /// <summary>Dynamic square canvas upper limit (constructed aligned to LimitSideLen 32); the input buffer is allocated according to this upper limit. </summary>
     private readonly int _maxCanvas;
 
     public NcnnDet(INcnnShim shim, string modelDir, OcrVersionConfig config,
@@ -53,7 +53,7 @@ internal sealed class NcnnDet : IOcrDetector
         _modelDir = modelDir;
         _gpuIndex = gpuIndex;
         _maxCanvas = Math.Max(64, (int)Math.Ceiling(LimitSideLen / (double)AlignStep) * AlignStep);
-        // det 画布恒为正方形：动态方形模型在 Vulkan 上全尺寸对拍通过，构造时直接建会话（产物缺失立即失败）
+        // The det canvas is always square: the dynamic square model passes the full-size comparison on Vulkan, and the session is created directly during construction (fails immediately if the product is missing)
         _session = NcnnSession.Create(_shim, _modelDir, DynamicParamName, DynamicBinName, _tuning, _gpuIndex,
             3 * _maxCanvas * _maxCanvas, "ncnn det 动态形状模型缺失（det_dyn.param / det_dyn.bin）");
     }
@@ -62,7 +62,7 @@ internal sealed class NcnnDet : IOcrDetector
 
     public string GetConfigName => "PP-OCRv6 det (ncnn)";
 
-    /// <summary>检测文本框（与 Det.RunBoxes 同语义）。</summary>
+    /// <summary>Detect text boxes (same semantics as Det.RunBoxes). </summary>
     public PaddleOcrDetectionBox[] RunBoxes(Mat src)
     {
         using var pred = RunRaw(src, out var contentSize);
@@ -72,7 +72,7 @@ internal sealed class NcnnDet : IOcrDetector
         return postProcessor.Run(roi, src.Size());
     }
 
-    /// <summary>推理概率图：返回 [1,B,B] 的 float Mat（B 为方形画布边长）。</summary>
+    /// <summary>Inference probability map: Return the float Mat of [1,B,B] (B is the side length of the square canvas). </summary>
     public Mat RunRaw(Mat src, out Size contentSize)
     {
         Mat? converted = null;
@@ -92,16 +92,16 @@ internal sealed class NcnnDet : IOcrDetector
             try
             {
                 if (tensor is not DenseTensor<float> dense)
-                    throw new InvalidOperationException("NormalizeToTensorDnn 应返回 DenseTensor<float>");
+                    throw new InvalidOperationException("NormalizeToTensorDnn should return DenseTensor<float>");
                 dense.Buffer.CopyTo(_session.InputBuffer);
                 var output = _session.Infer(
                     NcnnInput.FromFloat("in0", _session.InputBuffer, side, side, 3));
                 var (data, info) = (output.Data, output.Info);
-                // 输出 [1,1,B,B]：ncnn Mat 为 (w,h,c)，平面存储，直接按行拷到 CV_32FC1
+                // Output [1,1,B,B]: ncnn Mat is (w,h,c), plane storage, directly copied to CV_32FC1 row by row
                 var expected = side * side;
                 if (data.Length < expected)
                     throw new InvalidOperationException(
-                        $"ncnn det 输出维度异常（画布 {side}）：{info.Describe(data.Length)}，期望至少 {expected} 个元素");
+                        $"ncnn det output dimension exception (canvas {side}): {info.Describe(data.Length)}, expecting at least {expected} elements");
                 var mat = new Mat(side, side, MatType.CV_32FC1);
                 data.AsSpan(0, expected).CopyTo(mat.AsSpan<float>());
                 return mat;
@@ -117,7 +117,7 @@ internal sealed class NcnnDet : IOcrDetector
         }
     }
 
-    /// <summary>与 Det.MatResizeForDetection 完全一致：按 limit 缩放 → 对齐 32 → pad 到正方形画布。</summary>
+    /// <summary>Exactly the same as Det.MatResizeForDetection: scale by limit → align 32 → pad to square canvas. </summary>
     private Mat MatResizeForDetection(Mat src, out Size contentSize)
     {
         using var preprocessed = src.Width + src.Height >= 64 ? null : OcrUtils.PrepareTinyImage(src);
@@ -144,7 +144,7 @@ internal sealed class NcnnDet : IOcrDetector
         if (resizeWidth <= 0 || resizeHeight <= 0)
             throw new InvalidOperationException($"Invalid det resize target size: {resizeWidth}x{resizeHeight}");
 
-        // 动态方形画布：内容对齐 32 的最小正方形（上限 _maxCanvas，超限等比缩入）
+        // Dynamic square canvas: minimum square with content alignment of 32 (upper limit _maxCanvas, proportional indentation beyond the limit)
         var side = Math.Max((Math.Max(resizeHeight, resizeWidth) + AlignStep - 1) / AlignStep * AlignStep, 64);
         if (side > _maxCanvas)
         {

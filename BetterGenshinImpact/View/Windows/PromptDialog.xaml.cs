@@ -6,22 +6,22 @@ using System.Windows.Controls;
 namespace BetterGenshinImpact.View.Windows;
 
 /// <summary>
-/// 对话框配置类，用于控制对话框中的元素显示
+/// Dialog configuration class, used to control the display of elements in the dialog box
 /// </summary>
 public class PromptDialogConfig
 {
     /// <summary>
-    /// 是否显示左下角按钮
+    /// Whether to display the lower left corner button
     /// </summary>
     public bool ShowLeftButton { get; set; } = false;
 
     /// <summary>
-    /// 左下角按钮的文本
+    /// The text of the button in the lower left corner
     /// </summary>
-    public string LeftButtonText { get; set; } = "左下角按钮";
+    public string LeftButtonText { get; set; } = "Bottom-Left Button";
 
     /// <summary>
-    /// 左下角按钮的点击事件
+    /// Click event of the button in the lower left corner
     /// </summary>
     public RoutedEventHandler? LeftButtonClick { get; set; }
 
@@ -48,7 +48,7 @@ public partial class PromptDialog
             comboBox.Text = defaultValue;
         }
 
-        // 配置左下角按钮
+        // Configure the lower left button
         ConfigureLeftButton();
 
         this.Loaded += PromptDialogLoaded;
@@ -57,7 +57,7 @@ public partial class PromptDialog
 
     private void PromptDialog_SourceInitialized(object? sender, EventArgs e)
     {
-        // 应用与主窗口相同的背景主题
+        // Apply the same background theme as the main window
         WindowHelper.TryApplySystemBackdrop(this);
     }
 

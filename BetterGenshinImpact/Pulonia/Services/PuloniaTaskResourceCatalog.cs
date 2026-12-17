@@ -12,45 +12,45 @@ using System.Globalization;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// 为任务创建弹窗维护按能力分类的轻量本地资源索引。
+/// Create pop-ups for tasks and maintain a lightweight local resource index classified by capabilities.
 /// </summary>
 public sealed class PuloniaTaskResourceCatalog
 {
-    /// <summary>创建、预览与更新检查共用的仓库读取存储。</summary>
+    /// <summary>Repository read storage shared by creation, preview and update check. </summary>
     public ScriptRepositoryStore Repositories { get; }
 
-    /// <summary>使用共享仓库服务，测试可以传入独立的版本存储。</summary>
+    /// <summary>Using a shared warehouse service, tests can be passed into independent version storage. </summary>
     public PuloniaTaskResourceCatalog(ScriptRepositoryStore? repositories = null)
         => Repositories = repositories ?? ScriptRepositoryStore.Shared;
 
     /// <summary>
-    /// 单类资源最多索引的项目数。
+    /// The maximum number of indexed items for a single type of resource.
     /// </summary>
     public const int MaxResourceCount = 10000;
 
     /// <summary>
-    /// 单次扫描最多访问的目录数。
+    /// The maximum number of directories visited in a single scan.
     /// </summary>
     private const int MaxVisitedDirectoryCount = 20000;
 
     /// <summary>
-    /// 保护索引刷新与缓存读写；缓存只在持有该门时访问，不再另加 lock。
+    /// Protect index refresh and cache reading and writing; the cache is only accessed when the gate is held, and no additional lock is required.
     /// </summary>
     private readonly SemaphoreSlim _refreshGate = new(1, 1);
 
     /// <summary>
-    /// 以任务类型和完整根目录为键的进程内索引缓存；只在持有 <see cref="_refreshGate"/> 时访问。
+    /// In-process index cache keyed by task type and full root directory; only accessed while holding <see cref="_refreshGate"/>.
     /// </summary>
     private readonly Dictionary<(string TaskType, string Root), PuloniaTaskResourceIndex> _cache = [];
 
     /// <summary>
-    /// 读取能力资源索引；普通查询复用缓存，显式刷新才重新扫描磁盘。
+    /// Read ability resource index; common query multiplexing cache, explicit refresh only rescans the disk.
     /// </summary>
     public async Task<PuloniaTaskResourceIndex> GetIndexAsync(PuloniaTaskDefinition definition,
         bool forceRefresh = false, CancellationToken ct = default, string? repositoryId = null)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        // 新路线和 JS 从已拉取来源建立索引，录制等能力继续使用原有本地资源目录。
+        // New routes and JS capabilities such as indexing and recording from pulled sources continue to use the original local resource directory.
         if (definition.TaskType is "pathing" or "javascript")
             return await GetRepositoryIndexAsync(definition.TaskType, forceRefresh, ct, repositoryId).ConfigureAwait(false);
         var root = string.IsNullOrWhiteSpace(definition.ResourceBaseDirectory)
@@ -73,7 +73,7 @@ public sealed class PuloniaTaskResourceCatalog
         }
     }
 
-    /// <summary>从固定版本的 repo.json 建立轻量清单，不遍历正文、不制作快照。</summary>
+    /// <summary>Create a lightweight manifest from a fixed version of repo.json without traversing the text or making snapshots. </summary>
     private async Task<PuloniaTaskResourceIndex> GetRepositoryIndexAsync(string taskType, bool forceRefresh,
         CancellationToken ct, string? repositoryId)
     {
@@ -86,13 +86,13 @@ public sealed class PuloniaTaskResourceCatalog
             var truncated = false;
             var repositories = await Repositories.GetRepositoriesAsync(ct).ConfigureAwait(false);
             if (repositoryId is not null && !repositories.Any(r => r.Id == repositoryId))
-                throw new IOException("所选仓库已移除，请刷新仓库列表。");
-            // 添加页面明确传入当前仓库，只为该来源读取索引；未选择的仓库不会被展开或解析。
+                throw new IOException("The selected warehouse has been removed, please refresh the warehouse list.");
+            // Adding pages explicitly passes in the current repository and only reads the index for that source; unselected repositories will not be expanded or parsed.
             foreach (var repository in repositories.Where(r => repositoryId is null || r.Id == repositoryId))
             {
                 try
                 {
-                    // 当前读取会话持有来源锁，必须逐仓库使用并释放，不能同时持有多个会话。
+                    // The current read session holds the source lock, which must be used and released on a warehouse-by-warehouse basis. Multiple sessions cannot be held at the same time.
                     using var snapshot = await Repositories.OpenCurrentAsync(repository.Id, ct).ConfigureAwait(false);
                     var key = (taskType, repository.Id + "/" + snapshot.Revision + "/" + repository.Name);
                     retainedKeys.Add(key);
@@ -108,11 +108,11 @@ public sealed class PuloniaTaskResourceCatalog
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
                     or FormatException or Newtonsoft.Json.JsonException or LibGit2Sharp.LibGit2SharpException)
                 {
-                    if (repositoryId is not null) throw new IOException("无法读取所选仓库：" + ex.Message, ex);
+                    if (repositoryId is not null) throw new IOException("Unable to read selected repository:" + ex.Message, ex);
                     skipped++;
                 }
             }
-            // 仓库更新后的旧索引由当前打开弹窗持有，缓存仅保留最新版本，避免长期累积。
+            // The old index after the warehouse is updated is held by the currently opened pop-up window, and the cache only retains the latest version to avoid long-term accumulation.
             foreach (var old in _cache.Keys.Where(k => k.TaskType == taskType && !retainedKeys.Contains(k)
                          && (repositoryId is null || k.Root.StartsWith(repositoryId + "/", StringComparison.Ordinal))).ToArray())
                 _cache.Remove(old);
@@ -121,12 +121,12 @@ public sealed class PuloniaTaskResourceCatalog
         finally { _refreshGate.Release(); }
     }
 
-    /// <summary>复用仓库 Web 索引的 name/type/children 协议，JS 项目元数据无需读取 manifest 正文。</summary>
+    /// <summary>Reuse the name/type/children protocol of the warehouse web index, and JS project metadata does not need to read the manifest body. </summary>
     private static PuloniaTaskResourceIndex BuildRepositoryIndex(ScriptRepositorySnapshot snapshot, string taskType, CancellationToken ct)
     {
         var prefix = taskType == "javascript" ? "js" : "pathing";
         var indexes = JObject.Parse(snapshot.ReadText("repo.json"))["indexes"] as JArray
-                      ?? throw new IOException("仓库索引缺少 indexes 清单。");
+                      ?? throw new IOException("The warehouse index is missing the indexes list.");
         var root = indexes.OfType<JObject>().FirstOrDefault(n => n.Value<string>("name") == prefix);
         if (root is null) return new PuloniaTaskResourceIndex([], false, 0);
         var projects = new List<(string Path, DateTime Time)>();
@@ -151,19 +151,19 @@ public sealed class PuloniaTaskResourceCatalog
                     counts[parent] = counts.GetValueOrDefault(parent) + 1;
                 }
             }
-            // 先发布父目录再发布文件，达到索引上限时仍有可见的仓库根节点。
+            // Publish the parent directory first and then the files. When the index limit is reached, the warehouse root node is still visible.
             foreach (var item in counts.OrderBy(p => p.Key, StringComparer.Ordinal))
                 AddResource(item.Key, true, item.Key.Length == 0, 0, item.Value, snapshot.LastWriteTime);
             foreach (var file in files) AddResource(file.Path, false, false, file.Size, 0, file.Time);
         }
         return new PuloniaTaskResourceIndex(resources, truncated, 0);
 
-        // 只遍历当前资源类型的索引节点；其他资源正文和 hasUpdate 标记均不参与计划状态。
+        // Only the index nodes of the current resource type are traversed; other resource bodies and hasUpdate tags do not participate in the planning state.
         void Visit(JObject node, string relative, int depth)
         {
             ct.ThrowIfCancellationRequested();
             if (depth > PuloniaTaskValidator.MaxTreeDepth || ++visited > 100000)
-                throw new IOException("仓库索引超过层级或节点数量上限。");
+                throw new IOException("The warehouse index exceeds the maximum number of levels or nodes.");
             var children = node["children"] as JArray;
             var type = node.Value<string>("type");
             var time = DateTime.TryParse(node.Value<string>("lastUpdated"), CultureInfo.InvariantCulture,
@@ -185,14 +185,14 @@ public sealed class PuloniaTaskResourceCatalog
             if (children is null) return;
             foreach (var child in children.OfType<JObject>())
             {
-                var name = child.Value<string>("name") ?? throw new IOException("索引资源名称为空。");
+                var name = child.Value<string>("name") ?? throw new IOException("Index resource name is empty.");
                 if (name.Contains('/') || ScriptRepositorySnapshot.NormalizePath(name) != name)
-                    throw new IOException("索引资源名称包含无效路径。");
+                    throw new IOException("The index resource name contains an invalid path.");
                 Visit(child, relative.Length == 0 ? name : relative + "/" + name, depth + 1);
             }
         }
 
-        // 展示路径包含来源前缀，树形目录与同名资源均不会跨仓库合并。
+        // The display path contains the source prefix, and neither tree directories nor resources with the same name will be merged across warehouses.
         void AddResource(string relative, bool directory, bool rootDirectory, long size, int count, DateTime time)
         {
             if (resources.Count >= MaxResourceCount) { truncated = true; return; }
@@ -211,14 +211,14 @@ public sealed class PuloniaTaskResourceCatalog
     }
 
     /// <summary>
-    /// 为确认目录引用或展开任务完整枚举文件；超过上限或读取失败时拒绝返回部分清单。
+    /// Full enumeration of files for directory reference or expansion tasks; refuses to return to partial list if limit is exceeded or read fails.
     /// </summary>
     public Task<IReadOnlyList<string>> GetDirectoryFilesAsync(string directory, string pattern,
         bool recursive, CancellationToken ct = default)
         => Task.Run<IReadOnlyList<string>>(() => EnumerateDirectoryFiles(directory, pattern, recursive, ct), ct);
 
     /// <summary>
-    /// 按任务类型建立资源索引，不读取路线 JSON 正文和 JS README。
+    /// Resource indexing by task type, route JSON body and JS README are not read.
     /// </summary>
     private static PuloniaTaskResourceIndex BuildIndex(PuloniaTaskDefinition definition, string root,
         CancellationToken ct)
@@ -233,7 +233,7 @@ public sealed class PuloniaTaskResourceCatalog
     }
 
     /// <summary>
-    /// 索引包含 manifest.json 的 JS 项目，找到项目后不再深入其内部依赖目录。
+    /// Index JS projects containing manifest.json, and no longer delve into its internal dependency directory after finding the project.
     /// </summary>
     private static PuloniaTaskResourceIndex BuildJavaScriptIndex(string root, CancellationToken ct)
     {
@@ -271,7 +271,7 @@ public sealed class PuloniaTaskResourceCatalog
     }
 
     /// <summary>
-    /// 索引路线或录制 JSON 文件及其目录，目录项携带可批量添加的文件数量。
+    /// Index route or recording JSON files and their directories. The directory entry carries the number of files that can be added in batches.
     /// </summary>
     private static PuloniaTaskResourceIndex BuildJsonResourceIndex(string taskType, string root,
         CancellationToken ct)
@@ -320,7 +320,7 @@ public sealed class PuloniaTaskResourceCatalog
         }
 
         var childCounts = BuildDirectoryChildCounts(root, directoryPaths, filePaths);
-        var rootDisplayName = taskType == "pathing" ? "全部路线" : "全部录制";
+        var rootDisplayName = taskType == "pathing" ? "All routes" : "Record all";
         var resources = new List<PuloniaTaskResourceDescriptor>(directoryPaths.Count + filePaths.Count);
         foreach (var path in directoryPaths)
         {
@@ -328,7 +328,7 @@ public sealed class PuloniaTaskResourceCatalog
             var relative = isRoot ? "." : Path.GetRelativePath(root, path);
             resources.Add(new PuloniaTaskResourceDescriptor(
                 isRoot ? rootDisplayName : Path.GetFileName(path), relative, path,
-                isRoot ? "资源根目录" : Path.GetDirectoryName(relative) ?? string.Empty,
+                isRoot ? "Resource root directory" : Path.GetDirectoryName(relative) ?? string.Empty,
                 true, isRoot, 0, Directory.GetLastWriteTime(path), childCounts.GetValueOrDefault(path)));
         }
         foreach (var path in filePaths)
@@ -351,7 +351,7 @@ public sealed class PuloniaTaskResourceCatalog
     }
 
     /// <summary>
-    /// 统计每个已索引目录下的递归 JSON 文件数量。
+    /// Count the number of recursive JSON files in each indexed directory.
     /// </summary>
     private static Dictionary<string, int> BuildDirectoryChildCounts(string root,
         IReadOnlyList<string> directories, IReadOnlyList<string> files)
@@ -373,7 +373,7 @@ public sealed class PuloniaTaskResourceCatalog
     }
 
     /// <summary>
-    /// 枚举可进入的一级子目录并跳过重解析点。
+    /// Enumerate accessible first-level subdirectories and skip reparse points.
     /// </summary>
     private static IEnumerable<string> EnumerateChildDirectories(string directory, ref int skippedDirectoryCount)
     {
@@ -405,7 +405,7 @@ public sealed class PuloniaTaskResourceCatalog
     }
 
     /// <summary>
-    /// 判断目录仍位于规范化资源根目录内部。
+    /// The judgment directory is still located inside the normalized resource root directory.
     /// </summary>
     private static bool IsWithinRoot(string root, string path)
     {
@@ -415,16 +415,16 @@ public sealed class PuloniaTaskResourceCatalog
     }
 
     /// <summary>
-    /// 完整枚举一个待确认目录，保证批量添加不会因安全上限静默缺项。
+    /// Completely enumerate a directory to be confirmed to ensure that batch additions will not be silently missing items due to the safety limit.
     /// </summary>
     private static IReadOnlyList<string> EnumerateDirectoryFiles(string directory, string pattern,
         bool recursive, CancellationToken ct)
     {
         var root = Path.GetFullPath(directory);
         if (!Directory.Exists(root))
-            throw new DirectoryNotFoundException($"资源目录不存在：{root}");
+            throw new DirectoryNotFoundException($"Resource directory does not exist: {root}");
         if ((File.GetAttributes(root) & FileAttributes.ReparsePoint) != 0)
-            throw new IOException("资源目录不能直接指向重解析点。");
+            throw new IOException("The resource directory cannot point directly to the reparse point.");
 
         var files = new List<string>();
         var pending = new Stack<(string Directory, int Depth)>();
@@ -437,13 +437,13 @@ public sealed class PuloniaTaskResourceCatalog
             {
                 ct.ThrowIfCancellationRequested();
                 if (files.Count >= MaxResourceCount)
-                    throw new IOException($"资源目录超过 {MaxResourceCount} 项，不能只添加部分内容。");
+                    throw new IOException($"The resource directory has more than {MaxResourceCount} items, so you cannot add only part of the content.");
                 files.Add(file);
             }
             if (!recursive)
                 continue;
             if (current.Depth >= PuloniaTaskValidator.MaxTreeDepth)
-                throw new IOException("资源目录层级超过任务树上限。");
+                throw new IOException("The resource directory level exceeds the upper limit of the task tree.");
             foreach (var child in Directory.EnumerateDirectories(current.Directory)
                          .OrderByDescending(path => path, StringComparer.OrdinalIgnoreCase))
             {
@@ -451,7 +451,7 @@ public sealed class PuloniaTaskResourceCatalog
                 if ((File.GetAttributes(child) & FileAttributes.ReparsePoint) != 0)
                     continue;
                 if (++directoryCount > MaxVisitedDirectoryCount)
-                    throw new IOException("资源目录数量超过安全扫描上限。");
+                    throw new IOException("The number of resource directories exceeds the security scan limit.");
                 pending.Push((child, current.Depth + 1));
             }
         }

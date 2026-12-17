@@ -19,7 +19,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
     {
         [Fact]
         /// <summary>
-        /// 测试识别数量不足的鱼饵，由于图标变灰，识别应失败
+        /// The test recognizes an insufficient number of baits. The recognition should fail because the icon turns gray.
         /// </summary>
         public void FindBaitTest_RecognitionShouldFail()
         {
@@ -42,12 +42,12 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
 
         [Theory]
         [InlineData(@"20250225101300361_ChooseBait_Succeeded.png", new string[] { "medaka", "butterflyfish", "butterflyfish", "pufferfish" })]
-        [InlineData(@"20250226161354285_ChooseBait_Succeeded.png", new string[] { "medaka" })]  // 不稳定的测试用例，因未学习被照亮的场景
+        [InlineData(@"20250226161354285_ChooseBait_Succeeded.png", new string[] { "medaka" })]  // Unstable test case due to not learning the illuminated scene
         [InlineData(@"202503160917566615@900p.png", new string[] { "pufferfish" })]
         [InlineData(@"202509141339218213_ChooseBait.png", new string[] { "axehead" })]
         [InlineData(@"202509141339218213_ChooseBait.png", new string[] { "mauler shark", "crystal eye", "medaka", "medaka", "medaka" })]
         /// <summary>
-        /// 测试各种选取鱼饵，结果为成功
+        /// Testing various baits of choice with success
         /// </summary>
         public async Task ChooseBaitTest_VariousBait_ShouldSuccess(string screenshot1080p, IEnumerable<string> fishNames)
         {
@@ -88,7 +88,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
         [InlineData(@"20250226161354285_ChooseBait_Succeeded.png", new string[] { "koi" })]
         [InlineData(@"202509141339218213_ChooseBait.png", new string[] { "mauler shark", "crystal eye" })]
         /// <summary>
-        /// 测试各种选取鱼饵，结果为失败
+        /// Tested various bait options with failed results
         /// </summary>
         public async Task ChooseBaitTest_VariousBait_ShouldFail(string screenshot1080p, IEnumerable<string> fishNames)
         {
@@ -149,8 +149,8 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
         }
 
         /// <summary>
-        /// 测试选鱼饵失败若干次，失败列表应符合预期
-        /// 这个测试侧重连续选鱼饵失败、两次选鱼饵失败之间穿插一次选鱼饵成功的情况
+        /// The test failed several times to select bait, and the failure list should be in line with expectations.
+        /// This test focuses on the situation where the bait selection fails continuously and the two failed bait selections are interspersed with a successful bait selection.
         /// </summary>
         [Fact]
         public async Task ChooseBaitTest_AllBaitIgnored_Case1_FailureListShouldBeExpected()
@@ -244,7 +244,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
             actual = await sut.TickOnce();
 
             //
-            Assert.True(selectedBaitAccess.Exists());    // todo 更新用例
+            Assert.True(selectedBaitAccess.Exists());    // todo update use case
             Assert.Equal(Status.Success, actual);
             Assert.Single(chooseBaitFailuresAccess.Get().Where(f => f == BaitType.SpinelgrainBait));
             #endregion
@@ -269,8 +269,8 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
         }
 
         /// <summary>
-        /// 测试选鱼饵失败若干次，失败列表应符合预期
-        /// 这个测试侧重两种鱼饵交替失败的情况
+        /// The test failed several times to select bait, and the failure list should be in line with expectations.
+        /// This test focuses on the alternate failure of two baits
         /// </summary>
         [Fact]
         public async Task ChooseBaitTest_AllBaitIgnored_Case2_FailureListShouldBeExpected()

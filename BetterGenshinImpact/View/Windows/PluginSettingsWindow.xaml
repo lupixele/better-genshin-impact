@@ -20,7 +20,7 @@
                  ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
                  ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
     <ui:FluentWindow.Resources>
-        <!--  底部按钮  -->
+        <!--  bottom button  -->
         <Style x:Key="PluginSettingsDialogButton"
                BasedOn="{StaticResource {x:Type ui:Button}}"
                TargetType="ui:Button">
@@ -39,7 +39,7 @@
                      ShowMaximize="False"
                      ShowMinimize="False" />
 
-        <!--  插件提供的设置视图：隐式模板在插件加载时注册到应用资源  -->
+        <!--  Settings view provided by the plug-in: Implicit templates are registered to application resources when the plug-in is loaded  -->
         <ScrollViewer Grid.Row="1"
                       Padding="20,4,20,16"
                       VerticalScrollBarVisibility="Auto">
@@ -50,7 +50,7 @@
                             IsTabStop="False" />
         </ScrollViewer>
 
-        <!--  底部：修改即时保存，只需要关闭按钮  -->
+        <!--  Bottom: Modifications are saved instantly, just close the button  -->
         <Border Grid.Row="2"
                 Padding="20,12"
                 Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}">
@@ -61,12 +61,12 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock VerticalAlignment="Center"
                            Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                           Text="{i18n:T 修改后自动保存。}"
+                           Text="{i18n:T Automatically saved after modification.}"
                            TextWrapping="Wrap" />
                 <ui:Button Grid.Column="1"
                            Appearance="Primary"
                            Click="Close_Click"
-                           Content="{i18n:T 关闭}"
+                           Content="{i18n:T Close}"
                            IsCancel="True"
                            IsDefault="True"
                            Style="{StaticResource PluginSettingsDialogButton}" />

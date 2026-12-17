@@ -14,13 +14,13 @@ using System.Windows;
 namespace BetterGenshinImpact.GameTask.Runtime.WebPage;
 
 /// <summary>
-/// 云原神网页版的运行环境：打开（或复用）宿主窗口，等待进入游戏后，组装窗口、WGC 截图和 WebSdk 输入。
+/// The running environment of the Yuanyuanshen web version: open (or reuse) the host window, wait for the game to be entered, assemble the window, WGC screenshots and WebSdk input.
 /// <para>
-/// 宿主窗口由本类持有，<see cref="GameRuntime.Dispose"/> 不会关闭它（与"停止截图器不关闭本地游戏"一致）。
+/// The host window is held by this class, and <see cref="GameRuntime.Dispose"/> will not close it (consistent with "stopping the screenshotter without closing the local game").
 /// </para>
 /// <para>
-/// 网页版实例显示 BetterGI 主界面；固定 1080P 的宿主窗口在后台渲染。
-/// 关闭宿主窗口仍会退出当前网页版实例。
+/// The web version instance displays the BetterGI main interface; the fixed 1080P host window is rendered in the background.
+/// Closing the host window will still exit the current web version instance.
 /// </para>
 /// </summary>
 public sealed class WebPageRuntimeProvider(
@@ -35,7 +35,7 @@ public sealed class WebPageRuntimeProvider(
     public GameRuntimeKind Kind => GameRuntimeKind.WebPage;
 
     /// <summary>
-    /// 关闭宿主窗口前停止运行环境，由 GameRuntimeService 设置。
+    /// Stop the running environment before closing the host window, set by GameRuntimeService.
     /// </summary>
     public Func<Task>? StopCaptureBeforeCloseAsync { private get; set; }
 
@@ -44,12 +44,12 @@ public sealed class WebPageRuntimeProvider(
         var host = EnsureHost();
         if (!host.IsGameReady)
         {
-            logger.LogInformation("等待云原神就绪：请在云原神窗口中完成登录、排队并进入游戏");
+            logger.LogInformation("Waiting for Yunyuanshen to be ready: Please complete the login, queue and enter the game in the Yunyuanshen window");
         }
 
         if (!await host.WaitGameReadyAsync(ct))
         {
-            logger.LogInformation("云原神窗口已关闭，取消启动截图器");
+            logger.LogInformation("The Yun Yuanshen window has been closed, cancel the startup of the screenshot");
             return null;
         }
 
@@ -57,18 +57,18 @@ public sealed class WebPageRuntimeProvider(
         IGameCapture? capture = null;
         try
         {
-            // 最小化时 WGC 拿不到帧，画面尺寸也不合规
+            // When minimized, WGC cannot get the frame and the screen size is not compliant.
             window.Activate();
 
-            // 先按画面区域构建 SystemInfo：分辨率不合规时在启动截图器之前失败
+            // Build SystemInfo by screen area first: Fails before starting screenshotter when resolution is not compliant
             var systemInfo = new SystemInfo(window.Viewport, maskWindowDrawingBoard);
 
-            // 固定使用 WGC（GraphicsCapture），不读截图模式配置：config.json 由所有实例共享，网页版改了会影响 Primary。
-            // 与 Win32 路径一样在 UI 线程上创建（帧池用 Direct3D11CaptureFramePool.Create）
+            // WGC (GraphicsCapture) is fixedly used and the screenshot mode configuration is not read: config.json is shared by all instances. Changes to the web version will affect the Primary.
+            // Created on the UI thread like Win32 paths (frame pool uses Direct3D11CaptureFramePool.Create)
             capture = new GraphicsCapture();
             capture.Start(host.Handle, GameCaptureSettings.From(configService.Get()));
 
-            // 输入坐标与截图使用同一块画面区域
+            // Entering coordinates and taking screenshots use the same screen area
             var input = new WebSdkInputBackend(host.Bridge!, () => window.Viewport.ScreenRect);
             return new GameRuntime(Kind, window, capture, input, systemInfo, maskWindowDrawingBoard, maskWindowMapState);
         }
@@ -81,7 +81,7 @@ public sealed class WebPageRuntimeProvider(
     }
 
     /// <summary>
-    /// 关闭宿主窗口，即退出网页版实例（见 <see cref="OnHostClosed"/>）
+    /// Close the host window, that is, exit the web version instance (see <see cref="OnHostClosed"/>)
     /// </summary>
     public void CloseGame(GameRuntime? current)
     {
@@ -97,7 +97,7 @@ public sealed class WebPageRuntimeProvider(
     }
 
     /// <summary>
-    /// 将后台 1080P 网页宿主移到当前主窗口所在屏幕并激活，供用户完成登录或直接操作页面。
+    /// Move the background 1080P web page host to the screen where the current main window is located and activate it for users to complete login or directly operate the page.
     /// </summary>
     public void ShowHostForInteraction()
     {
@@ -113,7 +113,7 @@ public sealed class WebPageRuntimeProvider(
     }
 
     /// <summary>
-    /// 已打开的宿主直接复用（最小化时还原），否则新建。在 UI 线程上调用
+    /// The opened host is directly reused (restored when minimized), otherwise a new one is created. Called on the UI thread
     /// </summary>
     private CloudWebHostWindow EnsureHost()
     {
@@ -132,13 +132,13 @@ public sealed class WebPageRuntimeProvider(
         host.Closed += OnHostClosed;
         _host = host;
 
-        // 宿主保留完整 1920x1080 客户区并在虚拟屏幕外渲染；首页只显示其缩略预览。
+        // The host retains the full 1920x1080 client area and renders it off the virtual screen; the homepage only shows a thumbnail preview of it.
         host.ShowAsBackgroundHost();
         return host;
     }
 
     /// <summary>
-    /// 宿主承载实际游戏页面，关闭后退出网页版实例（CloseGame 同样会走到这里）。
+    /// The host hosts the actual game page, and exits the web version instance after closing (CloseGame will also go here).
     /// </summary>
     private void OnHostClosed(object? sender, EventArgs e)
     {
@@ -150,7 +150,7 @@ public sealed class WebPageRuntimeProvider(
         var app = Application.Current;
         if (app != null && !app.Dispatcher.HasShutdownStarted)
         {
-            logger.LogInformation("云原神窗口已关闭，退出网页版实例");
+            logger.LogInformation("The Yunyuanshen window has been closed, exit the web version instance");
             app.Dispatcher.BeginInvoke(new Action(app.Shutdown));
         }
     }

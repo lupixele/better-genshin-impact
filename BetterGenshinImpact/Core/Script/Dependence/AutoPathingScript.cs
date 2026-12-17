@@ -17,33 +17,33 @@ public class AutoPathingScript
     private string _rootPath;
     private readonly LimitedFile _autoPathingFile;
 
-    /// <summary>Pulonia 已确认来源；为空时继续使用原用户目录。</summary>
+    /// <summary>Pulonia Source confirmed; continue to use original user directory if empty. </summary>
     private readonly ScriptRepositoryResourceContext? _repositoryResources;
 
     /// <summary>
-    /// 当前脚本执行的取消令牌。
+    /// Cancellation token for the current script execution.
     /// </summary>
     private readonly CancellationToken _ct;
 
     /// <summary>
-    /// 本次脚本运行使用的运行环境，执行路线时交给 PathExecutor
+    /// The running environment used by this script is handed over to PathExecutor when executing the route.
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根，执行路线时交给 PathExecutor（与脚本传入的队伍配置 _config 不同）
+    /// Configuration root, handed to PathExecutor when executing the route (different from the team configuration _config passed in by the script)
     /// </summary>
     private readonly AllConfig _allConfig;
 
     /// <summary>
-    /// 创建自动寻路脚本宿主。
+    /// Create an automatic pathfinding script host.
     /// </summary>
-    /// <param name="runtime">本次脚本运行使用的运行环境</param>
-    /// <param name="allConfig">配置根</param>
-    /// <param name="rootPath">脚本工作目录</param>
-    /// <param name="config">脚本使用的队伍配置（PathingPartyConfig），可为空</param>
-    /// <param name="ct">当前脚本执行的取消令牌</param>
-    /// <param name="repositoryResources">Pulonia 已确认来源；为空时使用原用户目录</param>
+    /// <param name="runtime">The running environment used to run this script</param>
+    /// <param name="allConfig">Configure root </param>
+    /// <param name="rootPath">Script working directory</param>
+    /// <param name="config">The team configuration (PathingPartyConfig) used by the script, can be empty</param>
+    /// <param name="ct">Cancellation token for the current script execution</param>
+    /// <param name="repositoryResources">Pulonia has confirmed the source; if empty, the original user directory will be used </param>
     public AutoPathingScript(GameRuntime runtime, AllConfig allConfig, string rootPath, object? config, CancellationToken ct,
         ScriptRepositoryResourceContext? repositoryResources = null)
     {
@@ -58,7 +58,7 @@ public class AutoPathingScript
 
     public async Task<bool> Run(string json)
     {
-        // 登记本轮 JS 宿主操作；脚本停止后必须等待业务方法真正退出再释放游戏所有权。
+        // Register this round of JS host operations; after the script stops, you must wait for the business method to actually exit before releasing the game ownership.
         using var scriptOperation = ScriptHostOperations.Enter();
         var task = PathingTask.BuildFromJson(json);
         var pathExecutor = new PathExecutor(_runtime, _allConfig, _ct);
@@ -67,7 +67,7 @@ public class AutoPathingScript
             pathExecutor.PartyConfig = patyConfig;
         }
 
-        // JS 对外仍返回 bool，成功语义统一读取本次路线结果，不读取执行器成员状态。
+        // JS still returns bool to the outside world, and the success semantics uniformly read the results of this route and do not read the executor member status.
         var result = await pathExecutor.Pathing(task);
         _ct.ThrowIfCancellationRequested();
         return result.IsSuccess;
@@ -81,60 +81,60 @@ public class AutoPathingScript
     }
 
     /// <summary>
-    /// 从已订阅的内容中获取文件
+    /// Get files from subscribed content
     /// </summary>
-    /// <param name="path">在 `\User\AutoPathing` 目录下获取文件</param>
-    /// <remarks>Pulonia 映射到脚本已确认仓库版本的 pathing/；资源缺失时明确失败。</remarks>
+    /// <param name="path">Get file </param> in the `\User\AutoPathing` directory
+    /// <remarks>Pulonia maps to pathing/ of the script's confirmed repository version; fails explicitly when the resource is missing. </remarks>
     public async Task<bool> RunFileFromUser(string path)
     {
         using var scriptOperation = ScriptHostOperations.Enter();
-        // Pulonia 不再自动订阅路线；内部调用与顶层任务读取同一个已确认来源版本。
+        // Pulonia no longer automatically subscribes to routes; internal calls read the same confirmed source version as the top-level task.
         var json = _repositoryResources is null ? await AutoPathingFile.ReadText(path)
             : await Task.Run(() => _repositoryResources.ReadPathingText(path), _ct);
         return await Run(json);
     }
 
     /// <summary>
-    /// 判断 AutoPathing 目录下的路径是否存在
+    /// Determine whether the path in the AutoPathing directory exists
     /// </summary>
-    /// <param name="subPath">相对于 User\AutoPathing 的路径</param>
-    /// <returns>存在返回 true，否则返回 false</returns>
+    /// <param name="subPath"> Path relative to User\AutoPathing </param>
+    /// Returns true if <returns> exists, otherwise returns false </returns>
     public bool IsExists(string subPath) => _repositoryResources is null ? AutoPathingFile.IsExists(subPath)
         : _repositoryResources.IsPathingFile(subPath) || _repositoryResources.IsPathingDirectory(subPath);
 
     /// <summary>
-    /// 判断 AutoPathing 目录下的路径是否为文件
+    /// Determine whether the path in the AutoPathing directory is a file
     /// </summary>
-    /// <param name="subPath">相对于 User\AutoPathing 的路径</param>
-    /// <returns>是文件返回 true，否则返回 false</returns>
+    /// <param name="subPath"> Path relative to User\AutoPathing </param>
+    /// <returns> returns true if the file is a file, otherwise returns false </returns>
     public bool IsFile(string subPath) => _repositoryResources?.IsPathingFile(subPath) ?? AutoPathingFile.IsFile(subPath);
 
     /// <summary>
-    /// 判断 AutoPathing 目录下的路径是否为文件夹
+    /// Determine whether the path under the AutoPathing directory is a folder
     /// </summary>
-    /// <param name="subPath">相对于 User\AutoPathing 的路径</param>
-    /// <returns>是文件夹返回 true，否则返回 false</returns>
+    /// <param name="subPath"> Path relative to User\AutoPathing </param>
+    /// <returns> is a folder and returns true, otherwise it returns false </returns>
     public bool IsFolder(string subPath) => _repositoryResources?.IsPathingDirectory(subPath) ?? AutoPathingFile.IsFolder(subPath);
 
     /// <summary>
-    /// 读取 AutoPathing 目录下指定文件夹的内容（非递归方式）
-    /// 目录不存在时返回空数组，不会自动创建目录
+    /// Read the contents of the specified folder in the AutoPathing directory (non-recursive)
+    /// If the directory does not exist, an empty array will be returned and the directory will not be automatically created.
     /// </summary>
-    /// <param name="subPath">相对于 User\AutoPathing 的子目录路径，默认为相对根目录</param>
-    /// <returns>文件夹内所有文件和文件夹的相对路径数组，出错时返回空数组</returns>
-    /// <remarks>Pulonia 查询已确认仓库版本；该上下文目录缺失时抛出异常。</remarks>
+    /// <param name="subPath">The subdirectory path relative to User\AutoPathing. The default is relative to the root directory </param>
+    /// <returns>The relative path array of all files and folders in the folder, and an empty array is returned in case of error</returns>
+    /// <remarks>Pulonia queries the confirmed warehouse version; an exception is thrown when the context directory is missing. </remarks>
     public string[] ReadPathSync(string subPath = "./") => _repositoryResources?.ReadPathingDirectory(subPath) ?? AutoPathingFile.ReadPathSync(subPath);
 
     /// <summary>
-    /// 读取 AutoPathing 目录下指定文件的文本内容
+    /// Read the text content of the specified file in the AutoPathing directory
     /// </summary>
-    /// <param name="subPath">相对于 User\AutoPathing 的文件路径</param>
-    /// <returns>文件文本内容，读取失败时返回空字符串</returns>
-    /// <remarks>Pulonia 读取已确认仓库版本；该上下文文件缺失时抛出异常。</remarks>
+    /// <param name="subPath">File path </param> relative to User\AutoPathing
+    /// <returns>File text content, if the reading fails, an empty string is returned </returns>
+    /// <remarks>Pulonia reads the confirmed warehouse version; throws an exception if the context file is missing. </remarks>
     public string ReadTextSync(string subPath) => _repositoryResources?.ReadPathingText(subPath) ?? AutoPathingFile.ReadTextSync(subPath);
 
     /// <summary>
-    /// LimitedFile 实例，用于操作 AutoPathing 目录
+    /// LimitedFile instance for manipulating AutoPathing directories
     /// </summary>
     private LimitedFile AutoPathingFile => _autoPathingFile;
 }

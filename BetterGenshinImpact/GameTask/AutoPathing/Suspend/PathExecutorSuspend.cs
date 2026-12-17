@@ -1,19 +1,19 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using BetterGenshinImpact.GameTask.AutoPathing.Model;
 
 namespace BetterGenshinImpact.GameTask.AutoPathing.Suspend;
 
-//暂停逻辑相关实现,这里主要用来记录，用来恢复相应操作
+//Pause logic related implementation, here mainly used for recording and resuming corresponding operations
 public class PathExecutorSuspend(PathExecutor pathExecutor) : ISuspendable
 {
     private bool _isSuspended;
 
     private bool _resuming = false;
-    //记录当前相关点位数组
+    //Record the current relevant point array
     private (int, List<WaypointForTrack>) _waypoints;
 
-    //记录当前点位
+    //Record current point
     private (int, WaypointForTrack) _waypoint;
 
     public bool IsSuspended => _isSuspended;
@@ -24,11 +24,11 @@ public class PathExecutorSuspend(PathExecutor pathExecutor) : ISuspendable
         _waypoint = pathExecutor.CurWaypoint;
         _isSuspended = true;
         _resuming = false;
-        //暂停时记录，获取点位的暂停标志
+        //Record during pause and obtain the pause flag of the point
         pathExecutor.GetPositionAndTimeSuspendFlag = true;
     }
 
-    //路径过远时，检查地图追踪点位经过暂停（当前点位和后一个点位算经过暂停），并重置状态
+    //When the path is too far, check whether the map tracking point has been paused (the current point and the next point are considered to have been paused), and reset the status
     public bool CheckAndResetSuspendPoint()
     {
         if (_isSuspended || !_resuming)
@@ -52,7 +52,7 @@ public class PathExecutorSuspend(PathExecutor pathExecutor) : ISuspendable
 
     public void Resume()
     {
-        //暂定恢复时，重置移动时的时间，防止因暂停而导致超时
+        //When tentatively resuming, reset the time during movement to prevent timeout due to pause.
         pathExecutor.moveToStartTime = DateTime.UtcNow;
         _isSuspended = false;
         _resuming = true;

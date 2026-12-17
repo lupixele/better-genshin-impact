@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace BetterGenshinImpact.GameTask.AutoDomain.TrainingGuide;
 
-/// <summary>记录指定入口和难度的材料库存、树脂消耗与掉落样本，用于估算剩余预算。</summary>
+/// <summary>Record the material inventory, resin consumption and drop samples of the specified entrance and difficulty to estimate the remaining budget. </summary>
 public sealed class TrainingGuideFamilyPlan
 {
     public List<TrainingGuideMaterialReading> Materials { get; private set; }
@@ -17,7 +17,7 @@ public sealed class TrainingGuideFamilyPlan
     public TrainingGuideFamilyPlan(IEnumerable<TrainingGuideMaterialReading> materials, int difficulty = 4)
     {
         Materials = materials.ToList();
-        // 不同难度使用独立计划，不能混用掉落样本和初始预算。
+        // Use independent plans for different difficulties, and drop samples and initial budgets cannot be mixed.
         TrainingGuideDropExpectations.Per20(Materials[0].Material.IsWeapon, difficulty);
         Difficulty = difficulty;
     }
@@ -35,7 +35,7 @@ public sealed class TrainingGuideFamilyPlan
         KnownResinSpent = checked(KnownResinSpent + resin);
     }
 
-    /// <summary>不使用奖励更新库存时，按首次估算的预算扣除实际消耗。</summary>
+    /// <summary>When updating inventory without using rewards, actual consumption will be deducted from the first estimated budget. </summary>
     public int? RemainingInitialResin(int reservePercent)
     {
         _initialResinBudget ??= RemainingResin(reservePercent);
@@ -47,12 +47,12 @@ public sealed class TrainingGuideFamilyPlan
         RecordResinSpent(resin);
         if (rewards == null || rewards.Count == 0 || rewards.Any(r => r.Value <= 0)) return false;
         var family = Materials[0].Material.Family;
-        // 未知名称或其他家族的材料使校验失败，由调用方按配置停止任务或切换固定预算。
+        // Materials with unknown names or other families cause verification to fail, and it is up to the caller to stop the task or switch the fixed budget as configured.
         foreach (var name in rewards.Keys)
         {
             var material = TrainingGuideMaterialCatalog.Find(name);
             if (material != null && material.Family != family) return false;
-            if (material == null && name is not ("摩拉" or "冒险阅历" or "角色经验" or "好感经验")) return false;
+            if (material == null && name is not ("Mora" or "adventure experience" or "role experience" or "favorable experience")) return false;
         }
         var drops = rewards.Select(r => (Material: TrainingGuideMaterialCatalog.Find(r.Key), Count: r.Value))
             .Where(r => r.Material?.Family == family).ToArray();
@@ -72,7 +72,7 @@ public sealed class TrainingGuideFamilyPlan
     public int? RemainingResin(int reservePercent)
     {
         var expected = TrainingGuideDropExpectations.Per20(Materials[0].Material.IsWeapon, Difficulty);
-        // 保留一份20体先验，避免少量样本暂未掉落高级材料时把其期望直接置零。
+        // Keep a 20-body prior experience to avoid setting the expectations of a small number of samples to zero when they have not yet dropped high-level materials.
         if (_observedResinSpent > 0)
             foreach (var item in Materials.Select(m => m.Material))
                 expected[item.Tier] = (expected[item.Tier] + _observedDrops.GetValueOrDefault(item.Name)) * 20m / (_observedResinSpent + 20m);

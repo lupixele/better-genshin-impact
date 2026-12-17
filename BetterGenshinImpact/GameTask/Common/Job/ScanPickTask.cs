@@ -19,36 +19,36 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.Common.Job;
 
 /// <summary>
-/// 扫描拾取任务
-/// 请在安全地区使用
+/// Scan and pick tasks
+/// Please use it in a safe area
 /// </summary>
 public class ScanPickTask
 {
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根
+    /// Configure root
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 构造时的输入坐标缩放比例快照
+    /// Snapshot of input coordinate scaling at construction time
     /// </summary>
     private readonly double _dpi;
 
     /// <summary>
-    /// 构造时的捕获窗口区域快照
+    /// Snapshot of capture window area at construction time
     /// </summary>
     private readonly RECT _realCaptureRect;
 
     /// <summary>
-    /// 创建扫描拾取任务
+    /// Create a scan pick task
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
+    /// <param name="config">Configure root </param>
     public ScanPickTask(GameRuntime runtime, AllConfig config)
     {
         _runtime = runtime;
@@ -65,8 +65,8 @@ public class ScanPickTask
         }
         catch (Exception e)
         {
-            Logger.LogDebug(e, "拾取周边物品异常");
-            Logger.LogError("拾取周边物品异常: {Msg}", e.Message);
+            Logger.LogDebug(e, "Abnormality in picking up surrounding items");
+            Logger.LogError("Abnormality in picking up surrounding items: {Msg}", e.Message);
         }
         finally
         {
@@ -76,7 +76,7 @@ public class ScanPickTask
 
     public async Task DoOnce(CancellationToken ct, int? seconds = null)
     {
-        // 每次扫描独立持有模型，结束或取消时释放，允许同一任务实例再次扫描。
+        // Each scan holds the model independently and is released when it ends or is canceled, allowing the same task instance to be scanned again.
         using var predictor = App.ServiceProvider.GetRequiredService<BgiOnnxFactory>().CreateYoloPredictor(BgiOnnxModel.BgiWorld);
         var sec = seconds ?? _config.AutoFightConfig.PickDropsAfterFightSeconds;
         Stopwatch timeoutStopwatch = Stopwatch.StartNew();
@@ -88,7 +88,7 @@ public class ScanPickTask
         while (!ct.IsCancellationRequested && timeoutStopwatch.Elapsed < finishTime)
         {
             var (hasItems, pickItems) = DetectPickableItems(predictor);
-            // Logger.LogInformation("存在可拾取物品: {0}", hasItems);
+            // Logger.LogInformation("There are items that can be picked up: {0}", hasItems);
             if (!hasItems)
             {
                 InputHub.ReleaseAll();
@@ -96,7 +96,7 @@ public class ScanPickTask
                 for (var i = 0; i < 10 && timeoutStopwatch.Elapsed < finishTime; i++)
                 {
                     InputHub.Foreground.Mouse.MoveMouseBy(400, 0);
-                    if (i > 5) //前期不考虑移动扫描
+                    if (i > 5) //Mobile scanning is not considered in the early stage
                         await WalkByDirection(ct, GIActions.MoveForward, 100);
                     InputHub.Foreground.SimulateAction(GIActions.Drop);
                     await _runtime.Delay(300, ct);
@@ -105,14 +105,14 @@ public class ScanPickTask
                 }
             }
 
-            // 一整圈都没有发现物品时，不要提前结束扫描，继续按配置时长扫描
+            // When no items are found in the entire circle, do not end the scan early and continue scanning for the configured duration.
             if (!hasItems)
             {
                 continue;
             }
 
-            // 扫圈中命中物品时相机已转到物品方向，保持当前视角直接移动；
-            // 检测坐标只在当前视角下有效，回正相机会让物品移出视野、坐标失效
+            // When an object is hit in the scanning circle, the camera has been turned to the direction of the object and moves directly while maintaining the current perspective;
+            // The detected coordinates are only valid under the current perspective. Returning to the camera will cause the object to move out of the field of view and the coordinates to become invalid.
 
             // Assume 1080p resolution
             // approximate dist=(x-960)**2+14*(y-888.88)**2
@@ -127,7 +127,7 @@ public class ScanPickTask
             await _runtime.Delay(200, ct);
             InputHub.Foreground.SimulateAction(GIActions.Drop);
         }
-        Logger.LogInformation("超时或视野内没有可拾取物品，结束扫描");
+        Logger.LogInformation("Timeout or there are no items to pick up in the field of view, the scan ends.");
         InputHub.ReleaseAll();
         InputHub.Foreground.SimulateAction(GIActions.Drop);
     }
@@ -138,9 +138,9 @@ public class ScanPickTask
     /// <param name="toPickItem">The item to move towards</param>
     private static void MoveTowardsItem(Rect toPickItem)
     {
-        // 需要避免两个对向的键同时按下
-        // 左右转向不再受物品底边 y 坐标限制：无论远近都按物品中心相对屏幕中心（960）的横向偏移转向，
-        // 避免远处斜向掉落物只能直行靠近、无法拾取的问题
+        // Need to avoid pressing two opposite keys at the same time
+        // The left and right steering is no longer limited by the y coordinate of the bottom edge of the item: regardless of distance, the steering is based on the lateral offset of the center of the item relative to the center of the screen (960).
+        // Avoid the problem that objects dropped diagonally in the distance can only be approached straight away and cannot be picked up.
         var itemCenterX = toPickItem.X + toPickItem.Width / 2.0;
         if (itemCenterX < 880)
         {
@@ -183,7 +183,7 @@ public class ScanPickTask
     {
         using var ra = _runtime.CaptureToRectArea();
         var resultDic = predictor.Detect(ra);
-        // 过滤出可拾取物品
+        // Filter out items that can be picked up
         var pickItems = resultDic.Where(x => x.Key is "drops" or "ore")
             .SelectMany(x => x.Value).ToList();
         return (pickItems.Count > 0, pickItems);
@@ -196,7 +196,7 @@ public class ScanPickTask
         InputHub.Foreground.SimulateAction(act, KeyType.KeyUp);
     }
 
-    // 回正 并下移视角
+    // Return to normal and move the perspective down
     private async Task ResetCamera(CancellationToken ct)
     {
         InputHub.Foreground.Mouse.MiddleButtonClick();

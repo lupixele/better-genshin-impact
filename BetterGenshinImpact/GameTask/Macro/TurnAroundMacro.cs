@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.Core.Config;
+using BetterGenshinImpact.Core.Config;
 using BetterGenshinImpact.Core.Input;
 using BetterGenshinImpact.Service;
 using System.Threading;
@@ -8,7 +8,7 @@ namespace BetterGenshinImpact.GameTask.Macro
     public class TurnAroundMacro
     {
         /// <summary>
-        /// 配置根。静态方法没有创建方可以传参，暂时读配置根（见 task-context-removal.md 第 5 节）
+        /// Configure root. Static methods that have no creator can pass parameters and temporarily read the configuration root (see section 5 of task-context-removal.md)
         /// </summary>
         private static AllConfig Config => ConfigService.Config!;
 

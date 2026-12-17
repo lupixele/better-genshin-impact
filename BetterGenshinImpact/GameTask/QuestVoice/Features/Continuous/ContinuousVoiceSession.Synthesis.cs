@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -16,10 +16,10 @@ using BetterGenshinImpact.GameTask.QuestVoice.Core.Audio;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Continuous;
 
-/// <summary>ContinuousVoiceSession：原神自动配音的业务类型。</summary>
+/// <summary>ContinuousVoiceSession: Genshin Impact’s automatic dubbing business type. </summary>
 public sealed partial class ContinuousVoiceSession
 {
-    /// <summary>串行处理最新候选，旧 HTTP 请求排空前不发出新的切权请求。</summary>
+    /// <summary>The latest candidates are processed serially, and no new rights-cutting requests are issued until old HTTP requests are drained. </summary>
     private async Task SynthesisPumpAsync()
     {
         try
@@ -50,7 +50,7 @@ public sealed partial class ContinuousVoiceSession
         finally { lock (_gate) { _synthesisDone = true; Pulse(); } }
     }
 
-    /// <summary>在可取消后台流程中准备候选音频或图像张量。</summary>
+    /// <summary>Prepare candidate audio or image tensors in a cancelable background process. </summary>
     private async Task PrepareAsync(ContinuousVoiceWork work, CancellationToken token)
     {
         try
@@ -80,9 +80,9 @@ public sealed partial class ContinuousVoiceSession
             var streaming = settings.Protocol?.StreamPlayback == true
                 && (engine is not IStreamingTtsEngine selectable || selectable.CanStream(resolved.Request));
             if (streaming && (engine is not IStreamingTtsEngine || player is not IStreamingAudioPlayer))
-                throw new VoiceException(VoiceErrorCode.Configuration, "当前配音引擎或播放器不支持流式，请关闭流式开关。");
-            // Ready回调只移交一个播放引用，合成泵仍等待同一HTTP正常EOF。
-            // 候选失效不会使已经播放的旧流停止；它只禁止新的Ready进入槽位。
+                throw new VoiceException(VoiceErrorCode.Configuration, "The current dubbing engine or player does not support streaming, please turn off the streaming switch.");
+            // The Ready callback only hands over a playback reference, the composition pump still waits for the same HTTP normal EOF.
+            // Candidate expiration does not stop old streams that are already playing; it only prohibits new ones from entering the slot.
             void StreamingReady(StreamingPcmAudio source)
             {
                 lock (_gate)
@@ -91,7 +91,7 @@ public sealed partial class ContinuousVoiceSession
                     source.Retain();
                     _ready = new(work, key, [], source);
                     _error = null; _errorDetail = null;
-                    Emit(ContinuousVoiceEventKind.AudioReady, work, "流式首段已就绪，后续音频接收中");
+                    Emit(ContinuousVoiceEventKind.AudioReady, work, "The first segment of streaming is ready, subsequent audio is being received");
                     Pulse();
                 }
             }
@@ -101,7 +101,7 @@ public sealed partial class ContinuousVoiceSession
             lock (_gate)
             {
                 CheckCurrent(work, token);
-                Emit(ContinuousVoiceEventKind.SynthesisCompleted, work, streaming ? "流式音频已全部接收" : null);
+                Emit(ContinuousVoiceEventKind.SynthesisCompleted, work, streaming ? "Streaming audio received in full" : null);
                 CheckCurrent(work, token);
             }
             var audio = wav.ValidateCompletedResponse(result.Wav);
@@ -133,12 +133,12 @@ public sealed partial class ContinuousVoiceSession
         }
         catch (Exception exception)
         {
-            // 仅补充文件诊断异常链，候选失效、后端未知与排空策略完全沿用下方逻辑。
+            // Only the file diagnosis exception chain is supplemented. The candidate failure, unknown backend and emptying strategies completely follow the logic below.
             (logger ?? Log.Logger).Warning(exception, "QuestVoice synthesis failed revision={Revision} epoch={Epoch}",
                 work.Candidate.Revision, work.Candidate.Epoch);
             lock (_gate)
             {
-                // 失败源不可再接替旧句；只停止本次失败流，不误停其他候选的旧语音。
+                // The failure source can no longer replace the old sentence; only the current failed flow will be stopped, and other candidate old voices will not be stopped by mistake.
                 if (_ready is { Stream: not null } failedReady && failedReady.Work.Candidate == work.Candidate)
                 {
                     _ready = null; failedReady.Stream.Dispose();
@@ -164,13 +164,13 @@ public sealed partial class ContinuousVoiceSession
         }
     }
 
-    /// <summary>判断当前工作是否已取消或过期。</summary>
+    /// <summary> Determine whether the current job has been canceled or expired. </summary>
     private bool IsDiscarded(ContinuousVoiceWork work, CancellationToken token)
     {
         lock (_gate) return token.IsCancellationRequested || !IsCurrent(work.Candidate);
     }
 
-    /// <summary>按接受姓名解析角色和实际声线，保留兜底原因。</summary>
+    /// <summary>Click to accept the name to analyze the character and actual voice, and keep the reason behind it. </summary>
     private async Task<(ContinuousVoiceWork Work, TtsRequest Request)> ResolveAsync(ContinuousVoiceWork work, CancellationToken token, bool notify = true)
     {
         lock (_gate) { CheckCurrent(work, token); if (notify) Emit(ContinuousVoiceEventKind.RoutingStarted, work); CheckCurrent(work, token); }
@@ -194,7 +194,7 @@ public sealed partial class ContinuousVoiceSession
         return (work with { Identity = identityKey, Routing = result }, new(candidate.Dialogue, result.Voice, result.RequestedEmotion));
     }
 
-    /// <summary>比较当前语义所有权的真实路由；新名字不会先取消仍有效的合成或Ready。</summary>
+    /// <summary>Compares the real route with the current semantic ownership; the new name does not first uncompose or Ready that is still valid. </summary>
     public async Task<bool> MatchesCurrentDialogueAsync(ContinuousDialogueCandidate candidate, CancellationToken cancellationToken = default)
     {
         ContinuousVoiceWork? owner; DialogueKey? previousKey;
@@ -209,7 +209,7 @@ public sealed partial class ContinuousVoiceSession
             != DialogueTextRelation.Equivalent) return false;
         if (owner is null && previousKey is { } previous
             && DialogueTextComparison.Compare(previous.Text, candidate.Dialogue) != DialogueTextRelation.Equivalent) return false;
-        // 路由只读本地目录及配置，不触碰串行合成泵的HTTP/模型所有权。
+        // The router only reads the local directory and configuration and does not touch the HTTP/model ownership of the serial synthesis pump.
         var incoming = await ResolveAsync(new(candidate), cancellationToken, notify: false).ConfigureAwait(false);
         DialogueKey? ownedKey = previousKey;
         if (owner is not null)
@@ -229,18 +229,18 @@ public sealed partial class ContinuousVoiceSession
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (!_accepting || !IsCurrent(candidate) || ownedKey is null) return false;
-            // Pending可能在上述await期间已完成实际路由，最后以该冻结结果复核，避免目录切换竞态。
+            // Pending may have completed the actual routing during the above await period, and the frozen result is finally reviewed to avoid directory switching race conditions.
             var currentOwner = new[] { _pending, _synthesizing, _ready?.Work, _playing?.Work }
                 .FirstOrDefault(work => work is not null && IsCurrent(work.Candidate));
             if (currentOwner is { Identity: not null }) ownedKey = CreateOwnedDialogueKey(currentOwner);
             else if (currentOwner is null && _currentKey is not null && _currentKey != previousKey) ownedKey = _currentKey;
-            // 正文等价由Frame与原所有权共同验证；其原文和TTS请求均不改写。
-            // OCR 姓名一侧缺失时，空名不应否定同一实际声线；两侧都有已接受姓名时仍按姓名区分。
+            // Text equivalence is verified by Frame and the original ownership; neither the original text nor the TTS request is rewritten.
+            // OCR When one side of a name is missing, the empty name should not negate the same actual voice; when there are accepted names on both sides, they are still distinguished by name.
             return SameOwnership(incomingKey, ownedKey);
         }
     }
 
-    /// <summary>同一话轮、实际声线与文本的所有权；只把单侧缺失的 OCR 姓名视为可忽略。</summary>
+    /// <summary>Ownership of the same turn, actual voice and text; only unilaterally missing OCR names are considered ignored. </summary>
     private static bool SameOwnership(DialogueKey incoming, DialogueKey owned)
     {
         if (incoming with { Identity = owned.Identity, Text = owned.Text } != owned) return false;
@@ -250,7 +250,7 @@ public sealed partial class ContinuousVoiceSession
         return StringComparer.OrdinalIgnoreCase.Equals(incoming.Identity.AcceptedName, owned.Identity.AcceptedName);
     }
 
-    /// <summary>已解析工作使用当时冻结的实际路由，不能重新读目录后假装旧声线已切换。</summary>
+    /// <summary>The parsed work uses the actual route that was frozen at the time, and you cannot re-read the directory and then pretend that the old voice line has been switched. </summary>
     private DialogueKey CreateOwnedDialogueKey(ContinuousVoiceWork owner)
     {
         var voice = owner.Routing?.Voice ?? new VoiceBinding(settings.Voice.Name, settings.Voice.GptWeightsPath,
@@ -259,21 +259,21 @@ public sealed partial class ContinuousVoiceSession
         return CreateDialogueKey(owner, new(owner.Candidate.Dialogue, voice,
             owner.Routing is { } routed ? routed.RequestedEmotion : settings.Voice.RequestedEmotion));
     }
-    /// <summary>真实话轮、规范角色和最终声线参数共同标识语音；与视觉版本无关。</summary>
+    /// <summary>The actual turn, the canonical character, and the final voice parameters collectively identify the speech; regardless of the visual version. </summary>
     private static DialogueKey CreateDialogueKey(ContinuousVoiceWork work, TtsRequest request) => new(
         work.Candidate.Epoch, work.Candidate.DialogueOccurrence, work.Identity!,
         DialogueTextComparison.CreateComparisonKey(work.Candidate.Dialogue), request.Voice.GptWeightsPath,
         request.Voice.SovitsWeightsPath, JsonConvert.SerializeObject(request.Voice.References),
         request.Voice.Provider, request.Emotion);
-    /// <summary>只采用通过 OCR 接受判定的姓名。</summary>
+    /// <summary>Only use names accepted by OCR. </summary>
     private static string AcceptedName(ContinuousDialogueCandidate candidate) =>
         candidate.NameStatus == SpeakerNameStatus.Accepted ? Normalize(candidate.AcceptedName ?? "") : "";
-    /// <summary>执行规范化与边缘空白处理，不作模糊角色猜测。</summary>
+    /// <summary>Perform normalization and edge margin processing without making fuzzy role guessing. </summary>
     private static string Normalize(string value) => value.Trim().Normalize(NormalizationForm.FormC);
-    /// <summary>PhaseProgress：原神自动配音的业务类型。</summary>
+    /// <summary>PhaseProgress: Genshin Impact automatic dubbing business type. </summary>
     private sealed class PhaseProgress(Action<TtsPhase> report) : IProgress<TtsPhase>
     {
-        /// <summary>Report：执行ContinuousVoiceSession.Synthesis中的对应校验或计算步骤。</summary>
+        /// <summary>Report: Execute the corresponding verification or calculation steps in ContinuousVoiceSession.Synthesis. </summary>
         public void Report(TtsPhase value) => report(value);
     }
 }

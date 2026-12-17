@@ -11,51 +11,51 @@ using Microsoft.Extensions.Logging;
 namespace BetterGenshinImpact.Core.Plugins.Pluggables;
 
 /// <summary>
-/// 可插拔能力注册表：保存全部可插拔能力、已登记的实现和用户的选择，为每个可插拔能力提供代理。
-/// 内置实现在构造时扫描主程序集登记；插件实现由 PluginManager 在启用插件时登记、停用时移除。
+/// Pluggable Capabilities Registry: Saves all pluggable capabilities, registered implementations, and user selections, and provides a proxy for each pluggable capability.
+/// The built-in implementation scans the main assembly for registration at construction time; the plug-in implementation is registered by the PluginManager when the plug-in is enabled and removed when it is deactivated.
 /// </summary>
 /// <remarks>
-/// 宿主内部类型，不承诺兼容，插件不要使用；插件和业务代码通过 <see cref="Pluggable"/> 操作。
-/// 任意线程都可以读取和调用；登记、移除实现只由 PluginManager 在界面线程进行。
+/// The internal type of the host does not promise compatibility, and plug-ins should not be used; plug-ins and business codes are operated through <see cref="Pluggable"/>.
+/// Any thread can read and call; registration and removal are only performed by the PluginManager in the interface thread.
 /// </remarks>
 public sealed class PluggableRegistry
 {
     /// <summary>
-    /// 按接口索引的槽。
+    /// Slot indexed by interface.
     /// </summary>
     private readonly Dictionary<Type, PluggableSlot> _slotsByType = [];
 
     /// <summary>
-    /// 按可插拔能力标识索引的槽。
+    /// Slot indexed by pluggability ID.
     /// </summary>
     private readonly Dictionary<string, PluggableSlot> _slotsById = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// 已创建的代理，按接口和固定实现标识索引。
+    /// Created proxies, indexed by interface and fixed implementation ID.
     /// </summary>
     private readonly ConcurrentDictionary<(Type Contract, string? ImplementationId), object> _proxies = new();
 
     /// <summary>
-    /// 保存选择的配置。
+    /// Save the selected configuration.
     /// </summary>
     private readonly PluginConfig _config;
 
     /// <summary>
-    /// 日志。注册表在服务容器构建前创建，第一次使用时再取得。
+    /// log. The registry is created before the service container is built and obtained when it is used for the first time.
     /// </summary>
     private ILogger? _logger;
 
     /// <summary>
-    /// 主程序的服务容器，第一次创建实例时再取得。
+    /// The service container of the main program is obtained when the instance is created for the first time.
     /// </summary>
     private IServiceProvider? _services;
 
     /// <summary>
-    /// 扫描主程序集中的可插拔能力和内置实现，并读取保存的选择。
+    /// Scans the main assembly for pluggable capabilities and built-in implementations, and reads saved selections.
     /// </summary>
-    /// <param name="assemblies">主程序集。</param>
-    /// <param name="config">插件配置。</param>
-    /// <exception cref="InvalidOperationException">可插拔能力或实现的声明不符合规则。</exception>
+    /// <param name="assemblies">Main assembly. </param>
+    /// <param name="config">Plug-in configuration. </param>
+    /// <exception cref="InvalidOperationException">Declarations of pluggable capabilities or implementations do not comply with the rules. </exception>
     public PluggableRegistry(IEnumerable<Assembly> assemblies, PluginConfig config)
     {
         _config = config;
@@ -76,12 +76,12 @@ public sealed class PluggableRegistry
             var defaultCount = implementations.Count(i => i.IsDefault);
             if (defaultCount != 1)
             {
-                throw new InvalidOperationException($"可插拔能力 {descriptor.Id} 必须恰好有一个默认实现，当前有 {defaultCount} 个。");
+                throw new InvalidOperationException($"Pluggable capability {descriptor.Id} must have exactly one default implementation, currently there are {defaultCount}.");
             }
 
             if (implementations.GroupBy(i => i.Id).FirstOrDefault(g => g.Count() > 1) is { } duplicate)
             {
-                throw new InvalidOperationException($"可插拔实现标识 {duplicate.Key} 重复。");
+                throw new InvalidOperationException($"Pluggable implementation flag {duplicate.Key} Duplicate.");
             }
 
             var slot = new PluggableSlot(this, descriptor, implementations, saved.GetValueOrDefault(descriptor.Id));
@@ -93,22 +93,22 @@ public sealed class PluggableRegistry
     }
 
     /// <summary>
-    /// 全部可插拔能力，按标识排列。
+    /// All pluggable capabilities, arranged by identification.
     /// </summary>
     public IReadOnlyList<PluggableDescriptor> All { get; }
 
     /// <summary>
-    /// 实现增减、选择变化、实例重建或创建失败时触发，在发起变化的线程上调用。
+    /// Triggered when the implementation fails, selection changes, instance reconstruction or creation fails, and is called on the thread that initiates the change.
     /// </summary>
     public event EventHandler<PluggableChangedEventArgs>? Changed;
 
     /// <summary>
-    /// 插件实现出现二进制不兼容时触发，在出错的线程上调用，供 PluginManager 停用该插件。
+    /// Triggered when a binary incompatibility occurs in the plug-in implementation. It is called on the error thread to allow the PluginManager to deactivate the plug-in.
     /// </summary>
     internal event EventHandler<PluggableIncompatibleEventArgs>? Incompatible;
 
     /// <summary>
-    /// 日志。默认取主程序的日志，可在测试中替换。
+    /// log. The log of the main program is taken by default and can be replaced during testing.
     /// </summary>
     internal ILogger Logger
     {
@@ -117,7 +117,7 @@ public sealed class PluggableRegistry
     }
 
     /// <summary>
-    /// 解析内置实现构造参数的服务容器。默认取主程序的服务容器，可在测试中替换。
+    /// A service container that parses built-in implementation construction parameters. The service container of the main program is taken by default and can be replaced during testing.
     /// </summary>
     internal IServiceProvider Services
     {
@@ -126,7 +126,7 @@ public sealed class PluggableRegistry
     }
 
     /// <summary>
-    /// 把每个可插拔能力接口注册为单例代理，服务容器中的类可以直接注入接口。
+    /// Register each pluggable capability interface as a singleton proxy, and classes in the service container can directly inject the interface.
     /// </summary>
     public void RegisterProxies(IServiceCollection services)
     {
@@ -138,51 +138,51 @@ public sealed class PluggableRegistry
     }
 
     /// <summary>
-    /// 获取可插拔能力的代理。
+    /// Get a pluggable capable agent.
     /// </summary>
     public object GetProxy(Type contract) => GetProxy(contract, null);
 
     /// <summary>
-    /// 获取可插拔能力的代理。
+    /// Get a pluggable capable agent.
     /// </summary>
     public T GetProxy<T>() where T : class => (T)GetProxy(typeof(T), null);
 
     /// <summary>
-    /// 获取固定使用指定实现的代理；该实现不可用时回退到默认实现。
+    /// Gets a proxy that always uses the specified implementation; falls back to the default implementation when that implementation is unavailable.
     /// </summary>
     public T GetProxy<T>(string implementationId) where T : class => (T)GetProxy(typeof(T), implementationId);
 
     /// <summary>
-    /// 当前可用的实现：内置在前，插件实现按插件名称排列。
+    /// Currently available implementations: built-ins first, plugin implementations arranged by plugin name.
     /// </summary>
     public IReadOnlyList<PluggableImplDescriptor> GetImplementations(string pluggableId)
         => GetSlot(pluggableId).GetImplementations();
 
     /// <summary>
-    /// 当前的选择状态。
+    /// The current selection status.
     /// </summary>
     public PluggableSelectionState GetSelection(string pluggableId) => GetSlot(pluggableId).GetSelection();
 
     /// <summary>
-    /// 当前的选择状态。
+    /// The current selection status.
     /// </summary>
     public PluggableSelectionState GetSelection<T>() where T : class => GetSlot(typeof(T)).GetSelection();
 
     /// <summary>
-    /// 按接口取得可插拔能力的描述，供功能自己的设置界面创建选择控件。
+    /// Obtains a description of pluggable capabilities by interface for creating selection controls in the function's own settings interface.
     /// </summary>
     public PluggableDescriptor GetDescriptor<T>() where T : class => GetSlot(typeof(T)).Descriptor;
 
     /// <summary>
-    /// 更改选择并保存到配置。下一次调用生效，旧实例在进行中的调用结束后释放。应在界面线程调用。
+    /// Change selections and save to configuration. The next call takes effect and the old instance is released after the ongoing call ends. Should be called on the interface thread.
     /// </summary>
-    /// <exception cref="ArgumentException">实现当前未登记。</exception>
+    /// <exception cref="ArgumentException">The implementation is currently not registered. </exception>
     public void Select(string pluggableId, string implementationId)
     {
         var slot = GetSlot(pluggableId);
         if (!slot.Contains(implementationId))
         {
-            throw new ArgumentException($"实现 {implementationId} 当前不可用。", nameof(implementationId));
+            throw new ArgumentException($"Implementation {implementationId} is currently unavailable.", nameof(implementationId));
         }
 
         slot.Select(implementationId);
@@ -196,12 +196,12 @@ public sealed class PluggableRegistry
             existing.ImplementationId = implementationId;
         }
 
-        Logger.LogInformation("{Pluggable} 改用 {Implementation}", slot.Descriptor.DisplayName, implementationId);
+        Logger.LogInformation("{Pluggable} Use {Implementation} instead", slot.Descriptor.DisplayName, implementationId);
         RaiseChanged(pluggableId);
     }
 
     /// <summary>
-    /// 让当前实例在进行中的调用结束后释放，下一次调用重新创建。
+    /// Have the current instance released at the end of the ongoing call and recreated on the next call.
     /// </summary>
     public void Reset<T>() where T : class
     {
@@ -211,20 +211,20 @@ public sealed class PluggableRegistry
     }
 
     /// <summary>
-    /// 按当前选择创建一个独立实例，调用方负责释放。
+    /// Creates an independent instance based on the current selection and the caller is responsible for releasing it.
     /// </summary>
-    /// <param name="args">补充或覆盖的构造参数。</param>
+    /// <param name="args">Supplementary or overridden construction parameters. </param>
     public T CreateDetached<T>(object[] args) where T : class => (T)GetSlot(typeof(T)).CreateDetached(args);
 
     /// <summary>
-    /// 扫描插件程序集并登记其中的实现。先整体校验再登记，校验失败时不登记任何实现。
+    /// Scan plug-in assemblies and register their implementations. First verify the entire implementation and then register it. If the verification fails, no implementation will be registered.
     /// </summary>
-    /// <param name="pluginId">插件标识，作为实现标识的前缀。</param>
-    /// <param name="pluginName">插件名称，用于显示来源。</param>
-    /// <param name="assembly">插件入口程序集。</param>
-    /// <param name="services">插件的服务容器。</param>
-    /// <returns>登记的实现。</returns>
-    /// <exception cref="InvalidOperationException">实现声明不符合规则或标识重复。</exception>
+    /// <param name="pluginId">Plug-in ID, used as the prefix of the implementation ID. </param>
+    /// <param name="pluginName">Plug-in name, used to display the source. </param>
+    /// <param name="assembly">Plug-in entry assembly. </param>
+    /// <param name="services">The service container of the plug-in. </param>
+    /// <returns>Registration implementation. </returns>
+    /// <exception cref="InvalidOperationException">The implementation statement does not comply with the rules or the identifier is duplicated. </exception>
     internal IReadOnlyList<PluggableImplDescriptor> AddPluginAssembly(string pluginId, string pluginName, Assembly assembly,
         IServiceProvider services)
     {
@@ -235,7 +235,7 @@ public sealed class PluggableRegistry
         {
             if (implementations.Count(i => i.Id == implementation.Id) > 1 || _slotsById[implementation.PluggableId].Contains(implementation.Id))
             {
-                throw new InvalidOperationException($"可插拔实现标识 {implementation.Id} 重复。");
+                throw new InvalidOperationException($"Pluggable implementation flag {implementation.Id} Duplicate.");
             }
         }
 
@@ -249,7 +249,7 @@ public sealed class PluggableRegistry
     }
 
     /// <summary>
-    /// 移除插件的全部实现，受影响的可插拔能力回退；等待这些实现的实例上的调用全部结束并释放。
+    /// Remove all implementations of the plug-in, and roll back the affected pluggability capabilities; wait for all calls on instances of these implementations to end and be released.
     /// </summary>
     internal async Task RemovePluginAsync(string pluginId)
     {
@@ -267,7 +267,7 @@ public sealed class PluggableRegistry
     }
 
     /// <summary>
-    /// 创建实现的实例，构造参数从实现对应的服务容器解析，<paramref name="args"/> 补充或覆盖。
+    /// Create an instance of the implementation, and the construction parameters are parsed from the service container corresponding to the implementation, <paramref name="args"/> supplemented or overridden.
     /// </summary>
     internal object CreateInstance(PluggableImplDescriptor implementation, object[] args)
     {
@@ -275,36 +275,36 @@ public sealed class PluggableRegistry
     }
 
     /// <summary>
-    /// 插件实现创建实例失败：记录日志，界面显示回退；二进制不兼容时通知停用插件。
+    /// The plug-in implementation fails to create an instance: the log is recorded and the interface displays a rollback; when the binary is incompatible, the plug-in is notified to be deactivated.
     /// </summary>
     internal void OnCreateFailed(PluggableImplDescriptor implementation, Exception exception)
     {
-        Logger.LogError(exception, "创建 {Implementation} 失败，{Pluggable} 暂时改用默认实现",
+        Logger.LogError(exception, "Creation of {Implementation} failed, {Pluggable} temporarily uses the default implementation.",
             implementation.Id, implementation.PluggableId);
         ReportIfIncompatible(implementation, exception);
         RaiseChanged(implementation.PluggableId);
     }
 
     /// <summary>
-    /// 调用实现时抛出异常：普通异常照常交给调用方处理，只在插件二进制不兼容时通知停用插件。
+    /// Exceptions are thrown when calling the implementation: ordinary exceptions are handled by the caller as usual, and the plug-in is only notified to deactivate when the plug-in is binary incompatible.
     /// </summary>
     internal void OnCallFailed(PluggableImplDescriptor implementation, Exception exception)
         => ReportIfIncompatible(implementation, exception);
 
     /// <summary>
-    /// 插件实现出现二进制不兼容时触发 <see cref="Incompatible"/>。
+    /// Triggered when a binary incompatibility occurs in the plug-in implementation <see cref="Incompatible"/>.
     /// </summary>
     private void ReportIfIncompatible(PluggableImplDescriptor implementation, Exception exception)
     {
         if (implementation.PluginId is { } pluginId && BinaryCompatibility.IsIncompatible(exception))
         {
-            Logger.LogError(exception, "插件 {Plugin} 与当前版本的 BetterGI 不兼容", pluginId);
+            Logger.LogError(exception, "Plugin {Plugin} is incompatible with the current version of BetterGI", pluginId);
             Incompatible?.Invoke(this, new PluggableIncompatibleEventArgs(pluginId, exception));
         }
     }
 
     /// <summary>
-    /// 获取或创建代理。
+    /// Get or create a proxy.
     /// </summary>
     private object GetProxy(Type contract, string? implementationId)
     {
@@ -314,23 +314,23 @@ public sealed class PluggableRegistry
     }
 
     /// <summary>
-    /// 按接口取得槽。
+    /// Get slots by interface.
     /// </summary>
     private PluggableSlot GetSlot(Type contract)
         => _slotsByType.TryGetValue(contract, out var slot)
             ? slot
-            : throw new InvalidOperationException($"{contract.FullName} 不是可插拔能力接口，缺少 [Pluggable] 特性。");
+            : throw new InvalidOperationException($"{contract.FullName}It is not a pluggable capability interface and lacks the [Pluggable] feature.");
 
     /// <summary>
-    /// 按标识取得槽。
+    /// Get the slot by the logo.
     /// </summary>
     private PluggableSlot GetSlot(string pluggableId)
         => _slotsById.TryGetValue(pluggableId, out var slot)
             ? slot
-            : throw new KeyNotFoundException($"未声明可插拔能力 {pluggableId}。");
+            : throw new KeyNotFoundException($"Plugability capability {pluggableId} not declared.");
 
     /// <summary>
-    /// 触发 <see cref="Changed"/>。
+    /// Trigger <see cref="Changed"/>.
     /// </summary>
     private void RaiseChanged(string pluggableId) => Changed?.Invoke(this, new PluggableChangedEventArgs(pluggableId));
 }

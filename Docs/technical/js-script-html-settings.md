@@ -1,25 +1,25 @@
-# JS 脚本 HTML 设置页开发指南
+# JS script HTML settings page development guide
 
-面向 BetterGI JS 脚本作者。说明如何为脚本编写自己的 HTML 设置界面，以及 BetterGI 提供的接口和页面运行环境。
+For BetterGI JS script authors. Explain how to write your own HTML settings interface for scripts, as well as the interface and page running environment provided by BetterGI.
 
-- 适用版本：包含 HTML 设置页功能的 BetterGI（首个正式版本以发布说明为准）。旧版本会忽略 `settings_html`，见[第 7 节](#7-与-settings_ui-共存兼容旧版本)。
-- 实现与设计取舍见[设计文档](../design/js-script-html-settings.md)，本文只写作者需要知道的内容。
+- Applicable version: BetterGI including HTML settings page function (the first official version is subject to the release notes). Older versions ignore `settings_html`, see [Section 7](#7-与-settings_ui-共存兼容旧版本).
+- See [Design Document](../design/js-script-html-settings.md) for implementation and design trade-offs. This article only writes what the author needs to know.
 
-## 1. 概述
+## 1. Overview
 
-以前，脚本只能用 `settings_ui`（通常是 `settings.json`）声明一组固定类型的控件，由 BetterGI 生成表单，下文称为“基础表单”。HTML 设置页让你用 HTML、CSS 和 JS 自己实现整个设置界面：分组、标签页、按条件显示、输入校验、列表编辑、说明图片都可以做。
+Previously, scripts could only declare a fixed set of controls using `settings_ui` (usually `settings.json`), and BetterGI generated the form, hereafter referred to as the "base form". The HTML settings page allows you to use HTML, CSS and JS to implement the entire settings interface yourself: grouping, tab pages, conditional display, input validation, list editing, and description pictures can all be done.
 
-BetterGI 只负责三件事：
+BetterGI is only responsible for three things:
 
-1. 在一个窗口里显示你的页面；
-2. 通过 `/__bgi/settings` 把已保存的设置交给页面，并接收页面提交的新设置；
-3. 把设置保存到原来的位置。脚本运行时仍然通过全局变量 `settings` 读取，`main.js` 不用改。
+1. Display your page in a window;
+2. Pass the saved settings to the page via `/__bgi/settings` and receive the new settings submitted by the page;
+3. Save the settings to their original location. When the script is running, it is still read through the global variable `settings`, and `main.js` does not need to be changed.
 
-你只需要会用 `fetch`，不需要引入 SDK、配置令牌或处理跨域。
+You only need to know how to use `fetch`, there is no need to introduce SDK, configure tokens or handle cross-domain.
 
-## 2. 快速开始
+## 2. Quick start
 
-### 2.1 目录结构
+### 2.1 Directory structure
 
 ```text
 MyScript/
@@ -44,7 +44,7 @@ MyScript/
 
 ### 2.3 settings/index.html
 
-下面是一个完整可用的设置页，可以直接复制后修改：
+Below is a complete and usable settings page, which can be directly copied and modified:
 
 ```html
 <!doctype html>
@@ -108,64 +108,64 @@ MyScript/
 
 ### 2.4 main.js
 
-读取方式与基础表单相同：
+Read in the same way as the base form:
 
 ```js
 const rounds = Number(settings.rounds ?? 3);
 const skipBoss = settings.skipBoss === true;
 ```
 
-把脚本放进 `User/JsScript/MyScript`，加入调度器的配置组，右键选择“修改JS脚本自定义配置”，就会打开这个页面。
+Put the script into `User/JsScript/MyScript`, add it to the scheduler's configuration group, right-click and select "Modify JS Script Custom Configuration" to open this page.
 
-## 3. manifest 字段 `settings_html`
+## 3. manifest field `settings_html`
 
-`settings_html` 是项目根目录下的相对路径，指向入口 HTML 文件。入口所在的目录叫“设置页目录”，它就是页面网站的根目录：
+`settings_html` is the relative path under the project root directory, pointing to the entry HTML file. The directory where the entrance is located is called "Settings Page Directory", which is the root directory of the page website:
 
-| 写法 | 设置页目录 | 页面里的 `/style.css` 对应 |
+| Writing method | Set page directory | Correspondence of `/style.css` in the page |
 | --- | --- | --- |
-| `"settings/index.html"`（推荐） | `MyScript/settings/` | `MyScript/settings/style.css` |
-| `"settings.html"` | `MyScript/`（整个项目） | `MyScript/style.css` |
+| `"settings/index.html"`(recommended) | `MyScript/settings/` | `MyScript/settings/style.css` |
+| `"settings.html"` | `MyScript/` (entire project) | `MyScript/style.css` |
 
-路径规则（不满足时设置页打不开，并提示原因）：
+Path rules (if not met, the settings page cannot be opened and the reason will be prompted):
 
-- 只能是相对路径，分隔符可以是 `/` 或 `\`；
-- 不能包含 `..`、`.` 段，不能以 `.` 或空格结尾，不能使用 `CON`、`NUL`、`COM1` 等 Windows 保留名；
-- 扩展名必须是 `.html` 或 `.htm`；
-- 路径上不能有符号链接或目录联接；
-- 入口文件必须存在。
+- It can only be a relative path, and the separator can be `/` or `\`;
+- It cannot contain `..`, `.` segments, cannot end with `.` or a space, and cannot use Windows reserved names such as `CON`, `NUL`, `COM1`, etc.;
+- The extension must be `.html` or `.htm`;
+- There cannot be symbolic links or directory joins on the path;
+- The entry file must exist.
 
-这些规则只在打开设置和从仓库添加脚本时检查，写错不会影响脚本运行。
+These rules are only checked when opening the settings and adding scripts from the repository. Wrong writing will not affect the running of the script.
 
-页面地址形如 `https://ss-xxxxxxxxxxxxxxxx.bettergi.local/index.html`。主机名由项目位置决定，不要在代码里写死，统一使用以 `/` 开头的绝对路径或相对路径。
+The page address is in the shape of `https://ss-xxxxxxxxxxxxxxxx.bettergi.local/index.html`. The host name is determined by the project location. Do not hard-code it in the code. Always use an absolute path or a relative path starting with `/`.
 
-## 4. 接口参考
+## 4. Interface reference
 
-所有接口都在保留路径 `/__bgi/` 下，由 BetterGI 在窗口内部处理，不经过网络。设置页目录中名为 `__bgi` 的子目录不会提供给页面。
+All interfaces are under reserved path `/__bgi/` and are handled by BetterGI inside the window and not through the network. A subdirectory named `__bgi` in the settings page directory will not be served to the page.
 
-| 方法与路径 | 用途 |
+| Methods and paths | Purpose |
 | --- | --- |
-| `GET /__bgi/settings` | 读取已保存的设置 |
-| `POST /__bgi/settings` | 保存设置 |
-| `GET /__bgi/context` | 读取上下文（可选） |
-| `POST /__bgi/close` | 关闭设置窗口 |
+| `GET /__bgi/settings` | Read saved settings |
+| `POST /__bgi/settings` | Save settings |
+| `GET /__bgi/context` | Read context (optional) |
+| `POST /__bgi/close` | Close settings window |
 
-其他 `/__bgi/` 地址返回 404；上表路径使用其他方法时返回 405。
+Other `/__bgi/` addresses return 404; the paths in the above table return 405 when using other methods.
 
-### 4.1 读取设置
+### 4.1 Read settings
 
 ```http
 GET /__bgi/settings
 ```
 
-返回已保存的设置对象本身（不包一层），从未保存时返回 `{}`：
+Returns the saved settings object itself (excluding one layer), or returns `{}` if it has not been saved:
 
 ```json
 { "rounds": 5, "skipBoss": true }
 ```
 
-每次请求都读取最新值，保存后刷新页面能看到新值。BetterGI 不会替你填入 `settings_ui` 里的默认值。
+The latest value is read with each request, and the new value can be seen by refreshing the page after saving. BetterGI will not fill in the default value in `settings_ui` for you.
 
-### 4.2 保存设置
+### 4.2 Save settings
 
 ```http
 POST /__bgi/settings
@@ -173,26 +173,26 @@ POST /__bgi/settings
 { "rounds": 5, "skipBoss": true }
 ```
 
-- 请求体就是完整的设置对象，会**整体替换**已保存的值，请求里没有的键会被删除。
-- 按 UTF-8 JSON 解析，不检查 `Content-Type`，`fetch` 不用写请求头。
-- 请求体必须是一个 JSON 对象，不超过 1 MB，嵌套不超过 32 层，对象后面不能有多余内容。
-- 字符串原样保存，ISO 时间格式的字符串不会被转成日期。
-- 每次保存成功都立即生效，可以保存多次，也可以在每次修改后自动保存。
-- 不按 `settings_ui` 校验，键和值的类型由你负责。
+- The request body is a complete setting object, and the saved value will be completely replaced. Keys not included in the request will be deleted.
+- Parse according to UTF-8 JSON, do not check `Content-Type`, `fetch` and do not need to write request headers.
+- The request body must be a JSON object, no more than 1 MB, no more than 32 levels of nesting, and no redundant content behind the object.
+- Strings are saved as they are, and strings in ISO time format will not be converted into dates.
+- Each successful save will take effect immediately. It can be saved multiple times or automatically saved after each modification.
+- Without pressing `settings_ui` to verify, the key and value types are your responsibility.
 
-响应都是 JSON：
+The responses are all JSON:
 
-| 状态码 | 情况 | 响应体 |
+| status code | situation | response body |
 | --- | --- | --- |
-| 200 | 已保存 | `{ "ok": true }` |
-| 400 | 不是合法 JSON、根不是对象、嵌套过深、有多余内容 | `{ "ok": false, "error": "原因" }` |
-| 409 | BetterGI 拒绝写入，例如找不到脚本所在的配置组、任务计划校验失败 | 同上 |
-| 413 | 请求体超过 1 MB | 同上 |
-| 500 | 写入时发生其他错误，例如配置文件被占用 | 同上，详细原因在 BetterGI 日志中 |
+| 200 | Saved | `{ "ok": true }` |
+| 400 | Not a valid JSON, the root is not an object, the nesting is too deep, there is redundant content | `{ "ok": false, "error": "原因" }` |
+| 409 | BetterGI refuses to write, for example, the configuration group where the script is located cannot be found, or the task plan verification fails | Same as above |
+| 413 | Request body exceeds 1 MB | Same as above |
+| 500 | Other errors occurred while writing, such as the configuration file being occupied | Same as above, detailed reasons are in the BetterGI log |
 
-`error` 是给用户看的中文说明，可以直接显示在页面上。
+`error` is a Chinese description for users, which can be displayed directly on the page.
 
-### 4.3 读取上下文
+### 4.3 Reading context
 
 ```http
 GET /__bgi/context
@@ -210,31 +210,31 @@ GET /__bgi/context
 }
 ```
 
-| 字段 | 含义 |
+| Field | Meaning |
 | --- | --- |
-| `apiVersion` | 接口版本，当前为 `1`。有不兼容变化时会提高 |
-| `mode` | `create`：在 Pulonia 中添加任务、任务还没加入计划时；其他情况为 `edit` |
-| `host` | 打开设置的入口：`scheduler`（调度器）或 `pulonia`（任务计划、新一条龙） |
-| `script` | manifest 中的 `name` 和 `version` |
-| `bgi.version` | BetterGI 版本 |
-| `theme` | 打开窗口时 BetterGI 的主题，`light` 或 `dark` |
-| `language` | BetterGI 界面语言，例如 `zh-Hans`、`zh-Hant`、`en`、`ja` |
+| `apiVersion` | Interface version, currently `1`. Increased when there are incompatible changes |
+| `mode` | `create`: When adding a task in Pulonia and the task has not been added to the plan; in other cases, it is `edit` |
+| `host` | Open the setting entrance: `scheduler` (scheduler) or `pulonia` (task plan, new one-stop) |
+| `script` | `name` and `version` in manifest |
+| `bgi.version` | BetterGI version |
+| `theme` | BetterGI's theme when opening window, `light` or `dark` |
+| `language` | BetterGI interface language, such as `zh-Hans`, `zh-Hant`, `en`, `ja` |
 
-不需要这些信息时可以不调用。
+You don't need to call it when you don't need this information.
 
-### 4.4 关闭窗口
+### 4.4 Close window
 
 ```http
 POST /__bgi/close
 ```
 
-返回 `{ "ok": true }`，窗口随后关闭。
+Returns `{ "ok": true }` and the window is then closed.
 
-`window.close()` 也能关闭窗口，但浏览器只允许没有跳转历史的页面关闭自己：页面一旦跳转过（例如从 `index.html` 点链接到 `advanced.html`），`window.close()` 会被忽略。**建议统一使用 `POST /__bgi/close`。**
+`window.close()` can also close the window, but the browser only allows pages with no jump history to close themselves: once the page jumps (for example, linking from `index.html` to `advanced.html`), `window.close()` will be ignored. **It is recommended to use `POST /__bgi/close` uniformly. **
 
-### 4.5 可复用的封装
+### 4.5 Reusable encapsulation
 
-可以把下面的代码放进设置页目录，例如 `settings/bgi.js`，用 `<script src="bgi.js"></script>` 引入：
+You can put the following code into the settings page directory, such as `settings/bgi.js`, and use `<script src="bgi.js"></script>` to introduce it:
 
 ```js
 // BetterGI HTML 设置页接口的简单封装
@@ -264,88 +264,88 @@ window.bgiSettings = {
 };
 ```
 
-## 5. 页面运行环境
+## 5. Page running environment
 
-设置页运行在 BetterGI 窗口内的 WebView2（Chromium 内核）中，按不受信任的第三方页面处理。
+The settings page runs in WebView2 (Chromium core) inside a BetterGI window and is treated as an untrusted third-party page.
 
-### 5.1 窗口
+### 5.1 Window
 
-- 模态窗口，默认 760×640，最小 480×360，用户可以调整大小，页面需要适应不同宽度。
-- 窗口里只有你的页面，BetterGI 不加“确定”“取消”按钮。用户可以随时点标题栏的关闭按钮。
-- 每次保存成功后，标题栏显示“已保存 HH:mm:ss”。
-- 关闭窗口时 BetterGI 不知道页面有没有未保存的修改，不会提示。请在页面上显示保存状态，或者在修改后自动保存。
-- 入口加载失败（例如文件不存在）时，窗口顶部显示错误提示。
+- Modal window, default 760×640, minimum 480×360, user can adjust the size, the page needs to adapt to different widths.
+- There is only your page in the window, and BetterGI does not add "OK" or "Cancel" buttons. The user can click the close button on the title bar at any time.
+- After each successful save, the title bar displays "HH:mm:ss saved".
+- When closing the window, BetterGI does not know if there are any unsaved modifications on the page and will not prompt you. Please display the save status on the page, or automatically save after modification.
+- When the entry fails to load (for example, the file does not exist), an error message is displayed at the top of the window.
 
-### 5.2 可以用的
+### 5.2 Available
 
-| 能力 | 说明 |
+| Capabilities | Description |
 | --- | --- |
-| 设置页目录中的文件 | 用相对路径或以 `/` 开头的路径引用 |
-| 内联 `<script>`、`<style>`、`eval` | 允许，打包后的 Vue、React 等框架也能用 |
-| `data:`、`blob:` | 可用于图片、字体、媒体，`blob:` 可用于 Worker |
-| `localStorage`、`IndexedDB` | 每个脚本单独一份，同一脚本下次打开仍在。只适合保存界面状态（例如上次打开的标签页），设置值必须通过接口保存，脚本读不到网页存储 |
-| `alert`、`confirm`、`prompt` | 可用 |
-| 深色、浅色主题 | 用 CSS `@media (prefers-color-scheme: dark)`，BetterGI 按当前主题设置；也可以读上下文中的 `theme` |
-| 带 `target="_blank"` 的 http(s) 链接 | 在系统浏览器中打开，适合放教程链接 |
-| F5、F12 | 重新加载页面、打开开发者工具 |
+| Set files in the page directory | Reference with relative paths or paths starting with `/` |
+| Inline `<script>`, `<style>`, `eval` | Allowed, packaged Vue, React and other frameworks can also be used |
+| `data:`, `blob:` | can be used for images, fonts, media, `blob:` can be used for Worker |
+| `localStorage`, `IndexedDB` | Each script is a separate copy, and the same script will still be there next time it is opened. It is only suitable for saving the interface state (such as the last opened tab). The setting value must be saved through the interface. The script cannot read the web page storage |
+| `alert`, `confirm`, `prompt` | Available |
+| Dark and light themes | Using CSS `@media (prefers-color-scheme: dark)`, BetterGI is set according to the current theme; you can also read `theme` in the context |
+| http(s) link with `target="_blank"` | Open in system browser, suitable for tutorial links |
+| F5, F12 | Reload the page and open developer tools |
 
-### 5.3 不能用的
+### 5.3 Not available
 
-| 限制 | 表现 |
+| Limitations | Performance |
 | --- | --- |
-| 访问外网（CDN、在线字体、在线 API） | 请求失败（`Failed to fetch`），资源加载不出来。所有文件必须放在设置页目录内 |
-| 访问本机服务（`127.0.0.1`、`localhost`，包括 BetterGI 的外部访问服务） | 同上 |
-| WebSocket | 无法连接 |
-| `<iframe>`、`<object>`、`<embed>` | 不加载 |
-| 跳转到其他网站（不带 `target="_blank"` 的外链、`location.href = "https://..."`） | 被取消，页面保持原样 |
-| 下载文件 | 被取消 |
-| `<form method="post">` 提交到 `/__bgi/settings` | 表单编码不是 JSON，返回 400。请用 `fetch` |
-| `chrome.webview.postMessage`、`chrome.webview.hostObjects` | 不可用 |
-| `manifest` 中的 `http_allowed_urls` | 不作用于设置页 |
+| Accessing the external network (CDN, online fonts, online API) | The request failed (`Failed to fetch`) and the resource could not be loaded. All files must be placed in the settings page directory |
+| Access native services (`127.0.0.1`, `localhost`, including BetterGI’s external access services) | Same as above |
+| WebSocket | Unable to connect |
+| `<iframe>`, `<object>`, `<embed>` | Not loading |
+| Jump to other websites (without `target="_blank"` external links, `location.href = "https://..."`) | Canceled, the page remains the same |
+| Download file | Canceled |
+| `<form method="post">` Submitted to `/__bgi/settings` | Form encoding is not JSON, returns 400. Please use `fetch` |
+| `chrome.webview.postMessage`, `chrome.webview.hostObjects` | Not available |
+| `http_allowed_urls` in `manifest` | Does not apply to settings page |
 
-### 5.4 可提供的文件类型
+### 5.4 Available file types
 
-扩展名不在下表中的文件返回 404：
+Files with extensions not in the table below return 404:
 
-| 类型 | 扩展名 |
+| Type | Extension |
 | --- | --- |
-| 页面、脚本、样式 | `.html` `.htm` `.js` `.mjs` `.css` |
-| 数据 | `.json` `.map` `.txt` |
-| 图片 | `.svg` `.png` `.jpg` `.jpeg` `.gif` `.webp` `.ico` |
-| 字体 | `.woff` `.woff2` `.ttf` `.otf` |
-| 其他 | `.wasm` `.mp3` `.ogg` `.wav` `.mp4` `.webm` |
+| Page, script, style | `.html` `.htm` `.js` `.mjs` `.css` |
+| Data | `.json` `.map` `.txt` |
+| Picture | `.svg` `.png` `.jpg` `.jpeg` `.gif` `.webp` `.ico` |
+| Font | `.woff` `.woff2` `.ttf` `.otf` |
+| Others | `.wasm` `.mp3` `.ogg` `.wav` `.mp4` `.webm` |
 
-### 5.5 大小限制
+### 5.5 Size Limitation
 
-| 限制 | 值 | 适用 |
+| Limitations | Values ​​| Applicable |
 | --- | --- | --- |
-| 单个文件 | 10 MB，超过返回 404 | 所有脚本 |
-| 设置页目录文件数 | 500 个 | 从脚本仓库添加到 Pulonia 的脚本 |
-| 设置页目录总大小 | 20 MB | 同上 |
+| Single file | 10 MB, returns 404 if more | All scripts |
+| Set the number of page directory files | 500 | Scripts added to Pulonia from the script repository |
+| Set total page directory size | 20 MB | Same as above |
 
-仓库脚本在打开设置时要把设置页目录提取出来，所以有整体限制；超过时添加脚本会被拒绝。入口直接放在项目根目录时，整个项目（包括识别素材）都算设置页目录，很容易超限，**建议把设置页放进单独的子目录**。
+The warehouse script needs to extract the settings page directory when opening the settings, so there is an overall limit; if the script is added beyond the limit, it will be rejected. When the entry is placed directly in the project root directory, the entire project (including identification materials) is considered the settings page directory, which can easily exceed the limit. **It is recommended to put the settings page into a separate subdirectory**.
 
-## 6. 设置值在脚本中的读取
+## 6. Reading the setting value in the script
 
-### 6.1 保存位置
+### 6.1 Save location
 
-| 入口 | 保存位置 |
+| Entrance | Save Location |
 | --- | --- |
-| 调度器 | 配置组文件 `User/ScriptGroup/{配置组}.json`，每个配置组里的每个脚本各一份 |
-| Pulonia（任务计划、新一条龙） | 任务节点的参数 `settings`，每个任务各一份 |
+| Scheduler | Configuration group file `User/ScriptGroup/{配置组}.json`, one copy for each script in each configuration group |
+| Pulonia (task plan, new one-stop) | Task node parameters `settings`, one copy for each task |
 
-同一个脚本在不同配置组或不同任务中有各自的设置。脚本运行时读取的始终是本次运行对应的那一份。
+The same script has its own settings in different configuration groups or different tasks. When the script is running, it always reads the copy corresponding to this run.
 
-### 6.2 值的类型
+### 6.2 Type of value
 
-| 设置值 | 在 `main.js` 中 |
+| set value | in `main.js` |
 | --- | --- |
-| 字符串、布尔 | 直接使用 |
-| 数字 | 可以直接使用；同时提供基础表单时，`input-text` 会存成字符串，建议统一用 `Number(settings.xxx)` 读取 |
-| 缺少的键 | `undefined`，用 `??` 提供默认值 |
-| 数组、嵌套对象 | 是 .NET 对象，不是 JS 数组或对象，`length`、`map`、`JSON.stringify` 等写法不可用；不同入口的具体类型也不同 |
+| String, Boolean | Use directly |
+| Number | can be used directly; when the basic form is provided at the same time, `input-text` will be saved as a string. It is recommended to use `Number(settings.xxx)` to read |
+| Missing key | `undefined`, use `??` to provide default value |
+| Arrays and nested objects | are .NET objects, not JS arrays or objects. Writing methods such as `length`, `map`, and `JSON.stringify` are not available; the specific types of different entries are also different |
 
-需要保存列表或结构化数据时，**存成 JSON 字符串**：
+When you need to save a list or structured data, **save it as a JSON string**:
 
 ```js
 // 设置页
@@ -355,14 +355,14 @@ next.routes = JSON.stringify([{ name: "蒙德", count: 3 }, { name: "璃月", co
 const routes = JSON.parse(settings.routes ?? "[]");
 ```
 
-另外：
+in addition:
 
-- 脚本读取 `settings.xxx` 时不区分大小写，不要使用只有大小写不同的键。
-- 脚本运行期间保存的新设置，下次运行才生效。
+- The script is not case sensitive when reading `settings.xxx`, do not use keys that only differ in case.
+- New settings saved while the script is running will not take effect until the next time it is run.
 
-## 7. 与 `settings_ui` 共存，兼容旧版本
+## 7. Coexists with `settings_ui` and is compatible with older versions
 
-两者可以同时声明：
+Both can be declared at the same time:
 
 ```json
 {
@@ -371,51 +371,51 @@ const routes = JSON.parse(settings.routes ?? "[]");
 }
 ```
 
-| BetterGI | `settings_ui` | `settings_html` | 打开设置时 |
+| BetterGI | `settings_ui` | `settings_html` | When opening settings |
 | --- | --- | --- | --- |
-| 支持 HTML 设置页 | 有 | 有 | 打开 HTML 设置页；打不开时提示原因，改用基础表单 |
-| 支持 HTML 设置页 | 无 | 有 | 打开 HTML 设置页；打不开时只提示原因 |
-| 支持 HTML 设置页 | 有 | 无 | 基础表单（与以前相同） |
-| 旧版本 | 有 | 有 | 基础表单 |
-| 旧版本 | 无 | 有 | 提示“此脚本未提供自定义配置” |
+| Support HTML settings page | Yes | Yes | Open the HTML settings page; if it cannot be opened, the reason will be prompted and the basic form will be used instead |
+| Support HTML settings page | None | Yes | Open the HTML settings page; only prompt the reason if it cannot be opened |
+| Support for HTML settings page | Yes | No | Basic form (same as before) |
+| Old version | Yes | Yes | Basic form |
+| Old version | None | Yes | Prompt "This script does not provide custom configuration" |
 
-HTML 设置页打不开的情况：未安装 Microsoft Edge WebView2 运行时、`settings_html` 路径不合法、入口文件不存在、仓库脚本的设置页目录超出限制。
+The HTML settings page cannot be opened: the Microsoft Edge WebView2 runtime is not installed, the `settings_html` path is illegal, the entry file does not exist, and the settings page directory of the warehouse script exceeds the limit.
 
-两者读写的是同一份设置值。同时提供时，请让键名和值类型一致，否则基础表单可能显示不正确：
+Both read and write the same set value. When provided at the same time, please make the key name and value type consistent, otherwise the basic form may not be displayed correctly:
 
-| `settings_ui` 类型 | HTML 设置页应保存的值 |
+| `settings_ui` Type | The value that the HTML settings page should save |
 | --- | --- |
-| `input-text` | 字符串（数字也存成字符串，或者在 `main.js` 中用 `Number()` 读取） |
-| `select` | 字符串，取值为 `options` 之一 |
-| `cascade-select` | 字符串，取值为第二级选项 |
-| `checkbox` | 布尔 |
-| `multi-checkbox` | 字符串数组，元素为 `options` 中的值（调度器运行前会删掉不在 `options` 中的值） |
+| `input-text` | String (numbers can also be saved as strings, or read with `Number()` in `main.js`) |
+| `select` | String, the value is one of `options` |
+| `cascade-select` | String, the value is the second-level option |
+| `checkbox` | Boolean |
+| `multi-checkbox` | String array, the elements are values ​​in `options` (the scheduler will delete values ​​that are not in `options` before running) |
 
-基础表单打开时会把 `settings_ui` 的默认值写入设置，HTML 设置页不会，所以页面和 `main.js` 都要处理“键不存在”的情况。
+When the basic form is opened, the default value of `settings_ui` will be written into the settings, but the HTML settings page will not, so both the page and `main.js` must handle the "key does not exist" situation.
 
-只想支持新版本时，可以在 manifest 中用 `bgi_version` 声明最低版本，低于该版本的 BetterGI 会在加载脚本时记录错误日志，提醒用户更新。
+When you only want to support a new version, you can use `bgi_version` to declare the minimum version in the manifest. BetterGI with a version lower than this will record an error log when loading the script to remind users to update.
 
-## 8. 用户在哪里打开设置
+## 8. Where does the user open the settings?
 
-| 入口 | 操作 | 说明 |
+| Entrance | Operation | Description |
 | --- | --- | --- |
-| 调度器 | 配置组中右键脚本 →“修改JS脚本自定义配置” | 每次保存立即写入配置组文件 |
-| 任务计划 | 节点的“编辑配置”→“脚本自定义设置” | 每次保存是一次可撤销的编辑 |
-| 任务计划、新一条龙 | 添加 JS 任务，在添加弹窗中确认后 | `mode` 为 `create`。关闭页面时用最后一次保存的值添加任务；一次都没保存时，BetterGI 询问用户是否仍然添加 |
+| Scheduler | Right-click the script in the configuration group → "Modify JS script custom configuration" | Write the configuration group file immediately after each save |
+| Task Schedule | Node's "Edit Configuration" → "Script Custom Settings" | Each save is an undoable edit |
+| Task plan, new one-stop | Add JS task, after confirming in the add pop-up window | `mode` is `create`. When closing the page, use the last saved value to add the task; when it is not saved even once, BetterGI asks the user whether to add it anyway |
 
-在“JS 脚本”列表页直接运行脚本时没有设置入口，设置为空。声明了设置的脚本会提示用户添加到调度器后再修改设置。
+When running the script directly on the "JS Script" list page, there is no entry set and the setting is empty. Scripts that declare settings will prompt the user to add them to the scheduler before modifying the settings.
 
-## 9. 调试
+## 9. Debugging
 
-### 9.1 在 BetterGI 中调试
+### 9.1 Debugging in BetterGI
 
-- 把脚本放在 `User/JsScript/{目录}` 中，通过调度器打开设置。页面文件每次都直接从磁盘读取，不缓存，修改后在设置窗口里按 **F5** 就能看到效果。
-- 按 **F12** 打开开发者工具，可以查看控制台、网络请求和接口返回的 `error`。
-- 从脚本仓库添加到 Pulonia 的脚本，页面来自添加时固定的版本，修改仓库中的文件不会立即生效，需要更新仓库并在任务计划中确认更新资源版本。
+- Place the script in `User/JsScript/{目录}` and open the settings via the scheduler. The page file is read directly from the disk every time without caching. After modification, you can see the effect by pressing **F5** in the settings window.
+- Press **F12** to open the developer tools, and you can view the `error` returned by the console, network requests, and interfaces.
+- For scripts added to Pulonia from the script repository, the page comes from the version that was fixed when added. Modifying the files in the repository will not take effect immediately. You need to update the repository and confirm the updated resource version in the task plan.
 
-### 9.2 在普通浏览器中调试
+### 9.2 Debugging in a normal browser
 
-可以用任意静态服务器把设置页目录作为根目录打开，再放两个模拟文件：
+You can use any static server to open the settings page directory as the root directory, and then place two simulation files:
 
 ```text
 settings/
@@ -431,9 +431,9 @@ cd MyScript/settings
 python -m http.server 8000
 ```
 
-BetterGI 不会把 `__bgi` 子目录中的文件提供给页面，这两个文件可以留在发布包里。
+BetterGI will not provide the files in the `__bgi` subdirectory to the page, and these two files can remain in the release package.
 
-静态服务器不支持 `POST`，保存会失败。可以按主机名判断是否在 BetterGI 中，在浏览器里改为打印：
+The static server does not support `POST`, and the save will fail. You can determine whether it is in BetterGI by the host name, and change it to print in the browser:
 
 ```js
 const inBetterGI = location.hostname.endsWith(".bettergi.local");
@@ -443,39 +443,39 @@ if (!inBetterGI) {
 }
 ```
 
-## 10. 发布前检查
+## 10. Pre-release inspection
 
-- [ ] `settings_html` 指向子目录中的入口，例如 `settings/index.html`
-- [ ] 所有脚本、样式、图片、字体都在设置页目录内，没有引用 CDN 或在线资源
-- [ ] 设置页目录不超过 500 个文件、20 MB，单个文件不超过 10 MB
-- [ ] 保存时以读取到的设置为基础修改，提交完整对象
-- [ ] 页面和 `main.js` 都处理了键不存在的情况
-- [ ] 列表和结构化数据存成 JSON 字符串
-- [ ] 保存失败时把 `error` 显示给用户；页面上能看出是否已保存
-- [ ] 关闭窗口使用 `POST /__bgi/close`
-- [ ] 在深色、浅色主题和较小的窗口尺寸下检查过布局
-- [ ] 需要兼容旧版本时同时提供 `settings_ui`，键名和类型一致
-- [ ] 在调度器和任务计划中各打开、保存一次，并实际运行脚本确认读到的值
+- [ ] `settings_html` points to the entry in the subdirectory, such as `settings/index.html`
+- [ ] All scripts, styles, images, and fonts are in the settings page directory, without referencing CDN or online resources.
+- [ ] The setting page directory should not exceed 500 files and 20 MB, and a single file should not exceed 10 MB.
+- [ ] Modify based on the read settings when saving, and submit the complete object
+- Both [ ] page and `main.js` handle the case where the key does not exist
+- [ ] Save lists and structured data as JSON strings
+- [ ] When saving fails, `error` is displayed to the user; it can be seen on the page whether it has been saved or not.
+- [ ] Close the window using `POST /__bgi/close`
+- [ ] Checked layout in dark, light themes and smaller window sizes
+- [ ] Provide `settings_ui` when compatibility with older versions is required, and the key name and type are consistent.
+- [ ] Open and save once in the scheduler and task plan, and actually run the script to confirm the read value
 
-## 11. 常见问题
+## 11. FAQ
 
-**打开设置时提示“manifest 指定的设置页不存在”。**
-检查 `settings_html` 的路径和大小写，路径相对项目根目录（`manifest.json` 所在目录），不是相对设置页目录。
+**When opening the settings, it prompts "The settings page specified by the manifest does not exist." **
+Check the path and case of `settings_html`. The path is relative to the project root directory (the directory where `manifest.json` is located), not relative to the settings page directory.
 
-**页面是空白的，或样式、图片没有加载。**
-按 F12 查看控制台。常见原因：引用了 CDN 或在线字体；文件扩展名不在 5.4 节的列表中；文件在设置页目录之外（例如入口在 `settings/`，却引用了 `../assets/a.png`）。
+**The page is blank, or the styles and images are not loaded. **
+Press F12 to view the console. Common reasons: CDN or online fonts are referenced; the file extension is not in the list in Section 5.4; the file is outside the settings page directory (for example, the entry is in `settings/`, but `../assets/a.png` is referenced).
 
-**保存返回 400。**
-请求体必须是 JSON 对象。检查是否用了 `JSON.stringify`，是否提交了数组或字符串，是否用 `<form>` 直接提交。
+**Save returns 400. **
+The request body must be a JSON object. Check whether `JSON.stringify` is used, whether an array or string is submitted, whether `<form>` is used to submit directly.
 
-**保存成功了，但脚本读到的还是旧值。**
-确认运行的是同一个配置组或同一个任务中的脚本；脚本运行期间保存的值下次运行才生效；键名是否与 `main.js` 中一致。
+**The save was successful, but the script still read the old value. **
+Confirm that you are running the script in the same configuration group or the same task; the value saved during the script running will not take effect until the next time it is run; whether the key name is consistent with `main.js`.
 
-**`window.close()` 没反应。**
-页面跳转过之后浏览器会忽略 `window.close()`，改用 `POST /__bgi/close`。
+**`window.close()` No response. **
+After the page jumps, the browser will ignore `window.close()` and use `POST /__bgi/close` instead.
 
-**保存后有些设置不见了。**
-保存是整体替换。提交前请以 `GET /__bgi/settings` 读到的对象为基础修改，而不是只提交页面上展示的字段。
+**Some settings are missing after saving. **
+Saving is a total replacement. Before submitting, please modify based on the object read by `GET /__bgi/settings` instead of only submitting the fields displayed on the page.
 
-**能不能在设置页里请求网络数据，例如在线读取活动列表？**
-目前不能，设置页禁止访问外网。可以把数据随脚本一起发布，或者由 `main.js` 在运行时获取。
+**Can I request network data in the settings page, such as reading the activity list online? **
+Not currently, the settings page prohibits access to external networks. Data can be published with the script or retrieved by `main.js` at runtime.

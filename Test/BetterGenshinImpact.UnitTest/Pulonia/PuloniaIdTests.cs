@@ -4,12 +4,12 @@ using BetterGenshinImpact.Pulonia.Services;
 namespace BetterGenshinImpact.UnitTest.Pulonia;
 
 /// <summary>
-/// Pulonia 持久化实体短 ID 的格式、唯一性和兼容性回归测试。
+/// Format, uniqueness and compatibility regression testing of Pulonia persistent entity short IDs.
 /// </summary>
 public sealed class PuloniaIdTests
 {
     /// <summary>
-    /// 各实体使用明确的类型前缀和固定长度小写 Base32 随机部分。
+    /// Each entity uses an explicit type prefix and a fixed-length lowercase Base32 random part.
     /// </summary>
     [Fact]
     public void NewIds_UseTypedBase32Format()
@@ -23,7 +23,7 @@ public sealed class PuloniaIdTests
     }
 
     /// <summary>
-    /// 运行 ID 带本地时间便于在历史目录中辨认，展开节点 ID 由相对路径确定性派生且忽略大小写。
+    /// The run ID has the local time for easy identification in the history directory, and the expanded node ID is deterministically derived from the relative path and ignores case.
     /// </summary>
     [Fact]
     public void RunAndResourceIds_AreReadableAndDeterministic()
@@ -41,7 +41,7 @@ public sealed class PuloniaIdTests
     }
 
     /// <summary>
-    /// 连续生成的短 ID 不重复，并且能够通过现有通用 ID 校验。
+    /// Continuously generated short IDs do not repeat and can pass existing universal ID verification.
     /// </summary>
     [Fact]
     public void NewIds_AreUniqueAndPassValidation()
@@ -53,7 +53,7 @@ public sealed class PuloniaIdTests
     }
 
     /// <summary>
-    /// 新建模型和复制操作都使用对应实体类型的短 ID；ID 上限为 32 位，避免成为路径中的长段。
+    /// Both new models and copy operations use the short ID of the corresponding entity type; the upper limit of the ID is 32 bits to avoid becoming a long segment in the path.
     /// </summary>
     [Fact]
     public void ModelsAndCopies_UseTypedIdsAndLimitLength()
@@ -82,7 +82,7 @@ public sealed class PuloniaIdTests
     }
 
     /// <summary>
-    /// 递归枚举任务树，覆盖复制后的全部节点身份。
+    /// Recursively enumerate the task tree, covering all node identities after copying.
     /// </summary>
     private static IEnumerable<PuloniaTask> EnumerateTasks(PuloniaTask task)
     {

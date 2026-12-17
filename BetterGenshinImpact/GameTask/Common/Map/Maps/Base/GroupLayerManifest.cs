@@ -4,95 +4,95 @@ using Newtonsoft.Json;
 namespace BetterGenshinImpact.GameTask.Common.Map.Maps.Base;
 
 /// <summary>
-/// 分组分层地图清单。
-/// 当前数据来源是 <c>layers_sift.json</c>，类型名称不与具体匹配算法绑定，便于后续复用到其他匹配方式。
+/// Grouped hierarchical map list.
+/// The current data source is <c>layers_sift.json</c>. The type name is not bound to the specific matching algorithm, which facilitates subsequent reuse to other matching methods.
 /// </summary>
 internal sealed class GroupLayerManifest
 {
-    /// <summary>主程序支持的清单版本。</summary>
+    /// <summary>The manifest version supported by the main program. </summary>
     public const int SupportedFormatVersion = 6;
 
-    /// <summary>清单版本。</summary>
+    /// <summary>Manifest version. </summary>
     [JsonProperty("formatVersion")]
     public int FormatVersion { get; set; }
 
-    /// <summary>清单所属的地图类型。</summary>
+    /// <summary>The map type to which the list belongs. </summary>
     [JsonProperty("mapType")]
     public string MapType { get; set; } = string.Empty;
 
-    /// <summary>清单使用的参考底图宽度。</summary>
+    /// <summary>The width of the underlay used by the manifest. </summary>
     [JsonProperty("referenceWidth")]
     public int ReferenceWidth { get; set; }
 
-    /// <summary>清单使用的参考底图高度。</summary>
+    /// <summary>Height of the underlay used by the manifest. </summary>
     [JsonProperty("referenceHeight")]
     public int ReferenceHeight { get; set; }
 
-    /// <summary>清单内的所有分组分层片段。</summary>
+    /// <summary>All grouped hierarchical fragments in the list. </summary>
     [JsonProperty("fragments")]
     public List<GroupLayerFragmentManifest> Fragments { get; set; } = [];
 }
 
-/// <summary>单个分组分层片段的清单数据。坐标均为参考底图像素。</summary>
+/// <summary>Inventory data for a single grouped hierarchical fragment. The coordinates are all reference base image pixels. </summary>
 internal sealed class GroupLayerFragmentManifest
 {
-    /// <summary>片段的稳定唯一标识，也是当前资源文件的名称前缀。</summary>
+    /// <summary>The stable and unique identifier of the fragment, which is also the name prefix of the current resource file. </summary>
     [JsonProperty("id")]
     public string Id { get; set; } = string.Empty;
 
-    /// <summary>片段所属的分层区域标识。</summary>
+    /// <summary>The hierarchical area identifier to which the fragment belongs. </summary>
     [JsonProperty("groupId")]
     public string GroupId { get; set; } = string.Empty;
 
-    /// <summary>用于日志和诊断的可读名称。</summary>
+    /// <summary> Human-readable name used for logging and diagnostics. </summary>
     [JsonProperty("name")]
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>片段对应的楼层编号。</summary>
+    /// The floor number corresponding to the <summary> segment. </summary>
     [JsonProperty("floor")]
     public int Floor { get; set; }
 
-    /// <summary>片段裁剪范围的左上角 X 坐标。</summary>
+    /// <summary>The X coordinate of the upper left corner of the clipping range. </summary>
     [JsonProperty("cropX")]
     public int CropX { get; set; }
 
-    /// <summary>片段裁剪范围的左上角 Y 坐标。</summary>
+    /// <summary>The Y coordinate of the upper left corner of the clipping range. </summary>
     [JsonProperty("cropY")]
     public int CropY { get; set; }
 
-    /// <summary>片段裁剪范围的宽度。</summary>
+    /// <summary>The width of the clipping range. </summary>
     [JsonProperty("cropWidth")]
     public int CropWidth { get; set; }
 
-    /// <summary>片段裁剪范围的高度。</summary>
+    /// <summary>The height of the clipping range. </summary>
     [JsonProperty("cropHeight")]
     public int CropHeight { get; set; }
 
-    /// <summary>当前楼层实际高亮范围的左上角 X 坐标。</summary>
+    /// <summary>The X coordinate of the upper left corner of the actual highlighted range of the current floor. </summary>
     [JsonProperty("highlightX")]
     public int HighlightX { get; set; }
 
-    /// <summary>当前楼层实际高亮范围的左上角 Y 坐标。</summary>
+    /// <summary>The Y coordinate of the upper left corner of the actual highlighted range of the current floor. </summary>
     [JsonProperty("highlightY")]
     public int HighlightY { get; set; }
 
-    /// <summary>当前楼层实际高亮范围的宽度。</summary>
+    /// <summary>The width of the actual highlighted range of the current floor. </summary>
     [JsonProperty("highlightWidth")]
     public int HighlightWidth { get; set; }
 
-    /// <summary>当前楼层实际高亮范围的高度。</summary>
+    /// <summary>The height of the actual highlighted range of the current floor. </summary>
     [JsonProperty("highlightHeight")]
     public int HighlightHeight { get; set; }
 
-    /// <summary>当前特征资源中记录的特征点数量。</summary>
+    /// <summary>The number of feature points recorded in the current feature resource. </summary>
     [JsonProperty("featureCount")]
     public int FeatureCount { get; set; }
 
-    /// <summary>关键点文件相对于清单目录的路径。</summary>
+    /// <summary>The path to the keypoint file relative to the manifest directory. </summary>
     [JsonProperty("keyPointFile")]
     public string KeyPointFile { get; set; } = string.Empty;
 
-    /// <summary>特征描述文件相对于清单目录的路径。</summary>
+    /// <summary>The path to the feature description file relative to the manifest directory. </summary>
     [JsonProperty("descriptorFile")]
     public string DescriptorFile { get; set; } = string.Empty;
 }

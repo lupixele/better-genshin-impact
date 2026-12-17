@@ -1,166 +1,166 @@
-# Pulonia：结果、路线 CD 与存储
+#Pulonia: results, route CD & storage
 
-[返回总览](README.md) · [用户故事](requirements.md) · [路线图](roadmap.md)
+[Back to Overview](README.md) · [User Stories](requirements.md) · [Roadmap](roadmap.md)
 
-明确什么时候算完成、什么时候可以重做，以及如何用 JSON 文件保存一致的运行状态和账户进度。2026-10-24 并入原 `collection-cooldown.md`（原文与路线返回值改造的影响评估见[归档](archive/collection-cooldown.md)），按当前代码核对；文件级路线 CD 一节于 2026-10-28 按改造后的代码重写。不引入 Quartz、SQLite 或 ORM。
+Know when you are done, when you can redo it, and how to use JSON files to save consistent running status and account progress. Incorporated into the original `collection-cooldown.md` on 2026-10-24 (see [ARCHIVE](archive/collection-cooldown.md) for the original text and the impact assessment of the route return value transformation), and checked according to the current code; the file-level route CD section was rewritten according to the modified code on 2026-10-28. No Quartz, SQLite or ORM introduced.
 
-实施状态：按[实例、账户与路线 CD 统筹设计](../instance-account-model.md)改写，代码已于 2026-11-01 实施，待用户验收，见[统筹设计第 15 节](../instance-account-model.md#15-实施记录)。代码中的类型和字段已改为新名，新旧名对照见[统筹设计 5.7](../instance-account-model.md#57-命名与代码对照)。
+Implementation status: Rewritten according to [Instance, Account and Route CD Overall Design](../instance-account-model.md), the code has been implemented on 2026-11-01, pending user acceptance, see [Overall Design Section 15](../instance-account-model.md#15-实施记录). The types and fields in the code have been changed to new names. For a comparison of the old and new names, see [Overall Design 5.7](../instance-account-model.md#57-命名与代码对照).
 
-## 三个问题分别回答
+## Answer three questions separately
 
-| 问题 | 由谁处理 | 示例 |
+| Question | Who handles it | Example |
 | --- | --- | --- |
-| 什么时候发起？ | 触发器 `PuloniaTaskTrigger` | 每天 04:00 |
-| 现在能不能开始？ | 请求准入与节点开关 | 触发器仍启用、未超过截止时间、节点已启用 |
-| 这个资源现在能不能再做？ | 路线 CD 与完成记录 | 这份路线文件距运行账户上次完成还没到刷新时间 |
+| When will it be launched? | Trigger `PuloniaTaskTrigger` | Every day 04:00 |
+| Can we start now? | Requesting admission and node switching | Trigger still enabled, deadline not exceeded, node enabled |
+| Can this resource be used again now? | Route CD and completion record | This route file has not yet been refreshed since the last completion of the running account |
 
-“每周跑一次”是执行偏好，“某奖励每周只能领一次”是游戏事实，两者分开处理。
+"Run once a week" is an execution preference, and "a certain reward can only be received once a week" is a game fact, and the two are handled separately.
 
-## 完成合同
+## Complete the contract
 
-执行器返回 `PuloniaTaskOutcome`，完成程度 `Kind` 为 Succeeded、ExecutedUnverified、PartiallySucceeded、Failed、Cancelled、Skipped、NeedsAttention，另带消息、结构化数据、证据和机器可读原因码 `ReasonCode`（如“树脂不足，未执行挑战”）。Succeeded 与 ExecutedUnverified 都让节点记为成功，但只有 Succeeded 能写入完成记录、产生路线 CD，续跑时也只有 Succeeded 的节点视为已完成。
+The executor returns `PuloniaTaskOutcome` with a completion level `Kind` of Succeeded, ExecutedUnverified, PartiallySucceeded, Failed, Cancelled, Skipped, NeedsAttention, with a message, structured data, evidence, and a machine-readable reason code `ReasonCode` (e.g., "Insufficient resin, challenge not executed"). Both Succeeded and ExecutedUnverified allow nodes to be recorded as successful, but only Succeeded can write completion records and generate route CDs, and only Succeeded nodes are considered completed when running continues.
 
-| 场景 | 可以确认什么 | 处理 |
+| Scenario | What can be confirmed | Processing |
 | --- | --- | --- |
-| Shell 退出码为 0 | 进程按约定成功 | 节点成功，不推出任何游戏资源完成 |
-| 地图追踪整份文件执行成功 | 路线执行完毕 | 按文件估算采集完成，写入运行账户的完成记录 |
-| 地图追踪中途放弃、重试耗尽、取消、超时 | 文件未完整执行 | 不写完成记录，下次可整份重跑 |
-| 旧 JS、键鼠录制正常返回 | 脚本执行结束 | 默认“已执行、未核验”，不写完成记录 |
-| 独立任务返回结构化结果 | 按任务各自的结果合同 | 首领讨伐的累计领奖次数由编排层按运行账户单独记录，见[配置类数据](#配置类数据) |
+| Shell exit code is 0 | The process is successful as agreed | The node is successful and is completed without launching any game resources |
+| The map traces the entire file and is executed successfully | The route is executed | The estimated collection according to the file is completed and written to the completion record of the running account |
+| Map tracking is abandoned midway, retries are exhausted, canceled, and timed out | The file is not fully executed | No completion record is written, and the entire copy can be rerun next time |
+| Old JS, keyboard and mouse recording returns normally | Script execution ends | Default is "executed, not verified", no completion record is written |
+| Independent tasks return structured results | Result contracts based on tasks | The cumulative number of rewards received from the leader crusade is recorded separately by the orchestration layer by running account, see [Configuration Class Data](#配置类数据) |
 
-通用的完成事件报告、额度规则、执行前操作意图和未决操作已于 2026-10-24 删除：唯一的声明方是示例任务，生产能力从未使用。其他能力需要次数或周期限制时，按各自的完成证据单独实现，不预设统一框架。设计这类规则时仍要区分滚动 CD、按服务器日历的周期额度和开放日；时间统一存 UTC，周期边界按服务器时区计算。
+Generic completion event reporting, credit rules, pre-execution action intent, and pending actions were removed on 2026-10-24: the only declaring party was the example task, and the production capacity was never used. When other abilities require frequency or period restrictions, they will be implemented individually based on their respective completion evidence, and no unified framework will be preset. When designing such rules, it is still necessary to distinguish between rolling CD, period quota and open days according to the server calendar; the time is stored in UTC, and the period boundary is calculated according to the server time zone.
 
-### 防止重复执行与崩溃后的误判
+### Prevent repeated execution and misjudgment after crash
 
-1. 路线 CD 在执行前判定，不预先写入占用。整份文件成功后按固定顺序写入，两步都落盘后才继续：
-   1. 先写完成记录：在 `.writer.lock` 内读改写运行账户的 `route-completions.json`，耐久替换。
-   2. 再写节点结果和本次完成的路线：写入本实例的 `state.json`。
-2. 同一运行、同一节点、同一次尝试重复写入完成记录时幂等，按 `run_id`、`task_address`、`attempt` 判断。
-3. 崩溃发生在完成记录写入前，按未成功处理，可重跑整份文件。完成记录写入后、节点结果写入前崩溃时，完成记录已经存在，运行在重启后转为“已中断”；续跑或下次运行时，这份路线按 CD 跳过，不会重复执行。
-4. 程序崩溃后，遗留的活动运行在启动时转为“已中断”，不当作从未执行；关键状态写盘失败时（包括完成记录写入失败）熔断，停止本实例的自动运行并让运行进入待处理，不把采集成功当作普通失败自动重试。
+1. The route CD is determined before execution and is not pre-written and occupied. After the entire file is successfully written in a fixed order, continue after both steps are completed:
+   1. Write the completion record first: read and rewrite the running account’s `route-completions.json` within `.writer.lock`, and replace it permanently.
+   2. Write the node results and the route completed this time: write `state.json` in this instance.
+2. When the same run, the same node, and the same attempt are repeated to write the completion record, it is idempotent and judged according to `run_id`, `task_address`, and `attempt`.
+3. The crash occurs before the completion of record writing. If it is not processed successfully, the entire file can be rerun. When a crash occurs after the completion record is written but before the node results are written, the completion record already exists, and the run becomes "interrupted" after restarting; when continuing or running the next time, this route will be skipped according to CD and will not be executed repeatedly.
+4. After the program crashes, the remaining activity runs will be changed to "interrupted" at startup and will not be regarded as never executed; when the critical status disk writing fails (including the failure to complete the record writing), the circuit breaker will stop the automatic running of this instance and let the operation enter pending processing. Successful collection will not be treated as an ordinary failure and automatically retried.
 
-完成记录在账户目录，节点结果在实例运行状态，两者不能在一次文件替换里提交，所以顺序固定为先完成记录、后节点结果。游戏操作与本地文件同样无法同时提交，因此不承诺任意任务严格只执行一次，只通过“成功后立即落盘”和中断态缩小重复窗口。遇到 CD 默认跳过当前节点并继续后续任务，不原地等待。
+The completion record is in the account directory, and the node results are in the instance running state. The two cannot be submitted in one file replacement, so the order is fixed to complete the record first, then the node results. Game operations and local files cannot be submitted at the same time, so we do not promise to execute any task strictly once. We only reduce the repetition window through "immediately after success" and interrupt state. When CD is encountered, the current node will be skipped by default and continue with subsequent tasks without waiting in place.
 
-## 文件级路线 CD
+## File level route CD
 
-当前唯一的执行前资源限制（US-03），界面称“路线 CD”（2026-10-28 前称“采集 CD”），代码称 route cooldown。路线 CD 不单独存储，由两部分推算：刷新规则属于计划设置，运行时固定进快照；完成记录属于运行账户的进度。适用于 Pulonia 地图追踪节点，包括目录展开、计划引用、定时、手动和续跑入口；旧配置组和 JS 内部的路线调用不接入。2026-10-28 按[路线 CD 提案](proposals/cooldown-visibility.md)改造，规则表、模式、状态与原因码按改造后的代码核对。
+Currently the only pre-execution resource limit (US-03), the interface is called "route CD" (formerly "acquisition CD" on 2026-10-28), and the code is called route cooldown. The route CD is not stored separately and is calculated from two parts: the refresh rules belong to the plan settings and are fixed into the snapshot during runtime; the completion record belongs to the progress of the running account. Applicable to Pulonia map tracking nodes, including directory expansion, plan reference, scheduled, manual and continuation entries; old configuration groups and route calls within JS are not connected. 2026-10-28 Modified according to [Route CD proposal](proposals/cooldown-visibility.md), and the rule table, mode, status and reason code are checked according to the modified code.
 
-### 成功的定义
+### Definition of success
 
-以一份地图追踪 JSON 为最小单位：全部路径段完整执行成功，才以文件结束时间估算“该文件的采集已完成”。不核验实际拾取，也不保存文件内的部分成功。
+Taking a map tracking JSON as the minimum unit: only when all path segments are successfully executed can the "collection of this file has been completed" be estimated based on the file end time. Does not verify actual pickup, nor save partial success within the file.
 
-`Pathing()` 返回每次调用独立的不可变对象 `PathingResult`：
+`Pathing()` returns an immutable object `PathingResult` that is independent for each call:
 
-| 字段 | 内容 |
+| Field | Content |
 | --- | --- |
-| `IsSuccess` | 整份文件成功执行为 true；任一路径段提前退出或重试耗尽为 false |
-| `SuccessFightCount` | 本次执行已确认的成功战斗次数，不是击杀数；每次重新统计 |
-| `ErrorMessage` | 空路线、准备失败、提前结束或重试耗尽等已知原因；成功时为空 |
-| `ReviveCount` | 预留，当前为 null；只有已统计且无复活时才为 0 |
-| `CollectedItems` | 预留的拾取明细，当前为 null；已统计但无拾取时才是空集合 |
+| `IsSuccess` | True if the entire file is successfully executed; false if any path segment exits early or exhausts retries |
+| `SuccessFightCount` | The number of confirmed successful battles in this execution, not the number of kills; re-counted each time |
+| `ErrorMessage` | Known reasons such as empty route, preparation failure, early end, or exhausted retries; empty on success |
+| `ReviveCount` | Reserved, currently null; 0 only if counted and without resurrection |
+| `CollectedItems` | Reserved picking details, currently null; it is an empty set when statistics have been collected but no pickings have been made |
 
-未统计的字段显示为“未统计”，不冒充 0。结果对象随节点结果序列化进运行记录；宿主只根据明确成功的完成状态写入完成记录。旧历史中的 `success_end`、`fully_executed` 只保留展示，不参与判定。
+Uncounted fields are displayed as "Uncounted" and do not pretend to be 0. The result object is serialized into the run record along with the node results; the host only writes the completion record based on an explicit successful completion status. `success_end` and `fully_executed` in the old history are only kept for display and do not participate in the judgment.
 
-### 身份与规则
+### Identity and Rules
 
-- **路线身份**：仓库路线为 `repository:<仓库 ID>/<小写相对路径>`；本地路线为 `local:<小写规范化绝对路径>`。身份不含计划、节点、版本或内容哈希。
-- 同一账户的同一路线跨计划、跨实例共享 CD，内容更新后保留 CD；移动、重命名或复制到新位置视为新路线。不同路线的点位重叠不去重。
-- **材料规则**：从文件所在目录向上，精确匹配最近的材料名、别名或类别目录名，最近一级命中即停止。规则表集中在 `PuloniaRouteRefreshRuleCatalog`（来源为[采集物刷新文档](../../technical/genshin-collectable-respawn.md)，不在运行时解析 Markdown）：
+- **Route Identity**: Warehouse route is `repository:<仓库 ID>/<小写相对路径>`; local route is `local:<小写规范化绝对路径>`. Identities do not contain plans, nodes, versions, or content hashes.
+- The same route of the same account shares the CD across plans and instances, and the CD is retained after the content is updated; moving, renaming or copying to a new location is considered a new route. Overlapping points on different routes will not be duplicated.
+- **Material Rules**: From the directory where the file is located upwards, accurately match the latest material name, alias or category directory name, and stop when the latest level hit is hit. Rule table centered at `PuloniaRouteRefreshRuleCatalog` (source is [Collection Refresh Document](../../technical/genshin-collectable-respawn.md), Markdown is not parsed at runtime):
 
-| 类别 | 规则 |
+| Category | Rules |
 | --- | --- |
-| 特产（含石珀、夜泊石、清水玉）及明确的植物、食材、生物 | 滚动 12、24 或 46 小时，按文档分档 |
-| 钓鱼（含官方仓库目录 `提瓦特钓鱼指南`） | 滚动 72 小时 |
-| 晶核、晶蝶（参考规则）；魔物、怪物、普通怪、普通怪物、精英怪、精英怪物、地方传奇、地脉花、盗宝团 | 下一次服务器 04:00 |
-| 类别目录 `敌人与魔物`、`锄地专区` | 下一次服务器 04:00；位于材料目录之上，材料规则优先 |
-| 矿石（含官方仓库目录 `魔晶矿`） | 成功当天的服务器日期加 1、2 或 3 天的 00:00，显示“午夜保守估算” |
-| 宝箱、岩之印调查 | 一次性，成功后不再自动执行 |
-| 圣遗物、木材（含 `木材伐木点`）、摩拉盒等混合类别 | 识别为“混合类别”，不检查 CD |
-| 未匹配任何目录 | “未识别”，不检查 CD，界面单独提示 |
+| Specialty products (including stone amber, night stone, clear water jade) and specific plants, ingredients, and organisms | Rolling 12, 24 or 46 hours, divided by document |
+| Fishing (including official warehouse directory `提瓦特钓鱼指南`) | Rolling 72 hours |
+| Crystal core, crystal butterfly (refer to the rules); monsters, monsters, ordinary monsters, ordinary monsters, elite monsters, elite monsters, local legends, ground vein flowers, treasure stealing groups | Next server 04:00 |
+| Category catalog `敌人与魔物`, `锄地专区` | Next server 04:00; above material catalog, material rules take precedence |
+| Ore (including official warehouse directory `魔晶矿`) | The server date on the successful day plus 00:00 of 1, 2 or 3 days, showing "Midnight Conservative Estimate" |
+| Treasure chest and rock seal investigation | One-time, no longer automatically executed after success |
+| Mixed categories such as holy relics, wood (including `木材伐木点`), Mora boxes, etc. | Recognized as "mixed categories", CDs are not checked |
+| No directory is matched | "Not recognized", the CD is not checked, and the interface prompts alone |
 
 不确定的数据在规则说明中标为参考规则。不实现木材循环刷新，也不实现调查、击杀（每日 400 只）、领奖的全局额度。按官方脚本仓库提交 `d775a4b` 的 5315 个路线文件统计，自动识别覆盖 3875 个（73%）；未识别的 1440 个中 1386 个在 `食材与炼金`，需先补刷新数据。统计方法见[提案 1.1 节](proposals/cooldown-visibility.md#11-魔物路线几乎没有-cd)，单元测试用一组真实目录样本防止规则表回退。
 
-### 设置
+### set up
 
-刷新规则是计划的共享设置：`pathing` 参数 `route_cd` 是一个对象，按[有效参数解析规则](model.md#有效参数解析规则)整体参与各层覆盖，不深合并。缺省为 `{ "mode": "auto" }`。
+The refresh rule is the shared setting of the plan: `pathing` Parameter `route_cd` is an object, and [valid parameter parsing rule](model.md#有效参数解析规则) participates in the overall coverage of each layer without deep merging. The default is `{ "mode": "auto" }`.
 
-| `mode` | 字段 | 含义 |
+| `mode` | Field | Meaning |
 | --- | --- | --- |
-| `auto` | — | 按目录匹配上表；忽略 `reset_hour`、`reset_weekday`，每日边界为 `PuloniaServerTime.DayResetHour`（4 点） |
-| `disabled` | — | 不检查 CD |
-| `rolling` | `hours` | 成功时刻加固定小时数 |
-| `daily` | `reset_hour`（0—23，默认 4） | 下一个服务器游戏日开始时 |
-| `calendar_days` | `days` | 服务器时区当天日期加若干天的 00:00 |
-| `weekly` | `reset_hour`、`reset_weekday`（1 为周一，7 为周日，默认周一 4 点） | 下一个游戏日后顺延到指定星期 |
-| `once` | — | 有成功记录后不再执行 |
+| `auto` | — | Matches table above by directory; ignores `reset_hour`, `reset_weekday`, daily boundary is `PuloniaServerTime.DayResetHour` (4 points) |
+| `disabled` | — | Do not check CD |
+| `rolling` | `hours` | Success time plus fixed number of hours |
+| `daily` | `reset_hour` (0-23, default 4) | When the next server game day starts |
+| `calendar_days` | `days` | Server time zone today’s date plus a number of days 00:00 |
+| `weekly` | `reset_hour`, `reset_weekday` (1 is Monday, 7 is Sunday, default is Monday at 4 o'clock) | The next game day will be postponed to the specified week |
+| `once` | — | No longer executed after successful record |
 
-代码中模式为枚举 `PuloniaRouteRefreshMode`，参数和快照仍写上表的字符串。规则对象 `PuloniaRouteRefreshRule` 的来源为枚举 `PuloniaRouteRefreshRuleSource`（Directory、Mixed、Unmatched、Manual），快照字段 `refresh_rule` 中写中文取值（“目录自动识别”“混合类别”“未匹配规则”“手动覆盖”）。规则说明文字只由 `PuloniaRouteRefreshRule.Description` 生成。Schema 只有 `PuloniaRouteCooldown.CreateSchema` 一份，执行器和设置目录都引用它。
+The mode in the code is enumeration `PuloniaRouteRefreshMode`, and the parameters and snapshots are still written as strings in the table above. The source of the rule object `PuloniaRouteRefreshRule` is the enumeration `PuloniaRouteRefreshRuleSource` (Directory, Mixed, Unmatched, Manual), and the snapshot field `refresh_rule` has a Chinese value ("Directory Automatic Recognition", "Mixed Category", "Unmatched Rule", "Manual Override"). Rule description text is only generated by `PuloniaRouteRefreshRule.Description`. There is only one copy of Schema `PuloniaRouteCooldown.CreateSchema`, which is referenced by both the executor and the settings directory.
 
-表单只给三种选择：按材料自动识别（推荐）、不检查 CD、自定义周期；选择自定义后再选“每隔 N 小时”“每日”“每周”“日期间隔”“只执行一次”，存储格式不变。共享设置行显示规则摘要（“自动识别”“每日 04:00”“不检查”等）。
+The form only gives three options: automatic identification by material (recommended), no CD check, and custom cycle; after selecting custom, select "Every N hours", "Daily", "Weekly", "Date interval" and "Execute only once", and the storage format remains unchanged. The shared settings row shows a summary of the rules ("Automatically identify", "Daily at 04:00", "Don't check", etc.).
 
-日与周边界使用 `PuloniaServerTime.GetGameDate`（按服务器偏移减去日切小时取日期）。服务器偏移取运行账户的 `server_time_zone`（`UtcPlus8`、`Europe`、`America`），在运行开始确定运行账户时写入运行记录的 `ServerUtcOffsetMinutes`，续跑沿用原运行的偏移；不再在入队时按通用配置填写。界面上的判定取[完成记录](#完成记录)中选出的账户的服务器时区。
+Use `PuloniaServerTime.GetGameDate` for day and week (take the date by the server boundaries minus the day-cut hour). The server offset takes `server_time_zone` (`UtcPlus8`, `Europe`, `America`) of the running account, and writes `ServerUtcOffsetMinutes` in the running record when the running account is determined at the beginning of the run. The offset of the original run is used for continued runs; it is no longer filled in according to the general configuration when joining the team. The judgment on the interface is based on the server time zone of the account selected in [Complete Record](#完成记录).
 
-准备快照固定本节点的刷新规则，排队期间修改设置不影响本次运行。修改规则或关闭限制后，下一次判定从原完成时间按新规则重新计算，不改写完成记录；不检查及未识别时，完整成功仍写入完成记录。
+Prepare a snapshot to fix the refresh rules of this node. Modifying the settings during queuing will not affect this run. After modifying the rules or turning off restrictions, the next judgment will be recalculated from the original completion time according to the new rules, and the completion record will not be rewritten; when it is not checked or recognized, complete success will still be written into the completion record.
 
-### 状态与判定
+### Status and Judgment
 
-唯一的判定函数是 `PuloniaRouteCooldown.GetStatus(rule, latestCompletion, now, serverOffset)`，运行判定、运行预览、任务树标记、路线 CD 总览和 CD 表单都调用它。运行时只读运行账户的完成记录；地图追踪节点需要游戏，所以含地图追踪节点的运行一定有运行账户。
+The only decision function is `PuloniaRouteCooldown.GetStatus(rule, latestCompletion, now, serverOffset)`, which is called by run decisions, run previews, task tree markers, route CD overviews, and CD forms. At runtime, only the completion record of the running account is read; the map tracking node requires the game, so the operation of the map tracking node must have a running account.
 
-| 状态 `PuloniaRouteCooldownState` | 条件 | 本次运行 |
+| Status `PuloniaRouteCooldownState` | Conditions | This run |
 | --- | --- | --- |
-| Ready（可执行） | 没有完成记录，或已到下次可执行时间 | 执行 |
-| CoolingDown（CD 中） | 有记录，未到按当前规则重算的下次可执行时间 | 跳过，原因码 `pathing.cooldown_active` |
-| Completed（已完成） | 一次性规则且有记录 | 跳过，原因码 `pathing.cooldown_completed` |
-| Unmatched（未识别） | 自动识别没有命中 | 执行 |
-| NotChecked（不检查） | 用户关闭或混合类别 | 执行 |
+| Ready (executable) | No completion record, or the next execution time has arrived | Execute |
+| CoolingDown (in CD) | There is a record, but the next execution time recalculated according to the current rules has not yet arrived | Skip, reason code `pathing.cooldown_active` |
+| Completed | One-time rule and documented | Skip, reason code `pathing.cooldown_completed` |
+| Unmatched (unrecognized) | Automatic recognition did not hit | Execute |
+| NotChecked | User closed or mixed categories | Execute |
 
-跳过的节点结果为 Skipped，带上述原因码与 `route_*` 数据，消息形如“已跳过：仍在 CD，10-30 04:00 后可执行（落落莓 · 成功后 46 小时）”；同时更新运行的当前节点与消息（只在内存）。运行汇总按原因码把“路线 CD 跳过 N”与其他跳过分开。界面时间一律按本机时间显示；结果数据中的时间仍存 UTC ISO 字符串。成功后的下次可执行时间只计算一次，写入节点结果；完成记录不保存它，判定时按当前规则重新计算。
+The result of the skipped node is Skipped, with the above reason code and `route_*` data, and the message is in the form of "Skipped: Still on CD, executable after 10-30 04:00 (Luoluoberry · 46 hours after success)"; at the same time, the current node running and the message are updated (only in memory). The run summary separates "Route CD Skip N" from other skips by reason code. The interface time is always displayed according to the local time; the time in the result data still contains UTC ISO string. The next executable time after success is only calculated once and the node result is written; the completion record is not saved and is recalculated according to the current rules when judging.
 
-### 按账户存放
+### Deposit by account
 
-完成记录直接按账户存放在 `accounts/<账户 ID>/route-completions.json`，不再有作用域键，也没有资源键、事件键和周期键。
+The completed record is stored directly in `accounts/<账户 ID>/route-completions.json` according to the account. There is no scope key, nor resource key, event key and cycle key.
 
-- 写入和运行判定都使用运行账户：跟随当前账户的运行为实例当前账户，指定账户的运行为计划指定的账户。运行账户在运行开始时确定，规则见[多账户](accounts.md)。
-- 同一账户的完成记录被所有计划、所有实例共用：同一账户今天在主实例跑、明天在云原神跑，用的是同一份记录。不同账户的记录互不影响。
-- 记录内用[路线身份](#身份与规则)区分路线，身份规则不变。
+- Both writing and running decisions use the running account: running following the current account is the current account of the instance, and running under the specified account is the account specified by the plan. The running account is determined at the beginning of the run. See [Multiple Accounts](accounts.md) for the rules.
+- The completion record of the same account is shared by all plans and all instances: the same account is used to run on the main instance today and Yunyuanshen tomorrow, and the same record is used. The records of different accounts do not affect each other.
+- Use [route identity](#身份与规则) to distinguish routes in the record, and the identity rules remain unchanged.
 
-### 完成记录
+### Complete record
 
-完成记录说明某个账户最近一次完整执行成功某份路线的时间，存在 `User/Pulonia/accounts/<账户 ID>/route-completions.json`：文件含 `schema_version`（1）和 `completions` 列表，每条字段如下。
+The completion record indicates the last time an account successfully executed a certain route. It exists in `User/Pulonia/accounts/<账户 ID>/route-completions.json`: The file contains `schema_version`(1) and `completions` lists. Each field is as follows.
 
-| 字段 | 内容 |
+| Field | Content |
 | --- | --- |
-| `route` | 路线身份 |
-| `completed_at` | 完成时间，UTC |
-| `run_id` | 运行 ID |
-| `task_address` | 节点地址 |
-| `attempt` | 尝试次数 |
-| `instance` | 执行实例键，如 `primary`、`webview:小号a` |
-| `rule` | 记录时的刷新规则（如模式、小时数、材料、来源），只用于在总览里显示“记录时规则”；判定时使用当前规则 |
+| `route` | Route Identity |
+| `completed_at` | Completion time, UTC |
+| `run_id` | Run ID |
+| `task_address` | Node address |
+| `attempt` | Number of attempts |
+| `instance` | Execution instance keys, such as `primary`, `webview:小号a` |
+| `rule` | The refresh rules (such as mode, hours, materials, sources) during recording are only used to display the "recording rules" in the overview; the current rules are used when making judgments |
 
-- 每个账户的每份路线只保留**最新一条**：成功时替换旧条目，判定也只看最新一条。
-- 每次成功的明细保存在对应运行历史的“本次完成的路线”`route_completions` 中，与完成记录同一结构。完成记录不承担历史职责。
-- 不检查和未识别的路线成功后同样写入。完成记录没有过期清理，每个账户最多 10 万条。
-- 与账本条目相比，去掉了 `scope_key`、`effect_key`、`event_key`、`window_key`、`units`、`next_eligible_at`（D19 随之完成）。
-- **读取**：`IPuloniaAccountService.ListRouteCompletionsAsync(accountId)`。各实例按文件修改时间缓存账户进度，在运行开始时、地图追踪节点判定 CD 前、页面每分钟刷新时比较修改时间，有变化才重新读取。读写不经过 IPC。
-- **清除记录**：`IPuloniaAccountService.ClearRouteCompletionsAsync(accountId, routes)` 在 `.writer.lock` 内读改写，删除指定路线的完成记录，不会覆盖其他实例刚写入的记录。任一实例的界面都可以清除；运行历史中本次完成的路线不变；不能撤销。“标记为已采集”不提供（D18）。
-- **账户进度变化通知**：新完成记录落盘或清除记录后，本进程立即触发 `AccountProgressChanged`，界面据此重新读取，不在每次 `RunChanged` 时重建。其他实例的写入靠修改时间比较发现，页面最多延迟 1 分钟显示。
-- **运行预览**：`IPuloniaTaskService.PreviewAsync` 与提交共用 `PrepareRunAsync` 准备快照（只读打开已保留归档），不写 `state.json`、不入队；按执行顺序对每个叶子调用 `GetStatus`，并预测“与前面同一路线，前一项成功后跳过”。
+- Only the **latest one** is retained for each route of each account: when successful, the old entry is replaced, and only the latest one is judged.
+- The details of each success are saved in the "This Completed Route" `route_completions` corresponding to the running history, which is the same structure as the completion record. Completion of records does not assume historical responsibility.
+- Unchecked and unrecognized routes are also written after success. Completed records are cleared without expiration, with a maximum of 100,000 records per account.
+- Compared to the ledger entries, `scope_key`, `effect_key`, `event_key`, `window_key`, `units`, `next_eligible_at` are removed (D19 is completed accordingly).
+- **Read**: `IPuloniaAccountService.ListRouteCompletionsAsync(accountId)`. Each instance caches the account progress according to the file modification time. The modification time is compared at the beginning of the run, before the map tracking node determines CD, and when the page is refreshed every minute, and is read again only if there are changes. Reading and writing do not go through IPC.
+- **Clear Record**: `IPuloniaAccountService.ClearRouteCompletionsAsync(accountId, routes)` Read and modify within `.writer.lock`, delete the completion record of the specified route, and will not overwrite the records just written by other instances. The interface of any instance can be cleared; the route completed this time in the running history remains unchanged; it cannot be undone. "Mark as captured" is not available (D18).
+- **Account progress change notification**: After the newly completed record is placed or the record is cleared, this process will trigger `AccountProgressChanged` immediately, and the interface will be re-read accordingly and will not be rebuilt every time `RunChanged`. The writing of other instances is found by comparing the modification time, and the page is displayed with a delay of up to 1 minute.
+- **Run Preview**: `IPuloniaTaskService.PreviewAsync` Shared with commit `PrepareRunAsync` Prepare snapshot (read-only open reserved archive), do not write `state.json`, do not enqueue; call `GetStatus` for each leaf in execution order, and predict "same route as before, skip after previous item succeeds".
 
-运行预览、任务树 CD 标记和路线 CD 表单按下表选择账户，日切时区取该账户的服务器时区：
+Run the preview, task tree CD mark and route CD form to select the account according to the following table, and the time zone is the server time zone of the account:
 
-| 计划的运行账户设置 | 显示的账户 |
+| Scheduled running account settings | Displayed accounts |
 | --- | --- |
-| 指定账户 | 该账户 |
-| 跟随当前账户 | 本实例当前账户 |
+| Designated account | This account |
+| Follow the current account | The current account of this instance |
 
-账户目录有多个账户时，页面顶部显示“CD 按账户：乙 ▾”，可以临时切换查看其他账户。这个选择只影响本页面的显示，不修改计划和实例设置。实际运行以运行开始时确定的运行账户为准。
+When there are multiple accounts in the account directory, "CD by account: B ▾" is displayed at the top of the page, and you can temporarily switch to view other accounts. This selection only affects the display of this page and does not modify the plan and instance settings. The actual operation is subject to the running account determined at the beginning of the operation.
 
-界面呈现见[界面 · 路线 CD](user-interface.md#路线-cd)。
+See [Interface · Route CD](user-interface.md#路线-cd) for interface presentation.
 
-## 存储
+## Storage
 
-### 文件组织
+### File organization
 
 ```text
 User/Pulonia/
@@ -184,69 +184,69 @@ User/Pulonia/
 └─ ScriptResources/                 仓库注册、保留归档、预览与 JS 工作目录
 ```
 
-实例目录名：主实例为 `primary`，桌面分身为 `child_session`，云原神实例为 `webview-<小写实例名>`，见[统筹设计 6.1](../instance-account-model.md#61-实例键)。ID 与文件命名规则见[标识与磁盘路径](identifiers-and-paths.md)；`ScriptResources` 见[脚本仓库与任务资源](repository-resources.md)。
+Instance directory name: main instance is `primary`, desktop clone is `child_session`, Yuanyuanshen instance is `webview-<小写实例名>`, see [统筹设计 6.1](../instance-account-model.md#61-实例键). See [标识与磁盘路径](identifiers-and-paths.md) for ID and file naming rules; see [脚本仓库与任务资源](repository-resources.md) for `ScriptResources`.
 
-根目录不再有 `state.json`、`state.json.bak` 和 `boss-rewards/`，旧文件不转换，见[统筹设计第 11 节](../instance-account-model.md#11-迁移)。
+The root directory no longer has `state.json`, `state.json.bak` and `boss-rewards/`, and the old files are not converted, see [Overall Design Section 11](../instance-account-model.md#11-迁移).
 
-所有写入先写同目录临时文件 `~<8 位>.tmp` 并刷新到底层存储，目标已存在时用 `File.Replace` 替换（同时保留 `.bak`），首次建立时移动；读取以 `FileShare.Read | FileShare.Delete` 打开，替换期间已打开的句柄继续读旧版本。`PuloniaTaskStore` 的写入还持有 `.writer.lock`，防止多个进程交错写入。子实例会写 `User/Pulonia`，所以 `.writer.lock` 和账户目录的修订号保留（D15）。
+All writes first write to the temporary file `~<8 位>.tmp` in the same directory and flush it to the underlying storage. When the target already exists, replace it with `File.Replace` (while retaining `.bak`), and move it when it is first created; when reading, open it with `FileShare.Read | FileShare.Delete`, and the handle that has been opened during replacement continues to read the old version. The write of `PuloniaTaskStore` also holds `.writer.lock`, preventing multiple processes from interleaving writes. The child instance will write `User/Pulonia`, so `.writer.lock` and the revision number of the account directory are retained (D15).
 
-`run.lock` 与 `online.lock` 是互斥用的锁文件，分别在运行占用账户期间和实例运行期间以“允许他人读、不允许他人写”的方式打开；`run.lock` 写入实例键、运行 ID 和开始时间。进程退出时由系统释放句柄，崩溃不会留下占用。规则见[多账户](accounts.md)。
+`run.lock` and `online.lock` are mutually exclusive lock files, which are opened in the mode of "allowing others to read and not allowing others to write" during the running of the occupied account and the running of the instance; `run.lock` writes the instance key, running ID and start time. The handle is released by the system when the process exits, and a crash will not leave any occupation. See [Multiple Accounts](accounts.md) for rules.
 
-### 配置类数据
+### Configuration class data
 
-计划、设置方案、账户目录、计划顺序、折叠状态和仓库注册只需要“原子替换 + 后写者胜”。计划和账户目录另有修订号，保存旧修订时报冲突，两个页面共用同一编辑会话，这项检查成本很低。配置在运行开始前固定进快照，不同配置文件不要求同步提交。
+Planning, setting plans, account directories, planning sequences, folding states and warehouse registrations only require "atomic replacement + the last writer wins". The plan and account directories have separate revision numbers. When saving old revisions, conflicts occur. The two pages share the same editing session. This check is very cheap. The configuration is fixed into the snapshot before running, and different configuration files do not require synchronous submission.
 
-损坏的计划文件不阻断其他计划：`ListPlansWithFailuresAsync` 跳过坏文件并返回失败清单，文件保留在磁盘上。编辑会话加载时弹出提示；调度保留读取失败计划的触发游标；有计划读不出时拒绝删除账户。预设列表遇到损坏文件仍直接报错。
+Corrupted plan files do not block other plans: `ListPlansWithFailuresAsync` Skip bad files and return to failure list, files remain on disk. A prompt pops up when the editing session is loaded; the schedule retains the trigger cursor of the plan that fails to be read; and the account is refused to be deleted when the plan cannot be read. If the default list encounters a damaged file, an error will still be reported directly.
 
-以下两类数据不是配置，也不进入计划和快照，写入方式不同：
+The following two types of data are not configurations, nor do they enter plans and snapshots, and are written in different ways:
 
-- **实例设置** `instances/<实例目录名>/settings.json` 只保存实例当前账户 `current_account_id`。由该实例写入，主实例也可以修改子实例的设置，不经过 IPC；原子替换，后写者覆盖。修改立即保存，正在运行的任务不受影响，下一次运行开始时生效。
-- **账户进度** 在 `accounts/<账户 ID>/` 下：完成记录 `route-completions.json`，以及首领领奖次数 `boss-rewards.json`（键为计划 ID、节点 ID、重置批次，值为次数，按运行账户记录）。任意实例都可以写，在 `.writer.lock` 内读改写并耐久替换，不丢其他实例的更新。删除账户时一并删除它的账户进度。
+- **Instance Settings** `instances/<实例目录名>/settings.json` Only save the current account of the instance `current_account_id`. Written by this instance, the main instance can also modify the settings of the sub-instance without going through IPC; atomic replacement, overwritten by the later writer. Modifications are saved immediately, running tasks are not affected, and will take effect when the next run starts.
+- **Account Progress** Under `accounts/<账户 ID>/`: Completion record `route-completions.json`, and the number of times the leader has received rewards `boss-rewards.json` (keys are plan ID, node ID, reset batch, values ​​​​are times, recorded by running account). Any instance can be written, read, modified and replaced permanently within `.writer.lock` without losing the updates of other instances. When you delete an account, its account progress is also deleted.
 
-### 实例运行状态
+### Instance running status
 
-每个实例的运行状态存在 `User/Pulonia/instances/<实例目录名>/state.json`，是本实例队列和活动运行的唯一当前依据，格式版本 7：
+The running status of each instance exists `User/Pulonia/instances/<实例目录名>/state.json`, which is the only current basis for the queue and activity running of this instance. Format version 7:
 
-| 字段 | 内容 |
+| Field | Content |
 | --- | --- |
-| `schema_version`、`sequence` | 格式版本；每次保存递增的序列 |
-| `pending_requests` | 本实例已固定快照、尚未开始的运行记录 |
-| `active_run` | 本实例唯一的活动运行 |
-| `pending_archives` | 已结束但尚未确认写入历史的运行 |
-| `trigger_states` | 每个实例都有，只含本实例负责的定时触发器的游标，按（计划、触发器）记录，见[触发与热键](scheduling.md#游标) |
+| `schema_version`, `sequence` | Format version; incremental sequence saved each time |
+| `pending_requests` | This instance has fixed snapshots and running records that have not yet started |
+| `active_run` | The only active run of this instance |
+| `pending_archives` | A run that has ended but has not been confirmed to write history |
+| `trigger_states` | Each instance has a cursor containing only the scheduled triggers that this instance is responsible for, recorded by (plan, trigger), see [Triggers and Hotkeys](scheduling.md#游标) |
 
-实例运行状态不含完成记录，账户进度见[按账户存放](#按账户存放)。
+The instance running status does not include completion records, and the account progress is shown as [store by account](#按账户存放).
 
-**唯一写入入口**是本实例的 `PuloniaTaskRunStateStore.MutateAsync`：在状态门内复制当前状态（只复制集合，写时复制）→ 应用修改 → 序列化一次并按读取规则自检 → 耐久替换 → 提交为新的当前状态。保存失败时内存保持上一版本并熔断，之后本实例拒绝新提交、停止自动运行。只读查询直接读已提交的状态，不加锁，也不为每秒的调度检查克隆整份状态。其他实例只读取这份文件（执行记录页显示排队和运行中的运行），不写入。
+**The only write entry** is `PuloniaTaskRunStateStore.MutateAsync` of this instance: copy the current state in the state gate (only copy the collection, copy on write) → apply modifications → serialize once and self-check according to the read rules → durable replacement → submit to the new current state. When the save fails, the memory retains the previous version and is blown. After that, the instance rejects new submissions and stops automatic operation. Read-only queries read the committed state directly without locking or cloning the entire state for scheduled checks per second. Other instances only read this file (the execution record page shows queued and running runs), but do not write.
 
-以下变化各自在一次替换中完成：请求入队与触发游标前移；运行开始；指定账户的核验 UID 与“切换账户”节点结果；节点结果（地图追踪成功时连同本次完成的路线，完成记录已按[写入顺序](#防止重复执行与崩溃后的误判)先写入账户目录）。当前执行节点的地址只在内存中更新，不单独写盘。
+The following changes are completed in one replacement: requesting to join the queue and triggering the cursor to move forward; running start; verification UID of the specified account and "switch account" node result; node result (when the map tracking is successful, together with the route completed this time, the completion record has been written to the account directory by pressing [write order](#防止重复执行与崩溃后的误判) first). The address of the current execution node is only updated in the memory and is not written to the disk separately.
 
-**读取**：只接受格式版本 7，其他版本报错并提示删除本实例的 `state.json` 与 `state.json.bak`；不转换旧文件，见[统筹设计第 11 节](../instance-account-model.md#11-迁移)。开发期也不剔除已停用字段，未知字段一律按严格读取报错。历史文件同样按当前格式严格读取，读不出的文件被跳过并提示。
+**Read**: Only format version 7 is accepted. Other versions will report an error and prompt to delete `state.json` and `state.json.bak` in this instance; old files will not be converted, see [General Design Section 11](../instance-account-model.md#11-迁移). Disabled fields will not be eliminated during the development period, and unknown fields will be read strictly and errors will be reported. Historical files are also read strictly according to the current format, and files that cannot be read are skipped and prompted.
 
-**备份回退**：正式文件损坏时从 `.bak` 恢复，启动提示“已从备份回退”，下一次保存直接替换正式文件而保留这份有效备份（由加载时记录的标志决定，不再回读旧文件）；两份都无法读取时停止本实例的自动运行，保留文件。备份回退不能证明丢失时间段内没有游戏操作。集合上限为 1 万项。
+**Backup rollback**: When the official file is damaged, restore from `.bak`. The startup prompt is "Reverted from backup". The next time you save, the official file will be directly replaced and this valid backup will be retained (determined by the flag recorded during loading, and the old file will no longer be read back); when both copies cannot be read, the automatic operation of this instance will be stopped and the file will be retained. Backup rollback cannot prove that there was no game operation during the lost period. Collection limit is 10,000 items.
 
-实例运行状态是一份文件的替换，不是多文件事务。完成记录与节点结果分在两个文件，只靠固定的写入顺序保证崩溃后不重复执行。
+The instance running state is the replacement of one file, not a multi-file transaction. The completion records and node results are divided into two files, and only the fixed writing order ensures that they are not executed repeatedly after a crash.
 
-### 历史
+### history
 
-历史目录 `history/<planId>/<runId>.json` 由所有实例共用，每个实例只写自己的运行，运行 ID 不重复。运行结束时先放进本实例的 `pending_archives` 并保存，再按运行 ID 幂等写入历史文件（同一运行已存在且内容不同时拒绝覆盖），成功后从状态移除。中途崩溃时启动后按同一运行 ID 重试归档。历史读取不参与 CD 判定，历史保存失败也不会让任务重新执行。
+The history directory `history/<planId>/<runId>.json` is shared by all instances. Each instance only writes its own runs, and the run IDs are not repeated. At the end of the run, first put `pending_archives` of this instance and save it, and then write the history file idempotently according to the run ID (the same run already exists and the content is different and overwriting is refused), and it will be removed from the state after success. Retry archiving with the same run ID after starting when it crashes midway. History reading does not participate in CD determination, and failure to save history will not cause the task to be re-executed.
 
-- 运行记录增加 `instance`（执行实例键）、`account_id`（运行账户）、`account_source`（`instance_current` 或 `specified`）和 `uid_check`（跟随当前账户时为 `matched`、`mismatched` 或 `skipped`，不一致时另记读到的 UID；指定账户时为空）。`verified_uid` 只在指定账户时有值。本次完成的路线写在 `route_completions` 中。
-- 任一实例的执行记录页都显示全部实例的运行：已结束的运行从历史目录读取，排队和运行中的运行只读各实例的 `state.json`。
-- 启动时读取全部历史；读不出的历史文件被跳过，文件不删除也不改写，并通过 `RecoveryNotice` 提示（最多列出 3 份）。
-- 常驻内存的历史只保留摘要（去掉快照正文），快照在首次查看详情或续跑时从历史文件按需读取。
-- 历史文件不自动清理，保留数量策略待定。
+- The running record is increased by `instance` (execution instance key), `account_id` (running account), `account_source` (`instance_current` or `specified`) and `uid_check` (when following the current account, it is `matched`, `mismatched` or `skipped`, if inconsistent, the read UID is recorded; when specifying the account, it is empty). `verified_uid` Only valid when specifying an account. The route completed this time is written in `route_completions`.
+- The execution record page of any instance displays the runs of all instances: completed runs are read from the history directory, queued and running runs are read only `state.json` of each instance.
+- Read all history at startup; history files that cannot be read are skipped, files are not deleted or rewritten, and are prompted with `RecoveryNotice` (up to 3 copies are listed).
+- The memory-resident history only retains the summary (removing the snapshot body), and the snapshot is read on demand from the history file when viewing details for the first time or resuming the run.
+-Historical files are not automatically cleaned, and the retention quantity policy is yet to be determined.
 
-收尾保存使用独立且有时间上限的取消控制（15 秒），不复用已经取消的任务令牌。UI 进度可以合并刷新，运行开始与结束、完成记录和节点结果必须等待保存完成。
+The final save uses independent and time-capped cancellation control (15 seconds) and does not reuse canceled task tokens. UI progress can be merged and refreshed, and the start and end of the run, completion records, and node results must wait for the save to be completed.
 
-### 依赖选择
+### Depend on selection
 
-| 选择 | 结论 |
+| Choice | Conclusion |
 | --- | --- |
-| SQLite / ORM | 不引入，使用上述 JSON 存储 |
-| Quartz / Hangfire / Elsa / Cronos | 不引入；自写五段 Cron 子集与 .NET 定时循环 |
-| `PeriodicTimer`、取消令牌、`SemaphoreSlim`、`File.Replace` | 用于调度、单写者与原子替换 |
-| Newtonsoft.Json | 复用项目已有依赖 |
-| WPF-UI、MVVM Toolkit、Behaviors、gong-wpf-dragdrop | 沿用现有 UI 技术 |
+| SQLite / ORM | Not introduced, use the above JSON storage |
+| Quartz / Hangfire / Elsa / Cronos | Not introduced; self-written five-segment Cron subset and .NET timed loop |
+| `PeriodicTimer`, cancellation token, `SemaphoreSlim`, `File.Replace` | Used for scheduling, single writer and atomic replacement |
+| Newtonsoft.Json | Reuse the existing dependencies of the project |
+| WPF-UI, MVVM Toolkit, Behaviors, gong-wpf-dragdrop | Inherit existing UI technology |
 
-[File.Replace 文档](https://learn.microsoft.com/en-us/dotnet/api/system.io.file.replace?view=netframework-4.8)、[.NET 文件 I/O 说明](https://devblogs.microsoft.com/dotnet/file-io-improvements-in-dotnet-6/)
+[File.Replace Document](https://learn.microsoft.com/en-us/dotnet/api/system.io.file.replace?view=netframework-4.8), [.NET File I/O Description](https://devblogs.microsoft.com/dotnet/file-io-improvements-in-dotnet-6/)

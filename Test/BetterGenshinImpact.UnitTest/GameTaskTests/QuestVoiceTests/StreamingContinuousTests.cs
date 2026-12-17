@@ -11,10 +11,10 @@ using BetterGenshinImpact.GameTask.QuestVoice.Features.Tts;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>流式Ready进入既有连续对白状态机，覆盖接替、版本和资源所有权。</summary>
+/// <summary>Streaming Ready enters the existing continuous dialogue state machine, covering succession, versioning and resource ownership. </summary>
 public sealed class StreamingContinuousTests
 {
-    /// <summary>B首PCM已可播但HTTP未EOF，也只能在A实际退出后接替一次。</summary>
+    /// <summary>The first PCM of B is available for playback but the HTTP is not EOF, and it can only take over once after A actually exits. </summary>
     [Fact]
     public async Task FirstPlayableBReplacesAWithoutWaitingForEofOrOverlappingDevices()
     {
@@ -38,7 +38,7 @@ public sealed class StreamingContinuousTests
         finally { bBody.Release.TrySetResult(false); output.ReleaseAll(); }
     }
 
-    /// <summary>只收到B头部不能停A；C使B过期，迟到B也不能发布Ready或播放。</summary>
+    /// <summary>A cannot be stopped if only B header is received; C expires B, and B cannot be released Ready or played if it is late. </summary>
     [Fact]
     public async Task HeaderOnlyBDoesNotStopAAndLateBDoesNotPlayAfterC()
     {
@@ -64,7 +64,7 @@ public sealed class StreamingContinuousTests
         finally { bBody.Release.TrySetResult(false); output.ReleaseAll(); }
     }
 
-    /// <summary>当前A仍在流式合成时新B到来，不能因候选取消立即切断A。</summary>
+    /// <summary>When the new B arrives while the current A is still streaming synthesis, A cannot be cut off immediately due to candidate cancellation. </summary>
     [Fact]
     public async Task NewCandidateDoesNotCancelAlreadyPlayingStreamBeforeReplacementReady()
     {
@@ -91,7 +91,7 @@ public sealed class StreamingContinuousTests
         finally { aBody.Release.TrySetResult(false); bBody.Release.TrySetResult(false); output.ReleaseAll(); }
     }
 
-    /// <summary>停止立即停止设备但仍拥有HTTP直到正常EOF，之后无spool泄漏。</summary>
+    /// <summary>Stop immediately stops the device but still has HTTP until normal EOF, no spool leaks after that. </summary>
     [Fact]
     public async Task StopStopsLocalOutputButWaitsForHttpDrainAndReleasesSpool()
     {
@@ -111,7 +111,7 @@ public sealed class StreamingContinuousTests
         finally { body.Release.TrySetResult(false); output.ReleaseAll(); }
     }
 
-    /// <summary>观察租约阻止新播放，流先完成也不能绕过视觉版本检查。</summary>
+    /// <summary>Observation leases prevent new playbacks and streams that complete first cannot bypass the visual version check. </summary>
     [Fact]
     public async Task ObservationLeasePreventsPrematureStreamingPlayback()
     {
@@ -132,11 +132,11 @@ public sealed class StreamingContinuousTests
         finally { output.ReleaseAll(); }
     }
 
-    /// <summary>测试启动快照启用流式；不更改其他对白参数。</summary>
+    /// <summary>Test startup snapshot with streaming enabled; no other dialogue parameters changed. </summary>
     private static AppSettings StreamingSettings(ContinuousVoiceFixture f) => f.Settings with
     { Protocol = new(StreamPlayback: true) };
 
-    /// <summary>已经开始播放的流断开后停止本句并冻结后续请求，不误报正常结束。</summary>
+    /// <summary>After the stream that has started playing is disconnected, this sentence will be stopped and subsequent requests will be frozen, without false alarms, and it will end normally. </summary>
     [Fact]
     public async Task InterruptedPlayingStreamStopsAndBlocksPendingCandidate()
     {
@@ -157,7 +157,7 @@ public sealed class StreamingContinuousTests
         finally { body.Release.TrySetResult(true); output.ReleaseAll(); }
     }
 
-    /// <summary>Ready事件中同步提交新版本，旧流引用立即释放而不干扰在途HTTP所有者。</summary>
+    /// The new version is submitted synchronously in the <summary>Ready event, and the old stream reference is released immediately without disturbing the HTTP owner in transit. </summary>
     [Fact]
     public async Task ReentrantInvalidationAtStreamingReadyDiscardsOldLeaseWithoutLeaking()
     {
@@ -178,29 +178,29 @@ public sealed class StreamingContinuousTests
         finally { output.ReleaseAll(); }
     }
 
-    /// <summary>一次设备生命周期，取消与实际退出分别可控。</summary>
+    /// <summary>Once in the device life cycle, cancellation and actual exit can be controlled separately. </summary>
     private sealed record Play(StreamingPcmAudio Source, CancellationToken Token)
     {
-        /// <summary>实际输出线程退出信号。</summary>
+        /// <summary>actually outputs the thread exit signal. </summary>
         public TaskCompletionSource<bool> Exit { get; } = ContinuousVoiceFixture.NewCompletion<bool>();
-        /// <summary>收到本地停止请求。</summary>
+        /// <summary>Received local stop request. </summary>
         public TaskCompletionSource<bool> Stop { get; } = ContinuousVoiceFixture.NewCompletion<bool>();
     }
 
-    /// <summary>不打开声卡的可控单设备播放器，验证会话调度本身。</summary>
+    /// <summary>Do not open the sound card's controllable single-device player to verify the session schedule itself. </summary>
     private sealed class Output : ContinuousVoiceFixture.Calls<Play>, IStreamingAudioPlayer
     {
-        /// <summary>当前唯一设备所有者。</summary>
+        /// <summary>Currently the only device owner. </summary>
         private Play? _current;
-        /// <summary>测试退出时自动完成迟到工作。</summary>
+        /// <summary>Automatically complete late work when testing exits. </summary>
         private bool _release;
-        /// <summary>检测重叠播放。</summary>
+        /// <summary>Detect overlapping playback. </summary>
         private int _active;
-        /// <summary>最大同时活跃设备数。</summary>
+        /// <summary>Maximum number of simultaneously active devices. </summary>
         public int MaximumActive { get; private set; }
-        /// <summary>流式测试禁止静默退回整文件播放。</summary>
+        /// <summary>Streaming test prohibits silent return to full file playback. </summary>
         public Task PlayAsync(byte[] wav, CancellationToken cancellationToken) => throw new InvalidOperationException("Expected incremental playback");
-        /// <summary>开始单次增量播放，测试单独控制停止请求与实际退出。</summary>
+        /// <summary>Start a single incremental playback, and test the stop request and actual exit separately. </summary>
         public async Task PlayStreamingAsync(StreamingPcmAudio source, CancellationToken cancellationToken)
         {
             var call = new Play(source, cancellationToken); Assert.Null(_current); _current = call;
@@ -210,9 +210,9 @@ public sealed class StreamingContinuousTests
             try { await call.Exit.Task; }
             finally { _current = null; Interlocked.Decrement(ref _active); }
         }
-        /// <summary>请求停止不假装已经退出。</summary>
+        /// <summary>Request to stop without pretending to have exited. </summary>
         public void Stop() => _current?.Stop.TrySetResult(true);
-        /// <summary>确保失败的测试也能排空夹具。</summary>
+        /// <summary>Ensure that failed tests also drain the fixture. </summary>
         public void ReleaseAll() { _release = true; foreach (var call in All) call.Exit.TrySetResult(true); }
     }
 }

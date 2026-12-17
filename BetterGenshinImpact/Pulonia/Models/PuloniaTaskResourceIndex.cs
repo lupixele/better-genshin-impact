@@ -3,27 +3,27 @@ using System.Collections.Generic;
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 一种任务能力的只读轻量资源索引及扫描诊断。
+/// A task-capable read-only lightweight resource index and scan diagnostics.
 /// </summary>
 public sealed class PuloniaTaskResourceIndex
 {
     /// <summary>
-    /// 按相对路径稳定排序的资源清单。
+    /// A list of resources stably sorted by relative paths.
     /// </summary>
     public IReadOnlyList<PuloniaTaskResourceDescriptor> Resources { get; }
 
     /// <summary>
-    /// 扫描是否因安全上限而截断。
+    /// Whether the scan was truncated due to the safety limit.
     /// </summary>
     public bool IsTruncated { get; }
 
     /// <summary>
-    /// 扫描期间跳过的不可访问目录数量。
+    /// The number of inaccessible directories to skip during scanning.
     /// </summary>
     public int SkippedDirectoryCount { get; }
 
     /// <summary>
-    /// 建立不可变资源索引。
+    /// Create an immutable resource index.
     /// </summary>
     public PuloniaTaskResourceIndex(IReadOnlyList<PuloniaTaskResourceDescriptor> resources,
         bool isTruncated, int skippedDirectoryCount)

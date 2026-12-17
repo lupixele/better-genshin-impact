@@ -10,13 +10,13 @@ using Microsoft.Extensions.Logging;
 namespace BetterGenshinImpact.Infrastructure.Network;
 
 /// <summary>
-/// 所有命名客户端共用的默认行为：补上 BetterGI 的 UA；请求失败或返回非成功状态码时以 Debug 级别记录。
-/// 日志只记录方法、主机、状态码和耗时，不记录路径、查询参数和请求头（部分渠道的令牌在 URL 路径里）
+/// Default behavior common to all named clients: patch BetterGI's UA; log at Debug level when request fails or returns non-successful status code.
+/// The log only records the method, host, status code and time consumption, but does not record the path, query parameters and request headers (the tokens of some channels are in the URL path)
 /// </summary>
 public sealed class BgiHttpDefaultsHandler(ILogger<BgiHttpDefaultsHandler> logger) : DelegatingHandler
 {
     /// <summary>
-    /// 默认 UA：BetterGI/{版本}
+    /// Default UA: BetterGI/{版本}
     /// </summary>
     private static readonly ProductInfoHeaderValue DefaultUserAgent =
         ProductInfoHeaderValue.TryParse($"BetterGI/{Global.Version}", out var userAgent)
@@ -37,7 +37,7 @@ public sealed class BgiHttpDefaultsHandler(ILogger<BgiHttpDefaultsHandler> logge
             var response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
-                logger.LogDebug("HTTP {Method} {Host} 返回 {StatusCode}，耗时 {ElapsedMs:F0} ms",
+                logger.LogDebug("HTTP {Method} {Host} returns {StatusCode}, takes {ElapsedMs:F0} ms",
                     request.Method, request.RequestUri?.Host, (int)response.StatusCode, Stopwatch.GetElapsedTime(start).TotalMilliseconds);
             }
 
@@ -45,7 +45,7 @@ public sealed class BgiHttpDefaultsHandler(ILogger<BgiHttpDefaultsHandler> logge
         }
         catch (Exception e) when (e is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
-            logger.LogDebug("HTTP {Method} {Host} 失败：{Error}，耗时 {ElapsedMs:F0} ms",
+            logger.LogDebug("HTTP {Method} {Host} failed: {Error}, took {ElapsedMs:F0} ms",
                 request.Method, request.RequestUri?.Host, e.GetType().Name, Stopwatch.GetElapsedTime(start).TotalMilliseconds);
             throw;
         }

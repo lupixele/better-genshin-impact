@@ -14,73 +14,73 @@ using System.Windows;
 namespace BetterGenshinImpact.ViewModel.Windows;
 
 /// <summary>
-/// 管理同一独立任务在多个在线实例中的启动和停止。
+/// Manage the starting and stopping of the same independent task in multiple online instances.
 /// </summary>
 public sealed partial class SoloTaskInstanceWindowViewModel : ObservableObject, IDisposable
 {
     /// <summary>
-    /// 多实例连接与独立任务操作服务。
+    /// Multi-instance connection and independent task operation service.
     /// </summary>
     private readonly InstanceService _instanceService;
 
     /// <summary>
-    /// 当前窗口管理的任务标识。
+    /// The task ID of the current window management.
     /// </summary>
     private readonly string _taskId;
 
     /// <summary>
-    /// 独立任务注册表，用于显示任务名称。
+    /// Independent task registry, used to display task names.
     /// </summary>
     private readonly SoloTaskRegistry _registry;
 
     /// <summary>
-    /// 第一次启动实例时收集任务专用参数的回调。
+    /// A callback that collects task-specific parameters when the instance is first started.
     /// </summary>
     private readonly Func<Task<SoloTaskStartDefinition?>> _definitionFactory;
 
     /// <summary>
-    /// 已经离线的实例也保留到窗口关闭，以便明确显示断线结果。
+    /// Instances that have been offline are also retained until the window is closed, so that the results of the disconnection are clearly displayed.
     /// </summary>
     private readonly Dictionary<int, SoloTaskInstanceRowViewModel> _rowsByProcessId = [];
 
     /// <summary>
-    /// 当前窗口第一次启动时固定下来的任务专用参数。
+    /// Task-specific parameters fixed when the current window is first started.
     /// </summary>
     private SoloTaskStartDefinition? _definition;
 
     /// <summary>
-    /// 防止窗口关闭后继续接收实例事件。
+    /// Prevents instance events from continuing to be received after the window is closed.
     /// </summary>
     private bool _disposed;
 
     /// <summary>
-    /// 任一启动或停止请求未确认时，窗口内所有输入统一关闭。
+    /// When any start or stop request is not confirmed, all inputs in the window are closed simultaneously.
     /// </summary>
     [ObservableProperty]
     private bool _isOperationPending;
 
     /// <summary>
-    /// 按稳定顺序展示的实例行。
+    /// Example rows displayed in a stable order.
     /// </summary>
     public ObservableCollection<SoloTaskInstanceRowViewModel> Instances { get; } = [];
 
     /// <summary>
-    /// 窗口标题。
+    /// Window title.
     /// </summary>
-    public string Title => $"管理 · {_registry.GetDisplayName(_taskId)}";
+    public string Title => $"Management · {_registry.GetDisplayName(_taskId)}";
 
     /// <summary>
-    /// 请求承载此 ViewModel 的窗口关闭。
+    /// Requests that the window hosting this ViewModel be closed.
     /// </summary>
     public event EventHandler? CloseRequested;
 
     /// <summary>
-    /// 创建实例管理窗口状态并订阅连接、任务状态变化。
+    /// Create an instance to manage window status and subscribe to connections and task status changes.
     /// </summary>
-    /// <param name="instanceService">多实例连接与独立任务操作服务</param>
-    /// <param name="registry">独立任务注册表</param>
-    /// <param name="taskId">要管理的任务标识</param>
-    /// <param name="definitionFactory">第一次启动时收集任务参数的回调</param>
+    /// <param name="instanceService">Multi-instance connection and independent task operation service</param>
+    /// <param name="registry">Independent task registry</param>
+    /// <param name="taskId">Task ID to be managed</param>
+    /// <param name="definitionFactory">Callback for collecting task parameters when starting for the first time</param>
     public SoloTaskInstanceWindowViewModel(
         InstanceService instanceService,
         SoloTaskRegistry registry,
@@ -97,7 +97,7 @@ public sealed partial class SoloTaskInstanceWindowViewModel : ObservableObject, 
     }
 
     /// <summary>
-    /// 对空闲实例启动当前任务，或停止此实例中当前任务对应的准确运行标识。
+    /// Start the current task on an idle instance, or stop the exact running ID corresponding to the current task in this instance.
     /// </summary>
     [RelayCommand(AllowConcurrentExecutions = false)]
     private async Task ToggleInstanceAsync(SoloTaskInstanceRowViewModel? row)
@@ -129,26 +129,26 @@ public sealed partial class SoloTaskInstanceWindowViewModel : ObservableObject, 
 
             if (!response.Accepted)
             {
-                await ThemedMessageBox.WarningAsync(response.ErrorMessage ?? "目标实例拒绝了本次操作。", "独立任务");
+                await ThemedMessageBox.WarningAsync(response.ErrorMessage ?? "The target instance rejected this operation.", "Independent Tasks");
             }
         }
         catch (TimeoutException ex)
         {
-            // 请求可能已经到达目标实例，先查询真实状态，再决定是否重新开放此行操作。
+            // The request may have reached the target instance. Query the true status first and then decide whether to reopen the operation.
             try
             {
                 await _instanceService.RefreshSoloTaskStatusAsync(row.Endpoint);
             }
             catch
             {
-                // 查询失败时仍保留原始超时提示，连接事件会继续校正在线状态。
+                // When the query fails, the original timeout prompt is still retained, and the connection event continues to correct the online status.
             }
 
-            await ThemedMessageBox.WarningAsync($"实例操作等待确认超时：{ex.Message}", "独立任务");
+            await ThemedMessageBox.WarningAsync($"Instance operation timeout waiting for confirmation: {ex.Message}", "Independent Tasks");
         }
         catch (Exception ex)
         {
-            await ThemedMessageBox.ErrorAsync($"实例操作失败：{ex.Message}", "独立任务");
+            await ThemedMessageBox.ErrorAsync($"Instance operation failed: {ex.Message}", "Independent Tasks");
         }
         finally
         {
@@ -158,7 +158,7 @@ public sealed partial class SoloTaskInstanceWindowViewModel : ObservableObject, 
     }
 
     /// <summary>
-    /// 关闭实例管理窗口。
+    /// Close the instance management window.
     /// </summary>
     [RelayCommand]
     private void Close()
@@ -167,7 +167,7 @@ public sealed partial class SoloTaskInstanceWindowViewModel : ObservableObject, 
     }
 
     /// <summary>
-    /// 实例连接或任务状态变化时切回窗口 UI 线程刷新。
+    /// Switch back to the window UI thread refresh when the instance connection or task status changes.
     /// </summary>
     private void OnInstancesChanged(object? sender, EventArgs e)
     {
@@ -188,7 +188,7 @@ public sealed partial class SoloTaskInstanceWindowViewModel : ObservableObject, 
     }
 
     /// <summary>
-    /// 合并当前在线实例和本窗口已经展示过的离线实例，并刷新每行状态。
+    /// Merge the current online instance and the offline instances already displayed in this window, and refresh the status of each row.
     /// </summary>
     private void RefreshInstances()
     {
@@ -224,7 +224,7 @@ public sealed partial class SoloTaskInstanceWindowViewModel : ObservableObject, 
     }
 
     /// <summary>
-    /// 始终按主实例、桌面分身会话、云原神名称排列，离线行也保持同一排序规则。
+    /// They are always sorted by the main instance, desktop clone session, and Yuanshen name, and the offline rows also maintain the same sorting rule.
     /// </summary>
     private void ApplyStableInstanceOrder()
     {
@@ -255,7 +255,7 @@ public sealed partial class SoloTaskInstanceWindowViewModel : ObservableObject, 
     }
 
     /// <summary>
-    /// 解除后台事件订阅，防止关闭后的窗口被服务长期引用。
+    /// Unsubscribe from background events to prevent the closed window from being referenced by the service for a long time.
     /// </summary>
     public void Dispose()
     {

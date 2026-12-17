@@ -33,7 +33,7 @@ public partial class CustomHtmlMaskEditorViewModel : ObservableObject
         CustomHtmlMaskContent = content;
     }
 
-    public string PreviewButtonText => CustomHtmlMaskPreviewOpen ? "关闭预览" : "预览 HTML";
+    public string PreviewButtonText => CustomHtmlMaskPreviewOpen ? "Close preview" : "Preview HTML";
 
     public bool HasUnsavedChanges => !string.Equals(CustomHtmlMaskContent, _savedCustomHtmlMaskContent, StringComparison.Ordinal);
 
@@ -111,8 +111,8 @@ public partial class CustomHtmlMaskEditorViewModel : ObservableObject
         }
 
         var result = ThemedMessageBox.Show(
-            "你还有未保存的 HTML 遮罩修改。\r\n\r\n现在关闭会丢失这些内容，要继续关闭吗？",
-            "关闭编辑器？",
+            "You have unsaved HTML mask changes. \r\n\r\n If you close it now, you will lose these contents. Do you want to continue closing it?",
+            "Close editor?",
             MessageBoxButton.YesNo,
             ThemedMessageBox.MessageBoxIcon.Question,
             MessageBoxResult.No,

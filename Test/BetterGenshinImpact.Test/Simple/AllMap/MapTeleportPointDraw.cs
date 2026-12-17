@@ -14,7 +14,7 @@ public class MapTeleportPointDraw
 {
     public static void Draw()
     {
-        // var pList = LoadTeleportPoint(@"E:\HuiTask\更好的原神\地图匹配\地图点位\5.0");
+        // var pList = LoadTeleportPoint(@"E:\HuiTask\Better Genshin Impact\Map Match\Map Point\5.0");
         // pList.AddRange(MapAssets.Get(region).TpPositions);
         var map = new Mat(@"E:\HuiTask\更好的原神\地图匹配\有用的素材\5.0\mainMap1024BlockColor.png");
         DrawTeleportPoint(map, MapLazyAssets.Get().ScenesDic[MapTypes.Teyvat.ToString()].Points);
@@ -27,7 +27,7 @@ public class MapTeleportPointDraw
         {
             var p = TeyvatMapCoordinate.GameToMain1024(point.Position);
             Cv2.Circle(map, p, 4, Scalar.Red, 2);
-            // 写文字
+            // write text
             Cv2.PutText(map, $"[{point.X:F2},{point.Y:F2}]", new Point(p.X + 10, p.Y + 5), HersheyFonts.HersheySimplex, 1, Scalar.Red, 2);
         }
     }
@@ -52,7 +52,7 @@ public class MapTeleportPointDraw
     }
 
     /// <summary>
-    /// 坐标系转换
+    /// Coordinate system conversion
     /// </summary>
     /// <param name="position">[a,b,c]</param>
     /// <returns></returns>

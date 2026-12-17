@@ -4,12 +4,12 @@ using BetterGenshinImpact.Pulonia.Services;
 namespace BetterGenshinImpact.UnitTest.Pulonia;
 
 /// <summary>
-/// 游戏任务租约的嵌套检测，不启动游戏、不占用全局任务锁。
+/// Nested detection of game task leases does not start the game and does not occupy the global task lock.
 /// </summary>
 public sealed class PuloniaGameTaskCoordinatorTests
 {
     /// <summary>
-    /// 已在任务会话内（例如节点执行器或 TaskRunner 任务内部）再次获取租约时立即报错，而不是永久等待不可重入的任务锁。
+    /// An error is reported immediately when the lease is acquired again within a task session (such as within a node executor or TaskRunner task), instead of waiting forever for a non-reentrant task lock.
     /// </summary>
     [Fact]
     public async Task AcquireAsync_InsideGameTaskSession_ThrowsImmediately()

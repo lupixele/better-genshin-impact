@@ -1,115 +1,115 @@
-# Pulonia：用户故事与设计边界
+#Pulonia: User Stories and Design Boundaries
 
-[返回总览](README.md) · [路线图](roadmap.md)
+[Return to overview](README.md) · [Roadmap](roadmap.md)
 
-这份文档是需求基线。原始故事和社区补充统一编号；来源细节放在[调研依据](research.md)，避免阅读需求时被实现细节打断。
+This document is the requirements baseline. Original stories and community supplements are numbered uniformly; source details are placed at [Research basis](research.md) to avoid being interrupted by implementation details when reading requirements.
 
-**设计的出发点是让玩家少配置、少空跑、知道实际完成了什么。** 任务树、调度、记录和 API 都服务于这个目标。后续增减实体、页面或依赖时，先说明它解决下列哪条故事；不能仅因技术上可以扩展，就增加一层框架或一种配置方式。
+**The starting point of the design is to allow players to configure less, run on empty, and know what has actually been accomplished. ** Task trees, scheduling, logging, and APIs all serve this goal. When adding or removing entities, pages or dependencies later, first explain which of the following stories it solves; you cannot add a layer of framework or a configuration method just because it can be technically expanded.
 
-实施状态：US-11、US-13 以及下文涉及账户、多实例和路线 CD 的约束，按[实例、账户与路线 CD 统筹设计](../instance-account-model.md)改写，代码已于 2026-11-01 实施（路线图步骤 14），待用户验收，见[统筹设计第 15 节](../instance-account-model.md#15-实施记录)。
+Implementation status: US-11, US-13 and the following constraints involving accounts, multi-instances and route CDs, rewritten as [Instances, Accounts and Route CD Overall Design](../instance-account-model.md), the code has been implemented on 2026-11-01 (roadmap step 14), pending user acceptance, see [Overall Design Section 15](../instance-account-model.md#15-实施记录).
 
-## 用户故事清单
+## User story list
 
-US-01—11 依据本次讨论整理，US-12 来自社区反馈，US-13 来自[实例、账户与路线 CD 统筹设计](../instance-account-model.md)（2026-10-31）。保留用户目标，不把建议的实现方式当成唯一解法；编号用于后文追踪。2026-10-04 按用户最新要求收缩 US-02 为程序内定时运行，触发不依赖电脑使用状态。2026-10-31 按统筹设计改写 US-11。
+US-01—11 is compiled based on this discussion, US-12 comes from community feedback, and US-13 comes from [Instance, Account and Route CD Coordination Design](../instance-account-model.md) (2026-10-31). Keep the user goals and do not regard the suggested implementation as the only solution; the number is used for subsequent tracking. 2026-10-04 Shrink US-02 according to the latest user requirements. It is a scheduled run in the program, and the trigger does not depend on the computer usage status. 2026-10-31 Rewrite US-11 according to overall design.
 
-| 编号 | 用户故事 | 用户应当看到的结果 |
+| Number | User Story | Results the user should see |
 | --- | --- | --- |
-| US-01 目标驱动托管 | 作为初级玩家，我只想选择要培养的角色和要采集的物品，让程序了解我的角色 box、练度、库存、圣遗物与树脂，按优先级安排培养、每日/每周/每月事项，剩余时间再跑狗粮等可选内容；不想学习脚本仓库和订阅。 | 展示目标缺口、今日安排、资源预算以及选择理由；能一键开始、调整优先级。完整资产识别分阶段实现，识别不到时显示未知并允许补充。 |
-| US-02 程序内定时运行 | 作为日常托管用户，我希望在程序运行时，按每日、每周等日程运行指定任务。 | 配置可读的日程和有效时间窗；到点按忙碌策略提交，过期与补触发都有明确记录；程序关闭时不执行，重新启动后按补触发策略处理遗漏。 |
-| US-03 刷新与完成判定 | 作为每天采集、刷怪和领奖的玩家，我希望程序记住哪些资源已采、哪些奖励已领，按真实刷新周期跳过，并区分执行失败与已经完成。 | 显示完成依据、剩余 CD、下次可运行时间；中途失败不把整条路线记成功，已完成部分也不丢失；日、周、月限制各自正确。 |
-| US-04 自由组合 | 作为喜欢折腾的玩家，我希望将内部功能、路线、JS、宏、Shell 和 C# 组合成新的功能，并复用已有任务组合。 | 在树里分组、排序、重复添加、引用子计划和设置条件；同一能力可以在不同位置使用不同参数，不靠修改脚本拼接流程。 |
-| US-05 开发者接入 | 作为开发者，我希望从 C# 调用任务执行接口，也能用 C# 提供新任务，获取状态、结果并取消执行。 | UI、JS、C# 和外部客户端复用同一执行语义；不依赖某个页面先打开；纯 Shell/纯计算任务不会被迫启动截图器。 |
-| US-06 中断续跑 | 作为长任务使用者，我希望中断后知道做到哪里，能继续剩余内容，或直接指定从树上的某一项开始。 | 首版做到节点级续跑；保留当时的计划、参数和资源版本；结果不确定的消费/领奖步骤先核验。无需任意脚本逐行恢复。 |
-| US-07 异常恢复 | 作为无人值守用户，我希望网络中断、顶号、剧情界面、日切月卡和版本变化等异常不会让程序一直乱点或卡死。 | 已知异常在有限次数与时间内恢复；未知界面或账号风险进入待处理，留下原因和续跑位置。 |
-| US-08 快捷触发 | 作为经常使用小功能的玩家，我希望给 JS、任务组合或树中一个子任务设置自己的快捷键。 | 热键能触发任意受支持任务；忙碌、重复按键和取消行为明确，所有入口共同管理输入占用。 |
-| US-09 设置清晰一致 | 作为配置者，我希望明确任务实际使用哪套设置、为什么生效；一条龙能直接展示复用的独立任务配置。 | 一条龙页面、树节点和独立运行是不同展示 UI，共用同一套有效参数解析与提交合同，显示有效值与来源；覆盖、继承和共享修改可区分。 |
-| US-10 快速找到并添加 | 作为采集玩家，我希望按角色、材料、地区或用途找到任务，快速添加整个目录，不因大量路线而卡住。 | 搜索、预览、批量添加在同一入口完成；支持引用目录和展开编辑，不要求手工复制文件、建链接或运行脚本生成菜单。 |
-| US-11 多账户托管 | 作为有多个游戏账号的玩家，我希望自动切换账户，依次执行各账户的一条龙，分别使用对应目标和配置；手动换号后运行时，进度也不要记到别的账户上。 | 自动切换后核验实际 UID，登录失败或 UID 不符时不接着在上一个账户执行；不切换、跟随实例当前账户运行时，开局比对 UID，不一致时提示；不同账户的目标、预算、进度和 CD 不串用。只有一个账号时不需要任何账户设置。 |
-| US-12 编辑成果可保留 | 作为已配好任务的用户，我希望跨计划复制子树时保留完整参数，误删或误拖后能撤销，不必重启程序或手改 JSON。 | 复制参数类型不变、继承差异可见、新节点有新 ID；删除、移动、批量添加可以撤销。来源见[社区需求依据](research.md)。 |
-| US-13 多实例并行 | 作为同时开着主实例、桌面分身或多个云原神的玩家，我希望几个实例同时为不同账户运行；可以在主实例一次下发，也可以直接在子实例自己的界面运行。 | 实例之间并行，同一实例内串行；主实例一步下发后，运行不依赖主实例，主实例断开不取消子实例的运行；同一账户不会在两个实例同时运行，几个实例的当前账户相同时提交前就提示；定时不会被多个实例重复触发。 |
+| US-01 Goal-Driven Hosting | As a junior player, I just want to choose the character to cultivate and the items to collect, let the program know my character box, training level, inventory, holy relics and resin, arrange cultivation, daily/weekly/monthly matters according to priority, and run dog food and other optional content in the remaining time; I don’t want to learn script warehouse and subscription. | Display the target gaps, today's schedule, resource budget and reasons for selection; you can start and adjust priorities with one click. Complete asset identification is implemented in stages, and if it is not identified, it will be displayed as unknown and allowed to be supplemented. |
+| US-02 Scheduled running within the program | As a daily hosting user, I want to run specified tasks on a daily, weekly, etc. schedule when the program is running. | Configure a readable schedule and valid time window; when the busy policy is clicked to submit, expiration and make-up triggers are clearly recorded; the program is not executed when it is closed, and the make-up trigger policy is processed after restarting. |
+| US-03 Refresh and Completion Determination | As a player who collects, spawns monsters, and receives rewards every day, I hope that the program will remember which resources have been collected and which rewards have been received, skip them according to the real refresh cycle, and distinguish between failed execution and completed execution. | Display completion basis, remaining CD, and next runnable time; failure in the middle will not record the entire route as successful, and completed parts will not be lost; day, week, and month limits are correct. |
+| US-04 Free Combination | As a player who likes to mess around, I hope to combine internal functions, routes, JS, macros, Shell and C# into new functions and reuse existing task combinations. | Group, sort, repeatedly add, reference sub-plans and set conditions in the tree; the same capability can use different parameters in different locations without modifying the script splicing process. |
+| US-05 Developer Access | As a developer, I hope to call the task execution interface from C#, and also use C# to provide new tasks, obtain status, results and cancel execution. | UI, JS, C# and external clients reuse the same execution semantics; do not rely on a certain page to be opened first; pure Shell/pure computing tasks will not be forced to start the screenshotter. |
+| US-06 Interrupted running | As a user of long tasks, I hope to know where to go after interruption, and can continue the remaining content, or directly specify to start from a certain item on the tree. | The first version will be continued at the node level; the current plan, parameters and resource versions will be retained; the consumption/reward receiving steps with uncertain results will be verified first. No need for arbitrary scripts to restore line by line. |
+| US-07 Abnormal recovery | As an unattended user, I hope that abnormalities such as network interruptions, top accounts, plot interfaces, daily cards and monthly card changes, and version changes will not cause the program to become chaotic or stuck. | Known anomalies are recovered within a limited number of times and within a limited time; unknown interface or account risks are pending, leaving reasons and continuation positions. |
+| US-08 Shortcut Trigger | As a player who often uses small functions, I hope to set my own shortcut keys for JS, task combinations or a sub-task in the tree. | Hotkeys can trigger any supported task; busy, repeated keystrokes, and cancel behaviors are clear, and all portals jointly manage input occupancy. |
+| US-09 Clear and consistent settings | As a configurator, I hope to make it clear which set of settings are actually used by the task and why they take effect; a one-stop process can directly display the reused independent task configurations. | One-stop page, tree node and independent operation are different display UIs, sharing the same set of valid parameters for parsing and submitting contracts, displaying valid values ​​and sources; overwriting, inheritance and shared modifications can be distinguished. |
+| US-10 Quickly find and add | As a collection player, I hope to find tasks by role, material, region or purpose, and quickly add the entire catalog without getting stuck with a large number of routes. | Search, preview, and batch addition are completed at the same entrance; it supports reference directories and expanded editing, and does not require manual copying of files, building links, or running scripts to generate menus. |
+| US-11 Multi-account hosting | As a player with multiple game accounts, I hope to automatically switch accounts and execute the one-stop process of each account in sequence, using the corresponding goals and configurations; when running after manually changing the account, the progress should not be recorded in other accounts. | Verify the actual UID after automatic switching. If the login fails or the UID does not match, the execution will not continue in the previous account; if the instance is not switched and the current account is running, the UID will be compared during deployment and a prompt will be prompted if it is inconsistent; the goals, budgets, progress and CD of different accounts will not be used together. No account settings are required when there is only one account. |
+| US-12 Editing results can be retained | As a user who has configured tasks, I hope that the complete parameters will be retained when copying subtrees across plans, and can be undone after accidental deletion or dragging, without having to restart the program or manually modify the JSON. [Community demand basis](research.md) for the source. |
+| US-13 Multi-Instance Parallel | As a player who has the main instance, desktop clones or multiple Yuanshen running at the same time, I hope that several instances can run for different accounts at the same time; it can be delivered to the main instance at once, or it can be run directly on the sub-instance's own interface. | Parallel between instances, serial within the same instance; after the main instance is delivered in one step, the operation does not depend on the main instance, and the main instance is disconnected without canceling the running of the sub-instances; the same account will not run on two instances at the same time, and when the current accounts of several instances are the same, it will prompt before submission; timing will not be triggered repeatedly by multiple instances. |
 
-## 用这些故事约束后续设计
+## Use these stories to constrain subsequent designs
 
-1. **默认路径必须短。** 选择角色/物品、确认目标与日程、查看推荐安排、开始运行；共享设置、设置方案、脚本来源和配置继承按需展开。
-2. **树编辑器与一条龙页面共用同一计划模型与执行核心，用途只决定界面归属。** 每份一条龙配置是独立的 `PuloniaTaskPlan`，以 `purpose`（General=0 / OneDragon=1）标记在哪个界面出现：普通计划菜单仅列出 General，一条龙配置 ComboBox 仅列出 OneDragon；执行器与底层完整计划目录不区分用途，跨计划引用、校验和资源检查保持可用。任一界面都不另存一份隐式参数，编辑、触发、C# 调用不能再出现多套执行结果。
-3. **先完成可替代的任务系统，再逐步扩大识别和规划能力。** 不用“智能规划”掩盖底层没有结果、不能取消、CD 不可信等问题；也不能以只完成执行器为由取消 US-01 的最终托管目标。
-4. **公共问题由宿主解决，游戏业务仍由具体能力解决。** 宿主负责配置、时间、身份、记录、输入协调和已知全局中断；材料数据、配队、采集路线和奖励核验留在内容/能力中。社区脚本可以继续提供专业策略。
-5. **复杂性要有来源。** 保留 d-v3 的树格式与有用交互，统一使用 `PuloniaTask` 相关命名；不引入 Quartz、SQLite，不增加多机编排、任意并行图或通用规则平台；US-13 的并行只发生在同一台电脑的不同实例之间，同一实例内仍串行。社区已有外部网站、多人同步方案不自动成为本次交付范围。每条复杂规则都要在下方“复杂规则 → 用户故事”表中登记来源；没有来源的规则要么删除，要么写明“按用户决定保留”。
+1. **The default path must be short. ** Select characters/items, confirm goals and schedules, view recommended arrangements, and start running; shared settings, setting plans, script sources, and configuration inheritance can be expanded as needed.
+2. The **tree editor and the one-stop page share the same planning model and execution core, and the purpose only determines the interface ownership. ** Each one-stop configuration is independent `PuloniaTaskPlan`, marked with `purpose` (General=0 / OneDragon=1) on which interface it appears: the normal plan menu only lists General, and the one-stop configuration ComboBox only lists OneDragon; the executor is not differentiated from the underlying complete plan directory, and cross-plan references, verification and resource checks remain available. No implicit parameters are saved in any interface, and multiple sets of execution results can no longer appear in editing, triggering, and C# calls.
+3. **Complete alternative task systems first, and then gradually expand identification and planning capabilities. ** There is no need to use "intelligent planning" to cover up problems such as the lack of results at the bottom level, the inability to cancel, and the untrustworthy CD; nor can the final hosting goal of US-01 be canceled on the grounds that only the executor is completed.
+4. **Public problems are solved by the host, and game business is still solved by specific capabilities. ** The host is responsible for configuration, time, identity, recording, input coordination and known global interruptions; material data, teaming, collection routes and reward verification remain in the content/capabilities. Community scripts can continue to provide professional strategies.
+5. **Complexity must have a source. ** Retain the tree format and useful interactions of d-v3, and use `PuloniaTask` related naming uniformly; do not introduce Quartz, SQLite, and do not add multi-machine orchestration, arbitrary parallel graphs or universal rule platforms; US-13 parallelism only occurs between different instances of the same computer, and is still serial within the same instance. The community already has external websites and multi-person synchronization solutions that do not automatically become the scope of this delivery. Each complex rule must register its source in the "Complex Rules → User Story" table below; rules without sources must either be deleted or marked "Keep as determined by user".
 
-## 边界分级
+## Boundary grading
 
-边界场景按影响分三级处理，与项目约定“首次实现聚焦主流程，暂不处理的场景用注释记录”一致：
+Boundary scenes are processed in three levels according to their impact, which is consistent with the project agreement of "focusing on the main process for the first time, and recording scenes that are not processed temporarily with comments":
 
-| 级别 | 场景 | 处理方式 |
+| Level | Scenario | Processing |
 | --- | --- | --- |
-| 必须处理 | 可能在错误账户上执行；同一账户被两个实例同时运行；重复消耗不可恢复的资源（树脂、购买、领奖）；丢失用户配置、运行状态或账户进度；游戏输入卡死 | 写完整逻辑 |
-| 明确报错即可 | 配置冲突、文件损坏、外部手改文件 | 显示原因，保留现场，不写恢复逻辑 |
-| 不处理 | 多处同时编辑同一配置、夏令时、时钟回拨后的去抖、极端数量上限、手改磁盘上的账户图片 | 用一行注释说明 |
+| Must be processed | May be executed on the wrong account; the same account is run by two instances at the same time; repeated consumption of unrecoverable resources (resin, purchase, prize collection); loss of user configuration, running status or account progress; game input stuck | Write complete logic |
+| Just report the error clearly | Configuration conflicts, file corruption, external manually modified files | Show the reasons, keep the scene, and do not write recovery logic |
+| Not processed | Editing the same configuration in multiple places at the same time, daylight saving time, debounce after the clock is set back, extreme quantity limit, manually changing the account picture on the disk | Use a one-line comment to explain |
 
-“可能在错误账户上执行”按运行账户设置分两种（统筹设计 4.8）：
+"Possibly executed on the wrong account" is divided into two types according to the running account settings (Overall Design 4.8):
 
-- **指定账户**：BetterGI 负责。切换前后严格核验 UID，失败不执行业务节点。
-- **跟随当前账户**：用户负责让实例当前账户与游戏一致。BetterGI 在开局比对 UID 并提示，不保证；开局读不到 UID 时发现不了，错记的完成记录由用户在账户页清除。
+- **Designated Account**: BetterGI is responsible. The UID is strictly verified before and after the switch, and the business node will not be executed if it fails.
+- **Follow Current Account**: The user is responsible for making the instance's current account consistent with the game. BetterGI compares the UID at the start and prompts, but there is no guarantee; it cannot be found when the UID cannot be read at the start, and the wrong completion record will be cleared by the user on the account page.
 
-当前对应的做法：
+The current corresponding approach:
 
-- **必须处理**：指定账户的运行在切换前后核验 UID，失败进入待处理；跟随当前账户的运行不切换、不主动登出，开局比对 UID，不一致只提示；同一账户同一时刻只能被一个运行占用，取得失败时进入待处理；切换前发现目标账户是另一个在线实例的当前账户时，手动运行需用户确认，触发器提交和主实例下发的运行进入待处理；密码只存在 Windows 凭据管理器；快照不可变，触发请求准入时复核截止时间和配置版本；先在写锁内写完成记录，再写节点结果，两步之间崩溃时这份路线按 CD 跳过、不重复执行；实例运行状态原子替换、备份回退、损坏时停止本实例的自动运行；释放租约时释放全部按键；Shell 结束整个进程树。
-- **明确报错即可**：坏的计划文件和历史文件跳过并提示，文件不删除；计划和账户目录的修订冲突直接报错；损坏的 manifest 或路线 JSON 让资源检查显示“有更新”，确认更新时被拒绝；JS 工作目录被另一个运行占用时 10 秒后报错；嵌套获取游戏租约直接报错。
-- **不处理**：两个页面共用一个编辑会话，不处理多进程同时编辑；触发器只用三个固定偏移，没有夏令时；热键去抖只用单调计时；账户图片不复核内容。
+- **Must be processed**: The operation of the specified account will verify the UID before and after switching, and if it fails, it will enter pending processing; it will not switch or actively log out when running with the current account, and the UID will be compared at the beginning. If it is inconsistent, it will only prompt a prompt; the same account can only be occupied by one operation at the same time, and it will enter pending processing if it fails; when the target account is found to be the current account of another online instance before switching, manual operation requires user confirmation, trigger submission and the operation issued by the main instance will enter pending processing; the password only exists in Windows Credential manager; the snapshot is immutable, and the deadline and configuration version are reviewed when the access request is triggered; the completion record is written in the write lock first, and then the node result is written. If there is a crash between the two steps, this route will be skipped according to CD and will not be executed repeatedly; the instance running status is atomically replaced, backup is rolled back, and the automatic running of the instance is stopped when it is damaged; all keys are released when the lease is released; the Shell ends the entire process tree.
+- **Just report an error clearly**: Bad plan files and history files will be skipped and prompted, and the files will not be deleted; revision conflicts between the plan and the account directory will directly report an error; damaged manifest or route JSON will cause the resource check to show "there is an update", and the update will be rejected when confirming; when the JS working directory is occupied by another run, an error will be reported after 10 seconds; nested acquisition of the game lease will directly report an error.
+- **Not processed**: Two pages share an editing session and do not handle simultaneous editing of multiple processes; the trigger only uses three fixed offsets and no daylight saving time; hotkey debounce only uses monotonic timing; account pictures do not review content.
 
-**配置类数据**（计划、设置方案、账户目录、偏好、仓库注册、计划顺序）只需要“原子替换 + 后写者胜”；实例设置（实例当前账户）同样原子替换、后写者覆盖。**实例运行状态** `instances/<目录名>/state.json`（排队请求、活动运行、待归档运行，以及本实例负责的定时触发器的游标）只由本实例写入，需要单写者和事务语义。**账户进度**（完成记录、首领领奖次数）任意实例都可以写，在 `.writer.lock` 内读改写，不丢更新。
+**Configuration data** (plans, setting plans, account directories, preferences, warehouse registration, planning sequence) only require "atomic replacement + the last writer wins"; the instance settings (instance current account) also require atomic replacement and last writer override. **Instance running status** `instances/<目录名>/state.json` (queued requests, active runs, pending archive runs, and cursors for timed triggers that this instance is responsible for) are only written by this instance, requiring a writer single and transaction semantics. **Account progress** (completion records, number of times leader rewards are received) can be written to any instance, and can be read and modified within `.writer.lock` without losing updates.
 
-## 复杂规则 → 用户故事
+## Complex Rules → User Stories
 
-| 复杂规则 | 来源 | 当前处理 |
+| Complex Rules | Source | Current Processing |
 | --- | --- | --- |
-| 计划引用、目录引用、分组执行次数 | US-04、US-10 | 保留，均为带 `source` 或 `repeat_count` 的分组 |
-| 有效参数解析与字段来源（默认 → 共享设置链 → 任务参数 → 调用覆盖） | US-09 | 保留，唯一实现 `PuloniaParameterResolver`；2026-10-27 由六层简化为四层 |
-| 共享设置：任意节点覆盖、向下传播、跨计划引用传播、按路径深写入 | US-04、US-09（#3168、#3323） | 取代分组公共参数和引用公共参数；见[共享设置与设置方案](proposals/shared-settings.md) |
-| 设置方案（命名的共享设置，挂在任意节点上复用） | US-04、US-09（#3235） | 取代按类型和资源限定作用域的参数预设 |
-| 按账户替换预设（`preset_selections`） | US-11 | 已删除，没有界面入口；D5 已决定：不按账户区分设置，需要时用不同的计划或设置方案表达（统筹设计第 7 节） |
-| 粘贴与拖动后的设置差异提示、保留原值 | US-12 | 保留，写在子树根上，可撤销 |
-| 30 步撤销、跨计划保真复制 | US-12 | 保留 |
-| 一条龙用途隔离（`purpose`） | US-09 | 保留，只影响界面归属 |
-| 五段 Cron 与快捷设置 | US-02 | 保留；改为以时间表单为主待定 D9 |
-| 补触发窗口与迟到判定 | US-02 | 保留；`catch_up` 与 `window_minutes` 合并待定 D9 |
-| 三种忙碌策略 | US-02、US-08 | 保留；`StopCurrent` 的停止范围待定 D8 |
-| 夏令时规则、`TimeZoneInfo` | 无来源（触发器只用固定偏移，分支不可达） | 已删除 |
-| 热键冲突的反射预检 | US-08 | 保留：命令行启动时计划热键可能先于应用热键注册 |
-| 路线 CD（原称采集 CD、文件级路线 CD） | US-03、US-11 | 保留，当前唯一的 CD 规则。按统筹设计改为由刷新规则（计划设置）和运行账户的完成记录推算，不单独存储；完成记录按账户存放在 `accounts/<账户 ID>/route-completions.json`，不再有作用域键 |
-| 路线 CD 的类别级规则、任务树 CD 标记、运行预览、CD 总览与清除记录 | US-03（显示剩余 CD 与下次可运行时间）、US-11 | 2026-10-28 实现，待验收；一条龙清单不显示（用户决定）。见[路线 CD：识别、可见性与简化](proposals/cooldown-visibility.md)。按统筹设计，CD 标记和运行预览按计划的运行账户设置选择账户显示（5.6），CD 总览移到账户页 |
-| 账户服务器时区 | US-03、US-11 | 新增（统筹设计 A4 已决定）：账户带 `server_time_zone`，路线 CD 的日切按运行账户的服务器计算 |
-| 通用额度框架（可用性规则、操作意图、完成事件、未决操作） | 无生产声明方 | 已删除 |
-| 节点级续跑与资源指纹保护 | US-06 | 保留 |
-| 运行历史归档（`pending_archives` → 历史文件） | US-03、US-06 | 保留；保留数量策略待定 |
-| 资源保留归档（已确认内容不随仓库变化） | US-06（保留当时的资源版本）、US-10（引用目录固定版本） | 保留 |
-| 多仓库（官方、第三方、本地仓库注册） | 无对应故事；US-01 甚至希望“不必学习脚本仓库和订阅” | 按用户决定保留 |
-| JS 工作目录按仓库与脚本共享进度 | 无对应故事，来源是旧脚本 `saved_files` 兼容 | 按用户决定保留 |
-| 多账户切换与 UID 核验 | US-11 | 保留，只用于指定账户；跟随当前账户不切换，只在开局比对 UID，不一致提示、不阻止。`LoginMode` 四选一待定 D6，指定账户的节点核验时机待定 D7 |
-| 实例当前账户与账户占用 | US-11、US-13 | 新增（统筹设计 4.2、4.5、4.6）：每个实例由用户设置当前账户；同一账户同一时刻只能被一个运行占用（`accounts/<账户 ID>/run.lock`），冲突时进入待处理；切换前检查其他在线实例（`online.lock`）的当前账户 |
-| 跨实例执行 | US-13 | 按统筹设计改为每个实例自己协调运行，实例之间并行、同一实例内串行；主实例只做一步下发（`pulonia.run.*`），断开不取消子实例的运行。推翻原 D1 选 B 的“所有实例共用一个串行队列” |
-| 触发器执行实例与按实例游标 | US-02、US-13 | 新增（统筹设计 6.4、A10）：定时触发器多选执行实例，指定账户的计划只能单选；由各执行实例自己检查，到点在本实例提交，不经过 IPC；游标按（计划、触发器）存在执行实例自己的 `state.json`；执行实例没有运行时没有实例检查，启动后按补触发规则处理遗漏。计划热键只在主实例注册和执行，子实例不支持热键触发 |
-| 进程内 C# 任务类型 `csharp` | US-04、US-05 | 类型保留；`sample.sum` 样例去留待定 R2 |
-| Shell 任务 | US-04 | 保留；是否只在开发模式出现在菜单待定 D14 |
-| 原始 JSON 编辑（任务参数、共享设置、策略、来源） | 无对应故事，开发调试用 | 是否只在开发者模式显示待定 D10 |
-| 目录“扁平展开” | US-10 | 是否去掉待定 D12 |
+| Plan reference, directory reference, group execution times | US-04, US-10 | Reserved, all are groups with `source` or `repeat_count` |
+| Valid parameter parsing and field sources (Default → Shared Settings Chain → Task Parameters → Call Override) | US-09 | Reserved, the only implementation `PuloniaParameterResolver`; 2026-10-27 Simplified from six layers to four layers |
+| Shared settings: Any node override, downward propagation, cross-plan reference propagation, deep write by path | US-04, US-09 (#3168, #3323) | Replace group public parameters and reference public parameters; see [Shared settings and setting scheme](proposals/shared-settings.md) |
+| Setting scheme (named shared settings, hung on any node for reuse) | US-04, US-09 (#3235) | Replace parameter presets scoped by type and resource |
+| Replace defaults by account (`preset_selections`) | US-11 | Deleted, no interface entry; D5 has decided: not to distinguish settings by account, and use different plans or settings when necessary (Section 7 of overall design) |
+| Setting difference prompts after pasting and dragging, retaining the original value | US-12 | Reserved, written on the subtree root, can be revoked |
+| 30-step undo, cross-plan fidelity replication | US-12 | Reserved |
+| One-stop purpose isolation (`purpose`) | US-09 | Reserved, only affects interface ownership |
+| Five-segment Cron and quick settings | US-02 | Reserved; change to time form to be determined D9 |
+| Supplementary trigger window and lateness determination | US-02 | Reserved; `catch_up` and `window_minutes` merge to be determined D9 |
+| Three busy strategies | US-02, US-08 | Reserved; the stop range of `StopCurrent` is to be determined D8 |
+| Daylight saving time rules, `TimeZoneInfo` | No source (trigger only uses fixed offset, branch is unreachable) | Deleted |
+| Reflective preflight for hotkey conflicts | US-08 | Reserved: Scheduled hotkeys may register before application hotkeys when launched from the command line |
+| Route CD (formerly Capture CD, File Level Route CD) | US-03, US-11 | Reserved, currently the only CD rule. According to the overall design, it is changed to be calculated from the refresh rules (plan settings) and the completion records of the running account, and is not stored separately; the completion records are stored in `accounts/<账户 ID>/route-completions.json` by account, and there is no longer a scope key |
+| Category-level rules of route CD, task tree CD mark, run preview, CD overview and clearing record | US-03 (display remaining CDs and next runnable time), US-11 | 2026-10-28 Implemented, pending acceptance; one-stop list is not displayed (user decision). See[路线 CD：识别、可见性与简化](proposals/cooldown-visibility.md). Press overall design, CD tagging and run preview Select account display (5.6) by planned run account settings, CD overview moved to the account page |
+| Account server time zone | US-03, US-11 | Newly added (overall design A4 has been decided): account band `server_time_zone`, the day cut of route CD is calculated according to the server running the account |
+| Common credit framework (availability rules, operation intent, completion events, pending operations) | No production claimants | Deleted |
+| Node-level continuation and resource fingerprint protection | US-06 | Reserved |
+| Run History Archive (`pending_archives` → History File) | US-03, US-06 | Reserved; retention quantity policy to be determined |
+| Resource retention archive (confirmed content will not change with the warehouse) | US-06 (retain the current resource version), US-10 (reference directory fixed version) | Reserve |
+| Multiple repositories (official, third-party, local repository registration) | No corresponding story; US-01 even hopes to "do not have to learn script repositories and subscriptions" | Reserved by user decision |
+| JS working directory shares progress by warehouse and script | No corresponding story, the source is an old script `saved_files` Compatible | Reserved according to user decision |
+| Multi-account switching and UID verification | US-11 | Reserved, only used for specified accounts; follow the current account without switching, only compare UIDs at start-up, inconsistency prompts, and no blocking. `LoginMode` Choose one of the four to be determined D6, the node verification timing of the designated account is to be determined D7 |
+| Instance current account and account occupation | US-11, US-13 | Newly added (Overall Design 4.2, 4.5, 4.6): Each instance is set by the user to the current account; the same account can only be occupied by one run at the same time (`accounts/<账户 ID>/run.lock`), and the conflict will enter pending processing; check the current accounts of other online instances (`online.lock`) before switching |
+| Cross-instance execution | US-13 | According to the overall design, each instance is changed to coordinate its own operation. Instances are parallel and serial within the same instance. The main instance only performs one-step delivery (`pulonia.run.*`), and disconnection does not cancel the operation of the sub-instances. Overturning the original D1 choice B's "all instances share a serial queue" |
+| Trigger execution instance and per-instance cursor | US-02, US-13 | Newly added (overall design 6.4, A10): timed trigger multi-select execution instance, the plan of the specified account can only be single-selected; each execution instance checks it by itself, and the point is submitted in this instance without going through IPC; the cursor (plan, trigger) has its own `state.json` of the execution instance; there is no instance check when the execution instance is not running, and the trigger rules are processed after startup. Schedule hotkeys are only registered and executed on the main instance, and sub-instances do not support hotkey triggering |
+| In-process C# task type `csharp` | US-04, US-05 | Type reserved; `sample.sum` Sample to be retained R2 |
+| Shell Task | US-04 | Reserved; whether it will only appear in the menu in development mode is to be determined D14 |
+| Original JSON editing (task parameters, sharing settings, strategies, sources) | No corresponding story, used for development and debugging | Whether to display only in developer mode is pending D10 |
+| Directory "Flat Expand" | US-10 | Whether to remove pending D12 |
 
-## 用户故事如何落地
+## How to implement user stories
 
-开发顺序和每步验收门槛以[路线图](roadmap.md)为准。这里保留追踪关系，不再维护另一份分期表。
+The development sequence and acceptance threshold of each step are based on [Roadmap](roadmap.md). The tracking relationship is retained here and another installment table is no longer maintained.
 
-| 故事 | 主要设计 | 开发步骤 |
+| Story | Main Design | Development Steps |
 | --- | --- | --- |
-| US-01 目标托管 | [目标托管提案](proposals/managed-hosting.md)、[体力计划提案](proposals/resin-plan.md) | 11 基础托管、12 扩大识别 |
-| US-02 定时运行 | [触发与热键](scheduling.md)、[执行](execution.md) | 7 程序内定时与热键，14.7 触发器的执行实例 |
-| US-03 CD 与证据 | [结果与存储](results-and-storage.md) | 6 记录/CD/续跑，12 提高观测精度，14.2 账户进度 |
-| US-04 自由组合 | [模型与配置](model.md)、[界面](user-interface.md) | 1 模型、2 编辑、3 执行、4 能力适配 |
-| US-05 开发者接入 | [执行与 API](execution.md)、[迁移](migration.md) | 3 进程内 C#、4 JS 子调用；外部进程客户端不在当前路线图内（现有 HTTP 外部入口由用户后续集中处理，见[外部访问设计](../external-access.md)） |
-| US-06 续跑 | [执行](execution.md)、[结果与存储](results-and-storage.md) | 6 节点续跑 |
-| US-07 异常恢复 | [执行](execution.md) | 4 取消边界、8 有界恢复 |
-| US-08 快捷触发 | [触发与热键](scheduling.md) | 7 任意计划/子树热键 |
-| US-09 设置一致 | [模型与配置](model.md)、[界面](user-interface.md) | 2 参数与继承、9 一条龙视图 |
-| US-10 查找添加 | [界面](user-interface.md)、[脚本仓库与任务资源](repository-resources.md) | 5 按需索引与目录添加 |
-| US-11 多账户 | [多账户](accounts.md)、[结果与存储](results-and-storage.md)、[统筹设计](../instance-account-model.md) | 1 预留身份、6 隔离账本、10 顺序切号，14.1 账户基础、14.2 账户进度、14.3 狛荷屋接入账户目录 |
-| US-12 编辑保留 | [界面](user-interface.md)、[存储](results-and-storage.md) | 2 参数保真复制、撤销与保存反馈 |
-| US-13 多实例并行 | [统筹设计](../instance-account-model.md)、[执行](execution.md)、[触发与热键](scheduling.md) | 14.4 实例运行状态拆分、14.5 一步下发、14.6 账户占用和切换前检查、14.7 触发器的执行实例 |
+| US-01 Target hosting | [Target hosting proposal](proposals/managed-hosting.md), [Physical plan proposal](proposals/resin-plan.md) | 11 Basic hosting, 12 Extended identification |
+| US-02 Timing operation | [Trigger and hotkeys](scheduling.md), [Execution](execution.md) | 7 Timing and hotkeys in the program, 14.7 Trigger execution examples |
+| US-03 CD and evidence | [Results and storage](results-and-storage.md) | 6 record/CD/continue, 12 improve observation accuracy, 14.2 account progress |
+| US-04 Free combination | [Model and configuration](model.md), [Interface](user-interface.md) | 1 model, 2 editing, 3 execution, 4 capability adaptation |
+| US-05 Developer Access | [Execution and API](execution.md), [Migration](migration.md) | 3 in-process C#, 4 JS sub-calls; external process clients are not in the current roadmap (existing HTTP external entrances will be handled centrally by users later, see [External Access Design](../external-access.md)) |
+| US-06 continuation | [Execution](execution.md), [Result and Storage](results-and-storage.md) | 6 node continuation |
+| US-07 Abnormal Recovery | [Execute](execution.md) | 4 Cancel Boundary, 8 Bounded Recovery |
+| US-08 Quick trigger | [Trigger and hotkey](scheduling.md) | 7 Any plan/subtree hotkey |
+| US-09 consistent settings | [Model and configuration](model.md), [Interface](user-interface.md) | 2 parameters and inheritance, 9 one-stop view |
+| US-10 Search and add | [Interface](user-interface.md), [Script warehouse and task resources](repository-resources.md) | 5 On-demand indexing and directory addition |
+| US-11 Multiple Accounts | [Multiple Accounts](accounts.md), [Results and Storage](results-and-storage.md), [Overall Design](../instance-account-model.md) | 1 Reserved Identity, 6 Isolated Account Books, 10 Sequential Number Cutting, 14.1 Account Basics, 14.2 Account Progress, 14.3 Koga House Access Account Directory |
+| US-12 Edit Reserved | [Interface](user-interface.md), [Storage](results-and-storage.md) | 2 Parameter fidelity copy, undo and save feedback |
+| US-13 Multi-instance parallelism | [Overall design](../instance-account-model.md), [Execution](execution.md), [Trigger and hotkey](scheduling.md) | 14.4 Split instance running status, 14.5 One-step delivery, 14.6 Account occupation and pre-switch check, 14.7 Trigger execution instance |

@@ -26,19 +26,19 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.Common.Job;
 
 /// <summary>
-/// 检查奖励并通知的任务
+/// Check rewards and notify tasks
 /// </summary>
 public class CheckRewardsTask
 {
     private readonly ILogger<CheckRewardsTask> _logger = App.GetLogger<CheckRewardsTask>();
 
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根
+    /// Configure root
     /// </summary>
     private readonly AllConfig _config;
 
@@ -47,10 +47,10 @@ public class CheckRewardsTask
     private readonly string _commissionsButtonString;
 
     /// <summary>
-    /// 创建检查奖励并通知的任务
+    /// Create tasks to check rewards and notify
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
+    /// <param name="config">Configure root </param>
     public CheckRewardsTask(GameRuntime runtime, AllConfig config)
     {
         _runtime = runtime;
@@ -61,7 +61,7 @@ public class CheckRewardsTask
         this._commissionsButtonString = GameTextService.Instance.Get(GameTextKeys.Common.Commissions, gameLanguage);
     }
 
-    public string Name => "检查奖励并通知的任务";
+    public string Name => "Check rewards and notify tasks";
 
     private RecognitionObject GetConfirmRa(bool isOcrMatch = false, params string[] targetText)
     {
@@ -90,8 +90,8 @@ public class CheckRewardsTask
         }
         catch (Exception e) when (e is not NormalEndException and not OperationCanceledException)
         {
-            Logger.LogDebug(e, "检查奖励并通知的任务异常");
-            Logger.LogError("检查奖励并通知的任务异常: {Msg}", e.Message);
+            Logger.LogDebug(e, "Check rewards and notify task exceptions");
+            Logger.LogError("Task exception to check rewards and notify: {Msg}", e.Message);
         }
     }
 
@@ -111,28 +111,28 @@ public class CheckRewardsTask
                     ra?.Click();
             },ct,4,1000);
 
-        // OCR识别每日是否完成
+        // OCR identifies whether daily completion
         var done = await NewRetry.WaitForElementAppear(
             _runtime,
             GetConfirmRa(true,_dailyRewardsClaimedLocalizedString),null,
             ct,4,500);
         if (done)
         {
-            Logger.LogInformation("检查每日奖励结果：{Msg}", "今日奖励已领取");
-            Notify.Event(NotificationEvent.DailyReward).Success("检查每日奖励：已领取");
+            Logger.LogInformation("Check daily reward results: {Msg}", "Today’s reward has been collected");
+            Notify.Event(NotificationEvent.DailyReward).Success("Check daily rewards: claimed");
         }
         else
         {
-            Logger.LogWarning("检查每日奖励结果：{Msg}，请手动检查！", "未领取");
-            Notify.Event(NotificationEvent.DailyReward).Error("检查到每日奖励未领取，请手动查看！");
+            Logger.LogWarning("Check daily reward result: {Msg}, please check manually!", "Not collected");
+            Notify.Event(NotificationEvent.DailyReward).Error("It is found that the daily rewards have not been claimed, please check manually!");
         }
         await _runtime.Delay(200, ct);
         await new ReturnMainUiTask(_runtime).Start(ct);
     }
 
     /// <summary>
-    /// 一条龙结束汇总：打开大地图识别原粹树脂、打开冒险之证识别委托奖励领取状态，
-    /// 两块截图上下拼接后随通知发送。任何一步失败只降级文本内容，不中断流程。
+    /// One-stop summary: open the big map to identify the original resin, open the adventure certificate to identify the commissioned reward collection status,
+    /// The two screenshots are stitched together and sent with a notification. If any step fails, only the text content will be degraded and the process will not be interrupted.
     /// </summary>
     private async Task StartSummaryAsync(CancellationToken ct)
     {
@@ -141,9 +141,9 @@ public class CheckRewardsTask
         Mat? commissionStrip = null;
         try
         {
-            // 体力：打开大地图识别顶栏原粹树脂并截取图标+数字条
+            // Physical strength: Open the big map to identify the original resin in the top bar and intercept the icon + number bar
             var resinOk = false;
-            var resinText = "体力识别失败";
+            var resinText = "Physical recognition failed";
             try
             {
                 await Pluggable.Get<ITpTaskFactory>().Create(_runtime, _config, ct).OpenBigMapUi();
@@ -153,20 +153,20 @@ public class CheckRewardsTask
                 if (resin != null)
                 {
                     var result = resin.Value;
-                    // 浓缩树脂为零时游戏顶栏不显示图标（图标缺失即视为 0）；
-                    // 只有图标已匹配但数量 OCR 失败才算识别失败
+                    // When the concentrated resin reaches zero, no icon is displayed on the top bar of the game (the missing icon is considered 0);
+                    // Only if the icon is matched but the quantity OCR fails will the recognition fail.
                     resinOk = result.Condensed.HasValue || result.CondensedIconRect == null;
                     var condensedText = result.Condensed is int condensed
-                        ? $"浓缩树脂 {condensed}"
+                        ? $"Concentrated resin {condensed}"
                         : result.CondensedIconRect == null
-                            ? "浓缩树脂 0"
-                            : "浓缩树脂识别失败";
-                    resinText = $"{condensedText}；原粹树脂 {result.Current}/{result.Max}";
+                            ? "Concentrated Resin 0"
+                            : "Concentrated resin identification failed";
+                    resinText = $"{condensedText}; Original resin{result.Current}/{result.Max}";
                     using var mapCloseButton = capture.Find(RecognitionAssets.Get(
                         "QuickTeleport", "MapCloseButton", capture));
                     if (mapCloseButton.IsEmpty())
                     {
-                        Logger.LogWarning("汇总通知：大地图关闭按钮识别失败，树脂截图使用默认右边界");
+                        Logger.LogWarning("Summary notification: The large map close button fails to be recognized, and the resin screenshot uses the default right border");
                     }
 
                     using var resinStripRegion = capture.DeriveCrop(BuildResinStripRect(
@@ -175,27 +175,27 @@ public class CheckRewardsTask
                     resinStrip = resinStripRegion.SrcMat.Clone();
                     if (!result.Condensed.HasValue && result.CondensedIconRect != null)
                     {
-                        Logger.LogWarning("汇总通知：大地图浓缩树脂数量 OCR 失败");
+                        Logger.LogWarning("Summary notification: The OCR of the large map’s concentrated resin quantity failed.");
                     }
                 }
                 else
                 {
-                    Logger.LogWarning("汇总通知：大地图原粹树脂识别失败");
+                    Logger.LogWarning("Summary notification: Failed to identify the original resin of the big map");
                 }
             }
             catch (Exception e) when (e is not NormalEndException and not OperationCanceledException)
             {
-                Logger.LogDebug(e, "汇总通知：读取体力异常");
-                Logger.LogWarning("汇总通知：读取体力失败: {Msg}", e.Message);
+                Logger.LogDebug(e, "Summary notification: Reading physical strength abnormality");
+                Logger.LogWarning("Summary notification: Failed to read physical strength: {Msg}", e.Message);
             }
             finally
             {
                 await SafeReturnMainUiAsync(ct);
             }
 
-            // 委托：打开冒险之证委托页识别奖励领取状态并截取左侧页签+奖励区域
+            // Commission: Open the Adventure Certificate commission page to identify the reward collection status and capture the left tab + reward area
             bool? commissionClaimed = null;
-            var commissionText = "委托状态识别失败";
+            var commissionText = "Delegation status recognition failed";
             try
             {
                 await new ReturnMainUiTask(_runtime).Start(ct);
@@ -215,7 +215,7 @@ public class CheckRewardsTask
 
                 if (!opened)
                 {
-                    Logger.LogWarning("汇总通知：打开冒险之证委托页失败");
+                    Logger.LogWarning("Summary notification: Failed to open the Adventure Certificate commission page");
                 }
                 else
                 {
@@ -223,7 +223,7 @@ public class CheckRewardsTask
                         _runtime,
                         GetConfirmRa(true, _dailyRewardsClaimedLocalizedString), null,
                         ct, 4, 500);
-                    commissionText = commissionClaimed == true ? "每日委托奖励：已领取" : "每日委托奖励：未领取";
+                    commissionText = commissionClaimed == true ? "Daily commission reward: Received" : "Daily commission reward: not claimed";
 
                     using var handbookCapture = _runtime.CaptureToRectArea();
                     using var commissionStripRegion = handbookCapture.DeriveCrop(new Rect(
@@ -234,15 +234,15 @@ public class CheckRewardsTask
             }
             catch (Exception e) when (e is not NormalEndException and not OperationCanceledException)
             {
-                Logger.LogDebug(e, "汇总通知：读取委托状态异常");
-                Logger.LogWarning("汇总通知：读取委托状态失败: {Msg}", e.Message);
+                Logger.LogDebug(e, "Summary notification: Exception in reading commission status");
+                Logger.LogWarning("Summary notification: Failed to read commission status: {Msg}", e.Message);
             }
             finally
             {
                 await SafeReturnMainUiAsync(ct);
             }
 
-            // 拼接两块截图：上下排列、等宽白底补齐、中间灰色分隔线
+            // Splicing two screenshots: arranged up and down, filled with equal width white background, and gray dividing line in the middle
             Image<Rgb24>? stitched = null;
             try
             {
@@ -250,12 +250,12 @@ public class CheckRewardsTask
             }
             catch (Exception e)
             {
-                Logger.LogDebug(e, "汇总通知：拼接截图异常");
-                Logger.LogWarning("汇总通知：拼接截图失败: {Msg}", e.Message);
+                Logger.LogDebug(e, "Summary notification: Exception in splicing screenshots");
+                Logger.LogWarning("Summary notification: Failed to stitch screenshots: {Msg}", e.Message);
             }
 
             var message = $"{resinText}；{commissionText}";
-            Logger.LogInformation("一条龙结束汇总：{Msg}", message);
+            Logger.LogInformation("One-stop summary:{Msg}", message);
 
             var data = Notify.Event(NotificationEvent.DailyReward);
             data.Screenshot = stitched;
@@ -281,7 +281,7 @@ public class CheckRewardsTask
     }
 
     /// <summary>
-    /// 以两种树脂图标为锚点，构造覆盖浓缩树脂与原粹树脂的截图条矩形。
+    /// Using the two resin icons as anchor points, construct a screenshot bar rectangle covering the concentrated resin and original resin.
     /// </summary>
     private static Rect BuildResinStripRect(
         Rect originalIconRect, Rect? condensedIconRect, int? mapCloseButtonLeft, double assetScale)
@@ -304,7 +304,7 @@ public class CheckRewardsTask
     }
 
     /// <summary>
-    /// 上下拼接两块截图，等宽白底补齐并在中间画灰色分隔线；只有一块时直接返回该块。
+    /// Splice two screenshots up and down, fill them with a white background of equal width and draw a gray dividing line in the middle; if there is only one screenshot, return to that block directly.
     /// </summary>
     private static Image<Rgb24>? StitchStrips(Mat? top, Mat? bottom)
     {
@@ -347,7 +347,7 @@ public class CheckRewardsTask
         }
         catch (Exception e) when (e is not NormalEndException and not OperationCanceledException)
         {
-            Logger.LogDebug(e, "汇总通知：回到主界面失败");
+            Logger.LogDebug(e, "Summary notification: Failed to return to the main interface");
         }
     }
 }

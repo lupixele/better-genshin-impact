@@ -3,7 +3,7 @@ using System.Windows.Controls;
 namespace BetterGenshinImpact.View.Controls;
 
 /// <summary>
-/// 标题栏下载中心弹出层的内容。DataContext 由主窗口绑定为 DownloadCenterViewModel
+/// The title bar downloads the contents of the center pop-up layer. DataContext is bound by the main window as DownloadCenterViewModel
 /// </summary>
 public partial class DownloadCenterView : UserControl
 {

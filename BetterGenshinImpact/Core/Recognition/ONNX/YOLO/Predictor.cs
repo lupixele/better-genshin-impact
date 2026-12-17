@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.Core.Config;
+using BetterGenshinImpact.Core.Config;
 using Microsoft.ML.OnnxRuntime;
 using System;
 using System.IO;
@@ -16,12 +16,12 @@ public class Predictor
     {
         var options = new SessionOptions();
         var modelPath = Global.Absolute(@"Assets\Model\Fish\bgi_fish.onnx");
-        if (!File.Exists(modelPath)) throw new FileNotFoundException("自动钓鱼模型文件不存在", modelPath);
+        if (!File.Exists(modelPath)) throw new FileNotFoundException("The automatic phishing model file does not exist", modelPath);
 
         _session = new InferenceSession(modelPath, options);
 
         var wordJsonPath = Global.Absolute(@"Assets\Model\Fish\label.json");
-        if (!File.Exists(wordJsonPath)) throw new FileNotFoundException("自动钓鱼模型分类文件不存在", wordJsonPath);
+        if (!File.Exists(wordJsonPath)) throw new FileNotFoundException("Automatic phishing model classification file does not exist", wordJsonPath);
 
         var json = File.ReadAllText(wordJsonPath);
         labels = JsonSerializer.Deserialize<string[]>(json) ?? throw new Exception("label.json deserialize failed");

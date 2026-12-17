@@ -7,12 +7,12 @@ using Wpf.Ui.Controls;
 namespace BetterGenshinImpact.View.Windows.Pulonia;
 
 /// <summary>
-/// 运行预览窗口；是否开始执行由视图模型记录，打开它的入口在关闭后读取。
+/// Run the preview window; whether execution is started is recorded by the view model, and the entry that opens it is read after closing.
 /// </summary>
 public partial class PuloniaTaskRunPreviewWindow : FluentWindow
 {
-    /// <summary>使用运行预览建立窗口。</summary>
-    /// <param name="viewModel">运行预览。</param>
+    /// <summary>Create a window using Run Preview. </summary>
+    /// <param name="viewModel">Run preview. </param>
     public PuloniaTaskRunPreviewWindow(PuloniaTaskRunPreviewViewModel viewModel)
     {
         DataContext = viewModel;
@@ -22,9 +22,9 @@ public partial class PuloniaTaskRunPreviewWindow : FluentWindow
         Closed += (_, _) => viewModel.CloseRequested -= OnCloseRequested;
     }
 
-    /// <summary>视图模型选择开始执行后关闭窗口。</summary>
+    /// <summary>Close the window after view model selection begins execution. </summary>
     private void OnCloseRequested(object? sender, EventArgs e) => Close();
 
-    /// <summary>关闭预览，不开始执行。</summary>
+    /// <summary>Close preview and do not start execution. </summary>
     private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
 }

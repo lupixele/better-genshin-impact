@@ -1,14 +1,14 @@
 namespace BetterGenshinImpact.Service.Instance.MessageHandlers;
 
 /// <summary>
-/// 客户端连接固定根管道后提交的用途和启动信息。
+/// The purpose and startup information submitted after the client connects to the fixed root pipe.
 /// </summary>
 internal sealed class ConnectionOpenRequest
 {
     public BetterGiInstanceType RequestedType { get; init; }
 
     /// <summary>
-    /// 网页版实例的实例名，其他实例为 null
+    /// The instance name of the web version instance, null for other instances
     /// </summary>
     public string? InstanceName { get; init; }
 
@@ -63,7 +63,7 @@ internal sealed class WebViewMessage
 }
 
 /// <summary>
-/// 相对鼠标转发订阅操作的响应状态。
+/// The response status of the mouse-relative forward subscription operation.
 /// </summary>
 internal sealed class RelativeMouseState
 {

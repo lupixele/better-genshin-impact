@@ -4,21 +4,21 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace BetterGenshinImpact.ViewModel.Pages;
 
 /// <summary>
-/// 设置页收藏列表中的一项；标题可以直接编辑，编辑结束后重命名收藏
+/// An item in the collection list on the settings page; the title can be edited directly, and the collection can be renamed after editing.
 /// </summary>
 public partial class GuideFavoriteItemViewModel : ObservableObject
 {
     private readonly GuideLibraryStore _library;
 
     /// <summary>
-    /// 标题
+    /// title
     /// </summary>
     [ObservableProperty]
     private string _title;
 
-    /// <param name="library">收藏与观看记录</param>
-    /// <param name="favorite">收藏</param>
-    /// <param name="progress">观看进度说明</param>
+    /// <param name="library">Collections and Viewing Records</param>
+    /// <param name="favorite">Collection</param>
+    /// <param name="progress">View progress description</param>
     public GuideFavoriteItemViewModel(GuideLibraryStore library, GuideFavorite favorite, string progress)
     {
         _library = library;
@@ -28,17 +28,17 @@ public partial class GuideFavoriteItemViewModel : ObservableObject
         Progress = progress;
     }
 
-    /// <summary>收藏 Id</summary>
+    /// <summary>Collection Id</summary>
     public string Id { get; }
 
-    /// <summary>网址</summary>
+    /// <summary>Website</summary>
     public string Url { get; }
 
-    /// <summary>观看进度说明</summary>
+    /// <summary>View progress description</summary>
     public string Progress { get; }
 
     /// <summary>
-    /// 标题编辑后重命名收藏
+    /// Rename collection after title editing
     /// </summary>
     partial void OnTitleChanged(string value)
     {
@@ -47,28 +47,28 @@ public partial class GuideFavoriteItemViewModel : ObservableObject
 }
 
 /// <summary>
-/// 设置页观看记录列表中的一项
+/// An item in the watch history list on the Settings page
 /// </summary>
-/// <param name="record">观看记录</param>
-/// <param name="progress">观看进度说明</param>
+/// <param name="record">Viewing Record</param>
+/// <param name="progress">View progress description</param>
 public sealed class GuideHistoryItemViewModel(GuideWatchRecord record, string progress)
 {
-    /// <summary>视频标识</summary>
+    /// <summary>Video Logo</summary>
     public string VideoKey { get; } = record.VideoKey;
 
-    /// <summary>标题</summary>
+    /// <summary>Title</summary>
     public string Title { get; } = string.IsNullOrWhiteSpace(record.Title) ? record.Url : record.Title;
 
-    /// <summary>网址</summary>
+    /// <summary>Website</summary>
     public string Url { get; } = record.Url;
 
-    /// <summary>观看进度说明</summary>
+    /// <summary>View progress description</summary>
     public string Progress { get; } = progress;
 }
 
 /// <summary>
-/// 设置页下拉框的一个选项
+/// Set an option for the page drop-down box
 /// </summary>
-/// <param name="Value">取值</param>
-/// <param name="Name">显示名称</param>
+/// <param name="Value"> takes the value </param>
+/// <param name="Name">Display name</param>
 public sealed record GuideSettingOption(object Value, string Name);

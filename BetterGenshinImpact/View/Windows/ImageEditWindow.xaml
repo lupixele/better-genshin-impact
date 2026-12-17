@@ -5,7 +5,7 @@
                  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:i18n="clr-namespace:BetterGenshinImpact.Service.I18n"
-                 Title="{i18n:T 编辑背景图片}"
+                 Title="{i18n:T Edit Background Image}"
                  Width="920"
                  Height="680"
                  MinWidth="640"
@@ -19,14 +19,14 @@
                  ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
                  ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
     <!--
-      背景图片编辑对话框：
-      - 左右旋转 90°（TransformedBitmap 实现）
-      - 鼠标拖拽绘制/移动/边缘缩放裁剪框（CroppedBitmap 实现）
-      - 三种退出路径：保存并使用（编辑后副本）/ 使用原图 / 取消
+      Background image editing dialog box:
+      - Rotate left and right 90° (implemented by TransformedBitmap)
+      - Drag the mouse to draw/move/edge scale the cropping box (CroppedBitmap implementation)
+      - Three exit paths: save and use (edited copy) / use original image / cancel
     -->
     <Grid>
         <ui:Grid Margin="0,48,0,0" RowDefinitions="Auto,*,Auto">
-            <!-- 工具栏 -->
+            <!-- Toolbar -->
             <StackPanel Grid.Row="0"
                         Margin="16,4,16,8"
                         HorizontalAlignment="Left"
@@ -34,27 +34,27 @@
                 <ui:Button MinWidth="96"
                            Margin="0,0,8,0"
                            Click="RotateLeft_Click"
-                           Content="{i18n:T ↺ 左转 90°}"
-                           ToolTip="{i18n:T 逆时针旋转 90 度}" />
+                           Content="{i18n:T ↺ Rotate Left 90°}"
+                           ToolTip="{i18n:T Rotate 90° Counterclockwise}" />
                 <ui:Button MinWidth="96"
                            Margin="0,0,8,0"
                            Click="RotateRight_Click"
-                           Content="{i18n:T ↻ 右转 90°}"
-                           ToolTip="{i18n:T 顺时针旋转 90 度}" />
+                           Content="{i18n:T ↻ Rotate Right 90°}"
+                           ToolTip="{i18n:T Rotate 90° Clockwise}" />
                 <ui:Button MinWidth="96"
                            Margin="0,0,16,0"
                            Click="ResetCrop_Click"
-                           Content="{i18n:T □ 重置裁剪}"
-                           ToolTip="{i18n:T 清除裁剪区域，保留整张图片}" />
+                           Content="{i18n:T □ Reset Crop}"
+                           ToolTip="{i18n:T Clear the crop region and keep the full image}" />
                 <ui:TextBlock Name="InfoText"
                               Margin="8,0,0,0"
                               VerticalAlignment="Center"
                               FontSize="12"
                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                              Text="{i18n:T 在图片上拖拽可框选裁剪区域；拖动框内移动、贴边缩放}" />
+                              Text="{i18n:T 'Drag on the image to select a crop area; drag inside to move, drag edges to resize'}" />
             </StackPanel>
 
-            <!-- 图片预览 + 裁剪框覆盖层 -->
+            <!-- Image preview + crop box overlay -->
             <Border Grid.Row="1"
                     Margin="16,0,16,8"
                     Background="#141414"
@@ -66,7 +66,7 @@
                            HorizontalAlignment="Stretch"
                            VerticalAlignment="Stretch"
                            Stretch="Uniform" />
-                    <!-- 透明 Canvas 负责捕获鼠标事件并绘制裁剪矩形 -->
+                    <!-- The transparent Canvas is responsible for capturing mouse events and drawing the cropping rectangle -->
                     <Canvas Name="CropCanvas"
                             Background="Transparent"
                             MouseLeftButtonDown="CropCanvas_MouseLeftButtonDown"
@@ -86,7 +86,7 @@
                 </Grid>
             </Border>
 
-            <!-- 底部操作区 -->
+            <!-- Bottom operating area -->
             <Grid Grid.Row="2" Margin="16,0,16,16">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
@@ -96,23 +96,23 @@
                 <ui:Button Grid.Column="0"
                            Width="88"
                            Click="CancelButton_Click"
-                           Content="{i18n:T 取消}" />
+                           Content="{i18n:T Cancel}" />
                 <ui:Button Grid.Column="2"
                            Margin="0,0,8,0"
                            Width="110"
                            Click="UseOriginalButton_Click"
-                           Content="{i18n:T 使用原图}"
-                           ToolTip="{i18n:T 不做任何修改，直接使用选择的图片}" />
+                           Content="{i18n:T Use Original Image}"
+                           ToolTip="{i18n:T Use the selected image as-is without changes}" />
                 <ui:Button Grid.Column="2"
                            Margin="0,0,130,0"
                            Width="120"
                            Appearance="Primary"
                            Click="SaveButton_Click"
-                           Content="{i18n:T 保存并使用}"
-                           ToolTip="{i18n:T 应用旋转与裁剪，另存为副本后使用}" />
+                           Content="{i18n:T Save and Use}"
+                           ToolTip="{i18n:T 'Apply rotation and crop, then save a copy and use it'}" />
             </Grid>
         </ui:Grid>
-        <ui:TitleBar Title="{i18n:T 编辑背景图片}">
+        <ui:TitleBar Title="{i18n:T Edit Background Image}">
             <ui:TitleBar.Icon>
                 <ui:ImageIcon Source="pack://application:,,,/Resources/Images/logo.png" />
             </ui:TitleBar.Icon>

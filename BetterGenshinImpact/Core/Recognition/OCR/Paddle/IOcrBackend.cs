@@ -3,16 +3,16 @@ using OpenCvSharp;
 
 namespace BetterGenshinImpact.Core.Recognition.OCR.Paddle;
 
-/// <summary>检测后端抽象：ONNX（Det）与 ncnn（NcnnDet）共用同一套后处理与调用点。</summary>
+/// <summary>Detection backend abstraction: ONNX (Det) and ncnn (NcnnDet) share the same set of post-processing and call points. </summary>
 internal interface IOcrDetector : IDisposable
 {
-    /// <summary>检测文本框。</summary>
+    /// <summary>Detect text box. </summary>
     PaddleOcrDetectionBox[] RunBoxes(Mat src);
 
     string GetConfigName { get; }
 }
 
-/// <summary>识别后端抽象：ONNX（Rec，批处理）与 ncnn（NcnnRec，逐行）共用一个调用点。</summary>
+/// <summary>Identification backend abstraction: ONNX (Rec, batch) and ncnn (NcnnRec, row-by-row) share a call site. </summary>
 internal interface IOcrRecognizer : IDisposable
 {
     OcrRecognizerResult[] Run(Mat[] srcs, int batchSize = 0);

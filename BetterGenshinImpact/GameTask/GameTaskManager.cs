@@ -23,10 +23,10 @@ namespace BetterGenshinImpact.GameTask;
 internal class GameTaskManager
 {
     /// <summary>
-    /// 创建一次截图会话用的全部触发器，按优先级从高到低排列。由 TaskTriggerDispatcher.Start 调用
+    /// All triggers used to create a screenshot session, ordered from high to low priority. Called by TaskTriggerDispatcher.Start
     /// </summary>
-    /// <param name="runtime">本次截图会话绑定的运行环境，触发器在整个会话内只使用它</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The running environment bound to this screenshot session, the trigger only uses it in the entire session</param>
+    /// <param name="config">Configure root </param>
     public static List<ITaskTrigger> CreateTriggers(GameRuntime runtime, AllConfig config)
     {
         List<ITaskTrigger> triggers =
@@ -46,7 +46,7 @@ internal class GameTaskManager
     }
 
     /// <summary>
-    /// 获取素材图片并缩放
+    /// Get material pictures and zoom
     /// </summary>
     /// <returns></returns>
     /// <exception cref="FileNotFoundException"></exception>
@@ -60,13 +60,13 @@ internal class GameTaskManager
 
         if (!Directory.Exists(assetsFolder))
         {
-            throw new FileNotFoundException($"未找到{featName}的素材文件夹");
+            throw new FileNotFoundException($"The material folder of {featName} was not found");
         }
 
         var filePath = Path.Combine(assetsFolder, assertName);
         if (!File.Exists(filePath))
         {
-            throw new FileNotFoundException($"未找到{featName}中的{assertName}文件");
+            throw new FileNotFoundException($"File {assertName} in {featName} not found");
         }
 
         var mat = Mat.FromStream(File.OpenRead(filePath), flags);
@@ -79,7 +79,7 @@ internal class GameTaskManager
     }
 
     /// <summary>
-    /// 根据捕获区域宽高加载素材图片并缩放
+    /// Load material images and scale them according to the width and height of the capture area
     /// </summary>
     /// <returns></returns>
     /// <exception cref="FileNotFoundException"></exception>
@@ -96,13 +96,13 @@ internal class GameTaskManager
 
         if (!Directory.Exists(assetsFolder))
         {
-            throw new FileNotFoundException($"未找到{featName}的素材文件夹");
+            throw new FileNotFoundException($"The material folder of {featName} was not found");
         }
 
         var filePath = Path.Combine(assetsFolder, assertName);
         if (!File.Exists(filePath))
         {
-            throw new FileNotFoundException($"未找到{featName}中的{assertName}文件");
+            throw new FileNotFoundException($"File {assertName} in {featName} not found");
         }
 
         using var stream = File.OpenRead(filePath);

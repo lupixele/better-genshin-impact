@@ -18,10 +18,10 @@ using OpenCvSharp;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>真实场景判定→预处理→接受→路由→HTTP 协议→WAV→播放边界的贯通验证。</summary>
+/// <summary>Real scene determination→preprocessing→acceptance→routing→HTTP protocol→WAV→playback boundary penetration verification. </summary>
 public sealed class SyntheticFramePipelineTests
 {
-    /// <summary>只替换外部 OCR 推理、HTTP 服务器和物理声卡，其他业务路径全部运行生产实现。</summary>
+    /// <summary>Only replaces the external OCR inference, HTTP server and physical sound card, and all other business paths run production implementation. </summary>
     [Fact]
     public async Task StableImageFlowsThroughRoutingRealTransportAndValidatedAudioExactlyOnce()
     {
@@ -62,12 +62,12 @@ public sealed class SyntheticFramePipelineTests
         Assert.Single(Directory.GetFiles(settings.Output.AudioDirectory, "*.wav"));
     }
 
-    /// <summary>明确标记的外部推理替身，检查生产预处理确实提供了姓名和正文两行图像。</summary>
+    /// <summary>Explicitly marked external inference alias, check that the production preprocessing does provide the name and body two-line images. </summary>
     private sealed class ControlledOcr : IOcrEngine
     {
-        /// <summary>实际推理调用次数。</summary>
+        /// <summary>The actual number of inference calls. </summary>
         public int Calls { get; private set; }
-        /// <summary>返回可接受的中文角色与正文，不宣称运行过真实模型。</summary>
+        /// <summary>Returns acceptable Chinese characters and text, and does not claim to have run real models. </summary>
         public Task<(IReadOnlyList<OcrText> Texts, OcrModelInfo Model)> RecognizeAsync(IReadOnlyList<Mat> lines,
             CancellationToken token)
         {
@@ -78,14 +78,14 @@ public sealed class SyntheticFramePipelineTests
                 new OcrText("你好，旅行者。", .99) }, new("controlled", "TestDouble")));
         }
     }
-    /// <summary>接收真实校验后的 WAV，避免打开物理设备。</summary>
+    /// <summary>Receive authentically verified WAV to avoid opening physical devices. </summary>
     private sealed class ControlledAudio : IAudioPlayer
     {
-        /// <summary>实际到达播放边界的音频。</summary>
+        /// <summary>Audio that actually reaches the playback boundary. </summary>
         public TaskCompletionSource<byte[]> Played { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        /// <summary>验证停止令牌后报告到达播放边界。</summary>
+        /// <summary>Reports reaching the playback boundary after validating the stop token. </summary>
         public Task PlayAsync(byte[] wav, CancellationToken token) { token.ThrowIfCancellationRequested(); Played.TrySetResult(wav); return Task.CompletedTask; }
-        /// <summary>本替身立即完成播放，不拥有设备。</summary>
+        /// <summary>This avatar completes playback immediately and does not own the device. </summary>
         public void Stop() { }
     }
 }

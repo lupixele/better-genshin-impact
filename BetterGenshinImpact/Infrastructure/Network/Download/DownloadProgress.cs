@@ -3,57 +3,57 @@ using System;
 namespace BetterGenshinImpact.Infrastructure.Network.Download;
 
 /// <summary>
-/// 下载状态
+/// Download status
 /// </summary>
 public enum DownloadState
 {
-    /// <summary>排队等待空闲的下载位置</summary>
+    /// <summary> Queued for a free download slot </summary>
     Queued,
 
-    /// <summary>正在下载</summary>
+    /// <summary>Downloading</summary>
     Downloading,
 
-    /// <summary>正在校验大小和哈希</summary>
+    /// <summary>Verifying size and hash </summary>
     Verifying,
 
-    /// <summary>已完成</summary>
+    /// <summary> Completed </summary>
     Completed,
 
-    /// <summary>失败，已下载部分保留供续传（校验失败时除外）</summary>
+    /// <summary>Failed, the downloaded part is reserved for continued upload (except when verification fails) </summary>
     Failed,
 
-    /// <summary>已取消，已下载部分保留供续传</summary>
+    /// <summary> Canceled, the downloaded part is reserved for continued download </summary>
     Canceled,
 }
 
 /// <summary>
-/// 下载进度快照
+/// Download progress snapshot
 /// </summary>
-/// <param name="State">状态</param>
-/// <param name="ReceivedBytes">已下载的字节数，含续传前已有的部分</param>
-/// <param name="TotalBytes">总大小，未知时为 null</param>
-/// <param name="BytesPerSecond">最近 3 秒的平均速度</param>
-/// <param name="Error">失败原因，只在 Failed 时有值</param>
+/// <param name="State">Status</param>
+/// <param name="ReceivedBytes">The number of bytes downloaded, including the existing parts before resuming the download </param>
+/// <param name="TotalBytes">Total size, null</param> when unknown
+/// <param name="BytesPerSecond">Average speed in the last 3 seconds</param>
+/// <param name="Error">Failure reason, only has value </param> when Failed
 public sealed record DownloadProgress(DownloadState State, long ReceivedBytes, long? TotalBytes,
     double BytesPerSecond, string? Error = null)
 {
     /// <summary>
-    /// 排队中的初始进度
+    /// Initial progress in queue
     /// </summary>
     public static DownloadProgress Queued { get; } = new(DownloadState.Queued, 0, null, 0);
 
     /// <summary>
-    /// 是否已经结束（完成、失败或取消）
+    /// Whether it has ended (completed, failed or canceled)
     /// </summary>
     public bool IsFinished => State is DownloadState.Completed or DownloadState.Failed or DownloadState.Canceled;
 
     /// <summary>
-    /// 完成百分比，总大小未知时为 null
+    /// Complete percentage, null if total size is unknown
     /// </summary>
     public double? Percentage => TotalBytes > 0 ? Math.Clamp(ReceivedBytes * 100d / TotalBytes.Value, 0, 100) : null;
 
     /// <summary>
-    /// 预计剩余时间，总大小或速度未知时为 null
+    /// Estimated remaining time, null if total size or speed is unknown
     /// </summary>
     public TimeSpan? Remaining => TotalBytes > 0 && BytesPerSecond > 0
         ? TimeSpan.FromSeconds(Math.Max(0, TotalBytes.Value - ReceivedBytes) / BytesPerSecond)

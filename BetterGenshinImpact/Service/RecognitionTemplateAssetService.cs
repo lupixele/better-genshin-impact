@@ -56,7 +56,7 @@ public sealed record RecognitionTemplateDraft
     public SearchAnchorMode SearchAnchorMode { get; init; } = DefaultSearchAnchorMode;
 
     /// <summary>
-    /// 参考画布坐标系中的独立搜索框；为空时使用模板选区作为基础搜索框。
+    /// Refers to the independent search box in the canvas coordinate system; when empty, the template selection is used as the base search box.
     /// </summary>
     public Rect? ReferenceSearchBox { get; init; }
 
@@ -65,7 +65,7 @@ public sealed record RecognitionTemplateDraft
     public int SearchExpandHeight { get; init; } = DefaultSearchExpand;
 
     /// <summary>
-    /// 按当前截图宽高计算的四边扩展比例，0.05 表示 5%；有值时优先于像素扩展。
+    /// The four-sided expansion ratio calculated based on the width and height of the current screenshot, 0.05 means 5%; when there is a value, it takes precedence over pixel expansion.
     /// </summary>
     public SearchExpandRatio? SearchExpandPercent { get; init; }
 }
@@ -80,7 +80,7 @@ public sealed record RecognitionTemplateSavePlan(
     IReadOnlyList<string> Conflicts);
 
 /// <summary>
-/// 负责校验并一致性写入 Recognition 模板图片与 JSON 配置。
+/// Responsible for verifying and writing the Recognition template image and JSON configuration consistently.
 /// </summary>
 public sealed class RecognitionTemplateAssetService
 {
@@ -92,7 +92,7 @@ public sealed class RecognitionTemplateAssetService
         ArgumentNullException.ThrowIfNull(draft);
 
         var jsonPath = NormalizeJsonPath(draft.JsonPath);
-        var assetsRootPath = NormalizeDirectoryPath(draft.AssetsRootPath, "Assets 根目录");
+        var assetsRootPath = NormalizeDirectoryPath(draft.AssetsRootPath, "Assets root directory");
         var objectName = draft.ObjectName.Trim();
         var templateFileName = draft.TemplateFileName.Trim();
 
@@ -111,9 +111,9 @@ public sealed class RecognitionTemplateAssetService
         objects[objectName] = BuildObjectConfig(draft, templateFileName);
         var jsonContent = root.ToString(Formatting.Indented) + Environment.NewLine;
 
-        // 用现有类型反序列化一次，提前发现生成结构与当前 Recognition.json 模型不兼容的问题。
+        // Deserialize once with the existing type to detect in advance the incompatibility between the generated structure and the current Recognition.json model.
         _ = JsonConvert.DeserializeObject<RecognitionObjectJsonFile>(jsonContent)
-            ?? throw new InvalidOperationException("生成的 Recognition.json 配置无法解析。");
+            ?? throw new InvalidOperationException("The generated Recognition.json configuration cannot be parsed.");
 
         return new RecognitionTemplateSavePlan(
             jsonPath,
@@ -132,7 +132,7 @@ public sealed class RecognitionTemplateAssetService
 
         if (screenshot.Width != plan.ReferenceWidth || screenshot.Height != plan.ReferenceHeight)
         {
-            throw new InvalidOperationException("截图尺寸已发生变化，请重新打开模板素材制作窗口。");
+            throw new InvalidOperationException("The size of the screenshot has changed, please reopen the template material production window.");
         }
 
         ValidateSelection(plan.Selection, screenshot.Width, screenshot.Height);
@@ -140,13 +140,13 @@ public sealed class RecognitionTemplateAssetService
         using var cropped = new Mat(screenshot, plan.Selection);
         if (!Cv2.ImEncode(".png", cropped, out var imageBytes))
         {
-            throw new IOException("模板图片编码失败。");
+            throw new IOException("Template image encoding failed.");
         }
 
         var jsonDirectory = Path.GetDirectoryName(plan.JsonPath)
-                            ?? throw new InvalidOperationException("Recognition.json 路径缺少父目录。");
+                            ?? throw new InvalidOperationException("Recognition.json path is missing a parent directory.");
         var imageDirectory = Path.GetDirectoryName(plan.ImagePath)
-                             ?? throw new InvalidOperationException("模板图片路径缺少父目录。");
+                             ?? throw new InvalidOperationException("The template image path is missing a parent directory.");
         Directory.CreateDirectory(jsonDirectory);
         Directory.CreateDirectory(imageDirectory);
 
@@ -177,7 +177,7 @@ public sealed class RecognitionTemplateAssetService
                 File.Copy(plan.ImagePath, imageBackupPath, true);
             }
 
-            // 先提交图片，确保 JSON 生效时引用的文件已经存在。
+            // Submit the image first to ensure that the referenced file already exists when JSON takes effect.
             File.Move(imageTempPath, plan.ImagePath, true);
             imageCommitted = true;
 
@@ -193,7 +193,7 @@ public sealed class RecognitionTemplateAssetService
             if (!jsonRestored || !imageRestored)
             {
                 throw new IOException(
-                    $"模板素材写入失败且未能完整回滚。请检查目标文件；保留的备份文件为：{jsonBackupPath}、{imageBackupPath}",
+                    $"Template material writing failed and could not be fully rolled back. Please check the destination file; the backup files retained are: {jsonBackupPath}, {imageBackupPath}",
                     writeException);
             }
 
@@ -250,7 +250,7 @@ public sealed class RecognitionTemplateAssetService
         }
         catch (JsonException ex)
         {
-            throw new InvalidOperationException($"Recognition.json 格式错误：{ex.Message}", ex);
+            throw new InvalidOperationException($"Recognition.json format error: {ex.Message}", ex);
         }
     }
 
@@ -263,7 +263,7 @@ public sealed class RecognitionTemplateAssetService
 
         if (root["objects"] != null)
         {
-            throw new InvalidOperationException("Recognition.json 的 objects 必须是 JSON 对象。");
+            throw new InvalidOperationException("The objects of Recognition.json must be JSON objects.");
         }
 
         objects = new JObject();
@@ -276,12 +276,12 @@ public sealed class RecognitionTemplateAssetService
         var conflicts = new List<string>();
         if (objects.Property(objectName, StringComparison.Ordinal) != null)
         {
-            conflicts.Add($"对象配置“{objectName}”已存在");
+            conflicts.Add($"Object configuration '{objectName}' already exists");
         }
 
         if (File.Exists(imagePath))
         {
-            conflicts.Add($"模板图片“{imagePath}”已存在");
+            conflicts.Add($"Template image '{imagePath}' already exists");
         }
 
         var otherReferences = objects.Properties()
@@ -295,7 +295,7 @@ public sealed class RecognitionTemplateAssetService
             .ToList();
         if (otherReferences.Count > 0)
         {
-            conflicts.Add($"模板图片还被这些对象引用：{string.Join("、", otherReferences)}");
+            conflicts.Add($"The template image is also referenced by these objects: {string.Join('、', otherReferences)}");
         }
 
         return conflicts;
@@ -388,12 +388,12 @@ public sealed class RecognitionTemplateAssetService
     }
 
     /// <summary>
-    /// 按 XAML Thickness 的顺序生成最短百分比扩展数组：
-    /// 四边相同输出 1 项，左右和上下分别相同输出 2 项，否则按左、上、右、下输出 4 项。
+    /// Generates the shortest percent-expanded array in order of XAML Thickness:
+    /// If the four sides are the same, 1 item will be output, and if the left, right, top, and bottom are the same, 2 items will be output respectively. Otherwise, 4 items will be output if the left, up, right, and bottom keys are the same.
     /// </summary>
     private static JArray BuildExpandPercentArray(SearchExpandRatio ratio)
     {
-        // 仅在数值确实相同时压缩参数，避免为了缩短 JSON 而丢失微小但明确配置的四边差异。
+        // Compress parameters only if the values ​​are indeed the same, to avoid losing small but clearly configured four-sided differences in order to shorten the JSON.
         if (ratio.Left.Equals(ratio.Top)
             && ratio.Left.Equals(ratio.Right)
             && ratio.Left.Equals(ratio.Bottom))
@@ -413,13 +413,13 @@ public sealed class RecognitionTemplateAssetService
     {
         if (string.IsNullOrWhiteSpace(path))
         {
-            throw new ArgumentException("请选择或输入 Recognition.json 文件路径。");
+            throw new ArgumentException("Please select or enter the path to the Recognition.json file.");
         }
 
         var fullPath = Path.GetFullPath(path.Trim());
         if (!string.Equals(Path.GetExtension(fullPath), ".json", StringComparison.OrdinalIgnoreCase))
         {
-            throw new ArgumentException("Recognition 配置文件必须使用 .json 扩展名。");
+            throw new ArgumentException("Recognition configuration files must use the .json extension.");
         }
 
         return fullPath;
@@ -429,7 +429,7 @@ public sealed class RecognitionTemplateAssetService
     {
         if (string.IsNullOrWhiteSpace(path))
         {
-            throw new ArgumentException($"请选择或输入{displayName}。");
+            throw new ArgumentException($"Please select or enter {displayName}.");
         }
 
         return Path.GetFullPath(path.Trim());
@@ -439,7 +439,7 @@ public sealed class RecognitionTemplateAssetService
     {
         if (string.IsNullOrWhiteSpace(objectName))
         {
-            throw new ArgumentException("请输入对象 Key。");
+            throw new ArgumentException("Please enter the object Key.");
         }
     }
 
@@ -447,68 +447,68 @@ public sealed class RecognitionTemplateAssetService
     {
         if (string.IsNullOrWhiteSpace(templateFileName))
         {
-            throw new ArgumentException("请输入模板图片文件名。");
+            throw new ArgumentException("Please enter the template image file name.");
         }
 
         if (!string.Equals(Path.GetFileName(templateFileName), templateFileName, StringComparison.Ordinal)
             || templateFileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
         {
-            throw new ArgumentException("模板图片必须是文件名，不能包含目录或非法字符。");
+            throw new ArgumentException("The template image must be a file name and cannot contain directories or illegal characters.");
         }
 
         if (!string.Equals(Path.GetExtension(templateFileName), ".png", StringComparison.OrdinalIgnoreCase))
         {
-            throw new ArgumentException("模板图片必须使用 .png 扩展名。");
+            throw new ArgumentException("Template images must use the .png extension.");
         }
     }
 
     private static void ValidateRecognitionParameters(RecognitionTemplateDraft draft)
     {
-        ValidateSelection(draft.Selection, draft.ReferenceWidth, draft.ReferenceHeight, "模板选区");
+        ValidateSelection(draft.Selection, draft.ReferenceWidth, draft.ReferenceHeight, "template selection");
         if (draft.Threshold is < 0 or > 1)
         {
-            throw new ArgumentException("模板匹配阈值必须在 0 到 1 之间。");
+            throw new ArgumentException("Template matching threshold must be between 0 and 1.");
         }
 
         if (draft.ReferenceSearchBox is { } searchBox)
         {
-            ValidateSelection(searchBox, draft.ReferenceWidth, draft.ReferenceHeight, "自定义搜索框");
+            ValidateSelection(searchBox, draft.ReferenceWidth, draft.ReferenceHeight, "Custom search box");
         }
 
         if (draft.SearchExpandPercent is { } expandPercent)
         {
             if (!expandPercent.IsValid)
             {
-                throw new ArgumentException("搜索扩展比例必须全部为有限且非负的小数。");
+                throw new ArgumentException("Search expansion scales must all be finite, non-negative decimals.");
             }
         }
         else if (draft.SearchExpandWidth < 0 || draft.SearchExpandHeight < 0)
         {
-            throw new ArgumentException("搜索扩展像素不能小于 0。");
+            throw new ArgumentException("Search extension pixels cannot be less than 0.");
         }
 
         var effectiveSearchRegion = GetEffectiveSearchRegion(draft);
         if (effectiveSearchRegion.Width < draft.Selection.Width
             || effectiveSearchRegion.Height < draft.Selection.Height)
         {
-            throw new ArgumentException("搜索区域在应用扩展并裁剪后必须能够容纳模板选区。");
+            throw new ArgumentException("The search area must be able to accommodate the template selection after applying expansion and cropping.");
         }
 
         if (draft.MaxMatchCount != -1 && draft.MaxMatchCount < 1)
         {
-            throw new ArgumentException("最大匹配数只能是 -1 或大于 0 的整数。");
+            throw new ArgumentException("The maximum number of matches can only be -1 or an integer greater than 0.");
         }
 
         if (draft.BinaryThreshold is < 0 or > 255)
         {
-            throw new ArgumentException("二值化阈值必须在 0 到 255 之间。");
+            throw new ArgumentException("The binarization threshold must be between 0 and 255.");
         }
 
         if (draft.UseMask)
         {
             if (string.IsNullOrWhiteSpace(draft.MaskColor))
             {
-                throw new ArgumentException("启用遮罩时必须填写遮罩颜色。");
+                throw new ArgumentException("The mask color must be filled in when masking is enabled.");
             }
 
             try
@@ -517,33 +517,33 @@ public sealed class RecognitionTemplateAssetService
             }
             catch (Exception ex)
             {
-                throw new ArgumentException("遮罩颜色必须是有效的 HTML 颜色，例如 #00FF00。", ex);
+                throw new ArgumentException("The mask color must be a valid HTML color, such as #00FF00.", ex);
             }
         }
     }
 
-    private static void ValidateSelection(Rect selection, int imageWidth, int imageHeight, string displayName = "模板选区")
+    private static void ValidateSelection(Rect selection, int imageWidth, int imageHeight, string displayName = "template selection")
     {
         if (imageWidth <= 0 || imageHeight <= 0)
         {
-            throw new ArgumentException("参考画布尺寸无效。");
+            throw new ArgumentException("The reference canvas size is invalid.");
         }
 
         if (selection.Width <= 0 || selection.Height <= 0)
         {
-            throw new ArgumentException($"{displayName}的宽高必须大于 0。");
+            throw new ArgumentException($"The width and height of {displayName} must be greater than 0.");
         }
 
         if (selection.X < 0 || selection.Y < 0
             || selection.Right > imageWidth || selection.Bottom > imageHeight)
         {
-            throw new ArgumentException($"{displayName}超出了截图范围。");
+            throw new ArgumentException($"{displayName}Exceeds the screenshot range.");
         }
     }
 
     /// <summary>
-    /// 在编辑器参考画布上计算最终搜索区域，用于保存前校验。
-    /// 百分比扩展优先于像素扩展，计算规则与运行时识别保持一致。
+    /// Calculates the final search area on the editor reference canvas for verification before saving.
+    /// Percent expansion takes precedence over pixel expansion, and the calculation rules are consistent with runtime recognition.
     /// </summary>
     private static Rect GetEffectiveSearchRegion(RecognitionTemplateDraft draft)
     {
@@ -578,7 +578,7 @@ public sealed class RecognitionTemplateAssetService
                               + Path.DirectorySeparatorChar;
         if (!childPath.StartsWith(directoryPrefix, StringComparison.OrdinalIgnoreCase))
         {
-            throw new ArgumentException("模板图片路径超出了目标资源目录。");
+            throw new ArgumentException("The template image path exceeds the target resource directory.");
         }
     }
 
@@ -624,7 +624,7 @@ public sealed class RecognitionTemplateAssetService
         }
         catch
         {
-            // 临时文件清理失败不覆盖主要保存结果。
+            // Failure to clean temporary files does not overwrite the main save results.
         }
     }
 }

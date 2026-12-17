@@ -17,14 +17,14 @@ namespace BetterGenshinImpact.GameTask.AutoWood.Utils;
 internal sealed class Login3rdParty
 {
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 创建第三方渠道登录辅助
+    /// Create third-party channel login assistance
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
     public Login3rdParty(GameRuntime runtime)
     {
         _runtime = runtime;
@@ -120,44 +120,44 @@ internal sealed class Login3rdParty
         {
             if (Process.GetProcessesByName("YuanShen").FirstOrDefault() is Process process)
             {
-                // B服登录
+                // B server login
                 var (loginWindow, windowType) = GetBiliLoginWindow(process);
                 if (loginWindow != IntPtr.Zero)
                 {
                     var dpiScale = _runtime.SystemInfo.DpiScale;
-                    if (windowType.Contains("协议"))
+                    if (windowType.Contains("protocol"))
                     {
                         _runtime.GameRegion1080PPosClick(960 + 70 * dpiScale, 540 + 75 * dpiScale);
 
-                        // 检查窗口是否还存在
+                        // Check if the window still exists
                         var (remainingWindow, remainingType) = GetBiliLoginWindow(process);
-                        if (remainingWindow == IntPtr.Zero || !remainingType.Contains("协议"))
+                        if (remainingWindow == IntPtr.Zero || !remainingType.Contains("protocol"))
                         {
-                            // 协议窗口已消失，继续等待登录窗口
+                            // The protocol window has disappeared, continue to wait for the login window
                             return false;
                         }
-                        // 协议窗口仍然存在，继续尝试
+                        // The protocol window still exists, keep trying
                         return false;
                     }
-                    if (windowType.Contains("登录"))
+                    if (windowType.Contains("Log in"))
                     {
                         Thread.Sleep(2000);
                         _runtime.GameRegion1080PPosClick(960, 540 + 90 * dpiScale);
                         Thread.Sleep(2000);
 
-                        // 检查窗口是否还存在
+                        // Check if the window still exists
                         var (remainingWindow, remainingType) = GetBiliLoginWindow(process);
                         if (remainingWindow == IntPtr.Zero)
                         {
                             Debug.WriteLine("[AutoWood] Bilibili login successful");
-                            return true; // 登录成功
+                            return true; // Login successful
                         }
 
-                        return false; // 登录窗口仍然存在，继续尝试
+                        return false; // The login window still exists, keep trying
                     }
                 }
 
-                return false; // 没有找到登录窗口
+                return false; // Login window not found
             }
 
             return false;
@@ -178,7 +178,7 @@ internal sealed class Login3rdParty
         {
             try
             {
-                // 获取窗口标题
+                // Get window title
                 int titleLength = User32.GetWindowTextLength(hWnd);
                 if (titleLength > 0)
                 {
@@ -187,38 +187,38 @@ internal sealed class Login3rdParty
 
                     string titleText = title.ToString();
 
-                    // 检查是否是B服登录窗口（通过标题匹配）
+                    // Check whether it is the login window of server B (matching by title)
                     if (titleText.Contains("bilibili", StringComparison.OrdinalIgnoreCase))
                     {
-                        // 检查窗口所有者是否是原神进程
+                        // Check if the window owner is the Genshin Impact process
                         var owner = User32.GetWindow(hWnd, User32.GetWindowCmd.GW_OWNER);
                         if (owner != IntPtr.Zero)
                         {
                             User32.GetWindowThreadProcessId(owner, out uint ownerPid);
                             if (ownerPid == process.Id)
                             {
-                                // 检查窗口是否可见和启用
+                                // Check if window is visible and enabled
                                 bool isVisible = User32.IsWindowVisible(hWnd);
                                 bool isEnabled = User32.IsWindowEnabled(hWnd);
 
-                                // 检查协议窗口
-                                if (titleText.Contains("协议", StringComparison.OrdinalIgnoreCase))
+                                // Check protocol window
+                                if (titleText.Contains("protocol", StringComparison.OrdinalIgnoreCase))
                                 {
                                     if (isEnabled)
                                     {
                                         bHWnd = hWnd.DangerousGetHandle();
-                                        windowType = "协议";
+                                        windowType = "protocol";
                                         return false;
                                     }
                                 }
 
-                                // 检查登录窗口
-                                if (titleText.Contains("登录", StringComparison.OrdinalIgnoreCase))
+                                // Check login window
+                                if (titleText.Contains("Log in", StringComparison.OrdinalIgnoreCase))
                                 {
                                     if (isEnabled)
                                     {
                                         bHWnd = hWnd.DangerousGetHandle();
-                                        windowType = "登录";
+                                        windowType = "Log in";
                                         return false;
                                     }
                                 }

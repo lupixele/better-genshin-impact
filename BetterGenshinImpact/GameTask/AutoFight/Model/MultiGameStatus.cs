@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Threading;
 using OpenCvSharp;
 
@@ -7,31 +7,31 @@ namespace BetterGenshinImpact.GameTask.AutoFight.Model;
 public class MultiGameStatus
 {
     /// <summary>
-    /// 是否在联机状态
+    /// Are you online?
     /// </summary>
     public bool IsInMultiGame { get; set; } = false;
     
     /// <summary>
-    /// 是不是房主
-    /// 我是房主的情况下
-    /// 1人联机：最多控制4名角色
-    /// 2人联机：最多控制2名角色
-    /// 3人联机：最多控制2名角色
-    /// 4人联机：最多控制1名角色
-    /// 我不是房主的情况下
-    /// 2人联机：最多控制2名角色
-    /// 3人联机：最多控制1名角色
-    /// 4人联机：最多控制1名角色
+    /// Are you the homeowner?
+    /// If I am the homeowner
+    /// 1 player online: control up to 4 characters
+    /// 2-player online: control up to 2 characters
+    /// 3-player online: control up to 2 characters
+    /// 4-player online: control up to 1 character
+    /// If I am not the homeowner
+    /// 2-player online: control up to 2 characters
+    /// 3-player online: control up to 1 character
+    /// 4-player online: control up to 1 character
     /// </summary>
     public bool IsHost { get; set; } = false;
     
     /// <summary>
-    /// 玩家数量，最少1人（我自己）
+    /// Number of players, minimum 1 (myself)
     /// </summary>
     public int PlayerCount { get; set; } = 1;
     
     /// <summary>
-    /// 我能控制的最大角色数量
+    /// Maximum number of characters I can control
     /// </summary>
     public int MaxControlAvatarCount 
     {
@@ -50,7 +50,7 @@ public class MultiGameStatus
                     2 => 2,
                     3 => 2,
                     4 => 1,
-                    _ => throw new ArgumentOutOfRangeException(nameof(PlayerCount), "自己为主机时，联机总人数异常")
+                    _ => throw new ArgumentOutOfRangeException(nameof(PlayerCount), "When you are the host, the total number of people online is abnormal.")
                 };
             }
             else
@@ -60,7 +60,7 @@ public class MultiGameStatus
                     2 => 2,
                     3 => 1,
                     4 => 1,
-                    _ => throw new ArgumentOutOfRangeException(nameof(PlayerCount), "进入别人世界时，联机总人数异常")
+                    _ => throw new ArgumentOutOfRangeException(nameof(PlayerCount), "When entering someone else's world, the total number of people online is abnormal.")
                 };
             }
         }

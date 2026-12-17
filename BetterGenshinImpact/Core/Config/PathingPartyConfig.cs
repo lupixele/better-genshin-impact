@@ -17,7 +17,7 @@ public enum RecoverTiming
 }
 
 /// <summary>
-/// 从旧字段 OnlyInTeleportRecover 迁移到 RecoverTiming 枚举的共享方法
+/// Migrated from the old field OnlyInTeleportRecover to the shared method of the RecoverTiming enumeration
 /// </summary>
 internal static class RecoverTimingMigration
 {
@@ -28,14 +28,14 @@ internal static class RecoverTimingMigration
 [Serializable]
 public partial class PathingPartyConfig : ObservableObject
 {
-    // 配置是否启用，不启用会使用地图追踪内的条件配置
+    // Configure whether to enable it. If not enabled, the conditional configuration in map tracking will be used.
     [ObservableProperty]
     private bool _enabled = true;
     
-    // 是否启用自动拾取
+    // Whether to enable automatic picking
     [ObservableProperty]
     private bool _autoPickEnabled = true;
-    // 切换到队伍的名称
+    // Switch to team name
     [ObservableProperty]
     private string _partyName = string.Empty;
 
@@ -43,60 +43,60 @@ public partial class PathingPartyConfig : ObservableObject
     public bool SkipPartySwitch { get; set; }
 
     /// <summary>
-    /// 仅由 Pulonia 共享设置在运行时设置：队伍名、行走位和生存位按地图追踪条件配置选择，
-    /// 其余字段（战斗、赶路、拾取、食物、回复时机）保持本配置的值。旧调度器的 <see cref="Enabled"/>=false 仍整份回落。
+    /// Only set by Pulonia shared settings at runtime: team name, walking position and survival position are selected according to the map tracking condition configuration,
+    /// The remaining fields (combat, rush, pickup, food, recovery time) maintain the values ​​of this configuration. The old scheduler's <see cref="Enabled"/>=false still falls back completely.
     /// </summary>
     [JsonIgnore]
     public bool PartyByCondition { get; set; }
     
-    // 切换队伍前是否前往须弥七天神像
+    // Whether to go to the Xumi Seven Heavens Statue before switching teams
     [ObservableProperty]
     private bool _isVisitStatueBeforeSwitchParty = false;
         
-    // 主要行走追踪的角色编号
+    // Main walking tracking character number
     [ObservableProperty]
     private string _mainAvatarIndex = string.Empty;
 
-    // [盾角]使用元素战技的角色编号
+    // [Shield Horn] Character number that uses elemental combat skills
     [ObservableProperty]
     private string _guardianAvatarIndex = string.Empty;
 
-    // [盾角]使用元素战技的时间间隔(s)
+    // [Shield Horn] Time interval for using elemental combat skills (s)
     [ObservableProperty]
     private string _guardianElementalSkillSecondInterval = string.Empty;
 
-    // [盾角]使用元素战技的方式 长按/短按
+    // [Shield Horn] How to use elemental combat skills long press/short press
     [ObservableProperty]
     private bool _guardianElementalSkillLongPress = false;
 
-    // // normal_attack 配置几号位
+    // //Normal_attack configures which position
     // [ObservableProperty]
     // private string _normalAttackAvatarIndex = string.Empty;
     //
-    // // elemental_skill 配置几号位
+    // // elemental_skill configuration number
     // [ObservableProperty]
     // private string _elementalSkillAvatarIndex = string.Empty;
 
-    // // hydro_collect 配置几号位
+    // // hydro_collect configuration number
     // [ObservableProperty]
     // private string _hydroCollectAvatarIndex = string.Empty;
     //
-    // // electro_collect 配置几号位
+    // // electro_collect configuration number
     // [ObservableProperty]
     // private string _electroCollectAvatarIndex = string.Empty;
     //
-    // // anemo_collect 配置几号位
+    // // anemo_collect configuration number
     // [ObservableProperty]
     // private string _anemoCollectAvatarIndex = string.Empty;
 
     [JsonIgnore]
     public List<string> AvatarIndexList { get; } = ["", "1", "2", "3", "4"];
 
-    // 只在传送传送点时复活
+    // Only resurrected when teleporting
     [ObservableProperty]
     private bool _onlyInTeleportRecover = false;
 
-    // 低血量回复时机
+    // Low HP Recovery Timing
     private RecoverTiming? _recoverTiming;
 
     public RecoverTiming RecoverTiming
@@ -105,7 +105,7 @@ public partial class PathingPartyConfig : ObservableObject
         {
             if (_recoverTiming is null)
             {
-                // 首次读取时从旧字段自动迁移
+                // Automatic migration from old fields on first read
                 _recoverTiming = RecoverTimingMigration.Migrate(_onlyInTeleportRecover);
             }
             return _recoverTiming.Value;
@@ -113,61 +113,61 @@ public partial class PathingPartyConfig : ObservableObject
         set => SetProperty(ref _recoverTiming, value);
     }
 
-    //允许在jsScript脚本中使用此地图追踪配置
+    //Allow this map tracking configuration to be used in jsScript scripts
     [ObservableProperty]
     private bool _jsScriptUseEnabled = true;
     
-    //允许在此调度器中（一般在JS脚本中）调用自动战斗任务时，采用此追踪配置里的战斗策略
+    //Allows the combat strategy in this tracking configuration to be used when calling automatic combat tasks in this scheduler (usually in a JS script)
     [ObservableProperty]
     private bool _soloTaskUseFightEnabled = true;
     
-    //不在某时执行
+    //Don't Run at Time
     [ObservableProperty] 
     private string _skipDuring = "";
     
-    // 使用小道具的间隔时间
+    // The time interval between using props
     [ObservableProperty]
     private int _useGadgetIntervalMs = 0;
 
-    // 启用进入剧情自动脱离
+    // Enable automatic exit after entering the plot
     [ObservableProperty]
     private bool _autoSkipEnabled = true;
     
-    // 自动冲刺启用
+    // Auto sprint enabled
     [ObservableProperty]
     private bool _autoRunEnabled = true;
     
-    // 启用自动吃药功能
+    // Enable automatic medication taking
     [ObservableProperty]
     private bool _autoEatEnabled = false;
 
     /// <summary>
-    /// 自动吃食物配置
-    /// 供JS脚本使用
+    /// Automatically eat food configuration
+    /// For use by JS scripts
     /// </summary>
     [ObservableProperty]
     private AutoEatConfig _autoEatConfig = new();
 
-    //在连续执行时是否隐藏
+    //Whether to hide during continuous execution
     [ObservableProperty]
     private bool _hideOnRepeat = false;
     
-    //执行周期配置
+    //Cycle Settings
     [ObservableProperty]
     private PathingPartyTaskCycleConfig _taskCycleConfig = new();
     
-    //启用自动战斗配置
+    //Enable automatic combat configuration
     [ObservableProperty]
     private bool _autoFightEnabled = true;
 
     [ObservableProperty]
     private AutoFightConfig _autoFightConfig = new();
-    // 赶路通用临界距离（米），节点小于此距离时触发接近/切换模式
+    // General critical distance for rushing (meters). When the node is smaller than this distance, the approach/switching mode is triggered.
     [ObservableProperty]
     private int _distance = 45;
 
     /// <summary>
-    /// 接近停止距离（米），强制小于等于 <see cref="Distance"/>，越界时自动使用 Distance 的值。
+    /// Approach stopping distance (meters), forced to be less than or equal to <see cref="Distance"/>, the value of Distance is automatically used when crossing the boundary.
     /// </summary>
     [ObservableProperty]
     private int _approachStopDistance = 25;
@@ -201,72 +201,72 @@ public partial class PathingPartyConfig : ObservableObject
     }
 
     /// <summary>
-    /// 赶路角色选择说明：
-    /// - 空选（""）：不进行赶路动作，仅普通跑图
-    /// - 选择具体角色：仅使用该角色的赶路逻辑
-    /// - 选择"自动"：优先使用行走位（MainAvatarIndex）角色跑图，行走位不支持赶路时，按支持列表顺序尝试使用队伍中其他角色
-    /// 支持的角色列表：玛薇卡、瓦雷莎、闲云、桑多涅、恰斯卡、流浪者、伊法、希诺宁、法尔伽、夜兰
+    /// Instructions for selecting characters on the road:
+    /// - Empty selection (""): No rushing action, only normal running map
+    /// - Select a specific character: only use the rush logic of that character
+    /// - Select "Auto": Give priority to using the walking position (MainAvatarIndex) character running map. If the walking position does not support rushing, try to use other characters in the team in the order of the support list.
+    /// Supported character list: Mavica, Varesa, Xianyun, Sandone, Chaska, Wanderer, Ifa, Xinonen, Falga, Yelan
     /// </summary>
     [JsonIgnore]
-    public List<string> HurryOnAvatarList { get; } = ["","自动","玛薇卡","瓦雷莎","闲云","桑多涅","恰斯卡","流浪者","伊法","希诺宁","法尔伽","夜兰"];
+    public List<string> HurryOnAvatarList { get; } = ["","automatic","Mavica","Varesa","Xianyun","sandonie","Chaska","wanderer","ifa","Xinonen","Falga","night orchid"];
 
     [JsonIgnore]
-    public List<string> TravelModeList { get; } = ["精准靠近","连续赶路"];
+    public List<string> TravelModeList { get; } = ["Accurate approach","Continuously rushing"];
 
     [ObservableProperty]
     private string _hurryOnAvatar = "";
 
     /// <summary>
-    /// 覆写赶路帧间隔（ms），默认 100。存在有效赶路角色时生效，有效范围 1-150，超出自动钳制。
-    /// 赶路角色为瓦雷莎时上限强制 50ms（夜魂疾冲的 E 窗口检测依赖高频帧，更大值不生效）。
+    /// Override the rush frame interval (ms), default 100. It takes effect when there is a valid character in a hurry. The effective range is 1-150, which exceeds automatic clamping.
+    /// When the character on the road is Varesha, the upper limit is forced to 50ms (the E window detection of Night Soul Rush relies on high-frequency frames, and larger values ​​will not take effect).
     /// </summary>
     [ObservableProperty]
     private int _hurryOnFrameInterval = 100;
 
     [ObservableProperty]
-    private string _travelMode = "精准靠近";
+    private string _travelMode = "Accurate approach";
 
     /// <summary>
-    /// 接近节点时切人步行
+    /// Cut off people walking when approaching a node
     /// </summary>
     [ObservableProperty]
     private bool _switchToWalkEnabled = false;
 
     /// <summary>
-    /// 玛薇卡跳飞开关
+    /// Mavica jump switch
     /// </summary>
     [ObservableProperty]
     private bool _mwkJumpFlyEnabled = true;
 
     /// <summary>
-    /// 玛薇卡跳飞启用距离（米），必须大于 <see cref="Distance"/>，越界时自动使用 Distance+1 的值。
+    /// Mavica's jumping activation distance (meters) must be greater than <see cref="Distance"/>. When crossing the boundary, the value of Distance+1 is automatically used.
     /// </summary>
     [ObservableProperty]
     private int _mwkJumpFlyDistance = 75;
 
     /// <summary>
-    /// 跳飞间隔（秒），闲云使用其1/2值
+    /// Jump interval (seconds), Xianyun uses 1/2 of its value
     /// </summary>
     [ObservableProperty]
     private double _mwkJumpFlyIntervalSeconds = 1;
 
     /// <summary>
-    /// 玛薇卡在车上禁用冲刺。0命玛薇卡酌情勾选，节约夜魂值。
+    /// Mavica disables sprinting in the car. If Mavica has 0 life, check it as appropriate to save night soul points.
     /// </summary>
     [ObservableProperty]
     private bool _mwkDisableSprintEnabled = false;
 
     /// <summary>
-    /// 跳飞前额外冲刺次数。6命玛薇卡可选，每次上车后前若干次跳飞改为冲刺跳飞，速度更快，夜魂值消耗更高，推荐3次。
-    /// 0 表示不使用冲刺跳飞。
+    /// Extra dashes before jumping. Mavica with 6 lives is optional. Each time you get into the car, the first few jumps will be changed to sprint jumps. The speed is faster and the night soul value consumption is higher. 3 times are recommended.
+    /// 0 means no dash jump is used.
     /// </summary>
     [ObservableProperty]
     private int _mwkJumpFlySprintCount = 0;
 
     public static PathingPartyConfig BuildDefault()
     {
-        // 运行时回退配置保持禁用标记，确保继续使用地图追踪条件和独立战斗配置
-        // 数据类的静态方法没有创建方可以传参，暂时读配置根（见 task-context-removal.md 第 5 节）
+        // Runtime fallback configuration remains disabled, ensuring continued use of map tracking conditions and independent battle configurations
+        // The static method of the data class does not have a creator that can pass parameters and temporarily read the configuration root (see section 5 of task-context-removal.md)
         var pathingConditionConfig = ConfigService.Config!.PathingConditionConfig;
         return new PathingPartyConfig
         {

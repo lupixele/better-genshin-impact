@@ -1,9 +1,9 @@
-# Pulonia 任务系统设计入口
+# Pulonia mission system design entrance
 
-Pulonia 的架构总览、分层、核心对象和文档地图已移到 [pulonia/README.md](pulonia/README.md)（2026-10-24）。
+Pulonia's architecture overview, layering, core objects, and document maps have been moved to [pulonia/README.md](pulonia/README.md) (2026-10-24).
 
-- 从这里开始：[架构总览](pulonia/README.md)
-- 需求基线：[用户故事与边界](pulonia/requirements.md)
-- 进度与验收：[路线图](pulonia/roadmap.md)
+- Start here: [Architecture Overview](pulonia/README.md)
+- Demand baseline: [User Stories and Boundaries](pulonia/requirements.md)
+- Progress and acceptance: [Roadmap](pulonia/roadmap.md)
 
-本文原有的总览正文（2026-10-02 版）保存在[归档](pulonia/archive/automation-system.md)。
+The original overview text of this article (version 2026-10-02) is saved in [Archive](pulonia/archive/automation-system.md).

@@ -13,8 +13,8 @@ using Xunit;
 namespace BetterGenshinImpact.UnitTest.CoreTests.RecognitionTests;
 
 /// <summary>
-///     硬件加速设置页 ViewModel 的后端选择逻辑测试：后端卡片、切换默认开关、
-///     草稿合成与 Apply 落盘路由。不打开窗口、不做真实推理。
+///     Hardware acceleration settings page ViewModel's backend selection logic test: backend card, switch default switch,
+///     Draft synthesis and Apply routing. No windows open, no real reasoning.
 /// </summary>
 public class HardwareAccelerationViewModelTests
 {
@@ -47,7 +47,7 @@ public class HardwareAccelerationViewModelTests
     [Fact]
     public void PurposeOverrides_ProduceDrafts()
     {
-        // 全局 ONNX + 单独开启 YOLO 走 ncnn：草稿体现逐用途覆盖
+        // Global ONNX + turn on YOLO individually to go to ncnn: draft reflects usage-by-purpose coverage
         using var vm = CreateViewModel();
         vm.NcnnSettings.UseNcnnYolo = true;
         var draft = vm.NcnnSettings.BuildDraft();
@@ -62,24 +62,24 @@ public class HardwareAccelerationViewModelTests
         var config = new HardwareAccelerationConfig();
         var store = new TestConfigService(config);
         using var runtime = CreateRuntime(config, store);
-        // 设置页在运行时发布后才可交互；Apply → SettingsChanged 会读取 Current。
+        // The settings page is not interactive until it is published at runtime; Apply → SettingsChanged reads Current.
         await runtime.InitializeAsync();
         using var vm = CreateViewModel(config, store, runtime);
 
         vm.CpuThreads = 2;
 
-        // CanApply 需要所选引擎已安装且有设备；测试直接装配卡片状态
+        // CanApply requires that the selected engine is installed and has equipment; tests the direct assembly card status
         var card = vm.Engines.First(c => c.IsCpu);
         card.IsInstalled = true;
         card.UpdateDevices([ResolvedInferenceRuntime.CpuDevice], "CPU");
         vm.SelectedEngine = card;
         Assert.True(vm.CanApply, $"CanApply=false: hint={vm.ApplyHint}");
         vm.ApplyCommand.Execute(null);
-        // RelayCommand 异步执行：轮询等待「落盘」完成（最长 5 秒）
+        // RelayCommand asynchronous execution: polling to wait for the "drop" to complete (up to 5 seconds)
         var deadline = DateTime.UtcNow.AddSeconds(5);
         while (config.Cpu.CpuThreads != 2 && DateTime.UtcNow < deadline)
             await Task.Delay(50);
-        // 交互 fake 拒绝重启：设置已保存，等待重启
+        // Interactive fake refuses to restart: settings saved, waiting for restart
         Assert.Equal(2, config.Cpu.CpuThreads);
         Assert.Equal(InferenceBackend.Onnx, config.PreferredBackend);
         Assert.Equal(InferenceDeviceType.Cpu, config.InferenceDevice);
@@ -88,7 +88,7 @@ public class HardwareAccelerationViewModelTests
     [Fact]
     public void RuntimeApply_PersistsNcnnBackendSettings()
     {
-        // 后端意图与 ncnn 子配置必须在同一次 Apply 内落盘（设置页草稿 → 持久化）
+        // The backend intent and ncnn sub-configuration must be placed in the same Apply (settings page draft → persistence)
         var config = new HardwareAccelerationConfig();
         var store = new TestConfigService(config);
         using var runtime = CreateRuntime(config, store);
@@ -108,7 +108,7 @@ public class HardwareAccelerationViewModelTests
     [Fact]
     public void PrepareStartup_KeepsOpenVinoEngineSelectable()
     {
-        // OpenVINO 是 ONNX Runtime 的执行提供程序：启动准备不得改写引擎，也不产生迁移提示
+        // OpenVINO is the execution provider for the ONNX Runtime: startup preparation must not rewrite the engine, nor generate a migration prompt
         var config = new HardwareAccelerationConfig
         {
             FormatVersion = 1,
@@ -141,7 +141,7 @@ public class HardwareAccelerationViewModelTests
         Assert.False(vm.NcnnSettings.UseNcnnOcr);
     }
 
-    // ---------------- 装配 ----------------
+    // ---------------- Assembly ----------------
 
     private static HardwareAccelerationViewModel CreateViewModel()
     {

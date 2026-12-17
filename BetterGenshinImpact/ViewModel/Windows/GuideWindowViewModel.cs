@@ -17,33 +17,33 @@ using FormsScreen = System.Windows.Forms.Screen;
 namespace BetterGenshinImpact.ViewModel.Windows;
 
 /// <summary>
-/// 悬浮小窗的 ViewModel：窗口栏、菜单、地址框、热键反馈的展示逻辑。
-/// 显示、穿透、焦点等状态由 <see cref="IGuideWindowService"/> 计算，这里只负责悬停计时、窗口栏自动隐藏和菜单内容
+/// ViewModel of floating small window: display logic of window bar, menu, address box, and hotkey feedback.
+/// Display, penetration, focus and other states are calculated by <see cref="IGuideWindowService"/>, which is only responsible for hover timing, automatic hiding of window bars and menu content.
 /// </summary>
 public partial class GuideWindowViewModel : ObservableObject, IViewModel
 {
-    /// <summary>鼠标进入后显示窗口栏的延迟，避免划过时闪烁</summary>
+    /// <summary>The delay in displaying the window bar after the mouse enters to avoid flickering when crossing over </summary>
     private static readonly TimeSpan HoverEnterDelay = TimeSpan.FromMilliseconds(120);
 
-    /// <summary>鼠标离开后隐藏窗口栏的延迟</summary>
+    /// <summary>Delay in hiding window bar after mouse leaves</summary>
     private static readonly TimeSpan HoverLeaveDelay = TimeSpan.FromMilliseconds(600);
 
-    /// <summary>鼠标静止多久后隐藏窗口栏</summary>
+    /// <summary>How long to hide the window bar after the mouse is still</summary>
     private static readonly TimeSpan IdleHideDelay = TimeSpan.FromMilliseconds(2500);
 
-    // 窗口栏宽度预算（DIP）：常驻部分（拖动把手、分集、链接菜单、播放、设置、更多、隐藏、关闭）约 253，
-    // 各分组按优先级依次放入，每档都给标题留出至少约 60 的宽度
+    // Window bar width budget (DIP): Resident sections (drag handles, episodes, link menu, play, settings, more, hide, close) about 253,
+    // Each group is placed in order of priority, leaving at least about 60 width for the title in each file
 
-    /// <summary>窗口栏放下全部按钮（含后退、刷新）需要的宽度（DIP）</summary>
+    /// <summary>The width (DIP) required to put down all buttons (including back and refresh) in the window bar </summary>
     private const double FullBarWidth = 640;
 
-    /// <summary>窗口栏放下交互模式、鼠标穿透按钮需要的宽度（DIP）</summary>
+    /// <summary>The width required for the window bar to be put down in interactive mode and the mouse penetration button (DIP) </summary>
     private const double WindowBarWidth = 560;
 
-    /// <summary>窗口栏放下收藏区需要的宽度（DIP）</summary>
+    /// <summary>The width required for the window bar to drop the collection area (DIP) </summary>
     private const double LibraryBarWidth = 500;
 
-    /// <summary>窗口栏放下倍速、音量、字幕、沉浸按钮需要的宽度（DIP）</summary>
+    /// <summary>The width required for the window bar to put down the speed, volume, subtitles, and immersion buttons (DIP) </summary>
     private const double PlayBarWidth = 430;
 
     private readonly IGuideWindowService _service;
@@ -51,94 +51,94 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     private readonly INavigationService _navigationService;
     private readonly HotKeyConfig _hotKeyConfig;
 
-    /// <summary>鼠标进入计时</summary>
+    /// <summary>Mouse enters timing </summary>
     private readonly DispatcherTimer _enterTimer;
 
-    /// <summary>鼠标离开计时</summary>
+    /// <summary>Mouse away timer</summary>
     private readonly DispatcherTimer _leaveTimer;
 
-    /// <summary>鼠标静止计时</summary>
+    /// <summary>Mouse still timer</summary>
     private readonly DispatcherTimer _idleTimer;
 
-    /// <summary>热键反馈显示计时</summary>
+    /// <summary>Hotkey feedback display timing</summary>
     private readonly DispatcherTimer _osdTimer;
 
-    /// <summary>当前打开的菜单数量，菜单打开期间保持窗口栏显示</summary>
+    /// <summary>The number of menus currently open, keep the window bar displayed while the menu is open </summary>
     private int _openMenuCount;
 
-    /// <summary>鼠标静止，窗口栏已自动隐藏</summary>
+    /// <summary>The mouse is still and the window bar has been automatically hidden</summary>
     private bool _idleHidden;
 
-    /// <summary>鼠标在窗口栏上</summary>
+    /// <summary>The mouse is on the window bar</summary>
     private bool _pointerOverBar;
 
-    /// <summary>窗口是否处于激活状态</summary>
+    /// <summary>Whether the window is active</summary>
     private bool _windowActive;
 
     /// <summary>
-    /// 窗口栏是否显示
+    /// Whether the window bar is displayed
     /// </summary>
     [ObservableProperty]
     private bool _isBarVisible;
 
     /// <summary>
-    /// 是否正在编辑地址
+    /// Are you editing the address?
     /// </summary>
     [ObservableProperty]
     private bool _isEditingAddress;
 
     /// <summary>
-    /// 地址框文本
+    /// Address box text
     /// </summary>
     [ObservableProperty]
     private string _addressText = string.Empty;
 
     /// <summary>
-    /// 热键反馈是否显示
+    /// Whether hotkey feedback is displayed
     /// </summary>
     [ObservableProperty]
     private bool _isOsdVisible;
 
     /// <summary>
-    /// 窗口栏是否显示网页区（后退、刷新）
+    /// Whether the window bar displays the web page area (back, refresh)
     /// </summary>
     [ObservableProperty]
     private bool _showNavigationGroup = true;
 
     /// <summary>
-    /// 窗口栏是否显示收藏区
+    /// Whether the window bar displays the favorite area
     /// </summary>
     [ObservableProperty]
     private bool _showLibraryGroup = true;
 
     /// <summary>
-    /// 窗口栏是否显示倍速、音量、字幕、沉浸按钮
+    /// Whether the window bar displays double speed, volume, subtitles, and immersion buttons
     /// </summary>
     [ObservableProperty]
     private bool _showPlayExtras = true;
 
     /// <summary>
-    /// 窗口栏是否显示交互模式、鼠标穿透按钮
+    /// Whether the window bar displays interactive mode and mouse penetration buttons
     /// </summary>
     [ObservableProperty]
     private bool _showWindowGroup = true;
 
     /// <summary>
-    /// 窗口栏是否显示“更多”菜单（有按钮被收起时）
+    /// Whether the window bar displays the "More" menu (when a button is retracted)
     /// </summary>
     [ObservableProperty]
     private bool _showOverflow;
 
     /// <summary>
-    /// 可见的鼠标指针是否位于窗口上（鼠标穿透时由行为轮询写入）
+    /// Whether the visible mouse pointer is over the window (written by behavior polling on mouse penetration)
     /// </summary>
     [ObservableProperty]
     private bool _isCursorInside;
 
-    /// <param name="service">小窗服务</param>
-    /// <param name="configService">配置服务</param>
-    /// <param name="library">收藏与观看记录</param>
-    /// <param name="navigationService">主窗口导航</param>
+    /// <param name="service">Small window service</param>
+    /// <param name="configService">Configuration Service</param>
+    /// <param name="library">Collections and Viewing Records</param>
+    /// <param name="navigationService">Main Window Navigation</param>
     public GuideWindowViewModel(IGuideWindowService service, IConfigService configService, GuideLibraryStore library,
         INavigationService navigationService)
     {
@@ -160,68 +160,68 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 小窗状态
+    /// small window status
     /// </summary>
     public GuideWindowState State => _service.State;
 
     /// <summary>
-    /// 小窗配置
+    /// Small window configuration
     /// </summary>
     public GuideWindowConfig Config => _service.Config;
 
     /// <summary>
-    /// 倍速菜单
+    /// Double speed menu
     /// </summary>
     public ObservableCollection<GuideMenuOption> RateOptions { get; } = [];
 
     /// <summary>
-    /// 收藏菜单
+    /// favorite menu
     /// </summary>
     public ObservableCollection<GuideMenuOption> FavoriteOptions { get; } = [];
 
     /// <summary>
-    /// 最近观看菜单
+    /// Recently viewed menu
     /// </summary>
     public ObservableCollection<GuideMenuOption> HistoryOptions { get; } = [];
 
     /// <summary>
-    /// 移到显示器菜单
+    /// Move to monitor menu
     /// </summary>
     public ObservableCollection<GuideMenuOption> MonitorOptions { get; } = [];
 
     /// <summary>
-    /// 网页缩放菜单
+    /// Web zoom menu
     /// </summary>
     public ObservableCollection<GuideMenuOption> ZoomOptions { get; } = [];
 
     #region 按钮提示（带快捷键）
 
-    /// <summary>播放按钮提示</summary>
+    /// <summary>Play button prompt</summary>
     public string PlayToolTip => WithHotkey("播放/暂停", _hotKeyConfig.GuidePlayPauseHotkey);
 
-    /// <summary>倍速按钮提示</summary>
-    public string RateToolTip => WithHotkey("倍速（点击选择，滚轮调整）", _hotKeyConfig.GuideSpeedUpHotkey);
+    /// <summary>Double speed button prompt</summary>
+    public string RateToolTip => WithHotkey("Double speed (click to select, scroll wheel to adjust)", _hotKeyConfig.GuideSpeedUpHotkey);
 
-    /// <summary>音量按钮提示</summary>
-    public string VolumeToolTip => "静音（滚轮调整音量）";
+    /// <summary>Volume button prompt</summary>
+    public string VolumeToolTip => "Mute (scroll wheel to adjust volume)";
 
-    /// <summary>字幕按钮提示</summary>
-    public string SubtitleToolTip => WithHotkey("字幕浮窗", _hotKeyConfig.GuideSubtitleHotkey);
+    /// <summary>Subtitle button prompt</summary>
+    public string SubtitleToolTip => WithHotkey("Subtitle floating window", _hotKeyConfig.GuideSubtitleHotkey);
 
-    /// <summary>沉浸按钮提示</summary>
-    public string ImmersiveToolTip => "沉浸模式（B 站网页全屏）";
+    /// <summary>Immersion button prompt</summary>
+    public string ImmersiveToolTip => "Immersive mode (full screen of Bilibili web page)";
 
-    /// <summary>交互按钮提示</summary>
-    public string InteractionToolTip => "交互模式：可以在网页中输入文字，移开鼠标后自动回到游戏";
+    /// <summary>Interactive button prompt</summary>
+    public string InteractionToolTip => "Interactive mode: You can enter text on the web page and automatically return to the game after removing the mouse";
 
-    /// <summary>穿透按钮提示</summary>
-    public string ClickThroughToolTip => WithHotkey("鼠标穿透：点击直接落到游戏上", _hotKeyConfig.GuideClickThroughHotkey);
+    /// <summary>Penetration button prompt</summary>
+    public string ClickThroughToolTip => WithHotkey("Mouse penetration: click directly on the game", _hotKeyConfig.GuideClickThroughHotkey);
 
-    /// <summary>隐藏按钮提示</summary>
-    public string HideToolTip => WithHotkey("隐藏小窗（保留网页）", _hotKeyConfig.GuideToggleHotkey);
+    /// <summary>Hide button prompt</summary>
+    public string HideToolTip => WithHotkey("Hide small window (keep web page)", _hotKeyConfig.GuideToggleHotkey);
 
     /// <summary>
-    /// 提示文本后附上快捷键
+    /// Attach shortcut keys after prompt text
     /// </summary>
     private static string WithHotkey(string text, string? hotkey) =>
         string.IsNullOrWhiteSpace(hotkey) ? text : $"{text}（{hotkey.Replace(" ", string.Empty)}）";
@@ -231,17 +231,17 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     #region 悬停与窗口栏
 
     /// <summary>
-    /// 是否为跟随游戏的位置模式
+    /// Whether to follow the position mode of the game
     /// </summary>
     public bool IsFollowGameMode => Config.PositionMode == GuidePositionMode.FollowGame;
 
     /// <summary>
-    /// 是否为自由放置的位置模式
+    /// Whether it is a freely placed position mode
     /// </summary>
     public bool IsFreeMode => Config.PositionMode == GuidePositionMode.Free;
 
     /// <summary>
-    /// 穿透时鼠标指针位置变化：交给服务计算智能透明
+    /// The mouse pointer position changes during penetration: leave it to the service to calculate intelligent transparency
     /// </summary>
     partial void OnIsCursorInsideChanged(bool value)
     {
@@ -249,7 +249,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 配置变化：同步依赖配置的展示属性
+    /// Configuration changes: Synchronize display properties of dependent configurations
     /// </summary>
     private void OnConfigPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -261,7 +261,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 窗口关闭：停止计时并取消订阅，避免已关闭的窗口继续响应状态变化
+    /// Window close: Stop the timing and cancel the subscription to prevent the closed window from continuing to respond to status changes
     /// </summary>
     public void Detach()
     {
@@ -274,7 +274,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 鼠标进入小窗
+    /// Mouse enters small window
     /// </summary>
     [RelayCommand]
     private void PointerEnter()
@@ -289,7 +289,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 鼠标离开小窗；菜单打开期间不算离开
+    /// The mouse leaves the small window; leaving is not counted while the menu is open
     /// </summary>
     [RelayCommand]
     private void PointerLeave()
@@ -302,7 +302,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 鼠标在小窗上移动：重新显示被自动隐藏的窗口栏
+    /// Move the mouse over a small window: Redisplay the automatically hidden window bar
     /// </summary>
     [RelayCommand]
     private void PointerMove()
@@ -312,7 +312,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 鼠标进入窗口栏：在窗口栏上时不自动隐藏
+    /// Mouse enters the window bar: does not hide automatically when on the window bar
     /// </summary>
     [RelayCommand]
     private void BarEnter()
@@ -322,7 +322,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 鼠标离开窗口栏
+    /// Mouse leaves window bar
     /// </summary>
     [RelayCommand]
     private void BarLeave()
@@ -332,7 +332,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 菜单打开
+    /// Menu opens
     /// </summary>
     [RelayCommand]
     private void MenuOpened()
@@ -343,7 +343,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 菜单关闭：鼠标已不在小窗上时开始离开计时；窗口被菜单意外激活时把焦点还给游戏
+    /// Menu close: start timing when the mouse is no longer on the small window; return focus to the game when the window is accidentally activated by the menu
     /// </summary>
     [RelayCommand]
     private void MenuClosed()
@@ -363,7 +363,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 窗口被激活：不在交互模式、没有打开菜单时视为意外激活，鼠标松开后把焦点还给游戏
+    /// The window is activated: when it is not in interactive mode and the menu is not open, it is regarded as accidentally activated. After the mouse is released, the focus is returned to the game.
     /// </summary>
     public void OnWindowActivated()
     {
@@ -375,7 +375,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 窗口失去激活
+    /// Window loses activation
     /// </summary>
     public void OnWindowDeactivated()
     {
@@ -383,17 +383,17 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 用户拖动或缩放结束：保存位置和尺寸
+    /// End of user dragging or zooming: save position and size
     /// </summary>
     public void CommitBounds() => _service.CommitBounds();
 
     /// <summary>
-    /// 窗口收到关闭请求（例如交互模式下按 Alt+F4）：改为隐藏小窗
+    /// The window receives a closing request (for example, pressing Alt+F4 in interactive mode): hide the small window instead
     /// </summary>
     public void OnCloseRequested() => _service.Hide();
 
     /// <summary>
-    /// 窗口宽度变化：按宽度收起窗口栏中优先级较低的按钮
+    /// Window width changes: Collapse lower-priority buttons in the window bar by width
     /// </summary>
     public void UpdateBarLayout(double width)
     {
@@ -405,7 +405,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 窗口栏滚轮：调整不透明度
+    /// Window bar wheel: adjust opacity
     /// </summary>
     public void OnBarWheel(int delta)
     {
@@ -413,7 +413,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 音量按钮滚轮：调整音量
+    /// Volume button wheel: adjust the volume
     /// </summary>
     public void OnVolumeWheel(int delta)
     {
@@ -421,7 +421,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 倍速按钮滚轮：调整倍速
+    /// Double speed button wheel: adjust the double speed
     /// </summary>
     public void OnRateWheel(int delta)
     {
@@ -429,7 +429,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 重新开始静止计时，并显示被自动隐藏的窗口栏
+    /// Restart the inactivity timer and display the automatically hidden window bars
     /// </summary>
     private void RestartIdle()
     {
@@ -443,7 +443,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 进入延迟到：报告悬停
+    /// Entry Delayed To: Report Hover
     /// </summary>
     private void OnEnterTimer(object? sender, EventArgs e)
     {
@@ -452,7 +452,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 离开延迟到：报告不再悬停
+    /// Leave delayed until: Report no longer hovers
     /// </summary>
     private void OnLeaveTimer(object? sender, EventArgs e)
     {
@@ -466,7 +466,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 鼠标静止：自动隐藏窗口栏（鼠标在窗口栏上或菜单打开时除外）
+    /// Mouse still: Automatically hide the window bar (except when the mouse is on the window bar or the menu is open)
     /// </summary>
     private void OnIdleTimer(object? sender, EventArgs e)
     {
@@ -481,7 +481,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 窗口栏显示条件：服务允许，并且鼠标没有静止（交互模式、编辑地址、菜单打开时总是显示）
+    /// Window bar display conditions: The service is allowed, and the mouse is not still (always displayed in interactive mode, editing address, and menu opening)
     /// </summary>
     private void UpdateBarVisibility()
     {
@@ -490,7 +490,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 状态变化：同步窗口栏与热键反馈
+    /// Status changes: Synchronized window bar and hotkey feedback
     /// </summary>
     private void OnStatePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -530,7 +530,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 热键反馈显示时长到
+    /// The hotkey feedback display time is up
     /// </summary>
     private void OnOsdTimer(object? sender, EventArgs e)
     {
@@ -539,7 +539,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 编辑地址状态变化时同步窗口栏
+    /// Synchronize window bars when editing address status changes
     /// </summary>
     partial void OnIsEditingAddressChanged(bool value)
     {
@@ -551,7 +551,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     #region 地址框
 
     /// <summary>
-    /// 开始编辑地址：进入交互模式以接收键盘输入
+    /// Start editing an address: Enter interactive mode to receive keyboard input
     /// </summary>
     [RelayCommand]
     private void BeginEditAddress()
@@ -562,7 +562,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 打开地址框中的内容
+    /// Open the contents of the address box
     /// </summary>
     [RelayCommand]
     private void CommitAddress()
@@ -578,7 +578,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 取消编辑地址
+    /// Cancel address editing
     /// </summary>
     [RelayCommand]
     private void CancelEditAddress()
@@ -593,7 +593,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 粘贴剪贴板中的链接并打开
+    /// Paste link from clipboard and open
     /// </summary>
     [RelayCommand]
     private void PasteAndOpen()
@@ -602,7 +602,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 复制当前网址
+    /// Copy current URL
     /// </summary>
     [RelayCommand]
     private void CopyLink()
@@ -615,16 +615,16 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
         try
         {
             Clipboard.SetText(GuideLinkResolver.Normalize(State.Url));
-            State.ShowOsd("已复制链接");
+            State.ShowOsd("Link copied");
         }
         catch (Exception)
         {
-            State.ShowOsd("复制失败，剪贴板被其他程序占用");
+            State.ShowOsd("Copying failed, the clipboard is occupied by another program");
         }
     }
 
     /// <summary>
-    /// 用系统浏览器打开当前网址
+    /// Open the current URL with the system browser
     /// </summary>
     [RelayCommand]
     private void OpenInBrowser()
@@ -640,7 +640,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
         }
         catch (Exception)
         {
-            State.ShowOsd("无法打开系统浏览器");
+            State.ShowOsd("Unable to open system browser");
         }
     }
 
@@ -648,19 +648,19 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
 
     #region 播放与窗口命令
 
-    /// <summary>后退</summary>
+    /// <summary>Back</summary>
     [RelayCommand]
     private void GoBack() => _service.GoBack();
 
-    /// <summary>刷新</summary>
+    /// <summary>Refresh</summary>
     [RelayCommand]
     private void Reload() => _service.Reload();
 
-    /// <summary>播放或暂停</summary>
+    /// <summary>Play or pause </summary>
     [RelayCommand]
     private void TogglePlay() => _service.TogglePlay();
 
-    /// <summary>选择倍速菜单项</summary>
+    /// <summary>Select the double speed menu item </summary>
     [RelayCommand]
     private void SelectRate(GuideMenuOption? option)
     {
@@ -670,59 +670,59 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
         }
     }
 
-    /// <summary>静音或取消静音</summary>
+    /// <summary>Mute or unmute </summary>
     [RelayCommand]
     private void ToggleMute() => _service.ToggleMute();
 
-    /// <summary>字幕浮窗开关</summary>
+    /// <summary>Subtitle floating window switch</summary>
     [RelayCommand]
     private void ToggleSubtitle() => _service.ToggleSubtitle();
 
-    /// <summary>沉浸模式开关</summary>
+    /// <summary>Immersion mode switch</summary>
     [RelayCommand]
     private void ToggleImmersive() => _service.ToggleImmersive();
 
-    /// <summary>上一集</summary>
+    /// <summary>Previous episode</summary>
     [RelayCommand]
     private void PrevEpisode() => _service.SwitchEpisode(-1);
 
-    /// <summary>下一集</summary>
+    /// <summary>Next episode</summary>
     [RelayCommand]
     private void NextEpisode() => _service.SwitchEpisode(1);
 
-    /// <summary>弹幕开关</summary>
+    /// <summary>Barrage switch</summary>
     [RelayCommand]
     private void ToggleDanmaku() => _service.ToggleDanmaku();
 
-    /// <summary>收藏或取消收藏</summary>
+    /// <summary>Favorites or unfavorites</summary>
     [RelayCommand]
     private void ToggleFavorite() => _service.ToggleFavorite();
 
-    /// <summary>交互模式开关</summary>
+    /// <summary>Interactive mode switch</summary>
     [RelayCommand]
     private void ToggleInteraction() => _service.ToggleInteraction();
 
-    /// <summary>鼠标穿透开关</summary>
+    /// <summary>Mouse penetration switch</summary>
     [RelayCommand]
     private void ToggleClickThrough() => _service.ToggleClickThrough();
 
-    /// <summary>始终置顶开关</summary>
+    /// <summary>Always on top switch</summary>
     [RelayCommand]
     private void ToggleTopmost() => _service.ToggleTopmost();
 
-    /// <summary>智能透明开关</summary>
+    /// <summary>Smart Transparent Switch</summary>
     [RelayCommand]
     private void ToggleSmartFade() => Config.SmartFadeEnabled = !Config.SmartFadeEnabled;
 
-    /// <summary>隐藏小窗</summary>
+    /// <summary>Hide small window</summary>
     [RelayCommand]
     private void HideWindow() => _service.Hide();
 
-    /// <summary>关闭小窗</summary>
+    /// <summary>Close small window</summary>
     [RelayCommand]
     private void CloseWindow() => _service.Close();
 
-    /// <summary>切换位置模式，参数为 FollowGame 或 Free</summary>
+    /// <summary>Switch position mode, the parameter is FollowGame or Free</summary>
     [RelayCommand]
     private void SetPositionMode(string? mode)
     {
@@ -732,7 +732,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
         }
     }
 
-    /// <summary>停靠到一个角，参数为 TopLeft、TopRight、BottomLeft 或 BottomRight</summary>
+    /// <summary>Dock to a corner, the parameters are TopLeft, TopRight, BottomLeft or BottomRight</summary>
     [RelayCommand]
     private void Dock(string? anchor)
     {
@@ -742,7 +742,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
         }
     }
 
-    /// <summary>选择显示器菜单项</summary>
+    /// <summary>Select monitor menu item </summary>
     [RelayCommand]
     private void SelectMonitor(GuideMenuOption? option)
     {
@@ -752,7 +752,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
         }
     }
 
-    /// <summary>选择网页缩放菜单项</summary>
+    /// <summary>Select the web page zoom menu item </summary>
     [RelayCommand]
     private void SelectZoom(GuideMenuOption? option)
     {
@@ -762,7 +762,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
         }
     }
 
-    /// <summary>调整字幕浮窗位置</summary>
+    /// <summary>Adjust the subtitle floating window position</summary>
     [RelayCommand]
     private void AdjustSubtitle()
     {
@@ -774,12 +774,12 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
         _service.BeginSubtitleAdjust();
     }
 
-    /// <summary>网页异常后重新加载</summary>
+    /// <summary>Reload the webpage after exception</summary>
     [RelayCommand]
     private void ReloadAfterCrash() => _service.ReloadAfterCrash();
 
     /// <summary>
-    /// 打开 BetterGI 主界面的“悬浮小窗”设置页
+    /// Open the "Suspended Window" settings page of the BetterGI main interface
     /// </summary>
     [RelayCommand]
     private void OpenSettings()
@@ -801,7 +801,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 打开收藏或观看记录中的视频
+    /// Open a collection or watch a video from your history
     /// </summary>
     [RelayCommand]
     private void OpenLibraryItem(GuideMenuOption? option)
@@ -826,7 +826,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     #region 菜单内容
 
     /// <summary>
-    /// 倍速菜单打开前：生成选项并标记当前倍速
+    /// Before opening the multiplier menu: Generate options and mark the current multiplier
     /// </summary>
     [RelayCommand]
     private void PrepareRateMenu()
@@ -836,7 +836,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 收藏菜单打开前：读取最近的收藏与观看记录
+    /// Before the collection menu is opened: read recent collections and viewing records
     /// </summary>
     [RelayCommand]
     private void PrepareLibraryMenu()
@@ -846,7 +846,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// “更多”菜单打开前：被收起的按钮里有倍速和收藏，两类选项都要准备
+    /// Before the "More" menu is opened: There are double speed and favorites in the retracted button. Both types of options must be prepared.
     /// </summary>
     [RelayCommand]
     private void PrepareOverflowMenu()
@@ -857,7 +857,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 生成倍速选项并标记当前倍速
+    /// Generate multiple speed options and mark the current multiple speed
     /// </summary>
     private void FillRateOptions()
     {
@@ -872,7 +872,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 读取最近的收藏与观看记录
+    /// Read recent favorites and viewing history
     /// </summary>
     private void FillLibraryOptions()
     {
@@ -890,7 +890,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
 
         if (FavoriteOptions.Count == 0)
         {
-            FavoriteOptions.Add(new GuideMenuOption("暂无收藏，点 ★ 收藏当前视频", null, null) { IsEnabled = false });
+            FavoriteOptions.Add(new GuideMenuOption("There is no favorite yet, click ★ to favorite the current video", null, null) { IsEnabled = false });
         }
 
         HistoryOptions.Clear();
@@ -905,12 +905,12 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
 
         if (HistoryOptions.Count == 0)
         {
-            HistoryOptions.Add(new GuideMenuOption("暂无观看记录", null, null) { IsEnabled = false });
+            HistoryOptions.Add(new GuideMenuOption("No viewing record yet", null, null) { IsEnabled = false });
         }
     }
 
     /// <summary>
-    /// 设置菜单打开前：列出显示器和网页缩放选项
+    /// Before settings menu opens: Display and web scaling options listed
     /// </summary>
     [RelayCommand]
     private void PrepareSettingsMenu()
@@ -920,7 +920,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
         for (var i = 0; i < screens.Length; i++)
         {
             var screen = screens[i];
-            var name = $"显示器 {i + 1}（{screen.Bounds.Width}×{screen.Bounds.Height}{(screen.Primary ? "，主显示器" : string.Empty)}）";
+            var name = $"monitor{i + 1}（{screen.Bounds.Width}×{screen.Bounds.Height}{(screen.Primary ? ", main display" : string.Empty)}）";
             MonitorOptions.Add(new GuideMenuOption(name, SelectMonitorCommand, i));
         }
 
@@ -937,7 +937,7 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 进度说明，例如“看到 12:34 / 20:10”“已看完”
+    /// Progress description, such as "Saw 12:34 / 20:10" "Finished"
     /// </summary>
     private static string DescribeProgress(GuideWatchRecord? record)
     {
@@ -948,16 +948,16 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
 
         if (record.Finished)
         {
-            return "已看完";
+            return "Already finished reading";
         }
 
         return record.Duration > 0
-            ? $"看到 {GuideWindowState.FormatTime(record.Position)} / {GuideWindowState.FormatTime(record.Duration)}"
-            : $"看到 {GuideWindowState.FormatTime(record.Position)}";
+            ? $"See{GuideWindowState.FormatTime(record.Position)} / {GuideWindowState.FormatTime(record.Duration)}"
+            : $"See {GuideWindowState.FormatTime(record.Position)}";
     }
 
     /// <summary>
-    /// 截断过长的标题
+    /// Truncate overly long titles
     /// </summary>
     private static string Trim(string title) => title.Length > 36 ? title[..35] + "…" : title;
 
@@ -965,37 +965,37 @@ public partial class GuideWindowViewModel : ObservableObject, IViewModel
 }
 
 /// <summary>
-/// 小窗菜单中的一项。命令参数总是菜单项本身，命令从 <see cref="Value"/> 读取取值
+/// An item in the small window menu. The command parameter is always the menu item itself, and the command reads the value from <see cref="Value"/>
 /// </summary>
-/// <param name="header">显示文本</param>
-/// <param name="command">点击时执行的命令</param>
-/// <param name="value">选项的取值，例如倍速、显示器序号</param>
+/// <param name="header">Display text</param>
+/// <param name="command">Command executed when clicked</param>
+/// <param name="value">The value of the option, such as double speed, monitor serial number </param>
 public sealed class GuideMenuOption(string header, ICommand? command, object? value)
 {
-    /// <summary>显示文本</summary>
+    /// <summary>Display text</summary>
     public string Header { get; } = header;
 
-    /// <summary>点击时执行的命令</summary>
+    /// <summary>Command executed when clicked</summary>
     public ICommand? Command { get; } = command;
 
-    /// <summary>选项的取值</summary>
+    /// <summary>Option value </summary>
     public object? Value { get; } = value;
 
-    /// <summary>附加说明，例如观看进度</summary>
+    /// <summary>Additional instructions, such as viewing progress</summary>
     public string Detail { get; init; } = string.Empty;
 
-    /// <summary>是否显示勾选</summary>
+    /// <summary>Whether to display the check </summary>
     public bool IsChecked { get; init; }
 
-    /// <summary>是否可用</summary>
+    /// <summary>Is </summary> available?
     public bool IsEnabled { get; init; } = true;
 
-    /// <summary>收藏或观看记录的网址</summary>
+    /// <summary>Favorite or viewing history URL</summary>
     public string? Url { get; init; }
 
-    /// <summary>收藏 Id，观看记录为 null</summary>
+    /// <summary>Collection ID, viewing record is null</summary>
     public string? FavoriteId { get; init; }
 
-    /// <summary>菜单中显示的完整文本：有说明时附在后面</summary>
+    /// <summary>Full text shown in the menu: instructions are appended when available</summary>
     public string DisplayText => string.IsNullOrEmpty(Detail) ? Header : $"{Header}　{Detail}";
 }

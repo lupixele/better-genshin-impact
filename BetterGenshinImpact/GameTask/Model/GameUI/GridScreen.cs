@@ -18,7 +18,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
     public class GridScreen : IAsyncEnumerable<Tuple<ImageRegion, Rect>>
     {
         /// <summary>
-        /// 所属运行环境，遍历时的截图、等待与滚动都只使用它
+        /// The running environment to which it belongs, only use it for screenshots, waiting and scrolling during traversal.
         /// </summary>
         private readonly GameRuntime _runtime;
         private readonly GridParams @params;
@@ -29,7 +29,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
         internal Action<Tuple<ImageRegion, IEnumerable<Tuple<Rect, bool>>>>? OnAfterTurnToNewPage { get; set; }
 
         /// <summary>
-        /// 提供一个默认的绘制页面上所有识别出的项目的行为
+        /// Provides a default behavior for drawing all identified items on the page
         /// </summary>
         internal static readonly Action<Tuple<ImageRegion, IEnumerable<Tuple<Rect, bool>>>> DrawItemsAfterTurnToNewPage = data =>
         {
@@ -42,12 +42,12 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
         };
 
         /// <summary>
-        /// 对Gird类型界面的操作封装类
-        /// 直接对此类对象进行遍历即可获取所有项
-        /// 每次的截图是上次滚动后的，如果实时性要求高，应每次迭代自行截图
-        /// 在末页可能重复返回GridItem，须自行处理
+        /// Operation encapsulation class for Grid type interface
+        /// Directly traverse this type of object to get all items
+        /// Each screenshot is taken after the last scroll. If real-time requirements are high, you should take screenshots by yourself for each iteration.
+        /// GridItem may be returned repeatedly on the last page and must be handled by yourself.
         /// </summary>
-        /// <param name="runtime">运行环境</param>
+        /// <param name="runtime">Operating environment</param>
         /// <param name="@params"></param>
         /// <param name="logger"></param>
         /// <param name="ct"></param>
@@ -71,7 +71,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
         public class GridEnumerator : IAsyncEnumerator<Tuple<ImageRegion, Rect>>
         {
             /// <summary>
-            /// 所属运行环境，翻页前后的截图与等待都只使用它
+            /// The operating environment to which it belongs, only use it for screenshots and waiting before and after turning pages.
             /// </summary>
             private readonly GameRuntime _runtime;
             private readonly GridScreen owner;
@@ -81,24 +81,24 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
             private readonly GridScroller gridScroller;
 
             /// <summary>
-            /// 单次滚动得到的页面
+            /// Pages obtained by a single scroll
             /// </summary>
-            /// <param name="ImageRegion">供枚举输出的队列</param>
+            /// <param name="ImageRegion">Queue for enumeration output</param>
             private record Page(ImageRegion PageRegion, Queue<Rect> ItemRects);
             private Page? currentPage;
             private Tuple<ImageRegion, Rect>? current;
             Tuple<ImageRegion, Rect> IAsyncEnumerator<Tuple<ImageRegion, Rect>>.Current => current ?? throw new NullReferenceException();
 
             /// <summary>
-            /// 滚动操作枚举器
+            /// scroll operation enumerator
             /// </summary>
-            /// <param name="runtime">运行环境</param>
+            /// <param name="runtime">Operating environment</param>
             /// <param name="roi"></param>
-            /// <param name="columns">有几列</param>
-            /// <param name="s1Round">测试是否能滚动时发出的滚动命令次数</param>
-            /// <param name="roundMilliseconds">滚动命令间隔毫秒</param>
-            /// <param name="s2Round">滚过一整页时发出的滚动命令次数</param>
-            /// <param name="s3Scale">微调滚动时控制首行距离上边界的参数</param>
+            /// How many columns does <param name="columns">have </param>?
+            /// <param name="s1Round">The number of scroll commands issued when testing whether scrolling is possible </param>
+            /// <param name="roundMilliseconds">Scroll command interval milliseconds</param>
+            /// <param name="s2Round">The number of scroll commands issued when scrolling through a full page </param>
+            /// <param name="s3Scale">Fine-tune the parameter that controls the upper boundary of the first line distance during scrolling</param>
             /// <param name="logger"></param>
             /// <param name="ct"></param>
             internal GridEnumerator(GameRuntime runtime, GridScreen owner, Rect roi, int columns, GridScroller gridScroller, CancellationToken ct)
@@ -112,8 +112,8 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
             }
 
             /// <summary>
-            /// 纯cv方法获取
-            /// 返回未经排序的所有GridItem
+            /// Pure cv method to obtain
+            /// Returns all GridItems unsorted
             /// </summary>
             /// <param name="src"></param>
             /// <param name="columns"></param>
@@ -129,7 +129,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
                     {
                         Rect rect = Cv2.BoundingRect(contour);
 
-                        // 把右上角的点去掉
+                        // Remove the dot in the upper right corner
                         var topRightPoints = contour.Where(p => (p.X - rect.X) > (rect.Width * 0.60) && (p.Y - rect.Y) < (rect.Height * 0.28));
 
                         yield return contour.Except(topRightPoints).ToArray();
@@ -143,7 +143,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
                 //    RotatedRect rect = Cv2.MinAreaRect(c);
                 //    Point2f[] rectPoints = rect.Points();
                 //    Point[] rectPointsInt = Array.ConvertAll(rectPoints, p => new Point((int)p.X, (int)p.Y));
-                //    // 在图像上绘制最小外接旋转矩形
+                //    // Draw the smallest circumscribed rotating rectangle on the image
                 //    for (int i = 0; i < 4; i++)
                 //    {
                 //        Cv2.Line(src, rectPointsInt[i], rectPointsInt[(i + 1) % 4], Scalar.Pink, 2);
@@ -154,7 +154,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
                     .Where(c =>
                     {
                         Rect r = Cv2.BoundingRect(c);
-                        if (r.Width < src.Width / columns * 0.66)   // 剔除太小的
+                        if (r.Width < src.Width / columns * 0.66)   // Remove those that are too small
                         {
                             return false;
                         }
@@ -162,7 +162,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
                         {
                             return false;
                         }
-                        return Math.Abs((float)r.Width / r.Height - 0.81) < 0.03; // 按形状筛选
+                        return Math.Abs((float)r.Width / r.Height - 0.81) < 0.03; // Filter by shape
                     }).ToArray();
 
                 IEnumerable<Rect> boxes = contours.Select(Cv2.BoundingRect);
@@ -183,7 +183,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
             }
 
             /// <summary>
-            /// 像“分解圣遗物”界面的背景是纯色的，用简单的算法就能提取轮廓
+            /// For example, the background of the "Decompose Holy Relic" interface is a solid color, and the outline can be extracted using a simple algorithm
             /// </summary>
             /// <param name="src"></param>
             /// <returns></returns>
@@ -196,9 +196,9 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
                 //Cv2.ImShow("canny", canny);
                 //Cv2.WaitKey();
 
-                //闭运算把一些断裂的边缘粘合一下
-                //局限：提纳里的耳朵太长了一直连到了正上方的另一个图标，这里闭运算就会把最后一丝空隙也连起来，仅凭亮度边缘无法分隔轮廓……
-                //todo：使用头像识别，先行去掉头像
+                //Close operation to glue some broken edges
+                //Limitations: Tinari's ears are too long and are connected to another icon directly above. The closed operation here will connect the last gap. The outline cannot be separated by the brightness edge alone...
+                //todo: use avatar recognition, remove the avatar first
                 using Mat closeKernel = Cv2.GetStructuringElement(MorphShapes.Rect, new Size(5, 5));
                 using Mat close = canny.MorphologyEx(MorphTypes.Close, closeKernel);
                 //Cv2.ImShow("close", close);
@@ -209,18 +209,18 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
             }
 
             /*
-             * hutaofisher给的划线算法参数，对网格划分效果似乎较好，待应用
+             * The scribing algorithm parameters given by hutaofisher seem to have a better effect on meshing. They are to be applied.
                 gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
                 canny = cv2.Canny(gray, 25, 50)
                 hough = cv2.HoughLinesP(canny, 1, np.pi / 180, threshold=500, minLineLength=200, maxLineGap=400)
              */
 
             /// <summary>
-            /// 背包界面的背景是把打开界面之前的画面进行了模糊+黑白渐变滤镜+左上角水印叠加处理
-            /// 放任五彩斑斓的输入，并且允许点击高亮的话处理起来就复杂了
-            /// <para>所以这个Alpha版方法留在这里只是想说明：
-            /// 越是琢磨算法，就越会发现传统算法的能力是有极限的
-            /// 既然是游戏画面，不如在输入的时候就尽量获得没有噪声的画面</para>
+            /// The background of the backpack interface is made by blurring the picture before opening the interface + black and white gradient filter + watermark superposition in the upper left corner.
+            /// If you allow colorful input and allow click highlighting, it will be complicated to process.
+            /// <para>So this Alpha version method is left here just to explain:
+            /// The more you think about algorithms, the more you will find that the capabilities of traditional algorithms have limits.
+            /// Since it is a game screen, it is better to try to get a noise-free screen when inputting</para>
             /// </summary>
             /// <param name="src"></param>
             /// <returns></returns>
@@ -240,8 +240,8 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
 
                 Mat Laplacian(Mat src)
                 {
-                    //拉普拉斯算子
-                    //Canny的sobel算子太偏向于横平竖直，而在噪声干扰太厉害的地方会产生分叉
+                    //Laplacian
+                    //Canny's sobel operator is too biased towards horizontal and vertical directions, and will cause bifurcation where the noise interference is too strong.
                     using Mat laplacian = src.Laplacian(MatType.CV_64F, ksize: 3);
                     Mat result = laplacian.ConvertScaleAbs();
                     return result;
@@ -250,8 +250,8 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
                 using Mat edge = new Mat(src.Size(), MatType.CV_8UC1);
                 edge.SetTo(0);
 
-                //除了明度，饱和度也纳入考虑
-                //另外色度带来的噪声实在太多了所以不用，但其实有些地方色度的边缘比另两个维度的边缘好得多
+                //In addition to lightness, saturation is also taken into consideration
+                //In addition, the noise caused by chroma is too much, so I don’t use it, but in fact, in some places, the edges of chroma are much better than the edges of the other two dimensions.
                 using Mat hsv = src.CvtColor(ColorConversionCodes.BGR2HSV);
 
                 using Mat satChannel = hsv.ExtractChannel(1);
@@ -272,21 +272,21 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
                 //Cv2.ImShow("edge", edge);
                 //Cv2.WaitKey();
 
-                //高斯模糊方便去噪点
-                //但毕竟是模糊，轮廓会被扩大，并且很难说是均匀的扩大
+                //Gaussian blur facilitates noise removal
+                //But after all, it is blurry, the outline will be expanded, and it is difficult to say that it is a uniform expansion.
                 using Mat blurred = edge.GaussianBlur(new Size(3, 3), 0.5);
                 //Cv2.ImShow("blurred", blurred);
                 //Cv2.WaitKey();
 
-                //合并明度饱和度的边缘后再二值化
+                //Merge the edges of brightness and saturation and then binarize them
                 Mat threshold = blurred.Threshold(50, 255, ThresholdTypes.Binary);
                 //Cv2.ImShow("threshold", threshold);
                 //Cv2.WaitKey();
 
                 /*
-                 * 如果不用高斯模糊去噪点，自己搞一些形态学操作也行
-                 * 有些边缘会比高斯效果好
-                //把太小的轮廓丢掉
+                 * If you don’t need Gaussian blur to remove noise points, you can also do some morphological operations yourself.
+                 * Some edges will be better than Gaussian
+                //Discard the outline that is too small
                 //Cv2.FindContours(threshold, out contours, out _, RetrievalModes.External, ContourApproximationModes.ApproxSimple, null);
                 contours = contours.Where(c =>
                 {
@@ -302,33 +302,33 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
                 Cv2.ImShow("threshold", threshold);
                 Cv2.WaitKey();
 
-                //闭运算把一些断裂的边缘粘合一下
+                //Closing operation to glue some broken edges
                 using Mat closeKernel = Cv2.GetStructuringElement(MorphShapes.Rect, new Size(5, 5));
                 using Mat close = threshold.MorphologyEx(MorphTypes.Close, closeKernel);
                 Cv2.ImShow("close", close);
                 Cv2.WaitKey();
 
-                //因为后面要做的开运算会把毛刺给去掉，但太细的边缘会被一起腐蚀掉，所以查找并填充一下轮廓
+                //Because the opening operation to be done later will remove the burrs, but the edges that are too thin will be corroded together, so find and fill the outline
                 Cv2.FindContours(close, out contours, out _, RetrievalModes.External, ContourApproximationModes.ApproxSimple, null);
                 close.DrawContours(contours, -1, Scalar.White, thickness: -1);
                 Cv2.ImShow("close", close);
                 Cv2.WaitKey();
 
-                //开运算去毛刺
+                //Open operation to remove burrs
                 using Mat openKernel = Cv2.GetStructuringElement(MorphShapes.Rect, new Size(5, 5));
                 using Mat open = close.MorphologyEx(MorphTypes.Open, openKernel);
                 Cv2.ImShow("open", open);
                 Cv2.WaitKey();
                 */
 
-                //得到有噪点的边缘
+                //Get noisy edges
                 Cv2.FindContours(threshold, out contours, out _, RetrievalModes.External, ContourApproximationModes.ApproxNone, null);
 
                 return contours;
             }
 
             /// <summary>
-            /// 把Rects结果聚簇成Cells，并进行优化
+            /// Cluster Rects results into Cells and optimize them
             /// </summary>
             /// <param name="mat"></param>
             /// <param name="rects"></param>
@@ -341,17 +341,17 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
                 {
                     return [];
                 }
-                // 根据聚簇结果补漏……
+                // Fix leaks based on clustering results...
                 List<GridCell> cells = GridCell.ClusterToCells(rectList, threshold).ToList();
                 NormalizeOversizedRecognizedCells(mat, cells, threshold);
                 GridCell.FillMissingGridCells(ref cells);
                 FillExtraBottomRow(mat, ref cells);
 
-                // 在末尾处有可能补多了，把底部颜色不符的丢掉……  // PS：群友有直接用底部颜色进行识别的，效果不错
+                // There may be too much added at the end, so throw away the ones with inconsistent bottom colors... // PS: Some members of the group directly use the bottom color to identify, and the effect is good.
                 var result = cells.ToList();
                 foreach (var cell in cells.Where(c => c.IsPhantom))
                 {
-                    // 幻影格子由插值生成，低分辨率下可能坐标越界，直接丢弃
+                    // The phantom grid is generated by interpolation. At low resolution, the coordinates may be out of bounds and discarded directly.
                     if (cell.Rect.X < 0 || cell.Rect.Y < 0 ||
                         cell.Rect.X + cell.Rect.Width > mat.Cols ||
                         cell.Rect.Y + cell.Rect.Height > mat.Rows)
@@ -371,7 +371,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
             }
 
             /// <summary>
-            /// 白色选中框有时会让直接识别到的格子边界偏大，先收缩到当前页的标准尺寸再补幻影格子。
+            /// The white check box sometimes makes the border of the directly recognized grid too large. It must first be shrunk to the standard size of the current page and then fill in the phantom grid.
             /// </summary>
             private static void NormalizeOversizedRecognizedCells(Mat mat, List<GridCell> cells, int threshold)
             {
@@ -411,11 +411,11 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
             }
 
             /// <summary>
-            /// 当已有网格行下方仍有足够空间时，按当前行距和列距额外推断一行幻影格子。
-            /// 推断出的格子会在后续流程中继续通过 <see cref="IsCorrectBottomColor(Mat, int)"/> 做底部颜色校验。
+            /// When there is still enough space below the existing grid row, an additional row of phantom grids is extrapolated based on the current row spacing and column spacing.
+            /// The inferred grid will continue to pass <see cref="IsCorrectBottomColor(Mat, int)"/> for bottom color verification in subsequent processes.
             /// </summary>
-            /// <param name="mat">当前网格 ROI 图像。</param>
-            /// <param name="cells">当前已识别和已补齐的网格格子。</param>
+            /// <param name="mat">Current grid ROI image. </param>
+            /// <param name="cells">The currently recognized and completed grid cells. </param>
             private static void FillExtraBottomRow(Mat mat, ref List<GridCell> cells)
             {
                 if (cells.Count <= 0)
@@ -506,7 +506,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
                     ImageRegion? imageRegion = null;
                     try
                     {
-                        if (this.currentPage != null)   // 当前页遍历完了就向下滚动
+                        if (this.currentPage != null)   // Scroll down after traversing the current page
                         {
                             using var ra4 = this._runtime.CaptureToRectArea();
                             ra4.MoveTo(this.roi.X + this.roi.Width / 2, this.roi.Y + this.roi.Height / 2);
@@ -553,16 +553,16 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
             }
 
             /// <summary>
-            /// 使用均值比较颜色
+            /// Compare colors using mean
             /// </summary>
             public static bool IsCorrectBottomColor(Mat image, int tolerance = 30)
             {
                 if (image.Empty())
-                    throw new ArgumentException("输入图像为空");
+                    throw new ArgumentException("Input image is empty");
 
                 Scalar bgrColor = new Scalar(0xdc, 0xe5, 0xe9);
 
-                //在合成台沿用时，名字太长会影响颜色比较，这里将名字区域从矩形中扣掉，只用剩下的口字型边框来比较颜色。
+                //When used on the compositing station, if the name is too long, it will affect the color comparison. Here, the name area is deducted from the rectangle, and only the remaining mouth-shaped border is used to compare colors.
                 using Mat mask = new Mat(image.Size(), MatType.CV_8UC1, new Scalar(255));
                 Rect ignoredRect = new Rect(6, 0, 113, 21).ClampTo(image);
                 if (ignoredRect.Width > 0 && ignoredRect.Height > 0)
@@ -576,10 +576,10 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
                     return false;
                 }
 
-                // 忽略文字主区域后，使用剩余底部背景计算平均颜色。
+                // After ignoring the main text area, the remaining bottom background is used to calculate the average color.
                 Scalar meanColor = Cv2.Mean(image, mask);
 
-                // 计算平均颜色与目标颜色的差异
+                // Calculate the difference between the average color and the target color
                 double diff = Math.Abs(meanColor.Val0 - bgrColor.Val0) +
                               Math.Abs(meanColor.Val1 - bgrColor.Val1) +
                               Math.Abs(meanColor.Val2 - bgrColor.Val2);

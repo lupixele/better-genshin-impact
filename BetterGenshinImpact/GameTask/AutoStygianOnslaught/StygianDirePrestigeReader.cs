@@ -5,31 +5,31 @@ using BetterGenshinImpact.GameTask.Runtime;
 namespace BetterGenshinImpact.GameTask.AutoStygianOnslaught;
 
 /// <summary>
-/// 危战勋望进度：当前累计值与目标值。
+/// The progress of the dangerous war honors: the current accumulated value and the target value.
 /// </summary>
-/// <param name="Current">当前累计的危战勋望。</param>
-/// <param name="Target">游戏显示的目标值。</param>
+/// <param name="Current">Currently accumulated critical battle honors. </param>
+/// <param name="Target">The target value displayed by the game. </param>
 public sealed record StygianDirePrestigeProgress(int Current, int Target);
 
 /// <summary>
-/// 读取幽境危战界面的危战勋望进度（预留）。
-/// 识别位置为危战界面的勋望进度，预期在每次领奖前调用；需要的截图由用户提供后再实现识别。
-/// 返回 null 表示未识别，调用方必须当作“未知”而不是 0。识别实现后只替换 <see cref="ReadAsync"/> 的内部逻辑。
+/// Read the progress of the Dangerous War in the Netherland Dangerous War interface (reserved).
+/// The recognition location is the progress of the honor in the dangerous battle interface, which is expected to be called before each reward is received; the required screenshots are provided by the user before the recognition is implemented.
+/// Returning null means not recognized, the caller must treat it as "unknown" instead of 0. Only the internal logic of <see cref="ReadAsync"/> is replaced after the implementation is identified.
 /// </summary>
 public static class StygianDirePrestigeReader
 {
-    /// <summary>紊乱爆发期内领取额外圣遗物奖励所需累计的危战勋望。</summary>
+    /// <summary>The accumulated critical battle honors required to receive additional holy relic rewards during the chaos outbreak period. </summary>
     public const int CommendationPrestige = 1200;
 
     /// <summary>
-    /// 读取当前危战勋望进度。本期没有识别实现，固定返回 null。
+    /// Read the current battle progress. There is no recognition implementation in this issue, and it will always return null.
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境。</param>
-    /// <param name="ct">取消令牌。</param>
-    /// <returns>勋望进度；未识别时为 null。</returns>
+    /// <param name="runtime">The operating environment used for this operation. </param>
+    /// <param name="ct">Cancel token. </param>
+    /// <returns>Xunwang progress; null if not recognized. </returns>
     public static Task<StygianDirePrestigeProgress?> ReadAsync(GameRuntime runtime, CancellationToken ct)
     {
-        // 预留：识别实现前不读取界面
+        // Reserved: Do not read the interface before recognition implementation
         return Task.FromResult<StygianDirePrestigeProgress?>(null);
     }
 }

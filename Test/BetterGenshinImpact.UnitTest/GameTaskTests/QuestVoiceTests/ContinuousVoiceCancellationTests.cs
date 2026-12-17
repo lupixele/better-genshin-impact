@@ -10,10 +10,10 @@ using Xunit;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>移植回归验证：ContinuousVoiceCancellationTests。</summary>
+/// <summary>Ported regression verification: ContinuousVoiceCancellationTests. </summary>
 public sealed class ContinuousVoiceCancellationTests
 {
-    /// <summary>移植回归验证：Ordinary late failure is stale evidence without overwriting current snapshot。</summary>
+    /// <summary>Transplantation regression verification: Ordinary late failure is stale evidence without overwriting current snapshot. </summary>
     [Theory]
     [InlineData("route")]
     [InlineData("synthesis")]
@@ -40,7 +40,7 @@ public sealed class ContinuousVoiceCancellationTests
         Assert.Null(f.Session.Snapshot.Error); Assert.False(a.Token.IsCancellationRequested);
     }
 
-    /// <summary>移植回归验证：Superseding after Stop was requested never starts stale B。</summary>
+    /// <summary>Port regression verification: Superseding after Stop was requested never starts stale B. </summary>
     [Fact]
     public async Task Superseding_after_Stop_was_requested_never_starts_stale_B()
     {
@@ -53,7 +53,7 @@ public sealed class ContinuousVoiceCancellationTests
         Assert.Equal("C", (await f.Player.NextAsync()).Text);
     }
 
-    /// <summary>移植回归验证：Stop during replacement gap drains old player without starting B。</summary>
+    /// <summary>Transplantation regression verification: Stop during replacement gap drains old player without starting B. </summary>
     [Fact]
     public async Task Stop_during_replacement_gap_drains_old_player_without_starting_B()
     {
@@ -65,7 +65,7 @@ public sealed class ContinuousVoiceCancellationTests
         Assert.Single(f.Player.All); Assert.True(f.Session.Snapshot.Completed);
     }
 
-    /// <summary>移植回归验证：Stop and dispose wait for noncooperative synthesis。</summary>
+    /// <summary>Transplantation regression verification: Stop and dispose wait for noncooperative synthesis. </summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -80,7 +80,7 @@ public sealed class ContinuousVoiceCancellationTests
         Assert.Single(f.Artifacts.All); Assert.Single(f.Player.All); Assert.Equal(0, f.Engine.Shutdowns);
     }
 
-    /// <summary>移植回归验证：Late save is explicitly discarded with artifact and cannot stop A。</summary>
+    /// <summary>Port regression verification: Late save is explicitly discarded with artifact and cannot stop A. </summary>
     [Fact]
     public async Task Late_save_is_explicitly_discarded_with_artifact_and_cannot_stop_A()
     {
@@ -94,7 +94,7 @@ public sealed class ContinuousVoiceCancellationTests
         Assert.DoesNotContain(f.Events, e => e.Revision == 2 && e.Kind == ContinuousVoiceEventKind.AudioReady);
     }
 
-    /// <summary>移植回归验证：Late routing is discarded before tts。</summary>
+    /// <summary>Port regression verification: Late routing is discarded before tts. </summary>
     [Fact]
     public async Task Late_routing_is_discarded_before_tts()
     {
@@ -105,7 +105,7 @@ public sealed class ContinuousVoiceCancellationTests
         Assert.Equal("new", (await f.Engine.NextAsync()).Request.Text); Assert.Single(f.Engine.All);
     }
 
-    /// <summary>移植回归验证：Synchronous event dispose is owned and prevents subsequent publication。</summary>
+    /// <summary>Porting regression verification: Synchronous event dispose is owned and prevents subsequent publication. </summary>
     [Theory]
     [InlineData(ContinuousVoiceEventKind.Routed)]
     [InlineData(ContinuousVoiceEventKind.SynthesisCompleted)]
@@ -122,7 +122,7 @@ public sealed class ContinuousVoiceCancellationTests
         Assert.NotNull(disposing); await disposing!.WaitAsync(TimeSpan.FromSeconds(10)); Assert.Empty(f.Player.All);
     }
 
-    /// <summary>移植回归验证：Callback can invalidate and offer new candidate during audio ready。</summary>
+    /// <summary>Port regression verification: Callback can invalidate and offer new candidate during audio ready. </summary>
     [Fact]
     public async Task Callback_can_invalidate_and_offer_new_candidate_during_audio_ready()
     {

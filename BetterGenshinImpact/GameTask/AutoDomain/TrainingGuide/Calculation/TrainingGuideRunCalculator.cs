@@ -1,37 +1,37 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace BetterGenshinImpact.GameTask.AutoDomain.TrainingGuide;
 
 /// <summary>
-/// 培养计划的纯计算器。它不访问配置、截图或输入设备，可安全用于扫描后的估算和领奖后的重算。
+/// A pure calculator for training plans. It does not access configurations, screenshots or input devices and is safe for post-scan estimation and post-prize recalculation.
 /// </summary>
 public static class TrainingGuideRunCalculator
 {
     public const int MaxCraftingBonusReservePercent = 20;
 
     /// <summary>
-    /// 根据刷取偏好得到本次计算实际使用的预留率。
-    /// 偏好 0 使用用户配置；偏好 1 必须完全依赖库存、掉落和普通合成，因此返回 0。
+    /// The actual reservation rate used in this calculation is obtained based on the brushing preference.
+    /// Preference 0 uses user configuration; Preference 1 must rely entirely on inventory, drops, and normal crafting, so 0 is returned.
     /// </summary>
     public static int ResolveCraftingBonusReservePercent(int runPreference, int configuredPercent)
     {
         if (configuredPercent is < 0 or > MaxCraftingBonusReservePercent)
         {
             throw new ArgumentOutOfRangeException(nameof(configuredPercent),
-                $"合成收益预留率必须在 0～{MaxCraftingBonusReservePercent} 之间");
+                $"The synthetic income reservation rate must be between 0～{MaxCraftingBonusReservePercent}");
         }
 
         return runPreference switch
         {
             0 => configuredPercent,
             1 => 0,
-            _ => throw new ArgumentOutOfRangeException(nameof(runPreference), "未知的培养计划刷取偏好")
+            _ => throw new ArgumentOutOfRangeException(nameof(runPreference), "Unknown training plan brushing preferences")
         };
     }
 
     /// <summary>
-    /// 顺序枚举首次满足全部等级需求的刷取次数。无法在上限内满足时返回 null。
+    /// Sequentially enumerates the number of brushes that meet all level requirements for the first time. Returns null if the limit cannot be met.
     /// </summary>
     public static int? FindMinimumRuns(
         IReadOnlyList<TrainingGuideMaterialLevel> levels,
@@ -54,7 +54,7 @@ public static class TrainingGuideRunCalculator
     }
 
     /// <summary>
-    /// 模拟指定刷取次数后的逐级保留与 3:1 合成。
+    /// Simulates level-by-level retention and 3:1 compositing after a specified number of brushes.
     /// </summary>
     private static bool IsSatisfiedAfterRuns(
         IReadOnlyList<TrainingGuideMaterialLevel> levels,
@@ -70,7 +70,7 @@ public static class TrainingGuideRunCalculator
             var availableLong = level.Stock + level.ExpectedDropPerRun * runs + carry;
             if (availableLong > int.MaxValue)
             {
-                throw new OverflowException("材料数量超出支持范围");
+                throw new OverflowException("Material quantity exceeds supported range");
             }
 
             var available = (int)decimal.Floor(availableLong);
@@ -79,7 +79,7 @@ public static class TrainingGuideRunCalculator
 
             var surplus = Math.Max(available - level.Required, 0);
             var crafted = i == levels.Count - 1 ? 0 : surplus / 3;
-            // 百分比为整数，使用有理数计算以避免整数边界上的浮点误差。
+            // Percents are integers, calculated using rational numbers to avoid floating point errors on integer boundaries.
             var reservedBonus = (int)((long)crafted * craftingBonusReservePercent /
                                       (100 - craftingBonusReservePercent));
             carry = crafted + reservedBonus;
@@ -96,13 +96,13 @@ public static class TrainingGuideRunCalculator
         ArgumentNullException.ThrowIfNull(levels);
         if (levels.Count == 0)
         {
-            throw new ArgumentException("材料家族至少需要包含一个等级", nameof(levels));
+            throw new ArgumentException("Material family needs to contain at least one level", nameof(levels));
         }
 
         if (craftingBonusReservePercent is < 0 or > MaxCraftingBonusReservePercent)
         {
             throw new ArgumentOutOfRangeException(nameof(craftingBonusReservePercent),
-                $"合成收益预留率必须在 0～{MaxCraftingBonusReservePercent} 之间");
+                $"The synthetic income reservation rate must be between 0～{MaxCraftingBonusReservePercent}");
         }
 
         if (nonNegativeValue < 0)
@@ -114,11 +114,11 @@ public static class TrainingGuideRunCalculator
         {
             if (level is null)
             {
-                throw new ArgumentException("材料等级数据不可缺失", nameof(levels));
+                throw new ArgumentException("Material grade data cannot be missing", nameof(levels));
             }
             if (level.Stock < 0 || level.Required < 0 || level.ExpectedDropPerRun < 0)
             {
-                throw new ArgumentException("库存、需求和预计掉落均不得为负数", nameof(levels));
+                throw new ArgumentException("Inventory, demand and expected drops cannot be negative", nameof(levels));
             }
         }
     }

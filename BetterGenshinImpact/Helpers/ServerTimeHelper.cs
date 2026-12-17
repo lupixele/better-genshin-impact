@@ -1,45 +1,45 @@
-﻿using System;
+using System;
 using BetterGenshinImpact.Core.Config;
 
 namespace BetterGenshinImpact.Helpers;
 
 /// <summary>
-/// 提供配置的服务器时区的当前时间
+/// Provides the current time in the configured server time zone
 /// </summary>
 public interface IServerTimeProvider
 {
     /// <summary>
-    /// 获取调整到服务器时区偏移量的当前时间
+    /// Gets the current time adjusted to the server's time zone offset
     /// </summary>
-    /// <returns>表示当前服务器时间的 <see cref="DateTimeOffset"/></returns>
+    /// <returns> represents the current server time <see cref="DateTimeOffset"/></returns>
     DateTimeOffset GetServerTimeNow();
     
     /// <summary>
-    /// 获取服务器时区偏移量
+    /// Get server time zone offset
     /// </summary>
-    /// <returns>表示服务器时区偏移量的 <see cref="TimeSpan"/></returns>
+    /// <returns> represents the server time zone offset of <see cref="TimeSpan"/></returns>
     TimeSpan GetServerTimeOffset();
 }
 
 /// <inheritdoc cref="IServerTimeProvider"/>
 /// <remarks>
-/// 此实现使用 <see cref="TimeProvider"/> 获取当前UTC时间，
-/// 然后应用配置的服务器时区偏移量
+/// This implementation uses <see cref="TimeProvider"/> to get the current UTC time,
+/// Then apply the configured server time zone offset
 /// </remarks>
 public class ServerTimeProvider : IServerTimeProvider
 {
     private readonly TimeProvider _timeProvider;
 
     /// <summary>
-    /// 注入的配置根，用于读取服务器时区偏移量
+    /// Injected configuration root for reading server time zone offsets
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 初始化 <see cref="ServerTimeProvider"/> 类的新实例
+    /// Initialize a new instance of class <see cref="ServerTimeProvider"/>
     /// </summary>
-    /// <param name="timeProvider">用于获取基准UTC时间的 <see cref="TimeProvider"/></param>
-    /// <param name="config">注入的配置根</param>
+    /// <param name="timeProvider"> used to obtain the base UTC time <see cref="TimeProvider"/></param>
+    /// <param name="config">Injected configuration root </param>
     public ServerTimeProvider(TimeProvider timeProvider, AllConfig config)
     {
         _timeProvider = timeProvider;
@@ -59,64 +59,64 @@ public class ServerTimeProvider : IServerTimeProvider
         {
             return _config.OtherConfig.ServerTimeZoneOffset;
         }
-        // 读取配置失败时回退
+        // Fallback when reading configuration fails
         catch (Exception)
         {
-            // 如果配置未加载，假定为北京时间用于核心开发者测试
+            // If the configuration is not loaded, Beijing time is assumed for core developer testing
             return TimeSpan.FromHours(8);
         }
     }
 }
 
 /// <summary>
-/// 提供静态外观以便轻松访问服务器时间
+/// Provides a static look and feel for easy access to server times
 /// </summary>
 public static class ServerTimeHelper
 {
     private static IServerTimeProvider? _serverTimeProvider;
 
     /// <summary>
-    /// 使用具体的 <see cref="IServerTimeProvider"/> 实现初始化静态辅助类
-    /// 此方法必须在应用程序启动期间调用一次
+    /// Use a concrete <see cref="IServerTimeProvider"/> implementation to initialize the static helper class
+    /// This method must be called once during application startup
     /// </summary>
-    /// <param name="serverTimeProvider">用于检索服务器时间的提供程序</param>
-    /// <exception cref="ArgumentNullException">当 <paramref name="serverTimeProvider"/> 为 null 时抛出</exception>
+    /// <param name="serverTimeProvider"> Provider for retrieving server time </param>
+    /// <exception cref="ArgumentNullException">Throws </exception> when <paramref name="serverTimeProvider"/> is null
     public static void Initialize(IServerTimeProvider serverTimeProvider)
     {
         _serverTimeProvider = serverTimeProvider ?? throw new ArgumentNullException(nameof(serverTimeProvider));
     }
 
     /// <summary>
-    /// 获取调整到服务器时区偏移量的当前时间
+    /// Gets the current time adjusted to the server's time zone offset
     /// </summary>
-    /// <returns>表示当前服务器时间的 <see cref="DateTimeOffset"/></returns>
+    /// <returns> represents the current server time <see cref="DateTimeOffset"/></returns>
     /// <exception cref="InvalidOperationException">
-    /// 如果尚未调用 <see cref="Initialize"/> 则抛出
+    /// Throws if <see cref="Initialize"/> has not been called yet
     /// </exception>
     public static DateTimeOffset GetServerTimeNow()
     {
         if (_serverTimeProvider is null)
         {
             throw new InvalidOperationException(
-                $"{nameof(ServerTimeHelper)} 尚未初始化。请先调用 {nameof(Initialize)}。");
+                $"{nameof(ServerTimeHelper)} Not initialized yet. Please call {nameof(Initialize)} first.");
         }
 
         return _serverTimeProvider.GetServerTimeNow();
     }
     
     /// <summary>
-    /// 获取服务器时区偏移量
+    /// Get server time zone offset
     /// </summary>
-    /// <returns>表示服务器时区偏移量的 <see cref="TimeSpan"/></returns>
+    /// <returns> represents the server time zone offset of <see cref="TimeSpan"/></returns>
     /// <exception cref="InvalidOperationException">
-    /// 如果尚未调用 <see cref="Initialize"/> 则抛出
+    /// Throws if <see cref="Initialize"/> has not been called yet
     /// </exception>
     public static TimeSpan GetServerTimeOffset()
     {
         if (_serverTimeProvider is null)
         {
             throw new InvalidOperationException(
-                $"{nameof(ServerTimeHelper)} 尚未初始化。请先调用 {nameof(Initialize)}。");
+                $"{nameof(ServerTimeHelper)} Not initialized yet. Please call {nameof(Initialize)} first.");
         }
 
         return _serverTimeProvider.GetServerTimeOffset();

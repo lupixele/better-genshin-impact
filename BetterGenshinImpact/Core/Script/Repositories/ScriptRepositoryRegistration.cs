@@ -3,46 +3,46 @@ using System.Collections.Generic;
 
 namespace BetterGenshinImpact.Core.Script.Repositories;
 
-/// <summary>已拉取或本地维护的脚本仓库注册信息，独立于用户选择的浏览渠道。</summary>
+/// <summary>The script warehouse registration information that has been pulled or maintained locally is independent of the browsing channel selected by the user. </summary>
 public sealed class ScriptRepositoryRegistration
 {
-    /// <summary>重新定位或重命名时保持不变的仓库 ID。</summary>
+    /// <summary>Repository ID that remains unchanged when relocated or renamed. </summary>
     [JsonProperty("id")]
     public string Id { get; init; } = string.Empty;
 
-    /// <summary>资源选择界面展示的仓库名称。</summary>
+    /// <summary>The warehouse name displayed on the resource selection interface. </summary>
     [JsonProperty("name")]
     public string Name { get; init; } = string.Empty;
 
-    /// <summary>本机拉取目录的位置。</summary>
+    /// <summary>The location of the local pull directory. </summary>
     [JsonProperty("directory")]
     public string Directory { get; init; } = string.Empty;
 
-    /// <summary>是否在资源选择中显示；移除后仍保留稳定身份供旧任务读取。</summary>
+    /// <summary> Whether to display in resource selection; after removal, the stable identity will remain for old tasks to read. </summary>
     [JsonProperty("enabled")]
     public bool IsEnabled { get; init; } = true;
 
-    /// <summary>来源类型：official 为内置官方来源，remote 为托管远程来源，local 为本地引用。</summary>
+    /// <summary>Source type: official is the built-in official source, remote is the managed remote source, and local is the local reference. </summary>
     [JsonProperty("kind")]
     public string Kind { get; init; } = "local";
 
-    /// <summary>同一个仓库可配置多个远端；第三方界面仅编辑当前远端。</summary>
+    /// <summary>The same warehouse can be configured with multiple remote ends; the third-party interface only edits the current remote end. </summary>
     [JsonProperty("remotes")]
     public IReadOnlyList<ScriptRepositoryRemote> Remotes { get; init; } = [];
 
-    /// <summary>当前使用的远端标识；官方渠道由共享 ScriptConfig 决定。</summary>
+    /// <summary>The remote identifier currently in use; the official channel is determined by the shared ScriptConfig. </summary>
     [JsonProperty("active_remote_id")]
     public string? ActiveRemoteId { get; init; }
 
-    /// <summary>拉取分支；官方固定 release，第三方可自行指定。</summary>
+    /// <summary>Pull branch; official fixed release, third parties can specify by themselves. </summary>
     [JsonProperty("branch")]
     public string Branch { get; init; } = "release";
 
-    /// <summary>官方身份使用保留 ID 判定，不能通过改名规避保护。</summary>
+    /// <summary>The official identity is determined by the reserved ID, and protection cannot be circumvented by changing the name. </summary>
     [JsonIgnore]
     public bool IsOfficial => Id == ScriptRepositoryStore.OfficialRepositoryId;
 
-    /// <summary>仅托管的官方和第三方远程仓库允许拉取与重置。</summary>
+    /// <summary>Only hosted official and third-party remote repositories allow pulling and resetting. </summary>
     [JsonIgnore]
     public bool IsRemote => IsOfficial || Kind == "remote";
 }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace BetterGenshinImpact.GameTask.AutoGeniusInvokation.Model
 {
@@ -38,14 +38,14 @@ namespace BetterGenshinImpact.GameTask.AutoGeniusInvokation.Model
             type = type.ToLower();
             return type switch
             {
-                "全" => ElementalType.Omni,
-                "冰" => ElementalType.Cryo,
-                "水" => ElementalType.Hydro,
-                "火" => ElementalType.Pyro,
-                "雷" => ElementalType.Electro,
-                "草" => ElementalType.Dendro,
-                "风" => ElementalType.Anemo,
-                "岩" => ElementalType.Geo,
+                "Complete" => ElementalType.Omni,
+                "ice" => ElementalType.Cryo,
+                "water" => ElementalType.Hydro,
+                "fire" => ElementalType.Pyro,
+                "thunder" => ElementalType.Electro,
+                "Grass" => ElementalType.Dendro,
+                "wind" => ElementalType.Anemo,
+                "rock" => ElementalType.Geo,
                 _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
             };
         }
@@ -54,14 +54,14 @@ namespace BetterGenshinImpact.GameTask.AutoGeniusInvokation.Model
         {
             return type switch
             {
-                ElementalType.Omni => "全",
-                ElementalType.Cryo => "冰",
-                ElementalType.Hydro => "水",
-                ElementalType.Pyro => "火",
-                ElementalType.Electro => "雷",
-                ElementalType.Dendro => "草",
-                ElementalType.Anemo => "风",
-                ElementalType.Geo => "岩",
+                ElementalType.Omni => "Complete",
+                ElementalType.Cryo => "ice",
+                ElementalType.Hydro => "water",
+                ElementalType.Pyro => "fire",
+                ElementalType.Electro => "thunder",
+                ElementalType.Dendro => "Grass",
+                ElementalType.Anemo => "wind",
+                ElementalType.Geo => "rock",
                 _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
             };
         }

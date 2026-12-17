@@ -5,43 +5,43 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace BetterGenshinImpact.ViewModel.Windows.Pulonia;
 
 /// <summary>
-/// 地图追踪资源选择树中的一个目录或路线文件节点。
+/// A directory or route file node in the map tracking resource selection tree.
 /// </summary>
 public partial class PuloniaTaskResourceTreeNodeViewModel : ObservableObject
 {
     /// <summary>
-    /// 当前节点对应的轻量资源描述。
+    /// The lightweight resource description corresponding to the current node.
     /// </summary>
     public PuloniaTaskResourceDescriptor Resource { get; }
 
     /// <summary>
-    /// 当前节点的子目录和路线文件。
+    /// The current node's subdirectories and route files.
     /// </summary>
     public ObservableCollection<PuloniaTaskResourceTreeNodeViewModel> Children { get; } = [];
 
     /// <summary>
-    /// 树中展示的资源名称。
+    /// The name of the resource displayed in the tree.
     /// </summary>
     public string DisplayName => Resource.DisplayName;
 
     /// <summary>
-    /// 树中用于提示的相对路径。
+    /// The relative path in the tree used for the hint.
     /// </summary>
     public string RelativePath => Resource.RelativePath;
 
     /// <summary>
-    /// 当前节点是否为目录。
+    /// Whether the current node is a directory.
     /// </summary>
     public bool IsDirectory => Resource.IsDirectory;
 
     /// <summary>
-    /// 当前节点是否展开。
+    /// Whether the current node is expanded.
     /// </summary>
     [ObservableProperty]
     private bool _isExpanded;
 
     /// <summary>
-    /// 建立一个资源树节点。
+    /// Create a resource tree node.
     /// </summary>
     public PuloniaTaskResourceTreeNodeViewModel(PuloniaTaskResourceDescriptor resource, bool isExpanded)
     {

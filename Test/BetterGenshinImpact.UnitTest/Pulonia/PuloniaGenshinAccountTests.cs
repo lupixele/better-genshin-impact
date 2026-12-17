@@ -9,13 +9,13 @@ using Newtonsoft.Json.Linq;
 
 namespace BetterGenshinImpact.UnitTest.Pulonia;
 
-/// <summary>账户目录、实例键与实例当前账户、快照和账户进度隔离回归，不启动程序或游戏。</summary>
+/// <summary>The account directory, instance key, and instance current account, snapshot, and account progress are isolated and returned, and no program or game is started. </summary>
 public sealed class PuloniaGenshinAccountTests : IDisposable
 {
-    /// <summary>本测试独占的目录，不接触用户真实账户与凭据。</summary>
+    /// <summary>This test is an exclusive directory and does not have access to the user’s real account and credentials. </summary>
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "bgi-" + BetterGenshinImpact.Helpers.ShortId.Create(null, 8));
 
-    /// <summary>首次读取时建立并落盘只含“我的账户”的目录，再次读取得到同一个账户。</summary>
+    /// <summary>When reading for the first time, create and place a directory containing only "My Account", and read it again to get the same account. </summary>
     [Fact] public async Task FirstLoadCreatesMyAccount()
     {
         using var store = new PuloniaTaskStore(_directory);
@@ -29,7 +29,7 @@ public sealed class PuloniaGenshinAccountTests : IDisposable
         Assert.Equal(account.Id, Assert.Single((await store.LoadAccountSettingsAsync()).Accounts).Id);
     }
 
-    /// <summary>目录保存检查修订冲突，失败时保留已保存资料并使用无 BOM 编码。</summary>
+    /// <summary>Catalog save checks for revision conflicts, retains saved data on failure and uses BOM-free encoding. </summary>
     [Fact] public async Task AccountDirectoryRejectsStaleRevisionAndKeepsSavedData()
     {
         using var store = new PuloniaTaskStore(_directory);
@@ -45,7 +45,7 @@ public sealed class PuloniaGenshinAccountTests : IDisposable
         await Assert.ThrowsAnyAsync<Exception>(() => store.LoadAccountSettingsAsync());
     }
 
-    /// <summary>旧格式（无 schema_version、带 multi_account_enabled）不再被正式读取放行。</summary>
+    /// <summary>The old format (without schema_version, with multi_account_enabled) is no longer officially read and released. </summary>
     [Fact] public async Task LegacyAccountDirectoryIsRejectedByStrictRead()
     {
         Directory.CreateDirectory(_directory);
@@ -55,31 +55,31 @@ public sealed class PuloniaGenshinAccountTests : IDisposable
         await Assert.ThrowsAnyAsync<Exception>(() => store.LoadAccountSettingsAsync());
     }
 
-    /// <summary>账户目录规则：名称必填且不重复、UID 不重复且完整、最多一个账户没有 UID、至少一个账户。</summary>
+    /// <summary>Account directory rules: Name is required and not repeated, UID is not repeated and complete, at most one account has no UID, at least one account. </summary>
     [Fact] public void AccountDirectoryRulesAreEnforced()
     {
-        // 合法：一个没有 UID 的“我的账户”加一个有 UID 的账户
+        // Legal: A "My Account" without a UID plus an account with a UID
         var valid = PuloniaGenshinAccountSettings.CreateInitial(PuloniaTaskServerTimeZone.UtcPlus8);
         valid.Accounts.Add(new() { Name = "小号", Uid = "100000001", ServerTimeZone = PuloniaTaskServerTimeZone.Europe });
         PuloniaTaskStore.ValidateAccountSettings(valid);
 
-        // 名称重复（忽略首尾空白）
+        // Duplicate names (ignoring leading and trailing spaces)
         var duplicateName = PuloniaGenshinAccountSettings.CreateInitial(PuloniaTaskServerTimeZone.UtcPlus8);
         duplicateName.Accounts.Add(new() { Name = " 我的账户 ", Uid = "100000001" });
         Assert.Contains("重复", Assert.Throws<InvalidOperationException>(() => PuloniaTaskStore.ValidateAccountSettings(duplicateName)).Message);
 
-        // UID 重复
+        // Duplicate UID
         var duplicateUid = PuloniaGenshinAccountSettings.CreateInitial(PuloniaTaskServerTimeZone.UtcPlus8);
         duplicateUid.Accounts.Add(new() { Name = "甲", Uid = "100000001" });
         duplicateUid.Accounts.Add(new() { Name = "乙", Uid = "100000001" });
         Assert.Contains("100000001", Assert.Throws<InvalidOperationException>(() => PuloniaTaskStore.ValidateAccountSettings(duplicateUid)).Message);
 
-        // 两个账户都没有 UID
+        // Neither account has a UID
         var twoWithoutUid = PuloniaGenshinAccountSettings.CreateInitial(PuloniaTaskServerTimeZone.UtcPlus8);
         twoWithoutUid.Accounts.Add(new() { Name = "新账户" });
         Assert.Contains("最多一个账户", Assert.Throws<InvalidOperationException>(() => PuloniaTaskStore.ValidateAccountSettings(twoWithoutUid)).Message);
 
-        // UID 不完整、名称为空、空目录
+        // Incomplete UID, empty name, empty directory
         var shortUid = PuloniaGenshinAccountSettings.CreateInitial(PuloniaTaskServerTimeZone.UtcPlus8);
         shortUid.Accounts.Add(new() { Name = "甲", Uid = "123" });
         Assert.Throws<InvalidOperationException>(() => PuloniaTaskStore.ValidateAccountSettings(shortUid));
@@ -88,7 +88,7 @@ public sealed class PuloniaGenshinAccountTests : IDisposable
         Assert.Throws<InvalidOperationException>(() => PuloniaTaskStore.ValidateAccountSettings(new PuloniaGenshinAccountSettings()));
     }
 
-    /// <summary>新增账户的默认服务器时区按通用配置映射：+8、+1、-5 分别对应三个服务器，其他偏移按 UTC+8。</summary>
+    /// <summary>The default server time zone of the newly added account is mapped according to the general configuration: +8, +1, and -5 respectively correspond to the three servers, and other offsets are based on UTC+8. </summary>
     [Theory]
     [InlineData(8, PuloniaTaskServerTimeZone.UtcPlus8)]
     [InlineData(1, PuloniaTaskServerTimeZone.Europe)]
@@ -97,7 +97,7 @@ public sealed class PuloniaGenshinAccountTests : IDisposable
     public void ServerTimeZoneFollowsGeneralConfig(int hours, PuloniaTaskServerTimeZone expected)
         => Assert.Equal(expected, PuloniaServerTime.ToServerTimeZone(TimeSpan.FromHours(hours)));
 
-    /// <summary>实例键与实例目录名：主实例、桌面分身、云原神（小写实例名），目录名把冒号换成短横线。</summary>
+    /// <summary>Instance key and instance directory name: main instance, desktop clone, Yuanyuanshen (lowercase instance name), replace the colon with a dash in the directory name. </summary>
     [Fact] public void InstanceKeysMapToDirectories()
     {
         Assert.Equal("primary", PuloniaInstanceKeyProvider.GetInstanceKey(BetterGiInstanceType.Primary, null));
@@ -107,7 +107,7 @@ public sealed class PuloniaGenshinAccountTests : IDisposable
         Assert.Equal("child_session", PuloniaInstanceKey.ToDirectoryName("child_session"));
         Assert.Equal("webview-小号a", PuloniaInstanceKey.ToDirectoryName("webview:小号a"));
         Assert.Equal("云原神 · 小号a", PuloniaInstanceKey.DescribeDirectory("webview-小号a"));
-        // 运行记录的执行实例按实例键显示
+        // Execution instances of run records are displayed by instance key
         Assert.Equal("主实例", PuloniaInstanceKey.Describe("primary"));
         Assert.Equal("桌面分身", PuloniaInstanceKey.Describe("child_session"));
         Assert.Equal("云原神 · 小号a", PuloniaInstanceKey.Describe("webview:小号a"));
@@ -115,7 +115,7 @@ public sealed class PuloniaGenshinAccountTests : IDisposable
             Assert.Throws<PuloniaTaskValidationException>(() => PuloniaInstanceKey.Validate(invalid));
     }
 
-    /// <summary>实例首次使用时当前账户为列表第一个账户并立即写入；可改为“未确定”，不能改为不存在的账户。</summary>
+    /// <summary>When the instance is used for the first time, the current account is the first account in the list and is written immediately; it can be changed to "Undetermined", but cannot be changed to a non-existent account. </summary>
     [Fact] public async Task InstanceCurrentAccountDefaultsToFirstAccount()
     {
         using var store = new PuloniaTaskStore(_directory);
@@ -135,7 +135,7 @@ public sealed class PuloniaGenshinAccountTests : IDisposable
         await Assert.ThrowsAsync<InvalidOperationException>(() => accounts.SetCurrentAccountAsync("primary", "acc_missing"));
     }
 
-    /// <summary>删除账户前检查引用：被计划指定或是某个实例的当前账户时拒绝；清空被指定账户的 UID 同样拒绝。</summary>
+    /// <summary>Check the reference before deleting the account: it is rejected when it is specified by the plan or the current account of an instance; it is also rejected when clearing the UID of the specified account. </summary>
     [Fact] public async Task AccountRemovalChecksPlansAndInstances()
     {
         using var store = new PuloniaTaskStore(_directory);
@@ -145,7 +145,7 @@ public sealed class PuloniaGenshinAccountTests : IDisposable
         var alt = new PuloniaGenshinAccountProfile { Name = "小号", Uid = "100000002" };
         settings.Accounts.Add(alt);
         settings = (await accounts.SaveAccountsAsync(settings, Credentials())).Settings;
-        // 主实例当前账户为“我的账户”，计划指定“小号”
+        // The current account of the master instance is "My Account", and the plan is to specify "Small Account"
         Assert.Equal(my.Id, await accounts.GetCurrentAccountIdAsync("primary"));
         await store.SavePlanAsync(new PuloniaTaskPlan { Name = "指定小号", AccountId = alt.Id });
 
@@ -157,14 +157,14 @@ public sealed class PuloniaGenshinAccountTests : IDisposable
         var withoutMy = PuloniaTaskJson.Read<PuloniaGenshinAccountSettings>(PuloniaTaskJson.Write(settings));
         withoutMy.Accounts.RemoveAll(account => account.Id == my.Id);
         await Assert.ThrowsAsync<InvalidOperationException>(() => accounts.SaveAccountsAsync(withoutMy, Credentials()));
-        // 清空被指定账户的 UID：先给“我的账户”填 UID，避免触发“最多一个账户没有 UID”
+        // Clear the UID of the designated account: first fill in the UID for "My Account" to avoid triggering "At most one account does not have a UID"
         var clearUid = PuloniaTaskJson.Read<PuloniaGenshinAccountSettings>(PuloniaTaskJson.Write(settings));
         clearUid.Accounts[0].Uid = "100000001";
         clearUid.Accounts.Single(account => account.Id == alt.Id).Uid = null;
         Assert.Contains("指定小号", (await Assert.ThrowsAsync<InvalidOperationException>(
             () => accounts.SaveAccountsAsync(clearUid, Credentials()))).Message);
 
-        // 实例改为其他账户后可以删除“我的账户”
+        // You can delete "My Account" after changing the instance to another account.
         await accounts.SetCurrentAccountAsync("primary", alt.Id);
         Assert.Null(await accounts.CheckAccountRemovalAsync(my.Id));
         var changes = 0;
@@ -175,8 +175,8 @@ public sealed class PuloniaGenshinAccountTests : IDisposable
     }
 
     /// <summary>
-    /// 完成记录与首领领奖次数按账户存放：一个账户的记录不影响另一个账户；删除账户时在保存目录后删除它的进度目录，
-    /// 其他账户的进度保留。
+    /// Completion records and number of leader prizes are stored by account: the records of one account do not affect another account; when deleting an account, delete its progress directory after saving the directory.
+    /// The progress of other accounts is retained.
     /// </summary>
     [Fact] public async Task AccountProgressIsIsolatedAndDeletedWithAccount()
     {
@@ -197,13 +197,13 @@ public sealed class PuloniaGenshinAccountTests : IDisposable
         Assert.True(await accounts.RecordRouteCompletionAsync(alt.Id, completion));
         await accounts.IncrementBossRewardCountAsync(alt.Id, "plan", "task", "");
 
-        // 1. 只有写入的账户按 CD 跳过；另一个账户没有记录
+        // 1. Only the account written to is skipped by pressing CD; the other account has no record
         Assert.True(Status(alt.Id).IsSkipped);
         Assert.False(Status(my.Id).IsSkipped);
         Assert.Equal(0, await accounts.GetBossRewardCountAsync(my.Id, "plan", "task", ""));
         Assert.True(Directory.Exists(Path.Combine(_directory, "accounts", alt.Id)));
 
-        // 2. 删除账户：进度目录随账户一起删除
+        // 2. Delete the account: the progress directory is deleted along with the account
         settings.Accounts.RemoveAll(account => account.Id == alt.Id);
         await accounts.SaveAccountsAsync(settings, Credentials());
         Assert.False(Directory.Exists(Path.Combine(_directory, "accounts", alt.Id)));
@@ -215,8 +215,8 @@ public sealed class PuloniaGenshinAccountTests : IDisposable
     }
 
     /// <summary>
-    /// 计划指定账户时快照在准备时固定账户资料（普通计划也适用），后续编辑不污染快照；
-    /// 纯计算运行不确定运行账户，也不触碰游戏。指定的账户不存在或没有 UID 时拒绝准备。
+    /// When the plan specifies an account, the snapshot will fix the account information during preparation (also applicable to the normal plan), and subsequent editing will not pollute the snapshot;
+    /// Pure computing runs without sure running account and doesn't touch the game. Reject preparation when the specified account does not exist or has a UID.
     /// </summary>
     [Fact] public async Task PurePlanFreezesAccountWithoutTouchingGame()
     {
@@ -240,10 +240,10 @@ public sealed class PuloniaGenshinAccountTests : IDisposable
         var snapshot = PuloniaTaskJson.ReadSnapshot(run.SnapshotJson);
         Assert.Equal(account.Id, snapshot.AccountId);
         Assert.Equal("100000001", PuloniaTaskJson.Read<PuloniaGenshinAccountProfile>(snapshot.GenshinAccountJson!).Uid);
-        // 不含游戏节点的运行不确定运行账户
+        // Uncertain running account without game node
         Assert.Null(run.AccountId); Assert.Null(run.AccountSource); Assert.Equal(0, switcher.Calls);
 
-        // 指定的账户没有 UID 或不存在时，准备阶段直接拒绝
+        // When the specified account does not have a UID or does not exist, the preparation phase will be directly rejected.
         var my = settings.Accounts[0];
         var noUid = await store.SavePlanAsync(new PuloniaTaskPlan { Name = "指定无 UID", AccountId = my.Id });
         Assert.Contains("UID", (await Assert.ThrowsAsync<PuloniaTaskValidationException>(
@@ -252,7 +252,7 @@ public sealed class PuloniaGenshinAccountTests : IDisposable
         await Assert.ThrowsAsync<PuloniaTaskValidationException>(() => service.EnqueueAsync(new() { PlanId = missing.Id }));
     }
 
-    /// <summary>账户图片每次都新建可读文件名，不覆盖旧图片，旧快照引用的内容保持不变。</summary>
+    /// <summary>A new readable file name is created for the account picture each time, the old picture is not overwritten, and the content referenced by the old snapshot remains unchanged. </summary>
     [Fact] public async Task AccountImagesAreNeverOverwritten()
     {
         using var store = new PuloniaTaskStore(_directory);
@@ -266,7 +266,7 @@ public sealed class PuloniaGenshinAccountTests : IDisposable
         Assert.Throws<InvalidOperationException>(() => store.GetAccountImagePath("../outside.png"));
     }
 
-    /// <summary>凭据在账户目录保存成功后才写入，同一账户始终使用固定目标名，改密码时覆盖而不另建条目。</summary>
+    /// <summary>The credentials are written after the account directory is successfully saved. The same account always uses a fixed target name, and is overwritten without creating another entry when changing the password. </summary>
     [Fact] public async Task CredentialsAreCommittedAfterDirectoryWithStableTarget()
     {
         var vault = new MemoryCredentialVault();
@@ -275,7 +275,7 @@ public sealed class PuloniaGenshinAccountTests : IDisposable
         var account = new PuloniaGenshinAccountProfile { Name = "账户甲", Uid = "100000001" };
         settings.Accounts.Add(account);
         var target = PuloniaTaskStore.GetCredentialTarget(account.Id);
-        // 写入凭据时账户目录必须已经引用该目标名，证明先保存目录再提交凭据。
+        // The account directory must already reference the target name when writing the credentials, which proves saving the directory before submitting the credentials.
         vault.BeforeWrite = written => Assert.Contains(written, File.ReadAllText(Path.Combine(_directory, "accounts.json")));
         var first = await store.SaveAccountSettingsAsync(settings, Credentials(account.Id, "user", "secret-1"));
         Assert.Null(first.CredentialError);
@@ -286,13 +286,13 @@ public sealed class PuloniaGenshinAccountTests : IDisposable
         Assert.Equal(("user", "secret-2"), Assert.Single(vault.Items).Value);
         Assert.Equal(target, Assert.Single(vault.Items).Key);
         Assert.Equal(2, vault.Writes); Assert.Empty(vault.Deletes);
-        // 不带凭据的普通保存保留已保存凭据。
+        // A normal save without credentials preserves the saved credentials.
         var third = await store.SaveAccountSettingsAsync(second.Settings);
         Assert.Equal(target, third.Accounts.Single(a => a.Id == account.Id).CredentialReference);
         Assert.Single(vault.Items); Assert.Empty(vault.Deletes);
     }
 
-    /// <summary>账户目录保存失败（修订冲突或资料无效）时不写入任何凭据，不会留下孤立条目。</summary>
+    /// <summary>When saving the account directory fails (revision conflict or invalid data), no credentials will be written and no orphan entries will be left. </summary>
     [Fact] public async Task FailedDirectorySaveWritesNoCredential()
     {
         var vault = new MemoryCredentialVault();
@@ -315,7 +315,7 @@ public sealed class PuloniaGenshinAccountTests : IDisposable
         Assert.Single((await store.LoadAccountSettingsAsync()).Accounts);
     }
 
-    /// <summary>账户被移除或改用不使用密码的登录方式后，保存成功时删除旧凭据并清除引用。</summary>
+    /// <summary>After the account is removed or switched to a login method that does not use a password, delete the old credentials and clear the references when the save is successful. </summary>
     [Fact] public async Task RemovedOrPasswordlessAccountDeletesCredential()
     {
         var vault = new MemoryCredentialVault();
@@ -341,7 +341,7 @@ public sealed class PuloniaGenshinAccountTests : IDisposable
         Assert.Equal(PuloniaTaskStore.GetCredentialTarget(kept.Id), Assert.Single(vault.Items).Key);
     }
 
-    /// <summary>凭据写入失败不回滚已保存的目录，返回新修订和失败说明，调用方可直接重试。</summary>
+    /// <summary>If the credential writing fails, the saved directory will not be rolled back, and the new revision and failure description will be returned. The caller can try again directly. </summary>
     [Fact] public async Task CredentialWriteFailureKeepsSavedDirectory()
     {
         var vault = new MemoryCredentialVault { BeforeWrite = _ => throw new InvalidOperationException("凭据管理器不可用") };
@@ -358,7 +358,7 @@ public sealed class PuloniaGenshinAccountTests : IDisposable
         Assert.Null(retry.CredentialError); Assert.Single(vault.Items);
     }
 
-    /// <summary>OCR 选择只规范化空白和掩码，不以任意相似文字放行。</summary>
+    /// <summary>OCR chooses to normalize only whitespace and masks, and does not pass any similar text. </summary>
     [Theory]
     [InlineData("123******45", "123******45", true)]
     [InlineData(" 123＊＊＊45 ", "123***45", true)]
@@ -367,23 +367,23 @@ public sealed class PuloniaGenshinAccountTests : IDisposable
     public void AccountListRequiresFullIdentifier(string actual, string target, bool expected)
         => Assert.Equal(expected, PuloniaGenshinAccountSwitcher.MatchesListText(actual, target));
 
-    /// <summary>建立只含一个账户的凭据草稿。</summary>
+    /// <summary>Create a draft credential containing only one account. </summary>
     private static Dictionary<string, (string UserName, string Password)> Credentials(string accountId, string userName, string password)
         => new() { [accountId] = (userName, password) };
 
-    /// <summary>不填写任何凭据的空草稿。</summary>
+    /// <summary>An empty draft without filling in any credentials. </summary>
     private static Dictionary<string, (string UserName, string Password)> Credentials() => new();
 
-    /// <summary>内存凭据库，记录写入与删除，测试不接触用户真实的 Windows 凭据。</summary>
+    /// <summary>In-memory credential database, records writing and deletion, and the test does not touch the user's real Windows credentials. </summary>
     private sealed class MemoryCredentialVault : IPuloniaCredentialVault
     {
-        /// <summary>当前保存的凭据，键为目标名。</summary>
+        /// <summary>Currently saved credentials, key is target name. </summary>
         public Dictionary<string, (string UserName, string Password)> Items { get; } = new(StringComparer.Ordinal);
-        /// <summary>已删除的目标名，按调用顺序记录。</summary>
+        /// <summary>Deleted target names, recorded in the order of calling. </summary>
         public List<string> Deletes { get; } = [];
-        /// <summary>成功写入次数。</summary>
+        /// <summary>The number of successful writes. </summary>
         public int Writes { get; private set; }
-        /// <summary>写入前的检查或故障注入，参数为目标名。</summary>
+        /// <summary>Check or fault injection before writing, the parameter is the target name. </summary>
         public Action<string>? BeforeWrite { get; set; }
         /// <inheritdoc />
         public void Write(string target, string userName, string password)
@@ -395,10 +395,10 @@ public sealed class PuloniaGenshinAccountTests : IDisposable
         public void Delete(string target) { Deletes.Add(target); Items.Remove(target); }
     }
 
-    /// <summary>纯任务如果错误进入任何游戏准备就使测试失败。</summary>
+    /// <summary>Pure Mission Fails the test if an error enters any game preparation. </summary>
     private sealed class UnexpectedGameSwitcher : IPuloniaGenshinAccountSwitcher
     {
-        /// <summary>检测游戏调用次数。</summary>
+        /// <summary>Detect the number of game calls. </summary>
         public int Calls { get; private set; }
         /// <inheritdoc />
         public Task<string> PrepareAsync(GameRuntime runtime, PuloniaGenshinAccountProfile account, Action switchStarted, CancellationToken ct)
@@ -414,7 +414,7 @@ public sealed class PuloniaGenshinAccountTests : IDisposable
         { Calls++; throw new InvalidOperationException("纯任务不能采集账户"); }
     }
 
-    /// <summary>仅清理本测试创建的独占目录。</summary>
+    /// <summary>Only clean up the exclusive directory created by this test. </summary>
     public void Dispose()
     {
         if (Directory.Exists(_directory)) Directory.Delete(_directory, true);

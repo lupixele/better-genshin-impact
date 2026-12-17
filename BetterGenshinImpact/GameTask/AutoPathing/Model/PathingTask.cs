@@ -19,13 +19,13 @@ namespace BetterGenshinImpact.GameTask.AutoPathing.Model;
 public class PathingTask
 {
     /// <summary>
-    /// 实际存储的文件名
+    /// actual stored file name
     /// </summary>
     [JsonIgnore]
     public string FileName { get; set; } = string.Empty;
 
     /// <summary>
-    /// 实际存储的文件路径
+    /// actual stored file path
     /// </summary>
     [JsonIgnore]
     public string FullPath { get; set; } = string.Empty;
@@ -33,7 +33,7 @@ public class PathingTask
     public PathingTaskInfo Info { get; set; } = new();
     
     /// <summary>
-    /// 路径追踪任务配置
+    /// Path tracing task configuration
     /// </summary>
     public PathingTaskConfig Config { get; set; } = new();
     
@@ -45,7 +45,7 @@ public class PathingTask
     }
 
     /// <summary>
-    /// 获取采集物名称
+    /// Get the collection name
     /// </summary>
     /// <returns></returns>
     public string? GetMaterialName()
@@ -55,23 +55,23 @@ public class PathingTask
             return null;
         }
 
-        // 获取 MapPathingViewModel.PathJsonPath
+        // Get MapPathingViewModel.PathJsonPath
         var basePath = MapPathingViewModel.PathJsonPath;
 
-        // 获取 FullPath 相对于 basePath 的相对路径
+        // Get the relative path of FullPath relative to basePath
         var relativePath = Path.GetRelativePath(basePath, FullPath);
         
-        //计算一共有多少级目录
+        //Calculate how many levels of directories there are in total
         var level = relativePath.Count(c => c == Path.DirectorySeparatorChar);
         
-        //获取每一级目录的名称
+        //Get the name of each level of directory
         var fileNames = relativePath.Split(Path.DirectorySeparatorChar);
         
-        // 获取ConditionDefinitions采集物列表
-        var conditionDefinition = ConditionDefinitions.Definitions["采集物"];
+        // Get ConditionDefinitions collection list
+        var conditionDefinition = ConditionDefinitions.Definitions["Collection"];
         var materialList = conditionDefinition.ObjectOptions?.ToList() ?? new List<string>();
         
-        //跳过第一个目录，i从1开始,（一级目录必定不是采集物），对比每一个采集物名称 
+        //Skip the first directory, i starts from 1, (the first-level directory must not be a collection), compare the name of each collection 
         for (var i = 1; i < level; i++)
         {
             var materialName = fileNames[i];
@@ -89,30 +89,30 @@ public class PathingTask
     }
 
     /// <summary>
-    /// 从路线正文构建任务，供已保留归档等不落地的来源使用。
+    /// Build tasks from the route body for use by non-landed sources such as reserved archives.
     /// </summary>
-    /// <param name="json">路线 JSON 正文</param>
+    /// <param name="json">Route JSON Text</param>
     /// <param name="logicalPath">
-    /// 路线的逻辑完整路径，只用于文件名、日志和按目录识别采集物，不会读取该位置。
-    /// 仓库路线传入 User\AutoPathing 下对应的相对位置，使材料识别与本地路线一致。
+    /// The logical full path of the route. It is only used for file names, logs and identifying collections by directory. The location will not be read.
+    /// The warehouse route is passed in the corresponding relative position under User\AutoPathing to make the material identification consistent with the local route.
     /// </param>
-    /// <returns>路线要求的 BetterGI 版本高于当前版本时返回 null</returns>
+    /// <returns>Return null</returns> when the BetterGI version required by the route is higher than the current version
     public static PathingTask? BuildFromJson(string json, string logicalPath)
     {
         var task = JsonSerializer.Deserialize<PathingTask>(json, PathRecorder.JsonOptions) ?? throw new Exception("Failed to deserialize PathingTask");
         task.FileName = Path.GetFileName(logicalPath);
         task.FullPath = logicalPath;
-        //添加区分怪物拾取标志
+        //Added a flag to distinguish monster pickup
         foreach (var taskPosition in task.Positions)
         {
             taskPosition.PointExtParams.EnableMonsterLootSplit = task.Info.EnableMonsterLootSplit;
         }
-        // 比较版本号大小 BgiVersion
+        // Compare version numbers BgiVersion
         if (!string.IsNullOrWhiteSpace(task.Info.BgiVersion) && Global.IsNewVersion(task.Info.BgiVersion))
         {
-            TaskControl.Logger.LogError("地图追踪任务 {Name} 版本号要求 {BgiVersion} 大于当前 BetterGI 版本号 {CurrentVersion} ， 禁止运行，请更新 BetterGI 版本！", task.FileName, task.Info.BgiVersion, Global.Version);
-            TaskControl.Logger.LogError("地图追踪任务 {Name} 版本号要求 {BgiVersion} 大于当前 BetterGI 版本号 {CurrentVersion} ， 禁止运行，请更新 BetterGI 版本！", task.FileName, task.Info.BgiVersion, Global.Version);
-            TaskControl.Logger.LogError("地图追踪任务 {Name} 版本号要求 {BgiVersion} 大于当前 BetterGI 版本号 {CurrentVersion} ， 禁止运行，请更新 BetterGI 版本！", task.FileName, task.Info.BgiVersion, Global.Version);
+            TaskControl.Logger.LogError("The map tracking task {Name} version number requirement {BgiVersion} is greater than the current BetterGI version number {CurrentVersion} and is prohibited from running. Please update the BetterGI version!", task.FileName, task.Info.BgiVersion, Global.Version);
+            TaskControl.Logger.LogError("The map tracking task {Name} version number requirement {BgiVersion} is greater than the current BetterGI version number {CurrentVersion} and is prohibited from running. Please update the BetterGI version!", task.FileName, task.Info.BgiVersion, Global.Version);
+            TaskControl.Logger.LogError("The map tracking task {Name} version number requirement {BgiVersion} is greater than the current BetterGI version number {CurrentVersion} and is prohibited from running. Please update the BetterGI version!", task.FileName, task.Info.BgiVersion, Global.Version);
             return null;
         }
         return task;

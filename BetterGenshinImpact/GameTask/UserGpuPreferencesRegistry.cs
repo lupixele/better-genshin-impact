@@ -6,15 +6,15 @@ using System.Linq;
 namespace BetterGenshinImpact.GameTask;
 
 /// <summary>
-/// HKCU\Software\Microsoft\DirectX\UserGpuPreferences 的公共读写。
+/// Public read and write of HKCU\Software\Microsoft\DirectX\UserGpuPreferences.
 /// <para>
-/// 系统设置 → 显示 → 图形 里的单应用设置存在这个键下：值名是 exe 的完整路径，
-/// 值是 “Key=Value;” 拼接的字符串，例如 “SwapEffectUpgradeEnable=257;AutoHDREnable=6193;GpuPreference=2;”。
-/// 单应用设置里没有的字段跟随同一键下 DirectXUserGlobalSettings 的全局默认值。
+/// The single application settings in System Settings → Display → Graphics are stored under this key: the value name is the full path of the exe,
+/// The value is a string concatenated with "Key=Value;", for example, "SwapEffectUpgradeEnable=257;AutoHDREnable=6193;GpuPreference=2;".
+/// Fields not included in single-application settings follow the global default value of DirectXUserGlobalSettings under the same key.
 /// </para>
 /// <para>
-/// 自动 HDR、窗口化优化等多个功能会改同一个值里的不同字段，都要在 <see cref="SyncRoot"/> 里
-/// 按“读出 → 只改自己的字段 → 写回”操作，避免互相覆盖。
+/// Multiple functions such as automatic HDR and window optimization will change different fields in the same value, which must be in <see cref="SyncRoot"/>
+/// Press "Read → Only change own fields → Write back" to avoid overwriting each other.
 /// </para>
 /// </summary>
 internal static class UserGpuPreferencesRegistry
@@ -28,7 +28,7 @@ internal static class UserGpuPreferencesRegistry
     public static readonly object SyncRoot = new();
 
     /// <summary>
-    /// 按原顺序解析 “Key=Value;” 字符串，保证写回时其他字段不变
+    /// Parse the "Key=Value;" string in the original order to ensure that other fields remain unchanged when writing back
     /// </summary>
     public static List<KeyValuePair<string, string>> ParseSettings(string? value)
     {
@@ -53,13 +53,13 @@ internal static class UserGpuPreferencesRegistry
         string.Concat(settings.Select(s => $"{s.Key}={s.Value};"));
 
     /// <summary>
-    /// 字段的值，没有这个字段时返回 null
+    /// The value of the field, returns null if there is no such field
     /// </summary>
     public static string? GetSetting(List<KeyValuePair<string, string>> settings, string name) =>
         settings.FirstOrDefault(s => IsSetting(s.Key, name)).Value;
 
     /// <summary>
-    /// 改写字段的值，没有这个字段时追加到末尾
+    /// Rewrite the value of the field and append it to the end if there is no such field.
     /// </summary>
     public static void SetSetting(List<KeyValuePair<string, string>> settings, string name, string value)
     {
@@ -78,13 +78,13 @@ internal static class UserGpuPreferencesRegistry
         settings.RemoveAll(s => IsSetting(s.Key, name));
 
     /// <summary>
-    /// 这类开关字段的最低位是开关，其他位由系统维护：最低位为 1 表示开
+    /// The lowest bit of this type of switch field is the switch, and the other bits are maintained by the system: the lowest bit is 1, which means on
     /// </summary>
     public static bool IsFlagOn(string? token) =>
         int.TryParse(token, out var flags) && (flags & 1) == 1;
 
     /// <summary>
-    /// 规范成系统写入的值名格式：完整的反斜杠路径。注册表值名本身不区分大小写
+    /// Standardize into the value name format written by the system: complete backslash path. Registry value names themselves are not case sensitive
     /// </summary>
     public static string? NormalizeExePath(string? exePath)
     {

@@ -1,14 +1,14 @@
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
 /// <summary>
-/// “运行于”逐个实例提交一次运行的结果。
+/// "Run on" submits the results of a run on an instance-by-instance basis.
 /// </summary>
-/// <param name="InstanceName">实例显示名</param>
-/// <param name="IsLocal">是否在本实例本地提交</param>
-/// <param name="RunId">新运行 ID；提交失败时为空</param>
-/// <param name="Error">失败原因；提交成功时为空</param>
+/// <param name="InstanceName">Instance display name</param>
+/// <param name="IsLocal"> Whether to submit </param> locally in this instance
+/// <param name="RunId">New run ID; empty if submission fails</param>
+/// <param name="Error"> Reason for failure; empty when submitted successfully </param>
 public sealed record PuloniaRunSubmitResult(string InstanceName, bool IsLocal, string? RunId, string? Error)
 {
-    /// <summary>是否已提交（本实例已入队，或子实例已接受）。</summary>
+    /// <summary> Whether it has been submitted (this instance has been enqueued, or the sub-instance has been accepted). </summary>
     public bool IsSuccess => RunId is not null;
 }

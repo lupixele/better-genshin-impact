@@ -6,15 +6,15 @@ using Wpf.Ui.Controls;
 namespace BetterGenshinImpact.View.Windows;
 
 /// <summary>
-/// 插件设置窗口：只提供外框，内容为插件的设置 VM，按 VM 类型匹配插件注册的视图。
+/// Plug-in settings window: only provides an outer frame, the content is the plug-in settings VM, and the view of matching plug-in registration by VM type.
 /// </summary>
 public partial class PluginSettingsWindow : FluentWindow
 {
     /// <summary>
-    /// 创建插件设置窗口。
+    /// Create a plug-in settings window.
     /// </summary>
-    /// <param name="title">窗口标题。</param>
-    /// <param name="settingsViewModel">插件的设置 VM，作为窗口的 DataContext。</param>
+    /// <param name="title">Window title. </param>
+    /// <param name="settingsViewModel">Plug-in settings VM, as the window's DataContext. </param>
     public PluginSettingsWindow(string title, object settingsViewModel)
     {
         Title = title;
@@ -24,12 +24,12 @@ public partial class PluginSettingsWindow : FluentWindow
     }
 
     /// <summary>
-    /// 跟随应用主题启用系统背景。
+    /// Follow the app theme to enable the system background.
     /// </summary>
     private void OnSourceInitialized(object? sender, EventArgs e) => WindowHelper.TryApplySystemBackdrop(this);
 
     /// <summary>
-    /// 关闭窗口。设置在修改时已经保存。
+    /// Close the window. Settings are saved when modified.
     /// </summary>
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 }

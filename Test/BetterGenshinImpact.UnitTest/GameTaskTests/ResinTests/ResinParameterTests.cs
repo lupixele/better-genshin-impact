@@ -6,10 +6,10 @@ using BetterGenshinImpact.GameTask.Common.Resin;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.ResinTests;
 
-/// <summary>验证参数 JSON 合同、JS 兼容投影和组合赋值归一化。</summary>
+/// <summary>Validate parameter JSON contracts, JS-compatible projections, and combined assignment normalization. </summary>
 public sealed class ResinParameterTests
 {
-    /// <summary>旧一条龙只写模式开关而未写 Count 时，不将分别指定覆盖成陈旧总次数。</summary>
+    /// <summary>When the old one-stop write-only mode switch is used without writing Count, the respective specified times will not be overwritten into the old total count. </summary>
     [Theory]
     [InlineData(false, false, ResinUsageMode.PerType)]
     [InlineData(false, true, ResinUsageMode.PerType)]
@@ -32,7 +32,7 @@ public sealed class ResinParameterTests
         Assert.Equal(6, param.ResinUsage.RunCount);
     }
 
-    /// <summary>秘境模式和原粹三个次数按全部 24 种顺序赋值，归一化结果相同。</summary>
+    /// <summary>The secret mode and the three original times are assigned in all 24 orders, and the normalized results are the same. </summary>
     [Theory]
     [InlineData(0, 0, 3, 3, OriginalResinTier.Prefer40)]
     [InlineData(0, 2, 0, 2, OriginalResinTier.Only20)]
@@ -63,7 +63,7 @@ public sealed class ResinParameterTests
         }
     }
 
-    /// <summary>地脉花四种开关组合按全部 120 种赋值顺序归一化，保留新模型其他字段。</summary>
+    /// <summary>The four switch combinations of Leyline Flower are normalized according to the order of all 120 assignments, and other fields of the new model are retained. </summary>
     [Theory]
     [InlineData(false, false, ResinUsageMode.RunCount)]
     [InlineData(false, true, ResinUsageMode.RunCount)]
@@ -95,7 +95,7 @@ public sealed class ResinParameterTests
         }
     }
 
-    /// <summary>直接兼容属性修改参数自己的嵌套值，关闭首领指定次数不清空补充开关。</summary>
+    /// <summary>Directly compatible with attribute modification parameters’ own nested values, closing the leader’s specified number of times without clearing the supplementary switch. </summary>
     [Fact]
     public void DirectCompatibilityProperties_WriteThroughAndKeepSupplements()
     {
@@ -119,7 +119,7 @@ public sealed class ResinParameterTests
         Assert.True(boss.ResinUsage.Allowed.Fragile);
     }
 
-    /// <summary>四类参数复制配置后，修改参数的次数或开关均不污染配置。</summary>
+    /// <summary>After copying the configuration of the four types of parameters, the number of times or switches to modify the parameters will not pollute the configuration. </summary>
     [Fact]
     public void ConfigurationCopies_AreDeepAndLegacyListsAreNotShared()
     {
@@ -158,7 +158,7 @@ public sealed class ResinParameterTests
         Assert.False(leyConfig.EnsureResinUsage().Allowed.Transient);
     }
 
-    /// <summary>枚举指定数量赋值动作的全部排列，覆盖任意 setter 顺序。</summary>
+    /// <summary>Enumerate all arrangements of the specified number of assignment actions, covering any setter order. </summary>
     private static IEnumerable<int[]> Orders(int count)
     {
         if (count == 0) { yield return []; yield break; }

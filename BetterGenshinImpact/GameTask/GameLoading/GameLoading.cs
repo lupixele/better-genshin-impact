@@ -20,10 +20,10 @@ namespace BetterGenshinImpact.GameTask.GameLoading;
 
 public class GameLoadingTrigger : ITaskTrigger
 {
-    public string Name => "自动开门";
+    public string Name => "Automatically open the door";
 
     /// <summary>
-    /// 开启了自动进入游戏，并且本次截图会话中还没有完成（进入主界面或超过 5 分钟后自停）
+    /// Auto-entering the game is turned on, and the screenshot session has not been completed yet (it enters the main interface or stops after more than 5 minutes)
     /// </summary>
     public bool IsEnabledByConfig => _config.AutoEnterGameEnabled && !_finished;
 
@@ -37,12 +37,12 @@ public class GameLoadingTrigger : ITaskTrigger
     public bool IsBackgroundRunning => true;
 
     /// <summary>
-    /// 本次截图会话绑定的运行环境，点击与 DPI 都只使用它
+    /// The running environment bound to this screenshot session, click and DPI only use it
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 启动配置，取自创建方传入的配置根
+    /// Startup configuration, taken from the configuration root passed in by the creator
     /// </summary>
     private readonly GenshinStartConfig _config;
     private static ILogger<GameLoadingTrigger> _logger = App.GetLogger<GameLoadingTrigger>();
@@ -55,12 +55,12 @@ public class GameLoadingTrigger : ITaskTrigger
     private DateTime _prevExecuteTime = DateTime.MinValue;
 
     /// <summary>
-    /// 实例在启动截图器时创建，5 分钟计时从这里开始
+    /// The instance is created when the screenshotter is launched, and the 5-minute timer starts here
     /// </summary>
     private readonly DateTime _triggerStartTime = DateTime.Now;
 
     /// <summary>
-    /// 已经进入游戏或超时，本次截图会话内不再运行
+    /// The game has been entered or timed out. This screenshot session will no longer run.
     /// </summary>
     private volatile bool _finished;
 
@@ -71,10 +71,10 @@ public class GameLoadingTrigger : ITaskTrigger
     private List<Region> _latestLoadingOcrRegions = [];
 
     /// <summary>
-    /// 创建自动开门触发器
+    /// Create an automatic door opening trigger
     /// </summary>
-    /// <param name="runtime">本次截图会话绑定的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The running environment bound to this screenshot session</param>
+    /// <param name="config">Configure root </param>
     public GameLoadingTrigger(GameRuntime runtime, AllConfig config)
     {
         _runtime = runtime;
@@ -83,24 +83,24 @@ public class GameLoadingTrigger : ITaskTrigger
 
     public void OnCapture(CaptureContent content)
     {
-        // 2s 一次
+        // 2s once
         if ((DateTime.Now - _prevExecuteTime).TotalMilliseconds <= 2000)
         {
             return;
         }
 
         _prevExecuteTime = DateTime.Now;
-        // 5min 后自动停止
+        // Automatically stops after 5 minutes
         if ((DateTime.Now - _triggerStartTime).TotalMinutes >= 5)
         {
             _finished = true;
             return;
         }
         
-        // 成功进入游戏判断    
+        // Successfully entered the game judgment    
         if (Bv.IsInGameReadyUi(content.CaptureRectArea))
         {
-            // _logger.LogInformation("当前在游戏主界面");
+            // _logger.LogInformation("Currently in the main game interface");
             _finished = true;
             return;
         }
@@ -110,21 +110,21 @@ public class GameLoadingTrigger : ITaskTrigger
             _prevAgePromptOcrTime = DateTime.Now;
             _latestLoadingOcrRegions = content.CaptureRectArea.FindMulti(RecognitionObject.OcrThis);
             if (_latestLoadingOcrRegions.Any(region =>
-                    region.Text.Contains("适龄") || region.Text.Contains("监护")))
+                    region.Text.Contains("Appropriate age") || region.Text.Contains("guardianship")))
             {
-                // 适龄提示窗口自动关闭
+                // Age-appropriate reminder window automatically closes
                 var agePopup = content.CaptureRectArea.Find(ElementRecognition.Get("BtnWhiteConfirm", content.CaptureRectArea));
                 if (!agePopup.IsEmpty())
                 {
                     agePopup.Click();
-                    _logger.LogInformation("检测到适龄提示，自动点击确认");
+                    _logger.LogInformation("Age-appropriate prompt is detected and automatically clicks to confirm");
                 }
             }
         }
         
 
 
-        // B服判断
+        // B server judgment
         if (!IsBiliJudged)
         {
             try
@@ -150,12 +150,12 @@ public class GameLoadingTrigger : ITaskTrigger
             }
             catch (Exception ex)
             {
-                TaskControl.Logger.LogWarning("B服判断异常: " + ex.Message);
+                TaskControl.Logger.LogWarning("Server B determines abnormality:" + ex.Message);
             }
             IsBiliJudged = true;
         }
 
-        // 官服流程：先识别并点击顶号或切号的后一次“进入游戏”弹窗按钮
+        // Official server process: First identify and click the last "Enter Game" pop-up button of the top number or changed number.
         if (!IsBili)
         {
             var extraEnterGameBtn = content.CaptureRectArea.Find(RecognitionAssets.Get("GameLoading", "ChooseEnterGame", content.CaptureRectArea));
@@ -166,7 +166,7 @@ public class GameLoadingTrigger : ITaskTrigger
             }
         }
 
-        // 点击进入游戏按钮
+        // Click the enter game button
         var ra = content.CaptureRectArea.Find(RecognitionAssets.Get("GameLoading", "EnterGame", content.CaptureRectArea));
 
         if (!ra.IsEmpty())
@@ -176,35 +176,35 @@ public class GameLoadingTrigger : ITaskTrigger
             return;
         }
 
-        // 只有在"进入游戏"按钮未出现时，才进行B服登录处理
+        // Only when the "Enter Game" button does not appear, the server B login process will be performed.
         if (IsBili && !biliLoginClicked)
         {
-            // B服流程：处理登录窗口
+            // Server B process: Processing the login window
             var process = Process.GetProcessesByName("YuanShen").FirstOrDefault();
             var (loginWindow, windowType) = GetBiliLoginWindow(process);
 
             if (process != null && loginWindow != IntPtr.Zero)
             {
                 var dpiScale = _runtime.SystemInfo.DpiScale;
-                if (windowType.Contains("协议"))
+                if (windowType.Contains("protocol"))
                 {
                     _runtime.GameRegion1080PPosClick(960 + 70 * dpiScale, 540 + 75 * dpiScale);
                 }
 
-                if (windowType.Contains("登录"))
+                if (windowType.Contains("Log in"))
                 {
                     Thread.Sleep(2000);
                     _runtime.GameRegion1080PPosClick(960, 540 + 90 * dpiScale);
                     Thread.Sleep(2000);
 
-                    // 检查窗口是否还存在
+                    // Check if the window still exists
                     var (remainingWindow, remainingType) = GetBiliLoginWindow(process);
                     if (remainingWindow == IntPtr.Zero)
                     {
-                        _logger.LogInformation("B服登录完成，准备进入游戏");
-                        // 添加延时确保窗口完全消失
+                        _logger.LogInformation("Server B login completed, ready to enter the game");
+                        // Add a delay to ensure the window disappears completely
                         Thread.Sleep(2000);
-                        // 点击屏幕尝试找回焦点
+                        // Tap the screen to try to regain focus
                         InputHub.Background.Mouse.LeftButtonClick();
                         biliLoginClicked = true;
                     }
@@ -217,11 +217,11 @@ public class GameLoadingTrigger : ITaskTrigger
             _runtime.GameRegion1080PPosMove(100, 100);
             InputHub.Background.Mouse.LeftButtonClick();
             Debug.WriteLine("[GameLoading] Click blessing of the welkin moon");
-            // TaskControl.Logger.LogInformation("自动点击月卡");
+            // TaskControl.Logger.LogInformation("Automatically click on the monthly card");
             return;
         }
 
-        // 原石
+        // rough stone
         var ysRa = content.CaptureRectArea.Find(ElementRecognition.Get("Primogem", content.CaptureRectArea));
         if (!ysRa.IsEmpty())
         {
@@ -232,7 +232,7 @@ public class GameLoadingTrigger : ITaskTrigger
         }
     }
 
-    // B服登录窗口检测
+    // Server B login window detection
     private static (IntPtr windowHandle, string windowType) GetBiliLoginWindow(Process process)
     {
         IntPtr bHWnd = IntPtr.Zero;
@@ -242,7 +242,7 @@ public class GameLoadingTrigger : ITaskTrigger
         {
             try
             {
-                // 获取窗口标题
+                // Get window title
                 int titleLength = User32.GetWindowTextLength(hWnd);
                 if (titleLength > 0)
                 {
@@ -251,38 +251,38 @@ public class GameLoadingTrigger : ITaskTrigger
 
                     string titleText = title.ToString();
 
-                    // 检查是否是B服登录窗口（通过标题匹配）
+                    // Check whether it is the login window of server B (matching by title)
                     if (titleText.Contains("bilibili", StringComparison.OrdinalIgnoreCase))
                     {
-                        // 检查窗口所有者是否是原神进程
+                        // Check if the window owner is the Genshin Impact process
                         var owner = User32.GetWindow(hWnd, User32.GetWindowCmd.GW_OWNER);
                         if (owner != IntPtr.Zero)
                         {
                             User32.GetWindowThreadProcessId(owner, out uint ownerPid);
                             if (ownerPid == process.Id)
                             {
-                                // 检查窗口是否可见和启用
+                                // Check if window is visible and enabled
                                 bool isVisible = User32.IsWindowVisible(hWnd);
                                 bool isEnabled = User32.IsWindowEnabled(hWnd);
 
-                                // 检查协议窗口
-                                if (titleText.Contains("协议", StringComparison.OrdinalIgnoreCase))
+                                // Check protocol window
+                                if (titleText.Contains("protocol", StringComparison.OrdinalIgnoreCase))
                                 {
                                     if (isEnabled)
                                     {
                                         bHWnd = hWnd.DangerousGetHandle();
-                                        windowType = "协议";
+                                        windowType = "protocol";
                                         return false;
                                     }
                                 }
 
-                                // 检查登录窗口
-                                if (titleText.Contains("登录", StringComparison.OrdinalIgnoreCase))
+                                // Check login window
+                                if (titleText.Contains("Log in", StringComparison.OrdinalIgnoreCase))
                                 {
                                     if (isEnabled)
                                     {
                                         bHWnd = hWnd.DangerousGetHandle();
-                                        windowType = "登录";
+                                        windowType = "Log in";
                                         return false;
                                     }
                                 }
@@ -293,7 +293,7 @@ public class GameLoadingTrigger : ITaskTrigger
             }
             catch (Exception ex)
             {
-                _logger.LogDebug($"枚举窗口时出错: {ex.Message}");
+                _logger.LogDebug($"Error enumerating windows: {ex.Message}");
             }
 
             return true;

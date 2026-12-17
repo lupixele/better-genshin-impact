@@ -6,48 +6,48 @@ using Microsoft.Extensions.Logging;
 namespace BetterGenshinImpact.Core.Plugins.Pluggables;
 
 /// <summary>
-/// 一个实现的实例及其上进行中的调用数（租约）。
-/// 实例退役后不再接受新租约，最后一个租约归还时释放实例，保证进行中的调用不会遇到已释放的对象。
+/// An instance of an implementation and the number of calls (leases) in progress on it.
+/// After the instance is retired, it will no longer accept new leases. The instance will be released when the last lease is returned, ensuring that ongoing calls will not encounter released objects.
 /// </summary>
 internal sealed class PluggableInstance(PluggableImplDescriptor implementation, object target, ILogger logger)
 {
     /// <summary>
-    /// 保护租约计数和退役标记。
+    /// Protect lease counts and retirement markers.
     /// </summary>
     private readonly object _gate = new();
 
     /// <summary>
-    /// 实例释放完成时完成，供停用插件时等待。
+    /// Completed when the instance release is complete, waiting for when deactivating the plugin.
     /// </summary>
     private readonly TaskCompletionSource _released = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>
-    /// 进行中的调用数。
+    /// The number of calls in progress.
     /// </summary>
     private int _leases;
 
     /// <summary>
-    /// 是否已退役。
+    /// Whether it has been retired.
     /// </summary>
     private bool _retired;
 
     /// <summary>
-    /// 实例对应的实现。
+    /// The implementation corresponding to the instance.
     /// </summary>
     public PluggableImplDescriptor Implementation { get; } = implementation;
 
     /// <summary>
-    /// 实现对象本身。
+    /// Implement the object itself.
     /// </summary>
     public object Target { get; } = target;
 
     /// <summary>
-    /// 实例释放完成的任务。
+    /// The instance releases the completed task.
     /// </summary>
     public Task Released => _released.Task;
 
     /// <summary>
-    /// 申请一个租约；实例已退役时返回 null。
+    /// Apply for a lease; returns null if the instance has been retired.
     /// </summary>
     public PluggableLease? TryAcquire()
     {
@@ -64,7 +64,7 @@ internal sealed class PluggableInstance(PluggableImplDescriptor implementation, 
     }
 
     /// <summary>
-    /// 归还一个租约；已退役且没有租约时释放实例。只由 <see cref="PluggableLease"/> 调用。
+    /// Returns a lease; releases the instance when it is retired and has no lease. Only called by <see cref="PluggableLease"/>.
     /// </summary>
     public void Release()
     {
@@ -82,7 +82,7 @@ internal sealed class PluggableInstance(PluggableImplDescriptor implementation, 
     }
 
     /// <summary>
-    /// 退役：不再接受新租约，没有进行中的调用时立即释放。重复调用无副作用。
+    /// Retirement: no longer accepts new leases, releases immediately when no calls are in progress. Repeated calls have no side effects.
     /// </summary>
     public void Retire()
     {
@@ -105,7 +105,7 @@ internal sealed class PluggableInstance(PluggableImplDescriptor implementation, 
     }
 
     /// <summary>
-    /// 释放实现对象。释放失败只记录日志，不影响调用方。
+    /// Release the implementation object. Release failures are only logged and do not affect the caller.
     /// </summary>
     private void DisposeTarget()
     {
@@ -117,21 +117,21 @@ internal sealed class PluggableInstance(PluggableImplDescriptor implementation, 
                     disposable.Dispose();
                     break;
                 case IAsyncDisposable asyncDisposable:
-                    // 只实现了异步释放的实例在后台释放，释放完成后再标记完成
+                    // Only instances that implement asynchronous release are released in the background, and are marked as completed after the release is completed.
                     _ = DisposeAsyncCore(asyncDisposable);
                     return;
             }
         }
         catch (Exception e)
         {
-            logger.LogWarning(e, "释放可插拔实现 {Id} 的实例失败", Implementation.Id);
+            logger.LogWarning(e, "Failed to release instance of pluggable implementation {Id}", Implementation.Id);
         }
 
         _released.TrySetResult();
     }
 
     /// <summary>
-    /// 异步释放实现对象并标记完成。
+    /// Asynchronously releases the implementation object and marks completion.
     /// </summary>
     private async Task DisposeAsyncCore(IAsyncDisposable asyncDisposable)
     {
@@ -141,7 +141,7 @@ internal sealed class PluggableInstance(PluggableImplDescriptor implementation, 
         }
         catch (Exception e)
         {
-            logger.LogWarning(e, "释放可插拔实现 {Id} 的实例失败", Implementation.Id);
+            logger.LogWarning(e, "Failed to release instance of pluggable implementation {Id}", Implementation.Id);
         }
         finally
         {
@@ -151,17 +151,17 @@ internal sealed class PluggableInstance(PluggableImplDescriptor implementation, 
 }
 
 /// <summary>
-/// 一次调用持有的租约，释放时归还给实例。重复释放无副作用。
+/// The lease held by a call is returned to the instance when released. Repeated release without side effects.
 /// </summary>
 internal sealed class PluggableLease(PluggableInstance instance) : IDisposable
 {
     /// <summary>
-    /// 是否已归还。
+    /// Has it been returned?
     /// </summary>
     private int _disposed;
 
     /// <summary>
-    /// 本次调用使用的实例。
+    /// The instance used in this call.
     /// </summary>
     public PluggableInstance Instance { get; } = instance;
 

@@ -1,18 +1,18 @@
 namespace BetterGenshinImpact.Core.Input;
 
 /// <summary>
-/// 鼠标输入。方法名与 Fischless.WindowsInput.IMouseSimulator 保持一致
+/// Mouse input. The method name is consistent with Fischless.WindowsInput.IMouseSimulator
 /// </summary>
 public interface IMouseInput
 {
     /// <summary>
-    /// 相对移动（视角控制）
+    /// Relative movement (perspective control)
     /// </summary>
     IMouseInput MoveMouseBy(int dx, int dy);
 
     /// <summary>
-    /// 绝对定位。与 Fischless 相同：桌面绝对坐标，按主屏幕归一化到 0~65535。
-    /// 是否是 1080P 坐标由调用方（Region 体系）换算，输入层不感知游戏分辨率
+    /// Absolute positioning. Same as Fischless: absolute coordinates of the desktop, normalized to 0~65535 by the main screen.
+    /// Whether it is 1080P coordinates is converted by the caller (Region system), and the input layer does not sense the game resolution.
     /// </summary>
     IMouseInput MoveMouseTo(double absX, double absY);
 
@@ -34,13 +34,13 @@ public interface IMouseInput
 
     IMouseInput MiddleButtonClick();
 
-    /// <param name="buttonId">1 = 侧键1（XBUTTON1），2 = 侧键2（XBUTTON2）</param>
+    /// <param name="buttonId">1 = Side key 1 (XBUTTON1), 2 = Side key 2 (XBUTTON2) </param>
     IMouseInput XButtonDown(int buttonId);
 
-    /// <param name="buttonId">1 = 侧键1（XBUTTON1），2 = 侧键2（XBUTTON2）</param>
+    /// <param name="buttonId">1 = Side key 1 (XBUTTON1), 2 = Side key 2 (XBUTTON2) </param>
     IMouseInput XButtonUp(int buttonId);
 
-    /// <param name="buttonId">1 = 侧键1（XBUTTON1），2 = 侧键2（XBUTTON2）</param>
+    /// <param name="buttonId">1 = Side key 1 (XBUTTON1), 2 = Side key 2 (XBUTTON2) </param>
     IMouseInput XButtonClick(int buttonId);
 
     IMouseInput VerticalScroll(int scrollAmountInClicks);

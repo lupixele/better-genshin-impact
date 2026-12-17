@@ -21,7 +21,7 @@ using AutoFightParam = BetterGenshinImpact.GameTask.AutoFight.AutoFightParam;
 namespace BetterGenshinImpact.GameTask.AutoFight.Model;
 
 /// <summary>
-/// 战斗中视觉识别配置（从 AutoFightParam 或全局配置集中获取）
+/// In-fight visual recognition configuration (obtained from AutoFightParam or global configuration set)
 /// </summary>
 public sealed record VisualRecognitionConfig(
     int TargetingDetectionInterval = 50,
@@ -30,36 +30,36 @@ public sealed record VisualRecognitionConfig(
     DamageNumberRecognitionMode DamageNumberRecognitionMode = DamageNumberRecognitionMode.Color);
 
 /// <summary>
-/// 战斗识别相关的通用工具函数
+/// General tool functions related to combat recognition
 /// </summary>
 public static class AvatarRecognition
 {
     /// <summary>
-    /// 当前战斗的 AutoFightParam（由 AutoFightTask/AutoFightJsonTask 在 Start 开头设置），
-    /// 用于让 <see cref="GetVisualRecognitionConfig"/> 优先读取逐队伍配置而非全局配置。
-    /// AsyncLocal 会沿 async 调用链自动传递，包括 <see cref="Task.Run"/> 创建的后台任务。
+    /// the current fight's AutoFightParam (set by AutoFightTask/AutoFightJsonTask at the beginning of Start),
+    /// Used to let <see cref="GetVisualRecognitionConfig"/> prioritize reading per-team configuration instead of global configuration.
+    /// AsyncLocal is automatically passed along the async call chain, including background tasks created by <see cref="Task.Run"/>.
     /// </summary>
     private static readonly AsyncLocal<AutoFightParam?> _currentAutoFightParam = new();
 
     /// <summary>
-    /// 索敌叠加层目标框共享画笔（避免每帧新建 Pen 导致 GDI+ 句柄抖动）
+    /// Shared brushes for enemy overlay target boxes (to avoid GDI+ handle jitters caused by creating a new Pen every frame)
     /// </summary>
     private static readonly System.Drawing.Pen _targetPen = new(System.Drawing.Color.LimeGreen, 2);
 
     /// <summary>
-    /// 设置当前战斗参数，后续的视觉配置读取将优先使用此参数中的值而非全局配置。
-    /// 应在 Start 开头调用，并在 Start 的 finally 中调用 <see cref="ClearCurrentAutoFightParam"/> 清理。
+    /// Set the current combat parameters. Subsequent visual configuration reads will give priority to the values ​​in this parameter rather than the global configuration.
+    /// Should be called at the beginning of Start, and <see cref="ClearCurrentAutoFightParam"/> cleanup should be called in the finally of Start.
     /// </summary>
     public static void SetCurrentAutoFightParam(AutoFightParam? param) => _currentAutoFightParam.Value = param;
 
     /// <summary>
-    /// 清除当前战斗参数，后续视觉配置回退到全局配置。
+    /// Clear the current combat parameters, and subsequent visual configuration will return to the global configuration.
     /// </summary>
     public static void ClearCurrentAutoFightParam() => _currentAutoFightParam.Value = null;
 
     /// <summary>
-    /// 清除传奇血条追踪状态。每次新战斗开始时应调用，避免上一场战斗
-    /// 已累积的阈值在新战斗的普通血条上被误判为传奇血条。
+    /// Clear the legendary health bar tracking status. Should be called every time a new battle starts, to avoid the previous battle
+    /// The accumulated threshold is misjudged as a legendary health bar on the normal health bar of a new battle.
     /// </summary>
     public static void ClearLegendaryBarTracker()
     {
@@ -70,21 +70,21 @@ public static class AvatarRecognition
     }
 
     /// <summary>
-    /// 排他锁：保护持续索敌的"检查+MoveMouseBy"与独占操作的 BeginExclusiveOperation/Dispose 互斥，
-    /// 解决 volatile bool 的 check-then-act 竞态。
+    /// Exclusive lock: Protect the mutual exclusion of "Check+MoveMouseBy" of continuous enemy search and BeginExclusiveOperation/Dispose of exclusive operations.
+    /// Solve the check-then-act race condition of volatile bool.
     /// </summary>
     private static readonly object _seekLock = new();
 
     /// <summary>
-    /// 持续索敌跳过引用计数：&gt;0 表示至少有一个独占视角操作正在进行，
-    /// 持续索敌循环应跳过本帧。使用引用计数支持嵌套独占操作。
+    /// Continuous enemy search skip reference count: &gt;0 means that at least one exclusive perspective operation is in progress.
+    /// The continuous enemy hunting loop should skip this frame. Support nested exclusive operations using reference counting.
     /// </summary>
     private static int _skipSeekCount;
 
     /// <summary>
-    /// 开始独占视角操作（引用计数 +1，含锁保证互斥）。
-    /// 返回的 <see cref="SkipSeekScope"/> 在 Dispose 时自动递减计数。
-    /// 使用方应通过 using 语句确保异常安全。
+    /// Start exclusive perspective operation (reference count +1, including lock to guarantee mutual exclusion).
+    /// The returned <see cref="SkipSeekScope"/> automatically counts down when Dispose.
+    /// Consumers should ensure exception safety through using statements.
     /// </summary>
     internal static SkipSeekScope BeginExclusiveOperation()
     {
@@ -96,7 +96,7 @@ public static class AvatarRecognition
     }
 
     /// <summary>
-    /// 独占操作作用域。Dispose 时自动递减排他计数（锁内递减保证互斥）。
+    /// Exclusive operating scope. Automatically decrement the exclusive count when Dispose (decreasing within the lock guarantees mutual exclusion).
     /// </summary>
     internal readonly struct SkipSeekScope : IDisposable
     {
@@ -110,26 +110,26 @@ public static class AvatarRecognition
     }
 
     /// <summary>
-    /// 配置根。静态工具类没有创建方可以传配置，暂时读配置根（见 task-context-removal.md 第 5 节）
+    /// Configure root. Static tool classes that do not have a creator can pass configuration and temporarily read the configuration root (see section 5 of task-context-removal.md)
     /// </summary>
     private static AllConfig Config => ConfigService.Config!;
 
     /// <summary>
-    /// 传奇血条动态追踪字典：(xBin, yBin) → 连续出现计数。
-    /// x 以 5px 粒度分箱（传奇血条左侧坐标相对稳定），y 以 2px 粒度分箱。
-    /// 按 y 分层使用不同阈值判定传奇：
-    ///   y &lt; 100 → 连续 2 帧判传奇
-    ///   y 100-200 → 连续 4 帧判传奇
-    ///   y ≥ 200 → 连续 10 帧判传奇
+    /// Legendary health bar dynamic tracking dictionary: (xBin, yBin) → Continuous occurrence count.
+    /// x is binned with 5px granularity (the left coordinate of the legendary health bar is relatively stable), and y is binned with 2px granularity.
+    /// Use different thresholds to determine legends layered by y:
+    ///   y &lt; 100 → judge the legend for 2 consecutive frames
+    ///   y 100-200 → 4 consecutive frames to determine the legend
+    ///   y ≥ 200 → judge the legend for 10 consecutive frames
     /// </summary>
     private static readonly Dictionary<(int xBin, int yBin), int> _legendaryBarTracker = new();
     private static readonly object _legendaryBarLock = new();
     private const int LegendaryBarMaxCount = 10;
 
     /// <summary>
-    /// 更新传奇血条动态追踪状态。
-    /// 对全部血条的 (x, y) 进行帧间连续性追踪，连续出现达到对应阈值后标记为传奇。
-    /// 允许1帧容错：某帧未出现时计数递减而非直接清零。
+    /// Updated the dynamic tracking status of the legendary health bar.
+    /// Continuously track the (x, y) of all health bars between frames, and mark them as legends if they appear continuously and reach the corresponding threshold.
+    /// Allows 1-frame fault tolerance: when a frame does not appear, the count is decremented instead of cleared directly.
     /// </summary>
     private static void UpdateLegendaryBarTracker(IEnumerable<(int x, int y)> bars)
     {
@@ -138,7 +138,7 @@ public static class AvatarRecognition
             var currentBins = bars.Select(b => (xBin: b.x / 5 * 5, yBin: b.y / 2 * 2))
                                   .ToHashSet();
 
-            // 存在：递增（上限为最大阈值）
+            // Exists: Increasingly (upper limit is the maximum threshold)
             foreach (var bin in currentBins)
             {
                 if (_legendaryBarTracker.TryGetValue(bin, out var cnt))
@@ -147,7 +147,7 @@ public static class AvatarRecognition
                     _legendaryBarTracker[bin] = 1;
             }
 
-            // 不存在：递减（1帧容错），归零则移除
+            // Does not exist: Decrement (1 frame tolerance), remove when zeroed
             foreach (var bin in _legendaryBarTracker.Keys.ToArray())
             {
                 if (!currentBins.Contains(bin))
@@ -161,12 +161,12 @@ public static class AvatarRecognition
     }
 
     /// <summary>
-    /// 判断指定 (x, y) 坐标的血条是否为传奇血条。
-    /// y &lt; 100 连续 2 帧判传奇；y 100-200 连续 4 帧判传奇；y ≥ 200 连续 10 帧判传奇。
+    /// Determine whether the health bar at the specified (x, y) coordinate is a legendary health bar.
+    /// y &lt; 100 will be judged as legendary for 2 consecutive frames; y 100-200 will be judged as legendary for 4 consecutive frames; y ≥ 200 will be judged as legendary for 10 consecutive frames.
     /// </summary>
-    /// <param name="x">血条左侧坐标</param>
-    /// <param name="y">血条顶部坐标</param>
-    /// <param name="assetScale">血条所在截图的素材缩放比例</param>
+    /// <param name="x">The left coordinate of the health bar</param>
+    /// <param name="y">The top coordinate of the health bar</param>
+    /// <param name="assetScale">The material scaling ratio of the screenshot where the health bar is located</param>
     public static bool IsLegendaryBar(int x, int y, double assetScale)
     {
         lock (_legendaryBarLock)
@@ -182,21 +182,21 @@ public static class AvatarRecognition
     }
 
     /// <summary>
-    /// 检测屏幕中的红色血条（连通域分析）
+    /// Detect the red blood bar in the screen (connected domain analysis)
     /// </summary>
-    /// <param name="runtime">未传入截图时用于截图的运行环境，同时提供素材缩放比例</param>
-    /// <param name="existingCapture">已有截图，由调用方负责释放</param>
+    /// <param name="runtime">The running environment used for screenshots when no screenshots are passed in, and the material scaling ratio is also provided</param>
+    /// <param name="existingCapture">Already have screenshots, the caller is responsible for releasing </param>
     public static List<(int x, int y, int width, int height)> FindBloodBars(GameRuntime runtime, ImageRegion? existingCapture = null)
     {
         var results = new List<(int x, int y, int width, int height)>();
-        // 资源缩放比例
+        // Resource scaling
         var assetScale = runtime.SystemInfo.AssetScale;
 
         var selfCapture = existingCapture == null ? runtime.CaptureToRectArea() : null;
         using (selfCapture)
         {
             var image = existingCapture ?? selfCapture!;
-            var bloodLower = new Scalar(255, 90, 90); // BGR 红色
+            var bloodLower = new Scalar(255, 90, 90); // BGR red
 
             using var cropped = image.DeriveCrop(0, 0, (int)(1500 * assetScale), (int)(900 * assetScale));
             using Mat mask = OpenCvCommonHelper.Threshold(
@@ -220,7 +220,7 @@ public static class AvatarRecognition
                 }
             }
 
-            // 自动更新传奇血条动态追踪（排除左侧 UI 区域 x<=200，避免队伍头像等红色元素被误计为传奇血条）
+            // Automatically update the dynamic tracking of legendary health bars (excluding the left UI area x<=200 to avoid red elements such as team avatars being mistakenly counted as legendary health bars)
             UpdateLegendaryBarTracker(results.Where(r => r.x > (int)(200 * assetScale)).Select(r => (r.x, r.y)));
 
             return results;
@@ -228,8 +228,8 @@ public static class AvatarRecognition
     }
 
     /// <summary>
-    /// 获取视觉识别相关配置项。
-    /// 调用方通过此方法获取配置，而非直接读取全局 config，确保配置访问集中管理。
+    /// Get visual recognition related configuration items.
+    /// The caller obtains the configuration through this method instead of directly reading the global config, ensuring centralized management of configuration access.
     /// </summary>
     public static VisualRecognitionConfig GetVisualRecognitionConfig()
     {
@@ -252,14 +252,14 @@ public static class AvatarRecognition
     }
 
     /// <summary>
-    /// 根据配置的伤害数字识别模式寻找伤害数字/反应文字。
-    ///   - Disabled：直接返回 null
-    ///   - Ocr：使用 OCR 识别
-    ///   - Color：使用颜色分析识别
-    /// 配置来源：<see cref="GetVisualRecognitionConfig"/>
+    /// Looks for damage numbers/reaction text based on the configured damage number recognition mode.
+    ///   - Disabled: Return null directly
+    ///   - Ocr: Use OCR recognition
+    ///   - Color: Use color analysis to identify
+    /// Configuration source:<see cref="GetVisualRecognitionConfig"/>
     /// </summary>
-    /// <param name="runtime">未传入截图时用于截图的运行环境，同时提供素材缩放比例</param>
-    /// <param name="existingCapture">已有截图，由调用方负责释放</param>
+    /// <param name="runtime">The running environment used for screenshots when no screenshots are passed in, and the material scaling ratio is also provided</param>
+    /// <param name="existingCapture">Already have screenshots, the caller is responsible for releasing </param>
     public static (int centerX, int centerY, string text, int x, int y, int width, int height)? FindDamageNumber(GameRuntime runtime, ImageRegion? existingCapture = null)
     {
         var mode = GetVisualRecognitionConfig().DamageNumberRecognitionMode;
@@ -276,15 +276,15 @@ public static class AvatarRecognition
     }
 
     /// <summary>
-    /// OCR 寻找伤害数字/反应文字作为追踪目标（备用寻敌）。
-    /// 在 450,240-1600,900 区域 OCR，过滤条件：
-    ///   - 有效项1：排除首位 '+'，去除非数字后纯数字 ≥4 位
-    ///   - 有效项2：文本包含反应关键词（免疫/蒸发/感电/结晶/扩散/绽放/冻结/超载/融化/燃烧/超导/激化），跳过数字过滤
-    /// 按 h²×文本字数 加权得到中心坐标，返回离加权中心最近的有效项。
+    /// OCR looks for damage numbers/reaction text as a tracking target (alternative enemy seeking).
+    /// In the 450,240-1600,900 area OCR, filter conditions:
+    ///   - Valid item 1: Exclude the first '+', remove non-digits and then pure numbers ≥4 digits
+    ///   - Valid item 2: The text contains reaction keywords (immunity/evaporation/induction/crystallization/diffusion/bloom/freeze/overload/melt/burn/superconducting/intensification), skip digital filtering
+    /// Weight the center coordinates by h²×number of text words, and return the valid item closest to the weighted center.
     /// </summary>
     private static (int centerX, int centerY, string text, int x, int y, int width, int height)? FindDamageNumberByOcr(GameRuntime runtime, ImageRegion? existingCapture = null)
     {
-        // 资源缩放比例
+        // Resource scaling
         var assetScale = runtime.SystemInfo.AssetScale;
         var selfCapture = existingCapture == null ? runtime.CaptureToRectArea() : null;
         using (selfCapture)
@@ -292,7 +292,7 @@ public static class AvatarRecognition
             var ra = existingCapture ?? selfCapture!;
             var ocrResults = ra.FindMulti(RecognitionObject.Ocr((int)(450 * assetScale), (int)(240 * assetScale), (int)(1150 * assetScale), (int)(660 * assetScale)));
 
-            string[] reactionKeywords = ["免疫", "蒸发", "感电", "结晶", "扩散", "绽放", "冻结", "超载", "融化", "燃烧", "超导", "激化"];
+            string[] reactionKeywords = ["immunity", "evaporation", "Induction", "crystallization", "diffusion", "bloom", "freeze", "overload", "melt", "combustion", "Superconducting", "intensify"];
             var validItems = new List<(int cx, int cy, int area, string text, int x, int y, int w, int h)>();
 
             foreach (var r in ocrResults)
@@ -300,17 +300,17 @@ public static class AvatarRecognition
                 var text = r.Text?.Trim();
                 if (string.IsNullOrEmpty(text)) continue;
 
-                // 有效项2：反应关键词（跳过所有过滤）
+                // Valid item 2: reaction keyword (skip all filtering)
                 if (reactionKeywords.Any(k => text.Contains(k)))
                 {
                     validItems.Add((r.X + r.Width / 2, r.Y + r.Height / 2, r.Height * r.Height * text.Length, text, r.X, r.Y, r.Width, r.Height));
                     continue;
                 }
 
-                // 有效项1：排除 '+' 开头
+                // Valid item 1: exclude '+' at the beginning
                 if (text[0] == '+') continue;
 
-                // 去除非数字，纯数字 ≥4 位
+                // Remove non-digits, pure numbers ≥4 digits
                 var digits = new string(text.Where(char.IsDigit).ToArray());
                 if (digits.Length >= 4)
                 {
@@ -333,28 +333,28 @@ public static class AvatarRecognition
     }
 
     /// <summary>
-    /// 颜色分析模式：在 450,240-1600,900 区域内查找固定颜色的像素，
-    /// 经连通域分析后舍弃高度小于20的区域，返回加权中心。
+    /// Color analysis mode: Find pixels of fixed color in the 450,240-1600,900 area,
+    /// After connected domain analysis, areas with a height less than 20 are discarded and the weighted center is returned.
     /// </summary>
     private static (int centerX, int centerY, string text, int x, int y, int width, int height)? FindDamageNumberByColor(GameRuntime runtime, ImageRegion? existingCapture = null)
     {
-        // 资源缩放比例
+        // Resource scaling
         var assetScale = runtime.SystemInfo.AssetScale;
         var selfCapture = existingCapture == null ? runtime.CaptureToRectArea() : null;
         using (selfCapture)
         {
             var ra = existingCapture ?? selfCapture!;
 
-            // 目标颜色 (RGB)
+            // Target color (RGB)
             Scalar[] targetColors =
             [
-                new(225, 155, 255), // 雷 #E19BFF
-                new(153, 255, 255), // 冰 #99FFFF
-                new(51, 204, 255),  // 水 #33CCFF
-                new(102, 255, 204), // 风 #66FFCC
-                new(255, 155, 0),   // 火 #FF9B00
-                new(0, 234, 82),    // 草 #00EA52
-                new(255, 204, 102), // 岩 #FFCC66
+                new(225, 155, 255), // Ray #E19BFF
+                new(153, 255, 255), // Ice #99FFFF
+                new(51, 204, 255),  // Water #33CCFF
+                new(102, 255, 204), // Wind #66FFCC
+                new(255, 155, 0),   // Fire #FF9B00
+                new(0, 234, 82),    // Grass #00EA52
+                new(255, 204, 102), // Rock #FFCC66
             ];
 
             int roiX = (int)(450 * assetScale);
@@ -412,34 +412,34 @@ public static class AvatarRecognition
     }
 
     /// <summary>
-    /// 战斗中持续索敌循环：在战斗过程中持续尝试面朝敌人。
-    /// 受 EnableCombatTargeting 配置项控制总开关。
-    /// 当 SkipSeek 为 true 时（如部分角色重击索敌期间）跳过本帧。
+    /// Continuous tracking loop during combat: Continuously try to face the enemy during combat.
+    /// The main switch is controlled by the EnableCombatTargeting configuration item.
+    /// This frame is skipped when SkipSeek is true (such as when some characters hit enemies hard).
     /// </summary>
-    /// <param name="runtime">截图与输入所用的运行环境</param>
-    /// <param name="ct">取消令牌</param>
-    /// <param name="isFightEnd">战斗是否已结束（外部标志，为 true 时退出循环）</param>
+    /// <param name="runtime">Screenshot and enter the operating environment used</param>
+    /// <param name="ct">Cancel token</param>
+    /// <param name="isFightEnd">Whether the battle is over (external flag, exit the loop when true) </param>
     public static async Task ContinuousTargetingLoopAsync(
         GameRuntime runtime,
         CancellationToken ct,
         Func<bool>? isFightEnd = null)
     {
         var dpi = runtime.SystemInfo.DpiScale;
-        // 资源缩放比例
+        // Resource scaling
         var assetScale = runtime.SystemInfo.AssetScale;
         var visConfig = GetVisualRecognitionConfig();
         var frameIntervalMs = visConfig.TargetingDetectionInterval;
         var drawResults = visConfig.DrawRecognitionResults;
         var lockLostWaitTime = visConfig.LockLostWaitTime;
-        DateTime? lastSeenTargetTime = null;  // 最后找到目标的时间（null = 从未找到）
-        // 取自截图区域，收尾清理时截图已释放，所以单独保存
+        DateTime? lastSeenTargetTime = null;  // The last time the target was found (null = never found)
+        // Taken from the screenshot area, the screenshot has been released during the final cleanup, so it is saved separately.
         IMaskWindowDrawingBoard drawingBoard = NullMaskWindowDrawingBoard.Instance;
 
         try
         {
             while (!ct.IsCancellationRequested && !(isFightEnd?.Invoke() ?? false))
             {
-                // 快速路径：排他计数 > 0 时跳过本轮，避免不必要的截图开销
+                // Fast path: skip this round when exclusive count > 0 to avoid unnecessary screenshot overhead
                 if (Volatile.Read(ref _skipSeekCount) > 0)
                 {
                     await Task.Delay(frameIntervalMs, ct);
@@ -452,14 +452,14 @@ public static class AvatarRecognition
                     int preAimX = (int)(capture.Width * 0.5);
                     int preAimY = (int)(capture.Height * (480.0 / 1080.0));
 
-                    // 不在主界面时跳过本轮（避免菜单/地图/对话等界面下误操作；秘境中左上角没有派蒙图标不算主界面）
+                    // Skip this round when not on the main interface (to avoid misoperations in menus/maps/dialogs, etc.; there is no Paimon icon in the upper left corner of the secret realm and it does not count as the main interface)
                     if (!Bv.IsInMainUi(capture) && !Bv.IsInDomain(capture))
                     {
                         await Task.Delay(frameIntervalMs, ct);
                         continue;
                     }
 
-                    // 1. 血条识别：检测红色血条并过滤左侧 UI 区域 (x > 200)
+                    // 1. Health bar recognition: detect red blood bars and filter the left UI area (x > 200)
                     var bars = FindBloodBars(runtime, capture);
                     var valid = bars.Where(b => b.x > (int)(200 * assetScale)).ToList();
 
@@ -467,7 +467,7 @@ public static class AvatarRecognition
 
                     bool hasLegendaryBar = valid.Any(b => IsLegendaryBar(b.x, b.y, assetScale));
 
-                    // 2. 血条追踪：存在有效普通血条且无传奇时，朝最近血条方向移动鼠标
+                    // 2. Health bar tracking: When there is a valid normal health bar and no legend, move the mouse in the direction of the nearest health bar.
                     if (valid.Count > 0 && !hasLegendaryBar)
                     {
                         lastSeenTargetTime = DateTime.UtcNow;
@@ -483,7 +483,7 @@ public static class AvatarRecognition
                                 (int)(offsetX * 0.35 * dpi), (int)(offsetY * 0.25 * dpi));
                         }
 
-                        // 叠加层：最近血条绿色粗框，其余红色细框
+                        // Overlay: thick green frame for the most recent health bar, thin red frames for the rest
                         if (drawResults)
                         {
                             foreach (var b in valid)
@@ -500,7 +500,7 @@ public static class AvatarRecognition
                     }
                     else
                     {
-                        // 3. 伤害数字追踪：血条无效时尝试通过伤害数字/反应文字定位
+                        // 3. Damage number tracking: When the health bar is invalid, try to locate it through the damage number/reaction text
                         var damageResult = FindDamageNumber(runtime, capture);
                         if (damageResult.HasValue)
                         {
@@ -515,7 +515,7 @@ public static class AvatarRecognition
                                     (int)(offsetX * 0.35 * dpi), (int)(offsetY * 0.25 * dpi));
                             }
 
-                            // 叠加层：伤害数字区域绿色框
+                            // Overlay: Damage number area green box
                             if (drawResults)
                             {
                                 drawList.Add(capture.ToMaskWindowDrawingRect(
@@ -524,10 +524,10 @@ public static class AvatarRecognition
                             }
                         }
 
-                        // 4. 脱锁旋转：血条和伤害数字都找不到时，脱锁等待后旋转视角
+                        // 4. Unlock rotation: When neither the health bar nor the damage number can be found, the angle of view will be rotated after unlocking and waiting.
                         if (!damageResult.HasValue)
                         {
-                            // 从未找到过目标，或距离上次找到已超过脱锁等待时间 → 开始旋转
+                            // The target has never been found, or the unlocking wait time has elapsed since it was last found → Start spinning
                             if (!lastSeenTargetTime.HasValue ||
                                 (DateTime.UtcNow - lastSeenTargetTime.Value).TotalSeconds >= lockLostWaitTime)
                             {
@@ -540,20 +540,20 @@ public static class AvatarRecognition
                         }
                     }
 
-                    // 提交叠加层
+                    // Submit overlay
                     drawingBoard.Set("ContinuousTargeting", drawList);
                 }
 
-                // 按配置的索敌识别间隔等待
+                // Wait according to the configured enemy detection interval
                 await Task.Delay(frameIntervalMs, ct);
             }
         }
         catch (OperationCanceledException) { }
         finally
         {
-            // 退出时释放所有按键、点按中键回正视角、清除叠加层
-            // 注意：清理阶段使用 CancellationToken.None，因为 ct 可能在到此之前已被取消，
-            // 若使用已取消的 token 会导致 Task.Delay 抛出异常，跳过中键复位和叠加层清理。
+            // Release all keys when exiting, click the middle button to return to the front view, and clear the overlay
+            // Note: Use CancellationToken.None for the cleanup phase, because ct may have been canceled before that,
+            // Using a canceled token will cause Task.Delay to throw an exception and skip the middle button reset and overlay cleanup.
             InputHub.ReleaseAll();
             await Task.Delay(50, CancellationToken.None);
             InputHub.Foreground.Mouse.MiddleButtonClick();

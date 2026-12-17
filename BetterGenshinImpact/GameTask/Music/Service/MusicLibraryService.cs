@@ -24,8 +24,8 @@ public sealed class MusicLibraryService(
         RecurseSubdirectories = true,
         IgnoreInaccessible = true,
         ReturnSpecialDirectories = false,
-        // 曲谱目录中可能包含目录联接或符号链接。跳过它们可以避免递归回到父目录，
-        // 造成刷新时无限扫描并最终耗尽内存。
+        // The score directory may contain directory joins or symbolic links. Skipping them avoids recursing back to the parent directory,
+        // Causes infinite scanning on refresh and eventually runs out of memory.
         AttributesToSkip = FileAttributes.ReparsePoint
     };
 
@@ -48,8 +48,8 @@ public sealed class MusicLibraryService(
             return [];
         }
 
-        // 刷新期间用户仍可能调整轨道或播放顺序。先在调用线程制作状态快照，
-        // 避免后台扫描线程与 UI 线程同时读写 Dictionary/List。
+        // Users may still adjust tracks or playback order during the refresh. First make a status snapshot in the calling thread,
+        // Prevent the background scanning thread and the UI thread from reading and writing Dictionary/List at the same time.
         var preferenceSnapshot = stateStore.State.Items
             .Where(x => x.Value != null)
             .ToDictionary(
@@ -61,8 +61,8 @@ public sealed class MusicLibraryService(
                 DisabledTrackIndexes = [.. x.Value.DisabledTrackIndexes ?? []]
             },
             StringComparer.OrdinalIgnoreCase);
-        // 目录枚举和曲谱解析不能占用 WPF UI 线程。串行解析也能避免目录较大时
-        // 一次创建大量解析任务和中间对象，页面进入时只需等待最终结果回到 UI。
+        // Directory enumeration and score parsing cannot occupy the WPF UI thread. Serial parsing can also avoid the problem when the directory is large
+        // Create a large number of parsing tasks and intermediate objects at once, and just wait for the final results to come back to the UI when the page enters.
         return await Task.Run<IReadOnlyList<PerformanceScore>>(async () =>
         {
             var scores = new List<PerformanceScore>();
@@ -86,7 +86,7 @@ public sealed class MusicLibraryService(
                 }
                 catch (Exception e)
                 {
-                    _logger.LogWarning(e, "解析曲谱文件失败，已跳过：{Path}", path);
+                    _logger.LogWarning(e, "Failed to parse score file, skipped: {Path}", path);
                     try
                     {
                         ScoreParseFailed?.Invoke(
@@ -95,7 +95,7 @@ public sealed class MusicLibraryService(
                     }
                     catch (Exception notificationException)
                     {
-                        _logger.LogDebug(notificationException, "通知曲谱解析失败事件时发生异常：{Path}", path);
+                        _logger.LogDebug(notificationException, "An exception occurred when notifying the music score parsing failure event: {Path}", path);
                     }
                 }
             }
@@ -149,7 +149,7 @@ public sealed class MusicLibraryService(
             catch (Exception e)
             {
                 DisposeWatcher();
-                _logger.LogWarning(e, "监听曲谱目录失败：{RootFolder}", rootFolder);
+                _logger.LogWarning(e, "Failed to monitor music score directory: {RootFolder}", rootFolder);
             }
         }
     }
@@ -182,7 +182,7 @@ public sealed class MusicLibraryService(
                     }
                     catch (Exception exception)
                     {
-                        _logger.LogDebug(exception, "通知曲谱目录变化失败");
+                        _logger.LogDebug(exception, "Notification of score directory change failed");
                     }
                 },
                 null,

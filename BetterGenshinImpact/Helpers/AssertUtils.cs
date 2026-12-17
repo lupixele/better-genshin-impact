@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using BetterGenshinImpact.GameTask;
 using BetterGenshinImpact.GameTask.Common;
 using BetterGenshinImpact.GameTask.Runtime;
@@ -18,18 +18,18 @@ public class AssertUtils
     
     
     /// <summary>
-    /// 强制要求游戏分辨率检查
-    /// 要求功能必须处于启用状态
+    /// Mandatory game resolution check
+    /// Requirements feature must be enabled
     /// </summary>
-    /// <param name="runtime">要检查的运行环境</param>
-    /// <param name="msg">功能名称，用于日志</param>
+    /// <param name="runtime">The operating environment to be checked</param>
+    /// <param name="msg">Function name, used for log </param>
     public static void CheckGameResolution(GameRuntime runtime, string msg = "")
     {
         var gameScreenSize = SystemControl.GetGameScreenRect(runtime.Window.Handle);
         if (gameScreenSize.Width * 9 != gameScreenSize.Height * 16)
         {
-            TaskControl.Logger.LogError("游戏窗口分辨率不是 16:9 ！当前分辨率为 {Width}x{Height} , 非 16:9 分辨率的游戏无法正常使用{Msg}功能 !", gameScreenSize.Width, gameScreenSize.Height, msg);
-            throw new Exception("游戏窗口分辨率不是 16:9");
+            TaskControl.Logger.LogError("The game window resolution is not 16:9! The current resolution is {Width}x{Height}, and games with non-16:9 resolution cannot use the {Msg} function normally!", gameScreenSize.Width, gameScreenSize.Height, msg);
+            throw new Exception("Game window resolution is not 16:9");
         }
     }
 }

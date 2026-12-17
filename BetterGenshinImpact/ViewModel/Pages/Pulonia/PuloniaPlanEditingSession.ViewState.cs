@@ -8,13 +8,13 @@ using BetterGenshinImpact.Pulonia.Services;
 
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
-/// <summary>任务树展开状态的读取与延迟保存；展开或折叠不修改计划、不进入撤销，也不触发计划保存。</summary>
+/// <summary>Reading and delayed saving of the task tree expansion status; expansion or collapse does not modify the plan, does not enter undo, and does not trigger plan saving. </summary>
 public partial class PuloniaPlanEditingSession
 {
-    /// <summary>等待写入展开状态的防抖延迟；连续展开或折叠只写最后一次。</summary>
+    /// <summary> Anti-bounce delay waiting to be written to the expanded state; only the last time is written for continuous expansion or collapse. </summary>
     private CancellationTokenSource? _viewStateSaveDelay;
 
-    /// <summary>读取展开状态；文件损坏或不可读时回退为全部展开，不阻止计划加载。</summary>
+    /// <summary>Read the expansion status; fall back to full expansion when the file is damaged or unreadable, and does not prevent plan loading. </summary>
     private async Task<PuloniaTaskPlanViewState> LoadViewStateAsync()
     {
         try
@@ -29,10 +29,10 @@ public partial class PuloniaPlanEditingSession
         }
     }
 
-    /// <summary>文档展开状态变化后安排写盘。</summary>
+    /// <summary>Arrange disk writing after the document expansion status changes. </summary>
     private void OnDocumentViewStateChanged(object? sender, EventArgs e) => ScheduleViewStateSave();
 
-    /// <summary>重新安排展开状态保存，只保留最后一次请求。</summary>
+    /// <summary>Rearrange expansion state saving to keep only the last request. </summary>
     private void ScheduleViewStateSave()
     {
         _viewStateSaveDelay?.Cancel();
@@ -41,7 +41,7 @@ public partial class PuloniaPlanEditingSession
         _ = SaveViewStateAfterDelayAsync(cancellation);
     }
 
-    /// <summary>等待防抖时间后保存会话内全部计划的折叠节点；失败只影响下次打开时的展开显示。</summary>
+    /// <summary>Wait for the anti-shake time and save all planned folding nodes in the session; failure only affects the expanded display the next time it is opened. </summary>
     private async Task SaveViewStateAfterDelayAsync(CancellationTokenSource cancellation)
     {
         try
@@ -58,11 +58,11 @@ public partial class PuloniaPlanEditingSession
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
-            // 新的展开操作已重新安排保存。
+            // The new expansion operation has been rescheduled for saving.
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PuloniaTaskValidationException)
         {
-            ReportStatus("任务的展开状态未能保存，下次打开时可能全部展开：" + ex.Message);
+            ReportStatus("The expanded state of the task could not be saved, and it may be fully expanded the next time it is opened:" + ex.Message);
         }
         finally
         {

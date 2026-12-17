@@ -3,36 +3,36 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace BetterGenshinImpact.ViewModel.Controls.CombatStrategy;
 
-/// <summary>策略选择器的一级类别，不直接修改宿主配置。</summary>
+/// <summary>The first-level category of the policy selector does not directly modify the host configuration. </summary>
 public abstract partial class StrategyCategoryViewModel : ObservableObject
 {
-    /// <summary>类别对应的单一策略类型。</summary>
+    /// A single strategy type corresponding to the <summary> category. </summary>
     public CombatStrategyKind Kind { get; }
-    /// <summary>类别标题。</summary>
+    /// <summary>Category title. </summary>
     public string Title { get; }
-    /// <summary>是否属于自动选择。</summary>
+    /// <summary> Whether it is an automatic selection. </summary>
     public bool IsAuto => Kind is CombatStrategyKind.AutoSelect or CombatStrategyKind.Combo;
-    /// <summary>一级分组标题。</summary>
-    public string GroupName => IsAuto ? "自动选择" : "手动指定";
-    /// <summary>类别内策略总数。</summary>
+    /// <summary>Level 1 group title. </summary>
+    public string GroupName => IsAuto ? "automatic selection" : "Manually specify";
+    /// <summary>The total number of strategies within the category. </summary>
     [ObservableProperty] private int _count;
-    /// <summary>搜索命中数；没有搜索时为 null。</summary>
+    /// <summary>The number of search hits; null if there is no search. </summary>
     [ObservableProperty] private int? _matchCount;
-    /// <summary>类别右侧显示的数量。</summary>
+    /// <summary>The quantity shown to the right of the category. </summary>
     public string CountText => IsAuto ? "" : (MatchCount ?? Count).ToString();
 
-    /// <summary>初始化类别标识与标题。</summary>
+    /// <summary>Initialize category identifier and title. </summary>
     protected StrategyCategoryViewModel(CombatStrategyKind kind, string title)
     {
         Kind = kind;
         Title = title;
     }
 
-    /// <summary>数量变化时刷新一级菜单。</summary>
+    /// <summary>Refresh the first-level menu when the quantity changes. </summary>
     partial void OnCountChanged(int value) => OnPropertyChanged(nameof(CountText));
-    /// <summary>搜索变化时刷新一级菜单。</summary>
+    /// <summary>Refresh the first-level menu when the search changes. </summary>
     partial void OnMatchCountChanged(int? value) => OnPropertyChanged(nameof(CountText));
 
-    /// <summary>关闭或卸载时取消后台读取。</summary>
+    /// <summary>Cancel background reading when closing or uninstalling. </summary>
     public virtual void CancelLoading() { }
 }

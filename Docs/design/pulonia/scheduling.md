@@ -1,145 +1,145 @@
-# Pulonia：触发与热键
+# Pulonia: Triggers and Hotkeys
 
-[返回总览](README.md) · [用户故事](requirements.md) · [路线图](roadmap.md)
+[Back to Overview](README.md) · [User Stories](requirements.md) · [Roadmap](roadmap.md)
 
-调度决定何时发起请求，对应 US-02（程序内定时）和 US-08（快捷触发）。2026-10-24 从原 `scheduling-and-managed.md` 拆出并按当前代码改写，原文见[归档](archive/scheduling-and-managed.md)。账户见[多账户](accounts.md)，目标托管见[提案](proposals/managed-hosting.md)。实施状态：按[实例、账户与路线 CD 统筹设计](../instance-account-model.md)改写，代码已于 2026-11-01 实施，待用户验收，见[统筹设计第 15 节](../instance-account-model.md#15-实施记录)。
+Scheduling determines when to initiate a request, corresponding to US-02 (in-program timing) and US-08 (quick trigger). 2026-10-24 Removed from the original `scheduling-and-managed.md` and rewritten according to the current code. See [ARCHIVE](archive/scheduling-and-managed.md) for the original text. See [Multiple Accounts](accounts.md) for accounts and [Proposal](proposals/managed-hosting.md) for target hosting. Implementation status: Rewritten according to [Instance, Account and Route CD Overall Design](../instance-account-model.md), the code has been implemented on 2026-11-01 and is pending user acceptance, see [Overall Design Section 15](../instance-account-model.md#15-实施记录).
 
-## 运行边界
+## Running boundaries
 
-- 每个实例（主实例、桌面分身、云原神实例）都运行 `PuloniaTaskTriggerHost`，只检查本实例负责的定时触发器：执行实例包含本实例的触发器；`instances` 为空的只由主实例处理。定时只在执行实例运行期间生效。程序关闭时不执行，也不由操作系统启动程序；实例重启后按自己的游标和补触发规则处理遗漏。
-- 计划热键只在主实例注册，按下后只在主实例执行。子实例不注册计划热键，不支持热键触发，见[热键](#热键)和[下一节](#多个实例同时存在时不会重复触发)。
-- 定时与热键都只生成请求，在本实例经 `IPuloniaTaskService` 提交，进入本实例的队列，不经过 IPC，也不直接调用截图器或页面命令。一步下发（`pulonia.run.submit`）只用于主实例界面上的手动“运行于”，见[执行 · 跨实例执行](execution.md#跨实例执行一步下发)。
-- 不检测用户活动，不区分用户输入与模拟输入。
-- 手动命令行 `--pulonia-run <planId>` 是用户显式提交，在启动参数所在的实例本地提交，进入该实例的队列，不转到其他实例执行。主实例已启动时，参数经单实例 IPC 交给运行中的主实例。不经旧任务页、不提前启动截图器。它不是自动日程的启动机制。
+- Each instance (main instance, desktop clone, Yuanshen instance) runs `PuloniaTaskTriggerHost`, and only checks the scheduled triggers responsible for this instance: the execution instance contains the triggers of this instance; `instances` is empty and is only processed by the main instance. Timing only takes effect while the execution instance is running. The program is not executed when it is closed, nor is it started by the operating system; after the instance is restarted, the omissions are handled according to its own cursor and compensation triggering rules.
+- The scheduled hotkey is only registered in the main instance, and will only be executed in the main instance when pressed. Sub-instances do not register scheduled hotkeys and do not support hotkey triggering, see [hotkey](#热键) and [next section](#多个实例同时存在时不会重复触发).
+- Both timing and hotkeys only generate requests. In this instance, they are submitted via `IPuloniaTaskService` and enter the queue of this instance. They do not go through IPC, nor directly call the screenshot maker or page command. One-step delivery (`pulonia.run.submit`) is only used for manual "Run on" on the main instance interface, see [execution·cross-instance execution](execution.md#跨实例执行一步下发).
+- Does not detect user activity and does not distinguish between user input and simulated input.
+- Manual command line `--pulonia-run <planId>` is an explicit submission by the user. It is submitted locally to the instance where the startup parameters are located, enters the queue of the instance, and does not go to other instances for execution. When the master instance is started, parameters are passed to the running master instance via single-instance IPC. Do not go through the old task page and do not start the screenshot maker in advance. It is not an automatic schedule activation mechanism.
 
-## 多个实例同时存在时不会重复触发
+## Will not be triggered repeatedly when multiple instances exist at the same time
 
-触发器嵌在共享的计划文件里，所有实例都能读到，但每个定时触发器只由它的执行实例检查（[统筹设计 6.4.1](../instance-account-model.md#641-多个实例同时存在时会不会重复触发)）：
+Triggers are embedded in a shared plan file that can be read by all instances, but each timed trigger is only checked by its execution instance ([Design 6.4.1](../instance-account-model.md#641-多个实例同时存在时会不会重复触发)):
 
-- 每个实例的 `PuloniaTaskTriggerHost` 每秒检查一次定时，只处理执行实例包含本实例的触发器；`instances` 为空的触发器只由主实例处理。
-- 一个（触发器，执行实例）组合只有一个检查者，就是该执行实例自己。同一 Windows 用户下，一个实例键不会同时有两个进程：主实例只有一个，桌面分身同时只有一个，同名云原神实例由实例名互斥体保证只运行一个。
-- 触发游标存在执行实例自己的 state.json 里，入队与游标前移在同一次替换中提交。实例重启后按游标继续，不会重放已处理的时刻。
-- 计划热键只在主实例注册、只在主实例执行（[统筹设计 6.4.3](../instance-account-model.md#643-计划热键)），不会在多个实例上响应。
+- Each instance's `PuloniaTaskTriggerHost` checks the timing once every second, and only processes the triggers whose execution instance contains this instance; `instances` empty triggers are only processed by the main instance.
+- A (trigger, execution instance) combination has only one checker, which is the execution instance itself. Under the same Windows user, an instance key will not have two processes at the same time: there is only one main instance and only one desktop clone at the same time. The Yuanshen instance with the same name is guaranteed to run only one by the instance name mutex.
+- The triggered cursor is stored in the execution instance's own state.json, and enqueuing and cursor advancement are submitted in the same replacement. After the instance is restarted, pressing the cursor to continue will not replay the processed moment.
+- The plan hotkey is only registered and executed on the main instance ([Overall Design 6.4.3](../instance-account-model.md#643-计划热键)), and will not respond on multiple instances.
 
-同一时刻有多个定时触发器到点时：
+When multiple timed triggers expire at the same time:
 
-| 情况 | 结果 |
+| Situation | Result |
 | --- | --- |
-| 执行实例不同 | 各实例各自提交，并行运行 |
-| 执行实例相同 | 依次进入该实例的队列，串行运行，忙碌时按各触发器的忙碌策略处理 |
-| 一个触发器选了多个执行实例 | 每个执行实例各自检查、各自提交一次，并行运行 |
+| Different execution instances | Each instance is submitted separately and runs in parallel |
+| The execution instance is the same | Enter the queue of the instance in turn and run serially. When busy, it will be processed according to the busy policy of each trigger |
+| A trigger selects multiple execution instances | Each execution instance is checked and submitted once, and runs in parallel |
 
-执行实例没有运行时，没有进程检查它的定时。主实例不替它检查，也不启动离线的实例（统筹设计 A10；原待定 A3 不再需要）。实例启动后按自己的游标和补触发规则处理遗漏，见[定时检查](#定时检查)。
+When an execution instance is not running, no process checks its timing. The master instance does not check for it, nor does it start offline instances (overarching design A10; original TBD A3 is no longer needed). After the instance is started, omissions are handled according to its own cursor and compensation triggering rules, see [timing check](#定时检查).
 
-## 触发器模型
+## Trigger model
 
-触发器 `PuloniaTaskTrigger` 嵌入计划的 `triggers`：
+Trigger `PuloniaTaskTrigger` embedded in schedule `triggers`:
 
-| 字段 | 说明 | 默认值 |
+| Field | Description | Default Value |
 | --- | --- | --- |
-| `id` | `trg_` 加 16 位 | 新建生成 |
-| `kind` | `Schedule`（定时）或 `Hotkey`（热键） | `Schedule` |
-| `enabled` | 是否启用；新建的触发器先以禁用状态保存 | `false` |
-| `activated_at_utc` | 配置生效时间，启用或修改时刷新；既是配置版本，也是补触发的下限 | 保存时间 |
-| `cron` | 五段数字 Cron | `0 4 * * *` |
-| `server_time_zone` | 解释 Cron 的固定偏移：`UtcPlus8`（+8）、`Europe`（+1）、`America`（-5）；只用于解释 Cron | 新建时计划指定了账户取该账户的服务器时区，否则 `UtcPlus8` |
-| `window_minutes` | 允许延迟启动的分钟数，1—10080；也作为请求的截止时间 | 360 |
-| `catch_up` | 离线或睡眠后是否补最近一次 | `true` |
+| `id` | `trg_` plus 16 bits | New generation |
+| `kind` | `Schedule` (timed) or `Hotkey` (hotkey) | `Schedule` |
+| `enabled` | Whether to enable; the newly created trigger will be saved in disabled state first | `false` |
+| `activated_at_utc` | Configuration effective time, refreshed when enabled or modified; it is both the configuration version and the lower limit of compensation triggering | Saving time |
+| `cron` | Five-segment number Cron | `0 4 * * *` |
+| `server_time_zone` | Explanation of Cron’s fixed offset: `UtcPlus8` (+8), `Europe` (+1), `America` (-5); only used to explain Cron | When new, the plan specifies the account to take the server time zone of the account, otherwise `UtcPlus8` |
+| `window_minutes` | The number of minutes allowed to delay startup, 1-10080; also used as the request deadline | 360 |
+| `catch_up` | Whether to update the latest one when offline or sleeping | `true` |
 | `busy_policy` | `Skip`、`QueueOnce`、`StopCurrent` | `Skip` |
-| `hotkey`、`hotkey_type` | 热键键位与模式（`GlobalRegister` 或 `KeyboardMonitor`） | 模型默认 `Ctrl + Alt + F8` 全局注册；界面“新增快捷键触发”默认键鼠监听 `F8` |
-| `target_task_id` | 只运行计划中的某个子树；缺省运行整个计划 | 空 |
-| `instances` | 执行实例键的列表：`primary`、`child_session`、`webview:<小写实例名>`；为空表示只在主实例执行。只对定时触发器有效，热键触发器必须为空 | 空 |
+| `hotkey`, `hotkey_type` | Hot key position and mode (`GlobalRegister` or `KeyboardMonitor`) | Model default `Ctrl + Alt + F8` Global registration; interface "New shortcut key trigger" default keyboard and mouse monitoring `F8` |
+| `target_task_id` | Only run a certain subtree in the plan; the default is to run the entire plan | Empty |
+| `instances` | List of execution instance keys: `primary`, `child_session`, `webview:<小写实例名>`; empty means execution only on the main instance. Only valid for timed triggers, hotkey triggers must be empty | empty |
 
-删除原 `account_id`（普通计划的账号参数资料）。触发器不能覆盖计划的运行账户设置，运行账户在运行开始时由计划设置和执行实例的当前账户决定，见[执行 · 队列与执行顺序](execution.md#队列与执行顺序)。
+Delete the original `account_id` (account parameter information of the normal plan). Triggers cannot override the plan's running account settings, which are determined by the plan settings and the current account of the executing instance when the run starts, see [Execution · Queue and Execution Order](execution.md#队列与执行顺序).
 
-执行实例 `instances` 的规则（[统筹设计 6.4.2](../instance-account-model.md#642-定时触发)）：
+Execute the rule for instance `instances` ([Overall Design 6.4.2](../instance-account-model.md#642-定时触发)):
 
-- 只对定时触发器有效。热键触发器没有执行实例选项，保存时要求 `instances` 为空（[统筹设计 6.4.3](../instance-account-model.md#643-计划热键)）。
-- 可选主实例、桌面分身和已建立的各云原神实例。界面列出全部实例，不要求在线。
-- 计划指定了账户时只能选一个执行实例，因为同一账户不能同时运行。
-- 选了多个执行实例时，保存前按[账户占用](../instance-account-model.md#45-账户占用)检查这些实例的当前账户是否重复。
-- 计划指定了账户、执行实例是云原神，且该实例的当前账户不是这个账户时，保存前提示：“云原神实例不能切换账户，到点时需要该实例登录着乙。”
-- 带 `account_id` 的旧格式触发器不转换：计划格式版本不是 4 时拒绝读取，旧计划需删除后重建，见[统筹设计第 11 节](../instance-account-model.md#11-迁移)。
+- Only valid for timed triggers. The hotkey trigger has no execution instance option and requires `instances` to be empty ([Design 6.4.3](../instance-account-model.md#643-计划热键)) when saving.
+- Optional master instance, desktop clone, and existing Yunshindmi instances. The interface lists all instances and is not required to be online.
+- Only one execution instance can be selected when the plan specifies an account, because the same account cannot run at the same time.
+- When multiple execution instances are selected, press [Account Occupancy](../instance-account-model.md#45-账户占用) before saving to check whether the current accounts of these instances are duplicated.
+- When the plan specifies an account, the execution instance is Yuanyuanshen, and the current account of the instance is not this account, it will prompt before saving: "The Yuanyuanshen instance cannot switch accounts, and the instance needs to be logged in to B at the end."
+- Old format triggers with `account_id` are not converted: reading is refused when the plan format version is not 4. The old plan needs to be deleted and rebuilt, see [Overall Design Section 11](../instance-account-model.md#11-迁移).
 
-时区只有上述三个固定偏移，不使用 `TimeZoneInfo`，也没有夏令时规则。触发器的 `server_time_zone` 只用于解释 Cron，与账户的服务器时区相互独立；路线 CD 的日切按运行账户的 `server_time_zone` 计算，见[结果、CD 与存储](results-and-storage.md)。`catch_up` 与 `window_minutes` 合并、界面以时间表单为主而把 Cron 收进高级，待定 D9。
+Time zones only have the three fixed offsets mentioned above, do not use `TimeZoneInfo`, and have no daylight saving time rules. The trigger's `server_time_zone` is only used to explain Cron and is independent of the account's server time zone; the route CD's day cut is calculated based on the running account's `server_time_zone`, see [RESULTS, CD AND STORAGE](results-and-storage.md). `catch_up` and `window_minutes` are merged, the interface is mainly based on time forms and Cron is included in advanced, to be determined D9.
 
 ## Cron
 
-- 五段：分、时、日、月、星期；支持数字、`*`、列表 `,`、范围 `-` 和步长 `/`；星期 0 与 7 都是周日。
-- 日与星期同时限制时取交集。不支持秒段、名称和 Quartz 的 `? L W #`；没有该日期的月份跳过。
-- 保存时要求从生效时间起 8 年内至少有一次有效时间。
-- 编辑器提供“快捷设置”：预设（每 5 分钟、每 15 分钟、每小时、每天 04:00、工作日 09:00、每周一 04:00、每月 1 日 04:00）点击即写入；“周期执行”“固定时间执行”组合后点“应用到表达式”。
-- d-v3 的 Quartz 表达式导入时，能等价表示的转换成五段 Cron，不能表示的保留原文并标为待调整，不静默改变时间语义。
+- Five segments: minute, hour, day, month, week; supports numbers, `*`, list `,`, range `-` and step size `/`; day of the week 0 and 7 are both Sundays.
+- When the day and week are restricted at the same time, the intersection is obtained. `? L W #` for Seconds, Name, and Quartz are not supported; months without the date are skipped.
+- When saving, it must be valid for at least one time within 8 years from the effective date.
+- The editor provides "quick settings": presets (every 5 minutes, every 15 minutes, every hour, every day at 04:00, weekdays at 09:00, every Monday at 04:00, every month at 04:00 on the 1st) can be written with a click; combine "Periodic Execution" and "Fixed Time Execution" and click "Apply to Expression".
+- When d-v3's Quartz expressions are imported, those that can be expressed equivalently are converted into five-segment Cron. Those that cannot be expressed are retained in the original text and marked for adjustment, and the time semantics are not changed silently.
 
-## 定时检查
+## Regular check
 
-每个实例的 `PuloniaTaskTriggerHost` 每秒调用一次本实例的 `IPuloniaTaskService.CheckTriggersAsync`。同一实例内同一时刻只有一个检查或热键在处理（触发门），它也是本实例触发游标的唯一写入路径。
+Each instance's `PuloniaTaskTriggerHost` calls this instance's `IPuloniaTaskService.CheckTriggersAsync` once per second. There is only one check or hotkey being processed at the same time in the same instance (trigger gate), which is also the only write path for this instance to trigger the cursor.
 
-本实例只处理执行实例包含本实例的启用定时触发器；`instances` 为空的只由主实例处理。每个这样的触发器：
+This instance only processes the execution instance including the enabled timing trigger of this instance; if `instances` is empty, it will only be processed by the main instance. Each such trigger:
 
-1. 取本实例中该触发器游标的 `last_occurrence_utc`；游标不存在或 `trigger_activated_at_utc` 与当前配置不同时，从生效时间重新开始。
-2. 在“上次处理时刻”与“现在减允许延迟时间”两者较晚者之后，找最近一次到点时间。
-3. 没有可启动的时刻但已经错过：游标推进到现在，记为“遗漏”（超过允许延迟启动时间）。
-4. `catch_up = false` 且本次到点算作遗漏时：游标推进到该时刻，记为“遗漏”。判定规则：
-   - 检查时刻晚于到点时间不超过 5 秒，按准点处理（首轮检查只用这一容差）；
-   - 两轮检查间隔不超过 30 秒视为持续轮询，上一轮之后才到点的时刻按在线到点处理，即使本轮因忙碌晚到；
-   - 间隔超过 30 秒（系统睡眠或调度停顿）时，期间到点的时刻按离线遗漏处理。
-5. 其余情况按忙碌策略在本实例本地提交请求，进入本实例的队列，不经过 IPC。
+1. Get `last_occurrence_utc` of the trigger cursor in this instance; if the cursor does not exist or `trigger_activated_at_utc` is different from the current configuration, restart from the effective time.
+2. Find the latest arrival time after the later of the "last processing time" and "now minus the allowed delay time".
+3. There is no startable moment but it has been missed: the cursor is advanced to the present and is recorded as "missed" (exceeding the allowable delayed start time).
+4. When `catch_up = false` and the current arrival point is counted as missing: when the cursor advances to this moment, it will be recorded as "missing". Judgment rules:
+   - If the inspection time is no more than 5 seconds later than the arrival time, it will be treated as on time (only this tolerance is used for the first round of inspection);
+   - The interval between two rounds of checking does not exceed 30 seconds and is regarded as continuous polling. The time of arrival after the previous round will be treated as online arrival, even if the current round is late due to busyness;
+   - When the interval exceeds 30 seconds (system sleep or scheduling pause), the time at the end of the period will be treated as offline omission.
+5. In other cases, the request is submitted locally to this instance according to the busy policy and enters the queue of this instance without going through IPC.
 
-一次恢复只合并仍可延迟启动的最近一次，不补跑整段离线历史。请求的截止时间为到点时刻加 `window_minutes`。
+A restore only merges the latest one that can still be started with delay, and does not make up for the entire offline history. The deadline for the request is the arrival time plus `window_minutes`.
 
-执行实例没有运行时，没有进程检查它的定时。实例启动后按自己的游标和补触发规则（`catch_up`、`window_minutes`）处理遗漏：仍在允许延迟时间内的最近一次补跑，超过的记为遗漏。不改到其他实例执行，主实例也不替它启动实例。执行实例已被删除（例如删掉了云原神实例）时，没有实例检查这个组合，触发设置页提示“执行实例不存在”。
+When an execution instance is not running, no process checks its timing. After the instance is started, omissions are handled according to its own cursor and compensation triggering rules (`catch_up`, `window_minutes`): the latest compensation run within the allowed delay time is still within the allowed delay time, and the excess is recorded as an omission. It does not change to other instances for execution, and the main instance does not start instances for it. When the execution instance has been deleted (for example, the Yuanshen instance is deleted), there is no instance to check this combination, and the settings page is triggered to prompt "The execution instance does not exist."
 
-### 游标
+### Cursor
 
-游标存在执行实例自己的 state.json（`User/Pulonia/instances/<目录名>/state.json`）中，按（计划、触发器）记录。`trigger_states` 只保存防重复所需的字段：`plan_id`、`trigger_id`、`trigger_activated_at_utc`、`last_occurrence_utc`。一个触发器选了 A、B、C 时，三个实例各有一份游标，各自前移，互不影响。
+The cursor is stored in the execution instance's own state.json (`User/Pulonia/instances/<目录名>/state.json`) and is recorded by (plan, trigger). `trigger_states` Only the fields required to prevent duplication are saved: `plan_id`, `trigger_id`, `trigger_activated_at_utc`, `last_occurrence_utc`. When a trigger selects A, B, and C, each of the three instances has a cursor and moves forward independently without affecting each other.
 
-入队请求与游标前移在本实例的同一次 state.json 替换中提交。`Latest` 只返回严格晚于游标的时刻，因此重启和时钟回拨都不会重放同一时刻。
+The enqueue request and the cursor advance are submitted in the same state.json replacement for this instance. `Latest` Only returns times that are strictly later than the cursor, so restarts and clock rollbacks will not replay the same time.
 
-- 每轮剔除孤儿游标，只在确有孤儿时写盘。孤儿包括：计划或触发器已删除（含旧版写下的热键游标），以及触发器的执行实例已不再包含本实例。执行实例改回包含本实例时，游标从生效时间重新开始。
-- 停用的定时触发器保留游标，撤销编辑恢复旧配置版本时仍能防止重放。
-- 读取失败的计划，其游标和运行反馈保留不动，修复后不会重放已处理的时刻。
-- 根目录旧 `User/Pulonia/state.json` 中的游标不转换，旧文件需删除，见[统筹设计第 11 节](../instance-account-model.md#11-迁移)。删除后没有游标的触发器按[定时检查](#定时检查)第 1 步从生效时间重新开始。
+- Eliminate orphan cursors in each round and only write to the disk when there are indeed orphans. Orphans include: the plan or trigger has been deleted (including the hotkey cursor written in the old version), and the execution instance of the trigger no longer contains this instance. When the execution instance is changed back to include this instance, the cursor restarts from the effective time.
+- Deactivated timed triggers retain cursors, preventing replay when undoing edits and restoring old configuration versions.
+- A plan that failed to read has its cursor and run feedback left intact, and the processed moment will not be replayed after the fix.
+- The cursor in the old root directory `User/Pulonia/state.json` will not be converted, and the old files need to be deleted, see [Overall Design Section 11](../instance-account-model.md#11-迁移). For triggers without cursors after deletion, follow Step 1 of [Timing Check](#定时检查) to restart from the effective time.
 
 最近一次处理结果 `PuloniaTaskTriggerStatus`（`Outcome` 为 Waiting、Submitted、Missed、Merged、PrepareFailed，以及消息、关联运行和下次时间）只在执行实例的内存中维护，由本实例的 `GetTriggerStatuses` 提供给界面，不写入 state.json。触发设置页实时显示本实例负责的部分；其他实例负责的部分，每 10 秒读取一次它们 state.json 中的游标和 `online.lock`，只显示游标记录的上次处理时刻和是否在线，例如“云原神 · 小号A：在线，已处理到 04:30；云原神 · 小号B：未运行”。游标在提交、合并和遗漏时都会前移，所以从其他实例看不出那一次是否真的提交了运行，要看执行记录。
 
-### 计划重载
+### Schedule reload
 
-- 本进程保存或删除计划后，下一轮检查（约 1 秒后）重新读取全部计划。
-- 另每 30 秒比较一次计划文件修改标记（`PuloniaTaskStore.GetPlanFilesStamp`），变化才重读；上次有计划读取失败时也按此周期重试。在另一个实例修改触发器，最多 30 秒后生效。
-- 读取使用 `ListPlansWithFailuresAsync`：一份坏计划只跳过它自己，其余计划照常调度，状态栏提示跳过的文件。
+- After this process saves or deletes the plan, the next round of checking (about 1 second later) will re-read all plans.
+- In addition, the plan file modification mark (`PuloniaTaskStore.GetPlanFilesStamp`) is compared every 30 seconds, and the changes are re-read; the last time the planned read failed, the system will also retry according to this cycle. Modifying the trigger in another instance takes up to 30 seconds to take effect.
+- Read usage `ListPlansWithFailuresAsync`: A bad plan only skips itself, other plans are scheduled as usual, and the status bar prompts the skipped files.
 
-## 忙碌策略与准入
+## Busy Policy and Access
 
-“忙碌”指本实例里同一计划已有未结束的请求。忙碌策略在本实例的队列上判断：定时在执行实例判断，热键在主实例判断。
+"Busy" means that in this example there are unfinished requests for the same plan. The busy policy is judged on the queue of this instance: the timing is judged on the execution instance, and the hot key is judged on the main instance.
 
-| 策略 | 忙碌时 |
+| Strategy | On the Busy |
 | --- | --- |
-| `Skip` | 不提交，游标前移，记为“已合并” |
-| `QueueOnce` | 已有排队请求时同 `Skip`；只有运行中的请求时再排一个 |
-| `StopCurrent` | 已有排队请求时同 `Skip`；否则入队，写盘成功后调用本实例的 `TaskStopService.StopAll`，并让该请求在本实例的队列中优先 |
+| `Skip` | Not submitted, the cursor moves forward, recorded as "merged" |
+| `QueueOnce` | If there is already a queued request, the same as `Skip`; if there is only a running request, queue another one |
+| `StopCurrent` | Same as `Skip` when there is already a queued request; otherwise, join the queue, and call `TaskStopService.StopAll` of this instance after the disk writing is successful, and let the request take priority in the queue of this instance |
 
-同一执行实例上不同计划同时到期时依次排队；执行实例不同时各自提交，并行运行。提交时不做二次忙碌复核，手动或续跑请求与触发提交之间存在窄竞态，最坏多排一个请求。`StopCurrent` 会停止执行实例中所有已注册的运行，而不只是同一计划，其他实例不受影响；这与界面文案“同一计划 / 账号已忙碌时”不完全一致，限定范围或删除该策略待定 D8。启用 `StopCurrent` 的触发器需要二次确认。
+When different plans on the same execution instance expire at the same time, they are queued in sequence; different execution instances submit their plans at the same time and run in parallel. There is no secondary busy review when submitting. There is a narrow race condition between manual or continued requests and triggered submissions. At worst, one more request will be queued. `StopCurrent` will stop executing all registered runs in the instance, not just the same plan, and other instances will not be affected; this is not completely consistent with the interface copy "When the same plan/account is busy", limiting the scope or deleting this policy is pending D8. Enabling triggers for `StopCurrent` requires a second confirmation.
 
-触发器请求在执行实例出队时复核：触发器仍存在、已启用、配置版本未变，计划的运行账户设置未变，否则记为“已取消”；超过截止时间记为“已过期”；都不执行任务。
+The trigger request is reviewed when the execution instance is dequeued: the trigger still exists, is enabled, the configuration version has not changed, and the planned running account settings have not changed, otherwise it will be recorded as "cancelled"; if the deadline is exceeded, it will be recorded as "expired"; no task will be executed.
 
-## 热键
+## Hotkey
 
-热键复用 `HotKeySettingModel`，两种模式：
+Hotkey reuse `HotKeySettingModel`, two modes:
 
-- **全局注册**（`GlobalRegister`）：组合键或功能键；不接受鼠标键和 F12，无修饰键时只允许 F1—F24。
-- **键鼠监听**（`KeyboardMonitor`）：无修饰的单键或鼠标侧键（XButton1/XButton2），随现有键鼠监听的启停、游戏前台与聊天屏蔽规则生效，不另装钩子。
+- **Global Registration** (`GlobalRegister`): key combination or function key; mouse keys and F12 are not accepted, and only F1-F24 are allowed without modifier keys.
+- **Keyboard and mouse monitoring** (`KeyboardMonitor`): Unmodified single button or mouse side button (XButton1/XButton2), which takes effect with the existing start and stop of keyboard and mouse monitoring, game front desk and chat blocking rules, without installing additional hooks.
 
-键位规则在 `PuloniaTaskHotkeyValidator` 中，只在保存触发器前和注册热键前检查；计划加载不检查键位，保存过的非法键位只会在注册时报错，不影响计划读取。
+The key position rules in `PuloniaTaskHotkeyValidator` are only checked before saving the trigger and before registering the hotkey; the key position is not checked when loading the plan. The saved illegal key position will only cause an error when registering and does not affect the plan reading.
 
-- **冲突**：软件已有快捷键优先。注册前用反射读取 `HotKeyConfig` 预检冲突（命令行 `--pulonia-run` 启动时，计划热键可能先于应用热键注册，按先到先得会让应用热键失败，因此保留预检）。键鼠监听不区分修饰键，监听 `F8` 与全局 `Ctrl+F8` 视为冲突。注册失败显示原因，每 30 秒随计划检查重试，不注销原功能。
-- **去抖**：同一热键 1 秒内重复按下只算一次，在内存中用单调计时（`Environment.TickCount64`）判断，不写 state.json，时钟回拨不会吞掉热键。
-- **提交**：计划热键只在主实例注册，按下后在主实例本地提交，进入主实例的队列。热键触发器没有执行实例选项，保存时要求 `instances` 为空。与定时使用相同的忙碌策略与准入，不写游标。
-- **子实例**：不注册计划热键，不支持热键触发。云原神实例与主实例在同一个 Windows 会话里，同一组合键只能被一个进程全局注册，键鼠监听又会在每个进程里重复响应；桌面分身只在焦点位于主实例的分身窗口时才收到键盘输入。需要在子实例运行计划时，用子实例自己的界面、定时触发器，或主实例的“运行于”。
-- **释放**：主实例关闭时在所属 UI 线程的 `ShutdownStarted` 中统一释放两种模式的注册。
+- **Conflict**: The software already has shortcut keys that take priority. Use reflection to read `HotKeyConfig` before registration. Preflight conflict (when starting from command line `--pulonia-run`, scheduled hotkeys may be registered before application hotkeys. Pressing first come, first served will cause application hotkeys to fail, so preflight is retained). Keyboard and mouse monitoring does not distinguish between modifier keys. Monitoring `F8` and global `Ctrl+F8` are considered to conflict. If the registration fails, the reason will be displayed, and the plan will be checked and retried every 30 seconds without logging out of the original function.
+- **Debounce**: Repeated pressing of the same hotkey within 1 second only counts once, and is judged by monotonic timing (`Environment.TickCount64`) in the memory. If state.json is not written, the clock callback will not swallow the hotkey.
+- **Submit**: The plan hotkey is only registered in the main instance. After pressing, it is submitted locally on the main instance and enters the queue of the main instance. The hotkey trigger has no execution instance option and requires `instances` to be empty when saving. Use the same busy policy and access as scheduled, and do not write cursors.
+- **Sub-instance**: Does not register scheduled hotkeys and does not support hotkey triggering. The Yuanyuanshen instance and the main instance are in the same Windows session. The same key combination can only be registered globally by one process, and the keyboard and mouse monitoring will respond repeatedly in each process; the desktop clone only receives keyboard input when the focus is on the clone window of the main instance. When you need to run the plan on the sub-instance, you need to use the sub-instance's own interface, scheduled trigger, or the "Run on" of the main instance.
+- **Release**: When the main instance is closed, the registrations of the two modes are released uniformly in `ShutdownStarted` of the UI thread to which it belongs.
 
-## 连续运行批次（步骤 10.2，已确认范围，未实现）
+## Run batches continuously (step 10.2, scope confirmed, not implemented)
 
-“更多 → 连续运行”勾选已有一条龙计划并排序，支持同一账户多份配置和多账户各自配置；可立即运行，也可保存具名批次并配置定时或热键。成员保留独立快照、运行账户和历史，以同一 `BatchId` 关联，连续串行运行；切换账户失败的成员进入待处理，释放输入后继续下一项，整批停止时取消未开始的成员。提交时统一校验全部成员快照，不部分入队；中断的批次不自动继续。
+"More → Continuous Run" checks the existing one-stop plan and sorts it, supporting multiple configurations for the same account and separate configurations for multiple accounts; it can be run immediately, or named batches can be saved and configured with timing or hot keys. Members retain independent snapshots, running accounts and histories, associated with the same `BatchId`, and run continuously in series; members who fail to switch accounts enter pending processing, and continue to the next item after releasing the input. When the entire batch is stopped, unstarted members are cancelled. When submitting, all member snapshots are uniformly verified and no part is added to the queue; interrupted batches are not automatically continued.
 
-任一已保存批次有启用的定时触发器时，其成员的独立定时全部不提交运行：原开关和日程保留，界面显示“已由批次定时接管”。多个批次按集合合并接管；全部禁用或删除批次定时、删除批次或移除成员后，没有其他接管者才恢复，且不补跑被接管期间的时刻。仅热键或已禁用的定时不接管；手动、热键和续跑不受影响。每轮调度先用一致的配置计算接管关系，再计算到期；已排队的独立定时在准入时复核，运行中的请求不强停。
+When any saved batch has a timing trigger enabled, all independent timings of its members will not be submitted for running: the original switches and schedules will be retained, and the interface will display "Taken over by the batch timing". Multiple batches are merged and taken over as a set; all batch timings are disabled or deleted, batches are deleted, or members are removed, and no other takeovers will be restored until there are no other takeovers, and the time during the takeover period will not be replenished. Only hotkeys or disabled timings are not taken over; manual, hotkey and resume runs are not affected. Each round of scheduling first uses consistent configuration to calculate the takeover relationship, and then calculates the expiration; queued independent timings are reviewed during admission, and running requests are not forcibly stopped.

@@ -5,13 +5,13 @@ using OpenCvSharp;
 
 namespace BetterGenshinImpact.GameTask.AutoDomain.TrainingGuide;
 
-/// <summary>通过图标边框和同排间距定位奖励图标，避免蓝色背景干扰。</summary>
+/// <summary> Position reward icons through icon borders and same-row spacing to avoid blue background interference. </summary>
 public static class TrainingGuideEntryMaterialIconLocator
 {
     public static IReadOnlyList<Rect> FindIcons(Mat strip, double scale,
         Action<string>? diagnostic = null, Action<Mat, string>? saveDiagnostic = null)
     {
-        diagnostic?.Invoke($"区域={strip.Width}x{strip.Height}；缩放={scale:F4}；数量范围=3～7；轮廓宽=70～125*scale，高=65～135*scale，宽高比=0.7～1.4，面积占比>=0.65");
+        diagnostic?.Invoke($"area={strip.Width}x{strip.Height};zoom={scale:F4}；数量范围=3～7；轮廓宽=70～125*scale，高=65～135*scale，宽高比=0.7～1.4，面积占比>=0.65");
         using var gray = new Mat();
         Cv2.CvtColor(strip, gray, strip.Channels() == 4 ? ColorConversionCodes.BGRA2GRAY : ColorConversionCodes.BGR2GRAY);
         var candidates = new List<Rect>();
@@ -37,26 +37,26 @@ public static class TrainingGuideEntryMaterialIconLocator
                 {
                     sizeRejected++;
                     if (rect.Width >= 50 * scale && rect.Height >= 50 * scale)
-                        diagnostic?.Invoke($"轮廓阈值={threshold}；矩形={rect}；拒绝=尺寸/宽高比/触边；宽高比={rect.Width / (double)rect.Height:F4}");
+                        diagnostic?.Invoke($"Contour threshold ={threshold};rectangle={rect}；拒绝=尺寸/宽高比/触边；宽高比={rect.Width / (double)rect.Height:F4}");
                     continue;
                 }
                 if (Math.Abs(Cv2.ContourArea(contour)) < rect.Width * rect.Height * .65)
                 {
                     areaRejected++;
-                    diagnostic?.Invoke($"轮廓阈值={threshold}；矩形={rect}；拒绝=面积不足；面积占比={Math.Abs(Cv2.ContourArea(contour)) / (rect.Width * rect.Height):F4}");
+                    diagnostic?.Invoke($"Contour threshold ={threshold};rectangle={rect};Rejection=insufficient area;area ratio={Math.Abs(Cv2.ContourArea(contour)) / (rect.Width * rect.Height):F4}");
                     continue;
                 }
                 if (candidates.Any(r => Math.Abs(CenterX(r) - CenterX(rect)) < 12 * scale &&
                     Math.Abs(CenterY(r) - CenterY(rect)) < 15 * scale))
                 {
                     duplicateRejected++;
-                    diagnostic?.Invoke($"轮廓阈值={threshold}；矩形={rect}；拒绝=与已有候选中心重叠");
+                    diagnostic?.Invoke($"Contour threshold={threshold}; Rectangle={rect}; Rejection=overlap with existing candidate centers");
                     continue;
                 }
                 candidates.Add(rect);
-                diagnostic?.Invoke($"轮廓阈值={threshold}；接受候选={rect}");
+                diagnostic?.Invoke($"Contour threshold={threshold}; Accept candidate={rect}");
             }
-            diagnostic?.Invoke($"轮廓阈值={threshold}；轮廓总数={contours.Length}；尺寸/触边拒绝={sizeRejected}；面积拒绝={areaRejected}；重复拒绝={duplicateRejected}；新增={candidates.Count - initialCount}；累计={candidates.Count}");
+            diagnostic?.Invoke($"Contour threshold ={threshold}; Total number of contours ={contours.Length}；尺寸/触边拒绝={sizeRejected};area reject ={areaRejected};Duplicate rejection={duplicateRejected};New ={candidates.Count - initialCount};accumulation={candidates.Count}");
         }
 
         if (saveDiagnostic != null)
@@ -71,22 +71,22 @@ public static class TrainingGuideEntryMaterialIconLocator
             saveDiagnostic(overlay, "contour-candidates");
         }
 
-        // 轮廓可能只覆盖通用奖励。无论候选数量是否合格，都读取竖边核对整排完整性。
+        // Contours may only cover generic rewards. Regardless of whether the number of candidates is qualified or not, the vertical edges are read to check the completeness of the entire row.
         var verticalIcons = FindByVerticalEdges(strip, scale, diagnostic, saveDiagnostic, out var boundaries);
-        // 通用奖励与当前难度的材料图标合计按 3～7 项校验。
+        // The total of general rewards and material icons of the current difficulty is verified based on 3 to 7 items.
         foreach (var anchor in candidates.OrderBy(r => r.Y))
         {
             var row = candidates.Where(r => Math.Abs(CenterY(r) - CenterY(anchor)) < 15 * scale &&
                 Math.Abs(r.Width - anchor.Width) < 20 * scale).OrderBy(r => r.X).ToArray();
             if (row.Length is < 3 or > 7)
             {
-                diagnostic?.Invoke($"同行锚点={anchor}；数量={row.Length}；拒绝=不在3～7范围");
+                diagnostic?.Invoke($"Peer anchor={anchor}; Quantity={row.Length}; Rejection=not in the range of 3~7");
                 continue;
             }
             var gaps = row.Zip(row.Skip(1), (left, right) => CenterX(right) - CenterX(left)).ToArray();
             if (gaps.Any(g => g < 90 * scale || g > 140 * scale) || gaps.Max() - gaps.Min() > 16 * scale)
             {
-                diagnostic?.Invoke($"同行锚点={anchor}；数量={row.Length}；间距=[{string.Join(",", gaps)}]；拒绝=间距不在90～140*scale或极差超过16*scale");
+                diagnostic?.Invoke($"peer anchor ={anchor};Quantity={row.Length}；间距=[{string.Join(",", gaps)}]；拒绝=间距不在90～140*scale或极差超过16*scale");
                 continue;
             }
             var previousLeft = row[0].X - 110.5 * scale;
@@ -97,25 +97,25 @@ public static class TrainingGuideEntryMaterialIconLocator
                 verticalIcons.Any(icon => Math.Abs(CenterX(icon) - CenterX(rect)) <= 12 * scale));
             if (hasPrevious || hasNext || (verticalCoversRow && verticalIcons.Count > row.Length))
             {
-                diagnostic?.Invoke($"轮廓行不完整；数量={row.Length}；左侧额外边缘={hasPrevious}；右侧额外边缘={hasNext}；竖边数量={verticalIcons.Count}；竖边覆盖轮廓={verticalCoversRow}");
+                diagnostic?.Invoke($"Outline row incomplete; quantity={row.Length}; extra edge on the left={hasPrevious}; extra edge on the right={hasNext}; number of vertical edges={verticalIcons.Count}; vertical edges covering the outline={verticalCoversRow}");
                 if (verticalCoversRow && verticalIcons.Count > row.Length)
                 {
-                    diagnostic?.Invoke($"使用竖边补全整排：{row.Length} -> {verticalIcons.Count} 项");
+                    diagnostic?.Invoke($"Use vertical edges to complete the entire row: {row.Length} -> {verticalIcons.Count} items");
                     return verticalIcons;
                 }
-                // 检出扩展边缘但无法补全时，不返回截断的轮廓行。
-                diagnostic?.Invoke("发现额外图标边缘但未能确认完整行，定位失败，交由调用方重试");
+                // When extended edges are detected but cannot be completed, truncated contour lines are not returned.
+                diagnostic?.Invoke("An additional icon edge was found but the complete line could not be confirmed. The positioning failed and the caller tried again.");
                 return Array.Empty<Rect>();
             }
-            diagnostic?.Invoke($"轮廓定位成功，已检查两侧完整性；数量={row.Length}；矩形=[{string.Join(" | ", row)}]");
+            diagnostic?.Invoke($"The contour positioning is successful and the integrity of both sides has been checked; quantity ={row.Length}；矩形=[{string.Join(" | ", row)}]");
             return row;
         }
-        diagnostic?.Invoke("轮廓未组成有效行，进入竖边兜底");
+        diagnostic?.Invoke("The outline does not form a valid row and enters the vertical edge pocket.");
         return verticalIcons;
     }
 
-    // 图标边框很淡，培养标记还会打断顶部轮廓。使用中段的彩色竖边，
-    // 不要求边框闭合；底部“需求角色”横条不参与定位。
+    // The icon borders are very light, and the training mark also interrupts the top outline. Use the colored vertical edge in the middle,
+    // The border is not required to be closed; the "Required Role" bar at the bottom does not participate in positioning.
     private static IReadOnlyList<Rect> FindByVerticalEdges(Mat strip, double scale,
         Action<string>? diagnostic, Action<Mat, string>? saveDiagnostic, out List<int> boundaries)
     {
@@ -128,7 +128,7 @@ public static class TrainingGuideEntryMaterialIconLocator
         var offset = Math.Max(1, (int)Math.Round(2 * scale));
         if (bottom <= top)
         {
-            diagnostic?.Invoke($"竖边拒绝=采样高度不足；top={top}，bottom={bottom}");
+            diagnostic?.Invoke($"Vertical edge rejection = insufficient sampling height; top={top}, bottom={bottom}");
             return Array.Empty<Rect>();
         }
         var runStart = -1;
@@ -152,7 +152,7 @@ public static class TrainingGuideEntryMaterialIconLocator
             }
         }
 
-        diagnostic?.Invoke($"竖边采样Y=[{top},{bottom})；偏移={offset}；对比阈值=10；命中比例>=0.7；边界X=[{string.Join(",", boundaries)}]；末尾未闭合边缘起点={runStart}；有效起点X< {70 * scale:F2}");
+        diagnostic?.Invoke($"竖边采样Y=[{top},{bottom});offset={offset}；对比阈值=10；命中比例>=0.7；边界X=[{string.Join(",", boundaries)}]；末尾未闭合边缘起点={runStart};Effective starting point X<{70 * scale:F2}");
         if (saveDiagnostic != null)
         {
             using var overlay = bgr.Clone();
@@ -161,8 +161,8 @@ public static class TrainingGuideEntryMaterialIconLocator
             saveDiagnostic(overlay, "vertical-boundaries");
         }
 
-        // 1080p 下图标约95px、间距约110px；所有位置仍需实际竖边确认。
-        // 优先寻找更长的一排，低难度允许仅有3/4项。
+        // Under 1080p, the icon is about 95px and the spacing is about 110px; all positions still need to be confirmed by the actual vertical edges.
+        // Prioritize finding longer rows, low difficulty allows only 3/4 items.
         foreach (var count in new[] { 7, 6, 5, 4, 3 })
         foreach (var start in boundaries.Where(x => x < 70 * scale))
         {
@@ -174,36 +174,36 @@ public static class TrainingGuideEntryMaterialIconLocator
                     .OrderBy(x => Math.Abs(x - expectedLeft)).Select(x => (int?)x).FirstOrDefault();
                 if (left == null)
                 {
-                    diagnostic?.Invoke($"竖边尝试数量={count}，起点={start}，位置={index + 1}；拒绝=缺少左边；预期X={expectedLeft:F2}±{5 * scale:F2}");
+                    diagnostic?.Invoke($"Number of vertical edge attempts ={count}, starting point ={start}, position ={index + 1};reject=missing left side;expectedX={expectedLeft:F2}±{5 * scale:F2}");
                     break;
                 }
                 var right = boundaries.Where(x => Math.Abs(x - (left.Value + 95 * scale)) <= 6 * scale)
                     .OrderBy(x => Math.Abs(x - (left.Value + 95 * scale))).Select(x => (int?)x).FirstOrDefault();
                 if (right == null)
                 {
-                    diagnostic?.Invoke($"竖边尝试数量={count}，起点={start}，位置={index + 1}；左边={left}；拒绝=缺少右边；预期X={left.Value + 95 * scale:F2}±{6 * scale:F2}");
+                    diagnostic?.Invoke($"Number of vertical edge attempts ={count}, starting point ={start}, position ={index + 1};left ={left};reject=missing right hand side;expected x={left.Value + 95 * scale:F2}±{6 * scale:F2}");
                     break;
                 }
                 var y = Math.Max(0, (int)Math.Round(4 * scale));
                 var height = (int)Math.Round(95 * scale);
                 if (y + height > strip.Height)
                 {
-                    diagnostic?.Invoke($"竖边拒绝=图标底部越界；y={y}，height={height}，区域高度={strip.Height}");
+                    diagnostic?.Invoke($"Vertical edge rejection = the bottom of the icon is out of bounds; y={y}, height={height}, area height={strip.Height}");
                     break;
                 }
                 icons.Add(new Rect(left.Value, y, right.Value - left.Value, height));
             }
             if (icons.Count != count) continue;
-            // 仍有下一项竖边时不能把定位失败当作该难度不展示。
+            // When there is still a vertical edge for the next item, the positioning failure cannot be regarded as that the difficulty is not displayed.
             if (boundaries.Any(x => Math.Abs(x - (start + count * 110.5 * scale)) <= 5 * scale))
             {
-                diagnostic?.Invoke($"竖边尝试数量={count}，起点={start}；拒绝=仍存在下一项边缘；下一项预期X={start + count * 110.5 * scale:F2}");
+                diagnostic?.Invoke($"Number of vertical edge attempts ={count}, starting point ={start};Rejection=next edge still exists;Next expected X={start + count * 110.5 * scale:F2}");
                 continue;
             }
-            diagnostic?.Invoke($"竖边定位成功；数量={icons.Count}；矩形=[{string.Join(" | ", icons)}]");
+            diagnostic?.Invoke($"Vertical edge positioning successful; quantity ={icons.Count}；矩形=[{string.Join(" | ", icons)}]");
             return icons;
         }
-        diagnostic?.Invoke("定位失败：轮廓和竖边均未产生有效图标行");
+        diagnostic?.Invoke("Positioning failed: neither outline nor vertical edge produced a valid icon row");
         return Array.Empty<Rect>();
     }
     private static double CenterX(Rect rect) => rect.X + rect.Width / 2d;

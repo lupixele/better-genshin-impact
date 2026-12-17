@@ -5,14 +5,14 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.Core.Input.Backends.Win32;
 
 /// <summary>
-/// 前台通道：包装 Simulation.SendInput（Fischless.WindowsInput）
+/// Front channel: wrapper Simulation.SendInput(Fischless.WindowsInput)
 /// </summary>
 internal sealed class SendInputChannel : InputChannelBase
 {
     private static InputSimulator Input => Simulation.SendInput;
 
-    // 扩展标志按真实键盘判断（见 ExtendedKeys）：左 Alt 等不带，避免被识别成右 Alt；方向键等带，避免被识别成小键盘按键。
-    // 不使用 Fischless 的自动判断，它把左 Alt 与泛指的 Alt / Ctrl 也算作扩展键
+    // The extended flags are judged according to the real keyboard (see ExtendedKeys): left Alt, etc. are not included to avoid being recognized as right Alt; arrow keys, etc. are included, to avoid being recognized as small keyboard keys.
+    // Fischless's automatic judgment is not used, it counts left Alt and generally Alt / Ctrl as extended keys.
     protected override void OnKeyDown(User32.VK key) => Input.Keyboard.KeyDown(ExtendedKeys.IsExtended(key), key);
 
     protected override void OnKeyUp(User32.VK key) => Input.Keyboard.KeyUp(ExtendedKeys.IsExtended(key), key);
@@ -72,12 +72,12 @@ internal sealed class SendInputChannel : InputChannelBase
     protected override void OnScroll(int clicks) => Input.Mouse.VerticalScroll(clicks);
 
     /// <summary>
-    /// 与原 Simulation.IsKeyDown 一致，查询系统的实际按键状态
+    /// Consistent with the original Simulation.IsKeyDown, query the actual key status of the system
     /// </summary>
     public override bool IsKeyDown(User32.VK key) => Simulation.IsKeyDown(key);
 
     /// <summary>
-    /// 按记录抬起，再用 Simulation.ReleaseAllKey 兜底（与原 Simulation.ReleaseAllKey 行为一致）
+    /// Press the record to lift, and then use Simulation.ReleaseAllKey to find out (consistent with the original Simulation.ReleaseAllKey behavior)
     /// </summary>
     public override void ReleaseAll()
     {

@@ -30,15 +30,15 @@ public class MapPuzzle
         var folder = @"E:\HuiTask\更好的原神\地图匹配\拼图结果\7.2";
         Directory.CreateDirectory(folder);
         
-        // 保存2048大图
+        // Save 2048 big picture
         var img2048 = Put(2048);
         Cv2.ImWrite(@$"{folder}\map_2048.png", img2048);
         
-        // 保存1024
+        // Save 1024
         var img1024 = Put(1024);
         Cv2.ImWrite(@$"{folder}\map_1024.png", img1024);
         
-        // 保存256
+        // Save 256
         var grayImage = new Mat();
         Cv2.CvtColor(img2048.Resize(new Size(img2048.Width / 8, img2048.Height / 8), 0, 0, InterpolationFlags.Cubic), grayImage, ColorConversionCodes.BGR2GRAY);
         Cv2.ImWrite(@$"{folder}\Teyvat_0_256.png", grayImage);
@@ -47,40 +47,40 @@ public class MapPuzzle
     
     public static Mat Put(int block = 2048)
     {
-        string folderPath = @"E:\HuiTask\更好的原神\地图匹配\地图块素材\UI_Map_最新"; // 图片文件夹路径
+        string folderPath = @"E:\HuiTask\更好的原神\地图匹配\地图块素材\UI_Map_最新"; // Picture folder path
         string pattern = @"UI_MapBack_([-+]?\d+)_([-+]?\d+)(.*)";
-        var images = Directory.GetFiles(folderPath, "*.png", SearchOption.TopDirectoryOnly); // 获取所有图片文件路径
+        var images = Directory.GetFiles(folderPath, "*.png", SearchOption.TopDirectoryOnly); // Get all image file paths
 
-        // 解析图片位置信息并存储到字典中
+        // Parse the image location information and store it in the dictionary
         var imageLocations = new Dictionary<(int row, int col), ImgInfo>();
         foreach (var imagePath in images)
         {
-            // 获取文件大小
+            // Get file size
             var fileInfo = new FileInfo(imagePath);
 
-            // 解析图片名称中的行列信息
+            // Parse the row and column information in the image name
             var name = Path.GetFileNameWithoutExtension(imagePath);
             var match = Regex.Match(name, pattern);
             int row, col;
             if (match.Success)
             {
-                // Debug.WriteLine($"已匹配 ({match.Groups[1].Value}, {match.Groups[2].Value}) {name}");
+                // Debug.WriteLine($"Matched ({match.Groups[1].Value}, {match.Groups[2].Value}) {name}");
                 row = int.Parse(match.Groups[1].Value);
                 col = int.Parse(match.Groups[2].Value);
             }
             else
             {
-                // Debug.WriteLine($"未匹配 {name}");
+                // Debug.WriteLine($"Not matched {name}");
                 continue;
             }
 
-            // 排除指定行列的图片
+            // Exclude images in specified rows and columns
             if ((row, col) == (4, 6) || (row, col) == (5, 6) || (row, col) == (5, 5) || (row, col) == (5, 2) || (row, col) == (5, 1) || (row, col) == (4, 1))
             {
                 continue;
             }
 
-            // 读取图片并计算hash值
+            // Read the image and calculate the hash value
             Mat img = Cv2.ImRead(imagePath);
             var hashBytes = Md5Service.ComputeHash(File.ReadAllBytes(imagePath));
             var hash = BitConverter.ToString(hashBytes).Replace("-", "").ToUpperInvariant();
@@ -91,17 +91,17 @@ public class MapPuzzle
                 continue;
             }
 
-            // 如果只要城市拼接，取消注释这段
+            // If you only want city splicing, uncomment this paragraph.
             // if (block == 2048 && img.Width != 2048)
             // {
-            //     Debug.WriteLine($"不是2048的不要 ({row}, {col}) {img.Width} {img.Height}  {name}");
+            //     Debug.WriteLine($"Not 2048 ({row}, {col}) {img.Width} {img.Height} {name}");
             //     continue;
             // }
 
-            // 如果当前位置已经有图片了，保留尺寸较大的图片
+            // If there is already a picture at the current location, keep the larger picture
             if (imageLocations.ContainsKey((row, col)))
             {
-                // 如果当前位置的图片已经被hash锁定，跳过
+                // If the image at the current location has been hash locked, skip
                 if (imageLocations[(row, col)].Locked)
                 {
                     Debug.WriteLine($"已锁定 ({row}, {col}) {name}");
@@ -126,21 +126,21 @@ public class MapPuzzle
         int minRow = imageLocations.Keys.Min(key => key.row);
         int minCol = imageLocations.Keys.Min(key => key.col);
 
-        // 确定大图的行数和列数
+        // Determine the number of rows and columns of the large graph
         int maxRow = imageLocations.Keys.Max(key => key.row);
         int maxCol = imageLocations.Keys.Max(key => key.col);
 
-        // 计算大图的总宽度和高度
+        // Calculate total width and height of large image
         var lenCol = maxCol - minCol;
         var lenRow = maxRow - minRow;
         Debug.WriteLine($"列数X: {lenCol+1}, 行数Y: {lenRow+1}");
         int totalWidth = (lenCol + 1) * block;
         int totalHeight = (lenRow + 1) * block;
 
-        // 创建空白大图
+        // Create a large blank image
         Mat largeImage = new Mat(totalHeight, totalWidth, MatType.CV_8UC3, new Scalar(0, 0, 0));
 
-        // 拼接图片
+        // Stitch pictures
         int[,] arr = new int[lenRow + 1, lenCol + 1];
         foreach (var location in imageLocations)
         {
@@ -150,23 +150,23 @@ public class MapPuzzle
 
             arr[row, col] = 1;
 
-            // 计算当前图片在大图中的左上角位置
-            int x = (lenCol - col) * block; // 顺序倒过来了，屮
-            int y = (lenRow - row) * block; // 顺序倒过来了，屮
+            // Calculate the position of the upper left corner of the current image in the large image
+            int x = (lenCol - col) * block; // The order is reversed, palace
+            int y = (lenRow - row) * block; // The order is reversed, palace
 
-            // 将图片粘贴到大图上
+            // Paste image onto larger image
             if (img.Width != block || img.Height != block)
             {
                 img = img.Resize(new Size(block, block), 0, 0, InterpolationFlags.Nearest);
             }
 
-            // 添加位置标识
+            // Add location identifier
             // img.PutText($"{location.Key.row} , {location.Key.col}", new Point(50, 50), HersheyFonts.HersheyComplex, 2, Scalar.Red, 2, LineTypes.Link8);
 
             img.CopyTo(new Mat(largeImage, new Rect(x, y, img.Width, img.Height)));
         }
 
-        // 康康二维数组的拼接结果
+        // The splicing result of Kangkang two-dimensional array
         for (int i = 0; i < arr.GetLength(0); i++)
         {
             for (int j = 0; j < arr.GetLength(1); j++)
@@ -177,13 +177,13 @@ public class MapPuzzle
             Debug.WriteLine("");
         }
 
-        // 地图图片块
-        // SaveImagesAs1024X1024(arr, imageLocations, @"E:\HuiTask\更好的原神\地图匹配\有用的素材\5.0\地图块", minRow, minCol);
+        // map image tiles
+        // SaveImagesAs1024X1024(arr, imageLocations, @"E:\HuiTask\Better Genshin Impact\Map Match\Useful Materials\5.0\Map Tiles", minRow, minCol);
 
 
-        // Cv2.ImWrite(@"E:\HuiTask\更好的原神\地图匹配\combined_image_small.png", largeImage.Resize(new Size(1400, 1300), 0, 0, InterpolationFlags.Cubic));
+        // Cv2.ImWrite(@"E:\HuiTask\Better Genshin Impact\Map Match\combined_image_small.png", largeImage.Resize(new Size(1400, 1300), 0, 0, InterpolationFlags.Cubic));
 
-        // 释放资源
+        // Release resources
         return largeImage;
     }
 
@@ -224,7 +224,7 @@ public class MapPuzzle
         public string Name { get; set; }
 
         /// <summary>
-        /// 文件大小
+        /// file size
         /// </summary>
         public long FileLength { get; set; }
 

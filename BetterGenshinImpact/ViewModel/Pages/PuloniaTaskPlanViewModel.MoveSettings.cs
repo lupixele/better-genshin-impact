@@ -7,35 +7,35 @@ using CommunityToolkit.Mvvm.Input;
 namespace BetterGenshinImpact.ViewModel.Pages;
 
 /// <summary>
-/// 拖动移动后的共享设置提示：子树换了上层后若有任务的有效设置改变，显示非模态提示，
-/// 用户可查看明细、保留原值（写到被移动的子树根上）或忽略（接受新位置的继承）。
+/// Shared settings prompt after dragging and moving: If the effective settings of the task are changed after the subtree is moved to the upper level, a non-modal prompt is displayed.
+/// The user can view the details, retain the original value (write to the root of the moved subtree), or ignore it (accept inheritance at the new location).
 /// </summary>
 public partial class PuloniaTaskPlanViewModel
 {
-    /// <summary>明细最多显示的行数，避免大子树移动时提示过长。</summary>
+    /// <summary>The maximum number of rows to display in details, to avoid too long prompts when moving large subtrees. </summary>
     private const int MaxMoveSettingsDetailLines = 30;
 
-    /// <summary>最近一次移动造成的设置变化；为空表示没有待处理的提示。</summary>
+    /// <summary>Setting changes caused by the latest move; empty means there are no pending prompts. </summary>
     private PuloniaMovedSettingsChange? _pendingMoveSettingsChange;
 
-    /// <summary>是否显示移动后的设置变化提示。</summary>
+    /// <summary>Whether to display the setting change prompt after moving. </summary>
     [ObservableProperty]
     private bool _hasMoveSettingsNotice;
 
-    /// <summary>提示正文，例如“移动后 3 个任务的 2 项设置已改变”。</summary>
+    /// <summary>Prompt text, such as "2 settings of 3 tasks have changed after moving". </summary>
     [ObservableProperty]
     private string _moveSettingsNoticeText = string.Empty;
 
-    /// <summary>变化明细，每行一个任务的一项设置。</summary>
+    /// <summary>Change details, one setting per task per line. </summary>
     [ObservableProperty]
     private string _moveSettingsNoticeDetails = string.Empty;
 
-    /// <summary>明细是否展开。</summary>
+    /// <summary> Whether the details are expanded. </summary>
     [ObservableProperty]
     private bool _isMoveSettingsDetailsVisible;
 
     /// <summary>
-    /// 显示移动造成的设置变化；为空时关闭提示。
+    /// Shows settings changes caused by movement; closes the prompt when empty.
     /// </summary>
     private void ShowMoveSettingsNotice(PuloniaMovedSettingsChange? change)
     {
@@ -49,20 +49,20 @@ public partial class PuloniaTaskPlanViewModel
             return;
         }
 
-        MoveSettingsNoticeText = $"移动“{change.Node.Name}”后，{change.ChangedTaskCount} 个任务的 {change.ChangedKeys.Count} 项设置已改变。";
+        MoveSettingsNoticeText = $"After moving '{change.Node.Name}', {change.ChangedKeys.Count} settings of {change.ChangedTaskCount} tasks have been changed.";
         var lines = change.Details.Take(MaxMoveSettingsDetailLines).ToList();
         if (change.Details.Count > MaxMoveSettingsDetailLines)
-            lines.Add($"… 另有 {change.Details.Count - MaxMoveSettingsDetailLines} 项变化");
+            lines.Add($"…and {change.Details.Count - MaxMoveSettingsDetailLines} changes");
         MoveSettingsNoticeDetails = string.Join(Environment.NewLine, lines);
         HasMoveSettingsNotice = true;
     }
 
-    /// <summary>展开或收起变化明细。</summary>
+    /// <summary>Expand or collapse the change details. </summary>
     [RelayCommand]
     private void ToggleMoveSettingsDetails() => IsMoveSettingsDetailsVisible = !IsMoveSettingsDetailsVisible;
 
     /// <summary>
-    /// 保留移动前的有效设置：写到被移动的子树根上，与移动合为一步撤销；移动后已有其他编辑时不再写入。
+    /// Retain the effective settings before the move: write to the root of the moved subtree, and undo it in one step with the move; no longer write if there are other edits after the move.
     /// </summary>
     [RelayCommand]
     private void KeepMovedSettings()
@@ -71,15 +71,15 @@ public partial class PuloniaTaskPlanViewModel
             return;
         var document = change.Node.Document;
         if (!document.CanKeepMovedSettings(change))
-            StatusMessage = "移动之后已有其他编辑，无法再保留原值；可以撤销后重新移动。";
+            StatusMessage = "If there have been other edits after the move, the original value cannot be retained; it can be undone and moved again.";
         else if (document.KeepMovedSettings(change))
-            StatusMessage = $"已在“{change.Node.Name}”上保留移动前的 {change.ChangedKeys.Count} 项设置。";
+            StatusMessage = $"Pre-move {change.ChangedKeys.Count} settings have been retained on '{change.Node.Name}'.";
         else
-            StatusMessage = "移动前的设置已由子树内部提供，无需写入。";
+            StatusMessage = "The settings before the move are already provided internally by the subtree and do not need to be written.";
         ShowMoveSettingsNotice(null);
     }
 
-    /// <summary>忽略提示，接受新位置的继承。</summary>
+    /// <summary>Ignore the prompt and accept inheritance at the new location. </summary>
     [RelayCommand]
     private void DismissMoveSettingsNotice() => ShowMoveSettingsNotice(null);
 }

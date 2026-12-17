@@ -8,30 +8,30 @@ using System.Globalization;
 namespace BetterGenshinImpact.GameTask.AutoFishing
 {
     /// <summary>
-    /// 自动钓鱼任务参数
+    /// Automatic fishing task parameters
     /// </summary>
     public class AutoFishingTaskParam : BaseTaskParam
     {
         /// <summary>
-        /// 配置根。参数类由脚本和界面直接构建，没有创建方可以传参，暂时读配置根（见 task-context-removal.md 第 5 节）
+        /// Configure root. The parameter class is directly constructed by scripts and interfaces. No creator can pass parameters and temporarily read the configuration root (see section 5 of task-context-removal.md)
         /// </summary>
         private static AllConfig Config => ConfigService.Config!;
 
         /// <summary>
-        /// 使用默认值创建参数（与 <see cref="AutoFishingConfig"/> 的默认值一致），供 JSON 反序列化和默认参数使用
+        /// Create parameters with default values ​​(consistent with the default value of <see cref="AutoFishingConfig"/>) for use by JSON deserialization and default parameters
         /// </summary>
         public AutoFishingTaskParam() : base(null)
         {
         }
 
         /// <summary>
-        /// 使用指定值创建参数
+        /// Create parameter with specified value
         /// </summary>
-        /// <param name="wholeProcessTimeoutSeconds">整个任务超时时间（秒）</param>
-        /// <param name="throwRodTimeOutTimeoutSeconds">抛竿后未上钩的超时时间（秒）</param>
-        /// <param name="fishingTimePolicy">昼夜策略</param>
-        /// <param name="saveScreenshotOnKeyTick">是否保存关键帧截图</param>
-        /// <param name="cultureInfo">游戏语言，为 null 时读取配置</param>
+        /// <param name="wholeProcessTimeoutSeconds">Entire task timeout (seconds) </param>
+        /// <param name="throwRodTimeOutTimeoutSeconds">Timeout time (seconds) after throwing the rod without taking the bait </param>
+        /// <param name="fishingTimePolicy">Day and Night Strategy</param>
+        /// <param name="saveScreenshotOnKeyTick">Whether to save keyframe screenshots</param>
+        /// <param name="cultureInfo">Game language, when null, read the configuration </param>
         public AutoFishingTaskParam(int wholeProcessTimeoutSeconds, int throwRodTimeOutTimeoutSeconds, FishingTimePolicy fishingTimePolicy, bool saveScreenshotOnKeyTick, CultureInfo? cultureInfo) : base(cultureInfo)
         {
             WholeProcessTimeoutSeconds = wholeProcessTimeoutSeconds;
@@ -41,27 +41,27 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         }
 
         /// <summary>
-        /// 整个任务超时时间（秒），默认 300
+        /// The entire task timeout (seconds), default 300
         /// </summary>
         public int WholeProcessTimeoutSeconds { get; set; } = 300;
 
         /// <summary>
-        /// 抛竿后未上钩的超时时间（秒），默认 15
+        /// Timeout (seconds) for not taking the bait after throwing the rod, default 15
         /// </summary>
         public int ThrowRodTimeOutTimeoutSeconds { get; set; } = 15;
 
         /// <summary>
-        /// 昼夜策略：钓全天的鱼、只钓白天或夜晚的鱼、不调整时间，默认全天
+        /// Day and night strategy: catch fish all day, only catch fish during the day or night, do not adjust the time, default all day
         /// </summary>
         public FishingTimePolicy FishingTimePolicy { get; set; } = FishingTimePolicy.All;
 
         /// <summary>
-        /// 是否保存关键帧与出错截图，默认不保存
+        /// Whether to save keyframes and error screenshots, not saved by default
         /// </summary>
         public bool SaveScreenshotOnKeyTick { get; set; }
 
         /// <summary>
-        /// 从JS请求参数构建任务参数
+        /// Build task parameters from JS request parameters
         /// </summary>
         /// <param name="config"></param>
         /// <returns></returns>
@@ -84,7 +84,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         }
 
         /// <summary>
-        /// 从配置文件构建任务参数
+        /// Build task parameters from configuration file
         /// </summary>
         /// <param name="config"></param>
         /// <param name="saveScreenshotOnKeyTick"></param>

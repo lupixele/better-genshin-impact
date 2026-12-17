@@ -3,23 +3,23 @@ using System.Collections.Generic;
 
 namespace BetterGenshinImpact.GameTask.AutoFight.Strategy;
 
-/// <summary>策略目录树中的不可变文件或文件夹节点。</summary>
+/// <summary>An immutable file or folder node in the policy directory tree. </summary>
 public sealed class CombatStrategyNode
 {
-    /// <summary>文件夹名或不含扩展名的策略名。</summary>
+    /// <summary>Folder name or policy name without extension. </summary>
     public required string Name { get; init; }
-    /// <summary>相对所属根目录的路径。</summary>
+    /// <summary>The path relative to the root directory. </summary>
     public required string RelativePath { get; init; }
-    /// <summary>是否为文件夹。</summary>
+    /// <summary>Whether it is a folder. </summary>
     public bool IsFolder { get; init; }
-    /// <summary>文件的策略引用，文件夹为 null。</summary>
+    /// <summary>Policy reference for files, null for folders. </summary>
     public CombatStrategyRef? Strategy { get; init; }
-    /// <summary>创建时间，用于录制的默认排序。</summary>
+    /// <summary>Creation time, used for the default ordering of recordings. </summary>
     public DateTime CreationTimeUtc { get; init; }
-    /// <summary>修改时间，用于排序及元数据缓存失效。</summary>
+    /// <summary>Modification time, used for sorting and metadata cache invalidation. </summary>
     public DateTime LastWriteTimeUtc { get; init; }
-    /// <summary>子节点，文件夹在前；文件为空列表。</summary>
+    /// <summary>Child node, folder first; file is an empty list. </summary>
     public IReadOnlyList<CombatStrategyNode> Children { get; init; } = [];
-    /// <summary>子树内策略文件数量，文件为 1。</summary>
+    /// <summary>The number of policy files in the subtree, the file is 1. </summary>
     public int FileCount { get; init; }
 }

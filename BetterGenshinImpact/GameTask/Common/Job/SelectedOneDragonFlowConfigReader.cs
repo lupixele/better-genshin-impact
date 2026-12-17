@@ -5,28 +5,28 @@ using Newtonsoft.Json;
 namespace BetterGenshinImpact.GameTask.Common.Job;
 
 /// <summary>
-/// 读取 User\OneDragon 目录下当前选中的一条龙配置。
-/// 仅供参数类的 FromSelectedOneDragonConfig 使用，让 JS 等旧入口保持“读取当前一条龙配置”的原有行为。
+/// Read the currently selected one-stop configuration in the User\OneDragon directory.
+/// Only used by FromSelectedOneDragonConfig of the parameter class, allowing old entries such as JS to maintain the original behavior of "reading the current one-stop configuration".
 /// </summary>
 internal static class SelectedOneDragonFlowConfigReader
 {
     /// <summary>
-    /// 一条龙配置文件所在目录。
+    /// The directory where the one-stop configuration file is located.
     /// </summary>
     private static readonly string OneDragonFlowConfigFolder = Global.Absolute(@"User\OneDragon");
 
     /// <summary>
-    /// 按原逻辑读取当前选中的一条龙配置：
-    /// 名称与 <see cref="AllConfig.SelectedOneDragonFlowConfigName"/> 相同的配置优先；
-    /// 找不到时使用第一个配置；目录中没有任何配置时返回默认配置。
+    /// Read the currently selected one-stop configuration according to the original logic:
+    /// Configurations with the same name as <see cref="AllConfig.SelectedOneDragonFlowConfigName"/> take precedence;
+    /// If not found, the first configuration is used; if there is no configuration in the directory, the default configuration is returned.
     /// </summary>
-    /// <param name="config">配置根，提供当前选中的一条龙配置名</param>
-    /// <returns>当前选中的一条龙配置，不会为 null</returns>
+    /// <param name="config">Configuration root, providing the currently selected one-stop configuration name </param>
+    /// <returns>The currently selected one-stop configuration will not be null</returns>
     public static OneDragonFlowConfig Read(AllConfig config)
     {
         Directory.CreateDirectory(OneDragonFlowConfigFolder);
 
-        // 读取文件夹内所有 json 配置，记录第一个可用配置和名称匹配的配置（与原逻辑一致，多个同名时取最后一个）
+        // Read all json configurations in the folder and record the first available configuration and the configuration with matching name (consistent with the original logic, if there are multiple with the same name, the last one is taken)
         var configFiles = Directory.GetFiles(OneDragonFlowConfigFolder, "*.json");
         OneDragonFlowConfig? first = null;
         OneDragonFlowConfig? selected = null;
@@ -46,10 +46,10 @@ internal static class SelectedOneDragonFlowConfigReader
             }
         }
 
-        // 找不到选中配置时退回第一个配置，再退回默认配置
+        // If the selected configuration cannot be found, return to the first configuration and then return to the default configuration.
         return selected ?? first ?? new OneDragonFlowConfig
         {
-            Name = "默认配置"
+            Name = "Default configuration"
         };
     }
 }

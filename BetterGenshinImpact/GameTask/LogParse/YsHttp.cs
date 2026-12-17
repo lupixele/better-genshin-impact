@@ -118,7 +118,7 @@ namespace BetterGenshinImpact.GameTask.LogParse
             return result;
         }
 
-        // 游戏接口客户端，跟随网络与代理设置
+        // Game interface client, follow network and proxy settings
         protected readonly HttpClient _httpClient = App.GetService<IHttpClientFactory>()!.CreateClient(HttpClientNames.GameApi);
 
         protected virtual async Task<ApiResponse<T>> CommonSendAsync<T>(HttpRequestMessage request,
@@ -137,22 +137,22 @@ namespace BetterGenshinImpact.GameTask.LogParse
             });
             if (apiResponse is null)
             {
-                throw new InvalidOperationException("米游社接口返回无法解析");
+                throw new InvalidOperationException("Miyoushe interface return cannot be parsed");
             }
 
             if (IsLoginFailure(apiResponse.Retcode, apiResponse.Message))
             {
-                throw new NoLoginException(string.IsNullOrWhiteSpace(apiResponse.Message) ? "未登录" : apiResponse.Message);
+                throw new NoLoginException(string.IsNullOrWhiteSpace(apiResponse.Message) ? "Not logged in" : apiResponse.Message);
             }
 
             if (apiResponse.Retcode != 0)
             {
-                throw new InvalidOperationException($"米游社接口错误 retcode={apiResponse.Retcode}：{apiResponse.Message}");
+                throw new InvalidOperationException($"Miyoushe interface error retcode={apiResponse.Retcode}：{apiResponse.Message}");
             }
 
             if (apiResponse.Data is null)
             {
-                throw new InvalidOperationException($"米游社接口返回 data 为空：{apiResponse.Message}");
+                throw new InvalidOperationException($"The data returned by the Miyoushe interface is empty: {apiResponse.Message}");
             }
 
             return apiResponse;
@@ -170,11 +170,11 @@ namespace BetterGenshinImpact.GameTask.LogParse
                 return false;
             }
 
-            return message.Contains("未登录") || message.Contains("登录失效") || message.Contains("登录已失效");
+            return message.Contains("Not logged in") || message.Contains("Login invalid") || message.Contains("Login has expired");
         }
 
         /// <summary>
-        /// 获取原神账号信息
+        /// Get Genshin Impact account information
         /// </summary>
         /// <param name="cookie"></param>
         /// <param name="cancellationToken"></param>
@@ -201,10 +201,10 @@ namespace BetterGenshinImpact.GameTask.LogParse
         }
 
         /// <summary>
-        /// 旅行札记总览
+        /// Overview of travel notes
         /// </summary>
         /// <param name="role"></param>
-        /// <param name="month">0 当前月</param>
+        /// <param name="month">0 Current month </param>
         /// <param name="cancellationToken"></param>
         /// <returns></returns>
         public async Task<ApiResponse<ActionItem>> GetTravelsDiarySummaryAsync(GameInfo role, string cookie,
@@ -220,15 +220,15 @@ namespace BetterGenshinImpact.GameTask.LogParse
         }
 
         /// <summary>
-        /// 旅行札记收入详情
+        /// Travel Notes Income Details
         /// </summary>
         /// <param name="role"></param>
         /// <param name="month"></param>
-        /// <param name="type">1原石，2摩拉</param>
-        /// <param name="page">从1开始</param>
-        /// <param name="limit">最大100</param>
+        /// <param name="type">1 rough stone, 2 mola</param>
+        /// <param name="page">Start from 1</param>
+        /// <param name="limit">Maximum 100</param>
         /// <param name="cancellationToken"></param>
-        /// <returns>返回一页收入记录</returns>
+        /// <returns>Return to one page of income records</returns>
         public async Task<ApiResponse<ActionItem>> GetTravelsDiaryDetailByPageAsync(GameInfo role, string cookie,
             int month, int type, int page, int limit = 100, CancellationToken cancellationToken = default)
         {
@@ -248,14 +248,14 @@ namespace BetterGenshinImpact.GameTask.LogParse
 
 
         /// <summary>
-        /// 旅行札记收入详情
+        /// Travel Notes Income Details
         /// </summary>
         /// <param name="role"></param>
         /// <param name="month"></param>
-        /// <param name="type">1原石，2摩拉</param>
-        /// <param name="limit">最大100</param>
+        /// <param name="type">1 rough stone, 2 mola</param>
+        /// <param name="limit">Maximum 100</param>
         /// <param name="cancellationToken"></param>
-        /// <returns>返回该月所有收入记录</returns>
+        /// <returns> Returns all income records for this month </returns>
         public async Task<ApiResponse<ActionItem>> GetTravelsDiaryDetailAsync(GameInfo role, string cookie, int month,
             int type, int limit = 100, CancellationToken cancellationToken = default, ActionItem lastActionItem = null)
         {

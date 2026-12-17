@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.Core.Input;
+using BetterGenshinImpact.Core.Input;
 using System;
 using BetterGenshinImpact.Core.Simulator.Extensions;
 using Microsoft.Extensions.Logging;
@@ -13,20 +13,20 @@ using BetterGenshinImpact.GameTask.Runtime;
 namespace BetterGenshinImpact.GameTask.AutoPathing.Handler;
 
 /// <summary>
-/// 触发普通攻击
+/// Trigger normal attack
 /// </summary>
-/// <param name="runtime">本次运行使用的运行环境</param>
+/// <param name="runtime">The operating environment used for this operation</param>
 [Obsolete]
 public class NormalAttackHandler(GameRuntime runtime) : IActionHandler
 {
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime = runtime;
 
     public async Task RunAsync(CancellationToken ct, WaypointForTrack? waypointForTrack = null, object? config = null)
     {
-        Logger.LogInformation("执行 {Text}", "普通攻击");
+        Logger.LogInformation("Execute {Text}", "Normal Attack");
         InputHub.Foreground.SimulateAction(GIActions.NormalAttack);
         await _runtime.Delay(1000, ct);
     }

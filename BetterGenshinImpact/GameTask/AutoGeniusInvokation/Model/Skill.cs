@@ -1,31 +1,31 @@
-﻿namespace BetterGenshinImpact.GameTask.AutoGeniusInvokation.Model;
+namespace BetterGenshinImpact.GameTask.AutoGeniusInvokation.Model;
 
 public class Skill
 {
     /// <summary>
-    /// 1-4 和数组下标一致，游戏中是从右往左开始数的！
+    /// 1-4 is consistent with the array subscript. In the game, counting starts from right to left!
     /// </summary>
     public short Index { get; set; }
 
     /// <summary>
-    /// 中文名
+    /// Chinese name
     /// </summary>
     public string Name { get; set; } = string.Empty;
 
     public ElementalType Type { get; set; }
 
     /// <summary>
-    /// 消耗指定元素骰子数量
+    /// Consume the specified number of elemental dice
     /// </summary>
     public int SpecificElementCost { get; set; }
 
     /// <summary>
-    /// 消耗杂色骰子数量
+    /// The number of colored dice consumed
     /// </summary>
     public int AnyElementCost { get; set; } = 0;
 
     /// <summary>
-    /// 消耗指定元素骰子数量 + 消耗杂色骰子数量 = 消耗总骰子数量
+    /// The number of specified element dice consumed + the number of mixed-color dice consumed = the total number of dice consumed
     /// </summary>
     public int AllCost { get; set; }
 }

@@ -1,11 +1,11 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.ObjectModel;
 
 namespace BetterGenshinImpact.Model;
 
 public partial class FileTreeNode<T> : ObservableObject
 {
-    // 统一展示的属性
+    // Uniformly displayed attributes
     [ObservableProperty]
     private string? _name;
 
@@ -19,34 +19,34 @@ public partial class FileTreeNode<T> : ObservableObject
     private bool _isExpanded = false;
 
     /// <summary>
-    /// 界面上显示是文件夹
+    /// The interface shows a folder
     /// </summary>
     [ObservableProperty]
     private bool _isDirectory;
 
     /// <summary>
-    /// 文件名
+    /// file name
     /// </summary>
     [ObservableProperty]
     private string? _fileName;
 
     /// <summary>
-    /// 完整路径
+    /// full path
     /// </summary>
     [ObservableProperty]
     private string? _filePath;
 
     /// <summary>
-    /// 展示图标路径
+    /// Display icon path
     /// </summary>
     [ObservableProperty]
     private string? _iconFilePath;
 
-    // 节点的值
+    // node value
     [ObservableProperty]
     private T? _value;
 
-    // 子节点列表
+    // List of child nodes
     [ObservableProperty]
     private ObservableCollection<FileTreeNode<T>> _children = [];
 

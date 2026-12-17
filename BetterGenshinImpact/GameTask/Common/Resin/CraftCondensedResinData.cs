@@ -1,8 +1,8 @@
 namespace BetterGenshinImpact.GameTask.Common.Resin;
 
-/// <summary>合成浓缩树脂的结果数据。</summary>
+/// <summary>Result data for synthetic concentrated resin. </summary>
 public sealed class CraftCondensedResinData
 {
-    /// <summary>合成份数；按默认数量合成且无法识别数量时为 null。</summary>
+    /// <summary>The number of synthesis copies; it is null when it is synthesized according to the default quantity and the quantity cannot be recognized. </summary>
     public int? CraftedCount { get; set; }
 }

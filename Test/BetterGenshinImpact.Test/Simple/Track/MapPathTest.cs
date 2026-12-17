@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.Core.Config;
+using BetterGenshinImpact.Core.Config;
 using BetterGenshinImpact.Core.Recognition.OpenCv;
 using BetterGenshinImpact.GameTask.AutoTrackPath.Model;
 using BetterGenshinImpact.GameTask.Common.Element.Assets;
@@ -19,9 +19,9 @@ internal class MapPathTest
         // var points = way.WayPointList.Select(giPathPoint => giPathPoint.MatchRect.GetCenterPoint()).ToList();
         //
         // var pointsRect = Cv2.BoundingRect(points);
-        // var allMap = new Mat(@"E:\HuiTask\更好的原神\地图匹配\有用的素材\mainMap2048Block.png");
+        // var allMap = new Mat(@"E:\HuiTask\Better Genshin Impact\Map Matching\Useful Materials\mainMap2048Block.png");
         //
-        // // 按顺序连线，每个点都画圈
+        // // Connect lines in order and draw a circle for each point
         // for (var i = 0; i < points.Count - 1; i++)
         // {
         //     Cv2.Line(allMap, points[i], points[i + 1], Scalar.Red, 1);

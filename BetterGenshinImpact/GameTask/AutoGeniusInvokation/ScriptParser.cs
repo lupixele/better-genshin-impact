@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.Core.Config;
+using BetterGenshinImpact.Core.Config;
 using BetterGenshinImpact.GameTask.AutoFight.Config;
 using BetterGenshinImpact.GameTask.AutoGeniusInvokation.Config;
 using BetterGenshinImpact.GameTask.AutoGeniusInvokation.Model;
@@ -18,12 +18,12 @@ public class ScriptParser
     private static readonly ILogger<ScriptParser> MyLogger = App.GetLogger<ScriptParser>();
 
     /// <summary>
-    /// 解析策略文本，生成绑定到本次运行的对局
+    /// Parse the strategy text and generate a game bound to this run
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
-    /// <param name="config">配置根</param>
-    /// <param name="control">本次运行的游戏操控对象</param>
-    /// <param name="script">策略文本</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
+    /// <param name="config">Configure root </param>
+    /// <param name="control">The game controlled object in this run</param>
+    /// <param name="script">Strategy text</param>
     public static Duel Parse(GameRuntime runtime, AllConfig config, GeniusInvokationControl control, string script)
     {
         var lines = script.Split(["\r\n", "\r", "\n"], StringSplitOptions.None);
@@ -38,12 +38,12 @@ public class ScriptParser
     }
 
     /// <summary>
-    /// 解析已按行拆分的策略文本，生成绑定到本次运行的对局
+    /// Parse the strategy text that has been split by lines and generate the games bound to this run
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
-    /// <param name="config">配置根</param>
-    /// <param name="control">本次运行的游戏操控对象</param>
-    /// <param name="lines">策略文本的各行</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
+    /// <param name="config">Configure root </param>
+    /// <param name="control">The game controlled object in this run</param>
+    /// <param name="lines">Each line of policy text</param>
     public static Duel Parse(GameRuntime runtime, AllConfig config, GeniusInvokationControl control, List<string> lines)
     {
         Duel duel = new(runtime, config, control);
@@ -66,18 +66,18 @@ public class ScriptParser
                     continue;
                 }
 
-                if (stage == "角色定义:")
+                if (stage == "Role definition:")
                 {
                     var character = ParseCharacter(line);
                     duel.Characters[character.Index] = character;
                 }
-                else if (stage == "策略定义:")
+                else if (stage == "Strategy definition:")
                 {
-                    MyAssert(duel.Characters[3] != null, "角色未定义");
+                    MyAssert(duel.Characters[3] != null, "role undefined");
 
                     string[] actionParts = line.Split(" ", StringSplitOptions.RemoveEmptyEntries);
-                    MyAssert(actionParts.Length >= 3 && actionParts.Length <= 4, "策略中的行动命令解析错误");
-                    MyAssert(actionParts[1] == "使用", "策略中的行动命令解析错误");
+                    MyAssert(actionParts.Length >= 3 && actionParts.Length <= 4, "Action command parsing error in strategy");
+                    MyAssert(actionParts[1] == "use", "Action command parsing error in strategy");
 
                     var actionCommand = new ActionCommand();
                     var action = actionParts[1].ChineseToActionEnum();
@@ -94,45 +94,45 @@ public class ScriptParser
                         }
                     }
 
-                    MyAssert(j <= 3, "策略中的行动命令解析错误：角色名称无法从角色定义中匹配到");
+                    MyAssert(j <= 3, "Action command parsing error in strategy: role name cannot be matched from role definition");
 
                     int skillNum = int.Parse(RegexHelper.ExcludeNumberRegex().Replace(actionParts[2], ""));
-                    MyAssert(skillNum < 5, "策略中的行动命令解析错误：技能编号错误");
+                    MyAssert(skillNum < 5, "Action command parsing error in strategy: Wrong skill number");
                     actionCommand.TargetIndex = skillNum;
                     
-                    // 解析骰子增减
+                    // Analyze the increase and decrease of dice
                     actionCommand.DiceDelta = 0;
                     if (actionParts.Length >= 4)
                     {
-                        if (actionParts[3].StartsWith("骰子增加"))
+                        if (actionParts[3].StartsWith("Dice increase"))
                         {
                             int delta = int.Parse(RegexHelper.ExcludeNumberRegex().Replace(actionParts[3], ""));
                             actionCommand.DiceDelta = delta;
                         }
-                        else if (actionParts[3].StartsWith("骰子减少"))
+                        else if (actionParts[3].StartsWith("Dice decrease"))
                         {
                             int delta = int.Parse(RegexHelper.ExcludeNumberRegex().Replace(actionParts[3], ""));
                             actionCommand.DiceDelta = -delta;
                         }
                         else
                         {
-                            MyAssert(false, $"策略中的行动命令解析错误：骰子增减参数格式不正确（应为 骰子增加N 或 骰子减少N ），实际：{actionParts[3]}");
+                            MyAssert(false, $"Action command parsing error in strategy: The dice increase and decrease parameter format is incorrect (should be dice increase N or dice decrease N), actual:{actionParts[3]}");
                         }
                     }
                     duel.ActionCommandQueue.Add(actionCommand);
                 }
                 else
                 {
-                    throw new System.Exception($"未知的定义字段：{stage}");
+                    throw new System.Exception($"Unknown defined field: {stage}");
                 }
             }
 
-            MyAssert(duel.Characters[3] != null, "角色未定义，请确认策略文本格式是否为UTF-8");
+            MyAssert(duel.Characters[3] != null, "The role is not defined, please confirm whether the policy text format is UTF-8");
         }
         catch (System.Exception ex)
         {
-            MyLogger.LogError($"解析脚本错误，行号：{i + 1}，错误信息：{ex}");
-            ThemedMessageBox.Error($"解析脚本错误，行号：{i + 1}，错误信息：{ex}", "策略解析失败");
+            MyLogger.LogError($"Parsing script error, line number:{i + 1},error message:{ex}");
+            ThemedMessageBox.Error($"Parsing script error, line number:{i + 1},error message:{ex}", "Policy parsing failed");
             return default!;
         }
 
@@ -140,10 +140,10 @@ public class ScriptParser
     }
 
     /// <summary>
-    /// 解析示例
-    /// 角色1=刻晴|雷{技能3消耗=1雷骰子+2任意,技能2消耗=3雷骰子,技能1消耗=4雷骰子}
-    /// 角色2=雷神|雷{技能3消耗=1雷骰子+2任意,技能2消耗=3雷骰子,技能1消耗=4雷骰子}
-    /// 角色3=甘雨|冰{技能4消耗=1冰骰子+2任意,技能3消耗=1冰骰子,技能2消耗=5冰骰子,技能1消耗=3冰骰子}
+    /// Parsing example
+    /// Character 1=Keqing|Lei{技能3消耗=1雷骰子+2任意,技能2消耗=3雷骰子,技能1消耗=4雷骰子}
+    /// Character 2=Thor|Thunder{技能3消耗=1雷骰子+2任意,技能2消耗=3雷骰子,技能1消耗=4雷骰子}
+    /// Character 3=Gan Yu|Bing{技能4消耗=1冰骰子+2任意,技能3消耗=1冰骰子,技能2消耗=5冰骰子,技能1消耗=3冰骰子}
     /// </summary>
     /// <param name="line"></param>
     /// <returns></returns>
@@ -155,7 +155,7 @@ public class ScriptParser
 
         var parts = characterAndSkill[0].Split('=');
         character.Index = int.Parse(RegexHelper.ExcludeNumberRegex().Replace(parts[0].Trim(), ""));
-        MyAssert(character.Index >= 1 && character.Index <= 3, "角色序号必须在1-3之间");
+        MyAssert(character.Index >= 1 && character.Index <= 3, "The character number must be between 1-3");
 
         if (parts[1].Contains('|'))
         {
@@ -163,7 +163,7 @@ public class ScriptParser
             character.Name = nameAndElement[0];
             character.Element = nameAndElement[1][..1].ChineseToElementalType();
 
-            // 技能
+            // Skill
             string skillStr = characterAndSkill[1].Replace("}", "");
             var skillParts = skillStr.Split(',');
             var skills = new Skill[skillParts.Length + 1];
@@ -177,7 +177,7 @@ public class ScriptParser
         }
         else
         {
-            // 没有配置直接使用默认配置
+            // If there is no configuration, use the default configuration directly.
             character.Name = parts[1];
             var standardName = DefaultTcgConfig.CharacterCardMap.Keys.FirstOrDefault(x => x.Equals(character.Name));
             if (string.IsNullOrEmpty(standardName))
@@ -191,7 +191,7 @@ public class ScriptParser
             }
             else
             {
-                throw new System.Exception($"角色【{standardName}】暂无默认卡牌定义配置，请自行进行角色定义");
+                throw new System.Exception($"Role [{standardName}] currently has no default card definition configuration. Please define the role yourself.");
             }
         }
 
@@ -199,9 +199,9 @@ public class ScriptParser
     }
 
     /// <summary>
-    /// 技能3消耗=1雷骰子+2任意
-    /// 技能2消耗=3雷骰子
-    /// 技能1消耗=4雷骰子
+    /// Skill 3 consumption = 1 thunder dice + 2 any
+    /// Skill 2 consumption = 3 thunder dice
+    /// Skill 1 consumption = 4 thunder dice
     /// </summary>
     /// <param name="oneSkillStr"></param>
     /// <returns></returns>
@@ -210,12 +210,12 @@ public class ScriptParser
         var skill = new Skill();
         var parts = oneSkillStr.Split('=');
         skill.Index = short.Parse(RegexHelper.ExcludeNumberRegex().Replace(parts[0], ""));
-        MyAssert(skill.Index >= 1 && skill.Index <= 5, "技能序号必须在1-5之间");
+        MyAssert(skill.Index >= 1 && skill.Index <= 5, "The skill number must be between 1-5");
         var costStr = parts[1];
         var costParts = costStr.Split('+');
         skill.SpecificElementCost = int.Parse(costParts[0][..1]);
         skill.Type = costParts[0].Substring(1, 1).ChineseToElementalType();
-        // 杂色骰子在+号右边
+        // The mixed dice is to the right of the + sign
         if (costParts.Length > 1)
         {
             skill.AnyElementCost = int.Parse(costParts[1][..1]);

@@ -31,7 +31,7 @@ public partial class ScriptRepoWindow
 {
     private bool _subscriptionsDisposed;
 
-    // 更新渠道类
+    // Update channel class
     public class RepoChannel
     {
         public string Name { get; set; }
@@ -44,34 +44,34 @@ public partial class ScriptRepoWindow
         }
     }
 
-    // 渠道列表
+    // Channel list
     private ObservableCollection<RepoChannel> _repoChannels;
     public ObservableCollection<RepoChannel> RepoChannels => _repoChannels;
 
-    // 选中的渠道
+    // selected channel
     [ObservableProperty] private RepoChannel? _selectedRepoChannel;
 
-    // 控制仓库地址是否只读
+    // Control whether the warehouse address is read-only
     [ObservableProperty] private bool _isRepoUrlReadOnly = true;
 
-    // 添加进度相关的可观察属性
+    // Add progress-related observable properties
     [ObservableProperty] private bool _isUpdating;
     [ObservableProperty] private bool _isProgressIndeterminate;
     [ObservableProperty] private int _updateProgressValue;
-    [ObservableProperty] private string _updateProgressText = "准备更新，请耐心等待...";
-    // 窗口由调用方直接 new，没有注入入口，暂时读配置根（见 task-context-removal.md 第 5 节）
+    [ObservableProperty] private string _updateProgressText = "Prepare to update, please wait patiently...";
+    // The window is directly new by the caller, there is no injection entry, and the configuration root is temporarily read (see task-context-removal.md Section 5)
     [ObservableProperty] private ScriptConfig _config = ConfigService.Config!.ScriptConfig;
 
-    // Git 凭据相关属性
+    // Git credential related properties
     private const string GitCredentialAppName = "BetterGenshinImpact.GitCredentials";
 
     [ObservableProperty] private string _gitUsername = "";
     [ObservableProperty] private string _gitToken = "";
 
-    // 在线更新相关属性
+    // Update related properties online
     [ObservableProperty] private string _onlineDownloadUrl = "";
 
-    // 获取当前仓库URL（用于界面显示）
+    // Get the current warehouse URL (for interface display)
     public string CurrentRepoUrl
     {
         get
@@ -80,7 +80,7 @@ public partial class ScriptRepoWindow
             {
                 return "";
             }
-            return SelectedRepoChannel.Name == "自定义" ? Config.CustomRepoUrl : SelectedRepoChannel.Url;
+            return SelectedRepoChannel.Name == "Custom" ? Config.CustomRepoUrl : SelectedRepoChannel.Url;
         }
     }
 
@@ -94,7 +94,7 @@ public partial class ScriptRepoWindow
         PropertyChanged += OnPropertyChanged;
         ScriptRepoUpdater.Instance.AutoUpdateStateChanged += OnAutoUpdateStateChanged;
 
-        // 设置 PasswordBox 的初始值
+        // Set the initial value of PasswordBox
         Loaded += (s, e) =>
         {
             GitTokenPasswordBox.Password = GitToken;
@@ -103,11 +103,11 @@ public partial class ScriptRepoWindow
 
         SourceInitialized += (s, e) =>
         {
-            // 应用系统背景
+            // Application system background
             WindowHelper.TryApplySystemBackdrop(this);
 
-            // 设置仓库地址的只读状态
-            IsRepoUrlReadOnly = SelectedRepoChannel == null || SelectedRepoChannel.Name != "自定义";
+            // Set the read-only status of the warehouse address
+            IsRepoUrlReadOnly = SelectedRepoChannel == null || SelectedRepoChannel.Name != "Custom";
         };
     }
 
@@ -118,12 +118,12 @@ public partial class ScriptRepoWindow
         {
             OnSelectedRepoChannelChanged();
         }
-        // 监听IsUpdating变化以调整窗口高度
+        // Listen for IsUpdating changes to adjust window height
         else if (e.PropertyName == nameof(IsUpdating))
         {
             OnIsUpdatingChanged();
         }
-        // 监听 GitUsername 和 GitToken 变化，保存到凭据管理器
+        // Monitor GitUsername and GitToken changes and save them to the credential manager
         else if (e.PropertyName == nameof(GitUsername) || e.PropertyName == nameof(GitToken))
         {
             SaveCredentialsToManager();
@@ -131,7 +131,7 @@ public partial class ScriptRepoWindow
     }
 
     /// <summary>
-    /// 从 Windows 凭据管理器加载 Git 凭据
+    /// Load Git credentials from Windows Credential Manager
     /// </summary>
     private void LoadCredentialsFromManager()
     {
@@ -141,7 +141,7 @@ public partial class ScriptRepoWindow
     }
 
     /// <summary>
-    /// 保存 Git 凭据到 Windows 凭据管理器
+    /// Save Git credentials to Windows Credential Manager
     /// </summary>
     private void SaveCredentialsToManager()
     {
@@ -168,7 +168,7 @@ public partial class ScriptRepoWindow
     }
 
     /// <summary>
-    /// 后台自动更新状态变化回调（可能在非 UI 线程触发）
+    /// Automatically update status change callback in the background (may be triggered in non-UI thread)
     /// </summary>
     private void OnAutoUpdateStateChanged(object? sender, EventArgs e)
     {
@@ -176,7 +176,7 @@ public partial class ScriptRepoWindow
     }
 
     /// <summary>
-    /// 同步后台自动更新状态到 Dialog 的进度条和按钮
+    /// Synchronize background automatic update status to Dialog's progress bar and button
     /// </summary>
     private void SyncAutoUpdateState()
     {
@@ -184,8 +184,8 @@ public partial class ScriptRepoWindow
         {
             IsUpdating = true;
             IsProgressIndeterminate = true;
-            UpdateProgressText = "后台正在自动更新订阅脚本...";
-            Toast.Information("后台正在自动更新订阅脚本，请等待完成");
+            UpdateProgressText = "The subscription script is being automatically updated in the background...";
+            Toast.Information("The subscription script is being automatically updated in the background, please wait for completion.");
         }
         else
         {
@@ -196,14 +196,14 @@ public partial class ScriptRepoWindow
 
     private void OnConfigPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        // 监听CustomRepoUrl变化，通知界面更新显示
+        // Monitor CustomRepoUrl changes and notify the interface to update the display
         if (e.PropertyName == nameof(ScriptConfig.CustomRepoUrl))
         {
             OnPropertyChanged(nameof(CurrentRepoUrl));
         }
         if (e.PropertyName == nameof(ScriptConfig.SelectedChannelName))
         {
-            // Pulonia 管理窗口使用同一配置，外部渠道变化同步回旧窗口的选择器。
+            // The Pulonia admin window uses the same configuration, and external channel changes are synchronized back to the old window's selector.
             Dispatcher.BeginInvoke(() =>
             {
                 if (_subscriptionsDisposed) return;
@@ -214,7 +214,7 @@ public partial class ScriptRepoWindow
 
     private void OnIsUpdatingChanged()
     {
-        // 当IsUpdating状态变化时，强制重新计算窗口大小
+        // When the IsUpdating status changes, force the window size to be recalculated
         Dispatcher.BeginInvoke(() =>
         {
             InvalidateMeasure();
@@ -227,22 +227,22 @@ public partial class ScriptRepoWindow
         _repoChannels = new ObservableCollection<RepoChannel>(
             ScriptRepoUpdater.RepoChannels.Select(kv => new RepoChannel(kv.Key, kv.Value))
         );
-        _repoChannels.Add(new RepoChannel("自定义", "https://example.com/custom-repo"));
+        _repoChannels.Add(new RepoChannel("Custom", "https://example.com/custom-repo"));
 
-        // 根据配置中保存的渠道名称恢复选择
+        // Restore selection based on channel name saved in configuration
         if (string.IsNullOrEmpty(Config.SelectedChannelName))
         {
-            // 默认选中第一个渠道
+            // The first channel is selected by default
             SelectedRepoChannel = _repoChannels[0];
             Config.SelectedChannelName = SelectedRepoChannel.Name;
         }
         else
         {
-            // 根据保存的渠道名称找到对应的渠道
+            // Find the corresponding channel according to the saved channel name
             var savedChannel = _repoChannels.FirstOrDefault(c => c.Name == Config.SelectedChannelName);
             SelectedRepoChannel = savedChannel ?? _repoChannels[0];
 
-            // 如果找不到保存的渠道，更新配置为默认渠道
+            // If the saved channel cannot be found, update the configuration to the default channel
             if (savedChannel == null)
             {
                 Config.SelectedChannelName = _repoChannels[0].Name;
@@ -257,13 +257,13 @@ public partial class ScriptRepoWindow
             return;
         }
 
-        // 保存选择的渠道名称
+        // Save selected channel name
         Config.SelectedChannelName = SelectedRepoChannel.Name;
 
-        // 更新仓库地址只读状态
-        IsRepoUrlReadOnly = SelectedRepoChannel.Name != "自定义";
+        // Update warehouse address read-only status
+        IsRepoUrlReadOnly = SelectedRepoChannel.Name != "Custom";
 
-        // 通知界面更新CurrentRepoUrl
+        // Notification interface updates CurrentRepoUrl
         OnPropertyChanged(nameof(CurrentRepoUrl));
     }
 
@@ -272,72 +272,72 @@ public partial class ScriptRepoWindow
     {
         if (SelectedRepoChannel is null)
         {
-            Toast.Warning("请选择一个脚本仓库更新渠道。");
+            Toast.Warning("Please select a script repository update channel.");
             return;
         }
 
-        // 获取当前仓库URL
+        // Get the current warehouse URL
         string repoUrl = CurrentRepoUrl;
 
-        // 验证URL
+        // Verification URL
         if (string.IsNullOrWhiteSpace(repoUrl))
         {
-            Toast.Warning("请输入自定义仓库URL。");
+            Toast.Warning("Please enter a custom warehouse URL.");
             return;
         }
 
         if (repoUrl == "https://example.com/custom-repo")
         {
-            Toast.Warning("请修改默认的自定义URL为有效的仓库地址。");
+            Toast.Warning("Please modify the default custom URL to a valid warehouse address.");
             return;
         }
 
         if (!Uri.TryCreate(repoUrl, UriKind.Absolute, out _))
         {
-            Toast.Warning("请输入有效的URL地址。");
+            Toast.Warning("Please enter a valid URL address.");
             return;
         }
 
         try
         {
-            // 显示更新中提示
-            Toast.Information("正在更新脚本仓库，请耐心等待...");
+            // Show update prompt
+            Toast.Information("The script repository is being updated, please wait patiently...");
 
-            // 设置进度显示
+            // Set progress display
             IsUpdating = true;
             IsProgressIndeterminate = true;
             UpdateProgressValue = 0;
-            UpdateProgressText = "准备更新，请耐心等待...";
+            UpdateProgressText = "Prepare to update, please wait patiently...";
 
-            // 执行更新（Task.Run 避免 SynchronizationContext 将后续 IO 调度回 UI 线程）
+            // Perform updates (Task.Run avoids SynchronizationContext from scheduling subsequent IO back to the UI thread)
             var (_, updated) = await Task.Run(() => ScriptRepoUpdater.Instance.UpdateCenterRepoByGit(repoUrl,
                 (path, steps, totalSteps) =>
                 {
-                    // 收到实际进度后切换为确定模式
+                    // Switch to OK mode after receiving actual progress
                     IsProgressIndeterminate = false;
-                    // 更新进度显示（WPF 绑定引擎会自动将跨线程 PropertyChanged 调度到 UI 线程）
+                    // Update progress display (WPF binding engine automatically dispatches cross-thread PropertyChanged to the UI thread)
                     double progressPercentage = totalSteps > 0 ? Math.Min(100, (double)steps / totalSteps * 100) : 0;
                     UpdateProgressValue = (int)progressPercentage;
                     UpdateProgressText = $"{path}";
                 }));
 
-            // 更新结果提示
+            // Update result prompt
             if (updated)
             {
-                Toast.Success("脚本仓库更新成功，有新内容");
+                Toast.Success("The script repository has been updated successfully with new content.");
             }
             else
             {
-                Toast.Success("脚本仓库已是最新");
+                Toast.Success("The script repository is up to date");
             }
         }
         catch (Exception ex)
         {
-            await ThemedMessageBox.ErrorAsync($"更新失败，可尝试重置仓库后重新更新。失败原因：{ex.Message}");
+            await ThemedMessageBox.ErrorAsync($"If the update fails, try resetting the warehouse and updating again. Reason for failure: {ex.Message}");
         }
         finally
         {
-            // 隐藏进度条
+            // Hide progress bar
             IsUpdating = false;
             IsProgressIndeterminate = false;
         }
@@ -346,7 +346,7 @@ public partial class ScriptRepoWindow
     [RelayCommand]
     private async Task OpenLocalScriptRepo()
     {
-        // 检查是否需要提示用户更新仓库
+        // Check if the user needs to be prompted to update the warehouse
         var shouldContinue = await CheckAndPromptRepoUpdate();
         if (shouldContinue)
         {
@@ -357,32 +357,32 @@ public partial class ScriptRepoWindow
     }
 
     /// <summary>
-    /// 检查仓库更新时间并提示用户
+    /// Check the warehouse update time and prompt the user
     /// </summary>
-    /// <returns>是否继续打开仓库（true: 继续打开, false: 取消操作）</returns>
+    /// <returns>Whether to continue opening the warehouse (true: continue to open, false: cancel the operation) </returns>
     private async Task<bool> CheckAndPromptRepoUpdate()
     {
         TimeSpan timeSinceUpdate;
         try
         {
-            // 检查仓库文件夹是否存在
+            // Check if the warehouse folder exists
             if (!Directory.Exists(ScriptRepoUpdater.CenterRepoPath))
             {
                 return true;
             }
 
-            // 查找 repo.json 文件
+            // Find the repo.json file
             var repoJsonPath = Directory.GetFiles(ScriptRepoUpdater.CenterRepoPath, "repo.json", SearchOption.AllDirectories).FirstOrDefault();
             if (repoJsonPath == null || !File.Exists(repoJsonPath))
             {
                 return true;
             }
 
-            // 获取 repo.json 文件的最后修改时间
+            // Get the last modification time of the repo.json file
             var repoJsonFile = new FileInfo(repoJsonPath);
             DateTime lastUpdateTime = repoJsonFile.LastWriteTime;
 
-            // 检查是否超过 30 天
+            // Check if it's older than 30 days
             timeSinceUpdate = DateTime.Now - lastUpdateTime;
             if (timeSinceUpdate.TotalDays <= 30)
             {
@@ -391,28 +391,28 @@ public partial class ScriptRepoWindow
         }
         catch
         {
-            // 出现异常时，继续打开仓库
+            // When an exception occurs, continue to open the warehouse
             return true;
         }
 
-        // 提示用户更新
+        // Prompt user to update
         var dialog = new RepoUpdateDialog((int)timeSinceUpdate.TotalDays);
         var result = await dialog.ShowDialogAsync();
 
         if (result == Wpf.Ui.Controls.MessageBoxResult.Primary)
         {
-            // 用户选择"立即更新"
+            // User selects "Update Now"
             await UpdateRepo();
             return false;
         }
         else if (result == Wpf.Ui.Controls.MessageBoxResult.Secondary)
         {
-            // 用户选择"直接打开"
+            // User selects "Open directly"
             return true;
         }
         else
         {
-            // 用户关闭对话框（点击 X 或按 ESC）
+            // User closes dialog (clicks X or presses ESC)
             return false;
         }
     }
@@ -422,14 +422,14 @@ public partial class ScriptRepoWindow
     {
         if (IsUpdating)
         {
-            Toast.Warning("请等待当前更新完成后再进行重置操作。");
+            Toast.Warning("Please wait until the current update is completed before performing the reset operation.");
             return;
         }
 
-        // 添加确认对话框
+        // Add confirmation dialog
         var result = await ThemedMessageBox.ShowAsync(
-            "确定要重置脚本仓库吗？无法正常更新时候可以使用本功能，重置后请重新更新脚本仓库。",
-            "确认重置",
+            "Are you sure you want to reset the script repository? You can use this function when it cannot be updated normally. Please update the script repository again after resetting.",
+            "Confirm reset",
             MessageBoxButton.YesNo,
             ThemedMessageBox.MessageBoxIcon.Warning);
 
@@ -438,11 +438,11 @@ public partial class ScriptRepoWindow
             try
             {
                 await ScriptRepoUpdater.Instance.ResetCurrentRepoAsync();
-                Toast.Success("脚本仓库已重置，请重新更新脚本仓库。");
+                Toast.Success("The script repository has been reset, please update the script repository again.");
             }
             catch (Exception ex)
             {
-                Toast.Error($"重置失败: {ex.Message}");
+                Toast.Error($"Reset failed: {ex.Message}");
             }
         }
     }
@@ -453,13 +453,13 @@ public partial class ScriptRepoWindow
     {
         if (string.IsNullOrWhiteSpace(OnlineDownloadUrl))
         {
-            Toast.Warning("请输入有效的下载地址。");
+            Toast.Warning("Please enter a valid download address.");
             return;
         }
 
         if (IsUpdating)
         {
-            Toast.Warning("请等待当前操作完成后再进行下载。");
+            Toast.Warning("Please wait until the current operation is completed before downloading.");
             return;
         }
 
@@ -467,12 +467,12 @@ public partial class ScriptRepoWindow
         {
             IsUpdating = true;
             UpdateProgressValue = 0;
-            UpdateProgressText = "正在下载脚本仓库...";
+            UpdateProgressText = "Downloading script repository...";
 
             using var httpClient = new HttpClient();
             httpClient.Timeout = TimeSpan.FromMinutes(10);
 
-            // 下载文件
+            // Download file
             var response = await httpClient.GetAsync(OnlineDownloadUrl);
             response.EnsureSuccessStatusCode();
 
@@ -482,23 +482,23 @@ public partial class ScriptRepoWindow
                 await response.Content.CopyToAsync(fileStream);
             }
 
-            UpdateProgressText = "正在解压并导入...";
+            UpdateProgressText = "Decompressing and importing...";
             UpdateProgressValue = 50;
 
-            // 导入下载的zip文件
+            //Import the downloaded zip file
             await ImportZipFile(tempZipPath);
 
-            // 清理临时文件
+            // Clean up temporary files
             if (File.Exists(tempZipPath))
             {
                 File.Delete(tempZipPath);
             }
 
-            Toast.Success("在线脚本仓库下载并导入成功！");
+            Toast.Success("Online script warehouse download and import successful!");
         }
         catch (Exception ex)
         {
-            Toast.Error($"下载失败: {ex.Message}");
+            Toast.Error($"Download failed: {ex.Message}");
         }
         finally
         {
@@ -511,7 +511,7 @@ public partial class ScriptRepoWindow
     {
         if (IsUpdating)
         {
-            Toast.Warning("请等待当前操作完成后再进行导入。");
+            Toast.Warning("Please wait until the current operation is completed before importing.");
             return;
         }
 
@@ -519,17 +519,17 @@ public partial class ScriptRepoWindow
         {
             var openFileDialog = new OpenFileDialog
             {
-                Title = "选择脚本仓库压缩包",
-                Filter = "压缩包文件 (*.zip)|*.zip",
+                Title = "Select script warehouse compressed package",
+                Filter = "Compressed package file (*.zip)|*.zip",
                 Multiselect = false
             };
 
             if (openFileDialog.ShowDialog() == true)
             {
                 IsUpdating = true;
-                IsProgressIndeterminate = false; // 导入有实际百分比进度
+                IsProgressIndeterminate = false; // Import has actual percentage progress
                 UpdateProgressValue = 0;
-                UpdateProgressText = "正在导入脚本仓库，请耐心等待...";
+                UpdateProgressText = "Importing script repository, please wait patiently...";
 
                 await ScriptRepoUpdater.Instance.ImportLocalRepoZip(openFileDialog.FileName, (progress, text) =>
                 {
@@ -540,12 +540,12 @@ public partial class ScriptRepoWindow
                     });
                 });
 
-                Toast.Success("脚本仓库导入成功！");
+                Toast.Success("The script warehouse was imported successfully!");
             }
         }
         catch (Exception ex)
         {
-            Toast.Error($"导入失败: {ex.Message}");
+            Toast.Error($"Import failed: {ex.Message}");
         }
         finally
         {
@@ -558,7 +558,7 @@ public partial class ScriptRepoWindow
     {
         if (IsUpdating)
         {
-            Toast.Warning("请等待当前操作完成后再进行更新。");
+            Toast.Warning("Please wait until the current operation is completed before updating.");
             return;
         }
 
@@ -567,14 +567,14 @@ public partial class ScriptRepoWindow
             IsUpdating = true;
             IsProgressIndeterminate = true;
             UpdateProgressValue = 0;
-            UpdateProgressText = "正在更新订阅脚本...";
+            UpdateProgressText = "Updating subscription script...";
 
-            // Task.Run 避免 SynchronizationContext 将 checkout/IO 调度回 UI 线程
+            // Task.Run avoids SynchronizationContext from scheduling checkout/IO back to the UI thread
             await Task.Run(() => ScriptRepoUpdater.Instance.ManualUpdateSubscribedScripts());
         }
         catch (Exception ex)
         {
-            Toast.Error($"更新订阅脚本失败: {ex.Message}");
+            Toast.Error($"Update subscription script failed: {ex.Message}");
         }
         finally
         {
@@ -584,7 +584,7 @@ public partial class ScriptRepoWindow
     }
 
     /// <summary>
-    /// 处理超链接点击事件
+    /// Handle hyperlink click events
     /// </summary>
     /// <param name="sender"></param>
     /// <param name="e"></param>
@@ -600,19 +600,19 @@ public partial class ScriptRepoWindow
         }
         catch (Exception ex)
         {
-            ThemedMessageBox.Warning($"无法打开链接: {ex.Message}", "错误");
+            ThemedMessageBox.Warning($"Unable to open link: {ex.Message}", "mistake");
         }
         e.Handled = true;
     }
 
     /// <summary>
-    /// 处理 PasswordBox 的密码变化事件
+    /// Handle the password change event of PasswordBox
     /// </summary>
     private void PasswordBox_PasswordChanged(object sender, RoutedEventArgs e)
     {
         if (sender is System.Windows.Controls.PasswordBox passwordBox)
         {
-            // 更新 GitToken 属性，触发自动保存到凭据管理器
+            // Update GitToken properties, triggering automatic saving to Credential Manager
             GitToken = passwordBox.Password;
         }
     }

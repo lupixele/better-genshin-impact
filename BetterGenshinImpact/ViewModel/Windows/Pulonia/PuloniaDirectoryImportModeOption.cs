@@ -3,27 +3,27 @@ using BetterGenshinImpact.Pulonia.Models;
 namespace BetterGenshinImpact.ViewModel.Windows.Pulonia;
 
 /// <summary>
-/// 创建弹窗中一种目录添加方式。
+/// Create a way to add a directory in a pop-up window.
 /// </summary>
 public sealed class PuloniaDirectoryImportModeOption
 {
     /// <summary>
-    /// 稳定模式键，直接传给创建服务。
+    /// Stable mode key, passed directly to the creation service.
     /// </summary>
     public PuloniaTaskDirectoryImportMode Mode { get; }
 
     /// <summary>
-    /// 用户可见名称。
+    /// User visible name.
     /// </summary>
     public string DisplayName { get; }
 
     /// <summary>
-    /// 保存与后续编辑行为说明。
+    /// Description of saving and subsequent editing behavior.
     /// </summary>
     public string Description { get; }
 
     /// <summary>
-    /// 建立一种目录添加方式。
+    /// Create a way to add a directory.
     /// </summary>
     public PuloniaDirectoryImportModeOption(PuloniaTaskDirectoryImportMode mode, string displayName, string description)
     {

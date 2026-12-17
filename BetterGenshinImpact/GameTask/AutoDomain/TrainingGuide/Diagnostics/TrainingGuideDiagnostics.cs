@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using BetterGenshinImpact.Core.Config;
 using Microsoft.Extensions.Logging;
@@ -13,8 +13,8 @@ public static class TrainingGuideDiagnostics
     private static readonly System.Threading.AsyncLocal<Session?> Current = new();
     public static bool Enabled => Current.Value is { IsEnabled: true };
     public static string TroubleshootingHint => Enabled
-        ? $"请查看 {DirectoryPath} 中的本次诊断；若保存失败，请开启诊断后重试。"
-        : "请在任务设置中开启培养计划详细诊断后重试。";
+        ? $"Please check this diagnosis in {DirectoryPath}; if saving fails, please enable diagnosis and try again."
+        : "Please enable detailed diagnosis of the training plan in the task settings and try again.";
 
     public static IDisposable Begin(bool enabled, ILogger logger)
     {
@@ -74,7 +74,7 @@ public static class TrainingGuideDiagnostics
             {
                 if (_reported) return;
                 _reported = true;
-                logger.LogWarning("培养诊断保存失败，后续同类提示静默：{Message}", e.Message);
+                logger.LogWarning("The culture diagnosis failed to be saved, and subsequent similar prompts are silent: {Message}", e.Message);
             }
         }
 
@@ -91,7 +91,7 @@ public static class TrainingGuideDiagnostics
         }
     }
 
-    // 使用标准日志模板格式化，但不经过全局日志管道，避免控制台和悬浮窗刷屏。
+    // Use standard log template formatting, but do not go through the global log pipeline to avoid console and floating windows from being refreshed.
     public static void Detail(string template, params object?[] args)
     {
         if (Enabled) Current.Value!.Format(template, args);
@@ -112,12 +112,12 @@ public static class TrainingGuideDiagnostics
         if (!Enabled) return;
         try
         {
-            var message = $"[{captureId}] 入口={level}；位置={index}；实际识别={recognizedName ?? "未识别"}";
+            var message = $"[{captureId}] 入口={level};position ={index};Actual recognition ={recognizedName ?? "Not recognized"}";
             AppendText(Category.IconMatch, message);
         }
         catch (Exception e)
         {
-            // 诊断失败不能改变正常识别结果，也不能阻断培养任务。
+            // Diagnosis failure cannot change the normal recognition results, nor can it interrupt the culture task.
             Current.Value!.Report(e);
         }
     }
@@ -148,11 +148,11 @@ public static class TrainingGuideDiagnostics
         {
             var folder = Global.Absolute(DirectoryPath);
             Directory.CreateDirectory(folder);
-            // 同一轮弹窗 OCR 共用标识，避免每张裁图重复追加时间戳和 GUID。
+            // The same pop-up window OCR shares the same identifier to avoid repeatedly appending timestamps and GUIDs to each cutout.
             captureId ??= $"{DateTime.Now:yyyyMMdd-HHmmss-fff}-{Guid.NewGuid():N}";
             var path = Path.Combine(folder, $"{captureId}-{stage}.png");
-            if (!Cv2.ImWrite(path, image)) Current.Value!.Report(new IOException($"截图保存失败：{path}"));
-            else Detail("培养诊断截图：{Path}", path);
+            if (!Cv2.ImWrite(path, image)) Current.Value!.Report(new IOException($"Failed to save screenshot: {path}"));
+            else Detail("Screenshot of culture diagnosis: {Path}", path);
         }
         catch (Exception e) { Current.Value!.Report(e); }
     }

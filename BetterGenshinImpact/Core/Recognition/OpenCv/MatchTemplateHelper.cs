@@ -6,32 +6,32 @@ using System.Collections.Generic;
 namespace BetterGenshinImpact.Core.Recognition.OpenCv;
 
 /// <summary>
-///     模板匹配辅助方法
+///     Template matching helper methods
 /// </summary>
 public class MatchTemplateHelper
 {
-    // 单元测试和离线工具没有 WPF App，不应仅为了记录异常而初始化完整应用宿主。
+    // Unit tests and offline tools without a WPF App should not initialize the full app host just to log exceptions.
     private static ILogger<MatchTemplateHelper>? Logger => System.Windows.Application.Current is App
         ? App.GetLogger<MatchTemplateHelper>()
         : null;
 
     /// <summary>
-    ///  模板匹配
+    ///  template matching
     /// </summary>
-    /// <param name="srcMat">原图像</param>
-    /// <param name="dstMat">模板</param>
-    /// <param name="matchMode">匹配方式</param>
-    /// <param name="maskMat">遮罩</param>
-    /// <param name="threshold">阈值</param>
-    /// <returns>左上角的标点,由于(0,0)点作为未匹配的结果，所以不能做完全相同的模板匹配</returns>
+    /// <param name="srcMat">Original image</param>
+    /// <param name="dstMat">Template</param>
+    /// <param name="matchMode">Matching method</param>
+    /// <param name="maskMat">Mask</param>
+    /// <param name="threshold">Threshold</param>
+    /// <returns>The punctuation point in the upper left corner, since the (0,0) point is used as an unmatched result, the exact same template matching cannot be done </returns>
     public static Point MatchTemplate(Mat srcMat, Mat dstMat, TemplateMatchModes matchMode, Mat? maskMat = null, double threshold = 0.8)
     {
         return FindBestMatch(srcMat, dstMat, matchMode, maskMat, threshold)?.Location ?? default;
     }
 
     /// <summary>
-    ///     模板匹配多个结果
-    ///     从一次匹配的结果矩阵中提取候选，并在当前模板内执行 NMS
+    ///     Template matches multiple results
+    ///     Extract candidates from the result matrix of a match and perform NMS within the current template
     /// </summary>
     /// <param name="srcMat"></param>
     /// <param name="dstMat"></param>
@@ -58,7 +58,7 @@ public class MatchTemplateHelper
     }
 
     /// <summary>
-    ///     在一张图中查找多个模板
+    ///     Find multiple templates in one image
     /// </summary>
     /// <param name="srcMat"></param>
     /// <param name="imgSubDictionary"></param>
@@ -83,7 +83,7 @@ public class MatchTemplateHelper
     }
 
     /// <summary>
-    ///     在一张图中查找多个模板
+    ///     Find multiple templates in one image
     /// </summary>
     /// <param name="srcMat"></param>
     /// <param name="imgSubList"></param>
@@ -105,7 +105,7 @@ public class MatchTemplateHelper
     }
 
     /// <summary>
-    ///     在一张图中查找一个个模板
+    ///     Find templates in a picture
     /// </summary>
     /// <param name="srcMat"></param>
     /// <param name="dstMat"></param>
@@ -118,7 +118,7 @@ public class MatchTemplateHelper
     }
 
     /// <summary>
-    ///    在一张图中查找一个个模板
+    ///    Find templates in a picture
     /// </summary>
     /// <param name="srcMat"></param>
     /// <param name="dstMat"></param>
@@ -142,7 +142,7 @@ public class MatchTemplateHelper
     internal readonly record struct TemplateMatchResult(Point Location, double Score);
 
     /// <summary>
-    ///     返回源图中的最佳模板匹配，并保留匹配得分。
+    ///     Returns the best template match in the source image, retaining the match score.
     /// </summary>
     internal static TemplateMatchResult? FindBestMatch(
         Mat srcMat,
@@ -156,15 +156,15 @@ public class MatchTemplateHelper
     }
 
     /// <summary>
-    ///     在源图中匹配指定模板，从响应矩阵中按分数顺序提取候选，并通过 NMS 去除重复结果。
+    ///     Match the specified template in the source image, extract candidates in score order from the response matrix, and remove duplicate results via NMS.
     /// </summary>
-    /// <param name="srcMat">待搜索的源图。</param>
-    /// <param name="template">需要匹配的模板图。</param>
-    /// <param name="matchMode">OpenCV 模板匹配模式。</param>
-    /// <param name="mask">模板掩码；为 <see langword="null"/> 时模板全部区域参与匹配。</param>
-    /// <param name="threshold">匹配阈值，值越大筛选越严格。</param>
-    /// <param name="maxCount">最大结果数；小于 0 时根据源图与模板面积自动估算。</param>
-    /// <returns>按匹配质量从优到劣排列的模板左上角坐标及分数。</returns>
+    /// <param name="srcMat">Source image to be searched. </param>
+    /// <param name="template">Requires matching template image. </param>
+    /// <param name="matchMode">OpenCV template matching mode. </param>
+    /// <param name="mask">Template mask; when it is <see langword="null"/>, all areas of the template participate in matching. </param>
+    /// <param name="threshold">Matching threshold, the larger the value, the stricter the filtering. </param>
+    /// <param name="maxCount">Maximum number of results; when less than 0, it is automatically estimated based on the source image and template area. </param>
+    /// <returns>The coordinates and scores of the upper left corner of the templates arranged from best to worst in terms of matching quality. </returns>
     internal static List<TemplateMatchResult> FindMatches(
         Mat srcMat,
         Mat template,
@@ -176,14 +176,14 @@ public class MatchTemplateHelper
         var matches = new List<TemplateMatchResult>();
         try
         {
-            // 模板必须能够完整地在源图中滑动，否则 OpenCV 无法生成有效的匹配结果矩阵。
+            // The template must be able to slide completely in the source image, otherwise OpenCV cannot generate a valid matching result matrix.
             if (srcMat.Empty() || template.Empty()
                 || srcMat.Width < template.Width || srcMat.Height < template.Height)
             {
                 return matches;
             }
 
-            // 负数表示不限制明确数量，这里以源图最多能容纳的模板数量作为循环安全上限。
+            // A negative number means there is no limit to the explicit number. Here, the maximum number of templates that the source image can accommodate is used as the upper limit of cycle safety.
             if (maxCount < 0)
             {
                 maxCount = srcMat.Width * srcMat.Height / template.Width / template.Height;
@@ -194,34 +194,34 @@ public class MatchTemplateHelper
                 return matches;
             }
 
-            // result 的每个坐标代表模板左上角放置在源图对应坐标时的匹配分数。
+            // Each coordinate of result represents the matching score when the upper left corner of the template is placed at the corresponding coordinates of the source image.
             using var result = new Mat();
             Cv2.MatchTemplate(srcMat, template, result, matchMode, mask);
 
             if (matchMode is TemplateMatchModes.SqDiff or TemplateMatchModes.CCoeff or TemplateMatchModes.CCorr)
             {
-                // 非 Normed 模式的分数没有固定范围，统一归一化到 [0, 1] 以便应用阈值。
+                // The scores for non-Normed modes have no fixed range and are uniformly normalized to [0, 1] in order to apply a threshold.
                 Cv2.Normalize(result, result, 0, 1, NormTypes.MinMax);
             }
 
-            // 平方差模式分数越小越好；其余模式分数越大越好。
-            // 对平方差使用 1 - threshold，使调用方始终可以按“阈值越大越严格”理解 threshold。
+            // The smaller the squared difference mode score, the better; the larger the other mode scores, the better.
+            // Using 1 - threshold for the squared difference allows the caller to always understand threshold in terms of "the larger the threshold, the more stringent it is."
             var isLowerBetter = matchMode is TemplateMatchModes.SqDiff or TemplateMatchModes.SqDiffNormed;
             var scoreThreshold = isLowerBetter ? 1 - threshold : threshold;
 
-            // 带遮罩匹配在遮罩内像素全同时会得到 NaN / ±Inf，会被当成候选点，需先替换成最差分数。
+            // Masked matching will result in NaN / ±Inf for all pixels in the mask, which will be regarded as candidate points and need to be replaced with the worst score first.
             if (mask != null)
             {
                 ReplaceNonFiniteScores(result, isLowerBetter);
             }
 
-            // 将通过阈值的位置标记为候选点；后续 NMS 只修改该掩码，不修改原始匹配分数。
+            // Mark the position that passes the threshold as a candidate point; subsequent NMS only modifies the mask and does not modify the original matching score.
             using var candidateMask = new Mat();
             Cv2.Compare(result, new Scalar(scoreThreshold), candidateMask,
                 isLowerBetter ? CmpType.LE : CmpType.GE);
 
-            // 搜索区域与模板完全相同时，响应矩阵只有一个元素。
-            // 部分 OpenCV 版本对 1x1 掩码执行带 mask 的 MinMaxLoc 会发生原生异常，因此直接读取唯一分数。
+            // When the search area is exactly the same as the template, the response matrix has only one element.
+            // Some versions of OpenCV throw a native exception when performing MinMaxLoc with mask on a 1x1 mask, so the unique score is read directly.
             if (result.Width == 1 && result.Height == 1)
             {
                 var rawScore = result.At<float>(0, 0);
@@ -238,11 +238,11 @@ public class MatchTemplateHelper
 
             while (matches.Count < maxCount)
             {
-                // 仅在候选掩码非零的位置中，提取当前分数最优的匹配点。
+                // Only in positions where the candidate mask is non-zero, the matching point with the best current score is extracted.
                 Cv2.MinMaxLoc(result, out var minScore, out var maxScore, out var minLocation, out var maxLocation, candidateMask);
                 var location = isLowerBetter ? minLocation : maxLocation;
 
-                // 没有有效候选点时 MinMaxLoc 的位置不可再使用，结束提取。
+                // When there are no valid candidate points, the MinMaxLoc position can no longer be used, and the extraction ends.
                 if (location.X < 0 || location.X >= candidateMask.Width
                     || location.Y < 0 || location.Y >= candidateMask.Height
                     || candidateMask.At<byte>(location.Y, location.X) == 0)
@@ -253,16 +253,16 @@ public class MatchTemplateHelper
                 var rawScore = isLowerBetter ? minScore : maxScore;
                 if (!double.IsFinite(rawScore))
                 {
-                    // 忽略异常分数并移除该候选，避免下一轮重复选中。
+                    // Ignore the abnormal scores and remove the candidate to avoid repeated selection in the next round.
                     candidateMask.Set(location.Y, location.X, (byte)0);
                     continue;
                 }
 
-                // 对外统一为分数越高匹配越好，平方差模式需反转原始分数方向。
+                // Externally, the higher the score, the better the match, and the squared difference mode needs to reverse the direction of the original score.
                 var score = isLowerBetter ? 1 - rawScore : rawScore;
                 matches.Add(new TemplateMatchResult(location, score));
 
-                // 抑制与当前结果 IoU 过高的邻近候选，避免同一目标被重复返回。
+                // Suppress nearby candidates that have a high IoU with the current result to prevent the same target from being returned repeatedly.
                 SuppressOverlappingCandidates(candidateMask, location, template.Width, template.Height);
             }
         }
@@ -276,13 +276,13 @@ public class MatchTemplateHelper
     }
 
     /// <summary>
-    ///     把响应矩阵中的 NaN / ±Inf 替换成最差分数，避免它们被选为候选点。
+    ///     Replace NaN / ±Inf in the response matrix with the worst scores to avoid them being selected as candidate points.
     /// </summary>
-    /// <param name="result">MatchTemplate 的响应矩阵，就地修改。</param>
-    /// <param name="isLowerBetter">平方差模式为 true，此时最差分数取最大有限值；否则取 -1。</param>
+    /// <param name="result">MatchTemplate's response matrix, modified in place. </param>
+    /// <param name="isLowerBetter">The squared difference mode is true, and the worst score takes the maximum finite value; otherwise, it takes -1. </param>
     private static void ReplaceNonFiniteScores(Mat result, bool isLowerBetter)
     {
-        // 有限值减自身得 0，非有限值得 NaN，因此 EQ 取反即为非有限值掩码。
+        // A finite value minus itself is 0, and a non-finite value is NaN, so the negation of EQ is a non-finite value mask.
         using var selfSubtract = new Mat();
         Cv2.Subtract(result, result, selfSubtract);
         using var finiteMask = new Mat();
@@ -299,23 +299,23 @@ public class MatchTemplateHelper
     }
 
     /// <summary>
-    ///     在候选掩码中清除与已选结果的 IoU 达到阈值的候选点，避免重复返回同一目标。
+    ///     Eliminate candidate points whose IoU reaches the threshold with the selected result in the candidate mask to avoid returning to the same target repeatedly.
     /// </summary>
-    /// <param name="candidateMask">候选点掩码，非零像素表示该坐标仍可参与匹配。</param>
-    /// <param name="selected">已选模板在源图中的左上角坐标。</param>
-    /// <param name="templateWidth">模板宽度。</param>
-    /// <param name="templateHeight">模板高度。</param>
+    /// <param name="candidateMask">Candidate point mask, non-zero pixels indicate that the coordinates can still participate in matching. </param>
+    /// <param name="selected">The coordinates of the upper left corner of the selected template in the source image. </param>
+    /// <param name="templateWidth">Template width. </param>
+    /// <param name="templateHeight">Template height. </param>
     private static void SuppressOverlappingCandidates(
         Mat candidateMask,
         Point selected,
         int templateWidth,
         int templateHeight)
     {
-        // 根据 IoU 阈值推导可能触发抑制的最大坐标偏移，只遍历已选点附近区域。
+        // The maximum coordinate offset that may trigger suppression is derived based on the IoU threshold, and only the area near the selected point is traversed.
         var maxDeltaX = (int)Math.Floor(templateWidth * (1 - 0.5) / (1 + 0.5)) + 1;
         var maxDeltaY = (int)Math.Floor(templateHeight * (1 - 0.5) / (1 + 0.5)) + 1;
 
-        // 将搜索区域裁剪到候选掩码边界内，防止访问越界。
+        // Crop the search area to within the candidate mask boundaries to prevent out-of-bounds access.
         var minX = Math.Max(0, selected.X - maxDeltaX);
         var maxX = Math.Min(candidateMask.Width - 1, selected.X + maxDeltaX);
         var minY = Math.Max(0, selected.Y - maxDeltaY);
@@ -328,7 +328,7 @@ public class MatchTemplateHelper
                 if (HasSuppressingOverlap(selected, new Point(x, y), templateWidth, templateHeight)
                     && candidateMask.At<byte>(y, x) != 0)
                 {
-                    // 清零后，该坐标不会再被后续 MinMaxLoc 选中。
+                    // After clearing, the coordinate will no longer be selected by subsequent MinMaxLoc.
                     candidateMask.Set(y, x, (byte)0);
                 }
             }
@@ -336,13 +336,13 @@ public class MatchTemplateHelper
     }
 
     /// <summary>
-    ///     判断两个相同尺寸的模板矩形是否达到 NMS 抑制所需的重叠比例。
+    ///     Determine whether two template rectangles of the same size reach the overlap ratio required for NMS suppression.
     /// </summary>
-    /// <param name="first">第一个模板矩形的左上角坐标。</param>
-    /// <param name="second">第二个模板矩形的左上角坐标。</param>
-    /// <param name="templateWidth">模板矩形宽度。</param>
-    /// <param name="templateHeight">模板矩形高度。</param>
-    /// <returns>两个矩形的 IoU 大于或等于 0.5 时返回 <see langword="true"/>。</returns>
+    /// <param name="first">The coordinates of the upper left corner of the first template rectangle. </param>
+    /// <param name="second">The coordinates of the upper left corner of the second template rectangle. </param>
+    /// <param name="templateWidth">The width of the template rectangle. </param>
+    /// <param name="templateHeight">The height of the template rectangle. </param>
+    /// <returns> Returns <see langword="true"/> when the IoU of the two rectangles is greater than or equal to 0.5. </returns>
     private static bool HasSuppressingOverlap(
         Point first,
         Point second,
@@ -351,7 +351,7 @@ public class MatchTemplateHelper
     {
         var templateArea = (double)templateWidth * templateHeight;
 
-        // 两个矩形尺寸相同，因此重叠边长等于模板边长减去对应方向的坐标偏移。
+        // The two rectangles have the same dimensions, so the overlapping side length is equal to the template side length minus the coordinate offset in the corresponding direction.
         var overlapWidth = templateWidth - Math.Abs(first.X - second.X);
         var overlapHeight = templateHeight - Math.Abs(first.Y - second.Y);
         if (overlapWidth <= 0 || overlapHeight <= 0)
@@ -359,7 +359,7 @@ public class MatchTemplateHelper
             return false;
         }
 
-        // IoU = 交集面积 / 并集面积；并集为两个模板面积之和减去交集面积。
+        // IoU = intersection area / union area; the union is the sum of the two template areas minus the intersection area.
         var intersection = (double)overlapWidth * overlapHeight;
         var union = templateArea * 2 - intersection;
         return intersection / union >= 0.5;

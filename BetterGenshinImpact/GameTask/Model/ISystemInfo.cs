@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.GameTask.Model.Area;
+using BetterGenshinImpact.GameTask.Model.Area;
 using OpenCvSharp;
 using Vanara.PInvoke;
 using Size = System.Drawing.Size;
@@ -8,47 +8,47 @@ namespace BetterGenshinImpact.GameTask.Model
     public interface ISystemInfo
     {
         /// <summary>
-        /// 显示器分辨率 无缩放
+        /// Monitor resolution No scaling
         /// </summary>
         public Size DisplaySize { get; }
 
         /// <summary>
-        /// 游戏窗口内分辨率
+        /// In-game window resolution
         /// </summary>
         public RECT GameScreenSize { get; }
 
         /// <summary>
-        /// 以1080P为标准的素材缩放比例,不会大于1
-        /// 与 ZoomOutMax1080PRatio 相等
+        /// The material scaling ratio based on 1080P as the standard will not be greater than 1
+        /// Equivalent to ZoomOutMax1080PRatio
         /// </summary>
         public double AssetScale { get; }
 
         /// <summary>
-        /// 游戏区域比1080P缩小的比例
-        /// 最大值为1
+        /// The game area is reduced compared to 1080P
+        /// The maximum value is 1
         /// </summary>
         public double ZoomOutMax1080PRatio { get; }
 
         /// <summary>
-        /// 捕获游戏区域缩放至1080P的比例
+        /// Capture game area scaled to 1080P
         /// </summary>
         public double ScaleTo1080PRatio { get; }
 
         /// <summary>
-        /// 捕获窗口区域 和实际游戏画面一致
+        /// The capture window area is consistent with the actual game screen
         /// CaptureAreaRect = GameScreenSize or GameWindowRect
         /// </summary>
         public RECT CaptureAreaRect { get; set; }
 
         /// <summary>
-        /// 捕获窗口区域 大于1080P则为1920x1080
+        /// Capture window area is 1920x1080 if it is larger than 1080P
         /// </summary>
         public Rect ScaleMax1080PCaptureRect { get; set; }
 
         public DesktopRegion DesktopRectArea { get; }
 
         /// <summary>
-        /// 输入坐标缩放比例（绑定时的显示器缩放快照）。Win32 为显示器缩放，网页版固定为 1
+        /// Enter the coordinate scaling (snapshot of monitor scaling when bound). Win32 scales for monitor, web version is fixed at 1
         /// </summary>
         public float DpiScale { get; }
     }

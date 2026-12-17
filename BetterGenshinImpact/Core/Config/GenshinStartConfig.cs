@@ -4,49 +4,49 @@ using System;
 namespace BetterGenshinImpact.Core.Config;
 
 /// <summary>
-///     原神启动配置
+///     Genshin Impact startup configuration
 /// </summary>
 [Serializable]
 public partial class GenshinStartConfig : ObservableObject
 {
     // /// <summary>
-    // ///     自动点击月卡
+    // /// Automatically click on the monthly card
     // /// </summary>
     // [ObservableProperty]
     // private bool _autoClickBlessingOfTheWelkinMoonEnabled;
 
     /// <summary>
-    ///     自动进入游戏（开门）
+    ///     Automatically enter the game (open the door)
     /// </summary>
     [ObservableProperty]
     private bool _autoEnterGameEnabled = true;
 
     /// <summary>
-    ///     原神启动参数
+    ///     Genshin Impact startup parameters
     /// </summary>
     [ObservableProperty]
     private string _genshinStartArgs = "";
 
     /// <summary>
-    ///     使用启动参数指定分辨率、显示模式启动后，把游戏写入注册表的显示设置还原为启动前的值
+    ///     After starting the game using startup parameters to specify the resolution and display mode, restore the display settings written to the registry to the values ​​before startup.
     /// </summary>
     [ObservableProperty]
     private bool _restoreDisplaySettingsAfterLaunch = true;
 
     /// <summary>
-    ///     原神安装路径
+    ///     Genshin Impact installation path
     /// </summary>
     [ObservableProperty]
     private string _installPath = "";
 
     /// <summary>
-    ///     联动启动原神本体
+    ///     Linkage to activate the original body of God
     /// </summary>
     [ObservableProperty]
     private bool _linkedStartEnabled = true;
 
     /// <summary>
-    ///     使用Starward同步记录时间
+    ///     Use Starward to synchronize time recording
     /// </summary>
     [ObservableProperty]
     private bool _recordGameTimeEnabled = false;
@@ -55,8 +55,8 @@ public partial class GenshinStartConfig : ObservableObject
     private bool _startGameWithCmd = false;
 
     /// <summary>
-    ///     启动前自动关闭原神 HDR：
-    ///     关闭游戏内 HDR 注册表设置；由 BetterGI 启动游戏时，还会临时关闭 Windows 对游戏的“自动 HDR”，游戏退出后恢复
+    ///     Automatically turn off Genshin Impact HDR before starting:
+    ///     Turn off the in-game HDR registry setting; when the game is launched by BetterGI, Windows' "Auto HDR" for the game will also be temporarily turned off, and will be restored after the game exits
     /// </summary>
     [ObservableProperty]
     private bool _autoDisableGenshinHdrEnabled = true;

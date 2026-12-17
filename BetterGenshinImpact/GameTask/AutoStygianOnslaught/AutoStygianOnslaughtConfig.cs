@@ -8,60 +8,60 @@ namespace BetterGenshinImpact.GameTask.AutoStygianOnslaught;
 [Serializable]
 public partial class AutoStygianOnslaughtConfig : ObservableObject
 {
-    /// <summary>统一树脂设置；为空时在读取配置后由旧字段迁移。</summary>
+    /// <summary>Unify the resin settings; when empty, it will be migrated from the old field after reading the configuration. </summary>
     [ObservableProperty]
     private ResinUsage? _resinUsage;
 
     [ObservableProperty] 
     private string _strategyName = "";
     
-    // boss 名字 1~3
+    // boss name 1~3
     [ObservableProperty]
     private int _bossNum = 1;
     
-    // 结束后是否自动分解圣遗物
+    // Whether the holy relics will be automatically decomposed after the end
     [ObservableProperty]
     private bool _autoArtifactSalvage = false;
     
-    // 指定树脂的使用次数
-    /// <summary>仅用于迁移旧树脂设置；界面与执行层使用 ResinUsage。</summary>
+    // Specify the number of times the resin is used
+    /// <summary>Only used to migrate old resin settings; the interface and execution layer use ResinUsage. </summary>
     [ObservableProperty]
     private bool _specifyResinUse = false;
     
-    // 自定义使用树脂优先级
-    /// <summary>仅用于迁移旧树脂设置；界面与执行层使用 ResinUsage。</summary>
+    // Customize usage resin priority
+    /// <summary>Only used to migrate old resin settings; the interface and execution layer use ResinUsage. </summary>
     [ObservableProperty]
     private List<string> _resinPriorityList =
     [
-        "浓缩树脂",
-        "原粹树脂"
+        "Concentrated resin",
+        "Original resin"
     ];
     
-    // 使用原粹树脂刷取副本次数
-    /// <summary>仅用于迁移旧树脂设置；界面与执行层使用 ResinUsage。</summary>
+    // Use original resin to brush the number of copies
+    /// <summary>Only used to migrate old resin settings; the interface and execution layer use ResinUsage. </summary>
     [ObservableProperty]
     private int _originalResinUseCount = 0;
     
-    //使用浓缩树脂刷取副本次数
-    /// <summary>仅用于迁移旧树脂设置；界面与执行层使用 ResinUsage。</summary>
+    //Use concentrated resin to brush the number of copies
+    /// <summary>Only used to migrate old resin settings; the interface and execution layer use ResinUsage. </summary>
     [ObservableProperty]
     private int _condensedResinUseCount = 0;
 
-    // 使用须臾树脂刷取副本次数
-    /// <summary>仅用于迁移旧树脂设置；界面与执行层使用 ResinUsage。</summary>
+    // Number of copies obtained using Moment Resin
+    /// <summary>Only used to migrate old resin settings; the interface and execution layer use ResinUsage. </summary>
     [ObservableProperty]
     private int _transientResinUseCount = 0;
     
-    // 使用脆弱树脂刷取副本次数
-    /// <summary>仅用于迁移旧树脂设置；界面与执行层使用 ResinUsage。</summary>
+    // Number of copies obtained using Fragile Resin
+    /// <summary>Only used to migrate old resin settings; the interface and execution layer use ResinUsage. </summary>
     [ObservableProperty]
     private int _fragileResinUseCount = 0;
     
-    // 指定战斗队伍
+    // Combat Party
     [ObservableProperty]
     private string _fightTeamName = "";
 
-    /// <summary>仅在尚无统一设置时，从旧字段迁移一次；已有新设置始终优先。</summary>
+    /// <summary>Only migrate from the old field once if there is no unified setting yet; existing new settings always take precedence. </summary>
     public void MigrateLegacyResinUsage()
     {
         if (ResinUsage is not null) return;
@@ -69,8 +69,8 @@ public partial class AutoStygianOnslaughtConfig : ObservableObject
             TransientResinUseCount, FragileResinUseCount);
     }
 
-    /// <summary>确保完成旧字段迁移并返回配置持有的设置；参数类读取后必须 Clone。</summary>
-    /// <returns>配置持有的非空树脂设置。</returns>
+    /// <summary> Ensure that old field migration is completed and the settings held by the configuration are returned; the parameter class must be cloned after reading. </summary>
+    /// <returns>Configuration holds non-empty resin settings. </returns>
     public ResinUsage EnsureResinUsage()
     {
         MigrateLegacyResinUsage();

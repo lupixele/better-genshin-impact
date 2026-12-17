@@ -16,54 +16,54 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace BetterGenshinImpact.Infrastructure.Network.Download;
 
 /// <summary>
-/// 下载服务的实现。同时是下载中心的任务列表（<see cref="IDownloadMonitor"/>），
-/// 并把每个下载分类登记为存储区域（见设计文档第 7 节）。传输细节见 DownloadService.Transfer.cs
+/// Implementation of download service. At the same time, it is the task list of the download center (<see cref="IDownloadMonitor"/>),
+/// And register each download category as a storage area (see Section 7 of the design document). See DownloadService.Transfer.cs for transfer details
 /// </summary>
 public sealed partial class DownloadService : IDownloadService, IDownloadMonitor, IStorageAreaProvider
 {
     /// <summary>
-    /// 同时下载的任务数上限，其余排队
+    /// The maximum number of tasks to be downloaded at the same time, and the rest will be queued
     /// </summary>
     private const int MaxConcurrentDownloads = 3;
 
     /// <summary>
-    /// 下载专用客户端：不限总时长、不自动解压缩
+    /// Download the dedicated client: no limit on total time, no automatic decompression
     /// </summary>
     private readonly HttpClient _client;
 
     /// <summary>
-    /// 下载根目录，按分类分子目录
+    /// Download root directory, subdirectory by category
     /// </summary>
     private readonly string _root;
 
     /// <summary>
-    /// 日志
+    /// log
     /// </summary>
     private readonly ILogger _logger;
 
     /// <summary>
-    /// 全局下载位置
+    /// Global download location
     /// </summary>
     private readonly SemaphoreSlim _slots = new(MaxConcurrentDownloads, MaxConcurrentDownloads);
 
     /// <summary>
-    /// 按文件路径的互斥锁：同一地址的多个任务依次执行，后来的任务复用或续传前一个任务的文件
+    /// Mutex lock by file path: Multiple tasks at the same address are executed sequentially, and subsequent tasks reuse or resume the file of the previous task.
     /// </summary>
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _fileLocks = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// 保护 <see cref="_tasks"/>
+    /// Protect <see cref="_tasks"/>
     /// </summary>
     private readonly object _tasksLock = new();
 
     /// <summary>
-    /// 显示在下载中心的任务
+    /// Tasks displayed in Download Center
     /// </summary>
     private readonly List<DownloadTask> _tasks = [];
 
-    /// <param name="client">下载客户端，通常是 <see cref="HttpClientNames.Download"/></param>
-    /// <param name="rootDirectory">下载根目录，通常是 <see cref="AppPaths.Downloads"/></param>
-    /// <param name="logger">日志</param>
+    /// <param name="client">Download the client, usually <see cref="HttpClientNames.Download"/></param>
+    /// <param name="rootDirectory">Download root directory, usually <see cref="AppPaths.Downloads"/></param>
+    /// <param name="logger">Log</param>
     public DownloadService(HttpClient client, string rootDirectory, ILogger<DownloadService>? logger = null)
     {
         _client = client;
@@ -72,7 +72,7 @@ public sealed partial class DownloadService : IDownloadService, IDownloadMonitor
     }
 
     /// <summary>
-    /// 可重试错误的重试间隔，次数等于元素个数。测试中可改为零间隔
+    /// The retry interval for retryable errors, the number of times is equal to the number of elements. Can be changed to zero interval during testing
     /// </summary>
     internal IReadOnlyList<TimeSpan> RetryDelays { get; init; } =
         [TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(15)];
@@ -121,16 +121,16 @@ public sealed partial class DownloadService : IDownloadService, IDownloadMonitor
             var index = _tasks.FindIndex(item => item.Id == id);
             if (index < 0)
             {
-                throw new InvalidOperationException("下载任务不存在。");
+                throw new InvalidOperationException("The download task does not exist.");
             }
 
             var previous = _tasks[index];
             if (!previous.Progress.IsFinished || previous.Request.Origin is not null)
             {
-                throw new InvalidOperationException("该下载不能在下载中心重试。");
+                throw new InvalidOperationException("The download cannot be retried in Download Center.");
             }
 
-            // 重试的任务不再跟随原调用方的取消令牌，只能在下载中心取消
+            // Retried tasks no longer follow the cancellation token of the original caller and can only be canceled in the Download Center
             task = new DownloadTask(previous.Request, CancellationToken.None);
             _tasks[index] = task;
         }
@@ -151,7 +151,7 @@ public sealed partial class DownloadService : IDownloadService, IDownloadMonitor
     }
 
     /// <summary>
-    /// 在后台执行任务并通知下载中心
+    /// Execute tasks in the background and notify the download center
     /// </summary>
     private void Launch(DownloadTask task)
     {
@@ -163,7 +163,7 @@ public sealed partial class DownloadService : IDownloadService, IDownloadMonitor
     }
 
     /// <summary>
-    /// 通知下载中心刷新；订阅者的异常不能影响下载
+    /// Notify the download center to refresh; subscriber exceptions cannot affect downloads
     /// </summary>
     private void RaiseChanged()
     {
@@ -173,12 +173,12 @@ public sealed partial class DownloadService : IDownloadService, IDownloadMonitor
         }
         catch (Exception e)
         {
-            _logger.LogWarning(e, "下载中心刷新失败");
+            _logger.LogWarning(e, "Download center refresh failed");
         }
     }
 
     /// <summary>
-    /// 执行一个任务：等待文件锁和下载位置，下载并校验，最后移动到目标位置
+    /// Perform a task: wait for the file lock and download location, download and verify, and finally move to the target location
     /// </summary>
     private async Task RunAsync(DownloadTask task)
     {
@@ -191,7 +191,7 @@ public sealed partial class DownloadService : IDownloadService, IDownloadMonitor
         var slotTaken = false;
         try
         {
-            // 先取文件锁再取下载位置，避免等待同一文件的任务占着下载位置
+            // Get the file lock first and then the download location to avoid waiting for tasks for the same file to occupy the download location.
             await fileLock.WaitAsync(ct).ConfigureAwait(false);
             fileLockTaken = true;
             await _slots.WaitAsync(ct).ConfigureAwait(false);
@@ -202,13 +202,13 @@ public sealed partial class DownloadService : IDownloadService, IDownloadMonitor
             var result = MoveToDestination(downloaded, request.DestinationPath);
             var size = new FileInfo(result).Length;
             task.Complete(result, new DownloadProgress(DownloadState.Completed, size, size, 0));
-            _logger.LogInformation("下载完成：{Name}（{Host}），{Megabytes:F1} MB", request.DisplayName, request.Url.Host, size / 1048576d);
+            _logger.LogInformation("Download completed: {Name} ({Host}), {Megabytes:F1} MB", request.DisplayName, request.Url.Host, size / 1048576d);
         }
         catch (OperationCanceledException e) when (ct.IsCancellationRequested)
         {
             var last = task.Progress;
             task.Fail(e, new DownloadProgress(DownloadState.Canceled, last.ReceivedBytes, last.TotalBytes, 0));
-            _logger.LogInformation("下载已取消：{Name}", request.DisplayName);
+            _logger.LogInformation("Download canceled: {Name}", request.DisplayName);
         }
         catch (Exception e)
         {
@@ -216,7 +216,7 @@ public sealed partial class DownloadService : IDownloadService, IDownloadMonitor
             var reason = e.Message;
             task.Fail(WithDisplayName(e, request.DisplayName),
                 new DownloadProgress(DownloadState.Failed, last.ReceivedBytes, last.TotalBytes, 0, reason));
-            _logger.LogWarning(e, "下载失败：{Name}（{Host}）", request.DisplayName, request.Url.Host);
+            _logger.LogWarning(e, "Download failed: {Name} ({Host})", request.DisplayName, request.Url.Host);
         }
         finally
         {
@@ -238,7 +238,7 @@ public sealed partial class DownloadService : IDownloadService, IDownloadMonitor
     }
 
     /// <summary>
-    /// 更新任务进度；状态变化时通知下载中心
+    /// Update task progress; notify the download center when status changes
     /// </summary>
     private void Report(DownloadTask task, DownloadProgress progress)
     {
@@ -251,7 +251,7 @@ public sealed partial class DownloadService : IDownloadService, IDownloadMonitor
     }
 
     /// <summary>
-    /// 给调用方看到的异常加上下载名称，保留异常类型（运行库安装依据 InvalidDataException 删除损坏的包）
+    /// Add the download name to the exception seen by the caller and retain the exception type (the runtime installation deletes the damaged package based on InvalidDataException)
     /// </summary>
     private static Exception WithDisplayName(Exception e, string displayName)
     {
@@ -267,7 +267,7 @@ public sealed partial class DownloadService : IDownloadService, IDownloadMonitor
     }
 
     /// <summary>
-    /// 下载文件名：地址的 SHA256，加上地址路径中的扩展名。不使用服务器返回的文件名
+    /// Download file name: SHA256 of the address, plus the extension from the address path. Do not use the file name returned by the server
     /// </summary>
     internal static string GetFileName(Uri url)
     {
@@ -278,7 +278,7 @@ public sealed partial class DownloadService : IDownloadService, IDownloadMonitor
     }
 
     /// <summary>
-    /// 指定了目标路径时移动过去，否则留在下载目录。File.Move 在 Windows 上允许跨分区（复制后删除）
+    /// Move to the target path if specified, otherwise stay in the download directory. File.Move allows cross-partition (copy then delete) on Windows
     /// </summary>
     private static string MoveToDestination(string path, string? destination)
     {
@@ -293,30 +293,30 @@ public sealed partial class DownloadService : IDownloadService, IDownloadMonitor
     }
 
     /// <summary>
-    /// 校验请求：地址、分类目录名、目标路径和哈希格式
+    /// Verification request: address, directory name, target path and hash format
     /// </summary>
     private static void Validate(DownloadRequest request)
     {
         if (!request.Url.IsAbsoluteUri || request.Url.Scheme is not ("http" or "https")
             || request.Mirrors.Any(mirror => !mirror.IsAbsoluteUri || mirror.Scheme is not ("http" or "https")))
         {
-            throw new ArgumentException("下载地址只支持 http 和 https。", nameof(request));
+            throw new ArgumentException("The download address only supports http and https.", nameof(request));
         }
 
         if (!SafePath.IsSafeRelativePath(request.Category.Id) || request.Category.Id.IndexOfAny(['/', '\\']) >= 0)
         {
-            throw new ArgumentException($"下载分类名无效：{request.Category.Id}", nameof(request));
+            throw new ArgumentException($"Invalid download category name: {request.Category.Id}", nameof(request));
         }
 
         if (request.DestinationPath is { } destination
             && (!Path.IsPathFullyQualified(destination) || !SafePath.IsUnder(Global.StartUpPath, destination)))
         {
-            throw new ArgumentException($"下载的目标路径必须位于程序目录内：{destination}", nameof(request));
+            throw new ArgumentException($"The download target path must be located in the program directory: {destination}", nameof(request));
         }
 
         if (request.MaxBytes <= 0)
         {
-            throw new ArgumentException("下载大小上限必须大于 0。", nameof(request));
+            throw new ArgumentException("Maximum download size must be greater than 0.", nameof(request));
         }
 
         if (request.ExpectedHash is { } hash)
@@ -326,16 +326,16 @@ public sealed partial class DownloadService : IDownloadService, IDownloadMonitor
     }
 
     /// <summary>
-    /// 解析期望哈希：长度符合十六进制时按十六进制解析，否则按 Base64 解析（NuGet 使用 Base64）
+    /// Parse expected hash: parse in hexadecimal if the length matches hexadecimal, otherwise parse in Base64 (NuGet uses Base64)
     /// </summary>
-    /// <exception cref="ArgumentException">算法不支持或哈希值无法解析</exception>
+    /// <exception cref="ArgumentException">The algorithm is not supported or the hash value cannot be parsed</exception>
     private static (HashAlgorithmName Algorithm, byte[] Value) DecodeHash(DownloadHash hash)
     {
         var (algorithm, size) = hash.Algorithm.ToUpperInvariant() switch
         {
             "SHA256" => (HashAlgorithmName.SHA256, 32),
             "SHA512" => (HashAlgorithmName.SHA512, 64),
-            _ => throw new ArgumentException($"不支持的哈希算法：{hash.Algorithm}", nameof(hash)),
+            _ => throw new ArgumentException($"Unsupported hash algorithm: {hash.Algorithm}", nameof(hash)),
         };
         try
         {
@@ -346,7 +346,7 @@ public sealed partial class DownloadService : IDownloadService, IDownloadMonitor
         }
         catch (FormatException e)
         {
-            throw new ArgumentException($"哈希值格式无效：{hash.Value}", nameof(hash), e);
+            throw new ArgumentException($"Invalid hash format: {hash.Value}", nameof(hash), e);
         }
     }
 
@@ -361,23 +361,23 @@ public sealed partial class DownloadService : IDownloadService, IDownloadMonitor
             areas.Add(new StorageArea($"download:{category.Id}", category.DisplayName, StorageGroup.Download, [directory])
             {
                 Description = partialCount > 0
-                    ? $"含 {partialCount} 个未完成的下载，可继续。{category.Description}"
+                    ? $"Contains {partialCount} incomplete downloads, ready to continue. {category.Description}"
                     : category.Description,
                 CleanupEffect = partialCount > 0
-                    ? "未完成的下载需要从头重新下载，正在下载的文件会跳过"
-                    : "需要时重新下载",
+                    ? "Unfinished downloads need to be downloaded again from the beginning, and files being downloaded will be skipped."
+                    : "Redownload if needed",
             });
         }
 
-        // 代码里已不存在的分类目录（功能下线后的遗留），只在存在时显示
+        // Category directories that no longer exist in the code (remaining after the function was offline) will only be displayed when they exist.
         var known = DownloadCategories.All.Select(category => category.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var unused = ListEntries(_root).Where(path => !known.Contains(Path.GetFileName(path))).ToList();
         if (unused.Count > 0)
         {
-            areas.Add(new StorageArea("download:unused", "已不再使用的下载", StorageGroup.Download, unused)
+            areas.Add(new StorageArea("download:unused", "Downloads no longer in use", StorageGroup.Download, unused)
             {
-                Description = "旧功能留下的下载文件",
-                CleanupEffect = "不影响现有功能",
+                Description = "Download files left behind by old features",
+                CleanupEffect = "Does not affect existing functionality",
             });
         }
 
@@ -385,7 +385,7 @@ public sealed partial class DownloadService : IDownloadService, IDownloadMonitor
     }
 
     /// <summary>
-    /// 统计目录中未完成的下载数；目录不存在或无法访问时为 0
+    /// Counts the number of outstanding downloads in the directory; 0 if the directory does not exist or is inaccessible
     /// </summary>
     private static int CountPartialFiles(string directory)
     {
@@ -400,7 +400,7 @@ public sealed partial class DownloadService : IDownloadService, IDownloadMonitor
     }
 
     /// <summary>
-    /// 列出目录下的文件和子目录；目录不存在或无法访问时为空
+    /// List files and subdirectories under a directory; empty if the directory does not exist or is inaccessible
     /// </summary>
     private static IEnumerable<string> ListEntries(string directory)
     {

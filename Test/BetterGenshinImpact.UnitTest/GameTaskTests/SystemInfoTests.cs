@@ -5,12 +5,12 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.UnitTest.GameTaskTests;
 
 /// <summary>
-/// 验证游戏画面区域变化时分辨率派生数据能够原地同步
+/// Verify that the resolution derived data can be synchronized in place when the game screen area changes
 /// </summary>
 public class SystemInfoTests
 {
     /// <summary>
-    /// 从 1920x1200 切换到 1920x1080 后应刷新全部分辨率派生数据，同时保留绑定时的 DPI 快照
+    /// Switching from 1920x1200 to 1920x1080 should refresh all resolution derived data while retaining the DPI snapshot when bound
     /// </summary>
     [Fact]
     public void CaptureAreaRect_WhenResolutionChanges_ShouldRefreshDerivedData()
@@ -36,14 +36,14 @@ public class SystemInfoTests
     }
 
     /// <summary>
-    /// 不同分辨率更新后应沿用现有的素材缩放和等比归一化算法
+    /// After updating to different resolutions, the existing material scaling and proportional normalization algorithms should be used.
     /// </summary>
-    /// <param name="width">更新后的捕获宽度</param>
-    /// <param name="height">更新后的捕获高度</param>
-    /// <param name="expectedScaleTo1080P">预期缩放至 1080P 的比例</param>
-    /// <param name="expectedAssetScale">预期素材缩放比例</param>
-    /// <param name="expectedNormalizedWidth">预期归一化宽度</param>
-    /// <param name="expectedNormalizedHeight">预期归一化高度</param>
+    /// <param name="width">Updated capture width</param>
+    /// <param name="height">Updated capture height</param>
+    /// <param name="expectedScaleTo1080P">Expected scaling to 1080P ratio</param>
+    /// <param name="expectedAssetScale">Expected material scaling ratio</param>
+    /// <param name="expectedNormalizedWidth">Expected normalized width</param>
+    /// <param name="expectedNormalizedHeight">Expected normalized height</param>
     [Theory]
     [InlineData(1280, 720, 2d / 3d, 2d / 3d, 1280, 720)]
     [InlineData(2560, 1600, 4d / 3d, 1d, 1920, 1200)]
@@ -67,12 +67,12 @@ public class SystemInfoTests
     }
 
     /// <summary>
-    /// 按指定宽高创建测试使用的游戏画面区域
+    /// Create a game screen area for testing according to the specified width and height
     /// </summary>
-    /// <param name="width">画面宽度</param>
-    /// <param name="height">画面高度</param>
-    /// <param name="dpiScale">绑定时的 DPI 缩放比例</param>
-    /// <returns>测试用游戏画面区域</returns>
+    /// <param name="width">Screen width</param>
+    /// <param name="height">Screen height</param>
+    /// <param name="dpiScale"> DPI scaling when bound </param>
+    /// <returns>Testing game screen area</returns>
     private static GameViewport CreateViewport(int width, int height, float dpiScale = 1f)
     {
         return new GameViewport(new RECT(0, 0, width, height), dpiScale);

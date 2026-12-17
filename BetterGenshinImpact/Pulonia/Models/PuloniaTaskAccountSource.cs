@@ -1,25 +1,25 @@
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 运行账户的来源，写入运行记录的 <c>account_source</c>（序列化为 snake_case 字符串）。
+/// The source of the running account, written as <c>account_source</c> of the running record (serialized as a snake_case string).
 /// </summary>
 public enum PuloniaTaskAccountSource
 {
-    /// <summary>计划跟随当前账户，运行账户是实例当前账户（<c>instance_current</c>）。</summary>
+    /// <summary> is scheduled to follow the current account, and the running account is the current account of the instance (<c>instance_current</c>). </summary>
     InstanceCurrent,
-    /// <summary>计划指定了账户，必要时切换并核验 UID（<c>specified</c>）。</summary>
+    /// The <summary> plan specifies the account, switch and verify the UID (<c>specified</c>) if necessary. </summary>
     Specified
 }
 
 /// <summary>
-/// 跟随当前账户的运行开始时的 UID 比对结果，写入运行记录的 <c>uid_check</c>；指定账户的运行不比对。
+/// Following the UID comparison result at the start of the run of the current account, write <c>uid_check</c> in the run record; the run of the specified account is not compared.
 /// </summary>
 public enum PuloniaTaskUidCheck
 {
-    /// <summary>游戏中读到的 UID 与当前账户一致（<c>matched</c>）。</summary>
+    /// <summary>The UID read in the game is consistent with the current account (<c>matched</c>). </summary>
     Matched,
-    /// <summary>游戏中读到的 UID 与当前账户不一致，运行照常进行（<c>mismatched</c>）。</summary>
+    /// <summary>The UID read in the game is inconsistent with the current account, and the operation continues as usual (<c>mismatched</c>). </summary>
     Mismatched,
-    /// <summary>当前账户没有 UID、游戏不在主界面或识别失败，未比对（<c>skipped</c>）。</summary>
+    /// <summary>The current account does not have a UID, the game is not on the main interface, or the recognition failed and has not been compared (<c>skipped</c>). </summary>
     Skipped
 }

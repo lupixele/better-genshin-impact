@@ -6,9 +6,9 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.ViewModel.SoloTaskSettings;
 
 /// <summary>
-/// 体力计划的专属设置草稿：体力用量、优先合成浓缩、优先满足活动，以及四个消耗树脂任务的开关与各自设置。
-/// 子任务设置通过弹窗编辑，体力计划决定的字段（树脂使用、秘境选择等）不在弹窗中显示；
-/// 首领的讨伐次数沿用首领自己的树脂使用设置，在首领的设置弹窗中编辑。
+/// Exclusive settings draft for the stamina plan: stamina usage, priority for synthesis and concentration, priority for satisfying activities, as well as switches and respective settings for the four resin consumption tasks.
+/// Subtask settings are edited through a pop-up window, and the fields determined by the physical plan (resin usage, secret realm selection, etc.) are not displayed in the pop-up window;
+/// The number of defeats of the leader follows the leader's own resin usage settings, which can be edited in the leader's settings pop-up window.
 /// </summary>
 public partial class ResinPlanSettingsViewModel : SoloTaskSettingsViewModel
 {
@@ -16,68 +16,68 @@ public partial class ResinPlanSettingsViewModel : SoloTaskSettingsViewModel
     public override string[] EditedParameterNames =>
         ["max_resin", "craft_condensed_first", "event_priority", "event_strict_resin", "domain", "boss", "stygian", "ley_line", "craft"];
 
-    /// <summary>开启限定用量时的初始点数，约等于一天自然恢复的树脂。</summary>
+    /// <summary>The initial points when turning on the limited dosage is approximately equal to the resin that can be naturally recovered in one day. </summary>
     public const int DefaultResinLimit = 180;
 
-    /// <summary>载入时的体力用量；0 表示全部。</summary>
+    /// <summary>The amount of stamina used when loading; 0 means all. </summary>
     private readonly int _originalMaxResin;
 
-    /// <summary>载入时的优先合成开关。</summary>
+    /// <summary> Priority synthesis switch when loading. </summary>
     private readonly bool _originalCraftFirst;
 
-    /// <summary>载入时的合成台地区。</summary>
+    /// <summary>The synthesis platform area when loading. </summary>
     private readonly string _originalCraftCountry;
 
-    /// <summary>载入时的优先满足活动开关；参数缺失时与任务默认值一致，视为开启。</summary>
+    /// <summary> Prioritizes the activity switch when loading; when the parameter is missing, it is consistent with the task default value and is considered to be turned on. </summary>
     private readonly bool _originalEventPriority;
 
-    /// <summary>载入时的严格使用 60 树脂开关。</summary>
+    /// <summary>Strict use of 60 resin switches when loading. </summary>
     private readonly bool _originalEventStrictResin;
 
-    /// <summary>是否优先满足活动：移涌领取与紊乱爆发期优先使用树脂。</summary>
+    /// <summary>Whether priority is given to activities: priority is given to the use of resin during migration and disorder outbreak periods. </summary>
     [ObservableProperty] private bool _eventPriority;
 
-    /// <summary>移涌领取是否严格使用 20 档：开启时 20 档领取 3 次，关闭时 40 档领取 2 次。</summary>
+    /// <summary>Whether the 20th level is strictly used for Yiyong collection: when it is turned on, the 20th level will be collected 3 times, and when it is closed, the 40th level will be collected 2 times. </summary>
     [ObservableProperty] private bool _eventStrictResin;
 
-    /// <summary>是否限定本次体力用量；关闭时用完全部原粹与浓缩树脂。</summary>
+    /// <summary>Whether to limit the amount of physical energy used this time; when turned off, all the original and concentrated resin will be used up. </summary>
     [ObservableProperty] private bool _limitResin;
 
-    /// <summary>限定用量时本次最多消耗的点数。</summary>
+    /// <summary>The maximum number of points consumed this time when the usage is limited. </summary>
     [ObservableProperty] private int _resinLimit;
 
-    /// <summary>刷取前是否先合成浓缩树脂。</summary>
+    /// <summary> Whether to synthesize concentrated resin before brushing. </summary>
     [ObservableProperty] private bool _craftCondensedFirst;
 
-    /// <summary>合成台所在地区。</summary>
+    /// <summary>The area where the synthetic platform is located. </summary>
     [ObservableProperty] private string _craftCountry;
 
-    /// <summary>合成台地区选项，与合成浓缩树脂任务一致。</summary>
+    /// <summary>Synthesis station region option, consistent with the task of synthesizing concentrated resin. </summary>
     public static string[] CountryChoices => CraftCondensedResinSettingsViewModel.CountryChoices;
 
-    /// <summary>自动秘境卡片。</summary>
+    /// <summary>Automatic secret card. </summary>
     public ResinPlanSubTaskEntryViewModel Domain { get; }
 
-    /// <summary>自动首领讨伐卡片。</summary>
+    /// <summary>Automatic boss defeat card. </summary>
     public ResinPlanSubTaskEntryViewModel Boss { get; }
 
-    /// <summary>自动幽境危战卡片。</summary>
+    /// <summary>Automatic Netherworld War Card. </summary>
     public ResinPlanSubTaskEntryViewModel Stygian { get; }
 
-    /// <summary>自动地脉花卡片。</summary>
+    /// <summary>Automatic Leyline Flower card. </summary>
     public ResinPlanSubTaskEntryViewModel LeyLine { get; }
 
-    /// <summary>从当前有效参数读取体力计划设置。</summary>
-    /// <param name="original">当前有效参数快照。</param>
+    /// <summary>Read physical plan settings from currently valid parameters. </summary>
+    /// <param name="original">Snapshot of current valid parameters. </param>
     public ResinPlanSettingsViewModel(JObject original) : this(original, null) { }
 
-    /// <summary>注入可选的子任务设置弹窗；隔离环境下子任务只显示摘要。</summary>
-    /// <param name="original">当前有效参数快照。</param>
-    /// <param name="dialogs">子任务设置弹窗。</param>
+    /// <summary>Inject optional subtask settings pop-up window; only a summary of subtasks is displayed in an isolated environment. </summary>
+    /// <param name="original">Snapshot of current valid parameters. </param>
+    /// <param name="dialogs">Subtask setting pop-up window. </param>
     [ActivatorUtilitiesConstructor]
     public ResinPlanSettingsViewModel(JObject original, IResinPlanSettingsDialogs? dialogs = null) : base(original)
     {
-        // 1. 顶层设置
+        // 1. Top-level settings
         _originalMaxResin = ReadInt(Original, "max_resin");
         _limitResin = _originalMaxResin > 0;
         _resinLimit = _originalMaxResin > 0 ? _originalMaxResin : DefaultResinLimit;
@@ -90,7 +90,7 @@ public partial class ResinPlanSettingsViewModel : SoloTaskSettingsViewModel
         _originalEventStrictResin = ReadBool(Original, "event_strict_resin");
         _eventStrictResin = _originalEventStrictResin;
 
-        // 2. 子任务卡片；首领战斗不稳定，参数缺失时默认不参与
+        // 2. Subtask cards; boss battles are unstable and will not participate by default when parameters are missing.
         Domain = new(ResinPlanSubTaskSpec.Domain, Original, true, dialogs);
         Boss = new(ResinPlanSubTaskSpec.Boss, Original, false, dialogs);
         Stygian = new(ResinPlanSubTaskSpec.Stygian, Original, true, dialogs);
@@ -98,8 +98,8 @@ public partial class ResinPlanSettingsViewModel : SoloTaskSettingsViewModel
         TrackEdits([Domain, Boss, Stygian, LeyLine]);
     }
 
-    /// <summary>只提交相对快照真实变化的字段；子任务对象整体提交。</summary>
-    /// <param name="changes">接收变化的对象。</param>
+    /// <summary>Only submit the fields that have changed relative to the snapshot; the subtask object is submitted as a whole. </summary>
+    /// <param name="changes">Receive the changed object. </param>
     public override void CollectChanges(JObject changes)
     {
         WriteInt(changes, "max_resin", _originalMaxResin, LimitResin ? Math.Max(1, ResinLimit) : 0);
@@ -108,7 +108,7 @@ public partial class ResinPlanSettingsViewModel : SoloTaskSettingsViewModel
         WriteBool(changes, "event_strict_resin", _originalEventStrictResin, EventStrictResin);
         if (!string.Equals(_originalCraftCountry, CraftCountry, StringComparison.Ordinal))
         {
-            // 合成设置的其他字段由体力计划在运行时决定，这里只改地区
+            // Other fields in the synthesis settings are determined by the physical plan at runtime. Only the region is changed here.
             var craft = Original["craft"] is JObject current ? (JObject)current.DeepClone() : new JObject();
             craft["country"] = CraftCountry;
             changes["craft"] = craft;

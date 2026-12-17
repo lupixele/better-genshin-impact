@@ -29,16 +29,16 @@ public partial class ScriptGroupProject : ObservableObject
     private int _index;
 
     /// <summary>
-    /// 理论上是文件名
+    /// Theoretically it is the file name
     /// </summary>
     public string Name { get; set; } = string.Empty;
 
     /// <summary>
-    /// 理论上是当前类型脚本根目录到脚本文件所在目录的相对路径
-    /// 但是：
-    /// 1. JS 脚本的文件名是内部的名称，文件夹名脚本所在文件夹，这个也是唯一标识
-    /// 2. KeyMouse 脚本的文件名和文件夹名相同，文件夹名暂时无意义
-    /// 3. Pathing 文件名就是实际脚本的文件名，文件夹名是脚本所在的相对目录
+    /// Theoretically, it is the relative path from the root directory of the current type of script to the directory where the script file is located.
+    /// but:
+    /// 1. The file name of the JS script is the internal name, and the folder name is the folder where the script is located. This is also the unique identifier.
+    /// 2. The file name of the KeyMouse script is the same as the folder name, and the folder name is temporarily meaningless.
+    /// 3. The Pathing file name is the file name of the actual script, and the folder name is the relative directory where the script is located.
     /// </summary>
     public string FolderName { get; set; } = string.Empty;
 
@@ -55,14 +55,14 @@ public partial class ScriptGroupProject : ObservableObject
     public string StatusDesc => ScriptGroupProjectExtensions.StatusDescriptions[Status];
 
     /// <summary>
-    /// 执行周期
-    /// 不在 ScheduleDescriptions 中则会被视为自定义Cron表达式
+    /// execution cycle
+    /// If it is not in ScheduleDescriptions, it will be treated as a custom Cron expression.
     /// </summary>
     [ObservableProperty]
     private string _schedule = string.Empty;
 
     [JsonIgnore]
-    public string ScheduleDesc => ScriptGroupProjectExtensions.ScheduleDescriptions.GetValueOrDefault(Schedule, "自定义周期");
+    public string ScheduleDesc => ScriptGroupProjectExtensions.ScheduleDescriptions.GetValueOrDefault(Schedule, "Custom cycle");
 
     [ObservableProperty]
     private int _runNum = 1;
@@ -73,7 +73,7 @@ public partial class ScriptGroupProject : ObservableObject
     public ExpandoObject? JsScriptSettingsObject { get; set; }
 
     /// <summary>
-    /// 所属配置组
+    /// Configuration group to which it belongs
     /// </summary>
     [JsonIgnore]
     public ScriptGroup? GroupInfo { get; set; }
@@ -82,7 +82,7 @@ public partial class ScriptGroupProject : ObservableObject
     private bool? _skipFlag = false;
 
     /// <summary>
-    /// 下一个从此执行标志
+    /// Next execution from this flag
     /// </summary>
     [JsonIgnore]
     public bool? NextFlag
@@ -92,7 +92,7 @@ public partial class ScriptGroupProject : ObservableObject
     }
 
     /// <summary>
-    /// 直接跳过标志
+    /// skip sign
     /// </summary>
     [JsonIgnore]
     public bool? SkipFlag
@@ -109,7 +109,7 @@ public partial class ScriptGroupProject : ObservableObject
     private string? _allowJsHTTPHash = "";
 
     /// <summary>
-    /// 是否允许JS脚本发送HTTP请求，通过验证Hash来控制
+    /// Whether to allow JS scripts to send HTTP requests is controlled by verifying the Hash.
     /// </summary>
     [JsonIgnore]
     public bool AllowJsHTTP
@@ -147,7 +147,7 @@ public partial class ScriptGroupProject : ObservableObject
         FolderName = folder;
         Status = "Enabled";
         Schedule = "Daily";
-        Project = null; // 不是JS脚本
+        Project = null; // Not a JS script
         Type = type;
     }
 
@@ -167,13 +167,13 @@ public partial class ScriptGroupProject : ObservableObject
     }
 
     /// <summary>
-    /// 通过 FolderName 查找 ScriptProject
+    /// Find ScriptProject by FolderName
     /// </summary>
     public void BuildScriptProjectRelation()
     {
         if (string.IsNullOrEmpty(FolderName))
         {
-            throw new Exception("FolderName 为空");
+            throw new Exception("FolderName is empty");
         }
         Project = new ScriptProject(FolderName);
     }
@@ -192,26 +192,26 @@ public partial class ScriptGroupProject : ObservableObject
     }
 
     /// <summary>
-    /// 配置根。ScriptGroupProject 是 JSON 反序列化的数据类，没有创建方可以传入配置，暂时读配置根（见 task-context-removal.md 第 5 节）
+    /// Configure root. ScriptGroupProject is a JSON deserialized data class. No creator can pass in the configuration and temporarily read the configuration root (see task-context-removal.md Section 5)
     /// </summary>
     private static AllConfig Config => ConfigService.Config!;
 
     /// <summary>
-    /// 使用所属顶层任务的运行环境与取消令牌执行当前脚本项目。
+    /// Execute the current script project using the running environment and cancellation token of the top-level task to which it belongs.
     /// </summary>
-    /// <param name="runtime">所属顶层任务的运行环境，脚本、键鼠宏、寻路、Shell 都作用在它上面。</param>
-    /// <param name="ct">所属顶层任务的取消令牌。</param>
+    /// <param name="runtime">The running environment of the top-level task to which <param name="runtime"> belongs. Scripts, keyboard and mouse macros, pathfinding, and Shell all operate on it. </param>
+    /// The cancellation token of the top-level task to which <param name="ct"> belongs. </param>
     public async Task Run(GameRuntime runtime, CancellationToken ct)
     {
         if (Type == "Javascript")
         {
             if (Project == null)
             {
-                throw new Exception("JS脚本未初始化");
+                throw new Exception("JS script not initialized");
             }
             JsScriptSettingsObject ??= new ExpandoObject();
 
-            // 清理配置中的无效值
+            // Clean invalid values ​​in configuration
             CleanInvalidSettingsValues();
 
             var pathingPartyConfig = GroupInfo?.Config.PathingConfig;
@@ -219,13 +219,13 @@ public partial class ScriptGroupProject : ObservableObject
         }
         else if (Type == "KeyMouse")
         {
-            // 加载并执行
+            // load and execute
             var json = await File.ReadAllTextAsync(Global.Absolute(@$"User\KeyMouseScript\{Name}"), ct);
             await KeyMouseMacroPlayer.PlayMacro(runtime, json, ct, false);
         }
         else if (Type == "Pathing")
         {
-            // 加载并执行
+            // load and execute
             ct.ThrowIfCancellationRequested();
             var task = PathingTask.BuildFromFilePath(Path.Combine(MapPathingViewModel.PathJsonPath, FolderName, Name));
             if (task == null)
@@ -238,12 +238,12 @@ public partial class ScriptGroupProject : ObservableObject
             {
                 TaskTriggerDispatcher.Instance().AddTrigger("AutoPick", null);
             }
-            // 使用本次路线结果判断是否成功，避免读取执行器遗留状态。
+            // Use the results of this route to determine success and avoid reading the executor's legacy status.
             var pathingResult = await pathingTask.Pathing(task);
 
             if (!pathingResult.IsSuccess)
             {
-                TaskControl.Logger.LogWarning($"此追踪脚本未正常走完！");
+                TaskControl.Logger.LogWarning($"This tracking script did not complete normally!");
             }
         }
         else if (Type == "Shell")
@@ -274,7 +274,7 @@ public partial class ScriptGroupProject : ObservableObject
     }
 
     /// <summary>
-    /// 清理 JsScriptSettingsObject 中不在 settings.json 定义的 Options 列表中的无效值
+    /// Clean up invalid values ​​in JsScriptSettingsObject that are not in the Options list defined in settings.json
     /// </summary>
     private void CleanInvalidSettingsValues()
     {
@@ -285,7 +285,7 @@ public partial class ScriptGroupProject : ObservableObject
 
         try
         {
-            // 加载 settings.json 中定义的配置项
+            // Load the configuration items defined in settings.json
             var settingItems = Project.Manifest.LoadSettingItems(Project.ProjectPath);
             if (settingItems.Count == 0)
             {
@@ -298,7 +298,7 @@ public partial class ScriptGroupProject : ObservableObject
                 return;
             }
 
-            // 遍历所有 multi-checkbox 类型的配置项
+            // Traverse all multi-checkbox type configuration items
             foreach (var item in settingItems.Where(i => i.Type == "multi-checkbox"))
             {
                 if (!settingsDict.ContainsKey(item.Name))
@@ -306,7 +306,7 @@ public partial class ScriptGroupProject : ObservableObject
                     continue;
                 }
 
-                // 获取当前保存的值
+                // Get the currently saved value
                 var savedValue = settingsDict[item.Name];
                 List<string>? checkedValues = null;
 
@@ -320,7 +320,7 @@ public partial class ScriptGroupProject : ObservableObject
                     settingsDict[item.Name] = checkedValues;
                 }
 
-                // 清理不在 Options 列表中的无效值
+                // Clean up invalid values ​​that are not in the Options list
                 if (checkedValues != null && item.Options != null)
                 {
                     checkedValues.RemoveAll(value => !item.Options.Contains(value));
@@ -329,8 +329,8 @@ public partial class ScriptGroupProject : ObservableObject
         }
         catch (Exception ex)
         {
-            // 清理失败不影响脚本执行，只记录日志
-            TaskControl.Logger.LogDebug(ex, "清理JS脚本配置中的无效值时发生异常");
+            // Failure to clean up does not affect script execution, only logs are recorded.
+            TaskControl.Logger.LogDebug(ex, "Exception while cleaning invalid values ​​in JS script configuration");
         }
     }
 }
@@ -338,16 +338,16 @@ public class ScriptGroupProjectExtensions
 {
     public static readonly Dictionary<string, string> TypeDescriptions = new()
     {
-        { "Javascript", "JS脚本" },
-        { "KeyMouse", "键鼠脚本" },
-        { "Pathing", "地图追踪" },
+        { "Javascript", "JS Script" },
+        { "KeyMouse", "Keyboard/Mouse Script" },
+        { "Pathing", "Map Tracking" },
         { "Shell", "Shell" }
     };
 
     public static readonly Dictionary<string, string> StatusDescriptions = new()
     {
-        { "Enabled", "启用" },
-        { "Disabled", "禁用" }
+        { "Enabled", "enable" },
+        { "Disabled", "Disable" }
     };
 
     public Dictionary<string, string> GetStatusDescriptions()
@@ -357,15 +357,15 @@ public class ScriptGroupProjectExtensions
 
     public static readonly Dictionary<string, string> ScheduleDescriptions = new()
     {
-        { "Daily", "每日" },
-        { "EveryTwoDays", "间隔两天" },
-        { "Monday", "每周一" },
-        { "Tuesday", "每周二" },
-        { "Wednesday", "每周三" },
-        { "Thursday", "每周四" },
-        { "Friday", "每周五" },
-        { "Saturday", "每周六" },
-        { "Sunday", "每周日" }
+        { "Daily", "daily" },
+        { "EveryTwoDays", "Two days apart" },
+        { "Monday", "Every Monday" },
+        { "Tuesday", "Every Tuesday" },
+        { "Wednesday", "every Wednesday" },
+        { "Thursday", "every Thursday" },
+        { "Friday", "every friday" },
+        { "Saturday", "every Saturday" },
+        { "Sunday", "every sunday" }
     };
 
     public Dictionary<string, string> GetScheduleDescriptions()

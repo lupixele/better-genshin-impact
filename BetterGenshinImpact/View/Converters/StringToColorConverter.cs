@@ -6,7 +6,7 @@ using System.Windows.Media;
 namespace BetterGenshinImpact.View.Converters;
 
 /// <summary>
-/// 将颜色字符串（#RRGGBB 或 #RRGGBBAA）转换为Color对象
+/// Convert color string (#RRGGBB or #RRGGBBAA) to Color object
 /// </summary>
 public class StringToColorConverter : IValueConverter
 {
@@ -38,7 +38,7 @@ public class StringToColorConverter : IValueConverter
 
             if (hex.Length == 6)
             {
-                // RGB格式
+                // RGB format
                 byte r = byte.Parse(hex.Substring(0, 2), NumberStyles.HexNumber);
                 byte g = byte.Parse(hex.Substring(2, 2), NumberStyles.HexNumber);
                 byte b = byte.Parse(hex.Substring(4, 2), NumberStyles.HexNumber);
@@ -46,7 +46,7 @@ public class StringToColorConverter : IValueConverter
             }
             else if (hex.Length == 8)
             {
-                // RGBA格式
+                // RGBA format
                 byte r = byte.Parse(hex.Substring(0, 2), NumberStyles.HexNumber);
                 byte g = byte.Parse(hex.Substring(2, 2), NumberStyles.HexNumber);
                 byte b = byte.Parse(hex.Substring(4, 2), NumberStyles.HexNumber);
@@ -56,7 +56,7 @@ public class StringToColorConverter : IValueConverter
         }
         catch (Exception)
         {
-            // 解析失败，返回null
+            // Parsing failed, returning null
         }
 
         return null;

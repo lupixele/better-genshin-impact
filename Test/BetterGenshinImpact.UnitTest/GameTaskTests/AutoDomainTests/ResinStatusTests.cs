@@ -22,7 +22,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoDomainTests
         }
 
         /// <summary>
-        /// 测试顶栏原粹与浓缩树脂数量；须臾与脆弱库存不在该区域识别。
+        /// Tests the raw and concentrated resin quantities in the top column; transient and fragile stocks are not recognized in this area.
         /// </summary>
         [Theory]
         [InlineData(@"AutoDomain\SelectRevitalization.png", 21, 2)]

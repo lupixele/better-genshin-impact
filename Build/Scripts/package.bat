@@ -2,15 +2,15 @@
 chcp 65001
 
 
-REM 正则获取当前版本号
+REM Regularly obtain the current version number
 cd /d ..\BetterGenshinImpact\Core\Config
 set "script=Get-Content 'Global.cs' ^| Select-String -Pattern 'Version.*\"(.*)\"' ^| ForEach-Object { $_.Matches.Groups[1].Value }"
 
 for /f "usebackq delims=" %%i in (`powershell -NoLogo -NoProfile -Command ^"%script%^"`) do set version=%%i
 
-echo 文件内版本号为： %version%
+echo The version number in the file is: %version%
 
-REM 检查是否接收到参数b
+REM Check if parameter b is received
 if "%~1"=="" (
     set /p "b=请输入自定义版本号（直接回车使用文件内版本号）："
 ) else (
@@ -25,8 +25,8 @@ set "tmpfolder=%~dp0\BetterGI.v%b%"
 set "zipFile=%~dp0\BetterGI.v%b%.zip"
 
 
-echo 输入版本号为：%tmpfolder%
-echo 目标压缩包为：%zipFile%
+echo Enter the version number: %tmpfolder%
+echo The target compressed package is: %zipFile%
 
 cd /d %~dp0
 cd /d ..\BetterGenshinImpact\bin\x64\Release\net7.0-windows10.0.22621.0

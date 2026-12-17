@@ -13,9 +13,9 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.Model.GameUI
         [Theory]
         [InlineData(@"GameUI\ArtifactSetFilterBright.png", 20, 2)]
         [InlineData(@"GameUI\ArtifactSetFilterDark.png", 20, 2)]
-        [InlineData(@"GameUI\ArtifactSetFilterBlack.png", 20, 2)]   // 只能识别到较少item（12个）的一个特例，用于验证Cell聚簇算法补齐效果
+        [InlineData(@"GameUI\ArtifactSetFilterBlack.png", 20, 2)]   // Only a special case with fewer items (12) can be identified, which is used to verify the completion effect of the Cell clustering algorithm.
         /// <summary>
-        /// 测试获取圣遗物套装筛选界面中的项目，结果应正确
+        /// Test the items in the filtering interface for obtaining the Holy Relic Set, the results should be correct
         /// </summary>
         public void GetGridItems_ShouldBeRight(string screenshot, int count, int columns)
         {

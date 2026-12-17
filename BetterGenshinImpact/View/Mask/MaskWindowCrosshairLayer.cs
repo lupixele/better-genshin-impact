@@ -9,8 +9,8 @@ using BetterGenshinImpact.Helpers.Ui;
 namespace BetterGenshinImpact.View.Mask;
 
 /// <summary>
-/// 遮罩窗口的准星层。每个配置项绑定一个 AffectsRender 依赖属性，只在准星配置变化时重绘。
-/// 是否显示由外部通过 Visibility 控制（关闭点击穿透时必须隐藏，否则准星像素会拦截点击）。
+/// Mask window's reticle layer. Each configuration item is bound to an AffectsRender dependency property, which is only redrawn when the crosshair configuration changes.
+/// Whether to display is controlled externally through Visibility (it must be hidden when click penetration is turned off, otherwise the crosshair pixel will intercept clicks).
 /// </summary>
 public sealed class MaskWindowCrosshairLayer : FrameworkElement
 {
@@ -56,7 +56,7 @@ public sealed class MaskWindowCrosshairLayer : FrameworkElement
     }
 
     /// <summary>
-    /// #RRGGBB 或 #RRGGBBAA
+    /// #RRGGBB or #RRGGBBAA
     /// </summary>
     public string? CrosshairColor
     {
@@ -77,7 +77,7 @@ public sealed class MaskWindowCrosshairLayer : FrameworkElement
     }
 
     /// <summary>
-    /// 中心点与十字线的间隔（仅 DotCrosshair 类型）
+    /// The distance between the center point and the crosshairs (DotCrosshair type only)
     /// </summary>
     public double Gap
     {
@@ -104,7 +104,7 @@ public sealed class MaskWindowCrosshairLayer : FrameworkElement
 
     protected override void OnRender(DrawingContext dc)
     {
-        // 准星尺寸等配置值是窗口 DIP，本层可能处于 DPI 适配的 LayoutTransform 之下，需要换算回本层单位
+        // Configuration values ​​such as crosshair size are window DIP. This layer may be under the DPI-adapted LayoutTransform and need to be converted back to the unit of this layer.
         var unit = MaskWindowLayerMetrics.From(this).DipToUnit;
         var centerX = ActualWidth / 2;
         var centerY = ActualHeight / 2;
@@ -131,7 +131,7 @@ public sealed class MaskWindowCrosshairLayer : FrameworkElement
                 var d = half * 0.7071; // cos(45°) = sin(45°) ≈ 0.7071
                 dc.DrawLine(pen, new Point(centerX, centerY), new Point(centerX + d, centerY + d));
                 dc.DrawLine(pen, new Point(centerX, centerY), new Point(centerX - d, centerY + d));
-                // 填补两条斜线端帽交汇处的空隙
+                // Fill the gap where the two diagonal end caps meet
                 dc.DrawEllipse(brush, null, new Point(centerX, centerY), dotRadius, dotRadius);
                 break;
             }

@@ -11,10 +11,10 @@ using Xunit;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>验证 Provider/实例/声音的真实分派边界及资源所有权。</summary>
+/// <summary>Verify the true dispatch boundaries and resource ownership of the Provider/instance/voice. </summary>
 public sealed class RoutedTtsProviderTests
 {
-    /// <summary>GPT profile 的 Ready 引用与 EOF 必须直接沿用底层流式协议。</summary>
+    /// <summary>GPT profile’s Ready reference and EOF must directly use the underlying streaming protocol. </summary>
     [Fact]
     public async Task Streaming_profile_preserves_ready_source_and_waits_for_underlying_completion()
     {
@@ -37,7 +37,7 @@ public sealed class RoutedTtsProviderTests
         Directory.Delete(root);
     }
 
-    /// <summary>不同 profile 不串音，同实例复用 Provider，取消和 Unknown 原样传播。</summary>
+    /// <summary>No cross-talk between different profiles, reusing Provider with the same instance, cancellation and Unknown propagation as they are. </summary>
     [Fact]
     public async Task Dispatch_preserves_voice_instance_cancellation_and_unknown()
     {
@@ -63,26 +63,26 @@ public sealed class RoutedTtsProviderTests
         Assert.All(made, provider => Assert.Equal(1, provider.DisposeCount));
     }
 
-    /// <summary>构造不依赖文件或网络的启动快照。</summary>
+    /// <summary>Construct startup snapshots that do not rely on files or networks. </summary>
     private static AppSettings Settings(TtsProviderSettings provider) => new("", new("http://localhost/"), new(1, 1, 1),
         new("voice", "", "", "", ""), new(""), Provider: provider);
 
-    /// <summary>记录实际收到的快照，不模拟分派器自身行为。</summary>
+    /// <summary>Records the actual received snapshot and does not simulate the behavior of the dispatcher itself. </summary>
     private class RecordingProvider(string id) : ITtsProvider
     {
-        /// <summary>该实例所代表的引擎。</summary>
+        /// <summary>The engine represented by this instance. </summary>
         public TtsProviderInfo Info => TtsProviderRegistry.GetInfo(id);
-        /// <summary>收到的声音标识。</summary>
+        /// <summary>Received sound identification. </summary>
         public List<string> VoiceIds { get; } = [];
-        /// <summary>最近一次完整快照。</summary>
+        /// <summary>The most recent complete snapshot. </summary>
         public AppSettings? LastSettings { get; private set; }
-        /// <summary>注入后端状态错误以验证不被包装或吞掉。</summary>
+        /// <summary>Inject backend state errors to verify not being wrapped or swallowed. </summary>
         public Exception? Failure { get; set; }
-        /// <summary>退出通知已发生。</summary>
+        /// <summary>Exit notification has occurred. </summary>
         public bool Stopped { get; private set; }
-        /// <summary>实例只释放一次。</summary>
+        /// The <summary> instance is released only once. </summary>
         public int DisposeCount { get; private set; }
-        /// <summary>保存实际分派参数，取消先于发送。</summary>
+        /// <summary>Save actual dispatch parameters, cancel before sending. </summary>
         public Task<TtsResult> SynthesizeAsync(AppSettings settings, TtsRequest request, IProgress<TtsPhase>? progress, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -90,28 +90,28 @@ public sealed class RoutedTtsProviderTests
             LastSettings = settings; VoiceIds.Add(settings.Provider!.VoiceId);
             return Task.FromResult(new TtsResult([], 0, 0, 0, 24000, 1, ReferenceFallback.None));
         }
-        /// <summary>参数验证由实际 Provider 另有协议测试覆盖。</summary>
+        /// <summary>Parameter verification is covered by the actual Provider and additional protocol tests. </summary>
         public void Validate(AppSettings settings) { }
-        /// <summary>无远程声音列表。</summary>
+        /// <summary>No remote sound list. </summary>
         public Task<IReadOnlyList<TtsVoiceInfo>> GetVoicesAsync(AppSettings settings, CancellationToken token) => Task.FromResult<IReadOnlyList<TtsVoiceInfo>>([]);
-        /// <summary>被动探测。</summary>
+        /// <summary>Passive detection. </summary>
         public Task<string> ProbeAsync(AppSettings settings, CancellationToken token) => Task.FromResult("test");
-        /// <summary>记录退出。</summary>
+        /// <summary>Record exit. </summary>
         public void Shutdown() => Stopped = true;
-        /// <summary>记录释放次数。</summary>
+        /// <summary>Record the number of releases. </summary>
         public void Dispose() => DisposeCount++;
     }
 
-    /// <summary>可控 Ready/EOF 流式后端，只隔离网络，实际使用生产 PCM 源所有权。</summary>
+    /// <summary>Controllable Ready/EOF streaming backend, isolated network only, actual use of production PCM source ownership. </summary>
     private sealed class StreamingProvider(string root) : RecordingProvider("gpt-sovits"), IStreamingTtsEngine
     {
-        /// <summary>通知调用方已收到 Ready。</summary>
+        /// <summary>Notifies the caller that Ready has been received. </summary>
         public TaskCompletionSource Ready { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        /// <summary>由测试释放正常 EOF。</summary>
+        /// <summary>Normal EOF released by test. </summary>
         public TaskCompletionSource EndOfResponse { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        /// <summary>底层真实 PCM 源。</summary>
+        /// <summary>The underlying true PCM source. </summary>
         public StreamingPcmAudio? Source { get; private set; }
-        /// <summary>传输持有首引用，Ready 使用者单独 Retain。</summary>
+        /// <summary>The transfer holds the first reference, and the Ready user retains it individually. </summary>
         public async Task<TtsResult> SynthesizeStreamingAsync(AppSettings settings, TtsRequest request, Action<StreamingPcmAudio> ready,
             IProgress<TtsPhase>? progress, CancellationToken cancellationToken)
         {

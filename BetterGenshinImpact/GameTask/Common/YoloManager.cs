@@ -1,10 +1,10 @@
-﻿namespace BetterGenshinImpact.GameTask.Common;
+namespace BetterGenshinImpact.GameTask.Common;
 
 // [Obsolete]
 // public class YoloManager : Singleton<YoloManager>, IDisposable
 // {
 //     /// <summary>
-//     /// 角色侧面头像分类器
+//     /// Character side profile picture classifier
 //     /// </summary>
 //     public readonly Lazy<YoloV8> AvatarSideIconClassifierLazy = new(() => new YoloV8(Global.Absolute("Assets\\Model\\Common\\avatar_side_classify_sim.onnx")));
 //

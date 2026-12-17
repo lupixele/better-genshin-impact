@@ -4,22 +4,22 @@ using BetterGenshinImpact.Pulonia.Models;
 
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
-/// <summary>一条龙入口的默认清单；仅负责创建计划数据，不参与执行。</summary>
+/// <summary>The default list of one-stop entry; only responsible for creating plan data and not participating in execution. </summary>
 internal static class PuloniaOneDragonDefaults
 {
     /// <summary>
-    /// 按独立任务注册表声明的一条龙顺序创建默认清单，不复制全局任务配置。
+    /// Create a default manifest in the one-stop sequence declared in the independent task registry, without copying the global task configuration.
     /// </summary>
-    /// <param name="name">计划名称。</param>
-    /// <param name="definitions">任务能力定义；只取声明了一条龙顺序的独立任务。</param>
-    /// <returns>新的一条龙计划。</returns>
+    /// <param name="name">Plan name. </param>
+    /// <param name="definitions">Task capability definition; only take independent tasks that declare a one-stop sequence. </param>
+    /// <returns>New one-stop plan. </returns>
     internal static PuloniaTaskPlan CreatePlan(string name, IEnumerable<PuloniaTaskDefinition> definitions) => new()
     {
         Name = name, Purpose = PuloniaTaskPlanPurpose.OneDragon,
         RootTask = new PuloniaTask
         {
             Name = name,
-            // OneDragonOrder 为 0 表示不默认加入；参数留空，运行时使用任务默认参数
+            // OneDragonOrder is 0, which means it is not added by default; the parameters are left blank, and the task default parameters are used when running.
             Children = definitions
                 .Where(definition => definition.IsSoloTask && definition.OneDragonOrder > 0)
                 .OrderBy(definition => definition.OneDragonOrder)

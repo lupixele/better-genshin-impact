@@ -3,68 +3,68 @@ using System.Collections.Generic;
 namespace BetterGenshinImpact.GameTask.ResinPlan;
 
 /// <summary>
-/// 活动页识别到的移涌活动。每天合计 3 次双倍奖励，只对原粹树脂生效。
+/// Migration activities identified by the activity page. A total of 3 double rewards are given every day, only valid for Original Resin.
 /// </summary>
 public enum ResinPlanOverflowEvent
 {
-    /// <summary>地脉移涌：地脉之花的摩拉与角色经验书双倍。</summary>
+    /// <summary>Leyline Shift: The Mora of the Leyline Flower and the character experience book are doubled. </summary>
     LeyLineOverflow,
 
-    /// <summary>盛材移涌（旧名精通移涌）：天赋与武器突破素材双倍。</summary>
+    /// <summary>Shengcai Shift (formerly known as Mastery Shift): Talent and weapon breakthrough materials are doubled. </summary>
     MaterialOverflow,
 
-    /// <summary>祝圣移涌：圣遗物双倍。</summary>
+    /// <summary>Consecrated Shift: Double the number of holy relics. </summary>
     BlessingOverflow
 }
 
 /// <summary>
-/// 幽境危战紊乱爆发期的识别结果。
+/// The identification results of the outbreak period of Netherland Crisis disorder.
 /// </summary>
 public enum StygianBurstState
 {
-    /// <summary>进入了危战页面，但没有读到紊乱爆发期的提示。</summary>
+    /// <summary>Entered the crisis page, but did not read the warning about the disorder outbreak period. </summary>
     Unknown,
 
-    /// <summary>活动列表中没有找到幽境危战，或未能切换到危战页面。</summary>
+    /// <summary>The Underworld Danger War was not found in the activity list, or the Danger War page could not be switched to. </summary>
     NotFound,
 
-    /// <summary>危战页面显示紊乱爆发期，且没有“已结束”。</summary>
+    /// <summary>The crisis page shows the disorder outbreak period, and there is no "Ended". </summary>
     Active,
 
-    /// <summary>危战页面显示“紊乱爆发期已结束”。</summary>
+    /// <summary>The critical battle page displays "The disorder outbreak period has ended." </summary>
     Ended
 }
 
 /// <summary>
-/// 体力计划准备阶段的活动识别结果，随体力计划结果保存。
-/// 只支持简体中文界面；识别失败按“没有活动”处理。
+/// The activity identification results in the preparation phase of the physical plan are saved with the physical plan results.
+/// Only the Simplified Chinese interface is supported; recognition failure will be handled as "no activity".
 /// </summary>
 public sealed class ResinPlanEventReport
 {
-    /// <summary>是否成功打开活动页并读取了活动列表；为 false 时其余字段不代表游戏状态。</summary>
+    /// <summary>Whether the activity page is successfully opened and the activity list is read; when false, the remaining fields do not represent the game status. </summary>
     public bool Recognized { get; set; }
 
-    /// <summary>活动列表中出现的移涌活动及各自今日剩余的双倍次数。</summary>
+    /// <summary>The migration activities that appear in the activity list and their respective remaining double times today. </summary>
     public List<ResinPlanOverflowStatus> Overflows { get; set; } = [];
 
-    /// <summary>幽境危战紊乱爆发期的状态。</summary>
+    /// <summary>The state of the underworld during the outbreak of chaos. </summary>
     public StygianBurstState StygianBurst { get; set; } = StygianBurstState.NotFound;
 
-    /// <summary>识别失败时的说明；成功时为 null。</summary>
+    /// <summary>Explanation when recognition fails; null when successful. </summary>
     public string? Message { get; set; }
 }
 
 /// <summary>
-/// 一个移涌活动的识别结果：活动种类与活动详情中的“今日剩余多倍产出次数”。
+/// The identification result of a migration activity: "Today's remaining multiple output times" in the activity type and activity details.
 /// </summary>
 public sealed class ResinPlanOverflowStatus
 {
-    /// <summary>移涌活动种类。</summary>
+    /// <summary>Moving activity types. </summary>
     public ResinPlanOverflowEvent Event { get; set; }
 
-    /// <summary>今日剩余的双倍次数；“已用完”为 0，未能读取时为 null（调度时按完整 3 次安排）。</summary>
+    /// <summary>The number of doubles remaining today; "used up" is 0, and it is null when it cannot be read (scheduled according to 3 complete times). </summary>
     public int? RemainingClaims { get; set; }
 
-    /// <summary>每日双倍次数上限，读取到“剩余/上限”时记录；未读取时为 null。</summary>
+    /// <summary>Daily double limit, recorded when "remaining/upper limit" is read; null when not read. </summary>
     public int? DailyClaims { get; set; }
 }

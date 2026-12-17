@@ -6,17 +6,17 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace BetterGenshinImpact.ViewModel.Controls;
 
-/// <summary>底部多卡片展示与独立操作，沿用物品选择、悬停和存储服务的校验规则。</summary>
+/// <summary>Multiple cards at the bottom are displayed and operated independently, following the verification rules of item selection, hovering and storage services. </summary>
 public partial class AccountRecordsInventoryViewModel
 {
-    /// <summary>当前物品的全部未归档事项；每组提示独立固定操作目标。</summary>
+    /// <summary>All unarchived items of the current item; each group of prompts has an independent fixed operation target. </summary>
     public ObservableCollection<AccountRecordsNoticeCard> NoticeCards { get; } = [];
-    /// <summary>是否正在展示事件卡片。</summary>
+    /// <summary> Whether the event card is being displayed. </summary>
     public bool HasNoticeCards => NoticeCards.Count > 0;
-    /// <summary>无卡片时显示一般状态，有卡片时仍显示独立操作错误或导入摘要。</summary>
+    /// <summary>When there is no card, the normal status is displayed. When there is a card, independent operation errors or import summaries are still displayed. </summary>
     public bool ShowStatusMessage => !HasNoticeCards || Status != AccountRecordsErrorMessages.ForDisplay(NoticeRow?.Event?.Message ?? NoticeRow?.Error?.Message ?? "");
 
-    /// <summary>用当前快照替换卡片，同时刷新状态区的可见性。</summary>
+    /// <summary>Replaces the card with the current snapshot and refreshes the visibility of the status area. </summary>
     private void RefreshNoticeCards()
     {
         NoticeCards.Clear();
@@ -27,16 +27,16 @@ public partial class AccountRecordsInventoryViewModel
         OnPropertyChanged(nameof(HasStatus));
     }
 
-    /// <summary>拒绝来自旧账号、旧悬停目标或已被刷新替换的按钮请求。</summary>
+    /// <summary>Reject button requests from old accounts, old hover targets, or button requests that have been replaced by refresh. </summary>
     private bool IsCurrentCard(AccountRecordsNoticeCard? card) => card != null && card.Uid == Uid &&
         card.Uid == _noticeUid && NoticeRow?.Name == card.Name && NoticeCards.Contains(card);
 
-    /// <summary>打开本张卡片对应的物品事件并定位到组内最新事件。</summary>
+    /// <summary>Open the item event corresponding to this card and locate the latest event in the group. </summary>
     [RelayCommand]
     private Task OpenNoticeCardEvents(AccountRecordsNoticeCard? card) => IsCurrentCard(card)
         ? OpenEventRecordsAsync(card!.Uid, card.Name, card.EventIds.FirstOrDefault()) : Task.CompletedTask;
 
-    /// <summary>错误合并卡片使用当前库存异常的明确舍弃入口。</summary>
+    /// <summary>Error merge card uses explicit discard entry for current inventory exception. </summary>
     [RelayCommand]
     private async Task ResolveNoticeCard(AccountRecordsNoticeCard? card)
     {
@@ -45,7 +45,7 @@ public partial class AccountRecordsInventoryViewModel
             card.EventVersions));
     }
 
-    /// <summary>只归档展示时固定在本张卡片内的事件；待核实事项不能归档。</summary>
+    /// <summary>Only the events fixed in this card when displayed are archived; matters to be verified cannot be archived. </summary>
     [RelayCommand]
     private async Task ArchiveNoticeCard(AccountRecordsNoticeCard? card)
     {
@@ -58,7 +58,7 @@ public partial class AccountRecordsInventoryViewModel
         await RunManualAsync(() => _store.ArchiveNoticeEventsAsync(card.Uid, card.Name, card.EventVersions));
     }
 
-    /// <summary>批量归档仍使用服务端同类完成资格，不被卡片展开解除原有阻塞条件。</summary>
+    /// <summary>Batch archiving still uses the same qualifications on the server side and will not be expanded by the card to relieve the original blocking conditions. </summary>
     [RelayCommand]
     private async Task ArchiveNoticeCardBatch(AccountRecordsNoticeCard? card)
     {

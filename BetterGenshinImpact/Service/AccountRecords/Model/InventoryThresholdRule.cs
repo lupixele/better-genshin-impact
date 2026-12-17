@@ -1,29 +1,29 @@
 namespace BetterGenshinImpact.Service.AccountRecords.Model;
 
-/// <summary>库存数量或临期天数规则，不执行脚本。</summary>
+/// <summary>Inventory quantity or expiration days rule, the script will not be executed. </summary>
 public sealed class InventoryThresholdRule
 {
-    /// <summary>稳定规则标识，修改判断条件后视为新一轮规则。</summary>
+    /// <summary>Stable rule flag. After modifying the judgment conditions, it will be regarded as a new round of rules. </summary>
     public string Id { get; set; } = "";
-    /// <summary>是否启用，示例规则默认关闭。</summary>
+    /// <summary> Whether to enable or not, the example rule is disabled by default. </summary>
     public bool Enabled { get; set; }
-    /// <summary>准确的中文标准物品名称。</summary>
+    /// <summary>Accurate Chinese standard item name. </summary>
     public string Name { get; set; } = "";
-    /// <summary>QuantityBelow 为库存不足，ExpiresWithinDays 为临期或过期。</summary>
+    /// <summary>QuantityBelow means insufficient inventory, ExpiresWithinDays means impending or expired. </summary>
     public string Kind { get; set; } = "QuantityBelow";
-    /// <summary>严格小于此数量或天数时触发，必须为正数。</summary>
+    /// <summary>Triggered when strictly less than this number or number of days, must be a positive number. </summary>
     public decimal Threshold { get; set; } = 1;
-    /// <summary>本条规则独立的提示语；空值时按本条条件生成默认说明。</summary>
+    /// <summary>This rule is an independent prompt; if it is empty, the default description will be generated according to this condition. </summary>
     public string Message { get; set; } = "";
 }
 
-/// <summary>按 UID 保存条件持续期，不依赖可能被清理的归档记录。</summary>
+/// <summary>Save condition duration by UID, without relying on archived records that may be purged. </summary>
 public sealed class InventoryThresholdState
 {
-    /// <summary>规则对应物品，删除物品时清理轮次，不依赖归档仍存在。</summary>
+    /// The <summary> rule corresponds to the item. When the item is deleted, the round is cleared and it does not rely on the archive to still exist. </summary>
     public string Name { get; set; } = "";
-    /// <summary>当前条件定义的序列化签名。</summary>
+    /// <summary>The serialized signature defined by the current condition. </summary>
     public string Signature { get; set; } = "";
-    /// <summary>本轮提醒事件 ID；条件持续成立时即使归档也不重新创建。</summary>
+    /// <summary>The reminder event ID of this round; when the condition continues to be true, it will not be re-created even if it is archived. </summary>
     public string EventId { get; set; } = "";
 }

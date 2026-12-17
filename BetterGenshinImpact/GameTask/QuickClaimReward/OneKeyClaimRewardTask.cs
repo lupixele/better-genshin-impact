@@ -18,8 +18,8 @@ namespace BetterGenshinImpact.GameTask.QuickClaimReward;
 
 public class OneKeyClaimRewardTask : Singleton<OneKeyClaimRewardTask>
 {
-    public const string ClickOnceMode = "点按一次";
-    public const string HoldMode = "按住持续";
+    public const string ClickOnceMode = "Click once";
+    public const string HoldMode = "Press and hold";
 
     private const int MaxClickCountPerRun = 30;
     private const int ScrollChunkSize = 10;
@@ -28,7 +28,7 @@ public class OneKeyClaimRewardTask : Singleton<OneKeyClaimRewardTask>
     private static readonly ILogger<OneKeyClaimRewardTask> Logger = App.GetLogger<OneKeyClaimRewardTask>();
 
     /// <summary>
-    /// 配置根。单例没有创建方可以传参，暂时读配置根（见 task-context-removal.md 第 5 节）
+    /// Configure root. Singletons without a creator can pass parameters and temporarily read the configuration root (see section 5 of task-context-removal.md)
     /// </summary>
     private static AllConfig Config => ConfigService.Config!;
 
@@ -39,9 +39,9 @@ public class OneKeyClaimRewardTask : Singleton<OneKeyClaimRewardTask>
     private DateTime _lastNoRewardLogTime = DateTime.MinValue;
 
     /// <summary>
-    /// 热键按下：按配置的模式开始领取。运行环境是否存在由热键调用方判断
+    /// Hotkey pressed: start receiving according to the configured mode. Whether the running environment exists is determined by the hotkey caller
     /// </summary>
-    /// <param name="runtime">热键触发时的运行环境，本次领取的截图只使用它，运行环境停止时领取随之结束</param>
+    /// <param name="runtime">The running environment when the hot key is triggered. The screenshots collected this time only use it. When the running environment stops, the collection ends</param>
     public void KeyDown(GameRuntime runtime)
     {
         if (_isKeyDown)
@@ -75,18 +75,18 @@ public class OneKeyClaimRewardTask : Singleton<OneKeyClaimRewardTask>
     }
 
     /// <summary>
-    /// 游戏是否处于可操作状态
+    /// Whether the game is operational
     /// </summary>
-    /// <param name="runtime">热键触发时的运行环境</param>
+    /// <param name="runtime">Running environment when hot key is triggered</param>
     private static bool CanRun(GameRuntime runtime)
     {
         return runtime.IsOperable();
     }
 
     /// <summary>
-    /// 点按模式：领取当前页面。取消令牌与运行环境的停止信号联动
+    /// Click mode: get the current page. Cancel the linkage between the token and the stop signal of the running environment
     /// </summary>
-    /// <param name="runtime">本次领取使用的运行环境</param>
+    /// <param name="runtime">The operating environment used for this collection</param>
     private void StartClickOnceTask(GameRuntime runtime)
     {
         lock (_taskLock)
@@ -104,9 +104,9 @@ public class OneKeyClaimRewardTask : Singleton<OneKeyClaimRewardTask>
     }
 
     /// <summary>
-    /// 按住模式：持续领取直到松开热键。取消令牌与运行环境的停止信号联动
+    /// Hold mode: Continue collecting until the hotkey is released. Cancel the linkage between the token and the stop signal of the running environment
     /// </summary>
-    /// <param name="runtime">本次领取使用的运行环境</param>
+    /// <param name="runtime">The operating environment used for this collection</param>
     private void StartHoldTask(GameRuntime runtime)
     {
         lock (_taskLock)
@@ -141,16 +141,16 @@ public class OneKeyClaimRewardTask : Singleton<OneKeyClaimRewardTask>
 
             if (clickCount == 0)
             {
-                Logger.LogInformation("一键领取奖励：未找到领取图标");
+                Logger.LogInformation("Receive rewards with one click: No claim icon found");
             }
             else
             {
-                Logger.LogInformation("一键领取奖励：本次已点击 {Count} 个领取图标", clickCount);
+                Logger.LogInformation("Receive rewards with one click: {Count} claim icons have been clicked this time", clickCount);
             }
 
             if (clickCount >= MaxClickCountPerRun)
             {
-                Logger.LogWarning("一键领取奖励：已达到单次点击上限 {Count}，请检查当前界面是否仍有可领取图标", MaxClickCountPerRun);
+                Logger.LogWarning("Receive rewards with one click: The single click limit of {Count} has been reached. Please check whether there is still an icon available for claiming on the current interface.", MaxClickCountPerRun);
             }
         }
         catch (OperationCanceledException)
@@ -158,13 +158,13 @@ public class OneKeyClaimRewardTask : Singleton<OneKeyClaimRewardTask>
         }
         catch (Exception e)
         {
-            Logger.LogWarning(e, "一键领取奖励执行异常: {Message}", e.Message);
+            Logger.LogWarning(e, "One-click reward execution exception: {Message}", e.Message);
         }
     }
 
     private async Task ClaimWhileHoldingAsync(GameRuntime runtime, CancellationToken ct)
     {
-        Logger.LogInformation("一键领取奖励：开始持续领取");
+        Logger.LogInformation("Receive rewards with one click: Start receiving continuously");
         try
         {
             while (!ct.IsCancellationRequested)
@@ -177,13 +177,13 @@ public class OneKeyClaimRewardTask : Singleton<OneKeyClaimRewardTask>
 
                 if (CanScrollDown())
                 {
-                    LogNoReward("一键领取奖励：未找到领取图标，滚轮下滑");
+                    LogNoReward("Receive rewards with one click: No claim icon found, scroll down");
                     ScrollDown(ct);
                     await Delay(ScrollRenderDelayMilliseconds, ct);
                 }
                 else
                 {
-                    LogNoReward("一键领取奖励：未找到领取图标");
+                    LogNoReward("Receive rewards with one click: No claim icon found");
                     await Delay(260, ct);
                 }
             }
@@ -193,11 +193,11 @@ public class OneKeyClaimRewardTask : Singleton<OneKeyClaimRewardTask>
         }
         catch (Exception e)
         {
-            Logger.LogWarning(e, "一键领取奖励持续执行异常: {Message}", e.Message);
+            Logger.LogWarning(e, "Continuous execution exception for one-click reward collection: {Message}", e.Message);
         }
         finally
         {
-            Logger.LogInformation("一键领取奖励：持续领取已停止");
+            Logger.LogInformation("Receive rewards with one click: Continuous collection has been stopped");
         }
     }
 
@@ -213,7 +213,7 @@ public class OneKeyClaimRewardTask : Singleton<OneKeyClaimRewardTask>
         }
 
         candidate.Region.Click();
-        Logger.LogInformation("一键领取奖励：点击{IconName}图标", candidate.Name);
+        Logger.LogInformation("Receive rewards with one click: Click the {IconName} icon", candidate.Name);
         await PressEscIfBlankContinueShownAsync(runtime, ct);
         return true;
     }
@@ -223,9 +223,9 @@ public class OneKeyClaimRewardTask : Singleton<OneKeyClaimRewardTask>
         var candidates = new List<RewardCandidate>();
 
         candidates.AddRange(capture.FindMulti(RecognitionAssets.Get("QuickClaimReward", "ClaimText", capture))
-            .Select(region => new RewardCandidate(region, "领取")));
+            .Select(region => new RewardCandidate(region, "receive")));
         candidates.AddRange(capture.FindMulti(RecognitionAssets.Get("QuickClaimReward", "ClaimGift", capture))
-            .Select(region => new RewardCandidate(region, "礼物领取")));
+            .Select(region => new RewardCandidate(region, "Gift collection")));
 
         return [.. candidates.OrderBy(candidate => candidate.Region.Top).ThenBy(candidate => candidate.Region.Left)];
     }
@@ -244,7 +244,7 @@ public class OneKeyClaimRewardTask : Singleton<OneKeyClaimRewardTask>
             }
 
             InputHub.Foreground.Keyboard.KeyPress(User32.VK.VK_ESCAPE);
-            Logger.LogInformation("一键领取奖励：检测到“点击空白区域继续”，已按 ESC");
+            Logger.LogInformation("Receive rewards with one click: 'Click on the blank area to continue' is detected and ESC has been pressed");
             await Delay(220, ct);
             return;
         }

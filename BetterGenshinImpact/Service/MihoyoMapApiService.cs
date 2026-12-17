@@ -15,7 +15,7 @@ namespace BetterGenshinImpact.Service
     public class MihoyoMapApiService : IMihoyoMapApiService
     {
         /// <summary>
-        /// 命名 HttpClient 工厂，每次请求创建游戏接口客户端
+        /// Name the HttpClient factory to create a game interface client for each request
         /// </summary>
         private readonly IHttpClientFactory _httpClientFactory;
         private const string TreeEndpoint = "https://waf-api-takumi.mihoyo.com/common/map_user/ys_obc/v2/map/label/tree";
@@ -28,7 +28,7 @@ namespace BetterGenshinImpact.Service
         }
 
         /// <summary>
-        /// 游戏接口客户端；浏览器 UA 与 Referer 在每个请求上设置
+        /// Game interface client; browser UA and Referer are set on each request
         /// </summary>
         private HttpClient HttpClient => _httpClientFactory.CreateClient(HttpClientNames.GameApi);
 

@@ -4,56 +4,56 @@ using System;
 namespace BetterGenshinImpact.GameTask.AutoEat;
 
 /// <summary>
-/// 自动吃药配置
+/// Automatic medication configuration
 /// </summary>
 [Serializable]
 public partial class AutoEatConfig : ObservableObject
 {
     /// <summary>
-    /// 是否启用自动吃药
+    /// Whether to enable automatic medication taking
     /// </summary>
     [ObservableProperty]
     private bool _enabled = false;
 
     /// <summary>
-    /// 是否显示吃药通知
+    /// Whether to display medication notifications
     /// </summary>
     [ObservableProperty]
     private bool _showNotification = true;
 
     /// <summary>
-    /// 检测间隔时间（毫秒）
+    /// Detection interval (milliseconds)
     /// </summary>
     [ObservableProperty]
     private int _checkInterval = 150;
 
     /// <summary>
-    /// 吃药间隔时间（毫秒）
-    /// 防止频繁吃药
+    /// Time between taking medicine (milliseconds)
+    /// Prevent Frequent Consuming
     /// </summary>
     [ObservableProperty]
     private int _eatInterval = 1000;
 
     /// <summary>
-    /// 测试食物名称
+    /// Test food name
     /// </summary>
     [ObservableProperty]
     private string? _testFoodName;
 
     /// <summary>
-    /// 默认的攻击类料理名称
+    /// Default ATK Dish Name
     /// </summary>
     [ObservableProperty]
-    private string? _defaultAtkBoostingDishName = "炸萝卜丸子";
+    private string? _defaultAtkBoostingDishName = "Fried radish balls";
 
     /// <summary>
-    /// 默认的冒险类料理名称
+    /// Default Adventurer Dish Name
     /// </summary>
     [ObservableProperty]
     private string? _defaultAdventurersDishName;
 
     /// <summary>
-    /// 默认的防御类料理名称
+    /// Default DEF Dish Name
     /// </summary>
     [ObservableProperty]
     private string? _defaultDefBoostingDishName;

@@ -8,52 +8,52 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
 /// <summary>
-/// 一个节点的设置页需要的使用情况：哪些设置项会影响子树中的任务，以及各类别影响的任务数。
+/// The required usage of a node's settings page: which setting items affect the tasks in the subtree, and the number of tasks each category affects.
 /// </summary>
-/// <param name="Keys">子树中任务会用到的设置项；为 null 表示无法确定（含计划引用），按全部设置项处理。</param>
-/// <param name="CategoryCounts">类别 ID → 任务类型名称 → 受影响的任务数；计划引用和目录引用各算一项。</param>
+/// <param name="Keys">Setting items used by tasks in the subtree; if null means it cannot be determined (including plan references), all setting items will be processed. </param>
+/// <param name="CategoryCounts">Category ID → Task type name → Number of affected tasks; plan references and catalog references count as one each. </param>
 internal sealed record PuloniaSharedSettingUsage(IReadOnlySet<string>? Keys,
     IReadOnlyDictionary<string, IReadOnlyDictionary<string, int>> CategoryCounts);
 
 /// <summary>
-/// 设置项“值的来历”中的一层。
+/// One layer in the settings item "Origin of Value".
 /// </summary>
-/// <param name="Location">层级描述，例如“计划”“分组「蒙德」”“方案「深渊队」（分组「蒙德」）”。</param>
-/// <param name="Value">该层提供的值。</param>
-/// <param name="IsEffective">是否为最终生效的一层。</param>
+/// <param name="Location">Level description, such as "Plan", "Group "Mondstadt"", "Plan "Team Abyss" (Group "Mondstadt")". </param>
+/// <param name="Value">The value provided by this layer. </param>
+/// Whether <param name="IsEffective"> is the final effective layer. </param>
 internal sealed record PuloniaSharedSettingHistoryEntry(string Location, JToken Value, bool IsEffective);
 
 /// <summary>
-/// 一次跨父节点移动造成的共享设置变化，供“保留原值”把移动前的外层设置写回子树根。
+/// The shared setting changes caused by a cross-parent node move are used for "preserve original values" to write the outer settings before the move back to the subtree root.
 /// </summary>
-/// <param name="Node">被移动的子树根。</param>
-/// <param name="OuterSettingsBefore">移动前子树外层的有效共享设置。</param>
-/// <param name="ChangedKeys">至少一个任务的有效值发生变化的设置项，按目录顺序排列。</param>
-/// <param name="ChangedTaskCount">有效设置发生变化的任务数；计划引用和目录引用各算一项。</param>
-/// <param name="Details">变化明细，每行为“任务「名称」：设置项 旧值 → 新值”。</param>
-/// <param name="UndoMergeKey">本次移动使用的撤销合并标识；保留原值沿用它，与移动合为一步撤销。</param>
+/// <param name="Node">The moved subtree root. </param>
+/// <param name="OuterSettingsBefore">The effective shared settings for the outer layer of the subtree before moving. </param>
+/// <param name="ChangedKeys">The setting items whose effective value has changed for at least one task, arranged in directory order. </param>
+/// <param name="ChangedTaskCount">The number of tasks that are effectively set to change; plan references and directory references each count as one. </param>
+/// <param name="Details">Change details, each line is "Task "Name": Setting item old value → new value". </param>
+/// <param name="UndoMergeKey">The undo merge flag used for this move; keep the original value and use it, and undo it in one step with the move. </param>
 internal sealed record PuloniaMovedSettingsChange(PuloniaTaskNodeViewModel Node, JObject OuterSettingsBefore,
     IReadOnlyList<string> ChangedKeys, int ChangedTaskCount, IReadOnlyList<string> Details, string UndoMergeKey);
 
 /// <summary>
-/// 共享设置的读取与修改：节点设置链解析、单项覆盖与恢复继承、方案选择。全部修改走同一撤销与自动保存入口。
+/// Reading and modification of shared settings: node setting chain analysis, single-item override and recovery inheritance, and plan selection. All modifications go through the same undo and auto-save entrance.
 /// </summary>
 public partial class PuloniaTaskPlanDocumentViewModel
 {
     /// <summary>
-    /// 解析节点处的有效共享设置（含节点自身方案与自身设置）。
+    /// Parse the effective shared settings at the node (including the node's own scheme and its own settings).
     /// </summary>
     internal PuloniaSettingsResolution ResolveNodeSettings(PuloniaTaskNodeViewModel node)
         => PuloniaParameterResolver.ResolveSettings(CreateNodeChain(node, includeOwnSettings: true));
 
     /// <summary>
-    /// 解析恢复继承后的有效共享设置：保留节点所挂方案，去掉节点自身的设置覆盖。
+    /// Parse and restore the effective shared settings after inheritance: retain the node's linked scheme and remove the node's own setting override.
     /// </summary>
     internal PuloniaSettingsResolution ResolveInheritedSettings(PuloniaTaskNodeViewModel node)
         => PuloniaParameterResolver.ResolveSettings(CreateNodeChain(node, includeOwnSettings: false));
 
     /// <summary>
-    /// 计算节点设置页的使用情况：叶子为其能力绑定；分组为子树中全部任务的并集。
+    /// Calculate the usage of the node settings page: leaves are bound to their capabilities; groups are the union of all tasks in the subtree.
     /// </summary>
     internal PuloniaSharedSettingUsage GetSharedSettingUsage(PuloniaTaskNodeViewModel node)
     {
@@ -68,15 +68,15 @@ public partial class PuloniaTaskPlanDocumentViewModel
         {
             if (task.Source is { Kind: "plan" })
             {
-                // 被引用计划的内容不在本文档中，按全部设置项计入
+                // The content of the referenced plan is not included in this document and is included in all setting items.
                 unknown = true;
                 foreach (var category in PuloniaSettingCatalog.Categories)
-                    Count(category.Id, "计划引用");
+                    Count(category.Id, "Plan reference");
                 return;
             }
             if (task.Source is { Kind: "directory", TaskType: { } directoryType })
             {
-                Add(PuloniaParameterResolver.FindDefinition(_definitions, new PuloniaTask { TaskType = directoryType }), "目录引用");
+                Add(PuloniaParameterResolver.FindDefinition(_definitions, new PuloniaTask { TaskType = directoryType }), "directory reference");
                 return;
             }
             if (task.TaskType == "group")
@@ -108,9 +108,9 @@ public partial class PuloniaTaskPlanDocumentViewModel
     }
 
     /// <summary>
-    /// 在节点上覆盖一个设置项；同一节点同一项的连续输入合并为一次撤销，不改变当前选择。
+    /// Overwrites a setting item on a node; consecutive inputs of the same item on the same node are combined into one undo, without changing the current selection.
     /// </summary>
-    /// <exception cref="PuloniaTaskValidationException">值不符合设置项的值类型。</exception>
+    /// The <exception cref="PuloniaTaskValidationException"> value does not match the value type of the setting item. </exception>
     internal void SetSetting(PuloniaTaskNodeViewModel node, string key, JToken value)
     {
         EnsureEditableNode(node);
@@ -125,7 +125,7 @@ public partial class PuloniaTaskPlanDocumentViewModel
         }, null, "shared-setting|" + node.Id + "|" + key);
     }
 
-    /// <summary>移除节点上的一个设置项覆盖，恢复继承。</summary>
+    /// <summary>Remove a setting item override on the node and restore inheritance. </summary>
     internal void ResetSetting(PuloniaTaskNodeViewModel node, string key)
     {
         EnsureEditableNode(node);
@@ -138,7 +138,7 @@ public partial class PuloniaTaskPlanDocumentViewModel
         }, null);
     }
 
-    /// <summary>移除节点上的全部设置覆盖；所挂方案保留。</summary>
+    /// <summary>Remove all setting overrides on the node; the attached scheme remains. </summary>
     internal void ResetAllSettings(PuloniaTaskNodeViewModel node)
     {
         EnsureEditableNode(node);
@@ -151,7 +151,7 @@ public partial class PuloniaTaskPlanDocumentViewModel
         }, null);
     }
 
-    /// <summary>移除与继承值相同的覆盖，作为一次可撤销编辑；返回移除的项数。</summary>
+    /// <summary>Removes overrides with the same inherited value as an undoable edit; returns the number of items removed. </summary>
     internal int RemoveRedundantSettings(PuloniaTaskNodeViewModel node)
     {
         EnsureEditableNode(node);
@@ -171,7 +171,7 @@ public partial class PuloniaTaskPlanDocumentViewModel
         return redundant.Length;
     }
 
-    /// <summary>为节点选择设置方案；为空表示不使用。选择未变化时不产生编辑。</summary>
+    /// <summary>Select the setting scheme for the node; empty means not to use it. No editing occurs if the selection remains unchanged. </summary>
     internal void SelectProfile(PuloniaTaskNodeViewModel node, string? profileId)
     {
         EnsureEditableNode(node);
@@ -185,7 +185,7 @@ public partial class PuloniaTaskPlanDocumentViewModel
     }
 
     /// <summary>
-    /// 让节点改用新方案并移除自身覆盖，作为一次可撤销编辑；方案内容已包含原方案与自身覆盖，有效值不变。
+    /// Let the node switch to the new scheme and remove its own override as an undoable edit; the scheme content already contains the original scheme and its own override, and the effective values ​​remain unchanged.
     /// </summary>
     internal void UseProfileInsteadOfSettings(PuloniaTaskNodeViewModel node, string profileId)
     {
@@ -199,26 +199,26 @@ public partial class PuloniaTaskPlanDocumentViewModel
     }
 
     /// <summary>
-    /// 把设置来源转换为界面文本；<paramref name="viewer"/> 是正在查看的节点，其自身层显示为“本节点”。
+    /// Convert the setting source into interface text; <paramref name="viewer"/> is the node being viewed, and its own layer is displayed as "this node".
     /// </summary>
     internal string DescribeSettingSource(PuloniaSettingSource source, PuloniaTaskNodeViewModel viewer) => source.Kind switch
     {
-        PuloniaSettingSourceKind.Default => "默认",
+        PuloniaSettingSourceKind.Default => "Default",
         PuloniaSettingSourceKind.Node => DescribeLevel(source.Level!.Node, viewer),
-        _ => $"方案「{source.Level!.Profile?.Name ?? source.Level.Node.ProfileId}」（{DescribeLevel(source.Level.Node, viewer)}）"
+            _ => $"plan '{source.Level!.Profile?.Name ?? source.Level.Node.ProfileId}' ({DescribeLevel(source.Level.Node, viewer)})"
     };
 
     /// <summary>
-    /// 列出设置项沿设置链的每一层取值，从默认值开始，最后生效的一层标记出来。
+    /// List the values ​​of the setting items along each level of the setting chain, starting from the default value, and the last effective level is marked.
     /// </summary>
     internal IReadOnlyList<PuloniaSharedSettingHistoryEntry> GetSettingHistory(PuloniaTaskNodeViewModel node, string key)
     {
         var definition = PuloniaSettingCatalog.Get(key);
-        var entries = new List<(string Location, JToken Value)> { ("默认", definition.DefaultValue) };
+        var entries = new List<(string Location, JToken Value)> { ("Default", definition.DefaultValue) };
         foreach (var level in CreateNodeChain(node, includeOwnSettings: true))
         {
             if (level.Profile?.Settings.TryGetValue(key, out var profileValue) == true)
-                entries.Add(($"方案「{level.Profile.Name}」（{DescribeLevel(level.Node, node)}）", profileValue));
+                entries.Add(($"Plan '{level.Profile.Name}' ({DescribeLevel(level.Node, node)})", profileValue));
             if (level.Node.Settings.TryGetValue(key, out var nodeValue))
                 entries.Add((DescribeLevel(level.Node, node), nodeValue));
         }
@@ -227,12 +227,12 @@ public partial class PuloniaTaskPlanDocumentViewModel
     }
 
     /// <summary>
-    /// 移动节点，并比较移动前后子树中各任务实际使用的共享设置有效值。
-    /// 同一父节点内排序不改变设置链；未移动或没有任务的有效设置变化时返回 null。
+    /// Move the node and compare the effective shared settings actually used by each task in the subtree before and after the move.
+    /// Sorting within the same parent node does not change the settings chain; returns null if it has not been moved or if no effective settings of the task have changed.
     /// </summary>
-    /// <param name="node">被移动的节点。</param>
-    /// <param name="targetParent">目标父节点。</param>
-    /// <param name="targetIndex">目标父节点中的插入位置（移动前的索引）。</param>
+    /// <param name="node">The node being moved. </param>
+    /// <param name="targetParent">Target parent node. </param>
+    /// <param name="targetIndex">The insertion position in the target parent node (index before move). </param>
     internal PuloniaMovedSettingsChange? MoveNodeTrackingSettings(PuloniaTaskNodeViewModel node,
         PuloniaTaskNodeViewModel targetParent, int targetIndex)
     {
@@ -243,15 +243,15 @@ public partial class PuloniaTaskPlanDocumentViewModel
             return null;
         }
 
-        // 1. 记录移动前外层设置与子树中各任务的有效值
+        // 1. Record the outer settings and the valid values ​​of each task in the subtree before moving
         var outerBefore = CaptureOuterSettings(sourceParent);
         var before = CaptureSubtreeSettings(node);
-        // 2. 用唯一的合并标识移动，之后的“保留原值”可并入同一步撤销
+        // 2. Use a unique merge identifier to move, and subsequent "retain original values" can be merged and undoed in the same step.
         var undoMergeKey = "move|" + node.Id + "|" + Guid.NewGuid().ToString("N");
         if (!MoveNode(node, targetParent, targetIndex, undoMergeKey))
             return null;
 
-        // 3. 比较移动后的有效值，按目录顺序汇总变化的设置项
+        // 3. Compare the effective values ​​after the move and summarize the changed settings in directory order.
         var after = CaptureSubtreeSettings(node);
         var changedKeys = new HashSet<string>(StringComparer.Ordinal);
         var details = new List<string>();
@@ -281,18 +281,18 @@ public partial class PuloniaTaskPlanDocumentViewModel
     }
 
     /// <summary>
-    /// 移动之后是否还没有其他编辑或撤销，且子树仍在本文档中，可以保留移动前的设置。
+    /// If there have been no other edits or undos since the move, and the subtree is still in the document, the settings before the move can be retained.
     /// </summary>
     internal bool CanKeepMovedSettings(PuloniaMovedSettingsChange change)
         => _lastUndoMergeKey == change.UndoMergeKey && change.Node.Parent is not null
            && EnumerateNodes().Contains(change.Node);
 
     /// <summary>
-    /// 保留移动前的有效设置：把移动后改变的设置项按移动前外层的值写到被移动的子树根上，与移动合为一步撤销。
-    /// 子树根自身或其方案已设置的项由子树内部提供，移动不会改变，不写。
-    /// 暂不处理：子树根是计划引用且被引用计划根自身设置了同一项时，写在引用节点上会覆盖被引用计划根的值。
+    /// Preserve the effective settings before the move: write the settings changed after the move to the root of the moved subtree according to the outer value before the move, and undo it in one step with the move.
+    /// The subtree root itself or items whose scheme has been set are provided internally by the subtree and will not be changed by movement, not written.
+    /// Not processed yet: When the subtree root is a plan reference and the referenced plan root itself has the same item set, writing on the reference node will overwrite the value of the referenced plan root.
     /// </summary>
-    /// <returns>是否写入了设置；移动后已有其他编辑时返回 false。</returns>
+    /// <returns>Whether the settings have been written; returns false if there are other edits after the move. </returns>
     internal bool KeepMovedSettings(PuloniaMovedSettingsChange change)
     {
         if (!CanKeepMovedSettings(change))
@@ -315,8 +315,8 @@ public partial class PuloniaTaskPlanDocumentViewModel
     }
 
     /// <summary>
-    /// 取得子树中每个任务实际使用的共享设置有效值：任务 ID → (显示名, 设置项 → 值)。
-    /// 计划引用的内容不在本文档中，按全部设置项比较；分组本身不使用设置，不计入。
+    /// Get the effective value of the shared settings actually used by each task in the subtree: task ID → (display name, setting item → value).
+    /// The content referenced by the plan is not in this document and is compared based on all setting items; the grouping itself does not use settings and is not included in the calculation.
     /// </summary>
     private Dictionary<string, (string Name, Dictionary<string, JToken> Values)> CaptureSubtreeSettings(
         PuloniaTaskNodeViewModel subtree)
@@ -337,16 +337,16 @@ public partial class PuloniaTaskPlanDocumentViewModel
             var values = ResolveNodeSettings(node).Values;
             var used = keys.Where(values.ContainsKey).ToDictionary(key => key, key => values[key], StringComparer.Ordinal);
             if (used.Count > 0)
-                result[node.Id] = ($"任务「{node.Name}」", used);
+                result[node.Id] = ($"Mission「{node.Name}」", used);
         }
         return result;
     }
 
-    /// <summary>节点自身是否为计划根。</summary>
+    /// <summary> Whether the node itself is the plan root. </summary>
     internal bool IsPlanRoot(PuloniaTaskNodeViewModel node) => node.Model.Id == _plan.RootTask.Id;
 
     /// <summary>
-    /// 建立从计划根到节点（含）的设置链；不含自身设置时以只带方案的探针代替节点。
+    /// Establish a setting chain from the plan root to the node (inclusive); if it does not contain its own settings, replace the node with a probe with only the plan.
     /// </summary>
     private IReadOnlyList<PuloniaSettingLevel> CreateNodeChain(PuloniaTaskNodeViewModel node, bool includeOwnSettings)
     {
@@ -359,11 +359,11 @@ public partial class PuloniaTaskPlanDocumentViewModel
         return CreateChain(models);
     }
 
-    /// <summary>描述设置链中的一个节点。</summary>
+    /// <summary>Describes a node in the settings chain. </summary>
     private string DescribeLevel(PuloniaTask task, PuloniaTaskNodeViewModel viewer)
-        => task.Id == viewer.Id ? "本节点"
-            : task.Id == _plan.RootTask.Id ? "计划"
-            : task.Source?.Kind == "plan" ? $"引用「{task.Name}」"
-            : task.TaskType == "group" ? $"分组「{task.Name}」"
-            : $"任务「{task.Name}」";
+        => task.Id == viewer.Id ? "This node"
+            : task.Id == _plan.RootTask.Id ? "plan"
+            : task.Source?.Kind == "plan" ? $"Quote「{task.Name}」"
+            : task.TaskType == "group" ? $"Group「{task.Name}」"
+            : $"Mission「{task.Name}」";
 }

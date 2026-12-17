@@ -3,78 +3,78 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.GameTask.KeyMacro.Script;
 
 /// <summary>
-/// 解析得到的一个步骤：一条有效指令或一行注释。
-/// 只有与 <see cref="Kind"/> 对应的参数有意义，其余参数保持默认值
+/// A step parsed: a valid instruction or a line of comments.
+/// Only the parameters corresponding to <see cref="Kind"/> are meaningful, and the remaining parameters remain at their default values.
 /// </summary>
 public sealed record KeyMacroStep
 {
     /// <summary>
-    /// 步骤类型
+    /// step type
     /// </summary>
     public KeyMacroCommandKind Kind { get; init; }
 
     /// <summary>
-    /// 键盘指令的按键
+    /// Keyboard command keys
     /// </summary>
     public User32.VK Key { get; init; }
 
     /// <summary>
-    /// 鼠标指令的鼠标键
+    /// Mouse keys for mouse commands
     /// </summary>
     public KeyMacroMouseButton Button { get; init; }
 
     /// <summary>
-    /// moveby 的横向位移；moveto 和带坐标的 click 的横坐标（1920×1080 游戏画面坐标）
+    /// The lateral displacement of moveby; the abscissa coordinate of moveto and click with coordinates (1920×1080 game screen coordinates)
     /// </summary>
     public int X { get; init; }
 
     /// <summary>
-    /// moveby 的纵向位移；moveto 和带坐标的 click 的纵坐标（1920×1080 游戏画面坐标）
+    /// The longitudinal displacement of moveby; the vertical coordinate of moveto and click with coordinates (1920×1080 game screen coordinates)
     /// </summary>
     public int Y { get; init; }
 
     /// <summary>
-    /// click 是否带坐标。带坐标时先移到 (<see cref="X"/>, <see cref="Y"/>) 再点击
+    /// Whether click contains coordinates. When using coordinates, first move to (<see cref="X"/>, <see cref="Y"/>) and then click
     /// </summary>
     public bool HasPosition { get; init; }
 
     /// <summary>
-    /// scroll 的格数，正数向上
+    /// The number of scroll cells, positive numbers go up
     /// </summary>
     public int Amount { get; init; }
 
     /// <summary>
-    /// wait 的时长（毫秒）
+    /// length of wait (milliseconds)
     /// </summary>
     public int WaitMs { get; init; }
 
     /// <summary>
-    /// 注释步骤的文字（不含 // 或 #）
+    /// The text of the comment step (without // or #)
     /// </summary>
     public string Text { get; init; } = string.Empty;
 
     /// <summary>
-    /// 指令所在行的行尾注释，没有时为 null
+    /// The end-of-line comment of the line where the instruction is located, or null if there is none
     /// </summary>
     public string? Note { get; init; }
 
     /// <summary>
-    /// 所在行号，从 1 开始
+    /// The line number, starting from 1
     /// </summary>
     public int Line { get; init; }
 
     /// <summary>
-    /// 在行内的起始列，从 0 开始
+    /// Starting column within the row, starting from 0
     /// </summary>
     public int Column { get; init; }
 
     /// <summary>
-    /// 在行内占用的字符数
+    /// Number of characters occupied within the line
     /// </summary>
     public int Length { get; init; }
 
     /// <summary>
-    /// 是否为指令（不是注释）
+    /// Whether it is a directive (not a comment)
     /// </summary>
     public bool IsCommand => Kind != KeyMacroCommandKind.Comment;
 }

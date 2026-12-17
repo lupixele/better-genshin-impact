@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.ViewModel.Pages;
+using BetterGenshinImpact.ViewModel.Pages;
 
 namespace BetterGenshinImpact.View.Pages
 {
@@ -11,7 +11,7 @@ namespace BetterGenshinImpact.View.Pages
             DataContext = ViewModel = viewModel;
             InitializeComponent();
 
-            // hotKeyPageViewModel 放在这里是为了在首页就初始化热键
+            // hotKeyPageViewModel is placed here to initialize the hotkey on the home page.
         }
     }
 }

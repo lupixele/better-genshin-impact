@@ -30,11 +30,11 @@ public class MouseHook
     public string ConfigPropertyName { get; set; } = string.Empty;
 
     /// <summary>
-    /// 判断游戏是否位于前台：有运行环境时看绑定窗口，没有时按前台进程名判断。
-    /// 鼠标钩子由静态字典分发、由 HotKeySettingModel 直接 new，没有可以注入服务的创建入口，
-    /// 因此从容器获取 <see cref="GameRuntimeService"/>（L5 类，见 task-context-removal.md 第 4.6 节），每次读取 Current，不缓存运行环境
+    /// Determine whether the game is in the foreground: if there is a running environment, look at the binding window; if not, judge by the foreground process name.
+    /// The mouse hook is distributed by a static dictionary and directly new by HotKeySettingModel. There is no creation entry that can be injected into the service.
+    /// Therefore, get <see cref="GameRuntimeService"/> from the container (L5 class, see task-context-removal.md section 4.6), read Current every time, and do not cache the running environment
     /// </summary>
-    /// <returns>游戏位于前台时返回 true</returns>
+    /// <returns>Returns true when the game is in the foreground</returns>
     private static bool IsGameForeground()
     {
         return SystemControl.IsGameForeground(App.GetService<GameRuntimeService>()?.Current?.Window);
@@ -69,7 +69,7 @@ public class MouseHook
     }
 
     /// <summary>
-    /// 长按持续执行
+    /// Long press to continue execution
     /// </summary>
     /// <param name="e"></param>
     private void RunAction(MouseEventExtArgs e)
@@ -111,7 +111,7 @@ public class MouseHook
     {
         IsPressed = false;
         IsHold = false;
-        // 只有实际登记的对象可以注销；失败的候选与重复清理不能误删原有侧键监听。
+        // Only the actually registered objects can be deregistered; failed candidates and duplicate cleanup cannot delete the original side key monitor by mistake.
         if (AllMouseHooks.TryGetValue(BindMouse, out var owner) && ReferenceEquals(owner, this))
             AllMouseHooks.Remove(BindMouse);
     }

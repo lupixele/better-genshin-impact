@@ -19,9 +19,9 @@ public sealed class AutoFightAssets
     private readonly int _captureHeight;
     public Rect TeamRectNoIndex { get; private set; }
     public Rect TeamRect { get; private set; }
-    public IReadOnlyList<Rect> AvatarSideIconRectList { get; private set; } // 侧边栏角色头像 非联机状态下
-    public IReadOnlyList<Rect> AvatarIndexRectList { get; private set; } // 侧边栏角色头像对应的白色块 非联机状态下
-    public IReadOnlyList<Rect> AvatarQRectListMap { get; private set; } // 角色头像对应的Q技能图标
+    public IReadOnlyList<Rect> AvatarSideIconRectList { get; private set; } // Sidebar character avatar offline
+    public IReadOnlyList<Rect> AvatarIndexRectList { get; private set; } // The white block corresponding to the character avatar in the sidebar when offline
+    public IReadOnlyList<Rect> AvatarQRectListMap { get; private set; } // Q skill icon corresponding to the character avatar
 
     public Rect ERect { get; private set; }
     public Rect ECooldownRect { get; private set; }
@@ -29,26 +29,26 @@ public sealed class AutoFightAssets
     public Rect QRect { get; private set; }
     public Rect QRectForClassify { get; private set; }
     public Rect ZCooldownRect { get; private set; }
-    public Rect EndTipsUpperRect { get; private set; } // 挑战达成提示
+    public Rect EndTipsUpperRect { get; private set; } // Challenge completion tips
     public Rect EndTipsRect { get; private set; }
 
     public IReadOnlyDictionary<string, string> AvatarCostumeMap { get; private set; }
 
-    public IReadOnlyDictionary<string, List<Rect>> AvatarSideIconRectListMap { get; private set; } // 侧边栏角色头像 联机状态下
-    public IReadOnlyDictionary<string, List<Rect>> AvatarIndexRectListMap { get; private set; } // 侧边栏角色头像对应的白色块 联机状态下
+    public IReadOnlyDictionary<string, List<Rect>> AvatarSideIconRectListMap { get; private set; } // Sidebar character avatar online
+    public IReadOnlyDictionary<string, List<Rect>> AvatarIndexRectListMap { get; private set; } // The white block corresponding to the character avatar in the sidebar is online.
 
-    // 小道具位置
+    // prop location
     public Rect GadgetRect { get; private set; }
 
     /// <summary>
-    /// 经验值模板识别对象列表，用于检测怪物死亡时掉落的经验值数字图标
+    /// Experience value template identification object list, used to detect the experience value digital icon dropped when the monster dies.
     /// </summary>
     public IReadOnlyList<RecognitionObject> ExperienceRecognitionObjects { get; private set; } = Array.Empty<RecognitionObject>();
 
     private Rect CaptureRect { get; }
     private double AssetScale { get; }
 
-#pragma warning disable CS8618 // 在退出构造函数时，不可为 null 的字段必须包含非 null 值。请考虑添加 "required" 修饰符或声明为可为 null。
+#pragma warning disable CS8618 // Non-nullable fields must contain non-null values ​​when exiting the constructor. Consider adding the "required" modifier or declaring it nullable.
     private AutoFightAssets(CaptureSize captureSize)
     {
         _captureWidth = captureSize.Width;
@@ -57,7 +57,7 @@ public sealed class AutoFightAssets
         AssetScale = captureSize.AssetScale;
         Initialization();
     }
-#pragma warning restore CS8618 // 在退出构造函数时，不可为 null 的字段必须包含非 null 值。请考虑添加 "required" 修饰符或声明为可为 null。
+#pragma warning restore CS8618 // Non-nullable fields must contain non-null values ​​when exiting the constructor. Consider adding the "required" modifier or declaring it nullable.
 
     private void Initialization()
     {
@@ -77,10 +77,10 @@ public sealed class AutoFightAssets
             (int)(137 * AssetScale), (int)(137 * AssetScale));
         ZCooldownRect = new Rect(CaptureRect.Width - (int)(130 * AssetScale), (int)(814 * AssetScale),
             (int)(60 * AssetScale), (int)(24 * AssetScale));
-        // 小道具位置 1920-133,800,60,50
+        // Prop location 1920-133,800,60,50
         GadgetRect = new Rect(CaptureRect.Width - (int)(133 * AssetScale), (int)(800 * AssetScale),
             (int)(60 * AssetScale), (int)(50 * AssetScale));
-        // 结束提示从中间开始找相对位置
+        // The end prompt starts from the middle to find the relative position.
         EndTipsUpperRect = new Rect(CaptureRect.Width / 2 - (int)(100 * AssetScale), (int)(243 * AssetScale),
             (int)(200 * AssetScale), (int)(50 * AssetScale));
         EndTipsRect = new Rect(CaptureRect.Width / 2 - (int)(200 * AssetScale), CaptureRect.Height - (int)(160 * AssetScale),
@@ -112,25 +112,25 @@ public sealed class AutoFightAssets
 
         AvatarCostumeMap = new Dictionary<string, string>
         {
-            { "Flamme", "殷红终夜" },
-            { "Bamboo", "雨化竹身" },
-            { "Dai", "冷花幽露" },
-            { "Yu", "玄玉瑶芳" },
-            { "Dancer", "帆影游风" },
-            { "Witch", "琪花星烛" },
-            { "Wic", "和谐" },
-            { "Studentin", "叶隐芳名" },
-            { "Fruhling", "花时来信" },
-            { "Highness", "极夜真梦" },
-            { "Feather", "霓裾翩跹" },
-            { "Floral", "纱中幽兰" },
-            { "Summertime", "闪耀协奏" },
-            { "Sea", "海风之梦" },
+            { "Flamme", "Yin Hong all night" },
+            { "Bamboo", "Rain turns into bamboo body" },
+            { "Dai", "Cold Flower Dew" },
+            { "Yu", "Xuanyu Yaofang" },
+            { "Dancer", "Sail Shadow Traveling in the Wind" },
+            { "Witch", "Qihua Xingzhu" },
+            { "Wic", "harmonious" },
+            { "Studentin", "Ye Yinfangming" },
+            { "Fruhling", "Letters from time to time" },
+            { "Highness", "Extreme night dream" },
+            { "Feather", "neon dress dancing" },
+            { "Floral", "Orchid in the yarn" },
+            { "Summertime", "Shining Concerto" },
+            { "Sea", "Sea Breeze Dream" },
         };
 
-        // 联机
-        // 1p_2 与 p_2 为同一位置
-        // 1p_4 与 p_4 为同一位置
+        // online
+        // 1p_2 and p_2 are at the same position
+        // 1p_4 and p_4 are at the same position
         AvatarSideIconRectListMap = new Dictionary<string, List<Rect>>
         {
             {
@@ -181,14 +181,14 @@ public sealed class AutoFightAssets
             { "p_4", [new Rect(CaptureRect.Width - (int)(61 * AssetScale), (int)(507 * AssetScale), (int)(28 * AssetScale), (int)(24 * AssetScale))] },
         };
 
-        // 加载经验值模板图片（用于检测精英怪死亡时的经验值数字图标）
+        // Load the experience value template image (the experience value digital icon used to detect the death of elite monsters)
         try
         {
             LoadExperienceRecognitionObjects();
         }
         catch (Exception)
         {
-            // 经验值模板加载失败不应阻止 AutoFightAssets 初始化
+            // Experience value template loading failure should not prevent AutoFightAssets from initializing
             ExperienceRecognitionObjects = Array.Empty<RecognitionObject>();
         }
     }
@@ -204,7 +204,7 @@ public sealed class AutoFightAssets
     }
 
     /// <summary>
-    /// 加载经验值模板图片，文件缺失时跳过，不影响其他功能
+    /// Load the experience value template image, skip if the file is missing, and do not affect other functions
     /// </summary>
     private void LoadExperienceRecognitionObjects()
     {
@@ -236,7 +236,7 @@ public sealed class AutoFightAssets
             }
             catch (Exception)
             {
-                // 构造阶段 Logger 可能不可用，静默跳过缺失的模板
+                // Logger may be unavailable during construction phase, missing templates are silently skipped
             }
         }
 

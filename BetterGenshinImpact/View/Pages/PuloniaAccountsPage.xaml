@@ -27,11 +27,11 @@
         </b:EventTrigger>
     </b:Interaction.Triggers>
 
-    <!-- 本视图只引用自身资源与 WPF-UI 的动态主题资源，构造时不依赖父视图或应用资源。 -->
+    <!-- This view only references its own resources and the dynamic theme resources of WPF-UI, and does not depend on the parent view or application resources during construction. -->
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="AccountsBoolVisibility" />
         <converters:BooleanToVisibilityRevertConverter x:Key="AccountsBoolVisibilityRevert" />
-        <!-- ContextMenu 位于独立可视树，通过 Freezable 代理访问页面 ViewModel。 -->
+        <!-- ContextMenu is located in a separate visual tree and accesses the page ViewModel through the Freezable proxy. -->
         <behavior:BindingProxy x:Key="AccountsProxy" Data="{Binding}" />
     </UserControl.Resources>
 
@@ -43,14 +43,14 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- 页首：标题、说明与“新增账户”；只有一个账户时列表收起，“新增账户”仍在这里。 -->
+        <!-- Top of the page: title, description and "Add Account"; when there is only one account, the list is closed and "Add Account" is still here. -->
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Margin="0,0,16,0">
-                <TextBlock FontSize="26" FontWeight="SemiBold" Text="账户" />
+                <TextBlock FontSize="26" FontWeight="SemiBold" Text="Account" />
                 <TextBlock Margin="0,4,0,0"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                            Text="{Binding ViewModel.HeaderText, Mode=OneWay}"
@@ -59,12 +59,12 @@
             <ui:Button Grid.Column="1"
                        VerticalAlignment="Top"
                        Command="{Binding ViewModel.AddAccountCommand, Mode=OneWay}"
-                       Content="新增账户"
+                       Content="Add new account"
                        Icon="{ui:SymbolIcon PersonAdd24}"
-                       ToolTip="新增一个账户：填写名称、UID 和服务器，UID 可以从当前游戏读取" />
+                       ToolTip="Add a new account: fill in the name, UID and server, the UID can be read from the current game" />
         </Grid>
 
-        <!-- 本实例当前账户：修改立即保存，未确定时提示。 -->
+        <!-- Current account in this example: Modifications are saved immediately and prompted when undetermined. -->
         <Border Grid.Row="1"
                 Margin="0,14,0,12"
                 Padding="14,10"
@@ -79,7 +79,7 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock FontWeight="SemiBold" Text="本实例当前账户" />
+                    <TextBlock FontWeight="SemiBold" Text="The current account of this instance" />
                     <TextBlock Margin="0,2,0,0"
                                FontSize="12"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
@@ -90,7 +90,7 @@
                           MinWidth="220"
                           Margin="16,0,0,0"
                           VerticalAlignment="Center"
-                          AutomationProperties.Name="本实例当前账户"
+                          AutomationProperties.Name="The current account of this instance"
                           DisplayMemberPath="DisplayText"
                           IsEnabled="{Binding ViewModel.CanEdit, Mode=OneWay}"
                           ItemsSource="{Binding ViewModel.CurrentAccountOptions, Mode=OneWay}"
@@ -113,7 +113,7 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <!-- 左侧账户列表：只有一个账户时收起。上移、下移调整顺序，改名、删除在操作菜单中，保存后生效（删除立即保存）。 -->
+            <!-- Account list on the left: Collapse when there is only one account. Move up and down to adjust the order, rename and delete in the operation menu, it will take effect after saving (deletion will be saved immediately). -->
             <DockPanel Width="270"
                        Margin="0,0,16,0"
                        Visibility="{Binding ViewModel.ShowAccountList, Mode=OneWay, Converter={StaticResource AccountsBoolVisibility}}">
@@ -121,23 +121,23 @@
                             DockPanel.Dock="Top"
                             Orientation="Horizontal">
                     <ui:Button Margin="0,0,6,0"
-                               AutomationProperties.Name="上移"
+                               AutomationProperties.Name="move up"
                                Command="{Binding ViewModel.MoveUpCommand, Mode=OneWay}"
                                Icon="{ui:SymbolIcon ArrowUp24}"
-                               ToolTip="上移" />
+                               ToolTip="move up" />
                     <ui:Button Margin="0,0,6,0"
-                               AutomationProperties.Name="下移"
+                               AutomationProperties.Name="move down"
                                Command="{Binding ViewModel.MoveDownCommand, Mode=OneWay}"
                                Icon="{ui:SymbolIcon ArrowDown24}"
-                               ToolTip="下移" />
-                    <ui:DropDownButton Content="操作"
+                               ToolTip="move down" />
+                    <ui:DropDownButton Content="Actions"
                                        Icon="{ui:SymbolIcon MoreHorizontal24}"
-                                       ToolTip="账户操作：改名、删除">
+                                       ToolTip="Account operations: rename, delete">
                         <ui:DropDownButton.Flyout>
                             <ContextMenu>
-                                <MenuItem Command="{Binding Data.ViewModel.RenameAccountCommand, Source={StaticResource AccountsProxy}, Mode=OneWay}" Header="改名…" />
+                                <MenuItem Command="{Binding Data.ViewModel.RenameAccountCommand, Source={StaticResource AccountsProxy}, Mode=OneWay}" Header="Change name…" />
                                 <Separator />
-                                <MenuItem Command="{Binding Data.ViewModel.DeleteAccountCommand, Source={StaticResource AccountsProxy}, Mode=OneWay}" Header="删除账户…" />
+                                <MenuItem Command="{Binding Data.ViewModel.DeleteAccountCommand, Source={StaticResource AccountsProxy}, Mode=OneWay}" Header="Delete account…" />
                             </ContextMenu>
                         </ui:DropDownButton.Flyout>
                     </ui:DropDownButton>
@@ -148,11 +148,11 @@
                          SelectedItem="{Binding ViewModel.SelectedAccount, Mode=TwoWay}">
                     <ListBox.ContextMenu>
                         <ContextMenu>
-                            <MenuItem Command="{Binding Data.ViewModel.MoveUpCommand, Source={StaticResource AccountsProxy}, Mode=OneWay}" Header="上移" />
-                            <MenuItem Command="{Binding Data.ViewModel.MoveDownCommand, Source={StaticResource AccountsProxy}, Mode=OneWay}" Header="下移" />
+                            <MenuItem Command="{Binding Data.ViewModel.MoveUpCommand, Source={StaticResource AccountsProxy}, Mode=OneWay}" Header="move up" />
+                            <MenuItem Command="{Binding Data.ViewModel.MoveDownCommand, Source={StaticResource AccountsProxy}, Mode=OneWay}" Header="move down" />
                             <Separator />
-                            <MenuItem Command="{Binding Data.ViewModel.RenameAccountCommand, Source={StaticResource AccountsProxy}, Mode=OneWay}" Header="改名…" />
-                            <MenuItem Command="{Binding Data.ViewModel.DeleteAccountCommand, Source={StaticResource AccountsProxy}, Mode=OneWay}" Header="删除账户…" />
+                            <MenuItem Command="{Binding Data.ViewModel.RenameAccountCommand, Source={StaticResource AccountsProxy}, Mode=OneWay}" Header="Change name…" />
+                            <MenuItem Command="{Binding Data.ViewModel.DeleteAccountCommand, Source={StaticResource AccountsProxy}, Mode=OneWay}" Header="Delete account…" />
                         </ContextMenu>
                     </ListBox.ContextMenu>
                     <ListBox.ItemTemplate>
@@ -173,11 +173,11 @@
                                 <TextBlock Margin="0,2,0,0"
                                            FontSize="12"
                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                           Text="{Binding InstancesText, Mode=OneWay, StringFormat=是{0}的当前账户}"
+                                           Text="{Binding InstancesText, Mode=OneWay, StringFormat='Is {0}’s current account'}"
                                            TextTrimming="CharacterEllipsis"
                                            ToolTip="{Binding InstancesText, Mode=OneWay}"
                                            Visibility="{Binding HasInstances, Mode=OneWay, Converter={StaticResource AccountsBoolVisibility}}" />
-                                <!-- 账户正被运行占用时显示在哪个实例运行，例如“运行中 · 云原神 · 小号a”。 -->
+                                <!-- When the account is being occupied by a running account, it displays which instance it is running on, for example, "Running · Yunyuanshen · Trumpet a". -->
                                 <TextBlock Margin="0,2,0,0"
                                            FontSize="12"
                                            Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
@@ -191,7 +191,7 @@
                                 <TextBlock Margin="0,2,0,0"
                                            FontSize="12"
                                            Foreground="{DynamicResource SystemFillColorCautionBrush}"
-                                           Text="未保存"
+                                           Text="not saved"
                                            Visibility="{Binding IsDirty, Mode=OneWay, Converter={StaticResource AccountsBoolVisibility}}" />
                             </StackPanel>
                         </DataTemplate>
@@ -200,21 +200,21 @@
             </DockPanel>
 
             <!--
-                右侧账户详情：概况与登录资料是草稿，点“保存”后一次保存整个目录；
-                路线 CD 与首领领奖是所选账户的账户进度，不属于草稿，页签显示时读取；狛荷屋页签只负责跳转。
+                Account details on the right: Profile and login information are drafts. Click "Save" to save the entire directory at once;
+                Route CD and leader prize collection are the account progress of the selected account and do not belong to the draft. They are read when the tab is displayed; the Koga House tab is only responsible for jumping.
             -->
             <TabControl Grid.Column="1"
                         BorderThickness="0"
                         IsEnabled="{Binding ViewModel.CanEdit, Mode=OneWay}"
                         SelectedIndex="{Binding ViewModel.SelectedDetailTabIndex, Mode=TwoWay}">
-                <TabItem Header="概况">
+                <TabItem Header="Overview">
                     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                         <StackPanel MaxWidth="640"
                                     Margin="4,12,12,12"
                                     HorizontalAlignment="Left">
-                            <TextBlock Margin="0,0,0,6" Text="账户名称" />
+                            <TextBlock Margin="0,0,0,6" Text="Account name" />
                             <TextBox Margin="0,0,0,14"
-                                     AutomationProperties.Name="账户名称"
+                                     AutomationProperties.Name="Account name"
                                      Text="{Binding ViewModel.SelectedAccount.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
                             <TextBlock Margin="0,0,0,6" Text="UID" />
@@ -229,21 +229,21 @@
                                 <ui:Button Grid.Column="1"
                                            Margin="8,0,0,0"
                                            Command="{Binding ViewModel.ReadUidCommand, Mode=OneWay}"
-                                           Content="从当前游戏读取"
+                                           Content="Read from current game"
                                            Icon="{ui:SymbolIcon ScanText24}"
-                                           ToolTip="请先让本实例的游戏停在主界面；只截图识别，不按键" />
+                                           ToolTip="Please let the game in this example stop on the main interface first; only screenshot recognition is performed, no buttons are pressed." />
                             </Grid>
                             <TextBlock Margin="0,0,0,14"
                                        FontSize="12"
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                       Text="完整的 9 或 10 位数字，不能与其他账户重复。目录中最多一个账户可以不填 UID；没有 UID 的账户不能被计划指定，也不做 UID 比对。"
+                                       Text="A complete 9 or 10 digit number that cannot be repeated with other accounts. At most one account in the directory does not need to fill in the UID; accounts without UID cannot be designated by the plan, and UID comparison will not be performed."
                                        TextWrapping="Wrap" />
 
-                            <TextBlock Margin="0,0,0,6" Text="服务器" />
+                            <TextBlock Margin="0,0,0,6" Text="server" />
                             <ComboBox Margin="0,0,0,4"
                                       HorizontalAlignment="Left"
                                       MinWidth="260"
-                                      AutomationProperties.Name="服务器"
+                                      AutomationProperties.Name="server"
                                       DisplayMemberPath="Value"
                                       ItemsSource="{Binding ViewModel.ServerTimeZones, Mode=OneWay}"
                                       SelectedValue="{Binding ViewModel.SelectedAccount.ServerTimeZone, Mode=TwoWay}"
@@ -251,43 +251,43 @@
                             <TextBlock Margin="0,0,0,14"
                                        FontSize="12"
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                       Text="决定这个账户的路线 CD 按哪个时区日切。"
+                                       Text="Determines in which time zone this account's route CD is cut."
                                        TextWrapping="Wrap" />
 
-                            <TextBlock Margin="0,0,0,6" Text="作为哪些实例的当前账户" />
+                            <TextBlock Margin="0,0,0,6" Text="As the current account for which instances" />
                             <TextBlock Margin="0,0,0,14"
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                        Text="{Binding ViewModel.SelectedAccount.InstancesDetailText, Mode=OneWay}"
                                        TextWrapping="Wrap" />
 
-                            <!-- 最近一次运行：所有实例中运行账户为该账户、最晚提交的一次。 -->
-                            <TextBlock Margin="0,0,0,6" Text="最近一次运行" />
+                            <!-- The most recent run: the latest submission among all instances with this account as the running account. -->
+                            <TextBlock Margin="0,0,0,6" Text="last run" />
                             <TextBlock Margin="0,0,0,14"
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                        Text="{Binding ViewModel.LastRunText, Mode=OneWay}"
                                        TextWrapping="Wrap" />
 
-                            <!-- 指定了该账户的计划：点击跳转到任务计划页或新一条龙页并选中该计划。 -->
-                            <TextBlock Margin="0,0,0,6" Text="指定了该账户的计划" />
+                            <!-- A plan for this account is specified: Click to jump to the task plan page or new one-stop page and select the plan. -->
+                            <TextBlock Margin="0,0,0,6" Text="A plan is specified for this account" />
                             <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                       Text="没有计划指定这个账户。跟随当前账户的计划为各实例的当前账户运行。"
+                                       Text="There are no plans to designate this account. Schedules that follow the current account run for the current account for each instance."
                                        TextWrapping="Wrap"
                                        Visibility="{Binding ViewModel.HasPlanUsages, Mode=OneWay, Converter={StaticResource AccountsBoolVisibilityRevert}}" />
-                            <ItemsControl AutomationProperties.Name="指定了该账户的计划" ItemsSource="{Binding ViewModel.PlanUsages, Mode=OneWay}">
+                            <ItemsControl AutomationProperties.Name="A plan is specified for this account" ItemsSource="{Binding ViewModel.PlanUsages, Mode=OneWay}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type models:PuloniaAccountPlanUsage}">
                                         <ui:HyperlinkButton Padding="0,2"
                                                             Command="{Binding Data.ViewModel.OpenPlanCommand, Source={StaticResource AccountsProxy}, Mode=OneWay}"
                                                             CommandParameter="{Binding Mode=OneWay}"
                                                             Content="{Binding PlanName, Mode=OneWay}"
-                                                            ToolTip="打开这个计划" />
+                                                            ToolTip="open this plan" />
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>
-                <TabItem Header="登录资料">
+                <TabItem Header="Login information">
                     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                         <StackPanel MaxWidth="640"
                                     Margin="4,12,12,12"
@@ -295,27 +295,27 @@
                             <TextBlock Margin="0,0,0,14"
                                        FontSize="12"
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                       Text="只有需要 BetterGI 自动切换到这个账户时才需要填写。自动切换只支持本机 PC 官服窗口（主实例和桌面分身）。"
+                                       Text="This is only required if BetterGI is required to automatically switch to this account. Automatic switching only supports the local PC official server window (main instance and desktop clone)."
                                        TextWrapping="Wrap" />
 
-                            <TextBlock Margin="0,0,0,6" Text="登录方式" />
+                            <TextBlock Margin="0,0,0,6" Text="Login method" />
                             <ComboBox Margin="0,0,0,14"
                                       HorizontalAlignment="Left"
                                       MinWidth="260"
-                                      AutomationProperties.Name="登录方式"
+                                      AutomationProperties.Name="Login method"
                                       DisplayMemberPath="Value"
                                       ItemsSource="{Binding ViewModel.LoginModes, Mode=OneWay}"
                                       SelectedValue="{Binding ViewModel.SelectedAccount.LoginMode, Mode=TwoWay}"
                                       SelectedValuePath="Key" />
 
                             <TextBlock Margin="0,0,0,6"
-                                       Text="登录列表中的账号文字（按登录列表填写脱敏手机号或邮箱）"
+                                       Text="Account text in the login list (fill in the desensitized mobile phone number or email address according to the login list)"
                                        TextWrapping="Wrap" />
                             <TextBox Margin="0,0,0,14"
-                                     AutomationProperties.Name="登录列表文字"
+                                     AutomationProperties.Name="Login list text"
                                      Text="{Binding ViewModel.SelectedAccount.ListText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
-                            <TextBlock Margin="0,0,0,6" Text="账户图片" />
+                            <TextBlock Margin="0,0,0,6" Text="Account picture" />
                             <TextBlock Margin="0,0,0,8"
                                        FontSize="12"
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
@@ -324,35 +324,35 @@
                             <WrapPanel Margin="0,0,0,14">
                                 <ui:Button Margin="0,0,8,0"
                                            Command="{Binding ViewModel.ImportImageCommand, Mode=OneWay}"
-                                           Content="导入图片"
+                                           Content="Import pictures"
                                            Icon="{ui:SymbolIcon ImageAdd24}"
-                                           ToolTip="导入 1080p 登录列表中的账户标识裁剪图" />
+                                           ToolTip="Import 1080p account logo crop from login list" />
                                 <ui:Button Command="{Binding ViewModel.CaptureImageCommand, Mode=OneWay}"
-                                           Content="采集当前账户图片"
+                                           Content="Collect current account pictures"
                                            Icon="{ui:SymbolIcon Camera24}"
-                                           ToolTip="从本实例游戏当前登录的账户识别 UID，并在登录界面采集账户标识" />
+                                           ToolTip="Identify the UID from the account currently logged in to this instance game, and collect the account ID on the login interface" />
                             </WrapPanel>
 
                             <TextBlock Margin="0,0,0,6"
-                                       Text="账号和密码（可选，作为备用登录方式）"
+                                       Text="Account and password (optional, as backup login method)"
                                        TextWrapping="Wrap" />
                             <TextBlock Margin="0,0,0,6"
                                        FontSize="12"
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                       Text="密码只保存在 Windows 凭据管理器。留空保留已保存的凭据；登录方式为账户图片或列表文字时，保存后删除已保存的凭据。"
+                                       Text="Passwords are only saved in Windows Credential Manager. Leave blank to retain the saved credentials; when the login method is account picture or list text, delete the saved credentials after saving."
                                        TextWrapping="Wrap" />
                             <ui:TextBox Margin="0,0,0,8"
-                                        AutomationProperties.Name="登录账号"
-                                        PlaceholderText="账号"
+                                        AutomationProperties.Name="Login account"
+                                        PlaceholderText="account"
                                         Text="{Binding ViewModel.SelectedAccount.LoginUsername, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <PasswordBox Margin="0,0,0,18" AutomationProperties.Name="登录密码">
+                            <PasswordBox Margin="0,0,0,18" AutomationProperties.Name="Login password">
                                 <b:Interaction.Behaviors>
                                     <behavior:PasswordBoxBindingBehavior Password="{Binding ViewModel.SelectedAccount.LoginPassword, Mode=TwoWay}" />
                                 </b:Interaction.Behaviors>
                             </PasswordBox>
 
                             <Separator Margin="0,0,0,14" />
-                            <TextBlock Margin="0,0,0,6" Text="测试切换" />
+                            <TextBlock Margin="0,0,0,6" Text="Test switching" />
                             <TextBlock Margin="0,0,0,8"
                                        FontSize="12"
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
@@ -360,19 +360,19 @@
                                        TextWrapping="Wrap" />
                             <ui:Button HorizontalAlignment="Left"
                                        Command="{Binding ViewModel.TestSwitchCommand, Mode=OneWay}"
-                                       Content="测试切换"
+                                       Content="Test switching"
                                        Icon="{ui:SymbolIcon PeopleSwap24}"
                                        ToolTip="{Binding ViewModel.TestSwitchHint, Mode=OneWay}"
                                        ToolTipService.ShowOnDisabled="True" />
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>
-                <!-- 路线 CD：固定为所选账户的完成记录，可按计划、状态和关键词筛选；清除记录立即生效，不能撤销。 -->
-                <TabItem Header="路线 CD">
+                <!-- Route CD: Fixed as the completion record of the selected account, which can be filtered by plan, status and keywords; clearing the record takes effect immediately and cannot be revoked. -->
+                <TabItem Header="Route CD">
                     <controls:PuloniaRouteCooldownOverviewView Margin="4,12,12,12" DataContext="{Binding ViewModel.RouteCooldowns, Mode=OneWay}" />
                 </TabItem>
-                <!-- 首领领奖：所选账户在各计划首领讨伐任务中当前重置批次内的累计领奖次数，只读；页签显示时读取。 -->
-                <TabItem Header="首领领奖">
+                <!-- Boss Rewards: The cumulative number of rewards received by the selected account in the current reset batch in each planned boss crusade mission, read-only; read when the tab is displayed. -->
+                <TabItem Header="The leader receives the award">
                     <Grid Margin="4,12,12,12" DataContext="{Binding ViewModel.BossRewards, Mode=OneWay}">
                         <b:Interaction.Triggers>
                             <b:EventTrigger EventName="Loaded">
@@ -403,14 +403,14 @@
                                     <ColumnDefinition Width="2*" />
                                     <ColumnDefinition Width="140" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock FontWeight="SemiBold" Text="计划" />
-                                <TextBlock Grid.Column="1" Margin="8,0" FontWeight="SemiBold" Text="任务" />
-                                <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="累计成功领奖" />
+                                <TextBlock FontWeight="SemiBold" Text="plan" />
+                                <TextBlock Grid.Column="1" Margin="8,0" FontWeight="SemiBold" Text="Task" />
+                                <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="Cumulative success in receiving awards" />
                             </Grid>
                         </Border>
                         <Grid Grid.Row="2" Margin="0,4,0,0">
                             <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                                <ItemsControl AutomationProperties.Name="首领领奖次数列表" ItemsSource="{Binding Entries, Mode=OneWay}">
+                                <ItemsControl AutomationProperties.Name="List of times the leader has received awards" ItemsSource="{Binding Entries, Mode=OneWay}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="{x:Type pulonia:PuloniaBossRewardEntryViewModel}">
                                             <Grid Margin="10,6">
@@ -451,17 +451,17 @@
                                    Margin="0,8,0,0"
                                    HorizontalAlignment="Left"
                                    Command="{Binding RefreshCommand, Mode=OneWay}"
-                                   Content="刷新"
-                                   ToolTip="重新读取这个账户的领奖次数；其他实例刚写入的次数需要刷新后显示" />
+                                   Content="Refresh"
+                                   ToolTip="Re-read the number of times this account has been awarded; the times just written by other instances need to be refreshed and displayed." />
                     </Grid>
                 </TabItem>
-                <!-- 狛荷屋：跳转到狛荷屋页面并选中该账户；没有 UID 或 UID 未保存时按钮不可用，说明文字提示先填写并保存。 -->
-                <TabItem Header="狛荷屋">
+                <!-- Koga House: Jump to the Koga House page and select the account; the button is unavailable when there is no UID or the UID is not saved, and the description text prompts to fill in and save it first. -->
+                <TabItem Header="Komaharaya">
                     <StackPanel MaxWidth="640"
                                 Margin="4,12,12,12"
                                 HorizontalAlignment="Left">
                         <TextBlock Margin="0,0,0,8"
-                                   Text="狛荷屋按 UID 记录这个账户的库存、异常和事件。修改 UID 时记录随之改名，删除账户时一并删除。"
+                                   Text="Kogaya records the inventory, exceptions and events of this account by UID. When the UID is modified, the record is renamed, and when the account is deleted, it is also deleted."
                                    TextWrapping="Wrap" />
                         <TextBlock Margin="0,0,0,12"
                                    FontSize="12"
@@ -470,7 +470,7 @@
                                    TextWrapping="Wrap" />
                         <ui:Button HorizontalAlignment="Left"
                                    Command="{Binding ViewModel.OpenAccountRecordsCommand, Mode=OneWay}"
-                                   Content="打开狛荷屋"
+                                   Content="Open Komaharaya"
                                    Icon="{ui:SymbolIcon Box24}"
                                    ToolTip="{Binding ViewModel.AccountRecordsHint, Mode=OneWay}"
                                    ToolTipService.ShowOnDisabled="True" />
@@ -479,7 +479,7 @@
             </TabControl>
         </Grid>
 
-        <!-- 底部：操作结果、未保存提示、取消游戏操作、放弃修改与保存。 -->
+        <!-- Bottom: Operation results, unsaved prompts, canceling game operations, abandoning modifications and saving. -->
         <Grid Grid.Row="3" Margin="0,12,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
@@ -503,23 +503,23 @@
                        Margin="12,0,0,0"
                        VerticalAlignment="Center"
                        Foreground="{DynamicResource SystemFillColorCautionBrush}"
-                       Text="有未保存的修改"
+                       Text="There are unsaved changes"
                        Visibility="{Binding ViewModel.HasUnsavedChanges, Mode=OneWay, Converter={StaticResource AccountsBoolVisibility}}" />
             <ui:Button Grid.Column="2"
                        Margin="12,0,0,0"
                        Command="{Binding ViewModel.CancelOperationCommand, Mode=OneWay}"
-                       Content="取消"
+                       Content="Cancel"
                        Visibility="{Binding ViewModel.IsGameOperationRunning, Mode=OneWay, Converter={StaticResource AccountsBoolVisibility}}" />
             <ui:Button Grid.Column="3"
                        Margin="12,0,0,0"
                        Command="{Binding ViewModel.DiscardChangesCommand, Mode=OneWay}"
-                       Content="放弃修改"
+                       Content="Abandon changes"
                        Visibility="{Binding ViewModel.HasUnsavedChanges, Mode=OneWay, Converter={StaticResource AccountsBoolVisibility}}" />
             <ui:Button Grid.Column="4"
                        Margin="8,0,0,0"
                        Appearance="Primary"
                        Command="{Binding ViewModel.SaveCommand, Mode=OneWay}"
-                       Content="保存"
+                       Content="Save"
                        Icon="{ui:SymbolIcon Save24}" />
         </Grid>
     </Grid>

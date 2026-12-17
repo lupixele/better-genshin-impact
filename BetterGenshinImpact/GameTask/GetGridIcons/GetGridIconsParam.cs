@@ -3,22 +3,22 @@ using BetterGenshinImpact.GameTask.Model.GameUI;
 namespace BetterGenshinImpact.GameTask.GetGridIcons;
 
 /// <summary>
-/// 截取物品图标任务的参数。
+/// Parameters for intercepting item icon tasks.
 /// </summary>
 public class GetGridIconsParam
 {
     /// <summary>
-    /// 要截取图标的 Grid 界面。
+    /// Grid interface to capture the icon.
     /// </summary>
     public GridScreenName GridName { get; set; } = GridScreenName.Weapons;
 
     /// <summary>
-    /// 是否把星级作为文件名后缀。
+    /// Whether to use star rating as file name suffix.
     /// </summary>
     public bool StarAsSuffix { get; set; }
 
     /// <summary>
-    /// 最多截取的图标数量，为空表示不限。
+    /// The maximum number of intercepted icons, empty means no limit.
     /// </summary>
     public int? MaxNumToGet { get; set; }
 }

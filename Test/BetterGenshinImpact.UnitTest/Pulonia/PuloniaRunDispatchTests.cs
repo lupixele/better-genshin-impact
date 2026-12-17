@@ -11,20 +11,20 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.UnitTest.Pulonia;
 
 /// <summary>
-/// 一步下发（pulonia.run.*）：主实例的下发客户端经进程内回环通道与子实例的下发宿主相连，消息按真实实例通信的帧格式往返，
-/// 两侧都经过实例通信的消息处理器（含方向校验）。子实例是完整的本地协调器，运行状态与历史写在共享目录中它自己的实例目录。
-/// 覆盖：修订号一致入队并回运行 ID、不一致拒绝；只能停止下发的运行且不等待运行结束；只回报下发的运行；
-/// 断开不取消运行、重连补发；方向校验。
+/// One-step delivery (pulonia.run.*): The delivery client of the main instance is connected to the delivery host of the sub-instance through the in-process loopback channel, and the messages are sent back and forth according to the frame format of the real instance communication.
+/// Both sides pass through the message processor of instance communication (including direction verification). The child instance is a complete local coordinator, with running status and history written in its own instance directory in the shared directory.
+/// Coverage: If the revision number is consistent, it will be queued and the run ID will be returned, if it is inconsistent, it will be rejected; it can only stop the issued run and does not wait for the end of the run; only report the issued run;
+/// Disconnection does not cancel the operation, reconnection reissues; direction verification.
 /// </summary>
 public sealed class PuloniaRunDispatchTests : IDisposable
 {
-    /// <summary>每个测试独占的 Pulonia 目录。</summary>
+    /// <summary>Pulonia directory exclusive to each test. </summary>
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "bgi-" + BetterGenshinImpact.Helpers.ShortId.Create(null, 8));
 
-    /// <summary>子实例（云原神实例“Test”）的实例键。</summary>
+    /// <summary>The instance key of the sub-instance (Yun Yuanshen instance "Test"). </summary>
     private static readonly string ChildKey = PuloniaInstanceKey.ForWebView("Test");
 
-    /// <summary>修订号一致：子实例固定快照、放入自己的队列并回运行 ID；运行记录标明执行实例与下发来源，主实例显示上报的最终状态。</summary>
+    /// <summary>The revision number is the same: the sub-instance fixes the snapshot, puts it in its own queue and returns the running ID; the running record indicates the execution instance and the delivery source, and the main instance displays the reported final status. </summary>
     [Fact]
     public async Task Submit_WithCurrentRevision_EnqueuesOnChildAndReturnsRunId()
     {
@@ -39,11 +39,11 @@ public sealed class PuloniaRunDispatchTests : IDisposable
         Assert.Equal(ChildKey, run.Instance);
         Assert.True(run.IsDispatched);
         Assert.Equal("子实例完成", Assert.Single(run.NodeResults).Message);
-        // 主实例只显示：上报的最终状态到达后不再是排队中
+        // The main instance only displays: the reported final status is no longer queued after it arrives.
         await WaitUntilAsync(() => harness.Dispatcher.ListRuns().SingleOrDefault()?.Status == PuloniaTaskRunStatus.Succeeded);
         var shown = Assert.Single(harness.Dispatcher.ListRuns());
         Assert.Equal((runId, plan.Id, ChildKey, "云原神 · Test"), (shown.RunId, shown.PlanId, shown.Instance, shown.InstanceName));
-        // 状态与历史写在子实例自己的实例目录与共享历史中，主实例目录没有运行状态
+        // The status and history are written in the sub-instance's own instance directory and shared history. The main instance directory has no running status.
         Assert.True(File.Exists(Path.Combine(_directory, "instances", "webview-test", "state.json")));
         Assert.False(File.Exists(harness.Store.GetStatePath(PuloniaInstanceKey.Primary)));
         var archived = Assert.Single(await harness.Store.ListHistoryAsync());
@@ -53,7 +53,7 @@ public sealed class PuloniaRunDispatchTests : IDisposable
         Assert.False(((JObject)historyJson["request"]!).ContainsKey("execution_target"));
     }
 
-    /// <summary>修订号不一致：子实例拒绝并回原因，不产生排队请求，主实例也不跟踪。</summary>
+    /// <summary>Inconsistent revision numbers: The sub-instance refuses to merge and returns the reason, no queuing request is generated, and the main instance does not track it. </summary>
     [Fact]
     public async Task Submit_WithStaleRevision_IsRejected()
     {
@@ -68,7 +68,7 @@ public sealed class PuloniaRunDispatchTests : IDisposable
         Assert.Empty(harness.Dispatcher.ListRuns());
     }
 
-    /// <summary>计划无效等准备失败：原因随失败响应回到主实例。</summary>
+    /// <summary>Invalid plan and other preparation failures: The reason is returned to the main instance with the failure response. </summary>
     [Fact]
     public async Task Submit_MissingPlan_ReturnsReasonToPrimary()
     {
@@ -82,8 +82,8 @@ public sealed class PuloniaRunDispatchTests : IDisposable
     }
 
     /// <summary>
-    /// 停止：子实例自己提交的运行不能被主实例停止；下发的运行只发出取消即响应，执行器仍在退出时请求已经返回，
-    /// 之后最终状态经上报到达主实例。
+    /// Stop: The run submitted by the sub-instance cannot be stopped by the main instance; the issued run only responds with a cancellation, and the request has been returned while the executor is still exiting.
+    /// The final status is then reported to the master instance.
     /// </summary>
     [Fact]
     public async Task Cancel_OnlyStopsDispatchedRuns_AndDoesNotWaitForExit()
@@ -100,7 +100,7 @@ public sealed class PuloniaRunDispatchTests : IDisposable
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         harness.Registry.Register("test.stubborn", async (_, _, _) =>
         {
-            // 不观察取消令牌：模拟收尾较慢的执行器
+            // Not observing cancellation tokens: Simulating executors that wind up slowly
             entered.TrySetResult();
             await release.Task;
             return PuloniaTaskOutcome.Success("收尾完成");
@@ -108,7 +108,7 @@ public sealed class PuloniaRunDispatchTests : IDisposable
         var localPlan = await harness.SavePlanAsync("test.local");
         var dispatchedPlan = await harness.SavePlanAsync("test.stubborn");
 
-        // 1. 子实例自己提交的运行：主实例的停止请求被拒绝，运行不受影响
+        // 1. A run submitted by the sub-instance itself: the stop request of the main instance is rejected and the run is not affected.
         var localId = await harness.Child.EnqueueAsync(new PuloniaTaskRequest { PlanId = localPlan.Id, Source = "ui" });
         await localEntered.Task.WaitAsync(TimeSpan.FromSeconds(15));
         var rejected = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -119,23 +119,23 @@ public sealed class PuloniaRunDispatchTests : IDisposable
         await Assert.ThrowsAsync<KeyNotFoundException>(() => harness.Dispatcher.CancelAsync(localId));
         await harness.Child.CancelAsync(localId).WaitAsync(TimeSpan.FromSeconds(15));
 
-        // 2. 下发的运行：停止请求在执行器退出前就返回
+        // 2. Issued operation: the stop request returns before the executor exits
         var runId = await harness.Dispatcher.SubmitAsync(harness.Loopback.ChildEndpoint, dispatchedPlan.Id, dispatchedPlan.Revision);
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(15));
         await harness.Dispatcher.CancelAsync(runId).WaitAsync(TimeSpan.FromSeconds(5));
         Assert.False(release.Task.IsCompleted);
         Assert.Equal(PuloniaTaskRunStatus.Cancelling, (await harness.Child.GetRunAsync(runId)).Status);
-        // 主实例先显示“停止中”；已在途的旧上报可能短暂覆盖，随后的上报会再次带来停止中
+        // The main instance first displays "Stop"; old reports that are already in progress may be temporarily overwritten, and subsequent reports will cause "Stop" again.
         await WaitUntilAsync(() => harness.Dispatcher.ListRuns().Single(run => run.RunId == runId).Status == PuloniaTaskRunStatus.Cancelling);
 
-        // 3. 执行器退出后运行记为已取消，最终状态上报到主实例
+        // 3. After the executor exits, the run is recorded as canceled, and the final status is reported to the main instance.
         release.TrySetResult();
         Assert.Equal(PuloniaTaskRunStatus.Cancelled,
             (await harness.Child.WaitForCompletionAsync(runId).WaitAsync(TimeSpan.FromSeconds(15))).Status);
         await WaitUntilAsync(() => harness.Dispatcher.ListRuns().Single(run => run.RunId == runId).Status == PuloniaTaskRunStatus.Cancelled);
     }
 
-    /// <summary>状态上报只针对主实例下发的运行；子实例自己提交的运行不经过实例通信。</summary>
+    /// <summary>Status reporting is only for runs issued by the main instance; runs submitted by the sub-instance itself do not go through instance communication. </summary>
     [Fact]
     public async Task Changed_ReportsOnlyDispatchedRuns()
     {
@@ -156,8 +156,8 @@ public sealed class PuloniaRunDispatchTests : IDisposable
     }
 
     /// <summary>
-    /// 断开：子实例上的运行照常执行，主实例显示“连接断开”且不能远程停止；断开期间结束的运行，
-    /// 重新连接后补发最终状态，主实例恢复显示。
+    /// Disconnected: The operation on the sub-instance is executed as usual, the main instance displays "Connection Disconnected" and cannot be stopped remotely; the operation ended during the disconnection period,
+    /// After reconnection, the final status is reissued and the main instance resumes display.
     /// </summary>
     [Fact]
     public async Task Disconnect_DoesNotCancelRun_AndReconnectResendsState()
@@ -178,7 +178,7 @@ public sealed class PuloniaRunDispatchTests : IDisposable
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(15));
         await WaitUntilAsync(() => harness.Dispatcher.ListRuns().Single().Status == PuloniaTaskRunStatus.Running);
 
-        // 1. 断开：主实例标记状态未知，不能远程停止；子实例的运行不受影响
+        // 1. Disconnect: The main instance mark status is unknown and cannot be stopped remotely; the operation of the sub-instance is not affected.
         harness.Loopback.Disconnect();
         var shown = Assert.Single(harness.Dispatcher.ListRuns());
         Assert.True(shown.IsDisconnected);
@@ -189,20 +189,20 @@ public sealed class PuloniaRunDispatchTests : IDisposable
         Assert.False(cancelled);
         Assert.Equal(PuloniaTaskRunStatus.Running, (await harness.Child.GetRunAsync(runId)).Status);
 
-        // 2. 断开期间运行结束：最终状态无法送达，主实例仍显示断开
+        // 2. The operation ends during disconnection: the final status cannot be delivered, and the main instance still shows disconnection
         release.TrySetResult();
         Assert.Equal(PuloniaTaskRunStatus.Succeeded,
             (await harness.Child.WaitForCompletionAsync(runId).WaitAsync(TimeSpan.FromSeconds(15))).Status);
         Assert.True(Assert.Single(harness.Dispatcher.ListRuns()).IsDisconnected);
 
-        // 3. 重新连接：补发没有送达的最终状态
+        // 3. Reconnect: Final status of reissue not delivered
         harness.Loopback.Reconnect();
         await WaitUntilAsync(() => harness.Dispatcher.ListRuns().Single() is { IsDisconnected: false, Status: PuloniaTaskRunStatus.Succeeded });
         Assert.False(cancelled);
     }
 
     /// <summary>
-    /// 主实例重启：新的下发客户端不知道之前下发的运行；子实例重新连接后补发尚未结束的下发运行，新客户端据此显示并可以停止它。
+    /// Restart the main instance: The new delivery client does not know the previously delivered runs; after the sub-instance reconnects, the delivered runs that have not yet been completed are reissued, and the new client displays accordingly and can stop it.
     /// </summary>
     [Fact]
     public async Task Reconnect_ResendsUnfinishedRuns_ToRestartedPrimary()
@@ -219,19 +219,19 @@ public sealed class PuloniaRunDispatchTests : IDisposable
         var runId = await harness.Dispatcher.SubmitAsync(harness.Loopback.ChildEndpoint, plan.Id, plan.Revision);
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(15));
 
-        // 1. 主实例崩溃并重启：连接断开，新的下发客户端没有任何记录
+        // 1. The main instance crashes and restarts: the connection is disconnected, and the new client has no records.
         harness.Loopback.Disconnect();
         var restarted = new PuloniaRunDispatcher(() => harness.Loopback);
         harness.Loopback.ConnectPrimary(restarted);
         Assert.Empty(restarted.ListRuns());
 
-        // 2. 子实例重新连上：补发尚未结束的运行
+        // 2. Sub-instance reconnects: reissues unfinished runs
         harness.Loopback.Reconnect();
         await WaitUntilAsync(() => restarted.ListRuns().SingleOrDefault()?.Status == PuloniaTaskRunStatus.Running);
         var learned = Assert.Single(restarted.ListRuns());
         Assert.Equal((runId, plan.Id, ChildKey, false), (learned.RunId, learned.PlanId, learned.Instance, learned.IsDisconnected));
 
-        // 3. 新客户端可以停止它
+        // 3. New clients can stop it
         await restarted.CancelAsync(runId).WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal(PuloniaTaskRunStatus.Cancelled,
             (await harness.Child.WaitForCompletionAsync(runId).WaitAsync(TimeSpan.FromSeconds(15))).Status);
@@ -239,7 +239,7 @@ public sealed class PuloniaRunDispatchTests : IDisposable
     }
 
     /// <summary>
-    /// 方向校验：submit、cancel 只接受来自主实例的请求，主实例不接受；changed 只接受已登记子实例发给主实例的上报。
+    /// Direction verification: submit and cancel only accept requests from the main instance, but not the main instance; changed only accepts reports from registered sub-instances to the main instance.
     /// </summary>
     [Fact]
     public async Task Handlers_EnforceDirection()
@@ -255,26 +255,26 @@ public sealed class PuloniaRunDispatchTests : IDisposable
         var root = harness.Loopback.RootEndpoint;
         var sibling = harness.Loopback.ChildEndpoint;
 
-        // 1. 子实例只接受来自主实例的下发与停止：来自其他子实例或尚未登记的连接都拒绝
+        // 1. The sub-instance only accepts delivery and stop from the main instance: connections from other sub-instances or unregistered connections are rejected.
         await Assert.ThrowsAsync<InvalidOperationException>(() => child.HandleSubmitAsync(sibling, submit, CancellationToken.None));
         await Assert.ThrowsAsync<InvalidOperationException>(() => child.HandleSubmitAsync(null, submit, CancellationToken.None));
         await Assert.ThrowsAsync<InvalidOperationException>(() => child.HandleCancelAsync(sibling, cancel, CancellationToken.None));
-        // 2. 主实例不接受下发与停止
+        // 2. The main instance does not accept delivery and stop
         await Assert.ThrowsAsync<InvalidOperationException>(() => primary.HandleSubmitAsync(root, submit, CancellationToken.None));
         await Assert.ThrowsAsync<InvalidOperationException>(() => primary.HandleCancelAsync(root, cancel, CancellationToken.None));
-        // 3. 状态上报只能由已登记的子实例发给主实例
+        // 3. Status reports can only be sent to the main instance from registered sub-instances
         Assert.Throws<InvalidOperationException>(() => child.HandleChanged(root, changed));
         Assert.Throws<InvalidOperationException>(() => primary.HandleChanged(root, changed));
         Assert.Throws<InvalidOperationException>(() => primary.HandleChanged(null, changed));
         Assert.Empty(harness.Dispatcher.ListRuns());
         Assert.Empty(await harness.Child.ListRunsAsync());
-        // 4. 合法方向可以通过
+        // 4. Legal directions can be passed
         Assert.True(primary.HandleChanged(sibling, changed).Success);
         Assert.Equal("run_x", Assert.Single(harness.Dispatcher.ListRuns()).RunId);
     }
 
-    /// <summary>轮询等待条件成立，最多 15 秒；上报在后台发送，测试不能假定同步完成。</summary>
-    /// <param name="condition">要等待的条件</param>
+    /// <summary>The polling waiting condition is established, up to 15 seconds; the report is sent in the background, and the test cannot assume that the synchronization is completed. </summary>
+    /// <param name="condition">Conditions to wait</param>
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
         var deadline = DateTime.UtcNow.AddSeconds(15);
@@ -286,39 +286,39 @@ public sealed class PuloniaRunDispatchTests : IDisposable
         }
     }
 
-    /// <summary>只清理本测试的独占临时目录。</summary>
+    /// <summary>Only clean up the exclusive temporary directory for this test. </summary>
     public void Dispose()
     {
         if (Directory.Exists(_directory)) Directory.Delete(_directory, recursive: true);
     }
 
     /// <summary>
-    /// 测试装置：共享目录中的子实例协调器与下发宿主、主实例的下发客户端，以及连接两侧的回环通道。
+    /// Test device: the sub-instance coordinator and delivery host in the shared directory, the delivery client of the main instance, and the loopback channels on both sides of the connection.
     /// </summary>
     private sealed class Harness : IAsyncDisposable
     {
-        /// <summary>共享的 Pulonia 存储（同一 User/Pulonia 目录）。</summary>
+        /// <summary>Shared Pulonia storage (same User/Pulonia directory). </summary>
         public required PuloniaTaskStore Store { get; init; }
 
-        /// <summary>子实例执行器使用的 C# 操作注册表。</summary>
+        /// <summary>The C# action registry used by the subinstance executor. </summary>
         public required PuloniaCSharpTaskRegistry Registry { get; init; }
 
-        /// <summary>子实例的本地协调器。</summary>
+        /// <summary>The local coordinator for the child instance. </summary>
         public required PuloniaTaskService Child { get; init; }
 
-        /// <summary>子实例的下发宿主。</summary>
+        /// <summary>The delivery host of the sub-instance. </summary>
         public required PuloniaRunDispatchHost Host { get; init; }
 
-        /// <summary>主实例的下发客户端。</summary>
+        /// <summary>The client delivered by the master instance. </summary>
         public required PuloniaRunDispatcher Dispatcher { get; init; }
 
-        /// <summary>连接两侧的回环通道。</summary>
+        /// <summary>Connect the loop channels on both sides. </summary>
         public required LoopbackRunTransport Loopback { get; init; }
 
         /// <summary>
-        /// 建立装置并让子实例宿主开始回报。
+        /// Set up the device and let the child instance host start reporting.
         /// </summary>
-        /// <param name="directory">测试目录</param>
+        /// <param name="directory">Test Directory</param>
         public static Task<Harness> CreateAsync(string directory)
         {
             var store = new PuloniaTaskStore(directory);
@@ -339,8 +339,8 @@ public sealed class PuloniaRunDispatchTests : IDisposable
             });
         }
 
-        /// <summary>保存一个只有单个 C# 节点的计划。</summary>
-        /// <param name="operation">C# 操作名</param>
+        /// <summary>Save a plan with only a single C# node. </summary>
+        /// <param name="operation">C# operation name</param>
         public Task<PuloniaTaskPlan> SavePlanAsync(string operation)
             => Store.SavePlanAsync(new PuloniaTaskPlan
             {
@@ -352,7 +352,7 @@ public sealed class PuloniaRunDispatchTests : IDisposable
                 }
             });
 
-        /// <summary>停止回报并释放子实例协调器与存储。</summary>
+        /// <summary>Stop reporting and release the child instance coordinator and storage. </summary>
         public async ValueTask DisposeAsync()
         {
             Host.Stop();
@@ -362,43 +362,43 @@ public sealed class PuloniaRunDispatchTests : IDisposable
     }
 
     /// <summary>
-    /// 进程内回环通道：主实例侧调用转给子实例的消息处理器，子实例侧上报转给主实例的消息处理器；
-    /// 请求与响应都按真实实例通信的帧格式写入再读出，处理器抛出的可预期错误按实例通信的规则转为失败响应。
+    /// In-process loopback channel: The main instance side calls the message processor transferred to the sub-instance, and the sub-instance side reports the message processor transferred to the main instance;
+    /// Requests and responses are written and read according to the frame format of real instance communication. Expected errors thrown by the processor are converted into failure responses according to the rules of instance communication.
     /// </summary>
     private sealed class LoopbackRunTransport : IPuloniaRunTransport
     {
-        /// <summary>模拟的主实例端点。</summary>
+        /// <summary>The simulated master instance endpoint. </summary>
         public InstanceEndpoint RootEndpoint { get; } = new()
         {
             InstanceType = BetterGiInstanceType.Primary, ProcessId = 1000, WindowsSessionId = 1
         };
 
-        /// <summary>模拟的云原神子实例端点。</summary>
+        /// <summary>Simulated Yunyuan Shenzi instance endpoint. </summary>
         public InstanceEndpoint ChildEndpoint { get; } = new()
         {
             InstanceType = BetterGiInstanceType.WebView, ProcessId = 4242, WindowsSessionId = 1, InstanceName = "Test"
         };
 
-        /// <summary>子实例侧的消息处理器。</summary>
+        /// <summary>Message processor on the child instance side. </summary>
         public PuloniaRunMessageHandler ChildHandler { get; private set; } = null!;
 
-        /// <summary>主实例侧的消息处理器。</summary>
+        /// <summary>Message processor on the main instance side. </summary>
         public PuloniaRunMessageHandler PrimaryHandler { get; private set; } = null!;
 
-        /// <summary>主实例收到的状态上报的运行 ID（按到达顺序），在 <see cref="_deliveryGate"/> 内写入。</summary>
+        /// <summary>The running ID of status reports received by the master instance (in order of arrival), written within <see cref="_deliveryGate"/>. </summary>
         private readonly List<string> _reportedRunIds = [];
 
-        /// <summary>主实例已收到的状态上报的运行 ID 快照。</summary>
+        /// <summary>The running ID snapshot of the status report that the master instance has received. </summary>
         public string[] GetReportedRunIds()
         {
             lock (_deliveryGate)
                 return [.. _reportedRunIds];
         }
 
-        /// <summary>连接是否正常。</summary>
+        /// <summary>Is the connection normal? </summary>
         private volatile bool _online = true;
 
-        /// <summary>串行化状态上报的处理与断开、重连，模拟真实连接中消息与断开通知的先后顺序。</summary>
+        /// <summary>Serialized status reporting processing, disconnection, and reconnection, simulating the sequence of messages and disconnection notifications in a real connection. </summary>
         private readonly object _deliveryGate = new();
 
         /// <inheritdoc />
@@ -407,19 +407,19 @@ public sealed class PuloniaRunDispatchTests : IDisposable
         /// <inheritdoc />
         public event Action? RootConnected;
 
-        /// <summary>接入子实例侧：子实例上下文的处理器只使用下发宿主。</summary>
-        /// <param name="host">子实例的下发宿主</param>
+        /// <summary>Access to the sub-instance side: The processor of the sub-instance context only uses the delivery host. </summary>
+        /// <param name="host">The delivery host of the sub-instance </param>
         public void ConnectChild(PuloniaRunDispatchHost host)
             => ChildHandler = new PuloniaRunMessageHandler(new InstanceContext(BetterGiInstanceType.WebView, "test-pipe", null, "Test"),
                 () => host, () => throw new InvalidOperationException("子实例不使用下发客户端。"));
 
-        /// <summary>接入（或替换为重启后的）主实例侧：主实例上下文的处理器只使用下发客户端。</summary>
-        /// <param name="dispatcher">主实例的下发客户端</param>
+        /// <summary>Connect to (or replace with the restarted) main instance side: The processor of the main instance context only uses the client. </summary>
+        /// <param name="dispatcher">The client delivered to the master instance</param>
         public void ConnectPrimary(PuloniaRunDispatcher dispatcher)
             => PrimaryHandler = new PuloniaRunMessageHandler(new InstanceContext(BetterGiInstanceType.Primary, "test-pipe", null),
                 () => throw new InvalidOperationException("主实例不使用下发宿主。"), () => dispatcher);
 
-        /// <summary>模拟连接断开：主实例收到子实例断开通知，之后两个方向的发送都失败。</summary>
+        /// <summary>Simulated connection disconnection: The main instance receives the sub-instance disconnection notification, and subsequent sending in both directions fails. </summary>
         public void Disconnect()
         {
             lock (_deliveryGate)
@@ -429,7 +429,7 @@ public sealed class PuloniaRunDispatchTests : IDisposable
             }
         }
 
-        /// <summary>模拟子实例重新连上主实例并完成登记。</summary>
+        /// <summary>Simulate the sub-instance to reconnect to the main instance and complete the registration. </summary>
         public void Reconnect()
         {
             lock (_deliveryGate)
@@ -458,7 +458,7 @@ public sealed class PuloniaRunDispatchTests : IDisposable
         {
             var envelope = await RoundtripAsync(InstanceIpcEnvelope.Request(InstanceOperations.PuloniaRunChanged, report));
             InstanceIpcEnvelope response;
-            // 与真实连接一样：上报要么在断开之前处理完，要么在断开之后被拒绝，不会在断开通知之后才到达
+            // Just like a real connection: the report is either processed before the disconnection or rejected after the disconnection, and does not arrive after the disconnection notification.
             lock (_deliveryGate)
             {
                 if (!_online)
@@ -479,11 +479,11 @@ public sealed class PuloniaRunDispatchTests : IDisposable
         }
 
         /// <summary>
-        /// 调用对端处理器：断开时与真实通道一样拒绝发送；可预期的错误按实例通信规则转为失败响应，再由发送方转为异常。
+        /// Call the peer processor: when disconnected, it refuses to send like a real channel; expected errors are converted into failure responses according to the instance communication rules, and then converted into exceptions by the sender.
         /// </summary>
-        /// <param name="request">请求信封</param>
-        /// <param name="handle">对端处理</param>
-        /// <returns>成功的响应信封（已经过帧格式往返）</returns>
+        /// <param name="request">Request envelope</param>
+        /// <param name="handle">Peer end processing</param>
+        /// <returns>Successful response envelope (frame format round tripped) </returns>
         private async Task<InstanceIpcEnvelope> InvokeAsync(InstanceIpcEnvelope request, Func<Task<InstanceIpcEnvelope>> handle)
         {
             if (!_online)
@@ -504,8 +504,8 @@ public sealed class PuloniaRunDispatchTests : IDisposable
             return response;
         }
 
-        /// <summary>按实例通信的帧格式写入并读出一个信封。</summary>
-        /// <param name="envelope">信封</param>
+        /// <summary>Write and read an envelope according to the frame format of the instance communication. </summary>
+        /// <param name="envelope">Envelope</param>
         private static async Task<InstanceIpcEnvelope> RoundtripAsync(InstanceIpcEnvelope envelope)
         {
             using var stream = new MemoryStream();

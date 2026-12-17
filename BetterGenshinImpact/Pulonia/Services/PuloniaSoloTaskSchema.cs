@@ -7,35 +7,35 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// 按 <see cref="SoloTaskJson"/> 的序列化合同为独立任务参数生成任务计划支持的 JSON Schema 子集。
-/// 属性名、字段、枚举都与参数 JSON 一致，保证默认参数和节点参数能通过校验。
+/// Generate a subset of the JSON Schema supported by task schedules for independent task parameters by <see cref="SoloTaskJson"/>'s serialization contract.
+/// Attribute names, fields, and enumerations are all consistent with parameter JSON, ensuring that default parameters and node parameters can pass verification.
 /// </summary>
 public static class PuloniaSoloTaskSchema
 {
     /// <summary>
-    /// 嵌套对象的最大展开深度，更深的对象不再约束结构。
+    /// The maximum expansion depth of nested objects; deeper objects no longer constrain the structure.
     /// </summary>
     private const int MaxDepth = 8;
 
     /// <summary>
-    /// 为参数类型生成顶层 Schema。
+    /// Generate top-level schemas for parameter types.
     /// </summary>
-    /// <param name="paramType">参数类型。</param>
-    /// <returns>对象类型的 Schema。</returns>
+    /// <param name="paramType">Parameter type. </param>
+    /// Schema of <returns>object type. </returns>
     public static JObject Create(Type paramType)
     {
         var schema = CreateValueSchema(paramType, 0);
-        // 顶层参数始终是对象，不允许为 null
+        // Top-level parameters are always objects and are not allowed to be null
         schema["type"] = "object";
         return schema;
     }
 
     /// <summary>
-    /// 为一个值类型生成 Schema；引用类型统一允许 null，避免与运行时的空值不一致。
+    /// Generate Schema for a value type; reference types uniformly allow null to avoid inconsistency with runtime null values.
     /// </summary>
-    /// <param name="type">值的声明类型。</param>
-    /// <param name="depth">当前嵌套深度。</param>
-    /// <returns>值的 Schema；无法确定结构时返回不带约束的空 Schema。</returns>
+    /// The declared type of the <param name="type"> value. </param>
+    /// <param name="depth">Current nesting depth. </param>
+    /// Schema for the <returns> value; returns an empty schema without constraints when the structure cannot be determined. </returns>
     private static JObject CreateValueSchema(Type type, int depth)
     {
         var underlying = Nullable.GetUnderlyingType(type);
@@ -44,7 +44,7 @@ public static class PuloniaSoloTaskSchema
         var schema = new JObject();
         string jsonType;
 
-        // 1. 标量：布尔、字符串、枚举、数字
+        // 1. Scalar: Boolean, string, enumeration, number
         if (valueType == typeof(bool))
         {
             jsonType = "boolean";
@@ -57,7 +57,7 @@ public static class PuloniaSoloTaskSchema
         else if (valueType.IsEnum)
         {
             jsonType = "string";
-            // 位标志枚举会序列化成组合字符串，不能用固定选项约束
+            // Bit flag enums are serialized into combined strings and cannot be constrained with fixed options
             if (!valueType.IsDefined(typeof(FlagsAttribute), false))
             {
                 var choices = new JArray(Enum.GetNames(valueType).Cast<object>().ToArray());
@@ -84,7 +84,7 @@ public static class PuloniaSoloTaskSchema
         }
         else
         {
-            // 2. 复合类型：按 System.Text.Json 的类型元数据生成
+            // 2. Composite type: generated according to the type metadata of System.Text.Json
             var info = SoloTaskJson.Options.GetTypeInfo(valueType);
             switch (info.Kind)
             {
@@ -109,7 +109,7 @@ public static class PuloniaSoloTaskSchema
                     schema["additionalProperties"] = false;
                     break;
                 default:
-                    // 使用自定义转换器的类型，结构由转换器决定，不做约束
+                    // Use the type of custom converter. The structure is determined by the converter and has no constraints.
                     return schema;
             }
         }
@@ -119,7 +119,7 @@ public static class PuloniaSoloTaskSchema
     }
 
     /// <summary>
-    /// 判断是否为整数类型。
+    /// Determine whether it is an integer type.
     /// </summary>
     private static bool IsInteger(Type type)
         => type == typeof(int) || type == typeof(long) || type == typeof(short) || type == typeof(byte)

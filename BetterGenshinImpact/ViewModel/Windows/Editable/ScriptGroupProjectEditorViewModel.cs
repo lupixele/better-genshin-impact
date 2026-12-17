@@ -22,8 +22,8 @@ public class ScriptGroupProjectEditorViewModel : ObservableObject, IDisposable
 
     public List<KeyValuePair<bool, string>> JsNotificationOptions { get; } = new()
     {
-        new KeyValuePair<bool, string>(true, "启用"),
-        new KeyValuePair<bool, string>(false, "禁用")
+        new KeyValuePair<bool, string>(true, "enable"),
+        new KeyValuePair<bool, string>(false, "Disable")
     };
     
     public bool IsJsScript => _project.Type == "Javascript";
@@ -46,8 +46,8 @@ public class ScriptGroupProjectEditorViewModel : ObservableObject, IDisposable
         }
         set
         {
-            // 为了避免误用，AllowJsHTTP禁止set，通过更新Hash来控制
-            // 脚本作者更新时，如果Hash变更会自动禁用http权限，避免安全风险
+            // In order to avoid misuse, AllowJsHTTP prohibits set and controls it by updating Hash.
+            // When the script author updates, if the Hash changes, the http permission will be automatically disabled to avoid security risks.
             if (value == null || value == false)
             {
                 _project.AllowJsHTTPHash = null;
@@ -73,7 +73,7 @@ public class ScriptGroupProjectEditorViewModel : ObservableObject, IDisposable
             {
                 return new List<JsText>
                 {
-                    new JsText("当前脚本项目未加载", Brushes.Red)
+                    new JsText("The current script project is not loaded", Brushes.Red)
                 };
             }
             var urls = _project.Project.Manifest?.HttpAllowedUrls ?? [];
@@ -81,12 +81,12 @@ public class ScriptGroupProjectEditorViewModel : ObservableObject, IDisposable
             {
                 return new List<JsText>
                 {
-                    new JsText("当前脚本无需使用HTTP资源", Brushes.Green)
+                    new JsText("The current script does not need to use HTTP resources", Brushes.Green)
                 };
             }
             return new List<JsText>
             {
-                new JsText($"当前脚本使用 {urls.Length} 个HTTP资源", Brushes.OrangeRed)
+                new JsText($"The current script uses {urls.Length} HTTP resources", Brushes.OrangeRed)
             };
         }
     }
@@ -127,7 +127,7 @@ public class ScriptGroupProjectEditorViewModel : ObservableObject, IDisposable
     {
         _project = project ?? throw new ArgumentNullException(nameof(project));
 
-        // 如果是JS脚本，每次打开配置窗口时强制重新加载项目信息，以读取最新的manifest.json
+        // If it is a JS script, force the project information to be reloaded every time the configuration window is opened to read the latest manifest.json
         if (_project.Type == "Javascript")
         {
             try
@@ -136,13 +136,13 @@ public class ScriptGroupProjectEditorViewModel : ObservableObject, IDisposable
             }
             catch
             {
-                // 忽略加载失败，避免无法打开窗口，界面上会显示相关错误或为空
+                // Ignore loading failures to avoid being unable to open the window, and related errors will be displayed or empty on the interface.
             }
         }
 
-        // 调用方没有传入时读配置根：本 ViewModel 由界面直接 new，没有注入入口（见 task-context-removal.md 第 5 节）
+        // Read the configuration root when the caller does not pass it in: This ViewModel is directly new from the interface, and there is no injection entry (see section 5 of task-context-removal.md)
         _globalNotificationConfig = globalNotificationConfig ?? BetterGenshinImpact.Service.ConfigService.Config!.NotificationConfig;
-        // 监听全局配置变更
+        // Monitor global configuration changes
         _project.PropertyChanged += OnProjectPropertyChanged;
     }
 

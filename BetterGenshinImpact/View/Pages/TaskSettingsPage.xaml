@@ -33,8 +33,8 @@
         <TextBlock Margin="0,0,0,12"
                    FontSize="18"
                    FontWeight="SemiBold"
-                   Text="{i18n:T 独立任务设置}" />
-        <!--  ~1~  停止任务  @1@  -->
+                   Text="{i18n:T Independent Task Settings}" />
+        <!--  ~1~ Stop task @1@  -->
         <!-- <ui:CardControl Margin="0,0,0,12" Icon="{ui:SymbolIcon DismissCircle24}"> -->
         <!--     <ui:CardControl.Header> -->
         <!--         <Grid> -->
@@ -45,19 +45,19 @@
         <!--  <ui:TextBlock Grid.Row="0"  -->
         <!--  Grid.Column="0"  -->
         <!--  FontTypography="Body"  -->
-        <!--  Text="停止任务"  -->
+        <!--  Text="Stop task"  -->
         <!--  TextWrapping="Wrap" />  -->
         <!--  <ui:TextBlock Grid.Row="1"  -->
         <!--  Grid.Column="0"  -->
         <!--  Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"  -->
         <!--  TextWrapping="Wrap">  -->
-        <!--  停止下方独立任务的运行  -->
+        <!--  Stop the independent task below from running  -->
         <!--             </ui:TextBlock> -->
         <!--         </Grid> -->
         <!--     </ui:CardControl.Header> -->
         <!--  <ui:Button Margin="0,0,36,0"  -->
         <!--  Command="{Binding StopSoloTaskCommand}"  -->
-        <!--  Content="停止任务"  -->
+        <!--  Content="Stop task"  -->
         <!--  Icon="{ui:SymbolIcon Dismiss24}" />  -->
         <!-- </ui:CardControl> -->
 
@@ -79,16 +79,16 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 自动七圣召唤}"
+                                  Text="{i18n:T Auto Genius Invokation TCG}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap">
-                        <Run Text="{i18n:T 全自动打牌 -}" />
+                        <Run Text="{i18n:T Auto Genius Invokation TCG -}" />
                         <Hyperlink Command="{Binding GoToAutoGeniusInvokationUrlCommand}"
                                    Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
-                            <Run Text="{i18n:T 点击查看使用教程}" />
+                            <Run Text="{i18n:T View the tutorial}" />
                         </Hyperlink>
                     </ui:TextBlock>
                     <controls:SoloTaskButton Grid.Row="0"
@@ -113,18 +113,18 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 选择卡组}"
+                                  Text="{i18n:T Select Deck}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 选择你想要使用的卡组与策略}"
+                                  Text="{i18n:T Choose the deck and strategy you want to use}"
                                   TextWrapping="Wrap" />
                     <ui:Button Grid.Row="0"
                                Grid.RowSpan="2"
                                Grid.Column="1"
                                Margin="0,0,12,0"
-                               Content="{i18n:T 脚本仓库}"
+                               Content="{i18n:T Script Repo}"
                                Command="{Binding OpenLocalScriptRepoCommand}"
                                Icon="{ui:SymbolIcon Archive24}" />
                     <ComboBox Grid.Row="0"
@@ -154,12 +154,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 设置延时（毫秒）}"
+                                  Text="{i18n:T Set Delay (ms)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 如果频繁出现操作速度过快，操作动画未播放完毕的情况可以添加延时}"
+                                  Text="{i18n:T Add delay if actions often happen before animations finish}"
                                   TextWrapping="Wrap" />
                     <ui:NumberBox Grid.Row="0"
                                   Grid.RowSpan="2"
@@ -190,16 +190,16 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 自动伐木}"
+                                  Text="{i18n:T Auto Woodcutting}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap">
-                        <Run Text="{i18n:T 装备「王树瑞佑」，通过循环重启游戏刷新并收集木材 -}" />
+                        <Run Text="{i18n:T Equip The Boon of the Elder Tree and loop-restart the game to refresh and collect wood -}" />
                         <Hyperlink Command="{Binding GoToAutoWoodUrlCommand}"
                                    Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
-                            <Run Text="{i18n:T 点击查看使用教程}" />
+                            <Run Text="{i18n:T View the tutorial}" />
                         </Hyperlink>
                     </ui:TextBlock>
                     <controls:SoloTaskButton Grid.Row="0"
@@ -223,12 +223,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 使用进出千星奇域刷新树木CD}"
+                                  Text="{i18n:T Refresh tree CD by entering and exiting Miliastra Wonderland}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 需要确保已解锁并进入过千星奇域}"
+                                  Text="{i18n:T Make sure Miliastra Wonderland is unlocked and has been entered}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -248,12 +248,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 循环次数}"
+                                  Text="{i18n:T Loop Count}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 循环伐木多少次，输入 0 则为无限循环直到手动终止}"
+                                  Text="{i18n:T How many wood-chopping loops. 0 means loop until stopped manually.}"
                                   TextWrapping="Wrap" />
                     <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -274,12 +274,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 启用OCR伐木数量限制（需1080P以上分辨率）}"
+                                  Text="{i18n:T Enable OCR wood chopping limit (requires 1080p or higher)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 伐木后OCR识别并累计木材数，达到上限后自动停止伐木}"
+                                  Text="{i18n:T 'After chopping, OCR the wood count and stop automatically when the cap is reached.'}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -299,12 +299,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 伐木数量上限（原神每日每种木材最多2000）}"
+                                  Text="{i18n:T Wood Chopping Cap (Genshin Impact daily limit is 2000 per wood type)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 启用伐木数量限制后生效，达到配置上限后自动停止伐木}"
+                                  Text="{i18n:T Takes effect when the wood chopping limit is enabled. Stops automatically at the configured cap.}"
                                   TextWrapping="Wrap" />
                     <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -325,12 +325,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 使用小道具后的额外延迟（毫秒）}"
+                                  Text="{i18n:T Extra Delay After Using Gadget (ms)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 如果希望看到使用小道具后获得木材的提示，可以调整这个值}"
+                                  Text="{i18n:T Increase this if you want to see the wood-gained toast after using the gadget}"
                                   TextWrapping="Wrap" />
                     <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -351,12 +351,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="按下两次ESC（其中一下ESC是消除木材已满的提示）"
+                                  Text="Press ESC twice (one ESC is to eliminate the prompt that the wood is full)"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="多木材点情况下，一种木材已满的时候使用这个功能"
+                                  Text="In the case of multiple wood points, use this function when one type of wood is full"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -367,7 +367,7 @@
             </StackPanel>
         </ui:CardExpander>
 
-        <!--  自动战斗  -->
+        <!--  Auto Combat  -->
         <ui:CardExpander Margin="0,0,0,12" ContentPadding="0">
             <ui:CardExpander.Icon>
                 <ui:FontIcon Glyph="&#xf71d;" Style="{StaticResource FaFontIconStyle}" />
@@ -385,16 +385,16 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 自动战斗}"
+                                  Text="{i18n:T Auto Combat}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap">
-                        <Run Text="{i18n:T 自动执行选择的战斗策略 -}" />
+                        <Run Text="{i18n:T Run the selected combat strategy automatically -}" />
                         <Hyperlink Command="{Binding GoToAutoFightUrlCommand}"
                                    Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
-                            <Run Text="{i18n:T 点击查看使用教程}" />
+                            <Run Text="{i18n:T View the tutorial}" />
                         </Hyperlink>
                     </ui:TextBlock>
                     <controls:SoloTaskButton Grid.Row="0"
@@ -420,12 +420,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 选择战斗策略}"
+                                  Text="{i18n:T Select Combat Strategy}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 用于战斗}"
+                                  Text="{i18n:T For Combat}"
                                   TextWrapping="Wrap" />
                     <combat:CombatStrategyPicker Grid.Row="0" Grid.RowSpan="2" Grid.Column="3" Margin="0,0,36,0" Width="288" VerticalAlignment="Center" AllowedKinds="All" Strategy="{Binding Config.AutoFightConfig.StrategyName, Mode=TwoWay}" />
                 </Grid>
@@ -441,12 +441,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 根据技能CD优化出招人员}"
+                                  Text="{i18n:T Optimize Casters by Skill CD}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 根据填入人或人和cd，来决定当此人元素战技cd未结束时，跳过此人出招，来优化战斗流程，可填入人名或人名数字（用英文逗号分隔），多种用分号分隔，例如：白术；钟离与12。如果人名，则用内置cd检查（或填入数字也小于0），如果是人名和数字，则把数字当做出招cd(秒)。}"
+                                  Text="{i18n:T 'Skip a character’s attacks while their Elemental Skill is still on cooldown. Enter names or name+number pairs (comma-separated), with multiple entries separated by semicolons, e.g. Baizhu;Zhongli,12. A name alone uses the built-in CD check (or a number &lt; 0). A name plus number uses that number as the skill CD in seconds.'}"
                                   TextWrapping="Wrap" />
                     <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -457,7 +457,7 @@
                                 Text="{Binding Config.AutoFightConfig.ActionSchedulerByCd, Mode=TwoWay}"
                                 TextWrapping="Wrap" />
                 </Grid>
-                <!--内嵌的设置-->
+                <!--Embedded settings-->
                 <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
                 <Grid Margin="16,10,52,0">
 
@@ -479,12 +479,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 自动检测战斗结束}"
+                                              Text="{i18n:T Auto Detect Combat End}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 检测到战斗已经结束的情况下，停止自动战斗功能}"
+                                              Text="{i18n:T Stop auto combat when combat is detected as over}"
                                               TextWrapping="Wrap" />
                                 <ui:ToggleSwitch Grid.Row="0"
                                                  Grid.RowSpan="2"
@@ -523,12 +523,12 @@
                                                 <ui:TextBlock Grid.Row="0"
                                                               Grid.Column="0"
                                                               FontTypography="Body"
-                                                              Text="{i18n:T 更快触发战斗结束检查}"
+                                                              Text="{i18n:T Faster Combat-End Check}"
                                                               TextWrapping="Wrap" />
                                                 <ui:TextBlock Grid.Row="1"
                                                               Grid.Column="0"
                                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                              Text="{i18n:T 快速检查战斗结束，完成一轮动作后，如果满足条件，则触发一次战斗结束检查。}"
+                                                              Text="{i18n:T 'Fast combat-end check. After a full action cycle, trigger a combat-end check if conditions are met.'}"
                                                               TextWrapping="Wrap" />
                                                 <ui:ToggleSwitch Grid.Row="0"
                                                                  Grid.RowSpan="2"
@@ -550,12 +550,12 @@
                                                 <ui:TextBlock Grid.Row="0"
                                                               Grid.Column="0"
                                                               FontTypography="Body"
-                                                              Text="{i18n:T 更快触发战斗结束检查参数}"
+                                                              Text="{i18n:T Faster Combat-End Check Settings}"
                                                               TextWrapping="Wrap" />
                                                 <ui:TextBlock Grid.Row="1"
                                                               Grid.Column="0"
                                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                              Text="{i18n:T 快速检查战斗结束的参数，填写数字（秒）时距离上次检查超过该时间则触发检查，填写人名时对应角色动作后触发检查。多项时使用分号分隔，格式如5或5;白术;}"
+                                                              Text="{i18n:T 'Fast combat-end check parameters. A number (seconds) triggers a check if that time has passed since the last one; a character name triggers after that character’s action. Separate multiple items with semicolons, e.g. 5 or 5;Baizhu;'}"
                                                               TextWrapping="Wrap" />
                                                 <ui:TextBox Grid.Row="0"
                                                             Grid.RowSpan="2"
@@ -567,7 +567,7 @@
                                                             TextWrapping="Wrap" />
                                             </Grid>
 
-                                            <!-- 切人后再执行战斗结束检查 -->
+                                            <!-- Check Combat End After Switching Characters -->
                                             <Grid Margin="16">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
@@ -575,10 +575,10 @@
                                                 </Grid.ColumnDefinitions>
                                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                                     <ui:TextBlock FontTypography="Body"
-                                                                  Text="{i18n:T 切人后再执行战斗结束检查}"
+                                                                  Text="{i18n:T Check Combat End After Switching Characters}"
                                                                   TextWrapping="Wrap" />
                                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                                  Text="{i18n:T 将触发战斗结束检查的时机调整为切人后，无需等待上一个动作后摇。目前仅 JSON 策略下生效。}"
+                                                                  Text="{i18n:T 'Trigger the combat-end check after switching characters, without waiting for the previous action recovery. Currently only applies to JSON strategies.'}"
                                                                   TextWrapping="Wrap" />
                                                 </StackPanel>
                                                 <ui:ToggleSwitch Grid.Column="1"
@@ -590,7 +590,7 @@
                                 </Grid>
                             </Grid>
 
-                            <!-- 敌人可见时跳过战斗结束检查 -->
+                            <!-- Skip combat-end check when the enemy is visible -->
                             <Grid Margin="16,0,16,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -598,10 +598,10 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T 敌人可见时跳过战斗结束检查}"
+                                                  Text="{i18n:T Skip combat-end check when the enemy is visible}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 检测到敌人血条时跳过战斗结束检查。与“旋转寻找敌人位置”互斥。}"
+                                                  Text="{i18n:T Skip combat-end check when an enemy HP bar is detected. Mutually exclusive with Rotate to Find Enemies.}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1"
@@ -609,7 +609,7 @@
                                                  IsChecked="{Binding Config.AutoFightConfig.FinishDetectConfig.SkipFightEndCheckWhenEnemyVisible, Mode=TwoWay}" />
                             </Grid>
 
-                            <!-- 开战后一段时间阻断战斗结束检查 -->
+                            <!-- Block the battle end check for a period of time after the start of the battle -->
                             <Grid Margin="16,0,16,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -617,10 +617,10 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T 开战后一段时间阻断战斗结束检查（秒）}"
+                                                  Text="{i18n:T Block Combat-End Checks After Combat Starts (s)}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 开战后该时间内的战斗结束检查直接视为战斗未结束，默认为0表示不阻断。}"
+                                                  Text="{i18n:T Combat-end checks within this time after combat starts are treated as still in combat. 0 (default) means no block.}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ui:NumberBox Grid.Column="1"
@@ -633,7 +633,7 @@
                                               SpinButtonPlacementMode="Hidden" />
                             </Grid>
 
-                            <!-- 派蒙辅助检测 -->
+                            <!-- Paimon Assist Detection -->
                             <Grid Margin="16,0,16,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -641,10 +641,10 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T 派蒙辅助检测}"
+                                                  Text="{i18n:T Paimon Assist Detection}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 按L后当派蒙头像可见时提前跳出战斗结束检测。默认开启。}"
+                                                  Text="{i18n:T 'After pressing L, exit combat-end detection early when Paimon’s icon is visible. Enabled by default.'}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1"
@@ -652,7 +652,7 @@
                                                  IsChecked="{Binding Config.AutoFightConfig.FinishDetectConfig.PaimonEndCheckEnabled, Mode=TwoWay}" />
                             </Grid>
 
-                            <!-- 派蒙检测延时（勾选派蒙辅助检测后显示） -->
+                            <!-- Paimon detection delay (displayed after selecting Paimon auxiliary detection) -->
                             <Grid Margin="16,0,16,16"
                                   Visibility="{Binding Config.AutoFightConfig.FinishDetectConfig.PaimonEndCheckEnabled, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <Grid.ColumnDefinitions>
@@ -661,10 +661,10 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T 派蒙检测延时（秒）}"
+                                                  Text="{i18n:T Paimon Detection Delay (s)}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 按L后等待该时间再检测派蒙头像，默认为0.1秒}"
+                                                  Text="{i18n:T Wait this long after pressing L before checking for Paimon’s icon. Default: 0.1s}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ui:NumberBox Grid.Column="1"
@@ -677,7 +677,7 @@
                                               SpinButtonPlacementMode="Hidden" />
                             </Grid>
 
-                            <!-- 旋转寻找敌人位置：主开关 + 速度滑块 -->
+                            <!-- Rotate to find enemy locations: Main switch + speed slider -->
                             <Grid Margin="16,0,16,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
@@ -688,7 +688,7 @@
                                     <ui:TextBlock Grid.Row="0"
                                                   Grid.Column="0"
                                                   FontTypography="Body"
-                                                  Text="{i18n:T 旋转寻找敌人位置}"
+                                                  Text="{i18n:T Rotate to Find Enemies}"
                                                   Margin="0,0,0,10"
                                                   HorizontalAlignment="Left"
                                                   VerticalAlignment="Center"
@@ -698,7 +698,7 @@
                                                   FontTypography="Body"
                                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                                   FontSize="9"
-                                                  Text="{i18n:T 旋转速度(建议单次360°左右)：}"
+                                                  Text="{i18n:T Rotation Speed (about 360° per turn recommended):}"
                                                   Margin="5,8,0,10"
                                                   HorizontalAlignment="Left"
                                                   VerticalAlignment="Center"
@@ -722,7 +722,7 @@
                             <ui:TextBlock Margin="16,0,16,0"
                                           HorizontalAlignment="Stretch"
                                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                          Text="{i18n:T (建议配合1秒左右“更快检测结束战斗”) 打开队伍界面检测战斗结束前，先检测敌人，判断是否需靠近敌或旋转寻找敌人。(Q前检查：释放Q技能前检测是否结束战斗。尝试面敌：开战寻敌，战斗尝试面向敌人)}"
+                                          Text="{i18n:T '(Recommended with ~1s “Faster End-of-Combat Detection”) Before opening the party screen to check if combat has ended, detect enemies first and decide whether to move closer or rotate to find them. (Pre-Burst check: check if combat has ended before using Elemental Burst. Face enemy: search at combat start and try to face enemies during combat.)'}"
                                           TextWrapping="Wrap"
                                           Visibility="{Binding Config.AutoFightConfig.FinishDetectConfig.RotateFindEnemyEnabled, Converter={StaticResource BooleanToVisibilityConverter}}" />
                             <Grid Margin="16,0,16,16"
@@ -733,10 +733,10 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T Q前检测}"
+                                                  Text="{i18n:T Pre-Burst Check}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 释放Q技能前检测是否结束战斗}"
+                                                  Text="{i18n:T Check whether combat has ended before casting Elemental Burst}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1"
@@ -752,10 +752,10 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T 尝试面敌}"
+                                                  Text="{i18n:T Try Facing Enemies}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 开战寻敌，战斗尝试面向敌人}"
+                                                  Text="{i18n:T Search for enemies at combat start and try to face them during combat}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1"
@@ -776,12 +776,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 检查战斗结束的延时}"
+                                              Text="{i18n:T Combat-End Check Delay}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 触发战斗结束检查时，先等待该延时以确保角色动作后摇结束。也可为角色单独指定延时，格式如 0.4 或 0.4;钟离与1.5}"
+                                              Text="{i18n:T 'When triggering combat-end check, wait this delay so recovery frames finish. Per-character delays are supported, e.g. 0.4 or 0.4;Zhongli,1.5'}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBox Grid.Row="0"
                                             Grid.RowSpan="2"
@@ -801,12 +801,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 按键触发后检查延时}"
+                                              Text="{i18n:T Post-Trigger Check Delay}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 按下切换队伍后去检查屏幕色块的延时，默认为0.45秒。若出现无法结束战斗可以适当提高这个值，比如0.75。但不要太大，确保这个延时不会真的把队伍配置界面切出来。}"
+                                              Text="{i18n:T Delay after switching parties before checking screen color blocks. Default: 0.45s. Increase it if combat cannot end (e.g. 0.75). Do not set it so high that the party setup screen actually opens.}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBox Grid.Row="0"
                                             Grid.RowSpan="2"
@@ -823,7 +823,7 @@
                            BorderThickness="0,1,0,0" />
                 
                 <Grid Margin="16,10,52,0">
-                    <!-- 战斗中视觉识别配置 -->
+                    <!-- In-Combat Vision Recognition Settings -->
                     <ui:CardExpander Margin="0,0,0,12"
                                      ContentPadding="0"
                                      IsExpanded="False">
@@ -840,7 +840,7 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 战斗中视觉识别配置}"
+                                              Text="{i18n:T In-Combat Vision Recognition Settings}"
                                               TextWrapping="Wrap" />
                             </Grid>
                         </ui:CardExpander.Header>
@@ -852,10 +852,10 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T 战斗中持续索敌}"
+                                                  Text="{i18n:T Keep Searching for Enemies in Combat}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 战斗过程中情况允许时持续尝试面朝敌人}"
+                                                  Text="{i18n:T Keep facing enemies during combat when possible}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1"
@@ -869,10 +869,10 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T 脱锁等待时间（秒）}"
+                                                  Text="{i18n:T Disengage Wait (s)}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 敌人不可见时等待一定时间后开始旋转索敌}"
+                                                  Text="{i18n:T 'If the enemy is not visible, wait a while then start rotating to search'}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ui:TextBox Grid.Column="1"
@@ -887,10 +887,10 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T 伤害数字识别模式}"
+                                                  Text="{i18n:T Damage Number Recognition Mode}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 当血条不可见或传奇等固定位置血条时使用伤害数字辅助定位敌人}"
+                                                  Text="{i18n:T 'Use damage numbers to help locate enemies when HP bars are hidden or fixed-position, such as Legendary enemies'}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ComboBox Grid.Column="1"
@@ -898,9 +898,9 @@
                                           Margin="0,0,36,0"
                                           SelectedValue="{Binding Config.AutoFightConfig.DamageNumberRecognitionMode, Mode=TwoWay}"
                                           SelectedValuePath="Tag">
-                                    <ComboBoxItem Tag="{x:Static autofight:DamageNumberRecognitionMode.Disabled}" Content="{i18n:T 禁用}" />
-                                    <ComboBoxItem Tag="{x:Static autofight:DamageNumberRecognitionMode.Ocr}" Content="{i18n:T OCR识别}" />
-                                    <ComboBoxItem Tag="{x:Static autofight:DamageNumberRecognitionMode.Color}" Content="{i18n:T 颜色识别}" />
+                                    <ComboBoxItem Tag="{x:Static autofight:DamageNumberRecognitionMode.Disabled}" Content="{i18n:T Disable}" />
+                                    <ComboBoxItem Tag="{x:Static autofight:DamageNumberRecognitionMode.Ocr}" Content="{i18n:T OCR Recognition}" />
+                                    <ComboBoxItem Tag="{x:Static autofight:DamageNumberRecognitionMode.Color}" Content="{i18n:T Color Recognition}" />
                                 </ComboBox>
                             </Grid>
                             <Grid Margin="16,8,16,16">
@@ -910,10 +910,10 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T 索敌识别间隔（毫秒）}"
+                                                  Text="{i18n:T Enemy Search Interval (ms)}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 每次索敌识别之间的间隔时间}"
+                                                  Text="{i18n:T Interval between enemy-search recognitions}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ui:TextBox Grid.Column="1"
@@ -928,10 +928,10 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T 绘制识别结果位置}"
+                                                  Text="{i18n:T Draw Recognition Results}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 在遮罩窗口上显示血条、伤害数字等识别结果的边框}"
+                                                  Text="{i18n:T 'Show bounding boxes for HP bars, damage numbers, and other recognition results on the overlay'}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1"
@@ -962,12 +962,12 @@
                             <ui:TextBlock Grid.Row="0"
                                           Grid.Column="0"
                                           FontTypography="Body"
-                                          Text="{i18n:T 盾奶位角色优先释放技能}"
+                                          Text="{i18n:T Prioritize the shielder/healer’s skill}"
                                           TextWrapping="Wrap" />
                             <ui:TextBlock Grid.Row="1"
                                           Grid.Column="0"
                                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                          Text="{i18n:T 战斗过程实时检测和释放盾奶位角E战技（空选为关闭此功能）}"
+                                          Text="{i18n:T 'During combat, live-detect and use the shielder/healer Elemental Skill (leave empty to disable)'}"
                                           TextWrapping="Wrap" />
                         </Grid>
                     </ui:CardExpander.Header>
@@ -1000,12 +1000,12 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="{i18n:T 盾奶位角色在队伍中的位置}"
+                                      Text="{i18n:T Shielder/healer slot in the party}"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="{i18n:T 实时检测盾奶位战技CD}"
+                                      Text="{i18n:T Live-detect shielder/healer Elemental Skill CD}"
                                       TextWrapping="Wrap" />
                         
                         <ComboBox Grid.Row="0"
@@ -1023,7 +1023,7 @@
                                       Margin="0,0,8,0"
                                       HorizontalAlignment="Right"
                                       FontTypography="Body"
-                                      Text="{i18n:T 禁用该角色的战斗策略}"
+                                      Text="{i18n:T Disable this character’s combat strategy}"
                                       TextWrapping="Wrap"
                                       Style="{StaticResource GuardianVisibilityStyle}"/>
 
@@ -1032,7 +1032,7 @@
                                       Margin="0,0,10,0"
                                       HorizontalAlignment="Right"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="{i18n:T 自动释放E或Q战技}"
+                                      Text="{i18n:T Auto-cast Elemental Skill or Burst}"
                                       TextWrapping="Wrap"
                                       Style="{StaticResource GuardianVisibilityStyle}"/>
                         
@@ -1043,7 +1043,7 @@
                                        FontSize="8"
                                        HorizontalAlignment="Center"
                                        Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                       Text="{i18n:T E战技}"
+                                       Text="{i18n:T Elemental Skill}"
                                        TextWrapping="Wrap"
                                        Style="{StaticResource GuardianVisibilityStyle}"/>
 
@@ -1072,7 +1072,7 @@
                                        FontSize="8"
                                        HorizontalAlignment="Center"
                                        Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                       Text="{i18n:T Q爆发}"
+                                       Text="{i18n:T Elemental Burst}"
                                        TextWrapping="Wrap"
                                        Style="{StaticResource GuardianVisibilityStyle}"/>
                         
@@ -1101,7 +1101,7 @@
                                       FontTypography="Body"
                                       HorizontalAlignment="Right"
                                       VerticalAlignment="Center"
-                                      Text="{i18n:T 检测盾奶位战技短按或长按，禁用:短按 / 启用:长按}"
+                                      Text="{i18n:T Detect short or long press for the shielder/healer skill. Off: short press / On: long press}"
                                       TextWrapping="Wrap" 
                                       Style="{StaticResource GuardianVisibilityStyle}"/>
                         
@@ -1147,17 +1147,17 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 战斗后拾取动作}"
+                                              Text="{i18n:T Post-Combat Pickup Action}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 战斗后执行的动作便于拾取掉落物}"
+                                              Text="{i18n:T Post-combat action to help pick up drops}"
                                               TextWrapping="Wrap" />
                             </Grid>
                         </ui:CardExpander.Header>
                         <StackPanel>
-                            <!-- 扫描掉落物光柱 -->
+                            <!-- Scan Drop Beams -->
                             <Grid Margin="16,12,16,4">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -1165,10 +1165,10 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T 扫描掉落物光柱}"
+                                                  Text="{i18n:T Scan Drop Beams}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 战斗结束后旋转视角寻找掉落物光柱并靠近（仅在无万叶和琴时备用）}"
+                                                  Text="{i18n:T 'After combat, rotate the camera to find drop beams and move closer (fallback when Kazuha and Jean are not available)'}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1"
@@ -1184,7 +1184,7 @@
                                 <ui:TextBlock Grid.Column="0"
                                               VerticalAlignment="Center"
                                               FontTypography="Body"
-                                              Text="{i18n:T 扫描掉落物光柱最大时长}"
+                                              Text="{i18n:T Max Drop Beam Scan Duration}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBox Grid.Column="1"
                                             Margin="0,0,36,0"
@@ -1192,7 +1192,7 @@
                                             Text="{Binding Config.AutoFightConfig.PickDropsAfterFightSeconds}" />
                             </Grid>
 
-                            <!-- 聚集材料动作 -->
+                            <!-- Gather Materials Action -->
                             <Grid Margin="16,8,16,4">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -1200,10 +1200,10 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T 聚集材料动作}"
+                                                  Text="{i18n:T Gather Materials Action}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 战斗结束后，如存在(万叶/琴)，则执行长E聚集材料动作}"
+                                                  Text="{i18n:T 'After combat, if Kazuha or Jean is present, hold Elemental Skill to gather materials'}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1"
@@ -1211,7 +1211,7 @@
                                                  IsChecked="{Binding Config.AutoFightConfig.KazuhaPickupEnabled, Mode=TwoWay}" />
                             </Grid>
 
-                            <!-- 二次拾取 -->
+                            <!-- Secondary Pickup -->
                             <Grid Margin="16,4,16,12"
                                   Visibility="{Binding Config.AutoFightConfig.KazuhaPickupEnabled, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <Grid.ColumnDefinitions>
@@ -1220,10 +1220,10 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T 二次拾取}"
+                                                  Text="{i18n:T Secondary Pickup}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 琴首次拾取空，再次拾取。万叶即使刚使用过技能，也会强制再次拾取。}"
+                                                  Text="{i18n:T Jean picks up again if the first attempt is empty. Kazuha force-picks up again even if his skill was just used.}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1"
@@ -1232,7 +1232,7 @@
                                                  IsChecked="{Binding Config.AutoFightConfig.QinDoublePickUp, Mode=TwoWay}" />
                             </Grid>
 
-                            <!-- 基于经验值判断拾取 -->
+                            <!-- Determine picking based on experience value -->
                             <Grid Margin="16,8,16,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -1240,10 +1240,10 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T 基于经验值判断拾取(经验值57/58/60，不含传奇120等数字)}"
+                                                  Text="{i18n:T Judge pickup by EXP values (57/58/60; excludes Legendary 120 and similar)}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 未能检测到经验值图标时跳过战斗后拾取动作}"
+                                                  Text="{i18n:T Skip post-combat pickup if the EXP icon is not detected}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1"
@@ -1268,12 +1268,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 自动战斗超时(秒)}"
+                                  Text="{i18n:T Auto Combat Timeout (s)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 到达指定时间后，自动停止战斗}"
+                                  Text="{i18n:T Stop combat automatically when the time is reached}"
                                   TextWrapping="Wrap" />
                     <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -1286,12 +1286,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="2"
                                   FontTypography="Body"
-                                  Text="{i18n:T 游泳检测(自动战斗过程中)}"
+                                  Text="{i18n:T Swim Detection (during auto combat)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="2"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 先回战斗节点，失败则去七天神像}"
+                                  Text="{i18n:T 'Return to the combat node first; if that fails, go to a Statue of The Seven'}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -1304,7 +1304,7 @@
         </ui:CardExpander>
 
         
-        <!--  自动刷本  -->
+        <!--  Automatic brushing  -->
         <ui:CardExpander Margin="0,0,0,12" ContentPadding="0">
             <ui:CardExpander.Icon>
                 <ui:FontIcon Glyph="&#xf438;" Style="{StaticResource FaFontIconStyle}" />
@@ -1322,16 +1322,16 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 自动秘境}"
+                                  Text="{i18n:T Auto Domain}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap">
-                        <Run Text="{i18n:T 基于钟离的自动循环刷本 -}" />
+                        <Run Text="{i18n:T Zhongli-based auto Domain loop -}" />
                         <Hyperlink Command="{Binding GoToAutoDomainUrlCommand}"
                                    Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
-                            <Run Text="{i18n:T 点击查看使用教程}" />
+                            <Run Text="{i18n:T View the tutorial}" />
                         </Hyperlink>
                     </ui:TextBlock>
                     <controls:SoloTaskButton Grid.Row="0"
@@ -1357,12 +1357,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 选择战斗策略}"
+                                  Text="{i18n:T Select Combat Strategy}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 用于战斗}"
+                                  Text="{i18n:T For Combat}"
                                   TextWrapping="Wrap" />
                     <combat:CombatStrategyPicker Grid.Row="0" Grid.RowSpan="2" Grid.Column="3" Margin="0,0,36,0" Width="288" VerticalAlignment="Center" AllowedKinds="All" Strategy="{Binding Config.AutoFightConfig.StrategyName, Mode=TwoWay}" />
                 </Grid>
@@ -1379,12 +1379,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 自动切换到指定队伍}"
+                                  Text="{i18n:T Switch to the specified party automatically}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 注意队伍名称是游戏内你手动设置的名称}"
+                                  Text="{i18n:T The party name is the name you set manually in-game}"
                                   TextWrapping="Wrap" />
                     <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -1394,7 +1394,7 @@
                                 Text="{Binding Config.AutoDomainConfig.PartyName, Mode=TwoWay}" />
                 </Grid>
 
-                <!--  秘境来源：跟随培养计划与指定秘境二选一，下方只显示所选来源下生效的设置；跟随培养计划仍保存为秘境名的提升指南选项值  -->
+                <!--  Source of the secret realm: Choose between following the training plan and specifying the secret realm. Only the settings in effect under the selected source are displayed below; following the training plan is still saved as the promotion guide option value of the secret realm name.  -->
                 <Grid Margin="16">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -1404,14 +1404,14 @@
                                 Margin="0,0,16,0"
                                 VerticalAlignment="Center">
                         <ui:TextBlock FontTypography="Body"
-                                      Text="{i18n:T 秘境来源}"
+                                      Text="{i18n:T Source of secret realm}"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="{i18n:T 按游戏内养成计划，从提升指南中选择秘境}"
+                                      Text="{i18n:T 'According to the in-game development plan, select the secret realm from the improvement guide'}"
                                       TextWrapping="Wrap"
                                       Visibility="{Binding AutoDomainSource.IsTrainingPlan, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="{i18n:T 传送到选定的秘境刷取；未选择时从当前秘境门口开始}"
+                                      Text="{i18n:T 'Teleport to the selected secret realm for brushing; if not selected, start from the entrance of the current secret realm'}"
                                       TextWrapping="Wrap"
                                       Visibility="{Binding AutoDomainSource.IsManualDomain, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                     </StackPanel>
@@ -1420,16 +1420,16 @@
                                 VerticalAlignment="Center"
                                 Orientation="Horizontal">
                         <RadioButton Margin="0"
-                                     Content="{i18n:T 跟随培养计划}"
+                                     Content="{i18n:T Follow the training plan}"
                                      IsChecked="{Binding AutoDomainSource.IsTrainingPlan, Mode=TwoWay}"
                                      Style="{StaticResource DomainSourceRadio}" />
-                        <RadioButton Content="{i18n:T 指定秘境}"
+                        <RadioButton Content="{i18n:T designated secret realm}"
                                      IsChecked="{Binding AutoDomainSource.IsManualDomain, Mode=TwoWay}"
                                      Style="{StaticResource DomainSourceRadio}" />
                     </StackPanel>
                 </Grid>
 
-                <!--  跟随培养计划：培养计划设置。“自动计算今日刷取次数”关闭时只刷提升指南中的第一个秘境，缩进的设置不生效  -->
+                <!--  Follow the training plan: training plan settings. When "Automatically calculate the number of brushes today" is turned off, only the first secret realm in the improvement guide will be brushed, and the indentation setting will not take effect.  -->
                 <Border Margin="16,0,16,8"
                         Style="{StaticResource DomainSourceGroup}"
                         Visibility="{Binding AutoDomainSource.IsTrainingPlan, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -1437,10 +1437,10 @@
                         <StackPanel Margin="16,12,16,4">
                             <ui:TextBlock FontTypography="Body"
                                           FontWeight="SemiBold"
-                                          Text="{i18n:T 培养计划设置}"
+                                          Text="{i18n:T Training plan settings}"
                                           TextWrapping="Wrap" />
                             <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                          Text="{i18n:T 需求以游戏内养成计划为准，请先把要培养的角色加入养成计划}"
+                                          Text="{i18n:T The requirements are based on the in-game development plan. Please add the character you want to develop to the development plan first.}"
                                           TextWrapping="Wrap" />
                         </StackPanel>
 
@@ -1456,12 +1456,12 @@
                             <ui:TextBlock Grid.Row="0"
                                           Grid.Column="0"
                                           FontTypography="Body"
-                                          Text="{i18n:T 自动计算今日刷取次数}"
+                                          Text="{i18n:T Automatically calculate the number of withdrawals today}"
                                           TextWrapping="Wrap" />
                             <ui:TextBlock Grid.Row="1"
                                           Grid.Column="0"
                                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                          Text="{i18n:T 在秘境入口读取培养材料并计算次数，可连续刷多个秘境；关闭时只刷提升指南中的第一个秘境，下方缩进的设置不生效}"
+                                          Text="{i18n:T 'Read the cultivation materials at the entrance of the secret realm and calculate the number of times. Multiple secret realms can be refreshed continuously. When closed, only the first secret realm in the improvement guide will be refreshed. The indented settings below will not take effect.'}"
                                           TextWrapping="Wrap" />
                             <ui:ToggleSwitch Grid.Row="0"
                                              Grid.RowSpan="2"
@@ -1470,25 +1470,25 @@
                                              IsChecked="{Binding Config.AutoDomainConfig.TrainingGuideCalculateRunsEnabled, Mode=TwoWay}" />
                         </Grid>
 
-                        <!--  以下设置只在自动计算次数时使用  -->
+                        <!--  The following settings are only used when automatically calculating reps  -->
                         <Border IsEnabled="{Binding Config.AutoDomainConfig.TrainingGuideCalculateRunsEnabled, Mode=OneWay}"
                                 Style="{StaticResource DomainSourceDependent}">
                             <StackPanel>
                                 <StackPanel Margin="16,8,16,16">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T 刷取偏好}"
+                                                  Text="{i18n:T Swipe preferences}"
                                                   TextWrapping="Wrap" />
                                     <ComboBox Margin="0,8,20,0"
                                               HorizontalAlignment="Stretch"
                                               SelectedIndex="{Binding Config.AutoDomainConfig.TrainingGuideRunPreference, Mode=TwoWay}">
-                                        <ComboBoxItem Content="{i18n:T 适量刷取，依靠合成天赋收益补足材料}" />
-                                        <ComboBoxItem Content="{i18n:T 充分刷取，直到满足培养计划需求}" />
+                                        <ComboBoxItem Content="{i18n:T Brush an appropriate amount and rely on synthetic talent income to replenish materials.}" />
+                                        <ComboBoxItem Content="{i18n:T Fully brush until the needs of the training plan are met}" />
                                     </ComboBox>
                                 </StackPanel>
 
                                 <Separator Margin="16,0" BorderThickness="0,1,0,0" />
 
-                                <!--  充分刷取时任务固定按 0% 预留，此项不生效  -->
+                                <!--  When fully brushed, the task will be reserved at 0%, and this will not take effect.  -->
                                 <Grid Margin="16"
                                       IsEnabled="{Binding IsTrainingGuideReservePercentEditable, Mode=OneWay}">
                                     <Grid.RowDefinitions>
@@ -1502,12 +1502,12 @@
                                     <ui:TextBlock Grid.Row="0"
                                                   Grid.Column="0"
                                                   FontTypography="Body"
-                                                  Text="{i18n:T 合成收益预留率}"
+                                                  Text="{i18n:T Synthetic revenue retention rate}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Grid.Row="1"
                                                   Grid.Column="0"
                                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 默认 7%，可设置 0%～20%；0% 最保守；数值越高越依赖合成天赋收益，预计刷取次数越少，但也更可能需要补刷}"
+                                                  Text="{i18n:T 'The default is 7%, and can be set to 0% to 20%; 0% is the most conservative; the higher the value, the more dependent it is on synthetic talent income, and the fewer times it is expected to be brushed, but it is also more likely to require re-brushing.'}"
                                                   TextWrapping="Wrap" />
                                     <StackPanel Grid.Row="0"
                                                 Grid.RowSpan="2"
@@ -1545,12 +1545,12 @@
                                     <ui:TextBlock Grid.Row="0"
                                                   Grid.Column="0"
                                                   FontTypography="Body"
-                                                  Text="{i18n:T 按领奖结果更新养成库存}"
+                                                  Text="{i18n:T Update the development inventory according to the award results}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Grid.Row="1"
                                                   Grid.Column="0"
                                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 默认开启，用于动态调整刷取次数；关闭后不更新库存，按初始预计体力刷取，实际材料可能有偏差}"
+                                                  Text="{i18n:T 'Enabled by default, it is used to dynamically adjust the number of brushes; after it is turned off, the inventory will not be updated, and brushes will be drawn according to the initial estimated physical strength. The actual materials may deviate.'}"
                                                   TextWrapping="Wrap" />
                                     <ui:ToggleSwitch Grid.Row="0"
                                                      Grid.RowSpan="2"
@@ -1566,9 +1566,9 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel>
-                                        <ui:TextBlock FontTypography="Body" Text="{i18n:T 识别失败时按固定预算继续}" />
+                                        <ui:TextBlock FontTypography="Body" Text="{i18n:T Continue with a fixed budget if recognition fails}" />
                                         <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                      Text="{i18n:T 默认关闭，奖励识别失败即结束任务。开启后，当前材料按原预规划树脂预算继续，不再动态估算}"
+                                                      Text="{i18n:T 'It is turned off by default. If the reward recognition fails, the task will end. After turning it on, the current material will continue to be based on the original pre-planned resin budget and will no longer be dynamically estimated.'}"
                                                       TextWrapping="Wrap" />
                                     </StackPanel>
                                     <ui:ToggleSwitch Grid.Column="1" Margin="16,0,20,0"
@@ -1579,10 +1579,10 @@
 
                                 <StackPanel Margin="16">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T 备选秘境}"
+                                                  Text="{i18n:T Alternative secret realm}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 培养计划完成或无可刷秘境时使用}"
+                                                  Text="{i18n:T Used when the training plan is completed or there are no more secret realms to refresh.}"
                                                   TextWrapping="Wrap" />
                                     <Grid Margin="0,8,20,0">
                                         <Grid.ColumnDefinitions>
@@ -1599,10 +1599,10 @@
                                                                SelectedCascadingItem="{Binding Config.AutoDomainConfig.TrainingGuideFallbackDomainName, Mode=TwoWay, Converter={StaticResource DomainNameConverter}}" />
                                         <StackPanel Grid.Column="1" Margin="16,0,12,0">
                                             <ui:TextBlock FontTypography="Body"
-                                                          Text="{i18n:T 周日或限时}"
+                                                          Text="{i18n:T Sunday or Limited-Time}"
                                                           TextWrapping="Wrap" />
                                             <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                          Text="{i18n:T 选择序号}"
+                                                          Text="{i18n:T Select Index}"
                                                           TextWrapping="Wrap" />
                                         </StackPanel>
                                         <ComboBox Grid.Column="2"
@@ -1622,22 +1622,22 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel>
-                                <ui:TextBlock FontTypography="Body" Text="{i18n:T 低冒险等阶适配}" />
+                                <ui:TextBlock FontTypography="Body" Text="{i18n:T Low adventure level adaptation}" />
                                 <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 默认关闭，适用于秘境难度未解锁时自动选择可用难度}"
+                                              Text="{i18n:T It is turned off by default and is suitable for automatically selecting the available difficulty when the secret realm difficulty is not unlocked.}"
                                               TextWrapping="Wrap" />
                             </StackPanel>
                             <ui:ToggleSwitch Grid.Column="1" Margin="16,0,20,0"
                                              IsChecked="{Binding Config.AutoDomainConfig.TrainingGuideLowARAdaptationEnabled, Mode=TwoWay}" />
                         </Grid>
                         <Separator Margin="16,0" BorderThickness="0,1,0,0" />
-                        <!--  诊断只记录自动计算次数的过程  -->
+                        <!--  Diagnosis only records the process of automatically calculating times  -->
                         <ui:CardExpander Margin="16"
                                          ContentPadding="0"
                                          IsEnabled="{Binding Config.AutoDomainConfig.TrainingGuideCalculateRunsEnabled, Mode=OneWay}"
                                          IsExpanded="False">
                             <ui:CardExpander.Header>
-                                <ui:TextBlock Text="{i18n:T 开发者工具}" FontTypography="Body" />
+                                <ui:TextBlock Text="{i18n:T Developer Tools}" FontTypography="Body" />
                             </ui:CardExpander.Header>
                             <StackPanel>
                                 <Grid Margin="16">
@@ -1646,9 +1646,9 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel>
-                                        <ui:TextBlock FontTypography="Body" Text="{i18n:T 培养计划详细诊断}" />
+                                        <ui:TextBlock FontTypography="Body" Text="{i18n:T Detailed diagnosis of culture plan}" />
                                         <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                      Text="{i18n:T 排查问题时开启，下次任务生效。保存 OCR 原文、匹配分数、判断过程及诊断截图至 User/Diagnostics}"
+                                                      Text="{i18n:T 'Turn it on when troubleshooting and it will take effect on the next task. Save the original OCR text, matching score, judgment process and diagnostic screenshots to User/Diagnostics'}"
                                                       TextWrapping="Wrap" />
                                     </StackPanel>
                                     <ui:ToggleSwitch Grid.Column="1" Margin="16,0,20,0"
@@ -1659,7 +1659,7 @@
                     </StackPanel>
                 </Border>
 
-                <!--  指定秘境：只列出秘境的选择框，以及依赖所选秘境掉落表的材料目标  -->
+                <!--  Specified Rift: Only lists the Rift selection box and material targets that depend on the selected Rift drop table  -->
                 <Border Margin="16,0,16,8"
                         Style="{StaticResource DomainSourceGroup}"
                         Visibility="{Binding AutoDomainSource.IsManualDomain, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -1676,12 +1676,12 @@
                             <ui:TextBlock Grid.Row="0"
                                           Grid.Column="0"
                                           FontTypography="Body"
-                                          Text="{i18n:T 秘境}"
+                                          Text="{i18n:T Domain}"
                                           TextWrapping="Wrap" />
                             <ui:TextBlock Grid.Row="1"
                                           Grid.Column="0"
                                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                          Text="{i18n:T 自动传送到刷取的秘境}"
+                                          Text="{i18n:T Teleport to the target Domain automatically}"
                                           TextWrapping="Wrap" />
                             <vio:CascadingComboBox Grid.Row="0"
                                                    Grid.RowSpan="2"
@@ -1708,12 +1708,12 @@
                             <ui:TextBlock Grid.Row="0"
                                           Grid.Column="0"
                                           FontTypography="Body"
-                                          Text="{i18n:T 按材料数量提前结束}"
+                                          Text="{i18n:T End early based on material quantity}"
                                           TextWrapping="Wrap" />
                             <ui:TextBlock Grid.Row="1"
                                           Grid.Column="0"
                                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                          Text="{i18n:T 达到全部目标后停止任务}"
+                                          Text="{i18n:T Stop the mission after reaching all objectives}"
                                           TextWrapping="Wrap" />
                             <ui:ToggleSwitch Grid.Row="0"
                                              Grid.RowSpan="2"
@@ -1724,7 +1724,7 @@
                         </Grid>
                         <ui:TextBlock Margin="16,0,16,12"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="{i18n:T 当前秘境没有可用的奖励材料，请先选择秘境}"
+                                      Text="{i18n:T There are no reward materials available in the current secret realm. Please select a secret realm first.}"
                                       TextWrapping="Wrap"
                                       Visibility="{Binding AutoDomainTargetItems.IsUnavailable, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <Border Margin="16,0,16,16"
@@ -1744,13 +1744,13 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-                        <ui:TextBlock FontTypography="Body" Text="树脂使用" TextWrapping="Wrap" />
+                        <ui:TextBlock FontTypography="Body" Text="Resin usage" TextWrapping="Wrap" />
                         <ContentControl Content="{Binding DomainResin, Mode=OneWay}" ContentTemplate="{StaticResource ResinUsageSummaryTemplate}"
                                         Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                                         HorizontalContentAlignment="Stretch" Focusable="False" />
                     </StackPanel>
-                    <ui:Button Grid.Column="1" Content="设置" MinWidth="88" Margin="0,0,36,0" VerticalAlignment="Center"
-                               Command="{Binding DomainResin.EditCommand, Mode=OneWay}" AutomationProperties.Name="设置树脂使用"
+                    <ui:Button Grid.Column="1" Content="Settings" MinWidth="88" Margin="0,0,36,0" VerticalAlignment="Center"
+                               Command="{Binding DomainResin.EditCommand, Mode=OneWay}" AutomationProperties.Name="Set up resin to use"
                                ToolTip="{Binding DomainResin.Summary, Mode=OneWay}" />
                 </Grid>
 
@@ -1767,12 +1767,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 结束后自动分解圣遗物}"
+                                  Text="{i18n:T Salvage artifacts automatically when finished}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 需要快速分解圣遗物的最高星级}"
+                                  Text="{i18n:T Highest star rating to salvage quickly}"
                                   TextWrapping="Wrap" />
                     <ComboBox Grid.Row="0"
                               Grid.RowSpan="2"
@@ -1802,12 +1802,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 战斗完成后等待时间（秒）}"
+                                  Text="{i18n:T Wait After Combat (s)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 战斗结束后，寻找石化古树前的延迟时间，等一些角色技能完全结束}"
+                                  Text="{i18n:T 'Delay after combat before searching for the Petrified Tree, waiting for some character skills to finish'}"
                                   TextWrapping="Wrap" />
                     <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -1828,12 +1828,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 寻找古树时使用小步伐行走（正常用户请不要启用）}"
+                                  Text="{i18n:T Use small steps when searching for the Petrified Tree (most users should leave this off)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 如果电脑性能较差，寻找古树时间过久，可以尝试使用这个功能}"
+                                  Text="{i18n:T 'If your PC is slower and finding the Petrified Tree takes too long, try this'}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -1853,12 +1853,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 步行前往开启秘境和领取奖励}"
+                                  Text="{i18n:T Walk to start the Domain and claim rewards}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 如果电脑性能较差，开启秘境或者领取奖励的F点击不到，可以尝试此功能}"
+                                  Text="{i18n:T 'If your PC is slower and F cannot click to open a Domain or claim rewards, try this'}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -1878,12 +1878,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 寻找古树时确认位置左右移动的次数（正常用户不要修改）}"
+                                  Text="{i18n:T Left/right confirmation moves when searching for the Petrified Tree (most users should not change this)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 小步伐行走的时候左右确认位置的次数}"
+                                  Text="{i18n:T Left/right confirmation moves while walking in small steps}"
                                   TextWrapping="Wrap" />
                     <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -1904,12 +1904,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 自动吃药}"
+                                  Text="{i18n:T Auto Consume}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 请先装备 “便携营养袋” ，在红血时候后自动按Z键吃药}"
+                                  Text="{i18n:T 'Equip NRE (Menu 30) first. When HP is low, Z will be pressed automatically to use food'}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -1929,12 +1929,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 启用奖励识别}"
+                                  Text="{i18n:T Enable Reward Recognition}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 每轮领取后识别奖励名称与数量，随通知发送明细，任务结束发送汇总。测试功能，如有问题请提交截图反馈}"
+                                  Text="{i18n:T 'After each claim, recognize reward names and counts, include details in notifications, and send a summary at the end. Experimental feature. Please attach screenshots when reporting issues.'}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -1955,12 +1955,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 角色死亡后重试次数}"
+                                  Text="{i18n:T Retry Count After Character Death}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 秘境战斗中，发生角色死亡重试的次数}"
+                                  Text="{i18n:T Retry count when a character dies in Domain combat}"
                                   TextWrapping="Wrap" />
                     <ui:TextBox Text="{Binding Config.AutoDomainConfig.ReviveRetryCount, Mode=TwoWay}"
                                 Grid.Row="0"
@@ -1972,7 +1972,7 @@
             </StackPanel>
         </ui:CardExpander>
 
-        <!--  自动首领讨伐  -->
+        <!--  Auto Boss Hunt  -->
         <ui:CardExpander Margin="0,0,0,12" ContentPadding="0">
             <ui:CardExpander.Icon>
                 <ui:FontIcon Glyph="&#xe629;" Style="{StaticResource FaFontIconStyle}" />
@@ -1990,12 +1990,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 自动首领讨伐}"
+                                  Text="{i18n:T Auto Boss Hunt}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 自动传送、战斗并领取奖励}"
+                                  Text="{i18n:T 'Teleport, fight, and claim rewards automatically'}"
                                   TextWrapping="Wrap" />
                     <controls:SoloTaskButton Grid.Row="0"
                                              Grid.RowSpan="2"
@@ -2018,12 +2018,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 选择战斗策略}"
+                                  Text="{i18n:T Select Combat Strategy}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 仅用于首领讨伐，不覆盖其他策略设置}"
+                                  Text="{i18n:T For boss hunts only. Does not override other strategy settings.}"
                                   TextWrapping="Wrap" />
                     <combat:CombatStrategyPicker Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Margin="0,0,36,0" Width="288" VerticalAlignment="Center" AllowedKinds="WithoutCombo" Strategy="{Binding Config.AutoBossConfig.StrategyName, Mode=TwoWay}" />
                 </Grid>
@@ -2040,12 +2040,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 选择首领}"
+                                  Text="{i18n:T Select Boss}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 部分首领因机制问题未添加}"
+                                  Text="{i18n:T Some bosses are omitted due to mechanic issues}"
                                   TextWrapping="Wrap" />
                     <vio:CascadingComboBox Grid.Row="0"
                                            Grid.RowSpan="2"
@@ -2070,12 +2070,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 切换队伍}"
+                                  Text="{i18n:T Switch Party}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 留空则不更换队伍}"
+                                  Text="{i18n:T Leave empty to keep the current party}"
                                   TextWrapping="Wrap" />
                     <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -2083,7 +2083,7 @@
                                 Width="200"
                                 Margin="0,0,36,0"
                                 Text="{Binding Config.AutoBossConfig.TeamName, Mode=TwoWay}"
-                                PlaceholderText="{i18n:T 例如：首领队}" />
+                                PlaceholderText="{i18n:T Example: Boss Party}" />
                 </Grid>
 
                 <Grid Margin="16">
@@ -2092,13 +2092,13 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-                        <ui:TextBlock FontTypography="Body" Text="树脂使用" TextWrapping="Wrap" />
+                        <ui:TextBlock FontTypography="Body" Text="Resin usage" TextWrapping="Wrap" />
                         <ContentControl Content="{Binding BossResin, Mode=OneWay}" ContentTemplate="{StaticResource ResinUsageSummaryTemplate}"
                                         Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                                         HorizontalContentAlignment="Stretch" Focusable="False" />
                     </StackPanel>
-                    <ui:Button Grid.Column="1" Content="设置" MinWidth="88" Margin="0,0,36,0" VerticalAlignment="Center"
-                               Command="{Binding BossResin.EditCommand, Mode=OneWay}" AutomationProperties.Name="设置树脂使用"
+                    <ui:Button Grid.Column="1" Content="Settings" MinWidth="88" Margin="0,0,36,0" VerticalAlignment="Center"
+                               Command="{Binding BossResin.EditCommand, Mode=OneWay}" AutomationProperties.Name="Set up resin to use"
                                ToolTip="{Binding BossResin.Summary, Mode=OneWay}" />
                 </Grid>
 
@@ -2114,12 +2114,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 每轮讨伐后返回七天神像}"
+                                  Text="{i18n:T Return to a Statue of The Seven after each hunt}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 开启后每次领奖后先回血，再重新前往首领}"
+                                  Text="{i18n:T 'When enabled, recover HP after each reward claim, then return to the boss'}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -2140,12 +2140,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 启用奖励识别}"
+                                  Text="{i18n:T Enable Reward Recognition}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 每轮领取后识别奖励名称与数量，测试功能，如有问题请提交截图反馈}"
+                                  Text="{i18n:T 'After receiving each round, identify the name and quantity of the rewards and test the function. If you have any questions, please submit screenshots for feedback.'}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -2167,12 +2167,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 按材料数量提前结束}"
+                                  Text="{i18n:T End early based on material quantity}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 达到全部目标后停止任务}"
+                                  Text="{i18n:T Stop the mission after reaching all objectives}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -2183,7 +2183,7 @@
                 </Grid>
                 <ui:TextBlock Margin="16,0,16,8"
                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                              Text="{i18n:T 当前首领没有可用的奖励材料，请先选择首领}"
+                              Text="{i18n:T There are no reward materials available for the current boss. Please select a boss first.}"
                               TextWrapping="Wrap"
                               Visibility="{Binding AutoBossTargetItems.IsUnavailable, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                 <Border Margin="16,8,16,16"
@@ -2207,12 +2207,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 角色死亡后重试次数}"
+                                  Text="{i18n:T Retry Count After Character Death}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 战斗中存在角色死亡时，复活后重新讨伐当前首领}"
+                                  Text="{i18n:T 'If a character dies in combat, revive and fight the current boss again'}"
                                   TextWrapping="Wrap" />
                     <ui:NumberBox Grid.Row="0"
                                   Grid.RowSpan="2"
@@ -2240,12 +2240,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 自动战斗超时(秒)}"
+                                  Text="{i18n:T Auto Combat Timeout (s)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 到达指定时间后，自动停止战斗}"
+                                  Text="{i18n:T Stop combat automatically when the time is reached}"
                                   TextWrapping="Wrap" />
                     <ui:NumberBox Grid.Row="0"
                                   Grid.RowSpan="2"
@@ -2263,7 +2263,7 @@
             </StackPanel>
         </ui:CardExpander>
 
-        <!--  自动幽境危战  -->
+        <!--  Auto Stygian Onslaught  -->
         <ui:CardExpander Margin="0,0,0,12" ContentPadding="0">
             <ui:CardExpander.Icon>
                 <ui:FontIcon Glyph="&#xe588;" Style="{StaticResource FaFontIconStyle}" />
@@ -2281,16 +2281,16 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 自动幽境危战}"
+                                  Text="{i18n:T Auto Stygian Onslaught}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap">
-                        <Run Text="{i18n:T 自动传送并进入幽境危战 -}" />
+                        <Run Text="{i18n:T Auto teleport and enter Stygian Onslaught -}" />
                         <Hyperlink Command="{Binding GoToAutoStygianOnslaughtUrlCommand}"
                                    Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
-                            <Run Text="{i18n:T 点击查看使用教程}" />
+                            <Run Text="{i18n:T View the tutorial}" />
                         </Hyperlink>
                     </ui:TextBlock>
                     <controls:SoloTaskButton Grid.Row="0"
@@ -2316,12 +2316,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 选择战斗策略}"
+                                  Text="{i18n:T Select Combat Strategy}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 用于战斗}"
+                                  Text="{i18n:T For Combat}"
                                   TextWrapping="Wrap" />
                     <combat:CombatStrategyPicker Grid.Row="0" Grid.RowSpan="2" Grid.Column="3" Margin="0,0,36,0" Width="288" VerticalAlignment="Center" AllowedKinds="WithoutCombo" Strategy="{Binding Config.AutoStygianOnslaughtConfig.StrategyName, Mode=TwoWay}" />
                 </Grid>
@@ -2339,12 +2339,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 指定刷取的战场}"
+                                  Text="{i18n:T Target Battlefield}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 从上到下战场一、二、三}"
+                                  Text="{i18n:T 'From top to bottom: Battlefield 1, 2, 3'}"
                                   TextWrapping="Wrap" />
                     <ComboBox Grid.Row="0"
                               Grid.RowSpan="2"
@@ -2369,12 +2369,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 指定战斗队伍}"
+                                  Text="{i18n:T Combat Party}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 输入预设队伍的名称，留空则不更换队伍}"
+                                  Text="{i18n:T Enter a preset party name. Leave empty to keep the current party}"
                                   TextWrapping="Wrap" />
                     <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -2382,7 +2382,7 @@
                                 Width="200"
                                 Margin="0,0,36,0"
                                 Text="{Binding Config.AutoStygianOnslaughtConfig.FightTeamName, Mode=TwoWay}" 
-                                PlaceholderText="{i18n:T 例如：队伍1}" />
+                                PlaceholderText="{i18n:T Example: Party 1}" />
                 </Grid>
 
                 <Grid Margin="16">
@@ -2391,13 +2391,13 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-                        <ui:TextBlock FontTypography="Body" Text="树脂使用" TextWrapping="Wrap" />
+                        <ui:TextBlock FontTypography="Body" Text="Resin usage" TextWrapping="Wrap" />
                         <ContentControl Content="{Binding StygianResin, Mode=OneWay}" ContentTemplate="{StaticResource ResinUsageSummaryTemplate}"
                                         Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                                         HorizontalContentAlignment="Stretch" Focusable="False" />
                     </StackPanel>
-                    <ui:Button Grid.Column="1" Content="设置" MinWidth="88" Margin="0,0,36,0" VerticalAlignment="Center"
-                               Command="{Binding StygianResin.EditCommand, Mode=OneWay}" AutomationProperties.Name="设置树脂使用"
+                    <ui:Button Grid.Column="1" Content="Settings" MinWidth="88" Margin="0,0,36,0" VerticalAlignment="Center"
+                               Command="{Binding StygianResin.EditCommand, Mode=OneWay}" AutomationProperties.Name="Set up resin to use"
                                ToolTip="{Binding StygianResin.Summary, Mode=OneWay}" />
                 </Grid>
 
@@ -2414,12 +2414,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 结束后自动分解圣遗物}"
+                                  Text="{i18n:T Salvage artifacts automatically when finished}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 需要快速分解圣遗物的最高星级}"
+                                  Text="{i18n:T Highest star rating to salvage quickly}"
                                   TextWrapping="Wrap" />
                     <ComboBox Grid.Row="0"
                               Grid.RowSpan="2"
@@ -2462,16 +2462,16 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="自动跟踪"
+                                  Text="Automatic tracking"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap">
-                        自动走路跟踪剧情任务，不支持每日任务 -
+                        Automatic walking tracking plot tasks, daily tasks are not supported -
                         <Hyperlink Command="{Binding GoToAutoTrackUrlCommand}"
                                    Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
-                            点击查看使用教程
+                            View the tutorial
                         </Hyperlink>
                     </ui:TextBlock>
                     <ui:Button Grid.Row="0"
@@ -2495,12 +2495,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="强制指定队伍"
+                                  Text="Force designated team"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="队伍无法被识别时，请按顺序填写队伍内角色名称，逗号分割"
+                                  Text="When the team cannot be identified, please fill in the names of the characters in the team in order, separated by commas"
                                   TextWrapping="Wrap" />
                     <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -2514,7 +2514,7 @@
             </StackPanel>
         </ui:CardExpander>-->
         
-        <!-- 自动钓鱼 -->
+        <!-- automatic fishing -->
         <ui:CardExpander Margin="0,0,0,12" ContentPadding="0">
             <ui:CardExpander.Icon>
                 <ui:FontIcon Glyph="&#xe3a8;" Style="{StaticResource FaFontIconStyle}" />
@@ -2532,16 +2532,16 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 全自动钓鱼（单个鱼塘）}"
+                                  Text="{i18n:T Auto-Fishing (Single Pond)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap">
-                        <Run Text="{i18n:T 不要携带跟宠！在出现钓鱼F按钮的位置启动本任务 -}" />
+                        <Run Text="{i18n:T Do not bring an accompanying pet! Start this task where the fishing F prompt appears -}" />
                         <Hyperlink Command="{Binding GoToAutoFishingUrlCommand}"
                                    Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
-                            <Run Text="{i18n:T 点击查看使用教程}" />
+                            <Run Text="{i18n:T View the tutorial}" />
                         </Hyperlink>
                     </ui:TextBlock>
                     <controls:SoloTaskButton Grid.Row="0"
@@ -2565,12 +2565,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="选择需要钓的鱼"
+                                  Text="Select the fish you want to catch"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="选择需要钓的鱼，如果不选择则默认为所有鱼"
+                                  Text="Select the fish you want to catch, if not selected, it will default to all fish"
                                   TextWrapping="Wrap" />
                     <ComboBox Grid.Row="0"
                               Grid.RowSpan="2"
@@ -2593,12 +2593,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 上钩等待超时时间}"
+                                  Text="{i18n:T Hook Wait Timeout}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 超过这个时间将自动提竿，并重新识别并选择鱼饵进行抛竿}"
+                                  Text="{i18n:T 'After this time, reel in automatically, then re-detect bait and recast'}"
                                   TextWrapping="Wrap" />
                     <ui:NumberBox Grid.Row="0"
                                   Grid.RowSpan="2"
@@ -2622,12 +2622,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 整个任务超时时间}"
+                                  Text="{i18n:T Task Timeout}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 超过这个时间将强制结束任务}"
+                                  Text="{i18n:T Force-end the task after this time}"
                                   TextWrapping="Wrap" />
                     <ui:NumberBox Grid.Row="0"
                                   Grid.RowSpan="2"
@@ -2651,12 +2651,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 昼夜策略}"
+                                  Text="{i18n:T Day/Night Strategy}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 钓全天的鱼、还是只钓白天或夜晚的鱼、亦或不调整时间}"
+                                  Text="{i18n:T 'Fish all day, only daytime or nighttime fish, or leave the time unchanged'}"
                                   TextWrapping="Wrap" />
                     <ComboBox Grid.Row="0"
                               Grid.RowSpan="2"
@@ -2680,12 +2680,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 关键帧保存截图（开发者）}"
+                                  Text="{i18n:T Save Keyframe Screenshots (Developer)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 在流程判断的关键时刻保存当时的截图，供分析判断。会大量写入，非调试时请关闭。需要启用保存截图功能}"
+                                  Text="{i18n:T Save screenshots at key decision points for analysis. Writes a lot of data; disable when not debugging. Requires screenshot saving to be enabled.}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -2697,7 +2697,7 @@
             </StackPanel>
         </ui:CardExpander>
 
-        <!-- 自动地脉花 -->
+        <!-- Auto Ley Line Blossom -->
         <ui:CardExpander Margin="0,0,0,12" ContentPadding="0">
             <ui:CardExpander.Icon>
                 <ui:FontIcon Glyph="&#xf7ff;" Style="{StaticResource FaFontIconStyle}" />
@@ -2715,16 +2715,16 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 自动地脉花}"
+                                  Text="{i18n:T Auto Ley Line Blossom}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap">
-                        <Run Text="{i18n:T 自动定位并刷取地脉花 -}" />
+                        <Run Text="{i18n:T Locate and farm Ley Line Blossoms automatically -}" />
                         <Hyperlink Command="{Binding GoToAutoLeyLineOutcropUrlCommand}"
                                    Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
-                            <Run Text="{i18n:T 点击查看使用教程}" />
+                            <Run Text="{i18n:T View the tutorial}" />
                         </Hyperlink>
                     </ui:TextBlock>
                     <controls:SoloTaskButton Grid.Row="0"
@@ -2748,12 +2748,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 地脉花类型}"
+                                  Text="{i18n:T Ley Line Blossom Type}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  TextWrapping="Wrap" Text="{i18n:T 选择刷取的地脉花，启示之花（经验书）或藏金之花（摩拉）。}" />
+                                  TextWrapping="Wrap" Text="{i18n:T Choose the Ley Line Blossom to farm: Blossom of Revelation (EXP books) or Blossom of Wealth (Mora).}" />
                     <ComboBox Grid.Row="0"
                               Grid.RowSpan="2"
                               Grid.Column="1"
@@ -2774,12 +2774,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 国家}"
+                                  Text="{i18n:T Nation}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  TextWrapping="Wrap" Text="{i18n:T 按国家选择刷取对应的地脉花。}" />
+                                  TextWrapping="Wrap" Text="{i18n:T Farm Ley Line Blossoms by nation.}" />
                     <ComboBox Grid.Row="0"
                               Grid.RowSpan="2"
                               Grid.Column="1"
@@ -2802,12 +2802,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 选择战斗策略}"
+                                  Text="{i18n:T Select Combat Strategy}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 用于战斗}"
+                                  Text="{i18n:T For Combat}"
                                   TextWrapping="Wrap" />
                     <combat:CombatStrategyPicker Grid.Row="0" Grid.RowSpan="2" Grid.Column="3" Margin="0,0,36,0" Width="288" VerticalAlignment="Center" AllowedKinds="WithoutCombo" Strategy="{Binding Config.AutoLeyLineOutcropConfig.FightConfig.StrategyName, Mode=TwoWay}" />
                 </Grid>
@@ -2823,12 +2823,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 根据技能CD优化出招人员}"
+                                  Text="{i18n:T Optimize Casters by Skill CD}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 根据填入人或人和cd，来决定当此人元素战技cd未结束时，跳过此人出招，来优化战斗流程，可填入人名或人名数字（用英文逗号分隔），多种用分号分隔，例如：白术；钟离与12。如果人名，则用内置cd检查（或填入数字也小于0），如果是人名和数字，则把数字当做出招cd(秒)。}"
+                                  Text="{i18n:T 'Skip a character’s attacks while their Elemental Skill is still on cooldown. Enter names or name+number pairs (comma-separated), with multiple entries separated by semicolons, e.g. Baizhu;Zhongli,12. A name alone uses the built-in CD check (or a number &lt; 0). A name plus number uses that number as the skill CD in seconds.'}"
                                   TextWrapping="Wrap" />
                     <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -2854,7 +2854,7 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 旋转寻找敌人位置}"
+                                  Text="{i18n:T Rotate to Find Enemies}"
                                   Margin="0,0,0,10"
                                   HorizontalAlignment="Left"
                                   VerticalAlignment="Center"
@@ -2864,7 +2864,7 @@
                                   FontTypography="Body"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   FontSize="9"
-                                  Text="{i18n:T 旋转速度(建议单次360°左右)：}"
+                                  Text="{i18n:T Rotation Speed (about 360° per turn recommended):}"
                                   Margin="5,8,0,10"
                                   HorizontalAlignment="Left"
                                   VerticalAlignment="Center"
@@ -2888,7 +2888,7 @@
                                   VerticalAlignment="Stretch"
                                   Margin="0,0,5,0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T (实验性功能) 战斗时按下方设置的间隔尝试靠近或旋转寻找敌人。}"
+                                  Text="{i18n:T '(Experimental) During combat, periodically move closer or rotate to search for enemies using the interval below.'}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.Column="3"
@@ -2907,12 +2907,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 寻敌间隔（秒）}"
+                                  Text="{i18n:T Enemy Search Interval (s)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 仅在已启用“旋转寻找敌人位置”后生效，最小 1 秒。}"
+                                  Text="{i18n:T Only applies after “Rotate to Find Enemies” is enabled. Minimum 1 second.}"
                                   TextWrapping="Wrap" />
                     <ui:NumberBox Grid.Row="0"
                                   Grid.RowSpan="2"
@@ -2942,20 +2942,20 @@
                                 Orientation="Horizontal">
                         <ui:TextBlock FontTypography="Body"
                                       VerticalAlignment="Center"
-                                      Text="{i18n:T 聚集材料动作}"
+                                      Text="{i18n:T Gather Materials Action}"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Margin="6,0,5,0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                       FontSize="10"
                                       VerticalAlignment="Center"
-                                      Text="{i18n:T （二次拾取：琴首次拾取空，再次拾取。万叶即使刚使用过技能，也会强制再次拾取。）}"
+                                      Text="{i18n:T (Second pickup: Jean picks up again if the first attempt is empty. Kazuha force-picks up again even if his skill was just used.)}"
                                       TextWrapping="Wrap" />
                     </StackPanel>
 
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 战斗结束后，如存在(万叶/琴)，则执行长E聚集材料动作}"
+                                  Text="{i18n:T 'After combat, if Kazuha or Jean is present, hold Elemental Skill to gather materials'}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -2976,7 +2976,7 @@
                                       FontSize="8"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                       FontTypography="Body"
-                                      Text="{i18n:T 二次拾取}"
+                                      Text="{i18n:T Secondary Pickup}"
                                       TextWrapping="Wrap" />
                     </StackPanel>
                 </Grid>
@@ -2992,12 +2992,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 领取奖励后扫描掉落物光柱}"
+                                  Text="{i18n:T Scan drop beams after claiming rewards}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 在地脉花领奖完成后，短时间扫描周围掉落物光柱并靠近拾取；不依赖万叶或琴。部分点位或特定配队下可能因移动范围较大而卡住，请按需开启。}"
+                                  Text="{i18n:T 'After claiming Ley Line Blossom rewards, briefly scan nearby drop beams and move to pick them up. Does not require Kazuha or Jean. Some spots or parties may get stuck due to large movement range; enable as needed.'}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -3017,12 +3017,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 领奖后扫描时长（秒）}"
+                                  Text="{i18n:T Post-Claim Scan Duration (s)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 控制领奖后扫描掉落物光柱的最长时长。设为 0 表示不扫描。}"
+                                  Text="{i18n:T Max duration for scanning drop beams after claiming rewards. Set to 0 to skip scanning.}"
                                   TextWrapping="Wrap" />
                     <ui:NumberBox Grid.Row="0"
                                   Grid.RowSpan="2"
@@ -3042,13 +3042,13 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-                        <ui:TextBlock FontTypography="Body" Text="树脂使用" TextWrapping="Wrap" />
+                        <ui:TextBlock FontTypography="Body" Text="Resin usage" TextWrapping="Wrap" />
                         <ContentControl Content="{Binding LeyLineResin, Mode=OneWay}" ContentTemplate="{StaticResource ResinUsageSummaryTemplate}"
                                         Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                                         HorizontalContentAlignment="Stretch" Focusable="False" />
                     </StackPanel>
-                    <ui:Button Grid.Column="1" Content="设置" MinWidth="88" Margin="0,0,36,0" VerticalAlignment="Center"
-                               Command="{Binding LeyLineResin.EditCommand, Mode=OneWay}" AutomationProperties.Name="设置树脂使用"
+                    <ui:Button Grid.Column="1" Content="Settings" MinWidth="88" Margin="0,0,36,0" VerticalAlignment="Center"
+                               Command="{Binding LeyLineResin.EditCommand, Mode=OneWay}" AutomationProperties.Name="Set up resin to use"
                                ToolTip="{Binding LeyLineResin.Summary, Mode=OneWay}" />
                 </Grid>
                 <Grid Margin="16">
@@ -3063,12 +3063,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 按材料数量提前结束}"
+                                  Text="{i18n:T End early based on material quantity}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 达到全部目标后停止任务}"
+                                  Text="{i18n:T Stop the mission after reaching all objectives}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -3079,7 +3079,7 @@
                 </Grid>
                 <ui:TextBlock Margin="16,0,16,8"
                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                              Text="{i18n:T 当前地脉花类型没有可用的奖励材料}"
+                              Text="{i18n:T There are no bonus materials available for the current Leyline Flower type.}"
                               TextWrapping="Wrap"
                               Visibility="{Binding AutoLeyLineTargetItems.IsUnavailable, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                 <Border Margin="16,8,16,16"
@@ -3102,15 +3102,15 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 战斗队伍名称}"
+                                  Text="{i18n:T Combat Party Name}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap">
-                        <Run Text="{i18n:T 进入战斗前切换到该队伍，留空则不切换。}" />
+                        <Run Text="{i18n:T Switch to this party before combat. Leave empty to keep the current party.}" />
                         <LineBreak/>
-                        <Run Text="{i18n:T 如果配置了好感队则必须填写。}" />
+                        <Run Text="{i18n:T Required if a Friendship EXP party is configured.}" />
                     </ui:TextBlock>
                     <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -3133,12 +3133,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 好感队名称}"
+                                  Text="{i18n:T Friendship EXP Party Name}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  TextWrapping="Wrap" Text="{i18n:T 领取奖励前切换到该队伍，留空则不切换。}" />
+                                  TextWrapping="Wrap" Text="{i18n:T Switch to this party before claiming rewards. Leave empty to keep the current party.}" />
                     <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
                                 Grid.Column="1"
@@ -3160,12 +3160,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 战斗超时时间（秒）}"
+                                  Text="{i18n:T Combat Timeout (s)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  TextWrapping="Wrap" Text="{i18n:T 到达指定时间后，自动停止战斗。}" />
+                                  TextWrapping="Wrap" Text="{i18n:T Stop combat automatically when the time is reached.}" />
                     <ui:NumberBox Grid.Row="0"
                                   Grid.RowSpan="2"
                                   Grid.Column="1"
@@ -3178,7 +3178,7 @@
             </StackPanel>
         </ui:CardExpander>
         
-        <!--  自动音游专辑  -->
+        <!--  Automatic audio game album  -->
         <ui:CardExpander Margin="0,0,0,12" ContentPadding="0"
                          Icon="{ui:SymbolIcon MusicNote224}">
             <ui:CardExpander.Header>
@@ -3194,16 +3194,16 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 自动千音雅集}"
+                                  Text="{i18n:T Auto Repertoire of Myriad Melodies}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap">
-                        <Run Text="{i18n:T 可以自动演奏单个，也可以全自动完成整个专辑 -}" />
+                        <Run Text="{i18n:T Can play a single track or fully automate an entire album -}" />
                         <Hyperlink Command="{Binding GoToAutoMusicGameUrlCommand}"
                                    Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
-                            <Run Text="{i18n:T 点击查看使用教程}" />
+                            <Run Text="{i18n:T View the tutorial}" />
                         </Hyperlink>
                     </ui:TextBlock>
                 </Grid>
@@ -3222,16 +3222,16 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 【乐曲】 演奏单个乐曲}"
+                                  Text="{i18n:T [Track] Play a single track}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap">
-                        <Run Text="{i18n:T 进入演奏界面使用，下落模式必须选择垂落模式 -}" />
+                        <Run Text="{i18n:T Used on the performance screen. Falling mode must be set to Falling -}" />
                         <Hyperlink Command="{Binding GoToAutoMusicGameUrlCommand}"
                                    Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
-                            <Run Text="{i18n:T 点击查看使用教程}" />
+                            <Run Text="{i18n:T View the tutorial}" />
                         </Hyperlink>
                     </ui:TextBlock>
                     <controls:SoloTaskButton Grid.Row="0"
@@ -3253,16 +3253,16 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 【专辑】 全自动完成整个专辑}"
+                                  Text="{i18n:T [Album] Fully automate the entire album}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap">
-                        <Run Text="{i18n:T 进入专辑界面使用，自动演奏未完成乐曲 -}" />
+                        <Run Text="{i18n:T Used on the album screen. Auto-plays unfinished tracks -}" />
                         <Hyperlink Command="{Binding GoToAutoMusicGameUrlCommand}"
                                    Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
-                            <Run Text="{i18n:T 点击查看使用教程}" />
+                            <Run Text="{i18n:T View the tutorial}" />
                         </Hyperlink>
                     </ui:TextBlock>
                     <controls:SoloTaskButton Grid.Row="0"
@@ -3284,12 +3284,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 【专辑】 自动演奏未达成【大音天籁】的乐曲}"
+                                  Text="{i18n:T [Album] Auto-play tracks that have not reached Canorus}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 关闭时，奖励已经领取就会跳过乐曲。开启时，达成了【大音天籁】才会跳过乐曲}"
+                                  Text="{i18n:T Off: skip tracks whose rewards are already claimed. On: skip only tracks that have reached Canorus.}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -3309,12 +3309,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 【专辑】 自动演奏的目标难度选择}"
+                                  Text="{i18n:T [Album] Target difficulty for auto-play}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 设置为【传说】，【大师】即可获取所有奖励，设置【所有】则会对乐曲的所有难度进行自动演奏}"
+                                  Text="{i18n:T Set to Legendary or Pro to claim all rewards. Set to All to auto-play every difficulty}"
                                   TextWrapping="Wrap" />
                     <ComboBox Grid.Row="0"
                               Grid.RowSpan="2"
@@ -3337,12 +3337,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 音符检测使用截图管线}"
+                                  Text="{i18n:T Note detection using screenshot pipeline}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 开启后音符检测走全局截图器（推荐WGCV2）}"
+                                  Text="{i18n:T 'After turning on the note detection, use the global screenshot maker (WGCV2 is recommended)'}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -3370,12 +3370,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 自动烹饪}"
+                                  Text="{i18n:T Auto Cook}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 在手动烹饪界面运行，自动识别并点击结束烹饪}"
+                                  Text="{i18n:T Run on the manual cooking screen to recognize and click finish cooking}"
                                   TextWrapping="Wrap" />
                     <controls:SoloTaskButton Grid.Row="0"
                                              Grid.RowSpan="2"
@@ -3398,12 +3398,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 检测间隔（毫秒）}"
+                                  Text="{i18n:T Detection Interval (ms)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 每次截图检测的时间间隔，最小 1ms}"
+                                  Text="{i18n:T Interval between screenshot checks. Minimum: 1 ms}"
                                   TextWrapping="Wrap" />
                     <ui:NumberBox Grid.Row="0"
                                   Grid.RowSpan="2"
@@ -3427,12 +3427,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 自动结束烹饪任务}"
+                                  Text="{i18n:T End the cooking task automatically}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 开启后检测到“自动烹饪”按钮会点击并结束当前任务}"
+                                  Text="{i18n:T 'When enabled, click the Auto Cook button if found and end the current task'}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -3443,7 +3443,7 @@
             </StackPanel>
         </ui:CardExpander>
         
-        <!-- 自动连招 -->
+        <!-- Automatic combo -->
         <ui:CardExpander Margin="0,0,0,12" ContentPadding="0">
             <ui:CardExpander.Icon>
                 <ui:FontIcon Glyph="&#xf085;" Style="{StaticResource FaFontIconStyle}" />
@@ -3462,13 +3462,13 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="自动连招（实验）"
+                                  Text="Automatic combo (experimental)"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap">
-                        启动本任务后识别队伍，构建连招行为树
+                        After starting this task, identify the team and build a combo behavior tree
                     </ui:TextBlock>
                     <ui:Button Grid.Row="0"
                                Grid.RowSpan="2"
@@ -3486,8 +3486,8 @@
                 </Grid>
             </ui:CardExpander.Header>
             <StackPanel>
-                <!-- 值控件统一固定宽度 300。用 MinWidth/MaxWidth 时宽度会随内容浮动（密钥框被撑到 400、其余停在 300），各行右缘就对不齐了。
-                     这里不用 Style：对 ui: 控件套显式 Style 会跳过隐式样式，本页其余位置也都是直接写 Width。 -->
+                <!-- The value control has a uniform fixed width of 300. When using MinWidth/MaxWidth, the width will float with the content (the key box is stretched to 400, and the rest will stop at 300), and the right edges of each row will not be aligned.
+                     Style is not used here: applying explicit Style to ui: controls will skip the implicit style, and Width will be written directly in the rest of this page. -->
                 <Grid Margin="16,16,16,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -3501,12 +3501,12 @@
                                   Grid.Column="0"
                                   FontTypography="Body"
                                   TextWrapping="Wrap"
-                                  Text="{i18n:T LLM服务商}" />
+                                  Text="{i18n:T LLM service provider}" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap"
-                                  Text="{i18n:T OpenAI 兼容可填任意兼容服务或本机模型；Anthropic 使用官方 Messages API 且服务地址可留空}" />
+                                  Text="{i18n:T OpenAI compatible can fill in any compatible service or native model; Anthropic uses the official Messages API and the service address can be left blank}" />
                     <ComboBox Grid.Row="0"
                               Grid.RowSpan="2"
                               Grid.Column="1"
@@ -3516,9 +3516,9 @@
                               SelectedValue="{Binding Config.AutoComboBuildConfig.Provider, Mode=TwoWay}"
                               SelectedValuePath="Tag">
                         <ComboBoxItem Tag="{x:Static combobuild:AutoComboLlmProvider.OpenAiCompatible}"
-                                      Content="{i18n:T OpenAI 兼容}" />
+                                      Content="{i18n:T OpenAI compatible}" />
                         <ComboBoxItem Tag="{x:Static combobuild:AutoComboLlmProvider.FishRelief}"
-                                      Content="FishRelief 发鱼站" />
+                                      Content="FishRelief Fish Station" />
                         <ComboBoxItem Tag="{x:Static combobuild:AutoComboLlmProvider.Anthropic}"
                                       Content="Anthropic" />
                     </ComboBox>
@@ -3538,12 +3538,12 @@
                                   Grid.Column="0"
                                   FontTypography="Body"
                                   TextWrapping="Wrap">
-                        决策LLM服务地址
+                        Determining LLM service address
                     </ui:TextBlock>
                     <ui:TextBlock Grid.Row="2"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="必须使用 HTTPS 地址，否则密钥会明文传输；本机地址（localhost/127.0.0.1）除外；Anthropic 可留空使用官方地址，填写时不要带 /v1"
+                                  Text="An HTTPS address must be used, otherwise the key will be transmitted in plain text; except for the local address (localhost/127.0.0.1); Anthropic can be left blank to use the official address, and do not include /v1 when filling in"
                                   TextWrapping="Wrap" />
                     <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="3"
@@ -3567,10 +3567,10 @@
                                   Grid.Column="0"
                                   FontTypography="Body"
                                   TextWrapping="Wrap">
-                        LLM模型名
+                        LLM model name
                     </ui:TextBlock>
-                    <!-- 下拉与按钮放在同一个固定宽度的容器里：容器与其余各行的值控件对齐，
-                         内部用 * 吸收按钮宽度的变化，避免按钮文字长度反过来把下拉挤扁。 -->
+                    <!-- The dropdown and button are placed in the same fixed-width container: the container is aligned with the value controls of the remaining rows,
+                         Use * internally to absorb changes in button width to prevent the button text length from squashing the drop-down. -->
                     <Grid Grid.Row="0"
                           Grid.RowSpan="2"
                           Grid.Column="1"
@@ -3591,7 +3591,7 @@
                                   Text="{Binding Config.AutoComboBuildConfig.ModelName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                   ToolTip="{Binding Config.AutoComboBuildConfig.ModelName}" />
                         <ui:Button Grid.Column="1"
-                                   Content="{i18n:T 拉取模型列表}"
+                                   Content="{i18n:T Pull model list}"
                                    Command="{Binding FetchAutoComboModelListCommand}" />
                     </Grid>
                 </Grid>
@@ -3609,12 +3609,12 @@
                                   Grid.Column="0"
                                   FontTypography="Body"
                                   TextWrapping="Wrap">
-                        LLM服务密钥
+                        LLM service key
                     </ui:TextBlock>
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="注意保护好密钥"
+                                  Text="Pay attention to protect the key"
                                   TextWrapping="Wrap" />
                     <ui:PasswordBox Grid.Row="0"
                                     Grid.RowSpan="2"
@@ -3638,12 +3638,12 @@
                                   Grid.Column="0"
                                   FontTypography="Body"
                                   TextWrapping="Wrap">
-                        额外提示词
+                        additional prompt words
                     </ui:TextBlock>
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="追加给 LLM 的自定义要求，如“使用芭芭拉重击来输出”；留空则不注入"
+                                  Text="Custom requirements appended to LLM, such as &quot;Use Barbara Bash to output&quot;; leave blank to not inject"
                                   TextWrapping="Wrap" />
                     <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -3672,12 +3672,12 @@
                                   Grid.Column="0"
                                   FontTypography="Body"
                                   TextWrapping="Wrap">
-                        主建树提示词
+                        Main tree prompt word
                     </ui:TextBlock>
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="“当前队伍”“元素反应”等小节由程序自动追加，无需填写；留空使用默认正文"
+                                  Text="Sections such as &quot;Current Team&quot; and &quot;Elemental Reaction&quot; are automatically added by the program and do not need to be filled in; leave them blank and use the default text."
                                   TextWrapping="Wrap" />
                     <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -3706,12 +3706,12 @@
                                   Grid.Column="0"
                                   FontTypography="Body"
                                   TextWrapping="Wrap">
-                        兜底建树提示词
+                        Prompt words for building a tree from behind
                     </ui:TextBlock>
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="“当前队伍”小节由程序自动追加，无需填写；留空使用默认正文"
+                                  Text="The &quot;Current Team&quot; section is automatically added by the program and does not need to be filled in; leave it blank and use the default text."
                                   TextWrapping="Wrap" />
                     <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -3735,18 +3735,18 @@
                     <StackPanel Grid.Column="0">
                         <ui:TextBlock FontTypography="Body"
                                       TextWrapping="Wrap">
-                            角色提示词覆盖
+                            Character prompt word override
                         </ui:TextBlock>
                         <ui:TextBlock Margin="0,4,0,0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="自定义角色的战术描述，未覆盖的角色使用内置描述；删除行即恢复内置描述；如重复只取第一个"
+                                      Text="Customize the tactical description of the role. Uncovered roles use the built-in description; deleting the row will restore the built-in description; if it is repeated, only the first one will be taken."
                                       TextWrapping="Wrap" />
                     </StackPanel>
                     <ui:Button Grid.Column="1"
                                Margin="12,0,36,0"
                                VerticalAlignment="Center"
                                Command="{Binding AddAvatarDescriptionOverrideCommand}"
-                               Content="添加角色" />
+                               Content="Add role" />
                 </Grid>
                 <ItemsControl Margin="16,0,36,16"
                               Visibility="{Binding IsAutoComboFishRelief, Converter={StaticResource BooleanToVisibilityRevertConverter}}"
@@ -3776,7 +3776,7 @@
                                            VerticalAlignment="Center"
                                            Command="{Binding DataContext.RemoveAvatarDescriptionOverrideCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                                            CommandParameter="{Binding}"
-                                           Content="删除" />
+                                           Content="Delete" />
                             </Grid>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -3784,7 +3784,7 @@
             </StackPanel>
         </ui:CardExpander>
 
-         <!-- 自动分解圣遗物 -->
+         <!-- Auto Salvage Artifacts -->
         <ui:CardExpander Margin="0,0,0,12" ContentPadding="0">
             <ui:CardExpander.Icon>
                 <ui:FontIcon Glyph="&#xf4bb;" Style="{StaticResource FaFontIconStyle}" />
@@ -3802,16 +3802,16 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 自动分解圣遗物}"
+                                  Text="{i18n:T Auto Salvage Artifacts}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap">
-                        <Run Text="{i18n:T 指定匹配表达式逐一筛选分解，支持5星圣遗物 -}" />
+                        <Run Text="{i18n:T Filter artifacts for salvage one by one with a match expression. 5-star artifacts are supported -}" />
                         <Hyperlink Command="{Binding GoToArtifactSalvageUrlCommand}"
                                    Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
-                            <Run Text="{i18n:T 点击查看使用教程}" />
+                            <Run Text="{i18n:T View the tutorial}" />
                         </Hyperlink>
                     </ui:TextBlock>
                     <controls:SoloTaskButton Grid.Row="0"
@@ -3835,18 +3835,18 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 测试识别效果}"
+                                  Text="{i18n:T Test Recognition}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 请先将游戏界面切换至圣遗物分解界面}"
+                                  Text="{i18n:T Switch the game to the artifact salvage screen first}"
                                   TextWrapping="Wrap" />
                     <ui:Button Grid.Row="0"
                                Grid.RowSpan="2"
                                Grid.Column="1"
                                Margin="0,0,36,0"
-                               Content="{i18n:T 打开测试窗口}"
+                               Content="{i18n:T Open Test Window}"
                                Command="{Binding OpenArtifactSalvageTestOCRWindowCommand}" />
                 </Grid>
                 <Grid Margin="16">
@@ -3866,18 +3866,18 @@
                         JavaScript - 
                         <Hyperlink Command="{Binding GoToArtifactSalvageUrlCommand}"
                                    Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
-                            <Run Text="{i18n:T 点击查看使用教程}" />
+                            <Run Text="{i18n:T View the tutorial}" />
                         </Hyperlink>
                     </ui:TextBlock>
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  TextWrapping="Wrap" Text="{i18n:T 只要满足的圣遗物都会被选中}" />
+                                  TextWrapping="Wrap" Text="{i18n:T All matching Artifacts will be selected}" />
                     <ui:Button Grid.Row="0"
                                Grid.RowSpan="2"
                                Grid.Column="1"
                                Margin="0,0,36,0"
-                               Content="{i18n:T 从脚本仓库复制}"
+                               Content="{i18n:T Copy from Script Repository}"
                                Command="{Binding CopyArtifactSalvageJavaScriptFromRepositoryCommand}" />
                     <ui:TextBox Grid.Row="2"
                                 Grid.RowSpan="2"
@@ -3901,14 +3901,14 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  TextWrapping="Wrap" Text="{i18n:T 按套装筛选}" />
+                                  TextWrapping="Wrap" Text="{i18n:T Filter by Set}" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap">
-                        <Run Text="{i18n:T 利用游戏自带的筛选功能先行筛选}" />
+                        <Run Text="{i18n:T Pre-filter using the in-game filter}" />
                         <LineBreak/>
-                        <Run Text="{i18n:T 一般填写套装内生之花名，可填入多个名称；留空则不用}" />
+                        <Run Text="{i18n:T Usually enter Flower of Life names from the set. Multiple names allowed; leave empty to skip.}" />
                     </ui:TextBlock>
                     <ui:TextBox Grid.Row="1"
                                 Grid.RowSpan="2"
@@ -3931,12 +3931,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 需要快速分解圣遗物的最高星级}"
+                                  Text="{i18n:T Highest star rating to salvage quickly}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 先会进行一次快速分解选择}"
+                                  Text="{i18n:T First performs a quick salvage selection}"
                                   TextWrapping="Wrap" />
                     <ComboBox Grid.Row="0"
                               Grid.RowSpan="2"
@@ -3959,12 +3959,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 最大检查数量}"
+                                  Text="{i18n:T Max Check Count}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 达到最大检查数量后也会停止}"
+                                  Text="{i18n:T Also stops after reaching the max check count}"
                                   TextWrapping="Wrap" />
                     <ui:NumberBox Grid.Row="0"
                                   Grid.RowSpan="2"
@@ -3986,12 +3986,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 识别失败策略}"
+                                  Text="{i18n:T Recognition Failure Policy}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 识别单个圣遗物面板信息失败时，是跳过还是终止}"
+                                  Text="{i18n:T Whether to skip or abort when a single artifact panel fails to recognize}"
                                   TextWrapping="Wrap" />
                     <ComboBox Grid.Row="0"
                               Grid.RowSpan="2"
@@ -4006,7 +4006,7 @@
             </StackPanel>
         </ui:CardExpander>
         
-        <!-- 自动使用兑换码 -->
+        <!-- Auto Redeem Codes -->
         <ui:CardExpander Margin="0,0,0,12" ContentPadding="0" Icon="{ui:SymbolIcon BarcodeScanner24}">
             <ui:CardExpander.Header>
                 <Grid>
@@ -4021,12 +4021,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 自动使用兑换码}"
+                                  Text="{i18n:T Auto Redeem Codes}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  TextWrapping="Wrap" Text="{i18n:T 自动使用输入的兑换码}" />
+                                  TextWrapping="Wrap" Text="{i18n:T Automatically redeem the entered codes}" />
                     <controls:SoloTaskButton Grid.Row="0"
                                              Grid.RowSpan="2"
                                              Grid.Column="1"
@@ -4048,12 +4048,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 获取剪切板上的兑换码}"
+                                  Text="{i18n:T Get Codes from Clipboard}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 在切换到软件界面时候，自动提取兑换码并提示}"
+                                  Text="{i18n:T 'When switching to the app, automatically extract redemption codes and prompt'}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -4064,7 +4064,7 @@
             </StackPanel>
         </ui:CardExpander>
 
-        <!-- 截取物品图标（开发者） -->
+        <!-- Capture Item Icon (Developer) -->
         <ui:CardExpander Margin="0,0,0,12" ContentPadding="0"
                          Visibility="{Binding Config.CommonConfig.ScreenshotEnabled, Converter={StaticResource BooleanToVisibilityConverter}}">
             <ui:CardExpander.Icon>
@@ -4084,14 +4084,14 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 截取物品图标（开发者）}"
+                                  Text="{i18n:T Capture Item Icon (Developer)}"
                                   TextWrapping="Wrap" Grid.ColumnSpan="2" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Grid.RowSpan="2"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap" Grid.ColumnSpan="2">
-                        <Run Text="{i18n:T 须要打开设置-启用保存截图功能，文件保存在}" />
+                        <Run Text="{i18n:T Requires Enable Save Screenshots in Settings. Files are saved in}" />
                         <Hyperlink Command="{Binding GoToGetGridIconsFolderCommand}"
                                    Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
                             <Run Text="log/gridIcons" />
@@ -4099,7 +4099,7 @@
                         <LineBreak/>
                         <Hyperlink Command="{Binding GoToGetGridIconsUrlCommand}"
                                    Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
-                            <Run Text="{i18n:T 点击查看使用教程}" />
+                            <Run Text="{i18n:T View the tutorial}" />
                         </Hyperlink>
                     </ui:TextBlock>
                     <controls:SoloTaskButton Grid.Row="0"
@@ -4124,12 +4124,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 界面名称}"
+                                  Text="{i18n:T Screen Name}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 不同界面的参数不一样，请选择你要扫描的界面}"
+                                  Text="{i18n:T Parameters differ by screen. Select the screen you want to scan.}"
                                   TextWrapping="Wrap" />
                     <ComboBox Grid.Row="0"
                               Grid.RowSpan="2"
@@ -4154,12 +4154,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 使用星星作为名称后缀}"
+                                  Text="{i18n:T Use Stars as Name Suffix}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 有些物品具有相同的名称，但具有不同的图标和星星数}"
+                                  Text="{i18n:T Some items share a name but have different icons and star ratings}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -4179,12 +4179,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 使用等级作为名称后缀（待开发）}"
+                                  Text="{i18n:T Use Level as Name Suffix (WIP)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 有些物品具有相同的名称，但具有不同的图标和等级}"
+                                  Text="{i18n:T Some items share a name but have different icons and levels}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -4205,12 +4205,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 最大截取数量}"
+                                  Text="{i18n:T Max Capture Count}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 达到最大截取数量后会停止}"
+                                  Text="{i18n:T Stops after reaching the max capture count}"
                                   TextWrapping="Wrap" />
                     <ui:NumberBox Grid.Row="0"
                                   Grid.RowSpan="2"
@@ -4232,12 +4232,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 测试识别效果}"
+                                  Text="{i18n:T Test Recognition}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 请先将游戏界面切换至待测试分类界面}"
+                                  Text="{i18n:T Switch the game to the category screen you want to test first}"
                                   TextWrapping="Wrap" />
                     <controls:SoloTaskButton Grid.Row="0"
                                              Grid.RowSpan="2"
@@ -4256,20 +4256,20 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <!-- 数量 OCR 测试：选择目标后运行常规 OCR 与裁剪 OCR 对比。 -->
+                    <!-- Quantitative OCR test: Select a target and run regular OCR versus cropped OCR. -->
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 数量 OCR 测试}"
+                                  Text="{i18n:T Quantity OCR Test}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap">
-                        <Run Text="{i18n:T 将数量OCR结果截图保存至本地 -}" />
+                        <Run Text="{i18n:T Save quantity OCR result screenshots locally -}" />
                         <Hyperlink Command="{Binding GoToInventoryCountComparisonFolderCommand}"
                                    Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
-                            <Run Text="{i18n:T 打开目录}" />
+                            <Run Text="{i18n:T Open Folder}" />
                         </Hyperlink>
                     </ui:TextBlock>
                     <ComboBox Grid.Row="0"
@@ -4306,19 +4306,19 @@
                         Grid.Column="0"
                         FontTypography="Body"
                         TextWrapping="Wrap"
-                        Text="自动前进" />
+                        Text="Auto-advance" />
                     <ui:TextBlock
                         Grid.Row="1"
                         Grid.Column="0"
                         Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                         TextWrapping="Wrap"
-                        Text="自动朝着前方前进，自动飞行、游泳、爬山" />
+                        Text="Automatically move forward, automatically fly, swim, and climb mountains" />
                     <ui:Button
                         Grid.Row="0"
                         Grid.RowSpan="2"
                         Grid.Column="1"
                         Margin="0,0,24,0"
-                        Content="绑定快捷键"
+                        Content="Bind shortcut keys"
                         Command="{Binding GoToHotKeyPageCommand}" />
                 </Grid>
             </ui:CardExpander.Header>
@@ -4337,13 +4337,13 @@
                         Grid.Column="0"
                         FontTypography="Body"
                         TextWrapping="Wrap"
-                        Text="夜兰自动 E" />
+                        Text="Ye Lan Automatic E" />
                     <ui:TextBlock
                         Grid.Row="1"
                         Grid.Column="0"
                         Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                         TextWrapping="Wrap"
-                        Text="【开发中..】" />
+                        Text="【Under development..】" />
                     <ui:ToggleSwitch
                         Grid.Row="0"
                         Grid.RowSpan="2"
@@ -4365,18 +4365,18 @@
                         Grid.Column="0"
                         FontTypography="Body"
                         TextWrapping="Wrap"
-                        Text="自动战斗" />
+                        Text="Auto-battle" />
                     <ui:TextBlock
                         Grid.Row="1"
                         Grid.Column="0"
                         Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                         TextWrapping="Wrap"
-                        Text="按下快捷键自动开始战斗" />
+                        Text="Press the shortcut key to automatically start the battle" />
                 </Grid>
             </ui:CardControl.Header>
             <ui:Button
                 Margin="0,0,36,0"
-                Content="绑定快捷键"
+                Content="Bind shortcut keys"
                 Command="{Binding GoToHotKeyPageCommand}" />
         </ui:CardControl>-->
     </StackPanel>

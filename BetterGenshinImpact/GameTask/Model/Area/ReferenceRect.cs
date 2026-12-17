@@ -5,16 +5,16 @@ using OpenCvSharp;
 namespace BetterGenshinImpact.GameTask.Model.Area;
 
 /// <summary>
-/// 把参考画布（默认 1920×1080）中的矩形换算到当前截图坐标：按较小缩放比保持宽高比，
-/// 宽高比不一致时由锚点决定参考画布贴向哪一侧。与 Recognition.json 中 search.anchor / search.box 的规则一致，
-/// 手动指定 ROI 时可直接使用，兼容 16:10、21:9 等非 16:9 分辨率。
+/// Convert the rectangle in the reference canvas (default 1920×1080) to the current screenshot coordinates: maintain the aspect ratio according to the smaller zoom ratio,
+/// When the aspect ratio is inconsistent, the anchor point determines which side the reference canvas is attached to. Consistent with the rules of search.anchor / search.box in Recognition.json,
+/// It can be used directly when manually specifying ROI, and is compatible with non-16:9 resolutions such as 16:10 and 21:9.
 /// </summary>
 public static class ReferenceRect
 {
-    /// <summary>默认参考画布尺寸，与识别资源的标注分辨率一致。</summary>
+    /// <summary>The default reference canvas size is consistent with the annotation resolution of the identified resource. </summary>
     public static readonly Size DefaultReferenceSize = new(1920, 1080);
 
-    /// <summary>水平锚定方向。</summary>
+    /// <summary>Horizontal anchoring direction. </summary>
     private enum HorizontalAnchor
     {
         Left,
@@ -22,7 +22,7 @@ public static class ReferenceRect
         Right
     }
 
-    /// <summary>垂直锚定方向。</summary>
+    /// <summary>Vertical anchor direction. </summary>
     private enum VerticalAnchor
     {
         Top,
@@ -31,13 +31,13 @@ public static class ReferenceRect
     }
 
     /// <summary>
-    /// 把参考画布中的矩形换算到当前截图，并裁剪到截图范围内。
+    /// Convert the rectangle in the reference canvas to the current screenshot and crop it to the screenshot range.
     /// </summary>
-    /// <param name="referenceRect">参考画布坐标系中的矩形，例如 1080P 下量出的 ROI。</param>
-    /// <param name="imageSize">当前截图尺寸。</param>
-    /// <param name="anchorMode">锚定方式；Auto 按矩形中心所在区域自动选择。</param>
-    /// <param name="referenceSize">参考画布尺寸；null 时为 1920×1080。</param>
-    /// <returns>当前截图中的矩形；完全落在截图外时宽高为 0。</returns>
+    /// <param name="referenceRect">Reference the rectangle in the canvas coordinate system, such as the ROI measured at 1080P. </param>
+    /// <param name="imageSize">Current screenshot size. </param>
+    /// <param name="anchorMode">Anchor mode; Auto automatically selects according to the area where the center of the rectangle is located. </param>
+    /// <param name="referenceSize">Reference canvas size; when null, it is 1920×1080. </param>
+    /// <returns>The rectangle in the current screenshot; when completely outside the screenshot, the width and height are 0. </returns>
     public static Rect ToImage(Rect referenceRect, Size imageSize, SearchAnchorMode anchorMode = SearchAnchorMode.Auto,
         Size? referenceSize = null)
     {
@@ -51,27 +51,27 @@ public static class ReferenceRect
     }
 
     /// <summary>
-    /// 把 1080P 参考画布中的矩形换算到本区域坐标。本区域应代表整张游戏截图（例如 CaptureToRectArea 的结果），
-    /// 局部裁剪后的区域没有全局坐标语义，不应使用。
+    /// Convert the rectangle in the 1080P reference canvas to the coordinates of this area. This area should represent the entire game screenshot (such as the result of CaptureToRectArea),
+    /// Locally clipped regions have no global coordinate semantics and should not be used.
     /// </summary>
-    /// <param name="region">整张游戏截图。</param>
-    /// <param name="referenceRect">1080P 下的矩形。</param>
-    /// <param name="anchorMode">锚定方式；Auto 按矩形中心所在区域自动选择。</param>
-    /// <returns>本区域中的矩形，已裁剪到区域范围内。</returns>
+    /// <param name="region">Screenshot of the entire game. </param>
+    /// Rectangle at <param name="referenceRect">1080P. </param>
+    /// <param name="anchorMode">Anchor mode; Auto automatically selects according to the area where the center of the rectangle is located. </param>
+    /// <returns>The rectangle in this area has been clipped to the area. </returns>
     public static Rect ReferenceRoi(this ImageRegion region, Rect referenceRect, SearchAnchorMode anchorMode = SearchAnchorMode.Auto)
         => ToImage(referenceRect, new Size(region.Width, region.Height), anchorMode);
 
     /// <summary>
-    /// 计算参考画布到当前截图的缩放比与锚定偏移。
+    /// Calculate the zoom ratio and anchor offset of the reference canvas to the current screenshot.
     /// </summary>
-    /// <param name="referenceSize">参考画布尺寸。</param>
-    /// <param name="imageSize">当前截图尺寸。</param>
-    /// <param name="anchorMode">锚定方式。</param>
-    /// <param name="anchorRect">Auto 模式下用于判断锚点的参考矩形。</param>
-    /// <param name="scale">缩放比。</param>
-    /// <param name="offsetX">水平偏移。</param>
-    /// <param name="offsetY">垂直偏移。</param>
-    /// <returns>尺寸无效（缩放比不大于 0）时返回 false。</returns>
+    /// <param name="referenceSize">Reference canvas size. </param>
+    /// <param name="imageSize">Current screenshot size. </param>
+    /// <param name="anchorMode">Anchoring method. </param>
+    /// <param name="anchorRect"> Reference rectangle used to determine anchor points in Auto mode. </param>
+    /// <param name="scale">Scale ratio. </param>
+    /// <param name="offsetX"> Horizontal offset. </param>
+    /// <param name="offsetY">Vertical offset. </param>
+    /// Return false when <returns>size is invalid (scaling ratio is not greater than 0). </returns>
     internal static bool TryResolve(Size referenceSize, Size imageSize, SearchAnchorMode anchorMode, Rect anchorRect,
         out double scale, out double offsetX, out double offsetY)
     {
@@ -85,12 +85,12 @@ public static class ReferenceRect
             return false;
         }
 
-        // 取较小缩放比，保持参考画布宽高比不变；多出来的边按锚点计算偏移
+        // Select a smaller scaling ratio and keep the aspect ratio of the reference canvas unchanged; the extra sides are offset based on the anchor points.
         var (horizontal, vertical) = ResolveAnchor(anchorMode, anchorRect, referenceSize);
         var scaledWidth = referenceSize.Width * scale;
         var scaledHeight = referenceSize.Height * scale;
 
-        // 输入图和参考图宽高比不一致时，锚点决定参考画布贴向哪一侧
+        // When the aspect ratio of the input image and the reference image are inconsistent, the anchor point determines which side the reference canvas is attached to.
         offsetX = horizontal switch
         {
             HorizontalAnchor.Right => imageSize.Width - scaledWidth,
@@ -107,8 +107,8 @@ public static class ReferenceRect
     }
 
     /// <summary>
-    /// 将参考画布中的矩形转换到当前截图坐标系。
-    /// 分别转换左右、上下边界后再计算宽高，避免位置和尺寸独立舍入导致一像素偏差。
+    /// Transform the rectangle in the reference canvas to the current screenshot coordinate system.
+    /// Convert the left and right, top and bottom boundaries respectively before calculating the width and height to avoid one pixel deviation caused by independent rounding of position and size.
     /// </summary>
     internal static Rect Transform(Rect referenceRect, double scale, double offsetX, double offsetY)
     {
@@ -124,10 +124,10 @@ public static class ReferenceRect
             Math.Max(1, bottom - top));
     }
 
-    /// <summary>把矩形裁剪到截图范围内。</summary>
-    /// <param name="rect">矩形。</param>
-    /// <param name="imageSize">截图尺寸。</param>
-    /// <returns>裁剪后的矩形；没有交集时宽高为 0。</returns>
+    /// <summary>Crop the rectangle to the screenshot range. </summary>
+    /// <param name="rect">Rectangle. </param>
+    /// <param name="imageSize">Screenshot size. </param>
+    /// <returns>The cropped rectangle; when there is no intersection, the width and height are 0. </returns>
     private static Rect Clamp(Rect rect, Size imageSize)
     {
         var left = Math.Clamp(rect.Left, 0, imageSize.Width);
@@ -137,7 +137,7 @@ public static class ReferenceRect
         return new Rect(left, top, Math.Max(0, right - left), Math.Max(0, bottom - top));
     }
 
-    /// <summary>把锚定方式拆分为水平与垂直方向。</summary>
+    /// <summary>Split the anchoring method into horizontal and vertical directions. </summary>
     private static (HorizontalAnchor horizontal, VerticalAnchor vertical) ResolveAnchor(
         SearchAnchorMode anchorMode, Rect anchorRect, Size referenceSize)
     {
@@ -153,8 +153,8 @@ public static class ReferenceRect
     }
 
     /// <summary>
-    /// Auto 模式模拟游戏 UI 的响应式布局：按参考框中心所在区域分别选择水平和垂直锚定，
-    /// 靠边元素跟随对应边缘，中部元素跟随画布中心。0.4/0.6 分界用于保留中部响应区域。
+    /// Auto mode simulates the responsive layout of the game UI: select horizontal and vertical anchoring according to the area where the center of the reference frame is located,
+    /// The edge elements follow the corresponding edges, and the middle elements follow the center of the canvas. The 0.4/0.6 divide is used to preserve the central response region.
     /// </summary>
     private static (HorizontalAnchor horizontal, VerticalAnchor vertical) ResolveAutoAnchor(Rect anchorRect, Size referenceSize)
     {

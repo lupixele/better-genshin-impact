@@ -3,7 +3,7 @@ using BetterGenshinImpact.Core.Recognition.OCR.Engine.data;
 namespace BetterGenshinImpact.Core.Recognition.OCR.Engine;
 
 /// <summary>
-///     ppocr的版本配置
+///     ppocr version configuration
 /// </summary>
 public readonly record struct OcrVersionConfig(
     string Name,
@@ -12,11 +12,11 @@ public readonly record struct OcrVersionConfig(
     OcrNormalizeImage NormalizeImage,
     OcrShape Shape)
 {
-    /// <summary>识别模型已验证兼容多行右侧补零；未声明时只合并等宽输入。</summary>
+    /// The <summary> recognition model has been verified to be compatible with multi-line right-side zero padding; only equal-width input will be merged when not declared. </summary>
     public bool AllowBatchPadding { get; init; }
 
-    // 参数来自 https://github.com/PaddlePaddle/PaddleOCR/tree/main/configs/det/PP-OCRv3
-    // PP-OCRv3、V4、V5 的参数与 V6 相同，随对应模型移入插件，插件自行定义
+    // Parameters from https://github.com/PaddlePaddle/PaddleOCR/tree/main/configs/det/PP-OCRv3
+    // The parameters of PP-OCRv3, V4, and V5 are the same as V6. The corresponding models are moved into the plug-in and the plug-in defines itself.
 
     public static OcrVersionConfig PpOcrV6 = new(
         "PP-OCRv6",

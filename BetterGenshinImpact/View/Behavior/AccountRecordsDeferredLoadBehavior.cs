@@ -6,20 +6,20 @@ using Microsoft.Xaml.Behaviors;
 
 namespace BetterGenshinImpact.View.Behavior;
 
-/// <summary>导航时先呈现已有视图，再在 UI 空闲时检查库存快照。</summary>
+/// <summary>Render existing views first when navigating, then check for inventory snapshots when the UI is idle. </summary>
 public sealed class AccountRecordsDeferredLoadBehavior : Behavior<FrameworkElement>
 {
-    /// <summary>页面检查与加载命令。</summary>
+    /// <summary>Page inspection and loading commands. </summary>
     public static readonly DependencyProperty CommandProperty = DependencyProperty.Register(
         nameof(Command), typeof(ICommand), typeof(AccountRecordsDeferredLoadBehavior));
 
-    /// <summary>交由页面 ViewModel 执行的加载命令。</summary>
+    /// <summary>The loading command executed by the page ViewModel. </summary>
     public ICommand? Command { get => (ICommand?)GetValue(CommandProperty); set => SetValue(CommandProperty, value); }
 
-    /// <summary>尚未开始的检查；切走时取消，避免过期的导航触发加载。</summary>
+    /// <summary>Check that has not yet started; cancel when switching to avoid expired navigation triggering loading. </summary>
     private DispatcherOperation? _pendingLoad;
 
-    /// <summary>监听页面加载和可见性，兼容缓存页面的再次显示。</summary>
+    /// <summary>Monitor page loading and visibility, compatible with re-display of cached pages. </summary>
     protected override void OnAttached()
     {
         base.OnAttached();
@@ -29,16 +29,16 @@ public sealed class AccountRecordsDeferredLoadBehavior : Behavior<FrameworkEleme
         ScheduleLoad();
     }
 
-    /// <summary>加载事件仅排队，不直接读取数据或更新绑定。</summary>
+    /// <summary>Load events are only queued and do not directly read data or update bindings. </summary>
     private void Loaded(object sender, RoutedEventArgs e) => ScheduleLoad();
 
-    /// <summary>离开页面时取消尚未开始的检查。</summary>
+    /// <summary>Cancel unstarted checks when leaving the page. </summary>
     private void Unloaded(object sender, RoutedEventArgs e) => CancelPendingLoad();
 
-    /// <summary>隐藏时取消检查，再次显示时重新排队。</summary>
+    /// <summary>Cancel the check when hidden and requeue when shown again. </summary>
     private void VisibilityChanged(object sender, DependencyPropertyChangedEventArgs e) => ScheduleLoad();
 
-    /// <summary>让已排队的布局、渲染和输入优先完成，再执行快照时间检查。</summary>
+    /// <summary> Let queued layout, rendering and input complete first before performing a snapshot time check. </summary>
     private void ScheduleLoad()
     {
         CancelPendingLoad();
@@ -51,14 +51,14 @@ public sealed class AccountRecordsDeferredLoadBehavior : Behavior<FrameworkEleme
         }));
     }
 
-    /// <summary>取消排队操作；已经开始的异步加载仍由 ViewModel 管理。</summary>
+    /// <summary>Cancel the queued operation; asynchronous loading that has already started is still managed by the ViewModel. </summary>
     private void CancelPendingLoad()
     {
         _pendingLoad?.Abort();
         _pendingLoad = null;
     }
 
-    /// <summary>释放排队操作和页面事件引用。</summary>
+    /// <summary>Release queued operations and page event references. </summary>
     protected override void OnDetaching()
     {
         CancelPendingLoad();

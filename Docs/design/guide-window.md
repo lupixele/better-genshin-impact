@@ -1,141 +1,141 @@
-# 悬浮小窗（攻略小窗）设计
+# Floating window (strategy window) design
 
-状态：实施中（第 2 版，2026-10-29）。首版代码已完成并通过编译和视图加载检查，待游戏内验证（第 15 节验收场景、17.3 实测项）。第 2 版的变更见 17.4。  
-相关文档：[基础设施统一（WebView2 见第 8 节）](infrastructure-foundation.md) · [遮罩窗口](mask-window.md) · [实时触发器](realtime-trigger.md) · [独立任务合同](task-contract.md) · [配置持久化](config-persistence.md) · [GameRuntime](game-runtime.md) · [实例能力边界](instance-capability-boundaries.md)  
-参考项目：[随引 GuideMate](https://github.com/vibub/GuideMate)（MIT 许可，Windows 攻略视频跟随工具）。本文参考它的交互和已经验证过的技术路线，不复用代码。
+Status: Implementing (2nd edition, 2026-10-29). The first version of the code has been completed and passed compilation and view loading checks, pending in-game verification (Section 15 Acceptance Scenario, 17.3 Actual Measurement Items). Changes from version 2 are listed in 17.4.
+Related documents: [Infrastructure Unification (WebView2 see Section 8)](infrastructure-foundation.md) · [Mask Window](mask-window.md) · [Real-time Trigger](realtime-trigger.md) · [Independent Task Contract](task-contract.md) · [Configuration Persistence](config-persistence.md) · [GameRuntime](game-runtime.md) · [Instance Capability Boundary](instance-capability-boundaries.md)
+Reference project: [GuideMate](https://github.com/vibub/GuideMate) (MIT license, Windows strategy video following tool). This article refers to its interaction and proven technical routes without reusing code.
 
-## 1. 目标
+## 1. Goal
 
-在 BetterGI 内提供一个独立置顶的网页小窗，让玩家在原神里边玩边看攻略视频（以 B 站为主）。大部分操作通过快捷键完成，不需要切换窗口，不抢游戏焦点，也不干扰 BetterGI 的自动化。
+An independent small window on the top of the webpage is provided in BetterGI, allowing players to watch strategy videos while playing in Genshin Impact (mainly at Station B). Most operations are completed through shortcut keys, without switching windows, grabbing game focus, or interfering with BetterGI's automation.
 
-| 术语 | 含义 |
+| Terminology | Meaning |
 | --- | --- |
-| 小窗 | 本功能的置顶网页窗口 `GuideWindow`，界面名称“悬浮小窗” |
-| 窗口栏 | 小窗顶部的自定义标题栏，高 24 DIP，只在鼠标悬停或交互模式时显示 |
-| 悬停交互 | 未开启鼠标穿透时的默认状态：鼠标在小窗上时显示窗口栏、不透明度 100%，可以直接点击网页 |
-| 鼠标穿透 | 小窗不接收鼠标，点击落到下方的游戏 |
-| 交互模式 | 临时用键盘鼠标完整操作网页的状态：取消穿透、允许小窗获得焦点；结束后恢复原状态，并把焦点还给游戏 |
-| 沉浸模式 | 触发 B 站网页全屏，小窗里只剩视频画面 |
-| 播放桥 | 注入页面的脚本（`guide-bridge.js`）与宿主侧的 `GuidePlayerBridge`，负责上报播放状态、执行播放命令 |
-| 字幕浮窗 | 独立的透明置顶窗口，显示当前视频的字幕 |
-| 视频记录 | 按视频标识保存的观看位置、时长和倍速 |
-| 游戏窗口 | 当前 `GameRuntime` 绑定的原神窗口。截图器未启动时没有游戏窗口 |
+| Small window | The top web page window of this function `GuideWindow`, the interface name is "floating small window" |
+| Window Bar | Custom title bar at the top of the small window, 24 DIP high, only displayed on mouseover or interactive mode |
+| Hover interaction | The default state when mouse penetration is not enabled: the window bar is displayed when the mouse is on the small window, the opacity is 100%, and the web page can be clicked directly |
+| Mouse penetration | The small window does not accept the mouse, click on the game below |
+| Interactive mode | The state of temporarily using the keyboard and mouse to fully operate the web page: cancel the penetration, allow the small window to gain focus; restore the original state after the end, and return the focus to the game |
+| Immersive mode | Trigger the full screen of the B station web page, leaving only the video screen in the small window |
+| Playback Bridge | The script (`guide-bridge.js`) injected into the page and the `GuidePlayerBridge` on the host side are responsible for reporting the playback status and executing playback commands |
+| Subtitle floating window | An independent transparent top window that displays the subtitles of the current video |
+| Video records | Viewing position, duration and speed saved by video identification |
+| Game Window | The Genshin Impact window currently bound to `GameRuntime`. No game window when screenshotter is not launched |
 
-## 2. 范围
+## 2. Scope
 
-需求与设计章节对照：
+Comparison of requirements and design chapters:
 
-| 需求 | 设计位置 |
+| Requirements | Design Location |
 | --- | --- |
-| 一.1 悬浮小窗 | 6.1、6.2 |
-| 一.2 网页浏览、B 站适配 | 6.3、第 7 节 |
-| 一.3 播放、暂停、快进快退、倍速、音量、切集 | 第 7、8 节 |
-| 一.4 拖动、缩放、透明度、始终置顶 | 6.3、6.4 |
-| 一.5 鼠标穿透 | 6.1、6.5 |
-| 一.6 交互模式 | 6.1 |
-| 一.7 不抢游戏焦点 | 6.5 |
-| 一.8 快捷键控制 | 第 8 节 |
-| 一.9 临时加速 | 8.3 |
-| 一.10 沉浸模式 | 6.6、7.3 |
-| 未穿透时：悬停显示窗口栏、不透明度 100%；离开后隐藏窗口栏、恢复设置的不透明度 | 6.2、6.3 |
-| 二.1 自动显示隐藏 | 9.1 |
-| 二.2 记住窗口状态 | 6.4、12.2 |
-| 二.3 视频进度记忆 | 第 10 节 |
-| 二.4 收藏 | 第 10 节、6.3 |
-| 二.5 复制 B 站链接后快捷打开 | 9.4 |
-| 二.6 自动隐藏控制栏 | 6.2 |
-| 二.7 智能透明 | 5.6 |
-| 二.8 多显示器、跟随游戏窗口 | 6.4 |
-| 三 遮罩地图联动 | 9.3 |
-| 三 任务状态联动 | 9.2 |
-| 三 独立字幕 | 第 11 节 |
-| 四 统一设置入口；小窗窗口栏上的设置、收藏入口 | 第 12 节、6.3 |
-| 第二个独立 WebView2，纳入现有 WebView2 管理 | 5.2 |
+| 1.1 Floating small window | 6.1, 6.2 |
+| 1.2 Web browsing, B station adaptation | 6.3, Section 7 |
+| 1.3 Play, pause, fast forward and rewind, double speed, volume, cut set | Section 7, 8 |
+| 1.4 Drag, zoom, transparency, always on top | 6.3, 6.4 |
+| 1.5 Mouse Penetration | 6.1, 6.5 |
+| 1.6 Interaction Mode | 6.1 |
+| 1.7 Don’t steal the focus of the game | 6.5 |
+| 1.8 Shortcut Key Control | Section 8 |
+| 1.9 Temporary acceleration | 8.3 |
+| 1.10 Immersion Mode | 6.6, 7.3 |
+| When not penetrated: hover to display the window bar, opacity 100%; hide the window bar after leaving, restore the set opacity | 6.2, 6.3 |
+| 2.1 Automatic display and hiding | 9.1 |
+| 2.2 Remember window status | 6.4, 12.2 |
+| 2.3 Video Progress Memory | Section 10 |
+| 2.4 Collection | Section 10, 6.3 |
+| 2.5 Copy the B site link and open it quickly | 9.4 |
+| 2.6 Automatically hide the control bar | 6.2 |
+| 2.7 Intelligent Transparency | 5.6 |
+| 2.8 Multiple monitors, following game windows | 6.4 |
+| Three mask map linkage | 9.3 |
+| Three Task Status Linkage | 9.2 |
+| Three independent subtitles | Section 11 |
+| Four unified setting entrance; setting and collection entrance on the small window window bar | Section 12, 6.3 |
+| Second independent WebView2, integrated into existing WebView2 management | 5.2 |
 
-不包含：
+Does not include:
 
-- 导航辅助（用 SIFT 匹配小地图位置）。按需求本期不设计、不实现。
-- 参考项目中的本地视频播放、导入字幕文件、B 站弹幕搬到桌面、鼠标 X 光透明孔、攻略画面箭头识别、Chrome 登录同步。
-- 多标签页、下载视频、绕过网站的登录和会员限制。
-- 云原神网页版实例、桌面分身等子实例中使用（Q3）。
-- 游戏独占全屏时显示。与现有遮罩相同，置顶窗口无法盖在独占全屏画面上。
+- Navigation aid (matching minimap locations with SIFT). According to the demand, it will not be designed or implemented in this period.
+- In the reference project, local video playback, subtitle file import, B station barrage moved to the desktop, mouse X-ray transparent hole, strategy screen arrow recognition, Chrome login synchronization.
+- Multiple tabs, download videos, bypass website login and membership restrictions.
+- Used in Yuanyuanshen web version instance, desktop clone and other sub-instances (Q3).
+- Displayed when the game is exclusive to full screen. As with existing overlays, pinned windows cannot be placed over an exclusive full-screen frame.
 
-## 3. 参考项目对照
+## 3. Reference project comparison
 
-随引与本需求高度重合。逐项对照如下：
+The accompanying quote is highly coincident with this requirement. The item-by-item comparison is as follows:
 
-| 随引的做法 | 本设计 | 原因 |
+| How to quote | This design | Reasons |
 | --- | --- | --- |
-| 用 `WebView2CompositionControl` 承载网页，WPF 元素可以叠在网页上 | 采用（5.1） | 窗口栏叠加、整窗透明度、悬停检测都依赖它 |
-| 默认热键为 `Ctrl+Alt+…` 组合 | 四项常用操作默认使用方向键的键鼠监听，其余不绑定（8.1） | 与游戏内边看攻略边控制播放的操作习惯一致 |
-| 按住临时倍速，可与一个普通操作共用一个键，按 400 ms 区分长短按 | 独立的按住键，复用现有的“按住”快捷键（8.3） | 现有键鼠监听已有按下、松开事件；长短按共用会增加状态和误触，首版不做 |
-| 支持鼠标侧键 | 沿用现有快捷键对侧键的支持 | 已有 |
-| 固定的紧急恢复键，不能删除 | 不采用快捷键，保留托盘菜单和设置页按钮两条路径（6.1） | 托盘和设置页均可在鼠标穿透时恢复小窗 |
-| 沉浸模式用自己的 CSS 把视频铺满 | B 站直接触发网页全屏，其他网站回退为 CSS 聚焦（6.6） | 需求指定使用 B 站网页全屏，播放器控件和弹幕行为与网站保持一致 |
-| 从收藏或历史打开时恢复进度，直接打开网页时沿用网站自己的进度 | 采用（10.3） | 避免和 B 站的“上次看到”互相覆盖 |
-| 自动开启中文字幕，字幕同步到独立浮窗 | 采用（第 11 节） | 对应“独立字幕” |
-| 底边 3 DIP 进度线；热键操作后短暂提示 | 采用（6.7） | 窗口栏隐藏时仍能看到进度，热键操作有反馈 |
-| 自定义拖动，拖到屏幕边缘不触发 Windows 贴靠 | 采用：关闭系统缩放框，自定义八向缩放（6.4） | 同左 |
-| 沉浸时按视频比例缩放 | 采用（6.4） | 避免黑边 |
-| 小窗不出现在 Alt+Tab 中 | 采用（`WS_EX_TOOLWINDOW`） | 不干扰切换窗口 |
-| 字幕中出现战斗词时自动暂停或淡化 | 不采用，改为按鼠标指针的智能透明（5.6） | 原神只在需要点击界面时显示指针，按指针淡化不需要识图，比字幕关键词可靠 |
-| 独立资料目录、更新器、托盘 | 不适用；托盘复用 BetterGI 的 | 小窗是 BetterGI 的一项功能 |
+| Use `WebView2CompositionControl` to host web pages, WPF elements can be stacked on web pages | Adopt (5.1) | Window bar overlay, full window transparency, and hover detection all rely on it |
+| The default hotkey is the `Ctrl+Alt+…` combination | Four common operations use the keyboard and mouse monitoring of the direction keys by default, and the rest are not bound (8.1) | Consistent with the in-game operating habit of watching the guide while controlling the playback |
+| Press and hold temporary double speed, you can share a key with a normal operation, press 400 ms to distinguish between long and short presses | Press and hold keys independently, reuse the existing "press and hold" shortcut keys (8.3) | The existing keyboard and mouse monitor existing press and release events; sharing long and short presses will increase states and accidental touches, which is not done in the first version |
+| Support mouse side keys | Use existing shortcut keys to support side keys | Already |
+| Fixed emergency recovery key that cannot be deleted | No shortcut keys are used, and the two paths of the tray menu and the settings page button are retained (6.1) | Both the tray and the settings page can restore the small window when the mouse penetrates |
+| Immersive mode uses its own CSS to fill the video | Station B directly triggers the full screen of the web page, and other websites fall back to CSS focus (6.6) | It is required to specify the full screen of the web page of Station B, and the player controls and barrage behavior are consistent with the website |
+| Restore progress when opening from favorites or history, and use the website's own progress when opening a web page directly | Adopted (10.3) | Avoid overwriting each other with the "last seen" of station B |
+| Automatically turn on Chinese subtitles, and synchronize subtitles to independent floating windows | Adopt (Section 11) | Correspond to "independent subtitles" |
+| Bottom 3 DIP progress line; short prompt after hotkey operation | Adopted (6.7) | Progress can still be seen when the window bar is hidden, and there is feedback for hotkey operations |
+| Customized dragging, dragging to the edge of the screen does not trigger Windows snapping | Adopt: turn off the system zoom box, customize eight-way zoom (6.4) | Same as left |
+| Scale to video ratio while immersed | Adopt (6.4) | Avoid black borders |
+| Small windows do not appear in Alt+Tab | Use (`WS_EX_TOOLWINDOW`) | Do not interfere with switching windows |
+| Automatically pause or fade when battle words appear in subtitles | Not used, switch to smart transparency by pressing the mouse pointer (5.6) | Genshin Impact only displays the pointer when you need to click on the interface, and fading by the pointer does not require image recognition, which is more reliable than subtitle keywords |
+| Independent data directory, updater, tray | Not applicable; tray reuse BetterGI's | Small window is a feature of BetterGI |
 
-## 4. 现状：可以复用的部分
+## 4. Current situation: reusable parts
 
-| 能力 | 现有实现 | 小窗的用法 |
+| Capabilities | Existing implementations | Usage of small windows |
 | --- | --- | --- |
-| WebView2 统一管理 | `WebViewEnvironments`、`WebViewProfiles`、`WebViewSetup.InitializeAsync`；`WebViewEnvironmentProvider.GetAreas` 按 Profile 自动登记存储区域 | 新增环境和 Profile，存储空间窗口自动出现对应条目（5.2） |
-| 快捷键 | `HotKeyConfig` 每项是“快捷键 + 类型”两个字符串；`HotKeySettingModel` 统一注册并检查跨类型冲突。全局热键（`RegisterHotKey`）支持组合键，但没有松开事件；键鼠监听只支持单键和鼠标侧键，`isHold` 时有按下、松开事件（一键战斗宏即如此）。`HotKeyPageViewModel` 是单例，首页构造时注册全部热键 | 新增“悬浮小窗”分组（第 8 节） |
-| 聊天时屏蔽热键 | `ChatUiHotkeyGuard`：游戏聊天框打开时屏蔽全局热键 | 自动生效 |
-| 游戏窗口 | `GameRuntimeService.Started/Stopped/Current`；`IGameWindow.IsForeground/IsMinimized/ViewportChanged`。前台和最小化没有事件，只在调度器 Tick 中轮询 | 小窗自己监听系统前台与最小化事件（5.4） |
-| 遮罩宿主 | `IMaskWindowHost.StateChanged`；游戏回到前台或移动时会 `BringWindowToTop` 遮罩 | 遮罩置顶后，小窗重新置顶一次（6.5） |
-| 置顶穿透窗口 | `HtmlMaskWindow`（`AllowsTransparency` + WebView2）；`MusicGuidedWindow`（`WS_EX_TRANSPARENT \| WS_EX_LAYERED \| WS_EX_TOOLWINDOW \| WS_EX_NOACTIVATE`）；`WindowClickThroughBehavior` | 参考与复用 |
-| 窗口位置 | `WindowResizeBehavior`：按物理像素保存，用 `SetWindowPos(SWP_NOACTIVATE)` 恢复，`EnsureVisiblePosition` 夹回可见工作区 | 复用位置修正规则 |
-| DPI | 进程级 Per-Monitor 感知，窗口调用 `InitializeDpiAwareness()`；`DpiHelper.GetScale(hwnd)` | 小窗和字幕浮窗不调用 `InitializeDpiAwareness()`：位置和尺寸按物理像素保存、用 `SetWindowPos` 设置，界面单位换算取窗口的 `TransformToDevice.M11`（6.4） |
-| 任务模式 | `TaskRunner.Init/End` 和 Pulonia 协调器都调用 `TaskTriggerDispatcher.BeginTask/EndTask`，但没有事件 | 增加事件（9.2） |
-| 地图点位详情 | `MaskMapPointInfoPopupViewModel.UrlList` 与 `OpenUrl`（用系统浏览器打开） | 增加“小窗播放”（9.3） |
-| 剪贴板 | `MainWindowViewModel.OnActivated`：主窗口激活时读取剪贴板，交给脚本导入和兑换码 | 增加第三个处理器（9.4） |
-| 用户数据 | `User/` 由业务模块管理；`AtomicFile.WriteAllText` 原子写入；`MusicStateStore` 是按目录存储的参考 | 收藏、历史放在 `User/GuideWindow/`（10.2） |
-| 配置 | `AllConfig` 的子配置自动订阅变更，500 ms 防抖保存，每次全量序列化 | 只放偏好和窗口几何，不放播放进度 |
-| 托盘菜单 | `MainWindow.xaml` 中的托盘 `ContextMenu`，部分项按 `IsPrimaryInstance` 显示 | 增加“悬浮小窗”子菜单 |
+| WebView2 unified management | `WebViewEnvironments`, `WebViewProfiles`, `WebViewSetup.InitializeAsync`; `WebViewEnvironmentProvider.GetAreas` Automatically register storage area according to Profile | Add environment and profile, and the corresponding entries will automatically appear in the storage space window (5.2) |
+| Shortcut keys | `HotKeyConfig` Each item is the two strings of "shortcut key + type"; `HotKeySettingModel` Register uniformly and check for cross-type conflicts. Global hotkeys (`RegisterHotKey`) support key combinations, but there is no release event; keyboard and mouse monitoring only supports single keys and side mouse buttons, and `isHold` sometimes has press and release events (this is the case for one-click combat macros). `HotKeyPageViewModel` is a singleton, all hotkeys are registered when constructing the homepage | Added "suspended small window" group (section 8) |
+| Block hotkeys during chat | `ChatUiHotkeyGuard`: Block global hotkeys when the game chat box is open | Automatically take effect |
+| Game Window | `GameRuntimeService.Started/Stopped/Current`; `IGameWindow.IsForeground/IsMinimized/ViewportChanged`. There are no events in the foreground and minimization, and they are only polled in the scheduler Tick | The small window itself monitors the system foreground and minimization events (5.4) |
+| Mask host | `IMaskWindowHost.StateChanged`; When the game returns to the foreground or moves, it will be `BringWindowToTop` mask | After the mask is pinned to the top, the small window will be pinned to the top again (6.5) |
+| Top penetration window | `HtmlMaskWindow` (`AllowsTransparency` + WebView2); `MusicGuidedWindow` (`WS_EX_TRANSPARENT \| WS_EX_LAYERED \| WS_EX_TOOLWINDOW \| WS_EX_NOACTIVATE`); `WindowClickThroughBehavior` | Reference and reuse |
+| Window position | `WindowResizeBehavior`: Save according to physical pixels, use `SetWindowPos(SWP_NOACTIVATE)` to restore, `EnsureVisiblePosition` to clip back to the visible work area | Reuse position correction rules |
+| DPI | Process-level Per-Monitor awareness, window calls `InitializeDpiAwareness()`; `DpiHelper.GetScale(hwnd)` | Small windows and subtitle floating windows do not call `InitializeDpiAwareness()`: The position and size are saved in physical pixels, set with `SetWindowPos`, and the interface unit is converted to the window’s `TransformToDevice.M11` (6.4) |
+| Task Mode | Both `TaskRunner.Init/End` and Pulonia Coordinator call `TaskTriggerDispatcher.BeginTask/EndTask`, but no events | Add events (9.2) |
+| Map point details | `MaskMapPointInfoPopupViewModel.UrlList` and `OpenUrl` (open with system browser) | Added "small window playback" (9.3) |
+| Clipboard | `MainWindowViewModel.OnActivated`: Read the clipboard when the main window is activated and give it to the script to import and redeem the code | Add a third processor (9.4) |
+| User data | `User/` is managed by the business module; `AtomicFile.WriteAllText` is written atomically; `MusicStateStore` is a reference stored by directory | Collections and history are placed in `User/GuideWindow/` (10.2) |
+| Configuration | Sub-configuration of `AllConfig` automatically subscribes to changes, 500 ms anti-shake saving, full serialization each time | Only preferences and window geometry are displayed, and playback progress is not displayed |
+| Tray menu | Tray `ContextMenu` in `MainWindow.xaml`, some items are displayed according to `IsPrimaryInstance` | Add "suspended small window" submenu |
 
-画中画（`PictureInPictureWindow`）是另一项功能：游戏在后台时显示游戏画面。它与小窗互不影响，界面上用“悬浮小窗”区分。
+Picture-in-picture (`PictureInPictureWindow`) is another feature: showing the game screen while the game is in the background. It does not affect each other with the small window, and is distinguished by the "suspended small window" on the interface.
 
-## 5. 方案选择
+## 5. Solution selection
 
-### 5.1 网页控件
+### 5.1 Web Control
 
-| 维度 | A. `WebView2CompositionControl`（采用） | B. 现有 `WebView2`（基于 HwndHost） |
+| Dimensions | A. `WebView2CompositionControl` (adopted) | B. Existing `WebView2` (based on HwndHost) |
 | --- | --- | --- |
-| 窗口栏叠在网页上方 | 可以，是普通 WPF 元素 | 不行（airspace 问题）。窗口栏只能放在网页区域外，或另开一个跟随的窗口 |
-| 整窗透明度 | `AllowsTransparency` + `Window.Opacity` | 需要 `WS_EX_LAYERED` + `SetLayeredWindowAttributes`，对浏览器进程的子窗口是否生效未验证 |
-| 悬停检测 | WPF 的 `MouseEnter/MouseLeave` | 网页区域收不到 WPF 鼠标事件，只能轮询光标 |
-| 帧率与占用 | 官方说明可能低于 HwndHost（内部用 GraphicsCapture 取帧） | 原生 |
-| DRM 视频 | 不能播放 | 可以 |
-| SDK | 需要从 1.0.2592.51 升级（实施时用 1.0.4258.31） | 不变 |
-| 参考项目 | 在相同场景中使用 | 无 |
+| The window bar overlaps the top of the web page | Yes, it is a normal WPF element | No (airspace problem). The window bar can only be placed outside the web page area, or another following window can be opened |
+| Whole window transparency | `AllowsTransparency` + `Window.Opacity` | Requires `WS_EX_LAYERED` + `SetLayeredWindowAttributes`, whether it takes effect on the child window of the browser process has not been verified |
+| Hover detection | WPF's `MouseEnter/MouseLeave` | The web page area cannot receive WPF mouse events and can only poll the cursor |
+| Frame rate and usage | Official description may be lower than HwndHost (GraphicsCapture is used internally to capture frames) | Native |
+| DRM video | cannot play | OK |
+| SDK | Requires upgrade from 1.0.2592.51 (implemented with 1.0.4258.31) | Unchanged |
+| Reference projects | Used in the same scenario | None |
 
-采用 A。B 站普通视频不使用 DRM。窗口栏叠加、悬停显示、整窗透明度在 A 中都是普通 WPF 能力，界面可以按 MVVM 写在一个窗口里。帧率和占用作为第 0 步技术验证的通过条件（17.3）。不达标时回退 B：窗口栏改为跟随小窗的独立窗口，透明度改用分层窗口属性。
+Use A. Bilibili’s ordinary videos do not use DRM. Window bar overlay, hover display, and full window transparency are all common WPF capabilities in A. The interface can be written in a window according to MVVM. Frame rate and occupancy serve as pass conditions for step 0 technical verification (17.3). Fall back to B when the standard is not met: the window bar is changed to an independent window following the small window, and the transparency is changed to use the layered window attribute.
 
-配套改动：
+Supporting changes:
 
-- `Microsoft.Web.WebView2` 升级到 1.0.4258.31（与参考项目相同的稳定版，不低于 1.0.2957.106）。运行时会自动更新，过旧时沿用现有的初始化失败提示。
-- BetterGI 的目标框架已经是 `net10.0-windows10.0.22621.0`，包含该控件依赖的 Windows SDK 投影，不需要再改。
-- `WebViewSetup.InitializeAsync` 的参数类型从 `WebView2` 改为两种控件都实现的 `IWebView2`，现有调用方不用改。
-- 升级后回归软件内网页、脚本 HTML 遮罩和云原神宿主窗口（后者直接使用 `CoreWebView2Controller`）。
+- `Microsoft.Web.WebView2` Upgrade to 1.0.4258.31 (same stable version as the reference project, no lower than 1.0.2957.106). It will be updated automatically during runtime, and the existing initialization failure prompt will be used when it is out of date.
+- The target framework of BetterGI is already `net10.0-windows10.0.22621.0`, including the Windows SDK projection that the control depends on, and does not need to be changed.
+- The parameter type of `WebViewSetup.InitializeAsync` is changed from `WebView2` to `IWebView2` implemented by both controls. Existing callers do not need to change.
+- After the upgrade, the web page, script HTML mask and Yuanyuanshen host window in the software will be returned (the latter uses `CoreWebView2Controller` directly).
 
-### 5.2 独立的 WebView2 环境
+### 5.2 Independent WebView2 environment
 
-| 维度 | A. 新增环境 `Guide`（采用） | B. 在 `App` 环境中新增 Profile |
+| Dimensions | A. Add environment `Guide` (adopted) | B. Add Profile in environment `App` |
 | --- | --- | --- |
-| 浏览器进程 | 独立，视频解码或崩溃不影响更新日志、脚本遮罩等页面 | 与 `App` 共用 |
-| 浏览器参数 | 可以设置本功能需要的常量参数 | 只能沿用 `App` 的空参数 |
-| 数据目录 | `Data/WebView2/Guide/` | `Data/WebView2/App/EBWebView/WV2Profile_guide` |
-| 占用 | 多一组浏览器进程，只在小窗打开时存在 | 更少 |
-| 纳入管理 | 自动登记为存储区域，与现有网页数据同组 | 同左 |
+| Browser process | Independent, video decoding or crash will not affect update log, script mask and other pages | Shared with `App` |
+| Browser parameters | You can set the constant parameters required by this function | Only empty parameters of `App` can be used |
+| Data Directory | `Data/WebView2/Guide/` | `Data/WebView2/App/EBWebView/WV2Profile_guide` |
+| Occupy | One more set of browser processes, which only exist when the small window is open | Less |
+| Included in management | Automatically registered as a storage area and grouped with existing web page data | Same as left |
 
-采用 A，对应需求中的“第二个独立的 WebView2”。定义如下：
+Use A, corresponding to the "second independent WebView2" in the requirement. The definition is as follows:
 
 ```csharp
 // WebViewEnvironmentDefinition.cs 的 WebViewEnvironments 中
@@ -157,70 +157,70 @@ public static readonly WebViewProfile Guide = new(WebViewEnvironments.Guide, Web
 };
 ```
 
-- 两项分别加入 `WebViewEnvironments.All` 和 `WebViewProfiles.All`。启动校验、每个进程只创建一次环境、创建日志、存储区域“悬浮小窗 · 网页缓存”（下次启动时清理、参与一键清理）都由现有机制完成，不需要新的存储区域提供者。
-- 浏览器参数是常量，满足“同一数据目录的所有进程参数一致”的约束。
-- 首版不提供“清除登录”。需要退出登录时在 B 站页面内操作（Q6）。
-- 初始化走 `WebViewSetup`：开发者工具只在 Debug 下开启、拒绝下载、渲染进程首次崩溃自动重新加载、再次崩溃时在小窗内显示说明和“重新加载”按钮。
+- Add `WebViewEnvironments.All` and `WebViewProfiles.All` to the two items respectively. Startup verification, each process only creates an environment once, creates logs, and the storage area "floating window · web cache" (cleaned at next startup, participates in one-click cleaning) are all completed by existing mechanisms, and no new storage area provider is required.
+- Browser parameters are constants and satisfy the constraint that "all process parameters in the same data directory are consistent".
+- "Clear Login" is not available in the first version. When you need to log out, do it in the B station page (Q6).
+- Initialization step `WebViewSetup`: Developer tools are only enabled under Debug, downloading is refused, the rendering process automatically reloads when it crashes for the first time, and instructions and a "reload" button are displayed in a small window when it crashes again.
 
-### 5.3 状态集中在一个协调服务
+### 5.3 Status centralized in a coordination service
 
-小窗的显示与输入状态受快捷键、窗口栏、游戏前台、任务、鼠标悬停等多方影响。所有输入都交给 `GuideWindowService`，由纯函数 `GuideWindowPresentation.Compute` 按固定优先级算出最终状态（6.2），窗口只负责呈现。这与遮罩宿主“业务只上报事实，由宿主决定”的做法一致，避免多处代码各自显示、隐藏小窗。
+The display and input status of the small window are affected by shortcut keys, window bar, game frontend, tasks, mouse hover, etc. All inputs are given to `GuideWindowService`, and the final state (6.2) is calculated by pure function `GuideWindowPresentation.Compute` according to a fixed priority. The window is only responsible for presentation. This is consistent with the practice of masking the host that "the business only reports facts and is decided by the host" to prevent multiple codes from displaying and hiding small windows.
 
-### 5.4 游戏窗口状态的来源
+### 5.4 Source of game window status
 
-| 方案 | 说明 | 结论 |
+| Plan | Description | Conclusion |
 | --- | --- | --- |
-| 订阅 `IMaskWindowHost.StateChanged` | 宿主在游戏最小化、前台为 BetterGI 时“保持不变”，语义与小窗需要的不同；只在截图器运行时有数据 | 不采用，只用它在遮罩置顶后重新置顶小窗 |
-| 在调度器 Tick 中增加事件 | 要改每 50 ms 运行一次的核心循环；暂停、推理测速期间 Tick 不上报 | 不采用 |
-| 小窗服务自己监听系统事件（采用） | `SetWinEventHook` 监听 `EVENT_SYSTEM_FOREGROUND`（全部进程）和游戏进程的 `EVENT_SYSTEM_MINIMIZESTART/END`；位置变化沿用 `IGameWindow.ViewportChanged` | 事件驱动，与 Tick 解耦 |
+| Subscribe `IMaskWindowHost.StateChanged` | The host "remains unchanged" when the game is minimized and BetterGI is in the foreground. The semantics are different from those required by the small window; it only has data when the screenshotter is running | Not used, only use it to re-top the small window after the mask is pinned |
+| Add events to the scheduler Tick | Change the core loop to run every 50 ms; Tick is not reported during pauses and inference speed tests | Not used |
+| The small window service monitors system events by itself (adopted) | `SetWinEventHook` monitors `EVENT_SYSTEM_FOREGROUND` (all processes) and `EVENT_SYSTEM_MINIMIZESTART/END` of the game process; location changes continue to use `IGameWindow.ViewportChanged` | Event-driven, decoupled from Tick |
 
-监听随 `GameRuntimeService.Started/Stopped` 挂接和解除，回调在界面线程。没有运行环境时（截图器未启动）不做自动显示隐藏和跟随，小窗按普通置顶窗口工作。云原神网页版运行环境不挂接。
+The listener is attached and released with `GameRuntimeService.Started/Stopped`, and the callback is in the interface thread. When there is no running environment (the screenshot maker is not started), automatic display, hiding and following will not be performed, and the small window will work as a normal top window. The running environment of Yuanyuanshen web version is not connected.
 
-### 5.5 按住临时加速
+### 5.5 Press and hold to temporarily accelerate
 
-| 方案 | 能否用组合键 | 实现 |
+| Solution | Can key combinations be used | Implementation |
 | --- | --- | --- |
-| A. 复用键鼠监听的“按住”快捷键（采用） | 不能，只能用单键或鼠标侧键 | 与一键战斗宏相同：`isHold: true`，使用 `OnKeyDownAction`、`OnKeyUpAction` |
-| B. 全局热键 + 轮询 `GetAsyncKeyState` 判断松开 | 能 | 需要扩展 `HotKeySettingModel`；前台游戏以管理员运行时 `GetAsyncKeyState` 可能失真 |
+| A. Reuse the "press and hold" shortcut key for keyboard and mouse monitoring (adopted) | No, only single button or mouse side button | Same as one-click combat macro: `isHold: true`, use `OnKeyDownAction`, `OnKeyUpAction` |
+| B. Global hotkey + polling `GetAsyncKeyState` Judgment to release | Can | Need to expand `HotKeySettingModel`; When the foreground game is run as administrator `GetAsyncKeyState` May be distorted |
 
-采用 A。键鼠监听不拦截按键，按键会同时发给游戏，所以推荐鼠标侧键或游戏中没用到的键。现有的“与原神键位冲突”提醒会自动生效。组合键支持见 Q5。
+Use A. Keyboard and mouse monitoring does not intercept keystrokes, and the keystrokes will be sent to the game at the same time, so it is recommended to use side mouse buttons or keys not used in the game. The existing "key conflict with Genshin Impact" reminder will automatically take effect. See Q5 for key combination support.
 
-### 5.6 智能透明
+### 5.6 Intelligent Transparency
 
-第 1 版提议的游戏界面场景触发器（`GameUiSceneTrigger`，按对话、大地图自动隐藏或淡化小窗）不采用：它要占用调度器的识别，规则也难以覆盖所有界面。改为只看鼠标指针：
+The game interface scene trigger proposed in version 1 (`GameUiSceneTrigger`, automatically hide or fade small windows according to dialogue and large map) is not adopted: it requires the recognition of the scheduler, and the rules are difficult to cover all interfaces. Change to just looking at the mouse pointer:
 
-- 只在鼠标穿透时生效。穿透时小窗收不到鼠标事件，由 `CursorInsideWindowBehavior` 每 80 ms 用 `GetCursorInfo` 检查指针。指针可见（`CURSOR_SHOWING`）且位于小窗上时，小窗淡化到“淡化后的不透明度”（默认 25%），露出下方的游戏按钮；指针离开或被游戏隐藏（战斗、跑图视角）时恢复。
-- 原神在需要点击界面（对话、地图、菜单）时才显示指针，所以这条规则自然覆盖了第 1 版想处理的场景，且不需要识图。
-- 设置页和 ⚙ 菜单都可以开关，默认开启。
-- 不采用参考项目的“字幕战斗词”方式。
+- Only takes effect when the mouse penetrates. When penetrating, the small window cannot receive mouse events, so the pointer is checked every 80 ms by `CursorInsideWindowBehavior` and `GetCursorInfo`. When the pointer is visible (`CURSOR_SHOWING`) and located on the small window, the small window fades to "faded opacity" (default 25%), revealing the game button below; it recovers when the pointer leaves or is hidden by the game (combat, running map perspective).
+- Genshin Impact only displays the pointer when you need to click on the interface (dialog, map, menu), so this rule naturally covers the scenarios that the first version wants to handle, and does not require image recognition.
+- Both the settings page and ⚙ menu can be turned on and off, and are enabled by default.
+- Not using the "subtitle battle word" approach of the reference project.
 
-### 5.7 收藏、历史与进度的存储
+### 5.7 Storage of collections, history and progress
 
-播放进度每 10 秒更新一次。放进 `AllConfig` 会让整份配置频繁全量序列化，并且多实例共用 `User/config.json`。因此 `GuideWindowConfig` 只放偏好和窗口几何；收藏和历史放在 `User/GuideWindow/` 下的独立 JSON 文件中，用 Newtonsoft 读写、`AtomicFile` 原子写入（10.2）。
+Playback progress is updated every 10 seconds. Putting `AllConfig` will cause the entire configuration to be fully serialized frequently and shared by multiple instances. `User/config.json`. Therefore `GuideWindowConfig` only puts preferences and window geometry; collections and history are placed in separate JSON files under `User/GuideWindow/`, read and written with Newtonsoft, and atomically written by `AtomicFile` (10.2).
 
-### 5.8 剪贴板
+### 5.8 Clipboard
 
-| 方式 | 采用 | 说明 |
+| Method | Adoption | Description |
 | --- | --- | --- |
-| 快捷键“用小窗打开剪贴板链接” | 否 | 通过托盘菜单、主窗口识别或窗口栏地址框打开 |
-| 主窗口激活时识别 | 是 | 沿用现有的剪贴板读取时机，只提示，不自动打开 |
-| 窗口栏地址框粘贴 | 是 | 普通浏览器的习惯 |
-| 系统剪贴板监听（`AddClipboardFormatListener`） | 否 | 会在后台读取用户的每一次复制，隐私顾虑大；上面的入口已覆盖常见场景 |
+| Shortcut key "Open clipboard link in small window" | No | Open via tray menu, main window recognition or window bar address box |
+| Recognize when the main window is activated | Yes | Use the existing clipboard reading timing, only prompt, not open automatically |
+| Paste the address box in the window bar | Yes | The habit of ordinary browsers |
+| System clipboard monitoring (`AddClipboardFormatListener`) | No | Every copy made by the user will be read in the background, which poses great privacy concerns; the above entry has covered common scenarios |
 
-## 6. 交互设计
+## 6. Interaction design
 
-原则：常用操作一键完成，有可配置快捷键的按钮在提示里写出对应快捷键；状态变化都有可见反馈；任何状态下都能用托盘或设置页恢复到可操作的小窗。
+Principle: Commonly used operations can be completed with one click. There are buttons with configurable shortcut keys and the corresponding shortcut keys are written in the prompts; status changes have visible feedback; in any state, the tray or settings page can be used to restore the small operable window.
 
-### 6.1 状态
+### 6.1 Status
 
-小窗的状态分四个维度，互相独立：
+The status of the small window is divided into four dimensions, which are independent of each other:
 
-| 维度 | 取值 | 改变方式 |
+| Dimension | Value | Change method |
 | --- | --- | --- |
-| 打开 | 关闭 / 打开 | 关闭会释放网页（停止播放、回收内存）；打开时恢复上次的页面 |
-| 显示 | 显示 / 隐藏 | 用户隐藏，或被游戏切后台、任务自动隐藏。隐藏不释放网页 |
-| 输入 | 悬停交互 / 鼠标穿透 / 交互模式 | 见下图 |
-| 形态 | 普通 / 沉浸 | 窗口栏按钮 |
+| Open | Close / Open | Closing will release the web page (stop playing, recycle memory); opening will restore the last page |
+| Show | Show/Hide | Hidden by the user, or automatically hidden by the game or tasks. Hide web pages without releasing them |
+| Input | Hover interaction / Mouse penetration / Interaction mode | See picture below |
+| Form | Normal / Immersive | Window Bar Buttons |
 
 ```mermaid
 stateDiagram-v2
@@ -236,31 +236,31 @@ stateDiagram-v2
     Interact --> Through: 结束（进入前是鼠标穿透）
 ```
 
-交互模式在满足任一条件时结束：再次点击窗口栏的交互按钮；点窗口栏的“完成”；地址框回车或 Esc；鼠标离开小窗超过 2 秒（可设置，0 表示不自动结束）；游戏窗口重新成为前台（用户点了游戏）。结束时，如果进入前游戏在前台，就把焦点还给游戏（`SystemControl.FocusWindow`）。
+The interactive mode ends when any condition is met: click the interaction button on the window bar again; click "Finish" on the window bar; press Enter or Esc in the address box; the mouse leaves the small window for more than 2 seconds (can be set, 0 means not to end automatically); the game window returns to the foreground (the user clicks on the game). At the end, if the game was in the foreground before entering, return the focus to the game (`SystemControl.FocusWindow`).
 
-紧急恢复：显示小窗，退出交互模式和沉浸模式，关闭鼠标穿透，不透明度恢复 100%，把小窗移回可见工作区并重新置顶。入口有两处：托盘菜单“悬浮小窗 → 恢复小窗”、设置页顶部的“恢复小窗”按钮。开启鼠标穿透后仍可从这两处恢复操作。
+Emergency recovery: display the small window, exit interactive mode and immersive mode, turn off mouse penetration, restore opacity to 100%, move the small window back to the visible workspace and put it on top again. There are two entrances: the tray menu "Suspended Window → Restore Window" and the "Restore Window" button at the top of the settings page. After turning on mouse penetration, you can still resume operations from these two places.
 
-### 6.2 显示规则
+### 6.2 Display rules
 
-`GuideWindowPresentation.Compute` 从上到下判断，命中一行即用该行的结果：
+`GuideWindowPresentation.Compute` Judge from top to bottom. If a row is hit, the result of that row will be used:
 
-| 优先级 | 条件 | 显示 | 鼠标穿透 | 可获得焦点 | 不透明度 | 窗口栏 |
+| Priority | Conditions | Display | Mouse Penetration | Focusable | Opacity | Window Bars |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 用户隐藏；任务运行中且用户未临时显示（9.2）；游戏最小化或切到后台（9.1） | 否 | — | — | — | — |
-| 2 | 交互模式 | 是 | 否 | 是 | 100% | 显示 |
-| 3 | 任务运行中被用户临时显示 | 是 | 是 | 否 | 设置值 | 隐藏 |
-| 4 | 开启了鼠标穿透 | 是 | 是 | 否 | 设置值；智能透明开启且可见指针在小窗上时为 min(设置值, 淡化值)（5.6） | 隐藏 |
-| 5 | 鼠标悬停在小窗上 | 是 | 否 | 否 | 100% | 显示；鼠标静止 2.5 秒后隐藏，移动时重新显示 |
-| 6 | 其他 | 是 | 否 | 否 | 设置值 | 隐藏 |
+| 1 | The user is hidden; the task is running and the user is not temporarily displayed (9.2); the game is minimized or switched to the background (9.1) | No | — | — | — | — |
+| 2 | Interactive Mode | Yes | No | Yes | 100% | Show |
+| 3 | Temporarily displayed by the user while the task is running | Yes | Yes | No | Set value | Hide |
+| 4 | Mouse penetration is turned on | Yes | Yes | No | Setting value; when smart transparency is turned on and the visible pointer is on the small window, it is min(setting value, fade value) (5.6) | Hide |
+| 5 | Hover the mouse over the small window | Yes | No | No | 100% | Display; hide after the mouse is stationary for 2.5 seconds, and redisplay when moving |
+| 6 | Other | Yes | No | No | Set value | Hide |
 
-- 不透明度设置值范围 20%–100%，默认 85%，步长 10%。下限 20%，避免窗口几乎看不见却仍挡住点击。
-- 悬停时，进入 120 ms 后才显示窗口栏，避免鼠标划过时闪烁；离开 600 ms 后隐藏。窗口栏上的菜单展开期间保持显示。
-- 第 1 行中“用户隐藏”以外的原因统称“自动隐藏”，原因消失后自动恢复显示；用户隐藏只能由用户恢复。
-- 任务运行中，用户主动按显示快捷键可以临时显示小窗，但强制鼠标穿透，避免挡住任务的点击。
+- Opacity setting value range is 20%–100%, default is 85%, step size is 10%. The lower limit is 20%, to prevent the window from being almost invisible but still blocking clicks.
+- When hovering, the window bar will be displayed after 120 ms to avoid flickering when the mouse moves over it; it will be hidden after 600 ms of leaving. The menu on the window bar remains displayed during expansion.
+- Reasons other than "user hiding" in line 1 are collectively referred to as "automatic hiding", and the display will be automatically restored after the reason disappears; user hiding can only be restored by the user.
+- While the task is running, the user can actively press the display shortcut key to temporarily display the small window, but force the mouse to penetrate it to avoid blocking the click of the task.
 
-### 6.3 窗口栏
+### 6.3 Window bar
 
-窗口栏叠在网页顶部，高 28 DIP，图标 15 px，按钮 26×24 DIP，字号 12。背景用主题的应用背景色（94% 不透明），跟随 BetterGI 的深浅主题。
+The window bar stacks on top of the web page, with a height of 28 DIP, an icon of 15 px, a button of 26×24 DIP, and a font size of 12. The background uses the theme's applied background color (94% opaque), following BetterGI's light and dark theme.
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────┐
@@ -268,22 +268,22 @@ stateDiagram-v2
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
-| 区 | 元素 | 说明 |
+| Area | Element | Description |
 | --- | --- | --- |
-| 拖动与标题 | ⠿、标题、▾ | 按住 ⠿ 或空白处拖动小窗。标题显示网页标题（去掉“_哔哩哔哩_bilibili”后缀），分 P 视频附“P3”。点击标题变成地址框，可输入网址、BV 号或搜索词（不是网址时按 B 站搜索），回车打开、Esc 取消；在标题上按下后移动超过 4 像素视为拖动。▾ 菜单：粘贴并打开、复制当前链接、在浏览器中打开 |
-| 网页 | ◀、⟳ | 后退、刷新 |
-| 播放 | ⏯、倍速、🔊、CC、⛶ | 播放暂停；倍速点击弹出 0.5x–3x 列表，在其上滚动鼠标逐级调整；🔊 点击静音，滚动鼠标调音量；CC 开关字幕浮窗；⛶ 沉浸模式 |
-| 收藏 | ★、☰ | ★ 收藏或取消收藏当前视频（实心表示已收藏）；☰ 菜单列出最近 10 条收藏、最近 10 条观看记录（带进度）和“管理收藏…” |
-| 窗口 | ⌨、◎、⚙、⋯ | ⌨ 交互模式（进入后显示为 ✓）；◎ 鼠标穿透；⚙ 设置菜单（含始终置顶）；⋯ 只在有按钮被收起时出现，列出被收起的按钮 |
-| 关闭 | —、✕ | — 隐藏（保留网页）；✕ 关闭（释放网页） |
+| Dragging and title | ⠿, title, ▾ | Press and hold ⠿ or drag the small window in the blank space. The title shows the title of the web page (remove the "_bilibili_bilibili" suffix), and the sub-P video is appended with "P3". Click the title to turn it into an address box. You can enter the URL, BV number or search term (if it is not a URL, press B site to search), press Enter to open, Esc to cancel; after pressing on the title, moving more than 4 pixels is regarded as dragging. ▾ Menu: Paste and Open, Copy Current Link, Open in Browser |
+| Web page | ◀, ⟳ | Back, refresh |
+| Play | ⏯, double speed, 🔊, CC, ⛶ | Pause play; click double speed to pop up the 0.5x–3x list, scroll the mouse over it to adjust step by step; 🔊 click mute, scroll the mouse to adjust the volume; CC switches the subtitle floating window; ⛶ Immersion mode |
+| Favorites | ★, ☰ | ★ Favorite or unfavorite the current video (solid means already collected); ☰ menu lists the last 10 collections, the last 10 viewing records (with progress) and "Manage collections..." |
+| Window | ⌨, ◎, ⚙, ⋯ | ⌨ interactive mode (displayed as ✓ after entering); ◎ mouse penetration; ⚙ settings menu (including always on top); ⋯ only appears when a button is retracted, and lists the retracted buttons |
+| Close | —, ✕ | — Hide (keep the web page); ✕ Close (release the web page) |
 
-- 有可配置快捷键的按钮在提示中写出对应快捷键，例如“鼠标穿透（Ctrl+Alt+P）”；没绑定时不写。
-- 在窗口栏空白处滚动鼠标调整不透明度。
-- 宽度不够时按优先级把按钮收进 ⋯ 菜单，每一档都给标题留出至少约 60 DIP：小于 640 收“网页”区，小于 560 收 ⌨ ◎，小于 500 收“收藏”区，小于 430 收倍速、🔊、CC、⛶。⏯、⚙、⋯、—、✕ 始终保留，最小宽度 320 DIP 时也能放下。默认宽度 480 DIP 时显示播放区全部按钮。
-- 编辑地址时收起标题以外的全部按钮，地址框占满整条窗口栏。
-- “始终置顶”不放在窗口栏上（很少切换），在 ⚙ 菜单中。
+- For buttons with configurable shortcut keys, write the corresponding shortcut key in the prompt, such as "Mouse Penetration (Ctrl+Alt+P)"; do not write it when it is not bound.
+- Scroll the mouse in the empty space of the window bar to adjust the opacity.
+- When the width is not enough, press the priority to include the button in the ⋯ menu, and leave at least about 60 DIP for the title in each level: less than 640 will be included in the "web page" area, less than 560 will be included in ⌨ ◎, less than 500 will be included in the "favorite" area, less than 430 will be included in double speed, 🔊, CC, ⛶. ⏯, ⚙, ⋯, —, ✕ are always retained and can be dropped down to a minimum width of 320 DIP. When the default width is 480 DIP, all buttons in the playback area are displayed.
+- When editing an address, hide all buttons except the title, and the address box occupies the entire window bar.
+- "Always on top" is not placed on the window bar (rarely toggled), but in the ⚙ menu.
 
-⚙ 设置菜单（快速设置，不需要打开主界面）：
+⚙ Settings menu (quick setting, no need to open the main interface):
 
 ```text
 不透明度        [────●────] 85%
@@ -300,81 +300,81 @@ stateDiagram-v2
 全部设置…       打开 BetterGI 主界面的“悬浮小窗”页
 ```
 
-### 6.4 拖动、缩放与位置
+### 6.4 Drag, zoom and position
 
-- 窗口设置为 `WindowStyle=None`、`ResizeMode=NoResize`、`AllowsTransparency=True`。没有系统缩放框，拖到屏幕边缘不会触发 Windows 贴靠和分屏。
-- 拖动：在窗口栏的 ⠿ 或空白处按住，调用 `DragMove`。
-- 缩放：四边 6 DIP、四角 12 DIP 的透明缩放区，只在悬停或交互模式下可用。默认 480×270 DIP，最小 320×180 DIP。沉浸模式下按视频宽高比缩放（比例来自播放桥上报的 `videoWidth`、`videoHeight`，没有时用 16:9）。
-- 默认位置模式为自由放置，首次打开时位于主显示器工作区右上角，边距 16 DIP。
+- Window settings are `WindowStyle=None`, `ResizeMode=NoResize`, `AllowsTransparency=True`. Without the system zoom box, dragging to the edge of the screen will not trigger Windows snapping and split screen.
+- Drag: Press and hold on ⠿ or an empty space in the window bar to invoke `DragMove`.
+- Zoom: Transparent zoom area of ​​6 DIP on the sides and 12 DIP on the corners, only available in hover or interactive mode. Default 480×270 DIP, minimum 320×180 DIP. Scale according to the video aspect ratio in immersive mode (the ratio comes from `videoWidth`, `videoHeight` reported by the playback bridge, if not, use 16:9).
+- The default position mode is Free Placement, in the upper right corner of the main monitor workspace when first opened, with a margin of 16 DIP.
 
-位置模式：
+Location mode:
 
-| 模式 | 保存的内容 | 游戏窗口移动或缩放时 |
+| Mode | Saved content | When the game window is moved or zoomed |
 | --- | --- | --- |
-| 跟随游戏（默认） | 停靠角（拖动结束时取离小窗最近的游戏客户区角）和相对这个角的偏移，单位为物理像素 | 按停靠角和偏移重新计算；游戏窗口变小放不下时，夹在游戏客户区内 |
-| 自由 | 屏幕绝对位置，单位为物理像素 | 不动 |
+| Follow the game (default) | The docking angle (take the corner of the game client area closest to the small window at the end of dragging) and the offset relative to this corner, in physical pixels | Recalculate based on the docking angle and offset; when the game window becomes too small to fit, it will be sandwiched in the game client area |
+| Free | Absolute position on the screen in physical pixels | Not moving |
 
-- 两种模式都保存尺寸，单位也是物理像素（未保存时按所在显示器的 DPI 换算默认值）。位置和尺寸用 `SetWindowPos(SWP_NOACTIVATE | SWP_NOZORDER)` 按物理像素应用，与 `WindowResizeBehavior` 一致，避开混合 DPI 下 DIP 换算的问题。缩放时按光标的物理像素位移计算新矩形。
-- 恢复时沿用 `EnsureVisiblePosition` 的规则：窗口栏区域至少有 120×24 像素落在某个工作区内，否则夹到最近的工作区。拔掉显示器后小窗不会跑到屏幕外。
-- 多显示器：自由模式下可以拖到任意显示器，也可以用 ⚙ → “移到显示器”。小窗与游戏不在同一显示器时，默认不随游戏切后台而隐藏（9.1）。
-- 拖动、缩放结束时保存一次，过程中不保存。
+- Both modes save dimensions, and the unit is also physical pixels (if not saved, the default value is converted according to the DPI of the monitor). The position and size are applied according to physical pixels with `SetWindowPos(SWP_NOACTIVATE | SWP_NOZORDER)`, which is consistent with `WindowResizeBehavior` and avoids the problem of DIP conversion under mixed DPI. The new rectangle is calculated based on the physical pixel displacement of the cursor when zooming.
+- The `EnsureVisiblePosition` rule is followed when restoring: at least 120×24 pixels of the window bar area fall within a certain workspace, otherwise it will be clipped to the nearest workspace. The small window will not go out of the screen after unplugging the monitor.
+- Multiple monitors: You can drag to any monitor in free mode, or use ⚙ → "Move to monitor". When the small window is not on the same monitor as the game, it will not be hidden by default when the game is switched to the background (9.1).
+- Save once at the end of dragging and zooming, but not during the process.
 
-### 6.5 不抢焦点
+### 6.5 Don’t steal the spotlight
 
-小窗被激活后，原神就失去前台：游戏不再接收键盘输入，BetterGI 的前台触发器也会停下。因此小窗默认不获得焦点：
+After the small window is activated, Genshin Impact loses the foreground: the game no longer receives keyboard input, and BetterGI's foreground triggers stop. Therefore, small windows do not receive focus by default:
 
-- `ShowActivated=false`，扩展样式加 `WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW`；显示用 `SW_SHOWNOACTIVATE`，移动和置顶都带 `SWP_NOACTIVATE`。
-- `WS_EX_NOACTIVATE` 只阻止激活，鼠标点击仍会送达小窗。悬停状态下可以直接点击播放器、拖动进度条，游戏保持前台。
-- 需要键盘输入时进入交互模式：移除 `WS_EX_NOACTIVATE` 并激活小窗；结束时恢复样式，把焦点还给游戏。点击网页中的输入框（B 站搜索框、评论框）时，播放桥上报 `editFocus`，自动进入交互模式。
-- 兜底：不在交互模式时，如果小窗意外成为前台（例如网页内部抢了焦点），鼠标松开后把焦点还给游戏。
-- 显示、隐藏、置顶、切换穿透、快捷键控制都不调用 `Activate`。
-- 在原神中需要按住 Alt（默认的“呼出鼠标”键）才能把鼠标移到小窗上。第一次打开小窗时用热键反馈提示这一点，只提示一次（`AltHintShown`）。
+- `ShowActivated=false`, add `WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW` for extended style; use `SW_SHOWNOACTIVATE` for display, and `SWP_NOACTIVATE` for both mobile and pinned styles.
+- `WS_EX_NOACTIVATE` only prevents activation, mouse clicks will still be delivered to the small window. You can directly click on the player and drag the progress bar while hovering, and the game will remain in the foreground.
+- Enter interactive mode when keyboard input is required: remove `WS_EX_NOACTIVATE` and activate the small window; restore the style when finished and return focus to the game. When you click on the input box (site B search box, comment box) on the web page, the playback bridge reports `editFocus` and automatically enters the interactive mode.
+- Backup: When not in interactive mode, if the small window accidentally becomes the foreground (for example, the focus is taken away from the web page), the focus will be returned to the game after the mouse is released.
+- Show, hide, stick to top, switch penetration, and shortcut key control are not called `Activate`.
+- In Genshin Impact, you need to hold down Alt (the default "mouse out" key) to move the mouse to a small window. Use hotkey feedback to prompt this when opening the small window for the first time, and only prompt once (`AltHintShown`).
 
-置顶：遮罩宿主在游戏回到前台或移动时会把遮罩 `BringWindowToTop`。小窗订阅 `IMaskWindowHost.StateChanged` 和游戏前台事件，之后用 `SetWindowPos(HWND_TOPMOST, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE)` 重新置顶，保证小窗在遮罩之上、字幕浮窗在小窗之上。关闭“始终置顶”后小窗是普通窗口，适合放在副屏。
+Sticky: The mask host will mask `BringWindowToTop` when the game returns to the foreground or moves. The small window subscribes to `IMaskWindowHost.StateChanged` and the game foreground event, and then uses `SetWindowPos(HWND_TOPMOST, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE)` to reposition it on top to ensure that the small window is above the mask and the subtitle floating window is above the small window. After turning off "Always on top", the small window becomes an ordinary window and is suitable for placement on the secondary screen.
 
-### 6.6 沉浸模式
+### 6.6 Immersion Mode
 
-- B 站：触发播放器的“网页全屏”，播放器铺满网页视口，网页其他内容和顶栏都被盖住；播放器控件按 B 站自己的规则，在鼠标静止后隐藏。小窗的窗口栏照常只在悬停时显示。
-- 其他网站：注入样式，把面积最大的可见视频固定铺满视口并隐藏其他元素；退出时移除样式。
-- 沉浸状态下在同一窗口内切换视频（B 站页内跳转、切集）后，自动重新进入网页全屏。
-- 沉浸状态会记住，下次打开视频时沿用（可在设置中关闭）。
+- Site B: Trigger the "web page full screen" of the player, the player fills the web page viewport, and other content of the web page and the top bar are covered; the player controls follow site B's own rules and are hidden after the mouse is stationary. The window bar for small windows is only shown on hover as usual.
+- Other websites: Inject a style to fix the largest visible video to fill the viewport and hide other elements; remove the style when exiting.
+- After switching videos in the same window in the immersive state (jumping within the B site page, cutting the collection), it will automatically re-enter the full-screen web page.
+- The immersion state will be remembered and used the next time you open the video (can be turned off in settings).
 
-### 6.7 热键反馈与进度线
+### 6.7 Hotkey feedback and progress line
 
-- 热键反馈：快捷键改变播放或窗口状态时，在小窗左上角显示 1.2 秒的提示，例如“快进 5 秒 · 12:35 / 20:10”“倍速 1.5x”“不透明度 85%”“鼠标穿透：开（Ctrl+Alt+P 关闭）”。小窗隐藏时不显示。
-- 底部进度线：窗口栏隐藏时，在小窗底边显示 3 DIP 高的进度线，已播放部分用主题强调色。只显示，不响应点击。直播或时长未知时不显示。可在设置中关闭。
+- Hotkey feedback: When shortcut keys change the playback or window status, a 1.2-second prompt is displayed in the upper left corner of the small window, such as "Fast forward 5 seconds · 12:35 / 20:10", "Double speed 1.5x", "Opacity 85%", "Mouse penetration: on (Ctrl+Alt+P off)". The small window is not displayed when it is hidden.
+- Bottom progress line: When the window bar is hidden, a 3 DIP high progress line is displayed at the bottom of the small window, and the played part uses the theme accent color. Only displays, does not respond to clicks. It will not be displayed when it is live broadcast or the duration is unknown. Can be turned off in settings.
 
-### 6.8 打开入口
+### 6.8 Open the entrance
 
-| 入口 | 行为 |
+| Entrance | Behavior |
 | --- | --- |
-| 快捷键“显示/隐藏小窗” | 未打开时打开，恢复上次的页面；没有上次页面时打开主页（默认 B 站首页） |
-| 设置页“打开小窗”按钮 | 同上 |
-| 托盘菜单“悬浮小窗” | 显示/隐藏、恢复小窗、打开剪贴板链接、设置 |
-| 地图点位详情的“小窗”按钮 | 在小窗中打开该视频（9.3） |
-| 托盘菜单“打开剪贴板链接”、主窗口激活时的提示 | 在小窗中打开剪贴板里的链接（9.4） |
-| 进入游戏 | 按设置自动打开（9.1） |
+| Shortcut key "Show/hide small window" | Open when it is not open and restore the last page; open the homepage when there is no last page (default is the homepage of station B) |
+| "Open small window" button on the settings page | Same as above |
+| Tray menu "floating small window" | Show/hide, restore small window, open clipboard link, settings |
+| "Small window" button for map point details | Open this video in a small window (9.3) |
+| Tray menu "Open Clipboard Link" and prompts when the main window is activated | Open a link in the clipboard in a small window (9.4) |
+| Enter the game | Automatically open according to settings (9.1) |
 
-## 7. 播放控制与 B 站适配
+## 7. Playback control adapted to station B
 
-### 7.1 播放桥
+### 7.1 Playback Bridge
 
-页面侧脚本通过 `AddScriptToExecuteOnDocumentCreatedAsync` 注入，分两部分：通用部分 `guide-bridge.js` 和站点适配 `guide-site-bilibili.js`，作为嵌入资源打包（与 `ys-input-inject.js` 相同）。B 站改版时只需改适配文件。
+The page-side script is injected through `AddScriptToExecuteOnDocumentCreatedAsync` and is divided into two parts: the general part `guide-bridge.js` and the site adaptation `guide-site-bilibili.js`, packaged as an embedded resource (same as `ys-input-inject.js`). When station B is revised, it only needs to change the adaptation file.
 
-消息协议为 JSON，宿主只接受下列类型：
+The message protocol is JSON, and the host only accepts the following types:
 
-| 方向 | 类型 | 内容 |
+| Direction | Type | Content |
 | --- | --- | --- |
-| 页面 → 宿主 | `state` | `href`、`title`、`site`、`videoKey`（10.1）、`hasVideo`、`paused`、`currentTime`、`duration`、`playbackRate`、`volume`、`videoWidth`、`videoHeight`、`immersive`、`episode`（`index`、`count`、`hasPrev`、`hasNext`）、`subtitleAvailable` |
-| 页面 → 宿主 | `subtitle` | 当前字幕文本（可以为空）、来源（`dom` 或 `track`） |
-| 页面 → 宿主 | `event` | `videoChanged`、`ended`、`playRejected`、`editFocus`、`editBlur` |
+| Page → Host | `state` | `href`, `title`, `site`, `videoKey` (10.1), `hasVideo`, `paused`, `currentTime`, `duration`, `playbackRate`, `volume` , `videoWidth`, `videoHeight`, `immersive`, `episode` (`index`, `count`, `hasPrev`, `hasNext`), `subtitleAvailable` |
+| Page → Host | `subtitle` | Current subtitle text (can be empty), source (`dom` or `track`) |
+| Page → Host | `event` | `videoChanged`, `ended`, `playRejected`, `editFocus`, `editBlur` |
 | 宿主 → 页面 | 命令 | `play`、`pause`、`toggle`、`seekBy`、`seekTo`、`setRate`、`setVolume`、`prevEpisode`、`nextEpisode`、`setImmersive`、`enableSubtitle`、`setPageSubtitleHidden`、`setDanmaku`、`suppressAutoplayOnce`；返回 `{ ok, reason }` |
 
-- 上报时机：媒体事件（`play`、`pause`、`ratechange`、`seeked`、`volumechange`、`loadedmetadata`、`ended`）立即上报，播放中每秒补报一次；合并后每秒最多 4 条。宿主在两次上报之间按倍速插值，用于进度线和热键反馈。
-- 命令由宿主调用 `window.__bgiGuide.exec(...)`，参数先做 JSON 序列化，不把任何字符串直接拼进脚本。
-- 首版只处理顶层文档（B 站播放器在顶层）。跨域 iframe 中的视频不控制，执行命令时返回“当前页面不支持该操作”。
-- 静音用 `CoreWebView2.IsMuted`，对整个网页生效，不依赖站点。
-- 页内跳转（`pushState`）同时由页面脚本和 `CoreWebView2.SourceChanged` 发现，之后清除字幕、结束临时加速、按 10.3 判断是否续播。
+- Reporting timing: Media events (`play`, `pause`, `ratechange`, `seeked`, `volumechange`, `loadedmetadata`, `ended`) are reported immediately, and are supplemented once every second during playback; after merging, the maximum number is 4 per second. The host interpolates at double speed between two reports for progress lines and hotkey feedback.
+- The command is called `window.__bgiGuide.exec(...)` by the host. The parameters are JSON serialized first, and no strings are directly spelled into the script.
+- The first version only processes top-level documents (site B player is at the top level). Videos in cross-domain iframes are not controlled, and "the current page does not support this operation" is returned when executing the command.
+- Use `CoreWebView2.IsMuted` to mute, which takes effect on the entire web page and does not depend on the site.
+- The intra-page jump (`pushState`) is discovered by both the page script and `CoreWebView2.SourceChanged`. Afterwards, the subtitles are cleared, the temporary acceleration is ended, and 10.3 is pressed to determine whether to continue broadcasting.
 
 ```mermaid
 sequenceDiagram
@@ -391,107 +391,107 @@ sequenceDiagram
     S-->>S: 热键反馈“快进 5 秒 · 12:35 / 20:10”
 ```
 
-### 7.2 通用控制
+### 7.2 General Control
 
-通用部分选择页面中显示面积最大的可见视频元素（包括 B 站部分视频使用的 `bwp-video` 自定义元素），用 `play()`、`pause()`、`currentTime`、`playbackRate`、`volume` 控制。`play()` 被拒绝时回传 `playRejected`，宿主提示“网页拒绝播放，请点击一次视频”。
+The visible video element with the largest display area in the general part selection page (including the `bwp-video` custom element used by some videos on station B) is controlled by `play()`, `pause()`, `currentTime`, `playbackRate`, and `volume`. `play()` If it is rejected, it will return `playRejected`, and the host will prompt "The webpage refuses to play, please click the video once."
 
-| 命令 | 规则 |
+| Commands | Rules |
 | --- | --- |
-| 快进、快退 | 默认 5 秒（1–60 秒可设），夹在 0 与时长之间 |
-| 倍速 | 步长 0.25，范围 0.25–4.0；“重置倍速”回到 1.0 |
-| 音量 | 步长 10%，范围 0%–100% |
-| 上一集、下一集 | 由站点适配实现；其他网站使用页面中的 `rel=prev/next` 链接，没有时提示“没有上一集/下一集” |
+| Fast forward, rewind | Default is 5 seconds (1-60 seconds can be set), sandwiched between 0 and duration |
+| Double speed | Step size 0.25, range 0.25–4.0; "Reset double speed" returns to 1.0 |
+| Volume | Step size 10%, range 0%–100% |
+| Previous episode, next episode | Implemented by site adaptation; other websites use the `rel=prev/next` link in the page. If there is no link, it will prompt "No previous episode/next episode" |
 
-### 7.3 B 站适配
+### 7.3 Station B adaptation
 
-| 能力 | 做法 | 失败时 |
+| Ability | Practice | When Failure |
 | --- | --- | --- |
-| 识别视频 | 从页面的 `__INITIAL_STATE__` 读取 `bvid`、分 P 和标题；番剧读取 `ep` 号 | 回退到解析网址 |
-| 播放控制 | 页面暴露了播放器对象时优先调用它的接口，否则操作视频元素 | 通用控制 |
-| 沉浸模式 | 点击播放器的“网页全屏”按钮，用播放器容器的屏幕模式属性判断是否已经进入，重复调用结果一致 | 通用 CSS 聚焦 |
-| 切集 | 分 P：在当前网址中设置相邻的 `p` 参数后导航，保留来源参数、移除 `t`。合集与番剧：点击选集列表中当前项的相邻项，或播放器的“下一个”按钮。首尾不循环 | 提示“没有上一集/下一集” |
-| 字幕 | 新视频或新一集加载后自动开启中文字幕（普通中文优先，其次 AI 中文）；本集内用户手动关闭或改了语言，就不再干预。读取播放器字幕层的文本上报 | 不上报字幕 |
-| 弹幕 | 操作播放器的弹幕开关 | 菜单项不可用 |
-| 进度协调 | 页面加载后 `currentTime` 已经超过 3 秒，视为 B 站已按自己的历史续播，小窗不再跳转 | — |
-| 链接识别 | `bilibili.com/video/BV…`、`/video/av…`、`b23.tv/…`、`/bangumi/play/ep…`、`/bangumi/play/ss…`、纯文本 BV 号；`m.bilibili.com` 改为桌面站地址 | 当作普通网址 |
-| 外部协议 | 网页尝试打开 `bilibili://` 等客户端协议时取消 | — |
-| 登录 | 在小窗中扫码登录，登录状态保存在 `Guide` 环境中 | — |
+| Recognize video | Read `bvid`, sub-P and title from `__INITIAL_STATE__` of the page; read `ep` of the drama | Fall back to the parsed URL |
+| Playback control | When the page exposes the player object, its interface will be called first, otherwise the video element will be operated | Universal control |
+| Immersive Mode | Click the "Web Page Full Screen" button of the player, and use the screen mode attribute of the player container to determine whether it has been entered. Repeated calls will result in the same result | Universal CSS Focus |
+| Cut set | Point P: Navigate after setting adjacent `p` parameters in the current URL, retain the source parameters, and remove `t`. Collections and Episodes: Click the item adjacent to the current item in the collection list, or the player's "Next" button. No looping between beginning and end | Prompt "No previous/next episode" |
+| Subtitles | Chinese subtitles are automatically turned on after a new video or episode is loaded (normal Chinese first, followed by AI Chinese); if the user manually turns off or changes the language in this episode, there will be no further intervention. Read and report the text of the subtitle layer of the player | Do not report subtitles |
+| Barrage | Operate the player's barrage switch | Menu item is unavailable |
+| Progress coordination | After `currentTime` has exceeded 3 seconds after the page is loaded, Station B is deemed to have continued broadcasting according to its own history, and the small window will no longer jump | — |
+| Link identification | `bilibili.com/video/BV…`, `/video/av…`, `b23.tv/…`, `/bangumi/play/ep…`, `/bangumi/play/ss…`, plain text BV number; `m.bilibili.com` Change to desktop site address | Treat as a normal URL |
+| External protocol | The webpage tried to open `bilibili://` and was canceled when waiting for the client protocol | — |
+| Log in | Scan the QR code to log in in the small window, and the login status is saved in the `Guide` environment | — |
 
-具体的选择器和播放器接口以实施时的 B 站页面为准，全部写在 `guide-site-bilibili.js` 中并注明核对日期。适配失败只影响对应的能力，回退到通用控制，不影响页面本身。
+The specific selector and player interfaces are subject to the B site page at the time of implementation. All are written in `guide-site-bilibili.js` and the verification date is indicated. Adaptation failure only affects the corresponding capabilities and falls back to general control, without affecting the page itself.
 
-### 7.4 网页安全策略
+### 7.4 Web Security Policy
 
-小窗打开的是第三方网页，按不可信内容处理：
+The small window opens a third-party web page and is treated as untrustworthy content:
 
-- 不注册 HostObject，不映射虚拟主机，不开放任何本地文件。
-- 宿主只接受 7.1 中的消息类型，数值做范围校验，不执行网页传来的脚本或指令。
-- 新窗口请求只允许 http、https，在小窗内打开（B 站的搜索结果、推荐视频默认在新标签页打开）。`WebViewOptions` 新增 `NewWindowPolicy`（`OpenInBrowser` 为默认值，另有 `Reject`、`NavigateInPlace`），替代现有的 `OpenNewWindowInBrowser` 布尔值。`HtmlMaskWindow` 改为 `Reject`，其他调用方不变。
-- 导航只允许 http、https；`file:` 和其他协议一律取消。
-- 权限请求（通知、摄像头、麦克风、读取剪贴板、地理位置）一律拒绝。
-- 下载一律拒绝（不设置下载目录）。
+- Do not register HostObject, do not map virtual hosts, and do not open any local files.
+- The host only accepts message types in 7.1, performs range verification on values, and does not execute scripts or instructions from web pages.
+- New window requests only allow http and https to be opened in a small window (search results and recommended videos of station B are opened in a new tab by default). `WebViewOptions` Adds `NewWindowPolicy` (`OpenInBrowser` is the default value, there are also `Reject`, `NavigateInPlace`), replacing the existing `OpenNewWindowInBrowser` Boolean value. `HtmlMaskWindow` is changed to `Reject`, and other callers remain unchanged.
+- Navigation only allows http, https; `file:` and other protocols will be cancelled.
+- Permission requests (notifications, camera, microphone, read clipboard, geolocation) are always denied.
+- Downloads are always rejected (no download directory is set).
 
-## 8. 快捷键
+## 8. Shortcut keys
 
-### 8.1 列表与默认方案
+### 8.1 List and default scheme
 
-快捷键页新增一级分组“悬浮小窗”。显示/隐藏、播放/暂停、快退、快进默认使用四个方向键的键鼠监听，其余项默认不绑定。设置页提供“一键填入默认快捷键”，只恢复这四项中的空值。
+A new first-level grouping "suspended window" has been added to the shortcut page. Show/hide, play/pause, rewind, and fast forward use the keyboard and mouse monitoring of the four direction keys by default, and the other items are not bound by default. The settings page provides "one-click to fill in the default shortcut keys" and only restores the empty values ​​in these four items.
 
-| 功能 | 配置属性 | 默认值 | 默认类型 |
+| Features | Configuration Properties | Default Values ​​| Default Type |
 | --- | --- | --- | --- |
-| 显示/隐藏小窗 | `GuideToggleHotkey` | Down | 键鼠监听 |
-| 播放/暂停 | `GuidePlayPauseHotkey` | Up | 键鼠监听 |
-| 快退 | `GuideSeekBackwardHotkey` | Left | 键鼠监听 |
-| 快进 | `GuideSeekForwardHotkey` | Right | 键鼠监听 |
-| 倍速增加 | `GuideSpeedUpHotkey` | 空 | 全局热键 |
-| 倍速降低 | `GuideSpeedDownHotkey` | 空 | 全局热键 |
-| 倍速重置为 1x | `GuideSpeedResetHotkey` | 空 | 全局热键 |
-| 按住临时加速 | `GuideBoostHotkey` | 空 | 键鼠监听（按住） |
-| 不透明度增加 | `GuideOpacityUpHotkey` | 空 | 全局热键 |
-| 不透明度降低 | `GuideOpacityDownHotkey` | 空 | 全局热键 |
-| 鼠标穿透开关 | `GuideClickThroughHotkey` | 空 | 全局热键 |
-| 字幕浮窗开关 | `GuideSubtitleHotkey` | 空 | 全局热键 |
+| Show/hide small window | `GuideToggleHotkey` | Down | Keyboard and mouse monitoring |
+| Play/Pause | `GuidePlayPauseHotkey` | Up | Keyboard and mouse monitoring |
+| Rewind | `GuideSeekBackwardHotkey` | Left | Keyboard and mouse monitoring |
+| Fast forward | `GuideSeekForwardHotkey` | Right | Keyboard and mouse monitoring |
+| Double speed increase | `GuideSpeedUpHotkey` | Empty | Global hotkey |
+| Double speed reduction | `GuideSpeedDownHotkey` | Empty | Global hotkey |
+| Reset multiplier to 1x | `GuideSpeedResetHotkey` | Empty | Global hotkey |
+| Press and hold to temporarily accelerate | `GuideBoostHotkey` | Empty | Keyboard and mouse monitoring (press and hold) |
+| opacity increase | `GuideOpacityUpHotkey` | empty | global hotkeys |
+| Opacity lowered | `GuideOpacityDownHotkey` | Empty | Global hotkeys |
+| Mouse penetration switch | `GuideClickThroughHotkey` | Empty | Global hotkey |
+| Subtitle floating window switch | `GuideSubtitleHotkey` | Empty | Global hotkey |
 
-- 每项仍按 `HotKeyConfig` 的约定保存“快捷键 + 类型”两个属性；除表中四项外，其余快捷键值均为 `""`。
-- 四个方向键均使用键鼠监听，按键会同时传给游戏。
-- 一键填入只恢复四项默认快捷键中当前为空的项，并跳过已被其他功能占用的按键（用 `HotKeySettingModel.AreConflicting` 与全部已注册项比较），不会填充其余八项，也不会清除用户已有的绑定。
+- Each item still saves the two attributes "shortcut key + type" according to the convention of `HotKeyConfig`; except for the four items in the table, the other shortcut key values ​​are `""`.
+- All four direction keys use keyboard and mouse monitoring, and the key presses will be transmitted to the game at the same time.
+- One-click filling only restores the currently empty items among the four default shortcut keys, and skips the keys already occupied by other functions (use `HotKeySettingModel.AreConflicting` to compare with all registered items). The remaining eight items will not be filled in, nor will the user's existing bindings be cleared.
 
-### 8.2 行为
+### 8.2 Behavior
 
-- 快捷键回调直接调用 `IGuideWindowService`，服务内部切换到界面线程。
-- 小窗未打开时，只有“显示/隐藏小窗”快捷键会打开小窗，其他快捷键不做任何事。
-- 小窗已打开但隐藏时，播放类快捷键仍然生效，可以只听声音。
-- 游戏聊天框打开时，全局热键由 `ChatUiHotkeyGuard` 屏蔽，与其他功能一致。
-- 云原神网页版实例不注册任何热键（现有规则）。首版小窗只在主实例可用，子实例中这组快捷键的回调直接返回（Q3）。
+- The shortcut key callback directly calls `IGuideWindowService`, and the service internally switches to the interface thread.
+- When the small window is not open, only the "Show/Hide Small Window" shortcut key will open the small window, and other shortcut keys will not do anything.
+- When the small window is open but hidden, the playback shortcut keys still take effect, and you can only listen to the sound.
+- When the game chat box is open, global hotkeys are blocked by `ChatUiHotkeyGuard`, consistent with other functions.
+- Cloud Yuanshen web version instances do not register any hotkeys (existing rules). The first version of the small window is only available in the main instance, and the callback of this set of shortcut keys in the sub-instance returns directly (Q3).
 
-### 8.3 按住临时加速
+### 8.3 Press and hold to temporarily accelerate
 
-- 按下：记住当前倍速，改为临时倍速（默认 2.0x，范围 1.25–4.0），热键反馈显示“临时 2.0x”。
-- 松开：恢复记住的倍速。
-- 以下情况提前结束并恢复倍速：切换视频或页面导航、小窗隐藏或关闭、任务开始、紧急恢复。按住期间用户手动改了倍速时，松开后不再覆盖用户的新倍速。
-- 临时倍速不写入视频记录和收藏。
-- 系统按键自动重复产生的多次按下只处理第一次。
+- Press: Remember the current multiplier and change it to the temporary multiplier (default 2.0x, range 1.25–4.0), and the hotkey feedback displays "Temporary 2.0x".
+- Release: Restore the memorized double speed.
+- End early and resume double speed in the following situations: switching video or page navigation, hiding or closing small windows, starting a task, and emergency recovery. When the user manually changes the multiplier while pressing and holding it, the user's new multiplier will no longer be overwritten after releasing the key.
+- Temporary double speed does not write video records and collections.
+- Only the first time of multiple presses caused by automatic repetition of system keys will be processed.
 
-### 8.4 设置页中的快捷键
+### 8.4 Shortcut keys in the settings page
 
-`HotKeyPageViewModel` 是单例，把“悬浮小窗”分组公开为 `GuideHotKeyDirectory`。设置页 ViewModel 注入它，直接绑定其中的 `HotKeySettingModel` 实例。快捷键页和设置页编辑的是同一组对象，注册只发生一次。设置页的列表模板放在设置页自己的资源中，不依赖快捷键页的资源。
+`HotKeyPageViewModel` is a singleton, and the "suspended window" group is exposed as `GuideHotKeyDirectory`. Inject it into the settings page ViewModel and directly bind the `HotKeySettingModel` instance in it. The shortcut page and the settings page edit the same group of objects, and registration only occurs once. The list template of the settings page is placed in the settings page's own resources and does not depend on the resources of the shortcut page.
 
-## 9. 联动
+## 9. Linkage
 
-### 9.1 自动显示隐藏
+### 9.1 Automatically show and hide
 
-| 设置 | 默认 | 说明 |
+| Settings | Default | Description |
 | --- | --- | --- |
-| 进入游戏时 | 恢复上次状态 | 不自动打开 / 恢复上次状态（上次退出 BetterGI 时小窗是打开的才打开）/ 总是打开。时机为 `GameRuntimeService.Started` |
-| 游戏最小化或切到后台时隐藏 | 开 | 前台变为游戏和 BetterGI 以外的程序时自动隐藏，回到游戏时恢复 |
-| 小窗在其他显示器时不自动隐藏 | 开 | 小窗与游戏窗口不在同一显示器时，只在游戏最小化时隐藏 |
-| 隐藏时暂停视频 | 关 | 对用户隐藏和自动隐藏都生效；任务导致的隐藏另有设置（9.2） |
+| When entering the game | Restore the last state | Do not open automatically / Restore the last state (the small window is opened when the last time you exit BetterGI) / Always open. The timing is `GameRuntimeService.Started` |
+| Hide when the game is minimized or switched to the background | On | Automatically hide when the foreground changes to a program other than the game or BetterGI, and restore when returning to the game |
+| The small window will not be automatically hidden when using other monitors | On | When the small window is not on the same monitor as the game window, it will only be hidden when the game is minimized |
+| Pause video when hiding | Off | Effective for both user hiding and automatic hiding; there are other settings for hiding caused by tasks (9.2) |
 
-- 前台属于 BetterGI 自身（主窗口、交互模式下的小窗）时保持不变，用户在主界面调整小窗设置时能直接看到效果。
-- 自动打开时不自动播放：网页加载后的第一次自动播放会被暂停一次（`suppressAutoplayOnce`），避免进入游戏时突然出声。从收藏、历史、地图点位、剪贴板打开时照常播放。
+- The frontend remains unchanged when it belongs to BetterGI itself (main window, small window in interactive mode), and users can directly see the effect when adjusting small window settings on the main interface.
+- No automatic play when automatically opened: the first automatic play after the web page is loaded will be paused once (`suppressAutoplayOnce`) to avoid sudden sound when entering the game. Play as usual when opened from favorites, history, map points, and clipboard.
 
-### 9.2 任务状态联动
+### 9.2 Task status linkage
 
-`TaskTriggerDispatcher` 新增事件：
+`TaskTriggerDispatcher` New event:
 
 ```csharp
 /// <summary>
@@ -501,7 +501,7 @@ sequenceDiagram
 public event EventHandler<bool>? TaskModeChanged;
 ```
 
-`BeginTask`、`EndTask` 只在状态实际变化时、于锁外触发。`TaskRunner` 和 Pulonia 协调器都经过这两个方法，所以独立任务、调度器、一条龙、任务计划都能覆盖。
+`BeginTask`, `EndTask` are only triggered outside the lock when the state actually changes. Both `TaskRunner` and Pulonia coordinator go through these two methods, so independent tasks, schedulers, one-stop services, and task plans can all be covered.
 
 ```mermaid
 sequenceDiagram
@@ -518,19 +518,19 @@ sequenceDiagram
     S->>W: 按设置恢复显示，不自动继续播放
 ```
 
-| 设置 | 默认 |
+| Settings | Default |
 | --- | --- |
-| 执行任务时隐藏小窗 | 开 |
-| 任务开始时暂停视频 | 开 |
-| 任务结束后恢复小窗 | 开 |
+| Hide small window when executing tasks | Open |
+| Pause video when task starts | On |
+| Restore the small window after the task is over | Open |
 
-- 需求原文是“自动关闭”。本设计实现为“隐藏并暂停”，保留页面和进度，任务结束后可以接着看（Q9）。
-- 隐藏请求以 `DispatcherPriority.Send` 投递，在任务的第一次点击之前完成。
-- 直接持有任务锁、不经过 `BeginTask` 的自动寻路类任务不在覆盖范围内。[独立任务合同](task-contract.md) 6.3 节的统一会话租约实施后会自然覆盖。
+- The original text of the requirement is "automatic shutdown". This design is implemented as "hide and pause", retaining the page and progress, and you can continue to watch it after the task is completed (Q9).
+- Hidden requests are delivered with `DispatcherPriority.Send`, completing before the first click of the task.
+- Automatic pathfinding tasks that directly hold task locks and do not pass through `BeginTask` are not covered. [Independent Task Contract](task-contract.md) The unified session lease in Section 6.3 will be naturally overwritten after implementation.
 
-### 9.3 遮罩地图点位
+### 9.3 Mask map points
 
-地图点位详情中，每个链接是一个胶囊按钮，右侧附一个“换一种方式打开”的小图标（只在主实例显示）：
+In the map point details, each link is a capsule button, with a small "Open in another way" icon attached to the right (only displayed in the main instance):
 
 ```text
 ┌ 宝箱 · 枫丹廷 ──────────────────── [隐藏] ✕ ┐
@@ -539,33 +539,33 @@ sequenceDiagram
 └─────────────────────────────────────────────┘
 ```
 
-- 设置“地图点位视频默认用小窗打开”默认开：点击链接本身时，能识别为视频页（`GuideLinkResolver.IsVideoUrl`）的链接用小窗打开，其他链接用浏览器打开；右侧图标为“在浏览器打开”。关闭该设置时，点击链接用浏览器打开，右侧图标为“在悬浮小窗打开”。
-- `MaskMapPointInfoPopupViewModel` 新增 `IsGuideWindowAvailable`、`IsGuideWindowPreferred`（每次打开详情时读取设置）和 `OpenUrlAlternateCommand`；`OpenUrl` 按上面的规则选择打开方式，调用 `IGuideWindowService.Open(new GuideOpenRequest(url, GuideOpenSource.MapPoint))`。
+- Set "Map point videos to be opened in small windows by default" to be on by default: when clicking on the link itself, links that can be identified as video pages (`GuideLinkResolver.IsVideoUrl`) are opened in small windows, and other links are opened in browsers; the icon on the right is "Open in browser". When this setting is turned off, click the link to open it in a browser, and the icon on the right is "Open in a floating window".
+- `MaskMapPointInfoPopupViewModel` Added `IsGuideWindowAvailable`, `IsGuideWindowPreferred` (read settings every time you open details) and `OpenUrlAlternateCommand`; `OpenUrl` Select the opening method according to the above rules and call `IGuideWindowService.Open(new GuideOpenRequest(url, GuideOpenSource.MapPoint))`.
 
-### 9.4 打开剪贴板链接
+### 9.4 Open clipboard link
 
-识别规则（`GuideLinkResolver`）：文本长度不超过 1000，取第一个匹配。B 站视频、番剧、短链接和纯文本 BV 号按 7.3 识别；托盘菜单和地址框粘贴另外接受任意 http、https 网址。
+Identification rule (`GuideLinkResolver`): The text length does not exceed 1000, and the first match is taken. Bilibili videos, dramas, short links and plain text BV numbers are identified according to 7.3; the tray menu and address box paste also accept any http and https URLs.
 
-- 托盘菜单：在界面线程读取剪贴板（失败时忽略），识别成功就在小窗中打开。识别失败时在小窗中提示“剪贴板中没有可打开的链接”；小窗未打开时用 Toast 提示。
-- 主窗口激活：在 `MainWindowViewModel.OnActivated` 的脚本导入、兑换码之后增加第三个处理器。只识别 B 站链接；与上次询问过的链接或小窗当前的视频相同时不询问。询问使用 `ThemedMessageBox.QuestionAsync`（“是”在小窗打开，“否”不处理），与兑换码识别的交互一致；提示中说明可以在设置页关闭。设置“识别剪贴板中的 B 站链接”默认开。
+- Tray menu: Read the clipboard in the interface thread (ignore if it fails), and open it in a small window if the recognition is successful. When the recognition fails, a prompt "There is no openable link in the clipboard" is displayed in the small window; a Toast prompt is used when the small window is not opened.
+- Main window activation: Add a third processor after the script import and redemption code of `MainWindowViewModel.OnActivated`. Only identify B station links; do not ask if they are the same as the last asked link or the current video in the small window. Ask to use `ThemedMessageBox.QuestionAsync` ("Yes" is opened in the small window, "No" is not processed), which is consistent with the interaction of redemption code recognition; the prompt states that it can be turned off on the settings page. Set "Identify Bilibili Links in Clipboard" to on by default.
 
-### 9.5 智能透明
+### 9.5 Intelligent Transparency
 
-按鼠标指针淡化，见 5.6 和 6.2 第 4 行。第 1 版的场景规则（对话、大地图）不采用。
+Fade by pressing the mouse pointer, see 5.6 and 6.2 line 4. 1st edition scenario rules (dialogue, large map) are not used.
 
-## 10. 收藏、历史与进度记忆
+## 10. Collection, history and progress memory
 
-### 10.1 视频标识
+### 10.1 Video identification
 
-| 网站 | 标识 | 例 |
+| Website | Logo | Example |
 | --- | --- | --- |
-| B 站视频 | `bilibili:{bvid}:p{分P}` | `bilibili:BV1xx411c7mD:p3` |
-| B 站番剧 | `bilibili:ep{id}` | `bilibili:ep123456` |
-| 其他 | 规范化网址：去掉 `#` 片段，去掉 `spm_id_from`、`vd_source`、`from`、`share_*`、`utm_*`、`t` 等参数，其余参数排序 | — |
+| B station video | `bilibili:{bvid}:p{分P}` | `bilibili:BV1xx411c7mD:p3` |
+| Station B drama | `bilibili:ep{id}` | `bilibili:ep123456` |
+| Others | Normalized URL: remove the `#` fragment, remove the `spm_id_from`, `vd_source`, `from`, `share_*`, `utm_*`, `t` and other parameters, and sort the remaining parameters | — |
 
-页面加载后以播放桥上报的 `videoKey` 为准，所以用 av 号、短链接打开后也能得到 BV 号。导航之前只能从网址解析时，用解析结果查找记录。
+After the page is loaded, the `videoKey` reported by the playback bridge shall prevail, so you can also get the BV number after opening it with the av number or short link. When navigation could only be parsed from the URL before, the parsed results were used to find records.
 
-### 10.2 数据与文件
+### 10.2 Data and files
 
 ```text
 User/GuideWindow/
@@ -629,31 +629,31 @@ public sealed class GuideWatchRecord
 }
 ```
 
-- 历史最多 200 条，按 `UpdatedAt` 淘汰。`history.json` 同时保存上次的页面网址，用于恢复打开。
-- 读写用 Newtonsoft（UTF-8 无 BOM），写入用 `AtomicFile.WriteAllText`。读取失败时把原文件改名为 `.invalid-{时间}` 保留，再使用空数据，不覆盖用户的收藏。
-- `GuideLibraryStore` 是单例，在内存中持有数据，修改时加锁，保存在线程池执行。
-- 首版小窗只在主实例可用，没有多个进程同时写入。
+- The maximum history is 200, press `UpdatedAt` to eliminate. `history.json` Also save the last page URL for re-opening.
+- Use Newtonsoft for reading and writing (UTF-8 without BOM), and `AtomicFile.WriteAllText` for writing. When the read fails, rename the original file to `.invalid-{时间}` and keep it, and then use empty data to avoid overwriting the user's collection.
+- `GuideLibraryStore` is a singleton, holds data in memory, locks it when modified, and saves it in the thread pool for execution.
+- The first version of the small window is only available on the main instance, and no multiple processes can write at the same time.
 
-### 10.3 保存与恢复
+### 10.3 Save and restore
 
-保存：
+save:
 
-- 播放中每 10 秒保存一次；暂停、播放结束、切换视频、页面导航、小窗隐藏或关闭、BetterGI 退出时也保存。
-- 位置小于 10 秒时不记录。距结尾不到 15 秒或收到 `ended` 时记为看完（`Finished=true`，位置归零）。
-- 临时加速期间记录的是加速前的倍速。
+- Save every 10 seconds during playback; also save when pausing, ending playback, switching videos, page navigation, hiding or closing small windows, and exiting BetterGI.
+- Positions less than 10 seconds are not recorded. It is counted as finished when it is less than 15 seconds from the end or when `ended` is received (`Finished=true`, the position is reset to zero).
+- During temporary acceleration, the speed recorded is the double speed before acceleration.
 
-恢复由设置“续播”决定，默认“从收藏或历史打开时”：
+Resume is determined by the setting "Resume", the default is "When opened from favorites or history":
 
-| 设置值 | 何时跳到上次的位置 |
+| Setting value | When to jump to the last position |
 | --- | --- |
-| 从收藏或历史打开时（默认） | 只在从 ☰ 菜单、设置页收藏列表打开时 |
-| 所有视频 | 用任何方式打开有记录的视频时 |
-| 关闭 | 从不 |
+| When opening from favorites or history (default) | Only when opening from ☰ menu, settings page favorites list |
+| All videos | When opening recorded videos in any way |
+| Close | Never |
 
-- 跳转条件：有记录、没看完，并且网页加载后 `currentTime` 不超过 3 秒（网站没有自己续播）。跳转后提示“已从 12:34 继续”。
-- 设置“恢复倍速”默认开，同时恢复记录中的倍速。
+- Jump conditions: There is a record, not finished, and `currentTime` does not exceed 3 seconds after the web page is loaded (the website does not continue broadcasting by itself). After the jump, it says "Continued from 12:34".
+- Set "Restore Double Speed" to be on by default, and restore the recorded double speed at the same time.
 
-## 11. 字幕浮窗
+## 11. Subtitle floating window
 
 ```text
               ┌────────────────────────────────────────┐
@@ -661,19 +661,19 @@ public sealed class GuideWatchRecord
               └────────────────────────────────────────┘
 ```
 
-- 独立窗口 `GuideSubtitleWindow`：透明、置顶，扩展样式 `WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW`，默认鼠标穿透，不出现在 Alt+Tab 中。
-- 外观：白字加深色描边，半透明圆角背景；最多两行，放不下时先把字号缩小到下限，再截断。默认字号 22（12–48），背景不透明度 40%（0%–80%），宽度不超过游戏画面的 60%。
-- 位置：默认跟随游戏，在游戏画面水平居中、距底部 22% 处（原神对话字幕的上方）。与小窗一样有“跟随游戏”和“自由”两种模式。
-- 调整：小窗 ⚙ → “调整字幕位置…”，或设置页的按钮，进入调整模式：取消穿透，显示虚线边框和“完成”按钮；拖动移动位置，拖右下角调整宽度，Ctrl+滚轮调整字号；点“完成”或按 Esc 结束并保存。
-- 字幕来源：播放桥上报的文本。B 站读取播放器字幕层，其他网站读取处于显示状态的 HTML5 字幕轨道的当前字幕。没有字幕时浮窗隐藏。
-- 开启浮窗时默认隐藏网页内的字幕（设置“开启字幕浮窗时隐藏网页内字幕”）。隐藏只改可见性，播放桥仍能读到文本。
-- 显示条件：开关已开、小窗已打开且正在显示、当前有字幕文本。小窗无论因用户操作、任务还是游戏切到后台而隐藏，字幕浮窗都同步隐藏；小窗恢复显示时，若仍有字幕文本则同步恢复。
+- Independent window `GuideSubtitleWindow`: transparent, on top, extended style `WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW`, mouse penetration by default, does not appear in Alt+Tab.
+- Appearance: white text with dark strokes, translucent rounded background; up to two lines. If it cannot fit, reduce the font size to the lower limit first, and then truncate it. The default font size is 22 (12–48), the background opacity is 40% (0%–80%), and the width does not exceed 60% of the game screen.
+- Position: Follow the game by default, horizontally centered in the game screen, 22% from the bottom (above the Genshin Impact dialogue subtitles). Like the small window, there are two modes: "Follow Game" and "Free".
+- Adjustment: Small window ⚙ → "Adjust subtitle position...", or the button on the settings page, enter the adjustment mode: cancel penetration, display dotted border and "Finish" button; drag to move the position, drag the lower right corner to adjust the width, Ctrl+wheel to adjust the font size; click "Finish" or press Esc to end and save.
+- Subtitle source: text reported by the playback bridge. Station B reads the player subtitle layer, and other websites read the current subtitles of the HTML5 subtitle track in the displayed state. The floating window is hidden when there are no subtitles.
+- Subtitles in the web page are hidden by default when the floating window is opened (set "Hide subtitles in the web page when the floating window is opened"). Hidden only changes the visibility, the playback bridge can still read the text.
+- Display conditions: The switch is on, the small window is open and is being displayed, and there is currently subtitle text. Regardless of whether the small window is hidden due to user operations, tasks, or the game is switched to the background, the subtitle floating window will be hidden simultaneously; when the small window is restored to display, if there is still subtitle text, it will be restored simultaneously.
 
-## 12. 设置
+## 12. Settings
 
-### 12.1 设置页
+### 12.1 Settings page
 
-主界面导航在“自动演奏”和“快捷键”之间新增“悬浮小窗”（`GuideWindowSettingsPage`）。小窗 ⚙ → “全部设置…”会显示 BetterGI 主窗口并导航到这一页。
+A new "floating small window" (`GuideWindowSettingsPage`) is added to the main interface navigation between "Automatic Play" and "Shortcut Keys". The widget ⚙ → “All Settings…” will display the BetterGI main window and navigate to this page.
 
 ```text
 悬浮小窗
@@ -713,36 +713,36 @@ public sealed class GuideWatchRecord
     主界面激活时识别剪贴板中的 B 站链接                          [开]
 ```
 
-- 使用 `ui:CardExpander`，标题下方是该组的说明；“小窗”卡片显示当前状态（正在显示、已隐藏及原因），快捷键和收藏两组显示实时摘要，折叠时也能看到。“外观与窗口”默认展开，其余折叠。
-- 只读的摘要文本绑定写 `Mode=OneWay`。
-- 子实例中页面顶部显示“悬浮小窗只能在主实例中使用”，其余控件禁用（Q3）。
+- Using `ui:CardExpander`, below the title is a description of the group; the "small window" card displays the current status (showing, hidden and reason), and the shortcut keys and collection groups display real-time summaries, which can also be seen when folded. "Appearance and Windows" is expanded by default, and the rest are collapsed.
+- Read-only summary text bound to write `Mode=OneWay`.
+- "The floating window can only be used in the main instance" is displayed at the top of the page in the sub-instance, and the remaining controls are disabled (Q3).
 
-### 12.2 配置模型
+### 12.2 Configuration model
 
-`AllConfig` 新增 `public GuideWindowConfig GuideWindowConfig { get; set; } = new();`。`GuideWindowConfig` 为 `[Serializable] public partial class GuideWindowConfig : ObservableObject`，字段用 `[ObservableProperty]`。
+`AllConfig` Added `public GuideWindowConfig GuideWindowConfig { get; set; } = new();`. `GuideWindowConfig` is `[Serializable] public partial class GuideWindowConfig : ObservableObject`, and the field is `[ObservableProperty]`.
 
-| 字段 | 类型 | 默认 | 说明 |
+| Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `HomeUrl` | string | `https://www.bilibili.com/` | 主页 |
-| `WasOpen` | bool | false | 小窗是否打开，供“恢复上次状态”使用。在打开、关闭小窗时写入，不在退出时写入（退出时配置先于宿主服务保存） |
+| `HomeUrl` | string | `https://www.bilibili.com/` | Home |
+| `WasOpen` | bool | false | Whether the small window is opened for "restore last state". Write when opening or closing the small window, not when exiting (the configuration is saved before the host service when exiting) |
 | `AutoOpenOnGameStart` | `GuideAutoOpenMode` | `RestoreLast` | `Never` / `RestoreLast` / `Always` |
 | `HideWhenGameInactive` | bool | true | 9.1 |
 | `KeepVisibleOnOtherMonitor` | bool | true | 9.1 |
 | `PauseWhenHidden` | bool | false | 9.1 |
 | `HideDuringTask`、`PauseDuringTask`、`RestoreAfterTask` | bool | true | 9.2 |
 | `Opacity` | double | 0.85 | 0.2–1.0 |
-| `IsClickThrough` | bool | false | 鼠标穿透 |
-| `InteractionAutoExitSeconds` | int | 2 | 0 表示不自动结束 |
-| `Topmost` | bool | true | 始终置顶 |
+| `IsClickThrough` | bool | false | mouse penetration |
+| `InteractionAutoExitSeconds` | int | 2 | 0 means not to end automatically |
+| `Topmost` | bool | true | always on top |
 | `PositionMode` | `GuidePositionMode` | `Free` | `FollowGame` / `Free` |
-| `FollowAnchor` | `GuideAnchor` | `TopRight` | 跟随模式的停靠角 |
-| `FollowOffsetX`、`FollowOffsetY` | int? | null | 相对停靠角的距离，物理像素；为空时按游戏所在显示器的 DPI 把 16 DIP 换算后使用 |
-| `FreeLeft`、`FreeTop` | int? | null | 自由模式的位置，物理像素 |
-| `WindowWidth`、`WindowHeight` | int? | null | 物理像素；为空时按所在显示器的 DPI 把 480×270 DIP 换算后使用，最小 320×180 DIP |
-| `Immersive`、`RememberImmersive` | bool | false、true | 沉浸状态与是否记住 |
+| `FollowAnchor` | `GuideAnchor` | `TopRight` | Stop angle of follow mode |
+| `FollowOffsetX`, `FollowOffsetY` | int? | null | The distance relative to the docking angle, physical pixels; if it is empty, 16 DIP will be converted according to the DPI of the monitor where the game is located and used |
+| `FreeLeft`, `FreeTop` | int? | null | Free mode position, physical pixel |
+| `WindowWidth`, `WindowHeight` | int? | null | Physical pixels; when empty, convert 480×270 DIP according to the DPI of the display and use it, the minimum is 320×180 DIP |
+| `Immersive`, `RememberImmersive` | bool | false, true | Immersion state and whether to remember |
 | `LockAspectInImmersive` | bool | true | 6.4 |
 | `ShowProgressLine` | bool | true | 6.7 |
-| `ZoomFactor` | double | 1.0 | 网页缩放 |
+| `ZoomFactor` | double | 1.0 | Web page zoom |
 | `SeekSeconds` | int | 5 | 1–60 |
 | `RateStep` | double | 0.25 | |
 | `BoostRate` | double | 2.0 | 1.25–4.0 |
@@ -750,22 +750,22 @@ public sealed class GuideWatchRecord
 | `ResumeMode` | `GuideResumeMode` | `FromLibrary` | `FromLibrary` / `Always` / `Never` |
 | `RestorePlaybackRate` | bool | true | 10.3 |
 | `AutoEnableChineseSubtitle` | bool | true | 7.3 |
-| `SubtitleWindowEnabled` | bool | false | 第 11 节 |
+| `SubtitleWindowEnabled` | bool | false | Section 11 |
 | `SubtitleFontSize` | double | 22 | 12–48 |
 | `SubtitleBackgroundOpacity` | double | 0.4 | 0–0.8 |
-| `HidePageSubtitle` | bool | true | 第 11 节 |
-| `SubtitleCenterXRatio`、`SubtitleBottomRatio`、`SubtitleWidthRatio` | double | 0.5、0.22、0.6 | 字幕浮窗在游戏画面中的水平中心、距底部、最大宽度，均为比例，换分辨率后仍在相同位置 |
+| `HidePageSubtitle` | bool | true | Section 11 |
+| `SubtitleCenterXRatio`, `SubtitleBottomRatio`, `SubtitleWidthRatio` | double | 0.5, 0.22, 0.6 | The horizontal center, distance from the bottom, and maximum width of the subtitle floating window in the game screen are all proportional, and will remain at the same position after changing the resolution |
 | `SmartFadeEnabled` | bool | true | 5.6 |
 | `SmartFadeOpacity` | double | 0.25 | 0.1–0.8 |
 | `OpenMapVideoInWindow` | bool | true | 9.3 |
 | `ClipboardPromptEnabled` | bool | true | 9.4 |
-| `AltHintShown` | bool | false | 第一次打开小窗时提示“按住 Alt 把鼠标移到小窗上即可操作”，只提示一次 |
+| `AltHintShown` | bool | false | When opening the small window for the first time, it will prompt "Hold down Alt and move the mouse to the small window to operate", and it will only prompt once |
 
-- 窗口几何只在拖动、缩放结束时写入；配置保存链路有 500 ms 防抖，不会频繁写盘。
-- 数值在读取时夹到合法范围，非法枚举值回退默认值。
-- 枚举用途单一，与 `GuideWindowConfig` 放在同一文件中，序列化为字符串（`JsonStringEnumConverter<T>`）。
+- Window geometry is only written at the end of dragging and zooming; the configuration save link has 500 ms of anti-shake and will not be frequently written to disk.
+- The value is clamped into the legal range when reading, and illegal enumeration values ​​fall back to the default value.
+- The enumeration has a single purpose. It is placed in the same file as `GuideWindowConfig` and serialized into a string (`JsonStringEnumConverter<T>`).
 
-## 13. 分层与类设计
+## 13. Layering and class design
 
 ```text
 View           GuideWindow：透明置顶窗口、WebView2CompositionControl、窗口栏、缩放区、热键反馈、进度线
@@ -792,7 +792,7 @@ Infrastructure WebViewEnvironments.Guide、WebViewProfiles.Guide；WebViewSetup 
 Resources      JavaScript/guide-bridge.js、JavaScript/guide-site-bilibili.js（嵌入资源）
 ```
 
-依赖方向：View → ViewModel → Service → GameTask / Core / Infrastructure。`IGuidePlayer`、`IGuideWindowView`、`IGuideSubtitleView` 定义在 Service 层，View 层的 `GuidePlayerBridge`、`GuideWindow`、`GuideSubtitleWindow` 实现它们；服务通过 `Func<IGuideWindowView>` 创建窗口，不引用 WebView2 控件和窗口类型。GameTask 只发布事件，不引用小窗服务。命名空间为 `BetterGenshinImpact.Service.Guide` 和 `BetterGenshinImpact.View.Controls.Guide`（不用 `GuideWindow`，避免与类名冲突）。
+Dependency direction: View → ViewModel → Service → GameTask/Core/Infrastructure. `IGuidePlayer`, `IGuideWindowView`, `IGuideSubtitleView` are defined in the Service layer, and `GuidePlayerBridge`, `GuideWindow`, and `GuideSubtitleWindow` of the View layer implement them; the service creates windows through `Func<IGuideWindowView>` and does not reference the WebView2 control and window type. GameTask only publishes events and does not reference the widget service. The namespaces are `BetterGenshinImpact.Service.Guide` and `BetterGenshinImpact.View.Controls.Guide` (do not use `GuideWindow` to avoid conflict with class names).
 
 ```mermaid
 classDiagram
@@ -896,54 +896,54 @@ classDiagram
     GuideSubtitleWindow ..> IGuideWindowService
 ```
 
-`GuideWindowService` 的职责：
+`GuideWindowService` Responsibilities:
 
-- 持有小窗：通过 `Func<IGuideWindowView>` 创建，关闭时释放，同一时刻只有一个小窗；字幕浮窗也由它通过 `Func<IGuideSubtitleView>` 创建和关闭。
-- 汇总输入：配置中的用户偏好、窗口 ViewModel 上报的悬停、指针与交互状态、`GuideGameWatcher`、`TaskModeChanged`。任一输入变化就调用 `GuideWindowPresentation.Compute`，结果写入 `GuideWindowState`（`ObservableObject`），窗口绑定它。
-- 命令：快捷键、窗口栏、地图、剪贴板、托盘都调用同一组方法。需要播放器时通过 `IGuidePlayer`；小窗未打开时直接返回。
-- 生命周期：实现 `IHostedService`，启动时订阅 `GameRuntimeService.Started/Stopped`、`TaskModeChanged` 和遮罩宿主的 `StateChanged`；停止时保存视频记录、写入收藏与历史文件。子实例中不订阅（`IsAvailable` 为 false）。
-- 线程：公开方法可以在任意线程调用，内部用 `BeginInvoke` 切到界面线程，不使用 `Dispatcher.Invoke`。
+- Hold the small window: created through `Func<IGuideWindowView>` and released when closed. There is only one small window at the same time; the subtitle floating window is also created and closed through `Func<IGuideSubtitleView>`.
+- Summary input: user preferences in configuration, hover, pointer and interaction status reported by window ViewModel, `GuideGameWatcher`, `TaskModeChanged`. When any input changes, `GuideWindowPresentation.Compute` is called, the result is written to `GuideWindowState` (`ObservableObject`), and the window is bound to it.
+- Command: Shortcut keys, window bar, map, clipboard, and tray all call the same set of methods. Pass `IGuidePlayer` when a player is needed; return directly when the small window is not opened.
+- Life cycle: implement `IHostedService`, subscribe to `GameRuntimeService.Started/Stopped`, `TaskModeChanged` and mask host's `StateChanged` when starting; save video records, write collections and history files when stopping. No subscription in child instances (`IsAvailable` is false).
+- Thread: The public method can be called in any thread. Internally, `BeginInvoke` is used to switch to the interface thread. `Dispatcher.Invoke` is not used.
 
-新增与修改的文件：
+New and modified files:
 
-| 文件 | 层 | 内容 |
+| File | Layer | Content |
 | --- | --- | --- |
-| `Infrastructure/WebView/WebViewEnvironmentDefinition.cs` | Infrastructure | `Guide` 环境，加入 `All` |
-| `Infrastructure/WebView/WebViewProfile.cs` | Infrastructure | `Guide` Profile，加入 `All` |
-| `Infrastructure/WebView/WebViewOptions.cs` | Infrastructure | `NewWindowPolicy` 枚举和属性，替代 `OpenNewWindowInBrowser` |
-| `Infrastructure/WebView/WebViewSetup.cs` | Infrastructure | 参数改为 `IWebView2`；实现 `NavigateInPlace` |
-| `BetterGenshinImpact.csproj` | — | 升级 `Microsoft.Web.WebView2`；两个脚本作为嵌入资源 |
-| `Core/Config/GuideWindowConfig.cs` | Core | 配置与枚举 |
-| `Core/Config/AllConfig.cs` | Core | 新增 `GuideWindowConfig` |
-| `Core/Config/HotKeyConfig.cs` | Core | 12 组快捷键属性 |
+| `Infrastructure/WebView/WebViewEnvironmentDefinition.cs` | Infrastructure | `Guide` Environment, join `All` |
+| `Infrastructure/WebView/WebViewProfile.cs` | Infrastructure | `Guide` Profile, join `All` |
+| `Infrastructure/WebView/WebViewOptions.cs` | Infrastructure | `NewWindowPolicy` Enumerations and properties, replacing `OpenNewWindowInBrowser` |
+| `Infrastructure/WebView/WebViewSetup.cs` | Infrastructure | Parameter changed to `IWebView2`; Implementation `NavigateInPlace` |
+| `BetterGenshinImpact.csproj` | — | Upgrade `Microsoft.Web.WebView2`; two scripts as embedded resources |
+| `Core/Config/GuideWindowConfig.cs` | Core | Configuration and Enumeration |
+| `Core/Config/AllConfig.cs` | Core | New `GuideWindowConfig` |
+| `Core/Config/HotKeyConfig.cs` | Core | 12 sets of shortcut key attributes |
 | `GameTask/TaskTriggerDispatcher.cs` | GameTask | `TaskModeChanged`、`IsInTask` |
-| `Service/Guide/IGuideWindowService.cs` | Service | 接口、`GuideOpenRequest`、`GuideOpenSource` |
-| `Service/Guide/IGuideWindowView.cs` | Service | 小窗与字幕浮窗的窗口接口 |
-| `Service/Guide/GuideWindowService.cs` | Service | 协调服务 |
-| `Service/Guide/GuideWindowState.cs` | Service | 供窗口绑定的状态 |
-| `Service/Guide/GuideWindowPresentation.cs` | Service | 显示规则 |
-| `Service/Guide/GuideGameWatcher.cs` | Service | 系统事件监听 |
-| `Service/Guide/GuideLibraryStore.cs` | Service | 收藏与历史的存储 |
+| `Service/Guide/IGuideWindowService.cs` | Service | Interface, `GuideOpenRequest`, `GuideOpenSource` |
+| `Service/Guide/IGuideWindowView.cs` | Service | Window interface for small windows and subtitle floating windows |
+| `Service/Guide/GuideWindowService.cs` | Service | Coordination Service |
+| `Service/Guide/GuideWindowState.cs` | Service | Status for window binding |
+| `Service/Guide/GuideWindowPresentation.cs` | Service | Display Rules |
+| `Service/Guide/GuideGameWatcher.cs` | Service | System event monitoring |
+| `Service/Guide/GuideLibraryStore.cs` | Service | Storage of collections and history |
 | `Service/Guide/GuideLibraryModels.cs` | Service | `GuideFavorite`、`GuideWatchRecord` |
-| `Service/Guide/GuideLinkResolver.cs` | Service | 链接识别 |
-| `Service/Guide/IGuidePlayer.cs` | Service | 播放器接口、`GuidePlayerState`、`GuidePlayerCommand`、`GuideCommandResult` |
-| `Resources/JavaScript/guide-bridge.js` | Resources | 通用播放桥 |
-| `Resources/JavaScript/guide-site-bilibili.js` | Resources | B 站适配 |
-| `View/Windows/GuideWindow.xaml(.cs)` | View | 小窗 |
-| `View/Windows/GuideSubtitleWindow.xaml(.cs)` | View | 字幕浮窗 |
-| `View/Controls/Guide/GuidePlayerBridge.cs` | View | 播放桥的宿主侧 |
-| `View/Behavior/WindowInputStyleBehavior.cs` | View | 穿透、不激活、不出现在 Alt+Tab |
-| `View/Behavior/CursorInsideWindowBehavior.cs` | View | 智能透明的指针检测 |
-| `View/Behavior/ButtonContextMenuBehavior.cs` | View | 按钮左键打开菜单，打开前、关闭后执行命令 |
-| `View/Behavior/MenuOptionsBehavior.cs` | View | 按 `GuideMenuOption` 列表生成菜单项 |
-| `View/Pages/GuideWindowSettingsPage.xaml(.cs)` | View | 设置页 |
-| `ViewModel/Windows/GuideWindowViewModel.cs` | ViewModel | 小窗；`GuideMenuOption` |
-| `ViewModel/Windows/GuideSubtitleWindowViewModel.cs` | ViewModel | 字幕浮窗 |
-| `ViewModel/Pages/GuideWindowSettingsPageViewModel.cs` | ViewModel | 设置页 |
-| `ViewModel/Pages/GuideLibraryItemViewModels.cs` | ViewModel | 设置页的收藏、观看记录列表项与下拉选项 |
-| 已有文件 | 各层 | `HotKeyPageViewModel`（分组与 `GuideHotKeyDirectory`）、`MaskMapPointInfoPopupViewModel`、`MaskWindow.xaml`、`MainWindowViewModel`、`MainWindow.xaml`（导航与托盘菜单）、`NotifyIconViewModel`、`HtmlMaskWindow.xaml.cs`（改为 `NewWindowPolicy.Reject`）、`App.xaml.cs` |
+| `Service/Guide/GuideLinkResolver.cs` | Service | Link Identification |
+| `Service/Guide/IGuidePlayer.cs` | Service | Player interface, `GuidePlayerState`, `GuidePlayerCommand`, `GuideCommandResult` |
+| `Resources/JavaScript/guide-bridge.js` | Resources | Universal Playback Bridge |
+| `Resources/JavaScript/guide-site-bilibili.js` | Resources | Bilibili Adaptation |
+| `View/Windows/GuideWindow.xaml(.cs)` | View | Small window |
+| `View/Windows/GuideSubtitleWindow.xaml(.cs)` | View | Subtitle floating window |
+| `View/Controls/Guide/GuidePlayerBridge.cs` | View | The host side of the playback bridge |
+| `View/Behavior/WindowInputStyleBehavior.cs` | View | Penetrate, inactive, not appear in Alt+Tab |
+| `View/Behavior/CursorInsideWindowBehavior.cs` | View | Intelligent and transparent pointer detection |
+| `View/Behavior/ButtonContextMenuBehavior.cs` | View | Left-click the button to open the menu, execute commands before opening and after closing |
+| `View/Behavior/MenuOptionsBehavior.cs` | View | Press `GuideMenuOption` list to generate menu items |
+| `View/Pages/GuideWindowSettingsPage.xaml(.cs)` | View | Settings Page |
+| `ViewModel/Windows/GuideWindowViewModel.cs` | ViewModel | Small window; `GuideMenuOption` |
+| `ViewModel/Windows/GuideSubtitleWindowViewModel.cs` | ViewModel | Subtitle floating window |
+| `ViewModel/Pages/GuideWindowSettingsPageViewModel.cs` | ViewModel | Settings Page |
+| `ViewModel/Pages/GuideLibraryItemViewModels.cs` | ViewModel | Favorites, viewing history list items and drop-down options on the settings page |
+| Existing files | Each layer | `HotKeyPageViewModel` (grouped with `GuideHotKeyDirectory`), `MaskMapPointInfoPopupViewModel`, `MaskWindow.xaml`, `MainWindowViewModel`, `MainWindow.xaml` (navigation and tray menu), `NotifyIconViewModel`, `HtmlMaskWindow.xaml.cs` (changed to `NewWindowPolicy.Reject`), `App.xaml.cs` |
 
-依赖注册（`App.xaml.cs`）：
+Dependency registration (`App.xaml.cs`):
 
 ```csharp
 // 悬浮小窗：服务只依赖窗口接口，窗口按需创建
@@ -960,143 +960,143 @@ services.AddHostedService(sp => sp.GetRequiredService<GuideWindowService>());
 services.AddView<GuideWindowSettingsPage, GuideWindowSettingsPageViewModel>();
 ```
 
-## 14. 实现约束
+## 14. Implement constraints
 
-| 约定（AGENTS.md） | 本功能的做法 |
+| Agreement (AGENTS.md) | How to do this function |
 | --- | --- |
-| 新增窗口启用主题背景 | 小窗和字幕浮窗是透明叠加窗口，与 MaskWindow、HtmlMaskWindow、画中画相同，不能使用 Mica/Acrylic（与 `AllowsTransparency` 冲突）。窗口栏、菜单、提示用 WPF-UI 主题资源跟随深浅主题。这是对约定的例外，见 D8 |
-| 对话框 | 用 `ThemedMessageBox`；轻提示用 Toast 或小窗内的热键反馈 |
-| MVVM | ViewModel 继承 `ObservableObject`，用 `[ObservableProperty]`、`[RelayCommand]`；悬停、拖动、穿透、不激活用 Behaviors；WebView2 初始化与消息处理属于控件交互，放在 `GuidePlayerBridge` 和窗口代码后置 |
-| 绑定方向 | 只读、计算、展示文本绑定写 `Mode=OneWay`；检查所有 `Run.Text` |
-| 资源解析 | 设置页的快捷键模板放在本页资源中；局部样式用 `BasedOn` 继承 WPF-UI 默认样式；承载子视图的 `ContentControl` 明确内容拉伸 |
-| JSON | 收藏和历史用 Newtonsoft；`AllConfig` 沿用 System.Text.Json |
-| 资源 | 图标用 `ui:SymbolIcon`，不新增 `Assets` 目录 |
-| 键鼠时序 | 快捷键只操作网页，不向游戏发送输入；交互模式结束后把焦点还给游戏，如果之后有识图，至少等待 60 ms |
-| 代码规范 | 新增类、属性、方法写注释；一个文件一个主要类；可空类型标 `?`；私有字段 `_camelCase` |
-| 编译验证 | 只用 AGENTS.md 的编译命令验证，不启动主程序；界面与游戏内验收由人工完成 |
+| Add a new window to enable the theme background | Small windows and subtitle floating windows are transparent overlay windows, the same as MaskWindow, HtmlMaskWindow, and Picture-in-Picture. Mica/Acrylic cannot be used (conflicts with `AllowsTransparency`). Window bars, menus, and prompts use WPF-UI theme resources to follow the light and dark theme. This is an exception to the convention, see D8 |
+| Dialog box | Use `ThemedMessageBox`; for light prompts, use Toast or hotkey feedback in the small window |
+| MVVM | ViewModel inherits `ObservableObject`, use `[ObservableProperty]`, `[RelayCommand]`; use Behaviors for hovering, dragging, penetration, and inactivation; WebView2 initialization and message processing belong to control interaction, and are placed after `GuidePlayerBridge` and window code |
+| Binding direction | Read only, compute, display text binding write `Mode=OneWay`; check all `Run.Text` |
+| Resource analysis | The shortcut key template of the setting page is placed in the resources of this page; the local style uses `BasedOn` to inherit the WPF-UI default style; the `ContentControl` that hosts the subview clearly stretches the content |
+| JSON | Newtonsoft for collections and history; `AllConfig` Followed by System.Text.Json |
+| Resources | Use `ui:SymbolIcon` for icons, do not add `Assets` Directory |
+| Keyboard and mouse timing | The shortcut keys only operate the web page and do not send input to the game; after the interactive mode ends, return the focus to the game. If there is picture recognition later, wait at least 60 ms |
+| Code specifications | Write comments for new classes, attributes, and methods; one main class per file; nullable type mark `?`; private field `_camelCase` |
+| Compilation verification | Only use the AGENTS.md compilation command to verify, without starting the main program; interface and in-game acceptance are completed manually |
 
-## 15. 分步交付与验收
+## 15. Step-by-step delivery and acceptance
 
-| 步骤 | 交付 | 验收重点 |
+| Steps | Delivery | Key points for acceptance |
 | --- | --- | --- |
-| 0 技术验证 | 最小原型：透明置顶窗口 + `WebView2CompositionControl` + B 站视频 | 17.3 的每一项；决定 5.1 采用 A 还是回退 B |
-| 1 基础设施与小窗骨架 | SDK 升级、`Guide` 环境与 Profile、`WebViewSetup` 与 `NewWindowPolicy`；小窗（窗口栏、拖动、缩放、透明度、置顶、穿透、悬停、交互模式、不激活、紧急恢复）、位置保存、设置页骨架、托盘入口 | 存储空间窗口出现“悬浮小窗 · 网页缓存”；6.2 每一行；游戏前台时点击小窗，游戏仍在前台 |
-| 2 播放桥与快捷键 | 两个脚本、`IGuidePlayer`、保留的快捷键、默认方案、热键反馈、临时加速、沉浸模式 | 8.1 每一项；默认方案不清除已有绑定；B 站分 P、合集、番剧切集 |
-| 3 联动 | `GuideGameWatcher`、自动显示隐藏、跟随游戏、多显示器、`TaskModeChanged`、地图点位、剪贴板 | 9.1–9.4 |
-| 4 收藏与进度 | `GuideLibraryStore`、☰ 菜单、设置页收藏管理 | 10.3 的续播规则；损坏的文件被保留 |
-| 5 字幕浮窗 | `GuideSubtitleWindow`、字幕读取、自动开启中文字幕 | 第 11 节 |
-| 6 智能透明 | `CursorInsideWindowBehavior`、显示规则第 4 行 | 穿透时可见指针经过小窗会淡化，指针离开或被游戏隐藏时恢复 |
-| 7 文档 | 第 18 节 | — |
+| 0 technical verification | Minimal prototype: transparent top window + `WebView2CompositionControl` + B station video | Each item of 17.3; decide 5.1 whether to adopt A or fall back to B |
+| 1 Infrastructure and small window skeleton | SDK upgrade, `Guide` environment and Profile, `WebViewSetup` and `NewWindowPolicy`; small window (window bar, drag, zoom, transparency, top, penetration, hover, interactive mode, inactivation, emergency recovery), location saving, setting page skeleton, tray entry | "Suspended small window · Web page cache" appears in the storage space window; 6.2 Each line; when the game is in the foreground, click on the small window and the game is still in the foreground |
+| 2 Playback Bridge and Shortcut Keys | Two scripts, `IGuidePlayer`, reserved shortcut keys, default scheme, hotkey feedback, temporary acceleration, immersion mode | 8.1 each item; the default scheme does not clear existing bindings; B site is divided into P, collections, and episodes of dramas |
+| 3 linkage | `GuideGameWatcher`, automatic show and hide, follow game, multiple monitors, `TaskModeChanged`, map point, clipboard | 9.1–9.4 |
+| 4 Collections and Progress | `GuideLibraryStore`, ☰ Menu, settings page collection management | 10.3 resumption rules; damaged files are retained |
+| 5 subtitle floating window | `GuideSubtitleWindow`, subtitle reading, automatically opening Chinese subtitles | Section 11 |
+| 6 Intelligent Transparency | `CursorInsideWindowBehavior`, Display Rules Line 4 | During penetration, the visible pointer will fade when passing through the small window, and will be restored when the pointer leaves or is hidden by the game |
+| 7 Documents | Section 18 | — |
 
-验收场景：
+Acceptance scenario:
 
-1. 截图器未启动时打开小窗并播放 B 站视频：小窗是普通置顶窗口，不会自动隐藏。
-2. 原神窗口化运行，按住 Alt 把鼠标移到小窗：窗口栏出现，不透明度 100%；移开 600 ms 后窗口栏隐藏，不透明度回到设置值。
-3. 悬停时点击播放器暂停：原神仍在前台，松开 Alt 后可以立即移动角色。
-4. 开启鼠标穿透后点击小窗所在位置：游戏收到点击，窗口栏不出现。
-5. 穿透中点击窗口栏的交互按钮：可以在 B 站搜索框中输入；鼠标离开 2 秒后恢复穿透，游戏回到前台。
-6. 没有绑定任何快捷键时开启穿透：可以通过托盘菜单“恢复小窗”恢复。
-7. 游戏在前台时逐个按播放类快捷键：每次都有热键反馈，游戏不失去焦点。
-8. 按住临时加速：倍速变为 2x，松开后恢复；按住期间切到下一集，倍速恢复且不覆盖。
-9. 沉浸模式：B 站进入网页全屏；切到下一 P 后仍是网页全屏；缩放时保持视频比例。
-10. Alt+Tab 到浏览器：小窗隐藏；回到游戏：小窗恢复。小窗放在副屏时不隐藏；游戏最小化时隐藏。
-11. 拖动游戏窗口：跟随模式下小窗同步移动；自由模式下不动。
-12. 拔掉副屏后重启：小窗出现在可见区域内。
-13. 启动一条龙：小窗暂停并隐藏，任务的点击不受影响；任务结束后小窗恢复，视频保持暂停。
-14. 在地图点位详情点击视频链接（默认设置）：视频在小窗中打开；点链接右侧的图标：用浏览器打开。
-15. 复制 B 站链接后从托盘菜单选择“打开剪贴板链接”：小窗打开该视频。复制另一个链接后切到主窗口：弹出确认框，选“是”才在小窗打开；同一链接不再询问。
-16. 收藏一个视频，看到 12:34 后关闭小窗；从 ☰ 打开：从 12:34 继续，倍速恢复。在地址框直接打开同一视频：沿用 B 站自己的进度。
-17. 手动改坏 `history.json` 后启动：收藏不受影响，坏文件被保留。
-18. 字幕浮窗：B 站视频自动开启中文字幕，浮窗显示字幕，网页内字幕隐藏；隐藏小窗时字幕同步隐藏，重新显示小窗时字幕同步恢复；调整位置后重启，浮窗仍在原处。
-19. 开启鼠标穿透和智能透明，在对话界面把指针移到小窗上：小窗淡化到 25%，可以点到下方的对话选项；移开指针或回到跑图（指针隐藏）后恢复。
-20. 一键填入默认快捷键：只恢复四个方向键中的空值，已被其他功能使用的按键被跳过，其余八项保持空值，原有绑定不变。
-21. 在存储空间窗口清理“悬浮小窗 · 网页缓存”后重启：B 站仍是登录状态。
-22. SDK 升级后，软件内网页、脚本 HTML 遮罩、云原神网页版都正常工作。
-23. 在子实例中：设置页提示只能在主实例使用，这组快捷键不响应。
+1. When the screenshot maker is not started, open the small window and play the Bilibili video: The small window is an ordinary top window and will not be automatically hidden.
+2. Run Genshin Impact in a window, hold down Alt and move the mouse to the small window: the window bar appears with 100% opacity; after 600 ms of moving away, the window bar is hidden and the opacity returns to the set value.
+3. Click the player to pause when hovering: Genshin Impact is still in the foreground, and you can move the character immediately after releasing Alt.
+4. After turning on mouse penetration, click the location of the small window: the game receives the click and the window bar does not appear.
+5. Click the interaction button on the window bar during penetration: you can enter it in the search box of station B; penetration will resume after 2 seconds after the mouse is left, and the game will return to the foreground.
+6. Enable penetration when no shortcut keys are bound: You can restore it through the "Restore Small Window" in the tray menu.
+7. When the game is in the foreground, press the playback shortcut keys one by one: there will be hotkey feedback every time, and the game will not lose focus.
+8. Press and hold to temporarily accelerate: the double speed becomes 2x, and it will resume after releasing it; while pressing and holding, it will switch to the next episode, and the double speed will be restored without overwriting.
+9. Immersive mode: Station B enters the web page in full screen; after switching to the next P, the web page remains in full screen; the video ratio is maintained when zooming.
+10. Alt+Tab to the browser: the small window is hidden; when returning to the game: the small window is restored. The small window is not hidden when placed on the secondary screen; it is hidden when the game is minimized.
+11. Drag the game window: the small window moves synchronously in follow mode; it does not move in free mode.
+12. Unplug the secondary screen and then restart: the small window appears in the visible area.
+13. Start one-stop: the small window is paused and hidden, and the click of the task is not affected; after the task is completed, the small window is restored, and the video remains paused.
+14. Click the video link in the map point details (default setting): the video will open in a small window; click the icon on the right side of the link: open it with a browser.
+15. After copying the B site link, select "Open Clipboard Link" from the tray menu: a small window will open the video. Copy another link and then switch to the main window: a confirmation box will pop up, select "Yes" to open it in the small window; the same link will not be asked again.
+16. Save a video and close the small window after seeing 12:34; open it from ☰: continue from 12:34 and resume at double speed. Open the same video directly in the address box: follow station B’s own progress.
+17. Start after manually modifying `history.json`: collections are not affected and bad files are retained.
+18. Subtitles floating window: Chinese subtitles are automatically turned on for Bilibili videos, subtitles are displayed in the floating window, and subtitles are hidden on the web page. When the small window is hidden, the subtitles are hidden simultaneously, and when the small window is redisplayed, the subtitles are restored simultaneously. After adjusting the position and restarting, the floating window remains in place.
+19. Turn on mouse penetration and smart transparency, and move the pointer to the small window in the dialogue interface: the small window will fade to 25%, and you can click on the dialogue options below; move the pointer or return to the drawing (the pointer is hidden) and restore it.
+20. Fill in the default shortcut keys with one click: only the empty values ​​of the four direction keys are restored, the keys that have been used by other functions are skipped, the remaining eight items remain empty, and the original bindings remain unchanged.
+21. In the storage space window, clear the "floating window and web cache" and then restart: Station B is still logged in.
+22. After the SDK is upgraded, the web pages, script HTML masks, and Yuanyuanshin web version in the software all work normally.
+23. In the sub-instance: the settings page prompt can only be used in the main instance, and this set of shortcut keys does not respond.
 
-## 16. 风险
+## 16. Risks
 
-| 风险 | 影响 | 应对 |
+| Risk | Impact | Response |
 | --- | --- | --- |
-| `WebView2CompositionControl` 的帧率或占用不达标 | 视频卡顿、游戏帧率下降 | 第 0 步验证；不达标回退 HwndHost 方案（5.1） |
-| B 站页面或播放器改版 | 沉浸、切集、字幕失效 | 适配集中在一个文件，失败时回退通用控制并提示 |
-| 键鼠监听的按住键会同时传给游戏 | 游戏也执行该键的动作 | 推荐鼠标侧键；现有冲突提醒 |
-| Ctrl+Alt+方向键被显卡驱动占用 | 屏幕旋转 | 设置页提示；可以改键 |
-| 未穿透时小窗挡住 BetterGI 的点击 | 实时触发器点错位置 | 任务期间隐藏；建议把小窗放在画面边角，需要时开启鼠标穿透 |
-| 网页进程占用 200–400 MB 内存 | 低内存机器卡顿 | 隐藏保留网页，关闭释放；设置页说明 |
-| 网页内容不可信 | 安全 | 7.4 |
-| B 站未登录时的登录弹窗、清晰度限制 | 体验 | 提示在小窗内扫码登录 |
-| 游戏独占全屏 | 小窗不可见 | 与遮罩相同，提示使用窗口化或无边框 |
+| The frame rate or occupancy of `WebView2CompositionControl` is not up to standard | Video freezes and game frame rate drops | Step 0 verification; fallback to HwndHost solution (5.1) if not up to standard |
+| Site B page or player revision | Immersion, cut collection, and subtitles are invalid | Adaptation is concentrated in one file, and if it fails, it will fall back to common control and prompt |
+| The pressed keys monitored by the keyboard and mouse will be transmitted to the game at the same time | The game also performs the action of the key | Recommended mouse side buttons; reminder of existing conflicts |
+| Ctrl+Alt+directional keys are occupied by the graphics card driver | Screen rotation | Settings page prompt; keys can be changed |
+| The small window blocks BetterGI's click when it is not penetrated | The real-time trigger is clicked in the wrong position | Hidden during the task; it is recommended to place the small window in the corner of the screen and enable mouse penetration when needed |
+| The web page process occupies 200–400 MB of memory | Low-memory machines freeze | Hide reserved web pages and close release; settings page description |
+| Web content is not trustworthy | Security | 7.4 |
+| Login pop-up window and resolution limit when station B is not logged in | Experience | Prompt to scan the code in the small window to log in |
+| Game exclusive full screen | Small window is invisible | Same as mask, prompts to use windowed or borderless |
 
-识图不受小窗影响：BetterGI 按游戏窗口截图，现有的遮罩窗口同样盖在游戏上而不会进入截图。第 0 步对每种截图方式各确认一次。
+Image recognition is not affected by small windows: BetterGI presses the game window to take a screenshot, and the existing mask window will also cover the game without entering the screenshot. Step 0: Confirm each screenshot method once.
 
-## 17. 决策记录与确认
+## 17. Decision recording and confirmation
 
-### 17.1 决策
+### 17.1 Decision-making
 
-| 编号 | 决策 | 理由 | 代价 |
+| Number | Decision | Reason | Cost |
 | --- | --- | --- | --- |
-| D1 | 网页控件用 `WebView2CompositionControl` | 窗口栏叠加、整窗透明、悬停检测都是普通 WPF 能力；参考项目已在相同场景验证 | 升级 SDK；帧率可能下降；不能播放 DRM 视频 |
-| D2 | 新增独立的 WebView2 环境 `Guide` | 独立的浏览器进程和数据目录，可以设置自动播放参数，自动纳入存储管理 | 多一组浏览器进程 |
-| D3 | 状态集中在 `GuideWindowService`，显示规则用纯函数计算 | 输入来源多，集中后行为可预测，规则可以单独检查 | 服务体量较大 |
-| D4 | 游戏前台和最小化由小窗服务自己监听系统事件 | 与调度器 Tick 解耦；遮罩宿主的语义不同 | 多一个系统事件钩子 |
-| D5 | 四项常用快捷键默认使用方向键的键鼠监听，其余不绑定 | 开箱即可控制小窗与播放，其他操作由用户按需设置 | 方向键会同时传给游戏 |
-| D6 | 按住加速复用键鼠监听的按住键，不支持组合键 | 已有按下、松开事件，改动最小 | 按键会传给游戏 |
-| D7 | 任务开始时隐藏并暂停，而不是关闭 | 保留页面和进度，任务结束后接着看 | 任务期间网页进程仍占内存 |
-| D8 | 小窗与字幕浮窗不启用 Mica/Acrylic，窗口栏用主题资源 | 透明叠加窗口与系统背景冲突，与现有遮罩类窗口一致 | 偏离“新增窗口启用主题背景”的约定（已确认） |
-| D9 | 收藏和历史放在 `User/GuideWindow/`，不放进 `AllConfig` | 进度频繁变化，避免整份配置反复序列化 | 多两个文件 |
-| D10 | 不做系统剪贴板监听 | 隐私；托盘菜单和主窗口激活提示已覆盖常见场景 | 需要用户操作托盘或切到主界面 |
-| D11 | 智能透明只看鼠标指针（第 2 版，替代第 1 版的场景触发器） | 不占用调度器和识图；原神只在需要点击界面时显示指针 | 只在鼠标穿透时生效 |
-| D12 | 只有从收藏或历史打开时才续播 | 不与 B 站自己的进度冲突 | 直接打开网页时依赖网站的进度 |
+| D1 | For web controls `WebView2CompositionControl` | Window bar overlay, full window transparency, and hover detection are all common WPF capabilities; the reference project has been verified in the same scenario | Upgrade SDK; frame rate may drop; DRM video cannot be played |
+| D2 | Added independent WebView2 environment `Guide` | Independent browser process and data directory, you can set automatic playback parameters and automatically include them in storage management | One more set of browser processes |
+| D3 | The status is concentrated at `GuideWindowService`, and the display rules are calculated using pure functions | There are many input sources, the behavior is predictable after concentration, and the rules can be checked individually | The service volume is large |
+| D4 | The game frontend and minimization have the small window service monitor system events by itself | Decoupled from the scheduler Tick; the semantics of the mask host are different | One more system event hook |
+| D5 | The four commonly used shortcut keys use the keyboard and mouse monitoring of the direction keys by default, and the rest are not bound | Small windows and playback can be controlled out of the box, and other operations can be set by the user as needed | The direction keys will be passed to the game at the same time |
+| D6 | Press and hold to accelerate multiplexing of key presses for keyboard and mouse monitoring, key combinations are not supported | There are already press and release events, with minimal changes | Key presses will be passed to the game |
+| D7 | Hide and pause when the task starts, instead of closing | Keep the page and progress, and continue reading after the task is over | The web page process still occupies memory during the task |
+| D8 | Mica/Acrylic is not enabled for small windows and subtitle floating windows, and the window bar uses theme resources | The transparent overlay window conflicts with the system background, which is consistent with the existing mask type window | Departs from the convention of "enable theme background for new windows" (confirmed) |
+| D9 | Collections and history are placed in `User/GuideWindow/`, not `AllConfig` | Progress changes frequently to avoid repeated serialization of the entire configuration | Two more files |
+| D10 | No system clipboard monitoring | Privacy; tray menu and main window activation prompts have covered common scenarios | Users are required to operate the tray or switch to the main interface |
+| D11 | Smart transparency only looks at the mouse pointer (version 2, replacing the scene trigger in version 1) | Does not occupy the scheduler and image recognition; Genshin Impact only displays the pointer when the interface needs to be clicked | Only takes effect when the mouse penetrates |
+| D12 | Only resume when opening from favorites or history | Does not conflict with station B's own progress | Rely on the progress of the website when opening a web page directly |
 
-### 17.2 已确认的问题
+### 17.2 Confirmed issues
 
-以下问题于 2026-10-29 确认，全部按“本设计的做法”一列实施。
+The following issues were confirmed on 2026-10-29, and are all implemented according to the "Methods for this Design" column.
 
-| 编号 | 问题 | 本设计的做法 |
+| Number | Question | How to do this design |
 | --- | --- | --- |
-| Q1 | 默认是否开启鼠标穿透 | 关闭，使用悬停交互 |
-| Q2 | 默认不透明度 | 85% |
-| Q3 | 是否只在主实例提供。子实例与主实例共用配置，若都提供，进入游戏时可能两边同时自动打开 | 首版只在主实例提供 |
-| Q4 | 导航菜单中的位置和名称 | “自动演奏”之后，名称“悬浮小窗” |
-| Q5 | 按住加速是否需要支持组合键 | 首版不支持，5.5 方案 B 作为后续 |
-| Q6 | 是否提供“清除小窗登录数据” | 首版不提供 |
-| Q7 | 智能透明是否默认开启 | 开启；第 2 版改为按鼠标指针淡化（5.6），只在鼠标穿透时生效 |
-| Q8 | 小窗隐藏时是否暂停 | 不暂停（任务导致的隐藏除外） |
-| Q9 | 需求中“执行任务时自动关闭小窗”是否接受改为“隐藏并暂停” | 隐藏并暂停（D7） |
-| Q10 | 默认快捷键方案是否合适；是否还需要“收藏当前视频”“始终置顶”等快捷键 | 按 8.1，不增加 |
+| Q1 | Whether mouse penetration is enabled by default | Off, use hover interaction |
+| Q2 | Default opacity | 85% |
+| Q3 | Is it only provided on the main instance? The sub-instance and the main instance share the same configuration. If both are provided, both may be automatically opened at the same time when entering the game | The first version is only provided in the main instance |
+| Q4 | Position and name in the navigation menu | After "Automatic Play", the name is "Suspended Window" |
+| Q5 | Does pressing and holding acceleration require key combinations | Not supported in the first version, 5.5 plan B will be a follow-up |
+| Q6 | Is "clearing small window login data" provided | Not available in the first version |
+| Q7 | Is smart transparency turned on by default? | Turned on; version 2 changed to fade by pressing the mouse pointer (5.6), which only takes effect when the mouse penetrates |
+| Q8 | Whether to pause when the small window is hidden | No pause (except for hiding caused by tasks) |
+| Q9 | Is it acceptable to change the requirement of "automatically closing the small window when executing a task" to "hide and pause" | Hide and pause (D7) |
+| Q10 | Is the default shortcut key scheme appropriate? Are shortcut keys such as "Favorite current video" and "Always on top" needed? | Press 8.1, no increase |
 
-### 17.3 需要实测的技术点
+### 17.3 Technical points that require actual measurement
 
-第 0 步技术验证的内容，结论决定 5.1 的选择：
+The content of step 0 technical verification, the conclusion determines the choice of 5.1:
 
-- `WebView2CompositionControl` 在 `AllowsTransparency` 窗口中正常绘制，`Window.Opacity` 对网页生效；改变尺寸、进入沉浸模式时没有白屏（参考项目遇到过，做法是切换前临时隐藏控件，布局完成后再显示）。
-- 帧率与占用：小窗 480×270 与 960×540 两种尺寸播放 B 站 1080P 60 帧视频，记录小窗帧率、CPU、GPU 以及原神帧率的变化。建议的通过条件：小窗稳定在 30 帧以上，原神帧率下降不超过 5%。
-- 小窗不使用 `DpiAwarenessController`：150% 缩放、跨不同 DPI 的显示器移动时，网页清晰度、鼠标坐标、拖动缩放的物理像素换算是否正确。
-- `WS_EX_TRANSPARENT` 下整窗（包括网页区域）都能穿透。
-- `WS_EX_NOACTIVATE` 下点击网页、拖动 B 站进度条时原神保持前台；窗口栏的菜单（Popup、ContextMenu）能正常打开和点击。
-- 交互模式下键盘能输入到网页；结束后 `GuideGameWatcher.FocusGame` 能把焦点还给以管理员身份运行的原神（不使用 `SystemControl.FocusWindow`，它含有忙等循环）。
-- 智能透明：`GetCursorInfo` 在原神隐藏指针（跑图、战斗）时返回不可见，在对话、地图、菜单中返回可见。
-- 置顶层级：小窗在 MaskWindow 之上；原神窗口化、无边框、全屏三种模式下的表现。
-- `--autoplay-policy=no-user-gesture-required` 下，快捷键触发的 `play()` 不被拒绝。
-- SDK 升级后，云原神宿主窗口、软件内网页、脚本 HTML 遮罩的回归。
-- 小窗不出现在 BetterGI 的识图截图中（每种截图方式各确认一次）。
-- 窗口 `ResizeMode=NoResize` 时，拖到屏幕边缘不会触发贴靠。
+- `WebView2CompositionControl` is drawn normally in the `AllowsTransparency` window, and `Window.Opacity` takes effect on the web page; there is no white screen when changing the size and entering immersive mode (I encountered it in the reference project. The method is to temporarily hide the control before switching and then display it after the layout is completed).
+- Frame rate and occupancy: Play the 1080P 60-frame video of Station B in two sizes of small window 480×270 and 960×540, and record the changes in small window frame rate, CPU, GPU and Genshin Impact frame rate. Recommended passing conditions: The small window is stable at more than 30 frames, and the frame rate of Genshin Impact does not drop by more than 5%.
+- Small windows are not used `DpiAwarenessController`: 150% scaling, when moving across monitors with different DPIs, whether the physical pixel conversion of web page clarity, mouse coordinates, and drag scaling are correct.
+- `WS_EX_TRANSPARENT` can penetrate the entire window (including the web page area).
+- Genshin Impact remains in the foreground when clicking on the web page and dragging the progress bar of station B under `WS_EX_NOACTIVATE`; the menus (Popup, ContextMenu) in the window bar can be opened and clicked normally.
+- In interactive mode, the keyboard can input to the web page; after the end, `GuideGameWatcher.FocusGame` can return the focus to Genshin Impact running as administrator (do not use `SystemControl.FocusWindow`, which contains a busy wait loop).
+- Smart Transparency: `GetCursorInfo` Returns to invisible when Genshin Impact hides the pointer (running map, battle), and returns to visible in dialogue, map, and menu.
+- Set top level: the small window is above MaskWindow; the performance of Genshin Impact in windowed, borderless, and full-screen modes.
+- Under `--autoplay-policy=no-user-gesture-required`, `play()` triggered by shortcut keys will not be rejected.
+- After the SDK upgrade, the Yunyuanshen host window, in-software web page, and script HTML mask return.
+- The small window does not appear in BetterGI's image recognition screenshots (confirm once for each screenshot method).
+- When the window is `ResizeMode=NoResize`, dragging to the edge of the screen will not trigger snapping.
 
-实施时已在开发机上用独立的验证程序（不启动主程序）加载小窗、字幕浮窗、设置页和地图点位链接模板，确认资源能解析、绑定没有错误、各宽度下窗口栏的按钮布局正确、图标名称有效。上面的各项仍需在游戏中实测。
+During implementation, an independent verification program has been used on the development machine (without starting the main program) to load the small window, subtitle floating window, settings page and map point link template to confirm that the resources can be parsed, there are no errors in binding, the button layout of the window bar under each width is correct, and the icon name is valid. The above items still need to be tested in the game.
 
-### 17.4 第 2 版变更
+### 17.4 Version 2 Changes
 
-- 不采用 `GameUiSceneTrigger` 和场景规则，智能透明改为按鼠标指针淡化（5.6、6.2、9.5、D11）。
-- 17.2 的问题全部按默认做法确认。
-- 悬浮小窗快捷键的默认方案集中在 8.1 节维护。
-- 窗口栏：始终置顶移到 ⚙ 菜单；按宽度分四档收起按钮；编辑地址时地址框占满窗口栏（6.3）。
-- 窗口几何改为物理像素，小窗与字幕浮窗不调用 `InitializeDpiAwareness()`（第 4 节、12.2）。
-- 服务通过 `IGuideWindowView`、`IGuideSubtitleView` 使用窗口；命名空间为 `Service.Guide`、`View.Controls.Guide`（第 13 节）。
-- 剪贴板识别改为确认框（9.4）；地图点位链接改为“链接 + 换一种方式打开”的胶囊按钮（9.3）。
+- Instead of using `GameUiSceneTrigger` and scene rules, smart transparency is changed to fade by mouse pointer (5.6, 6.2, 9.5, D11).
+- All issues in 17.2 are confirmed by default.
+- The default scheme of shortcut keys for floating small windows is concentrated in Section 8.1 for maintenance.
+- Window bar: always move to the top and move to the ⚙ menu; collapse the button in four steps according to the width; the address box occupies the window bar when editing the address (6.3).
+- The window geometry is changed to physical pixels, and `InitializeDpiAwareness()` is not called for small windows and subtitle floating windows (Section 4, 12.2).
+- Services use windows through `IGuideWindowView`, `IGuideSubtitleView`; namespaces are `Service.Guide`, `View.Controls.Guide` (section 13).
+- The clipboard recognition is changed to a confirmation box (9.4); the map point link is changed to a "link + open in another way" capsule button (9.3).
 
-## 18. 文档维护
+## 18. Document maintenance
 
-- 实施后更新 [infrastructure-foundation.md](infrastructure-foundation.md)：8.1、8.2 的普通环境列表加入 `Guide`；8.3 中 `WebViewSetup` 支持 `IWebView2`、`NewWindowPolicy` 替代 `OpenNewWindowInBrowser`；3.3 目录表加入 `Data/WebView2/Guide/`。
-- 更新 [mask-window.md](mask-window.md)：点位详情增加小窗入口。
-- 实现状态写在 [设计文档索引](README.md) 的条目上，本文只描述设计。
+- Update after implementation [infrastructure-foundation.md](infrastructure-foundation.md): `Guide` is added to the common environment list in 8.1 and 8.2; `WebViewSetup` in 8.3 supports `IWebView2` and `NewWindowPolicy` instead of `OpenNewWindowInBrowser`; `Data/WebView2/Guide/` is added to the 3.3 directory table.
+- Update [mask-window.md](mask-window.md): Add a small window entrance for point details.
+- The implementation status is written on the entry of [Design Document Index](README.md), this article only describes the design.

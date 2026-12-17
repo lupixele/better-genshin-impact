@@ -8,15 +8,15 @@ namespace BetterGenshinImpact.Service.Interface
     public interface IMihoyoMapApiService
     {
         /**
-         * 获取点位类型树
+         * Get point type tree
          */
         Task<ApiResponse<LabelTreeData>> GetLabelTreeAsync(LabelTreeRequest request, CancellationToken ct = default);
         /**
-         * 获取点位信息明细
+         * Get point information details
          */
         Task<ApiResponse<PointInfoData>> GetPointInfoAsync(PointInfoRequest request, CancellationToken ct = default);
         /**
-         * 通过父类型获取所有点位
+         * Get all points through parent type
          */
         Task<ApiResponse<PointListData>> GetPointListAsync(PointListRequest request, CancellationToken ct = default);
     }

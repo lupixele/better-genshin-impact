@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using BetterGenshinImpact.GameTask.AutoPathing.Model;
@@ -16,34 +16,34 @@ using BetterGenshinImpact.GameTask.Runtime;
 namespace BetterGenshinImpact.GameTask.AutoPathing.Handler;
 
     /// <summary>
-/// 使用万叶或琴团通过战技吸取拾取物品，优先万叶，如果没有万叶则使用琴团
+/// Use Manyo or Kotodan to absorb pickup items through combat skills. Prioritize Manyo. If there is no Manyo, use Kotodan.
 /// </summary>
-/// <param name="runtime">本次运行使用的运行环境</param>
-/// <param name="config">配置根</param>
+/// <param name="runtime">The operating environment used for this operation</param>
+/// <param name="config">Configure root </param>
 public class PickUpCollectHandler(GameRuntime runtime, AllConfig config) : IActionHandler
 {
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime = runtime;
 
     /// <summary>
-    /// 配置根
+    /// Configure root
     /// </summary>
     private readonly AllConfig _config = config;
 
     /// <summary>
-    /// 新增命令时，以角色名称开头(必填)，“-”后定义动作(必填，用于预解析，不能单写角色名称)，空格后定义参数(必填)
-    /// 1、"action": "pick_up_collect","action_params":为空或不填，在队伍中寻找CharacterNames中第一个找到的角色，找到就会执行PickUpActions第一个找到的相关角色命令。
-    /// 2、"action": "pick_up_collect","action_params":"琴"，只填角色名称（或别名），会执行PickUpActions第一个找到的相关角色命令。
-    /// 3、"action": "pick_up_collect","action_params":"琴-短E"，填了具体角色和动作，直接找PickUpActions找到该命令执行。
+    /// When adding a new command, start with the role name (required), define the action after "-" (required, used for pre-parsing, cannot write the role name alone), and define the parameters after the space (required)
+    /// 1. "action": "pick_up_collect", "action_params": If empty or not filled in, search for the first character found in CharacterNames in the team. If found, the first related character command found in PickUpActions will be executed.
+    /// 2. "action": "pick_up_collect", "action_params": "Qin", fill in only the character name (or alias), and the first related character command found by PickUpActions will be executed.
+    /// 3. "action": "pick_up_collect", "action_params": "Qin-Short E", fill in the specific role and action, and directly find PickUpActions to find the command to execute.
     /// </summary>
     public static readonly string[] PickUpActions =
     [
-        "枫原万叶-长E attack(0.08),keydown(E),wait(0.8),keyup(E),attack(0.5)",
-        "枫原万叶-短E attack(0.08),keydown(E),wait(0.47),keyup(E),attack(0.5)",
-        "琴-短E wait(0.1),keydown(E),wait(0.4),moveby(1000,0),wait(0.2),moveby(1000,0),wait(0.2),moveby(1000,0),wait(0.2),moveby(1000,-3500),wait(1.8),keyup(E),wait(0.3),click(middle)",
-        "琴-长E wait(0.1),click(middle),keydown(E),click(middle),wait(0.4),moveby(500,0),wait(0.1),moveby(500,0),wait(0.1)," +
+        "Maplehara Manyo-long E attack(0.08),keydown(E),wait(0.8),keyup(E),attack(0.5)",
+        "Maplehara Manyo-Short E attack(0.08),keydown(E),wait(0.47),keyup(E),attack(0.5)",
+        "Piano-Short E wait(0.1),keydown(E),wait(0.4),moveby(1000,0),wait(0.2),moveby(1000,0),wait(0.2),mo veby(1000,0),wait(0.2),moveby(1000,-3500),wait(1.8),keyup(E),wait(0.3),click(middle)",
+        "Qin-long E wait(0.1),click(middle),keydown(E),click(middle),wait(0.4),moveby(500,0),wait(0.1),moveby(500,0),wait(0.1)," +
         "moveby(500,0),wait(0.1),moveby(500,0),wait(0.1),moveby(500,0),wait(0.1),moveby(500,0),wait(0.1),moveby(500,0),wait(0.1)," +
         "moveby(500,0),wait(0.1),moveby(500,0),wait(0.1),moveby(500,0),wait(0.1),moveby(500,0),wait(0.1),moveby(500,0),wait(0.1)," +
         "moveby(500,0),wait(0.1),moveby(500,0),wait(0.1),moveby(500,0),wait(0.1),moveby(500,0),wait(0.1),moveby(500,0),wait(0.1)," +
@@ -54,7 +54,7 @@ public class PickUpCollectHandler(GameRuntime runtime, AllConfig config) : IActi
         "moveby(500,0),wait(0.1),moveby(500,0),wait(0.1),moveby(500,0),moveby(1000,3500),wait(1.8),keyup(E),wait(0.3),click(middle),wait(0.3)",
     ];
     
-    // 预解析所有角色名
+    // Preparse all character names
     private static readonly HashSet<string> CharacterNames = new HashSet<string>(
         PickUpActions
             .Select(action => action.Split(' ')[0]) 
@@ -64,12 +64,12 @@ public class PickUpCollectHandler(GameRuntime runtime, AllConfig config) : IActi
     
     public async Task RunAsync(CancellationToken ct, WaypointForTrack? waypointForTrack = null, object? config = null)
     {
-        Logger.LogInformation("简易策略：执行 {Nhd} 动作","聚集材料");
+        Logger.LogInformation("Simple Strategy: Perform {Nhd} action","aggregate material");
 
         var combatScenes = await RunnerContext.Instance.GetCombatScenes(_runtime, _config, ct);
         if (combatScenes == null)
         {
-            Logger.LogError("队伍识别未初始化成功！");
+            Logger.LogError("Team identification was not initialized successfully!");
             return;
         }
 
@@ -99,7 +99,7 @@ public class PickUpCollectHandler(GameRuntime runtime, AllConfig config) : IActi
             }
             else
             {
-                // 1、ActionParams没填参数，尝试选择，如果找到，后续会执行第一个找到该角色的相关命令
+                // 1. ActionParams does not fill in the parameters. Try to select. If found, the first related command found for the role will be executed later.
                 foreach (var characterName in CharacterNames)
                 {
                     var pickerNull = combatScenes.SelectAvatar(characterName);
@@ -135,12 +135,12 @@ public class PickUpCollectHandler(GameRuntime runtime, AllConfig config) : IActi
                 continue;
             }
             
-            PickUpMaterial(combatScenes,commands); // 开始执行动作
+            PickUpMaterial(combatScenes,commands); // Start executing action
         }
     }
     
     /// <summary>
-    /// 执行聚集材料动作
+    /// Perform the gather material action
     /// <param name="combatScenes"></param>
     /// <param name="pickerName"></param>
     /// </summary>
@@ -159,12 +159,12 @@ public class PickUpCollectHandler(GameRuntime runtime, AllConfig config) : IActi
                 
                 if (actionsToUse.Length == 0)
                 {
-                    if (CharacterNames.Contains(pickerName)) //2.只填了角色名，则用基础角色名筛选，执行pickerName相关的第一个命令
+                    if (CharacterNames.Contains(pickerName)) //2. If only the role name is filled in, use the basic role name to filter and execute the first command related to pickerName.
                     {
                         var actions = PickUpActions.FirstOrDefault(action => action.StartsWith(pickerName, StringComparison.OrdinalIgnoreCase));
                         actionsToUse = actions == null ? new string[0] : new string[] {actions};
                         
-                        // 替换第一个空格前的字符为 pickerName
+                        // Replace the characters before the first space with pickerName
                         if (actionsToUse.Length > 0 && actionsToUse[0].Contains(' '))
                         {
                             string action = actionsToUse[0];
@@ -174,16 +174,16 @@ public class PickUpCollectHandler(GameRuntime runtime, AllConfig config) : IActi
                     }
                     else
                     {
-                        Logger.LogError($"未找到角色 {pickerName} 对应的动作");
+                        Logger.LogError($"The action corresponding to character {pickerName} was not found");
                         return; 
                     }
                 }
                 else
                 {
-                    // 提取角色名称
+                    // Extract role name
                     characterName = GetCharacterName(pickerName);
 
-                    // 3.填了具体命令，则用具体命令筛选，并将命令中的角色替换为角色名称
+                    // 3. If you fill in the specific command, use the specific command to filter and replace the role in the command with the role name.
                     actionsToUse = actionsToUse
                         .Select(action => action.Replace(pickerName + " ", characterName + " ", StringComparison.OrdinalIgnoreCase))
                         .ToArray(); 
@@ -191,7 +191,7 @@ public class PickUpCollectHandler(GameRuntime runtime, AllConfig config) : IActi
             }
             else
             {
-                Logger.LogError("未找到ActionParams");
+                Logger.LogError("ActionParams not found");
                 return;
             }
 
@@ -212,7 +212,7 @@ public class PickUpCollectHandler(GameRuntime runtime, AllConfig config) : IActi
                     var selectedAvatar = combatScenes.SelectAvatar(characterName);
                     if (selectedAvatar is not null)
                     { 
-                        _runtime.Sleep(200);//等待CD显示
+                        _runtime.Sleep(200);//Wait for CD to display
                         selectedAvatar.AfterUseSkill();
                     }
                     break;
@@ -221,12 +221,12 @@ public class PickUpCollectHandler(GameRuntime runtime, AllConfig config) : IActi
         }
         catch (Exception ex)
         {
-            // 处理异常
-            Console.WriteLine($"PickUpCollectHandler 异常: {ex.Message}");
+            // Handle exceptions
+            Console.WriteLine($"PickUpCollectHandler exception: {ex.Message}");
         }
     }
     
-    // 直接匹配预解析的角色名
+    // Directly matches pre-parsed role names
     private static string GetCharacterName(string pickerName)
     {
         foreach (var name in CharacterNames)
@@ -239,14 +239,14 @@ public class PickUpCollectHandler(GameRuntime runtime, AllConfig config) : IActi
     }
     
     /// <summary>
-    /// 从完整动作名提取基础角色名
+    /// Extract base character name from full action name
     /// </summary>
     private static string GetBaseCharacterName(string fullActionName)
     {
-        // 找到第一个"-"号的位置
+        // Find the position of the first "-" sign
         var dashIndex = fullActionName.IndexOf('-');
 
-        // 如果存在"-"号，则返回"-"号前的部分
+        // If there is a "-" sign, the part before the "-" sign is returned.
         return dashIndex > 0 ? fullActionName.Substring(0, dashIndex) : string.Empty;
     }
 

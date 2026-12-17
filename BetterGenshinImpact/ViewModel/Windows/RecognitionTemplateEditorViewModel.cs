@@ -41,12 +41,12 @@ public partial class RecognitionTemplateEditorViewModel : ViewModel, IDisposable
     public IReadOnlyList<SearchAnchorMode> SearchAnchorModeItems { get; } = Enum.GetValues<SearchAnchorMode>();
 
     /// <summary>
-    /// 最近使用的 Recognition.json 输出文件，按最近使用顺序排列，最多 10 条。
+    /// Recently used Recognition.json output files, arranged in order of recent use, up to 10 files.
     /// </summary>
     public ObservableCollection<string> RecentRecognitionJsonPaths { get; } = [];
 
     /// <summary>
-    /// 最近使用的 Assets 输出文件夹，按最近使用顺序排列，最多 10 条。
+    /// Recently used Assets output folders, arranged in order of recent use, up to 10 items.
     /// </summary>
     public ObservableCollection<string> RecentAssetsRootPaths { get; } = [];
 
@@ -125,34 +125,34 @@ public partial class RecognitionTemplateEditorViewModel : ViewModel, IDisposable
     private SearchAnchorMode _searchAnchorMode = RecognitionTemplateDraft.DefaultSearchAnchorMode;
 
     /// <summary>
-    /// 是否输出独立的 search.box；关闭时基础搜索框回退为模板框。
+    /// Whether to output an independent search.box; when closed, the basic search box will fall back to the template box.
     /// </summary>
     [ObservableProperty]
     private bool _useCustomSearchBox;
 
     /// <summary>
-    /// 当前由画布 Behavior 修改的矩形类型。
+    /// The type of rectangle currently modified by the canvas Behavior.
     /// </summary>
     [ObservableProperty]
     private TemplateImageSelectionTarget _selectionTarget = TemplateImageSelectionTarget.Template;
 
     /// <summary>
-    /// 独立搜索框在参考画布坐标系中的左上角 X 坐标。
+    /// The X-coordinate of the upper left corner of the independent search box in the reference canvas coordinate system.
     /// </summary>
     [ObservableProperty]
     private int _searchBoxX;
 
     /// <summary>
-    /// 独立搜索框在参考画布坐标系中的左上角 Y 坐标。
+    /// The Y coordinate of the upper left corner of the independent search box in the reference canvas coordinate system.
     /// </summary>
     [ObservableProperty]
     private int _searchBoxY;
 
-    /// <summary>独立搜索框在参考画布坐标系中的宽度。</summary>
+    /// <summary>The width of the independent search box in the reference canvas coordinate system. </summary>
     [ObservableProperty]
     private int _searchBoxWidth;
 
-    /// <summary>独立搜索框在参考画布坐标系中的高度。</summary>
+    /// <summary>The height of the independent search box in the reference canvas coordinate system. </summary>
     [ObservableProperty]
     private int _searchBoxHeight;
 
@@ -163,31 +163,31 @@ public partial class RecognitionTemplateEditorViewModel : ViewModel, IDisposable
     private int _searchExpandHeight = RecognitionTemplateDraft.DefaultSearchExpand;
 
     /// <summary>
-    /// 是否输出 search.expandPercent；关闭时仅输出像素 expand 模式。
+    /// Whether to output search.expandPercent; when turned off, only pixel expand mode is output.
     /// </summary>
     [ObservableProperty]
     private bool _usePercentSearchExpand;
 
     /// <summary>
-    /// 左侧搜索扩展比例，直接使用小数表示，例如 0.05 表示当前截图宽度的 5%。
+    /// Search expansion ratio on the left, expressed directly in decimals, for example, 0.05 means 5% of the current screenshot width.
     /// </summary>
     [ObservableProperty]
     private double _searchExpandLeftPercent;
 
     /// <summary>
-    /// 上侧搜索扩展比例，直接使用小数表示，例如 0.05 表示当前截图高度的 5%。
+    /// The search expansion ratio on the upper side is expressed directly in decimals, for example, 0.05 means 5% of the current screenshot height.
     /// </summary>
     [ObservableProperty]
     private double _searchExpandTopPercent;
 
     /// <summary>
-    /// 右侧搜索扩展比例，直接使用小数表示，例如 0.05 表示当前截图宽度的 5%。
+    /// Search expansion ratio on the right, expressed directly in decimals, for example, 0.05 means 5% of the current screenshot width.
     /// </summary>
     [ObservableProperty]
     private double _searchExpandRightPercent;
 
     /// <summary>
-    /// 下侧搜索扩展比例，直接使用小数表示，例如 0.05 表示当前截图高度的 5%。
+    /// The search expansion ratio on the lower side is expressed directly in decimals. For example, 0.05 means 5% of the current screenshot height.
     /// </summary>
     [ObservableProperty]
     private double _searchExpandBottomPercent;
@@ -284,7 +284,7 @@ public partial class RecognitionTemplateEditorViewModel : ViewModel, IDisposable
         LoadRecentPaths(RecentRecognitionJsonPaths, _recognitionJsonPath, _devConfig.RecognitionJsonPathHistory);
         LoadRecentPaths(RecentAssetsRootPaths, _assetsRootPath, _devConfig.RecognitionAssetsRootPathHistory);
         _screenshotImage = screenshot.ToWriteableBitmap();
-        // 百分比模式默认保持与旧版 10px 扩展相同的参考画布预览效果，运行时再随截图宽高响应式缩放。
+        // Percentage mode maintains the same reference canvas preview effect as the old 10px extension by default, and then scales responsively with the screenshot width and height at runtime.
         _searchExpandLeftPercent = RecognitionTemplateDraft.DefaultSearchExpand / (double)Math.Max(1, CanvasWidth);
         _searchExpandRightPercent = _searchExpandLeftPercent;
         _searchExpandTopPercent = RecognitionTemplateDraft.DefaultSearchExpand / (double)Math.Max(1, CanvasHeight);
@@ -300,7 +300,7 @@ public partial class RecognitionTemplateEditorViewModel : ViewModel, IDisposable
     {
         var dialog = new SaveFileDialog
         {
-            Title = "选择或创建 Recognition.json",
+            Title = "Select or create Recognition.json",
             Filter = "Recognition JSON (*.json)|*.json|所有文件 (*.*)|*.*",
             DefaultExt = ".json",
             AddExtension = true,
@@ -328,7 +328,7 @@ public partial class RecognitionTemplateEditorViewModel : ViewModel, IDisposable
     {
         var dialog = new Wpf.Ui.Violeta.Win32.OpenFolderDialog
         {
-            Description = "选择输出文件夹（Recognition.json 写入此目录，图片写入 1920x1080 子目录）",
+            Description = "Select the output folder (Recognition.json is written to this directory, and images are written to the 1920x1080 subdirectory)",
             UseDescriptionForTitle = true,
             SelectedPath = Directory.Exists(AssetsRootPath) ? AssetsRootPath : ""
         };
@@ -397,8 +397,8 @@ public partial class RecognitionTemplateEditorViewModel : ViewModel, IDisposable
             {
                 var conflictText = string.Join(Environment.NewLine, plan.Conflicts.Select(conflict => $"• {conflict}"));
                 var result = ThemedMessageBox.Show(
-                    $"检测到以下冲突：{Environment.NewLine}{Environment.NewLine}{conflictText}{Environment.NewLine}{Environment.NewLine}是否覆盖并继续保存？",
-                    "确认覆盖模板素材",
+                    $"The following conflicts were detected: {Environment.NewLine}{Environment.NewLine}{conflictText}{Environment.NewLine}{Environment.NewLine}Overwrite and continue saving?",
+                    "Confirm to cover template material",
                     MessageBoxButton.YesNo,
                     ThemedMessageBox.MessageBoxIcon.Warning,
                     MessageBoxResult.No,
@@ -414,8 +414,8 @@ public partial class RecognitionTemplateEditorViewModel : ViewModel, IDisposable
             RememberAssetsRootPath(Path.GetFullPath(AssetsRootPath.Trim()));
 
             ThemedMessageBox.Show(
-                $"模板素材已保存。{Environment.NewLine}{Environment.NewLine}配置：{plan.JsonPath}{Environment.NewLine}图片：{plan.ImagePath}",
-                "保存成功",
+                $"The template material has been saved. {Environment.NewLine}{Environment.NewLine} Configuration: {plan.JsonPath}{Environment.NewLine} Picture: {plan.ImagePath}",
+                "Saved successfully",
                 MessageBoxButton.OK,
                 ThemedMessageBox.MessageBoxIcon.Success,
                 MessageBoxResult.OK,
@@ -432,10 +432,10 @@ public partial class RecognitionTemplateEditorViewModel : ViewModel, IDisposable
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "保存 Recognition 模板素材失败");
+            _logger.LogError(ex, "Failed to save Recognition template material");
             ThemedMessageBox.Show(
-                $"保存 Recognition 模板素材失败：{ex.Message}",
-                "保存失败",
+                $"Failed to save Recognition template material: {ex.Message}",
+                "Save failed",
                 MessageBoxButton.OK,
                 ThemedMessageBox.MessageBoxIcon.Error,
                 MessageBoxResult.OK,
@@ -468,8 +468,8 @@ public partial class RecognitionTemplateEditorViewModel : ViewModel, IDisposable
     }
 
     /// <summary>
-    /// 加载持久化的最近路径，并将旧版单值配置放在首位完成向后兼容迁移。
-    /// 空路径会被忽略，Windows 路径按不区分大小写的方式去重。
+    /// Loading the most recent path to persistence and putting legacy single-value configurations first completes backward-compatibility migrations.
+    /// Empty paths are ignored, and Windows paths are deduplicated in a case-insensitive manner.
     /// </summary>
     private static void LoadRecentPaths(
         ObservableCollection<string> target,
@@ -528,8 +528,8 @@ public partial class RecognitionTemplateEditorViewModel : ViewModel, IDisposable
     }
 
     /// <summary>
-    /// 将路径移动到最近记录首位，按 Windows 路径规则去重并截断到 10 条。
-    /// 每次都向 DevConfig 赋新集合，以触发当前配置服务的 PropertyChanged 持久化机制。
+    /// Move the path to the first position of the most recent record, deduplicate and truncate it to 10 records according to Windows path rules.
+    /// A new collection is assigned to DevConfig each time to trigger the PropertyChanged persistence mechanism of the current configuration service.
     /// </summary>
     private static void RememberRecentPath(
         string path,
@@ -666,8 +666,8 @@ public partial class RecognitionTemplateEditorViewModel : ViewModel, IDisposable
     }
 
     /// <summary>
-    /// 在参考截图上预览最终生效的搜索范围。
-    /// 百分比模式按画布宽高计算四边并优先于像素模式，计算规则与运行时保持一致。
+    /// Preview the final effective search range on the reference screenshot.
+    /// The percentage mode calculates the four sides according to the width and height of the canvas and takes precedence over the pixel mode. The calculation rules are consistent with the runtime.
     /// </summary>
     private void UpdateEffectiveSearchPreview()
     {
@@ -740,7 +740,7 @@ public partial class RecognitionTemplateEditorViewModel : ViewModel, IDisposable
             normalized = normalized[..^4];
         }
 
-        // 兼容 PascalCase、camelCase、连续大写缩写以及空格/连字符等分隔符。
+        // Compatible with PascalCase, camelCase, consecutive uppercase abbreviations, and delimiters such as spaces/hyphens.
         normalized = Regex.Replace(normalized, @"([A-Z]+)([A-Z][a-z])", "$1_$2");
         normalized = Regex.Replace(normalized, @"([a-z0-9])([A-Z])", "$1_$2");
         normalized = Regex.Replace(normalized, @"[^\p{L}\p{Nd}]+", "_");
@@ -771,7 +771,7 @@ public partial class RecognitionTemplateEditorViewModel : ViewModel, IDisposable
             return string.Join(Path.DirectorySeparatorChar, pathParts.Skip(gameTaskIndex + 1));
         }
 
-        // 找不到 GameTask 时保留最后三级目录和文件名，并提示前方路径已省略。
+        // When the GameTask cannot be found, the last three-level directories and file names are retained, and a prompt is given that the previous path has been omitted.
         const int directoryLevels = 3;
         var visiblePartCount = Math.Min(pathParts.Length, directoryLevels + 1);
         var visiblePath = string.Join(Path.DirectorySeparatorChar, pathParts.Skip(pathParts.Length - visiblePartCount));
@@ -810,7 +810,7 @@ public partial class RecognitionTemplateEditorViewModel : ViewModel, IDisposable
         }
         catch
         {
-            // 无效的历史路径不应影响重新选择文件。
+            // Invalid history paths should not affect file reselection.
         }
     }
 
@@ -818,7 +818,7 @@ public partial class RecognitionTemplateEditorViewModel : ViewModel, IDisposable
     {
         ThemedMessageBox.Show(
             message,
-            "配置有误",
+            "Configuration error",
             MessageBoxButton.OK,
             ThemedMessageBox.MessageBoxIcon.Warning,
             MessageBoxResult.OK,

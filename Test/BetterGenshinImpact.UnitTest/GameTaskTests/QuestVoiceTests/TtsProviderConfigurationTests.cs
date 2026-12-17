@@ -8,13 +8,13 @@ using Newtonsoft.Json.Linq;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>覆盖旧配置升级、独立引擎配置和服务器路径快照。</summary>
+/// <summary> Covers old configuration upgrades, independent engine configurations and server path snapshots. </summary>
 public sealed class TtsProviderConfigurationTests : IDisposable
 {
-    /// <summary>每例只写自己的隔离目录。</summary>
+    /// <summary>Each case only writes its own isolation directory. </summary>
     private readonly string _root = Path.Combine(Path.GetTempPath(), "MultiTts", Guid.NewGuid().ToString("N"));
 
-    /// <summary>升级不得改变旧用户选中的引擎或本地资产。</summary>
+    /// <summary>The upgrade must not change the engine or local assets selected by the old user. </summary>
     [Fact]
     public void LegacyDefaultsToGptWithoutChangingExistingVoice()
     {
@@ -25,7 +25,7 @@ public sealed class TtsProviderConfigurationTests : IDisposable
         Assert.False(json["UseRemoteService"]!.Value<bool>());
     }
 
-    /// <summary>普通引擎不读取 GPT 资产，运行中不受配置编辑影响。</summary>
+    /// <summary>Ordinary engines do not read GPT assets and are not affected by configuration editing during operation. </summary>
     [Fact]
     public async Task PresetProviderNeedsNoGptAssetsAndFreezesSnapshot()
     {
@@ -44,7 +44,7 @@ public sealed class TtsProviderConfigurationTests : IDisposable
         Assert.Equal("openai-speech", (string?)JObject.FromObject(result.Settings)["Provider"]?["ProviderId"]);
     }
 
-    /// <summary>远程资源保持服务器原文，不能要求客户端存在这些文件。</summary>
+    /// <summary>Remote resources maintain the original text of the server and cannot require the existence of these files on the client. </summary>
     [Fact]
     public async Task RemoteSnapshotPreservesLinuxPathsAndLocalConfiguration()
     {
@@ -60,6 +60,6 @@ public sealed class TtsProviderConfigurationTests : IDisposable
         Assert.Equal("local.ckpt", config.GptWeightsPath);
     }
 
-    /// <summary>清理本例拥有的目录。</summary>
+    /// <summary>Clean up the directory owned by this example. </summary>
     public void Dispose() { if (Directory.Exists(_root)) Directory.Delete(_root, true); }
 }

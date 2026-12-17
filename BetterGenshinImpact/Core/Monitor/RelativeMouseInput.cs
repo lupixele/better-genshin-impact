@@ -20,8 +20,8 @@ public sealed class RelativeMouseMoveEventArgs(int deltaX, int deltaY, DateTime 
 public interface IRelativeMouseInputMonitor
 {
     /// <summary>
-    /// 订阅相对鼠标移动事件。首个订阅会启动采集，最后一个订阅释放后停止采集。
-    /// 回调在采集线程执行，需要操作 UI 时由订阅方自行切换到 UI 线程。
+    /// Subscribe to relative mouse movement events. The first subscription will start collection, and the collection will stop after the last subscription is released.
+    /// The callback is executed in the collection thread, and the subscriber switches to the UI thread when the UI needs to be operated.
     /// </summary>
     IDisposable Subscribe(EventHandler<RelativeMouseMoveEventArgs> handler);
 }
@@ -52,9 +52,9 @@ public sealed class RawKeyboardInputEventArgs(
 public interface IRawKeyboardInputMonitor
 {
     /// <summary>
-    /// 订阅 Raw Input 键盘事件。首个鼠标或键盘订阅会启动采集，
-    /// 最后一个订阅释放后停止采集。回调在采集线程执行。
-    /// 包含 RDP ActiveX 的进程不应直接实现此接口，否则会覆盖 RDP 的键盘 Raw Input 注册。
+    /// Subscribe to Raw Input keyboard events. The first mouse or keyboard subscription starts collection.
+    /// Stop collecting after the last subscription is released. The callback is executed on the collection thread.
+    /// Processes containing RDP ActiveX should not implement this interface directly, otherwise it will override RDP's keyboard Raw Input registration.
     /// </summary>
     IDisposable SubscribeKeyboard(EventHandler<RawKeyboardInputEventArgs> handler);
 }

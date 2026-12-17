@@ -7,8 +7,8 @@ using OpenCvSharp;
 namespace BetterGenshinImpact.GameTask.Music.Service;
 
 /// <summary>
-/// 从一张游戏截图里自动量出来的琴键阵列。**全部是比例坐标**（X 以画面宽度为 1，Y 以画面高度为 1），
-/// 所以与分辨率、DPI、Windows 缩放都无关：换一台 1080P / 2K / 4K 的机器，同一张构图算出来的比例是一样的。
+/// A key array automatically measured from a game screenshot. **All are proportional coordinates** (X takes the screen width as 1, Y takes the screen height as 1),
+/// So it has nothing to do with resolution, DPI, or Windows scaling: if you switch to a 1080P/2K/4K machine, the calculated ratio of the same composition will be the same.
 /// </summary>
 public sealed record MusicDetectedKeyGrid(
     double OriginXFrac,
@@ -19,13 +19,13 @@ public sealed record MusicDetectedKeyGrid(
     double FrameWidth,
     double FrameHeight)
 {
-    /// <summary>基准分辨率，和 <c>MusicKeyLayout.ReferenceWidth</c> / <c>ReferenceHeight</c> 保持一致</summary>
+    /// <summary>base resolution, consistent with <c>MusicKeyLayout.ReferenceWidth</c> / <c>ReferenceHeight</c></summary>
     public const double ReferenceWidth = 1920d;
 
     /// <inheritdoc cref="ReferenceWidth" />
     public const double ReferenceHeight = 1080d;
 
-    /// <summary>换算回「1080P 基准」的像素值，方便和配置里的默认值对照</summary>
+    /// <summary>Convert back to the pixel value of "1080P benchmark" for easy comparison with the default value in the configuration </summary>
     public double OriginX1080P => OriginXFrac * ReferenceWidth;
 
     /// <inheritdoc cref="OriginX1080P" />
@@ -42,37 +42,37 @@ public sealed record MusicDetectedKeyGrid(
 
     public string Describe()
     {
-        return $"自动识别琴键成功：截图 {FrameWidth:F0}x{FrameHeight:F0}，" +
-               $"换算到 1080P 基准 Q 键圆心 ({OriginX1080P:F1}, {OriginY1080P:F1})、" +
-               $"列距 {ColumnSpacing1080P:F1}、排距 {RowSpacing1080P:F1}、键半径 {Radius1080P:F1}";
+        return $"Automatic key recognition successful: screenshot {FrameWidth:F0}x{FrameHeight:F0}," +
+               $"Converted to 1080P reference Q key circle center ({OriginX1080P:F1}, {OriginY1080P:F1})," +
+               $"Column spacing {ColumnSpacing1080P:F1}, Row spacing {RowSpacing1080P:F1}, Key radius {Radius1080P:F1}";
     }
 }
 
 /// <summary>
-/// 在原神演奏界面的截图里找那 3 排 × 7 列的琴键。
+/// Look for the 3 rows × 7 columns of keys in the screenshot of the Genshin Impact performance interface.
 ///
-/// 为什么需要它：琴键的实际位置由**游戏自己**的界面缩放决定，不同分辨率/宽高比/游戏版本都可能不一样，
-/// 靠「1080P 基准 × 换算比例」推算总有偏差。这里直接把琴键从游戏画面里量出来，量不到才退回配置的默认值。
+/// Why you need it: The actual position of the keys is determined by the interface scaling of the game itself, and may be different in different resolutions/aspect ratios/game versions.
+/// There will always be a deviation in the calculation based on "1080P standard × conversion ratio". Here, the keys are measured directly from the game screen, and the default value of the configuration will be returned when the measurement is not achieved.
 ///
-/// 识别思路（和 <c>_tmp/center_keys.py</c> 里验证过的算法一致）：
-/// 1. 琴键是奶白色圆盘 —— 用「够亮 + 偏暖（R&gt;B）+ 不太饱和」三个条件做掩模，背景的蓝、角色、深色 UI 都被滤掉；
-/// 2. 把掩模按行投影，找出 3 条「琴键排」的横带，再从三条带里挑等距的一组，得到每排的圆心 y；
-/// 3. 把掩模按列投影，用「7 齿梳状匹配」在配置默认值附近搜索最合适的列距与起点（角色手/琴身挡住个别键也不影响整体匹配）；
-/// 4. 每个齿的位置再本地取质心、最小二乘拟合一次，顺便量出琴键半径。
-/// 任何一步不满足合理性检查就返回 null（调用方退回默认布局，不会画出更离谱的圈）。
+/// Identification idea (consistent with the algorithm verified in <c>_tmp/center_keys.py</c>):
+/// 1. The keys are milky white discs - use the three conditions of "bright enough + warm (R&gt;B) + not too saturated" as a mask, and the blue background, characters, and dark UI are all filtered out;
+/// 2. Project the mask in rows to find the three horizontal strips of the "key row", and then select an equidistant group from the three strips to get the center y of each row;
+/// 3. Project the mask in columns and use "7-tooth comb matching" to search for the most suitable column spacing and starting point near the configuration default value (even if the character's hand/body blocks individual keys, it will not affect the overall matching);
+/// 4. The position of each tooth is then measured locally with the center of mass and least squares fitted, and the radius of the key is measured.
+/// If any step does not satisfy the sanity check, null will be returned (the caller will return to the default layout and will not draw more outrageous circles).
 /// </summary>
 public static class MusicKeyAutoDetector
 {
-    /// <summary>演奏界面固定 3 排</summary>
+    /// <summary>The performance interface is fixed to 3 rows</summary>
     public const int ExpectedRowCount = 3;
 
-    /// <summary>每排 7 个键</summary>
+    /// <summary>7 keys per row</summary>
     public const int ExpectedColumnCount = 7;
 
-    /// <summary>行投影超过画面宽度这个比例的，才算「这一行有琴键」</summary>
+    /// <summary> Only if the projection of the row exceeds the ratio of the screen width is "there are keys in this row" </summary>
     private const double RowBandWidthRatio = 0.12;
 
-    /// <summary>梳状匹配允许的列距搜索范围（相对先验值，留得宽一点，配置里的旧数值写歪了也还能认出来）</summary>
+    /// <summary>The allowed column distance search range of comb matching (relative to the a priori value, leave it wider, the old value in the configuration can still be recognized if it is written crookedly) </summary>
     private const double ColumnSpacingSearchMin = 0.5;
 
     /// <inheritdoc cref="ColumnSpacingSearchMin" />
@@ -92,7 +92,7 @@ public static class MusicKeyAutoDetector
         var width = frame.Width;
         var height = frame.Height;
 
-        // 配置里的期望值是按 1080P 记的；这里的截图可能已经被归一化到别的尺寸，先换算成当前画面的像素。
+        // The expected value in the configuration is recorded in 1080P; the screenshots here may have been normalized to other sizes, first converted to pixels of the current screen.
         var spacingPrior = expectedColumnSpacing * width / MusicDetectedKeyGrid.ReferenceWidth;
         var rowSpacingPrior = expectedRowSpacing * height / MusicDetectedKeyGrid.ReferenceHeight;
         var radiusPrior = expectedRadius * height / MusicDetectedKeyGrid.ReferenceHeight;
@@ -121,7 +121,7 @@ public static class MusicKeyAutoDetector
             return null;
         }
 
-        // 三排一起做列投影：三排是上下对齐的，叠起来信噪比更高。
+        // Three rows are used for column projection together: the three rows are aligned up and down, and the signal-to-noise ratio is higher when stacked.
         var columnProfile = ProjectColumns(maskBytes, width, rows);
         var comb = FitColumnComb(columnProfile, spacingPrior);
         if (comb == null)
@@ -163,7 +163,7 @@ public static class MusicKeyAutoDetector
         return bgr;
     }
 
-    /// <summary>琴键掩模：够亮 + 偏暖 + 不花哨</summary>
+    /// <summary>Key mask: bright enough + warm + not fancy </summary>
     private static Mat BuildKeyMask(Mat bgr)
     {
         var channels = Cv2.Split(bgr);
@@ -203,7 +203,7 @@ public static class MusicKeyAutoDetector
         return mask;
     }
 
-    /// <summary>把掩模取成 0/255 的字节数组，后面的投影都在 CPU 上直接算（比反复进 OpenCV 快）</summary>
+    /// <summary>Convert the mask into a byte array of 0/255, and the subsequent projections are calculated directly on the CPU (faster than repeatedly entering OpenCV) </summary>
     private static byte[] ToBytes(Mat mask)
     {
         var bytes = new byte[mask.Rows * mask.Cols];
@@ -221,7 +221,7 @@ public static class MusicKeyAutoDetector
         return bytes;
     }
 
-    /// <summary>每一行有多少个琴键像素</summary>
+    /// <summary>How many key pixels are there in each row</summary>
     private static double[] ProjectRows(byte[] mask, int width, int height)
     {
         var counts = new double[height];
@@ -248,7 +248,7 @@ public static class MusicKeyAutoDetector
         public int Height => End - Start + 1;
     }
 
-    /// <summary>把行投影里连续的「有键区」并成横带</summary>
+    /// <summary> Combine the consecutive "keyed areas" in the row projection into a horizontal strip </summary>
     private static List<RowBand> FindRowBands(double[] rowCounts, int threshold)
     {
         threshold = Math.Max(6, threshold);
@@ -297,8 +297,8 @@ public static class MusicKeyAutoDetector
     }
 
     /// <summary>
-    /// 从所有横带里挑出「等距的三条」。角色、琴身、场景里的白色物体都可能混出多余的带，
-    /// 所以按面积加权 + 等距程度打分，而不是直接取前三条。
+    /// Pick out "three equally spaced strips" from all the horizontal strips. Characters, piano bodies, and white objects in the scene may mix in unnecessary bands.
+    /// Therefore, the score is based on area weighting + isometric degree, rather than taking the first three directly.
     /// </summary>
     private static RowBand[]? PickThreeEvenBands(List<RowBand> bands, double[] rowCounts)
     {
@@ -347,7 +347,7 @@ public static class MusicKeyAutoDetector
         return best;
     }
 
-    /// <summary>横带的圆心行：取计数接近峰值的那几行的重心（比取最高行更稳）</summary>
+    /// <summary>The center row of the horizontal band: take the center of gravity of the rows whose counts are close to the peak (more stable than taking the highest row) </summary>
     private static double BandCenterY(RowBand band, double[] rowCounts)
     {
         var max = 0d;
@@ -371,7 +371,7 @@ public static class MusicKeyAutoDetector
         return weight > 0 ? sum / weight : (band.Start + band.End) / 2d;
     }
 
-    /// <summary>把几排横带的琴键像素按列加起来</summary>
+    /// <summary>Add the key pixels of several rows of horizontal strips in columns </summary>
     private static double[] ProjectColumns(byte[] mask, int width, RowBand[] rows)
     {
         var profile = new double[width];
@@ -394,8 +394,8 @@ public static class MusicKeyAutoDetector
     }
 
     /// <summary>
-    /// 7 齿梳状匹配：找一组 (起点, 列距)，让 7 个齿都落在琴键的列投影峰上。
-    /// 先粗搜（列距在默认值 0.6~1.7 倍之间步进），再对每个齿取局部质心做最小二乘精修。
+    /// 7-tooth comb matching: Find a group (starting point, column distance) so that all 7 teeth fall on the column projection peak of the key.
+    /// First perform a rough search (the column distance is stepped between 0.6 and 1.7 times the default value), and then take the local centroid of each tooth to perform least squares refinement.
     /// </summary>
     private static (double OriginX, double ColumnSpacing, double[] Centers)? FitColumnComb(double[] profile, double spacingPrior)
     {
@@ -438,8 +438,8 @@ public static class MusicKeyAutoDetector
             return null;
         }
 
-        // 精修：每个齿附近取质心（取两轮，第一轮把搜索窗摆正，第二轮才不会被窗口边界带偏），
-        // 然后最小二乘拟合 (起点, 列距)
+        // Refinement: Take the center of mass near each tooth (take two rounds, the first round will straighten the search window, and the second round will not be biased by the window boundary),
+        // Then least squares fitting (starting point, column distance)
         var centers = new double[ExpectedColumnCount];
         for (var i = 0; i < ExpectedColumnCount; i++)
         {
@@ -478,7 +478,7 @@ public static class MusicKeyAutoDetector
 
         var originFit = meanCenter - spacingFit * meanIndex;
 
-        // 拟合残差太大说明配到的不是整齐的七列
+        // If the fitting residual is too large, it means that the result is not a neat seven columns.
         for (var i = 0; i < ExpectedColumnCount; i++)
         {
             var predicted = originFit + i * spacingFit;
@@ -504,7 +504,7 @@ public static class MusicKeyAutoDetector
         return sum;
     }
 
-    /// <summary>在 center 邻域里按能量取质心</summary>
+    /// <summary>Get the center of mass </summary> based on energy in the center neighborhood
     private static double LocalCentroid(double[] profile, double center, double halfWindow)
     {
         var from = Math.Max(0, (int)Math.Round(center - halfWindow));
@@ -520,7 +520,7 @@ public static class MusicKeyAutoDetector
         return weight > 0 ? sum / weight : -1;
     }
 
-    /// <summary>用每个齿左右两侧的投影宽度量琴键半径</summary>
+    /// <summary>Use the projected width of each tooth on the left and right sides to measure the key radius </summary>
     private static double MeasureRadius(double[] profile, double[] centers, double columnSpacing, double radiusPrior)
     {
         var max = profile.Max();
@@ -566,7 +566,7 @@ public static class MusicKeyAutoDetector
             return 0;
         }
 
-        // 和预期差太多说明量到的不是琴键
+        // If it is too different from the expected value, it means that the measured key is not the key.
         if (radiusPrior > 0 && (radius < radiusPrior * 0.45 || radius > radiusPrior * 2.2))
         {
             return 0;

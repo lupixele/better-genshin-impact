@@ -20,18 +20,18 @@ public class BgiYoloPredictor : IDisposable
 
     private readonly Lazy<YoloPredictor> _lazyPredictor;
     private readonly SessionOptions _sessionOptions;
-    /// <summary>非空时检测（Detect）走替代后端（ncnn Vulkan）；分类与 Predictor 属性（脚本 API）仍走 ORT。</summary>
+    /// <summary>Non-spacetime detection (Detect) uses the alternative backend (ncnn Vulkan); classification and Predictor attributes (script API) still use ORT. </summary>
     private readonly IYoloPredictorBackend? _backendPredictor;
     private readonly object _syncRoot = new();
     private bool _disposed;
 
     /// <summary>
-    /// 使用 BgiOnnxFactory 创建这个类的实例
+    /// Create an instance of this class using BgiOnnxFactory
     /// </summary>
-    /// <param name="onnxModel">模型</param>
-    /// <param name="modelPath">实际要加载的模型文件的绝对路径，在使用模型缓存的场景下可能有差别</param>
+    /// <param name="onnxModel">Model</param>
+    /// <param name="modelPath">The absolute path of the actual model file to be loaded may be different in the scenario where the model cache is used</param>
     /// <param name="sessionOptions">sessionOptions</param>
-    /// <param name="backendPredictor">替代推理后端；为空时检测走 YoloSharp（ORT）</param>
+    /// <param name="backendPredictor">Replacement inference backend; when empty, detect YoloSharp (ORT) </param>
     internal BgiYoloPredictor(BgiOnnxModel onnxModel, string modelPath, SessionOptions sessionOptions,
         IYoloPredictorBackend? backendPredictor = null)
     {
@@ -49,7 +49,7 @@ public class BgiYoloPredictor : IDisposable
             }
             finally
             {
-                // 会话创建完成（含失败）后不再需要配置；未初始化时由 Dispose 释放。
+                // Configuration is no longer required after the session is created (including failure); it is released by Dispose when it is not initialized.
                 _sessionOptions.Dispose();
             }
         });
@@ -59,7 +59,7 @@ public class BgiYoloPredictor : IDisposable
     {
         get
         {
-            // 串行化延迟初始化与释放，避免创建会话时配置被提前释放。
+            // Serialization delays initialization and release to avoid early release of configuration when creating a session.
             lock (_syncRoot)
             {
                 ObjectDisposedException.ThrowIf(_disposed, this);
@@ -69,10 +69,10 @@ public class BgiYoloPredictor : IDisposable
     }
 
     /// <summary>
-    /// 检测
+    /// Detection
     /// </summary>
-    /// <param name="region">图像</param>
-    /// <returns>类别-矩形框</returns>
+    /// <param name="region">Image</param>
+    /// <returns>Category-Rectangular Box</returns>
     public Dictionary<string, List<Rect>> Detect(ImageRegion region)
     {
         var result = DetectCore(region.CacheImage);
@@ -91,7 +91,7 @@ public class BgiYoloPredictor : IDisposable
             }
         }
 
-        Debug.WriteLine("YOLO识别结果:" + JsonSerializer.Serialize(dict));
+        Debug.WriteLine("YOLO recognition results:" + JsonSerializer.Serialize(dict));
 
         var list = result
             .Select(box => new Rect(box.Bounds.X, box.Bounds.Y, box.Bounds.Width, box.Bounds.Height))
@@ -102,25 +102,25 @@ public class BgiYoloPredictor : IDisposable
         return dict;
     }
 
-    /// <summary>检测。供直接调用 YoloSharp 的调用方使用，返回原始检测结果（替代后端生效时同样适用）。</summary>
+    /// <summary>Detection. For use by callers who directly call YoloSharp to return the original detection results (the same applies when the alternative backend is in effect). </summary>
     public YoloResult<Detection> Detect(Image<Rgb24> image)
     {
         return DetectCore(image);
     }
 
-    /// <summary>检测（Detect）当前是否走替代后端；false 时检测走 YoloSharp（ORT）。</summary>
+    /// <summary>Detect (Detect) whether the alternative backend is currently used; when false, detect YoloSharp (ORT). </summary>
     public bool IsBackendDetection => _backendPredictor is { IsClassifier: false };
 
-    /// <summary>替代后端的描述名；未启用替代后端时为空串。</summary>
+    /// <summary>The description name of the alternative backend; it is an empty string when the alternative backend is not enabled. </summary>
     public string BackendConfigName => _backendPredictor?.ConfigName ?? "";
 
-    /// <summary>替代后端生效时走其后端，否则走 YoloSharp（ORT）。</summary>
+    /// <summary>When the alternative backend is in effect, use its backend, otherwise use YoloSharp (ORT). </summary>
     private YoloResult<Detection> DetectCore(Image<Rgb24> image)
         => _backendPredictor is { IsClassifier: false } backend ? backend.Detect(image) : Predictor.Detect(image);
 
     /// <summary>
-    /// 分类。替代后端为分类模型时同样走后端；供直接调用 YoloSharp 的调用方使用，
-    /// 返回原始分类结果（全部类别，置信度降序）。
+    /// Classification. When replacing the backend with a classification model, the backend is also used; it is used by callers who directly call YoloSharp.
+    /// Returns the original classification results (all categories, in descending order of confidence).
     /// </summary>
     public YoloResult<Classification> Classify(Image<Rgb24> image)
         => _backendPredictor is { IsClassifier: true } backend ? backend.Classify(image) : Predictor.Classify(image);

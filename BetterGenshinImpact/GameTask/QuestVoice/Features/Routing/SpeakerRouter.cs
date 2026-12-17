@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -10,10 +10,10 @@ using BetterGenshinImpact.GameTask.QuestVoice.Core.Routing;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Routing;
 
-/// <summary>SpeakerRouter：原神自动配音的业务类型。</summary>
+/// <summary>SpeakerRouter: Genshin Impact’s automatic dubbing business type. </summary>
 public sealed class SpeakerRouter
 {
-    /// <summary>依次按主角、旁白、规范姓名、别名、纠错与默认 NPC 解析声线。</summary>
+    /// <summary> Analyze the voice lines by protagonist, narration, standard name, alias, error correction and default NPC. </summary>
     public SpeakerRoute Route(SpeakerRoutingInput input, RoutingCatalog catalog)
     {
         if (!Enum.IsDefined(input.NameStatus) || !Enum.IsDefined(input.Context))
@@ -45,7 +45,7 @@ public sealed class SpeakerRouter
         return new(RoutingLayer.Fallback, "default_npc", catalog.FallbackVoiceId, reason);
     }
 
-    /// <summary>Match：执行SpeakerRouter中的对应校验或计算步骤。</summary>
+    /// <summary>Match: Execute the corresponding verification or calculation steps in SpeakerRouter. </summary>
     private static SpeakerRoute? Match(RoutingCatalog catalog, string name,
         Func<SpeakerDefinition, IReadOnlyList<string>> names, RoutingLayer layer, string reason)
     {

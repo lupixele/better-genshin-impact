@@ -30,10 +30,10 @@
             <BooleanToVisibilityConverter x:Key="KeyMacroBoolVisibility" />
             <converters:BooleanToVisibilityRevertConverter x:Key="KeyMacroBoolCollapsed" />
 
-            <!--  ContextMenu 位于独立可视树，通过 Freezable 代理访问页面 ViewModel  -->
+            <!--  ContextMenu is located in an independent visual tree and accesses the page ViewModel through the Freezable proxy  -->
             <behavior:BindingProxy x:Key="KeyMacroPageProxy" Data="{Binding}" />
 
-            <!--  卡片容器  -->
+            <!--  card container  -->
             <Style x:Key="KeyMacroCard" TargetType="Border">
                 <Setter Property="Background" Value="{DynamicResource CardBackground}" />
                 <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
@@ -42,14 +42,14 @@
                 <Setter Property="Padding" Value="16,12" />
             </Style>
 
-            <!--  说明文字  -->
+            <!--  Description text  -->
             <Style x:Key="KeyMacroDescription" TargetType="TextBlock">
                 <Setter Property="Foreground" Value="{DynamicResource TextFillColorTertiaryBrush}" />
                 <Setter Property="FontSize" Value="12" />
                 <Setter Property="TextWrapping" Value="Wrap" />
             </Style>
 
-            <!--  快捷键状态：错误为红色，提醒为黄色  -->
+            <!--  Shortcut key status: error is red, reminder is yellow  -->
             <Style x:Key="KeyMacroStatusText" TargetType="TextBlock">
                 <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
                 <Setter Property="FontSize" Value="12" />
@@ -64,7 +64,7 @@
                 </Style.Triggers>
             </Style>
 
-            <!--  步骤行右侧的图标按钮  -->
+            <!--  Icon button to the right of the step row  -->
             <Style x:Key="KeyMacroIconButton" BasedOn="{StaticResource {x:Type ui:Button}}" TargetType="ui:Button">
                 <Setter Property="Appearance" Value="Transparent" />
                 <Setter Property="BorderThickness" Value="0" />
@@ -74,13 +74,13 @@
                 <Setter Property="Margin" Value="2,0,0,0" />
             </Style>
 
-            <!--  工具栏按钮  -->
+            <!--  toolbar button  -->
             <Style x:Key="KeyMacroToolButton" BasedOn="{StaticResource {x:Type ui:Button}}" TargetType="ui:Button">
                 <Setter Property="Margin" Value="0,0,6,6" />
                 <Setter Property="Padding" Value="10,4" />
             </Style>
 
-            <!--  数字输入框：整数，不显示清空和加减按钮  -->
+            <!--  Numeric input box: integer, clear and add and subtract buttons are not displayed  -->
             <Style x:Key="KeyMacroNumberBox" BasedOn="{StaticResource {x:Type ui:NumberBox}}" TargetType="ui:NumberBox">
                 <Setter Property="MaxDecimalPlaces" Value="0" />
                 <Setter Property="ClearButtonEnabled" Value="False" />
@@ -91,7 +91,7 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <!--  列表 + 编辑区的全高页面，边距比设置类页面的 PagePadding 小，与 Pulonia 管理页一致  -->
+    <!--  The full-height page of the list + editing area has smaller margins than the PagePadding of the settings page, consistent with the Pulonia management page.  -->
     <Grid Margin="16,12,16,16">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="260" />
@@ -99,7 +99,7 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!--  ===================== 左栏：宏列表 =====================  -->
+        <!--  ===================== Left column: Macro list =====================  -->
         <Border Grid.Column="0" Padding="12" Style="{StaticResource KeyMacroCard}">
             <Grid>
                 <Grid.RowDefinitions>
@@ -117,20 +117,20 @@
                     </Grid.ColumnDefinitions>
                     <ui:TextBlock VerticalAlignment="Center"
                                   FontTypography="BodyStrong"
-                                  Text="按键宏" />
+                                  Text="Key macro" />
                     <ui:ToggleSwitch Grid.Column="1"
                                      IsChecked="{Binding Config.KeyMacroConfig.Enabled, Mode=TwoWay}"
-                                     ToolTip="按键宏总开关：关闭后全部按键宏的快捷键失效" />
+                                     ToolTip="Key macro master switch: All key macro shortcut keys will be disabled after it is turned off." />
                 </Grid>
                 <TextBlock Grid.Row="1"
                            Margin="0,4,0,10"
                            Style="{StaticResource KeyMacroDescription}"
-                           Text="不识图，按快捷键直接执行键鼠序列。每个宏保存为 User\BgiMacro 下的一个 txt 文件。" />
+                           Text="If you don't know pictures, you can press the shortcut keys to directly execute the keyboard and mouse sequence. Each macro is saved as a txt file under User\BgiMacro." />
 
                 <WrapPanel Grid.Row="2" Margin="0,0,0,6">
                     <ui:DropDownButton Margin="0,0,6,6"
                                        Appearance="Primary"
-                                       Content="新建"
+                                       Content="New"
                                        Icon="{ui:SymbolIcon Add24}">
                         <ui:DropDownButton.Flyout>
                             <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" ItemsSource="{Binding Templates, Mode=OneWay}">
@@ -146,13 +146,13 @@
                     </ui:DropDownButton>
                     <ui:Button Margin="0,0,6,6"
                                Command="{Binding ImportCommand}"
-                               Content="导入"
+                               Content="import"
                                Icon="{ui:SymbolIcon ArrowImport24}"
-                               ToolTip="导入别人分享的 txt 宏文件（快捷键需要重新设置）" />
+                               ToolTip="Import txt macro files shared by others (the shortcut keys need to be reset)" />
                     <ui:Button Margin="0,0,0,6"
                                Command="{Binding OpenFolderCommand}"
                                Icon="{ui:SymbolIcon FolderOpen24}"
-                               ToolTip="打开宏目录 User\BgiMacro" />
+                               ToolTip="Open the macro directory User\BgiMacro" />
                 </WrapPanel>
 
                 <ui:ListView Grid.Row="3"
@@ -161,10 +161,10 @@
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
                              SelectionMode="Single">
-                    <!--  右键菜单：右键先选中所在的宏，复制、删除作用于选中的宏；新建按模板创建  -->
+                    <!--  Right-click menu: Right-click to select the macro, copy and delete the selected macro; create a new one according to the template  -->
                     <ui:ListView.ContextMenu>
                         <ContextMenu>
-                            <ui:MenuItem Header="新建"
+                            <ui:MenuItem Header="New"
                                          Icon="{ui:SymbolIcon Add24}"
                                          ItemsSource="{Binding Data.Templates, Source={StaticResource KeyMacroPageProxy}, Mode=OneWay}">
                                 <ui:MenuItem.ItemContainerStyle>
@@ -177,12 +177,12 @@
                             </ui:MenuItem>
                             <ui:MenuItem Command="{Binding Data.DuplicateCommand, Source={StaticResource KeyMacroPageProxy}}"
                                          CommandParameter="{Binding Data.SelectedItem, Source={StaticResource KeyMacroPageProxy}, Mode=OneWay}"
-                                         Header="复制"
+                                         Header="Copy"
                                          Icon="{ui:SymbolIcon Copy24}"
                                          IsEnabled="{Binding Data.HasSelection, Source={StaticResource KeyMacroPageProxy}, Mode=OneWay}" />
                             <ui:MenuItem Command="{Binding Data.DeleteCommand, Source={StaticResource KeyMacroPageProxy}}"
                                          CommandParameter="{Binding Data.SelectedItem, Source={StaticResource KeyMacroPageProxy}, Mode=OneWay}"
-                                         Header="删除"
+                                         Header="Delete"
                                          Icon="{ui:SymbolIcon Delete24}"
                                          IsEnabled="{Binding Data.HasSelection, Source={StaticResource KeyMacroPageProxy}, Mode=OneWay}" />
                         </ContextMenu>
@@ -205,7 +205,7 @@
                                                  Margin="6,0,0,0"
                                                  VerticalAlignment="Center"
                                                  Fill="{DynamicResource SystemFillColorSuccessBrush}"
-                                                 ToolTip="运行中"
+                                                 ToolTip="Running"
                                                  Visibility="{Binding IsRunning, Mode=OneWay, Converter={StaticResource KeyMacroBoolVisibility}}" />
                                     </StackPanel>
                                     <TextBlock Margin="0,2,0,0" Style="{StaticResource KeyMacroStatusText}">
@@ -216,7 +216,7 @@
                                                  Margin="8,0,0,0"
                                                  VerticalAlignment="Center"
                                                  IsChecked="{Binding Enabled, Mode=TwoWay}"
-                                                 ToolTip="启用 / 停用此宏" />
+                                                 ToolTip="Enable/disable this macro" />
                             </Grid>
                         </DataTemplate>
                     </ui:ListView.ItemTemplate>
@@ -227,17 +227,17 @@
                            VerticalAlignment="Top"
                            IsHitTestVisible="False"
                            Style="{StaticResource KeyMacroDescription}"
-                           Text="还没有按键宏。点击「新建」从模板开始，或导入别人分享的 txt 文件。"
+                           Text="There are no key macros yet. Click &quot;New&quot; to start from a template, or import a txt file shared by others."
                            Visibility="{Binding HasItems, Mode=OneWay, Converter={StaticResource KeyMacroBoolCollapsed}}" />
 
                 <TextBlock Grid.Row="4"
                            Margin="0,8,0,0"
                            Style="{StaticResource KeyMacroDescription}"
-                           Text="停止当前脚本/独立任务的快捷键也会停止正在运行的按键宏。" />
+                           Text="A shortcut key that stops the current script/stand-alone task will also stop the running key macro." />
             </Grid>
         </Border>
 
-        <!--  ===================== 右栏：未选中时的提示 =====================  -->
+        <!--  ===================== Right column: Prompt when not selected =====================  -->
         <Border Grid.Column="2"
                 Style="{StaticResource KeyMacroCard}"
                 Visibility="{Binding HasSelection, Mode=OneWay, Converter={StaticResource KeyMacroBoolCollapsed}}">
@@ -251,12 +251,12 @@
                 <TextBlock Margin="0,12,0,0"
                            HorizontalAlignment="Center"
                            Style="{StaticResource KeyMacroDescription}"
-                           Text="选择左侧的宏进行编辑，或点击「新建」。按键宏只发送键盘和鼠标操作，不识别游戏画面。"
+                           Text="Select the macro on the left to edit it, or click New. The key macro only sends keyboard and mouse operations and does not recognize the game screen."
                            TextAlignment="Center" />
             </StackPanel>
         </Border>
 
-        <!--  ===================== 右栏：编辑选中的宏 =====================  -->
+        <!--  ===================== Right column: Edit selected macro =====================  -->
         <Grid Grid.Column="2"
               DataContext="{Binding SelectedItem, Mode=OneWay}"
               Visibility="{Binding DataContext.HasSelection, Mode=OneWay, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource KeyMacroBoolVisibility}}">
@@ -266,7 +266,7 @@
                 <RowDefinition Height="*" MinHeight="440" />
             </Grid.RowDefinitions>
 
-            <!--  标题行：名称、启用、复制、删除  -->
+            <!--  Title row: Name, Enable, Copy, Delete  -->
             <Border Grid.Row="0" Style="{StaticResource KeyMacroCard}">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -279,29 +279,29 @@
                     <ui:TextBox VerticalAlignment="Center"
                                 FontSize="15"
                                 MaxLength="64"
-                                PlaceholderText="宏名称"
+                                PlaceholderText="Macro name"
                                 Text="{Binding EditingName, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                ToolTip="宏名称就是文件名，修改后点击其他位置生效" />
+                                ToolTip="The macro name is the file name. After modification, click on another location to take effect." />
                     <ui:ToggleSwitch Grid.Column="2"
                                      Margin="12,0"
                                      VerticalAlignment="Center"
-                                     Content="启用"
+                                     Content="enable"
                                      IsChecked="{Binding Enabled, Mode=TwoWay}" />
                     <ui:Button Grid.Column="3"
                                Margin="0,0,6,0"
                                Command="{Binding DataContext.DuplicateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                CommandParameter="{Binding}"
-                               Content="复制"
+                               Content="Copy"
                                Icon="{ui:SymbolIcon Copy24}" />
                     <ui:Button Grid.Column="4"
                                Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                CommandParameter="{Binding}"
-                               Content="删除"
+                               Content="Delete"
                                Icon="{ui:SymbolIcon Delete24}" />
                 </Grid>
             </Border>
 
-            <!--  触发设置：快捷键、触发方式  -->
+            <!--  Trigger settings: shortcut keys, trigger methods  -->
             <Border Grid.Row="1"
                     Margin="0,8,0,0"
                     Style="{StaticResource KeyMacroCard}">
@@ -313,8 +313,8 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
-                            <ui:TextBlock FontTypography="Body" Text="快捷键" />
-                            <TextBlock Style="{StaticResource KeyMacroDescription}" Text="全局热键可用组合键，按键不会传给游戏；键鼠监听只能用单键或鼠标侧键，按键会同时传给游戏。" />
+                            <ui:TextBlock FontTypography="Body" Text="Hotkey" />
+                            <TextBlock Style="{StaticResource KeyMacroDescription}" Text="Global hotkeys can use key combinations, and the keystrokes will not be transmitted to the game; keyboard and mouse monitoring can only use single keys or mouse side buttons, and the keystrokes will be transmitted to the game at the same time." />
                         </StackPanel>
                         <ui:Button Grid.Column="1"
                                    Width="104"
@@ -324,7 +324,7 @@
                                    Command="{Binding SwitchHotKeyTypeCommand}"
                                    Content="{Binding LocalizedHotKeyTypeName, Mode=OneWay}"
                                    IsEnabled="{Binding CanSwitchHotKeyType, Mode=OneWay}"
-                                   ToolTip="切换全局热键 / 键鼠监听；切换后需要重新设置键值。按住循环只能使用键鼠监听" />
+                                   ToolTip="Switch global hotkey/keyboard and mouse monitoring; key values ​​need to be reset after switching. You can only use keyboard and mouse to monitor while holding down the loop." />
                         <hotKey:HotKeyTextBox Grid.Column="2"
                                               Width="180"
                                               Padding="12,6"
@@ -333,7 +333,7 @@
                                               Hotkey="{Binding HotKey, Mode=TwoWay}"
                                               Style="{StaticResource DefaultTextBoxStyle}"
                                               TextAlignment="Center"
-                                              ToolTip="点击后按下快捷键；Delete / Backspace / Esc 清空。键鼠监听支持鼠标侧键" />
+                                              ToolTip="After clicking, press the shortcut key; Delete / Backspace / Esc to clear. Keyboard and mouse monitoring supports mouse side buttons" />
                     </Grid>
                     <TextBlock Margin="0,6,0,0"
                                Style="{StaticResource KeyMacroStatusText}"
@@ -347,7 +347,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
-                            <ui:TextBlock FontTypography="Body" Text="触发方式" />
+                            <ui:TextBlock FontTypography="Body" Text="Trigger mode" />
                             <TextBlock Style="{StaticResource KeyMacroDescription}" Text="{Binding ModeDescription, Mode=OneWay}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1"
@@ -355,21 +355,21 @@
                                     Orientation="Horizontal">
                             <RadioButton MinWidth="0"
                                          Margin="0,0,12,0"
-                                         Content="单次"
+                                         Content="Single"
                                          IsChecked="{Binding IsOnceMode, Mode=TwoWay}" />
                             <RadioButton MinWidth="0"
                                          Margin="0,0,12,0"
-                                         Content="按住循环"
+                                         Content="Hold cycle"
                                          IsChecked="{Binding IsHoldMode, Mode=TwoWay}" />
                             <RadioButton MinWidth="0"
-                                         Content="切换循环"
+                                         Content="switch loop"
                                          IsChecked="{Binding IsToggleMode, Mode=TwoWay}" />
                         </StackPanel>
                     </Grid>
                 </StackPanel>
             </Border>
 
-            <!--  内容：步骤视图 / 脚本视图  -->
+            <!--  Content: Step View / Script View  -->
             <Border Grid.Row="2"
                     Margin="0,8,0,0"
                     Padding="12,8,12,12"
@@ -381,8 +381,8 @@
                     </Grid.RowDefinitions>
 
                     <TabControl Grid.Row="0" SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
-                        <!--  ===== 步骤视图 =====  -->
-                        <TabItem Header="步骤">
+                        <!--  ===== Step View =====  -->
+                        <TabItem Header="step">
                             <Grid Margin="0,8,0,0">
                                 <Grid.InputBindings>
                                     <KeyBinding Key="Z"
@@ -398,7 +398,7 @@
                                     <RowDefinition Height="*" />
                                 </Grid.RowDefinitions>
 
-                                <!--  工具栏  -->
+                                <!--  Toolbar  -->
                                 <Grid Grid.Row="0">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -407,63 +407,63 @@
                                     <WrapPanel IsEnabled="{Binding IsStepEditable, Mode=OneWay}">
                                         <ui:Button Command="{Binding AddStepCommand}"
                                                    CommandParameter="{x:Static script:KeyMacroCommandKind.KeyPress}"
-                                                   Content="＋ 按键"
+                                                   Content="+ button"
                                                    Style="{StaticResource KeyMacroToolButton}"
-                                                   ToolTip="按一下键盘键" />
+                                                   ToolTip="Press the keyboard key" />
                                         <ui:Button Command="{Binding AddStepCommand}"
                                                    CommandParameter="{x:Static script:KeyMacroCommandKind.KeyDown}"
-                                                   Content="＋ 按下键"
+                                                   Content="+ Press key"
                                                    Style="{StaticResource KeyMacroToolButton}"
-                                                   ToolTip="按下键盘键并保持，之后用「松开键」松开" />
+                                                   ToolTip="Press and hold the keyboard key, then release it with the &quot;release key&quot;" />
                                         <ui:Button Command="{Binding AddStepCommand}"
                                                    CommandParameter="{x:Static script:KeyMacroCommandKind.KeyUp}"
-                                                   Content="＋ 松开键"
+                                                   Content="+ release key"
                                                    Style="{StaticResource KeyMacroToolButton}" />
                                         <ui:Button Command="{Binding AddStepCommand}"
                                                    CommandParameter="{x:Static script:KeyMacroCommandKind.Wait}"
-                                                   Content="＋ 等待"
+                                                   Content="+ wait"
                                                    Style="{StaticResource KeyMacroToolButton}" />
                                         <ui:DropDownButton Margin="0,0,6,6"
                                                            Padding="10,4"
-                                                           Content="＋ 鼠标">
+                                                           Content="+ mouse">
                                             <ui:DropDownButton.Flyout>
                                                 <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
                                                     <MenuItem Command="{Binding AddStepCommand}"
                                                               CommandParameter="{x:Static script:KeyMacroCommandKind.Click}"
-                                                              Header="鼠标点击" />
+                                                              Header="mouse click" />
                                                     <MenuItem Command="{Binding AddStepCommand}"
                                                               CommandParameter="{x:Static script:KeyMacroCommandKind.MouseDown}"
-                                                              Header="鼠标按下" />
+                                                              Header="mouse pressed" />
                                                     <MenuItem Command="{Binding AddStepCommand}"
                                                               CommandParameter="{x:Static script:KeyMacroCommandKind.MouseUp}"
-                                                              Header="鼠标松开" />
+                                                              Header="Release mouse" />
                                                     <Separator />
                                                     <MenuItem Command="{Binding AddStepCommand}"
                                                               CommandParameter="{x:Static script:KeyMacroCommandKind.MoveBy}"
-                                                              Header="相对移动"
-                                                              ToolTip="从当前位置移动指定像素" />
+                                                              Header="relative movement"
+                                                              ToolTip="Move specified pixels from current position" />
                                                     <MenuItem Command="{Binding AddStepCommand}"
                                                               CommandParameter="{x:Static script:KeyMacroCommandKind.MoveTo}"
-                                                              Header="绝对移动"
-                                                              ToolTip="移到游戏画面坐标，以 1920×1080 为准" />
+                                                              Header="absolute move"
+                                                              ToolTip="Move to the game screen coordinates, subject to 1920×1080" />
                                                     <MenuItem Command="{Binding AddStepCommand}"
                                                               CommandParameter="{x:Static script:KeyMacroCommandKind.Scroll}"
-                                                              Header="滚轮" />
+                                                              Header="roller" />
                                                 </ContextMenu>
                                             </ui:DropDownButton.Flyout>
                                         </ui:DropDownButton>
                                         <ui:Button Command="{Binding AddStepCommand}"
                                                    CommandParameter="{x:Static script:KeyMacroCommandKind.Comment}"
-                                                   Content="＋ 注释"
+                                                   Content="+ comments"
                                                    Style="{StaticResource KeyMacroToolButton}" />
                                         <ui:Button Command="{Binding UndoCommand}"
                                                    Icon="{ui:SymbolIcon ArrowUndo24}"
                                                    Style="{StaticResource KeyMacroToolButton}"
-                                                   ToolTip="撤销（Ctrl+Z）" />
+                                                   ToolTip="Undo (Ctrl+Z)" />
                                         <ui:Button Command="{Binding RedoCommand}"
                                                    Icon="{ui:SymbolIcon ArrowRedo24}"
                                                    Style="{StaticResource KeyMacroToolButton}"
-                                                   ToolTip="重做（Ctrl+Y）" />
+                                                   ToolTip="Redo (Ctrl+Y)" />
                                     </WrapPanel>
                                     <TextBlock Grid.Column="1"
                                                Margin="8,6,0,0"
@@ -472,7 +472,7 @@
                                                Text="{Binding SummaryText, Mode=OneWay}" />
                                 </Grid>
 
-                                <!--  脚本有错误时步骤视图只读  -->
+                                <!--  Step view is read-only when there is an error in the script  -->
                                 <Border Grid.Row="1"
                                         Margin="0,0,0,8"
                                         Padding="12,8"
@@ -491,7 +491,7 @@
                                         <ui:Button Grid.Column="1"
                                                    Margin="8,0,0,0"
                                                    Command="{Binding ShowDiagnosticsCommand}"
-                                                   Content="去修正" />
+                                                   Content="to correct" />
                                     </Grid>
                                 </Border>
 
@@ -531,7 +531,7 @@
                                                 <ui:SymbolIcon VerticalAlignment="Center"
                                                                Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                                                                Symbol="ReOrderDotsVertical24"
-                                                               ToolTip="拖动调整顺序" />
+                                                               ToolTip="Drag to adjust order" />
                                                 <TextBlock Grid.Column="1"
                                                            VerticalAlignment="Center"
                                                            Foreground="{DynamicResource TextFillColorTertiaryBrush}"
@@ -543,7 +543,7 @@
                                                           SelectedValue="{Binding Kind, Mode=TwoWay}"
                                                           SelectedValuePath="Value" />
 
-                                                <!--  参数区：按步骤类型显示对应的输入控件  -->
+                                                <!--  Parameter area: displays the corresponding input controls according to step type  -->
                                                 <Grid Grid.Column="3"
                                                       Margin="8,0"
                                                       dd:DragDrop.DragSourceIgnore="True">
@@ -557,7 +557,7 @@
                                                                            KeyName="{Binding KeyName, Mode=TwoWay}"
                                                                            Style="{StaticResource DefaultTextBoxStyle}"
                                                                            TextAlignment="Center"
-                                                                           ToolTip="点击后按下要发送的键"
+                                                                           ToolTip="After clicking, press the key to send"
                                                                            Visibility="{Binding IsKeyKind, Mode=OneWay, Converter={StaticResource KeyMacroBoolVisibility}}" />
                                                         <ComboBox Width="110"
                                                                   DisplayMemberPath="Name"
@@ -565,15 +565,15 @@
                                                                   SelectedValue="{Binding Button, Mode=TwoWay}"
                                                                   SelectedValuePath="Value"
                                                                   Visibility="{Binding IsButtonKind, Mode=OneWay, Converter={StaticResource KeyMacroBoolVisibility}}" />
-                                                        <!--  鼠标点击可选坐标：勾选后先移到坐标再点击  -->
+                                                        <!--  Optional coordinates for mouse click: After checking, move to the coordinates and then click  -->
                                                         <CheckBox MinWidth="0"
                                                                   Margin="8,0,8,0"
                                                                   VerticalAlignment="Center"
-                                                                  Content="指定坐标"
+                                                                  Content="Specify coordinates"
                                                                   IsChecked="{Binding HasPosition, Mode=TwoWay}"
-                                                                  ToolTip="先移到游戏画面坐标再点击，坐标以 1920×1080 为准"
+                                                                  ToolTip="First move to the coordinates of the game screen and then click. The coordinates are based on 1920×1080."
                                                                   Visibility="{Binding IsClickKind, Mode=OneWay, Converter={StaticResource KeyMacroBoolVisibility}}" />
-                                                        <!--  游戏画面坐标：绝对移动、指定坐标的鼠标点击  -->
+                                                        <!--  Game screen coordinates: absolute movement, mouse click of specified coordinates  -->
                                                         <StackPanel Orientation="Horizontal" Visibility="{Binding IsPositionVisible, Mode=OneWay, Converter={StaticResource KeyMacroBoolVisibility}}">
                                                             <TextBlock Margin="0,0,4,0"
                                                                        VerticalAlignment="Center"
@@ -594,8 +594,8 @@
                                                             <TextBlock Margin="6,0,0,0"
                                                                        VerticalAlignment="Center"
                                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                                       Text="按 1920×1080"
-                                                                       ToolTip="游戏画面坐标，左上角为 (0, 0)，以 1920×1080 为准；其他分辨率按比例换算" />
+                                                                       Text="Press 1920×1080"
+                                                                       ToolTip="Game screen coordinates, the upper left corner is (0, 0), based on 1920×1080; other resolutions are converted proportionally" />
                                                         </StackPanel>
                                                         <StackPanel Orientation="Horizontal" Visibility="{Binding IsMoveKind, Mode=OneWay, Converter={StaticResource KeyMacroBoolVisibility}}">
                                                             <TextBlock Margin="0,0,4,0"
@@ -624,7 +624,7 @@
                                                             <TextBlock Margin="6,0,0,0"
                                                                        VerticalAlignment="Center"
                                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                                       Text="格，正数向上" />
+                                                                       Text="Grid, positive numbers go up" />
                                                         </StackPanel>
                                                         <StackPanel Orientation="Horizontal" Visibility="{Binding IsWaitKind, Mode=OneWay, Converter={StaticResource KeyMacroBoolVisibility}}">
                                                             <ui:NumberBox Width="110"
@@ -637,19 +637,19 @@
                                                             <TextBlock Margin="6,0,0,0"
                                                                        VerticalAlignment="Center"
                                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                                       Text="毫秒" />
+                                                                       Text="millisecond" />
                                                         </StackPanel>
                                                     </StackPanel>
                                                     <ui:TextBox Grid.Column="1"
                                                                 Margin="8,0,0,0"
                                                                 VerticalAlignment="Center"
-                                                                PlaceholderText="备注（可选）"
+                                                                PlaceholderText="Remarks (optional)"
                                                                 Text="{Binding Note, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                                                                 Visibility="{Binding IsCommand, Mode=OneWay, Converter={StaticResource KeyMacroBoolVisibility}}" />
                                                     <ui:TextBox Grid.Column="0"
                                                                 Grid.ColumnSpan="2"
                                                                 VerticalAlignment="Center"
-                                                                PlaceholderText="注释文字，只用于说明，不会执行"
+                                                                PlaceholderText="Comment text is only used for explanation and will not be executed."
                                                                 Text="{Binding Text, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                                                                 Visibility="{Binding IsComment, Mode=OneWay, Converter={StaticResource KeyMacroBoolVisibility}}" />
                                                 </Grid>
@@ -661,22 +661,22 @@
                                                                CommandParameter="{Binding}"
                                                                Content="↑"
                                                                Style="{StaticResource KeyMacroIconButton}"
-                                                               ToolTip="上移" />
+                                                               ToolTip="move up" />
                                                     <ui:Button Command="{Binding DataContext.MoveStepDownCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                                                CommandParameter="{Binding}"
                                                                Content="↓"
                                                                Style="{StaticResource KeyMacroIconButton}"
-                                                               ToolTip="下移" />
+                                                               ToolTip="move down" />
                                                     <ui:Button Command="{Binding DataContext.DuplicateStepCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                                                CommandParameter="{Binding}"
                                                                Icon="{ui:SymbolIcon Copy24}"
                                                                Style="{StaticResource KeyMacroIconButton}"
-                                                               ToolTip="复制（Ctrl+D）" />
+                                                               ToolTip="Copy(Ctrl+D)" />
                                                     <ui:Button Command="{Binding DataContext.DeleteStepCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                                                CommandParameter="{Binding}"
                                                                Icon="{ui:SymbolIcon Delete24}"
                                                                Style="{StaticResource KeyMacroIconButton}"
-                                                               ToolTip="删除（Delete）" />
+                                                               ToolTip="Delete" />
                                                 </StackPanel>
                                             </Grid>
                                         </DataTemplate>
@@ -688,13 +688,13 @@
                                            VerticalAlignment="Top"
                                            IsHitTestVisible="False"
                                            Style="{StaticResource KeyMacroDescription}"
-                                           Text="还没有步骤。用上方的按钮添加按键、等待或鼠标操作，也可以切换到「脚本」直接书写。"
+                                           Text="No steps yet. Use the buttons above to add keystrokes, waits or mouse operations, or switch to &quot;Script&quot; to write directly."
                                            Visibility="{Binding ShowEmptyStepsHint, Mode=OneWay, Converter={StaticResource KeyMacroBoolVisibility}}" />
                             </Grid>
                         </TabItem>
 
-                        <!--  ===== 脚本视图 =====  -->
-                        <TabItem Header="脚本">
+                        <!--  ===== Script View =====  -->
+                        <TabItem Header="script">
                             <Grid Margin="0,8,0,0">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
@@ -707,24 +707,24 @@
                                     <ColumnDefinition Width="250" />
                                 </Grid.ColumnDefinitions>
 
-                                <!--  工具栏  -->
+                                <!--  Toolbar  -->
                                 <StackPanel Grid.Row="0"
                                             Grid.Column="0"
                                             Margin="0,0,0,8"
                                             Orientation="Horizontal">
                                     <TextBlock Margin="0,0,8,0"
                                                VerticalAlignment="Center"
-                                               Text="插入按键" />
+                                               Text="Insert button" />
                                     <kmc:KeyCaptureBox Width="120"
                                                        Padding="8,5"
                                                        KeyName="{Binding InsertKeyName, Mode=TwoWay}"
                                                        Style="{StaticResource DefaultTextBoxStyle}"
                                                        TextAlignment="Center"
-                                                       ToolTip="点击后按下一个键，在光标处插入 keypress(键名)" />
+                                                       ToolTip="After clicking, press a key and insert keypress (key name) at the cursor." />
                                     <TextBlock Margin="12,0,0,0"
                                                VerticalAlignment="Center"
                                                Style="{StaticResource KeyMacroDescription}"
-                                               Text="输入时自动补全，Ctrl+Space 手动打开补全" />
+                                               Text="Automatic completion when typing, Ctrl+Space to manually turn on completion" />
                                 </StackPanel>
                                 <TextBlock Grid.Row="0"
                                            Grid.Column="2"
@@ -734,7 +734,7 @@
                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                            Text="{Binding SummaryText, Mode=OneWay}" />
 
-                                <!--  编辑器。Request 用双向绑定：编辑器执行请求后写回 null，切换宏时不会重复执行旧请求  -->
+                                <!--  Editor. Request uses two-way binding: the editor writes back null after executing the request, and old requests will not be re-executed when switching macros.  -->
                                 <Border Grid.Row="1"
                                         Grid.Column="0"
                                         Background="{DynamicResource ControlFillColorDefaultBrush}"
@@ -752,7 +752,7 @@
                                                                 VerticalScrollBarVisibility="Auto" />
                                 </Border>
 
-                                <!--  语法速查  -->
+                                <!--  Grammar quick check  -->
                                 <Border Grid.Row="1"
                                         Grid.RowSpan="2"
                                         Grid.Column="2"
@@ -764,7 +764,7 @@
                                         <StackPanel>
                                             <ui:TextBlock Margin="0,0,0,6"
                                                           FontTypography="BodyStrong"
-                                                          Text="语法速查（点击插入）" />
+                                                          Text="Grammar quick check (click to insert)" />
                                             <ItemsControl ItemsSource="{Binding CommandHelp, Mode=OneWay}">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate DataType="{x:Type script:KeyMacroCommandInfo}">
@@ -788,21 +788,21 @@
                                             </ItemsControl>
                                             <TextBlock Margin="6,8,0,0"
                                                        Style="{StaticResource KeyMacroDescription}"
-                                                       Text="多条指令可以写在一行，用逗号分隔。整行 // 或 # 为注释，行尾 // 为备注。不区分大小写。" />
+                                                       Text="Multiple instructions can be written on one line, separated by commas. The entire line // or # is a comment, and the end of the line // is a comment. Not case sensitive." />
                                             <TextBlock Margin="6,6,0,0"
                                                        Style="{StaticResource KeyMacroDescription}"
-                                                       Text="按键名：a–z、0–9、f1–f24、space、enter、tab、esc、backspace、shift / lshift / rshift、ctrl / lctrl、alt / lalt、up / down / left / right、numpad0–9。" />
+                                                       Text="Key names: a–z, 0–9, f1–f24, space, enter, tab, esc, backspace, shift/lshift/rshift, ctrl/lctrl, alt/lalt, up/down/left/right, numpad0–9." />
                                             <TextBlock Margin="6,6,0,0"
                                                        Style="{StaticResource KeyMacroDescription}"
-                                                       Text="鼠标键：left、right、middle、x1、x2。按键原样发送，不经过游戏键位映射。" />
+                                                       Text="Mouse keys: left, right, middle, x1, x2. The keys are sent as they are, without game key mapping." />
                                             <TextBlock Margin="6,6,0,0"
                                                        Style="{StaticResource KeyMacroDescription}"
-                                                       Text="坐标：moveto 和 click 的坐标是游戏画面坐标，左上角为 (0, 0)，以 1920×1080 为准，其他分辨率按比例换算；moveby 是相对当前位置的像素位移。" />
+                                                       Text="Coordinates: The coordinates of moveto and click are the coordinates of the game screen. The upper left corner is (0, 0), based on 1920×1080. Other resolutions are converted proportionally; moveby is the pixel displacement relative to the current position." />
                                         </StackPanel>
                                     </ScrollViewer>
                                 </Border>
 
-                                <!--  问题列表  -->
+                                <!--  Question list  -->
                                 <ItemsControl Grid.Row="2"
                                               Grid.Column="0"
                                               MaxHeight="140"
@@ -853,7 +853,7 @@
                         </TabItem>
                     </TabControl>
 
-                    <!--  状态栏  -->
+                    <!--  status bar  -->
                     <Grid Grid.Row="1" Margin="0,8,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
@@ -883,7 +883,7 @@
                                    Margin="12,0,0,0"
                                    VerticalAlignment="Center"
                                    Style="{StaticResource KeyMacroDescription}"
-                                   Text="停止时会自动松开宏里按下的键和鼠标" />
+                                   Text="When stopped, the keys and mouse pressed in the macro will be automatically released." />
                     </Grid>
                 </Grid>
             </Border>

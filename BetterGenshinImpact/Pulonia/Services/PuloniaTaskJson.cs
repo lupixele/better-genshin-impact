@@ -10,12 +10,12 @@ using Newtonsoft.Json.Serialization;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// 统一的 JSON 读写与复制入口，保持参数类型并拒绝隐式格式迁移。
+/// Unified JSON reading, writing and copying entry, maintaining parameter types and rejecting implicit format migration.
 /// </summary>
 public static class PuloniaTaskJson
 {
     /// <summary>
-    /// 从 JSON 读取并校验当前计划格式；不在缺少身份时生成新 ID。
+    /// Reads from JSON and validates the current plan format; does not generate a new ID if one is missing.
     /// </summary>
     public static PuloniaTaskPlan ReadPlan(string json)
     {
@@ -25,7 +25,7 @@ public static class PuloniaTaskJson
     }
 
     /// <summary>
-    /// 校验后输出计划 JSON。
+    /// After verification, the plan JSON is output.
     /// </summary>
     public static string WritePlan(PuloniaTaskPlan plan)
     {
@@ -34,7 +34,7 @@ public static class PuloniaTaskJson
     }
 
     /// <summary>
-    /// 从 JSON 读取并校验设置方案。
+    /// Read and verify the settings scheme from JSON.
     /// </summary>
     public static PuloniaSettingsProfile ReadProfile(string json)
     {
@@ -44,7 +44,7 @@ public static class PuloniaTaskJson
     }
 
     /// <summary>
-    /// 校验后输出设置方案 JSON。
+    /// After verification, the setting scheme JSON is output.
     /// </summary>
     public static string WriteProfile(PuloniaSettingsProfile profile)
     {
@@ -53,18 +53,18 @@ public static class PuloniaTaskJson
     }
 
     /// <summary>
-    /// 深复制设置方案，供编辑草稿使用。
+    /// Deep copy settings scheme for editing drafts.
     /// </summary>
     public static PuloniaSettingsProfile CloneProfile(PuloniaSettingsProfile profile) => ReadProfile(WriteProfile(profile));
 
     /// <summary>
-    /// 深复制计划，保留全部稳定 ID；运行准备使用此入口。
-    /// 只在序列化前校验一次：通过校验的计划经 JSON 往返内容不变，副本无需再校验。
+    /// Deep copy plan, retaining all stable IDs; run preparation using this entry.
+    /// Verify only once before serialization: the content of the JSON round-trip of a plan that passes verification remains unchanged, and the copy does not need to be verified again.
     /// </summary>
     public static PuloniaTaskPlan ClonePlan(PuloniaTaskPlan plan) => Read<PuloniaTaskPlan>(WritePlan(plan));
 
     /// <summary>
-    /// 复制整份计划并重建身份及内部节点引用；副本触发器默认禁用，避免重复自动执行。
+    /// Copy the entire plan and rebuild identities and internal node references; copy triggers are disabled by default to avoid repeated automatic executions.
     /// </summary>
     public static PuloniaTaskPlan CopyPlan(PuloniaTaskPlan plan)
     {
@@ -72,7 +72,7 @@ public static class PuloniaTaskJson
         copy.Id = PuloniaId.NewPlanId();
         copy.Revision = 0;
 
-        // 节点身份改变后，触发目标必须同步指向副本节点。
+        // After the node identity changes, the trigger target must point to the replica node synchronously.
         var taskIds = new Dictionary<string, string>(StringComparer.Ordinal);
         AssignNewIds(copy.RootTask, taskIds);
         foreach (var trigger in copy.Triggers)
@@ -87,54 +87,54 @@ public static class PuloniaTaskJson
     }
 
     /// <summary>
-    /// 读取运行准备样例的显式选项，业务模型与选项使用相同 JSON 类型规则。
+    /// Read the explicit options for running the preparation sample, the business model uses the same JSON type rules as the options.
     /// </summary>
     public static PuloniaTaskBuildOptions ReadBuildOptions(string json) => Read<PuloniaTaskBuildOptions>(json);
 
     /// <summary>
-    /// 从历史记录恢复提交时固定的不可变运行快照。
+    /// Immutable running snapshot fixed at commit time when restoring from history.
     /// </summary>
     public static PuloniaTaskSnapshot ReadSnapshot(string json) => Read<PuloniaTaskSnapshot>(json);
 
     /// <summary>
-    /// 读取并校验当前运行状态文件；只接受当前格式版本，开发期不升级旧版本文件。
+    /// Read and verify the current running status file; only the current format version is accepted, and old version files will not be upgraded during the development period.
     /// </summary>
     public static PuloniaTaskState ReadState(string json)
     {
         var state = Read<PuloniaTaskState>(json);
         if (state.SchemaVersion != PuloniaTaskState.CurrentSchemaVersion)
             throw new PuloniaTaskValidationException("state.json",
-                $"不支持运行状态格式版本 {state.SchemaVersion}，开发期不转换旧格式。请删除本实例目录 "
+                $"Running status format version {state.SchemaVersion} is not supported, and the old format will not be converted during the development period. Please delete this instance directory"
                 + "User/Pulonia/instances/<实例目录名>/ 下的 state.json 与 state.json.bak 后重新启动（主实例为 instances/primary）。");
         if (state.Sequence < 0 || state.PendingRequests is null || state.PendingArchives is null
             || state.TriggerStates is null)
-            throw new PuloniaTaskValidationException("state.json", "运行状态内容不完整或序列无效。");
+            throw new PuloniaTaskValidationException("state.json", "The running status content is incomplete or the sequence is invalid.");
         if (state.PendingRequests.Count > 10000 || state.PendingArchives.Count > 10000
             || state.TriggerStates.Count > 10000)
-            throw new PuloniaTaskValidationException("state.json", "运行状态集合超过支持上限。");
+            throw new PuloniaTaskValidationException("state.json", "The running status collection exceeds the supported limit.");
         var triggerKeys = new HashSet<string>(StringComparer.Ordinal);
         foreach (var trigger in state.TriggerStates)
         {
             if (trigger is null || !triggerKeys.Add(trigger.PlanId + "/" + trigger.TriggerId))
-                throw new PuloniaTaskValidationException("state.json/trigger_states", "触发器状态为空或重复。");
+                throw new PuloniaTaskValidationException("state.json/trigger_states", "Trigger status is empty or duplicate.");
             PuloniaTaskValidator.ValidateId(trigger.PlanId, "trigger_state/plan_id");
             PuloniaTaskValidator.ValidateId(trigger.TriggerId, "trigger_state/trigger_id");
             if (trigger.TriggerActivatedAtUtc == default)
-                throw new PuloniaTaskValidationException("state.json/trigger_states", "触发器配置版本无效。");
+                throw new PuloniaTaskValidationException("state.json/trigger_states", "The trigger configuration version is invalid.");
         }
         var runIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (var record in state.PendingRequests)
         {
             ValidateRunRecord(record, "state.json/pending_requests");
             if (record.Status != PuloniaTaskRunStatus.Queued)
-                throw new PuloniaTaskValidationException("state.json", "待执行请求必须处于排队状态。");
+                throw new PuloniaTaskValidationException("state.json", "Pending requests must be queued.");
             AddRunIdentity(record, runIds, "state.json");
         }
         if (state.ActiveRun is { } active)
         {
             ValidateRunRecord(active, "state.json/active_run");
             if (active.Status is not (PuloniaTaskRunStatus.Running or PuloniaTaskRunStatus.Cancelling))
-                throw new PuloniaTaskValidationException("state.json", "活动运行状态无效。");
+                throw new PuloniaTaskValidationException("state.json", "Activity running status is invalid.");
             AddRunIdentity(active, runIds, "state.json");
         }
         foreach (var record in state.PendingArchives)
@@ -142,19 +142,19 @@ public static class PuloniaTaskJson
             ValidateRunRecord(record, "state.json/pending_archives");
             if (record.Status is PuloniaTaskRunStatus.Queued or PuloniaTaskRunStatus.Running
                 or PuloniaTaskRunStatus.Cancelling)
-                throw new PuloniaTaskValidationException("state.json", "待归档运行尚未结束。");
+                throw new PuloniaTaskValidationException("state.json", "The pending archive run has not yet ended.");
             AddRunIdentity(record, runIds, "state.json");
         }
         return state;
     }
 
     /// <summary>
-    /// 输出当前运行状态文件。
+    /// Output the current running status file.
     /// </summary>
     public static string WriteState(PuloniaTaskState state) => Write(state);
 
     /// <summary>
-    /// 读取不可变历史记录。
+    /// Read immutable history.
     /// </summary>
     public static PuloniaTaskRunRecord ReadRunRecord(string json)
     {
@@ -164,12 +164,12 @@ public static class PuloniaTaskJson
     }
 
     /// <summary>
-    /// 输出不可变历史记录。
+    /// Output immutable history.
     /// </summary>
     public static string WriteRunRecord(PuloniaTaskRunRecord record) => Write(record);
 
     /// <summary>
-    /// 校验状态和历史共用的运行记录必要字段。
+    /// Required fields for running records common to verification status and history.
     /// </summary>
     private static void ValidateRunRecord(PuloniaTaskRunRecord record, string path)
     {
@@ -177,7 +177,7 @@ public static class PuloniaTaskJson
             || string.IsNullOrWhiteSpace(record.PlanName) || string.IsNullOrWhiteSpace(record.SnapshotJson)
             || string.IsNullOrWhiteSpace(record.Message) || record.NodeResults is null
             || record.CompletedTaskAddresses is null || record.RouteCompletions is null)
-            throw new PuloniaTaskValidationException(path, "运行记录必要字段缺失。");
+            throw new PuloniaTaskValidationException(path, "Necessary fields in the run record are missing.");
         PuloniaTaskValidator.ValidateId(record.RunId, path + "/run_id");
         PuloniaInstanceKey.Validate(record.Instance);
         if (record.ResumedFromRunId is { } resumedFrom)
@@ -186,32 +186,32 @@ public static class PuloniaTaskJson
         if (record.AccountId is not null)
             PuloniaTaskValidator.ValidateId(record.AccountId, path + "/account_id");
         if (record.Request.ParameterOverrides is null)
-            throw new PuloniaTaskValidationException(path, "运行请求参数覆盖不能为空。");
+            throw new PuloniaTaskValidationException(path, "Run request parameter override cannot be empty.");
         var attempts = new HashSet<(string, int)>();
         foreach (var completion in record.RouteCompletions)
         {
-            // 本次完成的路线必须属于本次运行，同一节点同一次尝试只有一条。
+            // The route completed this time must belong to this run, and there is only one attempt at the same node.
             PuloniaTaskStore.ValidateRouteCompletion(completion, path + "/route_completions");
             if (completion.RunId != record.RunId || !attempts.Add((completion.TaskAddress, completion.Attempt)))
-                throw new PuloniaTaskValidationException(path, "本次完成的路线不属于本次运行，或同一节点同一次尝试重复。");
+                throw new PuloniaTaskValidationException(path, "The route completed this time does not belong to this run, or the same node is repeated in the same attempt.");
         }
     }
 
     /// <summary>
-    /// 校验当前状态内运行身份不重复。
+    /// Verify that the running identity in the current state is not repeated.
     /// </summary>
     private static void AddRunIdentity(PuloniaTaskRunRecord record, ISet<string> runIds, string path)
     {
         if (!runIds.Add(record.RunId))
-            throw new PuloniaTaskValidationException(path, "运行 ID 在当前状态中重复。");
+            throw new PuloniaTaskValidationException(path, "The run ID is repeated in the current state.");
     }
 
     /// <summary>
-    /// 复制子树供粘贴使用；每个节点生成新 ID，参数仍按同一格式读取。
+    /// The subtree is copied for pasting; a new ID is generated for each node and parameters are still read in the same format.
     /// </summary>
     public static PuloniaTask CopySubtree(PuloniaTask task)
     {
-        // 使用临时根进行同一套结构校验；同一对象挂在多处或形成循环时因节点 ID 重复被拒绝，不会进入序列化。
+        // Use temporary roots to verify the same set of structures; when the same object hangs in multiple places or forms a loop, it will be rejected due to repeated node IDs and will not enter serialization.
         var wrapper = new PuloniaTaskPlan();
         wrapper.RootTask.Children.Add(task);
         var clone = ClonePlan(wrapper).RootTask.Children[0];
@@ -220,28 +220,28 @@ public static class PuloniaTaskJson
     }
 
     /// <summary>
-    /// 读取单一对象，拒绝重复键、额外根值、未知属性与过深 JSON。
+    /// Read a single object and reject duplicate keys, extra root values, unknown properties, and deep JSON.
     /// </summary>
-    /// <param name="json">JSON 文本。</param>
+    /// <param name="json">JSON text. </param>
     internal static T Read<T>(string json)
     {
         using var input = new StringReader(json);
         using var reader = new JsonTextReader(input) { DateParseHandling = DateParseHandling.None, MaxDepth = 256 };
         var token = JObject.Load(reader, new JsonLoadSettings { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error });
         if (reader.Read())
-            throw new JsonSerializationException("JSON 根对象后不能包含其他内容。");
+            throw new JsonSerializationException("No other content can be included after the JSON root object.");
         return token.ToObject<T>(JsonSerializer.Create(CreateSettings()))
-               ?? throw new JsonSerializationException("JSON 对象不能为空。");
+               ?? throw new JsonSerializationException("JSON objects cannot be empty.");
     }
 
     /// <summary>
-    /// 固定格式输出；不使用项目的 System.Text.Json 配置。
+    /// Fixed format output; does not use the project's System.Text.Json configuration.
     /// </summary>
     internal static string Write(object value) => JsonConvert.SerializeObject(value, CreateSettings());
 
     /// <summary>
-    /// 全部读写共享的契约解析器。DefaultContractResolver 线程安全并按类型缓存契约；
-    /// 每次新建会让缓存失效，高频的状态复制和快照读写都要重新反射。
+    /// All read-write shared contract parser. DefaultContractResolver is thread-safe and caches contracts by type;
+    /// Each new creation will invalidate the cache, and high-frequency state replication and snapshot reads and writes must be re-reflected.
     /// </summary>
     private static readonly DefaultContractResolver SharedContractResolver = new()
     {
@@ -249,7 +249,7 @@ public static class PuloniaTaskJson
     };
 
     /// <summary>
-    /// 每次创建独立序列化配置，不共享可变 JsonSerializer 实例；契约解析器共享以复用契约缓存。
+    /// Create independent serialization configurations each time, do not share mutable JsonSerializer instances; contract resolvers are shared to reuse the contract cache.
     /// </summary>
     private static JsonSerializerSettings CreateSettings() => new()
     {
@@ -262,7 +262,7 @@ public static class PuloniaTaskJson
     };
 
     /// <summary>
-    /// 递归更新副本身份，不改变原树。
+    /// Recursively update the replica identity without changing the original tree.
     /// </summary>
     private static void AssignNewIds(PuloniaTask task, IDictionary<string, string>? taskIds = null)
     {

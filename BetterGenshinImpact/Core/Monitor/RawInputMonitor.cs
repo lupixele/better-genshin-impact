@@ -20,7 +20,7 @@ public sealed class RawInputMonitor(ILogger<RawInputMonitor> logger)
     private const ushort InvalidVirtualKey = 0x00FF;
     private static readonly nint HwndMessage = new(-3);
 
-    // 键盘输入不再复用相对鼠标监听器的采集生命周期，避免覆盖 RDP ActiveX 的进程级注册。
+    // Keyboard input no longer reuses the collection life cycle of the relative mouse listener to avoid overwriting the process-level registration of RDP ActiveX.
     private readonly object _sourceLock = new();
     private RawInputThreadContext? _context;
     private long _lifecycleVersion;
@@ -62,7 +62,7 @@ public sealed class RawInputMonitor(ILogger<RawInputMonitor> logger)
             ClearContext(context);
             RequestStop(context);
             throw new TimeoutException(
-                $"Raw Input 采集线程初始化超过 {InitializationTimeout.TotalSeconds:0} 秒。");
+                $"The Raw Input acquisition thread took more than {InitializationTimeout.TotalSeconds:0} seconds to initialize.");
         }
         context.Initialized.Dispose();
 
@@ -73,7 +73,7 @@ public sealed class RawInputMonitor(ILogger<RawInputMonitor> logger)
 
         ClearContext(context);
 
-        throw new InvalidOperationException("Raw Input 初始化失败", context.InitializationException);
+        throw new InvalidOperationException("Raw Input initialization failed", context.InitializationException);
     }
 
     protected override void StopCore()
@@ -234,7 +234,7 @@ public sealed class RawInputMonitor(ILogger<RawInputMonitor> logger)
             context.Registered = true;
             if (Volatile.Read(ref context.StopRequested) != 0)
             {
-                throw new OperationCanceledException("Raw Input 初始化已取消。");
+                throw new OperationCanceledException("Raw Input initialization canceled.");
             }
 
             context.InitializationSucceeded = true;
@@ -249,7 +249,7 @@ public sealed class RawInputMonitor(ILogger<RawInputMonitor> logger)
                 context.InitializationException = ex;
                 context.Initialized.Set();
             }
-            Logger.LogError(ex, "Raw Input 消息窗口异常终止");
+            Logger.LogError(ex, "Raw Input message window terminated abnormally");
         }
         finally
         {
@@ -303,7 +303,7 @@ public sealed class RawInputMonitor(ILogger<RawInputMonitor> logger)
         }
         catch (InvalidOperationException)
         {
-            // Dispatcher 已关闭，无需再次请求退出。
+            // The Dispatcher is closed, no need to request exit again.
         }
     }
 
@@ -325,7 +325,7 @@ public sealed class RawInputMonitor(ILogger<RawInputMonitor> logger)
                 (uint)devices.Length,
                 (uint)Marshal.SizeOf<User32.RAWINPUTDEVICE>()))
         {
-            throw new Win32Exception(Marshal.GetLastWin32Error(), "注册 Raw Input 鼠标设备失败");
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Failed to register Raw Input mouse device");
         }
     }
 
@@ -350,7 +350,7 @@ public sealed class RawInputMonitor(ILogger<RawInputMonitor> logger)
                     (uint)Marshal.SizeOf<User32.RAWINPUTDEVICE>()))
             {
                 Logger.LogWarning(
-                    "注销 Raw Input 鼠标设备失败，Win32Error: {Win32Error}",
+                    "Unregistering Raw Input mouse device failed, Win32Error: {Win32Error}",
                     Marshal.GetLastWin32Error());
             }
 
@@ -383,10 +383,10 @@ public sealed class RawInputMonitor(ILogger<RawInputMonitor> logger)
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "读取 Raw Input 鼠标数据失败");
+            Logger.LogError(ex, "Failed to read Raw Input mouse data");
         }
 
-        // 保持 handled = false，让默认窗口过程完成 WM_INPUT 的必要清理。
+        // Leave handled = false to let the default window procedure complete the necessary cleanup of WM_INPUT.
         handled = false;
         return IntPtr.Zero;
     }

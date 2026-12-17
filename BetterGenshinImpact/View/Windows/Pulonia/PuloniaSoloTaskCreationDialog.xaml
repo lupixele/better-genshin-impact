@@ -33,7 +33,7 @@
                       HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="24,8,24,20">
-                <!--  任务概览：名称与说明  -->
+                <!--  Task Overview: Name and Description  -->
                 <Grid Margin="0,4,0,20">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -63,15 +63,15 @@
                     </StackPanel>
                 </Grid>
 
-                <!--  节点名称  -->
+                <!--  Node name  -->
                 <ui:CardControl Margin="0,0,0,20"
                                 Icon="{ui:SymbolIcon Rename24}"
                                 Visibility="{Binding CanEditName, Converter={StaticResource BooleanToVisibilityConverter}}">
                     <ui:CardControl.Header>
                         <StackPanel>
-                            <ui:TextBlock FontTypography="Body" Text="任务名称" />
+                            <ui:TextBlock FontTypography="Body" Text="Task name" />
                             <ui:TextBlock Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                                          Text="显示在任务计划中，可用于区分同一任务的多份配置"
+                                          Text="Displayed in the task plan and can be used to distinguish multiple configurations of the same task"
                                           TextWrapping="Wrap" />
                         </StackPanel>
                     </ui:CardControl.Header>
@@ -80,19 +80,19 @@
                                 Text="{Binding TaskName, UpdateSourceTrigger=PropertyChanged}" />
                 </ui:CardControl>
 
-                <!--  任务设置：专属设置界面优先，否则为自动生成的设置卡片  -->
+                <!--  Task settings: The exclusive settings interface takes priority, otherwise the automatically generated settings card will be used.  -->
                 <ui:TextBlock Margin="0,0,0,4"
                               FontTypography="BodyStrong"
-                              Text="任务设置" />
+                              Text="Task settings" />
                 <ui:TextBlock Margin="0,0,0,10"
                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                              Text="仅对这个任务生效；未修改的项沿用默认设置。"
+                              Text="Only takes effect for this task; unmodified items retain the default settings."
                               TextWrapping="Wrap" />
                 <controls:PuloniaTaskSettingsEditorView DataContext="{Binding Settings}" />
             </StackPanel>
         </ScrollViewer>
 
-        <!--  底部操作栏  -->
+        <!--  Bottom action bar  -->
         <Border Grid.Row="2"
                 Padding="24,12"
                 Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
@@ -113,10 +113,10 @@
                                Margin="0,0,8,0"
                                Appearance="Primary"
                                Command="{Binding ConfirmCommand}"
-                               Content="添加任务" />
+                               Content="Add task" />
                     <ui:Button MinWidth="96"
                                Command="{Binding CancelCommand}"
-                               Content="取消"
+                               Content="Cancel"
                                IsCancel="True" />
                 </StackPanel>
             </Grid>

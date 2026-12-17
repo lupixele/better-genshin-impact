@@ -13,74 +13,74 @@ using Microsoft.Extensions.Logging;
 namespace BetterGenshinImpact.Infrastructure.Temp;
 
 /// <summary>
-/// 临时文件服务。每个进程在 Data/Temp 下拥有一个目录（实例类型-进程号），目录内按分类划分；
-/// 进程存活期间独占打开目录中的租约文件，其他进程据此判断目录是否仍在使用。
-/// 进程退出时删除自己的目录；进程异常结束留下的目录由之后启动的任意实例回收。
+/// Temporary file service. Each process has a directory (instance type-process number) under Data/Temp, and the directory is divided by category;
+/// During the lifetime of the process, the lease file in the directory is opened exclusively, and other processes use this to determine whether the directory is still in use.
+/// When the process exits, its own directory is deleted; the directory left behind by the process ending abnormally will be recycled by any instance started later.
 /// </summary>
 public sealed class TempFileService : ITempFileService, IStorageAreaProvider, IHostedService, IDisposable
 {
     /// <summary>
-    /// 租约文件名
+    /// lease file name
     /// </summary>
     private const string LeaseFileName = ".lease";
 
     /// <summary>
-    /// 没有租约文件的目录在创建多久之后才视为遗留，避免误删其他进程刚创建、尚未加锁的目录
+    /// How long after a directory without a lease file is created is considered legacy to avoid accidentally deleting directories that have just been created by other processes and have not yet been locked.
     /// </summary>
     private static readonly TimeSpan LeaselessGracePeriod = TimeSpan.FromMinutes(1);
 
     /// <summary>
-    /// 本进程的目录名（实例类型-进程号）
+    /// Directory name of this process (instance type-process number)
     /// </summary>
     private readonly string _processDirectoryName;
 
     /// <summary>
-    /// 日志
+    /// log
     /// </summary>
     private readonly ILogger<TempFileService> _logger;
 
     /// <summary>
-    /// 保护进程目录的初始化与释放
+    /// Initialization and release of protected process directories
     /// </summary>
     private readonly object _lock = new();
 
     /// <summary>
-    /// 本进程正在使用的作用域目录，清理分类时跳过
+    /// The scope directory being used by this process, skipped when cleaning categories
     /// </summary>
     private readonly ConcurrentDictionary<string, byte> _activeScopes = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// 停止服务时取消遗留目录回收
+    /// Cancel legacy directory recycling when stopping service
     /// </summary>
     private readonly CancellationTokenSource _recycleCts = new();
 
     /// <summary>
-    /// 后台回收遗留目录的任务
+    /// Background task of recycling legacy directories
     /// </summary>
     private Task _recycleTask = Task.CompletedTask;
 
     /// <summary>
-    /// 本进程持有的租约，进程结束时由系统关闭并删除
+    /// The lease held by this process will be closed and deleted by the system when the process ends.
     /// </summary>
     private FileStream? _lease;
 
     /// <summary>
-    /// 进程目录是否已创建
+    /// Has the process directory been created?
     /// </summary>
     private bool _initialized;
 
     /// <summary>
-    /// 是否已释放（程序正在退出）
+    /// Whether it has been released (the program is exiting)
     /// </summary>
     private bool _released;
 
-    /// <param name="processDirectoryName">本进程的目录名，例如 primary-12345</param>
-    /// <param name="logger">日志</param>
+    /// <param name="processDirectoryName">The directory name of this process, such as primary-12345</param>
+    /// <param name="logger">Log</param>
     public TempFileService(string processDirectoryName, ILogger<TempFileService> logger)
     {
         if (!SafePath.IsSafeRelativePath(processDirectoryName) || processDirectoryName.IndexOfAny(['/', '\\']) >= 0)
         {
-            throw new ArgumentException($"进程临时目录名不合法：{processDirectoryName}", nameof(processDirectoryName));
+            throw new ArgumentException($"The process temporary directory name is illegal: {processDirectoryName}", nameof(processDirectoryName));
         }
 
         _processDirectoryName = processDirectoryName;
@@ -88,7 +88,7 @@ public sealed class TempFileService : ITempFileService, IStorageAreaProvider, IH
     }
 
     /// <summary>
-    /// 本进程的临时目录
+    /// Temporary directory for this process
     /// </summary>
     private string ProcessDirectory => Path.Combine(AppPaths.Temp, _processDirectoryName);
 
@@ -111,7 +111,7 @@ public sealed class TempFileService : ITempFileService, IStorageAreaProvider, IH
 
         if (extension.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
         {
-            throw new ArgumentException($"扩展名不合法：{extension}", nameof(extension));
+            throw new ArgumentException($"Invalid extension: {extension}", nameof(extension));
         }
 
         return Path.Combine(EnsureCategoryDirectory(category), ShortId.Create(null) + extension);
@@ -131,8 +131,8 @@ public sealed class TempFileService : ITempFileService, IStorageAreaProvider, IH
             StorageGroup.Temp,
             processDirectories.Select(directory => Path.Combine(directory, category.Id)).Where(Directory.Exists).ToList())
         {
-            Description = "程序运行中产生的临时文件，退出时自动删除",
-            CleanupEffect = "正在使用的文件会跳过",
+            Description = "Temporary files generated while the program is running are automatically deleted when exiting",
+            CleanupEffect = "Files in use will be skipped",
             CleanupAsync = ct => CleanupAsync(category, ct),
         }).ToList();
     }
@@ -140,7 +140,7 @@ public sealed class TempFileService : ITempFileService, IStorageAreaProvider, IH
     /// <inheritdoc />
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        // 先让本进程目录与租约就绪，再在后台回收其他已结束进程留下的目录
+        // First, let the directory and lease of this process be ready, and then recycle the directories left by other terminated processes in the background.
         EnsureProcessDirectory();
         _recycleTask = Task.Run(() => RecycleAbandonedDirectories(_recycleCts.Token), CancellationToken.None);
         return Task.CompletedTask;
@@ -162,7 +162,7 @@ public sealed class TempFileService : ITempFileService, IStorageAreaProvider, IH
     }
 
     /// <summary>
-    /// 宿主未正常停止时，容器释放阶段兜底删除本进程目录
+    /// When the host does not stop normally, the process directory is completely deleted during the container release phase.
     /// </summary>
     public void Dispose()
     {
@@ -171,7 +171,7 @@ public sealed class TempFileService : ITempFileService, IStorageAreaProvider, IH
     }
 
     /// <summary>
-    /// 确保本进程目录存在并持有租约；返回目录路径
+    /// Ensures that the process directory exists and holds a lease; returns the directory path
     /// </summary>
     private string EnsureProcessDirectory()
     {
@@ -180,31 +180,31 @@ public sealed class TempFileService : ITempFileService, IStorageAreaProvider, IH
             var directory = ProcessDirectory;
             if (!_initialized && !_released)
             {
-                // 同名目录只可能来自进程号相同、已经结束的进程，先整体删除再重建
+                // The directory with the same name can only come from a process with the same process number that has ended. Delete it as a whole first and then rebuild it.
                 StorageFileOperations.DeletePath(directory);
                 Directory.CreateDirectory(directory);
                 try
                 {
-                    // 进程无论正常退出还是被结束，系统都会关闭句柄并删除租约文件
+                    // Whether the process exits normally or is terminated, the system will close the handle and delete the lease file.
                     _lease = new FileStream(Path.Combine(directory, LeaseFileName), FileMode.OpenOrCreate,
                         FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                 {
-                    // 拿不到租约时目录仍可使用，只是一分钟后可能被其他实例当作遗留目录回收
-                    _logger.LogWarning(e, "无法创建临时目录租约：{Directory}", directory);
+                    // The directory can still be used when the lease is not obtained, but it may be reclaimed by other instances as a legacy directory after one minute.
+                    _logger.LogWarning(e, "Unable to create temporary directory lease: {Directory}", directory);
                 }
 
                 _initialized = true;
             }
 
-            // 退出后仍有调用时只创建目录、不再加锁，下次启动会回收
+            // If there are still calls after exiting, only the directory will be created and no longer locked. It will be recycled next time it is started.
             return directory;
         }
     }
 
     /// <summary>
-    /// 确保分类目录存在；返回目录路径
+    /// Make sure the category directory exists; return the directory path
     /// </summary>
     private string EnsureCategoryDirectory(TempCategory category)
     {
@@ -214,7 +214,7 @@ public sealed class TempFileService : ITempFileService, IStorageAreaProvider, IH
     }
 
     /// <summary>
-    /// 作用域释放时删除目录并解除登记
+    /// Delete the directory and unregister it when the scope is released
     /// </summary>
     private void ReleaseScope(TempScope scope)
     {
@@ -222,13 +222,13 @@ public sealed class TempFileService : ITempFileService, IStorageAreaProvider, IH
         _activeScopes.TryRemove(scope.DirectoryPath, out _);
         if (result.SkippedFiles > 0)
         {
-            _logger.LogWarning("临时目录 {Directory} 有 {SkippedFiles} 个文件无法删除，将在退出或下次启动时回收",
+            _logger.LogWarning("There are {SkippedFiles} files in the temporary directory {Directory} that cannot be deleted and will be recycled at exit or next startup.",
                 scope.DirectoryPath, result.SkippedFiles);
         }
     }
 
     /// <summary>
-    /// 释放租约并删除本进程目录，只执行一次
+    /// Release the lease and delete the process directory, only execute once
     /// </summary>
     private void Release()
     {
@@ -250,13 +250,13 @@ public sealed class TempFileService : ITempFileService, IStorageAreaProvider, IH
             var result = StorageFileOperations.DeletePath(ProcessDirectory);
             if (result.SkippedFiles > 0)
             {
-                _logger.LogDebug("退出时有 {SkippedFiles} 个临时文件无法删除，下次启动回收", result.SkippedFiles);
+                _logger.LogDebug("There are {SkippedFiles} temporary files that cannot be deleted when exiting. Recycling will be started next time.", result.SkippedFiles);
             }
         }
     }
 
     /// <summary>
-    /// 清理一个分类：本进程跳过正在使用的作用域；已结束进程的直接删除；其他运行中实例的计为跳过
+    /// Clean up a category: this process skips the scope in use; the terminated process is directly deleted; other running instances are counted as skipped
     /// </summary>
     private StorageCleanupResult CleanupCategory(TempCategory category, CancellationToken ct)
     {
@@ -285,7 +285,7 @@ public sealed class TempFileService : ITempFileService, IStorageAreaProvider, IH
             }
             else
             {
-                // 其他运行中实例的文件可能正在使用
+                // Files from other running instances may be in use
                 result = result.Add(new StorageCleanupResult(0, ListEntries(categoryDirectory).Length, false));
             }
         }
@@ -294,7 +294,7 @@ public sealed class TempFileService : ITempFileService, IStorageAreaProvider, IH
     }
 
     /// <summary>
-    /// 回收已结束进程留下的目录
+    /// Recycle directories left behind by terminated processes
     /// </summary>
     private void RecycleAbandonedDirectories(CancellationToken ct)
     {
@@ -309,22 +309,22 @@ public sealed class TempFileService : ITempFileService, IStorageAreaProvider, IH
                 }
 
                 var result = StorageFileOperations.DeletePath(directory, ct);
-                _logger.LogDebug("已回收遗留的临时目录 {Directory}：释放 {FreedBytes} 字节，跳过 {SkippedFiles} 个文件",
+                _logger.LogDebug("Recycled legacy temporary directory {Directory}: freed {FreedBytes} bytes, skipped {SkippedFiles} files",
                     Path.GetFileName(directory), result.FreedBytes, result.SkippedFiles);
             }
         }
         catch (OperationCanceledException)
         {
-            // 程序退出时中止，下次启动继续
+            // Abort when the program exits and continue next time it is started.
         }
         catch (Exception e)
         {
-            _logger.LogWarning(e, "回收遗留的临时目录失败");
+            _logger.LogWarning(e, "Failed to recycle legacy temporary directory");
         }
     }
 
     /// <summary>
-    /// 判断其他进程的目录是否已无人使用：租约文件能被独占打开，或没有租约且已超过宽限期
+    /// Determine whether the directory of other processes is no longer in use: the lease file can be opened exclusively, or there is no lease and the grace period has expired
     /// </summary>
     private static bool IsAbandoned(string processDirectory)
     {
@@ -341,19 +341,19 @@ public sealed class TempFileService : ITempFileService, IStorageAreaProvider, IH
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            // 打不开说明所属进程仍持有租约
+            // If it cannot be opened, it means that the process still holds the lease.
             return false;
         }
     }
 
     /// <summary>
-    /// 是否为本进程的目录
+    /// Is it the directory of this process?
     /// </summary>
     private bool IsOwnDirectory(string processDirectory) =>
         string.Equals(Path.GetFileName(processDirectory), _processDirectoryName, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// 列出 Data/Temp 下的各进程目录；无法访问时返回空
+    /// List the process directories under Data/Temp; return empty if inaccessible
     /// </summary>
     private static string[] ListProcessDirectories()
     {
@@ -368,7 +368,7 @@ public sealed class TempFileService : ITempFileService, IStorageAreaProvider, IH
     }
 
     /// <summary>
-    /// 列出目录下的文件和子目录；无法访问时返回空
+    /// List files and subdirectories under a directory; returns empty if inaccessible
     /// </summary>
     private static string[] ListEntries(string directory)
     {

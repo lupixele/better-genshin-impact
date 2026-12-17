@@ -11,30 +11,30 @@ using BetterGenshinImpact.Service.I18n;
 namespace BetterGenshinImpact.Core.Plugins.Hosting;
 
 /// <summary>
-/// 读取插件程序集上的 <see cref="UiLanguageAttribute"/>（界面语言）和 <see cref="GameLanguageAttribute"/>（游戏语言），校验后读入语言文件。
-/// 在插件首次加载时调用，校验失败时抛异常，插件进入“加载失败”。两种语言的校验规则相同，游戏语言额外要求代码是 .NET 能识别的文化名。
+/// Read <see cref="UiLanguageAttribute"/> (interface language) and <see cref="GameLanguageAttribute"/> (game language) on the plug-in assembly, and read the language file after verification.
+/// Called when the plug-in is loaded for the first time, an exception is thrown when the verification fails, and the plug-in enters "loading failure". The verification rules of the two languages ​​are the same. The game language additionally requires that the code be a cultural name that can be recognized by .NET.
 /// </summary>
 internal static partial class PluginLanguageReader
 {
     /// <summary>
-    /// 语言代码：2～3 个小写字母，后接若干段由连字符分隔的子标签，如 it、pt-BR、zh-Hant。
+    /// Language code: 2 to 3 lowercase letters, followed by several sub-tags separated by hyphens, such as it, pt-BR, zh-Hant.
     /// </summary>
     [GeneratedRegex("^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$", RegexOptions.CultureInvariant)]
     private static partial Regex LanguageCodeRegex();
 
     /// <summary>
-    /// 读取插件声明的全部界面语言。
+    /// Read all interface languages ​​declared by the plug-in.
     /// </summary>
-    /// <param name="assembly">插件入口程序集。</param>
-    /// <param name="pluginDirectory">插件目录的绝对路径。</param>
-    /// <returns>插件提供的界面语言，没有声明时为空。</returns>
-    /// <exception cref="InvalidOperationException">声明不合法，或语言文件不存在、无法解析。</exception>
+    /// <param name="assembly">Plug-in entry assembly. </param>
+    /// <param name="pluginDirectory">The absolute path to the plugin directory. </param>
+    /// <returns>The interface language provided by the plug-in. If not declared, it will be empty. </returns>
+    /// <exception cref="InvalidOperationException">The statement is illegal, or the language file does not exist and cannot be parsed. </exception>
     public static IReadOnlyList<UiLanguagePack> ReadUiLanguages(Assembly assembly, string pluginDirectory)
     {
         var packs = new List<UiLanguagePack>();
         foreach (var info in assembly.GetCustomAttributes<UiLanguageAttribute>())
         {
-            const string kind = "界面语言";
+            const string kind = "interface language";
             Validate(kind, info.Code, info.DisplayName, packs.Select(p => p.Code));
             var filePath = ResolveFile(kind, info.Code, info.File, "I18n", pluginDirectory);
             var translations = ReadFile(kind, info.Code, filePath, I18nService.ReadTranslationFile);
@@ -45,32 +45,32 @@ internal static partial class PluginLanguageReader
     }
 
     /// <summary>
-    /// 读取插件声明的全部游戏语言。
+    /// Read all game languages ​​declared by the plugin.
     /// </summary>
-    /// <param name="assembly">插件入口程序集。</param>
-    /// <param name="pluginDirectory">插件目录的绝对路径。</param>
-    /// <returns>插件提供的游戏语言，没有声明时为空。</returns>
-    /// <exception cref="InvalidOperationException">声明不合法，或文本文件不存在、无法解析。</exception>
+    /// <param name="assembly">Plug-in entry assembly. </param>
+    /// <param name="pluginDirectory">The absolute path to the plugin directory. </param>
+    /// <returns>The game language provided by the plug-in. If not declared, it will be empty. </returns>
+    /// <exception cref="InvalidOperationException">The statement is illegal, or the text file does not exist and cannot be parsed. </exception>
     public static IReadOnlyList<GameTextPack> ReadGameLanguages(Assembly assembly, string pluginDirectory)
     {
         var packs = new List<GameTextPack>();
         foreach (var info in assembly.GetCustomAttributes<GameLanguageAttribute>())
         {
-            const string kind = "游戏语言";
+            const string kind = "game language";
             Validate(kind, info.Code, info.DisplayName, packs.Select(p => p.Code));
 
-            // 任务会按游戏语言创建 CultureInfo 解析数字等，代码必须能被 .NET 识别
+            // The task will create CultureInfo according to the game language, parse numbers, etc., the code must be recognized by .NET
             try
             {
                 _ = CultureInfo.GetCultureInfo(info.Code);
             }
             catch (CultureNotFoundException)
             {
-                throw new InvalidOperationException($"游戏语言代码不是可识别的文化名：{info.Code}。");
+                throw new InvalidOperationException($"The game language code is not a recognized cultural name: {info.Code}.");
             }
 
             var filePath = ResolveFile(kind, info.Code, info.File, "GameText", pluginDirectory);
-            // 不认识的 Key 不报错：插件可能比主程序新，多出的条目只是用不到
+            // No error will be reported for unknown keys: the plug-in may be newer than the main program, and the extra entries are just not used.
             var table = ReadFile(kind, info.Code, filePath, GameTextService.ReadTableFile);
             packs.Add(new GameTextPack(info.Code, info.DisplayName, table));
         }
@@ -79,62 +79,62 @@ internal static partial class PluginLanguageReader
     }
 
     /// <summary>
-    /// 校验代码格式、显示名称，以及同一插件内同类语言的代码不重复。
+    /// Verify that the code format, display name, and codes in the same language within the same plug-in are not repeated.
     /// </summary>
-    /// <param name="kind">语言类别，用于错误信息。</param>
-    /// <param name="code">语言代码。</param>
-    /// <param name="displayName">显示名称。</param>
-    /// <param name="existingCodes">已读取的同类语言代码。</param>
+    /// <param name="kind">Language category, used for error messages. </param>
+    /// <param name="code">Language code. </param>
+    /// <param name="displayName">Display name. </param>
+    /// <param name="existingCodes">The same language code that has been read. </param>
     private static void Validate(string kind, string code, string displayName, IEnumerable<string> existingCodes)
     {
         if (!LanguageCodeRegex().IsMatch(code))
         {
-            throw new InvalidOperationException($"{kind}代码不合法：{code}。");
+            throw new InvalidOperationException($"{kind}Illegal code: {code}.");
         }
 
         if (string.IsNullOrWhiteSpace(displayName))
         {
-            throw new InvalidOperationException($"{kind} {code} 缺少显示名称。");
+            throw new InvalidOperationException($"{kind} {code} Missing display name.");
         }
 
         if (existingCodes.Any(c => string.Equals(c, code, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new InvalidOperationException($"{kind} {code} 重复声明。");
+            throw new InvalidOperationException($"{kind} {code} Repeat statement.");
         }
     }
 
     /// <summary>
-    /// 确定语言文件的绝对路径：必须是插件目录内的相对路径，且文件存在。
+    /// Determine the absolute path of the language file: it must be a relative path within the plug-in directory, and the file exists.
     /// </summary>
-    /// <param name="kind">语言类别，用于错误信息。</param>
-    /// <param name="code">语言代码。</param>
-    /// <param name="file">特性中指定的相对路径，为空时为 &lt;默认目录&gt;/&lt;语言代码&gt;.json。</param>
-    /// <param name="defaultDirectory">默认目录，相对插件目录。</param>
-    /// <param name="pluginDirectory">插件目录的绝对路径。</param>
+    /// <param name="kind">Language category, used for error messages. </param>
+    /// <param name="code">Language code. </param>
+    /// The relative path specified in the <param name="file"> attribute, when empty, is &lt;Default Directory&gt;/&lt;Language Code&gt;.json. </param>
+    /// <param name="defaultDirectory">Default directory, relative to the plug-in directory. </param>
+    /// <param name="pluginDirectory">The absolute path to the plugin directory. </param>
     private static string ResolveFile(string kind, string code, string? file, string defaultDirectory, string pluginDirectory)
     {
         var relativePath = string.IsNullOrWhiteSpace(file) ? Path.Combine(defaultDirectory, $"{code}.json") : file;
         if (Path.IsPathRooted(relativePath) || relativePath.Split('/', '\\').Contains(".."))
         {
-            throw new InvalidOperationException($"{kind} {code} 的文件路径必须是插件目录内的相对路径：{relativePath}。");
+            throw new InvalidOperationException($"The file paths of {kind} and {code} must be relative paths within the plug-in directory: {relativePath}.");
         }
 
         var filePath = Path.GetFullPath(Path.Combine(pluginDirectory, relativePath));
         if (!File.Exists(filePath))
         {
-            throw new InvalidOperationException($"{kind} {code} 的文件不存在：{relativePath}。");
+            throw new InvalidOperationException($"The file for {kind} {code} does not exist: {relativePath}.");
         }
 
         return filePath;
     }
 
     /// <summary>
-    /// 读入语言文件，解析失败时转为带语言信息的异常。
+    /// Read the language file and turn it into an exception with language information when parsing fails.
     /// </summary>
-    /// <param name="kind">语言类别，用于错误信息。</param>
-    /// <param name="code">语言代码。</param>
-    /// <param name="filePath">文件的绝对路径。</param>
-    /// <param name="read">文件读取方法。</param>
+    /// <param name="kind">Language category, used for error messages. </param>
+    /// <param name="code">Language code. </param>
+    /// <param name="filePath">The absolute path of the file. </param>
+    /// <param name="read">File reading method. </param>
     private static IReadOnlyDictionary<string, string> ReadFile(string kind, string code, string filePath,
         Func<string, IReadOnlyDictionary<string, string>> read)
     {
@@ -144,7 +144,7 @@ internal static partial class PluginLanguageReader
         }
         catch (Exception e)
         {
-            throw new InvalidOperationException($"{kind} {code} 的文件无法解析：{Path.GetFileName(filePath)}，{e.Message}", e);
+            throw new InvalidOperationException($"Files {kind} {code} cannot be parsed: {Path.GetFileName(filePath)}, {e.Message}", e);
         }
     }
 }

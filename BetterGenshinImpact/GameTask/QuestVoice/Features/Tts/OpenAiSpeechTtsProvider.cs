@@ -12,40 +12,40 @@ using System.IO;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Tts;
 
-/// <summary>OpenAI兼容 audio/speech；不假设第三方必须提供账号或模型列表。</summary>
+/// <summary>OpenAI is audio/speech compatible; it does not assume that third parties must provide account or model lists. </summary>
 public sealed class OpenAiSpeechTtsProvider(Func<TimeoutSettings, HttpClient> clientFactory) : HttpSpeechProvider(clientFactory)
 {
-    /// <summary>独立能力描述。</summary>
+    /// <summary>Description of independent abilities. </summary>
     public override TtsProviderInfo Info => TtsProviderRegistry.GetInfo("openai-speech");
-    /// <summary>官方内置声音作为建议；兼容服务的自定义ID可以手输。</summary>
+    /// <summary>Official built-in sounds serve as suggestions; custom IDs for compatible services can be entered manually. </summary>
     private static readonly string[] VoiceIds = ["alloy", "ash", "ballad", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer", "verse", "marin", "cedar"];
-    /// <summary>兼容服务无统一只读探测协议，避免把静态列表宣称为连接成功。</summary>
+    /// <summary>Compatible services do not have a unified read-only detection protocol to avoid declaring a static list as a successful connection. </summary>
     public override Task<string> ProbeAsync(AppSettings settings, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         Validate(settings);
         return Task.FromResult("OpenAI兼容配置格式有效；内置声音仅供建议，连接/认证/推理请使用测试语音。");
     }
-    /// <summary>只接受已有解码器支持的格式，PCM协议为24kHz单声道小端16位。</summary>
+    /// <summary>Only accepts formats supported by existing decoders. The PCM protocol is 24kHz mono little-endian 16-bit. </summary>
     protected override void ValidateVoice(AppSettings settings)
     {
         var extra = settings.Extra ?? new();
-        if (string.IsNullOrWhiteSpace(settings.Provider?.VoiceId) || string.IsNullOrWhiteSpace(extra.Model)) throw Configuration("请填写模型与 voice ID。");
+        if (string.IsNullOrWhiteSpace(settings.Provider?.VoiceId) || string.IsNullOrWhiteSpace(extra.Model)) throw Configuration("Please fill in the model and voice ID.");
         if (extra.Format is not ("wav" or "mp3" or "pcm") || !double.IsFinite(extra.Rate) || extra.Rate is < .25 or > 4)
             throw Configuration("音频格式应为 wav/mp3/pcm，速度应为 0.25～4。");
     }
-    /// <summary>没有标准voice枚举端点，明确返回建议值而不虚构网络探测。</summary>
+    /// <summary> There is no standard voice enumeration endpoint that explicitly returns suggested values ​​without fabricating network probes. </summary>
     protected override Task<IReadOnlyList<TtsVoiceInfo>> ReadVoicesAsync(AppSettings settings, HttpClient client, CancellationToken token)
     {
         var result = new List<TtsVoiceInfo>();
         foreach (var id in VoiceIds)
         {
             if ((settings.Extra?.Model is "tts-1" or "tts-1-hd") && (id is "ballad" or "verse" or "marin" or "cedar")) continue;
-            result.Add(new(id, id + " · 内置建议", "multilingual"));
+            result.Add(new(id, id + "· Built-in suggestions", "multilingual"));
         }
         return Task.FromResult<IReadOnlyList<TtsVoiceInfo>>(result.AsReadOnly());
     }
-    /// <summary>发送可选Bearer认证，错误响应内容不回显。</summary>
+    /// <summary>Send optional Bearer authentication, and the error response content will not be echoed. </summary>
     protected override async Task<(WavAudio, TtsAudioEncoding)> ReadSpeechAsync(AppSettings settings, TtsRequest request, HttpClient client, CancellationToken token)
     {
         var extra = settings.Extra ?? new();
@@ -55,7 +55,7 @@ public sealed class OpenAiSpeechTtsProvider(Func<TimeoutSettings, HttpClient> cl
         var bytes = await SendAsync(client, message, token).ConfigureAwait(false);
         if (extra.Format == "pcm")
         {
-            if (bytes.Length == 0 || bytes.Length % 2 != 0) throw Invalid("PCM响应为空或包含不完整采样。");
+            if (bytes.Length == 0 || bytes.Length % 2 != 0) throw Invalid("The PCM response is empty or contains incomplete samples.");
             using var output = new MemoryStream();
             using (var writer = new WaveFileWriter(output, new WaveFormat(24000, 16, 1))) { writer.Write(bytes, 0, bytes.Length); writer.Flush(); }
             bytes = output.ToArray();

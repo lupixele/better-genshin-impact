@@ -9,43 +9,43 @@ using LibGit2Sharp;
 
 namespace BetterGenshinImpact.Core.Script.Repositories;
 
-/// <summary>一次固定版本的仓库读取会话；Git 和文件式仓库提供相同的路径语义。</summary>
+/// <summary>A fixed-version repository read session; Git and file-based repositories provide the same path semantics. </summary>
 public sealed class ScriptRepositorySnapshot : IDisposable
 {
-    /// <summary>当前 Git 来源，随读取会话释放。</summary>
+    /// <summary>The current Git source, released with the read session. </summary>
     private readonly Repository? _repository;
-    /// <summary>固定的 Git 内容树，不再读取当前 HEAD。</summary>
+    /// <summary>Fixed Git content tree, no longer reading the current HEAD. </summary>
     private readonly Tree? _tree;
-    /// <summary>Git 资源展示提交时间，避免用纪元时间误导用户。</summary>
+    /// <summary>Git resources display submission time to avoid misleading users with epoch time. </summary>
     private readonly DateTime _commitTime;
-    /// <summary>按资源保留的不可变归档，会话结束时全部释放。</summary>
+    /// <summary>Immutable archives retained by resources, all released at the end of the session. </summary>
     private readonly List<ZipArchive> _scopeArchives = [];
-    /// <summary>已保留归档的文件入口，避免重复扫描 ZIP 目录。</summary>
+    /// <summary>Archived file entries have been retained to avoid repeated scanning of the ZIP directory. </summary>
     private readonly Dictionary<string, ZipArchiveEntry> _retainedFiles = new(StringComparer.Ordinal);
-    /// <summary>归档明确保留的目录，包括空目录。</summary>
+    /// <summary>Archive explicitly reserved directories, including empty directories. </summary>
     private readonly HashSet<string> _retainedDirectories = new(StringComparer.Ordinal);
-    /// <summary>文件式当前来源的固定清单及内容指纹。</summary>
+    /// <summary>Fixed list of current sources and content fingerprints in file format. </summary>
     private readonly IReadOnlyDictionary<string, (string PhysicalPath, string Hash, long Length, DateTime Modified)>? _sourceFiles;
-    /// <summary>按需读取得到的正文指纹，后续读取同一会话的文件必须保持一致。</summary>
+    /// <summary>Read the text fingerprint on demand, and subsequent files read in the same session must be consistent. </summary>
     private readonly Dictionary<string, string> _observedFileHashes = new(StringComparer.Ordinal);
-    /// <summary>向来源服务回填已读取文件的指纹，不为索引预先读取全部正文。</summary>
+    /// <summary> Backfill the fingerprint of the read file to the origin service, without pre-reading the entire body for indexing. </summary>
     private readonly Action<string, long, long, string>? _recordFileHash;
-    /// <summary>当前来源会话持有更新锁，避免读取时被重置或重新克隆。</summary>
+    /// <summary>The current source session holds an update lock to avoid being reset or re-cloned when reading. </summary>
     private readonly IDisposable? _sourceAccess;
-    /// <summary>列表中缺少时间时使用的来源提交或索引文件时间。</summary>
+    /// <summary>The source commit or index file time to use when the time is missing from the list. </summary>
     public DateTime LastWriteTime => _commitTime;
-    /// <summary>来源仓库注册。</summary>
+    /// <summary>Source warehouse registration. </summary>
     public ScriptRepositoryRegistration Registration { get; }
-    /// <summary>本次固定的来源版本。</summary>
+    /// <summary>This is the fixed source version. </summary>
     public string Revision { get; }
 
     /// <summary>
-    /// 打开已经保留的来源版本：从仓库归档目录的 retained.json 找到该修订的各个范围，打开对应归档块。
-    /// 失败时不回退到最新版本。
+    /// Open the retained source version: Find each range of the revision from retained.json in the warehouse archive directory, and open the corresponding archive block.
+    /// Does not fall back to the latest version on failure.
     /// </summary>
-    /// <param name="registration">来源仓库注册</param>
-    /// <param name="revision">已确认的来源修订</param>
-    /// <param name="directory">仓库归档目录 <c>Snapshots\&lt;仓库ID&gt;</c></param>
+    /// <param name="registration">Source warehouse registration</param>
+    /// <param name="revision">Confirmed source revision</param>
+    /// <param name="directory">Warehouse archive directory <c>Snapshots\&lt;Warehouse ID&gt;</c></param>
     internal ScriptRepositorySnapshot(ScriptRepositoryRegistration registration, string revision, string directory)
     {
         Registration = registration;
@@ -54,12 +54,12 @@ public sealed class ScriptRepositorySnapshot : IDisposable
         {
             var index = ScriptRepositoryStore.ReadRetainedIndex(directory);
             if (!index.Revisions.TryGetValue(revision, out var scopes) || scopes.Count == 0)
-                throw new IOException("所需仓库版本未保留，不能替换为最新内容。");
+                throw new IOException("The required repository version is not retained and cannot be replaced with the latest content.");
             foreach (var scope in scopes)
             {
                 var root = NormalizePath(scope.Key);
                 if (root.Length == 0 || root != scope.Key || !ShortId.IsMatch(scope.Value, "blk"))
-                    throw new IOException("资源归档索引包含无效路径或归档块。");
+                    throw new IOException("The resource archive index contains an invalid path or archive block.");
                 var archive = ZipFile.OpenRead(System.IO.Path.Combine(directory, scope.Value + ".zip"));
                 _scopeArchives.Add(archive);
                 foreach (var entry in archive.Entries)
@@ -67,7 +67,7 @@ public sealed class ScriptRepositorySnapshot : IDisposable
                     var isDirectory = entry.FullName.EndsWith('/');
                     var path = NormalizePath(isDirectory ? entry.FullName.TrimEnd('/') : entry.FullName);
                     if (path != root && !path.StartsWith(root + "/", StringComparison.Ordinal))
-                        throw new IOException("归档文件超出声明的资源范围。");
+                        throw new IOException("The archive exceeds the scope of the declared resource.");
                     if (isDirectory) _retainedDirectories.Add(path);
                     else _retainedFiles.TryAdd(path, entry);
                 }
@@ -76,7 +76,7 @@ public sealed class ScriptRepositorySnapshot : IDisposable
         catch { Dispose(); throw; }
     }
 
-    /// <summary>直接打开一个固定提交；来源锁由读取会话接管，不复制 Git 对象。</summary>
+    /// <summary> Open a pinned commit directly; the source lock is taken over by the read session, and the Git object is not copied. </summary>
     internal ScriptRepositorySnapshot(ScriptRepositoryRegistration registration, Repository repository, Commit commit, IDisposable sourceAccess)
     {
         Registration = registration;
@@ -87,7 +87,7 @@ public sealed class ScriptRepositorySnapshot : IDisposable
         _sourceAccess = sourceAccess;
     }
 
-    /// <summary>直接打开一个文件式来源的固定清单；每次读取正文会复核对应指纹。</summary>
+    /// <summary> Directly open a fixed list of file sources; the corresponding fingerprint will be reviewed each time the text is read. </summary>
     internal ScriptRepositorySnapshot(ScriptRepositoryRegistration registration, string revision,
         IReadOnlyDictionary<string, (string PhysicalPath, string Hash, long Length, DateTime Modified)> files,
         IDisposable sourceAccess, Action<string, long, long, string> recordFileHash)
@@ -100,11 +100,11 @@ public sealed class ScriptRepositorySnapshot : IDisposable
         _commitTime = files.TryGetValue("repo.json", out var index) ? index.Modified : DateTime.UnixEpoch;
     }
 
-    /// <summary>统一仓库相对路径并拒绝 Windows 特殊路径、父级跳转和链接逃逸。</summary>
+    /// <summary>Unify warehouse relative paths and reject Windows special paths, parent jumps and link escapes. </summary>
     public static string NormalizePath(string path)
     {
         if (path is null || path.Length > 2000 || System.IO.Path.IsPathRooted(path))
-            throw new ArgumentException("仓库路径必须是相对路径。");
+            throw new ArgumentException("The warehouse path must be a relative path.");
         path = path.Replace('\\', '/');
         while (path.StartsWith("./", StringComparison.Ordinal)) path = path[2..];
         if (path is "" or ".") return string.Empty;
@@ -113,20 +113,20 @@ public sealed class ScriptRepositorySnapshot : IDisposable
             || part.IndexOfAny(System.IO.Path.GetInvalidFileNameChars()) >= 0
             || System.Text.RegularExpressions.Regex.IsMatch(part, "^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\\.|$)",
                 System.Text.RegularExpressions.RegexOptions.IgnoreCase)))
-            throw new ArgumentException("仓库路径包含不安全或无法提取的名称。");
+            throw new ArgumentException("The repository path contains an unsafe or unextractable name.");
         return string.Join('/', segments);
     }
 
-    /// <summary>查找固定 Git 树中的路径，不允许通过符号链接读取内容。</summary>
+    /// <summary>Find paths in a fixed Git tree, disallowing reading content via symlinks. </summary>
     private TreeEntry? GetGitEntry(string path)
     {
         var entry = _tree?[path];
         if (entry?.Mode == Mode.SymbolicLink || entry?.Mode == Mode.GitLink)
-            throw new IOException("仓库资源不能是符号链接或子模块。");
+            throw new IOException("Repository resources cannot be symbolic links or submodules.");
         return entry;
     }
 
-    /// <summary>检查一个固定版本中的普通文件是否存在。</summary>
+    /// <summary> Check if a normal file in a fixed version exists. </summary>
     public bool FileExists(string path)
     {
         path = NormalizePath(path);
@@ -135,7 +135,7 @@ public sealed class ScriptRepositorySnapshot : IDisposable
         return GetGitEntry(path)?.TargetType == TreeEntryTargetType.Blob;
     }
 
-    /// <summary>检查固定版本中的资源目录是否存在。</summary>
+    /// <summary>Check whether the resource directory in the fixed version exists. </summary>
     public bool DirectoryExists(string path)
     {
         path = NormalizePath(path);
@@ -145,7 +145,7 @@ public sealed class ScriptRepositorySnapshot : IDisposable
         return path.Length == 0 || GetGitEntry(path)?.TargetType == TreeEntryTargetType.Tree;
     }
 
-    /// <summary>读取原始文件字节；缺失文件必须明确失败。</summary>
+    /// <summary>Read raw file bytes; missing files must fail explicitly. </summary>
     public byte[] ReadBytes(string path)
     {
         using var stream = OpenRead(path);
@@ -154,44 +154,44 @@ public sealed class ScriptRepositorySnapshot : IDisposable
         return output.ToArray();
     }
 
-    /// <summary>打开固定版本文件流，归档过程直接流式复制，避免整份资源驻留内存。</summary>
+    /// <summary>Open the fixed version file stream, and the archiving process is directly stream-copied to avoid the entire resource resident in memory. </summary>
     internal Stream OpenRead(string path)
     {
         path = NormalizePath(path);
         if (_sourceFiles is not null)
         {
-            var entry = _sourceFiles.TryGetValue(path, out var file) ? file : throw new FileNotFoundException("仓库资源不存在：" + path);
+            var entry = _sourceFiles.TryGetValue(path, out var file) ? file : throw new FileNotFoundException("The warehouse resource does not exist:" + path);
             VerifySourceMetadata(entry);
             var bytes = File.ReadAllBytes(entry.PhysicalPath);
             VerifySourceMetadata(entry);
             var hash = ScriptRepositoryStore.Hash(bytes);
-            // 前后两次元数据核对之间读到的正文，先回填到跨会话缓存；即使下面因缓存过期而拒绝本次读取，
-            // 重新打开会话后也会使用正确的哈希，不会一直报告来源变化。
+            // The text read between the two metadata checks is first backfilled into the cross-session cache; even if this read is rejected due to cache expiration,
+            // The correct hash will also be used after reopening the session, and source changes will not always be reported.
             _recordFileHash?.Invoke(entry.PhysicalPath, entry.Length, entry.Modified.Ticks, hash);
             var expected = entry.Hash.Length > 0 ? entry.Hash : _observedFileHashes.GetValueOrDefault(path);
-            if (expected is not null && expected != hash) throw new IOException("读取期间文件式来源变化，请刷新资源列表。");
+            if (expected is not null && expected != hash) throw new IOException("The file source changes during reading, please refresh the resource list.");
             _observedFileHashes[path] = hash;
             return new MemoryStream(bytes, false);
         }
         if (_scopeArchives.Count > 0)
-            return (_retainedFiles.GetValueOrDefault(path) ?? throw new FileNotFoundException("已保留版本中不存在资源：" + path)).Open();
-        return (GetGitEntry(path)?.Target as Blob ?? throw new FileNotFoundException("仓库资源不存在：" + path)).GetContentStream();
+            return (_retainedFiles.GetValueOrDefault(path) ?? throw new FileNotFoundException("The resource does not exist in the reserved version:" + path)).Open();
+        return (GetGitEntry(path)?.Target as Blob ?? throw new FileNotFoundException("The warehouse resource does not exist:" + path)).GetContentStream();
     }
 
-    /// <summary>确认文件式来源仍符合打开会话时的固定元数据，外部写入不得混进批准内容。</summary>
+    /// <summary>Confirm that file-based sources still comply with the fixed metadata when the session was opened, and external writes must not mix in approved content. </summary>
     private static void VerifySourceMetadata((string PhysicalPath, string Hash, long Length, DateTime Modified) entry)
     {
         var info = new FileInfo(entry.PhysicalPath);
         if (!info.Exists || info.Length != entry.Length || info.LastWriteTimeUtc != entry.Modified
             || (info.Attributes & FileAttributes.ReparsePoint) != 0)
-            throw new IOException("读取期间文件式来源变化，请刷新资源列表。");
+            throw new IOException("The file source changes during reading, please refresh the resource list.");
     }
 
-    /// <summary>获取单个内容块的身份，Git 只读对象 ID，文件来源仅哈希本次保留的资源范围。</summary>
+    /// <summary>Get the identity of a single content block, the Git read-only object ID, and the file source. Only hash the resource range reserved this time. </summary>
     internal string GetContentIdentity(string path)
     {
         path = NormalizePath(path);
-        if (_tree is not null) return GetGitEntry(path)?.Target.Id.Sha ?? throw new FileNotFoundException("仓库资源不存在：" + path);
+        if (_tree is not null) return GetGitEntry(path)?.Target.Id.Sha ?? throw new FileNotFoundException("The warehouse resource does not exist:" + path);
         if (_sourceFiles is not null)
         {
             var values = _sourceFiles.Where(p => p.Key == path || p.Key.StartsWith(path + "/", StringComparison.Ordinal))
@@ -200,10 +200,10 @@ public sealed class ScriptRepositorySnapshot : IDisposable
                        ?? ScriptRepositoryStore.Hash(ReadBytes(p.Key))));
             return ScriptRepositoryStore.Hash(string.Join("\n", values));
         }
-        throw new InvalidOperationException("已保留归档不需要重新生成来源块身份。");
+        throw new InvalidOperationException("Preserved archives do not require source block identity regeneration.");
     }
 
-    /// <summary>按 BOM 自动识别文本，与现有脚本文件读取语义一致。</summary>
+    /// <summary> Automatically recognize text by BOM, consistent with existing script file reading semantics. </summary>
     public string ReadText(string path)
     {
         using var stream = new MemoryStream(ReadBytes(path));
@@ -211,7 +211,7 @@ public sealed class ScriptRepositorySnapshot : IDisposable
         return reader.ReadToEnd();
     }
 
-    /// <summary>有限枚举普通文件，不读取正文；过深或超出上限时拒绝返回部分结果。</summary>
+    /// <summary>Limited enumeration of ordinary files, without reading the text; refusing to return partial results when it is too deep or exceeds the upper limit. </summary>
     public IReadOnlyList<ScriptRepositoryEntry> EnumerateFiles(string path, int limit = 100000)
     {
         path = NormalizePath(path);
@@ -220,31 +220,31 @@ public sealed class ScriptRepositorySnapshot : IDisposable
         {
             foreach (var item in _sourceFiles.Where(p => path.Length == 0 || p.Key.StartsWith(path + "/", StringComparison.Ordinal)))
             {
-                if (result.Count >= limit) throw new IOException("仓库文件数量超过安全上限。");
+                if (result.Count >= limit) throw new IOException("The number of warehouse files exceeds the safe limit.");
                 result.Add(new ScriptRepositoryEntry(item.Key, item.Value.Length, item.Value.Modified));
             }
         }
         else if (_scopeArchives.Count > 0)
         {
-            if (!DirectoryExists(path)) throw new DirectoryNotFoundException("已保留版本中不存在目录：" + path);
+            if (!DirectoryExists(path)) throw new DirectoryNotFoundException("Directory does not exist in reserved version:" + path);
             foreach (var item in _retainedFiles.Where(p => path.Length == 0 || p.Key.StartsWith(path + "/", StringComparison.Ordinal)))
             {
-                if (result.Count >= limit) throw new IOException("仓库文件数量超过安全上限。");
+                if (result.Count >= limit) throw new IOException("The number of warehouse files exceeds the safe limit.");
                 result.Add(new ScriptRepositoryEntry(item.Key, item.Value.Length, item.Value.LastWriteTime.UtcDateTime));
             }
         }
         else
         {
             var tree = path.Length == 0 ? _tree : GetGitEntry(path)?.Target as Tree;
-            if (tree is null) throw new DirectoryNotFoundException("仓库目录不存在：" + path);
+            if (tree is null) throw new DirectoryNotFoundException("The warehouse directory does not exist:" + path);
             Visit(tree, path, 0);
         }
         return result.OrderBy(e => e.Path, StringComparer.Ordinal).ToArray();
 
-        // Git 对象仅在会话内使用，返回 DTO 不能携带已经释放的原生对象。
+        // Git objects are only used within the session, and the returned DTO cannot carry released native objects.
         void Visit(Tree tree, string prefix, int depth)
         {
-            if (depth > 64) throw new IOException("仓库目录层级超过安全上限。");
+            if (depth > 64) throw new IOException("The warehouse directory level exceeds the safety limit.");
             foreach (var entry in tree)
             {
                 var name = NormalizePath((prefix.Length == 0 ? "" : prefix + "/") + entry.Name);
@@ -252,14 +252,14 @@ public sealed class ScriptRepositorySnapshot : IDisposable
                 if (entry.Target is Tree child) Visit(child, name, depth + 1);
                 else if (entry.Target is Blob blob)
                 {
-                    if (result.Count >= limit) throw new IOException("仓库文件数量超过安全上限。");
+                    if (result.Count >= limit) throw new IOException("The number of warehouse files exceeds the safe limit.");
                     result.Add(new ScriptRepositoryEntry(name, blob.Size, _commitTime));
                 }
             }
         }
     }
 
-    /// <summary>释放读取会话拥有的 Git 或归档资源。</summary>
+    /// <summary>Release Git or archive resources owned by the read session. </summary>
     public void Dispose()
     {
         foreach (var archive in _scopeArchives) archive.Dispose();

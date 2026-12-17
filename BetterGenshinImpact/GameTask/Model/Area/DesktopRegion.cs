@@ -8,9 +8,9 @@ using OpenCvSharp;
 namespace BetterGenshinImpact.GameTask.Model.Area;
 
 /// <summary>
-/// 桌面区域类
-/// 无缩放的桌面屏幕大小
-/// 主要用于点击操作，鼠标每次都从 InputHub.Foreground 取，后端切换后自动生效
+/// Desktop area class
+/// Desktop screen size without scaling
+/// Mainly used for click operations. The mouse is taken from InputHub.Foreground every time. It will automatically take effect after the backend is switched.
 /// </summary>
 public class DesktopRegion : Region
 {
@@ -25,7 +25,7 @@ public class DesktopRegion : Region
     }
 
     /// <summary>
-    /// 截图区域树的根。从它派生的所有区域都绘制到这个遮罩窗口绘制入口
+    /// Screenshot the root of the area tree. All areas derived from it are drawn to this mask window draw entry
     /// </summary>
     public DesktopRegion(IMaskWindowDrawingBoard? drawingBoard)
         : base(0, 0, PrimaryScreen.WorkingArea.Width, PrimaryScreen.WorkingArea.Height, drawingBoard: drawingBoard)
@@ -45,7 +45,7 @@ public class DesktopRegion : Region
     }
 
     /// <summary>
-    /// 静态方法,每次都会重新计算屏幕大小
+    /// Static method, the screen size will be recalculated every time
     /// </summary>
     /// <param name="cx"></param>
     /// <param name="cy"></param>

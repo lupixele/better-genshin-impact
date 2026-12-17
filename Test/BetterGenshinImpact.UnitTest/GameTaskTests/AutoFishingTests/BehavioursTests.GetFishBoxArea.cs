@@ -20,7 +20,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
         [InlineData(@"202503140845524752.png")]
         [InlineData(@"202503140845572301.png")]
         /// <summary>
-        /// 测试获取钓鱼拉扯框，结果为成功
+        /// Test to obtain the fishing pull box, the result is successful
         /// </summary>
         public async Task GetFishBoxArea_ShouldSuccess(string screenshot1080p)
         {
@@ -48,7 +48,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
 
         [Fact]
         /// <summary>
-        /// 测试获取钓鱼拉扯框，超时后，结果为失败
+        /// Test to obtain the fishing pull box. After timeout, the result is failure.
         /// </summary>
         public async Task GetFishBoxArea_ShouldFail()
         {

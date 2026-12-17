@@ -8,23 +8,23 @@ namespace BetterGenshinImpact.Core.Recognition.ONNX;
 [JsonConverter(typeof(InferenceDeviceTypeJsonConverter))]
 public enum InferenceDeviceType
 {
-    // 保持已有后端的配置编号，旧 Gpu 的编号 2 不再复用，读取时回退 CPU。
+    // The configuration number of the existing backend is maintained. The number 2 of the old GPU is no longer reused, and the CPU is rolled back when reading.
     Cpu = 0,
     DirectML = 1,
     OpenVINO = 3,
     CUDA = 4,
-    // TensorRT 推理速度特别慢（首次还要构建引擎，等待时间更长），已从设置页与首页下线：
-    // 界面不再提供该选项，历史配置在启动准备阶段自动回退 CPU。枚举编号、运行库与 provider 代码保留，便于日后恢复。
+    // The inference speed of TensorRT is extremely slow (the engine needs to be built for the first time, so the waiting time is longer), and it has been offline from the settings page and homepage:
+    // This option is no longer provided on the interface, and the historical configuration automatically rolls back the CPU during the startup preparation phase. The enumeration number, runtime library and provider code are retained for easy recovery in the future.
     TensorRT = 5
 }
 
 /// <summary>
-/// 推理引擎在界面上的可用范围。TensorRT 首次构建引擎耗时过长，已从设置页与首页下线；
-/// 枚举编号、运行库与 provider 代码保留，便于日后恢复。
+/// The scope of the inference engine available on the interface. It took too long to build the TensorRT engine for the first time, and it has been offline from the settings page and homepage;
+/// The enumeration number, runtime library and provider code are retained for easy recovery in the future.
 /// </summary>
 public static class InferenceDeviceTypeExtensions
 {
-    /// <summary>设置页与首页可供用户选择的推理引擎，顺序即界面顺序。</summary>
+    /// <summary>The setting page and homepage allow users to select inference engines, and the order is the interface order. </summary>
     public static readonly InferenceDeviceType[] Selectable =
         [InferenceDeviceType.Cpu, InferenceDeviceType.DirectML, InferenceDeviceType.OpenVINO, InferenceDeviceType.CUDA];
 

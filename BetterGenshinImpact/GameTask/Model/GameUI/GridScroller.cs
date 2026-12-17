@@ -14,12 +14,12 @@ using System.Threading.Tasks;
 namespace BetterGenshinImpact.GameTask.Model.GameUI
 {
     /// <summary>
-    /// Grid界面垂直滚动服务类
+    /// Grid interface vertical scrolling service class
     /// </summary>
     public class GridScroller
     {
         /// <summary>
-        /// 所属运行环境，滚动前后的截图与等待都只使用它
+        /// The running environment to which it belongs, only use it for screenshots and waiting before and after scrolling.
         /// </summary>
         private readonly GameRuntime _runtime;
         private readonly Rect roi;
@@ -64,7 +64,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
 
             if (isScrolling)
             {
-                for (int i = 0; i < this.s2Round; i++)    // 再滚动差不多（最多行数-1）行
+                for (int i = 0; i < this.s2Round; i++)    // Scroll almost again (maximum number of rows - 1) rows
                 {
                     input.Mouse.VerticalScroll(-2);
                     await this._runtime.Delay(this.roundMilliseconds, ct);
@@ -79,11 +79,11 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
                     var gridItems2 = GetGridItems(grid2.SrcMat, this.columns).ToList();
                     if (gridItems2.Count == 0)
                     {
-                        this.logger.LogDebug("滚动过程中暂未检测到网格项，等待下一帧");
+                        this.logger.LogDebug("No grid items have been detected during scrolling, waiting for the next frame");
                         continue;
                     }
 
-                    if (gridItems2.Min(i => i.Y) > (ra4.Width * this.s3Scale))  // 最后精细滚动，保证完整地显示最多行
+                    if (gridItems2.Min(i => i.Y) > (ra4.Width * this.s3Scale))  // Finally, fine scrolling ensures that the most rows are displayed completely
                     {
                         input.Mouse.VerticalScroll(-1);
                     }
@@ -101,19 +101,19 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
             else
             {
                 await this._runtime.Delay(300, ct);
-                this.logger.LogInformation("滚动到底部了");
+                this.logger.LogInformation("Scroll to the bottom");
                 return false;
             }
         }
 
         /// <summary>
-        /// 判断是否还能继续滚动，如果到底了则只能滚动一丝并很快地回弹
+        /// Determine whether it can continue to scroll. If it reaches the bottom, it can only scroll a little and rebound quickly.
         /// </summary>
-        /// <param name="prevGray">先前的灰度图</param>
-        /// <param name="nextGray">尝试滚动并等待可能的回弹后的灰度图</param>
-        /// <param name="shift">估计的位移</param>
-        /// <param name="lowerThreshold">低于下限则可能不存在平移</param>
-        /// <param name="upperThreshold">上限用于抵消微小的其他差异，比如高亮图标的呼吸闪烁</param>
+        /// <param name="prevGray">Previous grayscale image</param>
+        /// <param name="nextGray">Grayscale image after trying to scroll and waiting for possible bounce </param>
+        /// <param name="shift">Estimated displacement</param>
+        /// If <param name="lowerThreshold"> is lower than the lower limit, there may be no translation </param>
+        /// The <param name="upperThreshold"> cap is used to offset minor other differences, such as the breathing flicker of highlighted icons </param>
         /// <param name="logger"></param>
         /// <returns></returns>
         public static bool IsScrolling(Mat prevGray, Mat nextGray, out Point2d shift, double lowerThreshold = 0.5, double upperThreshold = 0.95, ILogger? logger = null)
@@ -125,7 +125,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
 
             using Mat window = new Mat();
             shift = Cv2.PhaseCorrelate(prev, next, window, out double response);
-            // 相位相关性
+            // phase correlation
             //logger?.LogInformation($"response={response:F3}, shift=({shift.X:F2}, {shift.Y:F2})");
             return response > lowerThreshold && response < upperThreshold;
         }

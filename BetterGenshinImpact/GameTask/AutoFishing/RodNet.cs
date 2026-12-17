@@ -6,38 +6,38 @@ namespace BetterGenshinImpact.GameTask.AutoFishing;
 /// <summary>
 /// copy from https://github.com/myHuTao-qwq/HutaoFisher/blob/master/src/rodnet.cpp
 /// 
-/// 以下是hutaofisher的访谈：
+/// The following is an interview with hutaofisher:
 /// 
-/// 修改我的qq昵称: 03-20 00:22:48
-/// 有任何问题可以问我 只要我在工位而不是在实验室里跟XXXX斗智斗勇就回答你
+/// Modify my qq nickname: 03-20 00:22:48
+/// If you have any questions, you can ask me. As long as I'm at my workstation instead of battling wits with XXXX in the laboratory, I'll answer you.
 /// 
-/// 额 我的算法有几个感觉挺符合直觉的假设
+/// Well, my algorithm has several assumptions that seem quite intuitive.
 /// 
-/// 就是 你抛竿的时候鱼是否会咬钩取决于鱼饵落点到鱼的距离
+/// That is, whether the fish will bite the hook when you cast the rod depends on the distance from the landing point of the bait to the fish.
 /// 
-/// 这里的距离是鱼饵落点的(x, y, z)坐标与鱼的(x, y, z)坐标之差在xy平面(水平面)上的投影
+/// The distance here is the projection of the difference between the (x, y, z) coordinates of the bait landing point and the (x, y, z) coordinates of the fish on the xy plane (horizontal plane)
 /// 
-/// 现在问题转化成了如何估计这两个坐标
+/// Now the question becomes how to estimate these two coordinates
 /// 
-/// 这里我们先约定x轴就是水平面上与屏幕长边平行的线 y轴就是屏幕短边的对于 剩下一个z就是游戏里面往天上的方向
+/// Here we first agree that the x-axis is the line parallel to the long side of the screen on the horizontal plane, the y-axis is the line on the short side of the screen, and the remaining z is the direction to the sky in the game.
 /// 
-/// 然后经验告诉我鱼饵落点环的x几乎为0
+/// Then experience tells me that the x of the bait landing ring is almost 0
 /// 
-/// 剩下我们可以用鱼饵落点环的长和宽算出y和z
+/// We can then use the length and width of the bait landing ring to calculate y and z.
 /// 
-/// 再近似鱼的bouding box的中心就是鱼计算咬钩的那个点 同时近似一个大类里面的所有鱼的z是相同的(这个参数可学习)  于是我们也可以计算出鱼的xyz
+/// Then approximate the center of the bouding box of the fish to be the point where the fish calculates the hook bite. At the same time, approximate the z of all fish in a large category to be the same (this parameter can be learned), so we can also calculate the xyz of the fish.
 /// 
-/// 最后一步就是把对应的投影距离算出来 然后线性回归一下得到太近 刚好 太远三个类
+/// The last step is to calculate the corresponding projection distance and then perform linear regression to get the three categories of too close, just right and too far.
 /// 
-/// tmd 今天我意识到 XXXX可不就是XXXX
+/// tmd Today I realized that XXXX is not XXXX
 /// 
-/// 哦 到这一步以后剩下的就很弱智了 远了挪近一点 近了挪远一点 调调参差不多得了
+/// Oh, after reaching this step, the rest is very stupid. If you are far away, move closer. If you are close, move further away. Adjusting the parameters is almost done.
 /// 
-/// *后来又新增了一些访谈内容：
+/// *Some interviews were added later:
 /// 
-/// 额 总之就是要求不能把不咬钩的识别成咬钩的 但是咬钩的可以识别成不咬钩的
+/// Well, in short, it is required that those who do not bite the hook cannot be identified as those who bite the hook, but those who bite the hook can be identified as those who do not bite the hook.
 /// 
-/// 然后就可视化一下onehot在不同距离的结果 加一个offset使得模型输出的结果在保证可以predict距离正好的结果的同时距离范围尽可能小
+/// Then visualize the results of onehot at different distances. Add an offset to make the model output results ensure that the distance range can be as small as possible while ensuring that the distance can be predicted exactly.
 /// </summary>
 public class RodNet
 {
@@ -124,14 +124,14 @@ public class RodNet
     }
 
     /// <summary>
-    /// 根据rod和fish的坐标计算y0z0t、uv、h
+    /// Calculate y0z0t, uv, h based on the coordinates of rod and fish
     /// </summary>
     /// <param name="input"></param>
     /// <returns>y0, z0, t, u, v, h</returns>
     public static (double, double, double, double, double, double) GetRodStatePreProcess(RodInput input)
     {
         /*
-         * 以下为hutaofisher代码中关于部分变量的意义的注释
+         * The following are comments on the meaning of some variables in hutaofisher's code
             # uv: screen coordinate of bbox center of the fish
             # abv0: rod shape and center coordinate in screen
         */

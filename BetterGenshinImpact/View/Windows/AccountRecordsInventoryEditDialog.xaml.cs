@@ -5,12 +5,12 @@ using Wpf.Ui.Controls;
 
 namespace BetterGenshinImpact.View.Windows;
 
-/// <summary>库存编辑窗口，只负责窗口生命周期。</summary>
+/// <summary>The inventory editing window is only responsible for the window life cycle. </summary>
 public partial class AccountRecordsInventoryEditDialog : FluentWindow
 {
-    /// <summary>本次编辑视图模型。</summary>
+    /// <summary>Edit the view model this time. </summary>
     private readonly AccountRecordsInventoryEditViewModel _viewModel;
-    /// <summary>初始化主题并绑定保存完成事件。</summary>
+    /// <summary>Initialize the theme and bind the save completion event. </summary>
     public AccountRecordsInventoryEditDialog(AccountRecordsInventoryEditViewModel viewModel)
     {
         DataContext = _viewModel = viewModel;
@@ -19,8 +19,8 @@ public partial class AccountRecordsInventoryEditDialog : FluentWindow
         _viewModel.Saved += OnSaved;
         Closed += OnClosed;
     }
-    /// <summary>保存成功后关闭模态窗口。</summary>
+    /// <summary>Close the modal window after successful saving. </summary>
     private void OnSaved() { if (IsVisible) DialogResult = true; }
-    /// <summary>释放事件订阅，防止窗口留在视图模型上。</summary>
+    /// <summary>Release the event subscription to prevent the window from remaining on the view model. </summary>
     private void OnClosed(object? sender, EventArgs e) => _viewModel.Saved -= OnSaved;
 }

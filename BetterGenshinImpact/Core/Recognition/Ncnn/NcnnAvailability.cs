@@ -7,10 +7,10 @@ using BetterGenshinImpact.Core.Recognition.ONNX;
 
 namespace BetterGenshinImpact.Core.Recognition.Ncnn;
 
-/// <summary>单个 ncnn 模型产物的就绪状态。</summary>
+/// <summary>The ready state of a single ncnn model product. </summary>
 public sealed record NcnnAssetItem(string DisplayName, string Usage, bool Ready, string Detail);
 
-/// <summary>按用途分组的 ncnn 产物就绪状态。</summary>
+/// <summary>ncnn product readiness status grouped by purpose. </summary>
 public sealed record NcnnAssetGroup(string Name, int ReadyCount, int TotalCount, IReadOnlyList<NcnnAssetItem> Items)
 {
     public bool IsReady => ReadyCount == TotalCount;
@@ -18,23 +18,23 @@ public sealed record NcnnAssetGroup(string Name, int ReadyCount, int TotalCount,
 }
 
 /// <summary>
-///     ncnn 后端的可用性探测：只做文件系统检查，不加载 <c>ncnn_shim.dll</c>
-///     （该库静态链接 Vulkan 且有意不卸载，探测不应触发加载与管线初始化）。
+///     Availability detection of ncnn backend: only file system check is performed, and <c>ncnn_shim.dll</c> is not loaded.
+///     (The library is statically linked to Vulkan and intentionally not unloaded, and probing should not trigger loading and pipeline initialization).
 /// </summary>
 public sealed class NcnnAvailability
 {
     private static readonly (BgiOnnxModel Model, string Display, string Usage)[] YoloModels =
     [
-        (BgiOnnxModel.BgiWorld, "世界物体检测", "拾取 · 战斗结束检测"),
-        (BgiOnnxModel.BgiFish, "鱼类检测", "自动钓鱼"),
-        (BgiOnnxModel.BgiMine, "矿石检测", "挖矿"),
-        (BgiOnnxModel.BgiTree, "古树检测", "自动秘境"),
-        (BgiOnnxModel.BgiQClassify, "Q 技能分类", "自动战斗"),
-        (BgiOnnxModel.BgiAvatarSide, "队伍头像分类", "自动战斗"),
-        (BgiOnnxModel.BgiEClassify, "E 技能分类", "自动战斗")
+        (BgiOnnxModel.BgiWorld, "World object detection", "Pickup · End of battle detection"),
+        (BgiOnnxModel.BgiFish, "Fish detection", "automatic fishing"),
+        (BgiOnnxModel.BgiMine, "Ore testing", "Mining"),
+        (BgiOnnxModel.BgiTree, "Ancient tree detection", "Auto Domain"),
+        (BgiOnnxModel.BgiQClassify, "Q skill classification", "Auto Combat"),
+        (BgiOnnxModel.BgiAvatarSide, "Team avatar classification", "Auto Combat"),
+        (BgiOnnxModel.BgiEClassify, "E Skill Classification", "Auto Combat")
     ];
 
-    /// <summary>OCR 模型目录（绝对路径），诊断探测与装配路径共用。</summary>
+    /// <summary>OCR model directory (absolute path), shared by diagnostic detection and assembly paths. </summary>
     public static string OcrModelDirectory => NcnnModelPaths.OcrModelDirectory;
 
     private NcnnAvailability(bool shimReady, string shimPath, IReadOnlyList<NcnnAssetGroup> groups)
@@ -61,25 +61,25 @@ public sealed class NcnnAvailability
             var yoloReady = ReadyCount - ocrReady;
             var yoloTotal = TotalCount - ocrTotal;
             return IsReady
-                ? $"ncnn 已就绪 · OCR {ocrReady}/{ocrTotal} · YOLO {yoloReady}/{yoloTotal}"
-                : $"ncnn 部分产物缺失 · OCR {ocrReady}/{ocrTotal} · YOLO {yoloReady}/{yoloTotal}";
+                ? $"ncnn is ready · OCR{ocrReady}/{ocrTotal} · YOLO {yoloReady}/{yoloTotal}"
+                : $"ncnn part of the product is missing · OCR{ocrReady}/{ocrTotal} · YOLO {yoloReady}/{yoloTotal}";
         }
     }
 
     public static NcnnAvailability Detect()
     {
-        // shim 走 NuGet 原生包标准解析（裸名加载），可用性以导出探测为准
+        // shim uses NuGet native package standard parsing (naked name loading), and availability is subject to export detection.
         var shimReady = NcnnShim.IsSupported();
         var shimText = "NuGet 包 BetterGI.NcnnShim（runtimes/win-x64/native/ncnn_shim.dll）";
         var ocrDir = NcnnModelPaths.OcrModelDirectory;
 
         return new NcnnAvailability(shimReady, shimText,
         [
-            BuildGroup("OCR 文本检测", [BuildItem(
-                ocrDir, "det_dyn", "文本检测 · 动态形状", "全部 OCR 文本定位")]),
-            BuildGroup("OCR 文字识别", [BuildItem(
-                ocrDir, "rec_dyn", "文字识别 · 动态形状", "OCR 结果解码")]),
-            BuildGroup("YOLO 检测与分类", YoloModels.Select(def => BuildItem(
+            BuildGroup("OCR text detection", [BuildItem(
+                ocrDir, "det_dyn", "Text Detection · Dynamic Shapes", "All OCR text positioning")]),
+            BuildGroup("OCR text recognition", [BuildItem(
+                ocrDir, "rec_dyn", "Text recognition · dynamic shapes", "Decoding OCR results")]),
+            BuildGroup("YOLO detection and classification", YoloModels.Select(def => BuildItem(
                 NcnnModelPaths.YoloModelDirectory(def.Model),
                 Path.GetFileNameWithoutExtension(def.Model.ModalPath), def.Display, def.Usage)))
         ]);
@@ -99,7 +99,7 @@ public sealed class NcnnAvailability
         var hasModel = File.Exists(modelPath);
         var ready = hasParam && hasModel;
         return new NcnnAssetItem(display, usage, ready, ready
-            ? "ncnn 已就绪"
-            : !hasParam && !hasModel ? "产物缺失" : "产物不完整");
+            ? "ncnn is ready"
+            : !hasParam && !hasModel ? "Product missing" : "The product is incomplete");
     }
 }

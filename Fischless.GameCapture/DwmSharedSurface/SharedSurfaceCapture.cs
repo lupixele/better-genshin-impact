@@ -1,4 +1,4 @@
-﻿using Fischless.GameCapture.Graphics.Helpers;
+using Fischless.GameCapture.Graphics.Helpers;
 using SharpDX.Direct3D11;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -11,22 +11,22 @@ namespace Fischless.GameCapture.DwmSharedSurface;
 
 public partial class SharedSurfaceCapture : IGameCapture
 {
-    // 窗口句柄
+    // window handle
     private nint _hWnd;
 
     private static readonly object LockObject = new();
 
-    // D3D 设备
+    // D3D device
     private Device? _d3dDevice;
 
-    // 截图区域
+    // screenshot area
     private ResourceRegion? _region;
     private RECT? _captureRect;
 
-    // 暂存贴图
+    // Temporarily save textures
     private Texture2D? _stagingTexture;
 
-    // Surface 大小
+    // Surface size
     private int _surfaceWidth;
     private int _surfaceHeight;
 
@@ -53,7 +53,7 @@ public partial class SharedSurfaceCapture : IGameCapture
     }
 
     /// <summary>
-    /// 从 GetWindowRect 的带窗口阴影面积矩形 截取出 GetClientRect的矩形（游戏区域）
+    /// GetClientRect's rectangle (game area) is intercepted from GetWindowRect's rectangle with window shadow area.
     /// </summary>
     /// <param name="hWnd"></param>
     /// <returns></returns>
@@ -71,7 +71,7 @@ public partial class SharedSurfaceCapture : IGameCapture
         User32.GetClientRect(hWnd, out var clientRect);
 
         region.Left = windowRect.Left - windowWithShadowRect.Left;
-        // 标题栏 windowRect.Height - clientRect.Height 上阴影 windowRect.Top - windowWithShadowRect.Top
+        // Title bar windowRect.Height - clientRect.Height upper shadow windowRect.Top - windowWithShadowRect.Top
         region.Top = windowRect.Height - clientRect.Height + windowRect.Top - windowWithShadowRect.Top;
         region.Right = region.Left + clientRect.Width;
         region.Bottom = region.Top + clientRect.Height;

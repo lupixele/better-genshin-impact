@@ -10,12 +10,12 @@
              ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
              ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
     <StackPanel>
-        <ui:TextBlock Text="服务实例" FontWeight="SemiBold" Margin="0,12,0,8" />
-        <ui:ToggleSwitch Content="使用远程实例" IsChecked="{Binding EngineConfig.UseRemote, Mode=TwoWay}" />
-        <ui:TextBlock Text="本地 / 默认 Base URL" Margin="0,10,0,5" />
-        <ui:TextBox Text="{Binding LocalUrlDraft, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="http://127.0.0.1:端口/，保留反向代理路径" />
-        <ui:TextBlock Text="远程 Base URL（远程模式使用）" Margin="0,10,0,5" />
-        <ui:TextBox Text="{Binding RemoteUrlDraft, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="https://服务器/子路径/" />
+        <ui:TextBlock Text="Service instance" FontWeight="SemiBold" Margin="0,12,0,8" />
+        <ui:ToggleSwitch Content="Use remote instance" IsChecked="{Binding EngineConfig.UseRemote, Mode=TwoWay}" />
+        <ui:TextBlock Text="Local / Default Base URL" Margin="0,10,0,5" />
+        <ui:TextBox Text="{Binding LocalUrlDraft, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="http://127.0.0.1:Port/, keep the reverse proxy path" />
+        <ui:TextBlock Text="Remote Base URL (used in remote mode)" Margin="0,10,0,5" />
+        <ui:TextBox Text="{Binding RemoteUrlDraft, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="https://server/subpath/" />
         <ui:TextBlock Text="{Binding UrlValidationMessage, Mode=OneWay}" TextWrapping="Wrap" Margin="0,6,0,6" />
     </StackPanel>
 </UserControl>

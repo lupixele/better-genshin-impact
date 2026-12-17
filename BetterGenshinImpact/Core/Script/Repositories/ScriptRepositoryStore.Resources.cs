@@ -12,18 +12,18 @@ using BetterGenshinImpact.Helpers;
 namespace BetterGenshinImpact.Core.Script.Repositories;
 
 /// <summary>
-/// 确认保留资源并准备隔离的 JS 可写目录。
-/// 路线和键鼠直接从已保留归档读取正文，不生成提取缓存；资源指纹由 Pulonia 的 PuloniaTaskResourceFingerprint 统一计算。
+/// Confirm to reserve resources and prepare an isolated JS-writable directory.
+/// The route and keyboard and mouse read the text directly from the retained archive without generating an extraction cache; the resource fingerprint is calculated uniformly by Pulonia's PuloniaTaskResourceFingerprint.
 /// </summary>
 public sealed partial class ScriptRepositoryStore
 {
     /// <summary>
-    /// 列出仓库目录引用中的 JSON 资源，返回相对该目录、使用正斜杠的路径，按忽略大小写的序号排序。
-    /// 目录指纹、运行准备和创建任务共用这一份清单与顺序，保证同一目录得到同一指纹。
+    /// Lists the JSON resources in a repository directory reference, returning paths relative to the directory using forward slashes, sorted by case-ignoring ordinal numbers.
+    /// Directory fingerprints, run preparation and creation tasks share this list and sequence to ensure that the same directory gets the same fingerprint.
     /// </summary>
-    /// <param name="snapshot">固定版本的读取会话</param>
-    /// <param name="relativePath">相对仓库 repo/ 内容目录的目录路径</param>
-    /// <param name="recursive">是否包含子目录</param>
+    /// <param name="snapshot"> Fixed version of read session </param>
+    /// <param name="relativePath">Directory path relative to the warehouse repo/ content directory</param>
+    /// Whether <param name="recursive"> contains subdirectory </param>
     public static IReadOnlyList<string> ListDirectoryResources(ScriptRepositorySnapshot snapshot, string relativePath,
         bool recursive)
     {
@@ -34,8 +34,8 @@ public sealed partial class ScriptRepositoryStore
     }
 
     /// <summary>
-    /// 确保资源已保留到归档；首次保留时校验内容，校验失败不产生任务引用。
-    /// 之后路线和键鼠从 <see cref="OpenApprovedAsync"/> 读取正文，JS 由 <see cref="AcquireWorkspaceAsync"/> 准备目录。
+    /// Ensure that the resource has been retained in the archive; verify the content when retaining it for the first time. If the verification fails, no task reference will be generated.
+    /// Afterwards, the route and keyboard and mouse read the text from <see cref="OpenApprovedAsync"/>, and JS prepares the directory from <see cref="AcquireWorkspaceAsync"/>.
     /// </summary>
     public async Task RetainAsync(ScriptResourceReference reference, string taskType, CancellationToken ct = default)
     {
@@ -44,8 +44,8 @@ public sealed partial class ScriptRepositoryStore
     }
 
     /// <summary>
-    /// 把固定快照中某个范围的文件写入目标目录，返回写入的文件数。
-    /// keepPrefix 为 false 时去掉范围前缀，为 true 时保留完整的仓库相对路径。
+    /// Write a range of files in the fixed snapshot to the target directory and return the number of files written.
+    /// When keepPrefix is ​​false, the range prefix is ​​removed; when it is true, the complete relative path to the warehouse is retained.
     /// </summary>
     private static int ExtractFiles(ScriptRepositorySnapshot snapshot, string sourceRoot, string targetRoot,
         bool keepPrefix, CancellationToken ct)
@@ -64,9 +64,9 @@ public sealed partial class ScriptRepositoryStore
         return count;
     }
 
-    /// <summary>校验已解压的 JS 项目：清单、入口、library 与 saved_files，以及声明的设置文件。</summary>
-    /// <param name="content">项目根目录</param>
-    /// <returns>解析后的项目清单</returns>
+    /// <summary>Verify the decompressed JS project: manifest, entry, library and saved_files, and declared settings files. </summary>
+    /// <param name="content">Project root directory</param>
+    /// <returns>Parsed project list</returns>
     private static Manifest ValidateJavaScriptProject(string content)
     {
         try
@@ -75,13 +75,13 @@ public sealed partial class ScriptRepositoryStore
             SafeCombine(content, manifest.Main);
             manifest.Validate(content);
             if (manifest.Library is null || manifest.SavedFiles is null)
-                throw new IOException("library 和 saved_files 不能为 null。");
-            // 设置定义与完整代码一起校验，不能确认一份无法打开设置表单的项目。
+                throw new IOException("library and saved_files cannot be null.");
+            // The settings definition is verified along with the complete code, and an item that cannot open the settings form cannot be confirmed.
             if (!string.IsNullOrWhiteSpace(manifest.SettingsUi)
                 && !File.Exists(SafeCombine(content, manifest.SettingsUi)))
-                throw new FileNotFoundException("manifest 指定的设置文件不存在。");
+                throw new FileNotFoundException("The settings file specified by manifest does not exist.");
             manifest.LoadSettingItems(content);
-            // HTML 设置页同样在确认时校验入口和目录上限，打开设置时才能按同样的规则提取。
+            // The HTML settings page also checks the entry and directory limit when confirming, and can be extracted according to the same rules when opening the settings.
             if (!string.IsNullOrWhiteSpace(manifest.SettingsHtml))
             {
                 var page = ScriptSettingsHtmlPage.Resolve(content, manifest);
@@ -92,34 +92,34 @@ public sealed partial class ScriptRepositoryStore
             return manifest;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
-        { throw new IOException("JS 项目校验失败：" + ex.Message, ex); }
+        { throw new IOException("JS project verification failed:" + ex.Message, ex); }
     }
 
     /// <summary>
-    /// 在受控根目录内定位文件：规范化外部给出的相对路径（仓库路径、manifest 声明、saved_files），拒绝越出根目录。
-    /// 根目录都是程序自建的临时、预览或工作目录，不会出现链接，因此不再逐级检查重解析点。
+    /// Locate files within the controlled root directory: normalize externally given relative paths (repository paths, manifest statements, saved_files) and refuse to go beyond the root directory.
+    /// The root directory is a temporary, preview or working directory created by the program. There will be no links, so re-parsing points are no longer checked step by step.
     /// </summary>
     internal static string SafeCombine(string root, string relative)
     {
         relative = ScriptRepositorySnapshot.NormalizePath(relative);
         var path = Path.GetFullPath(Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar)));
-        if (!IsWithin(root, path)) throw new IOException("资源路径逃逸到根目录外。");
+        if (!IsWithin(root, path)) throw new IOException("The resource path escapes outside the root directory.");
         return path;
     }
 
     /// <summary>
-    /// 删除资源区中的程序临时目录；只保留“位于资源区内”的边界检查，不再预先枚举全部文件。
-    /// 递归删除遇到目录链接时只删除链接本身，不会进入链接目标。
+    /// Delete the program's temporary directory in the resource area; only retain the "located in the resource area" boundary check and no longer pre-enumerate all files.
+    /// When recursive deletion encounters a directory link, it only deletes the link itself and does not enter the link target.
     /// </summary>
     private void DeleteOwnedDirectory(string path)
     {
         path = Path.GetFullPath(path);
         if (!IsWithin(RootDirectory, path) || path.Equals(RootDirectory, StringComparison.OrdinalIgnoreCase))
-            throw new IOException("拒绝删除资源区以外的目录。");
+            throw new IOException("Refuse to delete directories outside the resource area.");
         Directory.Delete(path, true);
     }
 
-    /// <summary>尽力删除资源区内的临时目录；目录不存在或删除失败时保留残留，不覆盖原始异常。</summary>
+    /// <summary>Try your best to delete the temporary directory in the resource area; if the directory does not exist or the deletion fails, the remainder will be retained and the original exception will not be overwritten. </summary>
     private void TryDeleteOwnedDirectory(string path)
     {
         try { if (Directory.Exists(path)) DeleteOwnedDirectory(path); }
@@ -128,17 +128,17 @@ public sealed partial class ScriptRepositoryStore
     }
 
     /// <summary>
-    /// JS 工作目录镜像仓库相对路径：<c>Workspaces\&lt;仓库ID&gt;\&lt;资源相对路径&gt;</c>，
-    /// 用户可以直接找到脚本的 saved_files 数据。
-    /// 暂不支持：仓库中嵌套的 JS 项目，或只差大小写的两个项目路径，它们会落到同一目录。
+    /// JS working directory mirror warehouse relative path: <c>Workspaces\&lt;Warehouse ID&gt;\&lt;Resource relative path &gt;</c>,
+    /// Users can directly find the script's saved_files data.
+    /// Not supported yet: Nested JS projects in the warehouse, or two project paths that differ only in upper and lower case, will fall into the same directory.
     /// </summary>
     private string GetWorkspaceDirectory(ScriptResourceReference reference)
         => SafeCombine(Path.Combine(RootDirectory, "Workspaces", reference.RepositoryId), reference.RelativePath);
 
     /// <summary>
-    /// 取得按仓库和脚本共享的工作目录，直到执行退出都保持跨进程独占。
-    /// 工作目录锁是同级的 <c>&lt;目录名&gt;.lock</c>，替换目录时不受影响，用完保留供下次复用。
-    /// 另一个运行（可能来自其他 BetterGI 实例）正在使用同一脚本时，等待 <see cref="WorkspaceLockTimeout"/> 后明确报错。
+    /// Obtain the working directory shared by the warehouse and script, and keep it exclusive across processes until the execution exits.
+    /// The working directory lock is the same level as <c>&lt;Directory name&gt;.lock</c>. It will not be affected when the directory is replaced. It will be retained for reuse next time.
+    /// When another run (perhaps from another BetterGI instance) is using the same script, wait for <see cref="WorkspaceLockTimeout"/> before explicitly reporting an error.
     /// </summary>
     public async Task<ScriptWorkspaceLease> AcquireWorkspaceAsync(ScriptResourceReference reference, CancellationToken ct = default)
     {
@@ -146,8 +146,8 @@ public sealed partial class ScriptRepositoryStore
         var directory = GetWorkspaceDirectory(reference);
         Directory.CreateDirectory(Path.GetDirectoryName(directory)!);
         var gate = await AcquireFileLockAsync(directory + ".lock", ct, WorkspaceLockTimeout,
-            $"另一个运行（可能来自其他 BetterGI 实例）正在使用脚本“{reference.RelativePath}”的工作目录，"
-            + $"等待 {WorkspaceLockTimeout.TotalSeconds:0} 秒后仍未释放。请等待其结束后再运行。").ConfigureAwait(false);
+            $"Another run (perhaps from another BetterGI instance) is using the working directory of script '{reference.RelativePath}',"
+            + $"Still not released after waiting {WorkspaceLockTimeout.TotalSeconds:0} seconds. Please wait for it to finish before running again.").ConfigureAwait(false);
         try
         {
             using var snapshot = await OpenApprovedAsync(reference, ct).ConfigureAwait(false);
@@ -158,8 +158,8 @@ public sealed partial class ScriptRepositoryStore
     }
 
     /// <summary>
-    /// 从已保留归档准备可写副本并恢复声明的用户数据；归档内容始终保持不可变。
-    /// 临时目录和旧目录备份放在同级，名称与项目名无关，比正式目录更短。
+    /// Prepare a writable copy from a preserved archive and restore claimed user data; archive contents always remain immutable.
+    /// The temporary directory and the old directory backup are placed at the same level. The name has nothing to do with the project name and is shorter than the official directory.
     /// </summary>
     private void PrepareWorkspace(string directory, ScriptRepositorySnapshot snapshot, string relativePath, CancellationToken ct)
     {
@@ -169,15 +169,15 @@ public sealed partial class ScriptRepositoryStore
         try
         {
             Directory.CreateDirectory(temporary);
-            // 项目文件去掉 repo/<相对路径> 前缀；同一提交的公共包保留 packages/ 前缀，动态导入不能读取更新后的包。
+            // The repo/<相对路径> prefix is ​​​​removed from the project file; the public packages submitted under the same submission retain the packages/ prefix, and dynamic import cannot read the updated packages.
             if (ExtractFiles(snapshot, "repo/" + relativePath, temporary, false, ct) == 0)
-                throw new IOException("资源目录为空，不能准备空项目。");
+                throw new IOException("The resource directory is empty and empty projects cannot be prepared.");
             if (snapshot.DirectoryExists("packages"))
                 ExtractFiles(snapshot, "packages", temporary, true, ct);
             var manifest = ValidateJavaScriptProject(temporary);
             if (Directory.Exists(directory))
             {
-                // 按旧、新清单的并集保存进度，版本切换时不丢失旧版本声明的数据。
+                // The progress is saved as the union of the old and new lists, and the data declared in the old version will not be lost when switching versions.
                 var previous = Manifest.FromJson(File.ReadAllText(Path.Combine(directory, "manifest.json")));
                 var patterns = previous.SavedFiles.Concat(manifest.SavedFiles).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
                 foreach (var source in EnumerateSourceFiles(directory, ct))
@@ -198,13 +198,13 @@ public sealed partial class ScriptRepositoryStore
         finally { if (Directory.Exists(temporary)) DeleteOwnedDirectory(temporary); }
     }
 
-    /// <summary>沿用 saved_files 的目录与通配符语义，禁止保存路径跳出项目。</summary>
+    /// <summary>Follow the directory and wildcard semantics of saved_files and prevent the save path from jumping out of the project. </summary>
     private static bool MatchesSavedFile(string pattern, string relative)
     {
         pattern = pattern.Replace('\\', '/');
         while (pattern.StartsWith("./", StringComparison.Ordinal)) pattern = pattern[2..];
         if (pattern.StartsWith('/') || pattern.Contains(':') || pattern.Split('/').Any(p => p == ".."))
-            throw new IOException("saved_files 包含不安全的路径。");
+            throw new IOException("saved_files contains unsafe paths.");
         return relative.StartsWith(pattern.TrimEnd('/') + "/", StringComparison.OrdinalIgnoreCase)
                || FileSystemName.MatchesSimpleExpression(pattern, relative, true);
     }

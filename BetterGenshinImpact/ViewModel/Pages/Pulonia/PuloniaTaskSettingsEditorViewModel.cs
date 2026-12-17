@@ -14,39 +14,39 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
 /// <summary>
-/// 任务设置编辑器：优先复用独立任务声明的专属设置界面，没有专属界面时才按参数 Schema 生成通用设置卡片。
-/// 只维护草稿，不直接修改任务计划；宿主（新增或编辑弹窗）负责提交 <see cref="CollectChanges"/> 的结果。
+/// Task settings editor: Prioritize the reuse of the exclusive settings interface declared by the independent task. Only when there is no exclusive interface, the general settings card is generated according to the parameter Schema.
+/// It only maintains drafts and does not directly modify the task plan; the host (add or edit pop-up window) is responsible for submitting the results of <see cref="CollectChanges"/>.
 /// </summary>
 public sealed class PuloniaTaskSettingsEditorViewModel : ObservableObject
 {
-    /// <summary>打开编辑器时的有效参数快照，用于合并校验和来源变化检测。</summary>
+    /// <summary>Snapshot of valid parameters when opening the editor, used for merge checksum source change detection. </summary>
     private readonly JObject _original;
 
-    /// <summary>当前任务的能力定义，提供参数 Schema。</summary>
+    /// <summary>Capability definition of the current task, providing parameter Schema. </summary>
     private readonly PuloniaTaskDefinition _definition;
 
-    /// <summary>独立任务的专属设置视图模型；为空时使用 <see cref="Fields"/>。</summary>
+    /// <summary>Exclusive settings view model for independent tasks; when empty, use <see cref="Fields"/>. </summary>
     public SoloTaskSettingsViewModel? DedicatedSettings { get; }
 
-    /// <summary>按 Schema 自动生成的通用设置字段；专属界面存在时补齐尚未提供的参数。</summary>
+    /// <summary>General setting fields automatically generated according to Schema; when a dedicated interface exists, fill in the parameters that have not yet been provided. </summary>
     public IReadOnlyList<PuloniaOneDragonParameterFieldViewModel> Fields { get; }
 
-    /// <summary>是否使用独立任务的专属设置界面。</summary>
+    /// <summary>Whether to use the exclusive setting interface for independent tasks. </summary>
     public bool HasDedicatedSettings => DedicatedSettings is not null;
 
-    /// <summary>是否使用自动生成的通用设置卡片。</summary>
+    /// <summary>Whether to use the automatically generated general settings card. </summary>
     public bool HasFields => Fields.Count > 0;
 
-    /// <summary>任务既没有专属界面也没有可编辑参数。</summary>
+    /// <summary>The task has neither a dedicated interface nor editable parameters. </summary>
     public bool IsEmpty => DedicatedSettings is null && Fields.Count == 0;
 
     /// <summary>
-    /// 建立编辑器；请通过 <see cref="Create"/> 选择专属界面或通用卡片。
+    /// Create an editor; please select a dedicated interface or a general card via <see cref="Create"/>.
     /// </summary>
-    /// <param name="definition">能力定义。</param>
-    /// <param name="original">有效参数快照。</param>
-    /// <param name="dedicatedSettings">专属设置视图模型。</param>
-    /// <param name="fields">通用设置字段。</param>
+    /// <param name="definition">Capability definition. </param>
+    /// <param name="original">Snapshot of valid parameters. </param>
+    /// <param name="dedicatedSettings">Exclusive settings view model. </param>
+    /// <param name="fields">General settings field. </param>
     private PuloniaTaskSettingsEditorViewModel(PuloniaTaskDefinition definition, JObject original,
         SoloTaskSettingsViewModel? dedicatedSettings, IReadOnlyList<PuloniaOneDragonParameterFieldViewModel> fields)
     {
@@ -57,39 +57,39 @@ public sealed class PuloniaTaskSettingsEditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 为任务建立设置编辑器：独立任务声明了专属设置界面时直接复用，否则按参数 Schema 自动渲染。
+    /// Establish a settings editor for the task: When an independent task declares a dedicated settings interface, it is directly reused, otherwise it is automatically rendered according to the parameter Schema.
     /// </summary>
-    /// <param name="registry">独立任务注册表；为空时只使用通用卡片。</param>
-    /// <param name="definition">能力定义。</param>
-    /// <param name="effectiveParameters">当前有效参数（能力默认值、共享设置与任务参数合并后的结果）。</param>
-    /// <param name="services">可选专属设置依赖容器，省略时使用应用服务。</param>
-    /// <returns>设置编辑器。</returns>
+    /// <param name="registry">Independent task registry; when empty, only common cards are used. </param>
+    /// <param name="definition">Capability definition. </param>
+    /// <param name="effectiveParameters">Current effective parameters (the result of merging capability default values, shared settings and task parameters). </param>
+    /// <param name="services"> Optional exclusive settings depend on the container. If omitted, the application service will be used. </param>
+    /// <returns>Set up the editor. </returns>
     public static PuloniaTaskSettingsEditorViewModel Create(SoloTaskRegistry? registry,
         PuloniaTaskDefinition definition, JObject effectiveParameters, IServiceProvider? services = null)
     {
-        // 1. 优先使用独立任务自己的设置界面，与独立任务页、一条龙看到的配置保持一致
+        // 1. Give priority to using the independent task’s own setting interface, which is consistent with the configuration seen on the independent task page and one-stop service.
         var dedicated = registry is null
             ? null
             : SoloTaskSettingsFactory.Create(registry, PuloniaSoloTaskExecutor.ToTaskId(definition.TaskType), effectiveParameters, services);
         if (dedicated is not null)
         {
-            // 专属界面仅接管明确编辑的字段，其他业务参数仍可通过卡片修改。
+            // The exclusive interface only takes over explicitly edited fields, and other business parameters can still be modified through the card.
             var edited = dedicated.EditedParameterNames.ToHashSet(StringComparer.Ordinal);
             return new PuloniaTaskSettingsEditorViewModel(definition, effectiveParameters, dedicated,
                 CreateFields(definition, effectiveParameters, services?.GetService<IResinSettingsDialogs>()).Where(field => !edited.Contains(field.Name)).ToArray());
         }
 
-        // 2. 没有专属界面时按 Schema 生成通用设置卡片
+        // 2. When there is no dedicated interface, generate a general setting card according to Schema
         return new PuloniaTaskSettingsEditorViewModel(definition, effectiveParameters, null,
             CreateFields(definition, effectiveParameters, services?.GetService<IResinSettingsDialogs>()));
     }
 
     /// <summary>
-    /// 按能力 Schema 生成通用设置卡片：枚举、秘境和战斗策略显示为下拉框。
+    /// Generate general settings cards by ability schema: enumerations, secret realms, and combat strategies are displayed as drop-down boxes.
     /// </summary>
-    /// <param name="definition">能力定义；为空时没有字段。</param>
-    /// <param name="values">当前有效参数。</param>
-    /// <returns>设置字段。</returns>
+    /// <param name="definition">Capability definition; when empty, there is no field. </param>
+    /// <param name="values">Current valid parameters. </param>
+    /// <returns>Set fields. </returns>
     internal static IReadOnlyList<PuloniaOneDragonParameterFieldViewModel> CreateFields(
         PuloniaTaskDefinition? definition, JObject values, IResinSettingsDialogs? dialogs = null)
     {
@@ -98,7 +98,7 @@ public sealed class PuloniaTaskSettingsEditorViewModel : ObservableObject
         var required = new HashSet<string>(
             (definition.ParameterSchema["required"] as JArray ?? new JArray()).Values<string>().OfType<string>(),
             StringComparer.Ordinal);
-        // 共享设置覆盖的顶层参数只能在共享设置中修改，任务参数表单不显示
+        // Top-level parameters covered by shared settings can only be modified in shared settings, and the task parameter form is not displayed.
         var sharedRoots = definition.SettingBindings.Values.Select(path => path.Split('.')[0]).ToHashSet(StringComparer.Ordinal);
         return properties.Properties()
             .Where(property => !sharedRoots.Contains(property.Name))
@@ -113,10 +113,10 @@ public sealed class PuloniaTaskSettingsEditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 收集相对打开时快照真实发生变化的参数。
+    /// Collect parameters that actually changed compared to when the snapshot was opened.
     /// </summary>
-    /// <returns>变化字段，键为参数名。</returns>
-    /// <exception cref="FormatException">通用卡片中存在无法解析的输入。</exception>
+    /// <returns>Change field, the key is the parameter name. </returns>
+    /// <exception cref="FormatException">There is an unparsable input in the universal card. </exception>
     public JObject CollectChanges()
     {
         var changes = new JObject();
@@ -133,11 +133,11 @@ public sealed class PuloniaTaskSettingsEditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 收集变化并与快照合并后按 Schema 校验，供新增任务在写入计划前确认参数合法。
+    /// Changes are collected and merged with the snapshot and then verified according to Schema, so that new tasks can confirm that the parameters are legal before writing to the plan.
     /// </summary>
-    /// <returns>通过校验的变化字段。</returns>
-    /// <exception cref="FormatException">输入无法解析。</exception>
-    /// <exception cref="PuloniaTaskValidationException">合并后的参数不符合 Schema。</exception>
+    /// <returns>Change fields that pass validation. </returns>
+    /// <exception cref="FormatException">The input cannot be parsed. </exception>
+    /// <exception cref="PuloniaTaskValidationException">The merged parameters do not conform to the Schema. </exception>
     public JObject CollectValidatedChanges()
     {
         var changes = CollectChanges();
@@ -149,9 +149,9 @@ public sealed class PuloniaTaskSettingsEditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 判断草稿是否有未提交的修改；输入暂时无法解析也视为有修改，避免丢弃用户输入。
+    /// Determine whether the draft has uncommitted modifications; input that cannot be parsed temporarily is considered modified to avoid discarding user input.
     /// </summary>
-    /// <returns>存在修改时返回 true。</returns>
+    /// <returns>Returns true if there are modifications. </returns>
     public bool HasPendingChanges()
     {
         try
@@ -165,11 +165,11 @@ public sealed class PuloniaTaskSettingsEditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 检查要提交的字段在打开编辑器后没有被其他入口（例如高级设置）改写，避免覆盖更新的值。
+    /// Check that the fields to be submitted have not been overwritten by other entries (such as advanced settings) after opening the editor to avoid overwriting updated values.
     /// </summary>
-    /// <param name="current">当前有效参数。</param>
-    /// <param name="changes">准备提交的变化字段。</param>
-    /// <returns>所有变化字段的来源仍与快照一致时返回 true。</returns>
+    /// <param name="current">Current valid parameters. </param>
+    /// <param name="changes">Change fields ready for submission. </param>
+    /// <returns>Returns true if the source of all changed fields is still consistent with the snapshot. </returns>
     public bool IsSourceUnchanged(JObject current, JObject changes)
         => changes.Properties().All(property => JToken.DeepEquals(current[property.Name], _original[property.Name]));
 }

@@ -27,12 +27,12 @@ public class KeyMouseHook: IDisposable
     private readonly List<ScriptObject> _mouseWheelCallbacks = new();
     
     /// <summary>
-    /// 存储每个鼠标移动回调的间隔时间（毫秒）
+    /// Store the interval between each mouse movement callback (milliseconds)
     /// </summary>
     private readonly Dictionary<ScriptObject, int> _mouseMoveCallbackIntervals = new();
     
     /// <summary>
-    /// 存储每个鼠标移动回调的上次调用时间
+    /// Stores the last time each mouse movement callback was called
     /// </summary>
     private readonly Dictionary<ScriptObject, DateTime> _lastMouseMoveCallbackTimes = new();
     
@@ -49,20 +49,20 @@ public class KeyMouseHook: IDisposable
     private readonly ILogger<KeyMouseHook> _logger = App.GetLogger<KeyMouseHook>();
     
     /// <summary>
-    /// 统一处理回调函数执行过程中的异常
+    /// Unified handling of exceptions during callback function execution
     /// </summary>
-    /// <param name="ex">捕获到的异常</param>
-    /// <param name="eventType">事件类型描述</param>
+    /// <param name="ex">Exception caught</param>
+    /// <param name="eventType">Event type description</param>
     private void HandleCallbackException(Exception ex, string eventType)
     {
         if (ex is ScriptEngineException scriptEx)
         {
-            _logger.LogError("执行{eventType}JS回调时发生错误：{scriptEx.Message}，清除所有回调",eventType, scriptEx.Message); 
+            _logger.LogError("An error occurred while executing {eventType}JS callback: {scriptEx.Message}, clear all callbacks",eventType, scriptEx.Message); 
             _logger.LogDebug("{scriptEx}",scriptEx);
         }
         else
         {
-            _logger.LogError("执行{eventType}回调时发生错误:{ex.Message}，清除所有回调,如果此异常出现在JS脚本结束时,请在JS脚本结束前手动调用Dispose()方法",eventType,ex.Message);
+            _logger.LogError("An error occurred when executing the {eventType} callback: {ex.Message}, clear all callbacks. If this exception occurs at the end of the JS script, please manually call the Dispose() method before the JS script ends.",eventType,ex.Message);
             _logger.LogDebug("{ex}",ex);
         }
 
@@ -70,40 +70,40 @@ public class KeyMouseHook: IDisposable
     }
     
     /// <summary>
-    /// 将全局屏幕坐标转换为游戏窗口局部坐标
+    /// Convert global screen coordinates to game window local coordinates
     /// </summary>
-    /// <param name="globalX">全局X坐标</param>
-    /// <param name="globalY">全局Y坐标</param>
-    /// <returns>游戏窗口局部坐标(X, Y)，转换失败时返回(-1, -1)</returns>
+    /// <param name="globalX">Global X coordinate </param>
+    /// <param name="globalY">Global Y coordinate </param>
+    /// <returns>Local coordinates of the game window (X, Y), if the conversion fails, return (-1, -1)</returns>
     private (int X, int Y) ConvertToLocalCoordinates(int globalX, int globalY)
     {
         try
         {
-            // 检查创建钩子时绑定的运行环境是否已停止（停止后窗口信息不再可靠）
+            // Check whether the running environment bound when creating the hook has stopped (window information is no longer reliable after stopping)
             if (_runtime.IsStopping)
             {
-                _logger.LogError("运行环境已停止，无法获取游戏窗口信息");
+                _logger.LogError("The running environment has stopped and the game window information cannot be obtained");
                 return (-1, -1); 
             }
             
             var gameHandle = _runtime.Window.Handle;
             if (gameHandle == IntPtr.Zero)
             {
-                _logger.LogError("游戏窗口句柄无效，无法获取游戏窗口位置");
+                _logger.LogError("The game window handle is invalid and the game window position cannot be obtained.");
                 return (-1, -1); 
             }
             
-            // 获取游戏窗口捕获区域
+            // Get the game window capture area
             var captureRect = SystemControl.GetCaptureRect(gameHandle);
             
-            // 检查捕获区域是否有效
+            // Check if the capture area is valid
             if (captureRect.Width <= 0 || captureRect.Height <= 0)
             {
-                _logger.LogError("获取的游戏窗口捕获区域无效，宽度或高度为0");
+                _logger.LogError("The obtained game window capture area is invalid, the width or height is 0");
                 return (-1, -1); 
             }
             
-            // 计算局部坐标
+            // Calculate local coordinates
             int localX = globalX - captureRect.Left;
             int localY = globalY - captureRect.Top;
             
@@ -111,7 +111,7 @@ public class KeyMouseHook: IDisposable
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "转换鼠标坐标时发生错误");
+            _logger.LogError(ex, "An error occurred while converting mouse coordinates");
             return (-1, -1); 
         }
     }
@@ -127,20 +127,20 @@ public class KeyMouseHook: IDisposable
     private readonly CancellationTokenSource _cts = new();
 
     /// <summary>
-    /// 钩子绑定的运行环境，用于把全局鼠标坐标换算到游戏窗口局部坐标
+    /// The running environment of hook binding is used to convert global mouse coordinates to local coordinates of the game window.
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 创建绑定到指定运行环境的键鼠钩子。
-    /// 脚本侧仍然写 <c>new KeyMouseHook()</c>，由 EngineExtend 注册的同名 JS 构造函数经工厂补上 runtime
+    /// Create a keyboard and mouse hook bound to the specified runtime environment.
+    /// The script side still writes <c>new KeyMouseHook()</c>, and the JS constructor with the same name registered by EngineExtend is added to the runtime through the factory.
     /// </summary>
-    /// <param name="runtime">本次脚本运行使用的运行环境</param>
+    /// <param name="runtime">The running environment used to run this script</param>
     public KeyMouseHook(GameRuntime runtime)
     {
         _runtime = runtime ?? throw new ArgumentNullException(nameof(runtime));
 
-        // 启动后台事件处理器，确保不阻塞钩子线程
+        // Start the background event handler to ensure that the hook thread is not blocked
         _ = Task.Run(async () =>
         {
             try
@@ -156,7 +156,7 @@ public class KeyMouseHook: IDisposable
                         }
                         catch (Exception ex)
                         {
-                             // 内部错误已在 action 闭包中通过 HandleCallbackException 处理
+                             // The internal error was handled via HandleCallbackException in the action closure
                         }
                     }
                 }
@@ -164,11 +164,11 @@ public class KeyMouseHook: IDisposable
             catch (OperationCanceledException) { }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "键鼠钩子后台处理器发生异常");
+                _logger.LogError(ex, "An exception occurred in the keyboard and mouse hook background processor");
             }
         });
 
-        // 初始化事件处理程序
+        // Initialize event handler
         _keyDownHandler = (_, args) =>
         {
             if (_keyDownDataCallbacks.Count == 0 && _keyDownCodeCallbacks.Count == 0) return;
@@ -180,7 +180,7 @@ public class KeyMouseHook: IDisposable
 
             if (!_eventChannel.Writer.TryWrite(() =>
                 {
-                    // 调用KeyData回调
+                    // Call KeyData callback
                     foreach (var callback in keyDownDataCallbacksCopy)
                     {
                         try
@@ -189,12 +189,12 @@ public class KeyMouseHook: IDisposable
                         }
                         catch (Exception ex)
                         {
-                            HandleCallbackException(ex, "键盘按下事件");
+                            HandleCallbackException(ex, "keyboard press event");
                             return;
                         }
                     }
 
-                    // 调用KeyCode回调
+                    // Call KeyCode callback
                     foreach (var callback in keyDownCodeCallbacksCopy)
                     {
                         try
@@ -203,13 +203,13 @@ public class KeyMouseHook: IDisposable
                         }
                         catch (Exception ex)
                         {
-                            HandleCallbackException(ex, "键盘按下事件");
+                            HandleCallbackException(ex, "keyboard press event");
                             return;
                         }
                     } 
                 }))
             { 
-                _logger.LogWarning("事件队列已满或已关闭，忽略键盘按下回调");
+                _logger.LogWarning("Event queue is full or closed, keyboard press callback ignored");
             }
         };
         
@@ -223,7 +223,7 @@ public class KeyMouseHook: IDisposable
             var keyCodeStr = args.KeyCode.ToString();
             if (!_eventChannel.Writer.TryWrite(() =>
                 {
-                    // 调用KeyData回调
+                    // Call KeyData callback
                     foreach (var callback in keyUpDataCallbacksCopy)
                     {
                         try
@@ -232,12 +232,12 @@ public class KeyMouseHook: IDisposable
                         }
                         catch (Exception ex)
                         {
-                            HandleCallbackException(ex, "键盘释放事件");
+                            HandleCallbackException(ex, "keyboard release event");
                             return;
                         }
                     }
 
-                    // 调用KeyCode回调
+                    // Call KeyCode callback
                     foreach (var callback in keyUpCodeCallbacksCopy)
                     {
                         try
@@ -246,13 +246,13 @@ public class KeyMouseHook: IDisposable
                         }
                         catch (Exception ex)
                         {
-                            HandleCallbackException(ex, "键盘释放事件");
+                            HandleCallbackException(ex, "keyboard release event");
                             return;
                         }
                     }
                 }))
             { 
-                _logger.LogWarning("事件队列已满或已关闭，忽略键盘释放回调");
+                _logger.LogWarning("Event queue is full or closed, keyboard release callback ignored");
             }
         };
         
@@ -274,13 +274,13 @@ public class KeyMouseHook: IDisposable
                         }
                         catch (Exception ex)
                         {
-                            HandleCallbackException(ex, "鼠标按下事件");
+                            HandleCallbackException(ex, "mouse press event");
                             return;
                         }
                     }
                 }))
             { 
-                _logger.LogWarning("事件队列已满或已关闭，忽略鼠标按下回调");
+                _logger.LogWarning("Event queue is full or closed, mouse down callback ignored");
             }
         };
         
@@ -302,13 +302,13 @@ public class KeyMouseHook: IDisposable
                         }
                         catch (Exception ex)
                         {
-                            HandleCallbackException(ex, "鼠标释放事件");
+                            HandleCallbackException(ex, "mouse release event");
                             return;
                         }
                     }
                 }))
             {
-                _logger.LogWarning("事件队列已满或已关闭，忽略鼠标释放回调");
+                _logger.LogWarning("Event queue is full or closed, mouse release callback ignored");
             }
         };
         
@@ -346,13 +346,13 @@ public class KeyMouseHook: IDisposable
                         }
                         catch (Exception ex)
                         {
-                            HandleCallbackException(ex, "鼠标移动事件");
+                            HandleCallbackException(ex, "mouse move event");
                             return;
                         }
                     }
                 }))
             {
-                _logger.LogWarning("事件队列已满或已关闭，忽略鼠标移动回调");
+                _logger.LogWarning("Event queue is full or closed, mouse movement callbacks ignored");
             }
         };
         
@@ -374,17 +374,17 @@ public class KeyMouseHook: IDisposable
                         }
                         catch (Exception ex)
                         {
-                            HandleCallbackException(ex, "鼠标滚轮事件");
+                            HandleCallbackException(ex, "Mouse wheel event");
                             return;
                         }
                     }
                 }))
             {
-                _logger.LogWarning("事件队列已满或已关闭，忽略鼠标滚轮回调");
+                _logger.LogWarning("Event queue is full or closed, mouse wheel callback ignored");
             }
         };
         
-        // 添加事件监听器
+        // Add event listener
         AppHook.KeyDown += _keyDownHandler;
         AppHook.KeyUp += _keyUpHandler;
         AppHook.MouseDownExt += _mouseDownExtHandler;
@@ -394,10 +394,10 @@ public class KeyMouseHook: IDisposable
     }
     
     /// <summary>
-    /// 注册键盘按下事件回调
+    /// Register keyboard press event callback
     /// </summary>
-    /// <param name="callback">回调函数</param>
-    /// <param name="useCodeOnly">是否仅返回KeyCode，默认为true（仅返回KeyCode）</param>
+    /// <param name="callback">Callback function</param>
+    /// <param name="useCodeOnly">Whether only KeyCode is returned, the default is true (only KeyCode is returned) </param>
     public void OnKeyDown(ScriptObject callback, bool useCodeOnly = true)
     {
         if (useCodeOnly)
@@ -407,10 +407,10 @@ public class KeyMouseHook: IDisposable
     }
     
     /// <summary>
-    /// 注册键盘释放事件回调
+    /// Register keyboard release event callback
     /// </summary>
-    /// <param name="callback">回调函数</param>
-    /// <param name="useCodeOnly">是否仅返回KeyCode，默认为true（仅返回KeyCode）</param>
+    /// <param name="callback">Callback function</param>
+    /// <param name="useCodeOnly">Whether only KeyCode is returned, the default is true (only KeyCode is returned) </param>
     public void OnKeyUp(ScriptObject callback, bool useCodeOnly = true)
     {
         if (useCodeOnly)
@@ -430,10 +430,10 @@ public class KeyMouseHook: IDisposable
     }
     
     /// <summary>
-    /// 注册鼠标移动事件回调
+    /// Register mouse movement event callback
     /// </summary>
-    /// <param name="callback">回调函数</param>
-    /// <param name="interval">回调间隔时间（毫秒），默认200ms</param>
+    /// <param name="callback">Callback function</param>
+    /// <param name="interval">Callback interval (milliseconds), default 200ms</param>
     public void OnMouseMove(ScriptObject callback, int interval = 200)
     {
         _mouseMoveCallbacks.Add(callback);
@@ -473,7 +473,7 @@ public class KeyMouseHook: IDisposable
         {
             _cts.Cancel();
             _eventChannel.Writer.TryComplete();
-            // 移除所有事件监听器
+            // Remove all event listeners
             if (_keyDownHandler != null)
             {
                 AppHook.KeyDown -= _keyDownHandler;
@@ -510,7 +510,7 @@ public class KeyMouseHook: IDisposable
                 _mouseWheelExtHandler = null;
             }
             
-            // 清空回调列表
+            // Clear callback list
             RemoveAllListeners();
         }
     }

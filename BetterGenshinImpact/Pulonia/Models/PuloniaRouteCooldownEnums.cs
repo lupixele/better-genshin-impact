@@ -3,71 +3,71 @@ using System.Runtime.Serialization;
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 路线刷新规则的模式。参数和规则对象中都按蛇形小写字符串保存（auto、calendar_days 等），取值与原字符串一致。
+/// Mode for route refresh rules. Parameters and rule objects are saved as snake-shaped lowercase strings (auto, calendar_days, etc.), and the values ​​are consistent with the original strings.
 /// </summary>
 public enum PuloniaRouteRefreshMode
 {
-    /// <summary>按目录自动识别材料或类别；只出现在参数中，规则对象里会被替换为识别出的模式。</summary>
+    /// <summary>Automatically identify materials or categories by category; only appears in parameters, and will be replaced with the recognized pattern in the rule object. </summary>
     Auto,
 
-    /// <summary>不检查 CD；完整成功后仍写入完成记录，之后改为其他规则时可直接使用。</summary>
+    /// <summary>Does not check the CD; the completion record will still be written after the completion is successful, and can be used directly when changing to other rules later. </summary>
     Disabled,
 
-    /// <summary>成功时刻加固定小时数。</summary>
+    /// <summary>Add a fixed number of hours to the successful time. </summary>
     Rolling,
 
-    /// <summary>下一个服务器游戏日开始时。</summary>
+    /// <summary>When the next server game day starts. </summary>
     Daily,
 
-    /// <summary>成功当天的服务器日期加若干天的 00:00（午夜保守估算）。</summary>
+    /// <summary>The server date on the day of success plus 00:00 for several days (a conservative estimate of midnight). </summary>
     CalendarDays,
 
-    /// <summary>下一个游戏日后顺延到指定星期。</summary>
+    /// <summary>The next game day will be postponed to the specified week. </summary>
     Weekly,
 
-    /// <summary>有完成记录后不再自动执行。</summary>
+    /// <summary>It will no longer be executed automatically after completion of the record. </summary>
     Once
 }
 
 /// <summary>
-/// 刷新规则的来源；JSON 沿用原有的中文取值，已固定的运行快照不需要迁移。
+/// The source of refresh rules; JSON uses the original Chinese value, and fixed running snapshots do not need to be migrated.
 /// </summary>
 public enum PuloniaRouteRefreshRuleSource
 {
-    /// <summary>自动识别命中有 CD 的材料或类别目录。</summary>
-    [EnumMember(Value = "目录自动识别")]
+    /// <summary>Automatically identify material or category directories with CD hits. </summary>
+    [EnumMember(Value = "Automatic directory recognition")]
     Directory,
 
-    /// <summary>自动识别命中混合类别（圣遗物、木材、摩拉盒等），不检查 CD。</summary>
-    [EnumMember(Value = "混合类别")]
+    /// <summary>Automatically identify hits of mixed categories (relics, wood, mora boxes, etc.) without checking CDs. </summary>
+    [EnumMember(Value = "mixed category")]
     Mixed,
 
-    /// <summary>自动识别没有命中任何材料或类别，不检查 CD。</summary>
-    [EnumMember(Value = "未匹配规则")]
+    /// <summary>Auto-recognition did not hit any material or category and did not check CDs. </summary>
+    [EnumMember(Value = "Rule not matched")]
     Unmatched,
 
-    /// <summary>用户选择了不检查或自定义周期。</summary>
-    [EnumMember(Value = "手动覆盖")]
+    /// <summary>The user has chosen not to check or customize the cycle. </summary>
+    [EnumMember(Value = "Manual override")]
     Manual
 }
 
 /// <summary>
-/// 一份路线在某个账户下的路线 CD 状态；运行判定、运行预览、任务树标记和 CD 总览使用同一组状态。
+/// The route CD status of a route under a certain account; run judgment, run preview, task tree mark and CD overview use the same set of status.
 /// </summary>
 public enum PuloniaRouteCooldownState
 {
-    /// <summary>没有完成记录，或已过下次可执行时间；本次执行。</summary>
+    /// <summary>The record has not been completed, or the next execution time has passed; this execution. </summary>
     Ready,
 
-    /// <summary>有完成记录且未到下次可执行时间；本次跳过。</summary>
+    /// <summary>There is a completion record and the next execution time has not yet arrived; skip this time. </summary>
     CoolingDown,
 
-    /// <summary>一次性规则且已有完成记录；本次跳过。</summary>
+    /// <summary>One-time rule and completed record; skipped this time. </summary>
     Completed,
 
-    /// <summary>自动识别没有匹配，不限制；本次执行。</summary>
+    /// <summary>Automatically identify no match, no limit; executed this time. </summary>
     Unmatched,
 
-    /// <summary>用户关闭限制或识别为混合类别，不检查；本次执行。</summary>
+    /// <summary>The user closes the restriction or identifies it as a mixed category, and does not check; this execution. </summary>
     NotChecked
 }

@@ -5,25 +5,25 @@ using System.Windows.Media;
 namespace BetterGenshinImpact.View.Mask;
 
 /// <summary>
-/// 遮罩窗口渲染层的坐标换算参数。
-/// 渲染层位于窗口内容树中，外层可能有 DpiAwarenessController 施加的 LayoutTransform，
-/// 所以不能直接用 VisualTreeHelper.GetDpi，需要把"本层 → 窗口"的缩放和"窗口 → 设备"的缩放一起算进去。
+/// Coordinate conversion parameters of the mask window rendering layer.
+/// The rendering layer is located in the window content tree, and the outer layer may have a LayoutTransform applied by DpiAwarenessController,
+/// Therefore, you cannot use VisualTreeHelper.GetDpi directly. You need to include the scaling of "this layer → window" and the scaling of "window → device" together.
 /// </summary>
-/// <param name="RootScaleX">本层单位到窗口 DIP 的缩放</param>
-/// <param name="RootScaleY">本层单位到窗口 DIP 的缩放</param>
-/// <param name="DeviceScaleX">窗口 DIP 到物理像素的缩放</param>
-/// <param name="DeviceScaleY">窗口 DIP 到物理像素的缩放</param>
+/// <param name="RootScaleX">Scaling of this layer unit to window DIP</param>
+/// <param name="RootScaleY">Scaling of this layer unit to window DIP</param>
+/// <param name="DeviceScaleX">Window DIP to physical pixel scaling </param>
+/// <param name="DeviceScaleY">Window DIP to physical pixel scaling </param>
 internal readonly record struct MaskWindowLayerMetrics(double RootScaleX, double RootScaleY, double DeviceScaleX, double DeviceScaleY)
 {
     /// <summary>
-    /// 物理像素（捕获像素）到本层单位
+    /// Physical pixels (capture pixels) to this layer unit
     /// </summary>
     public double PixelToUnitX => 1 / (RootScaleX * DeviceScaleX);
 
     public double PixelToUnitY => 1 / (RootScaleY * DeviceScaleY);
 
     /// <summary>
-    /// 窗口 DIP 长度（线宽、准星尺寸等配置值）到本层单位
+    /// Window DIP length (configuration values ​​such as line width, crosshair size, etc.) to the unit of this layer
     /// </summary>
     public double DipToUnit => 1 / RootScaleX;
 

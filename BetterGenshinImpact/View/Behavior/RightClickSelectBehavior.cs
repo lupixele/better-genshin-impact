@@ -6,12 +6,12 @@ using System.Windows.Media;
 namespace BetterGenshinImpact.View.Behavior;
 
 /// <summary>
-/// 让树或列表在打开右键菜单前先选中鼠标所在项，保证上下文命令作用于用户点击的对象。
+/// Let the tree or list select the item where the mouse is located before opening the right-click menu to ensure that contextual commands act on the object clicked by the user.
 /// </summary>
 public static class RightClickSelectBehavior
 {
     /// <summary>
-    /// 读取是否启用右键选中行为。
+    /// Read whether the right-click selection behavior is enabled.
     /// </summary>
     public static bool GetEnabled(DependencyObject obj)
     {
@@ -19,7 +19,7 @@ public static class RightClickSelectBehavior
     }
 
     /// <summary>
-    /// 设置是否启用右键选中行为。
+    /// Set whether to enable right-click selection behavior.
     /// </summary>
     public static void SetEnabled(DependencyObject obj, bool value)
     {
@@ -27,13 +27,13 @@ public static class RightClickSelectBehavior
     }
 
     /// <summary>
-    /// 控制右键选中行为的附加属性。
+    /// Additional properties that control right-click selection behavior.
     /// </summary>
     public static readonly DependencyProperty EnabledProperty =
         DependencyProperty.RegisterAttached("Enabled", typeof(bool), typeof(RightClickSelectBehavior), new PropertyMetadata(false, OnEnabledChanged));
 
     /// <summary>
-    /// 根据附加属性变化订阅或移除相应控件的鼠标事件。
+    /// Subscribe to or remove the mouse events of the corresponding control based on changes in attached properties.
     /// </summary>
     private static void OnEnabledChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -62,7 +62,7 @@ public static class RightClickSelectBehavior
     }
 
     /// <summary>
-    /// 将右键所在的树节点或列表项设为当前选择。
+    /// Sets the tree node or list item where the right button is located as the current selection.
     /// </summary>
     private static void OnPreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
     {
@@ -87,7 +87,7 @@ public static class RightClickSelectBehavior
     }
 
     /// <summary>
-    /// 沿视觉树向上查找指定类型的容器。
+    /// Finds a container of the specified type up the visual tree.
     /// </summary>
     private static T? VisualUpwardSearch<T>(DependencyObject? source) where T : DependencyObject
     {

@@ -16,42 +16,42 @@ using Wpf.Ui.Violeta.Controls;
 namespace BetterGenshinImpact.ViewModel;
 
 /// <summary>
-/// 标题栏下载中心：本次运行的下载任务列表、总进度和失败提示（见设计文档 9.4 节）
+/// Title bar download center: download task list, total progress and failure prompt for this run (see section 9.4 of the design document)
 /// </summary>
 public partial class DownloadCenterViewModel : ObservableObject
 {
     /// <summary>
-    /// 有下载进行时刷新进度的间隔
+    /// There is an interval to refresh the progress while the download is in progress.
     /// </summary>
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromMilliseconds(300);
 
     /// <summary>
-    /// 下载任务列表
+    /// Download task list
     /// </summary>
     private readonly IDownloadMonitor _monitor;
 
     /// <summary>
-    /// 日志
+    /// log
     /// </summary>
     private readonly ILogger<DownloadCenterViewModel> _logger;
 
     /// <summary>
-    /// 界面线程
+    /// interface thread
     /// </summary>
     private readonly Dispatcher _dispatcher;
 
     /// <summary>
-    /// 有下载进行时定时刷新进度；任务列表和状态变化由监视器事件触发
+    /// Progress is refreshed regularly when a download is in progress; task list and status changes are triggered by monitor events
     /// </summary>
     private readonly DispatcherTimer _timer;
 
     /// <summary>
-    /// 是否已安排一次刷新，合并后台线程的连续事件
+    /// Whether a refresh has been scheduled, merging consecutive events from the background thread
     /// </summary>
     private int _syncQueued;
 
     /// <summary>
-    /// 用户已确认退出。托盘“退出”确认后调用 Shutdown，主窗口的 Closing 还会再触发一次，不再重复询问
+    /// The user has confirmed exit. Shutdown is called after the tray "exits" is confirmed, and the Closing of the main window will be triggered again without repeated questions.
     /// </summary>
     private bool _exitConfirmed;
 
@@ -67,54 +67,54 @@ public partial class DownloadCenterViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 下载任务行，按开始时间排列
+    /// Download task rows, sorted by start time
     /// </summary>
     public ObservableCollection<DownloadItemViewModel> Items { get; } = [];
 
     /// <summary>
-    /// 弹出层是否打开
+    /// Whether the pop-up layer is open
     /// </summary>
     [ObservableProperty]
     private bool _isOpen;
 
     /// <summary>
-    /// 本次运行是否有下载任务；没有时不显示标题栏按钮
+    /// Whether there is a download task for this run; if not, the title bar button will not be displayed.
     /// </summary>
     [ObservableProperty]
     private bool _hasItems;
 
     /// <summary>
-    /// 是否有排队、下载或校验中的任务
+    /// Are there any tasks queued, downloaded or verified?
     /// </summary>
     [ObservableProperty]
     private bool _hasActive;
 
     /// <summary>
-    /// 是否有失败的任务，标题栏按钮显示红点
+    /// If there are failed tasks, the title bar button displays a red dot.
     /// </summary>
     [ObservableProperty]
     private bool _hasFailed;
 
     /// <summary>
-    /// 进行中任务的总进度百分比
+    /// Total progress percentage of ongoing tasks
     /// </summary>
     [ObservableProperty]
     private double _overallProgress;
 
     /// <summary>
-    /// 进行中的任务都不知道总大小时，总进度显示为不确定
+    /// When the total size of the ongoing tasks is not known, the total progress is displayed as uncertain
     /// </summary>
     [ObservableProperty]
     private bool _isOverallIndeterminate;
 
     /// <summary>
-    /// 标题栏按钮的提示
+    /// Tips for title bar buttons
     /// </summary>
     [ObservableProperty]
-    private string _buttonToolTip = "下载";
+    private string _buttonToolTip = "download";
 
     /// <summary>
-    /// 退出前确认：有下载正在进行时询问，返回 true 表示继续退出。需在界面线程调用
+    /// Confirm before exiting: Ask when downloading is in progress, return true to continue exiting. Need to be called in the interface thread
     /// </summary>
     public bool ConfirmExit()
     {
@@ -124,25 +124,25 @@ public partial class DownloadCenterViewModel : ObservableObject
             return true;
         }
 
-        _exitConfirmed = ThemedMessageBox.Question($"有 {count} 个下载正在进行，退出后下次可以继续下载。\n确定要退出吗？",
-            "下载未完成", MessageBoxButton.OKCancel, MessageBoxResult.Cancel) == MessageBoxResult.OK;
+        _exitConfirmed = ThemedMessageBox.Question($"There are {count} downloads in progress. You can continue downloading next time after exiting. \nAre you sure you want to exit?",
+            "Download not completed", MessageBoxButton.OKCancel, MessageBoxResult.Cancel) == MessageBoxResult.OK;
         return _exitConfirmed;
     }
 
     /// <summary>
-    /// 打开弹出层
+    /// Open popup layer
     /// </summary>
     [RelayCommand]
     private void Open() => IsOpen = true;
 
     /// <summary>
-    /// 取消下载，已下载的部分保留
+    /// Cancel the download and keep the downloaded part
     /// </summary>
     [RelayCommand]
     private void Cancel(DownloadItemViewModel? item) => item?.Source.Cancel();
 
     /// <summary>
-    /// 用原请求重新下载，已下载的部分会续传
+    /// Use the original request to download again, and the downloaded part will be resumed.
     /// </summary>
     [RelayCommand]
     private void Retry(DownloadItemViewModel? item)
@@ -164,14 +164,14 @@ public partial class DownloadCenterViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 在资源管理器中选中下载完成的文件
+    /// Select the downloaded file in the resource manager
     /// </summary>
     [RelayCommand]
     private void OpenFolder(DownloadItemViewModel? item)
     {
         if (item?.Source.ResultPath is not { } path || !File.Exists(path))
         {
-            Toast.Warning("文件已被移动或删除");
+            Toast.Warning("File has been moved or deleted");
             return;
         }
 
@@ -181,19 +181,19 @@ public partial class DownloadCenterViewModel : ObservableObject
         }
         catch (Exception e)
         {
-            _logger.LogWarning(e, "打开下载文件夹失败");
-            Toast.Error($"无法打开文件夹：{e.Message}");
+            _logger.LogWarning(e, "Failed to open download folder");
+            Toast.Error($"Unable to open folder: {e.Message}");
         }
     }
 
     /// <summary>
-    /// 移除已完成、失败和已取消的任务
+    /// Remove completed, failed, and canceled tasks
     /// </summary>
     [RelayCommand]
     private void ClearFinished() => _monitor.ClearFinished();
 
     /// <summary>
-    /// 监视器事件在后台线程触发，合并后切到界面线程刷新
+    /// Monitor events are triggered in the background thread, and after merging, switch to the interface thread to refresh
     /// </summary>
     private void OnMonitorChanged(object? sender, EventArgs e)
     {
@@ -204,14 +204,14 @@ public partial class DownloadCenterViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 按监视器的任务列表增删行、刷新每一行和总览，任务失败时弹出提示
+    /// Add and delete rows according to the monitor's task list, refresh each row and overview, and pop up a prompt when a task fails
     /// </summary>
     private void Sync()
     {
         Interlocked.Exchange(ref _syncQueued, 0);
         var tasks = _monitor.Tasks;
 
-        // 1. 删除已从列表移除的任务
+        // 1. Delete tasks that have been removed from the list
         for (var i = Items.Count - 1; i >= 0; i--)
         {
             if (!tasks.Contains(Items[i].Source))
@@ -220,7 +220,7 @@ public partial class DownloadCenterViewModel : ObservableObject
             }
         }
 
-        // 2. 按监视器中的顺序加入新任务
+        // 2. Add new tasks in the order in the monitor
         for (var i = 0; i < tasks.Count; i++)
         {
             var task = tasks[i];
@@ -230,14 +230,14 @@ public partial class DownloadCenterViewModel : ObservableObject
             }
         }
 
-        // 3. 刷新每一行，新出现的失败弹出提示；下载完成只在列表中标记，不打扰用户
+        // 3. Refresh each line and pop up a prompt for new failures; the download is only marked in the list and does not disturb the user.
         foreach (var item in Items)
         {
             var previous = item.State;
             item.Update();
             if (item.State == DownloadState.Failed && previous != DownloadState.Failed)
             {
-                Toast.Error($"「{item.DisplayName}」下载失败：{item.Source.Progress.Error}");
+                Toast.Error($"'{item.DisplayName}' download failed: {item.Source.Progress.Error}");
             }
         }
 
@@ -245,7 +245,7 @@ public partial class DownloadCenterViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 刷新标题栏按钮：是否显示、总进度、红点和提示；有下载进行时保持定时刷新
+    /// Refresh title bar button: whether to display, total progress, red dots and prompts; keep refreshing regularly when downloading is in progress
     /// </summary>
     private void UpdateSummary()
     {
@@ -258,9 +258,9 @@ public partial class DownloadCenterViewModel : ObservableObject
         OverallProgress = known.Count > 0
             ? Math.Clamp(known.Sum(progress => progress.ReceivedBytes) * 100d / known.Sum(progress => progress.TotalBytes!.Value), 0, 100)
             : 0;
-        ButtonToolTip = HasActive ? $"下载：{active.Count} 个正在进行"
-            : HasFailed ? "下载：有下载失败"
-            : "下载：已全部完成";
+        ButtonToolTip = HasActive ? $"Downloads: {active.Count} ongoing"
+            : HasFailed ? "Download: There is a download failure"
+            : "Download: All completed";
 
         _timer.IsEnabled = HasActive;
         if (!HasItems)

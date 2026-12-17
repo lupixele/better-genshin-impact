@@ -1,29 +1,29 @@
-﻿using System;
+using System;
 using System.ComponentModel;
 
 namespace BetterGenshinImpact.GameTask.Common.Map.Maps.Base;
 
 public enum MapTypes
 {
-    [Description("提瓦特大陆")]
+    [Description("Teyvat Continent")]
     Teyvat,
 
-    [Description("层岩巨渊")]
+    [Description("stratified abyss")]
     TheChasm,
 
-    [Description("渊下宫")]
+    [Description("Yuanxia Palace")]
     Enkanomiya,
 
-    [Description("旧日之海")]
+    [Description("sea ​​of ​​old")]
     SeaOfBygoneEras,
 
-    [Description("远古圣山")]
+    [Description("ancient holy mountain")]
     AncientSacredMountain,
 
-    [Description("空之神殿")]
+    [Description("Temple of the Sky")]
     TempleOfSpace,
 
-    [Description("霜月")]
+    [Description("frost moon")]
     MoonCanon,
 }
 public static class MapTypesExtensions
@@ -40,7 +40,7 @@ public static class MapTypesExtensions
                 }
             }
         }
-        throw new ArgumentException($"无法找到描述为 '{description}' 的枚举值", nameof(description));
+        throw new ArgumentException($"The enumeration value described as '{description}' cannot be found", nameof(description));
     }
     
     public static MapTypes ParseFromName(string name)
@@ -49,6 +49,6 @@ public static class MapTypesExtensions
         {
             return result;
         }
-        throw new ArgumentException($"无法找到名称为 '{name}' 的枚举值", nameof(name));
+        throw new ArgumentException($"Unable to find enumeration value with name '{name}'", nameof(name));
     }
 }

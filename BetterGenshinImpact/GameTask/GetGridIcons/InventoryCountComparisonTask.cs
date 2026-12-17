@@ -26,79 +26,79 @@ using ImageRegion = BetterGenshinImpact.GameTask.Model.Area.ImageRegion;
 namespace BetterGenshinImpact.GameTask.GetGridIcons;
 
 /// <summary>
-/// 数量 OCR 对比的目标页面；前三项会自动打开并扫描，当前一页只处理现有画面。
+/// Number of target pages for OCR comparison; the first three items will be automatically opened and scanned, and the current page only processes existing images.
 /// </summary>
 public enum InventoryCountComparisonTarget
 {
-    /// <summary>打开养成道具并扫描其全部页面。</summary>
-    [Description("养成道具")]
+    /// <summary>Open the development props and scan all its pages. </summary>
+    [Description("Develop props")]
     CharacterDevelopmentItems,
 
-    /// <summary>打开食物并扫描其全部页面。</summary>
-    [Description("食物")]
+    /// <summary>Open the food and scan all its pages. </summary>
+    [Description("food")]
     Food,
 
-    /// <summary>打开材料并扫描其全部页面。</summary>
-    [Description("材料")]
+    /// <summary>Open the material and scan all its pages. </summary>
+    [Description("Material")]
     Materials,
 
-    /// <summary>不进行导航，只截取并识别当前一页。</summary>
-    [Description("当前一页")]
+    /// <summary>No navigation, only capture and identify the current page. </summary>
+    [Description("Current page")]
     CurrentPage,
 }
 
 /// <summary>
-/// 在背包页面上对比常规 OCR 与数字区域裁剪 OCR，并保存标注截图和 CSV 结果。
+/// Compare regular OCR to digital region cropped OCR on the backpack page and save annotated screenshots and CSV results.
 /// </summary>
-[SoloTaskInfo(TaskId, "数量 OCR 对比", Group = "调试", Order = 630, Scopes = SoloTaskScopes.Standalone)]
+[SoloTaskInfo(TaskId, "Quantity OCR comparison", Group = "debug", Order = 630, Scopes = SoloTaskScopes.Standalone)]
 internal sealed class InventoryCountComparisonTask : ISoloTask<InventoryCountComparisonParam, NoData>
 {
     /// <summary>
-    /// 任务标识。
+    /// Task ID.
     /// </summary>
     public const string TaskId = "inventory_count_comparison";
 
     private const int MaxPages = 100;
 
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 本次运行的对比目标；在 RunAsync 开头由参数赋值
+    /// The comparison target of this run; assigned by parameters at the beginning of RunAsync
     /// </summary>
     private InventoryCountComparisonTarget target;
     private readonly ILogger logger = App.GetLogger<InventoryCountComparisonTask>();
     private IInputChannel input => InputHub.Foreground;
 
     /// <summary>
-    /// 创建数量 OCR 对比任务。
+    /// Create a quantity OCR comparison task.
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境。</param>
+    /// <param name="runtime">The operating environment used for this operation. </param>
     public InventoryCountComparisonTask(GameRuntime runtime)
     {
         _runtime = runtime;
     }
 
     /// <summary>
-    /// 创建时间戳输出目录并执行一次或多页 OCR 对比。
-    /// 当前一页目标会在导航逻辑前提前返回，因此不会打开界面、滚动或返回主界面。
+    /// Create a timestamp output directory and perform one or more page OCR comparisons.
+    /// The current page target will be returned early before the navigation logic, so the interface will not be opened, scrolled, or returned to the main interface.
     /// </summary>
-    /// <param name="param">对比参数。</param>
-    /// <param name="ct">用于停止截图、翻页和 OCR 处理的取消令牌。</param>
-    /// <returns>目标值未定义时返回 Failed(invalid_parameter)；对比完成返回 Success。</returns>
+    /// <param name="param">Comparison parameters. </param>
+    /// <param name="ct">Cancellation token used to stop screenshot, page turning and OCR processing. </param>
+    /// <returns> Returns Failed(invalid_parameter) when the target value is undefined; returns Success after the comparison is completed. </returns>
     public async Task<SoloTaskResult<NoData>> RunAsync(InventoryCountComparisonParam param, CancellationToken ct)
     {
-        // 目标值未定义时不创建输出目录，直接返回参数无效
+        // When the target value is undefined, the output directory is not created and the parameters returned directly are invalid.
         if (!Enum.IsDefined(param.Target))
         {
-            return SoloTaskResult.Failed(SoloTaskReasons.InvalidParameter, $"不支持的识别目标：{param.Target}");
+            return SoloTaskResult.Failed(SoloTaskReasons.InvalidParameter, $"Unsupported recognition target: {param.Target}");
         }
 
         target = param.Target;
 
-        // 每次运行使用独立目录，同时保存页面截图、CSV 和异常样本标准化图片。
+        // Each run uses a separate directory and saves page screenshots, CSV, and normalized images of abnormal samples.
         string directory = Path.Combine(AppContext.BaseDirectory, "log", "InventoryCountComparison",
             DateTime.Now.ToString("yyyyMMddHHmmss"));
         Directory.CreateDirectory(directory);
@@ -110,21 +110,21 @@ internal sealed class InventoryCountComparisonTask : ISoloTask<InventoryCountCom
 
         if (target == InventoryCountComparisonTarget.CurrentPage)
         {
-            // 当前一页必须在所有导航操作之前完成，并且只允许捕获一次画面。
+            // The current page must be completed before all navigation operations, and only one frame capture is allowed.
             SaveCurrentPage(directory, ct);
-            return SoloTaskResult.Success($"当前一页数量 OCR 对比完成，输出目录：{directory}");
+            return SoloTaskResult.Success($"OCR comparison of the current page number is completed, output directory: {directory}");
         }
 
         if (!TryGetGridScreenName(target, out GridScreenName category))
         {
-            return SoloTaskResult.Failed(SoloTaskReasons.InvalidParameter, $"无法打开识别目标：{target}");
+            return SoloTaskResult.Failed(SoloTaskReasons.InvalidParameter, $"Unable to open recognition target: {target}");
         }
 
-        // 已输出的页数，翻页事件中递增，结束后用于汇总结果
+        // The number of output pages, incremented during the page turning event, used to summarize the results after the end
         int pageNumber = 0;
         try
         {
-            // 分类目标才打开背包；GridScreen 后续每次翻页事件只保存一张对比截图。
+            // The backpack is opened only when the target is classified; GridScreen only saves one comparison screenshot for each subsequent page turning event.
             await new ReturnMainUiTask(_runtime).Start(ct);
             await AutoArtifactSalvageTask.OpenInventory(_runtime, category, input, logger, ct);
 
@@ -144,7 +144,7 @@ internal sealed class InventoryCountComparisonTask : ISoloTask<InventoryCountCom
                 }
             }
 
-            logger.LogInformation("{Category} 数量 OCR 对比完成，共输出 {PageCount} 页",
+            logger.LogInformation("{Category} Quantity OCR comparison completed, a total of {PageCount} pages output",
                 GetTargetName(target), pageNumber);
         }
         finally
@@ -152,19 +152,19 @@ internal sealed class InventoryCountComparisonTask : ISoloTask<InventoryCountCom
             await new ReturnMainUiTask(_runtime).Start(ct);
         }
 
-        return SoloTaskResult.Success($"{GetTargetName(target)}数量 OCR 对比完成，共输出 {pageNumber} 页，输出目录：{directory}");
+        return SoloTaskResult.Success($"{GetTargetName(target)}Quantity OCR comparison completed, a total of {pageNumber} pages output, output directory: {directory}");
     }
 
     private void SaveCurrentPage(string directory, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        // 三个目标分类共用养成道具模板的 ROI；当前页面不依赖分类名称即可定位网格。
+        // The three target categories share the ROI of the prop template; the current page can position the grid without relying on the category name.
         GridParams gridParams = GridParams.Templates[GridScreenName.CharacterDevelopmentItems];
-        // 网格区域按运行环境的素材缩放比例换算
+        // The grid area is converted according to the material scaling ratio of the running environment
         Rect gridRoi = gridParams.GetRoi(_runtime.SystemInfo.AssetScale);
         using ImageRegion capture = _runtime.CaptureToRectArea();
         using ImageRegion page = capture.DeriveCrop(gridRoi);
-        // 复用 GridScreen 的轮廓提取和幻影格子后处理，但不创建枚举器，避免触发滚动。
+        // Reuse GridScreen's contour extraction and phantom grid post-processing, but do not create an enumerator to avoid triggering scrolling.
         IEnumerable<Rect> rects = GridScreen.GridEnumerator.GetGridItems(page.SrcMat, gridParams.Columns);
         GridCell[] cells = GridScreen.GridEnumerator
             .PostProcess(page.SrcMat, rects, (int)(0.025 * gridRoi.Height))
@@ -174,24 +174,24 @@ internal sealed class InventoryCountComparisonTask : ISoloTask<InventoryCountCom
 
         if (cells.Length == 0)
         {
-            logger.LogWarning("当前一页未定位到背包物品格子，仍保存当前网格区域截图");
+            logger.LogWarning("The backpack item grid is not located on the current page, and the screenshot of the current grid area is still saved.");
         }
 
         SaveComparisonPage(page, cells.Select(cell => cell.Rect).ToArray(), OcrFactory.Paddle,
             directory, target, 1, logger);
-        logger.LogInformation("当前一页数量 OCR 对比完成");
+        logger.LogInformation("Current page number OCR comparison completed");
     }
 
     /// <summary>
-    /// 在一张页面截图上标注两种 OCR 结果，并追加结构化 CSV 记录。
+    /// Annotate two OCR results on a page screenshot and append structured CSV records.
     /// </summary>
-    /// <param name="page">已裁剪到背包网格的页面图像。</param>
-    /// <param name="itemRects">按行列顺序排列的物品格子矩形。</param>
-    /// <param name="ocrService">常规 OCR 和裁剪 OCR 共用的 OCR 服务。</param>
-    /// <param name="directory">本次运行的时间戳输出目录。</param>
-    /// <param name="target">当前输出所属目标。</param>
-    /// <param name="pageNumber">输出页码。</param>
-    /// <param name="logger">用于记录本页识别统计的日志记录器。</param>
+    /// <param name="page">A page image that has been cropped to the backpack grid. </param>
+    /// <param name="itemRects">A rectangular grid of items arranged in rows and columns. </param>
+    /// <param name="ocrService">OCR service shared by regular OCR and cropped OCR. </param>
+    /// <param name="directory">The timestamp output directory of this run. </param>
+    /// <param name="target">The target to which the current output belongs. </param>
+    /// <param name="pageNumber">Output page number. </param>
+    /// <param name="logger">A logger used to record identification statistics for this page. </param>
     internal static void SaveComparisonPage(
         ImageRegion page,
         Rect[] itemRects,
@@ -201,7 +201,7 @@ internal sealed class InventoryCountComparisonTask : ISoloTask<InventoryCountCom
         int pageNumber,
         ILogger logger)
     {
-        // 同时创建图形资源，确保标注、图片和画刷在本页处理结束时释放。
+        // Create graphics resources at the same time, ensuring that annotations, pictures, and brushes are released at the end of processing on this page.
         using Bitmap bitmap = page.SrcMat.ToBitmap();
         using Graphics graphics = Graphics.FromImage(bitmap);
         using Font font = new("Microsoft YaHei UI", 10, FontStyle.Bold, GraphicsUnit.Pixel);
@@ -223,7 +223,7 @@ internal sealed class InventoryCountComparisonTask : ISoloTask<InventoryCountCom
         {
             Rect itemRect = itemRects[index];
             using Mat item = page.SrcMat.SubMat(itemRect);
-            // 常规路径保留原有检测 OCR；裁剪路径只处理固定数量区域。
+            // The regular path retains the original detection OCR; the clipping path only processes a fixed number of areas.
             string regularText = item.GetGridItemIconText(ocrService);
             int regularCount = GridItemCountRecognizer.TryParseStrict(regularText, out int parsedRegularCount)
                 ? parsedRegularCount
@@ -235,7 +235,7 @@ internal sealed class InventoryCountComparisonTask : ISoloTask<InventoryCountCom
             validMismatches += regularCount >= 0 && regularCount != croppedResult.Count ? 1 : 0;
 
             bool allEqual = regularCount >= 0 && regularCount == croppedResult.Count;
-            // 裁剪失败显示红色，有效但不一致显示黄色，其他有效结果显示绿色。
+            // Cropping failures are displayed in red, valid but inconsistent results are displayed in yellow, and other valid results are displayed in green.
             Brush textBrush = croppedResult.Count < 0
                 ? failedBrush
                 : allEqual
@@ -244,8 +244,8 @@ internal sealed class InventoryCountComparisonTask : ISoloTask<InventoryCountCom
             var labelRect = new RectangleF(itemRect.X + 2, itemRect.Y + 2, itemRect.Width - 4, 18);
             graphics.FillRectangle(backgroundBrush, labelRect);
             string croppedLabel = croppedResult.Reason == null
-                ? $"常规:{regularCount} 裁剪:{croppedResult.Count}"
-                : $"常规:{regularCount} 裁剪:{croppedResult.Count}/{croppedResult.Reason}";
+                ? $"Regular:{regularCount} Crop:{croppedResult.Count}"
+                : $"conventional:{regularCount}Crop:{croppedResult.Count}/{croppedResult.Reason}";
             graphics.DrawString(croppedLabel, font, textBrush, labelRect, format);
 
             int row = index / 8;
@@ -263,7 +263,7 @@ internal sealed class InventoryCountComparisonTask : ISoloTask<InventoryCountCom
                 CsvEscape(croppedResult.ForegroundBounds.ToString()),
                 CsvEscape(croppedResult.Reason ?? string.Empty)));
 
-            // 只为常规失败、结果不一致或裁剪修正失败的格子保存标准化数字图。
+            // Normalized digital maps are saved only for grids that fail conventionally, have inconsistent results, or fail crop correction.
             bool needsDiagnostic = !allEqual || regularCount < 0;
             if (needsDiagnostic && croppedResult.NormalizedImage != null)
             {
@@ -278,7 +278,7 @@ internal sealed class InventoryCountComparisonTask : ISoloTask<InventoryCountCom
         bitmap.Save(filePath, ImageFormat.Png);
         File.AppendAllLines(Path.Combine(directory, "results.csv"), csvLines, Encoding.UTF8);
         logger.LogInformation(
-            "{Category} 数量 OCR 对比第 {PageNumber} 页已保存，共 {ItemCount} 项，常规 OCR 失败 {RegularFailures} 项，裁剪 OCR 失败 {CroppedFailures} 项，两者有效但不同 {ValidMismatches} 项",
+            "{Category} Quantity OCR comparison page {PageNumber} saved, total {ItemCount} items, regular OCR failed {RegularFailures} items, cropped OCR failed {CroppedFailures} items, both are valid but different {ValidMismatches} items",
             GetTargetName(target), pageNumber, itemRects.Length, regularFailures, croppedFailures, validMismatches);
     }
 
@@ -288,11 +288,11 @@ internal sealed class InventoryCountComparisonTask : ISoloTask<InventoryCountCom
     }
 
     /// <summary>
-    /// 将可导航的对比目标映射为背包网格名称。
+    /// Map navigable comparison targets to backpack grid names.
     /// </summary>
-    /// <param name="target">对比目标。</param>
-    /// <param name="category">映射后的背包分类。</param>
-    /// <returns>目标可导航且映射成功时返回 true；当前一页返回 false。</returns>
+    /// <param name="target">Compare target. </param>
+    /// <param name="category">Backpack classification after mapping. </param>
+    /// <returns>Returns true when the target is navigable and the mapping is successful; returns false for the current page. </returns>
     internal static bool TryGetGridScreenName(InventoryCountComparisonTarget target, out GridScreenName category)
     {
         category = target switch

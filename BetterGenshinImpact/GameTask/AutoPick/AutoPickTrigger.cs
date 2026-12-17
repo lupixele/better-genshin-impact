@@ -20,7 +20,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using BetterGenshinImpact.GameTask.Model.Area;
 using BetterGenshinImpact.GameTask.Runtime;
-// Newtonsoft.Json 与 System.Text.Json 都有 JsonSerializer，只引入需要的 JsonConvert
+// Both Newtonsoft.Json and System.Text.Json have JsonSerializer, only the required JsonConvert is introduced.
 using JsonConvert = Newtonsoft.Json.JsonConvert;
 
 namespace BetterGenshinImpact.GameTask.AutoPick;
@@ -29,75 +29,75 @@ public partial class AutoPickTrigger : ITaskTrigger
 {
     private readonly ILogger<AutoPickTrigger> _logger = App.GetLogger<AutoPickTrigger>();
 
-    public string Name => "自动拾取";
+    public string Name => "Auto Pickup";
     public bool IsEnabledByConfig => _config.AutoPickConfig.Enabled;
     public int Priority => 30;
     public bool IsExclusive => false;
 
     /// <summary>
-    /// 本次截图会话绑定的运行环境，素材缩放比例取自它的画面信息
+    /// The running environment bound to this screenshot session, the material scaling ratio is taken from its screen information
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根，由创建方传入
+    /// Configuration root, passed in by the creator
     /// </summary>
     private readonly AllConfig _config;
 
     private AutoPickAssets _autoPickAssets = null!;
 
     /// <summary>
-    /// 黑名单模式的不拾取列表
+    /// Blacklist mode no-pickup list
     /// </summary>
     private HashSet<string> _blackList = [];
 
     /// <summary>
-    /// 黑名单模式的不拾取列表(模糊匹配)
+    /// No-pickup list in blacklist mode (fuzzy matching)
     /// </summary>
     private List<string> _fuzzyBlackList = [];
 
     /// <summary>
-    /// 黑名单模式的拾取列表
+    /// Blacklist mode pickup list
     /// </summary>
     private HashSet<string> _whiteList = [];
 
     /// <summary>
-    /// 白名单模式最终需要拾取的列表
+    /// The list that whitelist mode ultimately needs to pick up
     /// </summary>
     private HashSet<string> _whitelistModeFinalPickList = [];
 
     /// <summary>
-    /// 白名单模式的不拾取列表，OCR 原文命中时不做模糊匹配
+    /// The whitelist mode does not pick up the list, and does not perform fuzzy matching when the OCR original text is hit.
     /// </summary>
     private HashSet<string> _whitelistModeDoNotPickList = [];
 
     /// <summary>
-    /// 白名单模式的 OCR 单字模糊匹配器，只包含准确名称在最终拾取列表中的规则
+    /// OCR word fuzzy matcher in whitelist mode, containing only rules whose exact names are in the final pick list
     /// </summary>
     private AutoPickFuzzyMatcher _whitelistFuzzyMatcher = AutoPickFuzzyMatcher.Empty;
 
     private RecognitionObject _pickRo = null!;
 
     /// <summary>
-    /// 脚本传入的外部配置，只在本次启用期间有效
+    /// The external configuration passed in by the script is only valid during this activation period.
     /// </summary>
     private AutoPickExternalConfig? _externalConfig;
 
     /// <summary>
-    /// 名单文件版本号。界面修改名单文件后递增，触发器下一次拾取时重读
+    /// List file version number. It increments after the interface modifies the list file, and the trigger rereads it the next time it is picked up.
     /// </summary>
     private static int _listVersion;
 
     /// <summary>
-    /// 当前名单对应的缓存键，键不变就不重读文件
+    /// The cache key corresponding to the current list. If the key remains unchanged, the file will not be reread.
     /// </summary>
     private (AutoPickMode Mode, bool BlacklistModePickEnabled, bool WhitelistModeDoNotPickEnabled, int Version)? _loadedListKey;
 
     /// <summary>
-    /// 创建自动拾取触发器
+    /// Create an auto-pickup trigger
     /// </summary>
-    /// <param name="runtime">本次截图会话绑定的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The running environment bound to this screenshot session</param>
+    /// <param name="config">Configure root </param>
     public AutoPickTrigger(GameRuntime runtime, AllConfig config)
     {
         _runtime = runtime;
@@ -105,7 +105,7 @@ public partial class AutoPickTrigger : ITaskTrigger
     }
 
     /// <summary>
-    /// 名单文件被界面修改后调用，下一次拾取时重读
+    /// The list file is called after it is modified by the interface and will be reread the next time it is picked up.
     /// </summary>
     public static void ReloadLists()
     {
@@ -125,7 +125,7 @@ public partial class AutoPickTrigger : ITaskTrigger
     }
 
     /// <summary>
-    /// 拾取模式、名单开关或名单文件变化时重读名单，否则直接使用缓存
+    /// Reread the list when the pickup mode, list switch or list file changes, otherwise the cache is used directly
     /// </summary>
     private void EnsureLists(AutoPickConfig config)
     {
@@ -135,7 +135,7 @@ public partial class AutoPickTrigger : ITaskTrigger
             return;
         }
 
-        // 读取失败时也记下这个键，同一份配置只提示一次
+        // This key is also recorded when the read fails. The same configuration is only prompted once.
         _loadedListKey = key;
         LoadLists(config);
     }
@@ -170,11 +170,11 @@ public partial class AutoPickTrigger : ITaskTrigger
                 whitelistModeFinalPickList.ExceptWith(whitelistModeDoNotPickList);
             }
 
-            // 模糊匹配规则必须在最终拾取列表确定后读取，用它过滤规则
+            // Fuzzy matching rules must be read after the final pick list is determined and used to filter the rules
             whitelistFuzzyMatcher = ReadFuzzyRules(@"Assets\Config\Pick\default_pick_fuzzy_white_lists.json", whitelistModeFinalPickList);
         }
 
-        // 使用完整的新集合替换旧集合，防止关闭规则或切换模式后残留旧数据。
+        // Replace old collections with complete new collections to prevent old data from being left behind after turning off a rule or switching modes.
         _blackList = blackList;
         _fuzzyBlackList = fuzzyBlackList;
         _whiteList = whiteList;
@@ -184,11 +184,11 @@ public partial class AutoPickTrigger : ITaskTrigger
     }
 
     /// <summary>
-    /// 读取白名单模式的模糊匹配规则（内部配置，键为匹配模式，值为准确名称），文件不存在时视为没有规则。
-    /// 不合法的规则跳过并记录警告；准确名称不在最终拾取列表中的规则直接丢弃，使不拾取规则同样约束模糊匹配。
+    /// Read the fuzzy matching rules of the whitelist pattern (internal configuration, the key is the matching pattern, and the value is the exact name). If the file does not exist, it is considered to have no rule.
+    /// Illegal rules are skipped and warnings are recorded; rules whose exact names are not in the final picking list are directly discarded, so that non-picking rules also constrain fuzzy matching.
     /// </summary>
-    /// <param name="jsonFilePath">规则文件的相对路径</param>
-    /// <param name="finalPickList">白名单模式最终拾取列表</param>
+    /// <param name="jsonFilePath">Relative path to the rule file</param>
+    /// <param name="finalPickList">Whitelist mode final pickup list</param>
     private AutoPickFuzzyMatcher ReadFuzzyRules(string jsonFilePath, HashSet<string> finalPickList)
     {
         try
@@ -199,7 +199,7 @@ public partial class AutoPickTrigger : ITaskTrigger
                 return AutoPickFuzzyMatcher.Empty;
             }
 
-            // 新增的内部配置，按项目约定使用 Newtonsoft.Json
+            // New internal configuration, use Newtonsoft.Json according to project agreement
             var ruleMap = JsonConvert.DeserializeObject<Dictionary<string, string?>>(json);
             if (ruleMap is null || ruleMap.Count == 0)
             {
@@ -212,7 +212,7 @@ public partial class AutoPickTrigger : ITaskTrigger
                 var error = AutoPickFuzzyMatcher.Validate(pattern, text);
                 if (error is not null)
                 {
-                    _logger.LogWarning("自动拾取模糊匹配规则 {Pattern} 无效：{Reason}", pattern, error);
+                    _logger.LogWarning("Automatically pick up fuzzy matching rules {Pattern} Invalid: {Reason}", pattern, error);
                     continue;
                 }
 
@@ -226,7 +226,7 @@ public partial class AutoPickTrigger : ITaskTrigger
         }
         catch (Exception e)
         {
-            _logger.LogError(e, "读取拾取名单配置失败");
+            _logger.LogError(e, "Failed to read pickup list configuration");
             ShowListReadError();
         }
 
@@ -234,11 +234,11 @@ public partial class AutoPickTrigger : ITaskTrigger
     }
 
     /// <summary>
-    /// 名单在截图线程上读取，弹窗投递到 UI 线程，不等待用户确认
+    /// The list is read on the screenshot thread, and the pop-up window is delivered to the UI thread without waiting for user confirmation.
     /// </summary>
     private static void ShowListReadError()
     {
-        UIDispatcherHelper.BeginInvoke(() => ThemedMessageBox.Error("读取拾取名单配置失败，请确认修改后的名单内容格式是否正确！"));
+        UIDispatcherHelper.BeginInvoke(() => ThemedMessageBox.Error("Failed to read the pickup list configuration. Please confirm whether the format of the modified list content is correct!"));
     }
 
     private HashSet<string> ReadJson(string jsonFilePath)
@@ -253,7 +253,7 @@ public partial class AutoPickTrigger : ITaskTrigger
         }
         catch (Exception e)
         {
-            _logger.LogError(e, "读取拾取名单配置失败");
+            _logger.LogError(e, "Failed to read pickup list configuration");
             ShowListReadError();
         }
 
@@ -267,13 +267,13 @@ public partial class AutoPickTrigger : ITaskTrigger
             var txt = Global.ReadAllTextIfExist(textFilePath);
             if (!string.IsNullOrEmpty(txt))
             {
-                // 明确指定使用 char[] 重载版本
+                // Explicitly specify the use of the char[] overloaded version
                 return new HashSet<string>(txt.Split(new char[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries));
             }
         }
         catch (Exception e)
         {
-            _logger.LogError(e, "读取拾取名单配置失败");
+            _logger.LogError(e, "Failed to read pickup list configuration");
             ShowListReadError();
         }
 
@@ -287,13 +287,13 @@ public partial class AutoPickTrigger : ITaskTrigger
             var txt = Global.ReadAllTextIfExist(textFilePath);
             if (!string.IsNullOrEmpty(txt))
             {
-                // 明确指定使用 char[] 重载版本
+                // Explicitly specify the use of the char[] overloaded version
                 return [..txt.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)];
             }
         }
         catch (Exception e)
         {
-            _logger.LogError(e, "读取拾取名单配置失败");
+            _logger.LogError(e, "Failed to read pickup list configuration");
             ShowListReadError();
         }
 
@@ -302,12 +302,12 @@ public partial class AutoPickTrigger : ITaskTrigger
 
 
     /// <summary>
-    /// 用于日志只输出一次
+    /// Used for log output only once
     /// </summary>
     private string _lastText = string.Empty;
 
     /// <summary>
-    /// 用于日志只输出一次
+    /// Used for log output only once
     /// </summary>
     private int _prevClickFrameIndex = -1;
 
@@ -324,10 +324,10 @@ public partial class AutoPickTrigger : ITaskTrigger
 
         if (foundRectArea.IsEmpty())
         {
-            // 没有识别到F键，先判断是否有滚轮图标信息
+            // If the F key is not recognized, first determine whether there is wheel icon information.
             if (HasScrollIcon(content.CaptureRectArea))
             {
-                // 滚轮下
+                // Under the roller
                 InputHub.Foreground.Mouse.VerticalScroll(2);
                 Thread.Sleep(50);
             }
@@ -335,11 +335,11 @@ public partial class AutoPickTrigger : ITaskTrigger
             return;
         }
 
-        speedTimer.Record($"识别到拾取键");
+        speedTimer.Record($"Pick key recognized");
 
         if (_externalConfig is { ForceInteraction: true })
         {
-            LogPick(content, "直接拾取");
+            LogPick(content, "Pick up directly");
             InputHub.Foreground.Keyboard.KeyPress(_autoPickAssets.PickVk);
             return;
         }
@@ -348,14 +348,14 @@ public partial class AutoPickTrigger : ITaskTrigger
         var config = _config.AutoPickConfig;
         EnsureLists(config);
 
-        // 存在 L 键位是千星奇遇，无需拾取
+        // The existence of L key is Adventure of a Thousand Stars, no need to pick it up
         using var lKeyRa = content.CaptureRectArea.Find(RecognitionAssets.Get("AutoPick", "L", content.CaptureRectArea));
         if (lKeyRa.IsExist())
         {
             return;
         }
 
-        // 识别到拾取键，开始识别物品图标
+        // Recognize the pick-up key and start to recognize the item icon
         var isExcludeIcon = false;
         var iconRoi = new Rect(
             foundRectArea.X + (int)(config.ItemIconLeftOffset * scale), foundRectArea.Y,
@@ -363,10 +363,10 @@ public partial class AutoPickTrigger : ITaskTrigger
         var chatIconRo = RecognitionAssets.Get("AutoSkip", "ChatIcon", content.CaptureRectArea).Clone();
         chatIconRo.RegionOfInterest = iconRoi;
         using var chatIconRa = content.CaptureRectArea.Find(chatIconRo);
-        speedTimer.Record("识别聊天图标");
+        speedTimer.Record("Identify the chat icon");
         if (!chatIconRa.IsEmpty())
         {
-            // 物品图标是聊天气泡，一般是NPC对话，文字不在白名单不拾取
+            // The item icon is a chat bubble, usually an NPC conversation. The text is not in the whitelist and will not be picked up.
             isExcludeIcon = true;
         }
         else
@@ -374,17 +374,17 @@ public partial class AutoPickTrigger : ITaskTrigger
             var settingsIconRo = RecognitionAssets.Get("AutoPick", "SettingsIcon", content.CaptureRectArea).Clone();
             settingsIconRo.RegionOfInterest = iconRoi;
             using var settingsIconRa = content.CaptureRectArea.Find(settingsIconRo);
-            speedTimer.Record("识别设置图标");
+            speedTimer.Record("Identify settings icon");
             if (!settingsIconRa.IsEmpty())
             {
-                // 物品图标是设置图标，一般是解谜、活动、电梯等
+                // Item icons are setting icons, usually puzzles, activities, elevators, etc.
                 isExcludeIcon = true;
             }
         }
 
         if (config.Mode == AutoPickMode.Whitelist)
         {
-            // 白名单模式下，安全图标排除优先于拾取列表。
+            // In whitelist mode, safe icon exclusion takes precedence over the pickup list.
             if (isExcludeIcon)
             {
                 return;
@@ -392,7 +392,7 @@ public partial class AutoPickTrigger : ITaskTrigger
         }
         else if (!config.BlacklistModePickEnabled && isExcludeIcon)
         {
-            // 默认不拾取且没有拾取规则直接放弃OCR
+            // The default is not to pick up and there is no picking rule to directly give up OCR.
             return;
         }
 
@@ -402,20 +402,20 @@ public partial class AutoPickTrigger : ITaskTrigger
         //    if (_fastModePickCount > 2)
         //    {
         //        _fastModePickCount = 0;
-        //        LogPick(content, "急速拾取");
+        //        LogPick(content, "Rapid Pickup");
         //        InputHub.Foreground.Keyboard.KeyPress(VirtualKeyCode.VK_F);
         //    }
         //    return;
         //}
 
-        // 这类文字识别比较特殊，都是针对某个场景的文字识别，所以暂时未抽象到识别对象中
-        // 计算出文字区域
+        // This type of text recognition is quite special. It is all text recognition for a certain scene, so it has not been abstracted into the recognition object for the time being.
+        // Calculate text area
         var textRect = new Rect(foundRectArea.X + (int)(config.ItemTextLeftOffset * scale), foundRectArea.Y,
             (int)((config.ItemTextRightOffset - config.ItemTextLeftOffset) * scale), foundRectArea.Height);
         if (textRect.X + textRect.Width > content.CaptureRectArea.CacheGreyMat.Width
             || textRect.Y + textRect.Height > content.CaptureRectArea.CacheGreyMat.Height)
         {
-            Debug.WriteLine("AutoPickTrigger: 文字区域 out of range");
+            Debug.WriteLine("AutoPickTrigger: text area out of range");
             return;
         }
 
@@ -425,7 +425,7 @@ public partial class AutoPickTrigger : ITaskTrigger
         var avgGrad = sobelMat.Mean().Val0;
         if (avgGrad < -3)
         {
-            Debug.WriteLine($"AutoPickTrigger: 已在拾取中，跳过本次拾取 {avgGrad}");
+            Debug.WriteLine($"AutoPickTrigger: Already picking, skip this pick {avgGrad}");
             return;
         }
 
@@ -439,25 +439,25 @@ public partial class AutoPickTrigger : ITaskTrigger
         {
             using var textMat = new Mat(content.CaptureRectArea.SrcMat, textRect);
             var boundingRect = TextRectExtractor.GetTextBoundingRect(textMat);
-            // var boundingRect = new Rect(); // 不使用自己写的文字区域提取
-            // 如果找到有效区域
+            // var boundingRect = new Rect(); // Do not use your own text area extraction
+            // If a valid area is found
             if (boundingRect.X < 20 && boundingRect.Width > 5 && boundingRect.Height > 5)
             {
-                // 截取只包含文字的区域
+                // Capture an area containing only text
                 using var textOnlyMat = new Mat(textMat, new Rect(0, 0,
                     boundingRect.Right + 5 < textMat.Width ? boundingRect.Right + 5 : textMat.Width, textMat.Height));
                 text = OcrFactory.Paddle.OcrWithoutDetector(textOnlyMat);
 
                 // if (RuntimeHelper.IsDebug)
                 // {
-                //     // 如果不等于正确文字，则保存图片
-                //     if (text != "烹饪")
+                //     //If it is not equal to the correct text, save the image
+                //     if (text != "Cooking")
                 //     {
                 //         var path = Global.Absolute("log/pick");
                 //         Directory.CreateDirectory(path);
                 //         var str = $"{DateTime.Now:yyyyMMddHHmmssfff}";
                 //         // textMat.SaveImage(Path.Combine(path, $"pick_ocr_ori_{str}.png"));
-                //         // 画上 boundingRect
+                //         // Draw boundingRect
                 //         Cv2.Rectangle(textMat, boundingRect, new Scalar(0, 0, 255), 1);
                 //         textMat.SaveImage(Path.Combine(path, $"pick_ocr_rect_{str}.png"));
                 //         bin.SaveImage(Path.Combine(path, $"bin_{str}.png"));
@@ -466,15 +466,15 @@ public partial class AutoPickTrigger : ITaskTrigger
             }
             else
             {
-                Debug.WriteLine("-- 无法识别到有效文字区域，尝试直接OCR DET");
+                Debug.WriteLine("-- Unable to identify valid text area, try direct OCR DET");
                 text = OcrFactory.Paddle.Ocr(textMat);
             }
         }
 
-        speedTimer.Record("文字识别");
+        speedTimer.Record("text recognition");
         if (!string.IsNullOrEmpty(text))
         {
-            // 处理OCR识别结果，清理无效字符并确保引号配对
+            // Process OCR recognition results, clean invalid characters and ensure quotation marks are paired
             text = ProcessOcrText(text);
 
             if (DoNotPick(text))
@@ -482,8 +482,8 @@ public partial class AutoPickTrigger : ITaskTrigger
                 return;
             }
 
-            // 单个字符不拾取，盐、糖除外
-            if (text.Length <= 1 && text != "盐" && text != "糖")
+            // Single characters are not picked up, except salt and sugar.
+            if (text.Length <= 1 && text != "Salt" && text != "sugar")
             {
                 return;
             }
@@ -498,7 +498,7 @@ public partial class AutoPickTrigger : ITaskTrigger
                 else if (_whitelistFuzzyMatcher.TryMatch(text, out var fuzzyRule)
                          && !_whitelistModeDoNotPickList.Contains(text))
                 {
-                    // 精确未命中时才尝试模糊匹配；OCR 原文命中不拾取列表时以用户排除为准
+                    // Fuzzy matching will be attempted only if there is an exact miss; if the original OCR text hits the list but is not picked up, it will be subject to user exclusion.
                     LogFuzzyPick(content, fuzzyRule, text);
                     InputHub.Foreground.Keyboard.KeyPress(_autoPickAssets.PickVk);
                 }
@@ -513,11 +513,11 @@ public partial class AutoPickTrigger : ITaskTrigger
                 return;
             }
 
-            speedTimer.Record("白名单判断");
+            speedTimer.Record("Whitelist judgment");
 
             if (isExcludeIcon)
             {
-                //Debug.WriteLine("AutoPickTrigger: 物品图标是聊天气泡，一般是NPC对话，不拾取");
+                //Debug.WriteLine("AutoPickTrigger: The item icon is a chat bubble, usually an NPC conversation, and is not picked up");
                 return;
             }
 
@@ -534,7 +534,7 @@ public partial class AutoPickTrigger : ITaskTrigger
                 }
             }
 
-            speedTimer.Record("黑名单判断");
+            speedTimer.Record("Blacklist judgment");
 
             LogPick(content, text);
             InputHub.Foreground.Keyboard.KeyPress(_autoPickAssets.PickVk);
@@ -545,41 +545,41 @@ public partial class AutoPickTrigger : ITaskTrigger
 
     private bool DoNotPick(string text)
     {
-        // 唯一一个动态拾取项，特殊处理，不拾取
-        if (text.Contains("长时间"))
+        // The only dynamic pickup item, special treatment, no pickup
+        if (text.Contains("long time"))
         {
             return true;
         }
 
-        // 纳塔部落中文名特殊处理，不拾取
-        if (text.Contains("我在") && (text.Contains("声望") || text.Contains("回声") || text.Contains("悬木人") ||
-                                    text.Contains("流泉")))
+        // The Chinese name of the Nata tribe is treated specially and is not picked up.
+        if (text.Contains("I am here") && (text.Contains("prestige") || text.Contains("echo") || text.Contains("Hanging Wood Man") ||
+                                    text.Contains("flowing spring")))
         {
             return true;
         }
 
-        // 挪德卡莱聚所中文名特殊处理，不拾取
-        if (text.Contains("聚所"))
+        // The Chinese name of Nodka Lai Gathering is specially treated and will not be picked up.
+        if (text.Contains("gathering place"))
         {
             return true;
         }
 
-        if (text.Contains("霜月") && text.Contains("坊"))
+        if (text.Contains("frost moon") && text.Contains("square"))
         {
             return true;
         }
 
-        if (text.Contains("叮铃") || text.Contains("眶螂") || (text.Contains("蛋卷") && text.Contains("坊")))
+        if (text.Contains("jingle") || text.Contains("orbital beetle") || (text.Contains("egg rolls") && text.Contains("square")))
         {
             return true;
         }
 
-        if (text.Contains("西风成垒") || text.Contains("望崖营壁") || text.Contains("魔女的花园"))
+        if (text.Contains("The west wind forms a fortress") || text.Contains("Wangya Yingbi") || text.Contains("Witch's Garden"))
         {
             return true;
         }
         
-        if (text.Contains("月谕圣牌"))
+        if (text.Contains("Holy Moon Medal"))
         {
             return true;
         }
@@ -589,15 +589,15 @@ public partial class AutoPickTrigger : ITaskTrigger
 
     public static Rect GetWhiteTextBoundingRect(Mat textMat)
     {
-        // 预处理提取纯白色文字
+        // Preprocessing to extract pure white text
         var processedMat = new Mat();
-        // 提取白色文字 (255,255,255)
+        // Extract white text (255,255,255)
         Cv2.InRange(textMat, new Scalar(254, 254, 254), new Scalar(255, 255, 255), processedMat);
-        // 形态学操作，先腐蚀后膨胀，去除噪点并保持文字完整
+        // Morphological operation, first etch and then expand, remove noise and keep text intact
         var kernel = Cv2.GetStructuringElement(MorphShapes.Rect, new Size(2, 2));
         Cv2.MorphologyEx(processedMat, processedMat, MorphTypes.Open, kernel, iterations: 1);
         Cv2.Dilate(processedMat, processedMat, kernel, iterations: 1);
-        // 寻找非零区域，即文字区域
+        // Find non-zero area, i.e. text area
         Rect boundingRect = Cv2.BoundingRect(processedMat);
         return boundingRect;
     }
@@ -605,15 +605,15 @@ public partial class AutoPickTrigger : ITaskTrigger
 
     private bool HasScrollIcon(ImageRegion captureRectArea)
     {
-        // 固定区域颜色判断
-        // (1062,537)  (255,233,44) 黄色
-        // (1062,524)  (255,255,255) 白色
-        // (1062,583)  (255,255,255) 白色
+        // Fixed area color judgment
+        // (1062,537) (255,233,44) yellow
+        // (1062,524) (255,255,255) white
+        // (1062,583) (255,255,255) white
         var mat = captureRectArea.SrcMat;
         var color1 = mat.At<Vec3b>(537, 1062);
         var color2 = mat.At<Vec3b>(524, 1062);
         var color3 = mat.At<Vec3b>(554, 1062);
-        // BGR 的格式
+        // BGR format
         if (color1.Item2 == 255 && color1.Item1 == 233 && color1.Item0 == 44
             && color2.Item2 == 255 && color2.Item1 == 255 && color2.Item0 == 255
             && color3.Item2 == 255 && color3.Item1 == 255 && color3.Item0 == 255)
@@ -626,7 +626,7 @@ public partial class AutoPickTrigger : ITaskTrigger
 
 
     /// <summary>
-    /// 相同文字前后3帧内只输出一次
+    /// The same text is only output once within 3 frames before and after
     /// </summary>
     /// <param name="content"></param>
     /// <param name="text"></param>
@@ -634,32 +634,32 @@ public partial class AutoPickTrigger : ITaskTrigger
     {
         if (ShouldLogPick(content, text))
         {
-            _logger.LogInformation("交互或拾取：{Text}", text);
+            _logger.LogInformation("Interact or pick up: {Text}", text);
         }
     }
 
     /// <summary>
-    /// 模糊匹配拾取的日志，按准确名称去重，去重规则与 <see cref="LogPick"/> 相同。
-    /// 准确名称必须是第一个占位符：LogParse 按 交互或拾取："(.+?)" 统计拾取物品。
+    /// Logs picked up by fuzzy matching are deduplicated according to their exact names. The deduplication rules are the same as <see cref="LogPick"/>.
+    /// The exact name must be the first placeholder: LogParse Press Interaction or Pickup: "(.+?)" Statistics for picked items.
     /// </summary>
-    /// <param name="content">截图内容</param>
-    /// <param name="rule">命中的模糊匹配规则</param>
-    /// <param name="ocrText">OCR 识别出的文字</param>
+    /// <param name="content">Screenshot content</param>
+    /// <param name="rule">hit fuzzy matching rule </param>
+    /// <param name="ocrText">OCR recognized text</param>
     private void LogFuzzyPick(CaptureContent content, AutoPickFuzzyRule rule, string ocrText)
     {
         if (ShouldLogPick(content, rule.Text))
         {
-            _logger.LogInformation("交互或拾取：{Text}", rule.Text);
-            _logger.LogInformation("模糊匹配成功，OCR 识别为 {OcrText}）",ocrText);
+            _logger.LogInformation("Interact or pick up: {Text}", rule.Text);
+            _logger.LogInformation("Fuzzy matching is successful, OCR recognition is {OcrText})",ocrText);
         }
     }
 
     /// <summary>
-    /// 判断本次拾取是否需要输出日志，并记下本次拾取的文字和帧号
+    /// Determine whether this pickup needs to output logs, and record the text and frame number of this pickup.
     /// </summary>
-    /// <param name="content">截图内容</param>
-    /// <param name="text">用于去重的文字</param>
-    /// <returns>是否需要输出日志</returns>
+    /// <param name="content">Screenshot content</param>
+    /// <param name="text">Text used to remove duplicates</param>
+    /// <returns>Do you need to output logs</returns>
     private bool ShouldLogPick(CaptureContent content, string text)
     {
         var shouldLog = _lastText != text || (_lastText == text && Math.Abs(content.FrameIndex - _prevClickFrameIndex) >= 5);
@@ -669,20 +669,20 @@ public partial class AutoPickTrigger : ITaskTrigger
     }
 
     /// <summary>
-    /// 高性能处理OCR识别的文字结果
-    /// 1. 替换【、[ 为「，替换】、] 为」
-    /// 2. 清理左边非「字符和中文的字符
-    /// 3. 清理右边非」字符和中文的字符  
-    /// 4. 确保引号配对：有「必有」，有」必有「
+    /// High-performance processing of text results recognized by OCR
+    /// 1. Replace [, [ with ", replace ], ] with "
+    /// 2. Clean up non-" characters and Chinese characters on the left
+    /// 3. Clean up the non-" characters and Chinese characters on the right  
+    /// 4. Make sure the quotation marks match: there must be "must have" and "must have"
     /// </summary>
-    /// <param name="text">OCR识别的原始文字</param>
-    /// <returns>处理后的文字</returns>
+    /// <param name="text">Original text recognized by OCR</param>
+    /// <returns>Processed text</returns>
     private static string ProcessOcrText(string text)
     {
         if (string.IsNullOrEmpty(text))
             return text;
 
-        // 0. 首先替换相似的括号字符并删除换行符、空格，使用Span<char>进行原地替换以获得最佳性能
+        // 0. First replace similar bracket characters and remove newlines and spaces. Use Span<char> to perform in-place replacement for best performance.
         Span<char> chars = stackalloc char[text.Length];
         text.AsSpan().CopyTo(chars);
 
@@ -693,14 +693,14 @@ public partial class AutoPickTrigger : ITaskTrigger
         {
             char c = chars[i];
 
-            // 跳过换行符、回车符、空格、制表符等空白字符
+            // Skip whitespace characters such as line feeds, carriage returns, spaces, tabs, etc.
             if (char.IsWhiteSpace(c))
             {
                 hasChanges = true;
                 continue;
             }
 
-            // 替换括号字符
+            // Replace bracket characters
             if (c == '【' || c == '[')
             {
                 chars[writeIndex++] = '「';
@@ -717,41 +717,41 @@ public partial class AutoPickTrigger : ITaskTrigger
             }
         }
 
-        // 如果有变化，使用处理后的字符；否则使用原字符串的Span
+        // If there are changes, use the processed characters; otherwise, use the Span of the original string.
         ReadOnlySpan<char> span = hasChanges ? chars.Slice(0, writeIndex) : text.AsSpan();
         int start = 0;
         int end = span.Length - 1;
 
-        // 1. 从左边开始，删除非「字符和中文的字符
+        // 1. Starting from the left, delete non-characters and Chinese characters
         while (start <= end)
         {
             char c = span[start];
-            if (c == '「' || (c >= 0x4E00 && c <= 0x9FFF)) // 「字符或中文字符
+            if (c == '「' || (c >= 0x4E00 && c <= 0x9FFF)) // "Characters or Chinese characters
                 break;
             start++;
         }
 
-        // 2. 从右边开始，删除非」字符和中文的字符
+        // 2. Starting from the right, delete non-" characters and Chinese characters
         while (end >= start)
         {
             char c = span[end];
-            if (c == '」' || c == '！' || (c >= 0x4E00 && c <= 0x9FFF)) // 」字符或中文字符
+            if (c == '」' || c == '！' || (c >= 0x4E00 && c <= 0x9FFF)) // ” characters or Chinese characters
                 break;
             end--;
         }
 
-        // 如果所有字符都被删除了
+        // If all characters are removed
         if (start > end)
             return string.Empty;
 
-        // 获取清理后的文字
+        // Get the cleaned text
         var cleanedSpan = span.Slice(start, end - start + 1);
 
-        // 3. 检查并补充引号配对
+        // 3. Check and add quotation mark matching
         bool hasLeftQuote = false;
         bool hasRightQuote = false;
 
-        // 快速扫描是否存在引号
+        // Quickly scan for the presence of quotes
         for (int i = 0; i < cleanedSpan.Length; i++)
         {
             if (cleanedSpan[i] == '「')
@@ -760,17 +760,17 @@ public partial class AutoPickTrigger : ITaskTrigger
                 hasRightQuote = true;
         }
 
-        // 根据引号配对规则补充
+        // Supplement according to quotation mark matching rules
         if (hasLeftQuote && !hasRightQuote)
         {
-            // 有「但没有」，在末尾补充」
-            Debug.WriteLine("补充缺失的右引号");
+            // If there is "but not", add it at the end.
+            Debug.WriteLine("Add missing closing quotes");
             return string.Concat(cleanedSpan, "」");
         }
         else if (hasRightQuote && !hasLeftQuote)
         {
-            // 有」但没有「，在开头补充「
-            Debug.WriteLine("补充缺失的左引号");
+            // "Yes" but not ", add "" at the beginning
+            Debug.WriteLine("Add missing opening quote");
             return string.Concat("「", cleanedSpan);
         }
 

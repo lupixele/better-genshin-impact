@@ -3,8 +3,8 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.Core.Input.Backends.WebSdk;
 
 /// <summary>
-/// VK 到 KeyboardEvent.code 的映射，SDK 的 keyDown / keyUp / tapKey 接收 code 字符串。
-/// 泛指的 Shift / Ctrl / Alt 映射为左侧键
+/// VK to KeyboardEvent.code mapping, SDK keyDown / keyUp / tapKey receives code string.
+/// The generic Shift / Ctrl / Alt map to the left key
 /// </summary>
 public static class WebKeyCodes
 {

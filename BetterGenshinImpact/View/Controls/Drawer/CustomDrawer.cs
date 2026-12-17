@@ -44,17 +44,17 @@ public class CustomDrawer : ContentControl
     #region 事件
 
     /// <summary>
-    /// 抽屉打开后触发的事件
+    /// Event triggered after the drawer is opened
     /// </summary>
     public event EventHandler Opened;
 
     /// <summary>
-    /// 抽屉关闭前触发的事件，可以取消关闭操作
+    /// Event triggered before the drawer is closed, which can cancel the closing operation
     /// </summary>
     public event CancelEventHandler Closing;
 
     /// <summary>
-    /// 引发 Opened 事件
+    /// Raises the Opened event
     /// </summary>
     protected virtual void OnOpened()
     {
@@ -62,9 +62,9 @@ public class CustomDrawer : ContentControl
     }
 
     /// <summary>
-    /// 引发 Closing 事件
+    /// Raises the Closing event
     /// </summary>
-    /// <returns>如果取消关闭，则返回 true；否则返回 false</returns>
+    /// <returns>Returns true if the shutdown is cancelled; otherwise returns false</returns>
     protected virtual bool OnClosing()
     {
         if (Closing != null)
@@ -173,19 +173,19 @@ public class CustomDrawer : ContentControl
             bool newValue = (bool)e.NewValue;
             bool oldValue = (bool)e.OldValue;
 
-            // 如果是从打开到关闭状态，需要触发关闭前事件
+            // If it is from open to closed state, the pre-close event needs to be triggered.
             if (oldValue && !newValue)
             {
                 bool cancel = drawer.OnClosing();
                 if (cancel)
                 {
-                    // 如果取消关闭，则恢复 IsOpen 为 true
+                    // If the shutdown is cancelled, restore IsOpen to true
                     drawer.IsOpen = true;
                     return;
                 }
             }
 
-            // 更新抽屉状态（动画）
+            // Update drawer state (animation)
             drawer.UpdateOpenState(true);
 
         }
@@ -246,7 +246,7 @@ public class CustomDrawer : ContentControl
             Visibility = Visibility.Visible;
         }
         
-        // 每次更新状态时重新应用宽高
+        // Reapply width and height every time the state is updated
         switch (DrawerPosition)
         {
             case DrawerPosition.Left:
@@ -263,7 +263,7 @@ public class CustomDrawer : ContentControl
 
         if (animate)
         {
-            // 动画背景遮罩
+            // Animated background mask
             DoubleAnimation backgroundAnimation = new DoubleAnimation
             {
                 To = IsOpen ? BackgroundOpacity : 0,
@@ -271,7 +271,7 @@ public class CustomDrawer : ContentControl
             };
             _backgroundOverlay.BeginAnimation(OpacityProperty, backgroundAnimation);
 
-            // 确保RenderTransform已设置
+            // Make sure RenderTransform is set
             if (_drawerContainer.RenderTransform == null || !(_drawerContainer.RenderTransform is TranslateTransform))
             {
                 _drawerContainer.RenderTransform = new TranslateTransform();
@@ -279,17 +279,17 @@ public class CustomDrawer : ContentControl
 
             TranslateTransform transform = (TranslateTransform)_drawerContainer.RenderTransform;
 
-            // 动画抽屉
+            // animated drawer
             DoubleAnimation drawerAnimation = new DoubleAnimation
             {
                 Duration = AnimationDuration,
-                // 弹性动画效果
+                // Flexible animation effect
                 // EasingFunction = IsOpen 
                 //     ? new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.3 }
                 //     : new ExponentialEase { EasingMode = EasingMode.EaseIn, Exponent = 6 }
             };
 
-            // 如果是打开操作，在动画完成时触发Opened事件
+            // If it is an opening operation, the Opened event is triggered when the animation is completed.
             if (IsOpen)
             {
                 drawerAnimation.Completed += (s, e) => OnOpened();
@@ -298,7 +298,7 @@ public class CustomDrawer : ContentControl
             switch (DrawerPosition)
             {
                 case DrawerPosition.Left:
-                    // 打开时，先设置初始位置
+                    // When opening, first set the initial position
                     if (IsOpen)
                     {
                         transform.X = -OpenWidth;
@@ -308,7 +308,7 @@ public class CustomDrawer : ContentControl
                     transform.BeginAnimation(TranslateTransform.XProperty, drawerAnimation);
                     break;
                 case DrawerPosition.Right:
-                    // 打开时，先设置初始位置
+                    // When opening, first set the initial position
                     if (IsOpen)
                     {
                         transform.X = OpenWidth;
@@ -318,7 +318,7 @@ public class CustomDrawer : ContentControl
                     transform.BeginAnimation(TranslateTransform.XProperty, drawerAnimation);
                     break;
                 case DrawerPosition.Top:
-                    // 打开时，先设置初始位置
+                    // When opening, first set the initial position
                     if (IsOpen)
                     {
                         transform.Y = -OpenHeight;
@@ -328,7 +328,7 @@ public class CustomDrawer : ContentControl
                     transform.BeginAnimation(TranslateTransform.YProperty, drawerAnimation);
                     break;
                 case DrawerPosition.Bottom:
-                    // 打开时，先设置初始位置
+                    // When opening, first set the initial position
                     if (IsOpen)
                     {
                         transform.Y = OpenHeight;
@@ -352,7 +352,7 @@ public class CustomDrawer : ContentControl
         }
         else
         {
-            // 无动画直接设置
+            // Set directly without animation
             _backgroundOverlay.Opacity = IsOpen ? BackgroundOpacity : 0;
 
             TranslateTransform transform = new TranslateTransform();
@@ -376,7 +376,7 @@ public class CustomDrawer : ContentControl
 
             Visibility = IsOpen ? Visibility.Visible : Visibility.Collapsed;
             
-            // 如果是无动画模式且正在打开，立即触发Opened事件
+            // If it is in non-animation mode and is opening, the Opened event is triggered immediately
             if (IsOpen)
             {
                 OnOpened();
@@ -385,9 +385,9 @@ public class CustomDrawer : ContentControl
     }
 
     /// <summary>
-    /// 关闭抽屉的方法，会触发 Closing 事件并可能被取消
+    /// The method of closing the drawer will trigger the Closing event and may be canceled
     /// </summary>
-    /// <returns>如果成功关闭返回 true，如果被取消返回 false</returns>
+    /// <returns>Returns true if closed successfully, returns false</returns> if canceled
     public bool CloseDrawer()
     {
         if (!IsOpen)

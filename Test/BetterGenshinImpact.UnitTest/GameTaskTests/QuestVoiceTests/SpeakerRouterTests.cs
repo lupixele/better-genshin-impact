@@ -12,16 +12,16 @@ using Xunit;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>移植回归验证：SpeakerRouterTests。</summary>
+/// <summary>Ported regression verification: SpeakerRouterTests. </summary>
 public sealed class SpeakerRouterTests
 {
-    /// <summary>移植回归验证：Catalog。</summary>
+    /// <summary>Port regression verification: Catalog. </summary>
     private static RoutingCatalog Catalog(string? protagonist = "genshin.aether", string[]? players = null) => new(
         1, "genshin", protagonist, players ?? ["旅行者"], null, null, MissingVoicePolicy.Fallback,
         [new("genshin.ganyu", ["甘雨", "Ganyu", "Café"], ["测试别名"], ["测试错字"], null),
          new("genshin.aether", ["空"], [], [], null)], []);
 
-    /// <summary>移植回归验证：Strict layers and name evidence。</summary>
+    /// <summary>Transplantation regression verification: Strict layers and name evidence. </summary>
     [Theory]
     [InlineData("甘雨", SpeakerNameStatus.Accepted, DialogueContext.Protagonist, RoutingLayer.Protagonist, "genshin.aether", "ProtagonistContext")]
     [InlineData("旅行者", SpeakerNameStatus.Accepted, DialogueContext.Narration, RoutingLayer.Protagonist, "genshin.aether", "PlayerName")]
@@ -48,7 +48,7 @@ public sealed class SpeakerRouterTests
         Assert.Equal(new SpeakerRoute(layer, id, null, reason), route);
     }
 
-    /// <summary>移植回归验证：Player name intentionally overrides canonical name。</summary>
+    /// <summary>Port regression verification: Player name intentionally overrides canonical name. </summary>
     [Fact]
     public void Player_name_intentionally_overrides_canonical_name()
     {
@@ -57,7 +57,7 @@ public sealed class SpeakerRouterTests
         Assert.Equal("genshin.aether", route.CanonicalId);
     }
 
-    /// <summary>移植回归验证：Unconfigured protagonist never guesses gender。</summary>
+    /// <summary>Ported regression verification: Unconfigured protagonist never guesses gender. </summary>
     [Theory]
     [InlineData("旅行者", DialogueContext.Dialogue)]
     [InlineData("甘雨", DialogueContext.Protagonist)]
@@ -67,7 +67,7 @@ public sealed class SpeakerRouterTests
         Assert.Equal(new(RoutingLayer.Protagonist, "protagonist", null, "ProtagonistNotConfigured"), route);
     }
 
-    /// <summary>移植回归验证：Undefined input enum is diagnostic。</summary>
+    /// <summary>Port regression verification: Undefined input enum is diagnostic. </summary>
     [Theory]
     [InlineData(99, 0)]
     [InlineData(0, 99)]
@@ -79,7 +79,7 @@ public sealed class SpeakerRouterTests
         Assert.Contains("Input", exception.Message);
     }
 
-    /// <summary>移植回归验证：Caller owned lists cannot change catalog and exposed lists are read only。</summary>
+    /// <summary>Porting regression verification: Caller owned lists cannot change catalog and exposed lists are read only. </summary>
     [Fact]
     public void Caller_owned_lists_cannot_change_catalog_and_exposed_lists_are_read_only()
     {
@@ -96,7 +96,7 @@ public sealed class SpeakerRouterTests
         Assert.Throws<NotSupportedException>(() => ((IList<SpeakerDefinition>)catalog.Speakers).Clear());
     }
 
-    /// <summary>移植回归验证：Externally constructed ambiguous catalog is rejected before matching。</summary>
+    /// <summary>Port regression verification: Externally constructed ambiguous catalog is rejected before matching. </summary>
     [Fact]
     public void Externally_constructed_ambiguous_catalog_is_rejected_before_matching()
     {

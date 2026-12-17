@@ -1,22 +1,22 @@
 namespace BetterGenshinImpact.Core.Plugins;
 
 /// <summary>
-/// 插件设置的读写，文件为 User/PluginData/&lt;插件标识&gt;/settings.json，使用 System.Text.Json（与主配置相同的选项）。
-/// 每个插件一个，线程安全。
+/// To read and write plug-in settings, the file is User/PluginData/&lt;Plugin ID&gt;/settings.json, using System.Text.Json (same options as the main configuration).
+/// One per plugin, thread safe.
 /// </summary>
 public interface IPluginSettingsStore
 {
     /// <summary>
-    /// 读取设置。文件不存在时返回新对象；文件损坏时备份为 settings.json.bak 并返回新对象。
-    /// 每次调用都会读文件，频繁使用时请自行缓存。
+    /// Read settings. If the file does not exist, a new object is returned; if the file is damaged, it is backed up to settings.json.bak and a new object is returned.
+    /// The file will be read every time it is called. Please cache it yourself when used frequently.
     /// </summary>
-    /// <typeparam name="T">设置类型，需要有无参构造函数。</typeparam>
+    /// <typeparam name="T">To set the type, a parameterless constructor is required. </typeparam>
     T Load<T>() where T : class, new();
 
     /// <summary>
-    /// 立即写入设置，先写临时文件再替换，读取方只会看到完整的旧文件或新文件。
+    /// Write the settings immediately, writing the temporary file first and then replacing it. The reader will only see the complete old file or the new file.
     /// </summary>
-    /// <typeparam name="T">设置类型。</typeparam>
-    /// <param name="settings">要保存的设置。</param>
+    /// <typeparam name="T">Set type. </typeparam>
+    /// <param name="settings">Settings to save. </param>
     void Save<T>(T settings) where T : class;
 }

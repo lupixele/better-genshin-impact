@@ -8,15 +8,15 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.UnitTest.Pulonia;
 
 /// <summary>
-/// 运行状态存储、历史与计划读取的健壮性回归：坏文件只跳过、备份按加载标志（按实例区分）保留、旧字段兼容、服务器时区来源；
-/// 运行状态按实例存放、各实例独立的队列、运行 ID 查重共享历史、写锁短时重试。不启动应用或游戏。
+/// Robustness returns for running state storage, history and scheduled reads: bad files are only skipped, backups are retained by load flag (per instance), old field compatibility, server time zone origin;
+/// The running status is stored by instance, each instance has an independent queue, the running ID is duplicated and shared history is checked, and write locks are retried in a short time. Does not launch apps or games.
 /// </summary>
 public sealed class PuloniaTaskRunStateTests : IDisposable
 {
-    /// <summary>本测试独占的临时目录，不接触程序真实 User/Pulonia。</summary>
+    /// <summary>The temporary directory is exclusive to this test and does not touch the real User/Pulonia of the program. </summary>
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "bgi-" + BetterGenshinImpact.Helpers.ShortId.Create(null, 8));
 
-    /// <summary>一份损坏的历史文件不影响启动和其他历史的查看；坏文件保留原样并通过恢复提示告知。</summary>
+    /// <summary>A damaged history file does not affect startup and other history viewing; bad files remain intact and are notified through recovery prompts. </summary>
     [Fact]
     public async Task CorruptHistoryFile_IsSkippedWithoutBlockingStartup()
     {
@@ -37,7 +37,7 @@ public sealed class PuloniaTaskRunStateTests : IDisposable
         var listed = Assert.Single(await restarted.ListRunsAsync());
         Assert.Equal(good.RunId, listed.RunId);
         Assert.True(listed.IsHistorical);
-        // 常驻历史不含快照正文，首次读取时从历史文件加载
+        // The resident history does not contain the snapshot body and is loaded from the history file when it is first read.
         Assert.Equal(good.SnapshotJson, listed.SnapshotJson);
         Assert.Contains("无法读取", restarted.RecoveryNotice);
         Assert.Contains(badId, restarted.RecoveryNotice);
@@ -46,14 +46,14 @@ public sealed class PuloniaTaskRunStateTests : IDisposable
         Assert.Equal(good.RunId, Assert.Single(history.Items).RunId);
         Assert.Equal(badId, Assert.Single(history.Failures).Id);
         await Assert.ThrowsAsync<KeyNotFoundException>(() => restarted.GetRunAsync(badId));
-        // 其余功能照常：续跑可按需读取完整历史，新运行也能提交
+        // The remaining functions are as usual: the complete history can be read on demand for continued runs, and new runs can also be submitted.
         var resumed = await restarted.WaitForCompletionAsync(await restarted.ResumeAsync(good.RunId)).WaitAsync(TimeSpan.FromSeconds(20));
         Assert.Equal(PuloniaTaskRunStatus.Succeeded, resumed.Status);
         Assert.Equal(good.RunId, resumed.ResumedFromRunId);
         Assert.Equal(PuloniaTaskRunStatus.Succeeded, (await RunAsync(restarted, plan)).Status);
     }
 
-    /// <summary>一份坏计划只跳过它自己，列表仍返回其他计划，并给出可供界面提示的失败信息；文件不被删除。</summary>
+    /// <summary>A bad plan only skips itself, and the list still returns other plans, and gives a failure message for the interface to prompt; the file is not deleted. </summary>
     [Fact]
     public async Task CorruptPlanFile_IsSkippedAndReported()
     {
@@ -73,7 +73,7 @@ public sealed class PuloniaTaskRunStateTests : IDisposable
         Assert.True(File.Exists(badPath));
     }
 
-    /// <summary>读取失败的计划无法判断触发器是否还在，调度检查保留其游标；不再报告读取失败后才按孤儿剔除。</summary>
+    /// <summary>The plan that fails to read cannot determine whether the trigger is still there, and the schedule check retains its cursor; it no longer reports a read failure before being eliminated as an orphan. </summary>
     [Fact]
     public async Task CheckTriggers_KeepsCursorsOfUnreadablePlans()
     {
@@ -96,16 +96,16 @@ public sealed class PuloniaTaskRunStateTests : IDisposable
         Assert.Empty((await store.LoadStateAsync(PuloniaInstanceKey.Primary)).State.TriggerStates);
     }
 
-    /// <summary>正式状态文件损坏时从备份恢复，启动写回正式文件但不把损坏文件挪成备份；不需要回读旧文件判断。</summary>
+    /// <summary>Restore from backup when the official status file is damaged, start writing back the official file but do not move the damaged file to backup; there is no need to read back the old file for judgment. </summary>
     [Fact]
     public async Task CorruptPrimaryState_KeepsValidBackup()
     {
         Directory.CreateDirectory(_directory);
-        // 主实例的运行状态在实例目录中
+        // The running status of the master instance is in the instance directory
         var statePath = Path.Combine(_directory, "instances", "primary", "state.json");
         using (var writer = new PuloniaTaskStore(_directory))
         {
-            // 两次保存后，第一次的内容成为备份
+            // After saving twice, the content of the first time becomes a backup
             await writer.SaveStateAsync(PuloniaInstanceKey.Primary, new PuloniaTaskState { Sequence = 7 });
             await writer.SaveStateAsync(PuloniaInstanceKey.Primary, new PuloniaTaskState { Sequence = 8 });
         }
@@ -122,13 +122,13 @@ public sealed class PuloniaTaskRunStateTests : IDisposable
             Assert.True(primary.Sequence > 7);
         }
 
-        // 正式文件恢复有效后，保存重新按“上一版作为备份”替换
+        // After the official file is restored and valid, save it and click "Previous version as backup" to replace it.
         var current = await File.ReadAllTextAsync(statePath);
         await store.SaveStateAsync(PuloniaInstanceKey.Primary, PuloniaTaskJson.ReadState(current));
         Assert.Equal(current, await File.ReadAllTextAsync(statePath + ".bak"));
     }
 
-    /// <summary>运行状态按实例存放：只写本实例目录的 state.json，上一版保留为同目录的 .bak，不再写根目录。</summary>
+    /// <summary>The running status is stored by instance: only the state.json in the current instance directory is written, the previous version is kept as .bak in the same directory, and the root directory is no longer written. </summary>
     [Fact]
     public async Task State_IsStoredInInstanceDirectory()
     {
@@ -143,11 +143,11 @@ public sealed class PuloniaTaskRunStateTests : IDisposable
         Assert.False(File.Exists(Path.Combine(_directory, "state.json")));
         Assert.False(File.Exists(store.GetStatePath(PuloniaInstanceKey.Primary)));
         Assert.Equal(2, (await store.LoadStateAsync(PuloniaInstanceKey.ChildSession)).State.Sequence);
-        // 其他实例没有状态文件时读到空状态
+        // Empty status is read when other instances do not have a status file.
         Assert.Equal(0, (await store.LoadStateAsync(PuloniaInstanceKey.Primary)).State.Sequence);
     }
 
-    /// <summary>备份保留标志按实例的状态文件区分：主实例从备份恢复后，其他实例的保存仍按“上一版作为备份”替换。</summary>
+    /// <summary>The backup retention flag is distinguished by the status file of the instance: after the main instance is restored from backup, the saves of other instances are still replaced by "previous version as backup". </summary>
     [Fact]
     public async Task BackupPreservation_IsTrackedPerInstance()
     {
@@ -161,27 +161,27 @@ public sealed class PuloniaTaskRunStateTests : IDisposable
         var childPath = store.GetStatePath(child);
         await File.WriteAllTextAsync(primaryPath, "{ 损坏");
 
-        // 1. 主实例正式文件损坏：从备份恢复，并记住它的下一次保存要保留这份备份
+        // 1. The official file of the main instance is damaged: restore from backup, and remember to keep this backup for the next time it is saved.
         var recovered = await store.LoadStateAsync(PuloniaInstanceKey.Primary);
         Assert.True(recovered.RecoveredFromBackup);
         Assert.Equal(1, recovered.State.Sequence);
-        // 2. 其他实例照常把上一版轮换为备份
+        // 2. Other instances rotate the previous version as backup as usual.
         await store.SaveStateAsync(child, new PuloniaTaskState { Sequence = 12 });
         Assert.Equal(11, PuloniaTaskJson.ReadState(await File.ReadAllTextAsync(childPath + ".bak")).Sequence);
-        // 3. 主实例的下一次保存不把损坏文件挪成备份
+        // 3. The next save of the main instance will not move the damaged files to backup
         await store.SaveStateAsync(PuloniaInstanceKey.Primary, new PuloniaTaskState { Sequence = 3 });
         Assert.Equal(1, PuloniaTaskJson.ReadState(await File.ReadAllTextAsync(primaryPath + ".bak")).Sequence);
         Assert.Equal(3, PuloniaTaskJson.ReadState(await File.ReadAllTextAsync(primaryPath)).Sequence);
     }
 
     /// <summary>
-    /// 两个实例的协调器各自读写自己的运行状态、各自消费队列：一个实例的运行未结束时另一个实例照常执行，
-    /// 一个实例的游标与活动运行不出现在另一个实例的状态中，也不能从另一个实例取消；历史目录共用。
+    /// The coordinators of the two instances each read and write their own running status and consumption queues: when the operation of one instance has not ended, the other instance will execute as usual.
+    /// Cursors and active runs of one instance do not appear in the state of another instance and cannot be canceled from another instance; the history directory is shared.
     /// </summary>
     [Fact]
     public async Task TwoInstances_UseSeparateStateAndQueues()
     {
-        // 每个实例在自己的进程中有自己的存储对象，这里各建一个指向同一目录
+        // Each instance has its own storage object in its own process. Here, create one pointing to the same directory.
         using var primaryStore = new PuloniaTaskStore(_directory);
         using var childStore = new PuloniaTaskStore(_directory);
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -195,7 +195,7 @@ public sealed class PuloniaTaskRunStateTests : IDisposable
         });
         var waitPlan = await primaryStore.SavePlanAsync(CreateOperationPlan("test.wait"));
         var sumPlan = await primaryStore.SavePlanAsync(CreatePlan());
-        // 主实例已有一条定时游标，子实例的状态中不应出现
+        // The main instance already has a timed cursor, which should not appear in the status of the sub-instance.
         await primaryStore.SaveStateAsync(PuloniaInstanceKey.Primary, new PuloniaTaskState
         {
             TriggerStates = [new PuloniaTaskTriggerState { PlanId = waitPlan.Id, TriggerId = PuloniaId.NewTriggerId(),
@@ -204,15 +204,15 @@ public sealed class PuloniaTaskRunStateTests : IDisposable
         await using var primary = CreateService(primaryStore, primaryRegistry, PuloniaInstanceKey.Primary);
         await using var child = CreateService(childStore, new PuloniaCSharpTaskRegistry(), PuloniaInstanceKey.ChildSession);
 
-        // 1. 主实例的运行进入执行并保持未结束
+        // 1. The running of the main instance enters execution and remains unfinished
         var primaryId = await primary.EnqueueAsync(new PuloniaTaskRequest { PlanId = waitPlan.Id });
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(20));
-        // 2. 子实例的运行不在主实例的队列中排队，照常执行完成
+        // 2. The operation of the sub-instance is not queued in the queue of the main instance and is completed as usual.
         var childRun = await child.WaitForCompletionAsync(await child.EnqueueAsync(new PuloniaTaskRequest { PlanId = sumPlan.Id }))
             .WaitAsync(TimeSpan.FromSeconds(20));
         Assert.Equal(PuloniaTaskRunStatus.Succeeded, childRun.Status);
         Assert.Equal(PuloniaTaskRunStatus.Running, (await primary.GetRunAsync(primaryId)).Status);
-        // 3. 各自的状态文件互不包含对方的内容；取消只针对本实例的运行
+        // 3. The respective status files do not contain each other’s content; canceling is only for the operation of this instance.
         var childState = (await childStore.LoadStateAsync(PuloniaInstanceKey.ChildSession)).State;
         Assert.Null(childState.ActiveRun);
         Assert.Empty(childState.TriggerStates);
@@ -221,7 +221,7 @@ public sealed class PuloniaTaskRunStateTests : IDisposable
         Assert.Single(primaryState.TriggerStates);
         await Assert.ThrowsAsync<KeyNotFoundException>(() => child.CancelAsync(primaryId));
 
-        // 4. 主实例结束后，两次运行都写入共用的历史目录
+        // 4. After the main instance ends, both runs are written to the shared history directory.
         release.SetResult();
         Assert.Equal(PuloniaTaskRunStatus.Succeeded,
             (await primary.WaitForCompletionAsync(primaryId).WaitAsync(TimeSpan.FromSeconds(20))).Status);
@@ -229,7 +229,7 @@ public sealed class PuloniaTaskRunStateTests : IDisposable
             (await primaryStore.ListHistoryAsync()).Select(item => item.RunId).Order());
     }
 
-    /// <summary>生成运行 ID 时检查共享历史目录：其他实例已写入同名历史文件时换一个 ID，不与它冲突。</summary>
+    /// <summary>Check the shared history directory when generating a running ID: when other instances have written history files with the same name, change the ID so that it does not conflict with it. </summary>
     [Fact]
     public async Task RunId_SkipsIdAlreadyInSharedHistory()
     {
@@ -244,7 +244,7 @@ public sealed class PuloniaTaskRunStateTests : IDisposable
         await using var service = new PuloniaTaskService(store, new PuloniaTaskBuilder(store),
             [new PuloniaCSharpTaskExecutor(new PuloniaCSharpTaskRegistry())], new PuloniaGameTaskCoordinator(null!),
             new TaskStopService(NullLogger<TaskStopService>.Instance)) { RunIdGenerator = _ => candidates.Dequeue() };
-        // 服务启动后才由“其他实例”写入的历史不在内存中，只能从历史目录发现
+        // The history written by "other instances" after the service is started is not in the memory and can only be discovered from the history directory.
         Assert.Empty(await service.ListRunsAsync());
         var snapshot = await new PuloniaTaskBuilder(store).BuildAsync(plan, new PuloniaTaskBuildOptions
             { Definitions = new PuloniaCSharpTaskExecutor(new PuloniaCSharpTaskRegistry()).Definitions.ToList() });
@@ -262,7 +262,7 @@ public sealed class PuloniaTaskRunStateTests : IDisposable
         Assert.Equal("其他实例的运行", (await store.LoadHistoryRecordAsync(plan.Id, taken))!.Message);
     }
 
-    /// <summary>写锁被其他实例短暂占用时，写入按间隔重试而不是立即失败；占用解除后写入成功。</summary>
+    /// <summary>When the write lock is briefly occupied by other instances, writing is retried at intervals instead of failing immediately; writing succeeds after the occupation is released. </summary>
     [Fact]
     public async Task WriterLock_BrieflyHeldElsewhere_IsAcquiredAfterRelease()
     {
@@ -271,7 +271,7 @@ public sealed class PuloniaTaskRunStateTests : IDisposable
         var lockPath = Path.Combine(_directory, ".writer.lock");
         Task<PuloniaTaskPlan> saving;
         Task<FileStream> acquiring;
-        // 模拟另一个实例持有写锁
+        // Simulate another instance holding a write lock
         using (new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
         {
             saving = store.SavePlanAsync(CreatePlan());
@@ -290,13 +290,13 @@ public sealed class PuloniaTaskRunStateTests : IDisposable
         Assert.True(acquired.CanWrite);
     }
 
-    /// <summary>新运行的服务器时区由入队时的配置统一填写，调用方的取值被覆盖；续跑沿用原请求的取值。</summary>
+    /// <summary>The time zone of the newly run server is uniformly filled in by the configuration when joining the queue, and the value of the caller is overwritten; the value of the original request is used for continued runs. </summary>
     [Fact]
     public async Task ServerUtcOffset_ComesFromServerTimeAndResumeKeepsOriginal()
     {
         using var store = new PuloniaTaskStore(_directory);
         var plan = await store.SavePlanAsync(CreatePlan());
-        // 历史中的原运行按 UTC-5 固定，且有未完成节点可以续跑
+        // The original run in history is fixed at UTC-5, and there are unfinished nodes that can be continued.
         var snapshot = await new PuloniaTaskBuilder(store).BuildAsync(plan, new PuloniaTaskBuildOptions
             { Definitions = new PuloniaCSharpTaskExecutor(new PuloniaCSharpTaskRegistry()).Definitions.ToList() });
         var now = DateTimeOffset.UtcNow;
@@ -318,7 +318,7 @@ public sealed class PuloniaTaskRunStateTests : IDisposable
         Assert.Equal(-300, history.Single(item => item.RunId == resumed.RunId).Request.ServerUtcOffsetMinutes);
     }
 
-    /// <summary>游戏日按服务器时区凌晨 4 点切换，供路线 CD 的日、周边界使用。</summary>
+    /// <summary>The game day is switched according to the server time zone at 4 am, which is used for the day and week boundaries of the route CD. </summary>
     [Theory]
     [InlineData("2026-10-12T03:59:59+08:00", 8, "2026-10-11")]
     [InlineData("2026-10-12T04:00:00+08:00", 8, "2026-10-12")]
@@ -329,7 +329,7 @@ public sealed class PuloniaTaskRunStateTests : IDisposable
     public void GameDate_SwitchesAtFourInServerTime(string instant, int offsetHours, string expected)
         => Assert.Equal(DateTime.Parse(expected), PuloniaServerTime.GetGameDate(DateTimeOffset.Parse(instant), TimeSpan.FromHours(offsetHours)));
 
-    /// <summary>建立只执行 C# 求和的计划。</summary>
+    /// <summary>Create a plan that only performs a C# sum. </summary>
     private static PuloniaTaskPlan CreatePlan(string name = "运行状态测试") => new()
     {
         Name = name,
@@ -340,7 +340,7 @@ public sealed class PuloniaTaskRunStateTests : IDisposable
         }
     };
 
-    /// <summary>建立只有一个指定 C# 操作节点的计划。</summary>
+    /// <summary>Create a plan with only one specified C# action node. </summary>
     private static PuloniaTaskPlan CreateOperationPlan(string operation) => new()
     {
         Name = "操作 " + operation,
@@ -351,23 +351,23 @@ public sealed class PuloniaTaskRunStateTests : IDisposable
         }
     };
 
-    /// <summary>建立指定实例键的纯 C# 服务，模拟该实例进程中的协调器。</summary>
+    /// <summary>Create a pure C# service with a specified instance key, simulating the coordinator in the instance process. </summary>
     private static PuloniaTaskService CreateService(PuloniaTaskStore store, PuloniaCSharpTaskRegistry registry, string instanceKey)
         => new(store, new PuloniaTaskBuilder(store), [new PuloniaCSharpTaskExecutor(registry)], new PuloniaGameTaskCoordinator(null!),
             new TaskStopService(NullLogger<TaskStopService>.Instance),
             accountService: new PuloniaAccountService(store, new PuloniaInstanceKeyProvider(instanceKey)));
 
-    /// <summary>提交并等待一次运行完成，避免无限等待。</summary>
+    /// <summary>Submit and wait for one run to complete to avoid infinite waiting. </summary>
     private static async Task<PuloniaTaskRunView> RunAsync(PuloniaTaskService service, PuloniaTaskPlan plan)
         => await service.WaitForCompletionAsync(await service.EnqueueAsync(new PuloniaTaskRequest { PlanId = plan.Id }))
             .WaitAsync(TimeSpan.FromSeconds(20));
 
-    /// <summary>建立纯 C# 服务，不启动游戏会话。</summary>
+    /// <summary>Create a pure C# service without starting a game session. </summary>
     private static PuloniaTaskService CreateService(PuloniaTaskStore store) => new(store, new PuloniaTaskBuilder(store),
         [new PuloniaCSharpTaskExecutor(new PuloniaCSharpTaskRegistry())], new PuloniaGameTaskCoordinator(null!),
         new TaskStopService(NullLogger<TaskStopService>.Instance));
 
-    /// <summary>只清理本测试的独占临时目录。</summary>
+    /// <summary>Only clean up the exclusive temporary directory for this test. </summary>
     public void Dispose()
     {
         if (Directory.Exists(_directory)) Directory.Delete(_directory, recursive: true);

@@ -14,64 +14,64 @@ using BetterGenshinImpact.View.Windows;
 namespace BetterGenshinImpact.ViewModel.Controls;
 
 /// <summary>
-/// 统一导入入口：选择文件、确认目标账号及字典补充，再局部合并库存。
-/// 目标 UID 不在 Pulonia 账户目录中时，由页面询问并先建账户，取消则不导入。
+/// Unified import portal: select the file, confirm the target account and dictionary supplement, and then partially merge the inventory.
+/// When the target UID is not in the Pulonia account directory, the page will ask and create an account first. If canceled, it will not be imported.
 /// </summary>
 public partial class AccountRecordsImportViewModel : ObservableObject
 {
-    /// <summary>无异常导入完成后请求关闭窗口。</summary>
+    /// <summary>No exception Request to close the window after the import is completed. </summary>
     public event Action? CloseRequested;
-    /// <summary>本次导入接受的条目数。</summary>
+    /// <summary>The number of entries accepted for this import. </summary>
     [ObservableProperty] private int _acceptedCount;
-    /// <summary>本次导入异常条目数。</summary>
+    /// <summary>The number of abnormal entries imported this time. </summary>
     [ObservableProperty] private int _rejectedCount;
-    /// <summary>被忽略的重复输入数量。</summary>
+    /// <summary>The number of duplicate entries that were ignored. </summary>
     [ObservableProperty] private int _duplicateCount;
-    /// <summary>重复项中已有的未处理异常。</summary>
+    /// <summary>An existing unhandled exception in the duplicate. </summary>
     [ObservableProperty] private int _duplicateErrorCount;
-    /// <summary>无异常关闭后提供给主页面的摘要。</summary>
+    /// <summary>A summary provided to the main page after closing without exception. </summary>
     public string? CompletionSummary { get; private set; }
-    /// <summary>仅在导入结果含异常时展示处理提示。</summary>
+    /// <summary>Display processing prompts only when the import result contains exceptions. </summary>
     [ObservableProperty] private bool _hasImportErrors;
-    /// <summary>库存持久化入口。</summary>
+    /// <summary>Inventory persistence entrance. </summary>
     private readonly InventoryStore _store;
-    /// <summary>确认目标 UID 在账户目录中，不在时询问并新建账户；返回 false 表示用户取消导入。</summary>
+    /// <summary>Confirm that the target UID is in the account directory, and ask and create a new account if it is not there; return false to indicate that the user cancels the import. </summary>
     private readonly Func<string, Task<bool>> _ensureAccountAsync;
-    /// <summary>预览通过的文件快照，避免导入时文件已被替换。</summary>
+    /// <summary>Preview the passed file snapshot to avoid that the file has been replaced during import. </summary>
     private JObject? _package;
-    /// <summary>文件内补充字典的预览行。</summary>
+    /// <summary>Add dictionary preview lines in the file. </summary>
     public ObservableCollection<string> Definitions { get; } = [];
-    /// <summary>用户可编辑的目标 UID；默认沿用文件中的 UID。</summary>
+    /// <summary>User-editable target UID; defaults to the UID in the file. </summary>
     [ObservableProperty] private string _targetUid = "";
-    /// <summary>当前文件摘要。</summary>
-    [ObservableProperty] private string _summary = "请选择 AccountRecords JSON 文件。目前支持单个账户的当前库存。";
-    /// <summary>导入反馈或读取错误。</summary>
+    /// <summary>Summary of the current file. </summary>
+    [ObservableProperty] private string _summary = "Please select the AccountRecords JSON file. Current inventory for a single account is currently supported.";
+    /// <summary>Import feedback or read error. </summary>
     [ObservableProperty] private string _message = "";
-    /// <summary>是否允许用文件中的分类补充本地字典空缺。</summary>
+    /// <summary>Whether it is allowed to supplement local dictionary vacancies with categories in the file. </summary>
     [ObservableProperty] private bool _includeDefinitions;
-    /// <summary>导入过程中锁定界面，避免目标账号和文件发生变化。</summary>
+    /// <summary>Lock the interface during the import process to prevent changes to the target account and files. </summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanInteract))] private bool _isBusy;
-    /// <summary>文件已读取，允许用户确认导入。</summary>
+    /// <summary>The file has been read, allowing the user to confirm the import. </summary>
     [ObservableProperty] private bool _hasPackage;
-    /// <summary>操作进行期间禁用输入。</summary>
+    /// <summary>Input is disabled while the operation is in progress. </summary>
     public bool CanInteract => !IsBusy;
-    /// <summary>最后进入导入写入阶段的账号；部分批次失败时也需要刷新其已保存内容。</summary>
+    /// <summary>The account that finally entered the import and write stage; its saved content also needs to be refreshed when some batches fail. </summary>
     public string? ImportedUid { get; private set; }
 
-    /// <summary>由页面提供同一个库存服务，以及导入前确认目标账户的方法。</summary>
-    /// <param name="store">库存服务</param>
-    /// <param name="ensureAccountAsync">确认目标 UID 在账户目录中，不在时询问并新建账户；返回 false 表示取消导入</param>
+    /// <summary>The same inventory service is provided by the page, as well as a method to confirm the target account before importing. </summary>
+    /// <param name="store">Inventory Service</param>
+    /// <param name="ensureAccountAsync">Confirm that the target UID is in the account directory, and ask and create a new account if it is not there; return false to cancel the import</param>
     public AccountRecordsImportViewModel(InventoryStore store, Func<string, Task<bool>> ensureAccountAsync)
     {
         _store = store;
         _ensureAccountAsync = ensureAccountAsync;
     }
 
-    /// <summary>读取并预览，失败时清除旧包以避免误导入。</summary>
+    /// <summary>Read and preview, clear old packages on failure to avoid misleading imports. </summary>
     [RelayCommand]
     private async Task ChooseFile()
     {
-        var dialog = new OpenFileDialog { Filter = "狛荷屋库存 JSON|*.json", Title = "选择狛荷屋库存文件", CheckFileExists = true };
+        var dialog = new OpenFileDialog { Filter = "Kogaya Inventory JSON|*.json", Title = "Select Komagaya inventory file", CheckFileExists = true };
         if (dialog.ShowDialog() != true) return;
         IsBusy = true;
         _package = null;
@@ -89,16 +89,16 @@ public partial class AccountRecordsImportViewModel : ObservableObject
             var count = ((JObject)account.Value["inventory"]!).Count;
             foreach (var item in ((JObject)_package["itemDefinitions"]!).Properties())
                 Definitions.Add($"{item.Name}：{item.Value["category"]}");
-            Summary = $"{Path.GetFileName(dialog.FileName)}\n文件 UID：{account.Name} · 库存 {count} 项 · 字典补充 {Definitions.Count} 项";
-            if (account.Value["deltas"] is JArray { Count: > 0 } deltas) Summary += $"\n包含 {deltas.Count} 条开发测试增量，导入前需要确认。";
+            Summary = $"{Path.GetFileName(dialog.FileName)}\nDocument UID: {account.Name} · Inventory {count} items · Dictionary supplement {Definitions.Count} items";
+            if (account.Value["deltas"] is JArray { Count: > 0 } deltas) Summary += $"\n contains {deltas.Count} development test increments, which need to be confirmed before importing.";
             if (_package["note"]?.Type == JTokenType.String) Summary += "\n" + (string?)_package["note"];
             HasPackage = true;
         }
-        catch (Exception ex) { Summary = "文件未载入。"; Message = AccountRecordsErrorMessages.Describe(ex); }
+        catch (Exception ex) { Summary = "File not loaded."; Message = AccountRecordsErrorMessages.Describe(ex); }
         finally { IsBusy = false; }
     }
 
-    /// <summary>用户确认后导入，保留错误供库存红灯处理。</summary>
+    /// <summary>Import after user confirmation, and keep errors for inventory red light processing. </summary>
     [RelayCommand]
     private async Task Import()
     {
@@ -111,25 +111,25 @@ public partial class AccountRecordsImportViewModel : ObservableObject
         try
         {
             var hasDeltas = ((JObject)_package["accounts"]!).Properties().Any(account => account.Value["deltas"] is JArray { Count: > 0 });
-            if (hasDeltas && await ThemedMessageBox.ShowAsync("此文件包含库存增量测试数据，仅供开发调试与报错验证，不代表正式开放。是否继续导入？",
-                "开发测试操作", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+            if (hasDeltas && await ThemedMessageBox.ShowAsync("This file contains inventory incremental test data, which is only for development, debugging and error verification, and does not mean it is officially open. Do you want to continue importing?",
+                "Development test operations", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
             var uid = TargetUid.Trim();
-            if (!InventoryStore.IsValidUid(uid)) throw new ArgumentException("目标 UID 须为首位非零的 9～10 位数字。");
-            // 狛荷屋只显示账户目录中的 UID：目标不在目录中时先确认并建账户（在人工操作门禁外进行），取消则不导入。
+            if (!InventoryStore.IsValidUid(uid)) throw new ArgumentException("The target UID must be a non-zero first 9-10 digit number.");
+            // Kogaya only displays the UID in the account directory: if the target is not in the directory, first confirm and create the account (outside manual operation of the access control), and cancel it without importing.
             try
             {
                 if (!await _ensureAccountAsync(uid))
                 {
-                    Message = "已取消导入，没有创建账户。";
+                    Message = "The import has been canceled and no account has been created.";
                     return;
                 }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                Message = $"未能创建账户，没有导入：{AccountRecordsErrorMessages.Describe(ex)}";
+                Message = $"Failed to create account, no import: {AccountRecordsErrorMessages.Describe(ex)}";
                 return;
             }
-            // 导入按批次保存，异常不代表没有写入；关闭后必须刷新这次实际操作的目标。
+            // The import is saved in batches, and exceptions do not mean that there is no writing; the target of this actual operation must be refreshed after closing.
             ImportedUid = uid;
             var result = await AccountRecordsInteractionGate.Instance.ExecuteManualAsync(() => _store.ImportInventoryAsync(_package, uid, IncludeDefinitions, hasDeltas));
             AcceptedCount = result.Accepted.Count;
@@ -137,14 +137,14 @@ public partial class AccountRecordsImportViewModel : ObservableObject
             DuplicateCount = result.DuplicateCount;
             DuplicateErrorCount = result.DuplicateErrorCount;
             HasImportErrors = RejectedCount > 0 || DuplicateErrorCount > 0;
-            CompletionSummary = $"接受 {AcceptedCount} 项，忽略重复 {DuplicateCount} 项（已有异常 {DuplicateErrorCount} 项），新增异常 {RejectedCount} 项，分类提醒 {result.Warnings.Count} 项。";
+            CompletionSummary = $"Accept {AcceptedCount} items, ignore duplicate {DuplicateCount} items (there are already {DuplicateErrorCount} items with exceptions), add {RejectedCount} items with exceptions, and classify {result.Warnings.Count} items.";
             if (result.Warnings.Count > 0)
-                Message = $"分类提醒 {result.Warnings.Count} 项：已保留本地分类，数量独立处理。关闭窗口后可在库存中查看橘灯详情。\n{CompletionSummary}";
+                Message = $"Classification reminder {result.Warnings.Count} items: Local classification has been reserved, and the quantity is processed independently. After closing the window, you can view the details of the orange light in the inventory. \n{CompletionSummary}";
             closeAfterImport = !HasImportErrors && result.Warnings.Count == 0;
             HasPackage = false;
             _package = null;
         }
-        catch (Exception ex) { Message = $"导入未完成：{AccountRecordsErrorMessages.Describe(ex)}\n已经成功保存的批次会保留。"; }
+        catch (Exception ex) { Message = $"The import is not completed: {AccountRecordsErrorMessages.Describe(ex)}\nThe batches that have been successfully saved will be retained."; }
         finally { IsBusy = false; }
         if (closeAfterImport) CloseRequested?.Invoke();
     }

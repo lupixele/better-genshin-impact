@@ -15,75 +15,75 @@ using Microsoft.Win32;
 namespace BetterGenshinImpact.Service.ChildSession;
 
 /// <summary>
-/// 一条检查结论的严重程度。
+/// The severity of a check conclusion.
 /// </summary>
 public enum ChildSessionIssueSeverity
 {
-    /// <summary>会阻塞或明显影响桌面分身建立会话。</summary>
+    /// <summary> will block or significantly affect the establishment of sessions by desktop clones. </summary>
     Warning,
 
-    /// <summary>不阻塞启动，但会影响后续使用或让修复失效。</summary>
+    /// <summary>Does not block startup, but will affect subsequent use or render the repair ineffective. </summary>
     Notice,
 
-    /// <summary>未触发。仅用于「全部检查项」视图。</summary>
+    /// <summary>Not triggered. Only available in All Checks view. </summary>
     Normal
 }
 
 /// <summary>
-/// 桌面分身的 Windows 环境检查，由用户主动打开诊断面板后执行。
+/// The Windows environment check of the desktop clone is performed by the user after actively opening the diagnostic panel.
 ///
-/// 桌面分身完全依赖 Windows 自身的 RDP / Child Session 能力（WTSEnableChildSessions +
-/// RDP ActiveX 的 ConnectToChildSession），BetterGI 只是唤起这个功能。
-/// 当系统缺少前置条件时，RDP ActiveX 只会回报「发生内部错误」以及一个无法定位的断开原因，
-/// 用户和日志都无法判断真实原因，因此在用户请求诊断时收集可读的环境结论。
+/// The desktop clone completely relies on Windows' own RDP / Child Session capabilities (WTSEnableChildSessions +
+/// RDP ActiveX's ConnectToChildSession), BetterGI just evokes this functionality.
+/// When the system lacks preconditions, RDP ActiveX will only report "an internal error occurred" and an unlocatable disconnect reason.
+/// Neither the user nor the logs can determine the true cause, so readable environmental conclusions are collected when the user requests diagnostics.
 ///
-/// 除了「能不能建立会话」之外，还覆盖 RDP 破解工具（RDP Wrapper / SuperRDP 等）留下的痕迹：
-/// 它们会把 TermService 的 ServiceDll 换成自己的 DLL，卸载不干净时会让桌面分身一直失败；
-/// 而且只修 DLL、不清开机任务的话，用户重启后又会坏回去。
+/// In addition to "whether the session can be established", it also covers the traces left by RDP cracking tools (RDP Wrapper / SuperRDP, etc.):
+/// They will replace the ServiceDll of TermService with their own DLL. If the uninstallation is not clean, the desktop clone will continue to fail;
+/// Moreover, if you only repair the DLL and do not understand the boot tasks, the system will be broken again after the user restarts.
 /// </summary>
 internal static class ChildSessionEnvironmentCheck
 {
     /// <summary>
-    /// Windows Hello 无密码登录相关配置所在路径，仅用于展示原始值。
-    /// DevicePasswordLessBuildVersion 的取值未见于微软官方文档，不能仅凭其为 2
-    /// 就认定密码凭据不可用；已有 Windows 22H2 环境在该值为 2 时仍可正常使用分身。
+    /// The path to the configuration related to Windows Hello passwordless login is only used to display the original value.
+    /// The value of DevicePasswordLessBuildVersion is not found in Microsoft’s official documentation and cannot be determined just by being 2
+    /// It is assumed that the password credentials are not available; existing Windows 22H2 environments will still be able to use the clone normally when the value is 2.
     /// </summary>
     internal const string PasswordLessRegistryPath =
         @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\PasswordLess\Device";
 
     /// <summary>
-    /// 远程桌面主机的本机设置所在路径。
+    /// The path to the remote desktop host's native settings.
     /// </summary>
     internal const string TerminalServerRegistryPath =
         @"SYSTEM\CurrentControlSet\Control\Terminal Server";
 
     /// <summary>
-    /// 远程桌面开关的组策略路径。该键存在时会覆盖本机设置。
+    /// Group Policy path for Remote Desktop switch. This key overrides native settings when present.
     /// </summary>
     internal const string TerminalServerPolicyRegistryPath =
         @"SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services";
 
     /// <summary>
-    /// TermService 服务键本身（不是 Parameters 子键）。
+    /// The TermService service key itself (not the Parameters subkey).
     /// </summary>
     internal const string TermServiceKeyPath = @"SYSTEM\CurrentControlSet\Services\TermService";
 
     /// <summary>
-    /// TermService 的 Parameters 子键，ServiceDll 就写在这里。
+    /// The Parameters subkey of TermService, ServiceDll is written here.
     /// </summary>
     internal const string TermServiceParametersRegistryPath =
         @"SYSTEM\CurrentControlSet\Services\TermService\Parameters";
 
     /// <summary>
-    /// 破解工具的特征关键词（任务名、任务内容、自启项命令行）。
+    /// Characteristic keywords of the cracking tool (task name, task content, self-start command line).
     ///
-    /// 只认「RDP Wrapper Autoupdate」一个名字是不够的：换名版本、SuperRDP、EndpWrap 都存在。
+    /// Just recognizing the name "RDP Wrapper Autoupdate" is not enough: renamed versions, SuperRDP, and EndpWrap all exist.
     ///
-    /// autoupdate.bat 看着通用，其实是 RDP Wrapper Autoupdate 的专用脚本名——它注册的
-    /// 任务就是 <c>cmd.exe /C "...\autoupdate.bat" -log</c>，而改名后的任务名不再含
-    /// rdp 字样，只剩内容里的这个文件名可认。检索这个文件名只会命中 RDP 破解相关项目，
-    /// 没见过别的软件用它建自动更新任务。即使真有误判，代价也只是别人的更新任务被删，
-    /// 程序本身打开时仍会主动更新，不影响使用。
+    /// autoupdate.bat looks generic, but is actually the special script name of RDP Wrapper Autoupdate - it is registered
+    /// The task is <c>cmd.exe /C "...\autoupdate.bat" -log</c>, and the renamed task name no longer contains
+    /// rdp, only the file name in the content can be recognized. Retrieving this filename will only hit RDP crack related projects.
+    /// I have never seen other software use it to create automatic update tasks. Even if there is a misjudgment, the price will only be that other people's update tasks will be deleted.
+    /// The program itself will still actively update when it is opened, which does not affect use.
     /// </summary>
     private static readonly string[] ToolKeywords =
     [
@@ -105,7 +105,7 @@ internal static class ChildSessionEnvironmentCheck
     ];
 
     /// <summary>
-    /// 直接改过 termsrv.dll 的工具会留下的备份文件。
+    /// Tools that directly modify termsrv.dll will leave a backup file.
     /// </summary>
     private static readonly string[] TermsrvBackupNames =
     [
@@ -117,31 +117,31 @@ internal static class ChildSessionEnvironmentCheck
         "termsrv.dll.old"
     ];
 
-    /// <summary>诊断相关日志统一用这个类别，便于在日志里筛出来。</summary>
+    /// <summary>Diagnosis-related logs use this category to facilitate filtering out the logs. </summary>
     private static readonly ILogger Logger = ChildSessionDiagnosticsLog.Instance;
 
-    /// <summary>ServiceDll 值本身的状态。</summary>
-    /// <param name="Exists">值是否存在。</param>
-    /// <param name="Kind">值类型。</param>
-    /// <param name="Value">原始字符串值（REG_SZ / REG_EXPAND_SZ 才有）。</param>
-    /// <param name="Unreadable">读取本身失败（权限 / I/O），无法判断值是否存在。</param>
+    /// <summary>The status of the ServiceDll value itself. </summary>
+    /// Whether the <param name="Exists"> value exists. </param>
+    /// <param name="Kind">Value type. </param>
+    /// <param name="Value">Original string value (only available for REG_SZ / REG_EXPAND_SZ). </param>
+    /// <param name="Unreadable">The read itself failed (Permissions/I/O), unable to determine whether the value exists. </param>
     internal readonly record struct ServiceDllEntry(
         bool Exists,
         RegistryValueKind Kind,
         string? Value,
         bool Unreadable = false);
 
-    /// <summary>TermService 服务键里与系统默认不符的字段。</summary>
+    /// <summary>TermService The fields in the service key are inconsistent with the system default. </summary>
     internal sealed record ServiceKeyDeviation(string Field, string Current, string Expect);
 
-    /// <summary>一处 RDP 破解工具的持久化项。</summary>
-    /// <param name="Kind">「task」或「run」。</param>
-    /// <param name="Target">显示用：任务全路径，或「注册表位置 → 值名」。</param>
-    /// <param name="Reason">命中的原因，给用户看。</param>
-    /// <param name="TaskPath">计划任务的全路径（Kind=task）。</param>
-    /// <param name="RegistryRoot">注册表根：HKCU / HKU / HKLM（Kind=run）。</param>
-    /// <param name="RegistryPath">注册表子键路径（Kind=run；HKU 时含 SID）。</param>
-    /// <param name="ValueName">值名（Kind=run）。</param>
+    /// <summary>A persistence item for an RDP cracking tool. </summary>
+    /// <param name="Kind"> "task" or "run". </param>
+    /// <param name="Target">Display: full path of the task, or "registry location → value name". </param>
+    /// The reason for the <param name="Reason"> hit is shown to the user. </param>
+    /// <param name="TaskPath">The full path of the scheduled task (Kind=task). </param>
+    /// <param name="RegistryRoot">Registry root: HKCU/HKU/HKLM (Kind=run). </param>
+    /// <param name="RegistryPath">Registry subkey path (Kind=run; HKU includes SID). </param>
+    /// <param name="ValueName">Value name (Kind=run). </param>
     internal sealed record ToolPersistenceHit(
         string Kind,
         string Target,
@@ -151,24 +151,24 @@ internal static class ChildSessionEnvironmentCheck
         string RegistryPath = "",
         string ValueName = "");
 
-    /// <summary>termsrv.dll 的完整性状态。</summary>
-    /// <param name="Exists">文件是否存在。</param>
-    /// <param name="Intact">是否与系统组件库一致。仅在 <paramref name="Verified"/> 为 true 时有意义。</param>
-    /// <param name="Verified">是否成功完成校验。</param>
-    /// <param name="Backups">同目录下疑似备份文件名。</param>
+    /// <summary>Integrity status of termsrv.dll. </summary>
+    /// <param name="Exists">Does the file exist? </param>
+    /// <param name="Intact">Is it consistent with the system component library? Only meaningful if <paramref name="Verified"/> is true. </param>
+    /// <param name="Verified"> Whether the verification was successfully completed. </param>
+    /// <param name="Backups">Suspected backup file name in the same directory. </param>
     internal sealed record TermsrvFileState(
         bool Exists,
         bool Intact,
         bool Verified,
         IReadOnlyList<string> Backups);
 
-    /// <summary>一条环境检查结论。</summary>
-    /// <param name="Id">稳定的标识，修复动作按它分发。</param>
-    /// <param name="Title">标题。</param>
-    /// <param name="Summary">一句话结论，直接显示在列表里。</param>
-    /// <param name="Detail">展开后的完整说明与手动处理步骤。</param>
-    /// <param name="Severity">严重程度。</param>
-    /// <param name="CanAutoFix">是否提供一键修复。</param>
+    /// <summary>An environmental inspection conclusion. </summary>
+    /// <param name="Id">A stable identifier upon which repair actions are distributed. </param>
+    /// <param name="Title">Title. </param>
+    /// <param name="Summary">A one-sentence conclusion is displayed directly in the list. </param>
+    /// <param name="Detail">Full instructions and manual steps after expansion. </param>
+    /// <param name="Severity">Severity. </param>
+    /// <param name="CanAutoFix">Whether one-click repair is provided. </param>
     internal sealed record Issue(
         string Id,
         string Title,
@@ -178,8 +178,8 @@ internal static class ChildSessionEnvironmentCheck
         bool CanAutoFix);
 
     /// <summary>
-    /// 收集当前系统需要处理的结论（只包含 Warning / Notice）。
-    /// 读取失败（键或值不存在、无权限）时跳过该项，不抛异常。
+    /// Collect conclusions that the current system needs to process (only Warning/Notice).
+    /// If the read fails (the key or value does not exist, or there is no permission), this item will be skipped and no exception will be thrown.
     /// </summary>
     internal static IReadOnlyList<Issue> Collect()
     {
@@ -196,8 +196,8 @@ internal static class ChildSessionEnvironmentCheck
     }
 
     /// <summary>
-    /// 收集全部检查项：已触发的原样返回，未触发的补一条 <see cref="ChildSessionIssueSeverity.Normal"/>，
-    /// 并附上刚刚读到的实际值，便于区分「这里没问题」和「这里没检查」。
+    /// Collect all check items: those that have been triggered are returned as they are, and those that have not been triggered are filled with <see cref="ChildSessionIssueSeverity.Normal"/>.
+    /// Attached is the actual value just read to facilitate the distinction between "no problem here" and "no check here".
     /// </summary>
     internal static IReadOnlyList<Issue> CollectAll()
     {
@@ -215,7 +215,7 @@ internal static class ChildSessionEnvironmentCheck
             all.Add(new Issue(
                 spec.Id,
                 spec.Title,
-                $"未触发 · {spec.NormalSummary()}",
+                $"Not triggered · {spec.NormalSummary()}",
                 spec.NormalDetail(),
                 ChildSessionIssueSeverity.Normal,
                 CanAutoFix: false));
@@ -225,7 +225,7 @@ internal static class ChildSessionEnvironmentCheck
     }
 
     /// <summary>
-    /// 把结论格式化成可直接展示给用户的文本。
+    /// Format the conclusion into text that can be displayed directly to the user.
     /// </summary>
     internal static string BuildSummary(IReadOnlyList<Issue> issues)
     {
@@ -250,8 +250,8 @@ internal static class ChildSessionEnvironmentCheck
     }
 
     /// <summary>
-    /// 检查项清单：标题、默认严重度，以及未触发时展示的当前值。
-    /// 修复动作按 Id 分发，所以 Id 一旦发布就不应再改。
+    /// Checklist: title, default severity, and current value displayed if not triggered.
+    /// Repair actions are distributed by Id, so the Id should not be changed once published.
     /// </summary>
     private static IReadOnlyList<IssueSpec> BuildSpecs()
     {
@@ -259,75 +259,75 @@ internal static class ChildSessionEnvironmentCheck
         [
             new IssueSpec(
                 "child-session-api-missing",
-                "系统版本过低",
-                () => "系统提供 Child Session 接口",
-                () => "检查项：wtsapi32 是否导出 WTSEnableChildSessions（Windows 10 1803 起提供）。"),
+                "System version is too low",
+                () => "The system provides the Child Session interface",
+                () => "Check: Whether wtsapi32 exports WTSEnableChildSessions (available since Windows 10 1803)."),
             new IssueSpec(
                 "termservice-disabled",
-                "远程桌面服务已被禁用",
-                () => $"启动类型：{QueryTermService().StartType}",
-                () => "检查项：TermService 的启动类型是否为「禁用」。"),
+                "Remote Desktop Services has been disabled",
+                () => $"Startup type: {QueryTermService().StartType}",
+                () => "Check item: Whether the startup type of TermService is 'Disabled'."),
             new IssueSpec(
                 "termservice-stopped",
-                "远程桌面服务未运行",
-                () => $"运行状态：{QueryTermService().State}",
-                () => "检查项：TermService 是否处于运行状态。"),
+                "Remote Desktop Services is not running",
+                () => $"Running status: {QueryTermService().State}",
+                () => "Check item: Whether TermService is running."),
             new IssueSpec(
                 "rdp-disabled",
-                "远程桌面主机已关闭",
+                "Remote desktop host is down",
                 () => $"fDenyTSConnections：{DescribeRdpDenyValue()}",
-                () => "检查项：注册表 fDenyTSConnections 是否为 1（关闭远程桌面）。"),
+                () => "Check item: Whether the registry fDenyTSConnections is 1 (turn off remote desktop)."),
             new IssueSpec(
                 "hello-only",
-                "Windows Hello 登录配置",
-                () => $"DevicePasswordLessBuildVersion：{DescribePasswordLessValue()}（仅供参考）",
-                () => "仅展示 DevicePasswordLessBuildVersion 的原始值，不能据此判断桌面分身是否可用。"
-                      + "值为 2 的环境也可能正常连接，无需因此修改设置。"
-                      + "若实际遇到密码登录失败，可到「设置 → 帐户 → 登录选项」核实 Windows Hello 登录设置。"),
+                "Windows Hello login configuration",
+                () => $"DevicePasswordLessBuildVersion: {DescribePasswordLessValue()} (for reference only)",
+                () => "Only the original value of DevicePasswordLessBuildVersion is displayed and cannot be used to determine whether the desktop clone is available."
+                      + "Environments with a value of 2 may also connect normally without modifying the settings."
+                      + "If you actually encounter password login failure, you can go to 'Settings → Account → Login Options' to verify the Windows Hello login settings."),
             new IssueSpec(
                 "rdp-wrapper",
-                "远程桌面服务被第三方补丁接管",
+                "Remote Desktop Services was taken over by a third-party patch",
                 () => $"ServiceDll：{Path.GetFileName(ReadServiceDll() ?? string.Empty)}",
-                () => $"检查项：ServiceDll 是否指向原生 termsrv.dll（当前：{ReadServiceDll() ?? "读取失败"}）。"),
+                () => $"Check item: Whether ServiceDll points to native termsrv.dll (currently:{ReadServiceDll() ?? "Read failed"}）。"),
             new IssueSpec(
                 "termservice-dll-type",
-                "ServiceDll 的值已损坏",
-                () => $"值类型：{DescribeServiceDllKind()}",
-                () => "检查项：ServiceDll 是否存在，且类型为 REG_EXPAND_SZ。"),
+                "The value of ServiceDll is corrupted",
+                () => $"Value type: {DescribeServiceDllKind()}",
+                () => "Check item: Whether ServiceDll exists and the type is REG_EXPAND_SZ."),
             new IssueSpec(
                 "termservice-key-broken",
-                "服务注册表项被整体覆盖",
-                () => $"异常字段：{DescribeServiceKeyDeviationCount()}",
+                "The service registry key is completely overwritten",
+                () => $"Exception field: {DescribeServiceKeyDeviationCount()}",
                 () => "检查项：ImagePath / ObjectName / 依赖服务是否与系统默认一致。"),
             new IssueSpec(
                 "rdp-tool-persistence",
-                "存在破解工具的开机自启项",
+                "There is a startup item for cracking tools",
                 () => DescribeToolPersistenceSummary(),
-                () => "检查项：计划任务与 Run 自启项中是否留有 RDP 破解工具"
-                      + "（计划任务需要管理员权限才能读取）。"),
+                () => "Check items: Whether there are RDP cracking tools in the scheduled tasks and Run startup items"
+                      + "(Scheduled tasks require administrator rights to read)."),
             new IssueSpec(
                 "termsrv-dll-tampered",
-                "termsrv.dll 与系统组件库不一致",
+                "termsrv.dll is inconsistent with the system component library",
                 () => DescribeTermsrvState(GetTermsrvState()),
                 () => "检查项：termsrv.dll 与系统组件库是否一致（sfc /verifyfile）。")
         ];
     }
 
-    /// <summary>检查项声明。</summary>
-    /// <param name="Id">稳定标识。</param>
-    /// <param name="Title">标题。</param>
-    /// <param name="NormalSummary">未触发时的一句话实际值。</param>
-    /// <param name="NormalDetail">未触发时展示的检查内容说明。</param>
+    /// <summary>Check item statement. </summary>
+    /// <param name="Id">Stable logo. </param>
+    /// <param name="Title">Title. </param>
+    /// <param name="NormalSummary">The actual value of a sentence when it is not triggered. </param>
+    /// <param name="NormalDetail">Explanation of the inspection content displayed when it is not triggered. </param>
     private sealed record IssueSpec(
         string Id,
         string Title,
         Func<string> NormalSummary,
         Func<string> NormalDetail);
 
-    // ---------------- 各项检查 ----------------
+    // ---------------- Various inspections ----------------
 
     /// <summary>
-    /// 检查 Child Session API 是否存在。Windows 10 1803 之前没有这个导出。
+    /// Check if the Child Session API exists. This export was not available before Windows 10 1803.
     /// </summary>
     private static void CollectChildSessionApiIssue(List<Issue> issues)
     {
@@ -339,25 +339,25 @@ internal static class ChildSessionEnvironmentCheck
         {
             issues.Add(new Issue(
                 "child-session-api-missing",
-                "系统版本过低",
-                "当前系统不支持 Child Session，桌面分身无法使用。",
-                "桌面分身依赖 Windows 10 1803 起提供的 Child Session 接口"
-                + "（wtsapi32 的 WTSEnableChildSessions）。更早的系统没有这个导出，无法通过任何设置启用。"
+                "System version is too low",
+                "The current system does not support Child Session, and desktop clones cannot be used.",
+                "Desktop clones rely on the Child Session interface provided by Windows 10 1803 onwards"
+                + "(WTSEnableChildSessions for wtsapi32). Older systems do not have this export and cannot be enabled through any settings."
                 + Environment.NewLine + Environment.NewLine
-                + "处理：升级到 Windows 10 1803 或更新版本。",
+                + "Resolution: Upgrade to Windows 10 1803 or newer.",
                 ChildSessionIssueSeverity.Warning,
                 CanAutoFix: false));
         }
         catch (Exception exception) when (exception is System.ComponentModel.Win32Exception
                                               or InvalidOperationException)
         {
-            // 其他失败交给后续连接流程报错，不在这里拦死。
-            Logger.LogWarning(exception, "检查 Child Session API 时出现异常。");
+            // Other failures will be reported in the subsequent connection process and will not be stopped here.
+            Logger.LogWarning(exception, "Exception while checking Child Session API.");
         }
     }
 
     /// <summary>
-    /// 检查 TermService 是否在运行、启动类型是否被禁用。
+    /// Check whether TermService is running and whether the startup type is disabled.
     /// </summary>
     private static void CollectTermServiceIssue(List<Issue> issues)
     {
@@ -367,12 +367,12 @@ internal static class ChildSessionEnvironmentCheck
         {
             issues.Add(new Issue(
                 "termservice-disabled",
-                "远程桌面服务已被禁用",
-                "TermService 的启动类型是「禁用」，分身无法建立会话。",
-                "远程桌面服务（TermService）被设为「禁用」后，系统不会启动它，"
-                + "RDP 监听器也就不存在，桌面分身必然连接失败。"
+                "Remote Desktop Services has been disabled",
+                "The startup type of TermService is 'disabled' and the clone cannot establish a session.",
+                "After the Remote Desktop Service (TermService) is set to 'Disabled', the system will not start it."
+                + "The RDP listener does not exist, and the desktop clone must fail to connect."
                 + Environment.NewLine + Environment.NewLine
-                + "处理：把启动类型改回「手动」并启动服务。诊断面板可以直接修复。",
+                + "Solution: Change the startup type back to 'Manual' and start the service. The diagnostic panel can be repaired directly.",
                 ChildSessionIssueSeverity.Warning,
                 CanAutoFix: true));
             return;
@@ -382,19 +382,19 @@ internal static class ChildSessionEnvironmentCheck
         {
             issues.Add(new Issue(
                 "termservice-stopped",
-                "远程桌面服务未运行",
-                "TermService 处于停止状态，分身无法建立会话。",
-                "远程桌面服务（TermService）当前没有运行。它通常是按需启动的，"
-                + "但如果启动失败，桌面分身就无法建立会话。"
+                "Remote Desktop Services is not running",
+                "TermService is in stopped state and the clone cannot establish a session.",
+                "Remote Desktop Service (TermService) is not currently running. It is usually started on demand,"
+                + "But if the startup fails, the desktop clone cannot establish a session."
                 + Environment.NewLine + Environment.NewLine
-                + "处理：启动服务；若启动后立刻又停下，检查系统日志中 TermService 的错误。",
+                + "Treatment: Start the service; if it stops immediately after starting, check the TermService error in the system log.",
                 ChildSessionIssueSeverity.Warning,
                 CanAutoFix: true));
         }
     }
 
     /// <summary>
-    /// 检查远程桌面主机是否被关闭。组策略中的值会覆盖本机设置，因此优先读取组策略。
+    /// Check whether the remote desktop host is shut down. Values ​​in Group Policy override local settings, so Group Policy is read first.
     /// </summary>
     private static void CollectRdpHostIssue(List<Issue> issues)
     {
@@ -413,28 +413,28 @@ internal static class ChildSessionEnvironmentCheck
 
         var byPolicy = policyValue is not null;
         var detail = byPolicy
-            ? "注册表 fDenyTSConnections = 1，且来自组策略。本机 RDP 监听器不会启动，桌面分身可能无法建立会话。"
+            ? "Registry fDenyTSConnections = 1 and from Group Policy. The native RDP listener will not start and the desktop clone may not be able to establish a session."
               + Environment.NewLine + Environment.NewLine
-              + "处理：该值由组策略下发，修改本机注册表会被覆盖。请在 gpedit.msc 的"
-              + "「计算机配置 - 管理模板 - Windows 组件 - 远程桌面服务 - 远程桌面会话主机 - 连接」中"
-              + "启用「允许用户通过使用远程桌面服务进行远程连接」，或联系域管理员。"
-            : "注册表 fDenyTSConnections = 1，本机 RDP 监听器不会启动，桌面分身可能无法建立会话。"
+              + "Processing: This value is issued by Group Policy and will be overwritten if you modify the local registry. Please check the gpedit.msc"
+              + "'Computer Configuration - Administrative Templates - Windows Components - Remote Desktop Services - Remote Desktop Session Host - Connections'"
+              + "Enable 'Allow users to connect remotely by using Remote Desktop Services' or contact your domain administrator."
+            : "With registry fDenyTSConnections = 1, the native RDP listener will not start and the desktop clone may not be able to establish a session."
               + Environment.NewLine + Environment.NewLine
-              + "处理：诊断面板可以直接修复（改回 0 并重启远程桌面服务）。";
+              + "Solution: The diagnostic panel can be directly repaired (change back to 0 and restart Remote Desktop Services).";
 
         issues.Add(new Issue(
             "rdp-disabled",
-            "远程桌面主机已关闭",
-            $"注册表 fDenyTSConnections = 1（{(byPolicy ? "组策略" : "本机设置")}）。",
+            "Remote desktop host is down",
+            $"Registry fDenyTSConnections = 1({(byPolicy ? "group policy" : "Local settings")}）。",
             detail,
             ChildSessionIssueSeverity.Warning,
 
-            // 组策略下发时改本机值没有意义，不给修复按钮。
+            // It is meaningless to change the local value when group policy is delivered, and there is no repair button.
             CanAutoFix: !byPolicy));
     }
 
     /// <summary>
-    /// 检查 TermService 是否被第三方补丁劫持。
+    /// Check whether TermService is hijacked by third-party patches.
     /// </summary>
     private static void CollectRdpWrapperIssue(List<Issue> issues)
     {
@@ -446,38 +446,38 @@ internal static class ChildSessionEnvironmentCheck
 
         issues.Add(new Issue(
             "rdp-wrapper",
-            "远程桌面服务被第三方补丁接管",
-            $"ServiceDll 指向 {Path.GetFileName(serviceDll ?? string.Empty)}，不是系统原版。",
-            $"TermService 的 ServiceDll 当前是 {serviceDll}，不是系统的 termsrv.dll。"
+            "Remote Desktop Services was taken over by a third-party patch",
+            $"ServiceDll points to{Path.GetFileName(serviceDll ?? string.Empty)}, not the original version of the system.",
+            $"The ServiceDll of TermService is currently {serviceDll}, which is not the system’s termsrv.dll."
             + "这通常是 RDP Wrapper / SuperRDP 之类的多用户补丁留下的：它们替换了服务加载的模块，"
-            + "而桌面分身也依赖同一个服务，两者会互相干扰。"
+            + "The desktop clone also relies on the same service, and the two will interfere with each other."
             + Environment.NewLine + Environment.NewLine
-            + "处理：诊断面板可以还原原生模块并清理相关开机任务。"
-            + "注意还原后并发远程桌面（同一账户多会话）的能力会失效。",
+            + "Processing: The diagnostic panel can restore the native module and clean up related startup tasks."
+            + "Note that the ability to concurrently access remote desktops (multiple sessions with the same account) will be disabled after restoration.",
             ChildSessionIssueSeverity.Warning,
             CanAutoFix: true));
     }
 
     /// <summary>
-    /// ServiceDll 本身写坏了：值缺失，或类型不是 REG_EXPAND_SZ。
+    /// ServiceDll itself is broken: the value is missing, or the type is not REG_EXPAND_SZ.
     /// </summary>
     private static void CollectServiceDllTypeIssue(List<Issue> issues)
     {
         var entry = GetServiceDllEntry();
 
-        // 读不到就别下结论：既不能说「值缺失」，也不该给一个同样读不到注册表的修复按钮。
+        // Don't draw conclusions if you can't read it: You can neither say "value is missing", nor should you give a repair button that also cannot read the registry.
         if (entry.Unreadable)
         {
             return;
         }
 
-        // 路径指向第三方 DLL 的情况交给 rdp-wrapper：那边修完同样是 REG_EXPAND_SZ。
+        // If the path points to a third-party DLL, leave it to rdp-wrapper: it will also be REG_EXPAND_SZ after repair there.
         if (entry.Exists && IsServiceDllHijacked(entry.Value))
         {
             return;
         }
 
-        // 空值同样是坏的：类型对、值却是空串时，服务照样不知道该加载哪个模块。
+        // Empty values ​​are also bad: when the type pair and value are empty strings, the service still doesn't know which module to load.
         var emptyValue = entry.Exists && string.IsNullOrWhiteSpace(entry.Value);
         if (entry.Exists && !emptyValue && entry.Kind == RegistryValueKind.ExpandString)
         {
@@ -485,30 +485,30 @@ internal static class ChildSessionEnvironmentCheck
         }
 
         var detail = !entry.Exists
-            ? "TermService 的 Parameters 子键里没有 ServiceDll 值，服务不知道该加载哪个模块。"
+            ? "There is no ServiceDll value in the Parameters subkey of TermService, and the service does not know which module to load."
             : emptyValue
-                ? "ServiceDll 的值是空字符串。类型虽然是 REG_EXPAND_SZ，但服务加载模块时拿到的是空路径，"
-                  + "表现同样是「服务起不来」。"
-                : $"ServiceDll 的值是 {entry.Value}，但类型为 {entry.Kind}。"
-                  + "写成 REG_SZ 时 %SystemRoot% 不会被展开，服务加载模块时会拿到字面量路径并失败，"
-                  + "表现出来只是「服务起不来」，而 DLL 名字看起来完全正常。";
+                ? "The value of ServiceDll is the empty string. Although the type is REG_EXPAND_SZ, the service gets an empty path when loading the module."
+                  + "The performance is also 'unable to serve'."
+                : $"The value of ServiceDll is {entry.Value} but the type is {entry.Kind}."
+                  + "When written as REG_SZ, %SystemRoot% will not be expanded. When the service loads the module, it will get the literal path and fail."
+                  + "The only manifestation is that 'the service cannot be started', and the DLL name looks completely normal.";
 
         issues.Add(new Issue(
             "termservice-dll-type",
-            "ServiceDll 的值已损坏",
+            "The value of ServiceDll is corrupted",
             !entry.Exists
-                ? "ServiceDll 值缺失。"
+                ? "ServiceDll value is missing."
                 : emptyValue
-                    ? "ServiceDll 的值是空字符串。"
-                    : $"ServiceDll 的类型是 {entry.Kind}，应为 REG_EXPAND_SZ。",
+                    ? "The value of ServiceDll is the empty string."
+                    : $"ServiceDll is of type {entry.Kind} and should be REG_EXPAND_SZ.",
             detail + Environment.NewLine + Environment.NewLine
-                     + "处理：诊断面板可以写回原生路径与正确类型，然后重启服务。",
+                     + "Solution: The diagnostic panel can write back the native path and correct type, and then restart the service.",
             ChildSessionIssueSeverity.Warning,
             CanAutoFix: true));
     }
 
     /// <summary>
-    /// TermService 服务键被整键覆盖：可执行映像、运行身份或依赖服务不对。
+    /// TermService service key overwritten by whole key: wrong executable image, run-as or dependent service.
     /// </summary>
     private static void CollectServiceKeyIssue(List<Issue> issues)
     {
@@ -526,24 +526,24 @@ internal static class ChildSessionEnvironmentCheck
                 builder.AppendLine();
             }
 
-            builder.Append($"· {deviation.Field}：{deviation.Current}（应为 {deviation.Expect}）");
+            builder.Append($"· {deviation.Field}: {deviation.Current} (should be {deviation.Expect})");
         }
 
         issues.Add(new Issue(
             "termservice-key-broken",
-            "服务注册表项被整体覆盖",
-            $"{deviations.Count} 个字段与系统默认不一致。",
-            "TermService 的服务键被整体覆盖后，服务可能连可执行映像都找不到。"
-            + "这类覆盖常见于用 .reg 文件批量还原的脚本。"
+            "The service registry key is completely overwritten",
+            $"{deviations.Count} fields are inconsistent with the system default.",
+            "After the service key of TermService is completely overwritten, the service may not even be able to find the executable image."
+            + "This type of override is common in scripts that use .reg files to perform bulk restores."
             + Environment.NewLine + Environment.NewLine + builder
             + Environment.NewLine + Environment.NewLine
-            + "处理：诊断面板可以恢复默认值（依赖只追加，不会删掉本机已有的依赖）。",
+            + "Processing: The diagnostic panel can restore the default value (dependencies are only added, existing dependencies on the machine will not be deleted).",
             ChildSessionIssueSeverity.Warning,
             CanAutoFix: true));
     }
 
     /// <summary>
-    /// 发现 RDP 破解工具留下的持久化项（开机任务 / 自启项）。
+    /// Discovered the persistent items (boot tasks/self-starting items) left by the RDP cracking tool.
     /// </summary>
     private static void CollectToolPersistenceIssue(List<Issue> issues)
     {
@@ -561,57 +561,57 @@ internal static class ChildSessionEnvironmentCheck
 
         issues.Add(new Issue(
             "rdp-tool-persistence",
-            "存在破解工具的开机自启项",
+            "There is a startup item for cracking tools",
             DescribeHitCount(hits.Count),
-            "这些任务会在开机时把补丁写回系统。只还原 ServiceDll 而不清理它们，"
-            + "用户重启后问题会再次出现，看起来就像「修了没用」。"
+            "These tasks will write the patch back to the system on boot. Only restore ServiceDll without cleaning them,"
+            + "The problem will reappear after the user restarts, and it will look like 'the fix didn't work.'"
             + Environment.NewLine + Environment.NewLine + builder
-            + Environment.NewLine + "处理：诊断面板可以导出备份后删除这些项。",
+            + Environment.NewLine + "Workaround: The diagnostic panel can delete these items after exporting the backup.",
             ChildSessionIssueSeverity.Notice,
             CanAutoFix: true));
     }
 
     /// <summary>
-    /// termsrv.dll 被直接打过补丁，或文件干脆不存在。
+    /// termsrv.dll has been directly patched, or the file simply does not exist.
     /// </summary>
     private static void CollectTermsrvIssue(List<Issue> issues)
     {
         var state = GetTermsrvState();
 
-        // 未验证（没提权、sfc 跑不起来）时不下结论：宁可漏报，不可误报。
+        // Don’t draw conclusions when it’s not verified (no rights raised, sfc can’t run): it’s better to miss a negative than to give a false positive.
         if (state.Exists && (!state.Verified || state.Intact))
         {
             return;
         }
 
         var backups = state.Backups.Count == 0
-            ? "未发现备份文件"
+            ? "Backup file not found"
             : string.Join("、", state.Backups);
 
         issues.Add(new Issue(
             "termsrv-dll-tampered",
-            "termsrv.dll 与系统组件库不一致",
-            state.Exists ? "sfc 校验发现该文件被直接修改过。" : "termsrv.dll 不存在。",
-            "少数改版不走「替换 ServiceDll」那条路，而是直接给 termsrv.dll 打二进制补丁。"
-            + "这种情况下 ServiceDll 指向原生 DLL 也没用，因为原生 DLL 本身已经被改过。"
+            "termsrv.dll is inconsistent with the system component library",
+            state.Exists ? "The sfc check found that the file was directly modified." : "termsrv.dll does not exist.",
+            "A few revisions do not take the path of 'replacing ServiceDll', but directly apply binary patches to termsrv.dll."
+            + "In this case, it is useless to point ServiceDll to the native DLL, because the native DLL itself has been modified."
             + Environment.NewLine + Environment.NewLine
-            + $"疑似备份文件：{backups}"
+            + $"Suspected backup file: {backups}"
             + Environment.NewLine + Environment.NewLine
-            + "判定方式：用 sfc 与该文件的系统组件库副本比对（termsrv.dll 只有目录签名，"
-            + "数字签名校验在这里不可靠）。"
+            + "Determination method: Use sfc to compare with the system component library copy of the file (termsrv.dll only has a directory signature,"
+            + "Digital signature verification is not reliable here)."
             + Environment.NewLine
-            + "处理：点「修复」即可——它先用工具留下的备份还原（还原后复核，不通过自动回滚），"
-            + "还原不出来时自己继续处理，不需要你干预。"
+            + "Processing: Just click 'Repair' - it first uses the backup left by the tool to restore (review after restoration, without automatic rollback),"
+            + "If it cannot be restored, it will continue to be processed by itself without your intervention."
             + "如果要手动修，以管理员身份运行 sfc /scannow（通常 5~15 分钟），"
-            + "完成后重新检测；提示需要重启的话，重启后再检测一次。",
+            + "Retest after completion; if prompted to restart, test again after restarting.",
             ChildSessionIssueSeverity.Warning,
             CanAutoFix: true));
     }
 
-    // ---------------- 注册表与系统状态读取 ----------------
+    // ---------------- Registry and system status reading ----------------
 
     /// <summary>
-    /// 读 ServiceDll 值（含类型）。
+    /// Read ServiceDll value (including type).
     /// </summary>
     internal static ServiceDllEntry GetServiceDllEntry()
     {
@@ -643,15 +643,15 @@ internal static class ChildSessionEnvironmentCheck
                                               or UnauthorizedAccessException
                                               or IOException)
         {
-            // 读不到和「没有这个值」是两件事：前者不能报「值缺失」，
-            // 否则非管理员打开面板就会看到一条假问题和一个注定失败的修复。
+            // Unable to read and "no such value" are two different things: the former cannot report "missing value",
+            // Otherwise non-administrators opening the panel will see a fake issue and a doomed fix.
             return new ServiceDllEntry(
                 false, RegistryValueKind.Unknown, null, Unreadable: true);
         }
     }
 
     /// <summary>
-    /// 读 TermService 的 ServiceDll。读不到返回 null。
+    /// Read the ServiceDll of TermService. Returns null if not read.
     /// </summary>
     internal static string? ReadServiceDll() => ReadString(
         RegistryHive.LocalMachine,
@@ -659,19 +659,19 @@ internal static class ChildSessionEnvironmentCheck
         "ServiceDll");
 
     /// <summary>
-    /// 原生 termsrv.dll 的完整路径。
+    /// The full path to the native termsrv.dll.
     /// </summary>
     internal static string GetNativeServiceDllPath() => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.System),
         "termsrv.dll");
 
     /// <summary>
-    /// 判断 ServiceDll 是否被第三方 DLL 劫持。
+    /// Determine whether ServiceDll is hijacked by a third-party DLL.
     ///
-    /// 不能只匹配 rdpwrap.dll：实际补丁还有 superrdp.dll、RDPWrappers.dll 等，
-    /// 不同工具、不同版本用的名字都不一样。正确的判定是「不等于原生 termsrv.dll 就算异常」。
+    /// It cannot only match rdpwrap.dll: the actual patches also include superrdp.dll, RDPWrappers.dll, etc.
+    /// Different tools and different versions use different names. The correct judgment is "it is abnormal if it is not equal to the native termsrv.dll".
     /// </summary>
-    /// <param name="serviceDll">读到的 ServiceDll 值。</param>
+    /// <param name="serviceDll">The ServiceDll value read. </param>
     internal static bool IsServiceDllHijacked(string? serviceDll)
     {
         if (string.IsNullOrWhiteSpace(serviceDll))
@@ -691,17 +691,17 @@ internal static class ChildSessionEnvironmentCheck
                                               or NotSupportedException
                                               or PathTooLongException)
         {
-            // 路径畸形时按可疑处理，不静默放行。
+            // If the path is abnormal, it will be treated as suspicious and will not be released silently.
             return true;
         }
     }
 
     /// <summary>
-    /// 列出 TermService 服务键里与系统默认不符的字段。
+    /// List the fields in the TermService service key that do not match the system default.
     ///
-    /// 只查三类真正会让服务起不来的：可执行映像、运行身份、依赖服务。
-    /// FailureActions 一律不动：系统默认是存在且带重启动作的，
-    /// 早期的一些还原脚本把它删掉，反而让服务崩溃后不再自愈。
+    /// Only check three categories that will really prevent the service from starting: executable images, running identities, and dependent services.
+    /// FailureActions will never move: the system exists by default with restart action.
+    /// Some early restore scripts deleted it, causing the service to no longer heal itself after a crash.
     /// </summary>
     internal static IReadOnlyList<ServiceKeyDeviation> GetServiceKeyDeviations()
     {
@@ -713,18 +713,18 @@ internal static class ChildSessionEnvironmentCheck
             using var serviceKey = baseKey.OpenSubKey(TermServiceKeyPath);
             if (serviceKey is null)
             {
-                // 服务键整个不见了，这是更严重的问题，交给「服务未运行」那条结论。
+                // The service key is completely missing. This is a more serious problem. Leave it to the conclusion "Service is not running".
                 return deviations;
             }
 
             var imagePath = serviceKey.GetValue("ImagePath") as string;
             if (string.IsNullOrWhiteSpace(imagePath))
             {
-                // 缺值同样算坏：服务没有可执行映像，SCM 连启动都做不到，
-                // 而「跳过空值」会让整条检查显示正常。
+                // Missing values ​​are also bad: the service has no executable image, and SCM cannot even start it.
+                // And "Skip null values" will make the entire check display normally.
                 deviations.Add(new ServiceKeyDeviation(
                     "ImagePath",
-                    "（缺失）",
+                    "(missing)",
                     @"%SystemRoot%\System32\svchost.exe -k NetworkService"));
             }
             else if (!LooksLikeSvchostNetworkService(imagePath))
@@ -740,7 +740,7 @@ internal static class ChildSessionEnvironmentCheck
             {
                 deviations.Add(new ServiceKeyDeviation(
                     "ObjectName",
-                    "（缺失）",
+                    "(missing)",
                     @"NT AUTHORITY\NetworkService"));
             }
             else if (!IsNetworkServiceAccount(objectName))
@@ -753,20 +753,20 @@ internal static class ChildSessionEnvironmentCheck
 
             var dependencies = serviceKey.GetValue("DependOnService") as string[] ?? [];
 
-            // 依赖集按系统版本分野：Win10 全系列 TermService 只依赖 RPCSS，
-            // Win11 起才加上 StateRepository。不能拿「StateRepository 服务键存在」当版本代理——
-            // 那个键从 Win10 1507 就存在，会让健康的 Win10 一律被判异常，修复还会写进一条
-            // 系统出厂就没有的依赖（本类只加不删，写进去就再也回不去）。
+            // The dependency set is divided according to system version: the entire series of TermService in Win10 only relies on RPCSS.
+            // StateRepository was added only in Win11. You cannot use "StateRepository service key exists" as a version proxy——
+            // That key has existed since Win10 1507, and will cause healthy Win10 to be judged as abnormal, and a repair will be written.
+            // Dependencies that are not included in the system before leaving the factory (this category can only be added but not deleted, and once written in, it can never be returned).
             var expectsStateRepository = OsVersionHelper.IsWindows11_OrGreater;
             var expectedDependencies = expectsStateRepository ? "RPCSS,StateRepository" : "RPCSS";
 
             if (dependencies.Length == 0)
             {
-                // 值被整个删掉也算坏：SCM 不会替服务补回依赖，服务崩了就不再自愈。
-                // 「跳过空值」会让整条检查显示「异常字段：无」，还连修复按钮都不给。
+                // It is not bad if the value is deleted entirely: SCM will not replace the dependency of the service, and the service will no longer heal itself if it crashes.
+                // "Skip null values" will cause the entire check to display "Exception field: None" and not even a repair button.
                 deviations.Add(new ServiceKeyDeviation(
                     "DependOnService",
-                    "（缺失）",
+                    "(missing)",
                     expectedDependencies));
             }
             else if (!Contains(dependencies, "RPCSS")
@@ -782,14 +782,14 @@ internal static class ChildSessionEnvironmentCheck
                                               or UnauthorizedAccessException
                                               or IOException)
         {
-            Logger.LogWarning(exception, "读取 TermService 服务键失败。");
+            Logger.LogWarning(exception, "Failed to read TermService service key.");
         }
 
         return deviations;
     }
 
     /// <summary>
-    /// 查询 TermService 的运行状态与启动类型。查询失败返回 ("Unknown", "Unknown")。
+    /// Query the running status and startup type of TermService. The query fails and returns ("Unknown", "Unknown").
     /// </summary>
     internal static (string State, string StartType) QueryTermService()
     {
@@ -826,41 +826,41 @@ internal static class ChildSessionEnvironmentCheck
         }
     }
 
-    // ---------------- 持久化项扫描 ----------------
+    // ---------------- Persistence item scanning ----------------
 
     private static readonly object ScanGate = new();
     private static DateTime _taskScanAt = DateTime.MinValue;
     private static IReadOnlyList<ToolPersistenceHit> _taskScanCache = [];
 
-    /// <summary>当前缓存是不是深扫的结果（含 Microsoft 子树的任务内容）。</summary>
+    /// <summary>Whether the current cache is the result of deep scan (including the task content of Microsoft subtree). </summary>
     private static bool _taskScanDeep;
 
     /// <summary>
-    /// 这次扫描是否有目录被系统拒绝访问。
+    /// This scan checks whether any directories are denied access by the system.
     ///
-    /// 逐目录 try/catch 之后，某个子目录读不到只是跳过，命中列表看起来和「查过、确实没有」
-    /// 一模一样。留一个标记，让面板能说清这一趟没扫全。
+    /// After directory-by-directory try/catch, a certain subdirectory cannot be read and is just skipped. The hit list looks like "checked, indeed not found"
+    /// Exactly the same. Leave a mark so that the panel can tell that this trip did not scan everything.
     /// </summary>
     private static bool _taskScanIncomplete;
 
     /// <summary>
-    /// 一旦确认 termsrv.dll 被篡改，就把「深扫」黏住，直到深扫一次全清干净为止。
+    /// Once it is confirmed that termsrv.dll has been tampered with, stick to the "deep scan" until it is completely cleared by the deep scan.
     ///
-    /// 只按「当前是否被篡改」判断会有两个坑：修复时完整性缓存刚好过期，会降级成浅扫，
-    /// 漏掉系统子树里的任务；文件被还原之后条件不再成立，修复时没删掉的任务就再也
-    /// 报不出来，用户以为已经清干净了。
+    /// There are two pitfalls in judging whether it is currently tampered with: the integrity cache has just expired during repair and will be downgraded to a light scan.
+    /// Tasks in the system subtree are missed; the conditions are no longer true after the file is restored, and tasks that were not deleted during repair are no longer
+    /// If the report cannot be reported, the user thinks it has been cleared.
     /// </summary>
     private static bool _persistenceDeepScanSticky;
 
-    /// <summary>任务扫描结果缓存 30 秒：面板不能每次刷新都读几百个 XML。</summary>
+    /// <summary>Cache task scan results for 30 seconds: The panel cannot read hundreds of XML every time it is refreshed. </summary>
     private static readonly TimeSpan TaskScanTtl = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// 计划任务目录能不能读。
+    /// Can the scheduled task directory be read?
     ///
-    /// 非管理员时 <c>%SystemRoot%\System32\Tasks</c> 直接拒绝访问，扫描会静默返回空，
-    /// 面板上就成了「命中项：0」——看起来像查过了。这一项必须能把「没查」和「查了没有」
-    /// 区分开，只挑一个目录项试读，代价可以忽略。
+    /// When non-administrator, <c>%SystemRoot%\System32\Tasks</c> directly denies access, and the scan will silently return empty.
+    /// The panel becomes "Hit items: 0" - it looks like it has been checked. This item must be able to distinguish between "not checked" and "whether checked"
+    /// To distinguish between them, only select one directory item to try reading, and the cost can be ignored.
     /// </summary>
     internal static bool IsTaskScanReadable()
     {
@@ -883,10 +883,10 @@ internal static class ChildSessionEnvironmentCheck
     }
 
     /// <summary>
-    /// 上一次计划任务扫描有没有目录被系统拒绝访问。
+    /// Did the system deny access to any directories during the last scheduled task scan?
     ///
-    /// 标记跟着扫描结果一起缓存，所以要先取一次命中项（<see cref="GetToolPersistenceHits"/>）
-    /// 再读它，否则拿到的可能还是上一轮的状态。
+    /// The tag is cached together with the scan results, so the hit item (<see cref="GetToolPersistenceHits"/>) needs to be fetched first.
+    /// Read it again, otherwise you may still get the same status as the previous round.
     /// </summary>
     internal static bool IsTaskScanIncomplete()
     {
@@ -897,7 +897,7 @@ internal static class ChildSessionEnvironmentCheck
     }
 
     /// <summary>
-    /// 扫描 RDP 破解工具留下的持久化项。
+    /// Scan for persistence items left behind by RDP cracking tools.
     /// </summary>
     internal static IReadOnlyList<ToolPersistenceHit> GetToolPersistenceHits()
     {
@@ -908,20 +908,20 @@ internal static class ChildSessionEnvironmentCheck
     }
 
     /// <summary>
-    /// 是否需要连 Microsoft 子树里的任务一起读内容。
+    /// Do you need to read the content together with the tasks in the Microsoft subtree?
     ///
-    /// 判据是 termsrv.dll 被 sfc 判定为「与组件库不一致」：这类工具把补丁写回去的唯一
-    /// 手段就是开机任务，文件真被改过时才值得为它多读一千多个系统任务（面板每次打开
-    /// 都会跑一遍）。没被改过时深扫只是白等，而破解工具也不会无缘无故藏在系统子树里。
+    /// The criterion is that termsrv.dll is judged by sfc as "inconsistent with the component library": this type of tool is the only way to write back the patch.
+    /// The method is the startup task. Only when the file has been modified is it worth reading more than a thousand system tasks for it (every time the panel is opened
+    /// will run again). If it has not been modified, the deep scan will just wait in vain, and the cracking tool will not be hidden in the system subtree for no reason.
     ///
-    /// 检测和修复共用这一个判断：修复前会重新取一次命中项，天然带上同样的深度。
+    /// Detection and repair share this judgment: before repair, the hit item will be taken again, naturally with the same depth.
     /// </summary>
     private static bool ShouldDeepScanPersistence()
     {
         var state = GetTermsrvState();
         if (state.Exists && state.Verified && !state.Intact)
         {
-            // 确认被篡改：从现在起深扫，直到深扫确认全清。
+            // Confirmed to have been tampered with: Deep scan from now on until the deep scan confirms all clear.
             _persistenceDeepScanSticky = true;
         }
 
@@ -929,10 +929,10 @@ internal static class ChildSessionEnvironmentCheck
     }
 
     /// <summary>
-    /// 文件已经还原、且深扫一次没再发现任何命中，才允许退回浅扫。
+    /// Only when the file has been restored and no hits are found in a deep scan can it be returned to the light scan.
     ///
-    /// 只要还留着命中项（例如修复时删不掉的那个任务），就继续深扫——否则提示会随着
-    /// 文件被还原一起消失，而任务在下次开机时会把补丁再写回去。
+    /// As long as there are still hit items (such as the task that cannot be deleted during repair), continue deep scanning - otherwise the prompt will follow
+    /// The file disappears after being restored, and the task will write the patch back the next time it is powered on.
     /// </summary>
     private static void ReleaseStickyDeepScanIfClean(IReadOnlyList<ToolPersistenceHit> hits)
     {
@@ -949,7 +949,7 @@ internal static class ChildSessionEnvironmentCheck
     }
 
     /// <summary>
-    /// 清掉扫描缓存。修复动作完成后调用，避免面板还显示旧结论。
+    /// Clear the scan cache. Called after the repair action is completed to prevent the panel from still displaying the old conclusion.
     /// </summary>
     internal static void InvalidateScanCache()
     {
@@ -964,13 +964,13 @@ internal static class ChildSessionEnvironmentCheck
     }
 
     /// <summary>
-    /// 取计划任务命中（带 30 秒缓存）。
+    /// Get scheduled task hits (with 30 seconds cache).
     /// </summary>
     private static IReadOnlyList<ToolPersistenceHit> GetCachedTaskHits(bool deep)
     {
         lock (ScanGate)
         {
-            // 浅扫的缓存不能拿去回答深扫：那正是「文件被改过但任务藏在系统子树里」的场景。
+            // The cache of light scan cannot be used to answer deep scan: that is the scenario of "the file has been modified but the task is hidden in the system subtree".
             if (DateTime.UtcNow - _taskScanAt < TaskScanTtl && (!deep || _taskScanDeep))
             {
                 return _taskScanCache;
@@ -985,16 +985,16 @@ internal static class ChildSessionEnvironmentCheck
     }
 
     /// <summary>
-    /// 扫描计划任务。
+    /// Scan scheduled tasks.
     ///
-    /// 任务定义就是 <c>%SystemRoot%\System32\Tasks</c> 下的 XML 文件，直接读文件比解析
-    /// schtasks 的本地化输出可靠。命中规则两条：
-    /// 1. 任务名含关键词；
-    /// 2. 任务 XML 内容含关键词（覆盖「改名但还指向 autoupdate.bat」的情况）。
+    /// The task definition is the XML file under <c>%SystemRoot%\System32\Tasks</c>. Reading the file directly is faster than parsing it.
+    /// The localized output of schtasks is reliable. Two hit rules:
+    /// 1. The task name contains keywords;
+    /// 2. The task XML content contains keywords (covering the situation of "renamed but still pointing to autoupdate.bat").
     ///
-    /// 内容默认只读 Microsoft 子树以外的文件：系统自带任务有一千多个，全套读一遍会明显变慢。
-    /// 但 <paramref name="includeMicrosoftSubtree"/> 为 true 时会一并读——只有 termsrv.dll
-    /// 被确认篡改时才这么做，那时才值得为「藏在系统子树里的还原任务」付这个代价。
+    /// The content is read-only by default for files outside the Microsoft subtree: The system comes with more than a thousand tasks, and reading the entire set will be significantly slower.
+    /// But when <paramref name="includeMicrosoftSubtree"/> is true, it will be read together - only termsrv.dll
+    /// Do this only when tampering is confirmed. Only then is it worth paying the price for the "restoration task hidden in the system subtree".
     /// </summary>
     private static IReadOnlyList<ToolPersistenceHit> ScanScheduledTasks(
         bool includeMicrosoftSubtree,
@@ -1012,8 +1012,8 @@ internal static class ChildSessionEnvironmentCheck
             return hits;
         }
 
-        // 逐目录遍历，不用 EnumerateFiles(AllDirectories)：后者在第一个无权限的
-        // 子目录上就整体抛出，后面的任务全部漏掉，而且外面只看到一句「扫描失败」。
+        // Traverse directory by directory without EnumerateFiles(AllDirectories): the latter is in the first unprivileged
+        // The whole subdirectory is thrown out, all subsequent tasks are missed, and only the sentence "Scan failed" is seen outside.
         var pending = new Stack<string>();
         pending.Push(tasksRoot);
 
@@ -1032,9 +1032,9 @@ internal static class ChildSessionEnvironmentCheck
                                                   or UnauthorizedAccessException
                                                   or SecurityException)
             {
-                // 跳过这个目录，但要把「没扫全」记下来：否则结果和「扫过、确实没有」一样。
+                // Skip this directory, but make a note of "not scanned all": otherwise the result will be the same as "scanned, indeed nothing".
                 incomplete = true;
-                Logger.LogDebug(exception, "跳过无法读取的任务目录 {Directory}。", directory);
+                Logger.LogDebug(exception, "Skipping unreadable task directory {Directory}.", directory);
                 continue;
             }
 
@@ -1054,7 +1054,7 @@ internal static class ChildSessionEnvironmentCheck
                     hits.Add(new ToolPersistenceHit(
                         "task",
                         taskPath,
-                        "任务名包含破解工具特征",
+                        "The task name contains cracking tool characteristics",
                         TaskPath: taskPath));
                     continue;
                 }
@@ -1076,7 +1076,7 @@ internal static class ChildSessionEnvironmentCheck
                 hits.Add(new ToolPersistenceHit(
                     "task",
                     taskPath,
-                    "任务内容指向破解工具",
+                    "The task content points to the cracking tool",
                     TaskPath: taskPath));
             }
         }
@@ -1085,7 +1085,7 @@ internal static class ChildSessionEnvironmentCheck
     }
 
     /// <summary>
-    /// 扫描自启项（Run / RunOnce / 策略 Run，含其它已加载用户的 HKCU）。
+    /// Scan auto-start items (Run / RunOnce / Policy Run, including HKCU of other loaded users).
     /// </summary>
     private static IReadOnlyList<ToolPersistenceHit> GetRunKeyHits()
     {
@@ -1103,7 +1103,7 @@ internal static class ChildSessionEnvironmentCheck
             (Registry.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer\Run", "HKCU")
         };
 
-        // 其它用户：值写在 HKU\<SID>\...\Run 里时，当前用户的 HKCU 看不到。
+        // Other users: When the value is written in HKU\<SID>\...\Run, the current user's HKCU cannot see it.
         try
         {
             foreach (var sid in Registry.Users.GetSubKeyNames())
@@ -1126,8 +1126,8 @@ internal static class ChildSessionEnvironmentCheck
                                               or UnauthorizedAccessException
                                               or IOException)
         {
-            // 枚举 HKU 需要权限，拿不到就跳过，不影响主流程。
-            Logger.LogDebug(exception, "枚举其它用户的自启项失败。");
+            // Enumeration of HKU requires permission. If you cannot get it, skip it and it will not affect the main process.
+            Logger.LogDebug(exception, "Failed to enumerate other users' auto-start items.");
         }
 
         foreach (var (root, path, label) in locations)
@@ -1167,24 +1167,24 @@ internal static class ChildSessionEnvironmentCheck
                                                   or UnauthorizedAccessException
                                                   or IOException)
             {
-                // 单个位置读不到不影响其它位置。
-                Logger.LogDebug(exception, $"读取自启项 {label}\\{path} 失败。");
+                // Failure to read a single location does not affect other locations.
+                Logger.LogDebug(exception, $"Failed to read the auto-start item {label}\\{path}.");
             }
         }
 
         return hits;
     }
 
-    // ---------------- termsrv.dll 完整性 ----------------
+    // ---------------- termsrv.dll Integrity ----------------
 
     private static readonly object TermsrvGate = new();
 
     /// <summary>
-    /// sfc 同一时刻只跑一个进程（校验 /verifyfile 与修复 /scanfile 共用）。
+    /// sfc only runs one process at a time (verification/verifyfile and repair/scanfile are shared).
     ///
-    /// 修复完成后的同步复核很容易和后台校验撞上：两个进程读同一个文件，只是白烧
-    /// CPU 和磁盘，而且慢的那个还会拖住界面上的「检测中」。
-    /// 修复侧也要过这把闸：两个 sfc 同时改同一个文件，CBS 会互相打架。
+    /// The synchronization review after the repair is completed can easily collide with the background verification: two processes read the same file, which is just a waste of time.
+    /// CPU and disk, and the slower one will drag the "Detecting" on the interface.
+    /// The repair side also has to pass this gate: if two sfcs modify the same file at the same time, CBS will fight with each other.
     /// </summary>
     internal static readonly SemaphoreSlim SfcGate = new(1, 1);
 
@@ -1193,20 +1193,20 @@ internal static class ChildSessionEnvironmentCheck
     private static bool _termsrvVerifyRunning;
 
     /// <summary>
-    /// 校验世代号。修复会同步重新校验并让旧结果作废，
-    /// 后台任务完成时如果世代号已经变了，就把自己的结果丢掉——
-    /// 否则「修复前开始、修复后才结束」的那次校验会把旧结论覆盖回去，
-    /// 面板会连续五分钟报一个已经被修好的问题。
+    /// Verify generation number. The repair will simultaneously recheck and invalidate the old results.
+    /// If the generation number has changed when the background task is completed, throw away your result——
+    /// Otherwise, the verification that "starts before the repair and ends after the repair" will overwrite the old conclusion.
+    /// The panel will report a problem that has been fixed for five consecutive minutes.
     /// </summary>
     private static int _termsrvTaskId;
 
-    /// <summary>已验证结果缓存 5 分钟；未验证的 30 秒后重试。</summary>
+    /// <summary>Cache verified results for 5 minutes; retry in 30 seconds for unverified results. </summary>
     private static readonly TimeSpan TermsrvVerifiedTtl = TimeSpan.FromMinutes(5);
 
     private static readonly TimeSpan TermsrvUnverifiedTtl = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// 是否正在校验 termsrv.dll。界面靠它决定「检测中」什么时候结束。
+    /// Whether verifying termsrv.dll. The interface relies on it to determine when "detecting" ends.
     /// </summary>
     internal static bool IsTermsrvVerifying
     {
@@ -1220,8 +1220,8 @@ internal static class ChildSessionEnvironmentCheck
     }
 
     /// <summary>
-    /// 取 termsrv.dll 的状态。第一次调用会返回「未验证」并在后台开始校验，
-    /// 面板下一次刷新就能拿到结果。
+    /// Get the status of termsrv.dll. The first call will return "not verified" and start verification in the background.
+    /// The results will be available the next time the panel is refreshed.
     /// </summary>
     internal static TermsrvFileState GetTermsrvState()
     {
@@ -1252,7 +1252,7 @@ internal static class ChildSessionEnvironmentCheck
                                                           or InvalidOperationException
                                                           or System.ComponentModel.Win32Exception)
                     {
-                        Logger.LogWarning(exception, "校验 termsrv.dll 失败。");
+                        Logger.LogWarning(exception, "Verification of termsrv.dll failed.");
                         result = new TermsrvFileState(File.Exists(termsrvPath), false, false, pendingBackups);
                     }
 
@@ -1260,9 +1260,9 @@ internal static class ChildSessionEnvironmentCheck
                     {
                         if (taskId != _termsrvTaskId)
                         {
-                            // 这轮已经被更新的校验取代（修复后的复核）：结果作废，
-                            // 也不能动「正在校验」标志——那个标志归最新的那轮负责。
-                            Logger.LogDebug("丢弃过期的 termsrv.dll 校验结果。");
+                            // This round has been replaced by an updated check (repaired review): the results are invalidated,
+                            // You also cannot touch the "Verifying" flag - that flag is the responsibility of the latest round.
+                            Logger.LogDebug("Discard expired termsrv.dll verification results.");
                             return;
                         }
 
@@ -1275,9 +1275,9 @@ internal static class ChildSessionEnvironmentCheck
 
             if (_termsrvVerifyRunning)
             {
-                // 正在校验（首次校验或旧结论过期后的重新校验）：手上这份结论已经不是
-                // 当前系统的事实了，不能当成新结论交出去——否则界面会先亮一条旧问题，
-                // 等校验完成再撤掉，用户看到的就是一次假警报。
+                // Under verification (first verification or re-verification after the old conclusion expires): The conclusion in hand is no longer
+                // The facts of the current system cannot be handed over as new conclusions - otherwise the interface will first display an old question.
+                // When the verification is completed and then removed, the user will see a false alarm.
                 return new TermsrvFileState(File.Exists(termsrvPath), false, false, CollectTermsrvBackups(system32));
             }
 
@@ -1286,15 +1286,15 @@ internal static class ChildSessionEnvironmentCheck
                 return _termsrvState;
             }
 
-            // 还没跑过：先给出「文件在不在」这个廉价结论。
-            // 这里必须真去查一次文件，不能写死 false —— 否则第一次打开面板会把
-            // 「正在后台校验」误报成「termsrv.dll 不存在」。
+            // Haven't run it yet: first give the cheap conclusion of "is the file present?"
+            // You must actually check the file here, and you cannot write false - otherwise the panel will be opened for the first time.
+            // "Verifying in the background" falsely reported as "termsrv.dll does not exist".
             return new TermsrvFileState(File.Exists(termsrvPath), false, false, CollectTermsrvBackups(system32));
         }
     }
 
     /// <summary>
-    /// 立即重新校验一次（修复完成后用），同步等待结果。
+    /// Recheck immediately (used after repair is completed) and wait for the result simultaneously.
     /// </summary>
     internal static TermsrvFileState VerifyTermsrvNow()
     {
@@ -1306,7 +1306,7 @@ internal static class ChildSessionEnvironmentCheck
 
         lock (TermsrvGate)
         {
-            // 这次是权威结论：作废在此之前启动的所有后台校验。
+            // This time is the authoritative conclusion: invalidate all background checks started before this.
             _termsrvTaskId++;
             _termsrvState = result;
             _termsrvStateAt = DateTime.UtcNow;
@@ -1317,7 +1317,7 @@ internal static class ChildSessionEnvironmentCheck
     }
 
     /// <summary>
-    /// 清掉缓存，让下一次读取重新校验。
+    /// Clear the cache and let the next read re-verify.
     /// </summary>
     private static void InvalidateTermsrvCache()
     {
@@ -1325,15 +1325,15 @@ internal static class ChildSessionEnvironmentCheck
         {
             _termsrvStateAt = DateTime.MinValue;
 
-            // 作废正在跑的那轮：它的结论可能是修复前的，完成后不许再写回来。
-            // 同时放下标志，让下一次读取能立刻发起新的校验。
+            // Canceling the running round: its conclusion may be before the repair, and it is not allowed to be written back after it is completed.
+            // At the same time, put down the flag so that the next read can immediately initiate a new verification.
             _termsrvTaskId++;
             _termsrvVerifyRunning = false;
         }
     }
 
     /// <summary>
-    /// 用 sfc 校验 termsrv.dll：该文件只有目录签名，数字签名校验不可靠。
+    /// Use sfc to verify termsrv.dll: This file only has a directory signature, and digital signature verification is unreliable.
     /// </summary>
     private static TermsrvFileState VerifyTermsrv(string termsrvPath, IReadOnlyList<string> backups)
     {
@@ -1344,7 +1344,7 @@ internal static class ChildSessionEnvironmentCheck
 
         if (!IsElevated())
         {
-            // sfc 非提权必然失败并返回 1，当成「被改过」会误报。
+            // sfc will fail and return 1 if it is not a privilege escalation. If it is regarded as "modified", it will be falsely reported.
             return new TermsrvFileState(true, false, false, backups);
         }
 
@@ -1358,7 +1358,7 @@ internal static class ChildSessionEnvironmentCheck
     }
 
     /// <summary>
-    /// 列出同目录下疑似备份文件。
+    /// List suspected backup files in the same directory.
     /// </summary>
     private static IReadOnlyList<string> CollectTermsrvBackups(string system32)
     {
@@ -1375,19 +1375,19 @@ internal static class ChildSessionEnvironmentCheck
     }
 
     /// <summary>
-    /// 运行 <c>sfc /verifyfile=</c>，返回退出码；跑不起来返回 -1。
+    /// Running <c>sfc /verifyfile=</c> will return the exit code; if it cannot run, it will return -1.
     /// </summary>
     private static int RunSfcVerifyFile(string path)
     {
-        // 排队等前一个跑完，而不是同时起两个。等不到（前一个卡住）就照跑：
-        // 校验本身不该因为排队而失败，多一个进程也比拿不到结论强。
+        // Queue up and wait for the previous one to finish, rather than starting two at the same time. If you can't wait (the previous one is stuck), just run:
+        // The verification itself should not fail due to queuing. One more process is better than no conclusion.
         var acquired = false;
         try
         {
             acquired = SfcGate.Wait(TimeSpan.FromSeconds(20));
             if (!acquired)
             {
-                Logger.LogDebug("等待上一次 sfc 校验超时，直接开始本次校验。");
+                Logger.LogDebug("Wait for the last sfc verification to time out and start this verification directly.");
             }
 
             return RunSfcVerifyFileCore(path);
@@ -1429,7 +1429,7 @@ internal static class ChildSessionEnvironmentCheck
                 return -1;
             }
 
-            // 输出是 UTF-16/本地化文本，不值得解析；只要它跑完，看退出码即可。
+            // The output is UTF-16/localized text, not worth parsing; just look at the exit code as long as it runs to completion.
             _ = process.StandardOutput.ReadToEndAsync();
             _ = process.StandardError.ReadToEndAsync();
 
@@ -1442,7 +1442,7 @@ internal static class ChildSessionEnvironmentCheck
                 catch (Exception exception) when (exception is InvalidOperationException
                                                       or System.ComponentModel.Win32Exception)
                 {
-                    // 进程刚好退出。
+                    // The process just exited.
                 }
 
                 return -1;
@@ -1460,7 +1460,7 @@ internal static class ChildSessionEnvironmentCheck
     }
 
     /// <summary>
-    /// 当前进程是否以管理员身份运行。
+    /// Whether the current process is running as administrator.
     /// </summary>
     internal static bool IsElevated()
     {
@@ -1478,10 +1478,10 @@ internal static class ChildSessionEnvironmentCheck
         }
     }
 
-    // ---------------- 通用工具 ----------------
+    // ---------------- Common Tools ----------------
 
     /// <summary>
-    /// 读注册表 DWORD 值。键或值不存在、类型不符、无权限时返回 null。
+    /// Read the registry DWORD value. Returns null if the key or value does not exist, the type does not match, or there is no permission.
     /// </summary>
     internal static int? ReadInt(RegistryHive hive, string path, string name)
     {
@@ -1500,7 +1500,7 @@ internal static class ChildSessionEnvironmentCheck
     }
 
     /// <summary>
-    /// 读注册表字符串值。键或值不存在、类型不符、无权限时返回 null。
+    /// Read registry string value. Returns null if the key or value does not exist, the type does not match, or there is no permission.
     /// </summary>
     private static string? ReadString(RegistryHive hive, string path, string name)
     {
@@ -1541,7 +1541,7 @@ internal static class ChildSessionEnvironmentCheck
                 return string.Empty;
             }
 
-            // 任务 XML 通常是 UTF-16 LE（带 BOM）
+            // Task XML is usually UTF-16 LE (with BOM)
             if (bytes.Length > 1 && (bytes[0] == 0xFF && bytes[1] == 0xFE
                                      || bytes[0] == 0x3C && bytes[1] == 0x00))
             {
@@ -1559,12 +1559,12 @@ internal static class ChildSessionEnvironmentCheck
     }
 
     /// <summary>
-    /// 判断 ImagePath 是否还是系统默认的 <c>svchost.exe -k NetworkService</c>。
+    /// Determine whether the ImagePath is still the system default <c>svchost.exe -k NetworkService</c>.
     ///
-    /// 不能只查子串：<c>C:\Missing\svchost.exe -k NotNetworkService</c> 同时包含
-    /// "svchost.exe"、"-k" 和 "NetworkService"，子串匹配会把它当成正常。这里拆成
-    /// 「可执行文件」和「参数」两部分，要求文件名正确、文件存在、<c>-k</c> 后面
-    /// 紧跟的就是 NetworkService。
+    /// You cannot only check the substring: <c>C:\Missing\svchost.exe -k NotNetworkService</c> Contains both
+    /// "svchost.exe", "-k" and "NetworkService", substring matching will treat it as normal. Here it is broken down into
+    /// The two parts of "executable file" and "parameters" require that the file name is correct, the file exists, and is followed by <c>-k</c>
+    /// Following closely is NetworkService.
     /// </summary>
     private static bool LooksLikeSvchostNetworkService(string imagePath)
     {
@@ -1591,7 +1591,7 @@ internal static class ChildSessionEnvironmentCheck
         var tokens = arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         for (var index = 0; index < tokens.Length; index++)
         {
-            // 两种写法都认：「-k NetworkService」和「-kNetworkService」。
+            // Both writing methods are recognized: "-k NetworkService" and "-kNetworkService".
             if (tokens[index].Equals("-k", StringComparison.OrdinalIgnoreCase)
                 && index + 1 < tokens.Length
                 && tokens[index + 1].Equals("NetworkService", StringComparison.OrdinalIgnoreCase))
@@ -1609,10 +1609,10 @@ internal static class ChildSessionEnvironmentCheck
     }
 
     /// <summary>
-    /// ObjectName 是否为系统默认的 NetworkService。
+    /// Whether ObjectName is the system default NetworkService.
     ///
-    /// 用完整名称比较：子串匹配会放过 <c>NT AUTHORITY\NotNetworkService</c>，
-    /// 而那个账户根本不存在，服务照样起不来。
+    /// Compare with full name: substring match will miss <c>NT AUTHORITY\NotNetworkService</c>,
+    /// And that account does not exist at all, and the service still cannot be started.
     /// </summary>
     private static bool IsNetworkServiceAccount(string objectName)
     {
@@ -1635,7 +1635,7 @@ internal static class ChildSessionEnvironmentCheck
         return false;
     }
 
-    // ---------------- 「未触发」时展示的当前值 ----------------
+    // ----------------The current value displayed when "not triggered"----------------
 
     private static string DescribeRdpDenyValue()
     {
@@ -1648,101 +1648,101 @@ internal static class ChildSessionEnvironmentCheck
             TerminalServerRegistryPath,
             "fDenyTSConnections");
         return policyValue is not null
-            ? $"{policyValue}（组策略）"
-            : localValue?.ToString() ?? "未设置";
+            ? $"{policyValue} (Group Policy)"
+            : localValue?.ToString() ?? "not set";
     }
 
     /// <summary>
-    /// 读取 Windows Hello 相关配置供诊断展示，不据此推断密码验证是否会失败。
+    /// Read Windows Hello related configuration for diagnostic display, and do not infer whether password verification will fail based on this.
     /// </summary>
     private static string DescribePasswordLessValue()
     {
         return ReadInt(
             RegistryHive.LocalMachine,
             PasswordLessRegistryPath,
-            "DevicePasswordLessBuildVersion")?.ToString() ?? "未设置";
+            "DevicePasswordLessBuildVersion")?.ToString() ?? "not set";
     }
 
     private static string DescribeServiceDllKind()
     {
         var entry = GetServiceDllEntry();
-        return entry.Exists ? entry.Kind.ToString() : "值不存在";
+        return entry.Exists ? entry.Kind.ToString() : "value does not exist";
     }
 
     private static string DescribeServiceKeyDeviationCount()
     {
         var count = GetServiceKeyDeviations().Count;
-        return count == 0 ? "无" : $"{count} 个字段异常";
+        return count == 0 ? "none" : $"{count} field exceptions";
     }
 
     /// <summary>
-    /// 已触发时的结论：命中几个，以及这一趟扫全了没有。
+    /// The conclusion when it is triggered: how many hits were hit, and whether they were all cleared this time.
     ///
-    /// 有命中同样要说「扫描不完整」——否则清理掉这几项之后，没扫到的那些永远不出现，
-    /// 用户会以为已经清干净了。
+    /// If there is a hit, you should also say "scan is incomplete" - otherwise after clearing these items, the ones that were not scanned will never appear.
+    /// Users will think that they have been cleared.
     /// </summary>
     private static string DescribeHitCount(int count)
     {
-        var summary = $"{count} 个开机任务或自启项指向 RDP 破解工具。";
+        var summary = $"{count} boot tasks or auto-start items point to RDP cracking tools.";
         return IsTaskScanIncomplete()
-            ? summary + "部分路径系统拒绝访问，扫描不完整。"
+            ? summary + "The system denies access to some paths and the scan is incomplete."
             : summary;
     }
 
     /// <summary>
-    /// 「全部检查项」里持久化项的实际值。
+    /// The actual value of the persistent item in "All Check Items".
     ///
-    /// 三种状态要分开：读不到目录（没提权）、扫了但有目录被拒（不完整）、扫全了没有。
-    /// 前两种都不等于「干净」，不能用「命中项：0」含糊过去。
+    /// The three states should be separated: the directory cannot be read (privileges were not elevated), the directory was scanned but the directory was rejected (incomplete), and the directory was scanned or not.
+    /// The first two are not equivalent to "clean" and cannot be blurred with "hit item: 0".
     /// </summary>
     private static string DescribeToolPersistenceSummary()
     {
         if (!IsTaskScanReadable())
         {
-            return "计划任务未读取（需要管理员权限）";
+            return "Scheduled task not read (requires administrator rights)";
         }
 
         var count = GetToolPersistenceHits().Count;
         return IsTaskScanIncomplete()
-            ? $"命中项：{count}；部分路径系统拒绝访问，扫描不完整"
-            : $"命中项：{count}";
+            ? $"Hit item: {count}; system denies access to some paths and the scan is incomplete."
+            : $"Hits: {count}";
     }
 
     private static string DescribeTermsrvState(TermsrvFileState state)
     {
         if (!state.Exists)
         {
-            return "文件不存在";
+            return "File does not exist";
         }
 
         if (!state.Verified)
         {
-            return "暂时无法验证（需要管理员权限，或正在等待 sfc）";
+            return "Temporarily unable to verify (requires administrator rights, or waiting for sfc)";
         }
 
-        return state.Intact ? "与系统组件库一致" : "与系统组件库不一致";
+        return state.Intact ? "Consistent with system component library" : "Inconsistent with system component library";
     }
 }
 
 /// <summary>
-/// 诊断相关日志的类型标记：让这一组检查的日志在日志文件里有一个独立分类。
+/// Type tag of diagnosis related logs: Let this group of checked logs have an independent category in the log file.
 ///
-/// 日志器带兜底：预检也会在单元测试与启动失败路径上被调用，那里没有宿主容器，
-/// 拿不到日志器就退回空实现，不能因为「记不了日志」把检查本身弄挂。
+/// The logger has a caveat: preflight will also be called on unit test and startup failure paths, where there is no host container.
+/// If you can't get the logger, you'll fall back to the empty implementation. You can't hang the check itself just because you can't remember the log.
 /// </summary>
 internal sealed class ChildSessionDiagnosticsLog
 {
     private static readonly ILogger Cached = Resolve();
 
-    /// <summary>供检查与修复使用的日志器。</summary>
+    /// <summary>Logger for inspection and repair. </summary>
     internal static ILogger Instance => Cached;
 
     private static ILogger Resolve()
     {
         try
         {
-            // 单元测试与命令行场景没有 WPF 应用实例，这时不需要日志器，
-            // 也不能去碰 App —— 它的静态初始化依赖完整的 GUI 宿主。
+            // Unit testing and command line scenarios do not have WPF application instances, so a logger is not needed.
+            // You can't touch the App either - its static initialization relies on a complete GUI host.
             if (System.Windows.Application.Current is null)
             {
                 return NullLogger.Instance;

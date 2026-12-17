@@ -8,23 +8,23 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.ViewModel.Windows.Pulonia;
 
 /// <summary>
-/// 以任务树节点为编辑对象：显示设置链继承，修改写入节点自身的共享设置，经文档撤销与自动保存。
+/// Taking the task tree node as the editing object: display the setting chain inheritance, modify the shared settings written to the node itself, and cancel and automatically save the document.
 /// </summary>
 public sealed class PuloniaNodeSharedSettingsTarget : PuloniaSharedSettingsTarget
 {
-    /// <summary>节点 ID；撤销会重建树包装，按 ID 找回当前包装。</summary>
+    /// <summary>Node ID; undoing will rebuild the tree package and retrieve the current package by ID. </summary>
     private readonly string _nodeId;
 
-    /// <summary>节点所属文档。</summary>
+    /// The document to which the <summary> node belongs. </summary>
     public PuloniaTaskPlanDocumentViewModel Document { get; }
 
-    /// <summary>当前节点包装。</summary>
+    /// <summary>Current node wrapper. </summary>
     public PuloniaTaskNodeViewModel Node { get; private set; }
 
-    /// <summary>节点仍在文档中。</summary>
+    /// The <summary> node is still in the document. </summary>
     private bool _isAvailable = true;
 
-    /// <summary>以指定节点建立编辑对象，并订阅文档内容与方案变化。</summary>
+    /// <summary>Create an editing object with the specified node and subscribe to document content and plan changes. </summary>
     public PuloniaNodeSharedSettingsTarget(PuloniaTaskNodeViewModel node)
     {
         Node = node;
@@ -35,19 +35,19 @@ public sealed class PuloniaNodeSharedSettingsTarget : PuloniaSharedSettingsTarge
     }
 
     /// <inheritdoc />
-    public override string Title => "共享设置 · " + (Document.IsPlanRoot(Node) ? $"计划「{Document.Name}」"
-        : Node.IsLeaf ? $"任务「{Node.Name}」"
-        : Node.Model.Source?.Kind == "plan" ? $"引用「{Node.Name}」"
-        : $"分组「{Node.Name}」");
+    public override string Title => "Sharing settings ·" + (Document.IsPlanRoot(Node) ? $"Plan「{Document.Name}」"
+        : Node.IsLeaf ? $"Mission「{Node.Name}」"
+        : Node.Model.Source?.Kind == "plan" ? $"Quote「{Node.Name}」"
+        : $"Group「{Node.Name}」");
 
     /// <inheritdoc />
     public override string Description => Document.IsPlanRoot(Node)
-        ? "计划级设置会传给本计划的全部任务；分组和任务上修改的项优先。"
+        ? "Plan-level settings will be propagated to all tasks in this plan; modified items on groups and tasks take precedence."
         : Node.IsLeaf
-            ? "只对这个任务生效；未修改的项沿用上层设置。"
+            ? "Only takes effect for this task; unmodified items inherit the upper-level settings."
             : Node.Model.Source?.Kind == "plan"
-                ? "这里的设置会替换被引用计划的计划级设置；被引用计划内部分组和任务上的设置仍然优先。"
-                : "这里的设置会传给本组下的全部任务；子组和任务上修改的项优先。";
+                ? "The settings here replace the plan-level settings of the referenced plan; settings on groups and tasks within the referenced plan still take precedence."
+                : "The settings here will be passed to all tasks under this group; items modified on subgroups and tasks take precedence.";
 
     /// <inheritdoc />
     public override bool ShowsInheritance => true;
@@ -76,7 +76,7 @@ public sealed class PuloniaNodeSharedSettingsTarget : PuloniaSharedSettingsTarge
                 var total = item.Value.Values.Sum();
                 var detail = string.Join("、", item.Value.OrderByDescending(pair => pair.Value)
                     .Select(pair => $"{pair.Key} {pair.Value}"));
-                return $"影响 {total} 个任务（{detail}）";
+                return $"Impacts {total} tasks ({detail})";
             }, StringComparer.Ordinal);
         }
     }
@@ -84,7 +84,7 @@ public sealed class PuloniaNodeSharedSettingsTarget : PuloniaSharedSettingsTarge
     /// <inheritdoc />
     public override JObject OwnSettings => Node.Model.Settings;
 
-    /// <summary>节点当前所挂方案 ID。</summary>
+    /// <summary>The ID of the solution currently attached to the node. </summary>
     public string? ProfileId => Node.Model.ProfileId;
 
     /// <inheritdoc />
@@ -98,7 +98,7 @@ public sealed class PuloniaNodeSharedSettingsTarget : PuloniaSharedSettingsTarge
         }, StringComparer.Ordinal);
     }
 
-    /// <summary>把设置链来源归为界面的来源种类：本节点自身的修改单独标出，其余节点的修改视为继承。</summary>
+    /// <summary>Classify the setting chain source as the source type of the interface: the modification of this node itself is marked separately, and the modification of other nodes is regarded as inherited. </summary>
     private PuloniaSharedSettingSourceKind ToKind(PuloniaSettingSource source) => source.Kind switch
     {
         PuloniaSettingSourceKind.Default => PuloniaSharedSettingSourceKind.Default,
@@ -124,13 +124,13 @@ public sealed class PuloniaNodeSharedSettingsTarget : PuloniaSharedSettingsTarge
     /// <inheritdoc />
     public override void ResetAll() => Document.ResetAllSettings(Node);
 
-    /// <summary>移除与继承值相同的覆盖，返回移除数量。</summary>
+    /// <summary>Removes overrides with the same inherited value and returns the number removed. </summary>
     public int RemoveRedundant() => Document.RemoveRedundantSettings(Node);
 
-    /// <summary>为节点选择方案；为空表示不使用。</summary>
+    /// <summary> is the node selection plan; empty means not to use it. </summary>
     public void SelectProfile(string? profileId) => Document.SelectProfile(Node, profileId);
 
-    /// <summary>文档变化后按 ID 找回节点包装；节点被删除时转为不可用。</summary>
+    /// <summary>Retrieve the node package by ID after the document is changed; the node becomes unavailable when it is deleted. </summary>
     private void OnDocumentChanged(object? sender, EventArgs e)
     {
         if (!Document.EnumerateNodes().Contains(Node))

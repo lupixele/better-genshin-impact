@@ -17,7 +17,7 @@ public partial class OneDragonFlowPage
     
     private readonly Dictionary<CheckBox, string> _checkBoxMappings;
     
-    public static readonly List<string> SereniteaPotSchedule = new List<string> { "每天重复", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日" };
+    public static readonly List<string> SereniteaPotSchedule = new List<string> { "Repeat every day", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" };
 
     public OneDragonFlowPage(OneDragonFlowViewModel viewModel)
     {
@@ -26,17 +26,17 @@ public partial class OneDragonFlowPage
         
         _checkBoxMappings = new Dictionary<CheckBox, string>
         {
-            { ClothCheckBox, "布匹" },
-            { MomentResinCheckBox, "须臾树脂" },
-            { SereniteapotExpBookCheckBox, "大英雄的经验" },
-            { SereniteapotExpBookSmallCheckBox, "流浪者的经验" },
-            { MagicmineralprecisionCheckBox, "精锻用魔矿" },
-            { MOlaCheckBox, "摩拉" },
-            { ExpBottleBigCheckBox, "祝圣精华" },
-            { ExpBottleSmallCheckBox, "祝圣油膏" }
+            { ClothCheckBox, "Fabric" },
+            { MomentResinCheckBox, "Transient Resin" },
+            { SereniteapotExpBookCheckBox, "Hero's Wit" },
+            { SereniteapotExpBookSmallCheckBox, "Wanderer's Advice" },
+            { MagicmineralprecisionCheckBox, "Mystic Enhancement Ore" },
+            { MOlaCheckBox, "Mora" },
+            { ExpBottleBigCheckBox, "Sanctifying Essence" },
+            { ExpBottleSmallCheckBox, "Sanctifying Unction" }
         };
         
-        // 监听ViewModel的属性变化
+        // Monitor property changes of ViewModel
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;
     }
     
@@ -44,10 +44,10 @@ public partial class OneDragonFlowPage
     {
         if (e.PropertyName == nameof(ViewModel.ShouldShowAddTaskGroupPopup) && ViewModel.ShouldShowAddTaskGroupPopup)
         {
-            // 重置属性
+            // Reset properties
             ViewModel.ShouldShowAddTaskGroupPopup = false;
             
-            // 显示弹窗
+            // Show popup
             ShowAddTaskGroupPopup();
         }
     }
@@ -56,44 +56,44 @@ public partial class OneDragonFlowPage
     {
         try
         {
-            // 读取配置组
+            // Read configuration group
             ViewModel.ReadScriptGroup();
             
-            // 检查是否有ScriptGroups
+            // Check if there are ScriptGroups
             if (ViewModel.ScriptGroups == null || !ViewModel.ScriptGroups.Any())
             {
-                Toast.Warning("没有找到配置组");
+                Toast.Warning("Configuration group not found");
                 return;
             }
             
-            // 设置ItemsControl的数据源（不过滤已存在的，允许重复添加）
+            // Set the data source of ItemsControl (do not filter existing ones, allow repeated additions)
             ScriptGroupItemsControl.ItemsSource = ViewModel.ScriptGroups;
             
-            // 获取主窗口
+            // Get main window
             var mainWindow = Application.Current.MainWindow;
             if (mainWindow != null)
             {
-                // 获取主窗口的位置和大小
+                // Get the position and size of the main window
                 var windowLeft = mainWindow.Left;
                 var windowTop = mainWindow.Top;
                 var windowWidth = mainWindow.ActualWidth;
                 var windowHeight = mainWindow.ActualHeight;
                 
-                // 估算弹窗大小
+                // Estimate popup size
                 var popupWidth = 350.0;
                 var popupHeight = 300.0;
                 
-                // 计算居中位置（相对于主窗口）
+                // Calculate center position (relative to main window)
                 AddConfigGroupPopup.HorizontalOffset = windowLeft + (windowWidth - popupWidth) / 2;
                 AddConfigGroupPopup.VerticalOffset = windowTop + (windowHeight - popupHeight) / 2;
             }
             
-            // 显示弹窗
+            // Show popup
             AddConfigGroupPopup.IsOpen = true;
         }
         catch (Exception ex)
         {
-            Toast.Error($"添加任务组时出错: {ex.Message}");
+            Toast.Error($"Error adding task group: {ex.Message}");
         }
     }
     
@@ -106,7 +106,7 @@ public partial class OneDragonFlowPage
     {
         var selectedGroups = new List<string>();
         
-        // 遍历所有CheckBox，收集选中的项
+        // Traverse all CheckBoxes and collect selected items
         foreach (var item in ScriptGroupItemsControl.Items)
         {
             var container = ScriptGroupItemsControl.ItemContainerGenerator.ContainerFromItem(item) as FrameworkElement;
@@ -122,10 +122,10 @@ public partial class OneDragonFlowPage
         
         if (selectedGroups.Any())
         {
-            // 调用ViewModel的方法处理选中的配置组
+            // Call the ViewModel method to process the selected configuration group
             ViewModel.ProcessSelectedGroups(selectedGroups);
             
-            // 保存配置并重置选中项
+            // Save configuration and reset selections
             ViewModel.SaveConfig();
             ViewModel.SelectedTask = null;
         }
@@ -138,7 +138,7 @@ public partial class OneDragonFlowPage
         AddConfigGroupPopup.IsOpen = false;
     }
     
-    // 辅助方法：查找子控件
+    // Helper method: Find child controls
     private static T FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
     {
         for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); i++)
@@ -185,9 +185,9 @@ public partial class OneDragonFlowPage
             return;
         }
         
-        if (sender.Equals(PopupCloseButton)) Popup.IsOpen = false; //关闭弹窗
+        if (sender.Equals(PopupCloseButton)) Popup.IsOpen = false; //Close pop-up window
         
-        else if (sender.Equals(PopupConfirmButton)) //确认选择
+        else if (sender.Equals(PopupConfirmButton)) //Confirm selection
         {
             var selectedObjects = new List<string>(SereniteaPotComboBox.SelectedItem.ToString().Split('/'))
                 .Concat(_checkBoxMappings.Where(pair => pair.Key.IsChecked == true).Select(pair => pair.Value)).ToList();
@@ -196,11 +196,11 @@ public partial class OneDragonFlowPage
             Popup.IsOpen = false;
         }
         
-        else if (sender.Equals(PotButton)) //初始化显示购买信息
+        else if (sender.Equals(PotButton)) //Initialize to display purchase information
         {
             if (!ViewModel.SelectedConfig.SecretTreasureObjects.Any())
             {
-                ViewModel.SelectedConfig.SecretTreasureObjects.Add("每天重复"); 
+                ViewModel.SelectedConfig.SecretTreasureObjects.Add("Repeat every day"); 
             }
           
             SereniteaPotComboBox.SelectedItem = ViewModel.SelectedConfig.SecretTreasureObjects[0];

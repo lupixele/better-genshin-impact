@@ -6,28 +6,28 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.GameTask.KeyMacro.Script;
 
 /// <summary>
-/// 按键宏的按键名、鼠标键名与虚拟键的对照，以及界面上显示的易读名称。
-/// 名称都不区分大小写；写回脚本时使用 <see cref="GetName"/> 返回的规范名称
+/// The key names of key macros, comparison of mouse key names and virtual keys, and human-readable names displayed on the interface.
+/// Names are not case-sensitive; use <see cref="GetName"/> to return the canonical name when writing back to the script
 /// </summary>
 public static class KeyMacroKeys
 {
     /// <summary>
-    /// 按键名 → 虚拟键（不区分大小写）。同一个虚拟键的第一个名称是规范名称
+    /// Key name → virtual key (case insensitive). The first name of the same virtual key is the canonical name
     /// </summary>
     private static readonly Dictionary<string, User32.VK> KeyAliases = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// 虚拟键 → 规范名称
+    /// virtualkey → canonical name
     /// </summary>
     private static readonly Dictionary<User32.VK, string> CanonicalNames = [];
 
     /// <summary>
-    /// 虚拟键 → 易读名称
+    /// virtual key → human-readable name
     /// </summary>
     private static readonly Dictionary<User32.VK, string> DisplayNames = [];
 
     /// <summary>
-    /// 鼠标键的虚拟键名，键盘指令里出现时提示改用鼠标指令
+    /// The virtual key name of the mouse button. When it appears in the keyboard command, it prompts to use the mouse command instead.
     /// </summary>
     private static readonly HashSet<string> MouseKeyNames = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -36,7 +36,7 @@ public static class KeyMacroKeys
     };
 
     /// <summary>
-    /// 鼠标键名 → 鼠标键（不区分大小写）
+    /// Mouse button name → mouse button (case insensitive)
     /// </summary>
     private static readonly Dictionary<string, KeyMacroMouseButton> ButtonAliases = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -50,18 +50,18 @@ public static class KeyMacroKeys
     };
 
     /// <summary>
-    /// 补全与速查使用的按键名（规范名称），按常用程度排列
+    /// Key names (canonical names) used for completion and quick search, arranged in order of common use
     /// </summary>
     public static IReadOnlyList<string> CompletionKeyNames { get; }
 
     /// <summary>
-    /// 补全与速查使用的鼠标键名
+    /// Mouse key names used for completion and quick search
     /// </summary>
     public static IReadOnlyList<string> CompletionButtonNames { get; } = ["left", "right", "middle", "x1", "x2"];
 
     static KeyMacroKeys()
     {
-        // 字母、数字、功能键、小键盘按虚拟键编号连续排列
+        // Letters, numbers, function keys, and keypad are arranged continuously according to the virtual key number.
         for (var i = 0; i < 26; i++)
         {
             var name = ((char)('a' + i)).ToString();
@@ -80,10 +80,10 @@ public static class KeyMacroKeys
 
         for (var i = 0; i < 10; i++)
         {
-            Register((User32.VK)(0x60 + i), $"小键盘 {i}", $"numpad{i}");
+            Register((User32.VK)(0x60 + i), $"Numpad {i}", $"numpad{i}");
         }
 
-        // 常用功能键：第一个名称为规范名称，后面是兼容写法
+        // Commonly used function keys: the first name is the standard name, followed by the compatible writing method
         Register(User32.VK.VK_SPACE, "Space", "space");
         Register(User32.VK.VK_RETURN, "Enter", "enter", "return");
         Register(User32.VK.VK_TAB, "Tab", "tab");
@@ -100,29 +100,29 @@ public static class KeyMacroKeys
         Register(User32.VK.VK_LEFT, "←", "left");
         Register(User32.VK.VK_RIGHT, "→", "right");
         Register(User32.VK.VK_SHIFT, "Shift", "shift");
-        Register(User32.VK.VK_LSHIFT, "左 Shift", "lshift");
-        Register(User32.VK.VK_RSHIFT, "右 Shift", "rshift");
+        Register(User32.VK.VK_LSHIFT, "Left Shift", "lshift");
+        Register(User32.VK.VK_RSHIFT, "Right Shift", "rshift");
         Register(User32.VK.VK_CONTROL, "Ctrl", "ctrl", "control");
-        Register(User32.VK.VK_LCONTROL, "左 Ctrl", "lctrl", "lcontrol");
-        Register(User32.VK.VK_RCONTROL, "右 Ctrl", "rctrl", "rcontrol");
+        Register(User32.VK.VK_LCONTROL, "Left Ctrl", "lctrl", "lcontrol");
+        Register(User32.VK.VK_RCONTROL, "Right Ctrl", "rctrl", "rcontrol");
         Register(User32.VK.VK_MENU, "Alt", "alt", "menu");
-        Register(User32.VK.VK_LMENU, "左 Alt", "lalt", "lmenu");
-        Register(User32.VK.VK_RMENU, "右 Alt", "ralt", "rmenu");
+        Register(User32.VK.VK_LMENU, "Left Alt", "lalt", "lmenu");
+        Register(User32.VK.VK_RMENU, "Right Alt", "ralt", "rmenu");
         Register(User32.VK.VK_CAPITAL, "CapsLock", "capslock", "capital");
-        Register(User32.VK.VK_LWIN, "左 Win", "lwin");
-        Register(User32.VK.VK_RWIN, "右 Win", "rwin");
-        Register(User32.VK.VK_APPS, "菜单键", "apps");
+        Register(User32.VK.VK_LWIN, "Left Win", "lwin");
+        Register(User32.VK.VK_RWIN, "Right Win", "rwin");
+        Register(User32.VK.VK_APPS, "Menu key", "apps");
         Register(User32.VK.VK_PAUSE, "Pause", "pause");
         Register(User32.VK.VK_SNAPSHOT, "PrintScreen", "printscreen", "snapshot");
         Register(User32.VK.VK_NUMLOCK, "NumLock", "numlock");
         Register(User32.VK.VK_SCROLL, "ScrollLock", "scrolllock");
         Register(User32.VK.VK_MULTIPLY, "小键盘 *", "multiply");
         Register(User32.VK.VK_ADD, "小键盘 +", "add");
-        Register(User32.VK.VK_SUBTRACT, "小键盘 -", "subtract");
-        Register(User32.VK.VK_DECIMAL, "小键盘 .", "decimal");
+        Register(User32.VK.VK_SUBTRACT, "Keyboard -", "subtract");
+        Register(User32.VK.VK_DECIMAL, "Keyboard .", "decimal");
         Register(User32.VK.VK_DIVIDE, "小键盘 /", "divide");
 
-        // 符号键只登记易读名称，脚本里使用 oem_* 虚拟键名（通过 TryParseKey 的虚拟键名兜底解析）
+        // Symbol keys only register human-readable names, and oem_* virtual key names are used in the script (parsed through TryParseKey's virtual key names)
         DisplayNames[User32.VK.VK_OEM_1] = ";";
         DisplayNames[User32.VK.VK_OEM_PLUS] = "=";
         DisplayNames[User32.VK.VK_OEM_COMMA] = ",";
@@ -135,7 +135,7 @@ public static class KeyMacroKeys
         DisplayNames[User32.VK.VK_OEM_6] = "]";
         DisplayNames[User32.VK.VK_OEM_7] = "'";
 
-        // 补全列表：常用功能键在前，其后是字母、数字和功能键
+        // Completion list: Frequently used function keys first, followed by letters, numbers, and function keys
         string[] common =
         [
             "space", "lshift", "lctrl", "lalt", "tab", "esc", "enter", "backspace",
@@ -151,7 +151,7 @@ public static class KeyMacroKeys
     }
 
     /// <summary>
-    /// 登记一个按键：易读名称与名称列表，第一个名称为规范名称
+    /// Register a button: human-readable name and name list, the first name is the canonical name
     /// </summary>
     private static void Register(User32.VK vk, string displayName, params string[] names)
     {
@@ -164,16 +164,16 @@ public static class KeyMacroKeys
     }
 
     /// <summary>
-    /// 是否为鼠标键的虚拟键名（lbutton、xbutton1 等）
+    /// Whether it is the virtual key name of the mouse button (lbutton, xbutton1, etc.)
     /// </summary>
     public static bool IsMouseKeyName(string name) => MouseKeyNames.Contains(name.Trim());
 
     /// <summary>
-    /// 解析键盘按键名。先查常用名称，再按 Windows 虚拟键名（可带或不带 vk_ 前缀）解析；鼠标键不算键盘按键
+    /// Parse keyboard key names. Check common names first, and then parse according to Windows virtual key names (with or without vk_ prefix); mouse keys are not counted as keyboard keys
     /// </summary>
-    /// <param name="name">按键名</param>
-    /// <param name="vk">解析出的虚拟键</param>
-    /// <returns>是否解析成功</returns>
+    /// <param name="name">Button name</param>
+    /// <param name="vk">Parsed virtual key </param>
+    /// <returns> Whether the parsing is successful </returns>
     public static bool TryParseKey(string name, out User32.VK vk)
     {
         vk = default;
@@ -188,7 +188,7 @@ public static class KeyMacroKeys
             return true;
         }
 
-        // 虚拟键名兜底：只接受字母开头、由字母数字下划线组成的名称，避免 Enum.TryParse 把数字字符串当作枚举值
+        // Virtual key names: only accept names starting with letters and consisting of alphanumeric underscores to prevent Enum.TryParse from treating numeric strings as enumeration values
         if (!char.IsAsciiLetter(name[0]) || !name.All(c => char.IsAsciiLetterOrDigit(c) || c == '_'))
         {
             return false;
@@ -199,7 +199,7 @@ public static class KeyMacroKeys
     }
 
     /// <summary>
-    /// 虚拟键的规范名称，写回脚本时使用
+    /// The canonical name of the virtual key, used when writing back scripts
     /// </summary>
     public static string GetName(User32.VK vk)
     {
@@ -213,7 +213,7 @@ public static class KeyMacroKeys
     }
 
     /// <summary>
-    /// 虚拟键的易读名称，界面上显示
+    /// The human-readable name of the virtual key, as displayed on the interface
     /// </summary>
     public static string GetDisplayName(User32.VK vk)
     {
@@ -221,18 +221,18 @@ public static class KeyMacroKeys
     }
 
     /// <summary>
-    /// 解析鼠标键名
+    /// Parse mouse button names
     /// </summary>
-    /// <param name="name">鼠标键名</param>
-    /// <param name="button">解析出的鼠标键</param>
-    /// <returns>是否解析成功</returns>
+    /// <param name="name">Mouse button name</param>
+    /// <param name="button">Parsed mouse button </param>
+    /// <returns> Whether the parsing is successful </returns>
     public static bool TryParseButton(string name, out KeyMacroMouseButton button)
     {
         return ButtonAliases.TryGetValue(name.Trim(), out button);
     }
 
     /// <summary>
-    /// 鼠标键的规范名称，写回脚本时使用
+    /// The canonical name of the mouse button, used when writing back to the script
     /// </summary>
     public static string GetButtonName(KeyMacroMouseButton button) => button switch
     {
@@ -244,14 +244,14 @@ public static class KeyMacroKeys
     };
 
     /// <summary>
-    /// 鼠标键的易读名称，界面上显示
+    /// The human-readable name of the mouse button, as displayed on the interface
     /// </summary>
     public static string GetButtonDisplayName(KeyMacroMouseButton button) => button switch
     {
-        KeyMacroMouseButton.Right => "右键",
-        KeyMacroMouseButton.Middle => "中键",
-        KeyMacroMouseButton.X1 => "侧键 1",
-        KeyMacroMouseButton.X2 => "侧键 2",
-        _ => "左键"
+        KeyMacroMouseButton.Right => "Right click",
+        KeyMacroMouseButton.Middle => "middle button",
+        KeyMacroMouseButton.X1 => "Side button 1",
+        KeyMacroMouseButton.X2 => "Side button 2",
+        _ => "left click"
     };
 }

@@ -3,9 +3,9 @@ using System.Threading.Tasks;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Core.Audio;
 
-/// <summary>在既有单设备生命周期中播放增量PCM，不为每片创建输出。</summary>
+/// <summary> Play incremental PCM over the lifetime of an existing single device, without creating output for each slice. </summary>
 public interface IStreamingAudioPlayer : IAudioPlayer
 {
-    /// <summary>播放至正常EOF；取消立即停止本地输出，不拥有HTTP取消权。</summary>
+    /// <summary>Play to normal EOF; cancel to stop local output immediately and do not have HTTP cancellation rights. </summary>
     Task PlayStreamingAsync(StreamingPcmAudio source, CancellationToken cancellationToken);
 }

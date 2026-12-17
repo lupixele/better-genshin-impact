@@ -31,7 +31,7 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!--  左侧栏  -->
+        <!--  left column  -->
         <Grid Grid.Column="0" Margin="0,8,8,8">
             <Grid>
                 <Grid.RowDefinitions>
@@ -44,7 +44,7 @@
                         BorderThickness="0,0,0,1">
                     <ui:TextBlock Margin="4,4,8,4"
                                   FontTypography="BodyStrong"
-                                  Text="{i18n:T 配置组}"
+                                  Text="{i18n:T Config Group}"
                                   TextAlignment="Center" />
                 </Border>
                 <ui:ListView Grid.Row="1"
@@ -72,19 +72,19 @@
                     </ui:ListView.ItemTemplate>
                     <ui:ListView.ContextMenu>
                         <ContextMenu>
-                            <MenuItem Command="{Binding AddScriptGroupCommand}" Header="{i18n:T 新增组}" />
+                            <MenuItem Command="{Binding AddScriptGroupCommand}" Header="{i18n:T New Group}" />
                             <MenuItem Command="{Binding DeleteScriptGroupCommand}"
                                       CommandParameter="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=ContextMenu}, Path=PlacementTarget.SelectedItem}"
-                                      Header="{i18n:T 删除组}" />
+                                      Header="{i18n:T Delete Group}" />
                             <MenuItem Command="{Binding RenameScriptGroupCommand}"
                                       CommandParameter="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=ContextMenu}, Path=PlacementTarget.SelectedItem}"
-                                      Header="{i18n:T 重命名}" />
+                                      Header="{i18n:T Rename}" />
                             <MenuItem Command="{Binding CopyScriptGroupCommand}"
                                       CommandParameter="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=ContextMenu}, Path=PlacementTarget.SelectedItem}"
-                                      Header="{i18n:T 复制组}" />
+                                      Header="{i18n:T Duplicate Group}" />
                             <MenuItem Command="{Binding AddScriptGroupNextFlagCommand}"
                                       CommandParameter="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=ContextMenu}, Path=PlacementTarget.SelectedItem}"
-                                      Header="{i18n:T 连续任务从此开始执行}" />
+                                      Header="{i18n:T Sequential tasks start from here}" />
                         </ContextMenu>
                     </ui:ListView.ContextMenu>
                 </ui:ListView>
@@ -92,12 +92,12 @@
                     <ui:Button Margin="2"
                                HorizontalAlignment="Stretch"
                                Command="{Binding StartMultiScriptGroupCommand}"
-                               Content="{i18n:T 连续执行}" />
+                               Content="{i18n:T Run Sequentially}" />
                 </Grid>
             </Grid>
         </Grid>
 
-        <!--  分割  -->
+        <!--  segmentation  -->
         <ui:FontIcon Grid.Column="1"
                      HorizontalAlignment="Center" Glyph="&#xf7a5;" Style="{StaticResource FaFontIconStyle}" />
         <GridSplitter Grid.Column="1"
@@ -107,7 +107,7 @@
                       Focusable="False"
                       Opacity="0.4" />
 
-        <!--  右侧栏:无选中组  -->
+        <!--  Right column: No selected group  -->
         <Border Grid.Column="2"
                 Margin="6"
                 Background="{ui:ThemeResource CardBackgroundFillColorDefaultBrush}"
@@ -131,40 +131,40 @@
                 <StackPanel>
                     <ui:TextBlock Margin="0,0,0,8"
                                   FontTypography="BodyStrong"
-                                  Text="{i18n:T （实验功能）请在左侧栏选择或新增配置组}" />
+                                  Text="{i18n:T (Experimental) Select or add a config group in the left sidebar}" />
                     <ui:TextBlock Margin="0,0,0,8"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap">
-                        <Run Text="{i18n:T 在左侧栏目右键可以新增/修改配置组，拖拽进行配置组排序。配置组内可以添加并配置软件内的 Javascript 脚本、键鼠脚本等，并能够控制执行次数、顺序等，}" />
+                        <Run Text="{i18n:T 'Right-click the left pane to add or edit config groups; drag to reorder. Groups can include JavaScript and input scripts, with control over run counts and order.'}" />
                         <Hyperlink Command="{Binding GoToScriptGroupUrlCommand}"
                                    Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
-                            <Run Text="{i18n:T 点击查看调度器使用教程}" />
+                            <Run Text="{i18n:T View the Scheduler tutorial}" />
                         </Hyperlink>
                     </ui:TextBlock>
                     <ui:TextBlock Margin="0,0,0,8"
                                   FontTypography="BodyStrong"
-                                  Text="{i18n:T 在左侧栏目右键可以新增配置组，或者直接点击下面按钮新增配置组}" />
+                                  Text="{i18n:T 'Right-click the left pane to add a config group, or use the button below'}" />
                     <ui:Button Margin="0,0,0,12"
                                Command="{Binding AddScriptGroupCommand}"
-                               Content="{i18n:T 新增配置组}" />
-                    <!--  示例配置组  -->
+                               Content="{i18n:T New Config Group}" />
+                    <!--  Sample configuration group  -->
                     <!--<ui:TextBlock Margin="0,0,0,8"
                                   FontTypography="BodyStrong"
-                                  Text="也可以直接点击导入下面的示例配置组" />
+                                  Text="You can also click directly to import the sample configuration group below" />
                     <ui:TextBlock Margin="0,0,0,8"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap">
                         <Hyperlink Command="{Binding ImportScriptGroupCommand}"
                                    CommandParameter="AutoCrystalflyExampleGroup"
                                    Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
-                            导入自动晶蝶示例配置组
+                            Import the automatic crystal butterfly sample configuration group
                         </Hyperlink>
                     </ui:TextBlock>-->
                 </StackPanel>
             </Grid>
         </Border>
 
-        <!--  右侧栏:选中组  -->
+        <!--  Right column: selected group  -->
         <Border Grid.Column="2"
                 Margin="6"
                 Background="{ui:ThemeResource CardBackgroundFillColorDefaultBrush}"
@@ -195,7 +195,7 @@
                 <StackPanel Grid.Row="0" Orientation="Horizontal">
                     <ui:TextBlock Margin="0,0,0,8"
                                   FontTypography="BodyStrong"
-                                  Text="{i18n:T （实验功能）配置组 - }" />
+                                  Text="{i18n:T '(Experimental) Config Group - '}" />
                     <ui:TextBlock Margin="0,0,0,8"
                                   FontTypography="BodyStrong"
                                   Text="{Binding SelectedScriptGroup.Name}" />
@@ -204,47 +204,47 @@
                 <ui:TextBlock Grid.Row="1"
                               Margin="0,0,0,8"
                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                              TextWrapping="Wrap" Text="{i18n:T 在下方列表中右键可以添加配置，拖拽可以调整执行顺序。支持 BetterGI 内的 Javascript 脚本、键鼠录制脚本等，通过调度器可以设置脚本执行次数、顺序等。}" />
+                              TextWrapping="Wrap" Text="{i18n:T 'Right-click the list below to add configs; drag to reorder. Supports BetterGI JavaScript scripts, recorded input scripts, and more. Use the Scheduler to set run counts and order.'}" />
 
 
                 <StackPanel Grid.Row="2" Orientation="Horizontal">
                     <ui:Button Command="{Binding StartScriptGroupCommand}"
-                               Content="{i18n:T 运行}"
+                               Content="{i18n:T Run}"
                                Icon="{ui:SymbolIcon Play24}" />
                     <Separator Width="10" Opacity="0" />
 
 
-                    <ui:DropDownButton Content="{i18n:T 添加}" Icon="{ui:SymbolIcon Add24}">
+                    <ui:DropDownButton Content="{i18n:T Add}" Icon="{ui:SymbolIcon Add24}">
                         <ui:DropDownButton.Flyout>
                             <ContextMenu> 
-                                <MenuItem Header="{i18n:T JS脚本}" Command="{Binding AddJsScriptCommand}" />
-                                <MenuItem Header="{i18n:T 地图追踪任务}" Command="{Binding AddPathingCommand}" />
-                                <MenuItem Header="{i18n:T 键鼠脚本}" Command="{Binding AddKmScriptCommand}" />
+                                <MenuItem Header="{i18n:T JS Script}" Command="{Binding AddJsScriptCommand}" />
+                                <MenuItem Header="{i18n:T Map Tracking Task}" Command="{Binding AddPathingCommand}" />
+                                <MenuItem Header="{i18n:T Keyboard/Mouse Script}" Command="{Binding AddKmScriptCommand}" />
                                 <MenuItem Header="Shell" Command="{Binding AddShellCommand}" />
                             </ContextMenu>
                         </ui:DropDownButton.Flyout>
                     </ui:DropDownButton>
                     <Separator Width="10" Opacity="0" />
-                    <ui:DropDownButton Content="{i18n:T 更多功能}">
+                    <ui:DropDownButton Content="{i18n:T More Features}">
                         <ui:DropDownButton.Flyout>
                             <ContextMenu>
-                                <MenuItem Header="{i18n:T 清空}" Command="{Binding ClearTasksCommand}" />
-                                <MenuItem Header="{i18n:T 日志分析}" Command="{Binding OpenLogParseCommand}" />
-                                <MenuItem Header="{i18n:T 打开脚本仓库}" Command="{Binding OpenLocalScriptRepoCommand}" />
-                                <MenuItem Header="{i18n:T 根据文件夹更新}" Command="{Binding UpdateTasksCommand}" />
-                                <MenuItem Header="{i18n:T 任务倒序排列}" Command="{Binding ReverseTaskOrderCommand}" />
+                                <MenuItem Header="{i18n:T Clear All}" Command="{Binding ClearTasksCommand}" />
+                                <MenuItem Header="{i18n:T Log Analysis}" Command="{Binding OpenLogParseCommand}" />
+                                <MenuItem Header="{i18n:T Open Script Repo}" Command="{Binding OpenLocalScriptRepoCommand}" />
+                                <MenuItem Header="{i18n:T Update from Folder}" Command="{Binding UpdateTasksCommand}" />
+                                <MenuItem Header="{i18n:T Reverse Task Order}" Command="{Binding ReverseTaskOrderCommand}" />
                             </ContextMenu>
                         </ui:DropDownButton.Flyout>
                     </ui:DropDownButton>
                     <Separator Width="10" Opacity="0" />
                     <ui:Button Command="{Binding OpenScriptGroupSettingsCommand}"
-                               Content="{i18n:T 设置}"
+                               Content="{i18n:T Settings}"
                                Icon="{ui:SymbolIcon Settings24}" />
                     <!--<ui:TextBlock VerticalAlignment="Center"
                                   FontSize="16"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap">
-                        停止运行请配置并使用快捷键！
+                        Please configure and use shortcut keys to stop running!
                     </ui:TextBlock>-->
                 </StackPanel>
 
@@ -283,7 +283,7 @@
                                             Header="#" />
                             <GridViewColumn Width="{Binding ElementName=Col2, Path=ActualWidth}"
                                   
-                                            Header="{i18n:T 名称}" >
+                                            Header="{i18n:T Name}" >
                                 <GridViewColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Name}" FontSize="14" ToolTip="{Binding FolderName}">
@@ -304,8 +304,8 @@
                             </GridViewColumn>
                             <GridViewColumn Width="{Binding ElementName=Col3, Path=ActualWidth}"
                                             DisplayMemberBinding="{Binding TypeDesc}"
-                                            Header="{i18n:T 类型}" />
-                            <GridViewColumn Width="{Binding ElementName=Col4, Path=ActualWidth}" Header="{i18n:T 启用状态}">
+                                            Header="{i18n:T Type}" />
+                            <GridViewColumn Width="{Binding ElementName=Col4, Path=ActualWidth}" Header="{i18n:T Enabled}">
                                 <GridViewColumn.CellTemplate>
                                     <DataTemplate>
                                         <ui:ToggleSwitch
@@ -317,20 +317,20 @@
                     </ListView.View>
                     <ListView.ContextMenu>
                         <ContextMenu>
-                            <MenuItem Command="{Binding AddJsScriptCommand}" Header="{i18n:T 添加JS脚本}" />
-                            <MenuItem Command="{Binding AddPathingCommand}" Header="{i18n:T 添加地图追踪任务}" />
-                            <MenuItem Command="{Binding AddKmScriptCommand}" Header="{i18n:T 添加键鼠脚本}" />
-                            <MenuItem Command="{Binding AddShellCommand}" Header="{i18n:T 添加Shell}" />
-                            <MenuItem Command="{Binding AddNextFlagCommand}" Header="{i18n:T 下一次任务从此处执行}"
+                            <MenuItem Command="{Binding AddJsScriptCommand}" Header="{i18n:T Add JS Script}" />
+                            <MenuItem Command="{Binding AddPathingCommand}" Header="{i18n:T Add Map Tracking Task}" />
+                            <MenuItem Command="{Binding AddKmScriptCommand}" Header="{i18n:T Add Keyboard/Mouse Script}" />
+                            <MenuItem Command="{Binding AddShellCommand}" Header="{i18n:T Add Shell}" />
+                            <MenuItem Command="{Binding AddNextFlagCommand}" Header="{i18n:T Next Task Starts Here}"
                                       CommandParameter="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=ContextMenu}, Path=PlacementTarget.SelectedItem}"
                                       />
                             
                             <MenuItem Command="{Binding EditScriptCommonCommand}"
                                       CommandParameter="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=ContextMenu}, Path=PlacementTarget.SelectedItem}"
-                                      Header="{i18n:T 修改通用配置}" />
+                                      Header="{i18n:T Edit Common Settings}" />
                             <MenuItem Command="{Binding EditJsScriptSettingsCommand}"
                                       CommandParameter="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=ContextMenu}, Path=PlacementTarget.SelectedItem}"
-                                      Header="{i18n:T 修改JS脚本自定义配置}">
+                                      Header="{i18n:T Edit JS Script Custom Settings}">
                                 <MenuItem.Style>
                                     <Style TargetType="MenuItem">
                                         <Setter Property="Visibility" Value="Collapsed" />
@@ -346,7 +346,7 @@
                             </MenuItem>
                             <MenuItem Command="{Binding OpenScriptFolderCommand}"
                                       CommandParameter="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=ContextMenu}, Path=PlacementTarget.SelectedItem}"
-                                      Header="{i18n:T 打开所在目录}">
+                                      Header="{i18n:T Open Containing Folder}">
                                 <MenuItem.Style>
                                     <Style TargetType="MenuItem">
                                         <Setter Property="Visibility" Value="Visible" />
@@ -362,10 +362,10 @@
                             </MenuItem>
                             <MenuItem Command="{Binding DeleteScriptCommand}"
                                       CommandParameter="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=ContextMenu}, Path=PlacementTarget.SelectedItem}"
-                                      Header="{i18n:T 移除}" />
+                                      Header="{i18n:T Remove}" />
                             <MenuItem Command="{Binding DeleteScriptByFolderCommand}"
                                       CommandParameter="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=ContextMenu}, Path=PlacementTarget.SelectedItem}"
-                                      Header="{i18n:T 根据文件夹移除}">
+                                      Header="{i18n:T Remove by Folder}">
                                 <MenuItem.Style>
                                     <Style TargetType="MenuItem">
                                         <Setter Property="Visibility" Value="Collapsed" />

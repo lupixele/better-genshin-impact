@@ -15,7 +15,7 @@ namespace BetterGenshinImpact.GameTask.UseRedeemCode;
 public class RedeemCodeManager
 {
     /// <summary>
-    /// 配置根。静态方法没有创建方可以传参，暂时读配置根（见 task-context-removal.md 第 5 节）
+    /// Configure root. Static methods that have no creator can pass parameters and temporarily read the configuration root (see section 5 of task-context-removal.md)
     /// </summary>
     private static AllConfig Config => ConfigService.Config!;
 
@@ -58,8 +58,8 @@ public class RedeemCodeManager
             Text = codes.Aggregate("", (current, code) => current + $"{code}\n"),
         };
         var p = new PromptDialog(
-            "从剪切版中获取到下面的兑换码，是否自动使用？",
-            "自动使用兑换码",
+            "I got the redemption code below from the cut version. Will it be used automatically?",
+            "Auto Redeem Codes",
             multilineTextBox,
             null);
         p.Height = 500;
@@ -76,7 +76,7 @@ public class RedeemCodeManager
         }
 
         Clipboard.Clear();
-        // 任务在拿到本轮运行环境之后才构造
+        // The task is constructed after getting the running environment of the current round.
         await new TaskRunner().RunSoloTaskAsync(rt => new UseRedemptionCodeTask(rt), new UseRedemptionCodeParam { Codes = codes });
     }
 

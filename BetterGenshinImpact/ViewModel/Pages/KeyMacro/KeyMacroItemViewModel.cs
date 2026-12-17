@@ -18,23 +18,23 @@ using Wpf.Ui.Violeta.Controls;
 namespace BetterGenshinImpact.ViewModel.Pages.KeyMacro;
 
 /// <summary>
-/// 一个按键宏的编辑：名称、触发设置、步骤视图与脚本视图。
-/// 脚本文本是唯一的保存形式，步骤视图是它的解析结果；在步骤视图里编辑会把步骤写回脚本
+/// Editing of a key macro: name, trigger settings, step view and script view.
+/// The script text is the only saved form, and the step view is its parsing result; editing in the step view will write the steps back to the script
 /// </summary>
 public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
 {
     /// <summary>
-    /// 撤销记录的最大条数
+    /// Maximum number of undo records
     /// </summary>
     private const int MaxUndoSteps = 50;
 
     /// <summary>
-    /// 在此时间内的连续步骤编辑合并为一条撤销记录（例如连续输入备注）
+    /// Continuous step edits within this time are merged into one undo record (such as continuous input of notes)
     /// </summary>
     private static readonly TimeSpan UndoMergeWindow = TimeSpan.FromMilliseconds(800);
 
     /// <summary>
-    /// 脚本视图停止输入后多久重新解析
+    /// How long does it take for a script view to reparse after it stops input
     /// </summary>
     private static readonly TimeSpan ParseDelay = TimeSpan.FromMilliseconds(300);
 
@@ -42,87 +42,87 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     private readonly KeyMacroHotkeyHost _host;
 
     /// <summary>
-    /// 配置根：总开关、上次使用的编辑视图、原神键位
+    /// Configuration root: main switch, last used edit view, Genshin Impact key positions
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 脚本视图输入后的解析防抖
+    /// Parsing anti-shake after script view input
     /// </summary>
     private readonly DispatcherTimer _parseTimer;
 
     /// <summary>
-    /// 撤销记录：步骤编辑前的脚本
+    /// Undo Recording: Script Before Step Editing
     /// </summary>
     private readonly List<string> _undo = [];
 
     /// <summary>
-    /// 重做记录
+    /// redo record
     /// </summary>
     private readonly List<string> _redo = [];
 
     /// <summary>
-    /// 上次记录撤销的时间
+    /// The time when the revocation was last recorded
     /// </summary>
     private DateTime _lastUndoRecord = DateTime.MinValue;
 
     /// <summary>
-    /// 正在按解析结果重建步骤，此时的集合变化不写回脚本
+    /// The reconstruction step is in progress according to the parsing results, and the collection changes at this time are not written back to the script.
     /// </summary>
     private bool _rebuildingSteps;
 
     /// <summary>
-    /// 已安排写回脚本，避免拖动排序等一次操作产生的多次集合变化重复写回
+    /// The write-back script has been arranged to avoid repeated write-back of multiple collection changes caused by one operation such as drag sorting.
     /// </summary>
     private bool _writePending;
 
     /// <summary>
-    /// 正在由本对象修改宏定义的脚本，忽略随之而来的属性变化通知
+    /// The script defined by the macro is being modified by this object, ignoring the subsequent property change notifications.
     /// </summary>
     private bool _settingScript;
 
     /// <summary>
-    /// 编辑器请求序号
+    /// Editor request number
     /// </summary>
     private int _requestId;
 
     /// <summary>
-    /// 编辑的宏
+    /// Edit macro
     /// </summary>
     public KeyMacroDefinition Definition { get; }
 
     /// <summary>
-    /// 名称输入框的内容，失去焦点时提交重命名
+    /// The content of the name input box is submitted for renaming when it loses focus.
     /// </summary>
     [ObservableProperty]
     private string _editingName;
 
     /// <summary>
-    /// 宏是否正在运行
+    /// Is the macro running?
     /// </summary>
     [ObservableProperty]
     private bool _isRunning;
 
     /// <summary>
-    /// 快捷键下方的状态说明
+    /// Status description below shortcut keys
     /// </summary>
     [ObservableProperty]
     private string _hotkeyStatus = string.Empty;
 
     /// <summary>
-    /// 快捷键状态是否为错误（未生效）
+    /// Whether the shortcut key status is error (not effective)
     /// </summary>
     [ObservableProperty]
     private bool _hotkeyStatusIsError;
 
     /// <summary>
-    /// 快捷键状态是否为提醒（未设置、与游戏键位冲突、开关关闭）
+    /// Whether the shortcut key status is a reminder (not set, conflicting with game keys, switch off)
     /// </summary>
     [ObservableProperty]
     private bool _hotkeyStatusIsWarning;
 
     /// <summary>
-    /// 当前脚本的解析结果
+    /// Parsing results of the current script
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Diagnostics), nameof(HasErrors), nameof(IsStepEditable), nameof(SummaryText),
@@ -130,35 +130,35 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     private KeyMacroDocument _document = KeyMacroDocument.Empty;
 
     /// <summary>
-    /// 步骤视图中选中的步骤
+    /// Selected step in step view
     /// </summary>
     [ObservableProperty]
     private KeyMacroStepViewModel? _selectedStep;
 
     /// <summary>
-    /// 对脚本编辑器的最新请求
+    /// Latest requests for script editor
     /// </summary>
     [ObservableProperty]
     private KeyMacroEditorRequest? _editorRequest;
 
     /// <summary>
-    /// 脚本视图工具栏「插入按键」捕获到的按键名，插入后清空
+    /// The key name captured by "Insert Key" in the script view toolbar is cleared after insertion.
     /// </summary>
     [ObservableProperty]
     private string _insertKeyName = string.Empty;
 
     /// <summary>
-    /// 步骤视图中的步骤
+    /// Steps in step view
     /// </summary>
     public ObservableCollection<KeyMacroStepViewModel> Steps { get; } = [];
 
     /// <summary>
-    /// 语法速查列表
+    /// Grammar cheat list
     /// </summary>
     public IReadOnlyList<KeyMacroCommandInfo> CommandHelp => KeyMacroCommandCatalog.All;
 
     /// <summary>
-    /// 创建宏的编辑对象
+    /// Create a macro editing object
     /// </summary>
     public KeyMacroItemViewModel(KeyMacroDefinition definition, KeyMacroStore store, KeyMacroHotkeyHost host, AllConfig config)
     {
@@ -182,12 +182,12 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     #region 名称与列表展示
 
     /// <summary>
-    /// 宏名称
+    /// Macro name
     /// </summary>
     public string Name => Definition.Name;
 
     /// <summary>
-    /// 是否启用
+    /// Whether to enable
     /// </summary>
     public bool Enabled
     {
@@ -196,22 +196,22 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 列表中显示的快捷键
+    /// Shortcut keys shown in the list
     /// </summary>
-    public string ListHotkeyText => string.IsNullOrEmpty(Definition.Hotkey) ? "未设置快捷键" : Definition.Hotkey;
+    public string ListHotkeyText => string.IsNullOrEmpty(Definition.Hotkey) ? "No shortcut keys set" : Definition.Hotkey;
 
     /// <summary>
-    /// 触发方式名称
+    /// Trigger method name
     /// </summary>
     public string ModeName => Definition.TriggerMode switch
     {
-        KeyMacroTriggerMode.Hold => "按住循环",
-        KeyMacroTriggerMode.Toggle => "切换循环",
-        _ => "单次"
+        KeyMacroTriggerMode.Hold => "Hold cycle",
+        KeyMacroTriggerMode.Toggle => "switch loop",
+        _ => "Single"
     };
 
     /// <summary>
-    /// 名称输入框失去焦点时提交重命名，失败时提示并恢复原名称
+    /// Submit the rename when the name input box loses focus, and prompt and restore the original name when it fails.
     /// </summary>
     partial void OnEditingNameChanged(string value)
     {
@@ -222,7 +222,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
 
         if (!_store.TryRename(Definition, value, out var error))
         {
-            Toast.Warning(error ?? "重命名失败");
+            Toast.Warning(error ?? "Rename failed");
             EditingName = Definition.Name;
         }
     }
@@ -232,7 +232,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     #region 触发设置
 
     /// <summary>
-    /// 快捷键，绑定到 HotKeyTextBox
+    /// Shortcut key, bound to HotKeyTextBox
     /// </summary>
     public HotKey HotKey
     {
@@ -251,7 +251,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
         {
             if (Definition.EffectiveHotkeyType == HotKeyTypeEnum.KeyboardMonitor && value.Modifiers != ModifierKeys.None)
             {
-                Toast.Warning("键鼠监听不支持组合键，请改用单键，或把类型切换为全局热键");
+                Toast.Warning("Keyboard and mouse monitoring does not support key combinations. Please use single keys instead, or switch the type to global hotkeys.");
                 OnPropertyChanged();
                 return;
             }
@@ -261,22 +261,22 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 热键类型的中文名，HotKeyTextBox 按它决定捕获规则
+    /// The Chinese name of the hotkey type, according to which HotKeyTextBox determines the capture rules
     /// </summary>
     public string HotKeyTypeName => Definition.EffectiveHotkeyType.ToChineseName();
 
     /// <summary>
-    /// 热键类型按钮上显示的名称
+    /// The name displayed on the hotkey type button
     /// </summary>
     public string LocalizedHotKeyTypeName => Definition.EffectiveHotkeyType.ToLocalizedName();
 
     /// <summary>
-    /// 是否可以切换热键类型。按住循环需要松开事件，只能使用键鼠监听
+    /// Is it possible to switch hotkey types. Pressing and holding the loop requires a release event, which can only be monitored using the keyboard and mouse.
     /// </summary>
     public bool CanSwitchHotKeyType => Definition.TriggerMode != KeyMacroTriggerMode.Hold;
 
     /// <summary>
-    /// 触发方式：单次
+    /// Trigger method: single
     /// </summary>
     public bool IsOnceMode
     {
@@ -291,7 +291,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 触发方式：按住循环
+    /// Trigger method: press and hold to cycle
     /// </summary>
     public bool IsHoldMode
     {
@@ -306,7 +306,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 触发方式：切换循环
+    /// Trigger mode: switch loop
     /// </summary>
     public bool IsToggleMode
     {
@@ -321,17 +321,17 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 当前触发方式的说明
+    /// Description of the current trigger method
     /// </summary>
     public string ModeDescription => Definition.TriggerMode switch
     {
-        KeyMacroTriggerMode.Hold => "按住时重复执行；松开立即终止，即使本轮没有执行完，并松开宏里按下的键。只能使用键鼠监听",
-        KeyMacroTriggerMode.Toggle => "按一下开始循环；再按一下立即终止，即使本轮没有执行完，并松开宏里按下的键",
-        _ => "按一下执行一遍；执行中再按会被忽略"
+        KeyMacroTriggerMode.Hold => "Repeat execution when pressed; terminate immediately when released, even if the current cycle is not completed, and release the key pressed in the macro. You can only use keyboard and mouse to monitor",
+        KeyMacroTriggerMode.Toggle => "Click once to start the loop; click again to terminate immediately, even if the current cycle is not completed, and release the key pressed in the macro",
+        _ => "Click once to execute once; pressing again during execution will be ignored."
     };
 
     /// <summary>
-    /// 切换热键类型。与快捷键页一致，切换后清空键值，需要重新设置
+    /// Switch hotkey type. Consistent with the shortcut key page, the key value is cleared after switching and needs to be reset.
     /// </summary>
     [RelayCommand]
     private void SwitchHotKeyType()
@@ -348,7 +348,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 设置触发方式。切换到按住循环时热键类型改为键鼠监听，组合键不再可用，一并清空
+    /// Set the trigger method. Switch to the hotkey type when holding down the cycle and change it to keyboard and mouse monitoring. The key combinations are no longer available and are cleared together.
     /// </summary>
     private void SetTriggerMode(KeyMacroTriggerMode mode)
     {
@@ -363,7 +363,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
             if (HotKey.Modifiers != ModifierKeys.None)
             {
                 Definition.Hotkey = string.Empty;
-                Toast.Information("按住循环只能使用键鼠监听，原来的组合键已清空，请重新设置单键或鼠标侧键");
+                Toast.Information("You can only use keyboard and mouse to monitor while holding down the cycle. The original key combination has been cleared. Please reset the single button or mouse side button.");
             }
         }
 
@@ -371,7 +371,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 按宿主的注册结果更新运行状态和快捷键说明
+    /// Update running status and shortcut key descriptions based on host registration results
     /// </summary>
     public void UpdateStatus()
     {
@@ -382,22 +382,22 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
         var isWarning = false;
         if (!_config.KeyMacroConfig.Enabled)
         {
-            status = "按键宏总开关已关闭";
+            status = "Key macro switch is turned off";
             isWarning = true;
         }
         else if (!Definition.Enabled)
         {
-            status = "此宏已停用，打开右上角的开关后生效";
+            status = "This macro has been disabled and will take effect after turning on the switch in the upper right corner.";
             isWarning = true;
         }
         else if (string.IsNullOrEmpty(Definition.Hotkey))
         {
-            status = "还没有设置快捷键：点击输入框后按下要使用的键";
+            status = "No shortcut keys have been set yet: click the input box and press the key you want to use";
             isWarning = true;
         }
         else if (error != null)
         {
-            status = "快捷键未生效：" + error;
+            status = "The shortcut key does not take effect:" + error;
             isError = true;
         }
         else
@@ -407,16 +407,16 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
                 : [];
             if (conflicts.Count > 0)
             {
-                status = "该键在原神中也有绑定，按下时游戏也会响应：" + string.Join("、", conflicts.Select(c => c.TrimStart('-', ' ')));
+                status = "This key is also bound in Genshin Impact, and the game will respond when pressed:" + string.Join("、", conflicts.Select(c => c.TrimStart('-', ' ')));
                 isWarning = true;
             }
             else if (Definition.EffectiveHotkeyType == HotKeyTypeEnum.KeyboardMonitor)
             {
-                status = "已生效。键鼠监听需要先在启动页启动截图器，只在游戏位于前台时响应，按键会同时传给游戏";
+                status = "has taken effect. Keyboard and mouse monitoring requires first starting the screenshot capturer on the startup page. It will only respond when the game is in the foreground, and the keystrokes will be transmitted to the game at the same time.";
             }
             else
             {
-                status = "已生效。全局热键不会把按键传给游戏，只在游戏位于前台时执行";
+                status = "has taken effect. Global hotkeys do not pass keys to the game and are only executed when the game is in the foreground";
             }
         }
 
@@ -430,7 +430,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     #region 脚本与解析
 
     /// <summary>
-    /// 宏脚本，绑定到脚本视图
+    /// Macro script, bound to script view
     /// </summary>
     public string Script
     {
@@ -443,57 +443,57 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
             }
 
             SetDefinitionScript(value);
-            // 脚本视图的输入防抖后解析，再按结果重建步骤
+            // Analyze the input of the script view after stabilization, and then reconstruct the steps based on the results.
             _parseTimer.Stop();
             _parseTimer.Start();
         }
     }
 
     /// <summary>
-    /// 全部诊断
+    /// All diagnostics
     /// </summary>
     public IReadOnlyList<KeyMacroDiagnostic> Diagnostics => Document.Diagnostics;
 
     /// <summary>
-    /// 是否有诊断需要显示
+    /// Are there any diagnostics that need to be displayed?
     /// </summary>
     public bool HasDiagnostics => Document.Diagnostics.Count > 0;
 
     /// <summary>
-    /// 脚本是否有错误
+    /// Is there any error in the script?
     /// </summary>
     public bool HasErrors => Document.HasError;
 
     /// <summary>
-    /// 步骤视图是否可编辑。脚本有错误时只读，避免写回时丢掉无法解析的内容
+    /// Whether the step view is editable. Read only when there is an error in the script to avoid losing unparsable content when writing back
     /// </summary>
     public bool IsStepEditable => !Document.HasError;
 
     /// <summary>
-    /// 步骤视图是否显示“还没有步骤”的提示
+    /// Whether the step view displays the prompt "No steps yet"
     /// </summary>
     public bool ShowEmptyStepsHint => Steps.Count == 0 && !Document.HasError;
 
     /// <summary>
-    /// 步骤视图只读时的提示
+    /// Tips when step view is read-only
     /// </summary>
     public string StepsReadOnlyMessage
     {
         get
         {
             var first = Document.Diagnostics.FirstOrDefault(d => d.IsError);
-            return first == null ? string.Empty : $"脚本第 {first.Line} 行有错误，请在脚本视图修正，修正前步骤视图为只读";
+            return first == null ? string.Empty : $"There is an error in line {first.Line} of the script. Please correct it in the script view. The step view before correction is read-only.";
         }
     }
 
     /// <summary>
-    /// 指令数量和每轮时长
+    /// Number of instructions and duration of each round
     /// </summary>
     public string SummaryText =>
-        $"{Document.Commands.Count} 条指令 · 每轮约 {KeyMacroScriptWriter.FormatSeconds(Document.TotalWaitMs)} 秒";
+        $"{Document.Commands.Count} instructions · Approximately {KeyMacroScriptWriter.FormatSeconds(Document.TotalWaitMs)} seconds per round";
 
     /// <summary>
-    /// 状态栏文字
+    /// status bar text
     /// </summary>
     public string StatusText
     {
@@ -501,16 +501,16 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
         {
             if (Document.HasError)
             {
-                return $"有 {Document.ErrorCount} 处错误，执行时会跳过出错的指令";
+                return $"There are {Document.ErrorCount} errors, and the erroneous instructions will be skipped during execution.";
             }
 
             var warnings = Document.Diagnostics.Count(d => !d.IsError);
-            return warnings > 0 ? $"语法正确，有 {warnings} 条提醒" : "语法正确";
+            return warnings > 0 ? $"Correct grammar, {warnings} reminders" : "Grammatically correct";
         }
     }
 
     /// <summary>
-    /// 编辑的视图：0 为步骤视图，1 为脚本视图，记住上次的选择
+    /// Editing view: 0 is step view, 1 is script view, remember the last selection
     /// </summary>
     public int SelectedTabIndex
     {
@@ -523,7 +523,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 修改宏定义的脚本，忽略随之而来的属性变化通知
+    /// Modify the macro definition script and ignore the subsequent property change notifications
     /// </summary>
     private void SetDefinitionScript(string script)
     {
@@ -541,9 +541,9 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 重新解析脚本
+    /// Reparse script
     /// </summary>
-    /// <param name="rebuildSteps">没有错误时是否按解析结果重建步骤视图</param>
+    /// <param name="rebuildSteps">Whether to rebuild the step view according to the parsing results when there is no error</param>
     private void Reparse(bool rebuildSteps)
     {
         Document = KeyMacroParser.Parse(Definition.Script, KeyMacroRunner.CreateParseOptions(Definition.TriggerMode, HotKey));
@@ -554,7 +554,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 按解析结果重建步骤视图，尽量保留选中的位置
+    /// Rebuild the step view according to the analysis results and try to retain the selected position
     /// </summary>
     private void RebuildSteps()
     {
@@ -586,7 +586,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 宏定义变化：外部修改了文件，或本页修改了触发设置
+    /// Macro definition changes: the file is modified externally, or the trigger settings are modified on this page
     /// </summary>
     private void OnDefinitionPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -602,7 +602,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
             case nameof(KeyMacroDefinition.Script):
                 if (!_settingScript)
                 {
-                    // 文件被外部修改：立即解析并重建步骤
+                    // File modified externally: parse and rebuild steps immediately
                     OnPropertyChanged(nameof(Script));
                     Reparse(true);
                 }
@@ -621,7 +621,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
                 OnPropertyChanged(nameof(ModeDescription));
                 OnPropertyChanged(nameof(ModeName));
                 OnPropertyChanged(nameof(ListHotkeyText));
-                // 自身快捷键和循环等待的检查依赖这些设置
+                // Checks for own shortcuts and loop waits depend on these settings
                 Reparse(false);
                 break;
         }
@@ -634,7 +634,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     #region 步骤编辑
 
     /// <summary>
-    /// 在选中步骤之后插入新步骤，没有选中时追加到末尾
+    /// Insert a new step after the selected step, or append to the end if not selected
     /// </summary>
     [RelayCommand]
     private void AddStep(KeyMacroCommandKind kind)
@@ -650,7 +650,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 复制步骤，插入到它的后面
+    /// Copy the step and insert it after it
     /// </summary>
     [RelayCommand]
     private void DuplicateStep(KeyMacroStepViewModel? step)
@@ -665,7 +665,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 删除步骤，选中相邻的步骤
+    /// Delete steps and select adjacent steps
     /// </summary>
     [RelayCommand]
     private void DeleteStep(KeyMacroStepViewModel? step)
@@ -688,7 +688,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 上移步骤
+    /// Move up steps
     /// </summary>
     [RelayCommand]
     private void MoveStepUp(KeyMacroStepViewModel? step)
@@ -697,7 +697,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 下移步骤
+    /// Move down steps
     /// </summary>
     [RelayCommand]
     private void MoveStepDown(KeyMacroStepViewModel? step)
@@ -706,7 +706,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 撤销上一次步骤编辑
+    /// Undo the last step edit
     /// </summary>
     [RelayCommand]
     private void Undo()
@@ -715,7 +715,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 重做
+    /// Redo
     /// </summary>
     [RelayCommand]
     private void Redo()
@@ -724,7 +724,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 插入步骤并选中
+    /// Insert step and select
     /// </summary>
     private void InsertStep(int index, KeyMacroStepViewModel step)
     {
@@ -734,7 +734,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 按偏移移动步骤
+    /// Move steps by offset
     /// </summary>
     private void MoveStep(KeyMacroStepViewModel? step, int offset)
     {
@@ -756,7 +756,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 从一个历史栈恢复脚本，当前脚本压入另一个栈
+    /// Restore scripts from one history stack and push the current script into another stack
     /// </summary>
     private void RestoreHistory(List<string> from, List<string> to)
     {
@@ -774,7 +774,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 某个步骤的内容变化
+    /// Content changes of a certain step
     /// </summary>
     private void OnStepChanged(object? sender, EventArgs e)
     {
@@ -782,7 +782,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 步骤增删、排序（包括拖动排序）
+    /// Step addition, deletion and sorting (including drag sorting)
     /// </summary>
     private void OnStepsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
@@ -792,7 +792,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
             return;
         }
 
-        // 拖动排序产生的新对象（复制时）也要订阅
+        // New objects generated by drag sorting (when copying) must also be subscribed
         foreach (var added in e.NewItems?.OfType<KeyMacroStepViewModel>() ?? [])
         {
             added.Changed -= OnStepChanged;
@@ -803,7 +803,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 步骤被编辑：记录撤销，安排在本次操作结束后写回脚本
+    /// The step is edited: the undo is recorded, and the script is scheduled to be written back after the operation is completed.
     /// </summary>
     private void OnStepsEdited()
     {
@@ -812,7 +812,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
             return;
         }
 
-        // 写回尚未执行，此时的脚本就是编辑前的内容
+        // The writeback has not yet been executed, and the script at this time is the content before editing.
         var now = DateTime.UtcNow;
         if (now - _lastUndoRecord > UndoMergeWindow)
         {
@@ -836,7 +836,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 把步骤写回脚本并立即解析（不重建步骤，保留界面状态）
+    /// Write the steps back to the script and parse them immediately (do not rebuild the steps, retain the interface state)
     /// </summary>
     private void WriteStepsToScript()
     {
@@ -852,7 +852,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 更新步骤序号
+    /// Update step number
     /// </summary>
     private void RenumberSteps()
     {
@@ -867,7 +867,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     #region 脚本视图
 
     /// <summary>
-    /// 「插入按键」捕获到按键后，在光标处插入 keypress(键名)
+    /// "Insert key" After capturing the key, insert keypress (key name) at the cursor
     /// </summary>
     partial void OnInsertKeyNameChanged(string value)
     {
@@ -881,7 +881,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 语法速查：在光标处插入示例
+    /// Syntax cheat: Insert example at cursor
     /// </summary>
     [RelayCommand]
     private void InsertExample(KeyMacroCommandInfo? info)
@@ -893,7 +893,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 跳到诊断所在的位置，并切换到脚本视图
+    /// Jump to the location of the diagnostics and switch to script view
     /// </summary>
     [RelayCommand]
     private void JumpToDiagnostic(KeyMacroDiagnostic? diagnostic)
@@ -909,7 +909,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 查看诊断：有错误时跳到第一处错误，只有提醒时切换到脚本视图查看问题列表
+    /// View diagnosis: jump to the first error when there is an error, switch to script view to view the problem list when there is only a reminder
     /// </summary>
     [RelayCommand]
     private void ShowDiagnostics()
@@ -925,7 +925,7 @@ public partial class KeyMacroItemViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 请求编辑器在光标处插入文字
+    /// Requests the editor to insert text at the cursor
     /// </summary>
     private void RequestInsert(string text)
     {

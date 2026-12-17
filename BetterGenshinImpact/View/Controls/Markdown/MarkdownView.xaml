@@ -37,7 +37,7 @@
                 <TextBlock FontSize="16"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource MarkdownErrorBrush}"
-                           Text="{i18n:T Markdown 加载失败}" />
+                           Text="{i18n:T Failed to load Markdown}" />
                 <TextBlock Margin="0,8,0,0"
                            Foreground="{DynamicResource MarkdownSecondaryForegroundBrush}"
                            Text="{Binding LastError.Message, ElementName=Root}"
@@ -68,7 +68,7 @@
                              IsIndeterminate="True" />
                 <TextBlock VerticalAlignment="Center"
                            Foreground="{DynamicResource MarkdownSecondaryForegroundBrush}"
-                           Text="{i18n:T 正在渲染 Markdown…}" />
+                           Text="{i18n:T Rendering Markdown…}" />
             </StackPanel>
         </Border>
     </Grid>

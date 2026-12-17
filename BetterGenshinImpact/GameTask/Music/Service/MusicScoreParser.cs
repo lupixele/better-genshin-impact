@@ -84,11 +84,11 @@ public sealed partial class MusicScoreParser : IMusicScoreParser
             FullPath = path,
             RelativePath = Path.GetRelativePath(rootFolder, path),
             Name = GetString(json, "name", Path.GetFileNameWithoutExtension(path)),
-            Author = GetString(json, "author", "未知作者"),
+            Author = GetString(json, "author", "unknown author"),
             Instrument = GetInstrumentName(json),
-            Description = GetString(json, "description", "无描述"),
-            Composer = GetString(json, "composer", "未知作曲者"),
-            Arranger = GetString(json, "arranger", "未知编曲者"),
+            Description = GetString(json, "description", "No description"),
+            Composer = GetString(json, "composer", "unknown composer"),
+            Arranger = GetString(json, "arranger", "Unknown arranger"),
             Format = format,
             Bpm = bpm,
             TimeSignature = timeSignature,
@@ -99,11 +99,11 @@ public sealed partial class MusicScoreParser : IMusicScoreParser
     }
 
     /// <summary>
-    /// 解析谱面的格式标识：优先取 type 字段；缺失时按结构嗅探
-    /// （YQ_moTools 录制文件没有 type），都不匹配则回退 AutoYuanQin，保持历史行为。
+    /// Parse the format identifier of the chart: take the type field first; if missing, sniff according to the structure
+    /// (YQ_moTools recording file has no type). If none of them match, it will fall back to AutoYuanQin and keep the historical behavior.
     /// </summary>
-    /// <param name="json">整份谱面 JSON</param>
-    /// <returns>用于格式分派的标识</returns>
+    /// <param name="json">The entire chart JSON</param>
+    /// <returns>Identifier </returns> used for format dispatch
     private static string ResolveJsonType(JObject json)
     {
         var type = GetString(json, "type", string.Empty).Trim().ToLowerInvariant();
@@ -116,41 +116,41 @@ public sealed partial class MusicScoreParser : IMusicScoreParser
     }
 
     /// <summary>
-    /// 处理不认识的 type 值：谱面若带有 YQ_moTools 的结构标记，仍按 mo-Tick 解析，
-    /// 避免对方新增一个与演奏无关的 type 字段就把整份谱面判为不支持；
-    /// 其余情况保持原有的报错行为。其它无关键值对本分支没有影响。
+    /// Handle unrecognized type values: If the chart has the structure tag of YQ_moTools, it will still be parsed according to mo-Tick.
+    /// This prevents the other party from judging the entire score as unsupported if it adds a type field that has nothing to do with performance;
+    /// In other cases, the original error reporting behavior remains. Other non-key values ​​have no impact on this branch.
     /// </summary>
-    /// <param name="json">整份谱面 JSON</param>
-    /// <param name="type">原始 type 值，仅用于报错</param>
-    /// <returns>识别出的格式</returns>
+    /// <param name="json">The entire chart JSON</param>
+    /// <param name="type">Original type value, only used for error reporting </param>
+    /// <returns>Recognized format</returns>
     private static MusicScoreFormat ResolveUnsupportedType(JObject json, string type)
     {
         return IsMoTickJson(json)
             ? MusicScoreFormat.MoTick
-            : throw new FormatException($"不支持的 AutoYuanQin 曲谱类型：{type}");
+            : throw new FormatException($"Unsupported AutoYuanQin score type: {type}");
     }
 
     /// <summary>
-    /// 读取 notes 节点，缺失时给出统一的解析错误。
+    /// Read the notes node and give a unified parsing error when missing.
     /// </summary>
-    /// <param name="json">整份谱面 JSON</param>
-    /// <returns>notes 节点</returns>
+    /// <param name="json">The entire chart JSON</param>
+    /// <returns>notes node</returns>
     private static JToken RequireNotes(JObject json)
     {
-        return json["notes"] ?? throw new FormatException("曲谱缺少 notes 字段");
+        return json["notes"] ?? throw new FormatException("Score is missing notes field");
     }
 
     /// <summary>
-    /// 读取乐器名：既支持字符串写法，也支持 YQ_moTools 的 {"id","name","key_count"} 对象写法。
+    /// Reading the instrument name: supports both string writing and YQ_moTools' {"id","name","key_count"} object writing.
     /// </summary>
-    /// <param name="json">整份谱面 JSON</param>
-    /// <returns>乐器名</returns>
+    /// <param name="json">The entire chart JSON</param>
+    /// <returns>Instrument name</returns>
     private static string GetInstrumentName(JObject json)
     {
         return json["instrument"] switch
         {
-            JObject instrument => GetString(instrument, "name", "风物之诗琴"),
-            null or { Type: JTokenType.Null } => "风物之诗琴",
+            JObject instrument => GetString(instrument, "name", "The Poetry of Scenery"),
+            null or { Type: JTokenType.Null } => "The Poetry of Scenery",
             var token => token.ToString()
         };
     }
@@ -201,7 +201,7 @@ public sealed partial class MusicScoreParser : IMusicScoreParser
             tracks.Add(new MusicTrackInfo
             {
                 Index = trackIndex,
-                Name = string.IsNullOrWhiteSpace(trackName) ? $"轨道 {trackIndex + 1}" : trackName,
+                Name = string.IsNullOrWhiteSpace(trackName) ? $"track{trackIndex + 1}" : trackName,
                 NoteCount = trackNotes.Count,
                 MinNoteNumber = trackNotes.Min(x => (int)x.NoteNumber),
                 MaxNoteNumber = trackNotes.Max(x => (int)x.NoteNumber)
@@ -214,8 +214,8 @@ public sealed partial class MusicScoreParser : IMusicScoreParser
             RelativePath = Path.GetRelativePath(rootFolder, path),
             Name = Path.GetFileNameWithoutExtension(path),
             Author = "MIDI",
-            Instrument = "风物之诗琴",
-            Description = "标准 MIDI 文件",
+            Instrument = "The Poetry of Scenery",
+            Description = "Standard MIDI files",
             Format = MusicScoreFormat.MidiFile,
             MidiNotes = notes,
             Tracks = tracks
@@ -234,7 +234,7 @@ public sealed partial class MusicScoreParser : IMusicScoreParser
                 .Replace("\r", string.Empty)
                 .Replace("\n", string.Empty)),
             JTokenType.Array => ParseYuanQinTokens((JArray)sheet),
-            _ => throw new FormatException("yuanqin 曲谱的 notes 必须是字符串或音符对象数组")
+            _ => throw new FormatException("notes of yuanqin music score must be a string or an array of note objects")
         };
         var events = new List<PerformanceEvent>();
         var cursor = TimeSpan.Zero;
@@ -347,7 +347,7 @@ public sealed partial class MusicScoreParser : IMusicScoreParser
                 var end = sheet.IndexOf(')', index + 1);
                 if (end < 0)
                 {
-                    throw new FormatException("和弦缺少右括号");
+                    throw new FormatException("Chord missing right bracket");
                 }
 
                 keys = sheet[(index + 1)..end];
@@ -361,13 +361,13 @@ public sealed partial class MusicScoreParser : IMusicScoreParser
 
             if (index >= sheet.Length || sheet[index] != '[')
             {
-                throw new FormatException($"音符 {keys} 缺少时值");
+                throw new FormatException($"Note {keys} missing duration");
             }
 
             var bracketEnd = sheet.IndexOf(']', index + 1);
             if (bracketEnd < 0)
             {
-                throw new FormatException($"音符 {keys} 的时值缺少右方括号");
+                throw new FormatException($"The duration of note {keys} is missing a right square bracket");
             }
 
             var value = sheet[(index + 1)..bracketEnd];
@@ -384,7 +384,7 @@ public sealed partial class MusicScoreParser : IMusicScoreParser
             if (!double.TryParse(denominatorText, NumberStyles.Float, CultureInfo.InvariantCulture,
                     out var denominator))
             {
-                throw new FormatException($"无法解析音符 {keys} 的时值：{value}");
+                throw new FormatException($"Unable to parse the duration of note {keys}: {value}");
             }
 
             tokens.Add(new YuanQinToken(keys, denominator, special));
@@ -400,13 +400,13 @@ public sealed partial class MusicScoreParser : IMusicScoreParser
         {
             if (item is not JObject note)
             {
-                throw new FormatException("yuanqin 音符数组中包含非对象元素");
+                throw new FormatException("yuanqin note array contains non-object elements");
             }
 
             var keys = GetString(note, "note", string.Empty);
             if (string.IsNullOrWhiteSpace(keys))
             {
-                throw new FormatException("yuanqin 音符对象缺少 note 字段");
+                throw new FormatException("yuanqin note object is missing note field");
             }
 
             var special = GetString(note, "spl", "none");
@@ -422,7 +422,7 @@ public sealed partial class MusicScoreParser : IMusicScoreParser
                     CultureInfo.InvariantCulture,
                     out var denominator))
             {
-                throw new FormatException($"无法解析音符 {keys} 的时值");
+                throw new FormatException($"Unable to parse the duration of note {keys}");
             }
 
             tokens.Add(new YuanQinToken(keys, denominator, special));
@@ -451,7 +451,7 @@ public sealed partial class MusicScoreParser : IMusicScoreParser
                 if (!double.TryParse(rawPart[1..], NumberStyles.Float, CultureInfo.InvariantCulture, out bpm)
                     || bpm <= 0)
                 {
-                    throw new FormatException($"无法解析 MIDI JSON 变速标记：{rawPart}");
+                    throw new FormatException($"Unable to parse MIDI JSON variable speed tag: {rawPart}");
                 }
 
                 previousWasEvent = false;
@@ -461,7 +461,7 @@ public sealed partial class MusicScoreParser : IMusicScoreParser
             var match = MidiJsonEventRegex().Match(rawPart);
             if (!match.Success)
             {
-                throw new FormatException($"无法解析 MIDI JSON 事件：{rawPart}");
+                throw new FormatException($"Unable to parse MIDI JSON event: {rawPart}");
             }
 
             var status = match.Groups["status"].Value;
@@ -563,13 +563,13 @@ public sealed partial class MusicScoreParser : IMusicScoreParser
             }
             else if (current is ')' or ']' or '}')
             {
-                throw new FormatException($"键谱出现不匹配的括号：{current}");
+                throw new FormatException($"Unmatched brackets appear in the key spectrum: {current}");
             }
             else if (current == '-')
             {
                 if (nodes.Count == 0)
                 {
-                    throw new FormatException("键谱延音符号前没有音符");
+                    throw new FormatException("There is no note before the tenma symbol in the key spectrum");
                 }
 
                 nodes[^1].Multiplier++;
@@ -593,7 +593,7 @@ public sealed partial class MusicScoreParser : IMusicScoreParser
 
         if (closing.HasValue)
         {
-            throw new FormatException($"键谱缺少右括号：{closing.Value}");
+            throw new FormatException($"The key spectrum is missing the right bracket: {closing.Value}");
         }
 
         return nodes;
@@ -710,7 +710,7 @@ public sealed partial class MusicScoreParser : IMusicScoreParser
     {
         if (bpm <= 0 || noteDenominator <= 0)
         {
-            throw new FormatException("BPM 和音符时值必须大于 0");
+            throw new FormatException("BPM and note duration must be greater than 0");
         }
 
         return TimeSpan.FromMilliseconds(60000d / bpm * beatDenominator / noteDenominator);
@@ -750,17 +750,17 @@ public sealed partial class MusicScoreParser : IMusicScoreParser
     {
         return notes.Type == JTokenType.String
             ? notes.Value<string>() ?? string.Empty
-            : throw new FormatException($"{format} 曲谱的 notes 必须是字符串");
+            : throw new FormatException($"{format} The notes of the music score must be a string");
     }
 
     /// <summary>
-    /// 为解析失败的曲谱构造占位结果，保证错误只体现在 <see cref="PerformanceScore.Error"/> 上，
-    /// 不会因为路径换算再抛出异常（rootFolder 为空或路径不合法时都能安全返回）。
+    /// Construct a placeholder result for the music score that failed to parse, ensuring that the error is only reflected on <see cref="PerformanceScore.Error"/>,
+    /// No exception will be thrown due to path conversion (it can be safely returned when the rootFolder is empty or the path is illegal).
     /// </summary>
-    /// <param name="path">曲谱路径</param>
-    /// <param name="rootFolder">曲库根目录，可能为空</param>
-    /// <param name="error">解析失败原因</param>
-    /// <returns>标记为无效的曲谱</returns>
+    /// <param name="path">Score path</param>
+    /// <param name="rootFolder">Music library root directory, may be empty</param>
+    /// <param name="error">Reasons for parsing failure</param>
+    /// <returns> Scores marked as invalid </returns>
     private static PerformanceScore CreateInvalidScore(string path, string rootFolder, string error)
     {
         return new PerformanceScore
@@ -776,11 +776,11 @@ public sealed partial class MusicScoreParser : IMusicScoreParser
     }
 
     /// <summary>
-    /// 计算相对曲库根目录的路径，任何不合法输入都退化为文件名。
+    /// Calculate the path relative to the root directory of the music library, and any illegal input will be reduced to a file name.
     /// </summary>
-    /// <param name="path">曲谱路径</param>
-    /// <param name="rootFolder">曲库根目录，可能为空</param>
-    /// <returns>相对路径</returns>
+    /// <param name="path">Score path</param>
+    /// <param name="rootFolder">Music library root directory, may be empty</param>
+    /// <returns>Relative path</returns>
     private static string ToRelativePath(string path, string rootFolder)
     {
         if (string.IsNullOrWhiteSpace(rootFolder))

@@ -15,31 +15,31 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace BetterGenshinImpact.ViewModel.Pages;
 
-/// <summary>实时触发页“自动配音”卡片：开关、运行状态、最近事件和设置入口；不拥有配音生命周期。</summary>
+/// <summary>Real-time trigger page "Automatic dubbing" card: switch, running status, recent events and settings entry; does not have a dubbing life cycle. </summary>
 public partial class QuestVoiceCardViewModel : ObservableObject
 {
-    /// <summary>应用级配音服务，按开关和截图器状态自动启停。</summary>
+    /// <summary> Application-level dubbing service, automatically starts and stops according to the switch and screenshotter status. </summary>
     private readonly QuestVoiceService _service;
-    /// <summary>设置窗口的单例模型，关闭窗口后保留草稿。</summary>
+    /// <summary>Set the singleton model of the window and keep the draft after closing the window. </summary>
     private readonly QuestVoiceSettingsViewModel _settings;
-    /// <summary>WPF 调度器只异步投递，避免与核心同步通知互锁。</summary>
+    /// <summary>The WPF scheduler only delivers asynchronously to avoid interlocking with core synchronous notifications. </summary>
     private readonly Dispatcher _dispatcher;
-    /// <summary>合并高频采样状态，UI 最多一个待处理通知。</summary>
+    /// <summary>Merge high-frequency sampling status, and the UI can have at most one pending notification. </summary>
     private int _updateQueued;
-    /// <summary>开关与其他设置，由 AllConfig 自动保存。</summary>
+    /// <summary>Switches and other settings are automatically saved by AllConfig. </summary>
     public QuestVoiceConfig Config { get; }
-    /// <summary>不可变状态快照，绑定全部使用 OneWay。</summary>
+    /// <summary>Immutable state snapshot, all bound using OneWay. </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConfirmBackendRestartedCommand))]
     private QuestVoiceStatus _status;
-    /// <summary>命令失败的具体诊断。</summary>
+    /// <summary>Specific diagnosis of command failure. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasCommandError))]
     private string _commandError = "";
-    /// <summary>是否存在需要显示的命令错误。</summary>
+    /// <summary>Whether there are any command errors that need to be displayed. </summary>
     public bool HasCommandError => !string.IsNullOrWhiteSpace(CommandError);
 
-    /// <summary>构造注入服务与设置模型。</summary>
+    /// <summary>Construct injection service and setup model. </summary>
     public QuestVoiceCardViewModel(AllConfig config, QuestVoiceService service, QuestVoiceSettingsViewModel settings)
     {
         Config = config.QuestVoiceConfig;
@@ -50,7 +50,7 @@ public partial class QuestVoiceCardViewModel : ObservableObject
         service.Changed += OnServiceChanged;
     }
 
-    /// <summary>读取最新快照而不是排队时的旧快照，避免多线程事件倒序覆盖。</summary>
+    /// <summary>Read the latest snapshot instead of the old snapshot when queued to avoid reverse overwriting of multi-threaded events. </summary>
     private void OnServiceChanged(QuestVoiceStatus value)
     {
         if (_dispatcher.HasShutdownStarted || Interlocked.Exchange(ref _updateQueued, 1) != 0) return;
@@ -61,7 +61,7 @@ public partial class QuestVoiceCardViewModel : ObservableObject
         }));
     }
 
-    /// <summary>打开设置窗口：窗口打开期间暂停配音，关闭后先保存角色目录草稿，再按新设置恢复。</summary>
+    /// <summary>Open the settings window: pause the dubbing while the window is open. After closing, save the draft of the character catalog and then resume according to the new settings. </summary>
     [RelayCommand]
     private async Task OpenSettingsAsync()
     {
@@ -73,12 +73,12 @@ public partial class QuestVoiceCardViewModel : ObservableObject
             var window = new QuestVoiceSettingsWindow(_settings) { Owner = Application.Current.MainWindow };
             window.ShowDialog();
             if (!await _settings.FlushSettingsAsync())
-                CommandError = "角色目录有未保存的修改：请在设置窗口修正输入或处理文件冲突。";
+                CommandError = "There are unsaved changes to the character directory: please correct the input or handle file conflicts in the settings window.";
         }
         catch (Exception exception) { CommandError = exception.Message; }
     }
 
-    /// <summary>执行静态配置校验，结果显示在卡片中。</summary>
+    /// <summary>Perform static configuration verification, and the results are displayed in the card. </summary>
     [RelayCommand]
     private async Task ValidateAsync(CancellationToken token)
     {
@@ -88,7 +88,7 @@ public partial class QuestVoiceCardViewModel : ObservableObject
         catch (Exception exception) { CommandError = exception.Message; }
     }
 
-    /// <summary>用户手动重启 GPT-SoVITS 后明确确认，之后按开关自动恢复。</summary>
+    /// <summary>The user manually restarts GPT-SoVITS and explicitly confirms it, and then presses the switch to automatically restore. </summary>
     [RelayCommand(CanExecute = nameof(CanConfirmBackendRestarted))]
     private void ConfirmBackendRestarted()
     {
@@ -96,10 +96,10 @@ public partial class QuestVoiceCardViewModel : ObservableObject
         catch (Exception exception) { CommandError = exception.Message; }
     }
 
-    /// <summary>只有后端状态未知且没有在运行时才需要确认。</summary>
+    /// <summary> Confirmation is only required when the backend status is unknown and not running. </summary>
     private bool CanConfirmBackendRestarted() => Status.BackendUnknown && !Status.IsRunning && !Status.IsBusy;
 
-    /// <summary>打开 BetterGI 当前主日志文件；若尚无日志文件则打开日志目录。</summary>
+    /// <summary>Open BetterGI’s current main log file; if there is no log file yet, open the log directory. </summary>
     [RelayCommand]
     private void OpenLogFile()
     {
@@ -117,7 +117,7 @@ public partial class QuestVoiceCardViewModel : ObservableObject
         catch (Exception exception) { CommandError = exception.Message; }
     }
 
-    /// <summary>复用 BetterGI 既有日志目录入口打开 log 文件夹。</summary>
+    /// <summary>Reuse BetterGI’s existing log directory entry to open the log folder. </summary>
     [RelayCommand]
     private void OpenLogFolder()
     {

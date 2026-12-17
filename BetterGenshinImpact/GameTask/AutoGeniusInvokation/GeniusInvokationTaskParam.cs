@@ -3,28 +3,28 @@ using BetterGenshinImpact.GameTask.Model;
 namespace BetterGenshinImpact.GameTask.AutoGeniusInvokation;
 
 /// <summary>
-/// 自动七圣召唤任务参数
+/// Automatic Seven Saints Summoning Mission Parameters
 /// </summary>
 public class GeniusInvokationTaskParam : BaseTaskParam
 {
     /// <summary>
-    /// 创建空策略的参数，供 JSON 反序列化和默认参数使用
+    /// Create parameters for an empty policy for use by JSON deserialization and default parameters
     /// </summary>
     public GeniusInvokationTaskParam() : base(null)
     {
     }
 
     /// <summary>
-    /// 使用指定策略文本创建参数
+    /// Create parameters using specified policy text
     /// </summary>
-    /// <param name="strategyContent">七圣召唤策略文本</param>
+    /// <param name="strategyContent">Seven Saints Summoning Strategy Text</param>
     public GeniusInvokationTaskParam(string strategyContent) : base(null)
     {
         this.StrategyContent = strategyContent;
     }
 
     /// <summary>
-    /// 七圣召唤策略文本（策略文件的完整内容）；为空时任务返回参数无效
+    /// Seven Saints summoning strategy text (the complete content of the strategy file); when it is empty, the task return parameter is invalid
     /// </summary>
     public string StrategyContent { get; set; } = "";
 }

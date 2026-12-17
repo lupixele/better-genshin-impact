@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using BetterGenshinImpact.Core.Recognition.OpenCv;
 using OpenCvSharp;
 
@@ -53,24 +53,24 @@ public class CharacterOrientationTest
         {
             Cv2.DrawContours(src, contours, i, Scalar.Red, 1, LineTypes.Link4, hierarchy);
         }
-        // Cv2.ImShow("目标", dst);
+        // Cv2.ImShow("target", dst);
 
         Mat dst2 = Mat.Zeros(gray.Size(), MatType.CV_8UC3);
-        // 遍历轮廓
+        // Traverse contours
         for (int i = 0; i < contours.Length; i++)
         {
-            // 计算轮廓的周长
+            // Calculate the perimeter of the contour
             double perimeter = Cv2.ArcLength(contours[i], true);
 
-            // 近似多边形拟合
+            // Approximate polygon fitting
             Point[] approx = Cv2.ApproxPolyDP(contours[i], 0.04 * perimeter, true);
 
-            // 如果拟合的多边形有三个顶点，认为是三角形
+            // If the fitted polygon has three vertices, it is considered a triangle
             if (approx.Length == 3)
             {
-                // 在图像上绘制三角形的轮廓
+                // Draw the outline of a triangle on the image
                 Cv2.DrawContours(src, new Point[][] { approx }, -1, Scalar.Green, 1);
-                // 计算三条边的长度
+                // Calculate the length of three sides
                 var sideLengths = new double[3];
                 sideLengths[0] = Distance(approx[1], approx[2]);
                 sideLengths[1] = Distance(approx[2], approx[0]);
@@ -81,12 +81,12 @@ public class CharacterOrientationTest
                     .OrderBy(item => item.Value)
                     .First();
 
-                // 计算最短线的中点
+                // Calculate the midpoint of the shortest line
                 var residue = approx.ToList();
                 residue.RemoveAt(result.Index);
                 var midPoint = new Point((residue[0].X + residue[1].X) / 2, (residue[0].Y + residue[1].Y) / 2);
 
-                // 在图像上绘制直线
+                // Draw a straight line on the image
                 Cv2.Line(src, midPoint, approx[result.Index] + (approx[result.Index] - midPoint) * 3, Scalar.Red, 1);
 
                 Debug.WriteLine(CalculateAngle(midPoint, approx[result.Index]));
@@ -107,7 +107,7 @@ public class CharacterOrientationTest
         //    Cv2.ImShow($"splitMat{i}", splitMat[i]);
         //}
 
-        // 红蓝通道按位与
+        // Bitwise AND of red and blue channels
         var red = new Mat(mat.Size(), MatType.CV_8UC1);
         Cv2.InRange(splitMat[0], new Scalar(250), new Scalar(255), red);
         //Cv2.ImShow("red", red);
@@ -130,7 +130,7 @@ public class CharacterOrientationTest
         //    Cv2.ImShow($"splitMat{i}", splitMat[i]);
         //}
 
-        // 红蓝通道按位与
+        // Bitwise AND of red and blue channels
         var red = new Mat(mat.Size(), MatType.CV_8UC1);
         Cv2.InRange(splitMat[0], new Scalar(255), new Scalar(255), red);
         //Cv2.ImShow("red", red);
@@ -140,27 +140,27 @@ public class CharacterOrientationTest
         var andMat = red & blue;
         // Cv2.ImShow("andMat", andMat);
 
-        //腐蚀
+        //corrosion
         var kernel = Cv2.GetStructuringElement(MorphShapes.Rect, new Size(3, 3));
         var res = new Mat(mat.Size(), MatType.CV_8UC1);
         Cv2.Erode(andMat.ToMat(), res, kernel);
         Cv2.ImShow("erode", res);
 
-        // 膨胀
+        // Expansion
         // var res2 = new Mat(mat.Size(), MatType.CV_8UC1);
         // Cv2.Dilate(res, res2, kernel);
         // Cv2.ImShow("dilate", res2);
 
-        // 矩形检测
+        // Rectangle detection
         Cv2.FindContours(res, out var contours, out var hierarchy, RetrievalModes.External, ContourApproximationModes.ApproxNone);
         Mat dst = Mat.Zeros(res.Size(), MatType.CV_8UC3);
         for (int i = 0; i < contours.Length; i++)
         {
-            // 最小外接矩形
+            // Minimum enclosing rectangle
             var rect = Cv2.MinAreaRect(contours[i]);
-            // 矩形的四个顶点
+            // The four vertices of the rectangle
             var points = Cv2.BoxPoints(rect);
-            // 绘制矩形
+            // Draw a rectangle
             for (int j = 0; j < 4; ++j)
             {
                 Cv2.Line(mat, (Point)points[j], (Point)points[(j + 1) % 4], Scalar.Red, 1);
@@ -186,7 +186,7 @@ public class CharacterOrientationTest
         var angleRadians = Math.Atan2(point2.Y - point1.Y, point2.X - point1.X);
         var angleDegrees = angleRadians * (180 / Math.PI);
 
-        // 将角度调整为正值
+        // Adjust the angle to a positive value
         if (angleDegrees < 0)
         {
             angleDegrees += 360;
@@ -206,7 +206,7 @@ public class CharacterOrientationTest
         //    Cv2.ImShow($"splitMat{i}", splitMat[i]);
         //}
 
-        // 1. 红蓝通道按位与
+        // 1. Bitwise AND of red and blue channels
         var red = new Mat(mat.Size(), MatType.CV_8UC1);
         Cv2.InRange(splitMat[0], new Scalar(250), new Scalar(255), red);
         //Cv2.ImShow("red", red);
@@ -218,7 +218,7 @@ public class CharacterOrientationTest
         Cv2.BitwiseAnd(red, blue, andMat);
         Cv2.ImShow("andMat2", andMat);
 
-        // 寻找轮廓
+        // find contours
         Cv2.FindContours(andMat, out var contours, out var hierarchy, RetrievalModes.External, ContourApproximationModes.ApproxSimple);
         Mat dst = Mat.Zeros(andMat.Size(), MatType.CV_8UC3);
         for (int i = 0; i < contours.Length; i++)
@@ -228,7 +228,7 @@ public class CharacterOrientationTest
 
         Cv2.ImShow("寻找轮廓", dst);
 
-        // 计算最大外接矩形
+        // Calculate the largest bounding rectangle
         if (contours.Length > 0)
         {
             var boxes = contours.Select(Cv2.BoundingRect).Where(w => w.Height >= 2);
@@ -240,14 +240,14 @@ public class CharacterOrientationTest
 
             var box = boxArray.First();
 
-            // 剪裁出准备泛洪的区域（放大4倍的区域）
+            // Crop out the area to be flooded (area magnified 4x)
             var newSrcMat = new Mat(mat, new Rect(box.X - box.Width / 2, box.Y - box.Height / 2, box.Width * 2, box.Height * 2));
             Cv2.ImShow("剪裁出准备泛洪的区域", newSrcMat);
 
-            // 中心点作为种子点
+            // Center point as seed point
             var seedPoint = new Point(newSrcMat.Width / 2, newSrcMat.Height / 2);
 
-            // 泛洪填充
+            // flood fill
             Cv2.FloodFill(newSrcMat, seedPoint, Scalar.White, out _, new Scalar());
         }
     }
@@ -258,7 +258,7 @@ public class CharacterOrientationTest
         // Cv2.GaussianBlur(mat, mat, new Size(3, 3), 0);
         var splitMat = mat.Split();
 
-        // 1. 红蓝通道按位与
+        // 1. Bitwise AND of red and blue channels
         var red = new Mat(mat.Size(), MatType.CV_8UC1);
         Cv2.InRange(splitMat[0], new Scalar(250), new Scalar(255), red);
         var blue = new Mat(mat.Size(), MatType.CV_8UC1);
@@ -268,7 +268,7 @@ public class CharacterOrientationTest
         Cv2.BitwiseAnd(red, blue, andMat);
         Cv2.ImShow("andMat2", andMat);
 
-        // 寻找轮廓
+        // find contours
         Cv2.FindContours(andMat, out var contours, out var hierarchy, RetrievalModes.External, ContourApproximationModes.ApproxSimple);
         Mat dst = Mat.Zeros(andMat.Size(), MatType.CV_8UC3);
         for (int i = 0; i < contours.Length; i++)
@@ -278,7 +278,7 @@ public class CharacterOrientationTest
 
         Cv2.ImShow("寻找轮廓", dst);
 
-        // 计算最大外接矩形
+        // Calculate the largest bounding rectangle
 
         if (contours.Length > 0)
         {
@@ -296,22 +296,22 @@ public class CharacterOrientationTest
 
             var maxContour = contours[maxIndex];
 
-            // 计算轮廓的周长
+            // Calculate the perimeter of the contour
             var perimeter = Cv2.ArcLength(maxContour, true);
 
-            // 近似多边形拟合
+            // Approximate polygon fitting
             var approx = Cv2.ApproxPolyDP(maxContour, 0.08 * perimeter, true);
 
-            // 如果拟合的多边形有三个顶点，认为是三角形
+            // If the fitted polygon has three vertices, it is considered a triangle
             if (approx.Length == 3)
             {
-                // 在图像上绘制三角形的轮廓
+                // Draw the outline of a triangle on the image
                 Cv2.DrawContours(mat, new Point[][] { approx }, -1, Scalar.Green, 1);
 
-                // 剪裁出三角形所在区域
+                // Cut out the area where the triangle is located
                 var newSrcMat = new Mat(mat, maxRect);
 
-                // HSV 阈值取出中心飞镖
+                // HSV threshold to remove center dart
                 var hsvMat = new Mat();
                 Cv2.CvtColor(newSrcMat, hsvMat, ColorConversionCodes.BGR2HSV);
                 // var lowScalar = new Scalar(95, 255, 255);
@@ -323,7 +323,7 @@ public class CharacterOrientationTest
                 Cv2.ImShow("剪裁出三角形所在区域", hsvMat);
                 Cv2.ImShow("HSV 阈值取出中心飞镖", hsvThresholdMat);
 
-                // 循环计算三条边的中点,并计算中点到顶点的所有点中连续黑色像素的个数
+                // Loop to calculate the midpoints of the three edges, and calculate the number of consecutive black pixels in all points from the midpoint to the vertex.
                 var maxBlackCount = 0;
                 Point correctP1 = new(), correctP2 = new();
                 var offset = new Point(maxRect.X, maxRect.Y);
@@ -332,10 +332,10 @@ public class CharacterOrientationTest
                     var midPoint = Midpoint(approx[i], approx[(i + 1) % 3]);
                     var targetPoint = approx[(i + 2) % 3];
 
-                    // 中点到顶点的所有点
+                    // All points from midpoint to vertex
                     var lineIterator = new LineIterator(hsvThresholdMat, midPoint - offset, targetPoint - offset, PixelConnectivity.Connectivity8);
 
-                    // 计算连续黑色像素的个数
+                    // Count the number of consecutive black pixels
                     var blackCount = 0;
                     foreach (var item in lineIterator)
                     {

@@ -7,7 +7,7 @@ using MessageBoxResult = Wpf.Ui.Controls.MessageBoxResult;
 namespace BetterGenshinImpact.View.Windows;
 
 /// <summary>
-/// 仓库更新提示对话框
+/// Warehouse update prompt dialog box
 /// </summary>
 public partial class RepoUpdateDialog : Wpf.Ui.Controls.FluentWindow
 {
@@ -17,21 +17,21 @@ public partial class RepoUpdateDialog : Wpf.Ui.Controls.FluentWindow
     private TaskCompletionSource<MessageBoxResult>? _taskCompletionSource;
 
     /// <summary>
-    /// 初始化仓库更新提示对话框
+    /// Initialize warehouse update prompt dialog box
     /// </summary>
-    /// <param name="daysSinceUpdate">距上次更新的天数</param>
+    /// <param name="daysSinceUpdate">Days since last update</param>
     public RepoUpdateDialog(int daysSinceUpdate)
     {
         _daysSinceUpdate = daysSinceUpdate;
 
         InitializeComponent();
 
-        // 配置窗口属性
-        Title = "仓库更新提示";
-        MessageTextBlock.Text = $"脚本仓库已经 {daysSinceUpdate} 天未更新\n\n温馨提示：\n脚本内容跟随仓库版本，旧版仓库会订阅到旧版脚本。\n更新仓库后需要重新订阅脚本，以更新脚本内容。\n\n是否立即更新？";
+        // Configure window properties
+        Title = "Warehouse update tips";
+        MessageTextBlock.Text = $"The script warehouse has not been updated for {daysSinceUpdate} days \n\n Warm reminder: \nThe script content follows the warehouse version, and the old version of the warehouse will be subscribed to the old version of the script. \nAfter updating the warehouse, you need to re-subscribe to the script to update the script content. \n\nUpdate now?";
         Owner = Application.Current.MainWindow;
 
-        // 注册事件
+        // Register event
         SourceInitialized += OnSourceInitialized;
         Loaded += OnLoaded;
         Closed += OnClosed;
@@ -44,9 +44,9 @@ public partial class RepoUpdateDialog : Wpf.Ui.Controls.FluentWindow
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        // 计算倒计时秒数：30 天为 5 秒，超过 30 天每多 2 天增加 1 秒
+        // Calculate countdown seconds: 5 seconds for 30 days, add 1 second for every 2 days beyond 30 days
         _remainingSeconds = 5 + (_daysSinceUpdate - 30) / 2;
-        SecondaryButton.Content = $"直接打开 ({_remainingSeconds}s)";
+        SecondaryButton.Content = $"Open directly ({_remainingSeconds}s)";
         StartDialogTimer();
     }
 
@@ -57,7 +57,7 @@ public partial class RepoUpdateDialog : Wpf.Ui.Controls.FluentWindow
     }
 
     /// <summary>
-    /// 显示对话框并等待结果
+    /// Show dialog box and wait for result
     /// </summary>
     public Task<MessageBoxResult> ShowDialogAsync()
     {
@@ -79,11 +79,11 @@ public partial class RepoUpdateDialog : Wpf.Ui.Controls.FluentWindow
     }
 
     /// <summary>
-    /// 启动对话框定时器
+    /// Start dialog timer
     /// </summary>
     private void StartDialogTimer()
     {
-        // 创建定时器
+        // Create timer
         _dialogTimer = new System.Windows.Threading.DispatcherTimer
         {
             Interval = TimeSpan.FromSeconds(1)
@@ -99,19 +99,19 @@ public partial class RepoUpdateDialog : Wpf.Ui.Controls.FluentWindow
 
         if (_remainingSeconds > 0)
         {
-            SecondaryButton.Content = $"直接打开 ({_remainingSeconds}s)";
+            SecondaryButton.Content = $"Open directly ({_remainingSeconds}s)";
         }
         else
         {
-            // 倒计时结束，启用按钮
-            SecondaryButton.Content = "直接打开";
+            // Countdown ends, enable button
+            SecondaryButton.Content = "Open Directly";
             SecondaryButton.IsEnabled = true;
             _dialogTimer?.Stop();
         }
     }
 
     /// <summary>
-    /// 停止对话框定时器
+    /// Stop dialog timer
     /// </summary>
     private void StopDialogTimer()
     {

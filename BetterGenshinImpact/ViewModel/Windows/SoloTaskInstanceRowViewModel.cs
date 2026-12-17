@@ -7,70 +7,70 @@ using Wpf.Ui.Controls;
 namespace BetterGenshinImpact.ViewModel.Windows;
 
 /// <summary>
-/// 独立任务实例管理窗口中的单个实例展示行。
+/// Single instance display row in the independent task instance management window.
 /// </summary>
 public sealed partial class SoloTaskInstanceRowViewModel : ObservableObject
 {
     /// <summary>
-    /// 此行对应的实例端点。
+    /// The instance endpoint corresponding to this row.
     /// </summary>
     public InstanceEndpoint Endpoint { get; }
 
     /// <summary>
-    /// 当前实例的显示名称。
+    /// The display name of the current instance.
     /// </summary>
     public string DisplayName { get; }
 
     /// <summary>
-    /// 与实例类型匹配的 WPF-UI 图标。
+    /// WPF-UI icon matching the instance type.
     /// </summary>
     public SymbolRegular InstanceIcon { get; }
 
     /// <summary>
-    /// 按任务标识返回任务显示名，用于提示实例被哪个任务占用。
+    /// Returns the task display name according to the task ID, which is used to prompt which task the instance is occupied by.
     /// </summary>
     private readonly Func<string?, string> _getTaskDisplayName;
 
     /// <summary>
-    /// 最近一次同步到界面的真实运行状态。
+    /// The actual running status of the interface that was last synchronized.
     /// </summary>
     public SoloTaskStatusSnapshot Status { get; private set; } = SoloTaskStatusSnapshot.Idle();
 
     /// <summary>
-    /// 此实例是否仍在线。
+    /// Whether this instance is still online.
     /// </summary>
     [ObservableProperty]
     private bool _isOnline = true;
 
     /// <summary>
-    /// 当前运行状态的中文说明。
+    /// Chinese description of the current running status.
     /// </summary>
     [ObservableProperty]
-    private string _statusText = "可启动";
+    private string _statusText = "bootable";
 
     /// <summary>
-    /// 上一次运行失败或请求失败的补充说明。
+    /// Supplementary explanation of the previous run failure or failed request.
     /// </summary>
     [ObservableProperty]
     private string? _detailText;
 
     /// <summary>
-    /// 行操作按钮文字。
+    /// Row action button text.
     /// </summary>
     [ObservableProperty]
-    private string _actionText = "启动";
+    private string _actionText = "Start";
 
     /// <summary>
-    /// 当前是否允许对这一行发起启动或停止请求。
+    /// Whether start or stop requests are currently allowed for this row.
     /// </summary>
     [ObservableProperty]
     private bool _canOperate = true;
 
     /// <summary>
-    /// 创建一个实例展示行。
+    /// Create an instance display row.
     /// </summary>
-    /// <param name="endpoint">实例端点</param>
-    /// <param name="getTaskDisplayName">按任务标识返回任务显示名</param>
+    /// <param name="endpoint">Instance endpoint</param>
+    /// <param name="getTaskDisplayName"> Press the task ID to return the task display name </param>
     public SoloTaskInstanceRowViewModel(InstanceEndpoint endpoint, Func<string?, string> getTaskDisplayName)
     {
         Endpoint = endpoint;
@@ -82,12 +82,12 @@ public sealed partial class SoloTaskInstanceRowViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 使用实例在线状态和任务状态刷新整行展示。
+    /// Refresh the entire row display with instance online status and task status.
     /// </summary>
-    /// <param name="status">实例当前任务状态</param>
-    /// <param name="managedTaskId">本窗口管理的任务标识</param>
-    /// <param name="isOnline">实例是否在线</param>
-    /// <param name="isOperationPending">窗口内是否有未确认的操作</param>
+    /// <param name="status">Instance current task status </param>
+    /// <param name="managedTaskId">Task ID managed by this window</param>
+    /// Is the <param name="isOnline"> instance online? </param>
+    /// <param name="isOperationPending"> Are there any unconfirmed operations in the window </param>
     public void Update(
         SoloTaskStatusSnapshot status,
         string managedTaskId,
@@ -100,24 +100,24 @@ public sealed partial class SoloTaskInstanceRowViewModel : ObservableObject
 
         if (!isOnline)
         {
-            StatusText = "离线";
-            ActionText = "不可用";
+            StatusText = "Offline";
+            ActionText = "Not available";
             CanOperate = false;
             return;
         }
 
         if (!status.IsActive)
         {
-            StatusText = "可启动";
-            ActionText = "启动";
+            StatusText = "bootable";
+            ActionText = "Start";
             CanOperate = !isOperationPending;
             return;
         }
 
         if (status.TaskId != managedTaskId)
         {
-            StatusText = $"正被“{_getTaskDisplayName(status.TaskId)}”占用";
-            ActionText = "已占用";
+            StatusText = $"Currently occupied by '{_getTaskDisplayName(status.TaskId)}'";
+            ActionText = "Already occupied";
             CanOperate = false;
             return;
         }
@@ -125,39 +125,39 @@ public sealed partial class SoloTaskInstanceRowViewModel : ObservableObject
         switch (status.State)
         {
             case SoloTaskRunState.Starting:
-                StatusText = "启动中";
-                ActionText = "请稍候";
+                StatusText = "Starting";
+                ActionText = "Please wait";
                 CanOperate = false;
                 break;
             case SoloTaskRunState.Running:
-                StatusText = "运行中";
-                ActionText = "停止";
+                StatusText = "Running";
+                ActionText = "Stop";
                 CanOperate = !isOperationPending;
                 break;
             case SoloTaskRunState.Stopping:
-                StatusText = "停止中";
-                ActionText = "请稍候";
+                StatusText = "Stopping";
+                ActionText = "Please wait";
                 CanOperate = false;
                 break;
             default:
-                StatusText = "可启动";
-                ActionText = "启动";
+                StatusText = "bootable";
+                ActionText = "Start";
                 CanOperate = !isOperationPending;
                 break;
         }
     }
 
     /// <summary>
-    /// 按实例类型生成稳定且易区分的显示名称。
+    /// Generate stable and distinguishable display names by instance type.
     /// </summary>
     private static string GetDisplayName(InstanceEndpoint endpoint)
     {
         return endpoint.InstanceType switch
         {
-            BetterGiInstanceType.Primary => "主实例",
-            BetterGiInstanceType.ChildSession => $"桌面分身（会话 {endpoint.WindowsSessionId}）",
-            BetterGiInstanceType.WebView => $"云原神（{endpoint.InstanceName ?? endpoint.ProcessId.ToString()}）",
-            _ => $"实例 {endpoint.ProcessId}"
+            BetterGiInstanceType.Primary => "master instance",
+            BetterGiInstanceType.ChildSession => $"Desktop clone (session {endpoint.WindowsSessionId})",
+            BetterGiInstanceType.WebView => $"Yunyuan Shen ({endpoint.InstanceName ?? endpoint.ProcessId.ToString()}）",
+            _ => $"Example {endpoint.ProcessId}"
         };
     }
 }

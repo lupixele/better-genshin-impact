@@ -7,9 +7,9 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.Core.Input.Backends.Win32;
 
 /// <summary>
-/// 后台通道：包装 PostMessageSimulator，向游戏窗口投递消息。
-/// 游戏不在前台时，每次操作前先补发 WM_ACTIVATE。
-/// 不支持相对移动、中键、侧键、滚轮（warn 后忽略）
+/// Background channel: wraps PostMessageSimulator and delivers messages to the game window.
+/// When the game is not in the foreground, WM_ACTIVATE is reissued before each operation.
+/// Relative movement, middle button, side button, and scroll wheel are not supported (ignored after warning)
 /// </summary>
 internal sealed class PostMessageChannel : InputChannelBase
 {
@@ -17,7 +17,7 @@ internal sealed class PostMessageChannel : InputChannelBase
     private readonly PostMessageSimulator? _simulator;
 
     /// <summary>
-    /// 后续点击使用的客户区坐标。未调用过 MoveMouseTo 时沿用原实现的 (16,16)
+    /// Client area coordinates used for subsequent clicks. When MoveMouseTo has not been called, the original implementation is used (16,16)
     /// </summary>
     private Point _pointer = new(16, 16);
 
@@ -29,7 +29,7 @@ internal sealed class PostMessageChannel : InputChannelBase
 
     protected override void OnKeyDown(User32.VK key)
     {
-        if (TryPrepare("按键"))
+        if (TryPrepare("button"))
         {
             _simulator!.KeyDown(key);
         }
@@ -37,7 +37,7 @@ internal sealed class PostMessageChannel : InputChannelBase
 
     protected override void OnKeyUp(User32.VK key)
     {
-        if (TryPrepare("按键"))
+        if (TryPrepare("button"))
         {
             _simulator!.KeyUp(key);
         }
@@ -45,7 +45,7 @@ internal sealed class PostMessageChannel : InputChannelBase
 
     protected override void OnKeyPress(User32.VK key)
     {
-        if (TryPrepare("按键"))
+        if (TryPrepare("button"))
         {
             _simulator!.KeyPress(key);
         }
@@ -53,7 +53,7 @@ internal sealed class PostMessageChannel : InputChannelBase
 
     protected override void OnMouseButton(InputMouseButton button, bool down)
     {
-        if (!IsSupported(button) || !TryPrepare("鼠标"))
+        if (!IsSupported(button) || !TryPrepare("mouse"))
         {
             return;
         }
@@ -70,7 +70,7 @@ internal sealed class PostMessageChannel : InputChannelBase
 
     protected override void OnMouseClick(InputMouseButton button)
     {
-        if (!IsSupported(button) || !TryPrepare("鼠标"))
+        if (!IsSupported(button) || !TryPrepare("mouse"))
         {
             return;
         }
@@ -80,16 +80,16 @@ internal sealed class PostMessageChannel : InputChannelBase
             : _simulator!.RightButtonClick(_pointer.X, _pointer.Y);
     }
 
-    protected override void OnMoveBy(int dx, int dy) => WarnUnsupported("后台相对移动 MoveMouseBy");
+    protected override void OnMoveBy(int dx, int dy) => WarnUnsupported("Background relative movement MoveMouseBy");
 
     /// <summary>
-    /// 换算成客户区坐标，记为后续点击的位置，不移动真实光标
+    /// Converted to client area coordinates, recorded as the position of subsequent clicks, without moving the real cursor
     /// </summary>
     protected override void OnMoveTo(double absX, double absY)
     {
         if (_simulator is null)
         {
-            WarnUnsupported("未绑定游戏窗口时的后台鼠标");
+            WarnUnsupported("Background mouse when the game window is not bound");
             return;
         }
 
@@ -99,14 +99,14 @@ internal sealed class PostMessageChannel : InputChannelBase
             (int)Math.Round(absY * screen.Height / 65535d));
         if (!User32.ScreenToClient(_hWnd, ref point))
         {
-            WarnUnsupported("后台鼠标坐标换算");
+            WarnUnsupported("Background mouse coordinate conversion");
             return;
         }
 
         _pointer = new Point(point.X, point.Y);
     }
 
-    protected override void OnScroll(int clicks) => WarnUnsupported("后台滚轮 VerticalScroll");
+    protected override void OnScroll(int clicks) => WarnUnsupported("Background scroll wheel VerticalScroll");
 
     private bool IsSupported(InputMouseButton button)
     {
@@ -115,18 +115,18 @@ internal sealed class PostMessageChannel : InputChannelBase
             return true;
         }
 
-        WarnUnsupported($"后台鼠标键 {button}");
+        WarnUnsupported($"Background mouse button {button}");
         return false;
     }
 
     /// <summary>
-    /// 检查是否绑定了窗口，游戏不在前台时补发 WM_ACTIVATE
+    /// Check whether the window is bound and reissue WM_ACTIVATE when the game is not in the foreground
     /// </summary>
     private bool TryPrepare(string operation)
     {
         if (_simulator is null)
         {
-            WarnUnsupported($"未绑定游戏窗口时的后台{operation}");
+            WarnUnsupported($"Backstage when the game window is not bound{operation}");
             return false;
         }
 

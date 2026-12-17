@@ -32,7 +32,7 @@ public partial class CheckUpdateWindow : FluentWindow
 
     [ObservableProperty] private string selectedGitSource = "CNB";
 
-    public string GitSourceDescription => SelectedGitSource == "CNB" ? "【国内】直接从 CNB 下载并更新" : "【国外】直接从 Github 下载并更新";
+    public string GitSourceDescription => SelectedGitSource == "CNB" ? "【Domestic】Download and update directly from CNB" : "【Overseas】Download and update directly from Github";
 
     partial void OnSelectedGitSourceChanged(string value)
     {
@@ -48,7 +48,7 @@ public partial class CheckUpdateWindow : FluentWindow
         InitializeComponent();
         SourceInitialized += (s, e) => WindowHelper.TryApplySystemBackdrop(this);
 
-        // 存在CDK则显示修改按钮
+        // If CDK exists, the modify button will be displayed.
         if (string.IsNullOrEmpty(MirrorChyanHelper.GetCdk()))
         {
             EditCdkButton.Visibility = Visibility.Collapsed;
@@ -66,18 +66,18 @@ public partial class CheckUpdateWindow : FluentWindow
             UpdateStatusMessageGrid.Height = 0;
             ShowUpdateStatus = false;
 
-            // 隐藏开源渠道和Steambird服务卡片
+            // Hide open source channels and Steambird service cards
             GitSourceCard.Visibility = Visibility.Collapsed;
             // SteambirdCard.Visibility = Visibility.Collapsed;
             
-            SizeToContent = SizeToContent.Height; // 设置高度为自动
+            SizeToContent = SizeToContent.Height; // Set height to automatic
             UpdateLayout();
         }
 
 
         Closing += OnClosing;
 
-        // 延迟显示气泡提示
+        // Delay display of bubble tips
         if (option.Channel != UpdateChannel.Alpha)
         {
             var showTimer = new DispatcherTimer
@@ -89,7 +89,7 @@ public partial class CheckUpdateWindow : FluentWindow
                 showTimer.Stop();
                 ShowOtherUpdateTip = true;
 
-                // 5秒后自动消失
+                // Automatically disappear after 5 seconds
                 var hideTimer = new DispatcherTimer
                 {
                     Interval = TimeSpan.FromSeconds(6)
@@ -152,9 +152,9 @@ public partial class CheckUpdateWindow : FluentWindow
 
         if (source == "github")
         {
-            // 提示用户这个是国外服务器，可能会很慢
-            var result = await ThemedMessageBox.ShowAsync("您已选择「Github」作为更新源。\n请确认：您当前网络可正常访问 Github 文件服务？\n若不确定能否访问，建议切换至其他更新渠道。\n是否继续使用 Github 渠道更新？",
-                "警告", System.Windows.MessageBoxButton.OKCancel, ThemedMessageBox.MessageBoxIcon.Warning);
+            // Prompts users that this is a foreign server and may be very slow.
+            var result = await ThemedMessageBox.ShowAsync("You have selected 'Github' as the update source. \nPlease confirm: Can your current network access Github file service normally? \nIf you are not sure whether you can access it, it is recommended to switch to other update channels. \nDo you want to continue using the Github channel for updates?",
+                "warn", System.Windows.MessageBoxButton.OKCancel, ThemedMessageBox.MessageBoxIcon.Warning);
             if (result != MessageBoxResult.OK)
             {
                 return;
@@ -181,11 +181,11 @@ public partial class CheckUpdateWindow : FluentWindow
     [RelayCommand]
     private async Task UpdateFromMirrorChyanAsync()
     {
-        // 没输入 CDK 的情况下提示这是收费渠道
+        // When CDK is not entered, it prompts that this is a charging channel.
         if (string.IsNullOrEmpty(MirrorChyanHelper.GetCdk()))
         {
-            var result = await ThemedMessageBox.ShowAsync("Mirror酱是一个【付费】更新渠道！\n更新窗上有多个可用的【免费】国内更新渠道！\n（使用有问题可以直接反馈，或者过一段时间后重试，也可以点击左下角按钮进行手动更新）\n是否继续使用 Mirror酱 渠道更新？",
-                "您已选择「Mirror酱」作为更新源", System.Windows.MessageBoxButton.OKCancel, ThemedMessageBox.MessageBoxIcon.Warning);
+            var result = await ThemedMessageBox.ShowAsync("Mirror Jiang is a [paid] update channel! \nThere are multiple [free] domestic update channels available on the update window! \n (If you have any problems during use, you can report it directly, or try again after a period of time, or click the button in the lower left corner to update manually) \nDo you want to continue using the Mirror Sauce channel for updates?",
+                "You have selected 'Mirror Sauce' as the update source", System.Windows.MessageBoxButton.OKCancel, ThemedMessageBox.MessageBoxIcon.Warning);
             if (result != MessageBoxResult.OK)
             {
                 return;
@@ -217,18 +217,18 @@ public partial class CheckUpdateWindow : FluentWindow
     /// </summary>
     private async Task RunUpdaterAsync(string parameters)
     {
-        // 唤起更新程序
+        // invoke updater
         string updaterExePath = Global.Absolute("BetterGI.update.exe");
         if (!File.Exists(updaterExePath))
         {
-            await ThemedMessageBox.ErrorAsync("更新程序不存在，请选择其他更新方式！");
+            await ThemedMessageBox.ErrorAsync("The update program does not exist, please choose another update method!");
             return;
         }
 
-        // 启动
+        // Start
         Process.Start(updaterExePath, parameters);
 
-        // 退出程序
+        // Exit program
         Application.Current.Shutdown();
     }
 

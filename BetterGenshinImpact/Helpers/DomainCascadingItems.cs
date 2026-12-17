@@ -6,8 +6,8 @@ using Wpf.Ui.Violeta.Controls;
 namespace BetterGenshinImpact.Helpers;
 
 /// <summary>
-/// 秘境级联选择框的选项：第一级为国家，第二级为该国家的秘境（显示“秘境名 | 奖励”，Tag 为秘境名）。
-/// 只列出真实的秘境；“跟随培养计划”属于秘境来源，由界面的单选项单独选择，不放在这里。
+/// Options for the secret realm cascade selection box: the first level is the country, and the second level is the secret realm of the country (displays "Secret Realm Name | Reward", Tag is the secret realm name).
+/// Only real secret realms are listed; "Follow the training plan" belongs to the source of secret realms and is selected separately from the single option on the interface and is not placed here.
 /// </summary>
 public static class DomainCascadingItems
 {
@@ -18,30 +18,30 @@ public static class DomainCascadingItems
 
     private static readonly Dictionary<string, (int Order, string Text)> TalentRewardDisplays = new()
     {
-        ["「自由」的哲学"] = (1, "「自由」(1/4)"),
-        ["「抗争」的哲学"] = (2, "「抗争」(2/5)"),
-        ["「诗文」的哲学"] = (3, "「诗文」(3/6)"),
-        ["「繁荣」的哲学"] = (1, "「繁荣」(1/4)"),
-        ["「勤劳」的哲学"] = (2, "「勤劳」(2/5)"),
-        ["「黄金」的哲学"] = (3, "「黄金」(3/6)"),
-        ["「浮世」的哲学"] = (1, "「浮世」(1/4)"),
-        ["「风雅」的哲学"] = (2, "「风雅」(2/5)"),
-        ["「天光」的哲学"] = (3, "「天光」(3/6)"),
-        ["「诤言」的哲学"] = (1, "「诤言」(1/4)"),
-        ["「巧思」的哲学"] = (2, "「巧思」(2/5)"),
-        ["「笃行」的哲学"] = (3, "「笃行」(3/6)"),
-        ["「公平」的哲学"] = (1, "「公平」(1/4)"),
-        ["「正义」的哲学"] = (2, "「正义」(2/5)"),
-        ["「秩序」的哲学"] = (3, "「秩序」(3/6)"),
-        ["「角逐」的哲学"] = (1, "「角逐」(1/4)"),
-        ["「焚燔」的哲学"] = (2, "「焚燔」(2/5)"),
-        ["「纷争」的哲学"] = (3, "「纷争」(3/6)"),
-        ["「月光」的哲学"] = (1, "「月光」(1/4)"),
-        ["「乐园」的哲学"] = (2, "「乐园」(2/5)"),
-        ["「浪迹」的哲学"] = (3, "「浪迹」(3/6)"),
-        ["「慈爱」的哲学"] = (1, "「慈爱」(1/4)"),
-        ["「坚忍」的哲学"] = (2, "「坚忍」(2/5)"),
-        ["「荣光」的哲学"] = (3, "「荣光」(3/6)")
+        ["The philosophy of 'freedom'"] = (1, "「自由」(1/4)"),
+        ["The philosophy of 'resistance'"] = (2, "「抗争」(2/5)"),
+        ["The philosophy of 'poetry'"] = (3, "「诗文」(3/6)"),
+        ["The philosophy of 'prosperity'"] = (1, "「繁荣」(1/4)"),
+        ["The philosophy of 'hard work'"] = (2, "「勤劳」(2/5)"),
+        ["The philosophy of 'gold'"] = (3, "「黄金」(3/6)"),
+        ["The philosophy of 'floating world'"] = (1, "「浮世」(1/4)"),
+        ["The philosophy of 'elegance'"] = (2, "「风雅」(2/5)"),
+        ["The philosophy of 'Tianguang'"] = (3, "「天光」(3/6)"),
+        ["The philosophy of 'Criticism'"] = (1, "「诤言」(1/4)"),
+        ["The philosophy of 'ingenuity'"] = (2, "「巧思」(2/5)"),
+        ["The philosophy of 'practice diligently'"] = (3, "「笃行」(3/6)"),
+        ["The philosophy of 'fairness'"] = (1, "「公平」(1/4)"),
+        ["The philosophy of 'justice'"] = (2, "「正义」(2/5)"),
+        ["The philosophy of 'order'"] = (3, "「秩序」(3/6)"),
+        ["The philosophy of 'competition'"] = (1, "「角逐」(1/4)"),
+        ["The philosophy of 'burning'"] = (2, "「焚燔」(2/5)"),
+        ["The Philosophy of 'Strife'"] = (3, "「纷争」(3/6)"),
+        ["The philosophy of 'Moonlight'"] = (1, "「月光」(1/4)"),
+        ["The philosophy of 'Paradise'"] = (2, "「乐园」(2/5)"),
+        ["The philosophy of 'wandering'"] = (3, "「浪迹」(3/6)"),
+        ["The philosophy of 'loving kindness'"] = (1, "「慈爱」(1/4)"),
+        ["The philosophy of “perseverance”"] = (2, "「坚忍」(2/5)"),
+        ["The philosophy of 'Glory'"] = (3, "「荣光」(3/6)")
     };
 
     private static IReadOnlyList<ICascadingItem> BuildItems()

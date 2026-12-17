@@ -17,40 +17,40 @@ using BetterGenshinImpact.GameTask.SoloTask;
 
 namespace BetterGenshinImpact.GameTask.AutoFight;
 
-/// <summary>循环回放键鼠宏，在每轮结束后检测阵亡和战斗结束。</summary>
+/// <summary>Loop the keyboard and mouse macros to detect death and the end of the battle after each round. </summary>
 public sealed class AutoFightKeyMouseTask
     : ISoloTask<AutoFightParam, NoData>
 {
-    /// <summary>本次战斗的运行环境。</summary>
+    /// <summary>The operating environment of this battle. </summary>
     private readonly GameRuntime _runtime;
-    /// <summary>配置根。</summary>
+    /// <summary>Configure root. </summary>
     private readonly AllConfig _config;
 
-    /// <summary>创建键鼠录制战斗任务。</summary>
+    /// <summary>Create a keyboard and mouse recording combat mission. </summary>
     public AutoFightKeyMouseTask(GameRuntime runtime, AllConfig config)
     {
         _runtime = runtime;
         _config = config;
     }
 
-    /// <summary>运行键鼠战斗；外部取消和重试异常向上传递，内部超时正常结束。</summary>
+    /// <summary>Run the keyboard and mouse battle; external cancellation and retry exceptions are passed upward, and the internal timeout ends normally. </summary>
     public async Task<SoloTaskResult<NoData>> RunAsync(AutoFightParam param, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        // 坐标只适配一次；每轮回放使用同一份未被回放器改写的事件。
+        // Coordinates are only adapted once; each round of playback uses the same set of events that have not been overwritten by the playback device.
         KeyMouseScript script;
         await using (var stream = File.OpenRead(param.CombatStrategyPath))
         {
             script = await JsonSerializer.DeserializeAsync<KeyMouseScript>(stream, KeyMouseRecorder.JsonOptions, ct)
-                     ?? throw new InvalidDataException("键鼠录制文件内容为空");
+                     ?? throw new InvalidDataException("The content of the keyboard and mouse recording file is empty");
         }
         if (script.MacroEvents is not { Count: > 0 })
-            return SoloTaskResult.Skipped("empty_macro", "键鼠录制中没有事件");
+            return SoloTaskResult.Skipped("empty_macro", "There are no events in keyboard and mouse recording");
         script.Adapt(_runtime.SystemInfo.CaptureAreaRect, _runtime.SystemInfo.DpiScale);
 
         using var fightCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         fightCts.CancelAfter(TimeSpan.FromSeconds(Math.Max(0, param.Timeout)));
-        // 旋转寻敌和并发索敌会改变录制视角或争用输入，此实现不启动这些能力。
+        // Rotational homing and concurrent homing would change the recording perspective or contend for input, and this implementation does not enable these capabilities.
         var finishConfig = new AutoFightTask.TaskFightFinishDetectConfig(param)
         {
             RotateFindEnemyEnabled = false,
@@ -81,7 +81,7 @@ public sealed class AutoFightKeyMouseTask
                     ct.ThrowIfCancellationRequested();
                     fightCts.Token.ThrowIfCancellationRequested();
 
-                    // 输入释放后等待游戏与截图更新，再识别阵亡、游泳等需要重试的状态。
+                    // After entering release, wait for the game and screenshots to update, and then identify the status of death, swimming, etc. that need to be retried.
                     await _runtime.Delay(100, fightCts.Token);
                     using (var capture = _runtime.CaptureToRectArea())
                         Avatar.ThrowWhenDefeated(_runtime, _config, capture, fightCts.Token);
@@ -103,7 +103,7 @@ public sealed class AutoFightKeyMouseTask
             }
 
             ct.ThrowIfCancellationRequested();
-            // 与文本策略一致，经验值没有通过时仍执行扫描拾取。
+            // Consistent with the text strategy, scan pickup is still performed when experience points are not passed.
             var useAvatarPickup = param.KazuhaPickupEnabled;
             if (experienceDetector != null)
             {
@@ -114,7 +114,7 @@ public sealed class AutoFightKeyMouseTask
             }
             if (useAvatarPickup)
             {
-                // 宏不需要识别队伍；仅在战后角色拾取需要队伍时才创建并释放场景。
+                // The macro does not need to identify the party; the scene is only created and released when the party is required for post-battle character pickup.
                 using var scenes = CombatScenes.GetCombatScenesWithRetry(_runtime, _config);
                 scenes.BeforeTask(ct);
                 await new FightPickupHelper(_runtime, _config, param).RunAsync(scenes, timedOut, "", ct);
@@ -124,11 +124,11 @@ public sealed class AutoFightKeyMouseTask
                 await new ScanPickTask(_runtime, _config).Start(ct, param.PickDropsAfterFightSeconds);
             }
             ct.ThrowIfCancellationRequested();
-            return SoloTaskResult.Unverified("战斗结束");
+            return SoloTaskResult.Unverified("The battle is over");
         }
         finally
         {
-            // 初始化、回放和拾取的任意异常均不能留下按键或共享战斗状态。
+            // Any exceptions during initialization, playback, and pickup cannot leave keystrokes or shared combat status.
             fightCts.Cancel();
             InputHub.ReleaseAll();
             AutoFightTask.FightStatusFlag = false;

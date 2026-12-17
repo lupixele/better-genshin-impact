@@ -12,15 +12,15 @@ using System.Threading.Tasks;
 namespace BetterGenshinImpact.GameTask.AutoCombo.ComboBuild;
 
 /// <summary>
-/// 装饰器：中途行为树 preview 刷新。每轮 LLM 请求入口处计算当前 builder 预览 ASCII，
-/// 更新 AutoComboTreeViewModel.Instance.LatestTreeAscii 供浮窗绑定展示，让用户实时看到 LLM 多轮建树过程。
-/// 必须放在 FunctionInvokingChatClient 内层，这样工具调用循环的每次请求都会经过此处；
-/// 此时 builder 反映的是上一轮工具执行后的状态（工具由外层在上一轮响应返回后执行）。
-/// 树还未添加节点（仍处初始检查点，如首轮只调了 SetManualSkillCd 等非建树工具）时不渲染
+/// Decorator: The behavior tree preview is refreshed midway. The current builder preview ASCII is calculated at the entry of each round of LLM request.
+/// Updated AutoComboTreeViewModel.Instance.LatestTreeAscii for floating window binding display, allowing users to see the LLM multi-round tree building process in real time.
+/// It must be placed inside the FunctionInvokingChatClient, so that every request in the tool call loop will pass through here;
+/// At this time, the builder reflects the status after the last round of tool execution (the tool is executed by the outer layer after the previous round of response returns).
+/// The tree will not be rendered when no nodes have been added (it is still at the initial checkpoint, for example, only non-tree-building tools such as SetManualSkillCd have been adjusted in the first round).
 /// </summary>
-/// <param name="buildTools">工具宿主状态，用于判断 builder 是否仍处初始检查点（空树）</param>
-/// <param name="mainBuilder">主树构建器（闭包引用捕获）；兜底建树阶段主树已定型，传 null 跳过主树刷新</param>
-/// <param name="fallbackBuilder">兜底树构建器（根 Sequence 已预建）；主建树阶段兜底 builder 尚未创建时为 null，兜底建树阶段传入</param>
+/// <param name="buildTools">Tool host status, used to determine whether the builder is still at the initial checkpoint (empty tree) </param>
+/// <param name="mainBuilder">Main tree builder (closure reference capture); the main tree has been finalized during the tree building phase, pass null to skip the main tree refresh</param>
+/// <param name="fallbackBuilder">Douboti tree builder (the root Sequence has been pre-built); in the main tree building phase, the Douboti builder is null when it has not been created yet, and </param> is passed in during the Douboti tree building phase.
 internal class TreePreviewRefreshChatClient(
     IChatClient innerClient,
     ILogger logger,
@@ -36,7 +36,7 @@ internal class TreePreviewRefreshChatClient(
 
     public override async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        // 本任务未使用流式，直接透传
+        // This task does not use streaming, direct transparent transmission
         await foreach (var update in InnerClient.GetStreamingResponseAsync(messages, options, cancellationToken))
         {
             yield return update;
@@ -44,8 +44,8 @@ internal class TreePreviewRefreshChatClient(
     }
 
     /// <summary>
-    /// 计算当前 builder 预览并更新 AutoComboTreeViewModel.Instance.LatestTreeAscii
-    /// 抛异常时不影响 LLM 调用：预览刷新失败仅丢失 UI 展示，不应中断建树
+    /// Calculate the current builder preview and update AutoComboTreeViewModel.Instance.LatestTreeAscii
+    /// LLM calls are not affected when an exception is thrown: failure to refresh the preview only loses the UI display and should not interrupt the creation
     /// </summary>
     private void RefreshPreview()
     {
@@ -53,13 +53,13 @@ internal class TreePreviewRefreshChatClient(
         {
             var vm = AutoComboTreeViewModel.Instance;
 
-            // 主树：空树（初始检查点）时不渲染，避免无意义刷新；兜底建树阶段主树已定型（mainBuilder 为 null）不覆盖
+            // Main tree: No rendering when the tree is empty (initial checkpoint) to avoid meaningless refresh; the main tree has been finalized (mainBuilder is null) during the tree building stage and will not be overwritten.
             if (mainBuilder is not null && !buildTools.IsAtInitialCheckpoint)
             {
                 vm.LatestTreeAscii = Display.AsciiTree(mainBuilder.Preview());
             }
 
-            // 兜底树：根 Sequence 已预建，直接渲染；主建树阶段未传入则跳过
+            // Bottom tree: The root sequence has been pre-built and is rendered directly; if the main tree construction stage is not passed in, it will be skipped.
             if (fallbackBuilder is not null)
             {
                 vm.LatestFallbackTreeAscii = Display.AsciiTree(fallbackBuilder.Preview());
@@ -67,7 +67,7 @@ internal class TreePreviewRefreshChatClient(
         }
         catch (Exception e)
         {
-            logger.LogWarning(e, "行为树 preview 刷新失败");
+            logger.LogWarning(e, "Behavior tree preview refresh failed");
         }
     }
 }

@@ -103,7 +103,7 @@ internal sealed class MarkdownWpfRenderer
             {
                 _diagnostics.Add(new MarkdownDiagnostic(
                     MarkdownDiagnosticSeverity.Warning,
-                    $"节点 {block.GetType().Name} 渲染失败，已按纯文本降级：{ex.Message}",
+                    $"Node {block.GetType().Name} failed to render, downgraded to plain text: {ex.Message}",
                     GetLine(block)));
                 document.Blocks.Add(CreateFallbackParagraph(GetBlockText(block)));
             }
@@ -133,7 +133,7 @@ internal sealed class MarkdownWpfRenderer
             {
                 _owner.ReportResourceDiagnostic(new MarkdownDiagnostic(
                     MarkdownDiagnosticSeverity.Warning,
-                    $"Emoji 彩色渲染失败，已回退为系统字体：{ex.Message}"));
+                    $"Emoji color rendering failed and has fallen back to system font: {ex.Message}"));
             }
         };
         document.Loaded += loadedHandler;
@@ -145,7 +145,7 @@ internal sealed class MarkdownWpfRenderer
         Exception? firstException = null;
         var runs = EnumerateRuns(document.Blocks).ToArray();
 
-        // 先让文档完成首帧布局，再逐批替换 Emoji，避免阻塞抽屉动画和内容呈现。
+        // Let the document complete the first frame layout first, and then replace the Emoji batch by batch to avoid blocking the drawer animation and content presentation.
         await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.Background);
         var frameStartedAt = Stopwatch.GetTimestamp();
         for (var index = 0; index < runs.Length; index++)
@@ -176,7 +176,7 @@ internal sealed class MarkdownWpfRenderer
         {
             _owner.ReportResourceDiagnostic(new MarkdownDiagnostic(
                 MarkdownDiagnosticSeverity.Warning,
-                $"部分 Emoji 彩色渲染失败，已回退为系统字体：{firstException.Message}"));
+                $"Color rendering of some Emoji failed and has fallen back to system font: {firstException.Message}"));
         }
     }
 
@@ -294,7 +294,7 @@ internal sealed class MarkdownWpfRenderer
             case MathBlock mathBlock:
                 _diagnostics.Add(new MarkdownDiagnostic(
                     MarkdownDiagnosticSeverity.Information,
-                    "数学公式渲染器尚未配置，已显示 LaTeX 源码。",
+                    "The mathematical formula renderer has not been configured yet, and the LaTeX source code is displayed.",
                     GetLine(mathBlock)));
                 yield return RenderCodeBlock(mathBlock, "LaTeX");
                 yield break;
@@ -305,7 +305,7 @@ internal sealed class MarkdownWpfRenderer
                 {
                     _diagnostics.Add(new MarkdownDiagnostic(
                         MarkdownDiagnosticSeverity.Information,
-                        $"{language} 图表渲染器尚未配置，已显示源码。",
+                        $"{language} The chart renderer has not been configured yet, the source code has been displayed.",
                         GetLine(fencedCodeBlock)));
                 }
 
@@ -714,13 +714,13 @@ internal sealed class MarkdownWpfRenderer
 
         var copyButton = new Button
         {
-            Content = "复制",
+            Content = "Copy",
             Padding = new Thickness(8, 2, 8, 2),
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center,
-            ToolTip = "复制代码"
+            ToolTip = "Copy code"
         };
-        AutomationProperties.SetName(copyButton, "复制代码");
+        AutomationProperties.SetName(copyButton, "Copy code");
         copyButton.Click += (_, _) =>
         {
             try
@@ -734,7 +734,7 @@ internal sealed class MarkdownWpfRenderer
             {
                 _owner.ReportResourceDiagnostic(new MarkdownDiagnostic(
                     MarkdownDiagnosticSeverity.Warning,
-                    $"复制代码失败：{ex.Message}"));
+                    $"Failed to copy code: {ex.Message}"));
             }
         };
         DockPanel.SetDock(copyButton, Dock.Right);
@@ -778,7 +778,7 @@ internal sealed class MarkdownWpfRenderer
         paragraph.Inlines.Add(new Run(safeText));
         _diagnostics.Add(new MarkdownDiagnostic(
             MarkdownDiagnosticSeverity.Information,
-            "HTML 块已按安全文本子集渲染，样式和脚本不会执行。",
+            "The HTML block is rendered as a safe text subset, styles and scripts are not executed.",
             GetLine(htmlBlock)));
         return paragraph;
     }
@@ -844,7 +844,7 @@ internal sealed class MarkdownWpfRenderer
             case MathInline mathInline:
                 _diagnostics.Add(new MarkdownDiagnostic(
                     MarkdownDiagnosticSeverity.Information,
-                    "行内数学公式渲染器尚未配置，已显示 LaTeX 源码。"));
+                    "The inline math equation renderer has not been configured yet, showing LaTeX source code."));
                 target.Add(CreateInlineCode(mathInline.Content.ToString()));
                 break;
             case HtmlInline htmlInline:
@@ -934,7 +934,7 @@ internal sealed class MarkdownWpfRenderer
         {
             _diagnostics.Add(new MarkdownDiagnostic(
                 MarkdownDiagnosticSeverity.Warning,
-                $"无法解析图片地址：{rawSource}",
+                $"Unable to parse image address: {rawSource}",
                 Source: rawSource));
             return CreateBrokenImageInline(alternativeText, rawSource);
         }
@@ -990,9 +990,9 @@ internal sealed class MarkdownWpfRenderer
             Focusable = _owner.IsTaskListInteractive,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 5, 0),
-            ToolTip = taskList.Checked ? "已完成" : "未完成"
+            ToolTip = taskList.Checked ? "Completed" : "Not completed"
         };
-        AutomationProperties.SetName(checkBox, taskList.Checked ? "已完成的任务" : "未完成的任务");
+        AutomationProperties.SetName(checkBox, taskList.Checked ? "Completed tasks" : "unfinished tasks");
         checkBox.Click += (_, _) =>
         {
             var request = new MarkdownTaskChangedRequest(checkBox.IsChecked == true);
@@ -1016,7 +1016,7 @@ internal sealed class MarkdownWpfRenderer
         {
             BaselineAlignment = BaselineAlignment.Superscript,
             FontSize = 11,
-            ToolTip = footnoteLink.IsBackLink ? "返回正文" : $"脚注 {label}"
+            ToolTip = footnoteLink.IsBackLink ? "Return to text" : $"Footnote {label}"
         };
         hyperlink.SetResourceReference(TextElement.ForegroundProperty, "MarkdownLinkBrush");
         return hyperlink;
@@ -1197,7 +1197,7 @@ internal sealed class MarkdownWpfRenderer
         {
             _diagnostics.Add(new MarkdownDiagnostic(
                 MarkdownDiagnosticSeverity.Warning,
-                $"无法解析链接地址：{rawTarget}",
+                $"Unable to resolve link address: {rawTarget}",
                 Source: rawTarget));
             return new MarkdownLinkRequest(null, rawTarget, displayText, title, MarkdownLinkKind.Unknown);
         }
@@ -1406,11 +1406,11 @@ internal sealed class MarkdownWpfRenderer
     {
         return kind switch
         {
-            "WARNING" => "警告",
-            "CAUTION" => "注意",
-            "TIP" => "提示",
-            "IMPORTANT" => "重要",
-            _ => "说明"
+            "WARNING" => "warn",
+            "CAUTION" => "Notice",
+            "TIP" => "hint",
+            "IMPORTANT" => "important",
+            _ => "illustrate"
         };
     }
 

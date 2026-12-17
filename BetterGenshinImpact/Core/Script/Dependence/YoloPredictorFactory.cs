@@ -20,26 +20,26 @@ using System.Text;
 namespace BetterGenshinImpact.Core.Script.Dependence;
 
 /// <summary>
-/// 向 JS 暴露的 YOLO 预测器工厂，创建的预测器都对本次脚本的运行环境截图推理
+/// The YOLO predictor factory exposed to JS, the predictors created all infer the screenshots of the running environment of this script.
 /// </summary>
-/// <param name="runtime">本次脚本运行使用的运行环境</param>
-/// <param name="rootPath">脚本工程根目录</param>
+/// <param name="runtime">The running environment used to run this script</param>
+/// <param name="rootPath">Script project root directory</param>
 public sealed class YoloPredictorFactory(GameRuntime runtime, string rootPath)
 {
     /// <summary>
-    /// 创建基于 ONNX 模型的 YOLO 预测器
+    /// Create a YOLO predictor based on the ONNX model
     /// </summary>
-    /// <param name="modelPath">相对于脚本工程根目录的模型路径</param>
-    /// <param name="options">可选推理配置；未指定的属性使用 <see cref="YoloConfiguration"/> 默认值</param>
+    /// <param name="modelPath">Model path </param> relative to script project root directory
+    /// <param name="options"> Optional inference configuration; unspecified properties use <see cref="YoloConfiguration"/> default value </param>
     /// <remarks>
-    /// <paramref name="options"/> 使用 <see cref="YoloConfiguration"/> 的属性名，作为预测器的基准配置
-    /// 支持以下常用项：
+    /// <paramref name="options"/> Use the attribute name of <see cref="YoloConfiguration"/> as the baseline configuration of the predictor
+    /// The following common items are supported:
     /// <list type="bullet">
-    ///   <item><description><c>confidence</c>：置信度阈值（默认 0.3）</description></item>
-    ///   <item><description><c>iou</c>：NMS 的 IoU 阈值（默认 0.45）</description></item>
-    ///   <item><description><c>keepAspectRatio</c>：是否保持宽高比并留边（默认 true）</description></item>
-    ///   <item><description><c>applyAutoOrient</c>：是否根据图像方向标记校正图像（默认 true）/></description></item>
-    ///   <item><description><c>suppressParallelInference</c>：是否等待并发推理（默认 false）</description></item>
+    ///   <item><description><c>confidence</c>: Confidence threshold (default 0.3) </description></item>
+    ///   <item><description><c>iou</c>: IoU threshold of NMS (default 0.45) </description></item>
+    ///   <item><description><c>keepAspectRatio</c>: Whether to keep the aspect ratio and leave edges (default true) </description></item>
+    ///   <item><description><c>applyAutoOrient</c>: Whether to correct the image according to the image orientation mark (default true)/></description></item>
+    ///   <item><description><c>suppressParallelInference</c>: Whether to wait for concurrent inference (default false) </description></item>
     /// </list>
     /// </remarks>
     public ScriptYoloPredictor CreatePredictor(string modelPath, ScriptObject? options = null)
@@ -89,16 +89,16 @@ public sealed class ScriptYoloPredictor : IDisposable
     private bool _disposed;
 
     /// <summary>
-    /// 预测器绑定的运行环境，检测与分类都对它的当前画面截图
+    /// The runtime environment bound to the predictor, detection and classification are screenshots of its current screen
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 创建绑定到指定运行环境的脚本 YOLO 预测器
+    /// Create a script YOLO predictor bound to the specified runtime environment
     /// </summary>
-    /// <param name="runtime">本次脚本运行使用的运行环境</param>
-    /// <param name="modelPath">模型绝对路径</param>
-    /// <param name="configuration">基准推理配置</param>
+    /// <param name="runtime">The running environment used to run this script</param>
+    /// <param name="modelPath">Model absolute path</param>
+    /// <param name="configuration">Baseline Inference Configuration</param>
     internal ScriptYoloPredictor(GameRuntime runtime, string modelPath, YoloConfiguration configuration)
     {
         _runtime = runtime;
@@ -107,7 +107,7 @@ public sealed class ScriptYoloPredictor : IDisposable
     }
 
     /// <summary>
-    /// 对当前游戏画面做检测（可选择使用自定义检测参数）
+    /// Detect the current game screen (you can choose to use custom detection parameters)
     /// </summary>
     public List<YoloRegion> Detect(ScriptObject? options = null)
     {
@@ -125,12 +125,12 @@ public sealed class ScriptYoloPredictor : IDisposable
     }
 
     /// <summary>
-    /// 对当前游戏画面做分类（可选择使用自定义推理参数）
+    /// Classify the current game screen (optional using custom reasoning parameters)
     /// </summary>
-    /// <returns>按置信度从高到低排列的分类结果，第一项为最可能的类别</returns>
+    /// <returns>Classification results arranged from high to low with confidence, the first item is the most likely category </returns>
     /// <remarks>
-    /// 分类模型会返回全部类别；<see cref="YoloConfiguration.Confidence"/> 和
-    /// <see cref="YoloConfiguration.IoU"/> 不会对分类结果进行筛选。
+    /// Classification models will return all categories; <see cref="YoloConfiguration.Confidence"/> and
+    /// <see cref="YoloConfiguration.IoU"/> Classification results will not be filtered.
     /// </remarks>
     public List<YoloClassification> Classify(ScriptObject? options = null)
     {
@@ -152,7 +152,7 @@ public sealed class ScriptYoloPredictor : IDisposable
             var predictor = (_bgiPredictor ??= CreateBgiPredictor()).Predictor;
             if (predictor.Metadata.Task != expectedTask)
             {
-                throw new InvalidOperationException($"当前模型的任务类型为 {predictor.Metadata.Task}，不能执行 {expectedTask} 推理");
+                throw new InvalidOperationException($"The task type of the current model is {predictor.Metadata.Task} and cannot perform {expectedTask} inference.");
             }
 
             return predictor;
@@ -161,7 +161,7 @@ public sealed class ScriptYoloPredictor : IDisposable
 
     private BgiYoloPredictor CreateBgiPredictor()
     {
-        // 编译缓存由推理运行时按模型内容统一放在 Data/Cache/Inference
+        // The compilation cache is uniformly placed in Data/Cache/Inference according to the model content during the inference runtime.
         var model = new BgiOnnxModel(Path.GetFileNameWithoutExtension(_modelPath), _modelPath);
         var predictor = App.ServiceProvider.GetRequiredService<BgiOnnxFactory>().CreateYoloPredictor(model);
         try
@@ -169,7 +169,7 @@ public sealed class ScriptYoloPredictor : IDisposable
             var yolo = predictor.Predictor;
             if (yolo.Metadata.Task is not (YoloTask.Detect or YoloTask.Classify) || yolo.Metadata.Names.Length == 0)
             {
-                throw new InvalidOperationException("模型必须是类别名非空的检测或分类模型");
+                throw new InvalidOperationException("The model must be a detection or classification model with a non-empty category name");
             }
 
             return predictor;

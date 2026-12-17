@@ -9,14 +9,14 @@
              d:DataContext="{d:DesignInstance Type=plugins:PluginStoreViewModel}"
              d:DesignWidth="900"
              mc:Ignorable="d">
-    <!--  插件页“商店”标签：商店源、搜索、分类、商店卡片。DataContext 为 PluginStoreViewModel。见 Docs/design/plugin-store.md 第 2.1 节  -->
+    <!--  "Store" tab on the plug-in page: store source, search, category, store card. DataContext is PluginStoreViewModel. See Docs/design/plugin-store.md section 2.1  -->
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/BetterGI;component/View/Controls/Plugins/PluginCardStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
-            <!--  分类筛选项：横向排列的标签  -->
+            <!--  Category filter items: horizontally arranged tags  -->
             <Style x:Key="PluginCategoryItem"
                    BasedOn="{StaticResource {x:Type ListBoxItem}}"
                    TargetType="ListBoxItem">
@@ -27,7 +27,7 @@
     </UserControl.Resources>
 
     <StackPanel>
-        <!--  工具栏：商店源、管理源、搜索、刷新  -->
+        <!--  Toolbar: Store Feed, Manage Feed, Search, Refresh  -->
         <Grid Margin="0,0,0,10">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
@@ -40,21 +40,21 @@
             <TextBlock Margin="0,0,8,0"
                        VerticalAlignment="Center"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                       Text="{i18n:T 商店源}" />
+                       Text="{i18n:T store source}" />
             <ComboBox Grid.Column="1"
                       MinWidth="180"
-                      AutomationProperties.Name="{i18n:T 商店源}"
+                      AutomationProperties.Name="{i18n:T store source}"
                       DisplayMemberPath="Name"
                       IsEnabled="{Binding CanSwitchSource, Mode=OneWay}"
                       ItemsSource="{Binding Sources, Mode=OneWay}"
                       SelectedItem="{Binding SelectedSource, Mode=TwoWay}"
                       ToolTipService.ShowOnDisabled="True">
-                <!--  下载期间禁用，悬停时说明原因  -->
+                <!--  Disabled during download, reasons explained on hover  -->
                 <ComboBox.Style>
                     <Style BasedOn="{StaticResource {x:Type ComboBox}}" TargetType="ComboBox">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding CanSwitchSource, Mode=OneWay}" Value="False">
-                                <Setter Property="ToolTip" Value="{i18n:T 下载插件时不能切换商店源}" />
+                                <Setter Property="ToolTip" Value="{i18n:T Cannot switch store source when downloading plug-in}" />
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
@@ -63,33 +63,33 @@
             <ui:Button Grid.Column="2"
                        Height="34"
                        Margin="6,0,0,0"
-                       AutomationProperties.Name="{i18n:T 管理商店源}"
+                       AutomationProperties.Name="{i18n:T Manage store feeds}"
                        Command="{Binding ManageSourcesCommand}"
                        Icon="{ui:SymbolIcon Settings24}"
-                       ToolTip="{i18n:T 管理商店源}" />
+                       ToolTip="{i18n:T Manage store feeds}" />
             <ui:TextBox Grid.Column="4"
                         Width="280"
                         Margin="12,0,0,0"
-                        AutomationProperties.Name="{i18n:T 搜索插件}"
+                        AutomationProperties.Name="{i18n:T Search plugin}"
                         Icon="{ui:SymbolIcon Search20}"
-                        PlaceholderText="{i18n:T 搜索插件名称、作者、说明}"
+                        PlaceholderText="{i18n:T 'Search plugin name, author, description'}"
                         Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             <ui:Button Grid.Column="5"
                        Height="34"
                        Margin="6,0,0,0"
-                       AutomationProperties.Name="{i18n:T 刷新商店}"
+                       AutomationProperties.Name="{i18n:T Refresh store}"
                        Command="{Binding RefreshCommand}"
                        Icon="{ui:SymbolIcon ArrowSync24}"
-                       ToolTip="{i18n:T 刷新商店}" />
+                       ToolTip="{i18n:T Refresh store}" />
         </Grid>
 
-        <!--  分类与更新时间  -->
+        <!--  Classification and update time  -->
         <Grid Margin="0,0,0,6">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <ListBox AutomationProperties.Name="{i18n:T 分类}"
+            <ListBox AutomationProperties.Name="{i18n:T Classification}"
                      Background="Transparent"
                      BorderThickness="0"
                      DisplayMemberPath="Name"
@@ -118,13 +118,13 @@
             </StackPanel>
         </Grid>
 
-        <!--  第三方源的审核提示  -->
+        <!--  Audit Tips for Third-Party Sources  -->
         <ui:InfoBar Margin="0,0,0,10"
                     IsClosable="False"
                     IsOpen="{Binding IsThirdParty, Mode=OneWay}"
-                    Message="{i18n:T 此源中的插件来自第三方，未经 BetterGI 审核。插件拥有与 BetterGI 相同的管理员权限，请只安装可信的插件。}"
+                    Message="{i18n:T 'Plugins in this feed are from third parties and have not been reviewed by BetterGI. Plugins have the same administrator rights as BetterGI, please only install trusted plugins.'}"
                     Severity="Warning"
-                    Title="{i18n:T 第三方商店源}">
+                    Title="{i18n:T Third party store source}">
             <ui:InfoBar.Style>
                 <Style BasedOn="{StaticResource {x:Type ui:InfoBar}}" TargetType="ui:InfoBar">
                     <Style.Triggers>
@@ -136,13 +136,13 @@
             </ui:InfoBar.Style>
         </ui:InfoBar>
 
-        <!--  拉取失败：说明原因；有离线数据时说明正在显示离线数据  -->
+        <!--  Failed to pull: explain the reason; if there is offline data, it means that offline data is being displayed  -->
         <ui:InfoBar Margin="0,0,0,10"
                     IsClosable="False"
                     IsOpen="{Binding HasError, Mode=OneWay}"
                     Message="{Binding ErrorText, Mode=OneWay}"
                     Severity="Error"
-                    Title="{i18n:T 无法读取商店}">
+                    Title="{i18n:T Unable to read store}">
             <ui:InfoBar.Style>
                 <Style BasedOn="{StaticResource {x:Type ui:InfoBar}}" TargetType="ui:InfoBar">
                     <Style.Triggers>
@@ -154,7 +154,7 @@
             </ui:InfoBar.Style>
         </ui:InfoBar>
 
-        <!--  首次加载  -->
+        <!--  first load  -->
         <ui:ProgressRing Margin="0,48"
                          HorizontalAlignment="Center"
                          IsIndeterminate="True"
@@ -163,10 +163,10 @@
         <TextBlock Margin="0,48"
                    HorizontalAlignment="Center"
                    Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                   Text="{i18n:T 没有找到匹配的插件}"
+                   Text="{i18n:T No matching plugin found}"
                    Visibility="{Binding IsEmpty, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
-        <!--  商店卡片  -->
+        <!--  store card  -->
         <ItemsControl Margin="0,4,-12,0"
                       ItemsPanel="{StaticResource PluginCardPanel}"
                       ItemsSource="{Binding Items, Mode=OneWay}">
@@ -179,7 +179,7 @@
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
-                            <!--  封面、名称、说明：点击打开详情  -->
+                            <!--  Cover, title, description: click to open details  -->
                             <Button AutomationProperties.Name="{Binding Name, Mode=OneWay}"
                                     Command="{Binding DataContext.OpenDetailCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                                     CommandParameter="{Binding Mode=OneWay}"
@@ -222,7 +222,7 @@
                                             <TextBlock Style="{StaticResource PluginSecondaryText}" Text="{Binding SubtitleText, Mode=OneWay}" />
                                         </StackPanel>
                                     </Grid>
-                                    <!--  说明最多两行  -->
+                                    <!--  Description of up to two lines  -->
                                     <TextBlock Height="38"
                                                Margin="14,8,14,0"
                                                FontSize="12.5"
@@ -236,7 +236,7 @@
                                 </StackPanel>
                             </Button>
 
-                            <!--  按状态显示：安装、更新、已安装、下载进度、不兼容原因  -->
+                            <!--  Display by status: installation, update, installed, download progress, incompatibility reasons  -->
                             <Grid Grid.Row="1"
                                   MinHeight="32"
                                   Margin="14,10,14,14">
@@ -252,7 +252,7 @@
                                     <ui:SymbolIcon Margin="0,0,6,0"
                                                    Foreground="{DynamicResource SystemFillColorSuccessBrush}"
                                                    Symbol="Checkmark16" />
-                                    <TextBlock Foreground="{DynamicResource SystemFillColorSuccessBrush}" Text="{i18n:T 已安装}" />
+                                    <TextBlock Foreground="{DynamicResource SystemFillColorSuccessBrush}" Text="{i18n:T Installed}" />
                                 </StackPanel>
                                 <TextBlock HorizontalAlignment="Right"
                                            VerticalAlignment="Center"
@@ -279,7 +279,7 @@
                                                Text="{Binding ProgressText, Mode=OneWay}" />
                                     <ui:Button Grid.Column="2"
                                                Command="{Binding CancelCommand}"
-                                               Content="{i18n:T 取消}" />
+                                               Content="{i18n:T Cancel}" />
                                 </Grid>
                             </Grid>
                         </Grid>

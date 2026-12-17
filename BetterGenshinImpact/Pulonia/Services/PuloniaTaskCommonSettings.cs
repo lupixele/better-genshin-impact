@@ -11,19 +11,19 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// 地图追踪、JS 与 Shell 宿主参数和旧配置组模型之间的互转，保留原配置模型的序列化约定。
-/// 哪些参数可由共享设置覆盖由 <see cref="PuloniaSettingCatalog"/> 与能力绑定决定。
+/// Interchange between map tracking, JS and Shell host parameters and the old configuration group model, retaining the serialization convention of the original configuration model.
+/// Which parameters can be overridden by shared settings is determined by <see cref="PuloniaSettingCatalog"/> binding with the capability.
 /// </summary>
 public static class PuloniaTaskCommonSettings
 {
     /// <summary>
-    /// 条件选队参数名：fixed 使用参数中的队伍与角色位，condition 按地图追踪条件配置选择。
+    /// Conditional team selection parameter name: fixed. Use the team and character positions in the parameters. condition is configured and selected according to the map tracking conditions.
     /// </summary>
     public const string PartySourceParameter = "party_source";
 
     /// <summary>
-    /// 不作为 Pulonia 参数的旧字段：旧调度字段由 Pulonia 自己的调度与路线 CD 负责；
-    /// “启用本组配置”总开关在“未设置即继承”的模型中没有意义，执行时固定开启；两个开关字段没有读取方。
+    /// Legacy fields not used as Pulonia parameters: legacy scheduling fields are the responsibility of Pulonia's own scheduling and routing CD;
+    /// The "Enable configuration of this group" master switch has no meaning in the model of "Inherited if not set", and is always turned on during execution; the two switch fields have no readers.
     /// </summary>
     private static readonly HashSet<string> ExcludedProperties =
     [
@@ -34,7 +34,7 @@ public static class PuloniaTaskCommonSettings
     ];
 
     /// <summary>
-    /// 可持久化的行走、战斗和食物设置；忽略运行标记、只读选项、总开关和旧调度字段。
+    /// Persistible walking, fighting and food settings; ignores run flags, read-only options, master switches and old scheduling fields.
     /// </summary>
     private static readonly IReadOnlyDictionary<string, PropertyInfo> PathingProperties =
         GetSerializableProperties(typeof(PathingPartyConfig))
@@ -42,19 +42,19 @@ public static class PuloniaTaskCommonSettings
             .ToDictionary(property => JsonNamingPolicy.SnakeCaseLower.ConvertName(property.Name), StringComparer.Ordinal);
 
     /// <summary>
-    /// Shell 宿主参数名，与命令内容分开。
+    /// Shell host parameter names, separate from command content.
     /// </summary>
     private static readonly string[] ShellParameterNames =
         ["shell_disabled", "shell_timeout_seconds", "shell_no_window", "shell_output"];
 
     /// <summary>
-    /// 创建能力默认值；返回独立对象，避免定义、编辑器与执行实例共享可变配置。
+    /// Create capability defaults; return independent objects to avoid definitions, editors, and execution instances sharing mutable configuration.
     /// </summary>
     public static JObject CreateDefaults(string taskType)
     {
         if (taskType == "shell")
         {
-            // 默认值与改造前“未启用 Shell 配置”时的实际行为一致：不额外限时、隐藏窗口、不写实时日志、不跳过。
+            // The default value is consistent with the actual behavior when "Shell configuration is not enabled" before the transformation: no additional time limit, hidden window, no real-time log writing, and no skipping.
             return new JObject
             {
                 ["shell_disabled"] = false,
@@ -64,13 +64,13 @@ public static class PuloniaTaskCommonSettings
             };
         }
         var defaults = ToParameters(taskType, new ScriptGroupConfig());
-        // 路线 CD 只属于 Pulonia 地图追踪，不传给旧配置或 JS 的行走设置。
+        // Route CD only belongs to Pulonia map tracking and is not passed to old configurations or JS walking settings.
         if (taskType == "pathing") defaults[PuloniaRouteCooldown.ParameterName] = PuloniaRouteCooldown.CreateDefaults();
         return defaults;
     }
 
     /// <summary>
-    /// 将强类型设置转为顶层字段，供导入和默认值生成复用。
+    /// Convert strongly typed settings to top-level fields for reuse by import and default value generation.
     /// </summary>
     public static JObject ToParameters(string taskType, ScriptGroupConfig config)
     {
@@ -83,7 +83,7 @@ public static class PuloniaTaskCommonSettings
                 ["shell_output"] = config.ShellConfig.Output
             };
 
-        // 旧配置使用 System.Text.Json；不能通过 Newtonsoft 忽略其 JsonIgnore 或枚举约定。
+        // The old configuration uses System.Text.Json; its JsonIgnore or enumeration convention cannot be ignored via Newtonsoft.
         var serialized = PuloniaTaskJson.Read<JObject>(JsonSerializer.Serialize(config.PathingConfig));
         var result = new JObject();
         foreach (var (name, property) in PathingProperties)
@@ -94,7 +94,7 @@ public static class PuloniaTaskCommonSettings
     }
 
     /// <summary>
-    /// 从有效参数恢复执行器使用的独立配置，未提供的字段保留类型默认值；总开关固定开启。
+    /// Restores the independent configuration used by the actuator from valid parameters, unprovided fields retain type default values; the master switch is always on.
     /// </summary>
     public static ScriptGroupConfig FromParameters(string taskType, JObject parameters)
     {
@@ -118,7 +118,7 @@ public static class PuloniaTaskCommonSettings
                 serialized[property.Name] = value.DeepClone();
         }
         var pathing = JsonSerializer.Deserialize<PathingPartyConfig>(serialized.ToString())!;
-        // 战斗与行走配置一律来自参数，不再因总开关回落全局配置；条件选队只决定队伍与角色位。
+        // Combat and walking configurations all come from parameters and no longer fall back to global configurations due to the master switch; conditional team selection only determines the team and character positions.
         pathing.Enabled = true;
         pathing.AutoFightEnabled = true;
         pathing.SkipPartySwitch = parameters.Value<bool?>("skip_party_switch") ?? false;
@@ -127,7 +127,7 @@ public static class PuloniaTaskCommonSettings
     }
 
     /// <summary>
-    /// 为宿主参数生成与现有强类型模型一致的 Schema，嵌套战斗设置同样接受类型检查。
+    /// Schemas are generated for host parameters that are consistent with existing strongly typed models, and nested combat settings are also type checked.
     /// </summary>
     public static JObject CreateSchemaProperties(string taskType)
     {
@@ -145,14 +145,14 @@ public static class PuloniaTaskCommonSettings
     }
 
     /// <summary>
-    /// 仅枚举 JSON 会持久化且能够恢复的公开属性。
+    /// Enumerate only public properties that JSON will persist and can be restored.
     /// </summary>
     private static IEnumerable<PropertyInfo> GetSerializableProperties(Type type)
         => type.GetProperties().Where(property => property.CanRead && property.CanWrite
             && property.GetCustomAttribute<JsonIgnoreAttribute>() is null);
 
     /// <summary>
-    /// 根据属性类型和可空声明生成校验约束，不把显式 null 转为缺省值。
+    /// Generate validation constraints based on attribute types and nullable declarations, without converting explicit nulls to default values.
     /// </summary>
     internal static JObject CreatePropertySchema(PropertyInfo property)
     {

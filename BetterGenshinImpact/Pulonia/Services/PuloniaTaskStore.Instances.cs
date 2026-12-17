@@ -9,26 +9,26 @@ using BetterGenshinImpact.Pulonia.Models;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// 实例设置 <c>instances/&lt;实例目录名&gt;/settings.json</c> 的读写：保存实例当前账户。
-/// 原子替换写入，后写者覆盖；与其他 Pulonia 写入共用存储门和 <c>.writer.lock</c>。
-/// 同一实例目录下的运行状态 <c>state.json</c> 只由该实例写入，读写见 <see cref="LoadStateAsync"/>、<see cref="SaveStateAsync"/>。
+/// Instance settings <c>instances/&lt;Instance directory name&gt;/settings.json</c> Read and write: Save the current account of the instance.
+/// Atomic replacement writes, last writer overwrites; shares memory gates and <c>.writer.lock</c> with other Pulonia writes.
+/// The running status <c>state.json</c> in the same instance directory is only written by this instance. For reading and writing, see <see cref="LoadStateAsync"/> and <see cref="SaveStateAsync"/>.
 /// </summary>
 public sealed partial class PuloniaTaskStore
 {
-    /// <summary>实例目录的父目录名，相对于 User/Pulonia。</summary>
+    /// <summary>The parent directory name of the instance directory, relative to User/Pulonia. </summary>
     private const string InstancesDirectoryName = "instances";
-    /// <summary>实例设置文件名。</summary>
+    /// <summary>Instance settings file name. </summary>
     private const string InstanceSettingsFileName = "settings.json";
-    /// <summary>实例运行状态文件名，与实例设置同在实例目录下。</summary>
+    /// <summary>Instance running status file name, which is in the same instance directory as the instance settings. </summary>
     internal const string StateFileName = "state.json";
 
     /// <summary>
-    /// 读取实例设置。文件不存在时（实例首次使用）把当前账户设为账户列表第一个账户并立即写入；
-    /// 账户目录也不存在时一并建立只含“我的账户”的目录。
+    /// Read instance settings. When the file does not exist (the instance is used for the first time), the current account is set as the first account in the account list and written immediately;
+    /// If the account directory does not exist, create a directory containing only "My Account".
     /// </summary>
-    /// <param name="instanceKey">实例键</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>实例设置的独立副本</returns>
+    /// <param name="instanceKey">Instance Key</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Separate copy of instance settings </returns>
     public async Task<PuloniaInstanceSettings> LoadInstanceSettingsAsync(string instanceKey, CancellationToken ct = default)
     {
         var path = GetInstanceSettingsPath(instanceKey);
@@ -37,7 +37,7 @@ public sealed partial class PuloniaTaskStore
         {
             if (await ReadIfExistsAsync(path, ct).ConfigureAwait(false) is { } json)
                 return ReadInstanceSettings(path, json);
-            // 首次使用：在写锁内重新检查，避免两个进程同时初始化时互相覆盖。
+            // First use: Recheck within the write lock to avoid overwriting each other when two processes are initialized at the same time.
             using var writerLock = await AcquireWriterLockAsync(ct).ConfigureAwait(false);
             if (await ReadIfExistsAsync(path, ct).ConfigureAwait(false) is { } raced)
                 return ReadInstanceSettings(path, raced);
@@ -50,12 +50,12 @@ public sealed partial class PuloniaTaskStore
     }
 
     /// <summary>
-    /// 原子替换保存实例当前账户；后写者覆盖。账户 ID 不为空时必须是账户目录中现有的账户。
+    /// Atomic replacement saves the current account of the instance; subsequent writers overwrite it. The account ID must be an existing account in the account directory when it is not empty.
     /// </summary>
-    /// <param name="instanceKey">实例键</param>
-    /// <param name="currentAccountId">新的当前账户 ID；为空表示“未确定”</param>
-    /// <param name="ct">取消令牌</param>
-    /// <exception cref="InvalidOperationException">账户不存在</exception>
+    /// <param name="instanceKey">Instance Key</param>
+    /// <param name="currentAccountId">New current account ID; empty means "undetermined" </param>
+    /// <param name="ct">Cancel token</param>
+    /// <exception cref="InvalidOperationException">Account does not exist</exception>
     public async Task SaveInstanceCurrentAccountAsync(string instanceKey, string? currentAccountId, CancellationToken ct = default)
     {
         var path = GetInstanceSettingsPath(instanceKey);
@@ -66,12 +66,12 @@ public sealed partial class PuloniaTaskStore
         try
         {
             using var writerLock = await AcquireWriterLockAsync(ct).ConfigureAwait(false);
-            // 与账户目录在同一写锁内核对引用，避免写入已删除的账户。
+            // Verify references in the same write lock core as the account directory to avoid writing deleted accounts.
             if (currentAccountId is not null)
             {
                 var accounts = await EnsureAccountSettingsCoreAsync(ct).ConfigureAwait(false);
                 if (accounts.Accounts.All(account => account.Id != currentAccountId))
-                    throw new InvalidOperationException("要设为当前账户的账户已不存在，请重新选择。");
+                    throw new InvalidOperationException("The account to be set as the current account no longer exists, please select again.");
             }
             await WriteAtomicallyAsync(path, json, ct).ConfigureAwait(false);
         }
@@ -79,11 +79,11 @@ public sealed partial class PuloniaTaskStore
     }
 
     /// <summary>
-    /// 列出 <c>instances/*/settings.json</c> 中可读取的实例设置；读不出的文件记入失败，文件保留不动。
-    /// 供删除账户前检查“是否为某个实例的当前账户”。
+    /// List the readable instance settings in <c>instances/*/settings.json</c>; files that cannot be read will fail to be recorded and the files will remain unchanged.
+    /// Used to check "whether it is the current account of an instance" before deleting the account.
     /// </summary>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>各实例目录的设置与读取失败的文件</returns>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Settings of each instance directory and files that failed to read</returns>
     public async Task<PuloniaTaskFileListResult<PuloniaInstanceSettingsEntry>> ListInstanceSettingsAsync(CancellationToken ct = default)
     {
         var root = Path.Combine(RootDirectory, InstancesDirectoryName);
@@ -97,7 +97,7 @@ public sealed partial class PuloniaTaskStore
             var path = Path.Combine(directory, InstanceSettingsFileName);
             try
             {
-                // 实例目录中可能只有运行状态等其他文件，没有设置文件时略过。
+                // There may be only other files such as running status in the instance directory. If there are no settings files, they will be skipped.
                 if (await ReadIfExistsAsync(path, ct).ConfigureAwait(false) is { } json)
                     items.Add(new PuloniaInstanceSettingsEntry(Path.GetFileName(directory), ReadInstanceSettings(path, json)));
             }
@@ -109,33 +109,33 @@ public sealed partial class PuloniaTaskStore
         return new PuloniaTaskFileListResult<PuloniaInstanceSettingsEntry>(items.AsReadOnly(), failures.AsReadOnly());
     }
 
-    /// <summary>实例设置文件路径；实例键先经格式校验再参与路径计算。</summary>
-    /// <param name="instanceKey">实例键</param>
+    /// <summary>Instance setting file path; the instance key is format verified first and then participates in path calculation. </summary>
+    /// <param name="instanceKey">Instance Key</param>
     private string GetInstanceSettingsPath(string instanceKey)
         => Path.Combine(GetInstanceDirectory(instanceKey), InstanceSettingsFileName);
 
     /// <summary>
-    /// 实例运行状态文件路径 <c>instances/&lt;实例目录名&gt;/state.json</c>，备份为同目录的 <c>state.json.bak</c>。
-    /// 实例键先经格式校验再参与路径计算。
+    /// The instance running status file path is <c>instances/&lt;Instance directory name&gt;/state.json</c>, and the backup is <c>state.json.bak</c> in the same directory.
+    /// Instance keys are format verified before participating in path calculation.
     /// </summary>
-    /// <param name="instanceKey">实例键</param>
-    /// <returns>完整路径</returns>
+    /// <param name="instanceKey">Instance Key</param>
+    /// <returns>Full path</returns>
     internal string GetStatePath(string instanceKey)
         => Path.Combine(GetInstanceDirectory(instanceKey), StateFileName);
 
-    /// <summary>实例目录 <c>instances/&lt;实例目录名&gt;</c>；实例键先经格式校验再参与路径计算。</summary>
-    /// <param name="instanceKey">实例键</param>
+    /// <summary>Instance directory <c>instances/&lt;Instance directory name &gt;</c>; the instance key is format verified first and then participates in path calculation. </summary>
+    /// <param name="instanceKey">Instance Key</param>
     private string GetInstanceDirectory(string instanceKey)
         => Path.Combine(RootDirectory, InstancesDirectoryName, PuloniaInstanceKey.ToDirectoryName(instanceKey));
 
-    /// <summary>严格读取并校验实例设置。</summary>
-    /// <param name="path">文件路径，用于错误定位</param>
-    /// <param name="json">文件内容</param>
+    /// <summary>Strictly read and verify instance settings. </summary>
+    /// <param name="path">File path, used for error location </param>
+    /// <param name="json">File content</param>
     private static PuloniaInstanceSettings ReadInstanceSettings(string path, string json)
     {
         var settings = PuloniaTaskJson.Read<PuloniaInstanceSettings>(json);
         if (settings.SchemaVersion != PuloniaInstanceSettings.CurrentSchemaVersion)
-            throw new PuloniaTaskValidationException(path, $"不支持实例设置格式版本 {settings.SchemaVersion}。");
+            throw new PuloniaTaskValidationException(path, $"Instance settings format version {settings.SchemaVersion} is not supported.");
         if (settings.CurrentAccountId is not null)
             PuloniaTaskValidator.ValidateId(settings.CurrentAccountId, path);
         return settings;

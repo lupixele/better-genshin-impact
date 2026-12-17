@@ -16,7 +16,7 @@
                  WindowStartupLocation="CenterOwner"
                  ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
                  ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
-    <!--  节点共享设置窗口：修改即时生效并进入计划的撤销历史，没有保存或取消  -->
+    <!--  Node Sharing Settings Window: Modifications take effect immediately and enter the planned revocation history without saving or canceling.  -->
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -44,14 +44,14 @@
                 </Grid.ColumnDefinitions>
                 <ui:TextBlock VerticalAlignment="Center"
                               Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                              Text="修改立即生效并自动保存；关闭窗口后可在任务计划中撤销。已排队和正在运行的任务不受影响。"
+                              Text="Modifications take effect immediately and are automatically saved; they can be undone in the task plan after closing the window. Queued and running tasks are not affected."
                               TextWrapping="Wrap" />
                 <ui:Button Grid.Column="1"
                            MinWidth="96"
                            Margin="12,0,0,0"
                            Appearance="Primary"
                            Click="OnCloseClick"
-                           Content="关闭"
+                           Content="Close"
                            IsCancel="True" />
             </Grid>
         </Border>

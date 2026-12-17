@@ -1,75 +1,75 @@
-# BetterGI 多实例命名管道协议
+# BetterGI multi-instance named pipe protocol
 
-状态：Pulonia 跨实例运行部分于 2026-10-31 按[实例、账户与路线 CD 统筹设计](instance-account-model.md)更新，代码已于 2026-11-01 实施，待用户验收；其余内容为当前协议。
+Status: The cross-instance running part of Pulonia was updated by [Instance, Account and Route CD Coordination Design](instance-account-model.md) on 2026-10-31, and the code was implemented on 2026-11-01, pending user acceptance; the rest of the content is the current protocol.
 
-三种实例在执行、配置、界面、定时和快捷键上的分工，以及当前能力与后续规划的区别，见[三种实例的能力边界与 IPC 规划](instance-capability-boundaries.md)。本文聚焦协议细节。
+For the division of labor among the three instances in terms of execution, configuration, interface, timing and shortcut keys, as well as the difference between current capabilities and subsequent planning, see [Capability Boundaries and IPC Planning of Three Instances](instance-capability-boundaries.md). This article focuses on the details of the agreement.
 
-## 设计目标
+## Design goals
 
-协议不再使用 InstanceId，也不要求根实例保存“由谁启动了谁”的进程树。实例关系只由
-当前 Windows 用户、Windows Session、进程用途和进程 ID 决定。
+The protocol no longer uses InstanceIds, nor does it require the root instance to maintain a "who started whom" process tree. Instance relations are only represented by
+Determined by the current Windows user, Windows Session, process purpose, and process ID.
 
-当前协议版本为 `v2`，规则如下：
+The current protocol version is `v2`, and the rules are as follows:
 
-- 每个 Windows 用户最多有一个根 BetterGI；
-- 根 BetterGI 是该用户固定根管道的持有者，通常运行在主桌面 Session；
-- 与根不在同一个 Session 的 BetterGI 是桌面分身 BetterGI；
-- WebView 无论在哪个 Session 启动，都是根 BetterGI 的直接客户端；
-- 桌面分身 BetterGI 只能查询和访问相同 Session 中的 WebView；
-- 同一个 Session 只允许一个 BetterGI，WebView 则允许多个并通过进程 ID 精确寻址。
+- Each Windows user can have at most one root BetterGI;
+- Root BetterGI is the holder of the user's fixed root pipe, usually running in the main desktop Session;
+- BetterGI that is not in the same Session as the root is a desktop clone BetterGI;
+- WebView is a direct client of the root BetterGI no matter which Session it is started in;
+- Desktop clone BetterGI can only query and access WebView in the same Session;
+- Only one BetterGI is allowed for the same Session, while WebView allows multiple and precise addressing through process ID.
 
-独立任务可以由根实例下发到在线子实例，并回传运行状态：
+Independent tasks can be delivered from the root instance to online sub-instances and return the running status:
 
-- 启动请求 `SoloTaskStartRequest` 携带字符串任务标识 `TaskId`（如 `auto_wood`）和按 `SoloTaskJson` 约定序列化的完整参数；
-- 子实例按 `TaskId` 从 `SoloTaskRegistry` 取得任务，反序列化参数后运行；
-- 状态快照 `SoloTaskStatusSnapshot` 同样用 `TaskId` 标识任务。主实例与子实例要求版本相同，不做旧版本兼容。
+- Start request `SoloTaskStartRequest` carries the string task identifier `TaskId` (such as `auto_wood`) and complete parameters serialized according to the `SoloTaskJson` convention;
+- The sub-instance obtains the task from `SoloTaskRegistry` according to `TaskId`, deserializes the parameters and runs;
+- Status snapshot `SoloTaskStatusSnapshot` also uses `TaskId` to identify tasks. The main instance and the sub-instance must be of the same version and are not compatible with older versions.
 
-合同细节见 [task-contract.md](task-contract.md)。
+See [task-contract.md](task-contract.md) for contract details.
 
-## 管道和 Windows 用户隔离
+## Pipeline and Windows user isolation
 
-每个 Windows 用户只有一个固定根管道：
+There is only one fixed root pipe per Windows user:
 
 ```text
 BetterGI.v2.user-<Windows用户SID>.root
 ```
 
-命名管道名称在整台计算机上可见，而不是按 Windows Session 隔离。因此根 BetterGI、
-桌面分身 BetterGI 和 WebView 即使运行在不同 Session，也能连接同一个固定端点。
-管道 ACL 只允许当前 Windows 用户 SID 完全控制，并显式拒绝 `Network` SID，所以
-不同 Windows 用户分别拥有自己的根 BetterGI，彼此不会注册到对方的实例组中。
+Named pipe names are visible across the entire computer, rather than isolated by Windows Session. Therefore the root BetterGI,
+Desktop clones BetterGI and WebView can connect to the same fixed endpoint even if they run in different Sessions.
+The pipe ACL only allows full control for the current Windows user SID and explicitly denies the `Network` SID, so
+Different Windows users each have their own root BetterGI and will not be registered in each other's instance group.
 
-协议内容不敏感，不使用密钥、令牌、InstanceId 或父实例 ID。根端从已连接的命名管道
-句柄调用 Windows API 获取客户端真实进程 ID，再由进程 ID取得真实 Windows Session；
-客户端提交的用途只用于区分 BetterGI 与 WebView，不能伪造进程或 Session 身份。
+The protocol is content-insensitive and does not use keys, tokens, InstanceIds, or parent instance IDs. The root end of the connected named pipe
+The handle calls the Windows API to obtain the real process ID of the client, and then obtains the real Windows Session from the process ID;
+The purpose of client submission is only to distinguish BetterGI from WebView, and cannot forge process or session identities.
 
-## 启动参数
+## Startup parameters
 
-客户端用途仅使用：
+Client usage only uses:
 
 ```text
 --instance <childSession|webview>
 ```
 
-- `--instance childSession` 表示该进程只能作为桌面分身客户端，根暂时不存在时也不会
-  自行成为根；
-- `--instance webview` 表示该进程只能作为 WebView 客户端，必须同时用
-  `--instance-name <实例名>` 指定实例名（云原神网页版，见 [GameRuntime 设计](game-runtime.md) 7.1）。
-  实例名随 `connection.open` 提交，根把它写入该 WebView 的端点（`InstanceEndpoint.InstanceName`），
-  只用于识别和展示；同名互斥由实例名互斥体保证，根不判重；
-- 不带 `--instance` 的 BetterGI 会先竞争固定根管道。竞争成功即成为根；竞争失败则
-  连接已有根，由根根据真实 Session 决定是转发重复启动还是注册为桌面分身。
+- `--instance childSession` means that the process can only be used as a desktop clone client, even if the root does not exist temporarily.
+  Become a root on its own;
+- `--instance webview` means that the process can only be used as a WebView client and must be used simultaneously
+  `--instance-name <实例名>` Specify the instance name (Yun Yuanshen web version, see [GameRuntime Design](game-runtime.md) 7.1).
+  The instance name is submitted with `connection.open` and written to the endpoint of the WebView (`InstanceEndpoint.InstanceName`).
+  Only used for identification and display; mutual exclusion with the same name is guaranteed by the instance name mutex, and the root will not be judged;
+- BetterGI without `--instance` will compete for the fixed root pipe first. If the competition succeeds, it becomes the root; if the competition fails, it becomes the root.
+  The connection already has a root, and the root decides whether to forward and repeat the startup or register as a desktop clone based on the real Session.
 
-应用自身重启时额外传递：
+Additional passes when the application restarts itself:
 
 ```text
 --restart-from-pid <旧进程ID>
 ```
 
-新进程会等待旧进程退出，再竞争根管道或替换同 Session 中的旧客户端连接。该参数只用于
-消除重启交接期间的竞态，不作为长期身份。
+The new process will wait for the old process to exit before competing for the root pipe or replacing the old client connection in the same Session. This parameter is only used for
+Eliminate race conditions during restart handover, not as long-term identity.
 
-## 连接拓扑和访问规则
+## Connection topology and access rules
 
 ```text
 某个 Windows 用户的根 BetterGI
@@ -80,47 +80,47 @@ BetterGI.v2.user-<Windows用户SID>.root
 └─ Session 3 的 WebView（可多个，以进程 ID 区分）
 ```
 
-所有客户端都直接连接根管道，不在桌面分身下面建立二级管道。这样根重启后只需恢复一个
-固定端点，客户端也只需重连一个固定名称。
+All clients connect directly to the root pipe and do not create secondary pipes under the desktop clone. This way you only need to restore one after root reboot
+Fixed endpoint, the client only needs to reconnect with a fixed name.
 
-WebView 访问规则：
+WebView access rules:
 
-- 根 BetterGI 可以查询和访问全部 WebView；
-- 桌面分身 BetterGI 只能查询与自己 Windows Session 相同的 WebView；
-- 单播通过 WebView 进程 ID 精确定位；
-- 组播由调用方先查询可见 WebView，再逐个发送，不在协议中维护易失的实例组。
+- Root BetterGI can query and access all WebViews;
+- Desktop clone BetterGI can only query the WebView that is the same as its own Windows Session;
+- Unicast is accurately positioned through the WebView process ID;
+- In multicast, the caller first queries the visible WebViews and then sends them one by one, without maintaining a volatile instance group in the protocol.
 
-## 连接建立和重复启动
+## Connection establishment and repeated startup
 
-客户端连接固定根管道后，首先发送 `connection.open`。根根据管道连接的真实进程 ID 和
-Session 处理：
+After the client connects to the fixed root pipe, it first sends `connection.open`. Root is based on the real process ID of the pipe connection and
+Session processing:
 
-1. `webview`：按进程 ID 注册，可在断线后替换旧连接。
-2. BetterGI 与根位于相同 Session：视为重复启动，把业务启动参数转发给根窗口，然后
-   新进程退出。
-3. BetterGI 与根位于不同 Session：注册为桌面分身。
-4. 同一 Session 已有桌面分身：把业务启动参数转发给已有进程，然后新进程退出。
-5. 旧连接已经失效，或 `--restart-from-pid` 指向该 Session 中被替换的进程：接受新连接。
+1. `webview`: Registered by process ID, old connection can be replaced after disconnection.
+2. BetterGI is located in the same Session as the root: regarded as a repeated startup, forward the business startup parameters to the root window, and then
+   The new process exits.
+3. BetterGI is located in a different Session than the root: Register as a desktop clone.
+4. The same Session already has a desktop clone: ​​forward the service startup parameters to the existing process, and then the new process exits.
+5. The old connection has expired, or `--restart-from-pid` points to the replaced process in this Session: accept new connections.
 
-## 断线、闪退和退出语义
+## Disconnection, crash and exit semantics
 
-桌面分身 BetterGI 与 WebView 在根管道断开后，每秒尝试重新连接固定根管道，且没有总
-超时时间。因此根 BetterGI 闪退、被结束进程或隔很久后才重新启动，都不改变客户端的
-发现地址；新根取得固定管道后，仍存活的客户端会自动重新注册。
+Desktop clones BetterGI and WebView try to reconnect to the fixed root pipe every second after the root pipe is disconnected, and there is no
+timeout period. Therefore, if BetterGI crashes, is terminated, or restarted after a long time, it will not change the client's
+The address is discovered; after the new root obtains the fixed pipe, the surviving clients will automatically re-register.
 
-当前主窗口关闭和托盘退出入口会检查在线 WebView 及活动桌面分身，提示先关闭子实例。
-实际进入根 BetterGI 的退出释放流程时，`ChildSessionService.Dispose` 仍会主动断开 RDP 并
-尝试注销桌面分身 Session。未执行释放流程的闪退场景下，仍存活的客户端会等待根恢复。
-按统筹设计，子实例已接受的 Pulonia 运行不因根断开而取消；重新连接后，子实例补发一次
-根所下发、尚未结束的运行状态（`pulonia.run.changed`）。已实施：根连接登记成功（含首次连接）时，
-子实例的 `PuloniaRunDispatchHost` 补发尚未结束的下发运行，以及本进程中最近一次没有送达的结束状态。
+When the current main window is closed and the tray exits, the online WebView and active desktop clones will be checked, prompting to close the child instance first.
+When actually entering the root BetterGI exit release process, `ChildSessionService.Dispose` will still actively disconnect RDP and
+Try to log out of the desktop clone session. In a crash scenario where the release process is not executed, the surviving client will wait for the root to be restored.
+According to the overall design, the Pulonia operation accepted by the sub-instance will not be canceled due to root disconnection; after reconnection, the sub-instance will be reissued once
+The running status issued by the root and has not yet ended (`pulonia.run.changed`). Implemented: When the root connection registration is successful (including the first connection),
+The sub-instance's `PuloniaRunDispatchHost` reissue delivery operation has not yet ended, as well as the latest undelivered end status in this process.
 
-连接断开即移除对应运行时记录，不把客户端清单持久化。根重启后的关系由仍存活的客户端
-重新连接重建，避免把已经退出的 PID 当作在线实例。
+When the connection is disconnected, the corresponding runtime record is removed and the client list is not persisted. Relationships after root restart are maintained by surviving clients
+Reconnect and rebuild to avoid treating the exited PID as an online instance.
 
-## 帧格式
+## Frame format
 
-同一条连接同时承载 JSON 控制消息和二进制相对鼠标批次。整数使用小端序。
+The same connection carries both JSON control messages and binary relative mouse batches. Integers use little endian order.
 
 ```text
 uint32 payloadLength
@@ -128,14 +128,14 @@ byte   payloadType
 byte[] payload
 ```
 
-`payloadLength` 最大为 1 MiB。
+`payloadLength` Maximum size is 1 MiB.
 
-| payloadType | 内容 |
+| payloadType | content |
 | --- | --- |
-| `1` | UTF-8 JSON 控制消息 |
-| `2` | 相对鼠标二进制批次 |
+| `1` | UTF-8 JSON control message |
+| `2` | Relative mouse binary batch |
 
-JSON 信封的主要字段：
+Main fields of JSON envelope:
 
 ```json
 {
@@ -149,43 +149,43 @@ JSON 信封的主要字段：
 }
 ```
 
-响应使用相同 `requestId`，并将 `operation` 设为 `response`。信封中不再传输
+The response uses the same `requestId` and sets `operation` to `response`. No more transmission in envelope
 `sourceInstanceId`。
 
-控制操作（`pulonia.run.*` 的实现位置见表后说明）：
+Control operations (see the description after the table for the implementation position of `pulonia.run.*`):
 
-| 操作 | 用途 |
+| Operation | Purpose |
 | --- | --- |
-| `ping` | 检查连接并读取端点描述 |
-| `connection.open` | 客户端声明用途，根按真实 PID/Session 注册或转发激活 |
-| `activation.dispatch` | 根向已有 BetterGI 转发二次启动参数 |
-| `input.relativeMouse.subscribe` | 桌面分身请求根开始转发相对鼠标 |
-| `input.relativeMouse.unsubscribe` | 桌面分身停止转发相对鼠标 |
-| `input.relativeMouse.state` | 预留的相对鼠标状态通知名称 |
-| `webview.list` | 查询当前调用方可见的 WebView，按实例名排序 |
-| `webview.send` | 根按目标进程 ID 向 WebView 单播 |
-| `webview.message` | 根向目标 WebView 下发消息 |
-| `application.shutdown` | 根请求子实例在响应写回后正常退出 |
-| `task.start` / `task.stop` | 根在子实例上启动或停止独立任务，按运行 ID 幂等 |
-| `task.status.get` / `task.status.changed` | 根查询子实例独立任务状态 / 子实例主动上报状态 |
-| `pulonia.run.submit` | 根请求子实例运行一个 Pulonia 计划。负载为计划 ID、计划修订号、执行范围（`target_task_id`）；子实例校验修订号后放入本实例队列，立即回复运行 ID |
-| `pulonia.run.cancel` | 根请求子实例停止一个由根下发的运行，按运行 ID 指定 |
-| `pulonia.run.changed` | 子实例回报根所下发运行的运行 ID、状态和当前节点消息，只用于根显示；重新连接后补发一次尚未结束的运行 |
+| `ping` | Check connection and read endpoint description |
+| `connection.open` | The client declares the purpose, and the root is registered or forwarded to activate according to the real PID/Session |
+| `activation.dispatch` | Root forwards the secondary startup parameters to the existing BetterGI |
+| `input.relativeMouse.subscribe` | Desktop clone requests root to start forwarding relative mouse |
+| `input.relativeMouse.unsubscribe` | Desktop avatar stops forwarding relative mouse |
+| `input.relativeMouse.state` | Reserved relative mouse status notification name |
+| `webview.list` | Query the WebView visible to the current caller, sorted by instance name |
+| `webview.send` | Root unicasts to WebView by target process ID |
+| `webview.message` | The root sends a message to the target WebView |
+| `application.shutdown` | The root request child instance exits normally after the response is written back |
+| `task.start` / `task.stop` | Root starts or stops independent tasks on child instances, by run ID idempotent |
+| `task.status.get` / `task.status.changed` | Root query sub-instance independent task status / sub-instance proactively report status |
+| `pulonia.run.submit` | The root request child instance runs a Pulonia plan. The load is the plan ID, plan revision number, and execution scope (`target_task_id`); the sub-instance verifies the revision number and puts it into the queue of this instance, and immediately replies with the running ID |
+| `pulonia.run.cancel` | The root requests the child instance to stop a run issued by the root, specified by the run ID |
+| `pulonia.run.changed` | The child instance reports the run ID, status and current node message of the run issued by the root, which is only used for root display; after reconnecting, it will reissue the unfinished run |
 
-Pulonia 跨实例运行采用一步下发，见[统筹设计 6.3](instance-account-model.md#63-一步下发)：
+Pulonia runs across instances using one-step delivery, see [Design 6.3](instance-account-model.md#63-一步下发):
 
-- 根只请求子实例“运行计划 P”，不逐个派发节点。负载只有计划 ID、修订号等字段，不携带快照，不再需要约 900 KB 的派发负载上限。
-- 子实例收到 `pulonia.run.submit` 后读取共享的计划文件。修订号不一致时拒绝，提示“计划已变更，请重新运行”；一致时生成快照，放入本实例队列，立即回复运行 ID。
-- 之后由子实例协调和落盘：按自己的当前账户确定运行账户，执行节点，把运行状态写入本实例的 `User/Pulonia/instances/<目录名>/state.json`，完成记录写入运行账户的 `User/Pulonia/accounts/<账户 ID>/`，历史写入共享的 `User/Pulonia/history/`。根不为下发的运行另存记录。
-- 每个实例有自己的队列。同一实例串行，不同实例之间并行；同一账户不能同时在两个实例运行，由账户占用文件保证，不经过 IPC。
-- 根崩溃或管道断开时，子实例已接受的运行照常执行；断开期间根页面把这些运行显示为“连接断开，状态未知”，不能远程停止。子实例重新连上根后，补发一次根所下发、尚未结束的运行状态。根的正常退出仍受退出保护限制（统筹设计 A2）。
-- `pulonia.run.changed` 只回报根下发的运行。子实例自己从界面、定时触发器或 `--pulonia-run` 提交的运行不经过 IPC，也不回报。
-- 一步下发只用于根界面上的手动运行（“运行于”选了子实例）。定时由执行实例自己检查，计划热键只在根（主实例）执行，都不经过 IPC，见[统筹设计 6.4](instance-account-model.md#64-触发器)。
-- 方向不变：子实例不能向根或其他子实例下发运行。
+- The root only requests the child instance "Run Plan P" and does not dispatch nodes one by one. The load only has fields such as plan ID and revision number, and does not carry snapshots. The upper limit of about 900 KB of distributed load is no longer required.
+- The child instance reads the shared plan file after receiving `pulonia.run.submit`. If the revision numbers are inconsistent, it will be rejected and the prompt "The plan has changed, please rerun" will be prompted; if they are consistent, a snapshot will be generated, placed in the queue of this instance, and the running ID will be restored immediately.
+- Afterwards, the child instance coordinates and places the disk: determine the running account according to your current account, execute the node, write the running status to `User/Pulonia/instances/<目录名>/state.json` of this instance, write the completion record to `User/Pulonia/accounts/<账户 ID>/` of the running account, and write the history to shared `User/Pulonia/history/`. The root does not save separate records for the runs delivered.
+- Each instance has its own queue. The same instance is serial and different instances are parallel; the same account cannot run on two instances at the same time. This is guaranteed by the account occupation file and does not go through IPC.
+- When the root crashes or the pipeline is disconnected, the runs accepted by the child instance are executed as usual; during the disconnection, the root page displays these runs as "Connection disconnected, status unknown" and cannot be stopped remotely. After the sub-instance is reconnected to the root, the running status issued by the root but not yet completed will be reissued. Normal exit of the root is still subject to exit protection (General Design A2).
+- `pulonia.run.changed` Only reports root-issued runs. Runs submitted by child instances themselves from the interface, timed triggers, or `--pulonia-run` do not go through IPC and are not reported.
+- One-step delivery is only used for manual running on the root interface ("Run on" selects sub-instance). The timing is checked by the execution instance itself. The scheduled hotkey is only executed on the root (main instance) and does not go through IPC. See [Design 6.4](instance-account-model.md#64-触发器).
+- The direction remains unchanged: sub-instances cannot deliver operations to the root or other sub-instances.
 
-实施状态（2026-11-01 已实施）：根由 `PuloniaRunDispatcher` 下发、停止并在内存中跟踪本次进程下发的运行；子实例由 `PuloniaRunDispatchHost` 接受（请求来源记为 `dispatch`，运行记录的 `instance` 为子实例），停止只发出取消、不等待运行结束；两侧经 `IPuloniaRunTransport`（由 `InstanceService` 实现）通信，方向校验在 `PuloniaRunMessageHandler`。根等待 submit 响应最多 30 秒。“运行于”多选和执行记录页显示所有实例的运行也已实施。
+Implementation status (implemented on 2026-11-01): The root is issued by `PuloniaRunDispatcher`, stopped, and the execution of this process is tracked in memory; the sub-instance is accepted by `PuloniaRunDispatchHost` (the request source is recorded as `dispatch`, and the run record `instance` is a sub-instance). Stop only issues cancellation and does not wait for the end of the operation; both sides are processed by `IPuloniaRunTransport` (by `IPuloniaRunTransport` `InstanceService` Implementation) communication, direction verification is in `PuloniaRunMessageHandler`. Root waits up to 30 seconds for a submit response. The "Run on" multi-select and execution record pages showing all instances running have also been implemented.
 
-相对鼠标批次结构：
+Relative mouse batch structure:
 
 ```text
 uint16 sampleCount            // 1..64
@@ -197,6 +197,6 @@ repeat sampleCount:
     int32 timestampOffsetUs
 ```
 
-发送端最多等待 5 ms 或累计 64 个样本后发送。队列拥塞时将后续位移合并，避免阻塞
-Raw Input 采集线程。根 BetterGI 仅在游戏鼠标模式已启用、桌面分身窗口可见、RDP 已连接且
-`Input Capture Window` 具有键盘焦点时转发。
+The sending end waits for up to 5 ms or 64 accumulated samples before sending. When the queue is congested, subsequent displacements are combined to avoid blocking.
+Raw Input collection thread. Root BetterGI only works when gaming mouse mode is enabled, the desktop clone window is visible, RDP is connected, and
+`Input Capture Window` Forwarded when having keyboard focus.

@@ -1,6 +1,6 @@
 namespace BetterGenshinImpact.Core.Recognition.OCR.Engine.data;
 
 /// <summary>
-///     标准归一化的三个参数
+///     Three parameters of standard normalization
 /// </summary>
 public record OcrNormalizeImage(float Scale, float[] Mean, float[] Std);

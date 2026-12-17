@@ -10,13 +10,13 @@ public class EnumItem<T> where T : Enum
     public int Order { get; set; }
     public string EnumName => Value.ToString();
 
-    // 提供一个静态工厂方法来创建实例
+    // Provide a static factory method to create instances
     public static EnumItem<T> Create(T value)
     {
         return new EnumItem<T>
         {
             Value = value,
-            DisplayName = value.GetDescription(), // 使用扩展方法获取Description
+            DisplayName = value.GetDescription(), // Use extension method to get Description
             Order = value.GetOrder()
         };
     }

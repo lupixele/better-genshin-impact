@@ -27,46 +27,46 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.AutoCombo.ComboBuild;
 
 /// <summary>
-/// 自动连招任务
-/// 识别队伍 → 调用 LLM 通过 Function Calling 逐节点构建连招行为树 → 打印树给用户
-/// 建树发生在战斗开始之前，树暂存内存中，后续集成进 AutoFight 运行
+/// Automatic combo tasks
+/// Identify the team → Call LLM to build a combo behavior tree node by node through Function Calling → Print the tree to the user
+/// Tree construction occurs before the battle begins. The tree is temporarily stored in memory and subsequently integrated into AutoFight for execution.
 /// </summary>
-[SoloTaskInfo(TaskId, "自动连招构建", Group = "工具", Order = 440, Scopes = SoloTaskScopes.Standalone)]
+[SoloTaskInfo(TaskId, "Automatic combo building", Group = "tool", Order = 440, Scopes = SoloTaskScopes.Standalone)]
 public class AutoComboBuildTask : ISoloTask<NoParam, NoData>
 {
     /// <summary>
-    /// 任务稳定标识
+    /// Task stability indicator
     /// </summary>
     public const string TaskId = "auto_combo_build";
 
-    /// <summary>日志中使用的任务名</summary>
-    private const string TaskName = "自动连招";
+    /// <summary>The task name used in the log </summary>
+    private const string TaskName = "Automatic combo";
 
-    /// <summary>FunctionInvokingChatClient 单次 GetResponseAsync 允许的最大工具调用循环轮数</summary>
+    /// <summary>FunctionInvokingChatClient The maximum number of tool call cycles allowed for a single GetResponseAsync</summary>
     private const int MaxToolCallIterations = 128;
 
     /// <summary>
-    /// Anthropic 请求的默认最大输出 token 数。
-    /// Anthropic SDK 自身的默认值是 1024，对逐节点建树的多轮工具调用偏小；
-    /// 且开启思考（thinking）时思考内容同样计入 max_tokens，过小会直接把这一轮截断。
+    /// The default maximum number of output tokens requested by Anthropic.
+    /// The default value of Anthropic SDK itself is 1024, which is too small for multiple rounds of tool calls for node-by-node tree building;
+    /// And when thinking is turned on, the thinking content is also included in max_tokens. If it is too small, this round will be cut off directly.
     /// </summary>
     private const int AnthropicDefaultMaxOutputTokens = 8192;
 
     /// <summary>
-    /// 识别队伍所用的运行环境
+    /// Identify the operating environment used by the team
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根
+    /// Configure root
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 创建自动连招建树任务
+    /// Create automatic combo tree building tasks
     /// </summary>
-    /// <param name="runtime">识别队伍所用的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">Identify the operating environment used by the team</param>
+    /// <param name="config">Configure root </param>
     public AutoComboBuildTask(GameRuntime runtime, AllConfig config)
     {
         _runtime = runtime;
@@ -74,57 +74,57 @@ public class AutoComboBuildTask : ISoloTask<NoParam, NoData>
     }
 
     /// <summary>
-    /// 识别当前队伍并调用 LLM 构建连招行为树，构建完成后暂存到 <see cref="AutoComboRuntime.Session"/>。
-    /// 拿到建树会话即确认构建完成，返回 Success；取消时抛出 OperationCanceledException
+    /// Identify the current team and call LLM to build the combo behavior tree. After the construction is completed, it will be temporarily saved to <see cref="AutoComboRuntime.Session"/>.
+    /// After getting the creation session, the construction is confirmed and Success is returned; OperationCanceledException is thrown when canceling.
     /// </summary>
-    /// <param name="param">无业务参数</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>任务结果</returns>
+    /// <param name="param">No business parameters</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Task Result</returns>
     public async Task<SoloTaskResult<NoData>> RunAsync(NoParam param, CancellationToken ct)
     {
         try
         {
-            Logger.LogInformation("{Name}任务启动", TaskName);
+            Logger.LogInformation("{Name}Task started", TaskName);
 
             var avatars = await EnsureMainUiAndRecognizeTeamAsync(_runtime, _config, Logger, ct);
             var avatarNames = avatars.Select(a => a.Name).ToList();
-            Logger.LogInformation("识别队伍：{Avatars}", string.Join("、", avatarNames));
+            Logger.LogInformation("Identify the team:{Avatars}", string.Join("、", avatarNames));
 
             var config = _config.AutoComboBuildConfig;
 
-            // 只暂存建树会话；CombatScenes 的绑定与生命周期由消费方（测试按钮/后续 AutoFight）负责
+            // Only the creation session is temporarily stored; the binding and life cycle of CombatScenes are the responsibility of the consumer (test button/subsequent AutoFight)
             AutoComboRuntime.Session = await BuildComboTreeAsync(avatars, config, Logger, ct);
 
-            // 建树会话已生成并暂存，构建结果可确认
-            return SoloTaskResult.Success("连招行为树构建完成");
+            // The building session has been generated and temporarily stored, and the building results can be confirmed
+            return SoloTaskResult.Success("Combo behavior tree construction completed");
         }
         catch (Exception e)
         {
-            Logger.LogError(e, "{Name}任务异常", TaskName);
+            Logger.LogError(e, "{Name}Task exception", TaskName);
             throw;
         }
         finally
         {
-            Logger.LogInformation("{Name}任务结束", TaskName);
+            Logger.LogInformation("{Name}The mission ends", TaskName);
         }
     }
 
     /// <summary>
-    /// 确保处于主界面或秘境中后识别队伍角色并返回识别出的队伍成员
-    /// 秘境中左上角没有派蒙图标不算主界面，且按 ESC 打开的是秘境菜单，跳过返回主界面
+    /// Make sure to identify the party role and return the identified party member after being in the main interface or secret realm
+    /// If there is no Paimon icon in the upper left corner of the secret realm, it is not considered the main interface, and pressing ESC opens the secret realm menu. Skip and return to the main interface.
     /// </summary>
-    /// <param name="runtime">截图与识别所用的运行环境，识别出的成员绑定到它</param>
-    /// <param name="config">配置根</param>
-    /// <param name="logger">日志</param>
-    /// <param name="ct">取消令牌</param>
+    /// <param name="runtime">The running environment used for screenshots and identification, and the identified members are bound to it</param>
+    /// <param name="config">Configure root </param>
+    /// <param name="logger">Log</param>
+    /// <param name="ct">Cancel token</param>
     public static async Task<Avatar[]> EnsureMainUiAndRecognizeTeamAsync(GameRuntime runtime, AllConfig config, ILogger logger, CancellationToken ct)
     {
-        // 秘境中按 ESC 打开的是秘境菜单而非关闭界面，不能走返回主界面流程
+        // Pressing ESC in the secret realm opens the secret realm menu instead of closing the interface, and you cannot return to the main interface process.
         using (var initialCapture = runtime.CaptureToRectArea())
         {
             if (Bv.IsInDomain(initialCapture))
             {
-                logger.LogInformation("当前处于秘境中，跳过返回主界面");
+                logger.LogInformation("Currently in the secret realm, skip and return to the main interface");
             }
             else
             {
@@ -135,12 +135,12 @@ public class AutoComboBuildTask : ISoloTask<NoParam, NoData>
         using var capture = runtime.CaptureToRectArea();
         if (!Bv.IsInMainUi(capture) && !Bv.IsInDomain(capture))
         {
-            throw new InvalidOperationException("未能返回主界面或识别到秘境界面，无法识别队伍角色");
+            throw new InvalidOperationException("Unable to return to the main interface or recognize the secret interface, unable to identify team characters");
         }
 
         var combatScenes = CombatScenes.GetCombatScenesWithRetry(runtime, config);
         var avatars = combatScenes.GetAvatars().ToArray();
-        // 启用 E 技能 ONNX 分类识别
+        // Enable E-skill ONNX classification recognition
         foreach (var avatar in avatars)
         {
             avatar.EnableESkillClassify = true;
@@ -150,21 +150,21 @@ public class AutoComboBuildTask : ISoloTask<NoParam, NoData>
     }
 
     /// <summary>
-    /// 从已知队伍成员开始，调用 LLM 通过 Function Calling 逐节点构建连招行为树（不含角色识别，可脱离游戏运行）
-    /// 队伍成员实例会存入建树会话
-    /// 日志由调用方注入：主任务传 TaskControl.Logger，单测可传自定义实现，避免触及主程序静态初始化
-    /// 返回建树会话（含构建器、黑板与队伍成员）；异常退出时尝试打印当前已构建的行为树预览，便于定位 LLM 建树进度
+    /// Starting from known team members, call LLM to build a combo behavior tree node by node through Function Calling (excluding role recognition, can be run outside the game)
+    /// Team member instances are saved in the build session
+    /// The log is injected by the caller: the main task passes TaskControl.Logger, and the single test can pass a custom implementation to avoid touching the static initialization of the main program.
+    /// Return to the building session (including builder, blackboard and team members); when exiting abnormally, try to print a preview of the currently built behavior tree to facilitate locating the LLM tree building progress
     /// </summary>
     public static async Task<ComboTreeSession> BuildComboTreeAsync(Avatar[] avatars, AutoComboBuildConfig config, ILogger logger, CancellationToken ct)
     {
-        // 展示行为树浮窗：建树过程（含 LLM 多轮 preview）实时可见
+        // Display behavior tree floating window: the tree building process (including LLM multiple rounds of preview) is visible in real time
         AutoComboTreeWindowService.Instance.Show();
         AutoComboTreeViewModel.Instance.Clear();
         var avatarNames = avatars.Select(a => a.Name).ToList();
         AutoComboBuildBuilder? builder = null;
         try
         {
-            // 队伍名单随构建器注入 Catalog，Build 时按名解析节点目标角色；成员实例同时注入工具宿主，供设置类工具修改其状态
+            // The team list is injected into the Catalog with the builder, and the node target role is parsed by name during Build; member instances are also injected into the tool host for setting tools to modify their status.
             var blackboard = new Blackboard();
             builder = new AutoComboBuildBuilder(avatars).WithBlackboard(blackboard);
             var tools = new AutoComboBuildTools(builder, avatars);
@@ -172,7 +172,7 @@ public class AutoComboBuildTask : ISoloTask<NoParam, NoData>
             var chatClient = CreateChatClient(config, logger, tools, builder);
 
             var aiFunctions = tools.Tools
-                // 禁止 LLM 调用 RunTree/ShowTreeStatus
+                // Disable LLM from calling RunTree/ShowTreeStatus
                 .Where(d => !new[] { nameof(AutoComboBuildTools.RunTree), nameof(AutoComboBuildTools.ShowTreeStatus) }.Contains(d.Method.Name))
                 .Select(d => AIFunctionFactory.Create(d))
                 .ToArray();
@@ -180,33 +180,33 @@ public class AutoComboBuildTask : ISoloTask<NoParam, NoData>
             var messages = new List<ChatMessage>
             {
                 new(ChatRole.System, BuildSystemMessage(config, avatarNames, logger, isFallback: false)),
-                new(ChatRole.User, $"请为当前队伍构建战斗策略行为树"),
+                new(ChatRole.User, $"Please build a combat strategy behavior tree for the current team"),
             };
             var options = new ChatOptions { Tools = aiFunctions };
 
-            logger.LogInformation("开始调用 LLM 构建行为树（模型：{Model}）", config.ModelName);
+            logger.LogInformation("Start calling LLM to build a behavior tree (model: {Model})", config.ModelName);
             var response = await chatClient.GetResponseAsync(messages, options, ct);
-            logger.LogInformation("LLM 返回：{Text}", response.Text);
+            logger.LogInformation("LLM returns: {Text}", response.Text);
 
-            // FunctionInvokingChatClient 正常完成时每个 FunctionCallContent 都有配对 FunctionResultContent（CallId 相同）；
-            // 达到 MaximumIterationsPerRequest 上限时最后一轮调用不执行，是唯一出现无配对调用的退出路径，以此显式报错
+            // When FunctionInvokingChatClient completes normally, each FunctionCallContent has a matching FunctionResultContent (same CallId);
+            // When the MaximumIterationsPerRequest upper limit is reached, the last round of calls is not executed. It is the only exit path where there is no paired call, so an error is reported explicitly.
             var executedCallIds = response.Messages.SelectMany(m => m.Contents)
                 .OfType<FunctionResultContent>().Select(r => r.CallId).ToHashSet();
             if (response.Messages.SelectMany(m => m.Contents).OfType<FunctionCallContent>()
                 .Any(c => !executedCallIds.Contains(c.CallId)))
             {
-                throw new Exception($"LLM 工具调用循环达到上限（{MaxToolCallIterations} 轮）仍未完成建树，最后响应中还有未执行的工具调用");
+                throw new Exception($"The LLM tool call cycle has reached the upper limit ({MaxToolCallIterations} round) and the tree has not been completed. There are still unexecuted tool calls in the final response.");
             }
 
-            // LLM 已通过 BuildTree 工具完成构建；此处再次 Build 获取根节点用于打印
+            // LLM has been built through the BuildTree tool; Build again here to get the root node for printing
             var root = builder.Build();
 
             var ascii = CsTrees.Display.Display.AsciiTree(root);
-            // 更新行为树浮窗数据源（建树预览一次性，INPC 通知自动推送到 UI）
+            // Update the data source of the behavior tree floating window (the tree preview is created once, and the INPC notification is automatically pushed to the UI)
             AutoComboTreeViewModel.Instance.LatestTreeAscii = ascii;
-            logger.LogInformation("生成的行为树：\n{Tree}", ascii);
+            logger.LogInformation("Generated behavior tree: \n{Tree}", ascii);
 
-            // 第二次调用：兜底攻击建树，失败则降级为使用队伍第一个角色普攻
+            // The second call: attack to achieve success. If it fails, it will be downgraded to using the first character in the team to attack normally.
             AutoComboBuildFallbackBuilder? fallbackBuilder = null;
             try
             {
@@ -218,11 +218,11 @@ public class AutoComboBuildTask : ISoloTask<NoParam, NoData>
             }
             catch (Exception e)
             {
-                logger.LogWarning(e, "兜底建树失败，降级为单个普攻叶子");
+                logger.LogWarning(e, "Failed to establish a base and was downgraded to a single basic attack leaf.");
                 fallbackBuilder = new AutoComboBuildFallbackBuilder(avatars)
                     .WithBlackboard(blackboard)
-                        .PushComposite(children => new Sequence("兜底攻击序列", true, children))
-                            .Attack("降级普攻", avatars[0].Name)
+                        .PushComposite(children => new Sequence("Dirty attack sequence", true, children))
+                            .Attack("Downgraded basic attack", avatars[0].Name)
                         .End()
                     .End();
             }
@@ -238,20 +238,20 @@ public class AutoComboBuildTask : ISoloTask<NoParam, NoData>
         }
         catch (Exception e)
         {
-            logger.LogError(e, "建树异常");
+            logger.LogError(e, "Exception in construction");
             if (builder is not null)
             {
                 try
                 {
-                    // Preview 不消耗 builder，未关闭作用域以占位节点呈现并自动回滚
+                    // Preview does not consume the builder, the scope is not closed and is presented as a placeholder node and automatically rolled back
                     var preview = builder.Preview();
                     var previewAscii = CsTrees.Display.Display.AsciiTree(preview);
                     AutoComboTreeViewModel.Instance.LatestTreeAscii = previewAscii;
-                    logger.LogInformation("异常时的行为树预览：\n{Tree}", previewAscii);
+                    logger.LogInformation("Behavior tree preview when exception occurs: \n{Tree}", previewAscii);
                 }
                 catch (Exception ex)
                 {
-                    logger.LogWarning("行为树预览失败：{Message}", ex.Message);
+                    logger.LogWarning("Behavior tree preview failed: {Message}", ex.Message);
                 }
             }
 
@@ -264,21 +264,21 @@ public class AutoComboBuildTask : ISoloTask<NoParam, NoData>
     }
 
     /// <summary>
-    /// 调用 LLM 构建兜底攻击行为树（根 Sequence 已预建，工具调用只含基础动作叶子）
-    /// 调用方需容错：本方法异常时兜底树缺位，运行时降级为单个普攻叶子
+    /// Call LLM to build a comprehensive attack behavior tree (the root sequence has been pre-built, and the tool call only contains basic action leaves)
+    /// The caller needs to be fault-tolerant: when this method is abnormal, the bottom tree is missing and is downgraded to a single basic attack leaf at runtime.
     /// </summary>
     private static async Task<AutoComboBuildFallbackBuilder> BuildFallbackTreeAsync(
         Avatar[] avatars, Blackboard blackboard, AutoComboBuildConfig config, ILogger logger, CancellationToken ct)
     {
         var avatarNames = avatars.Select(a => a.Name).ToList();
 
-        var builder = new AutoComboBuildFallbackBuilder(avatars).WithBlackboard(blackboard).PushComposite(children => new Sequence("兜底攻击序列", true, children));
+        var builder = new AutoComboBuildFallbackBuilder(avatars).WithBlackboard(blackboard).PushComposite(children => new Sequence("Dirty attack sequence", true, children));
         var tools = new AutoComboBuildFallbackTools(builder);
 
         var chatClient = CreateChatClient(config, logger, tools, null, builder);
 
         var aiFunctions = tools.Tools
-            // 禁止 LLM 调用 RunTree/ShowTreeStatus
+            // Disable LLM from calling RunTree/ShowTreeStatus
             .Where(d => !new[] { nameof(AutoComboBuildTools.RunTree), nameof(AutoComboBuildTools.ShowTreeStatus) }.Contains(d.Method.Name))
             .Select(d => AIFunctionFactory.Create(d))
             .ToArray();
@@ -286,34 +286,34 @@ public class AutoComboBuildTask : ISoloTask<NoParam, NoData>
         var messages = new List<ChatMessage>
         {
             new(ChatRole.System, BuildSystemMessage(config, avatarNames, logger, isFallback: true)),
-            new(ChatRole.User, $"请为当前队伍构建兜底攻击行为树"),
+            new(ChatRole.User, $"Please build a thorough attack behavior tree for the current team"),
         };
         var options = new ChatOptions { Tools = aiFunctions };
 
-        logger.LogInformation("开始调用 LLM 构建兜底行为树（模型：{Model}）", config.ModelName);
+        logger.LogInformation("Start calling LLM to build a bottom-up behavior tree (model: {Model})", config.ModelName);
         var response = await chatClient.GetResponseAsync(messages, options, ct);
-        logger.LogInformation("兜底建树 LLM 返回：{Text}", response.Text);
+        logger.LogInformation("LLM returns: {Text}", response.Text);
 
-        // 与主建树相同的配对校验：达到迭代上限时最后一轮调用不执行，以此显式报错
+        // The same pairing check as the main tree: the last round of calls is not executed when the iteration limit is reached, so as to explicitly report an error
         var executedCallIds = response.Messages.SelectMany(m => m.Contents)
             .OfType<FunctionResultContent>().Select(r => r.CallId).ToHashSet();
         if (response.Messages.SelectMany(m => m.Contents).OfType<FunctionCallContent>()
             .Any(c => !executedCallIds.Contains(c.CallId)))
         {
-            throw new Exception($"兜底建树的工具调用循环达到上限（{MaxToolCallIterations} 轮）仍未完成，最后响应中还有未执行的工具调用");
+            throw new Exception($"The tool invocation cycle of Doudoujiu has reached the upper limit ({MaxToolCallIterations} round) and has not yet been completed. There are still unexecuted tool calls in the final response.");
         }
 
         var root = builder.Build();
         var ascii = CsTrees.Display.Display.AsciiTree(root);
-        // 兜底树写入浮窗的兜底栏位（INPC 通知自动推送到 UI）
+        // The pocket tree is written into the pocket field of the floating window (INPC notification is automatically pushed to the UI)
         AutoComboTreeViewModel.Instance.LatestFallbackTreeAscii = ascii;
-        logger.LogInformation("生成的兜底行为树：\n{Tree}", ascii);
+        logger.LogInformation("The generated behavioral tree: \n{Tree}", ascii);
 
         return builder;
     }
 
     /// <summary>
-    /// 系统消息：走发鱼站时发送渲染信封（提示词与工具由网关按清单重建），其余服务商发送内置/自定义提示词
+    /// System message: Rendering envelopes are sent when entering the Fayu website (prompt words and tools are rebuilt by the gateway according to the list), and other service providers send built-in/custom prompt words
     /// </summary>
     private static string BuildSystemMessage(AutoComboBuildConfig config, List<string> avatarNames, ILogger logger, bool isFallback)
     {
@@ -330,88 +330,88 @@ public class AutoComboBuildTask : ISoloTask<NoParam, NoData>
     }
 
     /// <summary>
-    /// 根据 LLM 配置创建带工具调用循环的 IChatClient
+    /// Create IChatClient with tool call loop based on LLM configuration
     /// </summary>
     private static IChatClient CreateChatClient(AutoComboBuildConfig config, ILogger logger, IBuildToolsState buildTools, AutoComboBuildBuilder? mainBuilder, AutoComboBuildFallbackBuilder? fallbackBuilder = null)
     {
         var provider = AutoComboLlmProvider.Normalize(config.Provider);
         var modelName = ResolveModelName(config.ModelName);
 
-        // OpenAI 兼容端点必须由用户提供（发鱼站使用内置网关地址）；Anthropic 允许留空，由 SDK 使用官方地址
+        // OpenAI compatible endpoint must be provided by the user (Fayu Station uses the built-in gateway address); Anthropic is allowed to be left blank, and the SDK uses the official address
         var endpoint = AutoComboLlmEndpoint.Resolve(config.PlanningLlmEndpoint, provider, out var isLoopback);
 
-        // 密钥随每个请求发送，非 HTTPS 传输时会在网络中明文暴露；发鱼站由网关统一鉴权，本机回环地址（本地中转/本地模型）同样豁免
+        // The key is sent with each request, and will be exposed in plain text on the network during non-HTTPS transmission; the fish station is uniformly authenticated by the gateway, and the local loopback address (local transit/local model) is also exempted
         if (string.IsNullOrWhiteSpace(config.ApiKey) && AutoComboLlmEndpoint.RequiresApiKey(provider, isLoopback))
         {
-            throw new Exception("请先在任务设置页的“自动连招”卡片中配置 LLM 密钥（本机回环地址与发鱼站除外）");
+            throw new Exception("Please configure the LLM key in the 'Auto Combo' card on the task settings page first (except for the local loopback address and fish station)");
         }
 
         IChatClient client = provider == AutoComboLlmProvider.Anthropic
             ? CreateAnthropicChatClient(config, endpoint, modelName)
             : CreateOpenAiCompatibleChatClient(config, endpoint!, modelName);
 
-        // CsTrees.MEAI 自带 tree 字段裁剪装饰：每次请求前移除历史中旧的树预览（只保留最后一个），降低多轮 token 消耗
+        // CsTrees.MEAI comes with tree field clipping decoration: remove the old tree preview in the history before each request (only keep the last one), reducing multi-round token consumption
         client = new CompactResultChatClient(client);
 
-        // 对话记录装饰：逐轮记录发给 LLM 与 LLM 发出的内容（回退解析前的原始响应，含藏在 reasoning/文本里的 XML 原文），便于观察 FunctionInvokingChatClient 的中间多轮过程
+        // Conversation record decoration: record the content sent to LLM and the content sent by LLM round by round (the original response before reverting to parsing, the original XML text hidden in reasoning/text), making it easy to observe the intermediate multi-round process of FunctionInvokingChatClient
         client = new ConversationLoggingChatClient(client, logger);
 
-        // XML 工具调用回退解析装饰：解析模型塞进 reasoning/文本里的 XML tool_calls 并注入单独的 tool_calls 字段；
-        // 放在记录层外层，回退解析告警会先于"LLM 发出"日志打印
+        // XML tool call fallback parsing decoration: the parsing model stuffs the XML tool_calls in reasoning/text and injects a separate tool_calls field;
+        // Placed outside the record layer, the rollback analysis alarm will be printed before the "LLM issued" log.
         client = new XmlToolCallFallbackParseChatClient(client, logger);
 
-        // CsTrees.MEAI 自带工具屏蔽装饰：builder 尚在初始检查点（空树）时屏蔽 ResetTree/Undo，避免模型在没有任何上下文时误用
+        // CsTrees.MEAI comes with tools to block decoration: the builder blocks ResetTree/Undo when it is still in the initial checkpoint (empty tree) to avoid misuse of the model without any context.
         client = new ResetTreeGuardChatClient(client, buildTools);
 
-        // 中途行为树 preview 刷新装饰：每轮请求入口把当前 builder 预览写入 AutoComboRuntime 供 UI 浮窗展示
+        // Midway behavior tree preview refresh decoration: each round of request entry writes the current builder preview to AutoComboRuntime for UI floating window display
         client = new TreePreviewRefreshChatClient(client, logger, buildTools, mainBuilder, fallbackBuilder);
 
-        // 外层装饰：自动执行 LLM 的工具调用并把结果回传，循环直至 LLM 输出最终回复
+        // Outer decoration: automatically execute LLM tool calls and return the results, looping until LLM outputs the final reply
         client = new FunctionInvokingChatClient(client)
         {
             MaximumIterationsPerRequest = MaxToolCallIterations,
             IncludeDetailedErrors = true
         };
 
-        // 截断检查装饰：LLM 因上下文耗尽或达到 max_tokens 被截断时（finish_reason=length）显式报错
+        // Truncation check decoration: LLM explicitly reports an error when it is truncated due to context exhaustion or reaching max_tokens (finish_reason=length)
         return new LengthCutoffCheckChatClient(client, logger);
     }
 
     /// <summary>
-    /// 取实际请求的模型名：必须由用户明确选择，不做任何内置兜底
+    /// Take the actual requested model name: it must be explicitly selected by the user, without any built-in secrecy
     /// </summary>
     private static string ResolveModelName(string modelName)
     {
         if (string.IsNullOrWhiteSpace(modelName))
         {
-            throw new Exception("未选择 LLM 模型：请在任务设置页的“自动连招”卡片中填写或选择");
+            throw new Exception("No LLM model selected: Please fill in or select in the 'Auto Combo' card on the task settings page");
         }
 
         return modelName;
     }
 
     /// <summary>
-    /// 创建 OpenAI 兼容端点的 IChatClient。
+    /// Create an IChatClient with an OpenAI compatible endpoint.
     /// </summary>
     private static IChatClient CreateOpenAiCompatibleChatClient(AutoComboBuildConfig config, Uri endpoint, string modelName)
     {
-        // 在 HTTP 传输层前注入原生 JSON 请求/响应日志，用于查验最终发送给 API 及 API 返回的原始内容
+        // Inject native JSON request/response logs in front of the HTTP transport layer to verify the original content ultimately sent to the API and returned by the API
         var openAiOptions = new OpenAIClientOptions
         {
             Endpoint = endpoint,
             NetworkTimeout = TimeSpan.FromMinutes(10),
         };
 
-        // 密钥为空时传占位符：OpenAI 客户端拒绝空密钥，而本地服务不校验该头的值
+        // Passing a placeholder when the key is empty: the OpenAI client rejects the empty key and the local service does not verify the value of the header
         var apiKey = string.IsNullOrWhiteSpace(config.ApiKey) ? "missing-api-key" : config.ApiKey;
         var openAiClient = new OpenAIClient(new ApiKeyCredential(apiKey), openAiOptions);
         return openAiClient.GetChatClient(modelName).AsIChatClient();
     }
 
     /// <summary>
-    /// 创建 Anthropic 官方 Messages API 的 IChatClient。
-    /// 返回的客户端会把 stop_reason 映射到 ChatFinishReason（max_tokens → Length），
-    /// 因此外层的截断检查装饰对两个服务商同样生效。
+    /// Create an IChatClient for Anthropic's official Messages API.
+    /// The returned client will map stop_reason to ChatFinishReason (max_tokens → Length),
+    /// Therefore, the outer truncation check decoration is also effective for both service providers.
     /// </summary>
     private static IChatClient CreateAnthropicChatClient(AutoComboBuildConfig config, Uri? endpoint, string modelName)
     {
@@ -419,8 +419,8 @@ public class AutoComboBuildTask : ISoloTask<NoParam, NoData>
         {
             ApiKey = config.ApiKey,
 
-            // 地址留空时回落到官方地址；填写时去掉结尾斜杠，避免与 SDK 自行拼接的 /v1/messages 组成双斜杠
-            // （此处应填服务根地址，不含 /v1）
+            // When the address is left blank, it will fall back to the official address; when filling in, remove the trailing slash to avoid forming a double slash with the /v1/messages spliced ​​by the SDK itself.
+            // (The service root address should be filled in here, excluding /v1)
             BaseUrl = AutoComboLlmEndpoint.ResolveAnthropicBaseUrl(endpoint),
         };
 

@@ -18,81 +18,81 @@ using Meziantou.Framework.Win32;
 
 namespace BetterGenshinImpact.ViewModel.Windows.Pulonia;
 
-/// <summary>紧凑仓库管理窗口的配置和操作状态，渠道与旧官方窗口双向同步。</summary>
+/// <summary>The configuration and operation status of the compact warehouse management window, the channel and the old official window are bidirectionally synchronized. </summary>
 public partial class PuloniaRepositoryManagerViewModel : ViewModel
 {
-    /// <summary>仓库配置与固定目录更新服务。</summary>
+    /// <summary>Warehouse configuration and fixed directory update service. </summary>
     private readonly PuloniaRepositoryManagementService _service;
-    /// <summary>首次打开时定位添加任务页面选择的仓库。</summary>
+    /// <summary>Locate the warehouse selected on the add task page when opening it for the first time. </summary>
     private readonly string? _initialRepositoryId;
-    /// <summary>配置同步期间不反向写回相同的渠道信息。</summary>
+    /// <summary>Do not write back the same channel information in reverse during configuration synchronization. </summary>
     private bool _applyingConfig;
-    /// <summary>关闭后不再展示后台进度或错误对话框。</summary>
+    /// <summary>No more background progress or error dialog boxes will be displayed after closing. </summary>
     private bool _closed;
-    /// <summary>窗口初始化及操作的取消源，由对应请求结束时释放。</summary>
+    /// <summary>Cancellation source of window initialization and operation, released when the corresponding request ends. </summary>
     private CancellationTokenSource? _operationCancellation;
-    /// <summary>旧窗口使用的凭据管理器键，不把认证令牌写入仓库 JSON。</summary>
+    /// <summary>The Credential Manager key used by the old window does not write the authentication token to the repository JSON. </summary>
     private const string CredentialName = "BetterGenshinImpact.GitCredentials";
 
-    /// <summary>可以引用的仓库，官方始终排在首位。</summary>
+    /// <summary>The official repository that can be cited is always ranked first. </summary>
     [ObservableProperty] private ObservableCollection<ScriptRepositoryRegistration> _repositories = [];
-    /// <summary>两个窗口共用的短来源展示，不影响表单和服务所使用的原始注册对象。</summary>
+    /// <summary>The short source display shared by the two windows does not affect the original registration object used by the form and service. </summary>
     [ObservableProperty] private ObservableCollection<PuloniaRepositoryChoiceViewModel> _repositoryChoices = [];
-    /// <summary>当前查看或编辑的仓库。</summary>
+    /// <summary>The repository currently being viewed or edited. </summary>
     [ObservableProperty] private ScriptRepositoryRegistration? _selectedRepository;
-    /// <summary>第三方仓库可编辑名称，官方与本地来源名称只读。</summary>
+    /// <summary>The name of the third-party warehouse can be edited, and the official and local source names are read-only. </summary>
     [ObservableProperty] private string _repositoryName = string.Empty;
-    /// <summary>当前远端地址；官方仅自定义渠道允许编辑。</summary>
+    /// <summary>Current remote address; only official custom channels allow editing. </summary>
     [ObservableProperty] private string _remoteUrl = string.Empty;
-    /// <summary>第三方拉取分支，官方固定 release。</summary>
+    /// <summary>Third-party pull branch, official fixed release. </summary>
     [ObservableProperty] private string _branch = "release";
-    /// <summary>与 ScriptConfig 同步的官方渠道名称。</summary>
+    /// <summary>Official channel name synchronized with ScriptConfig. </summary>
     [ObservableProperty] private string _selectedOfficialChannel = "CNB";
-    /// <summary>当前是否在加载、保存、拉取或重置。</summary>
+    /// <summary> Whether it is currently loading, saving, pulling or resetting. </summary>
     [ObservableProperty] private bool _isBusy;
-    /// <summary>向用户展示的配置状态与操作结果。</summary>
+    /// <summary>The configuration status and operation results displayed to the user. </summary>
     [ObservableProperty] private string _statusMessage = string.Empty;
-    /// <summary>拉取进度，收到对象计数后切换为确定进度。</summary>
+    /// <summary> Pull progress, switch to confirm progress after receiving object count. </summary>
     [ObservableProperty] private int _progressValue;
-    /// <summary>还没有收到可计算的 Git 进度。</summary>
+    /// <summary>has not received countable Git progress. </summary>
     [ObservableProperty] private bool _isProgressIndeterminate;
-    /// <summary>当前 Git 阶段文本。</summary>
+    /// <summary>Current Git stage text. </summary>
     [ObservableProperty] private string _progressText = string.Empty;
-    /// <summary>Windows 凭据中的用户名。</summary>
+    /// <summary>Username in Windows credentials. </summary>
     [ObservableProperty] private string _gitUsername = string.Empty;
-    /// <summary>只驻留窗口内存中的 Git 令牌，显式保存到 Windows 凭据管理器。</summary>
+    /// <summary>Only Git tokens that reside in Windows memory are explicitly saved to the Windows Credential Manager. </summary>
     [ObservableProperty] private string _gitToken = string.Empty;
 
-    /// <summary>官方界面保留现有三种渠道，第三方不展示多远端选择器。</summary>
-    public string[] OfficialChannels { get; } = ["CNB", "GitHub", "自定义"];
-    /// <summary>官方身份只由当前真实注册决定，添加草稿在独立窗口中维护。</summary>
+    /// <summary>The official interface retains the existing three channels, and third parties do not display multi-remote selectors. </summary>
+    public string[] OfficialChannels { get; } = ["CNB", "GitHub", "Custom"];
+    /// <summary>The official identity is only determined by the current real registration, and the added draft is maintained in a separate window. </summary>
     public bool IsOfficial => SelectedRepository?.IsOfficial == true;
-    /// <summary>第三方编辑区域只用于已选中的远程来源。</summary>
+    /// <summary>The third-party editing area is only available for selected remote sources. </summary>
     public bool IsThirdParty => SelectedRepository is { Kind: "remote", IsOfficial: false };
-    /// <summary>本地仓库只展示目录操作，不展示 Git 功能。</summary>
+    /// <summary>The local warehouse only displays directory operations and does not display Git functions. </summary>
     public bool IsLocal => SelectedRepository is { IsRemote: false };
-    /// <summary>Git 区域仅面向托管来源。</summary>
+    /// <summary>The Git zone is for hosted origins only. </summary>
     public bool IsRemote => SelectedRepository?.IsRemote == true;
-    /// <summary>拉取期间不能切换来源或编辑提交配置。</summary>
+    /// <summary>You cannot switch sources or edit submission configurations during pulling. </summary>
     public bool CanEdit => !IsBusy && !_closed;
-    /// <summary>官方地址中只有自定义镜像可编辑。</summary>
-    public bool CanEditRemoteUrl => CanEdit && (IsThirdParty || IsOfficial && SelectedOfficialChannel == "自定义");
-    /// <summary>当前来源的固定位置。</summary>
+    /// <summary>Only custom images can be edited in the official address. </summary>
+    public bool CanEditRemoteUrl => CanEdit && (IsThirdParty || IsOfficial && SelectedOfficialChannel == "Custom");
+    /// <summary>The fixed position of the current source. </summary>
     public string DirectoryText => SelectedRepository?.Directory ?? string.Empty;
-    /// <summary>操作区明确展示当前动作所针对的真实仓库名称。</summary>
+    /// <summary>The operation area clearly displays the real warehouse name targeted by the current action. </summary>
     public string SelectedRepositoryName => SelectedRepository?.Name ?? string.Empty;
-    /// <summary>只有非官方真实注册才展示移除仓库操作。</summary>
+    /// <summary>Only unofficial real registrations will display the warehouse removal operation. </summary>
     public bool CanShowRemove => SelectedRepository is { IsOfficial: false };
-    /// <summary>远程来源展示本机仓库副本，本地来源展示用户维护目录。</summary>
-    public string DirectoryLabel => IsRemote ? "本机仓库副本" : "本地仓库目录";
-    /// <summary>用户看到的来源类型说明。</summary>
-    public string RepositoryKindText => IsOfficial ? "官方仓库 · 不可移除" : IsLocal ? "本地仓库 · 由用户维护" : "第三方远程仓库";
-    /// <summary>远程来源统一使用同步语义，首次操作也只是建立本机仓库副本。</summary>
-    public string UpdateButtonText => "同步仓库";
-    /// <summary>关闭后返回稳定身份，让添加任务页面刷新和定位来源。</summary>
+    /// <summary>The remote source displays a copy of the local warehouse, and the local source displays the user-maintained directory. </summary>
+    public string DirectoryLabel => IsRemote ? "local repository copy" : "Local warehouse directory";
+    /// <summary>A description of the source type that users see. </summary>
+    public string RepositoryKindText => IsOfficial ? "Official repository · cannot be removed" : IsLocal ? "Local repository · Maintained by user" : "Third-party remote warehouse";
+    /// <summary>Remote sources use synchronization semantics uniformly, and the first operation is only to create a copy of the local warehouse. </summary>
+    public string UpdateButtonText => "Sync warehouse";
+    /// <summary>Return to stable identity after closing, allowing the add task page to refresh and locate the source. </summary>
     public string? SelectedRepositoryId => SelectedRepository?.Id;
 
-    /// <summary>使用添加页面的资源服务建立管理状态，并订阅官方渠道的共享配置。</summary>
+    /// <summary> Use the resource service of the added page to establish management status and subscribe to the shared configuration of the official channel. </summary>
     public PuloniaRepositoryManagerViewModel(PuloniaRepositoryManagementService service, string? repositoryId)
     {
         _service = service;
@@ -105,13 +105,13 @@ public partial class PuloniaRepositoryManagerViewModel : ViewModel
             GitUsername = credential?.UserName ?? string.Empty;
             GitToken = credential?.Password ?? string.Empty;
         }
-        catch (Exception ex) { StatusMessage = "无法读取 Git 认证，可使用公开仓库或重新填写认证：" + ex.Message; }
+        catch (Exception ex) { StatusMessage = "Unable to read Git certification, you can use a public repository or refill the certification:" + ex.Message; }
     }
 
-    /// <summary>窗口显示后读取注册记录，不下载或展开任何仓库内容。</summary>
+    /// <summary>Read the registration record after the window is displayed, and do not download or expand any warehouse content. </summary>
     public Task InitializeAsync() => RunAsync(async ct => await ReloadAsync(_initialRepositoryId, ct));
 
-    /// <summary>替换列表并恢复同一身份，移除后的选择回到官方。</summary>
+    /// <summary>Replace the list and restore the same identity, and the removed selection will return to the official list. </summary>
     private async Task ReloadAsync(string? selectedId, CancellationToken ct)
     {
         var repositories = await _service.Repositories.GetRepositoriesAsync(ct);
@@ -121,16 +121,16 @@ public partial class PuloniaRepositoryManagerViewModel : ViewModel
             PuloniaRepositoryChoiceViewModel.CreateChoices(repositories, _service.OfficialConfig.SelectedChannelName));
         SelectedRepository = Repositories.FirstOrDefault(r => r.Id == selectedId) ?? Repositories.FirstOrDefault(r => r.IsOfficial);
         FillRepository();
-        if (!Directory.Exists(SelectedRepository?.Directory)) StatusMessage = "尚未同步，请点击同步仓库。";
+        if (!Directory.Exists(SelectedRepository?.Directory)) StatusMessage = "It has not been synchronized yet, please click to synchronize the warehouse.";
     }
 
-    /// <summary>切换来源时显示已保存的配置，第三方隐藏的其他远端不会被覆盖。</summary>
+    /// <summary>The saved configuration is displayed when switching sources, and other remote ends hidden by the third party will not be overwritten. </summary>
     partial void OnSelectedRepositoryChanged(ScriptRepositoryRegistration? value)
     {
         FillRepository();
     }
 
-    /// <summary>填充当前表单，配置赋值不能被当成用户编辑官方镜像。</summary>
+    /// <summary>Fill the current form, and the configuration assignment cannot be regarded as the user editing the official image. </summary>
     private void FillRepository()
     {
         _applyingConfig = true;
@@ -143,12 +143,12 @@ public partial class PuloniaRepositoryManagerViewModel : ViewModel
         finally { _applyingConfig = false; }
         NotifyState();
         if (!IsBusy) StatusMessage = SelectedRepository is not { } current ? string.Empty
-            : !Directory.Exists(current.Directory) ? "尚未同步，请点击同步仓库。"
-            : current.IsRemote ? "本机仓库副本可用；同步仓库不会修改任务计划使用的版本。"
-            : "本地仓库可用；刷新目录不会修改任务计划使用的版本。";
+            : !Directory.Exists(current.Directory) ? "It has not been synchronized yet, please click to synchronize the warehouse."
+            : current.IsRemote ? "A local copy of the repository is available; synchronizing the repository does not modify the version used by the task schedule."
+            : "The local repository is available; refreshing the directory does not modify the version used by the task schedule.";
     }
 
-    /// <summary>接收旧官方窗口的渠道变化，始终在窗口所属 UI 线程处理绑定。</summary>
+    /// <summary>Receive the channel changes of the old official window, and always handle the binding in the UI thread to which the window belongs. </summary>
     private void OnOfficialConfigChanged(object? sender, PropertyChangedEventArgs args)
     {
         if (_closed || args.PropertyName is not ("SelectedChannelName" or "CustomRepoUrl")) return;
@@ -157,7 +157,7 @@ public partial class PuloniaRepositoryManagerViewModel : ViewModel
         else dispatcher.BeginInvoke(ApplyOfficialConfig);
     }
 
-    /// <summary>共享配置是官方渠道唯一来源，不另行保存官方当前远端。</summary>
+    /// <summary>The shared configuration is the only source of the official channel, and the official current remote is not saved separately. </summary>
     private void ApplyOfficialConfig()
     {
         if (_closed || _applyingConfig) return;
@@ -167,14 +167,14 @@ public partial class PuloniaRepositoryManagerViewModel : ViewModel
             var channel = _service.OfficialConfig.SelectedChannelName;
             SelectedOfficialChannel = OfficialChannels.Contains(channel) ? channel : "CNB";
             if (IsOfficial) RemoteUrl = _service.GetRemoteUrl(SelectedRepository!);
-            // 渠道刷新保持同一展示对象，因此不会清空选择或覆盖第三方尚未保存的表单。
+            // Channel refreshes keep the same impressions, so they don't clear selections or overwrite unsaved forms from third parties.
             foreach (var choice in RepositoryChoices) choice.UpdateOfficialChannel(SelectedOfficialChannel);
         }
         finally { _applyingConfig = false; }
         NotifyState();
     }
 
-    /// <summary>在新窗口选择官方渠道，同步旧窗口使用的共享配置。</summary>
+    /// <summary>Select the official channel in the new window and synchronize the shared configuration used in the old window. </summary>
     partial void OnSelectedOfficialChannelChanged(string value)
     {
         if (_applyingConfig) return;
@@ -182,32 +182,32 @@ public partial class PuloniaRepositoryManagerViewModel : ViewModel
         ApplyOfficialConfig();
     }
 
-    /// <summary>自定义官方镜像实时沿用旧窗口的配置保存语义。</summary>
+    /// <summary>Customized official images follow the configuration saving semantics of the old window in real time. </summary>
     partial void OnRemoteUrlChanged(string value)
     {
-        if (!_applyingConfig && IsOfficial && SelectedOfficialChannel == "自定义")
+        if (!_applyingConfig && IsOfficial && SelectedOfficialChannel == "Custom")
             _service.OfficialConfig.CustomRepoUrl = value;
     }
 
-    /// <summary>忙碌和来源类型改变后刷新绑定与命令可执行状态。</summary>
+    /// <summary>Refresh binding and command executable status after busy and source type changes. </summary>
     partial void OnIsBusyChanged(bool value) => NotifyState();
 
-    /// <summary>公共编辑动作的可执行条件。</summary>
+    /// <summary>Executable conditions for public editing actions. </summary>
     private bool CanManage() => CanEdit;
-    /// <summary>保存仅用于第三方配置。</summary>
+    /// <summary>Save is for third-party configuration only. </summary>
     private bool CanSave() => CanEdit && IsThirdParty;
-    /// <summary>同步只能操作已经保存的托管仓库。</summary>
+    /// <summary>Synchronization can only operate on saved managed warehouses. </summary>
     private bool CanUpdate() => CanEdit && SelectedRepository?.IsRemote == true;
-    /// <summary>重置必须已经存在 clone 副本。</summary>
+    /// <summary>Reset must already exist clone copy. </summary>
     private bool CanReset() => CanUpdate() && Directory.Exists(SelectedRepository!.Directory);
-    /// <summary>刷新目录只用于已经存在的本地仓库。</summary>
+    /// <summary>Refreshing the directory is only used for existing local repositories. </summary>
     private bool CanRefreshLocal() => CanEdit && IsLocal && Directory.Exists(SelectedRepository!.Directory);
-    /// <summary>官方移除按钮不可执行，服务层还会再次验证身份。</summary>
+    /// <summary>The official remove button is not executable, and the service layer will verify the identity again. </summary>
     private bool CanRemove() => CanEdit && CanShowRemove;
-    /// <summary>打开目录只能定位已经存在的副本。</summary>
+    /// <summary>Opening a directory can only locate existing copies. </summary>
     private bool CanOpenDirectory() => CanEdit && SelectedRepository is { } repository && Directory.Exists(repository.Directory);
 
-    /// <summary>在独立窗口填写尚未保存的第三方配置，确认后选中新注册，不立即下载。</summary>
+    /// <summary>Fill in the unsaved third-party configuration in a separate window, select New Registration after confirmation, and do not download it immediately. </summary>
     [RelayCommand(CanExecute = nameof(CanManage))]
     private async Task AddRemoteAsync()
     {
@@ -217,11 +217,11 @@ public partial class PuloniaRepositoryManagerViewModel : ViewModel
         await RunAsync(async ct =>
         {
             await ReloadAsync(repository.Id, ct);
-            StatusMessage = "已添加远程仓库，请同步仓库以获取本机仓库副本。";
+            StatusMessage = "The remote warehouse has been added, please synchronize the warehouse to get a copy of the local warehouse.";
         });
     }
 
-    /// <summary>独立窗口统一选择本地目录或 ZIP，校验并添加后刷新真实仓库列表。</summary>
+    /// <summary>Select the local directory or ZIP in the independent window, verify and add it and refresh the real warehouse list. </summary>
     [RelayCommand(CanExecute = nameof(CanManage))]
     private async Task AddLocalAsync()
     {
@@ -231,26 +231,26 @@ public partial class PuloniaRepositoryManagerViewModel : ViewModel
         await RunAsync(async ct =>
         {
             await ReloadAsync(repository.Id, ct);
-            StatusMessage = "已添加本地仓库；任务计划使用的资源版本未改变。";
+            StatusMessage = "The local repository has been added; the resource version used by the task schedule has not changed.";
         });
     }
 
-    /// <summary>保存已选第三方当前远端和分支，第三方配置不会修改官方渠道。</summary>
+    /// <summary>Save the current remote and branch of the selected third party. The third-party configuration will not modify the official channel. </summary>
     [RelayCommand(CanExecute = nameof(CanSave))]
     private Task SaveAsync() => RunAsync(async ct =>
     {
         var repository = await _service.SaveRemoteAsync(SelectedRepository!.Id, RepositoryName, RemoteUrl, Branch, ct);
         await ReloadAsync(repository.Id, ct);
-        StatusMessage = "配置已保存，可以同步仓库。";
+        StatusMessage = "The configuration has been saved and the warehouse can be synchronized.";
     });
 
-    /// <summary>拉取前保存第三方编辑，并通过 UI 上下文展示 Git 阶段进度。</summary>
+    /// <summary>Save third-party edits before pulling, and display Git stage progress through the UI context. </summary>
     [RelayCommand(CanExecute = nameof(CanUpdate))]
     private Task UpdateAsync() => RunAsync(async ct =>
     {
         var repository = SelectedRepository!;
         if (IsThirdParty) repository = await _service.SaveRemoteAsync(repository.Id, RepositoryName, RemoteUrl, Branch, ct);
-        StatusMessage = "正在同步仓库；任务计划使用的版本不会改变…";
+        StatusMessage = "Synchronizing the repository; the version used by the task schedule will not change...";
         var progress = new Progress<(string Text, int Done, int Total)>(state =>
         {
             if (_closed || ct.IsCancellationRequested) return;
@@ -261,47 +261,47 @@ public partial class PuloniaRepositoryManagerViewModel : ViewModel
         var updated = await _service.UpdateAsync(repository.Id,
             (text, done, total) => ((IProgress<(string, int, int)>)progress).Report((text, done, total)), ct);
         await ReloadAsync(repository.Id, ct);
-        StatusMessage = updated ? "同步完成；需要在任务计划中更新任务资源后才会采用新内容。" : "已经是远端最新版本；任务使用版本未改变。";
+        StatusMessage = updated ? "Completed synchronously; task resources need to be updated in the task plan before new content will be adopted." : "It is already the latest remote version; the version used by the task has not changed.";
     });
 
-    /// <summary>重新读取本地仓库目录并通知任务检查，不访问远端。</summary>
+    /// <summary>Reread the local warehouse directory and notify the task to check, without accessing the remote end. </summary>
     [RelayCommand(CanExecute = nameof(CanRefreshLocal))]
     private Task RefreshLocalAsync() => RunAsync(async ct =>
     {
         await _service.RefreshLocalAsync(SelectedRepository!.Id, ct);
-        StatusMessage = "本地仓库已刷新；需要在任务计划中更新任务资源后才会采用变化。";
+        StatusMessage = "The local repository has been refreshed; the task resources need to be updated in the task plan before the changes are adopted.";
     });
 
-    /// <summary>确认后清理托管副本，注册和已经确认的内容保留。</summary>
+    /// <summary>Clean the hosting copy after confirmation, and the registration and confirmed content will be retained. </summary>
     [RelayCommand(CanExecute = nameof(CanReset))]
     private async Task ResetAsync()
     {
         var repository = SelectedRepository!;
-        var result = await ThemedMessageBox.QuestionAsync("重置将清理当前本机仓库副本，之后需要重新同步。任务使用的旧内容会保留。",
-            "重置仓库", MessageBoxButton.YesNo);
+        var result = await ThemedMessageBox.QuestionAsync("Resetting will clean the current local repository copy and will require resynchronization afterwards. Old content used by tasks will be retained.",
+            "Reset Repo", MessageBoxButton.YesNo);
         if (result != MessageBoxResult.Yes || _closed) return;
         await RunAsync(async ct =>
         {
             await _service.ResetAsync(repository.Id, ct);
             await ReloadAsync(repository.Id, ct);
-            StatusMessage = "仓库已重置，请重新同步。";
+            StatusMessage = "The warehouse has been reset, please synchronize again.";
         });
     }
 
-    /// <summary>移除仓库注册而不删除来源文件，当前选择随后回到官方。</summary>
+    /// <summary>Remove the warehouse registration without deleting the source files, and the current selection will then return to the official one. </summary>
     [RelayCommand(CanExecute = nameof(CanRemove))]
     private Task RemoveAsync() => RunAsync(async ct =>
     {
         await _service.Repositories.RemoveRepositoryAsync(SelectedRepository!.Id, ct);
         await ReloadAsync(ScriptRepositoryStore.OfficialRepositoryId, ct);
-        StatusMessage = "已移除仓库；只移除仓库注册，本地文件与任务使用版本仍保留。";
+        StatusMessage = "The warehouse has been removed; only the warehouse registration is removed, and the local files and task versions are still retained.";
     });
 
-    /// <summary>在系统文件管理器查看本地目录。</summary>
+    /// <summary>View the local directory in the system file manager. </summary>
     [RelayCommand(CanExecute = nameof(CanOpenDirectory))]
     private void OpenDirectory() => Process.Start(new ProcessStartInfo(SelectedRepository!.Directory) { UseShellExecute = true });
 
-    /// <summary>认证仅写入现有 Windows 凭据项，两个窗口继续共用。</summary>
+    /// <summary>Authentication only writes existing Windows credential entries and both windows continue to be shared. </summary>
     [RelayCommand(CanExecute = nameof(CanManage))]
     private void SaveCredentials()
     {
@@ -309,12 +309,12 @@ public partial class PuloniaRepositoryManagerViewModel : ViewModel
         {
             CredentialManagerHelper.SaveCredential(CredentialName, GitUsername, GitToken,
                 "Git credentials for BetterGenshinImpact script repository", CredentialPersistence.LocalMachine);
-            StatusMessage = "Git 认证已保存到 Windows 凭据管理器。";
+            StatusMessage = "Git certification saved to Windows Credential Manager.";
         }
-        catch (Exception ex) { StatusMessage = "保存认证失败：" + ex.Message; }
+        catch (Exception ex) { StatusMessage = "Failed to save authentication:" + ex.Message; }
     }
 
-    /// <summary>统一处理取消、错误和忙碌状态，后台操作结束后释放取消源。</summary>
+    /// <summary>Handle cancellation, error and busy status in a unified manner, and release the cancellation source after the background operation is completed. </summary>
     private async Task RunAsync(Func<CancellationToken, Task> action)
     {
         if (IsBusy || _closed) return;
@@ -331,7 +331,7 @@ public partial class PuloniaRepositoryManagerViewModel : ViewModel
             if (!_closed)
             {
                 StatusMessage = ex.Message;
-                await ThemedMessageBox.ErrorAsync(ex.Message, "仓库操作失败");
+                await ThemedMessageBox.ErrorAsync(ex.Message, "Warehouse operation failed");
             }
         }
         finally
@@ -342,7 +342,7 @@ public partial class PuloniaRepositoryManagerViewModel : ViewModel
         }
     }
 
-    /// <summary>派生展示属性和命令随真实仓库选择及操作状态一起刷新。</summary>
+    /// <summary>Derived display properties and commands are refreshed along with the real warehouse selection and operation status. </summary>
     private void NotifyState()
     {
         foreach (var property in new[] { nameof(IsOfficial), nameof(IsThirdParty), nameof(IsLocal), nameof(IsRemote), nameof(CanEdit),
@@ -355,7 +355,7 @@ public partial class PuloniaRepositoryManagerViewModel : ViewModel
         RefreshLocalCommand.NotifyCanExecuteChanged(); OpenDirectoryCommand.NotifyCanExecuteChanged(); SaveCredentialsCommand.NotifyCanExecuteChanged();
     }
 
-    /// <summary>关闭后停止进度和配置监听，等待中的原生拉取通过取消令牌结束。</summary>
+    /// <summary>Stop progress and configure monitoring after closing, and the waiting native pull is ended by canceling the token. </summary>
     public void Close()
     {
         if (_closed) return;

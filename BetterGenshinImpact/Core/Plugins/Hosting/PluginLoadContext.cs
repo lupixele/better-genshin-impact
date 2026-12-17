@@ -7,22 +7,22 @@ using System.Runtime.Loader;
 namespace BetterGenshinImpact.Core.Plugins.Hosting;
 
 /// <summary>
-/// 单个插件的程序集加载上下文，不可回收。主程序能提供的程序集一律交给默认上下文，
-/// 保证 IOcrService、Mat 等类型在插件和主程序之间是同一个类型；主程序没有的依赖从插件目录加载。
-/// 不可回收的原因见 Docs/design/plugin-system.md 第 10.4 节。
+/// The assembly loading context of a single plug-in is not recyclable. The assemblies that the main program can provide are all given to the default context.
+/// Ensure that IOcrService, Mat and other types are the same type between the plug-in and the main program; dependencies that the main program does not have are loaded from the plug-in directory.
+/// The reasons for non-recyclability are explained in Section 10.4 of Docs/design/plugin-system.md.
 /// </summary>
 internal sealed class PluginLoadContext(string pluginId, string entryPath, HostAssemblyResolver host)
     : AssemblyLoadContext($"plugin:{pluginId}", isCollectible: false)
 {
     /// <summary>
-    /// 按插件的 deps.json 解析私有依赖。
+    /// Resolve private dependencies by plugin's deps.json.
     /// </summary>
     private readonly AssemblyDependencyResolver _resolver = new(entryPath);
 
     /// <inheritdoc />
     protected override Assembly? Load(AssemblyName assemblyName)
     {
-        // BetterGI、OpenCvSharp、WPF-UI 等返回 null，由默认上下文加载（单文件发布时从单文件包中加载）
+        // BetterGI, OpenCvSharp, WPF-UI, etc. return null and are loaded by the default context (loaded from the single-file package when publishing a single file)
         if (host.CanResolve(assemblyName))
         {
             return null;
@@ -41,17 +41,17 @@ internal sealed class PluginLoadContext(string pluginId, string entryPath, HostA
 }
 
 /// <summary>
-/// 判断主程序（默认加载上下文）能否提供某个程序集。不依赖磁盘文件：单文件发布时主程序的程序集在单文件包中。
+/// Determine whether the main program (default loading context) can provide an assembly. Does not rely on disk files: When publishing a single file, the assembly of the main program is in a single file package.
 /// </summary>
 internal sealed class HostAssemblyResolver
 {
     /// <summary>
-    /// 按程序集简单名称缓存判断结果。
+    /// Cache judgment results by assembly simple name.
     /// </summary>
     private readonly ConcurrentDictionary<string, bool> _cache = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// 默认上下文能否加载该程序集。
+    /// Whether the default context can load the assembly.
     /// </summary>
     public bool CanResolve(AssemblyName assemblyName)
     {

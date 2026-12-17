@@ -32,39 +32,39 @@ public class Genshin
     private readonly ILogger<Genshin> _logger = App.GetLogger<Genshin>();
 
     /// <summary>
-    /// 当前脚本执行的取消令牌。
+    /// Cancellation token for the current script execution.
     /// </summary>
     private readonly CancellationToken _ct;
 
     /// <summary>
-    /// 本次脚本运行使用的运行环境，所有截图与子任务都作用在它上面
+    /// The running environment used to run this script, all screenshots and subtasks are applied to it
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根，创建子任务时传入
+    /// Configuration root, passed in when creating a subtask
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 截图保存服务，只有自动钓鱼开启关键帧截图时需要；未提供时钓鱼任务跳过保存
+    /// Screenshot saving service, only required when keyframe screenshots are enabled for automatic fishing; if not provided, the fishing task will skip saving.
     /// </summary>
     private readonly GameScreenshotService? _screenshots;
 
     /// <summary>
-    /// 创建原神脚本能力宿主。
+    /// Create a Genshin Impact script ability host.
     /// </summary>
-    /// <param name="runtime">本次脚本运行使用的运行环境</param>
-    /// <param name="config">配置根</param>
-    /// <param name="ct">当前脚本执行的取消令牌</param>
-    /// <param name="screenshots">截图保存服务（进程级，由 InitHost 等创建方传入），可为空</param>
+    /// <param name="runtime">The running environment used to run this script</param>
+    /// <param name="config">Configure root </param>
+    /// <param name="ct">Cancellation token for the current script execution</param>
+    /// <param name="screenshots">Screenshot saving service (process level, passed in by the creator such as InitHost), can be empty</param>
     public Genshin(GameRuntime runtime, AllConfig config, CancellationToken ct, GameScreenshotService? screenshots = null)
     {
         _runtime = runtime;
         _config = config;
         _ct = ct;
         _screenshots = screenshots;
-        // 构造期快照：创建宿主时记录本次运行环境的尺寸信息（与原来字段初始化器的取值时机一致）
+        // Construction period snapshot: record the size information of this running environment when creating the host (consistent with the value timing of the original field initializer)
         captureAreaRect = runtime.SystemInfo.CaptureAreaRect;
         ScaleTo1080PRatio = runtime.SystemInfo.ScaleTo1080PRatio;
         LazyNavigationInstance = new Lazy<NavigationInstance>(() =>
@@ -76,32 +76,32 @@ public class Genshin
     }
 
     /// <summary>
-    /// 游戏宽度
+    /// game width
     /// </summary>
     public int Width => captureAreaRect.Width;
 
     /// <summary>
-    /// 游戏高度
+    /// game height
     /// </summary>
     public int Height => captureAreaRect.Height;
 
     /// <summary>
-    /// 游戏窗口大小相比1080P的缩放比例
+    /// Scaling ratio of game window size compared to 1080P
     /// </summary>
     public double ScaleTo1080PRatio { get; }
 
     /// <summary>
-    /// 系统屏幕的DPI缩放比例
+    /// DPI scaling of the system screen
     /// </summary>
     public double ScreenDpiScale => _runtime.SystemInfo.DpiScale;
     
     /// <summary>
-    /// 通过 OCR 识别当前角色的 UID
+    /// Identify the UID of the current role via OCR
     /// </summary>
-    /// <returns>UID 数字，如果识别失败则返回 0</returns>
+    /// <returns>UID number, if recognition fails, return 0</returns>
     public Task<int> Uid()
     {
-        // 登记本轮 JS 宿主操作；脚本停止后必须等待业务方法真正退出再释放游戏所有权。
+        // Register this round of JS host operations; after the script stops, you must wait for the business method to actually exit before releasing the game ownership.
         using var scriptOperation = ScriptHostOperations.Enter();
         return Task.FromResult(Bv.Uid(_runtime));
     }
@@ -109,7 +109,7 @@ public class Genshin
     public Lazy<NavigationInstance> LazyNavigationInstance { get; }
 
     /// <summary>
-    /// 传送到指定位置
+    /// Teleport to specified location
     /// </summary>
     /// <param name="x"></param>
     /// <param name="y"></param>
@@ -133,7 +133,7 @@ public class Genshin
     }
 
     /// <summary>
-    /// 传送到指定位置
+    /// Teleport to specified location
     /// </summary>
     /// <param name="x"></param>
     /// <param name="y"></param>
@@ -158,15 +158,15 @@ public class Genshin
     #region 大地图操作
 
     /// <summary>
-    /// 移动大地图到指定坐标
+    /// Move the large map to specified coordinates
     /// </summary>
     /// <remarks>
-    /// 与内置传送功能不同，此方法不会多次重试。
-    /// 为避免初次中心点识别失败，建议先使用 SetBigMapZoomLevel 设置合适的大地图缩放等级。
+    /// Unlike the built-in teleport feature, this method does not retry multiple times.
+    /// To avoid failure in initial center point identification, it is recommended to first use SetBigMapZoomLevel to set an appropriate large map zoom level.
     /// </remarks>
-    /// <param name="x">目标X坐标</param>
-    /// <param name="y">目标Y坐标</param>
-    /// <param name="forceCountry">强制指定移动大地图时先切换的国家，默认为null</param>
+    /// <param name="x">Target X coordinate</param>
+    /// <param name="y">Target Y coordinate</param>
+    /// <param name="forceCountry">Force to specify the country to switch first when moving the big map, the default is null</param>
     public async Task MoveMapTo(double x, double y, string? forceCountry = null)
     {
         using var scriptOperation = ScriptHostOperations.Enter();
@@ -177,14 +177,14 @@ public class Genshin
     }
 
     /// <summary>
-    /// 点击大地图上的指定坐标。
+    /// Click on the specified coordinates on the large map.
     /// </summary>
     /// <remarks>
-    /// 该方法会先把目标移动到大地图的可点击安全区域，再执行一次点击。
+    /// This method will first move the target to a clickable safe area of ​​the large map, and then perform a click.
     /// </remarks>
-    /// <param name="x">目标X坐标。</param>
-    /// <param name="y">目标Y坐标。</param>
-    /// <param name="forceCountry">强制指定移动大地图时先切换的国家，默认为null。</param>
+    /// <param name="x">Target X coordinate. </param>
+    /// <param name="y">Target Y coordinate. </param>
+    /// <param name="forceCountry">Force to specify the country to switch first when moving the big map, the default is null. </param>
     public async Task ClickMapPoint(double x, double y, string? forceCountry = null)
     {
         using var scriptOperation = ScriptHostOperations.Enter();
@@ -195,38 +195,38 @@ public class Genshin
     }
 
     /// <summary>
-    /// 移动大地图到指定坐标
+    /// Move the large map to specified coordinates
     /// </summary>
     /// <remarks>
-    /// 与内置传送功能不同，此方法不会多次重试。
-    /// 为避免初次中心点识别失败，建议先使用 SetBigMapZoomLevel 设置合适的大地图缩放等级。
+    /// Unlike the built-in teleport feature, this method does not retry multiple times.
+    /// To avoid failure in initial center point identification, it is recommended to first use SetBigMapZoomLevel to set an appropriate large map zoom level.
     /// </remarks>
-    /// <param name="x">目标X坐标</param>
-    /// <param name="y">目标Y坐标</param>
-    /// <param name="mapName">指定要移动的大地图</param>
+    /// <param name="x">Target X coordinate</param>
+    /// <param name="y">Target Y coordinate</param>
+    /// <param name="mapName">Specify the large map to be moved</param>
     public async Task MoveIndependentMapTo(int x, int y, string mapName, string? forceCountry = null)
     {
         using var scriptOperation = ScriptHostOperations.Enter();
         var tpTask = Pluggable.Get<ITpTaskFactory>().Create(_runtime, _config, _ct);
         await tpTask.CheckInBigMapUi();
-        // 切换地区
+        // Switch region
         if (mapName == MapTypes.Teyvat.ToString())
         {
-            // 计算传送点位置离哪张地图切换后的中心点最近，切换到该地图
+            // Calculate which map's center point the teleport point is closest to after switching, and switch to that map
             await tpTask.SwitchRecentlyCountryMap(x, y, forceCountry);
         }
         else
         {
-            // 直接切换地区
+            // Switch regions directly
             await tpTask.SwitchArea(MapTypesExtensions.ParseFromName(mapName).GetDescription());
         }
         await tpTask.MoveMapTo(x, y, mapName);
     }
 
     /// <summary>
-    /// 获取当前大地图缩放等级
+    /// Get the current large map zoom level
     /// </summary>
-    /// <returns>当前大地图缩放等级，范围1.0-6.0</returns>
+    /// <returns>Current big map zoom level, range 1.0-6.0</returns>
     public double GetBigMapZoomLevel()
     {
         var tpTask = Pluggable.Get<ITpTaskFactory>().Create(_runtime, _config, _ct);
@@ -235,16 +235,16 @@ public class Genshin
     }
 
     /// <summary>
-    /// 将大地图缩放等级设置为指定值
+    /// Sets the large map zoom level to the specified value
     /// </summary>
     /// <remarks>
-    /// 缩放等级说明：
-    /// - 数值范围：1.0(最大地图) 到 6.0(最小地图)
-    /// - 缩放效果：数值越大，地图显示范围越广，细节越少
-    /// - 缩放位置：1.0 对应缩放条最上方，6.0 对应缩放条最下方
-    /// - 推荐范围：建议在 2.0 到 5.0 之间调整，过大或过小可能影响操作
+    /// Zoom level description:
+    /// - Value range: 1.0 (largest map) to 6.0 (smallest map)
+    /// - Zoom effect: The larger the value, the wider the map display range and the fewer details.
+    /// - Zoom position: 1.0 corresponds to the top of the zoom bar, 6.0 corresponds to the bottom of the zoom bar
+    /// - Recommended range: It is recommended to adjust between 2.0 and 5.0. If it is too large or too small, it may affect the operation.
     /// </remarks>
-    /// <param name="zoomLevel">目标缩放等级，范围 1.0-6.0</param>
+    /// <param name="zoomLevel">Target zoom level, range 1.0-6.0</param>
     public async Task SetBigMapZoomLevel(double zoomLevel)
     {
         using var scriptOperation = ScriptHostOperations.Enter();
@@ -254,7 +254,7 @@ public class Genshin
     }
 
     /// <summary>
-    /// 传送到用户指定的七天神像
+    /// Teleport to the seven-day statue specified by the user
     /// </summary>
     public async Task TpToStatueOfTheSeven()
     {
@@ -264,9 +264,9 @@ public class Genshin
     }
 
     /// <summary>
-    /// 获取当前在大地图上的位置坐标
+    /// Get the current location coordinates on the big map
     /// </summary>
-    /// <returns>包含X和Y坐标的Point2f结构体</returns>
+    /// <returns> Point2f structure containing X and Y coordinates </returns>
     public Point2f? GetPositionFromBigMap()
     {
         var tpTask = Pluggable.Get<ITpTaskFactory>().Create(_runtime, _config, _ct);
@@ -274,10 +274,10 @@ public class Genshin
     }
 
     /// <summary>
-    /// 获取当前在大地图上的位置坐标
+    /// Get the current location coordinates on the big map
     /// </summary>
-    /// <param name="mapName">大地图名称</param>
-    /// <returns>包含X和Y坐标的Point2f结构体</returns>
+    /// <param name="mapName">Large map name</param>
+    /// <returns> Point2f structure containing X and Y coordinates </returns>
     public Point2f? GetPositionFromBigMap(string mapName)
     {
         var tpTask = Pluggable.Get<ITpTaskFactory>().Create(_runtime, _config, _ct);
@@ -285,9 +285,9 @@ public class Genshin
     }
 
     /// <summary>
-    /// 获取当前在小地图上的位置坐标
+    /// Get the current location coordinates on the mini map
     /// </summary>
-    /// <returns>包含X和Y坐标的Point2f结构体</returns>
+    /// <returns> Point2f structure containing X and Y coordinates </returns>
     public Point2f? GetPositionFromMap()
     {
         return GetPositionFromMap(MapTypes.Teyvat.ToString());
@@ -305,11 +305,11 @@ public class Genshin
     }
 
     /// <summary>
-    /// 获取当前在小地图上的位置坐标，如果缓存时间内有匹配成功的坐标优先返回缓存坐标，否则调用NavigationInstance的getPositionStable
+    /// Get the current position coordinates on the mini map. If there are successfully matched coordinates within the cache time, the cache coordinates will be returned first. Otherwise, getPositionStable of NavigationInstance is called.
     /// </summary>
-    /// <param name="mapName">大地图名称</param>
-    /// <param name="cacheTimeMs">缓存时间，单位毫秒，默认900ms</param>
-    /// <returns>包含X和Y坐标的Point2f结构体</returns>
+    /// <param name="mapName">Large map name</param>
+    /// <param name="cacheTimeMs">Cache time in milliseconds, default 900ms</param>
+    /// <returns> Point2f structure containing X and Y coordinates </returns>
     public Point2f? GetPositionFromMap(string mapName, int cacheTimeMs = 900)
     {
         var matchingMethod = _config.PathingConditionConfig.MapMatchingMethod;
@@ -321,7 +321,7 @@ public class Genshin
         using var imageRegion = _runtime.CaptureToRectArea();
         if (!Bv.IsInMainUi(imageRegion))
         {
-            throw new InvalidOperationException("不在主界面，无法识别小地图坐标");
+            throw new InvalidOperationException("Not on the main interface, unable to identify minimap coordinates");
         }
         return MapManager.GetMap(mapName, matchingMethod)
             .ConvertImageCoordinatesToGenshinMapCoordinates(LazyNavigationInstance.Value
@@ -329,18 +329,18 @@ public class Genshin
     }
     
     /// <summary>
-    /// 获取当前在小地图上的位置坐标, 局部匹配, 需要世界坐标, 在坐标附近匹配, 失败不进行全局匹配
+    /// Get the current position coordinates on the mini map. Local matching requires world coordinates. Matching occurs near the coordinates. If it fails, global matching will not be performed.
     /// </summary>
-    /// <param name="mapName">大地图名称</param>
-    /// <param name="x">世界坐标x</param>
-    /// <param name="y">世界坐标y</param>
-    /// <returns>包含X和Y坐标的Point2f结构体</returns>
+    /// <param name="mapName">Large map name</param>
+    /// <param name="x">World coordinate x</param>
+    /// <param name="y">World coordinate y</param>
+    /// <returns> Point2f structure containing X and Y coordinates </returns>
     public Point2f? GetPositionFromMap(string mapName, float x, float y)
     {
         using var imageRegion = _runtime.CaptureToRectArea();
         if (!Bv.IsInMainUi(imageRegion))
         {
-            throw new InvalidOperationException("不在主界面，无法识别小地图坐标");
+            throw new InvalidOperationException("Not on the main interface, unable to identify minimap coordinates");
         }
         var matchingMethod = _config.PathingConditionConfig.MapMatchingMethod;
         var sceneMap = MapManager.GetMap(mapName, matchingMethod);
@@ -353,9 +353,9 @@ public class Genshin
     #endregion 大地图操作
 
     /// <summary>
-    /// 切换队伍
+    /// Switch Party
     /// </summary>
-    /// <param name="partyName">队伍界面自定义的队伍名称</param>
+    /// <param name="partyName">Customized team name on team interface</param>
     /// <returns></returns>
     public async Task<bool> SwitchParty(string partyName)
     {
@@ -366,24 +366,24 @@ public class Genshin
         }
         catch (PartySetupFailedException)
         {
-            return false;//释放失败状态给调用方，否则失败后会退出任务。
+            return false;//Release the failure status to the caller, otherwise the task will exit after failure.
         }
     }
 
     /// <summary>
-    /// 按槽位重组当前队伍角色。
+    /// Reorganize current team roles by slot.
     /// </summary>
-    /// <param name="slot1">1 号位角色名。</param>
-    /// <param name="slot2">2 号位角色名。</param>
-    /// <param name="slot3">3 号位角色名。</param>
-    /// <param name="slot4">4 号位角色名。</param>
-    /// <param name="usePhysicalSlots">是否将 slot1-slot4 解释为队伍物理槽位；false 时按当前玩家可控角色顺序解释。</param>
-    /// <returns>完成保存并返回主界面返回 true；参数无效、目标角色未找到或流程失败返回 false。</returns>
+    /// <param name="slot1">1 character name. </param>
+    /// <param name="slot2">The name of the character at position 2. </param>
+    /// <param name="slot3">3 character name. </param>
+    /// <param name="slot4">The name of the character at position 4. </param>
+    /// <param name="usePhysicalSlots"> Whether to interpret slot1-slot4 as the team’s physical slots; if false, interpret them in the order of the characters controllable by the current player. </param>
+    /// <returns>Complete saving and returning to the main interface returns true; parameters are invalid, the target role is not found or the process fails and returns false. </returns>
     /// <remarks>
-    /// 未传入的槽位默认跳过；空字符串表示跳过对应槽位。
-    /// 物理槽位调用示例：<c>await genshin.SwitchCharacter("胡桃", "夜兰", "", "钟离");</c>
-    /// 可控顺序调用示例：<c>await genshin.SwitchCharacter("胡桃", "夜兰", "", "", false);</c>
-    /// 该方法表示重组队伍槽位角色，不是按数字键切换当前出战角色。
+    /// Slots not passed in are skipped by default; an empty string means skipping the corresponding slot.
+    /// Example of physical slot call: <c>await genshin.SwitchCharacter("Walnut", "Yelan", "", "Zhongli");</c>
+    /// Controlled sequence call example: <c>await genshin.SwitchCharacter("Walnut", "Yelan", "", "", false);</c>
+    /// This method means reorganizing the team slot roles, rather than pressing the number keys to switch the currently playing roles.
     /// </remarks>
     public async Task<bool> SwitchCharacter(
         string slot1 = "",
@@ -405,13 +405,13 @@ public class Genshin
         }
         catch (PartySetupFailedException ex)
         {
-            _logger.LogError(ex, "切换角色失败：{Message}", ex.Message);
+            _logger.LogError(ex, "Failed to switch roles: {Message}", ex.Message);
             return false;
         }
     }
 
     /// <summary>
-    /// 清除当前调度器的队伍缓存
+    /// Clear the current scheduler's team cache
     /// </summary>
     public void ClearPartyCache()
     {
@@ -420,7 +420,7 @@ public class Genshin
 
 
     /// <summary>
-    /// 自动点击空月祝福
+    /// Automatically click on the empty moon blessing
     /// </summary>
     /// <returns></returns>
     public async Task BlessingOfTheWelkinMoon()
@@ -430,11 +430,11 @@ public class Genshin
     }
 
     /// <summary>
-    /// 持续对话并选择目标选项
+    /// Continue the conversation and select target options
     /// </summary>
-    /// <param name="option">选项文本</param>
-    /// <param name="skipTimes">跳过次数</param>
-    /// <param name="isOrange">是否为橙色选项</param>
+    /// <param name="option">Option text</param>
+    /// <param name="skipTimes">Number of skips</param>
+    /// Whether <param name="isOrange"> is the orange option </param>
     /// <returns></returns>
     public async Task ChooseTalkOption(string option, int skipTimes = 10, bool isOrange = false)
     {
@@ -443,7 +443,7 @@ public class Genshin
     }
 
     /// <summary>
-    /// 一键领取纪行奖励
+    /// Receive travel rewards with one click
     /// </summary>
     /// <returns></returns>
     public async Task ClaimBattlePassRewards()
@@ -453,7 +453,7 @@ public class Genshin
     }
 
     /// <summary>
-    /// 领取长效历练点奖励
+    /// Receive long-term experience point rewards
     /// </summary>
     /// <returns></returns>
     public async Task<bool> ClaimEncounterPointsRewards()
@@ -464,7 +464,7 @@ public class Genshin
     }
 
     /// <summary>
-    /// 领取邮件奖励，异常直接返回给当前脚本调用者。
+    /// Receive email rewards, and exceptions will be returned directly to the current script caller.
     /// </summary>
     public async Task ClaimMailRewards()
     {
@@ -473,21 +473,21 @@ public class Genshin
     }
 
     /// <summary>
-    /// 领取尘歌壶奖励，异常直接返回给当前脚本调用者。
+    /// Receive the Chensong Pot reward, and the exception will be returned directly to the current script caller.
     /// </summary>
     public async Task<bool> ClaimSereniteaPotRewards()
     {
         using var scriptOperation = ScriptHostOperations.Enter();
-        // 进壶方式与购买清单沿用原逻辑：读取当前选中的一条龙配置
+        // The method of entering the pot and the purchase list follow the original logic: read the currently selected one-stop configuration
         var result = await new GoToSereniteaPotTask(_runtime, _config)
             .RunAsync(SereniteaPotParam.FromSelectedOneDragonConfig(_config), _ct);
         return result.Kind != SoloTaskResultKind.Failed;
     }
 
     /// <summary>
-    /// 前往冒险家协会领取奖励
+    /// Go to the Adventurers Association to receive rewards
     /// </summary>
-    /// <param name="country">国家名称</param>
+    /// <param name="country">Country name</param>
     /// <returns></returns>
     public async Task GoToAdventurersGuild(string country)
     {
@@ -496,9 +496,9 @@ public class Genshin
     }
 
     /// <summary>
-    /// 前往合成台
+    /// Go to synthesis table
     /// </summary>
-    /// <param name="country">国家名称</param>
+    /// <param name="country">Country name</param>
     /// <returns></returns>
     public async Task GoToCraftingBench(string country)
     {
@@ -507,14 +507,14 @@ public class Genshin
     }
 
     /// <summary>
-    /// 前往合成台合成浓缩树脂
+    /// Go to the synthesis station to synthesize concentrated resin
     /// </summary>
-    /// <param name="country">国家名称</param>
+    /// <param name="country">Country name</param>
     /// <returns></returns>
     public async Task GoCraftResin(string country)
     {
         using var scriptOperation = ScriptHostOperations.Enter();
-        // 保留树脂数沿用原逻辑：读取当前选中的一条龙配置；失败时保持原来抛异常的行为
+        // Keep the resin number and use the original logic: read the currently selected one-stop configuration; maintain the original behavior of throwing exceptions when it fails.
         var result = await new GoToCraftingBenchTask(_runtime, _config)
             .RunAsync(CraftCondensedResinParam.FromSelectedOneDragonConfig(_config, country), _ct);
         if (result.Kind == SoloTaskResultKind.Failed)
@@ -524,13 +524,13 @@ public class Genshin
     }
 
     /// <summary>
-    /// 在当前已打开的合成界面中合成指定材料。
+    /// Synthesize the specified material in the currently opened synthesis interface.
     /// </summary>
-    /// <param name="materialName">目标成品材料名。</param>
-    /// <param name="quantity">目标合成个数，必须大于 0。</param>
-    /// <param name="materialType">材料筛选类型；为空时从物品模型 CSV 中读取。</param>
-    /// <param name="bonusType">合成加成角色类型，可为“概率返还素材”或“概率额外产出”；为空时不切换加成。</param>
-    /// <returns>合成执行结果。</returns>
+    /// <param name="materialName">Target finished product material name. </param>
+    /// <param name="quantity">The target number of synthesis must be greater than 0. </param>
+    /// <param name="materialType">Material filter type; when empty, read from the item model CSV. </param>
+    /// <param name="bonusType">Synthetic bonus character type, which can be "probability of returning materials" or "probability of additional output"; when it is empty, the bonus will not be switched. </param>
+    /// <returns>Synthetic execution result. </returns>
     public async Task<CraftMaterialResult> CraftMaterial(string materialName, int quantity, string? materialType = null, string? bonusType = null)
     {
         using var scriptOperation = ScriptHostOperations.Enter();
@@ -538,7 +538,7 @@ public class Genshin
     }
 
     /// <summary>
-    /// 返回主界面
+    /// Return to main interface
     /// </summary>
     /// <returns></returns>
     public async Task ReturnMainUi()
@@ -548,7 +548,7 @@ public class Genshin
     }
 
     /// <summary>
-    /// 钓鱼
+    /// fishing
     /// </summary>
     /// <returns></returns>
     public async Task AutoFishing(int fishingTimePolicy = 0)
@@ -557,7 +557,7 @@ public class Genshin
         var taskSettingsPageViewModel = App.GetService<TaskSettingsPageViewModel>();
         if (taskSettingsPageViewModel == null)
         {
-            throw new ArgumentNullException(nameof(taskSettingsPageViewModel), "内部视图模型对象为空");
+            throw new ArgumentNullException(nameof(taskSettingsPageViewModel), "Internal view model object is empty");
         }
 
         var param = AutoFishingTaskParam.BuildFromConfig(_config.AutoFishingConfig, taskSettingsPageViewModel.SaveScreenshotOnKeyTick);
@@ -566,7 +566,7 @@ public class Genshin
     }
 
     /// <summary>
-    /// 重新登录原神
+    /// Log in again to Genshin Impact
     /// </summary>
     /// <returns></returns>
     public async Task Relogin()
@@ -576,7 +576,7 @@ public class Genshin
     }
     
     /// <summary>
-    /// 进出千星奇域
+    /// In and out of the Thousand Stars Wonderland
     /// </summary>
     /// <returns></returns>
     public async Task WonderlandCycle()
@@ -586,44 +586,44 @@ public class Genshin
     }
 
     /// <summary>
-    /// 调整时间
+    /// Adjust time
     /// </summary>
-    /// <param name="hour">目标小时(0-24)</param>
-    /// <param name="minute">目标分钟(0-59)</param>
-    /// <param name="skip">是否跳过动画（默认为否）</param>
+    /// <param name="hour">Target hour(0-24)</param>
+    /// <param name="minute">Target Minutes (0-59)</param>
+    /// <param name="skip">Whether to skip animation (default is No) </param>
     /// <returns></returns>
     public async Task SetTime(int hour, int minute, bool skip = false)
     {
         using var scriptOperation = ScriptHostOperations.Enter();
         if ( hour < 0 || hour > 24)
-            throw new ArgumentException($"无效的小时值: {hour}，必须是 0-24 之间的整数字符", nameof(hour));
+            throw new ArgumentException($"Invalid hour value: {hour}, must be an integer character between 0-24", nameof(hour));
         if (minute < 0 || minute > 59)
-            throw new ArgumentException($"无效的分钟值: {minute}，必须是 0-59 之间的整数字符", nameof(minute));
+            throw new ArgumentException($"Invalid minute value: {minute}, must be an integer character between 0-59", nameof(minute));
         await new SetTimeTask(_runtime).Start(hour, minute, _ct, skip);
     }
     
     /// <summary>
-    /// 调整时间
+    /// Adjust time
     /// </summary>
-    /// <param name="hour">目标小时(0-24的字符类型)</param>
-    /// <param name="minute">目标分钟(0-59的字符类型)</param>
-    /// <param name="skip">是否跳过动画（默认为否）</param>
+    /// <param name="hour">Target hour (character type 0-24)</param>
+    /// <param name="minute">Target minute (character type 0-59)</param>
+    /// <param name="skip">Whether to skip animation (default is No) </param>
     /// <returns></returns>
     public async Task SetTime(string hour, string minute, bool skip = false)
     {
         using var scriptOperation = ScriptHostOperations.Enter();
         if (!int.TryParse(hour, out var h) || h < 0 || h > 24)
-            throw new ArgumentException($"无效的小时值: {hour}，必须是 0-24 之间的整数字符", nameof(hour));
+            throw new ArgumentException($"Invalid hour value: {hour}, must be an integer character between 0-24", nameof(hour));
         if (!int.TryParse(minute, out var m) || m < 0 || m > 59)
-            throw new ArgumentException($"无效的分钟值: {minute}，必须是 0-59 之间的整数字符", nameof(minute));
+            throw new ArgumentException($"Invalid minute value: {minute}, must be an integer character between 0-59", nameof(minute));
         await new SetTimeTask(_runtime).Start(h, m, _ct, skip);
     }
 
     // /// <summary>
-    // /// 莉奈娅挖矿，调试使用，暂时注释
+    // /// Linaya mining, debugging use, temporary comments
     // /// </summary>
-    // /// <param name="mineCount">射箭次数，默认1</param>
-    // /// <param name="scanRounds">大循环寻矿次数。不传则默认5；传单个数字时与射箭次数相同</param>
+    // /// <param name="mineCount">Number of arrows, default 1</param>
+    // /// <param name="scanRounds">Number of large cycle ore searches. If not passed, the default is 5; when a single number is passed, it is the same as the number of arrows</param>
     // public async Task StartMining(int? mineCount = null, int? scanRounds = null)
     // {
     //     var actualMine = mineCount ?? 1;

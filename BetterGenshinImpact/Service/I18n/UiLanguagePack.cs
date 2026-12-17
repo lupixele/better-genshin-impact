@@ -3,16 +3,16 @@ using System.Collections.Generic;
 namespace BetterGenshinImpact.Service.I18n;
 
 /// <summary>
-/// 插件提供的一种界面语言，翻译已读入内存。
+/// An interface language provided by the plug-in, the translation has been read into the memory.
 /// </summary>
-/// <param name="Code">语言代码，如 it。</param>
-/// <param name="DisplayName">显示名称，如 Italiano。</param>
-/// <param name="Translations">翻译：Key 为简体中文原文，值为译文。</param>
+/// <param name="Code">Language code, such as it. </param>
+/// <param name="DisplayName">Display name, such as Italiano. </param>
+/// <param name="Translations">Translation: Key is the original Simplified Chinese text, and the value is the translation. </param>
 public sealed record UiLanguagePack(string Code, string DisplayName, IReadOnlyDictionary<string, string> Translations);
 
 /// <summary>
-/// 界面语言下拉框中的一项。
+/// An item in the interface language drop-down box.
 /// </summary>
-/// <param name="Code">语言代码。</param>
-/// <param name="DisplayName">显示名称。</param>
+/// <param name="Code">Language code. </param>
+/// <param name="DisplayName">Display name. </param>
 public sealed record UiLanguageOption(string Code, string DisplayName);

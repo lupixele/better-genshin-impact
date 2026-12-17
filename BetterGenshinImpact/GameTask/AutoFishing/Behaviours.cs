@@ -35,7 +35,7 @@ using Color = System.Drawing.Color;
 namespace BetterGenshinImpact.GameTask.AutoFishing
 {
     /// <summary>
-    /// 检测鱼群
+    /// Detect fish schools
     /// </summary>
     public partial class GetFishpond : Behaviour, IScreenshotBehaviour
     {
@@ -48,21 +48,21 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         public BehaviourKeyAccess<ImageRegion> Screenshot { get; private set; } = null!;
 
         /// <summary>
-        /// 鱼塘
+        /// fish pond
         /// </summary>
         [BlackboardKey(Access = Access.Write)]
         public BehaviourKeyAccess<Fishpond> Fishpond { get; private set; } = null!;
 
         /// <summary>
-        /// 选鱼饵失败列表
-        /// 失败一次就加入一次鱼饵类型，列表中同名鱼饵的数量代表该种失败了几次
+        /// List of failed bait selections
+        /// A bait type is added once it fails. The number of baits with the same name in the list represents how many times this type has failed.
         /// </summary>
         [BlackboardKey(Access = Access.Read)]
         public BehaviourKeyAccess<List<BaitType>> ChooseBaitFailures { get; private set; } = null!;
 
         /// <summary>
-        /// 抛竿无目标鱼失败列表
-        /// 失败一次就加入一次鱼饵类型，列表中同名鱼饵的数量代表该种失败了几次
+        /// List of failures when casting the rod without target fish
+        /// A bait type is added once it fails. The number of baits with the same name in the list represents how many times this type has failed.
         /// </summary>
         [BlackboardKey(Access = Access.Read)]
         public BehaviourKeyAccess<List<BaitType>> ThrowRodNoBaitFishFailures { get; private set; } = null!;
@@ -79,7 +79,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
 
         protected override void Initialize()
         {
-            logger.LogInformation("开始寻找鱼塘");
+            logger.LogInformation("Start looking for fish ponds");
         }
 
         protected async override Task<Status> Update()
@@ -94,7 +94,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
                 detectInterval = timeProvider.GetLocalNow().AddSeconds(0.5);
             }
             var result = _predictor.Predictor.Detect(imageRegion.CacheImage);
-            Debug.WriteLine($"YOLO识别: {result.Speed}");
+            Debug.WriteLine($"YOLO recognition: {result.Speed}");
             var fishpond = new Fishpond(result, ignoreObtained: true);
             if (fishpond.FishpondRect == default)
             {
@@ -107,8 +107,8 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
                 BaitType[] chooseBaitfailuresIgnoredBaits = ChooseBaitFailures.Exists() ? ChooseBaitFailures.Get().GroupBy(f => f).Where(g => g.Count() >= ChooseBait.MAX_FAILED_TIMES).Select(g => g.Key).ToArray() : [];
                 BaitType[] throwRodNoTargetFishfailuresIgnoredBaits = ThrowRodNoBaitFishFailures.Exists() ? ThrowRodNoBaitFishFailures.Get().GroupBy(f => f).Where(g => g.Count() >= LiftRod.MAX_NO_BAIT_FISH_TIMES).Select(g => g.Key).ToArray() : [];
 
-                logger.LogInformation("定位到鱼塘：" + string.Join('、', fishpond.Fishes.GroupBy(f => f.FishType)
-                    .Select(g => $"{g.Key.ChineseName}{g.Count()}条" + ((chooseBaitfailuresIgnoredBaits.Contains(g.Key.BaitType) || throwRodNoTargetFishfailuresIgnoredBaits.Contains(g.Key.BaitType)) ? "（忽略）" : ""))
+                logger.LogInformation("Locate the fish pond:" + string.Join('、', fishpond.Fishes.GroupBy(f => f.FishType)
+                    .Select(g => $"{g.Key.ChineseName}{g.Count()}" + ((chooseBaitfailuresIgnoredBaits.Contains(g.Key.BaitType) || throwRodNoTargetFishfailuresIgnoredBaits.Contains(g.Key.BaitType)) ? "(neglect)" : ""))
                     ));
                 int i = 0;
                 foreach (var fish in fishpond.Fishes)
@@ -132,7 +132,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
     }
 
     /// <summary>
-    /// 选择鱼饵
+    /// Choose bait
     /// </summary>
     public partial class ChooseBait : Behaviour, IScreenshotBehaviour
     {
@@ -141,34 +141,34 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         private readonly IItemIconRecognizer itemRecognizer;
         private readonly ILogger logger;
         private readonly TimeProvider timeProvider;
-        private DateTimeOffset? chooseBaitUIOpenWaitEndTime; // 等待选鱼饵界面出现并尝试找鱼饵的结束时间
+        private DateTimeOffset? chooseBaitUIOpenWaitEndTime; // The end time to wait for the bait selection interface to appear and try to find the bait
         public const int MAX_FAILED_TIMES = 2;
 
         [BlackboardKey(Access = Access.Read)]
         public BehaviourKeyAccess<ImageRegion> Screenshot { get; private set; } = null!;
 
         /// <summary>
-        /// 鱼塘
+        /// fish pond
         /// </summary>
         [BlackboardKey(Access = Access.Read)]
         public BehaviourKeyAccess<Fishpond> Fishpond { get; private set; } = null!;
 
         /// <summary>
-        /// 已选择的鱼饵类型
+        /// Selected bait type
         /// </summary>
         [BlackboardKey(Access = Access.Write)]
         public BehaviourKeyAccess<BaitType?> SelectedBait { get; private set; } = null!;
 
         /// <summary>
-        /// 选鱼饵失败列表
-        /// 失败一次就加入一次鱼饵类型，列表中同名鱼饵的数量代表该种失败了几次
+        /// List of failed bait selections
+        /// A bait type is added once it fails. The number of baits with the same name in the list represents how many times this type has failed.
         /// </summary>
         [BlackboardKey(Access = Access.Write)]
         public BehaviourKeyAccess<List<BaitType>> ChooseBaitFailures { get; private set; } = null!;
 
         /// <summary>
-        /// 是否正在选鱼饵界面
-        /// 此时有阴影遮罩，OpenCv的图像匹配会受干扰
+        /// Whether you are selecting the bait interface?
+        /// There is a shadow mask at this time, and OpenCv's image matching will be interfered with
         /// </summary>
         [BlackboardKey(Access = Access.Write)]
         public BehaviourKeyAccess<bool> ChooseBaitUIOpening { get; private set; } = null!;
@@ -192,16 +192,16 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
 
             if (this.Status == Status.Invalid)
             {
-                if (SelectedBait.TryGet(out var existingSelectedBait) && Fishpond.Get().Fishes.Any(f => f.FishType.BaitType == existingSelectedBait))    // 如果该种鱼没钓完就不用换饵
+                if (SelectedBait.TryGet(out var existingSelectedBait) && Fishpond.Get().Fishes.Any(f => f.FishType.BaitType == existingSelectedBait))    // If you haven’t caught all the fish of that species, there is no need to change the bait.
                 {
                     return Status.Success;
                 }
                 chooseBaitUIOpenWaitEndTime = timeProvider.GetLocalNow().AddSeconds(3);
-                logger.LogInformation("打开换饵界面");
+                logger.LogInformation("Open the bait changing interface");
                 ChooseBaitUIOpening.Set(true);
                 input.Mouse.RightButtonClick();
                 sleep(100);
-                input.Mouse.MoveMouseBy(0, 200); // 鼠标移走，防止干扰
+                input.Mouse.MoveMouseBy(0, 200); // Move the mouse to prevent interference
                 sleep(500);
                 return Status.Running;
             }
@@ -209,12 +209,12 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
             var fishpond = Fishpond.Get();
             var chooseBaitFailures = ChooseBaitFailures.Exists() ? ChooseBaitFailures.Get() : [];
             var selectedBait = fishpond.Fishes.GroupBy(f => f.FishType.BaitType)
-                .Where(b => !chooseBaitFailures.GroupBy(f => f).Where(g => g.Count() >= MAX_FAILED_TIMES).Any(g => g.Key == b.Key))  // 不能是已经失败两次的饵
-                .OrderByDescending(g => g.Count()).First().Key; // 选择最多鱼吃的饵料
+                .Where(b => !chooseBaitFailures.GroupBy(f => f).Where(g => g.Count() >= MAX_FAILED_TIMES).Any(g => g.Key == b.Key))  // It cannot be a bait that has failed twice.
+                .OrderByDescending(g => g.Count()).First().Key; // Choose the bait that most fish will eat
             SelectedBait.Set(selectedBait);
-            logger.LogInformation("选择鱼饵 {Text}", selectedBait.GetDescription());
+            logger.LogInformation("Choose bait {Text}", selectedBait.GetDescription());
 
-            // 寻找鱼饵
+            // looking for bait
             var boxAndBaits = FindBait(imageRegion);
 
             foreach ((Rect box, string? predName) in boxAndBaits)
@@ -224,10 +224,10 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
                     using ImageRegion resRa = imageRegion.DeriveCrop(box);
                     resRa.Click();
                     sleep(700);
-                    // 可能重复点击，所以固定界面点击下
+                    // It may be clicked repeatedly, so click to fix the interface.
                     imageRegion.ClickTo((int)(imageRegion.Width * 0.675), (int)(imageRegion.Height / 3d));
                     sleep(200);
-                    // 点击确定
+                    // Click OK
                     using var ra = imageRegion.Find(new RecognitionObject
                     {
                         Name = "BtnWhiteConfirm",
@@ -240,8 +240,8 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
                         ra.Click();
                     }
                     ChooseBaitUIOpening.Set(false);
-                    logger.LogInformation("退出换饵界面");
-                    sleep(500); // 等待界面切换
+                    logger.LogInformation("Exit the bait changing interface");
+                    sleep(500); // Waiting for interface switching
 
                     return Status.Success;
                 }
@@ -249,10 +249,10 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
 
             if (timeProvider.GetLocalNow() >= chooseBaitUIOpenWaitEndTime)
             {
-                logger.LogWarning("没有找到目标鱼饵");
+                logger.LogWarning("Target bait not found");
                 input.Keyboard.KeyPress(VK.VK_ESCAPE);
                 ChooseBaitUIOpening.Set(false);
-                logger.LogInformation("退出换饵界面");
+                logger.LogInformation("Exit the bait changing interface");
 
                 if (ChooseBaitFailures.Exists())
                 {
@@ -264,7 +264,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
                 }
                 if (ChooseBaitFailures.Get().Count(f => f == selectedBait) >= MAX_FAILED_TIMES)
                 {
-                    logger.LogWarning($"本次将忽略{selectedBait.GetDescription()}");
+                    logger.LogWarning($"{selectedBait.GetDescription()} will be ignored this time");
                 }
 
                 SelectedBait.Set(null);
@@ -289,7 +289,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
                 .Where(c =>
                 {
                     Rect r = Cv2.BoundingRect(c);
-                    if (r.Width < 0.065 * imageRegion1080p.Width * 0.80)   // 剔除太小的
+                    if (r.Width < 0.065 * imageRegion1080p.Width * 0.80)   // Remove those that are too small
                     {
                         return false;
                     }
@@ -297,7 +297,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
                     {
                         return false;
                     }
-                    return Math.Abs((float)r.Width / r.Height - 0.81) < 0.05; // 按形状筛选
+                    return Math.Abs((float)r.Width / r.Height - 0.81) < 0.05; // Filter by shape
                 }).ToArray();
             IEnumerable<Rect> boxes = contours.Select(Cv2.BoundingRect);
             foreach (Rect box in boxes)
@@ -333,14 +333,14 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         public BehaviourKeyAccess<ImageRegion> Screenshot { get; private set; } = null!;
 
         /// <summary>
-        /// 镜头俯仰是否被行为重置
-        /// 进入钓鱼模式后、以及提竿后，镜头的俯仰会被重置。进行相关动作前须优化俯仰角，避免鱼塘被脚下的悬崖遮挡。
+        /// Whether camera pitch is reset by behavior
+        /// After entering fishing mode and after lifting the rod, the pitch of the lens will be reset. The pitch angle must be optimized before performing relevant actions to prevent the fish pond from being blocked by the cliff below.
         /// </summary>
         [BlackboardKey(Access = Access.Write)]
         public BehaviourKeyAccess<bool> PitchReset { get; private set; } = null!;
 
         /// <summary>
-        /// 不钓啦
+        /// No more fishing
         /// </summary>
         [BlackboardKey(Access = Access.Write)]
         public BehaviourKeyAccess<bool> Abort { get; private set; } = null!;
@@ -355,16 +355,16 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         {
             input.Mouse.LeftButtonDown();
             PitchReset.Set(true);
-            logger.LogInformation("长按举起鱼竿");
+            logger.LogInformation("Press and hold to lift the fishing rod");
         }
 
         protected async override Task<Status> Update()
         {
-            // todo 这个方案不能令人满意，应该是底层做一个事件监听来记录被点击，底层向上暴露一个和Timer用起来差不多的东西，它应该有个开始记录方法、有个获取从开始到目前是否被点击的方法
-            // 但说到底，检查是否鼠标被干扰，不是一个必选的方法。做一个精确度高的图形检测方案，来检测当前位于哪个步骤，会更好。
+            // todo This solution is not satisfactory. The bottom layer should be an event listener to record clicks. The bottom layer should expose something similar to the Timer. It should have a method to start recording and a method to get whether it has been clicked from the beginning to the present.
+            // But in the final analysis, checking whether the mouse is interfered with is not a necessary method. It would be better to make a highly accurate graphics detection solution to detect which step you are currently at.
             if (!input.IsKeyDown(VK.VK_LBUTTON))
             {
-                logger.LogWarning("检测到当前鼠标左键状态不符合要求，可能受到干扰，退出任务");
+                logger.LogWarning("It is detected that the current left mouse button status does not meet the requirements and may be interfered with. Exit the task.");
                 Abort.Set(true);
                 return Status.Failure;
             }
@@ -373,7 +373,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
     }
 
     /// <summary>
-    /// 举起鱼竿并瞄准鱼
+    /// Raise the fishing rod and aim at the fish
     /// </summary>
     public partial class LiftRod : Behaviour, IScreenshotBehaviour
     {
@@ -381,7 +381,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         private readonly ILogger logger;
 
         /// <summary>
-        /// 最近一次截图所在运行环境的绘制入口。Terminate 时截图可能已释放，所以单独保存
+        /// The drawing entry of the running environment where the latest screenshot was taken. The screenshot may have been released during Terminate, so save it separately.
         /// </summary>
         private IMaskWindowDrawingBoard drawingBoard = NullMaskWindowDrawingBoard.Instance;
         private readonly TimeProvider timeProvider;
@@ -391,58 +391,58 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         private bool foundTarget;
         private readonly BgiYoloPredictor _predictor;
 
-        private int noPlacementTimes; // 没有落点的次数
-        private int noTargetFishTimes; // 没有目标鱼的次数
+        private int noPlacementTimes; // No hits
+        private int noTargetFishTimes; // Number of times without target fish
 
         [BlackboardKey(Access = Access.Read)]
         public BehaviourKeyAccess<ImageRegion> Screenshot { get; private set; } = null!;
 
         /// <summary>
-        /// 鱼塘
+        /// fish pond
         /// </summary>
         [BlackboardKey(Access = Access.Write)]
         public BehaviourKeyAccess<Fishpond> Fishpond { get; private set; } = null!;
 
         /// <summary>
-        /// 已选择的鱼饵类型
+        /// Selected bait type
         /// </summary>
         [BlackboardKey(Access = Access.Write)]
         public BehaviourKeyAccess<BaitType?> SelectedBait { get; private set; } = null!;
 
         /// <summary>
-        /// 是否没有抛竿落点
+        /// Is there no landing point for throwing the pole?
         /// </summary>
         [BlackboardKey(Access = Access.Write)]
         public BehaviourKeyAccess<bool> ThrowRodNoTarget { get; private set; } = null!;
 
         /// <summary>
-        /// 没有抛竿落点的次数
+        /// Number of times without landing point
         /// </summary>
         [BlackboardKey(Access = Access.Write)]
         public BehaviourKeyAccess<int> ThrowRodNoTargetTimes { get; private set; } = null!;
 
         /// <summary>
-        /// 是否没有鱼饵适用的鱼
+        /// Is there no bait suitable for the fish?
         /// </summary>
         [BlackboardKey(Access = Access.Write)]
         public BehaviourKeyAccess<bool> ThrowRodNoBaitFish { get; private set; } = null!;
 
         /// <summary>
-        /// 抛竿无目标鱼失败列表
-        /// 失败一次就加入一次鱼饵类型，列表中同名鱼饵的数量代表该种失败了几次
+        /// List of failures when casting the rod without target fish
+        /// A bait type is added once it fails. The number of baits with the same name in the list represents how many times this type has failed.
         /// </summary>
         [BlackboardKey(Access = Access.Write)]
         public BehaviourKeyAccess<List<BaitType>> ThrowRodNoBaitFishFailures { get; private set; } = null!;
 
         /// <summary>
-        /// 镜头俯仰是否被行为重置
-        /// 进入钓鱼模式后、以及提竿后，镜头的俯仰会被重置。进行相关动作前须优化俯仰角，避免鱼塘被脚下的悬崖遮挡。
+        /// Whether camera pitch is reset by behavior
+        /// After entering fishing mode and after lifting the rod, the pitch of the lens will be reset. The pitch angle must be optimized before performing relevant actions to prevent the fish pond from being blocked by the cliff below.
         /// </summary>
         [BlackboardKey(Access = Access.Write)]
         public BehaviourKeyAccess<bool> PitchReset { get; private set; } = null!;
 
         /// <summary>
-        /// 不钓啦
+        /// No more fishing
         /// </summary>
         [BlackboardKey(Access = Access.Write)]
         public BehaviourKeyAccess<bool> Abort { get; private set; } = null!;
@@ -472,7 +472,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
 
             input.Mouse.LeftButtonDown();
             PitchReset.Set(true);
-            logger.LogInformation("长按举起鱼竿");
+            logger.LogInformation("Press and hold to lift the fishing rod");
         }
 
         protected override void Terminate(Status newStatus)
@@ -482,12 +482,12 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         }
 
         /// <summary>
-        /// 当前鱼
+        /// current fish
         /// </summary>
         public OneFish? currentFish { get; private set; }
 
-        private int mouseMoveI = 1; // 上下移动视角的初始方向控制参数
-        private double mouseMoveR; // 上下移动视角的切换频率控制参数
+        private int mouseMoveI = 1; // Initial direction control parameters for moving the perspective up and down
+        private double mouseMoveR; // Switching frequency control parameters for moving the viewing angle up and down
 
         protected async override Task<Status> Update()
         {
@@ -495,9 +495,9 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
             drawingBoard = imageRegion.DrawingBoard;
             Action<int> sleep = Sleep.Get();
 
-            // 找 鱼饵落点
+            // Find the bait landing spot
             var result = _predictor.Predictor.Detect(imageRegion.CacheImage);
-            Debug.WriteLine($"YOLOv8识别: {result.Speed}");
+            Debug.WriteLine($"YOLOv8 recognition: {result.Speed}");
             var fishpond = new Fishpond(result, includeTarget: timeProvider.GetLocalNow() <= ignoreObtainedEndTime);
             Fishpond.Set(fishpond);
             Random _rd = new();
@@ -507,7 +507,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
                 {
                     if (timeProvider.GetLocalNow() <= findTargetEndTime)
                     {
-                        // 上下移动视角方便看落点
+                        // Move the viewing angle up and down to see the landing point
                         mouseMoveR += Math.PI / 16d;
                         input.Mouse.MoveMouseBy(0, mouseMoveI * 80 * Math.Sign(Math.Cos(mouseMoveR)));
                         sleep(100);
@@ -515,14 +515,14 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
                     }
                     else
                     {
-                        logger.LogInformation("举起鱼竿失败，始终没有找到落点");
+                        logger.LogInformation("Failed to lift the fishing rod and never found the landing point.");
 
                         ThrowRodNoTarget.Set(true);
                         ThrowRodNoTargetTimes.TryGet(out int throwRodNoTargetTimes);
                         ThrowRodNoTargetTimes.Set(throwRodNoTargetTimes + 1);
                         if (ThrowRodNoTargetTimes.Get() > 2)
                         {
-                            logger.LogWarning("没有找到落点次数过多，目前位置可能视野不佳，退出");
+                            logger.LogWarning("The landing point has not been found too many times. The current position may not have a good view. Exit.");
                             Abort.Set(true);
                         }
 
@@ -532,7 +532,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
 
                 noPlacementTimes++;
                 sleep(50);
-                Debug.WriteLine($"{noPlacementTimes}次未找到鱼饵落点");
+                Debug.WriteLine($"The bait landing point was not found {noPlacementTimes} times");
 
                 var cX = imageRegion.CacheImage.Width / 2;
                 var cY = imageRegion.CacheImage.Height / 2;
@@ -546,7 +546,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
 
                 if (noPlacementTimes > 25)
                 {
-                    logger.LogInformation("中途丢失鱼饵落点，重试");
+                    logger.LogInformation("Lost the bait landing point during the process, try again");
                     return Status.Failure;
                 }
 
@@ -559,13 +559,13 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
 
             Rect fishpondTargetRect = (Rect)fishpond.TargetRect;
 
-            // 找到落点最近的鱼
+            // Find the fish closest to the landing point
             currentFish = null;
             var throwRodNoBaitFishFailures = ThrowRodNoBaitFishFailures.Exists() ? ThrowRodNoBaitFishFailures.Get() : [];
             BaitType[] ignoredBaits = throwRodNoBaitFishFailures.GroupBy(f => f).Where(g => g.Count() >= MAX_NO_BAIT_FISH_TIMES).Select(g => g.Key).ToArray();
             var selectedBait = SelectedBait.Get();
             var list = fishpond.Fishes
-                .Where(f => !ignoredBaits.Contains(f.FishType.BaitType))   // 不能是已经失败两次的饵;
+                .Where(f => !ignoredBaits.Contains(f.FishType.BaitType))   // It cannot be a bait that has failed twice;
                 .Where(f => f.FishType.BaitType == selectedBait).OrderByDescending(f => f.Confidence)
                 .ToList();
             if (list.Count > 0)
@@ -575,12 +575,12 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
 
             if (currentFish == null)
             {
-                Debug.WriteLine("无鱼饵适用鱼");
+                Debug.WriteLine("Suitable for fish without bait");
                 noTargetFishTimes++;
 
                 if (noTargetFishTimes > 10)
                 {
-                    // 没有找到鱼饵适用鱼，重新选择鱼饵
+                    // No suitable fish found for bait, please reselect bait.
                     ThrowRodNoBaitFish.Set(true);
                     if (selectedBait == null)
                     {
@@ -596,11 +596,11 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
                     }
                     if (ThrowRodNoBaitFishFailures.Get().Count(f => f == selectedBait) >= MAX_NO_BAIT_FISH_TIMES)
                     {
-                        logger.LogWarning("本次将忽略{bait}", selectedBait.GetDescription());
+                        logger.LogWarning("{bait} will be ignored this time", selectedBait.GetDescription());
                     }
 
                     SelectedBait.Set(null);
-                    logger.LogInformation("没有找到鱼饵适用鱼");
+                    logger.LogInformation("No bait found for fish");
 
                     return Status.Failure;
                 }
@@ -616,10 +616,10 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
                 // drawContent.PutRect("Target", fishpond.TargetRect.ToRectDrawable());
                 // drawContent.PutRect("Fish", currentFish.Rect.ToRectDrawable());
 
-                // 来自 HutaoFisher 的抛竿技术
+                // Casting Techniques from HutaoFisher
                 var rod = fishpondTargetRect;
                 var fish = currentFish.Rect;
-                if (ScaleMax1080PCaptureRect == default)  // todo 等配置能注入后和SystemInfo.ScaleMax1080PCaptureRect放到一起
+                if (ScaleMax1080PCaptureRect == default)  // Configurations such as todo can be injected and placed together with SystemInfo.ScaleMax1080PCaptureRect
                 {
                     if (imageRegion.Width > 1920)
                     {
@@ -650,7 +650,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
                 };
                 int state = new RodNet().GetRodState(rodInput);
 
-                // 如果hutao钓鱼暂时没有更新导致报错，可以先用这段凑合
+                // If hutao fishing has not been updated for the time being and an error is reported, you can use this paragraph first to make do.
                 //int state;
                 //System.Drawing.Rectangle rod3XRectangle = new System.Drawing.Rectangle(rod.Left - rod.Width, rod.Top - rod.Height, rod.Width * 3, rod.Height * 3);
                 //System.Drawing.Rectangle rod5XRectangle = new System.Drawing.Rectangle(rod.Left - rod.Width * 2, rod.Top - rod.Height * 2, rod.Width * 5, rod.Height * 5);
@@ -670,7 +670,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
 
                 if (state == -1)
                 {
-                    // 失败 随机移动鼠标
+                    // Failed to move mouse randomly
                     var cX = imageRegion.CacheImage.Width / 2;
                     var cY = imageRegion.CacheImage.Height / 2;
                     var rdX = _rd.Next(0, imageRegion.CacheImage.Width);
@@ -679,28 +679,28 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
                     var moveX = 100 * (cX - rdX) / imageRegion.CacheImage.Width;
                     var moveY = 100 * (cY - rdY) / imageRegion.CacheImage.Height;
 
-                    logger.LogInformation("失败 随机移动 {DX}, {DY}", moveX, moveY);
+                    logger.LogInformation("Failed Random move {DX}, {DY}", moveX, moveY);
                     input.Mouse.MoveMouseBy(moveX, moveY);
                 }
                 else if (state == 0)
                 {
-                    // 成功 抛竿
-                    logger.LogInformation("尝试钓取 {Text}", currentFish.FishType.ChineseName);
+                    // successful cast
+                    logger.LogInformation("Try fishing for {Text}", currentFish.FishType.ChineseName);
                     return Status.Success;
                 }
                 else if (state == 1)
                 {
-                    // 太近
+                    // too close
                     // set a minimum step
                     dx = dx / dl * 30;
                     dy = dy / dl * 30;
-                    // _logger.LogInformation("太近 移动 {DX}, {DY}", dx, dy);
+                    // _logger.LogInformation("Too close moving {DX}, {DY}", dx, dy);
                     input.Mouse.MoveMouseBy((int)(-dx / 1.5), (int)(-dy * 1.5));
                 }
                 else if (state == 2)
                 {
-                    // 太远
-                    // _logger.LogInformation("太远 移动 {DX}, {DY}", dx, dy);
+                    // too far
+                    // _logger.LogInformation("Too far moving {DX}, {DY}", dx, dy);
                     input.Mouse.MoveMouseBy((int)(dx / 1.5), (int)(dy * 1.5));
                 }
                 sleep((int)dl);
@@ -722,8 +722,8 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
     }
 
     /// <summary>
-    /// 抛竿
-    /// <para>抛出后瞬间无法收杆，且有可能被回弹，因此视滞空时为运行中</para>
+    /// Throwing rod
+    /// <para>The pole cannot be closed immediately after being thrown, and may be rebounded, so it is regarded as running when it is stuck in the air</para>
     /// </summary>
     public partial class Cast : Behaviour, IScreenshotBehaviour
     {
@@ -752,7 +752,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         {
             if (castDelay == null)
             {
-                logger.LogInformation("抛竿");
+                logger.LogInformation("Throwing rod");
                 input.Mouse.LeftButtonUp();
                 castDelay = timeProvider.GetLocalNow();
                 return Status.Running;
@@ -767,7 +767,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
     }
 
     /// <summary>
-    /// 检查抛竿结果
+    /// Check casting results
     /// </summary>
     public partial class CheckThrowRod : Behaviour, IScreenshotBehaviour
     {
@@ -808,15 +808,15 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
             }
             else
             {
-                logger.LogInformation("抛竿失败");
+                logger.LogInformation("Failed to cast");
                 return Status.Failure;
             }
         }
     }
 
     /// <summary>
-    /// 咬钩超时检查
-    /// <para>内置先收杆，延迟一定时间后才失败的机制。配合CheckFishBite并行，可以避免超时和咬钩撞上</para>
+    /// Hook timeout check
+    /// <para>It has a built-in mechanism that closes the pole first and then fails after a certain period of delay. Cooperating with CheckFishBite in parallel, you can avoid timeout and hook collision</para>
     /// </summary>
     public partial class FishBiteTimeout : Behaviour, IScreenshotBehaviour
     {
@@ -850,13 +850,13 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
             {
                 if (leftButtonClicked)
                 {
-                    logger.LogInformation($"收杆成功");
+                    logger.LogInformation($"Finish successfully");
 
                     return Status.Failure;
                 }
                 else
                 {
-                    logger.LogInformation($"{seconds}秒没有咬杆，本次收杆");
+                    logger.LogInformation($"{seconds}No bite for {seconds}seconds, this round ends");
                     leftButtonClicked = true;
                     input.Mouse.LeftButtonClick();
                     waitFishBiteTimeout = timeProvider.GetLocalNow().AddSeconds(2);
@@ -871,7 +871,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
     }
 
     /// <summary>
-    /// 检查提竿结果
+    /// Check pole lifting results
     /// </summary>
     public partial class CheckRaiseHook : Behaviour, IScreenshotBehaviour
     {
@@ -884,8 +884,8 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         public BehaviourKeyAccess<ImageRegion> Screenshot { get; private set; } = null!;
 
         /// <summary>
-        /// 检查提竿结果
-        /// 如果仍发现提竿按钮则失败
+        /// Check pole lifting results
+        /// Fails if the rod lift button is still found
         /// </summary>
         private CheckRaiseHook(string name, ILogger logger, TimeProvider? timeProvider = null) : base(name)
         {
@@ -916,14 +916,14 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
             }
             else
             {
-                logger.LogInformation("提竿失败");
+                logger.LogInformation("Failed to lift pole");
                 return Status.Failure;
             }
         }
     }
 
     /// <summary>
-    /// 检查是否咬钩
+    /// Check if the hook bites
     /// </summary>
     public partial class CheckFishBite : Behaviour, IScreenshotBehaviour
     {
@@ -943,17 +943,17 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
 
         protected override void Initialize()
         {
-            logger.LogInformation("提竿识别开始");
+            logger.LogInformation("Rod lifting recognition starts");
         }
 
         protected async override Task<Status> Update()
         {
             var imageRegion = Screenshot.Get();
 
-            // 自动识别的钓鱼框向下延伸到屏幕中间
+            // The automatically recognized fishing frame extends down to the middle of the screen
             //var liftingWordsAreaRect = new Rect(fishBoxRect.X, fishBoxRect.Y + fishBoxRect.Height * 2,
             //    fishBoxRect.Width, imageRegion.CaptureRectArea.SrcMat.Height / 2 - fishBoxRect.Y - fishBoxRect.Height * 5);
-            // 上半屏幕和中间1/2的区域
+            // The upper half of the screen and the middle 1/2 area
             var liftingWordsAreaRect = new Rect(imageRegion.SrcMat.Width / 3, 0, imageRegion.SrcMat.Width / 3,
                 imageRegion.SrcMat.Height / 2);
             //VisionContext.Instance().DrawContent.PutRect("liftingWordsAreaRect", liftingWordsAreaRect.ToRectDrawable(new Pen(Color.Cyan, 2)));
@@ -968,17 +968,17 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
                 using var tipsRa = imageRegion.Derive((Rect)currentBiteWordsTips + liftingWordsAreaRect.Location);
                 tipsRa.DrawSelf("FishBiteTips");
 
-                return RaiseRod("文字块", imageRegion.DrawingBoard);
+                return RaiseRod("block of text", imageRegion.DrawingBoard);
             }
 
-            // 图像提竿判断
+            // Image pole lifting judgment
             using var liftRodButtonRa = imageRegion.Find(RecognitionAssets.Get("AutoFishing", "LiftRodButton", imageRegion));
             if (!liftRodButtonRa.IsEmpty())
             {
-                return RaiseRod("图像识别", imageRegion.DrawingBoard);
+                return RaiseRod("image recognition", imageRegion.DrawingBoard);
             }
 
-            // OCR 提竿判断
+            // OCR rod lifting judgment
             var text = ocrService.Ocr(wordCaptureMat);
 
             if (!string.IsNullOrEmpty(text) && StringUtils.RemoveAllSpace(text).Contains(this.getABiteLocalizedString))
@@ -992,15 +992,15 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         private Status RaiseRod(string method, IMaskWindowDrawingBoard drawingBoard)
         {
             logger.LogInformation(@"┌------------------------┐");
-            logger.LogInformation("  提竿识别=>{m}", method);
+            logger.LogInformation("Lift pole identification=>{m}", method);
             drawingBoard.Clear("FishBiteTips");
             return Status.Success;
         }
     }
 
     /// <summary>
-    /// 提竿，无论是否咬钩。
-    /// <para>如果超出一定时间没有找到下钩或咬钩图标，就不操作直接成功</para>
+    /// Lift the rod, regardless of whether the hook is bitten or not.
+    /// <para>If the hook or bite icon is not found after a certain period of time, the operation will be successful without any operation</para>
     /// </summary>
     public partial class RaiseHook : Behaviour, IScreenshotBehaviour
     {
@@ -1009,12 +1009,12 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         private readonly TimeProvider timeProvider;
 
         /// <summary>
-        /// 提竿后延迟这个时间才返回成功
+        /// After lifting the rod, delay this time before returning success
         /// </summary>
         private DateTimeOffset? raiseHookDelay;
 
         /// <summary>
-        /// 在这个时间内尝试查找图标并提竿
+        /// Try to find the icon and lift the pole during this time
         /// </summary>
         private DateTimeOffset? raiseHookTimeout;
 
@@ -1044,7 +1044,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
                 using Region liftRodButton = imageRegion.Find(RecognitionAssets.Get("AutoFishing", "LiftRodButton", imageRegion));
                 if (!(waitBiteButton.IsEmpty() && liftRodButton.IsEmpty()))
                 {
-                    logger.LogInformation("提竿");
+                    logger.LogInformation("lift pole");
                     input.Mouse.LeftButtonClick();
                     raiseHookDelay = timeProvider.GetLocalNow().AddSeconds(0.8);
                 }
@@ -1061,7 +1061,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
     }
 
     /// <summary>
-    /// 进入钓鱼界面先尝试获取钓鱼框的位置
+    /// When entering the fishing interface, first try to obtain the location of the fishing box.
     /// </summary>
     public partial class GetFishBoxArea : Behaviour, IScreenshotBehaviour
     {
@@ -1071,7 +1071,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         private readonly bool saveScreenshotOnError;
 
         /// <summary>
-        /// 出错截图的保存服务。为 null 时即使开启了出错截图也不保存
+        /// Saving service for error screenshots. When it is null, even if error screenshot is enabled, it will not be saved.
         /// </summary>
         private readonly GameScreenshotService? screenshots;
 
@@ -1079,7 +1079,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         public BehaviourKeyAccess<ImageRegion> Screenshot { get; private set; } = null!;
 
         /// <summary>
-        /// 拉条位置的识别框
+        /// Identification box for pull bar position
         /// </summary>
         [BlackboardKey(Access = Access.Write)]
         public BehaviourKeyAccess<Rect> FishBoxRect { get; private set; } = null!;
@@ -1094,7 +1094,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
 
         protected override void Initialize()
         {
-            logger.LogInformation("钓鱼框识别开始");
+            logger.LogInformation("Fishing frame recognition begins");
             waitFishBoxAppearEndTime = timeProvider.GetLocalNow().AddSeconds(5);
         }
 
@@ -1104,7 +1104,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
 
             if (timeProvider.GetLocalNow() > waitFishBoxAppearEndTime)
             {
-                logger.LogInformation("钓鱼框识别失败");
+                logger.LogInformation("Fishing frame recognition failed");
                 return Status.Failure;
             }
 
@@ -1120,7 +1120,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
                     {
                         screenshots?.Save(imageRegion.SrcMat, $"{DateTime.Now:yyyyMMddHHmmssfff}_{this.GetType().Name}_Error.png");
                     }
-                    logger.LogError("两个矩形高度差距过大，未识别到钓鱼框");
+                    logger.LogError("The height difference between the two rectangles is too large and the fishing frame is not recognized.");
                     return Status.Running;
                 }
 
@@ -1135,11 +1135,11 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
                     _right = rects[0];
                 }
 
-                if (_right.X < _cur.X // cur 是游标位置, 在初始状态下，cur 一定在right左边
-                    || _cur.Width > _right.Width // right一定比cur宽
-                    || _cur.X + _cur.Width > topMat.Width / 2 // cur 一定在屏幕左侧
-                    || _cur.X + _cur.Width > _right.X - _right.Width / 2 // cur 一定在right左侧+right的一半宽度
-                    || _cur.X + _cur.Width > topMat.Width / 2 - _right.Width // cur 一定在屏幕中轴线减去整个right的宽度的位置左侧
+                if (_right.X < _cur.X // cur is the cursor position. In the initial state, cur must be on the left side of the right
+                    || _cur.Width > _right.Width // right must be wider than cur
+                    || _cur.X + _cur.Width > topMat.Width / 2 // cur must be on the left side of the screen
+                    || _cur.X + _cur.Width > _right.X - _right.Width / 2 // cur must be on the left side of right + half the width of right
+                    || _cur.X + _cur.Width > topMat.Width / 2 - _right.Width // cur must be on the left side of the center axis of the screen minus the width of the entire right
                    )
                 {
                     return Status.Running;
@@ -1156,7 +1156,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
                 }
                 using var boxRa = imageRegion.Derive(FishBoxRect.Get());
                 boxRa.DrawSelf("FishBox", System.Drawing.Pens.LightPink);
-                logger.LogInformation("  识别到钓鱼框");
+                logger.LogInformation("Fishing frame recognized");
                 return Status.Success;
             }
 
@@ -1165,7 +1165,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
     }
 
     /// <summary>
-    /// 拉条
+    /// pimp
     /// </summary>
     public partial class Fishing : Behaviour, IScreenshotBehaviour
     {
@@ -1176,7 +1176,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         private readonly bool saveScreenshotOnError;
 
         /// <summary>
-        /// 出错截图的保存服务。为 null 时即使开启了出错截图也不保存
+        /// Saving service for error screenshots. When it is null, even if error screenshot is enabled, it will not be saved.
         /// </summary>
         private readonly GameScreenshotService? screenshots;
 
@@ -1184,7 +1184,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         public BehaviourKeyAccess<ImageRegion> Screenshot { get; private set; } = null!;
 
         /// <summary>
-        /// 拉条位置的识别框
+        /// Identification box for pull bar position
         /// </summary>
         [BlackboardKey(Access = Access.Read)]
         public BehaviourKeyAccess<Rect> FishBoxRect { get; private set; } = null!;
@@ -1200,7 +1200,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
 
         protected override void Initialize()
         {
-            logger.LogInformation("拉扯开始");
+            logger.LogInformation("Pulling begins");
         }
 
         private MOUSEEVENTF _prevMouseEvent = MOUSEEVENTF.MOUSEEVENTF_LEFTUP;
@@ -1213,22 +1213,22 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
             var rects = AutoFishingImageRecognition.GetFishBarRect(fishBarMat);
             if (rects != null && rects.Count > 0)
             {
-                // 超过3个矩形是异常情况，取高度最高的三个矩形进行识别
+                // More than 3 rectangles are abnormal. Take the three rectangles with the highest heights for identification.
                 if (rects.Count > 3)
                 {
                     if (saveScreenshotOnError)
                     {
                         screenshots?.Save(imageRegion.SrcMat, $"{DateTime.Now:yyyyMMddHHmmssfff}_{this.GetType().Name}_Error.png");
                     }
-                    logger.LogError("识别到超过3个矩形，取前三");
+                    logger.LogError("If more than 3 rectangles are identified, take the top three");
                     rects.Sort((a, b) => b.Height.CompareTo(a.Height));
                     rects.RemoveRange(3, rects.Count - 3);
                 }
 
-                //Debug.WriteLine($"识别到{rects.Count} 个矩形");
+                //Debug.WriteLine($"{rects.Count} rectangles recognized");
                 if (rects.Count == 2)
                 {
-                    // 游标矩形不在区间内或恰在区间两端时只会检测到两个矩形
+                    // When the cursor rectangle is not within the range or is exactly at both ends of the range, only two rectangles will be detected.
                     Rect _cursor, _target;
                     if (rects[0].Width < rects[1].Width)
                     {
@@ -1240,7 +1240,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
                         _cursor = rects[1];
                         _target = rects[0];
                     }
-                    if (_target.Width < _cursor.Width * 10) // 异常：当目标矩形明显不够长时视为无效检测，不作为
+                    if (_target.Width < _cursor.Width * 10) // Exception: When the target rectangle is obviously not long enough, it is considered an invalid detection and no action is taken.
                     {
                         return Status.Running;
                     }
@@ -1254,7 +1254,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
                             input.Mouse.LeftButtonDown();
                             //input.PostMessage(TaskContext.Instance().GameHandle).LeftButtonDown();
                             _prevMouseEvent = MOUSEEVENTF.MOUSEEVENTF_LEFTDOWN;
-                            //Debug.WriteLine("进度不到 左键按下");
+                            //Debug.WriteLine("Not enough progress, left button pressed");
                         }
                     }
                     else
@@ -1264,13 +1264,13 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
                             input.Mouse.LeftButtonUp();
                             //input.PostMessage(TaskContext.Instance().GameHandle).LeftButtonUp();
                             _prevMouseEvent = MOUSEEVENTF.MOUSEEVENTF_LEFTUP;
-                            //Debug.WriteLine("进度超出 左键松开");
+                            //Debug.WriteLine("Progress exceeded, release the left button");
                         }
                     }
                 }
                 else if (rects.Count == 3)
                 {
-                    // 游标矩形在区间内会检测到三个矩形，即目标区间被游标分割成左半和右半
+                    // The cursor rectangle will detect three rectangles in the interval, that is, the target interval is divided into the left half and the right half by the cursor.
                     Rect _cursor, _left, _right;
                     rects.Sort((a, b) => a.X.CompareTo(b.X));
                     _left = rects[0];
@@ -1285,7 +1285,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
                             input.Mouse.LeftButtonUp();
                             //input.PostMessage(TaskContext.Instance().GameHandle).LeftButtonUp();
                             _prevMouseEvent = MOUSEEVENTF.MOUSEEVENTF_LEFTUP;
-                            //Debug.WriteLine("进入框内中间 左键松开");
+                            //Debug.WriteLine("Enter the middle of the box and release the left button");
                         }
                     }
                     else
@@ -1295,7 +1295,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
                             input.Mouse.LeftButtonDown();
                             //input.PostMessage(TaskContext.Instance().GameHandle).LeftButtonDown();
                             _prevMouseEvent = MOUSEEVENTF.MOUSEEVENTF_LEFTDOWN;
-                            //Debug.WriteLine("未到框内中间 左键按下");
+                            //Debug.WriteLine("Left click before reaching the middle of the box");
                         }
                     }
                 }
@@ -1318,13 +1318,13 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
                     return Status.Running;
                 }
 
-                // 没有矩形视为已经完成钓鱼
+                // Fishing is considered complete if there is no rectangle
                 imageRegion.DrawingBoard.Clear("FishBox");
                 _prevMouseEvent = MOUSEEVENTF.MOUSEEVENTF_LEFTUP;
-                logger.LogInformation("  拉扯结束");
+                logger.LogInformation("Pulling over");
                 logger.LogInformation(@"└------------------------┘");
 
-                // 保证鼠标松开
+                // Make sure the mouse is released
                 input.Mouse.LeftButtonUp();
 
 
@@ -1356,7 +1356,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
     }
 
     /// <summary>
-    /// 如果视角被其他行为重置过，则调整视角至俯视
+    /// If the perspective has been reset by other actions, adjust the perspective to look down.
     /// </summary>
     public partial class MoveViewpointDown : Behaviour, IScreenshotBehaviour
     {
@@ -1367,8 +1367,8 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         public BehaviourKeyAccess<ImageRegion> Screenshot { get; private set; } = null!;
 
         /// <summary>
-        /// 镜头俯仰是否被行为重置
-        /// 进入钓鱼模式后、以及提竿后，镜头的俯仰会被重置。进行相关动作前须优化俯仰角，避免鱼塘被脚下的悬崖遮挡。
+        /// Whether camera pitch is reset by behavior
+        /// After entering fishing mode and after lifting the rod, the pitch of the lens will be reset. The pitch angle must be optimized before performing relevant actions to prevent the fish pond from being blocked by the cliff below.
         /// </summary>
         [BlackboardKey(Access = Access.Write)]
         public BehaviourKeyAccess<bool> PitchReset { get; private set; } = null!;
@@ -1386,9 +1386,9 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         {
             if (!PitchReset.Exists() || PitchReset.Get())
             {
-                logger.LogInformation("调整视角至俯视");
+                logger.LogInformation("Adjust the viewing angle to look down");
                 PitchReset.Set(false);
-                // 下移视角方便看鱼
+                // Move the viewing angle downward to see fish easily
                 input.Mouse.MoveMouseBy(0, 500);
                 Sleep.Get()(100);
                 return Status.Running;
@@ -1398,7 +1398,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
     }
 
     /// <summary>
-    /// 检查开始钓一条鱼的初始状态
+    /// Check the initial state of starting to catch a fish
     /// </summary>
     public partial class CheckInitalState : Behaviour, IScreenshotBehaviour
     {
@@ -1419,7 +1419,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
 
         protected override void Initialize()
         {
-            logger.LogInformation("开始寻找换饵图标");
+            logger.LogInformation("Start looking for bait change icon");
             theta = 0d;
         }
 
@@ -1446,7 +1446,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
             }
             else
             {
-                logger.LogInformation("找到换饵图标");
+                logger.LogInformation("Find the bait change icon");
                 return Status.Success;
             }
         }

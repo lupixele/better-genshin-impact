@@ -9,9 +9,9 @@ public class GamePreviewLiveDateCalculator
     private const double ValidDays = 3.5;
 
     /// <summary>
-    /// 计算当前日期是否是前瞻日期
+    /// Calculate whether the current date is a lookahead date
     /// </summary>
-    /// <returns>如果是前瞻日期，返回 true；否则返回 false。</returns>
+    /// <returns>If it is a look-ahead date, return true; otherwise, return false. </returns>
     public static bool IsPreviewDate(DateTime date)
     {
         TimeSpan difference = date - StartDate;
@@ -29,9 +29,9 @@ public class GamePreviewLiveDateCalculator
     }
 
     /// <summary>
-    /// 计算当前时间是否在从前瞻日期开始的2.5天范围内。
+    /// Calculate whether the current time is within 2.5 days from the lookahead date.
     /// </summary>
-    /// <returns>如果在范围内，返回 true；否则返回 false。</returns>
+    /// <returns>If within the range, returns true; otherwise returns false. </returns>
     public static bool IsWithinPreviewRange(DateTime now)
     {
         TimeSpan difference = now.Date - StartDate;

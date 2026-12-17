@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 namespace BetterGenshinImpact.Infrastructure.Storage;
 
 /// <summary>
-/// 汇总各功能登记的存储区域，执行统计和清理
+/// Summarize the storage area registered by each function, perform statistics and cleanup
 /// </summary>
 public sealed class StorageService(
     IEnumerable<IStorageAreaProvider> providers,
@@ -28,8 +28,8 @@ public sealed class StorageService(
             }
             catch (Exception e)
             {
-                // 单个功能出错不影响其他区域的展示
-                logger.LogWarning(e, "获取存储区域失败：{Provider}", provider.GetType().Name);
+                // An error in a single function will not affect the display of other areas
+                logger.LogWarning(e, "Failed to obtain storage area: {Provider}", provider.GetType().Name);
             }
         }
 
@@ -52,11 +52,11 @@ public sealed class StorageService(
             throw new InvalidOperationException(busyReason);
         }
 
-        // 登记错误时也不能删到程序目录之外
+        // Even if an error is registered, it cannot be deleted outside the program directory.
         var outside = area.Paths.FirstOrDefault(path => !SafePath.IsUnder(Global.StartUpPath, path));
         if (outside != null)
         {
-            throw new InvalidOperationException($"存储区域 {area.Id} 包含程序目录外的路径：{outside}");
+            throw new InvalidOperationException($"Storage area {area.Id} contains paths outside the program directory: {outside}");
         }
 
         StorageCleanupResult result;
@@ -79,7 +79,7 @@ public sealed class StorageService(
                 break;
         }
 
-        logger.LogInformation("清理存储区域 {Area}：释放 {FreedBytes} 字节，跳过 {SkippedFiles} 个文件，推迟到下次启动 {Deferred}",
+        logger.LogInformation("Clean storage area {Area}: release {FreedBytes} bytes, skip {SkippedFiles} files, postpone until next startup {Deferred}",
             area.Id, result.FreedBytes, result.SkippedFiles, result.Deferred);
         return result;
     }

@@ -12,10 +12,10 @@ using Xunit;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>移植回归验证：ContinuousVoiceBoundaryTests。</summary>
+/// <summary>Ported regression verification: ContinuousVoiceBoundaryTests. </summary>
 public sealed class ContinuousVoiceBoundaryTests
 {
-    /// <summary>移植回归验证：Rechecking current playing text deduplicates without cancelling playback。</summary>
+    /// <summary>Port regression verification: Rechecking current playing text deduplicates without canceling playback. </summary>
     [Fact]
     public async Task Rechecking_current_playing_text_deduplicates_without_cancelling_playback()
     {
@@ -25,7 +25,7 @@ public sealed class ContinuousVoiceBoundaryTests
         a.Exit.SetResult(true); await f.Session.CompleteAsync();
     }
 
-    /// <summary>移植回归验证：Cancelled unplayed same text retries on new revision。</summary>
+    /// <summary>Port regression verification: Cancelled unplayed same text retries on new revision. </summary>
     [Fact]
     public async Task Cancelled_unplayed_same_text_retries_on_new_revision()
     {
@@ -36,7 +36,7 @@ public sealed class ContinuousVoiceBoundaryTests
         Assert.Equal(2, f.Engine.All.Count); Assert.Single(f.Player.All);
     }
 
-    /// <summary>移植回归验证：Validation or save failure leaves A playing。</summary>
+    /// <summary>Transplantation regression verification: Validation or save failure leaves A playing. </summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -52,7 +52,7 @@ public sealed class ContinuousVoiceBoundaryTests
         a.Exit.SetResult(true); await f.Session.CompleteAsync();
     }
 
-    /// <summary>移植回归验证：Started callback can dispose before either pump runs。</summary>
+    /// <summary>Porting regression verification: Started callback can dispose before either pump runs. </summary>
     [Fact]
     public async Task Started_callback_can_dispose_before_either_pump_runs()
     {
@@ -65,7 +65,7 @@ public sealed class ContinuousVoiceBoundaryTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => session.StartAsync());
     }
 
-    /// <summary>移植回归验证：Stale epoch and repeated revision do not enqueue and revision must increase。</summary>
+    /// <summary>Transplantation regression verification: Stale epoch and repeated revision do not enqueue and revision must increase. </summary>
     [Fact]
     public async Task Stale_epoch_and_repeated_revision_do_not_enqueue_and_revision_must_increase()
     {
@@ -78,12 +78,12 @@ public sealed class ContinuousVoiceBoundaryTests
         first.Complete(); await f.Session.CompleteAsync(); Assert.Single(f.Engine.All); Assert.Empty(f.Player.All);
     }
 
-    /// <summary>移植回归验证：SwitchableValidator。</summary>
+    /// <summary>Ported regression verification: SwitchableValidator. </summary>
     private sealed class SwitchableValidator : IWavProcessor
     {
-        /// <summary>移植回归验证：Reject。</summary>
+        /// <summary>Port regression verification: Reject. </summary>
         public bool Reject { get; set; }
-        /// <summary>校验完整 PCM16 WAV 首部、长度、采样率和非静音样本。</summary>
+        /// <summary>Verify complete PCM16 WAV header, length, sample rate and non-silent samples. </summary>
         public WavAudio ValidateCompletedResponse(byte[] bytes) => Reject
             ? throw new VoiceException(VoiceErrorCode.InvalidAudio, "invalid") : new(bytes, 1, 32000, 1);
     }

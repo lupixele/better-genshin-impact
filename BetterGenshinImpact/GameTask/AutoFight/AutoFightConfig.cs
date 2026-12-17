@@ -8,120 +8,120 @@ namespace BetterGenshinImpact.GameTask.AutoFight;
 
 
 /// <summary>
-/// 自动战斗配置
+/// Automatic combat configuration
 /// </summary>
 [Serializable]
 public partial class AutoFightConfig : ObservableObject
 {
-    [ObservableProperty] private string _strategyName = "根据队伍自动选择";
+    [ObservableProperty] private string _strategyName = "Automatic selection based on team";
 
     /// <summary>
-    /// 英文逗号分割 强制指定队伍角色
+    /// Separate by commas to force the team role to be specified
     /// </summary>
     [ObservableProperty] private string _teamNames = "";
 
     /// <summary>
-    /// 检测战斗结束
+    /// Detection battle is over
     /// </summary>
     [ObservableProperty]
     private bool _fightFinishDetectEnabled = true;
     /// <summary>
-    /// 根据技能CD优化出招人员
-    /// 根据填入人或人和cd，来决定当此人元素战技cd未结束时，跳过此人出招，来优化战斗流程，可填入人名或人名数字（用逗号分隔），
-    /// 多种用分号分隔，例如:白术;钟离,12;，如果人名，则用内置cd检查，如果是人名和数字，则把数字当做出招cd(秒)。
+    /// Optimize Casters by Skill CD
+    /// According to the person or person and cd, it is decided to skip this person's move when the person's elemental combat skill cd is not over to optimize the combat process. You can fill in the person's name or the number of the person's name (separated by commas).
+    /// Multiple types are separated by semicolons, for example: Baizhu; Zhongli, 12;. If the person's name is used, the built-in cd is used to check. If it is a person's name and a number, the number is treated as a move cd (seconds).
     /// </summary>
     [ObservableProperty] private string _actionSchedulerByCd = "";
     /// <summary>
-    /// 只拾取精英掉落
-    /// Closed ：关闭功能
-    /// AllowAutoPickupForNonElite: 非精英允许自动拾取：战斗过程中掉落脚下的可以自动拾取，但不会执行万叶拾取和拾取配置逻辑。
-    /// DisableAutoPickupForNonElite: 非精英关闭拾取：战斗过程中掉落到脚下的也不会自动拾取。
+    /// Only pick up drops from elites
+    /// Closed: Close function
+    /// AllowAutoPickupForNonElite: Non-elites are allowed to automatically pick up: items that fall under their feet during combat can be automatically picked up, but Wanyu pickup and pickup configuration logic will not be executed.
+    /// DisableAutoPickupForNonElite: Disable pickup for non-elites: items that fall to your feet during combat will not be picked up automatically.
     /// </summary>
     [ObservableProperty] private string _onlyPickEliteDropsMode = "Closed";
     [Serializable]
     public partial class FightFinishDetectConfig : ObservableObject
     {
         /// <summary>
-        /// 快速检查战斗结束（默认关闭）：完成一轮动作后，如果满足条件，则触发一次战斗结束检查。
+        /// Quick end-of-combat check (off by default): After completing a round of actions, if the conditions are met, an end-of-combat check is triggered.
         /// </summary>
         [ObservableProperty]
         private bool _fastCheckEnabled = false;
         
         /// <summary>
-        /// 旋转寻找敌人位置
+        /// Rotate to Find Enemies
         /// </summary>
         [ObservableProperty]
         private bool _rotateFindEnemyEnabled = false;
         
         /// <summary>
-        /// 快速检查战斗结束的参数，填写数字（秒）时距离上次检查超过该时间则触发检查，填写人名时对应角色动作后触发检查。多项时使用分号分隔，格式如5或5;白术;
+        /// Fast combat-end check parameters. A number (seconds) triggers a check if that time has passed since the last one; a character name triggers after that character's action. Separate multiple items with semicolons, e.g. 5 or 5;Baizhu;
         /// </summary>
         [ObservableProperty]
         private string _fastCheckParams = "";
         
         /// <summary>
-        /// 切人后再执行战斗结束检查：将触发战斗结束检查的时机调整为切人后，无需等待上一个动作后摇。目前仅 JSON 策略下生效。
+        /// Perform the end-of-combat check after cutting someone: Adjust the timing of triggering the end-of-combat check to after cutting someone, so there is no need to wait for the previous action to pan back. Currently, it only takes effect under the JSON policy.
         /// </summary>
         [ObservableProperty]
         private bool _checkAfterSwitchAvatar = false;
         
         /// <summary>
-        /// 触发战斗结束检查时，先等待该延时以确保角色动作后摇结束。也可为角色单独指定延时，格式如0.4或0.4;钟离,1.5
+        /// When triggering the end-of-combat check, wait for the delay to ensure that the character's backswing ends. You can also specify a delay for the character individually, in a format such as 0.4 or 0.4; Zhongli, 1.5
         /// </summary>
         [ObservableProperty]
-        private string _checkEndDelay = "0.4;钟离,1.4;";
+        private string _checkEndDelay = "0.4;Zhongli,1.4;";
 
         /// <summary>
-        /// 按下切换队伍后去检查屏幕色块的延时，默认为0.45秒。若出现无法结束战斗可以适当提高这个值，比如0.75。但不要太大，确保这个延时不会真的把队伍配置界面切出来。
+        /// Delay after switching parties before checking screen color blocks. Default: 0.45s. Increase it if combat cannot end (e.g. 0.75). Do not set it so high that the party setup screen actually opens.
         /// </summary>
         [ObservableProperty]
         private string _beforeDetectDelay = "0.4";
         
         /// <summary>
-        /// 旋转寻找敌人位置的旋转因子，默认为12（范围1-13），越大越快。
+        /// The rotation factor used to rotate to find the enemy's position. The default is 12 (range 1-13). The larger the rotation, the faster it will be.
         /// </summary>
         [ObservableProperty]
         private int _rotaryFactor = 12;
         
         /// <summary>
-        /// 是否是第一次检查和面敌。
+        /// Whether it is the first time to inspect and face the enemy.
         /// </summary>
         [ObservableProperty]
         private bool _isFirstCheck = false;
         
         /// <summary>
-        /// 是有元素爆发前检查战斗结束
+        /// Is there an element to check before the battle is over?
         /// </summary>
         [ObservableProperty]
         private bool _checkBeforeBurst = false;
 
         /// <summary>
-        /// 敌人可见时跳过战斗结束检查：检测到敌人血条时跳过战斗结束检查。与旋转寻找敌人位置互斥。
+        /// Skip end-of-combat check when enemy is visible: Skip end-of-combat check when enemy health bar is detected. Mutually exclusive with spinning to find enemy locations.
         /// </summary>
         [ObservableProperty]
         private bool _skipFightEndCheckWhenEnemyVisible = false;
 
         /// <summary>
-        /// 开战后一段时间阻断战斗结束检查（秒）：默认0不阻断；大于0时，开战后该时间内的战斗结束检查直接视为战斗未结束。
+        /// Block the battle end check for a period of time after the start of the battle (seconds): the default is 0 and does not block; when it is greater than 0, the battle end check within this time after the start of the battle is directly regarded as the battle is not over.
         /// </summary>
         [ObservableProperty]
         private double _blockCheckBeforeBattleSeconds = 0;
 
         /// <summary>
-        /// 派蒙辅助检测：按L后当派蒙头像可见时提前跳出战斗结束检测
+        /// Paimon auxiliary detection: After pressing L, when Paimon's avatar is visible, the battle end detection will jump out in advance.
         /// </summary>
         [ObservableProperty]
         private bool _paimonEndCheckEnabled = false;
 
         /// <summary>
-        /// 派蒙辅助检测延时（秒），默认为0.2秒
+        /// Paimon auxiliary detection delay (seconds), the default is 0.2 seconds
         /// </summary>
         [ObservableProperty]
         private double _paimonEndCheckDelay = 0.2;
 
         /// <summary>
-        /// 与"敌人可见时跳过战斗结束检查"互斥：开启旋转寻找敌人时关闭跳过检查，
-        /// 避免跳过分支不清零旋转计数导致战斗被误判结束。
+        /// Mutually exclusive with "Skip combat end check when enemy is visible": turn off skip check when turning on rotation to find enemies,
+        /// Avoid skipping branches and not clearing the spin count, causing the battle to end by mistake.
         /// </summary>
         partial void OnRotateFindEnemyEnabledChanged(bool value)
         {
@@ -129,7 +129,7 @@ public partial class AutoFightConfig : ObservableObject
         }
 
         /// <summary>
-        /// 与"旋转寻找敌人位置"互斥：开启跳过战斗结束检查时关闭旋转寻找敌人。
+        /// Mutually exclusive with "Rotate to find enemy location": turn off Rotate to find enemy when skipping end-of-combat check is enabled.
         /// </summary>
         partial void OnSkipFightEndCheckWhenEnemyVisibleChanged(bool value)
         {
@@ -137,31 +137,31 @@ public partial class AutoFightConfig : ObservableObject
         }
     }
     /// <summary>
-    /// 战斗结束相关配置
+    /// Configuration related to the end of the battle
     /// </summary>   
     [ObservableProperty]
     private FightFinishDetectConfig _finishDetectConfig = new();
     
     /// <summary>
-    /// 战斗结束后光柱扫描掉落物
+    /// After the battle, the light beam scans for dropped objects.
     /// </summary>
     [ObservableProperty]
     private bool _pickDropsAfterFightEnabled = true;
 
     /// <summary>
-    /// 战斗结束后光柱扫描掉落物的持续秒数
+    /// The number of seconds for the light beam to scan for dropped items after the battle ends.
     /// </summary>
     [ObservableProperty]
     private int _pickDropsAfterFightSeconds = 15;
 
     /// <summary>
-    /// 拾取战斗人次阈值,当战斗人次小于一定次数，就结束战斗情况下，不触发拾取掉落物和万叶拾取后拾取，只有不小于2时才生效。
+    /// The threshold for picking up the number of battles. When the number of battles is less than a certain number, the battle will end. Picking up dropped objects and picking up after Wanye has been picked up will not be triggered. It will only take effect when it is not less than 2.
     /// </summary>
     [ObservableProperty]
     private int? _battleThresholdForLoot;
 
     /// <summary>
-    /// 战斗结束后，如果存在枫原万叶，则使用该角色捡材料
+    /// After the battle, if Maplehara Manyo exists, use this character to pick up materials.
     /// </summary>
     [ObservableProperty]
     private bool _kazuhaPickupEnabled = true;
@@ -182,7 +182,7 @@ public partial class AutoFightConfig : ObservableObject
     private bool _burstEnabled = false;
     
     /// <summary>
-    /// 战斗结束后，如果不存在万叶，则切换至存在万叶的队伍（基于开启万叶拾取情况下）
+    /// After the battle, if there is no Wanyo, switch to the team where Wanyo exists (based on the situation where Wanyo pickup is turned on)
     /// </summary>
     [ObservableProperty]
     private string _kazuhaPartyName = "";
@@ -191,43 +191,43 @@ public partial class AutoFightConfig : ObservableObject
     private bool _swimmingEnabled = true;
 
     /// <summary>
-    /// 基于经验值判断是否执行战后拾取（检测到精英怪经验值图标时才拾取）
+    /// Determine whether to perform post-battle pickup based on experience value (pick up only when the experience value icon of elite monsters is detected)
     /// </summary>
     [ObservableProperty]
     private bool _expBasedPickupEnabled = false;
 
     /// <summary>
-    /// 战斗超时，单位秒
+    /// Combat timeout in seconds
     /// </summary>
     [ObservableProperty]
     private int _timeout = 120;
 
     /// <summary>
-    /// 战斗中持续索敌：战斗过程中情况允许时持续尝试面朝敌人
+    /// Continuously look for the enemy during combat: Continue to try to face the enemy during combat when circumstances permit.
     /// </summary>
     [ObservableProperty]
     private bool _enableCombatTargeting = false;
 
     /// <summary>
-    /// 脱锁等待时间（秒）：敌人不可见时等待一定时间后开始旋转索敌
+    /// Unlock waiting time (seconds): When the enemy is invisible, wait for a certain period of time and then start spinning to search for the enemy.
     /// </summary>
     [ObservableProperty]
     private double _lockLostWaitTime = 0.5;
 
     /// <summary>
-    /// 索敌识别间隔（毫秒）
+    /// Enemy Search Interval (ms)
     /// </summary>
     [ObservableProperty]
     private int _targetingDetectionInterval = 50;
 
     /// <summary>
-    /// 伤害数字识别模式
+    /// Damage Number Recognition Mode
     /// </summary>
     [ObservableProperty]
     private DamageNumberRecognitionMode _damageNumberRecognitionMode = DamageNumberRecognitionMode.Color;
 
     /// <summary>
-    /// 绘制识别结果位置：在遮罩窗口上显示血条、伤害数字等识别结果的边框
+    /// Draw the recognition result position: display the border of the recognition results such as health bars, damage numbers, etc. on the mask window
     /// </summary>
     [ObservableProperty]
     private bool _drawRecognitionResults = true;
@@ -235,7 +235,7 @@ public partial class AutoFightConfig : ObservableObject
 }
 
 /// <summary>
-/// 伤害数字识别模式
+/// Damage Number Recognition Mode
 /// </summary>
 public enum DamageNumberRecognitionMode
 {

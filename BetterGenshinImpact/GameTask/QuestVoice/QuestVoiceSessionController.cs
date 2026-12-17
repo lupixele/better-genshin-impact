@@ -5,36 +5,36 @@ using BetterGenshinImpact.GameTask.QuestVoice.Core.Continuous;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice;
 
-/// <summary>串行管理启停并拥有全部在途观察；页面生命周期不参与资源所有权。</summary>
+/// <summary>Serial management starts and stops and owns all in-transit observations; the page life cycle does not participate in resource ownership. </summary>
 public sealed class QuestVoiceSessionController(IQuestVoiceSessionFactory factory) : IAsyncDisposable, IDisposable
 {
-    /// <summary>串行化创建、排空和释放，取消请求无需等待该锁。</summary>
+    /// <summary>Serialize creation, draining and release, canceling requests without waiting for the lock. </summary>
     private readonly SemaphoreSlim _lifecycle = new(1, 1);
-    /// <summary>保护帧预留和会话引用。</summary>
+    /// <summary>Protect frame reservations and session references. </summary>
     private readonly object _gate = new();
-    /// <summary>当前单轮会话。</summary>
+    /// <summary>Current single round session. </summary>
     private IQuestVoiceSession? _session;
-    /// <summary>本轮观察的取消源。</summary>
+    /// <summary>The cancellation source of this round of observation. </summary>
     private CancellationTokenSource? _lifetime;
-    /// <summary>最后一个拥有的观察任务。</summary>
+    /// <summary>The last observation mission owned. </summary>
     private Task _observation = Task.CompletedTask;
-    /// <summary>接收帧和在途帧标记。</summary>
+    /// <summary>Received frame and in-transit frame markers. </summary>
     private bool _accepting, _observing, _disposed;
-    /// <summary>单调帧序号。启停已由 QuestVoiceService 串行化，并在停止时取消启动令牌。</summary>
+    /// <summary>Monotone frame number. Start and stop are serialized by the QuestVoiceService and the start token is canceled on stop. </summary>
     private long _sequence;
 
-    /// <summary>是否已经接受采样。</summary>
+    /// <summary>Whether the sample has been accepted. </summary>
     public bool IsRunning { get { lock (_gate) return _accepting; } }
-    /// <summary>是否仍有一帧在处理。</summary>
+    /// <summary> Whether there is still a frame being processed. </summary>
     public bool IsObserving { get { lock (_gate) return _observing; } }
-    /// <summary>转发帧事件，不在 UI 线程同步等待。</summary>
+    /// <summary>Forward frame events and do not wait synchronously on the UI thread. </summary>
     public event Action<ContinuousFrameEvent>? FrameEvent;
-    /// <summary>转发配音事件。</summary>
+    /// <summary>Repost the dubbing event. </summary>
     public event Action<ContinuousVoiceEvent>? VoiceEvent;
-    /// <summary>捕获单帧异常；不会终止后续观察。</summary>
+    /// <summary>Captures a single frame exception; subsequent observations will not be terminated. </summary>
     public event Action<Exception>? ObservationFailed;
 
-    /// <summary>重复启动只保留一个会话；停止通过取消启动令牌中止尚未完成的启动。</summary>
+    /// <summary>Repeat startup retains only one session; stop aborting an incomplete startup by canceling the startup token. </summary>
     public async Task StartAsync(CancellationToken token = default)
     {
         await _lifecycle.WaitAsync(token).ConfigureAwait(false);
@@ -70,7 +70,7 @@ public sealed class QuestVoiceSessionController(IQuestVoiceSessionFactory factor
         finally { _lifecycle.Release(); }
     }
 
-    /// <summary>最多一帧在途，忙时直接丢帧；调用方移交编码结果的所有权，不再复制。</summary>
+    /// <summary> At most one frame is in transit, and the frame is dropped directly when busy; the caller hands over the ownership of the encoding result and no longer copies it. </summary>
     public bool TryObserve(byte[] owned, TimeSpan at, bool dialogueExitConfirmed = false)
     {
         lock (_gate)
@@ -91,7 +91,7 @@ public sealed class QuestVoiceSessionController(IQuestVoiceSessionFactory factor
         }
     }
 
-    /// <summary>立即阻止采样并取消观察；等待后端串行排空，随后释放依赖。</summary>
+    /// <summary> Immediately blocks sampling and cancels observation; waits for backend serial draining, then releases dependencies. </summary>
     public async Task StopAsync(bool abortBackend = false)
     {
         lock (_gate)
@@ -105,7 +105,7 @@ public sealed class QuestVoiceSessionController(IQuestVoiceSessionFactory factor
         finally { _lifecycle.Release(); }
     }
 
-    /// <summary>先停止核心以立即取消播放，再排空观察，最终释放本轮依赖。</summary>
+    /// <summary>First stop the core to immediately cancel the playback, then empty the observation, and finally release the current round of dependencies. </summary>
     private async Task ReleaseSessionAsync()
     {
         IQuestVoiceSession? session;
@@ -140,17 +140,17 @@ public sealed class QuestVoiceSessionController(IQuestVoiceSessionFactory factor
         }
     }
 
-    /// <summary>事件只转发，UI 由宿主异步投递。</summary>
+    /// <summary>Events are only forwarded, and the UI is delivered asynchronously by the host. </summary>
     private void ForwardFrame(ContinuousFrameEvent value) => FrameEvent?.Invoke(value);
-    /// <summary>事件只转发，避免核心等待 UI Dispatcher。</summary>
+    /// <summary>Events are only forwarded to avoid the core waiting for the UI Dispatcher. </summary>
     private void ForwardVoice(ContinuousVoiceEvent value) => VoiceEvent?.Invoke(value);
-    /// <summary>允许重复释放，禁止之后重新启动。</summary>
+    /// <summary>Allows repeated release and prohibits restarting afterward. </summary>
     public async ValueTask DisposeAsync()
     {
         lock (_gate) _disposed = true;
         await StopAsync(abortBackend: true).ConfigureAwait(false);
     }
 
-    /// <summary>兼容 BetterGI 宿主的同步容器释放；正常退出已由 App.OnExit 异步排空。</summary>
+    /// <summary>Compatible with BetterGI host's synchronous container release; normal exit has been asynchronously drained by App.OnExit. </summary>
     public void Dispose() => DisposeAsync().AsTask().GetAwaiter().GetResult();
 }

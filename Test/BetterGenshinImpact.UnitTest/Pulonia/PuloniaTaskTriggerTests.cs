@@ -8,16 +8,16 @@ using Newtonsoft.Json.Linq;
 
 namespace BetterGenshinImpact.UnitTest.Pulonia;
 
-/// <summary>日程、配置表单与耐久调度回归；不启动应用或游戏。</summary>
+/// <summary>Schedule, configuration form, and durable scheduling return; applications or games will not be launched. </summary>
 public sealed class PuloniaTaskTriggerTests : IDisposable
 {
-    /// <summary>本测试独占临时目录。</summary>
+    /// <summary>The temporary directory is exclusive to this test. </summary>
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "bgi-" + BetterGenshinImpact.Helpers.ShortId.Create(null, 8));
 
-    /// <summary>触发游标持久化的全部字段（按名称排序）。</summary>
+    /// <summary>All fields that trigger cursor persistence (sorted by name). </summary>
     private static readonly string[] CursorFields = ["last_occurrence_utc", "plan_id", "trigger_activated_at_utc", "trigger_id"];
 
-    /// <summary>常见日周月和数字 Cron 的下次发生采用明确时区。</summary>
+    /// <summary>Common day, week, month and numeric cron next occurrence uses an explicit time zone. </summary>
     [Theory]
     [InlineData("0 4 * * *", "2026-10-04T03:59:00+08:00", "2026-10-04T04:00:00+08:00")]
     [InlineData("0 4 * * 1", "2026-10-04T04:00:00+08:00", "2026-10-05T04:00:00+08:00")]
@@ -28,7 +28,7 @@ public sealed class PuloniaTaskTriggerTests : IDisposable
         => Assert.Equal(DateTimeOffset.Parse(expected).ToUniversalTime(), new PuloniaCronExpression(cron)
             .Next(DateTimeOffset.Parse(after), TimeSpan.FromHours(8)));
 
-    /// <summary>不接受 Quartz、越界字段及零步长。</summary>
+    /// <summary> Quartz, out-of-bounds fields and zero steps are not accepted. </summary>
     [Theory]
     [InlineData("0 0 4 * * *")]
     [InlineData("60 4 * * *")]
@@ -40,7 +40,7 @@ public sealed class PuloniaTaskTriggerTests : IDisposable
     [InlineData("0, 4 * * *")]
     public void Cron_RejectsUnsupportedDialect(string cron) => Assert.Throws<FormatException>(() => new PuloniaCronExpression(cron));
 
-    /// <summary>服务器时区是固定偏移：美服在美国夏令时切换日也按 UTC-5 计算，每天恰好一次，Latest 与 Next 解释一致。</summary>
+    /// <summary>The server time zone is a fixed offset: the US server’s daylight saving time switching date in the United States is also calculated according to UTC-5, exactly once a day, and the interpretation of Latest and Next is consistent. </summary>
     [Fact]
     public void Cron_FixedOffsetIgnoresDaylightSaving()
     {
@@ -52,13 +52,13 @@ public sealed class PuloniaTaskTriggerTests : IDisposable
         Assert.Equal(first, cron.Latest(first.AddHours(1), first.AddHours(-2), offset));
     }
 
-    /// <summary>日与星期限制取交集，不把“月1号且周一”解释成每周一。</summary>
+    /// <summary>The day and week are restricted to intersect, and "month 1st and Monday" are not interpreted as every Monday. </summary>
     [Fact]
     public void Cron_DayAndWeekdayUseIntersection()
         => Assert.Equal(DateTimeOffset.Parse("2026-06-01T04:00:00Z"), new PuloniaCronExpression("0 4 1 * 1")
             .Next(DateTimeOffset.Parse("2026-04-02T00:00:00Z"), TimeSpan.Zero));
 
-    /// <summary>到点立即提交请求，重启及回拨都不会再次执行同一发生时间。</summary>
+    /// <summary>Submit the request immediately when the point is reached, and restart and callback will not execute the same occurrence time again. </summary>
     [Fact]
     public async Task Scheduler_RunsImmediatelyAndDeduplicatesAcrossRestart()
     {
@@ -77,7 +77,7 @@ public sealed class PuloniaTaskTriggerTests : IDisposable
             var persisted = await store.LoadStateAsync(PuloniaInstanceKey.Primary);
             Assert.Equal(DateTimeOffset.Parse("2026-10-04T04:00:00+08:00"),
                 Assert.Single(persisted.State.TriggerStates).LastOccurrenceUtc);
-            // 游标只持久化防重复字段，最近结果由服务从运行记录读取。
+            // The cursor only persists anti-duplication fields, and the most recent results are read from the running record by the service.
             var stateJson = JObject.Parse(await File.ReadAllTextAsync(store.GetStatePath(PuloniaInstanceKey.Primary)));
             Assert.Equal(CursorFields,
                 ((JObject)stateJson["trigger_states"]![0]!).Properties().Select(item => item.Name).Order().ToArray());
@@ -90,13 +90,13 @@ public sealed class PuloniaTaskTriggerTests : IDisposable
         clock.Advance(TimeSpan.FromMinutes(-20));
         await restarted.CheckTriggersAsync([plan]);
         Assert.Single(await restarted.ListRunsAsync());
-        // 重启后内存反馈从历史运行推导。
+        // Post-restart memory feedback is derived from historical runs.
         var restored = Assert.Single(restarted.GetTriggerStatuses());
         Assert.Equal(id, restored.RunId);
         Assert.Equal(PuloniaTaskRunStatus.Succeeded, restored.RunStatus);
     }
 
-    /// <summary>删除计划或触发器后游标被剔除；停用的定时触发器保留游标，旧版热键游标也一并清理。</summary>
+    /// <summary>The cursor is deleted after deleting the plan or trigger; the deactivated scheduled trigger retains the cursor, and the old hotkey cursor is also cleared. </summary>
     [Fact]
     public async Task Scheduler_PrunesOrphanCursors()
     {
@@ -129,7 +129,7 @@ public sealed class PuloniaTaskTriggerTests : IDisposable
         Assert.Empty((await store.LoadStateAsync(PuloniaInstanceKey.Primary)).State.TriggerStates);
     }
 
-    /// <summary>离线多日只合并窗口内最新一次，关闭补触发时不会运行旧时间。</summary>
+    /// <summary>When offline for multiple days, only the latest time within the window will be merged, and the old time will not be run when the supplementary trigger is turned off. </summary>
     [Theory]
     [InlineData(true, 1)]
     [InlineData(false, 0)]
@@ -146,7 +146,7 @@ public sealed class PuloniaTaskTriggerTests : IDisposable
         if (runs.Count > 0) Assert.Equal(clock.GetUtcNow().AddHours(-2).AddSeconds(-2), runs[0].OccurrenceUtc);
     }
 
-    /// <summary>排队后再次复核：到期或禁用时不启动任何节点，并保存可查看的历史。</summary>
+    /// <summary>Review again after queuing: Do not start any nodes when expired or disabled, and save the viewable history. </summary>
     [Theory]
     [InlineData(false, PuloniaTaskRunStatus.Expired)]
     [InlineData(true, PuloniaTaskRunStatus.Cancelled)]
@@ -167,7 +167,7 @@ public sealed class PuloniaTaskTriggerTests : IDisposable
         var queued = (await service.ListRunsAsync()).Single(item => item.PlanId == plan.Id);
         var id = queued.RunId;
         var durable = (await store.LoadStateAsync(PuloniaInstanceKey.Primary)).State;
-        // 请求与游标在同一次状态替换中提交。
+        // The request and cursor are submitted in the same state replacement.
         Assert.Equal(queued.OccurrenceUtc, durable.TriggerStates.Single(item => item.TriggerId == plan.Triggers[0].Id).LastOccurrenceUtc);
         Assert.Contains(durable.PendingRequests, item => item.RunId == id);
         Assert.Equal(id, service.GetTriggerStatuses().Single(item => item.TriggerId == plan.Triggers[0].Id).RunId);
@@ -179,7 +179,7 @@ public sealed class PuloniaTaskTriggerTests : IDisposable
         Assert.Contains(await store.ListHistoryAsync(), item => item.RunId == id && item.Request.TriggerId == plan.Triggers[0].Id);
     }
 
-    /// <summary>子树范围不准备被排除资源，同时保留目标稳定地址。</summary>
+    /// The <summary> subtree range is not intended to be excluded from resources while retaining the target stable address. </summary>
     [Fact]
     public async Task Builder_SubtreeDoesNotReadOtherResources()
     {
@@ -194,7 +194,7 @@ public sealed class PuloniaTaskTriggerTests : IDisposable
         Assert.EndsWith("/" + target.Id, snapshot.RootTask.Children[0].TaskAddress);
     }
 
-    /// <summary>恢复已持久化的排队请求时必须可消费，不能再次提交同一 occurrence。</summary>
+    /// <summary>When restoring a persistent queued request, it must be consumable and the same occurrence cannot be submitted again. </summary>
     [Fact]
     public async Task Restart_RestoresDurableQueueWithCursor()
     {
@@ -222,7 +222,7 @@ public sealed class PuloniaTaskTriggerTests : IDisposable
         Assert.Single(await service.ListRunsAsync());
     }
 
-    /// <summary>同计划忙碌策略有界；多个遗漏只允许保留一个排队候选。</summary>
+    /// <summary>Bounded by the same scheduled busy policy; multiple omissions are only allowed to retain one queue candidate. </summary>
     [Theory]
     [InlineData(PuloniaTaskBusyPolicy.Skip, 1)]
     [InlineData(PuloniaTaskBusyPolicy.QueueOnce, 2)]
@@ -246,7 +246,7 @@ public sealed class PuloniaTaskTriggerTests : IDisposable
         release.SetResult();
     }
 
-    /// <summary>停止当前只请求取消，新任务必须等旧执行器 finally 清理完成才能开始。</summary>
+    /// <summary>Stop the current request and only request cancellation. The new task must wait until the old executor is finally cleaned up before it can start. </summary>
     [Fact]
     public async Task StopCurrent_WaitsForExecutorCleanup()
     {
@@ -272,7 +272,7 @@ public sealed class PuloniaTaskTriggerTests : IDisposable
         Assert.Equal(PuloniaTaskRunStatus.Succeeded, (await service.WaitForCompletionAsync(next).WaitAsync(TimeSpan.FromSeconds(15))).Status);
     }
 
-    /// <summary>全局热键主动连按由防抖和同计划忙碌策略合并，不依赖真实热键注册。</summary>
+    /// <summary>Global hotkey automatic double-clicking is combined by anti-shake and same-scheduled busy strategies, and does not rely on real hotkey registration. </summary>
     [Fact]
     public async Task Hotkey_RepeatedEventDoesNotDuplicate()
     {
@@ -284,7 +284,7 @@ public sealed class PuloniaTaskTriggerTests : IDisposable
         Assert.Single(await service.ListRunsAsync());
     }
 
-    /// <summary>关闭离线补触发时，到点立即运行且不会在后续扫描重复提交。</summary>
+    /// <summary>When offline supplementary triggering is turned off, the point will be run immediately and will not be submitted repeatedly in subsequent scans. </summary>
     [Fact]
     public async Task NoCatchUp_OnTimeOccurrenceRunsImmediately()
     {
@@ -302,7 +302,7 @@ public sealed class PuloniaTaskTriggerTests : IDisposable
         Assert.Single(await service.ListRunsAsync());
     }
 
-    /// <summary>关闭补触发时，两轮检查之间长时间没有轮询（如系统睡眠）期间到点的事件仍按遗漏跳过。</summary>
+    /// <summary>When supplementary triggering is turned off, events that reach the point during which there is no polling for a long time between the two rounds of checks (such as system sleep) are still skipped as missed. </summary>
     [Fact]
     public async Task NoCatchUp_OccurrenceAfterPollingGapIsSkipped()
     {
@@ -321,7 +321,7 @@ public sealed class PuloniaTaskTriggerTests : IDisposable
             Assert.Single((await store.LoadStateAsync(PuloniaInstanceKey.Primary)).State.TriggerStates).LastOccurrenceUtc);
     }
 
-    /// <summary>迟到判定：容差内准点；持续轮询时上一轮检查之后到点的不算遗漏；首轮或空档后超过容差算遗漏。</summary>
+    /// <summary> Lateness judgment: on time within the tolerance; in continuous polling, arrivals after the last round of inspection are not counted as missed; those exceeding the tolerance after the first round or gap are counted as missed. </summary>
     [Theory]
     [InlineData(3, null, false)]
     [InlineData(11, null, true)]
@@ -335,7 +335,7 @@ public sealed class PuloniaTaskTriggerTests : IDisposable
         Assert.Equal(expected, PuloniaTaskService.IsMissedWithoutCatchUp(due, due.AddSeconds(lateSeconds), observedSince));
     }
 
-    /// <summary>热键去抖使用单调计时：时钟回拨后再次按下仍会提交，且热键不写调度游标。</summary>
+    /// <summary>Hotkey debounce uses monotonic timing: pressing again after the clock is set back will still submit, and the hotkey does not write the scheduling cursor. </summary>
     [Fact]
     public async Task Hotkey_ClockRollbackDoesNotSwallowPress()
     {
@@ -355,7 +355,7 @@ public sealed class PuloniaTaskTriggerTests : IDisposable
         Assert.Empty((await store.LoadStateAsync(PuloniaInstanceKey.Primary)).State.TriggerStates);
     }
 
-    /// <summary>只清理本测试生成且校验过的独占临时目录。</summary>
+    /// <summary>Only clean up the exclusive temporary directory generated and verified by this test. </summary>
     public void Dispose()
     {
         var path = Path.GetFullPath(_directory);
@@ -365,29 +365,29 @@ public sealed class PuloniaTaskTriggerTests : IDisposable
         if (Directory.Exists(path)) Directory.Delete(path, true);
     }
 
-    /// <summary>建立不依赖游戏的可运行计划。</summary>
+    /// <summary>Build a runnable plan that does not rely on games. </summary>
     private static PuloniaTaskPlan Plan(string operation = "sample.sum") => new()
     { Name = "触发测试", RootTask = new PuloniaTask { Name = "根", Children = [new PuloniaTask
         { Name = "计算", TaskType = "csharp", Parameters = new JObject { ["operation"] = operation, ["values"] = new JArray(1, 2) } }] } };
 
-    /// <summary>建立已启用且覆盖当前发生时刻的日程。</summary>
+    /// <summary>Create an enabled schedule that covers the current time of occurrence. </summary>
     private static PuloniaTaskTrigger Trigger(TestClock clock) => new()
     { Enabled = true, ActivatedAtUtc = clock.GetUtcNow().AddHours(-1) };
 
-    /// <summary>建立仅使用受控 C# 执行器的调度服务。</summary>
+    /// <summary>Build a scheduling service using only controlled C# executors. </summary>
     private static PuloniaTaskService Service(PuloniaTaskStore store, TestClock clock,
         PuloniaCSharpTaskRegistry? registry = null) => new(store, new PuloniaTaskBuilder(store),
         [new PuloniaCSharpTaskExecutor(registry ?? new PuloniaCSharpTaskRegistry())],
         new PuloniaGameTaskCoordinator(null!), new TaskStopService(NullLogger<TaskStopService>.Instance), clock);
 
-    /// <summary>可回拨的 UTC 测试时钟，计时器仍使用真实有界等待。</summary>
+    /// <summary>The UTC test clock can be rolled back, the timer still uses real bounded wait. </summary>
     private sealed class TestClock : TimeProvider
     {
-        /// <summary>测试时间戳，原子读写。</summary>
+        /// <summary>Test timestamp, atomic read and write. </summary>
         private long _ticks = DateTimeOffset.Parse("2026-10-04T04:00:02+08:00").UtcTicks;
-        /// <summary>读取当前测试时间。</summary>
+        /// <summary>Read the current test time. </summary>
         public override DateTimeOffset GetUtcNow() => new(Interlocked.Read(ref _ticks), TimeSpan.Zero);
-        /// <summary>推进或回拨测试时间。</summary>
+        /// <summary>Advance or roll back the test time. </summary>
         public void Advance(TimeSpan duration) => Interlocked.Add(ref _ticks, duration.Ticks);
     }
 

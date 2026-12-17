@@ -7,14 +7,14 @@ using BetterGenshinImpact.Core.Config;
 namespace BetterGenshinImpact.Core.Recognition.Ncnn;
 
 /// <summary>
-///     单个形状桶的推理会话：内置单用途会话池 + blob 名懒解析 + 单输入单输出推理 + 复用的输入缓冲。
-///     det / rec / yolo 三条推理路径共用的最小单元，取代各自重复的 SessionEntry 模式。
-///     输入名不必真实：blob 解析完成后按会话内的真实名覆盖 <see cref="NcnnInput.Name" />。
+///     Inference sessions for a single shape bucket: built-in single-purpose session pool + lazy parsing of blob names + single-input single-output inference + multiplexed input buffers.
+///     det / rec / yolo is the smallest unit shared by the three reasoning paths, replacing the repeated SessionEntry pattern.
+///     The input name does not have to be real: after the blob parsing is completed, it will be overwritten with the real name in the session <see cref="NcnnInput.Name" />.
 ///     <para>
-///         内置池持有 1–<see cref="NcnnTuningSettings.MaxParallelSessions" /> 个 <c>ncnn::Net</c> 句柄，
-///         按需创建、用后归还，供 <c>Parallel.ForEach</c> 并行推理；默认并行数为 1，
-///         此时行为与历史单会话完全一致，只有配置大于 1 才会创建额外会话。
-///         所有会话共享同一个 <see cref="INcnnShim" />（库句柄在进程内缓存，只有 net 句柄按会话区分）。
+///         The built-in pool holds 1–<see cref="NcnnTuningSettings.MaxParallelSessions" /> handles for <c>ncnn::Net</c>,
+///         Create on demand and return after use, for <c>Parallel.ForEach</c> parallel reasoning; the default parallel number is 1,
+///         At this time, the behavior is exactly the same as the historical single session. Only if the configuration is greater than 1, additional sessions will be created.
+///         All sessions share the same <see cref="INcnnShim" /> (library handles are cached in-process, only net handles are differentiated by session).
 ///     </para>
 /// </summary>
 internal sealed class NcnnSession : IDisposable
@@ -44,22 +44,22 @@ internal sealed class NcnnSession : IDisposable
         InputBuffer = new float[inputBufferSize];
     }
 
-    /// <summary>复用的模型输入缓冲（CHW fp32），调用方写入后作为输入传给 <see cref="Infer" />。</summary>
+    /// <summary>Reused model input buffer (CHW fp32), written by the caller and passed as input to <see cref="Infer" />. </summary>
     public float[] InputBuffer { get; }
 
-    /// <summary>单输入单输出推理；首次推理时从模型解析真实 blob 名（解析不到保留 in0 / out0）。</summary>
+    /// <summary>Single-input single-output inference; the real blob name is parsed from the model during the first inference (in0 / out0 cannot be parsed). </summary>
     public NcnnOutput Infer(NcnnInput input)
     {
         return Use(net =>
         {
             if (!_blobsResolved) ResolveBlobs(net);
             var outputs = _shim.InferEx(net, [input with { Name = _inputName }], [_outputName]);
-            if (outputs.Count == 0) throw new InvalidOperationException("ncnn 未返回推理输出。");
+            if (outputs.Count == 0) throw new InvalidOperationException("ncnn did not return inference output.");
             return outputs[0];
         });
     }
 
-    /// <summary>静态工厂：拼模型路径 → 校验产物存在（缺失抛 <see cref="FileNotFoundException" />）→ 创建会话；det / rec 装配共用。</summary>
+    /// <summary>Static factory: spell the model path → verify the existence of the product (throw <see cref="FileNotFoundException" /> if missing) → create a session; det / rec assembly common. </summary>
     public static NcnnSession Create(INcnnShim shim, string modelDir, string paramFile, string modelFile,
         NcnnTuningSettings tuning, int gpuIndex, int inputBufferSize, string missingModelMessage)
     {
@@ -80,7 +80,7 @@ internal sealed class NcnnSession : IDisposable
         _blobsResolved = true;
     }
 
-    /// <summary>在租约内执行一次同步操作，保证异常路径也会归还会话。</summary>
+    /// <summary>Perform a synchronization operation within the lease to ensure that abnormal paths will also return the session. </summary>
     private T Use<T>(Func<nint, T> action)
     {
         var net = Rent();
@@ -94,7 +94,7 @@ internal sealed class NcnnSession : IDisposable
         }
     }
 
-    /// <summary>租用一个会话；并行数用尽时阻塞等待归还。</summary>
+    /// <summary>Lease a session; block and wait for return when the parallel number is exhausted. </summary>
     private nint Rent()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -115,7 +115,7 @@ internal sealed class NcnnSession : IDisposable
         }
     }
 
-    /// <summary>归还会话；已释放的会话直接销毁句柄。</summary>
+    /// <summary>Return the session; the handle of the released session is destroyed directly. </summary>
     private void Return(nint net)
     {
         if (net == nint.Zero)
@@ -124,7 +124,7 @@ internal sealed class NcnnSession : IDisposable
             return;
         }
 
-        // Dispose 时已统一销毁全部句柄（含租出中的），归还路径不能再销毁一次。
+        // All handles (including those being rented out) have been destroyed uniformly during Dispose, and the return path cannot be destroyed again.
         if (!_disposed)
         {
             lock (_createLock) _idle.Push(net);
@@ -138,7 +138,7 @@ internal sealed class NcnnSession : IDisposable
         var net = _shim.Create(_template);
         if (net == nint.Zero)
             throw new InvalidOperationException(
-                $"ncnn 会话创建失败（{Path.GetFileName(_template.ParamPath)}，并行上限 {_maxSessions}）");
+                $"ncnn session creation failed ({Path.GetFileName(_template.ParamPath)}, parallel limit {_maxSessions})");
 
         lock (_createLock) _owned.Add(net);
         return net;
@@ -162,6 +162,6 @@ internal sealed class NcnnSession : IDisposable
             if (net != nint.Zero) _shim.Destroy(net);
         }
 
-        // 故意不 Dispose 信号量：租约可能在会话释放后归还，Release 需要它仍然可用（SemaphoreSlim 无句柄，随 GC 回收）。
+        // Intentionally not Dispose the semaphore: the lease may be returned after the session is released, Release requires that it is still available (SemaphoreSlim has no handle, and is recycled by the GC).
     }
 }

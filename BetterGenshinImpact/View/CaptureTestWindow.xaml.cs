@@ -32,9 +32,9 @@ public partial class CaptureTestWindow
             CompositionTarget.Rendering -= Loop;
             _capture?.Stop();
 
-            Debug.WriteLine("平均截图耗时:" + _captureTime * 1.0 / _captureCount);
-            Debug.WriteLine("平均转换耗时:" + _transferTime * 1.0 / _captureCount);
-            Debug.WriteLine("平均总耗时:" + (_captureTime + _transferTime) * 1.0 / _captureCount);
+            Debug.WriteLine("Average screenshot time:" + _captureTime * 1.0 / _captureCount);
+            Debug.WriteLine("Average conversion time:" + _transferTime * 1.0 / _captureCount);
+            Debug.WriteLine("Average total time:" + (_captureTime + _transferTime) * 1.0 / _captureCount);
         };
     }
 
@@ -42,12 +42,12 @@ public partial class CaptureTestWindow
     {
         if (hWnd == IntPtr.Zero)
         {
-            Toast.Warning("请选择窗口");
+            Toast.Warning("Please select a window");
             return;
         }
 
-        // 测试窗口由调用方直接 new，没有注入入口，暂时读配置根（见 task-context-removal.md 第 5 节）
-        // 截图方式是 BitBlt 时关闭原神的窗口化优化，只对下次启动的游戏生效
+        // The test window is directly new by the caller, there is no injection entry, and the configuration root is temporarily read (see task-context-removal.md Section 5)
+        // When the screenshot method is BitBlt, the window optimization of Genshin Impact is turned off, and it will only take effect on the next launch of the game.
         WindowedOptimizationRegistryHelper.DisableIfEnabled(ConfigService.Config!, TaskControl.Logger,
             SystemControl.GetProcessImagePath(hWnd));
 
@@ -65,7 +65,7 @@ public partial class CaptureTestWindow
         using var captureFrame = _capture?.Capture();
         var mat = captureFrame?.Frame;
         sw.Stop();
-        Debug.WriteLine("截图耗时:" + sw.ElapsedMilliseconds);
+        Debug.WriteLine("Time taken to take a screenshot:" + sw.ElapsedMilliseconds);
         _captureTime += sw.ElapsedMilliseconds;
 
         if (mat != null)
@@ -84,12 +84,12 @@ public partial class CaptureTestWindow
                 mat.UpdateWriteableBitmap((WriteableBitmap)DisplayCaptureResultImage.Source);
             }
             sw.Stop();
-            Debug.WriteLine("转换耗时:" + sw.ElapsedMilliseconds);
+            Debug.WriteLine("Conversion time:" + sw.ElapsedMilliseconds);
             _transferTime += sw.ElapsedMilliseconds;
         }
         else
         {
-            Debug.WriteLine("截图失败");
+            Debug.WriteLine("Screenshot failed");
         }
     }
 }

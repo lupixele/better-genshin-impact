@@ -9,47 +9,47 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.GameTask.KeyMacro;
 
 /// <summary>
-/// 执行按键宏指令。按键原样发送，不经过游戏键位映射；记录本次执行按下的键，结束时全部松开。
-/// 只在执行线程上使用，不是线程安全的
+/// Execute key macro. The keys are sent as they are without game key mapping; the keys pressed during this execution are recorded and released at the end.
+/// Only used on the execution thread, not thread-safe
 /// </summary>
 internal sealed class KeyMacroExecutor
 {
     /// <summary>
-    /// 带坐标的点击在移动鼠标后、按下鼠标键前的等待，给游戏一帧（30 fps 约 33 ms）处理光标位置
+    /// Clicks with coordinates wait after moving the mouse and before pressing the mouse button, giving the game one frame (about 33 ms at 30 fps) to process the cursor position.
     /// </summary>
     private const int ClickAfterMoveDelayMs = 30;
 
     /// <summary>
-    /// 本次执行按下且未松开的键盘键
+    /// Keyboard keys pressed and not released during this execution
     /// </summary>
     private readonly HashSet<User32.VK> _pressedKeys = [];
 
     /// <summary>
-    /// 本次执行按下且未松开的鼠标键
+    /// The mouse button pressed and not released during this execution
     /// </summary>
     private readonly HashSet<KeyMacroMouseButton> _pressedButtons = [];
 
     /// <summary>
-    /// 取游戏画面在屏幕上的区域（物理像素），用于把 1920×1080 坐标换算为屏幕坐标；取不到时返回 null
+    /// Get the area (physical pixels) of the game screen on the screen, used to convert 1920×1080 coordinates to screen coordinates; return null if it cannot be obtained
     /// </summary>
     private readonly Func<RECT?> _getGameArea;
 
     /// <summary>
-    /// 创建执行器
+    /// Create executor
     /// </summary>
-    /// <param name="getGameArea">取游戏画面在屏幕上的区域，绝对坐标指令执行时调用</param>
+    /// <param name="getGameArea">Get the area of ​​the game screen on the screen, call </param> when the absolute coordinate command is executed
     public KeyMacroExecutor(Func<RECT?> getGameArea)
     {
         _getGameArea = getGameArea;
     }
 
     /// <summary>
-    /// 执行一条指令。每条指令都重新取输入通道（InputHub 的约定）
+    /// Execute an instruction. Each instruction re-fetches the input channel (InputHub’s convention)
     /// </summary>
-    /// <param name="step">指令</param>
-    /// <param name="ct">取消令牌</param>
-    /// <param name="shouldContinue">停止条件，等待期间按段检查</param>
-    /// <returns>wait 或带坐标点击的等待被中断时返回 false，其余返回 true</returns>
+    /// <param name="step">Command</param>
+    /// <param name="ct">Cancel token</param>
+    /// <param name="shouldContinue">Stop condition, check by segment during waiting period </param>
+    /// <returns>wait or when the wait with coordinate click is interrupted, returns false, otherwise returns true</returns>
     public bool Execute(KeyMacroStep step, CancellationToken ct, Func<bool> shouldContinue)
     {
         var input = InputHub.Foreground;
@@ -78,14 +78,14 @@ internal sealed class KeyMacroExecutor
             case KeyMacroCommandKind.Click:
                 if (step.HasPosition)
                 {
-                    // 先移到指定坐标，稍等再点击，避免游戏还没处理光标位置
+                    // Move to the specified coordinates first, and then click again to avoid the game not processing the cursor position.
                     MoveToGamePosition(step.X, step.Y);
                     if (!PreciseDelay.Wait(ClickAfterMoveDelayMs, ct, shouldContinue))
                     {
                         return false;
                     }
 
-                    // 等待期间输入通道可能被替换，重新获取
+                    // During the waiting period, the input channel may be replaced and reacquired.
                     input = InputHub.Foreground;
                 }
 
@@ -109,9 +109,9 @@ internal sealed class KeyMacroExecutor
     }
 
     /// <summary>
-    /// 松开本次执行按下的全部键。单个按键失败不影响其余按键
+    /// Release all keys pressed during this execution. Failure of a single key does not affect the remaining keys
     /// </summary>
-    /// <param name="onError">释放失败时的回调，用于记录日志</param>
+    /// <param name="onError">Callback when release fails, used to record logs</param>
     public void ReleaseAll(Action<Exception>? onError = null)
     {
         var input = InputHub.Foreground;
@@ -144,16 +144,16 @@ internal sealed class KeyMacroExecutor
     }
 
     /// <summary>
-    /// 把鼠标移到游戏画面坐标。换算规则与 GameRegion1080PPosMove 相同：
-    /// 按宽高相对 1920×1080 缩放比中的较小值缩放，以游戏画面左上角为原点
+    /// Move the mouse to the game screen coordinates. The conversion rules are the same as GameRegion1080PPosMove:
+    /// Scale according to the smaller value of the width and height relative to the 1920×1080 scaling ratio, with the upper left corner of the game screen as the origin
     /// </summary>
-    /// <param name="x">1920×1080 下的横坐标</param>
-    /// <param name="y">1920×1080 下的纵坐标</param>
+    /// The abscissa </param> at <param name="x">1920×1080
+    /// Vertical coordinate </param> at <param name="y">1920×1080
     private void MoveToGamePosition(int x, int y)
     {
         if (_getGameArea() is not { Width: > 0, Height: > 0 } area)
         {
-            throw new InvalidOperationException("无法获取游戏画面区域，绝对坐标指令无法执行");
+            throw new InvalidOperationException("The game screen area cannot be obtained, and the absolute coordinate command cannot be executed.");
         }
 
         var scale = Math.Min(area.Width / (double)KeyMacroParser.GameWidth, area.Height / (double)KeyMacroParser.GameHeight);
@@ -161,7 +161,7 @@ internal sealed class KeyMacroExecutor
     }
 
     /// <summary>
-    /// 按下鼠标键
+    /// press mouse button
     /// </summary>
     private static void ButtonDown(IMouseInput mouse, KeyMacroMouseButton button)
     {
@@ -176,7 +176,7 @@ internal sealed class KeyMacroExecutor
     }
 
     /// <summary>
-    /// 松开鼠标键
+    /// Release mouse button
     /// </summary>
     private static void ButtonUp(IMouseInput mouse, KeyMacroMouseButton button)
     {
@@ -191,7 +191,7 @@ internal sealed class KeyMacroExecutor
     }
 
     /// <summary>
-    /// 点击鼠标键
+    /// click mouse button
     /// </summary>
     private static void ButtonClick(IMouseInput mouse, KeyMacroMouseButton button)
     {

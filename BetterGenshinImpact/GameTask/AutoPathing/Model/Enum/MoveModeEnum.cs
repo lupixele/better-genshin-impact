@@ -1,16 +1,16 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 
 namespace BetterGenshinImpact.GameTask.AutoPathing.Model.Enum;
 
 public class MoveModeEnum(string code, string msg)
 {
-    public static readonly MoveModeEnum Walk = new("walk", "步行");
-    public static readonly MoveModeEnum Run = new("run", "奔跑");
-    public static readonly MoveModeEnum Dash = new("dash", "持续冲刺");
-    public static readonly MoveModeEnum Climb = new("climb", "攀爬");
-    public static readonly MoveModeEnum Fly = new("fly", "飞行");
-    public static readonly MoveModeEnum Jump = new("jump", "跳跃");
-    public static readonly MoveModeEnum Swim = new("swim", "游泳");
+    public static readonly MoveModeEnum Walk = new("walk", "walk");
+    public static readonly MoveModeEnum Run = new("run", "run");
+    public static readonly MoveModeEnum Dash = new("dash", "Continuous sprint");
+    public static readonly MoveModeEnum Climb = new("climb", "climb");
+    public static readonly MoveModeEnum Fly = new("fly", "flight");
+    public static readonly MoveModeEnum Jump = new("jump", "jump");
+    public static readonly MoveModeEnum Swim = new("swim", "swim");
 
     public static IEnumerable<MoveModeEnum> Values
     {

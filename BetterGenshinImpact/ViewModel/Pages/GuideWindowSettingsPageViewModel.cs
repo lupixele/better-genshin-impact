@@ -18,7 +18,7 @@ using Wpf.Ui.Violeta.Controls;
 namespace BetterGenshinImpact.ViewModel.Pages;
 
 /// <summary>
-/// “悬浮小窗”设置页：外观、鼠标与焦点、自动显示隐藏、播放习惯、字幕浮窗、快捷键、收藏与观看记录（见设计文档 12.1 节）
+/// "Suspended small window" setting page: appearance, mouse and focus, automatic display and hiding, playback habits, subtitle floating window, shortcut keys, favorites and viewing records (see section 12.1 of the design document)
 /// </summary>
 public partial class GuideWindowSettingsPageViewModel : ViewModel
 {
@@ -29,33 +29,33 @@ public partial class GuideWindowSettingsPageViewModel : ViewModel
     private readonly Func<StorageManagementWindow> _storageWindowFactory;
 
     /// <summary>
-    /// 收藏或观看记录变化后合并刷新列表
+    /// Merge and refresh the list after favorites or watching records change
     /// </summary>
     private readonly DispatcherTimer _libraryRefreshTimer;
 
     /// <summary>
-    /// 状态说明，例如“正在显示”“已隐藏：游戏在后台”
+    /// Status description, such as "Showing" or "Hidden: Game is in the background"
     /// </summary>
     [ObservableProperty]
     private string _statusText = string.Empty;
 
     /// <summary>
-    /// 快捷键摘要，例如“已绑定 4 / 12”
+    /// Shortcut summary, e.g. "Bound 4 / 12"
     /// </summary>
     [ObservableProperty]
     private string _hotKeySummary = string.Empty;
 
     /// <summary>
-    /// 收藏与观看记录摘要
+    /// Collection and viewing history summary
     /// </summary>
     [ObservableProperty]
     private string _librarySummary = string.Empty;
 
-    /// <param name="service">小窗服务</param>
-    /// <param name="library">收藏与观看记录</param>
-    /// <param name="hotKeyPage">快捷键页（单例），共用“悬浮小窗”分组的快捷键对象</param>
-    /// <param name="navigationService">主窗口导航</param>
-    /// <param name="storageWindowFactory">存储空间窗口</param>
+    /// <param name="service">Small window service</param>
+    /// <param name="library">Collections and Viewing Records</param>
+    /// <param name="hotKeyPage">Shortcut key page (single case), sharing the shortcut key objects grouped by "suspended small window" </param>
+    /// <param name="navigationService">Main Window Navigation</param>
+    /// <param name="storageWindowFactory">Storage Space Window</param>
     public GuideWindowSettingsPageViewModel(IGuideWindowService service, GuideLibraryStore library,
         HotKeyPageViewModel hotKeyPage, INavigationService navigationService, Func<StorageManagementWindow> storageWindowFactory)
     {
@@ -87,111 +87,111 @@ public partial class GuideWindowSettingsPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 小窗状态
+    /// small window status
     /// </summary>
     public GuideWindowState State => _service.State;
 
     /// <summary>
-    /// 小窗配置
+    /// Small window configuration
     /// </summary>
     public GuideWindowConfig Config => _service.Config;
 
     /// <summary>
-    /// 当前实例能否使用小窗
+    /// Can the current instance use small windows?
     /// </summary>
     public bool IsAvailable => _service.IsAvailable;
 
     /// <summary>
-    /// “悬浮小窗”分组的快捷键，与快捷键页是同一组对象
+    /// The shortcut keys grouped by "Suspended Window" are the same group of objects as the shortcut key page
     /// </summary>
     public ObservableCollection<HotKeySettingModel> HotKeys => _hotKeyPage.GuideHotKeyDirectory.Children;
 
     /// <summary>
-    /// 收藏列表
+    /// favorite list
     /// </summary>
     public ObservableCollection<GuideFavoriteItemViewModel> Favorites { get; } = [];
 
     /// <summary>
-    /// 最近观看列表
+    /// Recently watched list
     /// </summary>
     public ObservableCollection<GuideHistoryItemViewModel> History { get; } = [];
 
     /// <summary>
-    /// 是否有收藏
+    /// Do you have favorites?
     /// </summary>
     public bool HasFavorites => Favorites.Count > 0;
 
     /// <summary>
-    /// 是否有观看记录
+    /// Is there any viewing record?
     /// </summary>
     public bool HasHistory => History.Count > 0;
 
     #region 下拉框选项
 
-    /// <summary>进入游戏时自动打开</summary>
+    /// <summary>Open automatically when entering the game</summary>
     public GuideSettingOption[] AutoOpenOptions { get; } =
     [
-        new(GuideAutoOpenMode.RestoreLast, "恢复上次状态"),
-        new(GuideAutoOpenMode.Always, "总是打开"),
-        new(GuideAutoOpenMode.Never, "不自动打开"),
+        new(GuideAutoOpenMode.RestoreLast, "Restore last state"),
+        new(GuideAutoOpenMode.Always, "always open"),
+        new(GuideAutoOpenMode.Never, "Do not open automatically"),
     ];
 
-    /// <summary>位置模式</summary>
+    /// <summary>Position Mode</summary>
     public GuideSettingOption[] PositionModeOptions { get; } =
     [
-        new(GuidePositionMode.FollowGame, "跟随游戏窗口"),
-        new(GuidePositionMode.Free, "自由放置"),
+        new(GuidePositionMode.FollowGame, "follow game window"),
+        new(GuidePositionMode.Free, "free placement"),
     ];
 
-    /// <summary>续播</summary>
+    /// <summary>Continue broadcast</summary>
     public GuideSettingOption[] ResumeModeOptions { get; } =
     [
-        new(GuideResumeMode.FromLibrary, "从收藏或观看记录打开时"),
-        new(GuideResumeMode.Always, "打开任何看过的视频时"),
-        new(GuideResumeMode.Never, "不续播"),
+        new(GuideResumeMode.FromLibrary, "When opening from favorites or viewing history"),
+        new(GuideResumeMode.Always, "When opening any video you've watched"),
+        new(GuideResumeMode.Never, "Not to be continued"),
     ];
 
-    /// <summary>交互模式自动结束</summary>
+    /// <summary>Interactive mode ends automatically</summary>
     public GuideSettingOption[] InteractionExitOptions { get; } =
     [
-        new(1, "鼠标离开 1 秒后"),
-        new(2, "鼠标离开 2 秒后"),
-        new(5, "鼠标离开 5 秒后"),
-        new(0, "不自动结束"),
+        new(1, "1 second after the mouse leaves"),
+        new(2, "2 seconds after the mouse leaves"),
+        new(5, "5 seconds after the mouse leaves"),
+        new(0, "Does not end automatically"),
     ];
 
-    /// <summary>快进、快退步长</summary>
+    /// <summary>Fast forward and fast rewind step size</summary>
     public GuideSettingOption[] SeekOptions { get; } =
     [
-        new(3, "3 秒"), new(5, "5 秒"), new(10, "10 秒"), new(15, "15 秒"), new(30, "30 秒"),
+        new(3, "3 seconds"), new(5, "5 seconds"), new(10, "10 seconds"), new(15, "15 seconds"), new(30, "30 seconds"),
     ];
 
-    /// <summary>倍速步长</summary>
+    /// <summary>Double speed step size</summary>
     public GuideSettingOption[] RateStepOptions { get; } =
     [
         new(0.1, "0.1x"), new(0.25, "0.25x"), new(0.5, "0.5x"),
     ];
 
-    /// <summary>临时加速倍速</summary>
+    /// <summary>Temporary acceleration multiplier</summary>
     public GuideSettingOption[] BoostRateOptions { get; } =
     [
         new(1.5, "1.5x"), new(2.0, "2x"), new(2.5, "2.5x"), new(3.0, "3x"), new(4.0, "4x"),
     ];
 
-    /// <summary>音量步长</summary>
+    /// <summary>Volume step</summary>
     public GuideSettingOption[] VolumeStepOptions { get; } =
     [
         new(0.05, "5%"), new(0.1, "10%"), new(0.2, "20%"),
     ];
 
-    /// <summary>网页缩放</summary>
+    /// <summary>Web zoom</summary>
     public GuideSettingOption[] ZoomOptions { get; } =
     [
         new(0.67, "67%"), new(0.8, "80%"), new(0.9, "90%"), new(1.0, "100%"), new(1.1, "110%"), new(1.25, "125%"),
     ];
 
     /// <summary>
-    /// 位置模式：经服务切换，保留小窗当前位置
+    /// Location mode: After service switching, the current location of the small window is retained
     /// </summary>
     public GuidePositionMode PositionMode
     {
@@ -220,27 +220,27 @@ public partial class GuideWindowSettingsPageViewModel : ViewModel
 
     #region 小窗操作
 
-    /// <summary>打开小窗</summary>
+    /// <summary>Open the small window</summary>
     [RelayCommand]
     private void OpenWindow() => _service.Open();
 
-    /// <summary>隐藏小窗</summary>
+    /// <summary>Hide small window</summary>
     [RelayCommand]
     private void HideWindow() => _service.Hide();
 
-    /// <summary>关闭小窗</summary>
+    /// <summary>Close small window</summary>
     [RelayCommand]
     private void CloseWindow() => _service.Close();
 
-    /// <summary>紧急恢复小窗</summary>
+    /// <summary>Emergency recovery window</summary>
     [RelayCommand]
     private void RestoreWindow() => _service.RestoreEmergency();
 
-    /// <summary>主页恢复为 B 站首页</summary>
+    /// <summary>The homepage is restored to the homepage of Station B</summary>
     [RelayCommand]
     private void ResetHomeUrl() => Config.HomeUrl = GuideWindowConfig.DefaultHomeUrl;
 
-    /// <summary>调整字幕浮窗位置</summary>
+    /// <summary>Adjust the subtitle floating window position</summary>
     [RelayCommand]
     private void AdjustSubtitle()
     {
@@ -253,17 +253,17 @@ public partial class GuideWindowSettingsPageViewModel : ViewModel
         _service.BeginSubtitleAdjust();
     }
 
-    /// <summary>字幕浮窗恢复默认位置与宽度</summary>
+    /// <summary>Restore the default position and width of the subtitle floating window</summary>
     [RelayCommand]
     private void ResetSubtitlePosition()
     {
         Config.SubtitleCenterXRatio = 0.5;
         Config.SubtitleBottomRatio = 0.22;
         Config.SubtitleWidthRatio = 0.6;
-        Toast.Information(I18nService.Instance.Translate("字幕浮窗已恢复默认位置"));
+        Toast.Information(I18nService.Instance.Translate("The subtitle floating window has been restored to its default position"));
     }
 
-    /// <summary>打开存储空间窗口</summary>
+    /// <summary>Open the storage space window</summary>
     [RelayCommand]
     private void OpenStorage()
     {
@@ -272,12 +272,12 @@ public partial class GuideWindowSettingsPageViewModel : ViewModel
         window.ShowDialog();
     }
 
-    /// <summary>打开快捷键页</summary>
+    /// <summary>Open the shortcut page</summary>
     [RelayCommand]
     private void OpenHotKeyPage() => _navigationService.Navigate(typeof(HotKeyPage));
 
     /// <summary>
-    /// 一键填入四项默认快捷键
+    /// Fill in four default shortcut keys with one click
     /// </summary>
     [RelayCommand]
     private void ApplyDefaultHotKeys()
@@ -286,13 +286,13 @@ public partial class GuideWindowSettingsPageViewModel : ViewModel
         UpdateHotKeySummary();
         if (filled == 0 && skipped == 0)
         {
-            Toast.Information(I18nService.Instance.Translate("悬浮小窗的默认快捷键均已绑定"));
+            Toast.Information(I18nService.Instance.Translate("The default shortcut keys for the floating window are all bound"));
             return;
         }
 
         var message = skipped > 0
-            ? string.Format(I18nService.Instance.Translate("已填入 {0} 项默认快捷键，{1} 项因与其他功能冲突已跳过"), filled, skipped)
-            : string.Format(I18nService.Instance.Translate("已填入 {0} 项默认快捷键"), filled);
+            ? string.Format(I18nService.Instance.Translate("{0} default shortcut keys have been filled in, and {1} items have been skipped due to conflicts with other functions."), filled, skipped)
+            : string.Format(I18nService.Instance.Translate("{0} default shortcut keys have been filled in"), filled);
         if (skipped > 0)
         {
             Toast.Warning(message);
@@ -307,7 +307,7 @@ public partial class GuideWindowSettingsPageViewModel : ViewModel
 
     #region 收藏与观看记录
 
-    /// <summary>打开收藏</summary>
+    /// <summary>Open Collection</summary>
     [RelayCommand]
     private void OpenFavorite(GuideFavoriteItemViewModel? item)
     {
@@ -320,7 +320,7 @@ public partial class GuideWindowSettingsPageViewModel : ViewModel
         _service.Open(new GuideOpenRequest(item.Url, GuideOpenSource.Favorite));
     }
 
-    /// <summary>删除收藏</summary>
+    /// <summary>Delete favorites</summary>
     [RelayCommand]
     private void RemoveFavorite(GuideFavoriteItemViewModel? item)
     {
@@ -330,7 +330,7 @@ public partial class GuideWindowSettingsPageViewModel : ViewModel
         }
     }
 
-    /// <summary>打开观看记录</summary>
+    /// <summary>Open viewing history</summary>
     [RelayCommand]
     private void OpenHistory(GuideHistoryItemViewModel? item)
     {
@@ -340,7 +340,7 @@ public partial class GuideWindowSettingsPageViewModel : ViewModel
         }
     }
 
-    /// <summary>删除观看记录</summary>
+    /// <summary>Delete viewing history</summary>
     [RelayCommand]
     private void RemoveHistory(GuideHistoryItemViewModel? item)
     {
@@ -350,13 +350,13 @@ public partial class GuideWindowSettingsPageViewModel : ViewModel
         }
     }
 
-    /// <summary>清空观看记录</summary>
+    /// <summary>Clear viewing history</summary>
     [RelayCommand]
     private void ClearHistory()
     {
         var result = ThemedMessageBox.Question(
-            I18nService.Instance.Translate("清空全部观看记录？收藏不受影响，清空后无法从上次位置继续观看。"),
-            I18nService.Instance.Translate("清空观看记录"),
+            I18nService.Instance.Translate("Clear all viewing history? The collection will not be affected, and you cannot continue watching from the last position after clearing it."),
+            I18nService.Instance.Translate("Clear viewing history"),
             MessageBoxButton.OKCancel,
             MessageBoxResult.Cancel);
         if (result == MessageBoxResult.OK)
@@ -366,7 +366,7 @@ public partial class GuideWindowSettingsPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 收藏或观看记录变化（可能在任意线程）：合并后在界面线程刷新
+    /// Favorite or watch record changes (possibly in any thread): refresh in the interface thread after merging
     /// </summary>
     private void OnLibraryChanged(object? sender, EventArgs e)
     {
@@ -378,7 +378,7 @@ public partial class GuideWindowSettingsPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 重新读取收藏与观看记录
+    /// Reload favorites and viewing history
     /// </summary>
     private void RefreshLibrary()
     {
@@ -395,13 +395,13 @@ public partial class GuideWindowSettingsPageViewModel : ViewModel
             History.Add(new GuideHistoryItemViewModel(record, DescribeProgress(record)));
         }
 
-        LibrarySummary = string.Format(I18nService.Instance.Translate("收藏 {0} · 观看记录 {1}"), _library.FavoriteCount, _library.HistoryCount);
+        LibrarySummary = string.Format(I18nService.Instance.Translate("Collection {0} · Viewing record {1}"), _library.FavoriteCount, _library.HistoryCount);
         OnPropertyChanged(nameof(HasFavorites));
         OnPropertyChanged(nameof(HasHistory));
     }
 
     /// <summary>
-    /// 进度说明
+    /// progress description
     /// </summary>
     private static string DescribeProgress(GuideWatchRecord? record)
     {
@@ -412,12 +412,12 @@ public partial class GuideWindowSettingsPageViewModel : ViewModel
 
         if (record.Finished)
         {
-            return "已看完";
+            return "Already finished reading";
         }
 
         return record.Duration > 0
-            ? $"看到 {GuideWindowState.FormatTime(record.Position)} / {GuideWindowState.FormatTime(record.Duration)}"
-            : $"看到 {GuideWindowState.FormatTime(record.Position)}";
+            ? $"See{GuideWindowState.FormatTime(record.Position)} / {GuideWindowState.FormatTime(record.Duration)}"
+            : $"See {GuideWindowState.FormatTime(record.Position)}";
     }
 
     #endregion
@@ -425,7 +425,7 @@ public partial class GuideWindowSettingsPageViewModel : ViewModel
     #region 摘要
 
     /// <summary>
-    /// 小窗状态变化时更新状态说明
+    /// Update the status description when the small window status changes
     /// </summary>
     private void OnStateChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -438,30 +438,30 @@ public partial class GuideWindowSettingsPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 状态说明
+    /// Status description
     /// </summary>
     private void UpdateStatus()
     {
         var t = I18nService.Instance;
         if (!IsAvailable)
         {
-            StatusText = t.Translate("悬浮小窗只能在主实例中使用");
+            StatusText = t.Translate("The floating window can only be used in the main instance");
             return;
         }
 
         StatusText = !State.IsOpen
-            ? t.Translate("小窗未打开")
+            ? t.Translate("The small window is not open")
             : State.IsShown
-                ? State.IsClickThrough ? t.Translate("正在显示 · 鼠标穿透中") : t.Translate("正在显示")
+                ? State.IsClickThrough ? t.Translate("Showing · Mouse penetration") : t.Translate("Showing")
                 : State.IsHiddenByTask
-                    ? t.Translate("已隐藏：任务运行中，结束后自动恢复")
+                    ? t.Translate("Hidden: The task is running and will be automatically restored after completion.")
                     : State.IsHiddenByGame
-                        ? t.Translate("已隐藏：游戏不在前台，回到游戏后自动显示")
-                        : t.Translate("已隐藏");
+                        ? t.Translate("Hidden: The game is not in the foreground and will be automatically displayed after returning to the game.")
+                        : t.Translate("Hidden");
     }
 
     /// <summary>
-    /// 快捷键摘要
+    /// Shortcut summary
     /// </summary>
     private void UpdateHotKeySummary()
     {

@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using System;
 using System.Collections.Generic;
 
@@ -6,21 +6,21 @@ namespace BetterGenshinImpact.GameTask.AutoMusicGame;
 
 
 /// <summary>
-/// 千音雅集配置
+/// Qianyin Yaji configuration
 /// </summary>
 [Serializable]
 public partial class AutoMusicGameConfig : ObservableObject
 {
-    // 自动达到大音天籁的级别
+    // Automatically reach the level of great sounds and sounds of nature
     [ObservableProperty] 
     private bool _mustCanorusLevel = false;
     
-    // 乐曲级别
+    // Song level
     [ObservableProperty]
     private string _musicLevel = "";
 
     /// <summary>
-    /// 使用截图器检测音符（替代 GDI GetPixel；支持 WGC V2 等全部捕获模式）
+    /// Use Snippet to detect notes (replaces GDI GetPixel; supports all capture modes including WGC V2)
     /// </summary>
     [ObservableProperty]
     private bool _useCapturePipeline = false;

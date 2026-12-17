@@ -7,23 +7,23 @@ using BetterGenshinImpact.Service;
 namespace BetterGenshinImpact.GameTask.AutoFishing;
 
 /// <summary>
-/// CsTrees Visitor：在行为结束时自动截图。
-/// 通过 Blackboard 获取当前帧，在行为的终态（Success/Failure）时保存截图。
+/// CsTrees Visitor: Automatically take a screenshot at the end of the behavior.
+/// Get the current frame through Blackboard and save the screenshot at the final state of the behavior (Success/Failure).
 /// </summary>
 public class ScreenshotVisitor : VisitorBase
 {
     private readonly ILogger _logger;
 
     /// <summary>
-    /// 截图保存服务：负责 UID 遮挡与后台写盘，由钓鱼任务的创建方提供
+    /// Screenshot saving service: Responsible for UID masking and background writing, provided by the creator of the phishing task
     /// </summary>
     private readonly GameScreenshotService _screenshots;
 
     /// <summary>
-    /// 创建关键帧截图访问器
+    /// Create a keyframe screenshot accessor
     /// </summary>
-    /// <param name="screenshots">截图保存服务</param>
-    /// <param name="logger">日志</param>
+    /// <param name="screenshots">Screenshot saving service</param>
+    /// <param name="logger">Log</param>
     public ScreenshotVisitor(GameScreenshotService screenshots, ILogger logger) : base(full: false)
     {
         _screenshots = screenshots;
@@ -42,9 +42,9 @@ public class ScreenshotVisitor : VisitorBase
                 return;
 
             var fileName = $"{DateTime.Now:yyyyMMddHHmmssfff}_{behaviour.GetType().Name}_{behaviour.Status}.png";
-            _logger.LogInformation("保存截图: {Name}", fileName);
+            _logger.LogInformation("Save screenshot: {Name}", fileName);
 
-            // 服务在调用线程上复制画面后再后台写盘，下一轮截图释放这一帧不会影响保存
+            // The service copies the picture on the calling thread and then writes to the disk in the background. The release of this frame in the next round of screenshots will not affect the save.
             _screenshots.Save(currentFrame.SrcMat, fileName);
         }
     }

@@ -12,21 +12,21 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.AutoPathing.Handler;
 
 /// <summary>
-/// 莉奈娅Yolo挖矿
-/// 格式: "射箭次数,大循环次数" 或 "射箭次数"
-/// 例: "3" 或 "3,10" 或 "mines=3,rounds=10"
+/// Lenaia Yolo Mining
+/// Format: "number of arrows, number of large cycles" or "number of arrows"
+/// Example: "3" or "3,10" or "mines=3,rounds=10"
 /// </summary>
-/// <param name="runtime">本次运行使用的运行环境</param>
-/// <param name="config">配置根</param>
+/// <param name="runtime">The operating environment used for this operation</param>
+/// <param name="config">Configure root </param>
 public class LinneaMiningHandler(GameRuntime runtime, AllConfig config) : IActionHandler
 {
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime = runtime;
 
     /// <summary>
-    /// 配置根
+    /// Configure root
     /// </summary>
     private readonly AllConfig _config = config;
 
@@ -37,12 +37,12 @@ public class LinneaMiningHandler(GameRuntime runtime, AllConfig config) : IActio
         var combatScenes = await RunnerContext.Instance.GetCombatScenes(_runtime, _config, ct);
         if (combatScenes == null)
         {
-            Logger.LogError("队伍识别未初始化成功！");
+            Logger.LogError("Team identification was not initialized successfully!");
             return;
         }
 
-        // 切人
-        var linnea = combatScenes.SelectAvatar("莉奈娅");
+        // Cut people
+        var linnea = combatScenes.SelectAvatar("Linea");
         if (linnea is not null)
         {
             linnea.TrySwitch();
@@ -50,7 +50,7 @@ public class LinneaMiningHandler(GameRuntime runtime, AllConfig config) : IActio
         }
         else
         {
-            Logger.LogError("队伍中未找到莉奈娅！");
+            Logger.LogError("Linaya was not found in the team!");
             return;
         }
 

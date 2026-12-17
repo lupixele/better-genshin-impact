@@ -11,14 +11,14 @@ using BetterGenshinImpact.Service.I18n;
 namespace BetterGenshinImpact.View.Controls.ColorPicker;
 
 /// <summary>
-/// 取色器：按钮显示当前颜色，点击弹出饱和度/明度面板、色相条、透明度条、十六进制输入与常用颜色。
-/// 颜色值格式由 ColorFormat 决定：默认为 WPF 颜色字符串，读取时兼容 #RRGGBB、#AARRGGBB 与颜色名称，写回统一为 #AARRGGBB；
-/// 设为 Rgba 时读写 #RRGGBBAA（兼容 #RRGGBB）
+/// Color picker: The button displays the current color. Click to pop up the saturation/lightness panel, hue bar, transparency bar, hexadecimal input and commonly used colors.
+/// The color value format is determined by ColorFormat: the default is a WPF color string, which is compatible with #RRGGBB, #AARRGGBB and color names when reading, and is unified as #AARRGGBB when writing back;
+/// Read and write #RRGGBBAA when set to Rgba (compatible with #RRGGBB)
 /// </summary>
 public partial class ColorPickerBox : UserControl
 {
     /// <summary>
-    /// 颜色值，默认双向绑定
+    /// Color value, default two-way binding
     /// </summary>
     public static readonly DependencyProperty ColorTextProperty =
         DependencyProperty.Register(
@@ -28,7 +28,7 @@ public partial class ColorPickerBox : UserControl
             new FrameworkPropertyMetadata(string.Empty, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, OnColorTextChanged));
 
     /// <summary>
-    /// 颜色值的字符串格式，默认 #AARRGGBB
+    /// String format of color value, default #AARRGGBB
     /// </summary>
     public static readonly DependencyProperty ColorFormatProperty =
         DependencyProperty.Register(
@@ -38,36 +38,36 @@ public partial class ColorPickerBox : UserControl
             new PropertyMetadata(ColorTextFormat.Argb, OnColorFormatChanged));
 
     /// <summary>
-    /// 常用颜色，含几档半透明底色；预设值统一按 #AARRGGBB 书写，与 ColorFormat 无关
+    /// Commonly used colors, including several translucent background colors; the default values ​​are written as #AARRGGBB and have nothing to do with ColorFormat
     /// </summary>
     private static readonly IReadOnlyList<ColorPreset> Presets =
     [
-        new("透明", "#00000000"),
-        new("白色", "#FFFFFFFF"),
-        new("冰蓝白", "#FFE6F0FF"),
-        new("浅灰色", "#FFD3D3D3"),
-        new("黑色", "#FF000000"),
-        new("半透明黑色", "#80000000"),
-        new("深蓝灰底板", "#D9161B26"),
-        new("淡金色", "#FFE0C38C"),
-        new("红色", "#FFFF4D4F"),
-        new("橙色", "#FFFFA940"),
-        new("黄色", "#FFFFE066"),
-        new("绿色", "#FF73D13D"),
-        new("青色", "#FF36CFC9"),
-        new("蓝色", "#FF4096FF"),
-        new("紫色", "#FF9254DE"),
-        new("粉色", "#FFFF85C0"),
+        new("transparent", "#00000000"),
+        new("White", "#FFFFFFFF"),
+        new("ice blue white", "#FFE6F0FF"),
+        new("light gray", "#FFD3D3D3"),
+        new("black", "#FF000000"),
+        new("translucent black", "#80000000"),
+        new("Dark blue gray base plate", "#D9161B26"),
+        new("light gold", "#FFE0C38C"),
+        new("red", "#FFFF4D4F"),
+        new("orange color", "#FFFFA940"),
+        new("yellow", "#FFFFE066"),
+        new("green", "#FF73D13D"),
+        new("blue", "#FF36CFC9"),
+        new("blue", "#FF4096FF"),
+        new("Purple", "#FF9254DE"),
+        new("pink", "#FFFF85C0"),
     ];
 
-    // 当前颜色的 HSV 与透明度分量，色相单独保存，避免饱和度或明度为 0 时丢失色相
+    // The HSV and transparency components of the current color, and the hue are saved separately to avoid losing the hue when the saturation or lightness is 0
     private double _hue;
     private double _saturation;
     private double _value = 1;
     private double _alpha = 1;
 
     /// <summary>
-    /// 正在由控件内部写回 ColorText，此时不再反向解析
+    /// ColorText is being written back from within the control, and is no longer parsed in reverse at this time.
     /// </summary>
     private bool _isWritingColorText;
 
@@ -80,7 +80,7 @@ public partial class ColorPickerBox : UserControl
     }
 
     /// <summary>
-    /// 颜色值，格式见 ColorFormat
+    /// Color value, see ColorFormat for format
     /// </summary>
     public string ColorText
     {
@@ -89,7 +89,7 @@ public partial class ColorPickerBox : UserControl
     }
 
     /// <summary>
-    /// 颜色值的字符串格式
+    /// String format for color values
     /// </summary>
     public ColorTextFormat ColorFormat
     {
@@ -98,7 +98,7 @@ public partial class ColorPickerBox : UserControl
     }
 
     /// <summary>
-    /// 外部设置颜色值时同步 HSV 分量与界面
+    /// Synchronize HSV components with interface when setting color values ​​externally
     /// </summary>
     private static void OnColorTextChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -117,7 +117,7 @@ public partial class ColorPickerBox : UserControl
     }
 
     /// <summary>
-    /// 格式变化时按新格式重新解析当前颜色值
+    /// When the format changes, re-parse the current color value according to the new format.
     /// </summary>
     private static void OnColorFormatChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -132,7 +132,7 @@ public partial class ColorPickerBox : UserControl
     }
 
     /// <summary>
-    /// 按 ColorFormat 解析颜色字符串
+    /// Parse color strings by ColorFormat
     /// </summary>
     private bool TryParseColorText(string? text, out Color color)
     {
@@ -147,24 +147,24 @@ public partial class ColorPickerBox : UserControl
     }
 
     /// <summary>
-    /// 按 ColorFormat 输出颜色字符串
+    /// Output color string by ColorFormat
     /// </summary>
     private string FormatColor(Color color) => ColorFormat == ColorTextFormat.Rgba
         ? $"#{color.R:X2}{color.G:X2}{color.B:X2}{color.A:X2}"
         : $"#{color.A:X2}{color.R:X2}{color.G:X2}{color.B:X2}";
 
     /// <summary>
-    /// 输入框提示与当前格式保持一致
+    /// The input box prompt is consistent with the current format
     /// </summary>
     private void UpdateHexToolTip()
     {
         HexTextBox.ToolTip = I18nService.Instance.Translate(ColorFormat == ColorTextFormat.Rgba
-            ? "格式为 #RRGGBBAA 或 #RRGGBB，AA 为不透明度"
-            : "格式为 #AARRGGBB 或 #RRGGBB，AA 为不透明度");
+            ? "Format is #RRGGBBAA or #RRGGBB, AA is opacity"
+            : "Format is #AARRGGBB or #RRGGBB, AA is opacity");
     }
 
     /// <summary>
-    /// 由颜色计算 HSV 分量
+    /// Calculate HSV component from color
     /// </summary>
     private void LoadColor(Color color)
     {
@@ -200,7 +200,7 @@ public partial class ColorPickerBox : UserControl
     }
 
     /// <summary>
-    /// 由 HSV 分量计算颜色
+    /// Calculate color from HSV components
     /// </summary>
     private static Color FromHsv(double hue, double saturation, double value, double alpha)
     {
@@ -225,7 +225,7 @@ public partial class ColorPickerBox : UserControl
     private Color CurrentColor => FromHsv(_hue, _saturation, _value, _alpha);
 
     /// <summary>
-    /// 用户操作后写回颜色值并刷新界面
+    /// Write back the color value and refresh the interface after user operation
     /// </summary>
     private void CommitColor()
     {
@@ -243,7 +243,7 @@ public partial class ColorPickerBox : UserControl
     }
 
     /// <summary>
-    /// 刷新色块、渐变层、拇指位置与文本
+    /// Refresh color blocks, gradient layers, thumb positions, and text
     /// </summary>
     private void UpdateVisuals()
     {
@@ -270,7 +270,7 @@ public partial class ColorPickerBox : UserControl
     }
 
     /// <summary>
-    /// 按当前分量定位拇指
+    /// Position thumb by current component
     /// </summary>
     private void UpdateThumbs()
     {
@@ -328,7 +328,7 @@ public partial class ColorPickerBox : UserControl
     }
 
     /// <summary>
-    /// 根据鼠标在取色区域中的位置更新对应分量
+    /// Update the corresponding component according to the position of the mouse in the color picking area
     /// </summary>
     private void PickAt(FrameworkElement area, Point position)
     {
@@ -371,7 +371,7 @@ public partial class ColorPickerBox : UserControl
     }
 
     /// <summary>
-    /// 应用输入的颜色值，无效时恢复为当前颜色
+    /// Apply the entered color value and revert to the current color if invalid
     /// </summary>
     private void ApplyHexText()
     {
@@ -397,7 +397,7 @@ public partial class ColorPickerBox : UserControl
     #endregion
 
     /// <summary>
-    /// 常用颜色项
+    /// Commonly used color items
     /// </summary>
     public sealed class ColorPreset
     {
@@ -409,17 +409,17 @@ public partial class ColorPickerBox : UserControl
         }
 
         /// <summary>
-        /// 显示名称（提示文字）
+        /// Display name (prompt text)
         /// </summary>
         public string DisplayName { get; }
 
         /// <summary>
-        /// 颜色值
+        /// color value
         /// </summary>
         public string Value { get; }
 
         /// <summary>
-        /// 色块画刷
+        /// color block brush
         /// </summary>
         public Brush Brush { get; }
     }

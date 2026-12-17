@@ -24,13 +24,13 @@ public partial class FeedWindow
 
     private void FeedWindow_SourceInitialized(object? sender, EventArgs e)
     {
-        // 应用与主窗口相同的背景主题
+        // Apply the same background theme as the main window
         WindowHelper.TryApplySystemBackdrop(this);
     }
 
     private void FeedWindow_Loaded(object sender, RoutedEventArgs e)
     {
-        // 窗口加载完成后拉取远程兑换码数据
+        // After the window is loaded, pull the remote redemption code data
         _ = ViewModel.LoadRemoteDataAsync();
     }
 

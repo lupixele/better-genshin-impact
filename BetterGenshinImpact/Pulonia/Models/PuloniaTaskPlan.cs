@@ -6,71 +6,71 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 一份任务计划的元信息、任务树和入口配置。
+/// A copy of the mission plan’s meta-information, mission tree, and entry configuration.
 /// </summary>
 public sealed class PuloniaTaskPlan
 {
     /// <summary>
-    /// 当前支持的文件格式版本。
+    /// Currently supported file format versions.
     /// </summary>
     /// <remarks>
-    /// 版本 3 以共享设置（settings、profile_id）取代预设和分组公共参数；
-    /// 版本 4 以单值运行账户设置 <c>account_id</c> 取代账号绑定列表 <c>accounts</c>，并删除触发器的 <c>account_id</c>。
-    /// 开发期不转换也不读取旧版本，旧计划文件需要删除后重建。
+    /// Version 3 replaces presets and grouped public parameters with shared settings (settings, profile_id);
+    /// Version 4 runs the account settings with a single value of <c>account_id</c> replacing the account binding list <c>accounts</c> and removing the trigger's <c>account_id</c>.
+    /// During the development period, old versions will not be converted or read, and old plan files need to be deleted and rebuilt.
     /// </remarks>
     public const int CurrentSchemaVersion = 4;
 
     /// <summary>
-    /// 稳定计划 ID，同时作为存储文件名。
+    /// Stability plan ID, also used as storage file name.
     /// </summary>
     [JsonProperty("id", Required = Required.Always)]
     public string Id { get; set; } = PuloniaId.NewPlanId();
 
     /// <summary>
-    /// 文件格式版本，未知版本不能自动降级读取。
+    /// File format version, unknown versions cannot be automatically downgraded for reading.
     /// </summary>
     [JsonProperty("schema_version", Required = Required.Always)]
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
 
     /// <summary>
-    /// 内容修订号；新计划为 0，成功保存后递增。
+    /// Content revision number; 0 for new plans, incremented after successful save.
     /// </summary>
     [JsonProperty("revision", Required = Required.Always)]
     public long Revision { get; set; }
 
     /// <summary>
-    /// 计划显示名称，修改时不改变 ID。
+    /// The plan display name does not change the ID when modified.
     /// </summary>
     [JsonProperty("name", Required = Required.Always)]
-    public string Name { get; set; } = "新计划";
+    public string Name { get; set; } = "new plan";
 
     /// <summary>
-    /// 用户填写的计划说明。
+    /// User-filled plan description.
     /// </summary>
     [JsonProperty("description")]
     public string? Description { get; set; }
 
     /// <summary>
-    /// 计划用途标记，仅用于界面归属分组，不参与执行逻辑；旧文件缺省时按普通计划读取。
+    /// Plan usage tag is only used for interface belonging grouping and does not participate in execution logic; old files are read according to the normal plan by default.
     /// </summary>
     [JsonProperty("purpose", Required = Required.DisallowNull)]
     public PuloniaTaskPlanPurpose Purpose { get; set; } = PuloniaTaskPlanPurpose.General;
 
     /// <summary>
-    /// 唯一根节点，类型固定为 group。
+    /// The only root node, the type is fixed to group.
     /// </summary>
     [JsonProperty("root_task", Required = Required.Always)]
-    public PuloniaTask RootTask { get; set; } = new() { Name = "根分组" };
+    public PuloniaTask RootTask { get; set; } = new() { Name = "root group" };
 
     /// <summary>
-    /// 计划内定时与热键配置，运行状态和调度游标不写入此处。
+    /// Planned timing and hotkey configuration, running status and scheduling cursor are not written here.
     /// </summary>
     [JsonProperty("triggers", Required = Required.DisallowNull)]
     public List<PuloniaTaskTrigger> Triggers { get; set; } = [];
 
     /// <summary>
-    /// 运行账户设置：为空（默认）表示跟随实例当前账户，不切换；<c>acc_…</c> 表示指定账户，必要时先切换到该账户。
-    /// 普通计划和一条龙都支持；只能指定填写了 UID 的账户，由运行准备检查。
+    /// Running account settings: empty (default) means following the current account of the instance and not switching; <c>acc_…</c> means specifying the account and switching to this account first if necessary.
+    /// Both normal plans and one-stop plans are supported; only accounts with filled in UID can be specified and checked by run preparation.
     /// </summary>
     [JsonProperty("account_id")]
     public string? AccountId { get; set; }

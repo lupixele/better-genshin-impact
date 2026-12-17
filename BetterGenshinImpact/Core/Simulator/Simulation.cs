@@ -21,23 +21,23 @@ public class Simulation
     {
         foreach (User32.VK key in Enum.GetValues(typeof(User32.VK)))
         {
-            // 鼠标键不能当键盘键抬起，统一在下面按鼠标事件处理
+            // The mouse button cannot be raised as a keyboard key. The mouse button event is handled uniformly below.
             if (IsMouseButtonVk(key))
             {
                 continue;
             }
 
-            // 检查键盘按键是否处于按下状态
+            // Check if keyboard keys are pressed
             if (IsKeyDown(key))
             {
-                TaskControl.Logger.LogDebug($"解除{key}的按下状态.");
+                TaskControl.Logger.LogDebug($"Release the pressed state of {key}.");
                 SendInput.Keyboard.KeyUp(key);
             }
         }
 
-        // 鼠标键处于按下状态时才发送抬起。
-        // 无条件发送右键抬起会产生孤立的 WM_RBUTTONUP，DefWindowProc 可据此生成 WM_CONTEXTMENU。
-        // 如果事件落到光标下的 BGI 控件，也可能触发 WPF 的右键菜单。
+        // Lift is sent only when the mouse button is pressed.
+        // Unconditionally sending a right-click raise will generate an orphaned WM_RBUTTONUP, from which DefWindowProc can generate WM_CONTEXTMENU.
+        // WPF's right-click menu may also be triggered if the event lands on a BGI control under the cursor.
         ReleaseMouseButtonIfPressed(User32.VK.VK_LBUTTON, () => SendInput.Mouse.LeftButtonUp());
         ReleaseMouseButtonIfPressed(User32.VK.VK_RBUTTON, () => SendInput.Mouse.RightButtonUp());
         ReleaseMouseButtonIfPressed(User32.VK.VK_MBUTTON, () => SendInput.Mouse.MiddleButtonUp());
@@ -46,10 +46,10 @@ public class Simulation
     }
 
     /// <summary>
-    /// 鼠标键处于按下状态时才发送抬起，避免产生脱离按下事件的孤立抬起消息。
+    /// The lift is sent only when the mouse button is pressed to avoid isolated lift messages that are separated from the press event.
     /// </summary>
-    /// <param name="mouseButton">待检查的鼠标键虚拟键码。</param>
-    /// <param name="release">实际发送抬起动作的方法。</param>
+    /// <param name="mouseButton">The mouse button virtual key code to be checked. </param>
+    /// <param name="release">A way to actually send the lift action. </param>
     private static void ReleaseMouseButtonIfPressed(User32.VK mouseButton, Action release)
     {
         if (!IsKeyDown(mouseButton))
@@ -57,20 +57,20 @@ public class Simulation
             return;
         }
 
-        TaskControl.Logger.LogDebug($"解除{mouseButton}的按下状态.");
+        TaskControl.Logger.LogDebug($"Release the pressed state of {mouseButton}.");
         release();
     }
 
-    /// <summary>判断虚拟键码是否对应鼠标键。</summary>
+    /// <summary> Determine whether the virtual key code corresponds to the mouse button. </summary>
     private static bool IsMouseButtonVk(User32.VK key) => key is User32.VK.VK_LBUTTON or User32.VK.VK_RBUTTON
         or User32.VK.VK_MBUTTON or User32.VK.VK_XBUTTON1 or User32.VK.VK_XBUTTON2;
 
     public static bool IsKeyDown(User32.VK key)
     {
-        // 获取按键状态
+        // Get button status
         var state = User32.GetAsyncKeyState((int)key);
 
-        // 检查高位是否为 1（表示按键被按下）
+        // Check whether the high bit is 1 (indicating that the button is pressed)
         return (state & 0x8000) != 0;
     }
 }

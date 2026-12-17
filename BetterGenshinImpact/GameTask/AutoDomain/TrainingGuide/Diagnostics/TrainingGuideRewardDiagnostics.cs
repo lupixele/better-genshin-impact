@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Extensions.Logging;
@@ -6,7 +6,7 @@ using OpenCvSharp;
 
 namespace BetterGenshinImpact.GameTask.AutoDomain.TrainingGuide;
 
-/// <summary>保存领奖页的识别结果与异常奖励卡片，供诊断使用。</summary>
+/// <summary>Save the recognition results of the award page and the abnormal reward card for diagnosis. </summary>
 internal static class TrainingGuideRewardDiagnostics
 {
     public static void RecordComparison(Mat screen, int page,
@@ -16,7 +16,7 @@ internal static class TrainingGuideRewardDiagnostics
         if (!TrainingGuideDiagnostics.Enabled) return;
         var id = $"reward-compare-{DateTime.Now:yyyyMMdd-HHmmss-fff}-{Guid.NewGuid():N}";
         TrainingGuideDiagnostics.LogReward(id,
-            $"原因={reason}；前页={page - 1}；当前页={page}；" +
+            $"Reason={reason}; Previous page={page - 1}; Current page={page};" +
             $"前页结果=[{string.Join(" | ", previous.Select(r => $"{r.Name}={r.Count}"))}]；" +
             $"当前结果=[{string.Join(" | ", current.Select(r => $"{r.Name}={r.Count}"))}]");
         TrainingGuideDiagnostics.Save(screen, "comparison", id);
@@ -32,7 +32,7 @@ internal static class TrainingGuideRewardDiagnostics
         {
             TrainingGuideDiagnostics.Save(screen, "screen", id);
             TrainingGuideDiagnostics.LogReward(id,
-                $"页码={page}；定位卡片={rects.Count}；识别结果={results.Count}；数量=-1表示未识别，名称为空时原流程未执行数量OCR");
+                $"Page number={page}; Positioning card={rects.Count}; Recognition result={results.Count}; Quantity=-1 means not recognized. When the name is empty, the original process has not been executed. Quantity OCR");
             using var band = new Mat(screen, new Rect(220, 444, 1480, 220));
             for (var i = 0; i < rects.Count; i++)
             {
@@ -40,7 +40,7 @@ internal static class TrainingGuideRewardDiagnostics
                 {
                     var result = i < results.Count ? results[i] : (Name: (string?)null, Count: -1);
                     TrainingGuideDiagnostics.LogReward(id,
-                        $"位置={i + 1}；区域={rects[i]}（相对奖励条）；实际名称={result.Name ?? "未识别"}；实际数量={result.Count}；严格校验通过={!string.IsNullOrEmpty(result.Name) && ((result.Name != null && allowUnreliableCount?.Invoke(result.Name) == true) || result.Count > 0)}");
+                        $"location ={i + 1};area={rects[i]}(relative reward bar); actual name ={result.Name ?? "Not recognized"}; Actual quantity ={result.Count};Strict verification passed ={!string.IsNullOrEmpty(result.Name) && ((result.Name != null && allowUnreliableCount?.Invoke(result.Name) == true) || result.Count > 0)}");
                     if (string.IsNullOrEmpty(result.Name) ||
                         (!(result.Name != null && allowUnreliableCount?.Invoke(result.Name) == true) && result.Count <= 0))
                     {
@@ -51,7 +51,7 @@ internal static class TrainingGuideRewardDiagnostics
                 catch (Exception e)
                 {
                     TrainingGuideDiagnostics.LogReward(id,
-                        $"位置={i + 1}；诊断失败={e.GetBaseException().Message}");
+                        $"location ={i + 1};diagnosis failed={e.GetBaseException().Message}");
                 }
             }
         }

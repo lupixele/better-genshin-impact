@@ -10,16 +10,16 @@ using OpenCvSharp;
 namespace BetterGenshinImpact.GameTask.Common.Map.Maps;
 
 /// <summary>
-/// 提瓦特大陆
+/// Teyvat Continent
 /// </summary>
 public class TeyvatMapTest : SceneBaseMapByTemplateMatch
 {
     #region 每次地图扩大都要更新的参数
 
-    static readonly int GameMapRows = TeyvatMap.GameMapRows; // 游戏坐标下地图块的行数
-    static readonly int GameMapCols = TeyvatMap.GameMapCols; // 游戏坐标下地图块的列数
-    static readonly int GameMapUpRows = TeyvatMap.GameMapUpRows; // 游戏坐标下 左上角离地图原点的行数(注意原点在块的右下角)
-    static readonly int GameMapLeftCols = TeyvatMap.GameMapLeftCols; // 游戏坐标下 左上角离地图原点的列数(注意原点在块的右下角)
+    static readonly int GameMapRows = TeyvatMap.GameMapRows; // The number of rows of map tiles in game coordinates
+    static readonly int GameMapCols = TeyvatMap.GameMapCols; // The number of columns of map tiles in game coordinates
+    static readonly int GameMapUpRows = TeyvatMap.GameMapUpRows; // The number of rows from the upper left corner to the origin of the map in game coordinates (note that the origin is in the lower right corner of the block)
+    static readonly int GameMapLeftCols = TeyvatMap.GameMapLeftCols; // The number of columns from the upper left corner to the origin of the map in game coordinates (note that the origin is in the lower right corner of the block)
 
     #endregion 每次地图扩大都要更新的参数
     static readonly int TeyvatMapImageBlockWidth = TeyvatMap.TeyvatMapImageBlockWidth;

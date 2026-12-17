@@ -9,27 +9,27 @@ using System.Windows.Media;
 namespace BetterGenshinImpact.View.Controls.CodeEditor;
 
 /// <summary>
-/// 在脚本编辑器中标出诊断：错误行加浅红背景，出错或提醒的指令下加波浪线
+/// Mark the diagnosis in the script editor: error lines have a light red background, and error or reminder instructions have wavy lines.
 /// </summary>
 public sealed class KeyMacroDiagnosticRenderer : IBackgroundRenderer
 {
     /// <summary>
-    /// 错误行背景
+    /// Error line background
     /// </summary>
     private static readonly Brush ErrorLineBrush = CreateFrozenBrush(Color.FromArgb(0x30, 0xE8, 0x11, 0x23));
 
     /// <summary>
-    /// 错误波浪线
+    /// error tilde
     /// </summary>
     private static readonly Pen ErrorPen = CreateFrozenPen(Color.FromRgb(0xE8, 0x11, 0x23));
 
     /// <summary>
-    /// 提醒波浪线
+    /// Reminder tilde
     /// </summary>
     private static readonly Pen WarningPen = CreateFrozenPen(Color.FromRgb(0xD8, 0x8A, 0x00));
 
     /// <summary>
-    /// 要标出的诊断
+    /// diagnosis to flag
     /// </summary>
     public IReadOnlyList<KeyMacroDiagnostic> Diagnostics { get; set; } = [];
 
@@ -47,7 +47,7 @@ public sealed class KeyMacroDiagnosticRenderer : IBackgroundRenderer
 
         foreach (var diagnostic in Diagnostics)
         {
-            // 整个脚本的提醒没有位置；行号可能因尚未重新解析而超出范围
+            // Alerts for the entire script have no place; line numbers may be out of range because they have not been reparsed yet
             if (diagnostic.Line < 1 || diagnostic.Line > document.LineCount)
             {
                 continue;
@@ -79,7 +79,7 @@ public sealed class KeyMacroDiagnosticRenderer : IBackgroundRenderer
     }
 
     /// <summary>
-    /// 沿矩形底边生成波浪线
+    /// Generate wavy lines along the base of the rectangle
     /// </summary>
     private static StreamGeometry CreateWave(Rect rect)
     {
@@ -102,7 +102,7 @@ public sealed class KeyMacroDiagnosticRenderer : IBackgroundRenderer
     }
 
     /// <summary>
-    /// 创建冻结的画刷
+    /// Create a frozen brush
     /// </summary>
     private static Brush CreateFrozenBrush(Color color)
     {
@@ -112,7 +112,7 @@ public sealed class KeyMacroDiagnosticRenderer : IBackgroundRenderer
     }
 
     /// <summary>
-    /// 创建冻结的画笔
+    /// Create a frozen brush
     /// </summary>
     private static Pen CreateFrozenPen(Color color)
     {

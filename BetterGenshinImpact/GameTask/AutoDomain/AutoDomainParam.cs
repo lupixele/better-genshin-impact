@@ -14,23 +14,23 @@ using BetterGenshinImpact.GameTask.Common.Reward;
 namespace BetterGenshinImpact.GameTask.AutoDomain;
 
 /// <summary>
-/// 自动秘境任务参数。也是 JS 宿主类型，现有构造函数与属性是社区脚本的对外合同，只允许新增。
+/// Automatic secret mission parameters. It is also a JS host type. The existing constructors and properties are external contracts of community scripts and only new additions are allowed.
 /// </summary>
 public class AutoDomainParam : BaseTaskParam
 {
-    /// <summary>参数独立持有的树脂设置，默认值来自任务能力。</summary>
+    /// <summary>Parameters hold independently of resin settings, with default values ​​derived from mission capabilities. </summary>
     private ResinUsage _resinUsage = ResinCapabilities.Domain.Defaults;
 
-    /// <summary>JS 已赋值的不分档位原粹次数；null 表示尚未赋值或已归一化。</summary>
+    /// <summary>JS The original number of assigned values ​​regardless of gear; null means that it has not been assigned a value or has been normalized. </summary>
     private int? _legacyOriginal;
 
-    /// <summary>JS 已赋值的20 点档位原粹次数；null 表示尚未赋值或已归一化。</summary>
+    /// <summary>JS The original number of assigned 20-point gears; null means it has not been assigned or has been normalized. </summary>
     private int? _legacyOriginal20;
 
-    /// <summary>JS 已赋值的40 点档位原粹次数；null 表示尚未赋值或已归一化。</summary>
+    /// <summary>JS The original number of assigned 40-point gears; null means it has not been assigned or has been normalized. </summary>
     private int? _legacyOriginal40;
 
-    /// <summary>统一树脂设置；JSON null 回退为任务默认值，整体替换会清除待归一化的旧字段。</summary>
+    /// <summary>Unify resin settings; JSON null will fall back to the task default value, and the overall replacement will clear the old fields to be normalized. </summary>
     [AllowNull]
     public ResinUsage ResinUsage
     {
@@ -46,44 +46,44 @@ public class AutoDomainParam : BaseTaskParam
 
 
     /// <summary>
-    /// 配置根。参数类由脚本和界面直接 new，没有创建方可以传入配置，暂时读配置根（见 task-context-removal.md 第 5 节）
+    /// Configure root. Parameter classes are directly new by scripts and interfaces. No creator can pass in the configuration and temporarily read the configuration root (see section 5 of task-context-removal.md)
     /// </summary>
     private static AllConfig Config => ConfigService.Config!;
 
-    /// <summary>仅本次运行使用。null 沿用游戏培养计划；JSON 数组元素为 material 和 target（目标库存）。</summary>
+    /// <summary>Only used for this run. null follows the game training plan; the JSON array elements are material and target (target inventory). </summary>
     public string? TrainingTargetsJson { get; set; }
 
-    /// <summary>JS 使用 JSON.stringify([{material: "材料完整名称", target: 28}]) 传入。</summary>
-    /// <param name="json">自定义培养目标 JSON，格式错误时抛出异常且不修改当前值。</param>
+    /// <summary>JS is passed in using JSON.stringify([{material: "材料完整名称", target: 28}]). </summary>
+    /// <param name="json">Customize the training target JSON. If the format is incorrect, an exception will be thrown and the current value will not be modified. </param>
     public void SetTrainingTargets(string json)
     {
         TrainingGuideCustomTargets.Parse(json);
         TrainingTargetsJson = json;
     }
 
-    /// <summary>JS 兼容的额外轮数上限；构造参数 0 按原语义转换为 9999，不进入树脂设置。</summary>
+    /// <summary>The upper limit of additional rounds compatible with JS; the construction parameter 0 is converted to 9999 according to the original semantics and does not enter the resin settings. </summary>
     [JsonIgnore]
     public int DomainRoundNum { get; set; }
 
     public string CombatStrategyPath { get; set; }
 
-    // 刷副本使用的队伍名称
+    // The team name used to brush the copy
     public string PartyName { get; set; } = string.Empty;
 
-    // 需要刷取的副本名称
+    // The name of the copy to be refreshed
     public string DomainName { get; set; } = string.Empty;
 
-    // 需要刷取的副本名称
+    // The name of the copy to be refreshed
     public string SundaySelectedValue { get; set; } = string.Empty;
 
-    // 结束后是否自动分解圣遗物
+    // Whether the holy relics will be automatically decomposed after the end
     public bool AutoArtifactSalvage { get; set; } = false;
 
-    // 分解圣遗物的最大星级
+    // Maximum star rating for decomposing holy relics
     // 1~4
     public string MaxArtifactStar { get; set; } = "4";
 
-    /// <summary>JS 兼容开关，直接在分别指定和耗尽方式之间切换，不清除隐藏字段。</summary>
+    /// <summary>JS compatible switch, directly switches between separately specified and exhausted modes, without clearing hidden fields. </summary>
     [JsonIgnore]
     public bool SpecifyResinUse
     {
@@ -91,24 +91,24 @@ public class AutoDomainParam : BaseTaskParam
         set => ResinUsage.Mode = value ? ResinUsageMode.PerType : ResinUsageMode.Exhaust;
     }
 
-    // 使用树脂优先级
-    /// <summary>JS 兼容列表，保留读写但不影响固定使用顺序，且不与全局配置共享。</summary>
+    // Use resin priority
+    /// <summary>JS compatibility list, retains reading and writing but does not affect the fixed usage order, and is not shared with the global configuration. </summary>
     [JsonIgnore]
     public List<string> ResinPriorityList { get; set; } =
     [
-        "浓缩树脂",
-        "原粹树脂"
+        "Concentrated resin",
+        "Original resin"
     ];
-    // 使用原粹树脂刷取副本次数
-    /// <summary>JS 兼容次数，已赋值时读取暂存值，否则按当前原粹档位投影；统一由 ResolveResinUsage 合并。</summary>
+    // Use original resin to brush the number of copies
+    /// <summary>JS compatible times, read the temporary value when assigned, otherwise project according to the current original gear; unified and merged by ResolveResinUsage. </summary>
     [JsonIgnore]
     public int OriginalResinUseCount
     {
         get => _legacyOriginal ?? (ResinUsage.OriginalTier == OriginalResinTier.Default ? ResinUsage.Counts.Original : 0);
         set => _legacyOriginal = value;
     }
-    // 使用原粹树脂(20)刷取副本次数
-    /// <summary>JS 兼容的 20 点档位次数，已赋值时读取暂存值，否则按当前档位投影原粹目标。</summary>
+    // Use Original Resin (20) to obtain dungeons
+    /// <summary>JS compatible 20-point gear number. When assigned, the temporary value is read. Otherwise, the original target is projected according to the current gear. </summary>
     [JsonIgnore]
     public int OriginalResin20UseCount
     {
@@ -116,8 +116,8 @@ public class AutoDomainParam : BaseTaskParam
         set => _legacyOriginal20 = value;
     }
 
-    // 使用原粹树脂(40)刷取副本次数
-    /// <summary>JS 兼容的 40 点档位次数，已赋值时读取暂存值，否则按当前档位投影原粹目标。</summary>
+    // Use original resin (40) to brush the number of copies
+    /// <summary>JS compatible 40-point gear number. When assigned, the temporary value is read. Otherwise, the original target is projected according to the current gear. </summary>
     [JsonIgnore]
     public int OriginalResin40UseCount
     {
@@ -125,8 +125,8 @@ public class AutoDomainParam : BaseTaskParam
         set => _legacyOriginal40 = value;
     }
 
-    // 使用浓缩树脂刷取副本次数
-    /// <summary>JS 兼容的浓缩次数，直接读写统一设置中该类的领奖次数。</summary>
+    // Use concentrated resin to brush the number of copies
+    /// <summary>JS compatible condensed times, directly read and write the number of prizes received in this category in the unified settings. </summary>
     [JsonIgnore]
     public int CondensedResinUseCount
     {
@@ -134,8 +134,8 @@ public class AutoDomainParam : BaseTaskParam
         set => ResinUsage.Counts.Condensed = value;
     }
 
-    // 使用须臾树脂刷取副本次数
-    /// <summary>JS 兼容的须臾次数，直接读写统一设置中该类的领奖次数。</summary>
+    // Number of copies obtained using Moment Resin
+    /// <summary>JS-compatible number of moments, directly read and write the number of prizes received in this category in the unified settings. </summary>
     [JsonIgnore]
     public int TransientResinUseCount
     {
@@ -143,8 +143,8 @@ public class AutoDomainParam : BaseTaskParam
         set => ResinUsage.Counts.Transient = value;
     }
 
-    // 使用脆弱树脂刷取副本次数
-    /// <summary>JS 兼容的脆弱次数，直接读写统一设置中该类的领奖次数。</summary>
+    // Number of copies obtained using Fragile Resin
+    /// <summary>JS-compatible vulnerable times, directly read and write the number of times of receiving awards in the unified settings. </summary>
     [JsonIgnore]
     public int FragileResinUseCount
     {
@@ -153,48 +153,48 @@ public class AutoDomainParam : BaseTaskParam
     }
 
     /// <summary>
-    /// 是否启用奖励名称识别。默认关闭。
+    /// Whether to enable reward name recognition. Off by default.
     /// </summary>
     public bool RewardRecognitionEnabled { get; set; } = false;
 
     /// <summary>
-    /// 战斗结束后延迟几秒再开始寻找石化古树，单位秒。对应 <see cref="AutoDomainConfig.FightEndDelay"/>。
+    /// After the battle ends, there will be a delay of a few seconds before searching for the petrified ancient tree. The unit is seconds. Corresponds to <see cref="AutoDomainConfig.FightEndDelay"/>.
     /// </summary>
     public double FightEndDelay { get; set; } = 5;
 
     /// <summary>
-    /// 寻找石化古树时是否只使用短距离移动，用于识别速度过慢的计算机。对应 <see cref="AutoDomainConfig.ShortMovement"/>。
+    /// Whether to only use short distance movement when looking for petrified ancient trees, used to identify slow computers. Corresponds to <see cref="AutoDomainConfig.ShortMovement"/>.
     /// </summary>
     public bool ShortMovement { get; set; } = false;
 
     /// <summary>
-    /// 走向钥匙或石化古树时是否只步行不冲刺。对应 <see cref="AutoDomainConfig.WalkToF"/>。
+    /// Whether to walk instead of sprinting when walking towards a key or a petrified ancient tree. Corresponds to <see cref="AutoDomainConfig.WalkToF"/>.
     /// </summary>
     public bool WalkToF { get; set; } = true;
 
     /// <summary>
-    /// 寻找石化古树时左右来回小碎步的次数达到该值即视为已对准。对应 <see cref="AutoDomainConfig.LeftRightMoveTimes"/>。
+    /// When searching for petrified ancient trees, if the number of small steps back and forth reaches this value, it is considered to be aligned. Corresponds to <see cref="AutoDomainConfig.LeftRightMoveTimes"/>.
     /// </summary>
     public int LeftRightMoveTimes { get; set; } = 3;
 
     /// <summary>
-    /// 是否在本次秘境期间启用自动吃药。对应 <see cref="AutoDomainConfig.AutoEat"/>。
+    /// Whether to enable automatic medicine taking during this secret realm. Corresponds to <see cref="AutoDomainConfig.AutoEat"/>.
     /// </summary>
     public bool AutoEat { get; set; } = false;
 
     /// <summary>
-    /// 战斗死亡后复活重试秘境的次数（同时也是秘境流程的最大执行次数）。对应 <see cref="AutoDomainConfig.ReviveRetryCount"/>。
+    /// The number of times to resurrect and retry the secret realm after death in combat (also the maximum number of executions of the secret realm process). Corresponds to <see cref="AutoDomainConfig.ReviveRetryCount"/>.
     /// </summary>
     public int ReviveRetryCount { get; set; } = 3;
 
     /// <summary>
-    /// 材料目标列表。
+    /// Material target list.
     /// </summary>
     public List<TargetItem> TargetItems { get; set; } = [];
 
     /// <summary>
-    /// 使用全局秘境配置创建参数，轮数为无限（9999），战斗策略取全局自动战斗策略。
-    /// 行为与原来的 <c>new AutoDomainParam()</c>（即 <c>AutoDomainParam(0)</c>）一致，供 ClearScript 与任务框架的无参构造使用。
+    /// Use the global secret realm configuration to create parameters, the number of rounds is unlimited (9999), and the combat strategy is the global automatic combat strategy.
+    /// Behavior is consistent with the original <c>new AutoDomainParam()</c> (i.e. <c>AutoDomainParam(0)</c>) for use by ClearScript and task framework no-argument constructors.
     /// </summary>
     public AutoDomainParam() : this(0)
     {
@@ -210,7 +210,7 @@ public class AutoDomainParam : BaseTaskParam
         set => _trainingGuideRunPreference = value is 0 or 1 ? value : 0;
     }
 
-    /// <summary>培养计划刷取偏好的存储字段，只保存 0 或 1。</summary>
+    /// <summary>The storage field of the cultivation plan brushing preference only saves 0 or 1. </summary>
     private int _trainingGuideRunPreference;
 
     /// <summary>Crafting bonus reserve percentage, clamped to 0 through 20.</summary>
@@ -221,19 +221,19 @@ public class AutoDomainParam : BaseTaskParam
             TrainingGuideRunCalculator.MaxCraftingBonusReservePercent);
     }
 
-    /// <summary>合成收益预留百分比的存储字段，范围 0～20。</summary>
+    /// <summary>Storage field of synthetic revenue reserve percentage, range 0~20. </summary>
     private int _trainingGuideCraftingBonusReservePercent;
 
     /// <summary>Use recognized rewards to update the remaining training plan.</summary>
     public bool TrainingGuideRewardRecognitionEnabled { get; set; }
 
-    /// <summary>培养奖励识别失败后是否按当前入口的初始预算继续；关闭时识别失败即结束任务。</summary>
+    /// <summary>Whether to continue according to the initial budget of the current entrance after the recognition of training rewards fails; when it is closed, the task ends if the recognition fails. </summary>
     public bool TrainingGuideRewardFailureBudgetEnabled { get; set; }
 
-    /// <summary>是否保存培养计划的详细诊断记录与截图。</summary>
+    /// <summary>Whether to save detailed diagnostic records and screenshots of the culture plan. </summary>
     public bool TrainingGuideDiagnosticsEnabled { get; set; }
 
-    /// <summary>是否启用低世界等级适配：选择入口时检查解锁状态并自动降低难度。</summary>
+    /// <summary>Whether to enable low world level adaptation: check the unlock status and automatically reduce the difficulty when selecting the entrance. </summary>
     public bool TrainingGuideLowARAdaptationEnabled { get; set; }
 
     /// <summary>Fallback domain after training targets are complete. Empty disables fallback.</summary>
@@ -243,21 +243,21 @@ public class AutoDomainParam : BaseTaskParam
     public string TrainingGuideFallbackSundaySelectedValue { get; set; } = string.Empty;
 
     /// <summary>
-    /// 体力计划盛材移涌期间领取双倍的精通或炼武秘境；空字符串表示跟随培养计划（按提升指南选择秘境）。
-    /// 只在体力计划中生效，普通自动秘境不读取。
+    /// During the transfer of physical strength plan materials, you will receive double the mastery or martial arts secret realm; an empty string means following the training plan (select the secret realm according to the improvement guide).
+    /// It only takes effect in the physical plan and is not read in ordinary automatic secret realms.
     /// </summary>
     public string MaterialOverflowDomainName { get; set; } = string.Empty;
 
     /// <summary>
-    /// 体力计划祝圣移涌期间领取双倍的祝圣秘境；空字符串表示跟随培养计划（提升指南中养成角色推荐圣遗物所在的秘境）。
-    /// 只在体力计划中生效，普通自动秘境不读取。
+    /// During the consecration transfer period of the physical strength plan, you will receive double the consecration secret realm; an empty string means following the training plan (the secret realm where the recommended holy relics are located in the character development guide in the improvement guide).
+    /// It only takes effect in the physical plan and is not read in ordinary automatic secret realms.
     /// </summary>
     public string BlessingOverflowDomainName { get; set; } = string.Empty;
 
     /// <summary>
-    /// 本次运行是否需要识别奖励：常规奖励识别、材料目标或培养计划奖励识别任一需要即识别。
+    /// Whether recognition of rewards is required for this run: regular reward recognition, material target or training plan reward recognition, any one needs to be identified.
     /// </summary>
-    /// <returns>需要识别奖励时返回 true。</returns>
+    /// <returns>Return true when the reward needs to be identified. </returns>
     public bool ShouldRecognizeRewards() => RewardRecognitionEnabled || TargetItems.Count > 0 ||
         (TrainingTargetsJson != null && TrainingGuideRewardRecognitionEnabled) ||
         (DomainName == AutoDomainTask.TrainingGuideOption &&
@@ -275,7 +275,7 @@ public class AutoDomainParam : BaseTaskParam
         SetDefault();
     }
 
-    /// <summary>为 Pulonia 创建不读取全局业务配置的参数，全部配置由运行快照填充。</summary>
+    /// <summary> Create parameters for Pulonia that do not read the global business configuration, and all configurations are filled in by running snapshots. </summary>
     internal AutoDomainParam(string path) : base(null)
     {
         DomainRoundNum = 9999;
@@ -288,8 +288,8 @@ public class AutoDomainParam : BaseTaskParam
         MaxArtifactStar = Config.AutoArtifactSalvageConfig.MaxArtifactStar;
     }
 
-    /// <summary>从指定秘境配置复制参数，树脂设置深拷贝后由参数独立持有。</summary>
-    /// <param name="config">秘境业务配置。</param>
+    /// <summary>Copy parameters from the specified secret realm configuration, and the resin settings are held independently by the parameters after deep copying. </summary>
+    /// <param name="config">Secret Realm business configuration. </param>
     public void SetAutoDomainConfig(AutoDomainConfig config)
     {
         PartyName = config.PartyName;
@@ -298,7 +298,7 @@ public class AutoDomainParam : BaseTaskParam
         AutoArtifactSalvage = config.AutoArtifactSalvage;
         ResinUsage = config.EnsureResinUsage().Clone();
         RewardRecognitionEnabled = config.RewardRecognitionEnabled;
-        // 以下业务设置原来由任务直接读取 AutoDomainConfig，现在随参数传入
+        // The following business settings were originally read directly from AutoDomainConfig by the task, but are now passed in with the parameters.
         FightEndDelay = config.FightEndDelay;
         ShortMovement = config.ShortMovement;
         WalkToF = config.WalkToF;
@@ -309,8 +309,8 @@ public class AutoDomainParam : BaseTaskParam
         CopyTrainingGuideSettings(config);
     }
 
-    /// <summary>从秘境配置复制培养计划相关设置；Pulonia 导入旧配置时也使用此方法。</summary>
-    /// <param name="config">秘境业务配置。</param>
+    /// <summary>Copy the training plan-related settings from the secret realm configuration; Pulonia also uses this method when importing old configurations. </summary>
+    /// <param name="config">Secret Realm business configuration. </param>
     internal void CopyTrainingGuideSettings(AutoDomainConfig config)
     {
         TrainingGuideCalculateRunsEnabled = config.TrainingGuideCalculateRunsEnabled;
@@ -336,7 +336,7 @@ public class AutoDomainParam : BaseTaskParam
         SetDefault();
     }
 
-    /// <summary>将 JS 已赋值的原粹/20/40 次数组合归一化一次，不覆盖其他树脂及使用方式。</summary>
+    /// <summary>Normalize the original/20/40 times combination assigned by JS once, without covering other resins and usage methods. </summary>
     public void ResolveResinUsage()
     {
         if (_legacyOriginal is null && _legacyOriginal20 is null && _legacyOriginal40 is null) return;
@@ -351,9 +351,9 @@ public class AutoDomainParam : BaseTaskParam
     }
 
     /// <summary>  
-    /// 设置战斗策略路径
+    /// Set combat strategy path
     /// </summary>  
-    /// <param name="strategyName">策略名称</param>  
+    /// <param name="strategyName">Policy Name</param>  
     public string SetCombatStrategyPath(string? strategyName = null)
     {
         if (string.IsNullOrEmpty(strategyName))
@@ -364,11 +364,11 @@ public class AutoDomainParam : BaseTaskParam
         return CombatStrategyResolver.Parse(strategyName).Path;
     }
 
-    /// <summary>JS 兼容入口；树脂使用顺序固定，传入的优先级不再生效。</summary>
-    /// <param name="priorities">旧脚本传入的优先级。</param>
-    [Obsolete("树脂使用顺序固定，此方法不再生效")]
+    /// <summary>JS compatible entrance; the order of resin usage is fixed, and the incoming priority will no longer take effect. </summary>
+    /// <param name="priorities">The priority passed in by the old script. </param>
+    [Obsolete("The order of resin usage is fixed, this method no longer takes effect")]
     public void SetResinPriorityList(params string[] priorities)
     {
-        // 保留旧方法供社区脚本调用。
+        // Keep old methods for community script calls.
     }
 }

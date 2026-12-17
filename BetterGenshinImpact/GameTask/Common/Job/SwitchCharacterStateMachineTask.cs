@@ -24,39 +24,39 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.Common.Job;
 
 /// <summary>
-/// 切换队伍角色任务的状态机状态。
+/// Switch the state machine state of the team role task.
 /// </summary>
 public enum SwitchCharacterState
 {
-    Unknown, //未识别到可处理的界面
-    MainUi, //主界面
-    PartyConfigUnavailablePrompt, //当前状态不可进行队伍配置的提示界面
-    PartyConfigPage, //队伍配置界面
-    FilterPanel, //角色筛选面板
-    SelectElementFilter, //选择元素筛选项
-    SelectWeaponFilter, //选择武器筛选项
-    ConfirmFilterPanel, //确认筛选面板
-    BuildSwitchPlan, //构建本次切换计划
-    PrepareNextRole, //准备下一个目标角色
-    OpenFilterPanel, //打开筛选面板
-    FindAndClickAvatar, //查找并点击目标头像
-    ReturnMainUi, //返回主界面
-    Completed //任务已完成
+    Unknown, //No processable interface identified
+    MainUi, //Main interface
+    PartyConfigUnavailablePrompt, //Prompt interface indicating that team configuration cannot be performed in the current status
+    PartyConfigPage, //Team configuration interface
+    FilterPanel, //Role filter panel
+    SelectElementFilter, //Select element filters
+    SelectWeaponFilter, //Select weapon filter
+    ConfirmFilterPanel, //Confirm filter panel
+    BuildSwitchPlan, //Construct this switching plan
+    PrepareNextRole, //Prepare for your next target role
+    OpenFilterPanel, //Open filter panel
+    FindAndClickAvatar, //Find and click the target avatar
+    ReturnMainUi, //Return to main interface
+    Completed //Task completed
 }
 
 /// <summary>
-/// 按指定槽位重组当前队伍角色的状态机版本。
+/// Reorganize the state machine version of the current team character according to the specified slot.
 /// </summary>
 /// <remarks>
-/// 状态机负责界面流转和队伍业务步骤，任务入口仅初始化上下文并等待最终状态。
+/// The state machine is responsible for interface flow and team business steps. The task entry only initializes the context and waits for the final state.
 /// </remarks>
 public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCharacterState, BvPage>
 {
     private const double MatchThreshold = 0.7;
-    private const string TravelerAliasName = "旅行者";
-    private const string PlayerBoyName = "空";
-    private const string PlayerGirlName = "荧";
-    private const string SwordWeaponType = "单手剑";
+    private const string TravelerAliasName = "traveler";
+    private const string PlayerBoyName = "null";
+    private const string PlayerGirlName = "fluorescent";
+    private const string SwordWeaponType = "one handed sword";
     private const int EmptyCardDetectionRetryCount = 3;
     private const int MaxRoleSwitchAttempts = 3;
     private const int RemoveConfirmationTimeoutMilliseconds = 3000;
@@ -68,22 +68,22 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     private readonly ILogger<SwitchCharacterStateMachineTask> _logger = App.GetLogger<SwitchCharacterStateMachineTask>();
 
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根
+    /// Configure root
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 返回主界面子任务
+    /// Return to main interface subtask
     /// </summary>
     private readonly ReturnMainUiTask _returnMainUiTask;
 
     /// <summary>
-    /// 构造时的素材缩放比例快照
+    /// Snapshot of asset scaling during construction
     /// </summary>
     private readonly double _assetScale;
 
@@ -112,7 +112,7 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     private string? _pendingFilterWeaponType;
 
     /// <summary>
-    /// 状态机日志对象。
+    /// State machine log object.
     /// </summary>
     protected override ILogger Logger => _logger;
 
@@ -126,15 +126,15 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
         bool UseFriendshipSort)
     {
         /// <summary>
-        /// 用于读取角色配置的首选实际角色名。
+        /// The preferred actual role name for reading role configuration.
         /// </summary>
         public string PrimaryCandidateName => CandidateNames[0];
 
         /// <summary>
-        /// 判断识别到的角色名是否满足当前目标。
+        /// Determine whether the recognized character name meets the current goal.
         /// </summary>
-        /// <param name="characterName">识别到的角色名。</param>
-        /// <returns>角色名属于当前目标候选时返回 true。</returns>
+        /// <param name="characterName">The recognized character name. </param>
+        /// <returns>Returns true when the character name belongs to the current target candidate. </returns>
         public bool Matches(string? characterName)
         {
             return characterName != null && CandidateNames.Contains(characterName, StringComparer.Ordinal);
@@ -144,13 +144,13 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     private sealed record TeamSlotSnapshot(int Slot, string? Name);
 
     private AvatarGridIconRecognizer Recognizer =>
-        _recognizer ?? throw new InvalidOperationException("切换角色：头像识别器未初始化");
+        _recognizer ?? throw new InvalidOperationException("Switch character: avatar recognizer not initialized");
 
     /// <summary>
-    /// 初始化状态机版本的角色切换任务。
+    /// Initialize the state machine version of the role switching task.
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
+    /// <param name="config">Configure root </param>
     public SwitchCharacterStateMachineTask(GameRuntime runtime, AllConfig config) : base(runtime)
     {
         _runtime = runtime;
@@ -218,21 +218,21 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 按槽位切换当前队伍角色。
+    /// Switch current team roles by slot.
     /// </summary>
-    /// <param name="slot1">1 号槽位角色名。</param>
-    /// <param name="slot2">2 号槽位角色名。</param>
-    /// <param name="slot3">3 号槽位角色名。</param>
-    /// <param name="slot4">4 号槽位角色名。</param>
-    /// <param name="usePhysicalSlots">是否将 slot1-slot4 解释为队伍物理槽位；false 时按当前玩家可控角色顺序解释。</param>
-    /// <param name="ct">取消令牌。</param>
-    /// <returns>完成保存并返回主界面返回 true；参数无效、目标角色未找到或流程失败返回 false。</returns>
+    /// <param name="slot1">1 slot character name. </param>
+    /// The name of the character in slot <param name="slot2">2. </param>
+    /// The name of the character in slot <param name="slot3">3. </param>
+    /// The name of the character in slot <param name="slot4">4. </param>
+    /// <param name="usePhysicalSlots"> Whether to interpret slot1-slot4 as the team’s physical slots; if false, interpret them in the order of the characters controllable by the current player. </param>
+    /// <param name="ct">Cancel token. </param>
+    /// <returns>Complete saving and returning to the main interface returns true; parameters are invalid, the target role is not found or the process fails and returns false. </returns>
     /// <remarks>
-    /// usePhysicalSlots 为 true 时，slot1-slot4 表示队伍中的物理槽位；
-    /// 为 false 时，slot1-slot4 表示当前玩家的第 1-4 个可控角色。空字符串或空白字符串表示跳过对应槽位。
-    /// 2 人联机时 1P 可操作 1、2 号槽位，2P 可操作 3、4 号槽位；
-    /// 3 人联机时 1P 可操作 1、2 号槽位，2P 可操作 3 号槽位，3P 可操作 4 号槽位；
-    /// 4 人联机时各玩家可操作与玩家编号相同的槽位。当前玩家不可操作的槽位参数会被忽略。
+    /// When usePhysicalSlots is true, slot1-slot4 represent the physical slots in the team;
+    /// When false, slot1-slot4 represents the 1-4 controllable characters of the current player. An empty string or blank string means skipping the corresponding slot.
+    /// When 2 people are online, 1P can operate slots 1 and 2, and 2P can operate slots 3 and 4;
+    /// When 3 people are online, 1P can operate slots 1 and 2, 2P can operate slot 3, and 3P can operate slot 4;
+    /// When 4 people are online, each player can operate the slot with the same player number. Slot parameters that are inoperable by the current player will be ignored.
     /// </remarks>
     public async Task<bool> Start(
         string slot1,
@@ -249,7 +249,7 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
         var roles = ParseRoles(slots);
         if (roles.Count == 0 || HasConflictingRoleTargets(roles))
         {
-            throw new PartySetupFailedException("切换角色：未指定角色或同一实际角色被指定到多个槽位");
+            throw new PartySetupFailedException("Switch roles: No role assigned or the same actual role is assigned to multiple slots");
         }
 
         ResetWorkflow(roles, usePhysicalSlots);
@@ -268,10 +268,10 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 重置本次运行的工作流上下文。
+    /// Reset the workflow context for this run.
     /// </summary>
-    /// <param name="roles">解析后的目标角色。</param>
-    /// <param name="usePhysicalSlots">是否使用队伍物理槽位解释目标。</param>
+    /// <param name="roles">The parsed target character. </param>
+    /// <param name="usePhysicalSlots">Whether to use the team’s physical slot to interpret the target. </param>
     private void ResetWorkflow(IReadOnlyList<TargetRole> roles, bool usePhysicalSlots)
     {
         _workflowState = SwitchCharacterState.BuildSwitchPlan;
@@ -299,9 +299,9 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 设置当前待处理角色，并初始化筛选条件。
+    /// Set the current role to be processed and initialize the filtering conditions.
     /// </summary>
-    /// <param name="role">待处理角色。</param>
+    /// <param name="role">Pending roles. </param>
     private void SetCurrentRole(TargetRole role)
     {
         _currentRole = role;
@@ -309,27 +309,27 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 设置当前角色所需的筛选条件。
+    /// Set the required filters for the current role.
     /// </summary>
-    /// <param name="role">待处理角色。</param>
+    /// <param name="role">Pending roles. </param>
     private void SetCurrentRoleFilter(TargetRole role)
     {
         _pendingFilterElementType = role.SkipElementFilter ? null : Recognizer.GetElementType(role.PrimaryCandidateName);
         _pendingFilterWeaponType = role.ForcedWeaponType ?? Recognizer.GetWeaponType(role.PrimaryCandidateName);
-        _logger.LogDebug("切换角色：{Slot}. {Name}，武器：{Weapon}，元素筛选：{ElementFilter}",
+        _logger.LogDebug("Switch character: {Slot}. {Name}, Weapon: {Weapon}, Element filter: {ElementFilter}",
             role.Slot,
             role.Name,
             _pendingFilterWeaponType,
-            _pendingFilterElementType ?? "跳过");
+            _pendingFilterElementType ?? "jump over");
     }
 
     #region 状态检测器
 
     /// <summary>
-    /// 检测构建切换计划状态。
+    /// Detect build switch plan status.
     /// </summary>
-    /// <param name="capture">当前截图。</param>
-    /// <returns>队伍配置页中等待构建计划时返回 true。</returns>
+    /// <param name="capture">Current screenshot. </param>
+    /// <returns>Return true when waiting to build the plan in the team configuration page. </returns>
     [StateDetector(SwitchCharacterState.BuildSwitchPlan, Order = 11)]
     private bool DetectBuildSwitchPlan(ImageRegion capture)
     {
@@ -337,10 +337,10 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 检测准备目标角色状态。
+    /// Detect preparation target character status.
     /// </summary>
-    /// <param name="capture">当前截图。</param>
-    /// <returns>队伍配置页中等待准备目标角色时返回 true。</returns>
+    /// <param name="capture">Current screenshot. </param>
+    /// <returns>Return true when waiting to prepare the target character in the team configuration page. </returns>
     [StateDetector(SwitchCharacterState.PrepareNextRole, Order = 13)]
     private bool DetectPrepareNextRole(ImageRegion capture)
     {
@@ -348,10 +348,10 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 检测打开筛选面板状态。
+    /// Detects the status of the open filter panel.
     /// </summary>
-    /// <param name="capture">当前截图。</param>
-    /// <returns>角色列表中等待打开筛选面板时返回 true。</returns>
+    /// <param name="capture">Current screenshot. </param>
+    /// <returns> Returns true when waiting to open the filter panel in the role list. </returns>
     [StateDetector(SwitchCharacterState.OpenFilterPanel, Order = 14)]
     private bool DetectOpenFilterPanel(ImageRegion capture)
     {
@@ -359,10 +359,10 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 检测头像查找状态。
+    /// Check the avatar search status.
     /// </summary>
-    /// <param name="capture">当前截图。</param>
-    /// <returns>角色列表中等待查找头像时返回 true。</returns>
+    /// <param name="capture">Current screenshot. </param>
+    /// <returns> Returns true when waiting to find the avatar in the character list. </returns>
     [StateDetector(SwitchCharacterState.FindAndClickAvatar, Order = 15)]
     private bool DetectFindAndClickAvatar(ImageRegion capture)
     {
@@ -372,10 +372,10 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 检测返回主界面状态。
+    /// Detection returns to the main interface state.
     /// </summary>
-    /// <param name="capture">当前截图。</param>
-    /// <returns>当前工作流需要返回主界面时返回 true。</returns>
+    /// <param name="capture">Current screenshot. </param>
+    /// <returns>Return true when the current workflow needs to return to the main interface. </returns>
     [StateDetector(SwitchCharacterState.ReturnMainUi, Order = 21)]
     private bool DetectReturnMainUi(ImageRegion capture)
     {
@@ -384,10 +384,10 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 检测元素筛选项选择状态。
+    /// Detect element filter item selection status.
     /// </summary>
-    /// <param name="capture">当前截图。</param>
-    /// <returns>筛选面板中等待选择元素筛选项时返回 true。</returns>
+    /// <param name="capture">Current screenshot. </param>
+    /// <returns> Returns true when waiting for element filter items to be selected in the filter panel. </returns>
     [StateDetector(SwitchCharacterState.SelectElementFilter, Order = 22)]
     private bool DetectSelectElementFilter(ImageRegion capture)
     {
@@ -395,10 +395,10 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 检测武器筛选项选择状态。
+    /// Check the weapon filter selection status.
     /// </summary>
-    /// <param name="capture">当前截图。</param>
-    /// <returns>筛选面板中等待选择武器筛选项时返回 true。</returns>
+    /// <param name="capture">Current screenshot. </param>
+    /// <returns>Return true when waiting to select a weapon filter item in the filter panel. </returns>
     [StateDetector(SwitchCharacterState.SelectWeaponFilter, Order = 23)]
     private bool DetectSelectWeaponFilter(ImageRegion capture)
     {
@@ -406,10 +406,10 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 检测确认筛选面板状态。
+    /// Check the confirmation filter panel status.
     /// </summary>
-    /// <param name="capture">当前截图。</param>
-    /// <returns>武器筛选标签已出现、正在确认筛选面板或确认后面板尚未关闭时返回 true。</returns>
+    /// <param name="capture">Current screenshot. </param>
+    /// <returns>Returns true when the weapon filter label has appeared, the filter panel is being confirmed, or the panel has not been closed after confirmation. </returns>
     [StateDetector(SwitchCharacterState.ConfirmFilterPanel, Order = 24)]
     private bool DetectConfirmFilterPanel(ImageRegion capture)
     {
@@ -420,10 +420,10 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 检测筛选面板。
+    /// Detect filter panel.
     /// </summary>
-    /// <param name="capture">当前截图。</param>
-    /// <returns>识别到确认筛选按钮返回 true。</returns>
+    /// <param name="capture">Current screenshot. </param>
+    /// <returns>The confirmation filter button is recognized and returns true. </returns>
     [StateDetector(SwitchCharacterState.FilterPanel, Order = 30)]
     private bool DetectFilterPanel(ImageRegion capture)
     {
@@ -431,21 +431,21 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 检测不可进行队伍配置提示。
+    /// It is detected that the team configuration prompt cannot be performed.
     /// </summary>
-    /// <param name="capture">当前截图。</param>
-    /// <returns>识别到提示文字返回 true。</returns>
+    /// <param name="capture">Current screenshot. </param>
+    /// <returns>Return true if the prompt text is recognized. </returns>
     [StateDetector(SwitchCharacterState.PartyConfigUnavailablePrompt, Order = 50)]
     private bool DetectPartyConfigUnavailablePrompt(ImageRegion capture)
     {
-        return ContainsText(capture, "当前状态不可进行队伍配置", Rect1080(806, 198, 314, 37));
+        return ContainsText(capture, "Team configuration is not possible in the current state", Rect1080(806, 198, 314, 37));
     }
 
     /// <summary>
-    /// 检测队伍配置界面。
+    /// Detection team configuration interface.
     /// </summary>
-    /// <param name="capture">当前截图。</param>
-    /// <returns>识别到队伍配置标题返回 true。</returns>
+    /// <param name="capture">Current screenshot. </param>
+    /// <returns>Return true when the team configuration title is recognized. </returns>
     [StateDetector(SwitchCharacterState.PartyConfigPage, Order = 60)]
     private bool DetectPartyConfigPage(ImageRegion capture)
     {
@@ -453,10 +453,10 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 检测任务完成状态。
+    /// Check task completion status.
     /// </summary>
-    /// <param name="capture">当前截图。</param>
-    /// <returns>工作流已完成且处于主界面时返回 true。</returns>
+    /// <param name="capture">Current screenshot. </param>
+    /// <returns>Returns true when the workflow has been completed and is in the main interface. </returns>
     [StateDetector(SwitchCharacterState.Completed, Order = 80)]
     private bool DetectCompleted(ImageRegion capture)
     {
@@ -464,10 +464,10 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 检测主界面。
+    /// Check the main interface.
     /// </summary>
-    /// <param name="capture">当前截图。</param>
-    /// <returns>处于主界面返回 true。</returns>
+    /// <param name="capture">Current screenshot. </param>
+    /// <returns> Returns true in the main interface. </returns>
     [StateDetector(SwitchCharacterState.MainUi, Order = 90)]
     private bool DetectMainUi(ImageRegion capture)
     {
@@ -475,33 +475,33 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 判断截图是否为角色列表。
+    /// Determine whether the screenshot is a character list.
     /// </summary>
-    /// <param name="capture">当前截图。</param>
-    /// <returns>识别到元素共鸣文字返回 true。</returns>
+    /// <param name="capture">Current screenshot. </param>
+    /// <returns>Return true when the element resonance text is recognized. </returns>
     private bool IsCharacterList(ImageRegion capture)
     {
-        return ContainsText(capture, "元素共鸣", Rect1080(1655, 32, 106, 30));
+        return ContainsText(capture, "Elemental resonance", Rect1080(1655, 32, 106, 30));
     }
 
     /// <summary>
-    /// 判断截图是否为筛选面板。
+    /// Determine whether the screenshot is a filter panel.
     /// </summary>
-    /// <param name="capture">当前截图。</param>
-    /// <returns>识别到确认筛选按钮返回 true。</returns>
+    /// <param name="capture">Current screenshot. </param>
+    /// <returns>The confirmation filter button is recognized and returns true. </returns>
     private bool IsFilterPanel(ImageRegion capture)
     {
-        return ContainsText(capture, "确认筛选", Rect1080(360, 999, 128, 40));
+        return ContainsText(capture, "Confirm filter", Rect1080(360, 999, 128, 40));
     }
 
     /// <summary>
-    /// 判断截图是否为队伍配置界面。
+    /// Determine whether the screenshot is the team configuration interface.
     /// </summary>
-    /// <param name="capture">当前截图。</param>
-    /// <returns>识别到队伍配置标题返回 true。</returns>
+    /// <param name="capture">Current screenshot. </param>
+    /// <returns>Return true when the team configuration title is recognized. </returns>
     private bool IsPartyConfigPage(ImageRegion capture)
     {
-        return ContainsText(capture, "队伍配置", Rect1080(119, 30, 108, 37));
+        return ContainsText(capture, "Team configuration", Rect1080(119, 30, 108, 37));
     }
 
     #endregion
@@ -509,23 +509,23 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     #region 状态处理器
 
     /// <summary>
-    /// 处理未识别界面。
+    /// Handling unrecognized interfaces.
     /// </summary>
-    /// <param name="page">页面操作对象。</param>
-    /// <returns>返回主界面后等待状态检测。</returns>
+    /// <param name="page">Page operation object. </param>
+    /// <returns> Return to the main interface and wait for status detection. </returns>
     [StateHandler(SwitchCharacterState.Unknown, RetryTimes = 3, RetryInterval = 500, TransitionTimeout = 6000)]
     private async Task<StateHandlerResult> HandleUnknownState(BvPage page)
     {
-        _logger.LogWarning("切换角色：当前界面未识别，尝试返回主界面");
+        _logger.LogWarning("Switch roles: The current interface is not recognized, try to return to the main interface");
         await _returnMainUiTask.Start(_ct);
         return StateHandlerResult.Success;
     }
 
     /// <summary>
-    /// 处理主界面。
+    /// Handle the main interface.
     /// </summary>
-    /// <param name="page">页面操作对象。</param>
-    /// <returns>触发打开队伍配置后返回 Success。</returns>
+    /// <param name="page">Page operation object. </param>
+    /// <returns>Triggers opening of team configuration and returns Success. </returns>
     [StateHandler(SwitchCharacterState.MainUi, RetryTimeout = 15000, RetryInterval = 500, TransitionTimeout = 7000)]
     private async Task<StateHandlerResult> HandleMainUi(BvPage page)
     {
@@ -534,23 +534,23 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 处理不可进行队伍配置提示。
+    /// Handle the prompt that team configuration cannot be performed.
     /// </summary>
-    /// <param name="page">页面操作对象。</param>
-    /// <returns>传送到七天神像后返回 Success。</returns>
+    /// <param name="page">Page operation object. </param>
+    /// <returns>Return Success after teleporting to the Seven Heavens Statue. </returns>
     [StateHandler(SwitchCharacterState.PartyConfigUnavailablePrompt, RetryTimes = 2, TransitionTimeout = 30000)]
     private async Task<StateHandlerResult> HandlePartyConfigUnavailablePrompt(BvPage page)
     {
-        _logger.LogWarning("切换角色：当前状态不可进行队伍配置，传送到七天神像后重试");
+        _logger.LogWarning("Switch roles: Team configuration is not possible in the current state. Try again after teleporting to the Seven Heavens Statue.");
         await Pluggable.Get<ITpTaskFactory>().Create(_runtime, _config, _ct).TpToStatueOfTheSeven();
         return StateHandlerResult.Success;
     }
 
     /// <summary>
-    /// 处理队伍配置界面。
+    /// Handle team configuration interface.
     /// </summary>
-    /// <param name="page">页面操作对象。</param>
-    /// <returns>识别到队伍配置界面后直接返回 Success，由后续状态构建切换计划。</returns>
+    /// <param name="page">Page operation object. </param>
+    /// <returns>Return to Success directly after recognizing the team configuration interface, and build a switching plan from the subsequent status. </returns>
     [StateHandler(SwitchCharacterState.PartyConfigPage, RetryTimeout = 10000, RetryInterval = 500, TransitionTimeout = 6000)]
     private Task<StateHandlerResult> HandlePartyConfigPage(BvPage page)
     {
@@ -558,16 +558,16 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 构建本次切换计划。
+    /// Construct a plan for this switchover.
     /// </summary>
-    /// <param name="page">页面操作对象。</param>
-    /// <returns>计划构建完成返回 Success。</returns>
+    /// <param name="page">Page operation object. </param>
+    /// <returns>The plan construction is completed and returns Success. </returns>
     [StateHandler(SwitchCharacterState.BuildSwitchPlan, RetryTimeout = 12000, RetryInterval = 300, TransitionTimeout = 3000)]
     private async Task<StateHandlerResult> HandleBuildSwitchPlan(BvPage page)
     {
         if (_playerIndex == 0)
         {
-            _logger.LogInformation("切换角色：尚未识别联机人数与玩家编号，先返回主界面完成识别");
+            _logger.LogInformation("Switching roles: The number of people online and player numbers have not yet been identified. Return to the main interface to complete the identification first.");
             await _returnMainUiTask.Start(_ct);
             await DetectPlayerIndexAndOpenPartyConfig(_ct);
             return StateHandlerResult.Wait;
@@ -577,7 +577,7 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
         AdjustTargetsToOperableSlots();
         if (_targetRoles.Count == 0)
         {
-            _logger.LogInformation("切换角色：传入目标中没有当前账号可操作的联机槽位，结束任务");
+            _logger.LogInformation("Switch roles: There is no online slot in the incoming target that the current account can operate, and the mission ends.");
             _workflowState = SwitchCharacterState.ReturnMainUi;
             return StateHandlerResult.Success;
         }
@@ -590,13 +590,13 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
         var rolesToSelect = GetRolesToSelect(_targetRoles, _currentTeamSlots);
         if (rolesToSelect.Count == 0)
         {
-            _logger.LogInformation("切换角色：目标角色已在指定槽位");
+            _logger.LogInformation("Switch characters: The target character is already in the specified slot");
             _clearCombatScenesAfterReturn = false;
             _workflowState = SwitchCharacterState.ReturnMainUi;
             return StateHandlerResult.Success;
         }
 
-        _logger.LogInformation("切换角色：选择计划 {Plan}",
+        _logger.LogInformation("Switch roles: Select plan {Plan}",
             string.Join(",", rolesToSelect.Select(role => $"{role.Slot}.{role.Name}")));
 
         _workflowState = SwitchCharacterState.PrepareNextRole;
@@ -604,10 +604,10 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 准备下一个目标角色。
+    /// Prepare for your next target role.
     /// </summary>
-    /// <param name="page">页面操作对象。</param>
-    /// <returns>存在未完成目标时进入换下或筛选流程；全部完成时返回主界面。</returns>
+    /// <param name="page">Page operation object. </param>
+    /// <returns>Enter the replacement or screening process when there are unfinished goals; return to the main interface when all are completed. </returns>
     [StateHandler(SwitchCharacterState.PrepareNextRole, RetryTimeout = 12000, RetryInterval = 300, TransitionTimeout = 3000)]
     private async Task<StateHandlerResult> HandlePrepareNextRole(BvPage page)
     {
@@ -617,7 +617,7 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
             _teamSnapshotDirty = false;
             if (_needsFinalVerification)
             {
-                _logger.LogInformation("切换角色：已完成最终队伍识别，按实际队伍继续验证目标槽位");
+                _logger.LogInformation("Switching roles: The final team identification has been completed. Continue to verify the target slot according to the actual team.");
                 _needsFinalVerification = false;
             }
         }
@@ -627,7 +627,7 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
             var firstMismatchSlot = FindFirstMismatchSlot(_targetRoles, _currentTeamSlots);
             if (firstMismatchSlot == null)
             {
-                throw new PartySetupFailedException("切换角色：换下错位角色后无法确定需要补回的槽位");
+                throw new PartySetupFailedException("Switching characters: After replacing the misplaced character, it is impossible to determine the slot that needs to be filled.");
             }
 
             StartSuffixRebuild(firstMismatchSlot.Value);
@@ -641,9 +641,9 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
             {
                 ClickFixedTeamSlot(rebuildStartSlot);
                 await _runtime.Delay(500, _ct);
-                if (!TryClickText(page, "换下", Rect1080(382, 994, 87, 51)))
+                if (!TryClickText(page, "Substitute", Rect1080(382, 994, 87, 51)))
                 {
-                    throw new PartySetupFailedException($"切换角色：未找到 {rebuildStartSlot} 号位的换下按钮");
+                    throw new PartySetupFailedException($"Switch roles: No substitution button found for position {rebuildStartSlot}");
                 }
 
                 await WaitForRoleRemoved(rebuildStartSlot, _ct);
@@ -660,7 +660,7 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
                 if (_roleSwitchAttempts.GetValueOrDefault(refillRole.Slot) >= MaxRoleSwitchAttempts)
                 {
                     throw new PartySetupFailedException(
-                        $"切换角色：{refillRole.Slot} 号位连续 {MaxRoleSwitchAttempts} 次未能补回 {refillRole.Name}");
+                        $"Switch roles: Position {refillRole.Slot} failed to make up for {MaxRoleSwitchAttempts} times in a row {refillRole.Name}");
                 }
 
                 SetCurrentRole(refillRole);
@@ -689,7 +689,7 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
                 if (_roleSwitchAttempts.GetValueOrDefault(nextRole.Slot) >= MaxRoleSwitchAttempts)
                 {
                     throw new PartySetupFailedException(
-                        $"切换角色：{nextRole.Slot} 号位连续 {MaxRoleSwitchAttempts} 次未能切换为 {nextRole.Name}");
+                        $"Switching roles: Position {nextRole.Slot} failed to switch to {nextRole.Name} for {MaxRoleSwitchAttempts} times in a row");
                 }
 
                 SetCurrentRole(nextRole);
@@ -700,7 +700,7 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
         {
             if (_needsFinalVerification)
             {
-                _logger.LogDebug("切换角色：所有目标已提交，开始统一识别并验证实际队伍");
+                _logger.LogDebug("Switch roles: All goals have been submitted, and unified identification and verification of the actual team has begun.");
                 _teamSnapshotDirty = true;
                 return StateHandlerResult.Wait;
             }
@@ -714,7 +714,7 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
         {
             if (_currentTeamSlots.Count == 1)
             {
-                _logger.LogInformation("切换角色：队伍仅剩一个角色，保留该角色并从 1 号位开始通过更换重建队伍");
+                _logger.LogInformation("Switch roles: There is only one character left in the team, keep that role and rebuild the team by replacing it starting from position 1");
                 StartSuffixRebuild(1);
                 _currentRole = null;
                 return StateHandlerResult.Wait;
@@ -722,9 +722,9 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
 
             ClickFixedTeamSlot(misplaced.Slot);
             await _runtime.Delay(500, _ct);
-            if (!TryClickText(page, "换下", Rect1080(382, 994, 87, 51)))
+            if (!TryClickText(page, "Substitute", Rect1080(382, 994, 87, 51)))
             {
-                throw new PartySetupFailedException($"切换角色：未找到 {misplaced.Slot} 号位的换下按钮");
+                throw new PartySetupFailedException($"Switch roles: No substitution button found for position {misplaced.Slot}");
             }
 
             await WaitForRoleRemoved(misplaced.Slot, _ct);
@@ -742,10 +742,10 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 打开筛选面板。
+    /// Open the filter panel.
     /// </summary>
-    /// <param name="page">页面操作对象。</param>
-    /// <returns>点击筛选入口后返回 Success。</returns>
+    /// <param name="page">Page operation object. </param>
+    /// <returns>Click the filter entry and return Success. </returns>
     [StateHandler(SwitchCharacterState.OpenFilterPanel, RetryTimeout = 9000, RetryInterval = 300, TransitionTimeout = 4000)]
     private Task<StateHandlerResult> HandleOpenFilterPanel(BvPage page)
     {
@@ -754,16 +754,16 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 处理筛选面板。
+    /// Working with filter panels.
     /// </summary>
-    /// <param name="page">页面操作对象。</param>
-    /// <returns>根据当前角色筛选需求进入元素或武器筛选状态。</returns>
+    /// <param name="page">Page operation object. </param>
+    /// <returns>Enter the element or weapon screening state according to the current character screening requirements. </returns>
     [StateHandler(SwitchCharacterState.FilterPanel, RetryTimeout = 12000, RetryInterval = 300, TransitionTimeout = 6000)]
     private Task<StateHandlerResult> HandleFilterPanel(BvPage page)
     {
         if (string.IsNullOrWhiteSpace(_pendingFilterWeaponType))
         {
-            throw new PartySetupFailedException("切换角色：筛选面板缺少武器筛选项");
+            throw new PartySetupFailedException("Switching characters: The filter panel is missing weapon filter items");
         }
 
         _workflowState = string.IsNullOrWhiteSpace(_pendingFilterElementType)
@@ -773,10 +773,10 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 选择元素筛选项。
+    /// Select element filters.
     /// </summary>
-    /// <param name="page">页面操作对象。</param>
-    /// <returns>点击元素选项后进入武器筛选；找不到选项时返回 Retry。</returns>
+    /// <param name="page">Page operation object. </param>
+    /// <returns>Click the element option to enter the weapon filter; return to Retry when the option cannot be found. </returns>
     [StateHandler(SwitchCharacterState.SelectElementFilter, RetryTimeout = 12000, RetryInterval = 300, TransitionTimeout = 3000)]
     private Task<StateHandlerResult> HandleSelectElementFilter(BvPage page)
     {
@@ -788,12 +788,12 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
 
         if (!TryClickText(page, _pendingFilterElementType, GetElementFilterOptionsRoi()))
         {
-            // 点击滚动条使筛选界面滚动到最上方，解决用户拖动过筛选界面后，程序识别不到筛选控件的问题
+            // Click the scroll bar to scroll the filtering interface to the top, solving the problem that the program cannot recognize the filtering control after the user drags the filtering interface.
             if (CurrentStateRetryCount == 0)
             { 
                 _runtime.GameRegion1080PPosClick(796, 125);
             }
-            _logger.LogWarning("切换角色：未找到元素筛选项 {Text}", _pendingFilterElementType);
+            _logger.LogWarning("Switch roles: Element filter item not found {Text}", _pendingFilterElementType);
             return Task.FromResult(StateHandlerResult.Retry);
         }
 
@@ -802,27 +802,27 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 选择武器筛选项。
+    /// Select a weapon filter.
     /// </summary>
-    /// <param name="page">页面操作对象。</param>
-    /// <returns>点击武器选项后进入确认筛选；找不到选项时返回 Retry。</returns>
+    /// <param name="page">Page operation object. </param>
+    /// <returns>Click on the weapon option to enter the confirmation filter; return to Retry when the option cannot be found. </returns>
     [StateHandler(SwitchCharacterState.SelectWeaponFilter, RetryTimeout = 12000, RetryInterval = 300, TransitionTimeout = 3000)]
     private Task<StateHandlerResult> HandleSelectWeaponFilter(BvPage page)
     {
         _workflowState = SwitchCharacterState.SelectWeaponFilter;
         if (string.IsNullOrWhiteSpace(_pendingFilterWeaponType))
         {
-            throw new PartySetupFailedException("切换角色：筛选面板缺少武器筛选项");
+            throw new PartySetupFailedException("Switching characters: The filter panel is missing weapon filter items");
         }
 
         if (!TryClickText(page, _pendingFilterWeaponType, GetWeaponFilterOptionsRoi()))
         {
-            // 点击滚动条使筛选界面滚动到最上方，解决用户拖动过筛选界面后，程序识别不到筛选控件的问题
+            // Click the scroll bar to scroll the filtering interface to the top, solving the problem that the program cannot recognize the filtering control after the user drags the filtering interface.
             if (CurrentStateRetryCount == 0)
             { 
                 _runtime.GameRegion1080PPosClick(796, 125);
             }
-            _logger.LogWarning("切换角色：未找到武器筛选项 {Text}", _pendingFilterWeaponType);
+            _logger.LogWarning("Switch character: No weapon filter found {Text}", _pendingFilterWeaponType);
             return Task.FromResult(StateHandlerResult.Retry);
         }
 
@@ -831,17 +831,17 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 确认筛选面板。
+    /// Confirm the filter panel.
     /// </summary>
-    /// <param name="page">页面操作对象。</param>
-    /// <returns>点击确认筛选后返回 Success；找不到按钮时返回 Retry。</returns>
+    /// <param name="page">Page operation object. </param>
+    /// <returns>Click to confirm the filter and return Success; when the button cannot be found, it returns Retry. </returns>
     [StateHandler(SwitchCharacterState.ConfirmFilterPanel, RetryTimeout = 12000, RetryInterval = 300, TransitionTimeout = 6000)]
     private Task<StateHandlerResult> HandleConfirmFilterPanel(BvPage page)
     {
         _workflowState = SwitchCharacterState.ConfirmFilterPanel;
-        if (!TryClickText(page, "确认筛选", Rect1080(360, 999, 128, 40)))
+        if (!TryClickText(page, "Confirm filter", Rect1080(360, 999, 128, 40)))
         {
-            _logger.LogWarning("切换角色：未找到确认筛选按钮");
+            _logger.LogWarning("Switch roles: Confirm filter button not found");
             return Task.FromResult(StateHandlerResult.Retry);
         }
 
@@ -852,16 +852,16 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 查找并点击当前角色头像。
+    /// Find and click on the current character's avatar.
     /// </summary>
-    /// <param name="page">页面操作对象。</param>
-    /// <returns>头像查找并提交完成后进入准备下一个目标角色状态。</returns>
+    /// <param name="page">Page operation object. </param>
+    /// <returns>After the avatar search and submission is completed, it enters the state of preparing for the next target character. </returns>
     [StateHandler(SwitchCharacterState.FindAndClickAvatar, RetryTimeout = 12000, RetryInterval = 300, TransitionTimeout = 3000)]
     private async Task<StateHandlerResult> HandleFindAndClickAvatar(BvPage page)
     {
         if (_currentRole == null)
         {
-            throw new PartySetupFailedException("切换角色：当前角色状态为空");
+            throw new PartySetupFailedException("Switch roles: The current role status is empty");
         }
 
         var avatarFound = false;
@@ -891,12 +891,12 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
 
         if (!avatarFound)
         {
-            throw new PartySetupFailedException($"切换角色：未找到目标角色 {_currentRole.Name}");
+            throw new PartySetupFailedException($"Switch roles: Target role not found {_currentRole.Name}");
         }
 
-        if (!TryClickAnyText(page, ["更换", "加入"], Rect1080(382, 994, 87, 51)))
+        if (!TryClickAnyText(page, ["replace", "join in"], Rect1080(382, 994, 87, 51)))
         {
-            _logger.LogWarning("切换角色：未识别到“更换”或“加入”按钮");
+            _logger.LogWarning("Switch roles: 'Change' or 'Join' buttons not recognized");
             return StateHandlerResult.Retry;
         }
 
@@ -928,7 +928,7 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
 
         _roleSwitchAttempts[_currentRole.Slot] = _roleSwitchAttempts.GetValueOrDefault(_currentRole.Slot) + 1;
         _needsFinalVerification = true;
-        _logger.LogInformation("切换角色：已提交 {Name} 到 {Slot} 号位", _currentRole.Name, _currentRole.Slot);
+        _logger.LogInformation("Switch roles: Submitted {Name} to {Slot}", _currentRole.Name, _currentRole.Slot);
         _clearCombatScenesAfterReturn = true;
         _currentRole = null;
         _isAppendingRole = false;
@@ -937,10 +937,10 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 返回主界面并结束工作流。
+    /// Return to the main interface and end the workflow.
     /// </summary>
-    /// <param name="page">页面操作对象。</param>
-    /// <returns>返回主界面后进入完成状态。</returns>
+    /// <param name="page">Page operation object. </param>
+    /// <returns> Return to the main interface and enter the completion state. </returns>
     [StateHandler(SwitchCharacterState.ReturnMainUi, RetryTimeout = 15000, RetryInterval = 500, TransitionTimeout = 7000)]
     private async Task<StateHandlerResult> HandleReturnMainUi(BvPage page)
     {
@@ -957,10 +957,10 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     #endregion
 
     /// <summary>
-    /// 解析四个槽位参数，跳过空字符串槽位并转换角色名。
+    /// Parses four slot parameters, skips empty string slots and converts character names.
     /// </summary>
-    /// <param name="slots">1-4 号槽位角色名。</param>
-    /// <returns>目标槽位角色列表。</returns>
+    /// <param name="slots">1-4 slot character names. </param>
+    /// <returns>Target slot character list. </returns>
     private static List<TargetRole> ParseRoles(IReadOnlyList<string> slots)
     {
         List<TargetRole> roles = [];
@@ -979,11 +979,11 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 根据输入名称创建目标角色定义。
+    /// Creates a target role definition based on the input name.
     /// </summary>
-    /// <param name="slot">目标槽位。</param>
-    /// <param name="name">输入角色名或别名。</param>
-    /// <returns>目标角色定义。</returns>
+    /// <param name="slot">Target slot. </param>
+    /// <param name="name">Enter the character name or alias. </param>
+    /// <returns>Target role definition. </returns>
     private static TargetRole CreateTargetRole(int slot, string name)
     {
         var standardName = ToConfiguredAvatarName(name);
@@ -1011,7 +1011,7 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
                 true);
         }
 
-        var skipElementFilter = standardName.StartsWith("奇偶", StringComparison.Ordinal);
+        var skipElementFilter = standardName.StartsWith("odd and even", StringComparison.Ordinal);
         return new TargetRole(
             slot,
             standardName,
@@ -1023,10 +1023,10 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 将输入名称转换为配置中的标准名称。
+    /// Convert input names to fully qualified names in the configuration.
     /// </summary>
-    /// <param name="name">角色名或别名。</param>
-    /// <returns>配置中的标准名称。</returns>
+    /// <param name="name">Character name or alias. </param>
+    /// <returns>The standard name in the configuration. </returns>
     private static string ToConfiguredAvatarName(string name)
     {
         if (DefaultAutoFightConfig.CombatAvatarMap.ContainsKey(name))
@@ -1038,10 +1038,10 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 判断目标槽位中是否存在同一实际角色的冲突。
+    /// Determine whether there is a conflict with the same actual character in the target slot.
     /// </summary>
-    /// <param name="roles">目标槽位角色列表。</param>
-    /// <returns>存在冲突返回 true。</returns>
+    /// <param name="roles">Target slot character list. </param>
+    /// <returns> Returns true if there is a conflict. </returns>
     private static bool HasConflictingRoleTargets(IReadOnlyList<TargetRole> roles)
     {
         for (int i = 0; i < roles.Count; i++)
@@ -1059,7 +1059,7 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 将显式目标与当前队伍合并为完整的期望队伍，未指定角色优先保留原物理位置。
+    /// Merges the explicit target with the current team into the complete desired team, with unspecified characters taking priority in retaining their original physical positions.
     /// </summary>
     private static List<TargetRole> BuildDesiredTeamRoles(
         IReadOnlyCollection<TargetRole> requestedRoles,
@@ -1068,7 +1068,7 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
         var desired = new TargetRole?[currentSlots.Count];
         var remaining = currentSlots
             .Select(slot => (slot.Slot, Name: slot.Name
-                ?? throw new PartySetupFailedException($"切换角色：{slot.Slot} 号位角色识别为空")))
+                ?? throw new PartySetupFailedException($"Switch roles: {slot.Slot} role identification is empty")))
             .ToList();
 
         foreach (var role in requestedRoles.OrderBy(role => role.Slot))
@@ -1107,7 +1107,7 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
 
             if (remaining.Count == 0)
             {
-                throw new PartySetupFailedException("切换角色：无法为未指定槽位生成补位角色");
+                throw new PartySetupFailedException("Switching characters: Unable to generate filler characters for unspecified slots");
             }
 
             desired[index] = CreateTargetRole(index + 1, remaining[0].Name);
@@ -1136,17 +1136,17 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
             .Where(role => role.Slot >= startSlot)
             .OrderBy(role => role.Slot));
         _logger.LogInformation(
-            "切换角色：从逻辑槽位 {StartSlot} 重建队伍后缀，依次补回 {Roles}",
+            "Switch roles: Rebuild the team suffix from logical slot {StartSlot}, and then replace it with {Roles}",
             startSlot,
             string.Join(",", _rebuildRoles.Select(role => $"{role.Slot}.{role.Name}")));
     }
 
     /// <summary>
-    /// 获取当前不在目标槽位、需要重新选择的目标角色。
+    /// Get the target character that is currently not in the target slot and needs to be reselected.
     /// </summary>
-    /// <param name="roles">目标槽位角色列表。</param>
-    /// <param name="currentSlots">当前已选角色快照。</param>
-    /// <returns>需要重新选择的目标角色列表。</returns>
+    /// <param name="roles">Target slot character list. </param>
+    /// <param name="currentSlots">Snapshot of the currently selected character. </param>
+    /// <returns>List of target characters that need to be reselected. </returns>
     private static List<TargetRole> GetRolesToSelect(IReadOnlyCollection<TargetRole> roles, IReadOnlyCollection<TeamSlotSnapshot> currentSlots)
     {
         var currentNameBySlot = currentSlots.ToDictionary(slot => slot.Slot, slot => slot.Name);
@@ -1157,9 +1157,9 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 在主界面识别联机身份并打开队伍配置页。
+    /// Identify the online identity on the main interface and open the team configuration page.
     /// </summary>
-    /// <param name="ct">取消令牌。</param>
+    /// <param name="ct">Cancel token. </param>
     private async Task DetectPlayerIndexAndOpenPartyConfig(CancellationToken ct)
     {
         await DetectPlayerIndex(ct);
@@ -1168,15 +1168,15 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 识别联机人数及当前玩家编号。
+    /// Identify the number of people online and the current player number.
     /// </summary>
-    /// <param name="ct">取消令牌。</param>
+    /// <param name="ct">Cancel token. </param>
     private async Task DetectPlayerIndex(CancellationToken ct)
     {
         const int timeoutMilliseconds = 5000;
         const int retryIntervalMilliseconds = 300;
         var deadline = Environment.TickCount64 + timeoutMilliseconds;
-        string lastResult = "无";
+        string lastResult = "none";
 
         do
         {
@@ -1187,7 +1187,7 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
             {
                 _multiGamePlayerCount = 1;
                 _playerIndex = 1;
-                _logger.LogInformation("切换角色：识别到单机图标，按 4 个可控槽位处理");
+                _logger.LogInformation("Switch roles: Recognize the stand-alone icon and process it according to the 4 controllable slots");
                 return;
             }
 
@@ -1201,7 +1201,7 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
             catch (Exception ex)
             {
                 lastResult = ex.Message;
-                _logger.LogDebug(ex, "切换角色：联机人数尚未稳定识别，继续等待");
+                _logger.LogDebug(ex, "Switch roles: The number of people online has not been stably identified, continue to wait.");
                 await _runtime.Delay(retryIntervalMilliseconds, ct);
                 continue;
             }
@@ -1214,11 +1214,11 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
                 if (multiGameStatus.IsInMultiGame)
                 {
                     _playerIndex = 1;
-                    _logger.LogInformation("切换角色：识别到 1 人联机状态，按 4 个可控槽位处理");
+                    _logger.LogInformation("Switch roles: Recognize the online status of 1 person and process it according to 4 controllable slots");
                     return;
                 }
 
-                lastResult = "未命中单机图标，也未识别到联机状态";
+                lastResult = "The stand-alone icon was not hit, and the online status was not recognized.";
                 var singlePlayerRemainingMilliseconds = deadline - Environment.TickCount64;
                 if (singlePlayerRemainingMilliseconds <= 0)
                 {
@@ -1241,17 +1241,17 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
                     .Distinct()
                     .OrderBy(playerIndex => playerIndex)
                     .ToArray();
-                lastResult = matchedPlayers.Length == 0 ? "无" : string.Join(",", matchedPlayers.Select(index => $"{index}P"));
+                lastResult = matchedPlayers.Length == 0 ? "none" : string.Join(",", matchedPlayers.Select(index => $"{index}P"));
 
                 if (matchedPlayers.Length == 1 && matchedPlayers[0] <= _multiGamePlayerCount)
                 {
                     _playerIndex = matchedPlayers[0];
-                    _logger.LogInformation("切换角色：识别到 {PlayerCount} 人联机，当前玩家为 {PlayerIndex}P",
+                    _logger.LogInformation("Switch roles: {PlayerCount} people are recognized online, and the current player is {PlayerIndex}P",
                         _multiGamePlayerCount, _playerIndex);
                     return;
                 }
 
-                _logger.LogDebug("切换角色：top_left 当前命中玩家 {Players}，继续等待唯一结果", lastResult);
+                _logger.LogDebug("Switch roles: top_left currently hits player {Players}, continue to wait for the only result", lastResult);
             }
             finally
             {
@@ -1271,7 +1271,7 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
         } while (Environment.TickCount64 < deadline);
 
         throw new PartySetupFailedException(
-            $"切换角色：等待单机图标、联机状态及 top_left 玩家标记超时（{timeoutMilliseconds / 1000} 秒），最后结果：{lastResult}");
+            $"Switch roles: Waiting for stand-alone icon, online status and top_left player mark timeout ({timeoutMilliseconds / 1000}seconds), final result:{lastResult}");
     }
 
     private void ConfigureOperableSlots()
@@ -1289,7 +1289,7 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
             (4, 3) => [3],
             (4, 4) => [4],
             _ => throw new PartySetupFailedException(
-                $"切换角色：无法为 {_multiGamePlayerCount} 人联机的 {_playerIndex}P 生成可控槽位")
+                $"Switch roles: Unable to generate controllable slots for {_playerIndex}P with {_multiGamePlayerCount} people online")
         };
 
         _maxControlAvatarCount = physicalSlots.Length;
@@ -1297,7 +1297,7 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
             .Select((physical, index) => (Logical: index + 1, Physical: physical))
             .ToDictionary(pair => pair.Logical, pair => pair.Physical);
 
-        _logger.LogInformation("切换角色：{PlayerCount} 人队伍，{PlayerIndex}P 可控物理槽位 {Slots}",
+        _logger.LogInformation("Switch roles: {PlayerCount} team, {PlayerIndex}P controllable physical slot {Slots}",
             _multiGamePlayerCount, _playerIndex, string.Join(",", physicalSlots));
     }
 
@@ -1305,7 +1305,7 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     {
         if (!_logicalToPhysicalSlot.ContainsKey(logicalSlot))
         {
-            throw new PartySetupFailedException($"切换角色：{logicalSlot} 号位超出当前账号可操作角色数 {_maxControlAvatarCount}");
+            throw new PartySetupFailedException($"Switching characters: Number {logicalSlot} exceeds the number of operable characters in the current account {_maxControlAvatarCount}");
         }
     }
 
@@ -1343,11 +1343,11 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
         }
 
         _logger.LogDebug(
-            "切换角色：使用 {MappingMode}，保留 {Targets}，忽略输入槽位 {IgnoredSlots}",
-            _usePhysicalSlots ? "物理槽位映射" : "可控顺序映射",
+            "Switch roles: use {MappingMode}, keep {Targets}, ignore input slot {IgnoredSlots}",
+            _usePhysicalSlots ? "Physical slot mapping" : "Controlled sequential mapping",
             string.Join(",", _targetRoles.Select(role =>
-                $"逻辑{role.Slot}->物理{_logicalToPhysicalSlot[role.Slot]}:{role.Name}")),
-            ignoredSlots.Length == 0 ? "无" : string.Join(",", ignoredSlots));
+                $"logic{role.Slot}->Physics{_logicalToPhysicalSlot[role.Slot]}:{role.Name}")),
+            ignoredSlots.Length == 0 ? "none" : string.Join(",", ignoredSlots));
     }
 
     private void ClickFixedTeamSlot(int logicalSlot)
@@ -1355,12 +1355,12 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
         EnsureSlotIsOperable(logicalSlot);
         var xs = new[] { 470, 800, 1130, 1460 };
         var physicalSlot = _logicalToPhysicalSlot[logicalSlot];
-        _logger.LogDebug("切换角色：点击逻辑槽位 {LogicalSlot} 对应的物理槽位 {PhysicalSlot}", logicalSlot, physicalSlot);
+        _logger.LogDebug("Switch roles: Click on the logical slot {LogicalSlot} and the corresponding physical slot {PhysicalSlot}", logicalSlot, physicalSlot);
         _runtime.GameRegion1080PPosClick(xs[physicalSlot - 1], 550);
     }
 
     /// <summary>
-    /// 等待“换下”按钮连续两次消失，确认游戏已提交换下操作。
+    /// Wait for the "Swap" button to disappear twice in a row to confirm that the game has submitted the swap operation.
     /// </summary>
     private async Task WaitForRoleRemoved(int logicalSlot, CancellationToken ct)
     {
@@ -1371,12 +1371,12 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
             ct.ThrowIfCancellationRequested();
             using var capture = _runtime.CaptureToRectArea();
             if (IsPartyConfigPage(capture) &&
-                !ContainsText(capture, "换下", Rect1080(382, 994, 87, 51)))
+                !ContainsText(capture, "Substitute", Rect1080(382, 994, 87, 51)))
             {
                 consecutiveMissingCount++;
                 if (consecutiveMissingCount >= 2)
                 {
-                    _logger.LogDebug("切换角色：已确认逻辑槽位 {Slot} 的换下操作生效", logicalSlot);
+                    _logger.LogDebug("Switch roles: It is confirmed that the replacement operation of logical slot {Slot} takes effect", logicalSlot);
                     return;
                 }
             }
@@ -1389,7 +1389,7 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
         }
 
         throw new PartySetupFailedException(
-            $"切换角色：点击逻辑槽位 {logicalSlot} 的换下按钮后，未在 {RemoveConfirmationTimeoutMilliseconds / 1000} 秒内确认操作生效");
+            $"Switch roles: click on the logical slot{logicalSlot}After replacing the button, the{RemoveConfirmationTimeoutMilliseconds / 1000}Confirm that the operation takes effect within seconds");
     }
 
     private async Task<List<TeamSlotSnapshot>> RecognizeTeamSlotsFromCharacterList(
@@ -1405,7 +1405,7 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
         }, ct, 10, 300);
         if (!listOpened)
         {
-            throw new PartySetupFailedException("切换角色：点击队伍槽位后未打开角色列表");
+            throw new PartySetupFailedException("Switching characters: The character list does not open after clicking on the team slot");
         }
 
         List<string?> characterNames = [];
@@ -1435,7 +1435,7 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
 
                     if (cards.Count == 0)
                     {
-                        throw new PartySetupFailedException("切换角色：连续 3 次未检测到合法角色卡片");
+                        throw new PartySetupFailedException("Switch characters: No legal character card is detected for 3 consecutive times");
                     }
                 }
 
@@ -1447,7 +1447,7 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
                     using var avatar = gridRegion.SrcMat.SubMat(card.AvatarRect);
                     var candidate = recognizer.Recognize(avatar);
                     _logger.LogDebug(
-                        "切换角色：RECT({X},{Y},{Width},{Height})，角色={CharacterName}，score={Score:0.000}",
+                        "Switch roles: RECT({X},{Y},{Width},{Height}), role={CharacterName}, score={Score:0.000}",
                         card.CardRect.X,
                         card.CardRect.Y,
                         card.CardRect.Width,
@@ -1472,50 +1472,50 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
         }, ct, 10, 300);
         if (!returned)
         {
-            throw new PartySetupFailedException("切换角色：角色列表关闭后未返回队伍配置页");
+            throw new PartySetupFailedException("Switching roles: The team configuration page is not returned after the role list is closed.");
         }
 
         if (characterNames.Count != expectedTeamCount || characterNames.Any(string.IsNullOrEmpty))
         {
             throw new PartySetupFailedException(
-                $"切换角色：角色列表队伍识别不完整，期望 {expectedTeamCount} 个，" +
-                $"末次检测到 {lastDetectedCardCount} 张卡片，成功识别 {characterNames.Count(name => name != null)} 个头像");
+                $"Switching roles: The role list team identification is incomplete, expected {expectedTeamCount}," +
+                $"The last time {lastDetectedCardCount} cards were detected and {characterNames.Count(name => name != null)} avatars were successfully identified.");
         }
 
         var result = characterNames
             .Select((name, index) => new TeamSlotSnapshot(index + 1, name))
             .ToList();
         _logger.LogDebug(
-            "切换角色：当前账号可控角色 {ControlCount} 个，生成 {SnapshotCount} 项队伍快照，映射 {SlotMapping}",
+            "Switch roles: The current account can control {ControlCount} characters, generate {SnapshotCount} team snapshots, and map {SlotMapping}",
             _maxControlAvatarCount,
             result.Count,
             string.Join(",", _logicalToPhysicalSlot
                 .OrderBy(pair => pair.Key)
-                .Select(pair => $"逻辑{pair.Key}->物理{pair.Value}")));
+                .Select(pair => $"Logical{pair.Key}->Physical{pair.Value}")));
 
         return result;
     }
 
     /// <summary>
-    /// 获取筛选面板中的元素选项区域。
+    /// Gets the element options area in the filter panel.
     /// </summary>
-    /// <returns>元素选项区域，不包含底部筛选标签。</returns>
+    /// <returns>The element options area does not include the bottom filter label. </returns>
     private Rect GetElementFilterOptionsRoi()
     {
         return Rect1080(35, 150, 745, 360);
     }
 
     /// <summary>
-    /// 获取筛选面板中的武器选项区域。
+    /// Gets the weapon options area in the filter panel.
     /// </summary>
-    /// <returns>武器选项区域，不包含底部筛选标签。</returns>
+    /// <returns>The weapon options area does not include the bottom filter label. </returns>
     private Rect GetWeaponFilterOptionsRoi()
     {
         return Rect1080(35, 560, 745, 280);
     }
 
     /// <summary>
-    /// 确保特殊角色使用好感度排序。
+    /// Make sure special characters use favorability ranking.
     /// </summary>
     private async Task EnsureFriendshipSort(BvPage page)
     {
@@ -1526,7 +1526,7 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
             SortTypeRoi1080.Height);
         using (var capture = _runtime.CaptureToRectArea())
         {
-            if (ContainsText(capture, "好感", sortTypeRoi))
+            if (ContainsText(capture, "good impression", sortTypeRoi))
             {
                 return;
             }
@@ -1542,22 +1542,22 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
             await page.Flow()
                 .WithDefaultTimeout(2000)
                 .WithDefaultRetryInterval(200)
-                .WaitUntilText("顺序", sortTypeRoi)
+                .WaitUntilText("order", sortTypeRoi)
                 .Click()
-                .WaitUntilText("好感", sortOptionsRoi)
+                .WaitUntilText("good impression", sortOptionsRoi)
                 .Click()
-                .WaitUntilText("好感", sortTypeRoi)
+                .WaitUntilText("good impression", sortTypeRoi)
                 .Run();
         }
         catch (InvalidOperationException ex)
         {
             throw new PartySetupFailedException(
-                $"切换角色：设置好感排序失败，{ex.GetBaseException().Message}");
+                $"Switching roles: Failed to set favorability sorting, {ex.GetBaseException().Message}");
         }
     }
 
     /// <summary>
-    /// 尽力点击排序方向按钮，不校验匹配或点击结果。
+    /// Try your best to click the sort direction button without verifying matches or clicking results.
     /// </summary>
     private void ClickSortDirectionButton()
     {
@@ -1571,12 +1571,12 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 在当前筛选后的角色网格中查找目标角色头像并点击加入队伍。
+    /// Find the target character's avatar in the currently filtered character grid and click to join the team.
     /// </summary>
-    /// <param name="role">目标角色。</param>
-    /// <param name="recognizer">头像模型识别器。</param>
-    /// <param name="ct">取消令牌。</param>
-    /// <returns>找到并点击目标角色返回 true；遍历结束仍未找到返回 false。</returns>
+    /// <param name="role">Target character. </param>
+    /// <param name="recognizer">Avatar model recognizer. </param>
+    /// <param name="ct">Cancel token. </param>
+    /// <returns>Find and click on the target character and return true; return false if the traversal is not found yet. </returns>
     private async Task<bool> FindAndClickAvatar(TargetRole role, AvatarGridIconRecognizer recognizer, CancellationToken ct)
     {
         var gridRoi = Rect1080(
@@ -1601,7 +1601,7 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
                     continue;
                 }
 
-                throw new PartySetupFailedException("切换角色：连续 3 次未检测到合法角色卡片");
+                throw new PartySetupFailedException("Switch characters: No legal character card is detected for 3 consecutive times");
             }
 
             foreach (var card in cards.OrderBy(card => card.CardRect.Y).ThenBy(card => card.CardRect.X))
@@ -1609,7 +1609,7 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
                 using var avatar = gridRegion.SrcMat.SubMat(card.AvatarRect);
                 var candidate = recognizer.Recognize(avatar);
                 _logger.LogDebug(
-                    "切换角色：RECT({X},{Y},{Width},{Height})，角色={CharacterName}，score={Score:0.000}",
+                    "Switch roles: RECT({X},{Y},{Width},{Height}), role={CharacterName}, score={Score:0.000}",
                     card.CardRect.X,
                     card.CardRect.Y,
                     card.CardRect.Width,
@@ -1660,12 +1660,12 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 在当前截图中 OCR 查找文本并点击一次。
+    /// OCR find text in current screenshot with one click.
     /// </summary>
-    /// <param name="page">页面操作对象。</param>
-    /// <param name="text">目标文本。</param>
-    /// <param name="roi">识别区域。</param>
-    /// <returns>找到并点击文本返回 true。</returns>
+    /// <param name="page">Page operation object. </param>
+    /// <param name="text">Target text. </param>
+    /// <param name="roi">Identification area. </param>
+    /// <returns> Returns true if text is found and clicked. </returns>
     private static bool TryClickText(BvPage page, string text, Rect roi)
     {
         var regions = page.GetByText(text, roi).FindAll();
@@ -1706,12 +1706,12 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 判断截图指定区域内是否包含目标文本。
+    /// Determine whether the specified area of ​​the screenshot contains the target text.
     /// </summary>
-    /// <param name="capture">当前截图。</param>
-    /// <param name="text">目标文本。</param>
-    /// <param name="roi">识别区域。</param>
-    /// <returns>包含目标文本返回 true。</returns>
+    /// <param name="capture">Current screenshot. </param>
+    /// <param name="text">Target text. </param>
+    /// <param name="roi">Identification area. </param>
+    /// Returns true if <returns>contains the target text. </returns>
     private static bool ContainsText(ImageRegion capture, string text, Rect roi)
     {
         var regions = capture.FindMulti(RecognitionObject.Ocr(roi));
@@ -1729,13 +1729,13 @@ public sealed class SwitchCharacterStateMachineTask : StateMachineBase<SwitchCha
     }
 
     /// <summary>
-    /// 将 1080P 基准区域按当前资源缩放比例转换为实际识别区域。
+    /// Convert the 1080P base area to the actual recognition area according to the current resource scaling.
     /// </summary>
-    /// <param name="x">1080P 坐标系下的 X。</param>
-    /// <param name="y">1080P 坐标系下的 Y。</param>
-    /// <param name="width">1080P 坐标系下的宽度。</param>
-    /// <param name="height">1080P 坐标系下的高度。</param>
-    /// <returns>缩放后的识别区域。</returns>
+    /// X in <param name="x">1080P coordinate system. </param>
+    /// Y in <param name="y">1080P coordinate system. </param>
+    /// <param name="width">1080P Width in coordinate system. </param>
+    /// <param name="height">1080P height in coordinate system. </param>
+    /// <returns>The zoomed recognition area. </returns>
     private Rect Rect1080(int x, int y, int width, int height)
     {
         return new Rect(

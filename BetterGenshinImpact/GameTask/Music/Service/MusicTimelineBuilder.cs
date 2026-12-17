@@ -58,10 +58,10 @@ public sealed class MusicTimelineBuilder(IInstrumentProfileService profileServic
             list.Add(note);
         }
 
-        // 同一键的音符按开始时间展开:交叠时强制重触发,松开精确落在每个音符
-        // 自己写定的结束时刻,而不是延长到交叠链末尾。
-        // 拨弦乐器只认按下沿;可持续乐器(圆号)下释放时机可闻,必须精确,
-        // 否则声部互相渗血、听感发 muddy。
+        // Notes on the same key are expanded according to the starting time: forced retriggering when overlapping, and release accurately falls on each note
+        // Write your own end time instead of extending to the end of the overlapping chain.
+        // For plucked string instruments, only the pressing edge is recognized; for sustainable instruments (french horn), the release timing is audible and must be precise.
+        // Otherwise, the voices will bleed from each other and the sound will feel muddy.
         foreach (var pair in notesByKey)
         {
             var key = pair.Key;
@@ -125,7 +125,7 @@ public sealed class MusicTimelineBuilder(IInstrumentProfileService profileServic
             else if (sourceProfile.TryGetNote(item.Key, out var midiNote)
                      && outputProfile.TryGetKey(midiNote + transpose, out targetKey))
             {
-                // 已映射到目标乐器
+                // Mapped to target instrument
             }
             else
             {
@@ -148,11 +148,11 @@ public sealed class MusicTimelineBuilder(IInstrumentProfileService profileServic
 
     private static IReadOnlyList<PerformanceEvent> Normalize(IEnumerable<PerformanceEvent> source)
     {
-        // 注意:两处排序都必须使用稳定排序,且不能按“松开优先”二次排序。
-        // 同一时刻的“松开/按下”,各生产者在插入时已是正确顺序(松开在前);
-        // 若按类型重排,会把补拍的松开挪到同键上一次按下的前面,
-        // 形成“松开、按下、按下”:传输层吞掉一次触发,后续释放配对整体错位一位,
-        // 按住被延长到交叠链末尾(实测单键延长数十秒),可持续乐器听感发 muddy。
+        // Note: Stable sorting must be used in both sortings, and "release priority" secondary sorting cannot be used.
+        // For "release/press" at the same moment, each producer is already in the correct order when inserting (release first);
+        // If you rearrange by type, the release of the reshoot will be moved to the front of the last press of the same key.
+        // Forming "release, press, press": the transport layer swallows a trigger, and the subsequent release pairing is overall shifted by one bit.
+        // Press and hold is extended to the end of the overlapping chain (actually measured single key extension is tens of seconds), and the instrument can continue to feel muddy.
         var sorted = source
             .OrderBy(x => x.Time)
             .ToList();
@@ -167,9 +167,9 @@ public sealed class MusicTimelineBuilder(IInstrumentProfileService profileServic
             {
                 if (count > 0 && holdStarts.TryGetValue(item.Key, out var holdStart))
                 {
-                    // 同一键的前一个音尚未松开(连奏交叠):必须先补一个松开再按下。
-                    // 否则按键传输层会丢弃这次按下——重复音永远发不出声,
-                    // 按键还会被一直按住直到整个交叠链结束(实测可达数十秒)。
+                    // The previous note of the same key has not been released yet (legato overlap): you must first release it and then press it.
+                    // Otherwise, the key transport layer will discard this press - the repeating tone will never be sounded.
+                    // The button will also be pressed until the entire overlapping chain ends (up to tens of seconds in actual measurements).
                     var retriggerUpTime = item.Time - RetriggerGap;
                     result.Add(new PerformanceEvent(
                         retriggerUpTime > holdStart ? retriggerUpTime : item.Time,
@@ -194,7 +194,7 @@ public sealed class MusicTimelineBuilder(IInstrumentProfileService profileServic
                     result.Add(item);
                     holdStarts.Remove(item.Key);
                 }
-                // count > 1:这个松开属于之前已被重触发闭合的按住,直接吞掉。
+                // count > 1: This release belongs to the hold that has been retriggered and closed before, and is swallowed directly.
             }
         }
 
@@ -224,10 +224,10 @@ public sealed class MusicTimelineBuilder(IInstrumentProfileService profileServic
             }
         }
 
-        // 注意:这里必须使用稳定排序且不能再按“松开优先”二次排序。
-        // 同一时刻的“松开/按下”在插入时已是正确顺序(松开在前);
-        // 若再次按类型排序,会把补拍的松开挪到同键上一次按下的前面,
-        // 形成“松开、按下、按下”,传输层将吞掉一次触发并可能粘键。
+        // Note: Stable sorting must be used here and "release priority" cannot be used for secondary sorting.
+        // The "release/press" at the same moment is already in the correct order during insertion (release first);
+        // If you sort by type again, the release of the reshoot will be moved to the front of the last press of the same key.
+        // Forming a "release, press, press", the transport layer will swallow a trigger and possibly stick the keys.
         return result
             .OrderBy(x => x.Time)
             .ToList();

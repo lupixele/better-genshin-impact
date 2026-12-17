@@ -9,7 +9,7 @@ using Microsoft.ML.OnnxRuntime;
 
 namespace BetterGenshinImpact.Core.Recognition.ONNX;
 
-/// <summary>从当前已解析运行时创建会话。每次调用只读取一次 Current，已有会话不会受后续回退影响。</summary>
+/// <summary>Creates a session from the current parsed runtime. Current is only read once per call, and existing sessions will not be affected by subsequent rollbacks. </summary>
 public sealed class BgiOnnxFactory(ILogger<BgiOnnxFactory> logger, InferenceRuntimeService runtime)
 {
     internal BgiOnnxSessionFactory ForCurrentRuntime() => new(logger, runtime.Current);
@@ -22,7 +22,7 @@ public sealed class BgiOnnxFactory(ILogger<BgiOnnxFactory> logger, InferenceRunt
     public InferenceSession CreateInferenceSession(BgiOnnxModel model, bool ocr = false)
         => ForCurrentRuntime().CreateInferenceSession(model, ocr);
 
-    /// <summary>为明确不参与硬件加速选择的模型创建纯 CPU 会话。</summary>
+    /// <summary>Create a CPU-only session for a model that explicitly does not participate in hardware acceleration selection. </summary>
     public static InferenceSession CreateCpuOnlyInferenceSession(BgiOnnxModel model,
         Action<SessionOptions>? configure = null)
     {
@@ -33,7 +33,7 @@ public sealed class BgiOnnxFactory(ILogger<BgiOnnxFactory> logger, InferenceRunt
     }
 }
 
-/// <summary>绑定单个已解析运行时的会话工厂。</summary>
+/// <summary>Binds a session factory to a single resolved runtime. </summary>
 public sealed class BgiOnnxSessionFactory
 {
     private readonly ILogger<BgiOnnxFactory> _logger;
@@ -41,9 +41,9 @@ public sealed class BgiOnnxSessionFactory
     private readonly ResolvedInferenceRuntime _runtime;
 
     /// <summary>
-    ///     缓存模型路径对应的目录；会话始终加载原始模型，不再使用嵌入缓存文件。
+    ///     The directory corresponding to the cache model path; the session always loads the original model and no longer uses embedded cache files.
     ///     <br />
-    ///     这样能避免并发加载模型问题。普通缓存目录按模型内容、设备与设置隔离。
+    ///     This avoids problems with concurrent loading of models. Common cache directories are segregated by model content, device, and settings.
     /// </summary>
     private readonly ConcurrentDictionary<BgiOnnxModel, string?> _cachedModelPaths = new();
 
@@ -57,7 +57,7 @@ public sealed class BgiOnnxSessionFactory
 
     public ResolvedInferenceRuntime Runtime => _runtime;
 
-    // OCR 验证使用独立会话，必须实际加载所选 provider；不改变业务 OCR 的 CPU 设置。
+    // OCR verification uses a separate session and must actually load the selected provider; does not change the CPU settings for business OCR.
     internal BgiOnnxSessionFactory ForOcrValidation()
         => new(_logger, Runtime with { CpuOcr = false });
 
@@ -71,55 +71,55 @@ public sealed class BgiOnnxSessionFactory
 
 
     /// <summary>
-    ///     根据InferenceDeviceType选择Provider
+    ///     Select Provider based on InferenceDeviceType
     /// </summary>
     /// <param name="inferenceDeviceType">InferenceDeviceType</param>
     /// <returns></returns>
-    /// <remarks>历史上的自动 GPU 选项已移除，无法识别的设置回退到 CPU。</remarks>
+    /// <remarks>The historical auto-GPU option has been removed, and unrecognized settings fall back to CPU. </remarks>
     private ProviderType[] GetProviderType(InferenceDeviceType inferenceDeviceType)
     {
-        // 无论如何都要加入 CPU，一些计算在纯 GPU 上不被支持或性能很差。
+        // Regardless the CPU is involved, some calculations are not supported or perform poorly on a pure GPU.
         switch (inferenceDeviceType)
         {
             case InferenceDeviceType.Cpu:
                 return [ProviderType.Cpu];
             case InferenceDeviceType.DirectML:
-                //只用dml不加cpu的话在很多场景下性能很差。
-                // DirectML 的性能和稳定性取决于模型与设备，现在由用户独立选择，不与 TensorRT、CUDA 自动比较。
+                //If you only use DML without CPU, the performance will be very poor in many scenarios.
+                // The performance and stability of DirectML depend on the model and device. It is now independently selected by the user and is not automatically compared with TensorRT and CUDA.
                 return [ProviderType.Dml, ProviderType.Cpu];
             case InferenceDeviceType.OpenVINO:
-                // OpenVino是英特尔的OpenVINO执行提供程序
-                // 目前来看比Dml强
-                // provider 注册统一在 CreateSessionOptions 中完成，避免重复创建原生选项探测。
+                // OpenVino is Intel’s OpenVINO execution provider
+                // At present, it is better than Dml
+                // Provider registration is unified in CreateSessionOptions to avoid repeated creation of native option probes.
                 return [ProviderType.OpenVino, ProviderType.Cpu];
             case InferenceDeviceType.CUDA:
-                // CUDA 的效果依赖具体模型，不再受旧自动选择策略中的低优先级限制。
+                // CUDA's effects are model-specific and no longer limited by the low priority of the old automatic selection strategy.
                 return [ProviderType.Cuda, ProviderType.Cpu];
             case InferenceDeviceType.TensorRT:
-                // TensorRT 使用配置的设备编号，性能收益需要按模型和设备判断。
-                // TensorRT 独立注册，未接管的算子由 CPU 兜底。
+                // TensorRT uses configured device numbers, and performance benefits need to be judged by model and device.
+                // TensorRT is registered independently, and the untaken operators are handled by the CPU.
                 return [ProviderType.TensorRt, ProviderType.Cpu];
             default:
-                _logger.LogWarning("[ONNX]无法识别推理设备设置 {Device}，回退到 CPU", inferenceDeviceType);
+                _logger.LogWarning("[ONNX] Unable to recognize inference device setting {Device}, fallback to CPU", inferenceDeviceType);
                 return [ProviderType.Cpu];
         }
     }
 
     /// <summary>
-    ///     根据模型创建一个YoloPredictor
+    ///     Create a YoloPredictor based on the model
     /// </summary>
-    /// <param name="model">模型</param>
+    /// <param name="model">Model</param>
     /// <returns>BgiYoloPredictor</returns>
     public BgiYoloPredictor CreateYoloPredictor(BgiOnnxModel model)
     {
-        // 后端按「逐用途开关 + 已登记内置模型」路由：脚本自定义模型从未承诺有转换产物，
-        // 不会进入 ncnn；全局配置未初始化（如单元测试）时按 ONNX 处理，
-        // SessionOptions 仍然创建并转交，脚本 API 保持可用。
+        // The backend is routed according to the "per-purpose switch + registered built-in model": script custom models are never guaranteed to have conversion products.
+        // Will not enter ncnn; when the global configuration is not initialized (such as unit testing), it will be processed by ONNX.
+        // SessionOptions are still created and handed over, and the scripting API remains available.
         var backend = InferenceBackendRouter.CreateYoloBackend(model, _logger);
         var options = CreateSessionOptions(model, EnableCache);
         try
         {
-            // 延迟创建会话，配置的所有权转交给预测器。
+            // The session is created lazily and ownership of the configuration is transferred to the predictor.
             return new BgiYoloPredictor(model, model.ModalPath, options, backend);
         }
         catch
@@ -131,14 +131,14 @@ public sealed class BgiOnnxSessionFactory
     }
 
     /// <summary>
-    ///     根据模型创建一个onnx运行时的InferenceSession
+    ///     Create an onnx runtime InferenceSession based on the model
     /// </summary>
-    /// <param name="model">模型</param>
-    /// <param name="ocr">是否是用于ocr的模型，默认false</param>
+    /// <param name="model">Model</param>
+    /// <param name="ocr">Whether it is a model for OCR, the default is false</param>
     /// <returns>InferenceSession</returns>
     public InferenceSession CreateInferenceSession(BgiOnnxModel model, bool ocr = false)
     {
-        _logger.LogDebug("[ONNX]创建推理会话，模型: {ModelName}", model.Name);
+        _logger.LogDebug("[ONNX]Create inference session, model: {ModelName}", model.Name);
         ProviderType[]? providerTypes = null;
         if (CpuOcr && ocr) providerTypes = [ProviderType.Cpu];
 
@@ -147,26 +147,26 @@ public sealed class BgiOnnxSessionFactory
     }
 
     /// <summary>
-    ///     获取普通缓存目录（TensorRT / OpenVINO）
+    ///     Get normal cache directory (TensorRT/OpenVINO)
     /// </summary>
-    /// <param name="model">模型</param>
-    /// <param name="forcedProvider">强制使用的 providerTypes</param>
-    /// <returns>缓存目录绝对路径，null 表示当前 provider 不需要缓存</returns>
+    /// <param name="model">Model</param>
+    /// <param name="forcedProvider">Mandatory providerTypes</param>
+    /// <returns>The absolute path of the cache directory, null means that the current provider does not need to be cached</returns>
     private string? GetCached(BgiOnnxModel model, ProviderType[]? forcedProvider = null)
     {
         var providers = forcedProvider ?? ProviderTypes;
         if (!providers.Contains(ProviderType.TensorRt) && !providers.Contains(ProviderType.OpenVino)) return null;
-        // 判断文件是否存在：这里只缓存目录，原始模型始终保持不变，不加载旧 _ctx.onnx。
+        // Determine whether the file exists: only the directory is cached here, the original model always remains unchanged, and the old _ctx.onnx is not loaded.
         return _cachedModelPaths.GetOrAdd(model, _ => Runtime.GetCachePath(model));
     }
 
     /// <summary>
-    ///     通过模型路径生成SessionOptions <br />
-    ///     会话始终加载原始模型，缓存只用于加速原生 provider 的初始化。
+    ///     Generate SessionOptions <br /> via model path
+    ///     The session always loads the original model, and the cache is only used to speed up the initialization of the native provider.
     /// </summary>
-    /// <param name="model">模型路径</param>
-    /// <param name="genCache">是否启用当前引擎的普通缓存。</param>
-    /// <param name="forcedProvider">强制使用的Provider,为空或null则不强制</param>
+    /// <param name="model">Model path</param>
+    /// <param name="genCache">Whether to enable the normal cache of the current engine. </param>
+    /// <param name="forcedProvider"> Provider that is forced to be used. If it is empty or null, it is not forced </param>
     /// <returns></returns>
     /// <exception cref="InvalidEnumArgumentException"></exception>
     private SessionOptions CreateSessionOptions(BgiOnnxModel model, bool genCache,
@@ -182,7 +182,7 @@ public sealed class BgiOnnxSessionFactory
                 switch (type)
                 {
                     case ProviderType.Dml:
-                        // DirectML 执行提供程序不支持在 onnxruntime 中使用内存模式优化或并行执行。在创建 InferenceSession 期间提供会话选项时，必须禁用这些选项，否则将返回错误。
+                        // The DirectML execution provider does not support using memory mode optimization or parallel execution in onnxruntime. When providing session options during creation of the InferenceSession, these options must be disabled or an error will be returned.
                         sessionOptions.EnableMemoryPattern = false;
                         sessionOptions.ExecutionMode = ExecutionMode.ORT_SEQUENTIAL;
                         sessionOptions.AppendExecutionProvider_DML(DmlDeviceId);
@@ -192,8 +192,8 @@ public sealed class BgiOnnxSessionFactory
                         sessionOptions.AppendExecutionProvider_CPU();
                         // if (model.Name.Contains("PpOcr") || model.Name.Contains("Yap"))
                         // {
-                        //     sessionOptions.IntraOpNumThreads = 2;  // 限制算子内部并行线程数
-                        //     sessionOptions.InterOpNumThreads = 1;  // 限制算子间并行线程数（顺序执行）
+                        //     sessionOptions.IntraOpNumThreads = 2; //Limit the number of parallel threads inside the operator
+                        //     sessionOptions.InterOpNumThreads = 1; // Limit the number of parallel threads between operators (sequential execution)
                         // }
                         break;
                     case ProviderType.OpenVino:
@@ -215,14 +215,14 @@ public sealed class BgiOnnxSessionFactory
                         }
                         break;
                     default:
-                        throw new InvalidEnumArgumentException("无效的推理设备");
+                        throw new InvalidEnumArgumentException("Invalid inference device");
                 }
             }
             return sessionOptions;
         }
         catch
         {
-            // 目标 provider 初始化失败必须向上报告，不能跳过后用 CPU 假装验证成功。
+            // Failure to initialize the target provider must be reported upward, and cannot be skipped and then used to pretend that the verification is successful using the CPU.
             sessionOptions.Dispose();
             throw;
         }
@@ -232,13 +232,13 @@ public sealed class BgiOnnxSessionFactory
     {
         var isPaddleOcr = model.Name.StartsWith("PpOcrDet", StringComparison.Ordinal)
                           || model.Name.StartsWith("PpOcrRec", StringComparison.Ordinal);
-        // “ONNX Runtime 自动调度”需要跳过通用 CPU 线程数；新建 SessionOptions 的 0 即 ORT 原生默认值。
+        // "ONNX Runtime automatic scheduling" needs to skip the number of general CPU threads; 0 in the new SessionOptions is the ORT native default value.
         if (!cpuOnly || !isPaddleOcr || Runtime.PaddleOcrCpu.Mode != PaddleOcrCpuMode.RuntimeAuto)
             sessionOptions.IntraOpNumThreads = Runtime.CpuThreads;
         ConfigurePaddleOcrCpu(sessionOptions, model, cpuOnly);
     }
 
-    /// <summary>只覆盖 PPOCR 纯 CPU 会话；GPU 会话的 CPU 兜底与其他模型仍使用全局设置。</summary>
+    /// <summary>Only covers PPOCR CPU-only sessions; GPU sessions still use global settings for CPU backing and other models. </summary>
     internal void ConfigurePaddleOcrCpu(SessionOptions sessionOptions, BgiOnnxModel model, bool cpuOnly)
     {
         if (!cpuOnly) return;
@@ -246,7 +246,7 @@ public sealed class BgiOnnxSessionFactory
         if (!detection && !model.Name.StartsWith("PpOcrRec", StringComparison.Ordinal)) return;
         if (Runtime.PaddleOcrCpu.Mode == PaddleOcrCpuMode.RuntimeAuto)
         {
-            _logger.LogDebug("[ONNX]OCR CPU 线程策略，模型 {Model}，使用 ONNX Runtime 自动调度", model.Name);
+            _logger.LogDebug("[ONNX]OCR CPU thread strategy, model {Model}, automatically scheduled using ONNX Runtime", model.Name);
             return;
         }
         var options = Runtime.PaddleOcrCpu.Resolve(detection);
@@ -256,24 +256,24 @@ public sealed class BgiOnnxSessionFactory
         sessionOptions.ExecutionMode = options.ParallelExecution ? ExecutionMode.ORT_PARALLEL : ExecutionMode.ORT_SEQUENTIAL;
         sessionOptions.AddSessionConfigEntry("session.intra_op.allow_spinning", options.AllowSpinning ? "1" : "0");
         sessionOptions.AddSessionConfigEntry("session.inter_op.allow_spinning", options.AllowSpinning ? "1" : "0");
-        _logger.LogDebug("[ONNX]OCR CPU 线程策略，模型 {Model}，算子内线程 {IntraOp}，算子间线程 {InterOp}，并行 {Parallel}，自旋 {Spinning}",
+        _logger.LogDebug("[ONNX] OCR CPU thread strategy, model {Model}, intra-operator thread {IntraOp}, inter-operator thread {InterOp}, parallelism {Parallel}, spin {Spinning}",
             model.Name, options.IntraOpThreads, options.InterOpThreads, options.ParallelExecution, options.AllowSpinning);
     }
 
     /// <summary>
-    ///     获取TensorRT的配置
+    ///     Get the configuration of TensorRT
     /// </summary>
-    /// <param name="cacheFolder">缓存生成的目录</param>
-    /// <returns>trt配置</returns>
+    /// <param name="cacheFolder">Cache generated directory</param>
+    /// <returns>trt configuration</returns>
     private Dictionary<string, string> GetTrtProviderConfig(string? cacheFolder)
     {
         var result = new Dictionary<string, string> { ["device_id"] = CudaDeviceId.ToString() };
         if (cacheFolder is null)
         {
-            // 不使用缓存目录
+            // Do not use cache directory
             return result;
         }
-        // 如果不存在就创建目录。使用普通 engine/timing 缓存，不导出或嵌入优化模型。
+        // Create the directory if it does not exist. Use normal engine/timing caching and do not export or embed optimization models.
         var engine = Path.Combine(cacheFolder, "trt");
         var timing = Path.Combine(cacheFolder, "trt_timing");
         Directory.CreateDirectory(engine);
@@ -282,14 +282,14 @@ public sealed class BgiOnnxSessionFactory
         result["trt_engine_cache_path"] = engine;
         result["trt_timing_cache_enable"] = "1";
         result["trt_timing_cache_path"] = timing;
-        // ["trt_force_timing_cache"] = "1", // 不跨设备强制复用 timing cache。
+        // ["trt_force_timing_cache"] = "1", // Do not force timing cache to be reused across devices.
         return result;
     }
 
     /// <summary>
-    ///     获取cuda provider的配置
+    ///     Get the configuration of cuda provider
     /// </summary>
-    /// <returns>cuda配置</returns>
+    /// <returns>cuda configuration</returns>
     private Dictionary<string, string> GetCudaProviderConfig()
     {
         var result = new Dictionary<string, string>
@@ -300,10 +300,10 @@ public sealed class BgiOnnxSessionFactory
     }
 
     /// <summary>
-    ///     获取 OpenVINO 执行提供程序的会话配置（device_type 与编译缓存目录）。
+    ///     Get the session configuration (device_type and compile cache directory) of the OpenVINO execution provider.
     /// </summary>
-    /// <param name="cacheFolder">缓存根目录，null 表示本次会话不使用编译缓存</param>
-    /// <returns>OpenVINO provider 配置</returns>
+    /// <param name="cacheFolder">Cache root directory, null means the compilation cache is not used in this session</param>
+    /// <returns>OpenVINO provider configuration</returns>
     private Dictionary<string, string> GetOpenVinoProviderConfig(string? cacheFolder)
     {
         var result = new Dictionary<string, string>();
@@ -314,7 +314,7 @@ public sealed class BgiOnnxSessionFactory
 
         if (!string.IsNullOrWhiteSpace(cacheFolder))
         {
-            // OpenVINO缓存目录
+            // OpenVINO cache directory
             result["cache_dir"] = Path.Combine(cacheFolder, "openvino");
             if (!Directory.Exists(result["cache_dir"]))
             {
@@ -324,9 +324,9 @@ public sealed class BgiOnnxSessionFactory
                 }
                 catch (Exception e)
                 {
-                    _logger.LogError("无法创建OpenVINO缓存目录: {Path}，请检查权限。({Err})", result["cache_dir"],
+                    _logger.LogError("Unable to create OpenVINO cache directory: {Path}, please check permissions. ({Err})", result["cache_dir"],
                         e.Message);
-                    // 如果无法创建目录，就不使用缓存
+                    // If the directory cannot be created, the cache is not used
                     result.Remove("cache_dir");
                 }
             }
@@ -336,22 +336,22 @@ public sealed class BgiOnnxSessionFactory
     }
 
     #region 历史路径探测说明（仅保留注释，依赖由独立安装目录管理）
-    // 获取 硬件加速配置
-    // 为了单元测试
-    // 直接使用配置
-    // 如果配置获取失败，使用默认配置
-    //     自动嗅探并修改path以加载cuda
-    // 例如: CUDNN\v9.8\lib\12.8\x64
-    // 获取所有可能包含CUDA/cuDNN路径的环境变量
-    // 环境变量下层文件夹
-    // lib路径
-    // cuda的版本
-    // 体系架构
-    //构建完了需要搜索的路径，去重。
-    //确定路径是否真的存在
-    //确定需要的文件是否存在
-    //去重
-    //     将附加的path应用进来
-    // <param name="extraPath">附加的path字符串</param>
+    // Get hardware acceleration configuration
+    // for unit testing
+    // Use configuration directly
+    // If configuration acquisition fails, the default configuration is used
+    //     Automatically sniff and modify path to load cuda
+    // For example: CUDNN\v9.8\lib\12.8\x64
+    // Get all environment variables that may contain CUDA/cuDNN paths
+    // Environment variable lower folder
+    // lib path
+    // cuda version
+    // Architecture
+    //After constructing the path that needs to be searched, remove duplicates.
+    //Determine if the path really exists
+    //Determine whether the required files exist
+    //Remove duplicates
+    //     Apply additional paths
+    // <param name="extraPath">Additional path string </param>
     #endregion
 }

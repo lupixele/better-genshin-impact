@@ -5,42 +5,42 @@ using System.Threading.Tasks;
 namespace BetterGenshinImpact.Core.Script;
 
 /// <summary>
-/// 记录一次 JS 执行启动的宿主操作，脚本退出前等待其 finally 清理，不依赖 JS Promise 是否还能完成。
+/// Record the host operation initiated by JS once. The script waits for its finally cleanup before exiting. It does not depend on whether the JS Promise can still be completed.
 /// </summary>
 public sealed class ScriptHostOperations : IDisposable
 {
-    /// <summary>随宿主异步调用链流转的当前脚本作用域，不影响其他脚本或独立任务。</summary>
+    /// <summary>The current script scope flows with the host asynchronous call chain and does not affect other scripts or independent tasks. </summary>
     private static readonly AsyncLocal<ScriptHostOperations?> Current = new();
 
-    /// <summary>本次脚本独占的取消源，脚本提前返回时也取消尚未结束的宿主操作。</summary>
+    /// <summary>The cancellation source is exclusive to this script. When the script returns early, it will also cancel the unfinished host operation. </summary>
     private readonly CancellationTokenSource _cancellation;
 
-    /// <summary>缓存令牌，使晚到的调用无需访问已经释放的取消源。</summary>
+    /// <summary>Cache the token so that late calls do not need to access the already released cancellation source. </summary>
     private readonly CancellationToken _token;
 
-    /// <summary>保护宿主操作计数与关闭状态。</summary>
+    /// <summary>Protect host operation count and shutdown status. </summary>
     private readonly object _gate = new();
 
-    /// <summary>当前尚未退出的宿主操作数量，包含嵌套调用。</summary>
+    /// <summary>The number of host operations that have not yet exited, including nested calls. </summary>
     private int _operationCount;
 
-    /// <summary>关闭后拒绝新增宿主操作，防止停止时脚本继续启动路线。</summary>
+    /// <summary>Reject the new host operation after closing to prevent the script from continuing to start the route when stopped. </summary>
     private bool _stopping;
 
-    /// <summary>关闭时等待所有宿主操作释放其登记。</summary>
+    /// <summary>Wait for all host operations to release its registration when closed. </summary>
     private readonly TaskCompletionSource _drained = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    /// <summary>传递给本轮脚本全部宿主能力的取消令牌。</summary>
+    /// <summary>The cancellation token passed to all host capabilities of this round of scripts. </summary>
     public CancellationToken Token => _token;
 
-    /// <summary>为本轮脚本建立独立的宿主取消与清理边界。</summary>
+    /// <summary>Establish independent host cancellation and cleanup boundaries for this round of scripts. </summary>
     internal ScriptHostOperations(CancellationToken ct)
     {
         _cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
         _token = _cancellation.Token;
     }
 
-    /// <summary>在 V8 入口建立局部异步上下文，宿主返回后恢复原调用方上下文。</summary>
+    /// <summary>Establish a local asynchronous context at the V8 entry, and restore the original caller context after the host returns. </summary>
     internal IDisposable Activate()
     {
         var previous = Current.Value;
@@ -49,7 +49,7 @@ public sealed class ScriptHostOperations : IDisposable
     }
 
     /// <summary>
-    /// 登记当前宿主方法；非 JS 调用没有作用域时不改变原行为，取消后的脚本调用则明确中断。
+    /// Register the current host method; non-JS calls without scope do not change the original behavior, and canceled script calls are explicitly interrupted.
     /// </summary>
     public static IDisposable? Enter()
     {
@@ -60,13 +60,13 @@ public sealed class ScriptHostOperations : IDisposable
         {
             scope._token.ThrowIfCancellationRequested();
             if (scope._stopping)
-                throw new OperationCanceledException("JS 脚本已经停止。", scope._token);
+                throw new OperationCanceledException("JS script has stopped.", scope._token);
             scope._operationCount++;
         }
         return new OperationRegistration(scope);
     }
 
-    /// <summary>停止接收新调用，取消已有操作，并等到它们真正退出后才允许释放游戏所有权。</summary>
+    /// <summary>Stop receiving new calls, cancel existing operations, and wait until they actually exit before allowing game ownership to be released. </summary>
     internal async Task StopAndDrainAsync()
     {
         lock (_gate)
@@ -81,12 +81,12 @@ public sealed class ScriptHostOperations : IDisposable
         }
         finally
         {
-            // 清理不能复用已取消的业务令牌，否则会在路线 finally 尚未结束时提前放行。
+            // Cleanup cannot reuse canceled business tokens, otherwise it will be released early before the route finally ends.
             await _drained.Task.ConfigureAwait(false);
         }
     }
 
-    /// <summary>归还一次宿主登记，并在最后一个操作退出后完成关闭等待。</summary>
+    /// <summary>Return the host registration once and complete the shutdown wait after the last operation exits. </summary>
     private void Leave()
     {
         lock (_gate)
@@ -97,26 +97,26 @@ public sealed class ScriptHostOperations : IDisposable
         }
     }
 
-    /// <summary>宿主操作全部清理后释放本轮取消源。</summary>
+    /// <summary>The cancellation source of this round is released after all host operations are cleaned up. </summary>
     public void Dispose() => _cancellation.Dispose();
 
-    /// <summary>单个宿主操作的登记，重复释放不会破坏计数。</summary>
+    /// <summary>Registration of a single host operation, repeated releases will not destroy the count. </summary>
     private sealed class OperationRegistration(ScriptHostOperations owner) : IDisposable
     {
-        /// <summary>仍需归还的宿主操作作用域，释放时原子置空。</summary>
+        /// <summary>The host operation scope that still needs to be returned will be atomically cleared when released. </summary>
         private ScriptHostOperations? _owner = owner;
 
-        /// <summary>宿主方法退出时归还登记。</summary>
+        /// <summary>The registration is returned when the host method exits. </summary>
         public void Dispose() => Interlocked.Exchange(ref _owner, null)?.Leave();
     }
 
-    /// <summary>仅恢复当前入口的异步上下文，不改变已经流入宿主操作的上下文。</summary>
+    /// <summary>Only restores the asynchronous context of the current entry, and does not change the context that has flowed into the host operation. </summary>
     private sealed class ContextRegistration(ScriptHostOperations? previous) : IDisposable
     {
-        /// <summary>进入脚本前的外层上下文。</summary>
+        /// <summary>The outer context before entering the script. </summary>
         private readonly ScriptHostOperations? _previous = previous;
 
-        /// <summary>恢复调用方的脚本上下文。</summary>
+        /// <summary>Restore the caller's script context. </summary>
         public void Dispose() => Current.Value = _previous;
     }
 }

@@ -16,73 +16,73 @@ using Microsoft.Extensions.Logging;
 namespace BetterGenshinImpact.ViewModel;
 
 /// <summary>
-/// 主窗口标题栏的 Pulonia 账户部分：本实例的账户徽标（“账户：乙”，点击改为其他账户或管理账户；
-/// 当前账户未确定或最近一次 UID 比对不一致时用提示色），UID 不一致时的一次提示，
-/// 以及主实例在线子实例列表中各子实例的当前账户。账户目录只有一个账户时这些都不显示。
+/// Pulonia account section of the title bar of the main window: the account logo of this instance ("Account: B", click to change to other accounts or management accounts;
+/// The prompt color is used when the current account is not determined or the latest UID comparison is inconsistent), and a prompt is used when the UID is inconsistent.
+/// and the current account of each sub-instance in the main instance's online sub-instance list. These are not displayed when there is only one account in the account directory.
 /// </summary>
 public partial class MainWindowViewModel
 {
-    /// <summary>账户目录、实例当前账户与 UID 比对结果。</summary>
+    /// <summary>Account directory, instance current account and UID comparison results. </summary>
     private readonly IPuloniaAccountService _puloniaAccounts;
 
-    /// <summary>最近一次读取的账户目录。</summary>
+    /// <summary>The most recently read account directory. </summary>
     private IReadOnlyList<PuloniaGenshinAccountProfile> _accountDirectory = [];
 
-    /// <summary>最近一次读取的本实例当前账户 ID；“未确定”时为 null。</summary>
+    /// <summary>The most recently read current account ID of this instance; null if "undetermined". </summary>
     private string? _currentAccountId;
 
-    /// <summary>账户读取的版本号；较早发起、较晚完成的读取结果被丢弃。</summary>
+    /// <summary>The version number read by the account; the read results initiated earlier and completed later are discarded. </summary>
     private int _accountRefreshVersion;
 
-    /// <summary>已经弹出过提示的 UID 不一致结果，同一结果只提示一次。</summary>
+    /// <summary>The UID inconsistent result has been prompted, and the same result is only prompted once. </summary>
     private PuloniaUidCheckReport? _notifiedUidMismatch;
 
-    /// <summary>收到新的比对结果、尚未检查是否需要提示；下一次读取完成后检查，不因读取版本被替换而漏掉提示。</summary>
+    /// <summary> After receiving the new comparison result, it has not yet been checked whether a prompt is needed; check after the next reading is completed, and the prompt will not be missed because the read version is replaced. </summary>
     private bool _uidMismatchNotificationPending;
 
-    /// <summary>UID 不一致时建议改为的账户 ID；没有建议时为 null。</summary>
+    /// <summary>UID The account ID that is recommended to be changed when the UID is inconsistent; it is null when there is no suggestion. </summary>
     private string? _suggestedAccountId;
 
-    /// <summary>账户徽标下拉中的账户，选择即设为本实例当前账户。</summary>
+    /// <summary>The account in the account logo drop-down list will be set as the current account of this instance. </summary>
     public ObservableCollection<PuloniaAccountChoiceViewModel> BadgeAccounts { get; } = [];
 
-    /// <summary>是否显示账户徽标：账户目录有多个账户时显示。</summary>
+    /// <summary>Whether to display the account logo: Displayed when the account directory has multiple accounts. </summary>
     [ObservableProperty] private bool _isAccountBadgeVisible;
 
-    /// <summary>账户徽标文字，如“账户：乙”。</summary>
+    /// <summary>Account logo text, such as "Account: B". </summary>
     [ObservableProperty] private string _accountBadgeText = "";
 
-    /// <summary>账户徽标是否显示提示色：当前账户未确定，或最近一次 UID 比对不一致。</summary>
+    /// <summary>Whether the account logo displays a prompt color: the current account is not determined, or the latest UID comparison is inconsistent. </summary>
     [ObservableProperty] private bool _isAccountBadgeWarning;
 
-    /// <summary>账户徽标的悬停说明。</summary>
+    /// <summary>Hover description for account logo. </summary>
     [ObservableProperty] private string _accountBadgeToolTip = "";
 
-    /// <summary>账户徽标下拉是否展开。</summary>
+    /// <summary>Whether the account logo drop-down is expanded. </summary>
     [ObservableProperty] private bool _isAccountMenuOpen;
 
-    /// <summary>UID 不一致且目录中有读到的 UID 对应账户时，下拉顶部的建议，如“游戏中读到尾号 2222，改为乙”。</summary>
+    /// When the <summary>UID is inconsistent and there is an account corresponding to the UID read in the directory, pull down the suggestion at the top, such as "The last number read in the game is 2222, change it to B". </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasAccountSuggestion))]
     private string? _accountSuggestionText;
 
-    /// <summary>是否显示改为读到的 UID 对应账户的建议。</summary>
+    /// <summary>Whether to display suggestions for the account corresponding to the read UID. </summary>
     public bool HasAccountSuggestion => AccountSuggestionText is not null;
 
-    /// <summary>UID 不一致提示中“改为该账户”按钮的文字，如“把当前账户改为乙”；没有建议时为空。</summary>
+    /// <summary>UID The text of the "Change this account" button in the inconsistency prompt, such as "Change the current account to B"; it is empty when there is no suggestion. </summary>
     [ObservableProperty] private string _accountSuggestionButtonText = "";
 
-    /// <summary>是否显示 UID 不一致提示（统筹设计 4.4）；关闭、修改当前账户或下一次比对一致后隐藏。</summary>
+    /// <summary>Whether to display the UID inconsistency prompt (Overall Design 4.4); close or modify the current account or hide it after the next comparison. </summary>
     [ObservableProperty] private bool _isUidMismatchNoticeOpen;
 
-    /// <summary>UID 不一致提示的说明，如“本实例当前账户是甲（UID 尾号 1111），游戏中读到尾号 2222。本次仍按甲记录进度。”</summary>
+    /// <summary>Explanation of the UID inconsistency prompt, such as "The current account in this instance is A (UID tail number 1111), and the tail number is 2222 in the game. This time, the progress is still recorded according to A." </summary>
     [ObservableProperty] private string _uidMismatchNoticeText = "";
 
-    /// <summary>关闭 UID 不一致提示；标题栏徽标的提示色保留，直到修改当前账户或比对一致。</summary>
+    /// <summary>Close the UID inconsistency prompt; the prompt color of the title bar logo is retained until the current account is modified or the comparison is consistent. </summary>
     [RelayCommand]
     private void DismissUidMismatchNotice() => IsUidMismatchNoticeOpen = false;
 
-    /// <summary>订阅账户变化并读取一次；在构造函数末尾调用。</summary>
+    /// <summary> Subscribe to account changes and read once; called at the end of the constructor. </summary>
     private void InitializeAccountBadge()
     {
         _puloniaAccounts.AccountsChanged += OnPuloniaAccountsChanged;
@@ -91,7 +91,7 @@ public partial class MainWindowViewModel
         _ = RefreshAccountBadgeAsync();
     }
 
-    /// <summary>解除账户事件订阅；在释放时调用。</summary>
+    /// <summary>Unsubscribe from account events; called when released. </summary>
     private void DisposeAccountBadge()
     {
         _puloniaAccounts.AccountsChanged -= OnPuloniaAccountsChanged;
@@ -99,14 +99,14 @@ public partial class MainWindowViewModel
         _puloniaAccounts.UidCheckChanged -= OnPuloniaUidCheckChanged;
     }
 
-    /// <summary>账户目录在本进程保存后刷新徽标与子实例账户。</summary>
+    /// <summary>The account directory refreshes the logo and sub-instance account after saving this process. </summary>
     private void OnPuloniaAccountsChanged(object? sender, EventArgs e) => RunOnUi(() => _ = RefreshAccountBadgeAsync());
 
-    /// <summary>任一实例的当前账户在本进程被修改后刷新徽标与子实例账户。</summary>
+    /// <summary>The current account of any instance will refresh the logo and sub-instance account after this process is modified. </summary>
     private void OnPuloniaCurrentAccountChanged(object? sender, PuloniaCurrentAccountChangedEventArgs e)
         => RunOnUi(() => _ = RefreshAccountBadgeAsync());
 
-    /// <summary>UID 比对结果变化（来自运行线程）后刷新徽标，新的不一致结果弹出一次提示。</summary>
+    /// <summary>UID The logo is refreshed after the comparison result changes (from the running thread), and a prompt pops up for new inconsistent results. </summary>
     private void OnPuloniaUidCheckChanged(object? sender, EventArgs e)
         => RunOnUi(() =>
         {
@@ -114,16 +114,16 @@ public partial class MainWindowViewModel
             _ = RefreshAccountBadgeAsync();
         });
 
-    /// <summary>在线子实例变化后读取各子实例的当前账户与正在运行的计划。</summary>
+    /// <summary>Read the current account and running plan of each sub-instance after the online sub-instance changes. </summary>
     partial void OnConnectedChildInstancesChanged(IReadOnlyList<ConnectedInstanceItem> value)
     {
         _ = RefreshChildInstanceAccountsAsync(value);
-        // 正在运行的计划与定时读取，见 MainWindowViewModel.Runs.cs
+        // Running plan and scheduled reading, see MainWindowViewModel.Runs.cs
         UpdateChildInstanceRunWatch(value);
     }
 
-    /// <summary>把账户事件切回 UI 线程；退出阶段不再处理。</summary>
-    /// <param name="action">在 UI 线程执行的操作</param>
+    /// <summary>Switch account events back to the UI thread; the exit phase will no longer be processed. </summary>
+    /// <param name="action">Operations performed on the UI thread</param>
     private void RunOnUi(Action action)
     {
         if (_disposed)
@@ -147,8 +147,8 @@ public partial class MainWindowViewModel
     }
 
     /// <summary>
-    /// 读取账户目录与本实例当前账户，重建徽标和子实例账户，并对新的 UID 不一致结果弹出一次提示；
-    /// 读取失败时隐藏徽标，只记录日志。
+    /// Read the account directory and the current account of this instance, rebuild the logo and sub-instance account, and pop up a prompt if the new UID is inconsistent;
+    /// Hide the logo and only log when a read fails.
     /// </summary>
     private async Task RefreshAccountBadgeAsync()
     {
@@ -175,7 +175,7 @@ public partial class MainWindowViewModel
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _logger.LogWarning(ex, "读取 Pulonia 账户失败，标题栏暂不显示账户");
+            _logger.LogWarning(ex, "Failed to read Pulonia account, the account is not displayed in the title bar.");
             if (version == _accountRefreshVersion)
             {
                 IsAccountBadgeVisible = false;
@@ -184,11 +184,11 @@ public partial class MainWindowViewModel
     }
 
     /// <summary>
-    /// 按最近一次读取的账户目录、本实例当前账户和 UID 比对结果重建徽标文字、提示色、说明与下拉内容。
+    /// Rebuild the logo text, prompt color, description and drop-down content based on the last read account directory, the current account of this instance and the UID comparison result.
     /// </summary>
     private void RebuildAccountBadge()
     {
-        // 1. 只有一个账户时不显示徽标（当前账户“未确定”时也不例外，可在账户页顶部重新选择）
+        // 1. The logo will not be displayed when there is only one account (this is no exception when the current account is "undetermined", you can reselect it at the top of the account page)
         var current = _accountDirectory.FirstOrDefault(account => account.Id == _currentAccountId);
         IsAccountBadgeVisible = _accountDirectory.Count > 1;
         BadgeAccounts.Clear();
@@ -199,45 +199,45 @@ public partial class MainWindowViewModel
                 new AsyncRelayCommand(() => SelectCurrentAccountAsync(accountId))));
         }
 
-        // 2. 只考虑针对当前账户的不一致；当前账户改过之后的旧结果不再适用
+        // 2. Only inconsistencies for the current account are considered; old results after the current account is modified are no longer applicable.
         var mismatch = _puloniaAccounts.UidMismatch is { } report && report.AccountId == _currentAccountId ? report : null;
         if (current is null)
         {
-            AccountBadgeText = "账户：未确定";
+            AccountBadgeText = "Account: Undetermined";
             IsAccountBadgeWarning = true;
-            AccountBadgeToolTip = "本实例当前账户未确定，跟随当前账户的运行会进入待处理。点击选择游戏中现在登录的账户。";
+            AccountBadgeToolTip = "The current account of this instance has not been determined, and the operation following the current account will enter pending processing. Click to select the account you are currently logged into in the game.";
         }
         else if (mismatch?.ObservedUid is { } observed)
         {
-            AccountBadgeText = "账户：" + current.Name;
+            AccountBadgeText = "Account:" + current.Name;
             IsAccountBadgeWarning = true;
-            AccountBadgeToolTip = $"本实例最近一次运行开始时，游戏中读到 UID 尾号 {PuloniaAccountChoiceViewModel.UidTail(observed)}，"
-                                  + $"与当前账户“{current.Name}”（UID 尾号 {PuloniaAccountChoiceViewModel.UidTail(current.Uid ?? "")}）不一致。"
-                                  + "请确认游戏中登录的账户，必要时修改本实例当前账户。";
+            AccountBadgeToolTip = $"When the latest run of this instance started, the UID tail number {PuloniaAccountChoiceViewModel.UidTail(observed)} was read in the game."
+                + $" which does not match the current account '{current.Name}' (UID tail number {PuloniaAccountChoiceViewModel.UidTail(current.Uid ?? "")})."
+                                  + "Please confirm the account logged in to the game and modify the current account of this instance if necessary.";
         }
         else
         {
-            AccountBadgeText = "账户：" + current.Name;
+            AccountBadgeText = "Account:" + current.Name;
             IsAccountBadgeWarning = false;
-            AccountBadgeToolTip = $"本实例当前账户：{PuloniaAccountChoiceViewModel.Describe(current)}。点击改为其他账户或管理账户。";
+            AccountBadgeToolTip = $"Current account in this instance: {PuloniaAccountChoiceViewModel.Describe(current)}. Click Change to another account or Manage account.";
         }
 
-        // 3. 目录中有读到的 UID 对应的账户时，建议一键改为该账户
+        // 3. When there is an account corresponding to the UID read in the directory, it is recommended to change to the account with one click.
         var suggested = mismatch?.ObservedUid is { } uid
             ? _accountDirectory.FirstOrDefault(account => account.Uid == uid && account.Id != _currentAccountId)
             : null;
         _suggestedAccountId = suggested?.Id;
         AccountSuggestionText = suggested is null || mismatch?.ObservedUid is not { } suggestedUid
             ? null
-            : $"游戏中读到尾号 {PuloniaAccountChoiceViewModel.UidTail(suggestedUid)}，改为{suggested.Name}";
-        AccountSuggestionButtonText = suggested is null ? "" : $"把当前账户改为{suggested.Name}";
-        // 不一致已解除（修改了当前账户或比对一致）时，提示随之关闭
+            : $"When reading the last number in the game {PuloniaAccountChoiceViewModel.UidTail(suggestedUid)}, change it to {suggested.Name}";
+        AccountSuggestionButtonText = suggested is null ? "" : $"Change the current account to {suggested.Name}";
+        // When the inconsistency is resolved (the current account is modified or the comparison is consistent), the prompt will be closed.
         if (mismatch is null)
             IsUidMismatchNoticeOpen = false;
     }
 
     /// <summary>
-    /// 本实例最近一次比对不一致、且尚未提示过时，用通知提示一次（文字按统筹设计 4.4 节）。
+    /// The latest comparison in this example is inconsistent and has not yet been prompted to be outdated. Use a notification to prompt once (the text is as per Section 4.4 of the overall design).
     /// </summary>
     private void NotifyUidMismatchOnce()
     {
@@ -249,17 +249,17 @@ public partial class MainWindowViewModel
 
         _notifiedUidMismatch = report;
         var account = _accountDirectory.FirstOrDefault(item => item.Id == report.AccountId);
-        var name = account?.Name ?? "未知账户";
-        var expected = account?.Uid is { } uid ? PuloniaAccountChoiceViewModel.UidTail(uid) : "未知";
-        // 提示卡片在关闭前一直显示；目录中有读到的 UID 对应的账户时，卡片带“把当前账户改为乙”按钮（统筹设计 4.4）
-        UidMismatchNoticeText = $"本实例当前账户是{name}（UID 尾号 {expected}），游戏中读到尾号 {PuloniaAccountChoiceViewModel.UidTail(observed)}。本次仍按{name}记录进度。";
+        var name = account?.Name ?? "unknown account";
+        var expected = account?.Uid is { } uid ? PuloniaAccountChoiceViewModel.UidTail(uid) : "unknown";
+        // The prompt card will be displayed until it is closed; when there is an account corresponding to the read UID in the directory, the card will have a "Change current account to B" button (Overall Design 4.4)
+        UidMismatchNoticeText = $"The current account in this instance is {name} (UID ending number {expected}), and the ending number is {PuloniaAccountChoiceViewModel.UidTail(observed)} as read in the game. This time we still press {name} to record the progress.";
         IsUidMismatchNoticeOpen = true;
     }
 
     /// <summary>
-    /// 读取各在线子实例的当前账户（按实例键读共享设置）；账户目录只有一个账户时不显示账户部分。
+    /// Read the current account of each online sub-instance (press the instance key to read the sharing settings); the account part is not displayed when the account directory has only one account.
     /// </summary>
-    /// <param name="items">在线子实例展示项</param>
+    /// <param name="items">Online sub-instance display item</param>
     private async Task RefreshChildInstanceAccountsAsync(IReadOnlyList<ConnectedInstanceItem> items)
     {
         var showAccounts = _accountDirectory.Count > 1;
@@ -273,10 +273,10 @@ public partial class MainWindowViewModel
 
             try
             {
-                // 子实例首次使用时，读取会按“账户列表第一个账户”初始化它的设置，与子实例自己读取的结果相同。
+                // When the sub-instance is used for the first time, the read will initialize its settings according to "the first account in the account list", which is the same as the result read by the sub-instance itself.
                 var accountId = await _puloniaAccounts.GetCurrentAccountIdAsync(instanceKey);
                 var current = _accountDirectory.FirstOrDefault(account => account.Id == accountId);
-                item.SetAccount(current?.Name ?? "未确定", _accountDirectory.Select(account =>
+                item.SetAccount(current?.Name ?? "Undetermined", _accountDirectory.Select(account =>
                 {
                     var targetId = account.Id;
                     return new PuloniaAccountChoiceViewModel(account, targetId == accountId,
@@ -285,17 +285,17 @@ public partial class MainWindowViewModel
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
-                _logger.LogWarning(ex, "读取子实例 {Instance} 的当前账户失败", item.DisplayName);
+                _logger.LogWarning(ex, "Failed to read the current account of subinstance {Instance}", item.DisplayName);
                 item.ClearAccount();
             }
         }
     }
 
-    /// <summary>打开账户徽标下拉。</summary>
+    /// <summary>Open the Account Logo drop-down. </summary>
     [RelayCommand]
     private void OpenAccountMenu() => IsAccountMenuOpen = true;
 
-    /// <summary>改为 UID 不一致时读到的 UID 对应的账户（标题栏徽标下拉与 UID 不一致提示共用）。</summary>
+    /// <summary>Changed to the account corresponding to the UID read when the UID is inconsistent (the title bar logo drop-down is shared with the UID inconsistent prompt). </summary>
     [RelayCommand]
     private Task ApplyAccountSuggestionAsync()
     {
@@ -303,7 +303,7 @@ public partial class MainWindowViewModel
         return _suggestedAccountId is { } accountId ? SelectCurrentAccountAsync(accountId) : Task.CompletedTask;
     }
 
-    /// <summary>跳转到账户页。</summary>
+    /// <summary>Jump to the account page. </summary>
     [RelayCommand]
     private void ManageAccounts()
     {
@@ -312,9 +312,9 @@ public partial class MainWindowViewModel
     }
 
     /// <summary>
-    /// 把本实例当前账户改为指定账户并立即保存；正在运行的任务不受影响，下一次运行开始时生效。
+    /// Change the current account of this instance to the specified account and save it immediately; running tasks will not be affected and will take effect when the next run starts.
     /// </summary>
-    /// <param name="accountId">新的当前账户 ID</param>
+    /// <param name="accountId">New current account ID</param>
     private async Task SelectCurrentAccountAsync(string accountId)
     {
         IsAccountMenuOpen = false;
@@ -324,16 +324,16 @@ public partial class MainWindowViewModel
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _logger.LogWarning(ex, "修改本实例当前账户失败");
-            await ThemedMessageBox.WarningAsync("未能修改本实例当前账户：" + ex.Message, "修改当前账户");
+            _logger.LogWarning(ex, "Failed to modify the current account of this instance");
+            await ThemedMessageBox.WarningAsync("Failed to modify the current account of this instance:" + ex.Message, "Modify current account");
         }
     }
 
     /// <summary>
-    /// 主实例修改子实例的当前账户：直接写入共享的实例设置文件，不经过 IPC；子实例下一次运行开始时生效。
+    /// The main instance modifies the current account of the sub-instance: directly writes to the shared instance setting file without going through IPC; it takes effect when the sub-instance starts running next time.
     /// </summary>
-    /// <param name="item">子实例展示项</param>
-    /// <param name="accountId">新的当前账户 ID</param>
+    /// <param name="item">Sub-instance display item</param>
+    /// <param name="accountId">New current account ID</param>
     private async Task SetChildInstanceAccountAsync(ConnectedInstanceItem item, string accountId)
     {
         if (item.InstanceKey is not { } instanceKey)
@@ -347,8 +347,8 @@ public partial class MainWindowViewModel
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _logger.LogWarning(ex, "修改子实例 {Instance} 的当前账户失败", item.DisplayName);
-            await ThemedMessageBox.WarningAsync($"未能修改「{item.DisplayName}」的当前账户：{ex.Message}", "修改当前账户");
+            _logger.LogWarning(ex, "Failed to modify the current account of sub-instance {Instance}", item.DisplayName);
+            await ThemedMessageBox.WarningAsync($"Failed to modify current account of '{item.DisplayName}': {ex.Message}", "Modify current account");
         }
     }
 }

@@ -3,28 +3,28 @@ using System;
 namespace BetterGenshinImpact.GameTask.ResinPlan;
 
 /// <summary>
-/// 一次体力计划运行的内存状态：结果数据、最近一次读取的树脂和已消耗的点数。只在本次运行中存在，不落盘。
+/// The memory state of a physical plan run: result data, last resin read, and points spent. It only exists in this run and will not be deleted.
 /// </summary>
 internal sealed class ResinPlanRun
 {
-    /// <summary>本次运行的结果数据，阶段记录按执行顺序追加。</summary>
+    /// <summary>The result data and stage records of this run are appended in the order of execution. </summary>
     public ResinPlanData Data { get; } = new();
 
-    /// <summary>最近一次读取到的树脂持有量；尚未读取时为 null。</summary>
+    /// <summary>The last resin holding amount read; null if it has not been read yet. </summary>
     public ResinPlanStock? Stock { get; private set; }
 
-    /// <summary>子任务执行后持有量已经变化，下一阶段开始前需要重新读取。</summary>
+    /// <summary>The holding amount has changed after the execution of the subtask and needs to be read again before the next phase starts. </summary>
     public bool StockStale { get; private set; } = true;
 
-    /// <summary>剩余预算；全部模式为 null。</summary>
+    /// <summary>Budget remaining; null for all modes. </summary>
     public int? Remaining => ResinPlanBudget.Remaining(Data.Budget.MaxResin, Data.Budget.SpentPoints);
 
-    /// <summary>建立运行状态。</summary>
-    /// <param name="maxResin">本次最多消耗的点数；0 表示全部。</param>
+    /// <summary>Establish running status. </summary>
+    /// <param name="maxResin">The most points consumed this time; 0 means all. </param>
     public ResinPlanRun(int maxResin) => Data.Budget.MaxResin = Math.Max(0, maxResin);
 
-    /// <summary>记录开始时的持有量。</summary>
-    /// <param name="stock">开始时读取到的持有量。</param>
+    /// <summary>The holding amount at the beginning of the record. </summary>
+    /// <param name="stock">The holding amount read at the beginning. </param>
     public void Start(ResinPlanStock stock)
     {
         Data.Budget.StartOriginal = stock.Original;
@@ -32,23 +32,23 @@ internal sealed class ResinPlanRun
         UpdateStock(stock);
     }
 
-    /// <summary>保存最新读取到的持有量。</summary>
-    /// <param name="stock">持有量。</param>
+    /// <summary>Saves the latest read holding amount. </summary>
+    /// <param name="stock">Holdings. </param>
     public void UpdateStock(ResinPlanStock stock)
     {
         Stock = stock;
         StockStale = false;
     }
 
-    /// <summary>子任务即将执行，之后的持有量需要重新读取。</summary>
+    /// The <summary> subtask is about to be executed, and subsequent holdings need to be read again. </summary>
     public void MarkStockStale() => StockStale = true;
 
-    /// <summary>追加一个阶段记录。</summary>
-    /// <param name="stage">阶段。</param>
-    /// <param name="name">阶段中文名称。</param>
-    /// <param name="taskId">调用的子任务标识。</param>
-    /// <param name="target">本步对象。</param>
-    /// <returns>新的阶段记录，默认结果为跳过。</returns>
+    /// <summary>Append a stage record. </summary>
+    /// <param name="stage"> stage. </param>
+    /// <param name="name">Stage Chinese name. </param>
+    /// <param name="taskId">The subtask identifier called. </param>
+    /// <param name="target">Object of this step. </param>
+    /// <returns>New stage record, the default result is skipped. </returns>
     public ResinPlanStep AddStep(ResinPlanStage stage, string name, string taskId, string target)
     {
         var step = new ResinPlanStep { Stage = stage, Name = name, TaskId = taskId, Target = target };
@@ -56,8 +56,8 @@ internal sealed class ResinPlanRun
         return step;
     }
 
-    /// <summary>把已执行阶段的消耗与合成份数计入合计。</summary>
-    /// <param name="step">已执行的阶段。</param>
+    /// <summary>The consumption and synthesis copies of the executed phase are included in the total. </summary>
+    /// <param name="step">Executed stage. </param>
     public void Complete(ResinPlanStep step)
     {
         Data.Budget.SpentPoints += ResinPlanBudget.Points(step.Resin);

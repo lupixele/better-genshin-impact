@@ -8,13 +8,13 @@ using Size = OpenCvSharp.Size;
 namespace BetterGenshinImpact.GameTask.Model.Area;
 
 /// <summary>
-/// 游戏捕获区域类
-/// 主要用于转换到遮罩窗口的坐标
+/// Game capture area class
+/// Mainly used to convert to coordinates of the mask window
 /// </summary>
 public class GameCaptureRegion(Mat mat, int initX, int initY, Region? owner = null, INodeConverter? converter = null, IMaskWindowDrawingBoard? drawingBoard = null) : ImageRegion(mat, initX, initY, owner, converter, drawingBoard)
 {
     /// <summary>
-    /// 游戏窗口初始截图大于1080P的统一转换到1080P
+    /// If the initial screenshot of the game window is larger than 1080P, it will be uniformly converted to 1080P.
     /// </summary>
     /// <returns></returns>
     public ImageRegion DeriveTo1080P()
@@ -24,8 +24,8 @@ public class GameCaptureRegion(Mat mat, int initX, int initY, Region? owner = nu
             return this;
         }
 
-        // 取宽、高相对于 1920x1080 参考画布的缩放比中的较小值，保持原始宽高比不失真；
-        // 非 16:9 分辨率下较大的一边会超出参考画布尺寸，而不是被压扁匹配参考宽度。
+        // Take the smaller value of the width and height relative to the scaling ratio of the 1920x1080 reference canvas to maintain the original aspect ratio without distortion;
+        // At non-16:9 resolutions the larger side will extend beyond the reference canvas dimensions instead of being squashed to match the reference width.
         var scale = Math.Min(Width / 1920d, Height / 1080d);
 
         var newMat = new Mat();

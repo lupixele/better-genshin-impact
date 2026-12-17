@@ -4,20 +4,20 @@ using System;
 namespace BetterGenshinImpact.Core.Config;
 
 /// <summary>
-/// shell执行配置
+/// shell execution configuration
 /// </summary>
 [Serializable]
 public partial class ShellConfig : ObservableObject
 {
-    // 禁用Shell任务
+    // Disable Shell Tasks
     [ObservableProperty] private bool _disable;
 
-    // 最长等待命令返回的时间,单位秒，<=0不等待,直接返回。
+    // The longest time to wait for the command to return, in seconds, <=0, no waiting, return directly.
     [ObservableProperty] private int _timeout = 60;
 
-    // 隐藏命令执行窗口
+    // Hide Command Window
     [ObservableProperty] private bool _noWindow = true;
 
-    // 向log打印命令执行输出
+    // Execute output to log print command
     [ObservableProperty] private bool _output = true;
 }

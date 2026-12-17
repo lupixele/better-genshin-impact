@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 
 namespace BetterGenshinImpact.Core.Recognition.Ncnn;
 
-/// <summary>shim 的输入像素格式；FloatChw 为传统的 float 平面输入。</summary>
+/// The input pixel format of <summary>shim; FloatChw is the traditional float plane input. </summary>
 public enum NcnnPixelFormat
 {
     FloatChw = 0,
@@ -16,8 +16,8 @@ public enum NcnnPixelFormat
 }
 
 /// <summary>
-///     与 <c>ShimNetOptions</c> 逐字段对应；<c>Size</c> 必须填 <see cref="Marshal.SizeOf{T}" /> 的结果。
-///     bool 字段在原生侧是 int（0/1），-1 表示沿用 ncnn 默认。
+///     Corresponds to <c>ShimNetOptions</c> field by field; <c>Size</c> must fill in the result of <see cref="Marshal.SizeOf{T}" />.
+///     The bool field is int (0/1) on the native side, and -1 means the ncnn default is used.
 /// </summary>
 [StructLayout(LayoutKind.Sequential)]
 internal struct ShimNetOptions
@@ -141,7 +141,7 @@ internal struct ShimDeviceInfo
     public uint HeapBudgetMB;
 }
 
-/// <summary>一次推理输出的元信息；<see cref="Count" /> 是紧凑 fp32 元素数（已去掉 cstep 对齐填充）。</summary>
+/// <summary>The meta-information output by one inference; <see cref="Count" /> is the number of compact fp32 elements (cstep alignment padding has been removed). </summary>
 public sealed record NcnnTensorInfo(
     int Dims, int Width, int Height, int Depth, int Channels,
     int ElementPack, int ElementBits, int ChannelStep, int Count)
@@ -155,8 +155,8 @@ public sealed record NcnnTensorInfo(
     };
 
     /// <summary>
-    ///     统一的张量诊断串：dims、形状、elempack、elembits；
-    ///     <paramref name="count" /> 非空时附加紧凑元素数（推理输出元素数）。异常消息与诊断面板共用。
+    ///     Unified tensor diagnostic strings: dims, shapes, elempack, elembits;
+    ///     <paramref name="count" /> Number of additional compact elements (number of inference output elements) when non-empty. Exception messages are shared with the diagnostic panel.
     /// </summary>
     public string Describe(int? count = null)
     {
@@ -165,7 +165,7 @@ public sealed record NcnnTensorInfo(
     }
 }
 
-/// <summary>ncnn 会话的完整调优参数；默认值与 ncnn::Option 一致。</summary>
+/// <summary>Full tuning parameters for the ncnn session; default values ​​are consistent with ncnn::Option. </summary>
 public sealed record NcnnNetOptions
 {
     public string ParamPath { get; init; } = "";
@@ -188,8 +188,8 @@ public sealed record NcnnNetOptions
     public bool UsePackingLayout { get; init; } = true;
 
     /// <summary>
-    ///     与 ncnn::Option 默认一致为 false。开启 bf16 packed 但设备不支持 bf16 cooperative matrix 时，
-    ///     ncnn 20261020 会生成编译失败的 coopmat 着色器（B580 实测直接崩溃），因此不能默认打开。
+    ///     Consistent with ncnn::Option, the default is false. When bf16 packed is turned on but the device does not support bf16 cooperative matrix,
+    ///     ncnn 20261020 will generate a coopmat shader that fails to compile (B580 crashes directly in actual measurements), so it cannot be turned on by default.
     /// </summary>
     public bool UseBf16Packed { get; init; }
     public bool UseShaderLocalMemory { get; init; } = true;
@@ -206,7 +206,7 @@ public sealed record NcnnNetOptions
     public int FlushDenormals { get; init; } = 3;
 }
 
-/// <summary>单个 Vulkan 设备的完整能力与运行时信息（对应 shim_get_device_info）。</summary>
+/// <summary>Complete capabilities and runtime information for a single Vulkan device (corresponds to shim_get_device_info). </summary>
 public sealed record NcnnDeviceDetails(
     int Index, string Name, string DriverName, int TypeCode,
     uint VendorId, uint DeviceId, uint ApiVersion, uint DriverVersion, uint DriverId,
@@ -244,6 +244,6 @@ public sealed record NcnnDeviceDetails(
         if (packed) parts.Add("packed");
         if (storage) parts.Add("storage");
         if (arithmetic) parts.Add("arithmetic");
-        return parts.Count == 0 ? "不支持" : string.Join(" / ", parts);
+        return parts.Count == 0 ? "Not supported" : string.Join(" / ", parts);
     }
 }

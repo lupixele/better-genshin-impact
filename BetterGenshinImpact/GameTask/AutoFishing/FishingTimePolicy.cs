@@ -1,16 +1,16 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 
 namespace BetterGenshinImpact.GameTask.AutoFishing
 {
     public enum FishingTimePolicy
     {
-        [Description("全天")]
+        [Description("all day")]
         All,
-        [Description("白天")]
+        [Description("daytime")]
         Daytime,
-        [Description("夜晚")]
+        [Description("night")]
         Nighttime,
-        [Description("不调")]
+        [Description("Out of tune")]
         DontChange
     }
 }

@@ -5,44 +5,44 @@ using BetterGenshinImpact.Infrastructure.Storage;
 namespace BetterGenshinImpact.Infrastructure.WebView;
 
 /// <summary>
-/// 普通 WebView2 环境的定义：一个用户数据目录和它固定不变的配置（见设计文档 8.2 节）
+/// Definition of a normal WebView2 environment: a user data directory and its fixed configuration (see Design Document Section 8.2)
 /// </summary>
-/// <param name="Id">环境标识，也是数据目录名，只使用字母、数字和短横线，不能是 CloudGame</param>
-/// <param name="DisplayName">展示名称</param>
+/// <param name="Id">The environment identifier is also the name of the data directory. It only uses letters, numbers and dashes. It cannot be CloudGame</param>
+/// <param name="DisplayName">Display name</param>
 public sealed record WebViewEnvironmentDefinition(string Id, string DisplayName)
 {
     /// <summary>
-    /// 浏览器参数。必须是常量，不能读取用户配置：同一数据目录的所有进程参数必须一致，否则后创建的环境会初始化失败
+    /// Browser parameters. Must be a constant and cannot read user configuration: all process parameters in the same data directory must be consistent, otherwise the environment created later will fail to initialize.
     /// </summary>
     public string BrowserArguments { get; init; } = "";
 
     /// <summary>
-    /// 用户数据目录，由 Id 决定，不允许单独指定
+    /// User data directory, determined by Id, is not allowed to be specified individually
     /// </summary>
     public string DataFolder => Path.Combine(AppPaths.WebView, Id);
 }
 
 /// <summary>
-/// 已定义的普通环境，这是查看和修改普通环境配置的唯一位置。新增环境只在这里加一项并放进 <see cref="All"/>
+/// A defined normal environment, which is the only place to view and modify the normal environment configuration. To add a new environment, just add one item here and put it in <see cref="All"/>
 /// </summary>
 public static class WebViewEnvironments
 {
     /// <summary>
-    /// 软件内网页的默认环境：更新日志、脚本仓库、地图路径编辑器、脚本遮罩
+    /// The default environment of the web page in the software: update log, script warehouse, map path editor, script mask
     /// </summary>
-    public static readonly WebViewEnvironmentDefinition App = new("App", "软件内网页");
+    public static readonly WebViewEnvironmentDefinition App = new("App", "Web pages within the software");
 
     /// <summary>
-    /// 悬浮小窗：独立浏览器进程，视频解码或崩溃不影响其他软件内网页。
-    /// 允许没有用户手势的媒体播放，快捷键播放、切集后续播不会被自动播放策略拦截
+    /// Floating small window: independent browser process, video decoding or crash will not affect web pages in other software.
+    /// Allows media playback without user gestures, shortcut key playback, and subsequent playback after cutting episodes will not be blocked by the automatic playback policy
     /// </summary>
-    public static readonly WebViewEnvironmentDefinition Guide = new("Guide", "悬浮小窗")
+    public static readonly WebViewEnvironmentDefinition Guide = new("Guide", "floating window")
     {
         BrowserArguments = "--autoplay-policy=no-user-gesture-required",
     };
 
     /// <summary>
-    /// 全部普通环境，供环境入口校验、存储区域登记和识别不再使用的目录
+    /// All normal environments, for environment entry verification, storage area registration and identification of directories that are no longer in use
     /// </summary>
     public static IReadOnlyList<WebViewEnvironmentDefinition> All { get; } = [App, Guide];
 }

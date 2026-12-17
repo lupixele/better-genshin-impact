@@ -3,31 +3,31 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace BetterGenshinImpact.Core.Config;
 
-/// <summary>新增引擎独立保存实例和默认声音；角色 profile 仅保存引用。</summary>
+/// <summary>The new engine saves instances and default sounds independently; role profiles only save references. </summary>
 public partial class QuestVoiceEngineConfig : ObservableObject
 {
-    /// <summary>本地或默认服务的根地址，保留反向代理子路径。</summary>
+    /// <summary>The root address of the local or default service, retaining the reverse proxy subpath. </summary>
     [ObservableProperty] private string _localUrl = "";
-    /// <summary>可选远程实例地址。</summary>
+    /// <summary> Optional remote instance address. </summary>
     [ObservableProperty] private string _remoteUrl = "";
-    /// <summary>当前默认实例，不改变其他引擎选择。</summary>
+    /// <summary>Current default instance, does not change other engine selections. </summary>
     [ObservableProperty] private bool _useRemote;
-    /// <summary>引擎的默认声音；不等同于角色目录 profile ID。</summary>
+    /// <summary>Default sound for the engine; not equivalent to the character directory profile ID. </summary>
     [ObservableProperty] private string _voiceId = "";
-    /// <summary>服务支持的语言。</summary>
+    /// <summary> Languages ​​supported by the service. </summary>
     [ObservableProperty] private string _language = "zh";
-    /// <summary>OpenAI 兼容模型名称。</summary>
+    /// <summary>OpenAI compatible model name. </summary>
     [ObservableProperty] private string _model = "tts-1";
-    /// <summary>明确声明的音频格式。</summary>
+    /// <summary>Explicitly declared audio format. </summary>
     [ObservableProperty] private string _format = "wav";
-    /// <summary>可选服务密钥，只通过请求头发送，不进入日志。</summary>
+    /// <summary> Optional service key, only sent through request headers and not entered in the log. </summary>
     [ObservableProperty] private string _apiKey = "";
-    /// <summary>速度倍率，1 为默认。</summary>
+    /// <summary>Speed ​​multiplier, 1 is the default. </summary>
     [ObservableProperty] private double _rate = 1;
     /// <summary>VOICEVOX pitchScale。</summary>
     [ObservableProperty] private double _pitch;
 
-    /// <summary>完整缺省值不要求额外安装，不覆盖旧配置。</summary>
+    /// <summary>The full default value requires no additional installation and does not overwrite old configurations. </summary>
     public static Dictionary<string, QuestVoiceEngineConfig> Defaults() => new()
     {
         ["voicevox"] = new() { LocalUrl = "http://127.0.0.1:50021/", VoiceId = "0", Language = "ja" },

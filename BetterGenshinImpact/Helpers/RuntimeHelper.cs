@@ -89,10 +89,10 @@ internal static class RuntimeHelper
             catch (Exception ex)
             {
                 Debug.WriteLine(ex);
-                // 延迟显示错误对话框，等待 Config 初始化完成
+                // Delay display of error dialog until Config initialization is completed
                 Application.Current?.Dispatcher.InvokeAsync(async () =>
                 {
-                    // 轮询等待 Config 初始化完成（最多等待 3 秒）
+                    // Poll to wait for Config initialization to complete (up to 3 seconds)
                     var timeout = TimeSpan.FromSeconds(3);
                     var startTime = DateTime.Now;
                     while (ConfigService.Config == null && DateTime.Now - startTime < timeout)
@@ -100,7 +100,7 @@ internal static class RuntimeHelper
                         await Task.Delay(50);
                     }
 
-                    ThemedMessageBox.Error("以管理员权限启动 BetterGI 失败，非管理员权限下所有模拟操作功能均不可用！\r\n请尝试 右键 —— 以管理员身份运行 的方式启动 BetterGI");
+                    ThemedMessageBox.Error("Failed to start BetterGI with administrator privileges, all simulation operation functions are unavailable under non-administrator privileges! \r\nPlease try right-click - run as administrator to start BetterGI");
                 }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
                 return;
             }
@@ -151,10 +151,10 @@ internal static class RuntimeHelper
     {
         if (!Directory.Exists(Global.Absolute("Assets")) || !Directory.Exists(Global.Absolute("GameTask")))
         {
-            StringBuilder stringBuilder = new("发现有关键文件缺失，");
+            StringBuilder stringBuilder = new("It was found that a key file was missing.");
             stringBuilder.Append(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) == Global.StartUpPath
-                ? "请不要把主程序exe文件剪切到桌面。正确的做法：请右键点击主程序，在弹出的菜单中选择“发送到”选项，然后选择“桌面创建快捷方式”。"
-                : "请重新安装软件");
+                ? "Please do not cut the main program exe file to the desktop. Correct approach: Please right-click the main program, select the 'Send to' option in the pop-up menu, and then select 'Create Desktop Shortcut'."
+                : "Please reinstall the software");
 
             ThemedMessageBox.Warning(stringBuilder.ToString());
             Environment.Exit(0xFFFF);

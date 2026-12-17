@@ -21,12 +21,12 @@ public class BvPage
     private readonly CancellationToken _cancellationToken;
 
     /// <summary>
-    /// 本页面绑定的运行环境，截图、等待与点击都作用在它上面
+    /// The running environment bound to this page, screenshots, waiting and clicking all act on it
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 本页面绑定的运行环境（供 BvFlow 等同目录组件使用）
+    /// The running environment bound to this page (for use by BvFlow equivalent directory components)
     /// </summary>
     internal GameRuntime Runtime => _runtime;
 
@@ -45,10 +45,10 @@ public class BvPage
     public int DefaultRetryInterval { get; set; } = 1000;
 
     /// <summary>
-    /// 创建绑定到指定运行环境的页面对象
+    /// Create a page object bound to the specified runtime environment
     /// </summary>
-    /// <param name="runtime">运行环境</param>
-    /// <param name="cancellationToken">取消令牌</param>
+    /// <param name="runtime">Operating environment</param>
+    /// <param name="cancellationToken">Cancel token</param>
     public BvPage(GameRuntime runtime, CancellationToken cancellationToken = default)
     {
         _runtime = runtime ?? throw new ArgumentNullException(nameof(runtime));
@@ -61,7 +61,7 @@ public class BvPage
     }
 
     /// <summary>
-    /// 截图
+    /// screenshot
     /// </summary>
     /// <returns></returns>
     public ImageRegion Screenshot()
@@ -70,7 +70,7 @@ public class BvPage
     }
 
     /// <summary>
-    /// 等待
+    /// wait
     /// </summary>
     /// <param name="milliseconds"></param>
     /// <returns></returns>
@@ -84,12 +84,12 @@ public class BvPage
     {
         if (_cancellationToken.IsCancellationRequested)
         {
-            throw new NormalEndException("取消自动任务");
+            throw new NormalEndException("Cancel automatic tasks");
         }
     }
 
     /// <summary>
-    /// 定位图片位置
+    /// Locate image location
     /// </summary>
     /// <param name="image"></param>
     /// <returns></returns>
@@ -99,7 +99,7 @@ public class BvPage
     }
 
     /// <summary>
-    /// 定位文本位置
+    /// Position text
     /// </summary>
     /// <param name="text"></param>
     /// <param name="rect"></param>
@@ -116,7 +116,7 @@ public class BvPage
 
 
     /// <summary>
-    /// 定位 RecognitionObject 代表的位置
+    /// Position the location represented by the RecognitionObject
     /// </summary>
     /// <param name="ro"></param>
     /// <returns></returns>
@@ -135,7 +135,7 @@ public class BvPage
         var matchTexts = ParseCollection<string>(texts, nameof(texts));
         if (matchTexts.Any(string.IsNullOrWhiteSpace))
         {
-            throw new ArgumentException("候选文本不能包含空字符串或纯空白字符串", nameof(texts));
+            throw new ArgumentException("Candidate text cannot contain empty strings or plain whitespace strings", nameof(texts));
         }
 
         matchTexts = matchTexts.Distinct(StringComparer.Ordinal).ToList();
@@ -159,7 +159,7 @@ public class BvPage
 
 
     /// <summary>
-    /// 1080P 分辨率下点击坐标
+    /// Click coordinates at 1080P resolution
     /// </summary>
     /// <param name="x"></param>
     /// <param name="y"></param>
@@ -173,7 +173,7 @@ public class BvPage
         ArgumentNullException.ThrowIfNull(values, paramName);
         if (values is string || values is not IEnumerable enumerable)
         {
-            throw new ArgumentException($"{paramName} 必须是集合或 JS Array", paramName);
+            throw new ArgumentException($"{paramName} Must be a collection or JS Array", paramName);
         }
 
         List<T> result = [];
@@ -181,7 +181,7 @@ public class BvPage
         {
             if (value is not T typedValue)
             {
-                throw new ArgumentException($"{paramName} 中的每个元素都必须是 {typeof(T).Name}", paramName);
+                throw new ArgumentException($"Every element in {paramName} must be {typeof(T).Name}", paramName);
             }
 
             result.Add(typedValue);
@@ -189,7 +189,7 @@ public class BvPage
 
         if (result.Count == 0)
         {
-            throw new ArgumentException($"{paramName} 不能为空", paramName);
+            throw new ArgumentException($"{paramName} cannot be empty", paramName);
         }
 
         return result;

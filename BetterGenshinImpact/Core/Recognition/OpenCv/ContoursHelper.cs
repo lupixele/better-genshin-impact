@@ -1,4 +1,4 @@
-﻿using OpenCvSharp;
+using OpenCvSharp;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -7,31 +7,31 @@ using System.Linq;
 namespace BetterGenshinImpact.Core.Recognition.OpenCv;
 
 /// <summary>
-/// 形态学操作参数类
+/// Morphological operation parameter class
 /// </summary>
 public class MorphologyParam
 {
     /// <summary>
-    /// 运算核大小
+    /// Core size
     /// </summary>
     public Size KernelSize { get; set; }
 
     /// <summary>
-    /// 运算方法
+    /// Operation method
     /// </summary>
     public MorphTypes MorphType { get; set; }
 
     /// <summary>
-    /// 运算次数
+    /// Number of operations
     /// </summary>
     public int Iterations { get; set; }
 
     /// <summary>
-    /// 形态学操作参数构造函数
+    /// Morphological operation parameter constructor
     /// </summary>
-    /// <param name="kernelSize">运算核大小</param>
-    /// <param name="morphType">运算方法</param>
-    /// <param name="iterations">运算次数</param>
+    /// <param name="kernelSize">Arithmetic core size</param>
+    /// <param name="morphType">Operation method</param>
+    /// <param name="iterations">Number of operations</param>
     public MorphologyParam(Size kernelSize, MorphTypes morphType, int iterations)
     {
         KernelSize = kernelSize;
@@ -43,14 +43,14 @@ public class MorphologyParam
 public class ContoursHelper
 {
     /// <summary>
-    /// 找到指定颜色的矩形
+    /// Find a rectangle of the specified color
     /// </summary>
-    /// <param name="srcMat">图像</param>
-    /// <param name="low">RGB色彩低位</param>
-    /// <param name="high">RGB色彩高位</param>
-    /// <param name="minWidth">矩形最小宽度</param>
-    /// <param name="minHeight">矩形最小高度</param>
-    /// <param name="morphologyParam">形态学操作参数（可选）</param>
+    /// <param name="srcMat">Image</param>
+    /// <param name="low">RGB color low bit</param>
+    /// <param name="high">RGB color high bit</param>
+    /// <param name="minWidth">Minimum width of rectangle</param>
+    /// <param name="minHeight">Minimum height of rectangle</param>
+    /// <param name="morphologyParam">Morphological operation parameters (optional) </param>
     /// <returns></returns>
     public static List<Rect> FindSpecifyColorRects(Mat srcMat, Scalar low, Scalar high, int minWidth = -1, int minHeight = -1, MorphologyParam? morphologyParam = null)
     {

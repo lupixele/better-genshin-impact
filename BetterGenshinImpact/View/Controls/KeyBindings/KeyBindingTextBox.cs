@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.Core.Config;
+using BetterGenshinImpact.Core.Config;
 using BetterGenshinImpact.Model;
 using Fischless.WindowsInput;
 using System;
@@ -30,7 +30,7 @@ public class KeyBindingTextBox:TextBox
     );
 
     /// <summary>
-    /// 按键绑定
+    /// Key Bindings
     /// </summary>
     public KeyId KeyBinding
     {
@@ -59,7 +59,7 @@ public class KeyBindingTextBox:TextBox
             key = e.SystemKey;
         }
 
-        // 将按键转换为KeyId
+        // Convert keys to KeyId
         KeyBinding = KeyIdConverter.FromInputKey(key);
     }
 
@@ -67,19 +67,19 @@ public class KeyBindingTextBox:TextBox
     {
         var key = e.ChangedButton;
 
-        // 首次点击（未获得焦点）时，忽略一次鼠标左键的输入
+        // Ignore left mouse button input when first clicked (without focus)
         if (key is MouseButton.Left && !IsFocused)
         {
             return;
         }
 
-        // 将鼠标按键转换为KeyId
+        // Convert mouse buttons to KeyId
         KeyBinding = KeyIdConverter.FromMouseButton(key);
     }
 
     protected override void OnGotFocus(RoutedEventArgs e)
     {
-        Text = "等待按键...";
+        Text = "Waiting for button press...";
         base.OnGotFocus(e);
     }
 

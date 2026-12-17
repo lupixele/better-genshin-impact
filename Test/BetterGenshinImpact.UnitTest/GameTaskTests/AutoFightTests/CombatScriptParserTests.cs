@@ -5,12 +5,12 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFightTests;
 public class CombatScriptParserTests
 {
     /// <summary>
-    /// 无角色前缀的指令中含有空格参数（如 walk(s, 0.2)），不应将空格误识别为角色分隔符
+    /// Instructions without role prefixes containing space parameters (such as walk(s, 0.2)) should not misinterpret spaces as role separators.
     /// </summary>
     [Fact]
     public void ParseLine_NoPrefixWithSpacedArg_PreservesWholeLineAsCommands()
     {
-        // 无 validate 模式，执行 ParseContext
+        // No validate mode, execute ParseContext
         var script = CombatScriptParser.ParseContext("walk(s, 0.2)", validate: false);
         Assert.Single(script.CombatCommands);
         Assert.Contains("walk", script.CombatCommands[0].Method.Alias);
@@ -21,7 +21,7 @@ public class CombatScriptParserTests
     }
 
     /// <summary>
-    /// 有角色前缀的指令正常解析
+    /// Instructions with role prefixes are parsed normally
     /// </summary>
     [Fact]
     public void ParseLine_WithCharPrefix_SplitsCorrectly()
@@ -32,7 +32,7 @@ public class CombatScriptParserTests
     }
 
     /// <summary>
-    /// 有角色前缀且指令含有空格参数（如 娜维娅 walk(s, 0.2)），应正确拆分
+    /// There is a role prefix and the command contains space parameters (such as Navia walk(s, 0.2)), which should be split correctly
     /// </summary>
     [Fact]
     public void ParseLine_CharPrefixWithSpacedArg_SplitsCorrectly()
@@ -47,7 +47,7 @@ public class CombatScriptParserTests
     }
 
     /// <summary>
-    /// 无角色前缀时传入 defaultAvatarName，应使用该名称作为角色名并正常解析指令
+    /// When there is no role prefix, defaultAvatarName is passed in. This name should be used as the role name and the command should be parsed normally.
     /// </summary>
     [Fact]
     public void ParseLine_NoPrefixWithDefaultAvatarName_UsesProvidedName()

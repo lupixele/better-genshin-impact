@@ -4,32 +4,32 @@ using BetterGenshinImpact.Core.Config;
 namespace BetterGenshinImpact.GameTask.Common.Job;
 
 /// <summary>
-/// 领取尘歌壶奖励任务的参数。
+/// Parameters of the mission to receive the Dust Song Pot reward.
 /// </summary>
 public class SereniteaPotParam
 {
     /// <summary>
-    /// 进入尘歌壶的方式：“地图传送”通过大地图传送；其他值（如“尘歌壶道具”）使用背包中的尘歌壶道具。
+    /// How to enter the Dust Song Pot: "Map Teleport" to teleport through the large map; other values ​​(such as "Dust Song Pot Props") use the Dust Song Pot props in the backpack.
     /// </summary>
-    public string TeleportType { get; set; } = "地图传送";
+    public string TeleportType { get; set; } = "map transfer";
 
     /// <summary>
-    /// 洞天百宝购买配置。第一项是购买日期（“星期一”~“星期日”或“每天重复”），其后是要购买的商品名；为空表示不购买。
+    /// Dongtianbaobao purchase configuration. The first item is the purchase date ("Monday" ~ "Sunday" or "Repeat every day"), followed by the name of the product to be purchased; empty means not to purchase.
     /// </summary>
     public List<string> SecretTreasureObjects { get; set; } = [];
 
     /// <summary>
-    /// 按原逻辑读取当前选中一条龙配置中的进壶方式和洞天百宝购买配置，生成参数。供 JS 入口保持原有行为。
+    /// According to the original logic, read the pot entry method and Dongtianbaobao purchase configuration in the currently selected one-stop configuration, and generate parameters. Provides JS entry to maintain original behavior.
     /// </summary>
-    /// <param name="config">配置根，提供当前选中的一条龙配置名</param>
-    /// <returns>领取尘歌壶奖励参数</returns>
+    /// <param name="config">Configuration root, providing the currently selected one-stop configuration name </param>
+    /// <returns>Receive the dust song pot reward parameter </returns>
     public static SereniteaPotParam FromSelectedOneDragonConfig(AllConfig config)
     {
         var selected = SelectedOneDragonFlowConfigReader.Read(config);
         return new SereniteaPotParam
         {
             TeleportType = selected.SereniteaPotTpType,
-            // 复制一份，避免任务运行时与一条龙配置共享同一个列表
+            // Make a copy to avoid sharing the same list with the one-stop configuration when the task is running
             SecretTreasureObjects = [.. selected.SecretTreasureObjects]
         };
     }

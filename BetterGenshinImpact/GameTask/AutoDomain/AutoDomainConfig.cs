@@ -11,131 +11,131 @@ namespace BetterGenshinImpact.GameTask.AutoDomain;
 [Serializable]
 public partial class AutoDomainConfig : ObservableObject
 {
-    /// <summary>统一树脂设置；为空时在读取配置后由旧字段迁移。</summary>
+    /// <summary>Unify the resin settings; when empty, it will be migrated from the old field after reading the configuration. </summary>
     [ObservableProperty]
     private ResinUsage? _resinUsage;
 
     /// <summary>
-    /// 战斗结束后延迟几秒再开始寻找石化古树，秒
+    /// After the battle ends, delay for a few seconds before starting to search for the petrified ancient tree.
     /// </summary>
     [ObservableProperty]
     private double _fightEndDelay = 5;
 
     /// <summary>
-    /// 寻找古树时，短距离移动，用于识别速度过慢的计算机使用
+    /// When looking for ancient trees, short distance movement is used to identify slow computers.
     /// </summary>
     [ObservableProperty]
     private bool _shortMovement = false;
 
     /// <summary>
-    /// 寻找古树时，短距离移动，用于识别速度过慢的计算机使用
+    /// When looking for ancient trees, short distance movement is used to identify slow computers.
     /// </summary>
     [ObservableProperty]
     private bool _walkToF = true;
 
     /// <summary>
-    /// 寻找古树时，短距离移动的次数
+    /// The number of short distance moves when searching for ancient trees
     /// </summary>
     [ObservableProperty]
     private int _leftRightMoveTimes = 3;
 
     /// <summary>
-    /// 自动吃药
+    /// Auto Consume
     /// </summary>
     [ObservableProperty]
     private bool _autoEat = false;
     
-    // 刷副本使用的队伍名称
+    // The team name used to brush the copy
     [ObservableProperty]
     private string _partyName = string.Empty;
 
-    // 需要刷取的副本名称
+    // The name of the copy to be refreshed
     [ObservableProperty]
     private string _domainName = string.Empty;
 
-    // 结束后是否自动分解圣遗物
+    // Whether the holy relics will be automatically decomposed after the end
     [ObservableProperty]
     private bool _autoArtifactSalvage = false;
     
-    // 周日奖励序号
+    // Sunday reward serial number
     [ObservableProperty]
     private string _sundaySelectedValue = string.Empty;
     
-    // 指定树脂的使用次数
-    /// <summary>仅用于迁移旧树脂设置；界面与执行层使用 ResinUsage。</summary>
+    // Specify the number of times the resin is used
+    /// <summary>Only used to migrate old resin settings; the interface and execution layer use ResinUsage. </summary>
     [ObservableProperty]
     private bool _specifyResinUse = false;
     
-    // 自定义使用树脂优先级
-    /// <summary>仅用于迁移旧树脂设置；界面与执行层使用 ResinUsage。</summary>
+    // Customize usage resin priority
+    /// <summary>Only used to migrate old resin settings; the interface and execution layer use ResinUsage. </summary>
     [ObservableProperty]
     private List<string> _resinPriorityList =
     [
-        "浓缩树脂",
-        "原粹树脂"
+        "Concentrated resin",
+        "Original resin"
     ];
     
-    // 使用原粹树脂刷取副本次数
-    /// <summary>仅用于迁移旧树脂设置；界面与执行层使用 ResinUsage。</summary>
+    // Use original resin to brush the number of copies
+    /// <summary>Only used to migrate old resin settings; the interface and execution layer use ResinUsage. </summary>
     [ObservableProperty]
     private int _originalResinUseCount = 0;
-    // 使用原粹树脂(20)刷取副本次数
-    /// <summary>仅用于迁移旧树脂设置；界面与执行层使用 ResinUsage。</summary>
+    // Use Original Resin (20) to obtain dungeons
+    /// <summary>Only used to migrate old resin settings; the interface and execution layer use ResinUsage. </summary>
     [ObservableProperty]
     private int _originalResin20UseCount = 0;
 
-    // 使用原粹树脂(40)刷取副本次数
-    /// <summary>仅用于迁移旧树脂设置；界面与执行层使用 ResinUsage。</summary>
+    // Use original resin (40) to brush the number of copies
+    /// <summary>Only used to migrate old resin settings; the interface and execution layer use ResinUsage. </summary>
     [ObservableProperty]
     private int _originalResin40UseCount = 0;
     
-    //使用浓缩树脂刷取副本次数
-    /// <summary>仅用于迁移旧树脂设置；界面与执行层使用 ResinUsage。</summary>
+    //Use concentrated resin to brush the number of copies
+    /// <summary>Only used to migrate old resin settings; the interface and execution layer use ResinUsage. </summary>
     [ObservableProperty]
     private int _condensedResinUseCount = 0;
 
-    // 使用须臾树脂刷取副本次数
-    /// <summary>仅用于迁移旧树脂设置；界面与执行层使用 ResinUsage。</summary>
+    // Number of copies obtained using Moment Resin
+    /// <summary>Only used to migrate old resin settings; the interface and execution layer use ResinUsage. </summary>
     [ObservableProperty]
     private int _transientResinUseCount = 0;
     
-    // 使用脆弱树脂刷取副本次数
-    /// <summary>仅用于迁移旧树脂设置；界面与执行层使用 ResinUsage。</summary>
+    // Number of copies obtained using Fragile Resin
+    /// <summary>Only used to migrate old resin settings; the interface and execution layer use ResinUsage. </summary>
     [ObservableProperty]
     private int _fragileResinUseCount = 0;
 
-    // 战斗死亡后重试次数
+    // Number of retries after combat death
     [ObservableProperty]
     private int _reviveRetryCount = 3;
 
     /// <summary>
-    /// 是否启用奖励名称识别。默认关闭。
-    /// 开启后每轮领取奖励时会用 ONNX 图标匹配 + OCR 材料名双路识别奖励名称与数量，秘境结束打印汇总。
+    /// Whether to enable reward name recognition. Off by default.
+    /// After turning it on, ONNX icon matching + OCR material name will be used to identify the reward name and quantity when receiving rewards in each round, and a summary will be printed at the end of the secret realm.
     /// </summary>
     [ObservableProperty]
     private bool _rewardRecognitionEnabled = false;
 
     /// <summary>
-    /// 材料目标列表：按物品名与数量提前停止。
+    /// Material target list: Stop early by item name and quantity.
     /// </summary>
     [ObservableProperty]
     private ObservableCollection<TargetItem> _targetItems = [];
 
     /// <summary>
-    /// 是否根据提升指南中的培养计划自动计算今日刷取次数。
-    /// 这是培养计划扫描、动态调整和备选秘境逻辑的总开关。
+    /// Whether to automatically calculate the number of brushes today based on the training plan in the improvement guide.
+    /// This is the master switch for training plan scanning, dynamic adjustment and alternative secret realm logic.
     /// </summary>
     [ObservableProperty]
     private bool _trainingGuideCalculateRunsEnabled = true;
 
     /// <summary>
-    /// 培养计划刷取偏好。0：预留合成天赋收益；1：不依赖合成天赋收益。
+    /// Cultivate plan brush preferences. 0: Reserve the synthetic talent income; 1: Do not rely on the synthetic talent income.
     /// </summary>
     [ObservableProperty]
     private int _trainingGuideRunPreference;
 
     /// <summary>
-    /// 预留的合成天赋收益百分比，取值范围 0～20。
+    /// The reserved synthetic talent income percentage, ranging from 0 to 20.
     /// </summary>
     [ObservableProperty]
     private int _trainingGuideCraftingBonusReservePercent = 7;
@@ -158,33 +158,33 @@ public partial class AutoDomainConfig : ObservableObject
     }
 
     /// <summary>
-    /// 使用培养计划刷取时是否启用奖励识别。默认开启，用于后续动态调整刷取次数。
-    /// 即使常规自动秘境奖励识别关闭，本选项开启时培养计划刷取仍会识别奖励。
+    /// Whether to enable reward recognition when using the cultivation plan to farm. Enabled by default, used for subsequent dynamic adjustment of the number of brushes.
+    /// Even if regular automatic secret realm reward recognition is turned off, training plan rewards will still be recognized when this option is turned on.
     /// </summary>
     [ObservableProperty]
     private bool _trainingGuideRewardRecognitionEnabled = true;
 
-    /// <summary>奖励识别失败后允许当前入口按原预算继续；默认关闭，失败即结束任务。</summary>
+    /// <summary>Allow the current entrance to continue according to the original budget after the reward identification fails; it is closed by default, and the task ends if it fails. </summary>
     [ObservableProperty]
     private bool _trainingGuideRewardFailureBudgetEnabled;
 
-    /// <summary>培养详细诊断开关，默认关闭；统一保存文字记录和诊断截图。</summary>
+    /// <summary>Cultivation detailed diagnosis switch, turned off by default; text records and diagnostic screenshots are saved uniformly. </summary>
     [ObservableProperty]
     private bool _trainingGuideDiagnosticsEnabled;
 
-    /// <summary>仅培养指南启用入口选中、解锁检查和难度降级；默认关闭。</summary>
+    /// <summary>Enable entry selection, unlock checks, and difficulty downgrades for training guide only; off by default. </summary>
     [ObservableProperty]
     private bool _trainingGuideLowARAdaptationEnabled;
 
-    // 培养计划完成或当天没有可刷取目标时使用的备选秘境
+    // Alternative secret realm to be used when the training plan is completed or there are no targets to obtain on that day.
     [ObservableProperty]
     private string _trainingGuideFallbackDomainName = string.Empty;
 
-    // 备选秘境在周日或限时活动中的奖励选择序号
+    // Reward selection numbers for alternative secret realms on Sundays or limited-time events
     [ObservableProperty]
     private string _trainingGuideFallbackSundaySelectedValue = string.Empty;
 
-    /// <summary>仅在尚无统一设置时，从旧字段迁移一次；已有新设置始终优先。</summary>
+    /// <summary>Only migrate from the old field once if there is no unified setting yet; existing new settings always take precedence. </summary>
     public void MigrateLegacyResinUsage()
     {
         if (ResinUsage is not null) return;
@@ -193,8 +193,8 @@ public partial class AutoDomainConfig : ObservableObject
         if (warning is not null) Serilog.Log.Warning("{Warning}", warning);
     }
 
-    /// <summary>确保完成旧字段迁移并返回配置持有的设置；参数类读取后必须 Clone。</summary>
-    /// <returns>配置持有的非空树脂设置。</returns>
+    /// <summary> Ensure that old field migration is completed and the settings held by the configuration are returned; the parameter class must be cloned after reading. </summary>
+    /// <returns>Configuration holds non-empty resin settings. </returns>
     public ResinUsage EnsureResinUsage()
     {
         MigrateLegacyResinUsage();

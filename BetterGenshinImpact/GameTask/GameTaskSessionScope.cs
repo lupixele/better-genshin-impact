@@ -4,25 +4,25 @@ using System.Threading;
 namespace BetterGenshinImpact.GameTask;
 
 /// <summary>
-/// 标记当前异步流已经持有任务会话（任务锁、运行环境和任务模式）。
-/// 会话内的代码不能再通过 TaskRunner 启动任务，应直接调用任务的 RunAsync。
+/// Marks that the current asynchronous stream already holds a task session (task lock, running environment and task mode).
+/// Code within a session can no longer start tasks through TaskRunner and should call the task's RunAsync directly.
 /// </summary>
 public static class GameTaskSessionScope
 {
     /// <summary>
-    /// 当前异步流是否处于会话内。
+    /// Whether the current asynchronous stream is within a session.
     /// </summary>
     private static readonly AsyncLocal<bool> Active = new();
 
     /// <summary>
-    /// 当前异步流是否处于会话内。
+    /// Whether the current asynchronous stream is within a session.
     /// </summary>
     public static bool IsActive => Active.Value;
 
     /// <summary>
-    /// 进入会话。必须在持有会话的方法内用 using 包住会话期间的调用，标记才会流向后续 await。
+    /// Enter the session. Calls during the session must be wrapped with using in the method that holds the session for the markup to flow to subsequent awaits.
     /// </summary>
-    /// <returns>离开会话时恢复原值的句柄。</returns>
+    /// <returns>A handle that is restored to its original value when leaving the session. </returns>
     public static IDisposable Enter()
     {
         var previous = Active.Value;
@@ -31,13 +31,13 @@ public static class GameTaskSessionScope
     }
 
     /// <summary>
-    /// 离开会话时恢复原值。
+    /// Restores the original value when leaving the session.
     /// </summary>
-    /// <param name="previous">进入前的值。</param>
+    /// <param name="previous">The value before entry. </param>
     private sealed class Scope(bool previous) : IDisposable
     {
         /// <summary>
-        /// 是否已经恢复。
+        /// Has it been restored?
         /// </summary>
         private bool _disposed;
 

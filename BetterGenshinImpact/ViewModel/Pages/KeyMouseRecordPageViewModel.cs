@@ -38,7 +38,7 @@ public partial class KeyMouseRecordPageViewModel : ViewModel
     private readonly ISnackbarService _snackbarService;
 
     /// <summary>
-    /// 共享的键鼠录制与保存服务。
+    /// Shared keyboard and mouse recording and saving service.
     /// </summary>
     private readonly KeyMouseRecordService _recordService;
 
@@ -53,7 +53,7 @@ public partial class KeyMouseRecordPageViewModel : ViewModel
             ((KeyMouseRecordPageViewModel)recipient).IsRecording = message.IsRecording);
         WeakReferenceMessenger.Default.Register<KeyMouseRecordSavedMessage>(this, static (recipient, _) =>
         {
-            // 刷新 ListView，来自选择控件和热键的录制同样显示。
+            // Refresh the ListView and the recordings from the selection control and hotkeys are also displayed.
             ((KeyMouseRecordPageViewModel)recipient).InitScriptListViewData();
         });
         Config = configService.Get();
@@ -111,7 +111,7 @@ public partial class KeyMouseRecordPageViewModel : ViewModel
     public async Task OnStartPlay(string path)
     {
         string name = Path.GetFileName(path);
-        _logger.LogInformation("重放开始：{Name}", name);
+        _logger.LogInformation("Replay starts: {Name}", name);
         try
         {
             await new TaskRunner()
@@ -123,11 +123,11 @@ public partial class KeyMouseRecordPageViewModel : ViewModel
         }
         catch (Exception e)
         {
-            _logger.LogError(e, "重放脚本时发生异常");
+            _logger.LogError(e, "Exception occurred while replaying script");
         }
         finally
         {
-            _logger.LogInformation("重放结束：{Name}", name);
+            _logger.LogInformation("End of replay: {Name}", name);
         }
     }
 
@@ -146,18 +146,18 @@ public partial class KeyMouseRecordPageViewModel : ViewModel
         }
         try
         {
-            var str = PromptDialog.Prompt("请输入要修改为的名称（实际就是文件名）", "修改名称");
+            var str = PromptDialog.Prompt("Please enter the name you want to change to (actually it is the file name)", "Rename");
             if (!string.IsNullOrEmpty(str))
             {
-                // 检查原始文件是否存在
+                // Check if the original file exists
                 var originalFilePath = item.Path;
                 if (File.Exists(originalFilePath))
                 {
-                    // 重命名文件
+                    // Rename file
                     File.Move(originalFilePath, Path.Combine(Path.GetDirectoryName(originalFilePath)!, str + ".json"));
                     _snackbarService.Show(
-                        "修改名称成功",
-                        $"脚本名称 {item.Name} 修改为 {str}",
+                        "Name modified successfully",
+                        $"Script name {item.Name} changed to {str}",
                         ControlAppearance.Success,
                         null,
                         TimeSpan.FromSeconds(2)
@@ -168,8 +168,8 @@ public partial class KeyMouseRecordPageViewModel : ViewModel
         catch (Exception)
         {
             _snackbarService.Show(
-                "修改失败",
-                $"{item.Name} 修改失败",
+                "Modification failed",
+                $"{item.Name} Modification failed",
                 ControlAppearance.Danger,
                 null,
                 TimeSpan.FromSeconds(3)
@@ -192,8 +192,8 @@ public partial class KeyMouseRecordPageViewModel : ViewModel
         {
             File.Delete(item.Path);
             _snackbarService.Show(
-                "删除成功",
-                $"{item.Name} 已经被删除",
+                "Delete successfully",
+                $"{item.Name} has been deleted",
                 ControlAppearance.Success,
                 null,
                 TimeSpan.FromSeconds(2)
@@ -202,8 +202,8 @@ public partial class KeyMouseRecordPageViewModel : ViewModel
         catch (Exception)
         {
             _snackbarService.Show(
-                "删除失败",
-                $"{item.Name} 删除失败",
+                "Delete failed",
+                $"{item.Name} Delete failed",
                 ControlAppearance.Danger,
                 null,
                 TimeSpan.FromSeconds(3)

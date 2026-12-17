@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -11,10 +11,10 @@ using BetterGenshinImpact.GameTask.QuestVoice.Core.Routing;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Routing;
 
-/// <summary>RoutingCatalogJson：原神自动配音的业务类型。</summary>
+/// <summary>RoutingCatalogJson: Genshin Impact automatic dubbing business type. </summary>
 internal static class RoutingCatalogJson
 {
-    /// <summary>解析并拒绝未知、缺失或重复的配置字段。</summary>
+    /// <summary>Parse and reject unknown, missing, or duplicate configuration fields. </summary>
     public static RoutingCatalog Parse(JsonElement root, string directory, bool serverSidePaths = false)
     {
         Object(root, "Catalog", ["Version", "Game", "ProtagonistId", "PlayerNames", "NarratorVoiceId",
@@ -40,7 +40,7 @@ internal static class RoutingCatalogJson
             Optional(root, "FallbackVoiceId", "FallbackVoiceId"), policy, speakers, voices);
     }
 
-    /// <summary>Speaker：执行RoutingCatalogJson中的对应校验或计算步骤。</summary>
+    /// <summary>Speaker: Execute the corresponding verification or calculation steps in RoutingCatalogJson. </summary>
     private static SpeakerDefinition Speaker(JsonElement element, string field)
     {
         Object(element, field, ["Id", "Names", "Aliases", "Corrections", "VoiceId"]);
@@ -49,7 +49,7 @@ internal static class RoutingCatalogJson
             Optional(element, "VoiceId", field + ".VoiceId"));
     }
 
-    /// <summary>Voice：执行RoutingCatalogJson中的对应校验或计算步骤。</summary>
+    /// <summary>Voice: Execute the corresponding verification or calculation steps in RoutingCatalogJson. </summary>
     private static RoutingVoice Voice(JsonElement element, string directory, string field, bool serverSidePaths, int version)
     {
         string[] legacyFields = ["Id", "Name", "GptWeightsPath", "SovitsWeightsPath", "ReferenceAudioPath",
@@ -64,7 +64,7 @@ internal static class RoutingCatalogJson
             if (!hasAssets) return "";
             var value = String(element, key, field + "." + key);
             if (remote) return value;
-            // 版本一仍严格使用相对路径；版本二允许编辑器选择本机绝对路径。
+            // Version 1 still strictly uses relative paths; version 2 allows the editor to choose local absolute paths.
             return version == 2 && Path.IsPathFullyQualified(value) ? Path.GetFullPath(value)
                 : RoutingPath.Resolve(value, directory, field + "." + key);
         }
@@ -75,7 +75,7 @@ internal static class RoutingCatalogJson
             version == 2 ? Optional(element, "ProviderVoiceId", field + ".ProviderVoiceId") : null);
     }
 
-    /// <summary>Object：执行RoutingCatalogJson中的对应校验或计算步骤。</summary>
+    /// <summary>Object: Execute the corresponding verification or calculation steps in RoutingCatalogJson. </summary>
     private static void Object(JsonElement element, string field, string[] allowed)
     {
         if (element.ValueKind != JsonValueKind.Object) throw RoutingPath.Invalid(field, "Object required.");
@@ -88,11 +88,11 @@ internal static class RoutingCatalogJson
         }
     }
 
-    /// <summary>Required：执行RoutingCatalogJson中的对应校验或计算步骤。</summary>
+    /// <summary>Required: Execute the corresponding verification or calculation steps in RoutingCatalogJson. </summary>
     private static JsonElement Required(JsonElement element, string key, string field) =>
         element.TryGetProperty(key, out var value) ? value : throw RoutingPath.Invalid(field, "Required field is missing.");
 
-    /// <summary>String：执行RoutingCatalogJson中的对应校验或计算步骤。</summary>
+    /// <summary>String: Execute the corresponding verification or calculation steps in RoutingCatalogJson. </summary>
     private static string String(JsonElement element, string key, string field)
     {
         var value = Required(element, key, field);
@@ -102,11 +102,11 @@ internal static class RoutingCatalogJson
         return text;
     }
 
-    /// <summary>Optional：执行RoutingCatalogJson中的对应校验或计算步骤。</summary>
+    /// <summary>Optional: Execute the corresponding verification or calculation steps in RoutingCatalogJson. </summary>
     private static string? Optional(JsonElement element, string key, string field) =>
         !element.TryGetProperty(key, out var value) || value.ValueKind == JsonValueKind.Null ? null : String(element, key, field);
 
-    /// <summary>Array：执行RoutingCatalogJson中的对应校验或计算步骤。</summary>
+    /// <summary>Array: Execute the corresponding verification or calculation steps in RoutingCatalogJson. </summary>
     private static JsonElement.ArrayEnumerator Array(JsonElement element, string key, string field)
     {
         var value = Required(element, key, field);
@@ -114,7 +114,7 @@ internal static class RoutingCatalogJson
         return value.EnumerateArray();
     }
 
-    /// <summary>Strings：执行RoutingCatalogJson中的对应校验或计算步骤。</summary>
+    /// <summary>Strings: Execute the corresponding verification or calculation steps in RoutingCatalogJson. </summary>
     private static IEnumerable<string> Strings(JsonElement element, string key, string field)
     {
         foreach (var value in Array(element, key, field))

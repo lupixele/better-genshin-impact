@@ -1,123 +1,123 @@
-# 自动配音优化设计
+# Automatic dubbing optimization design
 
-> 状态：第 4 版，已实施，待游戏内验收 · 2026-10-30  
-> 关联：[实时触发器生命周期](realtime-trigger.md) · [TaskTriggerDispatcher 依赖注入](task-trigger-dispatcher-di.md) · [配置持久化](config-persistence.md) · [插件系统与 OCR 模型插件化](plugin-system.md) · 用户文档 [questvoice.md](../technical/questvoice.md)
+> Status: Version 4, implemented, pending in-game acceptance · 2026-10-30
+> Associations: [Real-time trigger life cycle](realtime-trigger.md) · [TaskTriggerDispatcher dependency injection](task-trigger-dispatcher-di.md) · [Configuration persistence](config-persistence.md) · [Plug-in system and OCR model plug-in](plugin-system.md) · User Documentation [questvoice.md](../technical/questvoice.md)
 
-第 4 版变更：
+Version 4 changes:
 
-- OCR 从“自建一个 PP-OCRv6 识别组件”改为“直接调用全局 OCR 服务 `OcrFactory.PaddleOcr`”。模型跟随“设置 → OCR 配置 → PaddleOCR模型”和游戏语言，设备跟随“硬件加速”，与 BetterGI 其他功能完全一致（第 6 节）。
-- `IOcrService` 新增两个不经过检测的方法：`OcrResultWithoutDetector(Mat)` 识别一张已裁剪的单行图像，`OcrResultLinesWithoutDetector(Mat[])` 批量识别多行；都返回文字和置信度。命名与已有的 `Ocr` / `OcrResult` / `OcrWithoutDetector` 对应。配音使用批量方法。
+- OCR changed from "Build a self-built PP-OCRv6 recognition component" to "Directly call the global OCR service `OcrFactory.PaddleOcr`". The model follows "Settings → OCR Configuration → PaddleOCR Model" and game language, and the device follows "Hardware Acceleration", which is completely consistent with other BetterGI functions (Section 6).
+- `IOcrService` Added two new methods without detection: `OcrResultWithoutDetector(Mat)` Recognize a cropped single-line image, `OcrResultLinesWithoutDetector(Mat[])` Recognize multiple lines in batches; both return text and confidence. The naming corresponds to the existing `Ocr` / `OcrResult` / `OcrWithoutDetector`. Dubbing uses a batch approach.
 
-第 3 版变更：
+Version 3 changes:
 
-- 第 8 节按确认结果更新：流式合成保留，并记为可能的后续优化点；场景识别不改，OCR 直接使用 BetterGI 内置 OCR；新旧句接替不改；当前保留 4 个引擎。
-- 第 6 节的方案从“自带会话改由 `BgiOnnxFactory` 创建”改为“直接调用内置识别组件 `Rec`”。自带的 ONNX 会话、CTC 解码以及“OCR 模型路径”“DirectML 设备序号”两项设置一并删除。
-- 第 3～5 节按实际实现更新。5.3 节逐项记录实施结果；第 9 项（配置两种存法合并）本次未做，移到第 9 节。
-- 新增 7.4 节：实施结果与验证。
+- Section 8 is updated according to the confirmation results: streaming synthesis is retained and recorded as a possible subsequent optimization point; scene recognition remains unchanged, OCR directly uses BetterGI’s built-in OCR; old and new sentences are replaced without change; currently 4 engines are retained.
+- The solution in Section 6 is changed from "the built-in session is created by `BgiOnnxFactory`" to "directly calling the built-in recognition component `Rec`". The built-in ONNX session, CTC decoding, and "OCR model path" and "DirectML device serial number" settings are also deleted.
+- Sections 3 to 5 are updated according to actual implementation. Section 5.3 records the implementation results item by item; item 9 (configuring the merger of two storage methods) was not done this time and was moved to Section 9.
+- Added section 7.4: Implementation results and verification.
 
-第 2 版撤回了第 1 版中删除功能的方案，启停周期改为与实时触发器一致，并删除了 UI 测试和只测死代码的测试（7.1 节）。
+Version 2 withdraws the plan to delete functions in version 1, changes the start and stop cycles to be consistent with real-time triggers, and deletes UI tests and tests that only test dead code (Section 7.1).
 
-## 0. 结论
+## 0. Conclusion
 
-| 问题 | 结论 | 实施结果 | 章节 |
+| Problem | Conclusion | Implementation Results | Chapters |
 | --- | --- | --- | --- |
-| 1. 菜单太多，界面是否友好 | 不够友好：一次配置要跨 3 个页面，“默认引擎”和“正在编辑的引擎”分在两页，同一概念有多个名字 | 导航“自动配音”及 4 个子页面合并为实时触发页的一张卡片和一个设置窗口（引擎与声线、角色、识别、高级）。设置项和运行信息都保留，只调整组织方式和文字 | 第 3 节 |
-| 2. 能否放进实时任务 | 可以，启停周期与实时触发器一致 | 开关在卡片上；截图器启动时开始，独立任务和脚本期间停止、结束后恢复，截图器停止时停止，设置窗口打开期间暂停。实现上订阅调度器已有的任务模式事件，不注册为 `ITaskTrigger` | 第 4 节 |
-| 3. 逻辑能否精简，是否符合分层标准 | 不完全符合：有死代码、未绑定的 VM 成员、重复的过期判定、跨层调用 | 清理死代码和未绑定成员、合并重复逻辑、修正跨层调用，不删功能。生产代码从 11,821 行降到 10,873 行（减少 948 行，约 8%） | 第 5 节 |
-| 4. OCR 为什么强制 DML | 用的是 ONNX Runtime，和主程序同一个运行库；只是会话没走主程序的工厂，自己写死了 DirectML | 改为直接调用 BetterGI 全局 OCR 服务。模型跟随全局“OCR 配置”和游戏语言，设备跟随“硬件加速”；用户不再需要准备模型，配音也不再有自己的 OCR 设置 | 第 6 节 |
+| 1. Too many menus, is the interface friendly? | Not friendly enough: one configuration spans three pages, "default engine" and "engine being edited" are divided into two pages, and the same concept has multiple names | Navigation "automatic dubbing" and 4 sub-pages are merged into a card and a settings window on the real-time trigger page (engine and voice, role, recognition, advanced). The settings and running information are retained, only the organization and text are adjusted | Section 3 |
+| 2. Can it be put into a real-time task | Yes, the start-stop cycle is consistent with the real-time trigger | The switch is on the card; it starts when the screenshot is started, stops during independent tasks and scripts, and resumes after the end, stops when the screenshot is stopped, and pauses when the setting window is open. Implementation of subscribing to existing task mode events of the scheduler is not registered as `ITaskTrigger` | Section 4 |
+| 3. Whether the logic can be streamlined and whether it meets the layering standards | Not fully compliant: dead code, unbound VM members, repeated expiration determinations, cross-layer calls | Clean up dead code and unbound members, merge duplicate logic, correct cross-layer calls, and do not delete functions. Production code dropped from 11,821 lines to 10,873 lines (a reduction of 948 lines, ~8%) | Section 5 |
+| 4. Why OCR forces DML | ONNX Runtime is used, which is the same runtime library as the main program; it’s just that the session does not go through the factory of the main program, and DirectML is written by itself | Instead, the BetterGI global OCR service is directly called. Models follow the global "OCR Configuration" and game language, and devices follow "Hardware Acceleration"; users no longer need to prepare models, and dubbing no longer has its own OCR settings | Section 6 |
 
-## 1. 优化前的状态
+## 1. Status before optimization
 
-本节记录优化前的状态，作为对照保留。
+This section records the state before optimization and keeps it as a comparison.
 
-### 1.1 规模
+### 1.1 Scale
 
-功能由提交 `ac117193a`（#3871）一次合入，尚未进入发行版本：没有 tag 包含该提交，ReleaseNotes 中也没有记录。配置结构调整时不需要兼容旧版本。
+The feature was merged once from commit `ac117193a` (#3871) and has not yet entered the release version: there is no tag containing this commit and no record in ReleaseNotes. There is no need to be compatible with older versions when adjusting the configuration structure.
 
-| 区域 | 优化前 | 优化后 | 内容 |
+| Region | Before optimization | After optimization | Content |
 | --- | ---: | ---: | --- |
-| `GameTask/QuestVoice/Features/Continuous` | 1,765 | 1,745 | 帧会话、配音会话两个状态机 |
-| `GameTask/QuestVoice/Features/Tts` | 1,607 | 1,607 | 4 个引擎、流式协议、路由分派 |
-| `GameTask/QuestVoice/Features/Ocr` | 1,418 | 945 | 6 种布局的像素场景识别、预处理；优化前还有自带的 OCR 会话和 CTC 解码 |
-| `GameTask/QuestVoice` 其余（Core、Routing、Diagnostics、Audio、根目录） | 2,685 | 2,657 | 契约、路由目录、指标、悬浮摘要、会话包装 |
-| `Service/QuestVoiceService*.cs` | 983 | 1,080 | 启停、采样、状态投影、试听；优化后多了按触发器周期自动启停 |
-| `ViewModel/Pages`（19 个文件） | 2,016 | 1,680 | 设置窗口和卡片的 VM、路由草稿编辑器、4 个引擎 VM |
-| `View/Pages`、`View/Windows`（优化前 30 个文件，优化后 28 个） | 1,251 | 1,051 | 优化前 4 个页面；优化后为卡片、设置窗口和引擎子视图 |
+| `GameTask/QuestVoice/Features/Continuous` | 1,765 | 1,745 | Two state machines of frame session and dubbing session |
+| `GameTask/QuestVoice/Features/Tts` | 1,607 | 1,607 | 4 engines, streaming protocol, route dispatch |
+| `GameTask/QuestVoice/Features/Ocr` | 1,418 | 945 | Pixel scene recognition and preprocessing for 6 layouts; built-in OCR session and CTC decoding before optimization |
+| `GameTask/QuestVoice` Rest (Core, Routing, Diagnostics, Audio, Root) | 2,685 | 2,657 | Contracts, Routing Directory, Metrics, Hover Summary, Session Wrapper |
+| `Service/QuestVoiceService*.cs` | 983 | 1,080 | Start and stop, sampling, status projection, audition; after optimization, automatic start and stop according to trigger cycle |
+| `ViewModel/Pages` (19 files) | 2,016 | 1,680 | VMs for setup windows and cards, route draft editor, 4 engine VMs |
+| `View/Pages`, `View/Windows` (30 files before optimization, 28 after optimization) | 1,251 | 1,051 | 4 pages before optimization; cards, settings window and engine subview after optimization |
 | `Core/Config` | 96 | 108 | |
-| **合计** | **11,821** | **10,873** | 单元测试原有 49 个文件、7,723 行；第 2 版删除后 44 个文件、6,256 行；本次实施后 43 个文件、6,079 行 |
+| **Total** | **11,821** | **10,873** | The original unit test has 49 files and 7,723 lines; after the deletion in version 2, it has 44 files and 6,256 lines; after this implementation, it has 43 files and 6,079 lines |
 
-行数统计口径：`.cs` 和 `.xaml` 文件的全部行，含注释和空行。
+Line count statistics: `.cs` and `.xaml` All lines of the file, including comments and blank lines.
 
-### 1.2 界面问题
+### 1.2 Interface issues
 
-1. **一次配置要跨 3 个页面。** 配置与映射页的说明就是“先在引擎页面准备声音，再绑定旅行者、未知 NPC 和旁白”（`QuestVoiceSettingsPage.xaml:9`）。实际顺序是：引擎页填连接、选声音、加入通用声线库 → 配置与映射页绑定 → 运行页点启动。
-2. **“默认引擎”和“正在编辑的引擎”分在两页。** 其他引擎页写着“下拉仅选择编辑对象。默认配音引擎请在配置与映射页选择”（`QuestVoiceOtherEnginesPage.xaml:20`）。GPT-SoVITS 页没有“设为默认”的入口。
-3. **同一个东西有多个名字。** 声音、音色、声线、通用声线、通用声线库、此引擎的通用声线、Profile、VoiceId、Style ID、复合声音 ID。
-4. **技术术语直接暴露。** 路由、Fallback / Fail、Names / Aliases / Corrections、实例 `""` / `local` / `remote`、“带 18708 字 character 字典的 PP-OCRv6 Rec ONNX 模型”、“cut5 … Ready/EOF 与安全排空”。
-5. **按钮和状态行过多。** 高级卡片平铺 6 个文件操作按钮；GPT 页同时显示 3～4 行保存状态；引擎页叠加 4 行状态。
-6. **操作步骤多。** 要先去启动页启动截图器，再到运行页点“启动”；运行中所有编辑被锁定；试听前要先停止配音。
-7. **有功能没有入口。** `ConfirmBackendRestartedCommand` 没有绑定到任何按钮，后端状态未知后用户只能重启 BetterGI。
-8. **细节。** 3 个超时输入框没有各自的标签；角色列表显示内部 ID；各页标题和卡片样式不统一；导航文本没有走 `i18n:T`。
+1. **One configuration needs to span 3 pages. ** The description on the configuration and mapping page is "First prepare the sounds on the engine page, and then bind travelers, unknown NPCs and narrators" (`QuestVoiceSettingsPage.xaml:9`). The actual sequence is: fill in the engine page connection, select the sound, add the universal sound library → configure and bind the mapping page → start the run page.
+2. **"Default engine" and "Engine being edited" are divided into two pages. ** The other engine page says "Pull down to select only the editing object. Please select the default dubbing engine on the configuration and mapping page" (`QuestVoiceOtherEnginesPage.xaml:20`). There is no "Set as Default" entry on the GPT-SoVITS page.
+3. **The same thing has multiple names. ** Sound, timbre, voice, universal voice, universal voice library, universal voice for this engine, Profile, VoiceId, Style ID, composite voice ID.
+4. **Technical terms are directly exposed. ** Routing, Fallback / Fail, Names / Aliases / Corrections, Instances `""` / `local` / `remote`, "PP-OCRv6 Rec ONNX model with 18708-word character dictionary", "cut5... Ready/EOF with safe draining".
+5. **Too many buttons and status lines. ** The advanced card tiles 6 file operation buttons; the GPT page displays 3 to 4 lines of save status at the same time; the engine page overlays 4 lines of status.
+6. **Many operating steps. ** You must first go to the startup page to start the screenshot maker, then click "Start" on the running page; all editing during running is locked; dubbing must be stopped before auditioning.
+7. **There are functions but no entrance. ** `ConfirmBackendRestartedCommand` is not bound to any button, and the user can only restart BetterGI after the backend status is unknown.
+8. **Details. ** The three timeout input boxes do not have their own labels; the role list displays internal IDs; the title and card styles of each page are not uniform; the navigation text does not move `i18n:T`.
 
-### 1.3 实现问题
+### 1.3 Implementation issues
 
-| 问题 | 证据 |
+| Question | Evidence |
 | --- | --- |
-| 死代码 | 显式模板 OCR 路径：`ImageOcrService.RecognizeAsync(ImageOcrRequest)`、`ImageOcrService.Processing.cs`、`SceneProfileLoader`、`dialogue-one-line.xml` 在生产代码中没有调用方；`ContinuousSettingsLoader.Parse`、`VoiceErrors.Owner`、`ConfigurationLoadResult` 没有调用方；`OcrConfigurationError` 等 3 个字段从不赋值 |
-| 未绑定的 VM 成员 | `QuestVoicePageViewModel` 的 `TestSpeechCommand`、`ProbeBackendCommand`、`OpenConfigurationCommand`、`OpenRoutingCommand`、`BrowseGptWeightsCommand` 等 3 个浏览命令、`Active*` 资源代理、`Supports*` 能力投影；`QuestVoiceManagementViewModel` 的 `SaveCommand`、`AddProfileCommand`、`TravelerChoices`、`VoiceIds`、`DraftNotice`、`PresetVoices` 整条链 |
-| VM 之间逻辑重复 | 声音列表枚举 3 份、试听入口 3 个、新增声线 3 种方式、删除声线 2 条路径、URL 校验 2 份、文件选择 2 份、保存状态文本 2 套、`EnsureLoadedAsync` 3 个触发点 |
-| 过期判定写了 3 遍 | 核心用 epoch、revision、semanticGeneration 判定过期；`QuestVoiceService`（`IsStale`、`AdvanceVersion`，约 400 行的事件投影）和 `QuestVoiceOverlayPresenter`（`Advance`）各自又实现了一遍 |
-| 启停防护重复 | Service 的 `_operations` 与 Controller 的 `_lifecycle`、`_stopVersion` 都在防止启动越过停止；Service 的 `_encoding`、Controller 的 `_observing` 和 FrameSession 的 `_observing` 三层都在限制“同一时刻一帧” |
-| 帧多余复制 | `Mat.Clone` → BMP 编码 → Controller `ToArray` → Snapshot 再 `ToArray` → 场景检查和 OCR 每次读 `Bytes` 都整块克隆。2560×1440 的 BMP 约 11 MB，每 150 ms 一次 |
-| 路由每句读盘 | `VoiceRoutingService` 每句读 `routing.json`、算 SHA256、完整校验；`MatchesCurrentDialogueAsync` 每次 OCR 还要再解析 1～2 次。用户文档的语义是“修改在下次启动配音时生效”，读一次就够 |
-| 跨层 | Service 做“离开对话”的图像识别（`HasConfirmedExitEvidence`）；VM 直接读写文件、算 SHA256、发 HTTP（`GetVoicesAsync`、`ProbeAsync`），并直接 `new RoutingCatalogStore()`；`QuestVoiceSessionFactory.ExtraConfig` 这个读方法会改写配置 |
-| 配置两种存法 | GPT-SoVITS 的参数在 `QuestVoiceConfig` 顶层，其余 3 个引擎在 `ExtraProviders` 字典里；工厂仍需按配置位置解析服务实例，`CreateTtsSettings` 和 `CreateProviderSettings` 两个入口语义接近 |
-| 单实现接口 | 18 个只有一个实现的接口中，`ISceneSelector`、`ISceneProfileLoader`、`ISpeakerRouter`、`IReferenceAudioSelector`、`IImageOcrService`、`IImageProcessingService` 没有测试替身；其余 12 个在测试中用作替身 |
+| Dead code | Explicit template OCR paths: `ImageOcrService.RecognizeAsync(ImageOcrRequest)`, `ImageOcrService.Processing.cs`, `SceneProfileLoader`, `dialogue-one-line.xml` have no callers in production code; `ContinuousSettingsLoader.Parse`, `VoiceErrors.Owner`, `ConfigurationLoadResult` have no callers; `OcrConfigurationError` and other 3 fields are never assigned a value |
+| Unbound VM members | `QuestVoicePageViewModel`’s `TestSpeechCommand`, `ProbeBackendCommand`, `OpenConfigurationCommand`, `OpenRoutingCommand`, `BrowseGptWeightsCommand` and other 3 browse commands, `Active*` resource agent, `Supports*` capability projection; `QuestVoiceManagementViewModel`’s `SaveCommand`, `AddProfileCommand`, `TravelerChoices`, `VoiceIds`, `DraftNotice`, `PresetVoices` Entire chain |
+| Logical duplication between VMs | 3 sound list enumerations, 3 audition entrances, 3 ways to add sound lines, 2 paths to delete sound lines, 2 URL verifications, 2 file selections, 2 sets of save status texts, `EnsureLoadedAsync` 3 trigger points |
+| The expiration determination has been written three times | The core uses epoch, revision, and semanticGeneration to determine expiration; `QuestVoiceService` (`IsStale`, `AdvanceVersion`, about 400 lines of event projection) and `QuestVoiceOverlayPresenter` (`Advance`) have been implemented again |
+| Duplicate start and stop protection | Service's `_operations` and Controller's `_lifecycle`, `_stopVersion` are all preventing startup from over-stopping; Service's `_encoding`, Controller's `_observing` and FrameSession's `_observing` are all limiting "one frame at the same time" |
+| Frame redundant copy | `Mat.Clone` → BMP encoding → Controller `ToArray` → Snapshot and then `ToArray` → Scene check and OCR Full clone for each read `Bytes`. BMP of 2560×1440 ~11 MB, every 150 ms |
+| Route to read disk for each sentence | `VoiceRoutingService` Read each sentence `routing.json`, calculate SHA256, complete verification; `MatchesCurrentDialogueAsync` Each OCR needs to be parsed 1 to 2 times. The semantics of the user documentation are "modifications will take effect the next time dubbing is started". Reading it once is enough |
+| Cross-layer | Service performs image recognition "out of conversation" (`HasConfirmedExitEvidence`); VM directly reads and writes files, calculates SHA256, sends HTTP (`GetVoicesAsync`, `ProbeAsync`), and directly `new RoutingCatalogStore()`; `QuestVoiceSessionFactory.ExtraConfig` This reading method will rewrite the configuration |
+| Configure two storage methods | The parameters of GPT-SoVITS are at the top level of `QuestVoiceConfig`, and the remaining three engines are in the `ExtraProviders` dictionary; the factory still needs to parse the service instance according to the configured location, and the two entries of `CreateTtsSettings` and `CreateProviderSettings` are semantically close |
+| Single implementation interface | Among the 18 interfaces with only one implementation, `ISceneSelector`, `ISceneProfileLoader`, `ISpeakerRouter`, `IReferenceAudioSelector`, `IImageOcrService`, `IImageProcessingService` do not have test doubles; the remaining 12 are used as stand-ins in testing |
 
-## 2. 原则与范围
+## 2. Principles and Scope
 
-原则：
+in principle:
 
-- **保留当前支持的功能。** 第 5.1 节逐项列出。设置项删除“OCR 模型路径”和“DirectML 设备序号”两项：OCR 直接使用全局 OCR，模型和设备都跟随全局设置（第 6 节）。
-- 第 8 节的 4 项按确认结果处理：流式合成、现有场景识别和旧句接替方式不改；当前保留 4 个引擎。
-- 只删除三类代码：生产中没有调用方的死代码、没有绑定的 VM 成员、重复实现的同一逻辑。
-- 依赖方向为 View → ViewModel → Service → GameTask。
+- **Retain currently supported functionality. **Section 5.1 Itemized. The setting items delete "OCR model path" and "DirectML device serial number": OCR directly uses global OCR, and both the model and device follow the global settings (Section 6).
+- The 4 items in Section 8 are processed according to the confirmation results: streaming synthesis, existing scene recognition and old sentence replacement methods remain unchanged; currently 4 engines are retained.
+- Only three types of code are deleted: dead code without callers in production, VM members without bindings, and the same logic implemented repeatedly.
+- The dependency direction is View → ViewModel → Service → GameTask.
 
-用户可感知的行为变化：
+Behavioral changes perceived by users:
 
-| 变化 | 原来 | 现在 | 章节 |
+| Changes | Original | Now | Chapters |
 | --- | --- | --- | --- |
-| 启停方式 | 手动点启动 / 停止 | 实时触发页开关，随截图器自动启停 | 4 |
-| 独立任务和脚本期间 | 照常配音 | 停止，结束后恢复 | 4 |
-| 暂停热键、战斗、传送、选 F 选项期间 | 照常识别 | 不处理帧，会话保留，结束后继续 | 4 |
-| 运行中修改设置 | 编辑被锁定 | 打开设置窗口时暂停配音，关闭后按新设置继续 | 3.5 |
-| OCR 模型 | 必须自备 `PP-OCRv6_rec_small.onnx` | 跟随全局“PaddleOCR模型”设置（默认 `V4Auto`，简体中文下为 PP-OCRv4；alpha 版默认 V6），“OCR 模型路径”设置删除 | 6 |
-| OCR 设备 | 固定 DirectML，单独的设备序号 | 跟随“硬件加速”；“OCR 使用 CPU”默认开启，因此默认在 CPU 上识别 | 6 |
-| 运行中修改全局 OCR 模型或游戏语言 | — | 下一次识别使用新模型，不需要重新开关配音 | 6 |
-| 硬件加速选 CUDA 或 OpenVINO | 配音拒绝启动 | 可以使用 | 6 |
-| 后端状态未知 | 只能重启 BetterGI | 卡片上出现“确认后端已重启”按钮 | 3.2 |
+| Start and stop mode | Manual start/stop | Trigger page switch in real time, start and stop automatically with the screenshot maker | 4 |
+| During independent missions and scripts | Dubbing as usual | Stop, resume after completion | 4 |
+| Pause during hotkey, combat, teleport, F option | Recognize as usual | No frames processed, session retained, continue after end | 4 |
+| Modify settings while running | Editing is locked | Pause dubbing when opening the settings window, and continue with new settings after closing | 3.5 |
+| OCR model | Must prepare your own `PP-OCRv6_rec_small.onnx` | Follow the global "PaddleOCR Model" setting (default `V4Auto`, PP-OCRv4 in Simplified Chinese; alpha version defaults to V6), delete the "OCR Model Path" setting | 6 |
+| OCR Devices | Fixed DirectML, separate device serial number | Follow "Hardware Acceleration"; "OCR Use CPU" is on by default, so recognition on CPU by default | 6 |
+| Modify the global OCR model or game language during operation | — | Use the new model for the next recognition, no need to re-switch dubbing | 6 |
+| Select CUDA or OpenVINO for hardware acceleration | Dubbing refuses to start | Can be used | 6 |
+| The backend status is unknown | BetterGI can only be restarted | A "Confirm backend has been restarted" button appears on the card | 3.2 |
 
-非目标：不改 `TaskTriggerDispatcher` 的调度规则；不新增引擎；不接通旁白路由（第 9 节）。
+Non-target: Do not change the scheduling rules of `TaskTriggerDispatcher`; do not add new engines; do not connect the narration route (Section 9).
 
-## 3. 交互设计（问题 1）
+## 3. Interaction Design (Question 1)
 
-### 3.1 术语
+### 3.1 Terminology
 
-只改界面文字，不改数据含义。
+Only the interface text is changed, the data meaning is not changed.
 
-| 界面统一用词 | 含义 | 替代的旧说法 |
+| Unified terminology for interface | Meaning | Alternative old term |
 | --- | --- | --- |
-| 引擎 | 合成声音的程序或服务 | TTS 引擎、Provider |
-| 默认引擎 | 正式配音使用的引擎 | 默认 TTS 引擎 |
-| 默认声音 | 某个引擎在“未启用角色声线”时使用的声音 | 引擎默认声音、VoiceId |
-| 声线 | 可以分配给角色的一个声音配置 | 通用声线、通用声线库条目、Profile、GPT 声线 |
-| 默认 NPC 声线 | 已启用角色声线、但没有匹配到角色时使用的声线 | Fallback |
-| 角色声线 | 识别到某个姓名时使用哪条声线 | 角色声线路由、路由、映射 |
-| 服务实例 | 本地或远程服务地址 | 实例 `local` / `remote` |
+| Engine | Program or service for synthesizing sound | TTS engine, Provider |
+| Default engine | Engine used for official dubbing | Default TTS engine |
+| Default sound | The sound used by an engine when "character voices are not enabled" | Engine default sound, VoiceId |
+| Voice | A voice configuration that can be assigned to a character | Universal Voice, Universal Voice Library Entry, Profile, GPT Voice |
+| Default NPC voice | The voice used when the character voice is enabled but no character is matched | Fallback |
+| Character voice line | Which voice line is used when a name is recognized | Character voice line routing, routing, mapping |
+| Service instance | Local or remote service address | Instance `local` / `remote` |
 
-### 3.2 入口：实时触发页的卡片
+### 3.2 Entrance: real-time trigger page card
 
-放在“自动剧情”之后、“自动邀约”之前。卡片是独立的 UserControl `QuestVoiceCard`，`DataContext` 绑定 `TriggerSettingsPageViewModel.QuestVoice`（注入的 `QuestVoiceCardViewModel`）。标题、说明、开关的结构与其他实时任务卡片相同，文本走 `i18n:T`。卡片的样式都定义在卡片自身的资源中，不依赖父页面资源。
+Place it after "Automatic Plot" and before "Automatic Invitation". The card is independent of UserControl `QuestVoiceCard`, `DataContext` bound to `TriggerSettingsPageViewModel.QuestVoice` (injected `QuestVoiceCardViewModel`). The structure of title, description, and switches is the same as other real-time task cards, and the text goes `i18n:T`. Card styles are defined in the card's own resources and do not depend on parent page resources.
 
 ```text
 ┌──────────────────────────────────────────────────────────────────┐
@@ -143,15 +143,15 @@
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-- 标题行只放开关；展开后显示状态、6 节点进度、当前处理内容、最近事件和操作按钮，内容与原运行页一致。
-- 未运行时状态行说明原因：“已关闭”“等待启动截图器”“独立任务运行中，已暂停”“设置窗口打开中，已暂停”。
-- 后端状态未知时显示“确认后端已重启”按钮，绑定 `ConfirmBackendRestartedCommand`。会话运行中按钮不可用，需要先关闭开关；确认后按开关自动恢复。
+- Only switches are placed in the title row; after expansion, the status, 6-node progress, current processing content, recent events and operation buttons are displayed. The content is consistent with the original running page.
+- The status line indicates the reasons when it is not running: "Close", "Waiting to start screenshot capturer", "Independent task running, paused", "Settings window open, paused".
+- Display the "Confirm backend has restarted" button when the backend status is unknown, bind `ConfirmBackendRestartedCommand`. The button is unavailable when the session is running. You need to turn off the switch first; press the switch to restore automatically after confirmation.
 
-### 3.3 设置窗口
+### 3.3 Setting window
 
-`QuestVoiceSettingsWindow`：`ui:FluentWindow`，Mica 背景，`SourceInitialized` 中调用 `WindowHelper.TryApplySystemBackdrop`，`Owner` 为主窗口，`ShowDialog` 打开（与 `MusicSettingsWindow` 相同）。窗口分 4 页，底部固定一行状态。
+`QuestVoiceSettingsWindow`: `ui:FluentWindow`, Mica background, `WindowHelper.TryApplySystemBackdrop` called in `SourceInitialized`, `Owner` as main window, `ShowDialog` open (same as `MusicSettingsWindow`). The window is divided into 4 pages, with a fixed line of status at the bottom.
 
-**引擎与声线**：左侧列出 4 个引擎，★ 标记默认引擎；右侧是所选引擎的全部设置，上方有“设为默认引擎”按钮。默认引擎和正在编辑的引擎在同一页可见，解决 1.2 第 2 条。
+**Engine and Sound**: 4 engines are listed on the left, ★ marks the default engine; on the right are all the settings of the selected engine, with a "Set as Default Engine" button above. The default engine and the engine being edited are visible on the same page, resolving 1.2 item 2.
 
 ```text
 ┌ [引擎与声线]  角色  识别  高级 ─────────────────────────────────────────┐
@@ -171,11 +171,11 @@
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-- GPT-SoVITS 的设置改为一个新的子视图 `GptSovitsSettingsView`；地址输入框按“使用远程实例”切换本地或远程地址，两者分别保存。
-- 其他 6 个引擎沿用现有子视图（`EngineConnectionView`、`EngineVoiceListView`、`EnginePreviewView` 及各引擎参数视图）。
-- “加入通用声线库”改名为“添加为声线”；“此引擎的通用声线”改名为“本引擎的声线”。
+- The setting of GPT-SoVITS is changed to a new subview `GptSovitsSettingsView`; in the address input box, press "Use Remote Instance" to switch the local or remote address, and save both separately.
+- The other 6 engines inherit the existing subviews (`EngineConnectionView`, `EngineVoiceListView`, `EnginePreviewView` and each engine parameter view).
+- "Add to universal voice library" is renamed to "Add as voice"; "Universal voice of this engine" is renamed to "Voice of this engine".
 
-**角色**：
+**Role**:
 
 ```text
 [✓] 启用角色声线      关闭时所有台词使用默认引擎的默认声音
@@ -192,75 +192,75 @@
 └──────────────┴────────────────────────────────────────────────────┘
 ```
 
-- 列表显示正式名称（`QuestVoiceManagementSpeaker.DisplayName`），不再显示内部 ID；角色 ID 留在详情里。
-- 角色、旅行者、默认 NPC、旁白都使用同一个声线选择控件 `QuestVoiceVoiceSelector`。
+- The list shows the official name (`QuestVoiceManagementSpeaker.DisplayName`) and no longer shows the internal ID; the role ID remains in the details.
+- Characters, travelers, default NPCs, and narrators all use the same voice selection control `QuestVoiceVoiceSelector`.
 
-**识别**：说明文字“直接使用 BetterGI 全局 OCR：模型跟随‘设置 → OCR 配置 → PaddleOCR模型’（自动选项按游戏语言选择），推理设备跟随‘设置 → 硬件加速’”；采样间隔（毫秒，50～500）。原“OCR 模型路径”和“DirectML 设备序号”删除，配音不设自己的 OCR 选项（第 6 节）。
+**Recognition**: Description text "Use BetterGI global OCR directly: the model follows 'Settings → OCR Configuration → PaddleOCR Model' (the automatic option is selected according to the game language), and the inference device follows 'Settings → Hardware Acceleration'"; sampling interval (milliseconds, 50~500). The original "OCR Model Path" and "DirectML Device Serial Number" are deleted, and dubbing does not have its own OCR options (Section 6).
 
-**高级**：
+**advanced**:
 
-- 网络超时：连接（1～120 秒）、请求（1～600 秒）、合成（1～600 秒）三项，各自带标签，注明对所有引擎生效。
-- 找不到角色声线时：改用默认 NPC 声线 / 报错（原 Fallback / Fail）。
-- 角色目录文件：路径与“浏览”；下方一行 5 个操作：重新加载、校验、导入…、导出…、新建空目录。“加载配置”和“放弃草稿并重新加载”合并为“重新加载”，有未保存修改时先确认放弃。
+- Network timeout: three items: connection (1~120 seconds), request (1~600 seconds), synthesis (1~600 seconds), each with a label indicating that it is effective for all engines.
+- When the character's voice is not found: Use the default NPC voice instead/report an error (original Fallback/Fail).
+- Role directory file: path and "Browse"; 5 operations in the lower row: reload, verify, import..., export..., create new empty directory. "Load configuration" and "Discard draft and reload" are merged into "Reload". If there are unsaved modifications, confirm the abandonment first.
 
-### 3.4 原有内容去向
+### 3.4 Where the original content goes
 
-| 原位置 | 内容 | 新位置 |
+|Original location | Content | New location |
 | --- | --- | --- |
-| 运行与日志 | 启动、停止 | 卡片开关 |
-| 运行与日志 | 校验配置、当前状态、6 节点进度、当前处理内容、最近事件、打开日志、打开日志目录 | 卡片展开内容 |
-| 配置与映射 | 默认 TTS 引擎 | 设置窗口 · 引擎与声线（★ 设为默认引擎） |
-| 配置与映射 | 启用角色声线路由、旅行者、未知 NPC 与旁白、角色管理 | 设置窗口 · 角色 |
-| 配置与映射 | 缺失声线策略、6 个文件操作按钮、路由文件路径 | 设置窗口 · 高级（文件操作合并为 5 个） |
-| 配置与映射 | 采样间隔 | 设置窗口 · 识别 |
-| 配置与映射 | OCR 模型路径 | 删除，跟随全局“PaddleOCR模型”（第 6 节） |
-| 配置与映射 | DirectML 设备序号 | 删除，跟随全局“硬件加速”（第 6 节） |
-| GPT-SoVITS 配置 | 服务连接、测试连接、流式开关、声线库与试听 | 设置窗口 · 引擎与声线 · GPT-SoVITS |
-| GPT-SoVITS 配置 | 三项超时 | 设置窗口 · 高级（这三项本来就对所有引擎生效） |
-| 其他引擎设置 | 6 个引擎的连接、声音、参数、加入声线、本引擎声线、试听 | 设置窗口 · 引擎与声线 |
-| 未绑定 | 确认后端已重启 | 卡片状态行（后端状态未知时） |
+| Run and Log | Start, Stop | Card Switch |
+| Operation and log | Verify configuration, current status, 6-node progress, current processing content, recent events, open log, open log directory | Card expansion content |
+| Configuration and Mapping | Default TTS Engine | Settings Window · Engine and Voice (★ Set as Default Engine) |
+| Configuration and mapping | Enable character voice routing, travelers, unknown NPCs and narration, character management | Settings window · Character |
+| Configuration and mapping | Missing voice strategy, 6 file operation buttons, routing file paths | Settings window · Advanced (file operations consolidated into 5) |
+| Configuration and Mapping | Sampling Interval | Settings Window · Identification |
+| Configuration and Mapping | OCR Model Path | Removed, follow global "PaddleOCR Model" (Section 6) |
+| Configuration and Mapping | DirectML Device Serial Number | Removed, following global "Hardware Acceleration" (Section 6) |
+| GPT-SoVITS configuration | Service connection, test connection, streaming switch, voice library and audition | Settings window · Engine and voice · GPT-SoVITS |
+| GPT-SoVITS configuration | Three timeouts | Settings window · Advanced (these three items are inherently effective for all engines) |
+| Other engine settings | 6 engine connections, sounds, parameters, added voices, native engine voices, audition | Settings window · Engine and voices |
+| Unbound | Confirm that the backend has been restarted | Card status line (when the backend status is unknown) |
 
-删除的界面只有导航“自动配音”及 4 个子页面：`QuestVoicePage`、`QuestVoiceSettingsPage`、`QuestVoiceGptSettingsPage`、`QuestVoiceOtherEnginesPage`。`QuestVoiceManagementView`、`QuestVoiceVoiceSelector` 和 `View/Pages/QuestVoiceSettings/*` 移入窗口继续使用。
+The deleted interface only has the navigation "Auto Dub" and 4 sub-pages: `QuestVoicePage`, `QuestVoiceSettingsPage`, `QuestVoiceGptSettingsPage`, `QuestVoiceOtherEnginesPage`. Move `QuestVoiceManagementView`, `QuestVoiceVoiceSelector` and `View/Pages/QuestVoiceSettings/*` into the window to continue using them.
 
-### 3.5 保存与生效
+### 3.5 Save and take effect
 
-- 保存方式不变：普通设置由 `AllConfig` 自动保存；角色目录仍是 `routing.json`，保留“校验通过才保存”、文件冲突检测、`.bak` 备份和退出前保存（`QuestVoiceSettingsExitGuard`）。
-- 设置窗口打开时暂停配音（`QuestVoiceService.BeginSettingsEdit()`，停止会话，开关保持打开）。窗口关闭后先保存角色目录草稿（`FlushSettingsAsync`），再按新设置重新启动；草稿保存失败时卡片显示原因。试听不再要求先停止配音。
-- `IsConfigEditable` 保留：试听或停止排空期间仍暂时冻结受保护的编辑。
-- `QuestVoiceSettingsViewModel` 保持单例：关闭窗口不丢弃未保存的草稿，退出守卫也通过它排空草稿。
-- 窗口底部固定显示角色目录的保存状态（`SaveStatus` · `EditStatus`）、命令错误，以及“修改自动保存，窗口打开期间配音暂停”的说明。试听结果和连接测试结果仍显示在各自按钮旁边。
+- The saving method remains unchanged: normal settings are automatically saved by `AllConfig`; the character directory is still `routing.json`, and "save only after verification", file conflict detection, `.bak` backup and save before exiting (`QuestVoiceSettingsExitGuard`) are retained.
+- Pause dubbing when settings window is open (`QuestVoiceService.BeginSettingsEdit()`, stops session, switch stays on). After closing the window, save the role catalog draft (`FlushSettingsAsync`) first, and then restart according to the new settings; when the draft fails to be saved, the card displays the reason. Auditions no longer require you to stop dubbing first.
+- `IsConfigEditable` Reserved: Protected edits remain temporarily frozen during listening or stop draining.
+- `QuestVoiceSettingsViewModel` Keep singleton: closing the window does not discard unsaved drafts, and the exit guard also empties drafts through it.
+- The bottom of the window permanently displays the save status of the character directory (`SaveStatus` · `EditStatus`), command errors, and the description "Modify automatic save, dubbing is paused while the window is open". Audition results and connection test results are still displayed next to their respective buttons.
 
-## 4. 放入实时任务（问题 2）
+## 4. Put in real-time tasks (question 2)
 
-### 4.1 生命周期与触发器对齐
+### 4.1 Life cycle and trigger alignment
 
-| 时机 | 实时触发器 | 自动配音 |
+| Timing | Real-time triggers | Automatic dubbing |
 | --- | --- | --- |
-| 截图器启动 | 新建实例，按开关启用 | 开关打开时启动会话 |
-| 开关打开 / 关闭 | 下一帧启用 / 停用 | 立即启动 / 停止会话 |
-| 独立任务或脚本开始 | 用户开启的触发器全部停用 | 停止会话 |
-| 独立任务或脚本结束 | 按开关恢复 | 开关打开时重新启动会话 |
-| 暂停（暂停热键、战斗、传送、选 F 选项） | 不调用 `OnCapture`，状态保留 | 丢弃帧，会话保留 |
-| 截图器停止 | 丢弃实例 | 停止会话 |
-| 游戏不在前台 | 只运行可后台运行的触发器 | 跟随调度器：调度器截图时照常处理，与优化前一致 |
-| 设置窗口打开 | — | 停止会话，关闭后恢复 |
-| 应用退出 | — | 中止采样和后端请求，不再启动新会话 |
+| Screenshotter startup | Create a new instance and press the switch to enable | Start the session when the switch is turned on |
+| Switch on/off | Next frame enable/disable | Start/stop session immediately |
+| Start an independent task or script | Deactivate all triggers started by the user | Stop the session |
+| End of standalone task or script | Resume by pressing switch | Restart session when switch is on |
+| Pause (pause hotkey, combat, teleport, select F option) | Do not call `OnCapture`, state is preserved | Drop frame, session is preserved |
+| Snatcher stopped | Drop instance | Stop session |
+| The game is not in the foreground | Only triggers that can be run in the background are run | Follow the scheduler: Scheduler screenshots are processed as usual, consistent with before optimization |
+| Settings window opens | — | Stop session and resume after closing |
+| Application exit | — | Abort sampling and backend requests without starting new sessions |
 
-### 4.2 实现方式
+### 4.2 Implementation method
 
-| | A. 注册为 `ITaskTrigger` | B. 订阅调度器状态（采用） |
+| | A. Register as `ITaskTrigger` | B. Subscribe to scheduler status (adopted) |
 | --- | --- | --- |
-| 生命周期 | 由调度器决定 | 与 A 相同，见 4.1 |
-| 取帧 | `OnCapture` | `TaskTriggerDispatcher.FrameCaptured` 旁路，与优化前相同 |
-| 异步启停 | `OnEnabled` / `OnDisabled` 在 Tick 中同步执行，不能等待；校验、加载模型、排空 GPT 请求都要另起任务 | Service 中一个串行方法统一处理 |
-| 长对话中的帧 | 受“UI 变化后 30 秒内才全部执行”规则限制：声明 `Talk` 时完全依赖 `DisabledUiButton` 模板命中，6 种布局是否都有这个按钮未核实 | 不受影响 |
-| 依赖注入 | `GameTaskManager.CreateTriggers(runtime, config)` 拿不到 `QuestVoiceService`，要改签名或用服务定位 | 不需要 |
-| 截图器停止 | `Dispatcher.Stop` 不回调 `OnDisabled`（realtime-trigger.md 4.4 规则 6），仍要订阅 `GameRuntimeService.Stopped` | 订阅 `Stopped` |
-| 改动调度器 | 需要 | 不需要，`TaskModeChanged` 和 `IsInTask` 已公开，`GuideWindowService` 已经这样用 |
+| Lifecycle | Determined by the scheduler | Same as A, see 4.1 |
+| Frame acquisition | `OnCapture` | `TaskTriggerDispatcher.FrameCaptured` Bypass, the same as before optimization |
+| Asynchronous start and stop | `OnEnabled` / `OnDisabled` are executed synchronously in Tick and cannot wait; verification, loading model, and emptying GPT requests all require new tasks | A serial method in Service is processed uniformly |
+| Frames in long conversations | Subject to the rule of "Execute all within 30 seconds after UI changes": when declaring `Talk`, it completely relies on `DisabledUiButton` template hits, whether all 6 layouts have this button has not been verified | Not affected |
+| Dependency injection | `GameTaskManager.CreateTriggers(runtime, config)` cannot get `QuestVoiceService`, you need to change the signature or use service positioning | Not required |
+| Snatcher stopped | `Dispatcher.Stop` No callback `OnDisabled` (realtime-trigger.md 4.4 rule 6), still need to subscribe `GameRuntimeService.Stopped` | Subscribe `Stopped` |
+| Change scheduler | Required | Not required, `TaskModeChanged` and `IsInTask` are public, `GuideWindowService` is already used in this way |
 
-采用 B：生命周期与触发器一致，同时避开 A 的 30 秒规则和异步问题，比原来的手动启停更简单。
+Adopt B: The life cycle is consistent with the trigger, while avoiding the 30-second rule and asynchronous issues of A, which is simpler than the original manual start and stop.
 
-### 4.3 启停规则
+### 4.3 Start and stop rules
 
 ```text
 应运行 = 应用未退出
@@ -270,7 +270,7 @@
       && 没有打开的设置窗口
 ```
 
-触发检查的事件：`QuestVoiceConfig.Enabled` 变化、`GameRuntimeService.Started` / `Stopped`、`TaskTriggerDispatcher.TaskModeChanged`、设置窗口打开或关闭、确认后端已重启。应用退出时调用 `StopAsync(applicationExit: true)`。暂停计数 `RunnerContext.Instance.AutoPickTriggerStopCount > 0` 时，取帧回调直接返回。
+Events that trigger the check: `QuestVoiceConfig.Enabled` change, `GameRuntimeService.Started` / `Stopped`, `TaskTriggerDispatcher.TaskModeChanged`, settings window opening or closing, confirmation that the backend has been restarted. `StopAsync(applicationExit: true)` is called when the application exits. When the pause count reaches `RunnerContext.Instance.AutoPickTriggerStopCount > 0`, the frame fetch callback returns directly.
 
 ```csharp
 /// <summary>按期望状态串行启停会话；等待期间状态再次变化则继续处理。</summary>
@@ -301,26 +301,26 @@ private async Task ApplyDesiredStateAsync()
 }
 ```
 
-- 原 `StartAsync` / `StopAsync` 的主体（冻结配置、创建会话、订阅取帧、排空 GPT、更新状态）保留，拆为私有的 `TryStartCoreAsync`、`BeginStop`、`FinishStopAsync`。`BeginStop` 在拿到 `_operations` 之前就拒绝新帧并取消启动和试听。
-- `RequestApply()` 在不应运行时先取消正在进行的启动，再排入 `ApplyDesiredStateAsync()`。
-- 删除：启动和停止按钮及命令、“请先启动截图”前置检查。
-- 新增：`QuestVoiceConfig.Enabled`；上面的方法和事件订阅；`BeginSettingsEdit()` 暂停租约；`UpdateIdleStatus()` 未运行原因；卡片 XAML。
-- `QuestVoiceService` 在 `App.xaml.cs` 中于 `ServerTimeHelper.Initialize` 之后通过 `GetRequiredService` 创建，保证开关已打开时截图器一启动就能开始。
+- The main body of the original `StartAsync` / `StopAsync` (freezing configuration, creating session, subscribing to frame fetching, draining GPT, updating status) is retained and split into private `TryStartCoreAsync`, `BeginStop`, and `FinishStopAsync`. `BeginStop` Reject new frames and cancel launch and audition before getting `_operations`.
+- `RequestApply()` cancels an ongoing startup before enqueuing to `ApplyDesiredStateAsync()` when it should not be running.
+- Removed: start and stop buttons and commands, "Please start taking screenshots first" pre-check.
+- Added: `QuestVoiceConfig.Enabled`; above methods and event subscriptions; `BeginSettingsEdit()` Pause lease; `UpdateIdleStatus()` Not running reason; card XAML.
+- `QuestVoiceService` is created in `App.xaml.cs` and then `ServerTimeHelper.Initialize` through `GetRequiredService`, ensuring that the screenshot can start as soon as the switch is turned on.
 
-## 5. 结构优化（问题 3）
+## 5. Structural optimization (question 3)
 
-### 5.1 保留的功能
+### 5.1 Reserved functions
 
-- 场景识别：6 种对白布局的像素识别、墨迹签名稳定判定、姓名金色墨迹隔离。
-- 识别预处理（裁剪、墨迹隔离、按行切分）；识别本身改用全局 OCR（第 6 节）。
-- 对白跟踪：定向复核、正文清空判定话轮、同一句不重复朗读、离开对话停止播放、新句音频准备好后再接替旧句。
-- 4 个引擎，本地 / 远程两套地址；不同角色可用不同引擎（`RoutedTtsProvider`）。
-- GPT-SoVITS：串行切换权重、已发出的请求排空、后端状态未知保护、流式合成与增量播放。
-- 角色目录：v1 / v2 格式、旅行者、默认 NPC、旁白字段、缺失策略、别名、识别纠错、草稿校验后自动保存、SHA 冲突检测、文件锁、`.bak` 备份、导入导出、退出前保存。
-- 运行信息：6 节点进度、当前处理内容、最近事件、悬浮摘要、日志分流、Debug 指标。
-- 试听：引擎默认声音、声线草稿。
+- Scene recognition: pixel recognition of 6 dialogue layouts, stable determination of ink signatures, and golden ink isolation of names.
+- Recognition preprocessing (cropping, ink isolation, segmentation by lines); recognition itself uses global OCR instead (Section 6).
+- Dialogue tracking: directional review, clearing the judgment turn in the text, not repeating the same sentence, stopping playback after leaving the dialogue, and replacing the old sentence when the audio of the new sentence is ready.
+- 4 engines, two sets of local/remote addresses; different engines can be used for different roles (`RoutedTtsProvider`).
+- GPT-SoVITS: serial switching weights, issued request draining, backend status unknown protection, streaming composition and incremental playback.
+- Character catalog: v1 / v2 format, traveler, default NPC, narration field, missing strategy, alias, identification error correction, automatic saving after draft verification, SHA conflict detection, file lock, `.bak` backup, import and export, save before exit.
+- Running information: 6-node progress, current processing content, recent events, floating summary, log diversion, and Debug indicators.
+- Audition: engine default sound, voice draft.
 
-### 5.2 分层
+### 5.2 Layering
 
 ```mermaid
 flowchart LR
@@ -356,181 +356,181 @@ flowchart LR
     Svc --> Exit
 ```
 
-约束：
+constraint:
 
-- GameTask 不依赖 Service 和 ViewModel。
-- Service 不做图像识别：`HasConfirmedExitEvidence` 移到 `GameTask/QuestVoice/DialogueExitDetector`。
-- ViewModel 不直接发 HTTP：声音列表、连接测试、试听都通过 `QuestVoiceService`（`GetVoicesAsync`、`ProbeAsync`、`TestVoiceAsync`）。
-- ViewModel 不直接读写角色目录文件：`RoutingCatalogStore` 由 DI 注入，文件存在检查和 SHA 计算移进 Store（`Exists`、`ReadSha256Async`）。
+- GameTask does not depend on Service and ViewModel.
+- Service does not do image recognition: `HasConfirmedExitEvidence` moved to `GameTask/QuestVoice/DialogueExitDetector`.
+- ViewModel does not send HTTP directly: sound list, connection test, and audition all pass `QuestVoiceService` (`GetVoicesAsync`, `ProbeAsync`, `TestVoiceAsync`).
+- ViewModel does not directly read and write role directory files: `RoutingCatalogStore` injected by DI, file existence check and SHA calculation moved into Store (`Exists`, `ReadSha256Async`).
 
-### 5.3 优化清单与实施结果
+### 5.3 Optimization list and implementation results
 
-| # | 项目 | 优化 | 结果 |
+| # | Project | Optimization | Results |
 | --- | --- | --- | --- |
-| 1 | 死代码 | 删除显式模板 OCR 路径（`ImageOcrService.Processing.cs`、`SceneProfileLoader`、`Core/Ocr/ImageProcessingContracts.cs`、`dialogue-one-line.xml` 及其部署）、`ContinuousSettingsLoader.Parse`、`VoiceErrors.cs`（含 `Owner` 与 `VoiceErrorOwner`）、`ConfigurationLoadResult`、`WindowSettings`、3 个从不赋值的 `*ConfigurationError` 字段及其读取分支 | 已完成 |
-| 2 | 未绑定的 VM 成员 | 删除 1.3 第 2 行所列成员；`ConfirmBackendRestartedCommand` 绑定到卡片 | 已完成，恢复了一个缺失的入口 |
-| 3 | VM 重复逻辑 | URL 校验只保留 `EngineSettingsViewModel.IsValidUrl`；文件选择只保留 `QuestVoiceSettingsViewModel.PickFile`；声音列表和试听都经 Service；删除 `PresetVoices` 整条链和 `OtherEnginesSettingsViewModel`；`EnsureLoadedAsync` 在打开窗口时调用一次（进入 GPT-SoVITS 时的调用是幂等的） | 已完成。保存状态合并到窗口底部；试听和连接状态仍在各自按钮旁 |
-| 4 | 过期判定写了 3 遍 | 抽出 `DialogueVersionTracker`，状态投影和悬浮摘要共用；状态投影移到 partial 文件 `QuestVoiceService.Status.cs` | 已完成。没有另建 `QuestVoiceStatusProjector` 类：投影与 Service 的状态和锁紧密相关，拆成独立类要多传一套状态，partial 文件已能分开职责 |
-| 5 | 启停防护重复 | 启停只由 Service 的 `_operations` 串行（4.3），删除 Controller 的 `_stopVersion` | 部分完成。Service 的 `_encoding` 保留：它限制的是 Service 后台任务中的克隆、BMP 编码和离开对话检测这一段，Controller 的 `_observing` 只覆盖 `TryObserve` 之后。把这一段移进 Controller 收益小，本次不做 |
-| 6 | 帧多余复制 | 编码结果直接交给 Controller，`TryObserve(byte[] owned, …)` 不再复制；`ContinuousFrameSnapshot.Bytes` 不再克隆 | 已完成，每帧少 3～4 次整帧复制（每次约 11 MB） |
-| 7 | 路由每句读盘 | `VoiceRoutingService.LoadOnceAsync` 在同一会话内只读取并校验一次目录；读取失败或取消不缓存。`MatchesCurrentDialogueAsync` 走同一缓存 | 已完成。运行中外部修改 `routing.json` 改为下次启动生效，与用户文档一致 |
-| 8 | 跨层 | 按 5.2 的约束移动；`ExtraConfig` 改为只读，引擎字典的缺省值由 `QuestVoiceConfig.OnExtraProvidersChanged` 在加载后补齐 | 已完成 |
-| 9 | 配置两种存法 | GPT-SoVITS 的参数并入引擎字典；合并 `CreateTtsSettings` / `CreateProviderSettings` | **未实施**，移到第 9 节。它改动持久化字段并牵涉兼容迁移，本次不做 |
-| 10 | 单实现接口 | 删除 `ISceneSelector`、`ISceneProfileLoader`、`ISpeakerRouter`、`IReferenceAudioSelector`、`IImageOcrService`、`IImageProcessingService`；其余 12 个保留作测试替身 | 已完成 |
-| 11 | OCR | 改用全局 OCR 服务（第 6 节）；删除 `DirectMlOcrEngine`、`DirectMlOcrSession`、`IDirectMlOcrSession`、`OcrExecutionProfile`、`CtcDecoder`、`ImageSnapshot`、`ImageOcrService.Frames.cs`（连续帧识别并入 `ImageOcrService` 和 `ContinuousFrameRecognizer`）、工厂中的运行库 DML 检查；删除 `OcrModelPath`、`DeviceId` 两项配置 | 已完成 |
-| 12 | 界面 | 卡片 + 设置窗口，子视图复用；删除 4 个页面和导航项 | 已完成 |
+| 1 | Dead code | Remove explicit template OCR paths (`ImageOcrService.Processing.cs`, `SceneProfileLoader`, `Core/Ocr/ImageProcessingContracts.cs`, `dialogue-one-line.xml` and their deployment), `ContinuousSettingsLoader.Parse`, `VoiceErrors.cs` (including `Owner` and `VoiceErrorOwner`), `ConfigurationLoadResult`, `WindowSettings`, 3 never assigned values `*ConfigurationError` Fields and their reading branches | Completed |
+| 2 | Unbound VM members | Removed members listed in line 2 of 1.3; `ConfirmBackendRestartedCommand` bound to card | Completed, restored a missing entry |
+| 3 | VM duplication logic | URL verification only retains `EngineSettingsViewModel.IsValidUrl`; file selection only retains `QuestVoiceSettingsViewModel.PickFile`; sound list and audition are both passed through Service; deletes `PresetVoices` the entire chain and `OtherEnginesSettingsViewModel`; `EnsureLoadedAsync` is called once when opening the window (the call when entering GPT-SoVITS is idempotent) | Completed. Saved status merged to bottom of window; audition and connected status remain next to their respective buttons |
+| 4 | The expiration judgment has been written 3 times | Extract `DialogueVersionTracker`, shared by state projection and floating summary; the state projection is moved to partial file `QuestVoiceService.Status.cs` | Completed. There is no new `QuestVoiceStatusProjector` class: projection is closely related to the status and lock of Service. If it is split into an independent class, an additional set of status needs to be passed. Partial files can already separate responsibilities |
+| 5 | Duplication of start and stop protection | Start and stop are only partially completed by `_operations` serial (4.3) of Service and deletion of `_stopVersion` | of Controller. Service's `_encoding` is reserved: it restricts the cloning, BMP encoding and leaving conversation detection in the Service background task. Controller's `_observing` only covers `TryObserve`. Moving this section into the Controller has little benefit, so I won’t do it this time |
+| 6 | Frame redundant copy | The encoding result is directly handed over to the Controller, `TryObserve(byte[] owned, …)` will no longer be copied; `ContinuousFrameSnapshot.Bytes` will no longer be cloned | Completed, 3 to 4 less full frame copies per frame (about 11 MB each time) |
+| 7 | Route disk reading for each sentence | `VoiceRoutingService.LoadOnceAsync` Only read and verify the directory once in the same session; read failure or cancellation will not be cached. `MatchesCurrentDialogueAsync` Walking the same cache | Completed. External modification during operation `routing.json` is changed to take effect next time it is started, consistent with the user documentation |
+| 8 | Cross-layer | Moved according to the constraints of 5.2; `ExtraConfig` is changed to read-only, and the default value of the engine dictionary is completed from `QuestVoiceConfig.OnExtraProvidersChanged` after loading | Completed |
+| 9 | Configure two storage methods | The parameters of GPT-SoVITS are merged into the engine dictionary; merged `CreateTtsSettings` / `CreateProviderSettings` | **Not implemented**, moved to Section 9. It changes the persistence field and involves compatible migration, which will not be done this time |
+| 10 | Single implementation interface | Delete `ISceneSelector`, `ISceneProfileLoader`, `ISpeakerRouter`, `IReferenceAudioSelector`, `IImageOcrService`, `IImageProcessingService`; the remaining 12 are reserved for test avatars | Completed |
+| 11 | OCR | Use global OCR service instead (section 6); removed `DirectMlOcrEngine`, `DirectMlOcrSession`, `IDirectMlOcrSession`, `OcrExecutionProfile`, `CtcDecoder`, `ImageSnapshot`, `ImageOcrService.Frames.cs` (continuous frame recognition merged into `ImageOcrService` and `ContinuousFrameRecognizer`), runtime DML checks in factory; removed Two configurations of `OcrModelPath` and `DeviceId` | Completed |
+| 12 | Interface | Card + settings window, subview reuse; delete 4 pages and navigation items | Completed |
 
-主体算法、并发模型（两个会话的泵、版本号、观察租约）和现有 4 个 Provider 没有改动。
+The main algorithm, concurrency model (two-session pump, version number, observation lease) and the existing 4 providers are unchanged.
 
-保留并在设计中注明的两处：
+Two things that were retained and noted in the design:
 
-- 两个会话的 `CompleteAsync` 在生产中没有调用方，但 11 个测试文件用它排空会话，保留作为测试用的排空入口。
-- `ContinuousVoiceSession.Snapshot` 只被测试读取，保留。
+- `CompleteAsync` for both sessions has no caller in production, but 11 test files use it to drain the session, retained as a drain entry for testing.
+- `ContinuousVoiceSession.Snapshot` Only read by testing, reserved.
 
-## 6. OCR（问题 4）
+## 6. OCR (Question 4)
 
-### 6.1 优化前用的是什么
+### 6.1 What is used before optimization?
 
-配音的 OCR 用的就是 ONNX Runtime（ORT），和 BetterGI 其他模型是同一个运行库。区别只在会话怎么创建、模型从哪来。
+The OCR of dubbing uses ONNX Runtime (ORT), which is the same runtime library as other BetterGI models. The only difference is how the session is created and where the model comes from.
 
-| | 自动配音 OCR（优化前） | BetterGI 全局 OCR（`OcrFactory.PaddleOcr`） |
+| | Automatic dubbing OCR (before optimization) | BetterGI global OCR (`OcrFactory.PaddleOcr`) |
 | --- | --- | --- |
-| 运行库 | ONNX Runtime 1.21.0（NuGet `Microsoft.ML.OnnxRuntime.DirectML`，自带 CPU 和 DirectML 两种执行方式），进程里只有这一份 `onnxruntime.dll` | 同左 |
-| 会话创建 | `DirectMlOcrSession` 自己 `new SessionOptions()`，只调用 `AppendExecutionProvider_DML(DeviceId)` | `BgiOnnxFactory` 按“硬件加速”设置选择 CPU / DirectML / CUDA / OpenVINO；“OCR 使用 CPU”开启时 OCR 固定走 CPU |
-| 模型 | PP-OCRv6 small 识别模型（ONNX），默认路径 `User/QuestVoice/ocr/PP-OCRv6_rec_small.onnx`。仓库和发行包都不带，用户要自己放 | 内置 PP-OCR V4 / V5 / V6 及多语言变体，由“设置 → OCR 配置 → PaddleOCR模型”选择（默认 `V4Auto`，自动选项按游戏语言选择）。V6 识别模型为 `Assets/Model/PaddleOCR/Rec/V6/PP-OCRv6_small_rec_infer/slim.onnx`（约 21 MB） |
-| 字典 | 18,708 字，写在模型文件元数据 `character` 里 | 同一套 18,708 字，放在模型同目录的 `inference.yml` |
-| 文字检测 | 不用检测模型。6 种布局的场景识别已经算出姓名和每行正文的位置，逐行送进识别模型 | 检测模型加识别模型 |
-| 解码 | 自带 CTC 解码；置信度为每个输出字符最大概率的平均值 | `Rec` 内置 CTC 解码，置信度算法相同 |
+| Runtime | ONNX Runtime 1.21.0 (NuGet `Microsoft.ML.OnnxRuntime.DirectML`, comes with two execution methods: CPU and DirectML), there is only this one in the process `onnxruntime.dll` | Same as left |
+| Session creation | `DirectMlOcrSession` itself `new SessionOptions()`, only call `AppendExecutionProvider_DML(DeviceId)` | `BgiOnnxFactory` Press the "Hardware Acceleration" setting to select CPU / DirectML / CUDA / OpenVINO; when "OCR uses CPU" is turned on, OCR will always use the CPU |
+| Model | PP-OCRv6 small recognition model (ONNX), default path `User/QuestVoice/ocr/PP-OCRv6_rec_small.onnx`. Neither the warehouse nor the distribution package comes with it, users have to put it themselves | Built-in PP-OCR V4 / V5 / V6 and multi-language variants, selected by "Settings → OCR Configuration → PaddleOCR Model" (default `V4Auto`, automatic option is selected according to the game language). The V6 recognition model is `Assets/Model/PaddleOCR/Rec/V6/PP-OCRv6_small_rec_infer/slim.onnx` (~21 MB) |
+| Dictionary | 18,708 words, written in the model file metadata `character` | The same set of 18,708 words, placed in the same directory of the model `inference.yml` |
+| Text detection | No detection model is required. The scene recognition of 6 layouts has calculated the name and the position of each line of text, and sent them to the recognition model line by line | detection model plus recognition model |
+| Decoding | Built-in CTC decoding; confidence is the average of the maximum probability of each output character | `Rec` Built-in CTC decoding, the confidence algorithm is the same |
 
-### 6.2 为什么说“强制 DML”
+### 6.2 Why is it said "mandatory DML"
 
-- `DirectMlOcrSession` 只加了 DirectML 执行方式，初始化失败直接报错，错误文本写明“没有 CPU 回退”。
-- 首次推理后读取 ORT 的 profiling 记录，如果没有任何算子跑在 DirectML 上就报错（`OcrExecutionProfile`：“拒绝将全 CPU 执行报告为 DirectML”）。
-- `QuestVoiceSessionFactory` 检查进程里的运行库是否带 `DmlExecutionProvider`，没有就拒绝启动。
+- `DirectMlOcrSession` Only the DirectML execution mode is added. If the initialization fails, an error will be reported directly. The error text states "No CPU fallback".
+- Read the profiling record of ORT after the first inference. If no operator runs on DirectML, an error will be reported (`OcrExecutionProfile`: "Reject to report full CPU execution as DirectML").
+- `QuestVoiceSessionFactory` Check whether the runtime library in the process contains `DmlExecutionProvider`, if not, refuse to start.
 
-代码、测试和用户文档都没有给出必须用 DirectML 的理由。文件头注明移植自外部 QuestVoice 项目，原项目大概率是独立程序，自己决定用哪种设备。
+The code, tests, and user documentation give no reason why DirectML is necessary. The file header indicates that it is transplanted from an external QuestVoice project. The original project is most likely an independent program. You can decide which device to use.
 
-进程只能加载一个 `onnxruntime.dll` 是真实限制：`OnnxRuntimeLoader` 按“硬件加速”设置加载一次，之后不能更换。用户选 CUDA 或 OpenVINO 时加载的运行库不含 DirectML，所以配音只能报错。这条限制说明“不能为配音另换运行库”，并不要求“配音必须用 DirectML”。
+A process can only load one `onnxruntime.dll` is the real limit: `OnnxRuntimeLoader` is loaded once according to the "Hardware Acceleration" setting and cannot be replaced afterwards. When the user selects CUDA or OpenVINO, the runtime loaded does not contain DirectML, so dubbing can only report an error. This restriction states that “you cannot change another runtime library for dubbing” and does not require that “DirectML must be used for dubbing”.
 
-优化前的两个问题：
+Two questions before optimization:
 
-- 选 CPU 的用户，内置运行库仍带 DirectML，检查能通过，配音会绕过用户的选择用 GPU。
-- 选 CUDA 或 OpenVINO 的用户完全不能用配音。
+- For users who choose CPU, the built-in runtime library still has DirectML and the check can pass. The dubbing will bypass the user's choice of using GPU.
+- Users who choose CUDA or OpenVINO cannot use dubbing at all.
 
-### 6.3 实施方案
+### 6.3 Implementation Plan
 
-场景识别和预处理保留，识别本身直接调用 BetterGI 全局 OCR 服务，配音不再有自己的 OCR 模型、设备或会话：
+Scene recognition and preprocessing are retained, the recognition itself directly calls the BetterGI global OCR service, and dubbing no longer has its own OCR model, device or session:
 
-1. `IOcrService` 新增两个不经过检测、返回文字和置信度的方法。原有的 `OcrWithoutDetector` 只返回文字，不能满足配音按置信度接受结果的需要。
-   - `OcrRecognizerResult OcrResultWithoutDetector(Mat mat)`：识别一张单行图像。命名补齐原接口的组合：带检测的 `Ocr` → 文字、`OcrResult` → 带置信度的结果；不带检测的 `OcrWithoutDetector` → 文字、`OcrResultWithoutDetector` → 带置信度的结果。`OcrWithoutDetector` 改为取它的 `Text`，与 `Ocr` 取 `OcrResult(mat).Text` 的写法一致。
-   - `OcrRecognizerResult[] OcrResultLinesWithoutDetector(Mat[] lines)`：按输入顺序批量识别多行，整批在同一次加锁内调用 `Rec.Run(Mat[])`。
-   配音每帧的 2～4 行使用批量方法，一次推理完成；`Rec.Run` 内部按宽度分批并补齐到同批最长行的宽度，再按输入顺序返回结果。
-2. `QuestVoiceOcrEngine` 注入 `OcrFactory` 和 `InferenceRuntimeService`。每次识别都通过 `OcrFactory.PaddleOcr` 取当前实例，所以模型跟随“PaddleOCR模型”设置和游戏语言，设备跟随“硬件加速”和“OCR 使用 CPU”。识别结果附带的 `OcrModelInfo` 记录 `ActiveModelType.RecognitionModel.Name` 和 `Runtime.OcrDescription`，目前界面不显示。
-3. 切换模型或游戏语言时，设置页调用 `OcrFactory.Unload()` 卸载旧实例。识别时遇到旧实例已释放（`ObjectDisposedException`），换用新实例重试一次。下一次识别即使用新模型，不需要重新开关配音。
-4. `QuestVoiceOcrEngine` 不拥有全局实例，释放时只等待本轮在途识别结束。全局实例首次使用时由 `OcrFactory` 加载并预热；加载失败转换为 `OcrException(ModelInitialization)`，推理失败转换为 `OcrException(Inference)`。
-5. `ImagePreprocessor` 输出 BGR `Mat` 行图，由 `Rec` 统一缩放到模型输入高度。`IOcrEngine.RecognizeAsync` 的入参为 `IReadOnlyList<Mat>`。
-6. 删除“OCR 模型路径”和“DirectML 设备序号”两项设置、工厂中的运行库检查、profiling 校验、自带 CTC 解码和张量路径。指标中的“识别组件初始化”一项随之删除；`NativeRun` 现在包含等待全局推理锁的时间。
-7. `OcrSettings` 只保留姓名 0.9、正文 0.8 两个置信度阈值。阈值属于配音自己的接受规则，不是 OCR 配置。
+1. `IOcrService` Add two new methods that return text and confidence without detection. The original `OcrWithoutDetector` only returns text, which cannot meet the need for dubbing to accept results based on confidence.
+   - `OcrRecognizerResult OcrResultWithoutDetector(Mat mat)`: Recognize a single line image. The combination of naming completion of the original interface: with detection `Ocr` → text, `OcrResult` → results with confidence; without detection `OcrWithoutDetector` → text, `OcrResultWithoutDetector` → results with confidence. `OcrWithoutDetector` is changed to `Text`, which is the same as `Ocr` is written as `OcrResult(mat).Text`.
+   - `OcrRecognizerResult[] OcrResultLinesWithoutDetector(Mat[] lines)`: Identify multiple lines in batches in the order of input, and call `Rec.Run(Mat[])` in the same lock for the entire batch.
+   The batch method is used for 2 to 4 lines of each dubbing frame, and the inference is completed in one go; `Rec.Run` is internally divided into batches by width and filled to the width of the longest line in the same batch, and then the results are returned in the order of input.
+2. `QuestVoiceOcrEngine` injects `OcrFactory` and `InferenceRuntimeService`. Each recognition takes the current instance via `OcrFactory.PaddleOcr`, so the model follows the "PaddleOCR Model" settings and game language, and the device follows "Hardware Acceleration" and "OCR Use CPU". The `OcrModelInfo` records `ActiveModelType.RecognitionModel.Name` and `Runtime.OcrDescription` attached to the recognition results are currently not displayed on the interface.
+3. When switching models or game languages, the settings page calls `OcrFactory.Unload()` to uninstall the old instance. When identifying, the old instance has been released (`ObjectDisposedException`), try again with a new instance. The new model will be used for the next recognition, and there is no need to switch the dubbing on again.
+4. `QuestVoiceOcrEngine` does not own a global instance and only waits for the end of this round of in-transit identification when releasing. The global instance is loaded and warmed up by `OcrFactory` when used for the first time; loading failure is converted to `OcrException(ModelInitialization)`, and inference failure is converted to `OcrException(Inference)`.
+5. `ImagePreprocessor` Output BGR `Mat` line graph, uniformly scaled by `Rec` to the model input height. The input parameter of `IOcrEngine.RecognizeAsync` is `IReadOnlyList<Mat>`.
+6. Delete the two settings "OCR Model Path" and "DirectML Device Serial Number", the runtime check in the factory, profiling verification, built-in CTC decoding and tensor path. The "Identification component initialization" item in the metric has been removed; `NativeRun` now includes the time spent waiting for the global inference lock.
+7. `OcrSettings` Only keep two confidence thresholds of 0.9 for name and 0.8 for text. Thresholds belong to Dubbing's own acceptance rules, not OCR configuration.
 
-与“每轮自建一个识别组件”相比，直接使用全局服务的取舍：
+Compared with "building a self-recognition component in each round", the trade-offs of using global services directly:
 
-| | 每轮自建识别组件（第 3 版） | 直接使用全局 OCR 服务（采用） |
+| | Self-built recognition components for each round (version 3) | Use global OCR service directly (adopted) |
 | --- | --- | --- |
-| 模型选择 | 固定 PP-OCRv6，与全局设置无关 | 与全局设置一致；插件系统等后续调整也会自动生效 |
-| 内存 | 多一份识别模型和推理会话 | 不额外加载 |
-| 推理锁 | 独占，不与其他功能排队 | 与自动拾取等功能共用一把锁，可能排队 |
-| 运行中切换模型 | 下次开启配音才生效 | 下一次识别生效 |
+| Model selection | Fixed PP-OCRv6, independent of global settings | Consistent with global settings; subsequent adjustments such as the plug-in system will also take effect automatically |
+| Memory | One more recognition model and inference session | No additional loading |
+| Inference lock | Exclusive, not queued with other functions | Shares a lock with functions such as automatic picking, may be queued |
+| Switch models during operation | It will not take effect until dubbing is enabled next time | It will take effect next time the recognition is enabled |
 
-### 6.4 风险
+### 6.4 Risks
 
-- **默认模型变为 PP-OCRv4**：全局默认 `V4Auto`，简体中文下解析为 PP-OCRv4（alpha 版升级时会改成 V6）。V4 中文字典约 6,600 字，比 V6 的 18,708 字少，生僻的人名用字可能识别不出。需要更好效果的用户可以在全局设置中选 V6，这会同时影响其他功能。
-- **置信度阈值**：姓名 0.9、正文 0.8 是按 PP-OCRv6 标定的。V4、V5 及多语言模型的置信度分布不同，可能出现更多“低置信度”拒绝，需在游戏内确认。全局内置 `slim.onnx` 与原先使用的 `PP-OCRv6_rec_small.onnx` 是否为同一份权重也未核实。
-- **推理锁排队**：全局 OCR 由多个功能共用一把锁。对话中如有其他功能同时识别，配音会排队等待；`NativeRun` 指标包含排队时间，可据此判断。
-- **批量推理占锁时长**：整帧 2～4 行在同一次加锁内完成，期间其他功能的 OCR 需要等待整批结束。行图很小，预计影响不大，需在 CPU 上实测。
-- **CPU 耗时**：“OCR 使用 CPU”默认开启，配音 OCR 默认从 GPU 改到 CPU。每个稳定画面识别 2～4 行，另有每 2 秒一次复查，需要实测单次耗时；如偏慢，提示用户关闭“OCR 使用 CPU”。
-- **OpenVINO**：宽度可变的输入是否触发重编译、性能如何，未验证。CPU、DirectML、CUDA 没有问题。
+- **Default model changed to PP-OCRv4**: Global default `V4Auto`, parsed to PP-OCRv4 in Simplified Chinese (will be changed to V6 when the alpha version is upgraded). The V4 Chinese dictionary has about 6,600 words, which is less than the 18,708 words of V6. Unknown names may not be recognized. Users who need better results can select V6 in the global settings, which will also affect other functions.
+- **Confidence Threshold**: Name 0.9, text 0.8 are calibrated according to PP-OCRv6. The confidence distribution of V4, V5 and multi-language models is different, and there may be more "low confidence" rejections, which need to be confirmed in the game. It has not been verified whether the global built-in `slim.onnx` and the originally used `PP-OCRv6_rec_small.onnx` have the same weight.
+- **Inference lock queuing**: Global OCR is shared by multiple functions on one lock. If other functions are recognized in the conversation at the same time, the dubbing will be queued; the `NativeRun` indicator includes the queuing time and can be judged accordingly.
+- **Batch inference lock time**: Lines 2 to 4 of the entire frame are completed within the same lock. During this period, OCR of other functions needs to wait for the end of the entire batch. The graph is very small and the impact is not expected to be significant. It needs to be measured on the CPU.
+- **CPU time consuming**: "OCR uses CPU" is enabled by default, and dubbing OCR is changed from GPU to CPU by default. Each stable image recognizes 2 to 4 lines, and rechecks every 2 seconds. It is necessary to measure the single time consumption; if it is too slow, the user is prompted to turn off "OCR uses CPU".
+- **OpenVINO**: Whether variable-width input triggers recompilation and its performance has not been verified. CPU, DirectML, CUDA no problem.
 
-## 7. 实施与验收
+## 7. Implementation and acceptance
 
-### 7.1 已删除的测试（第 2 版执行）
+### 7.1 Removed tests (version 2 execution)
 
-UI（View / ViewModel）测试不持久化；只测试生产中无调用方的死代码的用例没有价值。共删除 5 个文件和另外 4 个用例，1,467 行。
+UI (View/ViewModel) tests are not persistent; use cases that only test dead code with no callers in production have no value. A total of 5 files and 4 additional cases were deleted, 1,467 lines.
 
-| 文件或用例 | 原因 |
+| Document or use case | Reason |
 | --- | --- |
-| `VoiceManagementViewModelTests.cs`（11 个用例） | ViewModel 测试 |
-| `Phase8SettingsTests.cs`（14 个用例） | ViewModel 测试；其中唯一的工厂用例与 `QuestVoiceConfigurationTests` 的相对路径用例重复 |
-| `ExtraTtsViewModelTests.cs`（7 个用例） | ViewModel 测试 |
-| `TtsDiagnosticLifecycleTests.cs`（1 个用例） | 通过 `QuestVoicePageViewModel` 驱动。它覆盖的“退出时中止试听请求、普通停止等待排空”改由 7.3 验收 |
-| `AutoSceneProcessingTests.cs`（8 个用例） | 全部只测 `ProcessAsync` 和显式模板路径，生产无调用方 |
-| `SpeakerInkPreprocessingTests.AutomaticAndContinuousShareSelectedPolicyWhileExplicitTemplatesKeepOriginalPixels` | 主要测 `ProcessAsync` 和显式模板路径；墨迹隔离本身由同文件另外两个用例覆盖 |
-| `ContinuousFrameGateTests.StrictSettingsRejectMalformed`、`StrictSettingsAcceptCompleteInputAndRejectExtraOrDuplicateFields` | 只测 `ContinuousSettingsLoader.Parse`，生产无调用方；`Validate` 的用例保留 |
-| `WavAndReferenceTests.Every_error_code_requires_an_explicit_owner` | 只测 `VoiceErrors.Owner`，生产无调用方 |
+| `VoiceManagementViewModelTests.cs` (11 use cases) | ViewModel Test |
+| `Phase8SettingsTests.cs` (14 cases) | ViewModel test; where the only factory case is a duplicate of the relative path case from `QuestVoiceConfigurationTests` |
+| `ExtraTtsViewModelTests.cs` (7 use cases) | ViewModel Test |
+| `TtsDiagnosticLifecycleTests.cs` (1 use case) | Driven by `QuestVoicePageViewModel`. The "abort audition request when exiting, normal stop and wait for emptying" covered by it was changed to 7.3 Acceptance |
+| `AutoSceneProcessingTests.cs` (8 use cases) | All test only `ProcessAsync` and explicit template path, production without caller |
+| `SpeakerInkPreprocessingTests.AutomaticAndContinuousShareSelectedPolicyWhileExplicitTemplatesKeepOriginalPixels` | Mainly tests `ProcessAsync` and explicit template paths; ink isolation itself is covered by two other use cases in the same file |
+| `ContinuousFrameGateTests.StrictSettingsRejectMalformed`, `StrictSettingsAcceptCompleteInputAndRejectExtraOrDuplicateFields` | Only test `ContinuousSettingsLoader.Parse`, no caller for production; use cases of `Validate` are reserved |
+| `WavAndReferenceTests.Every_error_code_requires_an_explicit_owner` | Only test `VoiceErrors.Owner`, no caller for production |
 
-规则：
+rule:
 
-- 界面改动用编译、窗口和卡片实例化检查、人工验收验证，不写持久化的 UI 测试。
-- 删除死代码时同步删除只测它的用例；行为不变的重构只调整测试中的构造方式。
+- Interface changes use compilation, window and card instantiation checks, and manual acceptance verification, and do not write persistent UI tests.
+- When deleting dead code, delete only the use cases that test it; refactoring with unchanged behavior only adjusts the construction method in the test.
 
-### 7.2 实施步骤
+### 7.2 Implementation steps
 
-| 步骤 | 内容 | 状态 |
+| Steps | Content | Status |
 | --- | --- | --- |
-| 1 | 5.3 第 1、2、10 项：死代码、未绑定成员、无替身的单实现接口 | 已完成 |
-| 2 | 第 6 节：OCR 改用全局 OCR 服务（第 3 版为自建 `Rec`，第 4 版改为全局服务） | 已完成 |
-| 3 | 第 4 节与 5.3 第 4、5、6 项：启停周期、状态投影、启停与帧路径去重 | 已完成（第 5 项部分完成） |
-| 4 | 5.3 第 3、7、8 项：VM 去重、路由加载一次、跨层修正 | 已完成；第 9 项未实施 |
-| 5 | 第 3 节：卡片、设置窗口，删除 4 个页面和导航项 | 已完成 |
-| 6 | 更新 `Docs/technical/questvoice.md` | 已完成 |
-| 7 | 7.3 游戏内验收 | 待维护者执行 |
+| 1 | 5.3 Items 1, 2, and 10: Dead code, unbound members, single implementation interface without substitutes | Completed |
+| 2 | Section 6: OCR changes to use the global OCR service (version 3 is self-built `Rec`, version 4 is changed to global service) | Completed |
+| 3 | Section 4 and 5.3 Items 4, 5, and 6: Start and stop cycles, status projection, start and stop, and frame path deduplication | Completed (Item 5 is partially completed) |
+| 4 | 5.3 Items 3, 7, and 8: VM deduplication, route loading once, cross-layer correction | Completed; Item 9 not implemented |
+| 5 | Section 3: Cards, settings window, delete 4 pages and navigation items | Completed |
+| 6 | Update `Docs/technical/questvoice.md` | Completed |
+| 7 | 7.3 In-game acceptance | To be implemented by the maintainer |
 
-### 7.3 游戏内验收
+### 7.3 In-game acceptance
 
-| 场景 | 预期 |
+| Scenario | Expectation |
 | --- | --- |
-| 截图器启动且开关打开 | 自动开始，卡片显示运行中 |
-| 运行一条龙或 JS 脚本 | 任务开始时停止，结束后自动恢复 |
-| 暂停热键、战斗、传送期间 | 不识别，结束后继续 |
-| 截图器停止、游戏退出 | 卡片显示“等待启动截图器”，没有残留播放 |
-| 打开设置窗口 | 暂停，可以试听；关闭后按新设置继续 |
-| 设置窗口中留下无效的角色目录草稿后关闭 | 卡片提示角色目录有未保存的修改 |
-| 退出 BetterGI 时正在试听 GPT-SoVITS | 试听请求被中止，程序正常退出 |
-| 普通停止时 GPT-SoVITS 正在合成 | 等待已发出的请求结束再停止 |
-| 后端状态未知后关闭开关、重启后端、点击“确认后端已重启”、打开开关 | 正常恢复配音，不需要重启 BetterGI |
-| 硬件加速为 CPU、DirectML、CUDA、OpenVINO | 都能识别；选 CPU 或开启“OCR 使用 CPU”时不占用 GPU |
-| 不放置任何 OCR 模型 | 使用全局 OCR 正常识别 |
-| 全局“PaddleOCR模型”为 `V4Auto`（默认）和 `V6` | 都能识别姓名和台词 |
-| 配音运行中切换全局“PaddleOCR模型”或游戏语言 | 下一次识别使用新模型，配音不中断 |
-| 姓名、正文的识别置信度 | 在 V4 和 V6 下，阈值 0.9 / 0.8 都不出现明显漏识别或误识别 |
-| 对话中同时开启自动拾取、自动剧情等使用 OCR 的功能 | 配音识别延迟可接受，其他功能不受明显影响 |
-| 现有对白场景（单行、多行、称号、注音、快速连点、选项） | 与优化前行为一致 |
-| 设置窗口各页、深浅色主题、窗口缩小到最小尺寸 | 内容不挤缩，控件状态颜色正常 |
+| The screenshot maker starts and the switch is turned on | Automatically starts, the card shows that it is running |
+| Run a one-stop or JS script | Stop when the task starts and automatically resume after the end |
+| Pause hotkey, battle, teleportation | Not recognized, continue after the end |
+| The screenshot maker stops and the game exits | The card shows "Waiting to start the screenshot maker" and there is no remaining playback |
+| Open the settings window | Pause, you can listen; close and continue with new settings |
+| The settings window is closed after leaving an invalid draft of the role directory | The card prompts that there are unsaved modifications to the role directory |
+| GPT-SoVITS was being listened to when exiting BetterGI | The audition request was aborted and the program exited normally |
+| GPT-SoVITS is being synthesized during normal stop | Wait for the sent request to end before stopping |
+| After the backend status is unknown, turn off the switch, restart the backend, click "Confirm that the backend has been restarted", and turn on the switch | Normally resume dubbing without restarting BetterGI |
+| Hardware acceleration is CPU, DirectML, CUDA, and OpenVINO | all recognized; it does not occupy the GPU when selecting CPU or turning on "OCR uses CPU" |
+| Do not place any OCR model | Use global OCR for normal recognition |
+| The global "PaddleOCR model" is `V4Auto` (default) and `V6` | Both names and lines can be recognized |
+| Switch the global "PaddleOCR model" or game language while dubbing is running | Use the new model for the next recognition, and dubbing will not be interrupted |
+| Recognition confidence of name and text | Under V4 and V6, there is no obvious omission or misrecognition at the threshold of 0.9 / 0.8 |
+| Turn on OCR functions such as automatic pickup and automatic plot at the same time during the conversation | The dubbing recognition delay is acceptable, and other functions will not be significantly affected |
+| Existing dialogue scenes (single line, multi-line, title, phonetic notation, quick connection, options) | Consistent with the behavior before optimization |
+| Set each page of the window, dark and light color themes, and reduce the window to the minimum size | The content is not squeezed, and the control status color is normal |
 
-### 7.4 实施结果与验证
+### 7.4 Implementation results and verification
 
-- 编译：`dotnet msbuild BetterGenshinImpact.sln -restore -p:Configuration=Debug -nologo -tl:off -clp:ErrorsOnly` 退出码 0。
-- 单元测试：`QuestVoiceTests` 共 442 个用例全部通过。第 2 版后为 452 个；本次删除 `DirectMlOcrEngineTests.cs`（只测已删除的自带会话）和 `OcrAlgorithmTests` 中 2 个自带 CTC 解码用例，路由配置错误的用例收缩为 `No_routing_uses_configured_voice`（对应的 `*ConfigurationError` 字段已删除）。
-- 代码规模见 1.1 节：生产代码减少 948 行，比第 2 版估计的约 1,600 行少。原因是第 9 项未实施、新增的卡片、设置窗口和 GPT-SoVITS 子视图（含 VM）共 765 行、状态投影保留在 Service 的 partial 文件中。
-- 未运行主程序，界面和游戏内行为待 7.3 验收。
-- 第 4 版（OCR 改用全局服务，新增 `OcrResultWithoutDetector` 和 `OcrResultLinesWithoutDetector`，配音使用后者）：解决方案编译退出码 0，`QuestVoiceTests` 442 个用例全部通过。测试只通过 `IOcrEngine` 替身接入 OCR，全局 OCR 的实际识别待 7.3 验收。
+- Compile: `dotnet msbuild BetterGenshinImpact.sln -restore -p:Configuration=Debug -nologo -tl:off -clp:ErrorsOnly` Exit code 0.
+- Unit testing: `QuestVoiceTests` A total of 442 use cases passed. After version 2, there are 452; this time, 2 built-in CTC decoding use cases in `DirectMlOcrEngineTests.cs` (only the deleted built-in sessions are tested) and `OcrAlgorithmTests` are deleted, and the use cases with incorrect routing configuration are reduced to `No_routing_uses_configured_voice` (the corresponding `*ConfigurationError` field has been deleted).
+- Code size see Section 1.1: 948 lines of production code reduced, less than the ~1,600 lines estimated in version 2. The reason is that item 9 is not implemented, the newly added cards, settings window and GPT-SoVITS subview (including VM) total 765 lines, and the state projection is retained in the partial file of the Service.
+- The main program is not running, and the interface and in-game behavior are pending acceptance in 7.3.
+- Version 4 (OCR switches to global service, adds `OcrResultWithoutDetector` and `OcrResultLinesWithoutDetector`, dubbing uses the latter): Solution compilation exit code 0, `QuestVoiceTests` 442 use cases all passed. The test only passed `IOcrEngine` avatar access to OCR, and the actual recognition of global OCR is pending acceptance in 7.3.
 
-## 8. 已确认事项
+## 8. Confirmed matters
 
-1. **流式合成**：保留，不移除。记为可能的后续优化点（第 9 节）。
-2. **识别方式**：不改，保留现有 6 种布局的场景识别和识别预处理；OCR 直接使用 BetterGI 全局 OCR，配置也完全跟随全局 OCR 配置（第 6 节）。
-3. **新旧句接替**：不改，原方式合理：旧句继续播放，直到新句音频准备好再接替。
-4. **引擎**：当前保留 4 个引擎。
+1. **Streaming synthesis**: retained, not removed. noted as possible subsequent optimization points (Section 9).
+2. **Recognition method**: Do not change, retain the scene recognition and recognition preprocessing of the existing 6 layouts; OCR directly uses BetterGI global OCR, and the configuration also completely follows the global OCR configuration (Section 6).
+3. **Replacement of old and new sentences**: No change, the original method is reasonable: the old sentence will continue to play until the audio of the new sentence is ready and then replaced.
+4. **Engines**: Currently 4 engines are reserved.
 
-## 9. 不在本次范围与后续优化点
+## 9. Not included in this scope and subsequent optimization points
 
-不在本次范围：
+Not within this scope:
 
-- 接通旁白路由：旁白声线可以设置，但实时链路从未传入旁白上下文。本次保留设置并在界面注明，接通需要单独设计。
-- 判断台词是否已有官方配音、自动关闭游戏原声。
-- 云原神网页版等子实例。
+- Connect the narration route: The narration voice line can be set, but the live link never passes in the narration context. This time, the settings are retained and noted on the interface. The connection needs to be designed separately.
+- Determine whether the lines have been officially dubbed and automatically turn off the original soundtrack of the game.
+- Yunyuanshen web version and other sub-instances.
 
-可能的后续优化点：
+Possible subsequent optimization points:
 
-- **流式合成**：按句流式与增量播放的状态机（Ready / EOF、缺料、安全排空）是 TTS 部分最复杂的代码，只对 GPT-SoVITS 生效且默认关闭。积累使用反馈后，再评估是否简化或移除。
-- **配置两种存法合并**（原 5.3 第 9 项）：GPT-SoVITS 的参数并入引擎字典，合并 `CreateTtsSettings` / `CreateProviderSettings`。需要同步调整持久化字段和兼容迁移测试。
-- **`_encoding` 去重**（原 5.3 第 5 项的剩余部分）：把克隆、编码和离开对话检测移进 Controller，由 `_observing` 统一限制同时一帧。
+- **Streaming Synthesis**: The state machine for sentence streaming and incremental playback (Ready/EOF, lack of materials, safe emptying) is the most complex code in the TTS part. It is only effective for GPT-SoVITS and is turned off by default. After accumulating usage feedback, evaluate whether to simplify or remove it.
+- **Configure two storage methods to merge** (original 5.3 item 9): GPT-SoVITS parameters are merged into the engine dictionary, `CreateTtsSettings`/`CreateProviderSettings` are merged. It is necessary to adjust the persistence fields and compatible migration tests simultaneously.
+- **`_encoding` Deduplication** (remaining part of the original 5.3 item 5): Move cloning, encoding and leaving conversation detection into the Controller, and limit it to one frame at a time by `_observing`.

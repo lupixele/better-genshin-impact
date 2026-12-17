@@ -33,23 +33,23 @@ using BetterGenshinImpact.GameTask.SoloTask;
 
 namespace BetterGenshinImpact.GameTask.AutoFight;
 
-/// <summary>文本、JSON 与键鼠战斗共用的战后角色拾取和掉落物扫描。</summary>
+/// <summary>Text, JSON and post-battle character pickup and drop scanning shared with keyboard and mouse combat. </summary>
 public sealed class FightPickupHelper
 {
-    /// <summary>本次拾取使用的运行环境。</summary>
+    /// <summary>The running environment used for this pickup. </summary>
     private readonly GameRuntime _runtime;
-    /// <summary>配置根。</summary>
+    /// <summary>Configure root. </summary>
     private readonly AllConfig _config;
-    /// <summary>本次战斗的拾取设置。</summary>
+    /// <summary>The pickup settings for this battle. </summary>
     private readonly AutoFightParam _taskParam;
-    /// <summary>素材缩放比例。</summary>
+    /// <summary>The material scaling ratio. </summary>
     private readonly double _assetScale;
-    /// <summary>换队前返回主界面的任务。</summary>
+    /// <summary>The task of returning to the main interface before changing teams. </summary>
     private readonly ReturnMainUiTask _returnMainUiTask;
-    /// <summary>琴拾取识别的互斥锁。</summary>
+    /// <summary>Qin picks up the mutex identified. </summary>
     private static readonly object _pickLock = new();
 
-    /// <summary>创建战后拾取辅助器，复用调用方的运行环境和参数。</summary>
+    /// <summary>Create a post-war pickup helper that reuses the caller’s running environment and parameters. </summary>
     public FightPickupHelper(GameRuntime runtime, AllConfig config, AutoFightParam param)
     {
         _runtime = runtime;
@@ -59,14 +59,14 @@ public sealed class FightPickupHelper
         _returnMainUiTask = new ReturnMainUiTask(runtime);
     }
 
-    /// <summary>执行万叶/琴拾取和扫描；JSON 策略保留读取队伍失败时跳过后续拾取的原有行为。</summary>
+    /// <summary>Perform Manyo/Qin pickup and scan; JSON policy retains the original behavior of skipping subsequent pickups when reading the team fails. </summary>
     public async Task RunAsync(CombatScenes combatScenes, bool timeOutFlag, string lastFightName,
         CancellationToken ct, bool stopOnPartyReadFailure = false)
     {
         if (_taskParam.KazuhaPickupEnabled)
         {
-            // 队伍中存在万叶的时候使用一次长E
-            var picker = combatScenes.SelectAvatar("枫原万叶") ?? combatScenes.SelectAvatar("琴");
+            // Use Long E once when there is Manyo in the team
+            var picker = combatScenes.SelectAvatar("Maplehara Manyo") ?? combatScenes.SelectAvatar("piano");
 
             string? oldPartyName = null;
             if (RunnerContext.Instance.PartyName is not null)
@@ -75,7 +75,7 @@ public sealed class FightPickupHelper
             }
             else if(picker is null && !string.IsNullOrEmpty(_taskParam.KazuhaPartyName))
             {
-                Logger.LogWarning("换队拾取：当前队伍名称为空，尝试读取！");
+                Logger.LogWarning("Changing teams to pick up: The current team name is empty, try to read it!");
                 await _runtime.Delay(1000, ct);
                 await _returnMainUiTask.Start(ct);
 
@@ -92,7 +92,7 @@ public sealed class FightPickupHelper
                     );
                     if(attempt == 5 && !enterGameAppear)
                     {
-                        Logger.LogWarning("换队拾取：读取队伍名称失败，跳过换队拾取步骤");
+                        Logger.LogWarning("Picking up when changing teams: Failed to read the team name, skipping the step of picking up when changing teams");
                         if (stopOnPartyReadFailure) return;
                     }
                 }
@@ -101,7 +101,7 @@ public sealed class FightPickupHelper
             if (!string.IsNullOrEmpty(_taskParam.KazuhaPartyName)){
                 await _runtime.Delay(1000, ct);
 
-                //等待寻找2秒队伍按钮出现
+                //Wait for 2 seconds for the Find Team button to appear
                 var timeWaitStart = 0;
                 while(timeWaitStart < 6000)
                 {
@@ -109,8 +109,8 @@ public sealed class FightPickupHelper
                     var partyViewBtn = ra.Find(ElementRecognition.Get("PartyBtnChooseView", ra));
                     if (partyViewBtn.IsExist())
                     {
-                        // OCR 当前队伍名称（无法单字，中间禁止空格）
-                    // 读取OCR原始识别文本
+                        // OCR current team name (single characters are not allowed, spaces are not allowed in the middle)
+                    // Read OCR raw recognition text
                     var rawPartyName = ra.Find(new RecognitionObject
                     {
                         RecognitionType = RecognitionTypes.Ocr,
@@ -118,34 +118,34 @@ public sealed class FightPickupHelper
                             partyViewBtn.Height)
                     }).Text;
 
-                    // 核心处理逻辑：1.空值兜底 2.去首尾空白 3.移除末尾的“口”字（仅最后一个是口才删）
+                    // Core processing logic: 1. Cover all empty values ​​​​2. Remove leading and trailing blanks 3. Remove the word "口" at the end (only the last one is deleted if it is 口)
                     if (string.IsNullOrWhiteSpace(rawPartyName))
                     {
                         oldPartyName = string.Empty;
                     }
                     else
                     {
-                        //有概率把编辑图标识别为字符，并且含有空格或换行符，需要过滤
+                        //There is a probability that the edit icon is recognized as a character and contains a space or newline character, which needs to be filtered
                         var tempName = rawPartyName
-                            .Replace("\"", "")        // 移除所有双引号（核心新增，解决日志里的""问题）
-                            .Replace("\r\n", "")      // 清理Windows换行符
-                            .Replace("\r", "");   // 先清理所有双引号，避免引号干扰后续处理
+                            .Replace("\"", "")        // Remove all double quotes (new in the core to solve the "" problem in the log)
+                            .Replace("\r\n", "")      // Clean Windows line breaks
+                            .Replace("\r", "");   // First clear all double quotes to avoid quotes interfering with subsequent processing.
 
-                            // 核心逻辑：找到第一个换行符(\n)的位置，截断并删除换行+后面所有字符
+                            // Core logic: Find the position of the first newline character (\n), truncate and delete all characters after the newline +
                             int firstNewLineIndex = tempName.IndexOf('\n');
-                            if (firstNewLineIndex != -1) // 存在换行符，截取到换行符前
+                            if (firstNewLineIndex != -1) // If there is a newline character, intercept it before the newline character.
                             {
                                 tempName = tempName.Substring(0, firstNewLineIndex);
                             }
 
-                            // 最后统一去首尾所有空白（空格、制表符、回车符\r等），得到纯净队伍名
+                            // Finally, remove all leading and trailing blanks (spaces, tabs, carriage returns\r, etc.) to get a pure team name
                             oldPartyName = tempName.Trim();
                     }
 
-                    // 后续原有逻辑不变
-                    Logger.LogInformation("换队拾取：当前队伍名称读取为：{oldPartyName}", oldPartyName);
-                    // 加在rawPartyName赋值后，打印原始文本的“原始形态”（转义符会显示）
-                    Logger.LogDebug("OCR原始识别文本（含转义）：{rawPartyName}", rawPartyName);
+                    // The original logic remains unchanged in the future
+                    Logger.LogInformation("Pick up when changing teams: The current team name reads: {oldPartyName}", oldPartyName);
+                    // Added after rawPartyName assignment, print the "original form" of the original text (escape characters will be displayed)
+                    Logger.LogDebug("OCR original recognized text (including escaping): {rawPartyName}", rawPartyName);
                     RunnerContext.Instance.PartyName = oldPartyName;
                         // await _returnMainUiTask.Start(ct);
                         break;
@@ -160,21 +160,21 @@ public sealed class FightPickupHelper
             {
                 try
                 {
-                    Logger.LogInformation($"切换为拾取队伍：{_taskParam.KazuhaPartyName}");
+                    Logger.LogInformation($"Switch to pickup team: {_taskParam.KazuhaPartyName}");
                     var success = await new SwitchPartyTask(_runtime).Start(_taskParam.KazuhaPartyName, ct);
                     if (success)
                     {
-                        Logger.LogInformation($"成功切换队伍为{_taskParam.KazuhaPartyName}");
+                        Logger.LogInformation($"Successfully switched teams to {_taskParam.KazuhaPartyName}");
                         switchPartyFlag = true;
                         RunnerContext.Instance.PartyName = _taskParam.KazuhaPartyName;
                         RunnerContext.Instance.ClearCombatScenes();
                         var cs = await RunnerContext.Instance.GetCombatScenes(_runtime, _config, ct);
-                        picker = cs.SelectAvatar("枫原万叶") ?? cs.SelectAvatar("琴");
+                        picker = cs.SelectAvatar("Maplehara Manyo") ?? cs.SelectAvatar("piano");
                     }
                 }
                 catch (Exception e)
                 {
-                    Logger.LogInformation("切换队伍异常，跳过此步骤！");
+                    Logger.LogInformation("Switching teams is abnormal, skip this step!");
                 }
 
             }
@@ -183,49 +183,49 @@ public sealed class FightPickupHelper
             {
                 InputHub.ReleaseAll();
 
-                if (picker.Name == "枫原万叶")
+                if (picker.Name == "Maplehara Manyo")
                 {
                     var time = TimeSpan.FromSeconds(picker.GetSkillCdSeconds());
 
-                    // 如果配置了二次拾取，或者不满足跳过条件（上次是万叶且冷却时间>3秒），则执行拾取
+                    // If secondary pickup is configured, or the skip condition is not met (last time it was Wanyo and the cooling time was >3 seconds), the pickup will be executed.
                     bool shouldSkip = lastFightName == picker.Name && time.TotalSeconds > 3;
                     bool forcePickup = _taskParam.QinDoublePickUp;
 
                     if (forcePickup || !shouldSkip)
                     {
-                        Logger.LogInformation("使用 枫原万叶-长E 拾取掉落物");
+                        Logger.LogInformation("Use Maplehara Manyo-Long E to pick up the dropped items");
                         if (picker.TrySwitch(10))
                         {
                             await _runtime.Delay(100, ct);
-                            // 等待元素战技 CD 就绪
+                            // Waiting for the Elemental Combat Technique CD to be ready
                             await picker.WaitSkillCd(ct);
 
-                            // 调用统一的辅助方法，模拟万叶长按 E 的输入序列：
-                            // 包含释放鼠标左键前摇防卡键 -> E 键 KeyDown -> 延时 800ms -> E 键 KeyUp -> 延时 50ms
+                            // Call the unified auxiliary method to simulate the input sequence of Manye long pressing E:
+                            // Including releasing the left mouse button and shaking the anti-jamming key -> E key KeyDown -> delay 800ms -> E key KeyUp -> delay 50ms
                             await _runtime.SimulateHoldElementalSkillAsync(800, ct);
 
-                            // 调用统一的辅助方法，模拟 6 次鼠标左键连续点击：
-                            // 配合万叶长 E 的滞空特性执行下落攻击，内部包含 try/finally 以保证取消任务时安全释放左键
+                            // Call the unified auxiliary method to simulate 6 consecutive clicks of the left mouse button:
+                            // Perform a falling attack in conjunction with the airborne characteristic of Manyo Cho E. It contains try/finally to ensure the safe release of the left button when canceling the task.
                             await _runtime.SimulateMouseLeftClickLoopAsync(6, ct);
 
-                            // 等待下落攻击和聚怪拾取动作彻底结束
+                            // Wait for the falling attack and gathering monster pickup actions to complete.
                             await _runtime.Delay(1500, ct);
-                            // 截图并更新技能最新冷却时间
+                            // Take screenshots and update the latest cooldown time of skills
                             picker.AfterUseSkill();
                         }
                     }
                     else
                     {
-                        Logger.LogInformation("距最近一次万叶出招，时间过短，跳过此次万叶拾取！");
+                        Logger.LogInformation("The time since the last Man'ye move was too short, so skip this pick-up of Man'ye!");
                     }
                 }
-                else if (picker.Name == "琴")
+                else if (picker.Name == "piano")
                 {
-                    Logger.LogInformation("使用 琴-长E 拾取掉落物");
+                    Logger.LogInformation("Use Qin-ChangE to pick up dropped items");
 
                     var actionsToUse = PickUpCollectHandler.PickUpActions
-                        .Where(action => action.StartsWith("琴-长E" + " ", StringComparison.OrdinalIgnoreCase))
-                        .Select(action => action.Replace("琴-长E","琴", StringComparison.OrdinalIgnoreCase))
+                        .Where(action => action.StartsWith("Qin-long E" + " ", StringComparison.OrdinalIgnoreCase))
+                        .Select(action => action.Replace("Qin-long E","piano", StringComparison.OrdinalIgnoreCase))
                         .ToArray();
 
                     var find = _taskParam.QinDoublePickUp;
@@ -242,7 +242,7 @@ public sealed class FightPickupHelper
                                 foreach (var command in pickUpAction.CombatCommands)
                                 {
                                     command.Execute(combatScenes);
-                                    //异步执行，防止卡顿
+                                    //Asynchronous execution to prevent lags
                                     Task.Run(() =>
                                     {
                                         if (Monitor.TryEnter(_pickLock))
@@ -265,7 +265,7 @@ public sealed class FightPickupHelper
                                                 Monitor.Exit(_pickLock);
                                             }
                                         }
-                                        // 后面没代码了，不用写return？
+                                        // There is no code behind, no need to write return?
                                     });
                                 }
 
@@ -276,8 +276,8 @@ public sealed class FightPickupHelper
 
                                 if (i == 0)
                                 {
-                                    Logger.LogInformation("自动拾取；尝试再次执行 琴-长E 拾取");
-                                    // picker.LastSkillTime = DateTime.Now;不正确
+                                    Logger.LogInformation("Automatic pickup; try to execute Qin-ChangE pickup again");
+                                    // picker.LastSkillTime = DateTime.Now; incorrect
                                     picker.AfterUseSkill();
                                 }
                                 else
@@ -291,16 +291,16 @@ public sealed class FightPickupHelper
                     }
                 }
             }
-            //切换过队伍的，需要再切回来
+            //If you have switched teams, you need to switch back again.
             if (switchPartyFlag && !string.IsNullOrEmpty(oldPartyName))
             {
                 try
                 {
-                    Logger.LogInformation($"切换为原队伍：{oldPartyName}");
+                    Logger.LogInformation($"Switch to original team: {oldPartyName}");
                     var success = await new SwitchPartyTask(_runtime).Start(oldPartyName, ct);
                     if (success)
                     {
-                        Logger.LogInformation($"切换为原队伍{oldPartyName}");
+                        Logger.LogInformation($"Switch to original team{oldPartyName}");
                         switchPartyFlag = true;
                         RunnerContext.Instance.PartyName = oldPartyName;
                         RunnerContext.Instance.ClearCombatScenes();
@@ -310,7 +310,7 @@ public sealed class FightPickupHelper
                 }
                 catch (Exception e)
                 {
-                    Logger.LogInformation("恢复原队伍失败，跳过此步骤！");
+                    Logger.LogInformation("Failed to restore the original team, skip this step!");
                 }
 
             }
@@ -318,7 +318,7 @@ public sealed class FightPickupHelper
 
         if (_taskParam is { PickDropsAfterFightEnabled: true } )
         {
-            // 执行扫描掉落物光柱并靠近的功能
+            // Execute the function of scanning the light beam of falling objects and approaching it
             await new ScanPickTask(_runtime, _config).Start(ct, _taskParam.PickDropsAfterFightSeconds);
         }
 

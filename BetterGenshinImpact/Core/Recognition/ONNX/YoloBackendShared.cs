@@ -8,28 +8,28 @@ using Size = SixLabors.ImageSharp.Size;
 
 namespace BetterGenshinImpact.Core.Recognition.ONNX;
 
-/// <summary>模型输入坐标系下的候选框（解码与 NMS 的中间表示）。</summary>
+/// <summary>The candidate box in the model input coordinate system (intermediate representation of decoding and NMS). </summary>
 internal readonly record struct RawBox(int ClassIndex, float Confidence, float X, float Y, float W, float H);
 
 /// <summary>
-///     YOLO 后端共享的预处理与解码逻辑：ncnn（NcnnYoloPredictor）等替代后端
-///     逐条复刻 YoloSharp 6.0.3（Yolo11RawBoundingBoxParser / NonMaxSuppressionService /
-///     ImageAdjustmentService / SessionRunnerService），保证与被替换路线行为一致：
-///     - 最近邻缩放到模型输入的内接矩形（ImageSharp ResizeMode.Max），内容区写入清零张量，四周补 0；
-///     - RGB/255 归一化，CHW 平面布局；
-///     - 输出 [1, 4+nc, N]：cx=T[i], cy=T[N+i], w=T[2N+i], h=T[3N+i]，类别 c 置信度=T[(4+c)N+i]；
-///     - 贪心 NMS：按置信度降序，仅同类且 IoU &gt; 阈值时抑制；无最大框数限制；
-///     - 坐标按 1/缩放比映射回原图并截断取整（与 YoloSharp 的 (int) 转换一致）。
+///     Preprocessing and decoding logic shared by YOLO backend: ncnn (NcnnYoloPredictor) and other alternative backends
+///     Reproduce YoloSharp 6.0.3 one by one (Yolo11RawBoundingBoxParser/NonMaxSuppressionService/
+///     ImageAdjustmentService / SessionRunnerService), guaranteed to behave consistent with the replaced route:
+///     - The nearest neighbor is scaled to the inscribed rectangle of the model input (ImageSharp ResizeMode.Max), a cleared tensor is written in the content area, and 0s are padded around;
+///     - RGB/255 normalization, CHW layout;
+///     - Output [1, 4+nc, N]: cx=T[i], cy=T[N+i], w=T[2N+i], h=T[3N+i], category c confidence=T[(4+c)N+i];
+///     - Greedy NMS: in descending order of confidence, only suppressed when the same type and IoU &gt; threshold; no limit on the maximum number of frames;
+///     - Coordinates are mapped back to the original image by 1/zoom and truncated (consistent with YoloSharp's (int) conversion).
 /// </summary>
 internal static class YoloBackendShared
 {
-    /// <summary>与 YoloConfiguration.Default 一致（生产调用 Detect 时不传配置）。</summary>
+    /// <summary> is consistent with YoloConfiguration.Default (the configuration is not passed when calling Detect in production). </summary>
     public const float DefaultConfidence = 0.3f;
     public const float DefaultIou = 0.45f;
 
     /// <summary>
-    ///     解析检测输出布局：优先用推理侧返回的 w/h/c（[1,4+nc,N] 通常落成 w=N、h=4+nc、c=1），
-    ///     无法与类别数对齐时回退为「元素数 / (4+nc)」。
+    ///     Parsing detection output layout: Prioritize w/h/c returned by the inference side ([1,4+nc,N] is usually completed as w=N, h=4+nc, c=1),
+    ///     When it cannot be aligned with the number of categories, it falls back to "number of elements / (4+nc)".
     /// </summary>
     public static (int AnchorCount, int AttributeCount) ResolveOutputLayout(int? infoWidth, int? infoHeight, int? infoChannels,
         int count, int classCount)
@@ -52,16 +52,16 @@ internal static class YoloBackendShared
 
         if (count > 0 && count % expectedAttributes == 0) return (count / expectedAttributes, expectedAttributes);
         throw new InvalidOperationException(
-            $"YOLO 输出维度异常: {count} 不能被 {expectedAttributes} 整除");
+            $"YOLO output dimension exception: {count} is not divisible by {expectedAttributes}");
     }
 
-    /// <summary>按显式 anchor / 属性数解码（元信息路径），避免用元素总数反推布局。</summary>
+    /// <summary>Decode by explicit anchor/attribute number (meta information path) to avoid using the total number of elements to infer layout. </summary>
     public static List<RawBox> DecodeAndNmsCore(float[] output, int anchorCount, int attributeCount,
         int classCount, float confidenceThreshold, float iouThreshold)
     {
         if (anchorCount <= 0 || attributeCount < 4 + classCount)
             throw new InvalidOperationException(
-                $"YOLO 输出布局异常: anchors={anchorCount} attributes={attributeCount} 类别={classCount}");
+                $"YOLO output layout exception: anchors={anchorCount} attributes={attributeCount} category={classCount}");
 
         var candidates = new List<RawBox>();
         for (var i = 0; i < anchorCount; i++)
@@ -74,13 +74,13 @@ internal static class YoloBackendShared
             for (var c = 0; c < classCount; c++)
             {
                 var confidence = output[(4 + c) * anchorCount + i];
-                // 与 YoloSharp 一致：小于等于阈值直接排除
+                // Consistent with YoloSharp: less than or equal to the threshold is directly excluded
                 if (confidence <= confidenceThreshold) continue;
                 candidates.Add(new RawBox(c, confidence, cx - w / 2, cy - h / 2, w, h));
             }
         }
 
-        // 按置信度降序，贪心保留：仅同类且 IoU 大于阈值时抑制
+        // In descending order of confidence, greedy retention: only suppress when the same type and IoU is greater than the threshold
         candidates.Sort(static (a, b) => b.Confidence.CompareTo(a.Confidence));
         var kept = new List<RawBox>();
         foreach (var box in candidates)
@@ -102,7 +102,7 @@ internal static class YoloBackendShared
         return kept;
     }
 
-    /// <summary>交并比（与 YoloSharp 一致：面积非正时返回 0，交集面积/并集面积）。</summary>
+    /// <summary>Intersection and union ratio (consistent with YoloSharp: if the area is non-positive, 0 is returned, intersection area/union area). </summary>
     private static float IoU(RawBox a, RawBox b)
     {
         if (a.W <= 0 || a.H <= 0 || b.W <= 0 || b.H <= 0) return 0;
@@ -113,9 +113,9 @@ internal static class YoloBackendShared
     }
 
     /// <summary>
-    ///     模型坐标 → 原图坐标的映射参数（复刻 ImageAdjustmentService）：
-    ///     内接缩放比 reduction = min(modelW/w, modelH/h)，填充 = (model - 原图*reduction)/2，
-    ///     回映射比 = max(w/modelW, h/modelH)。
+    ///     Model coordinates → mapping parameters of original image coordinates (replica ImageAdjustmentService):
+    ///     Inline scaling ratio reduction = min(modelW/w, modelH/h), filling = (model - original image*reduction)/2,
+    ///     Back mapping ratio = max(w/modelW, h/modelH).
     /// </summary>
     public static (int PadX, int PadY, float Ratio) ComputeAdjustment(Size imageSize, int modelWidth, int modelHeight)
     {
@@ -126,7 +126,7 @@ internal static class YoloBackendShared
         return (padX, padY, ratio);
     }
 
-    /// <summary>与 YoloSharp SessionRunnerService.ResizeImage 一致：Max 内接 + 最近邻。</summary>
+    /// <summary> Consistent with YoloSharp SessionRunnerService.ResizeImage: Max inlining + nearest neighbor. </summary>
     public static Image<Rgb24> ResizeLetterbox(Image<Rgb24> image, int modelWidth, int modelHeight, out int padX, out int padY)
     {
         var resized = image.Clone(context => context.Resize(new ResizeOptions
@@ -140,7 +140,7 @@ internal static class YoloBackendShared
         return resized;
     }
 
-    /// <summary>RGB/255 写入 CHW 张量的内容区（四周保持 0，与 YoloSharp 清零后的张量一致）。YOLO 输入恒为正方形。</summary>
+    /// <summary>RGB/255 is written to the content area of ​​the CHW tensor (0 is kept around, consistent with the tensor after YoloSharp clears it). YOLO input is always square. </summary>
     public static void WriteToTensor(Image<Rgb24> image, float[] tensor, int modelWidth, int padX, int padY)
     {
         var plane = modelWidth * modelWidth;

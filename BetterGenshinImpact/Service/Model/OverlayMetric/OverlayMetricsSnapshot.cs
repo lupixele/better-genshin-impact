@@ -4,37 +4,37 @@ using System.Linq;
 namespace BetterGenshinImpact.Service.Model.OverlayMetric;
 
 /// <summary>
-/// 指标数值的告警级别，决定遮罩上数值的颜色。
+/// The alarm level of the indicator value determines the color of the value on the mask.
 /// </summary>
 public enum OverlayMetricLevel
 {
-    /// <summary>正常</summary>
+    /// <summary>Normal</summary>
     Normal,
 
-    /// <summary>需要注意</summary>
+    /// <summary>Need to pay attention</summary>
     Warning,
 
-    /// <summary>异常</summary>
+    /// <summary>Exception </summary>
     Critical
 }
 
 /// <summary>
-/// 遮罩指标栏中的单个指标。
+/// Mask individual indicators in the indicator bar.
 /// </summary>
-/// <param name="Name">指标栏中显示的短名称</param>
-/// <param name="Value">格式化后的数值文本</param>
-/// <param name="Level">数值的告警级别</param>
+/// <param name="Name">The short name </param> shown in the indicator bar
+/// <param name="Value">Formatted numerical text</param>
+/// Alarm level of <param name="Level"> value</param>
 public sealed record OverlayMetricDisplayItem(string Name, string Value, OverlayMetricLevel Level = OverlayMetricLevel.Normal)
 {
     public string DisplayText => $"{Name} {Value}";
 }
 
 /// <summary>
-/// 遮罩指标栏中的一组指标，组与组之间用分隔线隔开。
+/// Mask a group of indicators in the indicator column, and separate the groups with separators.
 /// </summary>
-/// <param name="Name">分组名称</param>
-/// <param name="Items">组内指标，按设置页顺序排列</param>
-/// <param name="HasSeparator">是否在组前显示分隔线（第一组不显示）</param>
+/// <param name="Name">Group name</param>
+/// <param name="Items">Indicators within the group, arranged in order on the setting page</param>
+/// <param name="HasSeparator"> Whether to display the separator line before the group (the first group is not displayed) </param>
 public sealed record OverlayMetricDisplayGroup(string Name, IReadOnlyList<OverlayMetricDisplayItem> Items, bool HasSeparator);
 
 public sealed record OverlayMetricsSnapshot(IReadOnlyList<OverlayMetricDisplayGroup> Groups)

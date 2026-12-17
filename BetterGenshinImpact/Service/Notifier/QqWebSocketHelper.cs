@@ -12,10 +12,10 @@ using Microsoft.Extensions.Logging;
 namespace BetterGenshinImpact.Service.Notifier;
 
 /// <summary>
-/// QQ 官方 WebSocket 客户端，用于自动绑定 C2C OpenID。
-/// C2C OpenID 无法通过 REST API 查询，只能通过网关被动接收用户私聊消息
-/// （C2C_MESSAGE_CREATE）或添加好友（FRIEND_ADD）事件来获取。
-/// 本帮助类已通过三轮 AI 代码审查。
+/// QQ official WebSocket client, used to automatically bind C2C OpenID.
+/// C2C OpenID cannot be queried through the REST API and can only passively receive user private messages through the gateway.
+/// (C2C_MESSAGE_CREATE) or add friend (FRIEND_ADD) event to obtain.
+/// This helper class has passed three rounds of AI code review.
 /// </summary>
 public class QqWebSocketHelper
 {
@@ -23,18 +23,18 @@ public class QqWebSocketHelper
 
     private const string TokenUrl = "https://bots.qq.com/app/getAppAccessToken";
     private const string GatewayUrl = "https://api.sgroup.qq.com/gateway";
-    private const int Intents = 33554432; // 1 << 25，群聊和 C2C 事件
+    private const int Intents = 33554432; // 1 << 25, group chat and C2C events
     private const int BindTimeoutSeconds = 60;
     private const int VerifyCodeLength = 4;
 
     /// <summary>
-    /// 连接 QQ 网关，等待用户私聊机器人发送验证码，自动获取 C2C OpenID。
-    /// 成功返回 OpenID，失败抛出 <see cref="NotifierException"/>。
+    /// Connect to the QQ gateway, wait for the user's private chat robot to send the verification code, and automatically obtain the C2C OpenID.
+    /// OpenID is returned on success, and <see cref="NotifierException"/> is thrown on failure.
     /// </summary>
-    /// <param name="appId">QQ 开放平台 AppID</param>
-    /// <param name="clientSecret">QQ 开放平台 AppSecret</param>
-    /// <param name="onVerifyCode">生成验证码后的回调，用于 UI 提示用户发送该验证码</param>
-    /// <param name="cancellationToken">取消令牌（用户点击取消时触发）</param>
+    /// <param name="appId">QQ Open Platform AppID</param>
+    /// <param name="clientSecret">QQ Open Platform AppSecret</param>
+    /// <param name="onVerifyCode">Callback after generating the verification code, used by the UI to prompt the user to send the verification code</param>
+    /// <param name="cancellationToken">Cancel token (triggered when user clicks cancel) </param>
     public static async Task<string> BindAsync(
         string appId,
         string clientSecret,
@@ -42,10 +42,10 @@ public class QqWebSocketHelper
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(appId))
-            throw new NotifierException("QQ AppID 为空");
+            throw new NotifierException("QQ AppID is empty");
 
         if (string.IsNullOrWhiteSpace(clientSecret))
-            throw new NotifierException("QQ AppSecret 为空");
+            throw new NotifierException("QQ AppSecret is empty");
 
         var verifyCode = GenerateVerifyCode();
 
@@ -54,47 +54,47 @@ public class QqWebSocketHelper
         timeoutCts.CancelAfter(TimeSpan.FromSeconds(BindTimeoutSeconds));
         var ct = timeoutCts.Token;
 
-        // 1. 获取 access_token
+        // 1. Get access_token
         var accessToken = await GetAccessTokenAsync(httpClient, appId, clientSecret, ct);
-        // 2. 获取 WebSocket 网关地址
+        // 2. Get the WebSocket gateway address
         var gatewayUrl = await GetGatewayUrlAsync(httpClient, accessToken, ct);
 
         using var socket = new ClientWebSocket();
-        // 代理跟随网络与代理设置
+        // Proxy follows network and proxy settings
         if (App.GetService<AppWebProxy>() is { } proxy)
         {
             socket.Options.Proxy = proxy;
         }
 
-        // 3. 连接网关
+        // 3. Connect to the gateway
         await socket.ConnectAsync(new Uri(gatewayUrl), ct);
 
-        // 4. 接收 Hello 握手，获取心跳间隔
+        // 4. Receive Hello handshake and obtain heartbeat interval
         var heartbeatInterval = await ReceiveHelloAsync(socket, ct);
-        // 5. 发送 Identify 鉴权，建立事件订阅
+        // 5. Send Identify authentication and establish event subscription
         await SendIdentifyAsync(socket, accessToken, ct);
 
-        // 6. 网关订阅已建立，此时再显示验证码，确保用户发消息时已经在监听
+        // 6. The gateway subscription has been established. At this time, the verification code will be displayed to ensure that the user is already listening when sending messages.
         onVerifyCode(verifyCode);
 
-        // 7. 启动后台心跳线程
+        // 7. Start the background heartbeat thread
         using var heartbeatCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var seq = 0L;
         var heartbeatTask = RunHeartbeatAsync(socket, heartbeatInterval, () => Interlocked.Read(ref seq), heartbeatCts.Token);
 
         try
         {
-            // 8. 进入接收循环，等待用户发送验证码
+            // 8. Enter the receiving loop and wait for the user to send the verification code
             return await ReceiveUntilOpenIdAsync(socket, verifyCode, (s) => { Interlocked.Exchange(ref seq, s); }, ct);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            // 内部 60 秒超时触发，不是用户主动取消
-            throw new NotifierException("绑定超时，请在 60 秒内发送验证码");
+            // Triggered by an internal 60-second timeout, not canceled by the user.
+            throw new NotifierException("Binding timeout, please send verification code within 60 seconds");
         }
         finally
         {
-            // 停止心跳
+            // stop heartbeat
             heartbeatCts.Cancel();
             try
             {
@@ -102,19 +102,19 @@ public class QqWebSocketHelper
             }
             catch (OperationCanceledException)
             {
-                // 绑定结束时心跳取消是预期行为
+                // Heartbeat cancellation at the end of binding is expected behavior
             }
         }
     }
 
     /// <summary>
-    /// 连接 QQ 网关，等待用户发送验证码或机器人被加入群聊，自动获取群 OpenID。
-    /// 成功返回群 OpenID，失败抛出 <see cref="NotifierException"/>。
+    /// Connect to the QQ gateway, wait for the user to send a verification code or the robot is added to the group chat, and automatically obtain the group OpenID.
+    /// The group OpenID is returned successfully, and <see cref="NotifierException"/> is thrown if it fails.
     /// </summary>
-    /// <param name="appId">QQ 开放平台 AppID</param>
-    /// <param name="clientSecret">QQ 开放平台 AppSecret</param>
-    /// <param name="onVerifyCode">生成验证码后的回调，用于 UI 提示用户发送该验证码</param>
-    /// <param name="cancellationToken">取消令牌（用户点击取消时触发）</param>
+    /// <param name="appId">QQ Open Platform AppID</param>
+    /// <param name="clientSecret">QQ Open Platform AppSecret</param>
+    /// <param name="onVerifyCode">Callback after generating the verification code, used by the UI to prompt the user to send the verification code</param>
+    /// <param name="cancellationToken">Cancel token (triggered when user clicks cancel) </param>
     public static async Task<string> BindGroupAsync(
         string appId,
         string clientSecret,
@@ -123,10 +123,10 @@ public class QqWebSocketHelper
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(appId))
-            throw new NotifierException("QQ AppID 为空");
+            throw new NotifierException("QQ AppID is empty");
 
         if (string.IsNullOrWhiteSpace(clientSecret))
-            throw new NotifierException("QQ AppSecret 为空");
+            throw new NotifierException("QQ AppSecret is empty");
 
         var verifyCode = GenerateVerifyCode();
 
@@ -137,47 +137,47 @@ public class QqWebSocketHelper
 
         try
         {
-            // 1. 获取 access_token
+            // 1. Get access_token
             var accessToken = await GetAccessTokenAsync(httpClient, appId, clientSecret, ct);
-            Logger.LogInformation("QQ 群绑定已获取访问令牌");
-            // 2. 获取 WebSocket 网关地址
+            Logger.LogInformation("QQ group binding has obtained access token");
+            // 2. Get the WebSocket gateway address
             var gatewayUrl = await GetGatewayUrlAsync(httpClient, accessToken, ct);
 
             using var socket = new ClientWebSocket();
-            // 代理跟随网络与代理设置
+            // Proxy follows network and proxy settings
             if (App.GetService<AppWebProxy>() is { } proxy)
             {
                 socket.Options.Proxy = proxy;
             }
-            // 3. 连接网关
+            // 3. Connect to the gateway
             await socket.ConnectAsync(new Uri(gatewayUrl), ct);
-            Logger.LogInformation("QQ 群绑定已连接 WebSocket 网关");
+            Logger.LogInformation("QQ group binding is connected to WebSocket gateway");
 
-            // 4. 接收 Hello 握手，获取心跳间隔
+            // 4. Receive Hello handshake and obtain heartbeat interval
             var heartbeatInterval = await ReceiveHelloAsync(socket, ct);
-            // 5. 发送 Identify 鉴权，建立事件订阅
+            // 5. Send Identify authentication and establish event subscription
             await SendIdentifyAsync(socket, accessToken, ct);
 
-            // seq 需在等待 READY 前初始化：READY 事件携带的 s 必须保存下来，
-            // 否则首次心跳会发 d=null，而网关要求收到 READY 后的心跳携带最新 s
+            // seq needs to be initialized before waiting for READY: the s carried by the READY event must be saved.
+            // Otherwise, the first heartbeat will send d=null, and the gateway requires the heartbeat after receiving READY to carry the latest s
             var seq = 0L;
             var setSeq = (long s) => { Interlocked.Exchange(ref seq, s); };
 
-            // 6. 等待网关 READY 确认（op=0, t=READY），确保订阅已真正生效，
-            //    避免用户在订阅建立前完成加群导致 GROUP_ADD_ROBOT 事件丢失
+            // 6. Wait for gateway READY confirmation (op=0, t=READY) to ensure that the subscription has actually taken effect.
+            //    Prevent the GROUP_ADD_ROBOT event from being lost due to the user joining the group before the subscription is established.
             await ReceiveReadyAsync(socket, setSeq, ct);
-            Logger.LogInformation("QQ 群绑定已收到 READY，开始等待群事件");
+            Logger.LogInformation("QQ group binding has received READY and starts waiting for group events");
 
-            // 7. 网关订阅已确认就绪，此时再显示验证码，确保用户发消息时已经在监听
+            // 7. The gateway subscription has been confirmed to be ready. At this time, the verification code will be displayed to ensure that the user is already listening when sending messages.
             onVerifyCode(verifyCode);
 
-            // 8. 启动后台心跳线程
+            // 8. Start the background heartbeat thread
             using var heartbeatCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             var heartbeatTask = RunHeartbeatAsync(socket, heartbeatInterval, () => Interlocked.Read(ref seq), heartbeatCts.Token);
 
             try
             {
-                // 9. 进入接收循环，等待用户发送验证码或机器人被加入群聊
+                // 9. Enter the receiving loop and wait for the user to send the verification code or the robot to be added to the group chat
                 return await ReceiveUntilGroupOpenIdAsync(
                     socket,
                     verifyCode,
@@ -187,7 +187,7 @@ public class QqWebSocketHelper
             }
             finally
             {
-                // 停止心跳
+                // stop heartbeat
                 heartbeatCts.Cancel();
                 try
                 {
@@ -195,19 +195,19 @@ public class QqWebSocketHelper
                 }
                 catch (OperationCanceledException)
                 {
-                    // 绑定结束时心跳取消是预期行为
+                    // Heartbeat cancellation at the end of binding is expected behavior
                 }
             }
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            // 内部 60 秒超时触发（覆盖取 token / 连接 / 握手 / 接收全流程），不是用户主动取消
-            throw new NotifierException("绑定超时，请在 60 秒内将机器人加入群聊，或在群里 @机器人 发送验证码");
+            // Triggered by an internal 60-second timeout (covering the entire token retrieval/connection/handshake/reception process), it is not automatically canceled by the user.
+            throw new NotifierException("Binding timeout, please add the robot to the group chat within 60 seconds, or send the verification code @robot in the group");
         }
     }
 
     /// <summary>
-    /// 生成 4 位随机数字验证码，用于用户确认身份。
+    /// Generate a 4-digit random number verification code for users to confirm their identity.
     /// </summary>
     private static string GenerateVerifyCode()
     {
@@ -219,7 +219,7 @@ public class QqWebSocketHelper
     }
 
     /// <summary>
-    /// 获取 QQ access_token（调用 getAppAccessToken 接口）。
+    /// Get QQ access_token (call getAppAccessToken interface).
     /// </summary>
     private static async Task<string> GetAccessTokenAsync(HttpClient httpClient, string appId, string clientSecret, CancellationToken ct)
     {
@@ -233,7 +233,7 @@ public class QqWebSocketHelper
     }
 
     /// <summary>
-    /// 获取 QQ WebSocket 网关地址（调用 /gateway 接口）。
+    /// Get the QQ WebSocket gateway address (call the /gateway interface).
     /// </summary>
     private static async Task<string> GetGatewayUrlAsync(HttpClient httpClient, string accessToken, CancellationToken ct)
     {
@@ -247,7 +247,7 @@ public class QqWebSocketHelper
     }
 
     /// <summary>
-    /// 接收 WebSocket Hello 消息（opcode=10），解析心跳间隔。
+    /// Receive WebSocket Hello message (opcode=10) and parse the heartbeat interval.
     /// </summary>
     private static async Task<int> ReceiveHelloAsync(ClientWebSocket socket, CancellationToken ct)
     {
@@ -256,7 +256,7 @@ public class QqWebSocketHelper
         var root = doc.RootElement;
         var op = root.GetProperty("op").GetInt32();
         if (op != 10)
-            throw new NotifierException($"网关返回异常 opcode {op}，期望 Hello (10)");
+            throw new NotifierException($"Gateway returned exception opcode {op}, expecting Hello (10)");
 
         if (root.TryGetProperty("d", out var d) && d.TryGetProperty("heartbeat_interval", out var interval))
             return interval.GetInt32();
@@ -265,9 +265,9 @@ public class QqWebSocketHelper
     }
 
     /// <summary>
-    /// 等待网关 READY 事件（opcode=0, t=READY），确认鉴权与事件订阅已生效。
-    /// 必须在收到 READY 后再提示用户加群/发验证码，否则订阅建立前的事件会丢失。
-    /// READY 消息携带的序列号 s 通过 setSeq 保存，供后续心跳包使用。
+    /// Wait for the gateway READY event (opcode=0, t=READY) to confirm that the authentication and event subscription have taken effect.
+    /// The user must be prompted to join the group/send verification code after receiving READY, otherwise the events before the subscription is established will be lost.
+    /// The sequence number s carried in the READY message is saved through setSeq for use in subsequent heartbeat packets.
     /// </summary>
     private static async Task ReceiveReadyAsync(ClientWebSocket socket, Action<long> setSeq, CancellationToken ct)
     {
@@ -282,7 +282,7 @@ public class QqWebSocketHelper
 
             var op = opElement.GetInt32();
 
-            // op=9 表示鉴权失败
+            // op=9 means authentication failed
             if (op == 9)
                 throw new NotifierException("QQ 机器人鉴权失败（op=9），请检查 AppID/AppSecret 与事件权限");
 
@@ -296,7 +296,7 @@ public class QqWebSocketHelper
             if (eventType != "READY")
                 continue;
 
-            // 保存 READY 携带的序列号，心跳包必须使用最新 s（首次连接才允许 d=null）
+            // Save the sequence number carried by READY. The heartbeat packet must use the latest s (d=null is only allowed for the first connection)
             if (root.TryGetProperty("s", out var sElement) && sElement.TryGetInt64(out var sVal))
                 setSeq(sVal);
 
@@ -305,7 +305,7 @@ public class QqWebSocketHelper
     }
 
     /// <summary>
-    /// 发送 Identify 鉴权包（opcode=2），建立事件订阅连接。
+    /// Send the Identify authentication package (opcode=2) and establish an event subscription connection.
     /// </summary>
     private static async Task SendIdentifyAsync(ClientWebSocket socket, string accessToken, CancellationToken ct)
     {
@@ -323,8 +323,8 @@ public class QqWebSocketHelper
     }
 
     /// <summary>
-    /// 后台心跳循环，按网关指定的间隔发送 opcode=1 心跳包。
-    /// 首次发送时 d=null，后续发送最新收到的消息序列号 s。
+    /// The background heartbeat loops and sends opcode=1 heartbeat packets at intervals specified by the gateway.
+    /// When sending for the first time, d=null, and then the latest received message sequence number s is sent.
     /// </summary>
     private static async Task RunHeartbeatAsync(ClientWebSocket socket, int heartbeatInterval, Func<long> getSeq, CancellationToken ct)
     {
@@ -344,17 +344,17 @@ public class QqWebSocketHelper
         }
         catch (OperationCanceledException)
         {
-            // 正常关闭
+            // Normal shutdown
         }
         catch (System.Exception ex)
         {
-            Logger.LogWarning("QQ 心跳循环停止: {ex}", ex.Message);
+            Logger.LogWarning("QQ heartbeat cycle stopped: {ex}", ex.Message);
         }
     }
 
     /// <summary>
-    /// 接收循环，等待用户发送验证码或添加好友，提取 OpenID。
-    /// 只接受内容包含验证码的 C2C 消息，或好友添加事件。
+    /// Receive loop, wait for user to send verification code or add friend, extract OpenID.
+    /// Only accept C2C messages containing verification codes or friend addition events.
     /// </summary>
     private static async Task<string> ReceiveUntilOpenIdAsync(ClientWebSocket socket, string verifyCode, Action<long> setSeq, CancellationToken ct)
     {
@@ -369,9 +369,9 @@ public class QqWebSocketHelper
 
             var op = opElement.GetInt32();
 
-            // op=9 表示鉴权失败，通常是机器人没有申请 C2C 事件权限
+            // op=9 indicates authentication failure, usually because the robot has not applied for C2C event permissions.
             if (op == 9)
-                throw new NotifierException("QQ 机器人未开通单聊事件权限，请在开放平台申请");
+                throw new NotifierException("The QQ robot has not been authorized for single chat events. Please apply on the open platform.");
 
             if (op != 0)
                 continue;
@@ -383,13 +383,13 @@ public class QqWebSocketHelper
             if (!root.TryGetProperty("d", out var d))
                 continue;
 
-            // 保存消息序列号用于心跳包
+            // Save the message sequence number for heartbeat packets
             if (root.TryGetProperty("s", out var sElement) && sElement.TryGetInt64(out var sVal))
                 setSeq(sVal);
 
             if (eventType == "C2C_MESSAGE_CREATE")
             {
-                // 用户私聊消息：校验消息内容是否包含验证码
+                // User private message: Verify whether the message content contains a verification code
                 var openId = ExtractOpenId(d, "author", "user_openid");
                 if (!string.IsNullOrWhiteSpace(openId))
                 {
@@ -400,7 +400,7 @@ public class QqWebSocketHelper
             }
             else if (eventType == "FRIEND_ADD")
             {
-                // 好友添加事件：直接提取 openid
+                // Friend adding event: directly extract openid
                 var openId = ExtractOpenId(d, "openid");
                 if (!string.IsNullOrWhiteSpace(openId))
                     return openId;
@@ -409,7 +409,7 @@ public class QqWebSocketHelper
     }
 
     /// <summary>
-    /// 从 JSON 元素中提取指定属性的字符串值。
+    /// Extracts the string value of the specified attribute from a JSON element.
     /// </summary>
     private static string? ExtractString(JsonElement d, string property)
     {
@@ -419,8 +419,8 @@ public class QqWebSocketHelper
     }
 
     /// <summary>
-    /// 按路径从 JSON 元素中逐层提取 OpenID。
-    /// 例如 ExtractOpenId(d, "author", "user_openid") 对应 d.author.user_openid。
+    /// Extract OpenIDs hierarchically from JSON elements by path.
+    /// For example, ExtractOpenId(d, "author", "user_openid") corresponds to d.author.user_openid.
     /// </summary>
     private static string? ExtractOpenId(JsonElement d, params string[] path)
     {
@@ -435,8 +435,8 @@ public class QqWebSocketHelper
     }
 
     /// <summary>
-    /// 接收循环，等待用户发送验证码或机器人被加入群聊，提取 group_openid。
-    /// 用于群聊绑定场景，监听 GROUP_AT_MESSAGE_CREATE 和 GROUP_ADD_ROBOT 事件。
+    /// Receive loop, wait for the user to send the verification code or the robot to be added to the group chat, and extract the group_openid.
+    /// Used in group chat binding scenarios, listening for GROUP_AT_MESSAGE_CREATE and GROUP_ADD_ROBOT events.
     /// </summary>
     private static async Task<string> ReceiveUntilGroupOpenIdAsync(
         ClientWebSocket socket,
@@ -456,9 +456,9 @@ public class QqWebSocketHelper
 
             var op = opElement.GetInt32();
 
-            // op=9 表示鉴权失败，通常是机器人没有申请群聊事件权限
+            // op=9 indicates authentication failure, usually because the robot has not applied for group chat event permissions.
             if (op == 9)
-                throw new NotifierException("QQ 机器人未开通群聊事件权限，请在开放平台申请");
+                throw new NotifierException("The QQ robot has not been granted permission for group chat events. Please apply on the open platform.");
 
             if (op != 0)
                 continue;
@@ -470,22 +470,22 @@ public class QqWebSocketHelper
             if (!root.TryGetProperty("d", out var d))
                 continue;
 
-            Logger.LogInformation("QQ 群绑定收到网关事件：{EventType}", eventType);
+            Logger.LogInformation("QQ group binding received gateway event: {EventType}", eventType);
 
-            // 保存消息序列号用于心跳包
+            // Save the message sequence number for heartbeat packets
             if (root.TryGetProperty("s", out var sElement) && sElement.TryGetInt64(out var sVal))
                 setSeq(sVal);
 
-            // QQ 当前实际可能将群内 @消息以 GROUP_MESSAGE_CREATE 推送，
-            // 即使消息中包含 @机器人；同时兼容官方文档中的 GROUP_AT_MESSAGE_CREATE。
+            // QQ may currently push @ messages in the group with GROUP_MESSAGE_CREATE.
+            // Even if the message contains @robot; it is also compatible with GROUP_AT_MESSAGE_CREATE in the official documentation.
             if (eventType == "GROUP_AT_MESSAGE_CREATE" || eventType == "GROUP_MESSAGE_CREATE")
             {
-                // 群聊消息事件：校验消息内容是否包含验证码，返回 group_openid
+                // Group chat message event: Verify whether the message content contains the verification code and return group_openid
                 var groupOpenId = ExtractString(d, "group_openid");
                 var content = ExtractString(d, "content");
                 var isVerifyCodeMatched = content?.Contains(verifyCode) == true;
                 Logger.LogInformation(
-                    "QQ 群绑定收到群 @ 消息：包含群 OpenID={HasGroupOpenId}，验证码匹配={IsVerifyCodeMatched}",
+                    "QQ group binding received group @ message: including group OpenID={HasGroupOpenId}, verification code matching={IsVerifyCodeMatched}",
                     !string.IsNullOrWhiteSpace(groupOpenId),
                     isVerifyCodeMatched);
                 if (!string.IsNullOrWhiteSpace(groupOpenId))
@@ -495,24 +495,24 @@ public class QqWebSocketHelper
                 }
 
                 onBindingStatus(isVerifyCodeMatched
-                    ? "已收到群内 @机器人消息，但未获取到群 OpenID，请重试"
-                    : "已收到群内 @机器人消息，但验证码不匹配，请发送当前显示的验证码");
+                    ? "Received @robot message in the group, but did not obtain the group OpenID, please try again"
+                    : "Received a message from @bot in the group, but the verification code does not match. Please send the currently displayed verification code.");
             }
             else if (eventType == "GROUP_ADD_ROBOT")
             {
-                // 机器人被加入群聊事件：直接提取 group_openid
+                // Robot is added to group chat event: directly extract group_openid
                 var groupOpenId = ExtractOpenId(d, "group_openid");
-                Logger.LogInformation("QQ 群绑定收到机器人入群事件：包含群 OpenID={HasGroupOpenId}", !string.IsNullOrWhiteSpace(groupOpenId));
+                Logger.LogInformation("QQ group binding received the robot joining event: including group OpenID={HasGroupOpenId}", !string.IsNullOrWhiteSpace(groupOpenId));
                 if (!string.IsNullOrWhiteSpace(groupOpenId))
                     return groupOpenId;
 
-                onBindingStatus("已收到机器人入群事件，但未获取到群 OpenID，请重试");
+                onBindingStatus("The robot joining event has been received, but the group OpenID has not been obtained. Please try again.");
             }
         }
     }
 
     /// <summary>
-    /// 从 WebSocket 接收一条完整消息（处理分片拼接）。
+    /// Receive a complete message from WebSocket (handling shard splicing).
     /// </summary>
     private static async Task<string> ReceiveMessageAsync(ClientWebSocket socket, CancellationToken ct)
     {
@@ -523,7 +523,7 @@ public class QqWebSocketHelper
         {
             result = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), ct);
             if (result.MessageType == WebSocketMessageType.Close)
-                throw new NotifierException("QQ 网关关闭了连接");
+                throw new NotifierException("QQ gateway closed the connection");
 
             ms.Write(buffer, 0, result.Count);
         } while (!result.EndOfMessage);
@@ -532,7 +532,7 @@ public class QqWebSocketHelper
     }
 
     /// <summary>
-    /// 向 WebSocket 发送一条文本消息。
+    /// Send a text message to WebSocket.
     /// </summary>
     private static async Task SendMessageAsync(ClientWebSocket socket, string payload, CancellationToken ct)
     {

@@ -12,17 +12,17 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.Common.Job;
 
 /// <summary>
-/// 跳过月卡
+/// Skip monthly pass
 /// </summary>
-/// <param name="runtime">本次运行使用的运行环境</param>
+/// <param name="runtime">The operating environment used for this operation</param>
 public class BlessingOfTheWelkinMoonTask(GameRuntime runtime)
 {
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime = runtime;
 
-    public string Name => "自动点击空月祝福";
+    public string Name => "Automatically click on the empty moon blessing";
 
     public async Task Start(CancellationToken ct)
     {
@@ -34,13 +34,13 @@ public class BlessingOfTheWelkinMoonTask(GameRuntime runtime)
                 using var ra = _runtime.CaptureToRectArea();
                 if (Bv.IsInBlessingOfTheWelkinMoon(ra) || ra.Find(ElementRecognition.Get("Primogem", ra)).IsExist())
                 {
-                    Logger.LogInformation("检测到空月祝福界面，自动点击");
+                    Logger.LogInformation("The empty moon blessing interface is detected and clicked automatically.");
                     _runtime.GameRegion1080PPosMove(100, 100);
                     for (int i = 0, j = 0; i < 20 && j < 3; ++i)
                     {
                         if (j == 0)
                         {
-                            // 双击快速跳过
+                            // Double click to skip quickly
                             _runtime.GameRegion1080PPosClick(100, 100);
                             await Task.Delay(100, ct);
                             _runtime.GameRegion1080PPosClick(100, 100);
@@ -49,27 +49,27 @@ public class BlessingOfTheWelkinMoonTask(GameRuntime runtime)
                         using var ra2 = _runtime.CaptureToRectArea();
                         if (Bv.IsInBlessingOfTheWelkinMoon(ra2))
                         {
-                            // 仍在空月祝福界面
+                            // Still in the Kongyue Blessing interface
                             j = 0;
                         }
                         else if (ra2.Find(ElementRecognition.Get("Primogem", ra2)).IsExist())
                         {
-                            // 仍在原石界面
+                            // Still in the original stone interface
                             j = 0;
                         }
                         else
                         {
-                            // 连续3次没检测到才认为处理完毕，避免淡出/淡入特效影响
+                            // Processing is considered complete only if it is not detected for 3 consecutive times to avoid the influence of fade-out/fade-in special effects.
                             ++j;
                         }
                     }
-                    Logger.LogInformation("空月祝福处理完毕");
+                    Logger.LogInformation("The blessing of the empty moon has been processed");
                 }
             }
         }
         catch (Exception e)
         {
-            Logger.LogError("月卡判断异常：" + e.Message);
+            Logger.LogError("Abnormal monthly card judgment:" + e.Message);
         }
     }
 }

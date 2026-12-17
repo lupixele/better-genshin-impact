@@ -4,10 +4,10 @@ using System.Windows.Data;
 
 namespace BetterGenshinImpact.View.Controls.CombatStrategy;
 
-/// <summary>长名称从中间省略，保留目录前缀和策略名末尾。</summary>
+/// <summary>The long name is omitted from the middle, and the directory prefix and the end of the policy name are retained. </summary>
 public sealed class MiddleEllipsisConverter : IValueConverter
 {
-    /// <summary>按照给定字符上限省略显示文字，完整值仍在悬停提示中。</summary>
+    /// <summary>Omits display text according to the given character limit, and the full value is still in the hover prompt. </summary>
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
         var text = value as string ?? "";
@@ -17,6 +17,6 @@ public sealed class MiddleEllipsisConverter : IValueConverter
         return text[..head] + "…" + text[^(limit - head - 1)..];
     }
 
-    /// <summary>展示转换器不参与双向写回。</summary>
+    /// <summary>The display converter does not participate in bidirectional writeback. </summary>
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
 }

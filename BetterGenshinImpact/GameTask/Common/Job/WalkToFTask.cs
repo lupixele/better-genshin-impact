@@ -14,20 +14,20 @@ namespace BetterGenshinImpact.GameTask.Common.Job;
 public class WalkToFTask
 {
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根
+    /// Configure root
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 创建行走直到交互键出现的任务
+    /// Create a task that walks until the interact key appears
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
+    /// <param name="config">Configure root </param>
     public WalkToFTask(GameRuntime runtime, AllConfig config)
     {
         _runtime = runtime;
@@ -35,17 +35,17 @@ public class WalkToFTask
     }
 
     /// <summary>
-    /// 行走直到F出现
+    /// Walk until F appears
     /// </summary>
     /// <param name="ct"></param>
-    /// <param name="timeoutMilliseconds">超时时间</param>
-    /// <param name="runToF">是否冲刺</param>
+    /// <param name="timeoutMilliseconds">Timeout time</param>
+    /// <param name="runToF"> Whether to sprint </param>
     /// <returns></returns>
     public async Task<bool> Start(CancellationToken ct, bool needPress = true, bool runToF = false, int timeoutMilliseconds = 30000)
     {
         InputHub.Foreground.SimulateAction(GIActions.MoveForward, KeyType.KeyDown);
         await _runtime.Delay(30, ct);
-        // 组合键好像不能直接用 postmessage
+        // It seems that the key combination cannot be used directly with postmessage
         if (runToF)
         {
             InputHub.Foreground.SimulateAction(GIActions.SprintKeyboard, KeyType.KeyDown);
@@ -66,7 +66,7 @@ public class WalkToFTask
                     InputHub.Foreground.Keyboard.KeyPress(pickAssets.PickVk);
                 }
 
-                Logger.LogInformation("检测到交互键");
+                Logger.LogInformation("Interaction key detected");
             }
             else
             {

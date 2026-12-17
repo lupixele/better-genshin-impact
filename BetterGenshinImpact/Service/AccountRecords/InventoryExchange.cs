@@ -11,96 +11,96 @@ using Newtonsoft.Json.Linq;
 
 namespace BetterGenshinImpact.Service.AccountRecords;
 
-/// <summary>单账号库存交换；导出当前库存，导入另支持经确认的开发测试增量，不交换错误和快照。</summary>
+/// <summary>Single account inventory exchange; export current inventory, import confirmed development and test increments, and do not exchange errors and snapshots. </summary>
 public sealed partial class InventoryStore
 {
-    /// <summary>读取有限大小的交换文件；保留原始时间字符串，交由库存校验报告时间错误。</summary>
+    /// <summary>Read a limited-size swap file; retain the original time string and report time errors to inventory verification. </summary>
     public static async Task<JObject> ReadExchangeAsync(string path)
     {
         using var stream = File.OpenRead(path);
-        if (stream.Length > 8 * 1024 * 1024) throw new InvalidDataException("导入文件超过 8 MiB，未载入。");
+        if (stream.Length > 8 * 1024 * 1024) throw new InvalidDataException("Import file exceeds 8 MiB and is not loading.");
         using var reader = new StreamReader(stream, Encoding.UTF8);
         using var json = new JsonTextReader(new StringReader(await reader.ReadToEndAsync())) { DateParseHandling = DateParseHandling.None, MaxDepth = 16 };
         var package = JObject.Load(json, new JsonLoadSettings { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error });
-        if (json.Read()) throw new InvalidDataException("导入文件包含多个根对象或末尾多余内容，未载入。");
+        if (json.Read()) throw new InvalidDataException("The import file contains multiple root objects or extra content at the end and is not loaded.");
         ValidateExchange(package);
         return package;
     }
 
-    /// <summary>导入前完整检查结构，禁止缺字段被当成零数量或当前时间。</summary>
+    /// <summary>Check the structure completely before importing, and prohibit missing fields from being treated as zero quantity or current time. </summary>
     private static void ValidateExchange(JObject package)
     {
         if ((string?)package["format"] != "BetterGI.AccountRecords" || package["version"]?.Type != JTokenType.Integer || (int)package["version"]! != 1)
-            throw new InvalidDataException("文件格式或版本不受支持。仅支持狛荷屋库存 JSON（format=BetterGI.AccountRecords，version=1）。");
+            throw new InvalidDataException("The file format or version is not supported. Only Komagaya inventory JSON (format=BetterGI.AccountRecords, version=1) is supported.");
         if (package["accounts"] is not JObject accounts || accounts.Count != 1 ||
             package["sources"] is not JObject sources || package["itemDefinitions"] is not JObject definitions)
-            throw new InvalidDataException("导入文件必须只包含一个账户，并提供 sources（来源字典）和 itemDefinitions（补充字典）对象；字典无内容时可使用空对象。");
+            throw new InvalidDataException("The import file must contain only one account and provide sources (source dictionary) and itemDefinitions (supplementary dictionary) objects; empty objects can be used when the dictionary has no content.");
         var account = accounts.Properties().Single();
-        // 先检查全部来源，避免导入部分库存后才发现后续来源无法保存。
+        // Check all sources first to avoid importing partial inventory only to later discover that subsequent sources cannot be saved.
         foreach (var entry in sources.Properties())
         {
             if (entry.Value is not JObject descriptor || entry.Name != entry.Name.Trim() ||
                 (string?)descriptor["reference"] != entry.Name || descriptor["displayName"]?.Type != JTokenType.String)
-                throw new InvalidDataException($"来源“{entry.Name}”结构不正确：条目须为对象，reference 须与来源键一致且无首尾空白，displayName 须为文本。");
+                throw new InvalidDataException($"The source '{entry.Name}' has an incorrect structure: the entry must be an object, the reference must be consistent with the source key and have no leading or trailing blanks, and the displayName must be text.");
             _ = ValidateSource(new AccountRecordSource { Reference = entry.Name, DisplayName = (string)descriptor["displayName"]! });
         }
         if (!IsValidUid(account.Name))
-            throw new InvalidDataException($"导入 UID“{account.Name}”无效，须为首位非零的 9～10 位数字。");
+            throw new InvalidDataException($"The imported UID '{account.Name}' is invalid and must be a non-zero first 9-10 digit number.");
         if (account.Value is not JObject body || body["inventory"] is not JObject inventory)
-            throw new InvalidDataException($"UID {account.Name} 缺少有效库存对象。账户内容及 inventory 必须为 JSON 对象。");
+            throw new InvalidDataException($"UID {account.Name} Missing valid inventory object. Account content and inventory must be JSON objects.");
         if (inventory.Count > 5000)
-            throw new InvalidDataException($"UID {account.Name} 包含 {inventory.Count} 项库存，超过 5000 项上限。");
+            throw new InvalidDataException($"UID {account.Name} contains {inventory.Count} inventory items, exceeding the 5000 item limit.");
         foreach (var item in inventory.Properties())
         {
             if (string.IsNullOrWhiteSpace(item.Name) || item.Name != item.Name.Trim() || item.Name.Length > 128 ||
                 item.Value is not JArray records || records.Count != 1 || records[0] is not JObject record ||
                 record["quantity"]?.Type != JTokenType.Integer || record["recordedAt"]?.Type != JTokenType.String ||
                 string.IsNullOrWhiteSpace((string?)record["recordedAt"]) || record["source"]?.Type != JTokenType.String)
-                throw new InvalidDataException($"{item.Name}：物品名称须为 1～128 字符且无首尾空白；记录数组必须恰有一条，包含整数 quantity、非空时间文本 recordedAt 和来源文本 source。");
+                throw new InvalidDataException($"{item.Name}: The item name must be 1 to 128 characters with no leading or trailing blanks; the record array must have exactly one item, including the integer quantity, the non-empty time text recordedAt and the source text source.");
             _ = record["quantity"]!.Value<long>();
             if (record["expirations"] is { Type: not JTokenType.Null } expirations)
             {
                 if (expirations is not JArray batches || batches.Count > 100 || batches.Any(batch => batch is not JObject ||
                     batch["quantity"]?.Type != JTokenType.Integer || batch["expiresAt"]?.Type != JTokenType.String))
-                    throw new InvalidDataException($"{item.Name}：到期批次 expirations 必须为数组且不超过 100 批，每批须有整数 quantity 和时间文本 expiresAt（时间须注明时区）。");
+                    throw new InvalidDataException($"{item.Name}: Expiration batch expirations must be an array and no more than 100 batches. Each batch must have an integer quantity and a time text expiresAt (the time must indicate the time zone).");
             }
-            // 严格采用单时间标准，不转换或忽略旧双时间字段，包括显式 null。
+            // Strictly adopt single-time standards and do not convert or ignore old dual-time fields, including explicit nulls.
             if (record.Property("verifiedAt") != null)
-                throw new InvalidDataException($"{item.Name}：不支持 verifiedAt 字段，库存记录仅使用 recordedAt。");
+                throw new InvalidDataException($"{item.Name}: The verifiedAt field is not supported, only recordedAt is used for inventory records.");
             var source = (string)record["source"]!;
             if (source.Length is 0 or > 1024 || source != source.Trim() || sources[source] is not JObject descriptor ||
                 (string?)descriptor["reference"] != source || descriptor["displayName"]?.Type != JTokenType.String)
-                throw new InvalidDataException($"{item.Name}：source 未对应有效来源。source 须为 1～1024 字符且无首尾空白，并对应 sources 中 reference 一致、displayName 为文本的条目。");
+                throw new InvalidDataException($"{item.Name}: source does not correspond to a valid source. The source must be 1 to 1024 characters with no leading or trailing blanks, and correspond to the entries in sources with the same reference and displayName as text.");
         }
         foreach (var item in definitions.Properties())
             if (inventory[item.Name] == null || item.Value is not JObject definition || definition["category"]?.Type != JTokenType.String ||
                 string.IsNullOrWhiteSpace((string?)definition["category"]) || ((string)definition["category"]!).Length > 128)
-                throw new InvalidDataException($"补充字典条目“{item.Name}”无效：物品须存在于本文件库存中，且提供 1～128 字符的非空分类 category。");
+                throw new InvalidDataException($"Invalid supplementary dictionary entry '{item.Name}': The item must exist in this document's inventory and provide a non-empty category of 1 to 128 characters.");
         if (body["deltas"] != null)
         {
-            if (body["deltas"] is not JArray deltas || deltas.Count > 5000) throw new InvalidDataException("导入文件的 deltas 必须为数组且不超过 5000 项。");
+            if (body["deltas"] is not JArray deltas || deltas.Count > 5000) throw new InvalidDataException("The deltas of the imported file must be an array with no more than 5000 items.");
             foreach (var delta in deltas)
             {
                 if (delta is not JObject || delta["name"]?.Type != JTokenType.String || delta["delta"]?.Type != JTokenType.Integer ||
                     delta["recordedAt"]?.Type != JTokenType.String || delta["source"]?.Type != JTokenType.String ||
                     sources[(string)delta["source"]!] is not JObject descriptor || (string?)descriptor["reference"] != (string?)delta["source"] ||
-                    descriptor["displayName"]?.Type != JTokenType.String) throw new InvalidDataException($"变动条目 {delta.Path} 不完整：须包含文本 name、整数 delta、时间文本 recordedAt，以及在 sources 中登记的 source。");
+                    descriptor["displayName"]?.Type != JTokenType.String) throw new InvalidDataException($"Change entry {delta.Path} Incomplete: must contain the text name, the integer delta, the time text recordedAt, and the source registered in sources.");
                 _ = delta["delta"]!.Value<long>();
-                // 增量同样遵循单时间标准，旧字段即使为 null 也不能静默忽略。
+                // Increments also follow the single-time standard, and old fields cannot be silently ignored even if they are null.
                 if (((JObject)delta).Property("verifiedAt") != null)
-                    throw new InvalidDataException($"变动条目 {delta.Path} 不支持 verifiedAt 字段，库存变动仅使用 recordedAt。");
-                // 在任何库存或字典写入前拒绝空名称，避免增量阶段失败时已保存部分库存。
+                    throw new InvalidDataException($"Change entry {delta.Path} does not support the verifiedAt field, inventory changes only use recordedAt.");
+                // Reject empty names before any inventory or dictionary writes to avoid incremental phase failure when partial inventory has been saved.
                 if (string.IsNullOrWhiteSpace((string?)delta["name"]))
-                    throw new InvalidDataException($"变动条目 {delta.Path} 的物品名称不能为空或仅包含空白字符，文件未导入。");
+                    throw new InvalidDataException($"The item name of change entry {delta.Path} cannot be empty or contain only whitespace characters, and the file is not imported.");
                 if (delta["expirations"] is { Type: not JTokenType.Null } expirationToken &&
                     (expirationToken is not JArray batches || batches.Count > 100 || batches.Any(batch => batch is not JObject ||
                         batch["quantity"]?.Type != JTokenType.Integer || batch["expiresAt"]?.Type != JTokenType.String)))
-                    throw new InvalidDataException($"变动条目 {delta.Path} 的 expirations 须为数组且不超过 100 批，每批须提供整数 quantity 和带时区的时间文本 expiresAt。");
+                    throw new InvalidDataException($"The expirations of the change entry {delta.Path} must be an array and must not exceed 100 batches. Each batch must provide an integer quantity and a time text expiresAt with time zone.");
             }
         }
     }
 
-    /// <summary>导出当前项及所引用的来源和用户补充；不暴露本机路径、错误和缓存。</summary>
+    /// <summary>Export the current item and its referenced sources and user additions; does not expose local paths, errors, and caches. </summary>
     public Task<JObject> ExportInventoryAsync(string uid) => Locked(() =>
     {
         var data = Load(uid);
@@ -132,15 +132,15 @@ public sealed partial class InventoryStore
         };
     });
 
-    /// <summary>按来源局部合并；每批复用库存的校验、冲突记录和原子保存，不清除未提及的物品。</summary>
-    /// <remarks>字典补充和各来源分别提交；后续批次失败不会回滚已保存内容。</remarks>
+    /// <summary>Partial merging by source; verification, conflict recording and atomic saving of each batch of reused inventory, and unmentioned items are not cleared. </summary>
+    /// <remarks>Dictionary additions and each source are submitted separately; the saved content will not be rolled back if subsequent batches fail. </remarks>
     public async Task<InventoryReportResult> ImportInventoryAsync(JObject package, string uid, bool includeDefinitions, bool allowDeveloperDeltas = false)
     {
         package = (JObject)package.DeepClone();
         ValidateExchange(package);
         var body = ((JObject)package["accounts"]!).Properties().Single().Value;
         var deltas = body["deltas"] as JArray;
-        if (deltas is { Count: > 0 } && !allowDeveloperDeltas) throw new InvalidOperationException("文件包含开发测试用库存增量，尚未获得导入确认。");
+        if (deltas is { Count: > 0 } && !allowDeveloperDeltas) throw new InvalidOperationException("The file contains inventory increments for development testing and has not yet been confirmed for import.");
         _ = AccountDirectory(uid);
         if (includeDefinitions)
             await Locked(() =>
@@ -159,7 +159,7 @@ public sealed partial class InventoryStore
         foreach (var group in inventory.Properties().GroupBy(item => (string)item.Value[0]!["source"]!, StringComparer.Ordinal))
         {
             var descriptor = package["sources"]![group.Key]!;
-            // 已有本地来源名称优先，外部文件不能改名影响其他账号的展示。
+            // Existing local source names are given priority. External files cannot be renamed to affect the display of other accounts.
             var source = new AccountRecordSource
             { Reference = group.Key, DisplayName = (string)descriptor["displayName"]! };
             var batch = group.Select(item => new InventoryReport { Name = item.Name,

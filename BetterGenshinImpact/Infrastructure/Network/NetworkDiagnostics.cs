@@ -10,49 +10,49 @@ using System.Threading.Tasks;
 namespace BetterGenshinImpact.Infrastructure.Network;
 
 /// <summary>
-/// 连接测试目标
+/// Connect test target
 /// </summary>
-/// <param name="Name">展示名称</param>
-/// <param name="Url">请求地址，只要能收到任意 HTTP 响应就视为可以连接</param>
+/// <param name="Name">Display name</param>
+/// <param name="Url">Request address, as long as any HTTP response can be received, it is considered to be connectable </param>
 public sealed record NetworkTestTarget(string Name, Uri Url);
 
 /// <summary>
-/// 一个目标的连接测试结果
+/// Connection test results for a target
 /// </summary>
-/// <param name="Name">目标名称</param>
-/// <param name="Success">是否能连接</param>
-/// <param name="Elapsed">耗时</param>
-/// <param name="Error">失败原因</param>
+/// <param name="Name">Target name</param>
+/// Can <param name="Success">connect to </param>
+/// <param name="Elapsed">Time consuming </param>
+/// <param name="Error">Failure reason</param>
 public sealed record NetworkTestResult(string Name, bool Success, TimeSpan Elapsed, string? Error)
 {
     /// <summary>
-    /// 展示文字，例如“✓ CNB 45 ms”“✗ GitHub：连接超时”
+    /// Display text such as "✓ CNB 45 ms" "✗ GitHub: Connection timed out"
     /// </summary>
     public string Text => Success ? $"✓ {Name} {Elapsed.TotalMilliseconds:F0} ms" : $"✗ {Name}：{Error}";
 }
 
 /// <summary>
-/// 网络连接测试：通过默认客户端（使用当前代理设置）并发请求几个常用服务
+/// Network connectivity test: concurrent requests to several common services via the default client (using current proxy settings)
 /// </summary>
 public sealed class NetworkDiagnostics(IHttpClientFactory httpClientFactory)
 {
     /// <summary>
-    /// 单个目标的超时
+    /// Timeout for a single target
     /// </summary>
     private static readonly TimeSpan TargetTimeout = TimeSpan.FromSeconds(8);
 
     /// <summary>
-    /// 测试目标：国内仓库、GitHub、米游社
+    /// Test targets: domestic warehouses, GitHub, Miyoushe
     /// </summary>
     public static IReadOnlyList<NetworkTestTarget> Targets { get; } =
     [
         new("CNB", new Uri("https://cnb.cool/")),
         new("GitHub", new Uri("https://api.github.com/")),
-        new("米游社", new Uri("https://bbs-api.miyoushe.com/")),
+        new("Miyoushe", new Uri("https://bbs-api.miyoushe.com/")),
     ];
 
     /// <summary>
-    /// 并发测试全部目标
+    /// Test all goals concurrently
     /// </summary>
     public async Task<IReadOnlyList<NetworkTestResult>> TestAsync(CancellationToken ct)
     {
@@ -61,7 +61,7 @@ public sealed class NetworkDiagnostics(IHttpClientFactory httpClientFactory)
     }
 
     /// <summary>
-    /// 测试一个目标，把常见失败原因翻译成用户能理解的文字
+    /// Test a goal and translate common failure reasons into text that users can understand
     /// </summary>
     private async Task<NetworkTestResult> TestAsync(NetworkTestTarget target, CancellationToken ct)
     {
@@ -76,7 +76,7 @@ public sealed class NetworkDiagnostics(IHttpClientFactory httpClientFactory)
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            return Fail("连接超时");
+            return Fail("Connection timeout");
         }
         catch (HttpRequestException e)
         {
@@ -87,7 +87,7 @@ public sealed class NetworkDiagnostics(IHttpClientFactory httpClientFactory)
     }
 
     /// <summary>
-    /// 失败原因：无法解析主机、连接被拒绝或其他错误
+    /// Reason for failure: Unable to resolve host, connection refused, or other error
     /// </summary>
     private static string Describe(HttpRequestException e)
     {
@@ -95,9 +95,9 @@ public sealed class NetworkDiagnostics(IHttpClientFactory httpClientFactory)
         {
             return socket.SocketErrorCode switch
             {
-                SocketError.HostNotFound or SocketError.NoData => "无法解析主机",
-                SocketError.ConnectionRefused => "连接被拒绝，请检查代理地址和端口",
-                SocketError.TimedOut => "连接超时",
+                SocketError.HostNotFound or SocketError.NoData => "Unable to resolve host",
+                SocketError.ConnectionRefused => "Connection refused, please check proxy address and port",
+                SocketError.TimedOut => "Connection timeout",
                 _ => socket.Message,
             };
         }

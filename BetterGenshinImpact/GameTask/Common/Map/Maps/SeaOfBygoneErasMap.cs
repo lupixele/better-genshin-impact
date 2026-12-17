@@ -14,32 +14,32 @@ using BetterGenshinImpact.GameTask.Common.Element.Assets;
 namespace BetterGenshinImpact.GameTask.Common.Map.Maps;
 
 /// <summary>
-/// 旧日之海
+/// sea ​​of ​​old
 /// </summary>
 public class SeaOfBygoneErasMap : SceneBaseMap
 {
     #region 地图参数
 
-    static readonly int GameMapRows = 3; // 游戏坐标下地图块的行数
-    static readonly int GameMapCols = 4; // 游戏坐标下地图块的列数
-    static readonly int GameMapUpRows = 2; // 游戏坐标下 左上角离地图原点的行数(注意原点在块的右下角)
-    static readonly int GameMapLeftCols = 5; // 游戏坐标下 左上角离地图原点的列数(注意原点在块的右下角)
+    static readonly int GameMapRows = 3; // The number of rows of map tiles in game coordinates
+    static readonly int GameMapCols = 4; // The number of columns of map tiles in game coordinates
+    static readonly int GameMapUpRows = 2; // The number of rows from the upper left corner to the origin of the map in game coordinates (note that the origin is in the lower right corner of the block)
+    static readonly int GameMapLeftCols = 5; // The number of columns from the upper left corner to the origin of the map in game coordinates (note that the origin is in the lower right corner of the block)
 
     #endregion 地图参数
 
     static readonly int SeaOfBygoneErasMapImageBlockWidth = 1024;
 
     /// <summary>
-    /// 传送点模板及其透明度掩码，按截图帧的尺寸缓存：素材缩放比例取决于帧尺寸，不能在类型初始化时固化
+    /// Teleport point template and its transparency mask, cached according to the size of the screenshot frame: the material scaling depends on the frame size and cannot be solidified during type initialization
     /// </summary>
     private static readonly ConcurrentDictionary<(int Width, int Height), (Mat Template, Mat Mask)> TeleportTemplates = new();
 
     private List<Point> MapTeleports;
 
     /// <summary>
-    /// 取与截图帧尺寸匹配的传送点模板
+    /// Get a teleport point template that matches the screenshot frame size
     /// </summary>
-    /// <param name="greyBigMapMat">大地图整帧灰度图（已归一到 1080P）</param>
+    /// <param name="greyBigMapMat">Full frame grayscale image of large map (normalized to 1080P) </param>
     private static (Mat Template, Mat Mask) GetTeleportTemplate(Mat greyBigMapMat)
     {
         return TeleportTemplates.GetOrAdd((greyBigMapMat.Width, greyBigMapMat.Height), static size =>

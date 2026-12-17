@@ -3,14 +3,14 @@ using BetterGenshinImpact.GameTask.SoloTask;
 
 namespace BetterGenshinImpact.ViewModel.SoloTaskSettings;
 
-/// <summary>为声明了专属界面的独立任务注册全局隐式 DataTemplate，ContentControl 按 VM 类型自动匹配视图。</summary>
+/// <summary>Register a global implicit DataTemplate for independent tasks that declare a dedicated interface, and the ContentControl automatically matches the view according to the VM type. </summary>
 public static class SoloTaskSettingsTemplates
 {
     /// <summary>
-    /// 为每个声明了设置界面的描述符注册以 VM 类型为键的隐式模板。必须在 UI 线程调用。
+    /// Register an implicit template keyed by the VM type for each descriptor that declares a settings interface. Must be called on the UI thread.
     /// </summary>
-    /// <param name="resources">目标资源字典，通常是应用资源。</param>
-    /// <param name="registry">独立任务注册表。</param>
+    /// <param name="resources">A dictionary of target resources, usually application resources. </param>
+    /// <param name="registry">Independent task registry. </param>
     public static void Register(ResourceDictionary resources, SoloTaskRegistry registry)
     {
         foreach (var descriptor in registry.All)
@@ -20,7 +20,7 @@ public static class SoloTaskSettingsTemplates
                 continue;
             }
 
-            // 模板只描述“VM 类型 → 视图类型”，视图的 DataContext 由 ContentControl 设为 VM
+            // The template only describes "VM type → view type", and the view's DataContext is set to VM by ContentControl
             var template = new DataTemplate(vmType) { VisualTree = new FrameworkElementFactory(viewType) };
             template.Seal();
             resources[new DataTemplateKey(vmType)] = template;

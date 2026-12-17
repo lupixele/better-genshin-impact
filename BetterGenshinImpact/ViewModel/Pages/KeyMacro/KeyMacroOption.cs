@@ -1,9 +1,9 @@
 namespace BetterGenshinImpact.ViewModel.Pages.KeyMacro;
 
 /// <summary>
-/// 下拉框选项：值和显示名称
+/// Dropdown box options: value and display name
 /// </summary>
-/// <typeparam name="T">选项值类型</typeparam>
-/// <param name="Value">选项值</param>
-/// <param name="Name">显示名称</param>
+/// <typeparam name="T">Option value type</typeparam>
+/// <param name="Value">Option value</param>
+/// <param name="Name">Display name</param>
 public sealed record KeyMacroOption<T>(T Value, string Name);

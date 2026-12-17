@@ -6,13 +6,13 @@ using Microsoft.Xaml.Behaviors;
 namespace BetterGenshinImpact.View.Behavior;
 
 /// <summary>
-/// RequestId 变化时把元素滚动到可见位置。
-/// 用于从其他页面跳转后定位到指定设置项；元素尚未加载时等加载完成后再定位
+/// When the RequestId changes, scroll the element to the visible position.
+/// Used to locate the specified setting item after jumping from other pages; when the element has not been loaded, wait until the loading is completed before positioning.
 /// </summary>
 public sealed class BringIntoViewOnRequestBehavior : Behavior<FrameworkElement>
 {
     /// <summary>
-    /// 定位请求序号，大于 0 且发生变化时执行定位
+    /// Positioning request sequence number, if it is greater than 0 and changes, positioning will be executed.
     /// </summary>
     public static readonly DependencyProperty RequestIdProperty =
         DependencyProperty.Register(
@@ -22,7 +22,7 @@ public sealed class BringIntoViewOnRequestBehavior : Behavior<FrameworkElement>
             new PropertyMetadata(0, OnRequestIdChanged));
 
     /// <summary>
-    /// 元素未加载时收到的定位请求，加载后执行
+    /// The positioning request received when the element is not loaded will be executed after it is loaded.
     /// </summary>
     private bool _hasPendingRequest;
 
@@ -71,7 +71,7 @@ public sealed class BringIntoViewOnRequestBehavior : Behavior<FrameworkElement>
 
         _hasPendingRequest = false;
 
-        // 等展开动画和布局完成后再定位，只保证元素顶部区域可见
+        // Wait until the expansion animation and layout are completed before positioning, ensuring that only the top area of ​​the element is visible.
         element.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
         {
             var height = element.ActualHeight > 0 ? Math.Min(element.ActualHeight, 480) : 1;

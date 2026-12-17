@@ -2,32 +2,32 @@ using System.Collections.Generic;
 
 namespace BetterGenshinImpact.GameTask.Common.Resin;
 
-/// <summary>任务支持的树脂使用范围，供参数校验及后续界面、编排层共用。</summary>
+/// <summary>The resin usage range supported by the task is shared by parameter verification and subsequent interfaces and orchestration layers. </summary>
 public sealed class ResinUsageCapability
 {
-    /// <summary>能力内部持有的默认设置，不向调用方暴露可变实例。</summary>
+    /// <summary>Default settings held internally by capabilities and do not expose mutable instances to callers. </summary>
     private ResinUsage _defaults = new();
 
-    /// <summary>支持的使用方式。</summary>
+    /// <summary>Supported usage methods. </summary>
     public required IReadOnlySet<ResinUsageMode> Modes { get; init; }
 
-    /// <summary>每类树脂的支持方式。</summary>
+    /// <summary>The support method for each type of resin. </summary>
     public required ResinKindValues<ResinKindSupport> Kinds { get; init; }
 
-    /// <summary>支持的原粹档位，按界面展示顺序排列。</summary>
+    /// The original gears supported by <summary> are arranged in the order displayed on the interface. </summary>
     public required IReadOnlyList<OriginalResinTier> Tiers { get; init; }
 
-    /// <summary>默认设置；写入和每次读取均深拷贝，调用方可以独立编辑返回值。</summary>
+    /// <summary>Default setting; writes and reads are deep copied, and the caller can edit the return value independently. </summary>
     public required ResinUsage Defaults
     {
         get => _defaults.Clone();
         init => _defaults = value.Clone();
     }
 
-    /// <summary>任务专属说明；为空的项由使用方提供通用文案。</summary>
+    /// <summary>Task-specific instructions; for empty items, the user will provide general copy. </summary>
     public ResinCapabilityHints Hints { get; init; } = new();
 
-    /// <summary>仅有一种树脂直接用于领奖时，返回必须锁定开启的种类。</summary>
+    /// <summary>When only one kind of resin is used directly to receive the prize, return the type that must be locked and opened. </summary>
     public ResinKind? LockedKind
     {
         get
@@ -45,21 +45,21 @@ public sealed class ResinUsageCapability
         }
     }
 
-    /// <summary>判断某类树脂是否支持直接领奖或战前补充。</summary>
-    /// <param name="kind">树脂种类。</param>
-    /// <returns>支持直接使用或补充时为 true。</returns>
+    /// <summary>Determine whether a certain type of resin supports direct reward collection or pre-war replenishment. </summary>
+    /// <param name="kind">Resin type. </param>
+    /// <returns>True when supported for direct use or supplementation. </returns>
     public bool IsSupported(ResinKind kind) => Kinds[kind] != ResinKindSupport.Unsupported;
 }
 
-/// <summary>树脂能力的任务专属说明，不包含界面行为。</summary>
+/// <summary>The mission-specific description of resin abilities does not include interface behavior. </summary>
 public sealed class ResinCapabilityHints
 {
-    /// <summary>各树脂不支持原因；对应项为 null 时使用通用说明。</summary>
+    /// <summary>Each resin does not support the reason; when the corresponding item is null, use the general description. </summary>
     public ResinKindValues<string?> UnsupportedReasons { get; init; } = new();
 
-    /// <summary>不支持按树脂分别指定的原因。</summary>
+    /// <summary>The reason why separate specification by resin is not supported. </summary>
     public string? PerTypeUnsupportedReason { get; init; }
 
-    /// <summary>“默认”原粹树脂档位的具体含义。</summary>
+    /// <summary>The specific meaning of the "default" original resin level. </summary>
     public string? DefaultTierDescription { get; init; }
 }

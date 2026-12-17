@@ -8,46 +8,46 @@ using System.Threading.Tasks;
 namespace BetterGenshinImpact.Core.Plugins.Store;
 
 /// <summary>
-/// 把商店索引中的 NuGet 来源解析为 nupkg 下载地址：读取服务索引的 PackageBaseAddress/3.0.0 资源，
-/// 按 {地址}/{包标识小写}/{版本小写}/{包标识小写}.{版本小写}.nupkg 拼出地址。所有 v3 源都支持，不需要搜索服务。
-/// 同一服务索引在本次运行中只成功请求一次。见 Docs/design/plugin-store.md 第 3.1 节。
+/// Resolve the NuGet source in the store index to the nupkg download address: read the PackageBaseAddress/3.0.0 resource of the service index,
+/// Press {地址}/{包标识小写}/{版本小写}/{包标识小写}.{版本小写}.nupkg to spell out the address. All v3 sources are supported, no search service is required.
+/// The same service index was successfully requested only once during this run. See Docs/design/plugin-store.md section 3.1.
 /// </summary>
 internal sealed class NuGetPackageResolver
 {
     /// <summary>
-    /// 服务索引的大小上限。
+    /// The maximum size of the service index.
     /// </summary>
     private const int MaxServiceIndexBytes = 1024 * 1024;
 
     /// <summary>
-    /// 需要的资源类型。
+    /// The type of resource required.
     /// </summary>
     private const string PackageBaseAddressType = "PackageBaseAddress/3.0.0";
 
     /// <summary>
-    /// 请求服务索引使用的客户端。
+    /// The client used to request the service index.
     /// </summary>
     private readonly HttpClient _http;
 
     /// <summary>
-    /// 服务索引地址到包下载基址的缓存；失败的请求不缓存。
+    /// Cache of service index address to package download base address; failed requests are not cached.
     /// </summary>
     private readonly ConcurrentDictionary<string, Lazy<Task<Uri>>> _baseAddresses = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// 创建解析器。
+    /// Create a parser.
     /// </summary>
-    /// <param name="http">请求服务索引使用的客户端。</param>
+    /// <param name="http">The client used to request the service index. </param>
     public NuGetPackageResolver(HttpClient http) => _http = http;
 
     /// <summary>
-    /// 解析 nupkg 下载地址。
+    /// Parse nupkg download address.
     /// </summary>
-    /// <param name="serviceIndex">NuGet v3 服务索引地址。</param>
-    /// <param name="packageId">包标识。</param>
-    /// <param name="version">包版本。</param>
-    /// <param name="ct">取消。</param>
-    /// <exception cref="PluginStoreException">服务索引无法读取，或没有 PackageBaseAddress 资源。</exception>
+    /// <param name="serviceIndex">NuGet v3 service index address. </param>
+    /// <param name="packageId">Package identifier. </param>
+    /// <param name="version">Pack version. </param>
+    /// <param name="ct">Cancel. </param>
+    /// <exception cref="PluginStoreException">The service index cannot be read, or there is no PackageBaseAddress resource. </exception>
     public async Task<Uri> ResolveAsync(string serviceIndex, string packageId, string version, CancellationToken ct)
     {
         var baseAddress = await GetBaseAddressAsync(serviceIndex, ct).ConfigureAwait(false);
@@ -55,7 +55,7 @@ internal sealed class NuGetPackageResolver
     }
 
     /// <summary>
-    /// 按 PackageBaseAddress 拼出 nupkg 地址：包标识和版本都用小写，版本去掉构建元数据。
+    /// Spell out the nupkg address by PackageBaseAddress: the package ID and version are in lowercase, and the version removes the build metadata.
     /// </summary>
     internal static Uri BuildPackageUrl(Uri baseAddress, string packageId, string version)
     {
@@ -67,7 +67,7 @@ internal sealed class NuGetPackageResolver
     }
 
     /// <summary>
-    /// 取包下载基址，同一服务索引的并发请求只发一次；失败时移除记录，下次重新请求。
+    /// Get the package download base address, and concurrent requests for the same service index will only be sent once; if it fails, the record will be removed and the request will be made again next time.
     /// </summary>
     private async Task<Uri> GetBaseAddressAsync(string serviceIndex, CancellationToken ct)
     {
@@ -85,7 +85,7 @@ internal sealed class NuGetPackageResolver
     }
 
     /// <summary>
-    /// 请求服务索引并取出 PackageBaseAddress/3.0.0 资源地址。不随单次调用取消，结果供后续调用复用。
+    /// Request the service index and retrieve the PackageBaseAddress/3.0.0 resource address. It is not canceled with a single call, and the results are reused for subsequent calls.
     /// </summary>
     private async Task<Uri> LoadBaseAddressAsync(string serviceIndex)
     {
@@ -96,14 +96,14 @@ internal sealed class NuGetPackageResolver
             response.EnsureSuccessStatusCode();
             if (response.Content.Headers.ContentLength > MaxServiceIndexBytes)
             {
-                throw new PluginStoreException($"NuGet 服务索引过大：{serviceIndex}");
+                throw new PluginStoreException($"NuGet service index too large: {serviceIndex}");
             }
 
             json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
         {
-            throw new PluginStoreException($"无法读取 NuGet 服务索引 {serviceIndex}：{e.Message}", e);
+            throw new PluginStoreException($"Unable to read NuGet service index {serviceIndex}: {e.Message}", e);
         }
 
         try
@@ -128,9 +128,9 @@ internal sealed class NuGetPackageResolver
         }
         catch (JsonException e)
         {
-            throw new PluginStoreException($"NuGet 服务索引格式错误 {serviceIndex}：{e.Message}", e);
+            throw new PluginStoreException($"NuGet service index format error {serviceIndex}: {e.Message}", e);
         }
 
-        throw new PluginStoreException($"NuGet 源 {serviceIndex} 不支持按包标识下载（缺少 {PackageBaseAddressType}）。");
+        throw new PluginStoreException($"NuGet source {serviceIndex} does not support downloading by package ID (missing {PackageBaseAddressType}).");
     }
 }

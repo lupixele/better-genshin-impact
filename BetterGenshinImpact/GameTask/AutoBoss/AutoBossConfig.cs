@@ -7,12 +7,12 @@ using BetterGenshinImpact.GameTask.Common.Reward;
 namespace BetterGenshinImpact.GameTask.AutoBoss;
 
 /// <summary>
-/// 自动首领讨伐的持久化配置，由独立任务页使用。
+/// The persistent configuration of the automatic boss crusade is used by the independent task page.
 /// </summary>
 [Serializable]
 public partial class AutoBossConfig : ObservableObject
 {
-    /// <summary>统一树脂设置；为空时在读取配置后由旧字段迁移。</summary>
+    /// <summary>Unify the resin settings; when empty, it will be migrated from the old field after reading the configuration. </summary>
     [ObservableProperty]
     private ResinUsage? _resinUsage;
 
@@ -20,24 +20,24 @@ public partial class AutoBossConfig : ObservableObject
     private string _bossName = string.Empty;
 
     [ObservableProperty]
-    private string _strategyName = "根据队伍自动选择";
+    private string _strategyName = "Automatic selection based on team";
 
     [ObservableProperty]
     private string _teamName = string.Empty;
 
-    /// <summary>仅用于迁移旧树脂设置；界面与执行层使用 ResinUsage。</summary>
+    /// <summary>Only used to migrate old resin settings; the interface and execution layer use ResinUsage. </summary>
     [ObservableProperty]
     private bool _specifyRunCount = false;
 
-    /// <summary>仅用于迁移旧树脂设置；界面与执行层使用 ResinUsage。</summary>
+    /// <summary>Only used to migrate old resin settings; the interface and execution layer use ResinUsage. </summary>
     [ObservableProperty]
     private int _runCount = 1;
 
-    /// <summary>仅用于迁移旧树脂设置；界面与执行层使用 ResinUsage。</summary>
+    /// <summary>Only used to migrate old resin settings; the interface and execution layer use ResinUsage. </summary>
     [ObservableProperty]
     private bool _useTransientResin = false;
 
-    /// <summary>仅用于迁移旧树脂设置；界面与执行层使用 ResinUsage。</summary>
+    /// <summary>Only used to migrate old resin settings; the interface and execution layer use ResinUsage. </summary>
     [ObservableProperty]
     private bool _useFragileResin = false;
 
@@ -48,24 +48,24 @@ public partial class AutoBossConfig : ObservableObject
     private bool _returnToStatueAfterEachRound = false;
 
     /// <summary>
-    /// 是否启用奖励名称识别。默认关闭。
+    /// Whether to enable reward name recognition. Off by default.
     /// </summary>
     [ObservableProperty]
     private bool _rewardRecognitionEnabled = false;
     
     /// <summary>
-    /// 战斗超时
+    /// Combat timeout
     /// </summary>
     [ObservableProperty]
     private int _timeout  = 240;
 
     /// <summary>
-    /// 材料目标列表：按物品名与数量提前停止。
+    /// Material target list: Stop early by item name and quantity.
     /// </summary>
     [ObservableProperty]
     private ObservableCollection<TargetItem> _targetItems = [];
 
-    // 关闭指定讨伐次数时不再清空补充开关，刷至耗尽也允许补充。
+    // The replenishment switch will no longer be cleared when the specified number of expeditions is turned off, and replenishment will be allowed even if the system is exhausted.
 
     partial void OnRunCountChanged(int value)
     {
@@ -83,15 +83,15 @@ public partial class AutoBossConfig : ObservableObject
         }
     }
 
-    /// <summary>仅在尚无统一设置时，从旧字段迁移一次；已有新设置始终优先。</summary>
+    /// <summary>Only migrate from the old field once if there is no unified setting yet; existing new settings always take precedence. </summary>
     public void MigrateLegacyResinUsage()
     {
         if (ResinUsage is not null) return;
         ResinUsage = ResinUsageLegacyMapper.FromBoss(SpecifyRunCount, RunCount, UseTransientResin, UseFragileResin);
     }
 
-    /// <summary>确保完成旧字段迁移并返回配置持有的设置；参数类读取后必须 Clone。</summary>
-    /// <returns>配置持有的非空树脂设置。</returns>
+    /// <summary> Ensure that old field migration is completed and the settings held by the configuration are returned; the parameter class must be cloned after reading. </summary>
+    /// <returns>Configuration holds non-empty resin settings. </returns>
     public ResinUsage EnsureResinUsage()
     {
         MigrateLegacyResinUsage();

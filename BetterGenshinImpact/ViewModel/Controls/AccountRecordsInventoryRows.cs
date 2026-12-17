@@ -6,13 +6,13 @@ using System.Linq;
 
 namespace BetterGenshinImpact.ViewModel.Controls;
 
-/// <summary>库存行集合；整表加载时只通知一次，避免逐行触发排序、布局和分隔线计算。</summary>
+/// <summary>Inventory row collection; notified only once when loading the entire table to avoid triggering sorting, layout and separator calculations row by row. </summary>
 public sealed class AccountRecordsInventoryRows : ObservableCollection<AccountRecordsInventoryRow>
 {
-    /// <summary>在 UI 线程批量替换内容，保留集合及其排序、筛选视图的身份。</summary>
+    /// <summary>Batch replace content on the UI thread, preserving the identity of the collection and its sorted and filtered views. </summary>
     public void ReplaceAll(IEnumerable<AccountRecordsInventoryRow> rows)
     {
-        // 先完成枚举，兼容来源就是当前集合，并避免枚举失败后留下半张表。
+        // Complete the enumeration first, the compatible source is the current collection, and avoid leaving half a table if the enumeration fails.
         var snapshot = rows.ToArray();
         CheckReentrancy();
         Items.Clear();

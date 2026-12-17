@@ -5,15 +5,15 @@ using BetterGenshinImpact.Service.AccountRecords.Model;
 
 namespace BetterGenshinImpact.Service.AccountRecords;
 
-/// <summary>增量的到期批次校验与推算，确认库存只由完整上报或人工修订更新。</summary>
+/// <summary> Incremental expiration batch verification and calculation, confirming that the inventory is only updated by complete reporting or manual revision. </summary>
 public sealed partial class InventoryStore
 {
-    /// <summary>插入迟到增量后检查每个历史时间点，禁止借用未来入库抵消此前的超额消耗。</summary>
+    /// <summary>Check each historical time point after inserting late increments, and it is prohibited to borrow from future warehousing to offset previous excess consumption. </summary>
     private static bool HasValidDeltaSequence(InventoryRecord baseline, InventoryEvent[] pending,
         InventoryDeltaReport incoming, DateTimeOffset recordedAt)
     {
         var quantity = (decimal)baseline.Quantity;
-        // 与到期推算使用相同的稳定时间排序；同时间记录按接收顺序排列。
+        // Uses the same stable time sorting as expiration reckoning; same-time records are sorted in the order they were received.
         foreach (var delta in pending.Select(item => (item.RecordedAt, Quantity: item.Quantity))
                      .Append((RecordedAt: recordedAt, Quantity: incoming.Delta)).OrderBy(item => item.RecordedAt))
         {
@@ -22,7 +22,7 @@ public sealed partial class InventoryStore
         }
         return true;
     }
-    /// <summary>按时间重放待核实增量，消耗优先使用最早到期批次，未注明到期的数量最后消耗。</summary>
+    /// <summary>The increment to be verified is replayed according to time. The earliest expired batch is used first for consumption, and the unspecified expired quantity is consumed last. </summary>
     public static List<InventoryExpiration>? EstimateExpirations(InventoryRecord record, IEnumerable<InventoryEvent> events)
     {
         var pending = events.Where(item => item.Kind == "Delta" && item.State == "Pending" && !item.Archived)
@@ -34,7 +34,7 @@ public sealed partial class InventoryStore
             if (delta.Quantity > 0 && delta.Expirations != null)
                 batches.AddRange(delta.Expirations.Select(item => new InventoryExpiration { Quantity = item.Quantity, ExpiresAt = item.ExpiresAt }));
             if (delta.Quantity >= 0) continue;
-            // 使用 decimal 避免 long.MinValue 取反溢出；剩余部分来自未注明到期的库存。
+            // Use decimal to avoid long.MinValue negation overflow; the remainder comes from unspecified expiry inventory.
             var remaining = -(decimal)delta.Quantity;
             foreach (var batch in batches.OrderBy(item => item.Time))
             {
@@ -48,17 +48,17 @@ public sealed partial class InventoryStore
         return batches.OrderBy(item => item.Time).ToList();
     }
 
-    /// <summary>新增批次数量必须与增量一致；减少时由系统推算，不接收新增到期批次。</summary>
+    /// <summary>The number of new batches must be consistent with the increment; when it is reduced, it will be calculated by the system, and new expired batches will not be accepted. </summary>
     private static string? ValidateDeltaExpirations(InventoryDeltaReport report, InventoryRecord? baseline, InventoryEvent[] pending)
     {
         if (report.Delta <= 0)
-            return report.Expirations is { Count: > 0 } ? "本次变动未增加库存，却附带了新增到期批次。请来源移除新增批次后重新上报；减少数量由系统按最早到期批次优先推算。" : null;
+            return report.Expirations is { Count: > 0 } ? "This change did not increase inventory, but came with new expiration batches. Please remove the new batch from the source and re-submit it; the reduced quantity will be calculated by the system based on the earliest expired batch." : null;
         var tracked = baseline?.Expirations is { Count: > 0 } || pending.Any(item => item.Expirations is { Count: > 0 });
         if (report.Expirations is not { Count: > 0 })
-            return tracked ? "该物品正在记录到期批次，本次增加缺少到期信息。请来源提供新增数量对应的到期时间后重新上报。" : null;
+            return tracked ? "This item is recording the expiration batch, and this addition lacks expiration information. Please provide the source with the expiration time corresponding to the new quantity and re-submit it." : null;
         var error = ValidateExpirations(report.Expirations, report.Delta);
         if (error != null) return error;
         return report.Expirations.Sum(item => (decimal)item.Quantity) != report.Delta
-            ? "新增到期批次的数量合计与本次增加数量不一致。请来源核对两者后重新上报。" : null;
+            ? "The total quantity of new expired batches is inconsistent with the quantity added this time. Please check the source and resubmit." : null;
     }
 }

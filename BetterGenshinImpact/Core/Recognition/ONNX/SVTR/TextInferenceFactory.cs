@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using BetterGenshinImpact.Core.Recognition.OpenCv;
 using OpenCvSharp;
 
@@ -31,14 +31,14 @@ public class TextInferenceFactory
     //         throw new ArgumentException("mat must be 1, 3 or 4 channels");
     //     }
     //
-    //     // Yap 已经改用灰度图了 https://github.com/Alex-Beng/Yap/commit/c2ad1e7b1442aaf2d80782a032e00876cd1c6c84
-    //     // 二值化
+    //     // Yap has switched to grayscale images https://github.com/Alex-Beng/Yap/commit/c2ad1e7b1442aaf2d80782a032e00876cd1c6c84
+    //     // Binarization
     //     // Cv2.Threshold(mat, mat, 0, 255, ThresholdTypes.Otsu | ThresholdTypes.Binary);
-    //     //Cv2.AdaptiveThreshold(mat, mat, 255, AdaptiveThresholdTypes.GaussianC, ThresholdTypes.Binary, 31, 3); // 效果不错 但是和模型不搭
-    //     //mat = OpenCvCommonHelper.Threshold(mat, Scalar.FromRgb(235, 235, 235), Scalar.FromRgb(255, 255, 255)); // 识别物品不太行
-    //     // 不知道为什么要强制拉伸到 221x32
+    //     //Cv2.AdaptiveThreshold(mat, mat, 255, AdaptiveThresholdTypes.GaussianC, ThresholdTypes.Binary, 31, 3); // The effect is good but it does not match the model
+    //     //mat = OpenCvCommonHelper.Threshold(mat, Scalar.FromRgb(235, 235, 235), Scalar.FromRgb(255, 255, 255)); // Not very good at identifying items
+    //     // I don’t know why it is forced to stretch to 221x32
     //     mat = ResizeHelper.ResizeTo(mat, 221, 32);
-    //     // 填充到 384x32
+    //     // Pad to 384x32
     //     var padded = new Mat(new Size(384, 32), MatType.CV_8UC1, Scalar.Black);
     //     padded[new Rect(0, 0, mat.Width, mat.Height)] = mat;
     //     //Cv2.ImWrite(Global.Absolute("padded.png"), padded);

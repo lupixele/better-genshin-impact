@@ -6,29 +6,29 @@ using System.Linq;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// 有界的五段数字 Cron 解析器，支持通配、列表、范围与步长；不接受 Quartz 的秒段和 L/W/#/?。
-/// 日与星期同时限制时采用 AND，不暗中迁移其他 Cron 方言。
-/// 只按固定 UTC 偏移计算（原神服务器时区都没有夏令时），因此不存在缺失或重复的本地时刻。
+/// Bounded five-segment Cron parser, supports wildcards, lists, ranges, and steps; does not accept Quartz seconds and L/W/#/?.
+/// Use AND when restricting both day and day of the week, without implicitly migrating other Cron dialects.
+/// Calculated only at a fixed UTC offset (no Genshin Impact server time zones have daylight saving time), so there are no missing or duplicate local times.
 /// </summary>
 public sealed class PuloniaCronExpression
 {
-    /// <summary>分钟集合。</summary>
+    /// <summary> minute collection. </summary>
     private readonly int[] _minutes;
-    /// <summary>小时集合。</summary>
+    /// <summary>Hour collection. </summary>
     private readonly int[] _hours;
-    /// <summary>月内日期集合。</summary>
+    /// Collection of dates within the month <summary>. </summary>
     private readonly int[] _days;
-    /// <summary>月份集合。</summary>
+    /// <summary>Month collection. </summary>
     private readonly int[] _months;
-    /// <summary>星期集合，0 为周日。</summary>
+    /// <summary>Gather on week, 0 is Sunday. </summary>
     private readonly int[] _weekdays;
 
-    /// <summary>解析并固定各时间字段，错误不会被解释为默认每日任务。</summary>
+    /// <summary>Parse and fix each time field, errors will not be interpreted as default daily tasks. </summary>
     public PuloniaCronExpression(string expression)
     {
         var fields = expression.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         if (fields.Length != 5 || expression.Length > 256)
-            throw new FormatException("Cron 必须是五段：分 时 日 月 星期，例如 0 4 * * *；不支持秒段。" );
+            throw new FormatException("Cron must have five segments: minute, hour, day, month, week, for example, 0 4 * * *; the second segment is not supported." );
         _minutes = ParseField(fields[0], 0, 59);
         _hours = ParseField(fields[1], 0, 23);
         _days = ParseField(fields[2], 1, 31);
@@ -36,9 +36,9 @@ public sealed class PuloniaCronExpression
         _weekdays = ParseField(fields[4], 0, 7).Select(value => value % 7).Distinct().Order().ToArray();
     }
 
-    /// <summary>查找严格晚于给定 UTC 时刻的下一次发生，最多扫描八个日历年。</summary>
-    /// <param name="afterUtc">起点（不含）。</param>
-    /// <param name="utcOffset">日程所在时区的固定 UTC 偏移。</param>
+    /// <summary>Finds the next occurrence strictly later than the given UTC moment, scanning up to eight calendar years. </summary>
+    /// <param name="afterUtc">Starting point (exclusive). </param>
+    /// <param name="utcOffset">The fixed UTC offset of the schedule's time zone. </param>
     public DateTimeOffset? Next(DateTimeOffset afterUtc, TimeSpan utcOffset)
     {
         var day = afterUtc.ToOffset(utcOffset).Date;
@@ -60,10 +60,10 @@ public sealed class PuloniaCronExpression
         return null;
     }
 
-    /// <summary>查找有效回看窗口内最后一次发生，合并遗漏而非逐分钟补跑。</summary>
-    /// <param name="nowUtc">当前时刻（含）。</param>
-    /// <param name="lowerExclusive">回看下限（不含）。</param>
-    /// <param name="utcOffset">日程所在时区的固定 UTC 偏移。</param>
+    /// <summary>Find the last occurrence within the valid lookback window, merge omissions instead of making up minutes by minutes. </summary>
+    /// <param name="nowUtc">Current time (inclusive). </param>
+    /// <param name="lowerExclusive">Review lower limit (exclusive). </param>
+    /// <param name="utcOffset">The fixed UTC offset of the schedule's time zone. </param>
     public DateTimeOffset? Latest(DateTimeOffset nowUtc, DateTimeOffset lowerExclusive, TimeSpan utcOffset)
     {
         var day = nowUtc.ToOffset(utcOffset).Date;
@@ -86,17 +86,17 @@ public sealed class PuloniaCronExpression
         return null;
     }
 
-    /// <summary>把固定偏移下的本地日程时刻换算为 UTC；固定偏移没有缺失或重复时刻。</summary>
-    /// <param name="local">不带时区种类的本地时刻。</param>
-    /// <param name="utcOffset">固定 UTC 偏移。</param>
+    /// <summary>Convert local schedule time to UTC at a fixed offset; there are no missing or duplicate times at a fixed offset. </summary>
+    /// <param name="local">Local time without time zone type. </param>
+    /// <param name="utcOffset">Fixed UTC offset. </param>
     private static DateTimeOffset ToUtc(DateTime local, TimeSpan utcOffset)
         => new DateTimeOffset(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), utcOffset).ToUniversalTime();
 
-    /// <summary>不存在的月内日期自然跳过，日和星期限制同时生效。</summary>
+    /// <summary>Non-existent dates in the month will be skipped naturally, and day and week restrictions will take effect at the same time. </summary>
     private bool MatchesDay(DateTime day) => Array.BinarySearch(_months, day.Month) >= 0
         && Array.BinarySearch(_days, day.Day) >= 0 && Array.BinarySearch(_weekdays, (int)day.DayOfWeek) >= 0;
 
-    /// <summary>严格解析一个数字字段；拒绝空项、倒置范围、零步长及特殊方言符号。</summary>
+    /// <summary> Parses a strictly numeric field; rejects nulls, inverted ranges, zero steps, and special dialect symbols. </summary>
     private static int[] ParseField(string field, int min, int max)
     {
         var values = new SortedSet<int>();
@@ -104,7 +104,7 @@ public sealed class PuloniaCronExpression
         {
             var stepParts = item.Split('/');
             if (stepParts.Length > 2)
-                throw new FormatException("Cron 步长格式错误。" );
+                throw new FormatException("Cron step format error." );
             var step = stepParts.Length == 2 ? Number(stepParts[1], 1, max - min + 1) : 1;
             var range = stepParts[0].Split('-');
             int from, to;
@@ -124,20 +124,20 @@ public sealed class PuloniaCronExpression
                 to = stepParts.Length == 2 ? max : from;
             }
             else
-                throw new FormatException("Cron 范围格式错误。" );
+                throw new FormatException("Cron range malformed." );
             if (from > to)
-                throw new FormatException("Cron 范围不能倒置。" );
+                throw new FormatException("Cron ranges cannot be inverted." );
             for (var value = from; value <= to; value += step)
                 values.Add(value);
         }
         return values.ToArray();
     }
 
-    /// <summary>解析有界非负十进制数字，不接受名称或区域性格式。</summary>
+    /// <summary> Parses bounded non-negative decimal numbers, does not accept name or culture formats. </summary>
     private static int Number(string value, int min, int max)
     {
         if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var result) || result < min || result > max)
-            throw new FormatException($"Cron 字段应为 {min}—{max} 的数字；仅支持 * , - /，不支持 ? L W # 或名称。" );
+            throw new FormatException($"The Cron field should be{min}—{max} 的数字；仅支持 * , - /，不支持 ? L W # 或名称。" );
         return result;
     }
 }

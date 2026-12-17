@@ -21,7 +21,7 @@ namespace BetterGenshinImpact.Service;
 /// <summary>
 /// Managed host of the application.
 /// </summary>
-/// <param name="config">注入的配置根，命令行启动时读取脚本订阅的自动更新开关</param>
+/// <param name="config">Injected configuration root, read the automatic update switch of script subscription when starting the command line </param>
 public class ApplicationHostService(
     IServiceProvider serviceProvider,
     InstanceService instanceService,
@@ -50,20 +50,20 @@ public class ApplicationHostService(
     }
 
     /// <summary>
-    /// 云原神子实例显示与桌面分身一致的 BetterGI 主界面，同时在后台创建固定 1080P 的网页宿主。
-    /// 命令行任务仍直接交给对应 ViewModel，避免主界面导航时序影响自动启动。
+    /// The Yunyuan Shenzi instance displays the same BetterGI main interface as the desktop clone, and at the same time creates a fixed 1080P web page host in the background.
+    /// Command line tasks are still directly handed over to the corresponding ViewModel to avoid the main interface navigation timing affecting automatic startup.
     /// </summary>
     private void HandleWebViewActivation(CommandLineOptions cmdOptions)
     {
-        // 总是先启动截图器：创建后台 1080P 宿主并等待进入游戏，HomePageViewModel 同时负责遮罩窗口与键鼠监听。
-        // BetterGI 主窗口已经创建，后面的命令行任务弹窗会自然以它为 Owner；任务自身经 TaskRunner
-        // 获取运行环境时会等待这次启动完成。
+        // Always start the screenshotter first: create a background 1080P host and wait to enter the game. HomePageViewModel is also responsible for masking the window and monitoring the keyboard and mouse.
+        // The BetterGI main window has been created, and subsequent command line task pop-ups will naturally use it as the Owner; the task itself is processed by TaskRunner
+        // When obtaining the running environment, it will wait for the startup to complete.
         serviceProvider.GetRequiredService<HomePageViewModel>().HandleActivation(cmdOptions);
 
         switch (cmdOptions.Action)
         {
             case CommandLineAction.StartOneDragon:
-                // 已有主界面后走正常导航，让页面按原有生命周期加载配置并执行。
+                // After you have the main interface, go to normal navigation and let the page load the configuration and execute it according to the original life cycle.
                 _ = _navigationWindow?.Navigate(typeof(OneDragonFlowPage));
                 break;
 
@@ -90,7 +90,7 @@ public class ApplicationHostService(
             var cmdOptions = CommandLineOptions.Instance;
             if (instanceService.Context.IsWebView)
             {
-                // 先展示首页，避免 OCR 预热期间出现无界面进程；预热失败不阻止用户登录云原神。
+                // Display the homepage first to avoid the interfaceless process during OCR warm-up; failure of warm-up does not prevent users from logging into Yuanyuanshin.
                 _ = _navigationWindow.Navigate(typeof(HomePage));
                 try
                 {
@@ -98,18 +98,18 @@ public class ApplicationHostService(
                 }
                 catch (Exception e)
                 {
-                    await BetterGenshinImpact.View.Windows.ThemedMessageBox.WarningAsync($"OCR 预热失败：{e.Message}");
+                    await BetterGenshinImpact.View.Windows.ThemedMessageBox.WarningAsync($"OCR warm-up failed: {e.Message}");
                 }
 
                 HandleWebViewActivation(cmdOptions);
-                // 云原神实例同样是本地 Pulonia 协调器：截图器启动之后把 --pulonia-run 提交到本实例的队列。
-                // 停留在首页（云原神画面预览），不导航到执行记录页；游戏节点取得运行环境时会等待截图器就绪。
+                // The Yuanyuanshen instance is also a local Pulonia coordinator: after the screenshot is started, --pulonia-run is submitted to the queue of this instance.
+                // Stay on the homepage (Yun Yuanshen screen preview) without navigating to the execution record page; the game node will wait for the screenshot maker to be ready when obtaining the running environment.
                 if (cmdOptions.IsPuloniaAction)
                     await serviceProvider.GetRequiredService<Pulonia.Services.PuloniaTaskTriggerHost>().HandleActivationAsync(cmdOptions);
                 return;
             }
 
-            // 主实例与桌面分身：--pulonia-run 同样提交到本实例的队列，打开执行记录页查看进度
+            // The main instance and desktop clone: ​​--pulonia-run are also submitted to the queue of this instance, and the execution record page is opened to view the progress.
             if (cmdOptions.IsPuloniaAction)
             {
                 _ = _navigationWindow.Navigate(typeof(PuloniaTaskHistoryPage));
@@ -119,11 +119,11 @@ public class ApplicationHostService(
 
             if (cmdOptions.HasTaskArgs)
             {
-                //无论如何，先跳到主页，否则在通过参数的任务在执行完之前，不会加载快捷键
+                //Anyway, jump to the home page first, otherwise the shortcut keys will not be loaded until the task passed the parameter is executed.
                 _ = _navigationWindow.Navigate(typeof(HomePage));
 
-                // 命令行启动时，并行更新订阅脚本（不阻塞游戏启动和导航）
-                // TaskRunner 获取运行环境后会等待这次更新完成，再开始执行任务
+                // When starting from the command line, update the subscription script in parallel (without blocking game startup and navigation)
+                // After TaskRunner obtains the running environment, it will wait for the update to complete before starting to execute the task.
                 var scriptConfig = config.ScriptConfig;
                 if (instanceService.Context.IsRoot && scriptConfig.AutoUpdateBeforeCommandLineRun)
                 {
@@ -133,13 +133,13 @@ public class ApplicationHostService(
                 switch (cmdOptions.Action)
                 {
                     case CommandLineAction.StartOneDragon:
-                        // 通过命令行参数启动「一条龙」 => 跳转到一条龙配置页。
+                        // Start "One-stop" through command line parameters => Jump to the One-stop configuration page.
                         _ = _navigationWindow.Navigate(typeof(OneDragonFlowPage));
-                        // 后续代码在 OneDragonFlowViewModel / OnLoaded 中。
+                        // The subsequent code is in OneDragonFlowViewModel / OnLoaded.
                         break;
 
                     case CommandLineAction.StartGroups:
-                        // 通过命令行参数启动「调度组」 => 跳转到调度器配置页。
+                        // Start "Scheduling Group" through command line parameters => Jump to the scheduler configuration page.
                         _ = _navigationWindow.Navigate(typeof(ScriptControlPage));
                         if (cmdOptions.GroupNames.Length > 0)
                         {
@@ -149,15 +149,15 @@ public class ApplicationHostService(
                         break;
 
                     case CommandLineAction.Start:
-                        // 通过命令行参数打开「启动页开关」 => 跳转到主页。
+                        // Turn on the "Start Page Switch" through command line parameters => Jump to the home page.
                         _ = _navigationWindow.Navigate(typeof(HomePage));
-                        // 后续代码在 HomePageViewModel / OnLoaded 中。
+                        // The subsequent code is in HomePageViewModel / OnLoaded.
                         break;
                 }
             }
             else
             {
-                // 通过双击程序启动 => 跳转到主页。
+                // Launch the program by double-clicking => Jump to home page.
                 _ = _navigationWindow.Navigate(typeof(HomePage));
             }
         }

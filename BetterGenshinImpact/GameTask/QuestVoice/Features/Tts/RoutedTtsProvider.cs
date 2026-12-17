@@ -8,46 +8,46 @@ using BetterGenshinImpact.GameTask.QuestVoice.Core.Tts;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Tts;
 
-/// <summary>会话拥有的声线分派器；底层 Provider 继续拥有协议、排空及未知状态。</summary>
+/// <summary>The session's own voice dispatcher; the underlying Provider continues to have protocol, drain, and unknown states. </summary>
 public sealed class RoutedTtsProvider(Func<VoiceBinding, AppSettings> resolve,
     TtsProviderInfo defaultInfo, Func<string, ITtsProvider>? create = null) : ITtsProvider, IStreamingTtsEngine
 {
-    /// <summary>退出与实例创建使用同一锁，避免退出时漏掉迟到实例。</summary>
+    /// <summary>Use the same lock for exit and instance creation to avoid missing late instances when exiting. </summary>
     private readonly object _gate = new();
-    /// <summary>连接实例拥有独立后端状态，同实例不同声线复用安全切权状态。</summary>
+    /// <summary>The connection instance has an independent back-end state, and different voices in the same instance reuse the security cut-off state. </summary>
     private readonly Dictionary<(string Provider, string Instance), ITtsProvider> _providers = [];
-    /// <summary>退出后拒绝任何新请求。</summary>
+    /// <summary>Reject any new requests after exiting. </summary>
     private bool _stopped;
-    /// <summary>释放幂等，避免重复处理底层 HTTP 生命周期。</summary>
+    /// <summary>Release idempotence to avoid repeated processing of the underlying HTTP life cycle. </summary>
     private bool _disposed;
-    /// <summary>默认引擎仅用于通用诊断，逐句选择由声线引用决定。</summary>
+    /// <summary>The default engine is used for general diagnostics only, sentence-by-sentence selection is determined by vocal references. </summary>
     public TtsProviderInfo Info => defaultInfo;
-    /// <summary>逐句分派，不捕获或重新解释底层取消与 BackendUnknown。</summary>
+    /// <summary>Dispatch on a sentence-by-sentence basis, without capturing or reinterpreting underlying cancellations and BackendUnknown. </summary>
     public Task<TtsResult> SynthesizeAsync(AppSettings settings, TtsRequest request, IProgress<TtsPhase>? progress, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var selected = Select(settings, request);
         return Get(selected).SynthesizeAsync(selected, request, progress, cancellationToken);
     }
-    /// <summary>逐请求判断实际流式能力。</summary>
+    /// <summary>Judge actual streaming capabilities on a request-by-request basis. </summary>
     public bool CanStream(TtsRequest request) => TtsProviderRegistry.GetInfo(resolve(request.Voice).Provider!.ProviderId).Capabilities.Streaming;
-    /// <summary>将流式 Ready 所有权直接传给原实现。</summary>
+    /// <summary>Transfer streaming Ready ownership directly to the original implementation. </summary>
     public Task<TtsResult> SynthesizeStreamingAsync(AppSettings settings, TtsRequest request, Action<StreamingPcmAudio> ready,
         IProgress<TtsPhase>? progress, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var selected = Select(settings, request);
         if (Get(selected) is not IStreamingTtsEngine streaming)
-            throw new VoiceException(VoiceErrorCode.Configuration, "所选声线的引擎不支持流式。");
+            throw new VoiceException(VoiceErrorCode.Configuration, "The selected voice's engine does not support streaming.");
         return streaming.SynthesizeStreamingAsync(selected, request, ready, progress, cancellationToken);
     }
-    /// <summary>验证默认配置。</summary>
+    /// <summary>Verify default configuration. </summary>
     public void Validate(AppSettings settings) => Get(settings).Validate(settings);
-    /// <summary>默认引擎声音列表。</summary>
+    /// <summary>Default engine sound list. </summary>
     public Task<IReadOnlyList<TtsVoiceInfo>> GetVoicesAsync(AppSettings settings, CancellationToken token) => Get(settings).GetVoicesAsync(settings, token);
-    /// <summary>只读默认实例探测。</summary>
+    /// <summary>Read-only default instance probe. </summary>
     public Task<string> ProbeAsync(AppSettings settings, CancellationToken token) => Get(settings).ProbeAsync(settings, token);
-    /// <summary>退出时中止所有已创建实例。</summary>
+    /// <summary>Abort all created instances on exit. </summary>
     public void Shutdown()
     {
         lock (_gate)
@@ -56,7 +56,7 @@ public sealed class RoutedTtsProvider(Func<VoiceBinding, AppSettings> resolve,
             foreach (var provider in _providers.Values) provider.Shutdown();
         }
     }
-    /// <summary>释放所有本轮实例。</summary>
+    /// <summary>Release all instances of this round. </summary>
     public void Dispose()
     {
         lock (_gate)
@@ -67,18 +67,18 @@ public sealed class RoutedTtsProvider(Func<VoiceBinding, AppSettings> resolve,
         }
     }
 
-    /// <summary>声线快照来自冻结配置，输出目录和播放协议属于当前会话。</summary>
+    /// <summary>The voice snapshot is from the frozen configuration, and the output directory and playback protocol belong to the current session. </summary>
     private AppSettings Select(AppSettings settings, TtsRequest request) => resolve(request.Voice) with
         { Output = settings.Output, Protocol = settings.Protocol };
 
-    /// <summary>同一实例保留原 Provider，不在逐句合成之间丢失排空/未知状态。</summary>
+    /// <summary>The same instance retains the original Provider and does not lose empty/unknown status between sentence-by-sentence synthesis. </summary>
     private ITtsProvider Get(AppSettings settings)
     {
         var reference = settings.Provider ?? new();
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_stopped) throw new OperationCanceledException("TTS 会话已关闭。");
+            if (_stopped) throw new OperationCanceledException("TTS session closed.");
             var key = (reference.ProviderId, reference.InstanceId);
             if (!_providers.TryGetValue(key, out var provider))
                 _providers.Add(key, provider = (create ?? TtsProviderRegistry.Create)(reference.ProviderId));

@@ -3,19 +3,19 @@ using System;
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 一轮批量资源检查中单个任务的结果：读取成功时 <see cref="State"/> 有值，资源读取失败时 <see cref="Error"/> 有值。
+/// The result of a single task in a round of batch resource checking: <see cref="State"/> has a value when the read is successful, and <see cref="Error"/> has a value when the resource read fails.
 /// </summary>
 public sealed class PuloniaTaskResourceCheckResult
 {
-    /// <summary>读取成功时的资源状态；失败时为 null。</summary>
+    /// <summary>The resource status when the read is successful; null when it fails. </summary>
     public PuloniaTaskResourceVersionState? State { get; }
 
-    /// <summary>资源读取失败的原因；成功时为 null。</summary>
+    /// <summary>The reason why resource reading failed; null if successful. </summary>
     public Exception? Error { get; }
 
-    /// <summary>建立一份成功结果。</summary>
+    /// <summary>Build a successful outcome. </summary>
     public PuloniaTaskResourceCheckResult(PuloniaTaskResourceVersionState state) => State = state;
 
-    /// <summary>建立一份失败结果。</summary>
+    /// <summary>Create a failure result. </summary>
     public PuloniaTaskResourceCheckResult(Exception error) => Error = error;
 }

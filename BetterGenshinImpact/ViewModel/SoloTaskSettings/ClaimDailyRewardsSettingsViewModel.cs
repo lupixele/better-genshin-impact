@@ -3,27 +3,27 @@ using Newtonsoft.Json.Linq;
 
 namespace BetterGenshinImpact.ViewModel.SoloTaskSettings;
 
-/// <summary>领取每日奖励任务的专属设置草稿；对应 claim_daily_rewards 的 country 与 party_name。</summary>
+/// <summary>Exclusive draft settings for claiming daily reward tasks; corresponding to the country and party_name of claim_daily_rewards. </summary>
 public partial class ClaimDailyRewardsSettingsViewModel : SoloTaskSettingsViewModel
 {
     /// <inheritdoc />
     public override string[] EditedParameterNames => ["country", "party_name"];
 
-    /// <summary>冒险家协会所在国家选项，对应路线文件“冒险家协会_{国家}.json”。</summary>
-    public static readonly string[] CountryChoices = ["蒙德", "璃月", "稻妻", "须弥", "枫丹", "挪德卡莱"];
+    /// <summary>The country option where the Adventurers Association is located corresponds to the route file "Adventurers Association_{国家}.json". </summary>
+    public static readonly string[] CountryChoices = ["Mond", "Liyue", "rice wife", "Sumeru", "Fontaine", "nordekale"];
 
-    /// <summary>载入时的国家快照。</summary>
+    /// <summary>Country snapshot on loading. </summary>
     private readonly string _originalCountry;
-    /// <summary>载入时的队伍名快照。</summary>
+    /// <summary>Snapshot of team name when loading. </summary>
     private readonly string _originalPartyName;
 
-    /// <summary>前往领取奖励的冒险家协会国家。</summary>
+    /// <summary>Go to the Adventurer’s Association country where you received the reward. </summary>
     [ObservableProperty] private string _country;
-    /// <summary>领取前切换的游戏内队伍名称，留空使用当前队伍。</summary>
+    /// <summary>The name of the in-game team switched before receiving. Leave blank to use the current team. </summary>
     [ObservableProperty] private string _partyName;
 
-    /// <summary>从当前有效参数读取国家与队伍名。</summary>
-    /// <param name="original">当前有效参数快照。</param>
+    /// <summary>Read the country and team names from the currently valid parameters. </summary>
+    /// <param name="original">Snapshot of current valid parameters. </param>
     public ClaimDailyRewardsSettingsViewModel(JObject original) : base(original)
     {
         _originalCountry = ReadString(Original, "country");
@@ -32,8 +32,8 @@ public partial class ClaimDailyRewardsSettingsViewModel : SoloTaskSettingsViewMo
         _partyName = _originalPartyName;
     }
 
-    /// <summary>国家或队伍名变化时提交对应参数。</summary>
-    /// <param name="changes">接收变化的对象。</param>
+    /// <summary>Submit the corresponding parameters when the country or team name changes. </summary>
+    /// <param name="changes">Receive the changed object. </param>
     public override void CollectChanges(JObject changes)
     {
         WriteString(changes, "country", _originalCountry, Country);

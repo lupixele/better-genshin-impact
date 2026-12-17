@@ -8,18 +8,18 @@ using BetterGenshinImpact.Pulonia.Models;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// 地图追踪路线 CD 的判定、成功结算与运行预览。完成记录属于运行账户的进度，经账户服务读写；
-/// 节点结果与本次完成的路线写入本实例的运行状态。
+/// Determination, successful settlement and operation preview of map tracking route CD. The completion record belongs to the progress of the running account and is read and written by the account service;
+/// The node results and the completed route are written into the running status of this instance.
 /// </summary>
 public sealed partial class PuloniaTaskService
 {
     /// <summary>
-    /// 按运行账户的完成记录判定路线 CD：判定前由账户服务比较文件修改时间，其他实例写入或清除后会重新读取。
+    /// Determine the route CD based on the completion record of the running account: Before judgment, the account service compares the file modification time, and other instances will re-read after writing or clearing.
     /// </summary>
-    /// <param name="state">本次运行。</param>
-    /// <param name="rule">节点固定的刷新规则。</param>
-    /// <param name="ct">运行取消令牌。</param>
-    /// <exception cref="InvalidOperationException">本次运行没有确定运行账户。</exception>
+    /// <param name="state">This run. </param>
+    /// <param name="rule">Node fixed refresh rules. </param>
+    /// <param name="ct">Run the cancellation token. </param>
+    /// <exception cref="InvalidOperationException">The running account has not been determined for this run. </exception>
     private async Task<PuloniaRouteCooldownStatus> GetRouteCooldownStatusAsync(RunState state, PuloniaRouteRefreshRule rule,
         CancellationToken ct)
     {
@@ -29,25 +29,25 @@ public sealed partial class PuloniaTaskService
     }
 
     /// <summary>
-    /// 路线 CD 使用的运行账户。地图追踪节点需要游戏，含它的运行在开始时一定已确定运行账户；没有时说明流程出错，不能继续。
+    /// The running account used by route CD. The map tracking node requires the game, and its running account must have been determined at the beginning of its operation; if not, it means that the process has gone wrong and cannot continue.
     /// </summary>
-    /// <param name="state">本次运行。</param>
+    /// <param name="state">This run. </param>
     private static string GetRouteAccountId(RunState state)
-        => state.AccountId ?? throw new InvalidOperationException("地图追踪节点需要按运行账户判定和记录路线 CD，但本次运行没有确定运行账户。");
+        => state.AccountId ?? throw new InvalidOperationException("The map tracking node needs to determine and record the route CD according to the running account, but the running account was not determined for this run.");
 
     /// <summary>
-    /// 整份路线成功后按固定顺序提交：先写运行账户的完成记录（耐久），再把节点结果和本次完成的路线写入本实例的运行状态。
-    /// 两步之间崩溃时完成记录已经存在，续跑或下次运行按 CD 跳过；任一步写盘失败都熔断，成功不能被当作可重试的普通节点失败。
+    /// After the entire route is successful, submit it in a fixed order: first write the completion record (durable) of the running account, and then write the node results and this completed route into the running status of this instance.
+    /// When a crash occurs between the two steps, the completion record already exists. Continue running or press CD to skip the next run. Failure to write to the disk in any step will cause a fuse, and success cannot be treated as a retryable ordinary node failure.
     /// </summary>
-    /// <param name="state">本次运行。</param>
-    /// <param name="task">成功的地图追踪节点。</param>
-    /// <param name="rule">节点固定的刷新规则。</param>
-    /// <param name="result">已含路线 CD 说明的节点结果。</param>
-    /// <param name="ct">节点令牌；只在进入提交前检查。</param>
+    /// <param name="state">This run. </param>
+    /// <param name="task">Successful map tracking node. </param>
+    /// <param name="rule">Node fixed refresh rules. </param>
+    /// <param name="result"> Already contains the node results of the route CD description. </param>
+    /// <param name="ct">Node token; only checked before entering commit. </param>
     private async Task CommitRouteSuccessAsync(RunState state, PuloniaTaskPreparedTask task,
         PuloniaRouteRefreshRule rule, PuloniaTaskNodeResult result, CancellationToken ct)
     {
-        // 1. 进入提交前仍须未取消；之后不再响应节点令牌
+        // 1. It must not be canceled before entering the submission; it will no longer respond to the node token after that.
         ct.ThrowIfCancellationRequested();
         var accountId = GetRouteAccountId(state);
         var completion = new PuloniaRouteCompletion
@@ -60,32 +60,32 @@ public sealed partial class PuloniaTaskService
             Instance = state.Instance,
             Rule = PuloniaRouteCompletionRule.From(rule)
         };
-        // 一旦开始写盘，使用独立时限把整次结算完成，不复用可能随时取消的节点令牌。
+        // Once disk writing starts, use an independent time limit to complete the entire settlement, and do not reuse node tokens that may be canceled at any time.
         using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-        // 2. 第 1 步：在写锁内读改写运行账户的完成记录；同一运行、节点、尝试重复写入时幂等
+        // 2. Step 1: Read and rewrite the completion record of the running account in the write lock; the same run, node, and repeated writes are idempotent.
         try
         {
             await _accounts.RecordRouteCompletionAsync(accountId, completion, cleanup.Token).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
-            throw ReportRouteCommitFailure(state, "路线完成记录写盘失败，已停止自动运行：", ex);
+            throw ReportRouteCommitFailure(state, "The route completion record failed to be written to disk and automatic operation has stopped:", ex);
         }
-        // 3. 第 2 步：节点结果、本次完成的路线与已完成地址在同一次替换中写入 state.json
+        // 3. Step 2: The node results, the completed route and the completed address are written into state.json in the same replacement.
         try
         {
-            // 先按运行集合投影再追加，不能使用投影在最后的 PersistStateAsync，否则追加内容会被覆盖。
+            // Run the collection projection first and then append. You cannot use PersistStateAsync that is projected at the end, otherwise the appended content will be overwritten.
             await _runState.MutateAsync(candidate =>
             {
                 ProjectRuns(candidate, null);
                 if (candidate.ActiveRun is not { } active || active.RunId != state.RunId)
-                    throw new InvalidOperationException("路线成功结算时活动运行已变化。");
+                    throw new InvalidOperationException("The route successfully settled when the activity run was changed.");
                 active.NodeResults.Add(result);
                 active.RouteCompletions.Add(completion);
                 active.CompletedTaskAddresses.Add(task.TaskAddress);
             }, cleanup.Token, committed: () =>
             {
-                // 落盘成功后在同一状态门内更新内存，后续写入的活动运行一定包含这次成功。
+                // After the disk is successfully downloaded, the memory is updated in the same status gate. Subsequent write activity operations must include this success.
                 lock (_runsGate)
                 {
                     state.NodeResults.Add(result);
@@ -96,16 +96,16 @@ public sealed partial class PuloniaTaskService
         }
         catch (Exception ex)
         {
-            // 完成记录已经写入：下次运行会按 CD 跳过这份路线，本实例停止自动运行等待处理
-            throw ReportRouteCommitFailure(state, "路线完成记录已写入，但节点结果写盘失败，已停止自动运行：", ex);
+            // The completion record has been written: the next run will skip this route by pressing CD, and this instance will stop automatically running and wait for processing.
+            throw ReportRouteCommitFailure(state, "The route completion record has been written, but the node result failed to be written to disk and automatic operation has stopped:", ex);
         }
         RaiseRunChanged(state.RunId);
     }
 
-    /// <summary>熔断自动运行并把原因写入运行消息，返回要抛出的异常。</summary>
-    /// <param name="state">本次运行。</param>
-    /// <param name="prefix">消息前缀。</param>
-    /// <param name="error">写盘失败原因。</param>
+    /// <summary>The circuit breaker automatically runs and writes the reason into the running message, returning the exception to be thrown. </summary>
+    /// <param name="state">This run. </param>
+    /// <param name="prefix">Message prefix. </param>
+    /// <param name="error">The reason why disk writing failed. </param>
     private InvalidOperationException ReportRouteCommitFailure(RunState state, string prefix, Exception error)
     {
         _runState.ReportFailure(error);
@@ -121,15 +121,15 @@ public sealed partial class PuloniaTaskService
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposeStarted) != 0, this);
         await _initialization.WaitAsync(ct).ConfigureAwait(false);
-        // 1. 与提交相同地固定快照：运行账户设置、引用与目录展开都按当前配置
+        // 1. Fixed the snapshot the same as the commit: the run account settings, references and directory expansion are all as currently configured
         var fixedRequest = CloneAndValidateRequest(request, serverUtcOffsetMinutes: PuloniaServerTime.GetUtcOffsetMinutes());
         var prepared = await PrepareRunAsync(fixedRequest, ct).ConfigureAwait(false);
-        // 2. 选账户：调用方指定 → 该账户；计划指定账户 → 该账户；跟随当前账户 → 本实例的当前账户（未确定时退回列表第一个）
+        // 2. Select an account: the caller specifies → this account; the plan specifies the account → this account; follow the current account → the current account of this instance (return to the first one in the list if undetermined)
         var (account, notice) = await ResolvePreviewAccountAsync(prepared.Snapshot, accountId, ct).ConfigureAwait(false);
         var offset = PuloniaServerTime.GetUtcOffsetMinutes(account.ServerTimeZone);
         var index = await _accounts.GetRouteCompletionIndexAsync(account.Id, ct).ConfigureAwait(false);
         var now = DateTimeOffset.UtcNow;
-        // 3. 按执行顺序逐项判定；同一路线前面预计执行成功后，后面检查 CD 的节点会被跳过
+        // 3. Determine one by one according to the order of execution; after the previous execution of the same route is expected to be successful, the nodes that check CD later will be skipped.
         var executed = new Dictionary<string, string>(StringComparer.Ordinal);
         var items = new List<PuloniaTaskRunPreviewItem>();
         foreach (var task in EnumerateLeafTasks(prepared.Snapshot.RootTask))
@@ -169,31 +169,31 @@ public sealed partial class PuloniaTaskService
     }
 
     /// <summary>
-    /// 运行预览读取哪个账户的完成记录：调用方指定的账户；否则按计划的运行账户设置——指定账户为该账户，
-    /// 跟随当前账户为本实例的当前账户，未确定时退回账户列表第一个并给出说明。实际运行以运行开始时确定的运行账户为准。
+    /// Run preview reads the completion record of which account: the account specified by the caller; otherwise, according to the scheduled run account settings - specify the account as this account,
+    /// Follow the current account as the current account of this instance. If it is not determined, return to the first account in the list and give an explanation. The actual operation is subject to the running account determined at the beginning of the operation.
     /// </summary>
-    /// <param name="snapshot">预览准备的快照。</param>
-    /// <param name="accountId">调用方要查看的账户 ID；为空时按计划设置选择。</param>
-    /// <param name="ct">取消令牌。</param>
-    /// <returns>预览账户与说明（正常选出时为空）。</returns>
+    /// <param name="snapshot">Preview the prepared snapshot. </param>
+    /// <param name="accountId">The account ID that the caller wants to view; when empty, select according to plan settings. </param>
+    /// <param name="ct">Cancel token. </param>
+    /// <returns>Preview account and description (empty when selected normally). </returns>
     private async Task<(PuloniaGenshinAccountProfile Account, string? Notice)> ResolvePreviewAccountAsync(
         PuloniaTaskSnapshot snapshot, string? accountId, CancellationToken ct)
     {
         var accounts = (await _accounts.LoadAccountsAsync(ct).ConfigureAwait(false)).Accounts;
-        // 1. 界面临时切换查看的账户
+        // 1. Temporarily switch the account to be viewed on the interface
         if (accountId is not null)
             return (accounts.FirstOrDefault(account => account.Id == accountId)
-                    ?? throw new PuloniaTaskValidationException("preview/account_id", "要查看的账户已不存在，请重新选择。"), null);
-        // 2. 计划指定账户：优先用目录中的最新资料（名称、服务器），已被删除时用快照固定的资料
+                    ?? throw new PuloniaTaskValidationException("preview/account_id", "The account you want to view no longer exists, please select again."), null);
+        // 2. Plan to specify the account: give priority to the latest data (name, server) in the directory, and use the snapshot fixed data if it has been deleted.
         if (snapshot.GenshinAccountJson is { } accountJson)
         {
             var specified = PuloniaTaskJson.Read<PuloniaGenshinAccountProfile>(accountJson);
             return (accounts.FirstOrDefault(account => account.Id == specified.Id) ?? specified, null);
         }
-        // 3. 跟随当前账户：本实例的当前账户（运行总在提交它的实例执行）
+        // 3. Follow the current account: the current account of this instance (running always submits its instance execution)
         if (await _accounts.GetCurrentAccountAsync(_accounts.CurrentInstanceKey, ct).ConfigureAwait(false) is { } current)
             return (current, null);
         var first = accounts[0];
-        return (first, $"本实例当前账户未确定，按账户列表第一个账户“{first.Name}”预测；实际运行前需要先设置本实例当前账户。");
+        return (first, $"The current account of this instance has not been determined, and is predicted based on the first account '{first.Name}' in the account list; the current account of this instance needs to be set before actual operation.");
     }
 }

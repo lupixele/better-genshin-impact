@@ -1,310 +1,310 @@
-# 自动配音
+#Auto dubbing
 
-自动配音通过识别原神画面中的对白文字和人物姓名，将台词交给文字转语音（TTS）引擎朗读。适合在没有官方配音的支线、世界任务中使用，也可以为不同角色设置不同声音。
+Automatic dubbing recognizes the dialogue text and character names in the Genshin Impact screen, and then hands the lines to a text-to-speech (TTS) engine to read them. It is suitable for use in branch lines and world tasks without official dubbing, and can also set different voices for different characters.
 
-它复用 BetterGI 已有截图，不会另开截图器，不会替你选择对话选项，也不会自动等待语音播完再推进剧情。它不判断当前台词是否已有官方配音，也不会自动关闭游戏原声；有声对白中可能出现声音重叠。
+It reuses BetterGI's existing screenshots, does not open a new screenshot maker, does not select dialogue options for you, and does not automatically wait for the voice to finish before advancing the plot. It does not determine whether the current line has been officially dubbed, nor will it automatically turn off the game's original sound; there may be sound overlap in the audio dialogue.
 
-本文适用于“自动配音”位于“实时触发”页的版本。软件安装、游戏设置及截图方式请先参考官方[快速上手](https://www.bettergi.com/quickstart.html)。本页说明当前界面与使用步骤，不代表所有分辨率、引擎和游戏场景均已验证。
+This article applies to the version where "Auto Dubbing" is located on the "Real-time Trigger" page. Please refer to the official[Quick Start](https://www.bettergi.com/quickstart.html) for software installation, game settings and screenshot methods. This page describes the current interface and usage steps. It does not mean that all resolutions, engines and game scenarios have been verified.
 
-## 功能入口
+## Function entry
 
-自动配音在左侧导航“实时触发”页，位于“自动剧情”之后，是一张可展开的卡片：
+For automatic dubbing, navigate to the "Real-time Trigger" page on the left. After "Automatic Plot", there is an expandable card:
 
-| 位置 | 用途 |
+| Location | Purpose |
 | --- | --- |
-| 卡片开关 | 打开后随截图器自动开始和停止，不需要另外点击启动 |
-| 卡片展开内容 | 当前状态、处理进度、正在处理的对白和声线、最近事件；“设置…”“校验配置”“打开日志”“打开日志目录”按钮 |
-| 设置窗口 · 引擎与声线 | 左侧列出 4 个引擎，★ 为默认引擎；右侧配置所选引擎的连接、声音、参数、声线和试听 |
-| 设置窗口 · 角色 | 角色声线开关、默认 NPC 声线、旁白声线、旅行者、角色列表 |
-| 设置窗口 · 识别 | OCR 说明、采样间隔 |
-| 设置窗口 · 高级 | 网络超时、找不到角色声线时的处理、角色目录文件及其导入导出 |
+| Card switch | After opening, the screenshot will automatically start and stop, no need to click to start |
+| Card expansion content | Current status, processing progress, dialogue and voice lines being processed, recent events; "Settings..." "Verify Configuration" "Open Log" "Open Log Directory" buttons |
+| Settings window · Engine and sound line | 4 engines are listed on the left, ★ is the default engine; the connection, sound, parameters, sound line and audition of the selected engine are configured on the right side |
+| Settings window · Character | Character voice switch, default NPC voice, narration voice, traveler, character list |
+| Settings window · Recognition | OCR description, sampling interval |
+| Settings window · Advanced | Network timeout, processing when character voice lines cannot be found, character directory files and their import and export |
 
-### 什么时候运行
+### When to run
 
-开关打开后，自动配音的启停周期与其他实时触发功能一致：
+After the switch is turned on, the start and stop cycles of automatic dubbing are consistent with other real-time triggering functions:
 
-| 情况 | 自动配音 |
+| Situation | Automatic dubbing |
 | --- | --- |
-| 截图器启动 | 开始 |
-| 一条龙、JS 脚本等独立任务运行中 | 停止，任务结束后自动恢复 |
-| 暂停热键、战斗、传送、选择 F 选项期间 | 不识别画面，结束后继续 |
-| 设置窗口打开期间 | 暂停，关闭窗口后按新设置继续 |
-| 截图器停止、游戏退出 | 停止 |
+| Screenshotter startup | Start |
+| One-stop, JS script and other independent tasks are running | Stop and automatically resume after the task ends |
+| Pause hotkeys, combat, teleport, select F option | Does not recognize the screen, continue after the end |
+| Pause while the settings window is open, and continue with new settings after closing the window |
+| Screenshotter stops, game exits | Stop |
 
-未运行时，卡片状态会说明原因，例如“已关闭”“等待启动截图器”“独立任务运行中，已暂停”“设置窗口打开中，已暂停”。
+When it is not running, the card status will explain the reason, such as "closed", "waiting to start the screenshot maker", "independent task running, paused", "setting window open, paused".
 
-## 使用前准备
+## Preparation before use
 
-1. 按官方快速上手配置原神和 BetterGI，确认软件已经能够取得游戏画面。建议先使用简体中文、常见的 16:9 分辨率及默认亮度，避免滤镜或遮挡对白的叠加层。
-2. 在 BetterGI 启动页绑定原神并启动截图。自动配音借用这条截图管线，截图器没有启动时不会运行。
-3. 选择一个可用的语音引擎。OCR 直接使用 BetterGI 的全局 OCR 及其设置，不需要另外准备模型。
-4. 如果启用了自动剧情，按需关闭快速跳过。对白显示时间过短时，可能来不及完成识别或合成。自动配音不会替你更改自动剧情配置，具体选项见官方[自动剧情与邀约](https://www.bettergi.com/feats/timer/skip.html)说明。
+1. Configure Genshin Impact and BetterGI according to the official quick start, and confirm that the software can obtain the game screen. It is recommended to start with Simplified Chinese, the common 16:9 resolution and default brightness to avoid filters or overlays that block the dialogue.
+2. Bind Genshin Impact on the BetterGI startup page and start taking screenshots. Automatic dubbing borrows this screenshot pipeline and will not run when the screenshot maker is not started.
+3. Select an available speech engine. OCR directly uses BetterGI's global OCR and its settings, without the need to prepare additional models.
+4. If automatic plot is enabled, turn off quick skip as needed. When dialogue is displayed for too short a time, it may be too late to complete recognition or synthesis. Automatic dubbing will not change the automatic plot configuration for you. Please see the official [automatic plot and invitation](https://www.bettergi.com/feats/timer/skip.html) description for specific options.
 
-> 官方[分辨率支持](https://www.bettergi.com/feats/append/resolution.html)介绍的是各项功能的通用适配情况。自动配音的对白区域还会受到 UI 缩放、DPI 和特殊对话布局影响，不能据此认定所有比例都能正常识别。
+> The official [Resolution Support](https://www.bettergi.com/feats/append/resolution.html) introduces the general adaptation of various functions. The dialogue area of ​​​​automatic dubbing will also be affected by UI scaling, DPI and special dialogue layout. It cannot be assumed that all proportions can be recognized normally.
 
 ### OCR
 
-自动配音直接使用 BetterGI 的全局 OCR，没有自己的 OCR 模型或设备设置，也不需要下载或放置模型文件：
+Automatic dubbing directly uses BetterGI's global OCR, with no own OCR model or device settings, and no need to download or place model files:
 
-- **模型**：跟随“设置 → OCR 配置 → PaddleOCR模型”。默认的 `V4Auto` 按游戏语言选择，简体中文下使用 PP-OCRv4。人名中有生僻字、经常识别不出时，可以改选 `V6`；这会同时影响 BetterGI 其他使用 OCR 的功能。
-- **设备**：跟随“设置 → 硬件加速”。“OCR 使用 CPU”开启（默认）时在 CPU 上运行；关闭后按硬件加速选择的设备运行，CPU、DirectML、CUDA、OpenVINO 都可以使用。
-- 配音运行中修改 OCR 模型或游戏语言，下一次识别即使用新模型，不需要重新打开开关。
+- **Model**: Follow "Settings → OCR Configuration → PaddleOCR Model". The default `V4Auto` is selected according to the game language, and PP-OCRv4 is used in Simplified Chinese. If there are rare characters in a person's name that are often unrecognizable, you can change to `V6`; this will also affect other BetterGI functions that use OCR.
+- **Device**: Follow "Settings → Hardware Acceleration". When "OCR uses CPU" is turned on (default), it runs on the CPU; when turned off, it runs on the device selected for hardware acceleration. CPU, DirectML, CUDA, and OpenVINO can all be used.
+- If the OCR model or game language is modified while dubbing is running, the new model will be used for the next recognition without the need to turn the switch back on.
 
-全局 OCR 由多个功能共用，对话中如果其他功能也在识别，配音可能稍晚一点识别出台词。
+Global OCR is shared by multiple functions, and dubbing may recognize lines a little later if other functions are also recognizing them during a conversation.
 
-“设置窗口 → 识别”中的采样间隔默认为 `150` 毫秒，可设置 `50～500` 毫秒。它只决定从截图器已有画面中取样的间隔，不会另外截图。识别偏慢时，可以先关闭“OCR 使用 CPU”改用显卡，再适当调大采样间隔。
+The sampling interval in “Settings Window → Identification” defaults to `150` milliseconds and can be set to `50～500` milliseconds. It only determines the sampling interval from the existing screen in the screenshot, and does not take additional screenshots. When recognition is slow, you can first turn off "OCR Use CPU" and use the graphics card, and then increase the sampling interval appropriately.
 
-## 首次使用
+## First time use
 
-下面以 VOICEVOX 为例，需要先自行安装并启动 VOICEVOX 引擎，不需要准备 GPT-SoVITS 角色权重。
+Taking VOICEVOX as an example below, you need to install and start the VOICEVOX engine yourself first. There is no need to prepare GPT-SoVITS role weights.
 
-1. 完成上面的游戏截图准备。
-2. 在“实时触发”页找到“自动配音”卡片，展开后点击“设置…”，打开设置窗口。
-3. 在“引擎与声线”页左侧选择“VOICEVOX”，确认 Base URL 与已启动服务一致。
-4. 点击“刷新声音列表”，选择服务端已经安装的声音 / 风格。没有声音时，检查 VOICEVOX 是否启动、地址是否正确以及声音库是否已经安装。
-5. 在“试听文本”中输入一小段文字，点击“试听当前引擎声音”。确认可以听到声音后再继续。
-6. 点击右上方的“设为默认引擎”，左侧列表中该引擎前出现 ★。首次只想让所有角色使用同一种声音时，可以在“角色”页关闭“启用角色声线”。
-7. 关闭设置窗口，打开卡片开关。截图器已启动时，卡片状态变为运行中；然后进入一段显示时间较长的游戏对白。
-8. 观察卡片中的当前对白、角色、实际声线和处理进度。没有识别到内容或没有声音时，按下文的[常见问题](#常见问题)逐项检查。
+1. Complete the game screenshot preparation above.
+2. Find the "Automatic Dubbing" card on the "Real-time Trigger" page, expand it and click "Settings..." to open the settings window.
+3. Select "VOICEVOX" on the left side of the "Engine and Voice" page and confirm that the Base URL is consistent with the started service.
+4. Click "Refresh Sound List" and select the sounds/styles that have been installed on the server. When there is no sound, check whether VOICEVOX is started, whether the address is correct and whether the sound library has been installed.
+5. Enter a short paragraph of text in "Listen to text" and click "Listen to current engine sound". Make sure you can hear the sound before continuing.
+6. Click "Set as Default Engine" in the upper right corner, and ★ will appear before the engine in the list on the left. When you just want all characters to use the same voice for the first time, you can turn off "Enable Character Voices" on the "Characters" page.
+7. Close the settings window and turn on the card switch. When the screenshot maker is started, the card status changes to Running; then it enters a game dialogue that displays for a long time.
+8. Observe the current dialogue, characters, actual voices, and processing progress in the card. If the content is not recognized or there is no sound, press [FAQ](#常见问题) below to check one by one.
 
-> 在左侧列表中选择引擎只切换正在编辑的对象，不会改变默认引擎。正式配音的默认引擎是带 ★ 的那一个，用“设为默认引擎”更改。
+> Selecting an engine in the left list only switches the object being edited and does not change the default engine. The default engine for official dubbing is the one with ★, use "Set as Default Engine" to change it.
 
-## 卡片中的运行信息
+## Running information in the card
 
-正常处理会经过以下阶段，卡片用 6 个节点显示：
+Normal processing goes through the following stages and the card is displayed with 6 nodes:
 
 ```text
 对话界面 → OCR → 角色 → 声线 → 合成 → 播放
 ```
 
-节点下方显示当前阶段的说明。“当前”一栏显示正在处理的角色、实际使用的声线、对白文字，以及合成和播放状态；“最近事件”保留最近 8 条关键反馈。需要完整信息时，使用“打开日志”或“打开日志目录”。悬浮日志只显示简短状态，较详细的诊断在文件日志中。
+A description of the current stage is displayed below the node. The "Current" column displays the character being processed, the actual voices used, dialogue text, and synthesis and playback status; the "Recent Events" retains the last 8 key feedbacks. When you need complete information, use Open Log or Open Log Directory. The floating log only displays brief status, and more detailed diagnosis is in the file log.
 
-“校验配置”执行文件和路由的静态检查，结果显示在卡片状态区。它不代表已经完成模型推理、服务合成或声卡播放；请结合“高级”页的“校验”、引擎试听，以及启动时的具体错误判断。
+"Verify configuration" performs a static check of files and routes, and the results are displayed in the card status area. It does not mean that model inference, service synthesis or sound card playback have been completed; please combine "Verification" on the "Advanced" page, engine audition, and specific error judgment at startup.
 
-## 选择语音引擎
+## Select speech engine
 
-| 引擎 | 使用前需要准备 | 声音配置 | 播放方式 |
+| Engine | Preparations before use | Sound configuration | Playback method |
 | --- | --- | --- | --- |
-| GPT-SoVITS | 自行运行兼容的 `api_v2` 服务，以及 GPT / SoVITS 权重和参考音频 | 新增声线并填写权重和参考音频，再分配给角色或默认 NPC | 完整合成；可选实验性按句流式 |
-| VOICEVOX | 自行运行的 VOICEVOX 引擎和声音库 | 刷新声音 / 风格，或填写 Style ID | 完整合成后播放 |
-| vits-simple-api | 自行运行的兼容服务和模型 | 选择服务声音，或填写 `VITS:0`、`BERT-VITS2:0` 等 ID | 完整合成后播放 |
-| OpenAI 兼容语音 API | 服务地址、服务端可用的模型和声音，必要时填写 Key | 选择本地建议或手填 Voice ID | 完整合成后播放 |
+| GPT-SoVITS | Run your own compatible `api_v2` service with GPT/SoVITS weights and reference audio | Add a new voice and fill in the weights and reference audio, then assign it to a character or default NPC | Full composition; optional experimental sentence streaming |
+| VOICEVOX | Self-running VOICEVOX engine and sound library | Refresh sounds/styles, or fill in the Style ID | Play after complete synthesis |
+| vits-simple-api | Compatible services and models that run by themselves | Select the service sound, or fill in the ID such as `VITS:0`, `BERT-VITS2:0`, etc. | Play after complete synthesis |
+| OpenAI compatible voice API | Service address, models and sounds available on the server, fill in the Key if necessary | Select local suggestions or fill in the Voice ID manually | Play after complete synthesis |
 
-程序不会安装上述外部引擎、自动下载配音权重或把本机模型上传到远端。请按各引擎和声音的使用条件准备资源。
+The program will not install the aforementioned external engines, automatically download dubbing weights, or upload local models to the remote end. Please prepare resources according to the usage conditions of each engine and sound.
 
-### 其他引擎的通用操作
+### Common operations for other engines
 
-1. 在“引擎与声线”页左侧选择要配置的引擎。
-2. 有服务地址的引擎，填写“本地 / 默认 Base URL”；需要远程服务时，填写“远程 Base URL”并打开“使用远程实例”。两处地址分别保留。
-3. 选择声音，填写该引擎实际支持的参数，再通过“试听当前引擎声音”验证。
-4. 要让这个声音可以分配给角色，填写“声线名称（可选）”，点击“添加为声线”。不填写名称时，使用当前声音名称。
-5. 到“角色”页完成角色或默认 NPC 的分配。仅添加为声线不会自动替换默认 NPC 或某个角色的声线。
+1. Select the engine to be configured on the left side of the "Engine and Sound" page.
+2. For engines with service addresses, fill in the "Local/Default Base URL"; when remote service is required, fill in the "Remote Base URL" and turn on "Use Remote Instance". The two addresses are reserved separately.
+3. Select a sound, fill in the parameters actually supported by the engine, and then verify through "Listen to the current engine sound".
+4. To make this voice assignable to a character, fill in the "Voice Name (optional)" and click "Add as Voice". When the name is not filled in, the current sound name is used.
+5. Go to the Roles page to complete the assignment of roles or default NPCs. Simply adding as a voice will not automatically replace the default NPC or a character's voice.
 
-“本引擎的声线”中可以选择已添加的声线，修改名称或声音 ID，也可以删除不再使用的声线。仍被旅行者、角色、默认 NPC 或旁白引用的声线不能直接删除，需要先解除引用。
+In "Voices of this engine", you can select the added voices, modify the names or sound IDs, or delete the voices that are no longer used. Voice lines that are still referenced by travelers, characters, default NPCs or narrators cannot be deleted directly and need to be dereferenced first.
 
-VOICEVOX 和 VITS 的服务端声音列表需要主动点击刷新；OpenAI 兼容语音 API 的本地建议会在选择引擎、修改模型时自动加载。能列出声音不等于已经验证合成，仍需试听。
+The server-side sound lists of VOICEVOX and VITS need to be actively clicked to refresh; the local suggestions of the OpenAI-compatible speech API will be automatically loaded when the engine is selected and the model is modified. Being able to list sounds does not mean that the synthesis has been verified, and auditions are still required.
 
 #### VOICEVOX
 
-默认本地地址为 `http://127.0.0.1:50021/`，以实际服务端口为准。刷新后选择声音 / 风格，或填写非负整数 Style ID。支持速度倍率 `0.5～2`、音高 `-0.15～0.15`。声音的使用条款与署名要求由相应声音库规定。
+The default local address is `http://127.0.0.1:50021/`, which is subject to the actual service port. Select a sound/style after refreshing, or fill in a non-negative integer Style ID. Supports speed multiplier `0.5～2` and pitch `-0.15～0.15`. Terms of use and attribution requirements for sounds are specified by the corresponding sound library.
 
 #### vits-simple-api
 
-默认本地地址为 `http://127.0.0.1:23456/`。当前适配 VITS 和 BERT-VITS2 的文本合成，声音 ID 由模型类型和编号组成。根据服务要求填写可选 API Key，选择语言和 `0.5～2` 的速度倍率。
+The default local address is `http://127.0.0.1:23456/`. Currently adapting text synthesis for VITS and BERT-VITS2, the sound ID consists of the model type and number. Fill in the optional API Key according to the service requirements, select the language and the speed multiplier of `0.5～2`.
 
-这里的语言选项控制配音服务，不会自动使游戏画面识别支持相同语言。其他 VITS 模型类型不能仅凭服务端存在就认定本客户端已经支持。
+The language options here control the dubbing service and will not automatically enable game screen recognition to support the same language. Other VITS model types cannot be deemed to be supported by the client just because they exist on the server.
 
-#### OpenAI 兼容语音 API
+#### OpenAI Compatible Speech API
 
-填写服务要求的完整 Base URL，保留必要的路径前缀，例如 `https://服务器/v1/`。再填写服务端当前可用的模型、Voice ID，以及服务要求的 API Key。
+Fill in the full Base URL required by the service, retaining the necessary path prefix, such as `https://服务器/v1/`. Then fill in the models currently available on the server, Voice ID, and API Key required by the service.
 
-界面中的模型和声音示例只是输入建议，不代表服务当前支持它们；自建兼容服务可以填写自定义 ID。支持 WAV、MP3，以及按 24 kHz、单声道、16 位 PCM 解释的 PCM 响应，速度倍率范围为 `0.25～4`。地址格式检查不等于认证成功，需用试听确认。
+The models and sound examples in the interface are only input suggestions and do not mean that the service currently supports them; self-built compatible services can fill in custom IDs. Supports WAV, MP3, and PCM responses interpreted in 24 kHz, mono, 16-bit PCM with a speed multiplier range of `0.25～4`. Address format check does not mean successful authentication and needs to be confirmed by audition.
 
 ## GPT-SoVITS
 
-### 连接服务
+### Connection service
 
-先自行启动兼容的 GPT-SoVITS `api_v2` HTTP 服务，再在“引擎与声线”页左侧选择 GPT-SoVITS。本地默认地址为 `http://127.0.0.1:9880/`，应以实际启动参数为准。
+First start the compatible GPT-SoVITS `api_v2` HTTP service yourself, and then select GPT-SoVITS on the left side of the "Engine and Sound" page. The local default address is `http://127.0.0.1:9880/`, which should be subject to the actual startup parameters.
 
-需要远程实例时，打开“使用远程实例（本地与远程地址分别保留）”，再在“服务地址”中填写远程地址。打开或关闭这个开关时，地址框会切换显示本地或远程地址。支持带路径前缀的反向代理地址；URL 不能内嵌用户名、密码、查询令牌或片段，格式不正确时地址框下方会显示提示，原有效地址保持不变。
+When you need a remote instance, turn on "Use remote instance (local and remote addresses are reserved separately)", and then fill in the remote address in "Service Address". When this switch is turned on or off, the address box will switch between displaying the local or remote address. Supports reverse proxy addresses with path prefixes; URLs cannot embed usernames, passwords, query tokens or fragments. If the format is incorrect, a prompt will be displayed below the address box, and the original effective address remains unchanged.
 
-点击“测试连接”只检查服务可达性，不会合成台词、切换权重，也不能证明后端空闲。连接 / 请求 / 合成超时在“高级”页设置，对所有引擎生效：连接范围 `1～120` 秒，请求和合成范围 `1～600` 秒；合成默认 `180` 秒。
+Clicking "Test Connection" only checks the service reachability. It does not synthesize lines, switch weights, or prove that the backend is idle. The connection/request/composition timeout is set in the Advanced page and takes effect for all engines: connection range `1～120` seconds, request and compositing range `1～600` seconds; compositing default `180` seconds.
 
-### 建立声线
+### Create a voice line
 
-1. 在“声线”下点击“新增”。
-2. 在下拉框中选中要编辑的声线，填写便于识别的名称。修改名称不会改变角色对这条声线的引用。
-3. 选择服务实例。选“跟随当前实例”时使用上面开关选择的实例；明确选择本地或远程，可以固定这条声线所使用的实例。
-4. 填写 GPT 权重 `.ckpt`、SoVITS 权重 `.pth`、参考音频，以及与参考音频逐字对应的中文“参考台词”。本地实例可使用“浏览”选文件。
-5. 等待窗口底部显示“已保存”。新建但资源不完整的声线会留在草稿中，不能把它当作已经保存成功。
-6. 在“试听”中输入文字，点击“试听选中声线”。需要中断时点击“停止试听”。
+1. Click "Add" under "Voice".
+2. Select the voice line to be edited in the drop-down box and fill in a name for easy identification. Changing the name does not change the character's reference to the voice line.
+3. Select a service instance. When "Follow current instance" is selected, the instance selected by the switch above is used; explicitly selecting local or remote can fix the instance used by this sound line.
+4. Fill in the GPT weight `.ckpt`, the SoVITS weight `.pth`, the reference audio, and the Chinese “reference lines” that correspond verbatim to the reference audio. Local instances can use "Browse" to select files.
+5. Wait for "Saved" to appear at the bottom of the window. Newly created voices with incomplete resources will remain in the draft and cannot be regarded as successfully saved.
+6. Enter text in "Audition" and click "Audio selected voice". Click "Stop Listening" when you need to interrupt.
 
-资源只在当前选中的声线中维护。要修改某个角色的 GPT 资源，先找到它分配的声线，再到这里编辑，不需要给每个角色重复填一套权重。
+Resources are only maintained in the currently selected voice. To modify the GPT resource of a certain character, first find the voice assigned to it, and then edit it here. There is no need to fill in a set of weights for each character repeatedly.
 
-本地声线的相对资源路径以角色目录 JSON 所在目录为基准。远程声线的权重、参考音频必须已经存在于服务器，填写服务器能够访问的路径；客户端不会上传文件，也不会用本机的同名路径代替服务器路径。
+The relative resource path of the local voice is based on the directory where the character directory JSON is located. The weight of the remote sound line and the reference audio must already exist on the server, and fill in the path that the server can access; the client will not upload files, nor will it replace the server path with the local path of the same name.
 
-### 把 GPT 声线用于正式配音
+### Use GPT voices for official dubbing
 
-新建声线后，还要完成分配：
+After creating a new voice line, you still need to complete the assignment:
 
-1. 在“引擎与声线”页选中 GPT-SoVITS，点击“设为默认引擎”。
-2. 在“角色”页打开“启用角色声线”。
-3. 在“默认 NPC 声线”中明确选择刚建立的 GPT 声线，作为未匹配角色时的声音。
-4. 按需为旅行者和已知角色选择声线，等窗口底部显示“已保存”，再关闭设置窗口。
+1. Select GPT-SoVITS on the "Engine and Voices" page and click "Set as Default Engine".
+2. Turn on "Enable Character Voice" on the "Character" page.
+3. Explicitly select the newly created GPT voice in "Default NPC Voice" as the voice when the character is not matched.
+4. Select the voices for travelers and known characters as needed, wait until "Saved" is displayed at the bottom of the window, and then close the settings window.
 
-> 只创建 GPT 声线、只设为默认引擎，或关闭角色声线，都不会自动把这条声线设为默认声音。关闭角色声线时仍沿用配置中的旧默认声音字段；新配置不一定已有这些资源。首次配置 GPT 时，请打开角色声线并明确指定默认 NPC 声线，避免出现默认资源为空的错误。
+> Just creating a GPT voice, just setting it as the default engine, or turning off the character voice will not automatically set this voice as the default voice. Turning off a character's voice still uses the old default sound fields in the configuration; new configurations may not already have these resources. When configuring GPT for the first time, please turn on the character voice and explicitly specify the default NPC voice to avoid the error that the default resource is empty.
 
-### 实验性流式配音
+### Experimental streaming dubbing
 
-打开“按句流式合成与增量播放（实验性，关闭时完整合成）”，关闭设置窗口后生效。默认关闭，需要后端支持当前 `api_v2` 按句流式协议；其他引擎不会因为打开这个开关就变成流式播放。
+Turn on "Per-sentence streaming synthesis and incremental playback (experimental, complete synthesis when turned off)" and it will take effect after closing the settings window. It is turned off by default and requires the backend to support the current `api_v2` sentence streaming protocol; other engines will not become streaming just by turning on this switch.
 
-当前 GPT 协议固定中文文本、中文参考语言、`cut5` 切分和 WAV，不提供界面未展示的语速或其他流式模式。试听始终完整接收后播放，不能用试听来证明正式流式播放正常。
+The current GPT protocol fixes Chinese text, Chinese reference language, `cut5` segmentation and WAV, and does not provide speech rate or other streaming modes not shown in the interface. The audition is always played after complete reception, and the audition cannot be used to prove that the official streaming playback is normal.
 
-完整模式会在新句音频准备好后再替换旧句；流式模式会等待新句有足够的有效音频再接替。缺料或断流时可能停止本句，已经播出的片段不能撤回，也不会自动重新合成并拼接。出现问题时，关闭流式开关，用完整模式排查。
+The complete mode will replace the old sentence after the new sentence audio is ready; the streaming mode will wait for the new sentence to have enough valid audio before taking over. This sentence may be stopped when there is a shortage of material or the flow is interrupted. The clips that have been broadcast cannot be withdrawn, and they will not be automatically resynthesized and spliced. When a problem occurs, turn off the streaming switch and use full mode to troubleshoot.
 
-## 角色、旅行者和默认声音
+## Characters, Travelers and Default Voices
 
-声线是“如何合成声音”的配置，角色是“识别到谁时使用哪条声线”的规则。多个角色可以共用一条声线，也可以在同一份角色目录中使用不同引擎的声线。
+The voice line is the configuration of "how to synthesize the sound", and the role is the rule of "which voice line to use when recognizing whom". Multiple characters can share a voice line, or use voices from different engines in the same character catalog.
 
-### 默认规则
+###Default rules
 
-- 关闭“启用角色声线”时，所有对白使用默认引擎的默认声音。
-- 打开后，明确的角色分配优先；没有可用的专属声线并按“找不到角色声线时”的设置回退时，先使用明确指定的“默认 NPC 声线”。它可以是另一种引擎的声线，不受默认引擎选择覆盖。
-- 没有明确指定默认 NPC 声线时，才使用默认引擎的默认配置。
-- 下拉框中的“未单独指定（使用默认规则）”表示没有单独指定声线，不等于自动选择列表第一项。
+- When "Enable Character Voices" is turned off, all dialogue uses the default voice of the default engine.
+- After opening, clear character assignments take precedence; when there is no dedicated voice available and you fall back according to the "When character voice cannot be found" setting, the clearly specified "default NPC voice" is used first. It can be a voice from another engine, not overridden by the default engine selection.
+- The default configuration of the default engine is used when no default NPC voice is explicitly specified.
+- "Not separately specified (use default rules)" in the drop-down box means that the voice line is not specified separately, which is not equal to the first item in the automatic selection list.
 
-### 旅行者
+### Traveler
 
-在“旅行者 → 游戏内昵称”填写画面中会出现的昵称，有多个历史昵称时一行一个；在“声线”中选择已准备好的声线。
+The nicknames that will appear in the "Traveler → In-Game Nickname" filling screen, if there are multiple historical nicknames, one per line; select the prepared voice line in "Voice Line".
 
-昵称用于 OCR 匹配，不会修改游戏内名称。不要填入其他角色已有的姓名、别名或识别纠错，否则目录校验会拒绝冲突。角色列表中空、荧仍可以有各自的声线；选择旅行者的声音不等于为所有提到“旅行者”的文本自动判定性别。
+The nickname is used for OCR matching and will not modify the in-game name. Do not fill in the existing names, aliases or identification errors of other roles, otherwise the directory verification will reject the conflict. In the character list, Kong and Ying can still have their own voices; selecting the voice of the traveler does not mean automatically determining the gender of all texts that mention "traveler".
 
-### 已知角色
+### Known roles
 
-在角色列表上方搜索名称、别名或识别纠错。选中角色后可以编辑：
+Search for a name, alias, or identify bug above the character list. After selecting the role, you can edit:
 
-| 字段 | 作用 |
+| Field | Function |
 | --- | --- |
-| 正式名称 | 画面中的正式姓名，一行一个，至少填写一项 |
-| 别名 | 同一角色可能出现的其他名称 |
-| 识别纠错 | 将确定的姓名误识别结果归到这个角色，不修改对白正文 |
-| 声线 | 从已经准备好的声线中选择；未单独指定时使用默认规则 |
-| 角色 ID | 角色目录内部的唯一标识，旅行者等规则引用它，一般不用改 |
+| Formal name | Formal name on the screen, one per line, fill in at least one item |
+| Aliases | Other names that may appear for the same character |
+| Recognition error correction | Attribute the confirmed name misrecognition result to this character without modifying the dialogue text |
+| Voice | Select from prepared voices; use default rules if not specified separately |
+| Role ID | A unique identifier within the role directory. It is referenced by rules such as travelers and generally does not need to be changed |
 
-使用“添加角色”添加，使用“删除”移除选中的角色。识别姓名时会依次尝试正式名称、别名和识别纠错，不会因为名称相似就随意替换角色。
+Use "Add Role" to add and "Delete" to remove selected roles. When recognizing a name, the official name, alias and recognition correction will be tried in sequence, and roles will not be replaced at will just because the names are similar.
 
-“高级 → 找不到角色声线时”可以选择改用默认 NPC 声线或报错，用于已知角色没有分配声线或声线资源不可用的情况。普通 NPC 总是使用默认 NPC 声线，这不等于配置出了错；应先准备一个可用的默认 NPC 声线。
+"Advanced → When character voice cannot be found" allows you to choose to use the default NPC voice or report an error, which is used when it is known that the character has no voice assigned or the voice resource is unavailable. Ordinary NPCs always use the default NPC voice line, which does not mean that the configuration is wrong; an available default NPC voice line should be prepared first.
 
-### 旁白
+### Narration
 
-“旁白声线”可以保存，但当前实时对白链路尚未传入明确的旁白上下文，自动旁白路由还没有接通。不能依靠这一项让无姓名栏对白自动切换到旁白声线。
+The "narration voice line" can be saved, but the current real-time dialogue link has not yet passed in the clear narration context, and the automatic narration routing has not yet been connected. You cannot rely on this to automatically switch dialogue without a name bar to the narration voice.
 
-姓名 OCR 失败也不等于旁白。排查无姓名画面的声音时，先查看实际命中的声线和默认 NPC 回退，不要仅凭姓名为空判断路由结果。
+Name OCR failure does not equal narration either. When troubleshooting the sound of an unnamed screen, first check the actual hit sound line and the default NPC fallback. Do not judge the routing result just based on the empty name.
 
-## 自动保存与生效时间
+## Automatic saving and effective time
 
-设置使用自动保存，没有单独的保存按钮。打开设置窗口时自动配音暂停；关闭窗口时先保存角色目录草稿，再按新设置重新开始。
+The settings use auto-save and there is no separate save button. Automatic dubbing pauses when the settings window is opened; when the window is closed, save the character catalog draft and then restart with new settings.
 
-| 修改内容 | 写盘方式 | 配音何时使用 |
+| Modify content | Writing method | When to use dubbing |
 | --- | --- | --- |
-| 默认引擎、采样间隔、连接、超时及各引擎普通参数 | 由 BetterGI 自动保存，将约 500 ms 窗口内的改动合并写入；URL 需先通过格式检查 | 关闭设置窗口后；试听立即使用 |
-| 角色、旅行者昵称、默认规则、声线及资源 | 输入停顿 750 ms 后校验，只有有效草稿才会自动保存 | 关闭设置窗口后；试听使用所选引擎或当前声线草稿 |
+| Default engine, sampling interval, connection, timeout and general parameters of each engine | Automatically saved by BetterGI, changes within a window of about 500 ms will be merged and written; the URL must pass the format check first | After closing the setting window; Use immediately for audition |
+| Characters, traveler nicknames, default rules, voices and resources | Validate after input pause for 750 ms, only valid drafts will be automatically saved | After closing the settings window; audition using the selected engine or the current voice draft |
 
-750 ms 是安排校验和保存的防抖时间，不是写盘一定完成的时限。请以窗口底部的保存状态为准，例如“已保存 · 关闭设置窗口后生效”。切换声线、引擎或标签页不会清空输入，也不会取消已经安排的保存。
+750 ms is the anti-shake time for arranging verification and saving, not the time limit for disk writing to be completed. Please refer to the saving status at the bottom of the window, such as "Saved · Valid after closing the setting window". Switching voices, engines, or tabs will not clear the input or cancel a scheduled save.
 
-以下情况不会直接覆盖已有有效文件：
+Existing valid files will not be directly overwritten in the following situations:
 
-- 新声线名称、声音 ID 或引用不完整。
-- 新输入的本机 GPT 权重或参考音频路径不存在。
-- 角色目录文件被其他程序修改，当前草稿的版本已经过期。
-- 编辑过程中更改了角色目录文件路径，当前草稿仍属于旧目标。
+- Incomplete new voice name, voice ID, or reference.
+- The newly imported native GPT weights or reference audio paths do not exist.
+- The character directory file was modified by another program and the current draft version has expired.
+- The character directory file path was changed during editing, and the current draft still belongs to the old target.
 
-已保存但暂时不可用的旧资源可以保留并显示诊断，不会静默换成第一条声线。保存期间继续输入时，较新的输入会再安排一次保存。
+Old assets that have been saved but are temporarily unavailable can be retained and diagnostics displayed, without silently changing to the first voice line. When input is continued during the save period, newer input will be scheduled to be saved again.
 
-关闭设置窗口时如果角色目录草稿无法保存，卡片会提示“角色目录有未保存的修改”，草稿保留，再次打开设置窗口可以继续修正。关闭设置窗口不会丢弃草稿。
+If the draft of the role directory cannot be saved when closing the settings window, the card will prompt "There are unsaved modifications to the role directory" and the draft will be retained. You can continue to make corrections by opening the settings window again. Closing the settings window does not discard the draft.
 
-正常关闭主窗口或从托盘退出时，程序会尝试排空角色目录草稿；草稿校验或保存失败会阻止退出，并提示修正。关闭到托盘只是隐藏窗口，不代表退出。无效 URL 只保留在编辑输入中，原有效地址仍保留，不保证阻止退出；请在关闭前修正。强制结束进程、系统强制关机或断电不能保证保存尚未完成的输入。
+When closing the main window normally or exiting from the tray, the program will try to empty the role directory draft; failure to verify or save the draft will prevent the exit and prompt for correction. Closing to the tray only hides the window and does not mean exiting. Invalid URLs are only retained in the editing input, and the original valid addresses are still retained. Exiting is not guaranteed to be prevented; please correct it before closing. Forced end of the process, forced system shutdown or power outage does not guarantee that unfinished input will be saved.
 
-试听进行中时，受保护的角色和资源编辑操作会暂时禁用，试听结束后恢复。
+While the audition is in progress, protected character and resource editing operations will be temporarily disabled and will be restored after the audition ends.
 
-## 角色目录文件、导入和备份
+## Role directory files, imports and backups
 
-“高级 → 角色目录文件”决定当前使用的角色和声线清单，默认是程序目录下的 `User/QuestVoice/routing.json`。这里的“目录”指 JSON 清单，不是游戏目录或模型文件夹。
+"Advanced → Character Directory File" determines the currently used character and voice list. The default is `User/QuestVoice/routing.json` in the program directory. The "directory" here refers to the JSON list, not the game directory or model folder.
 
-首次打开设置窗口时会按需准备示例；示例没有配音权重，不代表其中角色已具备专属声音。已有配置不会被示例覆盖。
+When you open the settings window for the first time, samples will be prepared on demand; the samples do not have dubbing weights, which does not mean that the characters in them have their own voices. Existing configuration will not be overwritten by the example.
 
-路径下方的操作：
+Actions below the path:
 
-| 操作 | 行为 |
+| Operation | Behavior |
 | --- | --- |
-| 重新加载 | 从当前文件读取清单；有未保存的修改时，先确认是否放弃 |
-| 校验 | 检查当前草稿结构、引擎和引用，不等于检查服务可达或实际完成合成 |
-| 导入… | 读取选定 JSON，确认提示后，将有效内容自动保存到当前文件，并保留备份 |
-| 导出… | 将通过校验的草稿写到另一个 JSON，不替代当前文件的自动保存 |
-| 新建空目录 | 当前目标文件不存在时，建立空的清单草稿；有效内容仍按自动保存机制处理 |
+| Reload | Read the list from the current file; if there are unsaved modifications, confirm whether to abandon |
+| Verification | Checking the current draft structure, engine and references does not mean checking that the service is reachable or the synthesis is actually completed |
+| Import... | Read the selected JSON, after confirming the prompt, automatically save the valid content to the current file and keep the backup |
+| Export... | Write the verified draft to another JSON, without replacing the automatic saving of the current file |
+| Create a new empty directory | When the current target file does not exist, create an empty draft list; the valid content is still processed according to the automatic saving mechanism |
 
-> 导入会安排写入当前角色目录文件，不是只预览。先检查当前路径，再确认导入；需要保留现有配置时先备份。导出时也不能把目标选成当前文件。
+> The import will arrange to write the current character directory file, not just preview. Check the current path first, and then confirm the import; back up the existing configuration first if you need to retain it. You cannot select the target as the current file when exporting.
 
-成功保存会对原文件保留 `.bak` 备份，例如 `routing.json.bak`。这是保存时的旧文件备份，不代替用户自己的长期备份。
+A successful save will retain a `.bak` backup of the original file, for example `routing.json.bak`. This is a backup of old files at the time of save and does not replace the user's own long-term backup.
 
-窗口底部出现“文件冲突”时，不要继续用旧草稿覆盖磁盘上的新配置。先导出能够通过校验的草稿，再重新加载并核对差异。准备切换角色目录文件路径时，也应先处理旧草稿；程序不会把旧输入自动写到新目标。
+When the "File Conflict" appears at the bottom of the window, do not continue to overwrite the new configuration on disk with the old draft. First export the draft that can pass the verification, then reload and check the differences. When preparing to switch the character directory file path, you should also process the old draft first; the program will not automatically write the old input to the new destination.
 
-旧版 v1 清单可以继续读取，编辑并成功保存或导出后按 v2 写入，单纯加载不会升级。旧 v1 清单在普通引擎下沿用固定声音；需要按角色分配声线时，先完成有效编辑并保存为 v2。
+The old version v1 list can continue to be read, edited and successfully saved or exported and written as v2. Simply loading will not upgrade. The old v1 list continues to use fixed sounds under the normal engine; when you need to assign voices by role, complete effective editing first and save it as v2.
 
-## 停止与异常恢复
+## Stop and exception recovery
 
-关闭卡片开关即可停止配音。已经发给 GPT-SoVITS 的请求可能仍需排空，期间卡片显示“停止中”；取消本地播放不等于远端推理已经结束。应用退出时会直接中止这些请求。
+Turn off the card switch to stop dubbing. Requests that have been sent to GPT-SoVITS may still need to be drained, during which the card displays "Stop"; canceling local playback does not mean that remote inference has ended. These requests are aborted directly when the application exits.
 
-如果连接中断后出现“后端状态未知”，按以下顺序恢复：
+If "Backend status unknown" appears after the connection is interrupted, restore in the following order:
 
-1. 关闭卡片开关，等待停止完成。
-2. 手动恢复或重启 GPT-SoVITS 服务，确认它已经可用。
-3. 点击卡片状态行的“确认后端已重启”。
-4. 打开卡片开关，自动配音重新开始。
+1. Turn off the card switch and wait for the stop to complete.
+2. Manually restore or restart the GPT-SoVITS service to confirm that it is available.
+3. Click "Confirm backend has been restarted" in the card status line.
+4. Turn on the card switch and the automatic dubbing will start again.
 
-“确认后端已重启”只在后端状态未知时显示，运行中不可点击。程序不会替你关闭或重启外部 GPT 服务；退出 BetterGI 也只关闭本地工作。
+"Confirm backend has been restarted" is only displayed when the backend status is unknown and cannot be clicked while it is running. The program will not close or restart the external GPT service for you; exiting BetterGI will only close the local work.
 
-## 常见问题
+## FAQ
 
-| 现象 | 建议检查 |
+| Phenomenon | Recommended inspection |
 | --- | --- |
-| 实时触发页没有“自动配音”卡片 | 确认当前版本确实包含该功能，不要把其他分支的界面说明套到当前安装包 |
-| 开关已打开，卡片显示“等待启动截图器” | 在启动页绑定原神并启动截图 |
-| 卡片显示“独立任务运行中，已暂停” | 一条龙、JS 脚本等任务运行时会暂停配音，任务结束后自动恢复 |
-| 试听正常，进游戏后没有识别 | 试听不依赖 OCR 和游戏截图；检查截图器是否已启动、游戏是否在前台、对白是否显示足够久，以及是否处于暂停热键、战斗或传送中 |
-| 提示全局 OCR 初始化或识别失败 | 检查“OCR 配置”“硬件加速”设置和日志；可以先打开“OCR 使用 CPU”排除显卡或驱动问题。其他使用 OCR 的功能通常也会同时出错 |
-| 能检测到对话界面，但姓名或台词经常识别不出 | 检查“PaddleOCR模型”是否与游戏语言一致；简体中文可以试试 `V6` |
-| 识别偏慢、跟不上对白 | 关闭“OCR 使用 CPU”改用显卡，或适当调大采样间隔 |
-| GPT 声线能试听，正式配音却提示默认资源为空 | 检查是否打开了“启用角色声线”，以及默认 NPC 是否明确选择了已建立的 GPT 声线 |
-| 改了引擎却仍用原来的声音 | 检查默认引擎的 ★ 是否已改到新引擎；已分配给角色的声线按各自的引擎播放 |
-| 角色没有使用专属声线 | 检查“启用角色声线”、识别到的姓名、正式名称 / 别名 / 识别纠错、声线分配、“找不到角色声线时”的设置，以及修改是否已保存 |
-| 无姓名画面没有使用旁白声线 | 当前实时管线尚未接通自动旁白路由；先查看默认 NPC 回退和实际路由结果 |
-| 窗口底部一直显示“等待输入有效配置” | 检查所有未完成的声线、名称、声音 ID、引用及新填写的本机路径，不要把停顿 750 ms 当作必然保存成功 |
-| 提示文件冲突或路径已改变 | 导出有效草稿，重新加载对应文件并核对；不要直接覆盖他人的修改 |
-| URL 输入没有保存 | 使用完整 HTTP/HTTPS 地址，保留服务要求的子路径，不要在 URL 中加入账号、密码、查询令牌或片段 |
-| 在线引擎出现 TLS、超时、认证或限流错误 | 检查网络、服务地址及凭据；连接检测不等于合成成功。不要通过关闭证书校验来处理，可先换用本机系统语音排除网络因素 |
-| 画面已换句，仍能听到上一句 | 新句在音频准备好后才接替，旧句可能继续播放；需要立即中止时关闭开关 |
-| 设置窗口中部分控件无法编辑 | 试听进行中时会暂时禁用，等试听结束或点击“停止试听” |
+| There is no "Automatic Dubbing" card on the real-time trigger page | Confirm that the current version indeed contains this function, and do not apply the interface instructions of other branches to the current installation package |
+| The switch is turned on, and the card shows "Waiting to start the screenshot maker" | Bind Genshin Impact on the startup page and start taking screenshots |
+| The card displays "Independent tasks are running and have been paused" | Dubbing will be paused when tasks such as One-stop and JS scripts are running and will be automatically resumed after the task is completed |
+| The audition is normal, but it is not recognized after entering the game | The audition does not rely on OCR and game screenshots; check whether the screenshot is started, whether the game is in the foreground, whether the dialogue is displayed for long enough, and whether it is in the pause hotkey, battle or teleportation |
+| Prompt that global OCR initialization or recognition failed | Check the "OCR Configuration" "Hardware Acceleration" settings and logs; you can first turn on "OCR Use CPU" to eliminate graphics card or driver problems. Other functions that use OCR often also fail at the same time |
+| The dialogue interface can be detected, but the name or lines are often not recognized | Check whether the "PaddleOCR model" is consistent with the game language; you can try Simplified Chinese `V6` |
+| Recognition is slow and cannot keep up with the dialogue | Turn off "OCR uses CPU" and use the graphics card instead, or increase the sampling interval appropriately |
+| The GPT voice can be auditioned, but the official dubbing prompts that the default resource is empty | Check whether "Enable character voice" is turned on, and whether the default NPC explicitly selects the established GPT voice |
+| Changing the engine but still using the original sound | Check whether the ★ of the default engine has been changed to the new engine; the voices assigned to the characters are played according to their respective engines |
+| The character does not use an exclusive voice | Check the settings of "Enable character voice", recognized name, official name/alias/recognition correction, voice assignment, "When character voice not found", and whether the modification has been saved |
+| The unnamed screen does not use the narration voice line | The current real-time pipeline has not yet connected to the automatic narration routing; check the default NPC fallback and actual routing results first |
+| The bottom of the window always displays "Waiting for valid configuration input" | Check all unfinished voices, names, voice IDs, references and newly filled local paths. Do not take a pause of 750 ms as a necessary save success |
+| Prompt file conflicts or path changes | Export a valid draft, reload the corresponding file and check; do not directly overwrite other people's modifications |
+| The URL input was not saved | Use the full HTTP/HTTPS address, keep the sub-path required by the service, and do not include account numbers, passwords, query tokens or fragments in the URL |
+| TLS, timeout, authentication or throttling errors occurred in the online engine | Check the network, service address and credentials; connection detection does not mean synthesis success. Do not deal with it by turning off certificate verification. You can first switch to the local system voice to eliminate network factors |
+| The screen has changed sentences, but the previous sentence can still be heard | The new sentences will take over after the audio is ready, and the old sentences may continue to play; turn off the switch when you need to stop immediately |
+| Some controls in the settings window cannot be edited | They will be temporarily disabled when the audition is in progress, wait until the audition ends or click "Stop Audition" |
 
-## 配置文件
+## Configuration file
 
-以下路径均相对于 BetterGI 程序目录；修改过角色目录文件路径时，以实际设置为准。
+The following paths are relative to the BetterGI program directory; when the character directory file path is modified, the actual settings shall prevail.
 
-| 路径 | 内容 |
+| path | content |
 | --- | --- |
-| `User/config.json` | 开关、默认引擎、采样间隔、连接、超时及各引擎参数；可能包含本机路径、API Key 等私密信息 |
-| `User/QuestVoice/routing.json` | 角色、昵称、默认规则和声线；可能引用本机或服务器上的权重与参考音频 |
-| `User/QuestVoice/routing.json.bak` | 角色目录的旧内容备份，同样需要按私人配置处理 |
-| `User/QuestVoice/auto-scene.json` | 按需部署的对白场景资源，不熟悉格式时不要随意改动 |
-| `User/QuestVoice/cache/` | 每轮配音的临时音频，正常停止后清理；异常退出可能留下文件 |
-| `log/` | BetterGI 主日志，可能包含对白、识别结果、资源路径和错误信息 |
+| `User/config.json` | Switch, default engine, sampling interval, connection, timeout and each engine parameters; may include private information such as local path, API Key and so on |
+| `User/QuestVoice/routing.json` | Characters, nicknames, default rules and voices; may reference local or server weights and reference audio |
+| `User/QuestVoice/routing.json.bak` | The backup of the old content of the role directory also needs to be processed according to private configuration |
+| `User/QuestVoice/auto-scene.json` | Dialogue scene resources deployed on demand, please do not change them at will if you are not familiar with the format |
+| `User/QuestVoice/cache/` | Temporary audio for each round of dubbing, cleaned up after normal stop; abnormal exit may leave files behind |
+| `log/` | BetterGI main log, which may include dialogue, recognition results, resource paths and error messages |
 
-Key 在界面中遮罩显示，不代表配置文件已经加密。不要直接上传整个 `User` 目录、备份、参考录音或日志；反馈问题前先脱敏。使用在线引擎时，待合成文本会发送到相应服务；使用他人提供的模型、角色声音或服务时，应遵守相应使用条件。
+The Key is displayed as a mask in the interface, which does not mean that the configuration file has been encrypted. Do not directly upload the entire `User` directory, backups, reference recordings or logs; desensitize them before reporting issues. When using an online engine, the text to be synthesized will be sent to the corresponding service; when using models, character voices, or services provided by others, the corresponding conditions of use should be followed.
 
-## 反馈问题
+## Feedback question
 
-反馈时建议提供：BetterGI 版本、游戏版本、分辨率、窗口模式、DPI、截图方式、PaddleOCR模型、硬件加速设置及是否开启“OCR 使用 CPU”、使用的引擎及本地/远程模式、是否启用角色声线或流式，以及触发问题的具体步骤。
+When giving feedback, it is recommended to provide: BetterGI version, game version, resolution, window mode, DPI, screenshot method, PaddleOCR model, hardware acceleration settings and whether "OCR uses CPU" is turned on, the engine used and local/remote mode, whether character voice or streaming is enabled, and the specific steps to trigger the problem.
 
-附上卡片中的相关状态和脱敏日志，并说明问题发生在试听、配置保存、对白识别、角色匹配、合成还是播放阶段。
+Attach the relevant status and desensitization logs in the card, and indicate whether the problem occurs in the audition, configuration saving, dialogue recognition, role matching, synthesis or playback stages.
 
-实现入口位于 `GameTask/QuestVoice`、`Service/QuestVoiceService*.cs`、`View/Pages/QuestVoiceCard.xaml` 和 `View/Windows/QuestVoiceSettingsWindow.xaml`。
+The implementation entrances are located at `GameTask/QuestVoice`, `Service/QuestVoiceService*.cs`, `View/Pages/QuestVoiceCard.xaml` and `View/Windows/QuestVoiceSettingsWindow.xaml`.

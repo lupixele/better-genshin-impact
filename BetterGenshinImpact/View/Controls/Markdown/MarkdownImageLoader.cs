@@ -30,10 +30,10 @@ public sealed class MarkdownImageLoader : IMarkdownImageLoader
     private const long MaxPixelCount = 40_000_000;
 
     /// <summary>
-    /// 远程图片服务：网络图片经文件缓存下载，跟随网络与代理设置
+    /// Remote image service: Internet images are downloaded via file cache, following network and proxy settings
     /// </summary>
     private static IRemoteImageService RemoteImages => App.GetService<IRemoteImageService>()
-                                                       ?? throw new InvalidOperationException("远程图片服务尚未初始化。");
+                                                       ?? throw new InvalidOperationException("The remote picture service has not been initialized.");
     private readonly ConcurrentDictionary<string, WeakReference<MarkdownImageResult>> _cache = new(StringComparer.OrdinalIgnoreCase);
 
     public static MarkdownImageLoader Default { get; } = new();
@@ -89,12 +89,12 @@ public sealed class MarkdownImageLoader : IMarkdownImageLoader
             var fileInfo = new FileInfo(source.LocalPath);
             if (!fileInfo.Exists)
             {
-                throw new FileNotFoundException("Markdown 图片不存在。", source.LocalPath);
+                throw new FileNotFoundException("Markdown image does not exist.", source.LocalPath);
             }
 
             if (fileInfo.Length > MaxDownloadBytes)
             {
-                throw new InvalidDataException($"图片大小超过 {MaxDownloadBytes / 1024 / 1024} MB 限制。");
+                throw new InvalidDataException($"Image size exceeds{MaxDownloadBytes / 1024 / 1024}MB limit.");
             }
 
             bytes = await File.ReadAllBytesAsync(fileInfo.FullName, cancellationToken);
@@ -102,19 +102,19 @@ public sealed class MarkdownImageLoader : IMarkdownImageLoader
         else if (source.Scheme.Equals("pack", StringComparison.OrdinalIgnoreCase))
         {
             var resourceInfo = Application.GetResourceStream(source)
-                               ?? throw new FileNotFoundException("找不到 Markdown pack 资源。", source.ToString());
+                               ?? throw new FileNotFoundException("Markdown pack resource not found.", source.ToString());
             await using var resourceStream = resourceInfo.Stream;
             bytes = await ReadLimitedAsync(resourceStream, cancellationToken);
         }
         else if (source.Scheme is "http" or "https")
         {
-            // 经文件缓存下载（7 天），大小上限与本地图片相同；下载失败抛出原始异常，用于显示具体原因
+            // Downloaded via file cache (7 days), the maximum size is the same as the local image; if the download fails, the original exception is thrown to show the specific reason
             bytes = await RemoteImages.GetBytesAsync(CachePartitions.MarkdownImages, source.AbsoluteUri, cancellationToken)
-                    ?? throw new InvalidDataException("下载的图片内容为空。");
+                    ?? throw new InvalidDataException("The downloaded image content is empty.");
         }
         else
         {
-            throw new NotSupportedException($"不支持的图片协议：{source.Scheme}");
+            throw new NotSupportedException($"Unsupported image protocol: {source.Scheme}");
         }
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -133,7 +133,7 @@ public sealed class MarkdownImageLoader : IMarkdownImageLoader
         {
             if (output.Length + read > MaxDownloadBytes)
             {
-                throw new InvalidDataException($"图片大小超过 {MaxDownloadBytes / 1024 / 1024} MB 限制。");
+                throw new InvalidDataException($"Image size exceeds{MaxDownloadBytes / 1024 / 1024}MB limit.");
             }
 
             await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
@@ -147,7 +147,7 @@ public sealed class MarkdownImageLoader : IMarkdownImageLoader
         var commaIndex = dataUri.IndexOf(',');
         if (commaIndex < 0)
         {
-            throw new InvalidDataException("无效的图片 data URI。");
+            throw new InvalidDataException("Invalid image data URI.");
         }
 
         var metadata = dataUri[..commaIndex];
@@ -158,7 +158,7 @@ public sealed class MarkdownImageLoader : IMarkdownImageLoader
 
         if (bytes.Length > MaxDownloadBytes)
         {
-            throw new InvalidDataException($"图片大小超过 {MaxDownloadBytes / 1024 / 1024} MB 限制。");
+            throw new InvalidDataException($"Image size exceeds{MaxDownloadBytes / 1024 / 1024}MB limit.");
         }
 
         return bytes;
@@ -201,7 +201,7 @@ public sealed class MarkdownImageLoader : IMarkdownImageLoader
             }
             catch (Exception imageSharpException)
             {
-                throw new InvalidDataException("无法解码 Markdown 图片。", imageSharpException);
+                throw new InvalidDataException("Unable to decode Markdown image.", imageSharpException);
             }
         }
     }
@@ -210,7 +210,7 @@ public sealed class MarkdownImageLoader : IMarkdownImageLoader
     {
         if (width <= 0 || height <= 0 || (long)width * height > MaxPixelCount)
         {
-            throw new InvalidDataException("图片像素尺寸无效或超过安全限制。");
+            throw new InvalidDataException("Image pixel dimensions are invalid or exceed safe limits.");
         }
     }
 
@@ -262,7 +262,7 @@ internal sealed class MarkdownImagePresenter : Grid
         Cursor = owner.ImageCommand is null ? Cursors.Arrow : Cursors.Hand;
         ToolTip = request.Title ?? GetSourceDisplayText();
         AutomationProperties.SetName(this, string.IsNullOrWhiteSpace(request.AlternativeText)
-            ? "Markdown 图片"
+            ? "Markdown images"
             : request.AlternativeText);
 
         _placeholder = new Border
@@ -291,7 +291,7 @@ internal sealed class MarkdownImagePresenter : Grid
             Height = request.IsInline ? 4 : 5,
             Margin = request.IsInline ? new Thickness(0, 0, 8, 0) : new Thickness(0, 0, 0, 10)
         };
-        AutomationProperties.SetName(_progressBar, "图片加载进度");
+        AutomationProperties.SetName(_progressBar, "Image loading progress");
         contentPanel.Children.Add(_progressBar);
 
         _statusText = new TextBlock
@@ -321,14 +321,14 @@ internal sealed class MarkdownImagePresenter : Grid
 
         _retryButton = new Button
         {
-            Content = "重新加载",
+            Content = "reload",
             MinWidth = 88,
             Padding = new Thickness(12, 4, 12, 4),
             Margin = request.IsInline ? new Thickness(8, 0, 0, 0) : new Thickness(0, 12, 0, 0),
             HorizontalAlignment = HorizontalAlignment.Center,
             Visibility = Visibility.Collapsed
         };
-        AutomationProperties.SetName(_retryButton, "重新加载图片");
+        AutomationProperties.SetName(_retryButton, "Reload image");
         _retryButton.Click += OnRetryButtonClick;
         contentPanel.Children.Add(_retryButton);
 
@@ -379,7 +379,7 @@ internal sealed class MarkdownImagePresenter : Grid
         }
         catch (OperationCanceledException ex)
         {
-            ShowFailureState("连接超时（15 秒），请检查网络后重试。", ex);
+            ShowFailureState("Connection timed out (15 seconds), please check the network and try again.", ex);
         }
         catch (Exception ex)
         {
@@ -429,11 +429,11 @@ internal sealed class MarkdownImagePresenter : Grid
         _retryButton.Visibility = Visibility.Collapsed;
         _sourceText.Visibility = _request.IsInline ? Visibility.Collapsed : Visibility.Visible;
         _statusText.Text = string.IsNullOrWhiteSpace(_request.AlternativeText) || _request.IsInline
-            ? "正在加载图片…"
-            : $"正在加载图片：{_request.AlternativeText}";
+            ? "Loading images…"
+            : $"Loading pictures: {_request.AlternativeText}";
         _statusText.SetResourceReference(TextBlock.ForegroundProperty, "MarkdownSecondaryForegroundBrush");
         SetContent(_placeholder);
-        AutomationProperties.SetHelpText(this, "图片正在加载");
+        AutomationProperties.SetHelpText(this, "Pictures are loading");
     }
 
     private void ShowFailureState(string friendlyMessage, Exception exception)
@@ -443,14 +443,14 @@ internal sealed class MarkdownImagePresenter : Grid
         _retryButton.Visibility = Visibility.Visible;
         _sourceText.Visibility = _request.IsInline ? Visibility.Collapsed : Visibility.Visible;
         _statusText.Text = string.IsNullOrWhiteSpace(_request.AlternativeText) || _request.IsInline
-            ? $"图片加载失败：{friendlyMessage}"
-            : $"{_request.AlternativeText}\n图片加载失败：{friendlyMessage}";
+            ? $"Image loading failed: {friendlyMessage}"
+            : $"{_request.AlternativeText}\n Image loading failed: {friendlyMessage}";
         _statusText.SetResourceReference(TextBlock.ForegroundProperty, "MarkdownErrorBrush");
         SetContent(_placeholder);
-        AutomationProperties.SetHelpText(this, $"图片加载失败：{friendlyMessage}");
+        AutomationProperties.SetHelpText(this, $"Image loading failed: {friendlyMessage}");
         _owner.ReportResourceDiagnostic(new MarkdownDiagnostic(
             MarkdownDiagnosticSeverity.Warning,
-            $"图片加载失败：{friendlyMessage}（{exception.Message}）",
+            $"Image loading failed: {friendlyMessage} ({exception.Message})",
             Source: _request.RawSource));
     }
 
@@ -468,7 +468,7 @@ internal sealed class MarkdownImagePresenter : Grid
     private string GetSourceDisplayText()
     {
         return _request.Source.Scheme.Equals("data", StringComparison.OrdinalIgnoreCase)
-            ? "内嵌 data URI 图片"
+            ? "Embedded data URI image"
             : _request.RawSource;
     }
 
@@ -477,15 +477,15 @@ internal sealed class MarkdownImagePresenter : Grid
         return exception switch
         {
             HttpRequestException { StatusCode: { } statusCode } =>
-                $"服务器返回 HTTP {(int)statusCode}（{statusCode}）。",
-            HttpRequestException => "网络连接失败，请检查网络、代理或图片地址后重试。",
-            FileNotFoundException => "本地图片文件不存在。",
-            UnauthorizedAccessException => "没有权限读取本地图片。",
+                $"The server returned HTTP {(int)statusCode} ({statusCode}).",
+            HttpRequestException => "The network connection failed, please check the network, proxy or image address and try again.",
+            FileNotFoundException => "The local image file does not exist.",
+            UnauthorizedAccessException => "No permission to read local images.",
             InvalidDataException invalidDataException => invalidDataException.Message,
             NotSupportedException notSupportedException => notSupportedException.Message,
-            UriFormatException => "图片地址格式无效。",
+            UriFormatException => "The image address format is invalid.",
             _ => string.IsNullOrWhiteSpace(exception.Message)
-                ? "发生未知错误，请重试。"
+                ? "An unknown error occurred, please try again."
                 : exception.Message
         };
     }

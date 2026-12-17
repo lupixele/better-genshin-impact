@@ -1,4 +1,4 @@
-﻿// using BetterGenshinImpact.Core.Recognition;
+// using BetterGenshinImpact.Core.Recognition;
 // using BetterGenshinImpact.Core.Recognition.OCR;
 // using BetterGenshinImpact.Core.Recognition.OpenCv;
 // using BetterGenshinImpact.Helpers;
@@ -17,18 +17,18 @@
 // namespace BetterGenshinImpact.GameTask.Model;
 //
 // /// <summary>
-// /// 屏幕上的某块矩形区域或者点，方便用于识别以及坐标系转换
-// /// 一般层级如下：
-// /// 桌面 -> 窗口捕获区域 -> 窗口内的矩形区域 -> 矩形区域内识别到的图像区域
+// /// A certain rectangular area or point on the screen, convenient for identification and coordinate system conversion
+// /// The general level is as follows:
+// /// Desktop -> Window capture area -> Rectangular area within the window -> Image area recognized within the rectangular area
 // /// </summary>
 // [Serializable]
 // public class RectArea : IDisposable
 // {
 //     /// <summary>
-//     /// 当前所属的坐标系层级
-//     /// 桌面 = 0
-//     /// 游戏窗口 = 1
-//     /// 顶层一定是桌面
+//     /// The current coordinate system level it belongs to
+//     /// desktop = 0
+//     /// game window = 1
+//     /// The top level must be the desktop
 //     /// Desktop -> GameCaptureArea -> Part -> ?
 //     /// </summary>
 //     public int CoordinateLevelNum { get; set; } = 0;
@@ -55,7 +55,7 @@
 //
 //             if (_srcMat == null)
 //             {
-//                 throw new Exception("SrcBitmap和SrcMat不能同时为空");
+//                 throw new Exception("SrcBitmap and SrcMat cannot be empty at the same time");
 //             }
 //
 //             _srcBitmap = _srcMat.ToBitmap();
@@ -74,7 +74,7 @@
 //
 //             if (_srcBitmap == null)
 //             {
-//                 throw new Exception("SrcBitmap和SrcMat不能同时为空");
+//                 throw new Exception("SrcBitmap and SrcMat cannot be empty at the same time");
 //             }
 //
 //             _srcMat = _srcBitmap.ToMat();
@@ -93,7 +93,7 @@
 //     }
 //
 //     /// <summary>
-//     /// 存放OCR识别的结果文本
+//     /// Store the result text of OCR recognition
 //     /// </summary>
 //     public string Text { get; set; } = string.Empty;
 //
@@ -152,7 +152,7 @@
 //         {
 //             if (father == null)
 //             {
-//                 throw new Exception("找不到对应的坐标系");
+//                 throw new Exception("The corresponding coordinate system cannot be found");
 //             }
 //
 //             if (father.CoordinateLevelNum == coordinateLevelNum)
@@ -195,7 +195,7 @@
 //     }
 //
 //     /// <summary>
-//     /// 语义化包装
+//     /// Semantic packaging
 //     /// </summary>
 //     /// <returns></returns>
 //     public bool IsExist()
@@ -209,23 +209,23 @@
 //     }
 //
 //     /// <summary>
-//     /// 在本区域内查找最优识别对象
+//     /// Find the optimal recognition object in this area
 //     /// </summary>
 //     /// <param name="ro"></param>
-//     /// <param name="successAction">成功找到后做什么</param>
-//     /// <param name="failAction">失败后做什么</param>
-//     /// <returns>返回最优的一个识别结果RectArea</returns>
+//     /// <param name="successAction">What to do after successfully finding </param>
+//     /// <param name="failAction">What to do after failure</param>
+//     /// <returns>Returns the optimal recognition result RectArea</returns>
 //     /// <exception cref="Exception"></exception>
 //     public RectArea Find(RecognitionObject ro, Action<RectArea>? successAction = null, Action? failAction = null)
 //     {
 //         if (!HasImage())
 //         {
-//             throw new Exception("当前对象内没有图像内容，无法完成 Find 操作");
+//             throw new Exception("There is no image content in the current object and the Find operation cannot be completed");
 //         }
 //
 //         if (ro == null)
 //         {
-//             throw new Exception("识别对象不能为null");
+//             throw new Exception("The identification object cannot be null");
 //         }
 //
 //         if (RecognitionTypes.TemplateMatch.Equals(ro.RecognitionType))
@@ -246,16 +246,16 @@
 //
 //             if (template == null)
 //             {
-//                 throw new Exception($"[TemplateMatch]识别对象{ro.Name}的模板图片不能为null");
+//                 throw new Exception($"[TemplateMatch] The template image identifying object {ro.Name} cannot be null");
 //             }
 //
 //             if (ro.RegionOfInterest != Rect.Empty)
 //             {
-//                 // TODO roi 是可以加缓存的
+//                 // TODO roi can be cached
 //                 // if (!(0 <= ro.RegionOfInterest.X && 0 <= ro.RegionOfInterest.Width && ro.RegionOfInterest.X + ro.RegionOfInterest.Width <= roi.Cols
 //                 //       && 0 <= ro.RegionOfInterest.Y && 0 <= ro.RegionOfInterest.Height && ro.RegionOfInterest.Y + ro.RegionOfInterest.Height <= roi.Rows))
 //                 // {
-//                 //     Logger.LogError("输入图像{W1}x{H1},模板ROI位置{X2}x{Y2},区域{H2}x{W2},边界溢出！", roi.Width, roi.Height, ro.RegionOfInterest.X, ro.RegionOfInterest.Y, ro.RegionOfInterest.Width, ro.RegionOfInterest.Height);
+//                 // Logger.LogError("Input image {W1}x{H1}, template ROI position {X2}x{Y2}, area {H2}x{W2}, boundary overflow!", roi.Width, roi.Height, ro.RegionOfInterest.X, ro.RegionOfInterest.Y, ro.RegionOfInterest.Width, ro.RegionOfInterest.Height);
 //                 // }
 //                 roi = new Mat(roi, ro.RegionOfInterest);
 //             }
@@ -289,7 +289,7 @@
 //         {
 //             if (ro.AllContainMatchText.Count == 0 && ro.OneContainMatchText.Count == 0 && ro.RegexMatchText.Count == 0)
 //             {
-//                 throw new Exception($"[OCR]识别对象{ro.Name}的匹配文本不能全为空");
+//                 throw new Exception($"[OCR]The matching text of the recognition object {ro.Name} cannot be all empty");
 //             }
 //
 //             var roi = SrcGreyMat;
@@ -300,7 +300,7 @@
 //
 //             var result = OcrFactory.Paddle.OcrResult(roi);
 //             var text = StringUtils.RemoveAllSpace(result.Text);
-//             // 替换可能出错的文本
+//             //Replace possibly erroneous text
 //             foreach (var entry in ro.ReplaceDictionary)
 //             {
 //                 foreach (var replaceStr in entry.Value)
@@ -311,7 +311,7 @@
 //
 //             int successContainCount = 0, successRegexCount = 0;
 //             bool successOneContain = false;
-//             // 包含匹配 全部包含才成功
+//             //Include matching. Success is achieved only if all are included.
 //             foreach (var s in ro.AllContainMatchText)
 //             {
 //                 if (text.Contains(s))
@@ -320,7 +320,7 @@
 //                 }
 //             }
 //
-//             // 包含匹配 包含一个就成功
+//             // Contains a match. If it contains one, it will be successful.
 //             foreach (var s in ro.OneContainMatchText)
 //             {
 //                 if (text.Contains(s))
@@ -330,7 +330,7 @@
 //                 }
 //             }
 //
-//             // 正则匹配
+//             // Regular matching
 //             foreach (var re in ro.RegexMatchText)
 //             {
 //                 if (Regex.IsMatch(text, re))
@@ -365,32 +365,32 @@
 //         }
 //         else
 //         {
-//             throw new Exception($"RectArea不支持的识别类型{ro.RecognitionType}");
+//             throw new Exception($"Identification type not supported by RectArea{ro.RecognitionType}");
 //         }
 //     }
 //
 //     /// <summary>
-//     /// 在本区域内查找识别对象
-//     /// 返回所有找到的结果
-//     /// 仅支持:
+//     /// Find the identification object in this area
+//     /// Return all found results
+//     /// Only supports:
 //     /// RecognitionTypes.TemplateMatch
 //     /// RecognitionTypes.Ocr
 //     /// </summary>
 //     /// <param name="ro"></param>
-//     /// <param name="successAction">成功找到后做什么</param>
-//     /// <param name="failAction">失败后做什么</param>
-//     /// <returns>无内嵌图片的 RectArea List</returns>
+//     /// <param name="successAction">What to do after successfully finding </param>
+//     /// <param name="failAction">What to do after failure</param>
+//     /// <returns>RectArea List</returns> without embedded images
 //     /// <exception cref="Exception"></exception>
 //     public List<RectArea> FindMulti(RecognitionObject ro, Action<List<RectArea>>? successAction = null, Action? failAction = null)
 //     {
 //         if (!HasImage())
 //         {
-//             throw new Exception("当前对象内没有图像内容，无法完成 Find 操作");
+//             throw new Exception("There is no image content in the current object and the Find operation cannot be completed");
 //         }
 //
 //         if (ro == null)
 //         {
-//             throw new Exception("识别对象不能为null");
+//             throw new Exception("The identification object cannot be null");
 //         }
 //
 //         if (RecognitionTypes.TemplateMatch.Equals(ro.RecognitionType))
@@ -411,12 +411,12 @@
 //
 //             if (template == null)
 //             {
-//                 throw new Exception($"[TemplateMatch]识别对象{ro.Name}的模板图片不能为null");
+//                 throw new Exception($"[TemplateMatch] The template image identifying object {ro.Name} cannot be null");
 //             }
 //
 //             if (ro.RegionOfInterest != Rect.Empty)
 //             {
-//                 // TODO roi 是可以加缓存的
+//                 // TODO roi can be cached
 //                 roi = new Mat(roi, ro.RegionOfInterest);
 //             }
 //
@@ -485,12 +485,12 @@
 //         }
 //         else
 //         {
-//             throw new Exception($"RectArea多目标识别不支持的识别类型{ro.RecognitionType}");
+//             throw new Exception($"RectArea multi-target recognition does not support the recognition type{ro.RecognitionType}");
 //         }
 //     }
 //
 //     /// <summary>
-//     /// 找到识别对象并点击中心
+//     /// Find the recognition object and click the center
 //     /// </summary>
 //     /// <param name="ro"></param>
 //     /// <returns></returns>
@@ -506,11 +506,11 @@
 //     }
 //
 //     /// <summary>
-//     /// 当前对象点击中心
+//     ///Click the center of the current object
 //     /// </summary>
 //     public void ClickCenter()
 //     {
-//         // 把坐标系转换到桌面再点击
+//         //Convert the coordinate system to the desktop and click
 //         if (CoordinateLevelNum == 0)
 //         {
 //             ToRect().ClickCenter();
@@ -522,7 +522,7 @@
 //     }
 //
 //     /// <summary>
-//     /// 剪裁图片
+//     /// Crop image
 //     /// </summary>
 //     /// <param name="rect"></param>
 //     /// <returns></returns>
@@ -532,7 +532,7 @@
 //     }
 //
 //     /// <summary>
-//     /// 派生区域（无图片）
+//     /// Derived area (no image)
 //     /// </summary>
 //     /// <param name="rect"></param>
 //     /// <returns></returns>
@@ -542,8 +542,8 @@
 //     }
 //
 //     /// <summary>
-//     /// 派生2x2区域（无图片）
-//     /// 方便用于点击
+//     /// Derive 2x2 area (no image)
+//     /// Convenient for clicks
 //     /// </summary>
 //     /// <param name="x"></param>
 //     /// <param name="y"></param>
@@ -554,9 +554,9 @@
 //     }
 //
 //     /// <summary>
-//     /// OCR识别
+//     /// OCR recognition
 //     /// </summary>
-//     /// <returns>所有结果</returns>
+//     /// <returns>All results</returns>
 //     public PaddleOcrResult OcrResult()
 //     {
 //         return OcrFactory.Paddle.OcrResult(SrcGreyMat);

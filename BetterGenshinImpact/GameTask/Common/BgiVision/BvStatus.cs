@@ -29,9 +29,9 @@ public enum GameUiCategory
 public static partial class Bv
 {
     /// <summary>
-    /// 截取一帧并判断当前处于哪类游戏界面
+    /// Capture a frame and determine what type of game interface you are currently in
     /// </summary>
-    /// <param name="runtime">运行环境</param>
+    /// <param name="runtime">Operating environment</param>
     public static GameUiCategory WhichGameUi(GameRuntime runtime)
     {
         using var region = runtime.CaptureToRectArea();
@@ -75,7 +75,7 @@ public static partial class Bv
 
 
     /// <summary>
-    /// 是否在主界面
+    /// Is it in the main interface?
     /// </summary>
     /// <param name="captureRa"></param>
     /// <returns></returns>
@@ -86,9 +86,9 @@ public static partial class Bv
     }
 
     /// <summary>
-    /// 等待主界面加载完成
+    /// Wait for the main interface to load
     /// </summary>
-    /// <param name="runtime">运行环境</param>
+    /// <param name="runtime">Operating environment</param>
     /// <param name="ct"></param>
     /// <param name="retryTimes"></param>
     /// <returns></returns>
@@ -108,7 +108,7 @@ public static partial class Bv
     }
 
     /// <summary>
-    /// 是否在秘境中
+    /// Is it in a secret realm?
     /// </summary>
     /// <param name="captureRa"></param>
     /// <returns></returns>
@@ -127,7 +127,7 @@ public static partial class Bv
                    (b >= 240 && b <= 255);
         }
 
-        // 若全部为白色则视为不在秘境中
+        // If they are all white, they are considered not to be in the secret realm.
         var samplePoints = new[]
         {
             new Point(matchRegion.X + matchRegion.Width / 2, matchRegion.Y + matchRegion.Height / 2),
@@ -147,7 +147,7 @@ public static partial class Bv
     }
 
     /// <summary>
-    /// 在任意可以关闭的UI界面（识别关闭按钮）
+    /// In any UI interface that can be closed (identify the close button)
     /// </summary>
     /// <param name="captureRa"></param>
     /// <returns></returns>
@@ -158,17 +158,17 @@ public static partial class Bv
     }
 
     /// <summary>
-    /// 是否已进入游戏、处于可执行任务的界面：主界面、任意可关闭的界面或秘境中
+    /// Whether you have entered the game and are in an interface where you can perform tasks: the main interface, any closeable interface, or a secret realm
     /// </summary>
-    /// <param name="captureRa">当前截图区域</param>
-    /// <returns>处于上述任一界面时返回 true</returns>
+    /// <param name="captureRa">Current screenshot area</param>
+    /// <returns>Return true</returns> when in any of the above interfaces
     public static bool IsInGameReadyUi(ImageRegion captureRa)
     {
         return IsInMainUi(captureRa) || IsInAnyClosableUi(captureRa) || IsInDomain(captureRa);
     }
 
     /// <summary>
-    /// 是否在队伍选择界面
+    /// Whether in the team selection interface
     /// </summary>
     /// <param name="captureRa"></param>
     /// <returns></returns>
@@ -179,9 +179,9 @@ public static partial class Bv
     }
 
     /// <summary>
-    /// 等待队伍选择界面加载完成
+    /// Wait for the team selection interface to load.
     /// </summary>
-    /// <param name="runtime">运行环境</param>
+    /// <param name="runtime">Operating environment</param>
     /// <param name="ct"></param>
     /// <param name="retryTimes"></param>
     /// <returns></returns>
@@ -195,7 +195,7 @@ public static partial class Bv
     }
 
     /// <summary>
-    /// 是否在大地图界面
+    /// Is it in the big map interface?
     /// </summary>
     /// <param name="captureRa"></param>
     /// <returns></returns>
@@ -212,8 +212,8 @@ public static partial class Bv
     }
 
     /// <summary>
-    /// 大地图界面是否在地底
-    /// 鼠标悬浮在地下图标或者处于切换动画的时候可能会误识别
+    /// Is the big map interface underground?
+    /// The underground icon may be misrecognized when the mouse is hovering over it or when the switching animation is in progress.
     /// </summary>
     /// <param name="captureRa"></param>
     /// <returns></returns>
@@ -228,14 +228,14 @@ public static partial class Bv
         using var scaleRa = region.Find(RecognitionAssets.Get("QuickTeleport", "MapScaleButton", region));
         if (scaleRa.IsEmpty())
         {
-            throw new Exception("当前未处于大地图界面，不能使用GetBigMapScale方法");
+            throw new Exception("You are not currently in the big map interface and cannot use the GetBigMapScale method.");
         }
 
-        // 原先这里的起止区间和config里写死的值差1
+        // It turns out that the difference between the start and end range here and the hard-coded value in config is 1.
         var start = Config.TpConfig.ZoomStartY;
         var end = Config.TpConfig.ZoomEndY;
-        // 缩放比例取自截图帧本身（ZoomOutMax1080PRatio 与 AssetScale 相等）
-        var cur = (scaleRa.Y + scaleRa.Height / 2.0) * region.GetAssetScale(); // 转换到1080p坐标系,主要是小于1080p的情况
+        // The scaling is taken from the screenshot frame itself (ZoomOutMax1080PRatio is equal to AssetScale)
+        var cur = (scaleRa.Y + scaleRa.Height / 2.0) * region.GetAssetScale(); // Convert to 1080p coordinate system, mainly for situations smaller than 1080p
 
         return (end * 1.0 - cur) / (end - start);
     }
@@ -257,7 +257,7 @@ public static partial class Bv
     }
 
     /// <summary>
-    /// 是否出现复苏提示
+    /// Whether a recovery prompt appears
     /// </summary>
     /// <param name="region"></param>
     /// <returns></returns>
@@ -283,7 +283,7 @@ public static partial class Bv
     }
 
     /// <summary>
-    /// 是否出现全队死亡和复苏提示
+    /// Whether there will be prompts for death and resuscitation of the entire team
     /// </summary>
     /// <param name="region"></param>
     /// <returns></returns>
@@ -307,7 +307,7 @@ public static partial class Bv
     }
 
     /// <summary>
-    /// 当前角色是否低血量
+    /// Whether the current character has low health
     /// </summary>
     /// <param name="captureRa"></param>
     /// <returns></returns>
@@ -315,15 +315,15 @@ public static partial class Bv
     {
         var assetScale = captureRa.GetAssetScale();
 
-        // 获取 (808, 1010) 位置的像素颜色
+        // Get the color of the pixel at position (808, 1010)
         var pixelColor = captureRa.SrcMat.At<Vec3b>((int)(1010 * assetScale), (int)(808 * assetScale));
 
-        // 判断颜色是否是 (255, 90, 90)
+        // Determine whether the color is (255, 90, 90)
         return pixelColor is { Item2: 255, Item1: 90, Item0: 90 };
     }
 
     /// <summary>
-    /// 在空月祝福界面
+    /// In the empty moon blessing interface
     /// </summary>
     /// <param name="captureRa"></param>
     /// <returns></returns>
@@ -342,7 +342,7 @@ public static partial class Bv
     }
 
     /// <summary>
-    /// 是否在对话界面
+    /// Is it in the conversation interface?
     /// </summary>
     /// <param name="captureRa"></param>
     /// <returns></returns>
@@ -353,9 +353,9 @@ public static partial class Bv
     }
 
     /// <summary>
-    /// 等到对话界面加载完成
+    /// Wait until the conversation interface is loaded
     /// </summary>
-    /// <param name="runtime">运行环境</param>
+    /// <param name="runtime">Operating environment</param>
     /// <param name="ct"></param>
     /// <param name="retryTimes"></param>
     /// <returns></returns>
@@ -369,8 +369,8 @@ public static partial class Bv
     }
 
     /// <summary>
-    /// 是否存在提示框/确认框
-    /// 黑白款都能识别
+    /// Is there a prompt box/confirmation box?
+    /// Both black and white models can be recognized
     /// </summary>
     /// <param name="captureRa"></param>
     /// <returns></returns>
@@ -383,10 +383,10 @@ public static partial class Bv
     
         
     /// <summary>
-    /// 通过 OCR 识别当前角色的 UID
+    /// Identify the UID of the current role via OCR
     /// </summary>
-    /// <param name="runtime">运行环境</param>
-    /// <returns>UID 数字，如果识别失败则返回 0</returns>
+    /// <param name="runtime">Operating environment</param>
+    /// <returns>UID number, if recognition fails, return 0</returns>
     public static int Uid(GameRuntime runtime)
     {
         try
@@ -413,7 +413,7 @@ public static partial class Bv
         }
         catch (Exception e)
         {
-            TaskControl.Logger.LogError(e, "OCR 识别 UID 异常");
+            TaskControl.Logger.LogError(e, "OCR recognition UID exception");
             return 0;
         }
     }
@@ -421,7 +421,7 @@ public static partial class Bv
 
 public enum MotionStatus
 {
-    Normal, // 正常
-    Fly, // 飞行
-    Climb, // 攀爬
+    Normal, // normal
+    Fly, // flight
+    Climb, // climb
 }

@@ -8,7 +8,7 @@ using System.Windows.Markup;
 namespace BetterGenshinImpact.Service.I18n;
 
 /// <summary>
-/// 将中文原文作为 i18n Key 使用，例如：Text="{i18n:T 用户设置}"。
+/// Use the original Chinese text as i18n Key, for example: Text="{i18n:T 用户设置}".
 /// </summary>
 [MarkupExtensionReturnType(typeof(object))]
 public sealed class TExtension : MarkupExtension
@@ -27,7 +27,7 @@ public sealed class TExtension : MarkupExtension
     {
         if (IsInDesignMode(serviceProvider))
         {
-            // 设计器始终显示中文 Key，不依赖语言文件和用户当前选择。
+            // The designer always displays the Chinese Key, independent of the language file and the user's current selection.
             return Key;
         }
 

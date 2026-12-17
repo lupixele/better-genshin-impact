@@ -9,31 +9,31 @@ using BetterGenshinImpact.GameTask.SoloTask;
 namespace BetterGenshinImpact.GameTask.AutoFight;
 
 /// <summary>
-/// 自动战斗的统一入口：解析策略后按类型选择文本、JSON、连招或键鼠实现，并交给具体实现运行
+/// Unified entrance for automatic combat: After analyzing the strategy, select text, JSON, combo or keyboard and mouse implementation by type, and hand it over to the specific implementation for execution.
 /// </summary>
-[SoloTaskInfo(TaskId, "自动战斗", Group = "树脂与战斗", Order = 250)]
+[SoloTaskInfo(TaskId, "Auto Combat", Group = "Resin and Fighting", Order = 250)]
 public class AutoFightEntryTask : ISoloTask<AutoFightParam, NoData>
 {
     /// <summary>
-    /// 任务稳定标识
+    /// Task stability indicator
     /// </summary>
     public const string TaskId = "auto_fight";
 
     /// <summary>
-    /// 本次战斗所在的运行环境
+    /// The operating environment of this battle
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根
+    /// Configure root
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 创建自动战斗入口任务
+    /// Create automatic combat entry tasks
     /// </summary>
-    /// <param name="runtime">本次战斗所在的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The operating environment where this battle is located</param>
+    /// <param name="config">Configure root </param>
     public AutoFightEntryTask(GameRuntime runtime, AllConfig config)
     {
         _runtime = runtime;
@@ -41,27 +41,27 @@ public class AutoFightEntryTask : ISoloTask<AutoFightParam, NoData>
     }
 
     /// <summary>
-    /// 解析策略后选择对应的战斗实现并运行。策略不存在时返回 Failed(strategy_not_found)；
-    /// 具体实现的结果和异常（包括取消）原样向上传递
+    /// After analyzing the strategy, select the corresponding combat implementation and run it. Returns Failed(strategy_not_found) when the strategy does not exist;
+    /// The results and exceptions (including cancellation) of the specific implementation are passed upward unchanged.
     /// </summary>
-    /// <param name="param">本次战斗参数</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>具体战斗实现的结果</returns>
+    /// <param name="param">This battle parameter</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Results achieved in specific battles</returns>
     public async Task<SoloTaskResult<NoData>> RunAsync(AutoFightParam param, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        // 参数里可能保存策略名（任务计划）或路径（旧入口、JS），统一解析为路径并校验存在性
+        // The policy name (task plan) or path (old entry, JS) may be saved in the parameter, which is uniformly parsed into a path and verified for existence.
         var strategy = CombatStrategyResolver.Parse(param.CombatStrategyPath);
         if (!strategy.Exists)
         {
             return SoloTaskResult.Failed(SoloTaskReasons.StrategyNotFound,
-                $"战斗策略不存在：{param.CombatStrategyPath}");
+                $"Battle strategy does not exist: {param.CombatStrategyPath}");
         }
 
-        // 具体实现按 CombatStrategyPath 读取策略，这里写回解析后的路径
+        // The specific implementation reads the strategy according to CombatStrategyPath, and writes back the parsed path here.
         param.CombatStrategyPath = strategy.Path;
 
-        // 按策略类型（自动选择 / 文本 / JSON / 连招 / 键鼠录制）选择工厂，创建实现并运行
+        // Select the factory by strategy type (automatic selection / text / JSON / combo / keyboard and mouse recording), create the implementation and run it
         var factory = CombatTaskFactoryProvider.GetFactory(strategy.Kind);
         return await factory.CreateTask(_runtime, _config).RunAsync(param, ct);
     }

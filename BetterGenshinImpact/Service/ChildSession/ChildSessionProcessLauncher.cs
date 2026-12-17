@@ -22,7 +22,7 @@ internal static class ChildSessionProcessLauncher
     internal static Task LaunchBetterGiAsync(
         uint childSessionId)
     {
-        // 分身实例共用同一个 config.json，启动前先写入防抖窗口内尚未落盘的配置改动
+        // The clone instances share the same config.json. Before starting, the configuration changes that have not yet been placed in the anti-shake window are written.
         App.GetService<IConfigService>()?.Flush();
 
         var startInfo = CreateBetterGiStartInfo();
@@ -60,10 +60,10 @@ internal static class ChildSessionProcessLauncher
     private static ProcessLaunchInfo CreateBetterGiStartInfo()
     {
         var currentProcessPath = Environment.ProcessPath
-            ?? throw new InvalidOperationException("无法取得 BetterGI 程序路径。");
+            ?? throw new InvalidOperationException("Unable to get BetterGI program path.");
         var fullProcessPath = Path.GetFullPath(currentProcessPath);
 
-        // 通过 dotnet BetterGI.dll 启动时，计划任务也需要使用 dotnet 作为入口。
+        // When started through dotnet BetterGI.dll, scheduled tasks also need to use dotnet as the entry point.
         if (string.Equals(
                 Path.GetFileNameWithoutExtension(fullProcessPath),
                 "dotnet",
@@ -72,7 +72,7 @@ internal static class ChildSessionProcessLauncher
             var entryAssemblyPath = Assembly.GetEntryAssembly()?.Location;
             if (string.IsNullOrWhiteSpace(entryAssemblyPath))
             {
-                throw new InvalidOperationException("无法取得 BetterGI 入口程序集路径。");
+                throw new InvalidOperationException("Unable to obtain BetterGI entry assembly path.");
             }
 
             return new ProcessLaunchInfo(
@@ -98,13 +98,13 @@ internal static class ChildSessionProcessLauncher
         if (actualChildSessionId != childSessionId)
         {
             throw new InvalidOperationException(
-                $"目标 Child Session 已发生变化。请求会话为 {childSessionId}，当前会话为 "
-                + (actualChildSessionId?.ToString(CultureInfo.InvariantCulture) ?? "无")
+                $"The target Child Session has changed. The request session is {childSessionId} and the current session is"
+                + (actualChildSessionId?.ToString(CultureInfo.InvariantCulture) ?? "none")
                 + "。");
         }
 
         var schedulerType = Type.GetTypeFromProgID("Schedule.Service")
-            ?? throw new InvalidOperationException("当前 Windows 未提供任务计划程序 COM 服务。");
+            ?? throw new InvalidOperationException("Currently Windows does not provide a Task Scheduler COM service.");
         var taskName = $"BetterGI-ChildSession-ElevatedLaunch-{Guid.NewGuid():N}";
         string accountName;
         using (var currentIdentity = WindowsIdentity.GetCurrent())
@@ -123,7 +123,7 @@ internal static class ChildSessionProcessLauncher
         try
         {
             schedulerObject = Activator.CreateInstance(schedulerType)
-                ?? throw new InvalidOperationException("无法创建任务计划程序 COM 对象。");
+                ?? throw new InvalidOperationException("Unable to create Task Scheduler COM object.");
             dynamic scheduler = schedulerObject;
             scheduler.Connect();
 
@@ -134,7 +134,7 @@ internal static class ChildSessionProcessLauncher
 
             taskDefinition.RegistrationInfo.Author = "BetterGI";
             taskDefinition.RegistrationInfo.Description =
-                $"临时启动 {Path.GetFileName(executablePath)} 到 Child Session {childSessionId}";
+                $"Temporarily start {Path.GetFileName(executablePath)} to Child Session {childSessionId}";
 
             taskDefinition.Settings.Enabled = true;
             taskDefinition.Settings.Hidden = true;
@@ -172,7 +172,7 @@ internal static class ChildSessionProcessLauncher
 
             if (runningTaskObject is null)
             {
-                throw new InvalidOperationException("任务计划程序没有返回运行实例。");
+                throw new InvalidOperationException("Task Scheduler did not return a running instance.");
             }
         }
         finally
@@ -186,7 +186,7 @@ internal static class ChildSessionProcessLauncher
                 }
                 catch (COMException)
                 {
-                    // 临时任务启动成功后，清理失败不应中断已经启动的目标程序。
+                    // After the temporary task is successfully started, cleanup failure should not interrupt the already started target program.
                 }
             }
 
@@ -204,12 +204,12 @@ internal static class ChildSessionProcessLauncher
         var fullPath = Path.GetFullPath(executablePath);
         if (!File.Exists(fullPath))
         {
-            throw new FileNotFoundException("要启动的程序不存在。", fullPath);
+            throw new FileNotFoundException("The program to be started does not exist.", fullPath);
         }
 
         if (!string.Equals(Path.GetExtension(fullPath), ".exe", StringComparison.OrdinalIgnoreCase))
         {
-            throw new ArgumentException("当前只允许选择 .exe 程序。", nameof(executablePath));
+            throw new ArgumentException("Currently only .exe programs are allowed to be selected.", nameof(executablePath));
         }
 
         return fullPath;

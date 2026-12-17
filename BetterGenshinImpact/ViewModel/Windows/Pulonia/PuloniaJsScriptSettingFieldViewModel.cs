@@ -11,109 +11,109 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.ViewModel.Windows.Pulonia;
 
 /// <summary>
-/// 将现有 JS 脚本 settings_ui 配置项转换为可绑定的新增任务表单字段。
+/// Convert existing JS script settings_ui configuration items into new bindable task form fields.
 /// </summary>
 public partial class PuloniaJsScriptSettingFieldViewModel : ObservableObject
 {
     /// <summary>
-    /// 脚本读取的设置键名。
+    /// The setting key name read by the script.
     /// </summary>
     public string Name { get; }
 
     /// <summary>
-    /// 面向用户展示的字段名称。
+    /// The field name displayed to the user.
     /// </summary>
     public string Label { get; }
 
     /// <summary>
-    /// settings_ui 中声明的控件类型。
+    /// The control type declared in settings_ui.
     /// </summary>
     public string Type { get; }
 
     /// <summary>
-    /// 单选字段的候选值。
+    /// Candidate values ​​for the radio field.
     /// </summary>
     public IReadOnlyList<string> Options { get; }
 
     /// <summary>
-    /// 级联选择字段的两级候选值。
+    /// Two levels of candidate values ​​for a cascading selection field.
     /// </summary>
     public Dictionary<string, List<string>>? CascadeOptions { get; }
 
     /// <summary>
-    /// 多选字段的候选项。
+    /// Candidates for multi-select fields.
     /// </summary>
     public ObservableCollection<PuloniaJsScriptSettingOptionViewModel> MultiOptions { get; } = [];
 
     /// <summary>
-    /// 当前字段是否仅用于分隔内容。
+    /// Whether the current field is only used to separate content.
     /// </summary>
     public bool IsSeparator => Type == "separator";
 
     /// <summary>
-    /// 当前字段是否使用文本输入框。
+    /// Whether the current field uses a text input box.
     /// </summary>
     public bool IsTextInput => Type == "input-text";
 
     /// <summary>
-    /// 当前字段是否使用单选下拉框。
+    /// Whether the current field uses a radio drop-down box.
     /// </summary>
     public bool IsSelect => Type == "select";
 
     /// <summary>
-    /// 当前字段是否使用布尔开关。
+    /// Whether the current field uses a boolean switch.
     /// </summary>
     public bool IsCheckbox => Type == "checkbox";
 
     /// <summary>
-    /// 当前字段是否使用多选列表。
+    /// Whether the current field uses a multi-select list.
     /// </summary>
     public bool IsMultiCheckbox => Type == "multi-checkbox";
 
     /// <summary>
-    /// 当前字段是否使用项目现有的级联选择控件。
+    /// Whether the current field uses the project's existing cascading select controls.
     /// </summary>
     public bool IsCascadeSelect => Type == "cascade-select";
 
     /// <summary>
-    /// 当前字段是否是现有脚本设置协议支持的类型。
+    /// Whether the current field is a type supported by the existing script settings protocol.
     /// </summary>
     public bool IsSupported => IsSeparator || IsTextInput || IsSelect || IsCheckbox || IsMultiCheckbox
                                || IsCascadeSelect;
 
     /// <summary>
-    /// 文本输入值。
+    /// Text input value.
     /// </summary>
     [ObservableProperty]
     private string _textValue = string.Empty;
 
     /// <summary>
-    /// 单选或级联选择值。
+    /// Single or cascading selection values.
     /// </summary>
     [ObservableProperty]
     private string? _selectedValue;
 
     /// <summary>
-    /// 布尔开关值。
+    /// Boolean switch value.
     /// </summary>
     [ObservableProperty]
     private bool _booleanValue;
 
     /// <summary>
-    /// 字段是否已经具有默认值或用户输入值；无值字段不会被无故写入 settings。
+    /// Whether the field already has a default value or a user-entered value; unvalued fields will not be written to settings for no reason.
     /// </summary>
     private bool _hasValue;
 
     /// <summary>
-    /// 初始化默认值时避免将控件初值误判为用户输入。
+    /// When initializing the default value, avoid misjudging the initial value of the control as user input.
     /// </summary>
     private bool _isInitializing = true;
 
     /// <summary>
-    /// 从项目既有的 SettingItem 模型建立一个可编辑字段；已保存值优先于 settings_ui 声明的默认值。
+    /// Create an editable field from the project's existing SettingItem model; the saved value takes precedence over the default value declared in settings_ui.
     /// </summary>
-    /// <param name="item">settings_ui 中声明的设置项。</param>
-    /// <param name="savedValue">任务中已保存的设置值；为空或 JSON null 时使用默认值。</param>
+    /// Setting items declared in <param name="item">settings_ui. </param>
+    /// <param name="savedValue">The saved setting value in the task; when empty or JSON null, the default value is used. </param>
     public PuloniaJsScriptSettingFieldViewModel(SettingItem item, JToken? savedValue = null)
     {
         Name = item.Name;
@@ -122,7 +122,7 @@ public partial class PuloniaJsScriptSettingFieldViewModel : ObservableObject
         Options = item.Options ?? [];
         CascadeOptions = item.CascadeOptions;
 
-        // JValue 实现 IConvertible、JArray 实现 IEnumerable，可直接复用默认值的字符串与列表转换。
+        // JValue implements IConvertible, and JArray implements IEnumerable, which can directly reuse the string and list conversion of default values.
         var defaultValue = savedValue is null || savedValue.Type == JTokenType.Null ? item.Default : savedValue;
         _hasValue = defaultValue is not null || IsMultiCheckbox;
         if (IsTextInput)
@@ -141,7 +141,7 @@ public partial class PuloniaJsScriptSettingFieldViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 文本被编辑后记录该设置需要写入结果。
+    /// Recording this setting requires writing the results after the text has been edited.
     /// </summary>
     partial void OnTextValueChanged(string value)
     {
@@ -150,7 +150,7 @@ public partial class PuloniaJsScriptSettingFieldViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 选择项变化后记录该设置需要写入结果。
+    /// Recording this setting after a selection change requires writing the results.
     /// </summary>
     partial void OnSelectedValueChanged(string? value)
     {
@@ -159,7 +159,7 @@ public partial class PuloniaJsScriptSettingFieldViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 开关变化后记录该设置需要写入结果。
+    /// Logging this setting after a switch change requires writing the results.
     /// </summary>
     partial void OnBooleanValueChanged(bool value)
     {
@@ -168,7 +168,7 @@ public partial class PuloniaJsScriptSettingFieldViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 将当前表单值转换为脚本运行时 settings 中的 JSON 值；无值或分隔项返回空。
+    /// Converts the current form value to a JSON value in the script's runtime settings; returns empty for no value or delimited items.
     /// </summary>
     public JToken? BuildValue()
     {
@@ -186,7 +186,7 @@ public partial class PuloniaJsScriptSettingFieldViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 将 System.Text.Json 反序列化产生的默认值稳定转换为字符串。
+    /// Stable conversion of default values ​​produced by System.Text.Json deserialization to strings.
     /// </summary>
     private static string ConvertDefaultToString(object? value)
     {
@@ -200,7 +200,7 @@ public partial class PuloniaJsScriptSettingFieldViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 读取多选字段的字符串数组默认值。
+    /// Read the string array default value of a multi-select field.
     /// </summary>
     private static HashSet<string> ReadStringList(object? value)
     {

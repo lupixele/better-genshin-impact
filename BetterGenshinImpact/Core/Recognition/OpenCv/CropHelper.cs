@@ -1,10 +1,10 @@
-﻿using OpenCvSharp;
+using OpenCvSharp;
 using System;
 
 namespace BetterGenshinImpact.Core.Recognition.OpenCv;
 
 /// <summary>
-///     图片剪裁
+///     Picture cropping
 /// </summary>
 [Obsolete]
 public class CropHelper

@@ -3,45 +3,45 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace BetterGenshinImpact.ViewModel.Resin;
 
-/// <summary>合成浓缩树脂的草稿编辑器，默认数量与保留数量分别保存。</summary>
+/// <summary>Draft editor for synthesizing concentrated resin, the default quantity and reserved quantity are saved separately. </summary>
 public partial class CraftResinEditorViewModel : ObservableObject, IResinSettingsDialogContent
 {
-    /// <summary>是否保留指定数量的原粹树脂。</summary>
+    /// <summary>Whether to retain the specified amount of original resin. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsDefaultMode), nameof(ShowKeepAmount), nameof(Summary), nameof(ValidationMessage), nameof(CanConfirm))]
     private bool _keepResin;
-    /// <summary>保留数量；切回默认合成时继续保存此值。</summary>
+    /// <summary>Retain the quantity; continue to save this value when switching back to the default synthesis. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Summary), nameof(ValidationMessage), nameof(CanConfirm))]
     private int _keepAmount;
 
-    /// <summary>将旧的非正数视为默认合成，不在打开时产生编辑。</summary>
+    /// <summary> Treat old non-positive numbers as the default composition and not produce edits on opening. </summary>
     public CraftResinEditorViewModel(int minResinToKeep)
     {
         _keepResin = minResinToKeep > 0;
-        // 预备默认 40 供首次切换；默认合成仍返回 0，也避免隐藏 NumberBox 初始化时将 0 校正成 1。
+        // Prepare a default of 40 for first switching; the default composition still returns 0, and also avoids hiding the NumberBox from correcting 0 to 1 when initialized.
         _keepAmount = _keepResin ? minResinToKeep : 40;
     }
 
-    /// <summary>按默认数量合成的单选状态，取消选中由另一单选项处理。</summary>
+    /// <summary>The radio option state is synthesized according to the default quantity. Unchecking will be processed by another radio option. </summary>
     public bool IsDefaultMode { get => !KeepResin; set { if (value) KeepResin = false; } }
-    /// <summary>是否显示保留数量。</summary>
+    /// <summary>Whether to display the reserved quantity. </summary>
     public bool ShowKeepAmount => KeepResin;
     /// <inheritdoc />
-    public string Title => "树脂使用 · 合成浓缩树脂";
+    public string Title => "Resin usage · Synthetic concentrated resin";
     /// <inheritdoc />
     public string Summary => ResinUsageText.CraftSummary(BuildValue());
     /// <inheritdoc />
-    public string? ValidationMessage => KeepResin && KeepAmount is < 1 or > 999 ? "保留数量须为 1–999。" : null;
+    public string? ValidationMessage => KeepResin && KeepAmount is < 1 or > 999 ? "The reserved quantity must be 1–999." : null;
     /// <inheritdoc />
     public bool CanConfirm => ValidationMessage is null;
 
-    /// <summary>首次选择保留时预填 40，已有正数即使无效也保留供用户修正。</summary>
+    /// <summary>Prefill 40 when you choose to keep it for the first time. Even if there is a positive number, it will be kept for user correction. </summary>
     partial void OnKeepResinChanged(bool value)
     {
         if (value && KeepAmount <= 0) KeepAmount = 40;
     }
 
-    /// <summary>返回当前草稿；默认合成统一写 0。</summary>
+    /// <summary>Return to the current draft; write 0 for default synthesis. </summary>
     public int BuildValue() => KeepResin ? KeepAmount : 0;
 }

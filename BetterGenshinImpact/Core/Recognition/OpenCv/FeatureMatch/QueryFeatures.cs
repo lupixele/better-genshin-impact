@@ -3,13 +3,13 @@ using OpenCvSharp;
 
 namespace BetterGenshinImpact.Core.Recognition.OpenCv.FeatureMatch;
 
-/// <summary>查询图的特征。提取一次后可与多组训练特征匹配。</summary>
+/// <summary>Query the characteristics of the graph. After being extracted once, it can be matched with multiple sets of training features. </summary>
 internal sealed class QueryFeatures : IDisposable
 {
-    /// <summary>8 位描述子，用于匹配同样以 8 位存储的训练特征，按需转换。</summary>
+    /// <summary>8-bit descriptor, used to match training features also stored in 8 bits, converted on demand. </summary>
     private Mat? _byteDescriptors;
 
-    /// <summary>接管描述子的所有权，随本对象一起释放。</summary>
+    /// <summary>Take over the ownership of the descriptor and release it together with this object. </summary>
     public QueryFeatures(KeyPoint[] keyPoints, Mat descriptors, Size imageSize)
     {
         KeyPoints = keyPoints;
@@ -17,19 +17,19 @@ internal sealed class QueryFeatures : IDisposable
         ImageSize = imageSize;
     }
 
-    /// <summary>特征点，坐标为查询图像素。</summary>
+    /// <summary>Feature point, coordinates are query image pixels. </summary>
     public KeyPoint[] KeyPoints { get; }
 
-    /// <summary>32 位浮点描述子。</summary>
+    /// <summary>32-bit floating point descriptor. </summary>
     public Mat Descriptors { get; }
 
-    /// <summary>查询图尺寸。</summary>
+    /// <summary>Query the picture size. </summary>
     public Size ImageSize { get; }
 
-    /// <summary>未提取到任何特征。空描述子会让 knnMatch 抛出异常，匹配前需先判断。</summary>
+    /// <summary>No features were extracted. An empty descriptor will cause knnMatch to throw an exception, and it needs to be judged before matching. </summary>
     public bool IsEmpty => KeyPoints.Length == 0 || Descriptors.Empty();
 
-    /// <summary>返回与训练描述子类型一致的描述子。SIFT 描述子本身是 0～255 的整数，转为 8 位不损失精度。</summary>
+    /// <summary>Returns a descriptor of the same type as the training descriptor. The SIFT descriptor itself is an integer from 0 to 255, and it can be converted to 8 bits without losing accuracy. </summary>
     public Mat GetDescriptors(MatType trainType)
     {
         if (trainType != MatType.CV_8UC1)
@@ -46,7 +46,7 @@ internal sealed class QueryFeatures : IDisposable
         return _byteDescriptors;
     }
 
-    /// <summary>释放描述子。</summary>
+    /// <summary>Release the descriptor. </summary>
     public void Dispose()
     {
         Descriptors.Dispose();

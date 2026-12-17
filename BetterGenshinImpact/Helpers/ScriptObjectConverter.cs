@@ -14,7 +14,7 @@ public class ScriptObjectConverter
 
         foreach (PropertyInfo property in type.GetProperties())
         {
-            // 支持 PascalCase 和 camelCase
+            // Supports PascalCase and camelCase
             DealWithProperty(source, property, char.ToLower(property.Name[0]) + property.Name[1..], result);
             DealWithProperty(source, property, char.ToUpper(property.Name[0]) + property.Name[1..], result);
         }
@@ -56,11 +56,11 @@ public class ScriptObjectConverter
     }
 
     /// <summary>
-    /// <para>适用集合的重载</para>
-    /// 如果<paramref name="propertyName"/>解析失败，返回null；
-    /// 如果集合元素解析失败，将跳过该元素，因此有可能返回空集合
-    /// <para>仅支持一层集合，<typeparamref name="T"/>不能再是集合</para>
-    /// <para>避开反射，享受健康生活</para>
+    /// <para>applies overloads of collections</para>
+    /// If <paramref name="propertyName"/> fails to parse, return null;
+    /// If parsing of a collection element fails, the element will be skipped, thus potentially returning an empty collection
+    /// <para> only supports one level of collection, <typeparamref name="T"/> can no longer be a collection </para>
+    /// <para>Avoid reflection and enjoy a healthy life</para>
     /// </summary>
     /// <typeparam name="T"></typeparam>
     /// <param name="source"></param>
@@ -78,7 +78,7 @@ public class ScriptObjectConverter
     }
 
     /// <summary>
-    /// 尝试将ClearScript的类型转换成常用类型
+    /// Try converting ClearScript's type to a common type
     /// </summary>
     /// <typeparam name="T"></typeparam>
     /// <param name="v8Value"></param>
@@ -91,7 +91,7 @@ public class ScriptObjectConverter
 
         if (type.IsEnum)
         {
-            // 处理数字
+            // crunch numbers
             if (v8Value is int intValue)
             {
                 if (Enum.IsDefined(type, intValue))
@@ -105,7 +105,7 @@ public class ScriptObjectConverter
                     return false;
                 }
             }
-            // 处理字符串
+            // Process strings
             else if (v8Value is string strValue)
             {
                 if (Enum.TryParse(type, strValue, ignoreCase: true, out object? parsedEnum))
@@ -126,8 +126,8 @@ public class ScriptObjectConverter
     }
 
     /// <summary>
-    /// 尝试将ClearScript的V8Array类型转换成常用泛型集合类型
-    /// 如果集合元素解析失败，将跳过该元素，如此始终能返回一个集合
+    /// Try to convert ClearScript's V8Array type into a common generic collection type
+    /// If parsing of a collection element fails, the element will be skipped so that a collection is always returned
     /// </summary>
     /// <typeparam name="T"></typeparam>
     /// <param name="v8Value"></param>
@@ -135,7 +135,7 @@ public class ScriptObjectConverter
     private static IEnumerable<T> TryMap<T>(object v8Value)
     {
         Type elementType = typeof(T);
-        var iList = (System.Collections.IList)v8Value;  // V8Array虽然是私有类型无法获取，但其实现IList，可根据此接口操作
+        var iList = (System.Collections.IList)v8Value;  // Although V8Array is a private type that cannot be obtained, it implements IList and can be operated according to this interface.
 
         Type listType = typeof(List<>).MakeGenericType(elementType);
         System.Collections.IList list = (System.Collections.IList)Activator.CreateInstance(listType)!;

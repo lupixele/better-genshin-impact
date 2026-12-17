@@ -3,7 +3,7 @@ using BetterGenshinImpact.Service.Interface;
 
 namespace BetterGenshinImpact.ViewModel.Pages.View;
 
-/// <summary>每次打开设置页创建独立草稿与取消源，依赖由容器注入，窗口关闭后释放。</summary>
+/// <summary>Each time you open the settings page, create an independent draft and cancel source. The dependencies are injected by the container and released after the window is closed. </summary>
 public sealed class HardwareAccelerationViewModelFactory(
     InferenceRuntimeService runtime, IOnnxRuntimeInstaller installer, IInferenceDeviceDiscovery devices,
     IInferenceModelDiagnostics diagnostics, BgiOnnxFactory factory, IConfigService configService,

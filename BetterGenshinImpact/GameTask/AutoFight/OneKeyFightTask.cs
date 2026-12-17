@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.Core.Config;
+using BetterGenshinImpact.Core.Config;
 using BetterGenshinImpact.GameTask.AutoFight.Model;
 using BetterGenshinImpact.GameTask.AutoFight.Script;
 using BetterGenshinImpact.GameTask.Common;
@@ -17,13 +17,13 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.AutoFight;
 
 /// <summary>
-/// 一键战斗宏
+/// One-click combat macro
 /// </summary>
 public class OneKeyFightTask : Singleton<OneKeyFightTask>
 {
-    public static readonly string HoldOnMode = "按住时重复(新)";
-    public static readonly string HoldFinishMode = "按住时重复(旧)";
-    public static readonly string TickMode = "触发";
+    public static readonly string HoldOnMode = "Repeat while pressed (new)";
+    public static readonly string HoldFinishMode = "Repeat while pressed (old)";
+    public static readonly string TickMode = "trigger";
 
     private Dictionary<string, List<CombatCommand>>? _avatarMacros;
     private CancellationTokenSource? _cts = null;
@@ -36,14 +36,14 @@ public class OneKeyFightTask : Singleton<OneKeyFightTask>
     private CombatScenes? _currentCombatScenes;
 
     /// <summary>
-    /// 识别 <see cref="_currentCombatScenes"/> 时所用的运行环境。换了运行环境时上次的识别结果作废
+    /// The operating environment used when identifying <see cref="_currentCombatScenes"/>. When the operating environment is changed, the last identification result will be invalidated.
     /// </summary>
     private GameRuntime? _currentCombatScenesRuntime;
 
     private Avatar? _lastMacroAvatar;
 
     /// <summary>
-    /// 配置根。热键单例没有创建方可以传配置，暂时读配置根（见 task-context-removal.md 第 5 节）
+    /// Configure root. If the hotkey singleton has no creator, it can pass the configuration and temporarily read the configuration root (see section 5 of task-context-removal.md)
     /// </summary>
     private static AllConfig Config => ConfigService.Config!;
     private readonly object _pressedKeysLock = new();
@@ -51,9 +51,9 @@ public class OneKeyFightTask : Singleton<OneKeyFightTask>
     private readonly HashSet<string> _pressedMouseKeys = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// 热键按下：按配置的触发模式启动或停止一键宏
+    /// Hotkey Press: Start or stop a one-click macro according to the configured trigger mode
     /// </summary>
-    /// <param name="runtime">热键触发时的运行环境，宏的截图与按键都在这个运行环境里执行</param>
+    /// <param name="runtime">The running environment when the hotkey is triggered, macro screenshots and keystrokes are executed in this running environment</param>
     public void KeyDown(GameRuntime runtime)
     {
         if (_isKeyDown || !IsEnabled())
@@ -67,7 +67,7 @@ public class OneKeyFightTask : Singleton<OneKeyFightTask>
         {
             _activeMacroPriority = Config.MacroConfig.CombatMacroPriority;
             _avatarMacros = LoadAvatarMacros();
-            Logger.LogInformation("加载一键宏配置完成");
+            Logger.LogInformation("Loading one-click macro configuration is completed");
         }
 
         if (IsHoldOnMode() || IsHoldFinishMode())
@@ -113,7 +113,7 @@ public class OneKeyFightTask : Singleton<OneKeyFightTask>
             _cts?.Cancel();
             if (IsHoldOnMode())
             {
-                // 新一键宏允许指令保持按下状态，松开热键时需要立即释放残留按键。
+                // New one-key macros allow commands to remain pressed, requiring the remaining key to be immediately released when the hotkey is released.
                 ReleasePressedMacroKeys();
             }
         }
@@ -151,10 +151,10 @@ public class OneKeyFightTask : Singleton<OneKeyFightTask>
     // }
 
     /// <summary>
-    /// 为一次宏执行创建取消源：松开热键时手动取消，运行环境停止时自动取消。
-    /// 上一个取消源此时已经取消，释放它以注销在运行环境停止令牌上的回调
+    /// Create a cancellation source for a macro execution: manual when the hotkey is released, automatic when the runtime environment is stopped.
+    /// The previous cancellation source has been canceled at this time, release it to unregister the callback on the runtime environment stop token
     /// </summary>
-    /// <param name="runtime">本次宏所在的运行环境</param>
+    /// <param name="runtime">The running environment where this macro is located</param>
     private CancellationTokenSource CreateMacroCts(GameRuntime runtime)
     {
         _cts?.Dispose();
@@ -162,16 +162,16 @@ public class OneKeyFightTask : Singleton<OneKeyFightTask>
     }
 
     /// <summary>
-    /// 循环执行战斗宏
+    /// Loop through combat macros
     /// </summary>
-    /// <param name="runtime">截图与识别所用的运行环境</param>
-    /// <param name="ct">取消令牌</param>
-    /// <param name="releasePressedKeysOnStop">停止时是否释放宏内按下的键</param>
+    /// <param name="runtime">The running environment used for screenshots and identification</param>
+    /// <param name="ct">Cancel token</param>
+    /// <param name="releasePressedKeysOnStop"> Whether to release the keys pressed in the macro when stopping </param>
     private Task FightTask(GameRuntime runtime, CancellationToken ct, bool releasePressedKeysOnStop)
     {
         if (!ReferenceEquals(_currentCombatScenesRuntime, runtime))
         {
-            // 上次的识别结果属于另一个运行环境，不能沿用
+            // The last identification result belongs to another operating environment and cannot be used.
             _currentCombatScenes = null;
             _currentCombatScenesRuntime = null;
         }
@@ -182,12 +182,12 @@ public class OneKeyFightTask : Singleton<OneKeyFightTask>
         {
             if (_currentCombatScenes == null)
             {
-                Logger.LogError("首次队伍角色识别失败");
+                Logger.LogError("First team role identification failed");
                 return Task.CompletedTask;
             }
             else
             {
-                Logger.LogWarning("队伍角色识别失败，使用上次识别结果，队伍未切换时无影响");
+                Logger.LogWarning("Team role recognition failed, the last recognition result will be used, there will be no impact if the team is not switched.");
             }
         }
         else
@@ -196,24 +196,24 @@ public class OneKeyFightTask : Singleton<OneKeyFightTask>
             _currentCombatScenesRuntime = runtime;
         }
 
-        // 找到出战角色
+        // Find the role to play
         // var activeAvatar = _currentCombatScenes.GetAvatars().First(avatar => avatar.IsActive(imageRegion));
         var avatarName = _currentCombatScenes.CurrentAvatar(true, imageRegion, ct);
         if (avatarName is null)
         {
-            Logger.LogError("无法识别出战角色");
+            Logger.LogError("Unable to identify combat character");
             return Task.CompletedTask;
         }
 
         var activeAvatar = _currentCombatScenes.SelectAvatar(avatarName);
         if (activeAvatar is null)
         {
-            Logger.LogError("获取出战角色{Name}失败", avatarName);
+            Logger.LogError("Failed to obtain combat character {Name}", avatarName);
             return Task.CompletedTask;
         }
         if (releasePressedKeysOnStop)
         {
-            // 新一键宏停止时要用同一个角色对象补发 KeyUp/MouseUp。
+            // When a new one-key macro is stopped, the same character object must be used to reissue KeyUp/MouseUp.
             _lastMacroAvatar = activeAvatar;
         }
 
@@ -226,18 +226,18 @@ public class OneKeyFightTask : Singleton<OneKeyFightTask>
                     var round = 1;
                     while (!ct.IsCancellationRequested && IsEnabled())
                     {
-                        Logger.LogInformation("→ {Name}执行宏 (第{Round}轮)", activeAvatar.Name, round);
+                        Logger.LogInformation("→ {Name}Execute Macro (Round {Round})", activeAvatar.Name, round);
                         if ((IsHoldOnMode() || IsHoldFinishMode()) && !_isKeyDown)
                         {
                             break;
                         }
 
-                        // 通用化战斗策略
+                        // Universal combat strategy
                         foreach (var command in combatCommands)
                         {
                             if (command.ActivatingRound != null && command.ActivatingRound.Count > 0 && !command.ActivatingRound.Contains(round))
                             {
-                                // 跳过强制首轮指令
+                                // Skip mandatory first round instructions
                                 continue;
                             }
                             command.Execute(activeAvatar);
@@ -245,11 +245,11 @@ public class OneKeyFightTask : Singleton<OneKeyFightTask>
                         round++;
                     }
 
-                    Logger.LogInformation("→ {Name}停止宏", activeAvatar.Name);
+                    Logger.LogInformation("→ {Name}Stop macro", activeAvatar.Name);
                 });
             }
 
-            // 新一键宏会追踪宏内按下的键，避免取消任务后键盘或鼠标状态残留。
+            // The new one-key macro will track the keys pressed within the macro to avoid leaving the keyboard or mouse status after canceling the task.
             return new Task(() =>
             {
                 try
@@ -257,24 +257,24 @@ public class OneKeyFightTask : Singleton<OneKeyFightTask>
                     var round = 1;
                     while (!ct.IsCancellationRequested && IsEnabled())
                     {
-                        Logger.LogInformation("→ {Name}执行宏 (第{Round}轮)", activeAvatar.Name, round);
+                        Logger.LogInformation("→ {Name}Execute Macro (Round {Round})", activeAvatar.Name, round);
                         if ((IsHoldOnMode() || IsHoldFinishMode()) && !_isKeyDown)
                         {
                             break;
                         }
 
-                        // 通用化战斗策略
+                        // Universal combat strategy
                         foreach (var command in combatCommands)
                         {
                             if (releasePressedKeysOnStop && (ct.IsCancellationRequested || !_isKeyDown))
                             {
-                                // 新一键宏松开热键后不再继续执行后续指令，直接进入 finally 释放按键。
+                                // The new one-key macro will not continue to execute subsequent instructions after releasing the hot key, but will directly enter the finally release button.
                                 break;
                             }
 
                             if (command.ActivatingRound != null && command.ActivatingRound.Count > 0 && !command.ActivatingRound.Contains(round))
                             {
-                                // 跳过强制首轮指令
+                                // Skip mandatory first round instructions
                                 continue;
                             }
                             ExecuteCommand(activeAvatar, command);
@@ -289,7 +289,7 @@ public class OneKeyFightTask : Singleton<OneKeyFightTask>
                         ReleasePressedMacroKeys(activeAvatar);
                     }
 
-                    Logger.LogInformation("→ {Name}停止宏", activeAvatar.Name);
+                    Logger.LogInformation("→ {Name}Stop macro", activeAvatar.Name);
                 }
             });
         }
@@ -326,7 +326,7 @@ public class OneKeyFightTask : Singleton<OneKeyFightTask>
 
     public bool IsAvatarMacrosEdited()
     {
-        // 通过修改时间判断是否编辑过
+        // Determine whether it has been edited by the modification time
         var jsonPath = GetAvatarMacroJsonPath();
         var lastWriteTime = File.GetLastWriteTime(jsonPath);
         return lastWriteTime > _lastUpdateTime;
@@ -362,7 +362,7 @@ public class OneKeyFightTask : Singleton<OneKeyFightTask>
         return Config.MacroConfig.CombatMacroHotkeyMode == TickMode;
     }
 
-    /// 新一键宏执行指令时记录按下状态，便于停止时释放未抬起的键。
+    /// The new one-key macro records the pressed state when executing instructions, making it easier to release the unraised key when stopping.
     private void ExecuteCommand(Avatar avatar, CombatCommand command)
     {
         command.Execute(avatar);
@@ -418,7 +418,7 @@ public class OneKeyFightTask : Singleton<OneKeyFightTask>
     }
 
     /// <summary>
-    /// 释放新一键宏记录的键盘和鼠标按下状态。
+    /// Releases the keyboard and mouse press state of a new one-click macro record.
     /// </summary>
     private void ReleasePressedMacroKeys(Avatar? avatar = null)
     {

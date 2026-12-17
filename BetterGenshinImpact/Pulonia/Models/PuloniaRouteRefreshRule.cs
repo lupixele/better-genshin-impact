@@ -5,63 +5,63 @@ using Newtonsoft.Json.Serialization;
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 单份地图追踪路线的只读刷新规则；准备时固定进快照（字段 <c>refresh_rule</c>），不随排队期间的设置变化。
+/// The read-only refresh rule for a single map tracking route; the snapshot is fixed during preparation (field <c>refresh_rule</c>) and does not change with the settings during queuing.
 /// </summary>
 public sealed class PuloniaRouteRefreshRule
 {
-    /// <summary>星期显示名，下标 0 为周一。</summary>
-    private static readonly string[] WeekdayNames = ["一", "二", "三", "四", "五", "六", "日"];
+    /// <summary>The display name of the week, the subscript 0 is Monday. </summary>
+    private static readonly string[] WeekdayNames = ["one", "two", "three", "Four", "five", "six", "day"];
 
     /// <summary>
-    /// 路线身份：不含资源版本、计划和节点身份的原始文件定位（<c>repository:</c> 或 <c>local:</c> 开头）。
-    /// JSON 字段名沿用 <c>file_identity</c>，已固定的快照只需改外层字段名。
+    /// Route identity: Original file location without resource version, plan and node identity (starting with <c>repository:</c> or <c>local:</c>).
+    /// The JSON field name follows <c>file_identity</c>. For fixed snapshots, you only need to change the outer field name.
     /// </summary>
     public string FileIdentity { get; init; } = string.Empty;
 
-    /// <summary>从原始资源目录识别的材料或类别目录名；未识别时为空。</summary>
+    /// <summary>The name of the material or category directory recognized from the original resource directory; empty if not recognized. </summary>
     public string? MaterialName { get; init; }
 
-    /// <summary>实际生效模式：不会是 <see cref="PuloniaRouteRefreshMode.Auto"/>。</summary>
+    /// <summary>Actual effective mode: It will not be <see cref="PuloniaRouteRefreshMode.Auto"/>. </summary>
     [JsonConverter(typeof(StringEnumConverter), typeof(SnakeCaseNamingStrategy))]
     public PuloniaRouteRefreshMode Mode { get; init; } = PuloniaRouteRefreshMode.Disabled;
 
-    /// <summary>相对计时的小时数。</summary>
+    /// <summary>The relative timing of hours. </summary>
     public double Hours { get; init; }
 
-    /// <summary>午夜日期估算的间隔天数。</summary>
+    /// <summary>The number of days between midnight date estimates. </summary>
     public int Days { get; init; }
 
-    /// <summary>服务器重置小时。</summary>
+    /// <summary>Server reset hour. </summary>
     public int ResetHour { get; init; } = 4;
 
-    /// <summary>每周重置的星期，1 为周一，7 为周日。</summary>
+    /// <summary>The day of the week reset every week, 1 is Monday, 7 is Sunday. </summary>
     public int ResetWeekday { get; init; } = 1;
 
-    /// <summary>是否采用文档标明的不确定参考值。</summary>
+    /// <summary>Whether to use the uncertain reference value indicated in the document. </summary>
     public bool IsReference { get; init; }
 
-    /// <summary>规则来自目录自动识别、混合类别、未匹配或手动设置。</summary>
+    /// <summary>Rules come from directory auto-recognition, mixed categories, unmatched or manually set. </summary>
     [JsonConverter(typeof(StringEnumConverter))]
     public PuloniaRouteRefreshRuleSource Source { get; init; } = PuloniaRouteRefreshRuleSource.Unmatched;
 
-    /// <summary>是否检查 CD；不检查时成功后仍记录时间。</summary>
+    /// <summary> Whether to check CD; if not checked, the time will still be recorded after success. </summary>
     [JsonIgnore]
     public bool IsChecked => Mode != PuloniaRouteRefreshMode.Disabled;
 
-    /// <summary>可读规则说明，用于设置预览、跳过原因和运行历史；规则的界面文字只在这里生成。</summary>
+    /// <summary>Readable rule description, used to set preview, skip reason and running history; the interface text of the rule is only generated here. </summary>
     [JsonIgnore]
     public string Description => (Mode switch
     {
-        PuloniaRouteRefreshMode.Rolling => $"成功后 {Hours:g} 小时",
-        PuloniaRouteRefreshMode.Daily => $"服务器每日 {ResetHour:00}:00 重置",
-        PuloniaRouteRefreshMode.CalendarDays => $"成功日期后第 {Days} 天 00:00（午夜保守估算）",
-        PuloniaRouteRefreshMode.Weekly => $"服务器每周{WeekdayNames[ResetWeekday - 1]} {ResetHour:00}:00 重置",
-        PuloniaRouteRefreshMode.Once => "一次性：成功后不再自动执行",
+        PuloniaRouteRefreshMode.Rolling => $"{Hours:g} hours after success",
+        PuloniaRouteRefreshMode.Daily => $"Server resets daily at {ResetHour:00}:00",
+        PuloniaRouteRefreshMode.CalendarDays => $"00:00 on the {Days} day after the success date (conservative midnight estimate)",
+        PuloniaRouteRefreshMode.Weekly => $"server weekly{WeekdayNames[ResetWeekday - 1]} {ResetHour:00}:00 reset",
+        PuloniaRouteRefreshMode.Once => "One-time: no longer automatically executed after success",
         _ => Source switch
         {
-            PuloniaRouteRefreshRuleSource.Unmatched => "未识别刷新规则：不检查 CD，成功后仍记录时间，可手动设置",
-            PuloniaRouteRefreshRuleSource.Mixed => "混合类别：不检查 CD",
-            _ => "不检查 CD"
+            PuloniaRouteRefreshRuleSource.Unmatched => "Refresh rule not recognized: CD is not checked, time is still recorded after success, can be set manually",
+            PuloniaRouteRefreshRuleSource.Mixed => "Mixed category: CD is not checked",
+            _ => "Don't check CD"
         }
-    }) + (IsReference ? "（参考规则）" : string.Empty);
+    }) + (IsReference ? "(Reference rules)" : string.Empty);
 }

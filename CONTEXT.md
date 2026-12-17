@@ -1,133 +1,133 @@
-# BetterGI 领域术语
+#BetterGI Domain Terminology
 
-本词汇表记录 BetterGI 中已经明确的领域概念，只写定义；规则细节见对应设计文档。Pulonia 部分以 [Pulonia 架构总览](Docs/design/pulonia/README.md)为准，2026-10-24 精简前的原文见[归档](Docs/design/pulonia/archive/CONTEXT-2026-10-24.md)。
+This glossary records the domain concepts that have been defined in BetterGI, and only defines the definitions; see the corresponding design documents for the details of the rules. The Pulonia part is based on [Pulonia Architecture Overview](Docs/design/pulonia/README.md). The original text before simplification on 2026-10-24 can be found in [Archive](Docs/design/pulonia/archive/CONTEXT-2026-10-24.md).
 
-账户、实例与路线 CD 相关术语按[实例、账户与路线 CD 统筹设计](Docs/design/instance-account-model.md)改写，代码已于 2026-11-01 实施。
+The terms related to account, instance and route CD were rewritten according to [Instance, account and route CD overall design](Docs/design/instance-account-model.md), and the code was implemented on 2026-11-01.
 
 ## Language
 
-### Pulonia 任务计划
+### Pulonia Mission Plan
 
-**任务计划**：用户组织的一棵任务树，连同它的触发器和运行账户设置（`PuloniaTaskPlan`）。一条龙配置是在“新一条龙”页面编辑的任务计划，与普通任务计划共享模型和执行含义。
-_Avoid_：把脚本仓库称为任务计划，或把一条龙当作另一套任务系统。
+**Task Schedule**: A task tree organized by the user, along with its triggers and run account settings (`PuloniaTaskPlan`). A one-stop configuration is a task plan edited on the "New one-stop" page and shares the model and execution meaning with a normal task plan.
+_Avoid_: Call the script warehouse a task plan, or treat a dragon as another task system.
 
-**节点**：任务树中的一项（`PuloniaTask`），是分组或一个具体任务（路线、JS、键鼠录制、独立任务、Shell、C#）。
-_Avoid_：用显示名称或列表位置指代节点。
+**Node**: An item (`PuloniaTask`) in the task tree, which is a group or a specific task (route, JS, keyboard and mouse recording, independent task, Shell, C#).
+_Avoid_: Refer to the node by its display name or list position.
 
-**分组**：按顺序执行子节点的节点，可设执行次数，并为子节点提供公共参数。
-_Avoid_：把执行次数理解为一种单独的任务类型。
+**Group**: Nodes that execute child nodes in order, the number of executions can be set, and public parameters are provided for child nodes.
+_Avoid_: Understand the number of executions as a separate task type.
 
-**引用**：内容来自外部的分组。计划引用执行另一份任务计划；目录引用执行某个目录下的路线或录制文件。
-_Avoid_：把引用当作复制；被引用的内容变化会反映到引用处。
+**Quote**: Content comes from an external group. A plan reference executes another task plan; a directory reference executes a route or recorded file in a certain directory.
+_Avoid_: Treat the reference as a copy; changes in the referenced content will be reflected in the reference.
 
-**预设**：可被多个节点复用的一套参数，只对同类型、同资源、同参数版本的节点生效。
-_Avoid_：把预设当作任务模板，它不包含结构或顺序。
+**Default**: A set of parameters that can be reused by multiple nodes. It only takes effect on nodes of the same type, the same resource, and the same parameter version.
+_Avoid_: Treat the preset as a task template, it contains no structure or order.
 
-**有效参数**：一个节点本次实际使用的参数，按唯一的解析规则由能力默认值、预设、分组公共参数、节点参数等逐层得出，每个字段都能说明来源。
-_Avoid_：把节点上保存的显式参数等同于有效参数。
+**Effective parameters**: The parameters actually used by a node this time are derived layer by layer according to unique parsing rules from capability default values, presets, grouped public parameters, node parameters, etc. Each field can explain the source.
+_Avoid_: Equality the explicit parameters saved on the node with the effective parameters.
 
-**任务触发器**：任务计划的发起规则，表达运行日程或快捷键。定时触发器由它选定的执行实例自己检查，到点在本实例提交；计划热键只在主实例注册，按下后在主实例执行。
-_Avoid_：把任务何时发起与游戏资源何时刷新混为一谈。
+**Task trigger**: The launch rule of the task plan, expressing the running schedule or shortcut keys. The scheduled trigger is checked by the execution instance it selects, and is submitted in this instance when the point is reached; the scheduled hotkey is only registered in the main instance, and is executed in the main instance after being pressed.
+_Avoid_: Confusing when a task is initiated with when game resources are refreshed.
 
-**运行快照**：提交时固定的展开任务树、有效参数和资源版本；运行和续跑只读快照，之后的编辑不影响它。
-_Avoid_：认为修改计划会改变已排队或正在运行的任务。
+**Run Snapshot**: Expand the task tree, valid parameters and resource versions when submitting; run and continue the read-only snapshot, and subsequent edits will not affect it.
+_Avoid_: Consider modifying the plan to change queued or running tasks.
 
-**运行记录**：一次运行的状态、执行实例、运行账户、各节点结果和本次完成的路线；结束后成为不可变的执行历史。
-_Avoid_：把执行历史当作判断 CD 的依据。
+**Running record**: The status of a run, execution instance, running account, results of each node, and the completed route; it becomes an immutable execution history after the end.
+_Avoid_: Use execution history as the basis for judging CD.
 
-**账户**：Pulonia 中的一个原神游戏账号，以账户 ID 区分，显示为用户起的名称，带 UID 和服务器；登录资料可选。所有账户组成账户目录 `User/Pulonia/accounts.json`。
-_Avoid_：把账户等同于登录资料，没有登录资料也是账户；Pulonia 中统一称“账户”，不再称“账号”。
+**Account**: A Genshin Impact game account in Pulonia, distinguished by account ID, showing the name given to the user, with UID and server; login information is optional. All accounts form the account directory `User/Pulonia/accounts.json`.
+_Avoid_: The account is equated with login information. No login information is still an account; in Pulonia, it is uniformly called "account" and no longer called "account number".
 
-**我的账户**：账户目录初始自带的账户。只有一个游戏账号的用户始终只用它，不需要任何设置；它是唯一允许不填 UID 的账户。
-_Avoid_：把它当作“当前登录的任何账号”，那是已停用的“默认账号”（`default`）的含义。
+**My Account**: The account that comes with the account directory initially. Users who only have one game account always use it and do not need any settings; it is the only account that allows no UID to be filled in.
+_Avoid_: Think of it as "any account currently logged in", that's what the deactivated "default account" (`default`) means.
 
-**运行账户设置**：计划上的 `account_id`。空表示跟随当前账户（默认，不切换），`acc_…` 表示指定账户（必要时自动切换）。普通计划和一条龙都支持，触发器不能覆盖。
-_Avoid_：把“跟随当前账户”当作一个账户。
+**Run Account Settings**: `account_id` on plan. Empty means following the current account (default, no switching), `acc_…` means specifying the account (automatically switching when necessary). Both normal plans and one-stop plans are supported, but triggers cannot override it.
+_Avoid_: Treat "Follow current account" as an account.
 
-**运行账户**：一次运行实际为哪个账户执行。含游戏节点的运行在执行第一个节点前确定：跟随当前账户时取实例当前账户，指定账户时取计划指定的账户；结果写入运行记录。
-_Avoid_：认为运行账户在提交时就已确定。
+**Running Account**: The account for which a run is actually executed. The operation of a game node is determined before executing the first node: when following the current account, the current account of the instance is taken, and when an account is specified, the account specified by the plan is taken; the result is written to the running record.
+_Avoid_: The running account is considered determined at the time of submission.
 
-**UID 核验**：指定账户的运行在切换前后读取游戏中的 UID，必须与目标账户的 UID 一致，否则不执行业务节点，运行进入待处理。
-_Avoid_：把它用于跟随当前账户的运行。
+**UID Verification**: The operation of the specified account reads the UID in the game before and after switching, and it must be consistent with the UID of the target account. Otherwise, the business node will not be executed and the operation will enter pending processing.
+_Avoid_: Use this to follow the run of the current account.
 
-**UID 比对**：跟随当前账户的运行开始时，若当前账户填了 UID 且游戏停在主界面，读取游戏中的 UID 与之比较。不一致只提示，运行照常进行。
-_Avoid_：把比对读到的 UID 当作运行账户；运行账户仍是实例当前账户。
+**UID comparison**: When running with the current account starts, if the current account fills in the UID and the game stops on the main interface, read the UID in the game and compare it with it. If there is any inconsistency, it will only prompt and the operation will continue as usual.
+_Avoid_: Treat the UID read from the comparison as the running account; the running account is still the current account of the instance.
 
-**账户占用**：一个账户正被某个运行使用。同一账户同一时刻只能被一个运行占用，不论在哪个实例；取得失败时运行进入待处理。
-_Avoid_：当作账户“登录在哪里”的记录；它只在运行期间存在。
+**Account occupied**: An account is being used by a certain operation. The same account can only be occupied by one run at the same time, no matter which instance it is in; when the acquisition fails, the run enters pending processing.
+_Avoid_: Treats as a record of where the account is logged in; it only exists during runtime.
 
-**账户进度**：只属于某个账户的执行事实，包括完成记录和首领领奖次数，存在 `User/Pulonia/accounts/<账户 ID>/`。
-_Avoid_：当作配置；它不进入计划和快照。
+**Account Progress**: Execution facts that only belong to a certain account, including completion records and number of times the leader has received rewards, exist `User/Pulonia/accounts/<账户 ID>/`.
+_Avoid_: Treat as configuration; it does not go into plans and snapshots.
 
-### Pulonia 资源与 CD
+### Pulonia Resources and CDs
 
-**路线 CD**：按刷新规则和运行账户的完成记录推算出的“暂不可执行”时段。一份地图追踪路线完整执行成功，即估算该路线的采集已完成；失败不记录部分采集，同种材料的不同路线各自计时。路线 CD 不存储，每次判定都按当前刷新规则和运行账户的服务器时区重新计算。代码中叫 route cooldown。
-_Avoid_：把同一种材料的全部路线视为同一个冷却对象，把路线执行完成当作逐点拾取核验，或认为存在一份独立的“CD 数据”；不再使用“采集 CD”“文件级路线 CD”的叫法。
+**Route CD**: The "temporarily unexecutable" period calculated based on the refresh rules and the completion record of the running account. If a map tracking route is successfully executed, it is estimated that the collection of the route has been completed; if it fails, partial collection will not be recorded, and different routes of the same material will be timed separately. Route CDs are not stored and each decision is recalculated based on the current refresh rules and the server time zone of the running account. It's called route cooldown in the code.
+_Avoid_: Treat all routes of the same material as the same cooling object, regard the completion of route execution as point-by-point picking verification, or consider that there is an independent "CD data"; no longer use the terms "acquisition CD" and "file-level route CD".
 
-**刷新规则**：路线完成后多久可以再执行：自动识别、不检查或自定义周期。属于计划的共享设置，运行时固定进快照。
-_Avoid_：把刷新规则存进账户进度。
+**Refresh rules**: How long after the route is completed can it be executed again: automatic identification, no check or custom cycle. Shared settings belonging to the plan are fixed into the snapshot when running.
+_Avoid_: Save the refresh rules to the account progress.
 
-**完成记录**：某个账户最近一次完整执行成功某份路线的时间，存在 `User/Pulonia/accounts/<账户 ID>/route-completions.json`。每个账户的每份路线只保留一条，不论该路线是否检查 CD；“清除记录”删除的就是它。
-_Avoid_：当作历史明细，每次成功的明细在运行记录里；不再称“账本”。
+**Completion record**: The last time an account successfully executed a certain route, there are `User/Pulonia/accounts/<账户 ID>/route-completions.json`. Only one route per account is retained, regardless of whether the route checks CD; "Clear History" deletes it.
+_Avoid_: regarded as historical details, the details of each success are in the running record; it is no longer called "ledger".
 
-**脚本仓库**：一组具有明确来源和管理边界的脚本资源。远程仓库（官方或第三方）由程序同步到本机副本，本地仓库由用户自己维护；只有添加成功的仓库才可选用。
-_Avoid_：用“订阅”表示 Pulonia 的仓库操作；仓库订阅是老配置组的安装机制。
+**Script Repository**: A set of script resources with clear origin and management boundaries. The remote warehouse (official or third-party) is synchronized to the local copy by the program, and the local warehouse is maintained by the user; only the successfully added warehouse can be used.
+_Avoid_: Use "subscription" to represent Pulonia's warehouse operation; warehouse subscription is the installation mechanism of the old configuration group.
 
-**任务使用版本**：任务已经确认、运行实际读取的来源版本（`approved_revision`）。同步仓库只更新本机副本，只有“更新任务资源”才改变任务使用版本。
-_Avoid_：认为同步仓库会自动改变任务。
+**Task used version**: The task has been confirmed and the source version actually read by the operation (`approved_revision`). The synchronization warehouse only updates the local copy, and only "update task resources" changes the version used by the task.
+_Avoid_: Think that synchronizing the warehouse will automatically change the task.
 
-**资源指纹**：判断任务资源是否有更新的内容摘要，只用于提示更新和续跑前核对。路线比较 JSON 正文；JS 只比较 `main.js` 和 `manifest.json`。
-_Avoid_：把资源指纹当作任务使用版本或完整项目的版本。
+**Resource Fingerprint**: A content summary to determine whether the task resource has been updated. It is only used to prompt for updates and check before continuing. Route comparison JSON text; JS only compares `main.js` and `manifest.json`.
+_Avoid_: Treat the resource fingerprint as the task usage version or the complete project version.
 
-**声明版本号**：脚本或路线正文里写的版本文字，只用于展示；可以缺失或不随内容更新。
-_Avoid_：用声明版本号判断是否有更新。
+**Declaration version number**: The version text written in the text of the script or route is for display only; it may be missing or not updated with the content.
+_Avoid_: Use the statement version number to determine whether there is an update.
 
-体力计划等托管术语仍是提案，见[体力计划提案](Docs/design/pulonia/proposals/resin-plan.md)第 1 节。
+Managed terms such as physical strength plans are still proposals, see [physical strength plan proposals](Docs/design/pulonia/proposals/resin-plan.md)Section 1.
 
-### 多实例协作
+### Multi-instance collaboration
 
-**主实例**：同一 Windows 用户下唯一的实例管理入口。负责启动和关闭子实例，把手动运行一步下发给子实例；它自己也在本机游戏环境中执行任务，检查自己负责的定时触发器。它是唯一注册计划热键的实例，计划热键只在主实例执行。
-_Avoid_：把主实例理解为只能管理、不能执行的控制面板，或认为子实例的运行和定时要靠主实例编排；“根实例”是同一角色的既有称呼。
+**Master instance**: The only instance management entrance under the same Windows user. It is responsible for starting and shutting down sub-instances, and forwarding manual operations to sub-instances; it also performs tasks in the local game environment and checks the timing triggers it is responsible for. It is the only instance that registers scheduled hotkeys, which are only executed on the master instance.
+_Avoid_: Understand the main instance as a control panel that can only manage but cannot execute, or think that the running and timing of sub-instances depend on the orchestration of the main instance; "root instance" is the existing name for the same role.
 
-**子实例**：桌面分身或云原神网页版实例。拥有完整界面和自己的 Pulonia 调度：可以在自己的界面发起任务，自己检查执行实例包含自己的定时触发器，自己排队、编排、执行和记录，也接受主实例一步下发的运行，之后不依赖主实例。子实例不注册计划热键，不支持热键触发。
-_Avoid_：把子实例仅指向桌面分身；认为子实例没有自己的 Pulonia 调度权、只能执行主实例派发的节点；认为子实例的定时由主实例代管。
+**Sub-instance**: Desktop clone or Yuanshin web version instance. It has a complete interface and its own Pulonia scheduling: you can initiate tasks in your own interface, check that the execution instance contains its own timing triggers, queue, orchestrate, execute and record by yourself, and also accept operations issued by the main instance in one step, and do not rely on the main instance in the future. Child instances do not register scheduled hotkeys and do not support hotkey triggering.
+_Avoid_: Point the sub-instance only to the desktop clone; consider that the sub-instance does not have its own Pulonia scheduling rights and can only execute nodes dispatched by the main instance; consider that the timing of the sub-instance is managed by the main instance.
 
-**桌面分身**：运行在另一 Windows 会话中的子实例，提供该桌面内的游戏操作和本地界面。
-_Avoid_：把桌面分身当作另一个主管全部实例的主实例。
+**Desktop clone**: A child instance running in another Windows session, providing game operations and local interface within that desktop.
+_Avoid_: Treat the desktop clone as another master instance that is responsible for all instances.
 
-**云原神网页版实例**：以一个具名云原神网页环境为执行对象的子实例，提供该环境的游戏画面和自动化执行。
-_Avoid_：把它当作只能显示网页、不能执行任务的窗口。
+**Yun Yuanshen web version instance**: A sub-instance with a named Yunyuan Shen web environment as the execution object, providing the game screen and automated execution of the environment.
+_Avoid_: Treat it as a window that can only display web pages and cannot perform tasks.
 
-**实例键**：实例的稳定标识，重启后不变：主实例 `primary`，桌面分身 `child_session`，云原神网页版实例 `webview:<小写实例名>`。
-_Avoid_：用进程号或 Windows 会话号标识实例。
+**Instance key**: Stable identification of the instance, unchanged after restart: main instance `primary`, desktop clone `child_session`, Yuanyuanshen web version instance `webview:<小写实例名>`.
+_Avoid_: Identifies the instance with its process number or Windows session number.
 
-**执行实例**：一次运行在哪个实例执行，决定实际操作哪一个游戏环境。运行由执行实例自己编排：准备快照、排队、确定运行账户、执行和记录。
-_Avoid_：认为选择子实例后运行仍由主实例编排；不再使用“执行目标”的叫法。
+**Execution instance**: The instance in which a run is executed determines which game environment is actually operated. The run is orchestrated by the execution instance itself: preparing the snapshot, queuing, determining the run account, executing and logging.
+_Avoid_: It is considered that after selecting a sub-instance, the execution is still orchestrated by the main instance; the name "execution target" is no longer used.
 
-**一步下发**：主实例请求子实例“运行计划 P”（`pulonia.run.submit`），只用于主实例界面上的手动“运行于”。子实例接受后自己准备快照、排队、执行和记录，之后不再依赖主实例；主实例断开不取消这次运行。定时和热键都不经过一步下发。
-_Avoid_：理解为主实例逐个节点遥控子实例。
+**One-step delivery**: The main instance requests the sub-instance "Run Plan P" (`pulonia.run.submit`), which is only used for manual "Run on" on the main instance interface. After accepting it, the sub-instance prepares snapshots, queues, executes and records on its own, and then no longer relies on the main instance; disconnecting the main instance does not cancel this run. Neither timing nor hotkeys are issued in one step.
+_Avoid_: It is understood that the main instance controls the sub-instances node by node.
 
-**实例当前账户**：用户为每个实例设置的一项值，表示这个实例的游戏现在登录的是哪个账户，存在 `User/Pulonia/instances/<目录名>/settings.json`。BetterGI 只在自己切换账户时改写它：核验成功改为目标账户，切换中途失败改为“未确定”。
-_Avoid_：认为 BetterGI 会自动检测并改写这项设置。
+**Instance current account**: A value set by the user for each instance, indicating which account the game of this instance is currently logged into, exists `User/Pulonia/instances/<目录名>/settings.json`. BetterGI only rewrites it when it switches accounts: if the verification is successful, it will be changed to the target account, if the switch fails midway, it will be changed to "Undetermined".
+_Avoid_: Think BetterGI will automatically detect and override this setting.
 
-**共享配置**：同一套 BetterGI 实例共同使用的持久化设置，包括通用配置 `User/config.json` 和 Pulonia 配置（计划、设置方案、账户目录）；各实例可以暂时使用不同时间读取的内容，不承诺修改后立即处处一致。实例运行状态（各实例自己的队列和活动运行）和账户进度不属于共享配置。
-_Avoid_：把共享配置理解为共享运行状态，或把共享文件理解为跨实例实时同步。
+**Shared configuration**: Persistence settings used by the same BetterGI instance, including general configuration `User/config.json` and Pulonia configuration (plan, setting scheme, account directory); each instance can temporarily use the content read at different times, and there is no promise that it will be consistent everywhere immediately after modification. Instance running status (each instance's own queue and activity runs) and account progress are not part of the shared configuration.
+_Avoid_: Understand shared configuration as shared running status, or understand shared files as real-time synchronization across instances.
 
-### 界面语言
+### Interface language
 
-**界面语言**：BetterGI 软件界面显示的语言，保存在 `OtherConfig.UiCultureInfoName`；简体中文原文同时是翻译 Key。可选语言由内置语言（简体中文、繁體中文、English、日本語、Русский）和已启用的语言插件提供。详见[界面语言插件化](Docs/design/ui-language-plugin.md)。
-_Avoid_：与“游戏语言”（`GameCultureInfoName`，原神客户端的语言，影响识别）混为一谈。
+**Interface language**: The language displayed on the BetterGI software interface, saved in `OtherConfig.UiCultureInfoName`; the original Simplified Chinese text is also the translation Key. Selectable languages ​​​​are provided by built-in languages ​​​​(Simplified Chinese, Traditional Chinese, English, Japanese, Русский) and enabled language plugins. See [Interface language plug-in](Docs/design/ui-language-plugin.md) for details.
+_Avoid_: Confused with "game language" (`GameCultureInfoName`, the language of the Genshin Impact client, affecting identification).
 
-**语言插件**：用程序集特性 `[assembly: UiLanguage]` 声明界面语言、`[assembly: GameLanguage]` 声明游戏语言（识别文本，Key 为 `GameTextKeys`），自带 JSON 的插件，标识为 `lang_<语言代码>`，如 `lang_it`。两种语言相互独立，一个插件可以只提供其中一种。可以新增语言，也可以覆盖内置语言的部分条目。所选语言的插件未启用时回退为简体中文，保存的选择不变。内置游戏语言为简体中文、繁體中文、English、Français，意大利语由 `lang_it` 提供。
-_Avoid_：把语言插件当作可插拔能力的实现；它不经过插件页“功能选择”。
+**Language plug-in**: Use the assembly feature `[assembly: UiLanguage]` to declare the interface language, `[assembly: GameLanguage]` to declare the game language (recognize text, Key is `GameTextKeys`), and the plug-in that comes with JSON is identified as `lang_<语言代码>`, such as `lang_it`. The two languages ​​are independent of each other, and a plugin can provide only one of them. You can add new languages ​​or overwrite some entries of built-in languages. When the plug-in for the selected language is not enabled, it will fall back to Simplified Chinese and the saved selection will remain unchanged. The built-in game languages ​​are Simplified Chinese, Traditional Chinese, English, Français, and Italian provided by `lang_it`.
+_Avoid_: Treat the language plug-in as an implementation of pluggable capabilities; it does not go through the "feature selection" of the plug-in page.
 
-### 外部访问
+### External access
 
-**外部访问能力**：BetterGI 明确提供给调用方使用的一项稳定功能，独立于 HTTP、MCP 等传输方式。
-_Avoid_：把同一功能在不同协议中的入口当作彼此独立的能力。
+**External access capability**: BetterGI is a stable function explicitly provided to the caller, independent of HTTP, MCP and other transmission methods.
+_Avoid_: Treat the entrances of the same function in different protocols as independent capabilities.
 
-**外部访问服务**：BetterGI 向本机调用方提供外部访问能力和实时信息的应用边界。
-_Avoid_：把它理解为面向局域网或公网的远程管理服务。
+**External Access Service**: BetterGI provides external access capabilities and application boundaries for real-time information to native callers.
+_Avoid_: Think of it as a remote management service for LAN or public network.
 
-**外部调用方**：通过外部访问服务使用 BetterGI 能力的本机程序、页面或工具。
-_Avoid_：默认认为调用方属于 BetterGI 主进程内部组件。
+**External caller**: A native program, page, or tool that uses BetterGI capabilities through an external access service.
+_Avoid_: By default, the caller is considered to be an internal component of the BetterGI main process.

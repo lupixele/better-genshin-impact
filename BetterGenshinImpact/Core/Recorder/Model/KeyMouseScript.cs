@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using Vanara.PInvoke;
@@ -12,7 +12,7 @@ public class KeyMouseScript
     public KeyMouseScriptInfo? Info { get; set; }
 
     /// <summary>
-    /// 转换原始脚本为适应当前分辨率的脚本
+    /// Convert the original script to a script adapted to the current resolution
     /// </summary>
     public void Adapt(RECT captureRect, double dpiScale)
     {
@@ -20,7 +20,7 @@ public class KeyMouseScript
         {
             if (Info == null || Info.Width == 0 || Info.Height == 0)
             {
-                Debug.WriteLine("错误的脚本数据 Info.Width == 0 || Info.Height == 0");
+                Debug.WriteLine("Wrong script data Info.Width == 0 || Info.Height == 0");
                 break;
             }
 

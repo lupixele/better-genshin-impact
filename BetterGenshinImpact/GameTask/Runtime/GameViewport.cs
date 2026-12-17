@@ -3,10 +3,10 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.GameTask.Runtime;
 
 /// <summary>
-/// 游戏画面在屏幕上的区域
+/// The area of ​​the game screen on the screen
 /// </summary>
-/// <param name="ScreenRect">物理像素矩形，尺寸与截图帧一致（即 SystemInfo.CaptureAreaRect）</param>
-/// <param name="DpiScale">输入坐标缩放比例：Win32 为显示器缩放，网页版固定为 1</param>
+/// <param name="ScreenRect">Physical pixel rectangle, the size is consistent with the screenshot frame (i.e. SystemInfo.CaptureAreaRect) </param>
+/// <param name="DpiScale">Input coordinate scaling ratio: Win32 scales the display, and the web version is fixed at 1</param>
 public readonly record struct GameViewport(RECT ScreenRect, float DpiScale)
 {
     public int Width => ScreenRect.Width;

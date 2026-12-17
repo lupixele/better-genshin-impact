@@ -6,21 +6,21 @@ using System.Windows.Forms;
 namespace BetterGenshinImpact.GameTask.Music.Service;
 
 /// <summary>
-/// 引导式跟弹用的键盘输入捕获。
+/// Keyboard input capture for guided follow-through.
 ///
-/// 为什么不能复用 <see cref="BetterGenshinImpact.Model.KeyboardHook"/>：
-/// 它是热键用的「每个按键只能注册一个实例」的字典（AllKeyboardHooks），
-/// 21 个琴键里只要有一个已经被热键占用，注册就会冲突，
-/// 而且它会检查 ChatUiHotkeyGuard、只关心 BindKey 一个键，无法用来监听整块琴键。
+/// Why can’t we reuse <see cref="BetterGenshinImpact.Model.KeyboardHook"/>:
+/// It is a dictionary (AllKeyboardHooks) for "each key can only register one instance" for hot keys.
+/// As long as one of the 21 keys is already occupied by a hotkey, the registration will conflict.
+/// Moreover, it will check ChatUiHotkeyGuard and only care about BindKey. It cannot be used to monitor the entire key.
 ///
-/// 本类使用 WH_KEYBOARD_LL 全局低级键盘钩子：
-/// - 纯粹的旁观者：回调里永远不写入 DLL、不返回 1，绝不吞掉或改写玩家的按键，
-///   所以不会和游戏输入、BetterGI 自身的模拟按键（PostMessage/SendInput）互相干扰；
-/// - 忽略注入事件（LLKHF_INJECTED），避免 BetterGI 自己自动演奏时被误判成玩家按键；
-/// - 只在按下沿触发一次（自己维护按下集合，屏蔽系统自动重复）。
+/// This class uses the WH_KEYBOARD_LL global low-level keyboard hook:
+/// - Pure bystander: never write DLL in callback, never return 1, never swallow or rewrite the player's keys,
+///   Therefore, it will not interfere with game input and BetterGI’s own simulated buttons (PostMessage/SendInput);
+/// - Ignore injection events (LLKHF_INJECTED) to prevent BetterGI from being misjudged as player keys when playing automatically;
+/// - Trigger only once on the pressed edge (maintain the pressed set yourself and block the system from automatically repeating).
 ///
-/// 钩子的 P/Invoke 自己声明（而不是用 Vanara 的 SetWindowsHookEx），
-/// 是为了让回调委托的类型在本项目里确定可见，避免依赖第三方库的委托名称。
+/// Declare the hook's P/Invoke yourself (instead of using Vanara's SetWindowsHookEx),
+/// This is to make the callback delegate type clearly visible in this project and avoid relying on the delegate name of a third-party library.
 /// </summary>
 public sealed class MusicPlayerInputHook : IDisposable
 {
@@ -50,13 +50,13 @@ public sealed class MusicPlayerInputHook : IDisposable
     private nint _hook;
     private bool _disposed;
 
-    /// <summary>玩家按下了一个键（已经过滤掉自动重复与注入事件）</summary>
+    /// <summary>The player pressed a key (auto-repeat and injected events have been filtered out) </summary>
     public event Action<Keys>? KeyPressed;
 
-    /// <summary>玩家松开了一个键</summary>
+    /// <summary>The player released a key</summary>
     public event Action<Keys>? KeyReleased;
 
-    /// <summary>钩子是否已经安装成功</summary>
+    /// <summary>Whether the hook has been installed successfully</summary>
     public bool IsRunning => _hook != 0;
 
     public MusicPlayerInputHook()
@@ -65,8 +65,8 @@ public sealed class MusicPlayerInputHook : IDisposable
     }
 
     /// <summary>
-    /// 安装钩子。必须在有消息循环的线程（WPF 里就是主线程）上调用。
-    /// 重复调用是安全的。
+    /// Install the hook. It must be called on a thread with a message loop (the main thread in WPF).
+    /// It is safe to call repeatedly.
     /// </summary>
     public bool Start()
     {
@@ -89,7 +89,7 @@ public sealed class MusicPlayerInputHook : IDisposable
     }
 
     /// <summary>
-    /// 卸载钩子。必须在安装钩子的同一个线程上调用。
+    /// Uninstall hook. Must be called on the same thread where the hook is installed.
     /// </summary>
     public void Stop()
     {
@@ -170,7 +170,7 @@ public sealed class MusicPlayerInputHook : IDisposable
             }
         }
 
-        // 永远是旁观者：不吞按键，保证游戏和 BetterGI 的输入行为完全不变。
+        // Always a bystander: Don’t swallow keys, ensuring that the input behavior of games and BetterGI remains completely unchanged.
         return CallNextHookEx(nint.Zero, nCode, wParam, lParam);
     }
 
@@ -189,7 +189,7 @@ public sealed class MusicPlayerInputHook : IDisposable
             }
             catch
             {
-                // 钩子回调里绝不能抛出异常，否则会拖垮整个系统输入。
+                // Exceptions must not be thrown in hook callbacks, otherwise it will bring down the entire system input.
             }
         }
     }

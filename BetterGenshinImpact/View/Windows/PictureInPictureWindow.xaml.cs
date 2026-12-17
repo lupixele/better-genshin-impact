@@ -37,13 +37,13 @@ public partial class PictureInPictureWindow : Window
     public event Action? ClosedByUser;
 
     /// <summary>
-    /// 当前运行环境，截图器未启动时为 null。
-    /// 本窗口由静态的 PictureInPictureService 直接 new，不经过 DI，因此从容器取进程级的 GameRuntimeService；每次读取，不缓存
+    /// The current running environment, null when the screenshot is not started.
+    /// This window is directly new from the static PictureInPictureService without going through DI, so the process-level GameRuntimeService is fetched from the container; it is read every time and is not cached.
     /// </summary>
     private static GameRuntime? CurrentRuntime => App.GetService<GameRuntimeService>()?.Current;
 
     /// <summary>
-    /// 配置根。本窗口没有创建方可以传参，暂时读配置根（见 task-context-removal.md 第 5 节）
+    /// Configure root. There is no creator of this window who can pass parameters and temporarily read the configuration root (see section 5 of task-context-removal.md)
     /// </summary>
     private static AllConfig Config => ConfigService.Config!;
 
@@ -70,7 +70,7 @@ public partial class PictureInPictureWindow : Window
             return;
         }
 
-        // 本帧内截图与定位使用同一个运行环境
+        // The screenshot and positioning in this frame use the same running environment
         var runtime = CurrentRuntime;
         using var captureFrame = runtime?.Capture.Capture();
         var mat = captureFrame?.Frame;
@@ -93,7 +93,7 @@ public partial class PictureInPictureWindow : Window
         }
         else
         {
-            Debug.WriteLine("截图失败");
+            Debug.WriteLine("Screenshot failed");
         }
     }
 
@@ -112,7 +112,7 @@ public partial class PictureInPictureWindow : Window
 
         if (!Dispatcher.CheckAccess())
         {
-            // 转移所有权：后台线程把 frame 交给 UI 线程处理并释放
+            // Transfer ownership: The background thread hands the frame to the UI thread for processing and releases it
             _ = Dispatcher.BeginInvoke(new Action(() => SetFrame(frame)));
             return;
         }
@@ -127,7 +127,7 @@ public partial class PictureInPictureWindow : Window
                 _cacheSize = size;
                 UpdateSizeFromFrame(frame.Width, frame.Height);
                 UpdateClip();
-                // 截图器已停止时没有游戏区域可参考，留到下次有运行环境时再定位
+                // When the screenshot maker is stopped, there is no game area to refer to, leaving it until the next time there is a running environment to locate it.
                 if (!_initializedPosition && CurrentRuntime is { } runtime)
                 {
                     PositionNearGame(runtime.SystemInfo.CaptureAreaRect, runtime.Window.Handle);
@@ -162,10 +162,10 @@ public partial class PictureInPictureWindow : Window
     }
 
     /// <summary>
-    /// 把画中画窗口放到游戏画面的右上角
+    /// Place the picture-in-picture window in the upper right corner of the game screen
     /// </summary>
-    /// <param name="captureRect">游戏画面区域（物理像素）</param>
-    /// <param name="gameHandle">游戏窗口句柄，用于取所在显示器的 DPI</param>
+    /// <param name="captureRect">Game screen area (physical pixels)</param>
+    /// <param name="gameHandle">Game window handle, used to get the DPI of the monitor</param>
     private void PositionNearGame(RECT captureRect, nint gameHandle)
     {
         var dpi = DpiHelper.GetScaleY(gameHandle);
@@ -195,7 +195,7 @@ public partial class PictureInPictureWindow : Window
     {
         if (!_dragging)
         {
-            // 点击画中画切回游戏；截图器未启动时没有可激活的窗口
+            // Click Picture-in-Picture to switch back to the game; there is no window to activate when the screenshot maker is not started.
             CurrentRuntime?.Window.Activate();
         }
 

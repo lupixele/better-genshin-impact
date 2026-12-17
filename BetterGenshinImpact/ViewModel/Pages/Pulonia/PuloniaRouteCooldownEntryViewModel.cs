@@ -8,65 +8,65 @@ using BetterGenshinImpact.Pulonia.Services;
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
 /// <summary>
-/// CD 总览中的一条完成记录。总览没有计划上下文，状态与剩余时间按记录时规则（完成记录中的 <c>rule</c>）和账户的服务器时区推算；
-/// 计划中的节点按当前规则判定，以任务树标记为准。
+/// A completed record in the CD overview. The overview has no planning context, and the status and remaining time are calculated based on the rules at the time of recording (completion of <c>rule</c> in the record) and the account's server time zone;
+/// The nodes in the plan are determined according to the current rules and are subject to the task tree mark.
 /// </summary>
 public sealed class PuloniaRouteCooldownEntryViewModel
 {
-    /// <summary>原始完成记录。</summary>
+    /// <summary>Original completion record. </summary>
     public PuloniaRouteCompletion Completion { get; }
 
-    /// <summary>记录身份（账户与路线），供清除使用。</summary>
+    /// <summary>Record identity (account and route) for clearing. </summary>
     public PuloniaCooldownRecordKey Key { get; }
 
-    /// <summary>所属的材料分组；列表按它分组显示。</summary>
+    /// The material group to which <summary> belongs; the list is displayed in groups according to it. </summary>
     public PuloniaRouteCooldownGroupViewModel Group { get; internal set; } = null!;
 
-    /// <summary>按记录时规则的状态。</summary>
+    /// <summary>The status of the rule when pressing record. </summary>
     public PuloniaRouteCooldownState State { get; }
 
-    /// <summary>按记录时规则推算的下次可执行时间；一次性或不检查时为空。</summary>
+    /// <summary>The next executable time calculated according to the recording rules; empty when it is one-time or not checked. </summary>
     public DateTimeOffset? NextEligibleAt { get; }
 
-    /// <summary>路线文件名（不含扩展名）。</summary>
+    /// <summary>Route file name (without extension). </summary>
     public string RouteName { get; }
 
-    /// <summary>路线所在目录，仓库路线为仓库内相对目录。</summary>
+    /// <summary>The directory where the route is located, and the warehouse route is the relative directory in the warehouse. </summary>
     public string Location { get; }
 
-    /// <summary>记录时识别的材料或类别；未识别时为“未识别”。</summary>
+    /// <summary>The material or category identified at the time of recording; “Unidentified” when not identified. </summary>
     public string Material { get; }
 
-    /// <summary>记录时的规则说明。</summary>
+    /// <summary>Explanation of rules when recording. </summary>
     public string RuleText { get; }
 
-    /// <summary>上次成功时间。</summary>
+    /// <summary>Last success time. </summary>
     public string LastSuccessText { get; }
 
-    /// <summary>下次可执行说明：剩余时间与绝对时间。</summary>
+    /// <summary>Executable instructions next time: remaining time and absolute time. </summary>
     public string NextText { get; }
 
-    /// <summary>状态文字。</summary>
+    /// <summary>Status text. </summary>
     public string StateText => PuloniaCooldownText.State(State);
 
-    /// <summary>记录所属账户的显示名。</summary>
+    /// <summary>Record the display name of the account to which it belongs. </summary>
     public string ScopeText { get; }
 
-    /// <summary>悬停说明：来源运行、执行实例与路线身份。</summary>
+    /// <summary>Hover description: Source run, execution instance and route identity. </summary>
     public string ToolTip { get; }
 
-    /// <summary>本次运行是否会跳过（按记录时规则）。</summary>
+    /// <summary>Whether this run will be skipped (according to recording rules). </summary>
     public bool IsSkipped => State is PuloniaRouteCooldownState.CoolingDown or PuloniaRouteCooldownState.Completed;
 
-    /// <summary>用于搜索的组合文字。</summary>
+    /// <summary>Combined text for search. </summary>
     internal string SearchText => RouteName + "\n" + Location + "\n" + Material;
 
-    /// <summary>建立一条记录。</summary>
-    /// <param name="completion">完成记录。</param>
-    /// <param name="accountId">记录所属账户 ID。</param>
-    /// <param name="accountName">记录所属账户名称。</param>
-    /// <param name="serverUtcOffsetMinutes">账户服务器时区的分钟偏移。</param>
-    /// <param name="now">当前时间。</param>
+    /// <summary>Create a record. </summary>
+    /// <param name="completion">Complete recording. </param>
+    /// <param name="accountId">Record the account ID. </param>
+    /// <param name="accountName">Record the account name. </param>
+    /// <param name="serverUtcOffsetMinutes">The minute offset in the account server time zone. </param>
+    /// <param name="now">Current time. </param>
     public PuloniaRouteCooldownEntryViewModel(PuloniaRouteCompletion completion, string accountId, string accountName,
         int serverUtcOffsetMinutes, DateTimeOffset now)
     {
@@ -75,9 +75,9 @@ public sealed class PuloniaRouteCooldownEntryViewModel
         var path = DescribePath(completion.Route);
         RouteName = Path.GetFileNameWithoutExtension(path);
         Location = Path.GetDirectoryName(path)?.Replace('\\', '/') ?? string.Empty;
-        // 记录时规则：从完成记录的规则摘要还原，状态与下次可执行时间都按它推算
+        // Rules during recording: Restore from the rule summary of completed recording, and the status and next executable time are calculated based on it.
         var rule = completion.Rule.ToRefreshRule(completion.Route);
-        Material = rule.MaterialName ?? "未识别";
+        Material = rule.MaterialName ?? "Not recognized";
         RuleText = rule.Description;
         LastSuccessText = PuloniaCooldownText.Time(completion.CompletedAt);
         var status = PuloniaRouteCooldown.GetStatus(rule, completion, now, serverUtcOffsetMinutes);
@@ -86,16 +86,16 @@ public sealed class PuloniaRouteCooldownEntryViewModel
         NextText = State switch
         {
             PuloniaRouteCooldownState.CoolingDown => PuloniaCooldownText.Next(status.NextEligibleAt!.Value, now),
-            PuloniaRouteCooldownState.Completed => "不再自动执行",
-            PuloniaRouteCooldownState.NotChecked or PuloniaRouteCooldownState.Unmatched => "记录时不限制",
-            _ => "可执行"
+            PuloniaRouteCooldownState.Completed => "No more automatic execution",
+            PuloniaRouteCooldownState.NotChecked or PuloniaRouteCooldownState.Unmatched => "No restrictions when recording",
+            _ => "Executable"
         };
         ScopeText = accountName;
-        ToolTip = $"来源运行：{completion.RunId}\n执行实例：{PuloniaInstanceKey.DescribeDirectory(completion.Instance.Replace(':', '-'))}\n"
-                  + $"路线：{completion.Route}\n记录时规则：{RuleText}";
+        ToolTip = $"Source run: {completion.RunId}\nExecution instance: {PuloniaInstanceKey.DescribeDirectory(completion.Instance.Replace(':', '-'))}\n"
+                  + $"Route: {completion.Route}\nRecording rules: {RuleText}";
     }
 
-    /// <summary>把路线身份转换为可读路径：仓库路线去掉仓库前缀，本地路线显示完整路径。</summary>
+    /// <summary>Convert the route identity into a readable path: the warehouse route removes the warehouse prefix, and the local route displays the complete path. </summary>
     private static string DescribePath(string identity)
     {
         if (identity.StartsWith("repository:", StringComparison.Ordinal))
@@ -108,29 +108,29 @@ public sealed class PuloniaRouteCooldownEntryViewModel
 }
 
 /// <summary>
-/// CD 总览中按材料分组的组头：记录数、仍在 CD 的数量与最早可执行时间。
+/// Group headers in the CD overview grouped by material: number of records, number still on CD and earliest executable time.
 /// </summary>
 public sealed class PuloniaRouteCooldownGroupViewModel
 {
-    /// <summary>材料或类别名称。</summary>
+    /// <summary>Material or category name. </summary>
     public string Material { get; }
 
-    /// <summary>组头文字，例如“落落莓 · 12 条 · 8 条 CD 中 · 最早明天 04:00”。</summary>
+    /// <summary>Group initial text, such as "Luoluoberry · 12 items · 8 items on CD · As early as 04:00 tomorrow". </summary>
     public string HeaderText { get; }
 
-    /// <summary>按组内当前显示的记录建立组头。</summary>
-    /// <param name="material">材料或类别名称。</param>
-    /// <param name="entries">组内记录。</param>
+    /// <summary>Create a group header based on the currently displayed record in the group. </summary>
+    /// <param name="material">Material or category name. </param>
+    /// <param name="entries">Record in group. </param>
     public PuloniaRouteCooldownGroupViewModel(string material, IReadOnlyCollection<PuloniaRouteCooldownEntryViewModel> entries)
     {
         Material = material;
         var cooling = entries.Where(entry => entry.State == PuloniaRouteCooldownState.CoolingDown).ToArray();
         var completed = entries.Count(entry => entry.State == PuloniaRouteCooldownState.Completed);
-        var parts = new List<string> { material, $"{entries.Count} 条" };
-        if (cooling.Length > 0) parts.Add($"{cooling.Length} 条 CD 中");
-        if (completed > 0) parts.Add($"{completed} 条已完成");
+        var parts = new List<string> { material, $"{entries.Count} items" };
+        if (cooling.Length > 0) parts.Add($"{cooling.Length} CDs");
+        if (completed > 0) parts.Add($"{completed} completed");
         if (cooling.Select(entry => entry.NextEligibleAt).Min() is { } earliest)
-            parts.Add($"最早 {earliest.ToLocalTime():MM-dd HH:mm} 可执行");
+            parts.Add($"The earliest {earliest.ToLocalTime():MM-dd HH:mm} can be executed");
         HeaderText = string.Join(" · ", parts);
     }
 }

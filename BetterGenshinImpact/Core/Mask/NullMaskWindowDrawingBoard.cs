@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace BetterGenshinImpact.Core.Mask;
 
 /// <summary>
-/// 空实现，用于单测以及不挂在截图区域下的 Region
+/// Empty implementation, used for single testing and Regions not hanging under the screenshot area
 /// </summary>
 public sealed class NullMaskWindowDrawingBoard : IMaskWindowDrawingBoard
 {

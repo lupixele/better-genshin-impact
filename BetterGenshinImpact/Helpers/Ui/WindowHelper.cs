@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows.Media;
@@ -16,10 +16,10 @@ public class WindowHelper
 
     public static void TryApplySystemBackdrop(System.Windows.Window window)
     {
-        // 静态方法没有创建方可以传参，暂时读配置根（见 task-context-removal.md 第 5 节）
+        // Static methods that have no creator can pass parameters and temporarily read the configuration root (see section 5 of task-context-removal.md)
         var themeType = ConfigService.Config!.CommonConfig.CurrentThemeType;
 
-        // Wine 平台适配
+        // Wine platform adaptation
         if (WinePlatformAddon.IsRunningOnWine)
         {
             try
@@ -38,10 +38,10 @@ public class WindowHelper
     }
 
     /// <summary>
-    /// 根据主题类型应用主题到指定窗口
+    /// Apply themes to specified windows based on theme type
     /// </summary>
-    /// <param name="window">要应用主题的窗口</param>
-    /// <param name="themeType">主题类型</param>
+    /// <param name="window">The window to which the theme is to be applied</param>
+    /// <param name="themeType">Topic Type</param>
     public static void ApplyThemeToWindow(System.Windows.Window window, ThemeType themeType)
     {
         try
@@ -117,7 +117,7 @@ public class WindowHelper
     }
 
     /// <summary>
-    /// 按父窗口当前可见区域居中。尚未 Loaded 时会在 Loaded 后再执行。
+    /// Centered by the currently visible area of ​​the parent window. If it has not yet been loaded, it will be executed after Loaded.
     /// </summary>
     public static void CenterOnVisibleOwner(System.Windows.Window window)
     {

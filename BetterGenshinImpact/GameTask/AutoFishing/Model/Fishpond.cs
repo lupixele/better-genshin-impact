@@ -1,4 +1,4 @@
-﻿using OpenCvSharp;
+using OpenCvSharp;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -9,17 +9,17 @@ namespace BetterGenshinImpact.GameTask.AutoFishing.Model;
 public class Fishpond
 {
     /// <summary>
-    /// 鱼池位置
+    /// Fish pond location
     /// </summary>
     public Rect FishpondRect { get; set; }
 
     /// <summary>
-    /// 抛竿落点位置
+    /// Throwing rod landing point position
     /// </summary>
     public Rect? TargetRect { get; set; }
 
     /// <summary>
-    /// 鱼池中的鱼
+    /// fish in fish pond
     /// </summary>
     public List<OneFish> Fishes { get; set; } = [];
 
@@ -33,14 +33,14 @@ public class Fishpond
     /// <summary>
     /// </summary>
     /// <param name="result"></param>
-    /// <param name="includeTarget">是否包含抛竿落点</param>
-    /// <param name="ignoreObtained">是否忽略“获得”物品的图标</param>
+    /// Whether <param name="includeTarget">includes the landing point of the throwing rod</param>
+    /// <param name="ignoreObtained">Whether to ignore the icon of "obtained" items</param>
     public Fishpond(YoloResult<Detection> result, bool includeTarget = false, bool ignoreObtained = false)
     {
         Print(result);
         foreach (var box in result)
         {
-            // 可信度太低的直接放弃
+            // If the credibility is too low, just give up.
             if (box.Confidence < 0.4)
             {
                 continue;
@@ -54,10 +54,10 @@ public class Fishpond
             }
             else if (ignoreObtained)
             {
-                // todo：特殊鱼的图标以及新获得的图标是不一样的，要特殊处理
-                // todo：不是很重要但有机会可以从构造函数里分离逻辑
-                // 忽略界面左侧提示的“获得”物品的图标，当上一竿获得鱼时，会对当前竿产生干扰
-                // 使用估算大小和位置的方式来判断并剔除
+                // todo: The icons of special fish and newly acquired icons are different and require special processing.
+                // todo: not very important but an opportunity to separate logic from the constructor
+                // Ignore the "acquire" item icon on the left side of the interface. When the previous rod obtains a fish, it will interfere with the current rod.
+                // Use estimated size and location to determine and eliminate
                 if (box.Bounds.Width < result.ImageSize.Width * 0.036 && box.Bounds.Height < result.ImageSize.Width * 0.036)
                 {
                     Rect huode = new Rect((int)(0.04375 * result.ImageSize.Width), (int)(0.4666 * result.ImageSize.Height), (int)(0.1 * result.ImageSize.Width), (int)(0.1 * result.ImageSize.Width));
@@ -66,7 +66,7 @@ public class Fishpond
                         continue;
                     }
                 }
-                // 忽略界面中央提示的“获得”物品的图标
+                // Ignore the "get" item icon prompted in the center of the interface
                 if (box.Bounds.Width > result.ImageSize.Width * 0.03 && box.Bounds.Width < result.ImageSize.Width * 0.06 &&
                     box.Bounds.Height > result.ImageSize.Width * 0.03 && box.Bounds.Height < result.ImageSize.Width * 0.06)
                 {
@@ -79,7 +79,7 @@ public class Fishpond
             }
             if (includeTarget)
             {
-                if (box.Name.Name == "koi")    //进入抛竿的时候只看koihead
+                if (box.Name.Name == "koi")    //Just look at the koihead when entering the cast.
                 {
                     continue;
                 }
@@ -89,7 +89,7 @@ public class Fishpond
             Fishes.Add(fish);
         }
 
-        // 可信度最高的鱼放在最前面
+        // The fish with the highest credibility is placed first
         Fishes = [.. Fishes.OrderByDescending(fish => fish.Confidence)];
 
         FishpondRect = CalculateFishpondRect();
@@ -97,7 +97,7 @@ public class Fishpond
     
     private void Print(YoloResult<Detection> result)
     {
-        Debug.Write("鱼塘YOLO识别结果：");
+        Debug.Write("Fish pond YOLO recognition results:");
         foreach (var box in result)
         {
             Debug.Write(box.ToString());
@@ -106,7 +106,7 @@ public class Fishpond
     }
 
     /// <summary>
-    /// 计算鱼塘位置
+    /// Calculate fish pond location
     /// </summary>
     /// <returns></returns>
     public Rect CalculateFishpondRect()

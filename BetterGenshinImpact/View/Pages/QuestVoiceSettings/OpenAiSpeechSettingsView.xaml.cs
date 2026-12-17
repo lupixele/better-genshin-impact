@@ -2,9 +2,9 @@ using System.Windows.Controls;
 
 namespace BetterGenshinImpact.View.Pages.QuestVoiceSettings;
 
-/// <summary>独立引擎表单，继承 ContentControl 模板传入的引擎设置模型。</summary>
+/// <summary>Independent engine form, inherits the engine setting model passed in the ContentControl template. </summary>
 public partial class OpenAiSpeechSettingsView : UserControl
 {
-    /// <summary>视图只创建布局，交互由绑定和 Behavior 处理。</summary>
+    /// <summary>Views only create layouts, interactions are handled by bindings and Behaviors. </summary>
     public OpenAiSpeechSettingsView() => InitializeComponent();
 }

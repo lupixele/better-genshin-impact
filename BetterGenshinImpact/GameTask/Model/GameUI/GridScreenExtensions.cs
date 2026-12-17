@@ -9,7 +9,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
     public static class GridScreenExtensions
     {
         /// <summary>
-        /// 获取GridItem图标底部的文字
+        /// Get the text at the bottom of the GridItem icon
         /// </summary>
         /// <param name="mat"></param>
         /// <returns></returns>
@@ -21,7 +21,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
         }
 
         /// <summary>
-        /// 截取Grid图标中图案的部分
+        /// Capture part of the pattern in the Grid icon
         /// </summary>
         /// <param name="mat"></param>
         /// <returns></returns>
@@ -32,7 +32,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
         }
 
         /// <summary>
-        /// 截取Grid图标中底部的部分
+        /// Capture the bottom part of the Grid icon
         /// </summary>
         /// <param name="mat"></param>
         /// <returns></returns>

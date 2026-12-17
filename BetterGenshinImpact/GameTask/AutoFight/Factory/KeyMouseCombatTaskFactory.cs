@@ -5,13 +5,13 @@ using BetterGenshinImpact.GameTask.SoloTask;
 
 namespace BetterGenshinImpact.GameTask.AutoFight.Factory;
 
-/// <summary>键鼠录制战斗工厂，独立于同为 JSON 文件的条件策略。</summary>
+/// <summary>Keyboard and mouse recording battle factory, independent of conditional strategies that are also JSON files. </summary>
 public sealed class KeyMouseCombatTaskFactory : ICombatTaskFactory
 {
-    /// <summary>本工厂支持的策略类型。</summary>
+    /// <summary>The policy types supported by this factory. </summary>
     public CombatStrategyKind Kinds => CombatStrategyKind.KeyMouse;
 
-    /// <summary>创建循环回放键鼠录制的战斗任务。</summary>
+    /// <summary>Create a loop to play back battle missions recorded by keyboard and mouse. </summary>
     public ISoloTask<AutoFightParam, NoData> CreateTask(GameRuntime runtime, AllConfig config)
         => new AutoFightKeyMouseTask(runtime, config);
 }

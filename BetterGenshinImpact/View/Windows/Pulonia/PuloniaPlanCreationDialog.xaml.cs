@@ -7,17 +7,17 @@ using Wpf.Ui.Controls;
 namespace BetterGenshinImpact.View.Windows.Pulonia;
 
 /// <summary>
-/// 新建任务计划弹窗：填写名称并选择设置方案，确认前不创建计划。
+/// New task plan pop-up window: fill in the name and select the setting plan. The plan will not be created before confirmation.
 /// </summary>
 public partial class PuloniaPlanCreationDialog : FluentWindow
 {
-    /// <summary>弹窗使用的视图模型。</summary>
+    /// <summary>The view model used by the pop-up window. </summary>
     public PuloniaPlanCreationDialogViewModel ViewModel { get; }
 
     /// <summary>
-    /// 使用已准备好默认名称与方案选项的视图模型建立弹窗。
+    /// Create a popup using a view model with a default name and scheme options ready.
     /// </summary>
-    /// <param name="viewModel">新建任务计划视图模型。</param>
+    /// <param name="viewModel">Create a new task plan view model. </param>
     public PuloniaPlanCreationDialog(PuloniaPlanCreationDialogViewModel viewModel)
     {
         ViewModel = viewModel;
@@ -30,11 +30,11 @@ public partial class PuloniaPlanCreationDialog : FluentWindow
     }
 
     /// <summary>
-    /// 以模态方式显示弹窗，确认后返回名称与方案。
+    /// Display the pop-up window modally, and return the name and plan after confirmation.
     /// </summary>
-    /// <param name="viewModel">新建任务计划视图模型。</param>
-    /// <param name="owner">所属窗口；为空时使用主窗口。</param>
-    /// <returns>确认结果；取消时为 null。</returns>
+    /// <param name="viewModel">Create a new task plan view model. </param>
+    /// The window to which <param name="owner"> belongs; when empty, the main window is used. </param>
+    /// <returns>Confirm the result; null when canceling. </returns>
     public static PuloniaPlanCreationResult? Show(PuloniaPlanCreationDialogViewModel viewModel, Window? owner = null)
     {
         var dialog = new PuloniaPlanCreationDialog(viewModel)
@@ -44,17 +44,17 @@ public partial class PuloniaPlanCreationDialog : FluentWindow
         return dialog.ShowDialog() == true ? viewModel.Result : null;
     }
 
-    /// <summary>打开后聚焦名称输入框并全选预填名称，便于直接输入新名称。</summary>
+    /// <summary>After opening, focus on the name input box and select all pre-filled names to facilitate direct input of new names. </summary>
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         PlanNameTextBox.Focus();
         PlanNameTextBox.SelectAll();
     }
 
-    /// <summary>响应视图模型的确认或取消请求。</summary>
+    /// <summary>Respond to the view model's confirmation or cancellation request. </summary>
     private void OnRequestClose(object? sender, bool result) => DialogResult = result;
 
-    /// <summary>窗口关闭时解除事件订阅。</summary>
+    /// <summary>Unsubscribe from the event when the window is closed. </summary>
     private void OnClosed(object? sender, EventArgs e)
     {
         ViewModel.RequestClose -= OnRequestClose;

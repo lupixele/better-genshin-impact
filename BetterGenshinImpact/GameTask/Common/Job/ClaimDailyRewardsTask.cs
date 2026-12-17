@@ -9,32 +9,32 @@ using BetterGenshinImpact.ViewModel.SoloTaskSettings;
 namespace BetterGenshinImpact.GameTask.Common.Job;
 
 /// <summary>
-/// 领取每日奖励：依次领取长效历练点、前往冒险家协会领取每日委托与探索派遣奖励、领取纪行。
+/// Receive daily rewards: Receive long-term experience points in sequence, go to the Adventurers Association to receive daily commissions and exploration dispatch rewards, and receive travel notes.
 /// </summary>
-[SoloTaskInfo(TaskId, "领取每日奖励", Group = "日常奖励", Order = 130, OneDragonOrder = 7)]
+[SoloTaskInfo(TaskId, "Get daily rewards", Group = "daily rewards", Order = 130, OneDragonOrder = 7)]
 [SoloTaskSettingsView(typeof(ClaimDailyRewardsSettingsView), typeof(ClaimDailyRewardsSettingsViewModel))]
 public class ClaimDailyRewardsTask : ISoloTask<DailyRewardsParam, NoData>
 {
     /// <summary>
-    /// 任务标识。
+    /// Task ID.
     /// </summary>
     public const string TaskId = "claim_daily_rewards";
 
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根
+    /// Configure root
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 创建领取每日奖励任务
+    /// Create tasks to receive daily rewards
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
+    /// <param name="config">Configure root </param>
     public ClaimDailyRewardsTask(GameRuntime runtime, AllConfig config)
     {
         _runtime = runtime;
@@ -42,32 +42,32 @@ public class ClaimDailyRewardsTask : ISoloTask<DailyRewardsParam, NoData>
     }
 
     /// <summary>
-    /// 依次执行历练点领取、冒险家协会领取和纪行领取。子任务的异常与取消直接向外抛出。
+    /// Receive experience points, collect adventurers' association, and collect travel notes in sequence. Exceptions and cancellations of subtasks are thrown directly out.
     /// </summary>
-    /// <param name="param">每日奖励参数</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>参数无效或历练点领取失败返回 Failed；全部流程正常结束返回 Unverified（无法确认奖励是否真正到账）</returns>
+    /// <param name="param">Daily Reward Parameter</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>The parameter is invalid or the experience point collection fails and returns Failed; the entire process ends normally and returns Unverified (cannot confirm whether the reward has actually been received) </returns>
     public async Task<SoloTaskResult<NoData>> RunAsync(DailyRewardsParam param, CancellationToken ct)
     {
-        // 国家决定冒险家协会路线文件，为空时无法执行
+        // The country determines the route file of the Adventurers Association and cannot be executed if it is empty.
         if (string.IsNullOrWhiteSpace(param.Country))
         {
-            return SoloTaskResult.Failed(SoloTaskReasons.InvalidParameter, "未指定前往冒险家协会的国家。");
+            return SoloTaskResult.Failed(SoloTaskReasons.InvalidParameter, "The country to which the Adventurer's Guild travels is not specified.");
         }
 
-        // 1. F1 领取长效历练点奖励，失败时直接返回该结果
+        // 1. F1 receives long-term experience point rewards, and returns the result directly when it fails.
         var encounterResult = await new ClaimEncounterPointsRewardsTask(_runtime, _config).RunAsync(NoParam.Instance, ct);
         if (encounterResult.Kind == SoloTaskResultKind.Failed)
         {
             return encounterResult;
         }
 
-        // 2. 前往冒险家协会领取每日委托与探索派遣奖励（历练点已在上一步领取，所以只执行一次协会流程）
+        // 2. Go to the Adventurers Association to receive daily commissions and exploration dispatch rewards (the experience points have been collected in the previous step, so the association process is only performed once)
         await new GoToAdventurersGuildTask(_runtime, _config).Start(param.Country, ct, param.PartyName, onlyDoOnce: true);
 
-        // 3. 领取纪行
+        // 3. Receive itinerary
         await new ClaimBattlePassRewardsTask(_runtime, _config).RunAsync(NoParam.Instance, ct);
 
-        return SoloTaskResult.Unverified("每日奖励领取流程已结束。");
+        return SoloTaskResult.Unverified("The daily reward collection process has ended.");
     }
 }

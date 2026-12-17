@@ -3,11 +3,11 @@ using System;
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 本进程写入或清除了某个账户的账户进度（完成记录或首领领奖次数）后发布的事件参数。
+/// Event parameters released after this process writes or clears an account's account progress (completion records or number of leader rewards).
 /// </summary>
-/// <param name="accountId">进度发生变化的账户 ID</param>
+/// <param name="accountId">Account ID</param> whose progress has changed
 public sealed class PuloniaAccountProgressChangedEventArgs(string accountId) : EventArgs
 {
-    /// <summary>进度发生变化的账户 ID。</summary>
+    /// <summary>Account ID whose progress has changed. </summary>
     public string AccountId { get; } = accountId;
 }

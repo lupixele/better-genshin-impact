@@ -8,17 +8,17 @@ using Wpf.Ui.Controls;
 namespace BetterGenshinImpact.View.Windows.Pulonia;
 
 /// <summary>
-/// 新增独立任务弹窗；优先展示独立任务的专属设置界面，确认前不修改任务计划。
+/// Added an independent task pop-up window; the exclusive setting interface for independent tasks will be displayed first, and the task plan will not be modified before confirmation.
 /// </summary>
 public partial class PuloniaSoloTaskCreationDialog : FluentWindow
 {
-    /// <summary>弹窗使用的视图模型。</summary>
+    /// <summary>The view model used by the pop-up window. </summary>
     public PuloniaSoloTaskCreationDialogViewModel ViewModel { get; }
 
     /// <summary>
-    /// 使用已经准备好参数的视图模型建立弹窗。
+    /// Create a pop-up window using a view model with prepared parameters.
     /// </summary>
-    /// <param name="viewModel">新增独立任务视图模型。</param>
+    /// <param name="viewModel">Added independent task view model. </param>
     public PuloniaSoloTaskCreationDialog(PuloniaSoloTaskCreationDialogViewModel viewModel)
     {
         ViewModel = viewModel;
@@ -30,11 +30,11 @@ public partial class PuloniaSoloTaskCreationDialog : FluentWindow
     }
 
     /// <summary>
-    /// 以模态方式显示弹窗，确认后返回待插入的任务节点。
+    /// Display the pop-up window in a modal manner, and return to the task node to be inserted after confirmation.
     /// </summary>
-    /// <param name="viewModel">新增独立任务视图模型。</param>
-    /// <param name="owner">所属窗口；为空时使用主窗口。</param>
-    /// <returns>确认的任务节点；取消时为 null。</returns>
+    /// <param name="viewModel">Added independent task view model. </param>
+    /// The window to which <param name="owner"> belongs; when empty, the main window is used. </param>
+    /// <returns>Confirmed task node; null when cancelled. </returns>
     public static PuloniaTask? Show(PuloniaSoloTaskCreationDialogViewModel viewModel, Window? owner = null)
     {
         var dialog = new PuloniaSoloTaskCreationDialog(viewModel)
@@ -44,10 +44,10 @@ public partial class PuloniaSoloTaskCreationDialog : FluentWindow
         return dialog.ShowDialog() == true ? viewModel.Result : null;
     }
 
-    /// <summary>响应视图模型的确认或取消请求。</summary>
+    /// <summary>Respond to the view model's confirmation or cancellation request. </summary>
     private void OnRequestClose(object? sender, bool result) => DialogResult = result;
 
-    /// <summary>窗口关闭时解除事件订阅。</summary>
+    /// <summary>Unsubscribe from the event when the window is closed. </summary>
     private void OnClosed(object? sender, EventArgs e)
     {
         ViewModel.RequestClose -= OnRequestClose;

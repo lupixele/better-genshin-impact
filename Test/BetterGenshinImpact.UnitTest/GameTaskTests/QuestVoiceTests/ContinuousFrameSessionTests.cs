@@ -10,10 +10,10 @@ using Xunit;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>移植回归验证：ContinuousFrameSessionTests。</summary>
+/// <summary>Ported regression verification: ContinuousFrameSessionTests. </summary>
 public sealed class ContinuousFrameSessionTests
 {
-    /// <summary>同句跨视觉版本时合成所有权保持有效。</summary>
+    /// <summary>Synthetic ownership remains valid across visual versions of the same sentence. </summary>
     [Fact] public async Task VisualChangePreservesSameDialogueSynthesis()
     {
         await using var f = new ContinuousFrameFixture(); await f.StartAsync();
@@ -26,7 +26,7 @@ public sealed class ContinuousFrameSessionTests
         Assert.Single(f.Voice.Engine.All);
     }
 
-    /// <summary>短暂失选只让OCR过期，不废弃有效语音。</summary>
+    /// <summary>A short-term loss of selection will only cause the OCR to expire, and the valid voice will not be discarded. </summary>
     [Fact] public async Task TransientMissingSelectionPreservesSynthesis()
     {
         await using var f = new ContinuousFrameFixture(); await f.StartAsync();
@@ -37,7 +37,7 @@ public sealed class ContinuousFrameSessionTests
         Assert.Equal(0, f.Session.Snapshot.Epoch);
     }
 
-    /// <summary>单次空识别不构成新语义或对白清空边界。</summary>
+    /// <summary>A single null recognition does not constitute new semantics or dialogue clearing boundaries. </summary>
     [Fact] public async Task SingleEmptyOcrPreservesSynthesis()
     {
         await using var f = new ContinuousFrameFixture(); await f.StartAsync();
@@ -49,7 +49,7 @@ public sealed class ContinuousFrameSessionTests
         Assert.False(synthesis.Token.IsCancellationRequested);
         Assert.Single(f.Voice.Engine.All);
     }
-    /// <summary>长句单字变化先取证；下一真实稳定帧可安排确认而无需等周期2秒。</summary>
+    /// <summary>Changes of single words in long sentences are evidenced first; the next real stable frame can be confirmed without waiting for 2 seconds. </summary>
     [Fact] public async Task LongSingleCharacterChangeNeedsFreshOcrEvidence()
     {
         await using var f = new ContinuousFrameFixture(); await f.StartAsync();
@@ -68,7 +68,7 @@ public sealed class ContinuousFrameSessionTests
         Assert.Equal(1, f.Session.Snapshot.Revision);
     }
 
-    /// <summary>逗号交替复用首次语音所有权。</summary>
+    /// <summary> Comma alternate multiplexing first voice ownership. </summary>
     [Fact] public async Task CommaJitterReusesInFlightSynthesis()
     {
         await using var f = new ContinuousFrameFixture(); await f.StartAsync();
@@ -82,7 +82,7 @@ public sealed class ContinuousFrameSessionTests
         Assert.Single(f.Voice.Engine.All);
     }
 
-    /// <summary>明确清空废弃旧未播语音；同文恢复属于新话轮。</summary>
+    /// <summary>Clearly clear the discarded old unplayed voices; the recovery of the same text belongs to the new turn. </summary>
     [Fact] public async Task ReliableDialogueClearAllowsSameTextInNewOccurrence()
     {
         await using var f = new ContinuousFrameFixture(); await f.StartAsync();
@@ -99,7 +99,7 @@ public sealed class ContinuousFrameSessionTests
         Assert.Equal(1, f.Voice.Session.Snapshot.Synthesizing!.Candidate.DialogueOccurrence);
     }
 
-    /// <summary>确认期间视觉版本变化后，过期OCR不能接受候选或取消旧语音。</summary>
+    /// <summary>After the visual version changes during the confirmation period, expired OCR cannot accept candidates or cancel old voices. </summary>
     [Fact] public async Task VisualChangeDiscardsPendingTextConfirmationEvidence()
     {
         await using var f = new ContinuousFrameFixture(); await f.StartAsync();
@@ -114,7 +114,7 @@ public sealed class ContinuousFrameSessionTests
         Assert.False(first.Token.IsCancellationRequested);
         Assert.Equal(1, f.Session.Snapshot.SemanticGeneration);
     }
-    /// <summary>变体交替最多引发两次额外OCR，不按时间自动接受。</summary>
+    /// <summary>Variant alternation will trigger up to two additional OCRs and will be automatically accepted regardless of time. </summary>
     [Fact] public async Task TargetedConfirmationBudgetIsBoundedAndNeverAcceptsOnTimeAlone()
     {
         await using var f = new ContinuousFrameFixture(); await f.StartAsync();
@@ -133,7 +133,7 @@ public sealed class ContinuousFrameSessionTests
         Assert.Equal(1, f.Session.Snapshot.SemanticGeneration);
     }
 
-    /// <summary>可靠清空保留已经播放的旧句，新话轮同文Ready后才接替。</summary>
+    /// <summary>Reliably clear and retain the old sentences that have been played, and take over after the new words are ready. </summary>
     [Fact] public async Task ReliableDialogueClearPreservesPlayingAudioUntilNewOccurrenceReady()
     {
         await using var f = new ContinuousFrameFixture(); await f.StartAsync();
@@ -150,7 +150,7 @@ public sealed class ContinuousFrameSessionTests
         playing.Exit.TrySetResult(true); await f.Voice.Player.NextAsync();
         Assert.Equal(2, f.Voice.Engine.All.Count);
     }
-    /// <summary>同canonical别名改变需先核对实际路由，不能废弃正在合成的同句。</summary>
+    /// <summary>Changing the same canonical alias requires checking the actual route first, and the syntactic sentence being synthesized cannot be discarded. </summary>
     [Fact] public async Task CanonicalAliasChangePreservesInFlightSynthesis()
     {
         await using var f = new ContinuousFrameFixture(); await f.StartAsync();
@@ -166,7 +166,7 @@ public sealed class ContinuousFrameSessionTests
         Assert.Equal(1, f.Session.Snapshot.SemanticGeneration);
         Assert.Single(f.Voice.Engine.All);
     }
-    /// <summary>别名预检保留最初接受的句末标点，后续真实语气变化仍能及时换句。</summary>
+    /// <summary>The alias pre-check retains the initially accepted sentence-end punctuation, and can still change sentences in time when the actual tone changes later. </summary>
     [Fact] public async Task AliasRouteRecheckDoesNotRewriteAcceptedSentenceEnding()
     {
         await using var f = new ContinuousFrameFixture(); await f.StartAsync();
@@ -181,12 +181,12 @@ public sealed class ContinuousFrameSessionTests
         await f.Stable(5, 2600, 2);
         (await f.Ocr.NextAsync()).Complete("你好！", "测试别名");
         await f.EventAsync(ContinuousFrameEventKind.CandidateAccepted, 7);
-        // 旧合成被取消后由 fake 完成一次，允许串行泵排空并进入新句。
+        // The old composition is canceled and completed once by fake, allowing the serial pump to drain and enter the new sentence.
         first.Complete();
         await f.Voice.Engine.NextAsync();
         Assert.Equal(2, f.Voice.Engine.All.Count);
     }
-    /// <summary>无效分隔线的正Rows不能取代Selected时唯一有效的分隔线。</summary>
+    /// <summary>Positive Rows of an invalid separator cannot replace the only valid separator when Selected. </summary>
     [Fact] public async Task InvalidOtherSeparatorCannotConfirmDialogueClear()
     {
         await using var f = new ContinuousFrameFixture(); await f.StartAsync();
@@ -199,7 +199,7 @@ public sealed class ContinuousFrameSessionTests
         Assert.Equal(1, f.Session.Snapshot.SemanticGeneration);
         Assert.DoesNotContain(f.Events, e => e.Detail == "ConfirmedDialogueClear");
     }
-    /// <summary>预检释放publication后视觉可继续推进；延迟路由结果必须被丢弃。</summary>
+    /// <summary> Vision can continue to advance after preflight releases publication; delayed routing results must be discarded. </summary>
     [Fact] public async Task DelayedAliasRouteComparisonCannotPublishAfterVisualChange()
     {
         await using var f = new ContinuousFrameFixture(); await f.StartAsync();
@@ -215,7 +215,7 @@ public sealed class ContinuousFrameSessionTests
         Assert.False(first.Token.IsCancellationRequested);
         Assert.Equal(1, f.Session.Snapshot.SemanticGeneration);
     }
-    /// <summary>移植回归验证：ObservationReturnsOnlyAfterLeaseAndReservationAreReleased。</summary>
+    /// <summary>Ported regression verification: ObservationReturnsOnlyAfterLeaseAndReservationAreReleased. </summary>
     [Fact] public async Task ObservationReturnsOnlyAfterLeaseAndReservationAreReleased()
     {
         await using var f = new ContinuousFrameFixture();
@@ -231,7 +231,7 @@ public sealed class ContinuousFrameSessionTests
         Assert.Equal(0, f.Voice.Session.Snapshot.ObservationCount);
         await f.Frame(1, 200);
     }
-    /// <summary>移植回归验证：ThrowingOcrCancellationCallbackDoesNotRejectTheNewObservation。</summary>
+    /// <summary>Ported regression verification: ThrowingOcrCancellationCallbackDoesNotRejectTheNewObservation. </summary>
     [Fact] public async Task ThrowingOcrCancellationCallbackDoesNotRejectTheNewObservation()
     {
         await using var f = new ContinuousFrameFixture(); await f.StartAsync();
@@ -244,7 +244,7 @@ public sealed class ContinuousFrameSessionTests
         old.Complete();
         await f.Session.StopAsync().WaitAsync(TimeSpan.FromSeconds(10));
     }
-    /// <summary>移植回归验证：FailedVisualVersionIsStillObservedWithoutRepeatedInvalidation。</summary>
+    /// <summary>Ported regression validation: FailedVisualVersionIsStillObservedWithoutRepeatedInvalidation. </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -265,7 +265,7 @@ public sealed class ContinuousFrameSessionTests
         Assert.Equal(2, f.Events.Count(value => value.Kind == ContinuousFrameEventKind.OcrCompleted));
         Assert.DoesNotContain(f.Events, value => value.Kind == ContinuousFrameEventKind.CandidateAccepted);
     }
-    /// <summary>移植回归验证：RecheckAfterNoTextCannotRetryTheSameFailedCandidate。</summary>
+    /// <summary>Ported regression verification: RecheckAfterNoTextCannotRetryTheSameFailedCandidate. </summary>
     [Fact] public async Task RecheckAfterNoTextCannotRetryTheSameFailedCandidate()
     {
         await using var f = new ContinuousFrameFixture(); await f.StartAsync();
@@ -282,7 +282,7 @@ public sealed class ContinuousFrameSessionTests
         await f.Session.CompleteAsync();
         Assert.Single(f.Voice.Engine.All);
     }
-    /// <summary>移植回归验证：DisposeBeforeStartIsIdempotentAndSessionCannotRestart。</summary>
+    /// <summary>Ported regression verification: DisposeBeforeStartIsIdempotentAndSessionCannotRestart. </summary>
     [Fact] public async Task DisposeBeforeStartIsIdempotentAndSessionCannotRestart()
     {
         await using var f = new ContinuousFrameFixture();
@@ -291,7 +291,7 @@ public sealed class ContinuousFrameSessionTests
         await session.StopAsync();
         await Assert.ThrowsAsync<InvalidOperationException>(() => session.StartAsync());
     }
-    /// <summary>移植回归验证：CancelledStartCanBeRetriedAndEventCanAsynchronouslyDispose。</summary>
+    /// <summary>Ported regression verification: CancelledStartCanBeRetriedAndEventCanAsynchronouslyDispose. </summary>
     [Fact] public async Task CancelledStartCanBeRetriedAndEventCanAsynchronouslyDispose()
     {
         await using var f = new ContinuousFrameFixture();
@@ -305,7 +305,7 @@ public sealed class ContinuousFrameSessionTests
         await disposal!.WaitAsync(TimeSpan.FromSeconds(10));
         Assert.True(session.Snapshot.Completed); Assert.True(session.Snapshot.Stopped);
     }
-    /// <summary>移植回归验证：CopiesBeforeAsyncInspectionAndRejectsConcurrentSubmission。</summary>
+    /// <summary>Ported regression verification: CopiesBeforeAsyncInspectionAndRejectsConcurrentSubmission. </summary>
     [Fact] public async Task CopiesBeforeAsyncInspectionAndRejectsConcurrentSubmission()
     {
         await using var f = new ContinuousFrameFixture(); await f.StartAsync(true); f.Inspect.Hold = true;
@@ -315,7 +315,7 @@ public sealed class ContinuousFrameSessionTests
         Assert.Equal(1, f.Inspect.Last!.Bytes.Span[0]);
         f.Inspect.Release.TrySetResult(); await task;
     }
-    /// <summary>移植回归验证：LatestPendingWinsAndNoncooperativeOcrCannotPublish。</summary>
+    /// <summary>Port regression verification: LatestPendingWinsAndNoncooperativeOcrCannotPublish. </summary>
     [Fact] public async Task LatestPendingWinsAndNoncooperativeOcrCannotPublish()
     {
         await using var f = new ContinuousFrameFixture(); await f.StartAsync();
@@ -326,7 +326,7 @@ public sealed class ContinuousFrameSessionTests
         latest.Complete("latest"); var tts = await f.Voice.Engine.NextAsync(); Assert.Equal("latest", tts.Request.Text);
         Assert.Single(f.Voice.Engine.All);
     }
-    /// <summary>移植回归验证：RechecksOfSameTextDoNotStarveSlowSynthesis。</summary>
+    /// <summary>Ported regression verification: RechecksOfSameTextDoNotStarveSlowSynthesis. </summary>
     [Fact] public async Task RechecksOfSameTextDoNotStarveSlowSynthesis()
     {
         await using var f = new ContinuousFrameFixture(); await f.StartAsync();
@@ -341,7 +341,7 @@ public sealed class ContinuousFrameSessionTests
         var playing = await f.Voice.Player.NextAsync(); playing.Exit.TrySetResult(true); await completing;
         Assert.Single(f.Voice.Engine.All);
     }
-    /// <summary>移植回归验证：SignatureMissWithDifferentAcceptedTextAdvancesSemanticGeneration。</summary>
+    /// <summary>Ported regression verification: SignatureMissWithDifferentAcceptedTextAdvancesSemanticGeneration. </summary>
     [Fact] public async Task SignatureMissWithDifferentAcceptedTextAdvancesSemanticGeneration()
     {
         await using var f = new ContinuousFrameFixture(); await f.StartAsync();
@@ -351,7 +351,7 @@ public sealed class ContinuousFrameSessionTests
         Assert.True(a.Token.IsCancellationRequested); a.Complete();
         var b = await f.Voice.Engine.NextAsync(); Assert.Equal("B", b.Request.Text);
     }
-    /// <summary>移植回归验证：StopDuringHeldInspectionStopsVoiceImmediatelyAndDrainsInspection。</summary>
+    /// <summary>Ported regression verification: StopDuringHeldInspectionStopsVoiceImmediatelyAndDrainsInspection. </summary>
     [Fact] public async Task StopDuringHeldInspectionStopsVoiceImmediatelyAndDrainsInspection()
     {
         await using var f = new ContinuousFrameFixture(); await f.StartAsync();
@@ -363,14 +363,14 @@ public sealed class ContinuousFrameSessionTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => observation); await stop;
         Assert.Equal(0, f.Voice.Session.Snapshot.ObservationCount);
     }
-    /// <summary>移植回归验证：CompleteUnstableEofDoesNotInventObservations。</summary>
+    /// <summary>Ported regression verification: CompleteUnstableEofDoesNotInventObservations. </summary>
     [Fact] public async Task CompleteUnstableEofDoesNotInventObservations()
     {
         await using var f = new ContinuousFrameFixture(); await f.StartAsync(true);
         await f.Frame(0, 0); await f.Session.CompleteAsync(); Assert.Empty(f.Ocr.All);
         Assert.Contains(f.Events, e => e.Kind == ContinuousFrameEventKind.Completed && e.Detail == "FinalFrameUnstable");
     }
-    /// <summary>移植回归验证：RejectionJitterPreservesPlaybackAndSustainedLeavePermitsNewEpoch。</summary>
+    /// <summary>Port regression verification: RejectionJitterPreservesPlaybackAndSustainedLeavePermitsNewEpoch. </summary>
     [Fact] public async Task RejectionJitterPreservesPlaybackAndConfirmedExitPermitsNewEpoch()
     {
         await using var f = new ContinuousFrameFixture(); await f.StartAsync();
@@ -386,7 +386,7 @@ public sealed class ContinuousFrameSessionTests
         var second = await f.Voice.Engine.NextAsync(); Assert.Equal("hello", second.Request.Text);
         a.Exit.TrySetResult(true);
     }
-    /// <summary>移植回归验证：OcrOnlyNeverTouchesVoiceAndWaitsForOcrAtEof。</summary>
+    /// <summary>Ported regression verification: OcrOnlyNeverTouchesVoiceAndWaitsForOcrAtEof. </summary>
     [Fact] public async Task OcrOnlyNeverTouchesVoiceAndWaitsForOcrAtEof()
     {
         await using var f = new ContinuousFrameFixture(); await f.StartAsync(true);

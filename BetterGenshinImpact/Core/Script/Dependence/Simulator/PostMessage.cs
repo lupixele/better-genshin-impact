@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.Core.Input;
+using BetterGenshinImpact.Core.Input;
 using BetterGenshinImpact.Helpers;
 using System;
 using Vanara.PInvoke;
@@ -6,8 +6,8 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.Core.Script.Dependence.Simulator;
 
 /// <summary>
-/// JS 脚本中的 new PostMessage()，走后台通道。
-/// 每次调用时从 InputHub 取通道，后端切换后自动生效；网页版下与前台通道相同
+/// new PostMessage() in JS script uses the background channel.
+/// The channel is taken from InputHub each time it is called, and it will automatically take effect after the backend is switched; it is the same as the frontend channel in the web version.
 /// </summary>
 public class PostMessage
 {
@@ -41,7 +41,7 @@ public class PostMessage
         }
         catch
         {
-            throw new ArgumentException($"键盘编码必须是VirtualKeyCodes枚举中的值，当前传入的 {key} 不合法");
+            throw new ArgumentException($"The keyboard encoding must be the value in the VirtualKeyCodes enumeration. The currently passed in {key} is illegal.");
         }
     }
 }

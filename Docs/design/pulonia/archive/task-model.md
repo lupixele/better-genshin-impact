@@ -1,20 +1,20 @@
-# Pulonia：实体、任务树与配置
+# Pulonia: entities, task trees and configurations
 
-> 归档于 2026-10-24：原 `task-model.md`（含步骤 1 类型清单与已过时的类名），已由 [模型与配置](../model.md) 取代。以下为原文，不代表当前实现；只修正了相对链接的路径。
+> Archived on 2026-10-24: Original `task-model.md` (contains step 1 type list and obsolete class names), replaced by [model and configuration](../model.md). The following is the original text and does not represent the current implementation; only the relative link path has been corrected.
 
-[返回总览](../../automation-system.md) · [用户故事](../requirements.md) · [开发与验收计划](development-plan.md)
+[Return to Overview](../../automation-system.md) · [User Stories](../requirements.md) · [Development and Acceptance Plan](development-plan.md)
 
-定义 Pulonia 命名、实体关系、JSON 树格式和配置优先级。步骤 1 已于 2026-10-02 验收，运行时采用独立的只读执行节点；编辑页始终包装并修改配置模型，不把运行状态写回配置树。
+Define Pulonia naming, entity relationships, JSON tree format, and configuration priorities. Step 1 was accepted on 2026-10-02, and an independent read-only execution node is used during runtime; the edit page always wraps and modifies the configuration model, and does not write the running status back to the configuration tree.
 
-## 先看清当前类型的职责和关系
+## First look at the responsibilities and relationships of the current type
 
-阅读代码时先抓住三个用户概念：**计划、任务、可选的共享预设**。计划包含任务树，树上的节点可以选用共享预设。其他类型提供嵌套配置、能力说明、运行准备数据和技术辅助。
+When reading the code, first grasp three user concepts: **plans, tasks, and optional shared presets**. The plan contains a task tree, and nodes in the tree can optionally use shared presets. Other types provide nested configurations, capability descriptions, operational readiness data, and technical assistance.
 
-以下说明对应步骤 1 原型的现有类型；后文的完整实体表还包括后续执行、调度与托管阶段的设计。当前实现有 16 个公开类型：7 个配置模型、1 个能力说明、3 个运行准备数据类型、4 个技术辅助类型和 1 个定位异常，另有一个私有的 `BuildContext`。公开范围属于当前实现选择，并不要求所有类型都成为正式 API。当前独立保存的配置只有计划和预设，嵌套字段不对应独立文件、仓储、服务或管理页面。
+The following description corresponds to the existing type of prototype for step 1; the complete entity table below also includes the design of the subsequent execution, scheduling and hosting phases. The current implementation has 16 public types: 7 configuration models, 1 capability description, 3 run preparation data types, 4 technical assistance types, and 1 location exception, plus a private `BuildContext`. Exposure scope is a current implementation choice and does not require all types to become official APIs. Currently, the only independently saved configurations are plans and presets, and nested fields do not correspond to independent files, warehousing, services or management pages.
 
-图表使用短名方便阅读：`Plan` 对应 `PuloniaTaskPlan`，`Task` 对应 `PuloniaTask`；其余短名在前面加 `PuloniaTask` 即为当前完整类名。`BuildContext` 是 Builder 内部的私有类型，不遵循这一缩写规则。
+Charts use short names for easy reading: `Plan` corresponds to `PuloniaTaskPlan`, `Task` corresponds to `PuloniaTask`; other short names are added in front of `PuloniaTask` to obtain the current complete class name. `BuildContext` is a private type inside Builder and does not follow this abbreviation rule.
 
-### 用户配置的关系
+### User configuration relationship
 
 ```mermaid
 flowchart TD
@@ -28,30 +28,30 @@ flowchart TD
     S -.->|PlanId 指向其他计划| P
 ```
 
-这是类型之间的包含与引用关系，图中 `Source → Plan` 表示引用其他计划；实际计划仍禁止自引用和间接循环。
+This is the containment and reference relationship between types. `Source → Plan` in the figure means referencing other plans; the actual plan still prohibits self-reference and indirect loops.
 
-这些类型属于**配置模型层**。当前由 Store 和 Builder 使用，后续由 ViewModel 包装进行编辑，页面不会承担文件存储或执行编排。
+These types belong to the **Configuration Model Layer**. Currently used by Store and Builder, and subsequently edited by ViewModel wrapper, the page will not be responsible for file storage or execution of orchestration.
 
-| 类型 | 职责 | 使用方 | 必要性判断 |
+| Type | Responsibility | User | Necessity judgment |
 | --- | --- | --- | --- |
-| [Plan](../../../../BetterGenshinImpact/Pulonia/Models/PuloniaTaskPlan.cs) | 计划名称、修订号、根任务和账号绑定 | Store、Builder；后续计划编辑 ViewModel | 必须，代表一份计划 |
-| [Task](../../../../BetterGenshinImpact/Pulonia/Models/PuloniaTask.cs) | 分组、路线、JS 等树节点；`TaskType` 区分结构或能力，`Source` 表示可选外部来源；分组自身可配置执行次数 | Store、Builder；后续树编辑 ViewModel | 必须，是任务树的核心；无需为计划引用、固定重复等配置再建立任务类型 |
-| [Preset](../../../../BetterGenshinImpact/Pulonia/Models/PuloniaTaskPreset.cs) | 独立保存、可被多个节点复用的一套参数 | Store、Builder；后续参数编辑 ViewModel | 共享预设功能需要，普通计划可以不用 |
-| [Policy](../../../../BetterGenshinImpact/Pulonia/Models/PuloniaTaskPolicy.cs) | 把超时、失败行为和重试设置放在一起 | 嵌入 Task，由 Builder 解析；后续执行服务读取 | 值对象，值得保留；不单独管理 |
-| [Source](../../../../BetterGenshinImpact/Pulonia/Models/PuloniaTaskSource.cs) | 指定节点引用哪个目录或其他计划 | 嵌入 Task，由校验和 Builder 读取 | 引用功能需要，作为节点的嵌套字段 |
-| [ParameterOverride](../../../../BetterGenshinImpact/Pulonia/Models/PuloniaTaskParameterOverride.cs) | 指定分组为哪种能力、哪个脚本覆盖哪些参数 | 嵌入 Task，由 Builder 解析 | 作用域继承需要，作为节点的嵌套字段 |
-| [AccountBinding](../../../../BetterGenshinImpact/Pulonia/Models/PuloniaTaskAccountBinding.cs) | 计划关联的账号及其节点预设选择 | 嵌入 Plan，由校验和 Builder 读取；后续多账号执行使用 | 多账号需要；当前只保留身份引用和预设选择，不代表已实现账号切换 |
+| [Plan](../../../../BetterGenshinImpact/Pulonia/Models/PuloniaTaskPlan.cs) | Plan name, revision number, root task and account binding | Store, Builder; subsequent plan editing ViewModel | Required, represents a plan |
+| [Task](../../../../BetterGenshinImpact/Pulonia/Models/PuloniaTask.cs) | Grouping, route, JS and other tree nodes; `TaskType` distinguishes structure or capability, `Source` represents optional external sources; the grouping itself can configure the number of executions | Store, Builder; subsequent tree editing ViewModel | Required, is the core of the task tree; no need to create task types for plan reference, fixed repetition and other configurations |
+| [Preset](../../../../BetterGenshinImpact/Pulonia/Models/PuloniaTaskPreset.cs) | A set of parameters that are saved independently and can be reused by multiple nodes | Store, Builder; subsequent parameter editing ViewModel | Required for the shared default function, not required for normal plans |
+| [Policy](../../../../BetterGenshinImpact/Pulonia/Models/PuloniaTaskPolicy.cs) | Put timeout, failure behavior and retry settings together | Embed Task, parsed by Builder; read by subsequent execution services | Value object, worth keeping; not managed separately |
+| [Source](../../../../BetterGenshinImpact/Pulonia/Models/PuloniaTaskSource.cs) | Specifies which directory or other plan the node refers to | Embedded Task, read by the Checksum Builder | Required for reference functionality, as a nested field of the node |
+| [ParameterOverride](../../../../BetterGenshinImpact/Pulonia/Models/PuloniaTaskParameterOverride.cs) | Specify which capabilities are grouped and which scripts cover which parameters | Embed Task, parsed by Builder | Scope inheritance required, as nested fields of nodes |
+| [AccountBinding](../../../../BetterGenshinImpact/Pulonia/Models/PuloniaTaskAccountBinding.cs) | Accounts associated with the plan and their node preset selections | Embedded in the Plan, read by the checksum Builder; subsequent multiple account executions | Required for multiple accounts; currently only identity references and preset selections are retained, which does not mean that account switching has been implemented |
 
-`Preset` 和 `ParameterOverride` 的字段有相似之处，但生命周期和作用范围不同：
+The fields of `Preset` and `ParameterOverride` are similar, but their life cycle and scope are different:
 
-- `Preset` 是独立保存的共享参数集合，例如“采集队配置”；修改后可影响多个使用者。它只复用参数，不复用节点结构、执行顺序或计划引用，并按任务类型、可选资源 ID 和参数格式版本限制兼容范围。
-- `ParameterOverride` 是某个分组内部的覆盖，例如“这个分组统一使用夜兰队”；只属于任务树中的这一位置。
+- `Preset` is an independently saved set of shared parameters, such as "Collection Team Configuration"; it can affect multiple users after modification. It only reuses parameters, not node structures, execution sequences, or plan references, and limits the scope of compatibility by task type, optional resource ID, and parameter format version.
+- `ParameterOverride` is an override within a certain group, such as "This group uses Yelan Team uniformly"; it only belongs to this position in the task tree.
 
-`Policy`、`Source`、`ParameterOverride`、`AccountBinding` 都是小型嵌套对象。按含义分组字段有助于阅读，独立成类不意味着独立成一个业务模块。是否独立成文件可以按项目对小型类的规则调整。
+`Policy`, `Source`, `ParameterOverride`, `AccountBinding` are all small nested objects. Grouping fields by meaning helps reading. Being separated into classes does not mean being separated into a business module. Whether to separate files can be adjusted according to the project's rules for small classes.
 
-### 运行准备的关系
+### Relationship between run preparation
 
-**现有原型到快照就结束，尚未执行任务。** 下图中的箭头表示数据生成与辅助调用，`Snapshot → PreparedTask` 是包含关系。
+**The existing prototype has ended at the snapshot and has not yet executed the task. ** The arrows in the figure below represent data generation and auxiliary calls, and `Snapshot → PreparedTask` is an inclusion relationship.
 
 ```mermaid
 flowchart TD
@@ -66,92 +66,92 @@ flowchart TD
     F -.使用.-> H
 ```
 
-下面四个类型属于**能力说明与运行准备层**，不构成新的用户配置模块：
+The following four types belong to the **capability description and operation preparation layer** and do not constitute a new user configuration module:
 
-| 类型 | 职责 | 使用方 | 必要性判断 |
+| Type | Responsibility | User | Necessity judgment |
 | --- | --- | --- | --- |
-| [Definition](../../../../BetterGenshinImpact/Pulonia/Models/PuloniaTaskDefinition.cs) | 描述能力的默认参数、参数格式和允许跨计划覆盖的公共参数 | 当前 Builder 读取；设计上由执行器注册或资源清单提供 | 能力说明有必要，不需要独立管理服务；当前由调用端提供仅是原型方式 |
-| [BuildOptions](../../../../BetterGenshinImpact/Pulonia/Models/PuloniaTaskBuildOptions.cs) | 携带路径变量、账号、临时覆盖和展开限制等显式输入 | 当前 C# 调用端传入，Builder 使用 | 可以保留为内部准备输入；当前混入 `Definitions`，职责偏宽，见后文收口建议 |
-| [PreparedTask](../../../../BetterGenshinImpact/Pulonia/Models/PuloniaTaskPreparedTask.cs) | 保存展开地址、有效参数、资源版本、来源和子节点 | Builder 输出；后续执行器读取 | 选择只读执行树方案时需要，属于内部运行表示，具体形式仍待模型验收 |
-| [Snapshot](../../../../BetterGenshinImpact/Pulonia/Models/PuloniaTaskSnapshot.cs) | 包装一次准备的整体结果，包含准备树和来源配置 | Builder 输出，当前可序列化展示；后续运行状态与历史保存 | 快照概念需要；执行数据与来源留档的范围和表示还需明确 |
+| [Definition](../../../../BetterGenshinImpact/Pulonia/Models/PuloniaTaskDefinition.cs) | Default parameters describing capabilities, parameter formats, and common parameters that allow cross-plan coverage | Current Builder reads; designed to be provided by executor registration or resource list | Capability description is necessary and does not require independent management services; currently provided by the caller in a prototype manner |
+| [BuildOptions](../../../../BetterGenshinImpact/Pulonia/Models/PuloniaTaskBuildOptions.cs) | Carrying explicit input such as path variables, accounts, temporary coverage and expansion restrictions | Currently passed in by the C# caller, used by Builder | Can be retained as internal preparation input; currently mixed in `Definitions`, the responsibilities are too wide, see the closing suggestions later |
+| [PreparedTask](../../../../BetterGenshinImpact/Pulonia/Models/PuloniaTaskPreparedTask.cs) | Save expansion address, valid parameters, resource version, source and child nodes | Builder output; subsequent executor reading | Required when selecting a read-only execution tree scheme, which is an internal running representation, and the specific form is still subject to model acceptance |
+| [Snapshot](../../../../BetterGenshinImpact/Pulonia/Models/PuloniaTaskSnapshot.cs) | Packaging the overall result of a preparation, including preparation tree and source configuration | Builder output, currently serializable display; subsequent running status and history preservation | Snapshot concept is required; the scope and representation of execution data and source archives need to be clear |
 
-`Snapshot` 与 `PreparedTask` 分别表示整体和其中的节点，与 `Plan` 包含 `Task` 的关系相似。它们的生命周期是一次准备或运行，编辑模型则长期保存并允许用户修改。
+`Snapshot` and `PreparedTask` represent the whole and its nodes respectively, which is similar to the relationship between `Plan` and `Task`. Their life cycle is to prepare or run once, while edit models are saved for a long time and allow users to modify them.
 
-例如，包含同一路线的分组配置为执行两轮，编辑树仍只有一个分组和一个路线节点；准备树需要区分 `#1/路线` 与 `#2/路线`，后续才能分别记录结果和定位续跑。生成运行地址、固定参数并隔离后续编辑，是额外运行表示的实际用途。当前原型仍未绑定执行器，也没有完成强类型能力参数和快照恢复，因此不能把它当成已验收的最终执行合同。
+For example, if a group containing the same route is configured to execute two rounds, the editing tree still only has one group and one route node; the preparation tree needs to distinguish between `#1/路线` and `#2/路线` so that the results can be recorded and the positioning can be continued separately. Generating run addresses, fixing parameters, and isolating subsequent edits are practical uses for additional run representations. The current prototype has not yet been bound to an executor, nor has it completed strongly typed capability parameters and snapshot recovery, so it cannot be regarded as an accepted final execution contract.
 
-### 技术辅助的职责
+### Responsibilities of technical assistance
 
-下面类型属于**技术辅助与文件存储职责**。它们是被直接调用的辅助代码，不是四层串联调度。
+The following types fall under **Technical Assistance and Document Storage Responsibilities**. They are auxiliary codes that are called directly, not four-level serial scheduling.
 
-| 类型 | 职责 | 使用方 | 必要性判断 |
+| Type | Responsibility | User | Necessity judgment |
 | --- | --- | --- | --- |
-| [Builder](../../../../BetterGenshinImpact/Pulonia/Services/PuloniaTaskBuilder.cs) | 集中完成展开、参数解析、校验和版本固定 | 当前 C# 调用端；后续由统一任务服务调用 | 值得保留一个集中入口；不再增加转发它的 Factory、Converter 或 Runner |
-| [Store](../../../../BetterGenshinImpact/Pulonia/Services/PuloniaTaskStore.cs) | 文件读写、修订冲突检查、完整替换和备份 | 当前 Builder、C# 调用端；后续编辑 ViewModel 和任务服务 | 需要，作为存储入口旁路支持主执行链 |
-| [Json](../../../../BetterGenshinImpact/Pulonia/Services/PuloniaTaskJson.cs) | 序列化、反序列化和复制辅助 | 当前 Store、Builder、准备模型的参数/策略读取及调用示例 | 功能需要，公开范围可以缩小；准备模型中的依赖见收口建议 |
-| [Validator](../../../../BetterGenshinImpact/Pulonia/Services/PuloniaTaskValidator.cs) | 检查树、引用、参数和策略是否合法 | Json、Store、Builder | 功能需要，作为共用辅助；无需独立调度或管理生命周期 |
-| [ValidationException](../../../../BetterGenshinImpact/Pulonia/Models/PuloniaTaskValidationException.cs) | 携带错误位置，供调用方定位节点或参数 | 校验与保存/准备过程抛出，调用方展示 | 轻量且用途明确；属于诊断类型，不属于业务实体 |
-| [PlanCatalog](../../../../BetterGenshinImpact/Pulonia/Models/PuloniaTaskPlanCatalog.cs) | 只保存编辑器计划列表的稳定 ID 顺序 | Store 读写、任务计划页面拖拽排序 | 属于界面目录元数据，不参与任务执行、计划修订或引用语义 |
+| [Builder](../../../../BetterGenshinImpact/Pulonia/Services/PuloniaTaskBuilder.cs) | Centrally complete expansion, parameter parsing, checksum version fixing | Current C# calling end; subsequently called by the unified task service | It is worth retaining a centralized entrance; no more Factory, Converter or Runner to forward it |
+| [Store](../../../../BetterGenshinImpact/Pulonia/Services/PuloniaTaskStore.cs) | File reading and writing, revision conflict checking, complete replacement and backup | Current Builder, C# caller; subsequent editing ViewModel and task service | Required, as a storage entry bypass to support the main execution chain |
+| [Json](../../../../BetterGenshinImpact/Pulonia/Services/PuloniaTaskJson.cs) | Serialization, deserialization and copy assistance | Parameter/strategy reading and calling examples of the current Store, Builder, and preparation models | Function needs, the disclosure scope can be narrowed; dependencies in the preparation model can be seen in the closing suggestions |
+| [Validator](../../../../BetterGenshinImpact/Pulonia/Services/PuloniaTaskValidator.cs) | Check whether trees, references, parameters and strategies are legal | Json, Store, Builder | Functional needs, as shared auxiliary; no independent scheduling or life cycle management required |
+| [ValidationException](../../../../BetterGenshinImpact/Pulonia/Models/PuloniaTaskValidationException.cs) | Carrying the error location for the caller to locate the node or parameter | The verification and saving/preparation process throws, the caller displays | Lightweight and clear purpose; belongs to the diagnosis type, not a business entity |
+| [PlanCatalog](../../../../BetterGenshinImpact/Pulonia/Models/PuloniaTaskPlanCatalog.cs) | Only saves the stable ID order of the editor plan list | Store reading and writing, drag and drop sorting on the task plan page | Belongs to the interface directory metadata and does not participate in task execution, plan revision or reference semantics |
 
-Builder 内还有私有 `BuildContext`，只保存本次准备的计划/预设/资源缓存、展开计数器和取消令牌，已经限定在 Builder 内部，无需成为公开类型或用户概念。
+There is also private `BuildContext` in Builder, which only saves the plans/presets/resource caches, expansion counters and cancellation tokens prepared this time. They are already limited to Builder and do not need to be public types or user concepts.
 
-### 对简洁性的判断与收口建议
+### Judgment of simplicity and closing suggestions
 
-核心概念符合“复杂性要有来源”的设计边界，现有准备过程也没有增加层层转发的调度链。不过，步骤 1 的公开范围和运行数据处理偏重，应在后续实现中收敛。**以下是待实施的收口建议，不代表代码已经调整，也不代表步骤 1 已验收通过。**
+The core concept complies with the design boundary of "complexity must come from a source", and the existing preparation process does not add a layer-by-layer forwarding scheduling chain. However, the exposure scope and operational data processing in step 1 are heavy and should be converged in subsequent implementations. **The following are closing suggestions to be implemented. It does not mean that the code has been adjusted, nor does it mean that step 1 has been accepted. **
 
-1. **让运行数据的读取更直接。** 当前 `PreparedTask` 把参数和策略存成 JSON 字符串，每次读取再反序列化，以保证返回独立副本。这增加了重复解析和理解成本，也让运行模型依赖 `Services.PuloniaTaskJson`。应集中处理复制、冻结和序列化，运行数据表达已解析内容；调整后仍须保证修改编辑模型或取出的参数不会改写已有快照。
-2. **由宿主管理能力说明。** 当前 `BuildOptions` 要求调用端传入 `Definitions`，适合演示准备原型。正式入口应由宿主从执行器注册或资源清单取得能力说明，页面和普通 C# 调用主要提交目标、账号和临时覆盖，避免每个入口组装一套定义。无需为此另建一层独立的能力定义管理服务。
-3. **区分配置、能力说明、运行数据和诊断类型，缩小公开范围。** 目前它们混在 `Models` 中，且全部公开；应按用途组织，并按真实调用需求决定哪些保持内部可见。快照中的展开树用于执行，原计划/预设留档用于追溯，要明确各自的用途与保存范围，并保持已要求的版本追溯和续跑语义。
+1. **Make running data reading more direct. ** Currently `PreparedTask` stores parameters and strategies as JSON strings, and deserializes them each time they are read to ensure that an independent copy is returned. This increases the cost of repeated parsing and understanding, and also makes running the model dependent on `Services.PuloniaTaskJson`. Copying, freezing and serialization should be handled centrally, and the running data should express the parsed content; after adjustment, it must still be ensured that modifying the edited model or taking out parameters will not overwrite the existing snapshot.
+2. **Described by host management capabilities. ** Currently `BuildOptions` requires the caller to pass in `Definitions`, which is suitable for demonstration and preparation of prototypes. Formal entries should be obtained by the host from the executor registration or resource list capability description, page and ordinary C# calls mainly submit targets, accounts and temporary overrides to avoid assembling a set of definitions for each entry. There is no need to build an independent layer of capability definition management services for this purpose.
+3. **Distinguish configurations, capability descriptions, operating data and diagnostic types to narrow the scope of disclosure. ** Currently they are mixed in `Models` and all public; should be organized by usage and decide which ones remain visible internally based on real calling needs. The expanded tree in the snapshot is used for execution, and the original plan/preset archive is used for traceability. Their respective uses and storage scopes must be clearly defined, and the required version traceability and continuation semantics must be maintained.
 
-建议保留配置模型与一个集中准备入口，先收敛上述边界，再推进界面阶段。后续主线继续围绕 **Plan、Task、统一任务服务、类型执行器和 Store** 展开，其他类型只在对应功能内部出现。执行结构见[执行设计](../execution.md#执行结构与资源生命周期)，实施状态与验收结论统一维护在[开发计划](development-plan.md)。
+It is recommended to retain the configuration model and a centralized preparation entrance, converge the above boundaries first, and then advance to the interface stage. The subsequent main line continues to revolve around **Plan, Task, unified task service, type executor and Store**. Other types only appear within the corresponding functions. The execution structure is shown in [Execution Design](../execution.md#执行结构与资源生命周期), and the implementation status and acceptance conclusion are uniformly maintained in [Development Plan](development-plan.md).
 
-## 实体与命名
+## Entities and naming
 
-采用 `BetterGenshinImpact.Pulonia` 命名空间，任务相关类型统一以 `PuloniaTask` 命名，区别旧的 `ScriptGroup`、`OneDragonFlow`、`TaskRunner`。
+Using the `BetterGenshinImpact.Pulonia` namespace, task-related types are uniformly named with `PuloniaTask` to distinguish them from the old `ScriptGroup`, `OneDragonFlow`, and `TaskRunner`.
 
-`PuloniaTask` 直接表示任务树中的一个节点，通过 `TaskType` 区分分组、脚本、路线、内置功能等；计划引用是带计划来源的分组，不占用能力类型。不再另设同义的 `PuloniaTaskNode`。`PuloniaTaskPlan` 保存计划元信息和 `RootTask`；`Purpose`（General=0 / OneDragon=1）只标记界面归属，普通计划为 General、一条龙配置为 OneDragon，不改变计划结构、存储或执行语义。`PuloniaTaskDefinition` 仅是代码注册或资源清单提供的类型说明，不再作为每次执行必须引用的独立实体。
+`PuloniaTask` directly represents a node in the task tree, and `TaskType` is used to distinguish groups, scripts, routes, built-in functions, etc.; plan references are groupings with plan sources and do not occupy capability types. There will no longer be another synonym for `PuloniaTaskNode`. `PuloniaTaskPlan` Save plan meta-information and `RootTask`; `Purpose` (General=0 / OneDragon=1) only mark the interface ownership, the ordinary plan is General, and the one-stop configuration is OneDragon, without changing the plan structure, storage or execution semantics. `PuloniaTaskDefinition` It is only a type description provided by code registration or resource manifest, and is no longer an independent entity that must be referenced for each execution.
 
-运行记录对应区分为 `PuloniaTaskPlanRun`（一次计划运行）与 `PuloniaTaskRun`（树中某个任务的一次执行尝试）。账号、状态快照和培养目标使用 `Pulonia` 前缀，分别命名为 `PuloniaAccountProfile`、`PuloniaPlayerSnapshot`、`PuloniaDevelopmentGoal`。
+The running records are divided into `PuloniaTaskPlanRun` (a planned run) and `PuloniaTaskRun` (an execution attempt of a task in the tree). Accounts, status snapshots, and training goals use the `Pulonia` prefix and are named `PuloniaAccountProfile`, `PuloniaPlayerSnapshot`, and `PuloniaDevelopmentGoal` respectively.
 
-用户界面依然使用“任务计划”“任务”“配置预设”等中文，不暴露内部术语。
+The user interface still uses Chinese characters such as "task plan", "task" and "configuration preset", without exposing internal terminology.
 
-### 第一阶段模型
+### First stage model
 
-| 概念 / 命名 | 关键字段 | 职责与边界 |
+| Concepts / Naming | Key Fields | Responsibilities and Boundaries |
 | --- | --- | --- |
-| 任务计划 `PuloniaTaskPlan` | `Id`、`SchemaVersion`、`Revision`、`Name`、`Description`、`Purpose`、`RootTask`、`Triggers`、`Accounts` | 一个计划文件，包含任务树、触发配置和账号绑定；`Purpose` 仅区分界面归属（General / OneDragon，旧 JSON 缺省按 General 解析），一条龙配置不是另一种计划类型或视图 |
-| 树节点 `PuloniaTask` | `Id`、`Name`、`TaskType`、`Path`、`IsEnabled`、`RepeatCount?`、`Parameters`、`ParameterOverrides`、`Children`、`PresetId?`、`Policy`、`Source?` | 沿用 d-v3 的持久化形状；分组可配置完整执行子项的次数；运行前固定快照，可集中构建只读执行节点，不把执行状态写回编辑模型 |
-| 类型说明 `PuloniaTaskDefinition` | `TaskType`、`ParameterSchema`、`Requirements`、`CompletionContract` | 由内置注册或资源清单提供，不单独存储，不设管理服务；执行器注册字典按 `TaskType` 查找；通用 `AvailabilityRules` 已于 2026-10-24 删除 |
-| 配置预设 `PuloniaTaskPreset` | `Id`、`TaskType`、`ResourceId?`、`SchemaVersion`、`Values` | 可选；脚本专用预设同时绑定资源和参数版本，避免不同 JS 的同名参数被混用 |
-| 触发器 `PuloniaTaskTrigger` | `Id`、`TargetTaskId?`、`Kind`、`Schedule/Hotkey`、`TimeZoneId`、`AdmissionPolicy` | 嵌入计划，定时或热键；全局触发页面只是各计划触发器的汇总 |
-| 游戏账号 `PuloniaAccountProfile` | `Id`、`Uid`、`Server`、`LoginProfileRef`、`Preferences` | 游戏身份和账号偏好；不是 BGI 进程实例，不把密码直接写入计划 |
-| 计划账号绑定 `PuloniaTaskAccountBinding` | `AccountId`、`Enabled`、`PresetSelections` | 嵌入计划，列表顺序就是账号顺序；不单独持久化 |
-| 待执行请求 `PuloniaTaskRequest` | `Id`、`PlanId`、`AccountId?`、`Source`、`IdempotencyKey`、`NotBefore`、`ExpiresAt`、`Status`、`BatchId?` | 运行状态文件中的队列项；不设独立请求仓储 |
-| 计划运行 `PuloniaTaskPlanRun` | `Id`、`RequestId`、`Snapshot`、`Status`、`StartedAt`、`EndedAt`、`ResumedFromPlanRunId?` | 记录一次实际执行，持有不可变的计划、资源版本、有效配置快照 |
-| 节点尝试 `PuloniaTaskRun` | `Id`、`PlanRunId`、`TaskAddress`、`Attempt`、`Status`、`Outcome`、`Evidence`、`Checkpoint?` | 记录某个位置的某次尝试；失败、跳过、重试都能定位 |
-| 活动账本项 `PuloniaTaskLedgerEntry` | `EventKey`、`ScopeKey`、`EffectKey`、`WindowKey`、`State`、`Units`、`OccurredAt`、`NextEligibleAt?`、`TaskRunId?` | 运行状态中的 CD 记录（目前由文件级采集 CD 写入），保留有效完成依据；不新增账本服务 |
-| 运行状态 `PuloniaTaskState` | `SchemaVersion`、`Sequence`、`PendingRequests`、`ActiveRun`、`PendingArchives`、`Ledger`、`TriggerCursors` | 一个文件统一保存会相互影响的执行状态，替代数据库事务需求 |
+| Task plan `PuloniaTaskPlan` | `Id`, `SchemaVersion`, `Revision`, `Name`, `Description`, `Purpose`, `RootTask`, `Triggers`, `Accounts` | A plan file, including task tree, trigger configuration and account binding; `Purpose` only distinguishes interface ownership (General / OneDragon, old JSON parsed by General by default), OneDragon configuration is not another plan type or view |
+| Tree node `PuloniaTask` | `Id`, `Name`, `TaskType`, `Path`, `IsEnabled`, `RepeatCount?`, `Parameters`, `ParameterOverrides`, `Children`, `PresetId?`, `Policy`, `Source?` | Inherited The persistence shape of d-v3; grouping can configure the number of complete executions of sub-items; fixed snapshots before running can centrally build read-only execution nodes without writing the execution status back to the editing model |
+| Type description `PuloniaTaskDefinition` | `TaskType`, `ParameterSchema`, `Requirements`, `CompletionContract` | Provided by built-in registration or resource list, not stored separately, no management service; executor registration dictionary is searched by `TaskType`; general `AvailabilityRules` was deleted on 2026-10-24 |
+| Configuration preset `PuloniaTaskPreset` | `Id`, `TaskType`, `ResourceId?`, `SchemaVersion`, `Values` | Optional; script-specific presets bind resources and parameter versions at the same time to avoid the mixing of parameters with the same name in different JS |
+| Trigger `PuloniaTaskTrigger` | `Id`, `TargetTaskId?`, `Kind`, `Schedule/Hotkey`, `TimeZoneId`, `AdmissionPolicy` | Embed plan, timing or hotkey; the global trigger page is just a summary of the triggers of each plan |
+| Game account `PuloniaAccountProfile` | `Id`, `Uid`, `Server`, `LoginProfileRef`, `Preferences` | Game identity and account preference; not a BGI process instance, do not write the password directly into the plan |
+| Plan account binding `PuloniaTaskAccountBinding` | `AccountId`, `Enabled`, `PresetSelections` | Embed plan, the list order is the account order; not persisted separately |
+| Requests to be executed `PuloniaTaskRequest` | `Id`, `PlanId`, `AccountId?`, `Source`, `IdempotencyKey`, `NotBefore`, `ExpiresAt`, `Status`, `BatchId?` | Queue items in the running status file; no independent request warehouse |
+| Planned run `PuloniaTaskPlanRun` | `Id`, `RequestId`, `Snapshot`, `Status`, `StartedAt`, `EndedAt`, `ResumedFromPlanRunId?` | Record an actual execution, holding an immutable plan, resource version, and effective configuration snapshot |
+| Node attempt `PuloniaTaskRun` | `Id`, `PlanRunId`, `TaskAddress`, `Attempt`, `Status`, `Outcome`, `Evidence`, `Checkpoint?` | Record an attempt at a certain location; failure, skip, and retry can all be located |
+| Activity ledger item `PuloniaTaskLedgerEntry` | `EventKey`, `ScopeKey`, `EffectKey`, `WindowKey`, `State`, `Units`, `OccurredAt`, `NextEligibleAt?`, `TaskRunId?` | CD records in running status (currently written by file-level collection CD), retain valid completion basis; no new ledger service is added |
+| Running status `PuloniaTaskState` | `SchemaVersion`, `Sequence`, `PendingRequests`, `ActiveRun`, `PendingArchives`, `Ledger`, `TriggerCursors` | A file uniformly saves the execution status that affects each other, replacing database transaction requirements |
 
-真正独立保存的业务对象只有计划、预设、账号资料、运行状态、运行历史五类。`PuloniaTaskPlanCatalog` 只是计划列表顺序的界面元数据，不是第六种业务对象，也没有独立服务或菜单。其余类型是嵌套记录或类型说明，不对应独立文件、仓储、服务或菜单。保留命名是为了表达业务含义，不是增加调用层级。
+There are only five types of truly independently saved business objects: plan, preset, account information, running status, and running history. `PuloniaTaskPlanCatalog` It is just the interface metadata of the plan list sequence, not the sixth type of business object, and there is no independent service or menu. The remaining types are nested records or type descriptions and do not correspond to independent files, repositories, services, or menus. The naming is reserved to express business meaning, not to increase the calling level.
 
-`Policy`、`Requirements`、`Outcome`、`Evidence`、`Checkpoint` 都是值对象，不再各自引入实体管理页面。
+`Policy`, `Requirements`, `Outcome`, `Evidence`, and `Checkpoint` are all value objects and are no longer introduced into the entity management page respectively.
 
-### 托管阶段的配置与状态
+### Configuration and status of the hosting phase
 
-以下为待实现设计。2026-10-12 确认体力计划先绑定已有任务计划，仅调整选择跟随的字段；自动生成任务计划暂不提供。详细关系与拟新增类型见[体力计划 ER 图](../proposals/resin-plan.md#36-er-图保存配置状态观测与单次运行)和[类图](../proposals/resin-plan.md#37-类图模型与职责)。
+The following is the design to be implemented. 2026-10-12 Confirm that the physical plan is bound to the existing task plan first, and only the fields selected to follow are adjusted; automatic generation of task plans is not available yet. See [physical plan ER diagram](../proposals/resin-plan.md#36-er-图保存配置状态观测与单次运行) and [class diagram](../proposals/resin-plan.md#37-类图模型与职责) for detailed relationships and planned new types.
 
-| 实体 | 主要内容 |
+| Entity | Main content |
 | --- | --- |
-| `PuloniaPlayerSnapshot` | 账号状态快照：角色、武器、物品、树脂等。每个字段记录观测时间、来源、可信程度；未识别不等于 0 |
-| `PuloniaDevelopmentGoal` | 角色或物品目标、目标口径（培养 / 库存达到 / 周期内新增）、目标等级/数量；体力计划内的角色默认同级，培养方面优先级由方案保存 |
-| `PuloniaResinPlan` | 按账号保存的具名体力方案，包含培养目标、培养方面优先级、最终兜底和资源偏好；任务计划通过可空引用选择 |
+| `PuloniaPlayerSnapshot` | Account status snapshot: characters, weapons, items, resin, etc. Each field records the observation time, source, and credibility; unidentified is not equal to 0 |
+| `PuloniaDevelopmentGoal` | Character or item target, target caliber (training/inventory reached/new within the cycle), target level/quantity; characters in the physical plan are of the same level by default, and the priority in training is saved by the plan |
+| `PuloniaResinPlan` | Named physical strength plans saved by account, including training goals, training priority, final bottom line and resource preferences; task plans are selected through nullable references |
 
-圣遗物逐件属性、配装优化等可后续扩展快照内容，不把这部分复杂度放进执行引擎。
+The attributes of the holy relics piece by piece, equipment optimization, etc. can be subsequently expanded to the snapshot content without putting this part of the complexity into the execution engine.
 
-体力规划的执行段、分配和预计算结果属于对应原节点的本次运行内容，不写入 `PuloniaTask.Children`，不持久化跨次角色刷取进度。运行记录保存本次版本和证据，下次培养缺口仍从实际状态重算。下方 ER 图保留整体任务系统关系，体力方案与运行结果的细化关系以体力专题为准。
+The execution segment, allocation and pre-calculation results of the physical planning belong to the current running content of the corresponding original node. `PuloniaTask.Children` is not written, and the progress of character brushing across times is not persisted. The running record saves this version and evidence, and the next training gap will still be recalculated from the actual status. The ER diagram below retains the overall task system relationship, and the detailed relationship between the physical strength plan and the operation results is subject to the physical strength topic.
 
-### ER 图
+### ER Diagram
 
-这是主要对象关系图；使用文件存储，没有数据库表。类型说明来自注册字典，省略在图外。
+This is the main object relationship diagram; using file storage, no database tables. The type description comes from the registration dictionary and is omitted from the figure.
 
 ```mermaid
 erDiagram
@@ -173,26 +173,26 @@ erDiagram
     PuloniaAccountProfile ||--o{ PuloniaDevelopmentGoal : pursues
 ```
 
-约束补充：
+Constraints added:
 
-- 每个计划恰有一个根节点；非根节点恰有一个父节点。具体任务没有子任务；分组与引用按类型约束子任务来源。
-- 根节点固定为 `group`。引用可形成计划依赖，但禁止自引用和间接循环，校验最大嵌套深度。
-- 每个计划的账号绑定不重复。一次请求只生成一次实际运行，依靠单写入者检查状态，不依赖数据库唯一约束。
-- 每个请求生成至多一次运行；续跑创建新请求、新运行，以 `ResumedFromPlanRunId` 关联原运行。
-- 节点尝试关联的是运行快照中的节点地址，不依赖当前可编辑树。因此删除节点、移动顺序、修改计划都不会改写历史。
-- `TaskAddress` 使用稳定节点 ID、引用调用路径、重复轮次组合，不使用显示名称或列表下标。
-- 账本可由人工校正或状态核验生成，因此 `TaskRunId` 可空；账号/世界作用域由 `ScopeKey` 表达，不能仅绑定某个计划。
+- Each plan has exactly one root node; non-root nodes have exactly one parent node. A specific task has no subtasks; grouping and reference constrain the source of subtasks by type.
+- The root node is fixed at `group`. References can form plan dependencies, but self-references and indirect loops are prohibited, and the maximum nesting depth is verified.
+- The account bindings for each plan are not repeated. A request generates only one actual run, relies on a single writer to check status, and does not rely on database unique constraints.
+- Each request generates at most one run; continued runs create new requests and new runs, and associate the original run with `ResumedFromPlanRunId`.
+- The node attempt is associated with the node address in the running snapshot and does not depend on the current editable tree. Therefore, deleting nodes, moving sequences, and modifying plans will not rewrite history.
+- `TaskAddress` Use stable node IDs, reference call paths, repeating turn combinations, and no display names or list subscripts.
+- The ledger can be generated by manual correction or status verification, so `TaskRunId` can be empty; the account/world scope is expressed by `ScopeKey` and cannot be bound to only a certain plan.
 
-## 任务树的最小语义
+## Minimal semantics of task tree
 
-保留 d-v3 的“计划 → 根任务 → children”格式。`TaskType` 区分结构节点和具体能力，`Source` 只补充节点的外部子项来源：
+Preserve the "plan → root task → children" format of d-v3. `TaskType` distinguishes structural nodes and specific capabilities, `Source` only supplements the external sub-item sources of nodes:
 
-| 类型 | 行为 |
+| Type | Behavior |
 | --- | --- |
-| `group` | 按 `Children` 数组顺序执行；承担分组、公共配置继承和可选的固定执行次数；设置计划或目录 `Source` 时，子项改由该来源提供 |
-| `javascript` / `pathing` / `keymouse` / `shell` / `csharp` / `builtin.*` | 按类型查找具体执行器，参数直接在节点中保存 |
+| `group` | Execute in `Children` array order; assumes grouping, common configuration inheritance, and an optional fixed number of executions; when setting a plan or directory `Source`, subkeys are provided from this source instead |
+| `javascript` / `pathing` / `keymouse` / `shell` / `csharp` / `builtin.*` | Find specific executors by type, and the parameters are saved directly in the node |
 
-格式示意：
+Format indication:
 
 ```json
 {
@@ -223,17 +223,17 @@ erDiagram
 }
 ```
 
-示例 ID 用可读字符串说明关系，实际创建时生成稳定 ID。与 d-v3 相比，必要调整只有：
+The sample ID describes the relationship as a human-readable string and generates a stable ID when actually created. Compared with d-v3, the only necessary adjustments are:
 
-- `parameters` 存 JSON 对象，运行时按类型校验和转换；不再存转义后的 JSON 字符串，Shell 命令也放进明确的参数对象。
-- `is_directory` 不再与 `task_type` 同时决定行为，导入时转换为 `group`；空分组仍是分组。`is_expanded` 可保留为展示状态，执行器忽略它。
-- 新增节点 ID，数组位置只表示顺序。节点 `priority` 不参与重排，调度优先级只属于请求。
-- `Source` 是分组的可选外部来源值对象：目录保存定位与版本，计划引用保存目标 PlanId。目录引用和计划引用都仍以分组展示，不额外增加用户必须学习的任务类型。引用组保存来源、展开组保存 Children，不能同时维护两份可编辑的子任务。
-- 每个 `pathing` 节点直接指向路线，每个 JS 节点直接指向脚本资源，不强制先建一份“能力定义实体”再建节点。
+- `parameters` Save JSON objects, which are verified and converted by type at runtime; escaped JSON strings are no longer saved, and Shell commands also put clear parameter objects.
+- `is_directory` no longer determines behavior at the same time as `task_type` and is converted to `group` when imported; empty groups are still groups. `is_expanded` can be left displayed and ignored by the executor.
+- Added node ID, the array position only indicates the order. Node `priority` does not participate in rescheduling, and the scheduling priority belongs only to requests.
+- `Source` is an optional external source value object grouped by: directory save location and version, plan reference save target PlanId. Catalog references and plan references are still displayed in groups, without adding additional task types that users must learn. The reference group saves the source and the expanded group saves Children. Two editable subtasks cannot be maintained at the same time.
+- Each `pathing` node points directly to the route, and each JS node points directly to the script resource. It is not mandatory to create a "capability definition entity" first and then create the node.
 
-节点可附带启用状态、结构化条件、失败策略、超时。启用状态共用一个 `IsEnabled`：有效启用为祖先与本节点开关的逻辑与，父级关闭不覆盖子节点的本地开关，重新启用后保留原有选择；一条龙界面同样使用该语义，不引入专用开关或执行机制，运行前固定的快照不受编辑变化影响。日历窗口、CD、树脂不足等返回可解释的跳过或等待原因，不能都记为失败。
+Nodes can come with enabled status, structured conditions, failure policies, and timeouts. The enable status shares a `IsEnabled`: The effective enable is the logical AND of the switches of the ancestor and this node. The parent is closed and does not cover the local switch of the child node. The original selection is retained after re-enabling. The one-stop interface also uses this semantics and does not introduce special switches or execution mechanisms. Snapshots fixed before running are not affected by editing changes. Calendar window, CD, low resin, etc. return explainable reasons for skipping or waiting, and cannot all be recorded as failures.
 
-内置条件只覆盖常见情况，例如星期、物品缺口、树脂阈值、剩余时长。复杂逻辑交给 JS/C# 能力；首版不设计图形化编程语言。条件读到未知状态时，可以先刷新，仍未知则跳过或待处理，不能当成 0。
+The built-in conditions only cover common situations such as day of the week, item gap, resin threshold, and remaining time. Complex logic is left to JS/C# capabilities; the first version does not design a graphical programming language. When the condition reads into an unknown state, it can be refreshed first. If it is still unknown, it will be skipped or pending. It cannot be regarded as 0.
 
 ```text
 每日计划
@@ -251,63 +251,63 @@ erDiagram
 └─ Shell：生成本次报告
 ```
 
-手工任务树严格按用户顺序执行。自动托管在生成树时按目标优先级排序；队列优先级只决定下一个请求，不打断正在消耗资源的动作。
+Manual task trees are executed strictly in user order. Automatic hosting is sorted by target priority when building the tree; the queue priority only determines the next request and does not interrupt actions that are consuming resources.
 
-分组多轮执行不是重试：每一轮会产生新的业务尝试并重新检查额度；重试必须先判断上次副作用是否已经发生。失败策略首版只需要停止计划、跳过后续同组、继续后续节点，外加有限重试。完成后操作使用普通末尾节点；异常清理属于执行器 `finally`，不把“关机”与“释放输入”混在一起。
+Grouping multiple rounds of execution is not retrying: each round will generate a new business attempt and recheck the quota; retrying must first determine whether the last side effect has occurred. The first version of the failure strategy only requires stopping the plan, skipping subsequent groups, continuing to subsequent nodes, and limited retries. The post-completion operation uses the normal end node; exception cleanup belongs to executor `finally`, and "shutdown" and "release input" are not mixed together.
 
-## 配置层级与复用
+## Configuration hierarchy and reuse
 
-先按含义分开，避免什么都放进一个 `AllConfig`：
+Separate by meaning first to avoid putting everything into one `AllConfig`:
 
-| 配置类别 | 归属 |
+| Configuration Category | Attribution |
 | --- | --- |
-| 截图后端、窗口绑定、日志等设备配置 | 程序/运行环境；业务节点不能任意覆盖 |
-| UID、服务器、登录资料、账号培养目标 | 账号资料；属于上下文，不参与任意 JSON 合并 |
-| 秘境、队伍、路线策略、JS 参数、Shell 参数 | 类型默认值、能力预设、树上覆盖 |
-| 超时、有限重试、失败策略 | 可继承的执行策略；按字段解析 |
-| 定时、热键、触发过期时间与忙碌策略 | 触发器 |
-| 资源刷新规则、奖励上限、完成证据要求 | 能力元数据与账本；不是普通参数覆盖项 |
+| Screenshot backend, window binding, log and other device configurations | Program/running environment; business nodes cannot be overwritten arbitrarily |
+| UID, server, login information, account training goals | Account information; belongs to the context and does not participate in any JSON merging |
+| Secret realm, team, route strategy, JS parameters, Shell parameters | Type default values, ability presets, tree overlays |
+| Timeout, limited retry, failure strategy | Inheritable execution strategy; parsed by fields |
+| Timing, hotkeys, trigger expiration time and busy strategy | Triggers |
+| Resource refresh rules, reward upper limit, completion evidence requirements | Capability metadata and ledger; not an ordinary parameter coverage item |
 
-业务参数和执行策略使用统一解析规则，优先级从高到低：
+Business parameters and execution strategies use unified parsing rules, with priorities from high to low:
 
 ```text
 本次调用覆盖 > 本节点覆盖 > 最近祖先覆盖 > 选用预设 > 类型默认值
 ```
 
-根节点就是计划级配置和顶层任务容器；编辑树不重复显示根节点，而是直接展示其 `Children`，树空白区域的结构命令作用于该内部根节点。祖先覆盖从近到远查找。通用执行策略可按 `TaskType` 组织；脚本专用参数还需绑定具体资源及参数版本，不能仅凭都属于 JS 就合并配置，也不能把路线的队伍字段灌入 Shell。默认界面只展示“当前任务设置”和“继承的公共设置”；共享预设、嵌套覆盖和本次临时覆盖按需展开。
+The root node is the plan-level configuration and top-level task container; the editing tree does not display the root node repeatedly, but directly displays its `Children`, and the structure commands in the blank area of ​​the tree act on the internal root node. Ancestor coverage is searched from nearest to far. General execution strategies can be organized according to `TaskType`; script-specific parameters also need to be bound to specific resources and parameter versions. Configurations cannot be merged just because they all belong to JS, nor can the team field of the route be poured into the Shell. The default interface only displays "Current Task Settings" and "Inherited Public Settings"; shared presets, nested overrides, and this temporary override are expanded as needed.
 
-账号绑定可以为指定节点选择另一个预设，例如大号和小号使用不同战斗队伍；它替换“选用哪个预设”，不增加一层隐式合并。
+Account binding can select another preset for a specified node, for example, the large and small accounts use different combat teams; it replaces "which preset to use" and does not add a layer of implicit merging.
 
-每个字段显示最终有效值及来源，例如“战斗队伍：采集队，来自素材采集分组”。支持“恢复继承”；缺省、显式空值、0、false 分开保存，集合默认整体替换。配置在开始运行时解析成强类型、不可变快照。
+Each field displays the final valid value and source, such as "Combat Team: Collection Team, from Material Collection Group". Supports "restoration inheritance"; default, explicit null values, 0, and false are saved separately, and the collection is replaced as a whole by default. Configuration is resolved into a strongly typed, immutable snapshot at the start of a run.
 
-独立任务、一条龙选中任务配置和树节点详情是不同展示 UI，共用同一套有效参数解析与提交合同。编辑动作明确区分“修改共享预设”和“只覆盖此节点”。计划引用默认沿用被引用计划的内部配置；引用节点仅允许覆盖声明的公共参数及执行策略，避免外部祖先悄悄改写整棵引用树。
+Independent tasks, one-stop selected task configuration and tree node details are different display UIs, sharing the same set of valid parameters for parsing and submitting contracts. Edit actions clearly differentiate between "modify shared preset" and "only overwrite this node". Plan references inherit the internal configuration of the referenced plan by default; reference nodes are only allowed to override declared public parameters and execution strategies to prevent external ancestors from secretly rewriting the entire reference tree.
 
-UI 可为内置能力提供专用参数编辑器；JS 依据 Schema 生成表单。编辑器提供方放在 WPF 层，`PuloniaTaskDefinition` 不引用 `UserControl`。
+The UI can provide a dedicated parameter editor for built-in capabilities; JS generates forms based on Schema. The editor provider is placed at the WPF layer, and `PuloniaTaskDefinition` does not reference `UserControl`.
 
-切换计划、节点、账号或预设时，编辑器和有效值预览绑定同一个当前选择；异步加载只提交仍属于当前选择的结果。复制、导入、正常读档使用同一参数转换与校验规则，保留数组、布尔值和数值类型；不能出现复制后必须重启才正常的第二种参数表示。
+When switching plans, nodes, accounts or presets, the editor and valid value preview are bound to the same current selection; asynchronous loading only submits results that still belong to the current selection. The same parameter conversion and verification rules are used for copying, importing, and normal file reading, and array, Boolean, and numerical types are retained; there cannot be a second parameter representation that requires a restart after copying for normal operation.
 
-## 持久化树与可执行树的取舍
+## The trade-off between persistent tree and executable tree
 
-持久化模型保持 `PuloniaTaskPlan → RootTask → Children`。执行前需要展开目录/计划引用、解析有效参数、校验能力并固定资源版本，因此允许在这一步生成只读执行树。它属于本次运行的内部表示，不增加另一份用户配置文件。
+The persistence model remains `PuloniaTaskPlan → RootTask → Children`. Before execution, it is necessary to expand the directory/plan reference, parse valid parameters, verify capabilities and fix the resource version, so it is allowed to generate a read-only execution tree in this step. It is an internal representation of this run and does not add another user profile.
 
-建议在第 1 步用一份实际样例评估两种实现：直接执行已解析的快照，或生成携带强类型参数和执行器绑定的只读节点。两者满足相同合同后，由用户验收确定；“禁止可执行树”不再是架构约束。
+It is recommended to evaluate both implementations in step 1 with a real-life example: directly executing the resolved snapshot, or generating a read-only node carrying strongly typed parameters and executor bindings. After both meet the same contract, it is determined by user acceptance; "forbidden executable trees" is no longer an architectural constraint.
 
-- 构建逻辑集中在一个入口，需要独立类时可命名 `PuloniaTaskBuilder`；不再串联只做转发的 Converter、Factory 与多层 Runner。
-- 执行节点保留来源节点 ID 与引用路径，用于界面定位、结果和续跑；不能仅凭数组下标对应。
-- 可序列化的运行快照记录展开内容、有效参数和资源版本；执行器实例、服务引用和委托不直接保存到 JSON，恢复时按快照重新绑定。
-- 运行状态继续归 `PuloniaTaskRun` 等记录，不能因节点有 `RunAsync` 就把执行行为、可变状态和 WPF 命令全部塞进一个类。
-- 参数校验失败在执行前指向原节点报错；不能悄悄替换为被禁用的占位节点。
+- The construction logic is concentrated in one entrance. When an independent class is needed, it can be named `PuloniaTaskBuilder`; Converter, Factory and multi-layer Runner that only do forwarding are no longer connected in series.
+- The execution node retains the source node ID and reference path, which are used for interface positioning, results and continuation; the correspondence cannot be based on array subscripts alone.
+- Serializable running snapshot records expansion content, valid parameters and resource versions; executor instances, service references and delegates are not saved directly to JSON and are re-bound according to the snapshot when restored.
+- The running status will continue to be classified as `PuloniaTaskRun` and other records. You cannot stuff execution behavior, variable status and WPF commands into one class just because the node has `RunAsync`.
+- If parameter verification fails, an error will be reported to the original node before execution; it cannot be quietly replaced with a disabled placeholder node.
 
-具体调用与生命周期见[执行机制](../execution.md)，快照落盘见[结果与存储](../results-and-storage.md)。
+See [Execution mechanism](../execution.md) for specific calls and life cycle, and see [Result and storage](../results-and-storage.md) for snapshot placement.
 
-## 步骤 1 已验收的具体格式
+## Step 1 Accepted specific format
 
-以下表示已随步骤 1 用户验收固定为后续运行合同；新增能力仍须遵守同一身份、复制和快照语义。后续验收由用户使用真实配置核对，开发自查数据不作为用户验收材料。
+The following representation has been fixed as a subsequent running contract with step 1 user acceptance; new capabilities must still adhere to the same identity, replication and snapshot semantics. Subsequent acceptance will be verified by the user using the real configuration, and the development self-examination data will not be used as user acceptance material.
 
-- 新建计划/预设的 `revision` 为 0；保存成功返回修订递增的独立副本，保存旧修订明确报冲突。ID 生成为 `前缀_16 位小写 Crockford Base32`（计划 `pln_`、节点 `tsk_`、预设 `pre_`、触发器 `trg_`、账号 `acc_`），运行 ID 为 `run_<本地时间>-<4 位>`；校验允许小写可读 ID，长度最多 32，拒绝路径字符及 Windows 保留名称（2026-10-24 按[标识与磁盘路径整治](../identifiers-and-paths.md)调整）。
-- `group.parameters` 保持空对象；叶子任务的 `parameters` 是本节点覆盖。分组的 `parameter_overrides` 保存 `{task_type, resource_id?, schema_version, values}` 列表，明确公共参数作用域。JS 必须绑定 `resource_id` 和参数版本；其他能力允许通用预设或资源专用预设。同层先应用通用覆盖，再应用资源专用覆盖；最近祖先始终更优先。
-- `Source` 只配置在 `group`：目录格式为 `{kind: "directory", path, task_type, recursive, version?}`，计划格式为 `{kind: "plan", plan_id}`。引用分组不保存可编辑 `children`。`plan` 不是合法任务类型。目录原型只展开 pathing/keymouse JSON 文件；超深、超量和访问失败明确报错，跳过重解析点。
-- 非根 `group.repeat_count` 可选，取值为 1—10000；缺省或 1 表示顺序执行一次，大于 1 时完整重复该分组的全部子项。固定展开的地址使用节点 ID、`@planId` 引用路径和 `#轮次`。`repeat` 不是合法任务类型。目录展开节点 ID 为 `res_` 加由小写相对路径派生的 16 位短 ID，同一目录内重复时明确报错，`source_task_id` 定位原引用分组。条件循环不是固定次数配置，若未来需要应建立独立、具备明确终止条件的执行语义。
-- `Policy` 按 `timeout_seconds`、`failure_behavior`、`max_retries`、`retry_delay_seconds` 字段继承。计划引用的内部树只接收引用节点显式配置的策略及公共参数，普通外部祖先配置不会隐式灌入。
-- `Triggers` 暂用 `JArray` 保留 JSON；账号绑定只定义身份引用及节点预设选择。调度、账号核验、运行状态和历史在对应步骤实现。
-- 原型采用 `PuloniaTaskPreparedTask` 和 `PuloniaTaskSnapshot` 两个只读运行表示。参数和策略通过防御性副本读取；快照保存原计划/预设 JSON、有效参数、来源和资源指纹，不含执行器实例。该只读运行表示已随步骤 1 的用户验收固定。
+- The new plan/default `revision` is 0; successful saving returns an independent copy with incremented revisions, and clear conflict reporting when saving old revisions. ID generated as `前缀_16 位小写 Crockford Base32` (Plan `pln_`, Node `tsk_`, Preset `pre_`, Trigger `trg_`, Account `acc_`), run ID as `run_<本地时间>-<4 位>`; verification allows lowercase readable IDs, up to 32 in length, rejects path characters and Windows reserved names (2026-10-24 Press [Identity and Disk Path Regulation](../identifiers-and-paths.md) to adjust).
+- `group.parameters` remains an empty object; `parameters` of leaf tasks is covered by this node. Grouped `parameter_overrides` save `{task_type, resource_id?, schema_version, values}` list, clear public parameter scope. JS must bind `resource_id` and parameter versions; other capabilities allow for universal presets or resource-specific presets. Common overrides are applied to the same layer first, then resource-specific overrides; nearest ancestors always take precedence.
+- `Source` is only configured in `group`: the directory format is `{kind: "directory", path, task_type, recursive, version?}` and the plan format is `{kind: "plan", plan_id}`. Reference groups are not saved and can be edited `children`. `plan` Not a legal task type. The directory prototype only expands the pathing/keymouse JSON file; ultra-deep, excessive, and access failures clearly report errors and skip the re-parsing point.
+- Non-root `group.repeat_count` Optional, the value is 1-10000; the default or 1 means to execute once in sequence. If it is greater than 1, all sub-items of the group will be repeated completely. Fixed expanded addresses use node ID, `@planId` reference path, and `#轮次`. `repeat` Not a legal task type. The directory expansion node ID is `res_` plus a 16-digit short ID derived from the lowercase relative path. If it is repeated in the same directory, an error will be clearly reported. `source_task_id` locates the original reference group. Conditional loops are not configured with a fixed number of times. If necessary in the future, independent execution semantics with clear termination conditions should be established.
+- `Policy` By `timeout_seconds`, `failure_behavior`, `max_retries`, `retry_delay_seconds` field inheritance. The internal tree referenced by the plan only receives policies and public parameters explicitly configured by the reference node, and ordinary external ancestor configurations are not implicitly poured in.
+- `Triggers` Temporarily used `JArray` Keep JSON; account binding only defines identity reference and node default selection. Scheduling, account verification, running status and history are implemented in corresponding steps.
+- The prototype uses two read-only running representations: `PuloniaTaskPreparedTask` and `PuloniaTaskSnapshot`. Parameters and policies are read through defensive replicas; snapshots save original plan/preset JSON, valid parameters, sources, and resource fingerprints, excluding executor instances. This read-only run indicates that it was fixed with user acceptance from step 1.

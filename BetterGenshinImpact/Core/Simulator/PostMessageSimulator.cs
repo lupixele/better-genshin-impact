@@ -1,19 +1,19 @@
-﻿using System;
+using System;
 using System.Threading;
 using Vanara.PInvoke;
 
 namespace BetterGenshinImpact.Core.Simulator;
 
 /// <summary>
-///     虚拟键代码
+///     virtual key code
 ///     https://learn.microsoft.com/zh-cn/windows/win32/inputdev/virtual-key-codes
-///     User32.VK.VK_SPACE 键盘空格键
+///     User32.VK.VK_SPACE keyboard space bar
 /// </summary>
 public class PostMessageSimulator
 {
-    public static readonly uint WM_LBUTTONDOWN = 0x201; //按下鼠标左键
+    public static readonly uint WM_LBUTTONDOWN = 0x201; //Press the left mouse button
 
-    public static readonly uint WM_LBUTTONUP = 0x202; //释放鼠标左键
+    public static readonly uint WM_LBUTTONUP = 0x202; //Release the left mouse button
 
     public static readonly uint WM_RBUTTONDOWN = 0x204;
     public static readonly uint WM_RBUTTONUP = 0x205;
@@ -26,8 +26,8 @@ public class PostMessageSimulator
     }
 
     /// <summary>
-    ///     按键消息的 lParam：重复次数 1，扫描码按 VK 计算；扩展键带第 24 位，判断规则与前台 SendInput 通道相同（见 ExtendedKeys）；
-    ///     抬起时带“之前为按下”和“状态转换”位
+    ///     lParam of the key message: the number of repetitions is 1, the scan code is calculated according to VK; the extended key band has the 24th bit, and the judgment rules are the same as the front-end SendInput channel (see ExtendedKeys);
+    ///     Lift with "previously pressed" and "state transition" bits
     /// </summary>
     public static nint MakeKeyLParam(User32.VK vk, bool keyUp)
     {
@@ -43,14 +43,14 @@ public class PostMessageSimulator
             lParam |= (1u << 30) | (1u << 31);
         }
 
-        // 与原实现 unchecked((nint)0xc01e0001) 一致：按无符号 32 位零扩展
+        // Consistent with the original implementation of unchecked((nint)0xc01e0001): unsigned 32-bit zero-extended
         return unchecked((nint)lParam);
     }
 
     public static int MakeLParam(int x, int y) => (y << 16) | (x & 0xFFFF);
 
     /// <summary>
-    ///     通知窗口已激活，游戏在后台时需要先发送它，按键和点击才会生效
+    ///     The notification window is activated and needs to be sent while the game is in the background before key presses and clicks will take effect.
     /// </summary>
     public PostMessageSimulator Activate()
     {
@@ -59,7 +59,7 @@ public class PostMessageSimulator
     }
 
     /// <summary>
-    ///     指定位置并按下左键
+    ///     Specify the location and press the left button
     /// </summary>
     /// <param name="x"></param>
     /// <param name="y"></param>
@@ -73,7 +73,7 @@ public class PostMessageSimulator
     }
 
     /// <summary>
-    ///     指定位置并按下左键
+    ///     Specify the location and press the left button
     /// </summary>
     /// <param name="x"></param>
     /// <param name="y"></param>
@@ -99,7 +99,7 @@ public class PostMessageSimulator
     }
 
     /// <summary>
-    ///     默认位置左键按下
+    ///     Default position left button pressed
     /// </summary>
     public PostMessageSimulator LeftButtonDown()
     {
@@ -108,7 +108,7 @@ public class PostMessageSimulator
     }
 
     /// <summary>
-    ///     默认位置左键释放
+    ///     Default position left button release
     /// </summary>
     public PostMessageSimulator LeftButtonUp()
     {
@@ -117,7 +117,7 @@ public class PostMessageSimulator
     }
 
     /// <summary>
-    ///     指定位置左键按下
+    ///     Press the left button at the specified position
     /// </summary>
     public PostMessageSimulator LeftButtonDown(int x, int y)
     {
@@ -126,7 +126,7 @@ public class PostMessageSimulator
     }
 
     /// <summary>
-    ///     指定位置左键释放
+    ///     Release the left button at the specified position
     /// </summary>
     public PostMessageSimulator LeftButtonUp(int x, int y)
     {
@@ -135,7 +135,7 @@ public class PostMessageSimulator
     }
 
     /// <summary>
-    ///     默认位置右键按下
+    ///     Default position right click
     /// </summary>
     public PostMessageSimulator RightButtonDown()
     {
@@ -144,7 +144,7 @@ public class PostMessageSimulator
     }
 
     /// <summary>
-    ///     默认位置右键释放
+    ///     Right click and release in default position
     /// </summary>
     public PostMessageSimulator RightButtonUp()
     {
@@ -153,7 +153,7 @@ public class PostMessageSimulator
     }
 
     /// <summary>
-    ///     指定位置右键按下
+    ///     Right click on the specified location
     /// </summary>
     public PostMessageSimulator RightButtonDown(int x, int y)
     {
@@ -162,7 +162,7 @@ public class PostMessageSimulator
     }
 
     /// <summary>
-    ///     指定位置右键释放
+    ///     Right click on the specified location and release
     /// </summary>
     public PostMessageSimulator RightButtonUp(int x, int y)
     {
@@ -176,7 +176,7 @@ public class PostMessageSimulator
     }
 
     /// <summary>
-    ///     指定位置右键点击
+    ///     Right click on the specified location
     /// </summary>
     public PostMessageSimulator RightButtonClick(int x, int y)
     {

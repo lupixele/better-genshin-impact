@@ -11,10 +11,10 @@ using Xunit;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>角色管理升级必须在真实解析及路由链中保留身份和不同引擎声音。</summary>
+/// <summary>Character management upgrades must preserve identity and distinct engine voices in the real parsing and routing chain. </summary>
 public sealed class ManagedVoiceRoutingTests
 {
-    /// <summary>预设声线不依赖 GPT 文件；同一目录可承载旅行者、角色与兜底。</summary>
+    /// <summary>The default voice line does not depend on GPT files; the same directory can host travelers, characters and tips. </summary>
     [Theory]
     [InlineData("甘雨", "genshin.ganyu", "voice.ganyu")]
     [InlineData("测试别名", "genshin.ganyu", "voice.ganyu")]
@@ -32,7 +32,7 @@ public sealed class ManagedVoiceRoutingTests
         if (canonical == "genshin.ganyu") Assert.Equal("甘雨", result.CanonicalName);
     }
 
-    /// <summary>荧的身份与空分离，自定义昵称仅指向选择的旅行者。</summary>
+    /// <summary>Ying’s identity is separated from the sky, and the custom nickname only points to the selected traveler. </summary>
     [Fact]
     public async Task Lumine_and_Aether_keep_independent_voices_and_nickname_selection()
     {
@@ -48,7 +48,7 @@ public sealed class ManagedVoiceRoutingTests
         Assert.Equal("voice.narrator", (await fixture.ResolveAsync(new("荧", SpeakerNameStatus.Accepted))).VoiceId);
     }
 
-    /// <summary>未知或缺失预设音色必须有明确诊断，不能静默发给默认引擎。</summary>
+    /// <summary>Unknown or missing preset sounds must be clearly diagnosed and cannot be silently sent to the default engine. </summary>
     [Theory]
     [InlineData("ProviderId", "not-installed")]
     [InlineData("ProviderVoiceId", "")]
@@ -62,7 +62,7 @@ public sealed class ManagedVoiceRoutingTests
         await Assert.ThrowsAsync<VoiceException>(() => new SpeakerCatalogLoader().LoadAsync(fixture.CatalogPath));
     }
 
-    /// <summary>昵称不得静默抢占其他角色的规范姓名、别名或纠错名。</summary>
+    /// <summary>Nicknames may not silently preempt other characters’ canonical names, aliases, or corrected names. </summary>
     [Theory]
     [InlineData("甘雨")]
     [InlineData("测试别名")]
@@ -77,7 +77,7 @@ public sealed class ManagedVoiceRoutingTests
         Assert.Contains("PlayerNames", error.Message);
     }
 
-    /// <summary>版本二目录在默认普通 Provider 下真实启用路由，且逐profile实例覆盖全局选择。</summary>
+    /// The <summary>version 2 directory actually enables routing under the default common Provider, and overrides the global selection on a per-profile instance basis. </summary>
     [Fact]
     public async Task Factory_enables_managed_routing_and_resolves_profile_instances_independently()
     {
@@ -103,7 +103,7 @@ public sealed class ManagedVoiceRoutingTests
         Assert.Equal("voicevox", config.ProviderId);
     }
 
-    /// <summary>制作无需本地模型的真实版本二目录输入。</summary>
+    /// <summary> Make a real version of the two-directory input without local models. </summary>
     internal static void MakePresetCatalog(RoutingFixture fixture)
     {
         fixture.Json["Version"] = 2;

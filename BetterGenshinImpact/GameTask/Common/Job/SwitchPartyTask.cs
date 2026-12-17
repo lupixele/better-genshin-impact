@@ -21,26 +21,26 @@ namespace BetterGenshinImpact.GameTask.Common.Job;
 public class SwitchPartyTask
 {
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 构造时的素材缩放比例快照
+    /// Snapshot of asset scaling during construction
     /// </summary>
     private readonly double _assetScale;
 
-    public string Name => "切换队伍";
+    public string Name => "Switch Party";
 
     /// <summary>
-    /// 返回主界面子任务
+    /// Return to main interface subtask
     /// </summary>
     private readonly ReturnMainUiTask _returnMainUiTask;
 
     /// <summary>
-    /// 创建切换队伍任务
+    /// Create a team switching task
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
     public SwitchPartyTask(GameRuntime runtime)
     {
         _runtime = runtime;
@@ -52,13 +52,13 @@ public class SwitchPartyTask
     {
         bool isInPartyViewUi = false;
 
-        Logger.LogInformation("尝试切换至队伍: {Name}", partyName);
+        Logger.LogInformation("Try switching to team: {Name}", partyName);
         using var ra1 = _runtime.CaptureToRectArea();
 
         if (!Bv.IsInPartyViewUi(ra1))
         {
             isInPartyViewUi = true;
-            // 如果不在主界面，则返回主界面
+            // If not in the main interface, return to the main interface
             if (!Bv.IsInMainUi(ra1))
             {
                 await _returnMainUiTask.Start(ct);
@@ -66,20 +66,20 @@ public class SwitchPartyTask
                 using var raAfterMain = _runtime.CaptureToRectArea();
                 if (!Bv.IsInMainUi(raAfterMain))
                 {
-                    throw new InvalidOperationException("未能返回主界面");
+                    throw new InvalidOperationException("Failed to return to main interface");
                 }
             }
 
-            // 尝试打开队伍配置页面
+            // Try opening the team configuration page
             const int maxAttempts = 2;
             bool isOpened = false;
             for (int attempt = 1; attempt <= maxAttempts; attempt++)
             {
                 InputHub.Foreground.SimulateAction(GIActions.OpenPartySetupScreen);
 
-                // 考虑加载时间 2s，共检查 4.2s，如果失败则抛出异常
+                // Consider a loading time of 2s, check for a total of 4.2s, and throw an exception if it fails
 
-                for (int i = 0; i < 7; i++) // 检查 7 次
+                for (int i = 0; i < 7; i++) // Checked 7 times
                 {
                     await _runtime.Delay(600, ct);
                     using var raCheck = _runtime.CaptureToRectArea();
@@ -92,13 +92,13 @@ public class SwitchPartyTask
 
                 if (isOpened)
                 {
-                    break; // 页面已打开，跳出循环
+                    break; // The page is open, break out of the loop
                 }
             }
 
             if (!isOpened)
             {
-                throw new PartySetupFailedException("未能打开队伍配置界面");
+                throw new PartySetupFailedException("Unable to open team configuration interface");
             }
         }
 
@@ -107,7 +107,7 @@ public class SwitchPartyTask
         using var ra = _runtime.CaptureToRectArea();
         var partyViewBtn = ra.Find(ElementRecognition.Get("PartyBtnChooseView", ra));
 
-        // OCR 当前队伍名称（无法单字，中间禁止空格）
+        // OCR current team name (single characters are not allowed, spaces are not allowed in the middle)
         var currTeamName = ra.Find(new RecognitionObject
         {
             RecognitionType = RecognitionTypes.Ocr,
@@ -116,21 +116,21 @@ public class SwitchPartyTask
         }).Text;
         
         var tempName = currTeamName
-            .Replace("\"", "")        // 移除所有双引号（核心新增，解决日志里的""问题）
-            .Replace("\r\n", "")      // 清理Windows换行符
-            .Replace("\r", "");   // 先清理所有双引号，避免引号干扰后续处理
+            .Replace("\"", "")        // Remove all double quotes (new in the core to solve the "" problem in the log)
+            .Replace("\r\n", "")      // Clean Windows line breaks
+            .Replace("\r", "");   // First clear all double quotes to avoid quotes interfering with subsequent processing.
                               
-        // 核心逻辑：找到第一个换行符(\n)的位置，截断并删除换行+后面所有字符
+        // Core logic: Find the position of the first newline character (\n), truncate and delete all characters after the newline +
         int firstNewLineIndex = tempName.IndexOf('\n');
-        if (firstNewLineIndex != -1) // 存在换行符，截取到换行符前
+        if (firstNewLineIndex != -1) // If there is a newline character, intercept it before the newline character.
         {
             tempName = tempName.Substring(0, firstNewLineIndex);
         }
                           
-        // 最后统一去首尾所有空白（空格、制表符、回车符\r等），得到纯净队伍名
+        // Finally, remove all leading and trailing blanks (spaces, tabs, carriage returns\r, etc.) to get a pure team name
         currTeamName = tempName.Trim();
 
-        Logger.LogInformation("切换队伍，当前队伍名称: {Text}，使用正则表达式规则进行模糊匹配", currTeamName);
+        Logger.LogInformation("Switch teams, current team name: {Text}, use regular expression rules for fuzzy matching", currTeamName);
         if (Regex.IsMatch(currTeamName, partyName))
         {
             Logger.LogInformation("当前队伍[{Name}]即为目标队伍，无需切换", currTeamName);
@@ -147,14 +147,14 @@ public class SwitchPartyTask
         var menu = await NewRetry.WaitForElementAppear(
             _runtime,
             ElementRecognition.Get("PartyBtnDelete", ra),
-            () => partyViewBtn.Click(),// 点击队伍选择按钮
+            () => partyViewBtn.Click(),// Click the team selection button
             ct,
             4,
             500
         );
         if (!menu)
         {
-            throw new PartySetupFailedException("未能打开队伍选择页面");
+            throw new PartySetupFailedException("Unable to open team selection page");
         }
 
         ImageRegion? switchRa = null;
@@ -170,11 +170,11 @@ public class SwitchPartyTask
 
             if (!openPartyChooseSuccess || switchRa == null || partyDeleteBtn == null)
             {
-                throw new PartySetupFailedException("未能打开队伍配置界面");
+                throw new PartySetupFailedException("Unable to open team configuration interface");
             }
         }
 
-        // 点击到最上方
+        // Click to the top
         await Task.Delay(50, ct);
         _runtime.GameRegion1080PPosClick(700, 125);
         await Task.Delay(50, ct);
@@ -189,13 +189,13 @@ public class SwitchPartyTask
             RecognitionType = RecognitionTypes.Ocr,
             RegionOfInterest = regionOfInterest,
             DrawOnWindow = true,
-            Name = "队伍名称",
+            Name = "Team name",
             DrawOnWindowPen= System.Drawing.Pens.White
         };
-        // 逐页查找
+        // Search page by page
         try
         {
-            for (var i = 0; i < 16; i++)    // 6.0版本最多20个队伍
+            for (var i = 0; i < 16; i++)    // Version 6.0 has a maximum of 20 teams
             {
                 using var page = _runtime.CaptureToRectArea();
 
@@ -203,18 +203,18 @@ public class SwitchPartyTask
 
                 if (partySwitchNameRaList == null || partySwitchNameRaList.Count <= 0)
                 {
-                    Logger.LogInformation("管理队伍界面文字识别失败");
+                    Logger.LogInformation("Text recognition failed in the management team interface");
                     break;
                 }
 
-                // 当前页存在则直接点击
+                // If the current page exists, click directly
                 foreach (var textRegion in partySwitchNameRaList)
                 {
                     if (Regex.IsMatch(textRegion.Text, partyName))
                     {
                         page.ClickTo(textRegion.Right + 100 * _assetScale, textRegion.Bottom);
                         await _runtime.Delay(200, ct);
-                        Logger.LogInformation("切换队伍成功: {Text}", textRegion.Text);
+                        Logger.LogInformation("Successfully switched teams: {Text}", textRegion.Text);
                         await ConfirmParty(page, ct, isInPartyViewUi);
 
                         RunnerContext.Instance.ClearCombatScenes();
@@ -223,28 +223,28 @@ public class SwitchPartyTask
                 }
 
                 Region? lowest = partySwitchNameRaList.Where(r => r.X > 35 * _assetScale && r.X < 100 * _assetScale).OrderBy(r => r.Y).LastOrDefault();
-                lowest?.DrawSelf("底部的队伍");
+                lowest?.DrawSelf("bottom team");
                 if (lowest == null)
                 {
-                    Logger.LogWarning("管理队伍界面无法识别到底部队伍文字，当前识别结果：{Text}", string.Join(" | ", partySwitchNameRaList.Select(r => r.Text)));
+                    Logger.LogWarning("The team management interface cannot recognize the team text at the bottom. The current recognition result is: {Text}", string.Join(" | ", partySwitchNameRaList.Select(r => r.Text)));
                     break;
                 }
 
-                if (lowest.Y < 777 * _assetScale)   // 如果最底下是空队伍则不会有队伍名，以此判断是否已遍历完成
+                if (lowest.Y < 777 * _assetScale)   // If there is an empty team at the bottom, there will be no team name to determine whether the traversal has been completed.
                 {
-                    Logger.LogInformation("已抵达最后一个队伍");
+                    Logger.LogInformation("The last team has been reached");
                     break;
                 }
 
-                // 点击下一页
+                // Click next page
                 if (i == 0)
                 {
-                    // #ebe4d8 首次点一下第一个，防止第五个被点击过
+                    // #ebe4d8 Click the first one for the first time to prevent the fifth one from being clicked.
                     page.ClickTo(600 * _assetScale, 200 * _assetScale);
-                    await Task.Delay(300, ct); // 等待动画
+                    await Task.Delay(300, ct); // wait animation
                 }
 
-                page.ClickTo(regionOfInterest.X + regionOfInterest.Width / 2, lowest.Bottom); // 点击最下方队伍下移
+                page.ClickTo(regionOfInterest.X + regionOfInterest.Width / 2, lowest.Bottom); // Click the bottom team to move down
                 await _runtime.Delay(400, ct);
             }
         }
@@ -253,9 +253,9 @@ public class SwitchPartyTask
             _runtime.MaskWindowDrawingBoard.ClearAll();
         }
 
-        // 未找到
-        Logger.LogError("未找到队伍: {Name}，返回主界面", partyName);
-        Logger.LogInformation("如果找不到设定的队伍名，有可能是文字识别效果不佳，请尝试正则表达式");
+        // not found
+        Logger.LogError("Team not found: {Name}, return to the main interface", partyName);
+        Logger.LogInformation("If you cannot find the set team name, it may be that the text recognition effect is not good. Please try regular expressions.");
         await _returnMainUiTask.Start(ct);
         return false;
     }
@@ -270,7 +270,7 @@ public class SwitchPartyTask
         }, ct, 10);
         if (!partyChooseUiClosed)
         {
-            throw new PartySetupFailedException("选择队伍失败，等待队伍切换超时！");
+            throw new PartySetupFailedException("Failed to select team, waiting for team switch timed out!");
         }
         await _runtime.Delay(200, ct);
         using var ra = _runtime.CaptureToRectArea();

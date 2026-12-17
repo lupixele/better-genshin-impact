@@ -28,19 +28,19 @@ public sealed class MaskMapPointService : IMaskMapPointService
 {
     public static readonly TimeSpan CacheDuration = TimeSpan.FromHours(5);
 
-    // 酒馆（空荧酒馆）点位标签树的第一层 Label 类别定义（固定、手工维护），用于构建第一层节点以及限定第二层归类范围。
+    // The first-level Label category definition (fixed, manual maintenance) of the tavern (empty tavern) point label tree is used to build the first-level nodes and limit the second-level classification scope.
     private static readonly IReadOnlyList<(long Id, long IconId, string Name)> KongyingFirstLayerLabelDefinitions = new (long Id, long IconId, string Name)[]
     {
-        (10, 290, "宝箱-品质"),
-        (11, 290, "宝箱-获取"),
-        (2, 291, "见闻"),
-        (3, 292, "特产"),
-        (4, 293, "矿物"),
-        (5, 294, "怪物"),
-        (6, 295, "食材"),
-        (7, 296, "素材"),
-        (8, 297, "家园"),
-        (1, 298, "活动")
+        (10, 290, "Treasure Chest-Quality"),
+        (11, 290, "Treasure Chest-Get"),
+        (2, 291, "knowledge"),
+        (3, 292, "specialty"),
+        (4, 293, "mineral"),
+        (5, 294, "monster"),
+        (6, 295, "Ingredients"),
+        (7, 296, "material"),
+        (8, 297, "home"),
+        (1, 298, "Activity")
     };
 
     private readonly ILogger<MaskMapPointService> _logger;
@@ -50,7 +50,7 @@ public sealed class MaskMapPointService : IMaskMapPointService
     private readonly IKongyingTavernApiService _kongyingTavernApi;
 
     /// <summary>
-    /// 注入的配置根，用于读取点位接口来源、接口语言与地图匹配方式
+    /// Injected configuration root, used to read point interface source, interface language and map matching method
     /// </summary>
     private readonly AllConfig _config;
 
@@ -116,7 +116,7 @@ public sealed class MaskMapPointService : IMaskMapPointService
         }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex, "调用米游社地图接口获取点位树失败");
+            _logger.LogDebug(ex, "Failed to call Miyoushe map interface to obtain point tree");
         }
 
         if (resp == null || resp.Retcode != 0 || resp.Data == null)
@@ -206,13 +206,13 @@ public sealed class MaskMapPointService : IMaskMapPointService
         }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex, "调用米游社地图接口获取点位列表失败");
+            _logger.LogDebug(ex, "Failed to call Miyoushe map interface to obtain point list");
             return new MaskMapPointsResult { Labels = labels, Points = Array.Empty<MaskMapPoint>() };
         }
 
         if (resp.Retcode != 0 || resp.Data == null)
         {
-            _logger.LogWarning("获取地图点位列表失败: {Retcode} {Message}", resp.Retcode, resp.Message);
+            _logger.LogWarning("Failed to obtain map point list: {Retcode} {Message}", resp.Retcode, resp.Message);
             return new MaskMapPointsResult { Labels = labels, Points = Array.Empty<MaskMapPoint>() };
         }
 
@@ -272,7 +272,7 @@ public sealed class MaskMapPointService : IMaskMapPointService
     {
         if (!int.TryParse(point.Id, out var pointId))
         {
-            return new MaskMapPointInfo { Text = $"点位 ID 非法: {point.Id}" };
+            return new MaskMapPointInfo { Text = $"Invalid point ID: {point.Id}" };
         }
 
         try
@@ -280,7 +280,7 @@ public sealed class MaskMapPointService : IMaskMapPointService
             var resp = await GetMihoyoCompatibleApi().GetPointInfoAsync(new PointInfoRequest { PointId = pointId }, ct);
             if (resp.Retcode != 0 || resp.Data == null)
             {
-                return new MaskMapPointInfo { Text = $"查询失败: {resp.Retcode} {resp.Message}" };
+                return new MaskMapPointInfo { Text = $"Query failed: {resp.Retcode} {resp.Message}" };
             }
 
             var content = (resp.Data.Info.Content ?? string.Empty).Trim();
@@ -296,15 +296,15 @@ public sealed class MaskMapPointService : IMaskMapPointService
 
             return new MaskMapPointInfo
             {
-                Text = string.IsNullOrEmpty(content) ? "暂无描述" : content,
+                Text = string.IsNullOrEmpty(content) ? "No description yet" : content,
                 ImageUrl = imageUrl,
                 UrlList = urlList
             };
         }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex, "查询米游社地图点位详情失败");
-            return new MaskMapPointInfo { Text = "查询失败" };
+            _logger.LogDebug(ex, "Failed to query Miyoushe map point details");
+            return new MaskMapPointInfo { Text = "Query failed" };
         }
     }
 
@@ -562,13 +562,13 @@ public sealed class MaskMapPointService : IMaskMapPointService
     {
         if (!long.TryParse(point.Id, out var markerId))
         {
-            return new MaskMapPointInfo { Text = $"点位 ID 非法: {point.Id}" };
+            return new MaskMapPointInfo { Text = $"Invalid point ID: {point.Id}" };
         }
 
         var markerById = await GetKongyingMarkerByIdCachedAsync(ct);
         if (!markerById.TryGetValue(markerId, out var marker))
         {
-            return new MaskMapPointInfo { Text = "暂无描述" };
+            return new MaskMapPointInfo { Text = "No description yet" };
         }
 
         var text = (marker.Content ?? string.Empty).Trim();
@@ -579,7 +579,7 @@ public sealed class MaskMapPointService : IMaskMapPointService
 
         return new MaskMapPointInfo
         {
-            Text = string.IsNullOrWhiteSpace(text) ? "暂无描述" : text,
+            Text = string.IsNullOrWhiteSpace(text) ? "No description yet" : text,
             ImageUrl = marker.Picture ?? string.Empty,
             UrlList = string.IsNullOrWhiteSpace(marker.VideoPath)
                 ? Array.Empty<MaskMapLink>()
@@ -690,7 +690,7 @@ public sealed class MaskMapPointService : IMaskMapPointService
                     var responseElapsed = Stopwatch.GetElapsedTime(responseStart);
 
                     // _logger.LogInformation(
-                    //     "空荧酒馆 markers-by-item-id: API {ApiMs}ms, 响应处理 {ResponseMs}ms, markers {MarkerCount}, itemIds {ItemIdCount}",
+                    //     "Empty Ying Tavern markers-by-item-id: API {ApiMs}ms, response processing {ResponseMs}ms, markers {MarkerCount}, itemIds {ItemIdCount}",
                     //     apiElapsed.TotalMilliseconds,
                     //     responseElapsed.TotalMilliseconds,
                     //     markers.Count,

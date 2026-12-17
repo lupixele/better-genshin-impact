@@ -12,21 +12,21 @@ using Microsoft.Web.WebView2.Core;
 namespace BetterGenshinImpact.Infrastructure.WebView;
 
 /// <summary>
-/// WebView2 环境入口的实现：校验普通环境定义，每个进程每个环境只创建一次，记录创建参数；
-/// 同时把普通环境的 Profile 和已不再使用的环境目录登记为存储区域。云原神实例的区域由 Service 层登记
+/// Implementation of WebView2 environment entry: Verify common environment definition, create each environment only once for each process, and record the creation parameters;
+/// At the same time, the Profile of the normal environment and the environment directory that are no longer used are registered as storage areas. The region of the Yuanyuanshin instance is registered by the Service layer
 /// </summary>
 public sealed partial class WebViewEnvironmentProvider : IWebViewEnvironmentProvider, IStorageAreaProvider
 {
     /// <summary>
-    /// 云原神实例数据根目录名，不能用作普通环境的 Id
+    /// The Yuanyuanshin instance data root directory name cannot be used as the ID of a normal environment.
     /// </summary>
     private const string CloudGameFolderName = "CloudGame";
 
     /// <summary>
-    /// 禁用 Chromium 的遮挡与后台降频，否则会影响自动化：
-    /// 前两项让窗口被遮挡时照常渲染（否则 WGC 一直拿到旧帧）；
-    /// 后两项让页面在后台不降优先级、不限流定时器（SDK 的 tapKey / click 用 setTimeout 控制按住时长）。
-    /// 每个实例的用户数据目录独立，这些参数不会与 HtmlMask 等功能的 WebView2 环境冲突
+    /// Disable Chromium's occlusion and background throttling, otherwise it will affect automation:
+    /// The first two items allow the window to be rendered as usual when it is occluded (otherwise WGC will always get the old frame);
+    /// The last two items allow the page to not lower its priority or limit the timer in the background (the tapKey/click of the SDK uses setTimeout to control the duration of the tap).
+    /// The user data directory of each instance is independent, and these parameters will not conflict with the WebView2 environment of functions such as HtmlMask
     /// </summary>
     private const string CloudGameBrowserArguments =
         "--disable-features=CalculateNativeWinOcclusion " +
@@ -35,24 +35,24 @@ public sealed partial class WebViewEnvironmentProvider : IWebViewEnvironmentProv
         "--disable-background-timer-throttling";
 
     /// <summary>
-    /// 当前进程的云原神实例名；不是网页版实例进程时为 null
+    /// The Yuanyuanshin instance name of the current process; null if it is not a web version instance process
     /// </summary>
     private readonly string? _cloudGameInstanceName;
 
     /// <summary>
-    /// 日志
+    /// log
     /// </summary>
     private readonly ILogger<WebViewEnvironmentProvider> _logger;
 
     /// <summary>
-    /// 已创建或正在创建的普通环境，按环境 Id
+    /// Common environments that have been created or are being created, by environment ID
     /// </summary>
     private readonly ConcurrentDictionary<string, Lazy<Task<CoreWebView2Environment>>> _environments =
         new(StringComparer.OrdinalIgnoreCase);
 
-    /// <param name="cloudGameInstanceName">当前进程的云原神实例名，不是网页版实例进程时为 null</param>
-    /// <param name="logger">日志</param>
-    /// <exception cref="InvalidOperationException">环境或 Profile 定义不合法</exception>
+    /// <param name="cloudGameInstanceName">The Yuanyuanshin instance name of the current process. If it is not a web version instance process, it is null</param>
+    /// <param name="logger">Log</param>
+    /// <exception cref="InvalidOperationException">The environment or profile definition is illegal</exception>
     public WebViewEnvironmentProvider(string? cloudGameInstanceName, ILogger<WebViewEnvironmentProvider> logger)
     {
         _cloudGameInstanceName = cloudGameInstanceName;
@@ -65,14 +65,14 @@ public sealed partial class WebViewEnvironmentProvider : IWebViewEnvironmentProv
     {
         if (!WebViewEnvironments.All.Contains(environment))
         {
-            throw new InvalidOperationException($"WebView2 环境「{environment.Id}」未在 WebViewEnvironments.All 中定义");
+            throw new InvalidOperationException($"WebView2 environment '{environment.Id}' is not defined in WebViewEnvironments.All");
         }
 
         var lazy = _environments.GetOrAdd(environment.Id, _ => new Lazy<Task<CoreWebView2Environment>>(
             () => CreateAsync(environment.Id, environment.DataFolder, environment.BrowserArguments)));
         var task = lazy.Value;
 
-        // 创建失败（例如运行时尚未安装）不缓存，安装后再次打开页面即可重试
+        // Creation failure (for example, the runtime has not been installed) is not cached. You can try again by opening the page again after installation.
         _ = task.ContinueWith(_ => _environments.TryRemove(KeyValuePair.Create(environment.Id, lazy)),
             TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously);
         return task;
@@ -81,11 +81,11 @@ public sealed partial class WebViewEnvironmentProvider : IWebViewEnvironmentProv
     /// <inheritdoc />
     public Task<CoreWebView2Environment> CreateCloudGameAsync(string instanceName)
     {
-        // 子实例不操作其他实例：只有同名的网页版实例进程可以打开该实例的数据目录
+        // Sub-instances do not operate other instances: only the web version instance process with the same name can open the data directory of the instance.
         if (_cloudGameInstanceName is null
             || !string.Equals(_cloudGameInstanceName.Trim(), instanceName.Trim(), StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException($"只有云原神实例「{instanceName}」的进程可以创建它的网页环境");
+            throw new InvalidOperationException($"Only the process of Yuanyuanshen instance '{instanceName}' can create its web environment");
         }
 
         return CreateAsync($"{CloudGameFolderName}/{instanceName.Trim()}",
@@ -95,25 +95,25 @@ public sealed partial class WebViewEnvironmentProvider : IWebViewEnvironmentProv
     /// <inheritdoc />
     public void ReportProcessFailed(string source, CoreWebView2ProcessFailedEventArgs e)
     {
-        _logger.LogWarning("网页进程异常退出：{Source}，类型 {Kind}，原因 {Reason}，退出码 {ExitCode}，进程 {Description}",
+        _logger.LogWarning("Web page process exited abnormally: {Source}, type {Kind}, reason {Reason}, exit code {ExitCode}, process {Description}",
             source, e.ProcessFailedKind, e.Reason, e.ExitCode, e.ProcessDescription);
     }
 
     /// <summary>
-    /// 创建环境，并记录环境 Id、数据目录、浏览器参数和运行时版本，排查问题时可以直接对照
+    /// Create an environment and record the environment ID, data directory, browser parameters and runtime version, which can be directly compared when troubleshooting problems
     /// </summary>
     private async Task<CoreWebView2Environment> CreateAsync(string id, string dataFolder, string browserArguments)
     {
         Directory.CreateDirectory(dataFolder);
         var options = new CoreWebView2EnvironmentOptions(browserArguments);
         var environment = await CoreWebView2Environment.CreateAsync(null, dataFolder, options);
-        _logger.LogInformation("已创建 WebView2 环境 {Id}：数据目录 {DataFolder}，浏览器参数 {Arguments}，运行时 {Version}",
-            id, dataFolder, string.IsNullOrEmpty(browserArguments) ? "（无）" : browserArguments, environment.BrowserVersionString);
+        _logger.LogInformation("Created WebView2 environment {Id}: data directory {DataFolder}, browser parameters {Arguments}, runtime {Version}",
+            id, dataFolder, string.IsNullOrEmpty(browserArguments) ? "(none)" : browserArguments, environment.BrowserVersionString);
         return environment;
     }
 
     /// <summary>
-    /// 校验定义：环境 Id 唯一、只含字母数字和短横线、不是 CloudGame；每个 Profile 都属于已定义的环境且名称唯一
+    /// Verification definition: The environment ID is unique, contains only letters, numbers and dashes, and is not CloudGame; each Profile belongs to a defined environment and has a unique name
     /// </summary>
     private static void ValidateDefinitions()
     {
@@ -124,7 +124,7 @@ public sealed partial class WebViewEnvironmentProvider : IWebViewEnvironmentProv
                 || environment.Id.Equals(CloudGameFolderName, StringComparison.OrdinalIgnoreCase)
                 || !ids.Add(environment.Id))
             {
-                throw new InvalidOperationException($"WebView2 环境 Id 不合法或重复：{environment.Id}");
+                throw new InvalidOperationException($"WebView2 environment ID is invalid or duplicate: {environment.Id}");
             }
         }
 
@@ -136,13 +136,13 @@ public sealed partial class WebViewEnvironmentProvider : IWebViewEnvironmentProv
                 || !profiles.Add($"{profile.Environment.Id}/{profile.ProfileName}"))
             {
                 throw new InvalidOperationException(
-                    $"WebView2 Profile 不合法、重复或所属环境未定义：{profile.Environment.Id}/{profile.ProfileName}");
+                    $"WebView2 Profile is illegal, duplicate or the environment it belongs to is undefined:{profile.Environment.Id}/{profile.ProfileName}");
             }
         }
     }
 
     /// <summary>
-    /// 环境 Id 与 Profile 名称的格式
+    /// The format of environment ID and profile name
     /// </summary>
     [GeneratedRegex("^[A-Za-z0-9-]+$")]
     private static partial Regex EnvironmentIdRegex();
@@ -153,13 +153,13 @@ public sealed partial class WebViewEnvironmentProvider : IWebViewEnvironmentProv
         var areas = new List<StorageArea>();
         foreach (var profile in WebViewProfiles.All)
         {
-            // 网页进程长期占用这些文件，统一推迟到下次启动、任何 WebView 创建之前删除
+            // The web page process occupies these files for a long time and postpones their deletion until the next startup and before any WebView is created.
             areas.Add(profile.ClearsAllData
                 ? new StorageArea($"webview:{profile.Environment.Id}:{profile.ProfileName}", profile.DisplayName,
                     StorageGroup.WebData, [profile.ProfileFolder])
                 {
                     Description = profile.Description,
-                    CleanupEffect = "会清除网页中保存的设置，下次启动时清理",
+                    CleanupEffect = "The settings saved in the web page will be cleared and will be cleaned up the next time you start it.",
                     Timing = StorageCleanupTiming.NextStartup,
                     RequiresConfirmation = true,
                     IncludedInQuickCleanup = false,
@@ -168,7 +168,7 @@ public sealed partial class WebViewEnvironmentProvider : IWebViewEnvironmentProv
                     StorageGroup.WebData, WebViewDataFolders.GetCacheFolders(profile.ProfileFolder))
                 {
                     Description = profile.Description,
-                    CleanupEffect = "下次启动时清理",
+                    CleanupEffect = "Clean up on next startup",
                     Timing = StorageCleanupTiming.NextStartup,
                 });
         }
@@ -176,10 +176,10 @@ public sealed partial class WebViewEnvironmentProvider : IWebViewEnvironmentProv
         var unused = ListUnusedEnvironmentFolders();
         if (unused.Count > 0)
         {
-            areas.Add(new StorageArea("webview:unused", "已不再使用的网页数据", StorageGroup.WebData, unused)
+            areas.Add(new StorageArea("webview:unused", "Web data that is no longer used", StorageGroup.WebData, unused)
             {
-                Description = "旧功能留下的网页目录",
-                CleanupEffect = "不影响现有功能",
+                Description = "Directory of web pages left behind by old functions",
+                CleanupEffect = "Does not affect existing functionality",
             });
         }
 
@@ -187,7 +187,7 @@ public sealed partial class WebViewEnvironmentProvider : IWebViewEnvironmentProv
     }
 
     /// <summary>
-    /// Data/WebView2 下既不在定义中、也不是 CloudGame 的条目，视为已删除环境的遗留数据
+    /// Entries under Data/WebView2 that are neither in the definition nor CloudGame are regarded as legacy data of the deleted environment.
     /// </summary>
     private static IReadOnlyList<string> ListUnusedEnvironmentFolders()
     {

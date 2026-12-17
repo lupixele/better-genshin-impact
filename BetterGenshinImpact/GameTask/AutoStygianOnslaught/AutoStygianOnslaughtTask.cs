@@ -43,127 +43,127 @@ using BetterGenshinImpact.ViewModel.SoloTaskSettings;
 namespace BetterGenshinImpact.GameTask.AutoStygianOnslaught;
 
 /// <summary>
-/// 状态机状态定义
-/// 每个状态代表一个明确的 UI 场景
+/// State machine state definition
+/// Each state represents a clear UI scene
 /// </summary>
 public enum StygianState
 {
-    Unknown,               // 未知状态
-    MainWorld,             // 主世界（有派蒙图标）
-    EventMenu,             // 活动菜单（活动一览）
-    StygianOnslaughtPage,  // 幽境危战页面（前往挑战）
-    TeleportMap,           // 传送地图（传送按钮）
-    DomainEntrance,        // 秘境入口（交互提示）
-    DifficultySelect,      // 难度选择（单人挑战、困难、至危挑战）
-    DomainLoading,         // 秘境加载中
-    DomainLobby,           // 秘境门厅（地脉异常图标 + 有背包图标，可走到钥匙）
-    BossSelect,            // Boss选择界面（开始挑战、角色预览）
-    BattleArena,           // 战斗场地（地脉异常图标 + 无背包图标，准备战斗）
-    BattleLoading,         // 战斗加载
-    InBattle,              // 战斗中（无明显UI）
-    BattleResultWin,       // 战斗结果-胜利（有返回按钮）
-    BattleResultLose,      // 战斗结果-失败
-    LeylineFlowerPrompt,   // 地脉花领取界面
-    ResinSelect,           // 树脂选择
-    ContinueOrExit,        // 继续或退出选择
-    Exiting,               // 退出中
+    Unknown,               // unknown status
+    MainWorld,             // Overworld (with Paimon icon)
+    EventMenu,             // Event Menu (Activity List)
+    StygianOnslaughtPage,  // Rift Endangerment Page (Go to Challenge)
+    TeleportMap,           // Teleport map (teleport button)
+    DomainEntrance,        // Secret Realm Entrance (Interactive Prompt)
+    DifficultySelect,      // Difficulty selection (single challenge, difficult, critical challenge)
+    DomainLoading,         // The secret realm is loading
+    DomainLobby,           // Secret Realm Foyer (Ley Vein Abnormal Icon + There is a backpack icon, you can walk to the key)
+    BossSelect,            // Boss selection interface (start challenge, character preview)
+    BattleArena,           // Battle site (Leyline anomaly icon + No backpack icon, ready for battle)
+    BattleLoading,         // battle loading
+    InBattle,              // In battle (no obvious UI)
+    BattleResultWin,       // Battle result - victory (with return button)
+    BattleResultLose,      // Battle result-failure
+    LeylineFlowerPrompt,   // Earth Vein Flower Receiving Interface
+    ResinSelect,           // Resin selection
+    ContinueOrExit,        // Continue or exit options
+    Exiting,               // Exiting
 }
 
 /// <summary>
-/// 自动幽境危战任务 - 使用状态机模式（注册式状态处理器）
+/// Automated Rift Missions - using state machine mode (registered state handler)
 /// 
-/// 设计模式：
-/// 1. 继承 StateMachineBase 获得状态机基础设施
-/// 2. 子类只需实现 DetectCurrentState() 和注册各状态处理器
-/// 3. 运行时调用 RunStateMachineUntil() 自动驱动状态机
+/// Design pattern:
+/// 1. Inherit StateMachineBase to obtain state machine infrastructure
+/// 2. Subclasses only need to implement DetectCurrentState() and register each state handler
+/// 3. Call RunStateMachineUntil() at runtime to automatically drive the state machine
 /// </summary>
-[SoloTaskInfo(TaskId, "自动幽境危战", Group = "树脂与战斗", Order = 230, WaitForMainUi = false)]
+[SoloTaskInfo(TaskId, "Auto Stygian Onslaught", Group = "Resin and Fighting", Order = 230, WaitForMainUi = false)]
 [SoloTaskSettingsView(typeof(AutoStygianOnslaughtSettingsView), typeof(AutoStygianOnslaughtSettingsViewModel))]
 public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, ISoloTask<AutoStygianOnslaughtParam, ResinClaimData>
 {
-    /// <summary>本任务支持的树脂使用方式、种类、档位及默认设置。</summary>
+    /// <summary>The resin usage methods, types, gears and default settings supported by this task. </summary>
     public static ResinUsageCapability ResinCapability => ResinCapabilities.StygianOnslaught;
 
     /// <summary>
-    /// 独立任务稳定标识。
+    /// Independent task stability flag.
     /// </summary>
     public const string TaskId = "auto_stygian_onslaught";
 
     /// <summary>
-    /// 本任务专用原因码：幽境危战的紊乱爆发期已结束，未执行挑战。
+    /// The special reason code for this task: The disorder outbreak period of the Netherworld War has ended, and the challenge has not been executed.
     /// </summary>
     public const string EventEndedReason = "event_ended";
 
     /// <summary>
-    /// 日志与通知中使用的任务名称。
+    /// The task name used in logs and notifications.
     /// </summary>
-    private const string TaskName = "自动幽境危战";
+    private const string TaskName = "Auto Stygian Onslaught";
 
     /// <summary>
-    /// 实现基类 Logger 抽象属性 - 复用 TaskControl.Logger
+    /// Implement base class Logger abstract properties - reuse TaskControl.Logger
     /// </summary>
     protected override ILogger Logger => TaskControl.Logger;
 
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根，由创建方传入
+    /// Configuration root, passed in by the creator
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 本次运行的业务参数，在 RunAsync 开头赋值。
+    /// The business parameters of this run are assigned at the beginning of RunAsync.
     /// </summary>
     private AutoStygianOnslaughtParam _taskParam = null!;
 
     /// <summary>
-    /// TXT 战斗策略解析结果；使用 JSON/键鼠策略时为空。
+    /// TXT combat strategy parsing result; empty when using JSON/keyboard and mouse strategy.
     /// </summary>
     private CombatScriptBag? _combatScriptBag;
 
     /// <summary>
-    /// JSON/键鼠策略路径；使用 TXT 策略时为空。
+    /// JSON/keyboard and mouse policy path; empty when using TXT policy.
     /// </summary>
     private string? _entryCombatStrategyPath;
 
-    /// <summary>本次统一树脂选择与记账。</summary>
+    /// <summary>This time, resin selection and accounting are unified. </summary>
     private ResinClaimSelector _selector = null!;
-    /// <summary>本轮领奖后的最后一轮判断，供两个状态处理入口共用。</summary>
+    /// <summary>The last round of judgment after receiving the prize in this round is shared by the two status processing entrances. </summary>
     private bool _isLastRound;
-    /// <summary>本次领奖未找到候选或点击失败，停止后续挑战。</summary>
+    /// <summary>No candidate was found for this prize or the click failed, so subsequent challenges will be stopped. </summary>
     private bool _rewardStopped;
-    /// <summary>本次树脂结束原因。</summary>
+    /// <summary>The reason for the end of this resin. </summary>
     private ResinStopReason _stopReason;
-    /// <summary>是否已开始挑战。</summary>
+    /// <summary>Have you started the challenge? </summary>
     private bool _hasBattled;
 
     private LowerHeadThenWalkToTask? _lowerHeadThenWalkToTask;
 
     /// <summary>
-    /// 创建自动幽境危战任务。业务参数通过 <see cref="RunAsync"/> 传入。
+    /// Create automatic Riftland missions. Business parameters are passed in via <see cref="RunAsync"/>.
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
+    /// <param name="config">Configure root </param>
     public AutoStygianOnslaughtTask(GameRuntime runtime, AllConfig config) : base(runtime)
     {
         _runtime = runtime;
         _config = config;
 
-        // 注册所有状态处理器（不依赖业务参数）
+        // Register all state handlers (not dependent on business parameters)
         RegisterAllStateHandlers();
     }
 
     /// <summary>
-    /// 解析本次运行使用的战斗策略路径。
-    /// 参数中的 <see cref="AutoStygianOnslaughtParam.CombatScriptBagPath"/> 非空时直接使用（与原构造函数一致）；
-    /// 为空时按 <see cref="AutoStygianOnslaughtParam.StrategyName"/> 解析。
+    /// Parse the combat strategy path used in this run.
+    /// <see cref="AutoStygianOnslaughtParam.CombatScriptBagPath"/> in the parameter is used directly when it is not empty (consistent with the original constructor);
+    /// When empty, press <see cref="AutoStygianOnslaughtParam.StrategyName"/> to parse.
     /// </summary>
-    /// <param name="param">本次运行的业务参数</param>
-    /// <param name="path">解析得到的策略文件或目录路径；失败时为尝试过的路径</param>
-    /// <returns>策略存在时返回 true</returns>
+    /// <param name="param">Business parameters for this run</param>
+    /// <param name="path">The policy file or directory path parsed; in case of failure, the tried path </param>
+    /// <returns> Returns true</returns> when the strategy exists
     private static bool TryResolveStrategyPath(AutoStygianOnslaughtParam param, out string path)
     {
         var strategy = CombatStrategyResolver.Parse(string.IsNullOrWhiteSpace(param.CombatScriptBagPath)
@@ -174,10 +174,10 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
     }
 
     /// <summary>
-    /// 根据本次参数初始化战斗策略和树脂使用记录（原构造函数中依赖参数的部分）。
+    /// Initialize the combat strategy and resin usage record based on this parameter (the parameter-dependent part of the original constructor).
     /// </summary>
-    /// <param name="param">本次运行的业务参数</param>
-    /// <param name="strategyPath">已解析的战斗策略路径</param>
+    /// <param name="param">Business parameters for this run</param>
+    /// <param name="strategyPath">Resolved combat strategy path</param>
     private void InitializeFromParam(AutoStygianOnslaughtParam param, string strategyPath)
     {
         _taskParam = param;
@@ -186,7 +186,7 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
         if (CombatStrategyResolver.Parse(strategyPath).Kind is not (CombatStrategyKind.Txt or CombatStrategyKind.AutoSelect))
         {
             _entryCombatStrategyPath = strategyPath;
-            Logger.LogInformation("自动幽境危战：使用统一战斗入口执行所选策略");
+            Logger.LogInformation("Automated Rift: Execute your chosen strategy using a unified combat portal");
         }
         else
         {
@@ -196,17 +196,17 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
     }
 
     /// <summary>
-    /// 注册状态图并扫描 Attribute 标记的检测器、处理器。
+    /// Register state diagrams and scan Attribute-tagged detectors and handlers.
     /// </summary>
     private void RegisterAllStateHandlers()
     {
         RegisterStateMethodsByAttribute();
 
-        // 注册状态转换关系 - 有限状态机的核心
-        // 每个状态只能转换到有限的下一个状态，用于优化检测
-        // 注意：候选状态的顺序影响检测优先级，更具体的状态应该放前面
+        // Registering state transition relationships - the core of finite state machines
+        // Each state can only transition to a limited next state for optimized detection
+        // Note: The order of candidate states affects detection priority. More specific states should be placed first.
         RegisterStateTransitions(
-            // 导航阶段
+            // navigation phase
             (StygianState.MainWorld, [StygianState.EventMenu, StygianState.StygianOnslaughtPage]),
             (StygianState.EventMenu, [StygianState.StygianOnslaughtPage]),
             (StygianState.StygianOnslaughtPage, [StygianState.MainWorld, StygianState.TeleportMap, StygianState.DomainEntrance]),
@@ -215,7 +215,7 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
             (StygianState.DifficultySelect, [StygianState.DomainLobby]),
             (StygianState.DomainLobby, [StygianState.BossSelect, StygianState.LeylineFlowerPrompt]),
 
-            // 战斗阶段
+            // combat phase
             (StygianState.BossSelect, [StygianState.BattleArena]),
             (StygianState.BattleArena, [StygianState.BattleResultWin, StygianState.BattleResultLose]),
             (StygianState.BattleResultWin, [StygianState.DomainLobby]),
@@ -227,13 +227,13 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
     }
 
     /// <summary>
-    /// 运行自动幽境危战：导航进入秘境、循环战斗领奖、退出后按参数分解圣遗物。
+    /// Run the automatic battle in the underworld: navigate into the secret realm, cycle through battles to receive rewards, and decompose the holy relics according to parameters after exiting.
     /// </summary>
-    /// <param name="param">本次运行的业务参数</param>
-    /// <param name="ct">取消令牌</param>
+    /// <param name="param">Business parameters for this run</param>
+    /// <param name="ct">Cancel token</param>
     /// <returns>
-    /// 首领序号无效返回 Failed(invalid_parameter)；战斗策略不存在返回 Failed(strategy_not_found)；
-    /// 紊乱爆发期已结束返回 Skipped(event_ended)；其余正常结束返回 Unverified。
+    /// If the leader number is invalid, return Failed(invalid_parameter); if the battle strategy does not exist, return Failed(strategy_not_found);
+    /// When the disorder outbreak period is over, Skipped(event_ended) is returned; otherwise, when the disorder ends normally, Unverified is returned.
     /// </returns>
     public async Task<SoloTaskResult<ResinClaimData>> RunAsync(AutoStygianOnslaughtParam param, CancellationToken ct)
     {
@@ -244,31 +244,31 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
         _isLastRound = false;
         _rewardStopped = false;
         _hasBattled = false;
-        // 1. 参数校验：首领序号只能是 1—3
+        // 1. Parameter verification: the leader sequence number can only be 1-3
         if (param.BossNum is < 1 or > 3)
         {
-            return SoloTaskResult.Failed(SoloTaskReasons.InvalidParameter, "幽境首领序号必须为 1—3。");
+            return SoloTaskResult.Failed(SoloTaskReasons.InvalidParameter, "The leader number of the Netherworld must be 1-3.");
         }
 
-        // 2. 解析战斗策略：优先使用参数中的路径，为空时按策略名解析
+        // 2. Parse the combat strategy: use the path in the parameter first, and if it is empty, analyze it according to the strategy name.
         if (!TryResolveStrategyPath(param, out var strategyPath))
         {
-            return SoloTaskResult.Failed(SoloTaskReasons.StrategyNotFound, $"{TaskName}战斗策略不存在：{strategyPath}");
+            return SoloTaskResult.Failed(SoloTaskReasons.StrategyNotFound, $"{TaskName}Battle strategy does not exist: {strategyPath}");
         }
 
         if (CombatStrategyResolver.Parse(strategyPath).Kind == CombatStrategyKind.Combo)
-            return SoloTaskResult.Failed(SoloTaskReasons.InvalidParameter, "幽境危战不支持自动连招策略。");
+            return SoloTaskResult.Failed(SoloTaskReasons.InvalidParameter, "Underworld does not support automatic combo strategies.");
 
-        // 3. 依赖参数的初始化（原构造函数逻辑）
+        // 3. Initialization of dependent parameters (original constructor logic)
         InitializeFromParam(param, strategyPath);
 
         _lowerHeadThenWalkToTask = new LowerHeadThenWalkToTask(_runtime, "chest_tip.png", 20000);
         Initialize(ct, StygianState.Unknown);
 
         Init();
-        Notify.Event(NotificationEvent.DomainStart).Success($"{TaskName}启动");
+        Notify.Event(NotificationEvent.DomainStart).Success($"{TaskName}Start");
 
-        // 4. 执行秘境流程。保持原有语义：流程中的普通异常只记录日志，仍继续执行后处理；取消向上抛出
+        // 4. Execute the secret process. Maintain the original semantics: ordinary exceptions in the process will only be logged, and post-processing will continue; cancel upward throwing
         var shouldContinuePostProcessing = true;
         string? domainErrorMessage = null;
         try
@@ -281,7 +281,7 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
         }
         catch (TaskCanceledException)
         {
-            // 内部子任务被取消（非本次运行取消），保持原行为
+            // The internal subtask is canceled (not canceled by this run) and the original behavior is maintained.
         }
         catch (Exception e)
         {
@@ -289,23 +289,23 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
             domainErrorMessage = e.Message;
         }
 
-        // 被取消引起的提前结束（框架以 NormalEndException 表示）不再继续后处理
+        // Early termination caused by cancellation (represented by the frame as NormalEndException) will no longer continue post-processing
         ct.ThrowIfCancellationRequested();
 
         if (!shouldContinuePostProcessing)
         {
-            Notify.Event(NotificationEvent.DomainEnd).Success($"{TaskName}结束");
-            return SoloTaskResult.Skipped(EventEndedReason, "幽境危战紊乱爆发期已结束，未执行挑战。");
+            Notify.Event(NotificationEvent.DomainEnd).Success($"{TaskName}End");
+            return SoloTaskResult.Skipped(EventEndedReason, "The outbreak period of the Netherworld chaos has ended and the challenge has not been executed.");
         }
 
-        // 5. 后处理：分解圣遗物
+        // 5. Post-processing: Decomposing holy relics
         await _runtime.Delay(3000, ct);
         await ArtifactSalvage();
-        Notify.Event(NotificationEvent.DomainEnd).Success($"{TaskName}结束");
+        Notify.Event(NotificationEvent.DomainEnd).Success($"{TaskName}End");
 
-        // 按树脂设置刷取完成返回成功；树脂不足等提前结束为“已执行，未核验”
+        // The completion of brushing according to the resin settings returns success; if the resin is insufficient, etc., the premature end is "executed, not verified"
         return ResinClaimResults.Complete(_selector, _stopReason,
-            domainErrorMessage == null ? "幽境危战流程已结束" : $"幽境危战流程异常结束：{domainErrorMessage}",
+            domainErrorMessage == null ? "The battle process of Riftland has ended" : $"The process of the Underworld battle ended abnormally: {domainErrorMessage}",
             _hasBattled);
     }
 
@@ -313,7 +313,7 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
     {
         var page = new BvPage(_runtime, _ct);
 
-        // 阶段1：导航到秘境 - 状态机自动驱动
+        // Phase 1: Navigate to the Secret Realm - State Machine Automatic Driver
         // MainWorld → EventMenu → StygianOnslaughtPage → TeleportMap → DomainEntrance → DifficultySelect → DomainLobby → BossSelect → BattleArena
         await new ReturnMainUiTask(_runtime).Start(_ct);
         await RunStateMachineUntil(page, StygianState.StygianOnslaughtPage);
@@ -321,11 +321,11 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
 
         if (CurrentState == StygianState.MainWorld)
         {
-            Logger.LogInformation($"{TaskName}：活动已结束，已返回主界面");
+            Logger.LogInformation($"{TaskName}: The activity has ended and you have returned to the main interface.");
             return false;
         }
 
-        // 阶段2：战斗循环
+        // Phase 2: Combat Cycle
         _hasBattled = true;
         await BattleLoopStateMachine(page);
 
@@ -335,7 +335,7 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
 
     #region 状态检测器 - 注册给基类使用（接收 ImageRegion 参数复用截图）
 
-    // ========== 第一优先级：快速模板匹配 ==========
+    // ========== First priority: fast template matching ==========
 
     [StateDetector(StygianState.ContinueOrExit, Order = 10)]
     private bool DetectContinueOrExit(ImageRegion ra)
@@ -370,14 +370,14 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
         return ra.Find(ElementRecognition.Get("PaimonMenu", ra)).IsExist();
     }
 
-    // ========== 第二优先级：模板匹配 + 局部 OCR ==========
+    // ========== Second priority: template matching + local OCR ==========
 
     [StateDetector(StygianState.BattleResultWin, Order = 60)]
     private bool DetectBattleResultWin(ImageRegion ra)
     {
         return ra.Find(ElementRecognition.Get("BtnWhiteCancel", ra)).IsExist() &&
                ra.FindMulti(RecognitionObject.Ocr(ra.Width * 0.35, ra.Height * 0.7, ra.Width * 0.3, ra.Height * 0.2))
-                 .Any(o => o.Text.Contains("返回"));
+                 .Any(o => o.Text.Contains("return"));
     }
 
     [StateDetector(StygianState.BattleResultLose, Order = 70)]
@@ -385,35 +385,35 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
     {
         return ra.Find(ElementRecognition.Get("BtnWhiteConfirm", ra)).IsExist() &&
                ra.FindMulti(RecognitionObject.Ocr(ra.Width * 0.2, ra.Height * 0.3, ra.Width * 0.6, ra.Height * 0.3))
-                 .Any(o => o.Text.Contains("挑战失败") || o.Text.Contains("重新挑战"));
+                 .Any(o => o.Text.Contains("Challenge failed") || o.Text.Contains("Challenge again"));
     }
 
-    // ========== 第三优先级：OCR 检测 ==========
+    // ========== Third priority: OCR detection ==========
 
     [StateDetector(StygianState.ResinSelect, Order = 80)]
     private bool DetectResinSelect(ImageRegion ra)
     {
         var ocrResult = ra.FindMulti(RecognitionObject.Ocr(ra.Width * 0.2, ra.Height * 0.2, ra.Width * 0.6, ra.Height * 0.6));
-        return ocrResult.Any(t => t.Text.Contains("地脉之花")) &&
-               ocrResult.Any(t => t.Text.Contains("浓缩树脂") || t.Text.Contains("原粹树脂"));
+        return ocrResult.Any(t => t.Text.Contains("Flower of the Earth Line")) &&
+               ocrResult.Any(t => t.Text.Contains("Concentrated resin") || t.Text.Contains("Original resin"));
     }
 
     [StateDetector(StygianState.LeylineFlowerPrompt, Order = 90)]
     private bool DetectLeylineFlowerPrompt(ImageRegion ra)
     {
         var ocrResult = ra.FindMulti(RecognitionObject.Ocr(ra.Width * 0.2, ra.Height * 0.2, ra.Width * 0.6, ra.Height * 0.6));
-        var found = ocrResult.Any(t => t.Text.Contains("地脉之花"));
+        var found = ocrResult.Any(t => t.Text.Contains("Flower of the Earth Line"));
         return found;
     }
 
     [StateDetector(StygianState.BossSelect, Order = 100)]
     private bool DetectBossSelect(ImageRegion ra)
     {
-        // "角色预览" 在右上角，"开始挑战" 在右下角
-        // 检测右侧整个区域
+        // "Character Preview" is in the upper right corner, "Start Challenge" is in the lower right corner
+        // Detect the entire area on the right
         var ocrResult = ra.FindMulti(RecognitionObject.Ocr(ra.Width * 0.5, 0, ra.Width * 0.5, ra.Height));
-        var hasPreview = ocrResult.Any(o => o.Text.Contains("角色预览"));
-        var hasStart = ocrResult.Any(o => o.Text.Contains("开始挑战"));
+        var hasPreview = ocrResult.Any(o => o.Text.Contains("Character preview"));
+        var hasStart = ocrResult.Any(o => o.Text.Contains("Start the challenge"));
         var found = hasPreview && hasStart;
         return found;
     }
@@ -421,36 +421,36 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
     [StateDetector(StygianState.DifficultySelect, Order = 110)]
     private bool DetectDifficultySelect(ImageRegion ra)
     {
-        // "单人挑战" 在右下角
+        // "Solo Challenge" is in the lower right corner
         return ra.FindMulti(RecognitionObject.Ocr(ra.Width * 0.5, ra.Height * 0.7, ra.Width * 0.5, ra.Height * 0.3))
-                 .Any(o => o.Text.Contains("单人挑战"));
+                 .Any(o => o.Text.Contains("Single player challenge"));
     }
 
     [StateDetector(StygianState.DomainEntrance, Order = 120)]
     private bool DetectDomainEntrance(ImageRegion ra)
     {
-        // 秘境入口特征：屏幕右侧有"幽境危战"四个字
-        // 坐标：左上角(1223, 510), 右下角(1376, 566)
-        // 宽度=153, 高度=56
+        // Features of the entrance to the secret realm: There are four words "Dangerous Battle in the Secret Realm" on the right side of the screen
+        // Coordinates: upper left corner (1223, 510), lower right corner (1376, 566)
+        // width=153, height=56
         return ra.FindMulti(RecognitionObject.Ocr(1223, 510, 153, 56))
-                 .Any(o => o.Text.Contains("幽境危战"));
+                 .Any(o => o.Text.Contains("Danger in the Underworld"));
     }
 
     [StateDetector(StygianState.EventMenu, Order = 130)]
     private bool DetectEventMenu(ImageRegion ra)
     {
-        // 活动一览位置：左上角(125, 142), 右下角(238, 170)
-        // OCR 参数：(x, y, width, height)
+        // Activity list location: upper left corner (125, 142), lower right corner (238, 170)
+        // OCR parameters: (x, y, width, height)
         return ra.FindMulti(RecognitionObject.Ocr(125, 142, 238 - 125, 170 - 142))
-                 .Any(o => o.Text.Contains("活动一览"));
+                 .Any(o => o.Text.Contains("Activities at a glance"));
     }
 
     [StateDetector(StygianState.StygianOnslaughtPage, Order = 140)]
     private bool DetectStygianOnslaughtPage(ImageRegion ra)
     {
-        // 活动详情页右侧主标题：左上角(1135, 278)，右下角(1400, 353)
+        // The main title on the right side of the event details page: upper left corner (1135, 278), lower right corner (1400, 353)
         return ra.FindMulti(RecognitionObject.Ocr(1135, 278, 1400 - 1135, 353 - 278))
-                 .Any(o => o.Text.Contains("幽境危战"));
+                 .Any(o => o.Text.Contains("Danger in the Underworld"));
     }
 
     #endregion
@@ -460,32 +460,32 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
     [StateHandler(StygianState.MainWorld)]
     private async Task<StateHandlerResult> HandleMainWorldState(BvPage page)
     {
-        Logger.LogInformation($"{TaskName}：打开活动菜单");
+        Logger.LogInformation($"{TaskName}: Open the activity menu");
         InputHub.Foreground.SimulateAction(GIActions.OpenTheEventsMenu);
         await _runtime.Delay(500, _ct);
-        return StateHandlerResult.Success; // 等待转换到 EventMenu 或 StygianOnslaughtPage
+        return StateHandlerResult.Success; // Wait for transition to EventMenu or StygianOnslaughtPage
     }
 
     [StateHandler(StygianState.EventMenu, RetryTimeout = 30000)]
     private async Task<StateHandlerResult> HandleEventMenuState(BvPage page)
     {
-        Logger.LogInformation($"{TaskName}：在活动菜单中查找幽境危战");
+        Logger.LogInformation($"{TaskName}: Find Underworld in the event menu");
 
-        // 列表区域：左上角(195, 201), 右下角(491, 855)，基于 1080P
+        // List area: upper left corner (195, 201), lower right corner (491, 855), based on 1080P
         var listCenterX = (195 + 491) / 2;  // 343
         var listCenterY = (201 + 855) / 2;  // 528
         var listRegion = new Rect(195, 201, 491 - 195, 855 - 201);
 
-        // 最多尝试两次（先往下滑动搜索，如果没找到再往上滑动搜索）
+        // Try at most two times (swipe down to search first, then swipe up to search if not found)
         for (int attempt = 0; attempt < 2; attempt++)
         {
-            // 1. 拖动滑动列表
+            // 1. Drag the sliding list
             page.Click(listCenterX, listCenterY - 200);
             await _runtime.Delay(100, _ct);
             InputHub.Foreground.Mouse.LeftButtonDown();
             await _runtime.Delay(100, _ct);
 
-            // 从上往下拖动（内容往上滚动）
+            // Drag from top to bottom (content scrolls up)
             for (int y = listCenterY - 200; y < listCenterY + 200; y += 50)
             {
                 _runtime.GameRegion1080PPosMove(listCenterX, y);
@@ -495,21 +495,21 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
             InputHub.Foreground.Mouse.LeftButtonUp();
             await _runtime.Delay(500, _ct);
 
-            // 2. 在列表区域内查找"幽境危战"并点击
-            var target = page.GetByText("幽境危战").WithRoi(listRegion).FindAll().FirstOrDefault();
+            // 2. Search for "Underworld" in the list area and click
+            var target = page.GetByText("Danger in the Underworld").WithRoi(listRegion).FindAll().FirstOrDefault();
             if (target != null)
             {
                 target.Click();
                 await _runtime.Delay(300, _ct);
-                return StateHandlerResult.Success; // 等待转换到 StygianOnslaughtPage
+                return StateHandlerResult.Success; // Waiting for conversion to StygianOnslaughtPage
             }
 
-            Logger.LogInformation($"{TaskName}：第 {attempt + 1} 次未找到幽境危战，尝试反向滑动");
+            Logger.LogInformation($"{TaskName}: No.{attempt + 1}Not found in Rift Danger times, try sliding in the opposite direction.");
         }
 
-        // 如果两次都没找到，可能详情页已在右侧；交给状态机检测下一状态。
-        // 若检测不到 StygianOnslaughtPage，基类会累计当前 EventMenu 状态的转场超时次数，并在超限后退出。
-        Logger.LogWarning($"{TaskName}：未找到幽境危战，尝试检测 StygianOnslaughtPage");
+        // If it is not found twice, the details page may be on the right; let the state machine detect the next state.
+        // If StygianOnslaughtPage cannot be detected, the base class will accumulate the number of transition timeouts of the current EventMenu state and exit after the limit is exceeded.
+        Logger.LogWarning($"{TaskName}: StygianOnslaughtPage not found, trying to detect StygianOnslaughtPage");
         return StateHandlerResult.Success;
     }
 
@@ -519,21 +519,21 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
         using (var ra = _runtime.CaptureToRectArea())
         {
             var ocrResult = ra.FindMulti(RecognitionObject.Ocr(ra.Width * 0.32, ra.Height * 0.68, ra.Width * 0.16, ra.Height * 0.1));
-            if (ocrResult.Any(o => o.Text.Contains("紊乱爆发期")) &&
-                ocrResult.Any(o => o.Text.Contains("已结束")))
+            if (ocrResult.Any(o => o.Text.Contains("Outburst of disorder")) &&
+                ocrResult.Any(o => o.Text.Contains("ended")))
             {
-                Logger.LogInformation($"{TaskName}：检测到紊乱爆发期已结束，按 Esc 返回主界面");
+                Logger.LogInformation($"{TaskName}: It is detected that the disorder outbreak period has ended, press Esc to return to the main interface");
                 InputHub.Foreground.Keyboard.KeyPress(Vanara.PInvoke.User32.VK.VK_ESCAPE);
                 await _runtime.Delay(300, _ct);
                 return StateHandlerResult.SuccessTo(StygianState.MainWorld);
             }
         }
 
-        Logger.LogInformation($"{TaskName}：点击前往挑战");
-        var challengeButton = page.GetByText("前往挑战").WithRoi(r => r.CutRight(0.5)).FindAll().FirstOrDefault();
+        Logger.LogInformation($"{TaskName}: Click to go to the challenge");
+        var challengeButton = page.GetByText("Go to challenge").WithRoi(r => r.CutRight(0.5)).FindAll().FirstOrDefault();
         if (challengeButton == null)
         {
-            Logger.LogWarning($"{TaskName}：未找到前往挑战按钮");
+            Logger.LogWarning($"{TaskName}: No Go to Challenge button found");
             return StateHandlerResult.Retry;
         }
 
@@ -547,121 +547,121 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
     [StateHandler(StygianState.TeleportMap)]
     private async Task<StateHandlerResult> HandleTeleportMapState(BvPage page)
     {
-        Logger.LogInformation($"{TaskName}：点击传送");
+        Logger.LogInformation($"{TaskName}: Click to send");
         var teleportButton = page.Locator(RecognitionAssets.Get("QuickTeleport", "TeleportButton", _runtime.SystemInfo)).FindAll().FirstOrDefault();
         if (teleportButton == null)
         {
-            Logger.LogWarning($"{TaskName}：未找到传送按钮");
+            Logger.LogWarning($"{TaskName}: Transfer button not found");
             return StateHandlerResult.Retry;
         }
 
         teleportButton.Click();
         await _runtime.Delay(300, _ct);
-        return StateHandlerResult.Success; // 等待转换到 DomainEntrance
+        return StateHandlerResult.Success; // Waiting for conversion to DomainEntrance
     }
 
     [StateHandler(StygianState.DomainEntrance, RetryTimeout = 15000)]
     private async Task<StateHandlerResult> HandleDomainEntranceState(BvPage page)
     {
-        Logger.LogInformation($"{TaskName}：交互秘境入口");
+        Logger.LogInformation($"{TaskName}: Entrance to interactive secret realm");
         InputHub.Foreground.SimulateAction(GIActions.PickUpOrInteract);
         await _runtime.Delay(500, _ct);
-        return StateHandlerResult.Success; // 等待转换到 DifficultySelect
+        return StateHandlerResult.Success; // Waiting for conversion to DifficultySelect
     }
 
     [StateHandler(StygianState.DifficultySelect)]
     private async Task<StateHandlerResult> HandleDifficultySelectState(BvPage page)
     {
-        Logger.LogInformation($"{TaskName}：选择困难难度并进入");
+        Logger.LogInformation($"{TaskName}: Select hard difficulty and enter");
 
-        // 切换到困难模式
+        // Switch to hard mode
         await SwitchToHardModeLoop(page);
 
-        // 点击确认进入
+        // Click to confirm to enter
         using var ra = _runtime.CaptureToRectArea();
         var btn = ra.Find(ElementRecognition.Get("BtnWhiteConfirm", ra));
         if (btn.IsEmpty())
         {
-            Logger.LogWarning($"{TaskName}：未找到进入确认按钮");
+            Logger.LogWarning($"{TaskName}: Enter confirmation button not found");
             return StateHandlerResult.Retry;
         }
 
         btn.Click();
         await _runtime.Delay(300, _ct);
-        return StateHandlerResult.Success; // 等待转换到 DomainLobby
+        return StateHandlerResult.Success; // Waiting for conversion to DomainLobby
     }
 
     [StateHandler(StygianState.DomainLobby)]
     private async Task<StateHandlerResult> HandleDomainLobbyState(BvPage page)
     {
-        Logger.LogInformation($"{TaskName}：步行前往钥匙");
+        Logger.LogInformation($"{TaskName}: Walk to the key");
         await new WalkToFTask(_runtime, _config).Start(_ct);
-        return StateHandlerResult.Success; // 等待转换到 BossSelect 或 LeylineFlowerPrompt
+        return StateHandlerResult.Success; // Wait for transition to BossSelect or LeylineFlowerPrompt
     }
 
     [StateHandler(StygianState.BossSelect)]
     private async Task<StateHandlerResult> HandleBossSelectState(BvPage page)
     {
-        Logger.LogInformation($"{TaskName}：选择Boss并开始挑战");
+        Logger.LogInformation($"{TaskName}: Select Boss and start the challenge");
 
-        // 选择Boss
+        // Select Boss
         SelectBoss(page);
 
-        // 切换队伍
+        // Switch Party
         await SwitchTeam(page);
 
-        // 点击开始挑战
+        // Click to start the challenge
         using var ra = _runtime.CaptureToRectArea();
         Bv.ClickWhiteConfirmButton(ra);
         await _runtime.Delay(300, _ct);
-        return StateHandlerResult.Success; // 等待转换到 BattleArena
+        return StateHandlerResult.Success; // Waiting for transition to BattleArena
     }
 
     [StateHandler(StygianState.BattleArena)]
     private Task<StateHandlerResult> HandleBattleArenaState(BvPage page)
     {
-        // 战斗场地已准备就绪，无需额外操作
-        // 状态机会检测到 BattleArena 是目标状态并退出
-        Logger.LogInformation($"{TaskName}：战斗场地已准备就绪");
-        return Task.FromResult(StateHandlerResult.Wait); // 状态机会检测到目标状态并退出
+        // The battle site is ready, no additional action is required
+        // The state machine detects that BattleArena is the target state and exits
+        Logger.LogInformation($"{TaskName}: The battle site is ready");
+        return Task.FromResult(StateHandlerResult.Wait); // The state machine detects the target state and exits
     }
 
     [StateHandler(StygianState.BattleResultWin)]
     private async Task<StateHandlerResult> HandleBattleResultWinState(BvPage page)
     {
-        Logger.LogInformation($"{TaskName}：挑战成功，等待返回大厅");
+        Logger.LogInformation($"{TaskName}: Challenge successful, waiting to return to the lobby");
         using var ra = _runtime.CaptureToRectArea();
         Bv.ClickWhiteCancelButton(ra);
         await _runtime.Delay(300, _ct);
-        return StateHandlerResult.Success; // 等待转换到 DomainLobby
+        return StateHandlerResult.Success; // Waiting for conversion to DomainLobby
     }
 
     [StateHandler(StygianState.BattleResultLose)]
     private async Task<StateHandlerResult> HandleBattleResultLoseState(BvPage page)
     {
-        Logger.LogWarning($"{TaskName}：挑战失败，等待返回Boss选择");
+        Logger.LogWarning($"{TaskName}: Challenge failed, waiting to return to Boss selection");
         using var ra = _runtime.CaptureToRectArea();
         Bv.ClickWhiteConfirmButton(ra);
         await _runtime.Delay(300, _ct);
-        return StateHandlerResult.Success; // 等待转换到 BossSelect
+        return StateHandlerResult.Success; // Waiting for transition to BossSelect
     }
 
     [StateHandler(StygianState.LeylineFlowerPrompt)]
     private async Task<StateHandlerResult> HandleLeylineFlowerState(BvPage page)
     {
-        Logger.LogInformation($"{TaskName}：交互地脉花");
+        Logger.LogInformation($"{TaskName}: Interactive Leyline Flower");
         InputHub.Foreground.SimulateAction(GIActions.PickUpOrInteract);
         await _runtime.Delay(300, _ct);
-        return StateHandlerResult.Success; // 等待转换到 ResinSelect
+        return StateHandlerResult.Success; // Waiting for conversion to ResinSelect
     }
 
     [StateHandler(StygianState.ResinSelect)]
     private async Task<StateHandlerResult> HandleResinSelectState(BvPage page)
     {
-        Logger.LogInformation($"{TaskName}：选择树脂");
+        Logger.LogInformation($"{TaskName}: Select resin");
         using var ra = _runtime.CaptureToRectArea();
         _isLastRound = await UseResinAndCheckLast(ra);
-        return StateHandlerResult.Success; // 等待转换到 ContinueOrExit 或 DomainLobby
+        return StateHandlerResult.Success; // Waiting for transition to ContinueOrExit or DomainLobby
     }
 
     [StateHandler(StygianState.ContinueOrExit)]
@@ -670,7 +670,7 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
         Logger.LogInformation($"{TaskName}：处理继续/退出选择");
         using var ra = _runtime.CaptureToRectArea();
 
-        // 检查是否还有树脂
+        // Check if there is still resin
         var isLastTurn = _isLastRound || _selector.IsTargetReached;
 
         if (isLastTurn)
@@ -692,15 +692,15 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
             }
         }
         await _runtime.Delay(300, _ct);
-        return StateHandlerResult.Success; // 等待转换到 BattleArena 或 MainWorld
+        return StateHandlerResult.Success; // Waiting for transition to BattleArena or MainWorld
     }
 
     [UnknownStateHandler]
     private async Task<StateHandlerResult> HandleUnknownState(BvPage page)
     {
-        Logger.LogWarning("未知状态，尝试返回主界面");
+        Logger.LogWarning("Unknown status, try to return to the main interface");
         await new ReturnMainUiTask(_runtime).Start(_ct);
-        return StateHandlerResult.Wait; // 返回主界面后，状态机会重新检测状态
+        return StateHandlerResult.Wait; // After returning to the main interface, the state machine will re-detect the status.
     }
 
     #endregion
@@ -708,64 +708,64 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
     #region 战斗循环
 
     /// <summary>
-    /// 战斗循环状态机
+    /// Combat loop state machine
     /// </summary>
     private async Task BattleLoopStateMachine(BvPage page)
     {
-        Logger.LogInformation("========== 开始战斗循环 ==========");
+        Logger.LogInformation("========== Start combat cycle ==========");
 
         for (var round = 0; round < 9999 && !_selector.IsTargetReached && !_rewardStopped; round++)
         {
             _ct.ThrowIfCancellationRequested();
-            Logger.LogInformation(">>> 第 {Round} 轮战斗 <<<", round + 1);
+            Logger.LogInformation(">>> {Round} Round of Battle <<<", round + 1);
 
-            // 执行战斗
+            // Execute combat
             await ExecuteBattleRound(page);
 
-            // 处理战斗结果（战斗结束后，等待 BattleArena 的邻接状态）
+            // Process the battle results (after the battle, wait for the adjacency status of the BattleArena)
             CurrentState = StygianState.BattleArena;
             var resultState = await EnsureNextStateTransition(60000);
 
             if (resultState == StygianState.BattleResultLose)
             {
-                // 内部使用闭环检测确保返回Boss选择
+                // Closed-loop detection is used internally to ensure that Boss selection is returned
                 await HandleBattleResultLoseState(page);
                 continue;
             }
 
-            // 胜利后处理（内部使用闭环检测确保返回大厅）
+            // Post-victory processing (closed-loop detection is used internally to ensure return to the lobby)
             await HandleBattleResultWinState(page);
 
-            // 防止在地脉花上
+            // prevent on leyline flowers
             InputHub.Foreground.SimulateAction(GIActions.MoveForward, KeyType.KeyDown);
             await _runtime.Delay(200, _ct);
             InputHub.Foreground.SimulateAction(GIActions.MoveForward, KeyType.KeyUp);
             await _runtime.Delay(2000, _ct);
 
-            // 寻找地脉花
-            Logger.LogInformation($"{TaskName}：寻找地脉花");
+            // Looking for Leyline Flowers
+            Logger.LogInformation($"{TaskName}: Looking for the Leyline Flower");
             await FindAndInteractLeylineFlowerLoop();
 
-            // 处理奖励
+            // Process rewards
             var shouldContinue = await HandleRewardStateMachine();
             if (!shouldContinue)
             {
-                Logger.LogInformation($"{TaskName}：体力耗尽或轮次达标，结束战斗");
+                Logger.LogInformation($"{TaskName}: The battle ends when the physical strength is exhausted or the round reaches the standard.");
                 break;
             }
 
-            Notify.Event(NotificationEvent.DomainReward).Success($"{TaskName}奖励领取");
-            // 点击继续后会直接进入战斗场地（等待 ContinueOrExit 的邻接状态）
+            Notify.Event(NotificationEvent.DomainReward).Success($"{TaskName}Reward collection");
+            // After clicking Continue, you will directly enter the battle field (waiting for the adjacency state of ContinueOrExit)
             CurrentState = StygianState.ContinueOrExit;
             await EnsureNextStateTransition(60000);
         }
 
-        Logger.LogInformation("========== 战斗循环结束 ==========");
+        Logger.LogInformation("========== The battle cycle ends ==========");
     }
 
     private async Task ExecuteBattleRound(BvPage page)
     {
-        // 等待进入战斗场地（从 BossSelect 转换到 BattleArena）
+        // Waiting to enter the battle arena (switching from BossSelect to BattleArena)
         CurrentState = StygianState.BossSelect;
         await EnsureNextStateTransition(60000);
 
@@ -776,42 +776,42 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
         }
         else
         {
-            // 初始化战斗
+            // Initialize battle
             var combatScenes = await InitializeCombatScenesLoop();
             var combatCommands = await PrepareForBattleLoop(combatScenes);
 
-            Logger.LogInformation($"{TaskName}：执行战斗策略");
+            Logger.LogInformation($"{TaskName}: Execute battle strategy");
             await StartFight(combatScenes, combatCommands);
         }
     }
 
     /// <summary>
-    /// 处理奖励状态机
+    /// Handle reward state machine
     /// </summary>
     private async Task<bool> HandleRewardStateMachine()
     {
         await _runtime.Delay(300, _ct);
 
-        // 等待奖励界面（从 LeylineFlowerPrompt 转换到 ResinSelect）
+        // Waiting for reward interface (converted from LeylineFlowerPrompt to ResinSelect)
         CurrentState = StygianState.LeylineFlowerPrompt;
         var resinState = await EnsureNextStateTransition(10000);
 
         if (resinState == StygianState.Unknown)
         {
-            Logger.LogWarning("未检测到奖励界面");
+            Logger.LogWarning("No reward interface detected");
             return true;
         }
 
         using var ra = _runtime.CaptureToRectArea();
         var textList = ra.FindMulti(RecognitionObject.Ocr(ra.Width * 0.25, ra.Height * 0.2, ra.Width * 0.5, ra.Height * 0.6));
 
-        // 不因单独的“补充原粹树脂”提示退出，所有行都交给选择器判断。
+        // Do not exit due to a separate "Supplement Original Resin" prompt, all rows are handed over to the selector for judgment.
         var isLastTurn = await UseResinAndCheckLast(ra);
         if (_rewardStopped) return false;
 
         await _runtime.Delay(1000, _ct);
 
-        // 等待继续/退出界面（从 ResinSelect 转换到 ContinueOrExit 或 DomainLobby）
+        // Wait for continue/exit interface (transition from ResinSelect to ContinueOrExit or DomainLobby)
         CurrentState = StygianState.ResinSelect;
         var continueState = await EnsureNextStateTransition(10000);
 
@@ -843,10 +843,10 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
         return !isLastTurn;
     }
 
-    /// <summary>使用统一候选并在成功点击后记账，保存本轮的结束判断供状态机共用。</summary>
+    /// <summary>Use unified candidates and record accounts after successful clicks, and save the end judgment of this round for state machine sharing. </summary>
     private async Task<bool> UseResinAndCheckLast(ImageRegion ra)
     {
-        // 设置了勋望目标时，领奖前先读取进度；读到已达标则不再领奖。未识别（null）按未知继续，不能当作 0
+        // When setting a reward goal, read the progress before receiving the reward; when you read that the goal has been reached, you will no longer receive the reward. Unrecognized (null) continues as unknown and cannot be treated as 0
         if (_taskParam.DirePrestigeTarget > 0
             && await StygianDirePrestigeReader.ReadAsync(_runtime, _ct) is { } prestige
             && prestige.Current >= _taskParam.DirePrestigeTarget)
@@ -876,13 +876,13 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
         }
         catch (Exception e) when (e is not OperationCanceledException and not NormalEndException)
         {
-            Logger.LogWarning("{TaskName}：顶栏识别失败，无法预测最后一轮，将继续：{Reason}", TaskName, e.Message);
+            Logger.LogWarning("{TaskName}: Top bar recognition failed, the last round cannot be predicted, will continue: {Reason}", TaskName, e.Message);
         }
         foreach (var kind in candidates)
         {
             if (kind == ResinKind.Original && _taskParam.ResinUsage.OriginalTier != OriginalResinTier.Default)
             {
-                // 幽境已确认可切 20/40，沿用秘境的切档模板；实际模板匹配仍需游戏内验收。
+                // Secret Realm has been confirmed to be cut to 20/40, and the secret realm’s cut template will be used; actual template matching still requires in-game acceptance.
                 var tier = _taskParam.ResinUsage.OriginalTier;
                 var switched = ResinRewardPrompt.SwitchOriginalTier(_runtime, tier == OriginalResinTier.Only20 ? 20 : 40, Logger, TaskName, _ct);
                 if (!switched && (tier == OriginalResinTier.Only20
@@ -918,14 +918,14 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
         var gameScreenSize = SystemControl.GetGameScreenRect(_runtime.Window.Handle);
         if (gameScreenSize.Width * 9 != gameScreenSize.Height * 16)
         {
-            Logger.LogError("游戏窗口分辨率不是 16:9 ！当前分辨率为 {Width}x{Height}",
+            Logger.LogError("The game window resolution is not 16:9! The current resolution is {Width}x{Height}",
                 gameScreenSize.Width, gameScreenSize.Height);
-            throw new Exception("游戏窗口分辨率不是 16:9");
+            throw new Exception("Game window resolution is not 16:9");
         }
 
         if (gameScreenSize.Width < 1920 || gameScreenSize.Height < 1080)
         {
-            Logger.LogWarning("游戏窗口分辨率小于 1920x1080 ！当前分辨率为 {Width}x{Height}",
+            Logger.LogWarning("The game window resolution is smaller than 1920x1080! The current resolution is {Width}x{Height}",
                 gameScreenSize.Width, gameScreenSize.Height);
         }
     }
@@ -941,9 +941,9 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
 
         if (!found || result == null)
         {
-            throw new Exception("识别队伍角色失败！");
+            throw new Exception("Failed to identify team role!");
         }
-        Logger.LogInformation($"{TaskName}：队伍初始化成功");
+        Logger.LogInformation($"{TaskName}: Team initialization successful");
         return result;
     }
 
@@ -970,10 +970,10 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
 
     private async Task FindAndInteractLeylineFlowerLoop()
     {
-        // 先看看当前身边是否有F，有的话，直接F
+        // First check if there is an F around you. If so, just F
         using var ra1 = _runtime.CaptureToRectArea();
         var text = Bv.FindFKeyText(ra1);
-        if (string.IsNullOrEmpty(text) || !text.Contains("激活"))
+        if (string.IsNullOrEmpty(text) || !text.Contains("activation"))
         {
             await _lowerHeadThenWalkToTask!.Start(_ct);
         }
@@ -985,9 +985,9 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
 
             using var ra = _runtime.CaptureToRectArea();
             var ocrList = ra.FindMulti(RecognitionObject.Ocr(ra.Width * 0.25, ra.Height * 0.2, ra.Width * 0.5, ra.Height * 0.6));
-            if (ocrList.Any(t => t.Text.Contains("地脉之花")))
+            if (ocrList.Any(t => t.Text.Contains("Flower of the Earth Line")))
             {
-                Logger.LogInformation($"{TaskName}：成功交互地脉花");
+                Logger.LogInformation($"{TaskName}: Successfully interacted with Leyline Flower");
                 return true;
             }
             return false;
@@ -998,44 +998,44 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
     {
         var found = await NewRetry.WaitForAction(_runtime, () =>
         {
-            // 如果已经在困难模式，直接返回
-            if (page.GetByText("困难").WithRoi(r => r.CutTop(0.2)).IsExist())
+            // If you are already in hard mode, return directly
+            if (page.GetByText("difficulty").WithRoi(r => r.CutTop(0.2)).IsExist())
             {
                 return true;
             }
 
-            // 检测是否在至危挑战模式，点击切换到常规挑战
-            var ultimateChallenge = page.GetByText("至危挑战").WithRoi(r => r.CutLeftTop(0.5, 0.2)).FindAll().FirstOrDefault();
+            // Check whether you are in critical challenge mode, click to switch to regular challenge
+            var ultimateChallenge = page.GetByText("Dangerous challenge").WithRoi(r => r.CutLeftTop(0.5, 0.2)).FindAll().FirstOrDefault();
             if (ultimateChallenge != null)
             {
-                Logger.LogInformation($"{TaskName}：检测到至危挑战，点击切换到常规挑战");
+                Logger.LogInformation($"{TaskName}: Critical challenge detected, click to switch to regular challenge");
                 ultimateChallenge.Click();
                 _runtime.Sleep(500, _ct);
                 return false;
             }
 
-            // 检测常规挑战模式，点击右侧打开难度选择菜单
-            var normalChallenge = page.GetByText("常规挑战").WithRoi(r => r.CutLeftTop(0.5, 0.2)).FindAll().FirstOrDefault();
+            // Detect the regular challenge mode and click on the right to open the difficulty selection menu
+            var normalChallenge = page.GetByText("Regular challenges").WithRoi(r => r.CutLeftTop(0.5, 0.2)).FindAll().FirstOrDefault();
             if (normalChallenge != null)
             {
-                Logger.LogInformation($"{TaskName}：检测到常规挑战，点击打开难度菜单");
-                // 点击常规挑战右侧 400 像素处打开难度菜单
+                Logger.LogInformation($"{TaskName}: Regular challenge detected, click to open the difficulty menu");
+                // Click 400 pixels to the right of a regular challenge to open the difficulty menu
                 page.Click(normalChallenge.X + normalChallenge.Width + 400, normalChallenge.Y + normalChallenge.Height / 2);
                 _runtime.Sleep(500, _ct);
             }
             else
             {
-                // 如果界面不显示“常规挑战/至危挑战”，直接点击顶部难度栏
-                Logger.LogInformation($"{TaskName}：未检测到挑战模式选项，点击顶部难度栏");
+                // If the interface does not display "Regular Challenges/Most Dangerous Challenges", directly click on the difficulty bar at the top
+                Logger.LogInformation($"{TaskName}: Challenge mode option not detected, click on the difficulty bar at the top");
                 page.Click(1300, 190);
                 _runtime.Sleep(500, _ct);
             }
 
-            // 在难度菜单中查找并点击“困难”
-            var hardMode = page.GetByText("困难").FindAll().FirstOrDefault();
+            // Find and click "Difficulty" in the difficulty menu
+            var hardMode = page.GetByText("difficulty").FindAll().FirstOrDefault();
             if (hardMode != null)
             {
-                Logger.LogInformation($"{TaskName}：点击困难模式");
+                Logger.LogInformation($"{TaskName}: Click on hard mode");
                 hardMode.Click();
                 _runtime.Sleep(300, _ct);
             }
@@ -1045,17 +1045,17 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
 
         if (found)
         {
-            Logger.LogInformation($"{TaskName}：确认困难模式");
+            Logger.LogInformation($"{TaskName}: Confirm hard mode");
         }
         else
         {
-            Logger.LogWarning("切换困难模式失败，继续执行");
+            Logger.LogWarning("Failed to switch to hard mode, continue execution");
         }
     }
 
     private void SelectBoss(BvPage page)
     {
-        Logger.LogInformation($"{TaskName}：选择BOSS编号{{Text}}", _taskParam.BossNum);
+        Logger.LogInformation($"{TaskName}: Select BOSS number {{Text}}", _taskParam.BossNum);
 
         var bossPositions = new Dictionary<int, (int x, int y)>
         {
@@ -1069,7 +1069,7 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
             pos = bossPositions[1];
         }
 
-        // 直接点击选择BOSS，无需重试或等待
+        // Click directly to select BOSS without retrying or waiting.
         page.Click(pos.x, pos.y);
     }
 
@@ -1096,7 +1096,7 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
             }
             catch (NormalEndException e)
             {
-                Logger.LogInformation("战斗操作中断：{Msg}", e.Message);
+                Logger.LogInformation("Combat operation interrupted: {Msg}", e.Message);
             }
             catch (Exception e)
             {
@@ -1105,7 +1105,7 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
             }
             finally
             {
-                Logger.LogInformation("自动战斗线程结束");
+                Logger.LogInformation("Automatic battle thread ends");
                 InputHub.ReleaseAll();
                 InputHub.Foreground.Mouse.LeftButtonUp();
                 AutoFightTask.FightStatusFlag = false;
@@ -1119,8 +1119,8 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
     }
 
     /// <summary>
-    /// JSON/键鼠策略战斗入口：委托给AutoFightEntryTask，抑制其自带的结束检测和拾取逻辑，
-    /// 幽境危战的DomainEndDetectionTask通过CancellationToken控制战斗结束。
+    /// JSON/keyboard and mouse strategy combat entrance: delegate it to AutoFightEntryTask to suppress its own end detection and pickup logic.
+    /// The DomainEndDetectionTask of the Underworld battle uses CancellationToken to control the end of the battle.
     /// </summary>
     private async Task StartEntryFight()
     {
@@ -1145,7 +1145,7 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
         {
             try
             {
-                // 战斗结束由 DomainEndDetectionTask 取消 cts 控制，结果不参与判断
+                // The end of the battle is controlled by DomainEndDetectionTask to cancel cts, and the result does not participate in the judgment.
                 await jsonTask.RunAsync(jsonParam, cts.Token);
             }
             catch (Exception e)
@@ -1182,20 +1182,20 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
                     if (ret.IsExist())
                     {
                         var list = ra.FindMulti(RecognitionObject.Ocr(ret.X + 40 * assetScale, ret.Y - 20 * assetScale, 270 * assetScale, ret.Height * 2));
-                        if (list.Any(o => o.Text.Contains("返回")))
+                        if (list.Any(o => o.Text.Contains("return")))
                         {
                             return true;
                         }
                     }
                     return false;
                 }, cts.Token, 300, 1000);
-                Logger.LogInformation("检测到战斗结束，结束战斗操作线程");
+                Logger.LogInformation("Detect the end of the battle and end the battle operation thread");
                 await cts.CancelAsync();
             }
             catch (Exception e)
             {
-                Logger.LogInformation("对局结束检测线程异常结束：{Msg}", e.Message);
-                Logger.LogDebug(e, "对局结束检测线程异常结束");
+                Logger.LogInformation("The game end detection thread ended abnormally: {Msg}", e.Message);
+                Logger.LogDebug(e, "End of game detection thread abnormal end");
             }
         }, cts.Token);
     }
@@ -1205,11 +1205,11 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
         var fightTeamName = _taskParam.FightTeamName;
         if (string.IsNullOrEmpty(fightTeamName))
         {
-            Logger.LogInformation($"{TaskName}：不更换战斗队伍");
+            Logger.LogInformation($"{TaskName}: Do not change combat teams");
             return;
         }
 
-        Logger.LogInformation($"{TaskName}：配置战斗队伍为：{fightTeamName}");
+        Logger.LogInformation($"{TaskName}: Configure the combat team as: {fightTeamName}");
         await OpenTeamPanelLoop(page);
         await FindAndSelectTeamLoop(page, fightTeamName);
     }
@@ -1218,12 +1218,12 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
     {
         var found = await NewRetry.WaitForAction(_runtime, () =>
         {
-            if (page.GetByText("预设队伍").WithRoi(r => r.CutLeftTop(0.15, 0.075)).IsExist())
+            if (page.GetByText("Default team").WithRoi(r => r.CutLeftTop(0.15, 0.075)).IsExist())
             {
                 return true;
             }
 
-            var teamButton = page.GetByText("预设队伍").WithRoi(r => r.CutRightBottom(0.3, 0.1)).FindAll().FirstOrDefault();
+            var teamButton = page.GetByText("Default team").WithRoi(r => r.CutRightBottom(0.3, 0.1)).FindAll().FirstOrDefault();
             teamButton?.Click();
             _runtime.Sleep(300, _ct);
             return false;
@@ -1231,11 +1231,11 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
 
         if (found)
         {
-            Logger.LogInformation($"{TaskName}：预设队伍面板已打开");
+            Logger.LogInformation($"{TaskName}: The default team panel has been opened");
         }
         else
         {
-            Logger.LogWarning("未找到预设队伍按钮，不执行切换操作");
+            Logger.LogWarning("The default team button was not found and the switching operation was not performed.");
         }
     }
 
@@ -1265,18 +1265,18 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
 
                     for (int j = 0; j < 5; j++)
                     {
-                        // 点击队伍名称右侧区域，避免面板关闭后重复点击落到左侧 Boss 图标。
+                        // Click on the area to the right of the team name to avoid repeatedly clicking on the Boss icon on the left after closing the panel.
                         foundTeam.ClickTo(foundTeam.Width / 2 + 250, foundTeam.Height / 2);
                         await _runtime.Delay(200, _ct);
                     }
-                    Logger.LogInformation($"{TaskName}：已选择队伍 {fightTeamName}");
+                    Logger.LogInformation($"{TaskName}: Team {fightTeamName} has been selected");
                     return;
                 }
 
                 yOffset += scrollStep;
                 if (130 + yOffset > 1080)
                 {
-                    Logger.LogWarning("未找到预设战斗队伍名称：{TeamName}，保持原有队伍", fightTeamName);
+                    Logger.LogWarning("Default battle team name not found: {TeamName}, keep the original team", fightTeamName);
                     break;
                 }
 
@@ -1310,11 +1310,11 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
         if (found)
         {
             await page.Locator(ElementRecognition.Get("BtnExitDoor", _runtime.SystemInfo)).Click();
-            Logger.LogInformation($"{TaskName}：点击退出秘境");
+            Logger.LogInformation($"{TaskName}: Click to exit the secret realm");
         }
         else
         {
-            Logger.LogWarning("未能找到退出秘境按钮，可能已经退出秘境");
+            Logger.LogWarning("Unable to find the button to exit the secret realm. You may have already exited the secret realm.");
         }
     }
 
@@ -1323,7 +1323,7 @@ public class AutoStygianOnslaughtTask : StateMachineBase<StygianState, BvPage>, 
         var found = await Bv.WaitUntilFound(_runtime, ElementRecognition.Get("PaimonMenu", _runtime.SystemInfo), _ct, 200, 300);
         if (found)
         {
-            Logger.LogInformation($"{TaskName}：退出秘境完成");
+            Logger.LogInformation($"{TaskName}: Exiting the secret realm is completed");
             await _runtime.Delay(1000, _ct);
         }
     }

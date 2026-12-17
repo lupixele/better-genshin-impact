@@ -14,7 +14,7 @@ namespace BetterGenshinImpact.GameTask.Common.StateMachine;
 using static TaskControl;
 
 /// <summary>
-/// 状态处理器基础结果。
+/// Status handler base result.
 /// </summary>
 public enum StateHandlerStatus
 {
@@ -25,8 +25,8 @@ public enum StateHandlerStatus
 }
 
 /// <summary>
-/// 状态处理器返回结果，决定状态机如何处理当前状态。
-/// 可通过 SuccessTo 指定本次动作允许到达的邻接状态。
+/// The state handler returns a result that determines how the state machine handles the current state.
+/// You can use SuccessTo to specify the adjacency states allowed to be reached by this action.
 /// </summary>
 public readonly struct StateHandlerResult
 {
@@ -37,13 +37,13 @@ public readonly struct StateHandlerResult
     }
 
     /// <summary>
-    /// 基础处理结果。
+    /// Basic processing results.
     /// </summary>
     public StateHandlerStatus Status { get; }
 
     /// <summary>
-    /// 本次动作允许到达的目标状态集合。
-    /// 空集合表示使用当前状态的全部邻接状态。
+    /// The set of target states that this action is allowed to reach.
+    /// An empty set means using all adjacency states of the current state.
     /// </summary>
     public IReadOnlyList<Enum> TargetStates { get; }
 
@@ -56,14 +56,14 @@ public readonly struct StateHandlerResult
     public static StateHandlerResult Fail { get; } = Create(StateHandlerStatus.Fail);
 
     /// <summary>
-    /// 创建成功结果，并将目标收窄到当前状态图中的指定邻接状态。
+    /// Creates a success result and narrows the target to the specified adjacency state in the current state diagram.
     /// </summary>
     public static StateHandlerResult SuccessTo<TState>(params TState[] targetStates)
         where TState : struct, Enum
     {
         if (targetStates == null || targetStates.Length == 0)
         {
-            throw new ArgumentException("SuccessTo 至少需要一个目标状态", nameof(targetStates));
+            throw new ArgumentException("SuccessTo requires at least one target state", nameof(targetStates));
         }
 
         var distinctTargets = targetStates
@@ -80,12 +80,12 @@ public readonly struct StateHandlerResult
 }
 
 /// <summary>
-/// 状态处理器委托
+/// state handler delegate
 /// </summary>
 public delegate Task<StateHandlerResult> StateHandlerDelegate<in TContext>(TContext context);
 
 /// <summary>
-/// 状态检测器标记。检测器方法签名必须为 bool Method(ImageRegion ra)。
+/// Status detector flag. The detector method signature must be bool Method(ImageRegion ra).
 /// </summary>
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class StateDetectorAttribute(object state) : Attribute
@@ -93,13 +93,13 @@ public sealed class StateDetectorAttribute(object state) : Attribute
     public object State { get; } = state;
 
     /// <summary>
-    /// 检测顺序，数值越小越先检测。
+    /// Detection order, the smaller the value, the first it is detected.
     /// </summary>
     public int Order { get; set; }
 }
 
 /// <summary>
-/// 状态处理器标记。处理器方法签名必须为 Task&lt;StateHandlerResult&gt; Method(TContext context)。
+/// Status handler tag. The handler method signature must be Task&lt;StateHandlerResult&gt; Method(TContext context).
 /// </summary>
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class StateHandlerAttribute(object state) : Attribute
@@ -107,28 +107,28 @@ public sealed class StateHandlerAttribute(object state) : Attribute
     public object State { get; } = state;
 
     /// <summary>
-    /// 当前状态的重试次数上限，未设置时使用状态机默认值。
+    /// The upper limit of retries in the current state. If not set, the state machine default value is used.
     /// </summary>
     public int RetryTimes { get; set; } = -1;
 
     /// <summary>
-    /// 当前状态的重试时间上限（毫秒），与 RetryTimes 互斥。
+    /// The upper limit of retry time for the current state (in milliseconds), mutually exclusive with RetryTimes.
     /// </summary>
     public int RetryTimeout { get; set; } = -1;
 
     /// <summary>
-    /// 当前状态触发重试后的下一轮循环间隔（毫秒）。
+    /// The next loop interval (in milliseconds) after the current state triggers a retry.
     /// </summary>
     public int RetryInterval { get; set; } = -1;
 
     /// <summary>
-    /// 当前状态 Handler 返回 Success 后，源状态持续可见多久才触发当前状态重试（毫秒）。
+    /// After the current state Handler returns Success, how long the source state remains visible before triggering the current state retry (milliseconds).
     /// </summary>
     public int TransitionTimeout { get; set; } = -1;
 }
 
 /// <summary>
-/// 未知状态处理器标记。处理器方法签名必须为 Task&lt;StateHandlerResult&gt; Method(TContext context)。
+/// Unknown status handler flag. The handler method signature must be Task&lt;StateHandlerResult&gt; Method(TContext context).
 /// </summary>
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class UnknownStateHandlerAttribute : Attribute
@@ -136,24 +136,24 @@ public sealed class UnknownStateHandlerAttribute : Attribute
 }
 
 /// <summary>
-/// 有限状态机基类
+/// Finite state machine base class
 /// 
-/// 为什么使用状态机：
-/// - 游戏自动化涉及大量界面切换，传统的 if-else 难以维护
-/// - 状态机将每个界面抽象为状态，状态转换关系清晰可追踪
-/// - 闭环确认机制确保操作真正生效，而不是盲目点击
+/// Why use state machines:
+/// - Game automation involves a lot of interface switching, and traditional if-else is difficult to maintain
+/// - The state machine abstracts each interface into a state, and the state transition relationship is clear and traceable
+/// - Closed-loop confirmation mechanism ensures that the operation actually takes effect, rather than blindly clicking
 /// 
-/// 为什么使用注册模式：
-/// - 将"状态图"与"状态处理逻辑"分离，便于修改和调试
-/// - 状态图在一处定义，避免分散在代码各处难以维护
-/// - 检测器注册使状态机能自动选择最优检测策略
+/// Why use registration mode:
+/// - Separate "state diagram" from "state processing logic" to facilitate modification and debugging
+/// - The state diagram is defined in one place to avoid being scattered throughout the code and making it difficult to maintain.
+/// - Detector registration enables the state machine to automatically select the optimal detection strategy
 /// 
-/// 为什么 Handler 返回 StateHandlerResult：
-/// - 状态机需要知道操作结果来决定下一步行为
-/// - Success/Wait/Retry/Fail 四种结果覆盖所有场景
-/// - 状态机统一处理等待和重试逻辑，Handler 只关注操作本身
+/// Why Handler returns StateHandlerResult:
+/// - The state machine needs to know the operation results to decide the next action
+/// - Success/Wait/Retry/Fail four results cover all scenarios
+/// - The state machine handles waiting and retry logic uniformly, and the Handler only focuses on the operation itself.
 /// 
-/// 详细使用文档见 StateMachine/README.md
+/// For detailed usage documentation, see StateMachine/README.md
 /// </summary>
 public abstract class StateMachineBase<TState, TContext> where TState : struct, Enum
 {
@@ -172,142 +172,142 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
     }
 
     /// <summary>
-    /// 由子类实现以提供 Logger
+    /// Implemented by subclasses to provide Logger
     /// </summary>
     protected abstract ILogger Logger { get; }
 
     /// <summary>
-    /// 状态机所属的运行环境，状态检测截图与循环等待都只使用它
+    /// The running environment to which the state machine belongs, only use it for state detection screenshots and loop waiting.
     /// </summary>
     private readonly GameRuntime _runtime;
 
     protected CancellationToken _ct;
 
     /// <summary>
-    /// 创建绑定到指定运行环境的状态机
+    /// Create a state machine bound to a specified runtime environment
     /// </summary>
-    /// <param name="runtime">运行环境</param>
+    /// <param name="runtime">Operating environment</param>
     protected StateMachineBase(GameRuntime runtime)
     {
         _runtime = runtime;
     }
 
     /// <summary>
-    /// 当前状态
+    /// Current status
     /// </summary>
     public TState CurrentState { get; protected set; }
 
     /// <summary>
-    /// 当前状态已累计的重试次数。首次执行当前状态 Handler 时为 0。
+    /// The accumulated number of retries for the current status. It is 0 when the current state Handler is first executed.
     /// </summary>
     protected int CurrentStateRetryCount { get; private set; }
 
     /// <summary>
-    /// 当前状态的重试次数上限。使用时间策略时为 0。
+    /// The maximum number of retries for the current state. 0 when using time policy.
     /// </summary>
     protected int CurrentStateRetryLimit { get; private set; }
 
     /// <summary>
-    /// 当前状态的重试超时时间（毫秒）。为 null 时表示当前状态使用次数上限。
+    /// Retry timeout for the current state (milliseconds). When null, it indicates the maximum number of times the current state can be used.
     /// </summary>
     protected int? CurrentStateRetryTimeout { get; private set; }
 
     /// <summary>
-    /// 当前状态是否使用重试超时策略。
+    /// Whether the current state uses a retry timeout policy.
     /// </summary>
     protected bool CurrentStateRetryUsesTimeout => CurrentStateRetryTimeout.HasValue;
 
     /// <summary>
-    /// 当前状态触发重试后的下一轮循环间隔（毫秒）。
+    /// The next loop interval (in milliseconds) after the current state triggers a retry.
     /// </summary>
     protected int CurrentStateRetryInterval { get; private set; }
 
     /// <summary>
-    /// 当前状态 Handler 返回 Success 后，源状态持续可见多久才触发当前状态重试（毫秒）。
+    /// After the current state Handler returns Success, how long the source state remains visible before triggering the current state retry (milliseconds).
     /// </summary>
     protected int CurrentStateTransitionTimeout { get; private set; }
 
     /// <summary>
-    /// 状态处理器注册表
+    /// State handler registry
     /// </summary>
     private readonly Dictionary<TState, StateHandlerDelegate<TContext>> _stateHandlers = new();
 
     /// <summary>
-    /// 状态检测器注册表 - 每个状态对应一个检测函数
-    /// 检测函数接收截图，返回 true 表示匹配
+    /// State detector registry - one detection function for each state
+    /// The detection function receives the screenshot and returns true to indicate a match.
     /// </summary>
     private readonly Dictionary<TState, Func<ImageRegion, bool>> _stateDetectors = new();
 
     /// <summary>
-    /// 状态邻接关系表 - 记录每个状态可能转换到的下一个状态
-    /// 用于优化状态检测：只检测当前状态可能到达的状态
+    /// State adjacency table - records the next state that each state may transition to
+    /// Used to optimize state detection: only detect states that the current state may reach
     /// </summary>
     private readonly Dictionary<TState, TState[]> _stateTransitions = new();
 
     /// <summary>
-    /// 状态重试上限表 - 未注册时使用运行状态机传入的默认重试次数
+    /// State retry cap table - uses the default number of retries passed in from the running state machine when not registered
     /// </summary>
     private readonly Dictionary<TState, int> _stateRetryLimits = new();
 
     /// <summary>
-    /// 状态重试超时表 - 注册后与重试次数上限互斥
+    /// Status retry timeout table - mutually exclusive with retry limit after registration
     /// </summary>
     private readonly Dictionary<TState, int> _stateRetryTimeouts = new();
 
     /// <summary>
-    /// 状态重试间隔表 - 未注册时使用状态机循环间隔
+    /// State retry interval table - state machine loop interval used when not registered
     /// </summary>
     private readonly Dictionary<TState, int> _stateRetryIntervals = new();
 
     /// <summary>
-    /// 源状态保持超时表 - 未注册时使用默认源状态保持超时
+    /// Source state hold timeout table - Use default source state hold timeout when not registered
     /// </summary>
     private readonly Dictionary<TState, int> _stateTransitionTimeouts = new();
 
     /// <summary>
-    /// 未知状态处理器
+    /// unknown state handler
     /// </summary>
     private StateHandlerDelegate<TContext>? _unknownStateHandler;
 
     /// <summary>
-    /// 默认状态检测间隔（毫秒）
+    /// Default status detection interval (milliseconds)
     /// </summary>
     protected virtual int DefaultDetectionInterval => 300;
 
     /// <summary>
-    /// 默认源状态保持超时（毫秒）
+    /// Default source state retention timeout (milliseconds)
     /// </summary>
     protected virtual int DefaultTransitionTimeout => 3000;
 
     /// <summary>
-    /// 默认中间态转换超时（毫秒）
+    /// Default intermediate state transition timeout (milliseconds)
     /// </summary>
     protected virtual int DefaultIntermediateTransitionTimeout => 120000;
 
     /// <summary>
-    /// 默认最大重试次数
+    /// Default maximum number of retries
     /// </summary>
     protected virtual int DefaultMaxRetries => 3;
 
     /// <summary>
-    /// 状态机循环间隔（毫秒）
+    /// State machine loop interval (milliseconds)
     /// </summary>
     protected virtual int StateMachineLoopInterval => 200;
 
     #region 状态处理器注册
 
     /// <summary>
-    /// 注册状态处理器
+    /// Register status handler
     /// </summary>
-    /// <param name="state">状态</param>
-    /// <param name="handler">处理器</param>
+    /// <param name="state">Status</param>
+    /// <param name="handler">Processor</param>
     protected void RegisterStateHandler(TState state, StateHandlerDelegate<TContext> handler)
     {
         _stateHandlers[state] = handler;
     }
 
     /// <summary>
-    /// 注册多个状态处理器
+    /// Register multiple state handlers
     /// </summary>
     protected void RegisterStateHandlers(params (TState state, StateHandlerDelegate<TContext> handler)[] handlers)
     {
@@ -318,8 +318,8 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
     }
 
     /// <summary>
-    /// 注册未知状态处理器（可选）
-    /// 当检测到 Unknown 状态或未注册处理器的状态时调用
+    /// Register unknown status handler (optional)
+    /// Called when the Unknown state or the state of an unregistered processor is detected
     /// </summary>
     protected void RegisterUnknownStateHandler(StateHandlerDelegate<TContext> handler)
     {
@@ -327,7 +327,7 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
     }
 
     /// <summary>
-    /// 扫描当前任务类中带 Attribute 的方法，自动注册状态检测器、处理器和未知状态处理器。
+    /// Scan methods with Attribute in the current task class and automatically register state detectors, processors and unknown state handlers.
     /// </summary>
     protected void RegisterStateMethodsByAttribute()
     {
@@ -348,7 +348,7 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
             var state = ConvertAttributeState(attribute!.State, method);
             if (!detectorStates.Add(state))
             {
-                throw new InvalidOperationException($"状态 {state} 注册了多个检测器");
+                throw new InvalidOperationException($"Status {state} Multiple detectors registered");
             }
 
             ValidateDetectorMethod(method);
@@ -366,7 +366,7 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
             var state = ConvertAttributeState(attribute!.State, method);
             if (!handlerStates.Add(state))
             {
-                throw new InvalidOperationException($"状态 {state} 注册了多个处理器");
+                throw new InvalidOperationException($"Status {state} Multiple processors registered");
             }
 
             ValidateHandlerMethod(method);
@@ -379,7 +379,7 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
             .ToArray();
         if (unknownHandlers.Length > 1)
         {
-            throw new InvalidOperationException("未知状态处理器只能注册一个");
+            throw new InvalidOperationException("Only one unknown state handler can be registered");
         }
 
         if (unknownHandlers.Length == 1)
@@ -399,11 +399,11 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
 
         if (state == null)
         {
-            throw new InvalidOperationException($"方法 {method.Name} 的状态不能为空");
+            throw new InvalidOperationException($"The status of method {method.Name} cannot be empty");
         }
 
         var stateTypeName = state.GetType().Name;
-        throw new InvalidOperationException($"方法 {method.Name} 的状态类型 {stateTypeName} 与状态机状态类型 {typeof(TState).Name} 不匹配");
+        throw new InvalidOperationException($"Method {method.Name}'s state type {stateTypeName} does not match state machine state type {typeof(TState).Name}");
     }
 
     private static void ValidateDetectorMethod(MethodInfo method)
@@ -413,7 +413,7 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
             parameters.Length != 1 ||
             parameters[0].ParameterType != typeof(ImageRegion))
         {
-            throw new InvalidOperationException($"状态检测器 {method.Name} 的签名必须是 bool {method.Name}(ImageRegion ra)");
+            throw new InvalidOperationException($"The signature of state detector {method.Name} must be bool {method.Name}(ImageRegion ra)");
         }
     }
 
@@ -424,7 +424,7 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
             parameters.Length != 1 ||
             parameters[0].ParameterType != typeof(TContext))
         {
-            throw new InvalidOperationException($"状态处理器 {method.Name} 的签名必须是 Task<StateHandlerResult> {method.Name}({typeof(TContext).Name} context)");
+            throw new InvalidOperationException($"The signature of state handler {method.Name} must be Task<StateHandlerResult> {method.Name}({typeof(TContext).Name} context)");
         }
     }
 
@@ -432,17 +432,17 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
     {
         if (attribute.RetryTimes == 0)
         {
-            throw new InvalidOperationException($"状态处理器 {method.Name} 的 RetryTimes 必须大于 0");
+            throw new InvalidOperationException($"RetryTimes for state handler {method.Name} must be greater than 0");
         }
 
         if (attribute.RetryTimeout == 0)
         {
-            throw new InvalidOperationException($"状态处理器 {method.Name} 的 RetryTimeout 必须大于 0");
+            throw new InvalidOperationException($"RetryTimeout for state handler {method.Name} must be greater than 0");
         }
 
         if (attribute.RetryTimes > 0 && attribute.RetryTimeout > 0)
         {
-            throw new InvalidOperationException($"状态处理器 {method.Name} 不能同时设置 RetryTimes 和 RetryTimeout");
+            throw new InvalidOperationException($"State handler {method.Name} cannot set both RetryTimes and RetryTimeout at the same time");
         }
 
         if (attribute.RetryTimes > 0)
@@ -457,7 +457,7 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
 
         if (attribute.RetryInterval == 0)
         {
-            throw new InvalidOperationException($"状态处理器 {method.Name} 的 RetryInterval 必须大于 0");
+            throw new InvalidOperationException($"The RetryInterval of state handler {method.Name} must be greater than 0");
         }
 
         if (attribute.RetryInterval > 0)
@@ -467,7 +467,7 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
 
         if (attribute.TransitionTimeout == 0)
         {
-            throw new InvalidOperationException($"状态处理器 {method.Name} 的 TransitionTimeout 必须大于 0");
+            throw new InvalidOperationException($"TransitionTimeout for state handler {method.Name} must be greater than 0");
         }
 
         if (attribute.TransitionTimeout > 0)
@@ -481,16 +481,16 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
     #region 状态转换注册【推荐 - 有限状态机核心】
 
     /// <summary>
-    /// 注册状态转换关系【推荐】
-    /// 这是有限状态机的核心 - 定义每个状态可能转换到的下一个状态
+    /// Registration status transition relationship [recommended]
+    /// This is the core of a finite state machine - defining the next state each state may transition to
     /// 
-    /// 优势：
-    /// 1. 状态检测只检测邻接状态，大幅提升性能
-    /// 2. 状态流程清晰可见，便于维护
-    /// 3. 自动排除不可能的状态转换
+    /// Advantages:
+    /// 1. Status detection only detects adjacency status, greatly improving performance.
+    /// 2. The status process is clearly visible and easy to maintain.
+    /// 3. Automatically exclude impossible state transitions
     /// </summary>
-    /// <param name="fromState">源状态</param>
-    /// <param name="toStates">可能的目标状态数组（邻接状态）</param>
+    /// <param name="fromState">Source status</param>
+    /// <param name="toStates">Array of possible target states (adjacency states) </param>
     protected void RegisterStateTransition(TState fromState, params TState[] toStates)
     {
         ValidateStateTransition(fromState, toStates);
@@ -498,7 +498,7 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
     }
 
     /// <summary>
-    /// 批量注册状态转换关系【推荐】
+    /// Batch registration status transition relationship [recommended]
     /// </summary>
     protected void RegisterStateTransitions(params (TState from, TState[] to)[] transitions)
     {
@@ -512,18 +512,18 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
     {
         if (toStates == null || toStates.Length == 0)
         {
-            throw new InvalidOperationException($"状态 {fromState} 必须至少注册一个邻接状态；如果这是结束节点，请不要注册状态转移");
+            throw new InvalidOperationException($"State {fromState} At least one adjacency state must be registered; if this is the end node, do not register a state transfer");
         }
 
         if (toStates.Any(state => EqualityComparer<TState>.Default.Equals(state, fromState)))
         {
-            throw new InvalidOperationException($"状态 {fromState} 的邻接状态不能包含自身");
+            throw new InvalidOperationException($"The adjacency state of state {fromState} cannot contain itself");
         }
     }
 
     /// <summary>
-    /// 获取当前状态可能转换到的状态列表
-    /// 如果未注册，返回 null（表示需要检测所有状态）
+    /// Get a list of states that the current state may transition to
+    /// If not registered, return null (indicating that all states need to be detected)
     /// </summary>
     protected TState[]? GetPossibleNextStates()
     {
@@ -535,13 +535,13 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
     #region 状态重试上限注册
 
     /// <summary>
-    /// 注册指定状态的重试上限，用于覆盖状态机运行时传入的默认重试次数
+    /// Register the retry limit of the specified state, which is used to override the default number of retries passed in when the state machine is running.
     /// </summary>
     protected void RegisterStateRetryLimit(TState state, int maxRetries)
     {
         if (maxRetries <= 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(maxRetries), "状态重试上限必须大于 0");
+            throw new ArgumentOutOfRangeException(nameof(maxRetries), "Status retry limit must be greater than 0");
         }
 
         _stateRetryLimits[state] = maxRetries;
@@ -549,7 +549,7 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
     }
 
     /// <summary>
-    /// 批量注册指定状态的重试上限
+    /// Retry limit for batch registration of specified status
     /// </summary>
     protected void RegisterStateRetryLimits(params (TState state, int maxRetries)[] retryLimits)
     {
@@ -565,13 +565,13 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
     }
 
     /// <summary>
-    /// 注册指定状态的重试超时时间，用于替代次数上限。
+    /// Register the retry timeout for the specified state, which is used to replace the upper limit of times.
     /// </summary>
     protected void RegisterStateRetryTimeout(TState state, int timeoutMs)
     {
         if (timeoutMs <= 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(timeoutMs), "状态重试超时时间必须大于 0");
+            throw new ArgumentOutOfRangeException(nameof(timeoutMs), "Status retry timeout must be greater than 0");
         }
 
         _stateRetryTimeouts[state] = timeoutMs;
@@ -579,7 +579,7 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
     }
 
     /// <summary>
-    /// 批量注册指定状态的重试超时时间
+    /// Retry timeout for batch registration of specified status
     /// </summary>
     protected void RegisterStateRetryTimeouts(params (TState state, int timeoutMs)[] retryTimeouts)
     {
@@ -590,26 +590,26 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
     }
 
     /// <summary>
-    /// 注册指定状态触发重试后的下一轮循环间隔，未注册时使用 StateMachineLoopInterval。
+    /// Register the next loop interval after the specified state triggers retry. Use StateMachineLoopInterval when not registered.
     /// </summary>
     protected void RegisterStateRetryInterval(TState state, int intervalMs)
     {
         if (intervalMs <= 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(intervalMs), "状态重试间隔必须大于 0");
+            throw new ArgumentOutOfRangeException(nameof(intervalMs), "Status retry interval must be greater than 0");
         }
 
         _stateRetryIntervals[state] = intervalMs;
     }
 
     /// <summary>
-    /// 注册指定状态 Handler 返回 Success 后，源状态持续可见多久才触发当前状态重试。
+    /// After registering the specified status Handler and returning Success, how long will the source status remain visible before the current status retry is triggered.
     /// </summary>
     protected void RegisterStateTransitionTimeout(TState state, int timeoutMs)
     {
         if (timeoutMs <= 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(timeoutMs), "源状态保持超时时间必须大于 0");
+            throw new ArgumentOutOfRangeException(nameof(timeoutMs), "The source status retention timeout must be greater than 0");
         }
 
         _stateTransitionTimeouts[state] = timeoutMs;
@@ -644,9 +644,9 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
             var elapsedMilliseconds = stateRetryStopwatch.ElapsedMilliseconds;
             if (elapsedMilliseconds >= retryPolicy.value)
             {
-                Logger.LogError("状态 {State} {Reason}，重试超时达到上限 {Max} ms，转为失败",
+                Logger.LogError("Status {State} {Reason}, the retry timeout reaches the upper limit {Max} ms, and it turns to failure.",
                     CurrentState, reason, retryPolicy.value);
-                throw new InvalidOperationException($"状态 {CurrentState} 重试超时达到上限 {retryPolicy.value} ms");
+                throw new InvalidOperationException($"Status {CurrentState} Retry timeout reached upper limit {retryPolicy.value} ms");
             }
 
             Logger.LogWarning("状态 {State} {Reason}，将在重试超时窗口内继续重试（第 {Count} 次，已用 {Elapsed}/{Max} ms）",
@@ -656,9 +656,9 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
 
         if (CurrentStateRetryCount >= retryPolicy.value)
         {
-            Logger.LogError("状态 {State} {Reason}，重试次数达到上限 {Max}，转为失败",
+            Logger.LogError("Status {State} {Reason}, the number of retries reaches the upper limit {Max}, and it turns to failure.",
                 CurrentState, reason, retryPolicy.value);
-            throw new InvalidOperationException($"状态 {CurrentState} 重试次数达到上限 {retryPolicy.value}");
+            throw new InvalidOperationException($"Status {CurrentState} The number of retries reached the upper limit {retryPolicy.value}");
         }
 
         Logger.LogWarning("状态 {State} {Reason}，将重试当前状态（第 {Count}/{Max} 次）",
@@ -670,7 +670,7 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
     #region 状态机运行
 
     /// <summary>
-    /// 初始化状态机
+    /// Initialize state machine
     /// </summary>
     protected void Initialize(CancellationToken ct, TState initialState = default)
     {
@@ -679,17 +679,17 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
     }
 
     /// <summary>
-    /// 运行状态机直到达到任一目标状态
-    /// 这是核心方法，封装了 switch-case 逻辑
+    /// Run the state machine until any target state is reached
+    /// This is the core method, encapsulating switch-case logic
     /// </summary>
-    /// <param name="context">上下文对象</param>
-    /// <param name="targetStates">目标状态（到达任一即停止）</param>
-    /// <param name="maxIterations">最大迭代次数（防止无限循环）</param>
-    /// <param name="maxRetries">默认单个状态最大重试次数，可通过 RegisterStateRetryLimit 覆盖指定状态</param>
-    /// <exception cref="InvalidOperationException">Handler 返回 Fail、重试超限、中间态等待超时或达到最大迭代次数时抛出</exception>
+    /// <param name="context">Context object</param>
+    /// <param name="targetStates">Target state (stop when reaching any one) </param>
+    /// <param name="maxIterations">Maximum number of iterations (to prevent infinite loops) </param>
+    /// <param name="maxRetries">The default maximum number of retries for a single state, which can be overridden by RegisterStateRetryLimit for the specified state </param>
+    /// <exception cref="InvalidOperationException">Handler throws </exception> when it returns Fail, the retry exceeds the limit, the intermediate state waits for timeout, or the maximum number of iterations is reached.
     protected async Task RunStateMachineUntil(TContext context, TState[] targetStates, int maxIterations = 1000, int maxRetries = 5)
     {
-        Logger.LogInformation("========== 状态机启动，目标状态：{Targets} ==========",
+        Logger.LogInformation("========== State machine starts, target state: {Targets} ==========",
             string.Join(", ", targetStates));
 
         CurrentStateRetryCount = 0;
@@ -704,10 +704,10 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
         {
             _ct.ThrowIfCancellationRequested();
 
-            // 检测当前实际状态
+            // Check the current actual status
             RefreshCurrentState();
 
-            // 状态变化时重置重试计数
+            // Reset retry count on status change
             if (!EqualityComparer<TState>.Default.Equals(CurrentState, lastRetryState))
             {
                 CurrentStateRetryCount = 0;
@@ -715,14 +715,14 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
                 stateRetryStopwatch.Restart();
             }
 
-            // 检查是否到达目标状态
+            // Check whether the target state is reached
             if (targetStates.Contains(CurrentState))
             {
-                Logger.LogInformation("========== 状态机完成，到达目标状态：{State} ==========", CurrentState);
+                Logger.LogInformation("========== The state machine is completed and reaches the target state: {State} ==========", CurrentState);
                 return;
             }
 
-            Logger.LogDebug("状态机迭代 {Iteration}，当前状态：{State}", iteration, CurrentState);
+            Logger.LogDebug("State machine iteration {Iteration}, current state: {State}", iteration, CurrentState);
             var retryPolicy = GetRetryPolicyForState(CurrentState, maxRetries);
             var retryInterval = GetRetryIntervalForState(CurrentState);
             var transitionTimeout = GetTransitionTimeoutForState(CurrentState);
@@ -732,7 +732,7 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
             CurrentStateTransitionTimeout = transitionTimeout;
             var nextLoopInterval = StateMachineLoopInterval;
 
-            // 执行状态处理器
+            // Execution status handler
             if (_stateHandlers.TryGetValue(CurrentState, out var handler))
             {
                 var result = await handler(context);
@@ -740,46 +740,46 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
                 switch (result.Status)
                 {
                     case StateHandlerStatus.Success:
-                        // 成功：等待指定的目标状态，或当前状态的全部邻接状态。
+                        // Success: Wait for the specified target state, or all adjacency states of the current state.
                         var transitionResult = result.TargetStates.Count > 0
                             ? await WaitStateTransitionTo(result.TargetStates, transitionTimeout)
                             : await WaitNextStateTransition(transitionTimeout);
                         switch (transitionResult.Status)
                         {
                             case StateTransitionWaitStatus.ReachedTarget:
-                                CurrentStateRetryCount = 0; // 成功转换后重置重试计数
+                                CurrentStateRetryCount = 0; // Reset retry count after successful conversion
                                 stateRetryStopwatch.Restart();
                                 break;
 
                             case StateTransitionWaitStatus.RetryCurrentState:
-                                RecordStateRetry("源状态持续可见，触发当前状态重试", retryPolicy, stateRetryStopwatch);
+                                RecordStateRetry("The source state remains visible, triggering a retry in the current state", retryPolicy, stateRetryStopwatch);
                                 nextLoopInterval = retryInterval;
                                 break;
 
                             case StateTransitionWaitStatus.IntermediateTimeout:
-                                throw new InvalidOperationException($"状态 {CurrentState} 等待中间态转换超时");
+                                throw new InvalidOperationException($"Status {CurrentState} Timeout waiting for intermediate state transition");
                         }
                         break;
 
                     case StateHandlerStatus.Wait:
-                        // 可预期的等待：状态机继续循环，重新检测状态。
-                        Logger.LogDebug("Handler 返回 Wait，状态机继续等待");
+                        // Expected waiting: the state machine continues to loop and recheck the state.
+                        Logger.LogDebug("Handler returns to Wait, and the state machine continues to wait.");
                         break;
 
                     case StateHandlerStatus.Retry:
-                        // 意外失败重试：检查重试次数。
-                        RecordStateRetry("Handler 返回 Retry", retryPolicy, stateRetryStopwatch);
+                        // Unexpected failed retries: Check the number of retries.
+                        RecordStateRetry("Handler returns Retry", retryPolicy, stateRetryStopwatch);
                         nextLoopInterval = retryInterval;
                         break;
 
                     case StateHandlerStatus.Fail:
-                        // 失败：抛出异常。
-                        throw new InvalidOperationException($"状态 {CurrentState} 的 Handler 返回失败");
+                        // Failure: throws exception.
+                        throw new InvalidOperationException($"Handler with status {CurrentState} returns failed");
                 }
             }
             else if (!EqualityComparer<TState>.Default.Equals(CurrentState, default) && _unknownStateHandler != null)
             {
-                Logger.LogWarning("状态 {State} 无注册处理器，使用未知状态处理器", CurrentState);
+                Logger.LogWarning("Status {State} No registered handler, using unknown status handler", CurrentState);
                 await _unknownStateHandler(context);
             }
             else if (_unknownStateHandler != null)
@@ -788,19 +788,19 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
             }
             else
             {
-                Logger.LogWarning("状态 {State} 无注册处理器，跳过", CurrentState);
+                Logger.LogWarning("Status {State} No registered processor, skip", CurrentState);
             }
 
             await _runtime.Delay(nextLoopInterval, _ct);
         }
 
-        Logger.LogError("状态机达到最大迭代次数 {Max}，目标状态：{Targets}，当前状态：{State}",
+        Logger.LogError("The state machine reaches the maximum number of iterations {Max}, target state: {Targets}, current state: {State}",
             maxIterations, string.Join(", ", targetStates), CurrentState);
-        throw new InvalidOperationException($"状态机达到最大迭代次数 {maxIterations}，未到达目标状态：{string.Join(", ", targetStates)}");
+        throw new InvalidOperationException($"The state machine reaches the maximum number of iterations {maxIterations}, but does not reach the target state: {string.Join(", ", targetStates)}");
     }
 
     /// <summary>
-    /// 运行状态机直到达到单个目标状态
+    /// Run a state machine until a single target state is reached
     /// </summary>
     protected Task RunStateMachineUntil(TContext context, TState targetState, int maxIterations = 1000)
     {
@@ -812,19 +812,19 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
     #region 状态检测器注册
 
     /// <summary>
-    /// 注册状态检测器
-    /// 检测器接收截图区域，返回 true 表示当前处于该状态
+    /// Register status detector
+    /// The detector receives the screenshot area and returns true to indicate that it is currently in this state.
     /// </summary>
-    /// <param name="state">状态</param>
-    /// <param name="detector">检测函数，接收 ImageRegion，返回 true 表示匹配</param>
+    /// <param name="state">Status</param>
+    /// <param name="detector"> detection function, receives ImageRegion, returns true to indicate matching </param>
     protected void RegisterStateDetector(TState state, Func<ImageRegion, bool> detector)
     {
         _stateDetectors[state] = detector;
     }
 
     /// <summary>
-    /// 批量注册状态检测器【推荐】
-    /// 注意：检测顺序影响性能，建议将快速检测的状态放在前面
+    /// Batch registration status detector [recommended]
+    /// Note: The order of detection affects performance. It is recommended to put the status of quick detection first.
     /// </summary>
     protected void RegisterStateDetectors(params (TState state, Func<ImageRegion, bool> detector)[] detectors)
     {
@@ -839,11 +839,11 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
     #region 核心状态检测方法
 
     /// <summary>
-    /// 检测当前UI状态（完整检测）
-    /// 基于注册的检测器，遍历所有注册的状态检测器
-    /// 只截图一次，复用给所有检测器
+    /// Detect current UI state (complete detection)
+    /// Registration-based detectors, iterate over all registered state detectors
+    /// Only take a screenshot once and reuse it for all detectors
     /// </summary>
-    /// <returns>检测到的状态，如果都不匹配返回 default</returns>
+    /// <returns>The detected status, if none of them match, return default</returns>
     protected TState DetectCurrentState()
     {
         using var ra = _runtime.CaptureToRectArea();
@@ -858,12 +858,12 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
     }
 
     /// <summary>
-    /// 在候选状态中检测当前状态
-    /// 只检测 candidateStates 中的状态，跳过其他状态
-    /// 只截图一次，复用给所有检测器
+    /// Detect current state among candidate states
+    /// Only detect states in candidateStates and skip other states
+    /// Only take a screenshot once and reuse it for all detectors
     /// </summary>
-    /// <param name="candidateStates">候选状态列表</param>
-    /// <returns>检测到的状态，如果不在候选列表中则返回 default</returns>
+    /// <param name="candidateStates">Candidate status list</param>
+    /// <returns>The detected status, if not in the candidate list, returns default</returns>
     protected TState DetectStateAmong(TState[] candidateStates)
     {
         using var ra = _runtime.CaptureToRectArea();
@@ -878,23 +878,23 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
     }
 
     /// <summary>
-    /// 更新当前状态（通过检测）
-    /// 严格模式：只检测邻接状态，不回退到全状态检测
+    /// Update current status (pass detection)
+    /// Strict mode: only detects adjacency status, does not fall back to full status detection
     /// </summary>
     protected void RefreshCurrentState()
     {
-        // 如果当前状态有注册邻接关系，只检测可能的下一个状态
+        // If the current state has registered adjacencies, only possible next states are detected
         var possibleStates = GetPossibleNextStates();
         TState detected;
 
         if (possibleStates != null && possibleStates.Length > 0)
         {
-            // 严格 FSM：只检测邻接状态
+            // Strict FSM: only detects adjacency status
             detected = DetectStateAmong(possibleStates);
         }
         else
         {
-            // 没有邻接状态定义时（如初始状态），回退到全状态检测
+            // When there is no adjacency state defined (such as the initial state), fall back to full state detection
             detected = DetectCurrentState();
         }
 
@@ -905,11 +905,11 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
     }
 
     /// <summary>
-    /// 等待任一目标状态出现（内部方法）
+    /// Wait for any target state to appear (internal method)
     /// </summary>
-    /// <param name="observedStates">可观察状态数组，应包含源状态和可接受的目标状态</param>
-    /// <param name="timeoutMs">超时时间（毫秒）</param>
-    /// <returns>转换等待结果</returns>
+    /// <param name="observedStates">Observable state array, should contain source state and acceptable target state </param>
+    /// <param name="timeoutMs">Timeout (milliseconds) </param>
+    /// <returns>Conversion waiting result</returns>
     private async Task<StateTransitionWaitResult> WaitAnyStateTransition(TState[] observedStates, int? timeoutMs = null)
     {
         var timeout = timeoutMs ?? DefaultTransitionTimeout;
@@ -920,7 +920,7 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
 
         if (transitionTargetStates.Length == 0)
         {
-            Logger.LogWarning("状态 {State} 没有可等待的非自身邻接状态", sourceState);
+            Logger.LogWarning("Status {State} No non-self adjacency status to wait for", sourceState);
             return new StateTransitionWaitResult(StateTransitionWaitStatus.RetryCurrentState);
         }
 
@@ -933,12 +933,12 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
         {
             _ct.ThrowIfCancellationRequested();
 
-            // 只检测目标状态和源状态
+            // Only detect target state and source state
             var currentState = DetectStateAmong(observedStates);
             if (transitionTargetStates.Contains(currentState))
             {
                 CurrentState = currentState;
-                Logger.LogDebug("状态转换成功：{State}", currentState);
+                Logger.LogDebug("Status transition successful: {State}", currentState);
                 return new StateTransitionWaitResult(StateTransitionWaitStatus.ReachedTarget, currentState);
             }
 
@@ -956,27 +956,27 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
 
         if (sourceVisibleStopwatch.ElapsedMilliseconds >= timeout)
         {
-            Logger.LogWarning("源状态 {State} 持续可见超过 {Timeout} ms，触发当前状态重试，期望任一：{Expected}",
+            Logger.LogWarning("Source state {State} lasts visible for more than {Timeout} ms, triggers retry with current state, expects either: {Expected}",
                 sourceState, timeout, string.Join(",", transitionTargetStates));
             return new StateTransitionWaitResult(StateTransitionWaitStatus.RetryCurrentState);
         }
         else
         {
-            Logger.LogWarning("中间态等待超过 {Timeout} ms，期望任一：{Expected}",
+            Logger.LogWarning("Intermediate state waits for more than {Timeout} ms, expects either: {Expected}",
                 intermediateTimeout, string.Join(",", transitionTargetStates));
             return new StateTransitionWaitResult(StateTransitionWaitStatus.IntermediateTimeout);
         }
     }
 
     /// <summary>
-    /// 等待转换到 Handler 指定的目标状态集合。
+    /// Wait for transition to the set of target states specified by Handler.
     /// </summary>
     private async Task<StateTransitionWaitResult> WaitStateTransitionTo(IReadOnlyList<Enum> targetStates, int? timeoutMs = null)
     {
         var possibleStates = GetPossibleNextStates();
         if (possibleStates == null || possibleStates.Length == 0)
         {
-            throw new InvalidOperationException($"当前状态 {CurrentState} 没有注册邻接状态，无法使用 SuccessTo");
+            throw new InvalidOperationException($"Current status {CurrentState} No adjacency status is registered and SuccessTo cannot be used");
         }
 
         var typedTargetStates = new TState[targetStates.Count];
@@ -984,17 +984,17 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
         {
             if (targetStates[i] is not TState typedState)
             {
-                throw new InvalidOperationException($"状态 {CurrentState} 的 SuccessTo 目标类型 {targetStates[i].GetType().Name} 与状态机状态类型 {typeof(TState).Name} 不匹配");
+                throw new InvalidOperationException($"state{CurrentState}The SuccessTo target type{targetStates[i].GetType().Name}and state machine state types{typeof(TState).Name}no match");
             }
 
             if (!possibleStates.Contains(typedState))
             {
-                throw new InvalidOperationException($"状态 {CurrentState} 的 SuccessTo 目标 {typedState} 不是合法邻接状态");
+                throw new InvalidOperationException($"SuccessTo target {typedState} in state {CurrentState} is not a legal adjacency state");
             }
 
             if (!_stateDetectors.ContainsKey(typedState))
             {
-                throw new InvalidOperationException($"状态 {CurrentState} 的 SuccessTo 目标 {typedState} 未注册状态检测器");
+                throw new InvalidOperationException($"SuccessTo target {typedState} for status {CurrentState} has no registered status detector");
             }
 
             typedTargetStates[i] = typedState;
@@ -1008,17 +1008,17 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
     }
 
     /// <summary>
-    /// 等待转换到邻接状态（使用状态转换关系）。
-    /// 自动使用当前状态注册的邻接状态作为期望状态。
+    /// Waiting for transition to adjacency state (using state transition relationship).
+    /// Automatically uses the current registered adjacency state as the desired state.
     /// </summary>
-    /// <param name="timeoutMs">超时时间（毫秒）</param>
-    /// <returns>转换等待结果</returns>
+    /// <param name="timeoutMs">Timeout (milliseconds) </param>
+    /// <returns>Conversion waiting result</returns>
     private async Task<StateTransitionWaitResult> WaitNextStateTransition(int? timeoutMs = null)
     {
         var possibleStates = GetPossibleNextStates();
         if (possibleStates == null || possibleStates.Length == 0)
         {
-            Logger.LogWarning("当前状态 {State} 没有注册邻接状态，无法确定期望状态", CurrentState);
+            Logger.LogWarning("Current status {State} No adjacency status registered, expected status cannot be determined", CurrentState);
             return new StateTransitionWaitResult(StateTransitionWaitStatus.RetryCurrentState);
         }
 
@@ -1030,11 +1030,11 @@ public abstract class StateMachineBase<TState, TContext> where TState : struct, 
     }
 
     /// <summary>
-    /// 等待转换到邻接状态（使用状态转换关系）
-    /// 自动使用当前状态注册的邻接状态作为期望状态
+    /// Waiting for transition to adjacency state (using state transition relationship)
+    /// Automatically use the current registered adjacency state as the desired state
     /// </summary>
-    /// <param name="timeoutMs">超时时间（毫秒）</param>
-    /// <returns>转换到的状态；没有注册邻接状态、源状态保持超时或中间态等待超时时返回 default</returns>
+    /// <param name="timeoutMs">Timeout (milliseconds) </param>
+    /// The state that <returns> is converted to; default</returns> is returned when no adjacent state is registered, the source state remains timed out, or the intermediate state wait times out.
     protected async Task<TState> EnsureNextStateTransition(int? timeoutMs = null)
     {
         var result = await WaitNextStateTransition(timeoutMs);

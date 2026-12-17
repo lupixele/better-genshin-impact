@@ -7,17 +7,17 @@ using CommunityToolkit.Mvvm.Input;
 namespace BetterGenshinImpact.ViewModel.Pages;
 
 /// <summary>
-/// 任务计划列表的整份复制和删除，独立于树节点的复制、删除命令；文件操作由编辑会话完成。
+/// The entire copy and deletion of the task schedule list is independent of the copy and delete commands of tree nodes; file operations are completed by the editing session.
 /// </summary>
 public partial class PuloniaTaskPlanViewModel
 {
     /// <summary>
-    /// 列表操作始终以显式右键目标为准，忙碌或已移除的文档不可操作。
+    /// List operations are always based on the explicit right-click target, and busy or removed documents cannot be operated.
     /// </summary>
     private bool CanManagePlan(PuloniaTaskPlanDocumentViewModel? document) => Session.CanManagePlan(document);
 
     /// <summary>
-    /// 复制目标计划的当前草稿，以唯一名称加入列表并立即保存为独立计划；普通计划的副本随后被选中。
+    /// The current draft of the target plan is copied, added to the list under a unique name and immediately saved as a separate plan; a copy of the normal plan is then selected.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanManagePlan))]
     private async Task CopyPlanAsync(PuloniaTaskPlanDocumentViewModel? document)
@@ -30,7 +30,7 @@ public partial class PuloniaTaskPlanViewModel
     }
 
     /// <summary>
-    /// 确认后删除计划文件并移出编辑会话；删除的是当前计划时选中相邻计划。
+    /// After confirmation, delete the plan file and move out of the editing session; select the adjacent plan when deleting the current plan.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanManagePlan))]
     private async Task DeletePlanAsync(PuloniaTaskPlanDocumentViewModel? document)

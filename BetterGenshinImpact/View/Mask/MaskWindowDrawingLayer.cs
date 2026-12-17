@@ -7,8 +7,8 @@ using BetterGenshinImpact.Core.Mask;
 namespace BetterGenshinImpact.View.Mask;
 
 /// <summary>
-/// 遮罩窗口的绘制层：渲染 <see cref="IMaskWindowDrawingBoard"/> 的快照（识别框、线、文字、文字面板、数值徽标）。
-/// 只在绑定的快照或样式变化时重绘这一层，不会触发整个窗口重绘。
+/// Mask window's paint layer: renders a snapshot of <see cref="IMaskWindowDrawingBoard"/> (identification box, line, text, text panel, value logo).
+/// This layer is only redrawn when the bound snapshot or style changes, and does not trigger a redraw of the entire window.
 /// </summary>
 public sealed class MaskWindowDrawingLayer : FrameworkElement
 {
@@ -34,7 +34,7 @@ public sealed class MaskWindowDrawingLayer : FrameworkElement
             new FrameworkPropertyMetadata(MaskWindowDrawingStyle.Default, FrameworkPropertyMetadataOptions.AffectsRender));
 
     /// <summary>
-    /// 带底色文字的内边距与圆角相对字号的比例（原实现为 26 号字配 6/2/5 的边距与圆角）
+    /// The ratio of padding and rounded corners to the font size of text with background color (the original implementation is 26-size font with 6/2/5 margins and rounded corners)
     /// </summary>
     private const double BadgePaddingXRatio = 6d / 26d;
     private const double BadgePaddingYRatio = 2d / 26d;
@@ -57,7 +57,7 @@ public sealed class MaskWindowDrawingLayer : FrameworkElement
     }
 
     /// <summary>
-    /// 对应配置「在遮罩上显示识别结果」，只影响 Recognition 分组
+    /// The corresponding configuration "display recognition results on the mask" only affects the Recognition group
     /// </summary>
     public bool ShowRecognition
     {
@@ -191,7 +191,7 @@ public sealed class MaskWindowDrawingLayer : FrameworkElement
     }
 
     /// <summary>
-    /// 绘制文字面板：展示区域从捕获像素换算到本层单位，字号从 DIP 换算到本层单位，超出本层范围时平移回可见区域
+    /// Draw text panel: the display area is converted from the capture pixel to the unit of this layer, the font size is converted from DIP to the unit of this layer, and it is translated back to the visible area when it exceeds the scope of this layer.
     /// </summary>
     private static void DrawTextPanel(DrawingContext dc, MaskWindowDrawingTextPanel panel, MaskWindowLayerMetrics metrics,
         double pixelsPerDip, Size layerSize)
@@ -207,7 +207,7 @@ public sealed class MaskWindowDrawingLayer : FrameworkElement
     }
 
     /// <summary>
-    /// 绘制数值徽标：范围从捕获像素换算到本层单位，细线按 DIP 换算
+    /// Draw numeric logos: ranges scaled from capture pixels to current layer units, thin lines scaled to DIPs
     /// </summary>
     private static void DrawBadge(DrawingContext dc, MaskWindowDrawingBadge badge, MaskWindowLayerMetrics metrics, double pixelsPerDip)
     {
@@ -225,7 +225,7 @@ public sealed class MaskWindowDrawingLayer : FrameworkElement
     }
 
     /// <summary>
-    /// 获取缓存的画笔，thickness 为本层单位
+    /// Get the cached brush, thickness is the unit of this layer
     /// </summary>
     private Pen GetPen(Color color, double thickness)
     {

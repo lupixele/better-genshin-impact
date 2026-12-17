@@ -7,55 +7,55 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace BetterGenshinImpact.ViewModel.Pages.Plugins;
 
 /// <summary>
-/// 一项可插拔能力的选择控件：可选实现、当前选择和回退提示。
-/// 插件页“功能选择”的每一行使用它；功能自己的设置界面（如设置页的 OCR 配置）也可以使用，各处的选择通过注册表保持同步。
+/// A pluggable selection control: optional implementation, current selection and fallback prompts.
+/// Each line of the "Function Selection" on the plug-in page uses it; the function's own setting interface (such as the OCR configuration on the settings page) can also be used, and the selections everywhere are kept synchronized through the registry.
 /// </summary>
 public sealed partial class PluggableItemViewModel : ObservableObject
 {
     /// <summary>
-    /// 可插拔能力注册表。
+    /// Pluggable capabilities registry.
     /// </summary>
     private readonly PluggableRegistry _registry;
 
     /// <summary>
-    /// 正在按注册表的状态刷新界面，期间的选择变化不写回注册表。
+    /// The interface is being refreshed according to the status of the registry, and selection changes during the period are not written back to the registry.
     /// </summary>
     private bool _syncing;
 
     /// <summary>
-    /// 可选实现列表。
+    /// List of optional implementations.
     /// </summary>
     public ObservableCollection<PluggableImplOption> Options { get; } = [];
 
     /// <summary>
-    /// 当前选中的实现。
+    /// The currently selected implementation.
     /// </summary>
     [ObservableProperty]
     private PluggableImplOption? _selectedOption;
 
     /// <summary>
-    /// 回退提示：保存的实现不可用或加载失败时说明当前实际使用的实现。
+    /// Fallback tip: When the saved implementation is unavailable or fails to load, it indicates the currently used implementation.
     /// </summary>
     [ObservableProperty]
     private string? _fallbackText;
 
     /// <summary>
-    /// 是否正在回退到默认实现。
+    /// Whether falling back to the default implementation is in progress.
     /// </summary>
     [ObservableProperty]
     private bool _hasFallback;
 
     /// <summary>
-    /// 创建一行功能选择。
+    /// Create a row of feature selections.
     /// </summary>
-    /// <param name="registry">可插拔能力注册表。</param>
-    /// <param name="descriptor">可插拔能力。</param>
+    /// <param name="registry">Pluggable capability registry. </param>
+    /// <param name="descriptor">Pluggable capability. </param>
     public PluggableItemViewModel(PluggableRegistry registry, PluggableDescriptor descriptor)
     {
         _registry = registry;
         Descriptor = descriptor;
-        // 实现增减、选择变化（包括在其他界面改选）、创建失败时刷新；事件可能来自任意线程，切回界面线程处理。
-        // 使用方都是单例 ViewModel，订阅随进程结束，不需要取消
+        // Implement additions and subtractions, selection changes (including changing selections on other interfaces), and refreshing when creation fails; events may come from any thread and switch back to the interface thread for processing.
+        // The users are all singleton ViewModels. The subscription ends with the process and does not need to be canceled.
         _registry.Changed += (_, e) =>
         {
             if (e.PluggableId == Descriptor.Id)
@@ -67,22 +67,22 @@ public sealed partial class PluggableItemViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 可插拔能力。
+    /// Plugability.
     /// </summary>
     public PluggableDescriptor Descriptor { get; }
 
     /// <summary>
-    /// 显示名称。
+    /// display name.
     /// </summary>
     public string DisplayName => Descriptor.DisplayName;
 
     /// <summary>
-    /// 说明。
+    /// illustrate.
     /// </summary>
     public string Description => Descriptor.Description ?? string.Empty;
 
     /// <summary>
-    /// 按注册表的当前状态重建选项和选择。在界面线程调用。
+    /// Rebuilds options and selections according to the current state of the registry. Called on the interface thread.
     /// </summary>
     public void Refresh()
     {
@@ -95,14 +95,14 @@ public sealed partial class PluggableItemViewModel : ObservableObject
             {
                 Options.Add(new PluggableImplOption(
                     implementation.Id,
-                    $"{implementation.DisplayName} · {implementation.PluginName ?? "内置"}",
+                    $"{implementation.DisplayName} · {implementation.PluginName ?? "built-in"}",
                     false));
             }
 
-            // 保存的实现来自未启用的插件：保留一项占位并选中，用户主动改选之前原来的选择不会丢失
+            // The saved implementation comes from unenabled plug-ins: keep a placeholder and select it, and the original selection before the user actively changes the selection will not be lost.
             if (state is { SavedImplementationId: { } savedId, Saved: null })
             {
-                var placeholder = new PluggableImplOption(savedId, $"{savedId}（插件未启用）", true);
+                var placeholder = new PluggableImplOption(savedId, $"{savedId} (Plugin not enabled)", true);
                 Options.Add(placeholder);
                 SelectedOption = placeholder;
             }
@@ -116,8 +116,8 @@ public sealed partial class PluggableItemViewModel : ObservableObject
             FallbackText = state switch
             {
                 { IsFallback: true, SavedFailed: true } =>
-                    $"{state.Saved!.DisplayName} 加载失败，当前使用 {state.Effective.DisplayName}，原因见日志。",
-                { IsFallback: true } => $"所选实现来自未启用的插件，当前使用 {state.Effective.DisplayName}。",
+                    $"{state.Saved!.DisplayName} failed to load, currently using {state.Effective.DisplayName}, please see the log for the reason.",
+                { IsFallback: true } => $"The selected implementation is from an unenabled plugin, currently using {state.Effective.DisplayName}.",
                 _ => null,
             };
         }
@@ -128,7 +128,7 @@ public sealed partial class PluggableItemViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 用户改选实现时保存选择，下一次调用即使用新实现。
+    /// When the user changes the implementation, the selection is saved and the new implementation is used the next time it is called.
     /// </summary>
     partial void OnSelectedOptionChanged(PluggableImplOption? value)
     {
@@ -137,15 +137,15 @@ public sealed partial class PluggableItemViewModel : ObservableObject
             return;
         }
 
-        // 注册表随后触发 Changed，各处的选择控件据此刷新回退提示
+        // The registry then triggers Changed, and the selection controls everywhere refresh the fallback prompt accordingly.
         _registry.Select(Descriptor.Id, value.Id);
     }
 }
 
 /// <summary>
-/// 功能选择下拉框中的一项。
+/// An item in the function selection drop-down box.
 /// </summary>
-/// <param name="Id">实现标识。</param>
-/// <param name="Text">显示文字：“显示名 · 来源”。</param>
-/// <param name="IsUnavailable">是否为未启用插件的占位项，选中它不会保存。</param>
+/// <param name="Id">Implementation of identification. </param>
+/// <param name="Text">Display text: "Display name·Source". </param>
+/// <param name="IsUnavailable">Whether it is a placeholder item without plug-ins enabled. Selecting it will not save it. </param>
 public sealed record PluggableImplOption(string Id, string Text, bool IsUnavailable);

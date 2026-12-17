@@ -28,20 +28,20 @@ public class GraphicsCapture(bool captureHdr = false) : IGameCapture
     private ResourceRegion? _region;
     private RECT? _captureRect;
 
-    // HDR相关
+    // HDR related
     private bool _isHdrEnabled = captureHdr;
     private DirectXPixelFormat _pixelFormat;
     private Texture2D? _hdrOutputTexture;
     private ComputeShader? _hdrComputeShader;
 
-    // 最新帧的存储
+    // Storage of latest frame
     private Mat? _latestFrame;
     private readonly ReaderWriterLockSlim _frameAccessLock = new();
 
-    // 用于获取帧数据的临时纹理和暂存资源
+    // Temporary textures and staging resources used to obtain frame data
     private Texture2D? _stagingTexture;
 
-    // Surface 大小
+    // Surface size
     private int _surfaceWidth;
     private int _surfaceHeight;
 
@@ -73,15 +73,15 @@ public class GraphicsCapture(bool captureHdr = false) : IGameCapture
             _surfaceWidth = _captureItem.Size.Width;
             _surfaceHeight = _captureItem.Size.Height;
 
-            // 创建D3D设备
+            // Create D3D device
             _d3dDevice = Direct3D11Helper.CreateDevice();
 
-            // 创建帧池
+            // Create a frame pool
             try
             {
                 if (!_isHdrEnabled)
                 {
-                    // 不处理 HDR，直接抛异常走 SDR 分支
+                    // Do not handle HDR, directly throw an exception and take the SDR branch
                     throw new Exception();
                 }
 
@@ -133,7 +133,7 @@ public class GraphicsCapture(bool captureHdr = false) : IGameCapture
     }
 
     /// <summary>
-    /// 从 DwmGetWindowAttribute 的矩形 截取出 GetClientRect的矩形（游戏区域）
+    /// Intercept the rectangle of GetClientRect (game area) from the rectangle of DwmGetWindowAttribute
     /// </summary>
     /// <param name="hWnd"></param>
     /// <returns></returns>
@@ -195,7 +195,7 @@ public class GraphicsCapture(bool captureHdr = false) : IGameCapture
 
     private void OnFrameArrived(Direct3D11CaptureFramePool sender, object args)
     {
-        // 使用写锁更新最新帧
+        // Update latest frame using write lock
         _frameAccessLock.EnterWriteLock();
         try
         {
@@ -210,7 +210,7 @@ public class GraphicsCapture(bool captureHdr = false) : IGameCapture
                 return;
             }
 
-            // 限制最高处理帧率为62fps
+            // Limit the maximum processing frame rate to 62fps
             if (_frameTimer.ElapsedMilliseconds - _lastFrameTime < 16)
             {
                 return;
@@ -219,7 +219,7 @@ public class GraphicsCapture(bool captureHdr = false) : IGameCapture
 
             var captureSize = _captureItem!.Size;
 
-            // 检查帧大小是否变化
+            // Check if frame size changes
             if (captureSize.Width != _surfaceWidth || captureSize.Height != _surfaceHeight)
             {
                 if (User32.IsIconic(_hWnd))
@@ -243,7 +243,7 @@ public class GraphicsCapture(bool captureHdr = false) : IGameCapture
 
             try
             {
-                // 从捕获的帧创建一个可以被访问的纹理
+                // Create a texture that can be accessed from the captured frame
                 using var surfaceTexture = Direct3D11Helper.CreateSharpDXTexture2D(frame.Surface);
                 var sourceTexture = _isHdrEnabled ? ProcessHdrTexture(surfaceTexture) : surfaceTexture;
                 var d3dDevice = surfaceTexture.Device;
@@ -251,7 +251,7 @@ public class GraphicsCapture(bool captureHdr = false) : IGameCapture
                 _stagingTexture ??= Direct3D11Helper.CreateStagingTexture(d3dDevice, frame.ContentSize.Width, frame.ContentSize.Height, _region);
                 var newFrame = _stagingTexture.CreateMat(d3dDevice, sourceTexture, _region);
 
-                // 新帧构造成功后再替换，异常时保留上一帧
+                // Replace the new frame after it is successfully constructed, and retain the previous frame in case of an exception.
                 var oldFrame = _latestFrame;
                 _latestFrame = newFrame;
                 oldFrame?.Dispose();
@@ -269,11 +269,11 @@ public class GraphicsCapture(bool captureHdr = false) : IGameCapture
 
     public GameCaptureFrame? Capture()
     {
-        // 使用读锁获取最新帧
+        // Use read lock to get latest frame
         _frameAccessLock.EnterReadLock();
         try
         {
-            // 返回最新帧的副本（这里我们必须克隆，因为Mat是不线程安全的）
+            // Return a copy of the latest frame (here we have to clone because Mat is not thread-safe)
             var frame = _latestFrame?.Clone();
             return frame == null
                 ? null

@@ -22,7 +22,7 @@ public class PaddleOcrService : IOcrService, IDisposable
     /// <summary>
     ///     Usage:
     ///     https://github.com/sdcb/PaddleSharp/blob/master/docs/ocr.md
-    ///     模型列表:
+    ///     Model list:
     ///     https://github.com/PaddlePaddle/PaddleOCR/blob/release/2.5/doc/doc_ch/models_list.md
     /// </summary>
     private readonly IOcrDetector _localDetModel;
@@ -31,7 +31,7 @@ public class PaddleOcrService : IOcrService, IDisposable
     private readonly object _inferenceLock = new();
     private bool _disposed;
 
-    /// <summary>本实例的推理后端名（ONNX Runtime / ncnn），由路由结果确定；诊断与测速描述用。</summary>
+    /// <summary>The inference backend name of this instance (ONNX Runtime / ncnn) is determined by the routing result; used for diagnosis and speed measurement description. </summary>
     public string BackendName { get; }
 
     /// <summary>Gets or sets the official recognition score threshold used to discard low-confidence results.</summary>
@@ -47,7 +47,7 @@ public class PaddleOcrService : IOcrService, IDisposable
     )
     {
         /// <summary>
-        /// 默认预热图，也用于推理验证和测速。V4、V5 等其他版本的模型已移入插件（见 Docs/design/plugin-system.md 第 17 节）。
+        /// The default warm-up map is also used for inference verification and speed testing. Models from other versions such as V4, V5, etc. have been moved into the plugin (see Section 17 of Docs/design/plugin-system.md).
         /// </summary>
         public static string TestImagePath = Global.Absolute(@"Assets\Model\PaddleOCR\test_pp_ocr.png");
 
@@ -91,13 +91,13 @@ public class PaddleOcrService : IOcrService, IDisposable
                     }
                 }
 
-                throw new InvalidOperationException("未在 YAML 的 PostProcess 部分找到 character_dict。");
+                throw new InvalidOperationException("character_dict not found in PostProcess section of YAML.");
             };
 
 
         /// <summary>
-        /// 组合检测与识别模型。字典默认读取识别模型同目录的 inference.yml，预热图默认为 <see cref="TestImagePath"/>。
-        /// 插件用它组合自己目录中的模型。
+        /// Combined detection and recognition models. The dictionary reads inference.yml in the same directory as the recognition model by default, and the preheating map defaults to <see cref="TestImagePath"/>.
+        /// Plugins use it to combine models from their own directories.
         /// </summary>
         public static PaddleOcrModelType Create(
             BgiOnnxModel detectionModel,
@@ -125,7 +125,7 @@ public class PaddleOcrService : IOcrService, IDisposable
         }
 
         /// <summary>
-        /// 主程序内置的 PP-OCRv6 模型组合。
+        /// PP-OCRv6 model combination built into the main program.
         /// </summary>
         public static readonly PaddleOcrModelType V6 = Create(
             BgiOnnxModel.PaddleOcrDetV6,
@@ -141,12 +141,12 @@ public class PaddleOcrService : IOcrService, IDisposable
     }
 
     /// <summary>
-    /// 用指定的会话工厂加载模型并预热。可插拔实现（内置 PP-OCRv6 和插件中的模型）通过它创建。
-    /// 推理后端按设置页的逐用途开关路由（ONNX Runtime / ncnn），路由细节见 <see cref="InferenceBackendRouter" />。
+    /// Loads the model with the specified session factory and warms it up. Pluggable implementations (built-in PP-OCRv6 and models in plugins) are created through it.
+    /// The inference backend switches routing (ONNX Runtime / ncnn) on a per-purpose basis on the settings page. For routing details, see <see cref="InferenceBackendRouter" />.
     /// </summary>
-    /// <param name="bgiOnnxFactory">绑定推理运行时的会话工厂。</param>
-    /// <param name="modelType">检测与识别模型组合。</param>
-    /// <param name="logger">路由与后端装配日志；DI 未就绪时为 null，由路由器退回 NullLogger。</param>
+    /// <param name="bgiOnnxFactory">Bind the session factory for the inference runtime. </param>
+    /// <param name="modelType">Detection and recognition model combination. </param>
+    /// <param name="logger">Routing and backend assembly log; when DI is not ready, it is null, and the router returns NullLogger. </param>
     public PaddleOcrService(BgiOnnxSessionFactory bgiOnnxFactory, PaddleOcrModelType modelType, ILogger? logger = null)
     {
         var standalone = ResolveStandaloneBackends(modelType, logger);
@@ -157,7 +157,7 @@ public class PaddleOcrService : IOcrService, IDisposable
         Warmup(modelType);
     }
 
-    /// <summary>ONNX 路线：模型自身的 Det/Rec 组合。</summary>
+    /// <summary>ONNX route: Det/Rec combination of the model itself. </summary>
     private static (IOcrDetector Det, IOcrRecognizer Rec) ModelBackends(BgiOnnxSessionFactory bgiOnnxFactory,
         PaddleOcrModelType modelType)
         => modelType.Build(bgiOnnxFactory);
@@ -166,7 +166,7 @@ public class PaddleOcrService : IOcrService, IDisposable
         (IOcrDetector Det, IOcrRecognizer Rec) backends, string backendName = "ONNX Runtime")
         => (backends.Det, backends.Rec, backendName);
 
-    /// <summary>后端路由：独立后端（ncnn）装配结果；ONNX 时返回 null（走模型自身的 Build）。</summary>
+    /// <summary>Backend routing: independent backend (ncnn) assembly result; returns null when ONNX (takes the model's own Build). </summary>
     private static (IOcrDetector Det, IOcrRecognizer Rec, string BackendName)? ResolveStandaloneBackends(
         PaddleOcrModelType modelType, ILogger? logger)
     {
@@ -174,16 +174,16 @@ public class PaddleOcrService : IOcrService, IDisposable
             logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
     }
 
-    /// <summary>加载后预热一次（所有构造路径共用）。</summary>
+    /// <summary>Preheat once after loading (shared by all construction paths). </summary>
     private void Warmup(PaddleOcrModelType modelType)
     {
         try
         {
             using var preHeatImageMat = Bv.ImRead(modelType.PreHeatImagePath) ??
-                                        throw new FileNotFoundException($"预热图片未找到: {modelType.PreHeatImagePath}");
+                                        throw new FileNotFoundException($"Preheating picture not found: {modelType.PreHeatImagePath}");
             var preHeatResult = RunAll(preHeatImageMat, 1);
             Debug.WriteLine(
-                $"PaddleOcrService 预热完成，使用模型: {modelType.DetectionModel.Name} 和 {modelType.RecognitionModel.Name}，结果: {preHeatResult.Text}");
+                $"PaddleOcrService warm-up completed, using models: {modelType.DetectionModel.Name} and {modelType.RecognitionModel.Name}, result: {preHeatResult.Text}");
         }
         catch
         {
@@ -193,7 +193,7 @@ public class PaddleOcrService : IOcrService, IDisposable
         }
     }
 
-    /// <summary>注入任意后端组合（ONNX Runtime 或 ncnn）。后端所有权转移给本实例，Dispose 时一并释放。</summary>
+    /// <summary>Inject any backend combination (ONNX Runtime or ncnn). The backend ownership is transferred to this instance and released together with Dispose. </summary>
     internal PaddleOcrService((IOcrDetector Det, IOcrRecognizer Rec) backends, PaddleOcrModelType modelType,
         string backendName = "ONNX Runtime")
     {
@@ -204,7 +204,7 @@ public class PaddleOcrService : IOcrService, IDisposable
     }
 
     /// <summary>
-    ///     推荐传入三通道BGR mat，虽然四通道和单通道也做了兼容，但是三通道最快
+    ///     It is recommended to input three-channel BGR mat. Although four-channel and single-channel are also compatible, three-channel is the fastest.
     /// </summary>
     public string Ocr(Mat mat)
     {
@@ -212,7 +212,7 @@ public class PaddleOcrService : IOcrService, IDisposable
     }
 
     /// <summary>
-    ///     推荐传入三通道BGR mat，虽然四通道和单通道也做了兼容，但是三通道最快
+    ///     It is recommended to input three-channel BGR mat. Although four-channel and single-channel are also compatible, three-channel is the fastest.
     /// </summary>
     public OcrResult OcrResult(Mat mat)
     {
@@ -230,20 +230,20 @@ public class PaddleOcrService : IOcrService, IDisposable
     }
 
     /// <summary>
-    ///     推荐传入三通道BGR mat，虽然四通道和单通道也做了兼容，但是三通道最快
+    ///     It is recommended to input three-channel BGR mat. Although four-channel and single-channel are also compatible, three-channel is the fastest.
     /// </summary>
     public string OcrWithoutDetector(Mat mat)
     {
         var startTime = Stopwatch.GetTimestamp();
         var str = OcrResultWithoutDetector(mat).Text;
         var time = Stopwatch.GetElapsedTime(startTime);
-        // Debug.WriteLine($"PaddleOcrWithoutDetector 耗时 {time.TotalMilliseconds}ms 结果: {str}");
+        // Debug.WriteLine($"PaddleOcrWithoutDetector took {time.TotalMilliseconds}ms result: {str}");
         return str;
     }
 
     /// <summary>
-    ///     不经过检测模型，识别一张已裁剪好的单行文字图像，返回文字和置信度。
-    ///     推荐传入三通道BGR mat，虽然四通道和单通道也做了兼容，但是三通道最快
+    ///     Without going through the detection model, identify a cropped single-line text image and return the text and confidence.
+    ///     It is recommended to input three-channel BGR mat. Although four-channel and single-channel are also compatible, three-channel is the fastest.
     /// </summary>
     public OcrRecognizerResult OcrResultWithoutDetector(Mat mat)
     {
@@ -255,8 +255,8 @@ public class PaddleOcrService : IOcrService, IDisposable
     }
 
     /// <summary>
-    ///     不经过检测模型，按输入顺序批量识别已裁剪好的单行文字图像，保留每行的置信度。
-    ///     整批在同一次加锁内完成，与其他识别共用同一把推理锁。
+    ///     Without going through the detection model, the cropped single-line text images are recognized in batches according to the input order, and the confidence of each line is retained.
+    ///     The entire batch is completed in the same lock and shares the same inference lock with other identifications.
     /// </summary>
     public OcrRecognizerResult[] OcrResultLinesWithoutDetector(Mat[] lines)
     {
@@ -272,12 +272,12 @@ public class PaddleOcrService : IOcrService, IDisposable
         var startTime = Stopwatch.GetTimestamp();
         var result = RunAll(mat);
         var time = Stopwatch.GetElapsedTime(startTime);
-        // Debug.WriteLine($"PaddleOcr 耗时 {time.TotalMilliseconds}ms 结果: {result.Text}");
+        // Debug.WriteLine($"PaddleOcr took {time.TotalMilliseconds}ms and resulted: {result.Text}");
         return result;
     }
 
     /// <summary>
-    ///     推荐传入三通道BGR mat，虽然四通道和单通道也做了兼容，但是三通道最快
+    ///     It is recommended to input three-channel BGR mat. Although four-channel and single-channel are also compatible, three-channel is the fastest.
     /// </summary>
     private OcrResult RunAll(Mat src, int recognizeBatchSize = 0)
     {
@@ -302,11 +302,11 @@ public class PaddleOcrService : IOcrService, IDisposable
     }
 
     /// <summary>
-    ///     按 PaddleOCR 官方 get_rotate_crop_image 的方式对检测框执行透视裁剪。
+    ///     Perform perspective cropping on the detection frame according to PaddleOCR's official get_rotate_crop_image method.
     /// </summary>
-    /// <param name="src">原始图像。</param>
-    /// <param name="points">按左上、右上、右下、左下排列的四个顶点。</param>
-    /// <returns>透视变换后的文字图像。</returns>
+    /// <param name="src">Original image. </param>
+    /// <param name="points">Arrange the four vertices according to the upper left, upper right, lower right, and lower left. </param>
+    /// <returns>The text image after perspective transformation. </returns>
     private static Mat GetRotateCropImage(Mat src, Point2f[] points)
     {
         if (points.Length != 4)
@@ -394,7 +394,7 @@ public class PaddleOcrService : IOcrService, IDisposable
     }
 
     /// <summary>
-    /// 返回(DetConfigName, RecConfigName)
+    /// Return(DetConfigName, RecConfigName)
     /// </summary>
     public (string, string) GetConfigName
     {

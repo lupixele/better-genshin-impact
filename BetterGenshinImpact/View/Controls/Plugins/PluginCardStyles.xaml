@@ -2,9 +2,9 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:plugins="clr-namespace:BetterGenshinImpact.ViewModel.Pages.Plugins"
                     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
-    <!--  插件页共用的卡片样式和图片模板，由各插件视图显式合并；只依赖应用级资源（WPF-UI 主题、App.xaml 中的转换器）。见 Docs/design/plugin-store.md 第 7 节  -->
+    <!--  Card styles and image templates shared by plug-in pages are explicitly merged by each plug-in view; they only rely on application-level resources (WPF-UI themes, converters in App.xaml). See Docs/design/plugin-store.md section 7  -->
 
-    <!--  卡片外框：悬停时背景加深  -->
+    <!--  Card frame: background deepens on hover  -->
     <Style x:Key="PluginCardBorder" TargetType="Border">
         <Setter Property="Margin" Value="0,0,12,12" />
         <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
@@ -18,7 +18,7 @@
         </Style.Triggers>
     </Style>
 
-    <!--  卡片中打开详情的区域（封面、名称、说明）：没有按钮外观，仍可用键盘聚焦和回车打开  -->
+    <!--  Area for opening details in the card (cover, name, description): no button appearance, can still be opened with keyboard focus and Enter  -->
     <Style x:Key="PluginCardOpenButton"
            BasedOn="{StaticResource {x:Type Button}}"
            TargetType="Button">
@@ -40,7 +40,7 @@
         </Setter>
     </Style>
 
-    <!--  卡片上的小按钮（设置、更多）：透明背景  -->
+    <!--  Small buttons on cards (Settings, More): transparent background  -->
     <Style x:Key="PluginCardIconButton"
            BasedOn="{StaticResource {x:Type ui:Button}}"
            TargetType="ui:Button">
@@ -51,7 +51,7 @@
         <Setter Property="BorderThickness" Value="0" />
     </Style>
 
-    <!--  卡片上的更多菜单按钮  -->
+    <!--  More menu buttons on cards  -->
     <Style x:Key="PluginCardMenuButton"
            BasedOn="{StaticResource {x:Type ui:DropDownButton}}"
            TargetType="ui:DropDownButton">
@@ -61,7 +61,7 @@
         <Setter Property="BorderThickness" Value="0" />
     </Style>
 
-    <!--  封面上的标记（官方、第三方、已安装、可更新）  -->
+    <!--  Tags on the cover (official, third-party, installed, updatable)  -->
     <Style x:Key="PluginBadge" TargetType="Border">
         <Setter Property="Padding" Value="8,2" />
         <Setter Property="CornerRadius" Value="4" />
@@ -70,7 +70,7 @@
         <Setter Property="TextElement.FontSize" Value="11" />
     </Style>
 
-    <!--  强调色标记（可更新）  -->
+    <!--  Accent color markers (updatable)  -->
     <Style x:Key="PluginAccentBadge"
            BasedOn="{StaticResource PluginBadge}"
            TargetType="Border">
@@ -78,21 +78,21 @@
         <Setter Property="TextElement.Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
     </Style>
 
-    <!--  卡片标题  -->
+    <!--  card title  -->
     <Style x:Key="PluginCardTitle" TargetType="TextBlock">
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
     </Style>
 
-    <!--  次要文字：作者、版本、说明  -->
+    <!--  Secondary text: author, edition, description  -->
     <Style x:Key="PluginSecondaryText" TargetType="TextBlock">
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorTertiaryBrush}" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
 
-    <!--  分区标题  -->
+    <!--  Section title  -->
     <Style x:Key="PluginSectionTitle" TargetType="TextBlock">
         <Setter Property="Margin" Value="0,0,0,8" />
         <Setter Property="FontSize" Value="15" />
@@ -100,7 +100,7 @@
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
     </Style>
 
-    <!--  已安装插件的状态颜色：正被使用为绿色，有问题为警示色，其余为次要色  -->
+    <!--  The status color of installed plug-ins: green when in use, warning color when there is a problem, and secondary colors for the rest.  -->
     <Style x:Key="PluginStatusDot" TargetType="Ellipse">
         <Setter Property="Width" Value="8" />
         <Setter Property="Height" Value="8" />
@@ -128,7 +128,7 @@
         </Style.Triggers>
     </Style>
 
-    <!--  16:9 封面：没有封面图片时显示占位底色和插件名称。固定 320×180 的画布按卡片宽度等比缩放  -->
+    <!--  16:9 Cover: When there is no cover image, the placeholder background color and plug-in name are displayed. Fixed 320×180 canvas scaled proportionally to card width  -->
     <DataTemplate x:Key="PluginCoverTemplate" DataType="{x:Type plugins:PluginArtwork}">
         <Viewbox Stretch="Uniform">
             <Grid Width="320" Height="180">
@@ -153,7 +153,7 @@
         </Viewbox>
     </DataTemplate>
 
-    <!--  详情页的宽屏封面：高度固定，图片按宽度裁切  -->
+    <!--  Widescreen cover of details page: fixed height, image cropped according to width  -->
     <DataTemplate x:Key="PluginBannerTemplate" DataType="{x:Type plugins:PluginArtwork}">
         <Grid Height="200">
             <Border Background="{Binding Background, Mode=OneWay}" CornerRadius="8" />
@@ -176,7 +176,7 @@
         </Grid>
     </DataTemplate>
 
-    <!--  图标：没有图标图片时显示占位底色和首字；大小由外层 ContentControl 决定  -->
+    <!--  Icon: When there is no icon image, the placeholder background color and initial letter are displayed; the size is determined by the outer ContentControl.  -->
     <DataTemplate x:Key="PluginIconTemplate" DataType="{x:Type plugins:PluginArtwork}">
         <Grid>
             <Border Background="{Binding Background, Mode=OneWay}" CornerRadius="6" />
@@ -195,7 +195,7 @@
         </Grid>
     </DataTemplate>
 
-    <!--  卡片网格：按可用宽度自动分列，每列不窄于 250  -->
+    <!--  Card grid: Automatically sort columns according to available width, each column should not be narrower than 250  -->
     <ItemsPanelTemplate x:Key="PluginCardPanel">
         <UniformGrid VerticalAlignment="Top" Columns="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}, Converter={StaticResource AdaptiveUniformGridColumnsConverter}, ConverterParameter=250|6}" />
     </ItemsPanelTemplate>

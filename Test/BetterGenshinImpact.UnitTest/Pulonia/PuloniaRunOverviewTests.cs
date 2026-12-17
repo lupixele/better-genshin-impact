@@ -13,51 +13,51 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.UnitTest.Pulonia;
 
 /// <summary>
-/// 执行记录的跨实例运行视图（统筹设计 6.5）：合并本实例运行、其他实例 <c>instances/*/state.json</c> 与共享历史，
-/// 同一运行以历史为准；本实例的 state.json 不从磁盘读取；修改标记的变化与按标记缓存；读不出的 state.json 进入失败列表。
-/// 另覆盖执行记录页的停止权限（本实例、主实例下发、连接断开、其他实例自己的运行），
-/// 以及本实例续跑其他实例在本实例启动后归档的运行。其他实例用指向同一目录的独立存储对象模拟，不启动主程序、不触碰游戏。
+/// Cross-instance running view of execution records (Coordinated Design 6.5): Merge the running of this instance, other instances <c>instances/*/state.json</c> and shared history,
+/// The same run is based on history; the state.json of this instance is not read from the disk; changes in modification tags are cached by tags; state.json that cannot be read enters the failure list.
+/// It also overrides the stop permission of the execution record page (this instance, the main instance is issued, the connection is disconnected, and other instances run themselves),
+/// And this instance continues to run the archived runs of other instances after this instance is started. Other instances are simulated with independent storage objects pointing to the same directory, without starting the main program or touching the game.
 /// </summary>
 public sealed class PuloniaRunOverviewTests : IDisposable
 {
-    /// <summary>本测试独占的目录，不接触程序真实 User/Pulonia。</summary>
+    /// <summary>This test is an exclusive directory and does not touch the real User/Pulonia of the program. </summary>
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "bgi-" + BetterGenshinImpact.Helpers.ShortId.Create(null, 8));
 
-    /// <summary>样本运行所属的计划 ID；历史写在 history/&lt;计划 ID&gt;/ 下。</summary>
+    /// <summary>The plan ID to which the sample run belongs; the history is written under history/&lt;Plan ID&gt;/. </summary>
     private const string PlanId = "overview-test";
 
-    /// <summary>主实例（本实例）的实例键。</summary>
+    /// <summary>The instance key of the main instance (this instance). </summary>
     private const string Primary = PuloniaInstanceKey.Primary;
 
-    /// <summary>云原神实例“a”的实例键。</summary>
+    /// <summary>The instance key of Yunshen instance "a". </summary>
     private static readonly string KeyA = PuloniaInstanceKey.ForWebView("a");
 
-    /// <summary>云原神实例“b”的实例键。</summary>
+    /// <summary>The instance key of Yunshen instance "b". </summary>
     private static readonly string KeyB = PuloniaInstanceKey.ForWebView("b");
 
-    /// <summary>模拟的在线云原神子实例“b”，主实例下发运行到它。</summary>
+    /// <summary>Simulated online Yunyuan Shenzi instance "b", the main instance delivers and runs to it. </summary>
     private static readonly InstanceEndpoint ChildB = new()
     {
         InstanceType = BetterGiInstanceType.WebView, ProcessId = 3002, WindowsSessionId = 1, InstanceName = "b"
     };
 
     /// <summary>
-    /// 合并：其他实例 state.json 中的排队、活动与待归档运行出现在结果中；同一运行同时在其他实例 state 与历史中时以历史为准、不重复；
-    /// 本实例的运行取自任务服务，磁盘上本实例的 state.json 不读取。
+    /// Merge: queued, active and to-be-archived runs in the state.json of other instances appear in the results; when the same run is in the state and history of other instances at the same time, the history shall prevail and will not be repeated;
+    /// The operation of this instance is taken from the task service, and the state.json of this instance on the disk is not read.
     /// </summary>
     [Fact]
     public async Task List_MergesOtherInstanceStatesWithHistory()
     {
         using var store = new PuloniaTaskStore(_directory);
         using var otherStore = new PuloniaTaskStore(_directory);
-        // 1. 实例 a：一个排队、一个运行中；实例 b：一个待归档，且已写入共享历史（历史中的消息不同）
+        // 1. Instance a: one queued and one running; instance b: one to be archived and has been written to the shared history (the messages in the history are different)
         var queued = Record(KeyA, PuloniaTaskRunStatus.Queued, "a 排队中");
         var active = Record(KeyA, PuloniaTaskRunStatus.Running, "a 运行中");
         await otherStore.SaveStateAsync(KeyA, new PuloniaTaskState { PendingRequests = [queued], ActiveRun = active });
         var pendingArchive = Record(KeyB, PuloniaTaskRunStatus.Succeeded, "b 待归档");
         await otherStore.SaveStateAsync(KeyB, new PuloniaTaskState { PendingArchives = [pendingArchive] });
         await otherStore.ArchiveRunAsync(Record(KeyB, PuloniaTaskRunStatus.Succeeded, "b 已归档", pendingArchive.RunId));
-        // 2. 磁盘上本实例的 state.json 有一个排队请求；本实例的运行只来自任务服务
+        // 2. The state.json of this instance on disk has a queued request; this instance only runs from the task service
         var ownOnDisk = Record(Primary, PuloniaTaskRunStatus.Queued, "磁盘上的本实例排队");
         await otherStore.SaveStateAsync(Primary, new PuloniaTaskState { PendingRequests = [ownOnDisk] });
         var service = new FakeTaskService();
@@ -79,14 +79,14 @@ public sealed class PuloniaRunOverviewTests : IDisposable
         Assert.Equal("本实例运行中", result.Runs.Single(run => run.RunId == local.RunId).Message);
         Assert.DoesNotContain(result.Runs, run => run.RunId == ownOnDisk.RunId);
         Assert.Equal(overview.GetChangeStamp(), result.ChangeStamp);
-        // 3. 其他实例正在执行的运行（标题栏用）：只有 a 的活动运行
+        // 3. Runs being executed by other instances (for title bar): only the activity run of a
         var running = Assert.Single(await overview.ListOtherActiveRunsAsync());
         Assert.Equal((KeyA, active.RunId), (running.Key, running.Value.RunId));
     }
 
     /// <summary>
-    /// 修改标记：其他实例写入或改写 state.json、新增历史文件时变化；没有变化或只改本实例的 state.json 时相同。
-    /// 标记不变时复用缓存的历史（原地改写历史文件并保持目录时间与文件数，读取结果不变），标记变化后重新读取。
+    /// Modification mark: Changes when other instances write or rewrite state.json or add a new history file; it is the same when there is no change or only the state.json of this instance is modified.
+    /// The cached history is reused when the mark remains unchanged (the historical files are rewritten in place and the directory time and file number are kept, and the read result remains unchanged), and re-read after the mark changes.
     /// </summary>
     [Fact]
     public async Task ChangeStamp_TracksOtherStatesAndHistory_AndHistoryIsCachedByStamp()
@@ -98,13 +98,13 @@ public sealed class PuloniaRunOverviewTests : IDisposable
         Assert.Equal(empty, (await overview.ListAsync()).ChangeStamp);
         Assert.Equal(empty, overview.GetChangeStamp());
 
-        // 1. 其他实例写入 state.json：变化；未再写入时相同
+        // 1. Other instances write state.json: change; same as when not written again
         await otherStore.SaveStateAsync(KeyA, new PuloniaTaskState { PendingRequests = [Record(KeyA, PuloniaTaskRunStatus.Queued, "排队一")] });
         var withState = overview.GetChangeStamp();
         Assert.NotEqual(empty, withState);
         Assert.Equal(withState, overview.GetChangeStamp());
 
-        // 2. 改写 state.json：变化
+        // 2. Rewrite state.json: changes
         await otherStore.SaveStateAsync(KeyA, new PuloniaTaskState
         {
             Sequence = 1,
@@ -113,11 +113,11 @@ public sealed class PuloniaRunOverviewTests : IDisposable
         var rewritten = overview.GetChangeStamp();
         Assert.NotEqual(withState, rewritten);
 
-        // 3. 本实例自己的 state.json 不计入标记
+        // 3. This instance’s own state.json is not included in the mark
         await otherStore.SaveStateAsync(Primary, new PuloniaTaskState { PendingRequests = [Record(Primary, PuloniaTaskRunStatus.Queued, "本实例")] });
         Assert.Equal(rewritten, overview.GetChangeStamp());
 
-        // 4. 新增历史文件：变化；读取结果记下同一标记
+        // 4. Added new history files: changes; read the results and record the same mark
         var history = Record(KeyA, PuloniaTaskRunStatus.Failed, "原消息");
         await otherStore.ArchiveRunAsync(history);
         var withHistory = overview.GetChangeStamp();
@@ -125,13 +125,13 @@ public sealed class PuloniaRunOverviewTests : IDisposable
         var listed = await overview.ListAsync();
         Assert.Equal(withHistory, listed.ChangeStamp);
         Assert.Equal("原消息", listed.Runs.Single(run => run.RunId == history.RunId).Message);
-        // 同一计划再归档一份：文件数变化
+        // Archive another copy of the same plan: changes in the number of files
         await otherStore.ArchiveRunAsync(Record(KeyA, PuloniaTaskRunStatus.Succeeded, "第二份"));
         var withSecond = overview.GetChangeStamp();
         Assert.NotEqual(withHistory, withSecond);
         Assert.Equal(2, (await overview.ListAsync()).Runs.Count(run => run.IsHistorical));
 
-        // 5. 原地改写历史文件，并恢复目录时间（文件数不变）：标记不变，复用缓存，不重读历史
+        // 5. Rewrite the historical files in place and restore the directory time (the number of files remains unchanged): the mark remains unchanged, the cache is reused, and the history is not reread.
         var historyRoot = Path.Combine(_directory, "history");
         var planDirectory = Path.Combine(historyRoot, PlanId);
         var rootTime = Directory.GetLastWriteTimeUtc(historyRoot);
@@ -143,14 +143,14 @@ public sealed class PuloniaRunOverviewTests : IDisposable
         Assert.Equal(withSecond, overview.GetChangeStamp());
         Assert.Equal("原消息", (await overview.ListAsync()).Runs.Single(run => run.RunId == history.RunId).Message);
 
-        // 6. 目录时间变化后标记变化，重新读取历史
+        // 6. Mark changes after the directory time changes and re-read the history
         Directory.SetLastWriteTimeUtc(planDirectory, planTime.AddMinutes(1));
         Assert.NotEqual(withSecond, overview.GetChangeStamp());
         Assert.Equal("改写后", (await overview.ListAsync()).Runs.Single(run => run.RunId == history.RunId).Message);
     }
 
     /// <summary>
-    /// 读不出的其他实例 state.json 进入失败列表而不抛出，其余实例照常显示；执行记录页据此提示，文件修好后提示清除。
+    /// Other instances of state.json that cannot be read will enter the failure list without being thrown, and other instances will be displayed as usual; the execution record page will prompt accordingly, and the prompt will be cleared after the file is repaired.
     /// </summary>
     [Fact]
     public async Task UnreadableState_IsReportedWithoutThrowing()
@@ -165,7 +165,7 @@ public sealed class PuloniaRunOverviewTests : IDisposable
         var service = new FakeTaskService();
         var overview = new PuloniaRunOverview(service, store, Primary);
 
-        // 1. 坏文件进入失败列表，其他实例的运行照常显示；标题栏的活动运行查询同样不抛出
+        // 1. Bad files enter the failure list, and the running of other instances is displayed as usual; the active running query of the title bar also does not throw
         var result = await overview.ListAsync();
         Assert.Equal(queued.RunId, Assert.Single(result.Runs).RunId);
         var failure = Assert.Single(result.StateFailures);
@@ -174,7 +174,7 @@ public sealed class PuloniaRunOverviewTests : IDisposable
         Assert.Empty(await overview.ListOtherActiveRunsAsync());
         Assert.Equal("{ 损坏", await File.ReadAllTextAsync(badPath));
 
-        // 2. 执行记录页显示说明，文件修好后清除
+        // 2. The execution record page displays instructions and clears them after the file is repaired.
         var vm = new PuloniaTaskHistoryViewModel(service, store, overview);
         await vm.RefreshAsync();
         Assert.Contains("云原神 · b", vm.StatusMessage);
@@ -187,15 +187,15 @@ public sealed class PuloniaRunOverviewTests : IDisposable
     }
 
     /// <summary>
-    /// 停止权限：本实例的活动运行可停止；其他实例自己的活动运行不可停止并提示到该实例界面停止；
-    /// 主实例下发且连接正常的运行可停止，连接断开后不可停止；已结束的运行不可停止。
+    /// Stop permission: The activity running of this instance can be stopped; the running activities of other instances cannot be stopped and prompts to stop on the instance interface;
+    /// The running that is delivered by the master instance and has a normal connection can be stopped, but cannot be stopped after the connection is disconnected; the running that has ended cannot be stopped.
     /// </summary>
     [Fact]
     public async Task StopAccess_OnlyLocalAndConnectedDispatchedRunsCanStop()
     {
         using var store = new PuloniaTaskStore(_directory);
         using var otherStore = new PuloniaTaskStore(_directory);
-        // 1. 本实例运行中；a 自己的运行；主实例下发到 b 的运行；a 已结束并归档的运行
+        // 1. This instance is running; a’s own operation; the main instance’s operation sent to b; a’s completed and archived operation
         var service = new FakeTaskService();
         var local = Record(Primary, PuloniaTaskRunStatus.Running, "本实例运行中");
         service.Runs.Add(new PuloniaTaskRunView(local, isHistorical: false));
@@ -215,25 +215,25 @@ public sealed class PuloniaRunOverviewTests : IDisposable
         Assert.Equal(string.Empty, vm.StatusMessage);
         Assert.Equal(4, vm.Runs.Count);
         Assert.True(vm.ShowInstanceBadges);
-        // 2. 本实例的活动运行：可停止
+        // 2. The activity running of this instance: can be stopped
         var localItem = vm.Runs.Single(item => item.RunId == local.RunId);
         Assert.Equal((PuloniaRunStopAccess.Local, true), (localItem.StopAccess, localItem.CanCancel));
         Assert.Equal("停止这次运行，并等待当前任务退出", localItem.StopToolTip);
-        // 3. 其他实例自己的活动运行：显示停止按钮但不可点击，提示到该实例界面停止
+        // 3. Other instances' own activities are running: the stop button is displayed but cannot be clicked, and prompts to stop on the instance interface.
         var otherItem = vm.Runs.Single(item => item.RunId == other.RunId);
         Assert.True(otherItem.IsActive);
         Assert.Equal((PuloniaRunStopAccess.OtherInstance, false), (otherItem.StopAccess, otherItem.CanCancel));
         Assert.Equal("这次运行在“云原神 · a”执行，请在该实例界面停止", otherItem.StopToolTip);
-        // 4. 主实例下发、连接正常：可停止
+        // 4. The main instance is delivered and the connection is normal: it can be stopped.
         var dispatchedItem = vm.Runs.Single(item => item.RunId == dispatched.RunId);
         Assert.Equal((PuloniaRunStopAccess.Dispatched, true), (dispatchedItem.StopAccess, dispatchedItem.CanCancel));
         Assert.Equal("运行中", dispatchedItem.StatusText);
-        // 5. 已结束的运行：不可停止
+        // 5. Ended operation: cannot be stopped
         var finishedItem = vm.Runs.Single(item => item.RunId == finished.RunId);
         Assert.True(finishedItem.IsHistorical);
         Assert.False(finishedItem.IsActive);
         Assert.False(finishedItem.CanCancel);
-        // 6. 选中项决定停止命令能否执行
+        // 6. The selected item determines whether the stop command can be executed.
         vm.SelectedRun = otherItem;
         Assert.False(vm.CanCancelRun);
         Assert.False(vm.CancelRunCommand.CanExecute(null));
@@ -241,25 +241,25 @@ public sealed class PuloniaRunOverviewTests : IDisposable
         Assert.True(vm.CanCancelRun);
         Assert.True(vm.CancelRunCommand.CanExecute(null));
 
-        // 7. 与 b 的连接断开：下发的运行不可停止并说明原因
+        // 7. The connection with b is disconnected: the delivered operation cannot be stopped and the reason shall be explained.
         transport.Disconnect(ChildB);
         await vm.RefreshAsync();
         dispatchedItem = vm.Runs.Single(item => item.RunId == dispatched.RunId);
         Assert.Equal((PuloniaRunStopAccess.Disconnected, false), (dispatchedItem.StopAccess, dispatchedItem.CanCancel));
         Assert.Contains("连接已断开", dispatchedItem.StopToolTip);
-        // 断开期间最后收到的状态可能已过时，显示“连接断开，状态未知”并按需关注着色
+        // The last status received during a disconnect may be out of date, showing "Disconnected, status unknown" and follow-on coloring
         Assert.Equal(("连接断开，状态未知", "attention"), (dispatchedItem.StatusText, dispatchedItem.StatusKind));
         Assert.True(vm.Runs.Single(item => item.RunId == local.RunId).CanCancel);
     }
 
     /// <summary>
-    /// 续跑：其他实例在本实例服务启动后才归档的运行不在本实例的常驻历史索引中，仍可通过运行 ID 在共享历史中找到并在本实例续跑；
-    /// 已成功的节点跳过，续跑的执行实例记为本实例。
+    /// Continue running: Runs archived by other instances after the service of this instance is started are not in the resident history index of this instance. They can still be found in the shared history through the run ID and continue running in this instance;
+    /// The successful node is skipped, and the continued execution instance is recorded as this instance.
     /// </summary>
     [Fact]
     public async Task Resume_RunArchivedByOtherInstanceAfterStartup()
     {
-        // 每个实例在自己的进程中有自己的存储对象，这里各建一个指向同一目录
+        // Each instance has its own storage object in its own process. Here, create one pointing to the same directory.
         using var primaryStore = new PuloniaTaskStore(_directory);
         using var childStore = new PuloniaTaskStore(_directory);
         var plan = await primaryStore.SavePlanAsync(new PuloniaTaskPlan
@@ -267,7 +267,7 @@ public sealed class PuloniaRunOverviewTests : IDisposable
             Name = "跨实例续跑",
             RootTask = new PuloniaTask { Name = "根", Children = [Operation("第一步", "test.first"), Operation("第二步", "test.second")] }
         });
-        // 本实例：记录两个节点各执行了几次；子实例：第一步成功、第二步失败
+        // This example: records how many times each of the two nodes has been executed; sub-example: the first step is successful and the second step fails.
         var primaryFirst = 0;
         var primarySecond = 0;
         var primaryRegistry = new PuloniaCSharpTaskRegistry();
@@ -285,11 +285,11 @@ public sealed class PuloniaRunOverviewTests : IDisposable
         childRegistry.Register("test.first", (_, _, _) => Task.FromResult(PuloniaTaskOutcome.Success("子实例第一步")));
         childRegistry.Register("test.second", (_, _, _) => Task.FromResult(PuloniaTaskOutcome.Failure("子实例第二步失败")));
 
-        // 1. 本实例服务先启动并加载常驻历史索引（此时没有历史）
+        // 1. This instance service starts first and loads the resident history index (there is no history at this time)
         await using var primary = CreateService(primaryStore, primaryRegistry, Primary);
         Assert.Empty(await primary.ListRunsAsync());
 
-        // 2. 子实例在本实例启动后运行并归档到共享历史
+        // 2. The child instance runs and is archived to the shared history after this instance is started.
         PuloniaTaskRunView failed;
         await using (var child = CreateService(childStore, childRegistry, KeyA))
             failed = await child.WaitForCompletionAsync(await child.EnqueueAsync(new PuloniaTaskRequest { PlanId = plan.Id }))
@@ -298,26 +298,26 @@ public sealed class PuloniaRunOverviewTests : IDisposable
         Assert.True(primaryStore.HistoryExists(plan.Id, failed.RunId));
         Assert.DoesNotContain(await primary.ListRunsAsync(), run => run.RunId == failed.RunId);
 
-        // 3. 本实例续跑：只执行未成功的第二步，执行实例为本实例
+        // 3. Continue running this instance: only execute the unsuccessful second step, and the execution instance is this instance
         var resumed = await primary.WaitForCompletionAsync(await primary.ResumeAsync(failed.RunId)).WaitAsync(TimeSpan.FromSeconds(20));
         Assert.Equal(PuloniaTaskRunStatus.Succeeded, resumed.Status);
         Assert.Equal((Primary, failed.RunId), (resumed.Instance, resumed.ResumedFromRunId));
         Assert.Equal((0, 1), (Volatile.Read(ref primaryFirst), Volatile.Read(ref primarySecond)));
     }
 
-    /// <summary>只清理本测试的独占临时目录。</summary>
+    /// <summary>Only clean up the exclusive temporary directory for this test. </summary>
     public void Dispose()
     {
         if (Directory.Exists(_directory)) Directory.Delete(_directory, recursive: true);
     }
 
     /// <summary>
-    /// 建立序列化必要字段齐全的运行记录；未结束的状态没有结束时间，排队的没有开始时间。
+    /// Create a running record with all necessary fields for serialization; the unfinished status has no end time, and the queued status has no start time.
     /// </summary>
-    /// <param name="instance">执行实例键</param>
-    /// <param name="status">运行状态</param>
-    /// <param name="message">状态消息，用于区分同一运行的不同版本</param>
-    /// <param name="runId">运行 ID；为空时新建</param>
+    /// <param name="instance">Execute instance key </param>
+    /// <param name="status">Running status</param>
+    /// <param name="message">Status message to distinguish different versions of the same run</param>
+    /// <param name="runId">Run ID; if empty, create </param>
     private static PuloniaTaskRunRecord Record(string instance, PuloniaTaskRunStatus status, string message, string? runId = null)
     {
         var now = DateTimeOffset.UtcNow;
@@ -336,27 +336,27 @@ public sealed class PuloniaRunOverviewTests : IDisposable
         };
     }
 
-    /// <summary>建立一个 C# 操作节点。</summary>
-    /// <param name="name">节点名称</param>
-    /// <param name="operation">C# 操作名</param>
+    /// <summary>Create a C# operation node. </summary>
+    /// <param name="name">Node name</param>
+    /// <param name="operation">C# operation name</param>
     private static PuloniaTask Operation(string name, string operation)
         => new() { Name = name, TaskType = "csharp", Parameters = new JObject { ["operation"] = operation } };
 
-    /// <summary>建立指定实例键的纯 C# 服务，模拟该实例进程中的协调器。</summary>
-    /// <param name="store">该实例的存储对象</param>
-    /// <param name="registry">C# 操作注册表</param>
-    /// <param name="instanceKey">实例键</param>
+    /// <summary>Create a pure C# service with a specified instance key, simulating the coordinator in the instance process. </summary>
+    /// <param name="store">The storage object of this instance</param>
+    /// <param name="registry">C# Operation Registry</param>
+    /// <param name="instanceKey">Instance Key</param>
     private static PuloniaTaskService CreateService(PuloniaTaskStore store, PuloniaCSharpTaskRegistry registry, string instanceKey)
         => new(store, new PuloniaTaskBuilder(store), [new PuloniaCSharpTaskExecutor(registry)], new PuloniaGameTaskCoordinator(null!),
             new TaskStopService(NullLogger<TaskStopService>.Instance),
             accountService: new PuloniaAccountService(store, new PuloniaInstanceKeyProvider(instanceKey)));
 
     /// <summary>
-    /// 本实例任务服务的替身：只提供给定的本实例运行，供跨实例运行视图与执行记录页读取；其余操作在本测试中不应调用。
+    /// The stand-in for the task service of this instance: only provides the given instance to run for cross-instance running view and execution record page to read; other operations should not be called in this test.
     /// </summary>
     private sealed class FakeTaskService : IPuloniaTaskService
     {
-        /// <summary>本实例内存中的运行，由测试直接填入。</summary>
+        /// <summary>The running in the memory of this instance is filled in directly by the test. </summary>
         public List<PuloniaTaskRunView> Runs { get; } = [];
 
         /// <inheritdoc />
@@ -409,14 +409,14 @@ public sealed class PuloniaRunOverviewTests : IDisposable
         /// <inheritdoc />
         public IReadOnlyList<PuloniaTaskTriggerStatus> GetTriggerStatuses() => throw Unexpected();
 
-        /// <summary>本测试不应调用的操作。</summary>
-        /// <param name="member">被调用的成员名</param>
+        /// <summary>Operations that should not be called by this test. </summary>
+        /// <param name="member">The called member name</param>
         private static NotSupportedException Unexpected([CallerMemberName] string member = "")
             => new($"跨实例运行视图测试不应调用 {member}。");
     }
 
     /// <summary>
-    /// 可模拟子实例断开的替身通道：本测试只用它的断开通知，不下发、不停止、不上报。
+    /// A stand-in channel that can simulate the disconnection of sub-instances: This test only uses its disconnection notification, without issuing, stopping, or reporting.
     /// </summary>
     private sealed class DisconnectableRunTransport : IPuloniaRunTransport
     {
@@ -426,8 +426,8 @@ public sealed class PuloniaRunOverviewTests : IDisposable
         /// <inheritdoc />
         public event Action? RootConnected { add { } remove { } }
 
-        /// <summary>模拟子实例断开连接。</summary>
-        /// <param name="endpoint">断开的子实例端点</param>
+        /// <summary>Simulate child instance disconnection. </summary>
+        /// <param name="endpoint">Disconnected child instance endpoint </param>
         public void Disconnect(InstanceEndpoint endpoint) => ChildInstanceDisconnected?.Invoke(endpoint);
 
         /// <inheritdoc />

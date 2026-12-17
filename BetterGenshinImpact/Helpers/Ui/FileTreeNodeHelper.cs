@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using BetterGenshinImpact.Model;
@@ -59,40 +59,40 @@ public class FileTreeNodeHelper
     }
     
         /// <summary>
-    /// 根据路径过滤树形结构，排除指定路径的节点
+    /// Filter the tree structure based on the path, excluding nodes with the specified path
     /// </summary>
-    /// <typeparam name="T">节点数据类型</typeparam>
-    /// <param name="nodes">树形结构的根节点集合</param>
-    /// <param name="folderNames">要排除的路径集合</param>
-    /// <returns>过滤后的树形结构</returns>
+    /// <typeparam name="T">Node data type</typeparam>
+    /// <param name="nodes">The root node set of the tree structure</param>
+    /// <param name="folderNames">The set of paths to exclude</param>
+    /// <returns>Filtered tree structure</returns>
     public static ObservableCollection<FileTreeNode<T>> FilterTree<T>(
         ObservableCollection<FileTreeNode<T>> nodes,
         List<string> folderNames)
     {
-        // 递归过滤节点
+        // Recursively filter nodes
         ObservableCollection<FileTreeNode<T>> FilterNodes(ObservableCollection<FileTreeNode<T>> inputNodes, List<string> paths)
         {
             var filteredNodes = new ObservableCollection<FileTreeNode<T>>();
 
             foreach (var node in inputNodes)
             {
-                // 获取当前层需要排除的路径
+                // Get the paths that need to be excluded in the current layer
                 var matchedPaths = paths
                     .Where(path => IsPathMatch(node.FileName ??"", path))
                     .Select(path => GetRemainingPath(node.FileName ?? "" , path))
                     .Where(remainingPath => remainingPath != null)
                     .ToList();
 
-                // 如果当前路径完全匹配，跳过当前节点
+                // If the current path matches exactly, skip the current node
                 if (matchedPaths.Any(path => path == ""))
                 {
                     continue;
                 }
 
-                // 递归对子节点过滤 
+                // Recursively filter child nodes 
                 node.Children = FilterNodes(node.Children, matchedPaths);
 
-                // 添加过滤后的节点
+                // Add filtered nodes
                 filteredNodes.Add(node);
             }
 
@@ -103,24 +103,24 @@ public class FileTreeNodeHelper
     }
 
     /// <summary>
-    /// 判断文件路径是否匹配多级路径的前缀
+    /// Determine whether the file path matches the prefix of a multi-level path
     /// </summary>
-    /// <param name="fileName">当前节点路径</param>
-    /// <param name="path">目标路径</param>
-    /// <returns>是否匹配</returns>
+    /// <param name="fileName">Current node path</param>
+    /// <param name="path">Target path</param>
+    /// Does <returns> match </returns>
     private static bool IsPathMatch(string fileName, string path)
     {
-        // 匹配路径是否以指定前缀开始，路径分隔符对齐
+        // Matches whether the path starts with the specified prefix and is aligned with the path separator
         return path.StartsWith(fileName, StringComparison.OrdinalIgnoreCase) 
                && (path.Length == fileName.Length || path[fileName.Length] == '\\');
     }
 
     /// <summary>
-    /// 获取路径中去掉当前节点后的剩余路径
+    /// Get the remaining path after removing the current node from the path
     /// </summary>
-    /// <param name="fileName">当前节点路径</param>
-    /// <param name="path">完整路径</param>
-    /// <returns>剩余路径，如果不匹配返回 null</returns>
+    /// <param name="fileName">Current node path</param>
+    /// <param name="path">Full path</param>
+    /// <returns>Remaining path, if no match returns null</returns>
     private static string? GetRemainingPath(string fileName, string path)
     {
         if (IsPathMatch(fileName, path))
@@ -131,23 +131,23 @@ public class FileTreeNodeHelper
     }
     public static ObservableCollection<FileTreeNode<T>> FilterEmptyNodes<T>(ObservableCollection<FileTreeNode<T>> nodes)
     {
-        // 递归过滤节点
+        // Recursively filter nodes
         ObservableCollection<FileTreeNode<T>> Filter(ObservableCollection<FileTreeNode<T>> inputNodes)
         {
             var filteredNodes = new ObservableCollection<FileTreeNode<T>>();
 
             foreach (var node in inputNodes)
             {
-                // 递归处理子节点
+                // Process child nodes recursively
                 node.Children = Filter(node.Children);
 
-                // 如果是目录并且没有子节点，跳过当前节点
+                // If it is a directory and has no child nodes, skip the current node.
                 if (node.IsDirectory && !node.Children.Any())
                 {
                     continue;
                 }
 
-                // 其他情况保留节点
+                // Otherwise keep the node
                 filteredNodes.Add(node);
             }
 

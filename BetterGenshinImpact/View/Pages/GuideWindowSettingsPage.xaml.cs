@@ -4,17 +4,17 @@ using System.Windows.Controls;
 namespace BetterGenshinImpact.View.Pages;
 
 /// <summary>
-/// 悬浮小窗设置页：常用开关、外观、联动、收藏与历史、快捷键。
+/// Floating window settings page: common switches, appearance, linkage, collection and history, shortcut keys.
 /// </summary>
 public partial class GuideWindowSettingsPage : Page
 {
     /// <summary>
-    /// 页面 ViewModel。
+    /// Page ViewModel.
     /// </summary>
     private GuideWindowSettingsPageViewModel ViewModel { get; }
 
     /// <summary>
-    /// 通过构造函数注入 ViewModel，并设置为 DataContext。
+    /// Inject the ViewModel through the constructor and set it as DataContext.
     /// </summary>
     public GuideWindowSettingsPage(GuideWindowSettingsPageViewModel viewModel)
     {

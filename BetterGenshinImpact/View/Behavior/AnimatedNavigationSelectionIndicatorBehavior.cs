@@ -17,7 +17,7 @@ using Border = System.Windows.Controls.Border;
 namespace BetterGenshinImpact.View.Behavior;
 
 /// <summary>
-/// 为 NavigationView 的选中指示条添加类似 WinUI 的跨菜单项滑动动画。
+/// Add a WinUI-like cross-menu item sliding animation to the NavigationView's selection indicator bar.
 /// </summary>
 public sealed class AnimatedNavigationSelectionIndicatorBehavior : Behavior<NavigationView>
 {
@@ -177,7 +177,7 @@ public sealed class AnimatedNavigationSelectionIndicatorBehavior : Behavior<Navi
         if (e.OriginalSource is DependencyObject source
             && FindVisualAncestor<NavigationViewItem>(source) is not null)
         {
-            // 在 WPF-UI 更新 IsActive 前隐藏原生指示条，避免它与动画指示条重叠一帧。
+            // Hide the native indicator bar before WPF-UI updates IsActive to prevent it from overlapping the animated indicator bar by one frame.
             HideNativeIndicators(AssociatedObject);
         }
     }
@@ -426,8 +426,8 @@ public sealed class AnimatedNavigationSelectionIndicatorBehavior : Behavior<Navi
                 "NavigationViewSelectionIndicatorForeground");
             _visuals = new VisualCollection(this) { _indicator };
 
-            // WPF 在这些属性变更时可能立即查询 VisualChildrenCount，
-            // 因此必须等可视子项集合初始化完成后再设置。
+            // WPF may query the VisualChildrenCount immediately when these properties change,
+            // Therefore, you must wait until the visual child collection is initialized before setting it.
             IsHitTestVisible = false;
             ClipToBounds = true;
         }
@@ -521,7 +521,7 @@ public sealed class AnimatedNavigationSelectionIndicatorBehavior : Behavior<Navi
             var top = Math.Min(currentY, targetY);
             var bottom = Math.Max(currentY + currentHeight, targetY + targetHeight);
             var stretchedHeight = bottom - top;
-            // 首段从零速度平滑启动，避免按下后的第一帧出现高度突变。
+            // The first segment starts smoothly from zero speed to avoid high sudden changes in the first frame after pressing.
             var easingSpline = new KeySpline(0.25, 0.0, 0.35, 1.0);
 
             _scale.SetCurrentValue(ScaleTransform.ScaleYProperty, 1d);
@@ -553,8 +553,8 @@ public sealed class AnimatedNavigationSelectionIndicatorBehavior : Behavior<Navi
             double targetHeight,
             TimeSpan duration)
         {
-            // 跨层级时横坐标不同，不再把首尾两项连接成一根长线。
-            // 先保持旧指示条中心不变地恢复为短条，再以轻微过冲落到新层级。
+            // When crossing levels, the abscissas are different, and the first and last two items are no longer connected into a long line.
+            // First, keep the center of the old indicator bar unchanged and return to the short bar, and then drop to the new level with a slight overshoot.
             var normalizedStartY = currentY + (currentHeight - targetHeight) / 2;
             _translation.SetCurrentValue(TranslateTransform.YProperty, normalizedStartY);
             _indicator.SetCurrentValue(FrameworkElement.HeightProperty, targetHeight);

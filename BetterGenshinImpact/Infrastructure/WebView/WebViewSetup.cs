@@ -9,18 +9,18 @@ using Microsoft.Web.WebView2.Wpf;
 namespace BetterGenshinImpact.Infrastructure.WebView;
 
 /// <summary>
-/// WPF WebView2 控件的统一初始化：使用 Profile 所属的普通环境，并套用通用设置和事件处理（见设计文档 8.3 节）。
-/// 各使用方的特有逻辑（虚拟主机映射、HostObject、资源拦截、消息桥）在初始化完成后自行添加
+/// Unified initialization of WPF WebView2 controls: Use the normal environment to which Profile belongs, and apply common settings and event handling (see section 8.3 of the design document).
+/// The unique logic of each user (virtual host mapping, HostObject, resource interception, message bridge) is added after the initialization is completed.
 /// </summary>
 public static class WebViewSetup
 {
     /// <summary>
-    /// 用 Profile 所属的普通环境初始化控件。必须在界面线程调用，且控件尚未初始化（未设置 Source）
+    /// Initialize the control with the normal environment to which the Profile belongs. Must be called in the interface thread, and the control has not been initialized (Source is not set)
     /// </summary>
-    /// <param name="webView">WPF 网页控件：<see cref="WebView2"/> 或 <see cref="WebView2CompositionControl"/></param>
-    /// <param name="provider">环境入口</param>
-    /// <param name="profile">使用的 Profile</param>
-    /// <param name="options">选项，为空时使用默认值</param>
+    /// <param name="webView">WPF Web Control: <see cref="WebView2"/> or <see cref="WebView2CompositionControl"/></param>
+    /// <param name="provider">Environment Entrance</param>
+    /// Profile</param> used by <param name="profile">
+    /// <param name="options"> option, if empty, use the default value </param>
     public static async Task InitializeAsync(this IWebView2 webView, IWebViewEnvironmentProvider provider,
         WebViewProfile profile, WebViewOptions? options = null)
     {
@@ -46,7 +46,7 @@ public static class WebViewSetup
     }
 
     /// <summary>
-    /// 新窗口只处理 http、https 地址：按选项交给系统浏览器或在当前网页中打开，其他一律拒绝，不在程序内弹出浏览器窗口
+    /// The new window only handles http and https addresses: press the option to hand it over to the system browser or open it in the current web page. Others will be rejected and the browser window will not pop up in the program.
     /// </summary>
     private static void OnNewWindowRequested(CoreWebView2 core, CoreWebView2NewWindowRequestedEventArgs e, WebViewOptions options)
     {
@@ -66,7 +66,7 @@ public static class WebViewSetup
             }
             catch (Exception)
             {
-                // 页面已关闭等情况下忽略
+                // Ignore if the page is closed, etc.
             }
 
             return;
@@ -78,12 +78,12 @@ public static class WebViewSetup
         }
         catch (Exception)
         {
-            // 系统没有默认浏览器等情况下忽略，页面保持不变
+            // If the system does not have a default browser, it will be ignored, and the page will remain unchanged.
         }
     }
 
     /// <summary>
-    /// 没有下载目录时取消下载；有目录时保存到该目录，文件名沿用网页给出的名称
+    /// Cancel the download if there is no download directory; save to the directory if there is one, and the file name will follow the name given on the web page.
     /// </summary>
     private static void OnDownloadStarting(CoreWebView2DownloadStartingEventArgs e, WebViewOptions options)
     {
@@ -98,7 +98,7 @@ public static class WebViewSetup
     }
 
     /// <summary>
-    /// 网页进程异常退出：记录日志；渲染进程第一次退出时自动重新加载，再次退出或浏览器进程退出时交给界面提示
+    /// Abnormal exit of the web page process: record the log; automatically reload the rendering process when it exits for the first time, and give the interface prompt when it exits again or when the browser process exits.
     /// </summary>
     private static void AttachProcessFailedHandler(CoreWebView2 core, IWebViewEnvironmentProvider provider,
         string source, WebViewOptions options)
@@ -125,7 +125,7 @@ public static class WebViewSetup
                 case CoreWebView2ProcessFailedKind.BrowserProcessExited:
                     options.ProcessCrashed?.Invoke(e.ProcessFailedKind);
                     break;
-                // 页面无响应、子框架或工具进程退出时页面通常还能继续使用，只记录日志
+                // When the page becomes unresponsive or the subframe or tool process exits, the page can usually continue to be used and only logs are recorded.
             }
         };
     }

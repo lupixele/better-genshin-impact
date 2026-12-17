@@ -6,8 +6,8 @@ using BetterGenshinImpact.Core.Mask;
 namespace BetterGenshinImpact.View.Mask;
 
 /// <summary>
-/// 数值徽标预览：在遮罩编辑模式下以示例数值展示徽标外观，与运行时绘制层使用同一套绘制实现。
-/// 徽标范围为相对本元素左上角的本层单位
+/// Numerical logo preview: Demonstrates the appearance of the logo as a sample numerical value in mask editing mode, using the same drawing implementation as the runtime drawing layer.
+/// The scope of the logo is the current unit relative to the upper left corner of this element.
 /// </summary>
 public sealed class MaskWindowBadgePreview : FrameworkElement
 {
@@ -24,7 +24,7 @@ public sealed class MaskWindowBadgePreview : FrameworkElement
     }
 
     /// <summary>
-    /// 要预览的徽标
+    /// Logo to preview
     /// </summary>
     public IReadOnlyList<MaskWindowDrawingBadge>? Badges
     {
@@ -40,7 +40,7 @@ public sealed class MaskWindowBadgePreview : FrameworkElement
             return;
         }
 
-        // 与绘制层一致：细线按 DIP 换算到本层单位
+        // Consistent with the drawing layer: thin lines are converted to units of this layer according to DIP
         var metrics = MaskWindowLayerMetrics.From(this);
         var pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         foreach (var badge in badges)

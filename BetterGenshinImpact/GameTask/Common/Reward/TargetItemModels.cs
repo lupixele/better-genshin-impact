@@ -6,7 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace BetterGenshinImpact.GameTask.Common.Reward;
 
 /// <summary>
-/// 秘境奖励停止目标。
+/// Rift reward stop target.
 /// </summary>
 public partial class TargetItem : ObservableObject
 {
@@ -21,13 +21,13 @@ public partial class TargetItem : ObservableObject
     }
 
     /// <summary>
-    /// 目标物品名。
+    /// Target item name.
     /// </summary>
     [ObservableProperty]
     private string _itemName = string.Empty;
 
     /// <summary>
-    /// 目标数量。
+    /// Target quantity.
     /// </summary>
     [ObservableProperty]
     private int _targetCount = 1;
@@ -41,7 +41,7 @@ public partial class TargetItem : ObservableObject
     }
 
     /// <summary>
-    /// 深拷贝目标列表，避免配置与任务参数共享可变对象。
+    /// Deep copy the target list to avoid configuration and task parameters sharing mutable objects.
     /// </summary>
     public static List<TargetItem> CloneAll(IEnumerable<TargetItem>? source)
     {
@@ -54,49 +54,49 @@ public partial class TargetItem : ObservableObject
 }
 
 /// <summary>
-/// 纯计算器使用的目标定义。
+/// Target definition used by pure calculator.
 /// </summary>
 public sealed record TargetItemSpec(string ItemName, int TargetCount);
 
 /// <summary>
-/// 单个目标的进度。
+/// Progress towards a single goal.
 /// </summary>
 public sealed record TargetItemProgress(string ItemName, int TargetCount, int CountedCount, bool IsSatisfied);
 
 /// <summary>
-/// 一组目标的进度。
+/// Progress against a set of goals.
 /// </summary>
 public sealed record TargetProgress(IReadOnlyList<TargetItemProgress> Targets)
 {
     /// <summary>
-    /// 所有目标是否都已满足；空目标不算满足。
+    /// Whether all goals have been met; empty goals do not count as met.
     /// </summary>
     public bool AllSatisfied => Targets.Count > 0 && Targets.All(x => x.IsSatisfied);
 }
 
 /// <summary>
-/// 合成配方边。
+/// Crafting recipe edge.
 /// </summary>
 public sealed record RewardCraftRecipe(string InputName, string OutputName, int InputCount, int OutputCount);
 
 /// <summary>
-/// 秘境类型。
+/// Secret type.
 /// </summary>
 public enum RewardDomainType
 {
     /// <summary>
-    /// 天赋材料秘境。
+    /// Secret realm of talent materials.
     /// </summary>
     TalentMaterial,
 
     /// <summary>
-    /// 武器材料秘境。
+    /// Secret realm of weapon materials.
     /// </summary>
     WeaponMaterial
 }
 
 /// <summary>
-/// 秘境掉落档案。
+/// Secret realm drop files.
 /// </summary>
 public sealed record DomainRewardProfile(
     string Name,
@@ -104,32 +104,32 @@ public sealed record DomainRewardProfile(
     IReadOnlyList<TargetItemOption> Drops);
 
 /// <summary>
-/// 首领档案。
+/// Chief file.
 /// </summary>
 public sealed record BossProfile(string Name, string BossMaterial, IReadOnlyList<BossGemFamily> GemFamilies);
 
 /// <summary>
-/// 首领宝石系列。
+/// Boss Gem Series.
 /// </summary>
 public sealed record BossGemFamily(string Name, IReadOnlyList<BossGemRarityItem> Items);
 
 /// <summary>
-/// 宝石系列中的单档物品。
+/// A single-tier item in the Gem Collection.
 /// </summary>
 public sealed record BossGemRarityItem(int Rarity, string ItemName);
 
 /// <summary>
-/// 秘境物品下拉选项。
+/// Secret realm item drop-down option.
 /// </summary>
 public sealed record TargetItemOption(string Name, string DisplayName);
 
 /// <summary>
-/// 经验书选项。
+/// Experience book option.
 /// </summary>
 public sealed record ExpItemOption(string Name, int ExpValue);
 
 /// <summary>
-/// 奖励停止配置错误。
+/// Rewards stop configuration error.
 /// </summary>
 public sealed class TargetItemConfigurationException : Exception
 {

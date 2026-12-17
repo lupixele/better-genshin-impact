@@ -12,25 +12,25 @@ namespace BetterGenshinImpact.GameTask.AutoLeyLineOutcrop;
 
 public class AutoLeyLineOutcropParam:BaseTaskParam
 {
-    /// <summary>参数独立持有的树脂设置，默认值来自任务能力。</summary>
+    /// <summary>Parameters hold independently of resin settings, with default values ​​derived from mission capabilities. </summary>
     private ResinUsage _resinUsage = ResinCapabilities.LeyLineOutcrop.Defaults;
 
-    /// <summary>JS 已赋值的耗尽开关；null 表示尚未赋值或已归一化。</summary>
+    /// <summary>JS Assigned exhaustion switch; null means it has not been assigned or has been normalized. </summary>
     private bool? _legacyExhaustion;
 
-    /// <summary>JS 已赋值的取小值开关；null 表示尚未赋值或已归一化。</summary>
+    /// <summary>JS The assigned minimum value switch; null means it has not been assigned or has been normalized. </summary>
     private bool? _legacyMin;
 
-    /// <summary>JS 已赋值的领奖次数；null 表示尚未赋值或已归一化。</summary>
+    /// <summary>JS Number of assigned prizes; null means it has not been assigned or has been normalized. </summary>
     private int? _legacyCount;
 
-    /// <summary>JS 已赋值的须臾开关；null 表示尚未赋值或已归一化。</summary>
+    /// <summary>JS assigned instant switch; null means it has not been assigned or has been normalized. </summary>
     private bool? _legacyTransient;
 
-    /// <summary>JS 已赋值的脆弱开关；null 表示尚未赋值或已归一化。</summary>
+    /// <summary>JS assigned fragile switch; null means it has not been assigned or has been normalized. </summary>
     private bool? _legacyFragile;
 
-    /// <summary>统一树脂设置；JSON null 回退为任务默认值，整体替换会清除待归一化的旧字段。</summary>
+    /// <summary>Unify resin settings; JSON null will fall back to the task default value, and the overall replacement will clear the old fields to be normalized. </summary>
     [AllowNull]
     public ResinUsage ResinUsage
     {
@@ -48,60 +48,60 @@ public class AutoLeyLineOutcropParam:BaseTaskParam
 
 
     /// <summary>
-    /// 配置根。参数类由脚本和界面直接 new，没有创建方可以传入配置，暂时读配置根（见 task-context-removal.md 第 5 节）
+    /// Configure root. Parameter classes are directly new by scripts and interfaces. No creator can pass in the configuration and temporarily read the configuration root (see section 5 of task-context-removal.md)
     /// </summary>
     private static AllConfig Config => ConfigService.Config!;
 
-    // 刷取次数
-    /// <summary>JS 兼容属性，已赋值时读取暂存值，否则投影统一设置，调用 ResolveResinUsage 后归一化。</summary>
+    // Farm Count
+    /// <summary>JS compatible attribute, read the temporary value when assigned, otherwise the projection is set uniformly, and normalized after calling ResolveResinUsage. </summary>
     [JsonIgnore]
     public int Count
     {
         get => _legacyCount ?? (ResinUsage.Mode == ResinUsageMode.PerType ? ResinKinds.InOrder.Sum(kind => ResinUsage.Counts[kind]) : ResinUsage.RunCount);
         set => _legacyCount = value;
     }
-    // 地区
+    // area
     public string Country { get; set; }
-    //地脉花类型
+    //Ley Line Blossom Type
     public string LeyLineOutcropType { get; set; }
-    // 开启取小值模式
-    /// <summary>JS 兼容属性，已赋值时读取暂存值，否则投影统一设置，调用 ResolveResinUsage 后归一化。</summary>
+    // Turn on the minimum value mode
+    /// <summary>JS compatible attribute, read the temporary value when assigned, otherwise the projection is set uniformly, and normalized after calling ResolveResinUsage. </summary>
     [JsonIgnore]
     public bool OpenModeCountMin
     {
         get => _legacyMin ?? (ResinUsageLegacyMapper.ToLeyLineOpenModeCountMin(ResinUsage));
         set => _legacyMin = value;
     }
-    // 是否开启树脂耗尽模式
-    /// <summary>JS 兼容属性，已赋值时读取暂存值，否则投影统一设置，调用 ResolveResinUsage 后归一化。</summary>
+    // Whether to enable resin depletion mode
+    /// <summary>JS compatible attribute, read the temporary value when assigned, otherwise the projection is set uniformly, and normalized after calling ResolveResinUsage. </summary>
     [JsonIgnore]
     public bool IsResinExhaustionMode
     {
         get => _legacyExhaustion ?? (ResinUsageLegacyMapper.ToLeyLineIsResinExhaustionMode(ResinUsage));
         set => _legacyExhaustion = value;
     }
-    //好感队名称
+    //Friendship EXP Party Name
     public string FriendshipTeam { get; set; }
-    //战斗的队伍名称
+    //Battle team name
     public string Team { get; set; }
-    //战斗超时时间
+    //Combat timeout
     public int Timeout { get; set; }
-    //地脉花独立战斗配置
+    //Leyline Flower independent combat configuration
     public AutoLeyLineOutcropFightConfig FightConfig { get; set; } = new();
-    //是否前往合成台合成浓缩树脂
-    /// <summary>JS 兼容的无效属性，保留读写但不影响执行。</summary>
+    //Whether to go to the synthesis station to synthesize concentrated resin
+    /// <summary>JS compatible invalid attribute, retains read and write but does not affect execution. </summary>
     [JsonIgnore]
     public bool IsGoToSynthesizer { get; set; }
-    //是否使用脆弱树脂
-    /// <summary>JS 兼容属性，已赋值时读取暂存值，否则投影统一设置，调用 ResolveResinUsage 后归一化。</summary>
+    //Whether to use fragile resin
+    /// <summary>JS compatible attribute, read the temporary value when assigned, otherwise the projection is set uniformly, and normalized after calling ResolveResinUsage. </summary>
     [JsonIgnore]
     public bool UseFragileResin
     {
         get => _legacyFragile ?? (ResinUsage.Allowed.Fragile);
         set => _legacyFragile = value;
     }
-    //是否使用须臾树脂
-    /// <summary>JS 兼容属性，已赋值时读取暂存值，否则投影统一设置，调用 ResolveResinUsage 后归一化。</summary>
+    //Whether to use instant resin
+    /// <summary>JS compatible attribute, read the temporary value when assigned, otherwise the projection is set uniformly, and normalized after calling ResolveResinUsage. </summary>
     [JsonIgnore]
     public bool UseTransientResin
     {
@@ -109,26 +109,26 @@ public class AutoLeyLineOutcropParam:BaseTaskParam
         set => _legacyTransient = value;
     }
     /// <summary>
-    /// 是否在领取奖励后扫描掉落物光柱。
+    /// Whether to scan the drop beam after receiving the reward.
     /// </summary>
     public bool ScanDropsAfterRewardEnabled { get; set; }
 
     /// <summary>
-    /// 领取奖励后扫描掉落物光柱的最长时长，单位为秒。
+    /// The maximum time for scanning the light beam of dropped objects after receiving the reward, in seconds.
     /// </summary>
     public int ScanDropsAfterRewardSeconds { get; set; }
 
     /// <summary>
-    /// 是否为一条龙模式：为 true 时开始前不先传送到七天神像。默认 false（原任务构造参数 oneDragonMode）。
+    /// Whether it is a dragon mode: when true, do not teleport to the Seven Heavens Statue before starting. Default is false (original task construction parameter oneDragonMode).
     /// </summary>
     public bool OneDragonMode { get; set; }
 
     /// <summary>
-    /// 材料目标列表：按物品名与数量提前停止。
+    /// Material target list: Stop early by item name and quantity.
     /// </summary>
     public List<TargetItem> TargetItems { get; set; } = [];
     
-    /// <summary>归一化 JS 已赋值的组合字段；未赋值的模式、补充开关及新模型专属字段保持原值。</summary>
+    /// <summary>Normalize JS assigned combined fields; unassigned modes, supplementary switches and new model-specific fields retain their original values. </summary>
     public void ResolveResinUsage()
     {
         if (_legacyExhaustion is null && _legacyMin is null && _legacyCount is null
@@ -136,10 +136,10 @@ public class AutoLeyLineOutcropParam:BaseTaskParam
         var mapped = ResinUsageLegacyMapper.FromLeyLine(IsResinExhaustionMode, OpenModeCountMin, Count,
             UseTransientResin, UseFragileResin);
         var next = ResinUsage.Clone();
-        // 仅旧模式开关参与方式换算；单独设置补充开关不会抹掉新模型的 PerType 方式。
+        // Only the old mode switch participates in mode conversion; setting the supplementary switch alone does not erase the PerType mode of the new model.
         if (_legacyExhaustion is not null || _legacyMin is not null)
         {
-            // 旧一条龙总会写两个 false；未显式指定 Count 时不能覆盖新界面的分别指定目标。
+            // The old one-stop always writes two false; when Count is not explicitly specified, the separately specified targets of the new interface cannot be overridden.
             if (!(mapped.Mode == ResinUsageMode.RunCount && _legacyCount is null
                 && ResinUsage.Mode == ResinUsageMode.PerType)) next.Mode = mapped.Mode;
         }
@@ -174,7 +174,7 @@ public class AutoLeyLineOutcropParam:BaseTaskParam
         SetDefault();
     }
 
-    /// <summary>使用快照配置创建参数，避免构造期间读取独立任务页面的业务配置。</summary>
+    /// <summary> Use snapshot configuration to create parameters to avoid reading the business configuration of independent task pages during construction. </summary>
     internal AutoLeyLineOutcropParam(AutoLeyLineOutcropConfig config) : base(null)
     {
         SetAutoLeyLineOutcropConfig(config);

@@ -14,10 +14,10 @@ using Newtonsoft.Json.Linq;
 
 namespace BetterGenshinImpact.Core.Script;
 
-/// <summary>按仓库身份更新固定目录，所有远端切换都保持同一个本地副本。</summary>
+/// <summary>Update the fixed directory according to the warehouse identity, and all remote switches maintain the same local copy. </summary>
 public partial class ScriptRepoUpdater
 {
-    /// <summary>官方旧入口与自动更新共用固定目录；调用者已经持有更新及来源锁。</summary>
+    /// <summary>The old official entrance and automatic updates share a fixed directory; the caller already holds update and source locks. </summary>
     private async Task<(string, bool)> UpdateCenterRepoByGitCore(string repoUrl, CheckoutProgressHandler? onCheckoutProgress)
     {
         await ScriptRepositoryStore.Shared.EnsureOfficialRepositoryAsync().ConfigureAwait(false);
@@ -25,7 +25,7 @@ public partial class ScriptRepoUpdater
             .ConfigureAwait(false);
     }
 
-    /// <summary>明确指定来源目录和分支的通用更新入口，复用进程内及跨实例更新互斥。</summary>
+    /// <summary>Clearly specify the common update entry of the source directory and branch, and reuse the mutual exclusion of in-process and cross-instance updates. </summary>
     public async Task<(string Directory, bool Updated)> UpdateRepositoryByGitAsync(string repoUrl, string directory,
         string branch, CheckoutProgressHandler? progress = null, CancellationToken ct = default)
     {
@@ -34,14 +34,14 @@ public partial class ScriptRepoUpdater
         await _repoWriteLock.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            // 来源锁只覆盖本次更新的目录，同步这个仓库时其他仓库仍可浏览和读取。
+            // The source lock only covers the directory updated this time. When synchronizing this warehouse, other warehouses can still browse and read.
             using var sourceAccess = await ScriptRepositoryStore.Shared.EnterSourceAccessAsync(directory, ct).ConfigureAwait(false);
             return await UpdateRepositoryAtPathCoreAsync(repoUrl.Trim(), directory, branch.Trim(), progress, ct).ConfigureAwait(false);
         }
         finally { _repoWriteLock.Release(); }
     }
 
-    /// <summary>重置只清理托管 clone 目录，不移除注册和任何已经确认的资源缓存。</summary>
+    /// <summary>Reset only cleans the managed clone directory and does not remove registrations and any confirmed resource caches. </summary>
     public async Task ResetRepositoryAsync(string directory, CancellationToken ct = default)
     {
         directory = ValidateManagedRepositoryDirectory(directory);
@@ -59,7 +59,7 @@ public partial class ScriptRepoUpdater
         finally { _repoWriteLock.Release(); }
     }
 
-    /// <summary>仅接受固定官方目录或按仓库 ID 分配的第三方目录，禁止操作本地开发来源。</summary>
+    /// <summary>Only fixed official directories or third-party directories assigned by warehouse ID are accepted. Operation of local development sources is prohibited. </summary>
     private static string ValidateManagedRepositoryDirectory(string directory)
     {
         directory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
@@ -69,23 +69,23 @@ public partial class ScriptRepoUpdater
         if (!directory.Equals(official, StringComparison.OrdinalIgnoreCase)
             && !(string.Equals(Path.GetDirectoryName(directory), remoteRoot, StringComparison.OrdinalIgnoreCase)
                  && ShortId.IsMatch(name, "rep")))
-            throw new IOException("只能更新或重置由仓库管理分配的固定 clone 目录。");
+            throw new IOException("Only fixed clone directories assigned by repository management can be updated or reset.");
         VerifySourceDirectory(directory);
         return directory;
     }
 
-    /// <summary>检查来源和其子项没有链接，删除或移动不能越过 Repos 边界。</summary>
+    /// <summary> Check that the source and its children are not linked, and deletions or moves cannot cross Repos boundaries. </summary>
     private static void VerifySourceDirectory(string directory)
     {
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(ReposPath));
         var absolute = Path.GetFullPath(directory);
         if (!absolute.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            throw new IOException("仓库操作超出 Repos 目录。");
+            throw new IOException("Repository operations extend beyond the Repos directory.");
         for (var current = absolute; current is not null; current = Path.GetDirectoryName(current))
         {
             if ((Directory.Exists(current) || File.Exists(current))
                 && (File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
-                throw new IOException("仓库目录不能包含重解析点。");
+                throw new IOException("The warehouse directory cannot contain reparse points.");
             if (current.Equals(root, StringComparison.OrdinalIgnoreCase)) break;
         }
         if (!Directory.Exists(absolute)) return;
@@ -95,18 +95,18 @@ public partial class ScriptRepoUpdater
             foreach (var entry in Directory.EnumerateFileSystemEntries(item))
             {
                 if ((File.GetAttributes(entry) & FileAttributes.ReparsePoint) != 0)
-                    throw new IOException("仓库操作不能遍历链接。");
+                    throw new IOException("Warehouse operations cannot traverse links.");
                 if (Directory.Exists(entry)) pending.Push(entry);
             }
     }
 
-    /// <summary>在临时目录完成浅拉取与索引校验，完整发布后通知引用该来源的任务。</summary>
+    /// <summary>Complete shallow pull and index verification in the temporary directory, and notify tasks that reference the source after complete release. </summary>
     private async Task<(string, bool)> UpdateRepositoryAtPathCoreAsync(string url, string directory, string branch,
         CheckoutProgressHandler? progress, CancellationToken ct)
     {
         ScriptRepositoryStore.ValidateRemote(url, branch);
         directory = ValidateManagedRepositoryDirectory(directory);
-        // 临时目录与备份放在同级，名称与仓库目录名无关，避免在长目录名后再叠加随机后缀。
+        // The temporary directory is placed at the same level as the backup, and its name has nothing to do with the warehouse directory name to avoid superimposing random suffixes after long directory names.
         var parent = Path.GetDirectoryName(directory)!;
         var temporary = Path.Combine(parent, ShortId.NewTemporaryName(".update"));
         var backup = Path.Combine(parent, ShortId.NewTemporaryName(".backup"));
@@ -120,18 +120,18 @@ public partial class ScriptRepoUpdater
                 var remote = repository.Network.Remotes["origin"];
                 if (remote?.Url == url && repository.Head.FriendlyName == branch && File.Exists(Path.Combine(directory, "repo.json")))
                 {
-                    // 版本和远端都一致时只查询分支 SHA，不重复下载同一内容。
+                    // When the version and the remote end are consistent, only the branch SHA is queried and the same content is not downloaded repeatedly.
                     var current = repository.Head.Tip?.Sha;
                     var next = repository.Network.ListReferences(url, CreateCredentialsHandler(), GitProxy.Create(AppProxy, url))
                         .FirstOrDefault(r => r.CanonicalName == "refs/heads/" + branch)?.TargetIdentifier;
                     ct.ThrowIfCancellationRequested();
-                    if (next is null) throw new IOException("远端不存在分支：" + branch);
+                    if (next is null) throw new IOException("The remote branch does not exist:" + branch);
                     if (current == next) return false;
                 }
             }
             try
             {
-                // 拉取失败不触碰现有目录；镜像变化也不再按目录相似度分配新位置。
+                // Failed pulls do not touch existing directories; mirror changes no longer assign new locations based on directory similarity.
                 Directory.CreateDirectory(Path.GetDirectoryName(directory)!);
                 CloneRepository(url, temporary, branch, progress, ct);
                 ct.ThrowIfCancellationRequested();
@@ -141,7 +141,7 @@ public partial class ScriptRepoUpdater
                     if (entry?.Mode == Mode.SymbolicLink || entry?.Target is not Blob blob
                         || JObject.Parse(blob.GetContentText())["indexes"] is not JArray
                         || !File.Exists(Path.Combine(temporary, "repo.json")))
-                        throw new IOException("拉取的仓库缺少有效的 repo.json 资源索引。");
+                        throw new IOException("The pulled repository lacks a valid repo.json resource index.");
                 }
                 var previousIndex = Path.Combine(directory, "repo_updated.json");
                 var previous = File.Exists(previousIndex) ? File.ReadAllText(previousIndex)
@@ -160,7 +160,7 @@ public partial class ScriptRepoUpdater
                     if (Directory.Exists(backup)) Directory.Move(backup, directory);
                     throw;
                 }
-                // 替换成功之后清理备份；清理失败不能把已发布的新内容误报为拉取失败。
+                // Clean the backup after the replacement is successful; if the cleanup fails, the new content that has been published should not be mistakenly reported as a pull failure.
                 TryDeleteUpdateDirectory(backup);
                 return true;
             }
@@ -174,7 +174,7 @@ public partial class ScriptRepoUpdater
         return (directory, updated);
     }
 
-    /// <summary>清理本次操作的临时或备份目录，保留失败诊断而不覆盖发布结果。</summary>
+    /// <summary>Clean up the temporary or backup directory for this operation and retain the failure diagnosis without overwriting the release results. </summary>
     private void TryDeleteUpdateDirectory(string directory)
     {
         if (!Directory.Exists(directory)) return;
@@ -185,7 +185,7 @@ public partial class ScriptRepoUpdater
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _logger.LogWarning(ex, "清理仓库操作的临时目录失败: {Directory}", directory);
+            _logger.LogWarning(ex, "Cleanup of temporary directory for repository operation failed: {Directory}", directory);
         }
     }
 }

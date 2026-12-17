@@ -23,7 +23,7 @@ public sealed class MarkerVo
     public string? Position { get; set; }
 
     /// <summary>
-    /// 关键关联字段在这里
+    /// Key associated fields are here
     /// </summary>
     public List<MarkerItemLinkVo>? ItemList { get; set; }
 

@@ -14,158 +14,158 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.ViewModel.Windows.Pulonia;
 
 /// <summary>
-/// 参数字段使用的编辑器类型。
+/// The type of editor used for the parameter field.
 /// </summary>
 public enum PuloniaTaskParameterEditorKind
 {
     /// <summary>
-    /// 单行文本编辑器。
+    /// Single line text editor.
     /// </summary>
     Text,
 
     /// <summary>
-    /// 布尔开关编辑器。
+    /// Boolean switch editor.
     /// </summary>
     Boolean,
 
     /// <summary>
-    /// 固定选项编辑器。
+    /// Fixed options editor.
     /// </summary>
     Choice,
 
-    /// <summary>统一战斗策略选择器。</summary>
+    /// <summary>Unified combat strategy selector. </summary>
     CombatStrategy,
 
-    /// <summary>秘境级联选择框，只列出可手动刷取的秘境，值为秘境名称。</summary>
+    /// <summary>The secret realm cascade selection box only lists the secret realms that can be manually brushed, and the value is the name of the secret realm. </summary>
     Domain,
 
-    /// <summary>公共树脂入口卡片，确认后整体替换嵌套对象。</summary>
+    /// <summary>Public resin entrance card, replace the nested object as a whole after confirmation. </summary>
     ResinUsage,
 
     /// <summary>
-    /// JSON 数组或对象编辑器。
+    /// JSON array or object editor.
     /// </summary>
     Json
 }
 
 /// <summary>
-/// 把 Pulonia 参数 Schema 的一个属性转换为可绑定、可校验的编辑字段。
+/// Convert a property of the Pulonia parameter schema into a bindable, verifiable edit field.
 /// </summary>
 public partial class PuloniaTaskParameterFieldViewModel : ObservableObject
 {
     /// <summary>
-    /// Schema 中的参数名。
+    /// Parameter names in Schema.
     /// </summary>
     public string Name { get; }
 
     /// <summary>
-    /// 面向用户展示的参数名称。
+    /// The parameter name displayed to the user.
     /// </summary>
     public string DisplayName { get; }
 
     /// <summary>
-    /// 面向用户展示的参数说明。
+    /// Parameter description displayed to users.
     /// </summary>
     public string Description { get; }
 
     /// <summary>
-    /// 当前字段使用的编辑器类型。
+    /// The type of editor used by the current field.
     /// </summary>
     public PuloniaTaskParameterEditorKind EditorKind { get; }
 
     /// <summary>
-    /// 固定选项列表。
+    /// Fixed options list.
     /// </summary>
     public IReadOnlyList<string> Choices { get; }
 
     /// <summary>
-    /// 字段是否为必填项。
+    /// Whether the field is required.
     /// </summary>
     public bool IsRequired { get; }
 
     /// <summary>
-    /// 展示名称及必填标记。
+    /// Display name and required tags.
     /// </summary>
     public string DisplayLabel => IsRequired ? DisplayName + " *" : DisplayName;
 
     /// <summary>
-    /// 是否显示普通文本编辑器。
+    /// Whether to show a normal text editor.
     /// </summary>
     public bool IsTextEditor => EditorKind == PuloniaTaskParameterEditorKind.Text;
 
     /// <summary>
-    /// 是否显示布尔开关编辑器。
+    /// Whether to show the boolean switch editor.
     /// </summary>
     public bool IsBooleanEditor => EditorKind == PuloniaTaskParameterEditorKind.Boolean;
 
-    /// <summary>是否显示统一战斗策略选择器。</summary>
+    /// <summary>Whether to display the unified combat strategy selector. </summary>
     public bool IsCombatStrategyEditor => EditorKind == PuloniaTaskParameterEditorKind.CombatStrategy;
-    /// <summary>是否显示秘境级联选择框。</summary>
+    /// <summary>Whether to display the secret realm cascading selection box. </summary>
     public bool IsDomainEditor => EditorKind == PuloniaTaskParameterEditorKind.Domain;
-    /// <summary>秘境选择框的选项列表类型（见 TrainingGuideDomainOptions）；非秘境字段为 null。</summary>
+    /// <summary>The option list type of the secret realm selection box (see TrainingGuideDomainOptions); non-mysterious realm fields are null. </summary>
     public string? DomainPicker { get; }
-    /// <summary>是否使用树脂入口，其他标量与 JSON 编辑器均不显示。</summary>
+    /// <summary>Whether to use the resin inlet, other scalars and the JSON editor will not be displayed. </summary>
     public bool IsResinUsageEditor => EditorKind == PuloniaTaskParameterEditorKind.ResinUsage;
-    /// <summary>树脂字段的独立草稿入口，非树脂字段为 null。</summary>
+    /// <summary>Independent draft entry for resin fields, non-resin fields are null. </summary>
     public ResinUsageEntryViewModel? Resin { get; }
-    /// <summary>解析后的初始树脂设置，用于保持缺失、null 和格式错误原值不产生覆盖。</summary>
+    /// <summary>The initial resin settings after parsing, used to keep missing, null and formatted original values ​​from overwriting. </summary>
     private readonly ResinUsage? _initialResin;
-    /// <summary>树脂值是否相对初始草稿发生结构变化。</summary>
+    /// <summary> Whether the resin value has undergone structural changes compared to the initial draft. </summary>
     internal bool HasResinChanges => Resin is not null && Resin.Value != _initialResin;
-    /// <summary>当前任务可使用的策略类型。</summary>
+    /// <summary>The strategy type that can be used by the current task. </summary>
     public CombatStrategyKind AllowedStrategyKinds { get; }
 
-    /// <summary>是否显示固定选项编辑器。</summary>
+    /// <summary> Whether to display the fixed options editor. </summary>
     public bool IsChoiceEditor => EditorKind == PuloniaTaskParameterEditorKind.Choice;
 
     /// <summary>
-    /// 是否显示多行 JSON 编辑器。
+    /// Whether to display the multi-line JSON editor.
     /// </summary>
     public bool IsJsonEditor => EditorKind == PuloniaTaskParameterEditorKind.Json;
 
     /// <summary>
-    /// 字段允许的主要 JSON 类型。
+    /// Main JSON types allowed for fields.
     /// </summary>
     private readonly string _valueType;
 
     /// <summary>
-    /// 字段是否允许显式 null。
+    /// Whether the field allows explicit nulls.
     /// </summary>
     private readonly bool _isNullable;
 
     /// <summary>
-    /// 能力定义是否提供了该字段的默认值。
+    /// The capability defines whether a default value for this field is provided.
     /// </summary>
     private readonly bool _hasDefaultValue;
 
     /// <summary>
-    /// 能力定义中的字段默认值，用于只保存真实覆盖。
+    /// Default value for field in capability definition to save only true coverage.
     /// </summary>
     private readonly JToken? _defaultValue;
 
-    /// <summary>枚举显示值对应的原始 JSON，避免整数枚举编辑后变成字符串。</summary>
+    /// <summary>The original JSON corresponding to the enumeration display value prevents the integer enumeration from becoming a string after editing. </summary>
     private readonly IReadOnlyDictionary<string, JToken> _choiceValues;
 
     /// <summary>
-    /// 文本、数值或 JSON 编辑内容。
+    /// Text, numeric or JSON edit content.
     /// </summary>
     [ObservableProperty]
     private string _textValue = string.Empty;
 
     /// <summary>
-    /// 布尔编辑内容。
+    /// Boolean edit content.
     /// </summary>
     [ObservableProperty]
     private bool _booleanValue;
 
     /// <summary>
-    /// 固定选项编辑内容。
+    /// Fixed option to edit content.
     /// </summary>
     [ObservableProperty]
     private string? _selectedChoice;
 
     /// <summary>
-    /// 根据字段 Schema 和能力默认值建立编辑字段。
+    /// Create edit fields based on field schema and capability defaults.
     /// </summary>
     public PuloniaTaskParameterFieldViewModel(string name, JObject schema, JToken? defaultValue,
         bool hasDefaultValue, bool isRequired, IResinSettingsDialogs? dialogs = null)
@@ -178,7 +178,7 @@ public partial class PuloniaTaskParameterFieldViewModel : ObservableObject
         _defaultValue = defaultValue?.DeepClone();
         if (ResinUsageViewModelSupport.GetTask(schema.Value<string>("x-resin-usage")) is { } task)
         {
-            // 字段来自静态 Schema 工厂而非 DI；显式服务优先，真实应用中才尝试静态容器，取不到仍可显示摘要。
+            // The fields come from the static Schema factory rather than DI; explicit services take precedence, and static containers are only tried in real applications. If they cannot be obtained, the summary can still be displayed.
             Resin = new(task.Name, task.Capability, ResinUsageViewModelSupport.Read(defaultValue, task.Capability),
                 ResinUsageViewModelSupport.ResolveDialogs(dialogs));
             _initialResin = Resin.Value;
@@ -196,7 +196,7 @@ public partial class PuloniaTaskParameterFieldViewModel : ObservableObject
         Choices = _choiceValues.Keys.ToArray();
         AllowedStrategyKinds = (CombatStrategyKind)(schema.Value<int?>("x-combat-strategy-kinds") ?? (int)CombatStrategyKind.WithoutCombo);
         var isCombatStrategy = System.Text.Json.JsonNamingPolicy.SnakeCaseLower.ConvertName(name) is "strategy_name" or "combat_strategy_path";
-        // 秘境选择框由界面 Schema 标记启用，标记值为选项列表类型；值仍按普通字符串保存在 TextValue 中。
+        // The secret selection box is enabled by the interface Schema tag, and the tag value is of option list type; the value is still stored in TextValue as an ordinary string.
         DomainPicker = schema["x-domain-picker"] is JValue { Type: JTokenType.String } picker ? picker.Value<string>() : null;
         var isDomain = DomainPicker is not null;
         EditorKind = Resin is not null ? PuloniaTaskParameterEditorKind.ResinUsage : isCombatStrategy ? PuloniaTaskParameterEditorKind.CombatStrategy
@@ -224,7 +224,7 @@ public partial class PuloniaTaskParameterFieldViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 把当前编辑内容转换为保留 JSON 类型的参数值。
+    /// Convert the current edit content to a parameter value that retains JSON type.
     /// </summary>
     public JToken BuildValue()
     {
@@ -235,9 +235,9 @@ public partial class PuloniaTaskParameterFieldViewModel : ObservableObject
         if (EditorKind == PuloniaTaskParameterEditorKind.Choice)
         {
             if (SelectedChoice is null)
-                throw new FormatException($"请选择“{DisplayName}”。");
+                throw new FormatException($"Please select '{DisplayName}'.");
             return _choiceValues.TryGetValue(SelectedChoice, out var choice)
-                ? choice.DeepClone() : throw new FormatException($"“{DisplayName}”不在允许的选项中。");
+                ? choice.DeepClone() : throw new FormatException($"'{DisplayName}' is not among the allowed options.");
         }
         if (EditorKind == PuloniaTaskParameterEditorKind.Json)
         {
@@ -248,15 +248,15 @@ public partial class PuloniaTaskParameterFieldViewModel : ObservableObject
             }
             catch (JsonReaderException ex)
             {
-                throw new FormatException($"“{DisplayName}”不是有效 JSON：{ex.Message}", ex);
+                throw new FormatException($"'{DisplayName}' is not a valid JSON: {ex.Message}", ex);
             }
 
-            // 可空集合的显式 null 与空数组、空对象不同，保留用户输入的 JSON 类型。
+            // Explicit null of a nullable collection is different from empty arrays and empty objects, retaining the JSON type entered by the user.
             if (_isNullable && value.Type == JTokenType.Null)
                 return value;
 
             if (_valueType == "array" && value is not JArray || _valueType == "object" && value is not JObject)
-                throw new FormatException($"“{DisplayName}”必须是 JSON {_valueType}。");
+                throw new FormatException($"'{DisplayName}' must be JSON {_valueType}.");
             return value;
         }
 
@@ -265,22 +265,22 @@ public partial class PuloniaTaskParameterFieldViewModel : ObservableObject
         if (_valueType == "integer")
         {
             if (!long.TryParse(TextValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out var integer))
-                throw new FormatException($"“{DisplayName}”必须是整数。");
+                throw new FormatException($"'{DisplayName}' must be an integer.");
             return new JValue(integer);
         }
         if (_valueType == "number")
         {
             if (!decimal.TryParse(TextValue, NumberStyles.Float, CultureInfo.InvariantCulture, out var number))
-                throw new FormatException($"“{DisplayName}”必须是数字。");
+                throw new FormatException($"'{DisplayName}' must be a number.");
             return new JValue(number);
         }
         if (IsRequired && string.IsNullOrWhiteSpace(TextValue))
-            throw new FormatException($"“{DisplayName}”不能为空。");
+            throw new FormatException($"'{DisplayName}' cannot be empty.");
         return new JValue(TextValue);
     }
 
     /// <summary>
-    /// 判断当前值是否需要作为节点显式覆盖保存。
+    /// Determine whether the current value needs to be explicitly overwritten and saved as a node.
     /// </summary>
     public bool ShouldPersist(JToken value)
     {
@@ -291,7 +291,7 @@ public partial class PuloniaTaskParameterFieldViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 把标量默认值格式化为不受当前区域设置影响的文本。
+    /// Format a scalar default value as text independent of the current locale.
     /// </summary>
     private static string FormatScalar(JToken value)
     {
@@ -303,24 +303,24 @@ public partial class PuloniaTaskParameterFieldViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 返回当前已接入参数的简短说明。
+    /// Returns a brief description of the currently accessed parameters.
     /// </summary>
     private static string GetDescription(string name) => name switch
     {
-        "settings" => "传给 JS 项目的 settings JSON 对象。",
-        "party_name" => "留空表示不指定固定队伍。",
-        "skip_party_switch" => "开启后不执行自动切换队伍。",
-        "auto_pick_enabled" => "运行期间启用自动拾取触发器。",
-        "auto_fight_enabled" => "路线遇敌时允许自动战斗。",
-        "auto_skip_enabled" => "路线过程中允许自动跳过对话。",
-        "with_delay" => "按照录制文件中的延时节奏回放。",
-        "file_name" => "例如 cmd.exe、powershell.exe 或一个可执行文件路径。",
+        "settings" => "The settings JSON object passed to the JS project.",
+        "party_name" => "Leave blank to specify no fixed team.",
+        "skip_party_switch" => "When enabled, automatic team switching will not be performed.",
+        "auto_pick_enabled" => "Enable automatic pickup triggers during runtime.",
+        "auto_fight_enabled" => "Allows automatic combat when encountering enemies along the route.",
+        "auto_skip_enabled" => "Allows automatic dialogue skipping during routing.",
+        "with_delay" => "Play back according to the delay rhythm in the recorded file.",
+        "file_name" => "For example, cmd.exe, powershell.exe, or an executable file path.",
         "arguments" => "填写 JSON 字符串数组，例如 [\"/d\", \"/c\", \"echo hello\"]。",
-        "working_directory" => "可选；留空时使用 BetterGI 程序目录。",
-        "operation" => "必须是当前进程中显式注册的稳定操作名。",
-        "values" => "填写 JSON 数字数组。",
-        "delay_milliseconds" => "用于延迟执行；当前样例允许 0—600000。",
-        "country" => "选择任务要前往的国家。",
-        _ => "参数键：" + name
+        "working_directory" => "Optional; when left blank uses the BetterGI program directory.",
+        "operation" => "Must be a stable operation name explicitly registered in the current process.",
+        "values" => "Fill in the JSON array of numbers.",
+        "delay_milliseconds" => "Used for delayed execution; current example allows 0-600000.",
+        "country" => "Select the country to which the mission will go.",
+        _ => "Parameter key:" + name
     };
 }

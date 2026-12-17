@@ -8,15 +8,15 @@ using System.Threading.Tasks;
 namespace BetterGenshinImpact.Core.Plugins.Pluggables;
 
 /// <summary>
-/// 扫描程序集中的可插拔能力和实现，并按 Docs/design/plugin-system.md 第 8.6 节校验。
-/// 校验失败抛出 <see cref="InvalidOperationException"/>：主程序集在启动时直接失败，插件只让该插件加载失败。
+/// Scan the assembly for pluggable capabilities and implementations and verify them as per Docs/design/plugin-system.md section 8.6.
+/// Verification failure throws <see cref="InvalidOperationException"/>: The main assembly fails directly at startup, and the plug-in only fails to load the plug-in.
 /// </summary>
 internal static partial class PluggableScanner
 {
     /// <summary>
-    /// 扫描带 <see cref="PluggableAttribute"/> 的接口。
+    /// Scan for interfaces with <see cref="PluggableAttribute"/>.
     /// </summary>
-    /// <param name="assemblies">主程序集。</param>
+    /// <param name="assemblies">Main assembly. </param>
     public static IReadOnlyList<PluggableDescriptor> ScanContracts(IEnumerable<Assembly> assemblies)
     {
         var result = new List<PluggableDescriptor>();
@@ -30,12 +30,12 @@ internal static partial class PluggableScanner
 
             if (!NameRegex().IsMatch(info.Id))
             {
-                throw new InvalidOperationException($"可插拔能力标识 {info.Id} 不是小写 snake_case：{type.FullName}。");
+                throw new InvalidOperationException($"Pluggable capability identifier {info.Id} is not lowercase snake_case: {type.FullName}.");
             }
 
             if (!ids.Add(info.Id))
             {
-                throw new InvalidOperationException($"可插拔能力标识 {info.Id} 重复声明：{type.FullName}。");
+                throw new InvalidOperationException($"Pluggable capability identifier {info.Id} Duplicate declaration: {type.FullName}.");
             }
 
             ValidateContract(type);
@@ -46,19 +46,19 @@ internal static partial class PluggableScanner
     }
 
     /// <summary>
-    /// 扫描带 <see cref="PluggableImplAttribute"/> 的实现类。
+    /// Scan for implementation classes with <see cref="PluggableImplAttribute"/>.
     /// </summary>
-    /// <param name="assembly">主程序集或插件程序集。</param>
-    /// <param name="contracts">已知的可插拔能力，按接口索引。</param>
-    /// <param name="pluginId">插件标识，主程序集为 null。</param>
-    /// <param name="pluginName">插件名称，主程序集为 null。</param>
-    /// <param name="services">插件的服务容器，主程序集为 null。</param>
+    /// <param name="assembly">Main assembly or plug-in assembly. </param>
+    /// <param name="contracts">Known pluggability, indexed by interface. </param>
+    /// <param name="pluginId">Plugin ID, main assembly is null. </param>
+    /// <param name="pluginName">Plugin name, main assembly is null. </param>
+    /// <param name="services">The service container of the plug-in, the main assembly is null. </param>
     public static IReadOnlyList<PluggableImplDescriptor> ScanImplementations(Assembly assembly,
         IReadOnlyDictionary<Type, PluggableDescriptor> contracts, string? pluginId, string? pluginName,
         IServiceProvider? services)
     {
         var result = new List<PluggableImplDescriptor>();
-        // 插件程序集中有类型加载失败说明它与当前主程序不兼容，直接报错，不跳过
+        // If there is a type in the plug-in assembly that fails to load, it means that it is incompatible with the current main program. An error will be reported directly without skipping.
         foreach (var type in GetTypes(assembly, strict: pluginId is not null))
         {
             if (type.GetCustomAttribute<PluggableImplAttribute>(inherit: false) is not { } info)
@@ -68,28 +68,28 @@ internal static partial class PluggableScanner
 
             if (!type.IsClass || type.IsAbstract)
             {
-                throw new InvalidOperationException($"可插拔实现必须是非抽象类：{type.FullName}。");
+                throw new InvalidOperationException($"Pluggable implementations must be non-abstract classes: {type.FullName}.");
             }
 
             var implemented = type.GetInterfaces().Where(contracts.ContainsKey).ToList();
             if (implemented.Count != 1)
             {
-                throw new InvalidOperationException($"可插拔实现必须且只能实现一个可插拔能力接口，当前为 {implemented.Count} 个：{type.FullName}。");
+                throw new InvalidOperationException($"A pluggable implementation must and can only implement one pluggable capability interface, currently there are {implemented.Count}: {type.FullName}.");
             }
 
             if (!NameRegex().IsMatch(info.Name))
             {
-                throw new InvalidOperationException($"可插拔实现名称 {info.Name} 不是小写 snake_case：{type.FullName}。");
+                throw new InvalidOperationException($"Pluggable implementation name {info.Name} is not lowercase snake_case: {type.FullName}.");
             }
 
             if (pluginId is not null && info.IsDefault)
             {
-                throw new InvalidOperationException($"插件中的实现不能设为默认实现：{type.FullName}。");
+                throw new InvalidOperationException($"The implementation in the plugin cannot be set as the default implementation: {type.FullName}.");
             }
 
             if (type.GetConstructors().Length == 0)
             {
-                throw new InvalidOperationException($"可插拔实现必须有 public 构造函数：{type.FullName}。");
+                throw new InvalidOperationException($"Pluggable implementations must have public constructor: {type.FullName}.");
             }
 
             var contract = contracts[implemented[0]];
@@ -108,21 +108,21 @@ internal static partial class PluggableScanner
     }
 
     /// <summary>
-    /// 校验接口规则（第 7.5 节规则 1、2）：public，只含方法，返回类型不能是 ValueTask 或 IAsyncEnumerable。
-    /// 代理需要知道每次调用何时结束，才能在切换后安全释放旧实例。
+    /// Verification interface rules (Section 7.5 Rules 1 and 2): public, only methods, return type cannot be ValueTask or IAsyncEnumerable.
+    /// The agent needs to know when each call ends so it can safely release the old instance after the switch.
     /// </summary>
     private static void ValidateContract(Type contract)
     {
         if (!contract.IsVisible || contract.ContainsGenericParameters)
         {
-            throw new InvalidOperationException($"可插拔能力必须是 public 的非泛型接口：{contract.FullName}。");
+            throw new InvalidOperationException($"Pluggable capabilities must be public non-generic interfaces: {contract.FullName}.");
         }
 
         foreach (var type in contract.GetInterfaces().Prepend(contract))
         {
             if (type.GetProperties().Length > 0 || type.GetEvents().Length > 0)
             {
-                throw new InvalidOperationException($"可插拔能力接口只能包含方法，不能有属性或事件：{type.FullName}。");
+                throw new InvalidOperationException($"A pluggable capability interface can only contain methods and cannot have properties or events: {type.FullName}.");
             }
 
             foreach (var method in type.GetMethods())
@@ -132,17 +132,17 @@ internal static partial class PluggableScanner
                 if (returnType == typeof(ValueTask) || definition == typeof(ValueTask<>) || definition == typeof(IAsyncEnumerable<>))
                 {
                     throw new InvalidOperationException(
-                        $"可插拔能力接口的方法不能返回 {returnType.Name}，请改用 Task 或 Task<T>：{type.FullName}.{method.Name}。");
+                        $"The method of the pluggable capability interface cannot return {returnType.Name}, please use Task or Task<T> instead: {type.FullName}.{method.Name}.");
                 }
             }
         }
     }
 
     /// <summary>
-    /// 读取程序集中的类型。
+    /// Read the type in the assembly.
     /// </summary>
-    /// <param name="assembly">程序集。</param>
-    /// <param name="strict">为 true 时有类型加载失败就抛出异常；否则跳过无法加载的类型。</param>
+    /// <param name="assembly">Assembly. </param>
+    /// If <param name="strict"> is true, an exception will be thrown if a type fails to load; otherwise, the type that cannot be loaded will be skipped. </param>
     private static IEnumerable<Type> GetTypes(Assembly assembly, bool strict)
     {
         try
@@ -154,7 +154,7 @@ internal static partial class PluggableScanner
             if (strict)
             {
                 throw new InvalidOperationException(
-                    $"程序集 {assembly.GetName().Name} 中有类型无法加载：{e.LoaderExceptions.FirstOrDefault()?.Message}", e);
+                    $"assembly{assembly.GetName().Name}Some types cannot be loaded:{e.LoaderExceptions.FirstOrDefault()?.Message}", e);
             }
 
             return e.Types.OfType<Type>();
@@ -162,7 +162,7 @@ internal static partial class PluggableScanner
     }
 
     /// <summary>
-    /// 可插拔能力标识和实现名称的规则：小写 snake_case。
+    /// Rules for pluggable capability identifiers and implementation names: lowercase snake_case.
     /// </summary>
     [GeneratedRegex("^[a-z][a-z0-9_]*$")]
     private static partial Regex NameRegex();

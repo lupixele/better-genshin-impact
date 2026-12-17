@@ -10,8 +10,8 @@ using Serilog;
 namespace BetterGenshinImpact.Core.Recognition.ONNX;
 
 /// <summary>
-/// 主程序按推理类型选定原生运行库，在任何 ONNX 原生调用之前创建一次。
-/// 运行中的进程不切换、不卸载已选中的运行库。
+/// The main program selects the native runtime library by inference type and creates it once before any ONNX native calls.
+/// The running process does not switch or uninstall the selected runtime library.
 /// </summary>
 public interface IOnnxRuntimeSelection
 {
@@ -23,7 +23,7 @@ public interface IOnnxRuntimeSelection
 
 public sealed class OnnxRuntimeLoader : IOnnxRuntimeSelection
 {
-    // 原生库必须与编译时引用的托管 ONNX Runtime 主次修订版一致，不再另外维护版本号。
+    // The native library must be consistent with the major and minor revisions of the managed ONNX Runtime referenced at compile time, and no additional version numbers are maintained.
     public static string RequiredVersion { get; } = GetRequiredVersion();
     private IntPtr _libraryHandle;
     private readonly Func<string, IntPtr> _loadLibrary;
@@ -67,7 +67,7 @@ public sealed class OnnxRuntimeLoader : IOnnxRuntimeSelection
 
         var directory = OnnxRuntimePackageCatalog.RuntimeDirectory(PluginsDirectory, InferenceDevice);
         var libraryPath = Path.Combine(directory, "onnxruntime.dll");
-        // DirectML 已随主程序提供，固定目录中的运行库仅用于可选替换。
+        // DirectML is provided with the main program, the runtime library in the fixed directory is for optional replacement only.
         if (InferenceDevice == InferenceDeviceType.DirectML && !File.Exists(libraryPath)) return;
 
         var previousPath = Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.Process);
@@ -82,14 +82,14 @@ public sealed class OnnxRuntimeLoader : IOnnxRuntimeSelection
             if (missingRuntimeFiles.Length > 0)
             {
                 deleteInvalidPlugin = Directory.Exists(directory);
-                FailureReason = $"{directoryName} 运行库不完整，缺少 {string.Join("、", missingRuntimeFiles)}。请在硬件加速设置中重新下载运行库。";
-                throw new FileNotFoundException($"运行库目录中缺少 {string.Join("、", missingRuntimeFiles)}。",
+                FailureReason = $"{directoryName} The runtime library is incomplete and {string.Join('、', missingRuntimeFiles)} is missing. Please re-download the runtime library in the hardware acceleration settings.";
+                throw new FileNotFoundException($"{string.Join('、', missingRuntimeFiles)} is missing from the runtime directory.",
                     Path.Combine(directory, missingRuntimeFiles[0]));
             }
 
-            // 只加入选中运行库的目录，不扫描加载其他目录中的 DLL。PATH 仅修改当前进程，
-            // 也供 ONNX 原生代码随后加载 provider 的间接依赖使用。
-            // 不从其他引擎安装目录借用同名依赖。CUDA 和 TensorRT 保持独立。
+            // Only add the directory of the selected runtime library, and do not scan and load DLLs in other directories. PATH only modifies the current process,
+            // Also used by ONNX native code to subsequently load the provider's indirect dependencies.
+            // Do not borrow dependencies with the same name from other engine installation directories. CUDA and TensorRT remain independent.
             var searchPaths = new[] { directory, previousPath ?? "" }
                 .SelectMany(path => path.Split(Path.PathSeparator,
                     StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
@@ -98,26 +98,26 @@ public sealed class OnnxRuntimeLoader : IOnnxRuntimeSelection
             Environment.SetEnvironmentVariable("PATH", string.Join(Path.PathSeparator, searchPaths),
                 EnvironmentVariableTarget.Process);
 
-            // 与 ONNX Runtime 的 Windows provider 加载方式保持一致，使主 DLL 的同目录依赖优先加载。
+            // It is consistent with the Windows provider loading method of ONNX Runtime, so that the main DLL's dependencies in the same directory are loaded first.
             deleteInvalidPlugin = true;
             _libraryHandle = _loadLibrary(libraryPath);
             if (_libraryHandle == IntPtr.Zero)
-                throw new Win32Exception(Marshal.GetLastWin32Error(), $"无法加载 {libraryPath}，请检查架构及配套依赖。");
+                throw new Win32Exception(Marshal.GetLastWin32Error(), $"Unable to load {libraryPath}, please check the architecture and supporting dependencies.");
 
-            // 先直接读取稳定的 OrtApiBase 版本接口，不触发托管 NativeMethods 的静态初始化；
-            // 版本不符时仍能释放失败的模块并回退到内置运行库。
+            // First read the stable OrtApiBase version interface directly, without triggering the static initialization of managed NativeMethods;
+            // When versions do not match, the failed module can still be released and fall back to the built-in runtime library.
             version = _readRuntimeVersion(_libraryHandle);
             if (version != RequiredVersion)
             {
                 versionMismatch = true;
-                throw new InvalidDataException($"原生运行库版本为 {version}，必须为 {RequiredVersion}。");
+                throw new InvalidDataException($"The native runtime version is {version} and must be {RequiredVersion}.");
             }
 
             var missingDependencies = OnnxRuntimePackageCatalog.MissingDependencyFiles(InferenceDevice, directory);
             if (missingDependencies.Length > 0)
             {
                 FailureReason = OnnxRuntimePackageCatalog.DescribeMissingDependencies(InferenceDevice, missingDependencies);
-                throw new FileNotFoundException($"依赖不完整：缺少 {string.Join("、", missingDependencies)}。",
+                throw new FileNotFoundException($"Incomplete dependency: missing {string.Join('、', missingDependencies)}.",
                     Path.Combine(directory, missingDependencies[0]));
             }
 
@@ -136,32 +136,32 @@ public sealed class OnnxRuntimeLoader : IOnnxRuntimeSelection
             if (versionMismatch)
             {
                 var deleted = TryDeletePlugin(directory);
-                FailureReason = $"{directoryName} 运行库版本为 {version}，与当前程序编译使用的 ONNX Runtime {RequiredVersion} 不一致。" +
+                FailureReason = $"The runtime version of {directoryName} is {version}, which is inconsistent with the ONNX Runtime {RequiredVersion} used for compiling the current program." +
                                 (deleted
-                                    ? "已自动删除该插件并恢复默认 CPU 设置，如需继续使用请重新下载。"
-                                    : "插件可能正被其他进程占用，无法自动删除；已恢复默认 CPU 设置，请关闭其他实例后手动删除。");
+                                    ? "The plug-in has been automatically deleted and the default CPU settings have been restored. If you want to continue using it, please download it again."
+                                    : "The plug-in may be occupied by other processes and cannot be automatically deleted; the default CPU settings have been restored, please close other instances and delete them manually.");
             }
             else
             {
                 if (string.IsNullOrWhiteSpace(FailureReason))
-                    FailureReason = $"{directoryName} 运行库无法加载，请在硬件加速设置中重新下载。";
+                    FailureReason = $"{directoryName} The runtime library cannot be loaded, please download it again in the hardware acceleration settings.";
                 if (deleteInvalidPlugin)
                     FailureReason += TryDeletePlugin(directory)
-                        ? "已自动删除不完整或无法使用的插件，并恢复默认 CPU 设置。"
-                        : "插件可能正被其他进程占用，无法自动删除；已恢复默认 CPU 设置。";
+                        ? "Incomplete or unusable plugins are automatically removed and default CPU settings restored."
+                        : "The plug-in may be occupied by another process and cannot be automatically removed; default CPU settings have been restored.";
             }
             InferenceDevice = InferenceDeviceType.Cpu;
-            StatusText = $"内置运行库（CPU）；{directoryName} 加载失败：{e.Message}";
-            Log.Warning(e, "[ONNX]运行库 {Library} 加载失败，回退到 CPU", libraryPath);
+            StatusText = $"Built-in runtime library (CPU); {directoryName} Loading failed: {e.Message}";
+            Log.Warning(e, "[ONNX] Runtime library {Library} failed to load, falling back to CPU", libraryPath);
             return;
         }
 
-        // 解析器注册后，日志或状态更新异常也不能再卸载已对托管绑定公开的模块。
+        // Once a resolver is registered, log or status update exceptions can no longer unload modules that have been exposed to managed bindings.
         RuntimeDirectory = directory;
         StatusText = $"{directoryName}（ONNX Runtime {version}）";
-        Log.Information("[ONNX]已加载运行库 {Library}，版本 {Version}", libraryPath, version);
-        // 句柄由本进程持有至退出。推理会话、OrtEnv 和托管静态函数指针仍可能引用它，
-        // 不能在服务 Dispose 或设置页关闭时 Free，否则会产生悬空函数指针。
+        Log.Information("[ONNX] Runtime library {Library} loaded, version {Version}", libraryPath, version);
+        // The handle is held by this process until it exits. It may still be referenced by inference sessions, OrtEnv, and managed static function pointers,
+        // It cannot be Free when the service Dispose or the settings page is closed, otherwise a dangling function pointer will be generated.
     }
 
     private static string ReadRuntimeVersion(IntPtr libraryHandle)
@@ -169,17 +169,17 @@ public sealed class OnnxRuntimeLoader : IOnnxRuntimeSelection
         var getApiBase = Marshal.GetDelegateForFunctionPointer<OrtGetApiBase>(
             NativeLibrary.GetExport(libraryHandle, "OrtGetApiBase"));
         var apiBase = getApiBase();
-        if (apiBase == IntPtr.Zero) throw new InvalidDataException("原生运行库未提供 OrtApiBase。");
+        if (apiBase == IntPtr.Zero) throw new InvalidDataException("OrtApiBase is not provided by the native runtime.");
 
-        // OrtApiBase 依次包含 GetApi 和 GetVersionString 两个函数指针。
+        // OrtApiBase contains two function pointers, GetApi and GetVersionString, in turn.
         var getVersion = Marshal.GetDelegateForFunctionPointer<OrtGetVersionString>(Marshal.ReadIntPtr(apiBase, IntPtr.Size));
-        return Marshal.PtrToStringUTF8(getVersion()) ?? throw new InvalidDataException("无法读取原生运行库版本。");
+        return Marshal.PtrToStringUTF8(getVersion()) ?? throw new InvalidDataException("Unable to read the native runtime version.");
     }
 
     private static string GetRequiredVersion()
     {
         var version = typeof(InferenceSession).Assembly.GetName().Version
-                      ?? throw new InvalidOperationException("无法读取编译时 ONNX Runtime 版本。");
+                      ?? throw new InvalidOperationException("Unable to read compile-time ONNX Runtime version.");
         return version.ToString(3);
     }
 

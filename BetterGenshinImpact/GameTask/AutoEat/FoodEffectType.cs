@@ -7,17 +7,17 @@ namespace BetterGenshinImpact.GameTask.AutoEat
 {
     public enum FoodEffectType
     {
-        [Description("恢复类料理")]
+        [Description("Recovery cuisine")]
         RecoveryDish,
-        [Description("攻击类料理")]
+        [Description("Offensive cuisine")]
         ATKBoostingDish,
-        [Description("冒险类料理")]
+        [Description("Adventure cuisine")]
         AdventurersDish,
-        [Description("防御类料理")]
+        [Description("Defense cuisine")]
         DEFBoostingDish,
-        [Description("药剂")]
+        [Description("Potion")]
         Potion,
-        [Description("其他")]
+        [Description("other")]
         Other
     }
 }

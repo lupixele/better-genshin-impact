@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace BetterGenshinImpact.GameTask.AutoDomain.TrainingGuide;
 
-/// <summary>区分可规划的材料秘境、已知但不支持的目标和未识别文字。</summary>
+/// <summary>Distinguish between programmable material secrets, known but unsupported targets, and unrecognized text. </summary>
 public sealed class TrainingGuideDomainMatcher
 {
     private readonly string[] _knownNames;

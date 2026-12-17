@@ -9,71 +9,71 @@ using Wpf.Ui;
 namespace BetterGenshinImpact.ViewModel.Pages;
 
 /// <summary>
-/// 任务计划页头部的“CD 按账户”与“查看路线 CD”（统筹设计 5.6、9.4）。
-/// 显示路线 CD 的账户默认按计划的运行账户选择：指定账户的计划为该账户，跟随当前账户的计划为本实例当前账户。
-/// 账户目录有多个账户时可以临时改选其他账户，只影响本页的任务树标记、计划摘要和路线 CD 表单，不修改计划和实例设置；
-/// 切换计划或离开本页后恢复按计划设置。
+/// "CD by Account" and "View Route CD" at the top of the mission planning page (Coordinated Design 5.6, 9.4).
+/// The account that displays the route CD defaults to the planned running account selection: the plan of the specified account is this account, and the plan that follows the current account is the current account of this instance.
+/// When there are multiple accounts in the account directory, you can temporarily change to another account. This will only affect the task tree mark, plan summary and route CD form on this page, and will not modify the plan and instance settings;
+/// Return to scheduled settings after switching plans or leaving this page.
 /// </summary>
 public partial class PuloniaTaskPlanViewModel
 {
-    /// <summary>账户页视图模型；“查看路线 CD”在导航前记下要查看的账户和计划。测试直接构造时为空。</summary>
+    /// <summary>Account page view model; "View Route CD" Make a note of the accounts and plans you want to view before navigating. Empty when the test is constructed directly. </summary>
     private readonly PuloniaAccountsPageViewModel? _accountsPage;
 
-    /// <summary>页面导航，用于跳转到账户页；测试直接构造时为空。</summary>
+    /// <summary>Page navigation, used to jump to the account page; it is empty when the test is constructed directly. </summary>
     private readonly INavigationService? _navigation;
 
-    /// <summary>“CD 按账户”下拉框的选项：账户目录中的各账户，顺序与账户列表一致。</summary>
+    /// <summary>The options of the "CD by account" drop-down box: The order of each account in the account directory is consistent with the account list. </summary>
     public ObservableCollection<PuloniaCooldownFilterOption> CooldownAccountOptions { get; } = [];
 
-    /// <summary>是否显示“CD 按账户”：选中了计划且账户目录有多个账户。</summary>
+    /// <summary>Whether "CD by Account" is displayed: the plan is selected and the account directory has multiple accounts. </summary>
     public bool ShowCooldownAccountSelector => SelectedDocument is not null && CooldownAccountOptions.Count > 1;
 
     /// <summary>
-    /// 本页当前按哪个账户显示路线 CD。改选其他账户时临时查看该账户；选回按计划设置选出的账户时恢复默认。
+    /// This page currently displays route CD according to which account. Temporarily view the account when changing to another account; restore the default when selecting the account selected according to the plan settings.
     /// </summary>
     public string? SelectedCooldownAccountId
     {
         get => SelectedDocument is { } document ? Session.GetCooldownAccount(document)?.Id : null;
         set
         {
-            // 下拉框重建选项时会先写回 null，不能据此改变查看的账户
+            // When the drop-down box rebuilds the options, null will be written back first, and the account being viewed cannot be changed accordingly.
             if (value is null || SelectedDocument is not { } document || value == Session.GetCooldownAccount(document)?.Id)
                 return;
-            // 选回默认账户时传 null：之后计划的运行账户或本实例当前账户变化，显示随之更新
+            // Pass null when selecting back to the default account: if the planned running account or the current account of this instance changes later, the display will be updated accordingly.
             Session.SetCooldownViewAccount(value == Session.GetDefaultCooldownAccount(document)?.Id ? null : value);
         }
     }
 
-    /// <summary>临时查看其他账户时的说明，例如“仅改变本页显示，运行仍按“甲””；按计划设置显示时为 null。</summary>
+    /// <summary>Instructions when temporarily viewing other accounts, such as "Only change the display of this page, still press "A" when running"; null when displaying according to plan settings. </summary>
     public string? CooldownAccountNotice
         => SelectedDocument is { } document && Session.GetCooldownAccount(document) is { } shown
            && Session.GetDefaultCooldownAccount(document) is { } planAccount && shown.Id != planAccount.Id
-            ? $"仅改变本页显示，运行仍按“{planAccount.Name}”"
+            ? $"Only change the display of this page, still press '{planAccount.Name}' to run"
             : null;
 
-    /// <summary>是否显示临时查看的说明。</summary>
+    /// <summary>Whether to display instructions for temporary viewing. </summary>
     public bool HasCooldownAccountNotice => CooldownAccountNotice is not null;
 
     /// <summary>
-    /// 跳到账户页查看路线 CD：选中本页当前显示 CD 的账户（含临时改选），详情切到“路线 CD”，并按当前计划筛选。
+    /// Jump to the account page to view the route CD: Select the account currently displaying CD on this page (including temporary reselection), switch to "Route CD" for details, and filter by the current plan.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanShowRouteCooldowns))]
     private void ShowRouteCooldowns()
     {
         if (SelectedDocument is not { } document || _accountsPage is null || _navigation is null)
             return;
-        // 先记下请求再导航：离开本页时临时选择会恢复，账户 ID 必须在导航前取得
+        // Note the request before navigating: Temporary selections are restored when leaving this page, account ID must be obtained before navigating
         _accountsPage.RequestShowRouteCooldowns(Session.GetCooldownAccount(document)?.Id, document.Id);
         _navigation.Navigate(typeof(PuloniaAccountsPage));
     }
 
-    /// <summary>选中了计划且能导航到账户页时可以查看路线 CD。</summary>
+    /// <summary>The route CD can be viewed when a plan is selected and you can navigate to the account page. </summary>
     private bool CanShowRouteCooldowns() => SelectedDocument is not null && _accountsPage is not null && _navigation is not null;
 
-    /// <summary>会话重新读取账户与完成记录，或临时查看的账户变化后（在 UI 线程上）刷新选项与选中值。</summary>
+    /// <summary>Session re-reads account and completion records, or refreshes options and selected values ​​(on the UI thread) after temporarily viewing account changes. </summary>
     private void OnSessionCooldownsChanged(object? sender, EventArgs e) => RefreshCooldownAccountOptions();
 
-    /// <summary>按会话最近读取的账户目录重建“CD 按账户”的选项；账户目录没变时不重建，避免下拉框闪动。</summary>
+    /// <summary>Rebuild the "CD by account" option based on the account directory recently read in the session; do not rebuild when the account directory has not changed to avoid the drop-down box from flashing. </summary>
     private void RefreshCooldownAccountOptions()
     {
         var accounts = Session.CooldownAccountProfiles;
@@ -87,14 +87,14 @@ public partial class PuloniaTaskPlanViewModel
         NotifyCooldownAccountChanged();
     }
 
-    /// <summary>恢复按计划设置显示路线 CD；没有临时选择时不重新计算标记。</summary>
+    /// <summary>Restore route CD display as planned; do not recalculate markers when no temporary selections are made. </summary>
     private void ResetCooldownViewAccount()
     {
         if (Session.CooldownViewAccountId is not null)
             Session.SetCooldownViewAccount(null);
     }
 
-    /// <summary>计划切换、运行账户变化或会话重新读取后同步“CD 按账户”的显示。</summary>
+    /// <summary>Synchronized "CD By Account" display after schedule switch, run account change, or session reread. </summary>
     private void NotifyCooldownAccountChanged()
     {
         OnPropertyChanged(nameof(ShowCooldownAccountSelector));

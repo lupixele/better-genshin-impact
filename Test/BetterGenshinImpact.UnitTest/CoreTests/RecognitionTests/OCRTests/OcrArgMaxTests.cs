@@ -2,10 +2,10 @@ using BetterGenshinImpact.Core.Recognition.OCR.Engine;
 
 namespace BetterGenshinImpact.UnitTest.CoreTests.RecognitionTests.OCRTests;
 
-/// <summary>核对向量化解码和旧标量循环的索引与浮点位模式，覆盖并列最大值和异常值。</summary>
+/// <summary>Check indexing and floating-point bit patterns for vectorized decoding and old scalar loops, covering parallel maxima and outliers. </summary>
 public class OcrArgMaxTests
 {
-    /// <summary>短行、SIMD 尾部及模型字典长度在各种特殊值下均保持原语义。</summary>
+    /// <summary>Short lines, SIMD tails, and model dictionary lengths maintain their original semantics under various special values. </summary>
     [Theory]
     [InlineData(0)] [InlineData(1)] [InlineData(7)] [InlineData(16)]
     [InlineData(17)] [InlineData(129)] [InlineData(18710)]
@@ -29,7 +29,7 @@ public class OcrArgMaxTests
             AssertSame(Enumerable.Repeat(value, count).ToArray());
     }
 
-    /// <summary>用旧实现求参照，同时验证最大值的位模式，避免正负零等差异被 Equals 掩盖。</summary>
+    /// <summary>Use the old implementation for reference, and verify the bit pattern of the maximum value to avoid differences such as positive and negative zeros being covered up by Equals. </summary>
     private static void AssertSame(float[] row)
     {
         var value = float.MinValue;

@@ -16,7 +16,7 @@ $dotnetArguments = @(
     "--project", $applicationProject
 )
 
-# 同级的 bettergi-plugins 仓库存在时，一并同步语言插件的 I18n 目录
+# When the bettergi-plugins repository at the same level exists, the I18n directory of the language plug-in will also be synchronized.
 $pluginsSource = Join-Path $repositoryRoot "..\bettergi-plugins\src"
 if (Test-Path $pluginsSource)
 {
@@ -25,7 +25,7 @@ if (Test-Path $pluginsSource)
         $pluginI18n = Join-Path $pluginDirectory.FullName "I18n"
         if (Test-Path $pluginI18n)
         {
-            Write-Host "同步插件语言目录：$pluginI18n"
+            Write-Host "Synchronize plug-in language directory: $pluginI18n"
             $dotnetArguments += "--extra-i18n-dir", $pluginI18n
         }
     }

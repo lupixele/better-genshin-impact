@@ -22,49 +22,49 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.Common.Job;
 
 /// <summary>
-/// 合成指定材料的执行结果。
+/// The execution result of synthesizing the specified material.
 /// </summary>
 public class CraftMaterialResult
 {
     /// <summary>
-    /// 是否成功完成合成。
+    /// Whether the synthesis completed successfully.
     /// </summary>
     public bool Success { get; set; }
 
     /// <summary>
-    /// 目标材料名。
+    /// Target material name.
     /// </summary>
     public string MaterialName { get; set; } = string.Empty;
 
     /// <summary>
-    /// 目标合成个数。
+    /// The number of target combinations.
     /// </summary>
     public int TargetQuantity { get; set; }
 
     /// <summary>
-    /// 实际设置到界面的合成个数。
+    /// The actual number of compositions set to the interface.
     /// </summary>
     public int ActualQuantity { get; set; }
 
     /// <summary>
-    /// 本次使用的材料筛选类型。
+    /// The type of material screening used this time.
     /// </summary>
     public string MaterialType { get; set; } = string.Empty;
 
     /// <summary>
-    /// 本次合成产物汇总。
+    /// Summary of products synthesized this time.
     /// </summary>
     public List<RewardItem> Rewards { get; set; } = [];
 
     /// <summary>
-    /// 创建成功结果。
+    /// Create successful results.
     /// </summary>
-    /// <param name="materialName">目标材料名。</param>
-    /// <param name="targetQuantity">目标合成个数。</param>
-    /// <param name="actualQuantity">实际设置个数。</param>
-    /// <param name="materialType">材料筛选类型。</param>
-    /// <param name="rewards">本次合成产物汇总。</param>
-    /// <returns>成功结果。</returns>
+    /// <param name="materialName">Target material name. </param>
+    /// <param name="targetQuantity">Target synthesis number. </param>
+    /// <param name="actualQuantity">The actual number of settings. </param>
+    /// <param name="materialType">Material screening type. </param>
+    /// <param name="rewards"> Summary of the products synthesized this time. </param>
+    /// <returns>Successful result. </returns>
     public static CraftMaterialResult CreateSuccess(string materialName, int targetQuantity, int actualQuantity, string materialType,
         List<RewardItem> rewards)
     {
@@ -82,7 +82,7 @@ public class CraftMaterialResult
 }
 
 /// <summary>
-/// 当前合成界面内按材料名自动合成材料。
+/// Materials are automatically synthesized according to their names in the current synthesis interface.
 /// </summary>
 public class CraftMaterialTask
 {
@@ -90,18 +90,18 @@ public class CraftMaterialTask
     private static readonly Regex FractionRegex = new(@"(\d+)\s*/\s*(\d+)", RegexOptions.Compiled);
     private static readonly Lazy<Dictionary<string, string>> MaterialTypes = new(LoadMaterialTypes);
 
-    private const string BonusMaterialReturn = "概率返还素材";
-    private const string BonusDoubleOutput = "概率额外产出";
+    private const string BonusMaterialReturn = "Probability of returning materials";
+    private const string BonusDoubleOutput = "Probability of extra output";
 
     /// <summary>
-    /// 存在合成加成角色的材料筛选类型。
+    /// There is a material filter type for synthesizing bonus characters.
     /// </summary>
-    private static readonly string[] BonusMaterialTypes = ["角色与武器培养素材", "武器突破素材", "角色天赋素材", "药剂"];
+    private static readonly string[] BonusMaterialTypes = ["Character and weapon training materials", "Weapon breakthrough material", "Character talent material", "Potion"];
 
     private readonly ILogger<CraftMaterialTask> _logger = App.GetLogger<CraftMaterialTask>();
 
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
     private IInputChannel _input => InputHub.Foreground;
@@ -113,19 +113,19 @@ public class CraftMaterialTask
     private CancellationToken _ct;
 
     /// <summary>
-    /// 当前任务使用的 BvPage 实例。
+    /// The BvPage instance used by the current task.
     /// </summary>
-    /// <exception cref="InvalidOperationException">任务尚未启动时抛出。</exception>
-    private BvPage Page => _page ?? throw new InvalidOperationException("CraftMaterialTask 尚未初始化 BvPage。");
+    /// <exception cref="InvalidOperationException">Thrown when the task has not been started. </exception>
+    private BvPage Page => _page ?? throw new InvalidOperationException("CraftMaterialTask ​​BvPage has not been initialized yet.");
 
     /// <summary>
-    /// 创建当前合成界面自动合成任务。
+    /// Create an automatic synthesis task for the current synthesis interface.
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境。</param>
-    /// <param name="materialName">目标材料名。</param>
-    /// <param name="targetQuantity">目标合成个数。</param>
-    /// <param name="materialType">材料筛选类型；为空时从物品 CSV 读取。</param>
-    /// <param name="bonusType">合成加成角色类型；为空时不切换加成。</param>
+    /// <param name="runtime">The operating environment used for this operation. </param>
+    /// <param name="materialName">Target material name. </param>
+    /// <param name="targetQuantity">Target synthesis number. </param>
+    /// <param name="materialType">Material filter type; read from item CSV when empty. </param>
+    /// <param name="bonusType">Synthesize the bonus character type; when empty, the bonus will not be switched. </param>
     public CraftMaterialTask(GameRuntime runtime, string materialName, int targetQuantity, string? materialType = null, string? bonusType = null)
     {
         _runtime = runtime;
@@ -136,13 +136,13 @@ public class CraftMaterialTask
     }
 
     /// <summary>
-    /// 执行合成任务。
+    /// Perform synthesis tasks.
     /// </summary>
-    /// <param name="ct">取消令牌。</param>
-    /// <returns>合成执行结果。</returns>
-    /// <exception cref="ArgumentException">材料名为空或合成加成类型非法时抛出。</exception>
-    /// <exception cref="ArgumentOutOfRangeException">合成个数小于等于 0 时抛出。</exception>
-    /// <exception cref="InvalidOperationException">合成界面、材料筛选、材料搜索或数量设置失败时抛出。</exception>
+    /// <param name="ct">Cancel token. </param>
+    /// <returns>Synthetic execution result. </returns>
+    /// <exception cref="ArgumentException">Thrown when the material name is empty or the synthesis bonus type is illegal. </exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the number of synthesis is less than or equal to 0. </exception>
+    /// <exception cref="InvalidOperationException">Thrown when the synthesis interface, material filtering, material search or quantity setting fails. </exception>
     public async Task<CraftMaterialResult> Start(CancellationToken ct)
     {
         _ct = ct;
@@ -152,18 +152,18 @@ public class CraftMaterialTask
         var materialType = ResolveMaterialType();
         await EnsureInCraftingUi();
 
-        _logger.LogInformation("开始合成材料：{MaterialName}，目标个数：{Quantity}，筛选类型：{MaterialType}", _materialName, _targetQuantity, materialType);
+        _logger.LogInformation("Start synthesizing materials: {MaterialName}, target number: {Quantity}, filter type: {MaterialType}", _materialName, _targetQuantity, materialType);
 
         var filterSelection = await SelectMaterialType(materialType);
         await _runtime.Delay(300, _ct);
 
         if (ConfirmSelectedMaterial())
         {
-            _logger.LogInformation("详情区已选中目标材料 {MaterialName}，跳过列表搜索。", _materialName);
+            _logger.LogInformation("The target material {MaterialName} has been selected in the details area, skipping the list search.", _materialName);
         }
         else
         {
-            //切换筛选会自动回到列表顶部，如果不需要切换筛选，手动拉到顶部
+            //Switching filters will automatically return you to the top of the list. If you do not need to switch filters, manually pull it to the top.
             if (filterSelection == FilterSelection.AlreadySelected)
             {
                 await ResetMaterialListScroll();
@@ -178,7 +178,7 @@ public class CraftMaterialTask
 
         var rewards = await SubmitCraftAndClaimResult(adjustedQuantity);
 
-        _logger.LogInformation("材料 {MaterialName} 合成完成，实际设置个数：{Quantity}，产物：{Rewards}",
+        _logger.LogInformation("Material {MaterialName} synthesis completed, actual set number: {Quantity}, product: {Rewards}",
             _materialName,
             adjustedQuantity,
             FormatRewards(rewards));
@@ -186,33 +186,33 @@ public class CraftMaterialTask
     }
 
     /// <summary>
-    /// 校验任务构造参数。
+    /// Verify task construction parameters.
     /// </summary>
-    /// <exception cref="ArgumentException">材料名为空或合成加成类型非法时抛出。</exception>
-    /// <exception cref="ArgumentOutOfRangeException">合成个数小于等于 0 时抛出。</exception>
+    /// <exception cref="ArgumentException">Thrown when the material name is empty or the synthesis bonus type is illegal. </exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the number of synthesis is less than or equal to 0. </exception>
     private void ValidateArguments()
     {
         if (string.IsNullOrWhiteSpace(_materialName))
         {
-            throw new ArgumentException("材料名不能为空。", nameof(_materialName));
+            throw new ArgumentException("Material name cannot be empty.", nameof(_materialName));
         }
 
         if (_targetQuantity <= 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(_targetQuantity), _targetQuantity, "合成个数必须大于 0。");
+            throw new ArgumentOutOfRangeException(nameof(_targetQuantity), _targetQuantity, "The number of composites must be greater than 0.");
         }
 
         if (_bonusType is not null && _bonusType != BonusMaterialReturn && _bonusType != BonusDoubleOutput)
         {
-            throw new ArgumentException($"合成加成类型只能是“{BonusMaterialReturn}”或“{BonusDoubleOutput}”。", nameof(_bonusType));
+            throw new ArgumentException($"The synthesis bonus type can only be '{BonusMaterialReturn}' or '{BonusDoubleOutput}'.", nameof(_bonusType));
         }
     }
 
     /// <summary>
-    /// 解析材料筛选类型，优先使用调用方显式传入的类型。
+    /// When parsing material filtering types, the types explicitly passed in by the caller will be used first.
     /// </summary>
-    /// <returns>材料筛选类型。</returns>
-    /// <exception cref="InvalidOperationException">未传入材料类型且 CSV 中没有对应材料类型时抛出。</exception>
+    /// <returns>Material screening type. </returns>
+    /// <exception cref="InvalidOperationException">Thrown when no material type is passed in and there is no corresponding material type in the CSV. </exception>
     private string ResolveMaterialType()
     {
         if (!string.IsNullOrWhiteSpace(_materialType))
@@ -225,13 +225,13 @@ public class CraftMaterialTask
             return materialType;
         }
 
-        throw new InvalidOperationException($"未找到材料 {_materialName} 的材料类型，请传入 materialType 或检查物品数据。");
+        throw new InvalidOperationException($"Material type not found for material {_materialName}, please pass in materialType or check the item data.");
     }
 
     /// <summary>
-    /// 从物品原型 CSV 读取材料类型映射。
+    /// Read material type mapping from item prototype CSV.
     /// </summary>
-    /// <returns>材料名到材料类型的映射。</returns>
+    /// <returns>Mapping of material name to material type. </returns>
     private static Dictionary<string, string> LoadMaterialTypes()
     {
         var path = Global.Absolute(@"Assets\Model\ItemV2\item.csv");
@@ -265,11 +265,11 @@ public class CraftMaterialTask
     }
 
     /// <summary>
-    /// 查找 CSV 表头中第一个匹配的列索引。
+    /// Finds the first matching column index in the CSV header.
     /// </summary>
-    /// <param name="headers">CSV 表头。</param>
-    /// <param name="candidates">可接受的列名候选。</param>
-    /// <returns>匹配到的列索引；未找到时返回 -1。</returns>
+    /// <param name="headers">CSV header. </param>
+    /// <param name="candidates">Acceptable candidates for listing. </param>
+    /// <returns>The matched column index; returns -1 if not found. </returns>
     private static int FindHeaderIndex(string[] headers, params string[] candidates)
     {
         for (int i = 0; i < headers.Length; i++)
@@ -285,9 +285,9 @@ public class CraftMaterialTask
     }
 
     /// <summary>
-    /// 确认当前界面是合成界面，最多重试 5 次、间隔 0.3 秒。
+    /// Confirm that the current interface is a synthetic interface and retry up to 5 times with an interval of 0.3 seconds.
     /// </summary>
-    /// <exception cref="InvalidOperationException">当前不在合成界面时抛出。</exception>
+    /// <exception cref="InvalidOperationException">Thrown when not currently in the synthesis interface. </exception>
     private async Task EnsureInCraftingUi()
     {
         if (await NewRetry.WaitForAction(_runtime, IsInCraftingUi, _ct, 5, 500))
@@ -295,62 +295,62 @@ public class CraftMaterialTask
             return;
         }
 
-        throw new InvalidOperationException("请先打开合成界面。");
+        throw new InvalidOperationException("Please open the synthesis interface first.");
     }
 
     /// <summary>
-    /// 判断当前是否处于合成界面。
+    /// Determine whether you are currently in the synthesis interface.
     /// </summary>
-    /// <returns>处于合成界面时返回 true。</returns>
+    /// <returns>Returns true when in the synthesis interface. </returns>
     private bool IsInCraftingUi()
     {
-        return ContainsText(Rect1080(40, 960, 720, 105), "筛选")
-               && ContainsText(Rect1080(0, 0, 260, 95), "合成");
+        return ContainsText(Rect1080(40, 960, 720, 105), "filter")
+               && ContainsText(Rect1080(0, 0, 260, 95), "synthesis");
     }
 
     /// <summary>
-    /// 材料筛选类型的选择结果。
+    /// The selection result of the material screening type.
     /// </summary>
     private enum FilterSelection
     {
         /// <summary>
-        /// 目标类型已处于选中状态，界面未切换筛选。
+        /// The target type is already selected and the interface does not switch to filtering.
         /// </summary>
         AlreadySelected,
 
         /// <summary>
-        /// 本次点击切换了筛选类型。
+        /// This click switches the filter type.
         /// </summary>
         Switched,
 
         /// <summary>
-        /// 未能选择目标筛选类型。
+        /// Failed to select target filter type.
         /// </summary>
         Failed
     }
 
     /// <summary>
-    /// 选择材料筛选类型，失败时抛出异常。
+    /// Select the material filtering type and throw an exception on failure.
     /// </summary>
-    /// <param name="materialType">材料筛选类型。</param>
-    /// <returns>筛选类型的选择结果。</returns>
-    /// <exception cref="InvalidOperationException">未找到或无法点击筛选类型时抛出。</exception>
+    /// <param name="materialType">Material screening type. </param>
+    /// <returns>Selection results of filter type. </returns>
+    /// <exception cref="InvalidOperationException">Thrown when the filter type is not found or cannot be clicked. </exception>
     private async Task<FilterSelection> SelectMaterialType(string materialType)
     {
         var selection = await TrySelectMaterialType(materialType);
         if (selection == FilterSelection.Failed)
         {
-            throw new InvalidOperationException($"未能选择材料筛选类型：{materialType}");
+            throw new InvalidOperationException($"Failed to select material filter type: {materialType}");
         }
 
         return selection;
     }
 
     /// <summary>
-    /// 在筛选弹窗中选择指定材料类型。
+    /// Select the specified material type in the filter pop-up window.
     /// </summary>
-    /// <param name="materialType">材料筛选类型。</param>
-    /// <returns>筛选类型的选择结果。</returns>
+    /// <param name="materialType">Material screening type. </param>
+    /// <returns>Selection results of filter type. </returns>
     private async Task<FilterSelection> TrySelectMaterialType(string materialType)
     {
         try
@@ -360,21 +360,21 @@ public class CraftMaterialTask
             {
                 return FilterSelection.AlreadySelected;
             }
-            await Page.GetByText("筛选", Rect1080(90, 1000, 60, 33)).Click(3000);
+            await Page.GetByText("filter", Rect1080(90, 1000, 60, 33)).Click(3000);
             await Page.GetByText(materialType, Rect1080(35, 124, 243, 615)).Click(5000);
             return FilterSelection.Switched;
         }
         catch (TimeoutException e)
         {
-            _logger.LogWarning("选择材料筛选类型 {MaterialType} 超时：{Message}", materialType, e.Message);
+            _logger.LogWarning("Select Material Filter Type {MaterialType} Timeout: {Message}", materialType, e.Message);
             return FilterSelection.Failed;
         }
     }
 
     /// <summary>
-    /// 长按列表区域后向上滚动，把材料列表复位到顶部。
+    /// Long press the list area and scroll up to reset the material list to the top.
     /// </summary>
-    /// <returns>异步任务。</returns>
+    /// <returns>Asynchronous tasks. </returns>
     private async Task ResetMaterialListScroll()
     {
         _runtime.GameRegion1080PPosMove(763, 195);
@@ -394,22 +394,22 @@ public class CraftMaterialTask
     }
 
     /// <summary>
-    /// 查找并选中目标材料，失败时抛出异常。
+    /// Find and select the target material, throwing an exception on failure.
     /// </summary>
-    /// <returns>异步任务。</returns>
-    /// <exception cref="InvalidOperationException">未找到目标材料时抛出。</exception>
+    /// <returns>Asynchronous tasks. </returns>
+    /// <exception cref="InvalidOperationException">Thrown when the target material is not found. </exception>
     private async Task FindAndSelectMaterial()
     {
         if (!await TryFindAndSelectMaterial())
         {
-            throw new InvalidOperationException($"未找到材料：{_materialName}");
+            throw new InvalidOperationException($"Material not found: {_materialName}");
         }
     }
 
     /// <summary>
-    /// 在合成列表中用图标模型查找并选中目标材料。
+    /// Use the icon model to find and select the target material in the synthesis list.
     /// </summary>
-    /// <returns>找到并选中目标材料时返回 true。</returns>
+    /// <returns>Returns true when the target material is found and selected. </returns>
     private async Task<bool> TryFindAndSelectMaterial()
     {
         using IItemIconRecognizer itemRecognizer = ItemIconRecognizerFactory.CreateConfigured();
@@ -434,7 +434,7 @@ public class CraftMaterialTask
 
                 if (!ConfirmSelectedMaterial())
                 {
-                    _logger.LogWarning("模型识别到 {Name}，但详情区图标未确认同名材料，继续搜索。", _materialName);
+                    _logger.LogWarning("The model recognizes {Name}, but the icon in the details area does not confirm the material with the same name. Continue searching.", _materialName);
                     continue;
                 }
 
@@ -450,25 +450,25 @@ public class CraftMaterialTask
     }
 
     /// <summary>
-    /// 通过右侧详情区图标确认当前选中材料是否为目标材料。
+    /// Confirm whether the currently selected material is the target material through the icon in the details area on the right.
     /// </summary>
-    /// <returns>详情区图标识别为目标材料名时返回 true。</returns>
+    /// <returns>Returns true when the icon in the details area is identified as the target material name. </returns>
     private bool ConfirmSelectedMaterial()
     {
         using IItemIconRecognizer itemRecognizer = ItemIconRecognizerFactory.CreateConfigured();
         using ImageRegion ra = Page.Screenshot();
-        using ImageRegion iconRegion = ra.DeriveCrop(Rect1080(1275, 320, 138, 138));//1080P下右侧目标材料的图标位置，其他分辨率没测
+        using ImageRegion iconRegion = ra.DeriveCrop(Rect1080(1275, 320, 138, 138));//The icon position of the target material on the right under 1080P, other resolutions have not been tested.
         using Mat icon = iconRegion.SrcMat.Resize(new Size(125, 125));
         return itemRecognizer.Recognize(icon) == _materialName;
     }
 
     /// <summary>
-    /// 按目标加成类型切换合成加成角色，筛选类型不适用或未拥有对应角色时只记日志。
+    /// Switch the synthetic bonus character according to the target bonus type. If the filter type is not applicable or you do not have the corresponding character, only the log will be recorded.
     /// </summary>
-    /// <param name="materialType">当前材料筛选类型。</param>
-    /// <param name="bonusType">目标合成加成类型；为空时不切换。</param>
-    /// <returns>异步任务。</returns>
-    /// <exception cref="InvalidOperationException">进入角色选择界面失败或加成未能应用时抛出。</exception>
+    /// <param name="materialType">Current material filtering type. </param>
+    /// <param name="bonusType">Target synthesis bonus type; does not switch when empty. </param>
+    /// <returns>Asynchronous tasks. </returns>
+    /// <exception cref="InvalidOperationException">Thrown when entering the character selection interface fails or the bonus fails to be applied. </exception>
     private async Task TrySwitchCraftBonus(string materialType, string? bonusType)
     {
         if (bonusType is null)
@@ -478,36 +478,36 @@ public class CraftMaterialTask
 
         if (!BonusMaterialTypes.Contains(materialType))
         {
-            _logger.LogInformation("筛选类型 {MaterialType} 没有合成加成角色，跳过加成切换。", materialType);
+            _logger.LogInformation("Filter type {MaterialType} There is no synthesized bonus character, skip bonus switching.", materialType);
             return;
         }
 
         var bonusRect = Rect1080(1710, 744, 151, 41);
         if (ContainsText(bonusRect, bonusType))
         {
-            _logger.LogInformation("当前合成加成已经是 {BonusType}，无需切换。", bonusType);
+            _logger.LogInformation("The current synthesis bonus is already {BonusType}, no need to switch.", bonusType);
             return;
         }
 
-        _logger.LogInformation("切换合成加成角色为 {BonusType}。", bonusType);
+        _logger.LogInformation("Switch the synthesis bonus character to {BonusType}.", bonusType);
         await Page.Flow()
             .WithDefaultTimeout(5000)
             .WithDefaultRetryInterval(500)
             .Click(1600, 860)
-            .UntilText("角色选择", Rect1080(0, 0, 300, 100))
+            .UntilText("Character selection", Rect1080(0, 0, 300, 100))
             .Run();
         await _runtime.Delay(300, _ct);
 
-        var effectText = bonusType == BonusDoubleOutput ? "获得2倍产出" : "返还部分合成材料";
+        var effectText = bonusType == BonusDoubleOutput ? "Get 2x the output" : "Return some synthetic materials";
         var target = Page.Ocr(Rect1080(0, 0, 960, 1080))
             .FirstOrDefault(region => StringUtils.RemoveAllSpace(region.Text).Contains(effectText));
 
         if (target is null)
         {
-            _logger.LogWarning("未拥有提供 {BonusType} 加成的角色，退出角色选择界面。", bonusType);
+            _logger.LogWarning("If you do not own a character that provides {BonusType} bonus, exit the character selection interface.", bonusType);
             await Page.Flow()
                 .Do((Action)(() => Page.Keyboard.KeyPress(Vanara.PInvoke.User32.VK.VK_ESCAPE)))
-                .UntilText("合成", Rect1080(0, 0, 300, 100))
+                .UntilText("synthesis", Rect1080(0, 0, 300, 100))
                 .Run();
             return;
         }
@@ -521,11 +521,11 @@ public class CraftMaterialTask
     }
 
     /// <summary>
-    /// 设置本次合成个数并校验最终数量。
+    /// Set the quantity for this synthesis and verify the final quantity.
     /// </summary>
-    /// <param name="targetQuantity">目标合成个数。</param>
-    /// <returns>最终校验到的合成个数。</returns>
-    /// <exception cref="InvalidOperationException">最大可合成个数、当前合成个数读取失败，材料不足或最终数量不匹配时抛出。</exception>
+    /// <param name="targetQuantity">Target synthesis number. </param>
+    /// <returns>The number of composites finally verified. </returns>
+    /// <exception cref="InvalidOperationException">The maximum number that can be synthesized and the current number of synthesis failed to be read, thrown out when the materials are insufficient or the final quantity does not match. </exception>
     private async Task<int> SetCraftQuantity(int targetQuantity)
     {
         var addButton = (X: 1614, Y: 672);
@@ -534,12 +534,12 @@ public class CraftMaterialTask
         var maxQuantity = ReadMaxCraftQuantity();
         if (maxQuantity <= 0)
         {
-            throw new InvalidOperationException("未能识别最大可合成个数。");
+            throw new InvalidOperationException("The maximum number that can be synthesized could not be recognized.");
         }
 
         if (targetQuantity > maxQuantity)
         {
-            throw new InvalidOperationException($"材料不足以合成指定个数，目标 {targetQuantity}，当前最多可合成 {maxQuantity}。");
+            throw new InvalidOperationException($"There are not enough materials to synthesize the specified number. The target is {targetQuantity}. Currently, the maximum number that can be synthesized is {maxQuantity}.");
         }
 
         if (maxQuantity == 1)
@@ -557,7 +557,7 @@ public class CraftMaterialTask
         var actualQuantity = ReadCurrentCraftQuantity();
         if (actualQuantity <= 0)
         {
-            throw new InvalidOperationException("未能读取当前合成个数。");
+            throw new InvalidOperationException("Failed to read current synthesis number.");
         }
 
         if (Math.Abs(actualQuantity - targetQuantity) > 30)
@@ -567,7 +567,7 @@ public class CraftMaterialTask
             actualQuantity = ReadCurrentCraftQuantity();
             if (actualQuantity <= 0 || Math.Abs(actualQuantity - targetQuantity) > 30)
             {
-                throw new InvalidOperationException($"滑块调整合成个数后校验失败，目标 {targetQuantity}，当前 {actualQuantity}。");
+                throw new InvalidOperationException($"The verification failed after the slider adjusts the synthesis number. The target is {targetQuantity} and the current value is {actualQuantity}.");
             }
         }
 
@@ -589,21 +589,21 @@ public class CraftMaterialTask
         var verifiedQuantity = ReadCurrentCraftQuantity();
         if (verifiedQuantity <= 0)
         {
-            throw new InvalidOperationException("最终合成个数读取失败。");
+            throw new InvalidOperationException("Failed to read the final synthesis number.");
         }
 
         if (verifiedQuantity != targetQuantity)
         {
-            throw new InvalidOperationException($"最终合成个数与目标不一致，目标 {targetQuantity}，当前 {verifiedQuantity}。");
+            throw new InvalidOperationException($"The final synthesis number is inconsistent with the target, the target is {targetQuantity}, and the current number is {verifiedQuantity}.");
         }
 
         return verifiedQuantity;
     }
 
     /// <summary>
-    /// 读取右侧当前合成个数。
+    /// Read the current synthesis number on the right.
     /// </summary>
-    /// <returns>识别到的当前合成个数；失败时返回 0。</returns>
+    /// <returns>The current number of combinations recognized; returns 0 on failure. </returns>
     private int ReadCurrentCraftQuantity()
     {
         var text = StringUtils.ConvertFullWidthNumToHalfWidth(ReadOcrText(Rect1080(1248, 615, 221, 34)));
@@ -611,9 +611,9 @@ public class CraftMaterialTask
     }
 
     /// <summary>
-    /// 读取当前材料最大可合成个数。
+    /// Read the maximum number of current materials that can be synthesized.
     /// </summary>
-    /// <returns>最大可合成个数；识别失败时返回 0。</returns>
+    /// <returns>The maximum number that can be synthesized; returns 0 when recognition fails. </returns>
     private int ReadMaxCraftQuantity()
     {
         var maxText = StringUtils.ConvertFullWidthNumToHalfWidth(ReadOcrText(Rect1080(1522, 653, 72, 32)));
@@ -637,10 +637,10 @@ public class CraftMaterialTask
     }
 
     /// <summary>
-    /// 从文本中读取第一个正整数。
+    /// Read the first positive integer from text.
     /// </summary>
-    /// <param name="text">待解析文本。</param>
-    /// <returns>第一个正整数；没有数字时返回 0。</returns>
+    /// <param name="text">Text to be parsed. </param>
+    /// <returns>The first positive integer; returns 0 if there is no number. </returns>
     private static int ReadFirstPositiveInt(string text)
     {
         if (string.IsNullOrWhiteSpace(text))
@@ -653,10 +653,10 @@ public class CraftMaterialTask
     }
 
     /// <summary>
-    /// 将合成数量滑块拖动到指定比例位置。
+    /// Drag the Composition Amount slider to the specified proportion.
     /// </summary>
-    /// <param name="ratio">滑块比例，0 表示最左侧，1 表示最右侧。</param>
-    /// <returns>异步任务。</returns>
+    /// <param name="ratio">Slider scale, 0 means leftmost, 1 means rightmost. </param>
+    /// <returns>Asynchronous tasks. </returns>
     private async Task DragSliderToRatio(double ratio)
     {
         const int sliderStartX = 1173;
@@ -684,22 +684,22 @@ public class CraftMaterialTask
     }
 
     /// <summary>
-    /// 提交合成并按顺序确认合成消耗与产物获得弹窗。
+    /// Submit the synthesis and confirm the synthesis consumption and product acquisition pop-up window in order.
     /// </summary>
-    /// <param name="actualQuantity">实际合成个数。</param>
-    /// <returns>本次合成产物汇总。</returns>
-    /// <exception cref="InvalidOperationException">合成提交或任一确认按钮未能识别点击时抛出。</exception>
+    /// <param name="actualQuantity">The actual number of synthesized items. </param>
+    /// <returns> Summary of the products synthesized this time. </returns>
+    /// <exception cref="InvalidOperationException">Thrown when a synthetic submit or any confirm button fails to recognize the click. </exception>
     private async Task<List<RewardItem>> SubmitCraftAndClaimResult(int actualQuantity)
     {
         try
         {
             var rewards = CreateDefaultCraftRewards(actualQuantity);
 
-            // 分别是右下角合成按钮、弹窗确认合成按钮、弹窗产物确认按钮。
-            await Page.GetByText("合成", Rect1080(1588, 967, 332, 113)).Click(5000);
-            await Page.GetByText("确认", Rect1080(980, 725, 370, 70)).Click(5000);
+            // They are the synthesis button in the lower right corner, the pop-up window confirmation synthesis button, and the pop-up window product confirmation button.
+            await Page.GetByText("synthesis", Rect1080(1588, 967, 332, 113)).Click(5000);
+            await Page.GetByText("Confirm", Rect1080(980, 725, 370, 70)).Click(5000);
 
-            var resultConfirmButtons = await Page.GetByText("确认", Rect1080(790, 875, 340, 65)).WaitFor(5000);
+            var resultConfirmButtons = await Page.GetByText("Confirm", Rect1080(790, 875, 340, 65)).WaitFor(5000);
             rewards = RecognizeCraftRewards(actualQuantity);
 
             resultConfirmButtons.First().Click();
@@ -707,15 +707,15 @@ public class CraftMaterialTask
         }
         catch (TimeoutException e)
         {
-            throw new InvalidOperationException("合成提交与确认流程失败。", e);
+            throw new InvalidOperationException("The synthesis submission and confirmation process failed.", e);
         }
     }
 
     /// <summary>
-    /// 识别产物弹窗中的实际合成产物，失败时回退为默认产物。
+    /// Identify the actual synthesis product in the product pop-up window and fall back to the default product in case of failure.
     /// </summary>
-    /// <param name="actualQuantity">实际合成个数。</param>
-    /// <returns>识别到的产物汇总。</returns>
+    /// <param name="actualQuantity">The actual number of synthesized items. </param>
+    /// <returns> Summary of identified products. </returns>
     private List<RewardItem> RecognizeCraftRewards(int actualQuantity)
     {
         try
@@ -731,41 +731,41 @@ public class CraftMaterialTask
                 return rewards;
             }
 
-            _logger.LogWarning("合成产物识别结果为空，已回退为默认产物。");
+            _logger.LogWarning("The synthesis product identification result is empty and has fallen back to the default product.");
         }
         catch (Exception e)
         {
-            _logger.LogWarning(e, "合成产物识别失败，已回退为默认产物。");
+            _logger.LogWarning(e, "The synthesis product identification failed and has fallen back to the default product.");
         }
 
         return CreateDefaultCraftRewards(actualQuantity);
     }
 
     /// <summary>
-    /// 创建产物识别失败时的默认合成产物。
+    /// Creates a default synthesis product if product identification fails.
     /// </summary>
-    /// <param name="actualQuantity">实际合成个数。</param>
-    /// <returns>默认合成产物汇总。</returns>
+    /// <param name="actualQuantity">The actual number of synthesized items. </param>
+    /// <returns>Default synthesis product summary. </returns>
     private List<RewardItem> CreateDefaultCraftRewards(int actualQuantity)
     {
         return [new RewardItem(_materialName, -1, actualQuantity, 0)];
     }
 
     /// <summary>
-    /// 格式化产物汇总日志文本。
+    /// Format product summary log text.
     /// </summary>
-    /// <param name="rewards">产物汇总。</param>
-    /// <returns>用于日志输出的产物文本。</returns>
+    /// <param name="rewards">Product summary. </param>
+    /// <returns>The product text used for log output. </returns>
     private static string FormatRewards(IEnumerable<RewardItem> rewards)
     {
         return string.Join(", ", rewards.Select(reward => reward.ToString()));
     }
 
     /// <summary>
-    /// 读取指定区域内的 OCR 文本。
+    /// Read OCR text in the specified area.
     /// </summary>
-    /// <param name="rect">待识别区域。</param>
-    /// <returns>按从上到下、从左到右顺序拼接的 OCR 文本。</returns>
+    /// <param name="rect">The area to be identified. </param>
+    /// <returns>OCR text spliced ​​in order from top to bottom and from left to right. </returns>
     private string ReadOcrText(Rect rect)
     {
         return string.Concat(Page.Ocr(rect)
@@ -775,11 +775,11 @@ public class CraftMaterialTask
     }
 
     /// <summary>
-    /// 判断指定区域内是否包含目标文本。
+    /// Determine whether the specified area contains the target text.
     /// </summary>
-    /// <param name="rect">待识别区域。</param>
-    /// <param name="text">目标文本。</param>
-    /// <returns>包含目标文本时返回 true。</returns>
+    /// <param name="rect">The area to be identified. </param>
+    /// <param name="text">Target text. </param>
+    /// Returns true if <returns>contains the target text. </returns>
     private bool ContainsText(Rect rect, string text)
     {
         var normalizedText = StringUtils.RemoveAllSpace(ReadOcrText(rect));
@@ -787,13 +787,13 @@ public class CraftMaterialTask
     }
 
     /// <summary>
-    /// 将 1080P 基准矩形转换为当前截图尺寸矩形。
+    /// Convert the 1080P base rectangle to the current screenshot size rectangle.
     /// </summary>
-    /// <param name="x">1080P 基准左上角 X。</param>
-    /// <param name="y">1080P 基准左上角 Y。</param>
-    /// <param name="width">1080P 基准宽度。</param>
-    /// <param name="height">1080P 基准高度。</param>
-    /// <returns>当前截图尺寸下的矩形。</returns>
+    /// <param name="x">1080P Base upper left corner X. </param>
+    /// <param name="y">1080P Reference upper left corner Y. </param>
+    /// <param name="width">1080P base width. </param>
+    /// <param name="height">1080P reference height. </param>
+    /// <returns>Rectangle at the current screenshot size. </returns>
     private Rect Rect1080(int x, int y, int width, int height)
     {
         var scale = _runtime.SystemInfo.AssetScale;

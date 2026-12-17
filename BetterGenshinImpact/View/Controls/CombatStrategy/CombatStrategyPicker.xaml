@@ -50,7 +50,7 @@
                 <Ellipse Width="10" Height="10" Margin="2,0,10,0" Fill="{DynamicResource SystemFillColorCriticalBrush}"
                          Visibility="{Binding IsOwnRecording, Mode=OneWay, Converter={StaticResource StrategyVisibility}}" />
                 <TextBlock Grid.Column="1" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
-                    <!-- Run.Text 默认双向绑定；这些只读显示属性必须显式使用单向绑定。 -->
+                    <!-- Run.Text defaults to two-way binding; these read-only display properties must explicitly use one-way binding. -->
                     <Run Text="{Binding TriggerDirectory, Mode=OneWay, Converter={StaticResource MiddleEllipsis}, ConverterParameter=18}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     <Run Text="{Binding TriggerName, Mode=OneWay, Converter={StaticResource MiddleEllipsis}}" />
                 </TextBlock>

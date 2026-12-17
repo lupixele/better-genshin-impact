@@ -7,27 +7,27 @@ using Microsoft.Extensions.Logging;
 namespace BetterGenshinImpact.Core.Recognition.ONNX;
 
 /// <summary>
-///     推理后端路由：把设置页的「全局后端意图 + 各后端逐用途开关」解析成 OCR / YOLO 的实际后端。
-///     解析规则（确定性、可解释）：
-///     1. 逐用途开关（<c>Ncnn.UseOcr</c> / <c>Ncnn.UseYolo</c>）是唯一判据——关闭即回落 ONNX Runtime；
-///     2. ncnn 还需「登记模型 + 同名产物」齐备才算可用（OCR 固定 PP-OCRv6 动态模型）；
-///     3. 全局意图（<see cref="HardwareAccelerationConfig.PreferredBackend" />）只描述设置页的选择方向，
-///        不改变解析结果：全局 ONNX、但用户单独开启 YOLO 的 ncnn 开关时，YOLO 仍走 ncnn。
-///     OpenVINO 是 ONNX Runtime 的执行提供程序（<see cref="InferenceDeviceType.OpenVINO" />），
-///     随引擎选择在会话配置层生效，不参与本路由。
-///     后端创建失败按各后端的约定抛出（NcnnUnavailableException），不在本层静默回退——
-///     启动校验已经先拦下不完整的运行库。
+///     Inference backend routing: Parse the "global backend intent + each backend per purpose switch" on the settings page into the actual backend of OCR / YOLO.
+///     Parsing rules (deterministic, interpretable):
+///     1. Per-use switch (<c>Ncnn.UseOcr</c> / <c>Ncnn.UseYolo</c>) is the only criterion - turning it off means falling back to ONNX Runtime;
+///     2. ncnn also needs "registration model + product with the same name" to be available (OCR fixed PP-OCRv6 dynamic model);
+///     3. Global intent (<see cref="HardwareAccelerationConfig.PreferredBackend" />) only describes the selection direction of the settings page.
+///        Does not change the parsing results: global ONNX, but when the user individually turns on YOLO's ncnn switch, YOLO still uses ncnn.
+///     OpenVINO is the execution provider for ONNX Runtime (<see cref="InferenceDeviceType.OpenVINO" />),
+///     The engine selection takes effect at the session configuration layer and does not participate in this routing.
+///     If the backend creation fails, it will be thrown (NcnnUnavailableException) according to the agreement of each backend, and will not fall back silently at this layer——
+///     The startup verification has blocked the incomplete runtime library first.
 /// </summary>
 public static class InferenceBackendRouter
 {
-    /// <summary>OCR 的实际生效后端。</summary>
+    /// <summary>The actual backend for OCR. </summary>
     public enum OcrBackend
     {
         Onnx,
         Ncnn
     }
 
-    /// <summary>YOLO 的实际生效后端。</summary>
+    /// <summary>The actual effective backend of YOLO. </summary>
     public enum YoloBackend
     {
         Onnx,
@@ -35,8 +35,8 @@ public static class InferenceBackendRouter
     }
 
     /// <summary>
-    ///     读取当前硬件加速配置（全局配置的单一读取入口，ncnn 的 Startup 也经由这里）；
-    ///     宿主环境（如单元测试）尚未初始化全局配置时返回 null，所有路由按 ONNX 处理，保持 ONNX-only 路径可用。
+    ///     Read the current hardware acceleration configuration (single reading entry for global configuration, ncnn's Startup also passes here);
+    ///     Return null when the hosting environment (such as a unit test) has not initialized the global configuration and all routes are processed as ONNX, keeping ONNX-only paths available.
     /// </summary>
     public static HardwareAccelerationConfig? TryGetConfig()
     {
@@ -50,7 +50,7 @@ public static class InferenceBackendRouter
         }
     }
 
-    /// <summary>解析 OCR 的实际生效后端（不创建任何会话，供诊断展示与装配共用）。</summary>
+    /// <summary>Resolve the actual effective backend of OCR (no session is created, shared by diagnostic display and assembly). </summary>
     public static OcrBackend ResolveOcr(PaddleOcrService.PaddleOcrModelType modelType)
     {
         var config = TryGetConfig();
@@ -59,7 +59,7 @@ public static class InferenceBackendRouter
             : OcrBackend.Onnx;
     }
 
-    /// <summary>解析 YOLO 的实际生效后端（不创建任何会话）。</summary>
+    /// <summary>Resolve the actual effective backend of YOLO (without creating any session). </summary>
     public static YoloBackend ResolveYolo(BgiOnnxModel model)
     {
         var config = TryGetConfig();
@@ -69,8 +69,8 @@ public static class InferenceBackendRouter
     }
 
     /// <summary>
-    ///     装配 OCR 后端组合（Det + Rec + 后端名）。ONNX 时返回 null，调用方走模型自身的 Build。
-    ///     后端创建失败按约定抛出，不由本层静默回退。
+    ///     Assemble the OCR backend combination (Det + Rec + backend name). Returns null when ONNX is used, and the caller will build the model itself.
+    ///     If the backend creation fails, it will be thrown as agreed and will not be silently rolled back by this layer.
     /// </summary>
     internal static (IOcrDetector Det, IOcrRecognizer Rec, string BackendName)? CreateOcrBackends(
         PaddleOcrService.PaddleOcrModelType modelType, ILogger logger)
@@ -82,8 +82,8 @@ public static class InferenceBackendRouter
     }
 
     /// <summary>
-    ///     装配 YOLO 后端；ONNX（或模型未登记）时返回 null，调用方走 YoloSharp。
-    ///     后端创建失败按约定抛出，不由本层静默回退。
+    ///     Assemble the YOLO backend; when ONNX (or the model is not registered) returns null, the caller uses YoloSharp.
+    ///     If the backend creation fails, it will be thrown as agreed and will not be silently rolled back by this layer.
     /// </summary>
     internal static IYoloPredictorBackend? CreateYoloBackend(BgiOnnxModel model, ILogger logger)
     {
@@ -92,7 +92,7 @@ public static class InferenceBackendRouter
         return NcnnYoloBackend.Create(model, logger, NcnnBackendSettings.FromConfig(config.Ncnn));
     }
 
-    /// <summary>ncnn OCR 只支持内置 PP-OCRv6（det_dyn/rec_dyn 为 V6 专属产物）；插件模型回落 ONNX。</summary>
+    /// <summary>ncnn OCR only supports built-in PP-OCRv6 (det_dyn/rec_dyn is a V6 exclusive product); the plug-in model falls back to ONNX. </summary>
     private static bool HasNcnnOcrArtifacts(PaddleOcrService.PaddleOcrModelType modelType)
         => ReferenceEquals(modelType.DetectionModel, BgiOnnxModel.PaddleOcrDetV6)
            && ReferenceEquals(modelType.RecognitionModel, BgiOnnxModel.PaddleOcrRecV6);

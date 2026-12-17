@@ -12,7 +12,7 @@ public static class OverlayStyleHelper
     }
 
     /// <summary>
-    /// 解析 WPF 颜色字符串：#RRGGBB、#AARRGGBB 或颜色名称（如 LightGray）
+    /// Parse WPF color string: #RRGGBB, #AARRGGBB or color name (such as LightGray)
     /// </summary>
     public static bool TryParseColor(string? value, out Color color)
     {
@@ -38,15 +38,15 @@ public static class OverlayStyleHelper
         }
         catch
         {
-            // 无效颜色名称，按解析失败处理
+            // Invalid color name, handled as parsing failure
         }
 
         return false;
     }
 
     /// <summary>
-    /// 解析 #RRGGBB 或 #RRGGBBAA（注意 Alpha 在末尾，与 WPF 的 #AARRGGBB 不同）。
-    /// 准星、技能 CD 等配置项使用这种格式。解析失败返回 null
+    /// Parses #RRGGBB or #RRGGBBAA (note that Alpha is at the end, unlike WPF's #AARRGGBB).
+    /// Configuration items such as crosshairs and skill CDs use this format. Returns null if parsing fails
     /// </summary>
     public static Color? ParseRgbaHexColor(string? value)
     {

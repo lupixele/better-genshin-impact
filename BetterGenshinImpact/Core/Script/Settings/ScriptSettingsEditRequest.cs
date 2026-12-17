@@ -4,13 +4,13 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.Core.Script.Settings;
 
 /// <summary>
-/// 打开一次 HTML 设置页所需的信息：页面、打开入口，以及读取和保存设置值的方法。
+/// The information needed to open an HTML settings page: the page, the opening portal, and methods to read and save the settings values.
 /// </summary>
-/// <param name="Page">脚本的设置页。</param>
-/// <param name="Host">打开设置的入口，scheduler 或 pulonia，写入页面上下文。</param>
-/// <param name="IsCreation">是否在添加任务时打开。</param>
-/// <param name="Load">读取当前已保存的设置值，从未保存时返回空对象。</param>
-/// <param name="Save">用页面提交的对象整体替换设置值；拒绝写入时抛出 InvalidOperationException，消息会返回给页面。</param>
+/// <param name="Page">Script settings page. </param>
+/// <param name="Host">Open the setting entry, scheduler or pulonia, and write the page context. </param>
+/// <param name="IsCreation">Whether to open when adding a task. </param>
+/// <param name="Load">Read the currently saved setting value, and return an empty object if it has not been saved. </param>
+/// <param name="Save">Replace the setting value with the object submitted by the page as a whole; throw an InvalidOperationException when writing is rejected, and the message will be returned to the page. </param>
 public sealed record ScriptSettingsEditRequest(
     ScriptSettingsHtmlPage Page,
     string Host,

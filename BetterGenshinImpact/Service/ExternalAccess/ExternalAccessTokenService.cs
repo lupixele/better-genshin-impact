@@ -7,14 +7,14 @@ using System.Text;
 namespace BetterGenshinImpact.Service.ExternalAccess;
 
 /// <summary>
-/// 生成、持久化并校验 HTTP API 与 MCP 共用的访问令牌。
+/// Generate, persist, and verify access tokens shared by the HTTP API and MCP.
 /// </summary>
 public sealed class ExternalAccessTokenService(IConfigService configService)
 {
     /// <summary>
-    /// 获取当前令牌；令牌为空时生成并立即持久化。
+    /// Get the current token; generated when the token is empty and persisted immediately.
     /// </summary>
-    /// <returns>可用于 Bearer 鉴权的访问令牌。</returns>
+    /// <returns>An access token that can be used for Bearer authentication. </returns>
     public string EnsureToken()
     {
         var externalAccessConfig = configService.Get().ExternalAccessConfig;
@@ -27,9 +27,9 @@ public sealed class ExternalAccessTokenService(IConfigService configService)
     }
 
     /// <summary>
-    /// 重新生成 256-bit Base64Url 访问令牌并立即持久化。
+    /// Regenerate the 256-bit Base64Url access token and persist it immediately.
     /// </summary>
-    /// <returns>新生成的访问令牌。</returns>
+    /// <returns>Newly generated access token. </returns>
     public string RegenerateToken()
     {
         var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
@@ -42,10 +42,10 @@ public sealed class ExternalAccessTokenService(IConfigService configService)
     }
 
     /// <summary>
-    /// 使用固定时间比较校验 Bearer 请求头。
+    /// Use fixed time comparison to verify Bearer request headers.
     /// </summary>
-    /// <param name="authorizationHeader">完整的 Authorization 请求头。</param>
-    /// <returns>请求头中的令牌是否有效。</returns>
+    /// <param name="authorizationHeader">Complete Authorization request header. </param>
+    /// <returns>Whether the token in the request header is valid. </returns>
     public bool IsAuthorized(string? authorizationHeader)
     {
         const string bearerPrefix = "Bearer ";

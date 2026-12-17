@@ -12,110 +12,110 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.GameTask.KeyMacro;
 
 /// <summary>
-/// 一个按键宏的触发状态机和执行线程。快捷键的设置变化时由宿主丢弃并重建，所以名称、触发方式、快捷键在实例内不变；
-/// 脚本在每次开始执行时读取最新内容
+/// A key macro's trigger state machine and execution thread. When the shortcut key settings change, they are discarded and rebuilt by the host, so the name, trigger method, and shortcut keys remain unchanged within the instance;
+/// The script reads the latest content each time it starts execution
 /// </summary>
 internal sealed class KeyMacroRunner
 {
     /// <summary>
-    /// 循环模式下每轮之间的最小间隔，避免没有等待的脚本以 CPU 速度发送输入
+    /// Minimum interval between rounds in loop mode to avoid scripts without waits sending input at CPU speed
     /// </summary>
     private const int MinLoopIntervalMs = 10;
 
     /// <summary>
-    /// 按住循环开始后多久才检查快捷键的物理状态。键盘钩子回调时系统按键状态可能尚未更新
+    /// How long after the hold cycle starts to check the physical state of the shortcut key. The system key status may not have been updated when the keyboard hook is called back.
     /// </summary>
     private const int HoldCheckGraceMs = 150;
 
     /// <summary>
-    /// 游戏前台状态的缓存时长，避免每条指令都查询前台进程
+    /// The cache duration of the game's foreground state to avoid querying the foreground process for every command
     /// </summary>
     private const int ForegroundCacheMs = 50;
 
     /// <summary>
-    /// 跳过无效指令的警告最多列出几处错误
+    /// Skip warnings for invalid instructions listing up to a few errors
     /// </summary>
     private const int MaxLoggedErrors = 3;
 
     private static readonly ILogger Logger = App.GetLogger<KeyMacroRunner>();
 
     /// <summary>
-    /// 保护执行线程、取消源和停止原因
+    /// Protect execution threads, cancellation sources, and stop reasons
     /// </summary>
     private readonly object _lock = new();
 
     /// <summary>
-    /// 宏定义，开始执行时读取最新脚本
+    /// Macro definition, read the latest script when starting execution
     /// </summary>
     private readonly KeyMacroDefinition _definition;
 
     /// <summary>
-    /// 宏名称（创建时的快照，用于日志和线程名）
+    /// Macro name (snapshot at creation time, used for log and thread names)
     /// </summary>
     private readonly string _name;
 
     /// <summary>
-    /// 触发方式
+    /// Trigger mode
     /// </summary>
     private readonly KeyMacroTriggerMode _mode;
 
     /// <summary>
-    /// 解析选项，包含快捷键对应的按键
+    /// Parsing options, including keys corresponding to shortcut keys
     /// </summary>
     private readonly KeyMacroParseOptions _parseOptions;
 
     /// <summary>
-    /// 按住循环时用于检查物理按键状态的虚拟键
+    /// Virtual keys for checking physical key state while holding down loop
     /// </summary>
     private readonly User32.VK? _holdCheckKey;
 
     /// <summary>
-    /// 判断游戏是否在前台
+    /// Determine whether the game is in the foreground
     /// </summary>
     private readonly Func<bool> _isGameForeground;
 
     /// <summary>
-    /// 取游戏画面在屏幕上的区域，供 moveto 和带坐标的 click 换算坐标
+    /// Get the area of ​​the game screen on the screen for moveto and click with coordinates to convert coordinates
     /// </summary>
     private readonly Func<RECT?> _getGameArea;
 
     /// <summary>
-    /// 正在执行的线程，未运行时为 null
+    /// The thread being executed, or null if not running
     /// </summary>
     private Thread? _thread;
 
     /// <summary>
-    /// 本次执行的取消源
+    /// Cancellation source of this execution
     /// </summary>
     private CancellationTokenSource? _cts;
 
     /// <summary>
-    /// 本次执行的停止原因，第一次设置后不再覆盖
+    /// The reason for stopping this execution will not be overwritten after the first setting.
     /// </summary>
     private string? _stopReason;
 
     /// <summary>
-    /// 快捷键是否处于按下状态（键鼠监听类型），用于过滤长按时重复的 KeyDown
+    /// Whether the shortcut key is pressed (keyboard and mouse monitoring type), used to filter repeated KeyDown when long-pressed
     /// </summary>
     private volatile bool _keyHeld;
 
     /// <summary>
-    /// 上次解析的脚本文本
+    /// Last parsed script text
     /// </summary>
     private string? _cachedScript;
 
     /// <summary>
-    /// 上次解析的结果
+    /// The result of the last analysis
     /// </summary>
     private KeyMacroDocument _cachedDocument = KeyMacroDocument.Empty;
 
     /// <summary>
-    /// 运行状态变化。在执行线程或热键线程上触发，订阅者负责切换线程
+    /// Operation status changes. Triggered on the execution thread or hotkey thread, the subscriber is responsible for switching threads
     /// </summary>
     public event EventHandler? RunningChanged;
 
     /// <summary>
-    /// 是否正在执行
+    /// Is it being executed?
     /// </summary>
     public bool IsRunning
     {
@@ -129,12 +129,12 @@ internal sealed class KeyMacroRunner
     }
 
     /// <summary>
-    /// 创建 Runner
+    /// Create Runner
     /// </summary>
-    /// <param name="definition">宏定义</param>
-    /// <param name="hotKey">已注册的快捷键</param>
-    /// <param name="isGameForeground">判断游戏是否在前台</param>
-    /// <param name="getGameArea">取游戏画面在屏幕上的区域，取不到时返回 null</param>
+    /// <param name="definition">Macro definition</param>
+    /// <param name="hotKey">Registered shortcut keys</param>
+    /// <param name="isGameForeground">Determine whether the game is in the foreground</param>
+    /// <param name="getGameArea">Get the area of ​​the game screen on the screen. If it cannot be obtained, return null</param>
     public KeyMacroRunner(KeyMacroDefinition definition, HotKey hotKey, Func<bool> isGameForeground, Func<RECT?> getGameArea)
     {
         _definition = definition;
@@ -152,8 +152,8 @@ internal sealed class KeyMacroRunner
     }
 
     /// <summary>
-    /// 按快捷键生成解析选项：单键快捷键不能出现在脚本里。
-    /// 组合键（只有全局热键可用）单独按主键不会触发，不做这项检查
+    /// Generate parsing options by shortcut key: Single-key shortcut keys cannot appear in scripts.
+    /// Key combinations (only global hotkeys are available) will not be triggered by pressing the primary key alone, and this check will not be performed.
     /// </summary>
     public static KeyMacroParseOptions CreateParseOptions(KeyMacroTriggerMode mode, HotKey hotKey)
     {
@@ -172,13 +172,13 @@ internal sealed class KeyMacroRunner
     }
 
     /// <summary>
-    /// 键鼠监听：快捷键按下
+    /// Keyboard and mouse monitoring: shortcut key presses
     /// </summary>
     public void OnKeyDown()
     {
         if (_keyHeld)
         {
-            // 长按时键盘钩子会重复触发 KeyDown
+            // Keyboard hook triggers KeyDown repeatedly when long pressed
             return;
         }
 
@@ -187,19 +187,19 @@ internal sealed class KeyMacroRunner
     }
 
     /// <summary>
-    /// 键鼠监听：快捷键松开。按住循环立即终止
+    /// Keyboard and mouse monitoring: shortcut keys are released. Press and hold to terminate the cycle immediately
     /// </summary>
     public void OnKeyUp()
     {
         _keyHeld = false;
         if (_mode == KeyMacroTriggerMode.Hold)
         {
-            Stop("松开快捷键");
+            Stop("Release the shortcut key");
         }
     }
 
     /// <summary>
-    /// 全局热键：快捷键按下（全局热键收不到松开事件）
+    /// Global hotkey: shortcut key pressed (global hotkey does not receive release event)
     /// </summary>
     public void OnPressed()
     {
@@ -207,9 +207,9 @@ internal sealed class KeyMacroRunner
     }
 
     /// <summary>
-    /// 请求停止。等待会立即结束，执行线程随后松开按下的键
+    /// Request to stop. The wait ends immediately and the thread of execution then releases the pressed key
     /// </summary>
-    /// <param name="reason">停止原因，写入日志</param>
+    /// <param name="reason">Stop reason, write log </param>
     public void Stop(string reason)
     {
         lock (_lock)
@@ -219,7 +219,7 @@ internal sealed class KeyMacroRunner
     }
 
     /// <summary>
-    /// 快捷键触发：未运行时开始执行；切换循环在运行中再次触发时停止
+    /// Shortcut key trigger: start execution when not running; stop when the switching loop is triggered again during running
     /// </summary>
     private void OnTrigger()
     {
@@ -229,10 +229,10 @@ internal sealed class KeyMacroRunner
             {
                 if (_mode == KeyMacroTriggerMode.Toggle)
                 {
-                    RequestStop("再次按下快捷键");
+                    RequestStop("Press the shortcut key again");
                 }
 
-                // 单次执行中再按忽略；按住循环按住期间不会再次触发
+                // Ignore pressing again during a single execution; pressing and holding will not trigger again during the cycle.
                 return;
             }
 
@@ -245,13 +245,13 @@ internal sealed class KeyMacroRunner
             if (document.HasError)
             {
                 var errors = document.Diagnostics.Where(d => d.IsError).Take(MaxLoggedErrors).Select(d => d.DisplayText);
-                Logger.LogWarning("按键宏「{Name}」有 {Count} 处错误，已跳过对应指令：{Errors}", _name, document.ErrorCount,
+                Logger.LogWarning("Key macro '{Name}' has {Count} errors, and the corresponding command has been skipped: {Errors}", _name, document.ErrorCount,
                     string.Join("；", errors));
             }
 
             if (document.Commands.Count == 0)
             {
-                Logger.LogWarning("按键宏「{Name}」没有可执行的指令", _name);
+                Logger.LogWarning("Key macro '{Name}' has no executable command", _name);
                 return;
             }
 
@@ -272,7 +272,7 @@ internal sealed class KeyMacroRunner
     }
 
     /// <summary>
-    /// 在持有锁时请求停止
+    /// Request stop while lock is held
     /// </summary>
     private void RequestStop(string reason)
     {
@@ -286,7 +286,7 @@ internal sealed class KeyMacroRunner
     }
 
     /// <summary>
-    /// 记录停止原因（只记录第一次）
+    /// Record the reason for stopping (only record the first time)
     /// </summary>
     private void SetStopReason(string reason)
     {
@@ -297,7 +297,7 @@ internal sealed class KeyMacroRunner
     }
 
     /// <summary>
-    /// 按脚本文本缓存解析结果
+    /// Cache parsing results by script text
     /// </summary>
     private KeyMacroDocument GetDocument(string script)
     {
@@ -311,7 +311,7 @@ internal sealed class KeyMacroRunner
     }
 
     /// <summary>
-    /// 执行线程：按触发方式执行一遍或循环执行，结束时松开按下的键
+    /// Execution thread: execute it once or in a loop according to the trigger method, and release the pressed key at the end
     /// </summary>
     private void Run(IReadOnlyList<KeyMacroStep> commands, CancellationToken ct)
     {
@@ -320,9 +320,9 @@ internal sealed class KeyMacroRunner
         var foregroundChecked = false;
         var lastForegroundCheck = 0L;
         var lastForeground = true;
-        Logger.LogInformation("按键宏「{Name}」开始执行", _name);
+        Logger.LogInformation("Key macro '{Name}' starts execution", _name);
 
-        // 停止条件：取消、游戏不在前台、按住循环时快捷键已松开
+        // Stop conditions: Cancel, the game is not in the foreground, the shortcut key has been released while holding down the loop
         bool ShouldContinue()
         {
             if (ct.IsCancellationRequested)
@@ -340,7 +340,7 @@ internal sealed class KeyMacroRunner
 
             if (!lastForeground)
             {
-                SetStopReason("游戏不在前台");
+                SetStopReason("The game is not in the foreground");
                 return false;
             }
 
@@ -351,17 +351,17 @@ internal sealed class KeyMacroRunner
 
             if (!_keyHeld)
             {
-                SetStopReason("松开快捷键");
+                SetStopReason("Release the shortcut key");
                 return false;
             }
 
-            // 兜底：聊天框保护或切出游戏时 KeyUp 不会送达，直接查快捷键的物理状态
+            // Tip: KeyUp will not be delivered when the chat box is protected or when the game is cut out. You can directly check the physical status of the shortcut keys.
             if (_holdCheckKey is { } vk
                 && Stopwatch.GetElapsedTime(startTimestamp, now).TotalMilliseconds >= HoldCheckGraceMs
                 && (User32.GetAsyncKeyState((int)vk) & 0x8000) == 0)
             {
                 _keyHeld = false;
-                SetStopReason("松开快捷键");
+                SetStopReason("Release the shortcut key");
                 return false;
             }
 
@@ -399,24 +399,24 @@ internal sealed class KeyMacroRunner
         }
         catch (Exception e)
         {
-            SetStopReason("执行出错");
-            Logger.LogError(e, "按键宏「{Name}」执行出错：{Message}", _name, e.Message);
+            SetStopReason("Execution error");
+            Logger.LogError(e, "Key macro '{Name}' execution error: {Message}", _name, e.Message);
         }
         finally
         {
-            executor.ReleaseAll(e => Logger.LogDebug(e, "按键宏「{Name}」松开按键失败", _name));
+            executor.ReleaseAll(e => Logger.LogDebug(e, "Key macro '{Name}' failed to release the key", _name));
             PreciseDelay.ReleaseThreadTimer();
 
             string reason;
             lock (_lock)
             {
-                reason = _stopReason ?? "执行完成";
+                reason = _stopReason ?? "Execution completed";
                 _thread = null;
                 _cts?.Dispose();
                 _cts = null;
             }
 
-            Logger.LogInformation("按键宏「{Name}」停止：{Reason}", _name, reason);
+            Logger.LogInformation("Key macro '{Name}' stops: {Reason}", _name, reason);
             RunningChanged?.Invoke(this, EventArgs.Empty);
         }
     }

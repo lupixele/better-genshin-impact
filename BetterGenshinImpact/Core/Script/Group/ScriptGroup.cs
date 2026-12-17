@@ -10,7 +10,7 @@ using JsonSerializer = System.Text.Json.JsonSerializer;
 namespace BetterGenshinImpact.Core.Script.Group;
 
 /// <summary>
-/// 调度器 配置组
+/// scheduler configuration group
 /// </summary>
 public partial class ScriptGroup : ObservableObject
 {
@@ -55,7 +55,7 @@ public partial class ScriptGroup : ObservableObject
         var json = ToJson();
         var fullPath = Path.GetFullPath(filePath);
         var directory = Path.GetDirectoryName(fullPath)
-                        ?? throw new ArgumentException("配置组文件路径无效", nameof(filePath));
+                        ?? throw new ArgumentException("Configuration group file path is invalid", nameof(filePath));
         Directory.CreateDirectory(directory);
 
         var tempPath = Path.Combine(directory, $".{Path.GetFileName(fullPath)}.{Guid.NewGuid():N}.tmp");
@@ -72,7 +72,7 @@ public partial class ScriptGroup : ObservableObject
 
     public static ScriptGroup FromJson(string json)
     {
-        var group = JsonConvert.DeserializeObject<ScriptGroup>(json) ?? throw new Exception("解析配置组JSON配置失败");
+        var group = JsonConvert.DeserializeObject<ScriptGroup>(json) ?? throw new Exception("Failed to parse configuration group JSON configuration");
         ResetGroupInfo(group);
         return group;
     }

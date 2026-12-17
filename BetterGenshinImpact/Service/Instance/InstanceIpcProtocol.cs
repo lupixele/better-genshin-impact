@@ -18,7 +18,7 @@ public static class InstanceOperations
     public const string ConnectionOpen = "connection.open";
     public const string ActivationDispatch = "activation.dispatch";
     /// <summary>
-    /// 根实例请求在线子实例正常退出。
+    /// The root instance requests the online child instance to exit gracefully.
     /// </summary>
     public const string ApplicationShutdown = "application.shutdown";
     public const string RelativeMouseSubscribe = "input.relativeMouse.subscribe";
@@ -33,17 +33,17 @@ public static class InstanceOperations
     public const string TaskStatusChanged = "task.status.changed";
 
     /// <summary>
-    /// 主实例请求子实例运行一个 Pulonia 计划（计划 ID、修订号、执行范围）；子实例核对修订号、放入本实例队列后回复运行 ID
+    /// The main instance requests the sub-instance to run a Pulonia plan (plan ID, revision number, execution scope); the sub-instance checks the revision number, puts it in the queue of this instance and replies with the running ID.
     /// </summary>
     public const string PuloniaRunSubmit = "pulonia.run.submit";
 
     /// <summary>
-    /// 主实例请求子实例停止一个由主实例下发的 Pulonia 运行；子实例只发出取消，不等待运行结束
+    /// The main instance requests the sub-instance to stop a Pulonia run issued by the main instance; the sub-instance only issues a cancellation and does not wait for the end of the run.
     /// </summary>
     public const string PuloniaRunCancel = "pulonia.run.cancel";
 
     /// <summary>
-    /// 子实例回报主实例下发的 Pulonia 运行的状态，只用于主实例显示；重新连上主实例后补发尚未结束的运行
+    /// The sub-instance reports the running status of Pulonia delivered by the main instance, which is only used for display on the main instance; after reconnecting to the main instance, the unfinished operation will be reissued.
     /// </summary>
     public const string PuloniaRunChanged = "pulonia.run.changed";
 }
@@ -158,13 +158,13 @@ internal static class InstanceIpcProtocol
     {
         if (frame.PayloadType != InstanceIpcPayloadType.Utf8Json)
         {
-            throw new InvalidDataException($"预期 JSON 帧，实际为 {frame.PayloadType}。");
+            throw new InvalidDataException($"Expected JSON frame, actual {frame.PayloadType}.");
         }
 
         return JsonConvert.DeserializeObject<InstanceIpcEnvelope>(
                    Encoding.UTF8.GetString(frame.Payload),
                    SerializerSettings)
-               ?? throw new InvalidDataException("命名管道 JSON 消息为空。");
+               ?? throw new InvalidDataException("Named pipe JSON message is empty.");
     }
 
     internal static async ValueTask WriteRelativeMouseBatchAsync(
@@ -175,7 +175,7 @@ internal static class InstanceIpcProtocol
     {
         if (samples.Count is <= 0 or > 64)
         {
-            throw new ArgumentOutOfRangeException(nameof(samples), "相对鼠标批次必须包含 1 到 64 个样本。");
+            throw new ArgumentOutOfRangeException(nameof(samples), "Relative mouse batches must contain between 1 and 64 samples.");
         }
 
         var payload = CreateRelativeMousePayload(firstSequence, samples);
@@ -217,20 +217,20 @@ internal static class InstanceIpcProtocol
     {
         if (frame.PayloadType != InstanceIpcPayloadType.RelativeMouseBatch)
         {
-            throw new InvalidDataException($"预期相对鼠标帧，实际为 {frame.PayloadType}。");
+            throw new InvalidDataException($"Expected relative mouse frame, actual {frame.PayloadType}.");
         }
 
         var span = frame.Payload.AsSpan();
         if (span.Length < RelativeMouseBatchHeaderLength)
         {
-            throw new InvalidDataException("相对鼠标帧头不完整。");
+            throw new InvalidDataException("The relative mouse frame header is incomplete.");
         }
 
         var count = BinaryPrimitives.ReadUInt16LittleEndian(span);
         if (count is 0 or > 64
             || span.Length != RelativeMouseBatchHeaderLength + RelativeMouseSampleLength * count)
         {
-            throw new InvalidDataException("相对鼠标帧长度无效。");
+            throw new InvalidDataException("Invalid relative mouse frame length.");
         }
 
         var firstSequence = BinaryPrimitives.ReadUInt64LittleEndian(span[sizeof(ushort)..]);
@@ -250,13 +250,13 @@ internal static class InstanceIpcProtocol
             }
             catch (OverflowException exception)
             {
-                throw new InvalidDataException("相对鼠标样本时间戳超出有效范围。", exception);
+                throw new InvalidDataException("The relative mouse sample timestamp is outside the valid range.", exception);
             }
 
             if (timestampTicks < DateTime.MinValue.Ticks
                 || timestampTicks > DateTime.MaxValue.Ticks)
             {
-                throw new InvalidDataException("相对鼠标样本时间戳超出有效范围。");
+                throw new InvalidDataException("The relative mouse sample timestamp is outside the valid range.");
             }
 
             samples[index] = new RelativeMouseSample(
@@ -289,13 +289,13 @@ internal static class InstanceIpcProtocol
     {
         if (frame.PayloadType != InstanceIpcPayloadType.RelativeMouseResult)
         {
-            throw new InvalidDataException($"预期相对鼠标处理结果帧，实际为 {frame.PayloadType}。");
+            throw new InvalidDataException($"Expected relative mouse handling result frame, actual {frame.PayloadType}.");
         }
 
         var span = frame.Payload.AsSpan();
         if (span.Length != RelativeMouseResultLength || span[sizeof(ulong)] > 1)
         {
-            throw new InvalidDataException("相对鼠标处理结果帧无效。");
+            throw new InvalidDataException("Relative mouse processing result frame is invalid.");
         }
 
         return new RelativeMouseResult(
@@ -318,13 +318,13 @@ internal static class InstanceIpcProtocol
         var payloadLength = BinaryPrimitives.ReadUInt32LittleEndian(header);
         if (payloadLength > MaxPayloadLength)
         {
-            throw new InvalidDataException($"命名管道消息超过 {MaxPayloadLength} 字节限制。");
+            throw new InvalidDataException($"Named pipe message exceeds {MaxPayloadLength} byte limit.");
         }
 
         var payloadType = (InstanceIpcPayloadType)header[sizeof(uint)];
         if (!Enum.IsDefined(payloadType))
         {
-            throw new InvalidDataException($"未知命名管道载荷类型：{header[sizeof(uint)]}。");
+            throw new InvalidDataException($"Unknown named pipe payload type:{header[sizeof(uint)]}。");
         }
 
         var payload = new byte[checked((int)payloadLength)];
@@ -344,7 +344,7 @@ internal static class InstanceIpcProtocol
     {
         if (payload.Length > MaxPayloadLength)
         {
-            throw new InvalidDataException($"命名管道消息超过 {MaxPayloadLength} 字节限制。");
+            throw new InvalidDataException($"Named pipe message exceeds {MaxPayloadLength} byte limit.");
         }
 
         var header = new byte[FrameHeaderLength];

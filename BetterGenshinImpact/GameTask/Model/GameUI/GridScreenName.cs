@@ -7,34 +7,34 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
 {
     public enum GridScreenName
     {
-        [Description("武器")]
+        [Description("arms")]
         Weapons,
-        [Description("圣遗物")]
+        [Description("holy relic")]
         Artifacts,
-        [Description("养成道具")]
+        [Description("Develop props")]
         CharacterDevelopmentItems,
-        [Description("食物")]
+        [Description("food")]
         Food,
-        [Description("材料")]
+        [Description("Material")]
         Materials,
-        [Description("小道具")]
+        [Description("props")]
         Gadget,
-        [Description("任务")]
+        [Description("Task")]
         Quest,
-        [Description("贵重道具")]
+        [Description("valuable props")]
         PreciousItems,
-        [Description("摆设")]
+        [Description("decoration")]
         Furnishings,
-        [Description("圣遗物分解")]
+        [Description("Decomposition of holy relics")]
         ArtifactSalvage,
-        [Description("圣遗物套装筛选")]
+        [Description("Holy Relic Set Filter")]
         ArtifactSetFilter,
-        [Description("合成")]
+        [Description("synthesis")]
         Crafting,
         /// <summary>
-        /// 队伍配置快速编队界面的左侧角色头像网格。
+        /// The character avatar grid on the left side of the team configuration quick formation interface.
         /// </summary>
-        [Description("队伍配置角色")]
+        [Description("Team configuration roles")]
         PartySetupCharacters
     }
 }

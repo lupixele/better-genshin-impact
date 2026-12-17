@@ -27,25 +27,25 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         private readonly ILogger<AutoFishingTrigger> _logger = App.GetLogger<AutoFishingTrigger>();
         private IInputChannel input => InputHub.Foreground;
 
-        public string Name => "自动钓鱼";
+        public string Name => "automatic fishing";
         public bool IsEnabledByConfig => _config.AutoFishingConfig.Enabled;
         public int Priority => 15;
 
         /// <summary>
-        /// 本次截图会话绑定的运行环境，行为树的截图与等待只使用它
+        /// The running environment bound to this screenshot session, only use it for screenshots and waiting of the behavior tree
         /// </summary>
         private readonly GameRuntime _runtime;
 
         /// <summary>
-        /// 配置根，由创建方传入
+        /// Configuration root, passed in by the creator
         /// </summary>
         private readonly AllConfig _config;
 
         /// <summary>
-        /// 创建半自动钓鱼触发器
+        /// Create semi-automatic phishing triggers
         /// </summary>
-        /// <param name="runtime">本次截图会话绑定的运行环境</param>
-        /// <param name="config">配置根</param>
+        /// <param name="runtime">The running environment bound to this screenshot session</param>
+        /// <param name="config">Configure root </param>
         public AutoFishingTrigger(GameRuntime runtime, AllConfig config)
         {
             _runtime = runtime;
@@ -53,21 +53,21 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         }
 
         /// <summary>
-        /// 钓鱼是要独占模式的
-        /// 在钓鱼的时候，不应该有其他任务在执行
-        /// 在触发器发现正在钓鱼的时候，启用独占模式
+        /// Fishing requires exclusive mode
+        /// There should be no other tasks being performed while fishing
+        /// Enable exclusive mode when the trigger detects fishing
         /// </summary>
         public bool IsExclusive { get; set; }
 
         private CsTrees.Blackboard.Blackboard blackboard = null!;
 
         /// <summary>
-        /// 辣条（误）。每次启用时按当前配置重建
+        /// Spicy strips (wrong). Rebuild with current configuration each time it is enabled
         /// </summary>
         private Behaviour BehaviourTreeLaTiao { get; set; } = null!;
 
         /// <summary>
-        /// 启用时按当前配置建行为树，钓鱼配置的改动在下一次启用时生效
+        /// When enabled, the behavior tree is built based on the current configuration. Changes to the phishing configuration will take effect the next time it is enabled.
         /// </summary>
         public void OnEnabled(object? options)
         {
@@ -91,16 +91,16 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
 
             BehaviourTreeLaTiao = new AutoFishingBuilder()
                 .WithBlackboard(blackboard)
-                    .Sequence("出现退出钓鱼按钮就开始钓鱼", memory: false)
-                        .TakeScreenshot("截图", _runtime, _logger)
+                    .Sequence("Start fishing when the exit fishing button appears", memory: false)
+                        .TakeScreenshot("screenshot", _runtime, _logger)
                         .Parallel("root", policy: new ParallelPolicy.SuccessOnOne())
-                            .LeafWithBlackboard(bb => new CheckFishingUserInterfaceBehaviour("检查是否在钓鱼界面", this, bb!))
-                            .FailureIsSuccess("拉条循环")
-                                .Sequence("拉条", memory: true)
-                                    .CheckFishBite("自动提竿", _logger, ocrService, cultureInfo: autoFishingTaskParam.GameCultureInfo)
-                                    .RaiseHook("提竿", _logger, input)
-                                    .GetFishBoxArea("等待拉条出现", _logger, false)
-                                    .Fishing("钓鱼拉条", _logger, false, input)
+                            .LeafWithBlackboard(bb => new CheckFishingUserInterfaceBehaviour("Check whether you are in the phishing interface", this, bb!))
+                            .FailureIsSuccess("pull bar loop")
+                                .Sequence("pimp", memory: true)
+                                    .CheckFishBite("Automatic pole lifting", _logger, ocrService, cultureInfo: autoFishingTaskParam.GameCultureInfo)
+                                    .RaiseHook("lift pole", _logger, input)
+                                    .GetFishBoxArea("Wait for the pull bar to appear", _logger, false)
+                                    .Fishing("fishing rod", _logger, false, input)
                                 .End()
                             .End()
                         .End()
@@ -120,10 +120,10 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
 
             _prevExecute = DateTime.Now;
 
-            // 进入独占的判定
+            // Enter exclusive judgment
             if (!IsExclusive)
             {
-                // 进入独占模式判断
+                // Enter exclusive mode judgment
                 CheckFishingUserInterface(content.CaptureRectArea, this);
             }
             else
@@ -133,8 +133,8 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         }
 
         // /// <summary>
-        // /// 在“开始钓鱼”按钮上方安排一个我们的“开始自动钓鱼”按钮
-        // /// 点击按钮进入独占模式
+        // /// Arrange one of our "Start Automatic Fishing" buttons above the "Start Fishing" button
+        // /// Click the button to enter exclusive mode
         // /// </summary>
         // /// <param name="content"></param>
         // /// <returns></returns>
@@ -158,25 +158,25 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         //                     srcMat.Height - srcMat.Height / 2),
         //                 AllContainMatchText = new List<string>
         //                 {
-        //                     "开始", "钓鱼"
+        //                     "Start", "Fishing"
         //                 },
         //                 DrawOnWindow = false
         //             };
         //             var ocrRaRes = content.CaptureRectArea.Find(ro);
         //             if (ocrRaRes.IsEmpty())
         //             {
-        //                 WeakReferenceMessenger.Default.Send(new PropertyChangedMessage<object>(this, "RemoveButton", new object(), "开始自动钓鱼"));
+        //                 WeakReferenceMessenger.Default.Send(new PropertyChangedMessage<object>(this, "RemoveButton", new object(), "Start automatic fishing"));
         //             }
         //             else
         //             {
         //                 VisionContext.Instance().DrawContent.PutRect("StartFishingButton", rect.ToWindowsRectangleOffset(srcMat.Width / 2, srcMat.Height / 2).ToRectDrawable());
         //
         //                 var btnPosition = new Rect(rect.X + srcMat.Width / 2, rect.Y + srcMat.Height / 2 - rect.Height - 10, rect.Width, rect.Height);
-        //                 var maskButton = new MaskButton("开始自动钓鱼", btnPosition, () =>
+        //                 var maskButton = new MaskButton("Start automatic fishing", btnPosition, () =>
         //                 {
         //                     VisionContext.Instance().DrawContent.RemoveRect("StartFishingButton");
-        //                     _logger.LogInformation("→ {Text}", "自动钓鱼，启动！");
-        //                     // 点击下面的按钮
+        //                     _logger.LogInformation("→ {Text}", "Automatic fishing, start!");
+        //                     //Click the button below
         //                     var rc = info.CaptureAreaRect;
         //                     Simulation.SendInputEx
         //                         .Mouse
@@ -184,8 +184,8 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         //                             (rc.X + srcMat.Width * 1d / 2 + rect.X + rect.Width * 1d / 2) * 65535 / info.DesktopRectArea.Width,
         //                             (rc.Y + srcMat.Height * 1d / 2 + rect.Y + rect.Height * 1d / 2) * 65535 / info.DesktopRectArea.Height)
         //                         .LeftButtonClick();
-        //                     WeakReferenceMessenger.Default.Send(new PropertyChangedMessage<object>(this, "RemoveButton", new object(), "开始自动钓鱼"));
-        //                     // 启动要延时一会等待钓鱼界面切换
+        //                     WeakReferenceMessenger.Default.Send(new PropertyChangedMessage<object>(this, "RemoveButton", new object(), "Start automatic fishing"));
+        //                     // The startup needs to be delayed for a while to wait for the fishing interface to switch.
         //                     Sleep(1000);
         //                     IsExclusive = true;
         //                     _switchBaitContinuouslyFrameNum = 0;
@@ -199,7 +199,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         //     }
         //     else
         //     {
-        //         WeakReferenceMessenger.Default.Send(new PropertyChangedMessage<object>(this, "RemoveButton", new object(), "开始自动钓鱼"));
+        //         WeakReferenceMessenger.Default.Send(new PropertyChangedMessage<object>(this, "RemoveButton", new object(), "Start automatic fishing"));
         //     }
         // }
 
@@ -208,7 +208,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         //    var srcMat = content.CaptureRectArea.SrcMat;
         //    var rightBottomMat = CutHelper.CutRightBottom(srcMat, srcMat.Width / 2, srcMat.Height / 2);
         //    var text = _ocrService.Ocr(rightBottomMat.ToBitmap());
-        //    if (!string.IsNullOrEmpty(text) && StringUtils.RemoveAllSpace(text).Contains("开始") && StringUtils.RemoveAllSpace(text).Contains("钓鱼"))
+        //    if (!string.IsNullOrEmpty(text) && StringUtils.RemoveAllSpace(text).Contains("start") && StringUtils.RemoveAllSpace(text).Contains("fishing"))
         //    {
         //        return true;
         //    }
@@ -216,33 +216,33 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         //}
 
         /// <summary>
-        /// 钓鱼有3种场景
-        /// 1. 未抛竿 BaitButtonRo存在 && WaitBiteButtonRo不存在
-        /// 2. 抛竿后未拉条 WaitBiteButtonRo存在 && BaitButtonRo不存在
-        /// 3. 上钩拉条
+        /// There are 3 scenarios for fishing
+        /// 1. The rod is not thrown. BaitButtonRo exists && WaitBiteButtonRo does not exist.
+        /// 2. The rod is not pulled after throwing the rod. WaitBiteButtonRo exists && BaitButtonRo does not exist.
+        /// 3. Hook and pull strip
         ///
-        /// 新AI钓鱼
-        /// 前提：必须要正面面对鱼塘，没有识别到鱼的时候不会自动抛竿
-        /// 1. 观察周围环境，判断鱼塘位置，视角对上鱼塘位置中心
-        /// 2. 根据第一步的观察结果，提前选择鱼饵
+        /// New AI fishing
+        /// Prerequisite: You must face the fish pond head-on. The rod will not be automatically thrown when no fish is recognized.
+        /// 1. Observe the surrounding environment, determine the location of the fish pond, and align the perspective with the center of the fish pond.
+        /// 2. Select bait in advance based on the observation results in the first step
         /// </summary>
         [Obsolete]
         private (int, int) MoveMouseToFish(Rect rect1, Rect rect2)
         {
             int minDistance;
 
-            //首先计算两个矩形中心点
+            //First calculate the center points of the two rectangles
             Point c1, c2;
             c1.X = rect1.X + (rect1.Width / 2);
             c1.Y = rect1.Y + (rect1.Height / 2);
             c2.X = rect2.X + (rect2.Width / 2);
             c2.Y = rect2.Y + (rect2.Height / 2);
 
-            // 分别计算两矩形中心点在X轴和Y轴方向的距离
+            // Calculate the distance between the center points of the two rectangles in the X-axis and Y-axis directions respectively
             var dx = Math.Abs(c2.X - c1.X);
             var dy = Math.Abs(c2.Y - c1.Y);
 
-            //两矩形不相交，在X轴方向有部分重合的两个矩形
+            //Two rectangles that do not intersect and partially overlap in the X-axis direction
             if (dx < (rect1.Width + rect2.Width) / 2 && dy >= (rect1.Height + rect2.Height) / 2)
             {
                 minDistance = dy - ((rect1.Height + rect2.Height) / 2);
@@ -258,12 +258,12 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
                     moveY = -moveY;
                 }
 
-                //_logger.LogInformation("移动鼠标 {X} {Y}", 0, moveY);
+                //_logger.LogInformation("Move mouse {X} {Y}", 0, moveY);
                 InputHub.Foreground.Mouse.MoveMouseBy(0, moveY);
                 return (0, minDistance);
             }
 
-            //两矩形不相交，在Y轴方向有部分重合的两个矩形
+            //Two rectangles that do not intersect and partially overlap in the Y-axis direction
             else if (dx >= (rect1.Width + rect2.Width) / 2 && (dy < (rect1.Height + rect2.Height) / 2))
             {
                 minDistance = dx - ((rect1.Width + rect2.Width) / 2);
@@ -278,12 +278,12 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
                     moveX = -moveX;
                 }
 
-                //_logger.LogInformation("移动鼠标 {X} {Y}", moveX, 0);
+                //_logger.LogInformation("Move mouse {X} {Y}", moveX, 0);
                 InputHub.Foreground.Mouse.MoveMouseBy(moveX, 0);
                 return (minDistance, 0);
             }
 
-            //两矩形不相交，在X轴和Y轴方向无重合的两个矩形
+            //Two rectangles do not intersect, and there are no two rectangles that overlap in the X-axis and Y-axis directions.
             else if ((dx >= ((rect1.Width + rect2.Width) / 2)) && (dy >= ((rect1.Height + rect2.Height) / 2)))
             {
                 var dpX = dx - ((rect1.Width + rect2.Width) / 2);
@@ -311,15 +311,15 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
                     moveX = -moveX;
                 }
 
-                //_logger.LogInformation("移动鼠标 {X} {Y}", moveX, moveY);
+                //_logger.LogInformation("Move mouse {X} {Y}", moveX, moveY);
                 InputHub.Foreground.Mouse.MoveMouseBy(moveX, moveY);
                 return (dpX, dpY);
             }
 
-            //两矩形相交
+            //Two rectangles intersect
             else
             {
-                //_logger.LogInformation("无需移动鼠标");
+                //_logger.LogInformation("No need to move the mouse");
                 minDistance = -1;
                 return (0, 0);
             }
@@ -331,9 +331,9 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         }
 
         /// <summary>
-        /// 检查是否在钓鱼界面
-        /// 方法是找右下角的退出钓鱼按钮
-        /// 进入钓鱼界面时该触发器进入独占模式
+        /// Check whether you are in the phishing interface
+        /// The method is to find the exit fishing button in the lower right corner
+        /// This trigger enters exclusive mode when entering the fishing interface.
         /// </summary>
         /// <param name="imageRegion"></param>
         internal static Status CheckFishingUserInterface(ImageRegion imageRegion, AutoFishingTrigger autoFishingTrigger)
@@ -344,8 +344,8 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
             {
                 if (!prevIsExclusive)
                 {
-                    autoFishingTrigger._logger.LogInformation("→ {Text}", "半自动钓鱼，启动！");
-                    // _logger.LogInformation("当前自动选饵抛竿状态[{Enabled}]", TaskContext.Instance().Config.AutoFishingConfig.AutoThrowRodEnabled.ToChinese());
+                    autoFishingTrigger._logger.LogInformation("→ {Text}", "Semi-automatic fishing, start!");
+                    // _logger.LogInformation("Current automatic bait selection and rod throwing status [{Enabled}]", TaskContext.Instance().Config.AutoFishingConfig.AutoThrowRodEnabled.ToChinese());
                 }
 
                 return Status.Running;
@@ -354,7 +354,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
             {
                 if (prevIsExclusive)
                 {
-                    autoFishingTrigger._logger.LogInformation("← {Text}", "退出钓鱼界面");
+                    autoFishingTrigger._logger.LogInformation("← {Text}", "Exit fishing interface");
                 }
 
                 return Status.Failure;
@@ -362,7 +362,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         }
 
         ///// <summary>
-        ///// 清理画布
+        ///// clear canvas
         ///// </summary>
         //public void ClearDraw()
         //{
@@ -374,7 +374,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         //    });
         //    VisionContext.Instance().DrawContent.RemoveRect("FishBiteTips");
         //    VisionContext.Instance().DrawContent.RemoveRect("StartFishingButton");
-        //    WeakReferenceMessenger.Default.Send(new PropertyChangedMessage<object>(this, "RemoveButton", new object(), "开始自动钓鱼"));
+        //    WeakReferenceMessenger.Default.Send(new PropertyChangedMessage<object>(this, "RemoveButton", new object(), "Start automatic fishing"));
         //}
 
         //public void Stop()

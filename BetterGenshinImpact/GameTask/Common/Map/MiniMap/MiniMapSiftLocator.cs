@@ -12,41 +12,41 @@ using OpenCvSharp;
 namespace BetterGenshinImpact.GameTask.Common.Map.MiniMap;
 
 /// <summary>
-/// 小地图 SIFT 定位：决定底图和分层的搜索顺序，并校验匹配结果。
-/// 由地图实例共享，多个调用方会同时使用，不保存任何一方的定位状态
+/// Minimap SIFT positioning: Determine the search order of basemaps and layers, and verify matching results.
+/// Shared by the map instance, multiple callers will use it at the same time, and the positioning status of any party is not saved.
 /// </summary>
 internal sealed class MiniMapSiftLocator(SceneBaseMap map)
 {
-    /// <summary>没有上一个点位时依次匹配的分区数。</summary>
+    /// <summary>The number of partitions to match sequentially when there is no previous point. </summary>
     private const int CandidateCount = 5;
 
-    /// <summary>没有上一个点位时的最少内点数。实测错误候选最多 8 个内点。</summary>
+    /// <summary>The minimum number of inside points when there is no previous point. Measured error candidates have up to 8 inliers. </summary>
     private const int MinGlobalInliers = 12;
 
-    /// <summary>有上一个点位时的最少内点数。搜索范围小，误匹配少，放宽以保留低纹理区域的定位。</summary>
+    /// <summary>The minimum number of inside points when there is a previous point. The search range is small, there are few false matches, and it is relaxed to preserve the positioning of low-texture areas. </summary>
     private const int MinNearbyInliers = 8;
 
-    /// <summary>变换允许的旋转和横纵缩放偏差。</summary>
+    /// <summary>Transformation allowed rotation and horizontal and vertical scaling deviations. </summary>
     private const float ScaleTolerance = 0.1f;
 
-    /// <summary>层比例下限，普通地图为 1，留 10% 余量。</summary>
+    /// <summary>The lower limit of layer ratio is 1 for ordinary maps, leaving a 10% margin. </summary>
     private const float MinLayerScale = 0.9f;
 
-    /// <summary>层比例上限，城区和分层最大为 3，留 10% 余量。</summary>
+    /// The upper limit of the proportion of <summary>layers is 3 for urban areas and strata, leaving a 10% margin. </summary>
     private const float MaxLayerScale = 3.3f;
 
-    /// <summary>点位距分层高亮范围多远以内时匹配该层，单位为游戏单位。</summary>
+    /// The <summary>point matches the layer when it is within the range of the layered highlight. The unit is the game unit. </summary>
     private const int GroupLayerNearbyDistance = 100;
 
-    /// <summary>分类器的地表格号是否与当前地图一致，不一致时只提示一次。</summary>
+    /// <summary> Whether the map table number of the classifier is consistent with the current map. If it is inconsistent, it will only prompt once. </summary>
     private readonly Lazy<bool> _canClassify = new(() => CheckClassifier(map));
 
     /// <summary>
-    /// 在上一个点位附近匹配，失败返回 null。
-    /// 顺序为：上次命中的层、同组其他楼层、整图层邻近块、点位附近的其他分组分层
+    /// Matches near the previous point, returns null if failed.
+    /// The order is: the last hit layer, other floors in the same group, adjacent blocks of the entire layer, and other grouped layers near the point.
     /// </summary>
-    /// <param name="miniMap">小地图外接正方形。</param>
-    /// <param name="previous">上一次成功的结果。</param>
+    /// <param name="miniMap">The minimap is surrounded by a square. </param>
+    /// <param name="previous">The last successful result. </param>
     public MiniMapMatchResult? LocateNearby(Mat miniMap, MiniMapMatchResult previous)
     {
         using var query = map.SiftMatcher.ExtractQueryFeatures(miniMap);
@@ -63,10 +63,10 @@ internal sealed class MiniMapSiftLocator(SceneBaseMap map)
                    .Where(layer => Contains(layer.HighlightRect, previous.ImagePosition, distance)), MinNearbyInliers);
     }
 
-    /// <summary>没有上一个点位时定位，失败返回 null。先按分类结果逐个分区匹配，再按需全图匹配。</summary>
-    /// <param name="miniMap">小地图外接正方形。</param>
+    /// <summary> Position when there is no previous point, and return null if failed. First, match partitions one by one according to the classification results, and then match the entire image as needed. </summary>
+    /// <param name="miniMap">The minimap is surrounded by a square. </param>
     /// <param name="allowFullSearch">
-    /// 分类的分区全部失败后是否全图匹配，提瓦特需要数秒。分类不可用时忽略此参数，始终全图匹配
+    /// It takes a few seconds to determine whether the entire graph matches after all classified partitions fail. Ignore this parameter when classification is not available, and always match the entire image.
     /// </param>
     public MiniMapMatchResult? LocateGlobal(Mat miniMap, bool allowFullSearch)
     {
@@ -79,7 +79,7 @@ internal sealed class MiniMapSiftLocator(SceneBaseMap map)
             {
                 var groupLayers = map.GroupLayers.Where(layer => region.GroupLayers.Contains((layer.LayerGroupId, layer.Floor))).ToList();
                 var result = MatchRegion(query, region, groupLayers);
-                Debug.WriteLine($"小地图分区 {region.ClassKey} 匹配{(result == null ? "失败" : "成功")}");
+                Debug.WriteLine($"Mini map partition{region.ClassKey}match{(result == null ? "fail" : "success")}");
                 if (result != null)
                 {
                     return result;
@@ -94,15 +94,15 @@ internal sealed class MiniMapSiftLocator(SceneBaseMap map)
             }
         }
 
-        // 全图匹配：先整图层，再匹配还没试过的分组分层
+        // Full image matching: first adjust the layers, then match the groupings and layers that have not been tried yet
         return MatchBase(query, DescriptorMatcherType.FlannBased, MinGlobalInliers)
                ?? MatchGroupLayers(query, map.GroupLayers.Where(layer => !matchedLayers.Contains(layer)), MinGlobalInliers);
     }
 
-    /// <summary>匹配分类结果中的一个分区。</summary>
-    /// <param name="query">小地图特征。</param>
-    /// <param name="region">分区。</param>
-    /// <param name="groupLayers">分区包含的分组分层。</param>
+    /// <summary> matches a partition in the classification result. </summary>
+    /// <param name="query">Mini map features. </param>
+    /// <param name="region">Partition. </param>
+    /// The group stratification contained in the <param name="groupLayers"> partition. </param>
     private MiniMapMatchResult? MatchRegion(QueryFeatures query, MiniMapRegion region, IReadOnlyList<BaseMapLayer> groupLayers)
     {
         if (region.GroupLayers.Count > 0)
@@ -116,8 +116,8 @@ internal sealed class MiniMapSiftLocator(SceneBaseMap map)
     }
 
     /// <summary>
-    /// 逐层匹配分组分层，各层的匹配点不混用，返回内点最多的层。
-    /// 同组楼层共用背景，先命中的不一定正确，因此不提前返回
+    /// Matching is performed layer by layer, the matching points of each layer are not mixed, and the layer with the most interior points is returned.
+    /// Floors in the same group share the same background. The first hit may not be correct, so there is no early return.
     /// </summary>
     private MiniMapMatchResult? MatchGroupLayers(QueryFeatures query, IEnumerable<BaseMapLayer> layers, int minInliers)
     {
@@ -137,7 +137,7 @@ internal sealed class MiniMapSiftLocator(SceneBaseMap map)
         return best;
     }
 
-    /// <summary>匹配地表分区覆盖的特征块。</summary>
+    /// <summary> Matches feature blocks covered by surface partitions. </summary>
     private MiniMapMatchResult? MatchSurfaceCells(QueryFeatures query, IReadOnlyList<int> cells)
     {
         var layer = map.Layers[0];
@@ -157,7 +157,7 @@ internal sealed class MiniMapSiftLocator(SceneBaseMap map)
         }
     }
 
-    /// <summary>匹配底图上一个点位周围的 3×3 特征块，没有切块的地图匹配整张底图。</summary>
+    /// <summary> matches the 3×3 feature blocks around a point on the base map, and the map without tiles matches the entire base map. </summary>
     private MiniMapMatchResult? MatchNearbyBlocks(QueryFeatures query, Point2f previous)
     {
         if (map.SplitRow <= 0 || map.SplitCol <= 0)
@@ -165,7 +165,7 @@ internal sealed class MiniMapSiftLocator(SceneBaseMap map)
             return MatchBase(query, DescriptorMatcherType.BruteForce, MinNearbyInliers);
         }
 
-        // 与 ChooseBlocks 选取的范围一致
+        // Consistent with the range selected by ChooseBlocks
         var (row, col) = KeyPointFeatureBlockHelper.GetCellIndex(map.MapSize, map.SplitRow, map.SplitCol, previous.X, previous.Y);
         var width = map.MapSize.Width / map.SplitCol;
         var height = map.MapSize.Height / map.SplitRow;
@@ -178,7 +178,7 @@ internal sealed class MiniMapSiftLocator(SceneBaseMap map)
         });
     }
 
-    /// <summary>匹配整张底图。</summary>
+    /// <summary>matches the entire base image. </summary>
     private MiniMapMatchResult? MatchBase(QueryFeatures query, DescriptorMatcherType matcherType, int minInliers)
     {
         var range = new Rect(default, map.MapSize);
@@ -186,13 +186,13 @@ internal sealed class MiniMapSiftLocator(SceneBaseMap map)
             position => Contains(range, position), layer));
     }
 
-    /// <summary>从表到里逐层匹配整图层。有分组分层的地图只有 0 层。</summary>
+    /// <summary> Match the entire layer layer by layer from the table to the inside. Maps with grouped layers only have layer 0. </summary>
     private MiniMapMatchResult? MatchBaseLayers(Func<BaseMapLayer, MiniMapMatchResult?> match)
     {
         return map.Layers.Select(match).FirstOrDefault(result => result != null);
     }
 
-    /// <summary>匹配一组特征，单组异常不影响其他候选。</summary>
+    /// <summary> matches a set of features, and a single set of anomalies does not affect other candidates. </summary>
     private FeatureTransform? Match(QueryFeatures query, KeyPoint[] keyPoints, Mat descriptors, DescriptorMatcherType matcherType)
     {
         try
@@ -201,12 +201,12 @@ internal sealed class MiniMapSiftLocator(SceneBaseMap map)
         }
         catch (OpenCVException e)
         {
-            Debug.WriteLine($"地图{map.Type}特征匹配失败:{e.Message}");
+            Debug.WriteLine($"Map{map.Type}feature matching failed:{e.Message}");
             return null;
         }
     }
 
-    /// <summary>校验内点数、缩放、层比例和中心位置，全部满足才算定位成功。</summary>
+    /// <summary>Verify the number of internal points, zoom, layer ratio and center position. Positioning is successful only if all are met. </summary>
     private MiniMapMatchResult? Validate(QueryFeatures query, FeatureTransform? match, int minInliers,
         Func<Point2f, bool> isInRange, BaseMapLayer layer)
     {
@@ -215,7 +215,7 @@ internal sealed class MiniMapSiftLocator(SceneBaseMap map)
             return null;
         }
 
-        // 换算为 1080P 下每个屏幕像素对应的底图像素数，再求层比例
+        // Convert to the number of base image pixels corresponding to each screen pixel under 1080P, and then find the layer ratio
         var imagePixelsPerScreenPixel = transform.Scale * query.ImageSize.Width / MapAssets.MimiMapRect1080P.Width;
         var layerScale = (float)MiniMapMatchConfig.ExactSize / MiniMapMatchConfig.OriginalSize * map.MapImageScale / imagePixelsPerScreenPixel;
         return layerScale is >= MinLayerScale and <= MaxLayerScale && isInRange(transform.Center)
@@ -231,14 +231,14 @@ internal sealed class MiniMapSiftLocator(SceneBaseMap map)
             : null;
     }
 
-    /// <summary>点是否在向四周扩张后的矩形内。</summary>
+    /// Whether the <summary> point is within the rectangle expanded to all directions. </summary>
     private static bool Contains(Rect rect, Point2f point, float padding = 0)
     {
         return point.X >= rect.Left - padding && point.X < rect.Right + padding &&
                point.Y >= rect.Top - padding && point.Y < rect.Bottom + padding;
     }
 
-    /// <summary>检查当前地图能否使用分类。只有一个分区的地图不需要分类，地表格号与特征块划分不一致时不能使用。</summary>
+    /// <summary>Check whether the current map can use classification. Maps with only one partition do not need to be classified, and cannot be used when the map table number is inconsistent with the feature block division. </summary>
     private static bool CheckClassifier(SceneBaseMap map)
     {
         if (MiniMapRegionClassifier.Shared is not { } classifier || !classifier.HasMultipleRegions(map.Type))
@@ -253,7 +253,7 @@ internal sealed class MiniMapSiftLocator(SceneBaseMap map)
             return true;
         }
 
-        SceneBaseMap.Logger?.LogWarning("小地图区域分类的地表网格与地图 {MapType} 不匹配，将使用全图匹配", map.Type);
+        SceneBaseMap.Logger?.LogWarning("The surface grid of the minimap area classification does not match the map {MapType}, and full map matching will be used.", map.Type);
         return false;
     }
 }

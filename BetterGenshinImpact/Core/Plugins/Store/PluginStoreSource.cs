@@ -4,33 +4,33 @@ using System.Collections.Generic;
 namespace BetterGenshinImpact.Core.Plugins.Store;
 
 /// <summary>
-/// 一个插件商店源：索引 store.json 的地址。内置源中的插件标为官方，自定义源中的标为第三方，信任级别不由索引自己声明。
+/// A plugin store source: the address of the index store.json. Plug-ins in built-in sources are marked as official, and plug-ins in custom sources are marked as third-party. The trust level is not declared by the index itself.
 /// </summary>
-/// <param name="Id">源标识。内置源为 official_*，自定义源为 custom_*。</param>
-/// <param name="Name">显示名称。</param>
-/// <param name="IndexUrl">索引地址。</param>
-/// <param name="IsBuiltin">是否为内置的官方源。</param>
+/// <param name="Id">Source identifier. Built-in sources are official_* and custom sources are custom_*. </param>
+/// <param name="Name">Display name. </param>
+/// <param name="IndexUrl">Index address. </param>
+/// <param name="IsBuiltin">Whether it is the built-in official source. </param>
 public sealed record PluginStoreSource(string Id, string Name, Uri IndexUrl, bool IsBuiltin)
 {
     /// <summary>
-    /// 官方源（CNB），国内访问。
+    /// Official source (CNB), domestic access.
     /// </summary>
-    public static PluginStoreSource OfficialCnb { get; } = new("official_cnb", "官方（CNB）",
+    public static PluginStoreSource OfficialCnb { get; } = new("official_cnb", "Official (CNB)",
         new Uri("https://cnb.cool/bettergi/bettergi-plugins/-/git/raw/store/store.json"), true);
 
     /// <summary>
-    /// 官方源（GitHub）。
+    /// Official source (GitHub).
     /// </summary>
-    public static PluginStoreSource OfficialGitHub { get; } = new("official_github", "官方（GitHub）",
+    public static PluginStoreSource OfficialGitHub { get; } = new("official_github", "Official (GitHub)",
         new Uri("https://raw.githubusercontent.com/babalae/bettergi-plugins/store/store.json"), true);
 
     /// <summary>
-    /// 内置源，按源选择框中的顺序排列。
+    /// Built-in sources, arranged in the order in the source selection box.
     /// </summary>
     public static IReadOnlyList<PluginStoreSource> Builtin { get; } = [OfficialCnb, OfficialGitHub];
 
     /// <summary>
-    /// 源地址是否可用：https，或本机调试用的 http://localhost、http://127.0.0.1。
+    /// Is the source address available: https, or http://localhost、http://127.0.0.1。 for local debugging?
     /// </summary>
     public static bool IsAllowedUrl(Uri url)
         => url.IsAbsoluteUri
@@ -39,6 +39,6 @@ public sealed record PluginStoreSource(string Id, string Name, Uri IndexUrl, boo
 }
 
 /// <summary>
-/// 插件商店的错误：索引无法读取、格式不对，或安装包无法下载。消息直接显示给用户。
+/// Plug-in store error: the index cannot be read, the format is incorrect, or the installation package cannot be downloaded. Messages are displayed directly to the user.
 /// </summary>
 public sealed class PluginStoreException(string message, Exception? innerException = null) : Exception(message, innerException);

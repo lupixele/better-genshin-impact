@@ -14,7 +14,7 @@ using System.Threading.Tasks;
 namespace BetterGenshinImpact.GameTask.Runtime.Win32;
 
 /// <summary>
-/// 本机 Win32 游戏窗口的运行环境：本地原神、Windows 云原神
+/// Running environment of native Win32 game window: local Genshin Impact, Windows Cloud Genshin Impact
 /// </summary>
 public sealed class Win32RuntimeProvider(
     IConfigService configService,
@@ -26,7 +26,7 @@ public sealed class Win32RuntimeProvider(
     public GameRuntimeKind Kind => GameRuntimeKind.Win32Window;
 
     /// <summary>
-    /// 找到游戏窗口就附着；找不到时，开启了关联启动则启动游戏后附着，否则提示并返回 null
+    /// If the game window is found, it will be attached; if it cannot be found, if the associated startup is enabled, the game will be started and then attached, otherwise it will prompt and return null.
     /// </summary>
     public async Task<GameRuntime?> AcquireAsync(CancellationToken ct)
     {
@@ -41,14 +41,14 @@ public sealed class Win32RuntimeProvider(
             {
                 if (string.IsNullOrEmpty(startConfig.InstallPath))
                 {
-                    await ThemedMessageBox.ErrorAsync("没有找到原神的安装路径");
+                    await ThemedMessageBox.ErrorAsync("The installation path of Genshin Impact was not found.");
                     return null;
                 }
 
-                // 两个设置都只在游戏启动时读取，必须在启动前改
+                // Both settings are only read when the game starts and must be changed before starting.
                 WindowedOptimizationRegistryHelper.DisableIfEnabled(config, logger, startConfig.InstallPath);
                 var autoHdrDisabled = DisableWindowsAutoHdrIfNeeded(config);
-                // 启动参数指定分辨率时游戏会改写自己的注册表，启动前备份，窗口出现后写回
+                // When the startup parameter specifies the resolution, the game will rewrite its own registry, back it up before startup, and write it back after the window appears.
                 var displayRegistryGuard = startConfig.RestoreDisplaySettingsAfterLaunch
                     ? GenshinDisplayRegistryGuard.TryBackup(startConfig.InstallPath, SystemControl.GetGenshinStartArguments(), logger)
                     : null;
@@ -62,14 +62,14 @@ public sealed class Win32RuntimeProvider(
 
                 if (hWnd == IntPtr.Zero)
                 {
-                    // 启动失败的提示已由 StartFromLocalAsync 给出
+                    // The startup failure prompt has been given by StartFromLocalAsync
                     return null;
                 }
             }
 
             if (hWnd == IntPtr.Zero)
             {
-                await ThemedMessageBox.ErrorAsync("未找到原神窗口，请先启动原神！");
+                await ThemedMessageBox.ErrorAsync("Genshin Impact window not found, please start Genshin Impact first!");
                 return null;
             }
         }
@@ -79,11 +79,11 @@ public sealed class Win32RuntimeProvider(
     }
 
     /// <summary>
-    /// 附着到指定的游戏窗口，手动选窗也走这里。在 UI 线程上调用
+    /// Attached to the specified game window, manual window selection also goes here. Called on the UI thread
     /// </summary>
     public GameRuntime AttachTo(nint hWnd)
     {
-        // 激活窗口，保证后面能够正常获取窗口信息
+        // Activate the window to ensure that window information can be obtained normally later
         SystemControl.ActivateWindow(hWnd);
 
         var window = new Win32GameWindow(hWnd);
@@ -92,10 +92,10 @@ public sealed class Win32RuntimeProvider(
         {
             if (window.IsMinimized)
             {
-                throw new ArgumentException("游戏窗口不能最小化");
+                throw new ArgumentException("Game window cannot be minimized");
             }
 
-            // 先按画面区域构建 SystemInfo：分辨率不合规时在启动截图器之前失败
+            // Build SystemInfo by screen area first: Fails before starting screenshotter when resolution is not compliant
             var systemInfo = new SystemInfo(window.Viewport, maskWindowDrawingBoard);
 
             var config = configService.Get();
@@ -105,7 +105,7 @@ public sealed class Win32RuntimeProvider(
             var runtime = new GameRuntime(Kind, window, capture, new Win32InputBackend(hWnd), systemInfo,
                 maskWindowDrawingBoard, maskWindowMapState);
 
-            // 自动查找、关联启动、手动选窗都经过这里；同一个游戏进程只通知一次
+            // Automatic search, associated startup, and manual window selection all pass here; the same game process is only notified once
             StarwardPlaytime.TryRecord(window, config.GenshinStartConfig);
             return runtime;
         }
@@ -118,7 +118,7 @@ public sealed class Win32RuntimeProvider(
     }
 
     /// <summary>
-    /// 结束游戏进程：已绑定时只结束绑定窗口所属的进程名
+    /// End the game process: When it is bound, only the process name to which the bound window belongs will be ended.
     /// </summary>
     public void CloseGame(GameRuntime? current) => SystemControl.CloseGameProcesses(current?.Window);
 
@@ -136,7 +136,7 @@ public sealed class Win32RuntimeProvider(
     }
 
     /// <summary>
-    /// 游戏已经在运行时改窗口化优化，只对下次启动生效；这次改到了正在运行的 exe 就提示重启
+    /// The game has been modified to window optimization while running, which will only take effect on the next startup; this time, if the change is made to the running exe, a restart will be prompted.
     /// </summary>
     private void DisableWindowedOptimizationForRunningGame(AllConfig config, nint hWnd)
     {
@@ -149,7 +149,7 @@ public sealed class Win32RuntimeProvider(
         var changed = WindowedOptimizationRegistryHelper.DisableIfEnabled(config, logger, runningExePath, config.GenshinStartConfig.InstallPath);
         if (runningExePath != null && changed.Contains(runningExePath, StringComparer.OrdinalIgnoreCase))
         {
-            logger.LogWarning("已关闭原神的 Windows 窗口化优化，当前 BitBlt 截图可能异常，请重启游戏后生效");
+            logger.LogWarning("The Windows windowing optimization of Genshin Impact has been turned off. The current BitBlt screenshot may be abnormal. Please restart the game to take effect.");
         }
     }
 
@@ -165,13 +165,13 @@ public sealed class Win32RuntimeProvider(
             return;
         }
 
-        // 这行日志可能看不到
-        logger.LogWarning("检测到原神 HDR 已开启并已自动关闭。如游戏已在运行，请重启游戏后生效。");
+        // This line of log may not be visible
+        logger.LogWarning("It was detected that Genshin Impact HDR was on and turned off automatically. If the game is already running, please restart the game to take effect.");
     }
 
     /// <summary>
-    /// 由 BetterGI 启动游戏前，临时关闭 Windows 对游戏 exe 的“自动 HDR”。
-    /// 游戏内 HDR 关闭时，系统的自动 HDR 仍会把画面转成 HDR，导致截图偏色、识别失败
+    /// Temporarily turn off Windows' "Auto HDR" for game exes before launching the game by BetterGI.
+    /// When in-game HDR is turned off, the system's automatic HDR will still convert the picture to HDR, resulting in screenshots being color cast and recognition failure.
     /// </summary>
     private bool DisableWindowsAutoHdrIfNeeded(AllConfig config)
     {
@@ -187,19 +187,19 @@ public sealed class Win32RuntimeProvider(
                 return false;
             }
 
-            logger.LogInformation("启动游戏前临时关闭 Windows 自动 HDR（{Message}），游戏退出后恢复", message);
+            logger.LogInformation("Temporarily turn off Windows automatic HDR ({Message}) before starting the game, and restore it after the game exits", message);
             return true;
         }
         catch (Exception e)
         {
-            logger.LogWarning(e, "关闭 Windows 自动 HDR 失败");
+            logger.LogWarning(e, "Turning off Windows Auto HDR fails");
             return false;
         }
     }
 
     /// <summary>
-    /// 系统只在游戏启动时读取自动 HDR 设置，游戏进程退出后再写回原值。
-    /// 没找到游戏窗口时直接写回；BetterGI 先于游戏退出时由 App.OnExit 写回
+    /// The system only reads the automatic HDR settings when the game starts, and writes them back to the original values ​​after the game process exits.
+    /// It is written back directly when the game window is not found; BetterGI is written back by App.OnExit before the game exits.
     /// </summary>
     private void RestoreWindowsAutoHdrAfterGameExit(nint hWnd)
     {
@@ -221,12 +221,12 @@ public sealed class Win32RuntimeProvider(
             }
             catch (Exception e)
             {
-                logger.LogDebug(e, "等待游戏进程退出失败");
+                logger.LogDebug(e, "Waiting for the game process to exit failed");
             }
 
             if (WindowsAutoHdrRegistryHelper.Restore())
             {
-                logger.LogInformation("游戏已退出，已恢复 Windows 自动 HDR 设置");
+                logger.LogInformation("Game exited, Windows automatic HDR settings restored");
             }
         });
     }

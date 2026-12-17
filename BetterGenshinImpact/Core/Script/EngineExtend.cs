@@ -34,13 +34,13 @@ namespace BetterGenshinImpact.Core.Script;
 public class EngineExtend
 {
     /// <summary>
-    /// 把需要运行环境的宿主类型包装成同名 JS 构造函数的引导脚本。
+    /// Wrap the host type that requires the running environment into a boot script with a JS constructor of the same name.
     /// <para>
-    /// 每个类型的原始宿主类型以 <c>__bgiHostType_类型名</c> 注册，同名全局变量换成一个 Proxy 包装的 JS 函数：
+    /// The original host type of each type is registered with <c>__bgiHostType_type name</c>, and the global variable with the same name is replaced by a JS function wrapped by Proxy:
     /// 1. <c>new X(...args)</c> / <c>X(...args)</c> 转发到绑定了运行环境的工厂 <c>__bgiHostTypeFactory.CreateX(...args)</c>
-    ///    （GameCaptureRegion 的构造不需要运行环境，直接构造原始宿主类型）；
-    /// 2. 需要运行环境的静态方法（按名称大小写不敏感匹配，与引擎的成员绑定规则一致）转发到工厂中的对应方法；
-    /// 3. 其余静态成员（如 BvLocator.DefaultTimeout、Avatar.ParseActionSchedulerByCd）的读写转发到原始宿主类型。
+    ///    (The construction of GameCaptureRegion does not require a running environment and directly constructs the original host type);
+    /// 2. Static methods that require a running environment (case-insensitive matching by name, consistent with the engine’s member binding rules) are forwarded to the corresponding method in the factory;
+    /// 3. Reads and writes of remaining static members (such as BvLocator.DefaultTimeout, Avatar.ParseActionSchedulerByCd) are forwarded to the original host type.
     /// </para>
     /// </summary>
     private const string RuntimeBoundHostTypesScript = """
@@ -100,69 +100,69 @@ public class EngineExtend
         """;
 
     /// <summary>
-    /// ！！！ 注意：这个方法会添加一些全局方法和对象，不要随便添加，以免安全风险！！！
+    /// ! ! ! Note: This method will add some global methods and objects, do not add them casually to avoid security risks! ! !
     /// <para>
-    /// 本方法属于编排层（L4）：宿主对象（L3）需要的进程级服务（如截图服务）在这里获取后通过构造函数交给它们，
-    /// 宿主对象本身不使用 App.GetService。
+    /// This method belongs to the orchestration layer (L4): the process-level services (such as screenshot services) required by the host object (L3) are obtained here and handed over to them through the constructor.
+    /// The host object itself does not use App.GetService.
     /// </para>
     /// </summary>
     /// <param name="engine"></param>
-    /// <param name="runtime">本次脚本运行使用的运行环境，所有宿主对象都绑定到它。</param>
-    /// <param name="allConfig">配置根。</param>
+    /// <param name="runtime">The running environment used by this script to run, and all host objects are bound to it. </param>
+    /// <param name="allConfig">Configure root. </param>
     /// <param name="workDir"></param>
     /// <param name="searchPaths"></param>
-    /// <param name="config">当前脚本使用的可选配置。</param>
-    /// <param name="ct">当前脚本执行的取消令牌。</param>
-    /// <param name="repositoryResources">Pulonia 已确认来源；为空时保留传统用户目录语义。</param>
+    /// <param name="config">Optional configuration used by the current script. </param>
+    /// <param name="ct">The cancellation token for the current script execution. </param>
+    /// <param name="repositoryResources">Pulonia Source confirmed; retains traditional user directory semantics when empty. </param>
     public static void InitHost(IScriptEngine engine, GameRuntime runtime, AllConfig allConfig, string workDir,
         string[]? searchPaths, object? config,
         CancellationToken ct, ScriptRepositoryResourceContext? repositoryResources = null)
     {
-        // engine.AddHostObject("xHost", new ExtendedHostFunctions());  // 有越权的安全风险
+        // engine.AddHostObject("xHost", new ExtendedHostFunctions()); // There is a security risk of exceeding authority
 
-        // 截图服务是进程级 DI 单例；InitHost 是编排层，在这里取出后交给需要的宿主对象（自动钓鱼的关键帧截图）
+        // The screenshot service is a process-level DI singleton; InitHost is the orchestration layer, which is taken out here and handed over to the required host object (keyframe screenshots of automatic fishing)
         var screenshots = App.GetService<GameScreenshotService>();
 
-        // 添加我的自定义实例化对象
+        // Add my custom instantiated object
         engine.AddHostObject("keyMouseScript", new KeyMouseScript(runtime, workDir, ct));
         engine.AddHostObject("pathingScript", new AutoPathingScript(runtime, allConfig, workDir, config, ct, repositoryResources));
         engine.AddHostObject("genshin", new Dependence.Genshin(runtime, allConfig, ct, screenshots));
         engine.AddHostObject("characterDevelopmentTask", new CharacterDevelopmentTask(runtime, ct));
         engine.AddHostObject("log", new Log());
-        engine.AddHostObject("file", new LimitedFile(workDir)); // 限制文件访问
-        engine.AddHostObject("http", new Http()); // 限制网络访问
-        engine.AddHostObject("yolo", new YoloPredictorFactory(runtime, workDir)); // YOLO ONNX 推理
+        engine.AddHostObject("file", new LimitedFile(workDir)); // Restrict file access
+        engine.AddHostObject("http", new Http()); // Restrict network access
+        engine.AddHostObject("yolo", new YoloPredictorFactory(runtime, workDir)); // YOLO ONNX reasoning
         engine.AddHostObject("notification", new Notification(allConfig));
 
-        // 任务调度器
+        // task scheduler
         engine.AddHostObject("dispatcher", new Dispatcher(runtime, allConfig, config, ct, screenshots));
         engine.AddHostType("RealtimeTimer", typeof(RealtimeTimer));
         engine.AddHostType("SoloTask", typeof(SoloTask));
         engine.AddHostType("AutoSkipConfig", typeof(AutoSkipConfig));
 
-        // 添加取消令牌相关类型
+        // Add cancellation token related types
         engine.AddHostType("CancellationTokenSource", typeof(CancellationTokenSource));
         engine.AddHostType("CancellationToken", typeof(CancellationToken));
 
-        // PostMessage 作为类型实例化
+        // PostMessage instantiated as type
         engine.AddHostType("PostMessage", typeof(Dependence.Simulator.PostMessage));
 
-        // 直接添加方法（每个引擎一个 GlobalMethod 实例，setGameMetrics 的设置只作用于本脚本）
+        // Add methods directly (one GlobalMethod instance for each engine, the setting of setGameMetrics only affects this script)
         AddAllGlobalMethod(engine, new GlobalMethod(runtime, allConfig), ct);
 
-        // 识图模块相关
+        // Related to picture recognition module
         engine.AddHostType("Mat", typeof(Mat));
-        engine.AddHostType("Point2f", typeof(Point2f)); // 添加Point2f类型暴露
+        engine.AddHostType("Point2f", typeof(Point2f)); // Add Point2f type exposure
         engine.AddHostType("RecognitionObject", typeof(RecognitionObject));
         engine.AddHostType("DesktopRegion", typeof(DesktopRegion));
-        // GameCaptureRegion 原有的五个坐标静态方法需要运行环境，在下方 RegisterRuntimeBoundHostTypes 中统一包装
+        // The original five coordinate static methods of GameCaptureRegion require a running environment and are packaged uniformly in RegisterRuntimeBoundHostTypes below.
         engine.AddHostType("ImageRegion", typeof(ImageRegion));
         engine.AddHostType("Region", typeof(Region));
 
         engine.AddHostType("Pen", typeof(Pen));
         engine.AddHostType("Color", typeof(Color));
 
-        // CombatScenes、Avatar 的构造需要运行环境，在下方 RegisterRuntimeBoundHostTypes 中统一包装
+        // The construction of CombatScenes and Avatar requires a running environment, which is packaged uniformly in RegisterRuntimeBoundHostTypes below.
 
 
         engine.AddHostObject("OpenCvSharp", new HostTypeCollection("OpenCvSharp"));
@@ -178,26 +178,26 @@ public class EngineExtend
         engine.AddHostType("AutoLeyLineOutcropParam", typeof(AutoLeyLineOutcropParam));
         engine.AddHostType("TargetItem", typeof(TargetItem));
         engine.AddHostType("AutoStygianOnslaughtParam", typeof(AutoStygianOnslaughtParam));
-        // 统一树脂设置：新脚本可直接修改 param.ResinUsage（如 Mode、RunCount、Allowed、Counts、OriginalTier），
-        // 旧的 SpecifyResinUse、RunCount、IsResinExhaustionMode 等兼容属性继续可用
+        // Unified resin settings: new scripts can directly modify param.ResinUsage (such as Mode, RunCount, Allowed, Counts, OriginalTier),
+        // The old compatible properties such as SpecifyResinUse, RunCount, IsResinExhaustionMode continue to be available
         engine.AddHostType("ResinUsage", typeof(ResinUsage));
         engine.AddHostType("ResinUsageMode", typeof(ResinUsageMode));
         engine.AddHostType("OriginalResinTier", typeof(OriginalResinTier));
         engine.AddHostType("ResinKind", typeof(ResinKind));
         engine.AddHostObject("strategyFile", new StrategyFile());
-        // 添加C#的类型
+        // Add C# type
         engine.AddHostType(typeof(Task));
 
-        // 需要运行环境的可 new 类型：鼠标回调 KeyMouseHook、新的 BvPage 类（BvPage、BvLocator、BvImage）、CombatScenes、Avatar，
-        // 以及静态方法需要运行环境的 GameCaptureRegion
+        // New types that require a running environment: mouse callback KeyMouseHook, new BvPage class (BvPage, BvLocator, BvImage), CombatScenes, Avatar,
+        // And static methods require the GameCaptureRegion of the running environment
         RegisterRuntimeBoundHostTypes(engine, runtime, allConfig);
 
         engine.AddHostObject("host", new CustomHostFunctions());
 
-        // HTML 遮罩
+        // HTML mask
         engine.AddHostObject("htmlMask", new HtmlMask(workDir));
 
-        // 导入 JavaScript 模块
+        // Import JavaScript module
         // https://microsoft.github.io/ClearScript/2023/01/24/module-interop.html
         // https://github.com/microsoft/ClearScript/blob/master/ClearScriptTest/V8ModuleTest.cs
         engine.DocumentSettings.AccessFlags = DocumentAccessFlags.AllowCategoryMismatch;
@@ -213,7 +213,7 @@ public class EngineExtend
                 }
                 catch (Exception ex)
                 {
-                    throw new Exception($"从 library 字段读取路径 '{path}' 失败: {ex.Message}", ex);
+                    throw new Exception($"Failed to read path '{path}' from library field: {ex.Message}", ex);
                 }
             }
 
@@ -225,19 +225,19 @@ public class EngineExtend
     }
 
     /// <summary>
-    /// 注册脚本可以直接 new、但构造需要运行环境的宿主类型。
-    /// 原始宿主类型改用隐藏名称注册，同名全局变量换成转发到工厂的 JS 构造函数（见 <see cref="RuntimeBoundHostTypesScript"/>），
-    /// 脚本中 <c>new BvPage()</c> 等写法保持不变。
+    /// The registration script can be directly new, but the construction requires the host type of the running environment.
+    /// The original host type is registered with a hidden name, and the global variable with the same name is replaced by a JS constructor forwarded to the factory (see <see cref="RuntimeBoundHostTypesScript"/>).
+    /// In the script, the writing methods such as <c>new BvPage()</c> remain unchanged.
     /// </summary>
-    /// <param name="engine">脚本引擎</param>
-    /// <param name="runtime">本次脚本运行使用的运行环境</param>
-    /// <param name="allConfig">配置根</param>
+    /// <param name="engine">Script Engine</param>
+    /// <param name="runtime">The running environment used to run this script</param>
+    /// <param name="allConfig">Configure root </param>
     private static void RegisterRuntimeBoundHostTypes(IScriptEngine engine, GameRuntime runtime, AllConfig allConfig)
     {
-        // 1. 绑定了运行环境的工厂对象
+        // 1. Factory object bound to the running environment
         engine.AddHostObject("__bgiHostTypeFactory", new ScriptHostTypeFactory(runtime, allConfig));
 
-        // 2. 原始宿主类型以隐藏名称注册，供 JS 包装函数转发其余静态成员
+        // 2. The original host type is registered with a hidden name for the JS wrapper function to forward the remaining static members
         engine.AddHostType("__bgiHostType_BvPage", typeof(BvPage));
         engine.AddHostType("__bgiHostType_BvLocator", typeof(BvLocator));
         engine.AddHostType("__bgiHostType_BvImage", typeof(BvImage));
@@ -246,25 +246,25 @@ public class EngineExtend
         engine.AddHostType("__bgiHostType_Avatar", typeof(Avatar));
         engine.AddHostType("__bgiHostType_GameCaptureRegion", typeof(GameCaptureRegion));
 
-        // 3. 定义同名 JS 构造函数
+        // 3. Define the JS constructor with the same name
         engine.Execute(RuntimeBoundHostTypesScript);
     }
 
     /// <summary>
-    /// 注册兼容现有脚本名称的全局方法，并为异步等待绑定本次脚本令牌。
-    /// 依赖运行环境与脚本游戏尺寸的方法注册为 <paramref name="globalMethod"/> 的实例方法，其余为静态方法；JS 侧函数名与参数不变。
+    /// Register a global method compatible with the existing script name and bind this script token for the async await.
+    /// Methods that depend on the running environment and script game size are registered as instance methods of <paramref name="globalMethod"/>, and the rest are static methods; the JS side function name and parameters remain unchanged.
     /// </summary>
-    /// <param name="engine">脚本引擎</param>
-    /// <param name="globalMethod">本引擎专属的全局方法实例</param>
-    /// <param name="ct">本次脚本执行的取消令牌</param>
+    /// <param name="engine">Script Engine</param>
+    /// <param name="globalMethod">Global method instance exclusive to this engine</param>
+    /// <param name="ct">Cancellation token for this script execution</param>
     public static void AddAllGlobalMethod(IScriptEngine engine, GlobalMethod globalMethod, CancellationToken ct)
     {
-        // // 获取GlobalMethod类的所有静态方法
+        // // Get all static methods of the GlobalMethod class
         // var methods = typeof(GlobalMethod).GetMethods(BindingFlags.Static | BindingFlags.Public);
         //
         // foreach (var method in methods)
         // {
-        //     // 使用方法名首字母小写作为HostObject的名称
+        //     //Use the first letter of the method name in lowercase as the name of the HostObject
         //     var methodName = char.ToLowerInvariant(method.Name[0]) + method.Name[1..];
         //     engine.AddHostObject(methodName, method);
         // }

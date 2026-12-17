@@ -15,7 +15,7 @@ using System.Windows;
 namespace BetterGenshinImpact.Service;
 
 /// <summary>
-/// 协调游戏截图、本地图片与 Recognition 模板编辑窗口的生命周期。
+/// Coordinate the life cycle of game screenshots, local images and Recognition template editing windows.
 /// </summary>
 public sealed class RecognitionTemplateEditorService
 {
@@ -26,7 +26,7 @@ public sealed class RecognitionTemplateEditorService
     private readonly ILogger<RecognitionTemplateEditorService> _logger;
 
     /// <summary>
-    /// 游戏运行环境服务，截取当前画面时读取 <see cref="GameRuntimeService.Current"/>
+    /// Game running environment service, read when capturing the current screen <see cref="GameRuntimeService.Current"/>
     /// </summary>
     private readonly GameRuntimeService _runtimeService;
 
@@ -49,16 +49,16 @@ public sealed class RecognitionTemplateEditorService
     {
         return OpenCoreAsync(
             () => Task.Run<EditorSource?>(() => new EditorSource(CaptureRecognitionCanvas(), "")),
-            "无法截取当前游戏画面并打开模板制作工具。",
-            "请先在启动页启动截图器，并确认游戏窗口未最小化。");
+            "Unable to capture the current game screen and open the template creation tool.",
+            "Please start the screenshot taker on the startup page first and make sure the game window is not minimized.");
     }
 
     public Task OpenFromImageAsync()
     {
         return OpenCoreAsync(
             SelectLocalImageAsync,
-            "无法读取所选图片并打开模板制作工具。",
-            "请选择有效的 PNG、JPEG、BMP 或 WebP 图片。");
+            "Unable to read the selected image and open Template Maker.",
+            "Please select a valid PNG, JPEG, BMP or WebP image.");
     }
 
     private async Task OpenCoreAsync(
@@ -75,7 +75,7 @@ public sealed class RecognitionTemplateEditorService
         try
         {
             var dispatcher = Application.Current?.Dispatcher
-                             ?? throw new InvalidOperationException("WPF Dispatcher 尚未初始化。");
+                             ?? throw new InvalidOperationException("The WPF Dispatcher has not been initialized.");
             var activatedExistingWindow = await dispatcher.InvokeAsync(() =>
             {
                 if (_window is not { IsVisible: true })
@@ -106,7 +106,7 @@ public sealed class RecognitionTemplateEditorService
             sourceImage = editorImage;
             if (editorImage.Empty())
             {
-                throw new InvalidOperationException("未获取到有效图片。");
+                throw new InvalidOperationException("No valid image was obtained.");
             }
 
             await dispatcher.InvokeAsync(() =>
@@ -116,7 +116,7 @@ public sealed class RecognitionTemplateEditorService
                     _assetService,
                     _configService,
                     source.InitialTemplateName);
-                sourceImage = null; // 所有权已经转移给 ViewModel。
+                sourceImage = null; // Ownership has been transferred to ViewModel.
                 RecognitionTemplateEditorWindow? window = null;
                 try
                 {
@@ -150,7 +150,7 @@ public sealed class RecognitionTemplateEditorService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "打开 Recognition 模板素材制作窗口失败");
+            _logger.LogError(ex, "Failed to open Recognition template material creation window");
             await ShowOpenErrorAsync(failureMessage, ex.Message, guidance);
         }
         finally
@@ -163,12 +163,12 @@ public sealed class RecognitionTemplateEditorService
     private static async Task<EditorSource?> SelectLocalImageAsync()
     {
         var dispatcher = Application.Current?.Dispatcher
-                         ?? throw new InvalidOperationException("WPF Dispatcher 尚未初始化。");
+                         ?? throw new InvalidOperationException("The WPF Dispatcher has not been initialized.");
         var imagePath = await dispatcher.InvokeAsync(() =>
         {
             var dialog = new OpenFileDialog
             {
-                Title = "选择模板制作参考图片",
+                Title = "Choose a template to create a reference picture",
                 Filter = "图片文件|*.png;*.jpg;*.jpeg;*.bmp;*.webp|PNG 图片|*.png|所有文件|*.*",
                 CheckFileExists = true
             };
@@ -192,23 +192,23 @@ public sealed class RecognitionTemplateEditorService
         if (image.Empty())
         {
             image.Dispose();
-            throw new InvalidOperationException("所选文件不是可读取的图片。");
+            throw new InvalidOperationException("The selected file is not a readable image.");
         }
 
         return image;
     }
 
     /// <summary>
-    /// 截取当前运行环境的画面作为模板制作画布
+    /// Capture a picture of the current running environment as a template to create a canvas
     /// </summary>
-    /// <exception cref="InvalidOperationException">截图器未启动</exception>
+    /// <exception cref="InvalidOperationException">Screenshot maker has not started</exception>
     private Mat CaptureRecognitionCanvas()
     {
-        var runtime = _runtimeService.Current ?? throw new InvalidOperationException("截图器未启动");
+        var runtime = _runtimeService.Current ?? throw new InvalidOperationException("Screenshotter does not start");
         using var captureRegion = runtime.CaptureToRectArea();
         if (captureRegion.SrcMat.Empty())
         {
-            throw new InvalidOperationException("未获取到有效的游戏截图。");
+            throw new InvalidOperationException("No valid game screenshots were obtained.");
         }
 
         return captureRegion.SrcMat.Clone();
@@ -238,7 +238,7 @@ public sealed class RecognitionTemplateEditorService
         {
             ThemedMessageBox.Show(
                 $"{failureMessage}{Environment.NewLine}{Environment.NewLine}{detail}{Environment.NewLine}{Environment.NewLine}{guidance}",
-                "模板素材制作",
+                "Template material production",
                 MessageBoxButton.OK,
                 ThemedMessageBox.MessageBoxIcon.Warning,
                 MessageBoxResult.OK,

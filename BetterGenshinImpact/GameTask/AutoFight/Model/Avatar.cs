@@ -35,90 +35,90 @@ using Microsoft.Extensions.DependencyInjection;
 namespace BetterGenshinImpact.GameTask.AutoFight.Model;
 
 /// <summary>
-/// 队伍内的角色
+/// Role within the team
 /// </summary>
 public class Avatar
 {
     /// <summary>
-    /// 配置文件中的角色信息
+    /// Role information in the configuration file
     /// </summary>
     public readonly CombatAvatar CombatAvatar;
 
     /// <summary>
-    /// 角色名称 中文
+    /// Character name Chinese
     /// </summary>
     public string Name { get; set; }
 
     /// <summary>
-    /// 队伍内序号
+    /// Serial number within the team
     /// </summary>
     public int Index { get; set; }
 
     /// <summary>
-    /// 最近一次OCR识别出的CD到期时间
-    /// 是原始 E 技能（编号 "01"）的 CD 记录，
+    /// The most recent CD expiration time identified by OCR
+    /// is a CD recording of the original E skill (number "01"),
     /// </summary>
     private DateTime OcrSkillCd { get; set; }
 
     /// <summary>
-    /// 手动配置的技能CD，有它就不使用OCR,小于0为自动
+    /// Manually configured skill CD. If it has it, OCR will not be used. If it is less than 0, it will be automatic.
     /// </summary>
     public double ManualSkillCd { get; set; }
 
     /// <summary>
-    /// 是否启用 E 技能 ONNX 分类识别（<see cref="IsESkillReadyByClassify"/>）。
-    /// YoloSharp 分类器不支持并发调用，仅 AutoCombo 等串行调用方启用；
-    /// 默认 false，<see cref="ReadSkillCdFromScreenshot"/> 回退为纯 OCR。
+    /// Whether to enable E skill ONNX classification recognition (<see cref="IsESkillReadyByClassify"/>).
+    /// YoloSharp classifier does not support concurrent calls, only serial callers such as AutoCombo are enabled;
+    /// Default is false, <see cref="ReadSkillCdFromScreenshot"/> falls back to pure OCR.
     /// </summary>
     public bool EnableESkillClassify { get; set; }
 
     /// <summary>
-    /// 最近一次使用元素战技的时间
+    /// The last time the elemental combat skill was used
     /// </summary>
     public DateTime LastSkillTime { get; set; }
 
     /// <summary>
-    /// 元素爆发是否就绪
+    /// Is elemental burst ready?
     /// </summary>
     public bool IsBurstReady { get; set; }
 
     /// <summary>
-    /// 名字所在矩形位置
+    /// The rectangular position of the name
     /// </summary>
     public Rect NameRect { get; set; }
 
     /// <summary>
-    /// 名字右边的编号位置
+    /// The number position to the right of the name
     /// </summary>
     public Rect IndexRect { get; set; }
 
     /// <summary>
-    /// 任务取消令牌
+    /// Task cancellation token
     /// </summary>
     public CancellationToken Ct { get; set; }
 
     /// <summary>
-    /// 战斗场景
+    /// battle scene
     /// </summary>
     public CombatScenes CombatScenes { get; set; }
 
     /// <summary>
-    /// 角色所在的运行环境。建树会话携带的角色实例在 <see cref="CombatScenes.FromAvatars"/> 接管时通过 <see cref="AttachTo"/> 重新绑定，所以不是 readonly
+    /// The running environment where the character is located. The role instance carried by the creation session is rebound through <see cref="AttachTo"/> when <see cref="CombatScenes.FromAvatars"/> takes over, so it is not readonly
     /// </summary>
     private GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根
+    /// Configure root
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 角色所在的运行环境，供持有角色的行为树节点、战斗指令等取用同一个运行环境
+    /// The running environment where the character is located, allowing the character's behavior tree nodes, combat instructions, etc. to access the same running environment.
     /// </summary>
     public GameRuntime Runtime => _runtime;
 
     /// <summary>
-    /// 脱困方向数组（前/后/左/右）
+    /// Escape direction array (front/back/left/right)
     /// </summary>
     private static readonly GIActions[] UnstuckDirections =
     {
@@ -136,19 +136,19 @@ public class Avatar
     private static readonly Lazy<BgiYoloPredictor> ESkillClassifierLazy = new(() =>
         App.ServiceProvider.GetRequiredService<BgiOnnxFactory>().CreateYoloPredictor(BgiOnnxModel.BgiEClassify));
 
-    // E 技能分类模型由所有角色共享，串行执行推理，避免并发调用同一会话。
+    // The E skill classification model is shared by all roles, and reasoning is performed serially to avoid concurrent calls to the same session.
     private static readonly object ESkillClassifierLock = new();
 
     /// <summary>
-    /// 创建队伍内的角色
+    /// Create a character in your team
     /// </summary>
-    /// <param name="runtime">角色所在的运行环境</param>
-    /// <param name="config">配置根</param>
-    /// <param name="combatScenes">所属战斗场景</param>
-    /// <param name="name">角色中文名</param>
-    /// <param name="index">队伍内序号，从 1 开始</param>
-    /// <param name="nameRect">名字所在矩形位置</param>
-    /// <param name="manualSkillCd">手动配置的技能 CD，小于 0 为自动</param>
+    /// <param name="runtime">The running environment where the character is located</param>
+    /// <param name="config">Configure root </param>
+    /// <param name="combatScenes"> belongs to the battle scene </param>
+    /// <param name="name">Character Chinese name</param>
+    /// <param name="index">Serial number within the team, starting from 1</param>
+    /// <param name="nameRect">The rectangular position where the name is located</param>
+    /// <param name="manualSkillCd"> Manually configured skill CD, less than 0 means automatic </param>
     public Avatar(GameRuntime runtime, AllConfig config, CombatScenes combatScenes, string name, int index, Rect nameRect, double manualSkillCd = -1)
     {
         _runtime = runtime;
@@ -163,10 +163,10 @@ public class Avatar
     }
 
     /// <summary>
-    /// 接管到新的战斗场景：更新场景反向引用和运行环境
+    /// Take over the new battle scene: update the scene backreference and running environment
     /// </summary>
-    /// <param name="combatScenes">接管本角色的战斗场景</param>
-    /// <param name="runtime">本次运行使用的运行环境</param>
+    /// <param name="combatScenes">Take over this character’s battle scene</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
     internal void AttachTo(CombatScenes combatScenes, GameRuntime runtime)
     {
         CombatScenes = combatScenes;
@@ -175,11 +175,11 @@ public class Avatar
 
 
     /// <summary>
-    /// 是否存在角色被击败
-    /// 通过判断确认按钮
+    /// Whether a character is defeated
+    /// Pass judgment confirmation button
     /// </summary>
-    /// <param name="runtime">截图、等待、传送所用的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The operating environment used for screenshots, waiting, and transmission</param>
+    /// <param name="config">Configure root </param>
     /// <param name="region"></param>
     /// <param name="ct"></param>
     /// <returns></returns>
@@ -187,17 +187,17 @@ public class Avatar
     {
         if (Bv.IsInRevivePrompt(region))
         {
-            Logger.LogWarning("检测到复苏界面，存在角色被击败，前往七天神像复活");
-            // 先打开地图
-            InputHub.Foreground.Keyboard.KeyPress(User32.VK.VK_ESCAPE); // NOTE: 此处按下Esc是为了关闭复苏界面，无需改键
+            Logger.LogWarning("The recovery interface is detected, the existing character is defeated, go to the Seven Heavens Statue to be resurrected");
+            // Open the map first
+            InputHub.Foreground.Keyboard.KeyPress(User32.VK.VK_ESCAPE); // NOTE: Pressing Esc here is to close the recovery interface, no need to change the key
             runtime.Sleep(600, ct);
-            TpForRecover(runtime, config, ct, new RetryException("检测到复苏界面，存在角色被击败，前往七天神像复活"));
+            TpForRecover(runtime, config, ct, new RetryException("The recovery interface is detected, the existing character is defeated, go to the Seven Heavens Statue to be resurrected"));
         }
         else if (AutoFightParam.SwimmingEnabled && AutoFightTask.FightStatusFlag && SwimmingConfirm(region))
         {
             if (AutoFightTask.FightWaypoint is not null)
             {
-                // 二次确认：延迟 800ms 后重新截屏，避免同帧误判
+                // Secondary confirmation: Delay 800ms and retake the screenshot to avoid misjudgment of the same frame.
                 runtime.Sleep(800, ct);
                 using var ra = runtime.CaptureToRectArea();
                 if (!SwimmingConfirm(ra))
@@ -205,30 +205,30 @@ public class Avatar
                     return;
                 }
 
-                Logger.LogInformation("游泳检测：尝试回到战斗地点");
+                Logger.LogInformation("Swim Detection: Try to get back to the battle location");
 
                 using (AvatarRecognition.BeginExclusiveOperation())
                 {
-                    // 保存原始 MoveMode，用于 finally 还原
+                    // Save original MoveMode for finally restore
                     var originalMoveMode = AutoFightTask.FightWaypoint.MoveMode;
-                    // 链接外部取消令牌，确保外部取消时能及时响应；using 确保自动 Dispose
+                    // Link external cancellation tokens to ensure timely response to external cancellations; using ensures automatic Dispose
                     using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
 
                     try
                     {
                         var pathExecutor = new PathExecutor(runtime, config, cts.Token);
 
-                        // FaceTo 朝向战斗点，超时 2 秒
+                        // FaceTo toward combat point, timeout 2 seconds
                         cts.CancelAfter(2000);
                         pathExecutor.FaceTo(AutoFightTask.FightWaypoint).GetAwaiter().GetResult();
 
-                        // 重置超时，MoveTo 超时 15 秒
+                        // Reset timeout, MoveTo times out 15 seconds
                         cts.CancelAfter(15000);
-                        // 使用 Climb 模式：MoveTo 内部对 Climb 模式跳过卡死脱困检测，避免水中 TrapEscaper 死循环
+                        // Use Climb mode: MoveTo internally skips stuck and escape detection in Climb mode to avoid the infinite loop of TrapEscaper in water
                         AutoFightTask.FightWaypoint.MoveMode = MoveModeEnum.Climb.Code;
                         InputHub.Foreground.Mouse.RightButtonDown();
                         pathExecutor.MoveTo(AutoFightTask.FightWaypoint).GetAwaiter().GetResult();
-                        Logger.LogInformation("游泳检测：移动结束");
+                        Logger.LogInformation("Swimming detection: end of movement");
                     }
                     catch (OperationCanceledException) when (ct.IsCancellationRequested)
                     {
@@ -236,16 +236,16 @@ public class Avatar
                     }
                     catch (OperationCanceledException)
                     {
-                        Logger.LogWarning("游泳检测：回到战斗地点超时");
+                        Logger.LogWarning("Swimming Detection: Timeout returning to combat location");
                     }
                     catch (Exception ex)
                     {
-                        Logger.LogError(ex, "游泳检测：回到战斗地点异常");
+                        Logger.LogError(ex, "Swimming Detection: Abnormal return to combat location");
                     }
                     finally
                     {
-                        // 确保所有资源和状态在任何路径都被正确清理
-                        cts.Cancel(); // 终止 PathExecutor 内部截屏循环
+                        // Ensure all resources and state are properly cleaned up in any path
+                        cts.Cancel(); // Terminate PathExecutor internal screenshot loop
                         AutoFightTask.FightWaypoint.MoveMode = originalMoveMode;
                         AutoFightTask.FightWaypoint = null;
                         InputHub.Foreground.Mouse.RightButtonUp();
@@ -256,21 +256,21 @@ public class Avatar
                 using var bitmap2 = runtime.CaptureToRectArea();
                 if (!SwimmingConfirm(bitmap2))
                 {
-                    Logger.LogInformation("游泳检测：游泳脱困成功");
+                    Logger.LogInformation("Swimming test: Swimming out of trouble successfully");
                     return;
                 }
 
-                Logger.LogWarning("游泳检测：回到战斗地点失败");
+                Logger.LogWarning("Swim Detection: Failed to return to combat location");
             }
 
-            Logger.LogWarning("战斗过程检测到游泳，前往七天神像重试");
-            TpForRecover(runtime, config, ct, new RetryException("战斗过程检测到游泳，前往七天神像重试"));
+            Logger.LogWarning("Swimming was detected during the battle. Go to the Seven Heavens Statue and try again.");
+            TpForRecover(runtime, config, ct, new RetryException("Swimming was detected during the battle. Go to the Seven Heavens Statue and try again."));
         }
     }
 
     /// <summary>
-    /// 游泳检测（色块连通性检测）
-    /// 游泳时右下角会出现鼠标图标，带有黄色色块，不受改按键影响
+    /// Swimming detection (color block connectivity detection)
+    /// When swimming, a mouse icon will appear in the lower right corner with a yellow color block, which is not affected by changing the keys.
     /// </summary>
     private static bool SwimmingConfirm(Region region)
     {
@@ -288,10 +288,10 @@ public class Avatar
     }
 
     /// <summary>
-    /// tp 到七天神像恢复
+    /// tp to restore the statue of the Seven Heavenly Gods
     /// </summary>
-    /// <param name="runtime">传送所用的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The operating environment used for transmission</param>
+    /// <param name="config">Configure root </param>
     /// <param name="ct"></param>
     /// <param name="retryException"></param>
     /// <exception cref="RetryException"></exception>
@@ -299,9 +299,9 @@ public class Avatar
     {
         try
         {
-            // tp 到七天神像复活。保留等待取消能力，同时避免 Wait 将原异常包装为 AggregateException。
+            // tp to the resurrection of the seven-day statue. Preserves the ability to wait for cancellation while preventing Wait from wrapping the original exception into an AggregateException.
             Pluggable.Get<ITpTaskFactory>().Create(runtime, config, ct).TpToStatueOfTheSeven().WaitAsync(ct).GetAwaiter().GetResult();
-            Logger.LogInformation("血量恢复完成。【设置】-【七天神像设置】可以修改回血相关配置。");
+            Logger.LogInformation("Blood volume recovery is completed. [Settings]-[Seven-Heaven Statue Settings] can modify the configuration related to blood regeneration.");
         }
         catch (NormalEndException)
         {
@@ -313,16 +313,16 @@ public class Avatar
         }
         catch (Exception ex)
         {
-            // 一旦进入恢复流程，就不能返回原战斗循环；否则会从七天神像向旧战斗点执行回点。
-            Logger.LogWarning(ex, "前往七天神像恢复时发生异常，将重试当前任务");
+            // Once you enter the recovery process, you cannot return to the original battle cycle; otherwise, the return point will be executed from the Seven Heavens Statue to the old battle point.
+            Logger.LogWarning(ex, "An exception occurred when going to the Seven Heavens Statue to recover, and the current mission will be retried.");
         }
 
         throw retryException;
     }
 
     /// <summary>
-    /// 切换到本角色
-    /// 切换cd是1秒，如果切换失败，会尝试再次切换，最多尝试5次
+    /// Switch to this role
+    /// Switching cd takes 1 second. If the switch fails, it will try to switch again, up to 5 times.
     /// </summary>
     public void Switch()
     {
@@ -337,7 +337,7 @@ public class Avatar
             using var region = _runtime.CaptureToRectArea();
             ThrowWhenDefeated(_runtime, _config, region, Ct);
 
-            // 切换成功
+            // Switch successful
             if (CombatScenes.GetActiveAvatarIndex(region, context) == Index)
             {
                 if (EnableESkillClassify)
@@ -348,10 +348,10 @@ public class Avatar
             }
 
             SimulateSwitchAction(Index);
-            // Debug.WriteLine($"切换到{Index}号位");
-            // Cv2.ImWrite($"log/切换.png", region.SrcMat);
+            // Debug.WriteLine($"Switch to position {Index}");
+            // Cv2.ImWrite($"log/switch.png", region.SrcMat);
 
-            // 第10次重试时，战斗状态下执行脱困动作
+            // On the 10th retry, perform escape actions in combat mode
             if (i == 10 && AutoFightTask.FightStatusFlag)
             {
                 PerformUnstuckAction(Ct);
@@ -362,7 +362,7 @@ public class Avatar
     }
 
     /// <summary>
-    /// 尝试切换到本角色
+    /// Try switching to this role
     /// </summary>
     /// <param name="tryTimes"></param>
     /// <param name="needLog"></param>
@@ -383,7 +383,7 @@ public class Avatar
 
             if (CombatScenes.GetActiveAvatarIndex(region, context) == Index)
             {
-                // 目标变化且本次尚未实际发送切换按键时补发，避免识别假阳性。
+                // Reissue when the target changes and the switching button has not been actually sent this time to avoid identifying false positives.
                 if (shouldResendSwitchAction)
                 {
                     SimulateSwitchAction(Index);
@@ -392,13 +392,13 @@ public class Avatar
             }
             else
             {
-                if (i == tryTimes - 1 && tryTimes == 4) //默认状态，没有特意设置重试次数的情况下，最后一次重试失败才输出日志
+                if (i == tryTimes - 1 && tryTimes == 4) //In the default state, if the number of retries is not specifically set, the log will be output only after the last retry fails.
                 {
-                    Logger.LogWarning("切换角色失败，最后一次尝试，当前角色编号:{CurrentIndex}，期望角色编号:{ExpectedIndex}", CombatScenes.GetActiveAvatarIndex(region, context), Index);
+                    Logger.LogWarning("Failed to switch roles, last attempt, current role number: {CurrentIndex}, expected role number: {ExpectedIndex}", CombatScenes.GetActiveAvatarIndex(region, context), Index);
                 }
                 else
                 {
-                    // 特意需要脱困情形下，会设置重试次数激活脱困检测，第10次重试时(2.5秒切换失败，超过角色的大招动画时间)，如在盾奶位功能中次数会到第十次。
+                    // In situations where escape is specifically required, the number of retries will be set to activate escape detection. At the 10th retry (switching fails in 2.5 seconds, exceeding the character's ultimate animation time), for example, the number will reach the tenth time during the shield position function.
                     if (i == 9 && AutoFightTask.FightStatusFlag)
                     {
                         PerformUnstuckAction(Ct);
@@ -412,14 +412,14 @@ public class Avatar
             _runtime.Sleep(250, Ct);
         }
 
-        Logger.LogWarning("切换角色失败:{Name}", Name);
+        Logger.LogWarning("Failed to switch roles:{Name}", Name);
 
         return false;
     }
 
     private void SimulateSwitchAction(int index)
     {
-        InputHub.Foreground.SimulateAction(GIActions.Drop); //反正会重试就不等落地了
+        InputHub.Foreground.SimulateAction(GIActions.Drop); //Anyway, I’ll try again and won’t wait until I land.
         switch (index)
         {
             case 1:
@@ -443,12 +443,12 @@ public class Avatar
     }
 
     /// <summary>
-    /// 战斗中切换角色卡住时的脱困动作：跳跃 → 随机方向移动+切换 → 攻击 → 释放按键
+    /// Actions to escape when switching characters during combat: jump → move in random directions + switch → attack → release button
     /// </summary>
     private void PerformUnstuckAction(CancellationToken ct)
     {
         var direction = UnstuckDirections[UnstuckRandom.Next(4)];
-        Logger.LogWarning("切换角色卡住，执行脱困（方向：{Dir}）", direction);
+        Logger.LogWarning("Switch characters and get stuck, perform escape (direction: {Dir})", direction);
 
         InputHub.Foreground.SimulateAction(GIActions.Jump);
         _runtime.Sleep(200, ct);
@@ -460,8 +460,8 @@ public class Avatar
     }
 
     /// <summary>
-    /// 切换到本角色
-    /// 切换cd是1秒，如果切换失败，会尝试再次切换，最多尝试5次
+    /// Switch to this role
+    /// Switching cd takes 1 second. If the switch fails, it will try to switch again, up to 5 times.
     /// </summary>
     public void SwitchWithoutCts()
     {
@@ -483,14 +483,14 @@ public class Avatar
     }
 
     /// <summary>
-    /// 是否出战状态
+    /// Whether to fight or not
     /// </summary>
     /// <returns></returns>
     public bool IsActive(ImageRegion region)
     {
         if (IndexRect == default)
         {
-            throw new Exception("IndexRect为空");
+            throw new Exception("IndexRect is empty");
         }
         else
         {
@@ -501,7 +501,7 @@ public class Avatar
 
     private bool IsIndexRectWhite(ImageRegion region, Rect rect)
     {
-        // 剪裁出IndexRect区域
+        // Cut out the IndexRect area
         using var indexRa = region.DeriveCrop(rect);
         using var mat = indexRa.CacheGreyMat;
         var count = OpenCvCommonHelper.CountGrayMatColor(mat, 251, 255);
@@ -514,25 +514,25 @@ public class Avatar
     }
 
     /// <summary>
-    /// 是否出战状态
+    /// Whether to fight or not
     /// </summary>
     /// <returns></returns>
     [Obsolete]
     public bool IsActiveNoIndexRect(ImageRegion region)
     {
-        // 通过寻找右侧人物编号来判断是否出战
+        // Find the character number on the right to determine whether you are going to fight.
         if (IndexRect == default)
         {
             var assetScale = _runtime.SystemInfo.AssetScale;
-            // 剪裁出队伍区域
+            // Cut out the team area
             var teamRa = region.DeriveCrop(AutoFightAssets.Get(region).TeamRect);
             var blockX = NameRect.X + NameRect.Width * 2 - 10;
             var block = teamRa.DeriveCrop(new Rect(blockX, NameRect.Y, teamRa.Width - blockX, NameRect.Height * 2));
             // Cv2.ImWrite($"block_{Name}.png", block.SrcMat);
-            // 取白色区域
+            // Take the white area
             var bMat = OpenCvCommonHelper.Threshold(block.SrcMat, new Scalar(255, 255, 255), new Scalar(255, 255, 255));
             // Cv2.ImWrite($"block_b_{Name}.png", bMat);
-            // 矩形识别
+            // Rectangle recognition
             Cv2.FindContours(bMat, out var contours, out _, RetrievalModes.External,
                 ContourApproximationModes.ApproxSimple);
             if (contours.Length > 0)
@@ -549,7 +549,7 @@ public class Avatar
         }
         else
         {
-            // 剪裁出IndexRect区域
+            // Cut out the IndexRect area
             var teamRa = region.DeriveCrop(AutoFightAssets.Get(region).TeamRect);
             var blockX = NameRect.X + NameRect.Width * 2 - 10;
             var indexBlock = teamRa.DeriveCrop(new Rect(blockX + IndexRect.X, NameRect.Y + IndexRect.Y, IndexRect.Width,
@@ -562,14 +562,14 @@ public class Avatar
             }
         }
 
-        Logger.LogInformation("{Name} 当前出战", Name);
+        Logger.LogInformation("{Name} Currently playing", Name);
         return true;
     }
 
     /// <summary>
-    /// 普通攻击
+    /// Normal Attack
     /// </summary>
-    /// <param name="ms">攻击时长，建议是200的倍数</param>
+    /// <param name="ms">Attack duration, it is recommended to be a multiple of 200</param>
     public void Attack(int ms = 0)
     {
         while (ms >= 0)
@@ -586,7 +586,7 @@ public class Avatar
     }
 
     /// <summary>
-    /// 使用元素战技 E
+    /// Use elemental combat skill E
     /// </summary>
     public void UseSkill(bool hold = false)
     {
@@ -606,7 +606,7 @@ public class Avatar
             InputHub.Foreground.SimulateAction(GIActions.ElementalSkill);
         }
 
-        // 0.2 秒内循环检测（分类器优先、确认冷却后才 OCR），直到识别到 CD 或超时
+        // Loop detection within 0.2 seconds (classifier priority, OCR after confirmation of cooling) until CD is recognized or timeout
         var recordedCd = 0d;
         var deadline = DateTime.UtcNow.AddMilliseconds(200);
         while (recordedCd <= 0 && DateTime.UtcNow < deadline)
@@ -620,7 +620,7 @@ public class Avatar
             }
         }
 
-        // 慢速设备兜底：轮询中的检测可能跨过截止时间（如开始于0.035s、结束时已0.25s），CD 数字恰好在其后才出现，超时后再补检一次
+        // Slow device safety: The detection in polling may cross the cut-off time (for example, it starts at 0.035s and ends at 0.25s), and the CD number appears just after that. After the timeout, another check will be made.
         if (recordedCd <= 0)
         {
             using (var region = _runtime.CaptureToRectArea())
@@ -637,16 +637,16 @@ public class Avatar
 
         if (recordedCd > 0)
         {
-            Logger.LogInformation(hold ? "{Name} 长按元素战技，cd:{Cd} 秒" : "{Name} 点按元素战技，cd:{Cd} 秒", Name,
+            Logger.LogInformation(hold ? "{Name} Long press elemental combat skill, cd: {Cd} seconds" : "{Name} Click elemental combat skill, cd: {Cd} seconds", Name,
                 Math.Round(recordedCd, 2));
         }
     }
 
     /// <summary>
-    /// 使用完元素战技的回调,注意,不会在这里检测是不是需要跑七天神像 <br/>
-    /// UseSkill 方法内会调用，如果没有使用UseSkill但是释放了技能之后记得调用一下这个方法
+    /// After using the callback of elemental combat skills, please note that it will not detect whether you need to run the Seven-Heaven Idol here <br/>
+    /// It will be called in the UseSkill method. If you do not use UseSkill but remember to call this method after releasing the skill.
     /// </summary>
-    /// <returns>当前技能CD</returns>
+    /// <returns>Current skill CD</returns>
     public double AfterUseSkill(ImageRegion? givenRegion = null)
     {
         LastSkillTime = DateTime.UtcNow;
@@ -655,8 +655,8 @@ public class Avatar
             return GetSkillCdSeconds();
         }
 
-        // 调用方传入的截图由调用方负责释放，方法只释放自己创建的
-        // 公开契约：0 表示未记录到 CD（就绪或未读到数字），供调用方重试/兜底
+        // The caller is responsible for releasing the screenshots passed in by the caller. The method only releases the screenshots it created.
+        // Public contract: 0 means not recorded to CD (ready or not read number) for the caller to retry/recover the truth
         if (givenRegion != null)
         {
             return ReadSkillCdFromScreenshot(givenRegion).Cd ?? 0;
@@ -667,16 +667,16 @@ public class Avatar
     }
 
     /// <summary>
-    /// 从截图中判定 E 技能状态并读取剩余 CD：<see cref="EnableESkillClassify"/> 启用时
-    /// 先用 <see cref="IsESkillReadyByClassify"/> 分类判定，
-    /// 仅在明确判定 Cooldown 时才 OCR 读取具体剩余秒数；就绪返回 0；
-    /// 未启用时 State 恒为 Unknown，仅 OCR 提取 CD 数值；
-    /// 未知（置信度不足/角色不匹配）时不 OCR，避免在不确定截图归属时误读并污染记录。
-    /// 注意 Cooldown 状态下 OCR 可能读不到数字（<see cref="Cd"/> 为 <c>null</c>），调用方须以 State 为准。
+    /// Determine E skill status from screenshots and read remaining CD: <see cref="EnableESkillClassify"/> when enabled
+    /// First use <see cref="IsESkillReadyByClassify"/> classification judgment,
+    /// Only when Cooldown is explicitly determined, OCR reads the specific remaining seconds; ready returns 0;
+    /// When not enabled, the State is always Unknown, and only OCR extracts the CD value;
+    /// No OCR when unknown (insufficient confidence/role mismatch), to avoid misreading and contaminating records when the screenshot’s ownership is uncertain.
+    /// Note that OCR may not be able to read the number in the Cooldown state (<see cref="Cd"/> is <c>null</c>), and the caller must refer to the State.
     /// </summary>
     private (SkillCdState State, double? Cd) ReadSkillCdFromScreenshot(ImageRegion imageRegion, bool onlyCode01Ready = true)
     {
-        // 未启用分类识别（默认）：不做状态分类，State 恒为 Unknown，仅 OCR 提取 CD 数
+        // Classification recognition is not enabled (default): no status classification is performed, State is always Unknown, and only OCR extracts CD numbers.
         if (!EnableESkillClassify)
         {
             var ocrCd = ReadSkillCdByOcr(imageRegion);
@@ -690,8 +690,8 @@ public class Avatar
         var (State, Code) = IsESkillReadyByClassify(imageRegion, onlyCode01Ready);
         if (State == SkillCdState.Ready)
         {
-            // 只有原始 E（编号 "01"）的 Ready 才清零 OcrSkillCd
-            // 特殊状态技能（02/03...）的 Ready 不清零
+            // Only the Ready of the original E (number "01") is cleared OcrSkillCd
+            // Ready of special status skills (02/03...) is not cleared
             if (string.Equals(Code, "01", StringComparison.OrdinalIgnoreCase))
             {
                 OcrSkillCd = DateTime.UtcNow;
@@ -699,8 +699,8 @@ public class Avatar
             return (SkillCdState.Ready, 0);
         }
 
-        // 仅在分类器明确判定 Cooldown 时才 OCR 读具体秒数
-        // Unknown（置信度不足/角色不匹配）时截图归属存疑，不 OCR 避免误读污染记录
+        // OCR reads specific seconds only if the classifier explicitly determines Cooldown
+        // When Unknown (insufficient confidence/role mismatch), the ownership of the screenshot is questionable, and OCR is not used to avoid misreading contaminated records.
         if (State == SkillCdState.Cooldown)
         {
             var cd = ReadSkillCdByOcr(imageRegion);
@@ -716,11 +716,11 @@ public class Avatar
     }
 
     /// <summary>
-    /// 根据Ocr识别元素战技是否正在CD中
-    /// 右下 267x132
+    /// Identify whether elemental combat skills are in the CD based on Ocr
+    /// Lower right 267x132
     /// 77x77
     /// </summary>
-    /// <returns>识别到的剩余 CD 秒数；未读到数字时为 <c>null</c>（读到有效 CD 时会记入 <see cref="OcrSkillCd"/>）</returns>
+    /// <returns>Remaining CD seconds recognized; <c>null</c> when no number is read (<see cref="OcrSkillCd"/> is credited when a valid CD is read) </returns>
     private double? ReadSkillCdByOcr(ImageRegion imageRegion)
     {
         using var eRa = imageRegion.DeriveCrop(AutoFightAssets.Get(imageRegion).ECooldownRect);
@@ -738,18 +738,18 @@ public class Avatar
 
 
     /// <summary>
-    /// 使用元素爆发 Q
-    /// Q释放等待 2s 超时认为没有Q技能
+    /// Use Elemental Burst Q
+    /// Q release waits for 2s. If it times out, it is considered that there is no Q skill.
     /// </summary>
     public void UseBurst()
     {
         using (AvatarRecognition.BeginExclusiveOperation())
         {
-            // CD 中立即返回，其余场景尝试释放
+            // Return immediately to the CD and try to release the remaining scenes
             using var region1 = _runtime.CaptureToRectArea();
             if (IsBurstReadyByClassify(region1) != BurstReadyState.Ready)
             {
-                // Logger.LogInformation("Q在CD，跳过");
+                // Logger.LogInformation("Q is in CD, skip");
                 return;
             }
 
@@ -760,7 +760,7 @@ public class Avatar
                     return;
                 }
 
-                // Logger.LogInformation("释放Q");
+                // Logger.LogInformation("Release Q");
                 InputHub.Foreground.SimulateAction(GIActions.ElementalBurst);
                 _runtime.Sleep(200, Ct);
 
@@ -769,16 +769,16 @@ public class Avatar
 
                 if (!PartyAvatarSideIndexHelper.HasAnyIndexRect(region))
                 {
-                    // 找不到角色编号块意味者技能释放成功
+                    // Failure to find the character number block means that the skill is released successfully.
                     _runtime.Sleep(1500, Ct);
                     return;
                 }
                 else
                 {
-                    // 找到编号块判断是否进入了CD，四星角色没有大招动画
+                    // Find the number block to determine whether you have entered CD. Four-star characters do not have ultimate move animations.
                     if (IsBurstReadyByClassify(region) != BurstReadyState.Ready)
                     {
-                        // Logger.LogInformation("释放Q后检查到CD");
+                        // Logger.LogInformation("CD detected after releasing Q");
                         _runtime.Sleep(1500, Ct);
                         return;
                     }
@@ -788,7 +788,7 @@ public class Avatar
     }
 
     /// <summary>
-    /// 通过 ONNX 分类器判断当前场上角色的Q爆发是否就绪（仅对场上角色有效）
+    /// Use the ONNX classifier to determine whether the Q burst of the current character on the field is ready (only valid for characters on the field)
     /// </summary>
     internal static BurstReadyState IsBurstReadyByClassify(ImageRegion imageRegion)
     {
@@ -796,12 +796,12 @@ public class Avatar
         var result = QBurstClassifierLazy.Value.Predictor.Classify(qRa.CacheImage);
         var topClass = result.GetTopClass();
         var topClassName = topClass.Name.Name;
-        // Logger.LogInformation("Q技能冷却分类：{ClassName}，置信度：{Confidence:F2}", topClassName, topClass.Confidence);
+        // Logger.LogInformation("Q skill cooling classification: {ClassName}, confidence level: {Confidence:F2}", topClassName, topClass.Confidence);
 
-        // 置信度不足时，直接返回未知，避免误判导致漏放/乱放
+        // When the confidence level is insufficient, it will directly return to unknown to avoid misjudgment leading to missed/random placement.
         if (topClass.Confidence <= 0.7)
         {
-            // Logger.LogInformation("Q技能冷却分类置信度不足：{Confidence:F2}，类别：{ClassName}", topClass.Confidence, topClassName);
+            // Logger.LogInformation("Insufficient confidence in Q skill cooling classification: {Confidence:F2}, category: {ClassName}", topClass.Confidence, topClassName);
             return BurstReadyState.Unknown;
         }
 
@@ -819,13 +819,13 @@ public class Avatar
     }
 
     /// <summary>
-    /// 通过 ONNX 分类器判断当前场上角色的E技能（元素战技）是否就绪（仅对场上角色有效）
+    /// Use the ONNX classifier to determine whether the E skill (elemental combat skill) of the current character on the field is ready (only valid for characters on the field)
     /// </summary>
     /// <param name="onlyCode01Ready">
-    /// 编号段（第 3 段）策略：
+    /// Numbered segment (3rd segment) strategy:
     /// <list type="bullet">
-    /// <item><c>true</c>（默认）：仅 "01" 才视为就绪，其他编号（E 技能开启后的特殊状态图标）保守视为冷却中。</item>
-    /// <item><c>false</c>：任意编号都参与就绪判定，不因编号挡掉 Ready。</item>
+    /// <item><c>true</c> (Default): Only "01" is considered ready, other numbers (special status icons after the E skill is turned on) are conservatively considered to be on cooldown. </item>
+    /// <item><c>false</c>: Any number participates in the readiness determination, and Ready will not be blocked based on the number. </item>
     /// </list>
     /// </param>
     public (SkillCdState State, string? Code) IsESkillReadyByClassify(ImageRegion imageRegion, bool onlyCode01Ready = true)
@@ -839,22 +839,22 @@ public class Avatar
         }
         var topClass = result.GetTopClass();
         var topClassName = topClass.Name.Name;
-        // Logger.LogInformation("E技能就绪分类：{ClassName}，置信度：{Confidence:F2}", topClassName, topClass.Confidence);
+        // Logger.LogInformation("E Skill Readiness Classification: {ClassName}, Confidence: {Confidence:F2}", topClassName, topClass.Confidence);
 
         (SkillCdState State, string? Code) classifyResult;
 
-        // 置信度不足时，直接返回未知，避免误判导致漏放/乱放
+        // When the confidence level is insufficient, it will directly return to unknown to avoid misjudgment leading to missed/random placement.
         if (topClass.Confidence <= 0.7)
         {
-            // Logger.LogInformation("E技能就绪分类置信度不足：{Confidence:F2}，类别：{ClassName}", topClass.Confidence, topClassName);
+            // Logger.LogInformation("E Skill Readiness Classification Confidence Insufficient: {Confidence:F2}, Category: {ClassName}", topClass.Confidence, topClassName);
             classifyResult = (SkillCdState.Unknown, null);
         }
         else
         {
-            // e_classify_sim 模型实际输出类别名格式: "<前缀> <角色名> <编号> <状态>"，
-            // 实测样本: "S Arlecchino 01 nocd" (confidence 1.0) 表示无冷却/就绪。
-            // 第 2 段为角色英文名，与当前 Avatar 的 CombatAvatar.NameEn 做不区分大小写比对；
-            // 不匹配说明分类结果不属于本角色（模型未覆盖该角色或截图与当前 Avatar 错位），返回未知避免误判。
+            // The actual output category name format of the e_classify_sim model: "<前缀> <角色名> <编号> <状态>",
+            // Actual test sample: "S Arlecchino 01 nocd" (confidence 1.0) means no cooling/ready.
+            // The second paragraph is the English name of the character, which is compared case-insensitively with the CombatAvatar.NameEn of the current Avatar;
+            // A mismatch indicates that the classification result does not belong to this character (the character is not covered by the model or the screenshot is misaligned with the current Avatar). Unknown is returned to avoid misjudgment.
             var parts = topClassName.Split(' ');
             if (parts.Length < 4 ||
                 !string.Equals(parts[1], CombatAvatar.NameEn, StringComparison.OrdinalIgnoreCase))
@@ -863,8 +863,8 @@ public class Avatar
             }
             else
             {
-                // 编号段（第 3 段）必须为 "01" 才视为就绪；其他编号对应 E 技能开启后的特殊状态图标，
-                // 保守视为冷却中，避免在该状态下误判为就绪而错放技能。
+                // The numbered segment (segment 3) must be "01" to be considered ready; other numbers correspond to the special status icon after the E skill is turned on.
+                // Conservatively consider it to be on cooldown to avoid misjudging the skill as being ready and misplacing the skill in this state.
                 if (onlyCode01Ready &&
                     !string.Equals(parts[2], "01", StringComparison.OrdinalIgnoreCase))
                 {
@@ -874,8 +874,8 @@ public class Avatar
                 {
                     classifyResult = (SkillCdState.Ready, parts[2]);
                 }
-                // 冷却状态实测样本: "S Arlecchino 01 cd"
-                // 顺序重要：nocd 含 cd 子串，必须先判断 nocd 再判断 cd。
+                // Cooling state measured sample: "S Arlecchino 01 cd"
+                // The order is important: nocd contains the cd substring, nocd must be judged first and then cd.
                 else if (topClassName.Contains("cd", StringComparison.OrdinalIgnoreCase))
                 {
                     classifyResult = (SkillCdState.Cooldown, parts[2]);
@@ -887,7 +887,7 @@ public class Avatar
             }
         }
 
-        // 识别结果写入 VM，由需要显示的模块（如 AutoComboRunTask）订阅 INPC 变更后绘制（数据与显示解耦）
+        // The recognition results are written to the VM, and the module that needs to be displayed (such as AutoComboRunTask) subscribes to INPC and draws it after the change (data and display are decoupled)
         var domainToCaptureFactor = (double)_runtime.SystemInfo.CaptureAreaRect.Width / imageRegion.Width;
         var eRectCapture = new Rect((int)(eRect1080.X * domainToCaptureFactor), (int)(eRect1080.Y * domainToCaptureFactor),
             (int)(eRect1080.Width * domainToCaptureFactor), (int)(eRect1080.Height * domainToCaptureFactor));
@@ -903,8 +903,8 @@ public class Avatar
     }
 
     // /// <summary>
-    // /// 元素爆发是否正在CD中
-    // /// 右下 157x165
+    // /// Is the element burst in CD?
+    // /// Lower right 157x165
     // /// 110x110
     // /// </summary>
     // public double GetBurstCurrentCd(CaptureContent content)
@@ -915,7 +915,7 @@ public class Avatar
     // }
 
     /// <summary>
-    /// 冲刺
+    /// sprint
     /// </summary>
     public void Dash(int ms = 0)
     {
@@ -930,7 +930,7 @@ public class Avatar
         }
 
         InputHub.Foreground.SimulateAction(GIActions.SprintMouse, KeyType.KeyDown);
-        _runtime.Sleep(ms); // 冲刺不能被cts取消
+        _runtime.Sleep(ms); // Sprint cannot be canceled by cts
         InputHub.Foreground.SimulateAction(GIActions.SprintMouse, KeyType.KeyUp);
     }
 
@@ -965,14 +965,14 @@ public class Avatar
         }
 
         InputHub.Foreground.Keyboard.KeyDown(vk);
-        _runtime.Sleep(ms); // 行走不能被cts取消
+        _runtime.Sleep(ms); // Walking cannot be canceled by cts
         InputHub.Foreground.Keyboard.KeyUp(vk);
     }
 
     /// <summary>
-    /// 移动摄像机
+    /// mobile camera
     /// </summary>
-    /// <param name="pixelDeltaX">负数是左移，正数是右移</param>
+    /// <param name="pixelDeltaX"> Negative numbers shift left, positive numbers shift right </param>
     /// <param name="pixelDeltaY"></param>
     public void MoveCamera(int pixelDeltaX, int pixelDeltaY)
     {
@@ -980,16 +980,16 @@ public class Avatar
     }
 
     /// <summary>
-    /// 等待
+    /// wait
     /// </summary>
     /// <param name="ms"></param>
     public void Wait(int ms)
     {
-        _runtime.Sleep(ms); // 由于存在宏操作，等待不应被cts取消
+        _runtime.Sleep(ms); // The wait should not be canceled by cts due to the presence of macro operations
     }
 
     /// <summary>
-    /// 等待完成
+    /// wait for completion
     /// </summary>
     public void Ready()
     {
@@ -1003,7 +1003,7 @@ public class Avatar
             }
 
             using var region = _runtime.CaptureToRectArea();
-            // 等待角色编号块出现
+            // Wait for the character number block to appear
             if (PartyAvatarSideIndexHelper.HasAnyIndexRect(region))
             {
                 region.Dispose();
@@ -1016,11 +1016,11 @@ public class Avatar
 
     /// <summary>
     ///
-    /// 根据cd推算E技能是否好了
+    /// Calculate whether E skill is good or not based on cd
     /// </summary>
-    /// <param name="skillCd">强制指定技能CD</param>
-    /// <param name="printLog">log是否输出</param>
-    /// <returns>是否好了</returns>
+    /// <param name="skillCd">Forced skill CD</param>
+    /// Does <param name="printLog">log output </param>
+    /// <returns>Is it better</returns>
     public bool IsSkillReady(bool printLog = false)
     {
         var cd = GetSkillCdSeconds();
@@ -1028,7 +1028,7 @@ public class Avatar
         {
             if (printLog)
             {
-                Logger.LogInformation("{Name}的E技能未准备好,CD还有{Seconds}秒", Name, Math.Round(cd, 2));
+                Logger.LogInformation("The E skill of {Name} is not ready, and the CD is {Seconds} seconds.", Name, Math.Round(cd, 2));
             }
 
             return false;
@@ -1038,41 +1038,41 @@ public class Avatar
     }
 
     /// <summary>
-    /// 纯 OCR 视角的 E 技能三态：只依据 OCR 记录（<see cref="OcrSkillCd"/>）与最近一次使用时间
-    /// （<see cref="LastSkillTime"/>）的相对新旧判断记录可信度。
+    /// Three states of the E skill from a pure OCR perspective: only based on the OCR record (<see cref="OcrSkillCd"/>) and the last use time
+    /// (<see cref="LastSkillTime"/>)’s relative newness judgment record reliability.
     /// </summary>
     private SkillCdState GetSkillCdStateFromRecord()
     {
-        // OCR 记录晚于最近一次使用 → 记录可信
+        // OCR record is later than last used → record is trusted
         if (OcrSkillCd > LastSkillTime)
         {
             return DateTime.UtcNow > OcrSkillCd ? SkillCdState.Ready : SkillCdState.Cooldown;
         }
 
-        // 从未使用过（默认时间）→ 就绪；否则记录是过期的（用过但没读到 CD）
+        // never used (default time) → ready; otherwise the record is expired (used but not read to CD)
         return LastSkillTime == default ? SkillCdState.Ready : SkillCdState.Unknown;
     }
 
     /// <summary>
-    /// 获取 E 技能的综合三态冷却状态（就绪 / 冷却中 / 未知）。
-    /// 优先级：<see cref="ManualSkillCd"/> 手动配置 → 场上角色走视觉判定（<see cref="IsESkillReadyByClassify"/>）→ 复用截图跑 OCR 读 CD → <see cref="GetSkillCdStateFromRecord"/> OCR 视角推算。
-    /// 视觉判定仅对场上角色有效；后台角色或视觉返回 Unknown 时降级到 OCR 推算。
+    /// Gets the combined three-state cooldown status of the E skill (Ready/Cooling/Unknown).
+    /// Priority: <see cref="ManualSkillCd"/> Manual configuration → Visual judgment for characters on the field (<see cref="IsESkillReadyByClassify"/>) → Reuse screenshots to run OCR and read CD → <see cref="GetSkillCdStateFromRecord"/> OCR perspective estimation.
+    /// Vision judgment is only valid for on-field characters; background characters or vision returns Unknown when downgraded to OCR estimation.
     /// </summary>
     /// <param name="onlyCode01Ready">
-    /// 透传给 <see cref="IsESkillReadyByClassify"/>：
-    /// <c>true</c>（默认）仅原始 E（编号 "01"）就绪才返回 Ready，特殊状态技能（02/03...）视为 Cooldown；
-    /// <c>false</c> 时特殊状态技能就绪也返回 Ready，但清零 <see cref="OcrSkillCd"/> 仍只对编号 "01" 生效（特殊状态技能 Ready 不污染原始 E 的 OCR 视角记录）。
+    /// Passthrough to <see cref="IsESkillReadyByClassify"/>:
+    /// <c>true</c> (Default) Only the original E (number "01") is ready to return Ready, special status skills (02/03...) are considered Cooldown;
+    /// When <c>false</c>, the special status skill ready also returns Ready, but clearing <see cref="OcrSkillCd"/> still only takes effect on the number "01" (the special status skill Ready does not pollute the original E's OCR perspective record).
     /// </param>
     public SkillCdState GetSkillCdState(bool onlyCode01Ready = true)
     {
-        // 手动配置：直接按上次释放时间 + 手动 CD 判断
+        // Manual configuration: directly judge based on the last release time + manual CD
         if (ManualSkillCd > 0)
         {
             var dif = DateTime.UtcNow - LastSkillTime;
             return ManualSkillCd > dif.TotalSeconds ? SkillCdState.Cooldown : SkillCdState.Ready;
         }
 
-        // 场上角色走视觉判定优先：用 ONNX 分类器判 E 技能状态，置信度足够时优先返回
+        // Priority is given to visual judgment for characters on the field: Use ONNX classifier to determine E skill status, and return first when the confidence level is sufficient
         using (var region = _runtime.CaptureToRectArea())
         {
             var context = new AvatarActiveCheckContext();
@@ -1084,16 +1084,16 @@ public class Avatar
                     return state;
                 }
 
-                // state == Unknown → 落到 OCR 记录推算
+                // state == Unknown → falls to OCR record calculation
             }
-            // 后台角色 → 走 OCR 记录推算
+            // Background role → Perform OCR record calculation
         }
 
         return GetSkillCdStateFromRecord();
     }
 
     /// <summary>
-    /// 复位 E 技能的使用记录（<see cref="OcrSkillCd"/> 与 <see cref="LastSkillTime"/>）
+    /// Reset E skill usage record (<see cref="OcrSkillCd"/> and <see cref="LastSkillTime"/>)
     /// </summary>
     public void ResetSkillCdRecord()
     {
@@ -1102,7 +1102,7 @@ public class Avatar
     }
 
     /// <summary>
-    /// 计算上一次使用技能到现在还剩下多长时间的cd
+    /// Calculate how long the CD is left since the last time the skill was used.
     /// </summary>
     /// <returns></returns>
     public double GetSkillCdSeconds()
@@ -1112,7 +1112,7 @@ public class Avatar
             case < 0:
                 {
                     var now = DateTime.UtcNow;
-                    // 若未经过OCR的技能释放,上次时间加上最长的技能时间
+                    // If the skill has not been released through OCR, the last time plus the longest skill time
                     var maxCd = Math.Max(CombatAvatar.SkillHoldCd, CombatAvatar.SkillCd);
                     var target =
                         LastSkillTime >= OcrSkillCd
@@ -1120,12 +1120,12 @@ public class Avatar
                             : OcrSkillCd;
                     var result = now > target ? 0d : (target - now).TotalSeconds;
                     if (!(result > maxCd)) return result;
-                    Logger.LogWarning("{Name}的当前技能CD大于其最大技能CD{MaxCd}。如果你没有调整系统时间的话，这是一个bug。", Name, maxCd);
+                    Logger.LogWarning("{Name}’s current skill CD is greater than its maximum skill CD {MaxCd}. This is a bug if you haven't adjusted the system time.", Name, maxCd);
                     return maxCd;
                 }
             case > 0:
                 {
-                    // 用户设置，所以直接通过上次释放技能的时间计算
+                    // User settings, so it is calculated directly based on the last time the skill was released.
                     var dif = DateTime.UtcNow - LastSkillTime;
                     if (ManualSkillCd > dif.TotalSeconds)
                     {
@@ -1140,50 +1140,50 @@ public class Avatar
     }
 
     /// <summary>
-    /// 计算剩余技能 CD 的可信版本：与 <see cref="GetSkillCdState"/> 同源，只依据
-    /// <see cref="ManualSkillCd"/> 手动配置与 <see cref="OcrSkillCd"/> OCR 记录，
-    /// 不使用 <see cref="CombatAvatar.SkillCd"/> 做推算（对 CD 从持续时间结束后才起算的角色不准）。
-    /// 返回值三态：&gt;0 冷却中剩余秒数；0 确定就绪；null 未知（用过但没读到 CD）。
+    /// Trusted version of calculating remaining skill CD: same origin as <see cref="GetSkillCdState"/>, based only on
+    /// <see cref="ManualSkillCd"/> Manual configuration with <see cref="OcrSkillCd"/> OCR recording,
+    /// Do not use <see cref="CombatAvatar.SkillCd"/> for calculations (not allowed for characters whose CD starts after the duration ends).
+    /// Return value three-state: &gt;0 Seconds remaining in cooling; 0 confirmed ready; null unknown (used but not read to CD).
     /// </summary>
     public double? GetSkillCdSecondsV2()
     {
         if (ManualSkillCd > 0)
         {
-            // 用户设置，直接通过上次释放技能的时间计算；手动配置不存在未知态
+            // User settings are calculated directly from the last time the skill was released; there is no unknown state in manual configuration
             var dif = DateTime.UtcNow - LastSkillTime;
             return ManualSkillCd > dif.TotalSeconds ? ManualSkillCd - dif.TotalSeconds : 0;
         }
 
-        // OCR 记录可信判定与 GetOcrSkillCdState 一致：只认晚于最近一次使用时间的记录
+        // The trustworthiness judgment of OCR records is consistent with GetOcrSkillCdState: only records later than the latest usage time are recognized
         if (OcrSkillCd > LastSkillTime)
         {
             var remaining = (OcrSkillCd - DateTime.UtcNow).TotalSeconds;
             return remaining > 0 ? remaining : 0;
         }
 
-        // 从未使用过 → 就绪；用过但记录过期/缺失 → 未知
+        // Never used → ready; used but record expired/missing → unknown
         return LastSkillTime == default ? 0 : null;
     }
 
     /// <summary>
-    /// 等待技能CD
+    /// Waiting for skill CD
     /// </summary>
     /// <param name="ct">CancellationToken</param>
     public async Task WaitSkillCd(CancellationToken ct = default)
     {
-        // 获取CD时间
+        // Get CD time
         if (IsSkillReady())
         {
             return;
         }
 
         var s = GetSkillCdSeconds() + 0.2;
-        Logger.LogInformation("{Name}的E技能CD未结束，等待{Seconds}秒", Name, Math.Round(s, 2));
+        Logger.LogInformation("{Name}’s E skill CD has not ended yet, wait {Seconds} seconds", Name, Math.Round(s, 2));
         await _runtime.Delay((int)Math.Ceiling(s * 1000), ct);
     }
 
     /// <summary>
-    /// 跳跃
+    /// jump
     /// </summary>
     public void Jump()
     {
@@ -1191,11 +1191,11 @@ public class Avatar
     }
 
     /// <summary>
-    /// 重击
+    /// Blow
     /// </summary>
     public void Charge(int ms = 0)
     {
-        // 默认重击持续 1 秒；必须在特化分派前归一化，否则特化 handler 收到 ms=0 会异常
+        // The default slam lasts for 1 second; it must be normalized before the specialization is dispatched, otherwise the specialization handler will receive an exception when receiving ms=0
         if (ms == 0)
         {
             ms = 1000;
@@ -1263,8 +1263,8 @@ public class Avatar
     {
         using (AvatarRecognition.BeginExclusiveOperation())
         {
-            // 按本运行环境的 DPI 缩放位移（与 GlobalMethod.MoveMouseBy 在默认脚本 DPI 为 1 时的结果一致），
-            // 不再经过脚本全局方法，避免依赖脚本宿主的静态状态
+            // Scale the displacement according to the DPI of this runtime environment (consistent with the result of GlobalMethod.MoveMouseBy when the default script DPI is 1),
+            // No longer go through script global methods to avoid relying on the static state of the script host
             var dpi = _runtime.SystemInfo.DpiScale;
             InputHub.Foreground.Mouse.MoveMouseBy((int)(x * dpi), (int)(y * dpi));
         }
@@ -1275,7 +1275,7 @@ public class Avatar
         InputHub.Foreground.Mouse.VerticalScroll(scrollAmountInClicks);
     }
 
-    // 鼠标键（VK_LBUTTON、VK_RBUTTON、VK_MBUTTON、VK_XBUTTON1、VK_XBUTTON2）由输入通道转成对应的鼠标键
+    // Mouse keys (VK_LBUTTON, VK_RBUTTON, VK_MBUTTON, VK_XBUTTON1, VK_XBUTTON2) are converted from input channels to corresponding mouse keys
     public void KeyDown(string key)
     {
         InputHub.Foreground.Keyboard.KeyDown(KeyBindingsSettingsPageViewModel.MappingKey(User32Helper.ToVk(key)));
@@ -1292,11 +1292,11 @@ public class Avatar
     }
 
     /// <summary>
-    /// 从配置字符串中查找角色cd
-    /// 仅有角色名时返回 -1 ,没找到角色返回null
+    /// Find role cd from configuration string
+    /// Returns -1 if only the character name is found, returns null if no character is found.
     /// </summary>
-    /// <param name="avatarName">角色名</param>
-    /// <param name="input">序列</param>
+    /// <param name="avatarName">Character name</param>
+    /// <param name="input">Sequence</param>
     /// <returns></returns>
     public static double? ParseActionSchedulerByCd(string avatarName, string input)
     {
@@ -1307,15 +1307,15 @@ public class Avatar
 
         while (true)
         {
-            // 逆向查找角色名最后一次出现的位置
+            // Reverse search for the last occurrence of a character's name
             var foundIndex = input.LastIndexOf(avatarName, searchIndex, StringComparison.Ordinal);
             if (foundIndex == -1) return null;
 
-            // 验证前向边界（分号或字符串起点）
+            // Validate forward bounds (semicolon or string start)
             var startValid = foundIndex == 0 ||
                              input[foundIndex - 1] == ';';
 
-            // 验证后向边界（逗号或分号/字符串终点）
+            // Validate backward boundaries (comma or semicolon/string endpoint)
             var endValid = foundIndex + avatarName.Length == input.Length ||
                            input[foundIndex + avatarName.Length] == ',' ||
                            input[foundIndex + avatarName.Length] == ';';
@@ -1323,7 +1323,7 @@ public class Avatar
             if (startValid && endValid)
             {
                 var valueStart = foundIndex + avatarName.Length;
-                // 处理逗号后的数值部分
+                // Process the numerical part after the comma
                 if (valueStart >= input.Length || input[valueStart] != ',') return -1;
                 var valueEnd = input.IndexOf(';', valueStart);
                 if (valueEnd == -1) valueEnd = input.Length;
@@ -1334,11 +1334,11 @@ public class Avatar
                     return result;
                 }
 
-                // 存在角色名但没有数值的情况
+                // There is a character name but no numerical value
                 return -1;
             }
 
-            // 更新搜索范围继续查找
+            // Update search scope and continue searching
             searchIndex = foundIndex - 1;
             if (searchIndex < 0) break;
         }

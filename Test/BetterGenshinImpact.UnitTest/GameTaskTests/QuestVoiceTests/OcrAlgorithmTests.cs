@@ -11,10 +11,10 @@ using Xunit;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>移植回归验证：OcrAlgorithmTests。</summary>
+/// <summary>Ported regression verification: OcrAlgorithmTests. </summary>
 public sealed class OcrAlgorithmTests
 {
-    /// <summary>移植回归验证：Scaling uses floor left ceil right and preserves image edges。</summary>
+    /// <summary>Transplantation regression verification: Scaling uses floor left ceil right and preserves image edges. </summary>
     [Fact]
     public void Scaling_uses_floor_left_ceil_right_and_preserves_image_edges()
     {
@@ -22,7 +22,7 @@ public sealed class OcrAlgorithmTests
         Assert.Equal(new PixelRect(0,0,2,2), ImagePreprocessor.Scale(new(1,1,3,3),4,4,2,2));
     }
 
-    /// <summary>移植回归验证：Assembly orders lines ignores empty regions and keeps raw punctuation。</summary>
+    /// <summary>Transplantation regression verification: Assembly orders lines ignores empty regions and keeps raw punctuation. </summary>
     [Fact]
     public void Assembly_orders_lines_ignores_empty_regions_and_keeps_raw_punctuation()
     {
@@ -36,11 +36,11 @@ public sealed class OcrAlgorithmTests
         Assert.Equal(OcrRejectionReason.Empty, accepted[3].RejectionReason);
     }
 
-    /// <summary>移植回归验证：Region。</summary>
+    /// <summary>Port regression verification: Region. </summary>
     private static OcrRegionResult Region(OcrRegionKind kind,int order,string raw,double confidence) =>
         new(new(kind.ToString(),kind,order,new(0,0,1,1)),new(0,0,1,1),raw,"",confidence,OcrRejectionReason.None);
 
-    /// <summary>移植回归验证：Low confidence dialogue is recorded but not spoken and threshold is inclusive。</summary>
+    /// <summary>Transplantation regression verification: Low confidence dialogue is recorded but not spoken and threshold is inclusive. </summary>
     [Fact]
     public void Low_confidence_dialogue_is_recorded_but_not_spoken_and_threshold_is_inclusive()
     {

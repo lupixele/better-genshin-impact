@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.AI;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,38 +11,38 @@ using System.Threading.Tasks;
 namespace BetterGenshinImpact.GameTask.AutoCombo.ComboBuild;
 
 /// <summary>
-/// XML 工具调用回退解析装饰器：部分模型会把 XML 格式的 tool_calls 塞进 reasoning_content 或文本里，
-/// 而不走单独的 tool_calls 字段，导致 FunctionInvokingChatClient 认为对话已结束（无工具可执行），
-/// 后续 builder.Build() 必然失败。此处解析出 XML 工具调用并注入单独的 tool_calls 字段（FunctionCallContent）进行回退解析；
-/// 无法回退解析的（畸形 XML 或 JSON 等其他格式）按原因分类完整打印。
-/// 放在 ConversationLoggingChatClient 外层：记录层看到的是回退解析前的原始响应（XML 原文保留在 reasoning/文本里），
-/// 注入的 FunctionCallContent 则通过本类的回退解析告警日志体现
+/// XML tool call fallback parsing decorator: Some models will insert tool_calls in XML format into reasoning_content or text.
+/// Instead of using a separate tool_calls field, FunctionInvokingChatClient thinks that the conversation has ended (no tool can be executed),
+/// Subsequent builder.Build() must fail. Here, the XML tool calls are parsed out and a separate tool_calls field (FunctionCallContent) is injected for fallback parsing;
+/// Those that cannot be parsed back (malformed XML or JSON and other formats) will be printed in full by reason.
+/// Placed outside ConversationLoggingChatClient: the recording layer sees the original response before fallback parsing (the original XML text is retained in reasoning/text),
+/// The injected FunctionCallContent is reflected in the fallback parsing alarm log of this class.
 /// </summary>
 internal class XmlToolCallFallbackParseChatClient(IChatClient innerClient, ILogger logger) : DelegatingChatClient(innerClient)
 {
     private int _round;
 
-    /// <summary>匹配 LLM 塞在 reasoning/文本里的 XML 形式工具调用标签</summary>
+    /// <summary> Matches LLM’s XML-form tool call tag </summary> stuffed in reasoning/text
     private static readonly Regex XmlToolCallPattern = new(
         @"<\s*/?\s*(tool_call|function_call|use_tool|invoke|tool|function)\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    /// <summary>提取 <tool_call>...</tool_call> 块</summary>
+    /// <summary>Extract <tool_call>...</tool_call> Block </summary>
     private static readonly Regex ToolCallBlockPattern = new(
         @"<tool_call>\s*(?<body>.*?)\s*</tool_call>",
         RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.Compiled);
 
-    /// <summary>解析块内的函数名，支持 <function=名称> 与 <function><name>名称</name> 两种形态</summary>
+    /// <summary>Parses the function name in the block, supports <function=名称> and <function><name>names</name> in two forms </summary>
     private static readonly Regex FunctionNamePattern = new(
         @"<function\s*=\s*(?<name>[\w.\-]+)\s*>|<function>\s*<name>\s*(?<name>[\w.\-]+)\s*</name>",
         RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.Compiled);
 
-    /// <summary>解析 <parameter=键>值</parameter> 形式的参数</summary>
+    /// <summary> Parse <parameter=键> value </parameter> Parameter of the form </summary>
     private static readonly Regex ParameterPattern = new(
         @"<parameter\s*=\s*(?<key>[\w.\-]+)\s*>\s*(?<value>.*?)\s*</parameter>",
         RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.Compiled);
 
-    /// <summary>识别 JSON 等非 XML 形式的工具调用痕迹（如 DeepSeek-R1 把 {"name":...,"arguments":...} 写进正文；要求两键同时出现以降低误判），仅记录不回退解析</summary>
+    /// <summary>Identify tool call traces in non-XML format such as JSON (such as DeepSeek-R1 writing {"name":...,"arguments":...} into the text; requiring both keys to appear at the same time to reduce misjudgments), only recording without falling back on parsing </summary>
     private static readonly Regex JsonToolCallPattern = new(
         @"\{\s*""(name|function)""\s*:(?=.*""(arguments|parameters)""\s*:)",
         RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.Compiled);
@@ -59,7 +59,7 @@ internal class XmlToolCallFallbackParseChatClient(IChatClient innerClient, ILogg
 
     public override async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        // 本任务未使用流式，直接透传
+        // This task does not use streaming, direct transparent transmission
         await foreach (var update in InnerClient.GetStreamingResponseAsync(messages, options, cancellationToken))
         {
             yield return update;
@@ -67,11 +67,11 @@ internal class XmlToolCallFallbackParseChatClient(IChatClient innerClient, ILogg
     }
 
     /// <summary>
-    /// 拦截检测并回退解析：解析出 XML 工具调用注入本轮 assistant 消息，让外层 FunctionInvokingChatClient 正常执行工具调用
+    /// Interception detection and fallback parsing: parse out the XML tool call and inject this round of assistant messages, allowing the outer FunctionInvokingChatClient to execute the tool call normally
     /// </summary>
     private void FallbackParseHiddenToolCalls(ChatResponse response, int round)
     {
-        // 本轮已存在走单独 tool_calls 字段的调用时循环会继续，藏在文本里的 XML 无害，跳过
+        // The loop will continue when calling a separate tool_calls field that already exists in this round. The XML hidden in the text is harmless and will be skipped.
         if (response.Messages.Any(m => m.Contents.Any(c => c is FunctionCallContent)))
         {
             return;
@@ -111,11 +111,11 @@ internal class XmlToolCallFallbackParseChatClient(IChatClient innerClient, ILogg
                     continue;
                 }
 
-                // 无法回退解析：区分畸形 XML 与 JSON 等其他意外格式，完整记录内容便于排查
+                // Unable to fall back on parsing: distinguish malformed XML from JSON and other unexpected formats, and completely record the content for easy troubleshooting
                 var reason = XmlToolCallPattern.IsMatch(text)
-                    ? "XML 工具调用无法解析"
+                    ? "XML tool call cannot be parsed"
                     : JsonToolCallPattern.IsMatch(text)
-                        ? "疑似 JSON 形式的工具调用（仅支持回退解析 XML）"
+                        ? "Suspected tool calls in JSON form (only fallback parsing XML is supported)"
                         : null;
                 if (reason != null)
                 {
@@ -133,20 +133,20 @@ internal class XmlToolCallFallbackParseChatClient(IChatClient innerClient, ILogg
                 assistantMessage.Contents.Add(call);
             }
             logger.LogWarning(
-                "── 第 {Round} 轮 · 回退解析：从 reasoning 文本中解析出 {Count} 个 XML 工具调用并注入单独的 tool_calls 字段：{Calls} ──",
+                "── Round {Round} · Fallback parsing: Parse {Count} XML tool calls from the reasoning text and inject separate tool_calls fields: {Calls} ──",
                 round, fallbackCalls.Count,
                 string.Join("; ", fallbackCalls.Select(c => $"{c.Name}({string.Join(", ", c.Arguments?.Select(kv => $"{kv.Key}={kv.Value}") ?? [])})")));
         }
         else if (unparsed.Length > 0)
         {
             logger.LogWarning(
-                "── 第 {Round} 轮 · 检测到 LLM 在 reasoning 文本中输出未支持的工具调用格式（未走单独的 tool_calls 字段，本轮将提前结束）──\n{Hidden}",
+                "── Round {Round}· It is detected that LLM outputs an unsupported tool call format in the reasoning text (the separate tool_calls field is not used, and this round will end early)──\n{Hidden}",
                 round, unparsed.ToString());
         }
     }
 
     /// <summary>
-    /// 解析 <tool_call> 块内的 XML 内容，函数名必须形如标识符以过滤误匹配
+    /// Parse the XML content within the <tool_call> block. The function name must be in the form of an identifier to filter out false matches.
     /// </summary>
     private static bool TryParseXmlToolCall(string body, int round, int index, out FunctionCallContent call)
     {
@@ -174,8 +174,8 @@ internal class XmlToolCallFallbackParseChatClient(IChatClient innerClient, ILogg
     }
 
     /// <summary>
-    /// 回退解析出的参数值只能是字符串 "True"/"2" 之类的，而 AIFunction 按目标参数类型做强类型 JSON 绑定，因此尝试转换
-    /// 但还是尽量用字符串参数吧
+    /// The parameter values ​​parsed by the fallback can only be strings such as "True"/"2", and AIFunction does strong type JSON binding based on the target parameter type, so try to convert
+    /// But try to use string parameters instead.
     /// </summary>
     private static object? ParseParameterValue(string value)
     {

@@ -8,9 +8,9 @@ using Newtonsoft.Json.Linq;
 
 namespace BetterGenshinImpact.View.Windows;
 
-/// <summary>体力计划子任务设置弹窗的视图层入口；按注册表中的参数类型生成 Schema，取消不返回草稿。</summary>
-/// <param name="registry">独立任务注册表，提供子任务参数类型。</param>
-/// <param name="resinDialogs">树脂设置弹窗，供嵌套字段使用。</param>
+/// <summary>The view layer entrance of the physical plan subtask setting pop-up window; generate Schema according to the parameter type in the registry, and cancellation will not return to the draft. </summary>
+/// <param name="registry">Independent task registry, providing subtask parameter types. </param>
+/// <param name="resinDialogs"> Resin setting pop-up window for nested fields. </param>
 public sealed class ResinPlanSettingsDialogs(SoloTaskRegistry registry, IResinSettingsDialogs resinDialogs) : IResinPlanSettingsDialogs
 {
     /// <inheritdoc />
@@ -22,7 +22,7 @@ public sealed class ResinPlanSettingsDialogs(SoloTaskRegistry registry, IResinSe
         return window.ShowDialog() == true ? window.Result : null;
     }
 
-    /// <summary>优先使用活动窗口，使弹窗显示在打开入口的窗口上方。</summary>
+    /// <summary>Prioritize the active window so that the pop-up window is displayed above the window that opens the entrance. </summary>
     private static Window? GetOwner()
         => Application.Current?.Windows.OfType<Window>().FirstOrDefault(window => window.IsActive)
            ?? Application.Current?.MainWindow;

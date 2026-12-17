@@ -3,26 +3,26 @@ using System.Text;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Continuous;
 
-/// <summary>纯文本比较结果；待确认不等于同句，必须由当前会话的新 OCR 证据决定。</summary>
+/// <summary>Plain text comparison result; to be confirmed not equal to the same sentence, must be determined by new OCR evidence of the current session. </summary>
 public enum DialogueTextRelation
 {
-    /// <summary>正文相同，或仅存在受限的高可信格式差异。</summary>
+    /// <summary>The text is the same, or there are only restricted high-confidence formatting differences. </summary>
     Equivalent,
-    /// <summary>疑似单字误识或边缘噪声，保留已接受正文并尽快请求确认。</summary>
+    /// <summary>Suspected word misrecognition or edge noise, keep the accepted text and request confirmation as soon as possible. </summary>
     NeedsConfirmation,
-    /// <summary>明确不同或不满足保守容错规则，由会话及时接受新对白。</summary>
+    /// <summary>Clearly differs from or does not meet the conservative fault tolerance rules, and the session accepts new dialogue in a timely manner. </summary>
     Different
 }
 
-/// <summary>对白 OCR 的无状态比较；比较键独立于原始文本，绝不改写送入 TTS 的正文。</summary>
+/// <summary>Stateless comparison of dialogue OCR; comparison keys are independent of the original text and never overwrite the text sent to TTS. </summary>
 public static class DialogueTextComparison
 {
-    /// <summary>仅中文长句的单汉字编辑需要确认；短句改变及时交给新语音。</summary>
+    /// <summary>Only single-character editing of long Chinese sentences requires confirmation; changes to short sentences should be handed over to the new voice in a timely manner. </summary>
     private const int MinimumConfirmationHanCharacters = 8;
-    /// <summary>逗号缺失及单个边缘拉丁字符的中文正文最短长度。</summary>
+    /// <summary>Minimum length of Chinese text with missing comma and single marginal Latin character. </summary>
     private const int MinimumNoiseHanCharacters = 6;
 
-    /// <summary>规范宽度、常见同义标点及中文排版空白；保留内部标点、英文分词和全部正文字符。</summary>
+    /// <summary>Standardize the width, common synonymous punctuation and Chinese typesetting blanks; retain internal punctuation, English word segmentation and all text characters. </summary>
     public static string CreateComparisonKey(string? rawText)
     {
         if (string.IsNullOrWhiteSpace(rawText)) return string.Empty;
@@ -39,7 +39,7 @@ public static class DialogueTextComparison
                 '‘' or '’' => '\'',
                 _ => value
             };
-            // 仅在两侧均为非汉字词字符时保留分隔，避免把 Model A/ModelA、1 2/12 合并。
+            // Only keep the separation when both sides are non-Chinese characters to avoid merging Model A/ModelA and 1 2/12.
             if (pendingSpace && key.Length > 0 && IsSeparatedWordCharacter(key[key.Length - 1]) && IsSeparatedWordCharacter(current))
                 key.Append(' ');
             key.Append(current);
@@ -48,7 +48,7 @@ public static class DialogueTextComparison
         return key.ToString();
     }
 
-    /// <summary>比较原始文本；Equivalent 可复用现有任务，NeedsConfirmation 不得直接提交或删字。</summary>
+    /// <summary>Compare the original text; Equivalent can reuse existing tasks, NeedsConfirmation cannot submit or delete words directly. </summary>
     public static DialogueTextRelation Compare(string? acceptedRawText, string? incomingRawText)
     {
         var accepted = CreateComparisonKey(acceptedRawText);
@@ -58,8 +58,8 @@ public static class DialogueTextComparison
 
         var acceptedBody = GetSentenceBody(accepted);
         var incomingBody = GetSentenceBody(incoming);
-        // 允许一侧缺失句末标点，但已有的 ?/! 等不同句末语气不作同义处理。
-        // 省略号可能被 OCR 识别为 …/…… 或不同数量的句点，按同类终止符处理。
+        // Missing sentence-ending punctuation on one side is allowed, but existing different sentence-ending moods such as ?/! will not be treated synonymously.
+        // Ellipses may be recognized by OCR as …/… or a different number of periods, treated as similar terminators.
         var acceptedEnding = accepted.AsSpan(acceptedBody.Length);
         var incomingEnding = incoming.AsSpan(incomingBody.Length);
         if (!acceptedEnding.IsEmpty && !incomingEnding.IsEmpty && !acceptedEnding.SequenceEqual(incomingEnding)
@@ -73,7 +73,7 @@ public static class DialogueTextComparison
         return DialogueTextRelation.Different;
     }
 
-    /// <summary>首句存在中文正文边缘的单个 K/M/H 时请求独立证据；不将其从 raw 或 key 中删除。</summary>
+    /// <summary>Request independent evidence when there is a single K/M/H at the edge of the Chinese text in the first sentence; it will not be deleted from raw or key. </summary>
     public static bool RequiresInitialConfirmation(string? rawText)
     {
         var body = GetSentenceBody(CreateComparisonKey(rawText));
@@ -82,7 +82,7 @@ public static class DialogueTextComparison
              (IsEdgeNoise(body[^1]) && IsChineseNoiseBody(body.AsSpan(0, body.Length - 1))));
     }
 
-    /// <summary>只拆出可缺失的句末句号、问号、叹号；内部标点及尾逗号仍属于正文。</summary>
+    /// <summary>Only the missing periods, question marks, and exclamation marks at the end of sentences are removed; internal punctuation and trailing commas still belong to the main text. </summary>
     private static string GetSentenceBody(string key)
     {
         var length = key.Length;
@@ -90,25 +90,25 @@ public static class DialogueTextComparison
         return length == key.Length ? key : key[..length];
     }
 
-    /// <summary>仅容忍语气助词后的单逗号增删；两侧至少三汉字且无否定字，仍是保守启发式。</summary>
+    /// <summary>Only tolerate the addition or deletion of a single comma after the modal particle; at least three Chinese characters on both sides and no negative characters, it is still a conservative heuristic. </summary>
     private static bool IsSafeSingleCommaDifference(string left, string right)
     {
         if (left.Length < right.Length) (left, right) = (right, left);
         if (left.Length != right.Length + 1 || right.Length < MinimumNoiseHanCharacters) return false;
         var comma = left.IndexOf(',');
         if (comma < 3 || comma > left.Length - 4 || left.LastIndexOf(',') != comma) return false;
-        // 助词自身保留停顿线索，排除“我的爸爸，姐姐在这里”等名词归属切分。
+        // The particle itself retains pause clues and eliminates attributive segmentation of nouns such as "my dad, sister is here".
         if (left[comma - 1] is not ('啊' or '呀' or '啦' or '哦' or '呢' or '吧' or '哟' or '呐')) return false;
         foreach (var value in right)
         {
-            // 中文逗号仍可能影响语义；否定、英文、数字、其他标点不进入直接等价启发式。
+            // Chinese commas may still affect semantics; negation, English, numbers, and other punctuation do not enter the direct equivalence heuristic.
             if (!IsHan(value) || value is '不' or '没' or '别' or '勿' or '莫' or '无' or '非' or '未') return false;
         }
         return left.AsSpan(0, comma).SequenceEqual(right.AsSpan(0, comma)) &&
                left.AsSpan(comma + 1).SequenceEqual(right.AsSpan(comma));
     }
 
-    /// <summary>单边恰好多出一个 KMH 仅分类为待确认，真正的拉丁字符不被当作等价正文。</summary>
+    /// <summary>Exactly one more KMH on one side is only classified as pending confirmation, and real Latin characters are not considered equivalent text. </summary>
     private static bool IsSingleEdgeNoiseDifference(string left, string right)
     {
         if (left.Length < right.Length) (left, right) = (right, left);
@@ -117,7 +117,7 @@ public static class DialogueTextComparison
                (IsEdgeNoise(left[^1]) && left.AsSpan(0, right.Length).SequenceEqual(right.AsSpan()));
     }
 
-    /// <summary>边缘字符后的正文只能包含汉字与标点，避免把型号、数字、英文名当作噪声。</summary>
+    /// The text after the <summary>margin characters can only contain Chinese characters and punctuation to avoid treating models, numbers, and English names as noise. </summary>
     private static bool IsChineseNoiseBody(ReadOnlySpan<char> body)
     {
         var hanCharacters = 0;
@@ -129,7 +129,7 @@ public static class DialogueTextComparison
         return hanCharacters >= MinimumNoiseHanCharacters;
     }
 
-    /// <summary>对较长中文句仅识别一次汉字替换、插入或删除；不使用任意编辑距离直接合并。</summary>
+    /// <summary>Recognize only one Chinese character substitution, insertion or deletion for longer Chinese sentences; merge directly without using any editing distance. </summary>
     private static bool IsSingleHanEdit(string left, string right)
     {
         if (Math.Abs(left.Length - right.Length) > 1 ||
@@ -145,7 +145,7 @@ public static class DialogueTextComparison
                left.AsSpan(common + 1).SequenceEqual(right.AsSpan(common));
     }
 
-    /// <summary>统计汉字数量，不能把长英文或数字串误归入中文漏字确认。</summary>
+    /// <summary> Count the number of Chinese characters, and do not mistakenly classify long English or numerical strings into missing Chinese characters for confirmation. </summary>
     private static int CountHanCharacters(string text)
     {
         var count = 0;
@@ -153,10 +153,10 @@ public static class DialogueTextComparison
         return count;
     }
 
-    /// <summary>覆盖常用和扩展 A 汉字；罕用代理对不参与模糊容错，按明确差异处理。</summary>
+    /// <summary> Covers common and extended A Chinese characters; rarely used proxy pairs do not participate in fuzzy fault tolerance and are treated as clear differences. </summary>
     private static bool IsHan(char value) => value is >= '\u3400' and <= '\u4dbf' or >= '\u4e00' and <= '\u9fff';
 
-    /// <summary>全为句点说明这是省略号/句末点号的数量差异，不构成语义变化。</summary>
+    /// <summary>All periods indicate that this is a quantitative difference between ellipses/sentence-end periods and does not constitute a semantic change. </summary>
     private static bool IsDotRun(ReadOnlySpan<char> value)
     {
         if (value.IsEmpty) return false;
@@ -164,9 +164,9 @@ public static class DialogueTextComparison
         return true;
     }
 
-    /// <summary>仅研究记录中出现的三个大写边缘字符需要补充证据。</summary>
+    /// <summary>Studying only the three uppercase marginal characters appearing in the record requires supplementary evidence. </summary>
     private static bool IsEdgeNoise(char value) => value is 'K' or 'M' or 'H';
 
-    /// <summary>非汉字的字母或数字间保留空白，以保留英文分词及数字分组。</summary>
+    /// <summary> Leave spaces between non-Chinese letters or numbers to retain English word segmentation and number grouping. </summary>
     private static bool IsSeparatedWordCharacter(char value) => char.IsLetterOrDigit(value) && !IsHan(value);
 }

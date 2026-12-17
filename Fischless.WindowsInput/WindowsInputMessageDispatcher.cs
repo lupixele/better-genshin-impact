@@ -21,7 +21,7 @@ internal class WindowsInputMessageDispatcher : IInputMessageDispatcher
 
         if (num != (ulong)(long)inputs.Length)
         {
-            throw new Exception("模拟键鼠消息发送失败！常见原因：1.你未以管理员权限运行程序；2.存在安全软件拦截（比如360）");
+            throw new Exception("Failed to send simulated keyboard and mouse messages! Common reasons: 1. You are not running the program with administrator rights; 2. There is security software interception (such as 360)");
         }
     }
 }

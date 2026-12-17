@@ -5,54 +5,54 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
 /// <summary>
-/// 共享设置、设置方案、路线 CD、运行预览与 JS 脚本设置窗口的入口；由视图层实现并注入，视图模型不直接创建窗口或读取全局配置。
+/// Entrance to shared settings, setting plans, route CD, run preview and JS script setting windows; implemented and injected by the view layer, the view model does not directly create windows or read global configuration.
 /// </summary>
 public interface IPuloniaTaskSettingsDialogs
 {
     /// <summary>
-    /// 打开共享设置窗口；修改即时生效，关闭窗口后释放编辑器。
+    /// Open the sharing settings window; changes take effect immediately, and the editor is released after closing the window.
     /// </summary>
-    /// <param name="editor">节点模式的共享设置编辑器。</param>
+    /// <param name="editor">Shared settings editor in node mode. </param>
     void EditSharedSettings(PuloniaSharedSettingsEditorViewModel editor);
 
     /// <summary>
-    /// 打开设置方案管理窗口，并选中指定方案。
+    /// Open the setting plan management window and select the specified plan.
     /// </summary>
-    /// <param name="session">编辑会话。</param>
-    /// <param name="selectProfileId">要选中的方案；为空时选中第一个。</param>
+    /// <param name="session">Edit session. </param>
+    /// <param name="selectProfileId">The solution to be selected; when empty, the first one is selected. </param>
     void ManageProfiles(PuloniaPlanEditingSession session, string? selectProfileId);
 
     /// <summary>
-    /// 打开路线 CD 表单；草稿由调用方建立，确认后由调用方读取其中的值。
+    /// Open the route CD form; the draft is created by the caller and its values ​​are read by the caller after confirmation.
     /// </summary>
-    /// <param name="draft">路线 CD 草稿。</param>
-    /// <param name="isLeaf">编辑对象是否为单个地图追踪任务，决定表单说明。</param>
-    /// <returns>确认时返回结果（Value 为空）；取消返回 null。</returns>
+    /// <param name="draft">Route CD Draft. </param>
+    /// <param name="isLeaf">Whether the editing object is a single map tracking task determines the form description. </param>
+    /// <returns>The result is returned when confirming (Value is empty); null is returned when canceling. </returns>
     PuloniaTaskSettingsDialogResult? EditRouteCooldown(PuloniaRouteCooldownViewModel draft, bool isLeaf);
 
     /// <summary>
-    /// 打开运行预览窗口；窗口关闭后返回用户是否选择了开始执行。
+    /// Open the run preview window; after the window is closed, it returns whether the user has chosen to start execution.
     /// </summary>
-    /// <param name="viewModel">运行预览。</param>
-    /// <returns>选择“开始执行”时为 true。</returns>
+    /// <param name="viewModel">Run preview. </param>
+    /// <returns>True when "Start Execution" is selected. </returns>
     bool ShowRunPreview(PuloniaTaskRunPreviewViewModel viewModel);
 
     /// <summary>
-    /// 打开 JS 脚本自定义设置表单；字段由调用方按项目 settings_ui 建立。
+    /// Open the JS script custom settings form; the fields are established by the caller according to the project settings_ui.
     /// </summary>
-    /// <param name="viewModel">脚本设置草稿。</param>
-    /// <returns>确认时返回完整的 settings 对象；取消返回 null。</returns>
+    /// <param name="viewModel">Script settings draft. </param>
+    /// <returns>Return the complete settings object when confirming; return null when canceling. </returns>
     JObject? EditJavaScriptSettings(PuloniaJsScriptSettingsDialogViewModel viewModel);
 
     /// <summary>
-    /// 打开脚本作者实现的 HTML 设置页；页面每次保存都经请求中的保存方法立即生效，窗口关闭后返回。
+    /// Open the HTML settings page implemented by the script author; each time the page is saved, it will take effect immediately through the save method in the request, and return after the window is closed.
     /// </summary>
-    /// <param name="request">设置页与读写方法。</param>
-    /// <returns>无法打开时的原因；正常打开并关闭后为 null。</returns>
+    /// <param name="request">Setting page and reading and writing methods. </param>
+    /// <returns>The reason when it cannot be opened; it is null after it is opened and closed normally. </returns>
     string? EditJavaScriptHtmlSettings(ScriptSettingsEditRequest request);
 }
 
-/// <summary>设置表单的确认结果。</summary>
-/// <param name="Value">编辑后的参数；恢复继承或由草稿承载结果时为空。</param>
-/// <param name="RestoreInheritance">用户是否选择恢复继承。</param>
+/// <summary>Set the confirmation result of the form. </summary>
+/// <param name="Value">Parameter after editing; empty when inheritance is restored or results are carried by draft. </param>
+/// <param name="RestoreInheritance">Whether the user chooses to restore inheritance. </param>
 public sealed record PuloniaTaskSettingsDialogResult(JObject? Value, bool RestoreInheritance);

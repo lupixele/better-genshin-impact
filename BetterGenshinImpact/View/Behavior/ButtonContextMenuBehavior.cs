@@ -9,24 +9,24 @@ using Microsoft.Xaml.Behaviors;
 namespace BetterGenshinImpact.View.Behavior;
 
 /// <summary>
-/// 左键点击按钮时在按钮下方打开它的 ContextMenu，并在打开前、关闭后执行命令（用于准备菜单内容、保持窗口栏显示）
+/// When left-clicking a button, open its ContextMenu below the button, and execute commands before opening and after closing (used to prepare menu content and keep the window bar displayed)
 /// </summary>
 public sealed class ButtonContextMenuBehavior : Behavior<ButtonBase>
 {
     /// <summary>
-    /// 打开菜单前执行的命令
+    /// Command to execute before opening menu
     /// </summary>
     public static readonly DependencyProperty OpeningCommandProperty =
         DependencyProperty.Register(nameof(OpeningCommand), typeof(ICommand), typeof(ButtonContextMenuBehavior));
 
     /// <summary>
-    /// 菜单关闭后执行的命令
+    /// Command executed after menu is closed
     /// </summary>
     public static readonly DependencyProperty ClosedCommandProperty =
         DependencyProperty.Register(nameof(ClosedCommand), typeof(ICommand), typeof(ButtonContextMenuBehavior));
 
     /// <summary>
-    /// 打开菜单前执行的命令
+    /// Command to execute before opening menu
     /// </summary>
     public ICommand? OpeningCommand
     {
@@ -35,7 +35,7 @@ public sealed class ButtonContextMenuBehavior : Behavior<ButtonBase>
     }
 
     /// <summary>
-    /// 菜单关闭后执行的命令
+    /// Command executed after menu is closed
     /// </summary>
     public ICommand? ClosedCommand
     {
@@ -44,7 +44,7 @@ public sealed class ButtonContextMenuBehavior : Behavior<ButtonBase>
     }
 
     /// <summary>
-    /// 当前订阅了关闭事件的菜单
+    /// The menu currently subscribed to the close event
     /// </summary>
     private ContextMenu? _menu;
 
@@ -53,7 +53,7 @@ public sealed class ButtonContextMenuBehavior : Behavior<ButtonBase>
     {
         base.OnAttached();
         AssociatedObject.Click += OnClick;
-        // 右键与左键一样处理，避免系统默认的打开方式绕过准备命令
+        // The right click is processed the same as the left click to avoid the system's default opening method bypassing the preparation command.
         AssociatedObject.ContextMenuOpening += OnContextMenuOpening;
     }
 
@@ -67,7 +67,7 @@ public sealed class ButtonContextMenuBehavior : Behavior<ButtonBase>
     }
 
     /// <summary>
-    /// 左键点击：打开菜单
+    /// Left click: Open menu
     /// </summary>
     private void OnClick(object sender, RoutedEventArgs e)
     {
@@ -75,7 +75,7 @@ public sealed class ButtonContextMenuBehavior : Behavior<ButtonBase>
     }
 
     /// <summary>
-    /// 右键：改为与左键相同的打开方式
+    /// Right click: Change to the same opening method as the left click
     /// </summary>
     private void OnContextMenuOpening(object sender, ContextMenuEventArgs e)
     {
@@ -84,7 +84,7 @@ public sealed class ButtonContextMenuBehavior : Behavior<ButtonBase>
     }
 
     /// <summary>
-    /// 执行准备命令后在按钮下方打开菜单
+    /// Open the menu below the button after executing the prepare command
     /// </summary>
     private void Open()
     {
@@ -108,10 +108,10 @@ public sealed class ButtonContextMenuBehavior : Behavior<ButtonBase>
     }
 
     /// <summary>
-    /// 把菜单的 DataContext 固定绑定到按钮的 DataContext。
-    /// ContextMenu 默认只在打开期间继承 DataContext，关闭时变为 null；菜单项列表随之清空，
-    /// 下次打开时在弹出过程中重建的菜单项继承不到菜单的文字颜色，显示为默认的黑色。
-    /// 固定后菜单项只在打开前由准备命令更新，不在弹出过程中重建
+    /// Fixed binding the menu's DataContext to the button's DataContext.
+    /// By default, ContextMenu only inherits DataContext during opening and becomes null when closing; the menu item list is then cleared.
+    /// The menu items rebuilt during the pop-up process when opened next time will not inherit the text color of the menu and will be displayed in the default black.
+    /// Fixed menu items only updated by prepare command before opening and not rebuilt during popup process
     /// </summary>
     private void EnsureMenuDataContext(ContextMenu menu)
     {
@@ -125,7 +125,7 @@ public sealed class ButtonContextMenuBehavior : Behavior<ButtonBase>
     }
 
     /// <summary>
-    /// 菜单关闭：执行关闭命令
+    /// Menu close: execute the close command
     /// </summary>
     private void OnMenuClosed(object sender, RoutedEventArgs e)
     {
@@ -137,7 +137,7 @@ public sealed class ButtonContextMenuBehavior : Behavior<ButtonBase>
     }
 
     /// <summary>
-    /// 取消对菜单关闭事件的订阅
+    /// Unsubscribe from menu close event
     /// </summary>
     private void DetachMenu()
     {

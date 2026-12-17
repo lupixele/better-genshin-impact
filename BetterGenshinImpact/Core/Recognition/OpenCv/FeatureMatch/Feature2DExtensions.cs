@@ -39,14 +39,14 @@ public static class Feature2DExtensions
     #region 普通匹配
 
     /// <summary>
-    /// 用于从训练图像和查询图像中找到匹配的特征点，计算透视变换并确定查询图像的中心点在训练图像中的位置。
+    /// Used to find matching feature points from the training image and the query image, calculate the perspective transformation and determine the position of the center point of the query image in the training image.
     /// </summary>
     /// <param name="feature2D"></param>
-    /// <param name="trainKeyPoints">训练图像中的关键点集合。</param>
-    /// <param name="trainDescriptors">训练图像的特征描述子。</param>
-    /// <param name="queryMat">查询图像的 Mat 对象。</param>
-    /// <param name="queryMatMask">查询图像的 Mask，用于限定检测特征的区域。</param>
-    /// <param name="matcherType">描述符匹配器的类型，默认为 DescriptorMatcherType.FlannBased</param>
+    /// <param name="trainKeyPoints">The set of key points in the training image. </param>
+    /// <param name="trainDescriptors">The feature descriptor of the training image. </param>
+    /// <param name="queryMat">Query the Mat object of the image. </param>
+    /// <param name="queryMatMask">The mask of the query image, used to limit the area of ​​detected features. </param>
+    /// <param name="matcherType">Type of descriptor matcher, default is DescriptorMatcherType.FlannBased</param>
     /// <returns></returns>
     public static Point2f Match(this Feature2D feature2D, KeyPoint[] trainKeyPoints, Mat trainDescriptors, Mat queryMat, Mat? queryMatMask = null,
         DescriptorMatcherType matcherType = DescriptorMatcherType.FlannBased)
@@ -54,10 +54,10 @@ public static class Feature2DExtensions
         SpeedTimer speedTimer = new();
 
         using var queryDescriptors = new Mat();
-#pragma warning disable CS8604 // 引用类型参数可能为 null。
+#pragma warning disable CS8604 // Reference type parameters may be null.
         feature2D.DetectAndCompute(queryMat, queryMatMask, out var queryKeyPoints, queryDescriptors);
-#pragma warning restore CS8604 // 引用类型参数可能为 null。
-        speedTimer.Record("模板生成KeyPoint");
+#pragma warning restore CS8604 // Reference type parameters may be null.
+        speedTimer.Record("Template generates KeyPoint");
 
         var matches = GetMatcher(matcherType).Match(queryDescriptors, trainDescriptors);
         //Finding the Minimum and Maximum Distance
@@ -110,14 +110,14 @@ public static class Feature2DExtensions
             var hMat = Cv2.FindHomography(pQuery, pTrain, HomographyMethods.Ransac, mask: outMask);
             speedTimer.Record("FindHomography");
 
-            // 1. 计算查询图像的中心点
+            // 1. Calculate the center point of the query image
             var queryCenterPoint = new Point2f(queryMat.Cols / 2f, queryMat.Rows / 2f);
 
-            // 2. 使用单应矩阵进行透视变换
+            // 2. Use homography matrix for perspective transformation
             Point2f[] queryCenterPoints = [queryCenterPoint];
             Point2f[] transformedCenterPoints = Cv2.PerspectiveTransform(queryCenterPoints, hMat);
 
-            // 3. 获取变换后的中心点
+            // 3. Obtain the transformed center point
             var trainCenterPoint = transformedCenterPoints[0];
             speedTimer.Record("PerspectiveTransform");
             speedTimer.DebugPrint();
@@ -134,7 +134,7 @@ public static class Feature2DExtensions
 
     /// <summary>
     /// https://github.com/tignioj/minimap/blob/main/matchmap/sifttest/sifttest5.py
-    /// Copilot 生成
+    /// Copilot generation
     /// </summary>
     /// <returns></returns>
     public static Point2f KnnMatch(this Feature2D feature2D, KeyPoint[] trainKeyPoints, Mat trainDescriptors, Mat queryMat, Mat? queryMatMask = null,
@@ -142,20 +142,20 @@ public static class Feature2DExtensions
     {
         SpeedTimer speedTimer = new();
         using var queryDescriptors = new Mat();
-#pragma warning disable CS8604 // 引用类型参数可能为 null。
+#pragma warning disable CS8604 // Reference type parameters may be null.
         feature2D.DetectAndCompute(queryMat, queryMatMask, out var queryKeyPoints, queryDescriptors);
-#pragma warning restore CS8604 // 引用类型参数可能为 null。
-        speedTimer.Record("模板生成KeyPoint");
+#pragma warning restore CS8604 // Reference type parameters may be null.
+        speedTimer.Record("Template generates KeyPoint");
         if (queryKeyPoints.Length == 0 || queryDescriptors.Empty())
         {
-            // 查询图未检测到任何特征点时，空描述子会让 knnMatch 抛出 OpenCVException（type=0），直接按匹配失败处理
+            // When no feature points are detected in the query graph, the empty descriptor will cause knnMatch to throw an OpenCVException (type=0) and handle it directly as a match failure.
             return new Point2f();
         }
 
         var matches = GetMatcher(matcherType).KnnMatch(queryDescriptors, trainDescriptors, k: 2);
         speedTimer.Record("FlannMatch");
 
-        // 应用比例测试来过滤匹配点
+        // Apply proportionality test to filter matching points
         List<DMatch> goodMatches = [];
         foreach (var match in matches)
         {
@@ -170,13 +170,13 @@ public static class Feature2DExtensions
             return new Point2f();
         }
 
-        // 获取匹配点的坐标
+        // Get the coordinates of the matching point
         var srcPts = goodMatches.Select(m => queryKeyPoints[m.QueryIdx].Pt).ToArray();
         var dstPts = goodMatches.Select(m => trainKeyPoints[m.TrainIdx].Pt).ToArray();
 
         speedTimer.Record("GetGoodMatchPoints");
 
-        // 使用RANSAC找到变换矩阵
+        // Find transformation matrix using RANSAC
         var mask = new Mat();
         var hMat = Cv2.FindHomography(srcPts.ToList().ToPoint2d(), dstPts.ToList().ToPoint2d(), HomographyMethods.Ransac, 3.0, mask);
         if (hMat.Empty())
@@ -186,7 +186,7 @@ public static class Feature2DExtensions
 
         speedTimer.Record("FindHomography");
 
-        // 计算小地图的中心点
+        // Calculate the center point of the minimap
         var h = queryMat.Rows;
         var w = queryMat.Cols;
         var centerPoint = new Point2f(w / 2f, h / 2f);
@@ -195,11 +195,11 @@ public static class Feature2DExtensions
 
         speedTimer.Record("PerspectiveTransform");
         speedTimer.DebugPrint();
-        // 返回小地图在大地图中的中心坐标
+        // Returns the center coordinates of the small map in the large map
         return transformedCenter[0];
     }
 
-    /// <summary>提取查询图特征，供同一张图与多组训练特征匹配时复用。</summary>
+    /// <summary>Extract query graph features for reuse when matching the same graph with multiple sets of training features. </summary>
     internal static QueryFeatures ExtractQueryFeatures(this Feature2D feature2D, Mat queryMat)
     {
         var descriptors = new Mat();
@@ -208,13 +208,13 @@ public static class Feature2DExtensions
     }
 
     /// <summary>
-    /// 使用已提取的查询特征匹配，返回变换和内点数，匹配点不足时返回 null。
-    /// 匹配规则与 <see cref="KnnMatch"/> 一致，结果是否可信由调用方校验
+    /// Matches the extracted query features, returns the transformation and number of interior points, or returns null if there are insufficient matching points.
+    /// The matching rules are consistent with <see cref="KnnMatch"/>. Whether the result is trustworthy is verified by the caller.
     /// </summary>
-    /// <param name="query">查询图特征。</param>
-    /// <param name="trainKeyPoints">训练图特征点。</param>
-    /// <param name="trainDescriptors">训练图描述子，32 位浮点或 8 位整数。</param>
-    /// <param name="matcherType">描述符匹配器的类型。FlannBased 只支持 32 位浮点。</param>
+    /// <param name="query">Query graph features. </param>
+    /// <param name="trainKeyPoints">Training graph feature points. </param>
+    /// <param name="trainDescriptors">Training graph descriptor, 32-bit floating point or 8-bit integer. </param>
+    /// <param name="matcherType">The type of descriptor matcher. FlannBased only supports 32-bit floating point. </param>
     internal static FeatureTransform? KnnMatchTransform(QueryFeatures query, KeyPoint[] trainKeyPoints, Mat trainDescriptors,
         DescriptorMatcherType matcherType = DescriptorMatcherType.BruteForce)
     {
@@ -223,7 +223,7 @@ public static class Feature2DExtensions
             return null;
         }
 
-        // 应用比例测试来过滤匹配点
+        // Apply proportionality test to filter matching points
         var matches = GetMatcher(matcherType).KnnMatch(query.GetDescriptors(trainDescriptors.Type()), trainDescriptors, k: 2);
         var goodMatches = matches
             .Where(match => match.Length == 2 && match[0].Distance < 0.75 * match[1].Distance)
@@ -234,7 +234,7 @@ public static class Feature2DExtensions
             return null;
         }
 
-        // 使用RANSAC找到变换矩阵
+        // Find transformation matrix using RANSAC
         var srcPts = goodMatches.Select(m => query.KeyPoints[m.QueryIdx].Pt).ToList().ToPoint2d();
         var dstPts = goodMatches.Select(m => trainKeyPoints[m.TrainIdx].Pt).ToList().ToPoint2d();
         using var mask = new Mat();
@@ -244,7 +244,7 @@ public static class Feature2DExtensions
             return null;
         }
 
-        // 用中心及其右侧、下侧各四分之一图宽处的点，求中心位置和两个方向的缩放
+        // Use the points at the center and one quarter of the width of the image on its right and lower sides to find the center position and the scaling in both directions.
         var center = new Point2f(query.ImageSize.Width / 2f, query.ImageSize.Height / 2f);
         var step = query.ImageSize.Width / 4f;
         var points = Cv2.PerspectiveTransform(
@@ -308,20 +308,20 @@ public static class Feature2DExtensions
     {
         SpeedTimer speedTimer = new();
         using var queryDescriptors = new Mat();
-#pragma warning disable CS8604 // 引用类型参数可能为 null。
+#pragma warning disable CS8604 // Reference type parameters may be null.
         feature2D.DetectAndCompute(queryMat, queryMatMask, out var queryKeyPoints, queryDescriptors);
-#pragma warning restore CS8604 // 引用类型参数可能为 null。
-        speedTimer.Record("模板生成KeyPoint");
+#pragma warning restore CS8604 // Reference type parameters may be null.
+        speedTimer.Record("Template generates KeyPoint");
         if (queryKeyPoints.Length == 0 || queryDescriptors.Empty())
         {
-            // 查询图未检测到任何特征点时，空描述子会让 knnMatch 抛出 OpenCVException（type=0），直接按匹配失败处理
+            // When no feature points are detected in the query graph, the empty descriptor will cause knnMatch to throw an OpenCVException (type=0) and handle it directly as a match failure.
             return [];
         }
 
         var matches = GetMatcher(matcherType).KnnMatch(queryDescriptors, trainDescriptors, k: 2);
         speedTimer.Record("FlannMatch");
 
-        // 应用比例测试来过滤匹配点
+        // Apply proportionality test to filter matching points
         List<DMatch> goodMatches = [];
         foreach (var match in matches)
         {
@@ -336,13 +336,13 @@ public static class Feature2DExtensions
             return [];
         }
 
-        // 获取匹配点的坐标
+        // Get the coordinates of the matching point
         var srcPts = goodMatches.Select(m => queryKeyPoints[m.QueryIdx].Pt).ToArray();
         var dstPts = goodMatches.Select(m => trainKeyPoints[m.TrainIdx].Pt).ToArray();
 
         speedTimer.Record("GetGoodMatchPoints");
 
-        // 使用RANSAC找到变换矩阵
+        // Find transformation matrix using RANSAC
         var mask = new Mat();
         var hMat = Cv2.FindHomography(srcPts.ToList().ToPoint2d(), dstPts.ToList().ToPoint2d(), HomographyMethods.Ransac, 3.0, mask);
         if (hMat.Empty())
@@ -352,7 +352,7 @@ public static class Feature2DExtensions
 
         speedTimer.Record("FindHomography");
 
-        // 返回四个角点
+        // Return four corner points
         var objCorners = new Point2f[4];
         objCorners[0] = new Point2f(0, 0);
         objCorners[1] = new Point2f(0, queryMat.Rows);

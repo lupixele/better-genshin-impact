@@ -20,10 +20,10 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.CharacterDevelopment;
 
 /// <summary>
-/// 一次角色选择所需的标准名称、候选名称和筛选策略。
+/// Criteria names, candidate names, and filtering strategies required for one role selection.
 /// </summary>
 /// <remarks>
-/// 旅行者会展开为空/荧两个候选；自定义显示名角色可跳过角色名 OCR 确认。
+/// Travelers will be expanded into two candidates: empty/fluorescent; custom display name characters can skip character name OCR confirmation.
 /// </remarks>
 internal sealed record CharacterSelectionTarget(
     string Name,
@@ -53,16 +53,16 @@ internal sealed record CharacterSelectionTarget(
 }
 
 /// <summary>
-/// 角色卡片及模型输入裁剪区域，坐标均相对于角色列表 ROI。
+/// The character card and model input cropping area, the coordinates are relative to the character list ROI.
 /// </summary>
 internal sealed record CharacterCardRect(Rect CardRect, Rect AvatarRect, Rect ElementRect);
 
 /// <summary>
-/// 角色列表筛选、卡片定位和头像匹配的专用实现，不与旧角色切换网格共享。
+/// Dedicated implementation of character list filtering, card positioning and avatar matching, not shared with the old character switching grid.
 /// </summary>
 internal static class CharacterSelectionHelper
 {
-    /// <summary>头像 embedding 余弦相似度的最低接受分数。</summary>
+    /// <summary>Avatar embedding Minimum accepted score for cosine similarity. </summary>
     internal const double MatchThreshold = 0.7;
     private const int EmptyDetectionRetryCount = 3;
     private static readonly Rect GridRoi1080 = new(40, 76, 641, 897);
@@ -72,39 +72,39 @@ internal static class CharacterSelectionHelper
         var normalizedName = name?.Trim() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(normalizedName))
         {
-            throw new ArgumentException("角色名不能为空。", nameof(name));
+            throw new ArgumentException("Role name cannot be empty.", nameof(name));
         }
 
         var standardName = ToConfiguredAvatarName(normalizedName);
-        if (standardName == "旅行者")
+        if (standardName == "traveler")
         {
             return new CharacterSelectionTarget(
-                "旅行者",
-                ["空", "荧"],
+                "traveler",
+                ["null", "fluorescent"],
                 true,
-                "单手剑",
+                "one handed sword",
                 true,
                 true);
         }
 
-        if (standardName is "空" or "荧")
+        if (standardName is "null" or "fluorescent")
         {
             return new CharacterSelectionTarget(
                 standardName,
                 [standardName],
                 true,
-                "单手剑",
+                "one handed sword",
                 true,
                 true);
         }
 
-        var isOddity = standardName.StartsWith("奇偶", StringComparison.Ordinal);
+        var isOddity = standardName.StartsWith("odd and even", StringComparison.Ordinal);
         return new CharacterSelectionTarget(
             standardName,
             [standardName],
             isOddity,
             null,
-            isOddity || standardName == "流浪者",
+            isOddity || standardName == "wanderer",
             isOddity);
     }
 
@@ -152,13 +152,13 @@ internal static class CharacterSelectionHelper
     }
 
     public static bool IsFilterApplied(ImageRegion capture, double assetScale) =>
-        ContainsText(capture, "清除", GetClearFilterRoi(assetScale));
+        ContainsText(capture, "Clear", GetClearFilterRoi(assetScale));
 
     public static void ClearFilter(BvPage page, double assetScale, ILogger logger)
     {
-        if (!TryClickText(page, "清除", GetClearFilterRoi(assetScale)))
+        if (!TryClickText(page, "Clear", GetClearFilterRoi(assetScale)))
         {
-            logger.LogDebug("角色养成识别：未找到清除筛选按钮，继续执行");
+            logger.LogDebug("Character development identification: Clear filter button not found, continue execution");
         }
     }
 
@@ -166,7 +166,7 @@ internal static class CharacterSelectionHelper
         Rect1080(assetScale, 605, 925, 54, 28);
 
     public static bool IsFilterPanel(ImageRegion capture, double assetScale) =>
-        ContainsText(capture, "确认筛选", GetConfirmFilterRoi(assetScale));
+        ContainsText(capture, "Confirm filter", GetConfirmFilterRoi(assetScale));
 
     public static Rect GetElementFilterOptionsRoi(double assetScale) =>
         Rect1080(assetScale, 35, 150, 745, 360);
@@ -218,9 +218,9 @@ internal static class CharacterSelectionHelper
     }
 
     /// <summary>
-    /// 在角色列表中检测卡片、运行头像模型并点击目标角色；当前页未命中时继续向下滚动。
+    /// Detect the card in the character list, run the avatar model and click on the target character; continue scrolling down if the current page is not hit.
     /// </summary>
-    /// <param name="runtime">运行环境，截图、等待与滚动都只使用它</param>
+    /// <param name="runtime">Running environment, only use it for screenshots, waiting and scrolling </param>
     public static async Task<AvatarGridIconCandidate?> FindAndClickAvatar(
         GameRuntime runtime,
         CharacterSelectionTarget target,
@@ -254,7 +254,7 @@ internal static class CharacterSelectionHelper
                         continue;
                     }
 
-                    throw new InvalidOperationException("未检测到合法角色卡片。");
+                    throw new InvalidOperationException("No legal character card detected.");
                 }
 
                 foreach (var card in cards.OrderBy(card => card.CardRect.Y).ThenBy(card => card.CardRect.X))
@@ -263,7 +263,7 @@ internal static class CharacterSelectionHelper
                     using var avatar = gridRegion.SrcMat.SubMat(card.AvatarRect);
                     using var element = gridRegion.SrcMat.SubMat(card.ElementRect);
                     var candidate = recognizer.Recognize(avatar, element, target.RecognizeElementType);
-                    logger.LogDebug("角色养成识别：识别头像 {CharacterName}，元素={ElementType}，score={Score:0.000}",
+                    logger.LogDebug("Character development identification: identify avatar {CharacterName}, element={ElementType}, score={Score:0.000}",
                         candidate.CharacterName, candidate.ElementType, candidate.Score);
                     if (target.Matches(candidate.CharacterName) && candidate.Score >= MatchThreshold)
                     {
@@ -288,11 +288,11 @@ internal static class CharacterSelectionHelper
     }
 
     /// <summary>
-    /// 通过角色卡片底部白色区域检测当前画面中的真实卡片。
+    /// Detect the real card in the current screen through the white area at the bottom of the character card.
     /// </summary>
     /// <remarks>
-    /// 流程与调参工具保持一致：HSV 二值化 → 5x5 Close → 8 邻域连通域 → 按白色像素面积筛选。
-    /// <paramref name="connectedComponentCount"/> 不包含背景连通域；面积指连通域像素数，不是外接矩形面积。
+    /// The process is consistent with the parameter adjustment tool: HSV binarization → 5x5 Close → 8-neighbor connected domain → filter by white pixel area.
+    /// <paramref name="connectedComponentCount"/> does not include the background connected domain; the area refers to the number of pixels in the connected domain, not the area of ​​the circumscribed rectangle.
     /// </remarks>
     internal static List<CharacterCardRect> DetectCharacterCards(
         Mat gridMat,

@@ -11,10 +11,10 @@ using Xunit;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>移植回归验证：ContinuousVoiceIdentityTests。</summary>
+/// <summary>Ported regression verification: ContinuousVoiceIdentityTests. </summary>
 public sealed class ContinuousVoiceIdentityTests
 {
-    /// <summary>同一语义的视觉来源可以变化，合成中和Ready时重复Offer均不重入。</summary>
+    /// <summary>The visual source of the same semantics can be changed. Repeated offers during synthesis and Ready will not re-enter. </summary>
     [Fact] public async Task SemanticGenerationOwnsSynthesisAndReadyAcrossVisualRevisions()
     {
         await using var f = new ContinuousVoiceFixture(); await f.StartAsync();
@@ -31,7 +31,7 @@ public sealed class ContinuousVoiceIdentityTests
         lease.Dispose(); var playing = await f.Player.NextAsync();
         playing.Exit.TrySetResult(true); await f.Session.CompleteAsync();
     }
-    /// <summary>旧HTTP尚在排空时，新的Pending也可只读核对别名，不发并行合成。</summary>
+    /// <summary>While the old HTTP is still being drained, the new Pending can also read-only check aliases without issuing parallel synthesis. </summary>
     [Fact] public async Task RouteComparisonCoversUnresolvedPendingWithoutIssuingHttp()
     {
         await using var f = new ContinuousVoiceFixture(); await f.StartAsync();
@@ -44,7 +44,7 @@ public sealed class ContinuousVoiceIdentityTests
         Assert.True(old.Token.IsCancellationRequested);
     }
 
-    /// <summary>别名预检在Ready和已播所有权上均保留原结果。</summary>
+    /// <summary> Alias ​​preflight retains original results on both Ready and Played ownership. </summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -64,7 +64,7 @@ public sealed class ContinuousVoiceIdentityTests
         Assert.Single(f.Engine.All);
     }
 
-    /// <summary>同canonical的实际模型改变不能复用原来冻结的声线。</summary>
+    /// <summary>The actual model change with canonical cannot reuse the original frozen sound line. </summary>
     [Fact] public async Task RouteComparisonRejectsChangedActualVoiceBinding()
     {
         await using var f = new ContinuousVoiceFixture(); await f.StartAsync();
@@ -75,7 +75,7 @@ public sealed class ContinuousVoiceIdentityTests
         Assert.False(await f.Session.MatchesCurrentDialogueAsync(alias));
         Assert.False(first.Token.IsCancellationRequested);
     }
-    /// <summary>移植回归验证：Canonical alias and trim form C match without changing synthesis text。</summary>
+    /// <summary>Transplantation regression verification: Canonical alias and trim form C match without changing synthesis text. </summary>
     [Fact]
     public async Task Canonical_alias_and_trim_form_C_match_without_changing_synthesis_text()
     {
@@ -88,7 +88,7 @@ public sealed class ContinuousVoiceIdentityTests
         Assert.Equal(original, Assert.Single(f.Engine.All).Request.Text); Assert.Single(f.Player.All);
     }
 
-    /// <summary>移植回归验证：Different identities with same text and A B A each play。</summary>
+    /// <summary>Port regression verification: Different identities with same text and A B A each play. </summary>
     [Theory]
     [InlineData("甘雨", "刻晴")]
     [InlineData("陌生甲", "陌生乙")]
@@ -103,7 +103,7 @@ public sealed class ContinuousVoiceIdentityTests
         await f.Session.CompleteAsync(); Assert.Equal(3, f.Engine.All.Count);
     }
 
-    /// <summary>移植回归验证：Accepted failed B breaks identity run and A may replay。</summary>
+    /// <summary>Port regression verification: Accepted failed B breaks identity run and A may replay. </summary>
     [Fact]
     public async Task Accepted_failed_B_breaks_identity_run_and_A_may_replay()
     {
@@ -115,7 +115,7 @@ public sealed class ContinuousVoiceIdentityTests
         f.Offer(3, "A"); Assert.Equal("A", (await f.Engine.NextAsync()).Request.Text);
     }
 
-    /// <summary>移植回归验证：Leave stops immediately resets epoch and allows same dialogue。</summary>
+    /// <summary>Transplantation regression verification: Leave stops immediately resets epoch and allows same dialogue. </summary>
     [Fact]
     public async Task Leave_stops_immediately_resets_epoch_and_allows_same_dialogue()
     {
@@ -126,7 +126,7 @@ public sealed class ContinuousVoiceIdentityTests
         var reentry = await f.PlayAsync(3, "A"); Assert.Equal("A", reentry.Text); Assert.Equal(2, f.Engine.All.Count);
     }
 
-    /// <summary>移植回归验证：未启用路由时使用配置的固定声线，不调用路由服务。</summary>
+    /// <summary>Porting regression verification: When routing is not enabled, the configured fixed voice line is used and the routing service is not called. </summary>
     [Fact]
     public async Task No_routing_uses_configured_voice()
     {

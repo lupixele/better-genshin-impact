@@ -1,9 +1,9 @@
-﻿using OpenCvSharp;
+using OpenCvSharp;
 
 namespace BetterGenshinImpact.Core.Recognition.ONNX.SVTR;
 
 /// <summary>
-///     文字识别推理(SVTR网络)
+///     Text recognition reasoning (SVTR network)
 /// </summary>
 public interface ITextInference
 {

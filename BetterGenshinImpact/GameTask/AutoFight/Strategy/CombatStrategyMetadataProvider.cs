@@ -10,17 +10,17 @@ using BetterGenshinImpact.GameTask.AutoFight.Script;
 
 namespace BetterGenshinImpact.GameTask.AutoFight.Strategy;
 
-/// <summary>后台加载列表副标题；按路径和修改时间缓存，单批最多 200 个、并行度 2。</summary>
+/// <summary>Background loading list subtitles; cached by path and modification time, maximum 200 in a single batch, parallelism 2. </summary>
 public static class CombatStrategyMetadataProvider
 {
-    /// <summary>进程内元数据缓存，时间变化时覆盖旧项。</summary>
+    /// <summary>In-process metadata cache, overwriting old entries when time changes. </summary>
     private static readonly ConcurrentDictionary<string, (DateTime Time, CombatStrategyMetadata Metadata)> _cache = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>触发区复用已加载的摘要，不因悬停额外访问磁盘。</summary>
+    /// <summary>The trigger area reuses the loaded digest and does not access the disk additionally due to hovering. </summary>
     internal static string GetCachedSummary(string? path)
         => path != null && _cache.TryGetValue(path, out var cached) ? cached.Metadata.Summary : "";
 
-    /// <summary>读取当前批次的文件信息；损坏文件作为元数据错误返回，不影响其他条目。</summary>
+    /// <summary>Read the file information of the current batch; damaged files are returned as metadata errors and do not affect other entries. </summary>
     public static async Task<IReadOnlyDictionary<string, CombatStrategyMetadata>> GetAsync(
         IReadOnlyList<CombatStrategyNode> files, CancellationToken ct)
     {
@@ -42,7 +42,7 @@ public static class CombatStrategyMetadataProvider
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
-                    metadata = new("解析失败：" + ex.Message, ex.Message);
+                    metadata = new("Parsing failed:" + ex.Message, ex.Message);
                 }
                 _cache[path] = (file.LastWriteTimeUtc, metadata);
                 result[path] = metadata;
@@ -51,7 +51,7 @@ public static class CombatStrategyMetadataProvider
         return result;
     }
 
-    /// <summary>通过已有解析器提取角色和作者，键鼠录制使用流式 JSON token 读取。</summary>
+    /// <summary>Extract roles and authors through existing parsers, and use streaming JSON token reading for keyboard and mouse recording. </summary>
     private static CombatStrategyMetadata Read(CombatStrategyNode file, CancellationToken ct)
     {
         var strategy = file.Strategy!;
@@ -61,12 +61,12 @@ public static class CombatStrategyMetadataProvider
         {
             var json = JsonCombatStrategyParser.ParseFile(strategy.Path);
             var parts = json.GetCharacterNames();
-            if (!string.IsNullOrWhiteSpace(json.Info.Author)) parts.Insert(0, "作者 " + json.Info.Author);
+            if (!string.IsNullOrWhiteSpace(json.Info.Author)) parts.Insert(0, "author" + json.Info.Author);
             return new(string.Join(" · ", parts), null);
         }
         var info = new FileInfo(strategy.Path);
-        if (info.Length > 5 * 1024 * 1024) return new($"文件大小 {info.Length / 1024d / 1024:F1} MB", null);
-        // 不构建事件对象；文件已限制为 5 MB，读取字节后使用 Utf8JsonReader 顺序扫描。
+        if (info.Length > 5 * 1024 * 1024) return new($"file size{info.Length / 1024d / 1024:F1} MB", null);
+        // The event object is not built; the file has been limited to 5 MB, and a Utf8JsonReader is used to scan sequentially after bytes are read.
         var bytes = File.ReadAllBytes(strategy.Path);
         ReadOnlySpan<byte> content = bytes;
         if (content.StartsWith(new byte[] { 0xEF, 0xBB, 0xBF })) content = content[3..];
@@ -79,7 +79,7 @@ public static class CombatStrategyMetadataProvider
             ct.ThrowIfCancellationRequested();
             if (reader.TokenType == JsonTokenType.PropertyName && reader.CurrentDepth == 1 && reader.ValueTextEquals("macroEvents"))
             {
-                if (!reader.Read() || reader.TokenType != JsonTokenType.StartArray) throw new InvalidDataException("macroEvents 必须为数组");
+                if (!reader.Read() || reader.TokenType != JsonTokenType.StartArray) throw new InvalidDataException("macroEvents must be an array");
                 eventsDepth = reader.CurrentDepth;
             }
             else if (eventsDepth >= 0)
@@ -93,13 +93,13 @@ public static class CombatStrategyMetadataProvider
                 }
             }
         }
-        if (eventsDepth != -2) throw new InvalidDataException("录制文件缺少 macroEvents");
+        if (eventsDepth != -2) throw new InvalidDataException("Recording file is missing macroEvents");
         var duration = TimeSpan.FromMilliseconds(Math.Max(0, time));
-        return new($"时长 {(int)duration.TotalMinutes}:{duration.Seconds:00} · {count} 个事件", null);
+        return new($"Duration {(int)duration.TotalMinutes}:{duration.Seconds:00} · {count} events", null);
     }
 }
 
-/// <summary>策略的列表副标题与解析错误。</summary>
-/// <param name="Summary">涉及角色、作者或录制时长。</param>
-/// <param name="Error">解析失败原因，成功时为 null。</param>
+/// <summary>Policy’s list subtitle and parsing error. </summary>
+/// <param name="Summary">Involves characters, authors or recording duration. </param>
+/// <param name="Error"> Reason for parsing failure, null if successful. </param>
 public sealed record CombatStrategyMetadata(string Summary, string? Error);

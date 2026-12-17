@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace BetterGenshinImpact.Core.Recorder.Model;
 
@@ -14,7 +14,7 @@ public class KeyMouseScriptInfo
     public string? Version { get; set; }
 
     /// <summary>
-    /// 制作时 BetterGI 的版本，用于兼容性检查
+    /// The version of BetterGI at the time of production, used for compatibility checking
     /// </summary>
     public string? BgiVersion { get; set; }
 

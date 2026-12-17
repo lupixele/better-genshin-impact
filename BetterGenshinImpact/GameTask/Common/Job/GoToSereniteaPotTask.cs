@@ -28,39 +28,39 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.Common.Job;
 
 /// <summary>
-/// 领取尘歌壶奖励：进入尘歌壶，找到阿圆领取好感与宝钱，并按参数购买洞天百宝商品，最后传送回主世界。
+/// Receive rewards from the Chensong Pot: Enter the Chensong Pot, find A Yuan to receive favor and treasure money, and purchase Dongtian Baobao products according to the parameters, and finally teleport back to the main world.
 /// </summary>
-[SoloTaskInfo(TaskId, "领取尘歌壶奖励", Group = "日常奖励", Order = 140, OneDragonOrder = 8)]
+[SoloTaskInfo(TaskId, "Receive rewards from Dust Song Pot", Group = "daily rewards", Order = 140, OneDragonOrder = 8)]
 [SoloTaskSettingsView(typeof(SereniteaPotSettingsView), typeof(SereniteaPotSettingsViewModel))]
 public class GoToSereniteaPotTask : ISoloTask<SereniteaPotParam, NoData>
 {
     /// <summary>
-    /// 任务标识。
+    /// Task ID.
     /// </summary>
     public const string TaskId = "serenitea_pot_rewards";
 
     /// <summary>
-    /// 寻找阿圆是否失败
+    /// Did the search for Madoka fail?
     /// </summary>
     private bool fail = false;
 
     /// <summary>
-    /// 本次运行的参数，在 RunAsync 开头赋值
+    /// The parameters of this run are assigned at the beginning of RunAsync
     /// </summary>
     private SereniteaPotParam _param = new();
 
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根
+    /// Configure root
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 持续对话并选择选项子任务
+    /// Continue the conversation and select the option subtask
     /// </summary>
     private readonly ChooseTalkOptionTask _chooseTalkOptionTask;
 
@@ -71,16 +71,16 @@ public class GoToSereniteaPotTask : ISoloTask<SereniteaPotParam, NoData>
     private readonly string ayuanShopString;
 
     /// <summary>
-    /// 识别到的洞天名称，用于寻找阿圆前调整站位；未识别时为空字符串
+    /// The recognized cave name is used to find Ah Yuanqian to adjust his position; if it is not recognized, it is an empty string.
     /// </summary>
     private string dongTianName = string.Empty;
 
 
     /// <summary>
-    /// 创建领取尘歌壶奖励任务
+    /// Create a task to receive rewards from the Dust Song Pot
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
+    /// <param name="config">Configure root </param>
     public GoToSereniteaPotTask(GameRuntime runtime, AllConfig config)
     {
         _runtime = runtime;
@@ -96,22 +96,22 @@ public class GoToSereniteaPotTask : ISoloTask<SereniteaPotParam, NoData>
 
     private async Task<bool> IntoSereniteaPot(CancellationToken ct)
     {
-        // 退出到主页面
+        // Exit to main page
         await new ReturnMainUiTask(_runtime).Start(ct);
 
         await _runtime.Delay(200, ct);
 
-        InputHub.Background.SimulateAction(GIActions.OpenMap); // 打开地图
+        InputHub.Background.SimulateAction(GIActions.OpenMap); // Open Map
         await _runtime.Delay(900, ct);
 
-        // 进入 壶
+        // Enter the pot
         var tpTask = Pluggable.Get<ITpTaskFactory>().Create(_runtime, _config, ct);
-        await tpTask.SwitchArea("尘歌壶");
+        await tpTask.SwitchArea("Dustsong Pot");
         
-        // 若未找到 ElementAssets.Instance.SereniteaPotRo 就是已经在尘歌壶了
+        // If ElementAssets.Instance.SereniteaPotRo is not found, it is already in the Dust Song Pot.
         for (int i = 0; i < 5; i++){
             using var ra = _runtime.CaptureToRectArea();
-            //确定洞天名称
+            //Determine the name of the cave
             var list = ra.FindMulti(new RecognitionObject
             {
                 RecognitionType = RecognitionTypes.Ocr,
@@ -120,14 +120,14 @@ public class GoToSereniteaPotTask : ISoloTask<SereniteaPotParam, NoData>
             if (list.Count > 0)
             {
                 dongTianName = list[0].Text;
-                Logger.LogInformation("领取尘歌壶奖励:{text}", "洞天名称：" + dongTianName);
+                Logger.LogInformation("Reward for receiving the Dust Song Pot: {text}", "Cave name:" + dongTianName);
                 await Task.Delay(100, ct);
                 break;
             }
             else
             {
                 dongTianName = "";
-                Logger.LogInformation("领取尘歌壶奖励:{text}", "未识别到洞天名称");
+                Logger.LogInformation("Reward for receiving the Dust Song Pot: {text}", "The name of the cave is not recognized");
             }
             await Task.Delay(100, ct);
         }
@@ -138,9 +138,9 @@ public class GoToSereniteaPotTask : ISoloTask<SereniteaPotParam, NoData>
             var sereniteaPotHomeIcon = currentRa.Find(ElementRecognition.Get("SereniteaPotHome", currentRa));
             if (!sereniteaPotHomeIcon.IsExist())
             {
-                Logger.LogInformation("领取尘歌壶奖励:{text}", "住宅图标未找到，调整地图缩放至2。");
+                Logger.LogInformation("Reward for receiving the Dust Song Pot: {text}", "House icon not found, adjust map zoom to 2.");
                 await Task.Delay(1000, ct);
-                await new Core.Script.Dependence.Genshin(_runtime, _config, ct).SetBigMapZoomLevel(2.5-i*0.2);//尝试缩放地图
+                await new Core.Script.Dependence.Genshin(_runtime, _config, ct).SetBigMapZoomLevel(2.5-i*0.2);//Try zooming the map
                 await Task.Delay(1000, ct);
             }
             else
@@ -154,7 +154,7 @@ public class GoToSereniteaPotTask : ISoloTask<SereniteaPotParam, NoData>
             }
         }
 
-        for (int attempt = 0; attempt < 10; attempt++) // 尝试点击传送按钮
+        for (int attempt = 0; attempt < 10; attempt++) // Try clicking the send button
         {
             using var ra = _runtime.CaptureToRectArea();
             var teleportBtn = ra.Find(RecognitionAssets.Get("QuickTeleport", "TeleportButton", ra));
@@ -169,38 +169,38 @@ public class GoToSereniteaPotTask : ISoloTask<SereniteaPotParam, NoData>
                 {
                     using var buttonCapture = _runtime.CaptureToRectArea();
                     teleportBtn = buttonCapture.Find(RecognitionAssets.Get("QuickTeleport", "TeleportButton", buttonCapture));
-                    if (!teleportBtn.IsExist())     //传送按钮消失
+                    if (!teleportBtn.IsExist())     //Send button disappears
                     {
                         isReClickRequired = false;
                         break;
                     }
-                    await _runtime.Delay(500, ct);   // 传送按钮还在，等待游戏反应
+                    await _runtime.Delay(500, ct);   // The teleport button is still there, waiting for the game to react.
                 }
 
                 if (isReClickRequired)
                 {
-                    continue;   //传送按钮未消失，再次尝试点击
+                    continue;   //The send button does not disappear, try clicking again
                 }
-                break; // 找到并点击传送按钮、确认按钮消失后退出循环
+                break; // Find and click the send button, exit the loop after the confirm button disappears.
             }
         
-            //未找到传送按钮，点击传送住宅按钮
+            //No transfer button found, click the transfer home button
             var teleportSereniteaPotHome = ra.Find(ElementRecognition.Get("TeleportSereniteaPotHome", ra));
             if (teleportSereniteaPotHome.IsExist())
             {
                 teleportSereniteaPotHome.Click();
                 await _runtime.Delay(800, ct);  
-                continue; // 找到并点击传送住宅按钮后再次点击传送按钮
+                continue; // Find and click the Teleport Home button and click the Teleport button again
             }
         
             if (attempt == 9)
             {
-                Logger.LogWarning("领取尘歌壶奖励:{text}", "传送至尘歌壶失败");
+                Logger.LogWarning("Reward for receiving the Dust Song Pot: {text}", "Failed to teleport to Dustsong Pot");
                 return false;
             }
         
-            Logger.LogInformation("领取尘歌壶奖励:{text}", "传送按钮、传送住宅按钮未找到，重试");
-            await _runtime.Delay(800, ct);    // 重试间隔
+            Logger.LogInformation("Reward for receiving the Dust Song Pot: {text}", "The transfer button and the transfer home button were not found, try again.");
+            await _runtime.Delay(800, ct);    // Retry interval
         }
         
         await NewRetry.WaitForAction(_runtime, () =>
@@ -212,28 +212,28 @@ public class GoToSereniteaPotTask : ISoloTask<SereniteaPotParam, NoData>
     }
 
     /// <summary>
-    /// 通过背包中的壶进入尘歌壶
+    /// Enter the Dustsong Pot through the pot in your backpack
     /// </summary>
     /// <param name="ct"></param>
-    /// <returns>成功进入壶并初始化壶名称返回 true。</returns>
+    /// <returns> Successfully enter the pot and initialize the pot name to return true. </returns>
     private async Task<bool> IntoSereniteaPotByBag(CancellationToken ct)
     {
-        // 尝试使用背包的壶进入。
+        // Try using the backpack's pot to enter.
         QuickSereniteaPotTask.Done(_runtime);
-        await _runtime.Delay(5000, ct); // 在点击壶之后的特殊加载页面会有 mainUI
+        await _runtime.Delay(5000, ct); // The special loading page after clicking the pot will have mainUI
         await Bv.WaitForMainUi(_runtime, ct);
-        // 判断是否在尘歌壶中
+        // Determine whether it is in the Dust Song Pot
         using var ra0 = _runtime.CaptureToRectArea();
         if (ra0.Find(ElementRecognition.Get("FingerIcon", ra0)).IsExist())
         {
             await _runtime.Delay(1000, ct);
-            // 尝试获取尘歌壶名称
-            InputHub.Background.SimulateAction(GIActions.OpenMap); // 打开地图
+            // Try to get the name of the Dust Song Kettle
+            InputHub.Background.SimulateAction(GIActions.OpenMap); // Open Map
             await _runtime.Delay(1000, ct);
             for (int i = 0; i < 5; i++)
             {
                 using var ra = _runtime.CaptureToRectArea();
-                //确定洞天名称
+                //Determine the name of the cave
                 var list = ra.FindMulti(new RecognitionObject
                 {
                     RecognitionType = RecognitionTypes.Ocr,
@@ -242,7 +242,7 @@ public class GoToSereniteaPotTask : ISoloTask<SereniteaPotParam, NoData>
                 if (list.Count > 0)
                 {
                     dongTianName = list[0].Text;
-                    Logger.LogInformation("领取尘歌壶奖励:{text}", "洞天名称：" + dongTianName);
+                    Logger.LogInformation("Reward for receiving the Dust Song Pot: {text}", "Cave name:" + dongTianName);
                     await Task.Delay(100, ct);
                     for(int z  = 1; z < 5; z++) { 
                         InputHub.Background.SimulateAction(GIActions.OpenMap); await _runtime.Delay(1000, ct);
@@ -258,31 +258,31 @@ public class GoToSereniteaPotTask : ISoloTask<SereniteaPotParam, NoData>
                 else
                 {
                     dongTianName = "";
-                    Logger.LogInformation("领取尘歌壶奖励:{text}", "未识别到洞天名称");
+                    Logger.LogInformation("Reward for receiving the Dust Song Pot: {text}", "The name of the cave is not recognized");
                 }
                 await _runtime.Delay(200, ct);
             }
             return false;
         }
-        Logger.LogInformation("领取尘歌壶奖励:未识别到手指");
+        Logger.LogInformation("Receive dust song pot reward: Finger not recognized");
         return false;
     }
 
-    // 寻找阿圆并靠近
+    // Find Madoka and get closer
     private async Task FindAYuan(CancellationToken ct)
     {
         if (!string.IsNullOrEmpty(dongTianName)){
             await _runtime.Delay(500, ct);
             switch (dongTianName)
             {
-                case "妙香林":
-                    Logger.LogInformation("领取尘歌壶奖励:{text}", "在妙香林，调整位置");
+                case "Miaoxianglin":
+                    Logger.LogInformation("Reward for receiving the Dust Song Pot: {text}", "In Miaoxianglin, adjust the position");
                     InputHub.Background.SimulateAction(GIActions.MoveForward, KeyType.KeyDown);
                     await _runtime.Delay(200, ct);
                     InputHub.Background.SimulateAction(GIActions.MoveForward, KeyType.KeyUp);
                     break;
-                case "清琼岛":
-                    Logger.LogInformation("领取尘歌壶奖励:{text}", "在清琼岛，调整位置");
+                case "qingqiongdao":
+                    Logger.LogInformation("Reward for receiving the Dust Song Pot: {text}", "On Qingqiong Island, adjust the position");
                     InputHub.Background.SimulateAction(GIActions.MoveLeft, KeyType.KeyDown);
                     await _runtime.Delay(100, ct);
                     InputHub.Background.SimulateAction(GIActions.MoveLeft, KeyType.KeyUp);
@@ -290,8 +290,8 @@ public class GoToSereniteaPotTask : ISoloTask<SereniteaPotParam, NoData>
                     InputHub.Foreground.Mouse.MiddleButtonClick();
                     await _runtime.Delay(500, ct);
                     break;
-                case "绘绮庭":
-                    Logger.LogInformation("领取尘歌壶奖励:{text}", "在绘绮庭，调整位置");
+                case "Hui Qiting":
+                    Logger.LogInformation("Reward for receiving the Dust Song Pot: {text}", "In Hui Qiting, adjust the position");
                     InputHub.Background.SimulateAction(GIActions.MoveLeft, KeyType.KeyDown);
                     await _runtime.Delay(1300, ct);
                     InputHub.Background.SimulateAction(GIActions.MoveLeft, KeyType.KeyUp);
@@ -303,8 +303,8 @@ public class GoToSereniteaPotTask : ISoloTask<SereniteaPotParam, NoData>
                     InputHub.Foreground.Mouse.MiddleButtonClick();
                     await _runtime.Delay(800, ct);
                     break;
-                case "旋流屿":
-                    Logger.LogInformation("领取尘歌壶奖励:{text}", "在旋流屿，调整位置");
+                case "Xuanliu Island":
+                    Logger.LogInformation("Reward for receiving the Dust Song Pot: {text}", "On Whirlpool Island, adjust the position");
                     InputHub.Background.SimulateAction(GIActions.MoveBackward, KeyType.KeyDown);
                     await _runtime.Delay(900, ct);
                     InputHub.Background.SimulateAction(GIActions.MoveBackward, KeyType.KeyUp);
@@ -314,8 +314,8 @@ public class GoToSereniteaPotTask : ISoloTask<SereniteaPotParam, NoData>
                     break;
             }
         }
-        Logger.LogInformation("领取尘歌壶奖励:{text}", "寻找阿圆");
-        // 中键回正视角
+        Logger.LogInformation("Reward for receiving the Dust Song Pot: {text}", "Looking for A Yuan");
+        // Middle click to return to normal view
         InputHub.Foreground.Mouse.MiddleButtonClick();
         await _runtime.Delay(900, ct);
         int continuousCount = 0;
@@ -337,41 +337,41 @@ public class GoToSereniteaPotTask : ISoloTask<SereniteaPotParam, NoData>
             }
             else
             {
-                // 判断阿圆的icon 是否在屏幕上四分之一 避免角色遮挡
+                // Determine whether A Yuan's icon is one quarter of the screen to avoid character occlusion
                 if ((ayuanIcon.Height / 2 + ayuanIcon.Y) > (ra.Height / 4))
                 {
-                    var moveY = (ayuanIcon.Height / 2 + ayuanIcon.Y) - (ra.Height / 4) + 100; // 加个偏移，快速收敛
+                    var moveY = (ayuanIcon.Height / 2 + ayuanIcon.Y) - (ra.Height / 4) + 100; // Add an offset to quickly converge
                     InputHub.Foreground.Mouse.MoveMouseBy(0, (int)(moveY * _runtime.SystemInfo.DpiScale));
                     await _runtime.Delay(300, ct);
                     continue;
                 }
                 var middle = ra.Width / 2;
                 var ayuanMiddle = ayuanIcon.X + ayuanIcon.Width / 2;
-                if (Math.Abs(middle - ayuanMiddle) > ayuanIcon.Width*1.4) //放宽范围，尽快找到阿圆
+                if (Math.Abs(middle - ayuanMiddle) > ayuanIcon.Width*1.4) //Broaden the scope and find Yuan as soon as possible
                 {
                     if(ayuanMiddle - middle > 0)
                     {
-                        InputHub.Foreground.Mouse.MoveMouseBy((ayuanMiddle - middle)/2, 0);//未对正前小转
+                        InputHub.Foreground.Mouse.MoveMouseBy((ayuanMiddle - middle)/2, 0);//Small turn before alignment
                         await _runtime.Delay(300, ct);
                     }
                     else if(ayuanMiddle - middle < 0)
                     {
-                        InputHub.Foreground.Mouse.MoveMouseBy((ayuanMiddle - middle)*3/2, 0);//转过头回转加大距离
+                        InputHub.Foreground.Mouse.MoveMouseBy((ayuanMiddle - middle)*3/2, 0);//Turn your head and turn to increase the distance
                         await _runtime.Delay(300, ct);
                     }
                 }
                 else
                 {
-                    Logger.LogInformation("领取尘歌壶奖励:{text}", "寻找阿圆成功");
+                    Logger.LogInformation("Reward for receiving the Dust Song Pot: {text}", "Looking for A Yuan Success");
                     break;
                 }
                 await _runtime.Delay(300, ct);
             }
-            await _runtime.Delay(500, ct); // 默认开启动态模糊，停顿时间太短的情况下，截图可能会模糊，导致识别失败
+            await _runtime.Delay(500, ct); // Motion blur is enabled by default. If the pause time is too short, the screenshot may be blurred, resulting in recognition failure.
             if (continuousCount > 180)
             {
                 fail = true;
-                Logger.LogWarning("领取尘歌壶奖励:{text}", "寻找阿圆失败");
+                Logger.LogWarning("Reward for receiving the Dust Song Pot: {text}", "Failed to find A Yuan");
                 return;
             }
         }
@@ -379,24 +379,24 @@ public class GoToSereniteaPotTask : ISoloTask<SereniteaPotParam, NoData>
         ct.ThrowIfCancellationRequested();
         try
         {
-            InputHub.Background.SimulateAction(GIActions.MoveForward, KeyType.KeyDown); // 向前走
-            Logger.LogInformation("领取尘歌壶奖励:{text}", "接近阿圆");
+            InputHub.Background.SimulateAction(GIActions.MoveForward, KeyType.KeyDown); // go forward
+            Logger.LogInformation("Reward for receiving the Dust Song Pot: {text}", "Close to Madoka");
             while (true)
             {
                 ct.ThrowIfCancellationRequested();
                 using var capture = _runtime.CaptureToRectArea();
                 if (Bv.FindF(capture, text: this.ayuanHeyString))
                 {
-                    Logger.LogInformation("领取尘歌壶奖励:{text}", "接近阿圆成功");
+                    Logger.LogInformation("Reward for receiving the Dust Song Pot: {text}", "Close to A Yuan's success");
                     break;
                 }
-                InputHub.Background.SimulateAction(GIActions.Drop);//防止爬墙
+                InputHub.Background.SimulateAction(GIActions.Drop);//Prevent wall climbing
                 await _runtime.Delay(50, ct);
             }
         }
         finally
         {
-            // 正常结束、取消或异常时都释放前进键。
+            // Release the forward key when ending normally, canceling, or abnormally.
             InputHub.Background.SimulateAction(GIActions.MoveForward, KeyType.KeyUp);
         }
     }
@@ -409,23 +409,23 @@ public class GoToSereniteaPotTask : ISoloTask<SereniteaPotParam, NoData>
             RecognitionType = RecognitionTypes.Ocr,
             RegionOfInterest = new Rect((int)(ra.Width * 0.7), (int)(ra.Height * 0.35), (int)(ra.Width * 0.2), (int)(ra.Height * 0.15))
         });
-        string shopOff = "已售";
+        string shopOff = "sold";
         var shopOffRo = list.FirstOrDefault(r => r.Text.Contains(shopOff));
         if (shopOffRo != null)
         {
-            Logger.LogInformation("领取尘歌壶奖励:{text}", "商店物品售空");
+            Logger.LogInformation("Reward for receiving the Dust Song Pot: {text}", "Store items sold out");
             return;
         }
 
-        Logger.LogInformation("领取尘歌壶奖励:{text}", "购买商店物品最大数量");
+        Logger.LogInformation("Reward for receiving the Dust Song Pot: {text}", "Maximum quantity of store items purchased");
         // var numberBtn = ra.Find(ElementAssets.Instance.SereniteapotShopNumberBtn);
         // if (numberBtn.IsExist())
         // {
         //     numberBtn.Move();
-        //     await Delay(600, ct);//减慢速度，设备差异导致的延迟
+        //     await Delay(600, ct);//Slow down the speed, delay caused by device differences
         //     InputHub.Foreground.Mouse.LeftButtonDown();
         //     await Delay(600, ct);
-        //     numberBtn.MoveTo(ra.Width/7,0);//moveby会超出边界，改用MoveTo
+        //     numberBtn.MoveTo(ra.Width/7,0);//moveby will exceed the boundary, use MoveTo instead
         //     await Delay(600, ct);
         //     InputHub.Foreground.Mouse.LeftButtonUp();
         // }
@@ -438,20 +438,20 @@ public class GoToSereniteaPotTask : ISoloTask<SereniteaPotParam, NoData>
 
     private async Task GetReward(CancellationToken ct)
     {
-        // 保证与阿圆对话
+        // Guaranteed to talk to A Yuan
         await NewRetry.WaitForAction(_runtime, () =>
         {
             using var capture = _runtime.CaptureToRectArea();
             return Bv.FindFAndPress(capture, text: this.ayuanHeyString);
         }, ct);
         //var ra = CaptureToRectArea();
-        //Bv.FindFAndPress(ra,text:this.ayuanHeyString); // 开始对话
+        //Bv.FindFAndPress(ra,text:this.ayuanHeyString); // Start conversation
         await _runtime.Delay(500, ct);
-        // 领取奖励
+        // Claim Rewards
         var rewardOption = await _chooseTalkOptionTask.SingleSelectText(this.ayuanBelieveString, ct);
         if (rewardOption == TalkOptionRes.FoundAndClick)
         {
-            Logger.LogInformation("领取尘歌壶奖励:{text}", "领取好感和宝钱");
+            Logger.LogInformation("Reward for receiving the Dust Song Pot: {text}", "Receive favor and treasure money");
             await _runtime.Delay(1000, ct);
 
             using var getAare = _runtime.CaptureToRectArea();
@@ -466,7 +466,7 @@ public class GoToSereniteaPotTask : ISoloTask<SereniteaPotParam, NoData>
                 var numericPart = StringUtils.TryParseInt(match.Groups[1].Value);
                 if (numericPart == 0)
                 {
-                    Logger.LogWarning("领取尘歌壶奖励:{text}", "没有角色可领取好感"); //存好感
+                    Logger.LogWarning("Reward for receiving the Dust Song Pot: {text}", "There is no character to receive favor from"); //Have a good impression
                     shouldClick = false;
                 }
             }
@@ -483,7 +483,7 @@ public class GoToSereniteaPotTask : ISoloTask<SereniteaPotParam, NoData>
                 RecognitionType = RecognitionTypes.Ocr,
                 RegionOfInterest = new Rect((int)(ra.Width * 0.35), (int)(ra.Height * 0.45), (int)(ra.Width * 0.3), (int)(ra.Height * 0.05))
             });
-            var tem = list.FirstOrDefault(a => a.Text.Contains("无法领取好感经验"));
+            var tem = list.FirstOrDefault(a => a.Text.Contains("Unable to receive favorability experience"));
             if (tem != null)
             {
                 tem.Click();
@@ -507,69 +507,69 @@ public class GoToSereniteaPotTask : ISoloTask<SereniteaPotParam, NoData>
         }
         
         await _runtime.Delay(900, ct);
-        // 商店购买：第一项是购买日期，其后是商品名
+        // Store purchase: The first item is the purchase date, followed by the product name
         var secretTreasureObjects = _param.SecretTreasureObjects ?? [];
         if (secretTreasureObjects.Count == 0) 
         {
-            Logger.LogInformation("领取尘歌壶奖励:{text}", "未配置购买商店物品");
+            Logger.LogInformation("Reward for receiving the Dust Song Pot: {text}", "Not configured to buy store items");
             return; 
         }
         DateTimeOffset serverTime = ServerTimeHelper.GetServerTimeNow();
         DayOfWeek currentDayOfWeek = serverTime.Hour >= 4 ? serverTime.DayOfWeek : serverTime.AddDays(-1).DayOfWeek;
         DayOfWeek? configDayOfWeek = GetDayOfWeekFromConfig(secretTreasureObjects.First());
-        if (configDayOfWeek.HasValue || secretTreasureObjects.First() == "每天重复" && secretTreasureObjects.Count > 1)
+        if (configDayOfWeek.HasValue || secretTreasureObjects.First() == "Repeat every day" && secretTreasureObjects.Count > 1)
         {
-            // 对比当前日期的星期几与配置中的星期几
-            if (configDayOfWeek.HasValue && currentDayOfWeek == configDayOfWeek.Value || secretTreasureObjects.First() == "每天重复")
+            // Compares the day of the week of the current date to the configured day of the week
+            if (configDayOfWeek.HasValue && currentDayOfWeek == configDayOfWeek.Value || secretTreasureObjects.First() == "Repeat every day")
             {
                 var shopOption = await _chooseTalkOptionTask.SingleSelectText(this.ayuanShopString, ct);
                 if (shopOption == TalkOptionRes.FoundAndClick)
                 {
-                    Logger.LogInformation("领取尘歌壶奖励:{text}", "购买商店物品");
+                    Logger.LogInformation("Reward for receiving the Dust Song Pot: {text}", "Buy store items");
                     await _runtime.Delay(500, ct);
-                    // 购买的物品清单
+                    // List of items purchased
                     var buy = new List<RecognitionObject>();
-                    // 跳过第一项（购买日期），不修改参数中的列表，避免参数被重复使用时丢失日期
+                    // Skip the first item (purchase date) and do not modify the list in the parameter to avoid losing the date when the parameter is reused.
                     var buyItemNames = secretTreasureObjects.Skip(1).ToList();
-                    Logger.LogInformation("购买洞天百宝物品：{text}",string.Join(" / ", buyItemNames)); // 输出所有需要购买的商品
+                    Logger.LogInformation("Purchase cave treasure items: {text}",string.Join(" / ", buyItemNames)); // Output all items that need to be purchased
                     foreach (var potBuyItem in buyItemNames)
                     {
                         switch (potBuyItem)
                         {
-                            case "布匹":
+                            case "Fabric":
                                 buy.Add(ElementRecognition.Get("AYuanCloth", _runtime.SystemInfo));
                                 break;
-                            case "须臾树脂":
+                            case "Transient Resin":
                                 buy.Add(ElementRecognition.Get("AYuanresin", _runtime.SystemInfo));
                                 break;
-                            case "大英雄的经验":
+                            case "Hero's Wit":
                                 buy.Add(ElementRecognition.Get("SereniteapotExpBook", _runtime.SystemInfo));
                                 break;
-                            case "流浪者的经验":
+                            case "Wanderer's Advice":
                                 buy.Add(ElementRecognition.Get("SereniteapotExpBookSmall", _runtime.SystemInfo));
                                 break;
-                            case "精锻用魔矿":
+                            case "Mystic Enhancement Ore":
                                 buy.Add(ElementRecognition.Get("AYuanMagicmineralprecision", _runtime.SystemInfo));
                                 break;
-                            case "摩拉":
+                            case "Mora":
                                 buy.Add(ElementRecognition.Get("AYuanMOla", _runtime.SystemInfo));
                                 break;
-                            case "祝圣精华":
+                            case "Sanctifying Essence":
                                 buy.Add(ElementRecognition.Get("AYuanExpBottleBig", _runtime.SystemInfo));
                                 break;
-                            case "祝圣油膏":
+                            case "Sanctifying Unction":
                                 buy.Add(ElementRecognition.Get("AYuanExpBottleSmall", _runtime.SystemInfo));
                                 break;
                             default:
-                                Logger.LogInformation("未知的商品");
+                                Logger.LogInformation("Unknown product");
                                 break;
                         }
                     }
                     
-                    //对比购买成功和buy的数量，如果不等，重试一次
+                    //Compare the successful purchase and the quantity bought. If not, try again.
                     var buyCount = 0;
                     var retryBuy= 0;
-                    // 直接购买最大数量
+                    // Direct purchase maximum quantity
                     while (retryBuy < 2)
                     {
                         foreach (var item in buy)
@@ -579,16 +579,16 @@ public class GoToSereniteaPotTask : ISoloTask<SereniteaPotParam, NoData>
                             if (itemRo.IsExist())
                             {
                                 buyCount++;
-                                Logger.LogInformation("领取尘歌壶奖励:购买 {text} ", item.Name);
+                                Logger.LogInformation("Receive dust song pot reward: Purchase {text}", item.Name);
                                 itemRo.Click();
                                 await _runtime.Delay(600, ct);
                                 await BuyMaxNumber(ct);
-                                await _runtime.Delay(1000, ct);//等待购买动画结束
+                                await _runtime.Delay(1000, ct);//Wait for the purchase animation to end
                             }
                             else
                             {
                                 await _runtime.Delay(700, ct);
-                                Logger.LogInformation("领取尘歌壶奖励: {text} 未找到", item.Name);
+                                Logger.LogInformation("Reward for receiving the Dust Song Pot: {text} Not found", item.Name);
                             }
                             await _runtime.Delay(700, ct);
                         }
@@ -602,30 +602,30 @@ public class GoToSereniteaPotTask : ISoloTask<SereniteaPotParam, NoData>
                         }
                     }
                     await _runtime.Delay(900, ct);
-                    Logger.LogInformation("领取尘歌壶奖励:{text}", "购买商店物品完成");
-                    // 购买完成 关闭page
+                    Logger.LogInformation("Reward for receiving the Dust Song Pot: {text}", "Purchase of store items completed");
+                    // Purchase completed close page
                     using var ra5 = _runtime.CaptureToRectArea();
                     ra5.Find(ElementRecognition.Get("PageCloseWhite", ra5), a => a.Click());
                 }
             }
             else
             {
-                Logger.LogInformation("领取尘歌壶奖励: 今天不是购买商店物品的{text}", secretTreasureObjects.First());     
+                Logger.LogInformation("Receive the Dust Song Pot reward: Today is not the day to buy store items {text}", secretTreasureObjects.First());     
             }
         }
         else
         {
-            Logger.LogInformation("领取尘歌壶奖励:{text}", "未配置购买商店物品");
+            Logger.LogInformation("Reward for receiving the Dust Song Pot: {text}", "Not configured to buy store items");
         }
 
         await _runtime.Delay(900, ct);
     }
 
-    // 处理最后收尾操作
+    // Handle final finishing operations
     private async Task Finished(CancellationToken ct)
     {
-        Logger.LogInformation("领取尘歌壶奖励:{text}", "退出到主页");
-        // 识别page 关闭按钮。
+        Logger.LogInformation("Reward for receiving the Dust Song Pot: {text}", "Exit to homepage");
+        // Identify the page close button.
         using var ra6 = _runtime.CaptureToRectArea();
         if (ra6.Find(ElementRecognition.Get("PageCloseWhite", ra6), a => a.Click()).IsExist())
         {
@@ -635,23 +635,23 @@ public class GoToSereniteaPotTask : ISoloTask<SereniteaPotParam, NoData>
         var isMainUi = await _chooseTalkOptionTask.ClickChatExitUntilMainUi(ct);
         if (!isMainUi)
         {
-            Logger.LogError("领取尘歌壶奖励:{text}", "阿圆对话框退出出错。");
+            Logger.LogError("Reward for receiving the Dust Song Pot: {text}", "A round dialog box exited with an error.");
             return;
         }
 
         await _runtime.Delay(500, ct);
 
-        // TP回主世界
+        // TP back to the main world
         var tp = Pluggable.Get<ITpTaskFactory>().Create(_runtime, _config, ct);
-        await tp.Tp(4508.97509765625, 3630.557373046875); // TP到枫丹
+        await tp.Tp(4508.97509765625, 3630.557373046875); // TP to Fontaine
     }
 
     /// <summary>
-    /// 执行一次尘歌壶奖励流程。识别或操作异常直接向外抛出，由调用方决定是否吞掉；无论结果如何结束时都释放所有按键。
+    /// Execute the Chensong Pot reward process once. Recognition or operation exceptions are thrown out directly, and the caller decides whether to swallow them; no matter what the result is, all keys are released at the end.
     /// </summary>
-    /// <param name="param">领取尘歌壶奖励参数</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>未能进壶或未找到阿圆返回 Failed(page_not_reached)；到达领取与收尾阶段返回 Unverified（无法确认奖励是否真正到账）</returns>
+    /// <param name="param">Receive the dust song pot reward parameter </param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Failed to enter the pot or did not find Ah Yuan and returned to Failed (page_not_reached); reached the collection and closing stage and returned to Unverified (unable to confirm whether the reward has actually been received) </returns>
     public async Task<SoloTaskResult<NoData>> RunAsync(SereniteaPotParam param, CancellationToken ct)
     {
         _param = param;
@@ -659,15 +659,15 @@ public class GoToSereniteaPotTask : ISoloTask<SereniteaPotParam, NoData>
         try
         {
             // /**
-            //  * 1. 首先退出到主页面
-            //  * 2. 进入尘歌壶
-            //  * 3. 旋转视角寻找 阿圆
-            //  * 4. 贴近阿圆到能对话的地方，并对话
-            //  * 5. 领取奖励
+            //  * 1. First exit to the main page
+            //  * 2. Enter the Dust Song Pot
+            //  * 3. Rotate the perspective to find A Yuan
+            //  * 4. Get close to Madoka to a place where you can talk, and talk to him
+            //  * 5. Receive rewards
             //  */
-            // 进入尘歌壶：“地图传送”走大地图，其他方式使用背包中的尘歌壶道具
+            // Enter the Dust Song Pot: "Map Teleport" to move around the big map, and other methods to use the Dust Song Pot props in the backpack
             var success = false;
-            if (_param.TeleportType == "地图传送")
+            if (_param.TeleportType == "map transfer")
             {
                 success = await IntoSereniteaPot(ct);
             }
@@ -678,28 +678,28 @@ public class GoToSereniteaPotTask : ISoloTask<SereniteaPotParam, NoData>
             if (!success)
             {
                 await Finished(ct);
-                return SoloTaskResult.Failed(SoloTaskReasons.PageNotReached, "尘歌壶奖励流程未到达领取与收尾阶段。");
+                return SoloTaskResult.Failed(SoloTaskReasons.PageNotReached, "The Chensong Pot reward process has not yet reached the receiving and finalizing stage.");
             }
             
-            // 寻找阿圆并靠近
+            // Find Madoka and get closer
             await FindAYuan(ct);
-            // 领取奖励
+            // Claim Rewards
             if (fail)
             {
                 await Finished(ct);
-                return SoloTaskResult.Failed(SoloTaskReasons.PageNotReached, "尘歌壶奖励流程未到达领取与收尾阶段。");
+                return SoloTaskResult.Failed(SoloTaskReasons.PageNotReached, "The Chensong Pot reward process has not yet reached the receiving and finalizing stage.");
             }
 
             await _runtime.Delay(500, ct);
             await GetReward(ct);
 
-            // 收尾操作 - 退出到主页面 - 传送到提瓦特大陆
+            // Final operation - exit to the main page - teleport to Teyvat continent
             await Finished(ct);
-            return SoloTaskResult.Unverified("尘歌壶奖励领取流程已结束。");
+            return SoloTaskResult.Unverified("The dust song pot reward collection process has ended.");
         }
         finally
         {
-            // 与原 Start 一致：结束时释放所有按键，避免移动键残留按下
+            // Consistent with the original Start: release all keys at the end to avoid residual presses on the mobile keys
             InputHub.ReleaseAll();
         }
     }
@@ -708,24 +708,24 @@ public class GoToSereniteaPotTask : ISoloTask<SereniteaPotParam, NoData>
     {
         switch (configDay)
         {
-            case "星期一":
+            case "Monday":
                 return DayOfWeek.Monday;
-            case "星期二":
+            case "Tuesday":
                 return DayOfWeek.Tuesday;
-            case "星期三":
+            case "Wednesday":
                 return DayOfWeek.Wednesday;
-            case "星期四":
+            case "Thursday":
                 return DayOfWeek.Thursday;
-            case "星期五":
+            case "Friday":
                 return DayOfWeek.Friday;
-            case "星期六":
+            case "Saturday":
                 return DayOfWeek.Saturday;
-            case "星期日":
+            case "Sunday":
                 return DayOfWeek.Sunday;
-            case "每天重复":
-                return null; // 返回 null 表示每天都重复购买
+            case "Repeat every day":
+                return null; // Return null to indicate repeated purchases every day
             default:
-                return null; // 返回 null 表示配置中的值不是有效的星期几
+                return null; // Returns null to indicate that the value in the configuration is not a valid day of the week
         }
     }
     

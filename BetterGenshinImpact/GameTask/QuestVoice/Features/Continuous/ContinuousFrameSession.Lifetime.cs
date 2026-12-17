@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -9,10 +9,10 @@ using System.Threading.Tasks;
 using BetterGenshinImpact.GameTask.QuestVoice.Core.Continuous;
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Continuous;
 
-/// <summary>ContinuousFrameSession：原神自动配音的业务类型。</summary>
+/// <summary>ContinuousFrameSession: Genshin Impact’s automatic dubbing business type. </summary>
 public sealed partial class ContinuousFrameSession
 {
-    /// <summary>关闭输入后自然排空最新有效候选与播放。</summary>
+    /// <summary>After closing the input, the latest valid candidates will be automatically emptied and played. </summary>
     public Task CompleteAsync(CancellationToken token = default)
     {
         TaskCompletionSource completion;
@@ -26,7 +26,7 @@ public sealed partial class ContinuousFrameSession
         _ = CompleteOwnedAsync(completion);
         return completion.Task.WaitAsync(token);
     }
-    /// <summary>CompleteOwnedAsync：执行ContinuousFrameSession.Lifetime中的对应校验或计算步骤。</summary>
+    /// <summary>CompleteOwnedAsync: Execute the corresponding verification or calculation steps in ContinuousFrameSession.Lifetime. </summary>
     private async Task CompleteOwnedAsync(TaskCompletionSource completion)
     {
         try
@@ -46,7 +46,7 @@ public sealed partial class ContinuousFrameSession
         }
         catch (Exception exception) { completion.TrySetException(exception); }
     }
-    /// <summary>拒绝后续工作、取消未播内容，并等待已拥有的任务排空。</summary>
+    /// <summary>Reject follow-up work, cancel unbroadcast content, and wait for existing tasks to be cleared. </summary>
     public Task StopAsync(CancellationToken token = default)
     {
         TaskCompletionSource completion;
@@ -64,7 +64,7 @@ public sealed partial class ContinuousFrameSession
         _ = StopOwnedAsync(completion, voiceStop);
         return completion.Task.WaitAsync(token);
     }
-    /// <summary>StopOwnedAsync：执行ContinuousFrameSession.Lifetime中的对应校验或计算步骤。</summary>
+    /// <summary>StopOwnedAsync: Execute the corresponding verification or calculation steps in ContinuousFrameSession.Lifetime. </summary>
     private async Task StopOwnedAsync(TaskCompletionSource completion, Task voiceStop)
     {
         try
@@ -85,7 +85,7 @@ public sealed partial class ContinuousFrameSession
         }
         catch (Exception exception) { completion.TrySetException(exception); }
     }
-    /// <summary>异步排空拥有的任务，再释放本轮资源。</summary>
+    /// <summary>Asynchronously empty all tasks and then release resources in this round. </summary>
     public ValueTask DisposeAsync()
     {
         TaskCompletionSource completion;
@@ -97,7 +97,7 @@ public sealed partial class ContinuousFrameSession
         _ = DisposeOwnedAsync(completion);
         return new(completion.Task);
     }
-    /// <summary>DisposeOwnedAsync：执行ContinuousFrameSession.Lifetime中的对应校验或计算步骤。</summary>
+    /// <summary>DisposeOwnedAsync: Execute the corresponding verification or calculation steps in ContinuousFrameSession.Lifetime. </summary>
     private async Task DisposeOwnedAsync(TaskCompletionSource completion)
     {
         Exception? failure = null;

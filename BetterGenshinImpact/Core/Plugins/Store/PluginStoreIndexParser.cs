@@ -11,28 +11,28 @@ using Semver;
 namespace BetterGenshinImpact.Core.Plugins.Store;
 
 /// <summary>
-/// 解析并校验商店索引：不合格的插件、版本、安装包来源丢弃并记日志，不影响其他条目；
-/// 相对地址按索引地址解析为绝对地址；版本按从高到低排列，预发布版本忽略。规则见 Docs/design/plugin-store.md 第 3 节。
+/// Parse and verify the store index: unqualified plug-ins, versions, and installation package sources are discarded and logged, without affecting other entries;
+/// Relative addresses are resolved to absolute addresses according to the index address; versions are arranged from high to low, and pre-release versions are ignored. See Section 3 of Docs/design/plugin-store.md for rules.
 /// </summary>
 internal static class PluginStoreIndexParser
 {
     /// <summary>
-    /// 支持的索引格式版本。
+    /// Supported index format versions.
     /// </summary>
     public const int SchemaVersion = 1;
 
     /// <summary>
-    /// 索引没有写 nuget_source 时使用的 NuGet 服务索引。
+    /// Index NuGet service index used when writing nuget_source.
     /// </summary>
     public const string DefaultNuGetSource = "https://api.nuget.org/v3/index.json";
 
     /// <summary>
-    /// 解析索引。
+    /// Parse index.
     /// </summary>
-    /// <param name="json">索引内容。</param>
-    /// <param name="indexUrl">索引地址，相对地址以它为基准。</param>
-    /// <param name="logger">记录被丢弃的条目，可为空。</param>
-    /// <exception cref="PluginStoreException">不是有效的索引，或格式版本不受支持。</exception>
+    /// <param name="json">Index content. </param>
+    /// <param name="indexUrl">The index address, the relative address is based on it. </param>
+    /// <param name="logger">Record discarded entries, can be empty. </param>
+    /// <exception cref="PluginStoreException"> is not a valid index, or the format version is not supported. </exception>
     public static PluginStoreIndex Parse(string json, Uri indexUrl, ILogger? logger = null)
     {
         logger ??= NullLogger.Instance;
@@ -43,25 +43,25 @@ internal static class PluginStoreIndexParser
         }
         catch (JsonException e)
         {
-            throw new PluginStoreException($"商店索引格式错误：{e.Message}", e);
+            throw new PluginStoreException($"Store index format error: {e.Message}", e);
         }
 
         if (index is null)
         {
-            throw new PluginStoreException("商店索引为空。");
+            throw new PluginStoreException("Store index is empty.");
         }
 
         if (index.SchemaVersion > SchemaVersion)
         {
-            throw new PluginStoreException("此商店源需要更新版本的 BetterGI，请更新后再使用。");
+            throw new PluginStoreException("This store source requires a newer version of BetterGI, please update before using it.");
         }
 
         if (index.SchemaVersion < 1)
         {
-            throw new PluginStoreException("不是有效的插件商店索引：缺少 schema_version。");
+            throw new PluginStoreException("Not a valid plugin store index: schema_version is missing.");
         }
 
-        // 1. 默认 NuGet 源与分类
+        // 1. Default NuGet sources and categories
         index.NugetSource = ResolveUrl(index.NugetSource, indexUrl) ?? DefaultNuGetSource;
         index.Categories = (index.Categories ?? [])
             .Where(c => !string.IsNullOrWhiteSpace(c?.Id) && !string.IsNullOrWhiteSpace(c.Name))
@@ -69,7 +69,7 @@ internal static class PluginStoreIndexParser
             .ToList();
         var categoryIds = index.Categories.Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
 
-        // 2. 插件：标识重复时只取第一个
+        // 2. Plug-in: When the identifier is repeated, only the first one is taken.
         var plugins = new List<StorePlugin>();
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var plugin in index.Plugins ?? [])
@@ -82,12 +82,12 @@ internal static class PluginStoreIndexParser
             var error = NormalizePlugin(plugin, indexUrl, index.NugetSource, categoryIds, logger);
             if (error is null && !ids.Add(plugin.Id))
             {
-                error = "标识与前面的插件重复";
+                error = "The logo is duplicated from the previous plugin";
             }
 
             if (error is not null)
             {
-                logger.LogWarning("商店索引 {Url} 中的插件 {Id} 已忽略：{Error}", indexUrl, plugin.Id, error);
+                logger.LogWarning("Plugin {Id} in store index {Url} Ignored: {Error}", indexUrl, plugin.Id, error);
                 continue;
             }
 
@@ -99,7 +99,7 @@ internal static class PluginStoreIndexParser
     }
 
     /// <summary>
-    /// 把地址解析为绝对的 http、https 地址；为空或不合法时返回 null。
+    /// Parse the address into an absolute http or https address; return null if it is empty or illegal.
     /// </summary>
     internal static string? ResolveUrl(string? value, Uri baseUrl)
     {
@@ -112,20 +112,20 @@ internal static class PluginStoreIndexParser
     }
 
     /// <summary>
-    /// 校验一个插件，原地换成绝对地址、过滤版本。
+    /// Verify a plug-in and replace it with the absolute address and filtered version in place.
     /// </summary>
-    /// <returns>不合格的原因；合格时为 null。</returns>
+    /// <returns> Reason for disqualification; null when qualified. </returns>
     private static string? NormalizePlugin(StorePlugin plugin, Uri indexUrl, string nugetSource,
         HashSet<string> categoryIds, ILogger logger)
     {
         if (!PluginCompatibility.IsValidId(plugin.Id))
         {
-            return "插件标识不合法";
+            return "The plug-in ID is illegal";
         }
 
         if (string.IsNullOrWhiteSpace(plugin.Name))
         {
-            return "缺少名称";
+            return "Missing name";
         }
 
         plugin.Name = plugin.Name.Trim();
@@ -133,7 +133,7 @@ internal static class PluginStoreIndexParser
         plugin.Authors = (plugin.Authors ?? []).Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => a.Trim()).ToList();
         plugin.Categories = (plugin.Categories ?? []).Where(categoryIds.Contains).Distinct(StringComparer.Ordinal).ToList();
 
-        // 主页不按索引地址解析，只接受绝对地址
+        // The homepage is not parsed by index address, only absolute addresses are accepted.
         plugin.Homepage = Uri.TryCreate(plugin.Homepage, UriKind.Absolute, out var homepage)
                           && (homepage.Scheme == Uri.UriSchemeHttps || homepage.Scheme == Uri.UriSchemeHttp)
             ? homepage.AbsoluteUri
@@ -146,7 +146,7 @@ internal static class PluginStoreIndexParser
             .OfType<string>()
             .ToList();
 
-        // 版本：只保留正式版和至少有一个可用来源的版本，按版本从高到低排列
+        // Version: Only official versions and versions with at least one available source are kept, sorted by version from high to low
         var versions = new List<(SemVersion Parsed, StorePluginVersion Version)>();
         foreach (var version in plugin.Versions ?? [])
         {
@@ -157,7 +157,7 @@ internal static class PluginStoreIndexParser
 
             if (!SemVersion.TryParse(version.Version, SemVersionStyles.Strict, out var parsed))
             {
-                logger.LogWarning("插件 {Id} 的版本号 {Version} 无效，已忽略", plugin.Id, version.Version);
+                logger.LogWarning("The version number {Version} of plugin {Id} is invalid and ignored.", plugin.Id, version.Version);
                 continue;
             }
 
@@ -175,7 +175,7 @@ internal static class PluginStoreIndexParser
                 .ToList();
             if (version.Packages.Count == 0)
             {
-                logger.LogWarning("插件 {Id} {Version} 没有可用的安装包来源，已忽略", plugin.Id, version.Version);
+                logger.LogWarning("Plug-in {Id} {Version} No installation package source available, ignored", plugin.Id, version.Version);
                 continue;
             }
 
@@ -184,7 +184,7 @@ internal static class PluginStoreIndexParser
 
         if (versions.Count == 0)
         {
-            return "没有可用的正式版本";
+            return "No official version available";
         }
 
         plugin.Versions = versions
@@ -195,9 +195,9 @@ internal static class PluginStoreIndexParser
     }
 
     /// <summary>
-    /// 校验一个安装包来源，原地换成绝对地址。
+    /// Verify the source of an installation package and replace it with an absolute address.
     /// </summary>
-    /// <returns>是否可用。</returns>
+    /// <returns>is available. </returns>
     private static bool NormalizePackage(StorePackageSource package, Uri indexUrl, string nugetSource)
     {
         if (package.Size <= 0 || (string.IsNullOrWhiteSpace(package.Sha256) && string.IsNullOrWhiteSpace(package.Sha512)))
@@ -205,7 +205,7 @@ internal static class PluginStoreIndexParser
             return false;
         }
 
-        // url 与 nuget 二选一
+        // Choose one between url and nuget
         if ((package.Url is not null) == (package.Nuget is not null))
         {
             return false;

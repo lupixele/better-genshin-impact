@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.ViewModel.Pages;
+using BetterGenshinImpact.ViewModel.Pages;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -15,7 +15,7 @@ using System.Windows.Shapes;
 namespace BetterGenshinImpact.View.Pages;
 
 /// <summary>
-/// KeyBindingsSettingsPage.xaml 的交互逻辑
+/// Interaction logic of KeyBindingsSettingsPage.xaml
 /// </summary>
 public partial class KeyBindingsSettingsPage : UserControl
 {

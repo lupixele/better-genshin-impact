@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -58,12 +58,12 @@ namespace BetterGenshinImpact.GameTask.LogParse
         public string LastSmallTime => SmallMonsterActionItems.MaxBy(item => item?.Time)?.Time ?? null;
 
         public string EliteDetails => string.Join(", ", EliteMonsterActionItems
-            .GroupBy(item => item.Num).OrderBy(item => item.Key) // 按 Num 属性分组
+            .GroupBy(item => item.Num).OrderBy(item => item.Key) // Group by Num property
             .Select(group => $"{group.Key}*{group.Count()}"));
 
         public int EliteStatistics => EliteMonsterActionItems?.Count ?? 0;
 
-        //游戏里的上限计算
+        //Calculation of the upper limit in the game
         public int EliteGameStatistics => EliteMonsterActionItems.Sum(item =>
         {
             if (item?.Num >= 3000)
@@ -83,7 +83,7 @@ namespace BetterGenshinImpact.GameTask.LogParse
         public int SmallMonsterStatistics => SmallMonsterActionItems?.Count ?? 0;
         public int SmallMonsterMora => SmallMonsterActionItems?.Sum(item => item.Num) ?? 0;
         public string SmallMonsterDetails => string.Join(", ", SmallMonsterActionItems
-            .GroupBy(item => item.Num/10).OrderBy(item => item.Key) // 按 Num 属性分组
+            .GroupBy(item => item.Num/10).OrderBy(item => item.Key) // Group by Num property
             .Select(group => $"{group.Key}*{group.Count()}"));
         public int TotalMoraKillingMonstersMora => MonsterActionItems.Sum(item => item.Num);
         public int OtherMora => ActionItems.Except(MonsterActionItems).Sum(item => item.Num);

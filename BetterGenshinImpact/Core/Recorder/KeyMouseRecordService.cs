@@ -13,33 +13,33 @@ using Wpf.Ui.Violeta.Controls;
 
 namespace BetterGenshinImpact.Core.Recorder;
 
-/// <summary>录制页、热键与战斗策略控件共用的录制和保存服务。</summary>
+/// <summary>Recording and saving services shared by recording page, hotkeys and combat strategy controls. </summary>
 public sealed class KeyMouseRecordService
 {
-    /// <summary>游戏运行环境服务；每次开始时读取当前环境。</summary>
+    /// <summary>Game running environment service; reads the current environment every time it starts. </summary>
     private readonly GameRuntimeService _runtimeService;
-    /// <summary>录制错误日志。</summary>
+    /// <summary>Record error log. </summary>
     private readonly ILogger<KeyMouseRecordService> _logger;
-    /// <summary>启动与录制阶段占用标记，阻止不同入口重复启动。</summary>
+    /// <summary>The occupancy mark during startup and recording phases prevents repeated startup of different entries. </summary>
     private int _isRecording;
-    /// <summary>停止过程占用标记，避免多入口重复保存。</summary>
+    /// <summary>Stop process occupation mark to avoid repeated saving of multiple entries. </summary>
     private int _isStopping;
-    /// <summary>本次保存目录。</summary>
+    /// <summary>This save directory. </summary>
     private string? _saveFolder;
-    /// <summary>弱引用发起方，录制期间不延长控件的生命周期。</summary>
+    /// <summary>Weak reference to the initiator, the life cycle of the control will not be extended during recording. </summary>
     private WeakReference<object>? _requester;
 
-    /// <summary>是否正在启动或录制。</summary>
+    /// <summary>Whether it is starting or recording. </summary>
     public bool IsRecording => Volatile.Read(ref _isRecording) != 0;
 
-    /// <summary>创建录制单例服务。</summary>
+    /// <summary>Create a recording singleton service. </summary>
     public KeyMouseRecordService(GameRuntimeService runtimeService, ILogger<KeyMouseRecordService> logger)
     {
         _runtimeService = runtimeService;
         _logger = logger;
     }
 
-    /// <summary>开始录制，保存子目录必须位于录制根目录内；没有截图器时提示并返回 false。</summary>
+    /// <summary>Start recording, the saving subdirectory must be located in the recording root directory; if there is no screenshot maker, it will prompt and return false. </summary>
     public async Task<bool> StartAsync(string? subFolder = null, object? requester = null)
     {
         if (Interlocked.CompareExchange(ref _isRecording, 1, 0) != 0) return false;
@@ -48,14 +48,14 @@ public sealed class KeyMouseRecordService
         {
             if (_runtimeService.Current is not { IsStopping: false } runtime)
             {
-                UIDispatcherHelper.Invoke(() => Toast.Warning("请先在启动页，启动截图器再使用本功能"));
+                UIDispatcherHelper.Invoke(() => Toast.Warning("Please start the screenshot taker on the startup page before using this function."));
                 return false;
             }
             var root = Path.GetFullPath(Global.Absolute(@"User\KeyMouseScript"));
             var folder = Path.GetFullPath(Path.Combine(root, subFolder ?? ""));
             if (!folder.Equals(root, StringComparison.OrdinalIgnoreCase)
                 && !folder.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                throw new ArgumentException("录制保存目录不能超出键鼠脚本目录", nameof(subFolder));
+                throw new ArgumentException("The recording and saving directory cannot exceed the keyboard and mouse script directory.", nameof(subFolder));
             Directory.CreateDirectory(folder);
             _saveFolder = folder;
             _requester = requester == null ? null : new WeakReference<object>(requester);
@@ -65,8 +65,8 @@ public sealed class KeyMouseRecordService
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "启动键鼠录制失败");
-            UIDispatcherHelper.Invoke(() => Toast.Error($"启动录制失败：{ex.Message}"));
+            _logger.LogWarning(ex, "Failed to start keyboard and mouse recording");
+            UIDispatcherHelper.Invoke(() => Toast.Error($"Failed to start recording: {ex.Message}"));
             return false;
         }
         finally
@@ -81,7 +81,7 @@ public sealed class KeyMouseRecordService
         }
     }
 
-    /// <summary>停止录制并保存；未开始或正在倒计时时返回 null。</summary>
+    /// <summary>Stop recording and save; returns null if it has not started or is counting down. </summary>
     public string? Stop()
     {
         if (!IsRecording || GlobalKeyMouseRecord.Instance.Status != KeyMouseRecorderStatus.Recording
@@ -89,7 +89,7 @@ public sealed class KeyMouseRecordService
         try
         {
             var macro = GlobalKeyMouseRecord.Instance.StopRecord();
-            // Genshin Copilot Macro：沿用录制文件命名规则与 UTF-8 无 BOM 编码。
+            // Genshin Copilot Macro: Follow the recording file naming rules and UTF-8 BOM-free encoding.
             var path = Path.Combine(_saveFolder!, $"BetterGI_GCM_{DateTime.Now:yyyyMMddHHmmssffff}.json");
             File.WriteAllText(path, macro, new UTF8Encoding(false));
             object? requester = null;
@@ -99,8 +99,8 @@ public sealed class KeyMouseRecordService
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "停止录制或保存文件失败");
-            UIDispatcherHelper.Invoke(() => Toast.Error($"保存录制失败：{ex.Message}"));
+            _logger.LogWarning(ex, "Stop recording or fail to save file");
+            UIDispatcherHelper.Invoke(() => Toast.Error($"Failed to save recording: {ex.Message}"));
             return null;
         }
         finally
@@ -113,7 +113,7 @@ public sealed class KeyMouseRecordService
         }
     }
 
-    /// <summary>把热键线程上的状态通知切回 UI 线程。</summary>
+    /// <summary>Switch the status notification on the hotkey thread back to the UI thread. </summary>
     private void BroadcastState()
         => UIDispatcherHelper.Invoke(() => WeakReferenceMessenger.Default.Send(new KeyMouseRecordStateChangedMessage(IsRecording)));
 }

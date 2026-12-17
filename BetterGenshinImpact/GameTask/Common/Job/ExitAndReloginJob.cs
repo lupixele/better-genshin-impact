@@ -14,24 +14,24 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.Common.Job;
 
 /// <summary>
-/// 退出至登录页面并重新登录
+/// Log out to the login page and log in again
 /// </summary>
 public class ExitAndReloginJob
 {
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 第三方渠道（B 服）登录辅助
+    /// Third-party channel (server B) login assistance
     /// </summary>
     private readonly Login3rdParty _login3rdParty;
 
     /// <summary>
-    /// 创建退出重登任务
+    /// Create an exit and re-login task
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
     public ExitAndReloginJob(GameRuntime runtime)
     {
         _runtime = runtime;
@@ -45,10 +45,10 @@ public class ExitAndReloginJob
 
     public async Task Start(CancellationToken ct)
     {
-        Logger.LogInformation("退出至登录页面");
+        Logger.LogInformation("Exit to login page");
         SystemControl.FocusWindow(_runtime.Window.Handle);
 
-        // 等待菜单界面出现
+        // Wait for the menu interface to appear
         await NewRetry.WaitForElementAppear(
             _runtime,
             GetAutoWoodRecognitionObject("MenuBag"),
@@ -58,7 +58,7 @@ public class ExitAndReloginJob
             1200
         );
 
-        // 点击退出按钮并等待确认弹窗出现
+        // Click the Exit button and wait for the confirmation pop-up to appear
         await NewRetry.WaitForElementAppear(
             _runtime,
             GetAutoWoodRecognitionObject("Confirm"),
@@ -68,13 +68,13 @@ public class ExitAndReloginJob
             800
         );
 
-        // 点击确认退出并等待确认弹窗消失
+        // Click Confirm to exit and wait for the confirmation pop-up window to disappear.
         await NewRetry.WaitForElementDisappear(
             _runtime,
             GetAutoWoodRecognitionObject("Confirm"),
             screen =>
             {
-                // 接收当前截图作为参数
+                // Receives the current screenshot as parameter
                 screen.Find(RecognitionAssets.Get("AutoWood", "Confirm", screen), ra =>
                 {
                     ra.Click();
@@ -87,18 +87,18 @@ public class ExitAndReloginJob
         );
         await _runtime.Delay(1000, ct);
 
-        //============== 重新登录流程 ==============
-        Logger.LogInformation("点击登录");
+        //============== Re-login process ==============
+        Logger.LogInformation("Click to log in");
         _login3rdParty.RefreshAvailabled();
         if (_login3rdParty is { Type: Login3rdParty.The3rdPartyType.Bilibili, IsAvailabled: true })
         {
             // await Delay(1, ct);
             Thread.Sleep(100);
             _login3rdParty.Login(ct);
-            Logger.LogInformation("退出重登启用 B 服模式");
+            Logger.LogInformation("Exit and log in again to enable B server mode");
         }
 
-        // 等待进入游戏按钮出现并点击
+        // Wait for the Enter Game button to appear and click it
         var enterGameAppear = await NewRetry.WaitForElementAppear(
             _runtime,
             GetAutoWoodRecognitionObject("EnterGame"),
@@ -109,10 +109,10 @@ public class ExitAndReloginJob
         );
         if (!enterGameAppear)
         {
-            throw new RetryException("未检测进入游戏界面");
+            throw new RetryException("Undetected and entering the game interface");
         }
 
-        // 点击进入游戏按钮直到它消失
+        // Click the Enter Game button until it disappears
         var waitForEnterGameRoDisappear = await NewRetry.WaitForElementDisappear(
             _runtime,
             GetAutoWoodRecognitionObject("EnterGame"),
@@ -123,11 +123,11 @@ public class ExitAndReloginJob
         );
         if (!waitForEnterGameRoDisappear)
         {
-            throw new RetryException("未检测到进入游戏按钮消失, 可能未点击成功");
+            throw new RetryException("It is not detected that the enter game button disappears, it may not be clicked successfully.");
         }
 
 
-        // 等待主界面出现
+        // Wait for the main interface to appear
         var mainUiFound = await NewRetry.WaitForElementAppear(
             _runtime,
             ElementRecognition.Get("PaimonMenu", _runtime.SystemInfo),
@@ -139,11 +139,11 @@ public class ExitAndReloginJob
 
         if (mainUiFound)
         {
-            Logger.LogInformation("退出重新登录结束！");
+            Logger.LogInformation("Log out and log in again to finish!");
         }
         else
         {
-            Logger.LogWarning("未检测到主界面，登录可能未完成");
+            Logger.LogWarning("Main interface not detected, login may not be completed");
         }
 
         await _runtime.Delay(500, ct);

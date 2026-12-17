@@ -12,10 +12,10 @@ namespace BetterGenshinImpact.GameTask.AutoStygianOnslaught;
 
 public class AutoStygianOnslaughtParam:BaseTaskParam
 {
-    /// <summary>参数独立持有的树脂设置，默认值来自任务能力。</summary>
+    /// <summary>Parameters hold independently of resin settings, with default values ​​derived from mission capabilities. </summary>
     private ResinUsage _resinUsage = ResinCapabilities.StygianOnslaught.Defaults;
 
-    /// <summary>统一树脂设置；JSON null 回退为任务默认值，整体替换会清除待归一化的旧字段。</summary>
+    /// <summary>Unify resin settings; JSON null will fall back to the task default value, and the overall replacement will clear the old fields to be normalized. </summary>
     [AllowNull]
     public ResinUsage ResinUsage
     {
@@ -28,27 +28,27 @@ public class AutoStygianOnslaughtParam:BaseTaskParam
 
 
     /// <summary>
-    /// 配置根。参数类由脚本和界面直接 new，没有创建方可以传入配置，暂时读配置根（见 task-context-removal.md 第 5 节）
+    /// Configure root. Parameter classes are directly new by scripts and interfaces. No creator can pass in the configuration and temporarily read the configuration root (see section 5 of task-context-removal.md)
     /// </summary>
     private static AllConfig Config => ConfigService.Config!;
    
     public int BossNum { get; set; }
 
     /// <summary>
-    /// 危战勋望目标：每次领奖前读到勋望达到该值时停止，结束原因为达到目标；0 表示不限制。
-    /// 体力计划在紊乱爆发期优先时传入 <see cref="StygianDirePrestigeReader.CommendationPrestige"/>。
-    /// 勋望识别尚未实现（<see cref="StygianDirePrestigeReader.ReadAsync"/> 返回未识别），目前不会因此提前停止。
+    /// Dangerous war honor target: Stop when the honor reaches this value before receiving the award. The end reason is reaching the goal; 0 means no limit.
+    /// The physical strength plan is passed in <see cref="StygianDirePrestigeReader.CommendationPrestige"/> during the disorder outbreak period.
+    /// Xunwang recognition has not yet been implemented (<see cref="StygianDirePrestigeReader.ReadAsync"/> returns unrecognized), and it will not be stopped early due to this.
     /// </summary>
     public int DirePrestigeTarget { get; set; }
 
-    // 结束后是否自动分解圣遗物
+    // Whether the holy relics will be automatically decomposed after the end
     public bool AutoArtifactSalvage { get; set; }
 
-    /// <summary>Pulonia 快照中的分解最大星级；原调用为空时沿用旧全局设置。</summary>
+    /// <summary>Pulonia Maximum star rating for decomposition in snapshots; inherits the old global setting when the original call is empty. </summary>
     public string? MaxArtifactStar { get; set; }
     
-    // 指定树脂的使用次数
-    /// <summary>JS 兼容开关，直接在分别指定和耗尽方式之间切换，不清除隐藏字段。</summary>
+    // Specify the number of times the resin is used
+    /// <summary>JS compatible switch, directly switches between separately specified and exhausted modes, without clearing hidden fields. </summary>
     [JsonIgnore]
     public bool SpecifyResinUse
     {
@@ -56,12 +56,12 @@ public class AutoStygianOnslaughtParam:BaseTaskParam
         set => ResinUsage.Mode = value ? ResinUsageMode.PerType : ResinUsageMode.Exhaust;
     }
     
-    // 自定义使用树脂优先级
-    /// <summary>JS 兼容列表，保留读写但不影响固定使用顺序，且不与全局配置共享。</summary>
+    // Customize usage resin priority
+    /// <summary>JS compatibility list, retains reading and writing but does not affect the fixed usage order, and is not shared with the global configuration. </summary>
     [JsonIgnore]
-    public List<string> ResinPriorityList{ get; set; }=["浓缩树脂","原粹树脂"];
-    // 使用原粹树脂刷取副本次数
-    /// <summary>JS 兼容的原粹次数，直接读写统一设置中该类的领奖次数。</summary>
+    public List<string> ResinPriorityList{ get; set; }=["Concentrated resin","Original resin"];
+    // Use original resin to brush the number of copies
+    /// <summary>JS-compatible original times, directly read and write the number of times of receiving awards in the unified settings. </summary>
     [JsonIgnore]
     public int OriginalResinUseCount
     {
@@ -69,8 +69,8 @@ public class AutoStygianOnslaughtParam:BaseTaskParam
         set => ResinUsage.Counts.Original = value;
     }
     
-    //使用浓缩树脂刷取副本次数
-    /// <summary>JS 兼容的浓缩次数，直接读写统一设置中该类的领奖次数。</summary>
+    //Use concentrated resin to brush the number of copies
+    /// <summary>JS compatible condensed times, directly read and write the number of prizes received in this category in the unified settings. </summary>
     [JsonIgnore]
     public int CondensedResinUseCount
     {
@@ -78,8 +78,8 @@ public class AutoStygianOnslaughtParam:BaseTaskParam
         set => ResinUsage.Counts.Condensed = value;
     }
 
-    // 使用须臾树脂刷取副本次数
-    /// <summary>JS 兼容的须臾次数，直接读写统一设置中该类的领奖次数。</summary>
+    // Number of copies obtained using Moment Resin
+    /// <summary>JS-compatible number of moments, directly read and write the number of prizes received in this category in the unified settings. </summary>
     [JsonIgnore]
     public int TransientResinUseCount
     {
@@ -87,22 +87,22 @@ public class AutoStygianOnslaughtParam:BaseTaskParam
         set => ResinUsage.Counts.Transient = value;
     }
     
-    // 使用脆弱树脂刷取副本次数
-    /// <summary>JS 兼容的脆弱次数，直接读写统一设置中该类的领奖次数。</summary>
+    // Number of copies obtained using Fragile Resin
+    /// <summary>JS-compatible vulnerable times, directly read and write the number of times of receiving awards in the unified settings. </summary>
     [JsonIgnore]
     public int FragileResinUseCount
     {
         get => ResinUsage.Counts.Fragile;
         set => ResinUsage.Counts.Fragile = value;
     }
-    // 指定战斗队伍
+    // Combat Party
     public string FightTeamName { get; set; }
-    // 战斗脚本包路径
+    // Combat script package path
     public string CombatScriptBagPath { get; set; }
 
     /// <summary>
-    /// 战斗策略名称（可为策略名、路径或“根据队伍自动选择”）。
-    /// 仅当 <see cref="CombatScriptBagPath"/> 为空时，任务才按此名称解析策略路径；任务计划保存名称便于跨机器使用。
+    /// Combat strategy name (can be strategy name, path, or "automatically selected based on team").
+    /// Only when <see cref="CombatScriptBagPath"/> is empty, the task will resolve the policy path according to this name; the task plan saves the name for cross-machine use.
     /// </summary>
     public string? StrategyName { get; set; }
 
@@ -117,7 +117,7 @@ public class AutoStygianOnslaughtParam:BaseTaskParam
         AutoArtifactSalvage = config.AutoArtifactSalvage;
         ResinUsage = config.EnsureResinUsage().Clone();
         FightTeamName = config.FightTeamName;
-        // 同时记录策略名，路径被清空时任务可按名称重新解析
+        // At the same time, the policy name is recorded. When the path is cleared, the task can be re-parsed by name.
         StrategyName = config.StrategyName;
         SetCombatStrategyPath(config.StrategyName);
     }
@@ -126,7 +126,7 @@ public class AutoStygianOnslaughtParam:BaseTaskParam
         SetDefault();
     }
 
-    /// <summary>使用本次计划的独立配置创建参数，不加载全局业务默认值。</summary>
+    /// <summary>Use the independent configuration of this plan to create parameters, and do not load the global business default values. </summary>
     internal AutoStygianOnslaughtParam(AutoStygianOnslaughtConfig config) : base(null)
     {
         SetAutoStygianOnslaughtConfig(config);
@@ -136,19 +136,19 @@ public class AutoStygianOnslaughtParam:BaseTaskParam
         SetDefault();
         CombatScriptBagPath=combatScriptBagPath;
     }
-    /// <summary>JS 兼容入口；树脂使用顺序固定，传入的优先级不再生效。</summary>
-    /// <param name="priorities">旧脚本传入的优先级。</param>
-    [Obsolete("树脂使用顺序固定，此方法不再生效")]
+    /// <summary>JS compatible entrance; the order of resin usage is fixed, and the incoming priority will no longer take effect. </summary>
+    /// <param name="priorities">The priority passed in by the old script. </param>
+    [Obsolete("The order of resin usage is fixed, this method no longer takes effect")]
     public void SetResinPriorityList(params string[] priorities)
     {
-        // 保留旧方法供社区脚本调用。
+        // Keep old methods for community script calls.
     }
     
     
     /// <summary>  
-    /// 设置战斗策略路径
+    /// Set combat strategy path
     /// </summary>  
-    /// <param name="strategyName">策略名称</param>  
+    /// <param name="strategyName">Policy Name</param>  
     public void SetCombatStrategyPath(string? strategyName = null)
     {
         if (string.IsNullOrEmpty(strategyName))

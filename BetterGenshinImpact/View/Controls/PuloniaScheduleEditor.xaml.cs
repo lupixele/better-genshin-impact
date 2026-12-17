@@ -2,9 +2,9 @@ using System.Windows.Controls;
 
 namespace BetterGenshinImpact.View.Controls;
 
-/// <summary>定时触发的执行时间编辑控件：简单设置为主，可切换为 Cron 表达式。</summary>
+/// <summary>Timing-triggered execution time editing control: simple setting is the main option, and can be switched to Cron expression. </summary>
 public partial class PuloniaScheduleEditor : UserControl
 {
-    /// <summary>初始化执行时间编辑控件。</summary>
+    /// <summary>Initialize the execution time editing control. </summary>
     public PuloniaScheduleEditor() => InitializeComponent();
 }

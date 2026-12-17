@@ -12,8 +12,8 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.GameTask.Model.Area;
 
 /// <summary>
-/// 区域基类
-/// 用于描述一个区域，可以是一个矩形，也可以是一个点
+/// Area base class
+/// Used to describe an area, which can be a rectangle or a point
 /// </summary>
 public class Region : IDisposable
 {
@@ -48,12 +48,12 @@ public class Region : IDisposable
     public int Right => X + Width;
 
     /// <summary>
-    /// 存放OCR识别的结果文本
+    /// Store the result text of OCR recognition
     /// </summary>
     public string Text { get; set; } = string.Empty;
 
     /// <summary>
-    /// 模板匹配得分，值越大表示匹配程度越高；非模板匹配结果为 null。
+    /// Template matching score, the larger the value, the higher the degree of matching; the non-template matching result is null.
     /// </summary>
     public double? MatchScore { get; set; }
 
@@ -79,53 +79,53 @@ public class Region : IDisposable
     public Region? Prev { get; }
 
     /// <summary>
-    /// 本区域节点向上一个区域节点坐标的转换器
+    /// Converter for the coordinates of nodes in this area to the previous area
     /// </summary>
     public INodeConverter? PrevConverter { get; }
 
     /// <summary>
-    /// 遮罩窗口绘制入口。根区域创建时传入，子区域自动继承；不在截图区域树下的 Region 为空实现
+    /// Mask window drawing entrance. Passed in when the root region is created, the sub-regions will be automatically inherited; Regions that are not under the screenshot area tree will be empty.
     /// </summary>
     public IMaskWindowDrawingBoard DrawingBoard { get; } = NullMaskWindowDrawingBoard.Instance;
 
     // public List<Region>? NextChildren { get; protected set; }
 
     /// <summary>
-    /// 后台点击【自己】的中心
+    /// Click the center of [yourself] in the background
     /// </summary>
     public void BackgroundClick()
     {
         User32.GetCursorPos(out var p);
-        this.Move();  // 必须移动实际鼠标（前台通道）
-        InputHub.Background.Mouse.LeftButtonClick(); // 后台通道点击
+        this.Move();  // The actual mouse must be moved (front channel)
+        InputHub.Background.Mouse.LeftButtonClick(); // Backchannel click
         Thread.Sleep(10);
-        DesktopRegion.DesktopRegionMove(p.X, p.Y); // 鼠标移动回原来位置
+        DesktopRegion.DesktopRegionMove(p.X, p.Y); // Move the mouse back to its original position
     }
 
     /// <summary>
-    /// 点击【自己】的中心
-    /// region.Derive(x,y).Click() 等效于 region.ClickTo(x,y)
+    /// Click the center of [yourself]
+    /// region.Derive(x,y).Click() is equivalent to region.ClickTo(x,y)
     /// </summary>
     public Region Click()
     {
-        // 相对自己是 0, 0 坐标
+        // Relative to itself is 0, 0 coordinates
         ClickTo(0, 0, Width, Height);
         return this;
     }
     
     public Region DoubleClick()
     {
-        // 相对自己是 0, 0 坐标
+        // Relative to itself is 0, 0 coordinates
         ClickTo(0, 0, Width, Height);
-        // Region 不持有运行环境，两次点击之间只做固定间隔
+        // Region does not hold the running environment and only has a fixed interval between two clicks.
         Thread.Sleep(60);
         ClickTo(0, 0, Width, Height);
         return this;
     }
 
     /// <summary>
-    /// 点击区域内【指定位置】
-    /// region.Derive(x,y).Click() 等效于 region.ClickTo(x,y)
+    /// Click [specify location] in the area
+    /// region.Derive(x,y).Click() is equivalent to region.ClickTo(x,y)
     /// </summary>
     /// <param name="x"></param>
     /// <param name="y"></param>
@@ -142,7 +142,7 @@ public class Region : IDisposable
     }
 
     /// <summary>
-    /// 点击区域内【指定矩形区域】的中心
+    /// Click the center of the [specified rectangular area] within the area
     /// </summary>
     /// <param name="x"></param>
     /// <param name="y"></param>
@@ -156,18 +156,18 @@ public class Region : IDisposable
     }
 
     /// <summary>
-    /// 移动到【自己】的中心
-    /// region.Derive(x,y).Move() 等效于 region.MoveTo(x,y)
+    /// Move to the center of [own]
+    /// region.Derive(x,y).Move() is equivalent to region.MoveTo(x,y)
     /// </summary>
     public void Move()
     {
-        // 相对自己是 0, 0 坐标
+        // Relative to itself is 0, 0 coordinates
         MoveTo(0, 0, Width, Height);
     }
 
     /// <summary>
-    /// 移动到区域内【指定位置】
-    /// region.Derive(x,y).Move() 等效于 region.MoveTo(x,y)
+    /// Move to the area [specified location]
+    /// region.Derive(x,y).Move() is equivalent to region.MoveTo(x,y)
     /// </summary>
     /// <param name="x"></param>
     /// <param name="y"></param>
@@ -177,7 +177,7 @@ public class Region : IDisposable
     }
 
     /// <summary>
-    /// 移动到区域内【指定矩形区域】的中心
+    /// Move to the center of the [specified rectangular area] within the area
     /// </summary>
     /// <param name="x"></param>
     /// <param name="y"></param>
@@ -191,18 +191,18 @@ public class Region : IDisposable
     }
 
     /// <summary>
-    /// 直接在遮罩窗口绘制【自己】
+    /// Draw [yourself] directly in the mask window
     /// </summary>
-    /// <param name="name">绘制分组名</param>
-    /// <param name="pen">线条样式，为空时使用默认样式</param>
+    /// <param name="name">Draw group name</param>
+    /// <param name="pen">Line style, if empty, use the default style </param>
     public void DrawSelf(string name, Pen? pen = null)
     {
-        // 相对自己是 0, 0 坐标
+        // Relative to itself is 0, 0 coordinates
         DrawRect(0, 0, Width, Height, name, pen);
     }
 
     /// <summary>
-    /// 直接在遮罩窗口绘制当前区域下的【指定区域】
+    /// Draw the [specified area] under the current area directly in the mask window
     /// </summary>
     public void DrawRect(int x, int y, int w, int h, string name, Pen? pen = null)
     {
@@ -215,16 +215,16 @@ public class Region : IDisposable
     }
 
     /// <summary>
-    /// 转换【自己】到遮罩窗口绘制矩形
+    /// Convert [self] to the mask window to draw a rectangle
     /// </summary>
     public MaskWindowDrawingRect SelfToMaskWindowDrawingRect(Pen? pen = null)
     {
-        // 相对自己是 0, 0 坐标
+        // Relative to itself is 0, 0 coordinates
         return ToMaskWindowDrawingRect(0, 0, Width, Height, pen);
     }
 
     /// <summary>
-    /// 转换【指定区域】到遮罩窗口绘制矩形
+    /// Convert [specified area] to the mask window to draw a rectangle
     /// </summary>
     public MaskWindowDrawingRect ToMaskWindowDrawingRect(Rect rect, Pen? pen = null)
     {
@@ -232,9 +232,9 @@ public class Region : IDisposable
     }
 
     /// <summary>
-    /// 转换【指定区域】到遮罩窗口绘制矩形，坐标为游戏捕获区域的物理像素
+    /// Convert [specified area] to the mask window to draw a rectangle, the coordinates are the physical pixels of the game capture area
     /// </summary>
-    /// <exception cref="Exception">当前区域不在游戏捕获区域树下</exception>
+    /// <exception cref="Exception">The current area is not under the game capture area tree</exception>
     public MaskWindowDrawingRect ToMaskWindowDrawingRect(int x, int y, int w, int h, Pen? pen = null)
     {
         var res = ConvertRes<GameCaptureRegion>.ConvertPositionToTargetRegion(x, y, w, h, this);
@@ -244,7 +244,7 @@ public class Region : IDisposable
     }
 
     /// <summary>
-    /// 转换【指定直线】到遮罩窗口绘制直线，坐标为游戏捕获区域的物理像素
+    /// Convert [specified straight line] to draw a straight line in the mask window, the coordinates are the physical pixels of the game capture area
     /// </summary>
     public MaskWindowDrawingLine ToMaskWindowDrawingLine(int x1, int y1, int x2, int y2, Pen? pen = null)
     {
@@ -290,8 +290,8 @@ public class Region : IDisposable
     }
 
     /// <summary>
-    /// 所在截图帧（游戏捕获区域）到 1080P 的缩放比例，可能大于 1。
-    /// 由区域树推导，与绑定时的 ISystemInfo.ScaleTo1080PRatio 一致；不在截图区域树下时按树根的尺寸计算
+    /// The scaling ratio of the screenshot frame (game capture area) to 1080P, which may be greater than 1.
+    /// Deduced from the area tree, consistent with ISystemInfo.ScaleTo1080PRatio when binding; calculated according to the size of the tree root when not under the screenshot area tree
     /// </summary>
     public double GetScaleTo1080PRatio()
     {
@@ -300,7 +300,7 @@ public class Region : IDisposable
     }
 
     /// <summary>
-    /// 所在截图帧以 1080P 为标准的素材缩放比例，不会大于 1。与绑定时的 ISystemInfo.AssetScale 一致
+    /// The screenshot frame uses 1080P as the standard material scaling ratio, which will not be greater than 1. Consistent with ISystemInfo.AssetScale when binding
     /// </summary>
     public double GetAssetScale()
     {
@@ -308,8 +308,8 @@ public class Region : IDisposable
     }
 
     /// <summary>
-    /// 所在截图帧归一到 1080P 后的尺寸（大于 1080P 时等比缩小），即任务实际处理的整帧大小。
-    /// 与绑定时 ISystemInfo.ScaleMax1080PCaptureRect 的宽高一致
+    /// The size of the screenshot frame after normalization to 1080P (scaled down when larger than 1080P), that is, the size of the entire frame actually processed by the task.
+    /// Consistent with the width and height of ISystemInfo.ScaleMax1080PCaptureRect when binding
     /// </summary>
     public OpenCvSharp.Size GetScaleMax1080PFrameSize()
     {
@@ -324,7 +324,7 @@ public class Region : IDisposable
     }
 
     /// <summary>
-    /// 沿区域树向上找到游戏捕获区域（原始截图帧）；找不到时返回树根
+    /// Find the game capture area (original screenshot frame) up the area tree; return to the root of the tree if not found
     /// </summary>
     private Region GetCaptureFrame()
     {
@@ -338,15 +338,15 @@ public class Region : IDisposable
     }
 
     /// <summary>
-    /// 生成一个新的区域
-    /// 请使用 using var newRegion
+    /// Create a new region
+    /// Please use using var newRegion
     /// </summary>
     /// <returns></returns>
     public ImageRegion ToImageRegion()
     {
         if (this is ImageRegion imageRegion)
         {
-            Debug.WriteLine("ToImageRegion 但已经是 ImageRegion");
+            Debug.WriteLine("ToImageRegion but already an ImageRegion");
             return imageRegion;
         }
 
@@ -361,7 +361,7 @@ public class Region : IDisposable
     }
 
     /// <summary>
-    /// 语义化包装
+    /// Semantic packaging
     /// </summary>
     /// <returns></returns>
     public bool IsExist()
@@ -371,12 +371,12 @@ public class Region : IDisposable
 
     public virtual void Dispose()
     {
-        // 子节点全部释放
+        // Release all child nodes
         // NextChildren?.ForEach(x => x.Dispose());
     }
 
     /// <summary>
-    /// 派生一个点类型的区域
+    /// Derive a region of point type
     /// </summary>
     /// <param name="x"></param>
     /// <param name="y"></param>
@@ -387,7 +387,7 @@ public class Region : IDisposable
     }
 
     /// <summary>
-    /// 派生一个矩形类型的区域
+    /// Derive an area of ​​type rectangle
     /// </summary>
     /// <param name="x"></param>
     /// <param name="y"></param>

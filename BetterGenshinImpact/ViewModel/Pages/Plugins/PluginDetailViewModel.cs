@@ -20,69 +20,69 @@ using static BetterGenshinImpact.ViewModel.Pages.Plugins.PluginText;
 namespace BetterGenshinImpact.ViewModel.Pages.Plugins;
 
 /// <summary>
-/// 插件详情页，商店和已安装共用：合并商店条目与已安装条目的信息。
-/// 由 BetterGI 提供的“功能”（该插件相关的可插拔能力选择）与插件自己提供的“插件设置”分开显示，插件设置仍在弹窗中打开。
-/// 见 Docs/design/plugin-store.md 第 2.3 节。
+/// Plug-in details page, shared between store and installed: merge the information of store entries and installed entries.
+/// The "Features" provided by BetterGI (the pluggable capability selection associated with the plug-in) are displayed separately from the "Plug-in Settings" provided by the plug-in itself, which are still opened in the pop-up window.
+/// See Docs/design/plugin-store.md section 2.3.
 /// </summary>
 public sealed partial class PluginDetailViewModel : ObservableObject
 {
     /// <summary>
-    /// 截图数量上限。
+    /// Maximum number of screenshots.
     /// </summary>
     private const int MaxScreenshots = 8;
 
     /// <summary>
-    /// 插件商店，读取说明文档。
+    /// Plug-in store, read the documentation.
     /// </summary>
     private readonly PluginStoreService _store;
 
     /// <summary>
-    /// 远程图片服务，加载截图。
+    /// Remote picture service, loading screenshots.
     /// </summary>
     private readonly IRemoteImageService _images;
 
     /// <summary>
-    /// 按可插拔能力标识取功能选择控件（与插件页共用同一个实例）。
+    /// Get the function selection control according to the pluggable capability identifier (share the same instance with the plug-in page).
     /// </summary>
     private readonly Func<string, PluggableItemViewModel?> _getPluggable;
 
     /// <summary>
-    /// 详情关闭时取消加载。
+    /// Cancel loading when details are closed.
     /// </summary>
     private readonly CancellationTokenSource _cts = new();
 
     /// <summary>
-    /// 已安装的插件，没有安装时为 null。卸载后变为 null。
+    /// Installed plug-in, or null if not installed. Becomes null after uninstalling.
     /// </summary>
     [ObservableProperty]
     private InstalledPluginItemViewModel? _installed;
 
     /// <summary>
-    /// 当前商店源中的插件，不在当前源中时为 null。
+    /// The plugin in the current store feed, or null if not in the current feed.
     /// </summary>
     [ObservableProperty]
     private StorePluginItemViewModel? _storeItem;
 
     /// <summary>
-    /// 说明文档（Markdown），没有或尚未加载时为 null。
+    /// Description document (Markdown), null if it does not exist or has not yet been loaded.
     /// </summary>
     [ObservableProperty]
     private string? _readme;
 
     /// <summary>
-    /// 是否正在加载说明文档。
+    /// Whether the documentation is loading.
     /// </summary>
     [ObservableProperty]
     private bool _isReadmeLoading;
 
     /// <summary>
-    /// 创建详情页。
+    /// Create a details page.
     /// </summary>
-    /// <param name="installed">已安装的插件，可为 null。</param>
-    /// <param name="storeItem">当前商店源中的插件，可为 null。两者至少有一个。</param>
-    /// <param name="store">插件商店。</param>
-    /// <param name="images">远程图片服务。</param>
-    /// <param name="getPluggable">按可插拔能力标识取功能选择控件。</param>
+    /// <param name="installed">Installed plugin, can be null. </param>
+    /// <param name="storeItem">The plugin in the current store feed, can be null. At least one of both. </param>
+    /// <param name="store">Plug-in store. </param>
+    /// <param name="images">Remote picture service. </param>
+    /// <param name="getPluggable">Press the pluggable capability icon to get the function selection control. </param>
     internal PluginDetailViewModel(InstalledPluginItemViewModel? installed, StorePluginItemViewModel? storeItem,
         PluginStoreService store, IRemoteImageService images, Func<string, PluggableItemViewModel?> getPluggable)
     {
@@ -101,22 +101,22 @@ public sealed partial class PluginDetailViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 插件标识。
+    /// Plugin ID.
     /// </summary>
     public string Id { get; }
 
     /// <summary>
-    /// 封面与图标：已安装时使用本地图片优先的那一份。
+    /// Cover and icon: When installed, the local image will be used first.
     /// </summary>
     public PluginArtwork Artwork => Installed?.Artwork ?? StoreItem!.Artwork;
 
     /// <summary>
-    /// 名称。
+    /// name.
     /// </summary>
     public string Name => StoreItem?.Name ?? Installed?.Name ?? Id;
 
     /// <summary>
-    /// 名称下方的一行：作者 · 官方或第三方 · 分类。
+    /// A line below the name: Author · Official or Third Party · Category.
     /// </summary>
     public string MetaText
     {
@@ -143,7 +143,7 @@ public sealed partial class PluginDetailViewModel : ObservableObject
             }
             else
             {
-                parts.Add(T("不在当前商店源中"));
+                parts.Add(T("Not in current store feed"));
             }
 
             return string.Join(" · ", parts);
@@ -151,12 +151,12 @@ public sealed partial class PluginDetailViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 右上角的安装状态，如“已安装 1.0.0”“未安装”。
+    /// The installation status in the upper right corner, such as "Installed 1.0.0" or "Not Installed".
     /// </summary>
-    public string InstalledText => Installed is { } installed ? F("已安装 {0}", installed.Entry.Manifest.Version) : T("未安装");
+    public string InstalledText => Installed is { } installed ? F("Installed {0}", installed.Entry.Manifest.Version) : T("Not installed");
 
     /// <summary>
-    /// 说明：没有说明文档时显示的一段文字。
+    /// Description: A text displayed when there is no description document.
     /// </summary>
     public string Summary
     {
@@ -168,22 +168,22 @@ public sealed partial class PluginDetailViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 是否有说明文档。
+    /// Is there any documentation?
     /// </summary>
     public bool HasReadme => !string.IsNullOrWhiteSpace(Readme);
 
     /// <summary>
-    /// 截图。
+    /// screenshot.
     /// </summary>
     public ObservableCollection<ImageSource> Screenshots { get; } = [];
 
     /// <summary>
-    /// 是否有截图。
+    /// Are there any screenshots?
     /// </summary>
     public bool HasScreenshots => Screenshots.Count > 0;
 
     /// <summary>
-    /// 更新日志，按版本从高到低。
+    /// Change log, sorted by version from highest to lowest.
     /// </summary>
     public IReadOnlyList<PluginChangelogEntry> Changelogs => StoreItem?.Plugin.Versions
         .Where(v => !string.IsNullOrWhiteSpace(v.Changelog))
@@ -191,87 +191,87 @@ public sealed partial class PluginDetailViewModel : ObservableObject
         .ToList() ?? [];
 
     /// <summary>
-    /// 是否有更新日志。
+    /// Is there a change log?
     /// </summary>
     public bool HasChangelogs => Changelogs.Count > 0;
 
     /// <summary>
-    /// 信息栏：标识、版本、大小、兼容、提供的功能、来源。
+    /// Information bar: logo, version, size, compatibility, provided functions, source.
     /// </summary>
     public IReadOnlyList<PluginDetailInfo> InfoRows
     {
         get
         {
-            var rows = new List<PluginDetailInfo> { new(T("标识"), Id) };
+            var rows = new List<PluginDetailInfo> { new(T("logo"), Id) };
             if (StoreItem is { } item)
             {
                 var latest = item.InstallableVersion ?? item.Plugin.Versions.FirstOrDefault();
                 if (latest is not null)
                 {
-                    rows.Add(new(T("最新版本"), string.IsNullOrWhiteSpace(latest.ReleasedAt)
+                    rows.Add(new(T("latest version"), string.IsNullOrWhiteSpace(latest.ReleasedAt)
                         ? latest.Version
                         : F("{0}（{1}）", latest.Version, latest.ReleasedAt)));
                     if (latest.Packages.FirstOrDefault() is { Size: > 0 } package)
                     {
-                        rows.Add(new(T("大小"), F("{0:F1} MB", package.Size / 1024d / 1024d)));
+                        rows.Add(new(T("Size"), F("{0:F1} MB", package.Size / 1024d / 1024d)));
                     }
 
-                    rows.Add(new(T("兼容"), item.IncompatibleReason ?? (string.IsNullOrEmpty(latest.MaxHostVersion)
-                        ? F("BetterGI {0} 及以上", latest.SdkVersion)
+                    rows.Add(new(T("compatible"), item.IncompatibleReason ?? (string.IsNullOrEmpty(latest.MaxHostVersion)
+                        ? F("BetterGI {0} and above", latest.SdkVersion)
                         : F("BetterGI {0} ～ {1}", latest.SdkVersion, latest.MaxHostVersion))));
-                    rows.Add(new(T("安装包"), string.Join(" → ", latest.Packages.Select(DescribePackage))));
+                    rows.Add(new(T("Installation package"), string.Join(" → ", latest.Packages.Select(DescribePackage))));
                 }
             }
 
             if (Installed is { } installed)
             {
-                rows.Add(new(T("已安装版本"), installed.Entry.Manifest.Version));
-                rows.Add(new(T("提供的功能"), installed.ImplementationsText));
+                rows.Add(new(T("Installed version"), installed.Entry.Manifest.Version));
+                rows.Add(new(T("Features provided"), installed.ImplementationsText));
             }
 
-            rows.Add(new(T("来源"), StoreItem?.Source.Name ?? T("本地安装")));
+            rows.Add(new(T("source"), StoreItem?.Source.Name ?? T("Local installation")));
             return rows;
         }
     }
 
     /// <summary>
-    /// 是否有主页。
+    /// Is there a home page?
     /// </summary>
     public bool HasHomepage => GetHomepage() is not null;
 
     /// <summary>
-    /// 主页地址，用于显示。
+    /// Home page address for display.
     /// </summary>
     public string HomepageText => GetHomepage()?.Host ?? string.Empty;
 
     /// <summary>
-    /// 是否显示“功能”与“插件设置”：插件已安装。
+    /// Whether to display "Function" and "Plug-in Settings": the plug-in is installed.
     /// </summary>
     public bool ShowManagement => Installed is not null;
 
     /// <summary>
-    /// 该插件提供实现的可插拔能力的选择控件。
+    /// The plug-in provides pluggable capabilities for implementing select controls.
     /// </summary>
     public ObservableCollection<PluggableItemViewModel> Pluggables { get; } = [];
 
     /// <summary>
-    /// 是否有可选择的功能。
+    /// Are there optional features?
     /// </summary>
     public bool HasPluggables => Pluggables.Count > 0;
 
     /// <summary>
-    /// 没有可选择的功能时的说明。
+    /// Instructions when there are no selectable functions.
     /// </summary>
     public string NoPluggablesText => Installed switch
     {
-        { IsLanguageOnly: true } => T("这个插件提供界面语言或游戏语言，请在 设置 › 通用设置 中选择。"),
-        { IsProblem: true } => T("插件无法加载，修复后可以在这里选择它提供的功能。"),
-        { Entry.State: PluginState.Enabled } => T("这个插件没有提供可选择的功能。"),
-        _ => T("启用插件后，可以在这里选择它提供的功能。"),
+        { IsLanguageOnly: true } => T("This plug-in provides interface language or game language, please select it in Settings › General Settings."),
+        { IsProblem: true } => T("The plug-in cannot be loaded. Once fixed, you can select the functions it provides here."),
+        { Entry.State: PluginState.Enabled } => T("This plugin provides no optional functionality."),
+        _ => T("Once the plugin is enabled, you can select the features it offers here."),
     };
 
     /// <summary>
-    /// 加载说明文档和截图。打开详情时调用。
+    /// Load documentation and screenshots. Called when details are opened.
     /// </summary>
     public async Task LoadAsync()
     {
@@ -281,7 +281,7 @@ public sealed partial class PluginDetailViewModel : ObservableObject
             return;
         }
 
-        // 1. 说明文档
+        // 1. Documentation
         if (!string.IsNullOrWhiteSpace(plugin.Readme))
         {
             IsReadmeLoading = true;
@@ -303,7 +303,7 @@ public sealed partial class PluginDetailViewModel : ObservableObject
             }
         }
 
-        // 2. 截图，按顺序加载，失败的跳过
+        // 2. Take screenshots, load them in order, and skip those that fail.
         foreach (var url in plugin.Screenshots.Take(MaxScreenshots))
         {
             if (ct.IsCancellationRequested)
@@ -320,7 +320,7 @@ public sealed partial class PluginDetailViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 停止加载和跟踪。详情关闭时调用。
+    /// Stop loading and tracking. Called when details are closed.
     /// </summary>
     public void Detach()
     {
@@ -333,7 +333,7 @@ public sealed partial class PluginDetailViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 在浏览器中打开主页。
+    /// Open the homepage in your browser.
     /// </summary>
     [RelayCommand]
     private void OpenHomepage()
@@ -349,12 +349,12 @@ public sealed partial class PluginDetailViewModel : ObservableObject
         }
         catch (Exception e)
         {
-            _ = ThemedMessageBox.ErrorAsync(F("无法打开主页：{0}", e.Message), T("插件"));
+            _ = ThemedMessageBox.ErrorAsync(F("Unable to open home page: {0}", e.Message), T("plug-in"));
         }
     }
 
     /// <summary>
-    /// 打开说明文档中的链接。说明文档来自商店源，只打开 http、https 链接，不打开本地文件。
+    /// Open the link in the documentation. The documentation comes from the store source, only http and https links are opened, and local files are not opened.
     /// </summary>
     [RelayCommand]
     private void OpenLink(MarkdownLinkRequest? request)
@@ -370,12 +370,12 @@ public sealed partial class PluginDetailViewModel : ObservableObject
         }
         catch (Exception e)
         {
-            _ = ThemedMessageBox.ErrorAsync(F("无法打开链接：{0}", e.Message), T("插件"));
+            _ = ThemedMessageBox.ErrorAsync(F("Unable to open link: {0}", e.Message), T("plug-in"));
         }
     }
 
     /// <summary>
-    /// 换了已安装条目（安装、卸载后）时改为跟踪新条目，并刷新全部显示。
+    /// When the installed entries are changed (after installation or uninstallation), new entries are tracked and all displays are refreshed.
     /// </summary>
     partial void OnInstalledChanged(InstalledPluginItemViewModel? oldValue, InstalledPluginItemViewModel? newValue)
     {
@@ -394,17 +394,17 @@ public sealed partial class PluginDetailViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 换了商店条目（刷新、切换源后）时刷新全部显示。
+    /// Refresh all displays when changing store entries (after refreshing, switching sources).
     /// </summary>
     partial void OnStoreItemChanged(StorePluginItemViewModel? value) => OnPropertyChanged(string.Empty);
 
     /// <summary>
-    /// 说明文档变化时通知 <see cref="HasReadme"/>。
+    /// Notify <see cref="HasReadme"/> when the description document changes.
     /// </summary>
     partial void OnReadmeChanged(string? value) => OnPropertyChanged(nameof(HasReadme));
 
     /// <summary>
-    /// 已安装插件的状态变化（启用、停用、实现变化）时刷新功能选择和信息栏。
+    /// Refresh the feature selection and information bar when the status of an installed plug-in changes (activated, deactivated, implementation change).
     /// </summary>
     private void OnInstalledPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -418,7 +418,7 @@ public sealed partial class PluginDetailViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 按插件提供的实现重建功能选择列表。
+    /// Rebuild the feature selection list by implementation provided by the plugin.
     /// </summary>
     private void RebuildPluggables()
     {
@@ -442,7 +442,7 @@ public sealed partial class PluginDetailViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 主页：商店中的优先，其次是插件清单；只接受 http、https。
+    /// Home page: first in the store, followed by the plugin list; only http, https are accepted.
     /// </summary>
     private Uri? GetHomepage()
     {
@@ -458,7 +458,7 @@ public sealed partial class PluginDetailViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 安装包来源的简短说明，如“cnb.cool”“NuGet”。
+    /// A brief description of the source of the installation package, such as "cnb.cool" or "NuGet".
     /// </summary>
     private static string DescribePackage(StorePackageSource package)
         => package.Nuget is not null ? "NuGet"
@@ -466,22 +466,22 @@ public sealed partial class PluginDetailViewModel : ObservableObject
 }
 
 /// <summary>
-/// 一个版本的更新日志。
+/// A version changelog.
 /// </summary>
-/// <param name="Version">版本。</param>
-/// <param name="Date">发布日期，可为空。</param>
-/// <param name="Text">更新内容。</param>
+/// <param name="Version">Version. </param>
+/// <param name="Date">Release date, can be empty. </param>
+/// <param name="Text">Updated content. </param>
 public sealed record PluginChangelogEntry(string Version, string Date, string Text)
 {
     /// <summary>
-    /// 标题，如“1.2.0 · 2026-11-30”。
+    /// Title, such as "1.2.0 · 2026-11-30".
     /// </summary>
     public string Title => string.IsNullOrWhiteSpace(Date) ? Version : $"{Version} · {Date}";
 }
 
 /// <summary>
-/// 信息栏中的一行。
+/// A line in the information column.
 /// </summary>
-/// <param name="Label">名称。</param>
-/// <param name="Value">值。</param>
+/// <param name="Label">Name. </param>
+/// <param name="Value"> value. </param>
 public sealed record PluginDetailInfo(string Label, string Value);

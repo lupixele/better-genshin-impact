@@ -17,20 +17,20 @@ public sealed class MapLazyAssets
     private readonly List<string> _domainNameList = [];
     private readonly Dictionary<string, List<GiTpPosition>> _countryToDomains = new();
 
-    // 不同场景的传送点信息
+    // Teleport point information for different scenarios
     public IReadOnlyDictionary<string, GiWorldScene> ScenesDic { get; }
 
-    // 每个地区点击后处于的中心位置
+    // The center position of each region after clicking
     public IReadOnlyDictionary<string, double[]> CountryPositions { get; } = new Dictionary<string, double[]>
     {
-        { "蒙德", [-876, 2278] },
-        { "璃月", [270, -666] },
-        { "稻妻", [-4400, -3050] },
-        { "须弥", [2877, -374] },
-        { "枫丹", [4515, 3631] },
-        { "纳塔", [8973.5, -1879.1] },
-        { "挪德卡莱", [9542.25, 1661.84] },
-        { "至冬", [6755.051, 9480.659] }
+        { "Mond", [-876, 2278] },
+        { "Liyue", [270, -666] },
+        { "rice wife", [-4400, -3050] },
+        { "Sumeru", [2877, -374] },
+        { "Fontaine", [4515, 3631] },
+        { "Nata", [8973.5, -1879.1] },
+        { "nordekale", [9542.25, 1661.84] },
+        { "winter", [6755.051, 9480.659] }
     };
 
     public IReadOnlyDictionary<string, GiTpPosition> DomainPositionMap => _domainPositionMap;
@@ -46,7 +46,7 @@ public sealed class MapLazyAssets
         ScenesDic = worldScenes.ToDictionary(x => x.MapName, x => x);
 
 
-        // 取出秘境 description=Domain
+        // Take out the secret realm description=Domain
         var teyvatTpPositions = ScenesDic[nameof(MapTypes.Teyvat)].Points;
         foreach (var tp in teyvatTpPositions.Where(tp => tp.Type == "BlessDomain" || tp.Type == "ForgeryDomain" || tp.Type == "MasteryDomain"))
         {

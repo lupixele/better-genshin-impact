@@ -1,7 +1,7 @@
-# 架构设计
+# Architecture design
 
-本目录存放 BetterGI 的架构设计文档，包括整体分层、模块边界、依赖关系与演进方案。
+This directory stores BetterGI's architectural design documents, including overall layering, module boundaries, dependencies, and evolution plans.
 
-## 文档列表
+## Document list
 
-暂无。
+None yet.

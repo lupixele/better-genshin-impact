@@ -22,7 +22,7 @@ namespace BetterGenshinImpact.ViewModel.Windows;
 public partial class FeedWindowViewModel : ViewModel
 {
     public const string CodesJsonUrl = "https://cnb.cool/bettergi/genshin-redeem-code/-/git/raw/main/codes.json";
-    private const string GlobalServerTitlePrefix = "[国际服]";
+    private const string GlobalServerTitlePrefix = "[International Server]";
 
     [ObservableProperty] private ObservableCollection<FeedItem> _cnFeedItems = new();
     [ObservableProperty] private ObservableCollection<FeedItem> _globalFeedItems = new();
@@ -52,7 +52,7 @@ public partial class FeedWindowViewModel : ViewModel
 
             if (codeList.Count == 0)
             {
-                Toast.Warning("暂无前瞻兑换码信息");
+                Toast.Warning("No forward-looking redemption code information yet");
                 return;
             }
 
@@ -63,16 +63,16 @@ public partial class FeedWindowViewModel : ViewModel
 
             var item = new FeedItem
             {
-                Title = "【实时获取】前瞻直播兑换码",
+                Title = "[Real-time acquisition] Qianzhan live broadcast redemption code",
                 Content = displayItems.Count > 0 ? string.Join("\n", displayItems) : string.Empty,
                 Time = DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
                 Codes = codeList.Select(c => c.Code).ToList()
             };
 
-            // 插入到国服列表顶部，方便查看
+            // Insert it at the top of the national server list for easy viewing
             if (CnFeedItems.Count > 0 && CnFeedItems[0].Title == item.Title)
             {
-                // 如果已经存在相同标题的项，则更新内容和时间
+                // If an item with the same title already exists, update content and time
                 CnFeedItems[0].Content = item.Content;
                 CnFeedItems[0].Time = item.Time;
                 CnFeedItems[0].Codes = item.Codes;
@@ -83,11 +83,11 @@ public partial class FeedWindowViewModel : ViewModel
             }
 
 
-            Toast.Success("已实时获取前瞻兑换码");
+            Toast.Success("Already obtained Qianzhan redemption code in real time");
         }
         catch (Exception ex)
         {
-            Toast.Error($"获取前瞻兑换码失败: {ex.Message}");
+            Toast.Error($"Failed to obtain Qianzhan redemption code: {ex.Message}");
         }
         finally
         {
@@ -125,12 +125,12 @@ public partial class FeedWindowViewModel : ViewModel
                 var codes = string.Join("\n", item.Codes);
                 UIDispatcherHelper.Invoke(() => Clipboard.SetDataObject(codes));
                 RedeemCodeManager.AddNotDetectClipboardText(codes);
-                Toast.Information("兑换码已复制到剪贴板");
+                Toast.Information("The redemption code has been copied to the clipboard");
             }
         }
         catch (Exception ex)
         {
-            Toast.Error($"复制兑换码失败: {ex.Message}");
+            Toast.Error($"Failed to copy redemption code: {ex.Message}");
         }
     }
 
@@ -171,7 +171,7 @@ public partial class FeedWindowViewModel : ViewModel
         }
         catch (Exception ex)
         {
-            Toast.Error($"获取兑换码失败: {ex.Message}");
+            Toast.Error($"Failed to obtain redemption code: {ex.Message}");
         }
         finally
         {

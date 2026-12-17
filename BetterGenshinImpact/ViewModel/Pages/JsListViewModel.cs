@@ -51,7 +51,7 @@ public partial class JsListViewModel : ViewModel
     private WebpagePanel? _mdWebpagePanel;
 
     private TaskCompletionSource<bool>? _navigationCompletionSource;
-    private const int NavigationTimeoutMs = 10000; // 10秒超时
+    private const int NavigationTimeoutMs = 10000; // 10 seconds timeout
     
     [ObservableProperty] 
     private ScriptProject? _selectedScriptProject;
@@ -64,7 +64,7 @@ public partial class JsListViewModel : ViewModel
         _scriptService = scriptService;
         Config = configService.Get();
 
-        // 注册消息
+        // Register for news
         WeakReferenceMessenger.Default.Register<RefreshDataMessage>(this, (r, m) => InitScriptListViewData());
     }
 
@@ -80,7 +80,7 @@ public partial class JsListViewModel : ViewModel
             }
             catch (Exception e)
             {
-                Toast.Warning($"脚本 {f.Name} 载入失败：{e.Message}");
+                Toast.Warning($"Script {f.Name} failed to load: {e.Message}");
             }
         }
     }
@@ -124,8 +124,8 @@ public partial class JsListViewModel : ViewModel
 
         if (!string.IsNullOrEmpty(item.Manifest.SettingsUi) || !string.IsNullOrEmpty(item.Manifest.SettingsHtml))
         {
-            Toast.Information("此脚本存在配置，不配置可能无法正常运行，建议请添加至【调度器】，并右键修改配置后使用！");
-            _logger.LogWarning("此脚本存在配置，可能无法直接从脚本界面运行，建议请添加至【调度器】，并右键修改配置后使用！");
+            Toast.Information("This script has configuration. If it is not configured, it may not run properly. It is recommended to add it to the [Scheduler] and right-click to modify the configuration before use!");
+            _logger.LogWarning("This script has configuration and may not be run directly from the script interface. It is recommended to add it to the [Scheduler] and right-click to modify the configuration before use!");
         }
 
         await new TaskRunner().RunThreadAsync((runtime, ct) =>
@@ -146,13 +146,13 @@ public partial class JsListViewModel : ViewModel
             return;
         }
 
-        // 显示确认对话框
+        // Show confirmation dialog
         var messageBox = new Wpf.Ui.Controls.MessageBox
         {
-            Title = "删除确认",
-            Content = $"确定要删除脚本 \"{item.Manifest.Name}\" 吗？\n\n此操作将永久删除脚本文件夹及其所有内容，无法恢复！",
-            PrimaryButtonText = "删除",
-            CloseButtonText = "取消",
+            Title = "Delete confirmation",
+            Content = $"Are you sure you want to delete script \'{item.Manifest.Name}\'? \n\nThis operation will permanently delete the script folder and all its contents and cannot be recovered!",
+            PrimaryButtonText = "Delete",
+            CloseButtonText = "Cancel",
             Owner = Application.Current.MainWindow,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
         };
@@ -163,25 +163,25 @@ public partial class JsListViewModel : ViewModel
         {
             try
             {
-                // 删除脚本文件夹
+                // Delete scripts folder
                 if (Directory.Exists(item.ProjectPath))
                 {
                     Directory.Delete(item.ProjectPath, true);
-                    Toast.Success($"已删除脚本: {item.Manifest.Name}");
-                    _logger.LogInformation("已删除脚本: {Name} ({Path})", item.Manifest.Name, item.ProjectPath);
+                    Toast.Success($"Deleted script: {item.Manifest.Name}");
+                    _logger.LogInformation("Deleted script: {Name} ({Path})", item.Manifest.Name, item.ProjectPath);
                     
-                    // 刷新列表
+                    // Refresh list
                     InitScriptListViewData();
                 }
                 else
                 {
-                    Toast.Warning("脚本目录不存在");
+                    Toast.Warning("Script directory does not exist");
                 }
             }
             catch (Exception ex)
             {
-                Toast.Error($"删除脚本失败: {ex.Message}");
-                _logger.LogError(ex, "删除脚本失败");
+                Toast.Error($"Delete script failed: {ex.Message}");
+                _logger.LogError(ex, "Delete script failed");
             }
         }
     }
@@ -216,16 +216,16 @@ public partial class JsListViewModel : ViewModel
 
         if (scriptItem is ScriptProject scriptProject)
         {
-            // 检查是否存在README.md或其他md文件
+            // Check if README.md or other md files exist
             var mdFilePath = FindMdFilePath(scriptProject);
 
-            // 设置抽屉位置和大小
+            // Set drawer position and size
             DrawerVm.DrawerPosition = DrawerPosition.Right;
 
             if (!string.IsNullOrEmpty(mdFilePath))
             {
                 DrawerVm.DrawerWidth = 450;
-                // 注册抽屉关闭前事件 - 简化处理，不再需要WebView2相关逻辑
+                // Register the event before the drawer is closed - simplified processing, no need for WebView2 related logic
                 DrawerVm.SetDrawerClosingAction(_ => { });
                 DrawerVm.setDrawerOpenedAction(() =>
                 {
@@ -242,17 +242,17 @@ public partial class JsListViewModel : ViewModel
                 DrawerVm.DrawerWidth = 300;
             }
 
-            // 创建要在抽屉中显示的内容
+            // Create content to display in the drawer
             var content = CreateScriptDetailContent(scriptProject, mdFilePath);
 
-            // 打开抽屉
+            // open drawer
             DrawerVm.OpenDrawer(content);
         }
     }
 
     private object CreateScriptDetailContent(ScriptProject scriptProject, string? mdFilePath)
     {
-        // 创建显示脚本详情的控件
+        // Create a control that displays script details
         var border = new Border
         {
             //Background = new SolidColorBrush(Color.FromRgb(0x2B, 0x2B, 0x2B)),
@@ -262,14 +262,14 @@ public partial class JsListViewModel : ViewModel
         border.SetResourceReference(Border.BackgroundProperty, "ApplicationBackgroundBrush");
 
 
-        // 使用Grid替代StackPanel以实现更好的布局控制
+        // Use Grid instead of StackPanel for better layout control
         var mainGrid = new Grid();
-        mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 标题行
-        mainGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // 内容行，占满剩余空间
+        mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // title line
+        mainGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // Content lines, occupying the remaining space
 
         border.Child = mainGrid;
 
-        // 添加标题
+        // Add title
         var titleTextBlock = new TextBlock
         {
             Text = scriptProject.Manifest.Name,
@@ -280,7 +280,7 @@ public partial class JsListViewModel : ViewModel
         Grid.SetRow(titleTextBlock, 0);
         mainGrid.Children.Add(titleTextBlock);
 
-        // 如果找到md文件，使用MarkdownView显示
+        // If the md file is found, use MarkdownView to display it
         if (!string.IsNullOrEmpty(mdFilePath))
         {
             var markdownView = new MarkdownView
@@ -299,7 +299,7 @@ public partial class JsListViewModel : ViewModel
         }
         else
         {
-            // 显示脚本基本信息 - 使用StackPanel包装多个TextBlock
+            // Display script basic information - use StackPanel to wrap multiple TextBlocks
             var contentPanel = new StackPanel
             {
                 Margin = new Thickness(0, 10, 0, 0),
@@ -308,7 +308,7 @@ public partial class JsListViewModel : ViewModel
 
             contentPanel.Children.Add(new TextBlock
             {
-                Text = $"版本: {scriptProject.Manifest.Version}",
+                Text = $"Version: {scriptProject.Manifest.Version}",
                 Margin = new Thickness(0, 0, 0, 10)
             });
 
@@ -323,12 +323,12 @@ public partial class JsListViewModel : ViewModel
             mainGrid.Children.Add(contentPanel);
         }
 
-        // 添加操作按钮
+        // Add action button
         // var buttonPanel = new StackPanel { Orientation = Orientation.Horizontal };
         //
         // var runButton = new Button
         // {
-        //     Content = "执行脚本",
+        //     Content = "Execute script",
         //     Margin = new Thickness(0, 0, 10, 0)
         // };
         // runButton.Click += async (s, e) => await OnStartRun(script);

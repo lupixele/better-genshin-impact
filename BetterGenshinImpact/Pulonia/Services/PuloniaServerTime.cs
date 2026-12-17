@@ -5,25 +5,25 @@ using BetterGenshinImpact.Pulonia.Models;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// Pulonia 统一使用的服务器时间：通用配置的时区偏移取自 <see cref="ServerTimeHelper"/>，账户的时区偏移取自账户的服务器时区；
-/// 游戏日按服务器时间凌晨 4 点切换。路线 CD 的日、周边界使用这里的游戏日计算。
+/// The server time used uniformly by Pulonia: the time zone offset of the general configuration is taken from <see cref="ServerTimeHelper"/>, and the time zone offset of the account is taken from the account's server time zone;
+/// Game days switch at 4am server time. Route CD day and week boundaries are calculated using game days here.
 /// </summary>
 public static class PuloniaServerTime
 {
     /// <summary>
-    /// 游戏日的切换时刻（服务器时间的小时）。
+    /// Game day switch time (hour of server time).
     /// </summary>
     public const int DayResetHour = 4;
 
     /// <summary>
-    /// <see cref="ServerTimeHelper"/> 尚未初始化（单元测试或启动早期）时使用的偏移，与配置读取失败时的回退一致，按 UTC+8。
+    /// <see cref="ServerTimeHelper"/> Offset used when not yet initialized (unit test or early startup), consistent with fallback when configuration read fails, as UTC+8.
     /// </summary>
     private static readonly TimeSpan FallbackUtcOffset = TimeSpan.FromHours(8);
 
     /// <summary>
-    /// 读取当前配置的服务器时区偏移。
+    /// Reads the currently configured server time zone offset.
     /// </summary>
-    /// <returns>服务器相对 UTC 的偏移。</returns>
+    /// <returns>The offset of the server relative to UTC. </returns>
     public static TimeSpan GetUtcOffset()
     {
         try
@@ -32,33 +32,33 @@ public static class PuloniaServerTime
         }
         catch (InvalidOperationException)
         {
-            // 应用启动时才初始化；未初始化时不阻止入队，按默认服务器时区处理。
+            // It is initialized only when the application is started; if it is not initialized, it will not be blocked from joining the queue and will be processed according to the default server time zone.
             return FallbackUtcOffset;
         }
     }
 
     /// <summary>
-    /// 读取通用配置的服务器时区偏移，单位分钟。新运行入队时先按它填写请求，运行开始确定运行账户后改为账户的服务器时区；
-    /// 不含游戏节点、没有运行账户的运行保留这个值。
+    /// Read the server time zone offset of the common configuration in minutes. When a new run is added to the queue, first click it to fill in the request. When the run starts, determine the running account and change it to the server time zone of the account;
+    /// Runs without game nodes and without running accounts retain this value.
     /// </summary>
-    /// <returns>服务器相对 UTC 的分钟偏移。</returns>
+    /// <returns>The server’s offset in minutes from UTC. </returns>
     public static int GetUtcOffsetMinutes() => (int)Math.Round(GetUtcOffset().TotalMinutes);
 
     /// <summary>
-    /// 账户服务器时区的分钟偏移：UtcPlus8 为 480，Europe 为 60，America 为 -300。路线 CD 的日切按运行账户（或界面所选账户）计算。
+    /// Minute offset of account server time zone: 480 for UtcPlus8, 60 for Europe, -300 for America. The day cut of the route CD is calculated based on the running account (or the account selected in the interface).
     /// </summary>
-    /// <param name="serverTimeZone">账户的服务器时区。</param>
-    /// <returns>服务器相对 UTC 的分钟偏移。</returns>
-    /// <exception cref="FormatException">时区不是支持的取值。</exception>
+    /// <param name="serverTimeZone">The server time zone of the account. </param>
+    /// <returns>The server’s offset in minutes from UTC. </returns>
+    /// <exception cref="FormatException">Time zone is not a supported value. </exception>
     public static int GetUtcOffsetMinutes(PuloniaTaskServerTimeZone serverTimeZone)
         => (int)PuloniaTaskSchedule.GetUtcOffset(serverTimeZone).TotalMinutes;
 
     /// <summary>
-    /// 把通用配置的服务器时区偏移映射为账户的服务器时区：+8 为 UTC+8（国服、亚服、港澳台），+1 为欧服，-5 为美服，
-    /// 其他偏移按 UTC+8 处理。迁移旧账户和新增账户的默认值共用此映射。
+    /// Map the universally configured server time zone offset to the account's server time zone: +8 is UTC+8 (Chinese server, Asian server, Hong Kong, Macao and Taiwan), +1 is European server, -5 is US server,
+    /// Other offsets are treated as UTC+8. The default values ​​for migrating old accounts and new accounts share this mapping.
     /// </summary>
-    /// <param name="utcOffset">通用配置 <c>OtherConfig.ServerTimeZoneOffset</c> 的值。</param>
-    /// <returns>账户的服务器时区。</returns>
+    /// <param name="utcOffset">Common configuration <c>OtherConfig.ServerTimeZoneOffset</c> value. </param>
+    /// <returns>The server time zone of the account. </returns>
     public static PuloniaTaskServerTimeZone ToServerTimeZone(TimeSpan utcOffset) => (int)Math.Round(utcOffset.TotalMinutes) switch
     {
         8 * 60 => PuloniaTaskServerTimeZone.UtcPlus8,
@@ -68,18 +68,18 @@ public static class PuloniaServerTime
     };
 
     /// <summary>
-    /// 新增账户的默认服务器时区：按当前通用配置的服务器时区映射；配置尚未初始化时按 UTC+8。
+    /// The default server time zone for new accounts: mapped according to the server time zone of the current general configuration; when the configuration has not been initialized, it is UTC+8.
     /// </summary>
-    /// <returns>默认服务器时区。</returns>
+    /// <returns>Default server time zone. </returns>
     public static PuloniaTaskServerTimeZone GetDefaultServerTimeZone() => ToServerTimeZone(GetUtcOffset());
 
     /// <summary>
-    /// 计算某一时刻所属的游戏日：换算到服务器时区后，重置时刻之前仍属于前一天。
+    /// Calculate the game day to which a certain moment belongs: After converting to the server time zone, the day before the reset time still belongs to the previous day.
     /// </summary>
-    /// <param name="instant">任意时区的时刻。</param>
-    /// <param name="utcOffset">服务器相对 UTC 的偏移。</param>
-    /// <param name="resetHour">游戏日切换的小时，默认凌晨 4 点。</param>
-    /// <returns>游戏日日期（不含时刻，Kind 为 Unspecified）。</returns>
+    /// <param name="instant">Moment in any time zone. </param>
+    /// <param name="utcOffset">The offset of the server relative to UTC. </param>
+    /// <param name="resetHour">The hour for game day switching, default is 4 am. </param>
+    /// <returns>Game day date (excluding time, Kind is Unspecified). </returns>
     public static DateTime GetGameDate(DateTimeOffset instant, TimeSpan utcOffset, int resetHour = DayResetHour)
         => instant.ToOffset(utcOffset).AddHours(-resetHour).Date;
 }

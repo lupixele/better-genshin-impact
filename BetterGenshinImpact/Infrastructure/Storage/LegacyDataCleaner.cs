@@ -11,36 +11,36 @@ using Newtonsoft.Json;
 namespace BetterGenshinImpact.Infrastructure.Storage;
 
 /// <summary>
-/// 旧目录清理：删除重构前遗留、已不再使用的目录，不做迁移（见设计文档 3.4 节）。
-/// 只由主实例在启动后于后台执行；每个版本只执行一次，全部成功才写入版本标记，失败时下次启动重试。
+/// Cleaning up old directories: Delete directories left over before reconstruction that are no longer used, and will not be migrated (see section 3.4 of the design document).
+/// It is only executed by the main instance in the background after startup; each version is only executed once, and the version mark is written only if all are successful. If it fails, try again at the next startup.
 /// </summary>
-/// <param name="isRoot">当前进程是否为主实例</param>
-/// <param name="logger">日志</param>
+/// <param name="isRoot"> Whether the current process is the main instance </param>
+/// <param name="logger">Log</param>
 public sealed class LegacyDataCleaner(bool isRoot, ILogger<LegacyDataCleaner> logger) : IHostedService
 {
     /// <summary>
-    /// 已不再使用的旧目录（相对程序目录）。
-    /// 条目必须在使用它的代码切换到新路径之后才能加入，否则旧代码会在下次启动时重新创建它；
-    /// 版本号变化后清理会重新触发，新加入的条目会在新版本首次启动时执行
+    /// An old directory (relative to the program directory) that is no longer used.
+    /// The entry must be added after the code using it has switched to the new path, otherwise the old code will recreate it on the next startup;
+    /// Cleanup will be retriggered after the version number changes, and newly added entries will be executed when the new version is first started.
     /// </summary>
     private static readonly string[] LegacyPaths =
     [
-        // 阶段 1：临时文件改到 Data/Temp
+        // Phase 1: Temporary files changed to Data/Temp
         @"User\Temp",
         @"Repos\Temp",
-        // 阶段 2：推理编译缓存改到 Data/Cache/Inference，按版本号的空目录 Cache/{版本号}/Model 不再创建
+        // Stage 2: The inference compilation cache is changed to Data/Cache/Inference, and the empty directory Cache/{版本号}/Model according to the version number is no longer created.
         "Cache",
-        // 阶段 4：运行库安装包改由下载服务保存到 Data/Downloads/onnxruntime
+        // Stage 4: The runtime installation package is saved to Data/Downloads/onnxruntime by the download service.
         @"Plugins\OnnxRuntime\.downloads",
-        // 阶段 5：通用缓存和音乐封面改到 Data/Cache/Files
+        // Phase 5: Universal cache and music cover changed to Data/Cache/Files
         @"User\Cache\MemoryFileCache",
         @"User\Music\Artwork",
-        // 阶段 6：网页数据改到 Data/WebView2（软件内网页为 App，云原神实例为 CloudGame）
+        // Stage 6: Change the web page data to Data/WebView2 (the web page in the software is App, and the Yuanshen instance is CloudGame)
         "WebView2Data",
     ];
 
     /// <summary>
-    /// 清理上面的目录后，若已为空则一并删除的父目录（相对程序目录）；不为空说明还有其他用途，保留
+    /// After cleaning up the above directory, if it is empty, delete the parent directory (relative to the program directory) as well; if it is not empty, it means there are other uses, so keep it.
     /// </summary>
     private static readonly string[] LegacyParentsRemovedWhenEmpty =
     [
@@ -48,12 +48,12 @@ public sealed class LegacyDataCleaner(bool isRoot, ILogger<LegacyDataCleaner> lo
     ];
 
     /// <summary>
-    /// 停止服务时取消清理
+    /// Cancel cleanup when stopping service
     /// </summary>
     private readonly CancellationTokenSource _cts = new();
 
     /// <summary>
-    /// 后台清理任务
+    /// Background cleanup tasks
     /// </summary>
     private Task _task = Task.CompletedTask;
 
@@ -62,7 +62,7 @@ public sealed class LegacyDataCleaner(bool isRoot, ILogger<LegacyDataCleaner> lo
     {
         if (isRoot)
         {
-            // 新旧路径互不重叠，后台删除不影响启动和新目录的使用
+            // The old and new paths do not overlap each other, and background deletion does not affect startup and the use of the new directory.
             _task = Task.Run(() => Run(_cts.Token), CancellationToken.None);
         }
 
@@ -83,7 +83,7 @@ public sealed class LegacyDataCleaner(bool isRoot, ILogger<LegacyDataCleaner> lo
     }
 
     /// <summary>
-    /// 依次删除旧目录，全部成功后写入当前版本号
+    /// Delete the old directories one by one, and write the current version number after all successes
     /// </summary>
     private void Run(CancellationToken ct)
     {
@@ -108,11 +108,11 @@ public sealed class LegacyDataCleaner(bool isRoot, ILogger<LegacyDataCleaner> lo
                 if (result.SkippedFiles > 0)
                 {
                     allSucceeded = false;
-                    logger.LogWarning("旧目录 {Path} 有 {SkippedFiles} 个文件无法删除，下次启动重试", relativePath, result.SkippedFiles);
+                    logger.LogWarning("There are {SkippedFiles} files in the old directory {Path} that cannot be deleted. Please try again next time.", relativePath, result.SkippedFiles);
                 }
                 else
                 {
-                    logger.LogInformation("已删除旧目录 {Path}，释放 {FreedMegabytes:F1} MB", relativePath, result.FreedBytes / 1024d / 1024d);
+                    logger.LogInformation("Deleted old directory {Path}, freed {FreedMegabytes:F1} MB", relativePath, result.FreedBytes / 1024d / 1024d);
                 }
             }
 
@@ -129,8 +129,8 @@ public sealed class LegacyDataCleaner(bool isRoot, ILogger<LegacyDataCleaner> lo
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                 {
-                    // 空目录删除失败不影响使用，也不阻止写入完成标记
-                    logger.LogDebug(e, "删除空的旧目录 {Path} 失败", relativePath);
+                    // Failure to delete an empty directory does not affect usage, nor does it prevent completion markers from being written.
+                    logger.LogDebug(e, "Deleting empty old directory {Path} failed", relativePath);
                 }
             }
 
@@ -142,16 +142,16 @@ public sealed class LegacyDataCleaner(bool isRoot, ILogger<LegacyDataCleaner> lo
         }
         catch (OperationCanceledException)
         {
-            // 程序退出时中止，下次启动继续
+            // Abort when the program exits and continue next time it is started.
         }
         catch (Exception e)
         {
-            logger.LogWarning(e, "清理旧目录失败，下次启动重试");
+            logger.LogWarning(e, "Failed to clean up the old directory, try again at next startup");
         }
     }
 
     /// <summary>
-    /// 读取最近一次全部清理成功的版本号；没有记录或记录损坏时返回 null
+    /// Read the version number of the latest successful cleanup; return null if there is no record or the record is damaged
     /// </summary>
     private string? ReadCompletedVersion()
     {
@@ -166,18 +166,18 @@ public sealed class LegacyDataCleaner(bool isRoot, ILogger<LegacyDataCleaner> lo
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
         {
-            logger.LogDebug(e, "读取旧目录清理标记失败，重新执行清理");
+            logger.LogDebug(e, "Failed to read old directory cleanup mark, perform cleanup again");
             return null;
         }
     }
 
     /// <summary>
-    /// 旧目录清理标记的文件内容
+    /// Old directory cleanup marked file contents
     /// </summary>
     private sealed class LegacyCleanupState
     {
         /// <summary>
-        /// 最近一次全部清理成功的版本号
+        /// The latest version number that was successfully cleaned
         /// </summary>
         public string? Version { get; set; }
     }

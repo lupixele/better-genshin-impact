@@ -1,119 +1,119 @@
-﻿using Newtonsoft.Json;
+using Newtonsoft.Json;
 
 namespace BetterGenshinImpact.Genshin.Settings2;
 
 public class GenshinGameInputSettings
 {
     [JsonProperty("scriptVersion")]
-    public string ScriptVersion { get; set; } // 脚本版本
+    public string ScriptVersion { get; set; } // script version
 
     [JsonProperty("mouseSensitivity")]
-    public string MouseSensitivity { get; set; } // 鼠标灵敏度
+    public string MouseSensitivity { get; set; } // Mouse sensitivity
 
     [JsonProperty("joypadSenseIndex")]
-    public int JoypadSenseIndex { get; set; } // 手柄灵敏度索引
+    public int JoypadSenseIndex { get; set; } // Handle sensitivity index
 
     [JsonProperty("joypadFocusSenseIndex")]
-    public int JoypadFocusSenseIndex { get; set; } // 手柄焦点灵敏度索引
+    public int JoypadFocusSenseIndex { get; set; } // Controller focus sensitivity index
 
     [JsonProperty("joypadInvertCameraX")]
-    public bool JoypadInvertCameraX { get; set; } // 手柄X轴反转摄像头
+    public bool JoypadInvertCameraX { get; set; } // Handle X-axis reverse camera
 
     [JsonProperty("joypadInvertCameraY")]
-    public bool JoypadInvertCameraY { get; set; } // 手柄Y轴反转摄像头
+    public bool JoypadInvertCameraY { get; set; } // Handle Y-axis reverse camera
 
     [JsonProperty("joypadInvertFocusCameraX")]
-    public bool JoypadInvertFocusCameraX { get; set; } // 手柄X轴反转焦点摄像头
+    public bool JoypadInvertFocusCameraX { get; set; } // Handle X-axis inversion focus camera
 
     [JsonProperty("joypadInvertFocusCameraY")]
-    public bool JoypadInvertFocusCameraY { get; set; } // 手柄Y轴反转焦点摄像头
+    public bool JoypadInvertFocusCameraY { get; set; } // Handle Y-axis inversion focus camera
 
     [JsonProperty("mouseSenseIndex")]
-    public int MouseSenseIndex { get; set; } // 鼠标灵敏度索引
+    public int MouseSenseIndex { get; set; } // Mouse sensitivity index
 
     [JsonProperty("mouseFocusSenseIndex")]
-    public int MouseFocusSenseIndex { get; set; } // 鼠标焦点灵敏度索引
+    public int MouseFocusSenseIndex { get; set; } // Mouse focus sensitivity index
 
     [JsonProperty("touchpadSenseIndex")]
-    public int TouchpadSenseIndex { get; set; } // 触摸板灵敏度索引
+    public int TouchpadSenseIndex { get; set; } // Touchpad sensitivity index
 
     [JsonProperty("touchpadFocusSenseIndex")]
-    public int TouchpadFocusSenseIndex { get; set; } // 触摸板焦点灵敏度索引
+    public int TouchpadFocusSenseIndex { get; set; } // Touchpad focus sensitivity index
 
     [JsonProperty("enableTouchpadFocusAcceleration")]
-    public bool EnableTouchpadFocusAcceleration { get; set; } // 启用触摸板焦点加速度
+    public bool EnableTouchpadFocusAcceleration { get; set; } // Enable touchpad focus acceleration
 
     [JsonProperty("lastJoypadDefaultScale")]
-    public float LastJoypadDefaultScale { get; set; } // 最后一次手柄默认缩放
+    public float LastJoypadDefaultScale { get; set; } // Last handle default scaling
 
     [JsonProperty("lastJoypadFocusScale")]
-    public float LastJoypadFocusScale { get; set; } // 最后一次手柄焦点缩放
+    public float LastJoypadFocusScale { get; set; } // Last handle focus zoom
 
     [JsonProperty("lastPCDefaultScale")]
-    public float LastPCDefaultScale { get; set; } // 最后一次PC默认缩放
+    public float LastPCDefaultScale { get; set; } // Last PC default scaling
 
     [JsonProperty("lastPCFocusScale")]
-    public float LastPCFocusScale { get; set; } // 最后一次PC焦点缩放
+    public float LastPCFocusScale { get; set; } // Last PC focus zoom
 
     [JsonProperty("lastTouchDefaultScale")]
-    public float LastTouchDefaultScale { get; set; } // 最后一次触摸默认缩放
+    public float LastTouchDefaultScale { get; set; } // Last touch default zoom
 
     [JsonProperty("lastTouchFcousScale")]
-    public float LastTouchFocusScale { get; set; } // 最后一次触摸焦点缩放
+    public float LastTouchFocusScale { get; set; } // last touch focus zoom
 
     [JsonProperty("switchWalkRunByBtn")]
-    public bool SwitchWalkRunByBtn { get; set; } // 通过按钮切换行走和奔跑
+    public bool SwitchWalkRunByBtn { get; set; } // Switch between walking and running with buttons
 
     [JsonProperty("skiffCameraAutoFix")]
-    public bool SkiffCameraAutoFix { get; set; } // 小艇摄像头自动修正
+    public bool SkiffCameraAutoFix { get; set; } // Boat camera automatic correction
 
     [JsonProperty("skiffCameraAutoFixInCombat")]
-    public bool SkiffCameraAutoFixInCombat { get; set; } // 战斗中小艇摄像头自动修正
+    public bool SkiffCameraAutoFixInCombat { get; set; } // Automatic correction of boat camera during battle
 
     [JsonProperty("cameraDistanceRatio")]
-    public float CameraDistanceRatio { get; set; } // 摄像头距离比率
+    public float CameraDistanceRatio { get; set; } // Camera distance ratio
 
     [JsonProperty("wwiseVibration")]
-    public bool WwiseVibration { get; set; } // Wwise振动
+    public bool WwiseVibration { get; set; } // Wwise vibration
 
     [JsonProperty("isYInited")]
-    public bool IsYInited { get; set; } // Y轴是否初始化
+    public bool IsYInited { get; set; } // Is the Y axis initialized?
 
     [JsonProperty("joypadSenseIndexY")]
-    public int JoypadSenseIndexY { get; set; } // 手柄Y轴灵敏度索引
+    public int JoypadSenseIndexY { get; set; } // Handle Y-axis sensitivity index
 
     [JsonProperty("joypadFocusSenseIndexY")]
-    public int JoypadFocusSenseIndexY { get; set; } // 手柄Y轴焦点灵敏度索引
+    public int JoypadFocusSenseIndexY { get; set; } // Handle Y-axis focus sensitivity index
 
     [JsonProperty("mouseSenseIndexY")]
-    public int MouseSenseIndexY { get; set; } // 鼠标Y轴灵敏度索引
+    public int MouseSenseIndexY { get; set; } // Mouse Y-axis sensitivity index
 
     [JsonProperty("mouseFocusSenseIndexY")]
-    public int MouseFocusSenseIndexY { get; set; } // 鼠标Y轴焦点灵敏度索引
+    public int MouseFocusSenseIndexY { get; set; } // Mouse Y-axis focus sensitivity index
 
     [JsonProperty("touchpadSenseIndexY")]
-    public int TouchpadSenseIndexY { get; set; } // 触摸板Y轴灵敏度索引
+    public int TouchpadSenseIndexY { get; set; } // Touchpad Y-axis sensitivity index
 
     [JsonProperty("touchpadFocusSenseIndexY")]
-    public int TouchpadFocusSenseIndexY { get; set; } // 触摸板Y轴焦点灵敏度索引
+    public int TouchpadFocusSenseIndexY { get; set; } // Touchpad Y-axis focus sensitivity index
 
     [JsonProperty("lastJoypadDefaultScaleY")]
-    public float LastJoypadDefaultScaleY { get; set; } // 最后一次手柄Y轴默认缩放
+    public float LastJoypadDefaultScaleY { get; set; } // The last handle Y-axis default scaling
 
     [JsonProperty("lastJoypadFocusScaleY")]
-    public float LastJoypadFocusScaleY { get; set; } // 最后一次手柄Y轴焦点缩放
+    public float LastJoypadFocusScaleY { get; set; } // Last handle Y axis focus scaling
 
     [JsonProperty("lastPCDefaultScaleY")]
-    public float LastPCDefaultScaleY { get; set; } // 最后一次PC Y轴默认缩放
+    public float LastPCDefaultScaleY { get; set; } // The last PC Y-axis default scaling
 
     [JsonProperty("lastPCFocusScaleY")]
-    public float LastPCFocusScaleY { get; set; } // 最后一次PC Y轴焦点缩放
+    public float LastPCFocusScaleY { get; set; } // Last PC Y axis focus zoom
 
     [JsonProperty("lastTouchDefaultScaleY")]
-    public float LastTouchDefaultScaleY { get; set; } // 最后一次触摸Y轴默认缩放
+    public float LastTouchDefaultScaleY { get; set; } // Last touch Y axis default scaling
 
     [JsonProperty("lastTouchFcousScaleY")]
-    public float LastTouchFocusScaleY { get; set; } // 最后一次触摸Y轴焦点缩放
+    public float LastTouchFocusScaleY { get; set; } // Last touch Y axis focus zoom
 
     public static GenshinGameInputSettings? Parse(string json)
     {

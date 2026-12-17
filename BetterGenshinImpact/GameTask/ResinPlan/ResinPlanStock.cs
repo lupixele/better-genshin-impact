@@ -1,16 +1,16 @@
 namespace BetterGenshinImpact.GameTask.ResinPlan;
 
 /// <summary>
-/// 一次读取到的树脂持有量。
+/// The amount of resin held in one reading.
 /// </summary>
-/// <param name="Original">原粹树脂当前值。</param>
-/// <param name="Max">原粹树脂自然恢复上限。</param>
-/// <param name="Condensed">浓缩树脂数量；顶栏显示了浓缩图标但数量识别失败时为 null，此时至少有 1 个。</param>
+/// <param name="Original">The current value of the original resin. </param>
+/// <param name="Max">The upper limit of natural recovery of original resin. </param>
+/// <param name="Condensed">Condensed resin quantity; the top bar displays the concentrated icon but is null when the quantity recognition fails, and there is at least 1 in this case. </param>
 public sealed record ResinPlanStock(int Original, int Max, int? Condensed)
 {
-    /// <summary>能否领取一次秘境、幽境或地脉花奖励：原粹至少 20，或持有浓缩树脂。</summary>
+    /// <summary>Can you receive a Secret Realm, Netherland or Leyline Flower reward: The original essence is at least 20, or you have concentrated resin. </summary>
     public bool CanClaim => Original >= ResinPlanBudget.MinClaimPoints || Condensed != 0;
 
-    /// <summary>用于计算的浓缩数量；数量未知时按 0 计，不规划浓缩的使用次数。</summary>
+    /// <summary>The quantity of concentrate used for calculation; when the quantity is unknown, it is calculated as 0, and the number of times of concentration is not planned. </summary>
     public int KnownCondensed => Condensed ?? 0;
 }

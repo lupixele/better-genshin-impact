@@ -5,33 +5,33 @@ using System.Windows;
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
 /// <summary>
-/// 合并高频刷新请求：请求可来自任意线程，刷新始终在 UI 线程依次执行；
-/// 刷新进行中再收到请求时，只在结束后补跑一次，不堆积重复查询，也不漏掉最后一次变化。
+/// Merge high-frequency refresh requests: requests can come from any thread, and refreshes are always executed sequentially on the UI thread;
+/// When a request is received while the refresh is in progress, it will only be run once after the refresh is completed. Repeated queries will not be accumulated and the last change will not be missed.
 /// </summary>
 public sealed class PuloniaCoalescedRefresh
 {
-    /// <summary>实际的刷新操作，在 UI 线程调用。</summary>
+    /// <summary>The actual refresh operation is called on the UI thread. </summary>
     private readonly Func<Task> _refresh;
 
-    /// <summary>每轮刷新前等待的合并窗口；为零时不等待。</summary>
+    /// <summary>The merge window to wait before each round of refresh; when it is zero, there is no waiting. </summary>
     private readonly TimeSpan _delay;
 
-    /// <summary>是否有一轮刷新正在执行。</summary>
+    /// <summary>Whether a round of refresh is being executed. </summary>
     private bool _isRunning;
 
-    /// <summary>是否有尚未处理的刷新请求。</summary>
+    /// <summary> Whether there are any unprocessed refresh requests. </summary>
     private bool _isRequested;
 
-    /// <summary>建立刷新合并器。</summary>
-    /// <param name="refresh">刷新操作；异常只记录调试信息，不中断后续请求。</param>
-    /// <param name="delay">每轮刷新前的合并窗口。</param>
+    /// <summary>Create a refresh combiner. </summary>
+    /// <param name="refresh">Refresh operation; exceptions only record debugging information and do not interrupt subsequent requests. </param>
+    /// <param name="delay">The merge window before each round of refresh. </param>
     public PuloniaCoalescedRefresh(Func<Task> refresh, TimeSpan delay = default)
     {
         _refresh = refresh;
         _delay = delay;
     }
 
-    /// <summary>请求一次刷新；没有 UI 调度器或程序正在关闭时忽略。</summary>
+    /// <summary>Requests a refresh; ignored if there is no UI scheduler or the program is closing. </summary>
     public void Request()
     {
         var dispatcher = Application.Current?.Dispatcher;
@@ -40,7 +40,7 @@ public sealed class PuloniaCoalescedRefresh
         dispatcher.BeginInvoke(new Action(() => _ = RunAsync()));
     }
 
-    /// <summary>在 UI 线程执行刷新循环，直到没有新的请求。</summary>
+    /// <summary>Execute a refresh loop on the UI thread until there are no new requests. </summary>
     private async Task RunAsync()
     {
         _isRequested = true;
@@ -60,7 +60,7 @@ public sealed class PuloniaCoalescedRefresh
                 }
                 catch (Exception ex)
                 {
-                    // 刷新操作自行报告可预期的错误；这里只防止未观察的异常中断后续刷新。
+                    // Refresh operations self-report expected errors; here we only prevent unobserved exceptions from interrupting subsequent refreshes.
                     System.Diagnostics.Debug.WriteLine(ex);
                 }
             }

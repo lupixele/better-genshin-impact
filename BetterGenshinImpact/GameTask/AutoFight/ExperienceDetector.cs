@@ -13,26 +13,26 @@ using System.Threading.Tasks;
 namespace BetterGenshinImpact.GameTask.AutoFight;
 
 /// <summary>
-/// 经验值检测器：在战斗过程中异步检测屏幕上怪物死亡时掉落的经验值数字图标，
-/// 用于判断是否有精英怪被击杀，从而决定战后是否执行拾取。
+/// Experience value detector: Asynchronously detects the experience value digital icon dropped by the monster on the screen when it dies during the battle.
+/// It is used to determine whether an elite monster has been killed, thereby deciding whether to pick it up after the war.
 /// </summary>
 public sealed class ExperienceDetector : IDisposable
 {
     private static readonly ILogger Logger = TaskControl.Logger;
 
     /// <summary>
-    /// 经验值图标左侧特征像素的水平偏移量（相对于模板匹配位置）
+    /// The horizontal offset of the characteristic pixel to the left of the experience value icon (relative to the template matching position)
     /// </summary>
     private const int ExpIconPixelOffsetX = -147;
 
     /// <summary>
-    /// 经验值图标特征颜色 BGR 范围（用于二次验证模板匹配结果）
+    /// Experience value icon feature color BGR range (used for secondary verification of template matching results)
     /// </summary>
     private static readonly Vec3b ExpColorMin = new(200, 200, 150);
     private static readonly Vec3b ExpColorMax = new(255, 255, 200);
 
     /// <summary>
-    /// 检测循环间隔（毫秒）
+    /// Detection loop interval (milliseconds)
     /// </summary>
     private const int DetectionIntervalMs = 100;
 
@@ -43,22 +43,22 @@ public sealed class ExperienceDetector : IDisposable
     private bool _disposed;
 
     /// <summary>
-    /// 获取检测结果：是否检测到经验值图标
+    /// Get detection results: whether the experience value icon is detected
     /// </summary>
     public bool HasDetectedExperience =>
         _resultTcs.Task.IsCompletedSuccessfully && _resultTcs.Task.Result;
 
     /// <summary>
-    /// 检测循环截图所用的运行环境
+    /// Detect the running environment used for loop screenshots
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 创建经验值检测器
+    /// Create an experience value detector
     /// </summary>
-    /// <param name="runtime">检测循环截图所用的运行环境</param>
-    /// <param name="experienceRos">经验值模板识别对象列表</param>
-    /// <param name="externalToken">外部取消令牌</param>
+    /// <param name="runtime">Detect the running environment used for loop screenshots</param>
+    /// <param name="experienceRos">Experience value template identification object list</param>
+    /// <param name="externalToken">External cancellation token</param>
     public ExperienceDetector(
         GameRuntime runtime,
         IReadOnlyList<RecognitionObject> experienceRos,
@@ -71,14 +71,14 @@ public sealed class ExperienceDetector : IDisposable
     }
 
     /// <summary>
-    /// 启动后台经验值检测循环
+    /// Start background experience value detection loop
     /// </summary>
     public void 
         Start()
     {
         if (_experienceRos.Count == 0)
         {
-            Logger.LogWarning("经验值检测：无可用模板，跳过检测");
+            Logger.LogWarning("Experience value detection: no template available, skip detection");
             return;
         }
 
@@ -86,7 +86,7 @@ public sealed class ExperienceDetector : IDisposable
     }
 
     /// <summary>
-    /// 停止检测并等待后台任务结束
+    /// Stop detection and wait for the background task to end
     /// </summary>
     public async Task StopAsync()
     {
@@ -99,16 +99,16 @@ public sealed class ExperienceDetector : IDisposable
             }
             catch (OperationCanceledException)
             {
-                // 正常取消，忽略
+                // Cancel normally, ignore
             }
         }
 
-        // 确保结果有值（未检测到时设为 false）
+        // Make sure the result has a value (set to false if not detected)
         _resultTcs.TrySetResult(false);
     }
 
     /// <summary>
-    /// 后台检测循环：截屏 → 模板匹配 → 像素颜色验证
+    /// Background detection loop: screenshot → template matching → pixel color verification
     /// </summary>
     private void DetectionLoop(CancellationToken ct)
     {
@@ -126,16 +126,16 @@ public sealed class ExperienceDetector : IDisposable
                     if (!matchResult.IsExist())
                         continue;
 
-                    // 模板匹配成功，执行像素颜色二次验证
+                    // Template matching is successful, perform secondary verification of pixel color
                     if (ValidateExpPixelColor(capture, matchResult))
                     {
-                        Logger.LogInformation("基于经验值判断：检测到 {Name} 经验值图标，启用战后拾取", ro.Name.Replace("Experience_", ""));
+                        Logger.LogInformation("Judgment based on experience value: {Name} experience value icon detected, post-battle pickup enabled", ro.Name.Replace("Experience_", ""));
                         _resultTcs.TrySetResult(true);
-                        return; // 检测到后退出循环
+                        return; // Exit the loop after detecting
                     }
                 }
 
-                // 短暂等待后继续下一轮检测
+                // After a short wait, proceed to the next round of testing.
                 Thread.Sleep(DetectionIntervalMs);
             }
             catch (OperationCanceledException)
@@ -144,25 +144,25 @@ public sealed class ExperienceDetector : IDisposable
             }
             catch (NormalEndException)
             {
-                // 运行环境已停止，截图不会再成功，结束检测而不是反复重试
+                // The running environment has stopped, screenshots will no longer be successful, and the detection will end instead of retrying repeatedly.
                 break;
             }
             catch (Exception ex)
             {
-                Logger.LogError(ex, "经验值检测循环中发生异常，继续下一轮");
+                Logger.LogError(ex, "An exception occurs in the experience value detection cycle, continue to the next round");
             }
         }
     }
 
     /// <summary>
-    /// 像素颜色验证：检查匹配位置左侧偏移处的像素是否符合经验值图标特征色
+    /// Pixel color verification: Check whether the pixel at the left offset of the matching position matches the empirical value icon characteristic color
     /// </summary>
     private static bool ValidateExpPixelColor(ImageRegion capture, Region matchResult)
     {
         var checkX = matchResult.X + ExpIconPixelOffsetX;
         var checkY = matchResult.Y;
 
-        // 边界检查
+        // Boundary checking
         if (checkX < 0 || checkX >= capture.SrcMat.Cols || checkY < 0 || checkY >= capture.SrcMat.Rows)
             return false;
 

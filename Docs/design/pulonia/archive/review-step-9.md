@@ -1,35 +1,35 @@
-# 步骤 9 清理与审查记录
+# Step 9 Clean and review records
 
-> 归档于 2026-10-24：步骤 9 清理与审查的过程记录。以下为原文，不代表当前实现；只修正了相对链接的路径。
+> Filed on 2026-10-24: Process log of step 9 cleanup and review. The following is the original text and does not represent the current implementation; only the relative link path has been corrected.
 
-日期：2026-10-04。本轮按用户要求自行审查，未使用 zcode。
+Date: 2026-10-04. This round is self-reviewed at the user's request and no zcode is used.
 
-## 范围与结论
+## Scope and Conclusion
 
-对照 `development-plan.md` 步骤 9、`user-interface.md` 的已确认设计，审查当前工作区的一条龙页面、用途隔离、文档编辑、参数草稿、运行提交、导入和次级窗口。保留旧一条龙入口及普通任务计划布局；步骤 8 暂缓，步骤 9 仍待界面验收，未推进步骤 10。
+Review the current workspace's one-stop page, usage isolation, document editing, parameter draft, run submission, import, and secondary windows against the confirmed design from `development-plan.md` Steps 9, `user-interface.md`. The old one-stop entrance and ordinary task plan layout are retained; step 8 is suspended, step 9 is still pending interface acceptance, and step 10 has not been advanced.
 
-代码结构符合“一份配置是一份计划，老一条龙 UI 包装同一 Pulonia 核心”：菜单分别绑定普通与一条龙集合，存储保留完整目录，运行构建和任务服务不含用途分支。普通任务计划 XAML 的现有差异仅为用户要求的节点开关样式，没有改成一条龙布局。本次审查发现的行为偏差已修复，以下记录原因、影响和具体处理。
+The code structure conforms to "one configuration is one plan, and the old one-stop UI wraps the same Pulonia core": menus are bound to ordinary and one-stop collections, storage retains the complete directory, and running builds and task services do not include use branches. The existing difference in the common task plan XAML is only the node switch style required by the user, and has not been changed to a one-stop layout. The behavioral deviations discovered during this review have been fixed, and the reasons, impacts and specific treatments are recorded below.
 
-## 旧错误实现残余清理
+## Implement residual cleanup of old errors
 
-- 删除 `PuloniaTaskPlanDocumentViewModel.Cards.cs`：移除重复的 `ParameterFields`、`HasParameterFields`、`ApplyParameterFieldsCommand` 及整套通用表单刷新链路。有效参数解析仍由原文档负责，能力定义刷新保留在共享文档，清单摘要和恢复继承移入一条龙专用 partial。
-- 删除高级窗口中的重复“运行配置”表单，主面板独立卡片草稿成为唯一可视化参数编辑入口；保留高级 JSON 和来源查看。
-- 删除无绑定的 `ConfigurationDetails` 及其通知、重复枚举全部节点的选择刷新路径、未使用的导入状态属性和创建窗口静态 `Show` 包装。
-- 保留仍被创建窗口、历史和触发窗口使用的 `DragonListItem`、资源选择树样式与通用字段模板，它们不是废弃的主界面卡片树。
+- Delete `PuloniaTaskPlanDocumentViewModel.Cards.cs`: Remove duplicate `ParameterFields`, `HasParameterFields`, `ApplyParameterFieldsCommand` and the entire set of common form refresh links. Valid parameter parsing is still the responsibility of the original document, capability definition refresh remains in the shared document, and manifest summary and recovery inheritance are moved into a dedicated partial.
+- Removed the duplicate "Run Configuration" form in the advanced window, and the independent card draft in the main panel became the only visual parameter editing entrance; retain advanced JSON and source viewing.
+- Removed unbound `ConfigurationDetails` and its notifications, selected refresh path for repeated enumeration of all nodes, unused import status properties and create window static `Show` wrapper.
+- `DragonListItem`, resource selection tree styles and common field templates that are still used by the creation window, history and trigger windows are retained, they are not the abandoned main interface card tree.
 
-## 已修复问题
+## Issue fixed
 
-| 严重程度 | 问题位置 | 问题原因 | 可能造成的影响 | 修复方案与状态 |
+| Severity | Problem location | Problem cause | Possible impact | Fix and status |
 | --- | --- | --- | --- | --- |
-| P2 | `PuloniaOneDragonViewModel.GetSettingsDraft` / `RemoveSettingsDrafts` | 草稿只以节点 ID 为键，撤销或删除时又清空所有配置的缓存 | 两个计划使用相同节点 ID 时串值；撤销 A 丢失 B 未提交的输入 | 按文档实例与节点 ID 共同索引，只清理对应文档；已修复并回归 |
-| P2 | `PuloniaOneDragonViewModel.UndoConfiguration` | 撤销前调用 `TryApplySettings`，把未提交输入追加成最近一次编辑 | 只撤销刚提交的参数而未恢复原编辑；无效 JSON 阻止撤销 | 直接调用文档撤销；重建后仅重新读取本配置，其他配置草稿保留；已修复并回归 |
-| P2 | `PuloniaOneDragonParameterFieldViewModel.BuildValue` | 修改一个对象子字段时，也写入其他子字段的展示默认值 | 每周安排修改开关或次数后，队伍、秘境等未改字段被固化，后续基础配置不再生效 | 克隆原对象后只合并真正改变的子字段；数组仍保留完整顺序；已修复并回归 |
-| P2 | `PuloniaTaskPlanViewModel.InitializeAsync` | 首次加载期间第二个入口因 `IsBusy` 立即返回 | 一条龙拿到尚未初始化的编辑器，导航结束后页面仍不可编辑 | 两个菜单和 Loaded 共用初始化门，后进入者等待首次加载；已修复并回归 |
-| P2 | `PuloniaOneDragonViewModel.RunAsync` | 运行前无差别校验所有缓存草稿，包括已关闭的任务 | 关闭无效草稿所在任务后，其他已启用任务仍不能执行，偏离节点开关语义 | 只应用实际启用任务的草稿，关闭行保持输入且不参与提交前校验；已修复，纯 C# 执行回归覆盖 |
-| P2 | `PuloniaOneDragonViewModel.AddPlanReferenceAsync` / `DeleteConfigurationAsync` | 异步保存或删除完成后无条件更新当前选择，未复核当前配置 | IO 期间切换配置后，把来源节点选到另一份文档，或覆盖用户刚作出的选择 | 完成时核对仍显示来源配置，再更新选择；已修复并静态检查 |
+| P2 | `PuloniaOneDragonViewModel.GetSettingsDraft` / `RemoveSettingsDrafts` | The draft only uses the node ID as the key, and all configured caches are cleared when revoked or deleted | Two plans use the same node ID string value; undo A loses B's uncommitted input | Co-indexed by document instance and node ID, only the corresponding document is cleaned; fixed and returned |
+| P2 | `PuloniaOneDragonViewModel.UndoConfiguration` | Call `TryApplySettings` before undoing, append uncommitted input to the latest edit | Only undo the parameters just submitted without restoring the original edit; invalid JSON prevents undo | Directly call document undo; only re-read this configuration after reconstruction, other configuration drafts are retained; Fixed and returned |
+| P2 | `PuloniaOneDragonParameterFieldViewModel.BuildValue` | When modifying an object's subfields, the display default values ​​of other subfields are also written | After weekly schedule modification switches or times, unchanged fields such as teams and secret realms are solidified, and subsequent basic configurations no longer take effect | After cloning the original object, only the truly changed subfields are merged; the array still retains the complete order; has been repaired and returned |
+| P2 | `PuloniaTaskPlanViewModel.InitializeAsync` | During the first loading, the second entrance returns immediately due to `IsBusy` | One-stop access to the editor that has not been initialized, and the page is still uneditable after the navigation is completed | The two menus and Loaded share the initialization door, and later entrants wait for the first loading; fixed and returned |
+| P2 | `PuloniaOneDragonViewModel.RunAsync` | Indiscriminately verify all cached drafts before running, including closed tasks | After closing the task where the invalid draft is located, other enabled tasks still cannot be executed, deviating from the node switch semantics | Only the draft of the actual enabled task is applied, the closing line remains input and does not participate in pre-submit verification; Fixed, pure C# execution regression coverage |
+| P2 | `PuloniaOneDragonViewModel.AddPlanReferenceAsync` / `DeleteConfigurationAsync` | The current selection is unconditionally updated after asynchronous save or deletion is completed, and the current configuration is not reviewed | After switching configurations during IO, the source node is selected to another document, or the selection just made by the user | The source configuration is still displayed when the verification is completed, and then the selection is updated; fixed and statically checked |
 
-节点重建后还会重新查询本配置运行状态，避免撤销后清单行暂时丢失已有运行结果。普通计划不再为未使用的一条龙摘要发送整树通知。
+After the node is rebuilt, the running status of this configuration will be queried again to avoid the temporary loss of existing running results of the list rows after the revocation. Normal plans no longer send whole-tree notifications for unused dragon summaries.
 
-## 验证边界
+## Validate boundaries
 
-修复前新增及强化的六个定向用例全部失败，复现了跨配置串值、撤销和嵌套继承问题；修复后全解决方案 Debug 隔离编译通过（0 错误、610 条警告），全量 Pulonia 回归 172 项通过、0 失败，包含仅运行纯 C# 的关闭草稿回归。这些结果仅为开发自查，不证明真实数据兼容、实际界面可用或业务正确，不能代替用户验收；结果同步记入 `development-plan.md` 步骤 9。使用临时隔离输出目录，不结束用户正在运行的程序；未启动应用或游戏，实际数据、界面与游戏结果由用户自行验收并明确给出结论。验收用 `examples` 材料已按用户要求删除。
+Before the fix, all six newly added and enhanced targeted use cases failed, reproducing cross-configuration string value, undo, and nested inheritance issues; after the fix, the full solution Debug isolation compilation passed (0 errors, 610 warnings), and all Pulonia regressions passed 172 items and 0 failed, including a closed draft regression that only ran pure C#. These results are for development self-examination only, and do not prove that the real data is compatible, the actual interface is available, or the business is correct, and cannot replace user acceptance; the results are recorded simultaneously in `development-plan.md` Step 9. Use a temporary isolation output directory and do not end the program that the user is running; the application or game is not started. The actual data, interface and game results are accepted by the user and a clear conclusion is given. Materials for acceptance `examples` have been deleted as requested by the user.

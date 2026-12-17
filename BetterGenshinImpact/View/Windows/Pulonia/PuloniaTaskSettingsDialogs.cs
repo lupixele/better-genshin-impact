@@ -11,15 +11,15 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.View.Windows.Pulonia;
 
 /// <summary>
-/// 共享设置、设置方案、路线 CD、运行预览与 JS 脚本设置窗口；在视图层创建窗口并读取软件配置，结果交回视图模型提交。
+/// Share settings, setting plans, route CD, run preview and JS script setting windows; create windows in the view layer and read the software configuration, and return the results to the view model for submission.
 /// </summary>
 public sealed class PuloniaTaskSettingsDialogs : IPuloniaTaskSettingsDialogs
 {
-    /// <summary>软件配置；“从全局配置创建方案”需要读取当前全局配置。</summary>
+    /// <summary>Software configuration; "Create solution from global configuration" needs to read the current global configuration. </summary>
     private readonly IConfigService _configService;
 
-    /// <summary>注入软件配置服务。</summary>
-    /// <param name="configService">配置服务。</param>
+    /// <summary>Inject software configuration service. </summary>
+    /// <param name="configService">Configuration service. </param>
     public PuloniaTaskSettingsDialogs(IConfigService configService) => _configService = configService;
 
     /// <inheritdoc />
@@ -39,7 +39,7 @@ public sealed class PuloniaTaskSettingsDialogs : IPuloniaTaskSettingsDialogs
     /// <inheritdoc />
     public void ManageProfiles(PuloniaPlanEditingSession session, string? selectProfileId)
     {
-        // 全局配置只在用户点击“从全局配置创建”时读取一次并复制，之后修改全局配置不影响方案。
+        // The global configuration is only read once and copied when the user clicks "Create from global configuration". Subsequent modifications to the global configuration will not affect the solution.
         var manager = new PuloniaSettingsProfileManagerViewModel(session, this,
             () => PuloniaLegacySettingsConverter.FromGlobalConfig(_configService.Get()), selectProfileId);
         var window = new PuloniaSettingsProfileManagerWindow(manager) { Owner = GetOwner() };
@@ -61,12 +61,12 @@ public sealed class PuloniaTaskSettingsDialogs : IPuloniaTaskSettingsDialogs
         var config = new PromptDialogConfig
         {
             ShowLeftButton = true,
-            LeftButtonText = "恢复继承",
+            LeftButtonText = "Restore inheritance",
             LeftButtonClick = (_, _) => { restore = true; dialog!.DialogResult = true; }
         };
-        dialog = new PromptDialog(isLeaf ? "仅整份路线执行成功后记录时间；修改规则会按新规则重算已有 CD。"
-                : "此配置由下级地图追踪任务整体继承，子任务可单独覆盖。",
-            "路线 CD", new PuloniaRouteCooldownView { DataContext = draft }, null, config)
+        dialog = new PromptDialog(isLeaf ? "The time is only recorded after the entire route is successfully executed; modifying the rules will recalculate the existing CD according to the new rules."
+                : "This configuration is inherited by the subordinate map tracking task as a whole, and subtasks can be overridden individually.",
+            "Route CD", new PuloniaRouteCooldownView { DataContext = draft }, null, config)
         {
             Owner = GetOwner(),
             Width = 580, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner
@@ -90,7 +90,7 @@ public sealed class PuloniaTaskSettingsDialogs : IPuloniaTaskSettingsDialogs
     public string? EditJavaScriptHtmlSettings(ScriptSettingsEditRequest request)
         => JsScriptHtmlSettingsWindow.Show(request, GetOwner());
 
-    /// <summary>以当前活动窗口为所有者，使窗口显示在打开它的窗口之上。</summary>
+    /// <summary> Make the currently active window the owner, causing the window to appear above the window that opens it. </summary>
     private static Window GetOwner()
         => Application.Current.Windows.OfType<Window>().FirstOrDefault(window => window.IsActive)
            ?? Application.Current.MainWindow;

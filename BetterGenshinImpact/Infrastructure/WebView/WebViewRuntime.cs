@@ -4,17 +4,17 @@ using Microsoft.Web.WebView2.Core;
 namespace BetterGenshinImpact.Infrastructure.WebView;
 
 /// <summary>
-/// WebView2 运行时检测。提示用户安装的界面由 View 层的 WebViewRuntimePrompt 负责
+/// WebView2 runtime detection. The interface that prompts the user to install is responsible for the WebViewRuntimePrompt of the View layer.
 /// </summary>
 public static class WebViewRuntime
 {
     /// <summary>
-    /// Microsoft Edge WebView2 运行时的官方下载页
+    /// Official download page for Microsoft Edge WebView2 runtime
     /// </summary>
     public const string DownloadUrl = "https://go.microsoft.com/fwlink/p/?LinkId=2124703";
 
     /// <summary>
-    /// 已安装的运行时版本，未安装或无法检测时为 null
+    /// The installed runtime version, or null if it is not installed or cannot be detected
     /// </summary>
     public static string? GetVersion()
     {
@@ -25,13 +25,13 @@ public static class WebViewRuntime
         }
         catch (Exception)
         {
-            // 未安装时抛出 WebView2RuntimeNotFoundException，其他异常同样视为不可用
+            // WebView2RuntimeNotFoundException is thrown when it is not installed, and other exceptions are also considered unavailable.
             return null;
         }
     }
 
     /// <summary>
-    /// 运行时是否可用
+    /// Is it available at runtime?
     /// </summary>
     public static bool IsAvailable => GetVersion() is not null;
 }

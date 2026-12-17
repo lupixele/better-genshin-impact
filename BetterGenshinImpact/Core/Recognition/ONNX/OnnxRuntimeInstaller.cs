@@ -26,12 +26,12 @@ public interface IOnnxRuntimeInstaller
 public sealed class OnnxRuntimeInstaller : IOnnxRuntimeInstaller, IDisposable
 {
     /// <summary>
-    /// 请求 NuGet、NVIDIA 元数据的客户端；registration5-gz 接口返回 gzip 内容，需要自动解压缩
+    /// Client requesting NuGet, NVIDIA metadata; registration5-gz interface returns gzip content, which needs to be automatically decompressed
     /// </summary>
     private readonly HttpClient _client;
 
     /// <summary>
-    /// 下载安装包：续传、重试、校验，进度同时显示在下载中心
+    /// Download the installation package: resume, retry, verify, the progress is also displayed in the download center
     /// </summary>
     private readonly IDownloadService _downloads;
     private readonly SemaphoreSlim _installationLock = new(1, 1);
@@ -40,13 +40,13 @@ public sealed class OnnxRuntimeInstaller : IOnnxRuntimeInstaller, IDisposable
     public string PluginsDirectory => Path.Combine(BaseDirectory, "Plugins", "OnnxRuntime");
 
     /// <summary>
-    /// 安装包下载目录 Data/Downloads/onnxruntime，由下载服务决定
+    /// Installation package download directory Data/Downloads/onnxruntime, determined by the download service
     /// </summary>
     private string DownloadDirectory => _downloads.GetDirectory(DownloadCategories.OnnxRuntime);
 
-    /// <param name="baseDirectory">程序目录，运行库安装在其下的 Plugins/OnnxRuntime</param>
-    /// <param name="downloads">下载服务</param>
-    /// <param name="metadataClient">请求元数据的客户端，由调用方管理生命周期</param>
+    /// <param name="baseDirectory">Program directory, the runtime library is installed under Plugins/OnnxRuntime</param>
+    /// <param name="downloads">Download Service</param>
+    /// <param name="metadataClient">The client requesting metadata, the life cycle is managed by the caller</param>
     public OnnxRuntimeInstaller(string baseDirectory, IDownloadService downloads, HttpClient metadataClient)
     {
         BaseDirectory = Path.GetFullPath(baseDirectory);
@@ -103,7 +103,7 @@ public sealed class OnnxRuntimeInstaller : IOnnxRuntimeInstaller, IDisposable
         token = linked.Token;
         await _installationLock.WaitAsync(token);
         var root = OnnxRuntimePackageCatalog.EngineDirectory(PluginsDirectory, engine);
-        // 临时目录只用于保证下载和解压完整，安装后仍只有引擎的固定目录。
+        // The temporary directory is only used to ensure complete downloading and decompression. After installation, there is still only the fixed directory of the engine.
         var staging = Path.Combine(PluginsDirectory, $".{engine}.staging-{Guid.NewGuid():N}");
         var backup = Path.Combine(PluginsDirectory, $".{engine}.backup-{Guid.NewGuid():N}");
         var completedArchives = new List<string>();
@@ -112,7 +112,7 @@ public sealed class OnnxRuntimeInstaller : IOnnxRuntimeInstaller, IDisposable
             Directory.CreateDirectory(PluginsDirectory);
             var required = packages.Sum(p => p.DownloadBytes + p.InstalledBytes);
             var disk = new DriveInfo(Path.GetPathRoot(root)!);
-            if (disk.AvailableFreeSpace < required) throw new IOException($"磁盘空间不足，预计需要 {required / 1073741824d:F1} GB。");
+            if (disk.AvailableFreeSpace < required) throw new IOException($"Insufficient disk space, expected to be needed{required / 1073741824d:F1} GB。");
             Directory.CreateDirectory(staging);
             var existing = Inspect(engine).Directory;
             if (Directory.Exists(existing))
@@ -126,37 +126,37 @@ public sealed class OnnxRuntimeInstaller : IOnnxRuntimeInstaller, IDisposable
             {
                 var archive = await DownloadPackageAsync(package, progress, token);
                 completedArchives.Add(archive);
-                progress?.Report(new($"正在解压并校验 {package.Name}", 0, 0));
+                progress?.Report(new($"Unzipping and verifying {package.Name}", 0, 0));
                 try { await RuntimePackageDownloader.ExtractAsync(archive, staging, path => IncludeFile(engine, package, path), token); }
                 catch (InvalidDataException)
                 {
-                    // 包文件损坏后不能反复复用同一个下载缓存。
+                    // After the package file is damaged, the same download cache cannot be reused repeatedly.
                     File.Delete(archive);
                     throw;
                 }
             }
             foreach (var file in OnnxRuntimePackageCatalog.ProviderFiles(engine))
-                if (!File.Exists(Path.Combine(staging, file))) throw new InvalidDataException($"安装包缺少 {file}。");
+                if (!File.Exists(Path.Combine(staging, file))) throw new InvalidDataException($"The installation package is missing {file}.");
             token.ThrowIfCancellationRequested();
 
-            // 最终目录名保持不变。先把旧目录改名为备份，再提交暂存目录；提交失败时恢复旧目录。
-            // 若文件被当前进程加载，由 IO 异常提示用户重启后重试。
+            // The final directory name remains unchanged. First rename the old directory to the backup, and then submit the temporary directory; restore the old directory if the submission fails.
+            // If the file is loaded by the current process, an IO exception will prompt the user to restart and try again.
             CommitRuntimeDirectory(staging, root, backup);
-            // 完整安装后再清理完整包；取消或失败时保留缓存供重试、续传。
+            // Clean the complete package after complete installation; retain the cache for retry and resumption when canceled or failed.
             foreach (var archive in completedArchives) TryDeleteDownload(archive);
             TryRemoveEmptyDownloadDirectory();
-            progress?.Report(new("下载完成，已重新识别运行库；应用设置后重启验证。", 1, 1));
+            progress?.Report(new("The download is completed and the runtime library has been re-identified; verification is restarted after applying the settings.", 1, 1));
         }
         catch (InvalidDataException)
         {
-            // 包内容损坏或文件清单不完整时不保留缓存，避免下次继续复用错误包。
+            // The cache is not retained when the package content is damaged or the file list is incomplete to avoid reusing the wrong package next time.
             foreach (var archive in completedArchives) TryDeleteDownload(archive);
             TryRemoveEmptyDownloadDirectory();
             throw;
         }
         finally
         {
-            // 只删除本次安装的暂存目录。回滚失败时保留备份目录，避免再次破坏可恢复内容。
+            // Only delete the temporary directory for this installation. Preserve the backup directory when a rollback fails to avoid destroying recoverable content again.
             try
             {
                 if (Directory.Exists(staging) && IsDirectChildOf(staging, PluginsDirectory))
@@ -184,16 +184,16 @@ public sealed class OnnxRuntimeInstaller : IOnnxRuntimeInstaller, IDisposable
                 foreach (var path in Directory.EnumerateFiles(cache).Where(file => !file.EndsWith(".part", StringComparison.OrdinalIgnoreCase)))
                 {
                     linked.Token.ThrowIfCancellationRequested();
-                    // 安装后删除失败（文件被占用）留下的下载包，只清理与当前安装内容完全一致的包。
+                    // After installation, delete the download packages left behind after failure (the file is occupied), and only clean up the packages that are completely consistent with the current installation content.
                     var key = Path.GetFileNameWithoutExtension(path);
                     if (key.Length != 64 || !key.All(Uri.IsHexDigit)) continue;
                     try
                     {
                         if (await MatchesInstalledFilesAsync(path, linked.Token)) TryDeleteDownload(path);
                     }
-                    catch (InvalidDataException) { /* 无法识别的包交由下载校验处理。 */ }
-                    catch (IOException) { /* 文件被占用时保留，下次刷新再清理。 */ }
-                    catch (UnauthorizedAccessException) { /* 缓存清理不能阻止设备识别。 */ }
+                    catch (InvalidDataException) { /* Unrecognized packages are submitted to download verification. */ }
+                    catch (IOException) { /* The file is retained when it is occupied and will be cleared next time it is refreshed. */ }
+                    catch (UnauthorizedAccessException) { /* Cache cleaning cannot prevent device recognition. */ }
                 }
             }
             TryRemoveEmptyDownloadDirectory();
@@ -207,17 +207,17 @@ public sealed class OnnxRuntimeInstaller : IOnnxRuntimeInstaller, IDisposable
         foreach (var directory in Directory.EnumerateDirectories(PluginsDirectory, $".{engine}.staging-*"))
         {
             try { if (IsDirectChildOf(directory, PluginsDirectory)) Directory.Delete(directory, true); }
-            catch (IOException) { /* 清理失败不能影响当前安装。 */ }
-            catch (UnauthorizedAccessException) { /* 清理失败不能影响当前安装。 */ }
+            catch (IOException) { /* Failure to clean cannot affect the current installation. */ }
+            catch (UnauthorizedAccessException) { /* Failure to clean cannot affect the current installation. */ }
         }
-        // 固定目录存在时，备份已经不再承担回滚职责；无法删除则留待下次刷新。
+        // When the fixed directory exists, the backup no longer assumes the responsibility of rollback; if it cannot be deleted, it will be left until the next refresh.
         var root = OnnxRuntimePackageCatalog.EngineDirectory(PluginsDirectory, engine);
         if (!Directory.Exists(root)) return;
         foreach (var directory in Directory.EnumerateDirectories(PluginsDirectory, $".{engine}.backup-*"))
         {
             try { if (IsDirectChildOf(directory, PluginsDirectory)) Directory.Delete(directory, true); }
-            catch (IOException) { /* 清理失败不能影响当前安装。 */ }
-            catch (UnauthorizedAccessException) { /* 清理失败不能影响当前安装。 */ }
+            catch (IOException) { /* Failure to clean cannot affect the current installation. */ }
+            catch (UnauthorizedAccessException) { /* Failure to clean cannot affect the current installation. */ }
         }
     }
 
@@ -243,7 +243,7 @@ public sealed class OnnxRuntimeInstaller : IOnnxRuntimeInstaller, IDisposable
             }
             catch (Exception rollbackError) when (rollbackError is IOException or UnauthorizedAccessException)
             {
-                throw new IOException($"运行库提交和回滚均失败，旧运行库备份保留在：{backup}",
+                throw new IOException($"Both runtime submission and rollback failed, and the old runtime backup remains at: {backup}",
                     new AggregateException(commitError, rollbackError));
             }
             throw;
@@ -251,8 +251,8 @@ public sealed class OnnxRuntimeInstaller : IOnnxRuntimeInstaller, IDisposable
 
         if (!originalMoved) return;
         try { Directory.Delete(backup, true); }
-        catch (IOException) { /* 旧运行库可能仍被其他进程占用，留待下次刷新清理。 */ }
-        catch (UnauthorizedAccessException) { /* 新目录已经提交，备份留待下次刷新清理。 */ }
+        catch (IOException) { /* The old runtime library may still be occupied by other processes and will be cleaned up by the next refresh. */ }
+        catch (UnauthorizedAccessException) { /* The new directory has been submitted, and the backup will be left for the next refresh and cleanup. */ }
     }
 
     private static bool IsDirectChildOf(string path, string parent)
@@ -287,7 +287,7 @@ public sealed class OnnxRuntimeInstaller : IOnnxRuntimeInstaller, IDisposable
     }
 
     /// <summary>
-    /// 通过下载服务下载一个安装包，返回下载目录中的文件路径。页面继续显示自己的进度，同一任务也出现在下载中心
+    /// Download an installation package through the download service and return the file path in the download directory. The page continues to show its progress, and the same task also appears in the download center
     /// </summary>
     private async Task<string> DownloadPackageAsync(RuntimeDownloadPackage package,
         IProgress<RuntimeDownloadProgress>? progress, CancellationToken token)
@@ -296,16 +296,16 @@ public sealed class OnnxRuntimeInstaller : IOnnxRuntimeInstaller, IDisposable
         {
             ExpectedSize = package.DownloadBytes > 0 ? package.DownloadBytes : null,
             ExpectedHash = package.Hash is null ? null : new DownloadHash(package.HashAlgorithm, package.Hash),
-            // 下载完成后还要解压和安装，重试需要回到设置页
-            Origin = "硬件加速设置",
+            // After the download is complete, you still need to decompress and install it. You need to return to the settings page to try again.
+            Origin = "Hardware Acceleration",
         }, token);
         task.ProgressChanged += (_, p) =>
         {
             var message = p.State switch
             {
-                DownloadState.Queued => $"等待其他下载完成：{package.Name}",
-                DownloadState.Downloading => $"正在下载 {package.Name}",
-                DownloadState.Verifying => $"正在校验 {package.Name}",
+                DownloadState.Queued => $"Waiting for other downloads to complete: {package.Name}",
+                DownloadState.Downloading => $"Downloading {package.Name}",
+                DownloadState.Verifying => $"Verifying {package.Name}",
                 _ => null,
             };
             if (message != null) progress?.Report(new(message, p.ReceivedBytes, p.TotalBytes ?? 0));
@@ -315,7 +315,7 @@ public sealed class OnnxRuntimeInstaller : IOnnxRuntimeInstaller, IDisposable
 
     private void TryDeleteDownload(string path)
     {
-        // 校验绝对路径后，仅删除下载目录中的单个安装包，不触及运行库目录或续传文件。
+        // After verifying the absolute path, only the single installation package in the download directory is deleted, and the runtime directory or resume file is not touched.
         var cache = Path.GetFullPath(DownloadDirectory);
         if (!string.Equals(Path.GetDirectoryName(Path.GetFullPath(path)), cache, StringComparison.OrdinalIgnoreCase)) return;
         try { File.Delete(path); }
@@ -349,7 +349,7 @@ public sealed class OnnxRuntimeInstaller : IOnnxRuntimeInstaller, IDisposable
         var lower = id.ToLowerInvariant();
         var registration = await ReadJsonAsync($"https://api.nuget.org/v3/registration5-gz-semver2/{lower}/{version}.json", token);
         var catalogUrl = new Uri(registration.Value<string>("catalogEntry")!);
-        if (catalogUrl.Scheme != "https" || catalogUrl.Host != "api.nuget.org") throw new InvalidDataException("NuGet 元数据地址无效。");
+        if (catalogUrl.Scheme != "https" || catalogUrl.Host != "api.nuget.org") throw new InvalidDataException("The NuGet metadata address is invalid.");
         JObject entry;
         try
         {
@@ -357,14 +357,14 @@ public sealed class OnnxRuntimeInstaller : IOnnxRuntimeInstaller, IDisposable
         }
         catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.NotFound)
         {
-            // NuGet 的 Catalog 在中国不可用，但包内容仍可下载；通过 V2 获取同一版本的大小和摘要。
+            // NuGet's Catalog is not available in China, but the package contents are still available for download; get the size and summary of the same version via V2.
             var metadata = XDocument.Parse(await ReadTextAsync(
                 $"https://www.nuget.org/api/v2/Packages(Id='{Uri.EscapeDataString(id)}',Version='{Uri.EscapeDataString(version)}')",
                 token, "application/atom+xml"));
             XNamespace metadataNamespace = "http://schemas.microsoft.com/ado/2007/08/dataservices/metadata";
             XNamespace dataNamespace = "http://schemas.microsoft.com/ado/2007/08/dataservices";
             var package = metadata.Root?.Element(metadataNamespace + "properties")
-                ?? throw new InvalidDataException("NuGet V2 包元数据无效。");
+                ?? throw new InvalidDataException("NuGet V2 package metadata is invalid.");
             entry = new JObject
             {
                 ["packageSize"] = (string?)package.Element(dataNamespace + "PackageSize"),
@@ -373,12 +373,12 @@ public sealed class OnnxRuntimeInstaller : IOnnxRuntimeInstaller, IDisposable
             };
         }
         var size = entry.Value<long>("packageSize");
-        if (size <= 0 || size > long.MaxValue / 4) throw new InvalidDataException("NuGet 包大小无效。");
+        if (size <= 0 || size > long.MaxValue / 4) throw new InvalidDataException("Invalid NuGet package size.");
         var algorithm = entry.Value<string>("packageHashAlgorithm")!;
-        if (algorithm != "SHA512") throw new InvalidDataException("NuGet 包摘要算法不符合预期。");
+        if (algorithm != "SHA512") throw new InvalidDataException("The NuGet package digest algorithm does not behave as expected.");
         var hash = entry.Value<string>("packageHash");
         if (hash == null || !Convert.TryFromBase64String(hash, new byte[64], out var hashLength) || hashLength != 64)
-            throw new InvalidDataException("NuGet 包 SHA512 摘要无效。");
+            throw new InvalidDataException("NuGet package SHA512 digest is invalid.");
         return new($"{id} {version}", new($"https://api.nuget.org/v3-flatcontainer/{lower}/{version}/{lower}.{version}.nupkg"), size, size * 4,
             hash, algorithm, id);
     }
@@ -387,7 +387,7 @@ public sealed class OnnxRuntimeInstaller : IOnnxRuntimeInstaller, IDisposable
     {
         var size = long.Parse(entry["size"]!.ToString(), System.Globalization.CultureInfo.InvariantCulture);
         var url = new Uri($"https://developer.download.nvidia.com/compute/{product}/redist/{entry.Value<string>("relative_path")}");
-        if (url.Host != "developer.download.nvidia.com" || url.Scheme != "https") throw new InvalidDataException("NVIDIA 下载地址无效。");
+        if (url.Host != "developer.download.nvidia.com" || url.Scheme != "https") throw new InvalidDataException("The NVIDIA download address is invalid.");
         return new($"{component} {version}", url, size, size * 4, entry.Value<string>("sha256"), "SHA256");
     }
 

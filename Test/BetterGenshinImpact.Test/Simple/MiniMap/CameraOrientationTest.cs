@@ -1,4 +1,4 @@
-﻿using OpenCvSharp;
+using OpenCvSharp;
 
 namespace BetterGenshinImpact.Test.Simple.MiniMap;
 
@@ -8,7 +8,7 @@ public class CameraOrientationTest
     {
         var mat = Cv2.ImRead(@"E:\HuiTask\更好的原神\自动秘境\视角朝向识别\3.png", ImreadModes.Grayscale);
         Cv2.GaussianBlur(mat, mat, new Size(3, 3), 0);
-        // 极坐标展开
+        // polar coordinate expansion
         var centerPoint = new Point2f(mat.Width / 2f, mat.Height / 2f);
         var polarMat = new Mat();
         Cv2.WarpPolar(mat, polarMat, new Size(360, 360), centerPoint, 360d, InterpolationFlags.Linear, WarpPolarMode.Linear);
@@ -16,7 +16,7 @@ public class CameraOrientationTest
         var polarRoiMat = new Mat(polarMat, new Rect(10, 0, 70, polarMat.Height));
         Cv2.Rotate(polarRoiMat, polarRoiMat, RotateFlags.Rotate90Counterclockwise);
         Cv2.ImShow("极坐标转换后", polarRoiMat);
-        //Cv2.ImWrite(@"E:\HuiTask\更好的原神\自动秘境\视角朝向识别\2_p.png", polarRoiMat);
+        //Cv2.ImWrite(@"E:\HuiTask\Better Genshin Impact\Automatic Secret Realm\View Orientation Identification\2_p.png", polarRoiMat);
 
         var scharrResult = new Mat();
         Cv2.Scharr(polarRoiMat, scharrResult, MatType.CV_32F, 1, 0);
@@ -25,7 +25,7 @@ public class CameraOrientationTest
         Cv2.ConvertScaleAbs(scharrResult, scharrResultDisplay);
         Cv2.ImShow("Scharr", scharrResultDisplay);
 
-        // 求波峰
+        // Find the wave crest
         var left = new int[360];
         var right = new int[360];
 
@@ -37,11 +37,11 @@ public class CameraOrientationTest
         var rightPeaks = FindPeaks(reversedArray);
         rightPeaks.ForEach(i => right[i % 360]++);
 
-        // 优化
+        // optimization
         var left2 = left.Zip(right, (x, y) => Math.Max(x - y, 0)).ToArray();
         var right2 = right.Zip(left, (x, y) => Math.Max(x - y, 0)).ToArray();
 
-        // 左移后相乘
+        // Shift left and multiply
         var rightAfterShift = Shift(right2, -90);
         //var all = left2.Zip(rightAfterShift, (x, y) => x * y).ToArray();
 
@@ -57,7 +57,7 @@ public class CameraOrientationTest
         //     }
         // }
 
-        // 左移后相乘 在附近2°内寻找最大值
+        // Move left and then multiply to find the maximum value within 2°.
         var sum = new int[360];
         for (var i = -2; i <= 2; i++)
         {
@@ -65,7 +65,7 @@ public class CameraOrientationTest
             sum = sum.Zip(all, (x, y) => x + y).ToArray();
         }
 
-        // 卷积
+        // convolution
         var result = new int[360];
         for (var i = -2; i <= 2; i++)
         {
@@ -141,7 +141,7 @@ public class CameraOrientationTest
     {
         var mat = Cv2.ImRead(@"E:\HuiTask\更好的原神\自动秘境\视角朝向识别\1.png", ImreadModes.Color);
 
-        // 极坐标展开
+        // polar coordinate expansion
         var centerPoint = new Point2f(mat.Width / 2f, mat.Height / 2f);
         var polarMat = new Mat();
         Cv2.WarpPolar(mat, polarMat, new Size(360, 360), centerPoint, 360d, InterpolationFlags.Linear, WarpPolarMode.Linear);

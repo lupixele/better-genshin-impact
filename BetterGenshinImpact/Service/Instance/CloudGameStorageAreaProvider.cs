@@ -6,11 +6,11 @@ using BetterGenshinImpact.Infrastructure.Storage;
 namespace BetterGenshinImpact.Service.Instance;
 
 /// <summary>
-/// 把每个云原神网页版实例的网页缓存登记为存储区域：只清理缓存，保留 Cookie 和登录状态；实例运行中时不能清理。
-/// 只在主实例登记，与“子实例不操作其他实例”的边界一致（见设计文档 8.5 节）
+/// Register the web cache of each Yuanshen web version instance as a storage area: only the cache is cleared, and cookies and login status are retained; it cannot be cleared while the instance is running.
+/// Only registered in the main instance, consistent with the boundary of "sub-instances do not operate other instances" (see section 8.5 of the design document)
 /// </summary>
-/// <param name="store">实例存储</param>
-/// <param name="instanceBootstrap">当前实例信息</param>
+/// <param name="store">Instance Storage</param>
+/// <param name="instanceBootstrap">Current instance information</param>
 public sealed class CloudGameStorageAreaProvider(
     WebViewInstanceStore store,
     InstanceBootstrap instanceBootstrap) : IStorageAreaProvider
@@ -25,13 +25,13 @@ public sealed class CloudGameStorageAreaProvider(
 
         foreach (var name in store.List())
         {
-            yield return new StorageArea($"webview:cloud-game:{name}", $"云原神 · {name}", StorageGroup.WebData,
+            yield return new StorageArea($"webview:cloud-game:{name}", $"Yunyuan Shen · {name}", StorageGroup.WebData,
                 WebViewInstanceStore.GetCacheFolders(name))
             {
-                Description = "该实例的网页缓存，保留登录状态",
-                CleanupEffect = "下次打开时重新加载页面资源",
+                Description = "Web page cache for this instance, retaining login status",
+                CleanupEffect = "Reload page resources the next time you open it",
                 IncludedInQuickCleanup = false,
-                GetBusyReason = () => WebViewInstanceStore.IsRunning(name) ? "实例正在运行，请先关闭该实例" : null,
+                GetBusyReason = () => WebViewInstanceStore.IsRunning(name) ? "The instance is running, please shut down the instance first" : null,
                 CleanupAsync = ct => Task.Run(() => store.ClearCache(name), ct),
             };
         }

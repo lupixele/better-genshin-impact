@@ -21,32 +21,32 @@ using Rect = System.Windows.Rect;
 namespace BetterGenshinImpact.GameTask.MapMask;
 
 /// <summary>
-/// 地图遮罩触发器
+/// map mask trigger
 /// </summary>
 public class MapMaskTrigger : ITaskTrigger
 {
     private readonly ILogger<MapMaskTrigger> _logger = App.GetLogger<MapMaskTrigger>();
 
-    public string Name => "地图遮罩";
+    public string Name => "Map Overlay";
     public bool IsEnabledByConfig => _maskConfig.Enabled;
-    public int Priority => 1; // 低优先级
+    public int Priority => 1; // low priority
     public bool IsExclusive => false;
 
     public bool SupportsGameUiCategory(GameUiCategory category) =>
         category is GameUiCategory.BigMap or GameUiCategory.Unknown;
 
     /// <summary>
-    /// 本触发器所属的运行环境。只借用其中的遮罩单例（MaskWindowMapState），并据 IsStopping 判断后台结果是否作废
+    /// The running environment to which this trigger belongs. Only borrow the mask singleton (MaskWindowMapState), and use IsStopping to determine whether the background result is invalid.
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根
+    /// Configure root
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 地图遮罩配置
+    /// Map mask configuration
     /// </summary>
     private readonly MapMaskConfig _maskConfig;
 
@@ -56,7 +56,7 @@ public class MapMaskTrigger : ITaskTrigger
 
     private DateTime _prevExecute = DateTime.MinValue;
 
-    // 图像连续稳定次数
+    // Number of consecutive image stabilization times
     private int _stableCount = 0;
 
     private ISceneMap _teyvatMap => MapManager.GetMap(MapTypes.Teyvat, _mapMatchingMethod);
@@ -68,10 +68,10 @@ public class MapMaskTrigger : ITaskTrigger
     private readonly NavigationInstance _navigationInstance = new();
 
     /// <summary>
-    /// 创建地图遮罩触发器
+    /// Create a map mask trigger
     /// </summary>
-    /// <param name="runtime">本触发器所属的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The running environment to which this trigger belongs</param>
+    /// <param name="config">Configure root </param>
     public MapMaskTrigger(GameRuntime runtime, AllConfig config)
     {
         _runtime = runtime;
@@ -99,7 +99,7 @@ public class MapMaskTrigger : ITaskTrigger
     private int _miniMapWorkerRunning;
 
     /// <summary>
-    /// 是否处于启用状态。后台计算线程和 UI 线程据此丢弃停用之后才到达的结果
+    /// Is it enabled? The background computation thread and UI thread accordingly discard results that arrived after they were deactivated.
     /// </summary>
     private volatile bool _active;
 
@@ -109,7 +109,7 @@ public class MapMaskTrigger : ITaskTrigger
     }
 
     /// <summary>
-    /// 停用时丢弃待计算的帧，并隐藏遮罩上的点位
+    /// When disabled, frames to be calculated are discarded and points on the mask are hidden.
     /// </summary>
     public void OnDisabled()
     {
@@ -120,15 +120,15 @@ public class MapMaskTrigger : ITaskTrigger
         var pendingMiniMapCompute = Interlocked.Exchange(ref _pendingMiniMapCompute, null);
         pendingMiniMapCompute?.Dispose();
 
-        // 退役的触发器可能在下一会话的第一帧才收到停用回调，这里只清理借用的地图状态单例，
-        // 不使用截图器、输入或窗口；解绑时 GameRuntimeService 也会重置一次
+        // The retired trigger may not receive the deactivation callback until the first frame of the next session. Here, only the borrowed map state singleton is cleared.
+        // No screenshot, input or window is used; GameRuntimeService is also reset when unbinding
         _runtime.MaskWindowMapState.Reset();
     }
 
     /// <summary>
-    /// 接收每帧截图内容并驱动大地图/小地图的异步定位与UI更新
+    /// Receive the screenshot content of each frame and drive the asynchronous positioning and UI update of the big map/small map
     /// </summary>
-    /// <param name="content">捕获到的画面内容</param>
+    /// <param name="content">Captured screen content</param>
     public void OnCapture(CaptureContent content)
     {
         if ((DateTime.Now - _prevExecute).TotalMilliseconds <= 50)
@@ -172,7 +172,7 @@ public class MapMaskTrigger : ITaskTrigger
             }
             else
             {
-                // 主界面上展示小地图
+                // Display mini map on main interface
                 if (_maskConfig.MiniMapMaskEnabled)
                 {
                     if (Bv.IsInMainUi(region))
@@ -184,7 +184,7 @@ public class MapMaskTrigger : ITaskTrigger
                             Mat = srcMat
                         });
 
-                        // 自动记录路径
+                        // Automatically record paths
                         if (_maskConfig.PathAutoRecordEnabled)
                         {
                             // ...
@@ -206,14 +206,14 @@ public class MapMaskTrigger : ITaskTrigger
         }
         catch (Exception e)
         {
-            _logger.LogDebug(e, "实时地图定位时发生异常");
+            _logger.LogDebug(e, "An exception occurred during real-time map positioning");
         }
     }
 
     /// <summary>
-    /// 入队大地图定位计算，仅保留正在执行与最新任务
+    /// Join the team for large map positioning calculation, and only retain the currently executing and latest tasks
     /// </summary>
-    /// <param name="workItem">计算任务</param>
+    /// <param name="workItem">Computing task</param>
     private void EnqueueBigMapCompute(ComputeWorkItem workItem)
     {
         var previous = Interlocked.Exchange(ref _pendingBigMapCompute, workItem);
@@ -226,9 +226,9 @@ public class MapMaskTrigger : ITaskTrigger
     }
 
     /// <summary>
-    /// 入队小地图定位计算，仅保留正在执行与最新任务
+    /// Calculate the positioning of the small map when joining the team, and only retain the currently executing and latest tasks
     /// </summary>
-    /// <param name="workItem">计算任务</param>
+    /// <param name="workItem">Computing task</param>
     private void EnqueueMiniMapCompute(ComputeWorkItem workItem)
     {
         var previous = Interlocked.Exchange(ref _pendingMiniMapCompute, workItem);
@@ -241,7 +241,7 @@ public class MapMaskTrigger : ITaskTrigger
     }
 
     /// <summary>
-    /// 大地图计算工作线程循环
+    /// Large map calculation worker thread loop
     /// </summary>
     private void BigMapWorkerLoop()
     {
@@ -265,7 +265,7 @@ public class MapMaskTrigger : ITaskTrigger
             }
             catch (Exception e)
             {
-                _logger.LogDebug(e, "地图遮罩异步计算时发生异常");
+                _logger.LogDebug(e, "Exception occurred during asynchronous calculation of map mask");
             }
             finally
             {
@@ -275,7 +275,7 @@ public class MapMaskTrigger : ITaskTrigger
     }
 
     /// <summary>
-    /// 小地图计算工作线程循环
+    /// Minimap calculation worker thread loop
     /// </summary>
     private void MiniMapWorkerLoop()
     {
@@ -299,7 +299,7 @@ public class MapMaskTrigger : ITaskTrigger
             }
             catch (Exception e)
             {
-                _logger.LogDebug(e, "地图遮罩异步计算时发生异常");
+                _logger.LogDebug(e, "Exception occurred during asynchronous calculation of map mask");
             }
             finally
             {
@@ -309,9 +309,9 @@ public class MapMaskTrigger : ITaskTrigger
     }
 
     /// <summary>
-    /// 执行大地图定位计算并产出UI更新
+    /// Perform large map positioning calculations and produce UI updates
     /// </summary>
-    /// <param name="workItem">计算任务</param>
+    /// <param name="workItem">Computing task</param>
     private void ProcessBigMapCompute(ComputeWorkItem workItem)
     {
         if (workItem.Mat == null)
@@ -350,9 +350,9 @@ public class MapMaskTrigger : ITaskTrigger
     }
 
     /// <summary>
-    /// 执行小地图定位计算并产出UI更新
+    /// Perform minimap positioning calculations and produce UI updates
     /// </summary>
-    /// <param name="workItem">计算任务</param>
+    /// <param name="workItem">Computing task</param>
     private void ProcessMiniMapCompute(ComputeWorkItem workItem)
     {
         if (workItem.Mat == null)
@@ -363,7 +363,7 @@ public class MapMaskTrigger : ITaskTrigger
         using var imageRegion = new ImageRegion(workItem.Mat, 0, 0);
         workItem.Mat = null;
 
-        // 遮罩会持续收到新帧，分类的分区都匹配失败时等下一帧，不做耗时数秒的全图匹配
+        // The mask will continue to receive new frames. If all classified partitions fail to match, wait for the next frame and do not perform full-image matching that takes several seconds.
         _navigationInstance.GetPositionStable(imageRegion, nameof(MapTypes.Teyvat), workItem.MapMatchingMethod, out var result, allowFullSearch: false);
         if (result != null)
         {
@@ -376,14 +376,14 @@ public class MapMaskTrigger : ITaskTrigger
         }
     }
 
-    /// <summary>将小地图定位中心及显示范围转换为场景原生图像视口。</summary>
+    /// <summary>Convert the minimap positioning center and display range to the scene's native image viewport. </summary>
     internal static Rect CreateMiniMapViewport(MiniMapMatchResult result, ISceneMap map)
     {
-        // 将预处理放大的小地图像素按成功层的比例换算成游戏单位。
+        // Convert preprocessed enlarged minimap pixels to game units based on the success layer's ratio.
         var layerScale = result.LayerScale ?? 1;
         var worldUnitsPerScreenPixel = (double)MiniMapMatchConfig.ExactSize / MiniMapMatchConfig.OriginalSize / layerScale;
 
-        // 复用地图坐标转换，取得每游戏单位对应的原生底图像素数。
+        // Reuse map coordinate transformation to obtain the native base image pixels corresponding to each game unit.
         var origin = map.ConvertGenshinMapCoordinatesToImageCoordinates(new Point2f(0, 0));
         var unit = map.ConvertGenshinMapCoordinatesToImageCoordinates(new Point2f(1, 0));
         var size = MapAssets.MimiMapRect1080P.Width * worldUnitsPerScreenPixel * Math.Abs(unit.X - origin.X);
@@ -392,12 +392,12 @@ public class MapMaskTrigger : ITaskTrigger
     }
 
     /// <summary>
-    /// 写入遮罩窗口地图点位状态。任意线程调用，立即返回；多次写入由状态对象按字段合并，
-    /// 遮罩窗口侧合并后在 UI 线程刷新
+    /// Write the map point status in the mask window. Called by any thread, return immediately; multiple writes are merged by fields by the state object,
+    /// The mask window sides are merged and then refreshed in the UI thread.
     /// </summary>
     private void PublishMapState(bool? isInBigMap = null, Rect? bigMapViewport = null, Rect? miniMapViewport = null)
     {
-        // 后台定位线程可能在本运行环境停止后才算完，此时结果已作废，直接丢弃（解绑时状态已由 GameRuntimeService 重置）
+        // The background positioning thread may not be completed until the running environment is stopped. At this time, the result has been invalidated and discarded directly (the status has been reset by GameRuntimeService when unbinding)
         if (_runtime.IsStopping)
         {
             return;

@@ -4,50 +4,50 @@ using System.Linq;
 namespace BetterGenshinImpact.GameTask.KeyMacro.Script;
 
 /// <summary>
-/// 一段按键宏脚本的解析结果
+/// Analysis results of a key macro script
 /// </summary>
 public sealed class KeyMacroDocument
 {
     /// <summary>
-    /// 空脚本的解析结果
+    /// Parsing results of empty script
     /// </summary>
     public static KeyMacroDocument Empty { get; } = new([], []);
 
     /// <summary>
-    /// 按出现顺序排列的步骤：有效指令和注释。无法识别的指令不在其中，只出现在 <see cref="Diagnostics"/> 里
+    /// Steps in order of appearance: Valid instructions and comments. The unrecognized command is not among them and only appears in <see cref="Diagnostics"/>
     /// </summary>
     public IReadOnlyList<KeyMacroStep> Steps { get; }
 
     /// <summary>
-    /// 全部诊断，按行号排序
+    /// All diagnostics, sorted by line number
     /// </summary>
     public IReadOnlyList<KeyMacroDiagnostic> Diagnostics { get; }
 
     /// <summary>
-    /// 可执行的指令（不含注释）
+    /// Executable instructions (without comments)
     /// </summary>
     public IReadOnlyList<KeyMacroStep> Commands { get; }
 
     /// <summary>
-    /// 错误数量
+    /// number of errors
     /// </summary>
     public int ErrorCount { get; }
 
     /// <summary>
-    /// 是否存在错误
+    /// Is there an error
     /// </summary>
     public bool HasError => ErrorCount > 0;
 
     /// <summary>
-    /// 一轮中全部 wait 的总时长（毫秒）
+    /// The total duration of all waits in a round (milliseconds)
     /// </summary>
     public int TotalWaitMs { get; }
 
     /// <summary>
-    /// 创建解析结果
+    /// Create parsing results
     /// </summary>
-    /// <param name="steps">步骤</param>
-    /// <param name="diagnostics">诊断</param>
+    /// <param name="steps">Step</param>
+    /// <param name="diagnostics">Diagnosis</param>
     public KeyMacroDocument(IReadOnlyList<KeyMacroStep> steps, IReadOnlyList<KeyMacroDiagnostic> diagnostics)
     {
         Steps = steps;

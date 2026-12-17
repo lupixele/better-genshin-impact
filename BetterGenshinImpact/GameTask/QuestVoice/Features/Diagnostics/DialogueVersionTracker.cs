@@ -3,24 +3,24 @@ using System;
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Diagnostics;
 
 /// <summary>
-/// 跟踪对白周期（epoch）、视觉版本（revision）和语音代际（semanticGeneration）的单调推进。
-/// 页面状态投影和悬浮摘要共用这一份过期判定，不各自重复实现。非线程安全，由调用方加锁。
+/// Track the monotonous progression of dialogue cycles (epochs), visual revisions (revisions), and vocal generations (semanticGeneration).
+/// Page status projection and floating summary share this expiration judgment and are not implemented separately. Not thread-safe, locked by the caller.
 /// </summary>
 public sealed class DialogueVersionTracker
 {
-    /// <summary>当前对白周期。</summary>
+    /// <summary>Current dialogue cycle. </summary>
     public long Epoch { get; private set; }
-    /// <summary>当前视觉版本。</summary>
+    /// <summary>Current visual version. </summary>
     public long Revision { get; private set; }
-    /// <summary>当前语音代际；只在进入新身份时推进。</summary>
+    /// <summary>Current voice generation; only advanced when entering a new identity. </summary>
     public long SemanticGeneration { get; private set; }
 
-    /// <summary>事件是否早于当前已推进的周期和视觉版本。</summary>
+    /// <summary>The event is older than the currently advanced cycle and visual version. </summary>
     public bool IsStale(long epoch, long revision) => epoch < Epoch || epoch == Epoch && revision < Revision;
 
     /// <summary>
-    /// 推进周期和视觉版本；过期事件返回 false。
-    /// 周期变化或语音代际增大时 <paramref name="newIdentity"/> 为 true，调用方据此清理上一身份的候选标记。
+    /// Advance cycles and visual versions; return false for expired events.
+    /// When the period changes or the voice generation increases, <paramref name="newIdentity"/> is true, and the caller clears the candidate tags of the previous identity accordingly.
     /// </summary>
     public bool TryAdvance(long epoch, long revision, long semanticGeneration, out bool newIdentity)
     {
@@ -33,7 +33,7 @@ public sealed class DialogueVersionTracker
         return true;
     }
 
-    /// <summary>离开对白时推进周期；视觉版本可能未知，语音代际只增不减。</summary>
+    /// <summary>Advance the cycle when leaving dialogue; the visual version may be unknown, and the voice generation will only increase rather than decrease. </summary>
     public bool TryLeave(long epoch, long? revision, long semanticGeneration)
     {
         if (epoch < Epoch) return false;
@@ -43,7 +43,7 @@ public sealed class DialogueVersionTracker
         return true;
     }
 
-    /// <summary>新会话从零开始。</summary>
+    /// <summary>New sessions start from zero. </summary>
     public void Reset()
     {
         Epoch = 0;

@@ -8,13 +8,13 @@ using System.Text.RegularExpressions;
 namespace BetterGenshinImpact.GameTask.KeyMacro;
 
 /// <summary>
-/// 宏文件的内容：文件开头的设置和脚本
+/// Contents of the macro file: settings and scripts at the beginning of the file
 /// </summary>
-/// <param name="Hotkey">快捷键字符串，空字符串表示未设置</param>
-/// <param name="HotkeyType">快捷键类型</param>
-/// <param name="TriggerMode">触发方式</param>
-/// <param name="Enabled">是否启用</param>
-/// <param name="Script">脚本（不含设置行）</param>
+/// <param name="Hotkey">Shortcut key string, empty string means not set </param>
+/// <param name="HotkeyType">Shortcut key type</param>
+/// <param name="TriggerMode">Trigger method</param>
+/// <param name="Enabled"> Is </param> enabled?
+/// <param name="Script">Script (without setting line) </param>
 public sealed record KeyMacroFileContent(
     string Hotkey,
     HotKeyTypeEnum HotkeyType,
@@ -23,19 +23,19 @@ public sealed record KeyMacroFileContent(
     string Script);
 
 /// <summary>
-/// 宏文件格式：开头连续的「// @键 值」行是设置，其余是脚本。设置行本身也是注释，整个文件仍是合法脚本
+/// Macro file format: The consecutive "//@key value" lines at the beginning are settings, and the rest are scripts. The setting line itself is also a comment, and the entire file is still a legal script.
 /// </summary>
 public static partial class KeyMacroFileFormat
 {
     /// <summary>
-    /// 设置行：// @键 值
+    /// set line:// @key value
     /// </summary>
     [GeneratedRegex(@"^\s*//\s*@(\w+)\s*(.*?)\s*$")]
     private static partial Regex HeaderLineRegex();
 
     /// <summary>
-    /// 解析文件内容。只识别 hotkey、hotkeyType、mode、enabled；遇到第一行不是这些设置的内容，脚本从这一行开始。
-    /// 设置值无效时使用缺省值
+    /// Parse the file contents. Only hotkey, hotkeyType, mode, and enabled are recognized; when the first line is not the content of these settings, the script starts from this line.
+    /// Use default value if setting value is invalid
     /// </summary>
     public static KeyMacroFileContent Parse(string content)
     {
@@ -80,7 +80,7 @@ public static partial class KeyMacroFileFormat
             }
             else
             {
-                // 不认识的 @ 行属于脚本（普通注释），不吞掉用户内容
+                // Unrecognized @ lines belong to scripts (ordinary comments) and do not swallow user content
                 break;
             }
         }
@@ -91,7 +91,7 @@ public static partial class KeyMacroFileFormat
             bodyLines.Add(lines[i].TrimEnd('\r'));
         }
 
-        // 文件末尾的换行不属于脚本
+        // The newline at the end of the file does not belong to the script
         while (bodyLines.Count > 0 && bodyLines[^1].Length == 0)
         {
             bodyLines.RemoveAt(bodyLines.Count - 1);
@@ -101,7 +101,7 @@ public static partial class KeyMacroFileFormat
     }
 
     /// <summary>
-    /// 生成文件内容：设置行 + 脚本，CRLF 换行，以换行结尾
+    /// Generate file content: set line + script, CRLF newline, end with newline
     /// </summary>
     public static string Format(KeyMacroFileContent content)
     {
@@ -127,7 +127,7 @@ public static partial class KeyMacroFileFormat
     }
 
     /// <summary>
-    /// 从宏定义生成文件内容
+    /// Generate file content from macro definition
     /// </summary>
     public static string Format(KeyMacroDefinition definition)
     {
@@ -136,7 +136,7 @@ public static partial class KeyMacroFileFormat
     }
 
     /// <summary>
-    /// 触发方式在文件中的写法
+    /// How to write the trigger method in the file
     /// </summary>
     public static string FormatMode(KeyMacroTriggerMode mode) => mode switch
     {
@@ -146,7 +146,7 @@ public static partial class KeyMacroFileFormat
     };
 
     /// <summary>
-    /// 解析触发方式，无法识别时返回 null
+    /// Parse the trigger method, return null if it cannot be recognized
     /// </summary>
     private static KeyMacroTriggerMode? ParseMode(string value) => value.Trim().ToLowerInvariant() switch
     {
@@ -157,7 +157,7 @@ public static partial class KeyMacroFileFormat
     };
 
     /// <summary>
-    /// 校验快捷键字符串：能解析时返回规范写法，不能解析时视为未设置
+    /// Verify the shortcut key string: if it can be parsed, the standard writing method will be returned; if it cannot be parsed, it will be regarded as not set.
     /// </summary>
     private static string NormalizeHotkey(string value)
     {

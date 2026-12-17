@@ -21,7 +21,7 @@ using Wpf.Ui.Violeta.Controls;
 namespace BetterGenshinImpact.ViewModel.Pages;
 
 /// <summary>
-/// 按键宏页面：左侧宏列表，右侧编辑选中的宏。列表与 User/BgiMacro 目录同步
+/// Key macro page: macro list on the left and editing of the selected macro on the right. List synchronized with User/BgiMacro directory
 /// </summary>
 public partial class KeyMacroPageViewModel : ViewModel
 {
@@ -30,44 +30,44 @@ public partial class KeyMacroPageViewModel : ViewModel
     private readonly KeyMacroHotkeyHost _host;
 
     /// <summary>
-    /// 配置根，页面绑定总开关
+    /// Configuration root, page binding master switch
     /// </summary>
     public AllConfig Config { get; }
 
     /// <summary>
-    /// 全部宏，顺序与宏目录一致（按名称排序）
+    /// All macros, in the same order as the macro directory (sorted by name)
     /// </summary>
     public ObservableCollection<KeyMacroItemViewModel> Items { get; } = [];
 
     /// <summary>
-    /// 选中的宏
+    /// selected macro
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelection))]
     private KeyMacroItemViewModel? _selectedItem;
 
     /// <summary>
-    /// 新建模板
+    /// Create new template
     /// </summary>
     public IReadOnlyList<KeyMacroTemplate> Templates => KeyMacroTemplates.All;
 
     /// <summary>
-    /// 是否选中了宏
+    /// Is macro selected?
     /// </summary>
     public bool HasSelection => SelectedItem != null;
 
     /// <summary>
-    /// 是否有宏
+    /// Are there macros?
     /// </summary>
     public bool HasItems => Items.Count > 0;
 
     /// <summary>
-    /// 宏目录
+    /// Macro directory
     /// </summary>
     public string DirectoryPath => _store.DirectoryPath;
 
     /// <summary>
-    /// 创建页面 ViewModel
+    /// Create page ViewModel
     /// </summary>
     public KeyMacroPageViewModel(KeyMacroStore store, KeyMacroHotkeyHost host, IConfigService configService)
     {
@@ -85,7 +85,7 @@ public partial class KeyMacroPageViewModel : ViewModel
     /// <inheritdoc />
     public override void OnNavigatedTo()
     {
-        // 监听可能失败或有延迟，进入页面时重新扫描一次目录
+        // Monitoring may fail or be delayed. Re-scan the directory when entering the page.
         _store.Reload();
     }
 
@@ -96,7 +96,7 @@ public partial class KeyMacroPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 按模板新建宏并选中
+    /// Create a new macro according to the template and select it
     /// </summary>
     [RelayCommand]
     private void Create(KeyMacroTemplate? template)
@@ -109,13 +109,13 @@ public partial class KeyMacroPageViewModel : ViewModel
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            _logger.LogError(e, "新建按键宏失败");
-            Toast.Error($"新建按键宏失败：{e.Message}");
+            _logger.LogError(e, "Failed to create new key macro");
+            Toast.Error($"Failed to create new key macro: {e.Message}");
         }
     }
 
     /// <summary>
-    /// 复制选中的宏
+    /// Copy selected macro
     /// </summary>
     [RelayCommand]
     private void Duplicate(KeyMacroItemViewModel? item)
@@ -134,13 +134,13 @@ public partial class KeyMacroPageViewModel : ViewModel
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            _logger.LogError(e, "复制按键宏失败");
-            Toast.Error($"复制按键宏失败：{e.Message}");
+            _logger.LogError(e, "Failed to copy key macro");
+            Toast.Error($"Failed to copy key macro: {e.Message}");
         }
     }
 
     /// <summary>
-    /// 删除选中的宏：确认后文件移到回收站
+    /// Delete the selected macro: After confirmation, the file will be moved to the Recycle Bin
     /// </summary>
     [RelayCommand]
     private void Delete(KeyMacroItemViewModel? item)
@@ -151,7 +151,7 @@ public partial class KeyMacroPageViewModel : ViewModel
             return;
         }
 
-        var result = ThemedMessageBox.Question($"确定删除按键宏「{item.Name}」吗？文件会移到回收站。", "删除按键宏",
+        var result = ThemedMessageBox.Question($"Are you sure you want to delete the key macro '{item.Name}'? The file will be moved to the Recycle Bin.", "Delete key macro",
             MessageBoxButton.OKCancel, MessageBoxResult.Cancel);
         if (result != MessageBoxResult.OK)
         {
@@ -165,8 +165,8 @@ public partial class KeyMacroPageViewModel : ViewModel
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or OperationCanceledException)
         {
-            _logger.LogError(e, "删除按键宏失败");
-            Toast.Error($"删除按键宏失败：{e.Message}");
+            _logger.LogError(e, "Failed to delete key macro");
+            Toast.Error($"Failed to delete key macro: {e.Message}");
             return;
         }
 
@@ -174,15 +174,15 @@ public partial class KeyMacroPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 导入 txt 宏文件，快捷键清空以免与本机已有快捷键冲突
+    /// Import the txt macro file and clear the shortcut keys to avoid conflict with the existing shortcut keys of the machine.
     /// </summary>
     [RelayCommand]
     private void Import()
     {
         var dialog = new OpenFileDialog
         {
-            Title = "导入按键宏",
-            Filter = "按键宏 (*.txt)|*.txt",
+            Title = "Import key macros",
+            Filter = "Key macro (*.txt)|*.txt",
             Multiselect = true
         };
         if (dialog.ShowDialog(Application.Current.MainWindow) != true)
@@ -193,16 +193,16 @@ public partial class KeyMacroPageViewModel : ViewModel
         var imported = _store.Import(dialog.FileNames);
         if (imported.Count == 0)
         {
-            Toast.Warning("没有导入任何宏，请查看日志");
+            Toast.Warning("No macros were imported, please check the logs");
             return;
         }
 
         SelectedItem = Items.FirstOrDefault(i => ReferenceEquals(i.Definition, imported[0]));
-        Toast.Success($"已导入 {imported.Count} 个宏，请为它们设置快捷键");
+        Toast.Success($"{imported.Count} macros have been imported, please set shortcut keys for them");
     }
 
     /// <summary>
-    /// 在资源管理器中打开宏目录
+    /// Open the macro directory in Explorer
     /// </summary>
     [RelayCommand]
     private void OpenFolder()
@@ -214,13 +214,13 @@ public partial class KeyMacroPageViewModel : ViewModel
         }
         catch (Exception e)
         {
-            _logger.LogWarning(e, "打开按键宏目录失败");
-            Toast.Error($"无法打开目录：{e.Message}");
+            _logger.LogWarning(e, "Failed to open key macro directory");
+            Toast.Error($"Unable to open directory: {e.Message}");
         }
     }
 
     /// <summary>
-    /// 宏目录变化后同步列表
+    /// Synchronize list after macro directory changes
     /// </summary>
     private void OnMacrosChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
@@ -228,7 +228,7 @@ public partial class KeyMacroPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 与宏目录同步：复用已有的编辑对象，按目录顺序排列，保留选中项
+    /// Synchronize with macro directory: reuse existing editing objects, arrange them in directory order, and retain selected items
     /// </summary>
     private void SyncItems()
     {
@@ -237,14 +237,14 @@ public partial class KeyMacroPageViewModel : ViewModel
             .Select(d => existing.TryGetValue(d, out var vm) ? vm : new KeyMacroItemViewModel(d, _store, _host, Config))
             .ToList();
 
-        // 移除已删除的宏
+        // Remove deleted macros
         foreach (var removed in Items.Except(desired).ToList())
         {
             Items.Remove(removed);
             removed.Dispose();
         }
 
-        // 按目录顺序插入或移动，不重建整个集合，避免列表失去选中状态
+        // Insert or move in directory order without rebuilding the entire collection to avoid the list losing its selected status
         for (var i = 0; i < desired.Count; i++)
         {
             var current = Items.IndexOf(desired[i]);
@@ -267,7 +267,7 @@ public partial class KeyMacroPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 热键注册或运行状态变化
+    /// Hot key registration or running status change
     /// </summary>
     private void OnHostStatusChanged(object? sender, EventArgs e)
     {
@@ -275,7 +275,7 @@ public partial class KeyMacroPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 刷新全部宏的状态显示
+    /// Refresh the status display of all macros
     /// </summary>
     private void UpdateAllStatus()
     {

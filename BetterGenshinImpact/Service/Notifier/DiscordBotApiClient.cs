@@ -10,22 +10,22 @@ using BetterGenshinImpact.Service.Notifier.Exception;
 namespace BetterGenshinImpact.Service.Notifier;
 
 /// <summary>
-/// Discord 服务器信息
+/// Discord server information
 /// </summary>
 public sealed record DiscordGuildInfo(string Id, string Name);
 
 /// <summary>
-/// Discord 频道信息
+/// Discord channel information
 /// </summary>
 public sealed record DiscordChannelInfo(string Id, string Name, int Type, string? ParentId, int Position);
 
 /// <summary>
-/// Discord 服务器成员信息
+/// Discord server member information
 /// </summary>
 public sealed record DiscordMemberInfo(string Id, string DisplayName);
 
 /// <summary>
-/// Discord 频道类型常量
+/// Discord channel type constants
 /// </summary>
 public static class DiscordChannelTypes
 {
@@ -37,8 +37,8 @@ public static class DiscordChannelTypes
     public const int GuildForum = 15;
 
     /// <summary>
-    /// 该类型的频道是否可以直接发送消息。
-    /// 论坛（15）需要先建立帖子，语音（2）不是消息频道，分类（4）只是分组标题。
+    /// Whether this type of channel can send messages directly.
+    /// Forum (15) needs to create posts first, voice (2) is not a message channel, and category (4) is just a group title.
     /// </summary>
     public static bool CanSendMessage(int type)
     {
@@ -47,7 +47,7 @@ public static class DiscordChannelTypes
 }
 
 /// <summary>
-/// Discord 机器人 REST API 客户端：用于列出服务器/频道/成员，以及解析私信频道。
+/// Discord bot REST API client: used to list servers/channels/members, and parse private message channels.
 /// ref: https://discord.com/developers/docs/reference
 /// </summary>
 public sealed class DiscordBotApiClient
@@ -55,12 +55,12 @@ public sealed class DiscordBotApiClient
     private const string ApiBase = "https://discord.com/api/v10";
 
     /// <summary>
-    /// 单次拉取成员数量上限（Discord 允许的最大值）
+    /// Maximum number of members pulled at a time (maximum allowed by Discord)
     /// </summary>
     private const int MemberPageSize = 1000;
 
     /// <summary>
-    /// 成员最多翻页次数，避免超大服务器把界面卡死
+    /// The maximum number of times a member can turn pages to prevent the interface from being blocked by a large server.
     /// </summary>
     private const int MaxMemberPages = 10;
 
@@ -68,7 +68,7 @@ public sealed class DiscordBotApiClient
     private readonly string _botToken;
 
     /// <summary>
-    /// 使用共享的 HttpClient 与机器人 Token 创建客户端，Token 会去掉首尾空白。
+    /// Use the shared HttpClient and robot Token to create a client. The Token will remove leading and trailing spaces.
     /// </summary>
     public DiscordBotApiClient(HttpClient httpClient, string botToken)
     {
@@ -77,7 +77,7 @@ public sealed class DiscordBotApiClient
     }
 
     /// <summary>
-    /// 列出机器人所在的服务器。
+    /// List the servers the bot is on.
     /// </summary>
     public async Task<List<DiscordGuildInfo>> GetGuildsAsync(CancellationToken ct = default)
     {
@@ -94,7 +94,7 @@ public sealed class DiscordBotApiClient
     }
 
     /// <summary>
-    /// 列出指定服务器的所有频道（含分类节点，供上层做两级分组）。
+    /// List all channels of the specified server (including classification nodes for two-level grouping by the upper layer).
     /// </summary>
     public async Task<List<DiscordChannelInfo>> GetGuildChannelsAsync(string guildId, CancellationToken ct = default)
     {
@@ -118,8 +118,8 @@ public sealed class DiscordBotApiClient
     }
 
     /// <summary>
-    /// 列出指定服务器的成员，用于挑选私信对象。
-    /// 需要机器人开启 GUILD_MEMBERS 特权 intent，否则 Discord 会回 403。
+    /// List members of the specified server, used to select private message recipients.
+    /// The bot needs to enable the GUILD_MEMBERS privilege intent, otherwise Discord will return 403.
     /// </summary>
     public async Task<List<DiscordMemberInfo>> GetGuildMembersAsync(string guildId, CancellationToken ct = default)
     {
@@ -150,7 +150,7 @@ public sealed class DiscordBotApiClient
                 result.Add(new DiscordMemberInfo(id, BuildMemberDisplayName(item, user)));
             }
 
-            // 不足一页说明已经取完
+            // If it is less than one page, it means it has been taken out.
             if (count < MemberPageSize)
             {
                 break;
@@ -161,8 +161,8 @@ public sealed class DiscordBotApiClient
     }
 
     /// <summary>
-    /// 取得（或建立）与指定用户的私信频道，返回频道 ID。
-    /// Discord 对同一个用户只会有一个私信频道，因此结果可以长期缓存。
+    /// Get (or create) a private message channel with the specified user and return the channel ID.
+    /// Discord will only have one private message channel for the same user, so results can be cached long-term.
     /// </summary>
     public async Task<string> CreateDirectMessageChannelAsync(string userId, CancellationToken ct = default)
     {
@@ -173,15 +173,15 @@ public sealed class DiscordBotApiClient
             "/users/@me/channels",
             content,
             ct,
-            "无法与该用户建立私信，请确认对方与机器人在同一个服务器");
+            "Unable to establish a private message with this user, please confirm that the other party and the robot are on the same server");
         return GetString(root.RootElement, "id");
     }
 
     private const string MemberAccessHint =
-        "无法读取成员列表：请在 Discord 开发者后台 → Bot → Privileged Gateway Intents 开启 SERVER MEMBERS INTENT，或改用「手动输入用户 ID」";
+        "Unable to read the member list: Please enable SERVER MEMBERS INTENT in Discord Developer Backend → Bot → Privileged Gateway Intents, or use 'Manually enter user ID' instead";
 
     /// <summary>
-    /// 发送请求并解析 JSON 响应，失败时抛出带 Discord 错误信息的异常。
+    /// Sends a request and parses the JSON response, throwing an exception with a Discord error message on failure.
     /// </summary>
     private async Task<JsonDocument> SendAsync(
         HttpMethod method,
@@ -192,7 +192,7 @@ public sealed class DiscordBotApiClient
     {
         if (string.IsNullOrWhiteSpace(_botToken))
         {
-            throw new NotifierException("Discord 机器人 Token 未设置");
+            throw new NotifierException("Discord bot Token not set");
         }
 
         using var request = new HttpRequestMessage(method, ApiBase + path) { Content = content };
@@ -202,9 +202,9 @@ public sealed class DiscordBotApiClient
         var body = await response.Content.ReadAsStringAsync(ct);
         if (!response.IsSuccessStatusCode)
         {
-            var detail = ExtractErrorMessage(body) ?? response.ReasonPhrase ?? "未知错误";
+            var detail = ExtractErrorMessage(body) ?? response.ReasonPhrase ?? "unknown error";
             var hint = failureHint == null ? string.Empty : $"。{failureHint}";
-            throw new NotifierException($"Discord API 请求失败 ({(int)response.StatusCode})：{detail}{hint}");
+            throw new NotifierException($"Discord API request failed ({(int)response.StatusCode}): {detail}{hint}");
         }
 
         try
@@ -213,12 +213,12 @@ public sealed class DiscordBotApiClient
         }
         catch (JsonException ex)
         {
-            throw new NotifierException($"Discord 返回内容无法解析：{ex.Message}");
+            throw new NotifierException($"Discord returned content that could not be parsed: {ex.Message}");
         }
     }
 
     /// <summary>
-    /// 从 Discord 错误响应体里取出可读的 message 字段，供通知器复用。
+    /// Take the readable message field from the Discord error response body for reuse by the notifier.
     /// </summary>
     public static string? ExtractErrorMessage(string body)
     {
@@ -239,7 +239,7 @@ public sealed class DiscordBotApiClient
     }
 
     /// <summary>
-    /// 读取 JSON 对象中的字符串属性。元素不是对象、属性不存在或类型不符时返回空字符串。
+    /// Read string properties in a JSON object. An empty string is returned when the element is not an object, the attribute does not exist, or the type does not match.
     /// </summary>
     private static string GetString(JsonElement element, string propertyName)
     {
@@ -254,7 +254,7 @@ public sealed class DiscordBotApiClient
     }
 
     /// <summary>
-    /// 成员显示名优先级：服务器昵称 → 全局显示名 → 用户名。
+    /// Member display name priority: server nickname → global display name → user name.
     /// </summary>
     private static string BuildMemberDisplayName(JsonElement member, JsonElement user)
     {
@@ -271,6 +271,6 @@ public sealed class DiscordBotApiClient
         }
 
         var username = GetString(user, "username");
-        return string.IsNullOrWhiteSpace(username) ? "未知用户" : username;
+        return string.IsNullOrWhiteSpace(username) ? "unknown user" : username;
     }
 }

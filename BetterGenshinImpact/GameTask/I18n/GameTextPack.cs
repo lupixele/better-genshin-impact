@@ -3,16 +3,16 @@ using System.Collections.Generic;
 namespace BetterGenshinImpact.GameTask.I18n;
 
 /// <summary>
-/// 插件提供的一种游戏语言，文本已读入内存。
+/// A game language provided by the plug-in in which the text is read into memory.
 /// </summary>
-/// <param name="Code">语言代码，如 it。</param>
-/// <param name="DisplayName">显示名称，如 Italiano。</param>
-/// <param name="Table">游戏文本：Key 为 <see cref="GameTextKeys"/> 中的语义标识，值为游戏客户端中的文本或匹配模式。</param>
+/// <param name="Code">Language code, such as it. </param>
+/// <param name="DisplayName">Display name, such as Italiano. </param>
+/// <param name="Table">Game text: Key is the semantic identifier in <see cref="GameTextKeys"/>, and the value is the text or matching pattern in the game client. </param>
 public sealed record GameTextPack(string Code, string DisplayName, IReadOnlyDictionary<string, string> Table);
 
 /// <summary>
-/// 一种可选的游戏语言，即游戏语言下拉框中的一项。
+/// An optional game language, which is an item in the game language drop-down box.
 /// </summary>
-/// <param name="Code">语言代码。</param>
-/// <param name="DisplayName">显示名称。</param>
+/// <param name="Code">Language code. </param>
+/// <param name="DisplayName">Display name. </param>
 public sealed record GameLanguageOption(string Code, string DisplayName);

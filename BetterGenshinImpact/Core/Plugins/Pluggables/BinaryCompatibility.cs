@@ -4,27 +4,27 @@ using System.IO;
 namespace BetterGenshinImpact.Core.Plugins.Pluggables;
 
 /// <summary>
-/// 判断异常是否表示插件与当前主程序二进制不兼容：插件用到的主程序类型、方法或字段已被删除或修改。
-/// JIT 在首次调用方法时才解析成员，所以这类异常可能在调用时才出现。
+/// Determine whether the exception indicates that the plug-in is binary incompatible with the current main program: the main program type, method or field used by the plug-in has been deleted or modified.
+/// The JIT resolves members only when the method is first called, so this type of exception may not occur until the method is called.
 /// </summary>
 internal static class BinaryCompatibility
 {
     /// <summary>
-    /// 沿内部异常链查找二进制不兼容的异常。
+    /// Look for binary incompatible exceptions along the inner exception chain.
     /// </summary>
-    /// <param name="exception">调用或创建实例时抛出的异常。</param>
+    /// <param name="exception">Exception thrown when calling or creating an instance. </param>
     public static bool IsIncompatible(Exception exception)
     {
         for (var current = exception; current != null; current = current.InnerException)
         {
             switch (current)
             {
-                // DllNotFoundException、EntryPointNotFoundException 也派生自 TypeLoadException，它们是原生库问题，与插件接口无关
+                // DllNotFoundException and EntryPointNotFoundException are also derived from TypeLoadException. They are native library problems and have nothing to do with the plug-in interface.
                 case DllNotFoundException or EntryPointNotFoundException:
                     return false;
                 case TypeLoadException or MissingMemberException or FileLoadException:
                     return true;
-                // 只把程序集加载失败当作不兼容：业务代码找不到模型等普通文件时也会抛 FileNotFoundException
+                // Only failure to load the assembly is regarded as incompatibility: the business code will also throw FileNotFoundException when it cannot find ordinary files such as models.
                 case FileNotFoundException notFound when notFound.FileName?.Contains("Version=", StringComparison.Ordinal) == true:
                     return true;
             }

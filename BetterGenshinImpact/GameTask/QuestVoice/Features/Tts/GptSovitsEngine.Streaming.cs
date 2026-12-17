@@ -12,15 +12,15 @@ using BetterGenshinImpact.GameTask.QuestVoice.Features.Diagnostics;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Tts;
 
-/// <summary>在同一个HTTP串行所有权内增加增量PCM接收。</summary>
+/// <summary>Add incremental PCM reception within the same HTTP serial ownership. </summary>
 public sealed partial class GptSovitsEngine
 {
-    /// <summary>首段就绪后继续持有HTTP；正常EOF才返回完整结果。</summary>
+    /// <summary>Continue to hold HTTP after the first section is ready; the complete result will be returned only after normal EOF. </summary>
     public Task<TtsResult> SynthesizeStreamingAsync(AppSettings settings, TtsRequest request,
         Action<StreamingPcmAudio> ready, IProgress<TtsPhase>? progress, CancellationToken cancellationToken)
         => SynthesizeOwnedAsync(settings, request, progress, cancellationToken, ready);
 
-    /// <summary>增量消费单头WAV和PCM；首段之后仍读取至EOF，不受用户候选取消影响。</summary>
+    /// <summary>Incremental consumption of single-head WAV and PCM; after the first segment, it is still read to EOF and is not affected by user candidate cancellation. </summary>
     private async Task<(byte[] Bytes, double Elapsed, double FirstByte)> ReadStreamingAsync(HttpClient client,
         AppSettings settings, TtsRequest request, ReferenceSelection reference, Action<StreamingPcmAudio> ready,
         CancellationToken userCancellation)
@@ -48,14 +48,14 @@ public sealed partial class GptSovitsEngine
             response = await client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
             body = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
-                throw new VoiceException(VoiceErrorCode.SynthesisRejected, $"流式合成被拒绝：HTTP {(int)response.StatusCode}。");
+                throw new VoiceException(VoiceErrorCode.SynthesisRejected, $"Streaming composition rejected: HTTP {(int)response.StatusCode}.");
             if (response.Content.Headers.ContentType?.MediaType is not ("audio/wav" or "audio/x-wav" or "audio/wave"))
-                throw new VoiceException(VoiceErrorCode.InvalidAudio, "流式后端未返回PCM16 WAV音频响应。");
+                throw new VoiceException(VoiceErrorCode.InvalidAudio, "The streaming backend did not return a PCM16 WAV audio response.");
 
             var format = await StreamingWaveProtocol.ReadAsync(body, timeout.Token,
                 () => firstByte = watch.Elapsed.TotalSeconds).ConfigureAwait(false);
             if (format.DataBytes > 32 * 1024 * 1024)
-                throw new VoiceException(VoiceErrorCode.InvalidAudio, "流式WAV声明超过32MiB预算。");
+                throw new VoiceException(VoiceErrorCode.InvalidAudio, "Streaming WAV claims exceed 32MiB budget.");
             source = new(settings.Output.AudioDirectory, format.SampleRate, format.Channels);
             var aligner = new StreamingPcmAligner(format.BlockAlign);
             var guard = new StreamingHeaderGuard(); var block = new byte[16384]; long dataBytes = 0;
@@ -79,22 +79,22 @@ public sealed partial class GptSovitsEngine
                 if (count == 0) { normalEof = true; break; }
                 dataBytes += count;
                 if (dataBytes > 32 * 1024 * 1024)
-                    throw new VoiceException(VoiceErrorCode.InvalidAudio, "流式PCM响应超过32MiB预算。");
+                    throw new VoiceException(VoiceErrorCode.InvalidAudio, "Streaming PCM response exceeds 32MiB budget.");
                 await AppendAsync(guard.Push(block.AsSpan(0, count))).ConfigureAwait(false);
             }
             await AppendAsync(guard.Complete()).ConfigureAwait(false); aligner.Complete();
             if (format.DataBytes is { } expected && expected != dataBytes)
-                throw new VoiceException(VoiceErrorCode.InvalidAudio, "流式WAV声明长度与正常EOF收到的PCM不一致。");
+                throw new VoiceException(VoiceErrorCode.InvalidAudio, "The streaming WAV declaration length is inconsistent with the PCM received by normal EOF.");
             var audio = wavProcessor.ValidateCompletedResponse(source.ToWav());
             source.Complete(); PublishReady();
             var elapsed = watch.Elapsed.TotalSeconds;
-            QuestVoiceLog.Diagnostic.Information("流式TTS mode=1 source={SourceId} firstPCM={FirstPcmSeconds:F3}s ready={ReadySeconds}s eof={EofSeconds:F3}s bytes={Bytes}",
+            QuestVoiceLog.Diagnostic.Information("streaming TTS mode=1 source={SourceId} firstPCM={FirstPcmSeconds:F3}s ready={ReadySeconds}s eof={EofSeconds:F3}s bytes={Bytes}",
                 source.Id, firstPcm, playable, elapsed, source.PcmBytes);
             return (audio.Bytes, elapsed, firstByte ?? elapsed);
         }
         catch (Exception exception)
         {
-            // 只有本地格式/消费者错误可以继续尝试排空；传输断流后来Read=0也不能修复Unknown。
+            // Only local format/consumer errors can continue to be attempted to be drained; Unknown cannot be repaired even after the transmission is interrupted and Read=0.
             var local = exception is VoiceException { BackendUnknown: false } or EndOfStreamException
                 || exception is not (OperationCanceledException or HttpRequestException or IOException);
             if (!normalEof && body is not null && local)
@@ -112,9 +112,9 @@ public sealed partial class GptSovitsEngine
                 OperationCanceledException cancelled => TimeoutError(cancelled),
                 HttpRequestException transport => TransportError(transport),
                 VoiceException voice when normalEof || voice.BackendUnknown => voice,
-                EndOfStreamException when normalEof => new VoiceException(VoiceErrorCode.InvalidAudio, "流式WAV头或PCM帧截断。", false, exception),
+                EndOfStreamException when normalEof => new VoiceException(VoiceErrorCode.InvalidAudio, "Streaming WAV header or PCM frame truncation.", false, exception),
                 _ when !normalEof => Interrupted(exception),
-                _ => new VoiceException(VoiceErrorCode.InvalidAudio, "流式音频处理失败：" + exception.Message, false, exception)
+                _ => new VoiceException(VoiceErrorCode.InvalidAudio, "Streaming audio processing failed:" + exception.Message, false, exception)
             };
             source?.Fail(failure);
             throw failure;

@@ -12,11 +12,11 @@ public partial class InferenceEngineCardViewModel(InferenceDeviceType engine, In
     public string Name => Engine == InferenceDeviceType.Cpu ? "CPU" : Engine.ToString();
     public string Description => Engine switch
     {
-        InferenceDeviceType.Cpu => "内置处理器推理，兼容性最好。",
-        InferenceDeviceType.DirectML => "使用支持 DirectML 的显卡，无需额外计算库。",
-        InferenceDeviceType.OpenVINO => "使用 Intel CPU、显卡或 NPU。",
-        InferenceDeviceType.CUDA => "使用 NVIDIA 显卡执行推理。",
-        _ => "使用 NVIDIA TensorRT 优化推理，首次构建模型可能较慢。"
+        InferenceDeviceType.Cpu => "Built-in processor inference, best compatibility.",
+        InferenceDeviceType.DirectML => "Use a DirectML-capable graphics card without the need for additional computing libraries.",
+        InferenceDeviceType.OpenVINO => "Use Intel CPU, graphics card or NPU.",
+        InferenceDeviceType.CUDA => "Perform inference using NVIDIA graphics cards.",
+        _ => "With NVIDIA TensorRT optimized for inference, building a model for the first time may be slower."
     };
     public InferenceEngineSettings Settings { get; } = settings.Copy();
     [ObservableProperty] private ObservableCollection<InferenceDeviceInfo> _devices = [];
@@ -27,20 +27,20 @@ public partial class InferenceEngineCardViewModel(InferenceDeviceType engine, In
     [ObservableProperty] private bool _isSelected;
     [ObservableProperty] private bool _isCurrent;
     [ObservableProperty] private bool _hasFailure;
-    [ObservableProperty] private string _statusText = "正在检查…";
+    [ObservableProperty] private string _statusText = "Checking…";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasDetails))] private string _details = "";
     [ObservableProperty] private string _deviceMessage = "";
     [ObservableProperty] private bool _canDownload;
     [ObservableProperty] private bool _canCompleteDependencies;
     [ObservableProperty] private bool _isInstalled;
     [ObservableProperty] private string _runtimeDirectory = "";
-    [ObservableProperty] private string _applyBlockReason = "正在检查运行库与设备…";
+    [ObservableProperty] private string _applyBlockReason = "Checking runtime libraries and devices...";
     public bool HasDetails => !string.IsNullOrWhiteSpace(Details);
     partial void OnSelectedDeviceChanged(InferenceDeviceInfo? value) => Settings.DeviceId = value?.Id ?? "";
 
     public void UpdateDevices(IReadOnlyList<InferenceDeviceInfo> devices, string preferredId)
     {
-        // 整体替换列表后最后恢复选择，避免 ComboBox 清空旧列表时把保存的设备编号覆盖为空。
+        // Finally restore the selection after replacing the list as a whole to avoid overwriting the saved device number to empty when ComboBox clears the old list.
         var supported = devices.DistinctBy(device => device.Id).ToArray();
         Devices = new ObservableCollection<InferenceDeviceInfo>(supported);
         SelectedDevice = supported.FirstOrDefault(device => device.Id == preferredId) ?? supported.FirstOrDefault();

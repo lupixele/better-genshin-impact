@@ -1,192 +1,192 @@
-# 按键宏：不识图的键鼠宏
+# Key macro: Keyboard and mouse macro that does not understand images
 
-状态：第 2 版（2026-10-31），评审问题已全部确认（第 12 节），第一期实施中。
+Status: Version 2 (2026-10-31), all review issues have been confirmed (Section 12), and the first phase is being implemented.
 
-版本记录：
+Version record:
 
-- 第 1 版：宏内容复用战斗策略的解析和指令，配置存放在 `config.json`。
-- 第 2 版（本版）按评审意见修改：
-  - 每个宏保存为 `User/BgiMacro` 下的一个 txt 文件，快捷键等设置写在文件开头的注释里（第 6 节）。
-  - 解析和执行完全重写，不复用战斗策略的任何代码（`Method`、`CombatCommand`、`CombatScriptParser`、`Avatar` 都不引用）。
-  - 只保留基础键鼠指令和 `wait`，删除 attack、walk、charge、skill、round 等包装和控制指令（第 5 节）。
-  - 按住循环、切换循环在松开或再次按下时，即使一轮没执行完也立即终止。
-  - 编辑时有错误照常报错；执行时跳过无法识别的指令并写警告日志，其余指令照常执行。
-  - 「停止当前脚本/独立任务」热键同时停止按键宏。
-- 第 2 版补充（2026-11-01）：
-  - 新增绝对移动 `moveto(x, y)`；`click` 可带坐标 `click(b, x, y)`。坐标是游戏画面坐标，以 1920×1080 为准，换算规则与 `GameRegion1080PPosMove` 相同（第 5.2、9.1 节）。
-  - 宏列表增加右键菜单：新建、复制、删除。
-  - 「辅助操控」页的卡片只保留「前往设置」按钮，总开关只在按键宏页面。
+- Version 1: Macro content reuses the analysis and instructions of combat strategies, and the configuration is stored in `config.json`.
+- The 2nd version (this version) is modified according to the review comments:
+  - Each macro is saved as a txt file under `User/BgiMacro`, and settings such as shortcut keys are written in comments at the beginning of the file (Section 6).
+  - Parsing and execution are completely rewritten without reusing any code of the combat strategy (`Method`, `CombatCommand`, `CombatScriptParser`, `Avatar` are not quoted).
+  - Only basic keyboard and mouse commands and `wait` are retained, and packaging and control commands such as attack, walk, charge, skill, round, etc. are deleted (Section 5).
+  - Press and hold cycle, switch cycle will be terminated immediately when released or pressed again, even if one round is not completed.
+  - If there is an error during editing, an error will be reported as usual; during execution, unrecognized instructions will be skipped and a warning log will be written, and other instructions will be executed as usual.
+  - The "Stop current script/independent task" hotkey also stops the key macro.
+- 2nd edition supplement (2026-11-01):
+  - Added absolute movement `moveto(x, y)`; `click` can carry coordinates `click(b, x, y)`. The coordinates are the game screen coordinates, based on 1920×1080, and the conversion rules are the same as `GameRegion1080PPosMove` (Section 5.2, 9.1).
+  - Added right-click menu to macro list: New, Copy, Delete.
+  - The card on the "Auxiliary Control" page only retains the "Go to Settings" button, and the main switch is only on the key macro page.
 
-## 1. 结论
+## 1. Conclusion
 
-- 新增「按键宏」。每个宏有自己的快捷键和触发方式，按下后直接执行键鼠序列，不截图，不识别角色。它与现有的「一键宏（按角色）」并列，互不影响。
-- **内容沿用战斗策略的书写形式**（`keypress(e)`、`wait(0.5)` 这样的函数调用写法），但解析器、指令模型、执行器全部独立实现。
-- **只有 10 条指令**：`keydown`、`keyup`、`keypress`、`mousedown`、`mouseup`、`click`、`moveby`、`moveto`、`scroll`、`wait`。按键原样发送，不经过游戏键位映射；`moveby` 原样发送相对位移，不做 DPI 缩放；`moveto` 和带坐标的 `click` 使用 1920×1080 游戏画面坐标。
-- **一个宏一个文件**：`User/BgiMacro/<名称>.txt`，文件名即宏名称。文件可以直接用记事本编辑、复制给别人；程序监听目录，外部修改会自动载入。
-- **两个编辑视图，编辑同一段脚本**：「步骤」视图逐条点选、拖动排序；「脚本」视图有语法高亮、补全和实时报错。
-- 三种触发方式：单次、按住循环、切换循环。
+- Added "Key Macro". Each macro has its own shortcut key and triggering method. When pressed, the keyboard and mouse sequence is directly executed without taking a screenshot or identifying the character. It is parallel to the existing "One-click macro (by role)" and does not affect each other.
+- **The content follows the writing form of combat strategy** (function call writing like `keypress(e)`, `wait(0.5)`), but the parser, instruction model, and executor are all implemented independently.
+- **Only 10 instructions**: `keydown`, `keyup`, `keypress`, `mousedown`, `mouseup`, `click`, `moveby`, `moveto`, `scroll`, `wait`. The keys are sent as they are, without game key mapping; `moveby` sends relative displacements as they are, without DPI scaling; `moveto` and `click` with coordinates use 1920×1080 game screen coordinates.
+- **One macro, one file**: `User/BgiMacro/<名称>.txt`, the file name is the macro name. Files can be edited directly using Notepad and copied to others; the program monitors the directory and external modifications will be automatically loaded.
+- **Two editing views, edit the same script**: "Steps" view clicks and drags to sort items one by one; "Script" view has syntax highlighting, completion and real-time error reporting.
+- Three triggering methods: single, hold cycle, switch cycle.
 
-## 2. 现状与问题
+## 2. Current situation and problems
 
-一键宏的链路：热键 `OneKeyFightHotkey` → `OneKeyFightTask.KeyDown(runtime)` → 截图，`CombatScenes.InitializeTeam` 识别队伍，`CurrentAvatar` 识别出战角色 → 从 `User/avatar_macro.json` 取该角色的脚本 → `CombatCommand.Execute(avatar)`。
+Links to one-click macros: hotkey `OneKeyFightHotkey` → `OneKeyFightTask.KeyDown(runtime)` → screenshot, `CombatScenes.InitializeTeam` identify team, `CurrentAvatar` identify combat character → take the character’s script from `User/avatar_macro.json` → `CombatCommand.Execute(avatar)`.
 
-这条链路不能用来做纯执行宏：
+This link cannot be used to do purely executable macros:
 
-| # | 问题 | 位置 |
+| # | Question | Location |
 | --- | --- | --- |
-| 1 | 每次触发都要截图并识别队伍和出战角色。截图器未启动或识别失败时不执行 | `OneKeyFightTask.FightTask` |
-| 2 | `CombatCommand.Execute` 只接受 `Avatar` 或 `CombatScenes`；`Avatar` 的构造需要运行环境、战斗场景和真实角色名 | `CombatCommand.Execute`、`Avatar` 构造函数 |
-| 3 | `keyup(e)` 和 `keypress(e)` 会触发 E 技能冷却的 OCR 检测 | `CombatCommand.TryTriggerESkillCdCheck` |
-| 4 | `wait` 不响应取消，松开热键后要等当前等待结束 | `Avatar.Wait` |
-| 5 | 编辑入口是 JSON 文本对话框，脚本写在 JSON 字符串里，没有校验和提示 | `MacroSettingsPageViewModel.OnEditAvatarMacro` |
-| 6 | 只有一个热键，不能给不同的动作配不同的键 | `HotKeyConfig.OneKeyFightHotkey` |
+| 1 | Take a screenshot and identify the team and characters every time it is triggered. The screenshot is not executed when it is not started or recognition fails | `OneKeyFightTask.FightTask` |
+| 2 | `CombatCommand.Execute` only accepts `Avatar` or `CombatScenes`; the construction of `Avatar` requires the running environment, combat scene and real character name | `CombatCommand.Execute`, `Avatar` Constructor |
+| 3 | `keyup(e)` and `keypress(e)` will trigger the OCR detection of E skill cooldown | `CombatCommand.TryTriggerESkillCdCheck` |
+| 4 | `wait` Does not respond to cancellation. After releasing the hotkey, you must wait for the current wait to end | `Avatar.Wait` |
+| 5 | The editing entrance is a JSON text dialog box, the script is written in a JSON string, and there is no checksum prompt | `MacroSettingsPageViewModel.OnEditAvatarMacro` |
+| 6 | There is only one hotkey, and different keys cannot be assigned to different actions | `HotKeyConfig.OneKeyFightHotkey` |
 
-战斗策略的解析器也不适合直接用：`ParseContext` 把括号外的第一个空格当作角色名分隔符，没有角色名的 `keypress(e), wait(0.1)` 会丢掉第一条指令；未知指令会写错误日志，边输入边校验时会刷屏。所以按键宏的解析器独立实现。
+The combat strategy parser is also not suitable for direct use: `ParseContext` treats the first space outside the brackets as the character name separator. `keypress(e), wait(0.1)` without a character name will lose the first command; unknown commands will write an error log, and the screen will refresh when input and verified. So the parser for key macros is implemented independently.
 
-## 3. 目标与非目标
+## 3. Goals and non-goals
 
-目标：
+Target:
 
-1. 不懂语法的用户能在步骤视图里点选完成一个宏；会写语法的用户能直接写脚本，并实时看到出错位置和修正建议。
-2. 停止及时、可靠：松开或再次按下热键后，当前等待立即结束，宏按下的键全部松开。
-3. 宏执行不截图、不识图。
-4. 宏文件可以在程序外编辑和分享。
+1. Users who do not understand grammar can click to complete a macro in the step view; users who can write grammar can directly write scripts and see the error location and correction suggestions in real time.
+2. Stop in a timely and reliable manner: After releasing or pressing the hot key again, the current wait ends immediately and all keys pressed by the macro are released.
+3. Macro execution does not take screenshots or recognize images.
+4. Macro files can be edited and shared outside the program.
 
-非目标（首期不做）：
+Non-target (not included in the first phase):
 
-- 条件、分支、变量、轮次（`round`）、识图判断。
-- 游戏动作指令（attack、skill 等）和游戏键位映射。
-- 罗技 G HUB 的“按顺序”模式（按下、按住、松开分别执行不同片段）。
-- 录制，放到第二期（第 11 节）。
-- 宏列表拖动排序（列表按名称排序）。
-- 在快捷键页显示按键宏的热键。
+- Conditions, branches, variables, rounds (`round`), and image recognition judgments.
+- Game action commands (attack, skill, etc.) and game key mapping.
+- Logitech G HUB's "Sequential" mode (press, hold, release to execute different clips respectively).
+- Recorded, placed in the second period (verse 11).
+- Drag-and-drop sorting of macro list (list sorted by name).
+- Show hotkeys for key macros on the shortcuts page.
 
-## 4. 界面与交互
+## 4. Interface and interaction
 
-### 4.1 入口
+### 4.1 Entrance
 
-- 主导航「辅助操控」下方新增「按键宏」页面（`KeyMacroPage`）。
-- 「辅助操控」页顶部新增一张卡片，只有「前往设置」按钮，跳转到按键宏页面；总开关在按键宏页面。原「一键宏（按角色）」卡片不改文字，避免已有翻译失效。
+- A new "Key Macro" page is added under "Auxiliary Control" in the main navigation (`KeyMacroPage`).
+- A new card is added at the top of the "Auxiliary Control" page. There is only a "Go to Settings" button to jump to the key macro page; the main switch is on the key macro page. The text of the original "One-click Macro (by role)" card will not be changed to avoid invalidation of existing translations.
 
-### 4.2 页面布局
+### 4.2 Page layout
 
-![按键宏页面示意：左侧宏列表，右侧为触发设置和步骤视图；右图为同一个宏的脚本视图](images/key-macro-editor.svg)
+![Key macro page diagram: macro list on the left, trigger settings and step view on the right; script view of the same macro on the right](images/key-macro-editor.svg)
 
-**左栏：宏列表**
+**Left column: Macro list**
 
-- 每项显示名称、快捷键和触发方式。宏正在运行时，名称旁显示绿点。快捷键未设置或注册失败时，以黄色或红色文字提示。
-- 顶部：总开关、「新建」（弹出模板菜单：空白、连点左键、按住一个键、重击接跳跃）、「导入」（选择一个或多个 txt 复制到宏目录）、「打开目录」。
-- 右键菜单：新建（模板子菜单）、复制、删除。右键先选中所在的宏，复制和删除作用于它。
+- Each item displays its name, shortcut keys and trigger method. While a macro is running, a green dot appears next to its name. When the shortcut key is not set or registration fails, it will be prompted with yellow or red text.
+- Top: Main switch, "New" (pop-up template menu: blank, left-click, hold down a key, hit again to jump), "Import" (select one or more txt to copy to the macro directory), "Open Directory".
+- Right-click menu: New (template submenu), copy, delete. Right-click to select the macro, copy and delete it.
 
-**右栏：编辑区**
+**Right column: editing area**
 
-1. 标题行：名称文本框（失去焦点时重命名文件）、启用开关、「复制」「删除」按钮。删除前用 `ThemedMessageBox` 确认。
-2. 触发设置：
-   - 快捷键：热键类型切换按钮加 `HotKeyTextBox`，写法同悬浮小窗设置页。选择“按住循环”时，热键类型固定为“键鼠监听”。
-   - 键鼠监听类型下设置了组合键时，提示“键鼠监听不支持组合键”并清空。
-   - 快捷键与原神键位冲突时显示黄色提示，判断沿用 `HotKeyPageViewModel` 中的游戏键位冲突检查。
-   - 注册失败时显示红色原因。
-   - 触发方式：三个单选按钮，下方说明随选择变化。
-3. 内容：「步骤」和「脚本」两个标签页，页面记住上次使用的标签页。
+1. Title row: Name text box (rename the file when losing focus), enable switch, "Copy" and "Delete" buttons. Confirm with `ThemedMessageBox` before deleting.
+2. Trigger settings:
+   - Shortcut keys: Add `HotKeyTextBox` to the hotkey type switching button, and the writing method is the same as the floating small window setting page. When "Hold Cycle" is selected, the hotkey type is fixed to "Keyboard and Mouse Monitoring".
+   - When a key combination is set under the keyboard and mouse monitoring type, the message "Keyboard and mouse monitoring does not support key combinations" is prompted and cleared.
+   - A yellow prompt will be displayed when shortcut keys conflict with Genshin Impact keys, and the game key conflict check in `HotKeyPageViewModel` will be used for judgment.
+   - The reason is displayed in red when registration fails.
+   - Trigger method: three radio buttons, the description below changes with the selection.
+3. Content: "Steps" and "Script" two tabs, the page remembers the last used tab.
 
-### 4.3 步骤视图
+### 4.3 Step view
 
-| 步骤 | 参数控件 | 生成的脚本 |
+| Steps | Parameter Control | Generated Script |
 | --- | --- | --- |
-| 按键、按下键、松开键 | 按键捕获框 | `keypress(e)`、`keydown(e)`、`keyup(e)` |
-| 鼠标点击、鼠标按下、鼠标松开 | 左键 / 右键 / 中键 / 侧键 1 / 侧键 2 | `click(left)`、`mousedown(right)`、`mouseup(x1)` |
-| 鼠标点击（勾选「指定坐标」） | 鼠标键，加 X、Y 坐标框 | `click(right, 960, 540)` |
-| 相对移动 | X、Y 两个整数框 | `moveby(100, 0)` |
-| 绝对移动 | X（0–1920）、Y（0–1080）坐标框 | `moveto(960, 540)` |
-| 滚轮 | 整数框，正数向上 | `scroll(1)` |
-| 等待 | 毫秒数字框 | `wait(0.35)` |
-| 注释 | 文本框 | `// 文本` |
+| Key press, key pressed, key released | Key capture frame | `keypress(e)`, `keydown(e)`, `keyup(e)` |
+| Mouse click, mouse press, mouse release | Left button / right button / middle button / side button 1 / side button 2 | `click(left)`, `mousedown(right)`, `mouseup(x1)` |
+| Mouse click (check "Specify coordinates") | Mouse button, add X, Y coordinate box | `click(right, 960, 540)` |
+| Relative movement | X, Y two integer boxes | `moveby(100, 0)` |
+| Absolute movement | X (0–1920), Y (0–1080) coordinate frame | `moveto(960, 540)` |
+| Scroll wheel | Integer box, positive numbers upward | `scroll(1)` |
+| Wait | Millisecond number box | `wait(0.35)` |
+| Comment | Text box | `// 文本` |
 
-交互：
+Interaction:
 
-- 工具栏：按键、按下键、松开键、等待、鼠标（下拉：点击、按下、松开、相对移动、绝对移动、滚轮）、注释、撤销、重做。新步骤插在选中步骤之后；没有选中时追加到末尾。
-- 每行的类型下拉框可以改类型，同类参数保留。
-- 按键捕获框：点击后按下任意键盘键完成捕获，显示易读名称（左 Shift），写入脚本时用按键名（`lshift`）。鼠标键用鼠标类步骤，不在捕获框里捕获。
-- 等待用毫秒显示和输入，写入脚本时换算成秒（350 → `0.35`）。
-- 每行右侧有上移、下移、复制、删除按钮；整行可以拖动排序。Ctrl+Z / Ctrl+Y 撤销 / 重做，以脚本文本快照实现，最多 50 步。
-- 每个步骤可以加备注，写入脚本时成为行尾注释。
-- 标签栏右侧显示“6 条指令 · 每轮约 0.75 秒”，时长按 `wait` 累加。
-- 脚本有错误时，步骤视图变为只读，并提示“脚本第 N 行有错误，请在脚本视图修正”。这样不会因为解析失败丢掉用户写的内容。
-- 写回规则：一条指令一行；注释写成整行注释；备注写成行尾 `// 备注`。用户在脚本视图里一行写多条指令的排版，在步骤视图编辑后会整理为一行一条。
+- Toolbar: Key, press, release, wait, mouse (drop-down: click, press, release, relative movement, absolute movement, wheel), comment, undo, redo. New steps are inserted after the selected step; if not selected, they are appended to the end.
+- The type drop-down box of each row can be changed, and similar parameters are retained.
+- Key capture box: Click and press any keyboard key to complete the capture, display an easy-to-read name (left Shift), use the key name (`lshift`) when writing a script. Mouse keys use mouse class steps and are not captured in the capture box.
+- Wait for display and input in milliseconds, converted to seconds when writing scripts (350 → `0.35`).
+- There are move up, move down, copy, and delete buttons on the right side of each row; the entire row can be dragged and sorted. Ctrl+Z / Ctrl+Y Undo/Redo, implemented as script text snapshot, up to 50 steps.
+- You can add comments to each step, which will become end-of-line comments when writing the script.
+- The right side of the label bar displays "6 commands · Each round is about 0.75 seconds", press and hold `wait` to accumulate.
+- When there is an error in the script, the step view becomes read-only and prompts "There is an error in line N of the script, please correct it in the script view." This way the content written by the user will not be discarded due to parsing failure.
+- Write back rules: one instruction per line; comments are written as `// 备注` at the end of the line. The layout of multiple instructions written by the user in one line in the script view will be organized into one line per line after editing in the step view.
 
-### 4.4 脚本视图
+### 4.4 Script View
 
-- `KeyMacroCodeBox` 继承现有的 `CodeBox`（AvalonEdit），提供行号、高亮、补全、错误标记。
-- 高亮规则在代码里定义，不新增 xshd 文件（AGENTS.md 禁止新增 `Assets` 目录）。
-- 补全：输入字母时弹出指令列表，带一句说明；在 `keydown(`、`keyup(`、`keypress(` 的括号内弹出按键名；在 `click(`、`mousedown(`、`mouseup(` 的括号内弹出鼠标键名。
-- 实时校验：停止输入 300 ms 后解析。出错的行加浅红背景，出错的指令加红色波浪线。下方问题列表点击后跳到对应行。
-- 「插入按键」捕获框：按下一个键后，在光标处插入 `keypress(键名)`。
-- 「语法速查」面板列出全部指令，点击插入。
-- 编辑即保存（500 ms 防抖写入文件），没有保存按钮。宏每次触发时使用最新内容。
+- `KeyMacroCodeBox` inherits the existing `CodeBox` (AvalonEdit), providing line numbers, highlighting, completion, and error marking.
+- Highlighting rules are defined in the code, and no new xshd files are added (AGENTS.md prohibits adding `Assets` directories).
+- Completion: When inputting letters, a command list pops up with a description; the key names pop up in the brackets of `keydown(`, `keyup(`, and `keypress(`; the mouse button names pop up in the brackets of `click(`, `mousedown(`, and `mouseup(`.
+- Real-time verification: Stop input for 300 ms before parsing. Error lines have a light red background, and erroneous instructions have a red wavy line. Click on the question list below to jump to the corresponding row.
+- "Insert key" capture box: After pressing a key, insert `keypress(键名)` at the cursor.
+- The "Grammar Quick Check" panel lists all instructions, click to insert.
+- Edit and save (500 ms anti-shake writing to file), no save button. The macro uses the latest content each time it fires.
 
-### 4.5 触发方式
+### 4.5 Trigger method
 
-| 触发方式 | 按下 | 松开 | 执行中再按 | 可用热键类型 |
+| Trigger mode | Press | Release | Press again during execution | Available hotkey types |
 | --- | --- | --- | --- | --- |
-| 单次 | 执行一遍 | 无作用 | 忽略 | 全局热键、键鼠监听 |
-| 按住循环 | 开始循环 | 立即终止，即使本轮未执行完 | 按住期间不会再次触发 | 仅键鼠监听 |
-| 切换循环 | 开始循环 | 无作用 | 立即终止，即使本轮未执行完 | 全局热键、键鼠监听 |
+| Single time | Execute once | No effect | Ignore | Global hotkeys, keyboard and mouse monitoring |
+| Press and hold to cycle | Start looping | Terminate immediately, even if the current cycle is not completed | Will not trigger again while holding down | Only keyboard and mouse monitoring |
+| Switch loop | Start loop | No effect | Terminate immediately, even if the current cycle has not been completed | Global hotkeys, keyboard and mouse monitoring |
 
-终止时，宏按下但还没松开的键和鼠标键全部松开。
+When terminated, all keys and mouse buttons that were pressed but not released by the macro are released.
 
-热键类型的区别写在快捷键说明里：
+The difference between hotkey types is written in the shortcut key description:
 
-- 全局热键：可以用组合键（如 Ctrl+1），按键不会传给游戏。任何窗口在前台时都会收到，执行器另外检查游戏是否在前台。
-- 键鼠监听：只能用单键或鼠标侧键，按键会同时传给游戏。只在游戏位于前台、并且已在启动页启动截图器时生效。这与那维莱特转圈等现有长按类功能一致。
+- Global hotkeys: You can use key combinations (such as Ctrl+1), but the keys will not be passed to the game. Received when any window is in the foreground, the executor additionally checks if the game is in the foreground.
+- Keyboard and mouse monitoring: Only single buttons or side mouse buttons can be used, and the buttons will be transmitted to the game at the same time. Only takes effect when the game is in the foreground and the screenshotter is launched on the startup page. This is consistent with existing long-press functions such as Navilight’s circle rotation.
 
-### 4.6 防误操作
+### 4.6 Preventing misuse
 
-- 宏内容里出现自己的快捷键时报错（执行时跳过该指令）：宏发出的按键会被键鼠监听收到，造成自我触发或提前停止。
-- 循环模式下一轮里没有任何等待时给出警告；执行时每轮之间至少间隔 10 ms。
-- `keydown` / `mousedown` 没有对应的松开时，提示“停止时会自动松开”。
-- 游戏不在前台时不开始执行；执行中游戏失去前台时立即停止。
+- If your own shortcut key appears in the macro content, an error will be reported (the command will be skipped during execution): the keystrokes issued by the macro will be monitored and received by the keyboard and mouse, causing self-triggering or early stopping.
+- Warn if there is no wait in the next round of loop mode; execute at least 10 ms between each round.
+- `keydown` / `mousedown` When there is no corresponding release, it will prompt "it will automatically release when stopping".
+- The game will not start execution when it is not in the foreground; it will stop immediately when the game loses the foreground during execution.
 
-## 5. 语法
+## 5. Grammar
 
-### 5.1 书写规则
+### 5.1 Writing rules
 
-| 规则 | 示例 |
+| Rules | Examples |
 | --- | --- |
-| 一行写一条或多条指令，多条用 `,` 或 `;` 分隔 | `keydown(e), wait(0.5), keyup(e)` |
-| 多行按顺序执行 | |
-| 注释：整行 `//` 或 `#`；行尾 `//` | `keypress(space)  // 跳跃` |
-| 全角括号、逗号、分号自动按半角处理 | `wait（0.5）` |
-| 指令名、按键名、鼠标键都不区分大小写 | `KeyPress(E)` |
-| 时间单位为秒，可写小数 | `wait(0.05)` |
+| Write one or more instructions in one line, separate multiple instructions with `,` or `;` | `keydown(e), wait(0.5), keyup(e)` |
+| Multiple lines are executed in sequence | |
+| Comment: whole line `//` or `#`; end of line `//` | `keypress(space)  // 跳跃` |
+| Full-width brackets, commas, and semicolons are automatically processed as half-width | `wait（0.5）` |
+| Command names, button names, and mouse keys are not case sensitive | `KeyPress(E)` |
+| The time unit is seconds, decimals can be written | `wait(0.05)` |
 
-### 5.2 指令
+### 5.2 Instructions
 
-| 指令 | 参数 | 说明 |
+| Command | Parameter | Description |
 | --- | --- | --- |
-| `keypress(k)` | 按键名 | 按一下 |
-| `keydown(k)` / `keyup(k)` | 按键名 | 按下并保持 / 松开 |
-| `click(b)` / `click(b, x, y)` | 鼠标键，省略为 `left`；可加游戏画面坐标 | 点击；带坐标时先移到该位置，约 30 ms 后点击 |
-| `mousedown(b)` / `mouseup(b)` | 鼠标键，省略为 `left` | 按下并保持 / 松开 |
-| `moveby(x, y)` | 整数 | 鼠标相对移动，原样发送 |
-| `moveto(x, y)` | 游戏画面坐标，x 为 0–1920，y 为 0–1080 | 鼠标绝对移动 |
+| `keypress(k)` | Button name | Click |
+| `keydown(k)` / `keyup(k)` | Key name | Press and hold / release |
+| `click(b)` / `click(b, x, y)` | Mouse button, omitted as `left`; game screen coordinates can be added | Click; when adding coordinates, move to the position first, click after about 30 ms |
+| `mousedown(b)` / `mouseup(b)` | Mouse button, omitted as `left` | Press and hold / release |
+| `moveby(x, y)` | Integer | Relative mouse movement, sent as is |
+| `moveto(x, y)` | Game screen coordinates, x is 0–1920, y is 0–1080 | Absolute mouse movement |
 
-游戏画面坐标：以游戏画面左上角为 (0, 0)，以 1920×1080 为准，与 `GameRegion1080PPosMove` 和 JS 脚本 `moveMouseTo` 的默认坐标系一致。其他分辨率按宽高缩放比中的较小值换算。
-| `scroll(n)` | 非 0 整数 | 滚轮，正数向上 |
-| `wait(s)` | 秒，0 到 3600 | 等待，可被立即中断 |
+Game screen coordinates: The upper left corner of the game screen is (0, 0), based on 1920×1080, which is consistent with the default coordinate system of `GameRegion1080PPosMove` and JS script `moveMouseTo`. Other resolutions are converted to the smaller of the aspect ratios.
+| `scroll(n)` | non-0 integer | scroll wheel, positive number upward |
+| `wait(s)` | Seconds, 0 to 3600 | Wait, can be interrupted immediately |
 
-按键名：
+Button name:
 
-- 字母 `a`–`z`，数字 `0`–`9`，功能键 `f1`–`f24`；
+- Letters `a`–`z`, numbers `0`–`9`, function keys `f1`–`f24`;
 - `space`、`enter`、`tab`、`esc`、`backspace`、`delete`、`insert`、`home`、`end`、`pageup`、`pagedown`、`up`、`down`、`left`、`right`；
 - `shift`、`lshift`、`rshift`、`ctrl`、`lctrl`、`rctrl`、`alt`、`lalt`、`ralt`、`capslock`；
 - `numpad0`–`numpad9`；
-- 其他按键可写 Windows 虚拟键名，可带或不带 `vk_` 前缀，例如 `oem_3`、`vk_oem_3`。
+- Other keys can write Windows virtual key names, with or without the `vk_` prefix, such as `oem_3`, `vk_oem_3`.
 
-鼠标键名：`left`、`right`、`middle`、`x1`（侧键 1，也可写 `xbutton1`）、`x2`（侧键 2，也可写 `xbutton2`）。`keypress` 等键盘指令不接受鼠标键，报错时提示改用鼠标指令。
+Mouse key names: `left`, `right`, `middle`, `x1` (side button 1, can also be written as `xbutton1`), `x2` (side button 2, can also be written as `xbutton2`). `keypress` The keyboard commands such as `keypress` do not accept mouse keys, and when an error is reported, it prompts to use mouse commands instead.
 
-战斗策略里的包装指令（attack、skill、burst、walk、charge、dash、jump、round 等）报错，提示“按键宏只支持基础键鼠指令”。
+The packaging commands (attack, skill, burst, walk, charge, dash, jump, round, etc.) in the combat strategy reported an error, prompting "Key macros only support basic keyboard and mouse commands."
 
-### 5.3 示例
+### 5.3 Example
 
 ```text
 // 重击后接跳跃取消后摇
@@ -202,11 +202,11 @@ wait(0.4)
 click(left), wait(0.05)
 ```
 
-## 6. 文件格式与存储
+## 6. File format and storage
 
-宏目录：`User/BgiMacro`，不存在时自动创建。每个 `*.txt` 是一个宏，文件名（不含扩展名）是宏名称。
+Macro directory: `User/BgiMacro`, automatically created if it does not exist. Each `*.txt` is a macro, and the filename (without extension) is the macro name.
 
-文件开头连续的 `// @键 值` 行是宏的设置，其余部分是脚本：
+The consecutive `// @键 值` lines at the beginning of the file are macro settings, and the rest are scripts:
 
 ```text
 // @hotkey XButton1
@@ -219,23 +219,23 @@ wait(0.35)
 ...
 ```
 
-| 键 | 取值 | 缺省 |
+| key | value | default |
 | --- | --- | --- |
-| `hotkey` | 热键字符串，格式同 `HotKeyConfig`（如 `F6`、`Ctrl + D1`、`XButton1`） | 空，不注册 |
+| `hotkey` | Hotkey string, the format is the same as `HotKeyConfig` (such as `F6`, `Ctrl + D1`, `XButton1`) | Empty, not registered |
 | `hotkeyType` | `KeyboardMonitor`、`GlobalRegister` | `KeyboardMonitor` |
 | `mode` | `once`、`hold`、`toggle` | `once` |
 | `enabled` | `true`、`false` | `true` |
 
-- 设置行本身也是注释，整个文件仍是合法脚本。
-- 只识别上表中的键；遇到第一行不是已知设置的内容，脚本从这一行开始。
-- 写入使用 UTF-8 无 BOM、CRLF 换行。界面修改后 500 ms 防抖写入。
-- `KeyMacroStore` 用 `FileSystemWatcher` 监听目录，外部修改、新增、删除在 500 ms 防抖后载入。自己写入的内容记录下来，监听到相同内容时忽略。
-- 名称规则：不能为空，不能含文件名非法字符，不能与已有宏重名（不区分大小写），最长 64 个字符。
-- 总开关和上次使用的编辑视图保存在 `config.json` 的 `keyMacroConfig` 节点。
+- The settings line itself is also a comment, and the entire file is still a legal script.
+- Only keys in the table above are recognized; when the first row is encountered that is not a known setting, the script starts from this row.
+- Write using UTF-8 without BOM, CRLF line breaks. 500 ms anti-shake writing after interface modification.
+- `KeyMacroStore` Use `FileSystemWatcher` to monitor the directory. External modifications, additions, and deletions will be loaded after 500 ms of anti-shake. Record the content you write and ignore it if you hear the same content.
+- Name rules: cannot be empty, cannot contain illegal characters in file names, cannot have the same name as an existing macro (not case-sensitive), and can be up to 64 characters.
+- The main switch and the last used edit view are saved in the `keyMacroConfig` node of `config.json`.
 
-## 7. 架构
+## 7. Architecture
 
-### 7.1 分层
+### 7.1 Layering
 
 ```mermaid
 flowchart TB
@@ -275,137 +275,137 @@ flowchart TB
     Exec --> IH
 ```
 
-### 7.2 新增文件
+### 7.2 Add new files
 
-| 文件 | 职责 |
+| Documentation | Responsibilities |
 | --- | --- |
-| `Core/Config/KeyMacroConfig.cs` | 总开关、上次使用的编辑视图 |
-| `GameTask/KeyMacro/KeyMacroDefinition.cs` | 一个宏（名称、启用、快捷键、热键类型、触发方式、脚本）；`KeyMacroTriggerMode` 枚举 |
-| `GameTask/KeyMacro/KeyMacroFileFormat.cs` | 文件内容（`KeyMacroFileContent`）的解析与生成 |
-| `GameTask/KeyMacro/Script/KeyMacroCommandKind.cs` | 指令类型、鼠标键枚举 |
-| `GameTask/KeyMacro/Script/KeyMacroCommandCatalog.cs` | 全部指令的名称、写法、示例、说明，解析、补全、语法速查共用 |
-| `GameTask/KeyMacro/Script/KeyMacroStep.cs` | 一个步骤：指令或注释，带位置和备注 |
-| `GameTask/KeyMacro/Script/KeyMacroDiagnostic.cs` | 诊断：级别、行、列范围、消息 |
-| `GameTask/KeyMacro/Script/KeyMacroDocument.cs` | 解析结果 |
-| `GameTask/KeyMacro/Script/KeyMacroParseOptions.cs` | 解析选项：触发方式、快捷键对应的按键 |
-| `GameTask/KeyMacro/Script/KeyMacroParser.cs` | 脚本 → `KeyMacroDocument` |
-| `GameTask/KeyMacro/Script/KeyMacroScriptWriter.cs` | 步骤 → 脚本文本 |
-| `GameTask/KeyMacro/Script/KeyMacroKeys.cs` | 按键名、鼠标键名与虚拟键的对照，易读名称 |
-| `GameTask/KeyMacro/KeyMacroExecutor.cs` | 执行指令，记录并松开按下的键 |
-| `GameTask/KeyMacro/KeyMacroRunner.cs` | 一个宏的触发状态机和执行线程 |
-| `GameTask/KeyMacro/PreciseDelay.cs` | 高精度、可中断的等待 |
-| `Service/KeyMacro/KeyMacroStore.cs` | 宏目录的读写与监听 |
-| `Service/KeyMacro/KeyMacroHotkeyHost.cs` | 热键注册、Runner 管理、运行状态 |
-| `View/Pages/KeyMacroPage.xaml(.cs)` | 页面 |
-| `ViewModel/Pages/KeyMacroPageViewModel.cs` | 宏列表、新建、导入、复制、删除 |
-| `ViewModel/Pages/KeyMacro/KeyMacroItemViewModel.cs` | 单个宏的编辑 |
-| `ViewModel/Pages/KeyMacro/KeyMacroStepViewModel.cs` | 步骤视图中的一行 |
-| `ViewModel/Pages/KeyMacro/KeyMacroOption.cs` | 下拉框选项 |
-| `ViewModel/Pages/KeyMacro/KeyMacroTemplates.cs` | 新建模板 |
-| `ViewModel/Pages/KeyMacro/KeyMacroEditorRequest.cs` | 对脚本编辑器的请求（插入、跳转）；编辑器执行后经双向绑定清空，切换宏时不会重复执行 |
-| `View/Controls/CodeEditor/KeyMacroCodeBox.cs` | 高亮、补全、错误标记、插入与跳转 |
-| `View/Controls/CodeEditor/KeyMacroDiagnosticRenderer.cs` | 错误行背景和波浪线 |
-| `View/Controls/CodeEditor/KeyMacroCompletionData.cs` | 补全项 |
-| `View/Controls/KeyMacro/KeyCaptureBox.cs` | 捕获单个键盘键 |
+| `Core/Config/KeyMacroConfig.cs` | Main switch, last used edit view |
+| `GameTask/KeyMacro/KeyMacroDefinition.cs` | A macro (name, enable, shortcut key, hotkey type, trigger method, script); `KeyMacroTriggerMode` enumeration |
+| `GameTask/KeyMacro/KeyMacroFileFormat.cs` | Parsing and generation of file content (`KeyMacroFileContent`) |
+| `GameTask/KeyMacro/Script/KeyMacroCommandKind.cs` | Command type, mouse button enumeration |
+| `GameTask/KeyMacro/Script/KeyMacroCommandCatalog.cs` | The names, writing methods, examples, descriptions, parsing, completion, and grammar quick checks of all commands are shared |
+| `GameTask/KeyMacro/Script/KeyMacroStep.cs` | One step: instruction or comment, with location and notes |
+| `GameTask/KeyMacro/Script/KeyMacroDiagnostic.cs` | Diagnostics: Level, Row, Column Range, Message |
+| `GameTask/KeyMacro/Script/KeyMacroDocument.cs` | Analysis results |
+| `GameTask/KeyMacro/Script/KeyMacroParseOptions.cs` | Analysis options: trigger method, keys corresponding to shortcut keys |
+| `GameTask/KeyMacro/Script/KeyMacroParser.cs` | Script → `KeyMacroDocument` |
+| `GameTask/KeyMacro/Script/KeyMacroScriptWriter.cs` | Step → Script Text |
+| `GameTask/KeyMacro/Script/KeyMacroKeys.cs` | Comparison of button names, mouse button names and virtual keys, easy-to-read names |
+| `GameTask/KeyMacro/KeyMacroExecutor.cs` | Execute the command, record and release the pressed keys |
+| `GameTask/KeyMacro/KeyMacroRunner.cs` | A macro’s trigger state machine and execution thread |
+| `GameTask/KeyMacro/PreciseDelay.cs` | High-precision, interruptible waiting |
+| `Service/KeyMacro/KeyMacroStore.cs` | Reading, writing and monitoring of macro directories |
+| `Service/KeyMacro/KeyMacroHotkeyHost.cs` | Hotkey registration, Runner management, running status |
+| `View/Pages/KeyMacroPage.xaml(.cs)` | Page |
+| `ViewModel/Pages/KeyMacroPageViewModel.cs` | Macro list, new, import, copy, delete |
+| `ViewModel/Pages/KeyMacro/KeyMacroItemViewModel.cs` | Single macro editing |
+| `ViewModel/Pages/KeyMacro/KeyMacroStepViewModel.cs` | A row in the step view |
+| `ViewModel/Pages/KeyMacro/KeyMacroOption.cs` | Drop-down box options |
+| `ViewModel/Pages/KeyMacro/KeyMacroTemplates.cs` | New Template |
+| `ViewModel/Pages/KeyMacro/KeyMacroEditorRequest.cs` | Request to the script editor (insert, jump); after the editor is executed, it is cleared by two-way binding and will not be executed repeatedly when switching macros |
+| `View/Controls/CodeEditor/KeyMacroCodeBox.cs` | Highlighting, completion, error marking, insertion and jump |
+| `View/Controls/CodeEditor/KeyMacroDiagnosticRenderer.cs` | Error line background and wavy lines |
+| `View/Controls/CodeEditor/KeyMacroCompletionData.cs` | Completion items |
+| `View/Controls/KeyMacro/KeyCaptureBox.cs` | Capture a single keyboard key |
 
-## 8. 解析
+## 8. Analysis
 
-`KeyMacroParser.Parse(string script, KeyMacroParseOptions options)` 返回 `KeyMacroDocument`。
+`KeyMacroParser.Parse(string script, KeyMacroParseOptions options)` returns `KeyMacroDocument`.
 
-1. 按物理行拆分，记录行号。全角 `（）`、`，`、`；` 按位置替换为半角，列位置不变。
-2. 括号外的第一个 `//` 之后是行尾注释；以 `//` 或 `#` 开头的行是注释行。
-3. 括号外的 `,` 和 `;` 分隔指令，记录每条指令的起止列。
-4. 每条指令按 `名称(参数)` 或 `名称` 解析：
-   - 名称转小写后查指令表。找不到时：是战斗策略的包装指令名，提示“只支持基础键鼠指令”；否则按编辑距离给出建议（keypres → keypress）。
-   - 括号不配对、两条指令之间缺逗号（`keypress(e) wait(1)`）分别给出对应提示。
-   - 检查参数个数和取值范围。
-5. 整体检查（需要 `options`）：脚本里出现自己的快捷键（错误）；按下后没有松开（警告）；循环模式下没有等待（警告）；没有任何指令（警告）。
-6. 输出：
-   - `Steps`：每条指令或注释一个 `KeyMacroStep`，指令带 `IsValid`；
-   - `Diagnostics`：级别、行号、列范围、消息；
+1. Split by physical line and record the line number. Full-width `（）`, `，`, `；` are replaced by half-width by position, and the column position remains unchanged.
+2. The first `//` outside the brackets is followed by an end-of-line comment; the line starting with `//` or `#` is a comment line.
+3. `,` and `;` outside the brackets separate instructions, and record the starting and ending columns of each instruction.
+4. Each instruction is parsed according to `名称(参数)` or `名称`:
+   - Convert the name to lowercase and then check the command list. When not found: It is the packaging command name of the combat strategy, and it prompts "only basic keyboard and mouse commands are supported"; otherwise, suggestions are given based on the editing distance (keypres → keypress).
+   - Corresponding prompts will be given respectively if the brackets are not matched and if there is a missing comma (`keypress(e) wait(1)`) between the two instructions.
+   - Check the number of parameters and their value range.
+5. Overall check (requires `options`): Your own shortcut keys appear in the script (error); there is no release after pressing (warning); there is no waiting in loop mode (warning); there are no instructions (warning).
+6. Output:
+   - `Steps`: Each instruction or comment has one `KeyMacroStep`, and the instruction has `IsValid`;
+   - `Diagnostics`: level, row number, column range, message;
    - `HasError`；
-   - `Commands`：有效的指令，供执行器使用。
+   - `Commands`: Valid command, for use by the executor.
 
-## 9. 执行与停止
+## 9. Execution and Stop
 
-### 9.1 指令到输入的映射
+### 9.1 Instruction to input mapping
 
-`KeyMacroExecutor` 每条指令都重新取 `InputHub.Foreground`（`InputHub` 的约定）。
+`KeyMacroExecutor` Re-fetch `InputHub.Foreground` for each instruction (convention of `InputHub`).
 
-| 指令 | 执行 | 记录 |
+| command | execution | record |
 | --- | --- | --- |
-| `keydown` / `keyup` / `keypress` | `Keyboard.KeyDown/KeyUp/KeyPress(vk)` | 按下时记录，松开时移除 |
-| `mousedown` / `mouseup` / `click` | `Mouse.Left/Right/MiddleButtonDown/Up/Click`，侧键用 `XButtonDown/Up/Click(1 或 2)` | 同上 |
+| `keydown` / `keyup` / `keypress` | `Keyboard.KeyDown/KeyUp/KeyPress(vk)` | Record when pressed, remove when released |
+| `mousedown` / `mouseup` / `click` | `Mouse.Left/Right/MiddleButtonDown/Up/Click`, for side keys `XButtonDown/Up/Click(1 或 2)` | Same as above |
 | `moveby` | `Mouse.MoveMouseBy(x, y)` | |
-| `moveto`、带坐标的 `click` | 游戏画面区域 + 坐标 × min(宽 / 1920, 高 / 1080)，经 `DesktopRegion.DesktopRegionMove` 移动；`click` 再等 30 ms 后点击 | |
+| `moveto`, `click` with coordinates | Game screen area + coordinates × min (width / 1920, height / 1080), moved by `DesktopRegion.DesktopRegionMove`; `click` Wait another 30 ms before clicking | |
 
-游戏画面区域：截图器已启动时取运行环境的 `SystemInfo.CaptureAreaRect`；未启动时（只有全局热键能触发）取前台游戏窗口的 `SystemControl.GetCaptureRect`。取不到时该次执行报错停止。
+Game screen area: When the screenshot is started, take the `SystemInfo.CaptureAreaRect` of the running environment; when it is not started (only global hotkeys can trigger it), take the `SystemControl.GetCaptureRect` of the foreground game window. If it cannot be obtained, the execution will stop with an error.
 | `scroll` | `Mouse.VerticalScroll(n)` | |
 | `wait` | `PreciseDelay` | |
 
-### 9.2 等待精度
+### 9.2 Wait for accuracy
 
-项目里没有调用 `timeBeginPeriod`，`Thread.Sleep` 的精度受系统计时器影响，默认约 15.6 ms。`PreciseDelay`：
+There is no call to `timeBeginPeriod` in the project. The accuracy of `Thread.Sleep` is affected by the system timer, and the default is about 15.6 ms. `PreciseDelay`：
 
-- 用 `CreateWaitableTimerExW` 加 `CREATE_WAITABLE_TIMER_HIGH_RESOLUTION`（Windows 10 1803 起）创建高精度计时器，与取消令牌的 `WaitHandle` 一起 `WaitAny`，取消时立即返回。
-- 按 50 ms 分段，段间检查停止条件；用 `Stopwatch` 计算截止时间，分段不累积误差。
-- 计时器按线程复用；创建失败时退回 `WaitHandle.WaitOne`。
+- Create a high-precision timer with `CreateWaitableTimerExW` plus `CREATE_WAITABLE_TIMER_HIGH_RESOLUTION` (since Windows 10 1803), together with `WaitHandle` for cancellation tokens, and `WaitAny`, which returns immediately upon cancellation.
+- Divide into segments of 50 ms, and check the stop condition between segments; use `Stopwatch` to calculate the cut-off time, and segmentation does not accumulate errors.
+- Timers are reused by thread; return `WaitHandle.WaitOne` when creation fails.
 
-### 9.3 Runner 与停止条件
+### 9.3 Runner and stop conditions
 
-每个宏一个 `KeyMacroRunner`。
+One `KeyMacroRunner` per macro.
 
-- 键鼠监听类型挂 `OnKeyDownAction` / `OnKeyUpAction`。长按时键盘钩子会重复触发 KeyDown，Runner 用“热键是否按住”标志过滤。
-- 全局热键类型只挂 `OnKeyPressAction`，并设置 `SuppressRepeat = true`。
-- 是否在运行以执行线程是否存活为准。
-- 执行线程是独立的后台线程，优先级 AboveNormal。不同的宏可以同时运行，各自松开自己按下的键。
-- 每次开始时解析最新脚本（按脚本文本缓存）。无效指令跳过，并写一条警告日志列出前几处错误。
+- Keyboard and mouse monitoring type hangs `OnKeyDownAction` / `OnKeyUpAction`. The keyboard hook will trigger KeyDown repeatedly when long-pressed, and the Runner is filtered with the "hotkey is held down" flag.
+- Global hotkey type only hangs `OnKeyPressAction` and sets `SuppressRepeat = true`.
+- Whether it is running depends on whether the execution thread is alive.
+- The execution thread is an independent background thread with priority AboveNormal. Different macros can run simultaneously, each releasing the key it pressed.
+- Parse latest script at each start (cache by script text). Invalid instructions are skipped and a warning log is written listing the first few errors.
 
-| 停止条件 | 检查位置 |
+| Stop condition | Check position |
 | --- | --- |
-| 按住循环：松开快捷键 | KeyUp 回调；兜底：开始 150 ms 后，每条指令前和等待的每个分段之间用 `GetAsyncKeyState` 查快捷键物理状态（聊天框保护或切出游戏时 KeyUp 不会送达） |
-| 切换循环：再次按下 | KeyDown / 按键回调 |
-| 单次：一遍执行完 | 执行线程 |
-| 游戏不在前台 | 开始前、每条指令前、等待的每个分段之间（`SystemControl.IsGameForeground`） |
-| 总开关关闭；宏被禁用、删除、改名；快捷键或触发方式变化 | `KeyMacroHotkeyHost` |
-| 「停止当前脚本/独立任务」热键、截图器停止、程序退出 | `TaskStopService` 注册的回调 |
-| 执行异常 | 执行线程捕获并记录错误日志 |
+| Hold down the loop: Release the shortcut key | KeyUp callback; Bottom line: 150 ms after the start, use `GetAsyncKeyState` before each command and between each waiting segment to check the physical status of the shortcut key (KeyUp will not be delivered when the chat box is protected or the game is cut out) |
+| Switch loop: press again | KeyDown / key callback |
+| Single: executed in one pass | Execution thread |
+| The game is not in the foreground | Before starting, before each instruction, and between each segment of the wait (`SystemControl.IsGameForeground`) |
+| The main switch is turned off; macros are disabled, deleted, or renamed; shortcut keys or triggering methods are changed | `KeyMacroHotkeyHost` |
+| "Stop current script/independent task" hotkey, stop screenshotter, program exit | `TaskStopService` Registered callback |
+| Execution exception | Execution thread captures and records error log |
 
-松开按键只在执行线程的 `finally` 中进行。等待都能立即中断，取消后执行线程很快就会进入 `finally`。
+Releasing the key is only performed in `finally` of the execution thread. Waiting can be interrupted immediately, and the execution thread will enter `finally` soon after cancellation.
 
-日志：开始和停止各记一条，写明宏名称和停止原因；不逐条记录指令。
+Log: record one entry each for start and stop, indicating the name of the macro and the reason for stopping; do not record instructions one by one.
 
-## 10. 热键注册
+## 10. Hotkey registration
 
-`KeyMacroHotkeyHost` 注册为单例和托管服务：
+`KeyMacroHotkeyHost` Register as a singleton and managed service:
 
-- 启动时在 UI 线程载入宏目录，订阅宏列表、每个宏和总开关的变化，200 ms 防抖后只重建签名变化的宏（名称、快捷键、类型、触发方式、启用）。
-- 每个宏创建一个 `HotKeySettingModel`，`ConfigPropertyName` 为 `"KeyMacro/{名称}"`。
-- 以下情况不注册：总开关关闭、宏被禁用、快捷键为空、云原神网页版实例（与应用热键规则相同）。
-- 冲突：先按 `HotKeyConfig` 预检查（与 `PuloniaTaskTriggerHost` 共用 `HotKeySettingModel.ConflictsWithHotKeyConfig`），再调用 `RegisterHotKey`。失败原因保存在宿主中，界面显示在快捷键下方。冲突提示改为“……其他功能、任务计划或按键宏使用”。
-- 在 `Dispatcher.ShutdownStarted` 时注销全部热键。
+- Load the macro directory in the UI thread at startup, subscribe to changes in the macro list, each macro and the master switch. After 200 ms of anti-shake, only macros with changed signatures (name, shortcut key, type, trigger method, enable) will be rebuilt.
+- Each macro creates a `HotKeySettingModel`, `ConfigPropertyName` as `"KeyMacro/{名称}"`.
+- No registration will occur in the following situations: the main switch is turned off, macros are disabled, the shortcut keys are empty, and Yuanyuanshin web version instance (same as the application hotkey rules).
+- Conflict: Press `HotKeyConfig` to precheck (shared with `PuloniaTaskTriggerHost` `HotKeySettingModel.ConflictsWithHotKeyConfig`) before calling `RegisterHotKey`. The reason for the failure is saved in the host and the interface is displayed below the shortcut keys. The conflict prompt is changed to "...used by other functions, task schedules or key macros".
+- Unregister all hotkeys at `Dispatcher.ShutdownStarted`.
 
-## 11. 分期
+## 11. Installment
 
-第一期：文件存储、解析、写回、执行、Runner、热键宿主；页面（列表、模板、导入、触发设置、步骤视图、脚本视图）。
+The first issue: file storage, parsing, writeback, execution, Runner, hotkey host; pages (list, template, import, trigger settings, step view, script view).
 
-第二期：
+Second issue:
 
-- 录制：在编辑器里录制键盘键和鼠标按键及其间隔，生成 `keydown` / `keyup` / `wait`。
-- 快捷键页增加只读的「按键宏」分组。
-- “按顺序”模式。
+- Recording: Record keyboard keys and mouse keys and their intervals in the editor to generate `keydown` / `keyup` / `wait`.
+- Added a read-only "key macro" group to the shortcut page.
+- "In order" mode.
 
-## 12. 已确认的问题
+## 12. Confirmed issues
 
-| # | 问题 | 结论 |
+| # | Question | Conclusion |
 | --- | --- | --- |
-| 1 | 功能名称 | 「按键宏」 |
-| 2 | 入口 | 新增导航项，辅助操控页加卡片 |
-| 3 | 存储 | 每个宏一个 txt，目录 `User/BgiMacro` |
-| 4 | 游戏动作指令 | 不支持；编辑时报错，执行时跳过并写警告 |
-| 5 | 键鼠监听热键需先启动截图器 | 保持现状 |
-| 6 | 「停止当前脚本/独立任务」热键是否停止按键宏 | 是 |
-| 7 | 独立任务运行时是否禁止按键宏 | 不限制 |
-| 8 | 录制 | 第二期 |
-| 9 | 是否修改战斗策略的 `Method` | 不改；按键宏不引用战斗策略代码 |
-| 10 | 按住循环、切换循环终止时机 | 松开或再次按下时立即终止，即使本轮未执行完 |
+| 1 | Function name | "Key macro" |
+| 2 | Entrance | Added navigation items and added cards to the auxiliary control page |
+| 3 | Storage | One txt per macro, directory `User/BgiMacro` |
+| 4 | Game action instructions | Not supported; an error will be reported when editing, skipped and a warning will be written when executing |
+| 5 | To monitor the keyboard and mouse hotkeys, you need to start the screenshot maker first | Maintain the status quo |
+| 6 | Whether the "Stop current script/independent task" hotkey stops the key macro | Yes |
+| 7 | Whether to disable key macros when running independent tasks | No limit |
+| 8 | Recording | Second Issue |
+| 9 | Whether to modify the combat strategy `Method` | No change; the key macro does not reference the combat strategy code |
+| 10 | Press and hold the cycle to switch the cycle termination timing | Terminate immediately when released or pressed again, even if the current round has not been completed |

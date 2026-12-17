@@ -14,60 +14,60 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace BetterGenshinImpact.Infrastructure.Cache;
 
 /// <summary>
-/// 文件缓存的实现：磁盘为 {根目录}/{分区}/{MD5(key)}.bin，按最后写入时间判断过期；
-/// 小条目同时放在有总量上限的内存层。多个实例共享磁盘目录，读到被占用或损坏的文件按未命中处理。
-/// 同时把每个缓存分区登记为存储区域
+/// Implementation of file cache: The disk is {根目录}/{分区}/{MD5(key)}.bin, and the expiration is determined based on the last writing time;
+/// Small items are placed simultaneously in a memory layer with a total upper limit. Multiple instances share disk directories, and files that are read as being occupied or damaged are treated as misses.
+/// At the same time, register each cache partition as a storage area
 /// </summary>
 public sealed class FileCache : IFileCache, IStorageAreaProvider, IDisposable
 {
     /// <summary>
-    /// 只把小于该大小的条目放进内存层，大图只走磁盘，避免常驻内存
+    /// Only items smaller than this size are put into the memory layer. Large images only go to the disk to avoid permanent memory.
     /// </summary>
     internal const int MemoryEntryLimitBytes = 256 * 1024;
 
     /// <summary>
-    /// 内存层总量上限
+    /// Maximum total amount of memory layer
     /// </summary>
     private const long MemorySizeLimitBytes = 64L * 1024 * 1024;
 
     /// <summary>
-    /// 内存层条目的滑动过期时间
+    /// Sliding expiration time for memory layer entries
     /// </summary>
     private static readonly TimeSpan MemorySlidingExpiration = TimeSpan.FromMinutes(10);
 
     /// <summary>
-    /// 缓存根目录
+    /// Cache root directory
     /// </summary>
     private readonly string _root;
 
     /// <summary>
-    /// 时间来源，测试中可替换
+    /// Time source, replaceable during testing
     /// </summary>
     private readonly TimeProvider _time;
 
     /// <summary>
-    /// 日志
+    /// log
     /// </summary>
     private readonly ILogger _logger;
 
     /// <summary>
-    /// 内存层
+    /// memory layer
     /// </summary>
     private readonly MemoryCache _memory = new(new MemoryCacheOptions { SizeLimit = MemorySizeLimitBytes });
 
     /// <summary>
-    /// 进行中的读取，同一条目只调用一次 factory
+    /// On-going reading, factory is called only once for the same item
     /// </summary>
     private readonly ConcurrentDictionary<string, Lazy<Task<byte[]?>>> _inflight = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// 传给 factory 的令牌，服务释放时取消；单个调用方取消不会中断其他调用方共享的下载
+    /// The token passed to the factory is canceled when the service is released; cancellation by a single caller will not interrupt downloads shared by other callers.
     /// </summary>
     private readonly CancellationTokenSource _lifetime = new();
 
-    /// <param name="rootDirectory">缓存根目录，通常是 <see cref="AppPaths.FileCache"/></param>
-    /// <param name="timeProvider">时间来源</param>
-    /// <param name="logger">日志</param>
+    /// <param name="rootDirectory">Cache root directory, usually <see cref="AppPaths.FileCache"/></param>
+    /// <param name="timeProvider">Time source</param>
+    /// <param name="logger">Log</param>
     public FileCache(string rootDirectory, TimeProvider? timeProvider = null, ILogger<FileCache>? logger = null)
     {
         _root = Path.GetFullPath(rootDirectory);
@@ -76,17 +76,17 @@ public sealed class FileCache : IFileCache, IStorageAreaProvider, IDisposable
     }
 
     /// <summary>
-    /// 缓存根目录
+    /// Cache root directory
     /// </summary>
     public string RootDirectory => _root;
 
     /// <summary>
-    /// 分区的磁盘目录
+    /// Partitioned disk directory
     /// </summary>
     public string GetPartitionDirectory(CachePartition partition) => Path.Combine(_root, partition.Id);
 
     /// <summary>
-    /// 条目的磁盘文件。MD5 只用来生成文件名，不用于安全用途
+    /// Disk file for entries. MD5 is only used to generate file names and is not used for security purposes.
     /// </summary>
     internal string GetFilePath(CachePartition partition, string key) =>
         Path.Combine(GetPartitionDirectory(partition), MD5Helper.ComputeMD5(key) + ".bin");
@@ -107,7 +107,7 @@ public sealed class FileCache : IFileCache, IStorageAreaProvider, IDisposable
             _memory.Remove(memoryKey);
         }
 
-        // 在线程池执行，避免界面线程上的调用方同步读取磁盘
+        // Execute in the thread pool to prevent the caller on the interface thread from reading the disk synchronously
         var load = _inflight.GetOrAdd(memoryKey, _ => new Lazy<Task<byte[]?>>(
             () => Task.Run(() => LoadAsync(partition, key, memoryKey, factory))));
         return load.Value.WaitAsync(ct);
@@ -145,19 +145,19 @@ public sealed class FileCache : IFileCache, IStorageAreaProvider, IDisposable
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            _logger.LogDebug(e, "清理缓存分区 {Partition} 失败", partition.Id);
+            _logger.LogDebug(e, "Clean cache partition {Partition} failed", partition.Id);
         }
 
-        // 内存层中被删除的条目最多保留到滑动过期，这里不逐个查找
+        // Deleted entries in the memory layer are retained at most until sliding expiration, and are not searched one by one here.
     }
 
     /// <summary>
-    /// 清空内存层。分区在存储空间窗口中被清理后调用，之后的读取重新走磁盘或 factory
+    /// Clear the memory layer. Called after the partition is cleaned up in the storage space window, subsequent reads will go to the disk or factory again.
     /// </summary>
     public void ClearMemory() => _memory.Clear();
 
     /// <summary>
-    /// 读取磁盘，未命中时调用 factory 并写入；内容足够小时放进内存层
+    /// Read the disk, call factory and write when there is a miss; the content is small enough and put into the memory layer
     /// </summary>
     private async Task<byte[]?> LoadAsync(CachePartition partition, string key, string memoryKey,
         Func<CancellationToken, Task<byte[]?>> factory)
@@ -188,11 +188,11 @@ public sealed class FileCache : IFileCache, IStorageAreaProvider, IDisposable
     }
 
     /// <summary>
-    /// 读取未过期的磁盘条目；过期或损坏的文件删除，被占用时按未命中处理
+    /// Read unexpired disk entries; expired or damaged files are deleted and treated as misses when occupied.
     /// </summary>
-    /// <param name="path">条目文件</param>
-    /// <param name="ttl">有效期</param>
-    /// <param name="expiresAt">条目到期时间</param>
+    /// <param name="path">entry file</param>
+    /// <param name="ttl">Validity period</param>
+    /// <param name="expiresAt">Entry expiration time</param>
     private byte[]? TryRead(string path, TimeSpan ttl, out DateTimeOffset expiresAt)
     {
         expiresAt = default;
@@ -222,13 +222,13 @@ public sealed class FileCache : IFileCache, IStorageAreaProvider, IDisposable
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            _logger.LogDebug(e, "读取缓存文件失败：{Path}", path);
+            _logger.LogDebug(e, "Failed to read cache file: {Path}", path);
             return null;
         }
     }
 
     /// <summary>
-    /// 原子写入磁盘条目，最后写入时间取自 <see cref="_time"/>；失败只记录日志，内容仍返回给调用方
+    /// Atomic writing of disk entries, the last write time is taken from <see cref="_time"/>; failure is only logged, and the content is still returned to the caller
     /// </summary>
     private void TryWrite(string path, byte[] bytes)
     {
@@ -239,12 +239,12 @@ public sealed class FileCache : IFileCache, IStorageAreaProvider, IDisposable
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            _logger.LogDebug(e, "写入缓存文件失败：{Path}", path);
+            _logger.LogDebug(e, "Failed to write cache file: {Path}", path);
         }
     }
 
     /// <summary>
-    /// 小条目放进内存层，与磁盘条目同时到期
+    /// Small entries are put into the memory layer and expire at the same time as the disk entries.
     /// </summary>
     private void Remember(string memoryKey, byte[] bytes, DateTimeOffset expiresAt)
     {
@@ -254,7 +254,7 @@ public sealed class FileCache : IFileCache, IStorageAreaProvider, IDisposable
             return;
         }
 
-        // 内存层使用系统时钟，到期时间另外保存，读取时按 _time 判断，两层的有效期一致
+        // The memory layer uses the system clock, and the expiration time is saved separately. When reading, it is judged by _time. The validity period of the two layers is the same.
         _memory.Set(memoryKey, new MemoryEntry(bytes, expiresAt), new MemoryCacheEntryOptions
         {
             Size = bytes.Length,
@@ -264,19 +264,19 @@ public sealed class FileCache : IFileCache, IStorageAreaProvider, IDisposable
     }
 
     /// <summary>
-    /// 内存层条目
+    /// memory layer entry
     /// </summary>
-    /// <param name="Bytes">内容</param>
-    /// <param name="ExpiresAt">与磁盘条目相同的到期时间</param>
+    /// <param name="Bytes">Content</param>
+    /// <param name="ExpiresAt">Same expiration time as disk entry </param>
     private sealed record MemoryEntry(byte[] Bytes, DateTimeOffset ExpiresAt);
 
     /// <summary>
-    /// 内存层的键
+    /// memory layer keys
     /// </summary>
     private static string GetMemoryKey(CachePartition partition, string key) => partition.Id + "\n" + key;
 
     /// <summary>
-    /// 删除文件，失败时忽略（可能正被其他实例读取）
+    /// Delete the file, ignored on failure (may be being read by another instance)
     /// </summary>
     private static void TryDelete(string path)
     {
@@ -300,14 +300,14 @@ public sealed class FileCache : IFileCache, IStorageAreaProvider, IDisposable
             CleanupAsync = ct => CleanupAsync(GetPartitionDirectory(partition), ct),
         }).ToList();
 
-        // 代码里已不存在的分区目录（功能下线后的遗留），只在存在时显示；缓存维护也会定期删除
+        // Partition directories that no longer exist in the code (remaining after the function was offline) will only be displayed when they exist; cache maintenance will also delete them regularly.
         var unused = ListUnusedEntries();
         if (unused.Count > 0)
         {
-            areas.Add(new StorageArea("cache:unused", "已不再使用的缓存", StorageGroup.Cache, unused)
+            areas.Add(new StorageArea("cache:unused", "Cache no longer in use", StorageGroup.Cache, unused)
             {
-                Description = "旧功能留下的缓存文件",
-                CleanupEffect = "不影响现有功能",
+                Description = "Cache files left behind by old features",
+                CleanupEffect = "Does not affect existing functionality",
             });
         }
 
@@ -315,7 +315,7 @@ public sealed class FileCache : IFileCache, IStorageAreaProvider, IDisposable
     }
 
     /// <summary>
-    /// 清理一个分区：先清空内存层，再删除磁盘文件，正在使用的文件跳过
+    /// Clean a partition: first clear the memory layer, then delete the disk files, skip the files in use
     /// </summary>
     private Task<StorageCleanupResult> CleanupAsync(string directory, CancellationToken ct) => Task.Run(() =>
     {
@@ -324,7 +324,7 @@ public sealed class FileCache : IFileCache, IStorageAreaProvider, IDisposable
     }, ct);
 
     /// <summary>
-    /// 根目录下不属于任何分区的文件和目录，不含维护记录文件
+    /// Files and directories in the root directory that do not belong to any partition, excluding maintenance record files
     /// </summary>
     internal IReadOnlyList<string> ListUnusedEntries()
     {

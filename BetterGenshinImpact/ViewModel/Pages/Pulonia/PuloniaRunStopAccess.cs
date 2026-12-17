@@ -1,19 +1,19 @@
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
 /// <summary>
-/// 执行记录中一个未结束的运行能否从本实例停止（统筹设计 6.5：每个实例只能停止本实例的运行，主实例还可以停止自己下发的运行）。
+/// Can an unfinished run in the execution record be stopped from this instance (Overall Design 6.5: Each instance can only stop the run of this instance, and the master instance can also stop the runs issued by itself).
 /// </summary>
 public enum PuloniaRunStopAccess
 {
-    /// <summary>本实例的运行，经本实例的任务服务停止。</summary>
+    /// <summary>The running of this instance is stopped by the task service of this instance. </summary>
     Local,
 
-    /// <summary>主实例下发到子实例、连接正常的运行，经下发客户端请求子实例停止。</summary>
+    /// <summary>The main instance delivers it to the sub-instance, the connection runs normally, and the client requests the sub-instance to stop. </summary>
     Dispatched,
 
-    /// <summary>主实例下发的运行，但与执行实例的连接已断开，不能远程停止。</summary>
+    /// <summary>The main instance is running, but the connection with the execution instance is disconnected and cannot be stopped remotely. </summary>
     Disconnected,
 
-    /// <summary>其他实例自己提交的运行，只能在该实例界面停止。</summary>
+    /// <summary>Run operations submitted by other instances can only be stopped on the instance interface. </summary>
     OtherInstance
 }

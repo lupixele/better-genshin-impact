@@ -10,41 +10,41 @@ namespace BetterGenshinImpact.Core.Config;
 [Serializable]
 public partial class OneDragonFlowConfig : ObservableObject
 {
-    // 配置名
+    // Configuration name
     [ObservableProperty]
     private string _name = string.Empty;
 
-    // 下次执行的任务 Id（为空表示从头开始）
+    // The ID of the task to be executed next time (empty means starting from the beginning)
     [ObservableProperty]
     private string _nextTaskId = string.Empty;
 
     /// <summary>
-    /// 所有任务的开关状态（键为任务 Id）
+    /// The switch status of all tasks (the key is the task ID)
     /// </summary>
     public Dictionary<string, bool> TaskEnabledList { get; set; } = new();
 
     /// <summary>
-    /// 任务执行顺序（任务 Id 列表），用于显式恢复 TaskList 顺序
+    /// Task execution order (list of task IDs), used to explicitly restore the TaskList order
     /// </summary>
     public List<string> TaskOrder { get; set; } = new();
 
     /// <summary>
-    /// 任务定义（Id → 任务名），用于支持同名任务重复添加
+    /// Task definition (Id → task name), used to support repeated addition of tasks with the same name
     /// </summary>
     public Dictionary<string, string> TaskDefinitions { get; set; } = new();
-    // 合成树脂的国家
+    // synthetic resin country
     [ObservableProperty]
-    private string _craftingBenchCountry = "枫丹";
+    private string _craftingBenchCountry = "Fontaine";
 
-    // 冒险者协会的国家
+    // adventurer guild country
     [ObservableProperty]
-    private string _adventurersGuildCountry = "枫丹";
+    private string _adventurersGuildCountry = "Fontaine";
 
-    // 自动战斗配置的队伍名称
+    // Team name for automatic combat configuration
     [ObservableProperty]
     private string _partyName = string.Empty;
 
-    // 自动战斗配置的策略名称
+    // Strategy name for automatic combat configuration
     [ObservableProperty]
     private string _domainName = string.Empty;
 
@@ -57,7 +57,7 @@ public partial class OneDragonFlowConfig : ObservableObject
     private string _autoBossName = string.Empty;
 
     [ObservableProperty]
-    private string _autoBossStrategyName = "根据队伍自动选择";
+    private string _autoBossStrategyName = "Automatic selection based on team";
 
     [ObservableProperty]
     private string _autoBossTeamName = string.Empty;
@@ -136,35 +136,35 @@ public partial class OneDragonFlowConfig : ObservableObject
 
     #endregion
     
-    // 领取每日奖励的好感队伍名称
+    // The name of the favored team that receives daily rewards
     [ObservableProperty]
     private string _dailyRewardPartyName = string.Empty;
     
-    // 合成浓缩后保留原粹树脂的数量
+    // The amount of original resin retained after synthesis and concentration
     [ObservableProperty]
     private int _minResinToKeep = 0;
     
-    // 普通周日或限时奖励选项
+    // Regular Sunday or limited time bonus options
     [ObservableProperty]
     private string _sundayEverySelectedValue = "0";
 
-    // 每周秘境的全局限时奖励选项，单日留空时使用
+    // All time-limited reward options for weekly secrets, used when a single day is left empty
     [ObservableProperty]
     private string _sundayWeeklySelectedValue = "0";
     
-    // 尘歌壶传送方式，1. 地图传送 2. 尘歌壶道具
+    // Chensong Pot transmission method: 1. Map transmission 2. Chensong Pot props
     [ObservableProperty]
-    private string _sereniteaPotTpType = "地图传送";
+    private string _sereniteaPotTpType = "map transfer";
     
-    // 尘歌壶洞天购买商品
+    // Purchase goods at Chenge Hudongtian
     [ObservableProperty]
     private List<string> _secretTreasureObjects = new();
 
-    // 地脉花一条龙模式（跳过部分准备流程）
+    // Leyline Flower one-stop mode (skipping part of the preparation process)
     [ObservableProperty]
     private bool _leyLineOneDragonMode = false;
 
-    // 地脉花运行日期设置
+    // Leyline flower running date setting
     [ObservableProperty]
     private bool _leyLineRunMonday = true;
 
@@ -186,7 +186,7 @@ public partial class OneDragonFlowConfig : ObservableObject
     [ObservableProperty]
     private bool _leyLineRunSunday = true;
 
-    // 地脉花每日类型与国家配置（为空则使用独立任务配置）
+    // Leyline flower daily type and country configuration (if empty, use independent task configuration)
     [ObservableProperty]
     private string _leyLineMondayType = string.Empty;
 
@@ -229,21 +229,21 @@ public partial class OneDragonFlowConfig : ObservableObject
     [ObservableProperty]
     private string _leyLineSundayCountry = string.Empty;
 
-    // 地脉花刷取次数（0 表示使用独立任务配置）
+    // The number of times the Leyline Flower is harvested (0 means using independent mission configuration)
     [ObservableProperty]
     private int _leyLineRunCount = 0;
 
-    // 地脉花树脂耗尽模式
+    // Leyline flower resin depletion mode
     [ObservableProperty]
     private bool _leyLineResinExhaustionMode = false;
 
-    // 地脉花刷取次数取小值（仅耗尽模式生效）
+    // The number of times the Leyline Flower is harvested is the smallest value (only effective in depletion mode)
     [ObservableProperty]
     private bool _leyLineOpenModeCountMin = false;
 
     #region 每周秘境配置
 
-    //周一
+    //Monday
     [ObservableProperty]
     private string _mondayPartyName = string.Empty;
     
@@ -254,7 +254,7 @@ public partial class OneDragonFlowConfig : ObservableObject
     private string _mondaySelectedValue = "0";
     
     
-    //周二
+    //Tuesday
     [ObservableProperty]
     private string _tuesdayPartyName = string.Empty;
     
@@ -264,7 +264,7 @@ public partial class OneDragonFlowConfig : ObservableObject
     [ObservableProperty]
     private string _tuesdaySelectedValue = "0";
     
-    //周三
+    //Wednesday
     [ObservableProperty]
     private string _wednesdayPartyName = string.Empty;
     
@@ -274,7 +274,7 @@ public partial class OneDragonFlowConfig : ObservableObject
     [ObservableProperty]
     private string _wednesdaySelectedValue = "0";
     
-    //周四
+    //Thursday
     [ObservableProperty]
     private string _thursdayPartyName = string.Empty;
     
@@ -284,7 +284,7 @@ public partial class OneDragonFlowConfig : ObservableObject
     [ObservableProperty]
     private string _thursdaySelectedValue = "0";
     
-    //周五
+    //Friday
     [ObservableProperty]
     private string _fridayPartyName = string.Empty;
     
@@ -294,7 +294,7 @@ public partial class OneDragonFlowConfig : ObservableObject
     [ObservableProperty]
     private string _fridaySelectedValue = "0";
     
-    //周六
+    //Saturday
     [ObservableProperty]
     private string _saturdayPartyName = string.Empty;
     
@@ -304,7 +304,7 @@ public partial class OneDragonFlowConfig : ObservableObject
     [ObservableProperty]
     private string _saturdaySelectedValue = "0";
     
-    //周日
+    //Sunday
     [ObservableProperty]
     private string _sundayPartyName = string.Empty;
 
@@ -314,11 +314,11 @@ public partial class OneDragonFlowConfig : ObservableObject
     [ObservableProperty]
     private string _sundaySelectedValue = "0";
 
-    // 完成后操作
+    // After Completion
     [ObservableProperty]
     private string _completionAction = string.Empty;
     
-    // 通过当天（4点起始）是哪一天来返回配置
+    // Return the configuration by which day it is (starting at 4 o'clock)
     public (string partyName, string domainName, string sundaySelectedValue) GetDomainConfig()
     {
         if (WeeklyDomainEnabled)

@@ -28,7 +28,7 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.AutoPathing;
 
 /// <summary>
-/// 角色技能加速赶路逻辑（玛薇卡、瓦雷莎、希诺宁、闲云、桑多涅、恰斯卡/伊法、流浪者、法尔伽、夜兰）
+/// Character skills speed up the rush logic (Mavica, Varesa, Xinonen, Xianyun, Sandone, Chaska/Ifa, Wanderer, Falga, Yelan)
 /// </summary>
 public partial class PathExecutor
 {
@@ -43,60 +43,60 @@ public partial class PathExecutor
         public bool FlyingState;
         public int WandererFlightCheckCount;
         /// <summary>
-        /// 上次施放瓦雷莎 E 时的剩余距离。NaN = 本段尚未放 E。
+        /// The remaining distance from the last time Varesa's E was cast. NaN = E has not been placed in this paragraph.
         /// </summary>
         public double VaresaLastSkillDistance = double.NaN;
         /// <summary>
-        /// 本次 E 之后是否已经观察到粉色夜魂条。看到 → 疾冲中；之后条消失 → 一段跑完。
-        /// 用于区分"夜魂耗尽"与"刚放完 E、UI 还没把条画出来"，避免刚施放就连放下一段。
+        /// Whether the pink night soul bar has been observed after this E. See → sprinting; then the bar disappears → a run is completed.
+        /// It is used to distinguish between "the night soul is exhausted" and "the E has just been released and the UI has not yet drawn the bar", so as to avoid putting down a section immediately after casting.
         /// </summary>
         public bool VaresaNightsoulSeen;
         /// <summary>
-        /// 当前这段疾冲是否已提示过"两段充能都在冷却"，避免无充能时每帧刷同一条日志。
+        /// Has the current dash been prompted with "Both stages of charging are cooling down" to avoid flushing the same log every frame when there is no charging.
         /// </summary>
         public bool VaresaNoChargeLogged;
         /// <summary>
-        /// 本次接近段尝试切步行位的次数，连续失败达到上限后放弃切换，避免卡住路线。
+        /// The number of attempts to switch positions during this approach segment. The switch will be given up after continuous failures reach the upper limit to avoid getting stuck on the route.
         /// </summary>
         public int VaresaWalkSwitchAttempts;
     }
-    // 赶路切换角色黑名单，防止切人后触发夜魂传递
-    private static readonly HashSet<string> HurryOnBlacklist = ["玛薇卡", "希诺宁", "瓦雷莎", "茜特菈莉", "伊法", "恰斯卡", "玛拉妮", "基尼奇"];
+    // Switch the character blacklist on the go to prevent the night soul transfer from being triggered after killing someone.
+    private static readonly HashSet<string> HurryOnBlacklist = ["Mavica", "Xinonen", "Varesa", "Sitrali", "ifa", "Chaska", "Marani", "Kinic"];
 
     /// <summary>
-    /// 瓦雷莎技能赶路的最低启用距离（游戏内距离单位）。路段剩余距离低于该值时不进夜魂疾冲，
-    /// 交还通用逻辑用普通速度接近并刹车——夜魂疾冲惯性滑行距离长，短路段用技能必冲过头。
+    /// The minimum activation distance for Varesa's skill Rush (in-game distance unit). If the remaining distance of the road section is lower than this value, Night Soul Dash will not be entered.
+    /// Return the general logic and use normal speed to approach and brake - Night Soul Dash has a long inertia sliding distance, and you will overshoot if you use skills on short sections.
     /// </summary>
     private const double HurryOnMinEntryDistance = 50;
 
     /// <summary>
-    /// 赶路心跳日志的帧间隔。原来每 5 帧一条，瓦雷莎帧长约 400ms 时约 2 秒刷一条，日志噪声过大；
-    /// 放稀到 25 帧（约 10 秒），只保留"还在赶路、剩余多少"的最低限度信息。
+    /// Frame interval of rush heartbeat log. It turns out that one message is generated every 5 frames. When the Varesa frame length is about 400ms, one message is generated every 2 seconds. The log noise is too large;
+    /// Slow it down to 25 frames (about 10 seconds), retaining only the minimum information of "still on the way and how much is left".
     /// </summary>
     private const int HurryOnLogFrameInterval = 25;
 
     /// <summary>
-    /// 瓦雷莎 E 施放的最小间隔（ms），仅作防抖兜底。
-    /// 两段 E 的实际节奏由夜魂条（是否有粉色填充）决定：条在 = 疾冲未结束，条消失 = 变回普通跑步才放下一段。
+    /// The minimum interval (ms) between Varesa E's casts, only for anti-shake protection.
+    /// The actual rhythm of the two sections of E is determined by the night soul bar (whether there is pink filling): the bar is on = the dash has not ended, the bar disappears = the bar is down before returning to normal running.
     /// </summary>
     private const int VaresaSkillIntervalMs = 500;
 
     /// <summary>
-    /// 各角色在连续赶路模式下的转向夹角阈值（度）。
-    /// 当路径转向角 ≥ 该角色的阈值时，视为急转弯，提前下车步行接近防止冲过头。
-    /// 未显式列出的角色使用默认值 120°（几乎只有掉头才下车）。
+    /// The turning angle threshold (degrees) of each character in the continuous rush mode.
+    /// When the path steering angle ≥ the threshold of the character, it is regarded as a sharp turn. Get off the vehicle in advance and approach on foot to prevent overshooting.
+    /// Characters not explicitly listed use the default value of 120° (almost only turning around before getting off).
     /// </summary>
     private static readonly Dictionary<string, double> TurnAngleThresholds = new()
     {
-        { "桑多涅", 45 },
-        { "恰斯卡", 45 },
-        { "伊法", 45 },
-        { "流浪者", 45 },
-        { "玛薇卡", 60 },
-        { "闲云", 120 },
-        { "希诺宁", 120 },
-        { "法尔伽", 120 },
-        { "夜兰", 120 },
+        { "sandonie", 45 },
+        { "Chaska", 45 },
+        { "ifa", 45 },
+        { "wanderer", 45 },
+        { "Mavica", 60 },
+        { "Xianyun", 120 },
+        { "Xinonen", 120 },
+        { "Falga", 120 },
+        { "night orchid", 120 },
     };
 
     private string _hurryOnAvatar = "";
@@ -104,7 +104,7 @@ public partial class PathExecutor
     private bool _jumpFlySafetyPending;
     private DateTime _lastMavikaBoardTime = DateTime.MinValue;
     /// <summary>
-    /// 本次上车后已执行的冲刺跳飞次数（玛薇卡），上车时重置
+    /// The number of sprint jumps (Mavica) that has been performed after getting on the car this time, reset when getting on the car
     /// </summary>
     private int _mavikaSprintJumpCount;
     private DateTime _lastSkillCheckTime = DateTime.MinValue;
@@ -112,50 +112,50 @@ public partial class PathExecutor
     private DateTime _lastLandingTime = DateTime.MinValue;
 
     /// <summary>
-    /// 夜魂条确实出现过的像素下限。取低值，只用于确认"本段疾冲的条已经画出来了"，
-    /// 避免第一段 E 刚施放、UI 还没刷新时把空条误判成"一段已跑完"而立刻连按第二段。
+    /// The lower pixel limit that Night Soul Bar does appear to be. Taking a low value is only used to confirm that "the rushing bar in this section has been drawn."
+    /// This avoids misjudgment of the empty bar as "the segment has been run" when the first segment E is just cast and the UI has not been refreshed and the second segment is immediately double-clicked.
     /// </summary>
     private const int VaresaNightsoulSeenPixels = 100;
 
     /// <summary>
-    /// 条填充降到该像素数以下即可放下一段 E。满条约 1400~1800 像素，800 约为消耗一半，
-    /// 此时接第二段能把两段疾冲连起来，又不会一施放就把第二段浪费掉。
+    /// When the bar fill drops below this number of pixels, a section of E can be placed. It is full of about 1400~1800 pixels, and 800 is about half consumed.
+    /// At this time, joining the second section can connect the two dashes together without wasting the second section as soon as it is cast.
     /// </summary>
     private const int VaresaNextSkillPixels = 800;
 
     /// <summary>
-    /// 上一帧识别的体力值，用于跨帧 fallback。初始为满值 240。
+    /// The physical strength value recognized in the previous frame is used for cross-frame fallback. Initial value is 240.
     /// </summary>
     private int _lastStamina = 240;
     private int _lastWaypointIndex = -1;
     private readonly List<int> _staminaHistory = new(50);
     private DateTime _lastSandroneSkillTime = DateTime.MinValue;
     /// <summary>
-    /// 本次飞行开始时间（夜兰专用），用于飞行超时退出判断
+    /// The start time of this flight (exclusively for Yelan) is used to judge the flight timeout and exit.
     /// </summary>
     private DateTime _lastFlyStartTime = DateTime.MinValue;
     /// <summary>
-    /// 飞行中上一帧距离（夜兰专用），用于检测飞行卡顿（连续2帧距离变化不超过8）
+    /// The distance of the previous frame in flight (exclusively for Yelan), used to detect flight lag (the distance change in 2 consecutive frames does not exceed 8)
     /// </summary>
     private double _lastFlyDistance;
     /// <summary>
-    /// 飞行中距离无明显变化的连续帧数（夜兰专用）
+    /// The number of consecutive frames with no obvious change in distance during flight (exclusively for Yelan)
     /// </summary>
     private int _flyStillFrames;
     /// <summary>
-    /// 法尔伽下次可施放E的时间（null 表示可施放），施放E后置为2秒后
+    /// The next time Falga can cast E (null means it can be cast), is set to 2 seconds after casting E
     /// </summary>
     private DateTime? _falgaNextCheckTime;
 
     /// <summary>
-    /// 获取切人步行目标序号：优先行走位（MainAvatarIndex），否则排除赶路角色自身 + 黑名单，取序号最靠前的有效角色。
-    /// 若排除后无合法角色，则忽略黑名单再试一次。
-    /// 返回 "1"/"2"/"3"/"4"，不会返回 null。
+    /// Get the walking target serial number: the priority walking position (MainAvatarIndex), otherwise exclude the character himself + blacklist, and take the valid character with the highest serial number.
+    /// If there is no legal role after exclusion, ignore the blacklist and try again.
+    /// Returns "1"/"2"/"3"/"4" and will not return null.
     /// </summary>
     private string GetSwitchToWalkIndex()
     {
-        // 第一步：优先行走位（MainAvatarIndex），仍需排除赶路角色自身与黑名单
-        // mainIdx 需在队伍实际人数范围内（AvatarCount），防止越界 SelectAvatar 抛异常
+        // The first step: priority walking position (MainAvatarIndex), still need to exclude the character himself and the blacklist
+        // mainIdx needs to be within the range of the actual number of people in the team (AvatarCount) to prevent out-of-bounds SelectAvatar from throwing an exception
         if (!string.IsNullOrEmpty(PartyConfig.MainAvatarIndex)
             && int.TryParse(PartyConfig.MainAvatarIndex, out var mainIdx)
             && mainIdx >= 1
@@ -171,7 +171,7 @@ public partial class PathExecutor
             }
         }
 
-        // 两轮遍历均以队伍实际人数为上限，防止 SelectAvatar(int) 在 i > AvatarCount 时抛异常
+        // Both rounds of traversal use the actual number of people in the team as the upper limit to prevent SelectAvatar(int) from throwing an exception when i > AvatarCount
         var avatarCount = _combatScenes?.AvatarCount ?? 0;
         for (var i = 1; i <= avatarCount; i++)
         {
@@ -203,15 +203,15 @@ public partial class PathExecutor
 
         if (num % HurryOnLogFrameInterval == 0)
         {
-            Logger.LogInformation("自动赶路：{t} 赶路...{t2}", avatar.Name, Math.Round(distance));
+            Logger.LogInformation("Automatically rush:{t} Rush...{t2}", avatar.Name, Math.Round(distance));
         }
     }
 
     /// <summary>
-    /// 赶路逻辑：处理角色特化赶路、接近节点检测、防误飞等。
-    /// 在主循环的通用移动逻辑之前调用。
+    /// Rushing logic: handles role-specific rushing, approaching node detection, accidental flight prevention, etc.
+    /// Called before the main loop's general movement logic.
     /// </summary>
-    /// <returns>true = 跳过本次通用移动逻辑（continue）；false = 继续执行通用移动逻辑</returns>
+    /// <returns>true = skip this general movement logic (continue); false = continue to execute the general movement logic </returns>
     private async Task<bool> ExecuteHurryOnAsync(
         WaypointForTrack waypoint,
         WaypointForTrack? nextWaypoint,
@@ -234,34 +234,34 @@ public partial class PathExecutor
             return false;
         }
 
-        // 赶路逻辑只在 Run/Dash 路段触发，Fly 路段不处理
-        // 终点（nextWaypoint == null）不受此限制，需要进入角色分支执行接近下车
+        // The rush logic is only triggered on the Run/Dash section and is not processed on the Fly section.
+        // The end point (nextWaypoint == null) is not subject to this restriction and needs to enter the character branch to execute the approach to get off.
         if (nextWaypoint != null
             && waypoint?.MoveMode != MoveModeEnum.Run.Code
             && waypoint?.MoveMode != MoveModeEnum.Dash.Code)
             return false;
 
-        // Logger.LogInformation("[赶路调试] ExecuteHurryOnAsync: avatar={a}, dist={d}, nextDist={nd}, moveMode={m}, type={t}, num={n}, pending={pa}",
+        // Logger.LogInformation("[Debug on the go] ExecuteHurryOnAsync: avatar={a}, dist={d}, nextDist={nd}, moveMode={m}, type={t}, num={n}, pending={pa}",
         //     avatar.Name, Math.Round(distance, 1), nextDistance, waypoint?.MoveMode, waypoint?.Type, num, state.PendingApproach);
 
         double interval = PartyConfig.MwkJumpFlyIntervalSeconds > 0 ? PartyConfig.MwkJumpFlyIntervalSeconds : 1;
 
         switch (avatar.Name)
         {
-            case "玛薇卡":
+            case "Mavica":
                 if (CurWaypoint.Item1 != _lastWaypointIndex)
                 {
                     _jumpFlySafetyPending = false;
                     _lastWaypointIndex = CurWaypoint.Item1;
                 }
 
-                //满足条件时，尝试上车
+                //When conditions are met, try to get on the bus
                 if (distance > PartyConfig.Distance)
                 {
                     await SwitchToHurryAvatarAsync(screen2, avatar, distance, num, ct);
 
                     var boardIconState = GetMavikaESkillIconState(screen2);
-                    // 内置冷却：玛薇卡上/下车动作后有约1秒无法再次上/下车，与E技能冷却无关（放宽至2秒防抖）
+                    // Built-in cooling: Mavica cannot get on/off again for about 1 second after getting on/off the vehicle, which has nothing to do with the E skill cooling (relaxed to 2 seconds of anti-shake)
                     if ((DateTime.UtcNow - _lastMavikaBoardTime).TotalSeconds >= 2 && boardIconState is 1 or 2)
                     {
                         _lastMavikaBoardTime = DateTime.UtcNow;
@@ -272,30 +272,30 @@ public partial class PathExecutor
                         InputHub.Foreground.SimulateAction(GIActions.ElementalSkill);
                         await _runtime.Delay(300, ct);
 
-                        // E技能CD跟踪：仅续技能（状态1）触发更新，上车（状态2）不触发
-                        // 冲刺跳飞计数同样仅续技能（状态1）时重置，上车（状态2）不重置
+                        // E skill CD tracking: only skill renewal (state 1) triggers update, getting in the car (state 2) does not trigger
+                        // The sprint and jump count is also reset only when the skill is renewed (state 1), but not reset when getting into the car (state 2).
                         if (boardIconState == 1)
                         {
-                            await ReadEskillCdAsync("玛薇卡");
+                            await ReadEskillCdAsync("Mavica");
                             _mavikaSprintJumpCount = 0;
                         }
 
-                        // 上车后不跳出当前帧，继续执行跳飞判定
+                        // After getting on the bus, the current frame will not jump out and the jump judgment will continue.
                     }
                 }
 
-                // 刚上车后的2秒内跳过图标检测（上/下车动作期间图标不稳定），跳飞/骑行/禁用冲刺三处共用
+                // Icon detection is skipped within 2 seconds after getting on the car (the icon is unstable during the getting on/off the car action), and is shared by jumping/riding/disabling sprinting.
                 var justBoarded = (DateTime.UtcNow - _lastMavikaBoardTime).TotalSeconds < 2;
-                // 本帧图标状态懒获取：首次用到才计算一次（screen2 未更新，重复调用结果相同），跳飞/骑行/禁用冲刺共用
+                // Lazy acquisition of the icon status of this frame: only calculated once when used for the first time (screen2 is not updated, the result is the same after repeated calls), shared by jumping/riding/disabled sprinting
                 int? iconState = null;
                 int GetMavikaIconState() => iconState ??= GetMavikaESkillIconState(screen2);
 
-                //满足条件时，尝试跳飞
+                //When conditions are met, try to jump
                 if (PartyConfig.MwkJumpFlyEnabled
                     && distance > PartyConfig.MwkJumpFlyDistance
                     && state.RotationStableCount >= 1)
                 {
-                    // 非豁免期间仅下车图标（3）可跳飞；状态4（E可用）由刚上车豁免覆盖，无需额外OCR判断
+                    // During the non-exemption period, only the icon of getting off the vehicle (3) can jump; state 4 (E available) is covered by the exemption of just getting on the vehicle, and no additional OCR judgment is required.
                     if (!justBoarded && GetMavikaIconState() != 3)
                     {
                         return false;
@@ -306,8 +306,8 @@ public partial class PathExecutor
                         return true;
                     }
 
-                    Logger.LogInformation("自动赶路：玛薇卡跳飞赶路 距离下个节点距离 {d}", Math.Round(distance));
-                    // 冲刺跳飞：上车后前若干次跳飞（计数小于配置值）且距离足够远时，跳飞前点按冲刺加速
+                    Logger.LogInformation("Automatically rush: Mavica jumps and rushes. The distance to the next node is {d}", Math.Round(distance));
+                    // Sprint and jump: after getting on the car, jump several times before (the count is less than the configured value) and the distance is far enough, click sprint to accelerate before jumping.
                     if (_mavikaSprintJumpCount < PartyConfig.MwkJumpFlySprintCount
                         && distance > PartyConfig.MwkJumpFlyDistance * 1.3)
                     {
@@ -352,13 +352,13 @@ public partial class PathExecutor
                     return true;
                 }
 
-                // 应该下车时尝试下车，下车成功后（PendingApproach=false）本航点内不再重复检测
+                // Try to get off when you should get off. After successfully getting off (PendingApproach=false), there will be no repeated detection in this waypoint.
                 var mwkShouldApproach = ShouldApproach(distance, nextDistance, waypoint, nextWaypoint, avatar.Name);
 
-                // 安全降落：仅当本帧未执行跳飞（跳飞块已 return）时才到达此处
-                // 跳飞后间隔已过仍可能在空中，先普攻落地再继续后续逻辑（空中无法执行下车/切人）并防止摔伤
-                // 放在接近处理之前，确保跳飞后快速接近时也能先落地；已下车成功（PendingApproach=false）则不再普攻
-                // 已满足下车条件时（mwkShouldApproach），即使跳飞间隔未到也执行安全降落普攻，确保接近节点时先落地
+                // Safe landing: only arrive here if no jump is performed in this frame (the jump block has returned)
+                // After jumping, you may still be in the air after the interval has elapsed. You must first attack and land before continuing the subsequent logic (you cannot perform dismounting/cutting people while in the air) and avoid falling injuries.
+                // Place it before approach processing to ensure that you can land first when approaching quickly after jumping; if you have successfully dismounted (PendingApproach=false), you will no longer perform basic attacks.
+                // When the conditions for disembarking (mwkShouldApproach) have been met, a safe landing basic attack will be performed even if the jump interval has not yet reached, ensuring that you land first when approaching the node.
                 if (_lastJumpFlyTime != DateTime.MinValue
                     && _jumpFlySafetyPending
                     && state.PendingApproach
@@ -366,8 +366,8 @@ public partial class PathExecutor
                         || (mwkShouldApproach && state.PendingApproach)))
                 {
                     InputHub.Foreground.SimulateAction(GIActions.NormalAttack);
-                    Logger.LogInformation("自动赶路：玛薇卡安全降落 距离下个节点距离 {d}", Math.Round(distance));
-                    // 普攻后点按一次空格打断后摇
+                    Logger.LogInformation("Automatically rush: Mavica landed safely. The distance to the next node is {d}", Math.Round(distance));
+                    // After normal attack, tap the space once to interrupt the back shake.
                     await _runtime.Delay(50, ct);
                     InputHub.Foreground.SimulateAction(GIActions.Jump);
                     _jumpFlySafetyPending = false;
@@ -377,12 +377,12 @@ public partial class PathExecutor
                 {
                     if (PartyConfig.SwitchToWalkEnabled)
                     {
-                        // 切人下车：无需检测图标，直接切换步行角色
+                        // Cut people off and get off: No need to detect the icon, directly switch to the walking character
                         InputHub.ReleaseAll();
                         var nextIdx = GetSwitchToWalkIndex();
-                        Logger.LogInformation("自动赶路：玛薇卡接近节点，切人步行 {t}", nextIdx);
+                        Logger.LogInformation("Automatically rush: Mavica approaches the node and cuts off people walking {t}", nextIdx);
                         var nextAvatar = await SwitchAvatar(nextIdx);
-                        // 切人成功才认为下车成功，失败时保留 PendingApproach 以便后续帧重试
+                        // The alighting is considered successful only when the cut is successful. If it fails, the PendingApproach is retained for retry in subsequent frames.
                         if (nextAvatar != null)
                         {
                             state.PendingApproach = false;
@@ -391,18 +391,18 @@ public partial class PathExecutor
                     }
                     else
                     {
-                        // 点按E下车：持续检测，图标为下车(3)时才松键并执行下车
+                        // Press E to get off: Continuous detection, release the key and execute the get off only when the icon is getting off (3)
                         var approachIconState = GetMavikaESkillIconState(screen2);
                         if (approachIconState == 3 && Bv.GetMotionStatus(screen2) != MotionStatus.Fly)
                         {
                             InputHub.ReleaseAll();
-                            Logger.LogInformation("自动赶路：玛薇卡接近节点，下车步行");
+                            Logger.LogInformation("Automatically rush: Mavica approaches the node, gets off the car and walks");
                             InputHub.Foreground.SimulateAction(GIActions.ElementalSkill);
                             await _runtime.Delay(100, ct);
                             InputHub.Foreground.SimulateAction(GIActions.ElementalSkill);
                             await _runtime.Delay(50, ct);
                         }
-                        // 检测到图标1/2（续技能/上车）即认为下车成功
+                        // When the icon 1/2 (continue skills/get on the bus) is detected, it is considered that the vehicle is successfully disembarked.
                         if (approachIconState is 1 or 2)
                         {
                             state.PendingApproach = false;
@@ -412,7 +412,7 @@ public partial class PathExecutor
                     return false;
                 }
 
-                // 先判断距离满足骑行条件，避免无谓读取冷却；刚上车2秒内或下车图标（3）视为在车上
+                // First determine that the distance meets the riding conditions to avoid unnecessary reading of cooling; within 2 seconds of getting on the bus or getting off the icon (3), it is considered to be on the bus
                 if (distance > PartyConfig.Distance
                     && (justBoarded || GetMavikaIconState() == 3))
                 {
@@ -426,45 +426,45 @@ public partial class PathExecutor
                     var pos = screen2.SrcMat.At<Vec3b>(1012, 1574);
                     var pos2 = screen2.SrcMat.At<Vec3b>(1006, 1608);
                     var pos3 = screen2.SrcMat.At<Vec3b>(1028, 1584);
-                    // 飞行/滑行/爬坡状态指示器两个端点的 RGB 欧氏距离
-                    // < 15 → 指示器消失 → 玛薇卡在平地上（非空中/滑行/爬坡状态）
+                    // RGB Euclidean distance between the two endpoints of the flight/taxi/climb status indicator
+                    // < 15 → The indicator disappears → Mavic is stuck on flat ground (not in the air/sliding/climbing state)
                     var slopeDiff = Math.Sqrt(
                         Math.Pow(pos.Item0 - pos2.Item0, 2) +
                         Math.Pow(pos.Item1 - pos2.Item1, 2) +
                         Math.Pow(pos.Item2 - pos2.Item2, 2)
                     );
-                    // 指示器消失（slopeDiff < 15）→ 在平地上，如果此时 E 技能图标为白色则判定在空中
-                    // 按普攻执行下落攻击快速落地
+                    // The indicator disappears (slopeDiff < 15) → On flat ground, if the E skill icon is white at this time, it is judged to be in the air
+                    // Press normal attack to perform a falling attack and land quickly.
                     if (slopeDiff < 15)
                     {
                         if (pos3.Item0 >= 250 && pos3.Item1 >= 250 && pos3.Item2 >= 250)
                         {
                             state.MavikaSlopeCount++;
-                            // Logger.LogInformation("[赶路调试] 玛薇卡 空中检测触发: slopeDiff={sd}, count={c}", Math.Round(slopeDiff, 1), state.MavikaSlopeCount);
+                            // Logger.LogInformation("[Debugging on the go] Mavika air detection trigger: slopeDiff={sd}, count={c}", Math.Round(slopeDiff, 1), state.MavikaSlopeCount);
                             if (state.MavikaSlopeCount > 5 && avatar.IsActive(screen2))
                             {
                                 if (nextWaypoint?.MoveMode != MoveModeEnum.Fly.Code)
                                     InputHub.Foreground.SimulateAction(GIActions.NormalAttack);
                                 state.MavikaSlopeCount = 0;
-                                Logger.LogInformation("自动赶路：靠近节点切换 {t}...-h {t2}", "", waypoint?.MoveMode);
+                                Logger.LogInformation("Automatically rush: switch close to the node {t}...-h {t2}", "", waypoint?.MoveMode);
                             }
                         }
                     }
 
                 }
 
-                // 玛薇卡逻辑最后：勾选了禁用冲刺时，在车上（刚上车2秒内或下车图标）跳过本帧通用移动逻辑以禁用冲刺
+                // Mavica's logic at the end: When disabling sprinting is checked, skip the general movement logic of this frame in the car (within 2 seconds after getting in the car or getting off the icon) to disable sprinting.
                 if (PartyConfig.MwkDisableSprintEnabled
                     && (justBoarded || GetMavikaIconState() == 3))
                 {
-                    // 通用移动逻辑可能已在此前（Run 路段）将冲刺键置为 KeyDown，这里松开一次防止上车后持续冲刺消耗夜魂值
+                    // The general movement logic may have set the sprint key to KeyDown before (Run section). Release it once here to prevent continuous sprinting after getting in the car from consuming night soul points.
                     InputHub.Foreground.SimulateAction(GIActions.SprintMouse, KeyType.KeyUp);
                     return true;
                 }
 
                 break;
 
-            case "瓦雷莎":
+            case "Varesa":
                 if (state.PendingApproach)
                 {
                     var shouldApproach = ShouldApproach(distance, nextDistance, waypoint, nextWaypoint, avatar.Name);
@@ -475,19 +475,19 @@ public partial class PathExecutor
                         if (PartyConfig.SwitchToWalkEnabled)
                         {
                             var nextIdx = GetSwitchToWalkIndex();
-                            Logger.LogInformation("自动赶路：瓦雷莎接近节点，切人步行 {t}", nextIdx);
+                            Logger.LogInformation("Automatically rush: Varesa approaches the node and cuts off people walking {t}", nextIdx);
                             state.VaresaWalkSwitchAttempts++;
                             var nextAvatar = await SwitchAvatar(nextIdx);
                             if (nextAvatar != null)
                             {
-                                // 切人成功才结束接近态，失败保留 PendingApproach 下帧重试（与玛薇卡一致）
+                                // The approach state ends only when the person is successfully cut. If it fails, the PendingApproach is retained and retried in the next frame (consistent with Mavica).
                                 state.PendingApproach = false;
                             }
                             else if (state.VaresaWalkSwitchAttempts >= 3)
                             {
-                                // 连续失败达上限：放弃切步行位，保留当前角色交还通用逻辑继续赶路，避免卡死路线
+                                // Continuous failure reaches the upper limit: give up the cutting position, retain the current character and return the general logic to continue on the road to avoid getting stuck on the route.
                                 state.PendingApproach = false;
-                                Logger.LogWarning("自动赶路：瓦雷莎切步行位连续 {n} 次失败，放弃切换继续赶路",
+                                Logger.LogWarning("Automatically rush on the road: Varesa fails to switch to walking position {n} times in a row, gives up switching and continues on the road.",
                                     state.VaresaWalkSwitchAttempts);
                             }
                         }
@@ -501,11 +501,11 @@ public partial class PathExecutor
                                 await _runtime.Delay(300, ct);
                             }
 
-                            // 接近节点时若仍在滑翔，下落攻击快速落在航点上，
-                            // 防止滑过头；坠落态读作 Normal 无法与地面区分，靠自然落地即可不处理
+                            // If you are still gliding when approaching a node, your falling attack will quickly land on the waypoint.
+                            // Prevent slipping over the head; the falling state is read as Normal and cannot be distinguished from the ground. You can just fall to the ground naturally without any treatment.
                             if (Bv.GetMotionStatus(screen2) == MotionStatus.Fly)
                             {
-                                Logger.LogInformation("自动赶路：瓦雷莎接近节点时在滑翔，执行安全落地");
+                                Logger.LogInformation("Automatically rush: Varesa is gliding when approaching the node and lands safely.");
                                 await SafeLanding(ct);
                             }
                         }
@@ -513,29 +513,29 @@ public partial class PathExecutor
                     }
                 }
 
-                // 前方（当前或下一个航点）有跳跃动作时停用技能赶路：
-                // 跳跃路段大概率是要起跳起飞，瓦雷莎的E夜魂态/冲刺会干扰正常起跳，
-                // 且本分支会强制路段为Run，会吞掉Jump路段的跳跃动作
+                // When there is a jump action ahead (current or next waypoint), disable the skill and rush:
+                // There is a high probability of taking off during the jump section. Varessa's E Night Soul State/Sprint will interfere with the normal take-off.
+                // And this branch will force the road section to be Run, which will swallow the jump action of the Jump section.
                 if (waypoint?.MoveMode == MoveModeEnum.Jump.Code
                     || nextWaypoint?.MoveMode == MoveModeEnum.Jump.Code)
                 {
                     return true;
                 }
 
-                // 路段守卫：只在 Run/Dash 路段用技能赶路。
-                // 入口的路段过滤对终点（nextWaypoint == null）放行，而 "fly 路段 + 终点" 意味着
-                // 前方是悬崖/高空、需要走到边缘跳下开飞——此时用E夜魂疾冲会直接冲下悬崖摔死，
-                // 且强制 MoveMode=Run 会破坏 fly 路段的起飞处理。
+                // Road guard: Only use skills to rush on the Run/Dash road section.
+                // The entrance's segment filtering passes the end point (nextWaypoint == null), and "fly segment + end" means
+                // There is a cliff/high altitude ahead, so you need to go to the edge, jump off and fly away - at this time, using E Night Soul Dash will directly rush off the cliff and fall to death.
+                // And forcing MoveMode=Run will destroy the takeoff processing of the fly section.
                 if (waypoint?.MoveMode != MoveModeEnum.Run.Code
                     && waypoint?.MoveMode != MoveModeEnum.Dash.Code)
                 {
                     return false;
                 }
 
-                // 技能赶路只在路段足够长时启用：夜魂疾冲速度约 17m/s，松键后靠惯性滑行减速，
-                // 滑行距离可达 15m+。若在近距离（如 46m 的短路段）仍触发长按E，
-                // 刹车时的惯性会直接冲过航点（实测阿如村路线冲进河里，日志 13:58:49 dist=46.1 技能赶路 → 13:58:55 游泳中）。
-                // 因此离航点 50 以内不再进技能赶路，交还通用逻辑用普通速度跑完并正常刹车。
+                // The skill of rushing is only enabled when the road section is long enough: Night Soul sprints at a speed of about 17m/s. After releasing the key, it will slow down by coasting.
+                // Gliding distance up to 15m+. If long pressing E is still triggered at a short distance (such as a short circuit section of 46m),
+                // The inertia when braking will directly rush through the waypoint (actual measurement rushed into the river on the Aru Village route, log 13:58:49 dist=46.1 skill rush → 13:58:55 swimming).
+                // Therefore, if you are within 50 meters away from the waypoint, you will no longer enter the skill to rush. You will return to the general logic and finish the run at normal speed and brake normally.
                 if (distance > Math.Max(PartyConfig.Distance, HurryOnMinEntryDistance))
                 {
                     await SwitchToHurryAvatarAsync(screen2, avatar, distance, num, ct);
@@ -543,26 +543,26 @@ public partial class PathExecutor
                     waypoint.MoveMode = MoveModeEnum.Run.Code;
 
                     await _runtime.Delay(300, ct);
-                    // 一段 E 能跑多远由夜魂值决定：粉色夜魂条填充充足 = 仍在夜魂疾冲中，继续跑；
-                    // 填充降到 VaresaNextSkillPixels 以下 = 这一段消耗得差不多了，才接第二段 E。
-                    // 复用本帧截图，不额外截屏；能进到这个块本身就说明还有路程（distance > 50 门槛）。
+                    // How far an E can run is determined by the Night Soul value: the pink Night Soul bar is fully filled = still in the Night Soul dash, continue running;
+                    // The padding drops below VaresaNextSkillPixels = this section is almost consumed before continuing to the second section E.
+                    // Reuse the screenshot of this frame without taking additional screenshots; being able to enter this block itself shows that there is still distance (distance > 50 threshold).
                     var nsPixels = CountVaresaNightsoulPixels(screen2);
                     if (nsPixels >= VaresaNightsoulSeenPixels)
                     {
                         state.VaresaNightsoulSeen = true;
                     }
 
-                    // 状态机：从未放过 E -> 放第一段；见过夜魂条且填充降到 VaresaNextSkillPixels 以下 -> 放第二段；
-                    // 放过 E 但条从未出现（UI 还没画出来/识别失败）-> 什么都不做，避免刚施放就连按第二段。
+                    // State machine: E has never been released -> play the first paragraph; seen the night soul bar and the fill dropped below VaresaNextSkillPixels -> play the second paragraph;
+                    // Let go of E but the bar never appears (UI not drawn yet/recognition failed) -> do nothing, avoid double-clicking the second segment right after casting.
                     var neverCast = double.IsNaN(state.VaresaLastSkillDistance);
                     var dashEnded = state.VaresaNightsoulSeen && nsPixels < VaresaNextSkillPixels;
                     var canDecide = (neverCast || dashEnded)
                         && (DateTime.UtcNow - _lastVaresaSkillTime).TotalMilliseconds >= VaresaSkillIntervalMs;
-                    // 只在需要决定"是否放 E"时截屏数青色充能点；疾冲途中既不截屏也不做连通域识别。
+                    // Only take screenshots to count cyan charging points when you need to decide "whether to release E"; neither take screenshots nor perform connected domain recognition during sprinting.
                     if (canDecide)
                     {
-                        // 瓦雷莎 E 有两段充能：按图标上方青色菱形点数判断，不用白色连通域 OCR
-                        //（充能数字/夜魂态图标会让它误判）。
+                        // Varesa E has two stages of charging: judging by the cyan diamond points above the icon, without using the white connected field OCR
+                        //(The charging number/night spirit icon will make it misjudge).
                         var charges = CountVaresaECharges();
                         if (charges > 0)
                         {
@@ -573,23 +573,23 @@ public partial class PathExecutor
                             await _runtime.Delay(200, ct);
                             avatar.LastSkillTime = DateTime.UtcNow;
                             state.VaresaLastSkillDistance = distance;
-                            state.VaresaNightsoulSeen = false; // 等下一段夜魂条出现，再按 800 阈值判下一段
+                            state.VaresaNightsoulSeen = false; // Wait for the next night soul bar to appear, and then press the 800 threshold to judge the next segment.
                             state.VaresaNoChargeLogged = false;
-                            Logger.LogInformation("自动赶路：瓦雷莎 施放夜魂疾冲，剩余 {d}，可用充能 {n}",
+                            Logger.LogInformation("Automatically rush: Varesha casts Night Soul Rush, remaining {d}, available charge {n}",
                                 Math.Round(distance), charges);
-                            // 夜魂疾冲自身提供加速，不再额外点按 SprintMouse
+                            // Night Soul Sprint itself provides acceleration, no additional SprintMouse clicks are required.
                         }
                         else if (!state.VaresaNoChargeLogged)
                         {
                             state.VaresaNoChargeLogged = true;
-                            Logger.LogDebug("自动赶路：瓦雷莎 夜魂条已消耗（像素 {px}），但两段充能都在冷却，继续跑", nsPixels);
+                            Logger.LogDebug("Automatically rush: Varesa's night soul bar has been consumed (pixel {px}), but both charges are cooling down, so continue running", nsPixels);
                         }
                     }
                 }
 
                 return true;
 
-            case "希诺宁":
+            case "Xinonen":
                 if (state.PendingApproach)
                 {
                     var shouldApproach = ShouldApproach(distance, nextDistance, waypoint, nextWaypoint, avatar.Name);
@@ -597,13 +597,13 @@ public partial class PathExecutor
                     if (shouldApproach)
                     {
                         InputHub.ReleaseAll();
-                        // Logger.LogInformation("[赶路调试] 希诺宁 触发接近: dist={d}, spaceExist={s}",
+                        // Logger.LogInformation("[Debugging on the go] Xinuoning trigger proximity: dist={d}, spaceExist={s}",
                         //     Math.Round(distance, 1), SpaceAtSecondPlaceExist(state));
                         state.PendingApproach = false;
                         if (PartyConfig.SwitchToWalkEnabled)
                         {
                             var nextIdx = GetSwitchToWalkIndex();
-                            Logger.LogInformation("自动赶路：希诺宁接近节点，切人步行 {t}", nextIdx);
+                            Logger.LogInformation("Automatically rush on the road: Xi Nuoning approaches the node and cuts off people walking {t}", nextIdx);
                             Task.Run(async () =>
                             {
                                 await SwitchAvatar(nextIdx);
@@ -611,7 +611,7 @@ public partial class PathExecutor
                         }
                         else if (SpaceAtSecondPlaceExist(state))
                         {
-                            Logger.LogInformation("自动赶路：希诺宁接近节点，关闭E技能赶路状态");
+                            Logger.LogInformation("Automatically rush: Xinuoning approaches the node and turns off the rush state of the E skill");
                             var retries = 0;
                             while (SpaceAtSecondPlaceExist(state) && retries < 10)
                             {
@@ -635,10 +635,10 @@ public partial class PathExecutor
 
                     if (!SpaceAtSecondPlaceExist(state))
                     {
-                        var cd = await ReadEskillCdAsync("希诺宁");
+                        var cd = await ReadEskillCdAsync("Xinonen");
                         if (cd <= 0)
                         {
-                            // Logger.LogInformation("[赶路调试] 希诺宁 启动E技能: spaceExist=false, cd={cd}", cd);
+                            // Logger.LogInformation("[Debugging on the road] Xi Nuoning activates E skills: spaceExist=false, cd={cd}", cd);
                             InputHub.Foreground.SimulateAction(GIActions.ElementalSkill);
                             await _runtime.Delay(200, ct);
                             avatar.LastSkillTime = DateTime.UtcNow;
@@ -650,15 +650,15 @@ public partial class PathExecutor
 
                 break;
 
-            case "闲云":
+            case "Xianyun":
             {
                 if (distance > PartyConfig.Distance
                     && (waypoint?.MoveMode == MoveModeEnum.Run.Code || waypoint?.MoveMode == MoveModeEnum.Dash.Code))
                 {
                     await SwitchToHurryAvatarAsync(screen2, avatar, distance, num, ct);
 
-                    // C1 闲云有两次 E 可用，直接尝试施放；E 不可用时按键无副作用，不需要 OCR 检测 CD
-                    // 使用非阻塞时间间隔（复用 _lastJumpFlyTime，类似火神跳飞），避免阻塞期间无法转向
+                    // C1 Xianyun has E available twice, so try to cast it directly; pressing the key when E is unavailable has no side effects and does not require OCR to detect CD.
+                    // Use non-blocking time intervals (reuse _lastJumpFlyTime, similar to Vulcan jump) to avoid being unable to turn during blocking
                     if (state.RotationStableCount >= 1
                         && (DateTime.UtcNow - _lastJumpFlyTime).TotalSeconds >= interval / 2.0)
                     {
@@ -672,18 +672,18 @@ public partial class PathExecutor
                 break;
             }
 
-            case "桑多涅":
+            case "sandonie":
                 try
                 {
-                    // Step 1: 状态同步 — 每次进入 reconcile FlyingState 与实际游戏状态
-                    //    FlyingState=true 但实际技能已结束 → 主动降落
-                    //    FlyingState=false 但实际技能已生效 → 同步状态
+                    // Step 1: State synchronization — reconcile FlyingState with the actual game state every time you enter
+                    //    FlyingState=true but the actual skill has ended → active landing
+                    //    FlyingState=false but the actual skill has taken effect → synchronized state
                     if (state.FlyingState && !DashAtSecondPlaceExist())
                     {
                         state.FlyingState = false;
                         _lastSandroneSkillTime = DateTime.UtcNow;
                         await SafeLanding(ct);
-                        Logger.LogInformation("自动赶路：桑多涅技能耗尽，安全降落");
+                        Logger.LogInformation("Automatically rush: Sandonne's skills are exhausted and he lands safely");
                         return false;
                     }
                     if (!state.FlyingState && DashAtSecondPlaceExist())
@@ -691,7 +691,7 @@ public partial class PathExecutor
                         state.FlyingState = true;
                     }
 
-                    // Step 2: 小于停止距离 → 主动下车
+                    // Step 2: Less than the stopping distance → get off the car actively
                     if (state.FlyingState && distance < PartyConfig.ApproachStopDistance)
                     {
                         var shouldApproach = ShouldApproach(distance, nextDistance, waypoint, nextWaypoint, avatar.Name);
@@ -708,12 +708,12 @@ public partial class PathExecutor
                             }
                             await _runtime.Delay(150, ct);
                             await SafeLanding(ct);
-                            Logger.LogInformation("自动赶路：桑多涅接近节点");
+                            Logger.LogInformation("Automatically rushing: Sandonne approaches the node");
                             return false;
                         }
                     }
 
-                    // Step 3: 大于启用距离且未上车 → 尝试上车
+                    // Step 3: Greater than the enabling distance and not getting on the bus → Try to get on the bus
                     if (!state.FlyingState
                         && distance > PartyConfig.Distance
                         && (waypoint?.MoveMode == MoveModeEnum.Run.Code || waypoint?.MoveMode == MoveModeEnum.Dash.Code))
@@ -724,7 +724,7 @@ public partial class PathExecutor
                         {
                             if ((DateTime.UtcNow - _lastSandroneSkillTime).TotalSeconds >= 1)
                             {
-                                var sandroneCd = await ReadEskillCdAsync("桑多涅");
+                                var sandroneCd = await ReadEskillCdAsync("sandonie");
                                 if (sandroneCd <= 0)
                                 {
                                     InputHub.Foreground.SimulateAction(GIActions.ElementalSkill);
@@ -746,7 +746,7 @@ public partial class PathExecutor
                         return false;
                     }
 
-                    // Step 4: 已上车：体力 < 120 时纯飘（桑多涅技能代步），否则正常步行/冲刺
+                    // Step 4: Already in the car: When the physical strength is < 120, it will float purely (Sandogne's skills will take the place of walking), otherwise it will walk/sprint normally.
                     if (state.FlyingState)
                     {
                         if (nextWaypoint?.MoveMode == MoveModeEnum.Fly.Code)
@@ -779,8 +779,8 @@ public partial class PathExecutor
 
                 break;
 
-            case "恰斯卡":
-            case "伊法":
+            case "Chaska":
+            case "ifa":
                 try
                 {
                     if (state.PendingApproach)
@@ -790,15 +790,15 @@ public partial class PathExecutor
                         if (shouldApproach)
                         {
                             InputHub.ReleaseAll();
-                            // Logger.LogInformation("[赶路调试] {name} 触发接近: dist={d}, flying={f}, spaceExist={s}",
+                            // Logger.LogInformation("[Debugging on the go] {name} triggers proximity: dist={d}, flying={f}, spaceExist={s}",
                             //     avatar.Name, Math.Round(distance, 1), state.FlyingState, SpaceAtSecondPlaceExist(state));
                             state.PendingApproach = false;
-                            // 同时检查状态字段和实时像素，确保终点（新 HurryOnState，FlyingState=false）也能下车
+                            // Check both the state field and the live pixel to make sure the end point (new HurryOnState, FlyingState=false) can also get off
                             if (state.FlyingState || SpaceAtSecondPlaceExist(state))
                             {
                                 if (SpaceAtSecondPlaceExist(state))
                                 {
-                                    Logger.LogInformation($"自动赶路：{avatar.Name}接近节点，关闭飞行状态");
+                                    Logger.LogInformation($"Automatically rush: {avatar.Name} Approach the node and turn off the flight state");
                                     InputHub.Foreground.SimulateAction(GIActions.ElementalSkill, KeyType.KeyDown);
                                     for (var retries = 0; retries < 20; retries++)
                                     {
@@ -827,7 +827,7 @@ public partial class PathExecutor
                         {
                             state.FlyingState = false;
                             _lastLandingTime = DateTime.UtcNow;
-                            Logger.LogInformation($"自动赶路：{avatar.Name}飞行结束");
+                            Logger.LogInformation($"Automatically rush on the road: {avatar.Name}Flight ends");
                             await SafeLanding(ct);
                             return false;
                         }
@@ -851,7 +851,7 @@ public partial class PathExecutor
                             var cd = await ReadEskillCdAsync(avatar.Name);
                             if (cd <= 0)
                             {
-                                // Logger.LogInformation("[赶路调试] {name} 启动飞行: dist={d}, rotStable={rs}, cd={cd}",
+                                // Logger.LogInformation("[Debugging on the go] {name} Start flight: dist={d}, rotStable={rs}, cd={cd}",
                                 //     avatar.Name, Math.Round(distance, 1), state.RotationStableCount, cd);
                                 InputHub.Foreground.SimulateAction(GIActions.ElementalSkill, KeyType.KeyUp);
                                 await _runtime.Delay(50, ct);
@@ -861,7 +861,7 @@ public partial class PathExecutor
 
                                 avatar.LastSkillTime = DateTime.UtcNow;
                                 state.FlyingState = true;
-                                Logger.LogInformation($"自动赶路：{avatar.Name}启动飞行");
+                                Logger.LogInformation($"Automatically rush: {avatar.Name}Start flight");
                                 return true;
                             }
                         }
@@ -882,7 +882,7 @@ public partial class PathExecutor
 
                 break;
 
-            case "流浪者":
+            case "wanderer":
                 if (state.PendingApproach)
                 {
                     var shouldApproach = ShouldApproach(distance, nextDistance, waypoint, nextWaypoint, avatar.Name);
@@ -890,15 +890,15 @@ public partial class PathExecutor
                     if (shouldApproach)
                     {
                         InputHub.ReleaseAll();
-                        // Logger.LogInformation("[赶路调试] 流浪者 触发接近: dist={d}, flying={f}, spaceExist={s}",
+                        // Logger.LogInformation("[Debugging on the go] Wanderer trigger proximity: dist={d}, flying={f}, spaceExist={s}",
                         //     Math.Round(distance, 1), state.FlyingState, SpaceAtSecondPlaceExist(state));
                         state.PendingApproach = false;
-                        // 同时检查状态字段和实时像素，确保终点（新 HurryOnState，FlyingState=false）也能下车
+                        // Check both the state field and the live pixel to make sure the end point (new HurryOnState, FlyingState=false) can also get off
                         if (state.FlyingState || SpaceAtSecondPlaceExist(state))
                         {
                             if (SpaceAtSecondPlaceExist(state))
                             {
-                                Logger.LogInformation("自动赶路：流浪者接近节点，关闭飞行状态");
+                                Logger.LogInformation("Automatically rush: The wanderer approaches the node and turns off the flight state");
                                 InputHub.Foreground.SimulateAction(GIActions.ElementalSkill);
                                 await SafeLanding(ct);
                             }
@@ -918,7 +918,7 @@ public partial class PathExecutor
                     {
                         state.FlyingState = false;
                         _lastLandingTime = DateTime.UtcNow;
-                        Logger.LogInformation("自动赶路：流浪者飞行结束");
+                        Logger.LogInformation("Autonomous Rush: Wanderer Flight Ends");
                         await SafeLanding(ct);
                         return false;
                     }
@@ -943,10 +943,10 @@ public partial class PathExecutor
                         if ((DateTime.UtcNow - _lastLandingTime).TotalSeconds < 3)
                             return false;
 
-                        var cd = await ReadEskillCdAsync("流浪者");
+                        var cd = await ReadEskillCdAsync("wanderer");
                         if (cd <= 0)
                         {
-                            // Logger.LogInformation("[赶路调试] 流浪者 启动飞行: dist={d}, rotStable={rs}, cd={cd}",
+                            // Logger.LogInformation("[Debugging on the go] Wanderer starts flight: dist={d}, rotStable={rs}, cd={cd}",
                             //     Math.Round(distance, 1), state.RotationStableCount, cd);
                             InputHub.Foreground.SimulateAction(GIActions.MoveForward, KeyType.KeyUp);
                             InputHub.Foreground.SimulateAction(GIActions.SprintMouse, KeyType.KeyUp);
@@ -959,7 +959,7 @@ public partial class PathExecutor
 
                             avatar.LastSkillTime = DateTime.UtcNow;
                             state.FlyingState = true;
-                            Logger.LogInformation("自动赶路：流浪者启动飞行");
+                            Logger.LogInformation("On autopilot: Wanderer launches flight");
                             return true;
                         }
                     }
@@ -969,39 +969,39 @@ public partial class PathExecutor
 
                 break;
 
-            case "法尔伽":
+            case "Falga":
             {
                 if (distance > PartyConfig.Distance
                     && (waypoint?.MoveMode == MoveModeEnum.Run.Code || waypoint?.MoveMode == MoveModeEnum.Dash.Code))
                 {
                     await SwitchToHurryAvatarAsync(screen2, avatar, distance, num, ct);
 
-                    // 法尔伽不在场时E技能CD识别无效，跳过检测（等上场后再检测记录）
+                    // When Falga is not present, E skill CD recognition is invalid and the test is skipped (test and record again after playing)
                     if (!avatar.IsActive(screen2))
                     {
                         return false;
                     }
 
-                    // 非阻塞时间间隔：施放E后2秒内不再施放（null 表示可施放）
+                    // Non-blocking time interval: No more casting within 2 seconds after casting E (null means it can be cast)
                     if (_falgaNextCheckTime.HasValue && DateTime.UtcNow < _falgaNextCheckTime.Value)
                     {
                         return false;
                     }
 
-                    // 0.5秒节流，避免频繁OCR
+                    // 0.5 second throttling to avoid frequent OCR
                     if ((DateTime.UtcNow - _lastSkillCheckTime).TotalSeconds < 0.5)
                         return false;
                     _lastSkillCheckTime = DateTime.UtcNow;
 
-                    // 正常检测并记录CD（识别结果原样记录，无识别结果时由兜底逻辑处理）
-                    var cd = await ReadEskillCdAsync("法尔伽");
+                    // Detect and record the CD normally (recognition results are recorded as they are, and if there are no recognition results, they are processed by cover-up logic)
+                    var cd = await ReadEskillCdAsync("Falga");
 
-                    // 视角稳定且CD就绪时施放E（长按500ms，内部try/finally保证取消时也松开按键），施放后直接记录长按CD 8秒
+                    // When the viewing angle is stable and the CD is ready, cast E (press and hold for 500ms, the internal try/finally guarantees that the button will be released when canceling), and record the long press of CD for 8 seconds directly after casting.
                     if (cd <= 0 && state.RotationStableCount >= 2)
                     {
-                        Logger.LogInformation("雷霆大跳！");
+                        Logger.LogInformation("Thunderous jump!");
                         await _runtime.SimulateHoldActionAsync(GIActions.ElementalSkill, 500, ct);
-                        ESkillCdTracker.Record("法尔伽", 8);
+                        ESkillCdTracker.Record("Falga", 8);
                         _falgaNextCheckTime = DateTime.UtcNow.AddSeconds(2);
                         return false;
                     }
@@ -1011,11 +1011,11 @@ public partial class PathExecutor
                 break;
             }
 
-            case "夜兰":
+            case "night orchid":
             {
                 try
                 {
-                    // 1. 接近处理：距离小于接近距离且需要接近 → 退出赶路（点按跳跃）
+                    // 1. Approach processing: The distance is less than the approach distance and proximity is required → Exit the rush (click to jump)
                     if (state.PendingApproach)
                     {
                         var shouldApproach = ShouldApproach(distance, nextDistance, waypoint, nextWaypoint, avatar.Name);
@@ -1028,46 +1028,46 @@ public partial class PathExecutor
                             {
                                 state.FlyingState = false;
                                 _lastLandingTime = DateTime.UtcNow;
-                                Logger.LogInformation("自动赶路：夜兰接近节点，退出赶路");
-                                InputHub.Foreground.SimulateAction(GIActions.Jump); // 第1种：点按跳跃
+                                Logger.LogInformation("Automatically rush: Yelan approaches the node and exits the rush");
+                                InputHub.Foreground.SimulateAction(GIActions.Jump); // Type 1: Click to jump
                             }
                             return false;
                         }
                     }
 
-                    // 赶路状态中
+                    // In a hurry
                     if (state.FlyingState)
                     {
-                        // 0.5秒节流，避免频繁OCR
+                        // 0.5 second throttling to avoid frequent OCR
                         if ((DateTime.UtcNow - _lastSkillCheckTime).TotalSeconds < 0.5)
                             return true;
                         _lastSkillCheckTime = DateTime.UtcNow;
 
-                        // 2. 识别到CD（技能结束进入冷却）→ 退出赶路（不点按跳跃）
-                        // 进入飞行后1.5秒内不进行OCR识别退出，避免刚启动时OCR误判导致误退出
+                        // 2. Recognize the CD (the skill ends and enters the cooldown) → Exit the rush (do not click to jump)
+                        // Exit without OCR recognition within 1.5 seconds after entering flight to avoid misjudgment of OCR at startup and resulting in erroneous exit.
                         if ((DateTime.UtcNow - _lastFlyStartTime).TotalSeconds >= 1.5)
                         {
-                            var cd = await ReadEskillCdAsync("夜兰");
+                            var cd = await ReadEskillCdAsync("night orchid");
                             if (cd > 0)
                             {
                                 state.FlyingState = false;
                                 _lastLandingTime = DateTime.UtcNow;
-                                Logger.LogInformation("自动赶路：夜兰技能CD出现，赶路结束");
+                                Logger.LogInformation("Automatically rush on the road: Ye Lan’s skill CD appears, and the rush on the road ends");
                                 return false;
                             }
                         }
 
-                        // 3. 超过5秒超时 → 退出赶路（点按跳跃）
+                        // 3. Timeout exceeds 5 seconds → Exit (click to jump)
                         if ((DateTime.UtcNow - _lastFlyStartTime).TotalSeconds >= 5)
                         {
                             state.FlyingState = false;
                             _lastLandingTime = DateTime.UtcNow;
-                            Logger.LogInformation("自动赶路：夜兰超时，退出赶路");
-                            InputHub.Foreground.SimulateAction(GIActions.Jump); // 第3种：点按跳跃
+                            Logger.LogInformation("Automatically rush on the road: Yelan times out and exits the rush.");
+                            InputHub.Foreground.SimulateAction(GIActions.Jump); // Type 3: Click to jump
                             return false;
                         }
 
-                        // 4. 连续2帧distance变化不超过8（卡顿）→ 退出赶路（点按跳跃）
+                        // 4. The distance change does not exceed 8 for 2 consecutive frames (stuck) → exit and rush (click to jump)
                         if (Math.Abs(distance - _lastFlyDistance) <= 8)
                         {
                             _flyStillFrames++;
@@ -1082,15 +1082,15 @@ public partial class PathExecutor
                         {
                             state.FlyingState = false;
                             _lastLandingTime = DateTime.UtcNow;
-                            Logger.LogInformation("自动赶路：夜兰卡顿，退出赶路");
-                            InputHub.Foreground.SimulateAction(GIActions.Jump); // 第4种：点按跳跃
+                            Logger.LogInformation("Automatically rush on the road: Yelan Caton, exit the rush");
+                            InputHub.Foreground.SimulateAction(GIActions.Jump); // Type 4: Click to jump
                             return false;
                         }
 
                         return true;
                     }
 
-                    // 2. 进入飞行：大于赶路距离且E技能CD识别无结果（可用）时长按E 300ms
+                    // 2. Entering flight: long press E for 300ms when the distance is greater than the driving distance and the E skill CD recognition has no results (available).
                     if (distance > PartyConfig.Distance
                         && (waypoint?.MoveMode == MoveModeEnum.Run.Code || waypoint?.MoveMode == MoveModeEnum.Dash.Code))
                     {
@@ -1101,18 +1101,18 @@ public partial class PathExecutor
                             return false;
                         }
 
-                        // 0.5秒节流，避免频繁OCR
+                        // 0.5 second throttling to avoid frequent OCR
                         if ((DateTime.UtcNow - _lastSkillCheckTime).TotalSeconds < 0.5)
                             return false;
                         _lastSkillCheckTime = DateTime.UtcNow;
 
-                        var cd = await ReadEskillCdAsync("夜兰");
-                        // 技能可用：OCR 无 CD，或技能槽位出现可用高亮色 #00DCFA（OCR 非唯一判断）
+                        var cd = await ReadEskillCdAsync("night orchid");
+                        // Skills available: OCR has no CD, or the skill slot has available highlight color #00DCFA (OCR is not the only judgment)
                         var skillReady = cd <= 0 || secondESkillAvailable();
                         if (skillReady && state.RotationStableCount >= 1
                             && (DateTime.UtcNow - _lastLandingTime).TotalSeconds >= 2)
                         {
-                            Logger.LogInformation("自动赶路：夜兰启动赶路");
+                            Logger.LogInformation("Automatically rush on the road: Yelan starts to rush on the road");
                             await _runtime.SimulateHoldActionAsync(GIActions.ElementalSkill, 300, ct);
                             state.FlyingState = true;
                             _lastFlyStartTime = DateTime.UtcNow;
@@ -1141,7 +1141,7 @@ public partial class PathExecutor
                 break;
         }
 
-        if ((waypoint?.MoveMode == MoveModeEnum.Fly.Code && PartyConfig.TravelMode == "连续赶路"
+        if ((waypoint?.MoveMode == MoveModeEnum.Fly.Code && PartyConfig.TravelMode == "Continuously rushing"
                 || waypoint?.Action == ActionEnum.StopFlying.Code
                 || waypoint?.MoveMode == MoveModeEnum.Dash.Code)
             && distance > 4)
@@ -1160,13 +1160,13 @@ public partial class PathExecutor
     }
 
     /// <summary>
-    /// 玛薇卡E技能图标状态识别阈值（评分须严格大于该值才视为匹配，防止空模型误判）
+    /// Mavica's E skill icon status recognition threshold (the score must be strictly greater than this value to be considered a match to prevent misjudgment by the empty model)
     /// </summary>
     private const double MavikaESkillIconThreshold = 0.5;
 
     /// <summary>
-    /// 玛薇卡E技能图标状态模型：1=续技能
-    /// 特征模型数据由训练工具导出（指标-续技能.json）
+    /// Mavica's E skill icon status model: 1=continue skill
+    /// Feature model data is exported by the training tool (Indicator-Continued Skills.json)
     /// </summary>
     private static readonly FeatureScorerExportData MavikaESkillContinueModel = new()
     {
@@ -1204,8 +1204,8 @@ public partial class PathExecutor
     };
 
     /// <summary>
-    /// 玛薇卡E技能图标状态模型：2=上车
-    /// 特征模型数据由训练工具导出（指标-上车.json）
+    /// Mavica's E skill icon status model: 2=Get in the car
+    /// Feature model data is exported by the training tool (metric-getting.json)
     /// </summary>
     private static readonly FeatureScorerExportData MavikaESkillBoardModel = new()
     {
@@ -1250,8 +1250,8 @@ public partial class PathExecutor
     };
 
     /// <summary>
-    /// 玛薇卡E技能图标状态模型：3=下车
-    /// 特征模型数据由训练工具导出（指标-下车.json）
+    /// Mavica's E skill icon status model: 3=get off
+    /// Feature model data is exported by the training tool (metric-get-off.json)
     /// </summary>
     private static readonly FeatureScorerExportData MavikaESkillDismountModel = new()
     {
@@ -1282,9 +1282,9 @@ public partial class PathExecutor
     };
 
     /// <summary>
-    /// 识别当前帧玛薇卡E技能图标状态。
-    /// 1=续技能图标，2=上车图标，3=下车图标，4=其他/未知。
-    /// 对三种图标特征模型分别评分，取最高分且严格超过阈值者作为当前状态。
+    /// Identify the status of Mavica's E skill icon in the current frame.
+    /// 1=continue skill icon, 2=get in the car icon, 3=get off the icon, 4=other/unknown.
+    /// Score the three icon feature models separately, and take the one with the highest score that strictly exceeds the threshold as the current state.
     /// </summary>
     private int GetMavikaESkillIconState(ImageRegion screen)
     {
@@ -1310,14 +1310,14 @@ public partial class PathExecutor
         }
         catch (Exception e)
         {
-            Logger.LogWarning("玛薇卡E技能图标状态识别异常: {Message}", e.Message);
+            Logger.LogWarning("Mavica’s E skill icon status recognition error: {Message}", e.Message);
             return 4;
         }
     }
 
     /// <summary>
-    /// 计算上一节点→当前节点→下一节点形成的转向夹角（度）。
-    /// 使用 GameX/GameY（原神世界坐标）以保证坐标系一致。
+    /// Calculate the steering angle (degrees) formed by the previous node→current node→next node.
+    /// Use GameX/GameY (Genshin Impact world coordinates) to ensure the coordinate system is consistent.
     /// </summary>
     private static double CalculateTurnAngle(WaypointForTrack? prev, WaypointForTrack curr, WaypointForTrack? next)
     {
@@ -1341,7 +1341,7 @@ public partial class PathExecutor
     }
 
     /// <summary>
-    /// 检查当前路径转向角是否超过角色的阈值，是则应提前下车。
+    /// Check whether the steering angle of the current path exceeds the character's threshold, if so, you should get off the vehicle early.
     /// </summary>
     private bool IsTurnTooSharp(WaypointForTrack waypoint, WaypointForTrack? nextWaypoint, string avatarName)
     {
@@ -1356,39 +1356,39 @@ public partial class PathExecutor
     {
         var effectiveStopDist = Math.Min(PartyConfig.ApproachStopDistance, PartyConfig.Distance);
 
-        // 精确接近模式下直接使用停止距离阈值
-        if (PartyConfig.TravelMode == "精准靠近"
+        // Directly use the stopping distance threshold in precise approach mode
+        if (PartyConfig.TravelMode == "Accurate approach"
             && distance < effectiveStopDist)
         {
             return true;
         }
 
-        if (PartyConfig.TravelMode == "连续赶路"                            // 连续赶路模式
-            && distance < Math.Max(effectiveStopDist, 15)                   // 距离当前航点足够近
-            && (nextDistance < 25                                           // 下一个航点也很近（密集区域）
-                || nextWaypoint?.Type == WaypointType.Target.Code           // 下一个是目标点
-                || (nextWaypoint == null                                        // 终点节点
-                    || nextWaypoint?.Type == WaypointType.Teleport.Code)     // 或传送节点
-                || (nextWaypoint?.MoveMode != MoveModeEnum.Run.Code         // 下一个节点不是Run/Dash
+        if (PartyConfig.TravelMode == "Continuously rushing"                            // Continuous rush mode
+            && distance < Math.Max(effectiveStopDist, 15)                   // Close enough to the current waypoint
+            && (nextDistance < 25                                           // The next waypoint is also very close (dense area)
+                || nextWaypoint?.Type == WaypointType.Target.Code           // Next is the target point
+                || (nextWaypoint == null                                        // end node
+                    || nextWaypoint?.Type == WaypointType.Teleport.Code)     // or transfer node
+                || (nextWaypoint?.MoveMode != MoveModeEnum.Run.Code         // The next node is not Run/Dash
                     && nextWaypoint?.MoveMode != MoveModeEnum.Dash.Code)
-                || waypoint?.Action == ActionEnum.Fight.Code                // 当前是战斗节点
-                || waypoint.Type == WaypointType.Target.Code                // 当前是目标点
-                || waypoint?.Action == ActionEnum.CombatScript.Code         // 当前节点有简易策略脚本
-                || IsTurnTooSharp(waypoint, nextWaypoint, avatarName)))      // 路径转向角过大
+                || waypoint?.Action == ActionEnum.Fight.Code                // It is currently a battle node
+                || waypoint.Type == WaypointType.Target.Code                // Currently the target point
+                || waypoint?.Action == ActionEnum.CombatScript.Code         // The current node has a simple strategy script
+                || IsTurnTooSharp(waypoint, nextWaypoint, avatarName)))      // Path steering angle is too large
         {
-            // Logger.LogInformation("[赶路调试] ShouldApproach 连续赶路+特殊条件: dist={d}, stopDist={s}, nextDist={nd}, nextType={nt}, waypointType={wt}",
+            // Logger.LogInformation("[Debugging on the go] ShouldApproach continuous rush + special conditions: dist={d}, stopDist={s}, nextDist={nd}, nextType={nt}, waypointType={wt}",
             //     Math.Round(distance, 1), effectiveStopDist, nextDistance, nextWaypoint?.Type, waypoint?.Type);
             return true;
         }
 
-        // Logger.LogInformation("[赶路调试] ShouldApproach 不触发: dist={d}, stopDist={s}, travelMode={tm}, avatar={a}",
+        // Logger.LogInformation("[Debugging on the go] ShouldApproach is not triggered: dist={d}, stopDist={s}, travelMode={tm}, avatar={a}",
         //     Math.Round(distance, 1), effectiveStopDist, PartyConfig.TravelMode, avatarName);
         return false;
     }
 
     private int DetectStamina(ImageRegion? existingCapture = null)
     {
-        // 进入新节点且上一个节点是战斗或传送时重置体力为满值
+        // When entering a new node and the previous node was combat or teleportation, the physical strength will be reset to full value.
         if (CurWaypoint.Item1 != _lastWaypointIndex
             && CurWaypoint.Item1 > 0)
         {
@@ -1409,10 +1409,10 @@ public partial class PathExecutor
         {
             var ra = ownedCapture ?? existingCapture!;
 
-            // 体力条区域：1000,430 - 1100,630（1920×1080）
+            // Stamina bar area: 1000,430 - 1100,630 (1920×1080)
             using var crop = ra.DeriveCrop(1000, 430, 100, 200);
 
-            // #FFC700 → BGR(0, 199, 255)，精确匹配，无色差
+            // #FFC700 → BGR(0, 199, 255), exact match, no color difference
             using var mask = new Mat();
             Cv2.InRange(crop.SrcMat, new Scalar(0, 199, 255), new Scalar(0, 199, 255), mask);
 
@@ -1436,12 +1436,12 @@ public partial class PathExecutor
             if (totalArea > 0)
             {
                 _lastStamina = totalArea;
-                // Logger.LogInformation("INF 体力识别：{Value}", totalArea);
+                // Logger.LogInformation("INF physical strength identification: {Value}", totalArea);
                 RecordStaminaResult(totalArea);
                 return totalArea;
             }
 
-            // 无任何有效黄色连通域 → 检查历史趋势强制返回值
+            // No valid yellow connected domain → check historical trend force return value
             int forced;
             if (HasStaminaStreak(0, 20, 39))
                 forced = 0;
@@ -1450,7 +1450,7 @@ public partial class PathExecutor
             else
                 forced = _lastStamina > 120 ? 240 : 0;
 
-            // Logger.LogInformation("INF 体力识别：无有效区域，上次={Last}，强制={Forced}", _lastStamina, forced);
+            // Logger.LogInformation("INF physical strength identification: no valid area, last={Last}, forced={Forced}", _lastStamina, forced);
             RecordStaminaResult(forced);
             return forced;
         }
@@ -1461,7 +1461,7 @@ public partial class PathExecutor
     }
 
     /// <summary>
-    /// 记录体力识别返回值，保留最近至多50次。
+    /// Record the return value of physical strength recognition and retain the latest 50 times at most.
     /// </summary>
     private void RecordStaminaResult(int value)
     {
@@ -1473,7 +1473,7 @@ public partial class PathExecutor
     }
 
     /// <summary>
-    /// 在最近 lookback 次历史记录中，检查是否存在连续 streakCount 次等于 target 的记录。
+    /// In the recent lookback history, check whether there are consecutive streakCount records equal to target.
     /// </summary>
     private bool HasStaminaStreak(int target, int streakCount, int lookback)
     {
@@ -1520,32 +1520,32 @@ public partial class PathExecutor
     }
 
     /// <summary>
-    /// 第二个E技能位是否可用：以技能槽位坐标 (1691,953)（1920×1080 基准）为中心的 11×11 区域内存在面积≥5 的 #00DCFA（RGB 0,220,250）连通域
+    /// Whether the second E skill slot is available: There is a #00DCFA (RGB 0,220,250) connected domain with an area ≥ 5 in the 11×11 area centered on the skill slot coordinate (1691,953) (1920×1080 basis)
     /// </summary>
     private bool secondESkillAvailable()
     {
         using var region = _runtime.CaptureToRectArea();
-        // 参考 AutoFightAssets：以 1920 宽为基准，按实际捕获宽度缩放坐标（不超过1）
+        // Reference AutoFightAssets: Based on 1920 width, scale the coordinates according to the actual capture width (not exceeding 1)
         var scale = Math.Min(region.Width / 1920d, 1d);
-        // 技能槽位中心 (1691,953) → 11×11 区域左上角 (1686,948)
+        // Skill slot center (1691,953) → 11×11 area upper left corner (1686,948)
         using var crop = region.DeriveCrop(
             (int)(1686 * scale), (int)(948 * scale),
             Math.Max(1, (int)(11 * scale)), Math.Max(1, (int)(11 * scale)));
-        // Threshold 内部先 BGR2RGB，Scalar 为 RGB 顺序：#00DCFA = R0,G220,B250
+        // Threshold internally first BGR2RGB, Scalar is RGB order: #00DCFA = R0,G220,B250
         return HasColoredBlob(crop.SrcMat, new Scalar(0, 210, 240), new Scalar(15, 235, 255), 5);
     }
 
     /// <summary>
-    /// 瓦雷莎 E 当前充能点数（0~2）：技能图标上方最多两个 #00DCFA 青色菱形点，按一次 E 消耗一个。
-    /// 坐标以 1920×1080 为基准，按 SystemInfo.AssetScale 缩放（覆盖 DPI / 窗口分辨率差异），
-    /// 并从画面右下角锚定，避免非 16:9 或缩放时从左上角定位产生偏移。
+    /// Varessa E's current charging points (0~2): There are up to two #00DCFA cyan diamond points above the skill icon. Press E once to consume one.
+    /// Coordinates are based on 1920×1080, scaled by SystemInfo.AssetScale (covering DPI / window resolution differences),
+    /// And anchor from the lower right corner of the screen to avoid offset from the upper left corner when scaling or scaling.
     /// </summary>
     private int CountVaresaECharges()
     {
         using var region = _runtime.CaptureToRectArea();
         var s = _runtime.SystemInfo.AssetScale;
-        // 两个充能点中心约 (1676,953)、(1691,953)，各约 10px 宽；
-        // 取覆盖两者的横条 (1666,944) 40×18，右边缘距画面右边 214、下边缘距底边 118。
+        // The centers of the two charging points are approximately (1676,953) and (1691,953), each approximately 10px wide;
+        // Take a horizontal bar (1666,944) 40×18 covering both, with the right edge 214 from the right side of the screen and the bottom edge 118 from the bottom.
         const int rightMargin1080 = 214;
         const int bottomMargin1080 = 118;
         const int width1080 = 40;
@@ -1561,7 +1561,7 @@ public partial class PathExecutor
         }
 
         using var crop = region.DeriveCrop(x, y, w, h);
-        // Threshold 内部先 BGR2RGB，Scalar 为 RGB 顺序：#00DCFA = R0,G220,B250
+        // Threshold internally first BGR2RGB, Scalar is RGB order: #00DCFA = R0,G220,B250
         using var mask = OpenCvCommonHelper.Threshold(crop.SrcMat,
             new Scalar(0, 200, 225), new Scalar(30, 240, 255));
         using var labels = new Mat();
@@ -1569,7 +1569,7 @@ public partial class PathExecutor
         using var centroids = new Mat();
         var numLabels = Cv2.ConnectedComponentsWithStats(mask, labels, stats, centroids,
             connectivity: PixelConnectivity.Connectivity4, ltype: MatType.CV_32S);
-        // 单个菱形约 50 像素，面积按 scale² 缩放；上下限过滤抗锯齿噪点与图标高亮大块
+        // A single diamond is about 50 pixels, and the area is scaled by scale²; upper and lower limits filter anti-aliasing noise and icon highlight large blocks
         var minArea = Math.Max(3, (int)Math.Round(8 * s * s));
         var maxArea = Math.Max(60, (int)Math.Round(300 * s * s));
         var count = 0;
@@ -1582,18 +1582,18 @@ public partial class PathExecutor
     }
 
     /// <summary>
-    /// 数出屏幕中心左侧粉色夜魂条的填充像素数。条填充充足 = 仍在夜魂疾冲中；
-    /// 填充随夜魂值消耗而减少，降到 VaresaNextSkillPixels 以下才接下一段 E。
-    /// 坐标以 1920×1080 为基准、相对画面中心锚定（角色固定在中心附近），按 AssetScale 缩放以适配 DPI/分辨率。
-    /// 复用主循环本帧已有的截图，不额外截屏。
+    /// Count the number of pixels filling the pink Night Soul bar to the left of the center of the screen. Bar fully filled = still in Night Soul Rush;
+    /// The filling decreases as the Night Soul value is consumed, and it falls below VaresaNextSkillPixels before proceeding to the next E.
+    /// Coordinates are based on 1920×1080, anchored relative to the center of the screen (the character is fixed near the center), and scaled by AssetScale to fit the DPI/resolution.
+    /// Reuse the existing screenshots of this frame in the main loop without taking additional screenshots.
     /// </summary>
     private int CountVaresaNightsoulPixels(ImageRegion screen)
     {
         var s = _runtime.SystemInfo.AssetScale;
-        // 以 BGI 自身截图校准：夜魂条是 "(" 形弧线，会随角色移动上下漂移约 60px，
-        // 实测纵向分布约 y 420..660、横向 x 785..845，中心相对画面中心约 (-134,-40)。
-        // ROI 取 x=791..861、y=420..660：纵向完整覆盖漂移范围，右边缘 861 离角色身上的粉色（x870+）仍有 9px 余量；
-        // 横向不加宽，避免把角色算进来；横向漂移由 800 阈值本身留出的余量吸收。
+        // Calibrated based on BGI's own screenshots: the night soul bar is a "(" shaped arc, which will drift up and down by about 60px as the character moves.
+        // The measured vertical distribution is about y 420..660, the horizontal x 785..845, and the center is about (-134,-40) relative to the center of the screen.
+        // ROI takes x=791..861, y=420..660: it completely covers the drift range vertically, and there is still a 9px margin between the right edge 861 and the pink color on the character (x870+);
+        // Lateral drift is not widened to avoid counting characters; lateral drift is absorbed by the margin left by the 800 threshold itself.
         const int offsetX1080 = -134;
         const int offsetY1080 = 0;
         const int width1080 = 70;
@@ -1610,10 +1610,10 @@ public partial class PathExecutor
 
         using var crop = screen.DeriveCrop(x, y, w, h);
         var mat = crop.SrcMat;
-        // BGI 图里亮粉是 (240,208,208)、暗粉 (192,128,128)，共同特征是 R 明显高于 G。
-        // 只写逐通道上下限会把浅蓝白天空、黄叶、沙滩一并算进来（实测无条时天空区假阳性 153 像素），
-        // 导致条已消失仍判为"疾冲中"，第二段 E 永远不触发。按校准时的判据补上通道间色差约束。
-        // 注意 SrcMat 是 BGR 顺序：Item0=B / Item1=G / Item2=R。
+        // In the BGI chart, bright pinks are (240,208,208) and dark pinks (192,128,128). The common feature is that R is significantly higher than G.
+        // Only writing the upper and lower limits per channel will include the light blue and white sky, yellow leaves, and beaches (the actual measured false positive in the sky area when there is no stripe is 153 pixels).
+        // Even if the cause bar disappears, it will still be judged as "rushing", and the second E will never be triggered. Add the inter-channel color difference constraint according to the criteria during calibration.
+        // Note that SrcMat is in BGR order: Item0=B / Item1=G / Item2=R.
         var pixels = 0;
         for (var row = 0; row < mat.Rows; row++)
         {
@@ -1677,10 +1677,10 @@ public partial class PathExecutor
     }
 
     /// <summary>
-    /// 检测当前是否处于无法使用赶路的状态。
-    /// 枫丹水下：（1500,1031）的图标呈黄色，（1380,1031）无黄色图标（用于和希诺宁区分），据此判定角色当前处于水下；
-    /// 附身龙魂/阿夏：（832,1010）附近存在 #FFCC32 橙色连通域（面积大于4）。
-    /// 任一成立即认为无法使用赶路。
+    /// Check whether the current state is unavailable.
+    /// Fontaine Underwater: The icons at (1500, 1031) are yellow, and (1380, 1031) have no yellow icons (used to distinguish them from Xinoning). Based on this, it is determined that the character is currently underwater;
+    /// Possessed Dragon Soul/Axia: There is #FFCC32 orange connected domain (area greater than 4) nearby (832,1010).
+    /// Ren Yicheng immediately thought that he could not use the road.
     /// </summary>
     private static bool CannotUseHurryConfirm(Region region)
     {
@@ -1700,8 +1700,8 @@ public partial class PathExecutor
     }
 
     /// <summary>
-    /// 指定起点坐标和尺寸的区域内是否存在面积 ≥ <paramref name="minArea"/> 的指定颜色连通域（便捷重载）。
-    /// <paramref name="lower"/>/<paramref name="upper"/> 为 RGB 顺序阈值（Threshold 内部先做 BGR2RGB）。
+    /// Whether there is a connected region of the specified color with area ≥ <paramref name="minArea"/> within the region with the specified starting point coordinates and dimensions (convenience overload).
+    /// <paramref name="lower"/>/<paramref name="upper"/> is the RGB sequence threshold (Threshold internally performs BGR2RGB first).
     /// </summary>
     private static bool HasColoredBlob(ImageRegion region, int x, int y, int w, int h, Scalar lower, Scalar upper, int minArea)
     {
@@ -1710,8 +1710,8 @@ public partial class PathExecutor
     }
 
     /// <summary>
-    /// 图像中是否存在面积 ≥ <paramref name="minArea"/> 的指定颜色连通域。
-    /// <paramref name="lower"/>/<paramref name="upper"/> 为 RGB 顺序阈值（Threshold 内部先做 BGR2RGB）。
+    /// Whether there is a connected domain of the specified color with area ≥ <paramref name="minArea"/> in the image.
+    /// <paramref name="lower"/>/<paramref name="upper"/> is the RGB sequence threshold (Threshold internally performs BGR2RGB first).
     /// </summary>
     private static bool HasColoredBlob(Mat src, Scalar lower, Scalar upper, int minArea)
     {
@@ -1723,7 +1723,7 @@ public partial class PathExecutor
         var numLabels = Cv2.ConnectedComponentsWithStats(mask, labels, stats, centroids,
             connectivity: PixelConnectivity.Connectivity4, ltype: MatType.CV_32S);
 
-        // 排除小于 minArea 的孤立噪点（CC_STAT_AREA = 4）
+        // Exclude isolated noise points smaller than minArea (CC_STAT_AREA = 4)
         for (int i = 1; i < numLabels; i++)
         {
             if (stats.At<int>(i, 4) >= minArea) return true;
@@ -1732,9 +1732,9 @@ public partial class PathExecutor
     }
 
     /// <summary>
-    /// 读取指定角色 E 技能冷却秒数。
-    /// <paramref name="updateTracking"/> 为 true（默认）时同时更新冷却跟踪（Record + 兜底），
-    /// 仅用于技能施放后刷新跟踪器；纯读取判断请传 false 避免副作用。
+    /// Read the cooling down seconds of the specified character's E skill.
+    /// When <paramref name="updateTracking"/> is true (default), the cooling tracking (Record + Digging) is also updated.
+    /// It is only used to refresh the tracker after the skill is cast; for pure read judgment, please pass false to avoid side effects.
     /// </summary>
     private async Task<double> ReadEskillCdAsync(string avatarName, bool updateTracking = true)
     {
@@ -1743,7 +1743,7 @@ public partial class PathExecutor
         using var eRaWhite = OpenCvCommonHelper.InRangeHsv(eRa.SrcMat, new Scalar(0, 0, 235), new Scalar(0, 25, 255));
         var text = OcrFactory.Paddle.OcrWithoutDetector(eRaWhite);
         var cd = StringUtils.TryParseDouble(text);
-        // OCR 常丢失小数点：如 "0.3" 被读成 "03"，此时按 0.x 秒处理
+        // OCR often loses decimal points: for example, "0.3" is read as "03", and is processed as 0.x seconds.
         if (text != null && text.Length == 2 && text[0] == '0' && char.IsAsciiDigit(text[1]))
         {
             cd = (text[1] - '0') / 10.0;
@@ -1760,20 +1760,20 @@ public partial class PathExecutor
     }
 
     /// <summary>
-    /// 尝试执行赶路技能逻辑（含旋转稳定性跟踪、节点类型过滤）
+    /// Try to implement rush skill logic (including rotation stability tracking, node type filtering)
     /// </summary>
-    /// <returns>true 表示赶路逻辑已处理，主循环应 continue</returns>
+    /// <returns>true indicates that the rush logic has been processed and the main loop should continue</returns>
     private async Task<bool> TryHurryOnAsync(double diff, WaypointForTrack waypoint, double distance, ImageRegion screen, int num, HurryOnState hurryOnState)
     {
         try
         {
-            // 枫丹水下或附身龙魂/阿夏时无法使用赶路，跳过任何赶路逻辑，不进入角色分支
+            // Fontaine cannot use rush when underwater or possessed by Dragon Soul/Axia, skipping any rush logic and not entering the character branch.
             if (CannotUseHurryConfirm(screen))
             {
                 return false;
             }
 
-            // 更新旋转稳定性计数
+            // Update rotation stability count
             if (Math.Abs(diff) <= 60)
             {
                 hurryOnState.RotationStableCount++;
@@ -1784,9 +1784,9 @@ public partial class PathExecutor
             }
 
             var avatar = _combatScenes?.SelectAvatar(_hurryOnAvatar);
-            // Logger.LogInformation("[赶路调试] TryHurryOnAsync  entry: avatar={a}(hurryOn={ha}), dist={d}, moveMode={m}, type={t}, diff={df}, rotStable={rs}",
+            // Logger.LogInformation("[Debug on the go] TryHurryOnAsync entry: avatar={a}(hurryOn={ha}), dist={d}, moveMode={m}, type={t}, diff={df}, rotStable={rs}",
             //     _hurryOnAvatar, PartyConfig.HurryOnAvatar, Math.Round(distance, 1), waypoint?.MoveMode, waypoint?.Type, Math.Round(diff, 1), hurryOnState.RotationStableCount);
-            // 从当前路线上下文解析下一个路径点
+            // Resolve next waypoint from current route context
             WaypointForTrack? nextWaypoint = null;
             double? nextDistance = null;
             var currentList = CurWaypoints.Item2;
@@ -1800,7 +1800,7 @@ public partial class PathExecutor
             }
 
             var result = await ExecuteHurryOnAsync(waypoint, nextWaypoint, distance, nextDistance, true, avatar, screen, num, hurryOnState, default);
-            // Logger.LogInformation("[赶路调试] TryHurryOnAsync  exit: result={r}", result);
+            // Logger.LogInformation("[Debugging on the go] TryHurryOnAsync exit: result={r}", result);
             return result;
         }
         catch (Exception e) when (e is not RetryException
@@ -1809,18 +1809,18 @@ public partial class PathExecutor
             and not HandledException
             and not OperationCanceledException)
         {
-            Logger.LogError(e, "赶路逻辑执行异常");
+            Logger.LogError(e, "Execution exception of rush logic");
             return false;
         }
     }
 
     private void InitHurryOnConfig()
     {
-        if (PartyConfig.HurryOnAvatar == "自动" && _combatScenes != null)
+        if (PartyConfig.HurryOnAvatar == "automatic" && _combatScenes != null)
         {
             var avatars = _combatScenes.GetAvatars();
 
-            // 第一步：检查行走位（MainAvatarIndex）对应的角色是否为赶路角色
+            // Step 1: Check whether the character corresponding to the walking position (MainAvatarIndex) is a character in a hurry
             if (!string.IsNullOrEmpty(PartyConfig.MainAvatarIndex)
                 && int.TryParse(PartyConfig.MainAvatarIndex, out var mainIdx)
                 && mainIdx >= 1 && mainIdx <= avatars.Count)
@@ -1829,19 +1829,19 @@ public partial class PathExecutor
                 if (PartyConfig.HurryOnAvatarList.Contains(mainAvatar.Name))
                 {
                     _hurryOnAvatar = mainAvatar.Name;
-                    Logger.LogInformation("自动赶路角色：行走位 {Name}({Index})", mainAvatar.Name, mainIdx);
+                    Logger.LogInformation("Automatically rushing character: walking position {Name}({Index})", mainAvatar.Name, mainIdx);
                     return;
                 }
             }
 
-            // 第二步：按 HurryOnAvatarList 顺序依次检查是否在队伍中
+            // Step 2: Check whether you are in the team in sequence according to HurryOnAvatarList
             foreach (var name in PartyConfig.HurryOnAvatarList)
             {
-                if (string.IsNullOrEmpty(name) || name == "自动") continue;
+                if (string.IsNullOrEmpty(name) || name == "automatic") continue;
                 if (avatars.Any(a => a.Name == name))
                 {
                     _hurryOnAvatar = name;
-                    Logger.LogInformation("自动赶路角色：按优先级选择 {Name}", name);
+                    Logger.LogInformation("Automatic hurried character: Select according to priority {Name}", name);
                     return;
                 }
             }
@@ -1852,25 +1852,25 @@ public partial class PathExecutor
         {
             _hurryOnAvatar = PartyConfig.HurryOnAvatar;
 
-            // 验证手动指定的角色是否在队伍中，不在则不启用赶路
+            // Verify whether the manually specified character is in the team. If not, the rush will not be enabled.
             if (_combatScenes != null && !string.IsNullOrEmpty(_hurryOnAvatar))
             {
                 var avatars = _combatScenes.GetAvatars();
                 if (!avatars.Any(a => a.Name == _hurryOnAvatar))
                 {
-                    Logger.LogWarning("手动指定的赶路角色 {Name} 不在当前队伍中，不启用赶路", _hurryOnAvatar);
+                    Logger.LogWarning("The manually designated rushing character {Name} is not in the current team, and rushing is not enabled.", _hurryOnAvatar);
                     _hurryOnAvatar = "";
                 }
                 else
                 {
-                    Logger.LogInformation("自动赶路角色：手动指定 {Name}", _hurryOnAvatar);
+                    Logger.LogInformation("Automatically rushing role: manually specified {Name}", _hurryOnAvatar);
                 }
             }
         }
 
         if (string.IsNullOrEmpty(PartyConfig.TravelMode))
         {
-            PartyConfig.TravelMode = "精准靠近";
+            PartyConfig.TravelMode = "Accurate approach";
         }
     }
 }

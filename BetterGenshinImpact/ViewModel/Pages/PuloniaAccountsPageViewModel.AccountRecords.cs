@@ -6,23 +6,23 @@ using Wpf.Ui;
 namespace BetterGenshinImpact.ViewModel.Pages;
 
 /// <summary>
-/// 账户页详情的“狛荷屋”页签（统筹设计 9.3）：跳转到狛荷屋页面并选中所选账户的 UID。
-/// 这是界面层导航：账户页依赖狛荷屋页视图模型与页面导航，Pulonia 服务层不依赖狛荷屋。
-/// 账户没有 UID、UID 草稿尚未保存或 UID 不能用于狛荷屋时按钮不可用，并说明原因。
+/// "Kogaya" tab of the account page details (General Design 9.3): Jump to the Kogaya page and select the UID of the selected account.
+/// This is the interface layer navigation: the account page relies on the Koga House page view model and page navigation, and the Pulonia service layer does not depend on the Koga House.
+/// The button is not available when the account does not have a UID, the UID draft has not been saved, or the UID cannot be used for Komagaya, and the reason is stated.
 /// </summary>
 public partial class PuloniaAccountsPageViewModel
 {
-    /// <summary>详情页签“狛荷屋”的序号，排在“首领领奖”之后。</summary>
+    /// <summary>The serial number of "Komaga House" on the details page is ranked after "Leader Receives Prize". </summary>
     internal const int AccountRecordsTabIndex = 4;
 
-    /// <summary>狛荷屋页视图模型；“打开狛荷屋”在导航前记下要选中的 UID。测试直接构造时为空。</summary>
+    /// <summary>Komagaya page view model; "Open Kogaya" Make a note of the UID to be selected before navigating. Empty when the test is constructed directly. </summary>
     private readonly AccountRecordsPageViewModel? _accountRecordsPage;
 
-    /// <summary>页面导航，用于跳转到狛荷屋页；测试直接构造时为空。</summary>
+    /// <summary>Page navigation, used to jump to the Komaga House page; empty when testing direct construction. </summary>
     private readonly INavigationService? _navigation;
 
     /// <summary>
-    /// “狛荷屋”页签的说明：没有 UID、UID 未保存或不能用于狛荷屋时提示先处理；否则说明会打开哪个 UID 的记录。
+    /// Instructions for the "Kogaya" tab: If there is no UID, the UID is not saved, or cannot be used for Kogaya, it will prompt you to process it first; otherwise, it will explain which UID record will be opened.
     /// </summary>
     public string AccountRecordsHint
     {
@@ -30,25 +30,25 @@ public partial class PuloniaAccountsPageViewModel
         {
             if (SelectedAccount is not { } account)
                 return "";
-            // 1. 跳转按已保存的 UID 进行：没有 UID 的账户不出现在狛荷屋
+            // 1. Jump according to the saved UID: Accounts without UID will not appear in Kogaya
             if (string.IsNullOrEmpty(account.Saved?.Uid))
-                return "这个账户还没有保存 UID，不会出现在狛荷屋。请先在“概况”中填写 UID 并保存。";
-            // 2. UID 草稿与已保存的不同时，狛荷屋仍显示旧 UID，先保存
+                return "This account has no UID saved and will not appear in Komaharaya. Please fill in the UID in 'Profile' first and save it.";
+            // 2. When the draft UID is different from the saved one, Kogaya still displays the old UID. Please save it first.
             if (account.Uid.Trim() != account.Saved.Uid)
-                return "UID 有未保存的修改，请先保存，再打开狛荷屋。";
-            // 3. 狛荷屋按 UID 命名数据目录，首位为 0 的 UID 不能使用
+                return "There are unsaved modifications to the UID, please save them first and then open Komaharaya.";
+            // 3. Kogaya names the data directory according to UID. UIDs whose first digit is 0 cannot be used.
             if (!InventoryStore.IsValidUid(account.Saved.Uid))
-                return $"UID {account.Saved.Uid} 首位为 0，狛荷屋不支持这个 UID。";
-            return $"打开狛荷屋，查看 UID {account.Saved.Uid} 的库存记录。";
+                return $"The first bit of UID {account.Saved.Uid} is 0, and Komaharaya does not support this UID.";
+            return $"Open Koga House and view the inventory record of UID {account.Saved.Uid}.";
         }
     }
 
-    /// <summary>能否打开狛荷屋：所选账户已保存可用的 UID、草稿未修改 UID，且能导航到狛荷屋页。</summary>
+    /// <summary>Ability to open Koga House: The selected account has saved available UIDs, the UID has not been modified in the draft, and can navigate to the Koga House page. </summary>
     private bool CanOpenAccountRecords() => CanEdit && _accountRecordsPage is not null && _navigation is not null
                                             && SelectedAccount is { Saved.Uid: { Length: > 0 } uid } account
                                             && account.Uid.Trim() == uid && InventoryStore.IsValidUid(uid);
 
-    /// <summary>跳到狛荷屋页并选中所选账户的 UID；先记下请求再导航，狛荷屋页加载时应用。</summary>
+    /// <summary> Jump to the Komakariya page and select the UID of the selected account; note the request before navigating, it will be applied when the Komakariya page loads. </summary>
     [RelayCommand(CanExecute = nameof(CanOpenAccountRecords))]
     private void OpenAccountRecords()
     {
@@ -58,7 +58,7 @@ public partial class PuloniaAccountsPageViewModel
         _navigation!.Navigate(typeof(AccountRecordsPage));
     }
 
-    /// <summary>所选账户、UID 草稿或保存状态变化后更新“打开狛荷屋”与说明。</summary>
+    /// <summary>Update "Open Kogaya" and instructions after the selected account, UID draft or save status changes. </summary>
     private void NotifyAccountRecordsCommands()
     {
         OpenAccountRecordsCommand.NotifyCanExecuteChanged();

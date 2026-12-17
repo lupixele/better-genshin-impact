@@ -36,7 +36,7 @@ internal static partial class I18nScanner
             }
             catch (Exception exception)
             {
-                throw new InvalidDataException($"解析 XAML 失败：{filePath}", exception);
+                throw new InvalidDataException($"Failed to parse XAML: {filePath}", exception);
             }
 
             foreach (var attribute in document.Descendants().Attributes())

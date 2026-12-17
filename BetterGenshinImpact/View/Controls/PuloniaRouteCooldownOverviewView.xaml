@@ -5,7 +5,7 @@
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
              ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
-    <!--  路线 CD 总览：按账户、计划、状态与关键词筛选，按材料分组；显示时重新读取各账户的完成记录。账户页固定为所选账户时隐藏账户筛选  -->
+    <!--  Route CD overview: filter by account, plan, status and keywords, group by material; re-read the completion records of each account when displayed. Hide the account filter when the account page is fixed to the selected account  -->
     <b:Interaction.Triggers>
         <b:EventTrigger EventName="Loaded">
             <b:InvokeCommandAction Command="{Binding RefreshCommand, Mode=OneWay}" />
@@ -13,7 +13,7 @@
     </b:Interaction.Triggers>
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="OverviewBoolVisibility" />
-        <!--  每条记录的 Group 是同一材料共用的组头对象，按引用分组  -->
+        <!--  The Group of each record is the group header object shared by the same material, grouped by reference  -->
         <CollectionViewSource x:Key="GroupedCooldownEntries" Source="{Binding Entries, Mode=OneWay}">
             <CollectionViewSource.GroupDescriptions>
                 <PropertyGroupDescription PropertyName="Group" />
@@ -43,14 +43,14 @@
                       DisplayMemberPath="Label"
                       ItemsSource="{Binding AccountOptions, Mode=OneWay}"
                       SelectedItem="{Binding SelectedAccount, Mode=TwoWay}"
-                      ToolTip="账户"
+                      ToolTip="Account"
                       Visibility="{Binding IsAccountFilterVisible, Mode=OneWay, Converter={StaticResource OverviewBoolVisibility}}" />
             <ComboBox Width="190"
                       Margin="0,0,8,6"
                       DisplayMemberPath="Label"
                       ItemsSource="{Binding PlanOptions, Mode=OneWay}"
                       SelectedItem="{Binding SelectedPlan, Mode=TwoWay}"
-                      ToolTip="只看所选计划用到的路线（含目录引用与计划引用）" />
+                      ToolTip="Only view routes used by the selected plan (including directory references and plan references)" />
             <ComboBox Width="150"
                       Margin="0,0,8,6"
                       DisplayMemberPath="Label"
@@ -58,7 +58,7 @@
                       SelectedItem="{Binding SelectedState, Mode=TwoWay}" />
             <ui:TextBox Width="220"
                         Margin="0,0,8,6"
-                        PlaceholderText="搜索路线、目录或材料"
+                        PlaceholderText="Search directions, catalogs or materials"
                         Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
         </WrapPanel>
         <TextBlock Grid.Row="1"
@@ -78,10 +78,10 @@
                     <ColumnDefinition Width="130" />
                     <ColumnDefinition Width="190" />
                 </Grid.ColumnDefinitions>
-                <TextBlock FontWeight="SemiBold" Text="路线" />
-                <TextBlock Grid.Column="1" Margin="8,0" FontWeight="SemiBold" Text="规则（上次成功时）" />
-                <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="上次成功" />
-                <TextBlock Grid.Column="3" FontWeight="SemiBold" Text="下次可执行" />
+                <TextBlock FontWeight="SemiBold" Text="route" />
+                <TextBlock Grid.Column="1" Margin="8,0" FontWeight="SemiBold" Text="Rules (last success)" />
+                <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="Success last time" />
+                <TextBlock Grid.Column="3" FontWeight="SemiBold" Text="Executable next time" />
             </Grid>
         </Border>
         <Grid Grid.Row="3" Margin="0,4,0,0">
@@ -92,7 +92,7 @@
                      VirtualizingPanel.IsVirtualizing="True"
                      VirtualizingPanel.IsVirtualizingWhenGrouping="True"
                      VirtualizingPanel.VirtualizationMode="Recycling"
-                     AutomationProperties.Name="路线 CD 记录列表">
+                     AutomationProperties.Name="Route CD record list">
                 <ListBox.GroupStyle>
                     <GroupStyle>
                         <GroupStyle.HeaderTemplate>
@@ -157,13 +157,13 @@
             <ui:Button Margin="0,0,8,0"
                        Command="{Binding ClearSelectedCommand, Mode=OneWay}"
                        CommandParameter="{Binding SelectedItems, ElementName=CooldownList}"
-                       Content="清除选中记录"
-                       ToolTip="清除后这些路线下次运行会照常执行；运行历史中的成功记录不受影响" />
+                       Content="Clear selected records"
+                       ToolTip="After clearing, these routes will be executed as usual the next time they are run; the success records in the run history will not be affected." />
             <ui:Button Margin="0,0,8,0"
                        Command="{Binding ClearFilteredCommand, Mode=OneWay}"
-                       Content="清除当前列表全部记录"
-                       ToolTip="先按计划筛选或搜索材料，可一次清除某个计划或某种材料的记录" />
-            <ui:Button Command="{Binding RefreshCommand, Mode=OneWay}" Content="刷新" />
+                       Content="Clear all records in the current list"
+                       ToolTip="Filter or search materials by plan first, and you can clear the records of a certain plan or material at one time" />
+            <ui:Button Command="{Binding RefreshCommand, Mode=OneWay}" Content="Refresh" />
         </WrapPanel>
     </Grid>
 </UserControl>

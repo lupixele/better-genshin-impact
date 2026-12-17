@@ -4,9 +4,9 @@ using BetterGenshinImpact.GameTask.Model.Assets;
 namespace BetterGenshinImpact.GameTask.CharacterDevelopment;
 
 /// <summary>
-/// 按截图分辨率提供角色养成 Task 的模板识别对象。
+/// Provide template recognition objects for character development tasks based on screenshot resolution.
 /// </summary>
-/// <remarks>菜单和筛选模板均只在画面左下区域匹配，避免角色立绘和文字造成误命中。</remarks>
+/// <remarks>The menu and filter templates are only matched in the lower left area of ​​the screen to avoid accidental hits caused by character drawings and text. </remarks>
 internal sealed class CharacterDevelopmentAssets
 {
     private const string TaskName = "CharacterDevelopment";

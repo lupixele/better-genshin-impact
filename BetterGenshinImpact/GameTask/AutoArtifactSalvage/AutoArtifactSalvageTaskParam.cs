@@ -7,12 +7,12 @@ using System.Text;
 namespace BetterGenshinImpact.GameTask.AutoArtifactSalvage
 {
     /// <summary>
-    /// 圣遗物分解任务参数。可 JSON 往返；游戏语言由基类提供，不参与 JSON。
+    /// Relic decomposition task parameters. JSON round-trip is available; the game language is provided by the base class and does not participate in JSON.
     /// </summary>
     public class AutoArtifactSalvageTaskParam : BaseTaskParam
     {
         /// <summary>
-        /// 使用默认值创建参数：分解 4 星及以下，只做快速分解，不逐个筛选。用于 JSON 反序列化和任务计划。
+        /// Use default values ​​to create parameters: decompose 4 stars and below, only do quick decomposition, do not filter one by one. Used for JSON deserialization and task scheduling.
         /// </summary>
         public AutoArtifactSalvageTaskParam() : this(4, null, null, null, null)
         {
@@ -28,27 +28,27 @@ namespace BetterGenshinImpact.GameTask.AutoArtifactSalvage
         }
 
         /// <summary>
-        /// 快速分解的最大星级：快速选择后取消高于该星级的选项（快速选择本身最多包含 4 星）。
+        /// Maximum star rating for quick decomposition: options above this star rating are canceled after quick selection (quick selection itself can contain up to 4 stars).
         /// </summary>
         public int Star { get; set; }
 
         /// <summary>
-        /// 逐个筛选 5 星圣遗物使用的 JavaScript；为空时只做快速分解。
+        /// JavaScript used to filter 5-star holy relics one by one; only do quick decomposition when empty.
         /// </summary>
         public string? JavaScript { get; set; }
 
         /// <summary>
-        /// 套装筛选条件，逐个筛选前先按包含的套装名勾选。
+        /// For package filtering conditions, check the package names included before filtering one by one.
         /// </summary>
         public string? ArtifactSetFilter { get; set; }
 
         /// <summary>
-        /// 逐个筛选时最多检查的圣遗物数量；设置了 JavaScript 时必填。
+        /// The maximum number of relics to check when filtering one by one; required when JavaScript is set.
         /// </summary>
         public int? MaxNumToCheck { get; set; }
 
         /// <summary>
-        /// 逐个筛选时识别失败的处理策略；设置了 JavaScript 时必填。
+        /// Identifies the failed handling policy when filtering by filter; required when JavaScript is set.
         /// </summary>
         public RecognitionFailurePolicy? RecognitionFailurePolicy { get; set; }
     }

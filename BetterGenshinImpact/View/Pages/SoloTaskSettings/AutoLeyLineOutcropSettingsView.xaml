@@ -6,14 +6,14 @@
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </UserControl.Resources>
-    <!-- 自动地脉花：沿用旧一条龙的模式与树脂卡片，字段绑定 auto_ley_line_outcrop 参数；新一条龙不提供每周运行安排。 -->
-    <!-- Fluent 设置布局：单项设置独立成卡，强关联设置使用展开卡片及带分隔线的设置行。 -->
+    <!-- Automatic Leyline Flower: The old one-line model and resin card are used, and the fields are bound to the auto_ley_line_outcrop parameter; the new one-line does not provide weekly running schedules. -->
+    <!-- Fluent settings layout: single settings are separated into independent cards, and strongly associated settings use expanded cards and setting rows with separators. -->
     <StackPanel>
         <ui:CardControl Style="{StaticResource SoloCard}">
             <ui:CardControl.Header>
                 <StackPanel Margin="0,0,16,0">
-                    <ui:TextBlock FontTypography="Body" Text="跳过准备流程" TextWrapping="Wrap"/>
-                    <TextBlock Style="{StaticResource SoloDescription}" Text="适合一条龙连续执行，开始前不再传送回七天神像。"/>
+                    <ui:TextBlock FontTypography="Body" Text="Skip Preparation" TextWrapping="Wrap"/>
+                    <TextBlock Style="{StaticResource SoloDescription}" Text="Suitable for continuous execution by one dragon, and will no longer be teleported back to the Seven Heavens Statue before starting."/>
                 </StackPanel>
             </ui:CardControl.Header>
             <ui:ToggleSwitch IsChecked="{Binding OneDragonMode, Mode=TwoWay}"/>
@@ -22,14 +22,14 @@
         <ui:CardControl Style="{StaticResource SoloCard}">
             <ui:CardControl.Header>
                 <StackPanel Margin="0,0,16,0">
-                    <ui:TextBlock FontTypography="Body" Text="树脂使用" TextWrapping="Wrap" />
+                    <ui:TextBlock FontTypography="Body" Text="Resin usage" TextWrapping="Wrap" />
                     <ContentControl Content="{Binding Resin, Mode=OneWay}" ContentTemplate="{StaticResource ResinUsageSummaryTemplate}"
                                     Margin="0,4,0,0" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                     HorizontalContentAlignment="Stretch" Focusable="False" />
                 </StackPanel>
             </ui:CardControl.Header>
-            <ui:Button Content="设置" MinWidth="88" Command="{Binding Resin.EditCommand, Mode=OneWay}"
-                       AutomationProperties.Name="设置树脂使用" ToolTip="{Binding Resin.Summary, Mode=OneWay}" />
+            <ui:Button Content="Settings" MinWidth="88" Command="{Binding Resin.EditCommand, Mode=OneWay}"
+                       AutomationProperties.Name="Set up resin to use" ToolTip="{Binding Resin.Summary, Mode=OneWay}" />
         </ui:CardControl>
     </StackPanel>
 </UserControl>

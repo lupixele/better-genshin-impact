@@ -6,7 +6,7 @@ using System.Text;
 namespace BetterGenshinImpact.Helpers.Win32;
 
 /// <summary>
-/// 控制台帮助类，用于在WPF应用程序中分配和管理控制台窗口
+/// Console helper class for allocating and managing console windows in WPF applications
 /// </summary>
 public static class ConsoleHelper
 {
@@ -36,10 +36,10 @@ public static class ConsoleHelper
     private static bool _consoleAllocated = false;
 
     /// <summary>
-    /// 分配控制台窗口
+    /// Assign console window
     /// </summary>
-    /// <param name="title">控制台窗口标题</param>
-    /// <returns>是否成功分配控制台</returns>
+    /// <param name="title">Console window title</param>
+    /// <returns> Whether the console was successfully allocated </returns>
     public static bool AllocateConsole(string title = "BetterGI Console")
     {
         if (_consoleAllocated)
@@ -47,22 +47,22 @@ public static class ConsoleHelper
             return true;
         }
 
-        // 尝试附加到父进程的控制台（如果从命令行启动）
+        // Try attaching to the console of the parent process (if launched from the command line)
         if (AttachConsole(ATTACH_PARENT_PROCESS))
         {
             _consoleAllocated = true;
             InitializeConsoleStreams();
-            Console.WriteLine("\n=== BetterGI 控制台输出 ===");
+            Console.WriteLine("\n=== BetterGI console output ===");
             return true;
         }
 
-        // 如果无法附加到父进程，则分配新的控制台
+        // If unable to attach to parent process, allocate new console
         // if (AllocConsole())
         // {
         //     _consoleAllocated = true;
         //     SetConsoleTitle(title);
         //     InitializeConsoleStreams();
-        //     Console.WriteLine("=== BetterGI 控制台输出 ===");
+        //     Console.WriteLine("=== BetterGI console output ===");
         //     return true;
         // }
 
@@ -70,7 +70,7 @@ public static class ConsoleHelper
     }
 
     /// <summary>
-    /// 释放控制台窗口
+    /// Release the console window
     /// </summary>
     public static void FreeConsoleWindow()
     {
@@ -82,23 +82,23 @@ public static class ConsoleHelper
     }
 
     /// <summary>
-    /// 初始化控制台流
+    /// Initialize the console stream
     /// </summary>
     private static void InitializeConsoleStreams()
     {
-        // 重定向标准输出流
+        // Redirect the standard output stream
         var stdOutHandle = GetStdHandle(STD_OUTPUT_HANDLE);
         var stdOutStream = new FileStream(stdOutHandle, FileAccess.Write);
         var stdOutWriter = new StreamWriter(stdOutStream, Console.OutputEncoding) { AutoFlush = true };
         Console.SetOut(stdOutWriter);
 
-        // 重定向标准错误流
+        // Redirect the standard error stream
         var stdErrHandle = GetStdHandle(STD_ERROR_HANDLE);
         var stdErrStream = new FileStream(stdErrHandle, FileAccess.Write);
         var stdErrWriter = new StreamWriter(stdErrStream, Console.OutputEncoding) { AutoFlush = true };
         Console.SetError(stdErrWriter);
 
-        // 重定向标准输入流
+        // Redirect the standard input stream
         var stdInHandle = GetStdHandle(STD_INPUT_HANDLE);
         var stdInStream = new FileStream(stdInHandle, FileAccess.Read);
         var stdInReader = new StreamReader(stdInStream, Console.InputEncoding);
@@ -106,15 +106,15 @@ public static class ConsoleHelper
     }
 
     /// <summary>
-    /// 检查控制台是否已分配
+    /// Check if the console is assigned
     /// </summary>
-    /// <returns>控制台是否已分配</returns>
+    /// Is the <returns> console assigned to </returns>?
     public static bool IsConsoleAllocated => _consoleAllocated;
 
     /// <summary>
-    /// 向控制台输出信息
+    /// Output information to the console
     /// </summary>
-    /// <param name="message">要输出的消息</param>
+    /// <param name="message">Message to be output</param>
     public static void WriteLine(string message)
     {
         if (_consoleAllocated)
@@ -124,9 +124,9 @@ public static class ConsoleHelper
     }
 
     /// <summary>
-    /// 向控制台输出错误信息
+    /// Output error message to console
     /// </summary>
-    /// <param name="message">要输出的错误消息</param>
+    /// <param name="message">Error message to output</param>
     public static void WriteError(string message)
     {
         if (_consoleAllocated)

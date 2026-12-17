@@ -6,12 +6,12 @@ using CsTrees.FluentBuilder;
 namespace BetterGenshinImpact.GameTask.AutoCombo.ComboRun;
 
 /// <summary>
-/// 连招行为树测试专用目录
-/// 仅挂载在 AutoComboRunBuilder 上，不进入 AutoComboBuildBuilder 的 LLM 建树词汇表
+/// Special directory for combo behavior tree testing
+/// Only mounted on AutoComboRunBuilder and does not enter the LLM building vocabulary of AutoComboBuildBuilder
 /// </summary>
-/// <param name="runtime">本次运行所在的运行环境，传给需要截图的节点</param>
-/// <param name="config">配置根</param>
-/// <param name="avatars">队伍成员</param>
+/// <param name="runtime">The running environment where this operation is located is passed to the node that needs to take a screenshot </param>
+/// <param name="config">Configure root </param>
+/// <param name="avatars">Team member</param>
 public class AutoComboRunCatalog(GameRuntime runtime, AllConfig config, Avatar[] avatars) : IBehaviourCatalog
 {
     public CheckFightFinish CheckFightFinish(string name) => new(runtime, config, name, avatars);

@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using OpenCvSharp;
 
 namespace BetterGenshinImpact.Test.Cv;
@@ -11,9 +11,9 @@ public class ImagePixelPrint
     }
 
     /// <summary>
-    /// 打印图片的所有颜色值（去重并统计次数），然后灰度化后输出所有灰度值（去重并统计次数）
+    /// Print all the color values ​​of the picture (deduplication and count the number of times), and then output all grayscale values ​​after grayscale (deduplication and count the number of times)
     /// </summary>
-    /// <param name="inputImage">输入图片</param>
+    /// <param name="inputImage">Input picture</param>
     public static void PrintColorAndGrayValues(Mat inputImage)
     {
         if (inputImage == null || inputImage.Empty())
@@ -31,10 +31,10 @@ public class ImagePixelPrint
         Debug.WriteLine($"图片类型: {inputImage.Type()}");
         Debug.WriteLine("");
 
-        // 打印原始图片的颜色值
+        // Print the color values ​​of the original image
         Debug.WriteLine("====== 原始图片颜色值（去重并统计） ======");
 
-        if (channels == 3) // BGR 彩色图片
+        if (channels == 3) // BGR color pictures
         {
             Dictionary<string, int> colorCount = new Dictionary<string, int>();
 
@@ -63,7 +63,7 @@ public class ImagePixelPrint
 
             Debug.WriteLine($"唯一颜色数量: {colorCount.Count}");
         }
-        else if (channels == 4) // BGRA 彩色图片（带透明度）
+        else if (channels == 4) // BGRA color image (with transparency)
         {
             Dictionary<string, int> colorCount = new Dictionary<string, int>();
 
@@ -92,7 +92,7 @@ public class ImagePixelPrint
 
             Debug.WriteLine($"唯一颜色数量: {colorCount.Count}");
         }
-        else if (channels == 1) // 灰度图片
+        else if (channels == 1) // Grayscale picture
         {
             Dictionary<byte, int> grayCount = new Dictionary<byte, int>();
 
@@ -123,7 +123,7 @@ public class ImagePixelPrint
 
         Debug.WriteLine("");
 
-        // 转换为灰度图
+        // Convert to grayscale
         Mat grayImage = new Mat();
         if (channels == 3 || channels == 4)
         {
@@ -139,7 +139,7 @@ public class ImagePixelPrint
             return;
         }
 
-        // 打印灰度化后的值
+        // Print grayscaled values
         Debug.WriteLine("====== 灰度化后的值（去重并统计） ======");
         Dictionary<byte, int> grayValueCount = new Dictionary<byte, int>();
 
@@ -169,14 +169,14 @@ public class ImagePixelPrint
 
         Debug.WriteLine("====== 完成 ======");
 
-        // 释放资源
+        // Release resources
         grayImage?.Dispose();
     }
 
     /// <summary>
-    /// 打印图片的所有颜色值，然后灰度化后输出所有灰度值（从文件路径加载）
+    /// Print all color values ​​of the image, then output all grayscale values ​​after grayscale (loaded from file path)
     /// </summary>
-    /// <param name="imagePath">图片文件路径</param>
+    /// <param name="imagePath">Picture file path</param>
     public static void PrintColorAndGrayValues(string imagePath)
     {
         if (string.IsNullOrEmpty(imagePath))

@@ -5,25 +5,25 @@ using Microsoft.Xaml.Behaviors;
 
 namespace BetterGenshinImpact.View.Behavior;
 
-/// <summary>保存表格初始列宽，并响应所有账号记录分页共享的恢复信号。</summary>
+/// <summary>Save the initial column width of the table and respond to the recovery signal of paging sharing for all account records. </summary>
 public sealed class AccountRecordsColumnWidthsBehavior : Behavior<DataGrid>
 {
-    /// <summary>初次显示时的声明列宽，避免重复维护宽度常量。</summary>
+    /// <summary>The declared column width when displayed for the first time to avoid repeated maintenance of width constants. </summary>
     private readonly Dictionary<DataGridColumn, DataGridLength> _defaults = [];
-    /// <summary>最后处理的恢复信号，隐藏分页在重新加载时补做恢复。</summary>
+    /// <summary>The last recovery signal processed, hidden paging will be restored when reloading. </summary>
     private int _appliedVersion;
-    /// <summary>由页面统一递增的恢复信号。</summary>
+    /// <summary>Restore signal that is uniformly incremented by the page. </summary>
     public static readonly DependencyProperty ResetVersionProperty = DependencyProperty.Register(
         nameof(ResetVersion), typeof(int), typeof(AccountRecordsColumnWidthsBehavior),
         new PropertyMetadata(0, (sender, _) => ((AccountRecordsColumnWidthsBehavior)sender).Restore()));
-    /// <summary>绑定页面的恢复信号。</summary>
+    /// <summary>Bind the recovery signal of the page. </summary>
     public int ResetVersion
     {
         get => (int)GetValue(ResetVersionProperty);
         set => SetValue(ResetVersionProperty, value);
     }
 
-    /// <summary>列声明完成后记录默认宽度。</summary>
+    /// <summary>The default width is recorded after the column declaration is completed. </summary>
     protected override void OnAttached()
     {
         base.OnAttached();
@@ -31,7 +31,7 @@ public sealed class AccountRecordsColumnWidthsBehavior : Behavior<DataGrid>
         if (AssociatedObject.IsLoaded) OnLoaded(AssociatedObject, new RoutedEventArgs());
     }
 
-    /// <summary>首次记录，后续加载只处理尚未应用的恢复信号。</summary>
+    /// <summary>Recorded for the first time, subsequent loads only process recovery signals that have not yet been applied. </summary>
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         foreach (var column in AssociatedObject.Columns)
@@ -39,7 +39,7 @@ public sealed class AccountRecordsColumnWidthsBehavior : Behavior<DataGrid>
         Restore();
     }
 
-    /// <summary>恢复列宽，不修改显示顺序、排序或选中行。</summary>
+    /// <summary>Restore column widths without modifying display order, sorting, or selected rows. </summary>
     private void Restore()
     {
         if (_defaults.Count == 0 || _appliedVersion == ResetVersion) return;
@@ -47,7 +47,7 @@ public sealed class AccountRecordsColumnWidthsBehavior : Behavior<DataGrid>
         _appliedVersion = ResetVersion;
     }
 
-    /// <summary>解除视图事件引用。</summary>
+    /// <summary>Release view event reference. </summary>
     protected override void OnDetaching()
     {
         AssociatedObject.Loaded -= OnLoaded;

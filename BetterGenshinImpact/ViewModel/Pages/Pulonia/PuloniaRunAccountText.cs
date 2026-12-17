@@ -5,72 +5,72 @@ using BetterGenshinImpact.Pulonia.Models;
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
 /// <summary>
-/// 计划“运行账户”入口的规则与文案，任务计划页与新一条龙页共用，保证两处一致：
-/// 选项为“跟随当前账户”加填写了 UID 的账户；账户目录只有一个账户、且计划跟随当前账户时不显示入口。
+/// The rules and copywriting of the planned "Run Account" entrance, the task planning page and the new one-stop page are shared to ensure that the two places are consistent:
+/// The option is "Follow the current account" plus the account with the UID filled in; the account directory has only one account, and no entry is displayed when you plan to follow the current account.
 /// </summary>
 public static class PuloniaRunAccountText
 {
-    /// <summary>运行账户选项中“跟随当前账户”的键；下拉框的选中值不能区分 null，因此用空字符串表示。</summary>
+    /// <summary>The key of "Follow current account" in the running account options; the selected value of the drop-down box cannot distinguish null, so it is represented by an empty string. </summary>
     public const string FollowCurrentKey = "";
 
     /// <summary>
-    /// 建立运行账户下拉框的选项：“跟随当前账户（不切换）”加填写了 UID 的账户，顺序与账户列表一致。
+    /// Create an option for the running account drop-down box: "Follow the current account (do not switch)" plus the account with the UID filled in, in the same order as the account list.
     /// </summary>
-    /// <param name="accounts">已保存的账户目录</param>
-    /// <returns>键为账户 ID（跟随当前账户为空字符串）、值为显示文字的选项</returns>
+    /// <param name="accounts">Saved Account Directory</param>
+    /// The <returns> key is the account ID (following the current account is an empty string), and the value is the option to display text </returns>
     public static IReadOnlyList<KeyValuePair<string, string>> BuildOptions(IEnumerable<PuloniaGenshinAccountProfile> accounts)
     {
-        var options = new List<KeyValuePair<string, string>> { new(FollowCurrentKey, "跟随当前账户（不切换）") };
-        // 只能指定填写了 UID 的账户，因为切换和核验都要按 UID 找到目标。
+        var options = new List<KeyValuePair<string, string>> { new(FollowCurrentKey, "Follow current account (without switching)") };
+        // Only accounts with UIDs filled in can be specified, because switching and verification must find the target by UID.
         options.AddRange(accounts.Where(account => !string.IsNullOrEmpty(account.Uid))
             .Select(account => new KeyValuePair<string, string>(account.Id, $"{account.Name}（UID {account.Uid}）")));
         return options;
     }
 
     /// <summary>
-    /// 计划标题旁是否显示“运行账户”：计划指定了账户，或账户目录有多个账户。
+    /// Whether "Running Account" is displayed next to the plan title: The plan specifies an account, or the account directory has multiple accounts.
     /// </summary>
-    /// <param name="accountId">计划的运行账户设置；为空表示跟随当前账户</param>
-    /// <param name="accountCount">账户目录中的账户数</param>
+    /// <param name="accountId">Planned running account settings; empty means following the current account </param>
+    /// <param name="accountCount">The number of accounts in the account directory</param>
     public static bool ShouldShow(string? accountId, int accountCount) => accountId is not null || accountCount > 1;
 
     /// <summary>
-    /// 能否把这个账户设为计划的运行账户：账户在目录中且填写了 UID。
+    /// Can this account be set as the running account of the plan: The account is in the directory and the UID is filled in.
     /// </summary>
-    /// <param name="accountId">要指定的账户 ID</param>
-    /// <param name="accounts">已保存的账户目录</param>
+    /// <param name="accountId">Account ID to be specified</param>
+    /// <param name="accounts">Saved Account Directory</param>
     public static bool CanSpecify(string accountId, IEnumerable<PuloniaGenshinAccountProfile> accounts)
         => accounts.Any(account => account.Id == accountId && !string.IsNullOrEmpty(account.Uid));
 
     /// <summary>
-    /// 计划标题旁显示的运行账户文字；指定的账户已删除或没有 UID 时明确说明。
+    /// The running account text shown next to the plan title; clear when the specified account has been deleted or does not have a UID.
     /// </summary>
-    /// <param name="accountId">计划的运行账户设置；为空表示跟随当前账户</param>
-    /// <param name="accounts">已保存的账户目录</param>
+    /// <param name="accountId">Planned running account settings; empty means following the current account </param>
+    /// <param name="accounts">Saved Account Directory</param>
     public static string Describe(string? accountId, IEnumerable<PuloniaGenshinAccountProfile> accounts)
     {
         if (accountId is null)
-            return "运行账户：跟随当前账户";
+            return "Running Account: Follow the current account";
         if (accounts.FirstOrDefault(account => account.Id == accountId) is not { } account)
-            return "运行账户：账户已删除，请重新选择";
+            return "Running account: Account has been deleted, please select again";
         return string.IsNullOrEmpty(account.Uid)
-            ? $"运行账户：“{account.Name}”没有 UID，请重新选择"
-            : "运行账户：" + account.Name;
+            ? $"Running account: '{account.Name}' has no UID, please select again"
+            : "Running account:" + account.Name;
     }
 
     /// <summary>
-    /// 指定的运行账户不可用时的提示；跟随当前账户或指定的账户可用时为 null。
+    /// Prompt when the specified running account is unavailable; null when following the current account or the specified account is available.
     /// </summary>
-    /// <param name="accountId">计划的运行账户设置；为空表示跟随当前账户</param>
-    /// <param name="accounts">已保存的账户目录</param>
+    /// <param name="accountId">Planned running account settings; empty means following the current account </param>
+    /// <param name="accounts">Saved Account Directory</param>
     public static string? GetProblem(string? accountId, IEnumerable<PuloniaGenshinAccountProfile> accounts)
     {
         if (accountId is null)
             return null;
         if (accounts.FirstOrDefault(account => account.Id == accountId) is not { } account)
-            return "指定的账户已删除，请重新选择运行账户。";
+            return "The specified account has been deleted, please select a new running account.";
         return string.IsNullOrEmpty(account.Uid)
-            ? $"“{account.Name}”没有 UID，不能切换和核验，请重新选择运行账户。"
+            ? $"'{account.Name}' has no UID and cannot be switched and verified. Please re-select the running account."
             : null;
     }
 }

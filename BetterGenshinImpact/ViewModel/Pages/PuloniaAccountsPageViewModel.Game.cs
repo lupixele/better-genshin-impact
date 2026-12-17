@@ -16,75 +16,75 @@ using OpenCvSharp;
 namespace BetterGenshinImpact.ViewModel.Pages;
 
 /// <summary>
-/// 账户页中需要本实例游戏的操作：从当前游戏读取 UID、导入或采集账户图片、测试切换。
-/// 每个操作都先取得本实例的游戏任务租约，期间禁止其他编辑，可以取消。
+/// The operations on the account page that require this example game are: reading UID from the current game, importing or collecting account pictures, and testing switching.
+/// Each operation first obtains the game task lease of this instance. During this period, other edits are prohibited and can be canceled.
 /// </summary>
 public partial class PuloniaAccountsPageViewModel
 {
-    /// <summary>持有游戏操作期间的输入所有权。</summary>
+    /// <summary>holds ownership of inputs during game operation. </summary>
     private readonly PuloniaGameTaskCoordinator _coordinator;
 
-    /// <summary>账户切换、UID 读取与图片采集。</summary>
+    /// <summary>Account switching, UID reading and image collection. </summary>
     private readonly IPuloniaGenshinAccountSwitcher _switcher;
 
-    /// <summary>进行中的游戏操作的取消源；没有操作时为 null。</summary>
+    /// <summary>The cancellation source for ongoing game operations; null if there are no operations. </summary>
     private CancellationTokenSource? _operation;
 
-    /// <summary>是否有进行中的游戏操作，界面据此显示“取消”。</summary>
+    /// <summary> Whether there is any game operation in progress, the interface will display "Cancel" accordingly. </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CancelOperationCommand))]
     private bool _isGameOperationRunning;
 
     /// <summary>
-    /// “测试切换”的说明：云原神实例不能切换；账户没有 UID 时不能切换；否则说明会做什么。
+    /// Instructions for "Test Switching": Yuanyuanshen instances cannot be switched; accounts cannot be switched when there is no UID; otherwise, the instructions will explain what will be done.
     /// </summary>
     public string TestSwitchHint
     {
         get
         {
             if (IsCloudInstance)
-                return "云原神实例不能切换账户。";
+                return "Yunshen instances cannot switch accounts.";
             if (SelectedAccount is not { } account)
                 return "";
             if (string.IsNullOrEmpty(account.Saved?.Uid))
-                return "账户没有 UID，不能测试切换。请先填写 UID 并保存。";
-            return "在本实例的游戏中切换到这个账户并核验 UID，成功后本实例当前账户改为这个账户。使用已保存的登录资料，修改后请先保存。";
+                return "The account does not have a UID and cannot test switching. Please fill in the UID first and save it.";
+            return "Switch to this account in the game of this instance and verify the UID. After success, the current account of this instance will be changed to this account. Use the saved login information, please save it first after modifying it.";
         }
     }
 
-    /// <summary>是否可以对所选账户执行游戏操作。</summary>
+    /// <summary>Whether it is possible to perform game operations on the selected account. </summary>
     private bool CanRunGameOperation() => CanEdit && SelectedAccount is not null;
 
-    /// <summary>能否测试切换：不是云原神实例，且所选账户已保存并填写了 UID。</summary>
+    /// <summary>Can you test the switch: It is not a Yuanshen instance, and the selected account has been saved and the UID has been filled in. </summary>
     private bool CanTestSwitch() => CanRunGameOperation() && !IsCloudInstance && !string.IsNullOrEmpty(SelectedAccount?.Saved?.Uid);
 
     /// <summary>
-    /// 从当前游戏读取 UID 填入草稿：只在主界面截图识别，不按键；读不到时提示让游戏停在主界面。
+    /// Read the UID from the current game and fill in the draft: only take a screenshot of the main interface to identify it, no keys are pressed; if it cannot be read, it will prompt the game to stop on the main interface.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanRunGameOperation))]
     private async Task ReadUidAsync()
     {
         if (SelectedAccount is not { } account)
             return;
-        await RunGameOperationAsync("正在读取游戏中的 UID…", "未能读取 UID：", async (lease, ct) =>
+        await RunGameOperationAsync("Reading in-game UID...", "Failed to read UID:", async (lease, ct) =>
         {
             if (await _switcher.TryReadUidAsync(lease.Runtime, ct) is not { } uid)
             {
-                Message = "没有读到 UID，请让游戏停在主界面后重试。";
+                Message = "The UID was not read, please let the game stop on the main interface and try again.";
                 return;
             }
             account.Uid = uid;
-            Message = $"已读取 UID {uid}，点“保存”后生效。";
+            Message = $"UID {uid} has been read, it will take effect after clicking 'Save'.";
         });
     }
 
-    /// <summary>导入 1080p 登录列表中的账号标识图片，验证可解码后另存为该账户的新 PNG，不覆盖已有图片。</summary>
+    /// <summary>Import the account logo image in the 1080p login list, verify that it can be decoded and save it as a new PNG for the account, without overwriting the existing image. </summary>
     [RelayCommand(CanExecute = nameof(CanRunGameOperation))]
     private async Task ImportImageAsync()
     {
         if (SelectedAccount is not { } account || IsBusy)
             return;
-        var picker = new OpenFileDialog { Filter = "账户图片|*.png;*.jpg;*.jpeg", Title = "选择 1080p 登录列表中的账户标识裁剪图" };
+        var picker = new OpenFileDialog { Filter = "Account picture|*.png;*.jpg;*.jpeg", Title = "Select account logo crop in 1080p login list" };
         if (picker.ShowDialog() != true)
             return;
         IsBusy = true;
@@ -93,79 +93,79 @@ public partial class PuloniaAccountsPageViewModel
             var bytes = await File.ReadAllBytesAsync(picker.FileName);
             using var image = Cv2.ImDecode(bytes, ImreadModes.Color);
             if (image.Empty() || image.Width > 1920 || image.Height > 1080)
-                throw new InvalidOperationException("请选择可解码的 1080p 账户标识裁剪图片，或使用“采集当前账户图片”。");
-            // 每次导入都新建 account-images\<账户ID>-<时间>.png，已有运行快照引用的旧图片保持不变。
+                throw new InvalidOperationException("Please select a decodable 1080p account logo crop, or use Capture Current Account Image.");
+            // Account-images\<账户ID>-<时间>.png is created every time it is imported, and the old images referenced by the existing running snapshot remain unchanged.
             account.ImagePath = await _store.CreateAccountImageAsync(account.Id, image.ImEncode(".png"));
-            Message = "图片已导入，点“保存”后生效。";
+            Message = "The image has been imported and will take effect after clicking 'Save'.";
         }
-        catch (Exception ex) { Message = "图片未导入：" + ex.Message; }
+        catch (Exception ex) { Message = "Picture not imported:" + ex.Message; }
         finally { IsBusy = false; }
     }
 
-    /// <summary>采集前确认会进入登录界面；识别当前 UID 并为所选账户新建账户图片，过程共用游戏任务输入租约。</summary>
+    /// <summary>Confirm before collecting and you will enter the login interface; identify the current UID and create a new account picture for the selected account, and enter the lease during the shared game task. </summary>
     [RelayCommand(CanExecute = nameof(CanRunGameOperation))]
     private async Task CaptureImageAsync()
     {
         if (SelectedAccount is not { } account)
             return;
-        if (await ThemedMessageBox.ShowAsync("将从当前已登录的账户识别 UID，退出到登录界面采集账户标识，再返回游戏。请确认当前登录的是要保存的账户。",
-                "采集账户图片", MessageBoxButton.YesNo, ThemedMessageBox.MessageBoxIcon.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+        if (await ThemedMessageBox.ShowAsync("The UID will be identified from the currently logged-in account, exit to the login interface to collect the account ID, and then return to the game. Please confirm that you are currently logged in with the account you want to save.",
+                "Collect account pictures", MessageBoxButton.YesNo, ThemedMessageBox.MessageBoxIcon.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
             return;
-        await RunGameOperationAsync("正在采集账户图片…", "采集未完成：", async (lease, ct) =>
+        await RunGameOperationAsync("Collecting account pictures...", "Collection is not completed:", async (lease, ct) =>
         {
             var result = await _switcher.CaptureCurrentAccountAsync(lease.Runtime, account.Id, ct);
             account.Uid = result.Uid;
             account.ImagePath = result.ImagePath;
-            Message = "采集完成，已返回游戏。点“保存”后生效。";
+            Message = "The collection is completed and you have returned to the game. It will take effect after clicking 'Save'.";
         });
     }
 
     /// <summary>
-    /// 测试切换：在本实例取得游戏租约，按已保存的登录资料切换到所选账户并核验 UID；成功后把本实例当前账户改为该账户，
-    /// 切换开始后失败（含取消）把本实例当前账户改为“未确定”。云原神实例与没有 UID 的账户不可用。
+    /// Test switching: Obtain the game lease in this instance, switch to the selected account according to the saved login information and verify the UID; after success, change the current account of this instance to this account.
+    /// If the switch fails after the start (including cancellation), the current account of this instance will be changed to "Undetermined". Cloud Genshin Impact instances and accounts without UID are not available.
     /// </summary>
     /// <remarks>
-    /// 切换期间同样取得目标账户的占用（统筹设计 4.5），账户正在任一实例运行时不切换；
-    /// 另一个在线实例的当前账户就是目标账户时（4.6），确认框中说明切换会把它挤下线。
+    /// During the switch, the target account's occupation is also obtained (overall design 4.5), and the account will not be switched while any instance is running;
+    /// When the current account of another online instance is the target account (4.6), the confirmation box indicates that switching will push it offline.
     /// </remarks>
     [RelayCommand(CanExecute = nameof(CanTestSwitch))]
     private async Task TestSwitchAsync()
     {
         if (SelectedAccount is not { Saved: { Uid: { Length: > 0 } } saved } account || IsCloudInstance)
             return;
-        // 1. 切换按已保存的资料进行，草稿有修改时先保存，避免测试的不是界面上看到的资料
+        // 1. Switch according to the saved data. If the draft is modified, save it first to avoid testing data other than what is seen on the interface.
         if (account.IsDirty)
         {
-            Message = "这个账户有未保存的修改，请先保存，再测试切换。";
+            Message = "This account has unsaved modifications, please save them first and then test the switch.";
             return;
         }
-        // 2. 切换前检查：其他在线实例正在使用这个账户时，切换会把它挤下线，在确认框中一并说明
+        // 2. Check before switching: When other online instances are using this account, switching will push it offline. Please explain this in the confirmation box.
         IReadOnlyList<string> displaced;
         try { displaced = await _accounts.ListOtherOnlineInstancesUsingAccountAsync(saved.Id); }
         catch (Exception ex) when (ex is not OutOfMemoryException) { displaced = []; System.Diagnostics.Debug.WriteLine(ex); }
         var displacedText = displaced.Count == 0
             ? ""
-            : $"\n\n{string.Join("、", displaced.Select(PuloniaInstanceKey.Describe))}的当前账户是“{saved.Name}”且正在线，切换会把它挤下线。";
-        if (await ThemedMessageBox.ShowAsync($"将在本实例的游戏中切换到账户“{saved.Name}”（UID {saved.Uid}）并核验 UID，当前登录的账户会被登出。{displacedText}\n\n确定继续吗？",
-                "测试切换", MessageBoxButton.YesNo, ThemedMessageBox.MessageBoxIcon.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+            : $"The current account of \n\n{string.Join('、', displaced.Select(PuloniaInstanceKey.Describe))} is “{saved.Name}” and is online. Switching will push it offline.";
+        if (await ThemedMessageBox.ShowAsync($"In this instance of the game, you will switch to the account '{saved.Name}' (UID {saved.Uid}) and verify the UID. The currently logged in account will be logged out. {displacedText}\n\nAre you sure to continue?",
+                "Test switching", MessageBoxButton.YesNo, ThemedMessageBox.MessageBoxIcon.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
             return;
-        // 3. 取得目标账户的占用：账户正在任一实例运行时不切换，避免两处同时使用同一账户
+        // 3. Obtain the occupancy of the target account: Do not switch when the account is running on any instance to avoid using the same account in two places at the same time.
         IDisposable? occupancy;
         PuloniaLockOwner? occupant;
         try { occupancy = _accounts.TryAcquireAccountOccupancy(saved.Id, null, out occupant); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PuloniaTaskValidationException)
         {
-            Message = $"无法取得账户“{saved.Name}”的占用，未切换：{ex.Message}";
+            Message = $"Unable to obtain the occupation of account '{saved.Name}', not switched: {ex.Message}";
             return;
         }
         if (occupancy is null)
         {
-            Message = $"账户“{saved.Name}”正在{(occupant is null ? "另一个实例" : PuloniaAccountService.DescribeOccupant(occupant))}运行，未切换。";
+                Message = $"Account '{saved.Name}' is running in {(occupant is null ? "another instance" : PuloniaAccountService.DescribeOccupant(occupant))}, not switched.";
             return;
         }
         using var heldOccupancy = occupancy;
-        // 4. 切换并核验；已离开主界面去登出或登录后失败时，游戏中登录的账户不再确定
-        await RunGameOperationAsync($"正在切换到“{saved.Name}”…", "测试切换失败：", async (lease, ct) =>
+        // 4. Switch and verify; when you have left the main interface to log out or failed to log in, the account logged in in the game is no longer determined.
+        await RunGameOperationAsync($"Switching to '{saved.Name}'…", "Test switch failed:", async (lease, ct) =>
         {
             var switchStarted = false;
             string uid;
@@ -176,24 +176,24 @@ public partial class PuloniaAccountsPageViewModel
             catch (Exception ex) when (switchStarted)
             {
                 var undetermined = await TrySetCurrentAccountAsync(null);
-                Message = (ex is OperationCanceledException ? "测试切换已取消。" : "测试切换失败：" + ex.Message)
+                Message = (ex is OperationCanceledException ? "Test switch canceled." : "Test switch failed:" + ex.Message)
                           + (undetermined
-                              ? "切换已经开始，本实例当前账户已改为“未确定”，请确认游戏中登录的账户后在顶部重新选择。"
-                              : "切换已经开始，但未能把本实例当前账户改为“未确定”，请确认游戏中登录的账户后在顶部重新选择。");
+                              ? "The switch has started. The current account in this instance has been changed to 'Undetermined'. Please confirm the account logged in in the game and select again at the top."
+                              : "The switch has started, but the current account of this instance cannot be changed to 'Undetermined'. Please confirm the account logged in in the game and select again at the top.");
                 return;
             }
-            // 5. 核验成功后本实例当前账户就是该账户
+            // 5. After the verification is successful, the current account of this instance will be this account.
             Message = await TrySetCurrentAccountAsync(saved.Id)
-                ? $"已切换到“{saved.Name}”，UID {uid} 核验通过；本实例当前账户已改为“{saved.Name}”。"
-                : $"已切换到“{saved.Name}”，UID {uid} 核验通过，但未能修改本实例当前账户，请在顶部手动选择。";
+                ? $"It has been switched to '{saved.Name}' and UID {uid} passed the verification; the current account of this instance has been changed to '{saved.Name}'."
+                : $"It has been switched to '{saved.Name}', UID {uid} passed the verification, but the current account of this instance cannot be modified. Please select it manually at the top.";
         });
     }
 
     /// <summary>
-    /// 尽力修改本实例当前账户；使用独立时限，切换被取消时仍要写下“未确定”。
+    /// Try your best to modify the current account of this instance; use an independent time limit, and still write "Undetermined" when the switch is cancelled.
     /// </summary>
-    /// <param name="accountId">新的当前账户；为空表示“未确定”</param>
-    /// <returns>是否修改成功</returns>
+    /// <param name="accountId">New current account; empty means "undetermined" </param>
+    /// <returns>Whether the modification is successful</returns>
     private async Task<bool> TrySetCurrentAccountAsync(string? accountId)
     {
         using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(15));
@@ -209,16 +209,16 @@ public partial class PuloniaAccountsPageViewModel
         }
     }
 
-    /// <summary>取消进行中的游戏操作。</summary>
+    /// <summary>Cancel the game operation in progress. </summary>
     [RelayCommand(CanExecute = nameof(IsGameOperationRunning))]
     private void CancelOperation() => _operation?.Cancel();
 
     /// <summary>
-    /// 取得本实例的游戏任务租约后执行操作；期间页面忙碌、可以取消，失败时把原因写入状态栏。
+    /// Execute the operation after obtaining the game task lease of this instance; during the period, the page is busy and can be canceled. If it fails, the reason will be written in the status bar.
     /// </summary>
-    /// <param name="progress">进行中的说明</param>
-    /// <param name="failurePrefix">失败说明的前缀</param>
-    /// <param name="operation">持有租约时执行的操作</param>
+    /// <param name="progress">Instructions in Progress</param>
+    /// <param name="failurePrefix">Failure description prefix </param>
+    /// <param name="operation">Operations performed when holding a lease</param>
     private async Task RunGameOperationAsync(string progress, string failurePrefix,
         Func<PuloniaGameTaskLease, CancellationToken, Task> operation)
     {
@@ -236,7 +236,7 @@ public partial class PuloniaAccountsPageViewModel
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
-            Message = "操作已取消。";
+            Message = "The operation has been cancelled.";
         }
         catch (Exception ex)
         {
@@ -250,7 +250,7 @@ public partial class PuloniaAccountsPageViewModel
         }
     }
 
-    /// <summary>通知游戏操作命令重新计算可执行状态。</summary>
+    /// <summary>Notifies the game operation command to recalculate the executable status. </summary>
     private void NotifyGameCommands()
     {
         ReadUidCommand.NotifyCanExecuteChanged();

@@ -3,10 +3,10 @@ using Xunit;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>验证 OCR 比较保留语义差异，仅对明确格式波动直接去重。</summary>
+/// <summary>Verification OCR comparison preserves semantic differences and only directly removes duplicates for clear format fluctuations. </summary>
 public sealed class DialogueTextComparisonTests
 {
-    /// <summary>格式、逗号、短句和轻微长句误识分别进入明确的比较分类。</summary>
+    /// <summary>Format, comma, short sentence and slightly long sentence misrecognition are entered into clear comparative categories. </summary>
     [Theory]
     [InlineData("晚安啦，小可爱", "晚安啦小可爱", DialogueTextRelation.Equivalent)]
     [InlineData("晚安啦小可爱", "晚安啦，小可爱", DialogueTextRelation.Equivalent)]
@@ -57,7 +57,7 @@ public sealed class DialogueTextComparisonTests
         Assert.Equal(expected, DialogueTextComparison.Compare(incoming, accepted));
     }
 
-    /// <summary>初次中文正文边缘的单个 KMH 请求确认，但不删除真实正文。</summary>
+    /// <summary>A single KMH at the edge of the initial Chinese text requests confirmation, but does not delete the actual text. </summary>
     [Theory]
     [InlineData("K晚安啦小可爱", true)]
     [InlineData("晚安啦小可爱M！", true)]
@@ -69,7 +69,7 @@ public sealed class DialogueTextComparisonTests
     public void Initial_noise_requires_evidence(string raw, bool expected)
         => Assert.Equal(expected, DialogueTextComparison.RequiresInitialConfirmation(raw));
 
-    /// <summary>比较键规范化独立于 raw，内部标点与疑似噪声均保留。</summary>
+    /// <summary>Comparison key normalization is independent of raw, and internal punctuation and suspected noise are preserved. </summary>
     [Fact]
     public void Key_is_separate_from_raw_and_preserves_meaningful_characters()
     {

@@ -2,7 +2,7 @@
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-                 Title="新建任务计划"
+                 Title="Create a new task plan"
                  Width="480"
                  MinWidth="400"
                  SizeToContent="Height"
@@ -23,22 +23,22 @@
         </Grid.RowDefinitions>
 
         <ui:TitleBar Grid.Row="0"
-                     Title="新建任务计划"
+                     Title="Create a new task plan"
                      Icon="{ui:SymbolIcon Add24}"
                      ShowMaximize="False"
                      ShowMinimize="False" />
 
-        <!--  计划名称与计划级设置方案  -->
+        <!--  Plan name and plan-level settings  -->
         <StackPanel Grid.Row="1" Margin="24,8,24,20">
             <ui:TextBlock Margin="0,0,0,6"
                           FontTypography="BodyStrong"
-                          Text="计划名称" />
+                          Text="Plan name" />
             <ui:TextBox x:Name="PlanNameTextBox"
                         Text="{Binding PlanName, UpdateSourceTrigger=PropertyChanged}" />
 
             <ui:TextBlock Margin="0,16,0,6"
                           FontTypography="BodyStrong"
-                          Text="设置方案" />
+                          Text="Setup plan" />
             <ComboBox HorizontalAlignment="Stretch"
                       DisplayMemberPath="DisplayName"
                       ItemsSource="{Binding ProfileOptions, Mode=OneWay}"
@@ -49,7 +49,7 @@
                           TextWrapping="Wrap" />
         </StackPanel>
 
-        <!--  底部操作栏  -->
+        <!--  Bottom action bar  -->
         <Border Grid.Row="2"
                 Padding="24,12"
                 Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
@@ -70,11 +70,11 @@
                                Margin="0,0,8,0"
                                Appearance="Primary"
                                Command="{Binding ConfirmCommand}"
-                               Content="新建"
+                               Content="New"
                                IsDefault="True" />
                     <ui:Button MinWidth="96"
                                Command="{Binding CancelCommand}"
-                               Content="取消"
+                               Content="Cancel"
                                IsCancel="True" />
                 </StackPanel>
             </Grid>

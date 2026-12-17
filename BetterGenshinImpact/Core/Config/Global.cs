@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Reflection;
 using System.Text.Json;
@@ -43,9 +43,9 @@ public class Global
     }
 
     /// <summary>
-    ///     新获取到的版本号与当前版本号比较，判断是否为新版本
+    ///     Compare the newly obtained version number with the current version number to determine whether it is a new version
     /// </summary>
-    /// <param name="currentVersion">新获取到的版本</param>
+    /// <param name="currentVersion">Newly acquired version</param>
     /// <returns></returns>
     public static bool IsNewVersion(string currentVersion)
     {
@@ -53,11 +53,11 @@ public class Global
     }
 
     /// <summary>
-    ///     新获取到的版本号与当前版本号比较，判断是否为新版本
+    ///     Compare the newly obtained version number with the current version number to determine whether it is a new version
     /// </summary>
-    /// <param name="oldVersion">老版本</param>
-    /// <param name="currentVersion">新获取到的版本</param>
-    /// <returns>是否需要更新</returns>
+    /// <param name="oldVersion">Old version</param>
+    /// <param name="currentVersion">Newly acquired version</param>
+    /// <returns>Does it need to be updated</returns>
     public static bool IsNewVersion(string oldVersion, string currentVersion)
     {
         try
@@ -66,7 +66,7 @@ public class Global
             var currentVersionX = SemVersion.Parse(currentVersion);
 
             if (currentVersionX.CompareSortOrderTo(oldVersionX) > 0)
-                // 需要更新
+                // Need to update
                 return true;
         }
         catch
@@ -74,7 +74,7 @@ public class Global
             ///
         }
 
-        // 不需要更新
+        // No update required
         return false;
     }
 

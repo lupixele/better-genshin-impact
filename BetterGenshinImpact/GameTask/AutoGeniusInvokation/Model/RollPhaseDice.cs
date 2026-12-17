@@ -1,21 +1,21 @@
-﻿using System;
+using System;
 using System.Drawing;
 
 namespace BetterGenshinImpact.GameTask.AutoGeniusInvokation.Model
 {
     /// <summary>
-    /// 投掷期间骰子
+    /// throwing dice during
     /// </summary>
     [Obsolete]
     public class RollPhaseDice
     {
         /// <summary>
-        /// 元素类型
+        /// element type
         /// </summary>
         public ElementalType Type { get; set; }
 
         /// <summary>
-        /// 中心点位置
+        /// center point position
         /// </summary>
         public Point CenterPosition { get; set; }
 

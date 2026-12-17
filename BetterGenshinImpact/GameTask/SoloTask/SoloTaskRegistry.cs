@@ -8,31 +8,31 @@ using BetterGenshinImpact.GameTask.Runtime;
 namespace BetterGenshinImpact.GameTask.SoloTask;
 
 /// <summary>
-/// 独立任务注册表。启动时扫描程序集中带 <see cref="SoloTaskInfoAttribute"/> 的类，校验后生成描述符。
-/// 独立任务页、多实例、任务计划和一条龙都从这里获得任务清单。
+/// Independent task registry. At startup, the program set is scanned for classes with <see cref="SoloTaskInfoAttribute"/>, and descriptors are generated after verification.
+/// Independent task pages, multiple instances, task plans and one-stop tasks are all obtained from here.
 /// </summary>
 public sealed partial class SoloTaskRegistry
 {
     /// <summary>
-    /// 按任务标识索引的描述符。
+    /// Descriptor indexed by task ID.
     /// </summary>
     private readonly Dictionary<string, SoloTaskDescriptor> _byId = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// 按任务实现类型索引的描述符。
+    /// Descriptor indexed by task implementation type.
     /// </summary>
     private readonly Dictionary<Type, SoloTaskDescriptor> _byType = [];
 
     /// <summary>
-    /// 全部已注册任务，按 Order 排列。
+    /// All registered tasks, arranged by Order.
     /// </summary>
     public IReadOnlyList<SoloTaskDescriptor> All { get; }
 
     /// <summary>
-    /// 扫描指定程序集并建立注册表。将来加载插件时，把插件程序集追加到列表即可。
+    /// Scan the specified assembly and create a registry. When loading plug-ins in the future, just append the plug-in assembly to the list.
     /// </summary>
-    /// <param name="assemblies">要扫描的程序集。</param>
-    /// <exception cref="InvalidOperationException">任务声明不符合合同。</exception>
+    /// <param name="assemblies">The assembly to be scanned. </param>
+    /// <exception cref="InvalidOperationException">The mission statement does not comply with the contract. </exception>
     public SoloTaskRegistry(IEnumerable<Assembly> assemblies)
     {
         var settingsViewModels = new HashSet<Type>();
@@ -47,18 +47,18 @@ public sealed partial class SoloTaskRegistry
             var descriptor = CreateDescriptor(type, info);
             if (!_byId.TryAdd(descriptor.TaskId, descriptor))
             {
-                throw new InvalidOperationException($"独立任务标识 {descriptor.TaskId} 重复注册：{type.FullName}。");
+                throw new InvalidOperationException($"Independent task ID {descriptor.TaskId} Duplicate registration: {type.FullName}.");
             }
 
             if (descriptor.SettingsViewModelType is { } vmType && !settingsViewModels.Add(vmType))
             {
-                throw new InvalidOperationException($"设置 VM {vmType.Name} 被多个独立任务绑定。");
+                throw new InvalidOperationException($"Set up VM {vmType.Name} to be bound by multiple independent tasks.");
             }
 
             _byType[type] = descriptor;
         }
 
-        // Order 同时决定分组先后（约定按百位分组），菜单按此顺序分段
+        // Order also determines the order of grouping (agreed to group by hundreds), and the menu is segmented in this order.
         All = _byId.Values
             .OrderBy(d => d.Order)
             .ThenBy(d => d.TaskId, StringComparer.Ordinal)
@@ -67,22 +67,22 @@ public sealed partial class SoloTaskRegistry
     }
 
     /// <summary>
-    /// 按任务标识获取描述符。
+    /// Get descriptors by task ID.
     /// </summary>
-    /// <param name="taskId">任务标识。</param>
-    /// <returns>描述符。</returns>
-    /// <exception cref="KeyNotFoundException">任务未注册。</exception>
+    /// <param name="taskId">Task ID. </param>
+    /// <returns>Descriptor. </returns>
+    /// <exception cref="KeyNotFoundException">The task is not registered. </exception>
     public SoloTaskDescriptor Get(string taskId)
         => _byId.TryGetValue(taskId, out var descriptor)
             ? descriptor
-            : throw new KeyNotFoundException($"未注册独立任务 {taskId}。");
+            : throw new KeyNotFoundException($"Unregistered independent tasks {taskId}.");
 
     /// <summary>
-    /// 尝试按任务标识获取描述符。
+    /// Try to get the descriptor by task ID.
     /// </summary>
-    /// <param name="taskId">任务标识。</param>
-    /// <param name="descriptor">找到的描述符。</param>
-    /// <returns>是否找到。</returns>
+    /// <param name="taskId">Task ID. </param>
+    /// <param name="descriptor">The descriptor found. </param>
+    /// <returns> Found or not. </returns>
     public bool TryGet(string? taskId, out SoloTaskDescriptor descriptor)
     {
         if (taskId is not null && _byId.TryGetValue(taskId, out var found))
@@ -96,40 +96,40 @@ public sealed partial class SoloTaskRegistry
     }
 
     /// <summary>
-    /// 按任务实现类型查找描述符；未加特性的类返回 null。
+    /// Find descriptors by task implementation type; returns null for unattributed classes.
     /// </summary>
-    /// <param name="taskType">任务实现类型。</param>
-    /// <returns>描述符或 null。</returns>
+    /// <param name="taskType">Task implementation type. </param>
+    /// <returns> descriptor or null. </returns>
     public SoloTaskDescriptor? FindByType(Type taskType) => _byType.GetValueOrDefault(taskType);
 
     /// <summary>
-    /// 返回任务显示名；未注册时返回标识本身。
+    /// Returns the task display name; returns the identity itself if not registered.
     /// </summary>
-    /// <param name="taskId">任务标识。</param>
-    /// <returns>显示名。</returns>
+    /// <param name="taskId">Task ID. </param>
+    /// <returns>Display name. </returns>
     public string GetDisplayName(string? taskId)
         => TryGet(taskId, out var descriptor) ? descriptor.DisplayName : taskId ?? string.Empty;
 
     /// <summary>
-    /// 返回指定入口可用的任务。
+    /// Returns the tasks available for the specified entry.
     /// </summary>
-    /// <param name="scope">运行入口。</param>
-    /// <returns>按分组和顺序排列的描述符。</returns>
+    /// <param name="scope">Run the portal. </param>
+    /// <returns>Descriptors arranged in groups and order. </returns>
     public IEnumerable<SoloTaskDescriptor> GetByScope(SoloTaskScopes scope) => All.Where(d => d.Scopes.HasFlag(scope));
 
     /// <summary>
-    /// 校验任务类型并建立描述符。
+    /// Verify task type and create descriptor.
     /// </summary>
     private static SoloTaskDescriptor CreateDescriptor(Type type, SoloTaskInfoAttribute info)
     {
         if (!TaskIdRegex().IsMatch(info.Id))
         {
-            throw new InvalidOperationException($"独立任务标识 {info.Id} 不符合 snake_case 规则：{type.FullName}。");
+            throw new InvalidOperationException($"Standalone task ID {info.Id} does not comply with snake_case rule: {type.FullName}.");
         }
 
         if (type.IsAbstract || type.IsGenericTypeDefinition)
         {
-            throw new InvalidOperationException($"独立任务 {info.Id} 不能是抽象类或开放泛型：{type.FullName}。");
+            throw new InvalidOperationException($"Standalone task {info.Id} cannot be an abstract class or open generic: {type.FullName}.");
         }
 
         var contracts = type.GetInterfaces()
@@ -137,13 +137,13 @@ public sealed partial class SoloTaskRegistry
             .ToArray();
         if (contracts.Length != 1)
         {
-            throw new InvalidOperationException($"独立任务 {info.Id} 必须恰好实现一个 ISoloTask<TParam, TData>：{type.FullName}。");
+            throw new InvalidOperationException($"Independent task {info.Id} must implement exactly one ISoloTask <TParam, TData>: {type.FullName}.");
         }
 
         var constructors = type.GetConstructors();
         if (constructors.Length != 1 || constructors[0].GetParameters().All(p => p.ParameterType != typeof(GameRuntime)))
         {
-            throw new InvalidOperationException($"独立任务 {info.Id} 必须只有一个接收 GameRuntime 的公共构造函数：{type.FullName}。");
+            throw new InvalidOperationException($"Standalone task {info.Id} must have only one public constructor that accepts a GameRuntime: {type.FullName}.");
         }
 
         var arguments = contracts[0].GetGenericArguments();
@@ -152,7 +152,7 @@ public sealed partial class SoloTaskRegistry
     }
 
     /// <summary>
-    /// 读取程序集中可加载的类型，部分类型加载失败时跳过它们。
+    /// Read the loadable types in the assembly and skip some types if they fail to load.
     /// </summary>
     private static IEnumerable<Type> GetLoadableTypes(Assembly assembly)
     {
@@ -167,7 +167,7 @@ public sealed partial class SoloTaskRegistry
     }
 
     /// <summary>
-    /// 任务标识规则：小写 snake_case；插件任务为 {pluginId}.{name}。
+    /// Task identification rules: lowercase snake_case; plug-in tasks are {pluginId}.{name}.
     /// </summary>
     [GeneratedRegex(@"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$")]
     private static partial Regex TaskIdRegex();

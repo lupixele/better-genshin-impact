@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:i18n="clr-namespace:BetterGenshinImpact.Service.I18n"
         mc:Ignorable="d"
-        Title="{i18n:T 原神 - 画中画}"
+        Title="{i18n:T Genshin Impact — Picture-in-Picture}"
         Width="420"
         Height="240"
         WindowStyle="None"

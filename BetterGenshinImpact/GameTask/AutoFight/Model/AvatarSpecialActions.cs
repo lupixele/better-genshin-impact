@@ -21,22 +21,22 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.AutoFight.Model;
 
 /// <summary>
-/// 角色特化动作分派（按动作名+角色名决定是否使用特化逻辑）
+/// Role specialization action dispatch (determine whether to use specialization logic based on action name + role name)
 /// </summary>
 public static class AvatarSpecialAction
 {
     /// <summary>
-    /// 木偶（桑多涅）红温状态评分阈值（固定 0.5）。
+    /// Marionette (Sandogne) red temperature status score threshold (fixed at 0.5).
     /// </summary>
     private const double OverheatThreshold = 0.5;
 
     /// <summary>
-    /// 桑多涅特化叠加层目标框共享画笔（避免每帧新建 Pen 导致 GDI+ 句柄抖动）
+    /// Sandonetized overlay target box shared brush (avoids GDI+ handle jitter caused by new Pen every frame)
     /// </summary>
     private static readonly System.Drawing.Pen _targetPen = new(System.Drawing.Color.LimeGreen, 2);
 
     /// <summary>
-    /// 木偶（桑多涅）红温状态特征模型（硬编码自训练工具导出的 JSON）。
+    /// Puppet (Sandogne) red temperature state feature model (hard-coded JSON exported from the training tool).
     /// </summary>
     private static readonly FeatureScorerExportData _overheatModel = new()
     {
@@ -104,8 +104,8 @@ public static class AvatarSpecialAction
     };
 
     /// <summary>
-    /// 判断当前木偶是否处于红温状态（特征评分 ≥ 阈值）。
-    /// 评分异常时降级返回 false，不中断战斗。
+    /// Determine whether the current puppet is in the red temperature state (feature score ≥ threshold).
+    /// If the score is abnormal, the downgrade will return false and the battle will not be interrupted.
     /// </summary>
     private static bool IsOverheated(ImageRegion capture)
     {
@@ -115,41 +115,41 @@ public static class AvatarSpecialAction
         }
         catch (Exception e)
         {
-            Logger.LogWarning("红温状态评分异常: {Message}", e.Message);
+            Logger.LogWarning("Abnormal red temperature status score: {Message}", e.Message);
             return false;
         }
     }
 
     /// <summary>
-    /// 特化规则：(动作, 角色) → 参数条件（null=无条件，仅检查动作+角色即生效）
-    /// 不在此字典中的组合直接跳过，走通用逻辑。
+    /// Specialization rule: (action, role) → parameter condition (null=unconditional, only checking action + role will take effect)
+    /// Combinations that are not in this dictionary are skipped directly and general logic is followed.
     /// </summary>
     private static readonly Dictionary<(string Action, string Character), Func<object, bool>?> SpecializedRules = new()
     {
-        [("UseSkill", "纳西妲")]   = args => args is ActionArgs { Hold: true },
-        [("UseSkill", "坎蒂丝")]   = args => args is ActionArgs { Hold: true },
-        [("Charge",   "那维莱特")] = null,
-        [("Charge",   "恰斯卡")]   = null,
-        [("Charge",   "桑多涅")]   = null,
+        [("UseSkill", "Nasida")]   = args => args is ActionArgs { Hold: true },
+        [("UseSkill", "Candice")]   = args => args is ActionArgs { Hold: true },
+        [("Charge",   "Navelle")] = null,
+        [("Charge",   "Chaska")]   = null,
+        [("Charge",   "sandonie")]   = null,
     };
 
     /// <summary>
-    /// 根据动作和角色名分派特化逻辑。
-    /// 如果当前角色有对应的特化实现，则执行该特化逻辑并返回 true（调用方应跳过通用逻辑）；
-    /// 否则返回 false，由调用方执行通用逻辑。
+    /// Assign specialized logic based on actions and character names.
+    /// If the current role has a corresponding specialized implementation, execute the specialized logic and return true (the caller should skip the general logic);
+    /// Otherwise, false is returned and the caller performs common logic.
     /// </summary>
-    /// <param name="runtime">执行特化动作所用的运行环境</param>
-    /// <param name="avatar">执行动作的角色</param>
-    /// <param name="action">动作名（如 "UseSkill"、"Charge"）</param>
-    /// <param name="character">角色名（如 "纳西妲"）</param>
-    /// <param name="args">动作参数对象（如 UseSkillArgs、ChargeArgs）</param>
-    /// <returns>true 表示已由特化逻辑处理，false 表示无特化逻辑</returns>
+    /// <param name="runtime">The running environment used to perform specialized actions</param>
+    /// <param name="avatar">The character who performed the action</param>
+    /// <param name="action">Action name (such as "UseSkill", "Charge") </param>
+    /// <param name="character">Character name (such as "Nasida")</param>
+    /// <param name="args">Action parameter objects (such as UseSkillArgs, ChargeArgs) </param>
+    /// <returns>true means it has been processed by specialization logic, false means no specialization logic </returns>
     public static bool ExecuteSpecializedAction(GameRuntime runtime, Avatar avatar, string action, string character, object args)
     {
-        // 不在特化规则中 → 提前退出
+        // Not in specialization rules → early exit
         if (!SpecializedRules.TryGetValue((action, character), out var condition)) return false;
 
-        // 参数条件存在且不满足 → 提前退出
+        // Parameter conditions exist and are not met → exit early
         if (condition != null && !condition(args)) return false;
 
         switch (action)
@@ -164,14 +164,14 @@ public static class AvatarSpecialAction
     }
 
     /// <summary>
-    /// UseSkill 特化分派
+    /// UseSkill specialization dispatch
     /// </summary>
     private static bool ExecuteUseSkillSpecialized(GameRuntime runtime, Avatar avatar, string character)
     {
         switch (character)
         {
-            // 纳西妲长按 E：按下后向右移动鼠标
-            case "纳西妲":
+            // Nacida long press E: press and move the mouse to the right
+            case "Nasida":
             {
                 using (AvatarRecognition.BeginExclusiveOperation())
                 {
@@ -188,8 +188,8 @@ public static class AvatarSpecialAction
                     return true;
                 }
             }
-            // 坎蒂丝长按 E：固定等待 3 秒
-            case "坎蒂丝":
+            // Candice long press E: Fixed wait for 3 seconds
+            case "Candice":
             {
                 InputHub.Foreground.SimulateAction(GIActions.ElementalSkill, KeyType.KeyDown);
                 Thread.Sleep(3000);
@@ -202,14 +202,14 @@ public static class AvatarSpecialAction
     }
 
     /// <summary>
-    /// Charge 重击特化分派
+    /// Charge heavy hit specialization assignment
     /// </summary>
     private static bool ExecuteChargeSpecialized(GameRuntime runtime, Avatar avatar, string character, int ms)
     {
         switch (character)
         {
-            // 那维莱特：按住普攻循环向右旋转
-            case "那维莱特":
+            // Navilet: Hold down the basic attack and rotate to the right
+            case "Navelle":
             {
                 using (AvatarRecognition.BeginExclusiveOperation())
                 {
@@ -236,8 +236,8 @@ public static class AvatarSpecialAction
                 }
                 return true;
             }
-            // 恰斯卡：按住普攻分段变速旋转
-            case "恰斯卡":
+            // Chaska: Press and hold the basic attack to rotate in stages
+            case "Chaska":
             {
                 using (AvatarRecognition.BeginExclusiveOperation())
                 {
@@ -300,13 +300,13 @@ public static class AvatarSpecialAction
                     }
                 }
             }
-            // 桑多涅：按住普攻 + 截图寻的血条/伤害数字追踪
-            case "桑多涅":
+            // Sandonne: Press and hold basic attack + health bar/damage digital tracking via screenshot
+            case "sandonie":
             {
                 using (AvatarRecognition.BeginExclusiveOperation())
                 {
                     var dpi = runtime.SystemInfo.DpiScale;
-                    // 资源缩放比例
+                    // Resource scaling
                     var assetScale = runtime.SystemInfo.AssetScale;
                     var visConfig = AvatarRecognition.GetVisualRecognitionConfig();
                     var frameIntervalMs = visConfig.TargetingDetectionInterval;
@@ -318,8 +318,8 @@ public static class AvatarSpecialAction
                     DateTime? lastSeenTargetTime = null;
                     var startTime = DateTime.UtcNow;
                     var maxDurationMs = ms;
-                    int overheatCount = 0;  // 红温连续命中计数
-                    // 取自截图区域，收尾清理时截图已释放，所以单独保存
+                    int overheatCount = 0;  // Red temperature continuous hit count
+                    // Taken from the screenshot area, the screenshot has been released during the final cleanup, so it is saved separately.
                     IMaskWindowDrawingBoard drawingBoard = NullMaskWindowDrawingBoard.Instance;
 
                     try
@@ -329,7 +329,7 @@ public static class AvatarSpecialAction
                             using (var capture = runtime.CaptureToRectArea())
                             {
                                 drawingBoard = capture.DrawingBoard;
-                                // 距重击开始超过 3 秒后开始检测红温，连续命中 3 次（1/3 → 2/3 → 3/3）才提前退出
+                                // The red temperature will be detected after more than 3 seconds from the start of the heavy hit, and it will exit early after hitting 3 times in a row (1/3 → 2/3 → 3/3).
                                 if ((DateTime.UtcNow - startTime).TotalSeconds >= 3)
                                 {
                                     if (IsOverheated(capture))
@@ -337,7 +337,7 @@ public static class AvatarSpecialAction
                                         overheatCount++;
                                         if (overheatCount >= 3)
                                         {
-                                            Logger.LogInformation("桑多涅重击特化：连续 3 次检测到红温状态，提前退出");
+                                            Logger.LogInformation("Sandonne's heavy attack specialization: detect red temperature status 3 times in a row, exit early");
                                             break;
                                         }
 
@@ -363,7 +363,7 @@ public static class AvatarSpecialAction
                                 {
                                     lastSeenTargetTime = DateTime.UtcNow;
                                     var nearest = valid.OrderBy(b => Math.Abs((b.x + b.width / 2) - preAimX) + Math.Abs((b.y + b.height / 2) - preAimY)).First();
-                                    //Logger.LogInformation("追踪血条: 裁剪坐标({X},{Y}) 大小({W}×{H})", nearest.x, nearest.y, nearest.width, nearest.height);
+                                    //Logger.LogInformation("Tracking health bar: clipping coordinates ({X},{Y}) size ({W}×{H})", nearest.x, nearest.y, nearest.width, nearest.height);
                                     var offsetX = (nearest.x + nearest.width / 2) - preAimX;
                                     var offsetY = (nearest.y + nearest.height / 2) - preAimY;
                                     InputHub.Foreground.Mouse.MoveMouseBy((int)(offsetX * 0.35 * dpi), (int)(offsetY * 0.25 * dpi));
@@ -403,7 +403,7 @@ public static class AvatarSpecialAction
 
                                         if (!hasLegendaryBar && (DateTime.UtcNow - (lastSeenTargetTime ?? startTime)).TotalSeconds >= 1.5)
                                         {
-                                            Logger.LogInformation("桑多涅重击特化：超过1.5秒未找到目标，提前退出");
+                                            Logger.LogInformation("Sandonne's heavy attack specialization: If the target is not found for more than 1.5 seconds, exit early.");
                                             drawingBoard.Set("SandroneBloodBars", drawList);
                                             break;
                                         }
@@ -441,8 +441,8 @@ public static class AvatarSpecialAction
 }
 
 /// <summary>
-/// 特化动作参数（由动作类型决定哪些字段生效）
+/// Specialized action parameters (which fields take effect are determined by the action type)
 /// </summary>
-/// <param name="Hold">UseSkill 是否长按</param>
-/// <param name="Ms">Charge 持续时间（毫秒）</param>
+/// <param name="Hold">UseSkill Whether to long press </param>
+/// <param name="Ms">Charge Duration (ms) </param>
 public sealed record ActionArgs(bool Hold = false, int Ms = 0);

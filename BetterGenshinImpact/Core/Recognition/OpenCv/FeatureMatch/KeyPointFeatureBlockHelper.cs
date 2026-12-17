@@ -45,7 +45,7 @@ public class KeyPointFeatureBlockHelper
             splitKeyPoints[row][col].KeyPointIndexList.Add(i);
         }
 
-        // 遍历每个特征块，计算描述子
+        // Traverse each feature block and calculate the descriptor
         for (int i = 0; i < rows; i++)
         {
             for (int j = 0; j < cols; j++)
@@ -154,10 +154,10 @@ public class KeyPointFeatureBlockHelper
         return mergedKeyPointBlock;
     }
 
-    /// <summary>合并指定格子的特征。没有特征时返回的描述子为 null。</summary>
-    /// <param name="splitKeyPoints">切割后的特征块。</param>
-    /// <param name="matches">完整描述子。</param>
-    /// <param name="cells">格号，等于行 × 列数 + 列。</param>
+    /// <summary>Merge the features of the specified grid. The descriptor returned when there are no features is null. </summary>
+    /// <param name="splitKeyPoints">The feature block after cutting. </param>
+    /// <param name="matches">Complete descriptor. </param>
+    /// <param name="cells">Grid number is equal to the number of rows × number of columns + columns. </param>
     public static KeyPointFeatureBlock MergeFeaturesInCells(KeyPointFeatureBlock[][] splitKeyPoints, Mat matches, IEnumerable<int> cells)
     {
         var merged = new KeyPointFeatureBlock();
@@ -217,11 +217,11 @@ public class KeyPointFeatureBlockHelper
     }
 
     /// <summary>
-    /// 按行拷贝matches到descriptor
+    /// Copy matches to descriptor line by line
     /// </summary>
-    /// <param name="keyPointIndexList">记录了哪些行需要拷贝</param>
-    /// <param name="descriptor">拷贝结果</param>
-    /// <param name="matches">原始数据</param>
+    /// <param name="keyPointIndexList"> records which lines need to be copied </param>
+    /// <param name="descriptor">Copy result</param>
+    /// <param name="matches">Original data</param>
     private static unsafe void InitBlockMat(List<int> keyPointIndexList, Mat descriptor, Mat matches)
     {
         Size size = matches.Size();
@@ -266,11 +266,11 @@ public class KeyPointFeatureBlockHelper
     }
 
     /// <summary>
-    /// 按行拷贝matches到descriptor
+    /// Copy matches to descriptor line by line
     /// </summary>
-    /// <param name="keyPointIndexList">记录了哪些行需要拷贝</param>
-    /// <param name="descriptor">拷贝结果</param>
-    /// <param name="matches">原始数据</param>
+    /// <param name="keyPointIndexList"> records which lines need to be copied </param>
+    /// <param name="descriptor">Copy result</param>
+    /// <param name="matches">Original data</param>
     [Obsolete]
     private static unsafe void InitBlockMat2(IReadOnlyList<int> keyPointIndexList, Mat descriptor, Mat matches)
     {

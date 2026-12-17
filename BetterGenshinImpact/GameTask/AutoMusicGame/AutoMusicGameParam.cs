@@ -3,12 +3,12 @@ using BetterGenshinImpact.GameTask.Model;
 namespace BetterGenshinImpact.GameTask.AutoMusicGame;
 
 /// <summary>
-/// 自动音游与自动演奏专辑的任务参数，目前没有业务字段，难度等设置仍来自全局配置
+/// There are currently no business fields for the task parameters of automatic music games and automatic album playing, and settings such as difficulty still come from the global configuration.
 /// </summary>
 public class AutoMusicGameParam : BaseTaskParam
 {
     /// <summary>
-    /// 创建默认参数，供 JSON 反序列化和默认参数使用
+    /// Create default parameters for use by JSON deserialization and default parameters
     /// </summary>
     public AutoMusicGameParam() : base(null)
     {

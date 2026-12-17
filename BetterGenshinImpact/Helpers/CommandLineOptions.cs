@@ -6,7 +6,7 @@ using BetterGenshinImpact.Service.Instance;
 namespace BetterGenshinImpact.Helpers;
 
 /// <summary>
-/// 命令行参数统一解析，启动时解析一次，各处查询解析结果。
+/// Command line parameters are parsed uniformly, parsed once at startup, and parsed results are queried everywhere.
 /// </summary>
 public class CommandLineOptions
 {
@@ -19,49 +19,49 @@ public class CommandLineOptions
     public static CommandLineOptions Instance => _instance ??= Parse(Environment.GetCommandLineArgs());
 
     public CommandLineAction Action { get; }
-    /// <summary>命令行指定运行的已保存计划 ID，不接受路径或任意 JSON。</summary>
+    /// <summary> Command line specifies the saved plan ID to run, does not accept paths or arbitrary JSON. </summary>
     public string? PuloniaPlanId { get; }
-    /// <summary>是否应交给 Pulonia 内核，避免旧启动流程触碰游戏。</summary>
+    /// <summary>Should it be handed over to the Pulonia kernel to prevent the old boot process from touching the game. </summary>
     public bool IsPuloniaAction => Action is CommandLineAction.PuloniaRun;
 
     /// <summary>
-    /// 当前 BetterGI 的实例类型。
+    /// The current instance type of BetterGI.
     /// </summary>
     public BetterGiInstanceType InstanceType { get; }
 
     /// <summary>
-    /// 是否通过命令行明确指定了只能作为客户端运行的实例类型。
+    /// Whether the instance type that can only be run as a client has been explicitly specified via the command line.
     /// </summary>
     public bool HasExplicitInstanceType { get; }
 
     /// <summary>
-    /// 实例名（--instance-name），只对网页版实例有意义，未校验。
+    /// Instance name (--instance-name) is only meaningful for web version instances and has not been verified.
     /// </summary>
     public string? InstanceName { get; }
 
     /// <summary>
-    /// 应用重启时被替换的旧进程 ID。
+    /// The old process ID that is replaced when the app is restarted.
     /// </summary>
     public int? RestartFromProcessId { get; }
 
     /// <summary>
-    /// startOneDragon 时可选的配置名称（第 3 个参数）
+    /// Optional configuration name when startingOneDragon (3rd parameter)
     /// </summary>
     public string? OneDragonConfigName { get; }
 
     /// <summary>
-    /// --startGroups 时传入的组名列表（第 3 个参数起）
+    /// List of group names passed in when --startGroups (from the 3rd parameter onwards)
     /// </summary>
     public string[] GroupNames { get; } = [];
 
     /// <summary>
-    /// 是否有命令行任务参数（startOneDragon / --startGroups / start）
+    /// Is there a command line task parameter (startOneDragon/--startGroups/start)
     /// </summary>
     public bool HasTaskArgs => Action != CommandLineAction.None;
 
     /// <summary>
-    /// 是否是需要任务自行处理游戏启动的命令
-    /// （一条龙、配置组由各自流程中的 TaskRunner 按需启动游戏）
+    /// Is it a command that requires the task to handle the game startup by itself?
+    /// (One-stop and configuration groups start the game on demand by TaskRunner in their respective processes)
     /// </summary>
     public bool ShouldDeferGameStart => Action is CommandLineAction.StartOneDragon
         or CommandLineAction.StartGroups or CommandLineAction.PuloniaRun;
@@ -149,7 +149,7 @@ public class CommandLineOptions
         if (arg1.Equals("--pulonia-run", StringComparison.OrdinalIgnoreCase))
         {
             if (extra.Length != 1)
-                throw new ArgumentException("--pulonia-run 需要且只接受一个计划 ID。");
+                throw new ArgumentException("--pulonia-run requires and only accepts a plan ID.");
             Pulonia.Services.PuloniaTaskValidator.ValidateId(extra[0], "--pulonia-run");
             return Create(CommandLineAction.PuloniaRun, puloniaPlanId: extra[0]);
         }
@@ -206,18 +206,18 @@ public class CommandLineOptions
 
 public enum CommandLineAction
 {
-    /// <summary>双击启动，无命令行参数</summary>
+    /// <summary>Double-click to start, no command line parameters </summary>
     None,
 
-    /// <summary>纯 "start" — 仅启动截图器</summary>
+    /// <summary>Pure "start" — only starts the screenshot maker </summary>
     Start,
 
-    /// <summary>startOneDragon — 启动一条龙</summary>
+    /// <summary>startOneDragon — Start One Dragon </summary>
     StartOneDragon,
 
-    /// <summary>--startGroups — 启动调度组</summary>
+    /// <summary>--startGroups — Start scheduling group </summary>
     StartGroups,
-    /// <summary>通过计划 ID 手动提交新运行。</summary>
+    /// <summary> Manually submit a new run by plan ID. </summary>
     PuloniaRun,
 
 }

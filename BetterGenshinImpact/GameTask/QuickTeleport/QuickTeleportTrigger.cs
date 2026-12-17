@@ -18,7 +18,7 @@ namespace BetterGenshinImpact.GameTask.QuickTeleport;
 
 internal class QuickTeleportTrigger : ITaskTrigger
 {
-    public string Name => "快速传送";
+    public string Name => "Fast Teleport";
     public bool IsEnabledByConfig => _teleportConfig.Enabled;
     public int Priority => 21;
     public bool IsExclusive { get; set; }
@@ -33,26 +33,26 @@ internal class QuickTeleportTrigger : ITaskTrigger
     private DateTime _prevExecute = DateTime.MinValue;
 
     /// <summary>
-    /// 本触发器所属的运行环境
+    /// The running environment to which this trigger belongs
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根
+    /// Configure root
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 快速传送配置
+    /// Quick transfer configuration
     /// </summary>
     private readonly QuickTeleportConfig _teleportConfig;
     private readonly HotKeyConfig _hotkeyConfig;
 
     /// <summary>
-    /// 创建快速传送触发器
+    /// Create a quick transfer trigger
     /// </summary>
-    /// <param name="runtime">本触发器所属的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The running environment to which this trigger belongs</param>
+    /// <param name="config">Configure root </param>
     public QuickTeleportTrigger(GameRuntime runtime, AllConfig config)
     {
         _runtime = runtime;
@@ -81,7 +81,7 @@ internal class QuickTeleportTrigger : ITaskTrigger
 
         IsExclusive = false;
 
-        // 快捷键传送配置启用的情况下，且快捷键按下的时候激活
+        // When the shortcut key transfer configuration is enabled and activated when the shortcut key is pressed
         if (_teleportConfig.HotkeyTpEnabled && !string.IsNullOrEmpty(_hotkeyConfig.QuickTeleportTickHotkey))
         {
             if (!IsHotkeyPressed())
@@ -92,30 +92,30 @@ internal class QuickTeleportTrigger : ITaskTrigger
 
         _prevExecute = DateTime.Now;
 
-        // 1.判断是否在地图界面
+        // 1. Determine whether you are in the map interface
         if (content.CurrentGameUiCategory == GameUiCategory.BigMap
             || Bv.IsInBigMapUi(content.CaptureRectArea))
         {
-            // 2. 判断是否有传送按钮
+            // 2. Determine whether there is a send button
             var hasTeleportButton = CheckTeleportButton(content.CaptureRectArea);
 
             if (!hasTeleportButton)
             {
-                // 存在地图关闭按钮，说明未选中传送点，直接返回
+                // There is a map close button, indicating that the transfer point is not selected and returns directly.
                 var mapCloseRa = content.CaptureRectArea.Find(GetRecognitionObject("MapCloseButton", content.CaptureRectArea));
                 if (!mapCloseRa.IsEmpty())
                 {
                     return;
                 }
 
-                // 存在地图选择按钮，说明未选中传送点，直接返回
+                // There is a map selection button, indicating that the transfer point is not selected and returns directly.
                 var mapChooseRa = content.CaptureRectArea.Find(GetRecognitionObject("MapChoose", content.CaptureRectArea));
                 if (!mapChooseRa.IsEmpty())
                 {
                     return;
                 }
 
-                // 3. 循环判断选项列表是否有传送点
+                // 3. Loop to determine whether there is a transfer point in the option list
                 var hasMapChooseIcon = CheckMapChooseIcon(content);
                 if (hasMapChooseIcon)
                 {
@@ -136,7 +136,7 @@ internal class QuickTeleportTrigger : ITaskTrigger
             hasTeleportButton = true;
             // if ((DateTime.Now - _prevClickTeleportButtonTime).TotalSeconds > 1)
             // {
-            //     TaskControl.Logger.LogInformation("快速传送：传送");
+            //     TaskControl.Logger.LogInformation("Quick transmission: transmission");
             // }
             // _prevClickTeleportButtonTime = DateTime.Now;
         });
@@ -144,7 +144,7 @@ internal class QuickTeleportTrigger : ITaskTrigger
     }
 
     /// <summary>
-    /// 全匹配一遍并进行文字识别
+    /// Match all and perform text recognition
     /// 60ms ~200ms
     /// </summary>
     /// <param name="content"></param>
@@ -154,19 +154,19 @@ internal class QuickTeleportTrigger : ITaskTrigger
         var hasMapChooseIcon = false;
         var isHdrCapture = _config.CaptureMode == nameof(CaptureModes.WindowsGraphicsCaptureHdr);
 
-        // 全匹配一遍
+        // Match all
         var assets = _assets ?? QuickTeleportAssets.Get(content.CaptureRectArea);
         using var mapChooseIconRoi = content.CaptureRectArea.CacheGreyMat[assets.MapChooseIconRoi];
         var rResultList = MatchTemplateHelper.MatchMultiPicForOnePic(mapChooseIconRoi, assets.MapChooseIconGreyMatList, isHdrCapture ? 0.7 : 0.8);
 
-        // 按高度排序
+        // Sort by height
         if (rResultList.Count > 0)
         {
             rResultList = [.. rResultList.OrderBy(x => x.Y)];
-            // 点击最高的
+            // Click on the highest
             foreach (var iconRect in rResultList)
             {
-                // 200宽度的文字区域
+                // 200 width text area
                 using var ra = content.CaptureRectArea.DeriveCrop(assets.MapChooseIconRoi.X + iconRect.X + iconRect.Width, assets.MapChooseIconRoi.Y + iconRect.Y - 8, 200, iconRect.Height + 16);
                 using var textRegion = ra.Find(new RecognitionObject
                 {
@@ -183,7 +183,7 @@ internal class QuickTeleportTrigger : ITaskTrigger
 
                 if ((DateTime.Now - _prevClickOptionButtonTime).TotalMilliseconds > 500)
                 {
-                    TaskControl.Logger.LogInformation("快速传送：点击 {Option}", textRegion.Text.Replace(">", ""));
+                    TaskControl.Logger.LogInformation("Quick transfer: click {Option}", textRegion.Text.Replace(">", ""));
                 }
 
                 _prevClickOptionButtonTime = DateTime.Now;
@@ -208,7 +208,7 @@ internal class QuickTeleportTrigger : ITaskTrigger
         //
         //         if ((DateTime.Now - _prevClickOptionButtonTime).TotalMilliseconds > 500)
         //         {
-        //             TaskControl.Logger.LogInformation("快速传送：点击 {Option}", text);
+        //             TaskControl.Logger.LogInformation("Quick transmission: click {Option}", text);
         //         }
         //
         //         _prevClickOptionButtonTime = DateTime.Now;
@@ -241,7 +241,7 @@ internal class QuickTeleportTrigger : ITaskTrigger
     }
 
     // /// <summary>
-    // /// 获取选项的文字
+    // /// Get the text of the option
     // /// </summary>
     // /// <param name="captureMat"></param>
     // /// <param name="foundIconRect"></param>

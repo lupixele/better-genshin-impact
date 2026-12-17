@@ -68,7 +68,7 @@ public partial class PickerWindow : FluentWindow
     }
     private void PickerWindow_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        // 当用户按住鼠标左键时，允许拖拽窗口
+        // Allow windows to be dragged while the user holds down the left mouse button
         if (e.ButtonState == System.Windows.Input.MouseButtonState.Pressed)
         {
             this.DragMove();
@@ -110,7 +110,7 @@ public partial class PickerWindow : FluentWindow
             _ = User32.GetWindowThreadProcessId(hWnd, out var processId);
             var process = Process.GetProcessById((int)processId);
 
-            // 获取窗口图标 - 转换 HWND 为 IntPtr
+            // Get window icon - convert HWND to IntPtr
             var icon = GetWindowIcon((IntPtr)hWnd);
 
             windows.Add(new CapturableWindow((IntPtr)hWnd, title.ToString(), process.ProcessName, icon));
@@ -132,18 +132,18 @@ public partial class PickerWindow : FluentWindow
             const int ICON_SMALL = 0;   // WM_GETICON small icon constant
             const int GCL_HICON = -14;  // GetClassLong index for icon
 
-            // 尝试获取窗口大图标
+            // Try to get the window large icon
             var iconHandle = User32.SendMessage(hWnd, User32.WindowMessage.WM_GETICON, (IntPtr)ICON_BIG, IntPtr.Zero);
 
             if (iconHandle == IntPtr.Zero)
             {
-                // 尝试获取窗口小图标
+                // Try to get the window icon
                 iconHandle = User32.SendMessage(hWnd, User32.WindowMessage.WM_GETICON, (IntPtr)ICON_SMALL, IntPtr.Zero);
             }
 
             if (iconHandle == IntPtr.Zero)
             {
-                // 尝试获取窗口类图标
+                // Try to get the window class icon
                 iconHandle = User32.GetClassLong(hWnd, GCL_HICON);
             }
 
@@ -157,10 +157,10 @@ public partial class PickerWindow : FluentWindow
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"获取窗口图标失败: {ex.Message}");
+            Debug.WriteLine($"Failed to get window icon: {ex.Message}");
         }
 
-        // 如果获取失败，返回一个默认图标或null
+        // If the acquisition fails, return a default icon or null
         return null;
     }
 
@@ -168,7 +168,7 @@ public partial class PickerWindow : FluentWindow
     {
         return window is
         { Name: "原神", ProcessName: "YuanShen" } or
-        { Name: "云·原神", ProcessName: "Genshin Impact Cloud Game" } or
+        { Name: "Yun·Yuan Shen", ProcessName: "Genshin Impact Cloud Game" } or
         { Name: "Genshin Impact", ProcessName: "GenshinImpact" } or
         { Name: "Genshin Impact · Cloud", ProcessName: "Genshin Impact Cloud" };
     }
@@ -176,12 +176,8 @@ public partial class PickerWindow : FluentWindow
     private static bool AskIsThisGenshinImpact(CapturableWindow window)
     {
         var res = ThemedMessageBox.Question(
-            $"""
-            这看起来不像是原神，确定要选择这个窗口吗？
-
-            当前选择的窗口：{window.Name} ({window.ProcessName})
-            """,
-            "确认选择",
+            $"""This doesn't look like Genshin Impact. Are you sure you want to select this window?              Currently selected window: {window.Name} ({window.ProcessName})""",
+            "Confirm selection",
             System.Windows.MessageBoxButton.YesNo,
             System.Windows.MessageBoxResult.No
         );
@@ -193,7 +189,7 @@ public partial class PickerWindow : FluentWindow
         if (WindowList.SelectedItem is not CapturableWindow selectedWindow)
             return;
 
-        // 如果不是原神窗口，询问用户是否确认
+        // If it is not a Genshin Impact window, ask the user for confirmation.
         if (!_captureTest && !IsGenshinWindow(selectedWindow))
         {
             if (!AskIsThisGenshinImpact(selectedWindow))

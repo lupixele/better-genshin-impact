@@ -5,11 +5,11 @@ using System.Threading;
 namespace BetterGenshinImpact.Core.Input;
 
 /// <summary>
-/// 模拟输入的统一入口。
-/// 业务代码只通过这里取通道，不直接使用 Simulation / PostMessageSimulator 等原始实现。
+/// Unified entry for analog inputs.
+/// The business code only takes the channel here and does not directly use the original implementations such as Simulation / PostMessageSimulator.
 /// <para>
-/// 通道引用只能在单个任务内持有；跨任务存活的对象（静态字段、DI 单例、Trigger 等）必须每次从这里取，
-/// 否则后端切换后引用会过期。
+/// Channel references can only be held within a single task; objects that survive across tasks (static fields, DI singletons, Triggers, etc.) must be fetched from here every time.
+/// Otherwise, the reference will expire after the backend is switched.
 /// </para>
 /// </summary>
 public static class InputHub
@@ -17,7 +17,7 @@ public static class InputHub
     private static readonly object AttachLock = new();
 
     /// <summary>
-    /// 未 Attach 时：未绑定窗口的 Win32 后端，前台可用，后台 warn
+    /// When not Attach: the Win32 backend of the window is not bound, the foreground is available, and the background warns
     /// </summary>
     private static IInputBackend _backend = new Win32InputBackend(IntPtr.Zero);
 
@@ -26,14 +26,14 @@ public static class InputHub
     public static IInputChannel Foreground => Backend.Foreground;
 
     /// <summary>
-    /// 后台通道。WebSdk / Gamepad 后端下与 <see cref="Foreground"/> 相同
+    /// Backstage channel. Same as <see cref="Foreground"/> under WebSdk / Gamepad backend
     /// </summary>
     public static IInputChannel Background => Backend.Background;
 
     /// <summary>
-    /// 替换当前后端并释放旧后端。按键释放由停止流程显式处理，避免绑定新后端时释放全局按键。
-    /// 只在没有任务运行时调用。
-    /// (a,b)、c、d 之间的切换都通过它完成
+    /// Replace the current backend and release the old backend. Key release is handled explicitly by the stop process to avoid releasing global keys when binding a new backend.
+    /// Only called when no tasks are running.
+    /// Switching between (a,b),c,d is completed through it
     /// </summary>
     public static void Attach(IInputBackend backend)
     {
@@ -52,7 +52,7 @@ public static class InputHub
     }
 
     /// <summary>
-    /// 释放当前后端所有通道中处于按下状态的按键
+    /// Release the pressed keys in all channels of the current backend
     /// </summary>
     public static void ReleaseAll() => Backend.ReleaseAll();
 }

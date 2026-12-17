@@ -25,14 +25,14 @@ public partial class ChooseTalkOptionTask
     private readonly ILogger<ChooseTalkOptionTask> _logger = App.GetLogger<ChooseTalkOptionTask>();
 
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 创建持续对话并选择选项任务
+    /// Create an ongoing conversation and select option tasks
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
     public ChooseTalkOptionTask(GameRuntime runtime)
     {
         _runtime = runtime;
@@ -48,28 +48,28 @@ public partial class ChooseTalkOptionTask
         return RecognitionAssets.Get("AutoSkip", "ChatExit", region.Width, region.Height);
     }
 
-    public string Name => "持续对话并选择目标选项";
+    public string Name => "Continue the conversation and select target options";
 
     /// <summary>
-    /// 单个界面单个选项选择
+    /// Single interface single option selection
     /// </summary>
     /// <param name="option"></param>
     /// <param name="ct"></param>
-    /// <param name="skipTimes">200ms一次，点击几次空格</param>
+    /// <param name="skipTimes">Once every 200ms, click the space several times</param>
     /// <param name="isOrange"></param>
     /// <returns></returns>
     public async Task<TalkOptionRes> SingleSelectText(string option, CancellationToken ct, int skipTimes = 10, bool isOrange = false)
     {
         if (!await Bv.WaitAndSkipForTalkUi(_runtime, ct, 10))
         {
-            Logger.LogError("选项选择：{Text}", "当前界面不在对话选项界面");
+            Logger.LogError("Option selection: {Text}", "The current interface is not in the dialogue options interface");
             return TalkOptionRes.NotFound;
         }
 
         await Task.Delay(500, ct);
 
         bool firstOcrOption = true;
-        for (var i = 0; i < skipTimes; i++) // 重试N次
+        for (var i = 0; i < skipTimes; i++) // Retry N times
         {
             using var region = _runtime.CaptureToRectArea();
             var optionRegions = RecognizeOption(region, ct);
@@ -81,12 +81,12 @@ public partial class ChooseTalkOptionTask
             }
             else
             {
-                // 首次识别到文字，延迟1s重新识别一次，保证文字已经完全展示
+                // When text is recognized for the first time, it will be re-recognized with a delay of 1 second to ensure that the text has been fully displayed.
                 if (firstOcrOption)
                 {
                     await _runtime.Delay(1000, ct);
                     firstOcrOption = false;
-                    continue; // 下一轮重新截图并识别
+                    continue; // Screenshot and identify again in the next round
                 }
             }
 
@@ -129,11 +129,11 @@ public partial class ChooseTalkOptionTask
     }
 
     /// <summary>
-    /// 识别并点击退出对话按钮，直到返回主界面
+    /// Identify and click the exit conversation button until you return to the main interface
     /// </summary>
     /// <param name="ct"></param>
-    /// <param name="retryTimes">最大识别次数</param>
-    /// <returns>是否已返回主界面</returns>
+    /// <param name="retryTimes">Maximum recognition times</param>
+    /// <returns>Have you returned to the main interface</returns>
     public async Task<bool> ClickChatExitUntilMainUi(CancellationToken ct, int retryTimes = 15)
     {
         for (var i = 0; i < retryTimes; i++)
@@ -148,7 +148,7 @@ public partial class ChooseTalkOptionTask
             if (chatExit.IsExist())
             {
                 chatExit.Click();
-                _logger.LogInformation("点击退出对话按钮");
+                _logger.LogInformation("Click the exit conversation button");
                 await _runtime.Delay(200, ct);
             }
             else if (Bv.IsInTalkUi(region))
@@ -197,7 +197,7 @@ public partial class ChooseTalkOptionTask
     private static partial Regex EnOrNumRegex();
 
     /// <summary>
-    /// 识别当前对话界面的所有选项
+    /// Identify all options in the current conversation interface
     /// </summary>
     /// <param name="region"></param>
     /// <param name="ct"></param>
@@ -206,22 +206,22 @@ public partial class ChooseTalkOptionTask
     {
         var assetScale = _runtime.SystemInfo.AssetScale;
 
-        // 气泡识别
+        // Bubble recognition
         var chatOptionResultList = region.FindMulti(GetOptionIconRecognitionObject(region));
         if (chatOptionResultList.Count > 0)
         {
-            // 第一个元素就是最下面的
+            // The first element is the bottom one
             chatOptionResultList = [.. chatOptionResultList.OrderByDescending(r => r.Y)];
 
-            // 通过最下面的气泡框来文字识别
+            // Text recognition through the bubble box at the bottom
             var lowest = chatOptionResultList[0];
             var ocrRect = new Rect((int)(lowest.X + lowest.Width + 8 * assetScale), region.Height / 8,
                 (int)(535 * assetScale), (int)(lowest.Y + lowest.Height + 30 * assetScale - region.Height / 12d));
             var ocrResList = region.FindMulti(RecognitionObject.Ocr(ocrRect));
 
-            // 删除为空的结果 和 纯英文的结果
+            // Delete empty results and pure English results
             var rs = new List<Region>();
-            // 按照y坐标排序
+            // Sort by y coordinate
             ocrResList = [.. ocrResList.OrderBy(r => r.Y)];
             for (var i = 0; i < ocrResList.Count; i++)
             {
@@ -235,7 +235,7 @@ public partial class ChooseTalkOptionTask
                 {
                     if (ocrResList[i + 1].Y - ocrResList[i].Y > 150)
                     {
-                        Debug.WriteLine($"存在Y轴偏差过大的结果，忽略:{item.Text}");
+                        Debug.WriteLine($"There is a result that the Y-axis deviation is too large, ignore:{item.Text}");
                         continue;
                     }
                 }
@@ -246,7 +246,7 @@ public partial class ChooseTalkOptionTask
             return ocrResList;
         }
 
-        return null; // 没有找到气泡
+        return null; // no bubble found
     }
 
     private void ClickOcrRegion(Region region)
@@ -259,32 +259,32 @@ public partial class ChooseTalkOptionTask
     {
         if (!string.IsNullOrEmpty(text))
         {
-            _logger.LogInformation("对话选项：{Text}", text);
+            _logger.LogInformation("Dialogue options: {Text}", text);
         }
     }
 
     private bool IsOrangeOption(Mat textMat)
     {
-        // 只提取橙色
+        // Extract only orange
         Scalar lowerOrange = new Scalar(10, 150, 150);
         Scalar upperOrange = new Scalar(25, 255, 255);
         var mask = OpenCvCommonHelper.InRangeHsv(textMat, lowerOrange, upperOrange);
         int highConfidencePixels = Cv2.CountNonZero(mask);
         double rate = highConfidencePixels * 1.0 / (mask.Width * mask.Height);
-        Debug.WriteLine($"识别到橙色文字区域占比:{rate}");
-        _logger.LogInformation($"识别到橙色文字区域占比:{rate}");
+        Debug.WriteLine($"Proportion of orange text area recognized:{rate}");
+        _logger.LogInformation($"Proportion of orange text area recognized:{rate}");
         return rate > 0.1;
     }
 }
 
 public enum TalkOptionRes
 {
-    // 未找到
+    // not found
     NotFound,
 
-    // 找到但不是橙色
+    // Found but not orange
     FoundButNotOrange,
 
-    // 找到并点击
+    // Find and click
     FoundAndClick,
 }

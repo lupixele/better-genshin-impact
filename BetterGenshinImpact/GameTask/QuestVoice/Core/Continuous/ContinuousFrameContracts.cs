@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -14,19 +14,19 @@ namespace BetterGenshinImpact.GameTask.QuestVoice.Core.Continuous;
 /// <summary>Owns a copy. Neither the caller's buffer nor a reopened source file is used downstream.</summary>
 public sealed class ContinuousFrameSnapshot
 {
-    /// <summary>实例拥有的编码图像副本。</summary>
+    /// A copy of the encoded image owned by the <summary> instance. </summary>
     private readonly byte[] _bytes;
-    /// <summary>Sequence：当前业务对象的配置、身份或状态值。</summary>
+    /// <summary>Sequence: The configuration, identity, or status value of the current business object. </summary>
     public long Sequence { get; }
-    /// <summary>ObservedAt：当前业务对象的配置、身份或状态值。</summary>
+    /// <summary>ObservedAt: The configuration, identity, or status value of the current business object. </summary>
     public TimeSpan ObservedAt { get; }
-    /// <summary>Sha256：当前业务对象的配置、身份或状态值。</summary>
+    /// <summary>Sha256: The configuration, identity, or status value of the current business object. </summary>
     public string Sha256 { get; }
-    /// <summary>宿主在同一帧正向识别主界面且排除对白 UI；仍需门禁多帧确认。</summary>
+    /// <summary>The host positively identifies the main interface in the same frame and excludes the dialogue UI; multi-frame confirmation of the access control is still required. </summary>
     public bool DialogueExitConfirmed { get; }
-    /// <summary>构造时已复制的帧数据；以只读视图提供，读取时不再整块克隆。</summary>
+    /// <summary>The frame data has been copied during construction; it is provided in a read-only view and is no longer cloned in full when reading. </summary>
     public ReadOnlyMemory<byte> Bytes => _bytes;
-    /// <summary>建立 ContinuousFrameSnapshot 的业务依赖与初始状态。</summary>
+    /// <summary>Establish the business dependencies and initial state of ContinuousFrameSnapshot. </summary>
     public ContinuousFrameSnapshot(long sequence, TimeSpan observedAt, ReadOnlyMemory<byte> bytes, bool dialogueExitConfirmed = false)
     {
         if (sequence < 0) throw new ArgumentOutOfRangeException(nameof(sequence));
@@ -41,17 +41,17 @@ public sealed class ContinuousFrameSnapshot
 /// <summary>Per-ROI grid ink counts; comparison uses occupied ink, not full-screen empty pixels.</summary>
 public sealed class ContinuousFrameSignature(string identity, IEnumerable<IEnumerable<int>> regions)
 {
-    /// <summary>Identity：当前业务对象的配置、身份或状态值。</summary>
+    /// <summary>Identity: The configuration, identity, or status value of the current business object. </summary>
     public string Identity { get; } = identity;
-    /// <summary>Regions：当前业务对象的配置、身份或状态值。</summary>
+    /// <summary>Regions: Configuration, identity, or status value of the current business object. </summary>
     public IReadOnlyList<IReadOnlyList<int>> Regions { get; } = Array.AsReadOnly(regions
         .Select(region => (IReadOnlyList<int>)Array.AsReadOnly(region.ToArray())).ToArray());
 }
 
-/// <summary>ContinuousFrameInspection：原神自动配音的业务类型。</summary>
+/// <summary>ContinuousFrameInspection: Genshin Impact’s automatic dubbing business type. </summary>
 public sealed record ContinuousFrameInspection(ImageSourceSnapshot Source, SceneSelection Selection,
     ContinuousFrameSignature? Signature);
-/// <summary>ContinuousFrameEventKind：原神自动配音的业务类型。</summary>
+/// <summary>ContinuousFrameEventKind: Genshin Impact’s automatic dubbing business type. </summary>
 public enum ContinuousFrameEventKind
 {
     Started, Observed, Invalidated, LeftDialogue, OcrQueued, OcrStarted, OcrCompleted,
@@ -61,18 +61,18 @@ public enum ContinuousFrameEventKind
 public sealed record ContinuousFrameEvent(long Sequence, TimeSpan Elapsed, ContinuousFrameEventKind Kind,
     long Revision, long Epoch, long? SourceSequence, TimeSpan? ObservedAt, string? ImageSha256,
     string? Detail = null, ContinuousFrameInspection? Inspection = null, ImageOcrResult? Ocr = null, long SemanticGeneration = 0);
-/// <summary>ContinuousFrameState：原神自动配音的业务类型。</summary>
+/// <summary>ContinuousFrameState: Genshin Impact’s automatic dubbing business type. </summary>
 public sealed record ContinuousFrameState(long Revision, long Epoch, bool Stable, bool Completed, bool Stopped, long SemanticGeneration = 0);
-/// <summary>IContinuousFrameInspector：原神自动配音的业务类型。</summary>
+/// <summary>IContinuousFrameInspector: Genshin Impact’s automatic dubbing business type. </summary>
 public interface IContinuousFrameInspector
 {
-    /// <summary>读取场景并量测对白区域墨迹。</summary>
+    /// <summary>Read the scene and measure the ink in the dialogue area. </summary>
     Task<ContinuousFrameInspection> InspectAsync(ContinuousFrameSnapshot frame, CancellationToken cancellationToken);
 }
-/// <summary>IContinuousFrameRecognizer：原神自动配音的业务类型。</summary>
+/// <summary>IContinuousFrameRecognizer: Genshin Impact’s automatic dubbing business type. </summary>
 public interface IContinuousFrameRecognizer
 {
-    /// <summary>在取消检查和配置约束下执行识别。</summary>
+    /// <summary>Perform recognition under unchecked and configured constraints. </summary>
     Task<ImageOcrResult> RecognizeAsync(ContinuousFrameSnapshot frame, ContinuousFrameInspection inspection,
         CancellationToken cancellationToken);
 }

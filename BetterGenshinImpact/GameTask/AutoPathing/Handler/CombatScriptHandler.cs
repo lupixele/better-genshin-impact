@@ -11,19 +11,19 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.AutoPathing.Handler;
 
 /// <summary>
-/// 执行简易策略脚本
+/// Execute simple strategy script
 /// </summary>
-/// <param name="runtime">本次运行使用的运行环境</param>
-/// <param name="config">配置根</param>
+/// <param name="runtime">The operating environment used for this operation</param>
+/// <param name="config">Configure root </param>
 public class CombatScriptHandler(GameRuntime runtime, AllConfig config) : IActionHandler
 {
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime = runtime;
 
     /// <summary>
-    /// 配置根
+    /// Configure root
     /// </summary>
     private readonly AllConfig _config = config;
 
@@ -31,12 +31,12 @@ public class CombatScriptHandler(GameRuntime runtime, AllConfig config) : IActio
     {
         if (waypointForTrack is { CombatScript: not null })
         {
-            Logger.LogInformation("执行 {Text}", "简易策略脚本");
+            Logger.LogInformation("Execute {Text}", "Simple strategy script");
             var combatScript = waypointForTrack.CombatScript;
             var combatScenes = await RunnerContext.Instance.GetCombatScenes(_runtime, _config, ct);
             if (combatScenes == null)
             {
-                Logger.LogError("队伍识别未初始化成功！");
+                Logger.LogError("Team identification was not initialized successfully!");
                 return;
             }
 
@@ -45,7 +45,7 @@ public class CombatScriptHandler(GameRuntime runtime, AllConfig config) : IActio
         }
         else
         {
-            Logger.LogError("策略脚本action_params内容为空");
+            Logger.LogError("The content of strategy script action_params is empty");
         }
     }
 

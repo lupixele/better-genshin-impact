@@ -1,51 +1,51 @@
-# Pulonia 任务系统设计总览
+# Pulonia mission system design overview
 
-> 归档于 2026-10-24：原 `Docs/design/automation-system.md` 的总览正文，已由 [Pulonia 架构总览](../README.md) 取代。以下为原文，不代表当前实现；只修正了相对链接的路径。
+> Archived on 2026-10-24: The original overview text of `Docs/design/automation-system.md` has been replaced by [Pulonia Architecture Overview](../README.md). The following is the original text and does not represent the current implementation; only the relative link path has been corrected.
 
-状态：设计基线与开发入口。2026-10-02 按主题拆分；当前实现进度与验收结论统一维护在[开发计划](development-plan.md)。
+Status: Design baseline and development entry. 2026-10-02 Split by topic; the current implementation progress and acceptance conclusions are maintained at [development plan](development-plan.md).
 
-目标：普通玩家选择要培养的角色、要采集的物品并一键托管；高级玩家使用任务树组合能力；开发者使用同一个 C#/JS 执行入口。新菜单和页面最终替代配置组、一条龙、地图追踪与 JS 管理的旧实现，复用可靠的底层能力。
+Goal: Ordinary players can choose the characters to be cultivated and the items to be collected and host them with one click; advanced players can use the task tree to combine abilities; developers can use the same C#/JS execution entrance. The new menus and pages eventually replace the old implementations of configuration groups, one-stop services, map tracking and JS management, reusing reliable underlying capabilities.
 
-## 从哪里开始
+## Where to start
 
-先读[用户故事与边界](../requirements.md)，再看[开发与逐步验收计划](development-plan.md)。只讨论某个功能时，直接打开对应专题；原来的大文档内容已经移入下列文件。
+Read [User Stories and Boundaries](../requirements.md) first, then [Development and Step-by-Step Acceptance Plan](development-plan.md). When only discussing a certain function, open the corresponding topic directly; the original large document content has been moved to the following files.
 
-想先理解当前各个类的用途和所属层级，读[类型职责与关系图](task-model.md#先看清当前类型的职责和关系)。这一节逐个说明配置、运行准备和技术辅助类型的必要性，并单独列出尚未实施的简化建议。
+If you want to first understand the purpose and level of each current class, read [type responsibilities and relationship diagram](task-model.md#先看清当前类型的职责和关系). This section identifies the need for configuration, operational preparation, and types of technical assistance, and lists individually the simplification recommendations that have not yet been implemented.
 
-| 文档 | 内容 |
+| Documentation | Content |
 | --- | --- |
-| [用户故事与设计边界](../requirements.md) | 12 条故事、范围约束、故事到设计和开发步骤的对应关系 |
-| [调研依据](../research.md) | 23 个 GitHub issues、10 个 JS 脚本、本体与 d-v3 代码依据 |
-| [实体、任务树与配置](task-model.md) | 当前类型职责、层级、必要性与关系图，完整 ER、树 JSON、配置优先级、可执行树取舍和收口建议 |
-| [执行、恢复与 API](../execution.md) | 串行执行、资源生命周期、取消、异常恢复、续跑和 C#/JS 接口 |
-| [触发、托管与多账号](scheduling-and-managed.md) | 程序内定时/热键、目标规划、账号切换 |
-| [体力计划设计](../proposals/resin-plan.md) | 术语、已确认需求与玩家调研、方案绑定与无状态规划、ER 图与类图、UI / UX 及预计算展示 |
-| [结果、CD 与文件存储](../results-and-storage.md) | 成功证据、周期额度、去重、JSON 状态与故障恢复、依赖选择 |
-| [标识与磁盘路径整治](../identifiers-and-paths.md) | 短 ID 规则、资源存储目录布局、取消提取缓存、路径长度预算 |
-| [界面与新增任务](../user-interface.md) | 新菜单、树表、一条龙左右布局、配置编辑、资源搜索和整目录添加 |
-| [重构与迁移](../migration.md) | 旧代码解耦、d-v3 复用、数据导入、旧入口替代边界 |
-| [开发与逐步验收计划](development-plan.md) | 每一步的交付物、用户验收重点、验收记录和关键场景 |
+| [User Stories and Design Boundaries](../requirements.md) | 12 stories, scope constraints, and mapping of stories to design and development steps |
+| [Research basis](../research.md) | 23 GitHub issues, 10 JS scripts, ontology and d-v3 code basis |
+| [Entity, task tree and configuration](task-model.md) | Current type responsibility, hierarchy, necessity and relationship diagram, complete ER, tree JSON, configuration priority, executable tree selection and closure suggestions |
+| [Execution, recovery and API](../execution.md) | Serial execution, resource life cycle, cancellation, exception recovery, continuation and C#/JS interface |
+| [Triggering, hosting and multiple accounts](scheduling-and-managed.md) | In-program timing/hot keys, goal planning, account switching |
+| [Physical Plan Design](../proposals/resin-plan.md) | Terminology, Confirmed Requirements and Player Research, Solution Binding and Stateless Planning, ER Diagrams and Class Diagrams, UI/UX and Precomputed Display |
+| [Results, CD and file storage](../results-and-storage.md) | Evidence of success, cycle quota, deduplication, JSON status and failure recovery, dependency selection |
+| [Identification and disk path management](../identifiers-and-paths.md) | Short ID rules, resource storage directory layout, cancel fetch cache, path length budget |
+| [Interface and new tasks](../user-interface.md) | New menu, tree table, one-stop layout, configuration editing, resource search and entire directory addition |
+| [Refactoring and Migration](../migration.md) | Old code decoupling, d-v3 reuse, data import, old entry replacement boundary |
+| [Development and step-by-step acceptance plan](development-plan.md) | Deliverables at each step, user acceptance focus, acceptance records and key scenarios |
 
-## 核心决策
+## Core Decisions
 
-1. 使用 `BetterGenshinImpact.Pulonia` 命名空间和 `PuloniaTask` 相关实体；保留 d-v3 的 `root_task / children` 树格式。
-2. 一条龙配置与普通计划同为 `PuloniaTaskPlan`，以 `purpose`（General / OneDragon）区分界面归属；一条龙页面沿用旧 OneDragonFlowPage 左右布局，不是任务计划 UI 换皮。当前体力计划设计为绑定已有任务计划，只计算明确选择跟随的字段，不新增、启用或重排任务；自动生成任务计划属于后续能力，详见[体力计划设计](../proposals/resin-plan.md)。所有入口复用同一存储、模型与执行语义，执行器不区分用途。
-3. 主链保持“入口 → 任务服务 → 类型执行器”，文件存储旁路提供支持。允许集中构建只读执行树；具体形式在模型阶段结合用户真实配置验收，不再禁止第二种运行时表示，也不照搬层层转发的转换/调度链。
-4. 触发、请求有效性与资源 CD 分开；开始执行前固定版本、解析有效配置，运行状态与编辑模型分开。定时与热键仅在程序运行时生效。
-5. 游戏会话与截图按需获取，Shell 和纯计算任务不强制启动截图器；首版串行执行，共同管理输入所有权。
-6. 完成结果必须附带证据，执行结束不自动等于采集或领奖成功；支持节点级续跑和有限异常恢复。
-7. 不引入 Quartz、SQLite、ORM 或通用工作流框架。使用 .NET 调度循环、现有热键和 JSON 文件；当前不要求新增第三方库。
+1. Use `BetterGenshinImpact.Pulonia` namespace and `PuloniaTask` related entities; retain d-v3’s `root_task / children` tree format.
+2. The one-stop configuration is `PuloniaTaskPlan` the same as the normal plan, and `purpose` (General/OneDragon) is used to distinguish the interface ownership; the one-stop page uses the old OneDragonFlowPage left and right layout, and is not a reskin of the task plan UI. The current physical plan is designed to bind the existing task plan, and only calculates the fields explicitly selected to follow, without adding, enabling or rearranging tasks; automatically generating task plans is a follow-up capability, see [physical plan design](../proposals/resin-plan.md) for details. All entries reuse the same storage, model and execution semantics, and the executors do not differentiate their uses.
+3. The main chain maintains "entrance → task service → type executor", and file storage bypass provides support. Allows centralized construction of read-only execution trees; the specific form is combined with the user's real configuration acceptance at the model stage, and the second runtime representation is no longer prohibited, nor does the conversion/scheduling chain of layer-by-layer forwarding be copied.
+4. Separate triggering, request validity and resource CD; fix the version and parse the effective configuration before starting execution, and separate the running status and editing model. Timing and hotkeys only take effect when the program is running.
+5. Game sessions and screenshots are obtained on demand. Shell and pure computing tasks do not force the screenshotter to be started; the first version is executed serially and input ownership is jointly managed.
+6. The completion results must be accompanied by evidence. The end of execution does not automatically equal the success of collection or reward collection; node-level continuation and limited exception recovery are supported.
+7. No introduction of Quartz, SQLite, ORM or general workflow framework. Uses .NET dispatch loops, existing hotkeys, and JSON files; no new third-party libraries are currently required.
 
-## 开发约定
+## Development Agreement
 
-**每一步完成实现与自查后，提交给用户验收并停止；收到明确通过后才能开始下一步。** 子步骤遵守同样规则。编译成功不能代替用户验收；开始实施以用户指令与开发计划的记录为准。
+**After completing the implementation and self-examination of each step, it is submitted to the user for acceptance and stopped; the next step can only be started after receiving clear approval. ** Substeps follow the same rules. Successful compilation cannot replace user acceptance; the start of implementation is subject to the records of user instructions and development plans.
 
-验收由用户自行选择真实配置、真实资源和实际使用场景进行，不提供或维护验收用 `examples` JSON 或预制成功数据。编译、单元测试、静态检查及代理构造数据通过只属于开发自查，不证明真实数据兼容或业务正确；未得到用户明确结论时保持待验收。具体标准统一见[开发计划的验收规则](development-plan.md#当前状态与验收规则)。
+The acceptance is carried out by the user by selecting the real configuration, real resources and actual usage scenarios. `examples` JSON or pre-made success data for acceptance is not provided or maintained. Compilation, unit testing, static checking and proxy construction data passing are only development self-checks and do not prove that the real data is compatible or the business is correct; if no clear conclusion is obtained from the user, it remains pending acceptance. See [Acceptance Rules for Development Plan](development-plan.md#当前状态与验收规则) for specific standards.
 
-基础任务系统先可用，再补可靠调度、迁移、多账号和目标托管。完整 box、库存与圣遗物识别按能力分步验收，缺失能力明确标记。具体步骤与验收记录只维护在[开发计划](development-plan.md)，其他文档不另存一套进度。
+The basic task system is available first, and then reliable scheduling, migration, multiple accounts and target hosting are added. Complete box, inventory and relic identification are accepted step by step according to abilities, and missing abilities are clearly marked. Specific steps and acceptance records are only maintained at [Development Plan](development-plan.md), and other documents do not save a separate set of progress.
 
-## 依据与维护方式
+## Basis and maintenance method
 
-代码依据：本体 `893777b4a`、本地 `d-v3@b7aa7fc66`；脚本依据固定到远端提交 `6be613e7dbb3debf7b242146fbee43ddd8a1b4a1`。调研采用静态源码和文档阅读，未切换分支或运行游戏；issue 状态为核查当日状态，详见[调研依据](../research.md)。
+Code basis: ontology `893777b4a`, local `d-v3@b7aa7fc66`; script basis is fixed to remote submission `6be613e7dbb3debf7b242146fbee43ddd8a1b4a1`. The research used static source code and document reading, without switching branches or running the game; the issue status is the status on the day of verification, see [Research basis](../research.md) for details.
 
-新增需求先更新用户故事与来源，再修改所属专题；涉及已验收合同或开发范围变化时同步更新计划并重新提交相关部分验收。设计整理阶段只修改 Markdown；实现阶段按开发计划逐步交付。
+For new requirements, first update the user story and source, and then modify the corresponding topic; when it involves an accepted contract or a change in the development scope, the plan will be updated simultaneously and the relevant parts will be resubmitted for acceptance. Only Markdown is modified during the design and finishing phase; during the implementation phase, it is delivered gradually according to the development plan.

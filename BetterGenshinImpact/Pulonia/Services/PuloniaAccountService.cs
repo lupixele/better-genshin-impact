@@ -10,36 +10,36 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// 账户应用服务：读写账户目录、实例当前账户与账户进度，删除账户前检查计划与实例设置的引用，并发布变化通知。
-/// 所有持久化都委托给 <see cref="PuloniaTaskStore"/>，不直接访问文件；完成记录按文件修改标记缓存。
-/// 其他模块按 UID 存放的数据（如狛荷屋记录）通过 <see cref="IPuloniaAccountDataHandler"/> 随 UID 改名、随账户删除，
-/// 本服务不依赖这些模块。
+/// Account application service: Read and write account directories, instance current accounts and account progress, check references to plans and instance settings before deleting accounts, and publish change notifications.
+/// All persistence is delegated to <see cref="PuloniaTaskStore"/>, no direct access to files; completion records are cached by file modification tags.
+/// Data stored in other modules according to UID (such as Komaugaya records) can be renamed with the UID and deleted with the account through <see cref="IPuloniaAccountDataHandler"/>.
+/// This service does not depend on these modules.
 /// </summary>
 public sealed class PuloniaAccountService : IPuloniaAccountService
 {
-    /// <summary>账户目录、实例设置与计划的存储入口。</summary>
+    /// <summary>Storage entry for account directory, instance settings and plans. </summary>
     private readonly PuloniaTaskStore _store;
 
-    /// <summary>按 UID 存放数据的其他模块；没有注册时为空。</summary>
+    /// <summary>Other modules that store data by UID; empty when not registered. </summary>
     private readonly IReadOnlyList<IPuloniaAccountDataHandler> _dataHandlers;
 
-    /// <summary>记录关联数据改名或删除失败等不阻断保存的问题。</summary>
+    /// <summary>Record associated data renaming or deletion failure and other issues that do not block saving. </summary>
     private readonly ILogger<PuloniaAccountService> _logger;
 
-    /// <summary>保护 UID 比对结果的读写；报告来自运行线程，清除来自界面线程。</summary>
+    /// <summary>Protect the reading and writing of UID comparison results; reporting comes from the running thread, and clearing comes from the interface thread. </summary>
     private readonly object _uidCheckGate = new();
 
-    /// <summary>本实例最近一次 UID 比对结果。</summary>
+    /// <summary>The latest UID comparison result of this instance. </summary>
     private PuloniaUidCheckReport? _lastUidCheck;
 
-    /// <summary>本实例尚未解除的 UID 不一致。</summary>
+    /// <summary>The UIDs that have not been resolved in this instance are inconsistent. </summary>
     private PuloniaUidCheckReport? _uidMismatch;
 
-    /// <summary>保护 <see cref="_completionCache"/>；只做字典读写，不在锁内等待文件。</summary>
+    /// <summary>Protect <see cref="_completionCache"/>; only do dictionary reading and writing, do not wait for files in the lock. </summary>
     private readonly object _progressGate = new();
 
     /// <summary>
-    /// 账户 ID → 最近一次读取的完成记录及读取前的文件修改标记；标记不变时直接复用，本进程写入后移除对应项。
+    /// Account ID → The latest read completion record and the file modification mark before reading; if the mark does not change, it will be reused directly, and the corresponding item will be removed after this process writes it.
     /// </summary>
     private readonly Dictionary<string, (PuloniaFileStamp? Stamp, PuloniaRouteCompletionIndex Index)> _completionCache =
         new(StringComparer.Ordinal);
@@ -72,12 +72,12 @@ public sealed class PuloniaAccountService : IPuloniaAccountService
     }
 
     /// <summary>
-    /// 建立账户服务。
+    /// Create an account service.
     /// </summary>
-    /// <param name="store">Pulonia 存储</param>
-    /// <param name="instanceKeyProvider">当前进程的实例键</param>
-    /// <param name="dataHandlers">按 UID 存放数据的其他模块；为空时 UID 修改与删除账户不影响其他模块</param>
-    /// <param name="logger">日志；为空时不记录</param>
+    /// <param name="store">Pulonia Storage</param>
+    /// <param name="instanceKeyProvider">The instance key of the current process </param>
+    /// <param name="dataHandlers"> Other modules that store data by UID; when it is empty, UID modification and account deletion will not affect other modules </param>
+    /// <param name="logger">Log; no record if empty </param>
     public PuloniaAccountService(PuloniaTaskStore store, IPuloniaInstanceKeyProvider instanceKeyProvider,
         IEnumerable<IPuloniaAccountDataHandler>? dataHandlers = null, ILogger<PuloniaAccountService>? logger = null)
     {
@@ -96,16 +96,16 @@ public sealed class PuloniaAccountService : IPuloniaAccountService
         IReadOnlyDictionary<string, (string UserName, string Password)> credentials, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        // 1. 找出本次删除的账户、清空 UID 的账户与 UID 有变化的账户，只对它们检查引用
+        // 1. Find the accounts that were deleted this time, the accounts with cleared UIDs, and the accounts with changed UIDs, and only check the references for them.
         var previous = await _store.LoadAccountSettingsAsync(ct).ConfigureAwait(false);
-        // 重复或缺失的账户由存储层统一报错，这里只按 ID 收集，不因格式问题提前抛出其他异常。
+        // Duplicate or missing accounts will be uniformly reported errors by the storage layer. Here they are only collected by ID, and no other exceptions will be thrown in advance due to format issues.
         var next = new Dictionary<string, PuloniaGenshinAccountProfile>(StringComparer.Ordinal);
         foreach (var account in settings.Accounts ?? [])
             if (account?.Id is { } id) next.TryAdd(id, account);
         var removed = previous.Accounts.Where(account => !next.ContainsKey(account.Id)).ToArray();
         var uidCleared = previous.Accounts.Where(account => account.Uid is not null
             && next.TryGetValue(account.Id, out var edited) && string.IsNullOrEmpty(edited.Uid)).ToArray();
-        // 原来有 UID、本次改为其他 UID 或清空的账户；空字符串按清空处理（存储层会另行拒绝空字符串）
+        // Accounts that originally had a UID but were changed to other UIDs or cleared this time; empty strings are treated as cleared (the storage layer will reject empty strings separately)
         var uidChanges = previous.Accounts
             .Select(account => (Account: account, NewUid: next.TryGetValue(account.Id, out var edited)
                 ? (string.IsNullOrEmpty(edited.Uid) ? null : edited.Uid)
@@ -113,19 +113,19 @@ public sealed class PuloniaAccountService : IPuloniaAccountService
             .Where(change => change.Account.Uid is not null && change.NewUid != change.Account.Uid)
             .Select(change => new UidChange(change.Account, change.Account.Uid!, change.NewUid))
             .ToArray();
-        // 2. 引用检查与保存不在同一把写锁内，检查后到保存前另一实例新增引用的窄竞态不处理，最坏由运行准备报“账户不存在”。
+        // 2. The reference check and the save are not in the same write lock. The narrow race condition in which another instance adds a reference after the check and before the save is not handled. At worst, the run preparation reports "Account does not exist".
         if (FindOccupancyBlocker(removed) is { } occupancyBlocker)
             throw new InvalidOperationException(occupancyBlocker);
         if (await FindPlanBlockerAsync(removed.Concat(uidCleared).ToArray(), ct).ConfigureAwait(false) is { } planBlocker)
             throw new InvalidOperationException(planBlocker);
         if (await FindInstanceBlockerAsync(removed, ct).ConfigureAwait(false) is { } instanceBlocker)
             throw new InvalidOperationException(instanceBlocker);
-        // 3. 其他模块按 UID 存放的数据：UID 修改会使数据无处可放或与已有数据冲突时拒绝，不保存
+        // 3. Data stored by other modules according to UID: If the UID modification will make the data have nowhere to put or conflict with existing data, it will be rejected and not saved.
         if (await FindDataBlockerAsync(uidChanges, ct).ConfigureAwait(false) is { } dataBlocker)
             throw new InvalidOperationException(dataBlocker);
-        // 4. 委托存储层校验目录结构、检查修订并按“先存目录、后写凭据”保存
+        // 4. Entrust the storage layer to verify the directory structure, check revisions and save according to "Save directory first, write credentials later"
         var result = await _store.SaveAccountSettingsAsync(settings, credentials, ct).ConfigureAwait(false);
-        // 5. 目录已保存，关联数据随 UID 改名、随账户删除；失败不回滚目录，作为警告返回给账户页
+        // 5. The directory has been saved, and the associated data will be renamed with the UID and deleted with the account; if it fails, the directory will not be rolled back and will be returned to the account page as a warning.
         var dataWarning = await ApplyDataChangesAsync(uidChanges, removed).ConfigureAwait(false);
         AccountsChanged?.Invoke(this, EventArgs.Empty);
         return dataWarning is null ? result : result with { DataWarning = dataWarning };
@@ -184,11 +184,11 @@ public sealed class PuloniaAccountService : IPuloniaAccountService
         var settings = await _store.LoadAccountSettingsAsync(ct).ConfigureAwait(false);
         if (settings.Accounts.FirstOrDefault(account => account.Id == accountId) is not { } target)
             return new PuloniaAccountRemovalImpact(0, 0, false, 0, []);
-        // 1. Pulonia 自己的数据：完成记录、首领领奖次数、凭据与不再被引用的图片
+        // 1. Pulonia’s own data: completion records, number of boss rewards, credentials, and images that are no longer referenced
         var completions = (await ListRouteCompletionsAsync(accountId, ct).ConfigureAwait(false)).Count;
         var bossRewards = await _store.CountBossRewardEntriesAsync(accountId, ct).ConfigureAwait(false);
         var images = _store.ListRemovableAccountImages(target, settings.Accounts).Count;
-        // 2. 其他模块按 UID 存放的数据：读取失败时不列出，删除时照常尝试
+        // 2. Data stored by UID in other modules: will not be listed if the read fails, but will be tried as usual when deleting.
         var others = new List<string>();
         if (target.Uid is { } uid)
         {
@@ -201,7 +201,7 @@ public sealed class PuloniaAccountService : IPuloniaAccountService
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
-                    _logger.LogWarning(ex, "读取账户 {Account} 的{Data}失败", accountId, handler.DataName);
+                    _logger.LogWarning(ex, "Failed to read {Data} of account {Account}", accountId, handler.DataName);
                 }
             }
         }
@@ -209,30 +209,30 @@ public sealed class PuloniaAccountService : IPuloniaAccountService
     }
 
     /// <summary>
-    /// 要删除的账户正被运行（或测试切换）占用时拒绝：删除会同时删除它的进度目录，正在运行的运行还要写入完成记录。
+    /// Reject when the account to be deleted is occupied by a run (or test switch): deletion will also delete its progress directory, and the completion record of the running run will also be written.
     /// </summary>
-    /// <param name="accounts">将被删除的账户</param>
-    /// <returns>拒绝原因；没有阻碍时为 null</returns>
+    /// <param name="accounts">Account </param> to be deleted
+    /// <returns>Rejection reason; null if there is no obstacle</returns>
     private string? FindOccupancyBlocker(IReadOnlyCollection<PuloniaGenshinAccountProfile> accounts)
     {
         foreach (var account in accounts)
         {
             if (_store.GetAccountOccupant(account.Id) is { } occupant)
-                return $"账户“{account.Name}”正在{DescribeOccupant(occupant)}运行，请等它结束后再删除。";
+                return $"Account '{account.Name}' is running on {DescribeOccupant(occupant)}, please wait until it ends before deleting it.";
         }
         return null;
     }
 
     /// <summary>
-    /// 占用者的说明，例如“云原神 · a（运行 run_…）”；文件内容读不出时为“另一个实例”。
+    /// Description of the occupier, such as "Yun Yuanshen · a (run run_...)"; when the file content cannot be read, it is "another instance".
     /// </summary>
-    /// <param name="occupant">占用者</param>
+    /// <param name="occupant">Occupier</param>
     internal static string DescribeOccupant(PuloniaLockOwner occupant)
     {
         if (string.IsNullOrEmpty(occupant.InstanceKey))
-            return "另一个实例";
+            return "another instance";
         var instance = PuloniaInstanceKey.Describe(occupant.InstanceKey);
-        return occupant.RunId is { } runId ? $"{instance}（运行 {runId}）" : instance;
+        return occupant.RunId is { } runId ? $"{instance} (running {runId})" : instance;
     }
 
     /// <inheritdoc />
@@ -244,7 +244,7 @@ public sealed class PuloniaAccountService : IPuloniaAccountService
     {
         if (await GetCurrentAccountIdAsync(instanceKey, ct).ConfigureAwait(false) is not { } accountId)
             return null;
-        // 设置引用的账户已不在目录中（例如被手工修改）时同样视为“未确定”，不猜测为其他账户。
+        // When the account referenced by the setting is no longer in the directory (for example, it has been manually modified), it is also regarded as "undetermined" and other accounts are not guessed.
         var accounts = await _store.LoadAccountSettingsAsync(ct).ConfigureAwait(false);
         return accounts.Accounts.SingleOrDefault(account => account.Id == accountId);
     }
@@ -253,7 +253,7 @@ public sealed class PuloniaAccountService : IPuloniaAccountService
     public async Task SetCurrentAccountAsync(string instanceKey, string? accountId, CancellationToken ct = default)
     {
         await _store.SaveInstanceCurrentAccountAsync(instanceKey, accountId, ct).ConfigureAwait(false);
-        // 本实例当前账户被修改后，之前的比对结果不再描述新的当前账户，一并清除（不一致提示随之解除）。
+        // After the current account in this example is modified, the previous comparison results no longer describe the new current account and are cleared together (the inconsistency prompt is removed).
         if (instanceKey == CurrentInstanceKey)
             ClearUidCheck();
         CurrentAccountChanged?.Invoke(this, new PuloniaCurrentAccountChangedEventArgs(instanceKey, accountId));
@@ -272,7 +272,7 @@ public sealed class PuloniaAccountService : IPuloniaAccountService
         lock (_uidCheckGate)
         {
             _lastUidCheck = report;
-            // 一致时解除不一致；不一致时记下；未比对（读不到 UID）不能说明账户已经对上，保留原来的不一致。
+            // If they are consistent, resolve the inconsistency; if they are inconsistent, note it down; no comparison (the UID cannot be read) does not mean that the accounts have been matched, and the original inconsistency is retained.
             if (result == PuloniaTaskUidCheck.Matched)
                 _uidMismatch = null;
             else if (result == PuloniaTaskUidCheck.Mismatched)
@@ -289,14 +289,14 @@ public sealed class PuloniaAccountService : IPuloniaAccountService
     public async Task<PuloniaRouteCompletionIndex> GetRouteCompletionIndexAsync(string accountId, CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(accountId);
-        // 1. 先取修改标记再读内容：读取期间文件被替换时，缓存的是新内容配旧标记，下次比较一定重读，不会漏掉变化
+        // 1. Get the modification mark first and then read the content: When the file is replaced during reading, the new content is cached with the old mark. The next time it is compared, it must be reread to avoid missing changes.
         var stamp = _store.GetRouteCompletionsStamp(accountId);
         lock (_progressGate)
         {
             if (_completionCache.TryGetValue(accountId, out var cached) && cached.Stamp == stamp)
                 return cached.Index;
         }
-        // 2. 标记变化（含其他实例写入）或首次读取：重新读取并建立索引
+        // 2. Mark changes (including writes by other instances) or first read: reread and index
         var index = stamp is null
             ? PuloniaRouteCompletionIndex.Empty
             : new PuloniaRouteCompletionIndex(await _store.ReadRouteCompletionsAsync(accountId, ct).ConfigureAwait(false));
@@ -341,15 +341,15 @@ public sealed class PuloniaAccountService : IPuloniaAccountService
         return count;
     }
 
-    /// <summary>本进程写入或清除后移除缓存项（写入失败时也移除，文件可能已部分变化），下次读取按文件重新建立。</summary>
-    /// <param name="accountId">账户 ID</param>
+    /// <summary>The cache item is removed after writing or clearing by this process (it is also removed when the writing fails, the file may have been partially changed), and the file is re-established next time it is read. </summary>
+    /// <param name="accountId">Account ID</param>
     private void InvalidateCompletions(string accountId)
     {
         lock (_progressGate)
             _completionCache.Remove(accountId);
     }
 
-    /// <summary>清除本实例的 UID 比对结果；原本就没有结果时不触发事件。</summary>
+    /// <summary>Clear the UID comparison result of this instance; the event will not be triggered when there is no result. </summary>
     private void ClearUidCheck()
     {
         lock (_uidCheckGate)
@@ -363,77 +363,77 @@ public sealed class PuloniaAccountService : IPuloniaAccountService
     }
 
     /// <summary>
-    /// 检查这些账户是否仍被计划指定；计划指定的账户必须存在且填写 UID。有计划文件读不出时无法确认引用，同样拒绝。
+    /// Check that these accounts are still designated by the plan; the accounts designated by the plan must exist and have UIDs filled in. If the planned file cannot be read, the reference cannot be confirmed and the application will be rejected as well.
     /// </summary>
-    /// <param name="accounts">将被删除或清空 UID 的账户</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>拒绝原因；没有阻碍时为 null</returns>
+    /// <param name="accounts">Account </param> will be deleted or cleared with UID
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Rejection reason; null if there is no obstacle</returns>
     private async Task<string?> FindPlanBlockerAsync(IReadOnlyCollection<PuloniaGenshinAccountProfile> accounts, CancellationToken ct)
     {
         if (accounts.Count == 0)
             return null;
         var plans = await _store.ListPlansWithFailuresAsync(ct).ConfigureAwait(false);
         if (plans.Failures.Count > 0)
-            return "有计划文件无法读取，暂时不能确认账户未被计划指定，请先修复或移走这些文件："
+            return "There are plan files that cannot be read. It is currently not possible to confirm that the account is not designated by the plan. Please repair or remove these files first:"
                    + string.Join("；", plans.Failures);
         foreach (var account in accounts)
         {
             var users = plans.Items.Where(plan => plan.AccountId == account.Id).Select(plan => "“" + plan.Name + "”").ToArray();
             if (users.Length > 0)
-                return $"计划 {string.Join("、", users)} 指定了账户“{account.Name}”，请先把这些计划改为其他账户或跟随当前账户。";
+                return $"Plan {string.Join('、', users)} specifies account '{account.Name}', please first change these plans to other accounts or follow the current account.";
         }
         return null;
     }
 
     /// <summary>
-    /// 检查要删除的账户是否是某个实例的当前账户；有实例设置读不出时无法确认，同样拒绝。
+    /// Check whether the account to be deleted is the current account of an instance; if there are instance settings that cannot be read out, it cannot be confirmed and will be rejected as well.
     /// </summary>
-    /// <param name="accounts">将被删除的账户</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>拒绝原因；没有阻碍时为 null</returns>
+    /// <param name="accounts">Account </param> to be deleted
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Rejection reason; null if there is no obstacle</returns>
     private async Task<string?> FindInstanceBlockerAsync(IReadOnlyCollection<PuloniaGenshinAccountProfile> accounts, CancellationToken ct)
     {
         if (accounts.Count == 0)
             return null;
         var instances = await _store.ListInstanceSettingsAsync(ct).ConfigureAwait(false);
         if (instances.Failures.Count > 0)
-            return "有实例设置文件无法读取，暂时不能确认账户不是某个实例的当前账户，请先修复或移走这些文件："
+            return "Some instance setting files cannot be read, and it is temporarily impossible to confirm that the account is not the current account of an instance. Please repair or remove these files first:"
                    + string.Join("；", instances.Failures);
         foreach (var account in accounts)
         {
             var users = instances.Items.Where(item => item.Settings.CurrentAccountId == account.Id)
                 .Select(item => PuloniaInstanceKey.DescribeDirectory(item.DirectoryName)).ToArray();
             if (users.Length > 0)
-                return $"账户“{account.Name}”是{string.Join("、", users)}的当前账户，请先把这些实例改为其他账户。";
+                return $"Account '{account.Name}' is the current account of {string.Join('、', users)}. Please change these instances to other accounts first.";
         }
         return null;
     }
 
     /// <summary>
-    /// 请各关联数据模块检查 UID 修改；任一模块拒绝时返回带账户名称的原因。检查与保存之间的窄竞态不处理，
-    /// 保存后改名失败时由 <see cref="ApplyDataChangesAsync"/> 作为警告返回。
+    /// Please check each associated data module for UID modification; if any module refuses, return the reason with the account name. Narrow race conditions between checking and saving are not handled,
+    /// If the rename fails after saving, <see cref="ApplyDataChangesAsync"/> is returned as a warning.
     /// </summary>
-    /// <param name="changes">原来有 UID、本次改为其他 UID 或清空的账户</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>拒绝原因；没有阻碍时为 null</returns>
+    /// <param name="changes">Accounts that originally had a UID, were changed to other UIDs this time, or were cleared </param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Rejection reason; null if there is no obstacle</returns>
     private async Task<string?> FindDataBlockerAsync(IReadOnlyCollection<UidChange> changes, CancellationToken ct)
     {
         foreach (var change in changes)
         foreach (var handler in _dataHandlers)
         {
             if (await handler.CheckUidChangeAsync(change.OldUid, change.NewUid, ct).ConfigureAwait(false) is { } reason)
-                return $"不能修改账户“{change.Account.Name}”的 UID：{reason}";
+                return $"The UID of account '{change.Account.Name}' cannot be modified: {reason}";
         }
         return null;
     }
 
     /// <summary>
-    /// 目录保存成功后，逐个通知关联数据模块：UID 改为新值的账户改名数据，被删除且有 UID 的账户删除数据。
-    /// 目录已经保存，这一步不再响应取消；单项失败记录日志并继续处理其他项。
+    /// After the directory is successfully saved, the associated data module is notified one by one: the rename data of the account whose UID has been changed to a new value, and the deletion data of the account that has been deleted and has a UID.
+    /// The directory has been saved and this step no longer responds to cancellation; a single item failure is logged and other items continue to be processed.
     /// </summary>
-    /// <param name="changes">原来有 UID、本次改为其他 UID 或清空的账户；清空的账户没有数据可改名（检查阶段已拒绝有数据的情况）</param>
-    /// <param name="removed">本次删除的账户</param>
-    /// <returns>失败说明；全部完成时为 null</returns>
+    /// <param name="changes">Accounts that originally had a UID, were changed to other UIDs this time, or were cleared; the cleared account has no data and can be renamed (the case with data has been rejected during the inspection phase) </param>
+    /// <param name="removed">Accounts deleted this time</param>
+    /// <returns>Failure description; null</returns> when all are completed
     private async Task<string?> ApplyDataChangesAsync(IReadOnlyCollection<UidChange> changes,
         IReadOnlyCollection<PuloniaGenshinAccountProfile> removed)
     {
@@ -442,34 +442,34 @@ public sealed class PuloniaAccountService : IPuloniaAccountService
         var failures = new List<string>();
         foreach (var handler in _dataHandlers)
         {
-            // 1. UID 改为新值：数据随之改名
+            // 1. The UID is changed to a new value: the data is renamed accordingly
             foreach (var change in changes.Where(item => item.NewUid is not null))
             {
                 try { await handler.OnUidChangedAsync(change.OldUid, change.NewUid!, CancellationToken.None).ConfigureAwait(false); }
                 catch (Exception ex)
                 {
-                    _logger.LogWarning(ex, "账户 {Account} 的 UID 已从 {OldUid} 改为 {NewUid}，但{Data}未能随之改名",
+                    _logger.LogWarning(ex, "The UID of account {Account} has been changed from {OldUid} to {NewUid}, but the name of {Data} has not been changed accordingly.",
                         change.Account.Id, change.OldUid, change.NewUid, handler.DataName);
-                    failures.Add($"“{change.Account.Name}”的{handler.DataName}未能从 UID {change.OldUid} 改到 {change.NewUid}：{ex.Message}");
+                    failures.Add($"{handler.DataName} of “{change.Account.Name}” failed to change from UID {change.OldUid} to {change.NewUid}: {ex.Message}");
                 }
             }
-            // 2. 被删除的账户：一并删除它的数据；没有 UID 的账户没有数据
+            // 2. Deleted account: delete its data together; accounts without UID have no data.
             foreach (var account in removed.Where(item => item.Uid is not null))
             {
                 try { await handler.OnAccountRemovedAsync(account.Uid!, CancellationToken.None).ConfigureAwait(false); }
                 catch (Exception ex)
                 {
-                    _logger.LogWarning(ex, "账户 {Account}（UID {Uid}）已删除，但{Data}未能删除", account.Id, account.Uid, handler.DataName);
-                    failures.Add($"“{account.Name}”的{handler.DataName}未能删除：{ex.Message}");
+                    _logger.LogWarning(ex, "Account {Account} (UID {Uid}) has been deleted, but {Data} failed to be deleted", account.Id, account.Uid, handler.DataName);
+                    failures.Add($"{handler.DataName} of “{account.Name}” could not be deleted: {ex.Message}");
                 }
             }
         }
         return failures.Count == 0 ? null : string.Join("；", failures) + "。";
     }
 
-    /// <summary>一次保存中某个账户的 UID 修改。</summary>
-    /// <param name="Account">修改前已保存的账户</param>
-    /// <param name="OldUid">修改前的完整 UID</param>
-    /// <param name="NewUid">修改后的完整 UID；清空时为 null</param>
+    /// <summary>Modify the UID of an account in one save. </summary>
+    /// <param name="Account">Account saved before modification</param>
+    /// <param name="OldUid">Complete UID</param> before modification
+    /// <param name="NewUid">The modified complete UID; when cleared, it is null</param>
     private sealed record UidChange(PuloniaGenshinAccountProfile Account, string OldUid, string? NewUid);
 }

@@ -18,56 +18,56 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace BetterGenshinImpact.ViewModel.Controls;
 
-/// <summary>库存分页的筛选、编辑、异常处理和保存设置。</summary>
+/// <summary>Filtering, editing, exception handling and saving settings for inventory paging. </summary>
 public partial class AccountRecordsInventoryViewModel : ObservableObject
 {
-    /// <summary>集中生成展示快照，刷新流程只负责应用结果。</summary>
+    /// <summary> Centrally generate display snapshots, and the refresh process is only responsible for applying the results. </summary>
     private readonly AccountRecordsInventoryRowFactory _rowFactory;
-    /// <summary>只有完整加载成功的当前账号快照才可在返回页面时直接复用。</summary>
+    /// <summary>Only the current account snapshot that has been completely loaded can be directly reused when returning to the page. </summary>
     private bool _hasSnapshot;
-    /// <summary>唯一库存写入入口。</summary>
+    /// <summary>The only inventory write entry. </summary>
     private readonly InventoryStore _store;
-    /// <summary>公共名称字典。</summary>
+    /// <summary>Public name dictionary. </summary>
     private readonly InventoryCatalog _catalog;
-    /// <summary>跨账号图标缓存。</summary>
+    /// <summary>Cross-account icon caching. </summary>
     private readonly InventoryIconCache _icons;
-    /// <summary>最近一次完整读取结果。</summary>
+    /// <summary>The latest complete read result. </summary>
     private InventoryWorkspace _workspace = new();
-    /// <summary>异步切换序号，避免旧账号结果覆盖新账号。</summary>
+    /// <summary>Asynchronously switch the serial number to prevent the old account result from overwriting the new account. </summary>
     private int _loadVersion;
-    /// <summary>当前账号。</summary>
+    /// <summary>Current account. </summary>
     public string? Uid { get; private set; }
-    /// <summary>显示行集合。</summary>
+    /// <summary>Displays a collection of rows. </summary>
     public AccountRecordsInventoryRows Rows { get; } = [];
-    /// <summary>上次显示分隔线的行；更新时只修改旧、新边界。</summary>
+    /// <summary>The row where the separator line was last displayed; only the old and new boundaries are modified when updating. </summary>
     private AccountRecordsInventoryRow? _priorBoundary;
-    /// <summary>页面排序和筛选视图。</summary>
+    /// <summary>Page sorting and filtering views. </summary>
     public ICollectionView Items { get; }
-    /// <summary>是否没有匹配行。</summary>
+    /// <summary>If there are no matching rows. </summary>
     public bool IsEmpty => !IsLoading && Items.IsEmpty;
-    /// <summary>大表加载期间仅隐藏表体，账号、页签和其他页面操作继续可用。</summary>
+    /// <summary> During large table loading, only the table body is hidden, and account, tab, and other page operations are still available. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEmpty))]
     [NotifyPropertyChangedFor(nameof(ShowPlaceholder))]
     private bool _isLoading;
-    /// <summary>加载或没有匹配行时展示水印。</summary>
+    /// <summary> Show watermark when loading or no matching rows. </summary>
     public bool ShowPlaceholder => IsLoading || IsEmpty;
-    /// <summary>库存与后续子表共用的图像缓存显示偏好。</summary>
+    /// <summary>Inventory cache display preference for images shared with subsequent subtables. </summary>
     public bool UseImageCache => _workspace.Settings.UseImageCache;
 
-    /// <summary>切换后重建行模型以释放旧图片引用，不删除磁盘文件。</summary>
+    /// <summary>Rebuild the row model after switching to release old image references without deleting disk files. </summary>
     [RelayCommand]
     private Task ToggleImageCache() => RunDisplayAsync(async () =>
     {
         await UpdateSettingsAsync(settings => settings.UseImageCache = !settings.UseImageCache);
         OnPropertyChanged(nameof(UseImageCache));
     });
-    /// <summary>无图标行的占位显示偏好。</summary>
+    /// <summary> Placeholder display preference for no icon row. </summary>
     public bool ShowMissingIconRowNumbers => _workspace.Settings.ShowMissingIconRowNumbers;
-    /// <summary>用户主动选择的过期时间列显示偏好。</summary>
+    /// <summary>The expiration time column actively selected by the user displays preferences. </summary>
     public bool ShowExpirationColumn => _workspace.Settings.ShowExpirationColumn;
 
-    /// <summary>保存表头列选择，不根据是否有到期数据自动改变。</summary>
+    /// <summary>Save the header column selection and do not automatically change it based on whether there is expiration data. </summary>
     [RelayCommand]
     private Task ToggleExpirationColumn() => RunDisplayAsync(async () =>
     {
@@ -75,46 +75,46 @@ public partial class AccountRecordsInventoryViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowExpirationColumn));
     });
 
-    /// <summary>保存跨账号共享的行号占位开关。</summary>
+    /// <summary>Save the line number placeholder switch shared across accounts. </summary>
     [RelayCommand]
     private Task ToggleMissingIconRowNumbers() => RunDisplayAsync(async () =>
     {
         await UpdateSettingsAsync(settings => settings.ShowMissingIconRowNumbers = !settings.ShowMissingIconRowNumbers);
         OnPropertyChanged(nameof(ShowMissingIconRowNumbers));
     });
-    /// <summary>当前账号的总项数与搜索、分类筛选后可见的项数。</summary>
-    public string ItemCountText => $"共 {Rows.Count} 项，筛选后 {Items.Cast<AccountRecordsInventoryRow>().Count()} 项";
-    /// <summary>是否选择了账号。</summary>
+    /// <summary>The total number of items in the current account and the number of items visible after searching and classifying. </summary>
+    public string ItemCountText => $"{Rows.Count} items in total, {Items.Cast<AccountRecordsInventoryRow>().Count()} items after filtering";
+    /// <summary>Whether an account has been selected. </summary>
     public bool HasUid => Uid != null;
-    /// <summary>默认显示来源名称。</summary>
+    /// <summary>The source name is displayed by default. </summary>
     public bool PreferReadableSource => _workspace.Settings.PreferReadableSource;
-    /// <summary>快照开关状态。</summary>
+    /// <summary>Snapshot switch status. </summary>
     public bool SnapshotsEnabled => _workspace.Settings.SnapshotsEnabled;
-    /// <summary>底部事件说明、导入摘要或操作错误；空文本时隐藏提示区。</summary>
+    /// <summary>Bottom event description, import summary or operation error; the prompt area is hidden when the text is empty. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasStatus))]
     [NotifyPropertyChangedFor(nameof(ShowStatusMessage))]
     private string _status = "";
-    /// <summary>是否显示提示区，不控制下方常驻项数区域。</summary>
+    /// <summary>Whether to display the prompt area and does not control the resident area below. </summary>
     public bool HasStatus => !string.IsNullOrEmpty(Status) || HasNoticeCards;
-    /// <summary>当前底部提示对应行。</summary>
+    /// <summary>The current bottom prompt corresponds to the line. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowBatchArchive))]
     [NotifyPropertyChangedFor(nameof(HasCompletedEvents))]
     private AccountRecordsInventoryRow? _noticeRow;
-    /// <summary>提示打开时固定账号。</summary>
+    /// <summary>Fix the account when the prompt is opened. </summary>
     private string? _noticeUid;
-    /// <summary>点击固定的材料；其他状态灯的悬停不会替换此目标。</summary>
+    /// <summary>Click on a pinned material; hovering of other status lights will not replace this target. </summary>
     private AccountRecordsInventoryRow? _selectedNoticeRow;
 
-    /// <summary>只高亮实际占用底部提示的材料行。</summary>
+    /// <summary>Only highlight the material rows that actually occupy the bottom prompt. </summary>
     partial void OnNoticeRowChanged(AccountRecordsInventoryRow? oldValue, AccountRecordsInventoryRow? newValue)
     {
         if (oldValue != null) oldValue.IsNoticeActive = false;
         if (newValue != null) newValue.IsNoticeActive = true;
         if (newValue == null) RefreshNoticeCards();
     }
-    /// <summary>打开阈值规则配置，首次创建禁用的示例；保存后刷新或等候分钟检查生效。</summary>
+    /// <summary>Open the threshold rule configuration and create a disabled example for the first time; refresh after saving or wait for minutes for the check to take effect. </summary>
     [RelayCommand]
     private async Task EditWarningRules()
     {
@@ -126,18 +126,18 @@ public partial class AccountRecordsInventoryViewModel : ObservableObject
                 using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
             });
         }
-        catch (Exception ex) { await ThemedMessageBox.ShowAsync(AccountRecordsErrorMessages.Describe(ex), "打开 Warning 规则", MessageBoxButton.OK); }
+        catch (Exception ex) { await ThemedMessageBox.ShowAsync(AccountRecordsErrorMessages.Describe(ex), "Open Warning rules", MessageBoxButton.OK); }
     }
 
-    /// <summary>当前搜索词。</summary>
+    /// <summary>Current search term. </summary>
     [ObservableProperty] private string _searchText = "";
-    /// <summary>完整字典中的分类，包含当前没有库存的分类。</summary>
+    /// <summary>Categories in the complete dictionary, including categories currently not in stock. </summary>
     public ObservableCollection<AccountRecordsCategoryOption> Categories { get; } = [];
-    /// <summary>批量勾选时只刷新一次。</summary>
+    /// <summary>Only refresh once when batch checking. </summary>
     private bool _updatingCategories;
-    /// <summary>非全选时显示蓝色漏斗。</summary>
+    /// <summary>Display a blue funnel when not all are selected. </summary>
     public bool HasCategoryFilter => Categories.Any(category => !category.IsSelected);
-    /// <summary>全部类型开关，可一键全选或取消全选。</summary>
+    /// <summary>All types of switches can be selected or deselected with one click. </summary>
     public bool AllCategoriesSelected
     {
         get => !HasCategoryFilter;
@@ -150,14 +150,14 @@ public partial class AccountRecordsInventoryViewModel : ObservableObject
         }
     }
 
-    /// <summary>创建分页视图，不在构造时执行磁盘读取。</summary>
+    /// <summary>Creates a paged view that does not perform disk reads during construction. </summary>
     public AccountRecordsInventoryViewModel(InventoryStore store, InventoryCatalog catalog, InventoryIconCache icons)
     {
         _store = store; _catalog = catalog; _icons = icons;
         _rowFactory = new AccountRecordsInventoryRowFactory(catalog, icons);
         Items = CollectionViewSource.GetDefaultView(Rows);
         if (Items is ListCollectionView list) list.IsLiveSorting = false;
-        // 名称、类型及来源等文本列共用字典的中文排序规则，数值和时间列保持原有排序。
+        // Text columns such as name, type, and source share the Chinese sorting rules of the dictionary, and numerical and time columns maintain their original sorting.
         Items.Culture = _catalog.TextSortCulture;
         Items.Filter = value => value is AccountRecordsInventoryRow row &&
             (!HasCategoryFilter || Categories.Any(category => category.Name == row.Category && category.IsSelected)) &&
@@ -167,12 +167,12 @@ public partial class AccountRecordsInventoryViewModel : ObservableObject
         Items.CollectionChanged += (_, _) => UpdatePriorSeparator();
     }
 
-    /// <summary>筛选、排序或重载后，分别编号两个可见分区，并更新置顶分隔线。</summary>
+    /// <summary>After filtering, sorting or reloading, number the two visible partitions respectively and update the top divider. </summary>
     private void UpdatePriorSeparator()
     {
         if (IsLoading) return;
         var visible = Items.Cast<AccountRecordsInventoryRow>().ToArray();
-        // 有图标的行同样计数，普通区编号不受置顶区数量影响。
+        // Rows with icons are also counted, and the number of ordinary areas is not affected by the number of top areas.
         var pinnedNumber = 0;
         var regularNumber = 0;
         foreach (var row in visible)
@@ -184,7 +184,7 @@ public partial class AccountRecordsInventoryViewModel : ObservableObject
         _priorBoundary = boundary;
     }
 
-    /// <summary>切换当前 UID 的置顶状态，重载后保持现有排序和筛选。</summary>
+    /// <summary>Switch the top status of the current UID, and keep the existing sorting and filtering after reloading. </summary>
     [RelayCommand]
     private async Task TogglePrior(AccountRecordsInventoryRow? row)
     {
@@ -192,10 +192,10 @@ public partial class AccountRecordsInventoryViewModel : ObservableObject
         await RunDisplayAsync(() => _store.SetPriorAsync(uid, row.Name, !row.Prior), AccountRecordsRefreshKind.Prior);
     }
 
-    /// <summary>立即更新关键词筛选。</summary>
+    /// <summary>Update keyword filter immediately. </summary>
     partial void OnSearchTextChanged(string value) => Filter();
 
-    /// <summary>分钟刷新剩余天数及阈值事件，不重建库存行或清除用户固定的提示。</summary>
+    /// Refresh the remaining days and threshold events at <summary> minutes without rebuilding inventory lines or clearing user-fixed prompts. </summary>
     [RelayCommand]
     private async Task RefreshTimeWarnings()
     {
@@ -210,17 +210,17 @@ public partial class AccountRecordsInventoryViewModel : ObservableObject
         }
         catch (Exception ex) { Status = AccountRecordsErrorMessages.Describe(ex); }
     }
-    /// <summary>统一更新全选状态、漏斗颜色和过滤结果。</summary>
+    /// <summary>Uniformly update all selection status, funnel color and filter results. </summary>
     private void CategoriesChanged()
     {
         if (_updatingCategories) return;
         OnPropertyChanged(nameof(HasCategoryFilter)); OnPropertyChanged(nameof(AllCategoriesSelected));
         Filter();
     }
-    /// <summary>同步完整字典分类；原选中分类全部消失时恢复全选，主动取消全选则保持。</summary>
+    /// <summary>Synchronize the complete dictionary categories; restore all selections when all originally selected categories disappear, and keep all selections if you actively cancel them. </summary>
     private void UpdateCategories(System.Collections.Generic.IEnumerable<string> categories)
     {
-        var names = categories.Select(value => string.IsNullOrEmpty(value) ? "未分类" : value).Append("未分类").Distinct().OrderBy(value => value, _catalog.TextComparer).ToArray();
+        var names = categories.Select(value => string.IsNullOrEmpty(value) ? "Uncategorized" : value).Append("Uncategorized").Distinct().OrderBy(value => value, _catalog.TextComparer).ToArray();
         if (names.SequenceEqual(Categories.Select(item => item.Name))) return;
         var previous = Categories.ToDictionary(item => item.Name, item => item.IsSelected);
         var allSelected = AllCategoriesSelected;
@@ -236,12 +236,12 @@ public partial class AccountRecordsInventoryViewModel : ObservableObject
         finally { _updatingCategories = false; }
         CategoriesChanged();
     }
-    /// <summary>重置为全部类型，不清除搜索词。</summary>
+    /// <summary>Reset to all types without clearing search terms. </summary>
     [RelayCommand] private void ResetCategories() => AllCategoriesSelected = true;
-    /// <summary>刷新搜索与分类过滤，并通知空状态和可见项数。</summary>
+    /// <summary>Refresh search and category filtering, and notify the empty status and number of visible items. </summary>
     private void Filter() { Items.Refresh(); OnPropertyChanged(nameof(IsEmpty)); OnPropertyChanged(nameof(ShowPlaceholder)); OnPropertyChanged(nameof(ItemCountText)); }
 
-    /// <summary>首次进入时恢复偏好，不要求已有 UID。</summary>
+    /// <summary>Restore preferences when entering for the first time, no existing UID is required. </summary>
     public async Task LoadPreferencesAsync()
     {
         _workspace.Settings = await _store.GetSettingsAsync();
@@ -253,10 +253,10 @@ public partial class AccountRecordsInventoryViewModel : ObservableObject
         OnPropertyChanged(nameof(PreferReadableSource)); OnPropertyChanged(nameof(SnapshotsEnabled));
     }
 
-    /// <summary>区分并发的局部刷新，丢弃较早返回的快照。</summary>
+    /// <summary>Distinguish between concurrent partial refreshes and discard earlier returned snapshots. </summary>
     private int _refreshVersion;
 
-    /// <summary>统一通知快照变更影响的显示属性和命令。</summary>
+    /// <summary>Unified notification of display attributes and commands affected by snapshot changes. </summary>
     private void NotifyWorkspaceChanged()
     {
         foreach (var property in new[] { nameof(UseImageCache), nameof(ShowExpirationColumn), nameof(ShowMissingIconRowNumbers),
@@ -266,7 +266,7 @@ public partial class AccountRecordsInventoryViewModel : ObservableObject
         DeleteIconCommand.NotifyCanExecuteChanged();
     }
 
-    /// <summary>原位更新已有行；排序键仅在明确要求重新排序时更新。</summary>
+    /// <summary>Update existing rows in place; sort keys are updated only when reordering is explicitly requested. </summary>
     private async Task RefreshRowsAsync(AccountRecordsRefreshKind refresh = AccountRecordsRefreshKind.Content)
     {
         var uid = Uid;
@@ -306,7 +306,7 @@ public partial class AccountRecordsInventoryViewModel : ObservableObject
         UpdatePriorSeparator();
     }
 
-    /// <summary>返回页面只检查总表修改时间；未变化则直接复用，不维护、不读取整表、不通知行刷新。</summary>
+    /// <summary>The return page only checks the modification time of the total table; if there is no change, it will be reused directly without maintenance, reading the entire table, or notifying rows to refresh. </summary>
     public async Task ResumeAsync(string? uid)
     {
         if (IsLoading && uid == Uid) return;
@@ -324,11 +324,11 @@ public partial class AccountRecordsInventoryViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            if (Uid == uid && version == _loadVersion) Status = $"库存检查失败：{AccountRecordsErrorMessages.Describe(ex)} 当前保留上次读取的内容。";
+            if (Uid == uid && version == _loadVersion) Status = $"Inventory check failed: {AccountRecordsErrorMessages.Describe(ex)} Currently holding the last read.";
         }
     }
 
-    /// <summary>切换 UID 或主动刷新时完整加载，并丢弃过期异步读取结果。</summary>
+    /// <summary> Full load when switching UID or active refresh, and discard expired asynchronous read results. </summary>
     public async Task SelectUidAsync(string? uid)
     {
         var changedUid = Uid != uid;
@@ -344,7 +344,7 @@ public partial class AccountRecordsInventoryViewModel : ObservableObject
         if (uid == null) { Rows.Clear(); OnPropertyChanged(nameof(ShowPlaceholder)); return; }
         try
         {
-            // 先让绑定、布局和输入完成，水印先于磁盘读取和建表出现。
+            // Let binding, layout and input be completed first, and watermarks appear before disk reading and table creation.
             await Dispatcher.Yield(DispatcherPriority.Background);
             if (version != _loadVersion) return;
             await _store.MaintainAsync(uid);
@@ -354,7 +354,7 @@ public partial class AccountRecordsInventoryViewModel : ObservableObject
             if (version != _loadVersion) return;
             _workspace = workspace;
             UpdateCategories(workspace.Definitions.Values);
-            // 表体暂时隐藏；分时添加让输入持续得到处理，避免长时间占用 UI 线程。
+            // The table body is temporarily hidden; time-sharing addition allows input to be processed continuously to avoid occupying the UI thread for a long time.
             Rows.Clear();
             var slice = Stopwatch.StartNew();
             foreach (var row in rows)
@@ -368,14 +368,14 @@ public partial class AccountRecordsInventoryViewModel : ObservableObject
             _hasSnapshot = true;
             NotifyWorkspaceChanged();
             var errors = Rows.Count(row => row.StateRank == 0);
-            Status = errors > 0 ? $"{errors} 项库存异常待处理，请点击状态灯查看。" : "";
-            if (workspace.WarningRuleError != null) Status = $"提醒规则无效：{workspace.WarningRuleError}";
+            Status = errors > 0 ? $"{errors} inventory exceptions are pending, please click on the status light to view." : "";
+            if (workspace.WarningRuleError != null) Status = $"Invalid reminder rule: {workspace.WarningRuleError}";
             OnPropertyChanged(nameof(IsEmpty)); OnPropertyChanged(nameof(PreferReadableSource)); OnPropertyChanged(nameof(SnapshotsEnabled));
         }
         catch (Exception ex)
         {
             if (version == _loadVersion)
-                Status = $"库存读取失败：{AccountRecordsErrorMessages.Describe(ex)}" + (Rows.Count > 0 ? " 当前保留上次读取的内容。" : "");
+                Status = $"Inventory read failed: {AccountRecordsErrorMessages.Describe(ex)}" + (Rows.Count > 0 ? "Currently retains the last read content." : "");
         }
         finally
         {
@@ -388,12 +388,12 @@ public partial class AccountRecordsInventoryViewModel : ObservableObject
         }
     }
 
-    /// <summary>当前提示类型在账号内至少有两条未受阻的完成事件。</summary>
+    /// <summary>The current prompt type has at least two unblocked completion events in the account. </summary>
     public bool HasCompletedEvents => Uid != null && NoticeRow?.CanBatchArchive == true;
-    /// <summary>仅在绿色提示中展示批量归档，且至少有两个可归档事件。</summary>
+    /// <summary>Batch archiving is only displayed in the green prompt and there are at least two archiveable events. </summary>
     public bool ShowBatchArchive => NoticeRow?.StateRank == 3 && HasCompletedEvents;
 
-    /// <summary>以右键物品或底部提示为类型依据，归档当前账号内未受阻的同类完成事件。</summary>
+    /// <summary>Using the right-click item or the bottom prompt as the type, archive the unblocked similar completion events in the current account. </summary>
     [RelayCommand]
     private async Task ArchiveCompletedEvents(AccountRecordsInventoryRow? row)
     {
@@ -404,7 +404,7 @@ public partial class AccountRecordsInventoryViewModel : ObservableObject
         if (ids.Length < 2) return;
         await RunManualAsync(() => _store.ArchiveCompletedEventsAsync(uid, kind, ids));
     }
-    /// <summary>在只读窗口查看字典，补充字典与来源字典可显式开启外部编辑。</summary>
+    /// <summary>View the dictionary in a read-only window, supplementary dictionaries and source dictionaries can explicitly enable external editing. </summary>
     [RelayCommand]
     private async Task ViewDictionary(string kind)
     {
@@ -417,16 +417,16 @@ public partial class AccountRecordsInventoryViewModel : ObservableObject
         };
         if (relativePath == null) return;
         var path = Global.Absolute(relativePath);
-        var title = kind switch { "items" => "物品字典", "user" => "补充字典", _ => "来源字典" };
+        var title = kind switch { "items" => "Item Dictionary", "user" => "supplementary dictionary", _ => "source dictionary" };
         new AccountRecordsDictionaryDialog(new AccountRecordsDictionaryViewModel(title, path, kind != "items", _catalog,
             kind == "user", kind == "user" ? _store.RestorePresetCategoriesAsync : null))
         { Owner = Application.Current.MainWindow }.ShowDialog();
         await SelectUidAsync(Uid);
     }
-    /// <summary>手动刷新当前账号。</summary>
+    /// <summary>Manually refresh the current account. </summary>
     [RelayCommand] private Task Refresh() => SelectUidAsync(Uid);
 
-    /// <summary>显示导入摘要；切换账号、刷新或查看事件后不再覆盖当前提示。</summary>
+    /// <summary>Show import summary; the current prompt will no longer be overwritten after switching accounts, refreshing or viewing events. </summary>
     public async Task ShowImportSummaryAsync(string summary)
     {
         var version = _loadVersion;
@@ -436,7 +436,7 @@ public partial class AccountRecordsInventoryViewModel : ObservableObject
         if (version == _loadVersion && NoticeRow == null && Status == summary) Status = previous;
     }
 
-    /// <summary>点击固定提示目标，其他材料只临时覆盖显示。</summary>
+    /// <summary>Click the fixed prompt target, and other materials will only be temporarily covered and displayed. </summary>
     [RelayCommand]
     private void ShowStatus(AccountRecordsInventoryRow? row)
     {
@@ -445,21 +445,21 @@ public partial class AccountRecordsInventoryViewModel : ObservableObject
         DisplayNotice(row);
     }
 
-    /// <summary>悬停展示当前材料，保留已点选的提示目标。</summary>
+    /// <summary>Hover to display the current material and retain the selected prompt target. </summary>
     [RelayCommand]
     private void PreviewStatus(AccountRecordsInventoryRow? row)
     {
         if (row != null) DisplayNotice(row);
     }
 
-    /// <summary>移开时恢复点选材料；尚未点选则保留最后一次悬停提示。</summary>
+    /// <summary>Restore the clicked material when moving away; retain the last hover prompt if it has not been clicked yet. </summary>
     [RelayCommand]
     private void EndStatusPreview()
     {
         if (_selectedNoticeRow != null) DisplayNotice(_selectedNoticeRow);
     }
 
-    /// <summary>同步底部文本、操作目标与行高亮。</summary>
+    /// <summary>Synchronize bottom text, operation target and line highlighting. </summary>
     private void DisplayNotice(AccountRecordsInventoryRow row)
     {
         if (IsLoading || !Rows.Contains(row)) return;
@@ -468,18 +468,18 @@ public partial class AccountRecordsInventoryViewModel : ObservableObject
         RefreshNoticeCards();
     }
 
-    /// <summary>打开事件集合，跳转本身不归档；窗口内可执行已完成事件批量归档。</summary>
+    /// <summary>Open the event collection, and the jump itself will not be archived; batch archiving of completed events can be executed in the window. </summary>
     [RelayCommand]
     private async Task OpenEvents(string? scope)
     {
         var uid = scope == "all" ? Uid : _noticeUid ?? Uid;
         if (uid == null) return;
-        // 读取前固定提示目标，避免异步期间悬停变化导致定位到其他物品。
+        // The prompt target is fixed before reading to avoid hover changes during asynchronous periods causing other items to be positioned.
         var notice = scope == "all" ? null : NoticeRow;
         await OpenEventRecordsAsync(uid, notice?.Name, notice?.Event?.Id);
     }
 
-    /// <summary>读取前固定账号、物品和定位事件，避免悬停变化串到另一张卡片。</summary>
+    /// <summary>Fix account, item and positioning events before reading to avoid hover changes being skewed to another card. </summary>
     private async Task OpenEventRecordsAsync(string uid, string? name, string? eventId)
     {
         try
@@ -496,18 +496,18 @@ public partial class AccountRecordsInventoryViewModel : ObservableObject
         catch (Exception ex) { Status = AccountRecordsErrorMessages.Describe(ex); }
     }
 
-    /// <summary>关闭仅收起提示和高亮；归档由独立操作执行，不改变事件状态。</summary>
+    /// <summary>Close only the prompts and highlights; archiving is performed by an independent operation and does not change the event status. </summary>
     [RelayCommand]
     private void CloseNotice()
     {
         Status = ""; NoticeRow = null; _noticeUid = null; _selectedNoticeRow = null;
     }
 
-    /// <summary>人工写入经统一执行入口检查；展示刷新不继续持有人工操作锁。</summary>
+    /// <summary>Manual writing is subject to unified execution entrance check; display refresh does not continue to hold the manual operation lock. </summary>
     private Task RunManualAsync(Func<Task> action, AccountRecordsRefreshKind refresh = AccountRecordsRefreshKind.Content) =>
         RunDisplayAsync(() => AccountRecordsInteractionGate.Instance.ExecuteManualAsync(action), refresh);
 
-    /// <summary>执行展示操作并刷新行，不隐含人工写入权限或重新排序。</summary>
+    /// <summary>Performs a display operation and refreshes rows, without implying manual write permission or reordering. </summary>
     private async Task RunDisplayAsync(Func<Task> action, AccountRecordsRefreshKind refresh = AccountRecordsRefreshKind.Content)
     {
         var uid = Uid;
@@ -515,14 +515,14 @@ public partial class AccountRecordsInventoryViewModel : ObservableObject
         try
         {
             await action();
-            // 账号尚未加载成功时仍可保存公共偏好，但不重复读取失败的账号。
+            // Public preferences can still be saved when the account has not been loaded successfully, but accounts that failed to be read will not be repeated.
             if (Uid == uid && version == _loadVersion && _hasSnapshot) await RefreshRowsAsync(refresh);
             OnPropertyChanged(nameof(PreferReadableSource)); OnPropertyChanged(nameof(SnapshotsEnabled));
         }
-        catch (Exception ex) { await ThemedMessageBox.ShowAsync(AccountRecordsErrorMessages.Describe(ex), "狛荷屋记录", MessageBoxButton.OK, ThemedMessageBox.MessageBoxIcon.Error); }
+        catch (Exception ex) { await ThemedMessageBox.ShowAsync(AccountRecordsErrorMessages.Describe(ex), "Komagaya Records", MessageBoxButton.OK, ThemedMessageBox.MessageBoxIcon.Error); }
     }
 
-    /// <summary>打开数量编辑；已收录名称与内置非空分类只读，用户补充分类允许修订。</summary>
+    /// <summary>Open quantity editing; included names and built-in non-empty categories are read-only, and user-supplied categories are allowed to be revised. </summary>
     [RelayCommand] private async Task Edit(AccountRecordsInventoryRow? row)
     {
         if (Uid == null || row == null) return;
@@ -532,7 +532,7 @@ public partial class AccountRecordsInventoryViewModel : ObservableObject
         if (dialog.ShowDialog() == true && Uid == uid) await RefreshRowsAsync();
     }
 
-    /// <summary>无上报数据时也可由用户显式新增，不创建演示数据。</summary>
+    /// <summary>When there is no reported data, it can also be added explicitly by the user and no demonstration data will be created. </summary>
     [RelayCommand] private async Task Add()
     {
         if (Uid == null) return;
@@ -542,7 +542,7 @@ public partial class AccountRecordsInventoryViewModel : ObservableObject
         if (dialog.ShowDialog() == true && Uid == uid) await RefreshRowsAsync();
     }
 
-    /// <summary>展示各来源最后一次上报，不解释为获得量历史。</summary>
+    /// <summary> Displays the last report from each source and is not interpreted as the acquisition history. </summary>
     [RelayCommand]
     private void ShowRecent(AccountRecordsInventoryRow? row)
     {
@@ -550,34 +550,34 @@ public partial class AccountRecordsInventoryViewModel : ObservableObject
         new AccountRecordsItemDetailsDialog(new AccountRecordsItemDetailsViewModel(row, _workspace.Sources, PreferReadableSource))
         { Owner = Application.Current.MainWindow }.ShowDialog();
     }
-    /// <summary>删除单项及其快照副本，防止日后恢复时重新出现。</summary>
+    /// <summary>Delete a single item and its snapshot copy to prevent it from reappearing during future recovery. </summary>
     [RelayCommand] private async Task Delete(AccountRecordsInventoryRow? row)
     {
         if (Uid == null || row == null) return;
         var uid = Uid;
-        if (await ThemedMessageBox.ShowAsync($"删除“{row.Name}”的库存、异常和快照中的记录？", "删除库存记录", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+        if (await ThemedMessageBox.ShowAsync($"Delete records in inventory, exceptions and snapshots for '{row.Name}'?", "Delete inventory record", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
             await RunManualAsync(() => _store.DeleteItemAsync(uid, row.Name));
     }
 
-    /// <summary>修改前读取最新公共设置，避免加载失败或旧页面快照覆盖其他设置及保留上限。</summary>
+    /// <summary>Read the latest public settings before modification to avoid loading failure or old page snapshots overwriting other settings and retention limits. </summary>
     private async Task UpdateSettingsAsync(Action<AccountRecordsSettings> update)
     {
         _workspace.Settings = await _store.UpdateSettingsAsync(update);
     }
 
-    /// <summary>保存供各模块共用的来源显示偏好，当前仅库存分页消费该设置。</summary>
+    /// <summary>Save the source display preference shared by all modules. Currently, only the inventory page consumes this setting. </summary>
     [RelayCommand] private Task ToggleSourceNames() => RunDisplayAsync(async () =>
     {
         await UpdateSettingsAsync(settings => settings.PreferReadableSource = !settings.PreferReadableSource);
     });
 
-    /// <summary>开关日期快照，不删除已有快照。</summary>
+    /// <summary>Switch date snapshot and do not delete existing snapshots. </summary>
     [RelayCommand] private Task ToggleSnapshots() => RunManualAsync(async () =>
     {
         await UpdateSettingsAsync(settings => settings.SnapshotsEnabled = !settings.SnapshotsEnabled);
     });
 
-    /// <summary>编辑有明确上限的保存数量。</summary>
+    /// <summary> Edit the number of saves with a clear upper limit. </summary>
     [RelayCommand] private async Task SetRetention(string kind)
     {
         var snapshots = kind == "snapshots";
@@ -586,21 +586,21 @@ public partial class AccountRecordsInventoryViewModel : ObservableObject
         try { previous = InventoryStore.GetRetentionLimit(await _store.GetSettingsAsync(), kind); }
         catch (Exception ex)
         {
-            await ThemedMessageBox.ShowAsync(AccountRecordsErrorMessages.Describe(ex), "读取保存设置", MessageBoxButton.OK);
+            await ThemedMessageBox.ShowAsync(AccountRecordsErrorMessages.Describe(ex), "Read saved settings", MessageBoxButton.OK);
             return;
         }
-        var prompt = events ? "每个 UID 保留多少条事件？（1000～50000，默认 5000）超限清理最旧的已结束记录；未解决事件保留，实际数量可能超过上限。"
-            : snapshots ? "保留最近几个有记录的日期？（1～30）" : "每个物品保留几个最近来源？（1～10，含当前记录）";
-        var value = PromptDialog.Prompt(prompt, "保存设置", previous.ToString(CultureInfo.InvariantCulture));
+        var prompt = events ? "How many events are retained per UID? (1000~50000, default 5000) If the limit is exceeded, the oldest ended records will be cleared; unresolved events will be retained, and the actual number may exceed the upper limit."
+            : snapshots ? "Keep the most recent recorded dates? (1～30)" : "How many recent sources are retained for each item? (1~10, including current record)";
+        var value = PromptDialog.Prompt(prompt, "Save settings", previous.ToString(CultureInfo.InvariantCulture));
         if (string.IsNullOrEmpty(value)) return;
         if (!int.TryParse(value, out var count) || count < (events ? 1000 : 1) || count > (events ? 50000 : snapshots ? 30 : 10))
-        { await ThemedMessageBox.ShowAsync($"保留数量须为 {(events ? "1000～50000" : snapshots ? "1～30" : "1～10")} 范围内的整数，设置尚未保存。", "保存设置", MessageBoxButton.OK); return; }
+        { await ThemedMessageBox.ShowAsync($"The reserved quantity must be{(events ? "1000～50000" : snapshots ? "1～30" : "1～10")}Integer in range, setting has not been saved.", "Save settings", MessageBoxButton.OK); return; }
         if (count < previous)
         {
-            var records = events ? "已结束事件" : snapshots ? "日期快照" : "每个物品的来源记录";
+            var records = events ? "Event ended" : snapshots ? "date snapshot" : "Provenance record for each item";
             if (await ThemedMessageBox.ShowAsync(
-                    $"将{records}保留数量从 {previous} 调小至 {count}，会立即清理所有 UID 中超出上限的旧记录。\n调大数量不会恢复已清理的记录。请先备份运行目录下的 User/AccountRecords 文件夹，再继续操作。\n\n是否继续？",
-                    "减少保留数量", MessageBoxButton.YesNo, ThemedMessageBox.MessageBoxIcon.Warning) != MessageBoxResult.Yes)
+                    $"Will{records}Keep quantity from{previous}Turn down to{count}，会立即清理所有 UID 中超出上限的旧记录。\n调大数量不会恢复已清理的记录。请先备份运行目录下的 User/AccountRecords 文件夹，再继续操作。\n\n是否继续？",
+                    "Reduce the number of reservations", MessageBoxButton.YesNo, ThemedMessageBox.MessageBoxIcon.Warning) != MessageBoxResult.Yes)
                 return;
         }
         await RunManualAsync(async () =>
@@ -609,41 +609,41 @@ public partial class AccountRecordsInventoryViewModel : ObservableObject
         });
     }
 
-    /// <summary>清理公共派生图片，不影响任何 UID 的库存。</summary>
+    /// <summary>Clean up public derived images without affecting the inventory of any UIDs. </summary>
     [RelayCommand] private async Task ClearIconCache()
     {
-        if (await ThemedMessageBox.ShowAsync("清理所有 UID 共用的物品图标？删除后需重新采集或手动上传，当前尚未接入图标自动重建。库存和事件记录不受影响。",
-            "清理所有图像缓存", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+        if (await ThemedMessageBox.ShowAsync("Clean up item icons shared by all UIDs? After deletion, you need to collect it again or upload it manually. The automatic reconstruction of the icon is not currently enabled. Inventory and event logging are unaffected.",
+            "Clean all image caches", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
             await RunManualAsync(() => Task.Run(_icons.Clear), AccountRecordsRefreshKind.Icons);
     }
 
-    /// <summary>按实际缓存文件判断删除入口；关闭图像显示或缓存损坏不影响清理。</summary>
+    /// <summary>Delete the entry based on the actual cache file; turning off the image display or the cache is damaged does not affect the cleanup. </summary>
     private bool CanDeleteIcon(AccountRecordsInventoryRow? row) => row != null && _icons.Exists(row.Name);
 
-    /// <summary>删除单个物品图标；缓存跨 UID 共用，不删除库存记录。</summary>
+    /// <summary>Delete individual item icons; cache is shared across UIDs and inventory records are not deleted. </summary>
     [RelayCommand(CanExecute = nameof(CanDeleteIcon))]
     private async Task DeleteIcon(AccountRecordsInventoryRow? row)
     {
         if (row == null || !CanDeleteIcon(row)) return;
-        if (await ThemedMessageBox.ShowAsync($"清理“{row.Name}”的图标缓存？所有 UID 共用此图标，删除后需重新采集或手动上传，当前尚未接入图标自动重建。库存记录不受影响。",
-            "清理物品图标缓存", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+        if (await ThemedMessageBox.ShowAsync($"Clear the icon cache of “{row.Name}”? This icon is shared by all UIDs. After deletion, it needs to be collected again or uploaded manually. Automatic reconstruction of the icon is not currently enabled. Inventory records are not affected.",
+            "Clear item icon cache", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
             await RunManualAsync(() => Task.Run(() => _icons.Delete(row.Name)), AccountRecordsRefreshKind.Icons);
     }
 
-    /// <summary>选择本地图片替换共享缓存；后续采集可重新生成。</summary>
+    /// <summary>Select local images to replace the shared cache; subsequent collections can be regenerated. </summary>
     [RelayCommand]
     private async Task UploadIcon(AccountRecordsInventoryRow? row)
     {
         if (row == null) return;
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "选择物品图标（最多 4 MiB）", Filter = "图片|*.png;*.jpg;*.jpeg;*.webp;*.bmp", CheckFileExists = true
+            Title = "Select item icon (up to 4 MiB)", Filter = "Picture|*.png;*.jpg;*.jpeg;*.webp;*.bmp", CheckFileExists = true
         };
         if (dialog.ShowDialog() != true) return;
         await RunManualAsync(() => Task.Run(() =>
         {
             using var stream = File.OpenRead(dialog.FileName);
-            if (stream.Length is <= 0 or > 4 * 1024 * 1024) throw new InvalidDataException("选择的图片为空或超过 4 MiB，未保存。");
+            if (stream.Length is <= 0 or > 4 * 1024 * 1024) throw new InvalidDataException("The selected image is empty or larger than 4 MiB and was not saved.");
             var bytes = new byte[(int)stream.Length];
             stream.ReadExactly(bytes);
             _icons.Store(row.Name, bytes);

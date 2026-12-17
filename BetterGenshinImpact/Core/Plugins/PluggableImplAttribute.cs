@@ -3,29 +3,29 @@ using System;
 namespace BetterGenshinImpact.Core.Plugins;
 
 /// <summary>
-/// 把类声明为某个可插拔能力的实现。类必须是非抽象类，且只实现一个可插拔能力接口。
-/// 完整的实现标识由主程序按来源加前缀：主程序中为 builtin.&lt;名称&gt;，插件中为 &lt;插件标识&gt;.&lt;名称&gt;。
+/// Declare a class as an implementation of a pluggable capability. The class must be non-abstract and implement only one pluggable capability interface.
+/// The complete implementation identification is prefixed by the source by the main program: builtin.&lt;name&gt; in the main program, and &lt;plugin identification&gt;.&lt;name&gt; in the plug-in.
 /// </summary>
 [AttributeUsage(AttributeTargets.Class, Inherited = false)]
 public sealed class PluggableImplAttribute(string name, string displayName) : Attribute
 {
     /// <summary>
-    /// 实现名称，小写 snake_case，不带前缀。
+    /// Implementation name, lowercase snake_case, without prefix.
     /// </summary>
     public string Name { get; } = name;
 
     /// <summary>
-    /// 选择列表中显示的名称。
+    /// Select the name shown in the list.
     /// </summary>
     public string DisplayName { get; } = displayName;
 
     /// <summary>
-    /// 选择列表中的说明，可为空。
+    /// Description in the selection list, which can be empty.
     /// </summary>
     public string? Description { get; set; }
 
     /// <summary>
-    /// 是否为默认实现。只允许主程序中的实现设置，每个可插拔能力恰好一个；选中的实现不可用时回退到它。
+    /// Whether it is the default implementation. Only implementation settings in the main program are allowed, exactly one per pluggable capability; fallback to the selected implementation if it is unavailable.
     /// </summary>
     public bool IsDefault { get; set; }
 }

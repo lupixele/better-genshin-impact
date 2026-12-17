@@ -8,7 +8,7 @@
         <ResourceDictionary Source="/BetterGI;component/View/Controls/Resin/ResinUsageResources.xaml" />
     </ResourceDictionary.MergedDictionaries>
  <BooleanToVisibilityConverter x:Key="DragonBoolVisibility" />
- <!-- 新一条龙沿用老一条龙的主题卡片；原任务计划的样式和视图保持独立。 -->
+ <!-- The new dragon uses the theme cards of the old dragon; the style and view of the original task plan remain independent. -->
  <Style x:Key="DragonCard" TargetType="ui:Card" BasedOn="{StaticResource {x:Type ui:Card}}">
   <Setter Property="Margin" Value="0,0,0,8"/><Setter Property="Padding" Value="14"/>
  </Style>
@@ -157,24 +157,24 @@
         </Style>
 <DataTemplate x:Key="ParameterFieldTemplate" DataType="{x:Type pulonia:PuloniaTaskParameterFieldViewModel}">
     <!--
-        旧任务计划参数字段模板：改为与 PuloniaOneDragonParameterResources 中
-        OneDragonParameterFieldTemplate 一致的老一条龙卡片视觉（ui:CardControl / ui:CardExpander）。
-        六种编辑器互斥：由各 Is*Editor 标志配合 DragonBoolVisibility 控制显隐，同一字段只显示对应编辑器。
+        Old task schedule parameter field template: changed to use PuloniaOneDragonParameterResources
+        OneDragonParameterFieldTemplate is consistent with the old one-stop card vision (ui:CardControl / ui:CardExpander).
+        The six editors are mutually exclusive: each Is*Editor flag is used in conjunction with DragonBoolVisibility to control the visibility. Only the corresponding editor is displayed in the same field.
     -->
     <Grid>
         <ui:CardControl Margin="0,0,0,8" Visibility="{Binding IsResinUsageEditor, Converter={StaticResource DragonBoolVisibility}, Mode=OneWay}">
             <ui:CardControl.Header>
                 <StackPanel Margin="0,0,16,0">
-                    <ui:TextBlock FontTypography="Body" Text="树脂使用" TextWrapping="Wrap" />
+                    <ui:TextBlock FontTypography="Body" Text="Resin usage" TextWrapping="Wrap" />
                     <ContentControl Content="{Binding Resin, Mode=OneWay}" ContentTemplate="{StaticResource ResinUsageSummaryTemplate}"
                                     Margin="0,4,0,0" FontSize="14" Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                                     HorizontalContentAlignment="Stretch" Focusable="False" />
                 </StackPanel>
             </ui:CardControl.Header>
-            <ui:Button Content="设置" MinWidth="88"  Command="{Binding Resin.EditCommand, Mode=OneWay}"
-                       AutomationProperties.Name="设置树脂使用" ToolTip="{Binding Resin.Summary, Mode=OneWay}" />
+            <ui:Button Content="Settings" MinWidth="88"  Command="{Binding Resin.EditCommand, Mode=OneWay}"
+                       AutomationProperties.Name="Set up resin to use" ToolTip="{Binding Resin.Summary, Mode=OneWay}" />
         </ui:CardControl>
-        <!--  文本字段：左侧标题+小号说明，右侧文本框  -->
+        <!--  Text field: title + trumpet description on the left, text box on the right  -->
         <ui:CardControl Margin="0,0,0,8"
                         Visibility="{Binding IsTextEditor, Converter={StaticResource DragonBoolVisibility}, Mode=OneWay}">
             <ui:CardControl.Header>
@@ -183,12 +183,12 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <!--  字段标题  -->
+                    <!--  Field title  -->
                     <ui:TextBlock Grid.Row="0"
                                   FontTypography="Body"
                                   Text="{Binding DisplayLabel, Mode=OneWay}"
                                   TextWrapping="Wrap" />
-                    <!--  字段说明（小号次要文字）  -->
+                    <!--  Field description (small secondary text)  -->
                     <ui:TextBlock Grid.Row="1"
                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                                   Text="{Binding Description, Mode=OneWay}"
@@ -203,7 +203,7 @@
                         TextWrapping="Wrap" />
         </ui:CardControl>
 
-        <!--  选项字段：左侧标题+小号说明，右侧下拉框  -->
+        <!--  Option fields: title + trumpet description on the left, drop-down box on the right  -->
         <ui:CardControl Margin="0,0,0,8"
                         Visibility="{Binding IsChoiceEditor, Converter={StaticResource DragonBoolVisibility}, Mode=OneWay}">
             <ui:CardControl.Header>
@@ -230,7 +230,7 @@
                       SelectedItem="{Binding SelectedChoice, Mode=TwoWay}" />
         </ui:CardControl>
 
-        <!-- 战斗策略字段：使用统一的两级选择器。 -->
+        <!-- Combat strategy fields: Use unified two-level selector. -->
         <ui:CardControl Margin="0,0,0,8"
                         Visibility="{Binding IsCombatStrategyEditor, Converter={StaticResource DragonBoolVisibility}, Mode=OneWay}">
             <ui:CardControl.Header>
@@ -252,7 +252,7 @@
             <combat:CombatStrategyPicker Width="288" VerticalAlignment="Center" Margin="0,0,36,0" HorizontalAlignment="Right" Strategy="{Binding TextValue, Mode=TwoWay}" AllowedKinds="{Binding AllowedStrategyKinds, Mode=OneWay}" />
         </ui:CardControl>
 
-        <!--  布尔字段：左侧标题+小号说明，右侧开关  -->
+        <!--  Boolean field: title + trumpet description on the left, switch on the right  -->
         <ui:CardControl Margin="0,0,0,8"
                         Visibility="{Binding IsBooleanEditor, Converter={StaticResource DragonBoolVisibility}, Mode=OneWay}">
             <ui:CardControl.Header>
@@ -276,7 +276,7 @@
                              IsChecked="{Binding BooleanValue, Mode=TwoWay}" />
         </ui:CardControl>
 
-        <!--  高级 JSON 字段：默认折叠的卡片展开器，展开后为等宽字体多行文本框，而不是通用表单卡片  -->
+        <!--  Advanced JSON fields: Card expander that collapses by default, expands to a monospaced font multi-line text box instead of a generic form card  -->
         <ui:CardExpander Margin="0,0,0,8"
                          ContentPadding="0"
                          Visibility="{Binding IsJsonEditor, Converter={StaticResource DragonBoolVisibility}, Mode=OneWay}">
@@ -296,7 +296,7 @@
                                   TextWrapping="Wrap" />
                 </Grid>
             </ui:CardExpander.Header>
-            <!--  多行 JSON 编辑框：随输入实时同步回 VM 的 TextValue  -->
+            <!--  Multi-line JSON edit box: TextValue synchronized back to VM in real time as input  -->
             <TextBox Margin="16,8,16,12"
                      MinHeight="110"
                      AcceptsReturn="True"
@@ -352,8 +352,8 @@
                     </ComboBox.Style>
                 </ComboBox>
                 <ui:ToggleSwitch IsChecked="{Binding BooleanValue, Mode=TwoWay}"
-                                 OnContent="已开启"
-                                 OffContent="已关闭">
+                                 OnContent="Already turned on"
+                                 OffContent="Closed">
                     <ui:ToggleSwitch.Style>
                         <Style TargetType="ui:ToggleSwitch" BasedOn="{StaticResource {x:Type ui:ToggleSwitch}}">
                             <Setter Property="Visibility" Value="Collapsed" />
@@ -403,7 +403,7 @@
                     </controls:CascadeSelector.Style>
                 </controls:CascadeSelector>
                 <TextBlock Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                           Text="{Binding Type, StringFormat=不支持的脚本设置类型：{0}}">
+                           Text="{Binding Type, StringFormat='Unsupported script setting type: {0}'}">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
                             <Setter Property="Visibility" Value="Collapsed" />

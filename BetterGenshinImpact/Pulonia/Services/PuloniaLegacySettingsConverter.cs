@@ -9,20 +9,20 @@ using JsonSerializer = System.Text.Json.JsonSerializer;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// 把旧配置组设置或全局配置转换为共享设置；只写与目录默认值不同的项，避免遮住上层设置。
-/// 转换是一次性的显式复制，之后修改全局配置不影响已生成的设置。
+/// Convert old configuration group settings or global configurations to shared settings; only write items that differ from the directory defaults to avoid obscuring upper-level settings.
+/// The conversion is a one-time explicit copy, and subsequent modifications to the global configuration do not affect the generated settings.
 /// </summary>
 public static class PuloniaLegacySettingsConverter
 {
     /// <summary>
-    /// 旧配置组设置转为共享设置，按旧总开关语义冻结借用的全局配置：
-    /// 行走总开关关闭时队伍与角色位按条件配置、战斗与回复等取全局配置，组内行走值被忽略；
-    /// 只关闭战斗开关时战斗取全局自动战斗配置；未启用组 Shell 配置时不写 Shell 项。
+    /// The old configuration group settings are converted to shared settings, and the borrowed global configuration is frozen according to the old master switch semantics:
+    /// When the walking master switch is turned off, the team and character positions are configured according to conditions, combat and recovery, etc. take the global configuration, and the walking value within the group is ignored;
+    /// When the battle switch is only turned off, the battle will take the global automatic battle configuration; when the group shell configuration is not enabled, the Shell item will not be written.
     /// </summary>
-    /// <param name="source">旧配置组设置。</param>
-    /// <param name="global">导入时的全局配置。</param>
-    /// <param name="includeShell">是否转换 Shell 设置。</param>
-    /// <param name="notes">需要写入差异报告的说明。</param>
+    /// <param name="source">Old configuration group settings. </param>
+    /// <param name="global">Global configuration when importing. </param>
+    /// <param name="includeShell">Whether to convert Shell settings. </param>
+    /// <param name="notes">Need to write a description of the difference report. </param>
     public static JObject FromGroupConfig(ScriptGroupConfig source, AllConfig global, bool includeShell, ICollection<string> notes)
     {
         var pathing = source.PathingConfig;
@@ -30,18 +30,18 @@ public static class PuloniaLegacySettingsConverter
         if (!pathing.Enabled)
         {
             effective = CreateFromGlobal(global);
-            notes.Add("原配置未启用地图追踪行走配置，已改为按地图追踪条件配置选队，战斗、回复、小道具与吃药已按导入时的全局配置固定。");
+            notes.Add("The original configuration did not enable map tracking and walking configuration. It has been changed to configure team selection based on map tracking conditions. Combat, recovery, props and medicine have been fixed according to the global configuration at the time of import.");
         }
         else
         {
             effective = pathing;
             if (!pathing.AutoFightEnabled)
             {
-                // 只替换战斗配置后立即序列化，全局对象不会被修改或保存引用。
+                // Only the battle configuration is replaced immediately after serialization, the global object is not modified or references saved.
                 var withGlobalFight = JsonSerializer.Deserialize<PathingPartyConfig>(JsonSerializer.Serialize(pathing))!;
                 withGlobalFight.AutoFightConfig = global.AutoFightConfig;
                 effective = withGlobalFight;
-                notes.Add("原配置未启用组战斗配置，战斗设置已按导入时的全局自动战斗配置固定。");
+                notes.Add("The original configuration did not enable group combat configuration, and the combat settings were fixed according to the global automatic combat configuration at the time of import.");
             }
         }
 
@@ -54,10 +54,10 @@ public static class PuloniaLegacySettingsConverter
     }
 
     /// <summary>
-    /// 按当前全局配置生成共享设置：队伍与角色位按地图追踪条件配置，战斗取全局自动战斗配置，
-    /// 回复时机、小道具间隔和自动吃药取地图追踪条件配置；与旧调度器“未启用配置组设置”时的行为一致。
+    /// Generate shared settings based on the current global configuration: team and character positions are configured according to map tracking conditions, and battles take the global automatic battle configuration.
+    /// The recovery timing, prop interval and automatic pill taking map tracking condition configuration are consistent with the behavior of the old scheduler when "configuration group settings are not enabled".
     /// </summary>
-    /// <param name="global">当前全局配置。</param>
+    /// <param name="global">Current global configuration. </param>
     public static JObject FromGlobalConfig(AllConfig global)
     {
         var settings = new JObject();
@@ -66,7 +66,7 @@ public static class PuloniaLegacySettingsConverter
         return settings;
     }
 
-    /// <summary>建立旧调度器回落全局配置时实际生效的行走配置。</summary>
+    /// <summary>Establish the walking configuration that actually takes effect when the old scheduler falls back to the global configuration. </summary>
     private static PathingPartyConfig CreateFromGlobal(AllConfig global)
     {
         var condition = global.PathingConditionConfig;
@@ -80,7 +80,7 @@ public static class PuloniaLegacySettingsConverter
         };
     }
 
-    /// <summary>按设置项的参数路径取值，与目录默认值不同才写入。</summary>
+    /// <summary>According to the parameter path of the setting item, the value will be written only if it is different from the default value of the directory. </summary>
     private static void AddChanged(JObject target, JObject parameters, string[] categories)
     {
         foreach (var definition in PuloniaSettingCatalog.Definitions.Where(item => categories.Contains(item.Category)))

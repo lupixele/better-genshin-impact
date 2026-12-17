@@ -358,7 +358,7 @@ public partial class MarkdownView : UserControl
         {
             ReportResourceDiagnostic(new MarkdownDiagnostic(
                 MarkdownDiagnosticSeverity.Warning,
-                $"无法打开链接：{ex.Message}",
+                $"Unable to open link: {ex.Message}",
                 Source: request.RawTarget));
         }
     }
@@ -493,7 +493,7 @@ public partial class MarkdownView : UserControl
             }
 
             var renderException = ex as MarkdownRenderException
-                                  ?? new MarkdownRenderException("无法渲染 Markdown 文档。", ex);
+                                  ?? new MarkdownRenderException("Unable to render Markdown document.", ex);
             SetValue(LastErrorPropertyKey, renderException);
             SetValue(StatePropertyKey, MarkdownViewState.Failed);
             SetValue(DiagnosticsPropertyKey, new[]
@@ -538,7 +538,7 @@ public partial class MarkdownView : UserControl
         var hasFilePath = !string.IsNullOrWhiteSpace(FilePath);
         if (hasMarkdown && hasFilePath)
         {
-            throw new MarkdownRenderException("Markdown 与 FilePath 不能同时设置。");
+            throw new MarkdownRenderException("Markdown and FilePath cannot be set at the same time.");
         }
 
         if (!hasMarkdown && !hasFilePath)
@@ -556,7 +556,7 @@ public partial class MarkdownView : UserControl
         var filePath = ResolveFilePath(FilePath!, BasePath);
         if (!File.Exists(filePath))
         {
-            throw new MarkdownRenderException($"Markdown 文件不存在：{filePath}");
+            throw new MarkdownRenderException($"Markdown file does not exist: {filePath}");
         }
 
         var text = await File.ReadAllTextAsync(filePath, encoding, cancellationToken);
@@ -594,7 +594,7 @@ public partial class MarkdownView : UserControl
         {
             ReportResourceDiagnostic(new MarkdownDiagnostic(
                 MarkdownDiagnosticSeverity.Warning,
-                $"无法监听 Markdown 文件变化：{ex.Message}",
+                $"Unable to monitor Markdown file changes: {ex.Message}",
                 Source: FilePath));
         }
     }

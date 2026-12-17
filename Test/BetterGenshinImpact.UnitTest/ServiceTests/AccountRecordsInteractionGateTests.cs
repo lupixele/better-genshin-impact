@@ -2,10 +2,10 @@ using BetterGenshinImpact.Service.AccountRecords;
 
 namespace BetterGenshinImpact.UnitTest.ServiceTests;
 
-/// <summary>验证任务锁重叠、取消及人工提交与任务启动的互斥关系。</summary>
+/// <summary>Verify the mutually exclusive relationship between task lock overlap, cancellation, manual submission and task startup. </summary>
 public sealed class AccountRecordsInteractionGateTests
 {
-    /// <summary>统一执行入口拒绝被锁定的写入，并在提交失败后释放资源。</summary>
+    /// <summary>The unified execution entry rejects locked writes and releases resources after submission failure. </summary>
     [Fact]
     public async Task ManualExecutor_BlocksBeforeActionAndReleasesAfterFailure()
     {
@@ -24,7 +24,7 @@ public sealed class AccountRecordsInteractionGateTests
         using var task = await gate.LockForTaskAsync().WaitAsync(TimeSpan.FromSeconds(5));
         Assert.True(gate.IsLocked);
     }
-    /// <summary>最后一个任务结束后才允许人工写入，重复释放不会提前解锁。</summary>
+    /// <summary>Manual writing is allowed only after the last task is completed, and repeated releases will not unlock it in advance. </summary>
     [Fact]
     public async Task OverlappingTasks_BlockManualWritesUntilAllComplete()
     {
@@ -42,7 +42,7 @@ public sealed class AccountRecordsInteractionGateTests
         using var manual = await gate.EnterManualAsync();
     }
 
-    /// <summary>已开始的人工写入完成后，任务才能进入，避免检查与写入之间发生竞态。</summary>
+    /// <summary>The task can only be entered after the manual writing that has been started is completed to avoid a race condition between checking and writing. </summary>
     [Fact]
     public async Task TaskStart_WaitsForExistingManualCommit()
     {
@@ -55,7 +55,7 @@ public sealed class AccountRecordsInteractionGateTests
         Assert.True(gate.IsLocked);
     }
 
-    /// <summary>等待人工提交时取消任务，不遗留人工操作锁。</summary>
+    /// <summary>Cancel the task when waiting for manual submission, leaving no manual operation lock. </summary>
     [Fact]
     public async Task CancelledStart_DoesNotLeaveLock()
     {

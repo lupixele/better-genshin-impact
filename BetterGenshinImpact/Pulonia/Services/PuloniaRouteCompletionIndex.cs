@@ -7,19 +7,19 @@ using BetterGenshinImpact.Pulonia.Models;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// 一个账户的完成记录按路线身份建立的只读索引，供运行判定、界面和运行预览多次查询；
-/// 由一份已读取的完成记录构建，文件变化后重建。
+/// The completion record of an account is a read-only index established by route identity for multiple queries in operation determination, interface and operation preview;
+/// Constructed from a completed record that has been read, and reconstructed after file changes.
 /// </summary>
 public sealed class PuloniaRouteCompletionIndex
 {
-    /// <summary>路线身份 → 最新完成记录。</summary>
+    /// <summary>Route Identity → Latest completion record. </summary>
     private readonly Dictionary<string, PuloniaRouteCompletion> _byRoute = new(StringComparer.Ordinal);
 
-    /// <summary>没有任何记录的索引。</summary>
+    /// <summary> There is no index for any record. </summary>
     public static PuloniaRouteCompletionIndex Empty { get; } = new([]);
 
-    /// <summary>建立索引；同一路线有多条时保留完成时间最晚的一条（文件中本来每份路线只有一条）。</summary>
-    /// <param name="completions">一个账户的完成记录。</param>
+    /// <summary>Create index; if there are multiple routes of the same route, the one with the latest completion time will be retained (originally there is only one route for each route in the file). </summary>
+    /// <param name="completions">Completion record of an account. </param>
     public PuloniaRouteCompletionIndex(IEnumerable<PuloniaRouteCompletion> completions)
     {
         foreach (var completion in completions)
@@ -30,18 +30,18 @@ public sealed class PuloniaRouteCompletionIndex
         Completions = new ReadOnlyCollection<PuloniaRouteCompletion>(_byRoute.Values.ToArray());
     }
 
-    /// <summary>全部完成记录（每份路线一条），只读。</summary>
+    /// <summary>All completion records (one for each route), read-only. </summary>
     public IReadOnlyList<PuloniaRouteCompletion> Completions { get; }
 
-    /// <summary>查找一份路线的完成记录；没有时为空。</summary>
-    /// <param name="route">路线身份。</param>
+    /// <summary>Find a completion record of the route; empty if there is none. </summary>
+    /// <param name="route">Route Identity. </param>
     public PuloniaRouteCompletion? Find(string route) => _byRoute.GetValueOrDefault(route);
 
     /// <summary>
-    /// 枚举路线身份以指定前缀开头的记录，供目录引用在不展开目录时计数。
+    /// Enumerates the records whose route identities begin with the specified prefix for directory references to be counted when the directory is not expanded.
     /// </summary>
-    /// <param name="routePrefix">目录对应的路线身份前缀，以 <c>/</c> 结尾。</param>
-    /// <param name="recursive">是否包含子目录中的文件。</param>
+    /// The route identity prefix corresponding to the <param name="routePrefix"> directory ends with <c>/</c>. </param>
+    /// <param name="recursive"> Whether to include files in subdirectories. </param>
     public IEnumerable<PuloniaRouteCompletion> EnumerateUnder(string routePrefix, bool recursive)
     {
         foreach (var (route, completion) in _byRoute)

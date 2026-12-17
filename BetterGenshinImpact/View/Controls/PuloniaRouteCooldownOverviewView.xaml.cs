@@ -3,11 +3,11 @@ using System.Windows.Controls;
 namespace BetterGenshinImpact.View.Controls;
 
 /// <summary>
-/// 路线 CD 总览；DataContext 为 PuloniaRouteCooldownOverviewViewModel。
+/// Route CD overview; DataContext is PuloniaRouteCooldownOverviewViewModel.
 /// </summary>
 public partial class PuloniaRouteCooldownOverviewView : UserControl
 {
-    /// <summary>建立视图。</summary>
+    /// <summary>Create a view. </summary>
     public PuloniaRouteCooldownOverviewView()
     {
         InitializeComponent();

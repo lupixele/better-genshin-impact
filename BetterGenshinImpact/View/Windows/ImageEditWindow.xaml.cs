@@ -11,31 +11,31 @@ using System.Windows.Media.Imaging;
 namespace BetterGenshinImpact.View.Windows;
 
 /// <summary>
-/// 背景图片编辑对话框：支持 90° 步进旋转与鼠标拖拽裁剪。
-/// 旋转通过 TransformedBitmap 重建位图实现；裁剪框坐标始终以"当前编辑位图的像素坐标"存储，
-/// 避免窗口缩放 / 旋转后坐标错位，保存时直接映射为 Int32Rect 交给 CroppedBitmap。
+/// Background image editing dialog box: supports 90° step rotation and mouse drag and crop.
+/// Rotation is achieved by reconstructing the bitmap through TransformedBitmap; the cropping box coordinates are always stored as "pixel coordinates of the currently edited bitmap".
+/// To avoid coordinate misalignment after window scaling/rotation, directly map it to Int32Rect and hand it to CroppedBitmap when saving.
 /// </summary>
 public partial class ImageEditWindow
 {
     private readonly string _sourcePath;
     private BitmapSource _originalImage = null!;
-    private BitmapSource _editImage = null!; // 含旋转效果的当前编辑状态
-    private int _rotation; // 0 / 90 / 180 / 270，已应用到 _editImage
+    private BitmapSource _editImage = null!; // Current editing status with rotation effect
+    private int _rotation; // 0/90/180/270, applied to _editImage
 
-    // 裁剪区域（编辑位图像素坐标），Empty 表示不裁剪
+    // Cropping area (editing bitmap pixel coordinates), Empty means no cropping
     private Rect _cropPx = Rect.Empty;
 
-    // 拖拽状态
-    private Point _dragStartPx; // 按下时的像素坐标
-    private Rect _dragOrigPx; // 按下时的裁剪框
+    // drag state
+    private Point _dragStartPx; // Pixel coordinates when pressed
+    private Rect _dragOrigPx; // Crop box when pressed
     private DragMode _mode;
 
     private enum DragMode
     {
         None,
-        Create, // 新建选区
-        Move, // 移动选区
-        Resize // 边缘缩放（同时记录激活的边）
+        Create, // Create a new selection
+        Move, // Move selection
+        Resize // Edge scaling (while recording active edges)
     }
 
     private enum ResizeEdge
@@ -49,7 +49,7 @@ public partial class ImageEditWindow
 
     private ResizeEdge _activeEdges;
 
-    /// <summary>编辑结果：最终应写入配置的图片路径；null 表示取消。</summary>
+    /// <summary>Editing result: The configured image path should eventually be written; null means cancel. </summary>
     public string? ResultImagePath { get; private set; }
 
     public ImageEditWindow(string imagePath)
@@ -66,7 +66,7 @@ public partial class ImageEditWindow
         {
             var bmp = new BitmapImage();
             bmp.BeginInit();
-            bmp.CacheOption = BitmapCacheOption.OnLoad; // 立即载入内存，源文件不被锁定，可随时覆盖保存
+            bmp.CacheOption = BitmapCacheOption.OnLoad; // Immediately load into memory, the source file is not locked and can be overwritten and saved at any time
             bmp.UriSource = new Uri(_sourcePath);
             bmp.EndInit();
             bmp.Freeze();
@@ -74,7 +74,7 @@ public partial class ImageEditWindow
         }
         catch (Exception e)
         {
-            ThemedMessageBox.Show($"图片加载失败：{e.Message}", "错误", MessageBoxButton.OK, ThemedMessageBox.MessageBoxIcon.Error);
+            ThemedMessageBox.Show($"Image loading failed: {e.Message}", "mistake", MessageBoxButton.OK, ThemedMessageBox.MessageBoxIcon.Error);
             DialogResult = false;
             return;
         }
@@ -85,11 +85,11 @@ public partial class ImageEditWindow
     }
 
     /// <summary>
-    /// 将位图规范化为 96 DPI（像素数据不变，仅重写 DPI 元数据）。
-    /// WPF 的 Image 控件按设备无关尺寸（PixelWidth × 96 / DpiX）布局，
-    /// 若不规范化，非等轴 DPI 图片（如部分扫描件）的显示纵横比会与像素纵横比不一致，
-    /// 导致裁剪框与底图错位、保存结果与用户框选区域不符。
-    /// 规范化后 DIP 尺寸 == 像素尺寸，画布坐标映射逻辑保持简单正确。
+    /// Normalizes the bitmap to 96 DPI (pixel data unchanged, only DPI metadata rewritten).
+    /// WPF's Image control is laid out according to device-independent dimensions (PixelWidth × 96 / DpiX),
+    /// Without normalization, the display aspect ratio of non-isometric DPI images (such as some scans) will not be consistent with the pixel aspect ratio.
+    /// As a result, the cropping frame and the base image are misaligned, and the saved result does not match the user's selection area.
+    /// After normalization, DIP size == pixel size, canvas coordinate mapping logic remains simple and correct.
     /// </summary>
     private static BitmapSource NormalizeDpi(BitmapSource source)
     {
@@ -112,7 +112,7 @@ public partial class ImageEditWindow
         var text = $"{_editImage.PixelWidth} × {_editImage.PixelHeight} px";
         if (!_cropPx.IsEmpty)
         {
-            text += $" ｜ 裁剪区域 {(int)_cropPx.Width} × {(int)_cropPx.Height} px";
+            text += $"｜ Cropping area {(int)_cropPx.Width} × {(int)_cropPx.Height} px";
         }
 
         InfoText.Text = text;
@@ -120,7 +120,7 @@ public partial class ImageEditWindow
 
     #region 坐标映射（画布显示坐标 <-> 位图像素坐标）
 
-    /// <summary>Uniform 拉伸下，显示坐标 = 偏移 + 像素 × 缩放。</summary>
+    /// <summary>Uniform stretch, display coordinates = offset + pixel × scale. </summary>
     private (double scale, double offX, double offY) GetViewMapping()
     {
         var iw = (double)_editImage.PixelWidth;
@@ -148,7 +148,7 @@ public partial class ImageEditWindow
         return new Point(p.X * s + ox, p.Y * s + oy);
     }
 
-    /// <summary>把像素裁剪框换算为画布上的 Rectangle 位置尺寸。</summary>
+    /// <summary>Convert the pixel cropping box to the Rectangle position size on the canvas. </summary>
     private void UpdateCropVisual()
     {
         if (_cropPx.IsEmpty)
@@ -199,7 +199,7 @@ public partial class ImageEditWindow
             }
             else
             {
-                // 点击框外：重新开一个选区
+                // Click outside the box: reopen a selection
                 _mode = DragMode.Create;
                 _dragStartPx = px;
                 _cropPx = new Rect(px, px);
@@ -274,7 +274,7 @@ public partial class ImageEditWindow
         }
 
         CropCanvas.ReleaseMouseCapture();
-        // 选区太小视为误触，直接清除
+        // If the selection is too small, it will be regarded as an accidental touch and will be cleared directly.
         if (!_cropPx.IsEmpty && (_cropPx.Width < MinPx || _cropPx.Height < MinPx))
         {
             _cropPx = Rect.Empty;
@@ -289,19 +289,19 @@ public partial class ImageEditWindow
 
     private void CropCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        UpdateCropVisual(); // 窗口缩放后按新映射比例重绘裁剪框
+        UpdateCropVisual(); // After the window is scaled, the cropping box is redrawn according to the new mapping ratio.
     }
 
-    /// <summary>最小选区（像素），防止拖出 1px 的废框。</summary>
+    /// <summary>Minimum selection (pixels) to prevent 1px waste box from being dragged out. </summary>
     private const double MinPx = 8;
 
-    /// <summary>判断点是否命中裁剪框的某条边（容差按显示像素换算为图像像素）。</summary>
+    /// <summary> Determine whether the point hits a certain side of the cropping box (the tolerance is converted into image pixels based on display pixels). </summary>
     private ResizeEdge HitTestEdges(Point px)
     {
         if (_cropPx.IsEmpty) return ResizeEdge.None;
 
         var (s, _, _) = GetViewMapping();
-        var tol = Math.Max(4 / s, MinPx / 2); // 4 显示像素的命中容差
+        var tol = Math.Max(4 / s, MinPx / 2); // 4 Display pixel hit tolerance
         var r = _cropPx;
         var edges = ResizeEdge.None;
         if (Math.Abs(px.X - r.X) <= tol && px.Y >= r.Y - tol && px.Y <= r.Y + r.Height + tol) edges |= ResizeEdge.Left;
@@ -341,7 +341,7 @@ public partial class ImageEditWindow
         }
 
         PreviewImage.Source = _editImage;
-        _cropPx = Rect.Empty; // 旋转后区域含义变化，重置裁剪更直观
+        _cropPx = Rect.Empty; // The meaning of the area changes after rotation, and reset cropping is more intuitive
         UpdateCropVisual();
         UpdateInfoText();
     }
@@ -380,7 +380,7 @@ public partial class ImageEditWindow
                 (int)Math.Floor(_cropPx.Y),
                 (int)Math.Ceiling(_cropPx.Width),
                 (int)Math.Ceiling(_cropPx.Height));
-            // 越界保护
+            // cross-border protection
             rc = new Int32Rect(
                 Math.Clamp(rc.X, 0, _editImage.PixelWidth - 1),
                 Math.Clamp(rc.Y, 0, _editImage.PixelHeight - 1),
@@ -398,7 +398,7 @@ public partial class ImageEditWindow
         var saved = TrySave(final);
         if (saved == null)
         {
-            ThemedMessageBox.Show("编辑结果保存失败，请检查磁盘权限或换一张图片重试。", "错误", MessageBoxButton.OK, ThemedMessageBox.MessageBoxIcon.Error);
+            ThemedMessageBox.Show("Failed to save the editing results. Please check the disk permissions or try again with a different picture.", "mistake", MessageBoxButton.OK, ThemedMessageBox.MessageBoxIcon.Error);
             return;
         }
 
@@ -407,11 +407,11 @@ public partial class ImageEditWindow
     }
 
     /// <summary>
-    /// 保存策略：优先存到源文件同目录（用户可见、方便管理）；
-    /// 目录不可写时降级到程序 User\Background 目录（持久化，不会被系统临时清理删除）。
-    /// 文件名带时间戳：重复编辑同一图片时输出路径必然变化，
-    /// 从而保证配置 PropertyChanged 事件触发、主窗口重新加载新结果。
-    /// 始终另存副本，绝不覆盖用户原图。
+    /// Saving strategy: Prioritize saving to the same directory as the source file (visible to users and easy to manage);
+    /// When the directory is unwritable, it will be demoted to the program User\Background directory (persistent and will not be deleted by the system for temporary cleanup).
+    /// The file name has a timestamp: when the same picture is edited repeatedly, the output path will inevitably change.
+    /// This ensures that the configuration PropertyChanged event is triggered and the main window is reloaded with new results.
+    /// Always save a copy and never overwrite the user's original image.
     /// </summary>
     private string? TrySave(BitmapSource image)
     {
@@ -429,7 +429,7 @@ public partial class ImageEditWindow
             }
             catch
             {
-                // 源目录不可写，走降级路径
+                // The source directory is not writable, so take the downgrade path.
             }
         }
 

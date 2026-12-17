@@ -30,19 +30,19 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.AutoFight.Model;
 
 /// <summary>
-/// 战斗场景
+/// battle scene
 /// </summary>
 public class CombatScenes : IDisposable
 {
     /// <summary>
-    /// 当前配队
+    /// Current lineup
     /// </summary>
     private Avatar[] Avatars { set; get; } = [];
 
     public int AvatarCount => Avatars.Length;
 
     /// <summary>
-    /// 最近一次识别出的出战角色编号，从1开始，-1表示未识别
+    /// The number of the most recently recognized character in combat, starting from 1, -1 means not recognized
     /// </summary>
     public int LastActiveAvatarIndex { get; set; } = -1;
 
@@ -65,33 +65,33 @@ public class CombatScenes : IDisposable
     private readonly ILogger _logger;
 
     /// <summary>
-    /// 识别队伍、截图、切换角色所用的运行环境
+    /// Run environment for identifying teams, taking screenshots, and switching characters
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根，未显式传入自动战斗配置时从这里取
+    /// Configuration root, taken from here when automatic combat configuration is not explicitly passed in
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 运行环境的画面信息（即 <see cref="GameRuntime.SystemInfo"/>）
+    /// Screen information of the operating environment (i.e. <see cref="GameRuntime.SystemInfo"/>)
     /// </summary>
     private readonly ISystemInfo _systemInfo;
 
     /// <summary>
-    /// 本战斗场景所在的运行环境，供持有场景的条件求值、战斗指令等取用同一个运行环境
+    /// The running environment where this battle scene is located is used for condition evaluation, combat instructions, etc. of the holding scene to access the same running environment.
     /// </summary>
     public GameRuntime Runtime => _runtime;
 
     /// <summary>
-    /// 创建战斗场景
+    /// Create a battle scene
     /// </summary>
-    /// <param name="runtime">识别队伍、截图、切换角色所用的运行环境</param>
-    /// <param name="config">配置根</param>
-    /// <param name="predictor">角色侧面头像分类器，不传时内部创建并负责释放</param>
-    /// <param name="autoFightAssets">自动战斗素材，不传时按运行环境的画面尺寸获取</param>
-    /// <param name="logger">日志，不传时使用任务公共日志</param>
+    /// <param name="runtime">The operating environment used to identify teams, take screenshots, and switch roles</param>
+    /// <param name="config">Configure root </param>
+    /// <param name="predictor">Character side avatar classifier, created internally and responsible for releasing when not passed </param>
+    /// <param name="autoFightAssets">Automatic combat materials, if not uploaded, will be obtained according to the screen size of the running environment</param>
+    /// <param name="logger">Log, when not uploading, use the task public log </param>
     public CombatScenes(GameRuntime runtime, AllConfig config, BgiYoloPredictor? predictor = null, AutoFightAssets? autoFightAssets = null, ILogger? logger = null)
     {
         _runtime = runtime;
@@ -108,7 +108,7 @@ public class CombatScenes : IDisposable
         }
         _systemInfo = runtime.SystemInfo;
         var captureRect = _systemInfo.ScaleMax1080PCaptureRect;
-        _autoFightAssets = autoFightAssets ?? AutoFightAssets.Get(captureRect.Width, captureRect.Height);    // todo BaseAssets重构后直接由systemInfo构建，省去传入？
+        _autoFightAssets = autoFightAssets ?? AutoFightAssets.Get(captureRect.Width, captureRect.Height);    // todo BaseAssets is built directly from systemInfo after reconstruction, eliminating the need to pass it in?
         if (logger == null)
         {
             _logger = TaskControl.Logger;
@@ -122,7 +122,7 @@ public class CombatScenes : IDisposable
     public int ExpectedTeamAvatarNum { get; private set; } = 4;
 
     /// <summary>
-    /// 获取一个只读的Avatars
+    /// Get a read-only Avatars
     /// </summary>
     /// <returns>Avatars</returns>
     public ReadOnlyCollection<Avatar> GetAvatars()
@@ -132,9 +132,9 @@ public class CombatScenes : IDisposable
 
 
     /// <summary>
-    /// 通过YOLO分类器识别队伍内角色
+    /// Identifying roles within the team through YOLO classifier
     /// </summary>
-    /// <param name="imageRegion">完整游戏画面的捕获截图</param>
+    /// <param name="imageRegion">Captured screenshots of full game screen</param>
     public CombatScenes InitializeTeam(ImageRegion imageRegion, AutoFightConfig? autoFightConfig = null)
     {
         if (autoFightConfig == null)
@@ -143,7 +143,7 @@ public class CombatScenes : IDisposable
         }
 
         AssertUtils.CheckGameResolution(_runtime);
-        // 优先取配置
+        // Prioritize configuration
         if (!string.IsNullOrEmpty(autoFightConfig.TeamNames))
         {
             InitializeTeamFromConfig(autoFightConfig.TeamNames, autoFightConfig);
@@ -151,13 +151,13 @@ public class CombatScenes : IDisposable
         }
 
 
-        // 判断联机状态
+        // Determine online status
         CurrentMultiGameStatus = PartyAvatarSideIndexHelper.DetectedMultiGameStatus(imageRegion, _autoFightAssets, _logger);
-        // 队伍角色编号和侧面头像位置
+        // Team character number and profile avatar position
         var (avatarIndexRectList, avatarSideIconRectList) = PartyAvatarSideIndexHelper.GetAllIndexRects(imageRegion, CurrentMultiGameStatus, _logger, _systemInfo);
         ExpectedTeamAvatarNum = avatarIndexRectList.Count;
 
-        // 识别队伍
+        // Identify the team
         var names = new string[avatarSideIconRectList.Count];
         var displayNames = new string[avatarSideIconRectList.Count];
         try
@@ -187,7 +187,7 @@ public class CombatScenes : IDisposable
                 catch (Exception e)
                 {
                     _logger.LogWarning(e.Message);
-                    // 失败则使用 OCR 兜底
+                    // If it fails, use OCR to find out.
                     var s = _systemInfo.AssetScale;
                     var indexRect = avatarIndexRectList[i];
                     using var ra2 = imageRegion.DeriveCrop(new Rect(indexRect.X - (int)(240 * s), indexRect.Y - indexRect.Height, (int)(240 * s), indexRect.Height * 3));
@@ -200,18 +200,18 @@ public class CombatScenes : IDisposable
                     }
                     else
                     {
-                        _logger.LogWarning("OCR识别第{Index}位角色，结果{Text}，视为未知角色", i + 1, rName.Text);
-                        names[i] = "未知角色";
-                        displayNames[i] = "未知角色";
+                        _logger.LogWarning("OCR identifies the {Index} character, and the result is {Text}, which is regarded as an unknown character.", i + 1, rName.Text);
+                        names[i] = "unknown role";
+                        displayNames[i] = "unknown role";
                     }
                 }
 
             }
 
-            _logger.LogInformation("识别到的队伍角色:{Text}", string.Join(",", displayNames));
+            _logger.LogInformation("Recognized team role:{Text}", string.Join(",", displayNames));
             Avatars = BuildAvatars([.. names], null, avatarIndexRectList, autoFightConfig);
         }
-        catch (Exception e) // todo 此处catch把错误吞了不便排查
+        catch (Exception e) // todo catch here swallows the error and makes troubleshooting inconvenient
         {
             _logger.LogWarning(e.Message);
         }
@@ -220,7 +220,7 @@ public class CombatScenes : IDisposable
     }
 
     /// <summary>
-    /// 静默模式下的队伍识别（用于后台挂件）
+    /// Team recognition in silent mode (for background widgets)
     /// </summary>
     public CombatScenes InitializeTeamSilent(ImageRegion imageRegion, AutoFightConfig? autoFightConfig = null)
     {
@@ -231,14 +231,14 @@ public class CombatScenes : IDisposable
                 autoFightConfig = _config.AutoFightConfig;
             }
 
-            // 优先取配置
+            // Prioritize configuration
             if (!string.IsNullOrEmpty(autoFightConfig.TeamNames))
             {
                 InitializeTeamFromConfig(autoFightConfig.TeamNames, autoFightConfig);
                 return this;
             }
 
-            // 使用 NullLogger 彻底屏蔽底层工具类的日志输出
+            // Use NullLogger to completely block the log output of underlying tool classes
             var nullLogger = Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
 
             CurrentMultiGameStatus = PartyAvatarSideIndexHelper.DetectedMultiGameStatus(imageRegion, _autoFightAssets, nullLogger);
@@ -256,29 +256,29 @@ public class CombatScenes : IDisposable
         }
         catch
         {
-            // 静默模式下完全不抛出、不记录异常
+            // No exceptions are thrown or logged in silent mode.
         }
         return this;
     }
 
 
     /// <summary>
-    /// 这个个方法主要用于在切人判断有误的情况下，且能够找到预期数量的角色编号框。此时只有两种情况
-    /// 1. A草露进度条导致角色编号框偏移，B退队后偏移不变，C独立地图传送后偏移还原
-    /// 2. 地图边缘环境，导致角色编号框切人判断失效
-    /// 此方法必须在判定一定存在 ExpectedTeamAvatarNum 数量的 IndexRectList 的情况下才能使用
+    /// This method is mainly used to find the expected number of character number boxes when the judgment of the cut is wrong. There are only two situations at this time
+    /// 1. A's progress bar caused the character number box to shift. B's shift remained unchanged after leaving the team. C's shift was restored after the independent map was transferred.
+    /// 2. The edge environment of the map causes the character number box to be ineffective in judging people.
+    /// This method can only be used if it is determined that there must be an ExpectedTeamAvatarNum number of IndexRectLists.
     /// </summary>
     /// <param name="imageRegion"></param>
-    /// <returns>false:存在 IndexRectList 的情况下使用此方法，返回false的时候很有可能处于地图边缘环境下</returns>
+    /// <returns>false: Use this method when IndexRectList exists. When false is returned, it is likely to be in the edge environment of the map </returns>
     public bool RefreshTeamAvatarIndexRectList(ImageRegion imageRegion)
     {
-        // 只用新方法判断
+        // Only use new methods to judge
         try
         {
             var (avatarIndexRectList, _) = PartyAvatarSideIndexHelper.GetAllIndexRectsNew(imageRegion, CurrentMultiGameStatus!, _logger, _systemInfo);
             if (avatarIndexRectList.Count != ExpectedTeamAvatarNum)
             {
-                _logger.LogWarning("重新识别到的队伍角色数量与之前不一致，之前{Old}个，现在{New}个", ExpectedTeamAvatarNum, avatarIndexRectList.Count);
+                _logger.LogWarning("The number of team characters re-identified is inconsistent with the previous one. Previously, there were {Old} and now there are {New}.", ExpectedTeamAvatarNum, avatarIndexRectList.Count);
                 return false;
             }
 
@@ -291,7 +291,7 @@ public class CombatScenes : IDisposable
         }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex, "使用新方法获取角色编号位置失败");
+            _logger.LogDebug(ex, "Failed to use new method to obtain role number position");
             _logger.LogWarning("[重新识别角色编号位置]使用新方法获取角色编号位置失败，原因：" + ex.Message);
             return false;
         }
@@ -329,20 +329,20 @@ public class CombatScenes : IDisposable
     public string ClassifyAvatarName(Image<Rgb24> img, int index)
     {
         SpeedTimer speedTimer = new();
-        speedTimer.Record("角色侧面头像图像转换");
+        speedTimer.Record("Character side avatar image conversion");
         var result = _predictor.Predictor.Classify(img);
-        speedTimer.Record("角色侧面头像分类识别");
-        Debug.WriteLine($"角色侧面头像识别结果：{result}");
+        speedTimer.Record("Character side avatar classification and recognition");
+        Debug.WriteLine($"Character side profile recognition result: {result}");
         speedTimer.DebugPrint();
         var topClass = result.GetTopClass();
         if (topClass.Name.Name.StartsWith("Qin") || topClass.Name.Name.Contains("Costume"))
         {
-            // 降低琴和衣装角色的识别率要求
+            // Reduce the recognition rate requirements for Qin and Clothing characters
             if (topClass.Confidence < 0.51)
             {
                 img.SaveAsPng(Global.Absolute($@"log\avatar_side_classify_error.png"));
                 throw new Exception(
-                    $"无法识别第{index}位角色，置信度{topClass.Confidence:F1}，结果：{topClass.Name.Name}。请重新阅读 BetterGI 文档中的《快速上手》！");
+                    $"Unable to identify the {index} character, confidence level {topClass.Confidence:F1}, result: {topClass.Name.Name}. Please re-read the Getting Started Quickly in the BetterGI documentation!");
             }
         }
         else
@@ -351,7 +351,7 @@ public class CombatScenes : IDisposable
             {
                 img.SaveAsPng(Global.Absolute($@"log\avatar_side_classify_error.png"));
                 throw new Exception(
-                    $"无法识别第{index}位角色，置信度{topClass.Confidence:F1}，结果：{topClass.Name.Name}。请重新阅读 BetterGI 文档中的《快速上手》！");
+                    $"Unable to identify the {index} character, confidence level {topClass.Confidence:F1}, result: {topClass.Name.Name}. Please re-read the Getting Started Quickly in the BetterGI documentation!");
             }
         }
 
@@ -363,16 +363,16 @@ public class CombatScenes : IDisposable
         var names = teamNames.Split(["，", ","], StringSplitOptions.TrimEntries);
         if (names.Length != 4)
         {
-            throw new Exception($"强制指定队伍角色数量不正确，必须是4个，当前{names.Length}个");
+            throw new Exception($"The number of mandatory team characters is incorrect. It must be 4. Currently, there are {names.Length}.");
         }
 
-        // 别名转换为标准名称
+        // Aliases converted to fully qualified names
         for (var i = 0; i < names.Length; i++)
         {
             names[i] = DefaultAutoFightConfig.AvatarAliasToStandardName(names[i]);
         }
 
-        _logger.LogInformation("强制指定队伍角色:{Text}", string.Join(",", names));
+        _logger.LogInformation("Forced team role assignment:{Text}", string.Join(",", names));
         autoFightConfig.TeamNames = string.Join(",", names);
         Avatars = BuildAvatars([.. names], autoFightConfig: autoFightConfig);
     }
@@ -402,7 +402,7 @@ public class CombatScenes : IDisposable
 
         if (avatarIndexRectList == null)
         {
-            throw new Exception("联机状态下，此方法必须传入队伍角色编号位置信息");
+            throw new Exception("In the online state, this method must pass in the team character number and position information.");
         }
 
         var namesCount = names.Count;
@@ -410,7 +410,7 @@ public class CombatScenes : IDisposable
         for (var i = 0; i < namesCount; i++)
         {
             var nameRect = nameRects?[i] ?? default;
-            // 根据手动写的出招表来优化CD
+            // Optimize CD based on manually written move list
             var cd = Avatar.ParseActionSchedulerByCd(names[i], cdConfig);
             avatars[i] = new Avatar(_runtime, _config, this, names[i], i + 1, nameRect, cd ?? -1)
             {
@@ -422,10 +422,10 @@ public class CombatScenes : IDisposable
     }
 
     /// <summary>
-    /// 更新角色手动设置的CD
+    /// Update CD for role manual settings
     /// </summary>
-    /// <param name="cdConfig">配置字符串</param>
-    /// <returns>返回配置中有效的角色名</returns>
+    /// <param name="cdConfig">Configuration string</param>
+    /// <returns> Returns the valid role name in the configuration </returns>
     public List<string> UpdateActionSchedulerByCd(string cdConfig)
     {
         List<string> names = [];
@@ -441,16 +441,16 @@ public class CombatScenes : IDisposable
     }
 
     /// <summary>
-    /// 以给定的队伍成员实例化战斗场景，供跨任务携带 Avatar 实例时接管复用（如自动连招建树会话）
-    /// 会先重新识别当前游戏内队伍并校验与给定成员一致（与顺序无关），不一致或识别失败抛异常；
-    /// 校验通过后用给定成员替换识别结果中的队伍（修正其 CombatScenes 反向引用与运行环境），并同步编号框位置
+    /// Instantiate combat scenes with given team members for reuse when carrying Avatar instances across tasks (such as automatic combo building sessions)
+    /// It will first re-identify the current team in the game and verify that it is consistent with the given members (regardless of the order). If it is inconsistent or the identification fails, an exception will be thrown;
+    /// After passing the verification, replace the team in the recognition result with the given member (correct its CombatScenes back reference and running environment), and synchronize the position of the numbering box
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境，接管的成员改为绑定到它</param>
-    /// <param name="config">配置根</param>
-    /// <param name="avatars">要接管的队伍成员</param>
+    /// <param name="runtime">The running environment used for this run, the taken-over member is bound to it instead </param>
+    /// <param name="config">Configure root </param>
+    /// <param name="avatars">Team member to take over</param>
     public static CombatScenes FromAvatars(GameRuntime runtime, AllConfig config, Avatar[] avatars)
     {
-        // 复用识别重试逻辑获取当前队伍场景，识别出的成员被替换丢弃，场景本身作为接管载体
+        // Reuse the recognition and retry logic to obtain the current team scene. The identified members are replaced and discarded, and the scene itself is used as the takeover carrier.
         var scenes = GetCombatScenesWithRetry(runtime, config);
         var currentNames = scenes.GetAvatars().Select(a => a.Name).ToList();
         var takenNames = avatars.Select(a => a.Name).ToList();
@@ -460,19 +460,19 @@ public class CombatScenes : IDisposable
         {
             scenes.Dispose();
             throw new Exception(
-                $"给定队伍成员与当前游戏内队伍不一致（给定：{string.Join("、", takenNames)}；当前：{string.Join("、", currentNames)}）");
+                $"The given team members are inconsistent with the current in-game team (given: {string.Join('、', takenNames)}; current: {string.Join('、', currentNames)})");
         }
 
-        // 编号框位置取自本次识别，接管的建树实例可能已过期
+        // The position of the number box is taken from this identification, and the created instance taken over may have expired.
         var indexRects = scenes.GetAvatars().ToDictionary(a => a.Name, a => a.IndexRect);
         scenes.Avatars = avatars;
         foreach (var avatar in avatars)
         {
-            // 修正 Avatar 持有的场景反向引用，避免运行期间访问到已丢弃的建树场景；
-            // 运行环境同时改为本次运行的，建树会话的成员可能是在另一个运行环境里识别的
+            // Corrected the scene back reference held by Avatar to avoid accessing the discarded creation scene during runtime;
+            // The running environment is also changed to this run, and the members of the established session may be identified in another running environment.
             avatar.AttachTo(scenes, runtime);
             avatar.IndexRect = indexRects[avatar.Name];
-            // 复位跨 run 残留的就绪缓存（Avatar 实例随会话携带，旧缓存对新战斗不再可信）
+            // Reset the readiness cache remaining across runs (Avatar instances are carried with the session, and the old cache is no longer trusted for new battles)
             avatar.IsBurstReady = false;
         }
 
@@ -480,10 +480,10 @@ public class CombatScenes : IDisposable
     }
 
     /// <summary>
-    /// 截屏识别队伍角色并初始化战斗场景，失败重试（最多 5 次，间隔 1 秒），全部失败抛异常
+    /// Take screenshots to identify team characters and initialize the battle scene. If failed, retry (up to 5 times, with an interval of 1 second). If all failures fail, an exception will be thrown.
     /// </summary>
-    /// <param name="runtime">截图与识别所用的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The running environment used for screenshots and identification</param>
+    /// <param name="config">Configure root </param>
     public static CombatScenes GetCombatScenesWithRetry(GameRuntime runtime, AllConfig config)
     {
         const int maxRetries = 5;
@@ -505,7 +505,7 @@ public class CombatScenes : IDisposable
             }
         }
 
-        throw new Exception("识别队伍角色失败（已重试 5 次）");
+        throw new Exception("Failed to identify team role (retried 5 times)");
     }
 
     public void BeforeTask(CancellationToken ct)
@@ -518,15 +518,15 @@ public class CombatScenes : IDisposable
 
     public void AfterTask()
     {
-        // 释放所有按键
+        // Release all keys
         InputHub.ReleaseAll();
 
-        var mwk = SelectAvatar("玛薇卡");
+        var mwk = SelectAvatar("Mavica");
         if (mwk != null)
         {
             foreach (var avatar in Avatars)
             {
-                if (avatar.Name != "玛薇卡")
+                if (avatar.Name != "Mavica")
                 {
                     avatar.Switch();
                 }
@@ -540,25 +540,25 @@ public class CombatScenes : IDisposable
     }
 
     /// <summary>
-    /// 使用编号切换角色
+    /// Switch roles using numbers
     /// </summary>
-    /// <param name="avatarIndex">从1开始</param>
+    /// <param name="avatarIndex">Start from 1</param>
     /// <returns></returns>
     public Avatar SelectAvatar(int avatarIndex)
     {
         if (avatarIndex < 1 || avatarIndex > AvatarCount)
         {
-            _logger.LogError("切换角色编号错误，当前角色数量{Count}，编号{Index}", AvatarCount, avatarIndex);
-            throw new Exception("不存在的角色编号");
+            _logger.LogError("Wrong character number switching, current character number {Count}, number {Index}", AvatarCount, avatarIndex);
+            throw new Exception("Non-existent role number");
         }
 
         return Avatars[avatarIndex - 1];
     }
 
     /// <summary>
-    /// 获取当前出战角色名
-    /// 不考虑重新刷新编号框位置
-    /// 不推荐使用
+    /// Get the name of the currently playing character
+    /// Refreshing the number box position is not considered
+    /// Not recommended
     /// </summary>
     /// <param name="force"></param>
     /// <param name="region"></param>
@@ -587,8 +587,8 @@ public class CombatScenes : IDisposable
     }
 
     /// <summary>
-    /// 推荐使用
-    /// 失败后自动刷新编号框位置
+    /// Recommended
+    /// Automatically refresh the number box position after failure
     /// </summary>
     /// <param name="imageRegion"></param>l
     /// <param name="context"></param>
@@ -605,15 +605,15 @@ public class CombatScenes : IDisposable
         }
         else
         {
-            // 多次识别失败则尝试刷新角色编号位置
-            // 应对草露问题
+            // If the recognition fails multiple times, try to refresh the role number position.
+            // Dealing with Grass Dew Problems
             if (context.TotalCheckFailedCount % 3 == 0 && context.TotalCheckFailedCount > 0 && context.TotalCheckFailedCount < 10)
             {
-                // 失败多次，识别是否存在满足预期的编号框
+                // Failed multiple times to identify whether there is a numbered box that meets the expectations
                 if (PartyAvatarSideIndexHelper.CountIndexRect(imageRegion) == Avatars.Length)
                 {
                     bool res = RefreshTeamAvatarIndexRectList(imageRegion);
-                    _logger.LogWarning("多次识别出战角色失败，尝试刷新角色编号位置，刷新结果:{Result}", res ? "成功" : "失败");
+                    _logger.LogWarning("Failed to identify the character in battle multiple times. Try to refresh the character number position. Refresh result: {Result}", res ? "success" : "fail");
                     imageRegion.SrcMat.SaveImage(Global.Absolute("log\\refresh_avatar_index_rect.png"));
                     if (res)
                     {
@@ -631,26 +631,26 @@ public class CombatScenes : IDisposable
     #region OCR识别队伍（已弃用）
 
     /// <summary>
-    /// 通过OCR识别队伍内角色
+    /// Identify roles within the team through OCR
     /// </summary>
-    /// <param name="content">完整游戏画面的捕获截图</param>
+    /// <param name="content">Captured screenshots of full game screen</param>
     [Obsolete]
     public CombatScenes InitializeTeamOldOcr(CaptureContent content)
     {
-        // 优先取配置
+        // Prioritize configuration
         if (!string.IsNullOrEmpty(_config.AutoFightConfig.TeamNames))
         {
             InitializeTeamFromConfig(_config.AutoFightConfig.TeamNames, _config.AutoFightConfig);
             return this;
         }
 
-        // 剪裁出队伍区域
+        // Cut out the team area
         var teamRa = content.CaptureRectArea.DeriveCrop(_autoFightAssets.TeamRectNoIndex);
-        // 过滤出白色
+        // filter out white
         var hsvFilterMat =
             OpenCvCommonHelper.InRangeHsv(teamRa.SrcMat, new Scalar(0, 0, 210), new Scalar(255, 30, 255));
 
-        // 识别队伍内角色
+        // Identify roles within the team
         var result = OcrFactory.Paddle.OcrResult(hsvFilterMat);
         ParseTeamOcrResult(result, teamRa);
         return this;
@@ -674,13 +674,13 @@ public class CombatScenes : IDisposable
 
         if (names.Count != 4)
         {
-            _logger.LogWarning("识别到的队伍角色数量不正确，当前识别结果:{Text}", string.Join(",", names));
+            _logger.LogWarning("The number of recognized team characters is incorrect, current recognition result: {Text}", string.Join(",", names));
         }
 
         if (names.Count == 3)
         {
-            // 流浪者特殊处理
-            // 4人以上的队伍，不支持流浪者的识别
+            // Special treatment for homeless people
+            // Teams with more than 4 people do not support wanderer identification.
             var wanderer = rectArea.Find(RecognitionAssets.Get("AutoFight", "WandererIcon", rectArea));
             if (wanderer.IsEmpty())
             {
@@ -689,8 +689,8 @@ public class CombatScenes : IDisposable
 
             if (wanderer.IsEmpty())
             {
-                // 补充识别流浪者
-                _logger.LogWarning("二次尝试识别失败，当前识别结果:{Text}", string.Join(",", names));
+                // Supplementary identification of homeless people
+                _logger.LogWarning("The second attempt to identify failed, current identification result: {Text}", string.Join(",", names));
             }
             else
             {
@@ -707,21 +707,21 @@ public class CombatScenes : IDisposable
 
                     var rect = item.Rect.BoundingRect();
                     if (rect.Y > wanderer.Y && wanderer.Y + wanderer.Height > rect.Y + rect.Height &&
-                        !names.Contains("流浪者"))
+                        !names.Contains("wanderer"))
                     {
-                        names.Add("流浪者");
+                        names.Add("wanderer");
                         nameRects.Add(item.Rect.BoundingRect());
                     }
                 }
 
                 if (names.Count != 4)
                 {
-                    _logger.LogWarning("图像识别到流浪者，但识别队内位置信息失败");
+                    _logger.LogWarning("The image recognized the homeless man, but failed to identify the position information within the team.");
                 }
             }
         }
 
-        _logger.LogInformation("识别到的队伍角色:{Text}", string.Join(",", names));
+        _logger.LogInformation("Recognized team role:{Text}", string.Join(",", names));
         Avatars = BuildAvatars(names, nameRects);
     }
 
@@ -736,17 +736,17 @@ public class CombatScenes : IDisposable
     }
 
     /// <summary>
-    /// 对OCR识别结果进行纠错
-    /// TODO 还剩下单字名称（魈、琴）无法识别到的问题
+    /// Correct OCR recognition results
+    /// TODO There is still a problem that single-character names (drill, piano) cannot be recognized.
     /// </summary>
     /// <param name="name"></param>
     /// <returns></returns>
     [Obsolete]
     public string ErrorOcrCorrection(string name)
     {
-        if (name.Contains("纳西"))
+        if (name.Contains("Naxi"))
         {
-            return "纳西妲";
+            return "Nasida";
         }
 
         return name;

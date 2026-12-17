@@ -10,8 +10,8 @@ using System.Text;
 namespace BetterGenshinImpact.GameTask.Common.Job;
 
 /// <summary>
-/// item.csv 元数据缓存：按物品名反查背包页面与页内排序。
-/// 加载失败时返回空缓存，不影响既有任务。
+/// item.csv metadata cache: Check the backpack page and sort within the page by item name.
+/// When loading fails, an empty cache is returned and existing tasks are not affected.
 /// </summary>
 public static class ItemMetadataCache
 {
@@ -20,16 +20,16 @@ public static class ItemMetadataCache
     private static readonly Dictionary<string, ItemEntry> _entries = LoadEntriesOrEmpty();
 
     /// <summary>
-    /// 仅用于日志分类的占位类型
+    /// Placeholder type used only for log classification
     /// </summary>
     private sealed class LoggerMarker { }
 
     /// <summary>
-    /// 查物品所属背包页面。
+    /// Check the backpack page where the item belongs.
     /// </summary>
-    /// <param name="itemName">物品名称。</param>
-    /// <param name="page">命中的背包页面。</param>
-    /// <returns>命中返回 true；否则 false。</returns>
+    /// <param name="itemName">Item name. </param>
+    /// <param name="page">Hit backpack page. </param>
+    /// Returns true if <returns> hits; otherwise false. </returns>
     public static bool TryGetPage(string itemName, out GridScreenName page)
     {
         if (_entries.TryGetValue(itemName, out var entry))
@@ -42,11 +42,11 @@ public static class ItemMetadataCache
     }
 
     /// <summary>
-    /// 查物品页内排序；空/无效返回 false。
+    /// Check the sorting within the item page; empty/invalid returns false.
     /// </summary>
-    /// <param name="itemName">物品名称。</param>
-    /// <param name="sortOrder">命中的页内排序。</param>
-    /// <returns>命中且有效返回 true；否则 false。</returns>
+    /// <param name="itemName">Item name. </param>
+    /// In-page sorting of <param name="sortOrder"> hits. </param>
+    /// Returns true if <returns> hits and is valid; otherwise false. </returns>
     public static bool TryGetSortOrder(string itemName, out int sortOrder)
     {
         if (_entries.TryGetValue(itemName, out var entry) && entry.SortOrder.HasValue)
@@ -59,9 +59,9 @@ public static class ItemMetadataCache
     }
 
     /// <summary>
-    /// 容错加载：异常时记日志并返回空字典，避免影响进程启动。
+    /// Fault-tolerant loading: log and return an empty dictionary when exceptions occur to avoid affecting process startup.
     /// </summary>
-    /// <returns>物品元数据字典。</returns>
+    /// <returns>Item metadata dictionary. </returns>
     private static Dictionary<string, ItemEntry> LoadEntriesOrEmpty()
     {
         try
@@ -70,15 +70,15 @@ public static class ItemMetadataCache
         }
         catch (Exception e)
         {
-            _logger.LogWarning(e, "加载物品元数据失败，将无法按物品名解析背包页面与排序");
+            _logger.LogWarning(e, "Failed to load item metadata, unable to parse and sort backpack pages by item name");
             return new Dictionary<string, ItemEntry>();
         }
     }
 
     /// <summary>
-    /// 读取 Assets/Model/ItemV2/item.csv，按 item_name 缓存 page 与 sort_order。
+    /// Read Assets/Model/ItemV2/item.csv, cache page and sort_order by item_name.
     /// </summary>
-    /// <returns>物品元数据字典。</returns>
+    /// <returns>Item metadata dictionary. </returns>
     private static Dictionary<string, ItemEntry> LoadEntries()
     {
         var dict = new Dictionary<string, ItemEntry>();

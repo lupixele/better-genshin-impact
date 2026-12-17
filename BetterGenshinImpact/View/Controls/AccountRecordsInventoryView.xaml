@@ -22,11 +22,11 @@
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
         <Style x:Key="InventoryQuantity" TargetType="TextBlock" BasedOn="{StaticResource InventoryText}">
-            <!-- 接入待核实增量后，仅该状态改为左对齐，显示确认库存及（+99）/（−99）；普通库存仍居中。 -->
+            <!-- After adding the increment to be verified, only the status is changed to left alignment, and the confirmed inventory and (+99)/(−99) are displayed; the ordinary inventory is still centered. -->
             <Setter Property="TextAlignment" Value="Center" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
         </Style>
-        <!-- 保留标准列宽拖拽部件，仅移除系统表头的渐变和立体边框。 -->
+        <!-- Keep the standard column width drag component, and only remove the gradient and three-dimensional border of the system header. -->
         <Style x:Key="InventoryHeaderGrip" TargetType="Thumb" BasedOn="{StaticResource {x:Type Thumb}}">
             <Setter Property="Width" Value="6" />
             <Setter Property="Cursor" Value="SizeWE" />
@@ -73,7 +73,7 @@
         <Style x:Key="InventoryQuantityHeader" TargetType="DataGridColumnHeader" BasedOn="{StaticResource InventoryHeader}">
             <Setter Property="HorizontalContentAlignment" Value="Center" />
         </Style>
-        <!-- 状态灯颜色由 StateRank 决定；只在悬停或按压时反馈，避免持续闪烁。 -->
+        <!-- The status light color is determined by StateRank; feedback only occurs when hovering or pressing to avoid continuous flashing. -->
         <Style x:Key="ErrorButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Width" Value="30" /><Setter Property="Height" Value="30" />
             <Setter Property="HorizontalAlignment" Value="Center" /><Setter Property="VerticalAlignment" Value="Center" />
@@ -141,7 +141,7 @@
                     <Setter Property="BorderThickness" Value="0" />
                     <Setter Property="Background" Value="Transparent" />
                     <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-                    <!-- 选中反馈统一由整行提供，避免系统单元格的亮蓝覆盖。 -->
+                    <!-- Selection feedback is provided uniformly across the entire row to avoid bright blue coverage of system cells. -->
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="DataGridCell">
@@ -166,7 +166,7 @@
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="DataGridRow">
-                                <!-- 行号由可见分区提供；行底色统一由主题提供，不继承交替或选中背景。 -->
+                                <!-- The row number is provided by the visible partition; the row background color is uniformly provided by the theme and does not inherit the alternating or selected background. -->
                                 <Grid Background="{DynamicResource ApplicationBackgroundBrush}">
                                     <Border x:Name="Highlight" Background="{DynamicResource AccentFillColorDefaultBrush}" Opacity="0" IsHitTestVisible="False" />
                                     <DataGridCellsPresenter />
@@ -232,19 +232,19 @@
                         <Setter.Value>
                             <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}, Mode=OneWay}">
                                 <MenuItem Header="{Binding PriorActionText, Mode=OneWay}" Command="{Binding Data.TogglePriorCommand, Source={StaticResource InventoryProxy}, Mode=OneWay}" CommandParameter="{Binding Mode=OneWay}" />
-                                <MenuItem Header="查看物品详情…" ToolTip="双击物品行也可查看最近来源记录" Command="{Binding Data.ShowRecentCommand, Source={StaticResource InventoryProxy}, Mode=OneWay}" CommandParameter="{Binding Mode=OneWay}" />
-                                <MenuItem Header="修改数量 / 修订字典" Command="{Binding Data.EditCommand, Source={StaticResource InventoryProxy}, Mode=OneWay}" CommandParameter="{Binding Mode=OneWay}" />
-                                <MenuItem Header="归档同类未受阻的完成事件" Command="{Binding Data.ArchiveCompletedEventsCommand, Source={StaticResource InventoryProxy}, Mode=OneWay}" CommandParameter="{Binding Mode=OneWay}" Visibility="{Binding CanBatchArchive, Converter={StaticResource BoolVisibility}, Mode=OneWay}" />
-                                <MenuItem Header="查看异常" Command="{Binding Data.ShowStatusCommand, Source={StaticResource InventoryProxy}, Mode=OneWay}" CommandParameter="{Binding Mode=OneWay}" IsEnabled="{Binding HasStatusLight, Mode=OneWay}" />
+                                <MenuItem Header="View item details…" ToolTip="Double-click the item row to view recent source records" Command="{Binding Data.ShowRecentCommand, Source={StaticResource InventoryProxy}, Mode=OneWay}" CommandParameter="{Binding Mode=OneWay}" />
+                                <MenuItem Header="Number of modifications/revision dictionary" Command="{Binding Data.EditCommand, Source={StaticResource InventoryProxy}, Mode=OneWay}" CommandParameter="{Binding Mode=OneWay}" />
+                                <MenuItem Header="Archive unblocked completion events of the same type" Command="{Binding Data.ArchiveCompletedEventsCommand, Source={StaticResource InventoryProxy}, Mode=OneWay}" CommandParameter="{Binding Mode=OneWay}" Visibility="{Binding CanBatchArchive, Converter={StaticResource BoolVisibility}, Mode=OneWay}" />
+                                <MenuItem Header="View exceptions" Command="{Binding Data.ShowStatusCommand, Source={StaticResource InventoryProxy}, Mode=OneWay}" CommandParameter="{Binding Mode=OneWay}" IsEnabled="{Binding HasStatusLight, Mode=OneWay}" />
                                 <Separator />
-                                <MenuItem Header="显示过期时间" IsCheckable="True"
+                                <MenuItem Header="Show expiration time" IsCheckable="True"
                                           IsChecked="{Binding Data.ShowExpirationColumn, Source={StaticResource InventoryProxy}, Mode=OneWay}"
                                           Command="{Binding Data.ToggleExpirationColumnCommand, Source={StaticResource InventoryProxy}, Mode=OneWay}" />
                                 <Separator />
-                                <MenuItem Header="删除图像缓存" Command="{Binding Data.DeleteIconCommand, Source={StaticResource InventoryProxy}, Mode=OneWay}" CommandParameter="{Binding Mode=OneWay}" />
-                                <MenuItem Header="上传图标…" Command="{Binding Data.UploadIconCommand, Source={StaticResource InventoryProxy}, Mode=OneWay}" CommandParameter="{Binding Mode=OneWay}" />
+                                <MenuItem Header="Delete image cache" Command="{Binding Data.DeleteIconCommand, Source={StaticResource InventoryProxy}, Mode=OneWay}" CommandParameter="{Binding Mode=OneWay}" />
+                                <MenuItem Header="Upload icon…" Command="{Binding Data.UploadIconCommand, Source={StaticResource InventoryProxy}, Mode=OneWay}" CommandParameter="{Binding Mode=OneWay}" />
                                 <Separator />
-                                <MenuItem Header="删除此物品记录" Command="{Binding Data.DeleteCommand, Source={StaticResource InventoryProxy}, Mode=OneWay}" CommandParameter="{Binding Mode=OneWay}" />
+                                <MenuItem Header="Delete this item record" Command="{Binding Data.DeleteCommand, Source={StaticResource InventoryProxy}, Mode=OneWay}" CommandParameter="{Binding Mode=OneWay}" />
                             </ContextMenu>
                         </Setter.Value>
                     </Setter>
@@ -253,7 +253,7 @@
             <DataGrid.Columns>
                 <DataGridTemplateColumn Width="36" MinWidth="36" MaxWidth="36" CanUserResize="False" CanUserSort="False">
                     <DataGridTemplateColumn.Header>
-                        <Grid Width="36" Height="36" ToolTip="物品图标">
+                        <Grid Width="36" Height="36" ToolTip="Item icon">
                         <Rectangle Width="22" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0.15">
                             <Rectangle.OpacityMask>
                                 <ImageBrush ImageSource="pack://application:,,,/BetterGI;component/Resources/Images/account-records-watermark.png" Stretch="Uniform" />
@@ -285,7 +285,7 @@
                                         </Style.Triggers>
                                     </Style>
                                 </Viewbox.Style>
-                                <!-- 与无行号占位共用 Star24，避免文本星号随字体改变外观。 -->
+                                <!-- Share Star24 with no line number placeholder to prevent text asterisks from changing appearance with the font. -->
                                 <StackPanel Orientation="Horizontal">
                                     <ui:SymbolIcon Symbol="Star24" FontSize="16" VerticalAlignment="Center"
                                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
@@ -319,10 +319,10 @@
                         </Grid>
                     </DataTemplate></DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <!-- 固定默认宽度，不随窗口压缩；放不下时使用横向滚动。 -->
-                <DataGridTextColumn Header="名称" Binding="{Binding Name, Mode=OneWay}" SortMemberPath="ItemNameSortKey" ElementStyle="{StaticResource InventoryText}" Width="156" MinWidth="44" />
-                <DataGridTextColumn Header="类型" Binding="{Binding Category, Mode=OneWay}" ElementStyle="{StaticResource InventoryText}" Width="112" MinWidth="44" />
-                <DataGridTemplateColumn Header="库存" SortMemberPath="Quantity" HeaderStyle="{StaticResource InventoryQuantityHeader}" Width="120" MinWidth="44">
+                <!-- The default width is fixed and does not compress with the window; horizontal scrolling is used when it cannot fit. -->
+                <DataGridTextColumn Header="Name" Binding="{Binding Name, Mode=OneWay}" SortMemberPath="ItemNameSortKey" ElementStyle="{StaticResource InventoryText}" Width="156" MinWidth="44" />
+                <DataGridTextColumn Header="Type" Binding="{Binding Category, Mode=OneWay}" ElementStyle="{StaticResource InventoryText}" Width="112" MinWidth="44" />
+                <DataGridTemplateColumn Header="in stock" SortMemberPath="Quantity" HeaderStyle="{StaticResource InventoryQuantityHeader}" Width="120" MinWidth="44">
                     <DataGridTemplateColumn.CellTemplate><DataTemplate>
                         <Grid ClipToBounds="True">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -337,7 +337,7 @@
                         </Grid>
                     </DataTemplate></DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="记录时间" SortMemberPath="RecordedAt" Width="104" MinWidth="80">
+                <DataGridTemplateColumn Header="Record time" SortMemberPath="RecordedAt" Width="104" MinWidth="80">
                     <DataGridTemplateColumn.CellTemplate><DataTemplate>
                         <TextBlock Style="{StaticResource InventoryText}" ToolTip="{Binding TimeText, Mode=OneWay}">
                             <TextBlock.Text>
@@ -349,21 +349,21 @@
                         </TextBlock>
                     </DataTemplate></DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="过期时间" Width="160" MinWidth="80" SortMemberPath="EarliestExpiration"
+                <DataGridTemplateColumn Header="Expiration time" Width="160" MinWidth="80" SortMemberPath="EarliestExpiration"
                     Visibility="{Binding Data.ShowExpirationColumn, Source={StaticResource InventoryProxy}, Converter={StaticResource BoolVisibility}, Mode=OneWay}">
                     <DataGridTemplateColumn.CellTemplate><DataTemplate>
                         <TextBlock Text="{Binding ExpirationText, Mode=OneWay}" ToolTip="{Binding ExpirationDetails, Mode=OneWay}" Style="{StaticResource InventoryText}" />
                     </DataTemplate></DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="来源" Width="*" MinWidth="160" CanUserResize="True" SortMemberPath="SourceName">
+                <DataGridTemplateColumn Header="source" Width="*" MinWidth="160" CanUserResize="True" SortMemberPath="SourceName">
                     <DataGridTemplateColumn.CellTemplate><DataTemplate>
                         <TextBlock Text="{Binding SourceName, Mode=OneWay}" ToolTip="{Binding SourceReference, Mode=OneWay}" Style="{StaticResource InventoryText}" />
                     </DataTemplate></DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="状态" Width="44" MinWidth="44" MaxWidth="44" CanUserResize="False" CanUserReorder="False" SortMemberPath="StateRank">
+                <DataGridTemplateColumn Header="Status" Width="44" MinWidth="44" MaxWidth="44" CanUserResize="False" CanUserReorder="False" SortMemberPath="StateRank">
                     <DataGridTemplateColumn.CellTemplate><DataTemplate>
                         <Button Style="{StaticResource ErrorButton}" Visibility="{Binding HasStatusLight, Converter={StaticResource BoolVisibility}, Mode=OneWay}"
-                                AutomationProperties.Name="查看库存状态"
+                                AutomationProperties.Name="Check stock status"
                                 Command="{Binding Data.ShowStatusCommand, Source={StaticResource InventoryProxy}, Mode=OneWay}" CommandParameter="{Binding Mode=OneWay}">
                             <b:Interaction.Triggers>
                                 <b:EventTrigger EventName="MouseEnter">
@@ -378,7 +378,7 @@
                 </DataGridTemplateColumn>
             </DataGrid.Columns>
         </DataGrid>
-        <!-- 加载遮罩只覆盖表体，保留当前表头、列宽和排序箭头，阻止操作未完成的行。 -->
+        <!-- The loading mask only covers the table body, retains the current table header, column width and sort arrows, and prevents unfinished rows. -->
         <Grid Width="0" Height="0" HorizontalAlignment="Left" VerticalAlignment="Top" ClipToBounds="True"
               Visibility="{Binding ShowPlaceholder, Converter={StaticResource BoolVisibility}, Mode=OneWay}">
             <b:Interaction.Behaviors>
@@ -388,7 +388,7 @@
                     Visibility="{Binding IsLoading, Converter={StaticResource BoolVisibility}, Mode=OneWay}" />
             <controls:AccountRecordsEmptyState IsHitTestVisible="False" IsLoading="{Binding IsLoading, Mode=OneWay}" />
         </Grid>
-        <!-- 异常提示只占底部局部区域，不覆盖表格或拦截表格交互。 -->
+        <!-- The exception prompt only occupies a partial area at the bottom and does not cover the table or intercept table interaction. -->
         <Border Grid.Row="1" Margin="0,4,0,0" Padding="10,4" CornerRadius="6" HorizontalAlignment="Left"
                 Background="{DynamicResource ControlFillColorSecondaryBrush}"
                 Visibility="{Binding HasStatus, Converter={StaticResource BoolVisibility}, Mode=OneWay}">
@@ -396,11 +396,11 @@
                 <behavior:AccountRecordsViewportOverlayBehavior Target="{Binding ElementName=InventoryGrid, Mode=OneWay}" HorizontalOnly="True" />
             </b:Interaction.Behaviors>
             <Grid>
-                <!-- 关闭入口与首张卡片标题顶端对齐，不再单独占用一行。 -->
+                <!-- The closing entry is aligned with the top of the first card title and no longer occupies a separate line. -->
                 <StackPanel Margin="0,0,28,0">
                     <TextBlock Text="{Binding Status, Mode=OneWay}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,2,0,2"
                                Visibility="{Binding ShowStatusMessage, Converter={StaticResource BoolVisibility}, Mode=OneWay}" />
-                <!-- 错误与提醒数量放在卡片标题；底部限高滚动，完整说明不再被最高优先级事项覆盖。 -->
+                <!-- The number of errors and reminders is placed in the card title; the bottom is scrollable, and the complete description is no longer covered by the highest priority items. -->
                 <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               Visibility="{Binding HasNoticeCards, Converter={StaticResource BoolVisibility}, Mode=OneWay}">
                     <b:Interaction.Behaviors>
@@ -420,10 +420,10 @@
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="{Binding Details, Mode=OneWay}" TextWrapping="Wrap" Margin="0,0,8,0" VerticalAlignment="Bottom" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                             <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom">
-                                            <ui:Button Padding="8,2" MinHeight="24" Content="打开 log" Margin="0,0,6,0" Command="{Binding Data.OpenNoticeCardEventsCommand, Source={StaticResource InventoryProxy}, Mode=OneWay}" CommandParameter="{Binding Mode=OneWay}" />
-                                            <ui:Button Padding="8,2" MinHeight="24" Content="舍弃" Margin="0,0,6,0" Command="{Binding Data.ResolveNoticeCardCommand, Source={StaticResource InventoryProxy}, Mode=OneWay}" CommandParameter="{Binding Mode=OneWay}" Visibility="{Binding CanResolve, Converter={StaticResource BoolVisibility}, Mode=OneWay}" />
-                                            <ui:Button Padding="8,2" MinHeight="24" Content="归档" Margin="0,0,6,0" Command="{Binding Data.ArchiveNoticeCardCommand, Source={StaticResource InventoryProxy}, Mode=OneWay}" CommandParameter="{Binding Mode=OneWay}" Visibility="{Binding CanArchive, Converter={StaticResource BoolVisibility}, Mode=OneWay}" />
-                                            <ui:Button Padding="8,2" MinHeight="24" Content="批量归档" Command="{Binding Data.ArchiveNoticeCardBatchCommand, Source={StaticResource InventoryProxy}, Mode=OneWay}" CommandParameter="{Binding Mode=OneWay}" Visibility="{Binding CanBatchArchive, Converter={StaticResource BoolVisibility}, Mode=OneWay}" ToolTip="归档本账户中未受阻的同类完成事件。" />
+                                            <ui:Button Padding="8,2" MinHeight="24" Content="open log" Margin="0,0,6,0" Command="{Binding Data.OpenNoticeCardEventsCommand, Source={StaticResource InventoryProxy}, Mode=OneWay}" CommandParameter="{Binding Mode=OneWay}" />
+                                            <ui:Button Padding="8,2" MinHeight="24" Content="give up" Margin="0,0,6,0" Command="{Binding Data.ResolveNoticeCardCommand, Source={StaticResource InventoryProxy}, Mode=OneWay}" CommandParameter="{Binding Mode=OneWay}" Visibility="{Binding CanResolve, Converter={StaticResource BoolVisibility}, Mode=OneWay}" />
+                                            <ui:Button Padding="8,2" MinHeight="24" Content="Archive" Margin="0,0,6,0" Command="{Binding Data.ArchiveNoticeCardCommand, Source={StaticResource InventoryProxy}, Mode=OneWay}" CommandParameter="{Binding Mode=OneWay}" Visibility="{Binding CanArchive, Converter={StaticResource BoolVisibility}, Mode=OneWay}" />
+                                            <ui:Button Padding="8,2" MinHeight="24" Content="Batch archiving" Command="{Binding Data.ArchiveNoticeCardBatchCommand, Source={StaticResource InventoryProxy}, Mode=OneWay}" CommandParameter="{Binding Mode=OneWay}" Visibility="{Binding CanBatchArchive, Converter={StaticResource BoolVisibility}, Mode=OneWay}" ToolTip="Archive unblocked completion events of the same type in this account." />
                                             </WrapPanel>
                                         </Grid>
                                     </StackPanel>
@@ -434,8 +434,8 @@
                 </ScrollViewer>
                 </StackPanel>
                 <ui:Button HorizontalAlignment="Right" VerticalAlignment="Top" Width="24" Height="24" MinWidth="0" MinHeight="0" Padding="0"
-                           Icon="{ui:SymbolIcon Dismiss16}" Appearance="Transparent" ToolTip="收起全部提示，不归档事件"
-                           AutomationProperties.Name="关闭通知" Command="{Binding CloseNoticeCommand, Mode=OneWay}" />
+                           Icon="{ui:SymbolIcon Dismiss16}" Appearance="Transparent" ToolTip="Hide all reminders and do not archive events"
+                           AutomationProperties.Name="Turn off notifications" Command="{Binding CloseNoticeCommand, Mode=OneWay}" />
             </Grid>
         </Border>
         <TextBlock Grid.Row="2" Margin="4,6,4,0" FontSize="11"

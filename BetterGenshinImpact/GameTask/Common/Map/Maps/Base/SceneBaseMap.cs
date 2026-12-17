@@ -11,59 +11,59 @@ using Application = System.Windows.Application;
 namespace BetterGenshinImpact.GameTask.Common.Map.Maps.Base;
 
 /// <summary>
-/// 独立地图
+/// independent map
 /// </summary>
 public abstract class SceneBaseMap : ISceneMap
 {
     public MapTypes Type { get; set; }
 
     /// <summary>
-    /// 地图大小
-    /// 当前只用于切割特征点
+    /// Map size
+    /// Currently only used to cut feature points
     /// </summary>
     public Size MapSize { get; set; }
 
     /// <summary>
-    /// 地图原点位置 (在图像坐标系中)
+    /// Map origin location (in image coordinate system)
     /// </summary>
     public Point2f MapOriginInImageCoordinate { get; set; }
 
     /// <summary>
-    /// 特征地图图像的块大小
-    /// 2048 或者 1024
+    /// block size of feature map image
+    /// 2048 or 1024
     /// </summary>
     public Point2f MapImageBlockWidth { get; set; }
 
     /// <summary>
-    /// 特征点拆分行数
+    /// Number of feature point split lines
     /// </summary>
     public readonly int SplitRow;
 
     /// <summary>
-    /// 特征点拆分列数
+    /// Feature point split column number
     /// </summary>
     public readonly int SplitCol;
 
     /// <summary>
-    /// 特征地图图像的块大小 / 1024 的值，用于坐标系转换
+    /// The block size of the feature map image / 1024 value used for coordinate system transformation
     /// </summary>
     private readonly float _mapImageBlockWidthScale = 0;
 
-    /// <summary>每游戏单位对应的底图像素数</summary>
+    /// <summary>The number of base image pixels corresponding to each game unit</summary>
     internal float MapImageScale => _mapImageBlockWidthScale;
 
-    /// <summary>分组分层列表，首次使用时读取清单</summary>
+    /// <summary>Group hierarchical list, read list </summary> on first use
     private readonly Lazy<IReadOnlyList<BaseMapLayer>> _groupLayers;
 
-    /// <summary>小地图 SIFT 定位器</summary>
+    /// <summary>Mini Map SIFT Locator</summary>
     private readonly MiniMapSiftLocator _miniMapSiftLocator;
 
     /// <summary>
-    /// 分组分层列表，没有分层的地图为空。与整图层 <see cref="Layers"/> 分开，只用于小地图匹配，特征按需加载
+    /// Grouped hierarchical list, maps without hierarchies are empty. Separate from the entire layer <see cref="Layers"/>, only used for small map matching, features are loaded on demand
     /// </summary>
     internal IReadOnlyList<BaseMapLayer> GroupLayers => _groupLayers.Value;
 
-    /// <summary>地图加载和定位日志。纯图像匹配可以脱离 WPF 运行，此时为 null，不要为日志启动应用宿主</summary>
+    /// <summary>Map loading and positioning logs. Pure image matching can be run without WPF. In this case, it is null. Do not start the application host for logs</summary>
     internal static ILogger? Logger => Application.Current is App ? TaskControl.Logger : null;
 
     // ReSharper disable once ConvertToPrimaryConstructor
@@ -80,8 +80,8 @@ public abstract class SceneBaseMap : ISceneMap
     }
 
     /// <summary>
-    /// 分层地图特征列表
-    /// 0 是主地图
+    /// Hierarchical map feature list
+    /// 0 is the main map
     /// </summary>
     private List<BaseMapLayer> _layers = [];
     private readonly object _layersLock = new();
@@ -98,7 +98,7 @@ public abstract class SceneBaseMap : ISceneMap
                     {
                         Logger?.LogInformation("[SIFT]地图特征点加载中，预计耗时2秒，请等待...");
                         _layers = BaseMapLayer.LoadLayers(this);
-                        Logger?.LogInformation("地图特征点加载完成！");
+                        Logger?.LogInformation("Map feature points are loaded!");
                     }
                 }
             }
@@ -129,7 +129,7 @@ public abstract class SceneBaseMap : ISceneMap
 
     public virtual void WarmUp()
     {
-        Console.WriteLine("提前加载地图，层数：" + Layers.Count);
+        Console.WriteLine("Load the map in advance, number of layers:" + Layers.Count);
     }
 
     public virtual Point2f GetBigMapPosition(Mat greyBigMapMat)
@@ -187,10 +187,10 @@ public abstract class SceneBaseMap : ISceneMap
         return LocateMiniMap(greyMiniMapMat, new MiniMapMatchResult(new Point2f(prevX, prevY), null))?.ImagePosition ?? default;
     }
 
-    /// <summary>SIFT 定位小地图，返回坐标、层比例和命中的层，失败返回 null。有上一个点位时只在附近匹配</summary>
-    /// <param name="miniMap">小地图外接正方形，彩色图才能使用区域分类</param>
-    /// <param name="previous">上一次成功的结果，没有时为 null</param>
-    /// <param name="allowFullSearch">没有上一个点位且分类的分区全部失败时，是否全图匹配</param>
+    /// <summary>SIFT locates the minimap and returns the coordinates, layer scale and hit layer. If it fails, it returns null. When there is a previous point, only match nearby </summary>
+    /// <param name="miniMap">The small map is connected to a square, and only the color map can use regional classification</param>
+    /// <param name="previous">The last successful result, null if not available</param>
+    /// <param name="allowFullSearch">When there is no previous point and all classified partitions fail, whether the entire image matches </param>
     internal MiniMapMatchResult? LocateMiniMap(Mat miniMap, MiniMapMatchResult? previous, bool allowFullSearch = true)
     {
         return previous == null || (previous.ImagePosition.X <= 0 && previous.ImagePosition.Y <= 0)
@@ -206,7 +206,7 @@ public abstract class SceneBaseMap : ISceneMap
         {
             return null;
         }
-        // 原神坐标系是 1024 级别的，当图像坐标系不是 1024 级别的时候要做转换
+        // Genshin Impact's coordinate system is at 1024 level. When the image coordinate system is not at 1024 level, conversion is required.
         return new Point2f((MapOriginInImageCoordinate.X - imageCoordinates.X) / _mapImageBlockWidthScale,
             (MapOriginInImageCoordinate.Y - imageCoordinates.Y) / _mapImageBlockWidthScale);
     }

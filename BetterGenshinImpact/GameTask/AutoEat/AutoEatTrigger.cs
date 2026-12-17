@@ -15,16 +15,16 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.AutoEat;
 
 /// <summary>
-/// 自动吃药触发器
-/// 检测红血状态时自动使用Recovery.png，检测到Resurrection.png时按快捷使用小道具键复活
+/// automatic pill trigger
+/// Recovery.png is automatically used when red blood status is detected. When Resurrection.png is detected, press the shortcut prop key to revive.
 /// </summary>
 public class AutoEatTrigger : ITaskTrigger
 {
     private readonly ILogger<AutoEatTrigger> _logger = App.GetLogger<AutoEatTrigger>();
 
-    public string Name => "自动吃药";
+    public string Name => "Auto Consume";
     public bool IsEnabledByConfig => _config.Enabled;
-    public int Priority => 25; // 中等优先级
+    public int Priority => 25; // medium priority
     public bool IsExclusive => false;
 
     private readonly AutoEatConfig _config;
@@ -36,10 +36,10 @@ public class AutoEatTrigger : ITaskTrigger
     private DateTime _prevExecute = DateTime.MinValue;
 
     /// <summary>
-    /// 创建自动吃药触发器
+    /// Create automatic pill-taking triggers
     /// </summary>
-    /// <param name="runtime">本次截图会话绑定的运行环境。与其他触发器统一签名；自动吃药只读取截图帧、经 InputHub 发送按键，不直接使用它</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The running environment bound to this screenshot session. Unified signature with other triggers; automatic medication only reads screenshot frames and sends keystrokes via InputHub, and does not use it directly</param>
+    /// <param name="config">Configure root </param>
     public AutoEatTrigger(GameRuntime runtime, AllConfig config)
     {
         _config = config.AutoEatConfig;
@@ -47,7 +47,7 @@ public class AutoEatTrigger : ITaskTrigger
 
     public void OnEnabled(object? options)
     {
-        // 与原来"重新创建实例"时的初始状态一致
+        // Consistent with the initial state when "recreating the instance"
         _lastRecoveryCheckTime = DateTime.MinValue;
         _lastResurrectionTime = DateTime.MinValue;
         _lastEatTime = DateTime.MinValue;
@@ -68,17 +68,17 @@ public class AutoEatTrigger : ITaskTrigger
             var ra = content.CaptureRectArea;
             var now = DateTime.Now;
 
-            // 检测角色是否红血
+            // Check whether the character has red blood
             if (Bv.CurrentAvatarIsLowHp(ra))
             {
-                // 检查Recovery缓存是否过期（30秒）
+                // Check if the Recovery cache has expired (30 seconds)
                 if ((now - _lastRecoveryCheckTime).TotalSeconds >= 30)
                 {
                     _recoveryDetected = false;
                     _lastRecoveryCheckTime = now;
                 }
 
-                // 如果Recovery还在缓存期内，或者重新检测到Recovery
+                // If the Recovery is still within the cache period, or the Recovery is re-detected
                 if (_recoveryDetected || CheckRecovery(ra))
                 {
                     if (!_recoveryDetected)
@@ -87,39 +87,39 @@ public class AutoEatTrigger : ITaskTrigger
                         _lastRecoveryCheckTime = now;
                     }
 
-                    // 检查吃药间隔，防止频繁吃药
+                    // Check the intervals between taking medicines to prevent frequent taking of medicines
                     if ((now - _lastEatTime).TotalMilliseconds >= _config.EatInterval)
                     {
-                        // 使用便携营养袋
+                        // Use portable nutrition bags
                         InputHub.Foreground.SimulateAction(GIActions.QuickUseGadget);
                         _lastEatTime = now;
                         
-                        _logger.LogInformation("检测到红血且不在CD，自动吃药");
+                        _logger.LogInformation("If red blood is detected and is not in CD, medicine will be taken automatically.");
                     }
                 }
             }
             
-            // 检测复活图标，添加2秒CD
+            // Detect resurrection icon, add 2 seconds CD
             if (CheckResurrection(ra))
             {
-                // 检查复活CD（2秒）
+                // Check resurrection CD (2 seconds)
                 if ((now - _lastResurrectionTime).TotalSeconds >= 2)
                 {
-                    // 走原神动作映射，跟随“快捷使用小道具”键位配置
+                    // Follow the action mapping of Genshin Impact and follow the key configuration of "quickly use props"
                     InputHub.Foreground.SimulateAction(GIActions.QuickUseGadget);
                     _lastResurrectionTime = now;
-                    _logger.LogInformation("检测到复活图标，自动复活");
+                    _logger.LogInformation("Resurrection icon detected, automatically resurrected");
                 }
             }
         }
         catch (Exception e)
         {
-            _logger.LogDebug(e, "自动吃药检测时发生异常");
+            _logger.LogDebug(e, "An exception occurred during automatic medication detection");
         }
     }
 
     /// <summary>
-    /// 检测Recovery.png图标
+    /// Detect Recovery.png icon
     /// </summary>
     private bool CheckRecovery(ImageRegion imageRegion)
     {
@@ -130,13 +130,13 @@ public class AutoEatTrigger : ITaskTrigger
         }
         catch (Exception e)
         {
-            _logger.LogDebug(e, "检测Recovery图标时发生异常");
+            _logger.LogDebug(e, "An exception occurred while detecting the Recovery icon");
             return false;
         }
     }
 
     /// <summary>
-    /// 检测Resurrection.png图标
+    /// Detect Resurrection.png icon
     /// </summary>
     private bool CheckResurrection(ImageRegion imageRegion)
     {
@@ -147,7 +147,7 @@ public class AutoEatTrigger : ITaskTrigger
         }
         catch (Exception e)
         {
-            _logger.LogDebug(e, "检测Resurrection图标时发生异常");
+            _logger.LogDebug(e, "Exception occurred while detecting Resurrection icon");
             return false;
         }
     }

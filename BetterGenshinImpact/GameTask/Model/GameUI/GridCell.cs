@@ -6,9 +6,9 @@ using System.Linq;
 namespace BetterGenshinImpact.GameTask.Model.GameUI
 {
     /// <summary>
-    /// 具有行号列号的单元格
-    /// ColNum和RowNum也是0-based的
-    /// 不仅方便编程，ClusterToCells方法也需要一个引用类型
+    /// Cell with row number and column number
+    /// ColNum and RowNum are also 0-based
+    /// Not only is it convenient for programming, the ClusterToCells method also requires a reference type
     /// </summary>
     /// <param name="rect"></param>
     public class GridCell(Rect rect)
@@ -17,12 +17,12 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
         public int ColNum;
         public int RowNum;
         /// <summary>
-        /// 表示该单元格并非CV方法识别得到，而是通过算法推测出的
+        /// Indicates that the cell was not identified by the CV method, but was inferred through the algorithm.
         /// </summary>
         public bool IsPhantom;
 
         /// <summary>
-        /// 把检出的矩形聚簇成类似Excel的单元格集合
+        /// Cluster the detected rectangles into an Excel-like cell collection
         /// </summary>
         /// <param name="rects"></param>
         /// <param name="threshold"></param>
@@ -33,7 +33,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
         }
 
         /// <summary>
-        /// 把检出的矩形聚簇成类似Excel的单元格集合
+        /// Cluster the detected rectangles into an Excel-like cell collection
         /// </summary>
         /// <param name="rects"></param>
         /// <param name="threshold"></param>
@@ -46,7 +46,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
             }
 
             var result = rects.Select(r => new Tuple<T, GridCell>(r.Item1, new GridCell(r.Item2)));
-            result = result.ToArray();  // 必需，不然引用会丢掉。。
+            result = result.ToArray();  // Required, otherwise the reference will be lost. .
 
             var orderByX = result.OrderBy(t => t.Item2.Rect.Left).ToArray();
             int col = 0;
@@ -70,7 +70,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
             {
                 if (lastY != null && orderByY[i].Item2.Rect.Y - lastY > threshold)
                 {
-                    row += (int)Math.Round((float)(orderByY[i].Item2.Rect.Y - lastY.Value) / (avgHeight + threshold));    // 估算隔了多少行
+                    row += (int)Math.Round((float)(orderByY[i].Item2.Rect.Y - lastY.Value) / (avgHeight + threshold));    // Estimate how many lines are separated
                 }
                 orderByY[i].Item2.RowNum = row;
                 lastY = orderByY[i].Item2.Rect.Y;
@@ -80,7 +80,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
         }
 
         /// <summary>
-        /// 遍历方阵，补上缺的Cell
+        /// Traverse the square matrix and fill in the missing Cells
         /// </summary>
         /// <param name="cells"></param>
         public static void FillMissingGridCells(ref List<GridCell> cells)

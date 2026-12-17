@@ -7,17 +7,17 @@ using Wpf.Ui.Controls;
 
 namespace BetterGenshinImpact.View.Windows;
 
-/// <summary>体力计划子任务设置窗口外框，只负责主题与模态结果；字段与校验由视图模型提供。</summary>
+/// <summary>The physical plan subtask sets the window frame, which is only responsible for the theme and modal results; the fields and verification are provided by the view model. </summary>
 public partial class ResinPlanSubTaskSettingsWindow : FluentWindow
 {
-    /// <summary>窗口的设置草稿。</summary>
+    /// <summary>Draft settings for the window. </summary>
     private readonly ResinPlanSubTaskSettingsViewModel _viewModel;
 
-    /// <summary>确认后的完整参数；取消时为 null。</summary>
+    /// <summary>Complete parameters after confirmation; null when canceling. </summary>
     public JObject? Result { get; private set; }
 
-    /// <summary>注入设置草稿，标题、说明和卡片使用同一 DataContext。</summary>
-    /// <param name="viewModel">设置草稿。</param>
+    /// <summary>Inject settings draft, using the same DataContext for title, description and card. </summary>
+    /// <param name="viewModel">Set up draft. </param>
     public ResinPlanSubTaskSettingsWindow(ResinPlanSubTaskSettingsViewModel viewModel)
     {
         _viewModel = viewModel;
@@ -26,10 +26,10 @@ public partial class ResinPlanSubTaskSettingsWindow : FluentWindow
         SourceInitialized += OnSourceInitialized;
     }
 
-    /// <summary>跟随应用主题启用系统背景。</summary>
+    /// <summary> Follow the app theme to enable the system background. </summary>
     private void OnSourceInitialized(object? sender, EventArgs e) => WindowHelper.TryApplySystemBackdrop(this);
 
-    /// <summary>输入通过校验后才关闭并返回确定。</summary>
+    /// <summary> Only after the input passes the verification will it be closed and return OK. </summary>
     private void Confirm_Click(object sender, RoutedEventArgs e)
     {
         if (_viewModel.TryBuild() is { } result)
@@ -39,6 +39,6 @@ public partial class ResinPlanSubTaskSettingsWindow : FluentWindow
         }
     }
 
-    /// <summary>取消或 Esc 丢弃整个草稿。</summary>
+    /// <summary>Cancel or Esc to discard the entire draft. </summary>
     private void Cancel_Click(object sender, RoutedEventArgs e) => DialogResult = false;
 }

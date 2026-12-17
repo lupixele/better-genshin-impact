@@ -1,7 +1,7 @@
 # API / SDK
 
-本目录存放对内或对外的 API、SDK 与接口约定说明。
+This directory stores internal or external API, SDK and interface convention descriptions.
 
-## 文档列表
+## Document list
 
-暂无。
+None yet.

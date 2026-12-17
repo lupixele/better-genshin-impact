@@ -9,14 +9,14 @@ using System.Collections.Generic;
 namespace BetterGenshinImpact.UnitTest.GameTaskTests
 {
     /// <summary>
-    /// 为单元测试构造不连接真实游戏的运行环境：窗口恒为存活、不依赖前台，截图器不产出画面
+    /// Construct a running environment for unit testing that is not connected to the real game: the window is always alive, does not rely on the foreground, and the screenshot maker does not produce images.
     /// </summary>
     internal static class TestGameRuntime
     {
         /// <summary>
-        /// 用指定的画面信息构造运行环境
+        /// Construct a runtime environment using specified screen information
         /// </summary>
-        /// <param name="systemInfo">测试使用的画面信息，例如 <see cref="FakeSystemInfo"/></param>
+        /// <param name="systemInfo">Screen information used for testing, such as <see cref="FakeSystemInfo"/></param>
         public static GameRuntime Create(ISystemInfo systemInfo)
         {
             return new GameRuntime(
@@ -30,54 +30,54 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests
         }
 
         /// <summary>
-        /// 测试用游戏窗口：画面区域取自画面信息，不监听窗口事件
+        /// Game window for testing: The screen area is taken from the screen information and does not monitor window events.
         /// </summary>
         private sealed class FakeGameWindow(ISystemInfo systemInfo) : IGameWindow
         {
             /// <summary>
-            /// 没有真实窗口
+            /// no real window
             /// </summary>
             public nint Handle => 0;
 
             /// <summary>
-            /// 当前测试进程
+            /// Current test process
             /// </summary>
             public int ProcessId => Environment.ProcessId;
 
             /// <summary>
-            /// 画面区域与画面信息的捕获区域一致
+            /// The screen area is consistent with the capture area of ​​the screen information.
             /// </summary>
             public GameViewport Viewport => new(systemInfo.CaptureAreaRect, systemInfo.DpiScale);
 
             /// <summary>
-            /// 恒为存活
+            /// Always alive
             /// </summary>
             public bool IsAlive => true;
 
             /// <summary>
-            /// 恒在前台
+            /// Always at the front desk
             /// </summary>
             public bool IsForeground => true;
 
             /// <summary>
-            /// 恒未最小化
+            /// never minimized
             /// </summary>
             public bool IsMinimized => false;
 
             /// <summary>
-            /// 不依赖前台，等待时不做焦点恢复
+            /// Does not rely on the foreground and does not perform focus recovery while waiting.
             /// </summary>
             public bool RequiresForeground => false;
 
             /// <summary>
-            /// 无操作
+            /// No action
             /// </summary>
             public void Activate()
             {
             }
 
             /// <summary>
-            /// 画面区域不会变化，不触发事件
+            /// The screen area will not change and no event will be triggered.
             /// </summary>
             public event EventHandler? ViewportChanged
             {
@@ -86,7 +86,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests
             }
 
             /// <summary>
-            /// 无需释放
+            /// No need to release
             /// </summary>
             public void Dispose()
             {
@@ -94,36 +94,36 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests
         }
 
         /// <summary>
-        /// 测试用截图器：不产出画面，测试直接构造截图区域
+        /// Screenshotter for testing: no screen is generated, and the test directly constructs the screenshot area
         /// </summary>
         private sealed class FakeGameCapture : IGameCapture
         {
             /// <summary>
-            /// 恒为运行中
+            /// Hengwei is running
             /// </summary>
             public bool IsCapturing => true;
 
             /// <summary>
-            /// 无操作
+            /// No action
             /// </summary>
             public void Start(nint hWnd, Dictionary<string, object>? settings = null)
             {
             }
 
             /// <summary>
-            /// 不产出画面
+            /// No screen produced
             /// </summary>
             public GameCaptureFrame? Capture() => null;
 
             /// <summary>
-            /// 无操作
+            /// No action
             /// </summary>
             public void Stop()
             {
             }
 
             /// <summary>
-            /// 无需释放
+            /// No need to release
             /// </summary>
             public void Dispose()
             {

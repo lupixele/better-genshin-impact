@@ -3,10 +3,10 @@ using BetterGenshinImpact.Service.AccountRecords.Model;
 
 namespace BetterGenshinImpact.Service.AccountRecords;
 
-/// <summary>旧事件结构的读取兼容；文本解析仅保留在此边界。</summary>
+/// <summary>Read compatible with old event structures; text parsing remains only at this boundary. </summary>
 internal static class InventoryEventCompatibility
 {
-    /// <summary>从旧版明确的 Id 字段补齐关联，不修改已有结构化标识或原始历史。</summary>
+    /// <summary> Complete the association from the old explicit Id field without modifying the existing structured identifier or original history. </summary>
     internal static void RestoreErrorId(InventoryEvent item)
     {
         if (!string.IsNullOrEmpty(item.ErrorId) || item.Kind != "Report") return;

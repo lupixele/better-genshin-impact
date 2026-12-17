@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -14,10 +14,10 @@ using SkiaSharp;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Ocr;
 
-/// <summary>GenshinSceneSelector：原神自动配音的业务类型。</summary>
+/// <summary>GenshinSceneSelector: Genshin’s automatic dubbing business type. </summary>
 public sealed class GenshinSceneSelector(SceneCatalog catalog)
 {
-    /// <summary>在后台判断当前画面是否满足受支持的原神对白布局。</summary>
+    /// <summary>Determine whether the current screen meets the supported dialogue layout of Genshin Impact in the background. </summary>
     public async Task<SceneSelection> SelectAsync(ReadOnlyMemory<byte> image, SceneSettings settings, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -38,12 +38,12 @@ public sealed class GenshinSceneSelector(SceneCatalog catalog)
         return result;
     }
 
-    /// <summary>依据颜色、分隔线和字形几何证据选择对白布局。</summary>
+    /// <summary>Choose dialogue layout based on evidence of color, dividers, and glyph geometry. </summary>
     private static SceneSelection Select(ReadOnlyMemory<byte> image, LoadedSceneCatalog loaded, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         using var data = SKData.CreateCopy(image.Span);
-        using var codec = SKCodec.Create(data) ?? throw new OcrException(OcrErrorCode.Image, "无法解码图片。");
+        using var codec = SKCodec.Create(data) ?? throw new OcrException(OcrErrorCode.Image, "Unable to decode picture.");
         var c = loaded.Definition;
         var info = codec.Info;
         var evidence = new Dictionary<string, double> { ["ImageWidth"] = info.Width, ["ImageHeight"] = info.Height };
@@ -59,7 +59,7 @@ public sealed class GenshinSceneSelector(SceneCatalog catalog)
 
         using var bitmap = new SKBitmap(info.Width, info.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
         if (codec.GetPixels(bitmap.Info, bitmap.GetPixels()) != SKCodecResult.Success)
-            throw new OcrException(OcrErrorCode.Image, "图片像素数据不完整。");
+            throw new OcrException(OcrErrorCode.Image, "The image pixel data is incomplete.");
         token.ThrowIfCancellationRequested();
         var pixels = new ScenePixelAnalysis(bitmap, c, token);
         if (pixels.HasBorder(evidence)) return Finish(SceneDecisionKind.Unknown, "UnsupportedImageBorder");
@@ -119,7 +119,7 @@ public sealed class GenshinSceneSelector(SceneCatalog catalog)
         }
     }
 
-    /// <summary>Matches：执行GenshinSceneSelector中的对应校验或计算步骤。</summary>
+    /// <summary>Matches: Execute the corresponding verification or calculation steps in GenshinSceneSelector. </summary>
     private static bool Matches(SceneLayout layout, IReadOnlyList<SceneInkComponent> text, SceneCatalogDefinition catalog,
         Dictionary<string, double> evidence, CancellationToken token)
     {
@@ -178,7 +178,7 @@ public sealed class GenshinSceneSelector(SceneCatalog catalog)
         return matches && !hasRoiConflict;
     }
 
-    /// <summary>CrossesOtherDialogueRoi：执行GenshinSceneSelector中的对应校验或计算步骤。</summary>
+    /// <summary>CrossesOtherDialogueRoi: Execute the corresponding verification or calculation steps in GenshinSceneSelector. </summary>
     private static bool CrossesOtherDialogueRoi(SceneInkComponent[] ink, SceneLayout layout, int ownBody,
         CancellationToken token)
     {
@@ -195,7 +195,7 @@ public sealed class GenshinSceneSelector(SceneCatalog catalog)
         return false;
     }
 
-    /// <summary>Filter：执行GenshinSceneSelector中的对应校验或计算步骤。</summary>
+    /// <summary>Filter: Execute the corresponding verification or calculation steps in GenshinSceneSelector. </summary>
     private static SceneInkComponent[] Filter(IReadOnlyList<SceneInkComponent> components,
         Func<SceneInkComponent, bool> predicate, CancellationToken token)
     {
@@ -209,7 +209,7 @@ public sealed class GenshinSceneSelector(SceneCatalog catalog)
         return result.ToArray();
     }
 
-    /// <summary>HasBody：执行GenshinSceneSelector中的对应校验或计算步骤。</summary>
+    /// <summary>HasBody: Execute the corresponding verification or calculation steps in GenshinSceneSelector. </summary>
     private static bool HasBody(SceneInkComponent[] ink, SceneInkBand band, SceneCatalogDefinition catalog)
     {
         var g = catalog.Geometry;
@@ -219,7 +219,7 @@ public sealed class GenshinSceneSelector(SceneCatalog catalog)
             || (punctuation.Length >= g.PunctuationMinimumComponents && punctuation.Sum(x => x.Pixels) >= g.PunctuationMinimumPixels);
     }
 
-    /// <summary>Centered：执行GenshinSceneSelector中的对应校验或计算步骤。</summary>
+    /// <summary>Centered: Execute the corresponding verification or calculation steps in GenshinSceneSelector. </summary>
     private static bool Centered(SceneInkComponent[] ink, SceneCatalogDefinition catalog) => ink.Length > 0
         && Math.Abs(ink.Sum(x => (x.Left + x.Right) / 2.0 * x.Pixels) / ink.Sum(x => x.Pixels)
             - catalog.Width / 2.0) <= catalog.Geometry.BodyCenterTolerance;

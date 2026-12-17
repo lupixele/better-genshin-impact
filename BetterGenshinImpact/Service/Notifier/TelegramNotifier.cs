@@ -18,11 +18,11 @@ namespace BetterGenshinImpact.Service.Notifier;
 
 public class TelegramNotifier : INotifier, IDisposable
 {
-    // 默认Telegram API的标准URL前缀
+    // Standard URL prefix for the default Telegram API
     private const string DefaultApiUrl = "https://api.telegram.org/bot";
 
     /// <summary>
-    /// Telegram sendPhoto 对上传图片的大小限制（10 MiB）。
+    /// Telegram sendPhoto has a size limit (10 MiB) for uploaded images.
     /// </summary>
     private const int MaxPhotoSize = 10 * 1024 * 1024;
 
@@ -33,44 +33,44 @@ public class TelegramNotifier : INotifier, IDisposable
     private readonly bool _ownsHttpClient;
 
     /// <summary>
-    ///     Telegram机器人Token
+    ///     Telegram Robot Token
     /// </summary>
     public string TelegramBotToken { get; set; }
 
     /// <summary>
-    ///     Telegram聊天ID
+    ///     Telegram chat ID
     /// </summary>
     public string TelegramChatId { get; set; }
 
     /// <summary>
-    ///     Telegram API基础URL
+    ///     Telegram API base URL
     /// </summary>
     public string TelegramApiBaseUrl { get; set; }
 
     /// <summary>
-    ///     代理地址
+    ///     Proxy Address
     /// </summary>
     public string ProxyUrl { get; set; }
 
     /// <summary>
-    ///     是否启用代理
+    ///     Whether to enable proxy
     /// </summary>
     public bool ProxyEnabled { get; set; }
 
     /// <summary>
-    ///     通知器名称
+    ///     Notifier name
     /// </summary>
     public string Name { get; set; } = "Telegram";
 
     /// <summary>
-    ///     创建一个新的Telegram通知器实例
+    ///     Create a new Telegram notifier instance
     /// </summary>
-    /// <param name="httpClient">可选的HttpClient，如果不提供则创建新的</param>
-    /// <param name="telegramBotToken">Telegram机器人Token</param>
-    /// <param name="telegramChatId">Telegram聊天ID</param>
-    /// <param name="telegramApiBaseUrl">自定义Telegram API基础URL（可以只填写域名，如"xxx.xxx.xxx"），为空则使用默认URL</param>
-    /// <param name="proxyUrl">代理地址（可选，格式：http://127.0.0.1:7890）</param>
-    /// <param name="proxyEnabled">是否启用代理</param>
+    /// <param name="httpClient"> Optional HttpClient, if not provided a new one will be created </param>
+    /// <param name="telegramBotToken">Telegram Robot Token</param>
+    /// <param name="telegramChatId">Telegram Chat ID</param>
+    /// <param name="telegramApiBaseUrl">Customize the Telegram API basic URL (you can only fill in the domain name, such as "xxx.xxx.xxx"), if it is empty, the default URL will be used</param>
+    /// <param name="proxyUrl">Proxy address (optional, format: http://127.0.0.1:7890）</param>
+    /// <param name="proxyEnabled">Whether to enable proxy</param>
     public TelegramNotifier(
         HttpClient? httpClient = null,
         string telegramBotToken = "",
@@ -100,7 +100,7 @@ public class TelegramNotifier : INotifier, IDisposable
                 }
                 catch (UriFormatException ex)
                 {
-                    // 抛出异常以通知调用者配置错误
+                    // Throws an exception to notify the caller of a configuration error
                     throw new NotifierException($"Invalid Telegram proxy URL format: {proxyUrl}. Details: {ex.Message}");
                 }
 
@@ -154,10 +154,10 @@ public class TelegramNotifier : INotifier, IDisposable
         var fileName = "image.png";
         var mediaType = "image/png";
 
-        // 普通截图保留 PNG；超限时转为 JPEG，并按实际编码长度决定是否继续缩小。
+        // Ordinary screenshots are retained as PNG; when the limit is exceeded, they are converted to JPEG, and whether to continue reducing is determined based on the actual encoding length.
         if (memoryStream.Length > MaxPhotoSize)
         {
-            // 通知截图可能被多个渠道共享，只处理副本，避免改变其他通知器收到的原图。
+            // Notification screenshots may be shared by multiple channels, and only copies are processed to avoid changing the original image received by other notifiers.
             using var photo = image.Clone();
             var encoder = new JpegEncoder { Quality = 85, SkipMetadata = true };
             while (true)
@@ -167,7 +167,7 @@ public class TelegramNotifier : INotifier, IDisposable
                 await photo.SaveAsJpegAsync(memoryStream, encoder);
                 if (memoryStream.Length <= MaxPhotoSize) break;
 
-                // 更高分辨率的截图在 JPEG 编码后仍可能超限，保持比例逐步降低尺寸。
+                // Higher resolution screenshots may still be oversized after JPEG encoding, keeping the ratio and gradually reducing the size.
                 photo.Mutate(context => context.Resize(
                     Math.Max(1, (int)(photo.Width * 0.8)), Math.Max(1, (int)(photo.Height * 0.8))));
             }

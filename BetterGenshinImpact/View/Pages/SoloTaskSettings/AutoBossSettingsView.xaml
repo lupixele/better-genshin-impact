@@ -6,14 +6,14 @@
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </UserControl.Resources>
-    <!-- 自动首领讨伐：沿用旧一条龙的配置卡片，字段绑定 auto_boss 参数；旧累计上限未迁入新系统。 -->
-    <!-- Fluent 设置布局：单项设置独立成卡，强关联设置使用展开卡片及带分隔线的设置行。 -->
+    <!-- Automatic boss crusade: The old one-stop configuration card is used, and the field is bound to the auto_boss parameter; the old cumulative upper limit has not been migrated to the new system. -->
+    <!-- Fluent settings layout: single settings are separated into independent cards, and strongly associated settings use expanded cards and setting rows with separators. -->
     <StackPanel>
         <ui:CardControl Style="{StaticResource SoloCard}">
             <ui:CardControl.Header>
                 <StackPanel Margin="0,0,16,0">
-                    <ui:TextBlock FontTypography="Body" Text="战斗策略" TextWrapping="Wrap"/>
-                    <TextBlock Style="{StaticResource SoloDescription}" Text="选择此任务使用的首领讨伐策略。"/>
+                    <ui:TextBlock FontTypography="Body" Text="battle strategy" TextWrapping="Wrap"/>
+                    <TextBlock Style="{StaticResource SoloDescription}" Text="Select the boss defeating strategy to use for this mission."/>
                 </StackPanel>
             </ui:CardControl.Header>
             <combat:CombatStrategyPicker Width="288" AllowedKinds="WithoutCombo" Strategy="{Binding StrategyName, Mode=TwoWay}"/>
@@ -21,8 +21,8 @@
         <ui:CardControl Style="{StaticResource SoloCard}">
             <ui:CardControl.Header>
                 <StackPanel Margin="0,0,16,0">
-                    <ui:TextBlock FontTypography="Body" Text="讨伐首领" TextWrapping="Wrap"/>
-                    <TextBlock Style="{StaticResource SoloDescription}" Text="选择要挑战的首领，暂不支持部分特殊机制首领。"/>
+                    <ui:TextBlock FontTypography="Body" Text="Defeat the leader" TextWrapping="Wrap"/>
+                    <TextBlock Style="{StaticResource SoloDescription}" Text="Choose the boss you want to challenge. Some bosses with special mechanisms are not supported at the moment."/>
                 </StackPanel>
             </ui:CardControl.Header>
             <vio:CascadingComboBox Width="210" behavior:DomainCascadingComboBoxBehavior.ClearValue="{Binding BossName, Mode=TwoWay}" behavior:DomainCascadingComboBoxBehavior.UseFullLabelsWhenOpen="True" ItemsSource="{x:Static helpers:AutoBossCascadingItems.Items}" SelectedCascadingItem="{Binding BossName, Mode=TwoWay, Converter={StaticResource AutoBossNameConverter}}"/>
@@ -30,30 +30,30 @@
         <ui:CardControl Style="{StaticResource SoloCard}">
             <ui:CardControl.Header>
                 <StackPanel Margin="0,0,16,0">
-                    <ui:TextBlock FontTypography="Body" Text="战斗队伍" TextWrapping="Wrap"/>
-                    <TextBlock Style="{StaticResource SoloDescription}" Text="填写游戏内队伍名称；留空使用当前队伍。"/>
+                    <ui:TextBlock FontTypography="Body" Text="fighting team" TextWrapping="Wrap"/>
+                    <TextBlock Style="{StaticResource SoloDescription}" Text="Fill in the in-game team name; leave it blank to use the current team."/>
                 </StackPanel>
             </ui:CardControl.Header>
-            <ui:TextBox Width="210" Text="{Binding TeamName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="留空则不切换队伍"/>
+            <ui:TextBox Width="210" Text="{Binding TeamName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Leave empty to keep the current party"/>
         </ui:CardControl>
 
         <ui:CardControl Style="{StaticResource SoloCard}">
             <ui:CardControl.Header>
                 <StackPanel Margin="0,0,16,0">
-                    <ui:TextBlock FontTypography="Body" Text="树脂使用" TextWrapping="Wrap" />
+                    <ui:TextBlock FontTypography="Body" Text="Resin usage" TextWrapping="Wrap" />
                     <ContentControl Content="{Binding Resin, Mode=OneWay}" ContentTemplate="{StaticResource ResinUsageSummaryTemplate}"
                                     Margin="0,4,0,0" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                     HorizontalContentAlignment="Stretch" Focusable="False" />
                 </StackPanel>
             </ui:CardControl.Header>
-            <ui:Button Content="设置" MinWidth="88" Command="{Binding Resin.EditCommand, Mode=OneWay}"
-                       AutomationProperties.Name="设置树脂使用" ToolTip="{Binding Resin.Summary, Mode=OneWay}" />
+            <ui:Button Content="Settings" MinWidth="88" Command="{Binding Resin.EditCommand, Mode=OneWay}"
+                       AutomationProperties.Name="Set up resin to use" ToolTip="{Binding Resin.Summary, Mode=OneWay}" />
         </ui:CardControl>
         <ui:CardExpander Style="{StaticResource SoloExpander}">
             <ui:CardExpander.Header>
                 <StackPanel Margin="0,0,16,0">
-                    <ui:TextBlock FontTypography="Body" Text="累计成功领奖次数" TextWrapping="Wrap"/>
-                    <TextBlock Style="{StaticResource SoloDescription}" Text="跨次运行累计，每个任务、账户分别统计；0 表示不限制。"/>
+                    <ui:TextBlock FontTypography="Body" Text="Cumulative number of successful prizes received" TextWrapping="Wrap"/>
+                    <TextBlock Style="{StaticResource SoloDescription}" Text="Accumulated across runs, each task and account are counted separately; 0 means no limit."/>
                 </StackPanel>
             </ui:CardExpander.Header>
             <StackPanel>
@@ -63,8 +63,8 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Margin="0,0,16,0">
-                        <ui:TextBlock FontTypography="Body" Text="累计上限" TextWrapping="Wrap"/>
-                        <TextBlock Style="{StaticResource SoloDescription}" Text="到达上限后跳过本任务，不影响后续步骤。"/>
+                        <ui:TextBlock FontTypography="Body" Text="Cumulative upper limit" TextWrapping="Wrap"/>
+                        <TextBlock Style="{StaticResource SoloDescription}" Text="Skip this task after reaching the upper limit, and subsequent steps will not be affected."/>
                     </StackPanel>
                     <ContentControl Grid.Column="1" VerticalAlignment="Center" HorizontalContentAlignment="Right">
                         <ui:NumberBox Width="150" Minimum="0" SmallChange="1" LargeChange="5" ClearButtonEnabled="False" SpinButtonPlacementMode="Inline" Value="{Binding TotalRunCountLimit, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
@@ -78,8 +78,8 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="{Binding CompletedRunCountText, Mode=OneWay}" TextWrapping="Wrap" VerticalAlignment="Center"/>
                     <StackPanel Grid.Column="1" Orientation="Horizontal">
-                        <ui:Button Margin="8,0,0,0" Content="刷新累计" Command="{Binding RefreshProgressCommand}"/>
-                        <ui:Button Margin="8,0,0,0" Content="清空累计" Command="{Binding ResetProgressCommand}"/>
+                        <ui:Button Margin="8,0,0,0" Content="Refresh total" Command="{Binding RefreshProgressCommand}"/>
+                        <ui:Button Margin="8,0,0,0" Content="Clear the total" Command="{Binding ResetProgressCommand}"/>
                     </StackPanel>
                 </Grid>
             </StackPanel>
@@ -87,8 +87,8 @@
         <ui:CardControl Style="{StaticResource SoloCard}">
             <ui:CardControl.Header>
                 <StackPanel Margin="0,0,16,0">
-                    <ui:TextBlock FontTypography="Body" Text="每轮结束返回七天神像" TextWrapping="Wrap"/>
-                    <TextBlock Style="{StaticResource SoloDescription}" Text="领奖后先回神像恢复，再前往首领开始下一轮。"/>
+                    <ui:TextBlock FontTypography="Body" Text="Return to the Seven-Heaven Statue at the end of each round" TextWrapping="Wrap"/>
+                    <TextBlock Style="{StaticResource SoloDescription}" Text="After receiving the prize, go back to the statue to recover, and then go to the boss to start the next round."/>
                 </StackPanel>
             </ui:CardControl.Header>
             <ui:ToggleSwitch IsChecked="{Binding ReturnToStatueAfterEachRound, Mode=TwoWay}"/>
@@ -96,8 +96,8 @@
         <ui:CardControl Style="{StaticResource SoloCard}">
             <ui:CardControl.Header>
                 <StackPanel Margin="0,0,16,0">
-                    <ui:TextBlock FontTypography="Body" Text="奖励识别" TextWrapping="Wrap"/>
-                    <TextBlock Style="{StaticResource SoloDescription}" Text="每轮领奖后识别奖励名称与数量，测试功能，如有问题请提交截图反馈。"/>
+                    <ui:TextBlock FontTypography="Body" Text="reward recognition" TextWrapping="Wrap"/>
+                    <TextBlock Style="{StaticResource SoloDescription}" Text="After receiving the prize in each round, identify the name and quantity of the reward, test the function, and submit screenshots for feedback if you have any questions."/>
                 </StackPanel>
             </ui:CardControl.Header>
             <ui:ToggleSwitch IsChecked="{Binding RewardRecognitionEnabled, Mode=TwoWay}"/>
@@ -105,8 +105,8 @@
         <ui:CardControl Style="{StaticResource SoloCard}">
             <ui:CardControl.Header>
                 <StackPanel Margin="0,0,16,0">
-                    <ui:TextBlock FontTypography="Body" Text="角色死亡后重试次数" TextWrapping="Wrap"/>
-                    <TextBlock Style="{StaticResource SoloDescription}" Text="复活后重新挑战当前首领，0 表示不重试。"/>
+                    <ui:TextBlock FontTypography="Body" Text="Retry Count After Character Death" TextWrapping="Wrap"/>
+                    <TextBlock Style="{StaticResource SoloDescription}" Text="Re-challenge the current boss after resurrection, 0 means no retry."/>
                 </StackPanel>
             </ui:CardControl.Header>
             <ui:NumberBox Width="150" Minimum="0" SmallChange="1" LargeChange="5" ClearButtonEnabled="False" SpinButtonPlacementMode="Inline" Value="{Binding ReviveRetryCount, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>

@@ -8,20 +8,20 @@ using Microsoft.Xaml.Behaviors;
 
 namespace BetterGenshinImpact.View.Controls.CombatStrategy;
 
-/// <summary>两栏策略菜单的方向键、返回和确认交互，焦点逻辑不进入 ViewModel。</summary>
+/// <summary>The direction keys, return and confirmation interactions of the two-column strategy menu, the focus logic does not enter the ViewModel. </summary>
 public sealed class StrategyPickerKeyboardBehavior : Behavior<FrameworkElement>
 {
-    /// <summary>监听面板键盘事件。</summary>
+    /// <summary>Listen to panel keyboard events. </summary>
     protected override void OnAttached() => AssociatedObject.PreviewKeyDown += OnKeyDown;
-    /// <summary>卸载时释放事件。</summary>
+    /// <summary> Release event when uninstalling. </summary>
     protected override void OnDetaching() => AssociatedObject.PreviewKeyDown -= OnKeyDown;
-    /// <summary>按菜单当前位置导航；文本输入框保留自己的方向键和退格。</summary>
+    /// <summary> Navigate by the current position of the menu; the text input box retains its own direction keys and backspace. </summary>
     private void OnKeyDown(object sender, KeyEventArgs e)
     {
         if (AssociatedObject.DataContext is not CombatStrategyPickerViewModel vm) return;
         var categories = PopupScrollIsolationBehavior.FindNamed<ListBox>(AssociatedObject, "CategoryList");
         var inCategories = categories?.IsKeyboardFocusWithin == true;
-        // 排序下拉框先处理自身的 Esc/方向键/确认，避免把 Enter 误当作选用策略。
+        // The sort drop-down box processes its own Esc/arrow keys/confirmation first to avoid mistaking Enter for the selection strategy.
         if (HasComboBoxAncestor(Keyboard.FocusedElement as DependencyObject)) return;
         if (e.Key == Key.Escape) { vm.EscapeCommand.Execute(null); e.Handled = true; return; }
         if (inCategories && e.Key == Key.Right)
@@ -71,7 +71,7 @@ public sealed class StrategyPickerKeyboardBehavior : Behavior<FrameworkElement>
             }
         }
     }
-    /// <summary>识别排序框及其下拉项的内部焦点，保留控件原生键盘行为。</summary>
+    /// <summary>Recognize the internal focus of the sort box and its drop-down items, retaining the control's native keyboard behavior. </summary>
     private static bool HasComboBoxAncestor(DependencyObject? element)
     {
         while (element != null)
@@ -82,7 +82,7 @@ public sealed class StrategyPickerKeyboardBehavior : Behavior<FrameworkElement>
         return false;
     }
 
-    /// <summary>目录重建后把焦点交给实际行容器，方向键可继续导航。</summary>
+    /// <summary>After the directory is rebuilt, the focus is given to the actual row container, and the arrow keys can continue navigation. </summary>
     private static void FocusSelectedItem(ListBox? list)
     {
         if (list == null) return;

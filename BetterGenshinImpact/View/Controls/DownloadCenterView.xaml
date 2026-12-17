@@ -21,21 +21,21 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- 标题与清除已完成 -->
+        <!-- Title and cleanup completed -->
         <Grid Grid.Row="0" Margin="0,0,0,8">
             <TextBlock VerticalAlignment="Center"
                        FontSize="16"
                        FontWeight="SemiBold"
-                       Text="下载" />
+                       Text="download" />
             <ui:Button HorizontalAlignment="Right"
                        Padding="10,4"
                        Appearance="Transparent"
                        Command="{Binding ClearFinishedCommand}"
-                       Content="清除已完成"
+                       Content="Cleanup completed"
                        FontSize="12" />
         </Grid>
 
-        <!-- 任务列表：名称与操作按钮、进度条、状态文字 -->
+        <!-- Task list: name and operation buttons, progress bar, status text -->
         <ScrollViewer Grid.Row="1"
                       MaxHeight="360"
                       HorizontalScrollBarVisibility="Disabled"
@@ -70,21 +70,21 @@
                                     <ui:Button Padding="10,3"
                                                Command="{Binding DataContext.CancelCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                CommandParameter="{Binding}"
-                                               Content="取消"
+                                               Content="Cancel"
                                                FontSize="12"
-                                               ToolTip="已下载的部分会保留，下次可以继续"
+                                               ToolTip="The downloaded part will be retained and can be continued next time"
                                                Visibility="{Binding IsActive, Mode=OneWay, Converter={StaticResource DownloadBooleanToVisibilityConverter}}" />
                                     <ui:Button Padding="10,3"
                                                Command="{Binding DataContext.RetryCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                CommandParameter="{Binding}"
-                                               Content="重试"
+                                               Content="Try again"
                                                FontSize="12"
-                                               ToolTip="从已下载的位置继续下载"
+                                               ToolTip="Continue downloading from the downloaded location"
                                                Visibility="{Binding CanRetry, Mode=OneWay, Converter={StaticResource DownloadBooleanToVisibilityConverter}}" />
                                     <ui:Button Padding="10,3"
                                                Command="{Binding DataContext.OpenFolderCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                CommandParameter="{Binding}"
-                                               Content="打开所在文件夹"
+                                               Content="Open the folder where it is located"
                                                FontSize="12"
                                                Visibility="{Binding CanOpenFolder, Mode=OneWay, Converter={StaticResource DownloadBooleanToVisibilityConverter}}" />
                                 </StackPanel>
@@ -96,7 +96,7 @@
                                              Maximum="100"
                                              Value="{Binding ProgressValue, Mode=OneWay}"
                                              Visibility="{Binding IsActive, Mode=OneWay, Converter={StaticResource DownloadBooleanToVisibilityConverter}}" />
-                                <!-- 失败原因用错误色显示，其余状态用次要文字色 -->
+                                <!-- The reason for failure is displayed in error color, and the remaining status is displayed in secondary text color. -->
                                 <TextBlock Grid.Row="2"
                                            Grid.Column="0"
                                            Grid.ColumnSpan="2"

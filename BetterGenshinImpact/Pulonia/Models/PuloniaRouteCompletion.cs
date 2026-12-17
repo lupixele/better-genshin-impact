@@ -4,44 +4,44 @@ using Newtonsoft.Json;
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 一条完成记录：某个账户最近一次完整执行成功某份路线的时间。账户进度 <c>route-completions.json</c> 中每份路线只保留最新一条；
-/// 运行记录中“本次完成的路线”（<c>route_completions</c>）使用同一结构，保存每次成功的明细。
-/// 写入后视为不可变：已读取的列表与缓存共用同一对象，只能整条替换或删除，不能原地修改。
+/// A completion record: the last time an account successfully executed a certain route. In the account progress <c>route-completions.json</c>, only the latest route is retained;
+/// The "route completed this time" (<c>route_completions</c>) in the running record uses the same structure to save the details of each success.
+/// It is considered immutable after writing: the read list and the cache share the same object, and can only be replaced or deleted in its entirety, and cannot be modified in place.
 /// </summary>
 public sealed class PuloniaRouteCompletion
 {
-    /// <summary>路线身份：仓库路线 <c>repository:&lt;仓库 ID&gt;/&lt;小写相对路径&gt;</c>，本地路线 <c>local:&lt;小写绝对路径&gt;</c>。</summary>
+    /// <summary>route identity: warehouse route <c>repository:&lt;warehouse ID&gt;/&lt;lowercase relative path&gt;</c>, local route <c>local:&lt;lowercase absolute path&gt;</c>. </summary>
     [JsonProperty("route", Required = Required.Always)]
     public string Route { get; init; } = string.Empty;
 
-    /// <summary>完成时间（路线文件执行结束的时间），UTC。</summary>
+    /// <summary>Completion time (the time when the route file execution ends), UTC. </summary>
     [JsonProperty("completed_at", Required = Required.Always)]
     public DateTimeOffset CompletedAt { get; init; }
 
-    /// <summary>产生这条记录的运行 ID。</summary>
+    /// <summary>The run ID that generated this record. </summary>
     [JsonProperty("run_id", Required = Required.Always)]
     public string RunId { get; init; } = string.Empty;
 
-    /// <summary>产生这条记录的快照节点地址。</summary>
+    /// <summary>The snapshot node address that generated this record. </summary>
     [JsonProperty("task_address", Required = Required.Always)]
     public string TaskAddress { get; init; } = string.Empty;
 
-    /// <summary>产生这条记录的尝试次数，从 1 开始；与运行 ID、节点地址一起作为幂等键。</summary>
+    /// <summary>The number of attempts to generate this record, starting from 1; used together with the run ID and node address as idempotent keys. </summary>
     [JsonProperty("attempt", Required = Required.Always)]
     public int Attempt { get; init; }
 
-    /// <summary>执行实例键，如 <c>primary</c>、<c>webview:小号a</c>。</summary>
+    /// <summary>Execute instance keys, such as <c>primary</c>, <c>webview: small a</c>. </summary>
     [JsonProperty("instance", Required = Required.Always)]
     public string Instance { get; init; } = string.Empty;
 
-    /// <summary>记录时的刷新规则摘要，只用于在总览里显示“记录时规则”；判定 CD 时使用当前规则。</summary>
+    /// <summary>The refresh rule summary during recording is only used to display the "recording rules" in the overview; the current rules are used when judging CD. </summary>
     [JsonProperty("rule", Required = Required.Always)]
     public PuloniaRouteCompletionRule Rule { get; init; } = new();
 
     /// <summary>
-    /// 是否与另一条记录来自同一运行、同一节点、同一次尝试；重复写入时据此保持幂等。
+    /// Whether it comes from the same run, the same node, and the same attempt as another record; this is used to maintain idempotence when writing repeatedly.
     /// </summary>
-    /// <param name="other">另一条完成记录。</param>
+    /// <param name="other">Another completed record. </param>
     public bool IsSameAttempt(PuloniaRouteCompletion other)
         => RunId == other.RunId && TaskAddress == other.TaskAddress && Attempt == other.Attempt;
 }

@@ -15,31 +15,31 @@ namespace BetterGenshinImpact.ViewModel.Pages.View;
 public partial class ScriptGroupConfigViewModel : ObservableObject, IViewModel
 {
     /// <summary>
-    /// 是否展示行走、战斗与食物设置；Shell 节点只展示 Shell 配置。
+    /// Whether to display walking, combat and food settings; the Shell node only displays the Shell configuration.
     /// </summary>
     [ObservableProperty]
     private bool _showPathingSettings = true;
 
     /// <summary>
-    /// 是否展示 Shell 执行配置。
+    /// Whether to display Shell execution configuration.
     /// </summary>
     [ObservableProperty]
     private bool _showShellSettings = true;
 
     /// <summary>
-    /// 是否展示旧调度器的时段和周期设置。
+    /// Whether to display the period and period settings of the old scheduler.
     /// </summary>
     [ObservableProperty]
     private bool _showLegacySchedulingSettings = true;
 
     /// <summary>
-    /// 是否展示内嵌标题栏；嵌入带标题栏的 Pulonia 对话框时关闭。
+    /// Whether to display the inline title bar; closed when embedding a Pulonia dialog box with a title bar.
     /// </summary>
     [ObservableProperty]
     private bool _showTitleBar = true;
 
     /// <summary>
-    /// 是否使用 Pulonia 的进程超时语义说明。
+    /// Whether to use Pulonia's process timeout semantics.
     /// </summary>
     [ObservableProperty]
     private bool _isPulonia;
@@ -61,16 +61,16 @@ public partial class ScriptGroupConfigViewModel : ObservableObject, IViewModel
     [ObservableProperty]
     private ObservableCollection<KeyValuePair<string, string>> _onlyPickEliteDropsSource  = new()
     {
-        new KeyValuePair<string, string>("Closed", "关闭功能"),
-        new KeyValuePair<string, string>("AllowAutoPickupForNonElite", "非精英允许自动拾取"),
-        new KeyValuePair<string, string>("DisableAutoPickupForNonElite", "非精英关闭自动拾取")
+        new KeyValuePair<string, string>("Closed", "Turn off features"),
+        new KeyValuePair<string, string>("AllowAutoPickupForNonElite", "Non-elites are allowed to pick up automatically"),
+        new KeyValuePair<string, string>("DisableAutoPickupForNonElite", "Non-elites turn off automatic pickup")
     };    
     [ObservableProperty]
     private ObservableCollection<KeyValuePair<RecoverTiming, string>> _recoverTimingSource = new()
     {
-        new KeyValuePair<RecoverTiming, string>(RecoverTiming.AnyWaypoint, "任何路径点"),
-        new KeyValuePair<RecoverTiming, string>(RecoverTiming.OnlyTeleport, "只在传送点"),
-        new KeyValuePair<RecoverTiming, string>(RecoverTiming.Never, "不回复"),
+        new KeyValuePair<RecoverTiming, string>(RecoverTiming.AnyWaypoint, "any waypoint"),
+        new KeyValuePair<RecoverTiming, string>(RecoverTiming.OnlyTeleport, "Only at teleport point"),
+        new KeyValuePair<RecoverTiming, string>(RecoverTiming.Never, "No reply"),
     };
     public ScriptGroupConfigViewModel(AllConfig config, ScriptGroupConfig scriptGroupConfig)
     {
@@ -82,27 +82,27 @@ public partial class ScriptGroupConfigViewModel : ObservableObject, IViewModel
         EnableShellConfig = scriptGroupConfig.EnableShellConfig;
     }
 
-    // 赶路角色为 自动 或 玛薇卡 时显示跳飞相关配置
-    public bool IsHurryOnMwkOrAuto => PathingConfig.HurryOnAvatar is "自动" or "玛薇卡";
+    // When the character on the road is Auto or Mavica, jump-related configurations are displayed.
+    public bool IsHurryOnMwkOrAuto => PathingConfig.HurryOnAvatar is "automatic" or "Mavica";
 
-    // 赶路角色为 自动/玛薇卡/闲云 时显示跳飞间隔配置
-    public bool IsHurryOnMwkOrAutoOrXianyun => PathingConfig.HurryOnAvatar is "自动" or "玛薇卡" or "闲云";
+    // When the character on the road is Auto/Mavica/Xianyun, the jump interval configuration is displayed.
+    public bool IsHurryOnMwkOrAutoOrXianyun => PathingConfig.HurryOnAvatar is "automatic" or "Mavica" or "Xianyun";
 
-    // 跳飞启用距离：仅当角色为 自动/玛薇卡 且启用跳飞时显示
+    // Jump activation distance: only displayed when the character is Auto/Mavica and jump is enabled
     public bool IsJumpFlyDistanceVisible => IsHurryOnMwkOrAuto && PathingConfig.MwkJumpFlyEnabled;
 
-    // 跳飞前额外冲刺次数：仅当角色为 自动/玛薇卡 且启用跳飞时显示
+    // Extra number of sprints before jumping: only displayed when the character is Auto/Mavica and jumping is enabled
     public bool IsJumpFlySprintCountVisible => IsHurryOnMwkOrAuto && PathingConfig.MwkJumpFlyEnabled;
 
-    // 玛薇卡在车上禁用冲刺：仅当角色为 自动/玛薇卡 时显示
+    // Mavica disables sprinting in the car: only shown when the character is Auto/Mavica
     public bool IsDisableSprintVisible => IsHurryOnMwkOrAuto;
 
-    // 切人步行：仅当角色为 自动 或实际应用了该选项的角色（玛薇卡/希诺宁）时显示
-    public bool IsSwitchToWalkVisible => PathingConfig.HurryOnAvatar is "自动" or "玛薇卡" or "希诺宁";
+    // Cutting people on foot: only displayed when the character is automatic or a character with this option actually applied (Mavica/Xinonen)
+    public bool IsSwitchToWalkVisible => PathingConfig.HurryOnAvatar is "automatic" or "Mavica" or "Xinonen";
 
-    // 接近停车距离：仅当角色为 自动 或存在接近停车逻辑的角色（闲云/法尔伽无此逻辑）时显示
-    public bool IsApproachStopDistanceVisible => PathingConfig.HurryOnAvatar is "自动"
-        or "玛薇卡" or "希诺宁" or "桑多涅" or "恰斯卡" or "伊法" or "流浪者" or "夜兰";
+    // Close parking distance: only displayed when the character is automatic or has close parking logic (Xianyun/Falga does not have this logic)
+    public bool IsApproachStopDistanceVisible => PathingConfig.HurryOnAvatar is "automatic"
+        or "Mavica" or "Xinonen" or "sandonie" or "Chaska" or "ifa" or "wanderer" or "night orchid";
 
     private void OnPathingConfigPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -135,11 +135,11 @@ public partial class ScriptGroupConfigViewModel : ObservableObject, IViewModel
         var index = _pathingConfig.TaskCycleConfig.GetExecutionOrder();
         if (index == -1)
         {
-            Toast.Error("计算失败，请检查参数！");
+            Toast.Error("Calculation failed, please check the parameters!");
         }
         else
         {
-            Toast.Success("当前执行序号为："+index);
+            Toast.Success("The current execution sequence number is:"+index);
         }
     }
 

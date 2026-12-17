@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -11,20 +11,20 @@ using BetterGenshinImpact.GameTask.QuestVoice.Core.Tts;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Core.Continuous;
 
-/// <summary>ContinuousDialogueCandidate：原神自动配音的业务类型。</summary>
+/// <summary>ContinuousDialogueCandidate: Genshin Impact’s automatic dubbing business type. </summary>
 public sealed record ContinuousDialogueCandidate(long Revision, long Epoch, long SourceSequence,
     TimeSpan ObservedAt, string ImageSha256, string LayoutId, string? AcceptedName,
     SpeakerNameStatus NameStatus, string Dialogue, long? SemanticGeneration = null, long DialogueOccurrence = 0)
 {
-    /// <summary>语音所有权的语义代际；旧直接调用以Revision兼容。</summary>
+    /// <summary> Semantic generations for voice ownership; old direct calls for Revision compatibility. </summary>
     public long Generation => SemanticGeneration ?? Revision;
 }
 
-/// <summary>ContinuousVoiceWork：原神自动配音的业务类型。</summary>
+/// <summary>ContinuousVoiceWork: Genshin Impact’s automatic dubbing business type. </summary>
 public sealed record ContinuousVoiceWork(ContinuousDialogueCandidate Candidate, ContinuousVoiceIdentity? Identity = null,
     VoiceRoutingResult? Routing = null, string? ArtifactPath = null);
 
-/// <summary>ContinuousVoiceSnapshot：原神自动配音的业务类型。</summary>
+/// <summary>ContinuousVoiceSnapshot: Genshin Impact’s automatic dubbing business type. </summary>
 public sealed record ContinuousVoiceSnapshot(bool Started, bool Accepting, bool Stopping, bool Completed,
     long Revision, long Epoch, ContinuousVoiceWork? Pending, ContinuousVoiceWork? Synthesizing,
     ContinuousVoiceWork? Ready, ContinuousVoiceWork? Playing, bool BackendUnknown,
@@ -33,7 +33,7 @@ public sealed record ContinuousVoiceSnapshot(bool Started, bool Accepting, bool 
 /// <summary>A single-use session. Cancellation of a wait does not abandon owned work.</summary>
 public interface IContinuousVoiceSession : IAsyncDisposable
 {
-    /// <summary>读取当前不可变状态快照。</summary>
+    /// <summary>Read the current immutable state snapshot. </summary>
     ContinuousVoiceSnapshot Snapshot { get; }
     /// <summary>Ordered synchronous notifications. Reentrant notifications queue behind the current
     /// notification. Handlers may call lifecycle methods and asynchronously await their returned tasks.</summary>
@@ -44,8 +44,8 @@ public interface IContinuousVoiceSession : IAsyncDisposable
     void Invalidate(long revision);
     /// <summary>Accepts at most one candidate per current semantic generation and epoch; stale/repeated offers are discarded.</summary>
     void Offer(ContinuousDialogueCandidate candidate);
-    /// <summary>只读解析姓名与实际声线路由，不发HTTP；调用方拥有等待并在返回后复查帧版本。
-    /// 返回true时当前语义已有同句所有权，候选仍保留最初接受的图像来源。</summary>
+    /// <summary>Only read and parse the name and actual voice route, no HTTP is sent; the caller has the ability to wait and review the frame version after returning.
+    /// When true is returned, the current semantics already owns the same sentence, and the candidate still retains the originally accepted image source. </summary>
     Task<bool> MatchesCurrentDialogueAsync(ContinuousDialogueCandidate candidate, CancellationToken cancellationToken = default);
     /// <summary>Increments Epoch, invalidates work, stops playback and waits for its actual exit.
     /// Issued synthesis drains in the background and remains owned until Complete/Stop/Dispose.</summary>

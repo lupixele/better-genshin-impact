@@ -22,82 +22,82 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.Service.KeyMacro;
 
 /// <summary>
-/// 按键宏的热键宿主：按宏目录和总开关注册热键，持有每个宏的 Runner，向界面提供运行状态和注册错误。
-/// 热键的注册与注销都在 UI 线程上进行
+/// Hotkey host for key macros: Register hotkeys according to the macro directory and master switch, hold the Runner of each macro, and provide running status and registration errors to the interface.
+/// Hotkey registration and deregistration are performed on the UI thread
 /// </summary>
 public sealed class KeyMacroHotkeyHost : IHostedService
 {
     /// <summary>
-    /// 设置变化后重建注册的防抖时间
+    /// Rebuild registered anti-shake time after setting change
     /// </summary>
     private static readonly TimeSpan RefreshDelay = TimeSpan.FromMilliseconds(200);
 
     private readonly KeyMacroStore _store;
 
     /// <summary>
-    /// 配置根：读取总开关和应用快捷键配置
+    /// Configuration root: read the main switch and application shortcut key configuration
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 运行环境服务，判断游戏前台时读取当前窗口
+    /// Running environment service, reading the current window when judging the game foreground
     /// </summary>
     private readonly GameRuntimeService _runtimeService;
 
     /// <summary>
-    /// 停止信号：「停止当前脚本/独立任务」热键、截图器停止、程序退出时停止全部按键宏
+    /// Stop signal: "Stop current script/independent task" hotkey, stop screenshotter, stop all key macros when the program exits
     /// </summary>
     private readonly TaskStopService _taskStopService;
 
     private readonly ILogger<KeyMacroHotkeyHost> _logger;
 
     /// <summary>
-    /// 所属 UI 线程
+    /// The UI thread to which it belongs
     /// </summary>
     private readonly Dispatcher? _dispatcher = Application.Current?.Dispatcher;
 
     /// <summary>
-    /// 保护 <see cref="_entries"/>：停止信号可能来自其他线程
+    /// Guard <see cref="_entries"/>: The stop signal may come from other threads
     /// </summary>
     private readonly object _entriesLock = new();
 
     /// <summary>
-    /// 每个宏的注册状态
+    /// Registration status of each macro
     /// </summary>
     private readonly Dictionary<KeyMacroDefinition, Entry> _entries = [];
 
     /// <summary>
-    /// 重建注册的防抖计时器
+    /// Rebuild registered anti-shake timers
     /// </summary>
     private DispatcherTimer? _refreshTimer;
 
     /// <summary>
-    /// 停止信号的注册句柄
+    /// Registered handle for the stop signal
     /// </summary>
     private IDisposable? _stopRegistration;
 
     /// <summary>
-    /// 是否已初始化
+    /// Has it been initialized?
     /// </summary>
     private bool _initialized;
 
     /// <summary>
-    /// 界面是否已开始关闭，此后不再注册热键
+    /// Whether the interface has started to close and no hotkeys will be registered thereafter.
     /// </summary>
     private bool _shutdown;
 
     /// <summary>
-    /// 注册状态或运行状态变化，在 UI 线程上触发
+    /// Registration status or running status changes, triggered on the UI thread
     /// </summary>
     public event EventHandler? StatusChanged;
 
     /// <summary>
-    /// 当前实例是否响应快捷键。云原神网页版实例不注册任何热键，规则与应用热键相同
+    /// Whether the current instance responds to shortcut keys. Cloud Yuanshen web version instances do not register any hotkeys, and the rules are the same as application hotkeys.
     /// </summary>
     public bool IsHotkeyAvailable { get; } = !InstanceBootstrap.Current.Context.IsWebView;
 
     /// <summary>
-    /// 创建热键宿主
+    /// Create a hotkey host
     /// </summary>
     public KeyMacroHotkeyHost(KeyMacroStore store, IConfigService configService, GameRuntimeService runtimeService,
         TaskStopService taskStopService, ILogger<KeyMacroHotkeyHost> logger)
@@ -119,12 +119,12 @@ public sealed class KeyMacroHotkeyHost : IHostedService
     /// <inheritdoc />
     public Task StopAsync(CancellationToken cancellationToken)
     {
-        StopAll("程序退出");
+        StopAll("Program exits");
         return Task.CompletedTask;
     }
 
     /// <summary>
-    /// 宏是否正在运行
+    /// Is the macro running?
     /// </summary>
     public bool IsRunning(KeyMacroDefinition definition)
     {
@@ -135,7 +135,7 @@ public sealed class KeyMacroHotkeyHost : IHostedService
     }
 
     /// <summary>
-    /// 宏的快捷键是否已注册
+    /// Whether the macro shortcut key has been registered
     /// </summary>
     public bool IsRegistered(KeyMacroDefinition definition)
     {
@@ -146,7 +146,7 @@ public sealed class KeyMacroHotkeyHost : IHostedService
     }
 
     /// <summary>
-    /// 宏的快捷键注册失败原因，没有错误时返回 null
+    /// Reason for macro shortcut key registration failure, returns null if there is no error
     /// </summary>
     public string? GetError(KeyMacroDefinition definition)
     {
@@ -157,9 +157,9 @@ public sealed class KeyMacroHotkeyHost : IHostedService
     }
 
     /// <summary>
-    /// 停止全部正在运行的按键宏，可在任意线程调用
+    /// Stops all running key macros and can be called from any thread
     /// </summary>
-    /// <param name="reason">停止原因，写入日志</param>
+    /// <param name="reason">Stop reason, write log </param>
     public void StopAll(string reason)
     {
         List<KeyMacroRunner> runners;
@@ -175,7 +175,7 @@ public sealed class KeyMacroHotkeyHost : IHostedService
     }
 
     /// <summary>
-    /// 在 UI 线程上载入宏目录、订阅变化并注册热键
+    /// Load macro catalogs, subscribe to changes, and register hotkeys on the UI thread
     /// </summary>
     private void Initialize()
     {
@@ -195,9 +195,9 @@ public sealed class KeyMacroHotkeyHost : IHostedService
         _config.KeyMacroConfig.PropertyChanged += OnConfigPropertyChanged;
         _stopRegistration = _taskStopService.Register(reason => StopAll(reason switch
         {
-            TaskStopReason.RuntimeStopped => "截图器停止",
-            TaskStopReason.ApplicationShutdown => "程序退出",
-            _ => "停止任务"
+            TaskStopReason.RuntimeStopped => "Screenshotter stops",
+            TaskStopReason.ApplicationShutdown => "Program exits",
+            _ => "Stop task"
         }));
         _dispatcher.ShutdownStarted += OnShutdownStarted;
         _refreshTimer = new DispatcherTimer(DispatcherPriority.Background, _dispatcher) { Interval = RefreshDelay };
@@ -210,7 +210,7 @@ public sealed class KeyMacroHotkeyHost : IHostedService
     }
 
     /// <summary>
-    /// 按当前设置同步注册：移除已删除的宏，签名变化的宏重新注册
+    /// Synchronize registration according to current settings: remove deleted macros and re-register macros with changed signatures
     /// </summary>
     private void Refresh()
     {
@@ -224,7 +224,7 @@ public sealed class KeyMacroHotkeyHost : IHostedService
         {
             foreach (var stale in _entries.Keys.Except(definitions).ToList())
             {
-                _entries[stale].Dispose("宏已删除");
+                _entries[stale].Dispose("Macro deleted");
                 _entries.Remove(stale);
             }
 
@@ -238,7 +238,7 @@ public sealed class KeyMacroHotkeyHost : IHostedService
                         continue;
                     }
 
-                    existing.Dispose("设置已变化");
+                    existing.Dispose("Settings changed");
                 }
 
                 _entries[definition] = CreateEntry(definition, signature);
@@ -249,7 +249,7 @@ public sealed class KeyMacroHotkeyHost : IHostedService
     }
 
     /// <summary>
-    /// 影响注册的设置组成的签名，签名不变时保留现有注册和正在运行的宏
+    /// A signature composed of settings that affect registrations, leaving existing registrations and running macros unchanged while the signature is unchanged
     /// </summary>
     private string GetSignature(KeyMacroDefinition definition)
     {
@@ -258,7 +258,7 @@ public sealed class KeyMacroHotkeyHost : IHostedService
     }
 
     /// <summary>
-    /// 为一个宏创建 Runner 并注册热键。不满足条件时只记录原因
+    /// Create a Runner for a macro and register hotkeys. When conditions are not met, only the reason is recorded
     /// </summary>
     private Entry CreateEntry(KeyMacroDefinition definition, string signature)
     {
@@ -270,7 +270,7 @@ public sealed class KeyMacroHotkeyHost : IHostedService
 
         if (!IsHotkeyAvailable)
         {
-            entry.Error = "云原神网页版实例不响应快捷键";
+            entry.Error = "Yuanshen web version instance does not respond to shortcut keys";
             return entry;
         }
 
@@ -281,7 +281,7 @@ public sealed class KeyMacroHotkeyHost : IHostedService
         }
         catch (ArgumentException)
         {
-            entry.Error = "快捷键格式无效";
+            entry.Error = "Invalid shortcut key format";
             return entry;
         }
 
@@ -293,19 +293,19 @@ public sealed class KeyMacroHotkeyHost : IHostedService
         var type = definition.EffectiveHotkeyType;
         if (type == HotKeyTypeEnum.KeyboardMonitor && hotKey.Modifiers != ModifierKeys.None)
         {
-            entry.Error = "键鼠监听不支持组合键";
+            entry.Error = "Keyboard and mouse monitoring does not support key combinations";
             return entry;
         }
 
         if (type == HotKeyTypeEnum.GlobalRegister && hotKey.MouseButton != MouseButton.Left)
         {
-            entry.Error = "全局热键不支持鼠标侧键";
+            entry.Error = "Global hotkeys do not support side mouse buttons";
             return entry;
         }
 
         if (HotKeySettingModel.ConflictsWithHotKeyConfig(hotKey, type, _config.HotKeyConfig))
         {
-            entry.Error = "与软件已有的快捷键冲突，请在快捷键页查看";
+            entry.Error = "It conflicts with the existing shortcut keys of the software. Please check the shortcut keys page.";
             return entry;
         }
 
@@ -325,9 +325,9 @@ public sealed class KeyMacroHotkeyHost : IHostedService
         model.RegisterHotKey();
         if (model.HotKey.IsEmpty)
         {
-            entry.Error = model.RegistrationError ?? "快捷键注册失败";
+            entry.Error = model.RegistrationError ?? "Shortcut key registration failed";
             model.UnRegisterHotKey();
-            _logger.LogWarning("按键宏「{Name}」的快捷键 {Hotkey} 注册失败：{Error}", definition.Name, definition.Hotkey, entry.Error);
+            _logger.LogWarning("Shortcut key for key macro '{Name}' {Hotkey} Registration failed: {Error}", definition.Name, definition.Hotkey, entry.Error);
             return entry;
         }
 
@@ -338,7 +338,7 @@ public sealed class KeyMacroHotkeyHost : IHostedService
     }
 
     /// <summary>
-    /// 游戏是否在前台：有运行环境时看它的窗口，没有时按前台进程名判断
+    /// Whether the game is in the foreground: if there is a running environment, look at its window; if not, judge by the name of the foreground process
     /// </summary>
     private bool IsGameForeground()
     {
@@ -346,8 +346,8 @@ public sealed class KeyMacroHotkeyHost : IHostedService
     }
 
     /// <summary>
-    /// 游戏画面在屏幕上的区域，供绝对坐标指令换算：有运行环境时用它的截图区域（与 GameRegion1080PPosMove 相同）；
-    /// 截图器未启动时用前台窗口的游戏画面区域，执行每条指令前已确认前台窗口是游戏
+    /// The area of ​​the game screen on the screen for absolute coordinate command conversion: use its screenshot area when there is a running environment (same as GameRegion1080PPosMove);
+    /// When the screenshot is not started, the game screen area of ​​the foreground window is used. Before executing each command, it is confirmed that the foreground window is the game.
     /// </summary>
     private RECT? GetGameArea()
     {
@@ -361,7 +361,7 @@ public sealed class KeyMacroHotkeyHost : IHostedService
     }
 
     /// <summary>
-    /// 计划一次防抖后的重建
+    /// Planning a post-shake reconstruction
     /// </summary>
     private void ScheduleRefresh()
     {
@@ -375,7 +375,7 @@ public sealed class KeyMacroHotkeyHost : IHostedService
     }
 
     /// <summary>
-    /// 宏列表变化：订阅新增的宏，取消订阅移除的宏
+    /// Macro list changes: subscribe to newly added macros and unsubscribe to removed macros
     /// </summary>
     private void OnMacrosChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
@@ -394,7 +394,7 @@ public sealed class KeyMacroHotkeyHost : IHostedService
     }
 
     /// <summary>
-    /// 宏的设置变化。脚本变化不需要重新注册，Runner 在每次开始时读取最新脚本
+    /// Macro settings change. Script changes do not require re-registration, the Runner reads the latest script at each start
     /// </summary>
     private void OnDefinitionPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -405,7 +405,7 @@ public sealed class KeyMacroHotkeyHost : IHostedService
     }
 
     /// <summary>
-    /// 总开关变化
+    /// master switch change
     /// </summary>
     private void OnConfigPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -416,7 +416,7 @@ public sealed class KeyMacroHotkeyHost : IHostedService
     }
 
     /// <summary>
-    /// Runner 的运行状态变化，切换到 UI 线程通知界面
+    /// Runner's running status changes, switch to UI thread notification interface
     /// </summary>
     private void OnRunnerRunningChanged(object? sender, EventArgs e)
     {
@@ -424,7 +424,7 @@ public sealed class KeyMacroHotkeyHost : IHostedService
     }
 
     /// <summary>
-    /// 界面开始关闭：停止全部宏，在所属线程注销热键
+    /// The interface begins to close: stop all macros and log out the hotkey in the thread to which it belongs.
     /// </summary>
     private void OnShutdownStarted(object? sender, EventArgs e)
     {
@@ -435,7 +435,7 @@ public sealed class KeyMacroHotkeyHost : IHostedService
         {
             foreach (var entry in _entries.Values)
             {
-                entry.Dispose("程序退出");
+                entry.Dispose("Program exits");
             }
 
             _entries.Clear();
@@ -445,32 +445,32 @@ public sealed class KeyMacroHotkeyHost : IHostedService
     }
 
     /// <summary>
-    /// 一个宏的注册状态
+    /// The registration status of a macro
     /// </summary>
     private sealed class Entry(string signature)
     {
         /// <summary>
-        /// 创建时的设置签名
+        /// Set signature on creation
         /// </summary>
         public string Signature { get; } = signature;
 
         /// <summary>
-        /// 已注册的热键，未注册时为 null
+        /// Registered hotkey, null if not registered
         /// </summary>
         public HotKeySettingModel? Model { get; set; }
 
         /// <summary>
-        /// 宏的 Runner，未注册时为 null
+        /// Runner of the macro, null if not registered
         /// </summary>
         public KeyMacroRunner? Runner { get; set; }
 
         /// <summary>
-        /// 未注册的原因，没有错误时为 null
+        /// Reason for not registering, null if there is no error
         /// </summary>
         public string? Error { get; set; }
 
         /// <summary>
-        /// 停止正在运行的宏并注销热键
+        /// Stop running macros and log out hotkeys
         /// </summary>
         public void Dispose(string reason)
         {

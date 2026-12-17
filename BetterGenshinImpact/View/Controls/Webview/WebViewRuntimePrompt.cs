@@ -8,18 +8,18 @@ using BetterGenshinImpact.View.Windows;
 namespace BetterGenshinImpact.View.Controls.Webview;
 
 /// <summary>
-/// WebView2 运行时缺失时的提示：说明原因，并可打开官方下载页（见设计文档 8.4 节）
+/// Prompt when WebView2 runtime is missing: explain the reason and open the official download page (see section 8.4 of the design document)
 /// </summary>
 public static class WebViewRuntimePrompt
 {
     /// <summary>
-    /// 提示文字
+    /// Prompt text
     /// </summary>
-    private const string Message = "该功能需要 Microsoft Edge WebView2 运行时，当前电脑没有安装。\n" +
-                                   "点击“确定”打开官方下载页面，安装完成后重新打开该功能即可。";
+    private const string Message = "This feature requires Microsoft Edge WebView2 to run, which is not installed on the current computer. \n" +
+                                   "Click 'OK' to open the official download page, and then turn this feature back on after the installation is complete.";
 
     /// <summary>
-    /// 运行时可用时返回 true；不可用时弹出说明，用户确认后打开下载页，返回 false
+    /// Returns true when available at runtime; pops up a description when unavailable, opens the download page after the user confirms, returns false
     /// </summary>
     public static async Task<bool> EnsureAvailableAsync()
     {
@@ -28,7 +28,7 @@ public static class WebViewRuntimePrompt
             return true;
         }
 
-        var result = await ThemedMessageBox.WarningAsync(Message, "缺少 WebView2 运行时", MessageBoxButton.OKCancel,
+        var result = await ThemedMessageBox.WarningAsync(Message, "Missing WebView2 runtime", MessageBoxButton.OKCancel,
             MessageBoxResult.OK);
         if (result == MessageBoxResult.OK)
         {
@@ -39,7 +39,7 @@ public static class WebViewRuntimePrompt
     }
 
     /// <summary>
-    /// 用系统浏览器打开运行时下载页
+    /// Open the runtime download page using your system browser
     /// </summary>
     public static void OpenDownloadPage()
     {
@@ -49,7 +49,7 @@ public static class WebViewRuntimePrompt
         }
         catch (Exception e)
         {
-            ThemedMessageBox.Error($"无法打开浏览器：{e.Message}\n请手动访问 {WebViewRuntime.DownloadUrl}");
+            ThemedMessageBox.Error($"Unable to open the browser: {e.Message}\nPlease access manually {WebViewRuntime.DownloadUrl}");
         }
     }
 }

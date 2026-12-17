@@ -10,32 +10,32 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// 本实例的在线标记（统筹设计 4.6）：宿主启动时打开 <c>instances/&lt;目录名&gt;/online.lock</c> 并保持到程序退出，
-/// 其他实例据此判断本实例是否在线（切换前检查、提交前检查）。主实例与子实例都启用；进程退出由系统释放。
+/// Online mark of this instance (Coordinated Design 4.6): Open <c>instances/&lt;Directory name&gt;/online.lock</c> when the host starts and keep it until the program exits.
+/// Other instances use this to determine whether this instance is online (check before switching, check before submission). Both the main instance and the sub-instance are enabled; the process exits and is released by the system.
 /// </summary>
 public sealed class PuloniaInstancePresence : IHostedService, IDisposable
 {
-    /// <summary>Pulonia 存储，提供在线标记文件。</summary>
+    /// <summary>Pulonia storage, providing online markup files. </summary>
     private readonly PuloniaTaskStore _store;
 
-    /// <summary>本实例的实例键。</summary>
+    /// <summary>The instance key of this instance. </summary>
     private readonly string _instanceKey;
 
-    /// <summary>日志。</summary>
+    /// <summary>Log. </summary>
     private readonly ILogger<PuloniaInstancePresence> _logger;
 
-    /// <summary>保护在线标记句柄的取得与释放。</summary>
+    /// <summary>Protect the acquisition and release of online tag handles. </summary>
     private readonly object _gate = new();
 
-    /// <summary>持有中的在线标记；未启动、取得失败或已停止时为空。</summary>
+    /// <summary>Online flag being held; empty when not started, failed to obtain, or stopped. </summary>
     private IDisposable? _presence;
 
     /// <summary>
-    /// 建立在线标记；构造时不打开文件。
+    /// Creates an online markup; no file is opened during construction.
     /// </summary>
-    /// <param name="store">Pulonia 存储</param>
-    /// <param name="instanceKeyProvider">本实例的实例键</param>
-    /// <param name="logger">日志；为空时不记录</param>
+    /// <param name="store">Pulonia Storage</param>
+    /// <param name="instanceKeyProvider">The instance key of this instance</param>
+    /// <param name="logger">Log; no record if empty </param>
     public PuloniaInstancePresence(PuloniaTaskStore store, IPuloniaInstanceKeyProvider instanceKeyProvider,
         ILogger<PuloniaInstancePresence>? logger = null)
     {
@@ -45,8 +45,8 @@ public sealed class PuloniaInstancePresence : IHostedService, IDisposable
     }
 
     /// <summary>
-    /// 打开在线标记；同一实例键已被另一个进程持有（不应发生，实例键在同一 Windows 用户下唯一）或文件无法写入时只记录日志，
-    /// 本实例照常运行，只是其他实例看不到它在线。
+    /// Turn on online flags; only log if the same instance key is already held by another process (should not happen, instance keys are unique under the same Windows user) or if the file cannot be written,
+    /// This instance is running as usual, but other instances cannot see it online.
     /// </summary>
     public void Start()
     {
@@ -61,16 +61,16 @@ public sealed class PuloniaInstancePresence : IHostedService, IDisposable
                     InstanceKey = _instanceKey, ProcessId = Environment.ProcessId, StartedAt = DateTimeOffset.UtcNow
                 });
                 if (_presence is null)
-                    _logger.LogWarning("Pulonia 在线标记已被另一个进程持有（实例 {InstanceKey}），其他实例的在线判断可能不准确", _instanceKey);
+                    _logger.LogWarning("The Pulonia online flag is already held by another process (instance {InstanceKey}), and the online judgment of other instances may be inaccurate.", _instanceKey);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PuloniaTaskValidationException)
             {
-                _logger.LogWarning(ex, "无法建立 Pulonia 在线标记（实例 {InstanceKey}），其他实例将视本实例为不在线", _instanceKey);
+                _logger.LogWarning(ex, "Unable to create Pulonia online tag (instance {InstanceKey}), other instances will regard this instance as offline", _instanceKey);
             }
         }
     }
 
-    /// <summary>释放在线标记。</summary>
+    /// <summary>Release online mark. </summary>
     public void Stop()
     {
         lock (_gate)

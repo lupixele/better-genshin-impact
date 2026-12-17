@@ -7,10 +7,10 @@ using BetterGenshinImpact.GameTask.Common.Resin;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.ResinTests;
 
-/// <summary>绕过依赖运行中应用的语言服务构造，只初始化参数测试需要的独立树脂状态。</summary>
+/// <summary>Bypass the language service structure that depends on the running application, and only initialize the independent resin state required for parameter testing. </summary>
 internal static class ResinParameterTestFactory
 {
-    /// <summary>建立秘境测试参数，不读取全局配置、不启动应用。</summary>
+    /// <summary>Establish secret realm test parameters, do not read global configuration, and do not start applications. </summary>
     internal static AutoDomainParam Domain()
     {
         var param = (AutoDomainParam)RuntimeHelpers.GetUninitializedObject(typeof(AutoDomainParam));
@@ -19,7 +19,7 @@ internal static class ResinParameterTestFactory
         return param;
     }
 
-    /// <summary>建立幽境测试参数。</summary>
+    /// <summary>Establish Netherworld test parameters. </summary>
     internal static AutoStygianOnslaughtParam Stygian()
     {
         var param = (AutoStygianOnslaughtParam)RuntimeHelpers.GetUninitializedObject(typeof(AutoStygianOnslaughtParam));
@@ -28,7 +28,7 @@ internal static class ResinParameterTestFactory
         return param;
     }
 
-    /// <summary>建立首领测试参数。</summary>
+    /// <summary>Establish leader test parameters. </summary>
     internal static AutoBossParam Boss()
     {
         var param = (AutoBossParam)RuntimeHelpers.GetUninitializedObject(typeof(AutoBossParam));
@@ -36,7 +36,7 @@ internal static class ResinParameterTestFactory
         return param;
     }
 
-    /// <summary>建立地脉花测试参数。</summary>
+    /// <summary>Establish Leyline Flower test parameters. </summary>
     internal static AutoLeyLineOutcropParam LeyLine()
     {
         var param = (AutoLeyLineOutcropParam)RuntimeHelpers.GetUninitializedObject(typeof(AutoLeyLineOutcropParam));

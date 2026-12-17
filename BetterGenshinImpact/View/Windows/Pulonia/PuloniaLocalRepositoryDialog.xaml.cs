@@ -9,13 +9,13 @@ using Wpf.Ui.Controls;
 
 namespace BetterGenshinImpact.View.Windows.Pulonia;
 
-/// <summary>目录和 ZIP 共用的本地仓库添加窗口，成功后返回注册并自动关闭。</summary>
+/// <summary>The local warehouse addition window shared by the directory and ZIP will return to registration and automatically close after success. </summary>
 public partial class PuloniaLocalRepositoryDialog : FluentWindow
 {
-    /// <summary>窗口使用的路径输入、导入进度与添加结果。</summary>
+    /// <summary>The path input, import progress and adding results used in the window. </summary>
     public PuloniaLocalRepositoryDialogViewModel ViewModel { get; }
 
-    /// <summary>建立绑定，文件选择和仓库业务均交给视图模型。</summary>
+    /// <summary>Establish binding, file selection and warehouse business are handed over to the view model. </summary>
     public PuloniaLocalRepositoryDialog(PuloniaRepositoryManagementService service)
     {
         ViewModel = new PuloniaLocalRepositoryDialogViewModel(service);
@@ -25,28 +25,28 @@ public partial class PuloniaLocalRepositoryDialog : FluentWindow
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
     }
 
-    /// <summary>模态添加结束后返回成功的注册对象，取消或失败不会返回草稿。</summary>
+    /// <summary>The successful registration object will be returned after the modal addition is completed. Cancellation or failure will not return to the draft. </summary>
     public static ScriptRepositoryRegistration? Show(PuloniaRepositoryManagementService service, Window? owner)
     {
         var window = new PuloniaLocalRepositoryDialog(service) { Owner = owner ?? Application.Current.MainWindow };
         return window.ShowDialog() == true ? window.ViewModel.AddedRepository : null;
     }
 
-    /// <summary>只有完整添加成功时才关闭窗口并向管理列表交回来源。</summary>
+    /// <summary>Only when the complete addition is successful, close the window and return the source to the management list. </summary>
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs args)
     {
         if (args.PropertyName == nameof(ViewModel.AddedRepository) && ViewModel.AddedRepository is not null)
             DialogResult = true;
     }
 
-    /// <summary>校验与写入期间等待完成，保证 ZIP 解压后继续完成仓库注册。</summary>
+    /// <summary> Wait for completion during verification and writing to ensure that the warehouse registration continues to be completed after the ZIP is decompressed. </summary>
     protected override void OnClosing(CancelEventArgs e)
     {
         if (ViewModel.IsBusy) e.Cancel = true;
         base.OnClosing(e);
     }
 
-    /// <summary>关闭时解除视图模型监听，后续进度不再关联窗口。</summary>
+    /// <summary>Disable the view model monitoring when closing, and subsequent progress will no longer be associated with the window. </summary>
     protected override void OnClosed(EventArgs e)
     {
         ViewModel.PropertyChanged -= OnViewModelPropertyChanged;

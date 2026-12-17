@@ -12,7 +12,7 @@ internal readonly record struct PaddleOcrDetectionBox(Point2f[] Points, float Sc
 }
 
 /// <summary>
-/// PaddleOCR DBPostProcess 的 C# 实现。
+/// C# implementation of PaddleOCR DBPostProcess.
 /// </summary>
 internal sealed class DbPostProcessor(
     float threshold,

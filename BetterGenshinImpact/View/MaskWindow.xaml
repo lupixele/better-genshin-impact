@@ -42,7 +42,7 @@
             <converters:EnabledColorBrushConverter x:Key="EnabledColorBrushConverter" />
             <converters:OverlayScaledSizeConverter x:Key="OverlayScaledSizeConverter" />
             <converters:OverlayScaleTransformConverter x:Key="OverlayScaleTransformConverter" />
-            <!-- 性能指标栏的数值字体：等宽英文字体优先，中文单位回退到 MiSans -->
+            <!-- Numeric font in the performance indicator column: fixed-width English font is preferred, Chinese units fall back to MiSans -->
             <FontFamily x:Key="MetricsValueFontFamily">Cascadia Mono, Consolas, Courier New, /Resources/Fonts/MiSans-Regular.ttf#MiSans</FontFamily>
             <converters:DoubleToGridLengthConverter x:Key="DoubleToGridLengthConverter" />
             <sys:Double x:Key="FpsBaseFontSize">16</sys:Double>
@@ -100,7 +100,7 @@
                 <RowDefinition Height="5*" />
             </Grid.RowDefinitions>
 
-            <!-- 准星与绘制层位于最底层；各自只在绑定值变化时重绘本层 -->
+            <!-- The crosshair and drawing layers are at the bottom; each only redraws this layer when the binding value changes. -->
             <mask:MaskWindowCrosshairLayer Grid.Row="0"
                                            Grid.RowSpan="4"
                                            Grid.Column="0"
@@ -338,9 +338,9 @@
                         <d:FlowDocument FontFamily="{Binding FontFamily, ElementName=LogTextBox}"
                                         FontSize="{Binding FontSize, ElementName=LogTextBox}">
                             <Paragraph>
-                                <Run Text="{i18n:T [00:00:00 INF] 更好的原神}" />
+                                <Run Text="{i18n:T [00:00:00 INF] BetterGI}" />
                                 <LineBreak />
-                                <Run Text="{i18n:T [00:00:00 INF] 遮罩窗口已启动，游戏大小1920x1080，素材缩放1.00，DPI缩放1}" />
+                                <Run Text="{i18n:T '[00:00:00 INF] Overlay window started. Game size 1920x1080, asset scale 1.00, DPI scale 1'}" />
                                 <LineBreak />
                                 <Run Text="[00:00:01 INF] Never gonna give you up" />
                                 <LineBreak />
@@ -350,7 +350,7 @@
                     </RichTextBox>
                 </overlay:AdjustableOverlayItem>
 
-                <!-- 剧情简介展示区域：运行时由绘制层按此区域绘制，编辑模式下显示示例面板供拖拽调整位置和最大范围 -->
+                <!-- Plot summary display area: During runtime, the drawing layer draws according to this area. In editing mode, a sample panel is displayed for dragging to adjust the position and maximum range. -->
                 <overlay:AdjustableOverlayItem x:Name="SynopsisWrapper"
                                                MinWidth="200"
                                                MinHeight="80"
@@ -390,8 +390,8 @@
                             <b:InvokeCommandAction Command="{Binding ExitOverlayLayoutEditModeCommand}" />
                         </b:EventTrigger>
                     </b:Interaction.Triggers>
-                    <mask:MaskWindowTextPanelPreview Title="{i18n:T 剧情简介}"
-                                                     MarkupText="{i18n:T 剧情简介展示区域示例。拖动可调整位置，拖动边缘可调整&lt;b&gt;最大宽度和高度&lt;/b&gt;；实际展示时面板会按简介内容自动收缩，超出区域的内容以省略号截断。}"
+                    <mask:MaskWindowTextPanelPreview Title="{i18n:T Plot synopsis}"
+                                                     MarkupText="{i18n:T 'Synopsis showing area examples. Drag to adjust the position, drag the edge to adjust the maximum width and height of &lt;b&gt;&lt;/b&gt;; during actual display, the panel will automatically shrink according to the introduction content, and content beyond the area will be truncated with an ellipsis.'}"
                                                      PanelForeground="{Binding Config.MaskWindowConfig.SynopsisTextColor, Converter={StaticResource ColorStringToColorConverter}, ConverterParameter=#FFE6F0FF}"
                                                      PanelBackground="{Binding Config.MaskWindowConfig.SynopsisBackgroundColor, Converter={StaticResource ColorStringToColorConverter}, ConverterParameter=#D9161B26}"
                                                      PanelAccent="{Binding Config.MaskWindowConfig.SynopsisAccentColor, Converter={StaticResource ColorStringToColorConverter}, ConverterParameter=#FFE0C38C}">
@@ -407,7 +407,7 @@
                     </mask:MaskWindowTextPanelPreview>
                 </overlay:AdjustableOverlayItem>
 
-                <!-- 技能冷却计时器可移动范围：编辑模式下以虚线框提示，计时器只能在角色头像附近调整 -->
+                <!-- The movable range of the skill cooling timer: It is indicated by a dotted box in edit mode. The timer can only be adjusted near the character's avatar. -->
                 <Grid Canvas.Left="{Binding SkillCdDragArea.X, Mode=OneWay}"
                       Canvas.Top="{Binding SkillCdDragArea.Y, Mode=OneWay}"
                       Width="{Binding SkillCdDragArea.Width, Mode=OneWay}"
@@ -428,11 +428,11 @@
                             CornerRadius="4">
                         <TextBlock FontSize="12"
                                    Foreground="White"
-                                   Text="{i18n:T 技能冷却：可在虚线框内拖动}" />
+                                   Text="{i18n:T Skill cooldown: drag within the dashed box}" />
                     </Border>
                 </Grid>
 
-                <!-- 技能冷却计时器：运行时由绘制层按头像位置绘制，编辑模式下显示示例计时器供整体拖动，只保存相对头像的偏移 -->
+                <!-- Skill cooling timer: During runtime, the drawing layer is drawn according to the avatar position. In edit mode, a sample timer is displayed for overall dragging, and only the offset relative to the avatar is saved. -->
                 <overlay:AdjustableOverlayItem x:Name="SkillCdWrapper"
                                                MinWidth="0"
                                                MinHeight="0"
@@ -458,7 +458,7 @@
                 </overlay:AdjustableOverlayItem>
             </Canvas>
 
-            <!-- 性能指标栏：固定贴在游戏窗口顶部居中，按 1080p 基础尺寸排版后整体缩放；配色与尺寸固定，不参与布局编辑和样式配置。 -->
+            <!-- Performance indicator bar: fixed at the top and center of the game window, typed according to 1080p basic size and scaled overall; color and size are fixed, and does not participate in layout editing and style configuration. -->
             <Border Grid.Row="0"
                     Grid.RowSpan="4"
                     Grid.Column="0"
@@ -489,7 +489,7 @@
                                       ShadowDepth="2"
                                       Color="Black" />
                 </Border.Effect>
-                <!-- 外层按分组横向排列：分隔线 + 分组标签 + 组内指标 -->
+                <!-- The outer layer is arranged horizontally by group: divider + group label + indicator within the group -->
                 <ItemsControl VerticalAlignment="Center"
                               Focusable="False"
                               ItemsSource="{Binding OverlayMetricDisplayGroups, Mode=OneWay}"
@@ -513,7 +513,7 @@
                                            FontWeight="Bold"
                                            Foreground="#FF6FD6E4"
                                            Text="{Binding Name, Mode=OneWay}" />
-                                <!-- 组内指标：名称用界面字体，数值用等宽字体，超出阈值时数值改用提醒色 -->
+                                <!-- Indicators within the group: The name uses the interface font, the value uses a fixed-width font, and when the threshold is exceeded, the value uses a reminder color. -->
                                 <ItemsControl Focusable="False" ItemsSource="{Binding Items, Mode=OneWay}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
@@ -561,7 +561,7 @@
                   Panel.ZIndex="999"
                   Visibility="{Binding Config.MaskWindowConfig.OverlayLayoutEditEnabled, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <TextBlock Text="{i18n:T 当前处于编辑模式}"
+                    <TextBlock Text="{i18n:T Currently in Edit Mode}"
                                FontSize="72"
                                FontWeight="DemiBold"
                                Foreground="#CCFFFFFF"
@@ -570,7 +570,7 @@
                             <DropShadowEffect Opacity="0.8" BlurRadius="10" ShadowDepth="0" />
                         </TextBlock.Effect>
                     </TextBlock>
-                    <TextBlock Text="{i18n:T 可以调整日志框、状态栏和剧情简介的位置和大小}"
+                    <TextBlock Text="{i18n:T 'Adjust the position and size of the log box, status bar and story synopsis'}"
                                Margin="0,8,0,0"
                                FontSize="22"
                                FontWeight="SemiBold"
@@ -580,7 +580,7 @@
                             <DropShadowEffect Opacity="0.8" BlurRadius="10" ShadowDepth="0" />
                         </TextBlock.Effect>
                     </TextBlock>
-                    <TextBlock Text="{i18n:T 右键相关控件可退出编辑状态}"
+                    <TextBlock Text="{i18n:T Right-click a control to exit edit mode}"
                                Margin="0,8,0,0"
                                FontSize="22"
                                FontWeight="SemiBold"
@@ -593,14 +593,14 @@
                 </StackPanel>
             </Grid>
 
-            <!--  uid遮盖  -->
+            <!--  uid mask  -->
             <Rectangle Grid.Column="4"
                        Grid.Row="2"
                        Fill="White"
                        IsHitTestVisible="False"
                        Visibility="{Binding Config.MaskWindowConfig.UidCoverEnabled, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
-            <!--  方位  -->
+            <!--  position  -->
             <Viewbox Grid.Column="2" Grid.Row="0"
                      IsHitTestVisible="False"
                      HorizontalAlignment="Left" VerticalAlignment="Top">
@@ -642,7 +642,7 @@
                                Opacity="{Binding Config.MaskWindowConfig.TextOpacity}"
                                FontStretch="Medium"
                                FontWeight="DemiBold"
-                               Text="{i18n:T 西}">
+                               Text="{i18n:T West}">
                     </TextBlock>
                     <TextBlock Grid.Column="2"
                                Grid.Row="4"
@@ -654,7 +654,7 @@
                                Opacity="{Binding Config.MaskWindowConfig.TextOpacity}"
                                FontStretch="Medium"
                                FontWeight="DemiBold"
-                               Text="{i18n:T 南}">
+                               Text="{i18n:T South}">
                     </TextBlock>
                     <TextBlock Grid.Column="4"
                                Grid.Row="2"
@@ -666,7 +666,7 @@
                                Opacity="{Binding Config.MaskWindowConfig.TextOpacity}"
                                FontStretch="Medium"
                                FontWeight="DemiBold"
-                               Text="{i18n:T 东}">
+                               Text="{i18n:T East}">
                     </TextBlock>
                     <TextBlock Grid.Column="2"
                                Grid.Row="0"
@@ -678,12 +678,12 @@
                                Opacity="{Binding Config.MaskWindowConfig.TextOpacity}"
                                FontStretch="Medium"
                                FontWeight="DemiBold"
-                               Text="{i18n:T 北}">
+                               Text="{i18n:T North}">
                     </TextBlock>
                 </Grid>
             </Viewbox>
 
-            <!--  展示FPS  -->
+            <!--  Display FPS  -->
             <Border Margin="4,4,0,0"
                     Grid.Column="0" Grid.Row="0" Grid.ColumnSpan="3"
                     HorizontalAlignment="Left" VerticalAlignment="Top"
@@ -710,7 +710,7 @@
                     </TextBlock.Foreground>
                 </TextBlock>
             </Border>
-            <!--  用于支持wine  -->
+            <!--  Used to support wine  -->
             <Border Grid.Row="0" Grid.Column="0"
                     Grid.RowSpan="4" Grid.ColumnSpan="6"
                     IsHitTestVisible="False"
@@ -815,8 +815,8 @@
                                        BorderBrush="#26FFFFFF"
                                        Cursor="Hand"
                                        Icon="{ui:SymbolIcon EyeOff24}"
-                                       Content="{i18n:T 隐藏}"
-                                       ToolTip="{i18n:T 隐藏}"
+                                       Content="{i18n:T Hide}"
+                                       ToolTip="{i18n:T Hide}"
                                        Visibility="{Binding IsCurrentPointHidden, Converter={StaticResource BooleanToVisibilityRevertConverter}}"
                                        Command="{Binding ToggleHiddenCommand}" />
                             <ui:Button Grid.Column="1"
@@ -828,8 +828,8 @@
                                        BorderBrush="#26FFFFFF"
                                        Cursor="Hand"
                                        Icon="{ui:SymbolIcon Eye24}"
-                                       Content="{i18n:T 显示}"
-                                       ToolTip="{i18n:T 显示}"
+                                       Content="{i18n:T Show}"
+                                       ToolTip="{i18n:T Show}"
                                        Visibility="{Binding IsCurrentPointHidden, Converter={StaticResource BooleanToVisibilityConverter}}"
                                        Command="{Binding ToggleHiddenCommand}" />
                             <ui:Button Grid.Column="2"
@@ -849,7 +849,7 @@
                                         Height="16"
                                         Visibility="{Binding IsTextLoading, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <ui:ProgressRing Width="16" Height="16" IsIndeterminate="True" Margin="0,0,8,0" />
-                                <TextBlock Foreground="#B3FFFFFF" Text="{i18n:T 正在加载文本...}" />
+                                <TextBlock Foreground="#B3FFFFFF" Text="{i18n:T Loading text...}" />
                             </StackPanel>
 
                             <TextBlock Margin="0,6,0,0"
@@ -867,7 +867,7 @@
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.Resources>
-                                    <!--  链接胶囊内的按钮：透明底，悬停时提亮  -->
+                                    <!--  Buttons in the link capsule: transparent bottom, highlighted when hovering  -->
                                     <Style x:Key="MapLinkPartButtonStyle"
                                            BasedOn="{StaticResource {x:Type Button}}"
                                            TargetType="{x:Type Button}">
@@ -895,7 +895,7 @@
                                 </ItemsControl.Resources>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <!--  链接胶囊：左侧按设置打开，右侧小按钮换一种方式打开（悬浮小窗 / 浏览器）  -->
+                                        <!--  Link Capsule: Press Settings on the left to open it, and the small button on the right to open it in another way (floating small window/browser)  -->
                                         <Border Margin="0,0,8,8"
                                                 Background="#2FFFFFFF"
                                                 BorderBrush="#26FFFFFF"
@@ -919,10 +919,10 @@
                                                         Visibility="{Binding DataContext.IsGuideWindowAvailable, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
                                                     <Button.Style>
                                                         <Style BasedOn="{StaticResource MapLinkPartButtonStyle}" TargetType="{x:Type Button}">
-                                                            <Setter Property="ToolTip" Value="{i18n:T 在悬浮小窗打开}" />
+                                                            <Setter Property="ToolTip" Value="{i18n:T Open in a floating window}" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding DataContext.IsGuideWindowPreferred, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}" Value="True">
-                                                                    <Setter Property="ToolTip" Value="{i18n:T 在浏览器打开}" />
+                                                                    <Setter Property="ToolTip" Value="{i18n:T Open in browser}" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -992,7 +992,7 @@
                                                 VerticalAlignment="Center"
                                                 Visibility="{Binding IsImageLoading, Converter={StaticResource BooleanToVisibilityConverter}}">
                                         <ui:ProgressRing Width="16" Height="16" IsIndeterminate="True" Margin="0,0,8,0" />
-                                        <TextBlock Foreground="#B3FFFFFF" Text="{i18n:T 图片加载中...}" />
+                                        <TextBlock Foreground="#B3FFFFFF" Text="{i18n:T Loading image...}" />
                                     </StackPanel>
 
                                     <TextBlock HorizontalAlignment="Center"
@@ -1171,7 +1171,7 @@
                                             <ui:TextBox x:Name="MapLabelSearchTextBox"
                                                         Grid.Column="2"
                                                         Height="32"
-                                                        PlaceholderText="{i18n:T 搜索当前区域下的标点分类}"
+                                                        PlaceholderText="{i18n:T Search waypoint categories in the current region}"
                                                         Text="{Binding MapLabelSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                         PreviewMouseLeftButtonDown="MapLabelSearchTextBox_OnPreviewMouseLeftButtonDown" />
 
@@ -1179,7 +1179,7 @@
                                                 <TextBlock VerticalAlignment="Center"
                                                            Margin="0,0,8,0"
                                                            Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"
-                                                           ToolTip="{i18n:T 当前显示/全部标点}"
+                                                           ToolTip="{i18n:T Currently Shown / All Markers}"
                                                            Text="{Binding MapPointVisibilitySummary}" />
                                                 <ui:Button Width="32"
                                                            Height="32"
@@ -1188,7 +1188,7 @@
                                                            Foreground="White"
                                                            Cursor="Hand"
                                                            Icon="{ui:SymbolIcon EyeOff24}"
-                                                           ToolTip="{i18n:T 全部隐藏}"
+                                                           ToolTip="{i18n:T Hide All}"
                                                            IsEnabled="{Binding HasMapPoints}"
                                                            Command="{Binding HideAllMapPointsCommand}" />
                                                 <ui:Button Width="32"
@@ -1198,7 +1198,7 @@
                                                            Foreground="White"
                                                            Cursor="Hand"
                                                            Icon="{ui:SymbolIcon Eye24}"
-                                                           ToolTip="{i18n:T 全部显示}"
+                                                           ToolTip="{i18n:T Show All}"
                                                            IsEnabled="{Binding HasHiddenMapPoints}"
                                                            Command="{Binding ShowAllMapPointsCommand}" />
                                                 <ui:Button
@@ -1331,7 +1331,7 @@
                                                                       VerticalAlignment="Center"
                                                                       Foreground="White"
                                                                       FontTypography="BodyStrong"
-                                                                      Text="{i18n:T 加载中...}" />
+                                                                      Text="{i18n:T Loading...}" />
                                                     </Grid>
                                                 </Grid>
                                             </Border>
@@ -1375,7 +1375,7 @@
                                                             HorizontalContentAlignment="Center"
                                                             VerticalContentAlignment="Center"
                                                             Cursor="Hand"
-                                                            ToolTip="{i18n:T 重置选择}"
+                                                            ToolTip="{i18n:T Reset Selection}"
                                                             Command="{Binding ResetSelectedMapLabelSelectionCommand}">
                                                         <Border Width="40"
                                                                 Height="40"
@@ -1431,7 +1431,7 @@
                                                     </Style>
                                                 </Button.Style>
                                                 <Grid>
-                                                    <!-- 图标 -->
+                                                    <!-- icon -->
                                                     <Border Width="40"
                                                             Height="40"
                                                             Background="Transparent"
@@ -1459,7 +1459,7 @@
                                                         </Grid>
                                                     </Border>
 
-                                                    <!-- 删除按钮（右上角红色圆） -->
+                                                    <!-- Delete button (red circle in the upper right corner) -->
                                                     <Border Width="12"
                                                             Height="12"
                                                             HorizontalAlignment="Right"

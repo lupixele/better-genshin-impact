@@ -19,23 +19,23 @@ using OpenCvSharp;
 namespace BetterGenshinImpact.GameTask.AutoLeyLineOutcrop;
 
 /// <summary>
-/// 从背包左下角读取摩拉数量。
+/// Read the number of molas from the lower left corner of the backpack.
 /// </summary>
 public sealed class MoraFromInventoryScanner
 {
     private const double MatchThreshold = 0.8;
 
-    /// <summary>本次任务的运行环境。</summary>
+    /// <summary>The operating environment of this task. </summary>
     private readonly GameRuntime _runtime;
 
-    /// <summary>日志。</summary>
+    /// <summary>Log. </summary>
     private readonly ILogger _logger;
 
     /// <summary>
-    /// 创建摩拉背包扫描器。
+    /// Create a Mora backpack scanner.
     /// </summary>
-    /// <param name="runtime">本次任务的运行环境。</param>
-    /// <param name="logger">日志。</param>
+    /// <param name="runtime">The operating environment of this task. </param>
+    /// <param name="logger">Log. </param>
     public MoraFromInventoryScanner(GameRuntime runtime, ILogger logger)
     {
         _runtime = runtime;
@@ -43,14 +43,14 @@ public sealed class MoraFromInventoryScanner
     }
 
     /// <summary>
-    /// 摩拉图标模板路径。
+    /// Mora icon template path.
     /// </summary>
     private static string TemplatePath => Global.Absolute(@"GameTask\AutoLeyLineOutcrop\Assets\1920x1080\mora_icon.png");
 
     /// <summary>
-    /// 打开背包、模板匹配左下角摩拉图标，并按图标右侧偏移的固定区域 OCR。
+    /// Open the backpack, template match the Mora icon in the lower left corner, and press the fixed area OCR offset to the right of the icon.
     /// </summary>
-    /// <returns>摩拉数量；扫描失败返回 null。</returns>
+    /// <returns>The number of molas; if the scan fails, null is returned. </returns>
     public async Task<int?> ScanAsync(IInputChannel input, CancellationToken ct)
     {
         try
@@ -84,7 +84,7 @@ public sealed class MoraFromInventoryScanner
                 Cv2.MinMaxLoc(result, out _, out var maxValue, out _, out var maxLocation);
                 if (maxValue < MatchThreshold)
                 {
-                    _logger.LogWarning("摩拉背包扫描：未匹配到摩拉图标，最高匹配度 {Score:F3}", maxValue);
+                    _logger.LogWarning("Mora backpack scan: No Mora icon was matched, the highest matching degree is {Score:F3}", maxValue);
                     return null;
                 }
 
@@ -92,7 +92,7 @@ public sealed class MoraFromInventoryScanner
                 var iconY = searchRect.Y + maxLocation.Y;
                 var iconWidth = matchTemplate.Width;
 
-                // OCR 区域按图标偏移：右侧 25px 起、上移 10px，宽 220、高 40（1920 基准）。
+                // OCR area offset by icon: 25px from right, 10px up, 220 wide by 40 high (1920 baseline).
                 var ocrRect = new Rect(
                     iconX + iconWidth + 25,
                     iconY - (int)Math.Round(10 * scale),
@@ -104,11 +104,11 @@ public sealed class MoraFromInventoryScanner
                 var digits = new string((text ?? string.Empty).Where(char.IsDigit).ToArray());
                 if (string.IsNullOrEmpty(digits) || !int.TryParse(digits, out var mora))
                 {
-                    _logger.LogWarning("摩拉背包扫描：OCR 结果无法解析：{Text}", text ?? "<空>");
+                    _logger.LogWarning("Mora backpack scan: OCR result cannot be parsed: {Text}", text ?? "<空>");
                     return null;
                 }
 
-                _logger.LogInformation("摩拉背包扫描：识别到 {Mora}", mora);
+                _logger.LogInformation("Mora backpack scan: {Mora} identified", mora);
                 return mora;
             }
             finally
@@ -118,7 +118,7 @@ public sealed class MoraFromInventoryScanner
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            _logger.LogWarning(e, "摩拉背包扫描失败");
+            _logger.LogWarning(e, "Mora backpack scan failed");
             return null;
         }
         finally
@@ -129,7 +129,7 @@ public sealed class MoraFromInventoryScanner
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {
-                _logger.LogWarning(e, "摩拉背包扫描结束后返回主界面失败");
+                _logger.LogWarning(e, "Failed to return to the main interface after scanning Mora's backpack");
             }
         }
     }

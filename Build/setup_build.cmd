@@ -30,11 +30,11 @@ cd /d %~dp0
 del /f /q %tmpfolder%\*.lib
 del /f /q %tmpfolder%\*ffmpeg*.dll
 
-:: 添加一些配置文件开始（大文件不适合放在Github）
+:: Start by adding some configuration files (large files are not suitable for Github)
 if exist "E:\HuiTask\BetterGIBuild\BetterGI" (
     xcopy "E:\HuiTask\BetterGIBuild\BetterGI\*" "%tmpfolder%" /E /C /I /Y
 )
-:: 添加一些配置文件结束
+:: End by adding some configuration files
 
 MicaSetup.Tools\7-Zip\7z a publish.7z %tmpfolder%\* -t7z -mx=5 -mf=BCJ2 -r -y
 if exist "%zipFile%" ( del /f /q "%zipfile%" )

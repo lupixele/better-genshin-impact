@@ -11,12 +11,12 @@ using SixLabors.ImageSharp.PixelFormats;
 namespace BetterGenshinImpact.UnitTest.ServiceTests.NotificationTests;
 
 /// <summary>
-/// 在 HTTP 边界检查 Telegram 通知的真实图片内容和消息顺序，不向外部发送通知。
+/// Check the real image content and message sequence of Telegram notifications at HTTP boundaries and do not send notifications externally.
 /// </summary>
 public class TelegramNotifierTests
 {
     /// <summary>
-    /// 高分辨率、高熵截图的 PNG 超限后，应上传符合 sendPhoto 大小限制的图片。
+    /// After the PNG limit for high-resolution, high-entropy screenshots is exceeded, an image that meets the sendPhoto size limit should be uploaded.
     /// </summary>
     [Theory]
     [InlineData(3840, 2160)]
@@ -49,7 +49,7 @@ public class TelegramNotifierTests
     }
 
     /// <summary>
-    /// 未超限的截图继续使用无损 PNG，并保留原始像素和短文本 caption。
+    /// Screenshots within the limit continue to use lossless PNG, retaining the original pixels and short text caption.
     /// </summary>
     [Fact]
     public async Task SendAsync_SmallScreenshot_PreservesPngAndCaption()
@@ -72,7 +72,7 @@ public class TelegramNotifierTests
     }
 
     /// <summary>
-    /// 长文本应继续在图片之后单独发送，避免丢失正文或超过 caption 限制。
+    /// Long text should continue to be sent separately after the image to avoid losing the text or exceeding the caption limit.
     /// </summary>
     [Fact]
     public async Task SendAsync_LongMessage_SendsPhotoThenText()
@@ -94,7 +94,7 @@ public class TelegramNotifierTests
     }
 
     /// <summary>
-    /// 没有截图的通知仍只发送文本。
+    /// Notifications without screenshots will still only send text.
     /// </summary>
     [Fact]
     public async Task SendAsync_WithoutScreenshot_SendsTextOnly()
@@ -111,7 +111,7 @@ public class TelegramNotifierTests
     }
 
     /// <summary>
-    /// 图片接口返回失败时仍向调用方报告异常，不能把失败当作发送成功。
+    /// When the picture interface fails to return, it still reports an exception to the caller, and the failure cannot be regarded as a successful transmission.
     /// </summary>
     [Fact]
     public async Task SendAsync_PhotoRequestFails_PropagatesError()
@@ -128,7 +128,7 @@ public class TelegramNotifierTests
     }
 
     /// <summary>
-    /// 固定种子的随机 RGB 像素用于稳定复现 PNG 大于 10 MiB 的情况。
+    /// Random RGB pixels with a fixed seed are used to reliably reproduce PNGs larger than 10 MiB.
     /// </summary>
     private static Image<Rgb24> CreateNoiseImage(int width, int height)
     {
@@ -138,17 +138,17 @@ public class TelegramNotifierTests
     }
 
     /// <summary>
-    /// 保存编码后的实际请求，并模拟 Telegram 的图片大小拒绝条件。
+    /// Save the actual request encoded and simulate Telegram's image size rejection conditions.
     /// </summary>
     private sealed class RecordingHandler : HttpMessageHandler
     {
-        /// <summary>按实际发送顺序记录请求。</summary>
+        /// <summary>Record requests in the order they were actually sent. </summary>
         public List<CapturedRequest> Requests { get; } = [];
 
-        /// <summary>未超限时返回的 HTTP 状态码。</summary>
+        /// <summary>The HTTP status code returned when the limit has not been exceeded. </summary>
         public HttpStatusCode StatusCode { get; init; } = HttpStatusCode.OK;
 
-        /// <summary>仅拦截网络层，图片编码和通知发送流程使用生产实现。</summary>
+        /// <summary>Only intercepts the network layer, and uses production implementation for image encoding and notification sending processes. </summary>
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var captured = new CapturedRequest { Path = request.RequestUri!.AbsolutePath };
@@ -188,20 +188,20 @@ public class TelegramNotifierTests
         }
     }
 
-    /// <summary>实际 HTTP 请求中供断言检查的字段。</summary>
+    /// <summary>Fields in the actual HTTP request for assertion checking. </summary>
     private sealed class CapturedRequest
     {
-        /// <summary>请求路径。</summary>
+        /// <summary>Request path. </summary>
         public string Path { get; init; } = "";
-        /// <summary>图片实际编码字节。</summary>
+        /// <summary>The actual encoding bytes of the image. </summary>
         public byte[]? Photo { get; set; }
-        /// <summary>上传文件名。</summary>
+        /// <summary>Upload file name. </summary>
         public string? FileName { get; set; }
-        /// <summary>目标聊天标识。</summary>
+        /// <summary>Target chat ID. </summary>
         public string? ChatId { get; set; }
-        /// <summary>图片 caption。</summary>
+        /// <summary>Picture caption. </summary>
         public string? Caption { get; set; }
-        /// <summary>纯文本请求的 JSON 正文。</summary>
+        /// <summary>The JSON body of the plain text request. </summary>
         public string? Body { get; set; }
     }
 }

@@ -10,20 +10,20 @@ using BetterGenshinImpact.Pulonia.Models;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// 执行记录跨实例显示（统筹设计 6.5）所需的只读访问：其他实例的 <c>state.json</c>、共享历史目录的修改标记，
-/// 以及按运行 ID 在共享历史中查找运行。全部只读，不等待存储门、不取 <c>.writer.lock</c>：
-/// 写入方以原子替换提交，读取以 <see cref="FileShare.Read"/> | <see cref="FileShare.Delete"/> 打开，读到的总是完整的旧版或新版。
+/// Read-only access required for cross-instance display of execution records (Coordinated Design 6.5): <c>state.json</c> of other instances, modification tags of the shared history directory,
+/// and finding runs in shared history by run ID. All read-only, no waiting for the storage gate, no access to <c>.writer.lock</c>:
+/// The writer commits with atomic replacement, the reader opens with <see cref="FileShare.Read"/> | <see cref="FileShare.Delete"/>, and always reads the complete old or new version.
 /// </summary>
 public sealed partial class PuloniaTaskStore
 {
-    /// <summary>运行历史目录名，相对于 User/Pulonia。</summary>
+    /// <summary>Run history directory name, relative to User/Pulonia. </summary>
     private const string HistoryDirectoryName = "history";
 
     /// <summary>
-    /// 共享历史目录的修改标记：<c>history</c> 目录与其下各计划目录的最后写入时间和历史文件数。
-    /// 新增、删除或替换历史文件都会改变所在目录的写入时间，文件数作为补充；只读取目录元数据，不读取文件内容。
+    /// The modification mark of the shared history directory: <c>history</c> The last writing time and number of historical files in the directory and the planned directories below it.
+    /// Adding, deleting or replacing historical files will change the writing time of the directory, supplemented by the number of files; only the directory metadata is read, not the file content.
     /// </summary>
-    /// <returns>修改标记；历史目录不存在时为空字符串</returns>
+    /// <returns>Modify mark; if the history directory does not exist, it will be an empty string </returns>
     public string GetHistoryStamp()
     {
         var root = new DirectoryInfo(Path.Combine(RootDirectory, HistoryDirectoryName));
@@ -41,11 +41,11 @@ public sealed partial class PuloniaTaskStore
     }
 
     /// <summary>
-    /// 列出除本实例外各实例目录中已存在的 <c>state.json</c> 及其修改标记（文件长度与最后写入时间），按目录名排序。
-    /// 只读取文件元数据；本实例的运行状态由任务服务在内存中实时提供，不在这里列出。
+    /// List the existing <c>state.json</c> and their modification marks (file length and last writing time) in each instance directory except this instance, sorted by directory name.
+    /// Only file metadata is read; the running status of this instance is provided in real time by the task service in memory and is not listed here.
     /// </summary>
-    /// <param name="currentInstanceKey">本实例的实例键</param>
-    /// <returns>其他实例的运行状态文件</returns>
+    /// <param name="currentInstanceKey">The instance key of this instance</param>
+    /// <returns>Running status files of other instances</returns>
     internal IReadOnlyList<PuloniaInstanceStateFile> ListOtherInstanceStateFiles(string currentInstanceKey)
     {
         var root = new DirectoryInfo(Path.Combine(RootDirectory, InstancesDirectoryName));
@@ -57,7 +57,7 @@ public sealed partial class PuloniaTaskStore
         {
             if (string.Equals(directory.Name, own, StringComparison.OrdinalIgnoreCase))
                 continue;
-            // 实例目录中可能只有实例设置，没有运行过的实例没有运行状态
+            // There may be only instance settings in the instance directory, and instances that have not been run have no running status.
             var file = new FileInfo(Path.Combine(directory.FullName, StateFileName));
             if (!file.Exists)
                 continue;
@@ -68,22 +68,22 @@ public sealed partial class PuloniaTaskStore
     }
 
     /// <summary>
-    /// 只读读取另一个实例的运行状态文件：不等待存储门、不取写锁，也不从备份恢复；读不出时由调用方跳过并说明。
+    /// Read-only reads the running status file of another instance: it does not wait for the storage gate, does not take the write lock, and does not restore from backup; if it cannot be read, the caller skips and explains.
     /// </summary>
-    /// <param name="path">state.json 的完整路径</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>运行状态；文件已不存在时为 null</returns>
-    /// <exception cref="PuloniaTaskValidationException">文件格式无效</exception>
+    /// Full path to <param name="path">state.json</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Running status; null when the file no longer exists</returns>
+    /// <exception cref="PuloniaTaskValidationException">Invalid file format</exception>
     internal static async Task<PuloniaTaskState?> ReadInstanceStateAsync(string path, CancellationToken ct)
         => await ReadIfExistsAsync(path, ct).ConfigureAwait(false) is { } json ? PuloniaTaskJson.ReadState(json) : null;
 
     /// <summary>
-    /// 只按运行 ID 在共享历史中查找一份完整历史（含快照）：其他实例在本实例启动后归档的运行不在任务服务的常驻索引中，
-    /// 续跑这类运行时据此读取。只检查各计划目录中是否有同名文件，不等待写入门。
+    /// Find a complete history (including snapshots) in the shared history by run ID only: runs archived by other instances after this instance was started are not in the task service's resident index.
+    /// The continuation of this type of runtime is read accordingly. It only checks whether there is a file with the same name in each plan directory and does not wait for the write gate.
     /// </summary>
-    /// <param name="runId">运行 ID</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>历史记录；没有时为 null，损坏时抛出</returns>
+    /// <param name="runId">Run ID</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>History record; null if not available, throws </returns> if damaged
     public async Task<PuloniaTaskRunRecord?> FindHistoryRecordAsync(string runId, CancellationToken ct = default)
     {
         PuloniaTaskValidator.ValidateId(runId, "history/run_id");

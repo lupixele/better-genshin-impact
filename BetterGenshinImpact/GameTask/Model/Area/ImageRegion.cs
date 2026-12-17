@@ -61,7 +61,7 @@ public class ImageRegion : Region
     }
 
     /// <summary>
-    /// 剪裁派生
+    /// clipped derivation
     /// </summary>
     /// <param name="x"></param>
     /// <param name="y"></param>
@@ -73,7 +73,7 @@ public class ImageRegion : Region
         var rect = new Rect(x, y, w, h).ClampTo(SrcMat);
         if (rect.Width <= 0 || rect.Height <= 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(rect), $"DeriveCrop 裁剪区域无效: ({x},{y},{w},{h})，图像大小: {SrcMat.Cols}x{SrcMat.Rows}");
+            throw new ArgumentOutOfRangeException(nameof(rect), $"DeriveCrop Invalid cropping area: ({x},{y},{w},{h}), image size: {SrcMat.Cols}x{SrcMat.Rows}");
         }
         return new ImageRegion(new Mat(SrcMat, rect), rect.X, rect.Y, this, new TranslationConverter(rect.X, rect.Y));
     }
@@ -87,7 +87,7 @@ public class ImageRegion : Region
         var rect = new Rect(x, y, w, h).ClampTo(SrcMat);
         if (rect.Width <= 0 || rect.Height <= 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(rect), $"DeriveCrop 裁剪区域无效: ({x},{y},{w},{h})，图像大小: {SrcMat.Cols}x{SrcMat.Rows}");
+            throw new ArgumentOutOfRangeException(nameof(rect), $"DeriveCrop Invalid cropping area: ({x},{y},{w},{h}), image size: {SrcMat.Cols}x{SrcMat.Rows}");
         }
         return new ImageRegion(new Mat(SrcMat, rect), rect.X, rect.Y, this, new TranslationConverter(rect.X, rect.Y));
     }
@@ -103,24 +103,24 @@ public class ImageRegion : Region
     // }
 
     /// <summary>
-    /// 在本区域内查找最优识别对象
-    /// 或者对该区域进行识别
-    /// 匹配
+    /// Find the best identification object in this area
+    /// Or identify the area
+    /// match
     /// RecognitionTypes.TemplateMatch
     /// RecognitionTypes.OcrMatch
-    /// 识别
+    /// identify
     /// RecognitionTypes.Ocr
     /// </summary>
     /// <param name="ro"></param>
-    /// <param name="successAction">成功找到后做什么</param>
-    /// <param name="failAction">失败后做什么</param>
-    /// <returns>返回最优的一个识别结果RectArea</returns>
+    /// <param name="successAction">What to do after successfully finding it</param>
+    /// <param name="failAction">What to do after failure</param>
+    /// <returns>Returns the optimal recognition result RectArea</returns>
     /// <exception cref="Exception"></exception>
     public Region Find(RecognitionObject ro, Action<Region>? successAction = null, Action? failAction = null)
     {
         if (ro == null)
         {
-            throw new Exception("识别对象不能为null");
+            throw new Exception("The identification object cannot be null");
         }
 
         if (RecognitionTypes.TemplateMatch.Equals(ro.RecognitionType))
@@ -129,7 +129,7 @@ public class ImageRegion : Region
 
             if (template == null)
             {
-                throw new Exception($"[TemplateMatch]识别对象{ro.Name}的模板图片不能为null");
+                throw new Exception($"[TemplateMatch]识别对象{ro.Name}The template image cannot be null");
             }
 
             Mat? ownedRoi = null;
@@ -144,7 +144,7 @@ public class ImageRegion : Region
                     return new Region();
                 }
 
-                // 参考搜索会根据输入截图尺寸同步缩放模板和 mask，普通搜索则直接复用原始 Mat。
+                // Reference search will synchronously scale the template and mask according to the input screenshot size, while ordinary search will directly reuse the original Mat.
                 var effectiveTemplate = ImageRegionReferenceSearchHelper.GetEffectiveTemplate(ro, template, effectiveReferenceBoundingBoxSize, out var shouldDisposeTemplate);
                 Mat? effectiveMask = null;
                 var shouldDisposeMask = false;
@@ -154,13 +154,13 @@ public class ImageRegion : Region
 
                     if (effectiveRegionOfInterest != default)
                     {
-                        // TODO roi 是可以加缓存的
+                        // TODO roi can be cached
                         if (!(0 <= effectiveRegionOfInterest.X && 0 <= effectiveRegionOfInterest.Width &&
                               effectiveRegionOfInterest.X + effectiveRegionOfInterest.Width <= roi.Cols
                               && 0 <= effectiveRegionOfInterest.Y && 0 <= effectiveRegionOfInterest.Height &&
                               effectiveRegionOfInterest.Y + effectiveRegionOfInterest.Height <= roi.Rows))
                         {
-                            TaskControl.Logger.LogError("在图像{W1}x{H1}中查找模板,名称：{Name},ROI位置{X2}x{Y2},区域{H2}x{W2},边界溢出！",
+                            TaskControl.Logger.LogError("Find template in image {W1}x{H1}, name: {Name}, ROI position {X2}x{Y2}, area {H2}x{W2}, boundary overflow!",
                                 roi.Width, roi.Height, ro.Name, effectiveRegionOfInterest.X, effectiveRegionOfInterest.Y,
                                 effectiveRegionOfInterest.Width, effectiveRegionOfInterest.Height);
                         }
@@ -224,7 +224,7 @@ public class ImageRegion : Region
         {
             if (ro.AllContainMatchText.Count == 0 && ro.OneContainMatchText.Count == 0 && ro.RegexMatchText.Count == 0)
             {
-                throw new Exception($"[OCR]识别对象{ro.Name}的匹配文本不能全为空");
+                throw new Exception($"[OCR]识别对象{ro.Name}The matching text cannot be all empty");
             }
 
             if (!ImageRegionReferenceSearchHelper.TryGetReferenceSearchRegion(this, ro, out var effectiveRegionOfInterest, out _))
@@ -244,7 +244,7 @@ public class ImageRegion : Region
 
             int successContainCount = 0, successRegexCount = 0;
             bool successOneContain = false;
-            // 包含匹配 全部包含才成功
+            // Contains matches Success is achieved only if all are included
             foreach (var s in ro.AllContainMatchText)
             {
                 if (text.Contains(s))
@@ -253,7 +253,7 @@ public class ImageRegion : Region
                 }
             }
 
-            // 包含匹配 包含一个就成功
+            // Contains a match. Contains one to succeed.
             foreach (var s in ro.OneContainMatchText)
             {
                 if (text.Contains(s))
@@ -263,7 +263,7 @@ public class ImageRegion : Region
                 }
             }
 
-            // 正则匹配
+            // Regular match
             foreach (var re in ro.RegexMatchText)
             {
                 if (Regex.IsMatch(text, re))
@@ -279,7 +279,7 @@ public class ImageRegion : Region
                 var newRa = Derive(effectiveRegionOfInterest);
                 if (ro.DrawOnWindow && !string.IsNullOrEmpty(ro.Name))
                 {
-                    // 画出OCR识别到的区域
+                    // Draw the area recognized by OCR
                     var drawList = result.Regions.Select(item =>
                         this.ToMaskWindowDrawingRect(item.Rect.BoundingRect() + effectiveRegionOfInterest.Location,
                             ro.DrawOnWindowPen)).ToList();
@@ -334,7 +334,7 @@ public class ImageRegion : Region
             {
                 if (ro.DrawOnWindow && !string.IsNullOrEmpty(ro.Name))
                 {
-                    // 画出OCR识别到的区域
+                    // Draw the area recognized by OCR
                     var drawList = result.Regions.Select(item =>
                         this.ToMaskWindowDrawingRect(item.Rect.BoundingRect() + effectiveRegionOfInterest.Location,
                             ro.DrawOnWindowPen)).ToList();
@@ -368,28 +368,28 @@ public class ImageRegion : Region
         }
         else
         {
-            throw new Exception($"ImageRegion不支持的识别类型{ro.RecognitionType}");
+            throw new Exception($"Recognition type not supported by ImageRegion{ro.RecognitionType}");
         }
     }
 
     /// <summary>
-    /// 在本区域内查找识别对象
-    /// 返回所有找到的结果
-    /// 仅支持:
+    /// Find identified objects in this area
+    /// Return all found results
+    /// Only supports:
     /// RecognitionTypes.TemplateMatch
     /// RecognitionTypes.Ocr
     /// </summary>
     /// <param name="ro"></param>
-    /// <param name="successAction">成功找到后做什么</param>
-    /// <param name="failAction">失败后做什么</param>
-    /// <returns>无内嵌图片的 RectArea List</returns>
+    /// <param name="successAction">What to do after successfully finding it</param>
+    /// <param name="failAction">What to do after failure</param>
+    /// <returns>RectArea List</returns> without embedded images
     /// <exception cref="Exception"></exception>
     public List<Region> FindMulti(RecognitionObject ro, Action<List<Region>>? successAction = null,
         Action? failAction = null)
     {
         if (ro == null)
         {
-            throw new Exception("识别对象不能为null");
+            throw new Exception("The identification object cannot be null");
         }
 
         if (RecognitionTypes.TemplateMatch.Equals(ro.RecognitionType))
@@ -398,7 +398,7 @@ public class ImageRegion : Region
 
             if (template == null)
             {
-                throw new Exception($"[TemplateMatch]识别对象{ro.Name}的模板图片不能为null");
+                throw new Exception($"[TemplateMatch]识别对象{ro.Name}The template image cannot be null");
             }
 
             Mat? ownedRoi = null;
@@ -413,7 +413,7 @@ public class ImageRegion : Region
                     return [];
                 }
 
-                // 参考搜索会根据输入截图尺寸同步缩放模板和 mask，普通搜索则直接复用原始 Mat。
+                // Reference search will synchronously scale the template and mask according to the input screenshot size, while ordinary search will directly reuse the original Mat.
                 var effectiveTemplate = ImageRegionReferenceSearchHelper.GetEffectiveTemplate(ro, template, effectiveReferenceBoundingBoxSize, out var shouldDisposeTemplate);
                 Mat? effectiveMask = null;
                 var shouldDisposeMask = false;
@@ -504,7 +504,7 @@ public class ImageRegion : Region
             var resRaList = new List<Region>();
             foreach (var ocrRegion in result.Regions)
             {
-                // PaddleOCR 的旋转文本框在取外接矩形时可能略微超出输入图像，必须先按 OCR 输入范围裁剪。
+                // PaddleOCR's rotated text box may slightly exceed the input image when taking the enclosing rectangle, and must be cropped according to the OCR input range first.
                 var rect = ocrRegion.Rect.BoundingRect().ClampTo(roi);
                 if (rect.Width <= 0 || rect.Height <= 0)
                 {
@@ -520,7 +520,7 @@ public class ImageRegion : Region
             {
                 if (ro.DrawOnWindow && !string.IsNullOrEmpty(ro.Name))
                 {
-                    // 画出OCR识别到的区域
+                    // Draw the area recognized by OCR
                     var drawList = resRaList.Select(item => item.SelfToMaskWindowDrawingRect(ro.DrawOnWindowPen)).ToList();
                     DrawingBoard.Set(ro.Name, drawList);
                 }
@@ -541,7 +541,7 @@ public class ImageRegion : Region
         }
         else
         {
-            throw new Exception($"RectArea多目标识别不支持的识别类型{ro.RecognitionType}");
+            throw new Exception($"Recognition type not supported by RectArea multi-target recognition{ro.RecognitionType}");
         }
     }
 

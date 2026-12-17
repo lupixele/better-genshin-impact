@@ -2,12 +2,12 @@ using BetterGenshinImpact.GameTask.SoloTask;
 
 namespace BetterGenshinImpact.GameTask.Common.Resin;
 
-/// <summary>领奖任务的结果数据：奖励汇总与树脂使用报告。</summary>
+/// <summary>Result data of the reward task: reward summary and resin usage report. </summary>
 public sealed class ResinClaimData
 {
-    /// <summary>识别到的奖励；未开启奖励识别时集合为空。</summary>
+    /// <summary> Rewards recognized; the collection is empty when reward recognition is not enabled. </summary>
     public RewardSummary Rewards { get; set; } = new();
 
-    /// <summary>本次树脂使用情况。</summary>
+    /// <summary>Resin usage this time. </summary>
     public ResinUsageReport Resin { get; set; } = new();
 }

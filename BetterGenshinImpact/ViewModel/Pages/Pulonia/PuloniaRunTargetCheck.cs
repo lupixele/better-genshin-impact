@@ -10,56 +10,56 @@ using BetterGenshinImpact.View.Windows;
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
 /// <summary>
-/// 提交前确认的结果：是否继续提交，以及本实例的运行是否允许把其他在线实例挤下线（统筹设计 4.6）。
+/// The result of confirmation before submission: whether to continue submitting, and whether the operation of this instance allows other online instances to be pushed offline (Overall Design 4.6).
 /// </summary>
-/// <param name="AllowDisplaceOnlineInstance">用户已确认切换会把其他在线实例挤下线；只对本实例的本地运行生效</param>
+/// <param name="AllowDisplaceOnlineInstance">The user has confirmed that switching will push other online instances offline; it will only take effect on the local running of this instance</param>
 public sealed record PuloniaRunTargetConfirmation(bool AllowDisplaceOnlineInstance)
 {
-    /// <summary>没有需要确认的情况，直接提交。</summary>
+    /// <summary>There is no need to confirm, please submit directly. </summary>
     public static PuloniaRunTargetConfirmation Proceed { get; } = new(false);
 }
 
 /// <summary>
-/// 一个目标实例在提交前的情况：实例键、显示名、当前账户（提交前重新读取）与本次预期的运行账户。
+/// The situation of a target instance before submission: instance key, display name, current account (reread before submission) and the expected running account this time.
 /// </summary>
-/// <param name="InstanceKey">实例键</param>
-/// <param name="InstanceName">实例显示名</param>
-/// <param name="IsLocal">是否在本实例本地提交</param>
-/// <param name="CurrentAccountId">实例当前账户；“未确定”时为 null</param>
-/// <param name="RunAccountId">预期运行账户：计划指定账户时为该账户，否则为实例当前账户</param>
+/// <param name="InstanceKey">Instance Key</param>
+/// <param name="InstanceName">Instance display name</param>
+/// <param name="IsLocal"> Whether to submit </param> locally in this instance
+/// <param name="CurrentAccountId">Current account of the instance; null</param> when "undetermined"
+/// <param name="RunAccountId">Intended running account: This is the account when planning to specify an account, otherwise it is the current account of the instance </param>
 internal sealed record PuloniaRunTargetState(string InstanceKey, string InstanceName, bool IsLocal, string? CurrentAccountId,
     string? RunAccountId)
 {
-    /// <summary>云原神实例不能切换账户。</summary>
+    /// <summary>Yun Yuanshen instance cannot switch accounts. </summary>
     public bool IsWebView => InstanceKey.StartsWith(PuloniaInstanceKey.WebViewPrefix, StringComparison.Ordinal);
 }
 
 /// <summary>
-/// 提交前检查的结论：需要提示但允许坚持提交的问题，以及本实例运行需要确认的“挤下线”说明。
+/// Conclusions of the pre-submission check: issues that require prompting but are allowed to persist in submission, and "squeeze offline" instructions that need to be confirmed to run this instance.
 /// </summary>
-/// <param name="Problems">问题说明，每条一句</param>
-/// <param name="LocalDisplacement">本实例运行切换时会把其他在线实例挤下线的说明；没有时为 null</param>
+/// <param name="Problems">Problem description, one sentence for each item</param>
+/// <param name="LocalDisplacement">Instructions that other online instances will be pushed offline when this instance is running and switched; if not, it is null</param>
 internal sealed record PuloniaRunTargetFindings(IReadOnlyList<string> Problems, string? LocalDisplacement);
 
 /// <summary>
-/// “运行于”的提交前检查（统筹设计 4.5、4.6、9.4），任务计划页与新一条龙页共用：
-/// 按每个目标实例计算预期运行账户，检查账户重复、账户已被占用、当前账户未确定、云原神不能切换，以及切换会把其他在线实例挤下线。
-/// 有问题时说明原因，用户可以坚持提交，也可以返回在“运行于”中修改各实例的当前账户；只有一个实例且没有问题时不弹任何框。
-/// 不含游戏节点的计划不确定运行账户，不检查。
+/// "Run on" pre-submission check (Core Design 4.5, 4.6, 9.4), the task planning page is shared with the new one-stop page:
+/// Calculate the expected running account for each target instance, check account duplication, account has been occupied, current account is not determined, Yuanyuan Shen cannot be switched, and switching will squeeze other online instances offline.
+/// If there is a problem, explain the reason. The user can insist on submitting, or go back and modify the current account of each instance in "Run on"; if there is only one instance and there is no problem, no box will pop up.
+/// Plans that do not contain game nodes do not determine the running account and are not checked.
 /// </summary>
 public sealed class PuloniaRunTargetCheck
 {
-    /// <summary>账户服务：账户目录、各实例当前账户、账户占用与在线判断。</summary>
+    /// <summary>Account service: account directory, current account of each instance, account occupancy and online judgment. </summary>
     private readonly IPuloniaAccountService _accounts;
 
-    /// <summary>任务类型 → 是否需要游戏会话。</summary>
+    /// <summary>Task Type → Whether a game session is required. </summary>
     private readonly IReadOnlyDictionary<string, bool> _requiresGameSession;
 
     /// <summary>
-    /// 建立检查。
+    /// Create a check.
     /// </summary>
-    /// <param name="accounts">账户服务</param>
-    /// <param name="definitions">任务能力定义，用于判断计划是否含游戏节点</param>
+    /// <param name="accounts">Account Service</param>
+    /// <param name="definitions">Task capability definition, used to determine whether the plan contains game nodes </param>
     public PuloniaRunTargetCheck(IPuloniaAccountService accounts, IReadOnlyList<PuloniaTaskDefinition> definitions)
     {
         _accounts = accounts;
@@ -68,19 +68,19 @@ public sealed class PuloniaRunTargetCheck
     }
 
     /// <summary>
-    /// 提交前确认：读取最新的账户目录与各实例当前账户，按规则检查；有问题时提示，用户选择返回时调用 <paramref name="returnToChoice"/>。
+    /// Confirm before submission: Read the latest account directory and the current account of each instance, check according to the rules; prompt if there is a problem, and call <paramref name="returnToChoice"/> when the user chooses to return.
     /// </summary>
-    /// <param name="document">要运行的计划</param>
-    /// <param name="targets">目标实例</param>
-    /// <param name="returnToChoice">用户选择返回修改时调用，例如展开“运行于”</param>
-    /// <returns>继续提交时的确认结果；用户取消时为 null</returns>
+    /// <param name="document">Plan to run</param>
+    /// <param name="targets">Target instance</param>
+    /// <param name="returnToChoice"> Called when the user chooses to return to modifications, for example, expand "Run on" </param>
+    /// <returns>The confirmation result when continuing to submit; null</returns> when the user cancels
     public async Task<PuloniaRunTargetConfirmation?> ConfirmAsync(PuloniaTaskPlanDocumentViewModel document,
         IReadOnlyList<PuloniaRunTargetOptionViewModel> targets, Action returnToChoice)
     {
         if (targets.Count == 0 || !RequiresRunAccount(document))
             return PuloniaRunTargetConfirmation.Proceed;
 
-        // 1. 读取最新的账户目录、各目标实例的当前账户与在线实例；读不出时不阻止提交，运行开始时会按实际情况处理
+        // 1. Read the latest account directory, the current account and online instance of each target instance; if it cannot be read, the submission will not be blocked, and the actual situation will be processed when the operation starts.
         IReadOnlyList<PuloniaGenshinAccountProfile> accounts;
         List<PuloniaRunTargetState> states;
         IReadOnlyList<(string InstanceKey, string? CurrentAccountId)> online;
@@ -103,17 +103,17 @@ public sealed class PuloniaRunTargetCheck
             return PuloniaRunTargetConfirmation.Proceed;
         }
 
-        // 2. 按规则检查
+        // 2. Check according to rules
         var findings = Evaluate(document.Plan.AccountId, states, accounts, online,
             accountId => _accounts.GetAccountOccupant(accountId));
 
-        // 3. 有问题：说明并询问是否坚持提交；选择返回时展开“运行于”，在那里就地修改各实例的当前账户
+        // 3. If there is a problem: explain and ask if you insist on submitting; when you choose to return, expand "Run in" and modify the current account of each instance there.
         if (findings.Problems.Count > 0)
         {
-            var message = "提交前发现以下情况，相关的运行开始时可能进入待处理：\n\n"
+            var message = "If the following conditions are found before submission, the relevant operation may be pending at the beginning: \n\n"
                           + string.Join("\n", findings.Problems.Select(problem => "• " + problem))
-                          + "\n\n仍然提交吗？选择“否”可以先修改各实例的当前账户（在“运行于”或标题栏中修改）。";
-            if (await ThemedMessageBox.ShowAsync(message, "检查运行账户", MessageBoxButton.YesNo,
+                          + "\n\nSubmit anyway? Select 'No' to modify the current account of each instance first (modify in 'Run in' or the title bar).";
+            if (await ThemedMessageBox.ShowAsync(message, "Check running account", MessageBoxButton.YesNo,
                     ThemedMessageBox.MessageBoxIcon.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
             {
                 returnToChoice();
@@ -121,10 +121,10 @@ public sealed class PuloniaRunTargetCheck
             }
         }
 
-        // 4. 本实例的运行切换时会把其他在线实例挤下线：确认后本次本地请求带上确认标记
+        // 4. When the operation of this instance is switched, other online instances will be pushed offline: after confirmation, this local request will have a confirmation mark.
         if (findings.LocalDisplacement is { } displacement)
         {
-            if (await ThemedMessageBox.ShowAsync(displacement + "\n\n是否继续？", "切换账户", MessageBoxButton.YesNo,
+            if (await ThemedMessageBox.ShowAsync(displacement + "\n\nContinue?", "Switch account", MessageBoxButton.YesNo,
                     ThemedMessageBox.MessageBoxIcon.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
                 return null;
             return new PuloniaRunTargetConfirmation(true);
@@ -133,50 +133,50 @@ public sealed class PuloniaRunTargetCheck
     }
 
     /// <summary>
-    /// 检查规则（纯逻辑，不读文件）：
-    /// 当前账户未确定（跟随当前账户时）；几个目标的预期运行账户相同；预期运行账户正被其他实例占用；
-    /// 指定账户而目标是云原神、且其当前账户不是该账户；指定账户需要切换，而另一个在线实例的当前账户就是该账户（会挤下线）。
+    /// Checking rules (pure logic, no file reading):
+    /// The current account is not determined (when following the current account); the expected running account of several targets is the same; the expected running account is being occupied by other instances;
+    /// Specify an account and the target is Yuanyuanshen, and its current account is not that account; the specified account needs to be switched, and the current account of another online instance is this account (will squeeze you offline).
     /// </summary>
-    /// <param name="planAccountId">计划的运行账户设置；为空表示跟随当前账户</param>
-    /// <param name="targets">各目标实例的情况</param>
-    /// <param name="accounts">账户目录</param>
-    /// <param name="online">在线实例及其当前账户（含本实例）</param>
-    /// <param name="occupantOf">读取账户当前的占用者；没有被占用时返回 null</param>
-    /// <returns>问题与本实例需要确认的挤下线说明</returns>
+    /// <param name="planAccountId">Planned running account settings; empty means following the current account </param>
+    /// <param name="targets">The situation of each target instance</param>
+    /// <param name="accounts">Account Directory</param>
+    /// <param name="online">Online instances and their current accounts (including this instance)</param>
+    /// <param name="occupantOf">Read the current occupier of the account; if it is not occupied, return null</param>
+    /// <returns>Problem and offline instructions that need to be confirmed in this example</returns>
     internal static PuloniaRunTargetFindings Evaluate(string? planAccountId, IReadOnlyList<PuloniaRunTargetState> targets,
         IReadOnlyList<PuloniaGenshinAccountProfile> accounts, IReadOnlyList<(string InstanceKey, string? CurrentAccountId)> online,
         Func<string, PuloniaLockOwner?> occupantOf)
     {
         var problems = new List<string>();
         string? localDisplacement = null;
-        string Name(string? accountId) => accounts.FirstOrDefault(account => account.Id == accountId)?.Name ?? "未确定";
+        string Name(string? accountId) => accounts.FirstOrDefault(account => account.Id == accountId)?.Name ?? "Undetermined";
 
-        // 1. 跟随当前账户：当前账户未确定的实例无法确定运行账户
+        // 1. Follow the current account: Instances whose current account is not determined cannot determine the running account.
         foreach (var target in targets.Where(target => target.RunAccountId is null))
-            problems.Add($"{target.InstanceName}的当前账户未确定，请先为它选择当前账户。");
+            problems.Add($"The current account of {target.InstanceName} is undetermined, please select the current account for it first.");
 
-        // 2. 几个目标为同一账户运行：同一账户不能同时在两个实例运行，后开始的会进入待处理
+        // 2. Several targets run for the same account: the same account cannot run on two instances at the same time, and the one started later will be processed.
         foreach (var group in targets.Where(target => target.RunAccountId is not null)
                      .GroupBy(target => target.RunAccountId!, StringComparer.Ordinal).Where(group => group.Count() > 1))
-            problems.Add($"{string.Join("、", group.Select(target => target.InstanceName))}都会为“{Name(group.Key)}”运行，"
-                         + "同一账户不能同时在两个实例运行，后开始的会进入待处理。");
+            problems.Add($"{string.Join('、', group.Select(target => target.InstanceName))} will all run for “{Name(group.Key)}”,"
+                         + "The same account cannot run on two instances at the same time, and the one started later will be pending.");
 
-        // 3. 预期运行账户正被其他实例占用；被目标实例自己占用时只是在它的队列中排在后面，不提示
+        // 3. The expected running account is occupied by other instances; when it is occupied by the target instance itself, it will just be queued at the back of its queue without prompting.
         foreach (var target in targets.Where(target => target.RunAccountId is not null))
         {
             if (occupantOf(target.RunAccountId!) is { } occupant && occupant.InstanceKey != target.InstanceKey)
-                problems.Add($"账户“{Name(target.RunAccountId)}”正在{PuloniaAccountService.DescribeOccupant(occupant)}运行，"
-                             + $"{target.InstanceName}的运行开始时会进入待处理。");
+                problems.Add($"Account “{Name(target.RunAccountId)}” is running on {PuloniaAccountService.DescribeOccupant(occupant)},"
+                             + $"The run of {target.InstanceName} will be pending when it starts.");
         }
 
-        // 4. 指定账户：云原神不能切换；其他实例切换时可能把在线实例挤下线
+        // 4. Designated account: Yuanyuanshen cannot be switched; when other instances are switched, the online instance may be squeezed offline.
         if (planAccountId is not null)
         {
             foreach (var target in targets.Where(target => target.CurrentAccountId != planAccountId))
             {
                 if (target.IsWebView)
                 {
-                    problems.Add($"{target.InstanceName}的当前账户是“{Name(target.CurrentAccountId)}”，云原神实例不能切换到“{Name(planAccountId)}”。");
+                    problems.Add($"The current account of {target.InstanceName} is “{Name(target.CurrentAccountId)}”, and the Yuanshen instance cannot be switched to “{Name(planAccountId)}”.");
                     continue;
                 }
                 var displaced = online.Where(instance => instance.InstanceKey != target.InstanceKey
@@ -184,20 +184,20 @@ public sealed class PuloniaRunTargetCheck
                     .Select(instance => PuloniaInstanceKey.Describe(instance.InstanceKey)).ToArray();
                 if (displaced.Length == 0)
                     continue;
-                var text = $"{string.Join("、", displaced)}的当前账户是“{Name(planAccountId)}”且正在线，"
-                           + $"{target.InstanceName}切换到“{Name(planAccountId)}”会把它挤下线。";
-                // 本实例的运行可以在这里确认；下发到子实例的运行不能确认，切换前会进入待处理
+                var text = $"{string.Join('、', displaced)}’s current account is “{Name(planAccountId)}” and is online."
+                           + $"Switching {target.InstanceName} to “{Name(planAccountId)}” will push it offline.";
+                // The running of this instance can be confirmed here; the running of the sub-instance cannot be confirmed and will be pending before switching.
                 if (target.IsLocal)
                     localDisplacement = text;
                 else
-                    problems.Add(text + "下发的运行不会挤下线，会进入待处理。");
+                    problems.Add(text + "The delivered runs will not be pushed offline but will be pending for processing.");
             }
         }
         return new PuloniaRunTargetFindings(problems, localDisplacement);
     }
 
     /// <summary>
-    /// 在线实例及其当前账户（含本实例）：按实例设置枚举，在线判断读取各实例的在线标记。读不出的设置文件跳过。
+    /// Online instances and their current accounts (including this instance): Set enumeration by instance, and read the online mark of each instance through online judgment. Unreadable configuration files are skipped.
     /// </summary>
     private async Task<IReadOnlyList<(string InstanceKey, string? CurrentAccountId)>> ListOnlineInstancesAsync()
     {
@@ -210,9 +210,9 @@ public sealed class PuloniaRunTargetCheck
     }
 
     /// <summary>
-    /// 计划是否会确定运行账户：含启用的游戏节点，或含启用的引用（计划引用、目录引用展开后可能有游戏节点）。
+    /// Whether the plan will determine the running account: with enabled game nodes, or with enabled references (plan references and directory references may have game nodes after expansion).
     /// </summary>
-    /// <param name="document">要运行的计划</param>
+    /// <param name="document">Plan to run</param>
     private bool RequiresRunAccount(PuloniaTaskPlanDocumentViewModel document)
         => document.EnumerateNodes().Any(node => node.IsEffectivelyEnabled
             && (node.IsLeaf

@@ -7,7 +7,7 @@
         xmlns:skillCd="clr-namespace:BetterGenshinImpact.GameTask.SkillCd"
         xmlns:i18n="clr-namespace:BetterGenshinImpact.Service.I18n"
         mc:Ignorable="d"
-        Title="{i18n:T 角色CD配置}"
+        Title="{i18n:T Character CD Settings}"
         Height="600"
         Width="450"
         WindowStartupLocation="CenterOwner"
@@ -30,7 +30,7 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Title="{i18n:T 角色 CD 配置}" Grid.Row="0">
+        <ui:TitleBar Title="{i18n:T Character CD Settings}" Grid.Row="0">
             <ui:TitleBar.Icon>
                 <ui:SymbolIcon Symbol="Settings24" />
             </ui:TitleBar.Icon>
@@ -43,13 +43,13 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <!-- 说明文本 -->
+            <!-- Description text -->
             <TextBlock Grid.Row="0" 
-                       Text="{i18n:T 为指定的角色配置未识别到 CD 数字时的默认值。如玛薇卡开 E 会显示摩托车，识别不到 CD 。仅填写了角色名的角色将使用默认 CD。}" 
+                       Text="{i18n:T 'Set a default CD when no CD number is recognized for specified characters. For example, Mavuika’s Elemental Skill shows a bike and no CD. Only characters with a name entered use the default CD.'}" 
                        Margin="0,0,10,15" 
                        TextWrapping="Wrap" />
 
-            <!-- 列表 -->
+            <!-- list -->
             <ScrollViewer Grid.Row="1" 
                           VerticalScrollBarVisibility="Auto"
                           Padding="0,0,25,0">
@@ -65,7 +65,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
 
-                                <TextBlock Grid.Column="0" Text="{i18n:T 角色名:}" VerticalAlignment="Center" Margin="0,0,5,0" />
+                                <TextBlock Grid.Column="0" Text="{i18n:T Character Name:}" VerticalAlignment="Center" Margin="0,0,5,0" />
                                 <ui:TextBox Grid.Column="1"
                                             Text="{Binding RoleName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                             Margin="0,0,10,0"
@@ -73,7 +73,7 @@
                                             VerticalAlignment="Center"
                                             VerticalContentAlignment="Center" />
 
-                                <TextBlock Grid.Column="2" Text="{i18n:T CD(秒):}" VerticalAlignment="Center" Margin="0,0,5,0" />
+                                <TextBlock Grid.Column="2" Text="{i18n:T CD (s):}" VerticalAlignment="Center" Margin="0,0,5,0" />
                                 <ui:TextBox Grid.Column="3"
                                             Text="{Binding CdValueText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                             MinWidth="80"
@@ -94,9 +94,9 @@
                 </ItemsControl>
             </ScrollViewer>
 
-            <!-- 底部按钮 -->
+            <!-- bottom button -->
             <StackPanel Grid.Row="2" Margin="0,15,10,0">
-                <ui:Button Content="{i18n:T 新增配置}" 
+                <ui:Button Content="{i18n:T New Config}" 
                            Icon="{ui:SymbolIcon Symbol=Add24}" 
                            Appearance="Primary" 
                            HorizontalAlignment="Stretch" 

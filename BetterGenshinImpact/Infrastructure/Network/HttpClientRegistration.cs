@@ -5,15 +5,15 @@ using Microsoft.Extensions.DependencyInjection;
 namespace BetterGenshinImpact.Infrastructure.Network;
 
 /// <summary>
-/// 注册程序代理、命名 HttpClient 和网络诊断。各命名客户端的超时与重定向策略只在这里定义
+/// Registered program agents, named HttpClient, and network diagnostics. The timeout and redirection strategies for each named client are only defined here
 /// </summary>
 public static class HttpClientRegistration
 {
     /// <summary>
-    /// 注册网络基础设施
+    /// Register network infrastructure
     /// </summary>
-    /// <param name="services">服务集合</param>
-    /// <param name="proxy">程序代理，调用方应已用它接管 HttpClient.DefaultProxy</param>
+    /// <param name="services">Service Collection</param>
+    /// <param name="proxy">Program proxy, the caller should have used it to take over HttpClient.DefaultProxy</param>
     public static IServiceCollection AddBgiHttpClients(this IServiceCollection services, AppWebProxy proxy)
     {
         services.AddSingleton(proxy);
@@ -31,7 +31,7 @@ public static class HttpClientRegistration
     }
 
     /// <summary>
-    /// 注册一个命名客户端；移除框架默认的请求日志，避免每个请求都写两条 Information 日志
+    /// Register a named client; remove the framework's default request log to avoid writing two Information logs for each request
     /// </summary>
     private static void AddClient(IServiceCollection services, AppWebProxy proxy, string name, TimeSpan timeout,
         bool automaticDecompression = true, bool allowAutoRedirect = true)

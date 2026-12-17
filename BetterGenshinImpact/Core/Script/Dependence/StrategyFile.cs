@@ -5,39 +5,39 @@ using BetterGenshinImpact.Core.Config;
 namespace BetterGenshinImpact.Core.Script.Dependence;
 
 /// <summary>
-/// 战斗策略文件访问类
-/// 提供JS脚本环境访问 User\AutoFight 目录下战斗策略文件的方法
+/// Combat strategy file access class
+/// Provides a method for the JS script environment to access combat strategy files in the User\AutoFight directory
 /// </summary>
 public class StrategyFile
 {
     private readonly LimitedFile _strategyFile = new(Global.Absolute(@"User\AutoFight"));
 
     /// <summary>
-    /// 判断 User\AutoFight 目录下的路径是否为文件夹
+    /// Determine whether the path under the User\AutoFight directory is a folder
     /// </summary>
-    /// <param name="subPath">相对于 User\AutoFight 的路径</param>
-    /// <returns>是文件夹返回 true，否则返回 false</returns>
+    /// <param name="subPath"> Path relative to User\AutoFight </param>
+    /// <returns> is a folder and returns true, otherwise it returns false </returns>
     public bool IsFolder(string subPath) => _strategyFile.IsFolder(subPath);
 
     /// <summary>
-    /// 判断 User\AutoFight 目录下的路径是否为文件
+    /// Determine whether the path in the User\AutoFight directory is a file
     /// </summary>
-    /// <param name="subPath">相对于 User\AutoFight 的路径</param>
-    /// <returns>是文件返回 true，否则返回 false</returns>
+    /// <param name="subPath"> Path relative to User\AutoFight </param>
+    /// <returns> returns true if the file is a file, otherwise returns false </returns>
     public bool IsFile(string subPath) => _strategyFile.IsFile(subPath);
 
     /// <summary>
-    /// 判断 User\AutoFight 目录下的路径是否存在
+    /// Determine whether the path under the User\AutoFight directory exists
     /// </summary>
-    /// <param name="subPath">相对于 User\AutoFight 的路径</param>
-    /// <returns>存在返回 true，否则返回 false</returns>
+    /// <param name="subPath"> Path relative to User\AutoFight </param>
+    /// Returns true if <returns> exists, otherwise returns false </returns>
     public bool IsExists(string subPath) => _strategyFile.IsExists(subPath);
 
     /// <summary>
-    /// 读取 User\AutoFight 目录下指定文件夹的内容（非递归方式）
-    /// 目录不存在时返回空数组，不会自动创建目录
+    /// Read the contents of the specified folder under the User\AutoFight directory (non-recursive)
+    /// If the directory does not exist, an empty array will be returned and the directory will not be automatically created.
     /// </summary>
-    /// <param name="subPath">相对于 User\AutoFight 的子目录路径，默认为根目录</param>
-    /// <returns>文件夹内所有文件和文件夹的相对路径数组，出错时返回空数组</returns>
+    /// <param name="subPath">The subdirectory path relative to User\AutoFight, defaulting to the root directory </param>
+    /// <returns>The relative path array of all files and folders in the folder, and an empty array is returned in case of error</returns>
     public string[] ReadPathSync(string subPath = "./") => _strategyFile.ReadPathSync(subPath);
 }

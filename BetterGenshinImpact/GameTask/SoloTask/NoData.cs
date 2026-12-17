@@ -1,7 +1,7 @@
 namespace BetterGenshinImpact.GameTask.SoloTask;
 
 /// <summary>
-/// 没有附加结果数据的任务使用的空数据。
+/// Empty data used by tasks with no additional result data.
 /// </summary>
 public sealed class NoData
 {

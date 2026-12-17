@@ -19,12 +19,12 @@
                  ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
                  ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
     <ui:FluentWindow.Resources>
-        <!--  分区标题  -->
+        <!--  Section title  -->
         <Style x:Key="SectionTitle" TargetType="ui:TextBlock">
             <Setter Property="Margin" Value="0,16,0,8" />
             <Setter Property="FontTypography" Value="BodyStrong" />
         </Style>
-        <!--  高级设置中的原始 JSON 编辑框  -->
+        <!--  Raw JSON edit box in advanced settings  -->
         <Style x:Key="JsonEditor" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
             <Setter Property="MinHeight" Value="96" />
             <Setter Property="Margin" Value="0,6,0,0" />
@@ -49,17 +49,17 @@
                      ShowMaximize="False"
                      ShowMinimize="False" />
 
-        <!--  计划自动保存失败提示：仅在 LastSaveError 有值时显示，固定在内容区顶部，不随滚动隐藏  -->
+        <!--  Scheduled auto-save failure prompt: only displayed when LastSaveError has a value, fixed at the top of the content area, and not hidden with scrolling  -->
         <ui:InfoBar Grid.Row="1"
                     Margin="24,8,24,0"
                     IsClosable="False"
                     IsOpen="True"
-                    Message="{Binding Document.LastSaveError, Mode=OneWay, StringFormat='修改仍保留在当前计划中，下次编辑后会自动重试保存。原因：{0}'}"
+                    Message="{Binding Document.LastSaveError, Mode=OneWay, StringFormat='Modifications remain in the current plan and will be automatically retried after the next edit. Reason:{0}'}"
                     Severity="Error"
-                    Title="任务计划保存失败">
+                    Title="Failed to save task plan">
             <ui:InfoBar.Style>
                 <Style TargetType="ui:InfoBar" BasedOn="{StaticResource {x:Type ui:InfoBar}}">
-                    <!--  没有保存错误时整体折叠，连同外边距一起不占位  -->
+                    <!--  When there is no saving error, the entire process will be collapsed without occupying any space together with the margins.  -->
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding Document.LastSaveError, Mode=OneWay}" Value="{x:Null}">
                             <Setter Property="Visibility" Value="Collapsed" />
@@ -73,7 +73,7 @@
                       HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="24,8,24,20">
-                <!--  概览：任务名称、类型与启用开关  -->
+                <!--  Overview: Task name, type and enablement switches  -->
                 <Grid Margin="0,4,0,4">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -103,19 +103,19 @@
                     <ui:ToggleSwitch Grid.Column="2"
                                      VerticalAlignment="Center"
                                      IsChecked="{Binding IsEnabled, Mode=TwoWay}"
-                                     OffContent="已停用"
-                                     OnContent="已启用"
-                                     ToolTip="停用后运行计划时跳过此任务" />
+                                     OffContent="Deactivated"
+                                     OnContent="Enabled"
+                                     ToolTip="Skip this task when running the schedule after deactivation" />
                 </Grid>
 
-                <!--  基本  -->
-                <ui:TextBlock Style="{StaticResource SectionTitle}" Text="基本" />
+                <!--  Basic  -->
+                <ui:TextBlock Style="{StaticResource SectionTitle}" Text="Basic" />
                 <ui:CardControl Margin="0,0,0,8" Icon="{ui:SymbolIcon Rename24}">
                     <ui:CardControl.Header>
                         <StackPanel>
-                            <ui:TextBlock FontTypography="Body" Text="任务名称" />
+                            <ui:TextBlock FontTypography="Body" Text="Task name" />
                             <ui:TextBlock Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                                          Text="显示在任务计划中的名称"
+                                          Text="The name that appears in the task schedule"
                                           TextWrapping="Wrap" />
                         </StackPanel>
                     </ui:CardControl.Header>
@@ -128,9 +128,9 @@
                                 Visibility="{Binding CanConfigureRepeat, Converter={StaticResource BooleanToVisibilityConverter}}">
                     <ui:CardControl.Header>
                         <StackPanel>
-                            <ui:TextBlock FontTypography="Body" Text="执行次数" />
+                            <ui:TextBlock FontTypography="Body" Text="Number of executions" />
                             <ui:TextBlock Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                                          Text="按顺序完整执行组内全部任务的轮数"
+                                          Text="The number of rounds to complete all tasks in the group in sequence"
                                           TextWrapping="Wrap" />
                         </StackPanel>
                     </ui:CardControl.Header>
@@ -155,9 +155,9 @@
                                 Visibility="{Binding CanEditPath, Converter={StaticResource BooleanToVisibilityConverter}}">
                     <ui:CardControl.Header>
                         <StackPanel>
-                            <ui:TextBlock FontTypography="Body" Text="资源路径" />
+                            <ui:TextBlock FontTypography="Body" Text="Resource path" />
                             <ui:TextBlock Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                                          Text="本地路线、脚本或录制文件的位置"
+                                          Text="The location of local routes, scripts, or recordings"
                                           TextWrapping="Wrap" />
                         </StackPanel>
                     </ui:CardControl.Header>
@@ -170,36 +170,36 @@
                                 Visibility="{Binding CanUpdateResourceVersion, Converter={StaticResource BooleanToVisibilityConverter}}">
                     <ui:CardControl.Header>
                         <StackPanel>
-                            <ui:TextBlock FontTypography="Body" Text="资源版本" />
+                            <ui:TextBlock FontTypography="Body" Text="Resource version" />
                             <ui:TextBlock Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                                          Text="{Binding Node.ResourceVersionText, StringFormat=当前使用：{0}}"
+                                          Text="{Binding Node.ResourceVersionText, StringFormat='Currently in use: {0}'}"
                                           TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </ui:CardControl.Header>
                     <ui:Button Margin="0,0,36,0"
                                Command="{Binding Session.UpdateResourceVersionCommand, Mode=OneWay}"
                                CommandParameter="{Binding Node}"
-                               Content="更新资源"
-                               ToolTip="读取本机仓库的最新内容，确认后立即生效" />
+                               Content="Update resources"
+                               ToolTip="Read the latest content of the local warehouse, and it will take effect immediately after confirmation." />
                 </ui:CardControl>
 
-                <!--  独立任务设置：优先使用独立任务的专属设置界面  -->
+                <!--  Independent task settings: Prioritize using the exclusive settings interface for independent tasks  -->
                 <StackPanel Visibility="{Binding HasSettings, Converter={StaticResource BooleanToVisibilityConverter}}">
-                    <ui:TextBlock Style="{StaticResource SectionTitle}" Text="任务设置" />
+                    <ui:TextBlock Style="{StaticResource SectionTitle}" Text="Task settings" />
                     <ui:TextBlock Margin="0,-4,0,10"
                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                  Text="仅对这个任务生效；未修改的项沿用任务默认值。"
+                                  Text="Only takes effect for this task; unmodified items inherit the task default values."
                                   TextWrapping="Wrap" />
                     <controls:PuloniaTaskSettingsEditorView DataContext="{Binding Settings}" />
                 </StackPanel>
 
-                <!--  JS 脚本自定义设置：按项目 settings_ui 在独立窗口中编辑，确认后立即生效  -->
+                <!--  JS script custom settings: Edit settings_ui in an independent window by project, and it will take effect immediately after confirmation.  -->
                 <StackPanel Visibility="{Binding HasTaskTools, Converter={StaticResource BooleanToVisibilityConverter}}">
-                    <ui:TextBlock Style="{StaticResource SectionTitle}" Text="任务设置" />
+                    <ui:TextBlock Style="{StaticResource SectionTitle}" Text="Task settings" />
                     <ui:CardControl Margin="0,0,0,8" Icon="{ui:SymbolIcon Code24}">
                         <ui:CardControl.Header>
                             <StackPanel>
-                                <ui:TextBlock FontTypography="Body" Text="脚本自定义设置" />
+                                <ui:TextBlock FontTypography="Body" Text="Script custom settings" />
                                 <ui:TextBlock Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                                               Text="{Binding Advanced.ScriptSettingsSummary, Mode=OneWay}"
                                               TextWrapping="Wrap" />
@@ -207,17 +207,17 @@
                         </ui:CardControl.Header>
                         <ui:Button Margin="0,0,36,0"
                                    Command="{Binding Advanced.EditScriptSettingsCommand, Mode=OneWay}"
-                                   Content="配置" />
+                                   Content="Config" />
                     </ui:CardControl>
                 </StackPanel>
 
-                <!--  共享设置：队伍、战斗、拾取、行走、路线 CD 与 Shell，在独立窗口中逐项修改，立即生效并向下传播  -->
+                <!--  Shared settings: team, battle, pickup, walking, route CD and Shell, modified one by one in an independent window, effective immediately and propagated downwards  -->
                 <StackPanel Visibility="{Binding Advanced.CanEditSharedSettings, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
-                    <ui:TextBlock Style="{StaticResource SectionTitle}" Text="共享设置" />
+                    <ui:TextBlock Style="{StaticResource SectionTitle}" Text="Sharing settings" />
                     <ui:CardControl Margin="0,0,0,8" Icon="{ui:SymbolIcon Settings24}">
                         <ui:CardControl.Header>
                             <StackPanel>
-                                <ui:TextBlock FontTypography="Body" Text="队伍、战斗、拾取与行走等" />
+                                <ui:TextBlock FontTypography="Body" Text="Teams, combat, pickup and walking, etc." />
                                 <ui:TextBlock Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                                               Text="{Binding Advanced.SharedSettingsSummary, Mode=OneWay}"
                                               TextWrapping="Wrap" />
@@ -225,24 +225,24 @@
                         </ui:CardControl.Header>
                         <ui:Button Margin="0,0,36,0"
                                    Command="{Binding Advanced.EditSharedSettingsCommand, Mode=OneWay}"
-                                   Content="配置" />
+                                   Content="Config" />
                     </ui:CardControl>
                 </StackPanel>
 
-                <!--  高级设置：原始数据编辑，点击各自的“应用”后立即生效  -->
+                <!--  Advanced settings: Original data editing, effective immediately after clicking the respective "Apply"  -->
                 <ui:CardExpander Margin="0,16,0,0"
                                  ContentPadding="16"
                                  Icon="{ui:SymbolIcon Code24}">
                     <ui:CardExpander.Header>
                         <StackPanel>
-                            <ui:TextBlock FontTypography="Body" Text="高级设置" />
+                            <ui:TextBlock FontTypography="Body" Text="Advanced settings" />
                             <ui:TextBlock Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                                          Text="原始任务参数、共享设置与执行策略，点击“应用”后立即生效"
+                                          Text="Original task parameters, sharing settings and execution strategies will take effect immediately after clicking &quot;Apply&quot;"
                                           TextWrapping="Wrap" />
                         </StackPanel>
                     </ui:CardExpander.Header>
                     <StackPanel>
-                        <!--  原始任务参数（仅叶子）  -->
+                        <!--  Original task parameters (leaves only)  -->
                         <StackPanel Visibility="{Binding Advanced.CanEditParameters, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <ui:TextBlock FontTypography="BodyStrong" Text="{Binding Advanced.ParameterEditorTitle, Mode=OneWay}" />
                             <TextBox Style="{StaticResource JsonEditor}"
@@ -252,52 +252,52 @@
                                         Orientation="Horizontal">
                                 <ui:Button Margin="0,0,8,0"
                                            Command="{Binding Advanced.RestoreParameterInheritanceCommand, Mode=OneWay}"
-                                           Content="清空本任务参数"
-                                           ToolTip="删除本任务单独设置的任务参数，恢复使用能力默认值；共享设置不受影响" />
-                                <ui:Button Command="{Binding Advanced.ApplyParametersCommand, Mode=OneWay}" Content="应用参数" />
+                                           Content="Clear the parameters of this task"
+                                           ToolTip="Delete the task parameters set separately for this task and restore the default values ​​of the usage capabilities; the shared settings will not be affected" />
+                                <ui:Button Command="{Binding Advanced.ApplyParametersCommand, Mode=OneWay}" Content="Application parameters" />
                             </StackPanel>
                         </StackPanel>
 
-                        <!--  原始共享设置  -->
+                        <!--  Original sharing settings  -->
                         <ui:TextBlock Margin="0,16,0,0"
                                       FontTypography="BodyStrong"
-                                      Text="共享设置（JSON 对象，设置项 ID 到值）" />
+                                      Text="Shared settings (JSON object, setting item ID to value)" />
                         <TextBox Style="{StaticResource JsonEditor}"
                                  Text="{Binding Advanced.SettingsJson, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                         <ui:Button Margin="0,6,0,0"
                                    HorizontalAlignment="Right"
                                    Command="{Binding Advanced.ApplySettingsCommand, Mode=OneWay}"
-                                   Content="应用共享设置" />
+                                   Content="App sharing settings" />
 
-                        <!--  执行策略  -->
+                        <!--  execution strategy  -->
                         <ui:TextBlock Margin="0,16,0,0"
                                       FontTypography="BodyStrong"
-                                      Text="执行策略" />
+                                      Text="execution strategy" />
                         <TextBox Style="{StaticResource JsonEditor}"
                                  Text="{Binding Advanced.PolicyJson, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                         <ui:Button Margin="0,6,0,0"
                                    HorizontalAlignment="Right"
                                    Command="{Binding Advanced.ApplyPolicyCommand, Mode=OneWay}"
-                                   Content="应用策略" />
+                                   Content="Apply strategy" />
 
-                        <!--  引用来源（仅计划或目录引用）  -->
+                        <!--  Citing sources (plan or catalog citations only)  -->
                         <StackPanel Visibility="{Binding Advanced.HasSource, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <ui:TextBlock Margin="0,16,0,0"
                                           FontTypography="BodyStrong"
-                                          Text="引用来源" />
+                                          Text="Citing sources" />
                             <TextBox Style="{StaticResource JsonEditor}"
                                      Text="{Binding Advanced.SourceJson, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                             <ui:Button Margin="0,6,0,0"
                                        HorizontalAlignment="Right"
                                        Command="{Binding Advanced.ApplySourceCommand, Mode=OneWay}"
-                                       Content="应用来源" />
+                                       Content="Application source" />
                         </StackPanel>
 
-                        <!--  最终生效的参数及其来源  -->
+                        <!--  Final effective parameters and their sources  -->
                         <StackPanel Visibility="{Binding Node.IsLeaf, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <ui:TextBlock Margin="0,16,0,6"
                                           FontTypography="BodyStrong"
-                                          Text="最终生效的参数" />
+                                          Text="Final parameters that take effect" />
                             <ItemsControl ItemsSource="{Binding Advanced.EffectiveParameters, Mode=OneWay}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -308,7 +308,7 @@
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="{Binding Name}"
                                                        TextTrimming="CharacterEllipsis"
-                                                       ToolTip="{Binding Source, StringFormat=来源：{0}}" />
+                                                       ToolTip="{Binding Source, StringFormat='Source:{0}'}" />
                                             <TextBlock Grid.Column="1"
                                                        FontFamily="Consolas"
                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
@@ -330,7 +330,7 @@
             </StackPanel>
         </ScrollViewer>
 
-        <!--  底部操作栏  -->
+        <!--  Bottom action bar  -->
         <Border Grid.Row="3"
                 Padding="24,12"
                 Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
@@ -351,10 +351,10 @@
                                Margin="0,0,8,0"
                                Appearance="Primary"
                                Command="{Binding SaveCommand}"
-                               Content="保存" />
+                               Content="Save" />
                     <ui:Button MinWidth="96"
                                Command="{Binding CancelCommand}"
-                               Content="取消"
+                               Content="Cancel"
                                IsCancel="True" />
                 </StackPanel>
             </Grid>

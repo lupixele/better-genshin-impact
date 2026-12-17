@@ -17,15 +17,15 @@ namespace BetterGenshinImpact.GameTask.Music.Service;
 public sealed class MusicCoverService : IMusicCoverService
 {
     /// <summary>
-    /// 封面缓存（Data/Cache/Files/music-artwork，180 天）
+    /// Cover cache (Data/Cache/Files/music-artwork, 180 days)
     /// </summary>
     private readonly IFileCache _fileCache;
     private readonly HttpClient _httpClient;
     private readonly ILogger<MusicCoverService> _logger = App.GetLogger<MusicCoverService>();
     private int _stopRemoteRequests;
 
-    /// <param name="fileCache">文件缓存</param>
-    /// <param name="httpClientFactory">命名 HttpClient 工厂，搜索和封面下载都使用图片客户端</param>
+    /// <param name="fileCache">File Cache</param>
+    /// <param name="httpClientFactory">Name the HttpClient factory. Both search and cover download use the image client</param>
     public MusicCoverService(IFileCache fileCache, IHttpClientFactory httpClientFactory)
     {
         _fileCache = fileCache;
@@ -57,7 +57,7 @@ public sealed class MusicCoverService : IMusicCoverService
         }
         catch (Exception e)
         {
-            _logger.LogDebug(e, "解码音乐封面失败：{SongName}", songName);
+            _logger.LogDebug(e, "Failed to decode music cover: {SongName}", songName);
             return null;
         }
     }
@@ -109,7 +109,7 @@ public sealed class MusicCoverService : IMusicCoverService
         catch (Exception e)
         {
             Interlocked.Exchange(ref _stopRemoteRequests, 1);
-            _logger.LogDebug(e, "通过 iTunes Search API 获取音乐封面失败，已停止后续远程请求：{SongName}", songName);
+            _logger.LogDebug(e, "Failed to obtain music cover through iTunes Search API, subsequent remote requests have been stopped: {SongName}", songName);
             return null;
         }
     }

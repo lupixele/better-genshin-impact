@@ -26,18 +26,18 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.AutoEat;
 
 /// <summary>
-/// 自动吃药任务
-/// 检测红血自动使用便携营养袋
+/// Automatic medication taking task
+/// Detect red blood and automatically use portable nutrition bag
 /// </summary>
 public class AutoEatTask : BaseIndependentTask, ISoloTask<AutoEatParam, AutoEatData>
 {
     /// <summary>
-    /// 本次运行使用的运行环境，截图、等待与遮罩清理都只使用它
+    /// The running environment used in this run, only use it for screenshots, waiting and mask cleaning.
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 本次运行的任务参数，在 <see cref="RunAsync"/> 开头赋值
+    /// The task parameters for this run are assigned at the beginning of <see cref="RunAsync"/>
     /// </summary>
     private AutoEatParam _taskParam = null!;
 
@@ -47,10 +47,10 @@ public class AutoEatTask : BaseIndependentTask, ISoloTask<AutoEatParam, AutoEatD
     private CancellationToken _ct;
 
     /// <summary>
-    /// 创建自动吃药任务
+    /// Create automatic medication taking tasks
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
+    /// <param name="config">Configure root </param>
     public AutoEatTask(GameRuntime runtime, AllConfig config) : base(runtime.SystemInfo)
     {
         _runtime = runtime;
@@ -58,26 +58,26 @@ public class AutoEatTask : BaseIndependentTask, ISoloTask<AutoEatParam, AutoEatD
     }
 
     /// <summary>
-    /// 运行自动吃药。未指定食物时持续检测红血并使用便携营养袋，直到取消；
-    /// 指定食物时打开背包吃一份，并在结果数据中返回剩余数量。取消时抛出异常
+    /// Run automatic medication. Continue to test red blood and use portable nutrition bags when no food is prescribed until canceled;
+    /// When food is specified, the backpack is opened to eat one portion, and the remaining quantity is returned in the result data. Throws exception when canceling
     /// </summary>
-    /// <param name="param">任务参数</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>任务结果，<see cref="AutoEatData.Count"/> 为原来的返回值</returns>
+    /// <param name="param">Task parameters</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Task result, <see cref="AutoEatData.Count"/> is the original return value </returns>
     public async Task<SoloTaskResult<AutoEatData>> RunAsync(AutoEatParam param, CancellationToken ct)
     {
         _taskParam = param;
         _ct = ct;
 
         Init();
-        _logger.LogInformation("自动吃药任务启动");
+        _logger.LogInformation("Automatically taking medicine task starts");
 
         if (String.IsNullOrWhiteSpace(_taskParam.FoodName))
         {
             if (!IsTakeFood())
             {
-                _logger.LogWarning("未装备 \"{Tool}\"，无法启用自动吃药功能", "便携营养袋");
-                return SoloTaskResult.Failed("gadget_not_equipped", "未装备“便携营养袋”，无法启用自动吃药功能");
+                _logger.LogWarning("Not equipped \'{Tool}\', unable to enable automatic medication function", "Portable nutrition bag");
+                return SoloTaskResult.Failed("gadget_not_equipped", "If the 'portable nutrition bag' is not equipped, the automatic medication function cannot be enabled.");
             }
 
             try
@@ -86,21 +86,21 @@ public class AutoEatTask : BaseIndependentTask, ISoloTask<AutoEatParam, AutoEatD
             }
             catch (Exception e)
             {
-                _logger.LogError(e, "自动吃药任务发生异常");
+                _logger.LogError(e, "An exception occurred in the automatic medication task");
                 throw;
             }
             finally
             {
-                _logger.LogInformation("自动吃药任务结束");
+                _logger.LogInformation("Automatically taking medicine task ends");
             }
 
-            // 主循环只会因取消结束，取消时向上抛出
+            // The main loop will only end due to cancellation, and will be thrown upward when cancelled.
             _ct.ThrowIfCancellationRequested();
-            return SoloTaskResult.Unverified(new AutoEatData(), "自动吃药任务结束");
+            return SoloTaskResult.Unverified(new AutoEatData(), "Automatically taking medicine task ends");
         }
         else
         {
-            _logger.LogInformation("打开背包寻找{name}……", _taskParam.FoodName);
+            _logger.LogInformation("Open the backpack to find {name}……", _taskParam.FoodName);
             await new ReturnMainUiTask(_runtime).Start(ct);
             await AutoArtifactSalvageTask.OpenInventory(_runtime, GridScreenName.Food, _input, _logger, _ct);
 
@@ -119,7 +119,7 @@ public class AutoEatTask : BaseIndependentTask, ISoloTask<AutoEatParam, AutoEatD
                     string? predName = iconRecognizer.Recognize(icon);
                     if (predName == _taskParam.FoodName)
                     {
-                        // 点击item
+                        // Click on item
                         itemRegion.Click();
 
                         #region 识别数量
@@ -127,24 +127,24 @@ public class AutoEatTask : BaseIndependentTask, ISoloTask<AutoEatParam, AutoEatD
                         string numStr = StringUtils.ConvertFullWidthNumToHalfWidth(ocrText);
                         if (int.TryParse(numStr, out int num))
                         {
-                            count = num - 1;    // 算上吃掉的1个
+                            count = num - 1;    // Counting the one eaten
                         }
                         else
                         {
                             count = -2;
-                            _logger.LogWarning("无法识别食物数量：{text}，依然尝试使用", numStr);
+                            _logger.LogWarning("Unable to recognize food quantity: {text}, still try to use", numStr);
                         }
                         #endregion
 
                         await _runtime.Delay(300, ct);
-                        // 点击确定
+                        // Click OK
                         using var ra0 = _runtime.CaptureToRectArea();
                         using var ra = ra0.Find(ElementRecognition.Get("BtnWhiteConfirm", ra0));
                         if (ra.IsExist())
                         {
                             ra.Click();
                         }
-                        _logger.LogInformation("吃了一份{name}，真香！", predName);
+                        _logger.LogInformation("I ate a serving of {name}, it was so delicious!", predName);
                         break;
                     }
                 }
@@ -156,31 +156,31 @@ public class AutoEatTask : BaseIndependentTask, ISoloTask<AutoEatParam, AutoEatD
             if (count == null)
             {
                 count = -1;
-                _logger.LogInformation("没有找到{name}", _taskParam.FoodName);
+                _logger.LogInformation("Not found{name}", _taskParam.FoodName);
             }
             await new ReturnMainUiTask(_runtime).Start(ct);
 
             var data = new AutoEatData { Count = count };
             if (count == -1)
             {
-                // 背包中没有该食物：业务失败，但仍携带原来的返回值 -1
-                return new SoloTaskResult<AutoEatData>(SoloTaskResultKind.Failed, $"没有找到{_taskParam.FoodName}",
+                // The food is not in the backpack: the business fails, but still carries the original return value -1
+                return new SoloTaskResult<AutoEatData>(SoloTaskResultKind.Failed, $"Not found{_taskParam.FoodName}",
                     "food_not_found", data);
             }
 
-            // 点击确认后没有再确认是否真的吃下，结果为未确认
-            return SoloTaskResult.Unverified(data, $"吃了一份{_taskParam.FoodName}");
+            // After clicking Confirm, I did not confirm whether I actually ate it, and the result was Unconfirmed.
+            return SoloTaskResult.Unverified(data, $"Ate one serving{_taskParam.FoodName}");
         }
     }
 
     private void Init()
     {
-        _logger.LogInformation("→ {Text} 检测间隔: {Interval}ms", "自动吃药，", _config.CheckInterval);
-        _logger.LogInformation("→ {Text} 吃药间隔: {Interval}ms", "自动吃药，", _config.EatInterval);
+        _logger.LogInformation("→ {Text} Detection interval: {Interval}ms", "Take medicine automatically,", _config.CheckInterval);
+        _logger.LogInformation("→ {Text} Medication interval: {Interval}ms", "Take medicine automatically,", _config.EatInterval);
     }
 
     /// <summary>
-    /// 自动吃药主循环
+    /// Automatic medicine taking main loop
     /// </summary>
     private async Task AutoEatLoop()
     {
@@ -190,19 +190,19 @@ public class AutoEatTask : BaseIndependentTask, ISoloTask<AutoEatParam, AutoEatD
         {
             try
             {
-                // 检测当前角色是否红血
+                // Check whether the current character has red blood
                 using var capture = _runtime.CaptureToRectArea();
                 if (Bv.CurrentAvatarIsLowHp(capture))
                 {
                     var now = DateTime.Now;
-                    // 检查是否超过吃药间隔时间，避免重复吃药
+                    // Check whether the interval between taking medicines has exceeded and avoid taking medicines repeatedly
                     if ((now - lastEatTime).TotalMilliseconds >= _config.EatInterval)
                     {
-                        // 模拟按键 "Z" 使用便携营养袋
+                        // Simulate button "Z" to use portable nutrition bag
                         InputHub.Foreground.SimulateAction(GIActions.QuickUseGadget);
                         lastEatTime = now;
 
-                        _logger.LogInformation("检测到红血，自动吃药");
+                        _logger.LogInformation("Detect red blood and automatically take medicine");
                     }
                 }
 
@@ -210,27 +210,27 @@ public class AutoEatTask : BaseIndependentTask, ISoloTask<AutoEatParam, AutoEatD
             }
             catch (OperationCanceledException)
             {
-                // 任务被取消，正常退出
+                // The task was canceled and exited normally.
                 break;
             }
             catch (Exception e)
             {
-                _logger.LogDebug(e, "自动吃药检测时发生异常");
-                await _runtime.Delay(1000, _ct); // 异常时稍作等待
+                _logger.LogDebug(e, "An exception occurred during automatic medication detection");
+                await _runtime.Delay(1000, _ct); // Wait for an exception
             }
         }
     }
 
     /// <summary>
-    /// 检测是否装备了便携营养袋
+    /// Check whether a portable nutrition bag is equipped
     /// </summary>
     private bool IsTakeFood()
     {
         try
         {
-            // 获取图像
+            // Get image
             using var ra = _runtime.CaptureToRectArea();
-            // 识别道具图标下是否是数字
+            // Identify whether there are numbers under the prop icon
             var s = AssetScale;
             var countArea = ra.DeriveCrop(1800 * s, 845 * s, 40 * s, 20 * s);
             var count = OcrFactory.Paddle.OcrWithoutDetector(countArea.CacheGreyMat);
@@ -238,7 +238,7 @@ public class AutoEatTask : BaseIndependentTask, ISoloTask<AutoEatParam, AutoEatD
         }
         catch (Exception e)
         {
-            _logger.LogDebug(e, "检测便携营养袋时发生异常");
+            _logger.LogDebug(e, "An exception occurred while detecting the portable nutrition bag");
             return false;
         }
     }

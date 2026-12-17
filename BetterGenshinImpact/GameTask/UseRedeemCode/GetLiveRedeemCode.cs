@@ -11,7 +11,7 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.GameTask.UseRedeemCode;
 
 /// <summary>
-/// 获取直播的前瞻兑换码
+/// Get the preview redemption code for the live broadcast
 /// </summary>
 public class GetLiveRedeemCode
 {
@@ -33,13 +33,13 @@ public class GetLiveRedeemCode
             HttpResponseMessage res;
             var request = new HttpRequestMessage(HttpMethod.Get, _url[type]);
 
-            // 为所有需要的请求添加 act_id header
+            // Add act_id header to all required requests
             if ((type == "index" || type == "code") && data != null && data.TryGetValue("actId", out var actId))
             {
                 request.Headers.Add("x-rpc-act_id", actId);
             }
 
-            // 为code类型添加查询参数
+            // Add query parameters for code type
             if (type == "code" && data != null)
             {
                 var uriBuilder = new UriBuilder(_url[type]);
@@ -56,7 +56,7 @@ public class GetLiveRedeemCode
         }
         catch (Exception e)
         {
-            return JObject.Parse($"{{\"error\":\"[{e.GetType().Name}] {type} 接口请求错误\",\"retcode\":1}}");
+            return JObject.Parse($"{{\"error\":\"[{e.GetType().Name}] {type}Interface request error\",\"retcode\":1}}");
         }
     }
 
@@ -65,12 +65,12 @@ public class GetLiveRedeemCode
         var ret = await GetDataAsync($"act_id_{id}");
         if (ret == null) return "";
 
-        // 检查error或retcode != 0
+        // Check error or retcode != 0
         if (ret["error"] != null || ret["retcode"]?.Value<int>() != 0)
             return "";
 
         string actId = "";
-        var keywords = new List<string> { "前瞻特别节目" };
+        var keywords = new List<string> { "Preview special program" };
 
         var list = ret["data"]?["list"] as JArray;
         if (list == null) return "";
@@ -93,7 +93,7 @@ public class GetLiveRedeemCode
             foreach (var segment in segments)
             {
                 var link = segment["attributes"]?["link"]?.Value<string>() ?? "";
-                // 优化：安全获取insert字段值
+                // Optimization: safely obtain insert field value
                 string insert = "";
                 var insertToken = segment["insert"];
                 if (insertToken != null)
@@ -104,11 +104,11 @@ public class GetLiveRedeemCode
                     }
                     else if (insertToken.Type == JTokenType.Object)
                     {
-                        // 如果是对象，尝试转换为字符串
+                        // If it is an object, try converting to a string
                         insert = insertToken.ToString();
                     }
                 }
-                if ((insert.Contains("观看") || insert.Contains("米游社直播间")) && !string.IsNullOrEmpty(link))
+                if ((insert.Contains("watch") || insert.Contains("Miyoushe live broadcast room")) && !string.IsNullOrEmpty(link))
                 {
                     var match = Regex.Match(link, @"act_id=(.*?)\&");
                     if (match.Success)
@@ -159,7 +159,7 @@ public class GetLiveRedeemCode
     }
 
     /// <summary>
-    /// 获取前瞻直播兑换码信息。返回格式：List[("奖励内容", "兑换码")]
+    /// Get Qianzhan live broadcast redemption code information. Return format: List[("Reward content", "Redemption code")]
     /// </summary>
     public async Task<List<RedeemCode>> GetCodeMsgAsync()
     {
@@ -168,12 +168,12 @@ public class GetLiveRedeemCode
         {
             actId = await GetActIdAsync("2");
             if (string.IsNullOrEmpty(actId))
-                throw new Exception("暂无前瞻直播资讯！");
+                throw new Exception("There is no forward-looking live broadcast information!");
         }
 
         var (codeVer, title) = await GetLiveDataAsync(actId);
         if (string.IsNullOrEmpty(codeVer))
-            throw new Exception("前瞻直播数据异常");
+            throw new Exception("Qianzhan live broadcast data anomaly");
         var codeList = await GetCodeAsync(codeVer, actId);
         return codeList;
     }

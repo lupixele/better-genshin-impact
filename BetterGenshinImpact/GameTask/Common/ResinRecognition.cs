@@ -11,13 +11,13 @@ using OpenCvSharp;
 namespace BetterGenshinImpact.GameTask.Common;
 
 /// <summary>
-/// 大地图顶栏树脂识别结果。
+/// Resin identification results in the top bar of the large map.
 /// </summary>
-/// <param name="Current">当前原粹树脂数量</param>
-/// <param name="Max">原粹树脂上限</param>
-/// <param name="Condensed">浓缩树脂数量；图标或数量识别失败时为空</param>
-/// <param name="OriginalIconRect">原粹树脂图标矩形</param>
-/// <param name="CondensedIconRect">浓缩树脂图标矩形；图标未匹配时为空</param>
+/// <param name="Current">Current original resin quantity</param>
+/// <param name="Max">Original resin upper limit</param>
+/// <param name="Condensed">Concentrated resin quantity; empty if icon or quantity recognition fails</param>
+/// <param name="OriginalIconRect">Original resin icon rectangle</param>
+/// <param name="CondensedIconRect">Condensed resin icon rectangle; empty when the icon does not match </param>
 public readonly record struct ResinRecognitionResult(
     int Current,
     int Max,
@@ -26,17 +26,17 @@ public readonly record struct ResinRecognitionResult(
     Rect? CondensedIconRect);
 
 /// <summary>
-/// 大地图顶栏原粹树脂与浓缩树脂识别。
+/// Identification of original resin and concentrated resin in the top bar of the big map.
 /// </summary>
 public static class ResinRecognition
 {
     private const int TextThreshold = 180;
 
     /// <summary>
-    /// 顶栏树脂图标的搜索范围（1080P 坐标）。
-    /// 顶栏元素数量会随深渊 / 幻想真境剧诗等进度徽章增减而变化，整组元素以右侧关闭按钮为锚点
-    /// 向左排列，因此树脂图标的位置并不固定；固定左边界在徽章较多时会直接漏掉图标。
-    /// 这里改为覆盖左侧「列车」卡片之后的整条顶栏，避免再被徽章数量变化影响。
+    /// The search range of the top bar resin icon (1080P coordinates).
+    /// The number of elements in the top bar will change with the increase or decrease of progress badges such as Abyss/Fantasy Reality Drama Poetry. The entire set of elements is anchored by the close button on the right.
+    /// Arranged to the left, the position of the resin icon is not fixed; the fixed left border will directly miss the icon when there are many badges.
+    /// This is changed to cover the entire top bar after the "Train" card on the left to avoid being affected by changes in the number of badges.
     /// </summary>
     private const int IconSearchLeft = 360;
 
@@ -44,8 +44,8 @@ public static class ResinRecognition
     private const int IconSearchHeight = 50;
 
     /// <summary>
-    /// 数量文本相对树脂图标的位置与范围（1080P 坐标）。
-    /// 宽度按「200/200」三位数上限预留，避免 100+ 时把末尾的 200 截断。
+    /// The position and range of the quantity text relative to the resin icon (1080P coordinates).
+    /// The width is reserved according to the three-digit upper limit of "200/200" to avoid truncating the last 200 when it is 100+.
     /// </summary>
     private const int CountOffsetX = 25;
     private const int CountOffsetY = 30;
@@ -53,8 +53,8 @@ public static class ResinRecognition
     private const int CountHeight = 32;
 
     /// <summary>
-    /// 「+」补充树脂按钮的搜索范围（1080P 坐标，相对数量文本左边界）。
-    /// 按钮紧跟在数量文本右侧，用它做数量文本的右边界可以避免把白色圆底送进 OCR。
+    /// "+" supplements the search range of the resin button (1080P coordinates, relative quantity text left border).
+    /// The button is immediately to the right of the quantity text. Using it as the right border of the quantity text can avoid sending the white round bottom into OCR.
     /// </summary>
     private const int PlusSearchWidth = 220;
     private const int PlusSearchTop = 25;
@@ -62,10 +62,10 @@ public static class ResinRecognition
     private const int CountRightPadding = 4;
 
     /// <summary>
-    /// 在大地图界面顶栏识别原粹树脂当前值与上限，并以原粹树脂图标为锚点识别左侧的浓缩树脂数量。
+    /// Identify the current value and upper limit of the original resin in the top bar of the big map interface, and use the original resin icon as an anchor point to identify the amount of concentrated resin on the left.
     /// </summary>
-    /// <param name="capture">大地图界面的截图区域</param>
-    /// <returns>树脂识别结果；原粹树脂识别失败时返回 null</returns>
+    /// <param name="capture">Screenshot area of ​​the big map interface</param>
+    /// <returns> Resin identification result; null</returns> is returned when original resin identification fails.
     public static ResinRecognitionResult? RecognizeInBigMapTopBar(ImageRegion capture)
     {
         var assetScale = capture.GetAssetScale();
@@ -77,7 +77,7 @@ public static class ResinRecognition
         if (iconSearchWidth <= 0 || iconSearchHeight <= 0)
         {
             TaskControl.Logger.LogDebug(
-                "大地图顶栏树脂图标搜索区域无效：截图 {Width}x{Height}，素材缩放 {Scale}",
+                "The search area for the resin icon on the top bar of the big map is invalid: screenshot {Width}x{Height}, material zoom {Scale}",
                 capture.Width, capture.Height, assetScale);
             return null;
         }
@@ -89,7 +89,7 @@ public static class ResinRecognition
         if (iconRa.IsEmpty())
         {
             TaskControl.Logger.LogDebug(
-                "大地图顶栏未匹配到原粹树脂图标：搜索区域 ({X},{Y},{W},{H})",
+                "The top bar of the big map does not match the original resin icon: search area ({X},{Y},{W},{H})",
                 iconSearchLeft, iconSearchTop, iconSearchWidth, iconSearchHeight);
             return null;
         }
@@ -100,7 +100,7 @@ public static class ResinRecognition
             iconRa.Width,
             iconRa.Height);
         TaskControl.Logger.LogDebug(
-            "大地图顶栏原粹树脂图标：({X},{Y}) 匹配度 {Score:F3}",
+            "Original resin icon on the top bar of the big map: ({X},{Y}) Matching degree {Score:F3}",
             resinIconRect.X, resinIconRect.Y, iconRa.MatchScore);
         var (condensedResin, condensedIconRect) = RecognizeCondensedResin(
             capture, resinIconRect, assetScale);
@@ -108,8 +108,8 @@ public static class ResinRecognition
         var countLeft = resinIconRect.Right + (int)(CountOffsetX * assetScale);
         var countRight = Math.Min(capture.Width, countLeft + (int)(CountWidth * assetScale));
 
-        // 「+」按钮紧跟在数量文本右侧；优先以它为右边界：
-        // 既能避免把按钮的白色圆底一起送进 OCR，也能保证 100+ 的三位树脂不会被截断。
+        // The "+" button is immediately to the right of the quantity text; it is preferred as the right border:
+        // This not only avoids sending the white round bottom of the button into OCR, but also ensures that the 100+ three-position resin will not be cut off.
         var plusLeft = TryFindResinSupplementButtonLeft(capture, countLeft, assetScale, captureRect);
         if (plusLeft is int plusButtonLeft
             && plusButtonLeft - (int)(CountRightPadding * assetScale) > countLeft)
@@ -120,7 +120,7 @@ public static class ResinRecognition
         if (countRight <= countLeft)
         {
             TaskControl.Logger.LogDebug(
-                "大地图顶栏原粹树脂数量区域无效：图标 ({X},{Y},{W},{H})",
+                "The original resin quantity area in the top bar of the big map is invalid: icon ({X},{Y},{W},{H})",
                 resinIconRect.X, resinIconRect.Y, resinIconRect.Width, resinIconRect.Height);
             return null;
         }
@@ -139,16 +139,16 @@ public static class ResinRecognition
 
         var countText = OcrFactory.Paddle.OcrWithoutDetector(inverted);
 
-        // 顶栏文本为 "当前/上限"，上限固定为三位数(200)；斜杠可能被 OCR 认成 1 或 7，
-        // 因此把 /、1、7 都作为分隔符处理。原粹树脂可在使用补充道具后暂时超过上限，
-        // 因此不校验 current <= max。
+        // The text in the top column is "Current/Upper Limit", and the upper limit is fixed to three digits (200); the slash may be recognized by OCR as 1 or 7,
+        // Therefore, /, 1, and 7 are all treated as separators. The original resin can temporarily exceed the upper limit after using supplementary items.
+        // So current <= max is not checked.
         var match = Regex.Match(
             StringUtils.ConvertFullWidthNumToHalfWidth(countText),
             @"(\d{1,3})\s*[/17]\s*(200)");
         if (!match.Success)
         {
             TaskControl.Logger.LogDebug(
-                "大地图顶栏原粹树脂数量 OCR 结果不匹配：\"{Text}\"（区域 ({X},{Y},{W},{H})）",
+                "The number of original resins in the top bar of the big map OCR results do not match: \'{Text}\' (Area ({X},{Y},{W},{H}))",
                 countText, countRect.X, countRect.Y, countRect.Width, countRect.Height);
             return null;
         }
@@ -164,7 +164,7 @@ public static class ResinRecognition
     }
 
     /// <summary>
-    /// 在数量文本右侧查找「+」补充树脂按钮，返回其左边界；未找到时返回 null。
+    /// Find the "+" replenish resin button to the right of the quantity text and return its left edge; return null if not found.
     /// </summary>
     private static int? TryFindResinSupplementButtonLeft(
         ImageRegion capture, int searchLeft, double assetScale, Size captureRect)
@@ -188,7 +188,7 @@ public static class ResinRecognition
         Rect originalResinIconRect,
         double assetScale)
     {
-        // 复用秘境树脂识别中的相对关系：浓缩树脂图标位于原粹树脂图标左侧约 90～180 像素。
+        // Relative relationship in reused secret resin identification: the concentrated resin icon is located about 90 to 180 pixels to the left of the original resin icon.
         var desiredLeft = originalResinIconRect.Left - (int)(180 * assetScale);
         var desiredTop = originalResinIconRect.Top - (int)(15 * assetScale);
         var searchLeft = Math.Max(0, desiredLeft);
@@ -208,7 +208,7 @@ public static class ResinRecognition
             "AutoFight", "CondensedResinTopIcon", captureRect.Width, captureRect.Height));
         if (iconRa.IsEmpty())
         {
-            TaskControl.Logger.LogDebug("大地图顶栏未匹配到浓缩树脂图标");
+            TaskControl.Logger.LogDebug("The top bar of the big map does not match the concentrated resin icon.");
             return (null, null);
         }
 
@@ -239,11 +239,11 @@ public static class ResinRecognition
         if (!int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var count)
             || count is < 0 or > 5)
         {
-            TaskControl.Logger.LogDebug("浓缩树脂数量 OCR 失败：{Text}", countText);
+            TaskControl.Logger.LogDebug("Concentrated resin quantity OCR failed: {Text}", countText);
             return (null, iconRect);
         }
 
-        TaskControl.Logger.LogDebug("浓缩树脂数量 OCR：{Text} -> {Count}", countText, count);
+        TaskControl.Logger.LogDebug("Concentrated resin quantity OCR: {Text} -> {Count}", countText, count);
         return (count, iconRect);
     }
 }

@@ -5,7 +5,7 @@ using System.Drawing;
 namespace BetterGenshinImpact.Model.MaskMap;
 
 /// <summary>
-/// 点位类型标签
+/// Point type label
 /// </summary>
 public class MaskMapPointLabel
 {
@@ -24,7 +24,7 @@ public class MaskMapPointLabel
     public IReadOnlyList<MaskMapPointLabel> Children { get; set; } = Array.Empty<MaskMapPointLabel>();
     
     /// <summary>
-    /// 颜色（如果没有图片时使用，为空则随机生成）
+    /// Color (used if there is no picture, randomly generated if empty)
     /// </summary>
     public Color? Color { get; set; }
 }

@@ -15,14 +15,14 @@ using BetterGenshinImpact.GameTask.Runtime;
 namespace BetterGenshinImpact.GameTask.AutoPathing;
 
 /// <summary>
-/// 卡死脱困
+/// Get out of trouble
 /// </summary>
-/// <param name="runtime">本次运行使用的运行环境</param>
-/// <param name="ct">取消令牌</param>
+/// <param name="runtime">The operating environment used for this operation</param>
+/// <param name="ct">Cancel token</param>
 public class TrapEscaper(GameRuntime runtime, CancellationToken ct)
 {
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime = runtime;
 
@@ -55,7 +55,7 @@ public class TrapEscaper(GameRuntime runtime, CancellationToken ct)
         var targetOrientation = Navigation.GetTargetOrientation(waypoint, position);
         await _rotateTask.WaitUntilRotatedTo(targetOrientation, 5);
 
-        // 按下w，一直走
+        // Press w and keep going
         InputHub.Foreground.SimulateAction(GIActions.MoveForward, KeyType.KeyDown);
         while (!ct.IsCancellationRequested)
         {
@@ -66,43 +66,43 @@ public class TrapEscaper(GameRuntime runtime, CancellationToken ct)
             }
             if ((now - startTime).TotalSeconds > 25)
             {
-                Logger.LogError("卡死脱困超时！");
+                Logger.LogError("Stuck and timed out!");
                 break;
             }
 
             using var screen = _runtime.CaptureToRectArea();
             position = Navigation.GetPosition(screen, waypoint.MapName, waypoint.MapMatchMethod);
 
-            // 旋转视角
-            /* 这里的角度增加了一个randomAngle角度，用来在原角度不适用的情况下修改角度以适应复杂环境
-               randomAngle会定期归零，不会任何程度上影响地图追踪的结果（指到达既设点位）
-               randomAngle为类变量，会在需要修改角度的情况下进行更改，更改时会附带有重置计时器_lastActionTime的代码
-               总体的自动避障逻辑为：
-               0. 检测是否卡在障碍物上，如果是则执行大脱困
-               1. 检测前面是否有障碍物，如果是则执行小脱困
-               2. 重复0和1，角度会一直增加，达到“转一圈”的360度脱困效果，若成功脱困则将randomAngle归零
+            // Rotate view
+            /* The angle here adds a randomAngle angle, which is used to modify the angle to adapt to complex environments when the original angle is not applicable.
+               randomAngle will be reset to zero periodically and will not affect the results of map tracking to any extent (referring to reaching the preset point)
+               randomAngle is a class variable that will be changed when the angle needs to be modified. When changing, the code to reset the timer _lastActionTime will be attached.
+               The overall automatic obstacle avoidance logic is:
+               0. Detect whether it is stuck on an obstacle, and if so, perform a big escape
+               1. Check whether there is an obstacle in front, and if so, perform a small escape
+               2. Repeat 0 and 1, and the angle will continue to increase, achieving a 360-degree escape effect of "turning in one circle". If the escape is successful, randomAngle will be reset to zero.
                */
             targetOrientation = Navigation.GetTargetOrientation(waypoint, position) + _randomAngle;
 
-            //执行旋转
+            //perform rotation
             await _rotateTask.WaitUntilRotatedTo(targetOrientation, 5);
             InputHub.Foreground.SimulateAction(GIActions.MoveForward, KeyType.KeyDown);
             //
-            //这里是随机角度的归零逻辑，在脱困执行一秒后将randomAngle设为0以将实际角度重置为正面向点位的角度
-            //其实就是在一段时间内进行角度的修改以实现自动避障
+            //Here is the zeroing logic of the random angle. Set randomAngle to 0 one second after the escape is executed to reset the actual angle to the angle facing the point.
+            //In fact, it means modifying the angle within a period of time to achieve automatic obstacle avoidance.
             if (_randomAngle != 0)
             {
-                _randomAngle %= 360; //角度增加到360度时也会归零
+                _randomAngle %= 360; //It will also return to zero when the angle increases to 360 degrees
                 if ((DateTime.UtcNow - LastActionTime).TotalSeconds > 1.5)
                 {
                     _randomAngle = 0;
                 }
             }
-            // 设置为非攀爬时误进入攀爬，自动脱离（小脱困）
-            // 小脱困逻辑，在进入攀爬时，即后一帧会自动脱离，因此无需再执行脱困代码
-            // 进入攀爬就代表前面有较高的物体（障碍物）阻挡，所以必须“旋转角度”以辅助绕过障碍物！！！
+            // If it is set to non-climbing and accidentally enters climbing, it will automatically escape (minor escape)
+            // Small escape logic, when entering the climb, it will automatically escape in the next frame, so there is no need to execute the escape code
+            // Entering climbing means that there is a taller object (obstacle) in front of you, so you must "rotate the angle" to help bypass the obstacle! ! !
 
-            // 先排除攀爬和飞行的情况
+            // Rule out climbing and flying first
             if (waypoint.MoveMode != MoveModeEnum.Climb.Code &&
                 waypoint.MoveMode != MoveModeEnum.Fly.Code)
                 if (Bv.GetMotionStatus(screen) == MotionStatus.Climb)
@@ -116,7 +116,7 @@ public class TrapEscaper(GameRuntime runtime, CancellationToken ct)
 
                     LastActionTime = DateTime.UtcNow;
 
-                    //！！！！！！！！这里修改了randomAngle的值，用于在脱困后随机旋转角度！！！！！！！！
+                    //! ! ! ! ! ! ! ! The value of randomAngle is modified here, which is used to randomly rotate the angle after getting out of trouble! ! ! ! ! ! ! !
                     if (!left)
                     {
                         IncreaseRandomAngle();
@@ -132,14 +132,14 @@ public class TrapEscaper(GameRuntime runtime, CancellationToken ct)
             await _runtime.Delay(100, ct);
         }
 
-        // 抬起w键
+        // lift w key
         InputHub.Foreground.SimulateAction(GIActions.MoveForward, KeyType.KeyUp);
     }
 
     public async Task RotateAndMove()
     {
         IncreaseRandomAngle();
-        // 脱离攀爬状态
+        // Get out of climbing state
         InputHub.Foreground.SimulateAction(GIActions.MoveForward, KeyType.KeyUp);
         InputHub.Foreground.SimulateAction(GIActions.Drop);
         await _runtime.Delay(75, ct);
@@ -162,17 +162,17 @@ public class TrapEscaper(GameRuntime runtime, CancellationToken ct)
         switch (_lastActionIndex % 3)
         {
             case 0:
-                // 向后移动
+                // Move Backward
                 MoveBackward(1000 + difference);
                 break;
 
             case 1:
-                // 向左移动
+                // Move Left
                 MoveLeft(700 + difference);
                 break;
 
             case 2:
-                // 向右移动
+                // Move Right
                 MoveRight(700 + difference);
                 break;
         }

@@ -3,13 +3,13 @@ using System.Windows.Controls;
 namespace BetterGenshinImpact.View.Controls;
 
 /// <summary>
-/// 任务计划页与新一条龙页共用的“运行于”：收起时概括所选实例，展开后勾选实例并可就地修改各实例的当前账户。
-/// DataContext 为 PuloniaRunTargetsViewModel，交互通过视图模型的属性与命令完成。
+/// The "Run on" shared by the task schedule page and the new one-stop page: When collapsed, the selected instance is summarized. When expanded, the instance is checked and the current account of each instance can be modified in place.
+/// The DataContext is PuloniaRunTargetsViewModel, and the interaction is completed through the properties and commands of the view model.
 /// </summary>
 public partial class PuloniaRunTargetsView : UserControl
 {
     /// <summary>
-    /// 初始化共用布局，数据上下文由宿主页面提供。
+    /// Initialize the shared layout, and the data context is provided by the host page.
     /// </summary>
     public PuloniaRunTargetsView()
     {

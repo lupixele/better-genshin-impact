@@ -4,9 +4,9 @@ namespace BetterGenshinImpact.GameTask.AutoArtifactSalvage
 {
     public enum RecognitionFailurePolicy
     {
-        [Description("跳过")]
+        [Description("jump over")]
         Skip,
-        [Description("终止")]
+        [Description("termination")]
         Abort
     }
 }

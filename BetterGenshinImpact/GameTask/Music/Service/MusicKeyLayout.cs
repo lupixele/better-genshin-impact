@@ -7,43 +7,43 @@ using BetterGenshinImpact.GameTask.Music.Model;
 namespace BetterGenshinImpact.GameTask.Music.Service;
 
 /// <summary>
-/// 一个琴键在「覆盖层画布坐标系」（0,0 = 游戏画面左上角，单位 = 游戏画面像素）里的位置。
-/// X / Y 是引导圈的圆心，Size 是引导圈直径。
+/// The position of a key in the "overlay canvas coordinate system" (0,0 = upper left corner of the game screen, unit = game screen pixels).
+/// X / Y is the center of the guide circle, and Size is the diameter of the guide circle.
 /// </summary>
 public readonly record struct GuidedKeyPosition(double X, double Y, double Size, int Row, int Column);
 
 /// <summary>
-/// 计算引导圈画在哪里：**直接画在原神演奏界面那 21 个琴键的实际位置上**。
+/// Calculate where to draw the guide circle: **Draw directly on the actual positions of the 21 keys on the Genshin Impact performance interface**.
 ///
-/// 用户要求（推翻上一版「在画面偏上画一块独立提示板」的做法）：不要另一个窗口/提示板，
-/// 就要在游戏自己的琴键上方套提示圈。所以这里不再自己排布键盘，而是把琴键在画面上的位置
-/// 照抄一遍——参数见 <see cref="MusicGuidedKeyLayoutConfig"/>（1080P 基准）。
+/// User request (overturning the previous version’s approach of “drawing an independent prompt board on the upper side of the screen”): No need for another window/prompt board,
+/// Just put a prompt circle above the game's own keys. So here I no longer arrange the keyboard myself, but the position of the keys on the screen
+/// Copy it once - see <see cref="MusicGuidedKeyLayoutConfig"/> (1080P benchmark) for parameters.
 ///
-/// 换算规则（配置里的数字都是「1080P 基准」像素）：
-/// - 水平：x = BaseX / 1920 × 画面宽度 + 列序号 × (ColumnSpacing / 1920 × 画面宽度)；
-/// - 纵向：y = BaseY / 1080 × 画面高度 + 行序号 × (RowSpacing / 1080 × 画面高度)；
-/// - 圈的大小：按 min(横向比例, 纵向比例) 缩放，保证引导圈是正圆、和琴键一样大；
-/// - 于是 1080P / 2K / 4K 都自动等比适配，16:10、21:9 这种非 16:9 的窗口也不会把琴键拉偏
-///   （16:9 下这套公式与「整体等比放大」完全等价）；
-/// - 启动时还会先用 <see cref="MusicKeyAutoDetector"/> 从游戏画面里把琴键的实际位置量出来、
-///   写回这些参数，所以就算参数本身不准也会被现场纠正。
-/// - 键位排布固定为原神演奏界面的三排（与 <see cref="InstrumentProfile"/> 无关）：
+/// Conversion rules (the numbers in the configuration are all "1080P baseline" pixels):
+/// - Horizontal: x = BaseX / 1920 × screen width + column number × (ColumnSpacing / 1920 × screen width);
+/// - Vertical: y = BaseY / 1080 × screen height + row number × (RowSpacing / 1080 × screen height);
+/// - Circle size: scale according to min (horizontal ratio, vertical ratio) to ensure that the guide circle is a perfect circle and as big as the piano key;
+/// - So 1080P / 2K / 4K are automatically proportionally adapted, and non-16:9 windows such as 16:10 and 21:9 will not pull the keys astray
+///   (This set of formulas under 16:9 is completely equivalent to "overall proportional amplification");
+/// - When starting up, <see cref="MusicKeyAutoDetector"/> will be used to measure the actual position of the keys from the game screen.
+///   These parameters are written back, so even if the parameters themselves are inaccurate, they will be corrected on the spot.
+/// - The key arrangement is fixed to the three rows of the Genshin Impact performance interface (regardless of <see cref="InstrumentProfile"/>):
 ///       Q W E R T Y U
 ///       A S D F G H J
 ///       Z X C V B N M
-///   三排是上下对齐的（实测原神就是这样排的，BaseX 三排相同），需要交错时再用
-///   <see cref="MusicGuidedKeyLayoutConfig.RowIndent"/> 逐排右移。当前乐器没有的键不会画出来
-///   （列序号仍按上面的固定排布取，不会被挤位）。
+///   The three rows are aligned up and down (actually Genshin Impact is arranged like this, and the three rows of BaseX are the same). Use them when they need to be staggered.
+///   <see cref="MusicGuidedKeyLayoutConfig.RowIndent"/> Move right row by row. Keys that the current instrument does not have will not be drawn.
+///   (The column numbers are still taken according to the fixed arrangement above and will not be squeezed).
 /// </summary>
 public static class MusicKeyLayout
 {
-    /// <summary>布局参数的基准分辨率（配置里的数字都是这个尺寸下的像素）</summary>
+    /// <summary>The base resolution of layout parameters (the numbers in the configuration are all pixels at this size) </summary>
     public const double ReferenceWidth = 1920d;
 
     /// <inheritdoc cref="ReferenceWidth" />
     public const double ReferenceHeight = 1080d;
 
-    /// <summary>标准 21 键：从上到下 = 音高从高到低，列序号 = 琴键在那一排里的次序</summary>
+    /// <summary>Standard 21 keys: top to bottom = pitch from high to low, column number = order of keys in that row </summary>
     private static readonly char[][] CanonicalRows =
     [
         ['Q', 'W', 'E', 'R', 'T', 'Y', 'U'],
@@ -60,7 +60,7 @@ public static class MusicKeyLayout
     }
 
     /// <summary>
-    /// 解析每个键的位置。当前乐器没有的键不会出现在结果里（上层会把它们列到提示面板里，不静默丢失）。
+    /// Parse the position of each key. Keys that are not present in the current instrument will not appear in the results (the upper layer will list them in the prompt panel and will not be lost silently).
     /// </summary>
     public static IReadOnlyDictionary<char, GuidedKeyPosition> Resolve(
         InstrumentProfile profile,
@@ -80,8 +80,8 @@ public static class MusicKeyLayout
             return positions;
         }
 
-        // 配置里的数字是 1080P 基准像素：横向按画面宽度、纵向按画面高度分别取比例，
-        // 这样 1080P / 2K / 4K 都能自动适配（16:9 时与整体等比放大等价）。
+        // The numbers in the configuration are 1080P base pixels: horizontally according to the screen width and vertically according to the screen height.
+        // In this way, 1080P / 2K / 4K can be automatically adapted (at 16:9, it is equivalent to the overall proportional enlargement).
         var scaleX = canvasWidth / ReferenceWidth;
         var scaleY = canvasHeight / ReferenceHeight;
         var ringScale = Math.Min(scaleX, scaleY);
@@ -108,12 +108,12 @@ public static class MusicKeyLayout
             }
         }
 
-        // 不在标准 21 键里的键（自定义乐器档案）：没有对应的真实琴键，不画圈。
+        // Keys that are not in the standard 21 keys (custom instrument file): have no corresponding real keys and are not circled.
         return positions;
     }
 
     /// <summary>
-    /// 乐器档案里实际存在的按键；档案为空时退回标准 21 键，保证引导一定画得出来。
+    /// The keys that actually exist in the instrument file; when the file is empty, it returns to the standard 21 keys to ensure that the guide can be drawn.
     /// </summary>
     private static HashSet<char> CollectKeys(InstrumentProfile profile)
     {

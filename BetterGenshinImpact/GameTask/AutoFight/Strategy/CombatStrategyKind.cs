@@ -2,24 +2,24 @@ using System;
 
 namespace BetterGenshinImpact.GameTask.AutoFight.Strategy;
 
-/// <summary>战斗策略类型；组合值表示入口或控件允许使用的类型集合。</summary>
+/// <summary> Combat strategy type; the combination value represents the set of types allowed to be used by the entrance or control. </summary>
 [Flags]
 public enum CombatStrategyKind
 {
-    /// <summary>无。</summary>
+    /// <summary>None. </summary>
     None = 0,
-    /// <summary>根据队伍匹配目录内的文本策略。</summary>
+    /// <summary> Match the text strategy in the directory according to the team. </summary>
     AutoSelect = 1,
-    /// <summary>文本战斗策略。</summary>
+    /// <summary>Text combat strategy. </summary>
     Txt = 2,
-    /// <summary>JSON 条件战斗策略。</summary>
+    /// <summary>JSON conditional combat strategy. </summary>
     Json = 4,
-    /// <summary>自动连招行为树。</summary>
+    /// <summary>Auto combo behavior tree. </summary>
     Combo = 8,
-    /// <summary>键鼠录制宏。</summary>
+    /// <summary>Record macros with keyboard and mouse. </summary>
     KeyMouse = 16,
-    /// <summary>全部策略类型。</summary>
+    /// <summary>All policy types. </summary>
     All = AutoSelect | Txt | Json | Combo | KeyMouse,
-    /// <summary>首领、幽境和地脉花允许的策略类型。</summary>
+    /// <summary>Strategy types allowed by Boss, Netherland, and Leyline Flowers. </summary>
     WithoutCombo = All & ~Combo,
 }

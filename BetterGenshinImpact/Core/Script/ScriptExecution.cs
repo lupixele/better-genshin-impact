@@ -7,12 +7,12 @@ using Microsoft.ClearScript.V8;
 namespace BetterGenshinImpact.Core.Script;
 
 /// <summary>
-/// 独立的 JS 生命周期入口：取消等待不依赖 Promise 拒绝回调，同时在退出前等待已启动的宿主操作清理。
+/// Independent JS life cycle entry: Cancel waiting does not rely on Promise rejection callback, and at the same time wait for the started host operation to be cleaned up before exiting.
 /// </summary>
 public static class ScriptExecution
 {
     /// <summary>
-    /// 创建本轮引擎并求值，兼容普通脚本和模块；引擎、取消登记、Promise 桥接和宿主操作均在本轮收尾。
+    /// This round of engine is created and evaluated, compatible with ordinary scripts and modules; engine, deregistration, Promise bridging and hosting operations are all concluded in this round.
     /// </summary>
     public static async Task ExecuteAsync(Func<CancellationToken, V8ScriptEngine> createEngine,
         Func<V8ScriptEngine, object?> evaluate, CancellationToken ct)
@@ -24,8 +24,8 @@ public static class ScriptExecution
         CancellationTokenRegistration registration = default;
         try
         {
-            // ClearScript 7.4.5 在 Task 转 Promise 时使用 TaskScheduler.Current。
-            // 固定到本轮调度器，既不修改全局异常过滤，也不让中断后的回调无人观察。
+            // ClearScript 7.4.5 uses TaskScheduler.Current when converting Task to Promise.
+            // Fixed to the current round scheduler, neither modifying global exception filtering nor leaving post-interrupt callbacks unobserved.
             var evaluation = await Task.Factory.StartNew(() =>
             {
                 using var context = operations.Activate();
@@ -39,7 +39,7 @@ public static class ScriptExecution
             if (evaluation is Task promise)
             {
                 Observe(promise);
-                // 中断可能使 Promise 永不 settle；取消必须有独立出口，不能仅 await promise。
+                // Interruption may cause the Promise to never settle; cancellation must have an independent exit and cannot just await the promise.
                 var completed = await Task.WhenAny(promise, scheduler.Failure).WaitAsync(ct).ConfigureAwait(false);
                 ct.ThrowIfCancellationRequested();
                 if (completed == scheduler.Failure)
@@ -50,7 +50,7 @@ public static class ScriptExecution
         }
         catch (Exception ex) when (ct.IsCancellationRequested)
         {
-            throw new OperationCanceledException("JS 脚本已停止。", ex, ct);
+            throw new OperationCanceledException("JS script has stopped.", ex, ct);
         }
         finally
         {
@@ -58,26 +58,26 @@ public static class ScriptExecution
             {
                 try
                 {
-                    // 终止代码执行；这里只打断 JS，宿主业务必须实际退出才能归还游戏输入所有权。
+                    // Terminate code execution; only JS is interrupted here, the host business must actually exit to return ownership of the game input.
                     TryInterrupt(engine);
                 }
                 finally
                 {
-                    // 中断自身失败也不能跳过已启动宿主的清理，避免旧任务仍在操作游戏时放行新任务。
+                    // Even if the interrupt itself fails, the cleanup of the started host cannot be skipped to avoid releasing new tasks while the old tasks are still operating the game.
                     await operations.StopAndDrainAsync().ConfigureAwait(false);
                     await scheduler.WaitForIdleAsync().ConfigureAwait(false);
                 }
             }
             finally
             {
-                // 先注销中断回调再释放引擎，避免取消与 Dispose 并发访问同一引擎。
+                // Unregister the interrupt callback first and then release the engine to avoid canceling concurrent access to the same engine with Dispose.
                 registration.Dispose();
                 engine?.Dispose();
             }
         }
     }
 
-    /// <summary>观察取消出口不再等待的 Promise 后续故障，避免它稍后转入全局异常事件。</summary>
+    /// <summary>Observe the subsequent failure of the Promise that cancels the exit and no longer waits to avoid it turning into a global exception event later. </summary>
     private static void Observe(Task promise)
     {
         _ = promise.ContinueWith(completed =>
@@ -88,8 +88,8 @@ public static class ScriptExecution
     }
 
     /// <summary>
-    /// 尽力中断 V8 执行；引擎已经结束或释放时无需覆盖原始执行结果。
-    /// 只忽略引擎已经释放的中断竞争，不压制正常脚本执行错误。
+    /// A best effort is made to interrupt V8 execution; no need to overwrite the original execution results when the engine has finished or been released.
+    /// Only interrupt competition that has been released by the engine is ignored, and normal script execution errors are not suppressed.
     /// </summary>
     private static void TryInterrupt(V8ScriptEngine? engine)
     {
@@ -99,7 +99,7 @@ public static class ScriptExecution
         }
         catch (ObjectDisposedException)
         {
-            // 晚到的停止信号不应覆盖已经完成的脚本结果。
+            // A late stop signal should not overwrite the results of an already completed script.
         }
     }
 }

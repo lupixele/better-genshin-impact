@@ -12,31 +12,31 @@ using CommunityToolkit.Mvvm.Input;
 namespace BetterGenshinImpact.ViewModel.Pages;
 
 /// <summary>
-/// 账户页“概况”中的只读信息（统筹设计 9.3）：所选账户最近一次运行，以及指定了该账户的计划（点击跳转到对应页面）。
-/// 只针对已保存的账户；页面进入、切换账户或保存后重新读取。
+/// Read-only information in the "Overview" of the account page (General Design 9.3): the last run of the selected account, and the plan specified for the account (click to jump to the corresponding page).
+/// Only for saved accounts; enter the page, switch accounts, or reload after saving.
 /// </summary>
 public partial class PuloniaAccountsPageViewModel
 {
-    /// <summary>编辑会话：跳转到计划前记下要打开的计划。</summary>
+    /// <summary>Edit Session: Make a note of the plan you want to open before jumping to it. </summary>
     private readonly PuloniaPlanEditingSession _session;
 
-    /// <summary>跨实例运行视图，读取所选账户最近一次运行；为空时不显示。</summary>
+    /// <summary>Cross-instance run view, reads the latest run of the selected account; it will not be displayed if it is empty. </summary>
     private readonly PuloniaRunOverview? _runOverview;
 
-    /// <summary>概况读取版本；切换账户后，较早读取的结果不再写入。</summary>
+    /// <summary>Overview read version; after switching accounts, the results read earlier will no longer be written. </summary>
     private int _overviewVersion;
 
-    /// <summary>最近一次运行的说明，例如“每日委托 · 已完成 · 2026-11-01 04:31 · 云原神 · a”。</summary>
+    /// <summary>The description of the latest run, such as "Daily Commission · Completed · 2026-11-01 04:31 · Yunyuan Shen · a". </summary>
     [ObservableProperty] private string _lastRunText = "";
 
-    /// <summary>指定了所选账户的计划；没有时为空。</summary>
+    /// <summary>Specifies the plan for the selected account; empty if none. </summary>
     public ObservableCollection<PuloniaAccountPlanUsage> PlanUsages { get; } = [];
 
-    /// <summary>是否有计划指定了所选账户。</summary>
+    /// <summary>Whether there is a plan specifying the selected account. </summary>
     public bool HasPlanUsages => PlanUsages.Count > 0;
 
     /// <summary>
-    /// 重新读取所选账户的最近一次运行与指定了它的计划；新增尚未保存的账户没有这些信息。读取失败时只说明，不影响编辑。
+    /// Rereads the most recent run for the selected account and the schedule specified for it; adding unsaved accounts does not have this information. When reading fails, it will only be explained and editing will not be affected.
     /// </summary>
     internal async Task RefreshOverviewAsync()
     {
@@ -46,10 +46,10 @@ public partial class PuloniaAccountsPageViewModel
         {
             PlanUsages.Clear();
             OnPropertyChanged(nameof(HasPlanUsages));
-            LastRunText = account is null ? "" : "保存后显示。";
+            LastRunText = account is null ? "" : "Displayed after saving.";
             return;
         }
-        // 1. 指定了该账户的计划
+        // 1. Specify the plan for the account
         string lastRun;
         PuloniaAccountPlanUsage[] usages;
         try
@@ -61,7 +61,7 @@ public partial class PuloniaAccountsPageViewModel
             System.Diagnostics.Debug.WriteLine(ex);
             usages = [];
         }
-        // 2. 最近一次运行：本实例、其他实例与共享历史中运行账户为该账户、最晚提交的一次
+        // 2. The most recent run: the latest submission of this instance, other instances, and the shared history with this account as the running account.
         try
         {
             lastRun = _runOverview is null
@@ -69,11 +69,11 @@ public partial class PuloniaAccountsPageViewModel
                 : (await _runOverview.ListAsync()).Runs.Where(run => run.AccountId == account.Id)
                     .OrderByDescending(run => run.SubmittedAt).FirstOrDefault() is { } run
                     ? DescribeRun(run)
-                    : "还没有运行记录。";
+                    : "There are no running records yet.";
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            lastRun = "读取执行记录失败：" + ex.Message;
+            lastRun = "Failed to read execution record:" + ex.Message;
         }
         if (version != _overviewVersion)
             return;
@@ -84,16 +84,16 @@ public partial class PuloniaAccountsPageViewModel
         LastRunText = lastRun;
     }
 
-    /// <summary>运行的一行说明：计划名 · 状态 · 时间 · 执行实例。</summary>
-    /// <param name="run">运行</param>
+    /// One-line description of <summary>Run: Plan name · Status · Time · Execution instance. </summary>
+    /// <param name="run">Running</param>
     private static string DescribeRun(PuloniaTaskRunView run)
         => string.Join(" · ", run.PlanName, PuloniaTaskHistoryText.Status(run.Status),
             PuloniaTaskHistoryText.Time(run.FinishedAt ?? run.StartedAt ?? run.SubmittedAt), PuloniaInstanceKey.Describe(run.Instance));
 
     /// <summary>
-    /// 跳转到指定了该账户的计划：普通计划打开任务计划页，一条龙配置打开新一条龙页；先记下请求再导航，目标页面加载后选中。
+    /// Jump to the plan that specifies the account: the normal plan opens the task planning page, and the one-stop configuration opens a new one-stop page; first write down the request and then navigate, and select the target page after loading.
     /// </summary>
-    /// <param name="usage">要打开的计划</param>
+    /// <param name="usage">Plan to open</param>
     [RelayCommand]
     private void OpenPlan(PuloniaAccountPlanUsage? usage)
     {

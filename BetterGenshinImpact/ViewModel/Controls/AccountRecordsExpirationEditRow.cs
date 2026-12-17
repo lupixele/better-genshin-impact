@@ -2,11 +2,11 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace BetterGenshinImpact.ViewModel.Controls;
 
-/// <summary>库存编辑弹窗中的一个到期批次，输入文本在保存时统一校验。</summary>
+/// <summary>An expiration batch in the inventory editing pop-up window, the input text is uniformly verified when saving. </summary>
 public partial class AccountRecordsExpirationEditRow : ObservableObject
 {
-    /// <summary>该批正整数数量。</summary>
+    /// <summary>The positive integer quantity of this batch. </summary>
     [ObservableProperty] private string _quantityText = "";
-    /// <summary>显式带时区的到期时间。</summary>
+    /// <summary>Explicit expiration time with time zone. </summary>
     [ObservableProperty] private string _expiresAtText = "";
 }

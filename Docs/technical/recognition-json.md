@@ -1,23 +1,23 @@
-# Recognition.json 编写说明
+# Recognition.json writing instructions
 
-本文档说明各任务目录下 `Assets\Recognition.json` 的写法，用于将普通静态 `RecognitionObject` 配置化，并通过 `RecognitionAssets.Get(...)` 动态加载。
+This document explains how to write `Assets\Recognition.json` in each task directory, which is used to configure ordinary static `RecognitionObject` and load it dynamically through `RecognitionAssets.Get(...)`.
 
-## 1. 文件位置
+## 1. File location
 
-每个任务自己的识别配置文件放在：
+Each task's own recognition configuration file is placed in:
 
 ```text
 BetterGenshinImpact\GameTask\<任务名>\Assets\Recognition.json
 ```
 
-例如：
+For example:
 
 ```text
 BetterGenshinImpact\GameTask\AutoSkip\Assets\Recognition.json
 BetterGenshinImpact\GameTask\Common\Element\Assets\Recognition.json
 ```
 
-调用方式通常是：
+The calling method is usually:
 
 ```csharp
 RecognitionAssets.Get("AutoSkip", "Collect", region);
@@ -25,9 +25,9 @@ RecognitionAssets.Get("AutoFight", "Confirm", width, height);
 ElementRecognition.Get("PaimonMenu", region);
 ```
 
-其中第二个参数就是 `objects` 下的对象名。
+The second parameter is the object name under `objects`.
 
-## 2. 基本结构
+## 2. Basic structure
 
 ```json
 {
@@ -39,15 +39,15 @@ ElementRecognition.Get("PaimonMenu", region);
 }
 ```
 
-各字段含义：
+The meaning of each field:
 
-- `version`：配置版本号，目前固定写 `1`
-- `vars`：公共变量，供表达式复用
-- `regions`：公共区域表达式，供 `roi` / `reference.bbox` 通过 `@别名` 引用
-- `templates`：公共模板别名，供 `template` 通过 `@别名` 引用
-- `objects`：识别对象定义集合
+- `version`: Configuration version number, currently written as `1`
+- `vars`: Public variables for expression reuse
+- `regions`: Public area expression for `roi` / `reference.bbox` to be referenced by `@别名`
+- `templates`: Public template alias for `template` to reference via `@别名`
+- `objects`: Identify object definition collection
 
-## 3. 一个最小示例
+## 3. A minimal example
 
 ```json
 {
@@ -66,41 +66,41 @@ ElementRecognition.Get("PaimonMenu", region);
 }
 ```
 
-说明：
+illustrate:
 
-- `PaimonMenu` 是对象名，也是调用时的 `objectName`
-- `type` 必须与 `RecognitionTypes` 枚举文本完全一致
-- `template` 是模板文件名
-- `roi` 可以直接写表达式，也可以引用 `regions` 中的别名
-- 模板匹配场景下如果不写 `name`，运行时名称默认使用模板名，因此通常可以省略
+- `PaimonMenu` is the object name, which is also `objectName` when calling
+- `type` must be exactly the same as the `RecognitionTypes` enumeration text
+- `template` is the template file name
+- `roi` can write expressions directly or refer to aliases in `regions`
+- If you do not write `name` in the template matching scenario, the runtime name will use the template name by default, so it can usually be omitted.
 
-## 4. 表达式系统
+## 4. Expression system
 
-`roi`、`reference.bbox`、`vars` 中的值都支持表达式，底层由 NCalc 解析。
+The values ​​in `roi`, `reference.bbox`, and `vars` all support expressions, and the underlying layer is parsed by NCalc.
 
-### 4.1 内置变量
+### 4.1 Built-in variables
 
-- `cw`：当前截图宽度
-- `ch`：当前截图高度
-- `cx`：当前截图区域左上角 X
-- `cy`：当前截图区域左上角 Y
-- `s`：资源缩放系数
-  - 当截图宽度小于 1920 时，`s = cw / 1920`
-  - 其他情况 `s = 1`
+- `cw`: Current screenshot width
+- `ch`: Current screenshot height
+- `cx`: X in the upper left corner of the current screenshot area
+- `cy`: Y in the upper left corner of the current screenshot area
+- `s`: Resource scaling factor
+  - When the screenshot width is less than 1920, `s = cw / 1920`
+  - Other situations `s = 1`
 
-### 4.2 支持的函数
+### 4.2 Supported functions
 
-- `rect(x, y, w, h)`：创建矩形
-- `cutLeft(percent)`：截取左侧比例区域
-- `cutRight(percent)`：截取右侧比例区域
-- `cutTop(percent)`：截取上侧比例区域
-- `cutBottom(percent)`：截取下侧比例区域
-- `cutLeftTop(widthPercent, heightPercent)`：截取左上区域
-- `cutRightTop(widthPercent, heightPercent)`：截取右上区域
-- `cutLeftBottom(widthPercent, heightPercent)`：截取左下区域
-- `cutRightBottom(widthPercent, heightPercent)`：截取右下区域
+- `rect(x, y, w, h)`: Create a rectangle
+- `cutLeft(percent)`: intercept the left proportion area
+- `cutRight(percent)`: intercept the right proportion area
+- `cutTop(percent)`: intercept the upper proportion area
+- `cutBottom(percent)`: intercept the lower proportion area
+- `cutLeftTop(widthPercent, heightPercent)`: Capture the upper left area
+- `cutRightTop(widthPercent, heightPercent)`: Capture the upper right area
+- `cutLeftBottom(widthPercent, heightPercent)`: Capture the lower left area
+- `cutRightBottom(widthPercent, heightPercent)`: Capture the lower right area
 
-### 4.3 示例
+### 4.3 Example
 
 ```json
 {
@@ -115,11 +115,11 @@ ElementRecognition.Get("PaimonMenu", region);
 }
 ```
 
-## 5. 模板别名和区域别名
+## 5. Template aliases and zone aliases
 
-### 5.1 区域别名
+### 5.1 Region alias
 
-在 `regions` 中先定义：
+First define in `regions`:
 
 ```json
 "regions": {
@@ -127,15 +127,15 @@ ElementRecognition.Get("PaimonMenu", region);
 }
 ```
 
-再在对象里引用：
+Then reference it in the object:
 
 ```json
 "roi": "@option"
 ```
 
-### 5.2 模板别名
+### 5.2 Template alias
 
-在 `templates` 中先定义：
+First define in `templates`:
 
 ```json
 "templates": {
@@ -143,29 +143,29 @@ ElementRecognition.Get("PaimonMenu", region);
 }
 ```
 
-再在对象里引用：
+Then reference it in the object:
 
 ```json
 "template": "@pageClose"
 ```
 
-适合多个对象共用同一模板，或者模板文件名比较长的时候。
+Suitable for multiple objects sharing the same template, or when the template file name is relatively long.
 
-## 6. objects 常用字段
+## 6. objects common fields
 
-下面只列常用和当前加载器支持的字段。
+Only the fields that are commonly used and supported by the current loader are listed below.
 
-### 6.1 通用字段
+### 6.1 Common fields
 
 - `name`
-  - 可选
-  - 运行时名称
-  - 模板匹配通常可以省略
+  - optional
+  - runtime name
+  - Template matching can usually be omitted
 
 - `type`
-  - 必填
-  - 必须与 `RecognitionTypes` 一致
-  - 常见值：
+  - required
+  - Must be consistent with `RecognitionTypes`
+  - Common values:
     - `TemplateMatch`
     - `ColorMatch`
     - `OcrMatch`
@@ -173,73 +173,73 @@ ElementRecognition.Get("PaimonMenu", region);
     - `ColorRangeAndOcr`
 
 - `roi`
-  - 可选
-  - 返回 `Rect` 的表达式，或 `@区域别名`
+  - optional
+  - An expression that returns `Rect`, or `@区域别名`
 
 - `draw`
-  - 可选
-  - 是否绘制调试框
+  - optional
+  - Whether to draw a debugging box
 
 - `drawColor`
-  - 可选
-  - 调试框颜色，HTML 颜色格式，例如 `#FF0000`
+  - optional
+  - Debug box color, HTML color format, such as `#FF0000`
 
 - `drawWidth`
-  - 可选
-  - 调试框线宽
+  - optional
+  - Debug box line width
 
-## 7. TemplateMatch 字段
+## 7. TemplateMatch field
 
-适用于 `type = "TemplateMatch"`。
+Applies to `type = "TemplateMatch"`.
 
 - `template`
-  - 必填
-  - 模板文件名、相对路径或 `@模板别名`
+  - required
+  - Template file name, relative path or `@模板别名`
 
 - `templateMode`
-  - 可选
-  - 对应 OpenCV `ImreadModes`
-  - 默认 `Color`
+  - optional
+  - Corresponds to OpenCV `ImreadModes`
+  - Default `Color`
 
 - `threshold`
-  - 可选
-  - 匹配阈值
-  - 默认通常为 `0.8`
+  - optional
+  - Match threshold
+  - Default is usually `0.8`
 
 - `use3Channels`
-  - 可选
-  - 是否使用三通道匹配
+  - optional
+  - Whether to use three-channel matching
 
 - `templateMatchMode`
-  - 可选
-  - 对应 OpenCV `TemplateMatchModes`
-  - 常见值：
+  - optional
+  - Corresponds to OpenCV `TemplateMatchModes`
+  - Common values:
     - `CCoeffNormed`
     - `CCorrNormed`
     - `SqDiff`
 
 - `useMask`
-  - 可选
-  - 是否启用遮罩
+  - optional
+  - Whether to enable masking
 
 - `maskColor`
-  - 可选
-  - 遮罩颜色，HTML 颜色格式
+  - optional
+  - Mask color, HTML color format
 
 - `maxMatchCount`
-  - 可选
-  - 最大匹配数量
-  - 不限制时可不填
+  - optional
+  - Maximum number of matches
+  - Leave it blank if there is no limit
 
 - `useBinaryMatch`
-  - 可选
-  - 是否先二值化再匹配
+  - optional
+  - Whether to binarize first and then match
 
 - `binaryThreshold`
-  - 可选
-  - 二值化阈值
+  - optional
+  - Binarization threshold
 
-示例：
+Example:
 
 ```json
 "SubmitGoods": {
@@ -253,33 +253,33 @@ ElementRecognition.Get("PaimonMenu", region);
 }
 ```
 
-## 8. ColorMatch / ColorRangeAndOcr 字段
+## 8. ColorMatch / ColorRangeAndOcr field
 
-适用于颜色范围识别相关场景。
+Suitable for color range recognition related scenarios.
 
 - `colorCode`
-  - 可选
-  - 对应 OpenCV `ColorConversionCodes`
-  - 常见值：
+  - optional
+  - Corresponds to OpenCV `ColorConversionCodes`
+  - Common values:
     - `BGR2RGB`
     - `BGR2HSV`
     - `BGR2GRAY`
 
 - `lowerColor`
-  - 可选
-  - 颜色下界
-  - 支持 1 到 4 个数字
+  - optional
+  - Color lower bound
+  - Supports 1 to 4 numbers
 
 - `upperColor`
-  - 可选
-  - 颜色上界
-  - 支持 1 到 4 个数字
+  - optional
+  - Color upper bound
+  - Supports 1 to 4 numbers
 
 - `matchCount`
-  - 可选
-  - 至少命中的像素点数量
+  - optional
+  - At least the number of pixels hit
 
-示例：
+Example:
 
 ```json
 "SomeColorMark": {
@@ -292,37 +292,37 @@ ElementRecognition.Get("PaimonMenu", region);
 }
 ```
 
-## 9. OCR / OcrMatch 字段
+## 9. OCR / OcrMatch field
 
-适用于 `type = "Ocr"` 或 `type = "OcrMatch"`。
+Applies to `type = "Ocr"` or `type = "OcrMatch"`.
 
 - `ocrEngine`
-  - 可选
-  - 对应 `OcrEngineTypes`
-  - 当前通常写 `Paddle`
+  - optional
+  - Corresponds to `OcrEngineTypes`
+  - Currently usually write `Paddle`
 
 - `text`
-  - 可选
-  - 用于 OCR 结果筛选的目标文本
+  - optional
+  - Target text for OCR result filtering
 
 - `replace`
-  - 可选
-  - OCR 误识别替换表
+  - optional
+  - OCR misrecognition replacement table
 
 - `allContains`
-  - 可选
-  - 所有文本都包含才算成功
+  - optional
+  - Success is achieved if all text is included
 
 - `oneContains`
-  - 可选
-  - 任一文本包含即成功
+  - optional
+  - Success is achieved if any text is included
 
 - `regex`
-  - 可选
-  - 正则表达式列表
-  - 当前实现要求列表中的所有正则都命中
+  - optional
+  - Regular expression list
+  - The current implementation requires that all regular expressions in the list are hit
 
-示例：
+Example:
 
 ```json
 "PlayingText": {
@@ -337,7 +337,7 @@ ElementRecognition.Get("PaimonMenu", region);
 }
 ```
 
-`replace` 示例：
+`replace` Example:
 
 ```json
 "replace": {
@@ -346,21 +346,21 @@ ElementRecognition.Get("PaimonMenu", region);
 }
 ```
 
-## 10. reference 字段
+## 10. reference field
 
-`reference` 用于记录模板截图来源信息，便于后续按参考尺寸或原始包围盒做定位扩展。
+`reference` is used to record the source information of the template screenshot, which facilitates subsequent positioning and expansion based on the reference size or original bounding box.
 
-字段：
+Fields:
 
 - `size`
-  - 格式 `[width, height]`
-  - 表示模板来源截图尺寸
+  - Format `[width, height]`
+  - Indicates the template source screenshot size
 
 - `bbox`
-  - 返回 `Rect` 的表达式
-  - 表示模板在来源截图中的包围盒
+  - An expression that returns `Rect`
+  - Represents the bounding box of the template in the source screenshot
 
-示例：
+Example:
 
 ```json
 "reference": {
@@ -369,42 +369,42 @@ ElementRecognition.Get("PaimonMenu", region);
 }
 ```
 
-## 11. search 字段
+## 11. search field
 
-`search` 用于描述参考画布搜索框、响应式锚点和额外扩展区域。
-仅当对象同时配置了 `reference.size` 和 `reference.bbox`，且没有显式 `roi` 时，参考画布搜索才会生效。
+`search` Used to describe the reference canvas search box, responsive anchors, and additional expansion areas.
+Reference canvas search will only work if the object has both `reference.size` and `reference.bbox` configured, and no explicit `roi`.
 
-字段：
+Fields:
 
 - `anchor`
-  - 对应 `SearchAnchorMode` 枚举名
-  - 可用值：`Auto`、`TopLeft`、`TopRight`、`BottomLeft`、`BottomRight`、`Center`
-  - `Auto` 根据 `reference.bbox` 所在区域模拟游戏 UI 的响应式布局
+  - Corresponds to `SearchAnchorMode` enumeration name
+  - Available values: `Auto`, `TopLeft`, `TopRight`, `BottomLeft`, `BottomRight`, `Center`
+  - `Auto` Simulates the responsive layout of the game UI according to the area where `reference.bbox` is located
 
 - `box`
-  - 可选
-  - 返回 `Rect` 的表达式，也可写成 `@区域别名`
-  - 使用 `reference.size` 对应的参考画布坐标系
-  - 与 `reference.bbox` 使用完全相同的缩放和锚定转换
-  - 不填时使用 `reference.bbox` 作为基础搜索框
+  - optional
+  - An expression that returns `Rect` can also be written as `@区域别名`
+  - Use the reference canvas coordinate system corresponding to `reference.size`
+  - Uses exactly the same scaling and anchoring transformations as `reference.bbox`
+  - If left blank, use `reference.bbox` as the basic search box
 
 - `expand`
-  - 格式 `[width, height]`
-  - 表示转换到当前截图后，左右扩展 `width` 像素、上下扩展 `height` 像素
-  - 不填时默认四周扩展 10px
-  - 配置了 `expandPercent` 时本字段和默认 10px 均不生效
+  - Format `[width, height]`
+  - Indicates that after converting to the current screenshot, the left and right expansion will be `width` pixels, and the top and bottom expansion will be `height` pixels.
+  - When not filled in, it will expand by 10px on all sides by default
+  - When `expandPercent` is configured, neither this field nor the default 10px will take effect.
 
 - `expandPercent`
-  - 可选，值为直接参与计算的小数比例，例如 `0.05` 表示 5%
-  - 左右以当前截图宽度为基准，上下以当前截图高度为基准
-  - 参数顺序遵循 XAML `Thickness`
-    - `[all]`：四边使用相同比例
-    - `[horizontal, vertical]`：左右、上下
-    - `[left, top, right, bottom]`：左、上、右、下
-  - 只允许 1、2、4 个有限且非负的数字，可以大于 `1`
-  - 优先于像素 `expand`；显式写 `[0]` 表示不扩展
+  - Optional, the value is the decimal proportion directly involved in the calculation, for example `0.05` means 5%
+  - The left and right are based on the current screenshot width, and the top and bottom are based on the current screenshot height.
+  - Parameter order follows XAML `Thickness`
+    - `[all]`: Use the same proportions on all four sides
+    - `[horizontal, vertical]`: left, right, up and down
+    - `[left, top, right, bottom]`: left, up, right, down
+  - Only 1, 2, 4 finite and non-negative numbers are allowed, which can be greater than `1`
+  - Prioritizes pixels `expand`; explicitly writing `[0]` means no expansion
 
-示例：
+Example:
 
 ```json
 "search": {
@@ -413,7 +413,7 @@ ElementRecognition.Get("PaimonMenu", region);
 }
 ```
 
-带独立搜索框和非对称百分比扩展的示例：
+Example with independent search box and asymmetric percentage expansion:
 
 ```json
 "reference": {
@@ -427,48 +427,48 @@ ElementRecognition.Get("PaimonMenu", region);
 }
 ```
 
-上例的 `expandPercent` 按“左、上、右、下”解释：左侧扩展截图宽度的 2%，上侧扩展截图高度的 1%，右侧扩展截图宽度的 3%，下侧扩展截图高度的 1%。
+`expandPercent` in the above example is explained by "left, top, right, bottom": the left side extends the screenshot width by 2%, the upper side extends the screenshot height by 1%, the right side extends the screenshot width by 3%, and the lower side extends the screenshot height by 1%.
 
-## 12. 推荐写法
+## 12. Recommended writing method
 
-- 普通模板匹配对象优先只写 `type`、`template`、`roi`、`threshold`
-- 重复使用的区域优先抽到 `regions`
-- 重复使用的模板优先抽到 `templates`
-- 可通过表达式描述的 ROI 尽量写进 JSON，不再写死在 C# 里
-- 普通静态对象不要再回退到 `XXXAssets` 字段里缓存，直接调用 `RecognitionAssets.Get(...)`
-- 模板匹配对象通常不需要手写 `name`
+- Ordinary template matching objects are given priority and only write `type`, `template`, `roi`, `threshold`
+- Reused areas will be drawn first `regions`
+- Reused templates will be drawn first `templates`
+- The ROI that can be described by expressions should be written into JSON as much as possible, no longer hard-coded in C#
+- Ordinary static objects should no longer fall back to the `XXXAssets` field for caching. Call `RecognitionAssets.Get(...)` directly.
+- Template matching objects usually do not require handwriting `name`
 
-## 13. 不建议放进 JSON 的场景
+## 13. Scenarios where it is not recommended to put JSON
 
-下面这些仍然更适合保留在 C# 里：
+The following are still better left in C#:
 
-- 需要运行时变量替换，而且变量来源复杂
-- 需要动态拼接多份 Mat / 模板列表
-- 需要依赖特殊 OpenCV 预处理逻辑
-- 需要依赖外部配置、业务状态或复杂流程控制
-- ROI 不是单纯表达式，而是与多个运行时对象联动
+- Requires runtime variable substitution, and the sources of variables are complex
+- Need to dynamically splice multiple Mat/template lists
+- Need to rely on special OpenCV preprocessing logic
+- Need to rely on external configuration, business status or complex process control
+- ROI is not a simple expression, but is linked to multiple runtime objects
 
-这类对象可以继续保留在对应任务类或专用 helper 中。
+Such objects can remain in corresponding task classes or dedicated helpers.
 
-## 14. 排错建议
+## 14. Troubleshooting suggestions
 
-如果加载失败，当前日志会输出类似：
+If the loading fails, the current log will output something like:
 
 ```text
 Recognition 加载失败: Collect @ 1920x1080, file=...
 Recognition 构建失败: Collect @ 1920x1080
 ```
 
-建议优先检查：
+It is recommended to check first:
 
-1. `type` 是否和枚举名完全一致
-2. `templateMatchMode`、`templateMode`、`colorCode`、`ocrEngine`、`anchor` 是否和对应枚举名完全一致
-3. `template` 引用的模板文件或模板别名是否存在
-4. `roi` / `bbox` 表达式是否能返回 `Rect`
-5. `@区域别名`、`@模板别名`、`vars` 引用的名字是否存在
-6. `lowerColor` / `upperColor` 数组长度是否在 1 到 4 之间
+1. Is `type` exactly the same as the enumeration name?
+2. Whether `templateMatchMode`, `templateMode`, `colorCode`, `ocrEngine`, `anchor` are exactly the same as the corresponding enumeration names
+3. `template` Whether the referenced template file or template alias exists
+4. Whether the expression `roi` / `bbox` can return `Rect`
+5. Whether the names referenced by `@区域别名`, `@模板别名`, `vars` exist
+6. `lowerColor` / `upperColor` Whether the array length is between 1 and 4
 
-## 15. 一个较完整示例
+## 15. A more complete example
 
 ```json
 {

@@ -1,51 +1,51 @@
-# 插件页改版与插件商店
+# Plug-in page revision and plug-in store
 
-> 第 3 版，已确认；第 9 节步骤 1–6 已实现（2026-12-04；步骤 6 在 `bettergi-plugins` 仓库，首次发布前需配置 CNB 仓库与密钥）。本文取代 [plugin-system.md](plugin-system.md) 中尚未实现的 13.1“浏览”标签、14.2“从 NuGet 安装”、14.3“检查更新”和 12 节的 `PackageSources`、`IncludePrerelease`：浏览和检查更新改用 JSON 索引，NuGet 只作为安装包的下载来源之一。插件宿主、加载、安装器、可插拔机制不变。
+> Version 3, confirmed; Section 9 steps 1–6 implemented (2026-12-04; step 6 in `bettergi-plugins` warehouse, CNB warehouse and key need to be configured before first release). This article replaces the 13.1 "Browse" tag, 14.2 "Install from NuGet", 14.3 "Check for Updates" and Section 12 `PackageSources`, `IncludePrerelease`: Browsing and checking for updates that have not yet been implemented in [plugin-system.md](plugin-system.md) use JSON index instead, and NuGet is only used as one of the download sources for installation packages. The plug-in host, loading, installer, and pluggable mechanisms remain unchanged.
 >
-> 第 2 版改动：去掉“功能选择”标签；索引的安装包支持指向 NuGet（3.1）；第 11 节的问题已确认。
+> Version 2 changes: Removed "Feature Selection" tag; indexed installation packages support pointing to NuGet (3.1); issue in Section 11 confirmed.
 >
-> 第 3 版改动：功能选择从“已安装”顶部移到插件详情页，只列该插件提供的能力（2.3）；卡片状态显示插件是否正被使用（2.2）；明确区分宿主提供的插件详情页与插件自己提供的设置（2.3）。
+> Version 3 changes: The function selection is moved from the top of "Installed" to the plug-in details page, and only the capabilities provided by the plug-in are listed (2.3); the card status shows whether the plug-in is being used (2.2); the plug-in details page provided by the host is clearly distinguished from the settings provided by the plug-in itself (2.3).
 
-## 1. 背景与目标
+## 1. Background and goals
 
-现在的插件页是一列 `CardExpander`：只有名称、版本、状态文字，没有图片，看不出插件是做什么的；也没有在线获取插件的入口，只能从文件安装。
+The current plug-in page is a column of `CardExpander`: only name, version, and status text, no pictures, and it is impossible to see what the plug-in does; there is no online entrance to obtain the plug-in, and you can only install it from a file.
 
-目标：
+Target:
 
-1. 插件有封面和图标，已安装插件和商店里的插件都以卡片网格展示。
-2. 新增插件商店：从一个 JSON 索引拉取商店信息（插件列表、封面、说明、版本、下载地址），支持浏览、搜索、按分类筛选、查看详情、安装、更新。
-3. 支持切换商店源：内置官方源（国内、国外各一个），用户可以添加自定义源。
-4. 首版不做：评分评论、下载量统计、自动更新、插件之间的依赖、推荐横幅（索引中预留字段，见 [第 10 节](#10-以后)）。
+1. Plug-ins have covers and icons, and installed plug-ins and plug-ins in the store are displayed in a card grid.
+2. New plug-in store: Pull store information (plug-in list, cover, description, version, download address) from a JSON index, support browsing, search, filter by category, view details, installation, update.
+3. Support switching store sources: built-in official sources (one domestic and one foreign), users can add custom sources.
+4. Not included in the first version: ratings and comments, download statistics, automatic updates, dependencies between plug-ins, recommendation banners (reserved fields in the index, see [Section 10](#10-以后)).
 
-### 为什么用 JSON 索引浏览，而不是 NuGet
+### Why use JSON index browsing instead of NuGet
 
-原设计用 NuGet v3 协议浏览。改为 JSON 索引浏览的原因如下；安装包本身仍可以从 NuGet 下载（3.1）：
+Originally designed to be browsed using the NuGet v3 protocol. The reason for changing to JSON index browsing is as follows; the installation package itself can still be downloaded from NuGet (3.1):
 
-| | JSON 索引 | NuGet |
+| | JSON Index | NuGet |
 | --- | --- | --- |
-| 封面、截图、分类、长说明 | 直接写在索引里 | nuspec 只有一个图标，其余都没有 |
-| 国内访问 | 索引和安装包可以放 CNB 等任何静态托管，换源就是换一个地址 | nuget.org 国内慢，国内可用的 v3 源少 |
-| 服务端 | 静态文件，CI 生成 | 依赖 NuGet 服务 |
-| 实现量 | 一次 GET + 反序列化 | 服务索引、搜索、版本列表三类接口 |
+| Cover, screenshot, category, long description | Write directly in the index | nuspec has only one icon and no others |
+| Domestic access | The index and installation package can be placed in any static hosting such as CNB. Changing the source means changing an address | nuget.org is slow in China and there are few v3 sources available in China |
+| Server side | Static files, CI generation | Depend on NuGet service |
+| Amount of implementation | One GET + deserialization | Three types of interfaces: service index, search, and version list |
 
-官方插件继续同时发布 zip 和 nupkg，索引中的一个版本可以列出多个安装包来源（GitHub/CNB Release 的 zip、nuget.org 的 nupkg），按顺序尝试。`.nupkg` 也仍可从文件安装（[plugin-system.md 14.1](plugin-system.md#141-从本地文件安装)）。
+The official plugin continues to release both zip and nupkg, and a version in the index can list multiple installation package sources (zip for GitHub/CNB Release, nupkg for nuget.org), tried in order. `.nupkg` It is also possible to install from a file ([plugin-system.md 14.1](plugin-system.md#141-从本地文件安装)).
 
-## 2. 页面结构
+## 2. Page structure
 
-插件页改为两个标签，标题栏只保留通用操作：
+The plug-in page is changed to two tabs, and the title bar only retains common operations:
 
 ```text
 插件                                                    [从文件安装] [打开插件目录]
 [ 已安装 3 ]  [ 商店 ]
 ```
 
-- 默认打开“已安装”；没有插件时默认打开“商店”。
-- 不单独设“功能选择”标签：它只有一两行，而且只有装了插件才有得选，单独一个标签既空又容易被忽略。改为放在插件详情页中，在“用哪个插件”的上下文里选择，见 2.3。
-- 权限提示不再常驻页面顶部，移到安装确认框和商店的源选择旁（第三方源时显示），减少视觉噪音。首次进入插件页时在“已安装”顶部显示一次可关闭的提示条（`InfoBar`）。
-- 子实例：隐藏“商店”标签和安装、更新、卸载按钮（与 [plugin-system.md 第 16 节](plugin-system.md#16-多实例) 一致）。
-- “刷新”按钮移到各标签内部：“已安装”刷新扫描插件目录，“商店”重新拉取索引。
+- "Installed" is opened by default; "Store" is opened by default when there is no plug-in.
+- Do not set up a separate "Function Selection" label: it only has one or two lines, and it can only be selected if the plug-in is installed. A separate label is empty and easily ignored. Place it on the plug-in details page instead, and select it in the context of "Which plug-in to use", see 2.3.
+- The permission prompt is no longer permanently located at the top of the page and has been moved to the installation confirmation box and the source selection of the store (displayed when using third-party sources) to reduce visual noise. When entering the plug-in page for the first time, a closeable prompt bar (`InfoBar`) is displayed at the top of "Installed".
+- Sub-instance: Hide the "Store" label and install, update, and uninstall buttons (consistent with [plugin-system.md Section 16](plugin-system.md#16-多实例)).
+- The "Refresh" button is moved inside each tab: "Installed" refreshes the scanned plug-in directory, and "Store" re-pulls the index.
 
-### 2.1 商店
+### 2.1 Store
 
 ```text
 商店源 [ 官方（CNB）        ▾ ] [⚙]       🔍 [ 搜索插件名称、作者、说明        ]   [⟳]
@@ -64,13 +64,13 @@
 └──────────────────┘ └──────────────────┘ └──────────────────┘
 ```
 
-- 卡片宽度固定（约 260），按页面宽度自动换行（`WrapPanel`，插件数量在百以内，不需要虚拟化）。
-- 卡片右下角按钮按状态变化：`安装` / `更新到 x.y.z` / `已安装`（禁用态）/ `下载中 42%`（带进度条，可取消）/ 不兼容时显示原因文字而不是按钮。
-- 封面左上角是来源标记：内置源显示“官方”，自定义源显示“第三方”；右上角显示“已安装”“可更新”。
-- 点击卡片其他区域进入详情（2.3）。
-- 状态：加载中显示骨架卡片；失败显示原因、“重试”和“切换商店源”；有缓存时先显示缓存并在顶部注明“离线数据，更新于 …”。
+- The card width is fixed (about 260) and automatically wraps according to the page width (`WrapPanel`, the number of plug-ins is within a hundred, no virtualization is required).
+- The status of the button in the lower right corner of the card changes: `安装` / `更新到 x.y.z` / `已安装` (disabled) / `下载中 42%` (with progress bar, can be canceled) / When incompatible, the reason text is displayed instead of the button.
+- The upper left corner of the cover is the source mark: the built-in source displays "Official", the custom source displays "Third Party"; the upper right corner displays "Installed" and "Updatable".
+- Click on other areas of the card to enter details (2.3).
+- Status: The skeleton card is displayed during loading; the reason, "Retry" and "Switch store source" are displayed for failure; if there is a cache, the cache is displayed first and "Offline data, updated on..." is noted at the top.
 
-### 2.2 已安装
+### 2.2 Installed
 
 ```text
 ⓘ 插件拥有与 BetterGI 相同的系统权限（管理员），请只安装可信来源的插件。      [✕]
@@ -87,19 +87,19 @@
 └──────────────────┘ └──────────────────┘
 ```
 
-- **状态行同时说明插件是否正被使用**，代替原来的功能选择总览：
-  - 已启用且有实现被选中：“已启用 · 用于 OCR 模型”（多项时用顿号连接）；
-  - 已启用但没有实现被选中：“已启用 · 未被使用”，用次要颜色，提示用户进详情选择；
-  - 只提供界面语言、游戏语言的插件：“已启用”，语言在设置页选择；
-  - 问题状态（加载失败、不兼容）照旧用警示色。
-- 卡片与商店同样的尺寸和封面，底部换成：状态（彩色圆点 + 文字，问题状态用警示色）、设置按钮（有设置界面时）、更多菜单（打开目录、主页、更新、卸载）、启用开关。
-- 有更新时卡片角标“可更新”，更多菜单中出现“更新到 x.y.z”；顶部汇总“N 个可更新”。
-- 点击卡片进入详情；详情页与商店共用（2.3）。
-- 封面来源顺序：插件目录内的封面（清单 `cover`）→ 当前商店源中同标识插件的封面 → 生成的占位封面。
+- **The status line also indicates whether the plug-in is being used**, instead of the original function selection overview:
+  - Enabled and an implementation is selected: "Enabled for OCR model" (use a comma to connect multiple items);
+  - Enabled but not selected: "Enabled · Not used", using a secondary color to prompt the user for detailed selection;
+  - Only plug-ins that provide interface language and game language: "Enabled", the language is selected on the settings page;
+  - Problem status (loading failure, incompatibility) still uses warning colors.
+- The card has the same size and cover as the store, and the bottom is replaced with: status (colored dots + text, warning color for problem status), settings button (when there is a settings interface), more menu (open directory, home page, update, uninstall), enable switch.
+- When there is an update, the card corner is marked "Updatable", "Update to x.y.z" appears in the more menu; "N Updatable" is summarized at the top.
+- Click on the card to enter the details; the details page is shared with the store (2.3).
+- Cover source sequence: cover in the plug-in directory (list `cover`) → cover of the plug-in with the same logo in the current store source → generated placeholder cover.
 
-### 2.3 详情
+### 2.3 Details
 
-详情在插件页内切换显示（左上角“← 返回”），不新开窗口，商店和已安装共用一个视图：
+The details are switched in the plug-in page ("← Return" in the upper left corner), no new window is opened, and the store and installed ones share the same view:
 
 ```text
 ← 返回
@@ -128,21 +128,21 @@
                                             │ 来源      官方（CNB）
 ```
 
-- **两类设置要分开**：
-  - “功能”和顶部的启用开关、更新、卸载是 BetterGI 对插件的管理，界面由主程序提供，所有插件都一样；
-  - “插件设置”是插件自己的参数（`PluginSettingsView`，见 [plugin-system.md 11.5](plugin-system.md#115-插件上下文与设置)），界面由插件提供。详情页只放一个说明和“打开插件设置”按钮，仍在现有的 `PluginSettingsWindow` 弹窗中打开，不嵌进详情页，避免插件界面和主程序界面混在一起、样式和保存方式不一致。插件没有设置界面时这一块隐藏。
-- **功能**：列出该插件提供实现的每个可插拔能力，每行是完整的 `PluggableItemViewModel` 选择框（与设置页的 OCR 选择相同）：选项包括内置和其他插件的实现，所以在这里也能改回内置或换成别的插件。
-  - 实现由扫描程序集得到，从未启用过的插件不知道提供了什么，这一块显示“启用插件后可以在这里选择它提供的功能”；
-  - 只提供界面语言、游戏语言的插件，这一块改为一行说明“在 设置 › 界面语言 / 游戏语言 中选择”；
-  - 选择保存在 `PluginConfig.Selections`，与设置页 OCR 选择是同一份，任一处修改另一处自动刷新（已有机制）。
-- **启用后询问是否使用**：在卡片或详情页打开开关后，如果插件只为一个能力提供了一个实现、且当前没有选中它，询问“插件“X”提供了 OCR 模型“PP-OCRv5 中文”，是否立即使用？”。提供多个实现时不询问，卡片显示“已启用 · 未被使用”，由用户在详情页选择。
-- 只在商店中有：显示“安装”。只在本地有（手动复制、从文件安装、或当前源没有）：没有截图和更新日志，只显示清单信息。
-- 说明使用现有的 `MarkdownView`，图片走 `IRemoteImageService`。
-- “提供的功能”只有已启用过的插件才知道（实现由扫描程序集得到），商店插件不显示这一行；索引可以用 `categories` 粗略说明。
+- **Two types of settings should be separated**:
+  - "Function" and the enable switch, update, and uninstall at the top are BetterGI's management of plug-ins. The interface is provided by the main program and is the same for all plug-ins;
+  - "Plug-in settings" are the plug-in's own parameters (`PluginSettingsView`, see [plugin-system.md 11.5](plugin-system.md#115-插件上下文与设置)), and the interface is provided by the plug-in. The details page only has a description and the "Open plug-in settings" button, which is still opened in the existing `PluginSettingsWindow` pop-up window and is not embedded in the details page to avoid mixing the plug-in interface and the main program interface, as well as inconsistent styles and saving methods. This area is hidden when the plug-in does not have a setting interface.
+- **Function**: Lists every pluggable capability provided by the plug-in, each line is complete `PluggableItemViewModel` Selection box (same as the OCR selection on the settings page): Options include implementations of built-in and other plug-ins, so you can also change back to built-in or switch to other plug-ins here.
+  - The implementation is obtained by scanning the assembly. Plug-ins that have never been enabled do not know what they provide. This section displays "After enabling the plug-in, you can select the functions it provides here";
+  - Only plug-ins for interface language and game language are provided. This section is changed to a line stating "Select in Settings › Interface Language/Game Language";
+  - The selection is saved in `PluginConfig.Selections`, which is the same as the OCR selection on the settings page. Any modification in one place will automatically refresh the other (existing mechanism).
+- **Ask whether to use after enabling**: After turning on the switch on the card or details page, if the plug-in only provides one implementation for a capability and it is not currently selected, ask "Plug-in "X" provides the OCR model "PP-OCRv5 Chinese", do you want to use it immediately?". When multiple implementations are provided, no question is asked. The card displays "Enabled · Not used" and the user can select it on the details page.
+- Only available in the store: Show "Install". Only available locally (manually copied, installed from a file, or not available from the current source): There are no screenshots and update logs, only manifest information is displayed.
+- Instructions use existing `MarkdownView`, picture goes `IRemoteImageService`.
+- "Provided functions" are only known by enabled plugins (the implementation is obtained by scanning the assembly), store plugins do not show this line; the index can be roughly stated with `categories`.
 
-### 2.4 商店源管理
+### 2.4 Store source management
 
-点击源选择框旁的 [⚙] 打开对话框：
+Click [⚙] next to the source selection box to open the dialog box:
 
 ```text
 商店源                                                         ✕
@@ -154,13 +154,13 @@
                                                          [关闭]
 ```
 
-- 地址只接受 `https`（`http://localhost` 例外，方便本地调试索引）。
-- 添加时先拉取一次索引校验格式，失败不添加。
-- 内置源不能删除、不能修改。
+- The address only accepts `https` (with the exception of `http://localhost` to facilitate local debugging indexing).
+- When adding, first pull the index to verify the format. If it fails, it will not be added.
+- Built-in sources cannot be deleted or modified.
 
-## 3. 商店索引格式 store.json
+## 3. Store index format store.json
 
-索引用 `Global.ManifestJsonOptions`（System.Text.Json，snake_case，未知字段忽略）读取，与插件清单一致。
+The index is read with `Global.ManifestJsonOptions` (System.Text.Json, snake_case, unknown fields ignored), consistent with the plugin manifest.
 
 ```json
 {
@@ -212,58 +212,58 @@
 }
 ```
 
-| 字段 | 必填 | 规则 |
+| Field | Required | Rules |
 | --- | --- | --- |
-| `schema_version` | 是 | 目前为 1。高于程序支持的版本时提示“请更新 BetterGI 后使用此商店源” |
-| `name`、`updated_at` | 否 | 源的显示名（源列表中用户填写的名称优先）、索引生成时间 |
-| `categories` | 否 | 分类标签；插件引用未声明的分类时忽略该分类 |
-| `plugins[].id` | 是 | 与插件清单 `id` 规则相同，索引内唯一，重复时只取第一个 |
-| `plugins[].name`、`summary` | 是 | `summary` 一句话，卡片上最多两行 |
-| `icon`、`cover`、`screenshots`、`readme` | 否 | 图标 1:1（建议 128×128）；封面 16:9（建议 640×360）；PNG 或 JPEG，单张不超过 1 MB |
-| `nuget_source` | 否 | 默认的 NuGet v3 服务索引地址，安装包来源 `nuget` 没写 `source` 时使用；不写时为 `https://api.nuget.org/v3/index.json` |
-| `versions` | 是 | 按版本从高到低排列，建议只保留最近几个版本。`sdk_version`、`max_host_version` 与插件清单含义相同。只放正式版：带预发布后缀（如 `1.2.0-beta.1`）的版本，客户端直接忽略 |
-| `versions[].packages` | 是 | 安装包来源，至少一个，按顺序尝试，前一个下载失败（网络错误、校验不一致）再试下一个。每项是 `url` 或 `nuget` 二选一，见 3.1 |
-| `packages[].size`、`sha256` | 是 | 该来源实际下载到的文件的大小和 SHA256，下载时校验，不一致视为下载失败。也可以写 `sha512` 代替 `sha256` |
-| `packages[].mirrors` | 否 | 只用于 `url`：与主地址内容完全相同的备用地址，主地址失败后依次尝试 |
+| `schema_version` | Yes | Currently 1. When the version is higher than the one supported by the program, it prompts "Please update BetterGI before using this store source" |
+| `name`, `updated_at` | No | The display name of the source (the name filled in by the user in the source list takes precedence), index generation time |
+| `categories` | No | Category label; ignore this category when the plugin references an undeclared category |
+| `plugins[].id` | Yes | Same rules as plugin list `id`, unique within the index, only the first one is taken when repeated |
+| `plugins[].name`, `summary` | Yes | `summary` One sentence, maximum two lines on the card |
+| `icon`, `cover`, `screenshots`, `readme` | No | Icon 1:1 (recommended 128×128); Cover 16:9 (recommended 640×360); PNG or JPEG, each image should not exceed 1 MB |
+| `nuget_source` | No | The default NuGet v3 service index address, the installation package source `nuget` is used when `source` is not written; when it is not written, it is `https://api.nuget.org/v3/index.json` |
+| `versions` | Yes | Sort by version from high to low. It is recommended to keep only the most recent versions. `sdk_version`, `max_host_version` have the same meaning as the plug-in list. Only release the official version: versions with pre-release suffix (such as `1.2.0-beta.1`) will be ignored by the client |
+| `versions[].packages` | Yes | Installation package source, at least one, try in order. If the previous download fails (network error, verification is inconsistent), try the next one. Each item is `url` or `nuget`, choose one, see 3.1 |
+| `packages[].size`, `sha256` | Yes | The size and SHA256 of the file actually downloaded from this source are verified during downloading. If they are inconsistent, the download fails. You can also write `sha512` instead of `sha256` |
+| `packages[].mirrors` | No | Only used for `url`: The backup address is exactly the same as the main address. After the main address fails, try in sequence |
 
-- **相对地址**：所有地址可以写相对路径，相对于索引文件本身的地址解析。这样镜像源只要把整个目录原样同步过去，不用改索引内容。
-- **选版本**：忽略预发布版本，取第一个与当前 BetterGI 兼容（[plugin-system.md 10.2](plugin-system.md#102-兼容性检查)）的版本作为“可安装版本”；没有兼容版本时卡片显示“需要 BetterGI x.y.z 及以上”或“不支持当前版本”。
-- **大小限制**：索引不超过 5 MB；单个安装包仍受安装器 1 GB 解压上限约束。
-- **名称与说明只有一种语言**：首版不做多语言字段，索引写什么显示什么。
+- **Relative Address**: All addresses can be written as relative paths, relative to the address resolution of the index file itself. In this way, the mirror source only needs to synchronize the entire directory as it is without changing the index content.
+- **Select version**: Ignore the pre-release version and take the first version compatible with the current BetterGI ([plugin-system.md 10.2](plugin-system.md#102-兼容性检查)) as the "installable version"; when there is no compatible version, the card displays "Requires BetterGI x.y.z and above" or "The current version is not supported".
+- **Size limit**: The index cannot exceed 5 MB; a single installation package is still subject to the installer's 1 GB decompression limit.
+- **The name and description are only in one language**: The first version does not have multi-language fields, and what is written in the index will be displayed.
 
-### 3.1 安装包来源
+### 3.1 Installation package source
 
-一个来源是下面两种之一：
+A source is one of the following two:
 
-| 写法 | 下载地址 | 文件格式 |
+| Writing method | Download address | File format |
 | --- | --- | --- |
-| `"url": "…/ppocr_v5-1.2.0.zip"` | 直接使用，可带 `mirrors` | 按地址的扩展名判断，`.zip` 或 `.nupkg` |
-| `"nuget": { "id": "BetterGI.Plugin.PpOcrV5", "source": "…" }` | 由 NuGet 服务索引解析，见下 | `.nupkg` |
+| `"url": "…/ppocr_v5-1.2.0.zip"` | Direct use, can bring `mirrors` | Judging by the extension of the address, `.zip` or `.nupkg` |
+| `"nuget": { "id": "BetterGI.Plugin.PpOcrV5", "source": "…" }` | Parsed by NuGet service index, see below | `.nupkg` |
 
-`nuget` 来源不写版本号，使用所在 `versions[]` 条目的 `version`。下载地址的解析（`NuGetPackageResolver`）：
+The source of `nuget` does not write the version number, use the `version` of the `versions[]` entry. Analysis of download address (`NuGetPackageResolver`):
 
-1. GET 服务索引（`source`，没写时用索引根的 `nuget_source`），取 `PackageBaseAddress/3.0.0` 资源地址。同一服务索引在本次运行中只请求一次。
-2. 拼出 `{PackageBaseAddress}/{包标识小写}/{版本小写}/{包标识小写}.{版本小写}.nupkg`。所有 v3 源都支持这个地址，不需要搜索服务。
-3. 交给 `IDownloadService` 下载，与 `url` 来源相同：校验大小和哈希，保存为 `.nupkg` 扩展名，`InspectPackage` 按 [plugin-system.md 9.3](plugin-system.md#93-安装包格式) 从包内 `plugin/` 目录读取。
+1. GET service index (`source`, use index root `nuget_source` when not writing), take `PackageBaseAddress/3.0.0` resource address. The same service index is requested only once during this run.
+2. Spell out `{PackageBaseAddress}/{包标识小写}/{版本小写}/{包标识小写}.{版本小写}.nupkg`. All v3 sources support this address and do not require a search service.
+3. Hand over to `IDownloadService` to download, same source as `url`: check size and hash, save as `.nupkg` extension, `InspectPackage` press [plugin-system.md 9.3](plugin-system.md#93-安装包格式) to read from `plugin/` directory within the package.
 
-注意：nuget.org 收到包后会加上仓库签名，用户下载到的文件与 CI 本地打出的 nupkg 字节不同，哈希也不同。所以 `nuget` 来源的 `size`、`sha256` 必须按 nuget.org 上的文件计算（3.3）。
+Note: nuget.org will add a warehouse signature after receiving the package. The file downloaded by the user is different from the nupkg bytes printed locally by CI, and the hash is also different. So `size`, `sha256` for `nuget` sources must be calculated as per the documentation on nuget.org (3.3).
 
-安装时额外核对：`nuget` 来源中，包内清单的 `package_id` 与 `nuget.id` 一致（不区分大小写）。
+Additional checks during installation: In the `nuget` source, `package_id` and `nuget.id` in the package list are consistent (not case-sensitive).
 
-### 3.2 插件清单的变化
+### 3.2 Changes in plug-in list
 
-`plugin.json` 的 `icon` 不再忽略，并新增 `cover`，都是插件目录内的相对路径，供“已安装”离线显示：
+`icon` of `plugin.json` is no longer ignored, and `cover` is added. They are all relative paths in the plug-in directory for "installed" offline display:
 
-| 字段 | 必填 | 规则 |
+| Field | Required | Rules |
 | --- | --- | --- |
-| `icon` | 否 | 插件目录内的相对路径，不能含 `..`。1:1 PNG |
-| `cover` | 否 | 插件目录内的相对路径，不能含 `..`。16:9 PNG 或 JPEG |
+| `icon` | No | The relative path in the plug-in directory cannot contain `..`. 1:1 PNG |
+| `cover` | No | The relative path in the plug-in directory cannot contain `..`. 16:9 PNG or JPEG |
 
-`manifest_version` 不变：这两个字段都是可选的，旧版本程序读取时忽略。
+`manifest_version` Unchanged: These two fields are optional and will be ignored when reading by older versions of the program.
 
-### 3.3 索引的生成
+### 3.3 Index generation
 
-官方索引在 `bettergi-plugins` 仓库中由 CI 生成，作者不手写版本条目：
+The official index is generated by CI in the `bettergi-plugins` repository, and the author does not hand-write version entries:
 
 ```text
 bettergi-plugins/
@@ -276,21 +276,21 @@ bettergi-plugins/
       └─ CHANGELOG.md          每个版本一节（## 1.2.0），作为版本条目的 changelog
 ```
 
-实现：`bettergi-plugins` 的 `tools/store/store_index.py` 与 `.github/workflows/store.yml`。推送 main 和 PR 时只生成预览，在 main 上手动运行并勾选“发布”时才上传和推送。已在索引中的版本不重复上传；每个插件保留最近 5 个版本；等待 nuget.org 超时（45 分钟）的版本先只写 zip 来源，下次发布时补上 `nuget` 来源。`icon.png`、`cover.png` 同时打进插件目录并写入 `plugin.json`。
+Implementation: `tools/store/store_index.py` and `.github/workflows/store.yml` of `bettergi-plugins`. When pushing main and PR, only a preview is generated. It is uploaded and pushed only when running manually on main and checking "Publish". Versions already in the index will not be uploaded repeatedly; each plug-in retains the latest 5 versions; for versions that wait for the nuget.org timeout (45 minutes), only the zip source will be written first, and `nuget` sources will be added next time it is released. Enter `icon.png` and `cover.png` at the same time into the plug-in directory and write `plugin.json`.
 
-发布时 CI：
+CI at time of release:
 
-1. 构建插件，打 zip 和 nupkg；
-2. zip 发布到 CNB 与 GitHub 的 Release，nupkg 推送到 nuget.org；
-3. 等 nuget.org 可以下载后，下载一次推送的包，计算 `size` 和 `sha256`（原因见 3.1 的注意）；
-4. 用 `plugin.json` 的名称、版本、`sdk_version`，加上 `store/<id>/store.json`，合成版本条目，追加到 `versions` 头部。来源顺序：zip（CNB 主地址，GitHub 作 `mirrors`）在前，`nuget` 在后。预发布版本不进索引；
-5. 把 `store.json` 和图片推到 `bettergi-plugins` 仓库的 `store` 分支，CNB、GitHub 各一份，目录结构相同。
+1. Build the plug-in and type zip and nupkg;
+2. Publish zip to Release on CNB and GitHub, and push nupkg to nuget.org;
+3. After nuget.org can be downloaded, download the pushed package once and calculate `size` and `sha256` (see the note in 3.1 for the reason);
+4. Use the name, version of `plugin.json`, `sdk_version`, plus `store/<id>/store.json` to synthesize the version entry, and append it to the `versions` header. Source order: zip (CNB main address, GitHub as `mirrors`) first, `nuget` at the end. Pre-release versions are not indexed;
+5. Push `store.json` and pictures to the `store` branch of the `bettergi-plugins` warehouse, one copy each for CNB and GitHub, with the same directory structure.
 
-CNB raw 有单文件大小限制，所以安装包只放 Release 和 nuget.org，不放进 git。
+CNB raw has a single file size limit, so the installation package only contains Release and nuget.org, not git.
 
-## 4. 商店源与配置
+## 4. Store source and configuration
 
-`PluginConfig` 去掉原计划的 `PackageSources`、`IncludePrerelease`，新增：
+`PluginConfig` Remove the original planned `PackageSources` and `IncludePrerelease`, and add:
 
 ```csharp
 /// <summary>用户添加的商店源。内置源写在代码中，不保存在配置里。</summary>
@@ -315,18 +315,18 @@ public partial class PluginStoreSourceConfig : ObservableObject
 }
 ```
 
-内置源（索引放在 `bettergi-plugins` 仓库的 `store` 分支）：
+Built-in source (indexed on the `store` branch of the `bettergi-plugins` repository):
 
-| 标识 | 名称 | 地址 |
+| Logo | Name | Address |
 | --- | --- | --- |
-| `official_cnb` | 官方（CNB） | `https://cnb.cool/bettergi/bettergi-plugins/-/git/raw/store/store.json` |
-| `official_github` | 官方（GitHub） | `https://raw.githubusercontent.com/babalae/bettergi-plugins/store/store.json` |
+| `official_cnb` | Official (CNB) | `https://cnb.cool/bettergi/bettergi-plugins/-/git/raw/store/store.json` |
+| `official_github` | Official (GitHub) | `https://raw.githubusercontent.com/babalae/bettergi-plugins/store/store.json` |
 
-- **信任级别由源决定，不由索引声明**：内置源中的插件标“官方”，自定义源中的标“第三方”。索引自己写的任何“官方”“已验证”字段都不采信。
-- 默认源：界面语言为简体中文时用 `official_cnb`，否则用 `official_github`。用户切换后记住选择。
-- 切换源只影响浏览和检查更新，不影响已安装插件。
+- **Trust level is determined by the source, not by index declaration**: Plugins in built-in sources are marked "Official", and plugins in custom sources are marked "Third Party". Any "official" or "verified" fields written by the index itself will not be accepted.
+- Default source: Use `official_cnb` when the interface language is Simplified Chinese, otherwise use `official_github`. Remember selection after user switch.
+- Switching sources only affects browsing and checking for updates, and does not affect installed plug-ins.
 
-## 5. 分层与类
+## 5. Layering and classes
 
 ```text
 Core/Plugins/Store/                         （宿主内部类型，不进开发包；模型与服务为 public 以便依赖注入，其余 internal）
@@ -355,81 +355,81 @@ View/Controls/Plugins/          （PluginsPage 只做标题、标签与详情的
 View/Windows/PluginStoreSourcesWindow.xaml、PluginStoreSourcesDialog.cs
 ```
 
-依赖方向：View → ViewModel → `Core/Plugins/Store` + `Core/Plugins/Hosting` → `Infrastructure`（下载、缓存、HTTP）。`Core/Plugins/Store` 不引用 WPF 类型；封面的解码放在 ViewModel 层（`IRemoteImageService` 返回 `ImageSource`）。
+Dependency direction: View → ViewModel → `Core/Plugins/Store` + `Core/Plugins/Hosting` → `Infrastructure` (download, cache, HTTP). `Core/Plugins/Store` does not reference WPF types; the decoding of the cover is placed in the ViewModel layer (`IRemoteImageService` returns `ImageSource`).
 
 ### 5.1 PluginStoreClient
 
-1. 用 `HttpClientNames.Default` 客户端 GET 索引，跟随“网络与代理”设置；响应超过 5 MB 中止。
-2. 反序列化后校验：`schema_version`、必填字段、`id` 规则、地址只能是 http/https；不合格的插件条目丢弃并记日志，不影响其他条目。
-3. 以索引地址为基准把所有相对地址解析为绝对地址。
-4. 成功后把原始 JSON 写入 `Data/Cache/PluginStore/<源标识>.json`，文件修改时间即拉取时间。不放在 `FileCache` 的分区里，因为它是离线数据而不是可随时清理的缓存。
-5. 失败时返回缓存（标记为离线数据）；没有缓存则返回错误。
+1. Client GET index with `HttpClientNames.Default`, following Network & Proxy settings; aborted if response exceeds 5 MB.
+2. Verification after deserialization: `schema_version`, required fields, `id` rules, and addresses can only be http/https; unqualified plug-in entries are discarded and logged, without affecting other entries.
+3. Use the index address as the basis to resolve all relative addresses into absolute addresses.
+4. After success, write the original JSON to `Data/Cache/PluginStore/<源标识>.json`, and the file modification time is the pull time. Not placed in the partition of `FileCache` because it is offline data and not a cache that can be cleared at any time.
+5. If it fails, the cache (marked as offline data) will be returned; if there is no cache, an error will be returned.
 
-### 5.2 PluginStoreService（单例）
+### 5.2 PluginStoreService (single case)
 
-- `CurrentSource`、`Index`、`IsLoading`、`IsOffline`、`Error`、`LastUpdated`，在界面线程上使用。
-- `RefreshAsync()`：进入商店标签、点击刷新、切换源时调用；同一时间只进行一次。进入“已安装”标签时也会在后台调用一次（距上次超过 1 小时才真正请求），用于显示可更新。
-- `GetInstallable(StorePlugin)`：按 3 节规则选版本，没有可安装版本时给出不兼容原因。
-- `GetUpdate(manifest, pendingVersion)`：当前源中同标识插件的可安装版本高于已安装版本（以及已安装待重启的版本）时返回它。
+- `CurrentSource`, `Index`, `IsLoading`, `IsOffline`, `Error`, `LastUpdated`, used on the interface thread.
+- `RefreshAsync()`: Called when entering the store tab, clicking refresh, or switching sources; only done once at the same time. It will also be called once in the background when entering the "Installed" tab (it was not actually requested until more than 1 hour ago) to show that it can be updated.
+- `GetInstallable(StorePlugin)`: Select the version according to the 3-section rule. If there is no installable version, the reason for incompatibility will be given.
+- `GetUpdate(manifest, pendingVersion)`: Return it when the installable version of the same-identified plug-in in the current source is higher than the installed version (and the installed version waiting to be restarted).
 
-### 5.3 从商店安装
+### 5.3 Install from the store
 
-1. 点击“安装”或“更新到 x.y.z”。
-2. 确认框：名称、标识、版本（更新时“当前 → 新”）、大小、作者、来源（源名称，自定义源时加“此插件来自第三方源，未经 BetterGI 审核”）、权限提示。
-3. `PluginPackageDownloader` 按 `packages` 顺序下载：`nuget` 来源先经 `NuGetPackageResolver` 得到地址；每个来源用 `IDownloadService` 下载，新增下载分类“插件”，`ExpectedSize`、`ExpectedHash`、`Mirrors` 取自该来源，`MaxBytes` 1 GB，`Origin = "插件商店"`。一个来源失败（含解析失败、校验不一致）就换下一个，全部失败时提示每个来源的失败原因。卡片显示进度，可以取消。
-4. `PluginManager.InspectPackage`，再核对清单的 `id`、`version` 与索引条目一致，`nuget` 来源还要核对 `package_id`（3.1），不一致时拒绝安装（防止索引与安装包对不上）。
-5. 从 `PluginInstallFlow` 的安装步骤继续：安装、已加载时提示重启后生效、新插件询问是否立即启用。
-6. 删除下载的安装包。
+1. Click Install or Update to x.y.z.
+2. Confirmation box: name, logo, version ("Current → New" when updating), size, author, source (source name, add "This plug-in comes from a third-party source and has not been reviewed by BetterGI" when customizing the source), permission prompt.
+3. `PluginPackageDownloader` Download in order of `packages`: `nuget` The source first gets the address through `NuGetPackageResolver`; use `IDownloadService` to download each source, and add the download category "plug-in", `ExpectedSize`, `ExpectedHash`, `Mirrors` are taken from the source, `MaxBytes` 1 GB,`Origin = "插件商店"`. If one source fails (including parsing failure and verification inconsistency), replace it with the next one. If all sources fail, the reason for the failure of each source will be prompted. Cards show progress and can be canceled.
+4. `PluginManager.InspectPackage`, then check that `id` and `version` of the list are consistent with the index entries. The source of `nuget` also needs to be checked with `package_id` (3.1). If they are inconsistent, the installation will be refused (to prevent the index from being mismatched with the installation package).
+5. Continue from the installation steps of `PluginInstallFlow`: installation, when it is loaded, it will be prompted to take effect after restarting, and the new plug-in will ask whether to enable it immediately.
+6. Delete the downloaded installation package.
 
-## 6. 封面与图片
+## 6. Cover and pictures
 
-- 远程图片（商店封面、图标、截图、README 图片）走 `IRemoteImageService`，新增缓存分区 `plugin-store`（“插件商店图片与说明”，30 天），README 也缓存在这里。
-- 本地图片（清单 `icon`、`cover`）由 `PluginArtwork` 一次读入内存（不锁定文件，卸载时能删除目录），限制 5 MB 且必须在插件目录内，用 `ImageSourceDecoder` 解码并冻结。
-- 图片在卡片创建时异步加载，加载前和失败时显示占位封面。
-- **占位封面**：按插件标识的哈希从一组主题色中取纯色底色，左下角放插件名称（没有图标时图标位置放名称首字）。同一插件每次颜色相同，没有封面的插件也能区分。
-- 封面统一按 16:9 `UniformToFill` 裁切，顶部两角圆角与卡片一致。
+- Remote images (store covers, icons, screenshots, README images) are moved to `IRemoteImageService`, and a new cache partition is added `plugin-store` ("Plug-in store images and descriptions", 30 days), and README is also cached here.
+- Local images (list `icon`, `cover`) are read into memory once by `PluginArtwork` (the file is not locked, the directory can be deleted when uninstalling), limited to 5 MB and must be in the plug-in directory, decoded and frozen by `ImageSourceDecoder`.
+- The picture is loaded asynchronously when the card is created, and a placeholder cover is displayed before loading and when it fails.
+- **Placeholder cover**: Take a solid background color from a set of theme colors according to the hash of the plug-in logo, and put the name of the plug-in in the lower left corner (if there is no icon, put the first letter of the name in the icon position). The same plug-in has the same color every time, and plug-ins without covers can also be distinguished.
+- The cover is cut uniformly according to 16:9 `UniformToFill`, and the top two corners are rounded to match the card.
 
-## 7. 界面实现要点
+## 7. Key points of interface implementation
 
-- 卡片用 `Border` + 共享样式实现（背景 `CardBackgroundFillColorDefaultBrush`、描边 `CardStrokeColorDefaultBrush`、悬停时 `CardBackgroundFillColorSecondaryBrush`），封面、名称、说明区域是去掉外观的 `Button`，绑定打开详情命令，可以用键盘聚焦和回车打开，不写代码后置。
-- 标签用 WPF-UI 的 `TabControl` 样式，选中项下方加强调色指示条（与账号记录页一致）；“已安装”标签头的数量用 `Run` 绑定，`Mode=OneWay`。
-- 所有只读绑定显式 `Mode=OneWay`；开关 `Mode=TwoWay`。
-- 拆出的 UserControl 只使用自身或显式合并的资源字典，不依赖 `PluginsPage.Resources`（AGENTS.md 的子视图资源规则）；卡片样式放到 `View/Controls/Plugins/PluginCardStyles.xaml` 由各视图合并。
-- 列表按 `IsDetailOpen` 隐藏，详情只在打开时创建；返回时列表的标签和筛选条件不变。
-- 界面文本用 `{i18n:T ...}`；插件名称、说明、分类名来自清单和索引，原样显示。
+- The card is implemented with `Border` + shared style (background `CardBackgroundFillColorDefaultBrush`, stroke `CardStrokeColorDefaultBrush`, hover `CardBackgroundFillColorSecondaryBrush`). The cover, name, and description area are removed from the appearance `Button`. It is bound to the open details command, which can be opened with keyboard focus and Enter, without writing code.
+- The label uses WPF-UI's `TabControl` style, and a highlighted color indicator bar is added below the selected item (consistent with the account record page); the number of "Installed" label headers is bound with `Run`, `Mode=OneWay`.
+- Explicit `Mode=OneWay` for all read-only bindings; switch `Mode=TwoWay`.
+- The separated UserControl only uses itself or the explicitly merged resource dictionary, and does not rely on `PluginsPage.Resources` (subview resource rules of AGENTS.md); the card style is placed in `View/Controls/Plugins/PluginCardStyles.xaml` and merged by each view.
+- The list is hidden by pressing `IsDetailOpen`. Details are only created when opening; the label and filter conditions of the list remain unchanged when returning.
+- The interface text uses `{i18n:T ...}`; the plug-in name, description, and category name come from the list and index and are displayed as they are.
 
-## 8. 安全
+## 8. Security
 
-在 [plugin-system.md 第 15 节](plugin-system.md#15-安全) 的基础上：
+Based on [plugin-system.md Section 15](plugin-system.md#15-安全):
 
-- 官方、第三方由源是否内置决定（第 4 节）。
-- 商店的每个安装包来源都必须有 `size` 和哈希，下载时校验；`nuget` 来源同样校验，不因为来自 NuGet 就放宽。清单 `id`、`version` 必须与索引一致。
-- 地址只接受 http/https；README 渲染时不执行脚本（`MarkdownView` 本来就不支持），链接只打开 http/https，用系统浏览器打开，不打开本地文件。
-- 不自动下载或更新，安装和更新都需要用户点击并确认。
+- Official, third-party determined by whether the source is built-in (Section 4).
+- Each installation package source in the store must have `size` and hash, which are verified when downloading; `nuget` sources are also verified and will not be relaxed just because they come from NuGet. Lists `id`, `version` must be consistent with the index.
+- The address only accepts http/https; scripts are not executed when README is rendered (`MarkdownView` is not supported originally), and links only open http/https, which are opened with the system browser and do not open local files.
+- No automatic downloads or updates, installation and updates require user clicks and confirmation.
 
-## 9. 实施步骤
+## 9. Implementation steps
 
-1. **页面改版（不联网）**：清单 `icon`、`cover`；`PluginImageLoader` 与占位封面；`PluginCard`；两个标签的结构；功能选择移入详情页，卡片状态显示“用于 …”，启用后询问是否使用；“已安装”卡片网格与详情页（只有本地信息）；抽出 `PluginInstallFlow`。
-2. **商店浏览**：索引模型、`PluginStoreClient`、`PluginStoreService`、内置源；商店标签的列表、搜索、分类、加载与离线状态；详情页合并商店信息。
-3. **安装与更新**：下载分类、`PluginPackageDownloader`（`url` 来源）、从商店安装、“已安装”中的可更新标记与更新。
-4. **NuGet 来源**：`NuGetPackageResolver`，`nuget` 来源的下载与 `package_id` 核对。
-5. **源管理**：自定义源的添加、删除、切换，第三方标记与提示。
-6. **插件仓库**：`bettergi-plugins` 增加 `store/` 目录与 CI 生成索引（含推送 nuget.org 后回算哈希），为现有 6 个 OCR 插件、实验传送、意大利语插件补封面和说明。
+1. **Page revision (not connected to the Internet)**: list `icon`, `cover`; `PluginImageLoader` and placeholder cover; `PluginCard`; structure of two labels; function selection is moved to the details page, the card status shows "used for...", and asked whether to use it after enabling it; "Installed" card grid and details page (only local information); extracted `PluginInstallFlow`.
+2. **Store Browsing**: Index model, `PluginStoreClient`, `PluginStoreService`, built-in sources; list, search, classification, loading and offline status of store tags; details page merges store information.
+3. **Installation and Update**: Download category, `PluginPackageDownloader` (`url` source), install from store, updateable mark and update in "Installed".
+4. **NuGet source**: `NuGetPackageResolver`, `nuget` source download and check with `package_id`.
+5. **Source Management**: Add, delete, switch custom sources, third-party tags and prompts.
+6. **Plug-in Warehouse**: `bettergi-plugins` Add `store/` directory and CI generated index (including hash calculation after pushing to nuget.org), and add covers and descriptions to the existing 6 OCR plug-ins, experimental transmission, and Italian plug-ins.
 
-每步完成后单独可用：第 1 步就能改善现有页面；第 2 步之前商店标签不显示。
+Each step is available individually after completion: Step 1 improves the existing page; the store tab does not appear until Step 2.
 
-实现情况（2026-12-04）：步骤 1–5 已在本仓库完成，单元测试见 `Test/BetterGenshinImpact.UnitTest/CoreTests/PluginTests/PluginStoreTests.cs`；步骤 6 已在 `bettergi-plugins` 仓库完成（9 个插件的商店信息、封面与图标，构建与发布工作流），首次发布 `store` 分支之前官方源读取失败，商店显示错误提示。
+Implementation status (2026-12-04): Steps 1–5 have been completed in this warehouse, and the unit test can be found in `Test/BetterGenshinImpact.UnitTest/CoreTests/PluginTests/PluginStoreTests.cs`; Step 6 has been completed in the `bettergi-plugins` warehouse (store information, covers and icons of 9 plug-ins, build and release workflow), and the official source reading failed before the `store` branch was released for the first time, and the store displayed an error message.
 
-## 10. 以后
+## 10. Later
 
-- 推荐横幅：索引增加 `featured: ["id", …]`，商店顶部显示大封面轮播。
-- 排序（最近更新、名称）、只看可更新。
-- 导航栏“插件”项在有更新时显示小红点。
-- 插件之间的依赖、自动更新（与 plugin-system.md 的范围一致，暂不做）。
+- Recommended banner: index increased by `featured: ["id", …]`, large cover carousel displayed at the top of the store.
+- Sort by (recent updates, name), view only updates.
+- The "Plug-ins" item in the navigation bar displays a small red dot when there is an update.
+- Dependencies and automatic updates between plug-ins (the same as the scope of plugin-system.md, not done yet).
 
-## 11. 已确认的决定
+## 11. Confirmed decision
 
-1. 官方索引放在 `bettergi-plugins` 仓库的 `store` 分支，CNB 与 GitHub 各一份；安装包放两边的 Release，不放进 git（2026-12-04 确认）。
-2. 官方插件继续发布 nupkg，推送到 nuget.org；索引中作为 `nuget` 来源列在 zip 之后（3.1、3.3）。清单的 `package_id` 用于核对 `nuget` 来源。
-3. 商店不提供预发布版本的插件：CI 不把预发布版本写进索引，客户端也忽略带预发布后缀的版本（第 3 节）。
-4. 首版索引的名称和说明只支持一种语言。
+1. The official index is placed in the `store` branch of the `bettergi-plugins` warehouse, with one copy each in CNB and GitHub; the installation package is placed in Release on both sides, not in git (confirmed on 2026-12-04).
+2. The official plug-in continues to release nupkg and is pushed to nuget.org; it is listed in the index as a `nuget` source after zip (3.1, 3.3). List `package_id` is used to check `nuget` sources.
+3. The store does not provide pre-release versions of plug-ins: CI does not write pre-release versions into the index, and the client ignores versions with pre-release suffixes (Section 3).
+4. The name and description of the first version of the index only support one language.

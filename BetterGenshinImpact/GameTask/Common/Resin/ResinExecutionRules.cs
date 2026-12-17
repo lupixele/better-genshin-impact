@@ -4,25 +4,25 @@ using System.Linq;
 
 namespace BetterGenshinImpact.GameTask.Common.Resin;
 
-/// <summary>执行层共用的库存预测与目标计算；不识图、不修改参数。</summary>
+/// <summary>Inventory forecasting and target calculation shared by the execution layer; does not understand pictures and does not modify parameters. </summary>
 public static class ResinExecutionRules
 {
-    /// <summary>判断本次仍可能使用某类树脂；分别指定时读取剩余次数，其余方式读取开关。</summary>
+    /// <summary> Judge that a certain type of resin may still be used this time; read the remaining times when specified separately, and read the switch in other ways. </summary>
     public static bool CanUse(ResinUsage usage, ResinClaimSelector selector, ResinKind kind)
         => usage.Mode == ResinUsageMode.PerType ? selector.RemainingCounts[kind] > 0 : usage.Allowed[kind];
 
-    /// <summary>以领奖前顶栏库存预测是否最后一轮；识别失败或补充树脂余量未知时继续。</summary>
-    /// <param name="usage">本次设置。</param>
-    /// <param name="selector">已记录本次成功领奖的选择器。</param>
-    /// <param name="originalBefore">领奖前原粹点数；识别失败为 null。</param>
-    /// <param name="condensedBefore">领奖前浓缩个数；识别失败为 null。</param>
-    /// <param name="claimedKind">本次使用种类。</param>
-    /// <param name="originalSpent">本次消耗原粹点数。</param>
+    /// <summary> Use the inventory in the top column before claiming the prize to predict whether it is the last round; continue if the identification fails or the remaining amount of replenished resin is unknown. </summary>
+    /// <param name="usage">This setting. </param>
+    /// <param name="selector">The selector that successfully claimed the prize has been recorded. </param>
+    /// <param name="originalBefore">The original points before receiving the prize; if the recognition fails, it will be null. </param>
+    /// <param name="condensedBefore">The number of condensed items before receiving the prize; if the recognition fails, it will be null. </param>
+    /// <param name="claimedKind">The type used this time. </param>
+    /// <param name="originalSpent">This time consumes original points. </param>
     public static bool IsLastRound(ResinUsage usage, ResinClaimSelector selector, int? originalBefore,
         int? condensedBefore, ResinKind claimedKind, int originalSpent)
     {
         if (selector.IsTargetReached) return true;
-        // 领奖弹窗看不到须臾、脆弱库存，开启后可能多打一轮，下一次没有候选时才结束。
+        // The prize pop-up window is not visible for a moment, and the inventory is fragile. After opening, you may play one more round, and it will end when there are no candidates next time.
         if (CanUse(usage, selector, ResinKind.Transient) || CanUse(usage, selector, ResinKind.Fragile)) return false;
         if (originalBefore is null || condensedBefore is null) return false;
         var original = originalBefore.Value - (claimedKind == ResinKind.Original ? originalSpent : 0);
@@ -31,14 +31,14 @@ public static class ResinExecutionRules
             && !(CanUse(usage, selector, ResinKind.Original) && original >= 20);
     }
 
-    /// <summary>没有候选时，有树脂行或明确不足提示表示库存不足；OCR 没有可解释信息时表示未找到选项。</summary>
+    /// <summary>When there are no candidates, there is a resin row or a clear shortage prompt indicating that the inventory is insufficient; when there is no interpretable information in OCR, it means that no option was found. </summary>
     public static ResinStopReason NoCandidateReason(IReadOnlySet<ResinKind> offered, bool shortageDetected)
         => offered.Count > 0 || shortageDetected ? ResinStopReason.ResinExhausted : ResinStopReason.NoUsableOption;
 
-    /// <summary>将库存转换为允许使用的领奖次数，分别指定时各类不超过剩余配额。</summary>
-    /// <param name="usage">本次设置。</param>
-    /// <param name="inventory">库存，原粹为点数，其他为个数。</param>
-    /// <param name="remaining">分别指定时的剩余配额；为空时使用初始配额。</param>
+    /// <summary>Convert the inventory into the number of times you are allowed to use to receive rewards. When specifying each category separately, the remaining quota will not be exceeded. </summary>
+    /// <param name="usage">This setting. </param>
+    /// <param name="inventory">Inventory, the original is points, and the others are quantities. </param>
+    /// <param name="remaining">The remaining quota when specified separately; when empty, the initial quota is used. </param>
     public static ResinKindValues<int> AvailableClaims(ResinUsage usage, ResinKindValues<int> inventory,
         ResinKindValues<int>? remaining = null)
     {
@@ -46,7 +46,7 @@ public static class ResinExecutionRules
         foreach (var kind in ResinKinds.InOrder)
         {
             var count = Math.Max(0, inventory[kind]);
-            // 默认与优先 40 沿用地脉花旧公式：先按 40 点计算，余量够 20 点再计一次，避免耗尽模式白跑。
+            // The default and priority 40 follows the old formula of Leyline Flower: first calculate based on 40 points, and then count again when there is enough 20 points left to avoid running out of exhaustion mode.
             if (kind == ResinKind.Original)
                 count = usage.OriginalTier == OriginalResinTier.Only20 ? count / 20 : count / 40 + (count % 40 >= 20 ? 1 : 0);
             available[kind] = usage.Mode == ResinUsageMode.PerType
@@ -55,7 +55,7 @@ public static class ResinExecutionRules
         return available;
     }
 
-    /// <summary>计算本次预计算批次可继续领奖的次数；总次数和分别指定均扣除已完成目标。</summary>
+    /// <summary> Calculate the number of times this pre-calculated batch can continue to receive rewards; the total number of times and the individual designations will be deducted from the completed goals. </summary>
     public static int TargetRunCount(ResinUsage usage, int availableClaims, int claimCount = 0)
         => usage.Mode switch
         {

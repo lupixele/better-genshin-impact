@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace BetterGenshinImpact.GameTask.Runtime;
 
 /// <summary>
-/// 截图器 Start 参数的唯一构建处，各 Provider 共用
+/// The only place where the Start parameter of the screenshot is constructed, shared by all Providers.
 /// </summary>
 public static class GameCaptureSettings
 {
@@ -12,9 +12,9 @@ public static class GameCaptureSettings
     {
         return new Dictionary<string, object>
         {
-            // WGC 限流：0 = 不启用；>0 = DWM 最小推帧间隔（毫秒）
+            // WGC current limiting: 0 = not enabled; >0 = DWM minimum push frame interval (milliseconds)
             { "MinUpdateIntervalMs", config.WgcMinUpdateIntervalMs },
-            // WGC V2 开关：CPU 颜色转换回退（默认 GPU 打包）
+            // WGC V2 switch: CPU color conversion fallback (default GPU packaging)
             { "UseCpuConvert", config.WgcV2UseCpuConvert },
         };
     }

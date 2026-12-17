@@ -23,7 +23,7 @@ public static class PictureInPictureService
         }
 
         Mat? copy = null;
-        // 静态服务没有创建方可以传参，暂时读配置根（见 task-context-removal.md 第 5 节）
+        // Static services do not have a creator that can pass parameters and temporarily read the configuration root (see section 5 of task-context-removal.md)
         if (ConfigService.Config!.AutoSkipConfig.PictureInPictureSourceType == nameof(PictureSourceType.TriggerDispatcher))
         {
             copy = frame.Clone();
@@ -86,7 +86,7 @@ public static class PictureInPictureService
     }
 
     /// <summary>
-    /// 云原神 WebView2 子实例只在主界面 Banner 内显示预览，禁止创建独立画中画窗口。
+    /// Yuanyuanshen WebView2 sub-instances only display previews in the main interface Banner, and are prohibited from creating independent picture-in-picture windows.
     /// </summary>
     private static bool IsWindowAllowed()
     {

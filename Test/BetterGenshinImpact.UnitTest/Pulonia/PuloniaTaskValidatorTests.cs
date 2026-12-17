@@ -5,12 +5,12 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.UnitTest.Pulonia;
 
 /// <summary>
-/// 精简后的计划校验：对象环与重复挂载由节点 ID 唯一性拦截，Windows 保留名检查保留，计划复制只校验一次但仍拒绝坏计划。
+/// Streamlined plan verification: object rings and duplicate mounts are blocked by node ID uniqueness, Windows reserved name checks are preserved, plan replication is only verified once but bad plans are still rejected.
 /// </summary>
 public sealed class PuloniaTaskValidatorTests
 {
     /// <summary>
-    /// 节点挂到自己的子树下形成循环时明确报错，不会无限递归。
+    /// When a node is hung under its own subtree to form a loop, an error will be clearly reported and there will be no infinite recursion.
     /// </summary>
     [Fact]
     public void ValidatePlan_RejectsCycleByDuplicateId()
@@ -25,7 +25,7 @@ public sealed class PuloniaTaskValidatorTests
     }
 
     /// <summary>
-    /// 同一节点对象同时挂在两个父节点下时明确报错。
+    /// When the same node object is hung under two parent nodes at the same time, an error will be clearly reported.
     /// </summary>
     [Fact]
     public void ValidatePlan_RejectsSharedNode()
@@ -40,7 +40,7 @@ public sealed class PuloniaTaskValidatorTests
     }
 
     /// <summary>
-    /// 命令行传入的计划 ID 会拼成文件路径，Windows 保留名仍被拒绝。
+    /// Plan IDs passed in from the command line are spelled out as file paths, and Windows reserved names are still rejected.
     /// </summary>
     [Theory]
     [InlineData("con")]
@@ -50,7 +50,7 @@ public sealed class PuloniaTaskValidatorTests
         => Assert.Throws<PuloniaTaskValidationException>(() => PuloniaTaskValidator.ValidateId(id, "cli"));
 
     /// <summary>
-    /// 计划复制保留全部内容和稳定 ID，副本与原计划输出逐字一致且相互独立。
+    /// Scheduled replication retains all content and stable IDs, and the copy is verbatim and independent of the original scheduled output.
     /// </summary>
     [Fact]
     public void ClonePlan_KeepsContentAndIsIndependent()

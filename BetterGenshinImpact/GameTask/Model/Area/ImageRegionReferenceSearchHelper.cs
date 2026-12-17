@@ -9,16 +9,16 @@ using System;
 namespace BetterGenshinImpact.GameTask.Model.Area;
 
 /// <summary>
-/// 负责把 RecognitionObject 中的参考画布坐标转换为当前 ImageRegion 可用的搜索区域。
-/// 这部分逻辑依赖“当前区域仍代表整张游戏截图”，因此从 ImageRegion 主流程中拆出来集中约束。
+/// Responsible for converting the reference canvas coordinates in the RecognitionObject into the available search area of ​​the current ImageRegion.
+/// This part of the logic relies on "the current region still represents the entire game screenshot", so it is separated from the main ImageRegion process to concentrate constraints.
 /// </summary>
 internal static class ImageRegionReferenceSearchHelper
 {
     private const int DefaultSearchExpandSize = 10;
 
     /// <summary>
-    /// 判断识别对象是否启用了参考画布搜索。
-    /// 显式 RegionOfInterest 优先级最高，存在时不再使用 ReferenceImageSize/ReferenceBoundingBox 推导 ROI。
+    /// Determines whether reference canvas search is enabled for the identified object.
+    /// Explicit RegionOfInterest has the highest priority and ReferenceImageSize/ReferenceBoundingBox is no longer used to derive ROI when present.
     /// </summary>
     internal static bool HasReferenceSearch(RecognitionObject ro)
     {
@@ -28,7 +28,7 @@ internal static class ImageRegionReferenceSearchHelper
     }
 
     /// <summary>
-    /// 只配置了部分参考搜索参数时不允许继续识别，避免 SearchOptions 被误以为可以单独生效。
+    /// When only some reference search parameters are configured, continued recognition is not allowed to prevent SearchOptions from being mistakenly thought that they can take effect independently.
     /// </summary>
     private static bool HasPartialReferenceSearch(RecognitionObject ro)
     {
@@ -38,8 +38,8 @@ internal static class ImageRegionReferenceSearchHelper
     }
 
     /// <summary>
-    /// 参考坐标只能用于整张游戏截图，或者 GameCaptureRegion.DeriveTo1080P() 直接得到的第一层缩放图。
-    /// 再经过 DeriveCrop 等局部裁剪后，参考画布坐标已经失去全局语义，必须拒绝使用。
+    /// The reference coordinates can only be used for the entire game screenshot, or the first layer zoom image directly obtained by GameCaptureRegion.DeriveTo1080P().
+    /// After local cropping such as DeriveCrop, the reference canvas coordinates have lost global semantics and must be rejected.
     /// </summary>
     private static bool CanUseReferenceSearch(ImageRegion imageRegion)
     {
@@ -49,7 +49,7 @@ internal static class ImageRegionReferenceSearchHelper
 
     private static void LogReferenceSearchNotAllowed(RecognitionObject ro)
     {
-        // 测试和离线识别可能没有 WPF App；此时不为一条诊断日志初始化完整应用宿主。
+        // Testing and offline identification may not have a WPF App; the full application host is not initialized for a diagnostic log at this time.
         if (System.Windows.Application.Current is App)
         {
             TaskControl.Logger.LogWarning(
@@ -69,8 +69,8 @@ internal static class ImageRegionReferenceSearchHelper
     }
 
     /// <summary>
-    /// 获取本次识别最终使用的 ROI 和模板在当前截图中的缩放尺寸。
-    /// 返回 false 表示当前参考搜索配置非法或当前区域不允许使用参考坐标，调用方应直接按未命中处理。
+    /// Get the zoom size of the ROI and template ultimately used for this recognition in the current screenshot.
+    /// Returning false indicates that the current reference search configuration is illegal or the reference coordinates are not allowed to be used in the current area, and the caller should directly treat it as a miss.
     /// </summary>
     internal static bool TryGetReferenceSearchRegion(
         ImageRegion imageRegion,
@@ -111,8 +111,8 @@ internal static class ImageRegionReferenceSearchHelper
             return false;
         }
 
-        // 取较小缩放比，保持参考画布宽高比不变；多出来的边按锚点计算偏移。
-        // 输入图和参考图宽高比不一致时，锚点决定参考画布贴向哪一侧。计算与手动 ROI 共用 ReferenceRect。
+        // Select a smaller zoom ratio and keep the reference canvas aspect ratio unchanged; the extra sides are offset based on the anchor points.
+        // When the aspect ratio of the input image and the reference image are inconsistent, the anchor point determines which side the reference canvas is attached to. Calculated and manual ROIs share a ReferenceRect.
         if (!ReferenceRect.TryResolve(referenceImageSize, imageRegion.SrcMat.Size(), options.AnchorMode, referenceBoundingBox,
                 out var scale, out var offsetX, out var offsetY))
         {
@@ -120,32 +120,32 @@ internal static class ImageRegionReferenceSearchHelper
             return false;
         }
 
-        // 模板框和独立搜索框共用同一个参考矩形转换；模板尺寸继续按原有的“宽高直接缩放后取整”
-        // 规则计算，保证未使用新字段时的模板缩放结果完全兼容。
+        // The template box and the independent search box share the same reference rectangle transformation; the template size continues to be based on the original "width and height are directly scaled and then rounded"
+        // Rule calculation ensures that the template scaling results are fully compatible when new fields are not used.
         var transformedReferenceBoundingBox = ReferenceRect.Transform(referenceBoundingBox, scale, offsetX, offsetY);
         effectiveReferenceBoundingBoxSize = new Size(
             Math.Max(1, (int)Math.Round(referenceBoundingBox.Width * scale)),
             Math.Max(1, (int)Math.Round(referenceBoundingBox.Height * scale)));
-        // 独立搜索框与模板位置共用参考画布的缩放和锚定偏移，避免宽高比变化时发生相对位置漂移。
+        // The independent search box and template position share the scaling and anchoring offset of the reference canvas to avoid relative position drift when the aspect ratio changes.
         var baseSearchRegion = options.ReferenceSearchBox is { } referenceSearchBox
             ? ReferenceRect.Transform(referenceSearchBox, scale, offsetX, offsetY)
             : transformedReferenceBoundingBox;
 
-        // 百分比扩展按当前截图宽高计算，并优先于像素扩展；最终统一裁剪到截图边界。
+        // Percent expansion is calculated based on the current screenshot width and height, and takes precedence over pixel expansion; it is ultimately cropped to the screenshot boundary.
         effectiveRegionOfInterest = ExpandAndClampSearchRegion(baseSearchRegion, imageRegion.SrcMat.Size(), options);
         if (effectiveRegionOfInterest.Width <= 0 || effectiveRegionOfInterest.Height <= 0)
         {
             return false;
         }
 
-        // OpenCV 要求搜索区域不能小于模板；提前返回未命中，避免创建非法 Mat 或触发匹配异常。
+        // OpenCV requires that the search area cannot be smaller than the template; return misses early to avoid creating illegal Mat or triggering matching exceptions.
         return ro.RecognitionType != RecognitionTypes.TemplateMatch
                || (effectiveRegionOfInterest.Width >= effectiveReferenceBoundingBoxSize.Width
                    && effectiveRegionOfInterest.Height >= effectiveReferenceBoundingBoxSize.Height);
     }
 
     /// <summary>
-    /// 根据参考框缩放模板图。参考搜索下模板大小应跟随 ReferenceBoundingBox 缩放，普通搜索保持原图。
+    /// Scale the template image according to the reference frame. The template size should follow the ReferenceBoundingBox scaling under reference search, and the original image should be retained for normal search.
     /// </summary>
     internal static Mat GetEffectiveTemplate(
         RecognitionObject ro,
@@ -173,8 +173,8 @@ internal static class ImageRegionReferenceSearchHelper
     }
 
     /// <summary>
-    /// 按搜索选项扩展基础搜索框并裁剪到当前截图范围。
-    /// ExpandPercent 存在时，左右以截图宽度、上下以截图高度为基准，且完全忽略像素 ExpandSize。
+    /// Press the search option to expand the base search box and crop to the current screenshot range.
+    /// When ExpandPercent exists, the left and right are based on the screenshot width, the top and bottom are based on the screenshot height, and the pixel ExpandSize is completely ignored.
     /// </summary>
     private static Rect ExpandAndClampSearchRegion(Rect baseRegion, Size imageSize, SearchOptions options)
     {
@@ -193,12 +193,12 @@ internal static class ImageRegionReferenceSearchHelper
         else
         {
             var expandSize = options.ExpandSize ?? new Size(DefaultSearchExpandSize, DefaultSearchExpandSize);
-            // 像素模式保留历史行为；配置校验由 JSON 编辑器等上层入口负责。
+            // Pixel mode retains historical behavior; configuration verification is handled by upper-level portals such as the JSON editor.
             expandLeft = expandRight = expandSize.Width;
             expandTop = expandBottom = expandSize.Height;
         }
 
-        // 先以 double 计算并限制到截图范围，再转为 int，可安全处理大于 100% 的扩展比例。
+        // First calculate it as double and limit it to the screenshot range, and then convert it to int, which can safely handle expansion ratios greater than 100%.
         var left = (int)Math.Round(Math.Clamp(baseRegion.Left - expandLeft, 0d, imageSize.Width));
         var top = (int)Math.Round(Math.Clamp(baseRegion.Top - expandTop, 0d, imageSize.Height));
         var right = (int)Math.Round(Math.Clamp(baseRegion.Right + expandRight, 0d, imageSize.Width));
@@ -208,7 +208,7 @@ internal static class ImageRegionReferenceSearchHelper
     }
 
     /// <summary>
-    /// 模板被缩放时，遮罩也需要同步缩放；遮罩是离散标记，使用最近邻避免产生中间灰度。
+    /// When the template is scaled, the mask also needs to be scaled synchronously; the mask is a discrete marker, and nearest neighbors are used to avoid intermediate grayscales.
     /// </summary>
     internal static Mat? GetEffectiveMask(
         Mat? maskMat,

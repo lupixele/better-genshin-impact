@@ -22,10 +22,10 @@ public sealed record InferenceBenchmarkResult(string Scene, string Execution, IR
     public double Average => Milliseconds.Average();
     public double Minimum => Milliseconds.Min();
     public double Maximum => Milliseconds.Max();
-    public string SamplesText => "每次耗时（ms）：" + string.Join(" / ", Milliseconds.Select(t => t.ToString("F1")));
+    public string SamplesText => "Time taken each time (ms):" + string.Join(" / ", Milliseconds.Select(t => t.ToString("F1")));
 }
 
-/// <summary>将面向用户的失败原因与供日志排查的原始技术信息分开。</summary>
+/// <summary>Separate user-facing reasons for failure from raw technical information for log troubleshooting. </summary>
 internal sealed class InferenceValidationException(
     string scene, string userReason, string technicalDetails, Exception? innerException = null)
     : InvalidOperationException(technicalDetails, innerException)
@@ -63,11 +63,11 @@ public sealed class InferenceModelDiagnostics(
                 try
                 {
                     _lifetime.Token.ThrowIfCancellationRequested();
-                    // 首次调用时按选择的 OCR 模型创建实例，实例创建时已经预热一次
+                    // When calling for the first time, create an instance according to the selected OCR model. The instance has been preheated once when it is created.
                     var service = ocr.PaddleOcr;
                     using var image = new Mat(PaddleOcrService.PaddleOcrModelType.TestImagePath);
-                    if (image.Empty()) throw new InvalidDataException("OCR 预热图片无法读取。");
-                    Debug.WriteLine("PaddleOcr预热结果:" + service.Ocr(image));
+                    if (image.Empty()) throw new InvalidDataException("The OCR warm-up image cannot be read.");
+                    Debug.WriteLine("PaddleOcr warm-up results:" + service.Ocr(image));
                 }
                 finally { _gate.Release(); }
             }, _lifetime.Token);
@@ -75,13 +75,13 @@ public sealed class InferenceModelDiagnostics(
 
     public async Task ValidateTreeAsync(BgiOnnxSessionFactory factory, CancellationToken token)
     {
-        if (!HasDomainTreeImage) throw new FileNotFoundException("古树测试图片待提供。", InferenceTestImages.DomainTreePath);
-        await ValidateAsync(factory, "古树检测", validationToken =>
+        if (!HasDomainTreeImage) throw new FileNotFoundException("Test pictures of ancient trees are to be provided.", InferenceTestImages.DomainTreePath);
+        await ValidateAsync(factory, "Ancient tree detection", validationToken =>
         {
             using var image = Image.Load<Rgb24>(InferenceTestImages.DomainTreePath);
             using var predictor = factory.CreateYoloPredictor(BgiOnnxModel.BgiTree);
             _ = predictor.Predictor.Detect(image);
-            logger.LogInformation("[ONNX]古树检测完整推理已执行");
+            logger.LogInformation("[ONNX] Complete reasoning for ancient tree detection has been performed");
         }, token);
     }
 
@@ -89,16 +89,16 @@ public sealed class InferenceModelDiagnostics(
         => ValidateAsync(factory, "OCR", validationToken =>
         {
             using var image = new Mat(PaddleOcrService.PaddleOcrModelType.TestImagePath);
-            if (image.Empty()) throw new InvalidDataException("OCR 验证图片无法读取。");
-            // 按当前选择的 OCR 模型创建独立实例，不影响全局 OCR
+            if (image.Empty()) throw new InvalidDataException("OCR verification image cannot be read.");
+            // Create an independent instance according to the currently selected OCR model without affecting the global OCR
             var service = ocr.CreateDetached(factory.ForOcrValidation());
             using var disposable = service as IDisposable;
             validationToken.ThrowIfCancellationRequested();
             _ = service.Ocr(image);
-            logger.LogInformation("[ONNX]OCR 验证完整推理已执行");
+            logger.LogInformation("[ONNX]OCR verification complete inference performed");
         }, token);
 
-    /// <summary>验证所选 provider 能创建会话并完成一次真实推理；不再解析性能记录判断单个算子的执行位置。</summary>
+    /// <summary>Verify that the selected provider can create a session and complete a real inference; no longer parse performance records to determine the execution position of a single operator. </summary>
     private async Task ValidateAsync(BgiOnnxSessionFactory factory, string scene,
         Action<CancellationToken> inference, CancellationToken token)
     {
@@ -134,27 +134,27 @@ public sealed class InferenceModelDiagnostics(
         string reason;
         if (missingDependencies.Length > 0 &&
             (cause is DllNotFoundException || message.Contains("LoadLibrary", StringComparison.OrdinalIgnoreCase)
-                                                || message.Contains("找不到指定的模块", StringComparison.OrdinalIgnoreCase)))
+                                                || message.Contains("The specified module could not be found", StringComparison.OrdinalIgnoreCase)))
             reason = OnnxRuntimePackageCatalog.DescribeMissingDependencies(runtime.Engine, missingDependencies);
         else if (cause is DllNotFoundException || message.Contains("LoadLibrary", StringComparison.OrdinalIgnoreCase)
-                                                    || message.Contains("找不到指定的模块", StringComparison.OrdinalIgnoreCase))
-            reason = "运行库或配套依赖无法加载，请在硬件加速设置中重新检测并补齐依赖。";
+                                                    || message.Contains("The specified module could not be found", StringComparison.OrdinalIgnoreCase))
+            reason = "The runtime library or supporting dependencies cannot be loaded. Please re-detect and complete the dependencies in the hardware acceleration settings.";
         else if (cause is BadImageFormatException)
-            reason = "运行库文件与当前系统不兼容，请重新下载该推理引擎。";
+            reason = "The runtime library file is incompatible with the current system. Please download the inference engine again.";
         else if (cause is FileNotFoundException fileNotFound)
-            reason = $"验证需要的文件“{Path.GetFileName(fileNotFound.FileName) ?? "未知文件"}”不存在。";
+            reason = $"Required verification file '{Path.GetFileName(fileNotFound.FileName) ?? "unknown file"}' does not exist.";
         else if (cause is OutOfMemoryException || message.Contains("out of memory", StringComparison.OrdinalIgnoreCase))
-            reason = "运行模型时内存或显存不足。";
+            reason = "There is insufficient memory or video memory while running the model.";
         else if (message.Contains("device", StringComparison.OrdinalIgnoreCase)
                  && (message.Contains("not found", StringComparison.OrdinalIgnoreCase)
                      || message.Contains("unavailable", StringComparison.OrdinalIgnoreCase)))
-            reason = "保存的推理设备当前不可用，请重新选择设备。";
+            reason = "The saved inference device is currently unavailable, please select a device again.";
         else
-            reason = $"加载或运行{scene}模型时发生错误，详细错误已记录到硬件加速设置和日志中。";
+            reason = $"An error occurred while loading or running the {scene} model, detailed errors have been logged to the hardware acceleration settings and logs.";
 
-        var technicalDetails = $"{scene}验证异常：{message}";
+        var technicalDetails = $"{scene}Verification exception: {message}";
         if (missingDependencies.Length > 0)
-            technicalDetails += $"\r\n运行库目录：{runtime.RuntimeDirectory}\r\n缺少依赖：{string.Join("、", missingDependencies)}";
+            technicalDetails += $"\r\nRuntime library directory: {runtime.RuntimeDirectory}\r\nMissing dependencies: {string.Join('、', missingDependencies)}";
         return new InferenceValidationException(scene, reason, technicalDetails, exception);
     }
 
@@ -162,26 +162,26 @@ public sealed class InferenceModelDiagnostics(
         IProgress<InferenceBenchmarkProgress>? progress, CancellationToken token)
     {
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, _lifetime.Token);
-        if (scene == InferenceBenchmarkScene.DomainTree && !HasDomainTreeImage) throw new FileNotFoundException("古树测试图片待提供。");
+        if (scene == InferenceBenchmarkScene.DomainTree && !HasDomainTreeImage) throw new FileNotFoundException("Test pictures of ancient trees are to be provided.");
         using var lease = await Task.Run(leases.Acquire, linked.Token);
         await _gate.WaitAsync(linked.Token);
         try
         {
-            // 在主程序后台测量，结束单次原生调用之后才能响应取消并释放会话。
+            // Measured in the background of the main program, the cancellation can be responded to and the session released only after a single native call is completed.
             return await Task.Run(() =>
             {
                 if (scene == InferenceBenchmarkScene.Ocr)
                 {
                     using var image = new Mat(PaddleOcrService.PaddleOcrModelType.TestImagePath);
-                    if (image.Empty()) throw new InvalidDataException("OCR 测试图片无法读取。");
-                    // 测速与业务共用同一条链路：全局单例的后端在其构造时已按当前模型路由。
-                    // 独立后端（ncnn）生效时必须复用懒加载全局单例——重建 ncnn 意味着全量重编着色器；
-                    // 绝不能 Dispose 这个单例：它属于业务路径，Dispose 会连带销毁所有任务在用的会话。
-                    // ONNX 时创建独立实例，绑定待验证的推理运行时。
+                    if (image.Empty()) throw new InvalidDataException("OCR test image cannot be read.");
+                    // Speed ​​measurement and business share the same link: the backend of the global singleton has been routed according to the current model when it was constructed.
+                    // When the independent backend (ncnn) takes effect, the lazy-loaded global singleton must be reused - rebuilding ncnn means fully reprogramming the shader;
+                    // You must not dispose this singleton: it belongs to the business path, and Dispose will also destroy the sessions used by all tasks.
+                    // Create an independent instance when using ONNX and bind the inference runtime to be verified.
                     if (ocr.PaddleOcr is PaddleOcrService { BackendName: not "ONNX Runtime" } standalone)
                     {
                         var (detName, recName) = standalone.GetConfigName;
-                        return Measure("OCR", $"{standalone.BackendName} · {detName}/{recName}（与业务同一会话）",
+                        return Measure("OCR", $"{standalone.BackendName} · {detName}/{recName}(same session as business)",
                             () => _ = standalone.Ocr(image), progress, linked.Token);
                     }
 
@@ -192,11 +192,11 @@ public sealed class InferenceModelDiagnostics(
                 }
                 using var treeImage = Image.Load<Rgb24>(InferenceTestImages.DomainTreePath);
                 using var predictor = factory.CreateYoloPredictor(BgiOnnxModel.BgiTree);
-                // 测速应与业务一致：后端开关生效时 Detect 走对应后端，否则测出的是 ONNX 引擎的数字
+                // The speed measurement should be consistent with the business: when the backend switch is in effect, Detect goes to the corresponding backend, otherwise the measured numbers are the ONNX engine numbers.
                 var treeExecution = predictor.IsBackendDetection
                     ? predictor.BackendConfigName
                     : factory.Runtime.Description;
-                return Measure("古树检测", treeExecution,
+                return Measure("Ancient tree detection", treeExecution,
                     () => _ = predictor.Detect(treeImage), progress, linked.Token);
             }, linked.Token);
         }
@@ -207,7 +207,7 @@ public sealed class InferenceModelDiagnostics(
         IProgress<InferenceBenchmarkProgress>? progress, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        progress?.Report(new(scene + "预热", 0, 10));
+        progress?.Report(new(scene + "preheat", 0, 10));
         inference();
         var times = new double[10];
         for (var i = 0; i < times.Length; i++)
@@ -231,7 +231,7 @@ public sealed class InferenceModelDiagnostics(
         {
             try { await warmup; }
             catch (OperationCanceledException) { }
-            catch (Exception) { /* 预热错误已经由调用方报告；退出仍须等待资源释放。 */ }
+            catch (Exception) { /* The warm-up error has been reported by the caller; exit must still wait for resources to be released. */ }
         }
         await _gate.WaitAsync();
         _gate.Release();

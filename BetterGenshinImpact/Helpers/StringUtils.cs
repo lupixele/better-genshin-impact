@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace BetterGenshinImpact.Helpers;
@@ -6,7 +6,7 @@ namespace BetterGenshinImpact.Helpers;
 public partial class StringUtils
 {
     /// <summary>
-    ///  删除所有空字符串
+    ///  Remove all empty strings
     /// </summary>
     /// <param name="str"></param>
     /// <returns></returns>
@@ -21,7 +21,7 @@ public partial class StringUtils
     }
 
     /// <summary>
-    ///  删除所有换行符
+    ///  Remove all newlines
     /// </summary>
     /// <param name="str"></param>
     /// <returns></returns>
@@ -36,7 +36,7 @@ public partial class StringUtils
     }
 
     /// <summary>
-    /// 判断字符串是否是中文
+    /// Determine whether the string is Chinese
     /// </summary>
     public static bool IsChinese(string str)
     {
@@ -49,39 +49,39 @@ public partial class StringUtils
     }
 
     /// <summary>
-    /// 保留中文字符
+    /// Keep Chinese characters
     /// </summary>
     /// <param name="str"></param>
     /// <returns></returns>
     public static string ExtractChinese(string str)
     {
-        //声明存储结果的字符串
+        //Declare the string in which the result will be stored
         string chineseString = "";
 
-        //将传入参数中的中文字符添加到结果字符串中
+        //Add Chinese characters in the incoming parameters to the result string
         for (int i = 0; i < str.Length; i++)
         {
-            if (str[i] >= 0x4E00 && str[i] <= 0x9FA5) //汉字
+            if (str[i] >= 0x4E00 && str[i] <= 0x9FA5) //Chinese character
             {
                 chineseString += str[i];
             }
         }
 
-        //返回保留中文的处理结果
+        //Return processing results that retain Chinese characters
         return chineseString;
     }
 
     /// <summary>
-    /// 将全角数字转换为半角数字
+    /// Convert full-width numbers to half-width numbers
     /// </summary>
-    /// <param name="text">需要转换的文本</param>
-    /// <returns>转换后的文本，全角数字被替换为半角数字</returns>
+    /// <param name="text">Text that needs to be converted</param>
+    /// <returns>Converted text, full-width numbers are replaced by half-width numbers </returns>
     public static string ConvertFullWidthNumToHalfWidth(string text)
     {
         StringBuilder sb = new StringBuilder(text.Length);
         foreach (char c in text)
         {
-            if (c >= 0xFF10 && c <= 0xFF19) // 全角数字 ０-９
+            if (c >= 0xFF10 && c <= 0xFF19) // Full-width numbers 0-9
                 sb.Append((char)(c - 0xFF10 + '0'));
             else
                 sb.Append(c);
@@ -128,10 +128,10 @@ public partial class StringUtils
     private static partial Regex ChineseRegex();
     
     /// <summary>
-    /// 检查文本是否为纯英文
+    /// Check if the text is in plain English
     /// </summary>
-    /// <param name="text">需要检查的文本</param>
-    /// <returns>如果是纯英文返回true，否则返回false</returns>
+    /// <param name="text">Text to check</param>
+    /// <returns>If it is pure English, return true, otherwise return false</returns>
     public static bool IsPureEnglish(string text)
     {
         if (string.IsNullOrEmpty(text))
@@ -153,7 +153,7 @@ public partial class StringUtils
             }
         }
     
-        // 纯英文：有字母且全是ASCII字母
+        // Pure English: There are letters and all are ASCII letters
         return hasAnyLetter && !hasNonAsciiLetter;
     }
 }

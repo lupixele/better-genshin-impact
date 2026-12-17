@@ -6,23 +6,23 @@ using System.Windows.Media;
 namespace BetterGenshinImpact.Core.Mask;
 
 /// <summary>
-/// 绘制分组的类型，决定分组在遮罩窗口上的显示规则
+/// The type of drawing group determines the display rules of the group on the mask window
 /// </summary>
 public enum MaskWindowDrawingKind
 {
     /// <summary>
-    /// 识别结果（调试可视化）：受「在遮罩上显示识别结果」开关和统一样式控制
+    /// Recognition results (debugging visualization): controlled by the "Show recognition results on mask" switch and unified style
     /// </summary>
     Recognition,
 
     /// <summary>
-    /// 功能提示（技能 CD、地脉 OCR 区域等）：遮罩可见就显示，使用图形自带样式
+    /// Functional tips (skill CD, leyline OCR area, etc.): Display the mask when it is visible, and use the graphics’ own style
     /// </summary>
     Feature,
 }
 
 /// <summary>
-/// 绘制分组。一组图形按 Name 整体替换，Kind 决定显示规则
+/// Draw groups. A group of graphics is replaced as a whole by Name, and Kind determines the display rules.
 /// </summary>
 public readonly record struct MaskWindowDrawingGroup(string Name, MaskWindowDrawingKind Kind = MaskWindowDrawingKind.Recognition)
 {
@@ -30,7 +30,7 @@ public readonly record struct MaskWindowDrawingGroup(string Name, MaskWindowDraw
 }
 
 /// <summary>
-/// 遮罩窗口上的图形。坐标统一使用游戏捕获区域的物理像素（与截图 Mat 相同）
+/// Mask the graphics on the window. Coordinates are unified using the physical pixels of the game capture area (same as screenshot Mat)
 /// </summary>
 public abstract record MaskWindowDrawingShape;
 
@@ -41,14 +41,14 @@ public sealed record MaskWindowDrawingLine(Point From, Point To, MaskWindowDrawi
 public sealed record MaskWindowDrawingText(string Text, Point Origin, MaskWindowDrawingTextStyle? Style = null) : MaskWindowDrawingShape;
 
 /// <summary>
-/// 带标题的文字面板（如剧情简介）：圆角半透明底板 + 细描边 + 可选标题 + 按宽度自动折行的正文。
-/// 面板贴住展示区域左上角并按内容收缩，正文超出区域高度时以省略号截断；区域超出遮罩时会被平移回可见范围
+/// Titled text panel (e.g. synopsis): semi-transparent base with rounded corners + thin stroke + optional title + body text automatically wrapped to width.
+/// The panel sticks to the upper left corner of the display area and shrinks according to the content. When the text exceeds the height of the area, it is truncated with an ellipsis; when the area exceeds the mask, it will be translated back to the visible range.
 /// </summary>
-/// <param name="Bounds">展示区域（面板的最大范围），单位为捕获像素</param>
-/// <param name="Body">正文纯文本</param>
-/// <param name="Style">面板样式</param>
-/// <param name="Title">标题，为空时不绘制标题行</param>
-/// <param name="Highlights">正文中需要以强调色加粗显示的区间</param>
+/// <param name="Bounds">Display area (maximum range of panel), unit is capture pixel </param>
+/// <param name="Body">Body plain text</param>
+/// <param name="Style">Panel Style</param>
+/// <param name="Title">Title, no title row is drawn when empty </param>
+/// <param name="Highlights">The sections in the text that need to be bolded in accent color</param>
 public sealed record MaskWindowDrawingTextPanel(
     Rect Bounds,
     string Body,
@@ -57,13 +57,13 @@ public sealed record MaskWindowDrawingTextPanel(
     IReadOnlyList<MaskWindowDrawingTextRange>? Highlights = null) : MaskWindowDrawingShape;
 
 /// <summary>
-/// 数值徽标（如技能 CD）：固定尺寸的圆角色块 + 居中粗体数字 + 可选的底边进度条。
-/// 字号、圆角、描边、进度条粗细等按徽标高度等比例计算，徽标尺寸固定，数值变化时不会左右跳动
+/// Numerical logo (like skill CD): fixed size round character block + centered bold number + optional bottom progress bar.
+/// Font size, rounded corners, strokes, progress bar thickness, etc. are calculated in proportion to the height of the logo. The size of the logo is fixed and will not jump left or right when the value changes.
 /// </summary>
-/// <param name="Bounds">徽标范围，单位为捕获像素</param>
-/// <param name="Text">显示文字</param>
-/// <param name="Style">徽标样式</param>
-/// <param name="Progress">底边进度条，为空时不绘制进度条，数字在色块内垂直居中</param>
+/// <param name="Bounds">Logo range in captured pixels </param>
+/// <param name="Text">Display text</param>
+/// <param name="Style">Logo Style</param>
+/// <param name="Progress">Bottom progress bar, no progress bar is drawn when empty, the number is vertically centered in the color block</param>
 public sealed record MaskWindowDrawingBadge(
     Rect Bounds,
     string Text,
@@ -71,31 +71,31 @@ public sealed record MaskWindowDrawingBadge(
     MaskWindowDrawingProgress? Progress = null) : MaskWindowDrawingShape;
 
 /// <summary>
-/// 数值徽标样式
+/// Numeric logo style
 /// </summary>
-/// <param name="Foreground">文字颜色</param>
-/// <param name="Background">色块颜色（含透明度）</param>
-/// <param name="Border">描边颜色</param>
+/// <param name="Foreground">Text Color</param>
+/// <param name="Background">Color block color (including transparency)</param>
+/// <param name="Border">Stroke color</param>
 public sealed record MaskWindowDrawingBadgeStyle(
     Color Foreground,
     Color Background,
     Color Border);
 
 /// <summary>
-/// 徽标底边进度条
+/// Logo bottom progress bar
 /// </summary>
-/// <param name="Value">进度，0～1，超出范围时按边界处理</param>
-/// <param name="Fill">已完成部分的颜色</param>
-/// <param name="Track">底槽颜色</param>
+/// <param name="Value">Progress, 0~1, when out of range, it will be processed according to the boundary </param>
+/// <param name="Fill">Color of completed part</param>
+/// <param name="Track">Bottom slot color</param>
 public readonly record struct MaskWindowDrawingProgress(double Value, Color Fill, Color Track);
 
 /// <summary>
-/// 文字面板样式。内边距、圆角、行距等按字号等比例计算
+/// Text panel style. Padding, rounded corners, line spacing, etc. are calculated in proportion to the font size.
 /// </summary>
-/// <param name="Foreground">正文颜色</param>
-/// <param name="Background">底板颜色（含透明度）</param>
-/// <param name="Accent">强调色：标题、正文强调、描边和分隔线</param>
-/// <param name="FontSize">正文字号，单位为 DIP（与遮罩上其它文字一样，由调用方按遮罩字体缩放规则换算）</param>
+/// <param name="Foreground">Text color</param>
+/// <param name="Background">Board color (including transparency)</param>
+/// <param name="Accent">Accent colors: titles, text emphasis, strokes and dividers</param>
+/// <param name="FontSize">Text size, unit is DIP (same as other text on the mask, converted by the caller according to the mask font scaling rules) </param>
 public sealed record MaskWindowDrawingTextPanelStyle(
     Color Foreground,
     Color Background,
@@ -103,19 +103,19 @@ public sealed record MaskWindowDrawingTextPanelStyle(
     double FontSize);
 
 /// <summary>
-/// 文本区间
+/// Text range
 /// </summary>
-/// <param name="Start">起始下标</param>
-/// <param name="Length">长度</param>
+/// <param name="Start">Start index</param>
+/// <param name="Length">Length</param>
 public readonly record struct MaskWindowDrawingTextRange(int Start, int Length);
 
 /// <summary>
-/// 线条样式。Thickness 为 DIP
+/// Line style. Thickness to DIP
 /// </summary>
 public readonly record struct MaskWindowDrawingStroke(Color Color, double Thickness = 2)
 {
     /// <summary>
-    /// 兼容业务代码里现有的 System.Drawing.Pen（如 Pens.Lime、识别对象的 DrawOnWindowPen）
+    /// Compatible with existing System.Drawing.Pen in business code (such as Pens.Lime, object-identifying DrawOnWindowPen)
     /// </summary>
     public static MaskWindowDrawingStroke? FromPen(System.Drawing.Pen? pen)
     {
@@ -130,12 +130,12 @@ public readonly record struct MaskWindowDrawingStroke(Color Color, double Thickn
 }
 
 /// <summary>
-/// 文字样式。为 null 的字段使用 MaskWindowConfig 中的识别结果样式
+/// Text style. Fields that are null use the recognition result style in MaskWindowConfig
 /// </summary>
-/// <param name="Foreground">文字颜色</param>
-/// <param name="FontSize">字号，单位为捕获像素</param>
-/// <param name="Background">不为空时在文字下方绘制圆角底色</param>
-/// <param name="Numeric">是否使用数字字体（Fgi）</param>
+/// <param name="Foreground">Text Color</param>
+/// <param name="FontSize">Font size, unit is capture pixel </param>
+/// When <param name="Background"> is not empty, draw a rounded background under the text </param>
+/// <param name="Numeric"> Whether to use digital fonts (Fgi) </param>
 public sealed record MaskWindowDrawingTextStyle(
     Color? Foreground = null,
     double? FontSize = null,
@@ -143,12 +143,12 @@ public sealed record MaskWindowDrawingTextStyle(
     bool Numeric = false);
 
 /// <summary>
-/// 绘制快照中的一个分组
+/// Draw a group in a snapshot
 /// </summary>
 public sealed record MaskWindowDrawingEntry(MaskWindowDrawingGroup Group, IReadOnlyList<MaskWindowDrawingShape> Shapes);
 
 /// <summary>
-/// 绘制内容的不可变快照，UI 线程直接读取
+/// An immutable snapshot of the drawn content, read directly by the UI thread
 /// </summary>
 public sealed record MaskWindowDrawingSnapshot(long Version, IReadOnlyList<MaskWindowDrawingEntry> Entries)
 {

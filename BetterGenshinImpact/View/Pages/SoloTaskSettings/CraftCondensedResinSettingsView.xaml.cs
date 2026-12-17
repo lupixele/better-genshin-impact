@@ -2,9 +2,9 @@ using System.Windows.Controls;
 
 namespace BetterGenshinImpact.View.Pages.SoloTaskSettings;
 
-/// <summary>合成浓缩树脂任务的专属设置卡片，绑定 CraftCondensedResinSettingsViewModel。</summary>
+/// <summary>The exclusive settings card for the task of synthesizing concentrated resin, bound to CraftCondensedResinSettingsViewModel. </summary>
 public partial class CraftCondensedResinSettingsView : UserControl
 {
-    /// <summary>建立独立界面，DataContext 由宿主按当前任务注入。</summary>
+    /// <summary>Establish an independent interface, and the DataContext is injected by the host according to the current task. </summary>
     public CraftCondensedResinSettingsView() => InitializeComponent();
 }

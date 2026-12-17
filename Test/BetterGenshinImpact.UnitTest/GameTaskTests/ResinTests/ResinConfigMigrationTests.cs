@@ -8,11 +8,11 @@ using BetterGenshinImpact.Service;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.ResinTests;
 
-/// <summary>验证全局配置旧 JSON 的迁移、新配置默认值及迁移幂等性。</summary>
+/// <summary>Verify migration of global configuration old JSON, new configuration defaults, and migration idempotence. </summary>
 public sealed class ResinConfigMigrationTests
 {
 
-    /// <summary>仅包含旧字段的全局配置经读取迁移后，档位、目标及补充开关符合旧字段映射。</summary>
+    /// <summary>After the global configuration containing only the old fields is read and migrated, the gears, targets, and supplementary switches conform to the old field mappings. </summary>
     [Fact]
     public void LegacyAllConfigJson_MigratesEveryTask()
     {
@@ -40,7 +40,7 @@ public sealed class ResinConfigMigrationTests
         Assert.Equal(config.AutoBossConfig.ResinUsage, restored.AutoBossConfig.ResinUsage);
     }
 
-    /// <summary>已有统一设置优先于旧字段，重复迁移不替换其引用。</summary>
+    /// <summary>The existing unified setting takes precedence over the old field, and repeated migration will not replace its reference. </summary>
     [Fact]
     public void Migration_PreservesNewValuesAndIsIdempotent()
     {
@@ -61,7 +61,7 @@ public sealed class ResinConfigMigrationTests
         Assert.Equal(0, usage.Counts.Original);
     }
 
-    /// <summary>未经配置服务创建的配置可惰性迁移，非指定模式隐藏的混合档位不影响当前档位。</summary>
+    /// <summary>Configurations not created by the configuration service can be migrated lazily, and mixed gears hidden in non-specified modes will not affect the current gear. </summary>
     [Fact]
     public void EnsureResinUsage_MigratesOnDemandAndIgnoresInactiveTier()
     {
@@ -77,7 +77,7 @@ public sealed class ResinConfigMigrationTests
         Assert.Equal(9, domain.ResinUsage!.Counts.Original);
     }
 
-    /// <summary>首领旧补充开关在关闭指定次数后仍保留，原有次数下限联动继续生效。</summary>
+    /// <summary>The old supplementary switch of the leader will still be retained after it is turned off for the specified number of times, and the original lower limit linkage will continue to take effect. </summary>
     [Fact]
     public void BossConfig_DoesNotClearSupplementSwitches()
     {
@@ -93,7 +93,7 @@ public sealed class ResinConfigMigrationTests
         Assert.True(usage.Allowed.Fragile);
     }
 
-    /// <summary>调用 Read 各返回分支共用的迁移函数，不读取或写入实际用户配置。</summary>
+    /// <summary>Call Read. The migration function common to each return branch does not read or write the actual user configuration. </summary>
     private static void MigrateReadResult(AllConfig config)
     {
         var migrate = typeof(ConfigService).GetMethod("MigrateLegacyConfig", BindingFlags.Static | BindingFlags.NonPublic)!;

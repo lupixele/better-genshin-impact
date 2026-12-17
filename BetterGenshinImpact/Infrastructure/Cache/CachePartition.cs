@@ -4,84 +4,84 @@ using System.Collections.Generic;
 namespace BetterGenshinImpact.Infrastructure.Cache;
 
 /// <summary>
-/// 缓存分区：一个功能的一类缓存。决定磁盘子目录、有效期和在存储空间窗口中的名称
+/// Cache partition: A type of cache for one function. Determines disk subdirectory, validity period, and name in the Storage Spaces window
 /// </summary>
-/// <param name="Id">子目录名，只使用小写字母、数字和短横线</param>
-/// <param name="DisplayName">展示名称</param>
-/// <param name="Ttl">有效期，按文件最后写入时间计算</param>
+/// <param name="Id">Subdirectory name, use only lowercase letters, numbers and dashes </param>
+/// <param name="DisplayName">Display name</param>
+/// <param name="Ttl">Validity period, calculated based on the last writing time of the file </param>
 public sealed record CachePartition(string Id, string DisplayName, TimeSpan Ttl)
 {
     /// <summary>
-    /// 存储空间窗口中的说明：这里存的是什么
+    /// Description in the storage space window: What is stored here
     /// </summary>
     public string Description { get; init; } = "";
 
     /// <summary>
-    /// 清理后的影响，展示在存储空间窗口中
+    /// The impact after cleaning is displayed in the storage space window
     /// </summary>
-    public string CleanupEffect { get; init; } = "需要时重新下载";
+    public string CleanupEffect { get; init; } = "Redownload if needed";
 }
 
 /// <summary>
-/// 已定义的缓存分区。新功能在这里新增一项并加入 <see cref="All"/>，即可使用缓存并出现在存储空间窗口中
+/// Defined cache partition. A new feature is added here and added <see cref="All"/>, you can use the cache and appear in the storage space window
 /// </summary>
 public static class CachePartitions
 {
     /// <summary>
-    /// 地图遮罩上的点位图标
+    /// Point icon on map mask
     /// </summary>
-    public static readonly CachePartition MapIcons = new("map-icons", "地图点位图标", TimeSpan.FromDays(20))
+    public static readonly CachePartition MapIcons = new("map-icons", "Map point icon", TimeSpan.FromDays(20))
     {
-        Description = "地图遮罩上的点位图标",
-        CleanupEffect = "打开地图时重新下载",
+        Description = "Point icon on map mask",
+        CleanupEffect = "Redownload when opening map",
     };
 
     /// <summary>
-    /// 点击地图点位时显示的详情图片
+    /// Detailed image displayed when clicking on a map point
     /// </summary>
-    public static readonly CachePartition MapPointImages = new("map-point-images", "点位详情图片", TimeSpan.FromDays(7))
+    public static readonly CachePartition MapPointImages = new("map-point-images", "Point detailed pictures", TimeSpan.FromDays(7))
     {
-        Description = "点击地图点位时显示的图片",
-        CleanupEffect = "再次查看时重新下载",
+        Description = "The picture displayed when you click on a map point",
+        CleanupEffect = "Redownload when viewing again",
     };
 
     /// <summary>
-    /// 空荧酒馆点位数据（按页缓存，加载时只保留最新的页）
+    /// Kong Ying Tavern point data (cached by page, only the latest page is retained when loading)
     /// </summary>
-    public static readonly CachePartition KongyingTavern = new("kongying-tavern", "空荧酒馆点位数据", TimeSpan.FromDays(30))
+    public static readonly CachePartition KongyingTavern = new("kongying-tavern", "Kong Ying Tavern location data", TimeSpan.FromDays(30))
     {
-        Description = "地图遮罩使用的空荧酒馆点位数据",
-        CleanupEffect = "下次加载点位时重新获取",
+        Description = "The point data of the empty tavern used in the map mask",
+        CleanupEffect = "Re-obtain the points the next time you load them",
     };
 
     /// <summary>
-    /// 自动演奏曲目的封面
+    /// Autoplay track cover
     /// </summary>
-    public static readonly CachePartition MusicArtwork = new("music-artwork", "音乐封面", TimeSpan.FromDays(180))
+    public static readonly CachePartition MusicArtwork = new("music-artwork", "music cover", TimeSpan.FromDays(180))
     {
-        Description = "自动演奏曲目的封面图片",
+        Description = "Autoplay track cover image",
     };
 
     /// <summary>
-    /// 更新日志、脚本说明等 Markdown 文档中的网络图片
+    /// Update logs, script descriptions, and other network images in Markdown documents
     /// </summary>
-    public static readonly CachePartition MarkdownImages = new("markdown-images", "文档图片", TimeSpan.FromDays(7))
+    public static readonly CachePartition MarkdownImages = new("markdown-images", "Document picture", TimeSpan.FromDays(7))
     {
-        Description = "更新日志、脚本说明等文档中的网络图片",
-        CleanupEffect = "再次打开文档时重新下载",
+        Description = "Network images in update logs, script descriptions, and other documents",
+        CleanupEffect = "Redownload when opening document again",
     };
 
     /// <summary>
-    /// 插件商店的图片和说明文档
+    /// Plug-in store pictures and documentation
     /// </summary>
-    public static readonly CachePartition PluginStore = new("plugin-store", "插件商店图片与说明", TimeSpan.FromDays(30))
+    public static readonly CachePartition PluginStore = new("plugin-store", "Plug-in store pictures and descriptions", TimeSpan.FromDays(30))
     {
-        Description = "插件商店中的封面、图标、截图和说明文档",
-        CleanupEffect = "再次浏览插件商店时重新下载",
+        Description = "Covers, icons, screenshots and documentation in the plugin store",
+        CleanupEffect = "Download again when browsing the plugin store again",
     };
 
     /// <summary>
-    /// 全部分区，供存储区域登记和缓存维护使用
+    /// All partitions are used for storage area registration and cache maintenance.
     /// </summary>
     public static IReadOnlyList<CachePartition> All { get; } =
         [MapIcons, MapPointImages, KongyingTavern, MusicArtwork, MarkdownImages, PluginStore];

@@ -80,7 +80,7 @@ internal static class ChildSessionNativeMethods
     {
         if (!WTSEnableChildSessions(true))
         {
-            throw CreateLastWin32Exception("无法启用 RDP Child Session");
+            throw CreateLastWin32Exception("Unable to enable RDP Child Session");
         }
     }
 
@@ -132,7 +132,7 @@ internal static class ChildSessionNativeMethods
     {
         if (!WTSIsChildSessionsEnabled(out var enabled))
         {
-            throw CreateLastWin32Exception("无法读取 RDP Child Session 状态");
+            throw CreateLastWin32Exception("Unable to read RDP Child Session status");
         }
 
         return enabled;
@@ -156,19 +156,19 @@ internal static class ChildSessionNativeMethods
     }
 
     /// <summary>
-    /// 仅当当前 Child Session 与预期标识一致时注销会话，避免旧界面操作误伤新会话。
+    /// Only log out the session when the current Child Session is consistent with the expected identifier to avoid old interface operations accidentally damaging the new session.
     /// </summary>
-    /// <param name="expectedSessionId">用户请求关闭的 Child Session 标识。</param>
+    /// <param name="expectedSessionId">The Child Session identifier that the user requested to close. </param>
     internal static uint? TerminateChildSession(uint expectedSessionId)
     {
         return TerminateChildSession(expectedSessionId, wait: true);
     }
 
     /// <summary>
-    /// 查询并注销当前 Child Session，可选校验预期会话标识。
+    /// Query and log out of the current Child Session, optionally verifying the expected session ID.
     /// </summary>
-    /// <param name="expectedSessionId">需要匹配的会话标识；为空时注销当前 Child Session。</param>
-    /// <param name="wait">是否等待注销操作完成。</param>
+    /// <param name="expectedSessionId">Requires a matching session ID; logs out the current Child Session when empty. </param>
+    /// <param name="wait"> Whether to wait for the logout operation to complete. </param>
     private static uint? TerminateChildSession(uint? expectedSessionId, bool wait)
     {
         if (!WTSGetChildSessionId(out var childSessionId))
@@ -181,7 +181,7 @@ internal static class ChildSessionNativeMethods
 
             throw new Win32Exception(
                 error,
-                $"无法取得 RDP Child Session ID（Win32 错误 {error}）");
+                $"Unable to get RDP Child Session ID (Win32 error {error})");
         }
 
         if (childSessionId == NoChildSessionId)
@@ -192,12 +192,12 @@ internal static class ChildSessionNativeMethods
         if (expectedSessionId is { } expected && childSessionId != expected)
         {
             throw new InvalidOperationException(
-                $"桌面分身会话已从 {expected} 变更为 {childSessionId}，已取消注销操作。");
+                $"The desktop clone session has changed from {expected} to {childSessionId} and the logout operation has been cancelled.");
         }
 
         if (!WTSLogoffSession(CurrentServerHandle, childSessionId, wait))
         {
-            throw CreateLastWin32Exception($"无法注销 Child Session {childSessionId}");
+            throw CreateLastWin32Exception($"Unable to log out Child Session {childSessionId}");
         }
 
         return childSessionId;
@@ -222,8 +222,8 @@ internal static class ChildSessionNativeMethods
     }
 
     /// <summary>
-    /// 禁用或恢复 RDP 的输入窗口。禁用后本机鼠标与键盘都不会进入桌面分身，
-    /// 画面渲染不受影响。输入窗口尚未创建时不做任何处理。
+    /// Disable or restore RDP's input window. After disabling, the local mouse and keyboard will not enter the desktop clone.
+    /// Screen rendering is not affected. No processing is performed when the input window has not been created yet.
     /// </summary>
     internal static void SetRdpInputWindowEnabled(IntPtr rdpHostWindow, bool enabled)
     {
@@ -285,7 +285,7 @@ internal static class ChildSessionNativeMethods
     private static Win32Exception CreateLastWin32Exception(string operation)
     {
         var error = Marshal.GetLastPInvokeError();
-        return new Win32Exception(error, $"{operation}（Win32 错误 {error}）");
+        return new Win32Exception(error, $"{operation} (Win32 error {error})");
     }
 
     private delegate bool EnumChildWindowCallback(IntPtr window, IntPtr parameter);

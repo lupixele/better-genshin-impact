@@ -12,40 +12,40 @@ using Newtonsoft.Json;
 namespace BetterGenshinImpact.Core.Script.Repositories;
 
 /// <summary>
-/// 按实际引用保留资源归档。每个仓库一份 <c>Snapshots\&lt;仓库ID&gt;\retained.json</c> 索引，
-/// 归档块文件为 <c>Snapshots\&lt;仓库ID&gt;\blk_xxxx.zip</c>；来源修订和内容身份只记录在索引中。
+/// Keep resource archives by actual reference. One copy for each warehouse <c>Snapshots\&lt;Warehouse ID&gt;\retained.json</c> index,
+/// The archive block file is <c>Snapshots\&lt;Repository ID&gt;\blk_xxxx.zip</c>; source revision and content identity are only recorded in the index.
 /// </summary>
 public sealed partial class ScriptRepositoryStore
 {
-    /// <summary>仓库的归档目录：<c>Snapshots\&lt;仓库ID&gt;</c>。</summary>
+    /// The archive directory of <summary>warehouse: <c>Snapshots\&lt;Warehouse ID&gt;</c>. </summary>
     private string GetSnapshotDirectory(string repositoryId) => Path.Combine(RootDirectory, "Snapshots", repositoryId);
 
-    /// <summary>读取仓库的已保留归档索引；尚未保留任何资源时返回空索引，损坏的索引不能当作空索引覆盖。</summary>
-    /// <param name="snapshotDirectory">仓库归档目录</param>
+    /// <summary>Read the reserved archive index of the warehouse; return an empty index when no resources have been reserved, and the damaged index cannot be overwritten as an empty index. </summary>
+    /// <param name="snapshotDirectory">Warehouse archive directory</param>
     internal static ScriptRetainedIndex ReadRetainedIndex(string snapshotDirectory)
     {
         var path = Path.Combine(snapshotDirectory, "retained.json");
         if (!File.Exists(path)) return new ScriptRetainedIndex();
-        // 读取不取 retain 锁；写入方以原子替换发布新索引，读取期间替换也只会读到完整的旧版本。
+        // The read does not take the retain lock; the writer releases the new index with atomic replacement, and the replacement during the read will only read the complete old version.
         var index = JsonConvert.DeserializeObject<ScriptRetainedIndex>(ReadText(path))
-                    ?? throw new IOException("资源归档索引为空。");
+                    ?? throw new IOException("Resource archive index is empty.");
         if (index.Blocks is null || index.Revisions is null || index.Revisions.Values.Any(scopes => scopes is null))
-            throw new IOException("资源归档索引格式无效。");
+            throw new IOException("The resource archive index format is invalid.");
         return index;
     }
 
-    /// <summary>检查索引中该修订是否已保留资源，祖先目录范围可以覆盖后续的叶子引用。</summary>
+    /// <summary> Check whether the resource has been reserved for this revision in the index, and the ancestor directory range can cover subsequent leaf references. </summary>
     private static bool HasRetainedResource(ScriptRetainedIndex index, string revision, string resourcePath)
         => index.Revisions.TryGetValue(revision, out var scopes)
            && scopes.Keys.Any(root => root == resourcePath || resourcePath.StartsWith(root + "/", StringComparison.Ordinal));
 
-    /// <summary>检查指定修订是否已保留该资源，供预览决定读取保留归档还是当前来源。</summary>
+    /// <summary> Checks whether the resource has been reserved for the specified revision, for preview to decide whether to read the reserved archive or the current source. </summary>
     private bool HasRetainedResource(string repositoryId, string revision, string resourcePath)
         => HasRetainedResource(ReadRetainedIndex(GetSnapshotDirectory(repositoryId)), revision, resourcePath);
 
     /// <summary>
-    /// 选定资源才保留内容；首次保留前校验内容，校验失败不产生任何归档。
-    /// JS 同时保留同版本的公共包和 pathing 子树，动态依赖和路线接口只能读取这一份固定来源。
+    /// Only the selected resources will retain the content; the content will be verified before being retained for the first time. If the verification fails, no archive will be generated.
+    /// JS retains the same version of the public package and pathing subtree at the same time. Dynamic dependencies and routing interfaces can only read this fixed source.
     /// </summary>
     private async Task EnsureResourceRetainedAsync(ScriptResourceReference reference, string taskType, CancellationToken ct)
     {
@@ -58,14 +58,14 @@ public sealed partial class ScriptRepositoryStore
     }
 
     /// <summary>
-    /// 固定来源当前版本，在同一读取会话中先由调用方核对内容，再保留该资源，返回指向该版本的新引用。
-    /// 核对与保留读取同一份固定内容，不需要先释放来源锁再重新打开；确认期间来源被更新时不会保留未审阅的版本。
-    /// 锁顺序与首次保留一致：retain → sources。
+    /// The current version of the fixed source is checked by the caller in the same read session, and then the resource is retained and a new reference pointing to that version is returned.
+    /// Checking and retaining read the same fixed content without first releasing the source lock and then reopening it; unreviewed versions will not be retained when the source is updated during the validation period.
+    /// The lock order is consistent with the first retention: retain → sources.
     /// </summary>
-    /// <param name="reference">任务当前引用；只使用其中的仓库与相对路径</param>
-    /// <param name="taskType">资源能力类型，决定保留范围和内容校验</param>
-    /// <param name="verify">在固定快照上核对修订与内容指纹，不符合时抛出异常并放弃保留</param>
-    /// <param name="ct">取消令牌</param>
+    /// <param name="reference">The current reference of the task; only use the warehouse and relative path </param>
+    /// <param name="taskType">Resource capability type, determines the retention scope and content verification</param>
+    /// <param name="verify">Check the revision and content fingerprint on the fixed snapshot, throw an exception and give up the retention if they are not consistent</param>
+    /// <param name="ct">Cancel token</param>
     public async Task<ScriptResourceReference> RetainCurrentAsync(ScriptResourceReference reference, string taskType,
         Action<ScriptRepositorySnapshot> verify, CancellationToken ct = default)
     {
@@ -84,66 +84,66 @@ public sealed partial class ScriptRepositoryStore
     }
 
     /// <summary>
-    /// 从已固定的来源会话保留一个资源范围；该修订已覆盖此资源时不重复写入。调用方持有 retain 锁。
+    /// Reserves a resource range from a pinned source session; no duplication is written when the resource has been overwritten by the revision. The caller holds the retain lock.
     /// </summary>
-    /// <param name="directory">仓库归档目录</param>
-    /// <param name="snapshot">与引用修订一致的来源读取会话</param>
-    /// <param name="reference">要保留的资源引用</param>
-    /// <param name="taskType">资源能力类型</param>
-    /// <param name="ct">取消令牌</param>
+    /// <param name="directory">Warehouse archive directory</param>
+    /// <param name="snapshot">Source read session </param> consistent with reference revision
+    /// <param name="reference">Resource reference to retain</param>
+    /// <param name="taskType">Resource Capability Type</param>
+    /// <param name="ct">Cancel token</param>
     private void RetainFromSnapshot(string directory, ScriptRepositorySnapshot snapshot, ScriptResourceReference reference,
         string taskType, CancellationToken ct)
     {
         var sourcePath = "repo/" + reference.RelativePath;
         var index = ReadRetainedIndex(directory);
         if (HasRetainedResource(index, reference.ApprovedRevision, sourcePath)) return;
-        // 资源已被同修订的其他范围覆盖时不会走到这里，例如 JS 共享的 repo/pathing 已包含该路线；
-        // 此时路线正文由执行器解析时校验。
+        // It will not go here when the resource is already covered by other scopes of the same revision, for example, the JS shared repo/pathing already contains this route;
+        // At this time, the route text is verified when parsed by the executor.
         ValidateResourceContent(snapshot, sourcePath, taskType, ct);
         if (!index.Revisions.TryGetValue(reference.ApprovedRevision, out var scopes))
             index.Revisions[reference.ApprovedRevision] = scopes = new Dictionary<string, string>(StringComparer.Ordinal);
         Directory.CreateDirectory(directory);
         if (taskType == "javascript")
         {
-            // 动态调用和目录查询无法预先列出路线依赖，因此按版本共享整个 pathing 子树。
+            // Dynamic calls and directory queries cannot pre-list routing dependencies, so the entire pathing subtree is shared per version.
             foreach (var common in new[] { "packages", "repo/pathing" })
                 if (snapshot.DirectoryExists(common) && !scopes.ContainsKey(common))
                     scopes[common] = WriteResourceArchive(index, directory, snapshot, common, ct);
         }
         scopes[sourcePath] = WriteResourceArchive(index, directory, snapshot, sourcePath, ct);
         ct.ThrowIfCancellationRequested();
-        // 归档块先完整发布，最后原子替换索引；失败不暴露半份批准版本。
-        // 块已写入、索引尚未更新时崩溃会留下孤儿块，与“不自动清理保留版本”一致，暂不清理。
+        // The archive block is released in full first, and finally the index is replaced atomically; failure does not expose half of the approved version.
+        // A crash when the block has been written and the index has not been updated will leave orphan blocks, which is consistent with "Do not automatically clean up the retained version" and will not be cleaned up yet.
         WriteJson(Path.Combine(directory, "retained.json"), index);
     }
 
     /// <summary>
-    /// 首次保留前校验资源：路线和键鼠校验 JSON 语法，JS 校验清单、入口和声明的设置文件。
-    /// 校验失败时抛出异常，调用方不会产生任务引用。
+    /// Verify resources before retaining for the first time: route and keyboard and mouse verification JSON syntax, JS verification list, entry and declared settings file.
+    /// An exception is thrown when the verification fails, and the caller will not generate a task reference.
     /// </summary>
     private void ValidateResourceContent(ScriptRepositorySnapshot snapshot, string sourcePath, string taskType,
         CancellationToken ct)
     {
         var isDirectory = snapshot.DirectoryExists(sourcePath);
         if (!isDirectory && !snapshot.FileExists(sourcePath))
-            throw new FileNotFoundException("来源版本中不存在资源：" + sourcePath["repo/".Length..]);
+            throw new FileNotFoundException("Resource does not exist in source version:" + sourcePath["repo/".Length..]);
         if (taskType == "javascript")
         {
-            if (!isDirectory) throw new IOException("JS 项目校验失败：所选资源不是目录。");
-            // Manifest 校验需要真实目录，解压到资源区根下的短临时目录，校验后删除。
+            if (!isDirectory) throw new IOException("JS project verification failed: The selected resource is not a directory.");
+            // Manifest verification requires a real directory, which needs to be decompressed to a short temporary directory under the root of the resource area and deleted after verification.
             var temporary = Path.Combine(RootDirectory, ShortId.NewTemporaryName());
             try
             {
                 if (ExtractFiles(snapshot, sourcePath, temporary, false, ct) == 0)
-                    throw new IOException("资源目录为空，不能确认空项目。");
+                    throw new IOException("The resource directory is empty and empty projects cannot be confirmed.");
                 ValidateJavaScriptProject(temporary);
             }
             finally { TryDeleteOwnedDirectory(temporary); }
             return;
         }
-        // 只校验路线正文的 JSON 语法，具体任务协议继续由各能力执行器解释。
+        // Only the JSON syntax of the route body is verified, and the specific task protocol continues to be interpreted by each capability executor.
         var files = isDirectory ? snapshot.EnumerateFiles(sourcePath).Select(entry => entry.Path).ToArray() : [sourcePath];
-        if (files.Length == 0) throw new IOException("资源目录为空，不能确认空资源。");
+        if (files.Length == 0) throw new IOException("The resource directory is empty and empty resources cannot be confirmed.");
         foreach (var file in files.Where(path => path.EndsWith(".json", StringComparison.OrdinalIgnoreCase)))
         {
             ct.ThrowIfCancellationRequested();
@@ -152,8 +152,8 @@ public sealed partial class ScriptRepositoryStore
     }
 
     /// <summary>
-    /// 把资源范围写成归档块并登记到索引；相同内容身份的范围跨修订复用已有块。
-    /// 调用方持有 retain 锁；块文件先写同级临时文件，完整后再改名为 <c>blk_xxxx.zip</c>。
+    /// Resource ranges are written as archive blocks and registered in the index; ranges with the same content identity reuse existing blocks across revisions.
+    /// The caller holds the retain lock; the block file first writes a temporary file of the same level, and then renames it to <c>blk_xxxx.zip</c> after it is complete.
     /// </summary>
     private static string WriteResourceArchive(ScriptRetainedIndex index, string directory,
         ScriptRepositorySnapshot snapshot, string sourcePath, CancellationToken ct)
@@ -195,9 +195,9 @@ public sealed partial class ScriptRepositoryStore
     }
 
     /// <summary>
-    /// 预览仅提取清单、设置和 README 到一次性目录 <c>Previews\pv_xxxxxxxx</c>，不保留来源版本或提取完整项目。
-    /// 打开 HTML 设置页时再提取整个设置页目录，并检查文件数与大小上限。
-    /// 调用方持有返回的租约，直到界面不再读取 README 或设置页；进程崩溃残留的预览目录暂不清理。
+    /// Preview only extracts the manifest, settings and README to the throwaway directory <c>Previews\pv_xxxxxxxx</c>, without preserving the source version or extracting the full project.
+    /// When opening the HTML settings page, extract the entire settings page directory and check the number of files and the maximum size limit.
+    /// The caller holds the returned lease until the interface no longer reads the README or settings page; the preview directory left by the process crash will not be cleared yet.
     /// </summary>
     public async Task<ScriptPreviewLease> PreparePreviewAsync(ScriptResourceReference reference, CancellationToken ct = default,
         bool includeSettingsPage = false)
@@ -205,7 +205,7 @@ public sealed partial class ScriptRepositoryStore
         reference.Validate();
         using var snapshot = await OpenResourceReadAsync(reference, ct).ConfigureAwait(false);
         var root = "repo/" + reference.RelativePath;
-        // 每次预览使用独立目录，切换选择时旧租约单独释放，不需要预览锁。
+        // Each preview uses an independent directory, and the old lease is released separately when switching selections, and no preview lock is required.
         var directory = Path.Combine(RootDirectory, "Previews", ShortId.Create("pv", 8));
         return await Task.Run(() =>
         {
@@ -233,7 +233,7 @@ public sealed partial class ScriptRepositoryStore
                 throw;
             }
 
-            // 只写本次表单需要的文件，完整入口、模块和图片留到确认添加时保留。
+            // Only write the files required for this form. The complete entry, modules and pictures will be retained until the addition is confirmed.
             void WritePreview(string relative)
             {
                 ct.ThrowIfCancellationRequested();

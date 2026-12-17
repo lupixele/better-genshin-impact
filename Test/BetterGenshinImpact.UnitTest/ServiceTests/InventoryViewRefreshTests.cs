@@ -17,10 +17,10 @@ using Newtonsoft.Json.Linq;
 
 namespace BetterGenshinImpact.UnitTest.ServiceTests;
 
-/// <summary>用独立 STA 消息循环验证账号切换和原位刷新，不启动主程序或显示窗口。</summary>
+/// <summary>Use an independent STA message loop to verify account switching and in-place refresh without starting the main program or displaying the window. </summary>
 public sealed class InventoryViewRefreshTests
 {
-    /// <summary>切换加载中或读取失败后保存显示偏好，不得覆盖最新保留上限。</summary>
+    /// <summary> Switching to loading or saving display preferences after failed reading must not overwrite the latest retention limit. </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -34,7 +34,7 @@ public sealed class InventoryViewRefreshTests
             var store = new InventoryStore(catalog, root);
             var vm = new AccountRecordsInventoryViewModel(store, catalog, new InventoryIconCache());
             await vm.LoadPreferencesAsync();
-            // 模拟其他入口更新设置，使本页缓存也落后于磁盘。
+            // Simulate other portal update settings so that the cache of this page also lags behind the disk.
             await store.ConfigureAsync(new() { RecentLimit = 10, SnapshotLimit = 30, EventLimit = 50000 });
             var loading = vm.SelectUidAsync("invalid-uid");
             if (!duringLoading) await loading;
@@ -53,8 +53,8 @@ public sealed class InventoryViewRefreshTests
     });
 
     /// <summary>
-    /// UID 下拉框来自 Pulonia 账户目录：只列出填写了狛荷屋可用 UID 的账户，显示“名称（UID）”、顺序与账户列表一致；
-    /// 首次打开选中本实例当前账户；账户改名原位更新，UID 修改后仍选中同一账户；账户页的选中请求优先；没有账户时提示。
+    /// The UID drop-down box comes from the Pulonia account directory: only the accounts that fill in the available UID of Koga House are listed, and the "name (UID)" is displayed, and the order is consistent with the account list;
+    /// The current account of this instance is selected when opening it for the first time; the account is renamed and updated in place, and the same account is still selected after the UID is modified; the selection request on the account page takes priority; it prompts when there is no account.
     /// </summary>
     [Fact]
     public Task UidOptions_FollowAccountDirectory() => RunSta(async () =>
@@ -69,7 +69,7 @@ public sealed class InventoryViewRefreshTests
             var store = new InventoryStore(catalog, Path.Combine(root, "records"));
             using var puloniaStore = new PuloniaTaskStore(Path.Combine(root, "pulonia"));
             var accounts = new PuloniaAccountService(puloniaStore, new PuloniaInstanceKeyProvider(PuloniaInstanceKey.Primary));
-            // 测试数据：我的账户（无 UID）、乙、首位为 0 的丙（狛荷屋不支持）、丁；本实例当前账户为丁
+            // Test data: My account (no UID), B, C with the first digit being 0 (not supported by Koga House), D; the current account in this example is D
             var settings = await accounts.LoadAccountsAsync();
             settings.Accounts.Add(new PuloniaGenshinAccountProfile { Name = "乙", Uid = "100000002" });
             settings.Accounts.Add(new PuloniaGenshinAccountProfile { Name = "丙", Uid = "012345678" });
@@ -83,7 +83,7 @@ public sealed class InventoryViewRefreshTests
             Assert.Equal("100000004", page.SelectedUid);
             Assert.False(page.HasNoAccounts);
 
-            // 账户页改名乙、修改丁的 UID：乙的选项原位改名，丁仍被选中并改为新 UID
+            // Rename the account page to B and modify D's UID: B's option is renamed in place, but D is still selected and changed to the new UID.
             var first = page.UidOptions[0];
             settings = await accounts.LoadAccountsAsync();
             settings.Accounts[1].Name = "戊";
@@ -94,12 +94,12 @@ public sealed class InventoryViewRefreshTests
             Assert.Equal(["戊（100000002）", "丁（100000005）"], page.UidOptions.Select(option => option.DisplayText));
             Assert.Equal("100000005", page.SelectedUid);
 
-            // 账户页“打开狛荷屋”的请求优先于原来的选择
+            // The request to "Open Koga House" on the account page takes precedence over the original selection.
             page.RequestSelectUid("100000002");
             await page.LoadCommand.ExecuteAsync(null);
             Assert.Equal("100000002", page.SelectedUid);
 
-            // 只剩没有 UID 的“我的账户”时列表为空，提示到账户页填写 UID
+            // When there is only "My Account" without UID, the list is empty and you are prompted to go to the account page to fill in the UID.
             settings = await accounts.LoadAccountsAsync();
             await accounts.SetCurrentAccountAsync(PuloniaInstanceKey.Primary, settings.Accounts[0].Id);
             settings.Accounts.RemoveRange(1, settings.Accounts.Count - 1);
@@ -112,7 +112,7 @@ public sealed class InventoryViewRefreshTests
         finally { Directory.Delete(root, true); }
     });
 
-    /// <summary>实际实例化并布局狛荷屋页面：UID 下拉框绑定账户选项并显示“名称（UID）”；有账户时不显示“管理账户”提示，没有时显示。</summary>
+    /// <summary> Actual instantiation and layout of the Koga House page: The UID drop-down box is bound to the account option and displays "Name (UID)"; the "Manage Account" prompt is not displayed when there is an account, and is displayed when there is no account. </summary>
     [Fact]
     public Task Page_InstantiatesAndLaysOutAccountSelector() => RunSta(async () =>
     {
@@ -129,8 +129,8 @@ public sealed class InventoryViewRefreshTests
             var vm = new AccountRecordsPageViewModel(store, new AccountRecordsInventoryViewModel(store, catalog, new InventoryIconCache()), accounts);
             await vm.LoadCommand.ExecuteAsync(null);
             var page = new AccountRecordsPage(vm);
-            // 页签模板里的局部样式 BasedOn WPF-UI 默认样式，需要 App.xaml 合并的字典，测试中无法布局整页；
-            // 这里只布局本次修改的 UID 选择器与“管理账户”提示，它们在页面构造时已经实例化。
+            // The local style in the tab template, BasedOn WPF-UI default style, requires the merged dictionary of App.xaml, and the entire page cannot be laid out during the test;
+            // Only the UID selector and "Manage Account" prompt modified this time are laid out here. They have been instantiated during page construction.
             var selector = Assert.IsType<ComboBox>(page.FindName("UidSelector"));
             Layout(selector, 220, 34);
             Assert.Same(vm.UidOptions, selector.ItemsSource);
@@ -142,7 +142,7 @@ public sealed class InventoryViewRefreshTests
             var manage = Assert.Single(((DockPanel)notice.Child).Children.OfType<Button>());
             Assert.Same(vm.ManageAccountsCommand, manage.Command);
 
-            // 删除唯一有 UID 的账户后重新读取：选项清空，提示可见并能布局
+            // Delete the only account with UID and re-read: the options are cleared, the prompt is visible and can be laid out
             var settings = await accounts.LoadAccountsAsync();
             settings.Accounts.RemoveAt(1);
             await accounts.SaveAccountsAsync(settings, new Dictionary<string, (string, string)>());
@@ -156,7 +156,7 @@ public sealed class InventoryViewRefreshTests
         finally { Directory.Delete(root, true); }
     });
 
-    /// <summary>实际布局底部多卡片，验证模板按钮绑定到各自卡片及当前视图模型。</summary>
+    /// <summary>There are multiple cards at the bottom of the actual layout, and the verification template buttons are bound to their respective cards and the current view model. </summary>
     [Fact]
     public Task NoticeCards_InstantiateAndBindIndependentActions() => RunSta(async () =>
     {
@@ -171,7 +171,7 @@ public sealed class InventoryViewRefreshTests
         view.UpdateLayout();
         var cards = Assert.Single(VisualChildren(view).OfType<ItemsControl>().Where(control => ReferenceEquals(control.ItemsSource, vm.NoticeCards)));
         Assert.Equal(2, cards.Items.Count);
-        // 多条只露出下一条的一部分，避免通知区随事件数量增长。
+        // Multiple messages only reveal part of the next message to prevent the notification area from growing with the number of events.
         var scroll = Assert.Single(VisualChildren(view).OfType<ScrollViewer>().Where(control => ReferenceEquals(control.Content, cards)));
         var firstCard = Assert.IsAssignableFrom<FrameworkElement>(cards.ItemContainerGenerator.ContainerFromIndex(0));
         Assert.Equal(Math.Min(260, firstCard.ActualHeight * 1.2), scroll.MaxHeight, 1);
@@ -181,7 +181,7 @@ public sealed class InventoryViewRefreshTests
         Assert.Same(vm.NoticeCards[0], buttons[0].CommandParameter);
         Assert.Equal(Visibility.Visible, buttons[0].Visibility);
         Assert.Equal(Visibility.Collapsed, buttons[1].Visibility);
-        // 在两个都有多条提示的物品之间切换，不能沿用上一个物品的滚动位置。
+        // Switching between two items with multiple tooltips does not use the scroll position of the previous item.
         vm.NoticeRow = new AccountRecordsInventoryRow { Name = "材料" };
         view.UpdateLayout();
         scroll.ScrollToBottom();
@@ -196,7 +196,7 @@ public sealed class InventoryViewRefreshTests
         await Task.CompletedTask;
     });
 
-    /// <summary>同账号含异常导入、未变文件时间及已有加载任务均不能跳过导入后的完整刷新。</summary>
+    /// <summary>If the same account contains abnormal import, unchanged file time and existing loading tasks, the complete refresh after import cannot be skipped. </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -227,7 +227,7 @@ public sealed class InventoryViewRefreshTests
             var result = await store.ImportInventoryAsync(package, uid, false);
             Assert.Single(result.Accepted);
             Assert.Single(result.Rejected);
-            // 模拟文件时间没有变化，导入后的同步不能仅依赖时间戳检查。
+            // There is no change in simulation file time, and synchronization after import cannot rely solely on timestamp checking.
             File.SetLastWriteTimeUtc(Path.Combine(root, "records", uid, "inventory.json"), stamp);
             var previous = loading ? inventory.SelectUidAsync(uid) : Task.CompletedTask;
             await page.RefreshAfterImportAsync(uid);
@@ -240,7 +240,7 @@ public sealed class InventoryViewRefreshTests
         finally { Directory.Delete(root, true); }
     });
 
-    /// <summary>在 STA 中实际实例化并布局已有弹窗的到期编辑扩展，不显示窗口或启动主程序。</summary>
+    /// <summary> Actual instantiation and layout of the expired editing extension that already has a pop-up window in STA, without displaying the window or starting the main program. </summary>
     [Fact]
     public Task ExpirationEditor_InstantiatesAndLaysOutExistingDialog() => RunSta(async () =>
     {
@@ -281,7 +281,7 @@ public sealed class InventoryViewRefreshTests
         await Task.CompletedTask;
     });
 
-    /// <summary>按给定尺寸测量与排列单个控件，并完成一次布局。</summary>
+    /// <summary>Measure and arrange individual controls according to the given size and complete a layout. </summary>
     private static void Layout(FrameworkElement element, double width, double height)
     {
         element.Measure(new Size(width, height));
@@ -289,7 +289,7 @@ public sealed class InventoryViewRefreshTests
         element.UpdateLayout();
     }
 
-    /// <summary>遍历页面构造时建立的逻辑树，不触发模板应用。</summary>
+    /// <summary>Traverse the logical tree established during page construction and does not trigger template application. </summary>
     private static IEnumerable<DependencyObject> LogicalChildren(DependencyObject parent)
     {
         foreach (var child in LogicalTreeHelper.GetChildren(parent).OfType<DependencyObject>())
@@ -299,7 +299,7 @@ public sealed class InventoryViewRefreshTests
         }
     }
 
-    /// <summary>遍历实际模板生成的控件，验证模板内部绑定而非仅验证外层窗口尺寸。</summary>
+    /// <summary>Traverse the controls generated by the actual template and verify the internal binding of the template instead of only verifying the outer window size. </summary>
     private static IEnumerable<DependencyObject> VisualChildren(DependencyObject parent)
     {
         for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
@@ -310,7 +310,7 @@ public sealed class InventoryViewRefreshTests
         }
     }
 
-    /// <summary>刷新同步整行和提示操作目标，保留行身份及排序键；账号加载失败不能露出其他账号数据。</summary>
+    /// <summary> Refresh and synchronize the entire row and prompt the operation target, retain the row identity and sort key; failure to load the account cannot expose other account data. </summary>
     [Fact]
     public Task Refresh_KeepsIdentityAndRejectsMismatchedError() => RunSta(async () =>
     {
@@ -339,7 +339,7 @@ public sealed class InventoryViewRefreshTests
             Assert.Same(row, Assert.Single(vm.Rows));
             Assert.Equal(2m, row.PendingDelta);
             Assert.Equal("Pending", row.Event?.State);
-            // 模拟从其他主页面反复返回：沿用行、排序、筛选和底部提示，不显示加载遮罩。
+            // Simulates returning repeatedly from other main pages: rows, sorting, filtering, and bottom prompts are used, and the loading mask is not shown.
             vm.SearchText = "摩拉";
             vm.ShowStatusCommand.Execute(row);
             var notice = vm.Status;
@@ -376,7 +376,7 @@ public sealed class InventoryViewRefreshTests
             Assert.Equal(1, replacedContent);
             Assert.Equal(0, loadingTransitions);
 
-            // 新增错误刷新卡片后，旧卡片不能继续舍弃，也不能改变库存。
+            // New Error After refreshing the card, the old card cannot be discarded, nor can the inventory be changed.
             var old = new AccountRecordSource { Reference = "old", DisplayName = "old" };
             await store.ReportAsync(uid, old, [new() { Name = "摩拉", Quantity = 8, RecordedAt = time.ToString("O") }]);
             await vm.RefreshTimeWarningsCommand.ExecuteAsync(null);
@@ -396,7 +396,7 @@ public sealed class InventoryViewRefreshTests
             Assert.All(unchanged.Events.Where(item => currentErrorCard.EventIds.Contains(item.Id)), item => Assert.False(item.Archived));
             Assert.Equal(0, collectionChanges);
 
-            // 核实旧错误后再次叠加新错误和增量，归档提醒只能影响本卡片。
+            // After verifying the old errors, new errors and increments are superimposed again. The archiving reminder can only affect this card.
             await store.ReportAsync(uid, scan, [new() { Name = "摩拉", Quantity = 12, RecordedAt = time.AddMinutes(4).ToString("O") }]);
             await store.ReportDeltaAsync(uid, scan, [new() { Name = "摩拉", Delta = 1, RecordedAt = time.AddMinutes(5).ToString("O") }]);
             await store.ReportDeltaAsync(uid, scan, [new() { Name = "摩拉", Delta = -100, RecordedAt = time.AddMinutes(6).ToString("O") }]);
@@ -415,7 +415,7 @@ public sealed class InventoryViewRefreshTests
             await vm.ArchiveNoticeCardCommand.ExecuteAsync(staleErrorCard);
             Assert.All((await store.LoadAsync(uid)).Inventory.Events.Where(item => staleErrorCard.EventIds.Contains(item.Id)), item => Assert.False(item.Archived));
 
-            // 在第一次切换尚未越过 Dispatcher.Yield 时再次请求同一目标，并让读取失败。
+            // Request the same target again while the first switch has not yet crossed Dispatcher.Yield and let the read fail.
             var first = vm.SelectUidAsync("invalid-uid");
             var second = vm.SelectUidAsync("invalid-uid");
             await Task.WhenAll(first, second);
@@ -429,7 +429,7 @@ public sealed class InventoryViewRefreshTests
         finally { Directory.Delete(root, true); }
     });
 
-    /// <summary>在给定的临时 Pulonia 存储中建立账户目录：“我的账户”加给定 UID 的账户，供狛荷屋页面读取 UID 列表。</summary>
+    /// <summary>Create an account directory in the given temporary Pulonia storage: "My Account" plus the account with the given UID, for the Komakariya page to read the UID list. </summary>
     private static async Task<PuloniaAccountService> CreateAccountsAsync(PuloniaTaskStore store, params string[] uids)
     {
         var accounts = new PuloniaAccountService(store, new PuloniaInstanceKeyProvider(PuloniaInstanceKey.Primary));
@@ -440,7 +440,7 @@ public sealed class InventoryViewRefreshTests
         return accounts;
     }
 
-    /// <summary>给异步 ViewModel 提供 WPF 调度上下文，完成后结束线程。</summary>
+    /// <summary> Provide the WPF scheduling context to the asynchronous ViewModel and end the thread when completed. </summary>
     private static Task RunSta(Func<Task> action)
     {
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

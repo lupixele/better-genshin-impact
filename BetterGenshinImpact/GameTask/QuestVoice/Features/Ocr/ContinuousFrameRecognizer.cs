@@ -6,10 +6,10 @@ using BetterGenshinImpact.GameTask.QuestVoice.Core.Ocr;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Ocr;
 
-/// <summary>把本轮 OCR 阈值绑定到帧会话的识别边界；预处理、推理与接受仍由 ImageOcrService 完成。</summary>
+/// <summary>Bind the OCR threshold of this round to the recognition boundary of the frame session; preprocessing, reasoning and acceptance are still completed by ImageOcrService. </summary>
 public sealed class ContinuousFrameRecognizer(ImageOcrService images, AppSettings settings) : IContinuousFrameRecognizer
 {
-    /// <summary>在取消检查和配置约束下执行识别。</summary>
+    /// <summary>Perform recognition under unchecked and configured constraints. </summary>
     public Task<ImageOcrResult> RecognizeAsync(ContinuousFrameSnapshot frame, ContinuousFrameInspection inspection,
         CancellationToken cancellationToken) => images.RecognizeFrameAsync(frame, inspection,
             settings.Ocr ?? new OcrSettings(), cancellationToken);

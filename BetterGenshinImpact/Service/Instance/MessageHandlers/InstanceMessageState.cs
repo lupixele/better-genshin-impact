@@ -4,8 +4,8 @@ using System.Collections.Concurrent;
 namespace BetterGenshinImpact.Service.Instance.MessageHandlers;
 
 /// <summary>
-/// 保存实例消息处理器与 <see cref="InstanceService"/> 共同使用的连接状态。
-/// 集中定义这些集合可以避免处理器直接依赖整个服务类。
+/// Saves the connection state of the instance message handler used with <see cref="InstanceService"/>.
+/// Defining these collections centrally prevents the processor from directly relying on the entire service class.
 /// </summary>
 internal sealed class InstanceMessageState
 {
@@ -19,11 +19,11 @@ internal sealed class InstanceMessageState
 }
 
 /// <summary>
-/// 已注册子实例的描述信息及其 IPC 连接。
+/// A description of the registered child instance and its IPC connection.
 /// </summary>
 internal sealed record RegisteredInstanceConnection(
     InstanceEndpoint Endpoint,
     InstanceConnection Connection);
 
-// v1 中主实例会创建“等待子实例完成注册”的启动记录。
-// v2 不再预先创建启动记录；连接关系由根管道、用途和实际 Windows Session 决定。
+// In v1, the master instance will create a startup record of "waiting for the child instance to complete registration".
+// v2 no longer pre-creates startup records; connection relationships are determined by the root pipe, purpose, and actual Windows Session.

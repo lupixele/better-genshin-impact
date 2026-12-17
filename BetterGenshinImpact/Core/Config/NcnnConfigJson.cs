@@ -3,16 +3,16 @@ using System.Text.Json;
 namespace BetterGenshinImpact.Core.Config;
 
 /// <summary>
-///     ncnn 配置的 JSON 读取：嵌套节点缺失或损坏时回落默认配置。
-///     从 <see cref="HardwareAccelerationConfigJsonConverter" /> 独立，保持 ncnn 序列化细节与主转换器解耦。
-///     写路径由主转换器以 <c>SerializeToElement</c> 序列化 <see cref="NcnnConfig" />：其 public 属性即白名单
-///     （后端意图、逐用途开关、计算模式、设备索引与三套调优），无多余字段、无循环引用。
+///     JSON reading of ncnn configuration: Fallback to default configuration when nested nodes are missing or damaged.
+///     Independent from <see cref="HardwareAccelerationConfigJsonConverter" />, keeping ncnn serialization details decoupled from the main converter.
+///     The write path is serialized by the main converter with <c>SerializeToElement</c> <see cref="NcnnConfig" />: its public property is the whitelist
+///     (Backend intent, per-purpose switch, calculation mode, device index and three sets of tuning), no redundant fields, no circular references.
 /// </summary>
 internal static class NcnnConfigJson
 {
     /// <summary>
-    ///     从 hardwareAcceleration 节点读取 ncnn 配置：优先读嵌套 <c>ncnn</c> 节点；
-    ///     节点缺失或损坏时回落默认 ncnn 配置（ncnn 为未发布分支引入的实验后端，无历史用户需要迁移）。
+    ///     Read ncnn configuration from hardwareAcceleration node: read nested <c>ncnn</c> node first;
+    ///     Fall back to the default ncnn configuration when a node is missing or damaged (ncnn is an experimental backend introduced by an unreleased branch, and users without history need to be migrated).
     /// </summary>
     public static NcnnConfig Read(JsonElement hardwareRoot, JsonSerializerOptions options)
     {
@@ -21,10 +21,10 @@ internal static class NcnnConfigJson
         {
             try
             {
-                // 直接反序列化持久化对象：枚举越界由 NcnnConfig 的 OnPreferredBackendChanged /
-                // OnComputeModeChanged 兜底回落，缺失字段保持属性初始化器默认。
+                // Direct deserialization of persistent objects: enumeration out of bounds by OnPreferredBackendChanged of NcnnConfig/
+                // OnComputeModeChanged is dropped completely, and the missing fields remain the property initializer defaults.
                 var config = nested.Deserialize<NcnnConfig>(options) ?? new NcnnConfig();
-                // 调优参数节点缺失时属性为 null，读路径统一补默认（FromConfig 侧的 null 保护继续兜底）。
+                // When the tuning parameter node is missing, the attribute is null, and the read path is uniformly filled in by default (the null protection on the FromConfig side continues to cover).
                 config.DetTuning ??= NcnnTuningSettings.CreateDefault();
                 config.RecTuning ??= NcnnTuningSettings.CreateDefault();
                 config.YoloTuning ??= NcnnTuningSettings.CreateDefault();
@@ -32,12 +32,12 @@ internal static class NcnnConfigJson
             }
             catch (JsonException)
             {
-                // 嵌套节点损坏只回落默认 ncnn 配置，不影响其他字段的读取。
+                // If the nested node is damaged, it will only fall back to the default ncnn configuration and will not affect the reading of other fields.
                 return new NcnnConfig();
             }
         }
 
-        // 嵌套节点缺失/损坏：ncnn 是未发布分支引入的实验后端，直接回落默认配置
+        // Nested nodes are missing/damaged: ncnn is an experimental backend introduced by the unreleased branch, and it directly falls back to the default configuration.
         return new NcnnConfig();
     }
 }

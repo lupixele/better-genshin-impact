@@ -3,10 +3,10 @@ using BetterGenshinImpact.GameTask.ResinPlan;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.ResinPlanTests;
 
-/// <summary>体力计划预算计算：各阶段的树脂设置、合成份数与点数折算，不启动游戏。</summary>
+/// <summary>Stamina plan budget calculation: Resin settings, synthesis parts and point conversion at each stage without starting the game. </summary>
 public sealed class ResinPlanBudgetTests
 {
-    /// <summary>0 表示全部，不设预算上限；限定时扣除已消耗的点数，不出现负数。</summary>
+    /// <summary>0 means all, there is no upper budget limit; the consumed points will be deducted during the limit, and there will be no negative numbers. </summary>
     [Fact]
     public void Remaining_AllModeIsUnlimitedAndLimitedModeNeverNegative()
     {
@@ -15,7 +15,7 @@ public sealed class ResinPlanBudgetTests
         Assert.Equal(0, ResinPlanBudget.Remaining(120, 200));
     }
 
-    /// <summary>限定模式先按预算安排浓缩，再按 20 点一档安排原粹，合计不超出预算。</summary>
+    /// <summary>The limited mode first arranges the condensed items according to the budget, and then arranges the original items in 20-point steps, so that the total does not exceed the budget. </summary>
     [Theory]
     [InlineData(120, 160, 1, 1, 3)]
     [InlineData(30, 160, 2, 0, 1)]
@@ -34,14 +34,14 @@ public sealed class ResinPlanBudgetTests
         Assert.Null(usage.Validate(ResinCapabilities.LeyLineOutcrop));
     }
 
-    /// <summary>预算或持有量不足一次领取时跳过。</summary>
+    /// <summary>Skip if the budget or holding amount is less than one claim. </summary>
     [Theory]
     [InlineData(10, 160, 2)]
     [InlineData(120, 10, 0)]
     public void ClaimUsage_LimitedModeSkipsWhenNotEnough(int budget, int original, int condensed)
         => Assert.Null(ResinPlanBudget.BuildClaimUsage(budget, new ResinPlanStock(original, 200, condensed)));
 
-    /// <summary>首领只用原粹、不补充，次数受首领设置、预算与持有量共同限制；刷至耗尽时只受预算与持有量限制。</summary>
+    /// <summary>The leader only uses the original essence and does not replenish it. The number of times is limited by the leader settings, budget and holdings; when it is exhausted, it is only limited by the budget and holdings. </summary>
     [Theory]
     [InlineData(null, 100, 3, 2)]
     [InlineData(40, 160, 3, 1)]
@@ -59,12 +59,12 @@ public sealed class ResinPlanBudgetTests
         Assert.Null(usage.Validate(ResinCapabilities.Boss));
     }
 
-    /// <summary>原粹不足一次讨伐时跳过。</summary>
+    /// <summary>Skip if the original essence is less than one crusade. </summary>
     [Fact]
     public void BossUsage_SkipsWhenOriginalBelowOneClaim()
         => Assert.Null(ResinPlanBudget.BuildBossUsage(null, new ResinPlanStock(30, 200, 5), 2));
 
-    /// <summary>合成份数先扣除首领预留，不超过持有上限；限定模式下已有浓缩先占用预算；浓缩数量未知时不合成。</summary>
+    /// <summary>The number of synthesized copies will be deducted from the leader’s reservation first, and will not exceed the holding limit; in limited mode, the condensed amount will occupy the budget first; when the condensed quantity is unknown, it will not be synthesized. </summary>
     [Theory]
     [InlineData(null, 200, 0, 0, 3)]
     [InlineData(null, 200, 3, 0, 2)]
@@ -75,12 +75,12 @@ public sealed class ResinPlanBudgetTests
     public void CraftCount_ReservesBossAndRespectsCapacity(int? budget, int original, int condensed, int reserve, int expected)
         => Assert.Equal(expected, ResinPlanBudget.CraftCount(budget, new ResinPlanStock(original, 200, condensed), reserve));
 
-    /// <summary>浓缩数量未知时不合成。</summary>
+    /// <summary>Not synthesized when the concentrated quantity is unknown. </summary>
     [Fact]
     public void CraftCount_UnknownCondensedDoesNotCraft()
         => Assert.Equal(0, ResinPlanBudget.CraftCount(null, new ResinPlanStock(200, 200, null), 0));
 
-    /// <summary>原粹按点数，浓缩及战前补充的须臾、脆弱每个计 60 点。</summary>
+    /// <summary>The essence is calculated in points, and the condensed and pre-battle supplemented moments and fragility are each worth 60 points. </summary>
     [Fact]
     public void Points_CountsCondensedAndReplenishAsSixty()
     {

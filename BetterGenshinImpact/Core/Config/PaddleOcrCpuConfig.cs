@@ -4,7 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace BetterGenshinImpact.Core.Config;
 
-/// <summary>OCR 纯 CPU 推理的独立线程设置，默认使用游戏流畅优先方案。</summary>
+/// <summary>OCR Independent thread settings for pure CPU inference, using the game smoothness priority scheme by default. </summary>
 public partial class PaddleOcrCpuConfig : ObservableObject
 {
     [ObservableProperty] private PaddleOcrCpuMode _mode = PaddleOcrCpuMode.GameplayPriority;

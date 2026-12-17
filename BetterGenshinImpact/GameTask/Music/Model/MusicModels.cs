@@ -16,8 +16,8 @@ public enum MusicScoreFormat
     MidiFile,
 
     /// <summary>
-    /// mo-Tick 谱面：YQ_moTools 录制导出的谱面，以「和弦字母串 + 相对毫秒间隔 + 可选 [延音毫秒]」描述，
-    /// 例如 A[800]1000DF 表示 0ms 按下 A 并按住 800ms，1000ms 时按下 D+F。
+    /// mo-Tick chart: The chart exported by YQ_moTools recording, described by "chord letter string + relative millisecond interval + optional [sustain millisecond]",
+    /// For example, A[800]1000DF means pressing A at 0ms and holding it for 800ms, and pressing D+F at 1000ms.
     /// </summary>
     MoTick
 }
@@ -178,9 +178,9 @@ public partial class PerformanceScore : ObservableObject
 
     public string FormatName => Format switch
     {
-        MusicScoreFormat.YuanQin => "原琴 JSON",
+        MusicScoreFormat.YuanQin => "Yuanqin JSON",
         MusicScoreFormat.MidiJson => "MIDI JSON",
-        MusicScoreFormat.Keyboard => "网络键谱",
+        MusicScoreFormat.Keyboard => "network key spectrum",
         MusicScoreFormat.MidiFile => "MIDI",
         MusicScoreFormat.MoTick => "mo-Tick",
         _ => Format.ToString()

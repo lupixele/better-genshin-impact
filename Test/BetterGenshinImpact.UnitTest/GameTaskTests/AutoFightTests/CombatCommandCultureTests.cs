@@ -6,8 +6,8 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFightTests;
 public class CombatCommandCultureTests
 {
     /// <summary>
-    /// 小数点为 ',' 的区域（pt-BR、de-DE 等）下，"0.85" 也必须按 0.85 秒解析，
-    /// 而不是把 '.' 当千分位读成 85 秒。
+    /// In areas where the decimal point is ',' (pt-BR, de-DE, etc.), "0.85" must also be parsed in 0.85 seconds.
+    /// Instead of reading '.' as thousandths as 85 seconds.
     /// </summary>
     [Theory]
     [InlineData("pt-BR")]
@@ -31,8 +31,8 @@ public class CombatCommandCultureTests
     }
 
     /// <summary>
-    /// 构造函数是不依赖游戏即可触达的调用点：walk(s, 0.2) 在 fr-FR / ru-RU 下，
-    /// 旧的 double.Parse(Args[1]) 会因 '.' 不是小数点也不是千分位而抛 FormatException。
+    /// The constructor is a call point that is reachable without relying on the game: walk(s, 0.2) Under fr-FR / ru-RU,
+    /// The old double.Parse(Args[1]) would throw a FormatException because '.' is not a decimal point or a thousandths place.
     /// </summary>
     [Theory]
     [InlineData("fr-FR")]
@@ -55,7 +55,7 @@ public class CombatCommandCultureTests
     }
 
     /// <summary>
-    /// 端到端：解析 issue 里的整行策略，参数文本保持原样，换算出的时长在 pt-BR 下仍是 850 毫秒。
+    /// End-to-end: Parse the entire row of policies in the issue, the parameter text remains the same, and the converted time is still 850 milliseconds under pt-BR.
     /// </summary>
     [Fact]
     public void AttackArg_FromScriptLine_IsMillisecondsInPtBr()

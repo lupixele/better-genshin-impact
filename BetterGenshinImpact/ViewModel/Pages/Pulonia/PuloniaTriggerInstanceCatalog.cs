@@ -11,31 +11,31 @@ using BetterGenshinImpact.Service.Instance;
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
 /// <summary>
-/// 触发设置使用的实例目录（统筹设计 9.5）：列出可选为执行实例的全部实例（主实例、桌面分身、已建立的云原神实例，不要求在线），
-/// 判断实例是否在线，并读取其他实例 state.json 中的定时触发游标，显示“已处理到 04:30”。
-/// 云原神实例来自云原神实例目录与 Pulonia 的实例目录；只读，不写任何文件。
+/// Instance directory used for trigger setting (Coordinated Design 9.5): Lists all instances that can be selected as execution instances (main instance, desktop clone, established Yuanyuanshin instance, online is not required),
+/// Determine whether the instance is online, and read the timed trigger cursor in the state.json of other instances to display "Processed until 04:30".
+/// Yuanyuanshen instances come from the Yuanyuanshen instance directory and the instance directory of Pulonia; they are read-only and do not write any files.
 /// </summary>
 public sealed class PuloniaTriggerInstanceCatalog
 {
-    /// <summary>Pulonia 存储，提供实例目录位置。</summary>
+    /// <summary>Pulonia storage, providing the instance directory location. </summary>
     private readonly PuloniaTaskStore _store;
 
-    /// <summary>账户服务：本实例的实例键、各实例当前账户与在线判断。</summary>
+    /// <summary>Account service: the instance key of this instance, the current account of each instance and online judgment. </summary>
     private readonly IPuloniaAccountService _accounts;
 
-    /// <summary>跨实例运行视图，读取其他实例的触发游标；测试中可为空。</summary>
+    /// <summary>Run the view across instances and read the trigger cursor of other instances; it can be empty in the test. </summary>
     private readonly PuloniaRunOverview? _overview;
 
-    /// <summary>云原神实例目录；测试中可为空，只列出 Pulonia 实例目录中的云原神实例。</summary>
+    /// <summary> Yuanyuanshin instance directory; it can be empty in the test, and only the Yuanyuanshin instances in the Pulonia instance directory are listed. </summary>
     private readonly WebViewInstanceStore? _webViews;
 
     /// <summary>
-    /// 建立实例目录。
+    /// Create an instance directory.
     /// </summary>
-    /// <param name="store">Pulonia 存储</param>
-    /// <param name="accounts">账户服务</param>
-    /// <param name="overview">跨实例运行视图；为空时不显示其他实例的游标</param>
-    /// <param name="webViews">云原神实例目录；为空时只按 Pulonia 实例目录列出云原神实例</param>
+    /// <param name="store">Pulonia Storage</param>
+    /// <param name="accounts">Account Service</param>
+    /// <param name="overview">Run the view across instances; when empty, the cursor of other instances is not displayed</param>
+    /// <param name="webViews">Yun Yuanshen instance directory; if empty, only Yunyuan Shen instances will be listed according to the Pulonia instance directory </param>
     public PuloniaTriggerInstanceCatalog(PuloniaTaskStore store, IPuloniaAccountService accounts,
         PuloniaRunOverview? overview = null, WebViewInstanceStore? webViews = null)
     {
@@ -45,21 +45,21 @@ public sealed class PuloniaTriggerInstanceCatalog
         _webViews = webViews;
     }
 
-    /// <summary>本实例的实例键。</summary>
+    /// <summary>The instance key of this instance. </summary>
     public string CurrentInstanceKey => _accounts.CurrentInstanceKey;
 
-    /// <summary>账户服务，供保存前按 4.5 检查各执行实例的当前账户。</summary>
+    /// <summary>Account service, press 4.5 to check the current account of each execution instance before saving. </summary>
     public IPuloniaAccountService Accounts => _accounts;
 
     /// <summary>
-    /// 可选为执行实例的全部实例，按主实例、桌面分身、云原神实例（按名称）排列；同步读取目录名，开销很小。
+    /// All instances of the execution instance can be selected, arranged by main instance, desktop clone, and Yuanshen instance (by name); the directory name is read synchronously, and the overhead is very small.
     /// </summary>
-    /// <param name="extraKeys">额外要列出的实例键（例如已保存触发器中的执行实例，即使实例已删除也要能看到并取消）</param>
-    /// <returns>实例键与显示名</returns>
+    /// <param name="extraKeys">Additional instance keys to be listed (e.g. execution instances in saved triggers that can be seen and canceled even if the instance is deleted) </param>
+    /// <returns>Instance key and display name </returns>
     public IReadOnlyList<(string Key, string Name)> ListInstances(IEnumerable<string> extraKeys)
     {
         var keys = new HashSet<string>(StringComparer.Ordinal) { PuloniaInstanceKey.Primary, PuloniaInstanceKey.ChildSession };
-        // 1. Pulonia 实例目录：使用过 Pulonia 的实例都有设置文件
+        // 1. Pulonia instance directory: All instances that have used Pulonia have settings files.
         try
         {
             var root = Path.Combine(_store.RootDirectory, "instances");
@@ -72,7 +72,7 @@ public sealed class PuloniaTriggerInstanceCatalog
         {
             System.Diagnostics.Debug.WriteLine(ex);
         }
-        // 2. 已建立的云原神实例：从未启动过的实例也列出
+        // 2. Established Yuanyuanshin instances: Instances that have never been started are also listed
         try
         {
             foreach (var name in _webViews?.List() ?? [])
@@ -85,7 +85,7 @@ public sealed class PuloniaTriggerInstanceCatalog
         {
             System.Diagnostics.Debug.WriteLine(ex);
         }
-        // 3. 已保存的执行实例
+        // 3. Saved execution instance
         foreach (var key in extraKeys)
             keys.Add(key);
         return keys.OrderBy(Order).ThenBy(key => key, StringComparer.Ordinal)
@@ -99,14 +99,14 @@ public sealed class PuloniaTriggerInstanceCatalog
         };
     }
 
-    /// <summary>实例是否在线：本实例总在线，其他实例按在线标记判断。</summary>
-    /// <param name="instanceKey">实例键</param>
+    /// <summary>Whether the instance is online: This instance is always online, and other instances are judged according to the online mark. </summary>
+    /// <param name="instanceKey">Instance Key</param>
     public bool IsOnline(string instanceKey) => _accounts.IsInstanceOnline(instanceKey);
 
     /// <summary>
-    /// 实例是否仍存在：主实例与桌面分身总存在；云原神实例在云原神实例目录中才存在（没有目录服务时不判断）。
+    /// Whether the instance still exists: the main instance and the desktop clone always exist; the Yuanshen instance only exists in the Yuanshen instance directory (it is not judged when there is no directory service).
     /// </summary>
-    /// <param name="instanceKey">实例键</param>
+    /// <param name="instanceKey">Instance Key</param>
     public bool Exists(string instanceKey)
     {
         if (instanceKey is PuloniaInstanceKey.Primary or PuloniaInstanceKey.ChildSession || _webViews is null)
@@ -120,7 +120,7 @@ public sealed class PuloniaTriggerInstanceCatalog
             return true;
         }
 
-        // 云原神实例名对应的实例键；名称不合法时为 null
+        // The instance key corresponding to the Yuanyuanshen instance name; null if the name is illegal
         static string? WebViewKey(string name)
         {
             try { return PuloniaInstanceKey.ForWebView(name); }
@@ -129,9 +129,9 @@ public sealed class PuloniaTriggerInstanceCatalog
     }
 
     /// <summary>
-    /// 其他实例的定时触发游标，键为实例键；没有跨实例运行视图或读取失败时为空。
+    /// The key is the instance key for the timed trigger cursor of other instances; it is empty when there is no cross-instance running view or the read fails.
     /// </summary>
-    /// <param name="ct">取消令牌</param>
+    /// <param name="ct">Cancel token</param>
     public async Task<IReadOnlyDictionary<string, IReadOnlyList<PuloniaTaskTriggerState>>> ListOtherCursorsAsync(
         CancellationToken ct = default)
     {

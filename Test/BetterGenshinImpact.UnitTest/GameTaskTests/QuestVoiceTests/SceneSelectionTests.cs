@@ -13,13 +13,13 @@ using Xunit;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>移植回归验证：SceneSelectionTests。</summary>
+/// <summary>Ported regression validation: SceneSelectionTests. </summary>
 public sealed class SceneSelectionTests
 {
-    /// <summary>移植回归验证：CatalogPath。</summary>
+    /// <summary>Port regression verification: CatalogPath. </summary>
     internal static string CatalogPath => Path.Combine(AppContext.BaseDirectory, "Resources", "QuestVoice", "auto-scene.json");
 
-    /// <summary>移植回归验证：Selects six independently drawn dialogue structures。</summary>
+    /// <summary>Transplantation regression verification: Selects six independently drawn dialogue structures. </summary>
     [Theory]
     [InlineData("standard.1", false, false, false)]
     [InlineData("standard.2", false, false, true)]
@@ -38,7 +38,7 @@ public sealed class SceneSelectionTests
         Assert.True(result.Profile.Regions.Single(r => r.Kind == OcrRegionKind.Speaker).Bounds.Width >= 900);
     }
 
-    /// <summary>移植回归验证：Missing necessary anchor rejects without a profile。</summary>
+    /// <summary>Transplantation regression verification: Missing necessary anchor rejects without a profile. </summary>
     [Theory]
     [InlineData(false, true, true)]
     [InlineData(true, false, true)]
@@ -51,7 +51,7 @@ public sealed class SceneSelectionTests
         Assert.Null(result.Profile);
     }
 
-    /// <summary>移植回归验证：Conflicting separator structures are unknown without fallback。</summary>
+    /// <summary>Transplant regression verification: Conflicting separator structures are unknown without fallback. </summary>
     [Fact]
     public async Task Conflicting_separator_structures_are_unknown_without_fallback()
     {
@@ -60,7 +60,7 @@ public sealed class SceneSelectionTests
         Assert.Null(result.Profile);
     }
 
-    /// <summary>移植回归验证：Unsupported ruby with two body lines is unknown。</summary>
+    /// <summary>Port regression verification: Unsupported ruby ​​with two body lines is unknown. </summary>
     [Fact]
     public async Task Unsupported_ruby_with_two_body_lines_is_unknown()
     {
@@ -69,7 +69,7 @@ public sealed class SceneSelectionTests
         Assert.Null(result.Profile);
     }
 
-    /// <summary>移植回归验证：Scales full frames and refuses unknown aspect ratios。</summary>
+    /// <summary>Transplanted regression verification: Scales full frames and refuses unknown aspect ratios. </summary>
     [Theory]
     [InlineData(1280, 720, SceneDecisionKind.Selected)]
     [InlineData(1920, 1080, SceneDecisionKind.Selected)]
@@ -80,7 +80,7 @@ public sealed class SceneSelectionTests
         Assert.Equal(expected, result.Decision.Kind);
     }
 
-    /// <summary>移植回归验证：Letterboxed frame is unknown。</summary>
+    /// <summary>Port regression verification: Letterboxed frame is unknown. </summary>
     [Fact]
     public async Task Letterboxed_frame_is_unknown()
     {
@@ -89,7 +89,7 @@ public sealed class SceneSelectionTests
         Assert.Null(result.Profile);
     }
 
-    /// <summary>移植回归验证：Punctuation is a dialogue structure even without tall body glyphs。</summary>
+    /// <summary>Transplantation regression verification: Punctuation is a dialogue structure even without tall body glyphs. </summary>
     [Fact]
     public async Task Punctuation_is_a_dialogue_structure_even_without_tall_body_glyphs()
     {
@@ -98,7 +98,7 @@ public sealed class SceneSelectionTests
         Assert.Equal("genshin.standard.1", result.Decision.LayoutId);
     }
 
-    /// <summary>移植回归验证：Reports actual scaled roi and catalog provenance。</summary>
+    /// <summary>Port regression verification: Reports actual scaled roi and catalog provenance. </summary>
     [Fact]
     public async Task Reports_actual_scaled_roi_and_catalog_provenance()
     {
@@ -113,7 +113,7 @@ public sealed class SceneSelectionTests
         Assert.Equal("genshin-pixel-1", result.Decision.AlgorithmVersion);
     }
 
-    /// <summary>移植回归验证：Incomplete image is not classified from partial pixels。</summary>
+    /// <summary>Ported regression verification: Incomplete image is not classified from partial pixels. </summary>
     [Fact]
     public async Task Incomplete_image_is_not_classified_from_partial_pixels()
     {
@@ -122,7 +122,7 @@ public sealed class SceneSelectionTests
         Assert.Equal(OcrErrorCode.Image, error.Code);
     }
 
-    /// <summary>移植回归验证：Third body line below a title layout is unknown。</summary>
+    /// <summary>Port regression verification: Third body line below a title layout is unknown. </summary>
     [Fact]
     public async Task Third_body_line_below_a_title_layout_is_unknown()
     {
@@ -136,7 +136,7 @@ public sealed class SceneSelectionTests
         Assert.Null(result.Profile);
     }
 
-    /// <summary>移植回归验证：Thin separator remains visible over gold background。</summary>
+    /// <summary>Port regression verification: Thin separator remains visible over gold background. </summary>
     [Fact]
     public async Task Thin_separator_remains_visible_over_gold_background()
     {
@@ -145,7 +145,7 @@ public sealed class SceneSelectionTests
         Assert.Equal("genshin.standard.1", result.Decision.LayoutId);
     }
 
-    /// <summary>移植回归验证：One tall name component and short title separator are sufficient with other anchors。</summary>
+    /// <summary>Transplantation regression verification: One tall name component and short title separator are sufficient with other anchors. </summary>
     [Fact]
     public async Task One_tall_name_component_and_short_title_separator_are_sufficient_with_other_anchors()
     {
@@ -154,7 +154,7 @@ public sealed class SceneSelectionTests
         Assert.Equal("genshin.title.1", result.Decision.LayoutId);
     }
 
-    /// <summary>移植回归验证：Midline ellipsis is body ink。</summary>
+    /// <summary>Transplant regression verification: Midline ellipsis is body ink. </summary>
     [Fact]
     public async Task Midline_ellipsis_is_body_ink()
     {
@@ -163,7 +163,7 @@ public sealed class SceneSelectionTests
         Assert.Equal("genshin.standard.1", result.Decision.LayoutId);
     }
 
-    /// <summary>移植回归验证：A single body glyph is supported。</summary>
+    /// <summary>Port regression verification: A single body glyph is supported. </summary>
     [Fact]
     public async Task A_single_body_glyph_is_supported()
     {
@@ -171,7 +171,7 @@ public sealed class SceneSelectionTests
         Assert.Equal(SceneDecisionKind.Selected, result.Decision.Kind);
     }
 
-    /// <summary>移植回归验证：Isolated background glare below body does not form a second line。</summary>
+    /// <summary>Transplantation regression verification: Isolated background glare below body does not form a second line. </summary>
     [Fact]
     public async Task Isolated_background_glare_below_body_does_not_form_a_second_line()
     {
@@ -185,7 +185,7 @@ public sealed class SceneSelectionTests
         Assert.Equal("genshin.standard.1", result.Decision.LayoutId);
     }
 
-    /// <summary>移植回归验证：A short second line is not ignored relative to a long first line。</summary>
+    /// <summary>Transplantation regression verification: A short second line is not ignored relative to a long first line. </summary>
     [Theory]
     [InlineData(false, "genshin.standard.2", 1269)]
     [InlineData(true, "genshin.title.2", 1295)]
@@ -201,7 +201,7 @@ public sealed class SceneSelectionTests
         Assert.Equal(id, result.Decision.LayoutId);
     }
 
-    /// <summary>移植回归验证：One centered extra glyph after two lines is still unsupported。</summary>
+    /// <summary>Ported regression verification: One centered extra glyph after two lines is still unsupported. </summary>
     [Fact]
     public async Task One_centered_extra_glyph_after_two_lines_is_still_unsupported()
     {
@@ -214,7 +214,7 @@ public sealed class SceneSelectionTests
         Assert.Equal(SceneDecisionKind.Unknown, result.Decision.Kind);
     }
 
-    /// <summary>移植回归验证：A remote bright speck does not move the body ink center。</summary>
+    /// <summary>Transplantation regression verification: A remote bright speck does not move the body ink center. </summary>
     [Fact]
     public async Task A_remote_bright_speck_does_not_move_the_body_ink_center()
     {
@@ -228,7 +228,7 @@ public sealed class SceneSelectionTests
         Assert.Equal("genshin.standard.1", result.Decision.LayoutId);
     }
 
-    /// <summary>移植回归验证：Invalid image is an image error and precancel takes precedence。</summary>
+    /// <summary>Port regression verification: Invalid image is an image error and precancel takes precedence. </summary>
     [Fact]
     public async Task Invalid_image_is_an_image_error_and_precancel_takes_precedence()
     {
@@ -239,7 +239,7 @@ public sealed class SceneSelectionTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Select([], source.Token));
     }
 
-    /// <summary>依据颜色、分隔线和字形几何证据选择对白布局。</summary>
+    /// <summary>Choose dialogue layout based on evidence of color, dividers, and glyph geometry. </summary>
     private static Task<SceneSelection> Select(byte[] image, CancellationToken token = default) =>
         new GenshinSceneSelector(new SceneCatalog()).SelectAsync(image, new SceneSettings(CatalogPath), token);
 
@@ -290,7 +290,7 @@ public sealed class SceneSelectionTests
         return data.ToArray();
     }
 
-    /// <summary>移植回归验证：Glyphs。</summary>
+    /// <summary>Ported regression verification: Glyphs. </summary>
     private static void Glyphs(SKCanvas canvas, SKPaint paint, int x, int y, int count, int width, int height)
     {
         for (var i = 0; i < count; i++)

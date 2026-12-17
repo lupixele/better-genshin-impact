@@ -9,7 +9,7 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.Helpers.DpiAwareness;
 
 /// <summary>
-/// 高分辨率适配器
+/// high resolution adapter
 /// </summary>
 internal class DpiAwarenessController
 {
@@ -46,10 +46,10 @@ internal class DpiAwarenessController
     }
 
     /// <summary>
-    /// 构造一个新的高分辨率适配器
+    /// Construct a new high-resolution adapter
     /// </summary>
-    /// <param name="window">目标窗体</param>
-    /// <param name="applySuggestedBounds">是否应用系统在 DPI 变化时建议的窗口位置和尺寸</param>
+    /// <param name="window">Target form</param>
+    /// <param name="applySuggestedBounds"> Whether to apply the window position and size recommended by the system when DPI changes </param>
     public DpiAwarenessController(Window window, bool applySuggestedBounds)
     {
         this.window = window;

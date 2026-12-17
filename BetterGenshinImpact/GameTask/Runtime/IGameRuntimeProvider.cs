@@ -4,21 +4,21 @@ using System.Threading.Tasks;
 namespace BetterGenshinImpact.GameTask.Runtime;
 
 /// <summary>
-/// 某种运行环境的获取与关闭。每种运行环境一个实现，注册为 DI 单例
+/// Obtaining and closing a certain operating environment. One implementation for each operating environment, registered as a DI singleton
 /// </summary>
 public interface IGameRuntimeProvider
 {
     GameRuntimeKind Kind { get; }
 
     /// <summary>
-    /// 获取运行环境：先附着到正在运行的游戏，没有就按本环境的策略启动后再附着。
-    /// 不能获取时返回 null，提示由实现给出。在 UI 线程上调用
+    /// Obtain the running environment: first attach to the running game, if not, start according to the strategy of this environment and then attach.
+    /// Returns null if it cannot be obtained, the hint is given by the implementation. Called on the UI thread
     /// </summary>
     Task<GameRuntime?> AcquireAsync(CancellationToken ct);
 
     /// <summary>
-    /// 关闭游戏。Win32：结束游戏进程；网页版：关闭宿主窗口
+    /// Close the game. Win32: End the game process; Web version: Close the host window
     /// </summary>
-    /// <param name="current">当前绑定的运行环境，截图器未启动时为 null</param>
+    /// <param name="current">The currently bound running environment, null when the screenshot is not started</param>
     void CloseGame(GameRuntime? current);
 }

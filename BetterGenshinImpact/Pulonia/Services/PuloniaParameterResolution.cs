@@ -5,68 +5,68 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// 有效参数顶层字段的来源层级，按生效顺序排列：后面的层级覆盖前面的同名顶层字段。
+/// The source levels of the top-level fields of valid parameters, arranged in order of effectiveness: later levels overwrite the previous top-level fields with the same name.
 /// </summary>
 public enum PuloniaParameterLayer
 {
-    /// <summary>能力说明的默认参数。</summary>
+    /// <summary>Default parameters for capability description. </summary>
     Default,
 
-    /// <summary>由共享设置按绑定写入（顶层参数内的明细来源见设置来源）。</summary>
+    /// <summary> is written by shared settings by binding (see the setting source for detailed sources within top-level parameters). </summary>
     Settings,
 
-    /// <summary>节点自身的任务参数。</summary>
+    /// <summary>The task parameters of the node itself. </summary>
     Node,
 
-    /// <summary>本次运行按节点地址提供的调用覆盖。</summary>
+    /// <summary>This run provides call coverage by node address. </summary>
     Call
 }
 
 /// <summary>
-/// 共享设置值的来源种类。
+/// The source type of shared setting values.
 /// </summary>
 public enum PuloniaSettingSourceKind
 {
-    /// <summary>设置目录默认值。</summary>
+    /// <summary>Set directory defaults. </summary>
     Default,
 
-    /// <summary>某个节点所挂的设置方案。</summary>
+    /// <summary>The setting plan for a certain node. </summary>
     Profile,
 
-    /// <summary>某个节点自身的共享设置。</summary>
+    /// <summary>The shared settings of a node itself. </summary>
     Node
 }
 
 /// <summary>
-/// 设置链中的一层：节点及其已加载的方案。节点 <see cref="PuloniaTask.ProfileId"/> 不为空而方案为 null 表示方案缺失。
+/// Sets one level in the chain: the node and its loaded scheme. Node <see cref="PuloniaTask.ProfileId"/> is not empty and the solution is null, indicating that the solution is missing.
 /// </summary>
-/// <param name="Node">提供设置的节点（编辑树或准备树中的节点）。</param>
-/// <param name="Location">节点位置文本：运行准备为节点地址，界面预览可为空。</param>
-/// <param name="Profile">节点所挂的方案；未挂或缺失时为 null。</param>
+/// <param name="Node"> Provides the node for the setup (node ​​in the edit tree or prepare tree). </param>
+/// <param name="Location">Node location text: The running preparation is the node address, and the interface preview can be empty. </param>
+/// <param name="Profile">The scheme that the node is attached to; it is null when it is not attached or is missing. </param>
 public sealed record PuloniaSettingLevel(PuloniaTask Node, string Location, PuloniaSettingsProfile? Profile);
 
 /// <summary>
-/// 单个共享设置项的最终来源。
+/// The ultimate source of individual shared settings items.
 /// </summary>
-/// <param name="Kind">来源种类。</param>
-/// <param name="Level">提供该值的设置链层级；默认值为 null。</param>
+/// <param name="Kind">Source type. </param>
+/// <param name="Level"> Provides the settings chain level for this value; default is null. </param>
 public readonly record struct PuloniaSettingSource(PuloniaSettingSourceKind Kind, PuloniaSettingLevel? Level = null);
 
 /// <summary>
-/// 一条设置链解析出的全部共享设置有效值与来源。
+/// All valid values ​​and sources of shared settings parsed out by a settings chain.
 /// </summary>
 public sealed class PuloniaSettingsResolution
 {
-    /// <summary>目录中每个设置项的有效值，由调用方独占。</summary>
+    /// <summary>The valid value of each setting item in the directory is exclusive to the caller. </summary>
     public IReadOnlyDictionary<string, JToken> Values { get; }
 
-    /// <summary>每个设置项的来源。</summary>
+    /// <summary>The source of each setting item. </summary>
     public IReadOnlyDictionary<string, PuloniaSettingSource> Sources { get; }
 
-    /// <summary>挂了方案但方案缺失的层级；运行准备应报错，界面预览应提示。</summary>
+    /// <summary>The plan is down but the level of the plan is missing; an error should be reported when running the preparation, and the interface preview should prompt. </summary>
     public IReadOnlyList<PuloniaSettingLevel> MissingProfiles { get; }
 
-    /// <summary>建立解析结果；仅由 <see cref="PuloniaParameterResolver"/> 创建。</summary>
+    /// <summary> creates parsed results; created only by <see cref="PuloniaParameterResolver"/>. </summary>
     internal PuloniaSettingsResolution(IReadOnlyDictionary<string, JToken> values,
         IReadOnlyDictionary<string, PuloniaSettingSource> sources, IReadOnlyList<PuloniaSettingLevel> missingProfiles)
     {
@@ -77,47 +77,47 @@ public sealed class PuloniaSettingsResolution
 }
 
 /// <summary>
-/// 一次有效参数解析的结果：参数副本、顶层来源、共享设置明细，以及运行准备需要报错的冲突。
+/// The result of a valid parameter parsing: parameter copy, top-level source, shared setting details, and conflicts that require error reporting for run preparation.
 /// </summary>
 public sealed class PuloniaParameterResolution
 {
     /// <summary>
-    /// 合并后的有效参数，由调用方独占，可直接修改或保存。
+    /// The combined effective parameters are exclusive to the caller and can be modified or saved directly.
     /// </summary>
     public JObject Parameters { get; }
 
     /// <summary>
-    /// 每个顶层参数最后一次被赋值的来源层级。
+    /// The source level from which each top-level parameter was last assigned a value.
     /// </summary>
     public IReadOnlyDictionary<string, PuloniaParameterLayer> Sources { get; }
 
     /// <summary>
-    /// 设置链的解析结果，包含未被本能力使用的设置项。
+    /// The parsing result of the setting chain includes setting items that are not used by this ability.
     /// </summary>
     public PuloniaSettingsResolution Settings { get; }
 
     /// <summary>
-    /// 本能力绑定使用的设置项 ID。
+    /// The setting item ID used for binding this ability.
     /// </summary>
     public IReadOnlyList<string> BoundSettingKeys { get; }
 
     /// <summary>
-    /// 任务参数中试图直接写入被共享设置覆盖的顶层参数的字段；这些字段未参与解析，运行准备应报错。
+    /// In the task parameters, an attempt is made to directly write fields of top-level parameters that are overridden by shared settings; these fields are not involved in parsing, and an error should be reported in run preparation.
     /// </summary>
     public IReadOnlyList<string> ConflictingParameters { get; }
 
     /// <summary>
-    /// 调用覆盖中试图直接写入被共享设置覆盖的顶层参数的字段；这些字段未参与解析，运行准备应报错。
+    /// In the call coverage, an attempt is made to directly write the fields of the top-level parameters covered by the shared settings; these fields are not involved in parsing, and the run preparation should report an error.
     /// </summary>
     public IReadOnlyList<string> ConflictingCallParameters { get; }
 
     /// <summary>
-    /// 叶子自身共享设置中本能力不使用的设置项；运行准备应报错。
+    /// Setting items in the leaf's own shared settings that are not used by this capability; run preparation should report an error.
     /// </summary>
     public IReadOnlyList<string> UnusedLeafSettings { get; }
 
     /// <summary>
-    /// 建立解析结果；仅由 <see cref="PuloniaParameterResolver"/> 创建。
+    /// Build parsed results; created by <see cref="PuloniaParameterResolver"/> only.
     /// </summary>
     internal PuloniaParameterResolution(JObject parameters, IReadOnlyDictionary<string, PuloniaParameterLayer> sources,
         PuloniaSettingsResolution settings, IReadOnlyList<string> boundSettingKeys, IReadOnlyList<string> conflictingParameters,

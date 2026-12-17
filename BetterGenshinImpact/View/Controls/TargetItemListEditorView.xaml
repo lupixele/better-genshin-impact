@@ -5,7 +5,7 @@
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
              ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
-    <!-- 材料目标的名称与数量列表；三个独立任务共用，DataContext 由宿主页面设为 TargetItemListEditorViewModel。 -->
+    <!-- List of names and quantities of material targets; shared by three independent tasks, DataContext is set to TargetItemListEditorViewModel by the host page. -->
     <StackPanel>
         <ItemsControl ItemsSource="{Binding Items}">
             <ItemsControl.ItemTemplate>
@@ -39,19 +39,19 @@
                                    VerticalAlignment="Center"
                                    Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                    CommandParameter="{Binding}"
-                                   Content="{i18n:T 删除}" />
+                                   Content="{i18n:T Delete}" />
                     </Grid>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
         <ui:TextBlock Margin="0,0,0,8"
                       Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                      Text="{i18n:T 同一材料只能添加一次}"
+                      Text="{i18n:T The same material can only be added once}"
                       TextWrapping="Wrap"
                       Visibility="{Binding HasDuplicateAttempt, Converter={StaticResource BooleanToVisibilityConverter}}" />
         <ui:Button Margin="0,4,0,0"
                    HorizontalAlignment="Left"
                    Command="{Binding AddCommand}"
-                   Content="{i18n:T 添加材料}" />
+                   Content="{i18n:T Add materials}" />
     </StackPanel>
 </UserControl>

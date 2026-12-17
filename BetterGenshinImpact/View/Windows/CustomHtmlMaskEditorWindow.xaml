@@ -6,7 +6,7 @@
                  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:i18n="clr-namespace:BetterGenshinImpact.Service.I18n"
-                 Title="{i18n:T 编辑 HTML 遮罩}"
+                 Title="{i18n:T Edit HTML Overlay}"
                  Width="900"
                  Height="680"
                  MinWidth="720"
@@ -54,22 +54,22 @@
                         Orientation="Horizontal">
                 <ui:Button Margin="0,0,8,0"
                            Command="{Binding SaveCustomHtmlMaskCommand}"
-                           Content="{i18n:T 保存 HTML}" />
+                           Content="{i18n:T Save HTML}" />
                 <ui:Button Margin="0,0,8,0"
                            Command="{Binding ToggleCustomHtmlMaskPreviewCommand}"
                            Content="{Binding PreviewButtonText}" />
                 <ui:Button Margin="0,0,8,0"
                            Command="{Binding RestoreDefaultCustomHtmlMaskCommand}"
-                           Content="{i18n:T 恢复默认 HTML}" />
+                           Content="{i18n:T Restore Default HTML}" />
                 <ui:Button Margin="0,0,8,0"
                            Command="{Binding OpenCustomHtmlMaskFolderCommand}"
-                           Content="{i18n:T 打开目录}" />
+                           Content="{i18n:T Open Folder}" />
                 <ui:Button Command="{Binding CloseCommand}"
-                           Content="{i18n:T 关闭}" />
+                           Content="{i18n:T Close}" />
             </StackPanel>
         </Grid>
 
-        <ui:TitleBar Title="{i18n:T 编辑 HTML 遮罩}">
+        <ui:TitleBar Title="{i18n:T Edit HTML Overlay}">
             <ui:TitleBar.Icon>
                 <ui:ImageIcon Source="pack://application:,,,/Resources/Images/logo.png" />
             </ui:TitleBar.Icon>

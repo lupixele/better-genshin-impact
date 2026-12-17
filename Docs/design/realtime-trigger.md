@@ -1,34 +1,34 @@
-# 实时触发器生命周期与启停设计
+# Real-time trigger life cycle and start-stop design
 
-> 状态：已实施（第 2 版） · 2026-09-30 · 关联：[配置持久化链路](config-persistence.md)、[GameRuntime](game-runtime.md)、[遮罩窗口](mask-window.md)
+> Status: Implemented (Version 2) · 2026-09-30 · Associations: [Configuration Persistence Link](config-persistence.md), [GameRuntime](game-runtime.md), [Mask Window](mask-window.md)
 
-## 0. 一句话说明
+## 0. One sentence explanation
 
-触发器实例在启动截图器时创建一次，之后不再销毁或重建。原来的"清空 / 重新引入"改成增删一张"任务期间启用名单"，调度器每一帧照着这张名单（不在任务中时照用户配置）决定哪些触发器运行。
+The trigger instance is created once when the screenshotter is started and is not destroyed or rebuilt afterwards. The original "clear/reintroduce" is changed to adding or deleting a "activated list during the task". The scheduler determines which triggers to run according to this list (according to user configuration when not in the task) every frame.
 
-- 实例什么时候销毁：只在停止截图器时丢弃，下次启动截图器再新建一套，这一点和现在一样。任务开始和结束、脚本添加和清空触发器、修改配置，都不再销毁或重建实例。上一次会话中仍处于启用状态的实例，在新会话第一帧收到 `OnDisabled`，清掉留在遮罩上的内容。
-- 触发器怎么知道自己被开关：调度器每帧把"本帧该不该运行"和上一帧比较，不同时调用触发器的 `OnEnabled` 或 `OnDisabled`。原来散在 `Init()` 和外部代码里的初始化、收尾逻辑，都搬进这两个方法。
-- 对原有功能的影响：用法和效果基本不变，JS 接口不变，暂停、任务期间全停这些规则也保持原样。能感知到的差异见 7.2：任务里临时启用的触发器随任务结束、暂停不再卡住 Tick，其余是 bug 修复和生效时机的细微变化。
+- When will the instance be destroyed: It will only be discarded when the screenshot is stopped. A new instance will be created next time the screenshot is started. This is the same as now. Starting and ending tasks, adding and clearing triggers through scripts, and modifying configurations will no longer destroy or recreate instances. Instances that are still enabled in the previous session receive `OnDisabled` in the first frame of the new session and clear the content left on the mask.
+- How does the trigger know that it is turned on or off: The scheduler compares "should this frame run" with the previous frame every frame, and does not call the trigger's `OnEnabled` or `OnDisabled` at the same time. The initialization and closing logic originally scattered in `Init()` and external code are all moved into these two methods.
+- Impact on original functions: Usage and effects remain basically unchanged, the JS interface remains unchanged, and the rules for pause and full stop during tasks also remain unchanged. The perceptible differences can be found in 7.2: Triggers that are temporarily enabled in a task will no longer get stuck when the task ends or is paused. The rest are bug fixes and minor changes in the timing of taking effect.
 
-## 1. 背景
+## 1. Background
 
-实时触发器（`ITaskTrigger`）由 `TaskTriggerDispatcher` 驱动。每 50ms 执行一次 Tick：截一帧图，然后按优先级依次调用各触发器的 `OnCapture`。现有 9 个触发器：
+The real-time trigger (`ITaskTrigger`) is driven by `TaskTriggerDispatcher`. Execute Tick every 50ms: capture a frame, and then call `OnCapture` of each trigger in order. There are 9 triggers available:
 
-| 类 | 名称 | 优先级 | 用户开关 | 说明 |
+| Class | Name | Priority | User Switch | Description |
 | --- | --- | --- | --- | --- |
-| `TestTrigger` | RecognitionTest | 9999 | 无，恒为关闭 | 开发用 |
-| `GameLoadingTrigger` | GameLoading | 999 | `GenshinStartConfig.AutoEnterGameEnabled` | 自动开门；可后台运行；进入主界面或 5 分钟后自停 |
-| `AutoPickTrigger` | AutoPick | 30 | `AutoPickConfig.Enabled` | 脚本可启用，可带参数 |
-| `AutoEatTrigger` | AutoEat | 25 | `AutoEatConfig.Enabled` | 脚本可启用 |
+| `TestTrigger` | RecognitionTest | 9999 | None, always closed | Development use |
+| `GameLoadingTrigger` | GameLoading | 999 | `GenshinStartConfig.AutoEnterGameEnabled` | Automatically open the door; can run in the background; enter the main interface or stop after 5 minutes |
+| `AutoPickTrigger` | AutoPick | 30 | `AutoPickConfig.Enabled` | Script can be enabled and can take parameters |
+| `AutoEatTrigger` | AutoEat | 25 | `AutoEatConfig.Enabled` | Script enabled |
 | `QuickTeleportTrigger` | QuickTeleport | 21 | `QuickTeleportConfig.Enabled` | |
-| `AutoSkipTrigger` | AutoSkip | 20 | `AutoSkipConfig.Enabled` | 脚本可启用，可带参数；可后台运行 |
-| `AutoFishingTrigger` | AutoFish | 15 | `AutoFishingConfig.Enabled` | 进入钓鱼界面后独占 |
+| `AutoSkipTrigger` | AutoSkip | 20 | `AutoSkipConfig.Enabled` | The script can be enabled and can take parameters; it can run in the background |
+| `AutoFishingTrigger` | AutoFish | 15 | `AutoFishingConfig.Enabled` | Exclusive after entering the fishing interface |
 | `SkillCdTrigger` | SkillCd | 10 | `SkillCdConfig.Enabled` | |
 | `MapMaskTrigger` | MapMask | 1 | `MapMaskConfig.Enabled` | |
 
-## 2. 现状问题
+## 2. Current situation problem
 
-### 2.1 清空就是销毁，恢复就是全部重建
+### 2.1 Clearing means destroying, restoring means rebuilding everything.
 
 ```mermaid
 flowchart TD
@@ -44,14 +44,14 @@ flowchart TD
     L2 --> IDLE
 ```
 
-1. 实例的生命周期和"是否启用"绑在一起：要关只能从列表删掉，要恢复只能重新 new。每个任务结束都会重建全部 9 个实例。
-2. 重建有副作用：`AutoFishingTrigger` 在构造函数里按当时的配置建行为树，所以钓鱼配置什么时候生效，取决于之后有没有跑过任务。`GameLoadingTrigger.Init()` 里的 Starward 通知也随重建反复执行，见 2.4。
-3. 收尾逻辑散在外面：`TaskRunner.Init` 替 MapMask 复位大地图状态，多处调用 `DrawContent.ClearAll()` 擦掉触发器的残留绘制。
-4. 同一份数据有两个来源：静态的 `GameTaskManager.TriggerDictionary` 和 Dispatcher 的 `_triggers`。`DialogueOptionVoiceDiagnosticService` 读的是字典，任务期间字典为空，拿不到 AutoSkip。
-5. `AddTrigger` 会把字典里所有触发器都设成 `IsEnabled = true`。`SkillCdTrigger.IsEnabled` 的 setter 会写回用户配置，目前只是因为字典总是先被清空才没有出事。
-6. 任务里临时启用的触发器没有撤销入口：自动秘境加入的 AutoEat、地脉花加入的 AutoPick 会一直留到当前项目结束。
+1. The life cycle of an instance is tied to "whether it is enabled": it can only be deleted from the list, and it can only be restored by new. All 9 instances are rebuilt at the end of each mission.
+2. Rebuilding has side effects: `AutoFishingTrigger` The behavior tree is built according to the current configuration in the constructor, so when the phishing configuration takes effect depends on whether any tasks have been run in the future. The Starward notification in `GameLoadingTrigger.Init()` is also executed repeatedly with reconstruction, see 2.4.
+3. The finishing logic is scattered outside: `TaskRunner.Init` resets the large map state for MapMask, and calls `DrawContent.ClearAll()` in multiple places to erase the residual drawing of the trigger.
+4. The same data comes from two sources: static `GameTaskManager.TriggerDictionary` and Dispatcher’s `_triggers`. `DialogueOptionVoiceDiagnosticService` The dictionary is read. During the task, the dictionary is empty and AutoSkip cannot be obtained.
+5. `AddTrigger` will set all triggers in the dictionary to `IsEnabled = true`. The setter of `SkillCdTrigger.IsEnabled` will write back the user configuration. Currently, it is only because the dictionary is always cleared first that there is no problem.
+6. There is no undo entry for temporarily activated triggers in tasks: AutoEat added to the automatic secret realm and AutoPick added to the Leyline Flower will remain until the end of the current project.
 
-### 2.2 配置一变就调用 `Init()`
+### 2.2 Call `Init()` as soon as the configuration changes
 
 ```mermaid
 flowchart LR
@@ -66,66 +66,66 @@ flowchart LR
     INIT -. 并发 .- OC["Tick 线程上的 OnCapture"]
 ```
 
-`Init()` 同时做了四件事，所以配置只要一变，就只能整个重新调用一遍：
+`Init()` does four things at the same time, so as long as the configuration changes, the entire configuration can only be called again:
 
-| 职责 | 例子 |
+| Responsibilities | Examples |
 | --- | --- |
-| 把配置拷贝到触发器 | `IsEnabled = _config.Enabled`、`IsBackgroundRunning = _config.RunBackgroundEnabled` |
-| 计算派生数据 | AutoPick 按模式读 5 个名单文件，AutoSkip 读 3 个关键词 JSON |
-| 重置运行状态 | SkillCd 清空帧缓存和全部 CD 计时 |
-| 关闭时的收尾 | MapMask 隐藏点位，SkillCd 清除文字，AutoSkip 释放选项等待 |
+| Copy configuration to trigger | `IsEnabled = _config.Enabled`, `IsBackgroundRunning = _config.RunBackgroundEnabled` |
+| Calculate derived data | AutoPick reads 5 list files by pattern, AutoSkip reads 3 keywords JSON |
+| Reset running status | SkillCd clears frame buffer and all CD timings |
+| Finishing when closing | MapMask hides points, SkillCd clears text, AutoSkip releases options and waits |
 
-由此带来的问题：
+Problems caused by this:
 
-1. 强制启用被覆盖：路径追踪强制启用了 AutoPick，这时 `AutoPickConfig` 只要有一项变化，`Init()` 就会把 `IsEnabled` 改回用户的开关。
-2. 无关选项也会重置状态：改 SkillCd 的任意选项，或者编辑 CD 修正规则（这里调用的是全量刷新），CD 计时都会清零。
-3. 线程不安全：`Init()` 在触发变更的线程上同步执行，可能是 UI、任务或截图线程，并且不持有列表锁，和 `OnCapture` 并发。SkillCd 检测到联机时会执行 `IsEnabled = false`，这一句会在它自己的 `OnCapture` 里重入 `Init()`，然后在持有两把锁的情况下调用 `ClearAll()`，同步等待 UI 线程。
-4. 查表只认子配置对象本身：嵌套对象和集合元素（例如 `CustomCdList` 里的规则）变化时不会刷新。新增触发器时还要记得去登记映射。
-5. 清理范围过大：任一触发器的配置变化，`ClearAll()` 会连任务画的内容一起清掉。
+1. Forced enablement is overwritten: Path tracing forcibly enables AutoPick. At this time, as long as there is a change in `AutoPickConfig`, `Init()` will change `IsEnabled` back to the user's switch.
+2. Irrelevant options will also reset the status: if you change any option of SkillCd, or edit the CD correction rules (full refresh is called here), the CD timing will be cleared.
+3. Thread unsafe: `Init()` executes synchronously on the thread that triggered the change, which may be the UI, task or screenshot thread, and does not hold the list lock, concurrently with `OnCapture`. SkillCd will execute `IsEnabled = false` when it detects that it is online. This sentence will re-enter `Init()` in its own `OnCapture`, and then call `ClearAll()` while holding two locks, waiting for the UI thread synchronously.
+4. The lookup table only recognizes the sub-configuration object itself: nested objects and collection elements (such as the rules in `CustomCdList`) will not be refreshed when they change. When adding a new trigger, remember to register the mapping.
+5. The cleaning scope is too large: any trigger configuration change, `ClearAll()` will also clear the content of the task drawing.
 
-### 2.3 暂停拾取会卡住整个 Tick
+### 2.3 Pausing pickup will block the entire Tick
 
-`RunnerContext.StopAutoPick()` 让计数加 1。`AutoPickTrigger.OnCapture` 发现计数大于 0 时执行 `while (...) Thread.Sleep(1000)`，睡眠期间一直持有 `_locker` 和 `_triggerListLocker`。
+`RunnerContext.StopAutoPick()` Increase the count by 1. `AutoPickTrigger.OnCapture` executes `while (...) Thread.Sleep(1000)` when it is found that the count is greater than 0, and keeps `_locker` and `_triggerListLocker` during sleep.
 
-- "暂停拾取时全部触发器都停下"这个效果，其实是阻塞带来的副作用，并且只在 AutoPick 处于启用状态时才会出现。
-- 窗口跟随、遮罩显隐、画中画这些 Tick 的基础工作也会一起停。
-- 这期间其他线程调用 `AddTrigger`、`ClearTriggers` 会一直等锁。
+- The effect of "all triggers stop when picking is paused" is actually a side effect of blocking, and only appears when AutoPick is enabled.
+- Basic Tick work such as window following, mask hiding, and picture-in-picture will also be stopped at the same time.
+- During this period, other threads calling `AddTrigger` and `ClearTriggers` will wait for the lock.
 
-### 2.4 "记录游戏时长"挂在自动开门触发器上
+### 2.4 "Record game duration" is hung on the automatic door opening trigger
 
-首页"同时启动原神"里的"使用 Starward 记录游戏时间"，代码写在 `GameLoadingTrigger.Init()` 中。开关开启、并且已注册 Starward 协议时，调用 `starward://playtime/{区服}`。`Init()` 在两个时机执行，所以通知也在这两个时机发出：
+The code for "Using Starward to record game time" in "Start Genshin Impact at the same time" on the home page is written in `GameLoadingTrigger.Init()`. When the switch is on and the Starward protocol is registered, `starward://playtime/{区服}` is called. `Init()` is executed at two timings, so the notification is also sent out at these two timings:
 
-- 每次启动截图器：手动启动、调度器或一条龙自动启动、命令行启动、切换截图模式后的自动重启。此时游戏窗口已经存在。
-- 每个独立任务结束：`TaskRunner.End` 重建全部触发器。
+- Every time you start the screenshot maker: manual start, automatic start by scheduler or one-stop, command line start, automatic restart after switching screenshot mode. The game window now exists.
+- End of each independent mission: `TaskRunner.End` Rebuild all triggers.
 
-问题：
+question:
 
-1. 通知次数取决于启动了几次截图器、跑了几个任务，和游戏进程无关。调用不带 `pid`，[Starward 收到后](https://github.com/Scighost/Starward/blob/main/src/Starward/Features/PlayTime/PlayTimeRecordService.cs)会拉起一个进程，每 2 秒按进程名查找游戏，找不到时最多等十几秒。已经在记录的游戏进程会被跳过，所以时长不会重复计算，但每次调用都会多拉起一个 Starward 进程。
-2. 与自动开门无关：关闭"自动进入游戏"也照样通知。
-3. 区服只从 `InstallPath` 判断：没配置安装路径，或者 exe 不是 `GenshinImpact.exe`、`YuanShen.exe` 时，不通知。注册表兜底的条件是 `GameServer == null`，而字段初始值是 `""`，所以兜底永远不会执行。
+1. The number of notifications depends on how many screenshots have been started and how many tasks have been run, and has nothing to do with the game process. Calling without `pid` or [Starward received](https://github.com/Scighost/Starward/blob/main/src/Starward/Features/PlayTime/PlayTimeRecordService.cs) will start a process and search for the game by process name every 2 seconds. If it cannot be found, it will wait up to ten seconds. Game processes that are already recording will be skipped, so the duration will not be counted twice, but each call will start up one more Starward process.
+2. It has nothing to do with automatic door opening: turning off "Automatically enter the game" will still notify you.
+3. The regional server only determines from `InstallPath`: the installation path is not configured, or when the exe is not `GenshinImpact.exe` or `YuanShen.exe`, no notification will be given. The condition of the registry cheat is `GameServer == null`, and the initial value of the field is `""`, so the cheat will never be executed.
 
-## 3. 目标与非目标
+## 3. Goals and non-goals
 
-目标：
+Target:
 
-- 每次截图会话（启动截图器到停止截图器）内，每个触发器只有一个实例。
-- 任务期间停止全部用户开启的触发器，只运行任务和脚本显式启用的那些。
-- 任务里临时启用的触发器随启用它的任务一起结束。
-- 配置变化不再调用触发器，触发器每帧读取实时配置。
-- 暂停时全部触发器停止，但不阻塞 Tick。
-- JS 接口不变：`dispatcher.addTimer`、`addTrigger`、`clearAllTriggers` 和 `RealtimeTimer`。
+- There is only one instance of each trigger within each screenshot session (from starting the screenshot to stopping the screenshot).
+- Stops all user-enabled triggers during a task and only runs those explicitly enabled by the task and script.
+- A temporarily enabled trigger in a task ends with the task that enabled it.
+- Configuration changes no longer call triggers, triggers read real-time configuration every frame.
+- All triggers are stopped when paused, but Tick is not blocked.
+- JS interface unchanged: `dispatcher.addTimer`, `addTrigger`, `clearAllTriggers` and `RealtimeTimer`.
 
-非目标：
+Non-target:
 
-- 不改各触发器的识别和操作逻辑。
-- 不改 Tick 里截图器、窗口、遮罩的判断，这些分别由 [GameRuntime](game-runtime.md) 和 [遮罩窗口](mask-window.md) 负责。
-- 不扩大脚本可启用的范围，仍然只有 AutoPick、AutoSkip、AutoEat。
-- 不改 `RunnerContext` 的暂停接口，也不改 `SkillCdTrigger.Suspend/Resume`：AutoCombo 只在任务里运行，而任务期间 SkillCd 本来就是停用的。
-- 不改 `ConfigChangeTracker` 和保存链路。
+- The identification and operation logic of each trigger remains unchanged.
+- The judgment of screenshot, window, and mask in Tick is not changed. These are handled by [GameRuntime](game-runtime.md) and [Mask Window](mask-window.md) respectively.
+- Without expanding the scope of scripts that can be enabled, there are still only AutoPick, AutoSkip, and AutoEat.
+- Do not change the pause interface of `RunnerContext`, nor change `SkillCdTrigger.Suspend/Resume`: AutoCombo only runs in the task, and SkillCd is originally disabled during the task.
+- Do not change `ConfigChangeTracker` and save the link.
 
-## 4. 设计
+## 4. Design
 
-### 4.1 规则：每一帧谁在运行
+### 4.1 Rules: Who is running at each frame
 
 ```mermaid
 flowchart TD
@@ -142,19 +142,19 @@ flowchart TD
     P -- 否 --> RUN["运行 OnCapture"]
 ```
 
-整个设计只有这一条规则，用到三份数据：
+There is only one rule in the entire design, which uses three pieces of data:
 
-| 数据 | 谁来改 | 说明 |
+| Data | Who will change | Description |
 | --- | --- | --- |
-| 任务标记 | `TaskRunner`：开始时 `BeginTask()`，结束时 `EndTask()` | 两个方法都会清空启用名单 |
-| 启用名单 | `AddTrigger` 加入一条，`ClearTriggers` 清空，`AddTrigger` 返回的租约 `Dispose` 时撤销自己那一条 | 每条记录"哪个触发器 + 参数"，只在任务期间生效 |
-| 暂停计数 | `RunnerContext.StopAutoPick` / `ResumeAutoPick`，与现在相同 | 大于 0 时全部触发器本帧不运行 |
+| Task mark | `TaskRunner`: `BeginTask()` at the beginning, `EndTask()` at the end | Both methods will clear the activation list |
+| Enable list | `AddTrigger` adds one, `ClearTriggers` clears, `AddTrigger` revokes its own lease when the returned lease is `Dispose` | Each record "which trigger + parameter" is only effective during the task |
+| Pause count | `RunnerContext.StopAutoPick` / `ResumeAutoPick`, the same as now | When greater than 0, all triggers will not run in this frame |
 
-租约（lease）就是加入名单时拿到的一个 `IDisposable`，调用 `Dispose` 就把自己这一条从名单里删掉。不需要中途撤销的调用方（例如 JS 脚本）可以不管它，名单会在下一次 `ClearTriggers` 或任务结束时整体清空。
+The lease is the `IDisposable` you get when you join the list. Calling `Dispose` will delete your entry from the list. Callers (such as JS scripts) that do not need to cancel midway can ignore it, and the list will be cleared entirely at the next `ClearTriggers` or at the end of the task.
 
-### 4.2 类图
+### 4.2 Class diagram
 
-改造前：
+Before transformation:
 
 ```mermaid
 classDiagram
@@ -201,7 +201,7 @@ classDiagram
     ITaskTrigger <|.. AutoPickTrigger
 ```
 
-改造后：
+After transformation:
 
 ```mermaid
 classDiagram
@@ -279,15 +279,15 @@ classDiagram
     ITaskTrigger <|.. AutoPickTrigger
 ```
 
-触发器部分只新增 `TaskTriggerDispatcher` 里的两个私有嵌套类。另外从 `GameLoadingTrigger` 拆出一个静态类，负责 Starward 通知：
+In the trigger part, only two private nested classes in `TaskTriggerDispatcher` are added. In addition, a static class is separated from `GameLoadingTrigger` and is responsible for Starward notification:
 
-| 类 | 作用 |
+| Class | Function |
 | --- | --- |
-| `TriggerSlot` | 包住一个触发器实例，记录它上一帧是否启用、用的是哪份参数，用来判断状态有没有变 |
-| `TriggerLease` | 启用名单里的一条，`Dispose` 时把自己从名单里删掉，重复调用无副作用 |
-| `StarwardPlaytime` | 绑定游戏进程后通知 Starward 记录时长，每个游戏进程只通知一次（4.8） |
+| `TriggerSlot` | Wrap a trigger instance and record whether it was enabled in the previous frame and which parameters were used to determine whether the status has changed |
+| `TriggerLease` | Enable an item in the list, delete yourself from the list when `Dispose`, repeated calls have no side effects |
+| `StarwardPlaytime` | After binding the game process, Starward is notified of the recording duration. Each game process is only notified once (4.8) |
 
-### 4.3 接口
+### 4.3 Interface
 
 ```csharp
 public interface ITaskTrigger
@@ -315,11 +315,11 @@ public interface ITaskTrigger
 }
 ```
 
-与现在相比：
+Compared to now:
 
-- `IsEnabled { get; set; }` 换成只读的 `IsEnabledByConfig`。触发器不再自己保存启用状态，是否运行由调度器决定。
-- `Init()` 拆成 `OnEnabled` 和 `OnDisabled`，只在状态变化时调用。
-- `OnCapture` 只在启用且未暂停时调用，触发器内部原来那些 `if (IsEnabled)` 判断可以删掉。
+- `IsEnabled { get; set; }` replaced by read-only `IsEnabledByConfig`. Triggers no longer save the enabled state themselves, and whether to run is determined by the scheduler.
+- `Init()` is split into `OnEnabled` and `OnDisabled`, which are only called when the status changes.
+- `OnCapture` is only called when enabled and not paused. The original `if (IsEnabled)` judgments inside the trigger can be deleted.
 
 ```csharp
 public class TaskTriggerDispatcher
@@ -347,12 +347,12 @@ public class TaskTriggerDispatcher
 }
 ```
 
-- `ClearTriggers`、`AddTrigger` 保留原来的名字和调用位置，含义从"删除实例 / 新建实例"变成"清空名单 / 加入名单"。
-- `TaskRunner.End` 第一步就调用 `EndTask()`，早于"截图器是否已初始化"的判断。任务中途截图器被停止时，也不会停留在任务模式。
-- 删除 `SetTriggers`。
-- 任务标记用 bool 即可：`TaskControl.TaskSemaphore` 已经保证同一时刻只有一个任务。
+- `ClearTriggers`, `AddTrigger` retain the original name and calling location, and the meaning changes from "delete instance/new instance" to "clear list/add to list".
+- `TaskRunner.End` The first step is to call `EndTask()`, which is earlier than the judgment of "whether the screenshotter has been initialized". When the screenshot maker is stopped in the middle of a mission, it will not stay in mission mode.
+- Delete `SetTriggers`.
+- Use bool to mark the task: `TaskControl.TaskSemaphore` It is guaranteed that there is only one task at the same time.
 
-### 4.4 触发器状态与 Tick
+### 4.4 Trigger status and Tick
 
 ```mermaid
 stateDiagram-v2
@@ -366,7 +366,7 @@ stateDiagram-v2
     On --> [*]: 停止截图器，丢弃实例
 ```
 
-暂停不是一个状态：暂停只是本帧不调用 `OnCapture`，不会触发 `OnDisabled`，所以触发器的内部状态保留，和现在被阻塞时一样。
+Pause is not a state: pause is just that `OnCapture` is not called in this frame and `OnDisabled` is not triggered, so the internal state of the trigger remains the same as when it is blocked now.
 
 ```mermaid
 sequenceDiagram
@@ -392,40 +392,40 @@ sequenceDiagram
     end
 ```
 
-规则：
+rule:
 
-1. `OnEnabled`、`OnDisabled`、`OnCapture` 都只在 Tick 里执行，Tick 由 `_locker` 保证串行，所以触发器内部不需要为它们加锁。
-2. 状态同步放在 Tick 开头，早于"最小化、不在前台"这几处提前返回。游戏在后台时，停用也能及时收尾。
-3. 参数按引用比较。
-4. 回调抛出的异常只记日志，不影响其他触发器，状态照常迁移。
-5. `OnCapture` 执行期间不持有 `_leaseLock`，删除 `_triggerListLocker`。其他线程改名单时只等一次列表增删，不会等 Tick。
-6. 停止截图器时不处理触发器（`Stop` 可能在退出流程中调用，此时不适合切 UI 线程）。下次 `Start` 新建一套实例，初始全部为停用；旧实例放进 `_retiredSlots`，新会话第一帧对其中仍启用的调用 `OnDisabled`，清掉 SkillCd 文字、MapMask 点位等残留，再按规则启用新实例。
-7. `ClearAll()` 只在"不在任务中、有触发器从启用变为停用"时执行，对应原来"改触发器配置就清画布"。任务开始、结束时的清理仍由 `TaskRunner` 负责，撤销租约时不清画布，避免擦掉任务或脚本自己画的内容。
+1. `OnEnabled`, `OnDisabled`, `OnCapture` are only executed in Tick. Tick is guaranteed to be serialized by `_locker`, so there is no need to lock them inside the trigger.
+2. Status synchronization is placed at the beginning of Tick, and returns earlier than "minimized, not in the foreground". When the game is in the background, deactivating it can end it in time.
+3. Parameters are compared by reference.
+4. Exceptions thrown by the callback are only logged and do not affect other triggers, and the status is migrated as usual.
+5. `OnCapture` does not hold `_leaseLock` during execution, delete `_triggerListLocker`. When other threads change the list, they only wait for the addition or deletion of the list once, and do not wait for the Tick.
+6. The trigger is not processed when stopping the screenshot maker (`Stop` may be called during the exit process, which is not suitable for switching the UI thread at this time). Next time `Start` will create a new set of instances, all of which will be disabled initially; the old instance will be put into `_retiredSlots`, and the first frame of the new session will call `OnDisabled` which is still enabled, clear the remaining SkillCd text, MapMask points, etc., and then enable the new instance according to the rules.
+7. `ClearAll()` is only executed when "not in the task and a trigger changes from enabled to disabled", corresponding to the original "clear the canvas when the trigger configuration is changed". Cleaning up at the beginning and end of the task is still the responsibility of `TaskRunner`. When revoking the lease, the canvas will be cleared to avoid erasing the content drawn by the task or the script itself.
 
-### 4.5 暂停
+### 4.5 Pause
 
-暂停计数和 5 个调用点都不改，只改检查的位置：从 `AutoPickTrigger.OnCapture` 里的 Sleep 循环挪到 Tick。计数大于 0 时，本帧不调用任何触发器的 `OnCapture`。
+The pause count and 5 call points remain unchanged, only the position of the check is changed: from the Sleep loop in `AutoPickTrigger.OnCapture` to Tick. When the count is greater than 0, no trigger's `OnCapture` is called in this frame.
 
-| 调用点 | 写法 |
+| Call point | Writing method |
 | --- | --- |
-| 暂停热键 `TaskControl.TrySuspend` | `StopAutoPick()` / `ResumeAutoPick()`，不变 |
-| 战斗、传送、去冒险家协会（`PathExecutor` ×2、`AutoFightHandler`） | `StopAutoPickRunTask(task, 5)`，不变 |
-| 选择 F 选项 `ChooseFOptionTask` | `StopAutoPick()` / `ResumeAutoPick()`，不变 |
+| Pause hotkey `TaskControl.TrySuspend` | `StopAutoPick()` / `ResumeAutoPick()`, unchanged |
+| Fight, teleport, go to the Adventurers Association (`PathExecutor` ×2, `AutoFightHandler`) | `StopAutoPickRunTask(task, 5)`, unchanged |
+| Select F option `ChooseFOptionTask` | `StopAutoPick()` / `ResumeAutoPick()`, unchanged |
 
-效果与原来一致，都是全部触发器停止，区别只有两点：不管 AutoPick 是否启用都会生效；Tick 的基础工作照常运行。`AutoPickTriggerStopCount` 的名字保留，注释改为"暂停全部实时触发器的计数"。`RunnerContext.Clear()` 在任务开始和结束时把计数清零，这一点也不变。
+The effect is the same as before, all triggers are stopped. There are only two differences: it will take effect regardless of whether AutoPick is enabled; the basic work of Tick runs as usual. The name of `AutoPickTriggerStopCount` is retained, and the comment is changed to "Pause counting of all real-time triggers". `RunnerContext.Clear()` Clearing the count at the beginning and end of the task does not change anything.
 
-### 4.6 配置变更
+### 4.6 Configuration changes
 
-配置变化不再调用任何触发器。`Init()` 的四件事去向如下：
+Configuration changes no longer call any triggers. Here are the four destinations for `Init()`:
 
-| 职责 | 新的去处 |
+| Responsibilities | New Places to Go |
 | --- | --- |
-| 把配置拷贝到触发器 | 删除。`IsEnabledByConfig`、`IsBackgroundRunning` 等每次直接读配置 |
-| 计算派生数据 | AutoPick 名单在 `OnCapture` 里按键缓存，键变了才重读；AutoSkip 关键词在 `OnEnabled` 时读 |
-| 重置运行状态 | `OnEnabled` |
-| 关闭时的收尾 | `OnDisabled` |
+| Copy configuration to trigger | Delete. `IsEnabledByConfig`, `IsBackgroundRunning`, etc. read the configuration directly every time |
+| Calculate derived data | The AutoPick list is cached by key in `OnCapture` and will be reread only when the key changes; the AutoSkip keyword is read in `OnEnabled` |
+| Reset running status | `OnEnabled` |
+| Ending at closing | `OnDisabled` |
 
-AutoPick 名单缓存直接写在 `AutoPickTrigger` 里，不新增类：
+The AutoPick list cache is written directly in `AutoPickTrigger` without adding a new class:
 
 ```csharp
 private static int _listVersion;
@@ -448,41 +448,41 @@ private void EnsureLists(AutoPickConfig config)
 }
 ```
 
-读取失败的弹窗改用 `UIDispatcherHelper.BeginInvoke` 发出，避免在 Tick 里等用户点确定。失败的结果同样按键缓存，同一个键只弹一次。
+Pop-up windows that fail to read are instead issued with `UIDispatcherHelper.BeginInvoke` to avoid waiting for the user to click OK in the Tick. The failed results are also cached by keys, and the same key is only played once.
 
-调用点：
+Call point:
 
-| 位置 | 改造前 | 改造后 |
+| Location | Before Renovation | After Renovation |
 | --- | --- | --- |
-| `AllConfig.OnConfigChanged` | `RefreshTriggerConfigs(sender)`，然后保存 | 只保存；`sender` 是 `MaskWindowConfig` 时 `ClearAll()`，保留"切换识别结果显示时清掉旧图形"的效果 |
-| `TriggerSettingsPageViewModel.OnAutoPickModeChanged` | `RefreshTriggerConfigs()` | 删除。拾取模式已经是缓存键的一部分 |
-| `TriggerSettingsPageViewModel.OnEditSkillCdConfig` | `RefreshTriggerConfigs()` | 删除。SkillCd 本来就每次实时读取 `CustomCdList` |
-| `AutoPickConfigWindowViewModelBase` 保存 | `RefreshTriggerConfigs()` | `AutoPickTrigger.ReloadLists()` |
-| `AutoPickBlackListViewModel`、`AutoPickWhiteListViewModel` 保存 | `RefreshTriggerConfigs()` | 删除。这两个窗口写的是 `pick_*_lists.json`，触发器读的是 `.txt`，这次刷新本来就不影响名单 |
+| `AllConfig.OnConfigChanged` | `RefreshTriggerConfigs(sender)`, then save | Only save; when `sender` is `MaskWindowConfig` `ClearAll()`, retain the effect of "clearing old graphics when switching recognition result display" |
+| `TriggerSettingsPageViewModel.OnAutoPickModeChanged` | `RefreshTriggerConfigs()` | Delete. Pickup mode is already part of the cache key |
+| `TriggerSettingsPageViewModel.OnEditSkillCdConfig` | `RefreshTriggerConfigs()` | Delete. SkillCd originally reads in real time every time `CustomCdList` |
+| `AutoPickConfigWindowViewModelBase` Save | `RefreshTriggerConfigs()` | `AutoPickTrigger.ReloadLists()` |
+| `AutoPickBlackListViewModel`, `AutoPickWhiteListViewModel` Save | `RefreshTriggerConfigs()` | Delete. The two windows write `pick_*_lists.json`, and the trigger reads `.txt`. This refresh will not affect the list |
 
-用户关闭某个触发器后，下一帧它会停用。停用那一帧由调度器 `ClearAll()` 一次，效果与现在"改配置就清画布"相同。任务期间撤销租约时不清画布，任务或脚本自己画的内容不受影响。
+After the user closes a trigger, it is deactivated the next frame. Deactivating that frame is done by the scheduler `ClearAll()` once, and the effect is the same as the current "clear the canvas when changing the configuration". When the lease is revoked during a task and the canvas is cleared, the content drawn by the task or script itself will not be affected.
 
-AutoSkip 关键词读取失败的弹窗同样改为 `BeginInvoke`：关键词在 `OnEnabled` 里读，也运行在 Tick 中。
+The pop-up window for AutoSkip keyword reading failure is also changed to `BeginInvoke`: the keyword is read in `OnEnabled` and also runs in Tick.
 
-### 4.7 脚本参数（options）
+### 4.7 Script parameters (options)
 
-options 就是现在 `AddTrigger(name, externalConfig)` 里的 `externalConfig`，只有 JS 脚本会传：
+options is now `externalConfig` in `AddTrigger(name, externalConfig)`, only JS script will pass:
 
-| 触发器 | options 类型 | JS 写法 | 作用 |
+| Trigger | options type | JS writing method | Function |
 | --- | --- | --- | --- |
-| AutoPick | `AutoPickExternalConfig` | `new RealtimeTimer("AutoPick", { forceInteraction: true })` | 识别到 F 键就直接按，不看文字 |
-| AutoSkip | `AutoSkipConfig`（脚本自己 new 的实例） | `new RealtimeTimer("AutoSkip", cfg)` | 用这份配置代替全局 AutoSkip 配置，不读关键词文件 |
-| AutoEat | 无 | `new RealtimeTimer("AutoEat")` | |
+| AutoPick | `AutoPickExternalConfig` | `new RealtimeTimer("AutoPick", { forceInteraction: true })` | Press the F key directly without reading the text |
+| AutoSkip | `AutoSkipConfig` (script's own instance of new) | `new RealtimeTimer("AutoSkip", cfg)` | Use this configuration instead of the global AutoSkip configuration, do not read the keyword file |
+| AutoEat | None | `new RealtimeTimer("AutoEat")` | |
 
-现在参数只能通过构造函数传进去，带参数启用就只能 new 一个新实例。改造后参数记在名单里，同一个实例在 `OnEnabled(options)` 时取用，名单清空后回到全局配置。
+Now parameters can only be passed in through the constructor, and when enabled with parameters, you can only new a new instance. After the transformation, the parameters are recorded in the list, and the same instance is used at `OnEnabled(options)`. After the list is cleared, it returns to the global configuration.
 
 同一个触发器在名单里有多条时，用最后加入的那一条。触发器保持启用、但参数变了的时候，按"先 `OnDisabled` 再 `OnEnabled(新参数)`"处理，运行状态随之重置，与现在"替换成新实例"的效果相同。这只会在脚本内部出现，例如脚本对同一个触发器先后调用两次 `addTrigger` 并传了不同参数。
 
-脚本传入的 `AutoSkipConfig.Enabled` 不参与判断，与现在强制启用的效果一致。
+The `AutoSkipConfig.Enabled` passed in by the script does not participate in the judgment, which is consistent with the effect of forced enablement now.
 
-### 4.8 记录游戏时长（Starward）
+### 4.8 Record game duration (Starward)
 
-这个功能记录的是游戏进程的时长，和触发器无关。通知从 `GameLoadingTrigger` 移到绑定游戏进程的位置，每个游戏进程只通知一次：
+This function records the duration of the game process and has nothing to do with triggers. The notification is moved from `GameLoadingTrigger` to the location bound to the game process, and each game process is notified only once:
 
 ```mermaid
 flowchart LR
@@ -494,56 +494,56 @@ flowchart LR
     D --> E["starward://playtime/区服?pid=进程ID"]
 ```
 
-| 项 | 规则 |
+| Item | Rules |
 | --- | --- |
-| 时机 | `Win32RuntimeProvider.AttachTo` 组装好 `GameRuntime` 之后调用 `StarwardPlaytime.TryRecord(window, config.GenshinStartConfig)`。自动查找、关联启动、手动选窗都经过这里，网页版不经过 |
-| 条件 | 与现在相同，只看 `RecordGameTimeEnabled` 和协议是否注册，不看是否由 BetterGI 启动游戏、是否开启自动进入游戏 |
-| 去重 | 记住上一次通知的游戏进程 ID，相同就跳过。任务结束、截图器重启都不会重复通知；游戏重启后进程 ID 变化，会再通知一次。协议未注册时不记录进程 ID，之后注册了还能补上 |
-| 区服 | 从绑定的游戏进程取 exe 路径（`QueryFullProcessImageName`，`PROCESS_QUERY_LIMITED_INFORMATION`），取不到时退回 `InstallPath`。`GenshinImpact.exe` 为国际服；`YuanShen.exe` 读同目录 `config.ini` 的 `channel`，1 为官服、14 为 B 服；仍无法判断时读注册表（官服、B 服）。其他 exe（例如云原神）不通知，与现在一致 |
-| 参数 | 带上 `pid`，Starward 直接按进程 ID 记录，不再按进程名轮询 |
-| 线程 | `Process.Start` 放到线程池执行，不阻塞 UI 线程 |
+| Timing | `Win32RuntimeProvider.AttachTo` Assemble `GameRuntime` and then call `StarwardPlaytime.TryRecord(window, config.GenshinStartConfig)`. Automatic search, association startup, and manual window selection all pass here, but the web version does not pass |
+| Conditions | The same as now, only looking at whether `RecordGameTimeEnabled` and the protocol are registered, not whether the game is started by BetterGI or whether automatic entry into the game is enabled |
+| Deduplication | Remember the game process ID of the last notification, if it is the same, skip it. The notification will not be repeated when the task ends or the screenshot is restarted; if the process ID changes after the game is restarted, it will be notified again. The process ID is not recorded when the protocol is not registered, and it can be added later if it is registered |
+| Regional server | Get the exe path (`QueryFullProcessImageName`, `PROCESS_QUERY_LIMITED_INFORMATION`) from the bound game process, and return to `InstallPath` if it cannot be obtained. `GenshinImpact.exe` is the international server; `YuanShen.exe` read `channel` in the same directory as `config.ini`, 1 is the official server, and 14 is the B server; if you still cannot determine, read the registration form (official server, B server). Other exes (such as Yun Yuanshen) do not notify, consistent with now |
+| Parameters | With `pid`, Starward records directly by process ID and no longer polls by process name |
+| Thread | `Process.Start` is placed in the thread pool for execution without blocking the UI thread |
 
-`StarwardPlaytime` 放在 `GameTask/Runtime/Win32/`。`GameLoadingTrigger` 中的 `StartStarward`、`GetGameServerRegistry`、`IsStarwardProtocolRegistered`，以及区服识别代码和相关字段，全部移入这个类。
+`StarwardPlaytime` is placed in `GameTask/Runtime/Win32/`. `StartStarward`, `GetGameServerRegistry`, `IsStarwardProtocolRegistered` in `GameLoadingTrigger`, as well as the district server identification code and related fields, are all moved into this class.
 
-## 5. 各触发器改造
+## 5. Modification of each trigger
 
-| 触发器 | `IsEnabledByConfig` | `OnEnabled(options)` | `OnDisabled()` | 其他 |
+| Trigger | `IsEnabledByConfig` | `OnEnabled(options)` | `OnDisabled()` | Others |
 | --- | --- | --- | --- | --- |
-| AutoPick | `AutoPickConfig.Enabled` | 保存 options | 清空 options | 名单改为 `EnsureLists` 按键缓存；删除暂停时的 Sleep 循环 |
-| AutoSkip | `AutoSkipConfig.Enabled`（全局） | options 是 `AutoSkipConfig` 就用它，否则用全局配置；使用全局配置时读关键词，使用脚本配置时清空关键词 | `ReleaseChooseOptionWait`、`ResetPageCloseRecognition`（原 `IsEnabled` setter 里的逻辑） | `IsBackgroundRunning` 实时读当前配置 |
-| AutoFish | `AutoFishingConfig.Enabled` | 按当前配置建行为树（原构造函数中的代码），`IsExclusive = false` | `IsExclusive = false` | 删除行为树中对 `IsEnabled` 的判断 |
+| AutoPick | `AutoPickConfig.Enabled` | Save options | Clear options | Change the list to `EnsureLists` Key cache; delete the Sleep loop during pause |
+| AutoSkip | `AutoSkipConfig.Enabled` (global) | If options is `AutoSkipConfig`, use it, otherwise use global configuration; read keywords when using global configuration, clear keywords when using script configuration | `ReleaseChooseOptionWait`, `ResetPageCloseRecognition` (logic in the original `IsEnabled` setter) | `IsBackgroundRunning` Read the current configuration in real time |
+| AutoFish | `AutoFishingConfig.Enabled` | Build a behavior tree (code in the original constructor) according to the current configuration, `IsExclusive = false` | `IsExclusive = false` | Delete the judgment of `IsEnabled` in the behavior tree |
 | QuickTeleport | `QuickTeleportConfig.Enabled` | | `IsExclusive = false` | |
-| AutoEat | `AutoEatConfig.Enabled` | 计时字段清零（与原来重建实例时一致） | | |
-| SkillCd | `SkillCdConfig.Enabled` | 清空帧缓存和 CD 状态（原 `Init()` 的前半段），在 `_stateLock` 内进行，避免与后台队伍同步并发 | 清除 CD 文字，释放帧缓存 | 删除写回配置的 setter；联机时直接写 `SkillCdConfig.Enabled = false`，下一帧自然停用；删除 `_wasEnabled` |
-| MapMask | `MapMaskConfig.Enabled` | `_active = true` | `_active = false`；释放待计算的 `Mat`，复位大地图状态和两个视口（原 `Init()` 的关闭分支） | UI 线程应用更新时改看 `_active`（原来看 `_config.Enabled`），任务期间停用后迟到的计算结果也会被丢弃 |
-| GameLoading | `AutoEnterGameEnabled && !_finished` | | | 删除静态 `GlobalEnabled`，自停改为 `_finished = true`；Starward 通知移出（4.8），`Init()` 删除后不再有其他初始化 |
+| AutoEat | `AutoEatConfig.Enabled` | The timing field is cleared (consistent with the original instance reconstruction) | | |
+| SkillCd | `SkillCdConfig.Enabled` | Clear the frame cache and CD status (the first half of the original `Init()`), proceed within `_stateLock` to avoid synchronization with the background team | Clear the CD text, release the frame cache | Delete the setter that writes back the configuration; directly write `SkillCdConfig.Enabled = false` when online, and the next frame will be naturally deactivated; delete `_wasEnabled` |
+| MapMask | `MapMaskConfig.Enabled` | `_active = true` | `_active = false`; Release the `Mat` to be calculated, reset the large map state and two viewports (the closed branch of the original `Init()`) | When the UI thread applies updates, it changes to `_active` (originally `_config.Enabled`), and the late calculation results after being deactivated during the task will also be discarded |
+| GameLoading | `AutoEnterGameEnabled && !_finished` | | | Delete static `GlobalEnabled`, change auto-stop to `_finished = true`; Starward notification is moved out (4.8), `Init()` will no longer be initialized after deletion |
 | RecognitionTest | `false` | | `IsExclusive = false` | |
 
-原来有些运行字段是靠"任务结束重建实例"清零的。实例不再重建后，改造时逐个核对这些字段，需要清零的放进 `OnEnabled`。`OnEnabled` 的调用时机与原来重建的时机一致：任务结束后按用户配置重新启用时。
+It turns out that some running fields are cleared by "rebuilding the instance after the task ends". After the instance is no longer rebuilt, these fields will be checked one by one during transformation, and those that need to be cleared will be put in `OnEnabled`. The calling timing of `OnEnabled` is consistent with the original rebuilding timing: when it is re-enabled according to user configuration after the task is completed.
 
-## 6. 调用点对照
+## 6. Call point comparison
 
-| 位置 | 改造前 | 改造后 |
+| Location | Before Renovation | After Renovation |
 | --- | --- | --- |
-| `TaskTriggerDispatcher.Start` | `_triggers = LoadInitialTriggers()`；设置 `GameLoadingTrigger.GlobalEnabled` | `_slots` 由 `GameTaskManager.CreateTriggers()` 生成 |
-| `Win32RuntimeProvider.AttachTo` | 无 | 组装好 `GameRuntime` 后调用 `StarwardPlaytime.TryRecord(window, config.GenshinStartConfig)` |
-| `TaskRunner.Init` | `ClearTriggers()`；复位 `IsInBigMapUi` | `BeginTask()`；保留 `IsInBigMapUi` 的同步复位。`MapMask.OnDisabled` 也会复位，但要等下一帧，这里同步复位保证任务第一次点击前遮罩已恢复点击穿透 |
-| `TaskRunner.End` | `ClearTriggers()` + `SetTriggers(LoadInitialTriggers())` | 第一步 `InstanceNullable()?.EndTask()`，早于截图器是否初始化的判断 |
-| `PathExecutor` 进入剧情时自带的 AutoSkip | `new AutoSkipTrigger(自定义配置)` + `Init()`，自己调用 `OnCapture` | `Init()` 改为 `OnEnabled(null)`，其余不变。这个实例不经过调度器 |
-| `ScriptService` 每个项目的每次执行 | `ClearTriggers()` | 不变（含义变为清空名单） |
-| `ScriptGroupProject` 路径追踪 | `AddTrigger("AutoPick", null)` | 不变，忽略返回值 |
-| JS `Dispatcher.addTimer` / `clearAllTriggers` | `ClearTriggers()` + `AddTrigger` / `ClearTriggers()` | 不变 |
+| `TaskTriggerDispatcher.Start` | `_triggers = LoadInitialTriggers()`; set `GameLoadingTrigger.GlobalEnabled` | `_slots` generated by `GameTaskManager.CreateTriggers()` |
+| `Win32RuntimeProvider.AttachTo` | None | Call `StarwardPlaytime.TryRecord(window, config.GenshinStartConfig)` after assembling `GameRuntime` |
+| `TaskRunner.Init` | `ClearTriggers()`; reset `IsInBigMapUi` | `BeginTask()`; retain the synchronous reset of `IsInBigMapUi`. `MapMask.OnDisabled` will also be reset, but you have to wait for the next frame. The synchronous reset here ensures that the mask has been restored before the first click of the task. Click penetration |
+| `TaskRunner.End` | `ClearTriggers()` + `SetTriggers(LoadInitialTriggers())` | The first step `InstanceNullable()?.EndTask()`, earlier than the judgment of whether the screenshotter is initialized |
+| `PathExecutor` comes with AutoSkip when entering the plot | `new AutoSkipTrigger(自定义配置)` + `Init()`, call `OnCapture` | `Init()` to `OnEnabled(null)`, and the rest remains unchanged. This instance does not go through the scheduler |
+| `ScriptService` Every execution of each item | `ClearTriggers()` | Unchanged (meaning changes to clear list) |
+| `ScriptGroupProject` Path tracing | `AddTrigger("AutoPick", null)` | Unchanged, ignore the return value |
+| JS `Dispatcher.addTimer` / `clearAllTriggers` | `ClearTriggers()` + `AddTrigger` / `ClearTriggers()` | Unchanged |
 | JS `Dispatcher.addTrigger` | `if (!AddTrigger(...)) throw` | `if (AddTrigger(...) is null) throw` |
-| `AutoDomainTask` | `Init()` 中 `AddTrigger("AutoEat", null)` | 在 `Start` 中用 `using` 持有租约，秘境返回时撤销 |
-| `AutoLeyLineOutcropTask` | `PrepareForLeyLineRun` 中 `AddTrigger("AutoPick", null)` | 租约保存到字段，在 `Start` 的 `finally` 中 `Dispose` |
-| `DialogueOptionVoiceDiagnosticService` | `TriggerDictionary?.GetValueOrDefault("AutoSkip")` | `GetTrigger<AutoSkipTrigger>()`，任务期间也能拿到 |
-| `GameTaskManager` | 静态字典及其增删、刷新方法 | 只保留 `CreateTriggers()`（原 `LoadInitialTriggers` 去掉 `Init`）和 `LoadAssetImage` 系列 |
+| `AutoDomainTask` | `AddTrigger("AutoEat", null)` in `Init()` | Use `using` in `Start` to hold the lease, which will be revoked when returning to the secret realm |
+| `AutoLeyLineOutcropTask` | `PrepareForLeyLineRun` in `AddTrigger("AutoPick", null)` | Lease saved to field, in `Start` of `finally` in `Dispose` |
+| `DialogueOptionVoiceDiagnosticService` | `TriggerDictionary?.GetValueOrDefault("AutoSkip")` | `GetTrigger<AutoSkipTrigger>()`, you can also get it during the mission |
+| `GameTaskManager` | Static dictionary and its methods of adding, deleting and refreshing | Only retain `CreateTriggers()` (the original `LoadInitialTriggers` removes `Init`) and `LoadAssetImage` series |
 
-## 7. 变更前后对比
+## 7. Comparison before and after the change
 
-### 7.1 一次调度器执行（JS 项目，脚本里调用了自动秘境）
+### 7.1 One scheduler execution (JS project, automatic secret realm is called in the script)
 
-改造前：
+Before transformation:
 
 ```mermaid
 sequenceDiagram
@@ -565,7 +565,7 @@ sequenceDiagram
     GM-->>D: new 9 个实例
 ```
 
-改造后：
+After transformation:
 
 ```mermaid
 sequenceDiagram
@@ -587,90 +587,90 @@ sequenceDiagram
     Note over D: 下一帧按用户配置 OnEnabled
 ```
 
-### 7.2 行为变化
+### 7.2 Behavioral changes
 
-| 场景 | 改造前 | 改造后 |
+| Scene | Before renovation | After renovation |
 | --- | --- | --- |
-| 自动秘境启用的 AutoEat、地脉花启用的 AutoPick | 留到项目结束 | 随各自的任务结束 |
-| 暂停拾取（热键、战斗、传送、选 F） | AutoPick 启用时整个 Tick 卡住，全部触发器停止 | 全部触发器停止，与 AutoPick 是否启用无关；窗口跟随、遮罩显隐照常 |
-| 任务期间 `AutoPickConfig` 有变化（例如被代码修改） | 路径追踪启用的 AutoPick 被改回用户开关 | 不受影响 |
-| 修改 SkillCd 选项或 CD 修正规则 | CD 计时清零 | 不清零 |
-| 开启"记录游戏时长" | 每次启动截图器、每个任务结束都通知一次，不带进程 ID | 每个游戏进程通知一次，带进程 ID；没配置安装路径时也能识别区服 |
-| 切换"自动开门" | 关闭要等下一个任务结束才生效，开启要重启截图器 | 下一帧生效（已经自停的不会重新启用） |
-| 用户开关触发器 | 同步生效 | 下一帧生效，不超过 50ms |
-| 修改 AutoSkip 的其他选项 | 重读关键词文件 | 不重读；这些文件没有界面编辑入口，关一次再开即可重读 |
-| 修改钓鱼配置 | 下一个任务结束后才生效 | 下一次启用自动钓鱼时生效（关一次再开，或任务结束后） |
-| 停止截图器后再启动 | 上一次的技能 CD 文字、大地图点位可能残留 | 新会话第一帧清理 |
+| AutoEat enabled in the automatic secret realm, AutoPick enabled in the Leyline Flower | Leave until the end of the project | End with their respective tasks |
+| Pause picking (hotkey, combat, teleport, select F) | When AutoPick is enabled, the entire Tick is stuck and all triggers are stopped | All triggers are stopped, regardless of whether AutoPick is enabled; window following and mask display are as normal |
+| There is a change during the task `AutoPickConfig` (such as being modified by the code) | AutoPick enabled for path tracing is changed back to the user switch | Not affected |
+| Modify SkillCd options or CD correction rules | Clear CD timing | Not clear |
+| Turn on "Record game duration" | Notify once every time the screenshot is started and every task ends, without process ID | Notify once for each game process, with process ID; regional servers can also be identified when the installation path is not configured |
+| Switch "Automatic door opening" | Turning off will not take effect until the end of the next task, turning it on requires restarting the screenshot maker | Taking effect on the next frame (those that have stopped themselves will not be re-enabled) |
+| User switch trigger | Synchronous effect | Effective next frame, no more than 50ms |
+| Modify other options of AutoSkip | Reread keyword files | Do not reread; these files have no interface editing entry, you can reread them by closing and opening them again |
+| Modify fishing configuration | It will not take effect until the next task is completed | It will take effect the next time automatic phishing is enabled (turn it off and on again, or after the task ends) |
+| Stop the screenshot and then start it again | The last skill CD text and big map points may remain | Clean the first frame of the new session |
 
-其余行为不变：任务期间用户开启的触发器全部停止，任务结束后恢复；脚本的 `addTimer`、`addTrigger`、`clearAllTriggers` 用法和效果相同；路径追踪自动拾取、钓鱼独占、后台运行、UI 类别过滤都不变。
+The rest of the behavior remains unchanged: all triggers activated by the user during the task are stopped and restored after the task is completed; the script's `addTimer`, `addTrigger`, `clearAllTriggers` usage and effects are the same; path tracking automatic picking, fishing exclusive, background running, and UI category filtering remain unchanged.
 
-### 7.3 代码层面
+### 7.3 Code level
 
-| 方面 | 改造前 | 改造后 |
+| Aspects | Before renovation | After renovation |
 | --- | --- | --- |
-| 实例 | 每个任务结束重建 9 个 | 每次启动截图器创建 9 个 |
-| 数据来源 | 静态字典 + Dispatcher 列表 | Dispatcher 的 `_slots` |
-| 进入 / 结束任务 | `ClearTriggers()` / 清空 + `LoadInitialTriggers()` | `BeginTask()` / `EndTask()` |
-| 脚本启用 | new 实例，全部重新 `Init()` 并强制启用 | 加入名单 |
-| 外部参数 | 构造函数传入 | 记在名单里，`OnEnabled` 时取用 |
-| 配置变更 | `RefreshTriggerConfigs(sender)` → `Init()` + `ClearAll()` | 只保存；触发器每帧读配置 |
-| 暂停 | AutoPick 持锁 Sleep | Tick 读计数，跳过 `OnCapture` |
-| 线程 | `Init()` 在多个线程上执行，与 `OnCapture` 并发 | 触发器的所有回调只在 Tick 里执行 |
-| 锁 | `OnCapture` 期间持有 `_triggerListLocker` | 只在拷贝名单时持有 `_leaseLock` |
-| 画布清理 | 任一触发器配置变化就 `ClearAll()` | 不在任务中、有触发器停用的那一帧 `ClearAll()`；各触发器在 `OnDisabled` 里清自己的内容 |
-| 跨截图会话 | 旧实例直接丢弃 | 旧实例在新会话第一帧收到 `OnDisabled`，清理残留 |
+| Instances | 9 are rebuilt at the end of each mission | 9 are created each time the screenshotter is started |
+| Data Source | Static Dictionary + Dispatcher List | Dispatcher's `_slots` |
+| Enter / End task | `ClearTriggers()` / Clear + `LoadInitialTriggers()` | `BeginTask()` / `EndTask()` |
+| Script enabled | new instance, all re- `Init()` and forced enabled | Add to list |
+| External parameters | Passed in by the constructor | Recorded in the list, used when `OnEnabled` |
+| Configuration change | `RefreshTriggerConfigs(sender)` → `Init()` + `ClearAll()` | Save only; trigger reads configuration every frame |
+| Pause | AutoPick Hold Lock Sleep | Tick Read count, skip `OnCapture` |
+| Threads | `Init()` executes on multiple threads, concurrently with `OnCapture` | All callbacks of triggers are executed only in Tick |
+| Lock | `OnCapture` Held during `_triggerListLocker` | Only held when copying list `_leaseLock` |
+| Canvas cleaning | Any trigger configuration change will be `ClearAll()` | The frame that is not in the task and has a trigger deactivated `ClearAll()`; each trigger will clear its own content in `OnDisabled` |
+| Across screenshot sessions | The old instance is discarded directly | The old instance receives `OnDisabled` in the first frame of the new session and cleans up the residue |
 
-## 8. 改动清单
+## 8. Change list
 
-已在一个分支中完成，编译通过，尚未运行第 9 节的手动测试。
+Done in a branch, compilation passes, manual tests from section 9 haven't been run yet.
 
-| 文件 | 改动 |
+| Documentation | Changes |
 | --- | --- |
-| `GameTask/ITaskTrigger.cs` | 按 4.3 修改接口 |
-| 9 个触发器 | 按第 5 节改造 |
-| `GameTask/TaskTriggerDispatcher.cs` | 新增 `TriggerSlot`、`TriggerLease`、`BeginTask`、`EndTask`、`GetTrigger`、`InstanceNullable`、`SyncTriggerStates`；`AddTrigger` 返回租约；Tick 按 4.4 执行并检查暂停计数；删除 `SetTriggers`、`_triggers`、`_triggerListLocker` |
-| `GameTask/GameTaskManager.cs` | 只保留 `CreateTriggers()` 和 `LoadAssetImage` 系列 |
-| `GameTask/Runtime/Win32/StarwardPlaytime.cs` | 新增（4.8） |
-| `GameTask/Runtime/Win32/Win32RuntimeProvider.cs` | `AttachTo` 中调用 `StarwardPlaytime.TryRecord` |
-| `TaskRunner`、JS `Dispatcher`、`AutoDomainTask`、`AutoLeyLineOutcropTask`、`PathExecutor`、`DialogueOptionVoiceDiagnosticService` | 按第 6 节修改 |
-| `AllConfig` 与 5 处 ViewModel | 按 4.6 修改 |
-| `RunnerContext` | `AutoPickTriggerStopCount` 的注释改为"暂停全部实时触发器的计数" |
-| [config-persistence.md](config-persistence.md) | 第 4.2 节标注为已被本文取代 |
+| `GameTask/ITaskTrigger.cs` | Press 4.3 to modify the interface |
+| 9 Triggers | Modified by Section 5 |
+| `GameTask/TaskTriggerDispatcher.cs` | New `TriggerSlot`, `TriggerLease`, `BeginTask`, `EndTask`, `GetTrigger`, `InstanceNullable`, `SyncTriggerStates`; `AddTrigger` Return to lease; Tick by 4.4 to execute and check pause count; Delete `SetTriggers`, `_triggers`, `_triggerListLocker` |
+| `GameTask/GameTaskManager.cs` | Only keep `CreateTriggers()` and `LoadAssetImage` series |
+| `GameTask/Runtime/Win32/StarwardPlaytime.cs` | New (4.8) |
+| `GameTask/Runtime/Win32/Win32RuntimeProvider.cs` | Call `StarwardPlaytime.TryRecord` in `AttachTo` |
+| `TaskRunner`, JS `Dispatcher`, `AutoDomainTask`, `AutoLeyLineOutcropTask`, `PathExecutor`, `DialogueOptionVoiceDiagnosticService` | Modified as per Section 6 |
+| `AllConfig` and 5 ViewModel | Modify by 4.6 |
+| `RunnerContext` | `AutoPickTriggerStopCount`'s comment changed to "Pause counting of all real-time triggers" |
+| [config-persistence.md](config-persistence.md) | Section 4.2 marked as superseded by this article |
 
-## 9. 手动测试
+## 9. Manual testing
 
-| # | 场景 | 关注点 |
+| # | Scene | Focus |
 | --- | --- | --- |
-| 1 | 启动截图器，逐个开关各触发器 | 下一帧生效；关闭后残留绘制被清除，MapMask 点位隐藏 |
-| 2 | 开着 SkillCd，调整其他 SkillCd 选项、编辑修正规则 | CD 计时不清零 |
-| 3 | 切换拾取模式；修改黑白名单后保存 | 下一次拾取就按新名单执行 |
-| 4 | 开着 AutoPick、SkillCd、MapMask，运行自动秘境 | 任务期间全部停止；结束后恢复，SkillCd 重新计时 |
-| 5 | 调度器跑路径追踪，经过战斗和传送 | 期间全部触发器暂停，结束约 5 秒后恢复；暂停时移动游戏窗口，遮罩跟随 |
-| 6 | 任务中按暂停热键，然后解除 | 暂停期间没有拾取、剧情等操作；解除后恢复 |
-| 7 | JS：`addTimer(AutoPick, {forceInteraction:true})`，然后 `runAutoDomainTask` | 秘境中强制拾取和自动吃药同时生效；秘境结束后自动吃药停止，强制拾取仍然生效 |
-| 8 | JS：`clearAllTriggers()` | 脚本启用的触发器全部停止 |
-| 9 | 开启"记录游戏时长"：连续运行 3 个任务，再停止、启动截图器；然后重启游戏 | 同一个游戏进程只通知一次，重启游戏后再通知一次；Starward 中能看到时长记录 |
-| 10 | 联机状态下开启 SkillCd | 自动关闭并提示，设置页开关同步变为关闭，没有异常或卡顿 |
-| 11 | 进入钓鱼界面，然后退出 | 进入时独占并开始钓鱼，退出后其他触发器恢复 |
-| 12 | 任务运行时打开 AutoSkip 语音诊断 | 能读到 AutoSkip 的状态 |
-| 13 | 停止截图器后再启动 | 没有残留绘制，触发器按用户配置重新启用 |
+| 1 | Start the screenshot maker and turn each trigger on and off one by one | The next frame will take effect; after closing, the residual drawing will be cleared and the MapMask points will be hidden |
+| 2 | Open SkillCd, adjust other SkillCd options and edit correction rules | CD timer does not clear |
+| 3 | Switch the picking mode; modify the black and white list and save | The next pick will be executed according to the new list |
+| 4 | Turn on AutoPick, SkillCd, and MapMask, and run the automatic secret realm | All will stop during the task; resume after the end, and SkillCd will restart the timer |
+| 5 | The scheduler runs path tracking, after combat and teleportation | During this period, all triggers are paused and resumed after about 5 seconds; when paused, the game window is moved and the mask follows |
+| 6 | Press the pause hotkey during the mission, and then release | There will be no pickup, plot, etc. operations during the pause; resume after releasing |
+| 7 | JS: `addTimer(AutoPick, {forceInteraction:true})`, then `runAutoDomainTask` | Forced picking up and automatic taking of medicine in the secret realm take effect at the same time; after the secret realm ends, automatic taking of medicine stops, and forced pickup still takes effect |
+| 8 | JS:`clearAllTriggers()` | All triggers enabled by the script are stopped |
+| 9 | Turn on "record game duration": run 3 tasks continuously, then stop and start the screenshot; then restart the game | The same game process will only be notified once, and then notified again after restarting the game; the duration record can be seen in Starward |
+| 10 | Turn on SkillCd while online | Automatically close and prompt, the settings page switch will be turned off simultaneously, no exception or lag |
+| 11 | Enter the fishing interface and then exit | Be exclusive and start fishing when entering, and other triggers will be restored after exiting |
+| 12 | Turn on AutoSkip voice diagnostics when the task is running | Can read the status of AutoSkip |
+| 13 | Stop and then start the screenshot maker | No residual drawing, the trigger is re-enabled according to user configuration |
 
-## 10. 决策记录
+## 10. Decision Record
 
-| 议题 | 决定 | 原因 |
+| Issue | Decision | Reason |
 | --- | --- | --- |
-| 实例生命周期 | 与截图会话一致 | 任务和脚本的边界只影响是否运行，不应该销毁重建实例 |
-| 取代清空、重新引入 | 任务标记 + 启用名单 | 只有一层规则；原有的 `ClearTriggers`、`AddTrigger` 调用点大多不用改 |
-| 是否启用 | 每帧计算 | 只有 9 个触发器，计算量可以忽略；不需要订阅配置，也就没有漏刷、重入和并发问题 |
-| 状态何时重置 | 启用、停用变化时回调 | 只在状态真正变化时执行，时机与原来重建一致 |
-| 任务期间 | 用户开启的触发器全部停止 | 与现在一致 |
-| 暂停 | 沿用现有计数，全部触发器停止，改为不阻塞 | 保持原来的效果，调用点不变 |
-| 临时启用的范围 | 随启用它的任务结束 | 自动秘境、地脉花用租约撤销 |
-| 参数变化 | 先停用再启用 | 与原来替换实例的效果一致 |
-| 新增类型 | Dispatcher 内的两个私有嵌套类，加上 `StarwardPlaytime` | 名单缓存写在 `AutoPickTrigger` 里，暂停沿用 `RunnerContext` |
-| 记录游戏时长 | 绑定游戏进程时通知，每个进程一次，带进程 ID | 记录的是游戏进程的时长，与触发器生命周期无关 |
-| 回调线程 | 只在 Tick 里执行 | 触发器内部不需要加锁 |
-| 画布清理 | 只在用户关闭触发器时 `ClearAll()` | 对应原来"改触发器配置就清画布"；任务开始、结束由 `TaskRunner` 清理，撤销租约不清，避免擦掉任务自己的绘制 |
-| 跨截图会话 | 旧实例在新会话第一帧 `OnDisabled` | `Stop` 可能在退出流程中调用，不适合在那里切 UI 线程；放到下一帧，仍然只在 Tick 里回调 |
-| 任务开始时的大地图状态 | `TaskRunner.Init` 保留同步复位 | 停用要等下一帧，任务第一次点击前必须恢复遮罩的点击穿透 |
-| Tick 中的弹窗 | 名单、关键词读取失败改用 `BeginInvoke` 弹窗 | 读取改在 Tick 里执行，同步弹窗会让截图循环等用户点确定 |
+| Instance life cycle | Consistent with the screenshot session | The boundaries between tasks and scripts only affect whether to run, and the instance should not be destroyed and rebuilt |
+| Replace clearing and reintroduction | Task mark + enable list | Only one layer of rules; most of the original `ClearTriggers` and `AddTrigger` call points do not need to be changed |
+| Whether to enable | Calculation per frame | There are only 9 triggers, the calculation amount is negligible; no subscription configuration is required, and there are no missing brushes, re-entrancy and concurrency problems |
+| When the state is reset | Enable and disable callbacks on changes | Only executed when the state actually changes, the timing is consistent with the original reconstruction |
+| During the task | All triggers activated by the user are stopped | Same as now |
+| Pause | Use the existing count, stop all triggers, and change to non-blocking | Keep the original effect, the call point remains unchanged |
+| Temporarily activated scope | Ends with the task that activates it | Automatic secret realm and Leyline flower lease revocation |
+| Parameter changes | Deactivate and then enable | Consistent with the effect of the original replacement instance |
+| New type | Two private nested classes in Dispatcher, plus `StarwardPlaytime` | The list cache is written in `AutoPickTrigger`, and the use of `RunnerContext` is suspended |
+| Record the game duration | Notify when binding the game process, once for each process, with process ID | What is recorded is the duration of the game process, and has nothing to do with the trigger life cycle |
+| Callback thread | Only executed in Tick | No locking required inside the trigger |
+| Canvas cleaning | Only when the user closes the trigger `ClearAll()` | Corresponds to the original "clear the canvas when the trigger configuration is changed"; the start and end of the task are cleaned by `TaskRunner`, and the lease is unclear to avoid erasing the task's own drawing |
+| Across screenshot sessions | The old instance is in the first frame of the new session `OnDisabled` | `Stop` It may be called in the exit process, and it is not suitable to switch the UI thread there; if it is placed in the next frame, it will still be called back only in Tick |
+| The state of the big map at the beginning of the mission | `TaskRunner.Init` Preserve synchronization reset | Deactivation has to wait for the next frame, and the click penetration of the mask must be restored before the first click of the mission |
+| Pop-up window in Tick | If list and keyword reading fails, use `BeginInvoke` pop-up window | Reading is changed to be executed in Tick. The synchronized pop-up window will loop the screenshots and wait for the user to click OK |

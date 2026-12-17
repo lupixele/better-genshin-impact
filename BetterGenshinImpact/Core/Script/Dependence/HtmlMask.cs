@@ -13,8 +13,8 @@ using Microsoft.Extensions.Logging;
 namespace BetterGenshinImpact.Core.Script.Dependence;
 
 /// <summary>
-/// HTML遮罩层 - JS脚本依赖类
-/// 提供窗口管理与消息通信功能
+/// HTML mask layer - JS script dependent class
+/// Provide window management and message communication functions
 /// </summary>
 public class HtmlMask : IDisposable
 {
@@ -26,7 +26,7 @@ public class HtmlMask : IDisposable
     };
 
     /// <summary>
-    /// 通信消息结构
+    /// Communication message structure
     /// </summary>
     public class Message
     {
@@ -38,22 +38,22 @@ public class HtmlMask : IDisposable
     }
 
     /// <summary>
-    /// 脚本到HTML的待推送队列
+    /// Script to HTML queue to be pushed
     /// </summary>
     private static readonly ConcurrentDictionary<string, ConcurrentQueue<Message>> _toHtmlQueues = new();
 
     /// <summary>
-    /// HTML到脚本的消息队列
+    /// HTML to script message queue
     /// </summary>
     private static readonly ConcurrentDictionary<string, ConcurrentQueue<Message>> _fromHtmlQueues = new();
 
     /// <summary>
-    /// JS到HTML请求的等待句柄，用于request-response匹配
+    /// Wait handle for JS to HTML requests, used for request-response matching
     /// </summary>
     private static readonly ConcurrentDictionary<string, TaskCompletionSource<string>> _jsPendingRequests = new();
 
     /// <summary>
-    /// requestId到windowId的映射，用于窗口关闭时取消对应的pending请求
+    /// The mapping from requestId to windowId is used to cancel the corresponding pending request when the window is closed.
     /// </summary>
     private static readonly ConcurrentDictionary<string, string> _requestWindowMap = new();
 
@@ -70,14 +70,14 @@ public class HtmlMask : IDisposable
     #region 窗口管理
 
     /// <summary>
-    /// 显示HTML遮罩窗口
+    /// Show HTML mask window
     /// </summary>
     public string Show(string url, string? id = null)
     {
         try
         {
             if (string.IsNullOrWhiteSpace(url))
-                throw new ArgumentException("URL不能为空");
+                throw new ArgumentException("URL cannot be empty");
 
             string finalUrl;
 
@@ -87,7 +87,7 @@ public class HtmlMask : IDisposable
             }
             else
             {
-                // 禁止 file:// 绝对路径，仅允许脚本目录下的相对路径
+                // Disable file:// absolute paths, only allow relative paths in the script directory
                 string absPath = ScriptUtils.NormalizePath(_workDir, url);
                 finalUrl = new Uri(absPath).AbsoluteUri;
             }
@@ -102,13 +102,13 @@ public class HtmlMask : IDisposable
         }
         catch (Exception ex)
         {
-            TaskControl.Logger.LogError(ex, "打开HTML遮罩失败: {Url}", url);
+            TaskControl.Logger.LogError(ex, "Failed to open HTML mask: {Url}", url);
             throw;
         }
     }
 
     /// <summary>
-    /// 关闭指定窗口
+    /// Close the specified window
     /// </summary>
     public bool Close(string id)
     {
@@ -118,7 +118,7 @@ public class HtmlMask : IDisposable
     }
 
     /// <summary>
-    /// 关闭所有由本实例打开的窗口
+    /// Close all windows opened by this instance
     /// </summary>
     public void CloseAll()
     {
@@ -136,39 +136,39 @@ public class HtmlMask : IDisposable
     }
 
     /// <summary>
-    /// 获取所有窗口ID
+    /// Get all window IDs
     /// </summary>
     public string[] GetWindowIds() => HtmlMaskWindow.GetWindowIds();
 
     /// <summary>
-    /// 窗口是否存在
+    /// Does the window exist?
     /// </summary>
     public bool Exists(string id) => HtmlMaskWindow.Exists(id);
 
     /// <summary>
-    /// 设置窗口的点击穿透模式
+    /// Set the click-through mode of the window
     /// </summary>
-    /// <param name="windowId">窗口ID</param>
-    /// <param name="enabled">true=点击穿透，false=可交互</param>
+    /// <param name="windowId">Window ID</param>
+    /// <param name="enabled">true=Click to penetrate, false=Interactive </param>
     public void SetClickThrough(string windowId, bool enabled)
     {
         HtmlMaskWindow.SetClickThrough(windowId, enabled);
     }
 
     /// <summary>
-    /// 获取窗口的点击穿透状态
+    /// Get the click penetration status of the window
     /// </summary>
-    /// <param name="windowId">窗口ID</param>
-    /// <returns>true=点击穿透，false=可交互</returns>
+    /// <param name="windowId">Window ID</param>
+    /// <returns>true=Click to penetrate, false=Interactive </returns>
     public bool GetClickThrough(string windowId)
     {
         return HtmlMaskWindow.GetClickThrough(windowId);
     }
 
     /// <summary>
-    /// 切换窗口的点击穿透模式
+    /// Switch the click-through mode of the window
     /// </summary>
-    /// <param name="windowId">窗口ID</param>
+    /// <param name="windowId">Window ID</param>
     public void ToggleClickThrough(string windowId)
     {
         HtmlMaskWindow.ToggleClickThrough(windowId);
@@ -179,12 +179,12 @@ public class HtmlMask : IDisposable
     #region 消息通信
 
     /// <summary>
-    /// 发送消息到HTML（单向推送）
+    /// Send message to HTML (one-way push)
     /// </summary>
     public void Send(string windowId, string url, string jsonData)
     {
         if (!HtmlMaskWindow.Exists(windowId) || !_toHtmlQueues.TryGetValue(windowId, out var queue))
-            throw new InvalidOperationException($"HTML遮罩窗口不存在或已关闭: {windowId}");
+            throw new InvalidOperationException($"HTML mask window does not exist or is closed: {windowId}");
 
         queue.Enqueue(new Message
         {
@@ -196,18 +196,18 @@ public class HtmlMask : IDisposable
     }
 
     /// <summary>
-    /// 响应 HTML 页面通过 window.htmlMask.request(...) 发起的请求。
+    /// Respond to requests made by HTML pages through window.htmlMask.request(...).
     /// </summary>
-    /// <param name="windowId">HTML 遮罩窗口 ID。</param>
-    /// <param name="requestId">从 Receive/Poll/PollAll 返回消息的 requestId 字段取得，不能由脚本自行生成。</param>
-    /// <param name="jsonData">响应数据，必须是合法 JSON 字符串。</param>
+    /// <param name="windowId">HTML mask window ID. </param>
+    /// <param name="requestId"> Obtained from the requestId field of the message returned by Receive/Poll/PollAll and cannot be generated by the script itself. </param>
+    /// <param name="jsonData">Response data must be a legal JSON string. </param>
     public void Respond(string windowId, string requestId, string jsonData)
     {
         if (string.IsNullOrWhiteSpace(requestId))
             throw new ArgumentException("requestId cannot be empty", nameof(requestId));
 
         if (!HtmlMaskWindow.Exists(windowId) || !_toHtmlQueues.TryGetValue(windowId, out var queue))
-            throw new InvalidOperationException($"HTML遮罩窗口不存在或已关闭: {windowId}");
+            throw new InvalidOperationException($"HTML mask window does not exist or is closed: {windowId}");
 
         queue.Enqueue(new Message
         {
@@ -220,12 +220,12 @@ public class HtmlMask : IDisposable
     }
     
     /// <summary>
-    /// 发送请求到HTML并等待响应
+    /// Send request to HTML and wait for response
     /// </summary>
-    /// <param name="windowId">目标窗口ID</param>
-    /// <param name="url">接口路径</param>
-    /// <param name="jsonData">JSON数据</param>
-    /// <param name="timeoutMs">超时毫秒，0表示无限等待</param>
+    /// <param name="windowId">Target window ID</param>
+    /// <param name="url">Interface path</param>
+    /// <param name="jsonData">JSON data</param>
+    /// <param name="timeoutMs">Timeout milliseconds, 0 means infinite waiting </param>
     public async Task<string?> Request(string windowId, string url, string jsonData, int timeoutMs = 0)
     {
         var requestId = Guid.NewGuid().ToString("N");
@@ -236,7 +236,7 @@ public class HtmlMask : IDisposable
         try
         {
             if (!HtmlMaskWindow.Exists(windowId) || !_toHtmlQueues.TryGetValue(windowId, out var queue))
-                throw new InvalidOperationException($"HTML遮罩窗口不存在或已关闭: {windowId}");
+                throw new InvalidOperationException($"HTML mask window does not exist or is closed: {windowId}");
 
             queue.Enqueue(new Message
             {
@@ -272,10 +272,10 @@ public class HtmlMask : IDisposable
     }
 
     /// <summary>
-    /// 等待接收来自HTML的一条消息
+    /// Waiting to receive a message from HTML
     /// </summary>
-    /// <param name="windowId">窗口ID</param>
-    /// <param name="timeoutMs">超时毫秒，0表示无限等待</param>
+    /// <param name="windowId">Window ID</param>
+    /// <param name="timeoutMs">Timeout milliseconds, 0 means infinite waiting </param>
     public async Task<string?> Receive(string windowId, int timeoutMs = 0)
     {
         if (!_fromHtmlQueues.TryGetValue(windowId, out var queue))
@@ -298,7 +298,7 @@ public class HtmlMask : IDisposable
     }
 
     /// <summary>
-    /// 轮询来自HTML的消息（非阻塞）
+    /// Polling for messages from HTML (non-blocking)
     /// </summary>
     public string? Poll(string windowId)
     {
@@ -311,7 +311,7 @@ public class HtmlMask : IDisposable
     }
 
     /// <summary>
-    /// 批量获取来自HTML的所有消息
+    /// Get all messages from HTML in batch
     /// </summary>
     public string PollAll(string windowId)
     {
@@ -331,7 +331,7 @@ public class HtmlMask : IDisposable
     #region 内部方法
 
     /// <summary>
-    /// 将待推送队列中的消息通过回调逐一发出
+    /// Send messages in the queue to be pushed one by one through callbacks
     /// </summary>
     internal static void FlushPendingMessages(string windowId, Action<string> postAction)
     {
@@ -345,11 +345,11 @@ public class HtmlMask : IDisposable
     }
 
     /// <summary>
-    /// HTML端发来的消息入队，如果是JS请求的响应则直接resolve
+    /// The message sent from the HTML side is queued. If it is a response to a JS request, it is resolved directly.
     /// </summary>
     internal static void SendFromHtml(string windowId, string url, string data, string? requestId = null)
     {
-        // 匹配JS端pending的request
+        // Match the pending request on the JS side
         if (requestId != null && _jsPendingRequests.TryRemove(requestId, out var tcs))
         {
             var parsed = ParseData(data);
@@ -357,7 +357,7 @@ public class HtmlMask : IDisposable
             return;
         }
 
-        // 普通消息入队
+        // Ordinary messages are added to the queue
         if (_fromHtmlQueues.TryGetValue(windowId, out var queue))
         {
             queue.Enqueue(new Message
@@ -379,7 +379,7 @@ public class HtmlMask : IDisposable
         }
         catch
         {
-            // 不是合法JSON，作为纯文本包装
+            // Not legal JSON, wrapped as plain text
             return JsonSerializer.SerializeToElement(json, _jsonOptions);
         }
     }
@@ -389,7 +389,7 @@ public class HtmlMask : IDisposable
         _toHtmlQueues.TryRemove(windowId, out _);
         _fromHtmlQueues.TryRemove(windowId, out _);
 
-        // 取消该窗口关联的待响应请求
+        // Cancel the pending request associated with this window
         foreach (var kvp in _requestWindowMap)
         {
             if (kvp.Value == windowId && _jsPendingRequests.TryRemove(kvp.Key, out var tcs))

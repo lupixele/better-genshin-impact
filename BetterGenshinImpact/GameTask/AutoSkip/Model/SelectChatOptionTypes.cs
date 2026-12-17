@@ -1,12 +1,12 @@
-﻿
+
 
 namespace BetterGenshinImpact.GameTask.AutoSkip.Model;
 
 public class SelectChatOptionTypes
 {
-    // 使用交互键
-    public const string UseInteractionKey = "使用交互键";
+    // Use interactive keys
+    public const string UseInteractionKey = "Use interactive keys";
     
-    // 使用鼠标
-    public const string UseMouse = "使用鼠标";
+    // use mouse
+    public const string UseMouse = "use mouse";
 }

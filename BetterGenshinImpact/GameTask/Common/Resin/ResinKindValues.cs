@@ -4,23 +4,23 @@ using System.Text.Json.Serialization;
 
 namespace BetterGenshinImpact.GameTask.Common.Resin;
 
-/// <summary>按树脂种类存放的一组值，支持嵌套值的结构相等比较。</summary>
-/// <typeparam name="T">每类树脂对应的值类型。</typeparam>
+/// <summary>A set of values ​​stored according to resin type, supporting structural equality comparison of nested values. </summary>
+/// <typeparam name="T">The value type corresponding to each type of resin. </typeparam>
 public sealed record ResinKindValues<T>
 {
-    /// <summary>浓缩树脂对应的值。</summary>
+    /// <summary>The value corresponding to the concentrated resin. </summary>
     public T Condensed { get; set; } = default!;
 
-    /// <summary>原粹树脂对应的值。</summary>
+    /// <summary>The value corresponding to the original resin. </summary>
     public T Original { get; set; } = default!;
 
-    /// <summary>须臾树脂对应的值。</summary>
+    /// <summary>The value corresponding to the instant resin. </summary>
     public T Transient { get; set; } = default!;
 
-    /// <summary>脆弱树脂对应的值。</summary>
+    /// <summary>Value corresponding to fragile resin. </summary>
     public T Fragile { get; set; } = default!;
 
-    /// <summary>按树脂种类读写；索引器不参与 JSON 序列化。</summary>
+    /// <summary>Read and write by resin type; the indexer does not participate in JSON serialization. </summary>
     [JsonIgnore]
     public T this[ResinKind kind]
     {
@@ -46,10 +46,10 @@ public sealed record ResinKindValues<T>
     }
 }
 
-/// <summary>所有任务共用的树脂使用顺序。</summary>
+/// <summary>The resin usage sequence shared by all tasks. </summary>
 public static class ResinKinds
 {
-    /// <summary>浓缩、原粹、须臾、脆弱的只读顺序表。</summary>
+    /// <summary>Condensed, original, momentary, fragile read-only sequence list. </summary>
     public static IReadOnlyList<ResinKind> InOrder { get; } = Array.AsReadOnly(new[]
     {
         ResinKind.Condensed, ResinKind.Original, ResinKind.Transient, ResinKind.Fragile

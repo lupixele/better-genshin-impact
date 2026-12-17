@@ -1,5 +1,5 @@
-# 原神账号切换识别素材
+# Genshin Impact account switching identification material
 
-PC 官服模板来自本地脚本仓库的 `AccountSwitchStateMachine/assets/RecognitionObjects`；验证码模板来自 `SwitchAccountMultipleMode/Assets/RecognitionObject/verification.png`。
+The PC official server template comes from the local script warehouse `AccountSwitchStateMachine/assets/RecognitionObjects`; the verification code template comes from `SwitchAccountMultipleMode/Assets/RecognitionObject/verification.png`.
 
-执行逻辑已翻译至 `PuloniaGenshinAccountSwitcher`，保留脚本的图像导航和账号选择思路，不运行 JS 状态动作字符串。模板参考画布为 1920×1080。用户账号标识存放于 `User/Pulonia/account-images`，不随程序提交。
+The execution logic has been translated to `PuloniaGenshinAccountSwitcher`, retaining the image navigation and account selection ideas of the script, and does not run JS status action strings. The template reference canvas is 1920×1080. The user account ID is stored in `User/Pulonia/account-images` and is not submitted with the program.

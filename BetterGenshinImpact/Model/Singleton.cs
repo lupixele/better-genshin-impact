@@ -1,11 +1,11 @@
-﻿using System;
+using System;
 using System.Threading;
 
 namespace BetterGenshinImpact.Model;
 
 /// <summary>
-/// 由于 C# 的 DI 过于难用，bgi代码中依旧存在使用大量原始单例的对象
-/// 给他们实现一个通用的单例模式
+/// Because C#'s DI is too difficult to use, there are still objects using a large number of primitive singletons in the bgi code.
+/// Implement a common singleton pattern for them
 /// </summary>
 /// <typeparam name="T"></typeparam>
 public class Singleton<T> where T : class

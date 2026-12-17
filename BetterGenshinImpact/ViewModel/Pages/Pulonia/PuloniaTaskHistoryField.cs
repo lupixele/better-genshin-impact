@@ -1,22 +1,22 @@
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
 /// <summary>
-/// 执行详情的一项可选择、可复制的文本内容。
+/// An optional, copyable text content of the execution details.
 /// </summary>
 public sealed record PuloniaTaskHistoryField
 {
     /// <summary>
-    /// 字段的中文标题。
+    /// Chinese title of the field.
     /// </summary>
     public string Label { get; }
 
     /// <summary>
-    /// 字段的完整内容；日志和 JSON 可以包含多行。
+    /// The complete contents of the field; logs and JSON can contain multiple lines.
     /// </summary>
     public string Value { get; }
 
     /// <summary>
-    /// 建立只读详情字段。
+    /// Create a read-only detail field.
     /// </summary>
     public PuloniaTaskHistoryField(string label, string value)
     {

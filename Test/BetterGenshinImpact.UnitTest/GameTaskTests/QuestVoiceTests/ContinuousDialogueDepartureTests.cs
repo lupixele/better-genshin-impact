@@ -7,10 +7,10 @@ using Xunit;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>验证场景不确定只能失效未播候选，不能提前停止当前声音。</summary>
+/// <summary> If the verification scene is uncertain, it can only invalidate the unplayed candidate and cannot stop the current sound in advance. </summary>
 public sealed class ContinuousDialogueDepartureTests
 {
-    /// <summary>贯通未知布局事件到真实声音状态机，旧播放不能被取消。</summary>
+    /// <summary>Connect unknown layout events to the real sound state machine, old playback cannot be canceled. </summary>
     [Theory]
     [InlineData("UnsupportedTextGeometry")]
     [InlineData("ConflictingLayouts")]
@@ -25,7 +25,7 @@ public sealed class ContinuousDialogueDepartureTests
         Assert.Equal(0, f.Session.Snapshot.Epoch);
     }
 
-    /// <summary>不支持几何与未知场景均保留epoch，可信退出不能凭单帧或跨gap累计。</summary>
+    /// <summary>Does not support retaining epochs for both geometry and unknown scenes. Trusted exit cannot be based on a single frame or accumulation across gaps. </summary>
     [Theory]
     [InlineData(SceneDecisionKind.Unknown, "UnsupportedTextGeometry")]
     [InlineData(SceneDecisionKind.Unknown, "ConflictingLayouts")]
@@ -45,7 +45,7 @@ public sealed class ContinuousDialogueDepartureTests
         Assert.False(gate.Observe(new(7, TimeSpan.FromMilliseconds(3201), new byte[] { 1 }, true), missing).Leave);
     }
 
-    /// <summary>持续不确定满30秒才执行有明确原因的超时，且只执行一次。</summary>
+    /// <summary>A timeout with a clear reason will be executed only after an indefinite period of 30 seconds, and only executed once. </summary>
     [Fact]
     public void UncertainSceneGraceIsBoundedAndDoesNotClaimTrustedExit()
     {
@@ -58,7 +58,7 @@ public sealed class ContinuousDialogueDepartureTests
         Assert.False(gate.Observe(ContinuousFrameGateTests.Frame(32, 32000), ContinuousFrameGateTests.Inspection(selected: false)).Leave);
     }
 
-    /// <summary>覆盖持续拒绝、断档且当前选中，以及断档且未选中的旧误停路径。</summary>
+    /// <summary> Covers the old false stop paths that are continuously rejected, broken and currently selected, and broken and unselected. </summary>
     [Theory]
     [InlineData(false, false)]
     [InlineData(true, true)]
@@ -80,7 +80,7 @@ public sealed class ContinuousDialogueDepartureTests
         Assert.DoesNotContain(f.Events, e => e.Kind == ContinuousFrameEventKind.LeftDialogue);
     }
 
-    /// <summary>软失效后重读同文不能重播；有效新句只在完整就绪时接替。</summary>
+    /// <summary>Rereading the same text after soft invalidation cannot be replayed; valid new sentences will only take over when complete and ready. </summary>
     [Fact]
     public async Task SoftInvalidationKeepsIdentityAndWaitsForReplacementCompletion()
     {

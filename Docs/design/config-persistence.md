@@ -1,111 +1,111 @@
-# 配置持久化链路（AllConfig 保存）优化
+# Configure persistent link (AllConfig save) optimization
 
-> 状态：已实施（第 1~3 项） · 2026-09-30
+> Status: Implemented (items 1~3) · 2026-09-30
 
-## 1. 背景
+## 1. Background
 
-`AllConfig` 是全局唯一的配置对象，保存在 `User/config.json` 中。读取入口有两个，拿到的是同一个实例：
+`AllConfig` is a globally unique configuration object and is stored in `User/config.json`. There are two reading entrances, and the same instance is obtained:
 
-- 静态入口 `TaskContext.Instance().Config`，转发到 `ConfigService.Config`。有 296 处调用，分布在 120 个文件。
-- DI 入口 `IConfigService.Get()`，约 27 个文件使用。
+- Static entry `TaskContext.Instance().Config`, forwarded to `ConfigService.Config`. There are 296 calls, spread over 120 files.
+- DI entry `IConfigService.Get()`, used by about 27 files.
 
-这里的“全局唯一”指单个进程内。多实例共享配置文件，各自持有内存对象，允许读取滞后与普通配置后写覆盖，不要求跨实例实时同步；配置与 Pulonia 运行状态的不同边界见[三种实例的能力边界与 IPC 规划](instance-capability-boundaries.md)。
+"Globally unique" here refers to within a single process. Multiple instances share configuration files, each holding memory objects, allowing read lag and post-write overwrite of normal configuration, without requiring real-time synchronization across instances; see [Capability Boundaries and IPC Planning of Three Instances](instance-capability-boundaries.md) for the different boundaries between configuration and Pulonia running status.
 
-"全局静态、任何地方都能读写"这种用法本身不变。本次只改写入之后的链路：变更感知、触发器刷新和落盘。
+The usage of "global static, can be read and written anywhere" remains unchanged. This time only the links after writing will be modified: change awareness, trigger refresh and disk placement.
 
-## 2. 现状问题
+## 2. Current situation problem
 
-### 2.1 每次属性变更的代价过高
+### 2.1 The cost of each attribute change is too high
 
-`AllConfig.OnAnyPropertyChanged` 会在"调用方线程"上同步执行下面两步：
+`AllConfig.OnAnyPropertyChanged` will execute the following two steps synchronously on the "caller thread":
 
 1. `GameTaskManager.RefreshTriggerConfigs()`：
-   - 重新 `Init()` 7 个触发器。其中 AutoPick 会重读 3~4 个名单文件，AutoSkip 会重读 3 个 JSON。
-   - SkillCd 的 `Init()` 会清空所有 CD 计时，所以改任何一个无关配置都会让 CD 提示归零。
-   - 最后调用 `DrawContent.ClearAll()`，同步 `Dispatcher.Invoke` 到 UI 线程。
-2. `ConfigService.Save()`：全量序列化后执行 `File.WriteAllText`。
+   - Re `Init()` 7 triggers. Among them, AutoPick will reread 3~4 list files, and AutoSkip will reread 3 JSON.
+   - SkillCd's `Init()` will clear all CD timings, so changing any irrelevant configuration will reset the CD prompts to zero.
+   - Finally call `DrawContent.ClearAll()`, synchronize `Dispatcher.Invoke` to the UI thread.
+2. `ConfigService.Save()`: Execute `File.WriteAllText` after full serialization.
 
-XAML 里约有 44 处配置绑定使用了 `UpdateSourceTrigger=PropertyChanged`，每输入一个字符就会把上面两步完整走一遍。
+There are about 44 configuration bindings in XAML that use `UpdateSourceTrigger=PropertyChanged`. Each time a character is entered, the above two steps will be completed.
 
-`File.WriteAllText` 采用截断后覆盖写入。如果写到一半进程退出，文件就会损坏。现在的 `BackupConfigFile` 就是为这种情况兜底的。
+`File.WriteAllText` Use truncation and then overwrite writing. If the process exits mid-write, the file will be corrupted. The current `BackupConfigFile` is designed to cover this situation.
 
-### 2.2 自动保存的订阅不完整
+### 2.2 The automatically saved subscription is incomplete
 
-`InitEvent()` 手写了 32 行 `PropertyChanged +=`，存在以下遗漏：
+`InitEvent()` Handwritten 32 lines of `PropertyChanged +=`, with the following omissions:
 
-- 未订阅的一级配置：`OtherConfig`、`RecordConfig`、`AutoComboBuildConfig`、`AutoGeniusInvokationConfig`、`GetGridIconsConfig`。
-- 所有嵌套对象，例如 `AutoFightConfig.FinishDetectConfig`、`PathingConditionConfig` 中的 `Condition`、`SkillCdConfig.CustomCdList` 中的规则。
-- 所有 `ObservableCollection` 的增删。
+- Unsubscribed first-level configurations: `OtherConfig`, `RecordConfig`, `AutoComboBuildConfig`, `AutoGeniusInvokationConfig`, `GetGridIconsConfig`.
+- All nested objects, such as rules in `AutoFightConfig.FinishDetectConfig`, `PathingConditionConfig` in `Condition`, `SkillCdConfig.CustomCdList`.
+- All additions and deletions of `ObservableCollection`.
 
-这些改动只有在托盘退出时由 `NotifyIconViewModel.Exit()` 顺带保存。进程被杀、崩溃，或者走 `Environment.Exit` 的重启路径时，改动都会丢失。
+These changes are only saved incidentally by `NotifyIconViewModel.Exit()` when the tray is exited. Changes will be lost when the process is killed, crashes, or takes the `Environment.Exit` restart path.
 
-### 2.3 线程模型与注释不一致
+### 2.3 Threading model is inconsistent with comments
 
-`ConfigService.Config` 的注释写着"写入只有 UI 线程会调用"，但下面这些地方都会在非 UI 线程写配置：
+The comment of `ConfigService.Config` says "Writing will only be called by the UI thread", but the following places will write configurations in non-UI threads:
 
-- 任务线程：`AutoFishingTask`、`AutoWoodTask`、`AutoLeyLineOutcropTask`、`TurnAroundMacro`。
-- 截图线程：`SkillCdTrigger` 检测到联机时，会在 `OnCapture` 内部关闭自身。
-- 其他：WebView 桥和热键回调。
+- Task threads: `AutoFishingTask`, `AutoWoodTask`, `AutoLeyLineOutcropTask`, `TurnAroundMacro`.
+- Screenshot thread: `SkillCdTrigger` will close itself inside `OnCapture` when it detects online.
+- Miscellaneous: WebView bridge and hotkey callbacks.
 
-后果：
+as a result of:
 
-- 整份配置会在这些线程上序列化。如果 UI 线程同时在修改 `List`，就可能抛出 "Collection was modified"，异常最终会变成一个错误弹窗。
-- `SkillCdTrigger` 这条路径会在持有 `_triggerListLocker` 的情况下同步写盘。
+- The entire configuration will be serialized on these threads. If the UI thread is modifying `List` at the same time, it may throw "Collection was modified" and the exception will eventually become an error pop-up window.
+- `SkillCdTrigger` This path will write to the disk synchronously while holding `_triggerListLocker`.
 
-## 3. 目标与非目标
+## 3. Goals and non-goals
 
-目标：
+Target:
 
-1. 保存做防抖和原子写，触发器只按变更来源定向刷新。
-2. 自动覆盖整个配置对象图，新增配置类时不需要再去登记。
-3. 任何线程都可以写配置，保存侧不再产生竞争。
+1. Save for anti-shake and atomic writing, and the trigger will only be refreshed according to the change source.
+2. Automatically cover the entire configuration object graph, and there is no need to register when adding a new configuration class.
+3. Any thread can write the configuration, and there will be no competition on the save side.
 
-非目标（留给后续）：
+Non-target (left for follow-up):
 
-- 不改动 296 处调用点，也不引入新的访问入口。
-- 不处理运行时状态混在配置中的问题：`NextScriptGroupName`、`AutoLeyLineOutcropTask` 临时替换 `AutoFightConfig`、临时打开 `DisplayRecognitionResultsOnMask`。
-- 不处理多个实例（主实例与桌面分身）同时写同一个 `config.json` 时"后写者覆盖"的问题。
+- No changes to 296 call points, nor introduction of new access points.
+- Does not handle the problem of runtime status mixed in the configuration: `NextScriptGroupName`, `AutoLeyLineOutcropTask` temporary replacement `AutoFightConfig`, temporary open `DisplayRecognitionResultsOnMask`.
+- Does not handle the problem of "late writer overwriting" when multiple instances (main instance and desktop clone) write the same `config.json` at the same time.
 
-## 4. 设计
+## 4. Design
 
-### 4.1 变更追踪：`ConfigChangeTracker`
+### 4.1 Change Tracking: `ConfigChangeTracker`
 
-新增 `Core/Config/ConfigChangeTracker.cs`。它从 `AllConfig` 根节点开始，递归订阅：
+Added `Core/Config/ConfigChangeTracker.cs`. It starts from the `AllConfig` root node and subscribes recursively:
 
-| 节点类型 | 处理方式 |
+| Node type | Processing method |
 | --- | --- |
-| `INotifyPropertyChanged` | 订阅 `PropertyChanged`，并继续遍历其公开实例属性 |
-| `INotifyCollectionChanged` | 订阅 `CollectionChanged` |
-| `IEnumerable` / `IDictionary`（不含 `string`） | 遍历元素（字典遍历 Value） |
-| 其他 POCO、值类型、委托 | 跳过 |
+| `INotifyPropertyChanged` | Subscribe to `PropertyChanged` and continue traversing its public instance properties |
+| `INotifyCollectionChanged` | Subscribe `CollectionChanged` |
+| `IEnumerable` / `IDictionary` (excluding `string`) | Traverse elements (dictionary traversal Value) |
+| Other POCOs, value types, delegates | Skip |
 
-遍历属性时，跳过以下几类：有索引参数的属性、没有公开 getter 的属性、标注 `[JsonIgnore]`（`Condition = Always`）的属性、值类型、`string` 和委托。每个 getter 都包在 `try/catch` 中。
+When iterating over properties, skip the following categories: properties with index parameters, properties without public getters, properties marked `[JsonIgnore]` (`Condition = Always`), value types, `string`, and delegates. Each getter is wrapped in `try/catch`.
 
-订阅是增量且幂等的：
+Subscriptions are incremental and idempotent:
 
-- 已访问的对象记录在 `ConditionalWeakTable` 中。同一对象只订阅一次，环也不会导致无限递归。弱引用不会阻止对象被 GC。
-- 某个属性变更时，如果新值是可追踪对象（例如子配置被整体替换），就补订阅这个新值。`PropertyName` 为空时，重新遍历该对象的所有子节点。
-- 集合发生 `Add`/`Replace` 时，补订阅新元素；发生 `Reset` 时，重新遍历整个集合。
-- 被替换掉的旧对象不主动退订。它们以后如果再触发事件，只会多产生一次保存请求，没有副作用。
+- The visited object is recorded in `ConditionalWeakTable`. The same object is only subscribed once, and the loop will not cause infinite recursion. Weak references will not prevent the object from being GCed.
+- When an attribute changes, if the new value is a trackable object (for example, a subconfiguration is replaced as a whole), the new value is subscribed. When `PropertyName` is empty, re-traverse all child nodes of the object.
+- When `Add`/`Replace` occurs in the collection, new elements are subscribed; when `Reset` occurs, the entire collection is traversed again.
+- Old objects that have been replaced will not unsubscribe actively. If they trigger the event again in the future, they will only generate one more save request and have no side effects.
 
-不做全量重扫，原因是 `AutoLeyLineOutcropTask` 会在战斗期间把 `AllConfig.AutoFightConfig` 临时换成另一个实例。如果此时全量重扫，追踪就会挂到这个临时对象上，而原对象丢失订阅。增量订阅不会去读根节点上没有通知能力的自动属性，所以不受这次临时替换的影响。
+No full resweep is done because `AutoLeyLineOutcropTask` will temporarily replace `AllConfig.AutoFightConfig` with another instance during combat. If the entire volume is rescanned at this time, the tracking will be hung on this temporary object, and the original object will lose the subscription. Incremental subscriptions will not read automatic properties on the root node that do not have notification capabilities, so they are not affected by this temporary replacement.
 
-每次变更都会回调 `onChanged(sender)`，回调在触发事件的线程上同步执行。
+Each change will call back `onChanged(sender)`, and the callback is executed synchronously on the thread that triggered the event.
 
-### 4.2 触发器定向刷新
+### 4.2 Trigger directed refresh
 
-> 已被 [实时触发器生命周期与启停设计](realtime-trigger.md) 取代：`RefreshTriggerConfigs` 已删除，tracker 回调只负责保存（`sender` 为 `MaskWindowConfig` 时额外清画布），触发器改为每帧读取配置。下文保留为历史记录。
+> Has been replaced by [Real-time trigger life cycle and start-stop design](realtime-trigger.md): `RefreshTriggerConfigs` has been deleted, the tracker callback is only responsible for saving (the canvas is additionally cleared when `sender` is `MaskWindowConfig`), and the trigger is changed to read the configuration every frame. The following remains for historical record.
 
-`AllConfig.InitEvent()` 改为创建 tracker，回调中做两件事：
+`AllConfig.InitEvent()` Create a tracker instead, and do two things in the callback:
 
-1. `GameTaskManager.RefreshTriggerConfigs(sender)`（新增重载）。
-2. `OnAnyChangedAction?.Invoke()`，也就是 `ConfigService.RequestSave`。
+1. `GameTaskManager.RefreshTriggerConfigs(sender)` (new overload).
+2. `OnAnyChangedAction?.Invoke()`, which is `ConfigService.RequestSave`.
 
-`NotificationConfig` 仍然单独订阅，用来调用 `NotificationService.RefreshNotifiers()`。
+`NotificationConfig` is still subscribed separately and is used to call `NotificationService.RefreshNotifiers()`.
 
-各触发器的 `Init()` 只依赖自身对应的那份子配置（已逐一核对），映射如下：
+The `Init()` of each trigger only depends on its corresponding configuration (checked one by one), and the mapping is as follows:
 
-| `sender` 类型 | 重新 `Init()` 的触发器 |
+| Type `sender` | Re-trigger for `Init()` |
 | --- | --- |
 | `AutoPickConfig` | AutoPick |
 | `AutoSkipConfig` | AutoSkip |
@@ -115,81 +115,81 @@ XAML 里约有 44 处配置绑定使用了 `UpdateSourceTrigger=PropertyChanged`
 | `MapMaskConfig` | MapMask |
 | `SkillCdConfig` | SkillCd |
 
-当有触发器被刷新，或者 `sender` 是 `MaskWindowConfig` 时，额外执行一次 `DrawContent.ClearAll()`。这样可以保留两种原有行为：关闭触发器时擦掉它的残留绘制，以及切换识别结果显示开关时清掉过期的图形。其他配置变更不再刷新触发器，也不再清空画布。
+When a trigger is refreshed, or `sender` is `MaskWindowConfig`, `DrawContent.ClearAll()` is executed one more time. This preserves two original behaviors: erasing the residual drawing of the trigger when it is turned off, and clearing out expired graphics when the recognition result display switch is toggled. Other configuration changes no longer refresh the trigger, nor clear the canvas.
 
-刷新仍然是同步执行的，不做防抖，因此"改开关后触发器立即生效"的语义保持不变。
+The refresh is still executed synchronously without anti-shake, so the semantics of "the trigger takes effect immediately after changing the switch" remain unchanged.
 
-显式调用无参 `RefreshTriggerConfigs()` 的地方保持全量刷新，比如 AutoPick 名单编辑窗口：它只改了文件，配置里的 bool 值可能没有变化。
+Explicit calls without parameters `RefreshTriggerConfigs()` maintain full refresh, such as the AutoPick list editing window: it only changes the file, and the bool value in the configuration may not change.
 
-### 4.3 保存调度
+### 4.3 Save schedule
 
-`ConfigService` 内部维护两个版本号：
+`ConfigService` maintains two version numbers internally:
 
-- `_changeSeq`：每次保存请求时加 1。
-- `_persistedSeq`：已经落盘的快照对应的 `_changeSeq`。
+- `_changeSeq`: Add 1 each time the request is saved.
+- `_persistedSeq`: `_changeSeq` corresponding to the snapshot that has been placed.
 
-两者不相等时，表示有未保存的改动。
+When the two are not equal, it means there are unsaved changes.
 
-防抖（`RequestSave`，任意线程可调用）：
+Anti-shake (`RequestSave`, can be called by any thread):
 
-1. `_changeSeq++`。如果当前没有待执行的保存，就启动一个 500ms 的定时器。窗口内的多次请求合并为一次，最大延迟有上限。
-2. 定时器触发后，在 UI 线程上以 `DispatcherPriority.Background` 生成快照：先读取 `_changeSeq`，再序列化得到 JSON。
-3. 回到线程池执行原子写。写入前检查：如果快照的版本号不大于 `_persistedSeq`，说明已经有更新的内容落盘，本次直接跳过。
+1. `_changeSeq++`. If there are no saves pending, a 500ms timer is started. Multiple requests within the window are merged into one, and the maximum delay is capped.
+2. After the timer is triggered, generate a snapshot with `DispatcherPriority.Background` on the UI thread: read `_changeSeq` first, and then serialize it to obtain JSON.
+3. Return to the thread pool to perform atomic writes. Check before writing: If the version number of the snapshot is not greater than `_persistedSeq`, it means that updated content has been downloaded and will be skipped this time.
 
-快照放在 UI 线程生成，是因为绝大多数集合（包括所有 WPF 绑定的 `ObservableCollection`）都只在 UI 线程修改，在这里序列化就不会与它们竞争。任务线程改的是标量或引用，读取本身是安全的。
+Snapshots are generated on the UI thread because most collections (including all WPF-bound `ObservableCollection`) are only modified on the UI thread, and serialization will not compete with them here. The task thread changes the scalar or reference, and the read itself is safe.
 
-兜底策略：
+Digging strategy:
 
-- UI 线程 3 秒内没有执行，或者 Dispatcher 已经开始关闭时，改在当前线程生成快照。
-- 快照生成抛异常（多半是其他线程正在改集合）时，稍后重试。连续失败 3 次后弹窗提示，并停止自动重试，等到下一次改动或退出时再尝试。
+- When the UI thread has not been executed within 3 seconds, or the Dispatcher has started to close, the snapshot will be generated in the current thread instead.
+- When the snapshot generation throws an exception (mostly because other threads are changing the collection), try again later. After 3 consecutive failures, a pop-up window will appear, and automatic retry will stop. Wait until the next change or exit to try again.
 
-读写互不阻塞：
+Reading and writing do not block each other:
 
-- 代码中读写配置（`Config.Xxx`）操作的是内存对象，全程不加锁，写完立即可读。保存链路只登记改动，不拦截任何读写。
-- 生成快照时持有的锁只在快照之间互斥，不影响属性读写。其他线程在快照期间照常读写；期间发生的改动版本号更大，会进入下一次保存。
-- 读文件（`Read()`）不加锁。原子替换保证读取方只会看到完整的旧文件或新文件。文件内容比内存最多落后一个防抖窗口，需要最新文件内容的地方先调用 `Flush()`。
-- 反过来，如果读取方打开文件时没有开放删除共享，替换会短暂失败。这时由写入方重试，读取方不受影响。
+- The read and write configuration (`Config.Xxx`) in the code operates on memory objects, which are not locked throughout the process and can be read immediately after writing. Saving the link only registers changes and does not intercept any reading or writing.
+- The lock held when generating a snapshot is only mutually exclusive between snapshots and does not affect attribute reading and writing. Other threads read and write as usual during the snapshot; the changes that occurred during the period have a larger version number and will be entered into the next save.
+- Reading file (`Read()`) is not locked. Atomic replacement guarantees that the reader will only see the complete old or new file. The file content is at most one anti-shake window behind the memory. Where the latest file content is required, call `Flush()` first.
+- Conversely, if the reader opens the file without open deletion sharing, the replacement will briefly fail. At this time, the writer will retry, and the reader will not be affected.
 
-原子写：
+Atomic writing:
 
-1. 写入临时文件 `config.json.<pid>.<guid>.tmp`，内容为 UTF-8 无 BOM，然后 `Flush(true)`。
-2. 用 `File.Move(tmp, config.json, overwrite: true)` 替换正式文件。这是同卷 rename，读取方只会看到旧文件或新文件，不会看到写了一半的文件。
-3. 替换时如果遇到共享冲突，最多重试 5 次，每次间隔 50ms，最后仍失败则弹窗，与现有行为一致。
-4. 临时文件名带上进程号和 GUID，避免主实例和桌面分身互相踩到同一个临时文件。
-5. 启动时清理 1 分钟前残留的临时文件。
+1. Write temporary file `config.json.<pid>.<guid>.tmp`, content is UTF-8 without BOM, then `Flush(true)`.
+2. Replace official documents with `File.Move(tmp, config.json, overwrite: true)`. This is the same volume rename, the reader will only see the old file or the new file, not the half-written file.
+3. If a sharing conflict is encountered during replacement, it will be retried up to 5 times with an interval of 50ms each time. If it still fails, a pop-up window will appear, which is consistent with the existing behavior.
+4. The temporary file name carries the process ID and GUID to prevent the main instance and the desktop clone from stepping on the same temporary file.
+5. Clean up the temporary files left 1 minute ago during startup.
 
-### 4.4 立即保存与退出落盘
+### 4.4 Immediately save and exit the placement
 
-- `Save()`：先执行 `_changeSeq++`，再同步生成快照并写盘，语义与现在一致（立即写）。不在 UI 线程时，用 `Dispatcher.Invoke` 生成快照，超时后退回当前线程。
-- `Flush()`（`IConfigService` 新增）：只在有未保存改动时执行 `Save()`。
+- `Save()`: Execute `_changeSeq++` first, then synchronize the snapshot and write to the disk. The semantics are the same as now (write immediately). When not in the UI thread, use `Dispatcher.Invoke` to generate a snapshot, and return to the current thread after timeout.
+- `Flush()` (new in `IConfigService`): Only execute `Save()` if there are unsaved changes.
 
-调用点：
+Call point:
 
-| 场景 | 处理 |
+| Scene | Processing |
 | --- | --- |
 | `App.OnExit` | `Flush()` |
-| `AppDomain.ProcessExit`（覆盖 `Environment.Exit`） | `Flush()`，不弹窗 |
-| `SystemControl.RestartApplication` | 启动新进程前 `Flush()`，避免新进程读到旧配置 |
-| `ChildSessionProcessLauncher.LaunchBetterGiAsync` | 启动分身前 `Flush()` |
-| `RepoWebBridge.GetUserConfigJson` | 读取文件前 `Flush()` |
+| `AppDomain.ProcessExit` (covers `Environment.Exit`) | `Flush()`, no pop-ups |
+| `SystemControl.RestartApplication` | `Flush()` before starting a new process to prevent the new process from reading the old configuration |
+| `ChildSessionProcessLauncher.LaunchBetterGiAsync` | Before activating the clone `Flush()` |
+| `RepoWebBridge.GetUserConfigJson` | Before reading the file `Flush()` |
 
-`Process.Kill` 和崩溃时，最多丢失最近约 500ms 内的改动。
+When `Process.Kill` and crash, changes within the last 500ms or so will be lost at most.
 
-## 5. 行为变化
+## 5. Behavioral changes
 
-| 场景 | 之前 | 之后 |
+| Scene | Before | After |
 | --- | --- | --- |
-| 输入框每输入一个字符 | 全量刷新 7 个触发器，同步写盘 | 只刷新相关触发器（如果有），500ms 合并写一次 |
-| 修改与触发器无关的配置 | SkillCd 的 CD 计时归零，AutoPick 重读名单，画布被清空 | 不影响触发器 |
-| 脚本通过 `AddTrigger` 强制启用的 AutoPick | 任意配置变更都会把它重置为全局开关状态 | 只有 `AutoPickConfig` 变更时才会重置 |
-| 修改 `OtherConfig` 和嵌套对象、增删集合 | 只在托盘退出时保存 | 自动保存 |
-| 写盘中途进程退出 | 可能留下损坏的 `config.json` | 旧文件保持完整 |
-| 非 UI 线程写配置 | 在该线程上序列化和写盘 | 只登记改动，序列化在 UI 线程完成 |
+| Each time a character is entered in the input box | Refresh all 7 triggers and write to disk synchronously | Only refresh relevant triggers (if any), merge and write once every 500ms |
+| Modify configurations unrelated to triggers | SkillCd's CD timing is reset to zero, AutoPick rereads the list, and the canvas is cleared | Does not affect triggers |
+| The script forces AutoPick to be enabled via `AddTrigger` | Any configuration change will reset it to the global switch state | Only `AutoPickConfig` will be reset |
+| Modify `OtherConfig` and nested objects, add and delete collections | Save only when the tray exits | Automatically save |
+| The process exits mid-disk writing | May leave damaged `config.json` | Old files remain intact |
+| Non-UI thread writes configuration | Serialize and write disk on this thread | Only register changes, serialization is completed on UI thread |
 
-## 6. 改动清单
+## 6. Change list
 
-- 新增 `Core/Config/ConfigChangeTracker.cs`。
-- `Core/Config/AllConfig.cs`：`InitEvent()` 改用 tracker，删除 `OnAnyPropertyChanged`。
-- `GameTask/GameTaskManager.cs`：新增 `RefreshTriggerConfigs(object? changedConfig)`。
-- `Service/ConfigService.cs`、`Service/Interface/IConfigService.cs`：实现保存调度、原子写和 `Flush()`。
-- `App.xaml.cs`、`GameTask/SystemControl.cs`、`Service/ChildSession/ChildSessionProcessLauncher.cs`、`Core/Script/WebView/RepoWebBridge.cs`：在对应位置调用 `Flush()`。
+- Added `Core/Config/ConfigChangeTracker.cs`.
+- `Core/Config/AllConfig.cs`: `InitEvent()` Use tracker instead, delete `OnAnyPropertyChanged`.
+- `GameTask/GameTaskManager.cs`: Added `RefreshTriggerConfigs(object? changedConfig)`.
+- `Service/ConfigService.cs`, `Service/Interface/IConfigService.cs`: Implement save scheduling, atomic write and `Flush()`.
+- `App.xaml.cs`, `GameTask/SystemControl.cs`, `Service/ChildSession/ChildSessionProcessLauncher.cs`, `Core/Script/WebView/RepoWebBridge.cs`: call `Flush()` at the corresponding position.

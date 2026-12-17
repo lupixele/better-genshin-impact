@@ -16,54 +16,54 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.AutoPathing.Handler;
 
 /// <summary>
-/// 挖矿并拾取
+/// Mine and pick up
 /// </summary>
 public class MiningHandler : IActionHandler
 {
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根
+    /// Configure root
     /// </summary>
     private readonly AllConfig _config;
 
     private readonly string[] _miningActions =
     [
-        "莉奈娅 moveby(0,2000),wait(0.5),charge(0.6),wait(0.5),click(middle),wait(0.1)",
-        "爱诺 attack(1.5)",
-        "诺艾尔 attack(1.3)",
-        "玛薇卡 attack(0.20),j,wait(0.5),attack(0.6)",
-        "迪希雅 attack(0.6),mousedown,wait(2.1),mouseup,j",
-        "娜维娅 attack(1.25)",
-        "辛焱 attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8)",
-        "重云 attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8)",
-        "荒泷一斗 attack(0.1),charge(1.9),j,wait(0.5),attack(0.2)",
-        "基尼奇 attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8)",
-        "菲米尼 attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8)",
-        "卡维 attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8)",
-        "优菈 attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8)",
-        "嘉明 attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8)",
-        "多莉 attack(2.0)",
-        "北斗 attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8)",
-        "早柚 attack(0.23),j,wait(0.6),attack(0.23),j,wait(0.6),attack(0.23),j,wait(0.6),attack(0.23),j,wait(0.6)",
-        "迪卢克 charge(3.15),j",
-        "坎蒂丝 e(hold,wait)",
-        "雷泽 e(hold,wait)",
-        "凝光 attack(4.0)",
-        "钟离 e(hold,wait)"
+        "Linaya moveby(0,2000),wait(0.5),charge(0.6),wait(0.5),click(middle),wait(0.1)",
+        "Aino attack(1.5)",
+        "Noelle attack(1.3)",
+        "Mavica attack(0.20),j,wait(0.5),attack(0.6)",
+        "Desiya attack(0.6),mousedown,wait(2.1),mouseup,j",
+        "Navia attack(1.25)",
+        "Xin Yan attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8)",
+        "Chongyun attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8)",
+        "Arataki Ito attack(0.1),charge(1.9),j,wait(0.5),attack(0.2)",
+        "Kinic attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8)",
+        "Fimini attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8)",
+        "Kawi attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8)",
+        "Yula attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8)",
+        "Jiaming attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8)",
+        "Dolly attack(2.0)",
+        "Beidou attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8),attack(0.28),jump,wait(0.8)",
+        "Zayou attack(0.23),j,wait(0.6),attack(0.23),j,wait(0.6),attack(0.23),j,wait(0.6),attack(0.23),j,wait(0.6)",
+        "Diluc charge(3.15),j",
+        "Candice e(hold,wait)",
+        "Lei Ze e(hold,wait)",
+        "Condensing light attack(4.0)",
+        "Zhongli e(hold,wait)"
     ];
     
 
     private readonly ScanPickTask _scanPickTask;
 
     /// <summary>
-    /// 创建挖矿处理器
+    /// Create a mining processor
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
+    /// <param name="config">Configure root </param>
     public MiningHandler(GameRuntime runtime, AllConfig config)
     {
         _runtime = runtime;
@@ -76,11 +76,11 @@ public class MiningHandler : IActionHandler
         var combatScenes = await RunnerContext.Instance.GetCombatScenes(_runtime, _config, ct);
         if (combatScenes == null)
         {
-            Logger.LogError("队伍识别未初始化成功！");
+            Logger.LogError("Team identification was not initialized successfully!");
             return;
         }
 
-        // 挖矿
+        // Mining
         Mining(combatScenes);
 
 
@@ -90,7 +90,7 @@ public class MiningHandler : IActionHandler
         {
             await _runtime.Delay(1000, ct);
 
-            // 拾取
+            // pick up
             await _scanPickTask.Start(ct);
         }
     }

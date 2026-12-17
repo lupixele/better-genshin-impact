@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -11,28 +11,28 @@ using BetterGenshinImpact.GameTask.QuestVoice.Core.Routing;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Routing;
 
-/// <summary>RoutingCatalogValidation：原神自动配音的业务类型。</summary>
+/// <summary>RoutingCatalogValidation: Genshin Impact automatic dubbing business type. </summary>
 internal static class RoutingCatalogValidation
 {
-    /// <summary>执行规范化与边缘空白处理，不作模糊角色猜测。</summary>
+    /// <summary>Perform normalization and edge margin processing without making fuzzy role guessing. </summary>
     public static string Normalize(string value, string field)
     {
         try { return value.Trim().Normalize(NormalizationForm.FormC); }
         catch (ArgumentException) { throw RoutingPath.Invalid(field, "Invalid Unicode text."); }
     }
 
-    /// <summary>Same：执行RoutingCatalogValidation中的对应校验或计算步骤。</summary>
+    /// <summary>Same: Execute the corresponding verification or calculation steps in RoutingCatalogValidation. </summary>
     public static bool Same(string left, string right) =>
         StringComparer.OrdinalIgnoreCase.Equals(Normalize(left, "Name"), Normalize(right, "Name"));
 
-    /// <summary>Text：执行RoutingCatalogValidation中的对应校验或计算步骤。</summary>
+    /// <summary>Text: Execute the corresponding verification or calculation steps in RoutingCatalogValidation. </summary>
     public static string Text(string? value, string field)
     {
         if (string.IsNullOrWhiteSpace(value)) throw RoutingPath.Invalid(field, "Nonempty text is required.");
         return Normalize(value, field);
     }
 
-    /// <summary>校验配置的边界、引用和参数关系。</summary>
+    /// <summary>Verify the boundaries, references and parameter relationships of the configuration. </summary>
     public static void Validate(RoutingCatalog catalog)
     {
         if (catalog.Version is not (1 or 2)) throw RoutingPath.Invalid("Version", "Expected version 1 or 2.");
@@ -82,24 +82,24 @@ internal static class RoutingCatalogValidation
             Reference(voiceIds, speaker.VoiceId, field + ".VoiceId");
         }
         Reference(speakerIds, catalog.ProtagonistId, "ProtagonistId");
-        // 新版管理目录拒绝昵称抢占其他角色；旧版既有路由优先级保持兼容。
+        // The new version of the management directory refuses nicknames to preempt other roles; the existing routing priorities of the old version remain compatible.
         if (catalog.Version >= 2)
             foreach (var player in catalog.PlayerNames)
                 foreach (var speaker in catalog.Speakers)
                     if ((catalog.ProtagonistId is null || !Same(speaker.Id, catalog.ProtagonistId))
                         && speaker.Names.Concat(speaker.Aliases).Concat(speaker.Corrections).Any(name => Same(name, player)))
-                        throw RoutingPath.Invalid("PlayerNames", $"玩家昵称 '{player}' 与角色 '{speaker.Id}' 的识别名称冲突。");
+                        throw RoutingPath.Invalid("PlayerNames", $"Player nickname '{player}' conflicts with character '{speaker.Id}' identifying name.");
         Reference(voiceIds, catalog.NarratorVoiceId, "NarratorVoiceId");
         Reference(voiceIds, catalog.FallbackVoiceId, "FallbackVoiceId");
     }
 
-    /// <summary>Add：执行RoutingCatalogValidation中的对应校验或计算步骤。</summary>
+    /// <summary>Add: Execute the corresponding verification or calculation steps in RoutingCatalogValidation. </summary>
     private static void Add(HashSet<string> set, string? value, string field)
     {
         if (!set.Add(Text(value, field))) throw RoutingPath.Invalid(field, "Duplicate or ambiguous normalized value.");
     }
 
-    /// <summary>Reference：执行RoutingCatalogValidation中的对应校验或计算步骤。</summary>
+    /// <summary>Reference: Execute the corresponding verification or calculation steps in RoutingCatalogValidation. </summary>
     private static void Reference(HashSet<string> ids, string? id, string field)
     {
         if (id is not null && !ids.Contains(Text(id, field)))

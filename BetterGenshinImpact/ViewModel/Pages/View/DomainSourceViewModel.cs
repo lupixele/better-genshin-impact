@@ -5,24 +5,24 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace BetterGenshinImpact.ViewModel.Pages.View;
 
 /// <summary>
-/// 自动秘境的“秘境来源”：把 domain_name 拆成“跟随培养计划”和“指定秘境”两个互斥选项。
-/// 存储格式不变：跟随培养计划时 domain_name 为 <see cref="AutoDomainTask.TrainingGuideOption"/>，指定秘境时为秘境名（空为未选择）。
-/// 在本对象存在期间记住上一次指定的秘境，切回“指定秘境”时恢复。
+/// The "secret realm source" of the automatic secret realm: split the domain_name into two mutually exclusive options: "Follow the training plan" and "Specify the secret realm".
+/// The storage format remains unchanged: when following the training plan, domain_name is <see cref="AutoDomainTask.TrainingGuideOption"/>, and when specifying a secret realm, it is the name of the secret realm (empty means not selected).
+/// The last designated secret realm will be remembered while this object exists, and will be restored when switching back to the "designated secret realm".
 /// </summary>
 public class DomainSourceViewModel : ObservableObject
 {
-    /// <summary>读取当前保存的秘境名。</summary>
+    /// <summary>Read the currently saved secret realm name. </summary>
     private readonly Func<string?> _getDomainName;
 
-    /// <summary>写入秘境名。</summary>
+    /// <summary>Write the name of the secret realm. </summary>
     private readonly Action<string> _setDomainName;
 
-    /// <summary>上一次指定的秘境名；切回“指定秘境”时恢复，未指定过时为空字符串。</summary>
+    /// <summary>The name of the last secret realm specified; restored when switching back to "Specified Secret Realm". If not specified, it will be an empty string. </summary>
     private string _lastManualDomainName = string.Empty;
 
-    /// <summary>建立秘境来源；秘境名由宿主保存，宿主在秘境名变化后调用 <see cref="Refresh"/>。</summary>
-    /// <param name="getDomainName">读取当前秘境名。</param>
-    /// <param name="setDomainName">写入秘境名。</param>
+    /// <summary>Establish the source of the secret realm; the secret realm name is saved by the host, and the host calls <see cref="Refresh"/> after the secret realm name changes. </summary>
+    /// <param name="getDomainName">Read the current secret realm name. </param>
+    /// <param name="setDomainName">Write the name of the secret realm. </param>
     public DomainSourceViewModel(Func<string?> getDomainName, Action<string> setDomainName)
     {
         _getDomainName = getDomainName;
@@ -31,7 +31,7 @@ public class DomainSourceViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 是否跟随培养计划。只处理选中：单选按钮在同组另一项被选中时会写回 false，忽略它以免覆盖秘境名。
+    /// Whether to follow the training plan. Only handle selected: The radio button will write back false when another item in the same group is selected, ignoring it to avoid overwriting the secret name.
     /// </summary>
     public bool IsTrainingPlan
     {
@@ -45,7 +45,7 @@ public class DomainSourceViewModel : ObservableObject
         }
     }
 
-    /// <summary>是否指定秘境；选中时恢复上一次指定的秘境。与 <see cref="IsTrainingPlan"/> 一样只处理选中。</summary>
+    /// <summary>Whether to specify the secret realm; when selected, the last designated secret realm will be restored. Same as <see cref="IsTrainingPlan"/> only handles selections. </summary>
     public bool IsManualDomain
     {
         get => !IsTrainingPlan;
@@ -57,7 +57,7 @@ public class DomainSourceViewModel : ObservableObject
         }
     }
 
-    /// <summary>秘境名变化后刷新两个选项，并记住新指定的秘境。</summary>
+    /// <summary>Refresh the two options after the secret realm name changes, and remember the newly designated secret realm. </summary>
     public void Refresh()
     {
         Remember();
@@ -65,12 +65,12 @@ public class DomainSourceViewModel : ObservableObject
         OnPropertyChanged(nameof(IsManualDomain));
     }
 
-    /// <summary>判断保存的秘境名是否表示跟随培养计划。</summary>
-    /// <param name="domainName">保存的秘境名。</param>
-    /// <returns>跟随培养计划时返回 true。</returns>
+    /// <summary>Determine whether the saved secret realm name indicates following the training plan. </summary>
+    /// <param name="domainName">The name of the saved secret. </param>
+    /// <returns>Return true when following the training plan. </returns>
     public static bool IsTrainingPlanValue(string? domainName) => domainName == AutoDomainTask.TrainingGuideOption;
 
-    /// <summary>当前为指定秘境时记住秘境名（包括未选择），切回时原样恢复。</summary>
+    /// <summary>Remember the name of the secret realm (including unselected one) when it is currently a designated secret realm, and restore it to its original state when switching back. </summary>
     private void Remember()
     {
         var name = _getDomainName();

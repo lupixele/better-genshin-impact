@@ -7,35 +7,35 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.View.Behavior;
 
 /// <summary>
-/// 按绑定值切换窗口的输入相关扩展样式：鼠标穿透（WS_EX_TRANSPARENT）、不获得焦点（WS_EX_NOACTIVATE）、
-/// 不出现在 Alt+Tab（WS_EX_TOOLWINDOW）。
-/// 用于 AllowsTransparency 的分层窗口：不改动 WS_EX_LAYERED，避免分层窗口失去绘制
+/// Switch the input-related extended styles of the window according to the binding value: mouse penetration (WS_EX_TRANSPARENT), no focus (WS_EX_NOACTIVATE),
+/// Does not appear in Alt+Tab(WS_EX_TOOLWINDOW).
+/// Layered windows for AllowsTransparency: Do not change WS_EX_LAYERED to avoid losing drawing of layered windows
 /// </summary>
 public sealed class WindowInputStyleBehavior : Behavior<Window>
 {
     /// <summary>
-    /// 是否鼠标穿透
+    /// Whether the mouse penetrates
     /// </summary>
     public static readonly DependencyProperty IsClickThroughProperty =
         DependencyProperty.Register(nameof(IsClickThrough), typeof(bool), typeof(WindowInputStyleBehavior),
             new PropertyMetadata(false, OnStyleChanged));
 
     /// <summary>
-    /// 是否允许获得焦点
+    /// Whether to allow focus
     /// </summary>
     public static readonly DependencyProperty IsActivatableProperty =
         DependencyProperty.Register(nameof(IsActivatable), typeof(bool), typeof(WindowInputStyleBehavior),
             new PropertyMetadata(false, OnStyleChanged));
 
     /// <summary>
-    /// 是否不出现在 Alt+Tab 和任务栏
+    /// Whether it does not appear in Alt+Tab and taskbar
     /// </summary>
     public static readonly DependencyProperty HideFromAltTabProperty =
         DependencyProperty.Register(nameof(HideFromAltTab), typeof(bool), typeof(WindowInputStyleBehavior),
             new PropertyMetadata(true, OnStyleChanged));
 
     /// <summary>
-    /// 是否鼠标穿透
+    /// Whether the mouse penetrates
     /// </summary>
     public bool IsClickThrough
     {
@@ -44,7 +44,7 @@ public sealed class WindowInputStyleBehavior : Behavior<Window>
     }
 
     /// <summary>
-    /// 是否允许获得焦点
+    /// Whether to allow focus
     /// </summary>
     public bool IsActivatable
     {
@@ -53,7 +53,7 @@ public sealed class WindowInputStyleBehavior : Behavior<Window>
     }
 
     /// <summary>
-    /// 是否不出现在 Alt+Tab 和任务栏
+    /// Whether it does not appear in Alt+Tab and taskbar
     /// </summary>
     public bool HideFromAltTab
     {
@@ -79,7 +79,7 @@ public sealed class WindowInputStyleBehavior : Behavior<Window>
     }
 
     /// <summary>
-    /// 任一属性变化时重新应用样式
+    /// Reapply styles when any attribute changes
     /// </summary>
     private static void OnStyleChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -87,7 +87,7 @@ public sealed class WindowInputStyleBehavior : Behavior<Window>
     }
 
     /// <summary>
-    /// 窗口句柄创建或加载后应用样式
+    /// Apply styles after window handle is created or loaded
     /// </summary>
     private void OnWindowReady(object? sender, EventArgs e)
     {
@@ -95,7 +95,7 @@ public sealed class WindowInputStyleBehavior : Behavior<Window>
     }
 
     /// <summary>
-    /// 按当前属性设置扩展样式
+    /// Set extended style by current attribute
     /// </summary>
     private void Apply()
     {
@@ -121,7 +121,7 @@ public sealed class WindowInputStyleBehavior : Behavior<Window>
     }
 
     /// <summary>
-    /// 设置或清除样式位
+    /// Set or clear style bits
     /// </summary>
     private static int Set(int style, int flag, bool enabled) => enabled ? style | flag : style & ~flag;
 }

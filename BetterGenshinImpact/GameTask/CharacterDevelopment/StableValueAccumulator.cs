@@ -4,10 +4,10 @@ using System.Collections.Generic;
 namespace BetterGenshinImpact.GameTask.CharacterDevelopment;
 
 /// <summary>
-/// 连续一致值累加器。用于抑制单次 OCR 抖动，只有同一解析结果连续出现指定次数才视为稳定。
+/// Continuous consistent value accumulator. Used to suppress single OCR jitter. Only when the same parsing result appears continuously for a specified number of times is it considered stable.
 /// </summary>
-/// <typeparam name="T">参与一致性比较的结构化结果类型。</typeparam>
-/// <param name="requiredCount">判定稳定所需的连续相同次数。</param>
+/// <typeparam name="T">Structured result type involved in consistency comparison. </typeparam>
+/// <param name="requiredCount">The number of consecutive times required to determine stability. </param>
 internal sealed class StableValueAccumulator<T>(int requiredCount)
 {
     private readonly int _requiredCount = requiredCount > 0
@@ -18,17 +18,17 @@ internal sealed class StableValueAccumulator<T>(int requiredCount)
     private bool _hasValue;
 
     /// <summary>
-    /// 当前值已经连续出现的次数。
+    /// The number of consecutive occurrences of the current value.
     /// </summary>
     public int ConsecutiveCount { get; private set; }
 
     /// <summary>
-    /// 本轮采样中曾达到的最大连续次数，用于生成失败诊断信息。
+    /// The maximum number of consecutive times reached in this round of sampling, used to generate failure diagnostic information.
     /// </summary>
     public int MaxConsecutiveCount { get; private set; }
 
     /// <summary>
-    /// 加入一个有效采样值，并返回当前值是否已达到稳定要求。
+    /// Add a valid sample value and return whether the current value has reached the stability requirement.
     /// </summary>
     public bool Add(T value)
     {
@@ -48,7 +48,7 @@ internal sealed class StableValueAccumulator<T>(int requiredCount)
     }
 
     /// <summary>
-    /// 清除当前连续序列。OCR 为空或解析失败时必须调用，避免跨无效帧累计。
+    /// Clear the current sequence. Must be called when OCR is empty or parsing fails to avoid accumulation across invalid frames.
     /// </summary>
     public void Reset()
     {

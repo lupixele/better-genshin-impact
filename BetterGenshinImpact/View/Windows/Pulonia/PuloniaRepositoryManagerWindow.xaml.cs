@@ -8,13 +8,13 @@ using Wpf.Ui.Controls;
 
 namespace BetterGenshinImpact.View.Windows.Pulonia;
 
-/// <summary>Pulonia 专用仓库管理窗口，集中管理选择器所使用的来源引用。</summary>
+/// <summary>Pulonia’s dedicated warehouse management window centrally manages the source references used by selectors. </summary>
 public partial class PuloniaRepositoryManagerWindow : FluentWindow
 {
-    /// <summary>窗口使用的管理视图模型。</summary>
+    /// <summary>The management view model used by the window. </summary>
     public PuloniaRepositoryManagerViewModel ViewModel { get; }
 
-    /// <summary>建立绑定和窗口生命周期事件，业务命令均在视图模型执行。</summary>
+    /// <summary>Establish binding and window life cycle events, and business commands are executed in the view model. </summary>
     public PuloniaRepositoryManagerWindow(PuloniaRepositoryManagementService service, string? repositoryId)
     {
         ViewModel = new PuloniaRepositoryManagerViewModel(service, repositoryId);
@@ -25,7 +25,7 @@ public partial class PuloniaRepositoryManagerWindow : FluentWindow
         Closed += OnClosed;
     }
 
-    /// <summary>从添加任务入口打开，并返回关闭时选择的稳定仓库身份。</summary>
+    /// <summary>Open from the add task entrance and return the stable warehouse identity selected when closing. </summary>
     public static string? Show(ScriptRepositoryStore repositories, string? repositoryId, Window? owner)
     {
         var window = new PuloniaRepositoryManagerWindow(new PuloniaRepositoryManagementService(repositories), repositoryId)
@@ -34,14 +34,14 @@ public partial class PuloniaRepositoryManagerWindow : FluentWindow
         return window.ViewModel.SelectedRepositoryId;
     }
 
-    /// <summary>窗口呈现后读取配置，让初始化状态先于磁盘访问显示。</summary>
+    /// <summary>Read the configuration after the window is presented, so that the initialization state is displayed before disk access. </summary>
     private async void OnLoaded(object sender, RoutedEventArgs args)
     {
         Loaded -= OnLoaded;
         await ViewModel.InitializeAsync();
     }
 
-    /// <summary>关闭时取消请求并解除共享官方配置的订阅。</summary>
+    /// <summary>Cancel the request and unsubscribe from the shared official configuration when closed. </summary>
     private void OnClosed(object? sender, EventArgs args)
     {
         ViewModel.Close();

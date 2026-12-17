@@ -1,7 +1,7 @@
 namespace BetterGenshinImpact.Core.Recognition.OCR.Engine.data;
 
 /// <summary>
-///     Mat的通道顺序
+///     Mat channel order
 ///     hwc: height width channel
 ///     chw: channel height width
 /// </summary>

@@ -13,108 +13,108 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.ViewModel.Windows.Pulonia;
 
 /// <summary>
-/// 路线 CD 的独立表单草稿：先在“自动识别 / 不检查 / 自定义周期”三者中选择，自定义时再选具体周期；
-/// 只有确认后才将整个配置对象应用到任务。叶子节点另显示计划所选账户的 CD 状态，并可清除记录。
+/// Independent form draft for route CD: first choose between "automatic recognition/no checking/custom cycle", and then select the specific cycle when customizing;
+/// Only after confirmation is the entire configuration object applied to the task. The leaf node also displays the CD status of the account selected by the plan and can clear the record.
 /// </summary>
 public partial class PuloniaRouteCooldownViewModel : ObservableObject
 {
-    /// <summary>“自动识别”选项键。</summary>
+    /// <summary> “Automatic recognition” option key. </summary>
     private const string AutoChoice = "auto";
 
-    /// <summary>“不检查”选项键。</summary>
+    /// <summary> "Don't check" option key. </summary>
     private const string DisabledChoice = "disabled";
 
-    /// <summary>“自定义周期”选项键。</summary>
+    /// <summary> “Customize cycle” option key. </summary>
     private const string CustomChoice = "custom";
 
-    /// <summary>用于识别材料的原始文件位置。</summary>
+    /// <summary> Used to identify the original file location of the material. </summary>
     private string? _path;
 
-    /// <summary>原始仓库资源身份，避免缓存目录丢失材料名称。</summary>
+    /// <summary>Original warehouse resource identity to avoid losing material names in cache directories. </summary>
     private ScriptResourceReference? _resource;
 
-    /// <summary>是否有可识别的路线位置；设置方案中的草稿没有。</summary>
+    /// <summary>Is there an identifiable route location; the draft in the setup plan does not. </summary>
     private bool _hasResource;
 
-    /// <summary>清除本节点路线 CD 记录的操作，返回清除后的状态文字与是否仍有记录；没有记录或不是叶子时为空。</summary>
+    /// <summary>The operation of clearing the route CD record of this node, returning the status text after clearing and whether there are still records; it is empty when there is no record or it is not a leaf. </summary>
     private Func<Task<(string Status, bool HasRecord)>>? _clearRecord;
 
-    /// <summary>三种选择及中文名称。</summary>
+    /// <summary>Three choices and Chinese name. </summary>
     public IReadOnlyDictionary<string, string> Choices { get; } = new Dictionary<string, string>
     {
-        [AutoChoice] = "按材料自动识别（推荐）", [DisabledChoice] = "不检查 CD", [CustomChoice] = "自定义周期"
+        [AutoChoice] = "Automatic identification by material (recommended)", [DisabledChoice] = "Don't check CD", [CustomChoice] = "Custom cycle"
     };
 
-    /// <summary>自定义周期的具体模式及中文名称。</summary>
+    /// <summary> Customize the specific mode and Chinese name of the cycle. </summary>
     public IReadOnlyDictionary<PuloniaRouteRefreshMode, string> CustomModes { get; } =
         new Dictionary<PuloniaRouteRefreshMode, string>
         {
-            [PuloniaRouteRefreshMode.Rolling] = "成功后每隔 N 小时",
-            [PuloniaRouteRefreshMode.Daily] = "每日固定时刻重置",
-            [PuloniaRouteRefreshMode.Weekly] = "每周固定时刻重置",
-            [PuloniaRouteRefreshMode.CalendarDays] = "成功日期后第 N 天 00:00（午夜估算）",
-            [PuloniaRouteRefreshMode.Once] = "只执行一次"
+            [PuloniaRouteRefreshMode.Rolling] = "every N hours after success",
+            [PuloniaRouteRefreshMode.Daily] = "Reset at fixed time every day",
+            [PuloniaRouteRefreshMode.Weekly] = "Reset at fixed time every week",
+            [PuloniaRouteRefreshMode.CalendarDays] = "00:00 on the Nth day after the success date (midnight estimate)",
+            [PuloniaRouteRefreshMode.Once] = "Execute only once"
         };
 
-    /// <summary>服务器重置小时选项。</summary>
+    /// <summary>Server reset hour option. </summary>
     public IReadOnlyList<int> ResetHours { get; } = Enumerable.Range(0, 24).ToArray();
 
-    /// <summary>星期选项，周一为 1，周日为 7。</summary>
+    /// <summary>Day of the week option, Monday is 1, Sunday is 7. </summary>
     public IReadOnlyDictionary<int, string> Weekdays { get; } = new Dictionary<int, string>
-        { [1] = "周一", [2] = "周二", [3] = "周三", [4] = "周四", [5] = "周五", [6] = "周六", [7] = "周日" };
+        { [1] = "Monday", [2] = "Tuesday", [3] = "Wednesday", [4] = "Thursday", [5] = "Friday", [6] = "Saturday", [7] = "Sunday" };
 
-    /// <summary>当前选择：自动识别、不检查或自定义周期。</summary>
+    /// <summary>Current selection: automatic recognition, no check or custom cycle. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Mode), nameof(ShowCustom), nameof(ShowHours), nameof(ShowDays), nameof(ShowResetHour),
         nameof(ShowWeekday), nameof(Preview))]
     private string _choice = AutoChoice;
 
-    /// <summary>自定义周期的具体模式。</summary>
+    /// <summary> Customize the specific mode of the cycle. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Mode), nameof(ShowHours), nameof(ShowDays), nameof(ShowResetHour), nameof(ShowWeekday),
         nameof(Preview))]
     private PuloniaRouteRefreshMode _customMode = PuloniaRouteRefreshMode.Rolling;
 
-    /// <summary>相对时长草稿，以小时为单位。</summary>
+    /// <summary>Relative duration of draft, in hours. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Preview))]
     private string _hours = "24";
 
-    /// <summary>午夜日期间隔草稿。</summary>
+    /// <summary>Midnight date interval draft. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Preview))]
     private string _days = "1";
 
-    /// <summary>服务器重置小时草稿。</summary>
+    /// <summary>Server reset hour draft. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Preview))]
     private int _resetHour = PuloniaServerTime.DayResetHour;
 
-    /// <summary>每周重置星期草稿。</summary>
+    /// <summary>Reset weekly draft. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Preview))]
     private int _resetWeekday = 1;
 
-    /// <summary>整个配置对象的继承或覆盖来源。</summary>
+    /// <summary>The inheritance or override source of the entire configuration object. </summary>
     [ObservableProperty]
-    private string _configurationSource = "能力默认值";
+    private string _configurationSource = "Capability default value";
 
-    /// <summary>计划所选账户下这条路线的 CD 状态；只有叶子节点提供。</summary>
+    /// <summary>The CD status of this route under the selected account of the plan; only provided by leaf nodes. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasStatus))]
     private string? _statusText;
 
-    /// <summary>分组下属路线的识别分布，或目录引用的说明。</summary>
+    /// <summary>Identification distribution of grouped subordinate routes, or description of directory references. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasDistribution))]
     private string? _distributionText;
 
-    /// <summary>同一文件在其他计划中使用不同规则时的提示。</summary>
+    /// <summary>Tips when the same file is used with different rules in other plans. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasConflict))]
     private string? _conflictText;
 
-    /// <summary>实际写入参数的模式。</summary>
+    /// <summary>The mode in which parameters are actually written. </summary>
     public PuloniaRouteRefreshMode Mode => Choice switch
     {
         AutoChoice => PuloniaRouteRefreshMode.Auto,
@@ -122,34 +122,34 @@ public partial class PuloniaRouteCooldownViewModel : ObservableObject
         _ => CustomMode
     };
 
-    /// <summary>是否显示自定义周期选择。</summary>
+    /// <summary>Whether to display custom cycle selection. </summary>
     public bool ShowCustom => Choice == CustomChoice;
 
-    /// <summary>是否显示相对小时输入。</summary>
+    /// <summary> Whether to display relative hour input. </summary>
     public bool ShowHours => Mode == PuloniaRouteRefreshMode.Rolling;
 
-    /// <summary>是否显示日期间隔输入。</summary>
+    /// <summary>Whether to display date interval input. </summary>
     public bool ShowDays => Mode == PuloniaRouteRefreshMode.CalendarDays;
 
-    /// <summary>是否显示服务器重置小时。</summary>
+    /// <summary> Whether to display the server reset hour. </summary>
     public bool ShowResetHour => Mode is PuloniaRouteRefreshMode.Daily or PuloniaRouteRefreshMode.Weekly;
 
-    /// <summary>是否显示每周重置星期。</summary>
+    /// <summary> Whether to display the weekly reset day. </summary>
     public bool ShowWeekday => Mode == PuloniaRouteRefreshMode.Weekly;
 
-    /// <summary>是否显示账户状态。</summary>
+    /// <summary>Whether to display the account status. </summary>
     public bool HasStatus => !string.IsNullOrEmpty(StatusText);
 
-    /// <summary>是否显示识别分布。</summary>
+    /// <summary>Whether to display the recognition distribution. </summary>
     public bool HasDistribution => !string.IsNullOrEmpty(DistributionText);
 
-    /// <summary>是否显示规则冲突提示。</summary>
+    /// <summary> Whether to display rule conflict prompts. </summary>
     public bool HasConflict => !string.IsNullOrEmpty(ConflictText);
 
-    /// <summary>是否可以清除本节点的成功记录。</summary>
+    /// <summary>Whether it is possible to clear the success record of this node. </summary>
     public bool CanClearRecord => _clearRecord is not null;
 
-    /// <summary>识别结果和有效规则；无效输入在预览中显示原因。</summary>
+    /// <summary>Identifies results and valid rules; invalid input shows the reason in the preview. </summary>
     public string Preview
     {
         get
@@ -159,19 +159,19 @@ public partial class PuloniaRouteCooldownViewModel : ObservableObject
                 var policy = PuloniaRouteCooldown.Resolve(_path, _resource,
                     new JObject { [PuloniaRouteCooldown.ParameterName] = BuildValue() });
                 var recognition = !_hasResource
-                    ? "识别：设置方案不对应具体路线，挂到节点后按各路线的目录识别"
+                    ? "Identification: The setting plan does not correspond to specific routes. After being linked to the node, it is identified according to the directory of each route."
                     : policy.MaterialName is { } material
-                        ? $"识别：目录「{material}」"
-                        : "识别：路径中没有已知的材料或类别目录，自动识别时成功后不会跳过，可选择“自定义周期”";
-                return $"{recognition}\n规则：{policy.Description}\n依据：{PuloniaRouteCooldown.CompletionBasis}";
+                        ? $"Identification: Directory '{material}'"
+                        : "Recognition: There are no known materials or category directories in the path. Automatic identification will not be skipped after success. You can select 'Custom Cycle'";
+                return $"{recognition}\n Rule: {policy.Description}\n Basis: {PuloniaRouteCooldown.CompletionBasis}";
             }
             catch (Exception ex) when (ex is FormatException or ArgumentException or OverflowException or PuloniaTaskValidationException)
-            { return "配置无效：" + ex.Message; }
+            { return "Invalid configuration:" + ex.Message; }
         }
     }
 
-    /// <summary>加载独立配置草稿，不持有任务的可变参数对象。</summary>
-    public void Load(JToken? value, string source = "能力默认值")
+    /// <summary>Loads an independent configuration draft and does not hold the variable parameter object of the task. </summary>
+    public void Load(JToken? value, string source = "Capability default value")
     {
         var settings = value as JObject ?? PuloniaRouteCooldown.CreateDefaults();
         PuloniaRouteCooldown.TryParseMode(settings.Value<string>("mode"), out var mode);
@@ -190,7 +190,7 @@ public partial class PuloniaRouteCooldownViewModel : ObservableObject
         OnPropertyChanged(nameof(Preview));
     }
 
-    /// <summary>更新材料识别位置，目录预览使用虚拟文件名，不读取或创建磁盘文件。</summary>
+    /// <summary>Updated material identification locations, catalog previews use virtual file names, do not read or create disk files. </summary>
     public void SetResource(string? path, ScriptResourceReference? resource, bool isDirectory = false)
     {
         _path = isDirectory && path is not null ? System.IO.Path.Combine(path, "__preview__.json") : path;
@@ -199,7 +199,7 @@ public partial class PuloniaRouteCooldownViewModel : ObservableObject
         OnPropertyChanged(nameof(Preview));
     }
 
-    /// <summary>设置账户状态与清除操作；清除操作返回清除后的状态文字与是否仍有记录（用户取消确认时仍有）。</summary>
+    /// <summary>Set the account status and clear operation; the clear operation returns the status text after clearing and whether there are still records (there are still records when the user cancels confirmation). </summary>
     internal void SetStatus(string? text, Func<Task<(string Status, bool HasRecord)>>? clearRecord)
     {
         StatusText = text;
@@ -208,20 +208,20 @@ public partial class PuloniaRouteCooldownViewModel : ObservableObject
         ClearRecordCommand.NotifyCanExecuteChanged();
     }
 
-    /// <summary>设置分组的识别分布或目录说明。</summary>
+    /// <summary>Set the identification distribution or directory description of the group. </summary>
     internal void SetDistribution(string? text) => DistributionText = text;
 
-    /// <summary>设置跨计划规则不一致的提示。</summary>
+    /// <summary>Set prompts for inconsistent rules across plans. </summary>
     internal void SetConflict(string? text) => ConflictText = text;
 
-    /// <summary>清除本节点在所选账户下的完成记录，让路线下次照常执行；确认由调用方提供的操作完成。</summary>
+    /// <summary>Clear the completion record of this node under the selected account, so that the route can be executed as usual next time; confirm the completion of the operation provided by the caller. </summary>
     [RelayCommand(CanExecute = nameof(CanClearRecord))]
     private async Task ClearRecordAsync()
     {
         if (_clearRecord is not { } clear) return;
         var (status, hasRecord) = await clear();
         StatusText = status;
-        // 清除后本次打开的表单不再提供清除；取消确认时仍有记录，可再次清除
+        // After clearing, the form opened this time will no longer provide clearing; when canceling confirmation, there are still records and can be cleared again.
         if (!hasRecord)
         {
             _clearRecord = null;
@@ -230,25 +230,25 @@ public partial class PuloniaRouteCooldownViewModel : ObservableObject
         }
     }
 
-    /// <summary>只输出当前模式使用的字段，配置对象作为一个整体参与参数覆盖。</summary>
+    /// <summary>Only output the fields used by the current mode, and the configuration object as a whole participates in parameter coverage. </summary>
     public JObject BuildValue()
     {
         var value = new JObject { ["mode"] = PuloniaRouteCooldown.FormatMode(Mode) };
         if (ShowHours)
         {
             if (!double.TryParse(Hours, NumberStyles.Float, CultureInfo.InvariantCulture, out var hours))
-                throw new FormatException("相对 CD 小时数必须是数字。");
+                throw new FormatException("Relative CD hours must be numeric.");
             value["hours"] = hours;
         }
         if (ShowDays)
         {
             if (!int.TryParse(Days, NumberStyles.Integer, CultureInfo.InvariantCulture, out var days))
-                throw new FormatException("日期间隔必须是正整数天数。");
+                throw new FormatException("The date interval must be a positive integer number of days.");
             value["days"] = days;
         }
         if (ShowResetHour) value["reset_hour"] = ResetHour;
         if (ShowWeekday) value["reset_weekday"] = ResetWeekday;
-        PuloniaRouteCooldown.ValidateSettings(value, "路线 CD");
+        PuloniaRouteCooldown.ValidateSettings(value, "Route CD");
         return value;
     }
 }

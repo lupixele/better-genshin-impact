@@ -6,8 +6,8 @@ using Microsoft.Xaml.Behaviors;
 namespace BetterGenshinImpact.View.Behavior;
 
 /// <summary>
-/// 窗口隐藏或最小化时执行命令。
-/// IsVisibleChanged 的事件参数不是 EventArgs，无法直接用 EventTrigger 绑定，所以单独做成 Behavior。
+/// Execute the command when the window is hidden or minimized.
+/// The event parameter of IsVisibleChanged is not EventArgs and cannot be directly bound with EventTrigger, so it is made into Behavior separately.
 /// </summary>
 public sealed class WindowHiddenCommandBehavior : Behavior<Window>
 {

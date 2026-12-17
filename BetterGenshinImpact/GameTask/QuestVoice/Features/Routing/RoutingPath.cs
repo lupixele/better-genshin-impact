@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -10,10 +10,10 @@ using BetterGenshinImpact.GameTask.QuestVoice.Core.Tts;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Routing;
 
-/// <summary>RoutingPath：原神自动配音的业务类型。</summary>
+/// <summary>RoutingPath: Genshin Impact automatic dubbing business type. </summary>
 internal static class RoutingPath
 {
-    /// <summary>Resolve：执行RoutingPath中的对应校验或计算步骤。</summary>
+    /// <summary>Resolve: Execute the corresponding verification or calculation step in RoutingPath. </summary>
     public static string Resolve(string relativePath, string directory, string field)
     {
         if (string.IsNullOrWhiteSpace(relativePath) || Path.IsPathRooted(relativePath))
@@ -34,7 +34,7 @@ internal static class RoutingPath
         { throw Invalid(field, "Invalid relative file path."); }
     }
 
-    /// <summary>Invalid：执行RoutingPath中的对应校验或计算步骤。</summary>
+    /// <summary>Invalid: Execute the corresponding verification or calculation step in RoutingPath. </summary>
     internal static VoiceException Invalid(string field, string message) =>
         new(VoiceErrorCode.Configuration, $"{field}: {message}");
 }

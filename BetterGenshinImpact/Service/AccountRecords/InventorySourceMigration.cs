@@ -8,29 +8,29 @@ using BetterGenshinImpact.Service.AccountRecords.Model;
 
 namespace BetterGenshinImpact.Service.AccountRecords;
 
-/// <summary>将旧来源字典中的批次摘要一次性转存为事件，不增加来源分析逻辑。</summary>
+/// <summary> Transfer the batch summaries in the old source dictionary to events at one time without adding source analysis logic. </summary>
 public sealed partial class InventoryStore
 {
-    /// <summary>先可靠保存各账号的历史，再精简来源字典；稳定 ID 保证中断后可重复执行。</summary>
+    /// <summary>First reliably save the history of each account, and then streamline the source dictionary; Stable ID ensures that it can be executed repeatedly after interruption. </summary>
     private void MigrateSourceAttempts(Dictionary<string, AccountRecordSource> sources)
     {
         var legacy = sources.Values.SelectMany(source => source.LegacyAttempts.Select(attempt => (source, attempt))).ToArray();
         if (legacy.Length == 0) return;
-        // 旧来源接受的 UID 范围更宽；仅迁移当前支持的账号，避免旧数据阻塞维护和写入。
+        // The old source accepts a wider range of UIDs; only currently supported accounts are migrated to avoid old data blocking maintenance and writing.
         foreach (var group in legacy.Where(pair => IsValidUid(pair.attempt.Uid)).GroupBy(pair => pair.attempt.Uid))
         {
             var data = Load(group.Key);
             foreach (var (source, attempt) in group)
             {
                 var id = "legacy-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source.Reference + "\n" + attempt.Id)));
-                if (data.Events.Any(item => item.Id == id) || HasReceipt(data, "历史上报", "Id:" + id)) continue;
-                // 旧摘要缺乏完整逐物品输入，保留原摘要，不伪造库存或重新亮灯。
+                if (data.Events.Any(item => item.Id == id) || HasReceipt(data, "History report", "Id:" + id)) continue;
+                // The old summary lacks complete item-by-item input, retain the original summary, and do not fake inventory or relight.
                 data.Events.Add(new InventoryEvent
                 {
-                    Id = id, Name = "历史上报", Source = source.Reference, AttemptId = attempt.Id,
+                    Id = id, Name = "History report", Source = source.Reference, AttemptId = attempt.Id,
                     Kind = "LegacyAttempt", State = attempt.Failed ? "Error" : "Completed", Archived = true,
                     RecordedAt = attempt.CreatedAt, EndedAt = attempt.CreatedAt,
-                    Message = "旧版来源上报摘要。", History = attempt.Errors.ToList()
+                    Message = "Summary of old source reports.", History = attempt.Errors.ToList()
                 });
             }
             PersistInventory(data);

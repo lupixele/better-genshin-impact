@@ -9,25 +9,25 @@ using Microsoft.Xaml.Behaviors;
 namespace BetterGenshinImpact.View.Behavior;
 
 /// <summary>
-/// 为 WPF TreeView 提供可双向绑定的选中项，避免在页面代码后置中处理交互。
+/// Provide WPF TreeView with bidirectionally bindable selections to avoid having to handle interactions in the page code-behind.
 /// </summary>
 public sealed class TreeViewSelectedItemBehavior : Behavior<TreeView>
 {
     /// <summary>
-    /// 可双向绑定的树选中项依赖属性。
+    /// A bidirectionally bindable tree selection dependency property.
     /// </summary>
     public static readonly DependencyProperty SelectedItemProperty = DependencyProperty.Register(
         nameof(SelectedItem), typeof(object), typeof(TreeViewSelectedItemBehavior),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, OnSelectedItemChanged));
 
     /// <summary>
-    /// 点击树空白区域时是否取消选中的依赖属性；默认关闭，保持原有选择行为。
+    /// Whether to deselect the dependent property when clicking on a blank area of ​​the tree; it is turned off by default and the original selection behavior is maintained.
     /// </summary>
     public static readonly DependencyProperty ClearSelectionOnEmptyClickProperty = DependencyProperty.Register(
         nameof(ClearSelectionOnEmptyClick), typeof(bool), typeof(TreeViewSelectedItemBehavior), new PropertyMetadata(false));
 
     /// <summary>
-    /// 当前树选中项。
+    /// The current tree selection.
     /// </summary>
     public object? SelectedItem
     {
@@ -36,7 +36,7 @@ public sealed class TreeViewSelectedItemBehavior : Behavior<TreeView>
     }
 
     /// <summary>
-    /// 点击树空白区域时是否取消当前选中项，让“按选中位置添加”的工具栏可以回到“添加到末尾”。
+    /// Whether to cancel the currently selected item when clicking on a blank area of ​​the tree, so that the "Add by selected position" toolbar can return to "Add to end".
     /// </summary>
     public bool ClearSelectionOnEmptyClick
     {
@@ -45,7 +45,7 @@ public sealed class TreeViewSelectedItemBehavior : Behavior<TreeView>
     }
 
     /// <summary>
-    /// 关联 TreeView 后订阅选中项与空白点击事件。
+    /// After associating the TreeView, subscribe to the selected item and blank click events.
     /// </summary>
     protected override void OnAttached()
     {
@@ -55,7 +55,7 @@ public sealed class TreeViewSelectedItemBehavior : Behavior<TreeView>
     }
 
     /// <summary>
-    /// 解除关联时移除事件订阅。
+    /// Remove event subscription when disassociating.
     /// </summary>
     protected override void OnDetaching()
     {
@@ -65,7 +65,7 @@ public sealed class TreeViewSelectedItemBehavior : Behavior<TreeView>
     }
 
     /// <summary>
-    /// 将用户在树中的选择同步回 ViewModel。
+    /// Synchronize the user's selection in the tree back to the ViewModel.
     /// </summary>
     private void OnTreeSelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
     {
@@ -74,7 +74,7 @@ public sealed class TreeViewSelectedItemBehavior : Behavior<TreeView>
     }
 
     /// <summary>
-    /// 启用空白点击取消选中时，点在树项与滚动条之外即取消当前选中；选中项随 SelectedItemChanged 同步为 null。
+    /// When blank click is enabled to deselect, clicking outside the tree item and scroll bar will deselect the current selection; the selected item will be null simultaneously with SelectedItemChanged.
     /// </summary>
     private void OnTreePreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
@@ -86,7 +86,7 @@ public sealed class TreeViewSelectedItemBehavior : Behavior<TreeView>
     }
 
     /// <summary>
-    /// 判断点击位置是否位于树项或滚动条内；文本等内容元素沿逻辑树向上查找。
+    /// Determine whether the click position is within a tree item or scroll bar; search content elements such as text upward along the logical tree.
     /// </summary>
     private static bool IsInsideItemOrScrollBar(DependencyObject? source)
     {
@@ -100,7 +100,7 @@ public sealed class TreeViewSelectedItemBehavior : Behavior<TreeView>
     }
 
     /// <summary>
-    /// 在 ViewModel 恢复撤销快照后，尽量把对应容器重新设为选中。
+    /// After the ViewModel restores and undoes the snapshot, try to re-select the corresponding container.
     /// </summary>
     private static void OnSelectedItemChanged(DependencyObject dependencyObject,
         DependencyPropertyChangedEventArgs args)
@@ -117,7 +117,7 @@ public sealed class TreeViewSelectedItemBehavior : Behavior<TreeView>
     }
 
     /// <summary>
-    /// 递归查找已生成的树项容器；未展开的分支不会被强制实例化。
+    /// Generated tree item containers are searched recursively; unexpanded branches are not forced to be instantiated.
     /// </summary>
     private static TreeViewItem? FindContainer(ItemsControl parent, object item)
     {

@@ -87,7 +87,7 @@ internal sealed class InstanceConnection : IAsyncDisposable
             TaskCreationOptions.RunContinuationsAsynchronously);
         if (!_pendingRequests.TryAdd(request.RequestId, completionSource))
         {
-            throw new InvalidOperationException($"重复的命名管道请求 ID：{request.RequestId}。");
+            throw new InvalidOperationException($"Duplicate named pipe request ID: {request.RequestId}.");
         }
 
         try
@@ -148,7 +148,7 @@ internal sealed class InstanceConnection : IAsyncDisposable
         _lifetimeCancellationTokenSource.Cancel();
         _relativeMouseSamples.Writer.TryComplete();
         _stream.Dispose();
-        FailPendingRequests(new IOException("命名管道连接已关闭。"));
+        FailPendingRequests(new IOException("The named pipe connection was closed."));
 
         var tasks = new[] { _receiveTask, _mouseWriterTask };
         foreach (var task in tasks)
@@ -168,7 +168,7 @@ internal sealed class InstanceConnection : IAsyncDisposable
                                               or OperationCanceledException
                                               or ObjectDisposedException)
             {
-                // 连接关闭期间出现这些异常属于正常清理流程。
+                // These exceptions during connection closure are part of the normal cleanup process.
             }
         }
 
@@ -217,7 +217,7 @@ internal sealed class InstanceConnection : IAsyncDisposable
                 var envelope = InstanceIpcProtocol.ReadJson(frame.Value);
                 if (envelope.Version != InstanceIpcProtocol.Version)
                 {
-                    throw new InvalidDataException($"不支持的实例 IPC 版本：{envelope.Version}。");
+                    throw new InvalidDataException($"Unsupported instance IPC version: {envelope.Version}.");
                 }
 
                 if (envelope.Operation == InstanceOperations.Response)
@@ -239,7 +239,7 @@ internal sealed class InstanceConnection : IAsyncDisposable
                     if (envelope.Operation == InstanceOperations.ApplicationShutdown
                         && response.Success == true)
                     {
-                        // 必须先完整写回成功响应再退出，避免根实例把正常关闭误判为管道断开。
+                        // A complete successful response must be written back before exiting to prevent the root instance from misjudging normal shutdown as a disconnected pipe.
                         InstanceService.RequestApplicationShutdownAfterResponse();
                     }
                 }
@@ -254,13 +254,13 @@ internal sealed class InstanceConnection : IAsyncDisposable
         {
             if (!linkedCancellationTokenSource.IsCancellationRequested)
             {
-                _logger.LogDebug(exception, "实例命名管道连接已断开");
+                _logger.LogDebug(exception, "Instance named pipe connection disconnected");
             }
         }
         finally
         {
             linkedCancellationTokenSource.Cancel();
-            FailPendingRequests(new IOException("命名管道接收循环已结束。"));
+            FailPendingRequests(new IOException("The named pipe receive loop has ended."));
             Interlocked.Exchange(ref _receiveLoopExited, 1);
             _owner.ConnectionClosed(this);
         }
@@ -310,11 +310,11 @@ internal sealed class InstanceConnection : IAsyncDisposable
         }
         catch (OperationCanceledException)
         {
-            // 正常关闭。
+            // Normal shutdown.
         }
         catch (Exception exception) when (exception is IOException or ObjectDisposedException)
         {
-            _logger.LogDebug(exception, "相对鼠标命名管道发送循环已结束");
+            _logger.LogDebug(exception, "Mouse-relative named pipe send loop ended");
         }
     }
 

@@ -7,20 +7,20 @@ using System.Windows.Input;
 namespace BetterGenshinImpact.View.Behavior;
 
 /// <summary>
-/// 模板编辑画布当前由鼠标修改的矩形类型。
+/// The type of rectangle currently modified by the mouse on the template editing canvas.
 /// </summary>
 public enum TemplateImageSelectionTarget
 {
-    /// <summary>编辑用于裁剪模板图片的蓝色模板框。</summary>
+    /// <summary>Edit the blue template box used to crop the template image. </summary>
     Template,
 
-    /// <summary>编辑参考画布坐标系中的橙色基础搜索框，不包含扩展量。</summary>
+    /// <summary>Edit the orange base search box in the coordinate system of the reference canvas, excluding extensions. </summary>
     SearchBox
 }
 
 /// <summary>
-/// 在与原图像素尺寸一致的 Canvas 上通过鼠标框选模板区域或独立搜索区域。
-/// 所有依赖属性都使用原图整数像素，缩放仅由外层画布的 LayoutTransform 负责。
+/// Use the mouse to select the template area or independent search area on the Canvas with the same pixel size as the original image.
+/// All dependent properties use the original integer pixels, and scaling is only handled by the LayoutTransform of the outer canvas.
 /// </summary>
 public sealed class TemplateImageSelectionBehavior : Behavior<Canvas>
 {

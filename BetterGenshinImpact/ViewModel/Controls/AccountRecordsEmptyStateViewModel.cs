@@ -4,28 +4,28 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace BetterGenshinImpact.ViewModel.Controls;
 
-/// <summary>维护狛荷屋空内容画面的随机提示语句。</summary>
+/// <summary>Maintenance of random prompts for Komagaya empty content screen. </summary>
 public partial class AccountRecordsEmptyStateViewModel : ObservableObject
 {
-    /// <summary>开发期间使用的占位语句库，命名定案后再接入翻译。</summary>
-    // 也可加入便于使用的提示语
+    /// <summary>The placeholder statement library used during development will be translated after the name is finalized. </summary>
+    // You can also add easy-to-use prompts
     private static readonly string[] _messages =
     [
-        "...喵？",
-        "有什么快递要送吗？",
-        "感谢选择「狛荷屋」！",
-        "让我看看订单…",
-        "请您签收，喵~",
-        "嘿咻！",
+        "...Meow?",
+        "Is there any express delivery you want to send?",
+        "Thank you for choosing 'Komagaya'!",
+        "Let me see the order...",
+        "Please sign for it, meow~",
+        "Hey!",
         "≽^•⩊•^≼",
         "ฅ^•ㅅ•^ฅ"
     ];
 
-    /// <summary>当前展示的提示语句。</summary>
+    /// <summary>The currently displayed prompt statement. </summary>
     [ObservableProperty]
     private string _message = _messages[0];
 
-    /// <summary>每次占位控件加载时随机选择一句，允许连续抽中同一句。</summary>
+    /// <summary>A sentence is randomly selected each time the placeholder control is loaded, allowing the same sentence to be drawn continuously. </summary>
     [RelayCommand]
     private void RefreshMessage()
     {

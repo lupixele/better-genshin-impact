@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.Core.Input;
+using BetterGenshinImpact.Core.Input;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Threading;
@@ -14,20 +14,20 @@ using BetterGenshinImpact.GameTask.Runtime;
 namespace BetterGenshinImpact.GameTask.AutoPathing.Handler;
 
 /// <summary>
-/// 触发元素战技
+/// Trigger elemental combat skills
 /// </summary>
-/// <param name="runtime">本次运行使用的运行环境</param>
+/// <param name="runtime">The operating environment used for this operation</param>
 [Obsolete]
 public class ElementalSkillHandler(GameRuntime runtime) : IActionHandler
 {
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime = runtime;
 
     public async Task RunAsync(CancellationToken ct, WaypointForTrack? waypointForTrack = null, object? config = null)
     {
-        Logger.LogInformation("执行 {Text}", "释放元素战技");
+        Logger.LogInformation("Execute {Text}", "Unleash elemental combat skills");
         InputHub.Foreground.SimulateAction(GIActions.ElementalSkill);
         await _runtime.Delay(1000, ct);
     }

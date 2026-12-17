@@ -6,10 +6,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.ResinTests;
 
-/// <summary>仅构造 OCR 区域验证领奖行匹配，不点击、不初始化游戏运行环境。</summary>
+/// <summary>Only construct the OCR area to verify the matching of the winning row, without clicking or initializing the game running environment. </summary>
 public sealed class ResinRewardPromptTests
 {
-    /// <summary>原粹显示补充时仍可使用其他树脂；拆分名称与消耗量仍能按行识别。</summary>
+    /// <summary>Other resins can still be used when replenishing the original display; the split name and consumption can still be identified by row. </summary>
     [Fact]
     public void Offered_ExcludesReplenishRowAndKeepsOtherKinds()
     {
@@ -22,7 +22,7 @@ public sealed class ResinRewardPromptTests
         Assert.True(ResinRewardPrompt.HasShortageHint(rows, new CultureInfo("zh-Hans"), GameText));
     }
 
-    /// <summary>使用按钮必须位于右侧且与名称行相交，其他行或左侧文字不能当成可用按钮。</summary>
+    /// <summary>The button must be on the right and intersect with the name row. Other rows or text on the left cannot be used as available buttons. </summary>
     [Fact]
     public void Offered_RequiresRightHandButtonOnSameRow()
     {
@@ -32,7 +32,7 @@ public sealed class ResinRewardPromptTests
         Assert.True(ResinRewardPrompt.IsHeightOverlap(rows[0], rows[2]));
     }
 
-    /// <summary>按游戏语言使用对应的游戏文本匹配名称和按钮；en-US 按父区域 en 查找。</summary>
+    /// <summary> Match names and buttons using the corresponding game text by game language; en-US searches by parent region en. </summary>
     [Fact]
     public void Offered_UsesGameTextForTranslatedNamesAndButtons()
     {
@@ -40,7 +40,7 @@ public sealed class ResinRewardPromptTests
         Assert.Equal(new[] { ResinKind.Original }, ResinRewardPrompt.DetectOffered(rows, 500, new CultureInfo("en-US"), GameText));
     }
 
-    /// <summary>原粹点数识别及默认值保持旧逻辑，非原粹的实际个数由选择器记账。</summary>
+    /// <summary>The original point identification and default value maintain the old logic, and the actual number of non-original points is accounted for by the selector. </summary>
     [Theory]
     [InlineData("原粹树脂20", ResinKind.Original, 20)]
     [InlineData("原粹树脂40", ResinKind.Original, 40)]
@@ -49,9 +49,9 @@ public sealed class ResinRewardPromptTests
     public void OriginalSpent_ReadsCostOrFallsBack(string text, ResinKind kind, int expected)
         => Assert.Equal(expected, ResinRewardPrompt.GetResinNum(Text(0, 0, text), kind, NullLogger.Instance, "测试"));
 
-    /// <summary>建立脱离截图树的 OCR 区域。</summary>
+    /// <summary>Create an OCR area separate from the screenshot tree. </summary>
     private static Region Text(int x, int y, string text) => new(x, y, 80, 20) { Text = text };
 
-    /// <summary>使用测试输出目录中的游戏文本表，不依赖服务容器和配置。</summary>
+    /// <summary>Use the game text table in the test output directory and do not rely on service containers and configurations. </summary>
     private static readonly GameTextService GameText = new(Path.Combine(AppContext.BaseDirectory, "GameTask", "I18n"));
 }

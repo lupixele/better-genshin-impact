@@ -24,7 +24,7 @@ using Wpf.Ui.Violeta.Controls;
 namespace BetterGenshinImpact.View;
 
 /// <summary>
-/// HTML遮罩窗口
+/// HTML mask window
 /// </summary>
 public partial class HtmlMaskWindow : Window
 {
@@ -44,12 +44,12 @@ public partial class HtmlMaskWindow : Window
     private readonly System.Windows.Media.SolidColorBrush _backgroundBrush = new();
 
     /// <summary>
-    /// 窗口唯一标识
+    /// Window unique identifier
     /// </summary>
     public string MaskId => _id;
 
     /// <summary>
-    /// 当前是否处于点击穿透模式
+    /// Whether you are currently in click-through mode
     /// </summary>
     public bool IsClickThrough => _isClickThrough;
 
@@ -94,7 +94,7 @@ public partial class HtmlMaskWindow : Window
             || relativePath.StartsWith($"..{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
             || relativePath.StartsWith($"..{Path.AltDirectorySeparatorChar}", StringComparison.Ordinal))
         {
-            throw new ArgumentException($"HTML页面路径越界访问: {fileUri}", nameof(fileUri));
+            throw new ArgumentException($"HTML page path out-of-bounds access: {fileUri}", nameof(fileUri));
         }
 
         var escapedPath = string.Join('/', relativePath
@@ -113,22 +113,22 @@ public partial class HtmlMaskWindow : Window
     #region 静态窗口管理
 
     /// <summary>
-    /// 显示HTML遮罩窗口
+    /// Show HTML mask window
     /// </summary>
     public static string Show(string url, string? id, string workDir)
     {
-        // 创建窗口前检查运行时，缺失时提示用户并让脚本收到明确的错误
+        // Check the runtime before creating a window, prompt the user if missing and have the script receive an explicit error
         if (!WebViewRuntime.IsAvailable)
         {
-            TaskControl.Logger.LogWarning("未安装 Microsoft Edge WebView2 运行时，无法打开 HTML 遮罩");
+            TaskControl.Logger.LogWarning("Cannot open HTML mask without Microsoft Edge WebView2 runtime installed");
             Application.Current.Dispatcher.Invoke(() =>
-                Toast.Warning("脚本遮罩需要 Microsoft Edge WebView2 运行时，请安装后重试"));
-            throw new InvalidOperationException("未安装 Microsoft Edge WebView2 运行时，无法打开 HTML 遮罩");
+                Toast.Warning("Script mask requires Microsoft Edge WebView2 runtime, please install and try again"));
+            throw new InvalidOperationException("Cannot open HTML mask without Microsoft Edge WebView2 runtime installed");
         }
 
         return Application.Current.Dispatcher.Invoke(() =>
         {
-            // 指定ID时先关闭已有窗口
+            // When specifying the ID, close the existing window first
             if (id != null && _windows.TryGetValue(id, out var existing))
             {
                 existing.Close();
@@ -136,7 +136,7 @@ public partial class HtmlMaskWindow : Window
 
             if (_windows.Count >= MaxWindows)
             {
-                throw new InvalidOperationException($"最多同时打开 {MaxWindows} 个HTML遮罩窗口");
+                throw new InvalidOperationException($"A maximum of {MaxWindows} HTML mask windows can be opened at the same time");
             }
 
             var window = new HtmlMaskWindow(url, id, workDir);
@@ -153,7 +153,7 @@ public partial class HtmlMaskWindow : Window
     }
 
     /// <summary>
-    /// 关闭指定窗口
+    /// Close the specified window
     /// </summary>
     public static bool Close(string id)
     {
@@ -166,7 +166,7 @@ public partial class HtmlMaskWindow : Window
     }
 
     /// <summary>
-    /// 重新加载指定窗口。窗口仍在初始化时无需额外操作，初始化完成后会读取最新页面内容。
+    /// Reloads the specified window. No additional operations are required while the window is still being initialized, and the latest page content will be read after the initialization is complete.
     /// </summary>
     public static bool Reload(string id)
     {
@@ -179,7 +179,7 @@ public partial class HtmlMaskWindow : Window
     }
 
     /// <summary>
-    /// 关闭所有窗口
+    /// Close all windows
     /// </summary>
     public static void CloseAll()
     {
@@ -190,7 +190,7 @@ public partial class HtmlMaskWindow : Window
     }
 
     /// <summary>
-    /// 隐藏所有窗口（保留生命，不关闭）
+    /// Hide all windows (keep alive, don't close)
     /// </summary>
     public static void HideAll()
     {
@@ -201,7 +201,7 @@ public partial class HtmlMaskWindow : Window
     }
 
     /// <summary>
-    /// 显示所有窗口
+    /// show all windows
     /// </summary>
     public static void ShowAll()
     {
@@ -216,7 +216,7 @@ public partial class HtmlMaskWindow : Window
     }
 
     /// <summary>
-    /// 同步所有窗口位置
+    /// Synchronize all window positions
     /// </summary>
     public static void UpdateAllPositions()
     {
@@ -227,7 +227,7 @@ public partial class HtmlMaskWindow : Window
     }
 
     /// <summary>
-    /// 获取所有窗口ID
+    /// Get all window IDs
     /// </summary>
     public static string[] GetWindowIds()
     {
@@ -235,7 +235,7 @@ public partial class HtmlMaskWindow : Window
     }
 
     /// <summary>
-    /// 窗口是否存在
+    /// Does the window exist?
     /// </summary>
     public static bool Exists(string id)
     {
@@ -243,48 +243,48 @@ public partial class HtmlMaskWindow : Window
     }
 
     /// <summary>
-    /// 获取窗口实例，不存在则抛出异常
+    /// Get the window instance, throw an exception if it does not exist
     /// </summary>
-    /// <param name="windowId">窗口ID</param>
-    /// <returns>窗口实例</returns>
+    /// <param name="windowId">Window ID</param>
+    /// <returns>Window instance</returns>
     private static HtmlMaskWindow GetWindowOrThrow(string windowId)
     {
         if (_windows.TryGetValue(windowId, out var window))
             return window;
-        throw new InvalidOperationException($"HTML遮罩窗口不存在或已关闭: {windowId}");
+        throw new InvalidOperationException($"HTML mask window does not exist or is closed: {windowId}");
     }
 
     /// <summary>
-    /// 设置指定窗口的点击穿透模式
+    /// Set the click-through mode of the specified window
     /// </summary>
-    /// <param name="windowId">窗口ID</param>
-    /// <param name="enabled">true=点击穿透，false=可交互</param>
+    /// <param name="windowId">Window ID</param>
+    /// <param name="enabled">true=Click to penetrate, false=Interactive </param>
     public static void SetClickThrough(string windowId, bool enabled)
     {
         GetWindowOrThrow(windowId).SetClickThroughMode(enabled);
     }
 
     /// <summary>
-    /// 获取指定窗口的点击穿透状态
+    /// Get the click penetration status of the specified window
     /// </summary>
-    /// <param name="windowId">窗口ID</param>
-    /// <returns>点击穿透状态</returns>
+    /// <param name="windowId">Window ID</param>
+    /// <returns>Click penetration status</returns>
     public static bool GetClickThrough(string windowId)
     {
         return GetWindowOrThrow(windowId).IsClickThrough;
     }
 
     /// <summary>
-    /// 原子切换指定窗口的点击穿透模式
+    /// Atomicly switches the clickthrough mode of the specified window
     /// </summary>
-    /// <param name="windowId">窗口ID</param>
+    /// <param name="windowId">Window ID</param>
     public static void ToggleClickThrough(string windowId)
     {
         GetWindowOrThrow(windowId).ToggleClickThroughCore();
     }
 
     /// <summary>
-    /// 通知窗口刷新待推送的消息
+    /// The notification window refreshes the messages to be pushed
     /// </summary>
     internal static void NotifyFlush(string windowId)
     {
@@ -293,7 +293,7 @@ public partial class HtmlMaskWindow : Window
         {
             try
             {
-                // 页面还没加载完，消息留在队列中由 NavigationCompleted 统一推送
+                // The page has not been loaded yet, the message remains in the queue and is pushed uniformly by NavigationCompleted.
                 if (!window._navigationCompleted) return;
                 if (window.WebView.CoreWebView2 == null) return;
                 HtmlMask.FlushPendingMessages(windowId, json =>
@@ -303,11 +303,11 @@ public partial class HtmlMaskWindow : Window
             }
             catch (ObjectDisposedException)
             {
-                // WebView 已被释放，忽略此消息推送
+                // WebView has been released, ignore this message push
             }
             catch (Exception ex)
             {
-                TaskControl.Logger.LogDebug(ex, "HTML遮罩窗口消息推送异常");
+                TaskControl.Logger.LogDebug(ex, "HTML mask window message push exception");
             }
         });
     }
@@ -332,10 +332,10 @@ public partial class HtmlMaskWindow : Window
     {
         try
         {
-            // 环境与 Profile 由环境入口统一管理（Data/WebView2/App 的 HtmlMask Profile），与其他网页隔离；
-            // 遮罩页面不允许打开新窗口和下载
+            // The environment and Profile are managed uniformly by the environment entrance (HtmlMask Profile of Data/WebView2/App) and are isolated from other web pages;
+            // Mask pages do not allow opening of new windows and downloads
             var provider = App.GetService<IWebViewEnvironmentProvider>()
-                           ?? throw new InvalidOperationException("WebView2 环境入口尚未初始化");
+                           ?? throw new InvalidOperationException("WebView2 environment entry has not been initialized yet");
             await WebView.InitializeAsync(provider, WebViewProfiles.HtmlMask, new WebViewOptions { NewWindowPolicy = WebViewNewWindowPolicy.Reject });
             if (_isClosing) return;
 
@@ -352,11 +352,11 @@ public partial class HtmlMaskWindow : Window
                     CoreWebView2HostResourceAccessKind.Deny);
             }
 
-            // 拦截网络请求，仅允许注册过的域名
+            // Intercept network requests and only allow registered domain names
             WebView.CoreWebView2.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
             WebView.CoreWebView2.WebResourceRequested += OnWebResourceRequested;
 
-            // 注入 helper JS，提供 window.htmlMask.request / onMessage API
+            // Inject helper JS to provide window.htmlMask.request / onMessage API
             await WebView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(@"
                 window.htmlMask = {
                     _callbacks: {},
@@ -402,7 +402,7 @@ public partial class HtmlMaskWindow : Window
             ");
             if (_isClosing) return;
 
-            // 监听HTML发来的消息，解析 url + data + requestId
+            // Listen to messages sent by HTML and parse url + data + requestId
             WebView.CoreWebView2.WebMessageReceived += (_, e) =>
             {
                 try
@@ -433,7 +433,7 @@ public partial class HtmlMaskWindow : Window
                 catch { }
             };
 
-            // 页面加载完成后推送队列中待发送的消息
+            // After the page is loaded, push the message to be sent in the queue
             WebView.CoreWebView2.NavigationStarting += (_, _) =>
             {
                 _navigationCompleted = false;
@@ -454,14 +454,14 @@ public partial class HtmlMaskWindow : Window
         }
         catch (Exception e) when (_isClosing)
         {
-            // 窗口关闭会销毁 WebView2 的宿主句柄，尚未完成的初始化会以 E_ABORT 结束。
-            TaskControl.Logger.LogDebug(e, "HTML遮罩窗口已关闭，WebView2 初始化已取消");
+            // Closing the window will destroy the host handle of WebView2, and the unfinished initialization will end with E_ABORT.
+            TaskControl.Logger.LogDebug(e, "HTML mask window closed, WebView2 initialization canceled");
         }
         catch (Exception e)
         {
-            TaskControl.Logger.LogError(e, "WebView2 初始化失败");
-            // 告诉用户遮罩为什么没有出现，不再静默关闭
-            Toast.Error($"脚本遮罩网页初始化失败：{e.Message}");
+            TaskControl.Logger.LogError(e, "WebView2 initialization failed");
+            // Tell the user why the mask does not appear and no longer close silently
+            Toast.Error($"Script mask web page initialization failed: {e.Message}");
             if (!_isClosing)
             {
                 Close();
@@ -478,7 +478,7 @@ public partial class HtmlMaskWindow : Window
 
         try
         {
-            // 初始化尚未完成时，首次导航会直接读取磁盘上的最新内容。
+            // When initialization is not complete, the first navigation will directly read the latest content on the disk.
             if (WebView.CoreWebView2 == null)
             {
                 return true;
@@ -495,7 +495,7 @@ public partial class HtmlMaskWindow : Window
     }
 
     /// <summary>
-    /// 拦截网络请求，仅允许 file://、data:// 和注册过的域名
+    /// Intercept network requests and only allow file://, data:// and registered domain names
     /// </summary>
     private void OnWebResourceRequested(object? sender, CoreWebView2WebResourceRequestedEventArgs e)
     {
@@ -503,10 +503,10 @@ public partial class HtmlMaskWindow : Window
         {
             var uri = new Uri(e.Request.Uri);
 
-            // 允许数据URI
+            // Allow data URIs
             if (uri.Scheme == "data") return;
 
-            // 虚拟主机只映射当前脚本目录，允许页面及其相对资源正常加载
+            // The virtual host only maps the current script directory, allowing the page and its relative resources to load normally
             if (_virtualHostName != null
                 && uri.Scheme == Uri.UriSchemeHttps
                 && uri.Host.Equals(_virtualHostName, StringComparison.OrdinalIgnoreCase))
@@ -514,26 +514,26 @@ public partial class HtmlMaskWindow : Window
                 return;
             }
 
-            // 本地文件：必须在脚本目录内
+            // Local file: must be in the script directory
             if (uri.Scheme == "file")
             {
                 var localPath = uri.LocalPath;
                 var fullDir = Path.GetFullPath(_workDir);
                 var fullFile = Path.GetFullPath(localPath);
                 if (fullFile.StartsWith(fullDir, StringComparison.OrdinalIgnoreCase)) return;
-                TaskControl.Logger.LogWarning("拦截HTML遮罩越级文件访问: {Uri}", e.Request.Uri);
+                TaskControl.Logger.LogWarning("Block HTML mask skip-level file access: {Uri}", e.Request.Uri);
                 e.Response = WebView.CoreWebView2.Environment.CreateWebResourceResponse(null, 403, "Blocked", "");
                 return;
             }
 
-            // 仅允许页面自身的初始导航
+            // Allow only initial navigation of the page itself
             if (string.Equals(uri.AbsoluteUri, _pageUrl, StringComparison.OrdinalIgnoreCase)) return;
 
-            // HTTP/HTTPS 请求：与 JS 脚本使用完全一致的权限校验
+            // HTTP/HTTPS requests: Use exactly the same permission verification as JS scripts
             var currentProject = RunnerContext.Instance.CurrentScriptProject;
             if (currentProject?.AllowJsHTTP != true)
             {
-                TaskControl.Logger.LogWarning("未启用JS HTTP权限，拦截HTML遮罩网络请求: {Uri}", e.Request.Uri);
+                TaskControl.Logger.LogWarning("JS HTTP permission is not enabled, intercepting HTML mask network requests: {Uri}", e.Request.Uri);
                 e.Response = WebView.CoreWebView2.Environment.CreateWebResourceResponse(null, 403, "Blocked", "");
                 return;
             }
@@ -541,7 +541,7 @@ public partial class HtmlMaskWindow : Window
             var allowedUrls = currentProject?.Project?.Manifest.HttpAllowedUrls ?? [];
             if (allowedUrls.Length == 0)
             {
-                TaskControl.Logger.LogWarning("未配置 http_allowed_urls，拦截HTML遮罩网络请求: {Uri}", e.Request.Uri);
+                TaskControl.Logger.LogWarning("http_allowed_urls is not configured, intercepting HTML mask network requests: {Uri}", e.Request.Uri);
                 e.Response = WebView.CoreWebView2.Environment.CreateWebResourceResponse(null, 403, "Blocked", "");
                 return;
             }
@@ -552,29 +552,29 @@ public partial class HtmlMaskWindow : Window
                 return Regex.IsMatch(e.Request.Uri, pattern, RegexOptions.IgnoreCase);
             })) return;
 
-            TaskControl.Logger.LogWarning("URL不在允许列表中，拦截HTML遮罩网络请求: {Uri}", e.Request.Uri);
+            TaskControl.Logger.LogWarning("URL is not in the allowed list, intercepting HTML mask network request: {Uri}", e.Request.Uri);
             e.Response = WebView.CoreWebView2.Environment.CreateWebResourceResponse(null, 403, "Blocked", "");
         }
         catch (Exception ex)
         {
-            TaskControl.Logger.LogWarning(ex, "HTML遮罩资源请求拦截异常");
+            TaskControl.Logger.LogWarning(ex, "HTML mask resource request interception exception");
         }
     }
 
     /// <summary>
-    /// 当前运行环境的游戏窗口句柄，截图器未启动时为 0。
-    /// 本窗口由脚本经静态入口 <see cref="Show"/> 创建，不经过 DI，因此从容器取进程级的 GameRuntimeService；每次读取，不缓存
+    /// The game window handle of the current running environment, which is 0 when the screenshot is not started.
+    /// This window is created by the script through the static entry <see cref="Show"/> without going through DI, so the process-level GameRuntimeService is obtained from the container; it is read every time and is not cached
     /// </summary>
     private static nint CurrentGameHandle => App.GetService<GameRuntimeService>()?.Current?.Window.Handle ?? 0;
 
     /// <summary>
-    /// 更新窗口位置
+    /// Update window position
     /// </summary>
     public void UpdatePosition()
     {
         try
         {
-            // 截图器未启动时没有游戏窗口，跳过定位（不沿用上一次的句柄）
+            // When the screenshot is not started, there is no game window and positioning is skipped (the last handle is not used)
             var gameHandle = CurrentGameHandle;
             if (gameHandle == IntPtr.Zero) return;
 
@@ -592,14 +592,14 @@ public partial class HtmlMaskWindow : Window
         }
         catch (Exception ex)
         {
-            TaskControl.Logger.LogDebug(ex, "HTML遮罩窗口位置更新失败");
+            TaskControl.Logger.LogDebug(ex, "HTML mask window position update failed");
         }
     }
 
     /// <summary>
-    /// 设置点击穿透模式
+    /// Set click through mode
     /// </summary>
-    /// <param name="enabled">true=点击穿透，false=可交互</param>
+    /// <param name="enabled">true=Click to penetrate, false=Interactive </param>
     private void SetClickThrough(bool enabled)
     {
         var hwnd = new WindowInteropHelper(this).Handle;
@@ -622,7 +622,7 @@ public partial class HtmlMaskWindow : Window
 
         if (!enabled)
         {
-            // 禁用穿透：激活遮罩窗口，确保获得键盘和鼠标焦点
+            // Disable penetration: Activate the mask window to ensure keyboard and mouse focus
             try
             {
                 User32.SetForegroundWindow(hwnd);
@@ -631,12 +631,12 @@ public partial class HtmlMaskWindow : Window
             }
             catch (Exception ex)
             {
-                TaskControl.Logger.LogDebug(ex, "HTML遮罩窗口激活失败");
+                TaskControl.Logger.LogDebug(ex, "HTML mask window activation failed");
             }
         }
         else
         {
-            // 开启穿透：将焦点还给游戏窗口
+            // Turn on penetration: return focus to the game window
             try
             {
                 var gameHandle = CurrentGameHandle;
@@ -647,15 +647,15 @@ public partial class HtmlMaskWindow : Window
             }
             catch (Exception ex)
             {
-                TaskControl.Logger.LogDebug(ex, "HTML遮罩恢复游戏焦点失败");
+                TaskControl.Logger.LogDebug(ex, "HTML mask restore game focus failed");
             }
         }
     }
 
     /// <summary>
-    /// 设置背景透明度
+    /// Set background transparency
     /// </summary>
-    /// <param name="isInteractive">是否处于交互模式</param>
+    /// <param name="isInteractive">Whether it is in interactive mode</param>
     private void SetBackgroundOpacity(bool isInteractive)
     {
         _backgroundBrush.Color = isInteractive
@@ -664,16 +664,16 @@ public partial class HtmlMaskWindow : Window
     }
 
     /// <summary>
-    /// 设置点击穿透模式
+    /// Set click through mode
     /// </summary>
-    /// <param name="enabled">true=点击穿透，false=可交互</param>
+    /// <param name="enabled">true=Click to penetrate, false=Interactive </param>
     public void SetClickThroughMode(bool enabled)
     {
         Dispatcher.Invoke(() => SetClickThrough(enabled));
     }
 
     /// <summary>
-    /// 切换点击穿透模式
+    /// Switch click penetration mode
     /// </summary>
     private void ToggleClickThroughCore()
     {
@@ -681,7 +681,7 @@ public partial class HtmlMaskWindow : Window
     }
 
     /// <summary>
-    /// 释放 WebView2 资源，停止媒体播放
+    /// Release WebView2 resources and stop media playback
     /// </summary>
     private void DisposeWebView()
     {

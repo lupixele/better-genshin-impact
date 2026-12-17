@@ -16,7 +16,7 @@
                  WindowStartupLocation="CenterOwner"
                  ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
                  ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
-    <!--  运行预览：按计划当前配置逐项预测本次执行或跳过；运行到每个节点时仍会重新判定  -->
+    <!--  Run preview: Predict this execution or skip item by item according to the current configuration of the plan; it will still be re-judged when running to each node.  -->
     <b:Interaction.Triggers>
         <b:EventTrigger EventName="Loaded">
             <b:InvokeCommandAction Command="{Binding LoadCommand, Mode=OneWay}" />
@@ -24,7 +24,7 @@
     </b:Interaction.Triggers>
     <ui:FluentWindow.Resources>
         <BooleanToVisibilityConverter x:Key="PreviewBoolVisibility" />
-        <!--  预测结果的颜色按语义区分：跳过为次要色，未识别为提示色，关闭为弱化  -->
+        <!--  The colors of prediction results are distinguished by semantics: skipped is a secondary color, unrecognized is a prompt color, and turning off is a weakened color.  -->
         <Style x:Key="OutcomeText" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
@@ -56,14 +56,14 @@
                      ShowMinimize="False" />
 
         <StackPanel Grid.Row="1" Margin="24,8,24,8">
-            <!--  CD 按账户：账户目录有多个账户时显示，默认是任务计划页当前显示的账户；改选后重新预测，只影响本窗口  -->
+            <!--  CD by account: Displayed when there are multiple accounts in the account directory. The default is the account currently displayed on the task planning page; re-prediction after changing the selection will only affect this window.  -->
             <WrapPanel Margin="0,0,0,8"
                        Orientation="Horizontal"
                        Visibility="{Binding ShowAccountSelector, Mode=OneWay, Converter={StaticResource PreviewBoolVisibility}}">
                 <TextBlock Margin="0,0,8,0"
                            VerticalAlignment="Center"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                           Text="CD 按账户" />
+                           Text="CD by account" />
                 <ComboBox MinWidth="140"
                           MaxWidth="240"
                           VerticalAlignment="Center"
@@ -71,8 +71,8 @@
                           SelectedValuePath="Key"
                           ItemsSource="{Binding AccountOptions, Mode=OneWay}"
                           SelectedValue="{Binding SelectedAccountId, Mode=TwoWay}"
-                          ToolTip="按这个账户的完成记录预测本次会执行还是因路线 CD 跳过。改选只影响本窗口，开始执行后仍按计划的运行账户判定。"
-                          AutomationProperties.Name="CD 按账户" />
+                          ToolTip="Based on the completion record of this account, predict whether it will be executed this time or skipped due to route CD. The change of selection only affects this window. After execution is started, the execution account will still be judged according to the plan."
+                          AutomationProperties.Name="CD by account" />
                 <TextBlock Margin="8,0,0,0"
                            VerticalAlignment="Center"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
@@ -83,7 +83,7 @@
             <TextBlock FontWeight="SemiBold" Text="{Binding SummaryText, Mode=OneWay}" TextWrapping="Wrap" />
             <TextBlock Margin="0,4,0,0"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                       Text="按当前时间预测；运行到每个节点时会重新判定，执行失败和取消不记录路线 CD。"
+                       Text="Prediction based on the current time; it will be re-judged when running to each node, execution failure and cancellation will not record the route CD."
                        TextWrapping="Wrap" />
             <Border Margin="0,8,0,0"
                     Padding="10,6"
@@ -92,7 +92,7 @@
                     Visibility="{Binding HasError, Mode=OneWay, Converter={StaticResource PreviewBoolVisibility}}">
                 <TextBlock Text="{Binding ErrorText, Mode=OneWay}" TextWrapping="Wrap" />
             </Border>
-            <CheckBox Margin="0,8,0,0" Content="只看会跳过的项" IsChecked="{Binding ShowSkippedOnly, Mode=TwoWay}" />
+            <CheckBox Margin="0,8,0,0" Content="See only items that will be skipped" IsChecked="{Binding ShowSkippedOnly, Mode=TwoWay}" />
         </StackPanel>
 
         <Grid Grid.Row="2" Margin="24,0,24,12">
@@ -102,7 +102,7 @@
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      VirtualizingPanel.IsVirtualizing="True"
                      VirtualizingPanel.VirtualizationMode="Recycling"
-                     AutomationProperties.Name="运行预览列表">
+                     AutomationProperties.Name="Run preview list">
                 <ListBox.ItemContainerStyle>
                     <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
                         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -156,19 +156,19 @@
                 <StackPanel Orientation="Horizontal">
                     <ui:Button Command="{Binding ClearSelectedCommand, Mode=OneWay}"
                                CommandParameter="{Binding SelectedItems, ElementName=PreviewList}"
-                               Content="清除选中项的 CD 记录"
-                               ToolTip="清除后这些路线本次会照常执行；运行历史中的成功记录不受影响" />
-                    <ui:Button Margin="8,0,0,0" Command="{Binding LoadCommand, Mode=OneWay}" Content="刷新" />
+                               Content="Clear CD records for selected items"
+                               ToolTip="After clearing, these routes will be executed as usual this time; the success records in the running history will not be affected." />
+                    <ui:Button Margin="8,0,0,0" Command="{Binding LoadCommand, Mode=OneWay}" Content="Refresh" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal">
                     <ui:Button MinWidth="96"
                                Appearance="Primary"
                                Command="{Binding StartCommand, Mode=OneWay}"
-                               Content="开始执行" />
+                               Content="Start execution" />
                     <ui:Button MinWidth="96"
                                Margin="8,0,0,0"
                                Click="OnCloseClick"
-                               Content="关闭"
+                               Content="Close"
                                IsCancel="True" />
                 </StackPanel>
             </Grid>

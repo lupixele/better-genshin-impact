@@ -14,17 +14,17 @@ using BetterGenshinImpact.GameTask.QuestVoice.Features.Tts;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>生产HTTP适配器真实协议/音频契约测试；隔离响应不代表模型推理验收。</summary>
+/// <summary>Production HTTP adapter real protocol/audio contract testing; isolated response does not represent model inference acceptance. </summary>
 public sealed class HttpSpeechProviderTests
 {
-    /// <summary>不包含GPT文件的请求。</summary>
+    /// <summary>The request does not contain a GPT file. </summary>
     private static TtsRequest Request => new("你好，A&B？", new("普通声线", "", "", []));
-    /// <summary>反向代理子路径和独立参数。</summary>
+    /// <summary>Reverse proxy sub-path and independent parameters. </summary>
     private static AppSettings Settings(string id) => new(".", new("https://service.test/proxy/"), new(1, 1, 4),
         new("普通", "", "", "", ""), new("."), Provider: new(id, "remote", id switch
         { "voicevox" => "4", "vits-simple-api" => "BERT-VITS2:7", _ => "custom" }),
         Extra: new(Language: "zh", Model: "custom-model", ApiKey: "test-secret", Rate: 1.25, Pitch: .05));
-    /// <summary>有界非静音PCM16样本，协议测试不依赖私有音频。</summary>
+    /// <summary>Bounded non-silent PCM16 sample, protocol testing does not rely on private audio. </summary>
     private static byte[] Wav()
     {
         using var memory = new MemoryStream();
@@ -35,17 +35,17 @@ public sealed class HttpSpeechProviderTests
         for (var i = 0; i < 8; i++) writer.Write((short)(i * 100));
         return memory.ToArray();
     }
-    /// <summary>HTTP响应由每次调用拥有并释放。</summary>
+    /// <summary>The HTTP response is owned and released by each call. </summary>
     private static HttpResponseMessage Audio() => new(HttpStatusCode.OK) { Content = new ByteArrayContent(Wav()) };
-    /// <summary>JSON无需复制服务端实现。</summary>
+    /// <summary>JSON does not need to copy the server implementation. </summary>
     private static HttpResponseMessage Json(string text) => new(HttpStatusCode.OK) { Content = new StringContent(text, Encoding.UTF8, "application/json") };
-    /// <summary>唯一的隔离网络边界，其余均为生产组件。</summary>
+    /// <summary>The only isolated network boundary, the rest are production components. </summary>
     private sealed class Handler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> send) : HttpMessageHandler
     {
-        /// <summary>观察实际发出的请求。</summary>
+        /// <summary>Observe the actual requests made. </summary>
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token) => send(request, token);
     }
-    /// <summary>用生产派生类执行同一组生命周期契约。</summary>
+    /// <summary>Use production-derived classes to enforce the same set of lifecycle contracts. </summary>
     private static HttpSpeechProvider Create(string id, Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> send)
     {
         HttpClient Client(TimeoutSettings _) => new(new Handler(send));
@@ -53,7 +53,7 @@ public sealed class HttpSpeechProviderTests
             _ => new OpenAiSpeechTtsProvider(Client) };
     }
 
-    /// <summary>VOICEVOX保留查询的accent数据，并以style ID合成，不误用speaker UUID。</summary>
+    /// <summary>VOICEVOX retains the queried accent data and synthesizes it with style ID without misuse of speaker UUID. </summary>
     [Fact]
     public async Task VoicevoxQueriesThenSynthesizesWithSelectedStyle()
     {
@@ -79,7 +79,7 @@ public sealed class HttpSpeechProviderTests
         Assert.Equal(2, calls); Assert.Equal(Wav(), result.Wav); Assert.Equal(24000, result.SampleRate);
     }
 
-    /// <summary>声音列表只包含可合成的talk styles。</summary>
+    /// <summary>The sound list only contains synthesizable talk styles. </summary>
     [Fact]
     public async Task VoicevoxEnumeratesTalkStyles()
     {
@@ -91,7 +91,7 @@ public sealed class HttpSpeechProviderTests
         Assert.Contains("話者", voices[0].DisplayName);
     }
 
-    /// <summary>模型类型保留在profile声音中，POST JSON和X-API-KEY满足当前服务接口。</summary>
+    /// <summary>The model type is retained in the profile sound, and the POST JSON and X-API-KEY satisfy the current service interface. </summary>
     [Fact]
     public async Task VitsSendsModelIdLanguageAndInverseRateWithHeaderKey()
     {
@@ -111,7 +111,7 @@ public sealed class HttpSpeechProviderTests
         Assert.Equal(Wav(), (await provider.SynthesizeAsync(Settings("vits-simple-api"), Request, null, default)).Wav);
     }
 
-    /// <summary>不把未支持的转换/特殊情感模型发布为可用voice。</summary>
+    /// <summary>Do not publish unsupported conversion/special emotion models as available voices. </summary>
     [Fact]
     public async Task VitsEnumerationKeepsModelTypesDistinct()
     {
@@ -122,7 +122,7 @@ public sealed class HttpSpeechProviderTests
         Assert.Equal(new[] { "VITS:0", "BERT-VITS2:0" }, voices.Select(x => x.Id));
     }
 
-    /// <summary>自定义声音、可选认证及明确格式，不上传GPT资产。</summary>
+    /// <summary>Custom sounds, optional authentication and clear format, no GPT assets uploaded. </summary>
     [Theory]
     [InlineData("")]
     [InlineData("test-secret")]
@@ -144,7 +144,7 @@ public sealed class HttpSpeechProviderTests
         Assert.DoesNotContain("test-secret", settings.Extra!.ToString());
     }
 
-    /// <summary>原始PCM必须按官方24k单声道协议补WAV，奇数响应拒绝。</summary>
+    /// <summary>The original PCM must be supplemented with WAV according to the official 24k mono protocol, and odd responses are rejected. </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -163,7 +163,7 @@ public sealed class HttpSpeechProviderTests
         }
     }
 
-    /// <summary>各引擎的失败/取消不污染下一次请求，也不进入GPT Unknown。</summary>
+    /// <summary>Failure/cancellation of each engine does not pollute the next request, nor does it enter GPT Unknown. </summary>
     [Theory]
     [InlineData("voicevox")]
     [InlineData("vits-simple-api")]
@@ -188,7 +188,7 @@ public sealed class HttpSpeechProviderTests
         Assert.Equal(Wav(), (await provider.SynthesizeAsync(settings, Request, null, default)).Wav);
     }
 
-    /// <summary>单请求超时必须短于更大的合成总期限。</summary>
+    /// <summary>The single request timeout must be shorter than the larger composite total period. </summary>
     [Fact]
     public async Task RequestTimeoutAppliesWithinSynthesisDeadline()
     {
@@ -199,7 +199,7 @@ public sealed class HttpSpeechProviderTests
         Assert.Equal(VoiceErrorCode.Timeout, (await Assert.ThrowsAsync<VoiceException>(() => task)).Code);
     }
 
-    /// <summary>格式错误与超大响应在播放器之前被拦截。</summary>
+    /// <summary>Format errors and oversized responses were blocked before the player. </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -214,7 +214,7 @@ public sealed class HttpSpeechProviderTests
         Assert.Equal(VoiceErrorCode.InvalidAudio, (await Assert.ThrowsAsync<VoiceException>(() => provider.SynthesizeAsync(Settings("openai-speech"), Request, null, default))).Code);
     }
 
-    /// <summary>官方旧模型的建议列表不能提供仅新模型支持的声音，兼容服务仍可手输。</summary>
+    /// <summary>The official suggestion list for old models cannot provide sounds that are only supported by new models, and compatible services can still be entered manually. </summary>
     [Fact]
     public async Task OpenAiKnownModelRecommendationsMatchItsVoices()
     {
@@ -225,7 +225,7 @@ public sealed class HttpSpeechProviderTests
         Assert.DoesNotContain(voices, x => x.Id == "marin" || x.Id == "cedar" || x.Id == "ballad" || x.Id == "verse");
     }
 
-    /// <summary>完整音频耗时与首响应字节不是同一指标。</summary>
+    /// <summary>The complete audio time consumption and the first response byte are not the same indicators. </summary>
     [Fact]
     public async Task FirstResponseByteDoesNotIncludeTailDelay()
     {
@@ -235,7 +235,7 @@ public sealed class HttpSpeechProviderTests
         Assert.True(result.SynthesisSeconds - result.TimeToFirstByteSeconds > .1);
     }
 
-    /// <summary>头部已到而正文挂起时，RequestSeconds仍须约束接收。</summary>
+    /// <summary>When the header has arrived and the body is hung, RequestSeconds must still be constrained to receive. </summary>
     [Fact]
     public async Task RequestDeadlineIncludesBodyRead()
     {
@@ -246,7 +246,7 @@ public sealed class HttpSpeechProviderTests
         Assert.Equal(VoiceErrorCode.Timeout, (await Assert.ThrowsAsync<VoiceException>(() => pending)).Code);
     }
 
-    /// <summary>带Key的请求不能被第三方Location重定向到用户未配置的地址。</summary>
+    /// <summary>Requests with Key cannot be redirected by third-party Location to an address not configured by the user. </summary>
     [Fact]
     public async Task CredentialedProviderDoesNotFollowRedirects()
     {
@@ -278,20 +278,20 @@ public sealed class HttpSpeechProviderTests
         }
     }
 
-    /// <summary>末尾延迟用于观察完整接收和首字节时间差。</summary>
+    /// <summary>The end delay is used to observe the complete reception and first byte time difference. </summary>
     private sealed class DelayedTailStream(byte[] bytes) : MemoryStream(bytes, false)
     {
-        /// <summary>只在EOF之前延迟，不篡改样本。</summary>
+        /// <summary> only delays before EOF and does not tamper with the sample. </summary>
         public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
         {
             if (Position == Length) await Task.Delay(200, cancellationToken);
             return await base.ReadAsync(buffer, cancellationToken);
         }
     }
-    /// <summary>隔离模拟响应体迟迟不返回数据。</summary>
+    /// <summary>Isolated simulation response body is delayed in returning data. </summary>
     private sealed class HangingBodyStream : MemoryStream
     {
-        /// <summary>等待取消以验证正文的请求期限。</summary>
+        /// <summary>The request period to wait for cancellation to verify the body. </summary>
         public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
         { await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken); return 0; }
     }

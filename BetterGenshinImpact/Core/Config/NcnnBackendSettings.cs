@@ -2,14 +2,14 @@ using System;
 
 namespace BetterGenshinImpact.Core.Config;
 
-/// <summary>用户在设置页选择的全局推理后端；实际生效由各后端的逐用途开关决定，以便保留单项覆盖能力。</summary>
+/// <summary>The global inference backend selected by the user on the settings page; the actual effect is determined by the per-purpose switch of each backend in order to retain the single coverage capability. </summary>
 public enum InferenceBackend
 {
     Onnx = 0,
     Ncnn = 1
 }
 
-/// <summary>ncnn 的计算后端：Vulkan 显卡加速或 ncnn 原生 CPU 推理。</summary>
+/// <summary>ncnn’s computing backend: Vulkan graphics acceleration or ncnn native CPU inference. </summary>
 public enum NcnnComputeMode
 {
     Vulkan = 0,
@@ -17,10 +17,10 @@ public enum NcnnComputeMode
 }
 
 /// <summary>
-///     ncnn 后端的生效参数快照，供设置页草稿比较与装配时透传。
-///     <see cref="UseOcr" /> / <see cref="UseYolo" /> 是逐用途开关，
-///     <see cref="Det" /> / <see cref="Rec" /> / <see cref="Yolo" /> 是三套完全独立的调优参数。
-///     全局后端意图由 <see cref="HardwareAccelerationConfig.PreferredBackend" /> 承载，不再随 ncnn 参数携带。
+///     A snapshot of the effective parameters of the ncnn backend for transparent transmission during draft comparison and assembly of the setting page.
+///     <see cref="UseOcr" /> / <see cref="UseYolo" /> is a per-purpose switch,
+///     <see cref="Det" /> / <see cref="Rec" /> / <see cref="Yolo" /> are three completely independent sets of tuning parameters.
+///     The global backend intent is carried by <see cref="HardwareAccelerationConfig.PreferredBackend" /> and is no longer carried with the ncnn parameter.
 /// </summary>
 public sealed record NcnnBackendSettings(
     bool UseOcr, bool UseYolo,
@@ -34,14 +34,14 @@ public sealed record NcnnBackendSettings(
         && Rec.IsThreadsValid() && Rec.IsGpuThreadsValid()
         && Yolo.IsThreadsValid() && Yolo.IsGpuThreadsValid();
 
-    /// <summary>CPU 模式下传给 shim 的 gpuIndex：shim 以负值关闭 Vulkan 计算。</summary>
+    /// <summary>The gpuIndex passed to the shim in CPU mode: shim turns off Vulkan calculations with a negative value. </summary>
     public int EffectiveGpuIndex => ComputeMode == NcnnComputeMode.Cpu ? -1 : GpuIndex;
 
-    /// <summary>只比较是否变化用的稳定签名，不参与验证指纹。</summary>
+    /// <summary>Only compares stable signatures for changes and does not participate in fingerprint verification. </summary>
     public string SignatureSuffix =>
         $"|ncnn|{UseOcr}|{UseYolo}|{ComputeMode}|{GpuIndex}|det{Det.SignatureSuffix}|rec{Rec.SignatureSuffix}|yolo{Yolo.SignatureSuffix}";
 
-    /// <summary>返回深拷贝并修正越界值，避免草稿对象与已保存配置共享引用。</summary>
+    /// <summary>Return to deep copy and correct out-of-bounds values ​​to prevent draft objects from sharing references with saved configurations. </summary>
     public NcnnBackendSettings Normalize() => new(UseOcr, UseYolo, ComputeMode,
         Math.Clamp(GpuIndex, 0, MaxGpuIndex),
         Det.NormalizedCopy(), Rec.NormalizedCopy(), Yolo.NormalizedCopy());

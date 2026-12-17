@@ -14,41 +14,41 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// 本实例的 Pulonia 协调器：每个实例（主实例、桌面分身、云原神实例）各有一个，提交时固定快照，
-/// 本实例的运行进入本实例的串行队列，一次只执行一个运行，更新本实例的运行状态并协调取消；不同实例之间并行。
-/// 运行状态存在 <c>instances/&lt;实例目录名&gt;/state.json</c>，只由本实例写入；历史目录由所有实例共用。
-/// 运行总在提交它的实例执行；主实例经“运行于”整次下发（<c>pulonia.run.submit</c>）的运行由子实例的协调器按本地提交入队，
-/// 来源记为 <see cref="PuloniaTaskRequest.DispatchSource"/>，之后的编排与落盘都在子实例完成。
+/// Pulonia coordinator for this instance: one for each instance (main instance, desktop clone, Yuanyuanshin instance), the snapshot is fixed when submitting,
+/// The running of this instance enters the serial queue of this instance, only one run is executed at a time, the running status of this instance is updated and canceled in coordination; different instances are parallelized.
+/// The running state exists <c>instances/&lt;Instance directory name&gt;/state.json</c>, which is only written by this instance; the history directory is shared by all instances.
+/// The run always submits its instances for execution; the runs of the main instance that are "run on" the entire delivery (<c>pulonia.run.submit</c>) are submitted locally and queued by the coordinator of the child instance.
+/// The source is recorded as <see cref="PuloniaTaskRequest.DispatchSource"/>, and subsequent arrangement and placement are completed in the sub-instance.
 /// </summary>
 public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisposable
 {
     /// <summary>
-    /// 防止异常调用给协调器建立过长的总运行计时器。
+    /// Prevent exception calls from setting up an excessively long total running timer for the coordinator.
     /// </summary>
     private const double MaxRunTimeoutSeconds = 7 * 24 * 60 * 60;
 
     /// <summary>
-    /// 恢复提示中最多列出的损坏历史文件数。
+    /// The maximum number of corrupt history files listed in the recovery prompt.
     /// </summary>
     private const int MaxListedHistoryFailures = 3;
 
     /// <summary>
-    /// 读取已保存计划的存储入口。
+    /// Read the storage entry of the saved plan.
     /// </summary>
     private readonly PuloniaTaskStore _store;
 
     /// <summary>
-    /// 固定引用、参数和资源版本的准备入口。
+    /// Preparation entry for fixed references, parameters and resource versions.
     /// </summary>
     private readonly PuloniaTaskBuilder _builder;
 
     /// <summary>
-    /// 按任务类型查找的唯一执行器。
+    /// Find unique executors by task type.
     /// </summary>
     private readonly IReadOnlyDictionary<string, IPuloniaTaskExecutor> _executors;
 
     /// <summary>
-    /// 按任务类型查找的能力定义，用于判断是否需要游戏会话。
+    /// Capability definitions found by task type to determine whether a game session is required.
     /// </summary>
     private readonly IReadOnlyDictionary<string, PuloniaTaskDefinition> _definitions;
 
@@ -59,63 +59,63 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
     public string? RecoveryNotice { get; private set; }
 
     /// <summary>
-    /// 本进程游戏中的节点执行、账号准备与 UID 读取；所有运行都在本实例的游戏中执行。
+    /// Node execution, account preparation and UID reading in this process game; all operations are executed in the game of this instance.
     /// </summary>
     private readonly PuloniaLocalNodeRunner _localNodes;
 
     /// <summary>
-    /// 把运行期间收到的外部停止信号转发到本次 Pulonia 运行。
+    /// Forward external stop signals received during the run to this Pulonia run.
     /// </summary>
     private readonly TaskStopService _taskStopService;
 
     /// <summary>
-    /// 记录跳过的损坏历史、无法归档的运行等不阻断运行的问题。
+    /// Records skipped corruption history, unarchivable runs, and other issues that do not block runs.
     /// </summary>
     private readonly ILogger<PuloniaTaskService> _logger;
 
     /// <summary>
-    /// 唤醒唯一消费循环的信号：提交只负责通知，消费者每次醒来都从 <see cref="_runs"/> 挑选仍有效的排队请求。
-    /// 不释放：释放后迟到的通知会抛出，而它没有需要释放的等待句柄。
+    /// The signal that wakes up the only consumption loop: the commit is only responsible for notification, and the consumer picks the queued requests that are still valid from <see cref="_runs"/> every time it wakes up.
+    /// No release: A late notification will be thrown after release, and it has no waiting handle that needs to be released.
     /// </summary>
     private readonly SemaphoreSlim _queueSignal = new(0);
 
     /// <summary>
-    /// 当前进程内尚未归档的运行：排队、执行中，以及结束后未能写入历史的运行。
+    /// Runs within the current process that have not yet been archived: queued, executing, and runs that failed to be written to history after completion.
     /// </summary>
     private readonly Dictionary<string, RunState> _runs = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// 已归档历史按运行 ID 建立的只读索引；记录去掉了快照正文，快照按需从历史文件读取。
+    /// Read-only index of archived history by run ID; records have the snapshot body removed, and snapshots are read from the history file on demand.
     /// </summary>
     private readonly Dictionary<string, PuloniaTaskRunRecord> _history = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// 保护 <see cref="_runs"/>、<see cref="_history"/> 以及每个运行的可变字段；运行数量只有个位数，一把锁即可，不嵌套其他锁。
+    /// Protect <see cref="_runs"/>, <see cref="_history"/> and the variable fields of each run; the number of runs is only single digits, one lock is enough, no other locks are nested.
     /// </summary>
     private readonly object _runsGate = new();
 
     /// <summary>
-    /// 本实例 state.json 的内存副本与唯一写入入口，含写入失败熔断。
+    /// In this example, the memory copy of state.json and the only write entry include fusing on write failure.
     /// </summary>
     private readonly PuloniaTaskRunStateStore _runState;
 
     /// <summary>
-    /// 状态与历史恢复完成信号；失败时所有公开操作都停止推进。
+    /// Signaling the completion of state and history restoration; all public operations stop progressing on failure.
     /// </summary>
     private readonly Task _initialization;
 
     /// <summary>
-    /// 应用关闭时终止队列读取和当前运行。
+    /// Queue reads and current runs are terminated when the app is closed.
     /// </summary>
     private readonly CancellationTokenSource _shutdown = new();
 
     /// <summary>
-    /// 本实例队列的唯一消费循环。
+    /// The only consumption cycle of this instance's queue.
     /// </summary>
     private readonly Task _worker;
 
     /// <summary>
-    /// 防止重复异步释放。
+    /// Prevent repeated asynchronous releases.
     /// </summary>
     private int _disposeStarted;
 
@@ -123,17 +123,17 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
     public event EventHandler<PuloniaTaskRunChangedEventArgs>? RunChanged;
 
     /// <summary>
-    /// 建立本实例的协调器，校验执行器注册，加载本实例的运行状态与共享历史，并启动不触碰游戏环境的消费循环。
+    /// Establish the coordinator of this instance, verify the executor registration, load the running status and shared history of this instance, and start a consumption cycle that does not touch the game environment.
     /// </summary>
-    /// <param name="store">计划与状态存储</param>
-    /// <param name="builder">运行快照准备</param>
-    /// <param name="executors">本进程执行器</param>
-    /// <param name="gameTaskCoordinator">游戏节点协调器</param>
-    /// <param name="taskStopService">本地停止信号</param>
-    /// <param name="timeProvider">时钟</param>
-    /// <param name="accountSwitcher">账号切换与核验</param>
-    /// <param name="logger">日志；为空时不记录</param>
-    /// <param name="accountService">账户目录与实例当前账户，其实例键决定读写哪个实例的运行状态；为空时按主实例使用同一存储建立</param>
+    /// <param name="store">Planning and Status Storage</param>
+    /// <param name="builder">Run snapshot preparation</param>
+    /// <param name="executors">Executor of this process</param>
+    /// <param name="gameTaskCoordinator">Game Node Coordinator</param>
+    /// <param name="taskStopService">Local Stop Signal</param>
+    /// <param name="timeProvider">Clock</param>
+    /// <param name="accountSwitcher">Account switching and verification</param>
+    /// <param name="logger">Log; no record if empty </param>
+    /// <param name="accountService">The account directory is the current account of the instance, and its instance key determines which instance's running status is read and written; if it is empty, use the same storage as the main instance to create </param>
     public PuloniaTaskService(PuloniaTaskStore store, PuloniaTaskBuilder builder,
         IEnumerable<IPuloniaTaskExecutor> executors, PuloniaGameTaskCoordinator gameTaskCoordinator,
         TaskStopService taskStopService, TimeProvider? timeProvider = null,
@@ -143,7 +143,7 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
         _store = store;
         _builder = builder;
         _accounts = accountService ?? new PuloniaAccountService(store, new PuloniaInstanceKeyProvider(PuloniaInstanceKey.Primary));
-        // 每个实例只读写自己的 instances/<实例目录名>/state.json
+        // Each instance only reads and writes its own instances/<实例目录名>/state.json
         _runState = new PuloniaTaskRunStateStore(store, _accounts.CurrentInstanceKey);
         _localNodes = new PuloniaLocalNodeRunner(gameTaskCoordinator, accountSwitcher);
         _taskStopService = taskStopService;
@@ -157,13 +157,13 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
             {
                 if (!executorMap.TryAdd(definition.TaskType, executor)
                     || !definitionMap.TryAdd(definition.TaskType, definition))
-                    throw new InvalidOperationException($"Pulonia 任务类型 {definition.TaskType} 重复注册执行器。");
+                    throw new InvalidOperationException($"Pulonia task type {definition.TaskType} Duplicate registration of executor.");
             }
         }
         _executors = executorMap;
         _definitions = definitionMap;
         Definitions = definitionMap.Values.ToList().AsReadOnly();
-        // 所有实例都是协调器：恢复本实例的运行状态和共享历史，再消费本实例的队列
+        // All instances are coordinators: restore the running status and shared history of this instance, and then consume the queue of this instance
         _initialization = InitializePersistentStateAsync();
         _worker = ProcessQueueAsync();
     }
@@ -175,7 +175,7 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
     /// <inheritdoc />
     public Task<string> EnqueueDispatchedAsync(string planId, long planRevision, string? targetTaskId,
         CancellationToken ct = default)
-        // 与本地提交走同一入口：修订号在读取计划、固定快照的同一步核对，核对与快照使用同一份计划
+        // Go through the same entrance as local submission: the revision number is checked at the same step of reading the plan and fixing the snapshot. The same plan is used for verification and snapshot.
         => EnqueueCoreAsync(new PuloniaTaskRequest
         {
             PlanId = planId,
@@ -183,23 +183,23 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
             Source = PuloniaTaskRequest.DispatchSource
         }, null, ct, planRevision);
 
-    /// <summary>准备完成后将请求与触发游标作为同一耐久状态提交。</summary>
-    /// <param name="request">调用方请求</param>
-    /// <param name="updateTrigger">与请求同一次写入的触发游标修改；人工提交为空</param>
-    /// <param name="ct">取消令牌</param>
-    /// <param name="expectedPlanRevision">主实例下发时要求的计划修订号；为空时不核对</param>
+    /// <summary>After preparation is completed, submit the request and trigger cursor as the same durable state. </summary>
+    /// <param name="request">Caller request</param>
+    /// <param name="updateTrigger">Trigger cursor modification for the same write as the request; manual submission is empty</param>
+    /// <param name="ct">Cancel token</param>
+    /// <param name="expectedPlanRevision">The plan revision number required when delivering the master instance; if it is empty, it will not be checked</param>
     private async Task<string> EnqueueCoreAsync(PuloniaTaskRequest request,
         Action<PuloniaTaskState, string>? updateTrigger, CancellationToken ct, long? expectedPlanRevision = null)
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposeStarted) != 0, this);
         await _initialization.WaitAsync(ct).ConfigureAwait(false);
         _runState.ThrowIfFailed();
-        // 服务器偏移入队时先按通用配置填写（UI、定时、热键、命令行、主实例下发都经过这里），调用方的取值被覆盖；
-        // 运行开始确定运行账户后改为该账户的服务器时区，不含游戏节点、没有运行账户的运行保留这个值。续跑沿用原请求。
+        // When the server offset is added to the queue, it is first filled in according to the general configuration (UI, timing, hotkeys, command line, and main instance delivery all pass here), and the value of the caller is overwritten;
+        // After the running account is determined at the start of the run, it is changed to the server time zone of the account. Runs that do not include game nodes and do not have a running account retain this value. Continue running using the original request.
         var validatedRequest = CloneAndValidateRequest(request, serverUtcOffsetMinutes: PuloniaServerTime.GetUtcOffsetMinutes());
         var (plan, fixedRequest, snapshot) = await PrepareRunAsync(validatedRequest, ct, expectedPlanRevision).ConfigureAwait(false);
 
-        // 执行实例总是本实例：运行只在提交它的实例执行
+        // The execution instance is always this instance: the run is executed only on the instance that submitted it
         var state = new RunState(CreateRunId(fixedRequest.PlanId), fixedRequest, plan.Name, snapshot)
         {
             Instance = _accounts.CurrentInstanceKey
@@ -207,11 +207,11 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
         var stopCurrent = fixedRequest.TriggerId is not null && fixedRequest.BusyPolicy == PuloniaTaskBusyPolicy.StopCurrent;
         try
         {
-            // 请求只在耐久写入成功后才加入运行集合，失败时不会被其他写入带进 state.json。
+            // The request is only added to the running collection after the durable write is successful, and will not be brought into state.json by other writes when it fails.
             await PersistStateAsync(ct, candidate => updateTrigger?.Invoke(candidate, state.RunId), state, () =>
             {
-                // 先停止当前运行，再让新请求对消费者可见：新请求不会在 StopAll 之前被挑中而被自己的停止信号取消。
-                // 此时仍持有状态门，被停止的运行要等本次提交结束才能收尾，消费者因此一定先看到新请求。
+                // Stop the current run before making new requests visible to consumers: new requests will not be picked up before StopAll and be canceled by their own stop signal.
+                // At this time, the status gate is still held, and the stopped operation cannot be completed until the end of this submission. Therefore, the consumer must see the new request first.
                 if (stopCurrent)
                     _taskStopService.StopAll(TaskStopReason.UserRequested);
                 lock (_runsGate)
@@ -229,24 +229,24 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
     }
 
     /// <summary>
-    /// 读取已保存计划并固定运行快照；提交与运行预览共用，保证预览与实际运行使用同一份快照规则。
-    /// 计划指定了账户时，快照在准备时固定该账户（普通计划和一条龙相同）；跟随当前账户时运行账户在运行开始时确定。
+    /// Read the saved plan and fix the running snapshot; submission and running preview are shared to ensure that the preview and actual running use the same snapshot rules.
+    /// When the plan specifies an account, the snapshot fixes the account when preparing (the same as the normal plan and one-stop); when following the current account, the running account is determined when the run starts.
     /// </summary>
-    /// <param name="fixedRequest">已校验并固定服务器时区的请求。</param>
-    /// <param name="ct">取消令牌。</param>
-    /// <param name="expectedPlanRevision">主实例下发时要求的计划修订号；为空时不核对。</param>
-    /// <returns>计划、请求与快照。</returns>
-    /// <exception cref="InvalidOperationException">计划修订号与下发时不一致。</exception>
+    /// <param name="fixedRequest">Verified and fixed server time zone request. </param>
+    /// <param name="ct">Cancel token. </param>
+    /// <param name="expectedPlanRevision">The plan revision number required when delivering the master instance; if it is empty, it will not be checked. </param>
+    /// <returns>Plans, requests and snapshots. </returns>
+    /// <exception cref="InvalidOperationException">The plan revision number is inconsistent with the one when it was issued. </exception>
     private async Task<(PuloniaTaskPlan Plan, PuloniaTaskRequest Request, PuloniaTaskSnapshot Snapshot)> PrepareRunAsync(
         PuloniaTaskRequest fixedRequest, CancellationToken ct, long? expectedPlanRevision = null)
     {
         var plan = await _store.LoadPlanAsync(fixedRequest.PlanId, ct).ConfigureAwait(false)
-                   ?? throw new PuloniaTaskValidationException(fixedRequest.PlanId, "要运行的计划不存在。");
-        // 主实例下发：共享计划在主实例保存后又被修改时拒绝，避免按用户没有看到的内容运行
+                   ?? throw new PuloniaTaskValidationException(fixedRequest.PlanId, "The plan to run does not exist.");
+        // Delivered by the main instance: The shared plan is rejected when it is modified after being saved by the main instance to avoid running according to content that the user has not seen.
         if (expectedPlanRevision is { } revision && plan.Revision != revision)
-            throw new InvalidOperationException("计划已变更，请重新运行。");
+            throw new InvalidOperationException("Plan has changed, please run again.");
 
-        // 快照在进入队列前固定；后续编辑计划、设置方案、账户目录或调用参数都不会改变已排队运行。
+        // Snapshots are fixed before being queued; subsequent edits to plans, settings, account directories, or call parameters will not change queued runs.
         var snapshot = await _builder.BuildAsync(plan, new PuloniaTaskBuildOptions
         {
             Definitions = _definitions.Values.ToList(),
@@ -258,15 +258,15 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
     }
 
     /// <summary>
-    /// 生成候选运行 ID 的入口；默认按本地时间与随机后缀生成，单元测试可替换为固定序列以验证查重。
+    /// Entry to generate candidate run IDs; generated by local time and random suffix by default, unit tests can be replaced with a fixed sequence to verify duplication checking.
     /// </summary>
     internal Func<DateTimeOffset, string> RunIdGenerator { get; init; } = PuloniaId.NewRunId;
 
     /// <summary>
-    /// 生成未使用的运行 ID：与本实例的运行、已加载的历史比对，并检查共享历史目录中是否已有该计划的同名历史文件
-    /// （其他实例在本实例启动后写入的历史不在内存中）；任一重复时重新生成。
+    /// Generate an unused run ID: compare it with the run and loaded history of this instance, and check whether there is already a history file with the same name for the plan in the shared history directory
+    /// (History written by other instances after this instance is started is not in memory); regenerated when any is repeated.
     /// </summary>
-    /// <param name="planId">新运行所属计划 ID，历史文件按计划分目录存放。</param>
+    /// <param name="planId">The plan ID of the new run, and the historical files are stored in different directories according to the plan. </param>
     private string CreateRunId(string planId)
     {
         while (true)
@@ -278,7 +278,7 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
                 if (_runs.ContainsKey(runId) || _history.ContainsKey(runId))
                     continue;
             }
-            // 文件检查在锁外进行，不在运行集合锁内做磁盘访问
+            // File checking is performed outside the lock, and disk access is not performed within the running set lock.
             if (!_store.HistoryExists(planId, runId))
                 return runId;
         }
@@ -295,7 +295,7 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
             if (_history.TryGetValue(runId, out var record))
                 return CreateHistoryView(record);
         }
-        throw new KeyNotFoundException($"Pulonia 运行 {runId} 不存在。");
+        throw new KeyNotFoundException($"Pulonia run {runId} does not exist.");
     }
 
     /// <inheritdoc />
@@ -326,7 +326,7 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
             return await state.Completion.Task.WaitAsync(ct).ConfigureAwait(false);
         return record is not null
             ? CreateHistoryView(record)
-            : throw new KeyNotFoundException($"Pulonia 运行 {runId} 不存在。");
+            : throw new KeyNotFoundException($"Pulonia run {runId} does not exist.");
     }
 
     /// <inheritdoc />
@@ -338,16 +338,16 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
 
     /// <inheritdoc />
     public async Task RequestCancelAsync(string runId, CancellationToken ct = default)
-        // 只发出取消：排队请求在这里转为已取消并归档，执行中的运行由执行器随后退出，不等待它结束
+        // Only cancellations are issued: the queued request becomes canceled here and archived, the executing run is subsequently exited by the executor without waiting for it to finish
         => await RequestCancelCoreAsync(runId, ct).ConfigureAwait(false);
 
     /// <summary>
-    /// 发出取消：排队请求直接转为已取消并归档；执行中的运行取消令牌，由执行器随后退出。
+    /// Issue a cancellation: Queued requests are directly converted to canceled and archived; running cancellation tokens in execution are subsequently exited by the executor.
     /// </summary>
-    /// <param name="runId">运行 ID</param>
-    /// <param name="ct">等待初始化的取消令牌</param>
-    /// <returns>仍需等待结束的运行；已结束或已归档时为 null</returns>
-    /// <exception cref="KeyNotFoundException">运行不存在</exception>
+    /// <param name="runId">Run ID</param>
+    /// <param name="ct"> Waiting for initialized cancellation token </param>
+    /// <returns>A run that still needs to be completed; null if it has been completed or archived</returns>
+    /// <exception cref="KeyNotFoundException">Run does not exist </exception>
     private async Task<RunState?> RequestCancelCoreAsync(string runId, CancellationToken ct)
     {
         await _initialization.WaitAsync(ct).ConfigureAwait(false);
@@ -357,17 +357,17 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
         {
             if (!_runs.TryGetValue(runId, out state))
             {
-                // 已归档的历史早已结束，无需取消。
+                // The archived history has long since ended and there is no need to cancel it.
                 if (_history.ContainsKey(runId))
                     return null;
-                throw new KeyNotFoundException($"Pulonia 运行 {runId} 不存在。");
+                throw new KeyNotFoundException($"Pulonia run {runId} does not exist.");
             }
             if (IsTerminal(state.Status))
                 return null;
             if (state.Status == PuloniaTaskRunStatus.Queued)
             {
                 state.Status = PuloniaTaskRunStatus.Cancelled;
-                state.Message = "排队请求已取消，未启动任何执行器。";
+                state.Message = "The queued request was canceled and no executors were started.";
                 state.FinishedAt = DateTimeOffset.UtcNow;
                 completeQueuedCancellation = true;
             }
@@ -390,25 +390,25 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
         PuloniaTaskRunRecord? summary;
         lock (_runsGate)
             _history.TryGetValue(runId, out summary);
-        // 常驻历史不含快照，续跑按需读取完整历史文件。
-        // 历史目录由所有实例共用：其他实例在本实例启动后才归档的运行不在常驻索引中，按运行 ID 在共享历史中查找。
+        // The resident history does not include snapshots, and the complete history file can be read on demand during continued operations.
+        // The history directory is shared by all instances: runs archived by other instances after this instance was started are not in the resident index and are looked up in the shared history by run ID.
         var source = summary is not null
             ? await _store.LoadHistoryRecordAsync(summary.Request.PlanId, runId, ct).ConfigureAwait(false)
-              ?? throw new KeyNotFoundException($"Pulonia 历史运行 {runId} 的历史文件已不存在。")
+              ?? throw new KeyNotFoundException($"The history file for Pulonia history run {runId} no longer exists.")
             : await _store.FindHistoryRecordAsync(runId, ct).ConfigureAwait(false)
-              ?? throw new KeyNotFoundException($"Pulonia 历史运行 {runId} 不存在。");
+              ?? throw new KeyNotFoundException($"Pulonia historical run {runId} does not exist.");
 
         var snapshot = PuloniaTaskJson.ReadSnapshot(source.SnapshotJson);
         await ValidateSnapshotResourcesAsync(snapshot.RootTask, ct).ConfigureAwait(false);
         var allAddresses = EnumerateLeafTasks(snapshot.RootTask).Select(task => task.TaskAddress)
             .ToHashSet(StringComparer.Ordinal);
         if (startTaskAddress is not null && !allAddresses.Contains(startTaskAddress))
-            throw new PuloniaTaskValidationException(startTaskAddress, "所选节点不在历史运行快照中。");
+            throw new PuloniaTaskValidationException(startTaskAddress, "The selected node is not in the historical running snapshot.");
 
-        // 与历史页的确认提示共用同一判定：运行待处理，或任一节点最后一次尝试的结果不确定
+        // It shares the same judgment as the confirmation prompt on the history page: the operation is pending, or the result of the last attempt on any node is uncertain.
         if (PuloniaTaskRunClassifier.RequiresReplayConfirmation(source.Status, source.NodeResults) && !allowUncertainReplay)
             throw new PuloniaTaskValidationException(source.RunId,
-                "历史运行包含未核验结果，不能自动重放；请核验游戏状态后明确选择起始节点。");
+                "Historical runs contain unverified results and cannot be automatically replayed; please clearly select the starting node after verifying the game status.");
 
         var completed = source.NodeResults
             .Where(item => item.Status == PuloniaTaskNodeStatus.Succeeded
@@ -427,17 +427,17 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
             }
         }
 
-        // 人工续跑是新授权，不能继承旧触发窗口、配置版本或“停止当前”策略。
+        // Manual continuation is a new authorization and cannot inherit the old trigger window, configuration version or "stop current" policy.
         var resumeRequest = CloneAndValidateRequest(new PuloniaTaskRequest
         {
             PlanId = source.Request.PlanId, TargetTaskId = source.Request.TargetTaskId,
-            // 续跑沿用原运行的服务器偏移（原运行账户的服务器时区），CD 周期与原运行一致
+            // The continued run uses the server offset of the original run (the server time zone of the original running account), and the CD period is consistent with the original run.
             ServerUtcOffsetMinutes = source.Request.ServerUtcOffsetMinutes,
             TimeoutSeconds = source.Request.TimeoutSeconds, ParameterOverrides = source.Request.ParameterOverrides,
             Source = "resume"
         });
-        // 续跑在发起续跑的实例执行（原运行可能来自任何实例），执行实例记为本实例；
-        // 续跑沿用原运行的运行账户：指定账户按原核验 UID 再核验；跟随当前账户时开始运行前核对实例当前账户与原运行账户相同。
+        // The continuation is executed on the instance that initiated the continuation (the original run may come from any instance), and the execution instance is recorded as this instance;
+        // The original running account will be used for continued running: the specified account will be verified according to the original verification UID; when following the current account, the current account of the instance will be verified to be the same as the original running account before starting to run.
         var state = new RunState(CreateRunId(resumeRequest.PlanId), resumeRequest, source.PlanName, snapshot, source.SnapshotJson,
             completed, startTaskAddress, source.RunId)
         {
@@ -464,25 +464,25 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
     }
 
     /// <summary>
-    /// 恢复本实例的运行状态、未完成队列和共享的不可变历史；遗留活动运行不会自动重放。
-    /// 损坏的历史文件与无法归档的运行只跳过并提示，不阻止启动。
+    /// Restore this instance's running state, outstanding queue, and shared immutable history; legacy activity runs are not automatically replayed.
+    /// Corrupted history files and unarchivable runs are only skipped and prompted, but do not prevent startup.
     /// </summary>
     private async Task InitializePersistentStateAsync()
     {
         var ct = _shutdown.Token;
         var notices = new List<string>();
-        // 每条提示立即生效：页面可能在初始化完成前读取恢复提示。
+        // Each prompt takes effect immediately: the page may read the recovery prompt before initialization is complete.
         void Notify(string notice)
         {
             notices.Add(notice);
             RecoveryNotice = string.Join(" ", notices);
         }
 
-        // 1. 当前状态：正式文件损坏时从备份回退
+        // 1. Current status: roll back from backup when official file is damaged
         if (await _runState.LoadAsync(ct).ConfigureAwait(false))
-            Notify("运行状态已从备份回退；回退时间段内的游戏操作需要核验。");
+            Notify("The running status has been rolled back from backup; game operations during the rollback period need to be verified.");
 
-        // 2. 历史：逐个读取，坏文件跳过并提示；常驻内存的记录去掉快照正文，快照按需读取
+        // 2. History: Read one by one, skip bad files and prompt; remove the snapshot text from the resident memory record, and read the snapshot on demand
         var history = await _store.ListHistoryWithFailuresAsync(ct).ConfigureAwait(false);
         lock (_runsGate)
         {
@@ -492,13 +492,13 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
         if (history.Failures.Count > 0)
         {
             foreach (var failure in history.Failures)
-                _logger.LogWarning("跳过无法读取的 Pulonia 运行历史 {Path}：{Message}", failure.Path, failure.Message);
-            Notify($"有 {history.Failures.Count} 份运行历史无法读取，已跳过（文件仍保留，修复后重启即可查看）："
+                _logger.LogWarning("Skip unreadable Pulonia run history {Path}: {Message}", failure.Path, failure.Message);
+            Notify($"There are {history.Failures.Count} pieces of running history that cannot be read and have been skipped (the files are still retained and can be viewed after repairing and restarting):"
                         + string.Join("；", history.Failures.Take(MaxListedHistoryFailures))
                         + (history.Failures.Count > MaxListedHistoryFailures ? "……" : "。"));
         }
 
-        // 3. 排队请求恢复到运行集合；之后的写入都按运行集合重建队列
+        // 3. Queued requests are restored to the running set; subsequent writes will rebuild the queue according to the running set.
         var loaded = _runState.Current;
         lock (_runsGate)
         {
@@ -506,23 +506,23 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
                 _runs[queuedRecord.RunId] = RunState.FromRecord(queuedRecord);
         }
 
-        // 4. 本实例上次进程留下的活动运行只能转为中断，绝不按成功或未执行推断。
-        // 先作为待归档运行落盘，归档失败或再次崩溃后重试时内容不变，不会与已写入的历史冲突。
+        // 4. The active runs left by the last process in this instance can only be converted to interruptions and will never be inferred as successful or not executed.
+        // First run the file as a file to be archived. If the archive fails or crashes again and is retried, the content will remain unchanged and will not conflict with the written history.
         if (loaded.ActiveRun is { } active)
         {
             var interrupted = active.WithSnapshotJson(active.SnapshotJson);
             interrupted.Status = PuloniaTaskRunStatus.Interrupted;
-            interrupted.Message = "应用在运行期间中断，可沿用原快照继续未完成节点。";
+            interrupted.Message = "If the application is interrupted during operation, the original snapshot can be used to continue the unfinished node.";
             interrupted.FinishedAt = DateTimeOffset.UtcNow;
-            // 当前地址只在内存中更新，落盘的值可能已过时，不作为中断位置展示。
+            // The current address is only updated in the memory, and the value placed in the disk may be out of date and is not displayed as the interrupt location.
             interrupted.CurrentTaskAddress = null;
             await PersistStateAsync(ct, candidate => candidate.PendingArchives.Add(interrupted)).ConfigureAwait(false);
         }
-        // 之前未能归档的中断运行仍在待归档中，这里一并提示。
+        // Interrupted operations that have not been archived before are still waiting to be archived, and are notified here.
         if (_runState.Current.PendingArchives.Any(item => item.Status == PuloniaTaskRunStatus.Interrupted))
-            Notify("检测到上次未正常结束的运行，已保留为可续跑历史。");
+            Notify("The last run that did not end normally was detected and has been retained as a resumable history.");
 
-        // 5. 归档待归档运行；单个失败保留在待归档中，下次启动重试
+        // 5. Archive to be archived and run; a single failure is retained in the archive to be archived and will be retried next time.
         var archived = new HashSet<string>(StringComparer.Ordinal);
         foreach (var record in _runState.Current.PendingArchives)
         {
@@ -532,8 +532,8 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                _logger.LogWarning(ex, "Pulonia 运行 {RunId} 归档失败，保留在待归档状态", record.RunId);
-                Notify($"运行 {record.RunId} 无法写入历史，已保留在运行状态中，下次启动重试：{ex.Message}");
+                _logger.LogWarning(ex, "Pulonia run {RunId} failed to archive and remains in pending archive state", record.RunId);
+                Notify($"Run {record.RunId} Unable to write history, it has been kept in the running state, try again next time: {ex.Message}");
                 continue;
             }
             archived.Add(record.RunId);
@@ -541,18 +541,18 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
                 _history[record.RunId] = record.WithSnapshotJson(string.Empty);
         }
 
-        // 6. 一次写入：移出已归档项；从备份回退时同时把有效状态写回正式文件
+        // 6. Write once: remove archived items; when rolling back from backup, write the valid status back to the official file at the same time
         await PersistStateAsync(ct, candidate => candidate.PendingArchives.RemoveAll(item => archived.Contains(item.RunId)))
             .ConfigureAwait(false);
     }
 
     /// <summary>
-    /// 把本实例的运行集合连同可选修改写入本实例的 state.json；服务内所有状态写入都经过这里，由运行状态存储串行提交。
+    /// Write the running collection of this instance together with optional modifications to the state.json of this instance; all state writes in the service pass here and are submitted serially by the running state store.
     /// </summary>
-    /// <param name="ct">等待与保存令牌</param>
-    /// <param name="update">对候选状态的额外修改（游标、待归档）</param>
-    /// <param name="addition">尚未加入运行集合、要随本次写入一起落盘的新请求</param>
-    /// <param name="committed">写入成功后在状态门内执行的回调</param>
+    /// <param name="ct">Waiting and saving token </param>
+    /// <param name="update">Additional modifications to candidate status (cursor, pending archive) </param>
+    /// <param name="addition"> New requests that have not been added to the running collection and will be placed with this write </param>
+    /// <param name="committed">Callback </param> executed in the status gate after successful writing
     private Task PersistStateAsync(CancellationToken ct, Action<PuloniaTaskState>? update = null,
         RunState? addition = null, Action? committed = null)
         => _runState.MutateAsync(candidate =>
@@ -562,10 +562,10 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
         }, ct, committed);
 
     /// <summary>
-    /// 按运行集合重建候选状态中的排队请求与唯一活动运行；结束的运行由待归档列表单独管理。
+    /// Queued requests and unique active runs in the candidate state are reconstructed by run set; ended runs are managed separately by the to-be-archived list.
     /// </summary>
-    /// <param name="candidate">候选状态，其集合是本次写入的新副本</param>
-    /// <param name="addition">随本次写入新增、尚未加入运行集合的请求</param>
+    /// <param name="candidate">Candidate state, its set is the new copy </param> written this time
+    /// <param name="addition">Requests added with this write that have not yet been added to the running collection</param>
     private void ProjectRuns(PuloniaTaskState candidate, RunState? addition)
     {
         candidate.PendingRequests.Clear();
@@ -577,7 +577,7 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
             {
                 if (state.Status == PuloniaTaskRunStatus.Queued)
                     candidate.PendingRequests.Add(state.ToRecord());
-                // 本实例的串行队列同一时刻只有一个运行处于执行或停止中
+                // In this example, only one run of the serial queue is executing or stopped at the same time.
                 else if (state.Status is PuloniaTaskRunStatus.Running or PuloniaTaskRunStatus.Cancelling)
                     candidate.ActiveRun = state.ToRecord();
             }
@@ -585,7 +585,7 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
     }
 
     /// <summary>
-    /// 使用独立有限时限保存关键进度，不复用已经取消的业务令牌。
+    /// Use an independent limited time limit to save key progress and do not reuse canceled business tokens.
     /// </summary>
     private async Task PersistCriticalStateAsync()
     {
@@ -594,7 +594,7 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
     }
 
     /// <summary>
-    /// 本实例队列的唯一消费循环：每次被唤醒都按优先级依次执行当前可执行的排队请求；任一运行的失败不会终止后续队列。
+    /// The only consumption loop of this instance's queue: each time it is awakened, the currently executable queued requests are executed in order according to priority; the failure of any run will not terminate the subsequent queue.
     /// </summary>
     private async Task ProcessQueueAsync()
     {
@@ -603,9 +603,9 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
             await _initialization.ConfigureAwait(false);
             while (true)
             {
-                // 本实例的队列：一次只执行一个运行，结束后再挑下一个；其他实例有各自的队列，与本实例并行。
-                // 主实例下发到本实例的运行与本地提交的运行在同一个队列中排队。
-                // 配置失效或过期的请求在准入时先归档，再处理后续请求。
+                // The queue of this instance: only one run is executed at a time, and the next one is picked after the end; other instances have their own queues, running in parallel with this instance.
+                // The runs sent by the master instance to this instance and the runs submitted locally are queued in the same queue.
+                // Requests with invalid or expired configurations are archived first during admission, and then subsequent requests are processed.
                 while (!_shutdown.IsCancellationRequested && PickNextQueuedRun() is { } state)
                 {
                     if (await AdmitQueuedRunAsync(state).ConfigureAwait(false))
@@ -617,15 +617,15 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
         }
         catch (OperationCanceledException) when (_shutdown.IsCancellationRequested)
         {
-            // 应用关闭由 DisposeAsync 统一把尚未完成的请求收敛到最终状态。
+            // The application is closed by DisposeAsync to uniformly converge the unfinished requests to the final state.
         }
     }
 
     /// <summary>
-    /// 选出下一个可执行的排队请求：“停止当前”触发的请求优先，其余按提交时间先后。
-    /// 准入复核会把失效请求转为结束状态，因此循环不会反复挑中同一个请求。
+    /// Select the next executable queued request: the request triggered by "Stop Current" is given priority, and the others are in order of submission time.
+    /// Admission review will move invalid requests to a closed state, so the loop will not pick the same request over and over again.
     /// </summary>
-    /// <returns>下一个排队请求；没有时为 null。</returns>
+    /// <returns>The next queued request; null if none. </returns>
     private RunState? PickNextQueuedRun()
     {
         lock (_runsGate)
@@ -635,7 +635,7 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
     }
 
     /// <summary>
-    /// 在请求总时限内顺序执行快照树，并在执行器完成清理后统一判定最终状态。
+    /// The snapshot tree is executed sequentially within the total request time limit, and the final status is determined uniformly after the executor completes cleanup.
     /// </summary>
     private async Task ExecuteRunAsync(RunState state)
     {
@@ -645,7 +645,7 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
                 return;
             state.Status = PuloniaTaskRunStatus.Running;
             state.StartedAt = DateTimeOffset.UtcNow;
-            state.Message = "正在开始执行。";
+            state.Message = "Execution is starting.";
         }
         try
         {
@@ -657,7 +657,7 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
             lock (_runsGate)
             {
                 state.Status = PuloniaTaskRunStatus.NeedsAttention;
-                state.Message = "无法持久化活动运行，未启动任务执行器：" + ex.Message;
+                state.Message = "Unable to persist activity run, task executor not started:" + ex.Message;
                 state.FinishedAt = DateTimeOffset.UtcNow;
             }
             await CompleteStateAsync(state).ConfigureAwait(false);
@@ -665,9 +665,9 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
         }
         RaiseRunChanged(state.RunId);
 
-        // 本实例的停止热键、截图器停止与应用关闭作用于本实例的全部运行（含主实例下发的运行）
+        // The stop hotkey, screenshot stop, and application close of this instance apply to all runs of this instance (including runs issued by the main instance)
         using var stopRegistration = _taskStopService.Register(reason => RequestCancellation(state, reason));
-        // 未配置总时限时不创建定时取消信号；用户停止、游戏退出和宿主关闭仍正常取消。
+        // When the total time limit is not configured, the scheduled cancellation signal is not created; user stop, game exit, and host shutdown are still canceled normally.
         using var timeoutCancellation = state.Request.TimeoutSeconds is { } runTimeout
             ? new CancellationTokenSource(TimeSpan.FromSeconds(runTimeout))
             : new CancellationTokenSource();
@@ -676,9 +676,9 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
         Exception? error = null;
         try
         {
-            // 含游戏节点的运行在执行第一个节点前确定运行账户（跟随当前账户或指定账户）
+            // When running a game node, determine the running account before executing the first node (follow the current account or specify the account)
             await PrepareRunAccountAsync(state, runCancellation.Token).ConfigureAwait(false);
-            // 节点失败的结论记录在运行状态中，根节点返回的编排信号不再参与最终判定。
+            // The conclusion of node failure is recorded in the running status, and the orchestration signal returned by the root node no longer participates in the final decision.
             await ExecuteTaskAsync(state, state.Snapshot.RootTask, runCancellation.Token).ConfigureAwait(false);
         }
         catch (Exception ex)
@@ -687,7 +687,7 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
         }
         finally
         {
-            // 执行器都已退出：释放运行账户的占用，同一账户的下一个运行（任一实例）可以开始
+            // The executors have all exited: the running account is released and the next run (any instance) of the same account can start
             state.AccountOccupancy?.Dispose();
             state.AccountOccupancy = null;
         }
@@ -705,48 +705,48 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
     }
 
     /// <summary>
-    /// 执行器全部退出后，由执行结果一次性判定运行的最终状态与原因；不读取进度文字做判断。
+    /// After all the executors exit, the final status and cause of the operation will be determined at one time based on the execution results; the progress text will not be read for judgment.
     /// </summary>
-    /// <param name="state">本次运行</param>
-    /// <param name="error">执行流程抛出的异常；正常走完计划时为空</param>
-    /// <param name="runCancelled">运行令牌（用户停止、总时限、应用关闭）是否已取消</param>
-    /// <param name="timedOut">总时限是否已到</param>
-    /// <returns>最终状态与面向用户的原因</returns>
+    /// <param name="state">This run</param>
+    /// <param name="error">Exception thrown by the execution process; when the plan is completed normally, it is empty</param>
+    /// <param name="runCancelled"> Whether the running token (user stopped, total time limit, application closed) has been canceled </param>
+    /// <param name="timedOut"> Has the total time limit expired </param>
+    /// <returns>Final state and user-facing reasons</returns>
     private (PuloniaTaskRunStatus Status, string Message) ResolveFinalStatus(RunState state, Exception? error,
         bool runCancelled, bool timedOut)
     {
-        // 1. 运行令牌已取消，且流程以取消结束（或刚走完就发现取消）：总时限到期且没有显式停止时记为超时
+        // 1. The running token has been canceled and the process ends with cancellation (or the cancellation is discovered just after the completion): When the total time limit expires and there is no explicit stop, it is recorded as a timeout.
         if (runCancelled && error is null or OperationCanceledException)
             return timedOut && !state.Cancellation.IsCancellationRequested
                 ? (PuloniaTaskRunStatus.TimedOut,
-                    $"计划超过总运行时限 {state.Request.TimeoutSeconds:0.###} 秒，当前执行器已退出。")
-                : (PuloniaTaskRunStatus.Cancelled, "计划已取消，当前执行器已退出并释放资源。");
-        // 2. 无法确定运行账户（当前账户未确定、续跑账户不符）：未触碰游戏，原样提示用户处理
+                    $"The schedule exceeded the total runtime limit by {state.Request.TimeoutSeconds:0.###} seconds and the current executor has exited.")
+                : (PuloniaTaskRunStatus.Cancelled, "The plan has been cancelled, the current executor has exited and resources have been released.");
+        // 2. The running account cannot be determined (the current account is not determined and the continued account does not match): the game has not been touched, and the user is prompted to handle it as is.
         if (error is PuloniaRunAccountException)
             return (PuloniaTaskRunStatus.NeedsAttention, error.Message);
-        // 3. 账户准备或核验失败：没有在错误账户上继续业务，需要人工处理
+        // 3. Account preparation or verification failed: business is not continued on the wrong account and manual processing is required.
         if (error is PuloniaGenshinAccountException)
-            return (PuloniaTaskRunStatus.NeedsAttention, "账户准备或核验失败，未继续执行：" + error.Message);
-        // 4. 其余异常：关键状态写入失败后停止自动运行、等待人工处理，否则按执行基础设施失败收尾
+            return (PuloniaTaskRunStatus.NeedsAttention, "Account preparation or verification failed and execution did not continue:" + error.Message);
+        // 4. Other exceptions: stop automatic operation after failure to write key status and wait for manual processing, otherwise the execution infrastructure failure will be terminated.
         if (error is not null)
             return _runState.Failure is not null
-                ? (PuloniaTaskRunStatus.NeedsAttention, "执行状态持久化失败，已停止自动运行：" + error.Message)
-                : (PuloniaTaskRunStatus.Failed, "执行基础设施失败：" + error.Message);
-        // 5. 计划走完：有节点在重试耗尽后失败时，以最近一次失败说明作为原因
+                ? (PuloniaTaskRunStatus.NeedsAttention, "Execution status persistence failed and automatic operation has stopped:" + error.Message)
+                : (PuloniaTaskRunStatus.Failed, "Execution infrastructure failed:" + error.Message);
+        // 5. The plan is completed: When a node fails after exhausting retries, the latest failure description will be used as the reason.
         string? failure;
         lock (_runsGate)
             failure = state.FailureMessage;
         return failure is null
-            ? (PuloniaTaskRunStatus.Succeeded, "计划运行完成。")
+            ? (PuloniaTaskRunStatus.Succeeded, "The plan run is completed.")
             : (PuloniaTaskRunStatus.Failed, failure);
     }
 
     /// <summary>
-    /// 将外部停止来源记录到运行状态，再取消本次运行拥有的令牌源。
+    /// Record the external stop source to the running status, and then cancel the token source owned by this run.
     /// </summary>
-    /// <param name="state">要取消的运行</param>
-    /// <param name="reason">停止来源</param>
-    /// <param name="message">自定义状态摘要；为空时按来源生成</param>
+    /// <param name="state">Run to be canceled</param>
+    /// <param name="reason">Stop source </param>
+    /// <param name="message">Customized status summary; generated by source when empty </param>
     private void RequestCancellation(RunState state, TaskStopReason reason, string? message = null)
     {
         lock (_runsGate)
@@ -757,27 +757,27 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
             state.Status = PuloniaTaskRunStatus.Cancelling;
             state.Message = message ?? reason switch
             {
-                TaskStopReason.ApplicationShutdown => "应用正在关闭，正在等待当前执行器退出并释放资源。",
-                TaskStopReason.RuntimeStopped => "游戏运行环境已停止，正在等待当前执行器退出并释放资源。",
-                _ => "已请求取消，正在等待当前执行器退出并释放资源。"
+                TaskStopReason.ApplicationShutdown => "The application is shutting down, waiting for the current executor to exit and release resources.",
+                TaskStopReason.RuntimeStopped => "The game running environment has stopped and is waiting for the current executor to exit and release resources.",
+                _ => "Cancellation requested, waiting for the current executor to exit and release resources."
             };
         }
 
-        // 在锁外取消：令牌回调可能同步续接执行器的收尾代码。
+        // Cancellation outside the lock: The token callback may synchronously continue the executor's closing code.
         try
         {
             state.Cancellation.Cancel();
         }
         catch (ObjectDisposedException)
         {
-            // 运行完成与停止信号并发时，令牌源可能已由关闭流程释放。
+            // When the run completes concurrently with the stop signal, the token source may have been released by the shutdown process.
         }
 
         RaiseRunChanged(state.RunId);
     }
 
     /// <summary>
-    /// 深度优先执行准备树；分组只负责编排，不另外创建执行器。
+    /// Depth-first execution preparation tree; grouping is only responsible for orchestration and does not create additional executors.
     /// </summary>
     private async Task<ExecutionSignal> ExecuteTaskAsync(RunState state,
         PuloniaTaskPreparedTask task, CancellationToken runToken)
@@ -800,7 +800,7 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
         {
             var now = DateTimeOffset.UtcNow;
             await AddNodeResultAsync(state, new PuloniaTaskNodeResult(task.TaskAddress, task.Name, task.TaskType, 0,
-                PuloniaTaskNodeStatus.Skipped, "节点自身或祖先已关闭。", now, now,
+                PuloniaTaskNodeStatus.Skipped, "The node itself or an ancestor is down.", now, now,
                 reasonCode: PuloniaTaskRunClassifier.DisabledReason)).ConfigureAwait(false);
             return ExecutionSignal.Continue;
         }
@@ -812,7 +812,7 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
         {
             var now = DateTimeOffset.UtcNow;
             await AddNodeResultAsync(state, new PuloniaTaskNodeResult(task.TaskAddress, task.Name, task.TaskType, 0,
-                PuloniaTaskNodeStatus.Skipped, "续跑沿用原快照，已确认完成或位于显式起点之前。", now, now,
+                PuloniaTaskNodeStatus.Skipped, "Resume runs using the original snapshot, confirmed to be completed or before the explicit starting point.", now, now,
                 reasonCode: PuloniaTaskRunClassifier.ResumeSkippedReason)).ConfigureAwait(false);
             return ExecutionSignal.Continue;
         }
@@ -821,8 +821,8 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
         {
             var now = DateTimeOffset.UtcNow;
             await AddNodeResultAsync(state, new PuloniaTaskNodeResult(task.TaskAddress, task.Name, task.TaskType, 1,
-                PuloniaTaskNodeStatus.Failed, $"没有注册 {task.TaskType} 执行器。", now, now)).ConfigureAwait(false);
-            return MarkFinalFailure(state, task, $"没有注册 {task.TaskType} 执行器。");
+                PuloniaTaskNodeStatus.Failed, $"No {task.TaskType} executor registered.", now, now)).ConfigureAwait(false);
+            return MarkFinalFailure(state, task, $"No {task.TaskType} executor registered.");
         }
 
 
@@ -832,18 +832,18 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
         var requiresGameSession = _definitions[task.TaskType].RequiresGameSession;
         if (routeRule is not null)
         {
-            // 路线 CD 是唯一的执行前资源限制：仍在 CD 内或一次性已完成时跳过本节点，继续后续任务。
-            // 按运行账户的完成记录判定，判定前按文件修改时间检查是否需要重读（其他实例可能刚写入或清除）。
+            // Route CD is the only pre-execution resource limit: skip this node while still in CD or once completed, and continue with subsequent tasks.
+            // Determine based on the completion record of the running account. Before judging, check whether re-reading is required based on the file modification time (other instances may have just been written or cleared).
             var cooldown = await GetRouteCooldownStatusAsync(state, routeRule, runToken).ConfigureAwait(false);
             routeData = PuloniaRouteCooldown.Describe(routeRule, cooldown.LastSuccessAt, cooldown.NextEligibleAt);
             if (cooldown.IsSkipped)
             {
                 var reason = PuloniaRouteCooldown.FormatSkipReason(routeRule, cooldown);
-                // 跳过也更新当前节点与消息（只在内存），运行中能看到哪条路线因 CD 跳过
-                SetCurrentTask(state, task.TaskAddress, $"已跳过“{task.Name}”：{reason}");
+                // Skipping also updates the current node and message (only in memory). You can see which routes are skipped due to CD during operation.
+                SetCurrentTask(state, task.TaskAddress, $"'{task.Name}' skipped: {reason}");
                 var now = DateTimeOffset.UtcNow;
                 await AddNodeResultAsync(state, new PuloniaTaskNodeResult(task.TaskAddress, task.Name, task.TaskType, 0,
-                    PuloniaTaskNodeStatus.Skipped, "已跳过：" + reason, now, now, routeData,
+                    PuloniaTaskNodeStatus.Skipped, "Skipped:" + reason, now, now, routeData,
                     outcomeKind: PuloniaTaskOutcomeKind.Skipped,
                     reasonCode: PuloniaRouteCooldown.GetReasonCode(cooldown))).ConfigureAwait(false);
                 return ExecutionSignal.Continue;
@@ -855,10 +855,10 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
         for (var attempt = 1; ; attempt++)
         {
             runToken.ThrowIfCancellationRequested();
-            // 不重试的任务不显示“第 1/1 次”，只在有重试机会时标出当前轮次
+            // Tasks that do not retry do not display "1/1st", and only mark the current round when there is a chance to retry.
             SetCurrentTask(state, task.TaskAddress, maxAttempts > 1
-                ? $"正在执行“{task.Name}”（第 {attempt}/{maxAttempts} 次）。"
-                : $"正在执行“{task.Name}”。");
+                ? $"Executing '{task.Name}' (attempt {attempt}/{maxAttempts})."
+                : $"Executing '{task.Name}'.");
             var startedAt = DateTimeOffset.UtcNow;
             PuloniaTaskOutcome? outcome = null;
             Exception? failure = null;
@@ -873,31 +873,31 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
                 : CancellationTokenSource.CreateLinkedTokenSource(runToken, nodeTimeout.Token);
             try
             {
-                // 节点在本实例的游戏中执行：每次尝试都重新取得租约并核验 UID，
-                // 运行环境停止后下一次尝试会重新准备，不会拿着已停止的环境重试。
+                // The node is executed in the game of this example: each attempt reacquires the lease and verifies the UID,
+                // After the running environment is stopped, the next attempt will be prepared again, and the stopped environment will not be retried.
                 outcome = await _localNodes.ExecuteAsync(executor, task, state.RunId, state.Snapshot, attempt,
                     requiresGameSession, requiresGameSession ? state.VerifiedUid : null, state.AccountId,
                     nodeCancellation.Token).ConfigureAwait(false);
                 executorFinishedAt = DateTimeOffset.UtcNow;
-                // 兼容暂时未主动观察令牌的旧执行器：只有它真正返回后才确认取消或超时完成。
+                // Compatible with older executors that are not actively observing the token for the time being: cancellation or timeout completion is not acknowledged until it actually returns.
                 nodeCancellation.Token.ThrowIfCancellationRequested();
             }
             catch (Exception) when (runToken.IsCancellationRequested)
             {
-                // 计划已取消：执行器无论以取消还是其他异常退出，都只记录一次取消结果，并结束整次运行。
+                // The plan has been cancelled: Whether the executor exits with cancellation or other exceptions, the cancellation result will only be recorded once and the entire run will end.
                 await AddNodeResultAsync(state, new PuloniaTaskNodeResult(task.TaskAddress, task.Name, task.TaskType, attempt,
-                    PuloniaTaskNodeStatus.Cancelled, "节点随计划取消，执行器已退出。", startedAt, DateTimeOffset.UtcNow,
+                    PuloniaTaskNodeStatus.Cancelled, "The node was canceled as planned and the executor has exited.", startedAt, DateTimeOffset.UtcNow,
                     outcomeKind: PuloniaTaskOutcomeKind.Cancelled)).ConfigureAwait(false);
                 throw new OperationCanceledException(runToken);
             }
             catch (OperationCanceledException) when (nodeTimeout?.IsCancellationRequested == true)
             {
                 nodeTimedOut = true;
-                failure = new TimeoutException($"节点超过时限 {policy.TimeoutSeconds:0.###} 秒。");
+                failure = new TimeoutException($"Node exceeded time limit {policy.TimeoutSeconds:0.###} seconds.");
             }
             catch (PuloniaGenshinAccountException)
             {
-                // 核验账号失败：整次运行转为待处理，不进入节点重试
+                // Failed to verify the account: the entire run is changed to pending, try again without entering the node
                 throw;
             }
             catch (Exception ex)
@@ -905,7 +905,7 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
                 if (nodeTimeout?.IsCancellationRequested == true)
                 {
                     nodeTimedOut = true;
-                    failure = new TimeoutException($"节点超过时限 {policy.TimeoutSeconds:0.###} 秒。", ex);
+                    failure = new TimeoutException($"Node exceeded time limit {policy.TimeoutSeconds:0.###} seconds.", ex);
                 }
                 else
                 {
@@ -916,11 +916,11 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
             var finished = executorFinishedAt ?? DateTimeOffset.UtcNow;
             var succeeded = failure is null && !nodeTimedOut && outcome?.IsSuccess == true;
             if (routeRule is not null)
-                // 地图追踪执行器已将本次返回值映射到完成状态，不通过用于展示的 JSON 字段再次判定。
+                // The map tracking executor has mapped this return value to the completion status and does not determine it again through the JSON field used for display.
                 succeeded &= outcome?.Kind == PuloniaTaskOutcomeKind.Succeeded;
-            // 配置明确禁用的 Shell 等节点记为跳过，不触发失败重试或停止后续任务。
+            // Nodes such as Shell that are explicitly disabled by the configuration are recorded as skipped and will not trigger failed retries or stop subsequent tasks.
             var skipped = outcome?.Kind == PuloniaTaskOutcomeKind.Skipped;
-            var message = outcome?.Message ?? failure?.Message ?? "执行器未返回结果。";
+            var message = outcome?.Message ?? failure?.Message ?? "The executor returned no results.";
             var status = nodeTimedOut
                 ? PuloniaTaskNodeStatus.TimedOut
                 : skipped ? PuloniaTaskNodeStatus.Skipped
@@ -928,7 +928,7 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
             var resultData = outcome is null ? new JObject() : (JObject)outcome.Data.DeepClone();
             if (routeData is not null)
                 foreach (var property in routeData.Properties()) resultData[property.Name] = property.Value.DeepClone();
-            // 成功时只算一次下次可执行时间，写入节点结果；完成记录不保存它，判定时按当前规则重算
+            // When successful, only the next executable time will be counted once and the node result will be written; the completion record will not be saved and will be recalculated according to the current rules when judging.
             if (succeeded && routeRule is not null)
             {
                 var nextEligible = PuloniaRouteCooldown.GetNextEligibleAt(routeRule, finished, state.Request.ServerUtcOffsetMinutes);
@@ -936,7 +936,7 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
                     resultData[property.Name] = property.Value.DeepClone();
             }
             if (routeRule is not null && !succeeded && !skipped && failure is null)
-                message = "地图追踪文件未完整执行成功，不写入完成记录。";
+                message = "The map tracking file is not completely executed successfully and no completion record is written.";
             var result = new PuloniaTaskNodeResult(task.TaskAddress, task.Name, task.TaskType, attempt,
                 status, message, startedAt, finished, resultData,
                 routeRule is not null && !succeeded && !skipped ? PuloniaTaskOutcomeKind.Failed : outcome?.Kind, outcome?.Evidence,
@@ -947,7 +947,7 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
                 await AddNodeResultAsync(state, result).ConfigureAwait(false);
             if (succeeded || skipped)
                 return ExecutionSignal.Continue;
-            // 重试耗尽：按失败行为决定后续编排
+            // Retry exhaustion: subsequent orchestration is determined based on failed behavior
             if (attempt >= maxAttempts)
                 return MarkFinalFailure(state, task, message);
 
@@ -958,14 +958,14 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
     }
 
     /// <summary>
-    /// 续跑前确认快照引用的旧资源仍存在且内容指纹未变化。
+    /// Before continuing, confirm that the old resources referenced by the snapshot still exist and the content fingerprints have not changed.
     /// </summary>
     private static async Task ValidateSnapshotResourcesAsync(PuloniaTaskPreparedTask task, CancellationToken ct)
     {
         if (task.IsEnabled && task.Resource is { } resource && task.ResourceVersion is not null
             && task.TaskType is "pathing" or "keymouse" or "javascript")
         {
-            // 仓库资源只能从原已确认版本的保留归档读取，不能改读当前来源；指纹算法与运行准备一致。
+            // Warehouse resources can only be read from the retained archive of the original confirmed version, and the current source cannot be read; the fingerprint algorithm is consistent with the run preparation.
             var repositories = BetterGenshinImpact.Core.Script.Repositories.ScriptRepositoryStore.Shared;
             string actual;
             try
@@ -976,11 +976,11 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
             }
             catch (Exception ex) when (ex is IOException or ArgumentException)
             {
-                throw new PuloniaTaskValidationException(task.TaskAddress, "续跑所需的旧仓库资源已不可用：" + ex.Message, ex);
+                throw new PuloniaTaskValidationException(task.TaskAddress, "The old warehouse resources required for continuation are no longer available:" + ex.Message, ex);
             }
             if (!string.Equals(actual, task.ResourceVersion, StringComparison.Ordinal))
                 throw new PuloniaTaskValidationException(task.TaskAddress,
-                    "资源指纹已经变化，不能假装按旧快照精确续跑；请按新版本重新运行。");
+                    "The resource fingerprint has changed and you cannot pretend to continue running exactly according to the old snapshot; please rerun according to the new version.");
         }
         else if (task.IsEnabled && task.Path is not null && task.ResourceVersion is not null
             && task.TaskType is "pathing" or "keymouse" or "javascript")
@@ -990,22 +990,22 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
             if (task.TaskType == "javascript")
             {
                 if (!Directory.Exists(resourcePath))
-                    throw new PuloniaTaskValidationException(task.TaskAddress, "续跑所需的旧 JS 资源目录已不存在。");
-                // 续跑与创建、准备、更新确认都只检查根目录 manifest.json 和 main.js，保留重解析点保护。
+                    throw new PuloniaTaskValidationException(task.TaskAddress, "The old JS resource directory required for continuation no longer exists.");
+                // During continuation, creation, preparation, and update confirmation, only the root directory manifest.json and main.js are checked, and reparse point protection is retained.
                 actual = await PuloniaTaskResourceFingerprint.ComputeJavaScriptVersionAsync(resourcePath, ct)
                     .ConfigureAwait(false);
-                // 不回退到旧全目录算法，也不改写旧快照；旧范围指纹不匹配时需要确认后新执行。
+                // It does not fall back to the old full directory algorithm, nor does it overwrite old snapshots; when the old range fingerprints do not match, confirmation is required before new execution.
             }
             else
             {
                 if (!File.Exists(resourcePath))
-                    throw new PuloniaTaskValidationException(task.TaskAddress, "续跑所需的旧资源文件已不存在。");
+                    throw new PuloniaTaskValidationException(task.TaskAddress, "The old resource files required to continue running no longer exist.");
                 actual = await PuloniaTaskResourceFingerprint.ComputeFileVersionAsync(resourcePath, ct)
                     .ConfigureAwait(false);
             }
             if (!string.Equals(actual, task.ResourceVersion, StringComparison.Ordinal))
                 throw new PuloniaTaskValidationException(task.TaskAddress,
-                    "资源指纹已经变化，不能假装按旧快照精确续跑；请按新版本重新运行。");
+                    "The resource fingerprint has changed and you cannot pretend to continue running exactly according to the old snapshot; please rerun according to the new version.");
         }
 
         foreach (var child in task.Children)
@@ -1013,7 +1013,7 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
     }
 
     /// <summary>
-    /// 按快照执行顺序枚举全部叶子节点。
+    /// Enumerate all leaf nodes in snapshot execution order.
     /// </summary>
     private static IEnumerable<PuloniaTaskPreparedTask> EnumerateLeafTasks(PuloniaTaskPreparedTask task)
     {
@@ -1028,13 +1028,13 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
     }
 
     /// <summary>
-    /// 记录最终节点失败，并把失败行为转换为编排信号。
+    /// Record final node failures and convert failure behavior into orchestration signals.
     /// </summary>
     private ExecutionSignal MarkFinalFailure(RunState state, PuloniaTaskPreparedTask task, string message)
     {
         lock (_runsGate)
         {
-            state.FailureMessage = $"任务“{task.Name}”失败：{message}";
+            state.FailureMessage = $"Task '{task.Name}' failed: {message}";
             state.Message = state.FailureMessage;
         }
         return task.Policy.FailureBehavior switch
@@ -1046,7 +1046,7 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
     }
 
     /// <summary>
-    /// 更新当前执行节点并通知观察者；只改内存，不为当前地址单独落盘（续跑与中断恢复只依赖快照与节点结果）。
+    /// Update the current execution node and notify observers; only change the memory, do not write a separate disk for the current address (continuation and interruption recovery only rely on snapshot and node results).
     /// </summary>
     private void SetCurrentTask(RunState state, string address, string message)
     {
@@ -1059,7 +1059,7 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
     }
 
     /// <summary>
-    /// 追加一次节点尝试结果并通知观察者。
+    /// Append a node attempt result and notify observers.
     /// </summary>
     private async Task AddNodeResultAsync(RunState state, PuloniaTaskNodeResult result)
     {
@@ -1070,8 +1070,8 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
     }
 
     /// <summary>
-    /// 结束运行：先作为待归档运行落盘，再写不可变历史，最后移出待归档并转为历史；完成等待者并发布最终状态。
-    /// 任一步失败都熔断自动运行，运行保留为待处理。
+    /// End the run: first place it as a run to be archived, then write the immutable history, and finally remove it from the to-be-archived run and convert it to history; complete the waiters and publish the final status.
+    /// If any step fails, the fuse will automatically run and the run will remain pending.
     /// </summary>
     private async Task CompleteStateAsync(RunState state)
     {
@@ -1082,17 +1082,17 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
         using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         try
         {
-            // 1. 结束状态进入待归档；同一次替换中按运行集合移出排队请求或活动运行
+            // 1. The end state enters to be archived; in the same replacement, queued requests or active runs are removed according to the running set.
             await PersistStateAsync(cleanup.Token, candidate =>
             {
                 if (candidate.PendingArchives.All(item => item.RunId != record.RunId))
                     candidate.PendingArchives.Add(record);
             }).ConfigureAwait(false);
 
-            // 2. 写不可变历史
+            // 2. Write immutable history
             await _store.ArchiveRunAsync(record, cleanup.Token).ConfigureAwait(false);
 
-            // 3. 历史成功后移出待归档，并在同一状态门内把运行转为历史
+            // 3. After the history is successful, move it out to be archived, and convert the operation to history in the same status gate.
             await PersistStateAsync(cleanup.Token,
                 candidate => candidate.PendingArchives.RemoveAll(item => item.RunId == record.RunId),
                 committed: () =>
@@ -1103,7 +1103,7 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
                         _history[record.RunId] = record.WithSnapshotJson(string.Empty);
                     }
                 }).ConfigureAwait(false);
-            // 等待者拿到的视图仍带内存中的快照，常驻历史只保留摘要。
+            // The view obtained by the waiter still has a snapshot in memory, and the resident history only retains a summary.
             view = new PuloniaTaskRunView(record, isHistorical: true);
         }
         catch (Exception ex)
@@ -1112,7 +1112,7 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
             lock (_runsGate)
             {
                 state.Status = PuloniaTaskRunStatus.NeedsAttention;
-                state.Message = "运行已经结束，但状态或历史持久化失败：" + ex.Message;
+                state.Message = "The run has ended, but state or history persistence failed:" + ex.Message;
                 view = state.CreateView();
             }
         }
@@ -1121,13 +1121,13 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
     }
 
     /// <summary>
-    /// 为常驻历史建立视图；快照在首次读取时从历史文件加载。
+    /// Builds a view into the resident history; the snapshot is loaded from the history file on first read.
     /// </summary>
     private PuloniaTaskRunView CreateHistoryView(PuloniaTaskRunRecord record)
         => new(record, isHistorical: true, () => LoadHistorySnapshotJson(record.Request.PlanId, record.RunId));
 
     /// <summary>
-    /// 按需读取一份历史的快照 JSON；文件已不可读时返回空字符串并记日志，页面按“快照不可用”展示。
+    /// Read a historical snapshot JSON on demand; when the file is no longer readable, an empty string is returned and logged, and the page is displayed as "Snapshot Unavailable".
     /// </summary>
     private string LoadHistorySnapshotJson(string planId, string runId)
     {
@@ -1137,16 +1137,16 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "读取 Pulonia 运行 {RunId} 的历史快照失败", runId);
+            _logger.LogWarning(ex, "Failed to read historical snapshot of Pulonia run {RunId}", runId);
             return string.Empty;
         }
     }
 
     /// <summary>
-    /// 深复制并校验调用方可填写的请求字段。
+    /// Deep copy and verify the caller-fillable request fields.
     /// </summary>
-    /// <param name="request">调用方请求</param>
-    /// <param name="serverUtcOffsetMinutes">替换服务器时区偏移；为空时沿用请求</param>
+    /// <param name="request">Caller request</param>
+    /// <param name="serverUtcOffsetMinutes">Replace the server time zone offset; if empty, use request </param>
     private static PuloniaTaskRequest CloneAndValidateRequest(PuloniaTaskRequest request,
         int? serverUtcOffsetMinutes = null)
     {
@@ -1156,32 +1156,32 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
             || timeoutSeconds <= 0
             || timeoutSeconds > MaxRunTimeoutSeconds))
             throw new PuloniaTaskValidationException("request/timeout_seconds",
-                $"计划总时限未设置时不限时；显式设置必须大于 0 且不超过 {MaxRunTimeoutSeconds} 秒。");
+                $"There is no time limit when the total plan time limit is not set; the explicit setting must be greater than 0 and not exceed {MaxRunTimeoutSeconds} seconds.");
         if (request.ParameterOverrides is null)
-            throw new PuloniaTaskValidationException("request/parameter_overrides", "调用参数覆盖不能为空。");
+            throw new PuloniaTaskValidationException("request/parameter_overrides", "Call parameter override cannot be empty.");
         if (string.IsNullOrWhiteSpace(request.Source) || request.Source.Length > 64)
-            throw new PuloniaTaskValidationException("request/source", "请求来源必须是 1—64 个字符。");
+            throw new PuloniaTaskValidationException("request/source", "Request source must be 1-64 characters.");
         if (request.TargetTaskId is not null)
             PuloniaTaskValidator.ValidateId(request.TargetTaskId, "request/target_task_id");
         if (!Enum.IsDefined(request.BusyPolicy))
-            throw new PuloniaTaskValidationException("request", "忙碌策略无效。");
+            throw new PuloniaTaskValidationException("request", "Busy policy is not valid.");
         if (request.TriggerId is not null)
         {
             PuloniaTaskValidator.ValidateId(request.TriggerId, "request/trigger_id");
             if (request.TriggerActivatedAtUtc is null
                 || request.OccurrenceUtc is null || request.DeadlineUtc is null || request.DeadlineUtc <= request.OccurrenceUtc)
-                throw new PuloniaTaskValidationException("request", "自动请求必须带有配置版本、发生时间和有效截止时间。");
+                throw new PuloniaTaskValidationException("request", "Automated requests must come with a configuration version, time of occurrence, and a valid deadline.");
         }
         var offsetMinutes = serverUtcOffsetMinutes ?? request.ServerUtcOffsetMinutes;
         if (offsetMinutes is < -12 * 60 or > 14 * 60)
             throw new PuloniaTaskValidationException("request/server_utc_offset_minutes",
-                "服务器时区偏移必须在 UTC-12 到 UTC+14 之间。");
+                "The server time zone offset must be between UTC-12 and UTC+14.");
 
         var overrides = new Dictionary<string, JObject>(StringComparer.Ordinal);
         foreach (var item in request.ParameterOverrides)
         {
             if (string.IsNullOrWhiteSpace(item.Key) || item.Value is null)
-                throw new PuloniaTaskValidationException("request/parameter_overrides", "节点地址和覆盖对象不能为空。");
+                throw new PuloniaTaskValidationException("request/parameter_overrides", "Node address and overlay object cannot be empty.");
             overrides.Add(item.Key, (JObject)item.Value.DeepClone());
         }
         return new PuloniaTaskRequest
@@ -1197,13 +1197,13 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
             OccurrenceUtc = request.OccurrenceUtc,
             DeadlineUtc = request.DeadlineUtc,
             BusyPolicy = request.BusyPolicy,
-            // 挤下线的确认只对本实例界面的手动运行有效；自动请求即使带上也忽略
+            // The confirmation of squeezing offline is only valid for the manual operation of this instance interface; automatic requests will be ignored even if they are brought up.
             AllowDisplaceOnlineInstance = request.AllowDisplaceOnlineInstance && request.TriggerId is null && request.Source == "ui"
         };
     }
 
     /// <summary>
-    /// 判断状态是否已经确认结束。
+    /// Determine whether the status has been confirmed and completed.
     /// </summary>
     private static bool IsTerminal(PuloniaTaskRunStatus status)
         => status is PuloniaTaskRunStatus.Succeeded or PuloniaTaskRunStatus.Failed
@@ -1211,7 +1211,7 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
             or PuloniaTaskRunStatus.Interrupted or PuloniaTaskRunStatus.NeedsAttention or PuloniaTaskRunStatus.Expired;
 
     /// <summary>
-    /// 在协调器线程之外通知订阅方，订阅方负责切换到自己的 UI 线程。
+    /// Subscribers are notified outside the coordinator thread, and the subscriber is responsible for switching to its own UI thread.
     /// </summary>
     private void RaiseRunChanged(string runId)
         => RunChanged?.Invoke(this, new PuloniaTaskRunChangedEventArgs(runId));
@@ -1230,7 +1230,7 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
             running = states.Where(item => item.Status is PuloniaTaskRunStatus.Running or PuloniaTaskRunStatus.Cancelling)
                 .ToArray();
         }
-        // 在锁外取消，令牌回调可能同步续接执行器的收尾代码。
+        // On cancellation outside of the lock, the token callback may synchronously continue the executor's final code.
         foreach (var state in running)
             state.Cancellation.Cancel();
         try
@@ -1239,15 +1239,15 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
         }
         catch (OperationCanceledException) when (_shutdown.IsCancellationRequested)
         {
-            // 消费循环已经响应应用关闭。
+            // The consumption loop has been closed in response to the application.
         }
         catch when (_initialization.IsFaulted)
         {
-            // 初始化错误已由公开 API 报告；释放阶段不能覆盖原始状态文件。
+            // Initialization errors are reported by the public API; the release phase cannot overwrite the original state file.
         }
-        // 当前运行在消费循环内执行，循环退出即表示它已完成收尾和归档。
+        // The current run is executed within a consumption loop, and exiting the loop indicates that it has completed closing and archiving.
 
-        // 初始化成功后才写回本实例的状态文件；初始化失败时保留原文件，不用空状态覆盖
+        // The status file of this instance is written back only after the initialization is successful; when the initialization fails, the original file is retained and does not need to be overwritten with an empty state.
         if (_initialization.IsCompletedSuccessfully)
         {
             using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(15));
@@ -1257,10 +1257,10 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
             }
             catch
             {
-                // 关闭阶段保留先前耐久版本；下次启动会按遗留活动运行进入核验。
+                // The previous durable version will be retained during the shutdown phase; the next startup will be run as a legacy activity for verification.
             }
         }
-        // 已转为历史的运行不再有令牌回调，这里只释放仍在运行集合中的令牌源。
+        // Runs that have been converted to history no longer have token callbacks. Only token sources that are still in the run collection are released here.
         foreach (var state in states)
             state.Cancellation.Dispose();
         _shutdown.Dispose();
@@ -1268,22 +1268,22 @@ public sealed partial class PuloniaTaskService : IPuloniaTaskService, IAsyncDisp
     }
 
     /// <summary>
-    /// 子节点向父分组返回的最小编排控制信号。
+    /// The minimum orchestration control signal returned by the child node to the parent group.
     /// </summary>
     private enum ExecutionSignal
     {
         /// <summary>
-        /// 继续执行下一个兄弟节点。
+        /// Continue execution to the next sibling node.
         /// </summary>
         Continue,
 
         /// <summary>
-        /// 跳过当前父分组的剩余节点，再由其父级继续。
+        /// Skip the remaining nodes of the current parent group and continue with its parent.
         /// </summary>
         SkipGroup,
 
         /// <summary>
-        /// 终止整个计划。
+        /// Terminate the entire program.
         /// </summary>
         StopPlan
     }

@@ -7,13 +7,13 @@ using BetterGenshinImpact.Service.AccountRecords.Model;
 
 namespace BetterGenshinImpact.ViewModel.Controls;
 
-/// <summary>将库存快照转换为展示行，不读写存储或管理界面选中状态。</summary>
+/// <summary>Converts inventory snapshots to display rows without reading or writing storage or management interface selection status. </summary>
 internal sealed class AccountRecordsInventoryRowFactory(InventoryCatalog catalog, InventoryIconCache icons)
 {
-    /// <summary>在后台准备行快照，避免事件分组占用 UI 线程。</summary>
+    /// <summary> Prepare row snapshots in the background to avoid event grouping occupying the UI thread. </summary>
     public Task<AccountRecordsInventoryRow[]> BuildAsync(InventoryWorkspace workspace) => Task.Run(() =>
     {
-        // 每轮只扫描一次事件，建行时直接访问当前材料的分组。
+        // Only one event is scanned per round, and the grouping of the current material is directly accessed during construction.
         var eventsByName = workspace.Inventory.Events.Where(item => !item.Archived).ToLookup(item => item.Name, StringComparer.Ordinal);
         var rows = workspace.Inventory.Items.Keys.Union(workspace.Inventory.Errors.Keys, StringComparer.Ordinal)
         .Union(eventsByName.Select(group => group.Key), StringComparer.Ordinal).Select(name =>
@@ -29,19 +29,19 @@ internal sealed class AccountRecordsInventoryRowFactory(InventoryCatalog catalog
             var pending = events.Where(item => item.Kind == "Delta" && item.State == "Pending").ToArray();
             var changes = active?.Kind == "Delta" ? events.Where(item => item.Kind == "Delta" && item.State == active.State &&
                 (active.State != "Completed" || item.VerificationId == active.VerificationId)).ToArray() : [];
-            // 历史文件可能显式保存空来源；展示时按缺失来源处理，不让单个事件阻断整表。
+            // History files may explicitly save empty sources; they are treated as missing sources when displayed, so that a single event does not block the entire table.
             string Display(string? key) => key != null && workspace.Sources.TryGetValue(key, out var descriptor) && workspace.Settings.PreferReadableSource ? descriptor.DisplayName : key ?? "";
             var origins = changes.Select(item => Display(item.Source)).Distinct().ToArray();
             var firstOrigin = origins.FirstOrDefault() ?? Display(active?.Source ?? reference);
             if (firstOrigin.Length > 24) firstOrigin = firstOrigin[..24] + "…";
-            var details = changes.Length > 0 ? $"变动来源：{firstOrigin}{(origins.Length > 1 ? $"，共 {origins.Length} 处" : "")}，累计变动：{changes.Sum(item => (decimal)item.Quantity):+0;-0;±0}" : $"核实来源：{firstOrigin}";
-            if (active is { State: "Completed", Kind: "Delta" }) details += $"，累计推算与确认库存：{(active.VerifiedCorrect == true ? "一致" : active.VerifiedCorrect == false ? "不一致" : "未记录比对结果")}，核实来源：{Display(active.VerificationSource)}";
+            var details = changes.Length > 0 ? $"Source of change:{firstOrigin}{(origins.Length > 1 ? $",common{origins.Length}at" : "")}, cumulative changes:{changes.Sum(item => (decimal)item.Quantity):+0;-0;±0}" : $"Verified source: {firstOrigin}";
+            if (active is { State: "Completed", Kind: "Delta" }) details += $", cumulative calculation and confirmation of inventory:{(active.VerifiedCorrect == true ? "consistent" : active.VerifiedCorrect == false ? "inconsistent" : "No comparison results recorded")}, verify source:{Display(active.VerificationSource)}";
             if (active?.Kind == "CategoryWarning")
-                details = $"上报来源：{Display(active.Source)}，分类采用本地值";
+                details = $"Reporting source: {Display(active.Source)}, classification uses local values";
             if (active?.Kind == "ExpirationCheck")
-                details = "已过期库存待检查；请重新上报到期批次或手动修订数量。";
+                details = "Expired inventory needs to be checked; please re-submit the expired batch or manually revise the quantity.";
             if (active?.Kind == "ThresholdWarning")
-                details = "满足自定义规则；归档后本轮条件解除前不再提醒。";
+                details = "Meet the custom rules; after archiving, no reminder will be given until the current round of conditions is lifted.";
             return new AccountRecordsInventoryRow
             {
                 LastScanAttemptId = recent?.FirstOrDefault(record => !string.IsNullOrEmpty(record.AttemptId))?.AttemptId
@@ -49,9 +49,9 @@ internal sealed class AccountRecordsInventoryRowFactory(InventoryCatalog catalog
                 Event = active, PendingDelta = pending.Length > 0 ? pending.Sum(item => (decimal)item.Quantity) : null, StatusDetails = details,
                 ErrorCount = events.Count(item => item.State == "Error"),
                 Name = name, ItemNameSortKey = catalog.GetItemNameSortKey(name), Prior = workspace.Inventory.Prior.Contains(name),
-                Category = string.IsNullOrEmpty(category) ? "未分类" : category,
+                Category = string.IsNullOrEmpty(category) ? "Uncategorized" : category,
                 Quantity = current?.Quantity, RecordedAt = current?.RecordedAt,
-                // 无总库存时仍展示增量中已知的到期批次；空记录仅用于批次重放，不作为确认数量。
+                // When there is no total inventory, known expired batches in the increment are still displayed; empty records are only used for batch replay and are not used as confirmation quantities.
                 Expirations = InventoryStore.EstimateExpirations(current ?? new InventoryRecord(), pending),
                 ExpirationsEstimated = pending.Length > 0,
                 SourceReference = reference,
@@ -59,7 +59,7 @@ internal sealed class AccountRecordsInventoryRowFactory(InventoryCatalog catalog
                 IconLoader = workspace.Settings.UseImageCache ? () => icons.Load(name) : null, Error = error, Recent = recent ?? []
             };
         }).ToArray();
-        // 批量入口与服务端使用同一资格规则；需求等未来类型不会与核实绿灯混合。
+        // Batch portals use the same eligibility rules as the server; future types such as demand are not mixed with verification green lights.
         var counts = rows.Where(row => row.Event?.State == "Completed").Select(row => row.Event!.Kind).Distinct()
             .ToDictionary(kind => kind, kind => InventoryEventPolicy.GetCompletedArchiveCandidates(workspace.Inventory, kind).Length);
         foreach (var row in rows)

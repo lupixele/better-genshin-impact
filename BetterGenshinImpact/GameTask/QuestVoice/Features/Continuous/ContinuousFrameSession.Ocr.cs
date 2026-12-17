@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -15,10 +15,10 @@ using BetterGenshinImpact.GameTask.QuestVoice.Core.Routing;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Continuous;
 
-/// <summary>ContinuousFrameSession：原神自动配音的业务类型。</summary>
+/// <summary>ContinuousFrameSession: Genshin Impact’s automatic dubbing business type. </summary>
 public sealed partial class ContinuousFrameSession
 {
-    /// <summary>处理最新稳定帧并丢弃过期版本的 OCR 结果。</summary>
+    /// <summary>Process the latest stable frame and discard out-of-date OCR results. </summary>
     private async Task OcrPumpAsync()
     {
         while (true)
@@ -48,13 +48,13 @@ public sealed partial class ContinuousFrameSession
             catch (Exception exception)
             {
                 error = exception;
-                // 原有事件仅携带消息；诊断文件另保留异常链，不改变后续接受/取消判定。
+                // The original event only carries the message; the diagnostic file also retains the exception chain and does not change the subsequent acceptance/cancellation judgment.
                 if (exception is not OperationCanceledException)
                     _logger.Warning(exception, "QuestVoice OCR batch failed seq={Sequence} revision={Revision} epoch={Epoch}",
                         work.Frame.Sequence, work.Revision, work.Epoch);
             }
             _metrics?.Record(QuestVoiceMetric.OcrBatch, Stopwatch.GetTimestamp() - batchStart);
-            // 姓名变体先只读核对真实声线；等待时不占publication，下一帧仍可废弃本OCR。
+            // The name variant is first read-only to check the real voice; it does not occupy the publication while waiting, and the OCR can still be discarded in the next frame.
             long? checkedGeneration = null;
             var sameRoute = false;
             ContinuousDialogueCandidate? routeCheck = null;
@@ -80,7 +80,7 @@ public sealed partial class ContinuousFrameSession
             if (routeCheck is not null)
             {
                 try { sameRoute = await _voice!.MatchesCurrentDialogueAsync(routeCheck, cancellation.Token).ConfigureAwait(false); }
-                catch (OperationCanceledException) { /* 最终版本检查负责丢弃，不能让过期预检接受新句。 */ }
+                catch (OperationCanceledException) { /* The final version check is responsible for discarding, and the expired preflight cannot be allowed to accept new sentences. */ }
                 catch (Exception exception)
                 { _logger.Warning(exception, "QuestVoice routing comparison failed; accepting current OCR through normal routing"); }
             }
@@ -102,7 +102,7 @@ public sealed partial class ContinuousFrameSession
             finally { cancellation.Dispose(); _publication.Release(); }
         }
     }
-    /// <summary>当前视觉证据只在确认新内容时推进独立的语音代际。</summary>
+    /// <summary>Current visual evidence only advances independent voice generation when new content is confirmed. </summary>
     private void Publish(OcrWork work, ImageOcrResult result, bool sameRoute)
     {
         if (!result.Dialogue.EnumerateRunes().Any(Rune.IsLetterOrDigit))
@@ -114,8 +114,8 @@ public sealed partial class ContinuousFrameSession
         var incoming = ReadText(result); var status = incoming.Status;
         if (sameRoute)
         {
-            // 别名只更新姓名/状态，保留最初接受的原文；否则用缺句末标点的变体覆盖后，
-            // 后续 A?/A! 的成对判断会被错误放宽为“一侧缺失”。
+            // The alias only updates the name/status, retaining the originally accepted text; otherwise, after overwriting it with a variant that lacks the punctuation at the end of the sentence,
+            // The subsequent pairwise judgment of A?/A! is incorrectly relaxed to "one side is missing".
             _accepted = _accepted is { } previousAlias ? incoming with { Text = previousAlias.Text } : incoming;
             _dialogueAnchor = work.Inspection; _confirmation = null;
             EmitWork(ContinuousFrameEventKind.Discarded, work, "SameAcceptedRouteRecheck", result); return;
@@ -132,14 +132,14 @@ public sealed partial class ContinuousFrameSession
             || (_accepted is null && DialogueTextComparison.RequiresInitialConfirmation(incoming.Text));
         if (needsConfirmation)
         {
-            // 至少两个不同帧的OCR支持同一变体才接受；时间本身不是证据。
+            // The same variant is only accepted if OCR supports the same variant on at least two different frames; time itself is not evidence.
             var confirmed = _confirmation is { } confirmation && ConfirmationIsCurrent(confirmation)
                 && work.Frame.Sequence != confirmation.SourceSequence && SameSpeaker(confirmation.Text, incoming)
                 && DialogueTextComparison.CreateComparisonKey(confirmation.Text.Text)
                     == DialogueTextComparison.CreateComparisonKey(incoming.Text);
             if (!confirmed)
             {
-                // 变体抖动不重置额外OCR预算，避免噪声造成密集重试风暴。
+                // Variant dithering does not reset the additional OCR budget and avoids intensive retry storms caused by noise.
                 var attempts = _confirmation is { } pending && ConfirmationIsCurrent(pending) ? pending.Attempts : 0;
                 _confirmation = new(incoming, _revision, _epoch, _semanticGeneration, work.Frame.Sequence,
                     work.Frame.ObservedAt, attempts);
@@ -158,7 +158,7 @@ public sealed partial class ContinuousFrameSession
         if (!_stopped) _voice?.Offer(candidate);
     }
 
-    /// <summary>原文与被接受的姓名状态分离；仅姓名遵循既有规范化规则。</summary>
+    /// <summary>The original text is separated from the accepted name status; only the name follows the existing canonical rules. </summary>
     private static AcceptedText ReadText(ImageOcrResult result)
     {
         var name = string.IsNullOrWhiteSpace(result.Speaker) ? null : Normalize(result.Speaker);
@@ -167,21 +167,21 @@ public sealed partial class ContinuousFrameSession
                 ? SpeakerNameStatus.Rejected : SpeakerNameStatus.Missing;
         return new(name, status, result.Dialogue);
     }
-    /// <summary>姓名状态必须一致；不把拒绝姓名当作可信角色身份。</summary>
+    /// <summary>Name status must be consistent; rejected names are not treated as trusted role identities. </summary>
     private static bool SameSpeaker(AcceptedText first, AcceptedText second) => first.Status == second.Status
         && StringComparer.OrdinalIgnoreCase.Equals(first.Name, second.Name);
 
-    /// <summary>确认只属于当前视觉版本、epoch和语音代际。</summary>
+    /// <summary>Confirmed to only belong to the current visual version, epoch and voice generation. </summary>
     private bool ConfirmationIsCurrent(TextConfirmation confirmation) => confirmation.Revision == _revision
         && confirmation.Epoch == _epoch && confirmation.Generation == _semanticGeneration;
 
-    /// <summary>只在下一张真实稳定帧按需安排最多两次额外OCR；周期2秒不变。</summary>
+    /// <summary>Only arrange up to two additional OCRs on demand in the next real stable frame; the period remains unchanged at 2 seconds. </summary>
     private bool ShouldConfirm(ContinuousFrameSnapshot frame, FrameGateDecision decision) => !decision.Recognize
         && _gate.Stable && _activeOcr is null && _pending is null && _confirmation is { Attempts: < 2 } confirmation
         && ConfirmationIsCurrent(confirmation) && frame.Sequence != confirmation.SourceSequence
         && frame.ObservedAt - confirmation.LastRequestedAt >= TimeSpan.FromMilliseconds(200);
 
-    /// <summary>姓名和分隔线仍可信、正文完全无墨迹的连续帧才构成真实清空证据。</summary>
+    /// <summary>Contiguous frames in which the names and separators are still credible and the text is completely free of ink constitute the real evidence of erasure. </summary>
     private void ObserveDialogueClear(ContinuousFrameSnapshot frame, ContinuousFrameInspection inspection, FrameGateDecision decision)
     {
         if (decision.Reason == "ObservationGap" || !HasDialogueClearEvidence(inspection))
@@ -190,13 +190,13 @@ public sealed partial class ContinuousFrameSession
         _clearAt ??= frame.ObservedAt; _clearFrames++;
         if (_clearFrames < 2 || frame.ObservedAt - _clearAt.Value < TimeSpan.FromMilliseconds(200)) return;
         _clearCommitted = true; _accepted = null; _confirmation = null; _dialogueOccurrence++;
-        // 清空不能让旧Ready稍后入播；已经播放的旧句仍按Ready后接替规则结束。
+        // Clearing does not allow the old Ready to be played later; the old sentences that have been played still end according to the Ready after replacement rule.
         _semanticGeneration++;
         _voice?.Invalidate(_semanticGeneration);
         Emit(ContinuousFrameEventKind.Invalidated, frame, "ConfirmedDialogueClear", inspection);
     }
 
-    /// <summary>复用最近Selected的同目录证据作保守锚，不复制场景算法或其可配置阈值。</summary>
+    /// <summary>Reuse recently Selected evidence from the same directory as conservative anchors, without duplicating the scenario algorithm or its configurable thresholds. </summary>
     private bool HasDialogueClearEvidence(ContinuousFrameInspection inspection)
     {
         if (_dialogueAnchor is not { } anchor || inspection.Selection.Decision is not
@@ -207,8 +207,8 @@ public sealed partial class ContinuousFrameSession
         var evidence = decision.Evidence; var accepted = anchor.Selection.Decision.Evidence;
         bool AtLeastAnchor(string key) => accepted.TryGetValue(key, out var minimum) && minimum > 0
             && evidence.TryGetValue(key, out var value) && value >= minimum;
-        // Selected锚保证恰好一个separator合格。两种Rows都原样保留，才能证明该唯一合格者仍在；
-        // 不能把另一个超过MaximumThickness但Rows>0的噪声分隔线误作新正向证据。
+        // Selected anchors guarantee that exactly one separator qualifies. Both types of Rows must be retained as they are to prove that the only qualified person is still there;
+        // Another noise dividing line that exceeds MaximumThickness but Rows>0 cannot be mistaken as new positive evidence.
         bool SameRows(string prefix) => evidence.GetValueOrDefault(prefix + ".Rows")
             == accepted.GetValueOrDefault(prefix + ".Rows");
         bool SamePositiveRows(string prefix) => accepted.TryGetValue(prefix + ".Rows", out var rows) && rows > 0
@@ -220,12 +220,12 @@ public sealed partial class ContinuousFrameSession
             && SameRows("StandardSeparator") && SameRows("TitleSeparator")
             && (SamePositiveRows("StandardSeparator") || SamePositiveRows("TitleSeparator"));
     }
-    /// <summary>执行规范化与边缘空白处理，不作模糊角色猜测。</summary>
+    /// <summary>Perform normalization and edge margin processing without making fuzzy role guessing. </summary>
     private static string? Normalize(string? text) => text?.Trim().Normalize(NormalizationForm.FormC);
-    /// <summary>为拥有的 OCR 工作附带版本信息后发布事件。</summary>
+    /// <summary>Publish events with version information for owned OCR jobs. </summary>
     private void EmitWork(ContinuousFrameEventKind kind, OcrWork work, string? detail = null, ImageOcrResult? ocr = null) =>
         Emit(kind, work.Frame, detail, work.Inspection, ocr, work.Revision, work.Epoch);
-    /// <summary>排队投递有序诊断事件，并隔离订阅者异常。</summary>
+    /// <summary> Queue and deliver orderly diagnostic events and isolate subscriber exceptions. </summary>
     private void Emit(ContinuousFrameEventKind kind, ContinuousFrameSnapshot? frame = null, string? detail = null,
         ContinuousFrameInspection? inspection = null, ImageOcrResult? ocr = null, long? revision = null, long? epoch = null)
     {
@@ -240,7 +240,7 @@ public sealed partial class ContinuousFrameSession
             {
                 while (_notifications.TryDequeue(out var next))
                 {
-                    // 宿主主日志不展开每帧的万级墨迹网格；保留版本、正式文字和故障诊断。
+                    // The host master log does not expand the 10,000-level ink grid of each frame; it retains versions, official text, and fault diagnosis.
                     if (next.Kind != ContinuousFrameEventKind.Observed)
                         _logger.Debug("QuestVoice frame {Kind} seq={Sequence} revision={Revision} epoch={Epoch} speaker={Speaker} text={Text} detail={Detail}",
                             next.Kind, next.SourceSequence, next.Revision, next.Epoch, next.Ocr?.Speaker, next.Ocr?.Dialogue, next.Detail);

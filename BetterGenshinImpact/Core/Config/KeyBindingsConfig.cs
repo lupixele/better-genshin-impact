@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using System;
 using System.Windows.Forms;
 using System.Windows.Input;
@@ -8,14 +8,14 @@ using static Vanara.PInvoke.User32;
 namespace BetterGenshinImpact.Core.Config;
 
 /// <summary>
-/// 原神按键绑定配置
+/// Genshin Impact key binding configuration
 /// </summary>
 [Serializable]
 public partial class KeyBindingsConfig:ObservableObject
 {
 
     /// <summary>
-    /// 是否启用全局按键映射
+    /// Whether to enable global key mapping
     /// </summary>
     [ObservableProperty]
     private bool _globalKeyMappingEnabled = false;
@@ -23,145 +23,145 @@ public partial class KeyBindingsConfig:ObservableObject
     #region Actions（操作）
 
     /// <summary>
-    /// 向前移动
+    /// Move Forward
     /// </summary>
     [ObservableProperty]
     private KeyId _moveForward = KeyId.W;
 
     /// <summary>
-    /// 向后移动
+    /// Move Backward
     /// </summary>
     [ObservableProperty]
     private KeyId _moveBackward = KeyId.S;
 
     /// <summary>
-    /// 向左移动
+    /// Move Left
     /// </summary>
     [ObservableProperty]
     private KeyId _moveLeft = KeyId.A;
 
     /// <summary>
-    /// 向右移动
+    /// Move Right
     /// </summary>
     [ObservableProperty]
     private KeyId _moveRight = KeyId.D;
 
     /// <summary>
-    /// 切换走/跑；特定操作模式下向下移动
+    /// Switch Walk/Run; Move Down in Certain Modes
     /// </summary>
     [ObservableProperty]
     private KeyId _switchToWalkOrRun = KeyId.LeftCtrl;
 
     /// <summary>
-    /// 普通攻击
+    /// Normal Attack
     /// </summary>
     [ObservableProperty]
     private KeyId _normalAttack = KeyId.MouseLeftButton;
 
     /// <summary>
-    /// 元素战技
+    /// Elemental Skill
     /// </summary>
     [ObservableProperty]
     private KeyId _elementalSkill = KeyId.E;
 
     /// <summary>
-    /// 元素爆发
+    /// Elemental Burst
     /// </summary>
     [ObservableProperty]
     private KeyId _elementalBurst = KeyId.Q;
 
     /// <summary>
-    /// 冲刺（键盘）
+    /// Sprint (Keyboard)
     /// </summary>
     [ObservableProperty]
     private KeyId _sprintKeyboard = KeyId.LeftShift;
 
     /// <summary>
-    /// 冲刺（鼠标）
+    /// Sprint (Mouse)
     /// </summary>
     [ObservableProperty]
     private KeyId _sprintMouse = KeyId.MouseRightButton;
 
     /// <summary>
-    /// 切换瞄准模式
+    /// Switch Aiming Mode
     /// </summary>
     [ObservableProperty]
     private KeyId _switchAimingMode = KeyId.R;
 
     /// <summary>
-    /// 跳跃；特定操作模式下向上移动
+    /// Jump; Move Up in Certain Modes
     /// </summary>
     [ObservableProperty]
     private KeyId _jump = KeyId.Space;
 
     /// <summary>
-    /// 落下
+    /// Drop
     /// </summary>
     [ObservableProperty]
     private KeyId _drop = KeyId.X;
 
     /// <summary>
-    /// 拾取/交互（自动拾取由AutoPick模块管理）
+    /// Pick Up/Interact (Auto Pickup is managed by the AutoPick module)
     /// </summary>
     [ObservableProperty]
     private KeyId _pickUpOrInteract = KeyId.F;
 
     /// <summary>
-    /// 快捷使用小道具
+    /// Quick-use Gadget
     /// </summary>
     [ObservableProperty]
     private KeyId _quickUseGadget = KeyId.Z;
 
     /// <summary>
-    /// 特定玩法内交互操作
+    /// Interaction in Certain Modes
     /// </summary>
     [ObservableProperty]
     private KeyId _interactionInSomeMode = KeyId.T;
 
     /// <summary>
-    /// 开启任务追踪
+    /// Start Quest Tracking
     /// </summary>
     [ObservableProperty]
     private KeyId _questNavigation = KeyId.V;
 
     /// <summary>
-    /// 中断挑战
+    /// Abandon Challenge
     /// </summary>
     [ObservableProperty]
     private KeyId _abandonChallenge = KeyId.P;
 
     /// <summary>
-    /// 切换小队角色1
+    /// Switch Party Member 1
     /// </summary>
     [ObservableProperty]
     private KeyId _switchMember1 = KeyId.D1;
 
     /// <summary>
-    /// 切换小队角色2
+    /// Switch Party Member 2
     /// </summary>
     [ObservableProperty]
     private KeyId _switchMember2 = KeyId.D2;
 
     /// <summary>
-    /// 切换小队角色3
+    /// Switch Party Member 3
     /// </summary>
     [ObservableProperty]
     private KeyId _switchMember3 = KeyId.D3;
 
     /// <summary>
-    /// 切换小队角色4
+    /// Switch Party Member 4
     /// </summary>
     [ObservableProperty]
     private KeyId _switchMember4 = KeyId.D4;
 
     /// <summary>
-    /// 切换小队角色5
+    /// Switch Party Member 5
     /// </summary>
     [ObservableProperty]
     private KeyId _switchMember5 = KeyId.D5;
 
     /// <summary>
-    /// 呼出快捷轮盘
+    /// Open Shortcut Wheel
     /// </summary>
     [ObservableProperty]
     private KeyId _shortcutWheel = KeyId.Tab;
@@ -171,133 +171,133 @@ public partial class KeyBindingsConfig:ObservableObject
     #region Menus（菜单）
 
     /// <summary>
-    /// 打开背包
+    /// Open Inventory
     /// </summary>
     [ObservableProperty]
     private KeyId _openInventory = KeyId.B;
 
     /// <summary>
-    /// 打开角色界面
+    /// Open Character Screen
     /// </summary>
     [ObservableProperty]
     private KeyId _openCharacterScreen = KeyId.C;
 
     /// <summary>
-    /// 打开地图
+    /// Open Map
     /// </summary>
     [ObservableProperty]
     private KeyId _openMap = KeyId.M;
 
     /// <summary>
-    /// 打开派蒙界面
+    /// Open Paimon Menu
     /// </summary>
     [ObservableProperty]
     private KeyId _openPaimonMenu = KeyId.Escape;
 
     /// <summary>
-    /// 打开冒险之证界面
+    /// Open Adventurer's Handbook
     /// </summary>
     [ObservableProperty]
     private KeyId _openAdventurerHandbook = KeyId.F1;
 
     /// <summary>
-    /// 打开多人游戏界面
+    /// Open Co-Op Screen
     /// </summary>
     [ObservableProperty]
     private KeyId _openCoOpScreen = KeyId.F2;
 
     /// <summary>
-    /// 打开祈愿界面
+    /// Open Wish Screen
     /// </summary>
     [ObservableProperty]
     private KeyId _openWishScreen = KeyId.F3;
 
     /// <summary>
-    /// 打开纪行界面
+    /// Open Battle Pass Screen
     /// </summary>
     [ObservableProperty]
     private KeyId _openBattlePassScreen = KeyId.F4;
 
     /// <summary>
-    /// 打开活动面板
+    /// Open Events Menu
     /// </summary>
     [ObservableProperty]
     private KeyId _openTheEventsMenu = KeyId.F5;
 
     /// <summary>
-    /// 打开玩法系统界面（尘歌壶内猫尾酒馆内）
+    /// Open Gameplay Systems (Cat's Tail Tavern in the Serenitea Pot)
     /// </summary>
     [ObservableProperty]
     private KeyId _openTheSettingsMenu = KeyId.F6;
 
     /// <summary>
-    /// 打开摆设界面（尘歌壶内）
+    /// Open Furnishing Screen (Serenitea Pot)
     /// </summary>
     [ObservableProperty]
     private KeyId _openTheFurnishingScreen = KeyId.F7;
 
     /// <summary>
-    /// 打开星之归还（条件符合期间生效）
+    /// Open Stellar Reunion (While Eligible)
     /// </summary>
     [ObservableProperty]
     private KeyId _openStellarReunion = KeyId.F8;
 
     /// <summary>
-    /// 开关任务菜单
+    /// Toggle Quest Menu
     /// </summary>
     [ObservableProperty]
     private KeyId _openQuestMenu = KeyId.J;
 
     /// <summary>
-    /// 打开通知详情
+    /// Open Notification Details
     /// </summary>
     [ObservableProperty]
     private KeyId _openNotificationDetails = KeyId.Y;
 
     /// <summary>
-    /// 打开聊天界面
+    /// Open Chat Screen
     /// </summary>
     [ObservableProperty]
     private KeyId _openChatScreen = KeyId.Enter;
 
     /// <summary>
-    /// 打开特殊环境说明
+    /// Open Special Environment Information
     /// </summary>
     [ObservableProperty]
     private KeyId _openSpecialEnvironmentInformation = KeyId.U;
 
     /// <summary>
-    /// 查看教程详情
+    /// View Tutorial Details
     /// </summary>
     [ObservableProperty]
     private KeyId _checkTutorialDetails = KeyId.G;
 
     /// <summary>
-    /// 长按打开元素视野
+    /// Hold to Open Elemental Sight
     /// </summary>
     [ObservableProperty]
     private KeyId _elementalSight = KeyId.MouseMiddleButton;
 
     /// <summary>
-    /// 呼出鼠标
+    /// Show Cursor
     /// </summary>
     [ObservableProperty]
     private KeyId _showCursor = KeyId.LeftAlt;
 
     /// <summary>
-    /// 打开队伍配置界面
+    /// Open Party Setup Screen
     /// </summary>
     [ObservableProperty]
     private KeyId _openPartySetupScreen = KeyId.L;
 
     /// <summary>
-    /// 打开好友界面
+    /// Open Friends Screen
     /// </summary>
     [ObservableProperty]
     private KeyId _openFriendsScreen = KeyId.O;
 
     /// <summary>
-    /// 隐藏主界面
+    /// Hide Main UI
     /// </summary>
     [ObservableProperty]
     private KeyId _hideUI = KeyId.Slash;
@@ -310,7 +310,7 @@ public static class KeyIdConverter
 {
 
     /// <summary>
-    /// 将KeyId转换为字符串（可在后续支持多语言），按键名称的显示尽量与原神UI一致
+    /// Convert KeyId to a string (multi-language support can be provided in the future), and the display of key names should be as consistent as possible with Genshin Impact UI.
     /// </summary>
     /// <param name="value"></param>
     /// <returns></returns>
@@ -323,16 +323,16 @@ public static class KeyIdConverter
     {
         return value switch
         {
-            // 需要单独翻译的按键
+            // Keystrokes that need to be translated separately
             KeyId.None => "<未指定>",
             KeyId.Unknown => "<未知>",
-            KeyId.MouseLeftButton => "鼠标左键",
-            KeyId.MouseRightButton => "鼠标右键",
-            KeyId.MouseMiddleButton => "鼠标中键",
-            KeyId.MouseSideButton1 => "鼠标侧键1",
-            KeyId.MouseSideButton2 => "鼠标侧键2",
-            KeyId.Apps => "菜单键",
-            // 无需单独翻译的部分
+            KeyId.MouseLeftButton => "left mouse button",
+            KeyId.MouseRightButton => "right mouse button",
+            KeyId.MouseMiddleButton => "middle mouse button",
+            KeyId.MouseSideButton1 => "Mouse side button 1",
+            KeyId.MouseSideButton2 => "Mouse side button 2",
+            KeyId.Apps => "Menu key",
+            // Parts that do not need to be translated separately
             _ => EnglishKeyNameToChinese(value),
         };
     }
@@ -342,7 +342,7 @@ public static class KeyIdConverter
         var engName = ToEnglishName(value);
         if (engName.StartsWith("Left ") || engName.StartsWith("Right "))
         {
-            return engName.Replace("Left ", "左").Replace("Right ", "右");
+            return engName.Replace("Left ", "Left").Replace("Right ", "Right");
         }
         return engName;
     }
@@ -351,7 +351,7 @@ public static class KeyIdConverter
     {
         return value switch
         {
-            // 需要转换的部分
+            // The part that needs to be converted
             KeyId.None => "<None>",
             KeyId.Unknown => "<Unknown>",
             KeyId.MouseLeftButton => "Mouse LButton",
@@ -415,13 +415,13 @@ public static class KeyIdConverter
             KeyId.Subtract => "Num -",
             KeyId.Add => "Num +",
             KeyId.NumEnter => "Num Enter",
-            // 默认使用枚举名
+            // Enum name is used by default
             _ => value.ToString(),
         };
     }
 
     /// <summary>
-    /// 将KeyId转换为VK
+    /// Convert KeyId to VK
     /// </summary>
     /// <param name="value"></param>
     /// <returns></returns>
@@ -429,29 +429,29 @@ public static class KeyIdConverter
     {
         return value switch
         {
-            // 这两个值在VK中没有，抛异常
-            KeyId.None => throw new ArgumentOutOfRangeException(nameof(value), "未指定按键，无法转换为VK。"),
-            KeyId.Unknown => throw new ArgumentOutOfRangeException(nameof(value), "未知按键，无法转换为VK。"),
-            // 剩下的值相同，直接转
+            // These two values ​​​​are not in VK, and an exception is thrown.
+            KeyId.None => throw new ArgumentOutOfRangeException(nameof(value), "No key specified, cannot be converted to VK."),
+            KeyId.Unknown => throw new ArgumentOutOfRangeException(nameof(value), "Unknown key, cannot be converted to VK."),
+            // The remaining values ​​are the same and can be transferred directly to
             _ => (VK)value,
         };
     }
 
     /// <summary>
-    /// 将KeyId转换为System.Windows.Input.Key
+    /// Convert KeyId to System.Windows.Input.Key
     /// </summary>
     /// <param name="value"></param>
     /// <returns></returns>
     public static Key ToInputKey(this KeyId value)
     {
-        // 部分按键名称相同，使用名称转换
+        // Some keys have the same name, use name conversion
         try
         {
             return Enum.Parse<Key>(value.ToString());
         }
         catch
         {
-            // 其他键使用查表法转换
+            // Other keys are converted using lookup table method
             return value switch
             {
                 KeyId.LeftWin => Key.LWin,
@@ -473,14 +473,14 @@ public static class KeyIdConverter
                 KeyId.PageDown => Key.Next,
                 KeyId.Backspace => Key.Back,
                 KeyId.CapsLock => Key.Capital,
-                // None、Unknown和鼠标按键抛异常
+                // None, Unknown and mouse button throw exceptions
                 _ => throw new ArgumentOutOfRangeException(nameof(value)),
             };
         }
     }
 
     /// <summary>
-    /// 将KeyId转换为MouseButton
+    /// Convert KeyId to MouseButton
     /// </summary>
     /// <param name="value"></param>
     /// <returns></returns>
@@ -494,12 +494,12 @@ public static class KeyIdConverter
             KeyId.MouseMiddleButton => MouseButton.Middle,
             KeyId.MouseSideButton1 => MouseButton.XButton1,
             KeyId.MouseSideButton2 => MouseButton.XButton2,
-            _ => throw new ArgumentOutOfRangeException(nameof(value), "键盘按键请使用ToInputKey方法"),
+            _ => throw new ArgumentOutOfRangeException(nameof(value), "Please use the ToInputKey method for keyboard keys"),
         };
     }
 
     /// <summary>
-    /// [实验] 将KeyId转换为WinForm中的Keys（用于兼容按键连发功能）
+    /// [Experiment] Convert KeyId to Keys in WinForm (for compatibility with key burst function)
     /// </summary>
     /// <param name="value"></param>
     /// <returns></returns>
@@ -516,31 +516,31 @@ public static class KeyIdConverter
     }
 
     /// <summary>
-    /// 将VK转换为KeyId
+    /// Convert VK to KeyId
     /// </summary>
     /// <param name="value"></param>
     /// <returns></returns>
     public static KeyId FromVK(VK value)
     {
-        // 尝试通过VK的值获取KeyId的枚举名。若成功，表示对应的VK在KeyId支持的范围内，直接转换；否则返回Unknown
+        // Try to get the enumeration name of KeyId through the value of VK. If successful, it means that the corresponding VK is within the range supported by KeyId and will be converted directly; otherwise, Unknown is returned.
         return string.IsNullOrEmpty(Enum.GetName(typeof(KeyId), value)) ? KeyId.Unknown : (KeyId)value;
     }
 
     /// <summary>
-    /// 将System.Windows.Input.Key转换为KeyId
+    /// Convert System.Windows.Input.Key to KeyId
     /// </summary>
     /// <param name="value"></param>
     /// <returns></returns>
     public static KeyId FromInputKey(Key value)
     {
-        // 部分按键名称相同，使用名称转换
+        // Some keys have the same name, use name conversion
         try
         {
             return Enum.Parse<KeyId>(value.ToString());
         }
         catch
         {
-            // 其他键使用查表法转换
+            // Other keys are converted using lookup table method
             return value switch
             {
                 Key.LWin => KeyId.LeftWin,
@@ -562,14 +562,14 @@ public static class KeyIdConverter
                 Key.Next => KeyId.PageDown,
                 Key.Back => KeyId.Backspace,
                 Key.Capital => KeyId.CapsLock,
-                // 支持列表外的值返回Unknown
+                // Supports returning Unknown for values ​​outside the list
                 _ => KeyId.Unknown,
             };
         }
     }
 
     /// <summary>
-    /// 将MouseButton转换为KeyId
+    /// Convert MouseButton to KeyId
     /// </summary>
     /// <param name="value"></param>
     /// <returns></returns>
@@ -589,31 +589,31 @@ public static class KeyIdConverter
 }
 
 /// <summary>
-/// 用于与VK/Windows.Input.Key解耦，值与VK对应，但是仅包含美式键盘(104键，不包括媒体控制等)和鼠标中的按键
+/// Used to decouple from VK/Windows.Input.Key. The value corresponds to VK, but only includes the keys in the US keyboard (104 keys, excluding media control, etc.) and the mouse.
 /// </summary>
 public enum KeyId
 {
-    /// <summary>无</summary>
+    /// <summary>None</summary>
     None = 0x00,
 
-    /// <summary>未知按键</summary>
+    /// <summary>Unknown key</summary>
     Unknown = 0xFF,
 
     #region 鼠标按键
 
-    /// <summary>鼠标左键</summary>
+    /// <summary>Left mouse button</summary>
     MouseLeftButton = 0x01,
 
-    /// <summary>鼠标右键</summary>
+    /// <summary>Right mouse button</summary>
     MouseRightButton = 0x02,
 
-    /// <summary>鼠标中键（滚轮）</summary>
+    /// <summary>Middle mouse button (scroll wheel) </summary>
     MouseMiddleButton = 0x04,
 
-    /// <summary>鼠标侧键1（后退）</summary>
+    /// <summary>Mouse side button 1 (back) </summary>
     MouseSideButton1 = 0x05,
 
-    /// <summary>鼠标侧键2（前进）</summary>
+    /// <summary>Mouse side button 2 (forward) </summary>
     MouseSideButton2 = 0x06,
 
     #endregion
@@ -690,71 +690,71 @@ public enum KeyId
     /// <summary>Page Down</summary>
     PageDown = 0x22,
 
-    /// <summary>Backspace退格</summary>
+    /// <summary>BackspaceBackspace</summary>
     Backspace = 0x08,
 
     /// <summary>Tab</summary>
     Tab = 0x09,
 
-    /// <summary>Caps Lock大写锁定</summary>
+    /// <summary>Caps Lock</summary>
     CapsLock = 0x14,
 
-    /// <summary>Enter回车</summary>
+    /// <summary>Enter</summary>
     Enter = 0x0D,
 
     ///// <summary>Shift</summary>
     //Shift = 0x10,
 
-    /// <summary>左Shift</summary>
+    /// <summary>LeftShift</summary>
     LeftShift = 0xA0,
 
-    /// <summary>右Shift</summary>
+    /// <summary>RightShift</summary>
     RightShift = 0xA1,
 
     ///// <summary>Ctrl</summary>
     //Ctrl = 0x11,
 
-    /// <summary>左Ctrl</summary>
+    /// <summary>Left Ctrl</summary>
     LeftCtrl = 0xA2,
 
-    /// <summary>右Ctrl</summary>
+    /// <summary>Right Ctrl</summary>
     RightCtrl = 0xA3,
 
     ///// <summary>Alt</summary>
     //Alt = 0x12,
 
-    /// <summary>左Alt</summary>
+    /// <summary>LeftAlt</summary>
     LeftAlt = 0xA4,
 
-    /// <summary>右Alt</summary>
+    /// <summary>RightAlt</summary>
     RightAlt = 0xA5,
 
-    /// <summary>左Win键 (Microsoft Natural Keyboard)</summary>
+    /// <summary>Left Win Key (Microsoft Natural Keyboard)</summary>
     LeftWin = 0x5B,
 
-    /// <summary>右Win键 (Microsoft Natural Keyboard)</summary>
+    /// <summary>Right Win Key (Microsoft Natural Keyboard)</summary>
     RightWin = 0x5C,
 
-    /// <summary>菜单键 (Microsoft Natural Keyboard)</summary>
+    /// <summary>Menu Key (Microsoft Natural Keyboard)</summary>
     Apps = 0x5D,
 
-    /// <summary>Space空格键</summary>
+    /// <summary>Spacebar</summary>
     Space = 0x20,
 
     #endregion
 
     #region 方向键
 
-    /// <summary>方向键 ←</summary>
+    /// <summary>Directional keys ←</summary>
     Left = 0x25,
 
-    /// <summary>方向键 ↑</summary>
+    /// <summary>Directional keys ↑</summary>
     Up = 0x26,
 
-    /// <summary>方向键 →</summary>
+    /// <summary>Directional keys →</summary>
     Right = 0x27,
 
-    /// <summary>方向键 ↓</summary>
+    /// <summary>Directional keys ↓</summary>
     Down = 0x28,
 
     #endregion
@@ -877,37 +877,37 @@ public enum KeyId
 
     #region 字母区 - 符号
 
-    /// <summary>引号 '</summary>
+    /// <summary>Quotation marks '</summary>
     Apostrophe = 0xDE,
 
-    /// <summary>逗号 ,</summary>
+    /// <summary>Comma ,</summary>
     Comma = 0xBC,
 
-    /// <summary>连接符 -</summary>
+    /// <summary>Connector -</summary>
     Minus = 0xBD,
 
-    /// <summary>等于号 =</summary>
+    /// <summary>Equal sign =</summary>
     Equal = 0xBB,
 
-    /// <summary>句号 .</summary>
+    /// <summary>Period .</summary>
     Period = 0xBE,
 
-    /// <summary>斜杠 /</summary>
+    /// <summary>slash /</summary>
     Slash = 0xBF,
 
-    /// <summary>反斜杠 \</summary>
+    /// <summary>Backslash \</summary>
     Backslash = 0xE2,
 
-    /// <summary>分号 ;</summary>
+    /// <summary>Semicolon ;</summary>
     Semicolon = 0xBA,
 
-    /// <summary>左方括号 [</summary>
+    /// <summary>Left square bracket [</summary>
     LeftSquareBracket = 0xDB,
 
-    /// <summary>右方括号 ]</summary>
+    /// <summary>right square bracket ]</summary>
     RightSquareBracket = 0xDD,
 
-    /// <summary>波浪号 `</summary>
+    /// <summary>Tilde `</summary>
     Tilde = 0xC0,
 
     #endregion

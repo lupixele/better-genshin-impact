@@ -8,13 +8,13 @@ using TextBox = Wpf.Ui.Controls.TextBox;
 namespace BetterGenshinImpact.View.Controls.KeyMacro;
 
 /// <summary>
-/// 捕获单个键盘键的输入框：获得焦点后按下任意键即完成捕获，显示易读名称，绑定值为按键宏脚本里的按键名。
-/// 鼠标键由鼠标类步骤选择，这里不捕获
+/// Capture the input box of a single keyboard key: after gaining focus, press any key to complete the capture, display the human-readable name, and bind the value to the key name in the key macro script.
+/// Mouse keys are selected by mouse class steps and are not captured here
 /// </summary>
 public class KeyCaptureBox : TextBox
 {
     /// <summary>
-    /// 捕获到的按键名（规范名称，例如 e、lshift），空字符串表示未设置
+    /// The captured key name (canonical name, such as e, lshift), empty string means not set
     /// </summary>
     public static readonly DependencyProperty KeyNameProperty = DependencyProperty.Register(
         nameof(KeyName),
@@ -24,7 +24,7 @@ public class KeyCaptureBox : TextBox
             (d, _) => ((KeyCaptureBox)d).UpdateText()));
 
     /// <summary>
-    /// 捕获到的按键名
+    /// Captured key name
     /// </summary>
     public string KeyName
     {
@@ -33,14 +33,14 @@ public class KeyCaptureBox : TextBox
     }
 
     /// <summary>
-    /// 创建捕获框
+    /// Create capture box
     /// </summary>
     public KeyCaptureBox()
     {
         IsReadOnly = true;
         IsReadOnlyCaretVisible = false;
         IsUndoEnabled = false;
-        // 清空按钮会直接改写显示文字，与捕获逻辑冲突
+        // The clear button will directly rewrite the display text, which conflicts with the capture logic.
         ClearButtonEnabled = false;
         if (ContextMenu is not null)
         {
@@ -51,16 +51,16 @@ public class KeyCaptureBox : TextBox
     }
 
     /// <summary>
-    /// 获得焦点时提示按键
+    /// Prompt key press when getting focus
     /// </summary>
     protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e)
     {
         base.OnGotKeyboardFocus(e);
-        Text = "请按键…";
+        Text = "Please press the button...";
     }
 
     /// <summary>
-    /// 失去焦点时恢复显示当前按键
+    /// Restore current keystroke when focus is lost
     /// </summary>
     protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e)
     {
@@ -69,7 +69,7 @@ public class KeyCaptureBox : TextBox
     }
 
     /// <summary>
-    /// 捕获按键。Tab、Esc 等也作为普通按键捕获，不移动焦点
+    /// Capture keystrokes. Tab, Esc, etc. are also captured as normal keys and do not move the focus
     /// </summary>
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
@@ -94,12 +94,12 @@ public class KeyCaptureBox : TextBox
 
         KeyName = KeyMacroKeys.GetName(vk);
         UpdateText();
-        // 捕获后把焦点交还给外层，避免下一次按键再次覆盖
+        // After capturing, return the focus to the outer layer to avoid overwriting it again the next time you press the key.
         MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
     }
 
     /// <summary>
-    /// 显示当前按键的易读名称
+    /// Displays the human-readable name of the current key
     /// </summary>
     private void UpdateText()
     {
@@ -109,7 +109,7 @@ public class KeyCaptureBox : TextBox
         }
 
         Text = string.IsNullOrEmpty(KeyName)
-            ? "点击后按键"
+            ? "click back button"
             : KeyMacroKeys.TryParseKey(KeyName, out var vk) ? KeyMacroKeys.GetDisplayName(vk) : KeyName;
     }
 }

@@ -4,7 +4,7 @@ using System;
 namespace BetterGenshinImpact.GameTask.SoloTask.Execution;
 
 /// <summary>
-/// 一个实例中的独立任务运行状态。
+/// The running status of independent tasks within an instance.
 /// </summary>
 public enum SoloTaskRunState
 {
@@ -15,48 +15,48 @@ public enum SoloTaskRunState
 }
 
 /// <summary>
-/// 独立任务运行在运行层的结束原因。任务自己的业务结果见 <see cref="SoloTaskRunResult.TaskResult"/>。
+/// The reason for the end of independent tasks running in the runtime layer. See <see cref="SoloTaskRunResult.TaskResult"/> for the task’s own business results.
 /// </summary>
 public enum SoloTaskRunOutcome
 {
     /// <summary>
-    /// 运行正常结束；通过 RunSoloTaskAsync 运行时 TaskResult 为任务结果。
+    /// The run ends normally; the TaskResult is the task result when run through RunSoloTaskAsync.
     /// </summary>
     Completed,
 
     /// <summary>
-    /// 运行被取消或运行环境停止。
+    /// The run was canceled or the run environment stopped.
     /// </summary>
     Cancelled,
 
     /// <summary>
-    /// 运行中抛出了未处理的异常。
+    /// An unhandled exception was thrown during operation.
     /// </summary>
     Faulted,
 
     /// <summary>
-    /// 当前实例已有任务在运行，本次被拒绝。
+    /// There is already a task running on the current instance, and it was rejected this time.
     /// </summary>
     Rejected
 }
 
 /// <summary>
-/// 创建多实例运行请求时固定下来的任务参数。
+/// Task parameters that are fixed when creating multi-instance running requests.
 /// </summary>
 public sealed class SoloTaskStartDefinition
 {
     /// <summary>
-    /// 要运行的独立任务标识。
+    /// The ID of the independent task to run.
     /// </summary>
     public string TaskId { get; init; } = string.Empty;
 
     /// <summary>
-    /// 按 SoloTaskJson 约定序列化的完整任务参数；为空时使用参数默认值。
+    /// Complete task parameters serialized according to SoloTaskJson convention; when empty, the parameter default value is used.
     /// </summary>
     public JObject? Parameters { get; init; }
 
     /// <summary>
-    /// 为某个实例创建拥有独立运行标识的启动请求。
+    /// Create a launch request with an independent running identity for an instance.
     /// </summary>
     public SoloTaskStartRequest CreateRequest()
     {
@@ -70,74 +70,74 @@ public sealed class SoloTaskStartDefinition
 }
 
 /// <summary>
-/// 发送给目标实例的独立任务启动请求。
+/// An independent task launch request sent to the target instance.
 /// </summary>
 public sealed class SoloTaskStartRequest
 {
     /// <summary>
-    /// 本次运行的全局唯一标识，用于启动和停止幂等。
+    /// Globally unique identifier for this run, used to start and stop idempotence.
     /// </summary>
     public Guid RunId { get; init; }
 
     /// <summary>
-    /// 要运行的独立任务标识。
+    /// The ID of the independent task to run.
     /// </summary>
     public string TaskId { get; init; } = string.Empty;
 
     /// <summary>
-    /// 按 SoloTaskJson 约定序列化的完整任务参数；为空时使用参数默认值。
+    /// Complete task parameters serialized according to SoloTaskJson convention; when empty, the parameter default value is used.
     /// </summary>
     public JObject? Parameters { get; init; }
 }
 
 /// <summary>
-/// 停止目标实例指定独立任务运行的请求。
+/// A request to stop a target instance from running a specified independent task.
 /// </summary>
 public sealed class SoloTaskStopRequest
 {
     /// <summary>
-    /// 需要停止的运行标识。
+    /// Identification of the run that needs to be stopped.
     /// </summary>
     public Guid RunId { get; init; }
 }
 
 /// <summary>
-/// 一个实例当前独立任务状态的不可变快照。
+/// An immutable snapshot of the current independent task state of an instance.
 /// </summary>
 public sealed class SoloTaskStatusSnapshot
 {
     /// <summary>
-    /// 当前进程内单调递增的状态版本，用于拒绝乱序到达的旧状态。
+    /// A monotonically increasing version of the state within the current process, used to reject old states arriving out of order.
     /// </summary>
     public long Version { get; init; }
 
     /// <summary>
-    /// 当前运行标识；空闲时为 null。
+    /// Current running ID; null when idle.
     /// </summary>
     public Guid? RunId { get; init; }
 
     /// <summary>
-    /// 当前任务标识；空闲时为 null。
+    /// Current task ID; null when idle.
     /// </summary>
     public string? TaskId { get; init; }
 
     /// <summary>
-    /// 当前运行状态。
+    /// Current running status.
     /// </summary>
     public SoloTaskRunState State { get; init; }
 
     /// <summary>
-    /// 最近一次运行失败的简短错误信息。
+    /// A brief error message for the most recent failed run.
     /// </summary>
     public string? ErrorMessage { get; init; }
 
     /// <summary>
-    /// 当前实例是否仍被一个独立任务占用。
+    /// Whether the current instance is still occupied by an independent task.
     /// </summary>
     public bool IsActive => State != SoloTaskRunState.Idle && RunId is not null && TaskId is not null;
 
     /// <summary>
-    /// 创建空闲状态快照。
+    /// Create an idle state snapshot.
     /// </summary>
     public static SoloTaskStatusSnapshot Idle(string? errorMessage = null, long version = 0)
     {
@@ -151,39 +151,39 @@ public sealed class SoloTaskStatusSnapshot
 }
 
 /// <summary>
-/// 独立任务启动或停止请求的处理结果。
+/// Independent tasks start or stop the processing results of the request.
 /// </summary>
 public sealed class SoloTaskOperationResponse
 {
     /// <summary>
-    /// 请求是否已被目标实例接受。
+    /// Whether the request has been accepted by the target instance.
     /// </summary>
     public bool Accepted { get; init; }
 
     /// <summary>
-    /// 请求处理后的目标实例状态。
+    /// The target instance status after request processing.
     /// </summary>
     public SoloTaskStatusSnapshot Status { get; init; } = SoloTaskStatusSnapshot.Idle();
 
     /// <summary>
-    /// 请求被拒绝时供 UI 展示的原因。
+    /// The reason for the UI to display when the request is rejected.
     /// </summary>
     public string? ErrorMessage { get; init; }
 }
 
 /// <summary>
-/// 独立任务状态发生变化时的事件参数。
+/// Event parameters when the status of an independent task changes.
 /// </summary>
 public sealed class SoloTaskStatusChangedEventArgs(SoloTaskStatusSnapshot status) : EventArgs
 {
     /// <summary>
-    /// 变化后的状态快照。
+    /// A snapshot of the changed state.
     /// </summary>
     public SoloTaskStatusSnapshot Status { get; } = status;
 }
 
 /// <summary>
-/// 一个独立任务运行完成、取消、失败或被执行层拒绝时的事件参数。
+/// Event parameters when an independent task is completed, canceled, failed, or rejected by the execution layer.
 /// </summary>
 public sealed class SoloTaskRunCompletedEventArgs(
     Guid runId,
@@ -191,38 +191,38 @@ public sealed class SoloTaskRunCompletedEventArgs(
     SoloTaskRunResult result) : EventArgs
 {
     /// <summary>
-    /// 已结束运行的唯一标识。
+    /// Unique identifier of the completed run.
     /// </summary>
     public Guid RunId { get; } = runId;
 
     /// <summary>
-    /// 已结束的任务标识。
+    /// Completed task ID.
     /// </summary>
     public string TaskId { get; } = taskId;
 
     /// <summary>
-    /// 本次运行的明确结束原因。
+    /// A clear reason for ending this run.
     /// </summary>
     public SoloTaskRunResult Result { get; } = result;
 }
 
 /// <summary>
-/// TaskRunner 返回的一次独立运行结果。
+/// The result of an independent run returned by TaskRunner.
 /// </summary>
 public sealed class SoloTaskRunResult
 {
     /// <summary>
-    /// 运行层的结束原因。
+    /// Reason for ending the runtime layer.
     /// </summary>
     public SoloTaskRunOutcome Outcome { get; init; }
 
     /// <summary>
-    /// 取消、异常或拒绝的原因；任务返回失败结果时为失败原因。
+    /// The reason for cancellation, exception, or rejection; the reason for failure when the task returns a failed result.
     /// </summary>
     public string? ErrorMessage { get; init; }
 
     /// <summary>
-    /// 任务自己的结果；只有通过 RunSoloTaskAsync 运行且结束原因为 Completed 时才有值。
+    /// The result of the task itself; only has a value if run via RunSoloTaskAsync and the end reason is Completed.
     /// </summary>
     public ISoloTaskResult? TaskResult { get; init; }
 }

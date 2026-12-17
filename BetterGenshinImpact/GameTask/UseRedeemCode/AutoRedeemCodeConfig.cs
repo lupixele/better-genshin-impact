@@ -7,7 +7,7 @@ namespace BetterGenshinImpact.GameTask.UseRedeemCode;
 public partial class AutoRedeemCodeConfig: ObservableObject
 {
     /// <summary>
-    /// 是否启用剪切板监听
+    /// Whether to enable clipboard monitoring
     /// </summary>
     [ObservableProperty]
     private bool _clipboardListenerEnabled = true;

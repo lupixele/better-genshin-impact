@@ -3,18 +3,18 @@ using OpenCvSharp;
 
 namespace BetterGenshinImpact.Core.Recognition.OpenCv.FeatureMatch;
 
-/// <summary>一次特征匹配得到的查询图到训练图的变换，取查询图中心附近的值。</summary>
-/// <param name="Center">查询图中心在训练图中的位置。</param>
-/// <param name="AxisX">查询图向右 1 像素对应的训练图位移。</param>
-/// <param name="AxisY">查询图向下 1 像素对应的训练图位移。</param>
-/// <param name="InlierCount">RANSAC 内点数。</param>
+/// <summary>The transformation from the query graph to the training graph obtained by one feature matching takes the value near the center of the query graph. </summary>
+/// <param name="Center">Query the position of the center of the graph in the training graph. </param>
+/// <param name="AxisX">Displacement of the training image corresponding to 1 pixel to the right of the query image. </param>
+/// <param name="AxisY">Displacement of the training image corresponding to 1 pixel downward from the query image. </param>
+/// <param name="InlierCount">RANSAC points within. </param>
 internal readonly record struct FeatureTransform(Point2f Center, Point2f AxisX, Point2f AxisY, int InlierCount)
 {
-    /// <summary>查询图每像素对应的训练图像素数，取两个方向的平均值。</summary>
+    /// <summary>Query the number of training image pixels corresponding to each pixel of the query image, and take the average value in the two directions. </summary>
     public float Scale => (AxisX.X + AxisY.Y) / 2;
 
-    /// <summary>是否只有平移和等比缩放：方向为正、没有旋转、横纵缩放一致。</summary>
-    /// <param name="tolerance">允许的偏差，相对缩放的比例。</param>
+    /// <summary>Whether there is only translation and proportional scaling: the direction is positive, there is no rotation, and the horizontal and vertical scaling are consistent. </summary>
+    /// <param name="tolerance">Allowable deviation, relative scaling ratio. </param>
     public bool IsUniformScale(float tolerance)
     {
         var limit = Scale * tolerance;

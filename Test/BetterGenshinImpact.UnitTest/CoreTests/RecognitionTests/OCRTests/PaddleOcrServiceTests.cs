@@ -59,7 +59,7 @@ namespace BetterGenshinImpact.UnitTest.CoreTests.RecognitionTests.OCRTests
         [InlineData("it", "Pesca")]
         [InlineData("it", "Katheryne")]
         /// <summary>
-        /// 测试识别各种文字，结果为成功
+        /// Tested to recognize various characters, the result was successful
         /// </summary>
         public void PaddleOcrService_VariousLangWords_ShouldEqualOrMatch(string cultureInfoName, string word, string? pattern = null)
         {

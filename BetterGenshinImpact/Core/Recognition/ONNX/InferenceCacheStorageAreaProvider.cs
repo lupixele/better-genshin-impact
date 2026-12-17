@@ -4,19 +4,19 @@ using BetterGenshinImpact.Infrastructure.Storage;
 namespace BetterGenshinImpact.Core.Recognition.ONNX;
 
 /// <summary>
-/// 把推理编译缓存登记为存储区域。缓存文件在推理会话存续期间被占用，清理推迟到下次启动；
-/// 重新编译耗时较长，不参与一键清理
+/// Register the inference compilation cache as a storage area. The cache file is occupied during the duration of the inference session, and cleaning is postponed until the next startup;
+/// Recompiling takes a long time and does not participate in one-click cleanup.
 /// </summary>
 public sealed class InferenceCacheStorageAreaProvider : IStorageAreaProvider
 {
     /// <inheritdoc />
     public IEnumerable<StorageArea> GetAreas()
     {
-        yield return new StorageArea("cache:inference", "识别模型编译缓存", StorageGroup.Cache,
+        yield return new StorageArea("cache:inference", "Identify model compilation cache", StorageGroup.Cache,
             [ResolvedInferenceRuntime.ModelCacheDirectory])
         {
-            Description = "启用 TensorRT 或 OpenVINO 加速时生成的模型编译结果",
-            CleanupEffect = "下次启动时清理，之后首次识别需要重新编译，会变慢",
+            Description = "Model compilation results when TensorRT or OpenVINO acceleration is enabled",
+            CleanupEffect = "Clean up the next time you start it, and then it will be slower when it is recognized that it needs to be recompiled for the first time.",
             Timing = StorageCleanupTiming.NextStartup,
             IncludedInQuickCleanup = false,
         };

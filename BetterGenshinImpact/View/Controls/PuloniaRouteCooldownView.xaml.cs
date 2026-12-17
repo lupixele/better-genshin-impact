@@ -2,9 +2,9 @@ using System.Windows.Controls;
 
 namespace BetterGenshinImpact.View.Controls;
 
-/// <summary>复用独立 CD 草稿的路线刷新规则表单，通过绑定完成交互。</summary>
+/// <summary>Reuse the route refresh rule form of the independent CD draft and complete the interaction through binding. </summary>
 public partial class PuloniaRouteCooldownView : UserControl
 {
-    /// <summary>初始化可供创建弹窗和节点设置复用的表单。</summary>
+    /// <summary>Initialize a form that can be reused for creating pop-up windows and node settings. </summary>
     public PuloniaRouteCooldownView() => InitializeComponent();
 }

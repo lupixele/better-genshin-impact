@@ -7,55 +7,55 @@ using Newtonsoft.Json;
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 计划内的定时或快捷键触发配置；只描述准入，不直接驱动游戏。
+/// Planned timing or shortcut key trigger configuration; only describes access and does not directly drive the game.
 /// </summary>
 public sealed class PuloniaTaskTrigger
 {
-    /// <summary>稳定触发器 ID，配置变化不改变去重身份。</summary>
+    /// <summary>Stable trigger ID, configuration changes do not change the deduplication identity. </summary>
     [JsonProperty("id", Required = Required.Always)]
     public string Id { get; set; } = PuloniaId.NewTriggerId();
-    /// <summary>由实际触发配置派生的展示文本（定时为“每天 04:00”这类普通话描述），不作为可编辑名称写入配置。</summary>
+    /// <summary>The display text derived from the actual trigger configuration (the timing is described in Mandarin such as "every day at 04:00") is not written into the configuration as an editable name. </summary>
     [JsonIgnore]
     public string DisplayText => Kind == PuloniaTaskTriggerKind.Hotkey ? Hotkey : PuloniaCronDescriber.Describe(Cron);
-    /// <summary>是否启用；新建配置不会未经确认启动自动任务。</summary>
+    /// <summary> Is it enabled? New configuration will not start automatic tasks without confirmation. </summary>
     public bool Enabled { get; set; }
-    /// <summary>触发入口。</summary>
+    /// <summary>Trigger the entrance. </summary>
     public PuloniaTaskTriggerKind Kind { get; set; }
-    /// <summary>五段 Cron：分、时、日、月、星期；界面的简单设置也写入这一唯一表达式。</summary>
+    /// <summary>Five-segment Cron: minutes, hours, days, months, and days of the week; simple settings of the interface are also written into this unique expression. </summary>
     public string Cron { get; set; } = "0 4 * * *";
-    /// <summary>日程采用的原神服务器时区，默认使用 UTC+8。</summary>
+    /// <summary>The Genshin Impact server time zone used in the schedule uses UTC+8 by default. </summary>
     public PuloniaTaskServerTimeZone ServerTimeZone { get; set; } = PuloniaTaskServerTimeZone.UtcPlus8;
-    /// <summary>本次启用或保存的起点，同时作为配置版本；不补跑配置生效以前的日程。</summary>
+    /// <summary>The starting point of this activation or saving is also used as the configuration version; the schedule before the configuration takes effect will not be rerun. </summary>
     public DateTimeOffset ActivatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
-    /// <summary>快捷键，复用现有热键文本格式，支持键盘键或鼠标侧键。</summary>
+    /// <summary>Shortcut keys, reuse existing hotkey text format, support keyboard keys or mouse side keys. </summary>
     public string Hotkey { get; set; } = "Ctrl + Alt + F8";
-    /// <summary>复用软件的全局注册 / 键鼠监听类型。</summary>
+    /// <summary>Reuse the software’s global registration/keyboard and mouse monitoring types. </summary>
     public HotKeyTypeEnum HotkeyType { get; set; } = HotKeyTypeEnum.GlobalRegister;
-    /// <summary>可选编辑树节点 ID；为空运行整个计划，祖先配置仍生效。</summary>
+    /// <summary>Optional to edit the tree node ID; run the entire plan as empty, and the ancestor configuration will still take effect. </summary>
     public string? TargetTaskId { get; set; }
-    // 原“账号参数资料”（account_id）已删除：运行账户只由计划的运行账户设置和实例当前账户决定，触发器不能覆盖。
-    /// <summary>到期后还能开始的时间窗，分钟。</summary>
+    // The original "account parameter information" (account_id) has been deleted: the running account is only determined by the planned running account settings and the current account of the instance, and cannot be overridden by triggers.
+    /// The time window that can be started after <summary> expires, in minutes. </summary>
     public int WindowMinutes { get; set; } = 360;
-    /// <summary>错过触发时刻时，是否在允许延迟启动的范围内合并补一次。</summary>
+    /// <summary>When the trigger moment is missed, whether to combine and make up for it within the range of allowed delayed start. </summary>
     public bool CatchUp { get; set; } = true;
-    /// <summary>同一计划繁忙时的行为。</summary>
+    /// <summary>Behavior when the same plan is busy. </summary>
     public PuloniaTaskBusyPolicy BusyPolicy { get; set; }
 
     /// <summary>
-    /// 定时触发器的执行实例（实例键列表，统筹设计 6.4.2）：到点时由这些实例各自检查并在本地提交，游标存在各自的 state.json。
-    /// 为空表示只在主实例执行。热键触发器必须为空：计划热键只在主实例注册和执行。
+    /// Execution instances of timed triggers (instance key list, overall design 6.4.2): When the point is reached, these instances will be checked and submitted locally, and the cursors will have their own state.json.
+    /// Empty means it will only be executed on the main instance. Hotkey trigger must be empty: scheduled hotkeys are only registered and executed on the master instance.
     /// </summary>
     public List<string> Instances { get; set; } = [];
 
     /// <summary>
-    /// 本实例是否负责这个定时触发器：执行实例为空时只有主实例负责，否则执行实例包含本实例时负责。热键触发器总返回 false。
+    /// Whether this instance is responsible for this timed trigger: only the main instance is responsible when the execution instance is empty, otherwise it is responsible when the execution instance contains this instance. Hotkey triggers always return false.
     /// </summary>
-    /// <param name="instanceKey">本实例的实例键</param>
+    /// <param name="instanceKey">The instance key of this instance</param>
     public bool IsScheduledOn(string instanceKey)
         => Kind == PuloniaTaskTriggerKind.Schedule
            && (Instances.Count == 0 ? instanceKey == PuloniaInstanceKey.Primary : Instances.Contains(instanceKey));
 
-    /// <summary>建立不依赖 JSON 序列化的独立配置副本。</summary>
+    /// <summary>Create an independent copy of the configuration that does not rely on JSON serialization. </summary>
     public PuloniaTaskTrigger Clone() => new()
     {
         Id = Id,
@@ -74,33 +74,33 @@ public sealed class PuloniaTaskTrigger
     };
 }
 
-/// <summary>触发入口类型。</summary>
+/// <summary>Trigger entry type. </summary>
 public enum PuloniaTaskTriggerKind
 {
-    /// <summary>定时日程。</summary>
+    /// <summary>Regular schedule. </summary>
     Schedule,
-    /// <summary>全局热键或键鼠监听快捷键。</summary>
+    /// <summary>Global hotkeys or keyboard and mouse monitoring shortcut keys. </summary>
     Hotkey
 }
 
-/// <summary>原神各服务器使用的固定时区。</summary>
+/// <summary>The fixed time zone used by each Genshin Impact server. </summary>
 public enum PuloniaTaskServerTimeZone
 {
-    /// <summary>美洲服，UTC-5。</summary>
+    /// <summary>American server, UTC-5. </summary>
     America = -5,
-    /// <summary>欧洲服，UTC+1。</summary>
+    /// <summary>European server, UTC+1. </summary>
     Europe = 1,
-    /// <summary>天空岛、世界树、亚洲服和港澳台服，UTC+8。</summary>
+    /// <summary>Sky Island, World Tree, Asian servers and Hong Kong, Macao and Taiwan servers, UTC+8. </summary>
     UtcPlus8 = 8
 }
 
-/// <summary>自动触发的忙碌处理方式。</summary>
+/// <summary>Automatically triggered busy processing method. </summary>
 public enum PuloniaTaskBusyPolicy
 {
-    /// <summary>同一计划已有未结束请求时跳过，其他计划仍串行排队。</summary>
+    /// <summary>If there are unfinished requests for the same plan, it will be skipped. Other plans will still be queued in series. </summary>
     Skip,
-    /// <summary>允许活动请求之后再排一次，不无界累积。</summary>
+    /// <summary> Allows activity requests to be queued again without unbounded accumulation. </summary>
     QueueOnce,
-    /// <summary>请求停止当前任务，确认退出后优先执行，不抢占仍未释放的输入。</summary>
+    /// <summary>Requests to stop the current task. After confirming the exit, it will be executed first and inputs that have not been released will not be preempted. </summary>
     StopCurrent
 }

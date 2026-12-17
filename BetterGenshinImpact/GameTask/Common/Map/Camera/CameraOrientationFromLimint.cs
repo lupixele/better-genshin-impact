@@ -1,4 +1,4 @@
-﻿using OpenCvSharp;
+using OpenCvSharp;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -148,7 +148,7 @@ public class CameraOrientationFromLimint
     /// 
     /// </summary>
     /// <param name="image"></param>
-    /// <returns>视角,置信度</returns>
+    /// <returns>View, Confidence</returns>
     public (float, float) PredictRotationWithConfidence(Mat image)
     {
         using (Mat remap = new Mat())
@@ -215,10 +215,10 @@ public class CameraOrientationFromLimint
             }
 
             float rotationConfidence = (conv[maxIndex] + mean.Skip(thetaLength - peakWidth).Sum()) / (peakWidth * 255);
-            Debug.WriteLine($"视角度:{degree},置信度:{rotationConfidence}");
+            Debug.WriteLine($"Viewing angle:{degree}, Confidence:{rotationConfidence}");
             // if (rotationConfidence < confidence)
             // {
-            //     Debug.WriteLine($"置信度{rotationConfidence}<{confidence}, 不可靠视角 {degree}");
+            //     Debug.WriteLine($"Confidence{rotationConfidence}<{confidence}, unreliable perspective {degree}");
             //     return degree;
             // }
 

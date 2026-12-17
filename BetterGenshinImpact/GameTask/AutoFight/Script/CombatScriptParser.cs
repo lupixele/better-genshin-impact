@@ -10,17 +10,17 @@ namespace BetterGenshinImpact.GameTask.AutoFight.Script;
 
 public class CombatScriptParser
 {
-    public static string CurrentAvatarName = "当前角色";
+    public static string CurrentAvatarName = "current role";
     
     public static CombatScriptBag ReadAndParse(string path)
     {
         if (File.Exists(path))
         {
-            // 防护性代码：防止 .json 策略文件被错误传入旧的 .txt 解析器
+            // Defensive code: Prevent .json policy files from being incorrectly passed into old .txt parsers
             if (path.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
             {
-                Logger.LogError("当前任务暂不支持使用json策略，请使用txt策略");
-                throw new Exception("当前任务暂不支持使用json策略，请使用txt策略");
+                Logger.LogError("The current task does not support the use of json strategy, please use txt strategy");
+                throw new Exception("The current task does not support the use of json strategy, please use txt strategy");
             }
 
             return new CombatScriptBag(Parse(path));
@@ -30,8 +30,8 @@ public class CombatScriptParser
             var files = Directory.GetFiles(path, "*.txt", SearchOption.AllDirectories);
             if (files.Length == 0)
             {
-                Logger.LogError("战斗脚本文件不存在：{Path}", path);
-                throw new Exception("战斗脚本文件不存在");
+                Logger.LogError("Battle script file does not exist: {Path}", path);
+                throw new Exception("Battle script file does not exist");
             }
 
             var combatScripts = new List<CombatScript>();
@@ -43,7 +43,7 @@ public class CombatScriptParser
                 }
                 catch (Exception e)
                 {
-                    Logger.LogWarning("解析战斗脚本文件失败：{Path} , {Msg} ", file, e.Message);
+                    Logger.LogWarning("Failed to parse battle script file: {Path} , {Msg}", file, e.Message);
                 }
             }
 
@@ -51,8 +51,8 @@ public class CombatScriptParser
         }
         else
         {
-            Logger.LogError("战斗脚本文件不存在：{Path}", path);
-            throw new Exception("战斗脚本文件不存在");
+            Logger.LogError("Battle script file does not exist: {Path}", path);
+            throw new Exception("Battle script file does not exist");
         }
     }
 
@@ -104,7 +104,7 @@ public class CombatScriptParser
         }
 
         var names = string.Join(",", combatAvatarNames);
-        // Logger.LogDebug("战斗脚本解析完成，共{Cnt}条指令，涉及角色：{Str}", combatCommands.Count, names);
+        // Logger.LogDebug("Combat script parsing completed, total {Cnt}commands, involving characters: {Str}", combatCommands.Count, names);
 
         return new CombatScript(combatAvatarNames, combatCommands);
     }
@@ -113,10 +113,10 @@ public class CombatScriptParser
     {
         line = line.Trim();
         var oneLineCombatCommands = new List<CombatCommand>();
-        // 以空格分隔角色和指令 截取第一个空格前的内容为角色名称，后面的为指令
-        // 20241116更新 不输入角色名称时，直接以当前角色为准
-        // 用括号嵌套深度查找角色分隔符：深度为 0 时的空格才是角色名和指令的分隔
-        // 无角色前缀时（如 walk(s, 0.2)），所有空格都在括号内，separatorIndex 保持 -1
+        // Separate the role and command with a space. The content before the first space is intercepted as the role name, and the content after it is the command.
+        // Update 20241116. When you do not enter a character name, the current character will be used.
+        // Use bracket nesting depth to find the role separator: when the depth is 0, the space is the separation between the role name and the command
+        // When there is no role prefix (such as walk(s, 0.2)), all spaces are within brackets and separatorIndex remains -1
         var depth = 0;
         var separatorIndex = -1;
         for (var i = 0; i < line.Length; i++)
@@ -140,15 +140,15 @@ public class CombatScriptParser
         }
         else
         {
-            // 无显式前缀时，若提供了 defaultAvatarName 则对其标准化；否则走验证失败
+            // When there is no explicit prefix, if defaultAvatarName is provided, it will be standardized; otherwise, verification will fail.
             if (defaultAvatarName != null)
             {
                 character = DefaultAutoFightConfig.AvatarAliasToStandardName(defaultAvatarName);
             }
             else if (validate)
             {
-                Logger.LogError("战斗脚本格式错误，必须以空格分隔角色和指令");
-                throw new Exception("战斗脚本格式错误，必须以空格分隔角色和指令");
+                Logger.LogError("Battle script format is wrong, characters and instructions must be separated by spaces");
+                throw new Exception("Battle script format is wrong, characters and instructions must be separated by spaces");
             }
         }
 
@@ -158,36 +158,36 @@ public class CombatScriptParser
     }
 
     public static List<int> ParseRoundCommand(CombatCommand roundCommand) {
-        // 解析round命令的入参，返回一个整数列表，代表在哪些回合执行后续指令
-        // 支持Round(1)、Round(1,3,5)、Round(2-4)、Round(1,3-5)等格式
+        // Parse the input parameters of the round command and return a list of integers representing the rounds in which subsequent instructions will be executed.
+        // Supports Round(1), Round(1,3,5), Round(2-4), Round(1,3-5) and other formats
         var activatingRounds = new List<int>();
         if (roundCommand.Args == null || roundCommand.Args.Count == 0) {
-            Logger.LogError("round方法必须有入参，代表在哪些回合执行后续指令，例：round(1)、round(1,3-5)");
-            throw new ArgumentException("round方法必须有入参，代表在哪些回合执行后续指令，例：round(1)、round(1,3-5)");
+            Logger.LogError("The round method must have input parameters, which represent the rounds in which subsequent instructions will be executed, for example: round(1), round(1,3-5)");
+            throw new ArgumentException("The round method must have input parameters, which represent the rounds in which subsequent instructions will be executed, for example: round(1), round(1,3-5)");
         }
         foreach (var arg in roundCommand.Args) {
             if (arg.Contains('-')) {
-                // 范围
+                // scope
                 var parts = arg.Split('-', StringSplitOptions.TrimEntries);
                 if (parts.Length != 2) {
-                    Logger.LogError("round方法的入参格式错误，例：round(1-3)");
-                    throw new ArgumentException("round方法的入参格式错误，例：round(1-3)");
+                    Logger.LogError("The input parameter format of round method is wrong, for example: round(1-3)");
+                    throw new ArgumentException("The input parameter format of round method is wrong, for example: round(1-3)");
                 }
                 var start = int.Parse(parts[0]);
                 var end = int.Parse(parts[1]);
                 if (start > end || start <= 0) {
-                    Logger.LogError("round方法的入参格式错误，起始回合必须小于等于结束回合且大于0，例：round(1-3)");
-                    throw new ArgumentException("round方法的入参格式错误，起始回合必须小于等于结束回合且大于0，例：round(1-3)");
+                    Logger.LogError("The input parameter format of the round method is wrong. The starting round must be less than or equal to the ending round and greater than 0. For example: round(1-3)");
+                    throw new ArgumentException("The input parameter format of the round method is wrong. The starting round must be less than or equal to the ending round and greater than 0. For example: round(1-3)");
                 }
                 for (int i = start; i <= end; i++) {
                     activatingRounds.Add(i);
                 }
             } else {
-                // 单个回合
+                // single round
                 var round = int.Parse(arg);
                 if (round <= 0) {
-                    Logger.LogError("round方法的入参格式错误，回合数必须大于0，例：round(1)");
-                    throw new ArgumentException("round方法的入参格式错误，回合数必须大于0，例：round(1)");
+                    Logger.LogError("The input parameter format of round method is wrong, the number of rounds must be greater than 0, for example: round(1)");
+                    throw new ArgumentException("The input parameter format of round method is wrong, the number of rounds must be greater than 0, for example: round(1)");
                 }
                 activatingRounds.Add(round);
             }
@@ -202,7 +202,7 @@ public class CombatScriptParser
         {
             var combatCommands = ParseLinePart(part, avatarName);
             if (combatCommands.Count > 0 && combatCommands[0].Method == Method.Round) {
-                // 遇到round指令，作为回合分隔符使用，不加入最终指令列表
+                // When a round instruction is encountered, it is used as a round separator and is not added to the final instruction list.
                 var roundCommand = combatCommands[0];
                 var activatingRounds = ParseRoundCommand(roundCommand);
                 combatCommands.RemoveAt(0);
@@ -215,7 +215,7 @@ public class CombatScriptParser
         }
         // foreach (var combatCommand in fullCombatCommands)
         // {
-        //     Logger.LogDebug("解析战斗脚本命令：{cmd}", combatCommand.ToString());
+        //     Logger.LogDebug("Parse combat script command: {cmd}", combatCommand.ToString());
         // }
         return fullCombatCommands;
     }
@@ -236,14 +236,14 @@ public class CombatScriptParser
             if (command.Contains('(') && !command.Contains(')'))
             {
                 var j = i + 1;
-                // 括号被逗号分隔，需要合并
+                // The brackets are separated by commas and need to be merged
                 while (j < commandArray.Length)
                 {
                     command += "," + commandArray[j];
                     if (command.Count("(".Contains) > 1)
                     {
-                        Logger.LogError("战斗脚本格式错误，指令 {Cmd} 括号无法配对", command);
-                        throw new Exception("战斗脚本格式错误，指令括号无法配对");
+                        Logger.LogError("Battle script format error, command {Cmd} brackets cannot be paired", command);
+                        throw new Exception("The battle script format is wrong and the command brackets cannot be paired.");
                     }
 
                     if (command.Contains(')'))
@@ -257,8 +257,8 @@ public class CombatScriptParser
 
                 if (!(command.Contains('(') && command.Contains(')')))
                 {
-                    Logger.LogError("战斗脚本格式错误，指令 {Cmd} 括号不完整", command);
-                    throw new Exception("战斗脚本格式错误，指令括号不完整");
+                    Logger.LogError("Battle script format error, command {Cmd} incomplete brackets", command);
+                    throw new Exception("The battle script format is incorrect and the instruction brackets are incomplete.");
                 }
             }
 

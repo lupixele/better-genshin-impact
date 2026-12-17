@@ -9,8 +9,8 @@ namespace BetterGenshinImpact.UnitTest.CoreTests.RecognitionTests.OCRTests
         private readonly ConcurrentDictionary<string, PaddleOcrService> _paddleOcrServices = new();
 
         /// <summary>
-        /// 获取纯 CPU 的 OCR 服务。主程序只内置 PP-OCRv6，V4、V5 及多语言模型已移入插件，
-        /// 两个参数保留只为兼容现有用例，不再影响使用的模型。
+        /// Get a CPU-only OCR service. The main program only has built-in PP-OCRv6, V4, V5 and multi-language models have been moved into plug-ins.
+        /// Both parameters are reserved only for compatibility with existing use cases and no longer affect the used model.
         /// </summary>
         public PaddleOcrService Get(string cultureInfoName = "zh-Hans", string version = "V6")
         {

@@ -1,12 +1,12 @@
-﻿namespace BetterGenshinImpact.Core.Recognition;
+namespace BetterGenshinImpact.Core.Recognition;
 
 public enum RecognitionTypes
 {
     None,
-    TemplateMatch, // 模板匹配
-    ColorMatch, // 颜色匹配
-    OcrMatch, // 文字识别并匹配
-    Ocr, // 仅文字识别
-    ColorRangeAndOcr, // 提取指定颜色后进行文字识别
+    TemplateMatch, // template matching
+    ColorMatch, // color matching
+    OcrMatch, // Text recognition and matching
+    Ocr, // text recognition only
+    ColorRangeAndOcr, // Extract the specified color and perform text recognition
     Detect
 }

@@ -6,8 +6,8 @@ using Microsoft.ML.OnnxRuntime;
 namespace BetterGenshinImpact.Core.Recognition.ONNX;
 
 /// <summary>
-///     YOLO ONNX 模型元数据读取（类别名、静态输入尺寸、任务类型），ncnn 等替代后端共用。
-///     用一次性 CPU 会话读取一次，进程内按模型路径缓存。
+///     YOLO ONNX model metadata reading (category name, static input size, task type) is shared by alternative backends such as ncnn.
+///     Read once with a disposable CPU session, cached in-process by model path.
 /// </summary>
 internal static class YoloOnnxMetadata
 {
@@ -16,7 +16,7 @@ internal static class YoloOnnxMetadata
     public static (YoloName[] Names, int Width, int Height, bool IsClassifier) GetOrRead(string onnxPath)
         => Cache.GetOrAdd(onnxPath, Read);
 
-    /// <summary>用一次性 CPU 会话读 Ultralytics 元数据（names/task）与静态输入尺寸；仅检测/分类可用。</summary>
+    /// <summary>Read Ultralytics metadata (names/tasks) with static input sizes using a one-time CPU session; only detection/classification available. </summary>
     private static (YoloName[] Names, int Width, int Height, bool IsClassifier) Read(string onnxPath)
     {
         using var options = new SessionOptions();
@@ -30,15 +30,15 @@ internal static class YoloOnnxMetadata
             {
                 case "detect": break;
                 case "classify": isClassifier = true; break;
-                default: throw new InvalidOperationException($"后端不支持任务类型 {task}: {onnxPath}");
+                default: throw new InvalidOperationException($"The backend does not support task type {task}: {onnxPath}");
             }
         }
 
         if (!metadata.TryGetValue("names", out var namesText))
-            throw new InvalidOperationException($"模型缺少 names 元数据: {onnxPath}");
+            throw new InvalidOperationException($"Model is missing names metadata: {onnxPath}");
         var names = ParseNames(namesText);
         if (names.Length == 0)
-            throw new InvalidOperationException($"names 元数据解析为空: {namesText}");
+            throw new InvalidOperationException($"names metadata resolves to empty: {namesText}");
 
         foreach (var input in session.InputMetadata.Values)
         {
@@ -47,13 +47,13 @@ internal static class YoloOnnxMetadata
                 return (names, dims[3], dims[2], isClassifier);
         }
 
-        throw new InvalidOperationException($"模型输入不是静态 NCHW: {onnxPath}");
+        throw new InvalidOperationException($"Model input is not static NCHW: {onnxPath}");
     }
 
     /// <summary>
-    ///     解析 Ultralytics names 元数据，逐字符复刻 YoloSharp YoloMetadata.ParseNames
-    ///     （去大括号、", " 切分、": " 切分、去引号、下划线换空格），保证与被替换路线的类别名完全一致
-    ///     （如 'health_bar' → "health bar"）。
+    ///     Parse Ultralytics names metadata, character-by-character reproduction YoloSharp YoloMetadata.ParseNames
+    ///     (Remove braces, ", " split, ": " split, remove quotation marks, replace underscores with spaces), ensure that it is completely consistent with the category name of the route being replaced.
+    ///     (e.g. 'health_bar' → "health bar").
     /// </summary>
     private static YoloName[] ParseNames(string text)
     {

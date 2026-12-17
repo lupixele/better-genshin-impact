@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.Core.Config;
+using BetterGenshinImpact.Core.Config;
 using CommunityToolkit.Mvvm.ComponentModel;
 using System;
 
@@ -11,13 +11,13 @@ public partial class ScriptGroupConfig : ObservableObject
     private PathingPartyConfig _pathingConfig = new();
 
     /// <summary>
-    /// Shell 执行配置
+    /// Shell execution configuration
     /// </summary>
     [ObservableProperty]
     private ShellConfig _shellConfig = new();
     
     /// <summary>
-    /// 是否启用 Shell 执行配置
+    /// Whether to enable Shell execution configuration
     /// </summary>
     [ObservableProperty]
     private bool _enableShellConfig;

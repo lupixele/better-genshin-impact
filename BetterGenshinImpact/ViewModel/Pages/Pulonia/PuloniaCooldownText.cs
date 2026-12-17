@@ -4,54 +4,54 @@ using BetterGenshinImpact.Pulonia.Models;
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
 /// <summary>
-/// 路线 CD 在界面上的统一文字：状态名称、时间格式与账户说明；任务树标记、CD 总览、运行预览和设置表单共用。
+/// Route CD has unified text on the interface: status name, time format and account description; task tree mark, CD overview, run preview and setting form are shared.
 /// </summary>
 internal static class PuloniaCooldownText
 {
-    /// <summary>状态的中文名称。</summary>
+    /// The Chinese name of the <summary> status. </summary>
     public static string State(PuloniaRouteCooldownState state) => state switch
     {
-        PuloniaRouteCooldownState.CoolingDown => "CD 中",
-        PuloniaRouteCooldownState.Completed => "已完成（一次性）",
-        PuloniaRouteCooldownState.Unmatched => "未识别刷新规则",
-        PuloniaRouteCooldownState.NotChecked => "不检查 CD",
-        _ => "可执行"
+        PuloniaRouteCooldownState.CoolingDown => "in CD",
+        PuloniaRouteCooldownState.Completed => "Completed (one-time)",
+        PuloniaRouteCooldownState.Unmatched => "Refresh rule not recognized",
+        PuloniaRouteCooldownState.NotChecked => "Don't check CD",
+        _ => "Executable"
     };
 
-    /// <summary>按本机时区显示的绝对时间；为空时显示“无”。</summary>
-    public static string Time(DateTimeOffset? value) => value?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "无";
+    /// <summary>The absolute time displayed in the local time zone; when empty, "None" is displayed. </summary>
+    public static string Time(DateTimeOffset? value) => value?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "none";
 
     /// <summary>
-    /// 距下次可执行的简短说明：24 小时内显示剩余时长，更远显示“明天 04:00”或“10-30 04:00”。
+    /// A short description of the remaining time until the next action: 24 hours to show the remaining time, further "tomorrow 04:00" or "10-30 04:00".
     /// </summary>
-    /// <param name="next">下次可执行时间。</param>
-    /// <param name="now">当前时间。</param>
+    /// <param name="next">Next execution time. </param>
+    /// <param name="now">Current time. </param>
     public static string Remaining(DateTimeOffset next, DateTimeOffset now)
     {
         var remaining = next - now;
         if (remaining <= TimeSpan.FromMinutes(1))
-            return "即将可执行";
+            return "About to be executable";
         if (remaining < TimeSpan.FromHours(24))
             return remaining.TotalHours >= 1
-                ? $"剩 {(int)remaining.TotalHours} 小时" + (remaining.Minutes > 0 ? $" {remaining.Minutes} 分" : string.Empty)
-                : $"剩 {remaining.Minutes} 分";
+                ? $"{(int)remaining.TotalHours} hours left" + (remaining.Minutes > 0 ? $"{remaining.Minutes} points" : string.Empty)
+                : $"{remaining.Minutes} points left";
         var local = next.ToLocalTime();
-        return local.Date == now.ToLocalTime().Date.AddDays(1) ? $"明天 {local:HH:mm}" : $"{local:MM-dd HH:mm}";
+        return local.Date == now.ToLocalTime().Date.AddDays(1) ? $"Tomorrow {local:HH:mm}" : $"{local:MM-dd HH:mm}";
     }
 
     /// <summary>
-    /// 下次可执行的完整说明：24 小时内为“剩 5 小时 12 分（10-29 04:00）”，更远只显示绝对时间，避免同一时间出现两次。
+    /// The complete description that can be executed next time: within 24 hours is "5 hours and 12 minutes left (10-29 04:00)", and only the absolute time is displayed further to avoid appearing twice at the same time.
     /// </summary>
-    /// <param name="next">下次可执行时间。</param>
-    /// <param name="now">当前时间。</param>
+    /// <param name="next">Next execution time. </param>
+    /// <param name="now">Current time. </param>
     public static string Next(DateTimeOffset next, DateTimeOffset now)
         => next - now < TimeSpan.FromHours(24)
             ? $"{Remaining(next, now)}（{next.ToLocalTime():MM-dd HH:mm}）"
             : Time(next);
 
     /// <summary>
-    /// 路线 CD 所按账户的说明，例如“CD 按账户：小号”。完成记录按账户存放，界面始终说明按哪个账户显示。
+    /// A description of the account to which the route CD is pressed, for example "CD pressed to account: S". Completed records are stored by account, and the interface always indicates which account is displayed.
     /// </summary>
-    /// <param name="accountName">账户名称。</param>
-    public static string Account(string accountName) => "CD 按账户：" + accountName;
+    /// <param name="accountName">Account name. </param>
+    public static string Account(string accountName) => "CD by account:" + accountName;
 }

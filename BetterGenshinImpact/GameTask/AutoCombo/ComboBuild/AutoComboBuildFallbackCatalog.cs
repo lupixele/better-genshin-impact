@@ -7,53 +7,53 @@ using System.Linq;
 namespace BetterGenshinImpact.GameTask.AutoCombo.ComboBuild
 {
     /// <summary>
-    /// 兜底攻击行为目录
-    /// 仅提供基础动作（普攻/重击/行走/冲刺/跳跃）
+    /// Catalog of hidden attacks
+    /// Only basic actions are provided (basic attack/critical attack/walk/sprint/jump)
     /// </summary>
     public class AutoComboBuildFallbackCatalog(Avatar[] avatars) : IBehaviourCatalog
     {
         /// <summary>
-        /// 按名字解析队伍成员，不存在时抛异常（Build 期即暴露名字错误）
+        /// Parsing team members by name, an exception is thrown when there is no such name (the name error is exposed during the Build period)
         /// </summary>
         private Avatar GetAvatarByName(string avatarName)
         {
             return avatars.FirstOrDefault(a => a.Name == avatarName)
                 ?? throw new ArgumentException(
-                    $"角色“{avatarName}”不在当前队伍中（当前队伍：{string.Join("、", avatars.Select(a => a.Name))}）",
+                    $"Character '{avatarName}' is not in the current team (Current team: {string.Join('、', avatars.Select(a => a.Name))})",
                     nameof(avatarName));
         }
 
-        [Description("普攻：连续短按左键1秒进行攻击。返回Success")]
+        [Description("Basic attack: Press the left button continuously for 1 second to attack. ReturnSuccess")]
         public Attack Attack(
             string name,
-            [Description("角色名；若不在场会先切换到该角色")] string avatarName)
+            [Description("Character name; if not present, the character will be switched to that character first")] string avatarName)
             => new(name, GetAvatarByName(avatarName), 1);
 
-        [Description("重击：长按左键1秒蓄力攻击。返回Success")]
+        [Description("Heavy attack: Press and hold the left button for 1 second to charge up the attack. ReturnSuccess")]
         public Charge Charge(
             string name,
-            [Description("角色名；若不在场会先切换到该角色")] string avatarName)
+            [Description("Character name; if not present, the character will be switched to that character first")] string avatarName)
             => new(name, GetAvatarByName(avatarName), 1);
 
-        [Description("朝指定方向行走指定秒数。返回Success")]
+        [Description("Walk in the specified direction for the specified number of seconds. ReturnSuccess")]
         public Walk Walk(
             string name,
-            [Description("角色名；若不在场会先切换到该角色")] string avatarName,
+            [Description("Character name; if not present, the character will be switched to that character first")] string avatarName,
             [Description("行走方向，只能是w(前)/a(左)/s(后)/d(右)之一")] string direction,
-            [Description("持续行走的秒数")] double seconds)
+            [Description("Number of seconds to continue walking")] double seconds)
             => new(name, GetAvatarByName(avatarName), direction, seconds);
 
-        [Description("冲刺指定秒数。返回Success")]
+        [Description("Sprint for a specified number of seconds. ReturnSuccess")]
         public Dash Dash(
             string name,
-            [Description("角色名；若不在场会先切换到该角色")] string avatarName,
-            [Description("持续冲刺的秒数")] double seconds)
+            [Description("Character name; if not present, the character will be switched to that character first")] string avatarName,
+            [Description("Number of seconds to continue sprinting")] double seconds)
             => new(name, GetAvatarByName(avatarName), seconds);
 
-        [Description("跳跃一次。返回Success")]
+        [Description("Jump once. ReturnSuccess")]
         public Jump Jump(
             string name,
-            [Description("角色名；若不在场会先切换到该角色")] string avatarName)
+            [Description("Character name; if not present, the character will be switched to that character first")] string avatarName)
             => new(name, GetAvatarByName(avatarName));
     }
 }

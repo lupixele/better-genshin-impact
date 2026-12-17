@@ -6,45 +6,45 @@ using Newtonsoft.Json;
 namespace BetterGenshinImpact.Core.Config;
 
 /// <summary>
-/// 一条龙配置文件（User\OneDragon\{配置名}.json）的读写。
-/// 所有实例共用这个目录，写入使用"临时文件 + 原子替换"，其他实例读取时不会读到写了一半的文件
+/// Reading and writing of one-stop configuration file (User\OneDragon\{配置名}.json).
+/// All instances share this directory, and writing uses "temporary files + atomic replacement". Other instances will not read half-written files when reading.
 /// </summary>
 public static class OneDragonFlowConfigStore
 {
     /// <summary>
-    /// 一条龙配置文件所在目录
+    /// The directory where the one-stop configuration file is located
     /// </summary>
     public static readonly string Folder = Global.Absolute(@"User\OneDragon");
 
     /// <summary>
-    /// 不带 BOM 的 UTF-8，与原来 File.WriteAllText 的默认编码一致
+    /// UTF-8 without BOM, consistent with the original default encoding of File.WriteAllText
     /// </summary>
     private static readonly Encoding Utf8WithoutBom = new UTF8Encoding(false);
 
     /// <summary>
-    /// 串行化本进程内的写入，避免任务线程与界面线程同时替换同一个文件
+    /// Serialize writing within this process to prevent the task thread and the interface thread from replacing the same file at the same time
     /// </summary>
     private static readonly object WriteLock = new();
 
     /// <summary>
-    /// 一条龙任务把首领讨伐累计领奖次数写入文件后触发，参数为配置名与新的次数。
-    /// 只在写入的进程内触发，可能来自任务线程
+    /// The one-stop task is triggered after writing the cumulative number of boss defeats and rewards to a file. The parameters are the configuration name and the new number of times.
+    /// Only triggered within the writing process, possibly from the task thread
     /// </summary>
     public static event Action<string, int>? AutoBossCompletedRunCountSaved;
 
     /// <summary>
-    /// 返回配置文件路径
+    /// Return configuration file path
     /// </summary>
-    /// <param name="configName">配置名</param>
-    /// <returns>配置文件的绝对路径</returns>
+    /// <param name="configName">Configuration name</param>
+    /// <returns>Absolute path to configuration file</returns>
     public static string GetFilePath(string configName) => Path.Combine(Folder, $"{configName}.json");
 
     /// <summary>
-    /// 按配置名读取一条龙配置
+    /// Read one-stop configuration by configuration name
     /// </summary>
-    /// <param name="configName">配置名</param>
-    /// <returns>配置；文件不存在时返回 null</returns>
-    /// <exception cref="JsonException">配置文件内容无效</exception>
+    /// <param name="configName">Configuration name</param>
+    /// <returns>Configuration; returns null</returns> if the file does not exist
+    /// <exception cref="JsonException">The configuration file content is invalid</exception>
     public static OneDragonFlowConfig? Load(string configName)
     {
         var filePath = GetFilePath(configName);
@@ -57,9 +57,9 @@ public static class OneDragonFlowConfigStore
     }
 
     /// <summary>
-    /// 把配置原子写入 {配置名}.json
+    /// Write the configuration atom into {配置名}.json
     /// </summary>
-    /// <param name="config">要写入的配置</param>
+    /// <param name="config">Configuration to be written</param>
     public static void Write(OneDragonFlowConfig config)
     {
         ArgumentNullException.ThrowIfNull(config);
@@ -71,11 +71,11 @@ public static class OneDragonFlowConfigStore
     }
 
     /// <summary>
-    /// 只更新文件中的首领讨伐累计领奖次数，其余字段保持文件中的最新值，
-    /// 避免任务运行期间覆盖用户在界面上（或其他实例中）做的修改
+    /// Only the cumulative number of boss defeat rewards in the file is updated, and the other fields keep the latest values ​​in the file.
+    /// Avoid overwriting changes made by the user on the interface (or in other instances) while the task is running
     /// </summary>
-    /// <param name="configName">配置名</param>
-    /// <param name="count">新的累计领奖次数</param>
+    /// <param name="configName">Configuration name</param>
+    /// <param name="count">New cumulative number of prize claims</param>
     public static void SaveAutoBossCompletedRunCount(string configName, int count)
     {
         lock (WriteLock)
@@ -94,11 +94,11 @@ public static class OneDragonFlowConfigStore
     }
 
     /// <summary>
-    /// 读取文件中的首领讨伐累计领奖次数
+    /// Read the cumulative number of boss defeats and rewards received from the file
     /// </summary>
-    /// <param name="configName">配置名</param>
-    /// <param name="count">读到的次数</param>
-    /// <returns>文件存在且内容有效时返回 true</returns>
+    /// <param name="configName">Configuration name</param>
+    /// <param name="count">Read times</param>
+    /// <returns> Returns true</returns> when the file exists and the content is valid
     public static bool TryReadAutoBossCompletedRunCount(string configName, out int count)
     {
         count = 0;
@@ -120,10 +120,10 @@ public static class OneDragonFlowConfigStore
     }
 
     /// <summary>
-    /// 先写临时文件，再原子替换目标文件
+    /// First write the temporary file, then atomically replace the target file
     /// </summary>
-    /// <param name="filePath">目标文件</param>
-    /// <param name="json">文件内容</param>
+    /// <param name="filePath">Target file</param>
+    /// <param name="json">File content</param>
     private static void WriteAtomically(string filePath, string json)
     {
         var directory = Path.GetDirectoryName(filePath)!;

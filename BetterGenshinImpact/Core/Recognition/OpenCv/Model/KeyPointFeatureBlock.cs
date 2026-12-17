@@ -1,11 +1,11 @@
-﻿using OpenCvSharp;
+using OpenCvSharp;
 using System.Collections.Generic;
 
 namespace BetterGenshinImpact.Core.Recognition.OpenCv.Model;
 
 /// <summary>
-/// 特征块
-/// 对特征按图像区域进行划分
+/// feature block
+/// Divide features by image regions
 /// </summary>
 public class KeyPointFeatureBlock
 {
@@ -23,7 +23,7 @@ public class KeyPointFeatureBlock
     }
 
     /// <summary>
-    /// 在完整 KeyPoint[] 中的下标
+    /// subscript in full KeyPoint[]
     /// </summary>
     public List<int> KeyPointIndexList { get; set; } = [];
 

@@ -4,58 +4,58 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace BetterGenshinImpact.ViewModel.Windows;
 
 /// <summary>
-/// 一键宏配置窗口中的单个角色宏，编辑时使用，保存时转换回 <see cref="AvatarMacro"/>
+/// A single character macro in the one-click macro configuration window is used when editing and converted back to <see cref="AvatarMacro"/> when saving.
 /// </summary>
 public partial class AvatarMacroItemViewModel : ObservableObject
 {
     /// <summary>
-    /// 角色名称，与出战角色识别结果匹配，不允许在界面中修改
+    /// The character name matches the recognition result of the character in battle and is not allowed to be modified in the interface.
     /// </summary>
     public string Name { get; }
 
     /// <summary>
-    /// 宏 1 脚本
+    /// Macro 1 script
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsConfigured))]
     private string _scriptContent1;
 
     /// <summary>
-    /// 宏 2 脚本
+    /// Macro 2 script
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsConfigured))]
     private string _scriptContent2;
 
     /// <summary>
-    /// 宏 3 脚本
+    /// Macro 3 script
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsConfigured))]
     private string _scriptContent3;
 
     /// <summary>
-    /// 宏 4 脚本
+    /// Macro 4 script
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsConfigured))]
     private string _scriptContent4;
 
     /// <summary>
-    /// 宏 5 脚本
+    /// Macro 5 script
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsConfigured))]
     private string _scriptContent5;
 
     /// <summary>
-    /// 角色使用的宏编号（1~5），0 表示使用默认战斗宏编号
+    /// The macro number used by the character (1~5), 0 means using the default combat macro number
     /// </summary>
     [ObservableProperty]
     private int _macroPriority;
 
     /// <summary>
-    /// 是否至少配置了一个宏，用于在角色列表中标记
+    /// Whether at least one macro is configured for marking in the role list
     /// </summary>
     public bool IsConfigured =>
         !string.IsNullOrWhiteSpace(ScriptContent1)
@@ -65,26 +65,26 @@ public partial class AvatarMacroItemViewModel : ObservableObject
         || !string.IsNullOrWhiteSpace(ScriptContent5);
 
     /// <summary>
-    /// 从配置文件中的角色宏创建编辑项
+    /// Create edit items from role macros in configuration files
     /// </summary>
-    /// <param name="macro">配置文件中的角色宏</param>
+    /// <param name="macro">Role macros in configuration file</param>
     public AvatarMacroItemViewModel(AvatarMacro macro)
     {
-        // JSON 中显式写 null 时按空字符串处理
+        // When null is explicitly written in JSON, it will be treated as an empty string.
         Name = macro.Name ?? string.Empty;
         _scriptContent1 = macro.ScriptContent1 ?? string.Empty;
         _scriptContent2 = macro.ScriptContent2 ?? string.Empty;
         _scriptContent3 = macro.ScriptContent3 ?? string.Empty;
         _scriptContent4 = macro.ScriptContent4 ?? string.Empty;
         _scriptContent5 = macro.ScriptContent5 ?? string.Empty;
-        // 非法编号按运行时逻辑视为使用默认编号
+        // Illegal numbers are treated as default numbers according to runtime logic.
         _macroPriority = macro.IsValidMacroPriority() ? macro.MacroPriority : 0;
     }
 
     /// <summary>
-    /// 按编号获取宏脚本
+    /// Get macro script by number
     /// </summary>
-    /// <param name="index">宏编号（1~5）</param>
+    /// <param name="index">Macro number (1~5) </param>
     public string GetScriptContent(int index)
     {
         return index switch
@@ -99,7 +99,7 @@ public partial class AvatarMacroItemViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 转换为用于保存的角色宏，脚本去除首尾空白
+    /// Convert to role macro for saving, script removes leading and trailing whitespace
     /// </summary>
     public AvatarMacro ToModel()
     {

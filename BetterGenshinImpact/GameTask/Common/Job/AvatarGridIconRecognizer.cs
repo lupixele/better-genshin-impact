@@ -15,26 +15,26 @@ using System.Text;
 namespace BetterGenshinImpact.GameTask.Common.Job;
 
 /// <summary>
-/// 角色头像模型识别候选。
+/// Character avatar model identification candidates.
 /// </summary>
-/// <param name="CharacterName">角色标准名称。</param>
-/// <param name="ElementType">角色元素类型，来自 avatar.csv 的 element_type。</param>
-/// <param name="Score">候选与输入头像 embedding 的余弦相似度。</param>
+/// <param name="CharacterName">The standard name of the character. </param>
+/// <param name="ElementType">Role element type, element_type from avatar.csv. </param>
+/// <param name="Score">The cosine similarity between the candidate and the input avatar embedding. </param>
 internal sealed record AvatarGridIconCandidate(string CharacterName, string ElementType, double Score)
 {
     /// <summary>
-    /// 未匹配到有效候选时使用的空结果。
+    /// Empty result used when no valid candidate was matched.
     /// </summary>
     public static readonly AvatarGridIconCandidate Empty = new(string.Empty, string.Empty, double.MinValue);
 }
 
 /// <summary>
-/// 角色头像识别器。
+/// Character avatar recognizer.
 /// </summary>
 /// <remarks>
-/// 使用 <c>Assets\Model\AvatarGridIcon\avatar.onnx</c> 提取头像特征，
-/// 再与 <c>Assets\Model\AvatarGridIcon\avatar.csv</c> 中的角色原型向量做余弦相似度识别。
-/// 元素分类输出顺序由 ONNX 自定义元数据 <c>element_types</c> 定义。
+/// Use <c>Assets\Model\AvatarGridIcon\avatar.onnx</c> to extract avatar features,
+/// Then perform cosine similarity identification with the character prototype vector in <c>Assets\Model\AvatarGridIcon\avatar.csv</c>.
+/// The element classification output order is defined by ONNX custom metadata <c>element_types</c>.
 /// </remarks>
 internal sealed class AvatarGridIconRecognizer : IDisposable
 {
@@ -51,7 +51,7 @@ internal sealed class AvatarGridIconRecognizer : IDisposable
     private sealed record AvatarPrototype(string CharacterName, string ElementType, string WeaponType, float[] Embedding);
 
     /// <summary>
-    /// 初始化头像 ONNX 模型会话并加载角色头像原型表。
+    /// Initialize the avatar ONNX model session and load the character avatar prototype table.
     /// </summary>
     public AvatarGridIconRecognizer()
     {
@@ -70,10 +70,10 @@ internal sealed class AvatarGridIconRecognizer : IDisposable
     }
 
     /// <summary>
-    /// 识别一个角色格子，返回相似度最高的角色候选。
+    /// Identify a role grid and return the role candidate with the highest similarity.
     /// </summary>
-    /// <param name="mat">角色头像格子裁剪图，BGR 格式；方法内部会 resize 到 115x115。</param>
-    /// <returns>按角色名聚合后的最高分识别候选。</returns>
+    /// <param name="mat">Character avatar grid cropped image, BGR format; the method will internally resize to 115x115. </param>
+    /// <returns>Identify candidates based on the highest score after aggregation of character names. </returns>
     public AvatarGridIconCandidate Recognize(Mat mat)
     {
         var (imageTensor, elementImageTensor) = CreateInputTensors(mat);
@@ -81,7 +81,7 @@ internal sealed class AvatarGridIconRecognizer : IDisposable
     }
 
     /// <summary>
-    /// 使用独立裁剪的头像和元素图标识别角色；需要时以元素分类头覆盖原型表中的元素类型。
+    /// Use independently cropped avatars and element icons to identify characters; override element types in the prototype table with element classification headers when needed.
     /// </summary>
     public AvatarGridIconCandidate Recognize(Mat avatarMat, Mat elementMat, bool recognizeElementType)
     {
@@ -107,7 +107,7 @@ internal sealed class AvatarGridIconRecognizer : IDisposable
         NormalizeVectorInPlace(feature);
 
         var candidate = _prototypes
-            // 两侧 embedding 都已 L2 归一化，点积即余弦相似度。
+            // The embeddings on both sides have been L2 normalized, and the dot product is the cosine similarity.
             .Select(prototype =>
             {
                 double score = 0;
@@ -138,7 +138,7 @@ internal sealed class AvatarGridIconRecognizer : IDisposable
         if (!metadata.TryGetValue(ElementTypesMetadataKey, out string? serializedElementTypes))
         {
             throw new InvalidOperationException(
-                $"角色头像模型缺少必需的元数据：{ElementTypesMetadataKey}");
+                $"Character avatar model is missing required metadata: {ElementTypesMetadataKey}");
         }
 
         string[]? elementTypes;
@@ -149,20 +149,20 @@ internal sealed class AvatarGridIconRecognizer : IDisposable
         catch (JsonException exception)
         {
             throw new InvalidOperationException(
-                $"角色头像模型元数据 {ElementTypesMetadataKey} 不是有效的 JSON 字符串数组。",
+                $"Character avatar model metadata {ElementTypesMetadataKey} is not a valid JSON string array.",
                 exception);
         }
 
         if (elementTypes is null || elementTypes.Length == 0)
         {
             throw new InvalidOperationException(
-                $"角色头像模型元数据 {ElementTypesMetadataKey} 必须是非空字符串数组。");
+                $"Character avatar model metadata {ElementTypesMetadataKey} must be a non-empty string array.");
         }
 
         if (elementTypes.Any(string.IsNullOrWhiteSpace))
         {
             throw new InvalidOperationException(
-                $"角色头像模型元数据 {ElementTypesMetadataKey} 不能包含空标签。");
+                $"Character avatar model metadata {ElementTypesMetadataKey} cannot contain empty tags.");
         }
 
         return elementTypes;
@@ -173,7 +173,7 @@ internal sealed class AvatarGridIconRecognizer : IDisposable
         if (logits.Count == 0 || logits.Count != elementTypes.Count)
         {
             throw new InvalidOperationException(
-                $"角色头像模型元素输出数量异常：logits={logits.Count}, elements={elementTypes.Count}");
+                $"The number of output elements of the character avatar model is abnormal: logits={logits.Count}, elements={elementTypes.Count}");
         }
 
         int predictedIndex = 0;
@@ -188,11 +188,11 @@ internal sealed class AvatarGridIconRecognizer : IDisposable
     }
 
     /// <summary>
-    /// 按模型训练协议生成头像和元素图标两个输入张量。
+    /// Two input tensors, avatars and element icons, are generated according to the model training protocol.
     /// </summary>
     /// <remarks>
-    /// 完整头像缩放为 115x115；元素输入必须从该图左上角裁剪 48x48 后再缩放为 64x64。
-    /// 两个输入均执行 BGR→RGB 及 [-1,1] 归一化，不能用完整头像代替元素输入。
+    /// The full avatar scales to 115x115; the element input must be cropped 48x48 from the upper left corner of the image and scaled to 64x64.
+    /// Both inputs perform BGR→RGB and [-1,1] normalization, and the elemental input cannot be replaced by a complete avatar.
     /// </remarks>
     internal static (DenseTensor<float> Image, DenseTensor<float> ElementImage) CreateInputTensors(Mat mat)
     {
@@ -221,29 +221,29 @@ internal sealed class AvatarGridIconRecognizer : IDisposable
     }
 
     /// <summary>
-    /// 获取指定角色的元素类型
+    /// Get the element type of the specified role
     /// </summary>
-    /// <param name="characterName">角色标准名称。</param>
-    /// <returns>角色元素类型。</returns>
+    /// <param name="characterName">The standard name of the character. </param>
+    /// <returns>Character element type. </returns>
     public string GetElementType(string characterName)
     {
         return _prototypes.First(prototype => prototype.CharacterName == characterName).ElementType;
     }
 
     /// <summary>
-    /// 获取指定角色的武器筛选类型。
+    /// Gets the weapon filter type for the specified character.
     /// </summary>
-    /// <param name="characterName">角色标准名称。</param>
-    /// <returns><c>avatar.csv</c> 的 <c>weapon_type</c>，例如“单手剑”。</returns>
+    /// <param name="characterName">The standard name of the character. </param>
+    /// <returns><c>avatar.csv</c> of <c>weapon_type</c>, for example "one-handed sword". </returns>
     public string GetWeaponType(string characterName)
     {
         return _prototypes.First(prototype => prototype.CharacterName == characterName).WeaponType;
     }
 
     /// <summary>
-    /// 从 avatar.csv 加载角色头像原型向量。
+    /// Load character avatar prototype vector from avatar.csv.
     /// </summary>
-    /// <returns>角色头像原型列表。</returns>
+    /// <returns>Character avatar prototype list. </returns>
     private static List<AvatarPrototype> LoadPrototypes()
     {
         using var parser = new TextFieldParser(Global.Absolute(PrototypePath), Encoding.UTF8)
@@ -280,9 +280,9 @@ internal sealed class AvatarGridIconRecognizer : IDisposable
     }
 
     /// <summary>
-    /// 对 embedding 向量执行 L2 归一化，便于后续用点积计算余弦相似度。
+    /// Perform L2 normalization on the embedding vector to facilitate subsequent calculation of cosine similarity using dot product.
     /// </summary>
-    /// <param name="vector">待归一化的向量。</param>
+    /// <param name="vector">The vector to be normalized. </param>
     private static void NormalizeVectorInPlace(float[] vector)
     {
         double norm2 = 0;
@@ -299,7 +299,7 @@ internal sealed class AvatarGridIconRecognizer : IDisposable
     }
 
     /// <summary>
-    /// 释放 ONNX 推理会话。
+    /// Release the ONNX inference session.
     /// </summary>
     public void Dispose()
     {

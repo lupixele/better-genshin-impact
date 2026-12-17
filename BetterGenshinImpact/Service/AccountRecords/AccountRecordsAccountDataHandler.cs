@@ -5,44 +5,44 @@ using BetterGenshinImpact.Pulonia.Services;
 namespace BetterGenshinImpact.Service.AccountRecords;
 
 /// <summary>
-/// 狛荷屋接入 Pulonia 账户目录：账户 UID 修改时 <c>User/AccountRecords/&lt;uid&gt;</c> 随之改名，删除账户时一并删除狛荷屋记录。
-/// 狛荷屋依赖 Pulonia 的扩展点接口，Pulonia 不依赖狛荷屋。
+/// Kogaya is connected to the Pulonia account directory: when the account UID is modified <c>User/AccountRecords/&lt;uid&gt;</c>, the name is changed accordingly. When the account is deleted, the Kogaya record is also deleted.
+/// Kogaya relies on Pulonia's extension point interface, and Pulonia does not rely on Kogaya.
 /// </summary>
 /// <remarks>
 /// 改名与删除经 <see cref="AccountRecordsInteractionGate"/> 与页面人工操作串行；账户页保存不在门禁内调用，不会重入死锁。
 /// </remarks>
 public sealed class AccountRecordsAccountDataHandler : IPuloniaAccountDataHandler
 {
-    /// <summary>狛荷屋库存存储，提供数据目录的检查、改名与删除。</summary>
+    /// <summary>Komakariya inventory storage provides checking, renaming and deletion of data directories. </summary>
     private readonly InventoryStore _store;
 
-    /// <summary>注入与狛荷屋页面共用的库存存储。</summary>
-    /// <param name="store">狛荷屋库存存储</param>
+    /// <summary>Inject inventory storage shared with Komakariya page. </summary>
+    /// <param name="store">Komakariya Inventory Storage</param>
     public AccountRecordsAccountDataHandler(InventoryStore store) => _store = store;
 
     /// <inheritdoc />
-    public string DataName => "狛荷屋记录";
+    public string DataName => "Komagaya Records";
 
     /// <inheritdoc />
     /// <remarks>
-    /// 新 UID 已有数据时一律拒绝（包括两个账户互换 UID），不合并两份记录；清空 UID 时旧数据无处可放，同样拒绝。
-    /// 任务运行期间人工修改被锁定，有数据需要改名时也拒绝。
+    /// When the new UID already has data, it will be rejected (including two accounts exchanging UIDs), and the two records will not be merged; when the UID is cleared, the old data has nowhere to put, and it will also be rejected.
+    /// Manual modification is locked while the task is running, and data that needs to be renamed is also rejected.
     /// </remarks>
     public async Task<string?> CheckUidChangeAsync(string oldUid, string? newUid, CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
-        // 1. 新 UID 已有狛荷屋记录：改名会与它冲突
+        // 1. The new UID already has a record of Kogaya: changing the name will conflict with it.
         if (newUid is not null && await _store.HasUidDataAsync(newUid))
-            return $"UID {newUid} 已有狛荷屋记录，不能改为这个 UID。";
-        // 2. 旧 UID 没有数据时，修改不影响狛荷屋
+            return $"UID {newUid} already has a record of Koga House and cannot be changed to this UID.";
+        // 2. When the old UID has no data, the modification will not affect Komaharaya
         if (!await _store.HasUidDataAsync(oldUid))
             return null;
         if (newUid is null)
-            return "该账户有狛荷屋记录，不能清空 UID，可以改为其他 UID。";
-        // 3. 新 UID 不能用作狛荷屋的数据目录（首位为 0），记录无法随之改名
+            return "This account has a record of Koga House. The UID cannot be cleared and can be changed to another UID.";
+        // 3. The new UID cannot be used as the data directory of Kogaya (the first bit is 0), and the record cannot be renamed accordingly.
         if (!InventoryStore.IsValidUid(newUid))
-            return $"UID {newUid} 首位为 0，狛荷屋不支持这个 UID，该账户的狛荷屋记录无法随之改名。";
-        // 4. 任务运行期间不能人工修改狛荷屋数据
+            return $"The first digit of UID {newUid} is 0. Komaharaya does not support this UID. The account’s Komaharaya record cannot be renamed accordingly.";
+        // 4. You cannot manually modify the data of Koga House during the task running.
         return AccountRecordsInteractionGate.Instance.IsLocked ? AccountRecordsInteractionGate.LockedMessage : null;
     }
 
@@ -61,7 +61,7 @@ public sealed class AccountRecordsAccountDataHandler : IPuloniaAccountDataHandle
         ct.ThrowIfCancellationRequested();
         if (!await _store.HasUidDataAsync(uid))
             return;
-        // 与“删除 UID 及全部数据”相同：整个数据目录（库存、事件、快照）一并删除
+        // Same as "Delete UID and all data": the entire data directory (inventory, events, snapshots) is deleted as well
         await AccountRecordsInteractionGate.Instance.ExecuteManualAsync(() => _store.ClearAsync(uid, true, true));
     }
 

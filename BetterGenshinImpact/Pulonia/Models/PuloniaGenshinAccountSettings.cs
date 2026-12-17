@@ -3,28 +3,28 @@ using Newtonsoft.Json;
 
 namespace BetterGenshinImpact.Pulonia.Models;
 
-/// <summary>全局账户目录 <c>User/Pulonia/accounts.json</c>，至少有一个账户。</summary>
+/// <summary>Global account directory <c>User/Pulonia/accounts.json</c>, with at least one account. </summary>
 public sealed class PuloniaGenshinAccountSettings
 {
     /// <summary>
-    /// 当前支持的账户目录格式版本。版本 2 删除默认账号 <c>default</c> 与 <c>multi_account_enabled</c>，账户增加服务器时区；
-    /// 开发期不转换旧格式，读取时不兼容；旧文件需要删除后重建。
+    /// Currently supported account directory format versions. Version 2 deletes the default accounts <c>default</c> and <c>multi_account_enabled</c>, and adds the server time zone to the account;
+    /// The old format will not be converted during the development period and will be incompatible when reading; old files need to be deleted and rebuilt.
     /// </summary>
     public const int CurrentSchemaVersion = 2;
-    /// <summary>账户目录格式版本，缺失或不同时拒绝读取。</summary>
+    /// <summary>The account directory format version is missing or different and reading is refused. </summary>
     [JsonProperty("schema_version", Required = Required.Always)]
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
-    /// <summary>耐久保存的修订号，用于拒绝旧编辑副本覆盖。</summary>
+    /// <summary>Durable revision number used to refuse overwriting of old edited copies. </summary>
     public long Revision { get; set; }
-    /// <summary>账户目录，列表顺序就是界面显示顺序；至少有一个账户。</summary>
+    /// <summary>Account directory, the order of the list is the order of interface display; there is at least one account. </summary>
     [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
     public List<PuloniaGenshinAccountProfile> Accounts { get; set; } = [];
 
     /// <summary>
-    /// 建立首次使用时的账户目录：只含“我的账户”。
+    /// Create the account directory for first use: only "My Account".
     /// </summary>
-    /// <param name="serverTimeZone">“我的账户”的服务器时区</param>
-    /// <returns>修订号为 0 的新目录</returns>
+    /// <param name="serverTimeZone">My Account server time zone</param>
+    /// <returns>New catalog with revision number 0</returns>
     public static PuloniaGenshinAccountSettings CreateInitial(PuloniaTaskServerTimeZone serverTimeZone)
         => new() { Accounts = [PuloniaGenshinAccountProfile.CreateMyAccount(serverTimeZone)] };
 }

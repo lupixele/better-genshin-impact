@@ -15,119 +15,119 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.ViewModel.Windows.Pulonia;
 
 /// <summary>
-/// 共享设置编辑器：左侧类别导航、搜索与筛选，右侧逐项显示有效值、来源和恢复继承；修改立即写入编辑对象。
-/// 同一编辑器用于任务树节点（显示继承、可选方案）和设置方案草稿（不显示继承）。
+/// Shared settings editor: Category navigation, search and filtering on the left, valid values, sources and recovery inheritance displayed item by item on the right; modifications are immediately written to the editing object.
+/// The same editor is used for task tree nodes (showing inheritance, alternatives) and settings drafts (not showing inheritance).
 /// </summary>
 public partial class PuloniaSharedSettingsEditorViewModel : ObservableObject, IDisposable
 {
-    /// <summary>编辑对象。</summary>
+    /// <summary>Edit object. </summary>
     private readonly PuloniaSharedSettingsTarget _target;
 
-    /// <summary>编辑会话；为空时不提供方案选择与保存。</summary>
+    /// <summary>Edit session; when empty, plan selection and saving are not provided. </summary>
     private readonly PuloniaPlanEditingSession? _session;
 
-    /// <summary>窗口入口；为空时不提供路线 CD 与方案管理窗口。</summary>
+    /// <summary>Window entry; when empty, route CD and plan management windows will not be provided. </summary>
     private readonly IPuloniaTaskSettingsDialogs? _dialogs;
 
-    /// <summary>全部行，按目录顺序。</summary>
+    /// <summary>All lines, in directory order. </summary>
     private readonly List<PuloniaSharedSettingRowViewModel> _rows = [];
 
-    /// <summary>最近一次刷新得到的有效值，用于判定显示与启用条件。</summary>
+    /// <summary>The valid value obtained from the latest refresh, used to determine display and activation conditions. </summary>
     private IReadOnlyDictionary<string, PuloniaSharedSettingEffectiveValue> _effective =
         new Dictionary<string, PuloniaSharedSettingEffectiveValue>();
 
-    /// <summary>正在刷新，期间的方案下拉变化不回写。</summary>
+    /// <summary> is being refreshed, and the plan drop-down changes during the period will not be written back. </summary>
     private bool _isRefreshing;
 
-    /// <summary>编辑对象，供宿主窗口读取标题等信息。</summary>
+    /// <summary>Edit object for the host window to read title and other information. </summary>
     public PuloniaSharedSettingsTarget Target => _target;
 
-    /// <summary>标题。</summary>
+    /// <summary>Title. </summary>
     public string Title => _target.Title;
 
-    /// <summary>标题下的说明。</summary>
+    /// Description under the <summary> title. </summary>
     public string Description => _target.Description;
 
-    /// <summary>是否显示继承来源与“与继承值相同”等提示。</summary>
+    /// <summary>Whether to display the inheritance source and "same as inherited value" prompts. </summary>
     public bool ShowsInheritance => _target.ShowsInheritance;
 
-    /// <summary>是否提供方案选择。</summary>
+    /// <summary>Whether to provide plan selection. </summary>
     public bool CanSelectProfile => _target.SupportsProfile && _session is not null;
 
-    /// <summary>编辑对象仍存在、可以修改。</summary>
+    /// <summary>The editing object still exists and can be modified. </summary>
     public bool IsEditable => _target.IsAvailable;
 
-    /// <summary>左侧类别。</summary>
+    /// <summary>Left category. </summary>
     public ObservableCollection<PuloniaSharedSettingCategoryViewModel> Categories { get; } = [];
 
-    /// <summary>当前类别。</summary>
+    /// <summary>Current category. </summary>
     [ObservableProperty] private PuloniaSharedSettingCategoryViewModel? _selectedCategory;
 
-    /// <summary>搜索文字；不为空时跨类别显示命中项。</summary>
+    /// <summary>Search for text; when not empty, displays hits across categories. </summary>
     [ObservableProperty] private string _searchText = string.Empty;
 
-    /// <summary>只显示编辑对象自身覆盖的项。</summary>
+    /// <summary>Only items covered by the edit object are displayed. </summary>
     [ObservableProperty] private bool _showOnlyOverridden;
 
-    /// <summary>显示高级设置项；已覆盖的高级项始终显示。</summary>
+    /// <summary>Show advanced setting items; overridden advanced items are always displayed. </summary>
     [ObservableProperty] private bool _showAdvanced;
 
-    /// <summary>右侧当前显示的行。</summary>
+    /// The row currently displayed on the right side of <summary>. </summary>
     public ObservableCollection<PuloniaSharedSettingRowViewModel> VisibleRows { get; } = [];
 
-    /// <summary>右侧标题。</summary>
+    /// <summary>Title on the right. </summary>
     [ObservableProperty] private string _listHeader = string.Empty;
 
-    /// <summary>右侧标题下的说明（影响任务数或未使用提示）。</summary>
+    /// <summary>Explanation under the title on the right (affects the number of tasks or unused prompts). </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasListHint))]
     private string? _listHint;
 
-    /// <summary>是否显示右侧说明。</summary>
+    /// <summary>Whether to display the description on the right. </summary>
     public bool HasListHint => !string.IsNullOrEmpty(ListHint);
 
-    /// <summary>没有可显示的行。</summary>
+    /// <summary>There are no rows to display. </summary>
     [ObservableProperty] private bool _isEmpty;
 
-    /// <summary>没有可显示的行时的说明。</summary>
+    /// <summary>Instructions when there are no rows to display. </summary>
     [ObservableProperty] private string _emptyText = string.Empty;
 
-    /// <summary>底部的覆盖统计。</summary>
+    /// <summary>Coverage statistics at the bottom. </summary>
     [ObservableProperty] private string _footerText = string.Empty;
 
-    /// <summary>最近一次操作结果或错误。</summary>
+    /// <summary>The last operation result or error. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasMessage))]
     private string? _message;
 
-    /// <summary>是否显示操作结果。</summary>
+    /// <summary>Whether to display the operation results. </summary>
     public bool HasMessage => !string.IsNullOrEmpty(Message);
 
-    /// <summary>可选择的方案。</summary>
+    /// <summary>Options available. </summary>
     public ObservableCollection<PuloniaSettingsProfileOptionViewModel> ProfileOptions { get; } = [];
 
-    /// <summary>当前方案。</summary>
+    /// <summary>Current plan. </summary>
     [ObservableProperty] private PuloniaSettingsProfileOptionViewModel? _selectedProfileOption;
 
-    /// <summary>方案缺失等提示。</summary>
+    /// <summary>Program missing and other prompts. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasProfileWarning))]
     private string? _profileWarning;
 
-    /// <summary>是否显示方案提示。</summary>
+    /// <summary>Whether to display the solution prompt. </summary>
     public bool HasProfileWarning => !string.IsNullOrEmpty(ProfileWarning);
 
-    /// <summary>“只看修改”筛选的文字。</summary>
-    public string OnlyOverriddenLabel => ShowsInheritance ? "只看本节点修改" : "只看已设置";
+    /// <summary>"See only modified" filtered text. </summary>
+    public string OnlyOverriddenLabel => ShowsInheritance ? "Only view modifications of this node" : "See only settings";
 
-    /// <summary>批量恢复按钮的文字。</summary>
-    public string ResetAllText => ShowsInheritance ? "全部恢复继承" : "清空方案";
+    /// <summary>The text of the batch restore button. </summary>
+    public string ResetAllText => ShowsInheritance ? "Restore all inheritance" : "Clear plan";
 
-    /// <summary>当前挂了可编辑的方案。</summary>
+    /// <summary>Currently the editable plan is suspended. </summary>
     public bool CanEditProfile => SelectedProfileOption?.Id is { } id && _session?.Profiles.Any(item => item.Id == id) == true;
 
     /// <summary>
-    /// 建立编辑器；节点模式需要会话以选择和保存方案、显示路线 CD 状态，窗口入口用于路线 CD 和方案管理。
+    /// Build editor; node mode requires a session to select and save scenarios, display route CD status, and window entry for route CD and scenario management.
     /// </summary>
     public PuloniaSharedSettingsEditorViewModel(PuloniaSharedSettingsTarget target,
         PuloniaPlanEditingSession? session = null, IPuloniaTaskSettingsDialogs? dialogs = null)
@@ -136,7 +136,7 @@ public partial class PuloniaSharedSettingsEditorViewModel : ObservableObject, ID
         _session = session;
         _dialogs = dialogs;
 
-        // 1. 建立行与类别；叶子只显示其能力使用的设置项
+        // 1. Create rows and categories; leaves only display the settings used by their capabilities
         var allowed = target.AllowedKeys;
         foreach (var category in PuloniaSettingCatalog.Categories.OrderBy(item => item.Order))
         {
@@ -151,7 +151,7 @@ public partial class PuloniaSharedSettingsEditorViewModel : ObservableObject, ID
             Categories.Add(new PuloniaSharedSettingCategoryViewModel(category, rows));
         }
 
-        // 2. 读取当前值后默认选中第一个有覆盖的类别，其次第一个有任务使用的类别
+        // 2. After reading the current value, the first covered category is selected by default, followed by the first category used by the task.
         Refresh();
         _selectedCategory = Categories.FirstOrDefault(item => item.HasOverrides)
                             ?? Categories.FirstOrDefault(item => !item.IsUnused)
@@ -160,7 +160,7 @@ public partial class PuloniaSharedSettingsEditorViewModel : ObservableObject, ID
         _target.Changed += OnTargetChanged;
     }
 
-    /// <summary>行的输入写入编辑对象；失败时提示并恢复为模型中的值。</summary>
+    /// The input of row <summary> is written to the editing object; when it fails, it prompts and restores to the value in the model. </summary>
     internal void Commit(PuloniaSharedSettingRowViewModel row, JToken value)
     {
         if (!IsEditable)
@@ -172,12 +172,12 @@ public partial class PuloniaSharedSettingsEditorViewModel : ObservableObject, ID
         }
         catch (Exception ex) when (ex is PuloniaTaskValidationException or InvalidOperationException or ArgumentException)
         {
-            Message = $"“{row.DisplayName}”未生效：{ex.Message}";
+            Message = $"'{row.DisplayName}' is not valid: {ex.Message}";
             Refresh();
         }
     }
 
-    /// <summary>恢复一项的继承。</summary>
+    /// <summary>Restore inheritance of an item. </summary>
     internal void Reset(PuloniaSharedSettingRowViewModel row)
     {
         if (!IsEditable)
@@ -186,7 +186,7 @@ public partial class PuloniaSharedSettingsEditorViewModel : ObservableObject, ID
         catch (InvalidOperationException ex) { Message = ex.Message; }
     }
 
-    /// <summary>打开路线 CD 表单；确认后整体写入这一项，选择恢复继承时移除覆盖。叶子节点另显示本账号状态并可清除记录。</summary>
+    /// <summary>Open the route CD form; after confirmation, write this item as a whole, and select to remove the overwrite when restoring inheritance. Leaf nodes also display the account status and can clear records. </summary>
     internal void EditRouteCooldown(PuloniaSharedSettingRowViewModel row)
     {
         if (_dialogs is null || !IsEditable)
@@ -199,7 +199,7 @@ public partial class PuloniaSharedSettingsEditorViewModel : ObservableObject, ID
             {
                 draft = node.Document.CreateRouteCooldownDraft(node.Node);
                 isLeaf = node.Node.IsLeaf;
-                // 任务计划中的叶子：按计划所选账户显示 CD 状态、清除入口与跨计划规则差异
+                // Leaf in task plan: Display CD status, clear entry and cross-plan rule differences by plan selected account
                 _session?.AttachCooldownStatus(draft, node.Node);
             }
             else
@@ -218,11 +218,11 @@ public partial class PuloniaSharedSettingsEditorViewModel : ObservableObject, ID
         catch (Exception ex) when (ex is PuloniaTaskValidationException or FormatException or ArgumentException or OverflowException
                                        or InvalidOperationException)
         {
-            Message = "路线 CD 未生效：" + ex.Message;
+            Message = "Route CD not in effect:" + ex.Message;
         }
     }
 
-    /// <summary>恢复全部设置项的继承。</summary>
+    /// <summary>Restore inheritance of all setting items. </summary>
     [RelayCommand]
     private void ResetAll()
     {
@@ -231,12 +231,12 @@ public partial class PuloniaSharedSettingsEditorViewModel : ObservableObject, ID
         try
         {
             _target.ResetAll();
-            Message = ShowsInheritance ? "已恢复全部继承，可以撤销。" : "已清空方案中的全部设置。";
+            Message = ShowsInheritance ? "All inheritance has been restored and can be revoked." : "All settings in the plan have been cleared.";
         }
         catch (InvalidOperationException ex) { Message = ex.Message; }
     }
 
-    /// <summary>移除与继承值相同的覆盖。</summary>
+    /// <summary>Remove overrides with the same inherited value. </summary>
     [RelayCommand]
     private void RemoveRedundant()
     {
@@ -245,17 +245,17 @@ public partial class PuloniaSharedSettingsEditorViewModel : ObservableObject, ID
         try
         {
             var count = node.RemoveRedundant();
-            Message = count == 0 ? "没有与继承值相同的覆盖。" : $"已移除 {count} 项与继承值相同的覆盖，可以撤销。";
+            Message = count == 0 ? "There is no equivalent override for inherited values." : $"{count} overrides with the same inherited value have been removed and can be undone.";
         }
         catch (InvalidOperationException ex) { Message = ex.Message; }
     }
 
-    /// <summary>清空搜索文字。</summary>
+    /// <summary>Clear the search text. </summary>
     [RelayCommand]
     private void ClearSearch() => SearchText = string.Empty;
 
     /// <summary>
-    /// 把本节点的设置存为新方案；原方案的内容一并带上，选择改用后有效值不变。
+    /// Save the settings of this node as a new scheme; bring the contents of the original scheme with you, and the effective values ​​will not change after you choose to use them instead.
     /// </summary>
     [RelayCommand]
     private async Task SaveAsProfileAsync()
@@ -268,10 +268,10 @@ public partial class PuloniaSharedSettingsEditorViewModel : ObservableObject, ID
             settings[property.Name] = property.Value.DeepClone();
         if (settings.Count == 0)
         {
-            Message = "本节点还没有设置过任何项，没有可保存的内容。";
+            Message = "This node has not set any items and has no content to save.";
             return;
         }
-        var name = PromptDialog.Prompt("请输入方案名称；方案可在任意计划的任意节点上使用。", "另存为设置方案",
+        var name = PromptDialog.Prompt("Please enter a plan name; the plan can be used on any node in any plan.", "Save as setup plan",
             node.Node.IsRoot ? node.Document.Name : node.Node.Name).Trim();
         if (string.IsNullOrWhiteSpace(name))
             return;
@@ -279,27 +279,27 @@ public partial class PuloniaSharedSettingsEditorViewModel : ObservableObject, ID
         {
             var saved = await _session.SaveProfileAsync(new PuloniaSettingsProfile { Name = name, Settings = settings });
             var replace = await ThemedMessageBox.QuestionAsync(
-                $"已保存方案「{saved.Name}」（{saved.Settings.Count} 项）。\n\n是否让本节点改用这个方案，并移除本节点上的 {node.OwnSettings.Count} 项覆盖？有效值不变，可以撤销。",
-                "另存为设置方案");
+                $"The plan '{saved.Name}' ({saved.Settings.Count} items) has been saved. \n\n Let this node switch to this solution and remove the {node.OwnSettings.Count} overrides on this node? Valid values ​​remain unchanged and can be revoked.",
+                "Save as setup plan");
             if (replace == MessageBoxResult.Yes)
                 node.Document.UseProfileInsteadOfSettings(node.Node, saved.Id);
-            Message = $"已保存方案「{saved.Name}」。";
+            Message = $"The plan '{saved.Name}' has been saved.";
         }
         catch (Exception ex) when (ex is PuloniaTaskValidationException or InvalidOperationException or System.IO.IOException)
         {
-            Message = "保存方案失败：" + ex.Message;
+            Message = "Failed to save scheme:" + ex.Message;
         }
     }
 
-    /// <summary>打开方案管理并定位到当前方案。</summary>
+    /// <summary>Open solution management and locate the current solution. </summary>
     [RelayCommand]
     private void EditProfile() => OpenProfileManager(SelectedProfileOption?.Id);
 
-    /// <summary>打开方案管理。</summary>
+    /// <summary>Open solution management. </summary>
     [RelayCommand]
     private void ManageProfiles() => OpenProfileManager(null);
 
-    /// <summary>打开方案管理窗口；关闭后重新读取。</summary>
+    /// <summary>Open the solution management window; close and re-read. </summary>
     private void OpenProfileManager(string? profileId)
     {
         if (_session is null || _dialogs is null)
@@ -308,7 +308,7 @@ public partial class PuloniaSharedSettingsEditorViewModel : ObservableObject, ID
         Refresh();
     }
 
-    /// <summary>方案下拉框变化时立即写入节点；刷新期间的赋值不回写。</summary>
+    /// <summary>The node is written immediately when the scheme drop-down box changes; the assignment during the refresh period is not written back. </summary>
     partial void OnSelectedProfileOptionChanged(PuloniaSettingsProfileOptionViewModel? value)
     {
         OnPropertyChanged(nameof(CanEditProfile));
@@ -318,23 +318,23 @@ public partial class PuloniaSharedSettingsEditorViewModel : ObservableObject, ID
         catch (InvalidOperationException ex) { Message = ex.Message; }
     }
 
-    /// <summary>切换类别后更新右侧。</summary>
+    /// <summary>Update the right side after switching categories. </summary>
     partial void OnSelectedCategoryChanged(PuloniaSharedSettingCategoryViewModel? value) => UpdateVisibleRows();
 
-    /// <summary>搜索文字变化后更新右侧。</summary>
+    /// <summary>Update the right side after the search text changes. </summary>
     partial void OnSearchTextChanged(string value) => UpdateVisibleRows();
 
-    /// <summary>筛选变化后更新右侧。</summary>
+    /// <summary>Update the right side after filtering changes. </summary>
     partial void OnShowOnlyOverriddenChanged(bool value) => UpdateVisibleRows();
 
-    /// <summary>筛选变化后更新右侧。</summary>
+    /// <summary>Update the right side after filtering changes. </summary>
     partial void OnShowAdvancedChanged(bool value) => UpdateVisibleRows();
 
-    /// <summary>编辑对象在外部变化后重新读取。</summary>
+    /// <summary>Edit object is re-read after external changes. </summary>
     private void OnTargetChanged(object? sender, EventArgs e) => Refresh();
 
     /// <summary>
-    /// 重新读取全部有效值、来源、启用条件、提示与统计，再更新右侧可见行。
+    /// Reread all valid values, sources, activation conditions, prompts and statistics, and then update the visible rows on the right.
     /// </summary>
     private void Refresh()
     {
@@ -344,9 +344,9 @@ public partial class PuloniaSharedSettingsEditorViewModel : ObservableObject, ID
             OnPropertyChanged(nameof(Title));
             OnPropertyChanged(nameof(IsEditable));
             if (!IsEditable)
-                Message = "此节点已被删除或撤销，设置不能再修改。";
+                Message = "This node has been deleted or revoked, and the settings can no longer be modified.";
 
-            // 1. 行：值、来源、是否覆盖、与继承值是否相同、启用条件
+            // 1. Row: value, source, whether to overwrite, whether it is the same as the inherited value, and enabling conditions
             _effective = _target.GetEffective();
             var inherited = _target.GetInherited();
             var own = _target.OwnSettings;
@@ -363,7 +363,7 @@ public partial class PuloniaSharedSettingsEditorViewModel : ObservableObject, ID
             }
             ApplyWarnings();
 
-            // 2. 类别：覆盖数与影响任务数；分组下没有任务使用的类别置灰
+            // 2. Category: number of coverage and number of tasks affected; categories that are not used by tasks under the group are grayed out
             var usage = _target.CategoryUsage;
             foreach (var category in Categories)
             {
@@ -372,10 +372,10 @@ public partial class PuloniaSharedSettingsEditorViewModel : ObservableObject, ID
                 category.IsUnused = usage is not null && !usage.ContainsKey(category.Category.Id);
             }
             FooterText = ShowsInheritance
-                ? own.Count == 0 ? "本节点没有覆盖，全部沿用上层设置。" : $"本节点覆盖 {own.Count} 项。"
-                : own.Count == 0 ? "方案中还没有设置任何项。" : $"方案包含 {own.Count} 项设置。";
+                ? own.Count == 0 ? "This node is not covered, and all settings from the upper layer are used." : $"This node covers {own.Count} items."
+                : own.Count == 0 ? "There are no items set in the scheme yet." : $"The scenario contains {own.Count} settings.";
 
-            // 3. 方案选项
+            // 3. Plan options
             if (CanSelectProfile && _target is PuloniaNodeSharedSettingsTarget node)
                 RefreshProfileOptions(node);
         }
@@ -386,17 +386,17 @@ public partial class PuloniaSharedSettingsEditorViewModel : ObservableObject, ID
         UpdateVisibleRows();
     }
 
-    /// <summary>重建方案选项；节点引用的方案不存在时追加警示项，不自动清除选择。</summary>
+    /// <summary>Rebuild scheme option; add a warning item when the scheme referenced by the node does not exist, and do not automatically clear the selection. </summary>
     private void RefreshProfileOptions(PuloniaNodeSharedSettingsTarget node)
     {
-        var options = new List<PuloniaSettingsProfileOptionViewModel> { new(null, "不使用方案") };
+        var options = new List<PuloniaSettingsProfileOptionViewModel> { new(null, "Not using a scheme") };
         options.AddRange(_session!.Profiles.Select(profile => new PuloniaSettingsProfileOptionViewModel(profile.Id,
-            $"{profile.Name}（{profile.Settings.Count} 项）")));
+            $"{profile.Name}({profile.Settings.Count} items)")));
         ProfileWarning = null;
         if (node.ProfileId is { } id && options.All(option => option.Id != id))
         {
-            options.Add(new PuloniaSettingsProfileOptionViewModel(id, "⚠ 方案已不存在：" + id));
-            ProfileWarning = "此节点使用的设置方案已不存在，运行前请重新选择；不会自动清除这项选择。";
+            options.Add(new PuloniaSettingsProfileOptionViewModel(id, "⚠ The plan no longer exists:" + id));
+            ProfileWarning = "The configuration scheme used by this node no longer exists. Please select it again before running; this selection will not be cleared automatically.";
         }
         if (!ProfileOptions.Select(option => option).SequenceEqual(options))
         {
@@ -409,7 +409,7 @@ public partial class PuloniaSharedSettingsEditorViewModel : ObservableObject, ID
     }
 
     /// <summary>
-    /// 跨项约束提示，说明运行时会怎样修正；不阻止输入。
+    /// A cross-constraint prompt indicating how it will be corrected at runtime; does not block input.
     /// </summary>
     private void ApplyWarnings()
     {
@@ -419,14 +419,14 @@ public partial class PuloniaSharedSettingsEditorViewModel : ObservableObject, ID
         if (distance is not null)
         {
             if (Find("hurry.approach_stop_distance") is { } approach && approach.LoadedValue.Value<double?>() > distance)
-                approach.Warning = $"大于赶路启用距离，运行时按 {distance} 米执行。";
+                approach.Warning = $"If the distance is greater than the rush enable distance, press {distance} meter during operation.";
             if (Find("hurry.mwk_jump_fly_distance") is { } jump && jump.LoadedValue.Value<double?>() <= distance)
-                jump.Warning = $"需大于赶路启用距离，运行时自动调整为 {distance + 1} 米。";
+                jump.Warning = $"It needs to be greater than the driving distance, and it will be automatically adjusted during operation.{distance + 1}rice.";
         }
         if (ValueOf("fight_end.rotate_find_enemy_enabled")?.Value<bool>() == true
             && ValueOf("fight_end.skip_check_when_enemy_visible")?.Value<bool>() == true)
         {
-            const string text = "与另一项互斥，同时开启时运行中以“敌人可见时跳过结束检查”为准。";
+            const string text = "It is mutually exclusive with another item. When turned on at the same time, the running method is 'skip the end check when the enemy is visible'.";
             if (Find("fight_end.rotate_find_enemy_enabled") is { } rotate) rotate.Warning = text;
             if (Find("fight_end.skip_check_when_enemy_visible") is { } skip) skip.Warning = text;
         }
@@ -435,8 +435,8 @@ public partial class PuloniaSharedSettingsEditorViewModel : ObservableObject, ID
     }
 
     /// <summary>
-    /// 计算右侧可见行：搜索时跨类别，否则只看当前类别；按显示条件、高级与“只看覆盖”筛选。
-    /// 集合内容未变化时不重建，避免打断正在输入的控件。
+    /// Calculate the visible rows on the right: cross categories when searching, otherwise only look at the current category; filter by display conditions, advanced and "see only coverage".
+    /// The collection content will not be rebuilt when it has not changed to avoid interrupting the input control.
     /// </summary>
     private void UpdateVisibleRows()
     {
@@ -454,17 +454,17 @@ public partial class PuloniaSharedSettingsEditorViewModel : ObservableObject, ID
                 VisibleRows.Add(row);
         }
 
-        ListHeader = searching ? $"搜索“{search}”" : SelectedCategory?.DisplayName ?? string.Empty;
+        ListHeader = searching ? $"Search for '{search}'" : SelectedCategory?.DisplayName ?? string.Empty;
         ListHint = searching ? null
-            : SelectedCategory is { IsUnused: true } ? "本组下目前没有使用这些设置的任务；设置后对以后加入的任务生效。"
+            : SelectedCategory is { IsUnused: true } ? "There are currently no tasks using these settings under this group; once set, they will take effect for tasks added in the future."
             : SelectedCategory?.UsageText;
         IsEmpty = visible.Count == 0;
-        EmptyText = searching ? "没有匹配的设置。"
-            : ShowOnlyOverridden ? (ShowsInheritance ? "本类别没有本节点修改的项。" : "本类别没有设置过的项。")
-            : "本类别的设置项都在“显示高级设置”中，或当前条件下不需要设置。";
+        EmptyText = searching ? "No matching setting."
+            : ShowOnlyOverridden ? (ShowsInheritance ? "There are no items modified by this node in this category." : "There are no items set in this category.")
+            : "The setting items in this category are all in 'Show Advanced Settings' or do not need to be set under current conditions.";
     }
 
-    /// <summary>判断一行是否显示；已覆盖的项总是显示，便于查看和恢复。</summary>
+    /// <summary> Determine whether a row is displayed; overwritten items are always displayed for easy viewing and recovery. </summary>
     private bool IsRowVisible(PuloniaSharedSettingRowViewModel row, bool searching, string search)
     {
         if (ShowOnlyOverridden && !row.IsOverridden)
@@ -480,10 +480,10 @@ public partial class PuloniaSharedSettingsEditorViewModel : ObservableObject, ID
         return PuloniaSettingCatalog.Evaluate(row.Definition.VisibleWhen, ValueOf);
     }
 
-    /// <summary>取得设置项的当前有效值。</summary>
+    /// <summary>Get the current effective value of the setting item. </summary>
     private JToken? ValueOf(string key) => _effective.TryGetValue(key, out var item) ? item.Value : null;
 
-    /// <summary>解除编辑对象事件并释放编辑对象。</summary>
+    /// <summary>Release the edit object event and release the edit object. </summary>
     public void Dispose()
     {
         _target.Changed -= OnTargetChanged;

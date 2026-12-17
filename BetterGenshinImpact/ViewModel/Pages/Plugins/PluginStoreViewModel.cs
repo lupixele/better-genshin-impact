@@ -14,60 +14,60 @@ using static BetterGenshinImpact.ViewModel.Pages.Plugins.PluginText;
 namespace BetterGenshinImpact.ViewModel.Pages.Plugins;
 
 /// <summary>
-/// 插件页“商店”标签：商店源选择、搜索、分类筛选、加载与离线状态、商店卡片列表。见 Docs/design/plugin-store.md 第 2.1 节。
+/// "Store" tab on the plug-in page: store source selection, search, category filtering, loading and offline status, and store card list. See Docs/design/plugin-store.md section 2.1.
 /// </summary>
 public sealed partial class PluginStoreViewModel : ObservableObject
 {
     /// <summary>
-    /// 插件商店。
+    /// Plugin store.
     /// </summary>
     private readonly PluginStoreService _store;
 
     /// <summary>
-    /// 插件宿主。
+    /// Plug-in host.
     /// </summary>
     private readonly PluginManager _manager;
 
     /// <summary>
-    /// 安装流程。
+    /// Installation process.
     /// </summary>
     private readonly PluginInstallFlow _installFlow;
 
     /// <summary>
-    /// 远程图片服务。
+    /// Remote picture service.
     /// </summary>
     private readonly IRemoteImageService _images;
 
     /// <summary>
-    /// 商店源管理对话框。
+    /// Store source management dialog.
     /// </summary>
     private readonly IPluginStoreSourcesDialog _sourcesDialog;
 
     /// <summary>
-    /// 当前索引中的全部插件卡片，按标识索引；刷新同一个源时复用，保留进行中的下载。
+    /// All plug-in cards in the current index are indexed by identification; they are reused when refreshing the same source, and ongoing downloads are retained.
     /// </summary>
     private Dictionary<string, StorePluginItemViewModel> _items = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// 搜索文字。
+    /// Search text.
     /// </summary>
     [ObservableProperty]
     private string _searchText = string.Empty;
 
     /// <summary>
-    /// 选中的分类。
+    /// Selected category.
     /// </summary>
     [ObservableProperty]
     private StoreCategoryFilter? _selectedCategory;
 
     /// <summary>
-    /// 是否有卡片正在下载或安装；期间不能切换商店源。
+    /// Whether a card is being downloaded or installed; the store source cannot be switched during this period.
     /// </summary>
     [ObservableProperty]
     private bool _isAnyBusy;
 
     /// <summary>
-    /// 创建商店标签。
+    /// Create store labels.
     /// </summary>
     internal PluginStoreViewModel(PluginStoreService store, PluginManager manager, PluginInstallFlow installFlow,
         IRemoteImageService images, IPluginStoreSourcesDialog sourcesDialog)
@@ -83,17 +83,17 @@ public sealed partial class PluginStoreViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 卡片集合变化（切换源、刷新完成）。插件页据此重新关联已安装插件。
+    /// Card collection changes (switching source, refreshing completed). The plug-in page reassociates the installed plug-in accordingly.
     /// </summary>
     public event EventHandler? ItemsChanged;
 
     /// <summary>
-    /// 全部商店源。
+    /// All store sources.
     /// </summary>
     public ObservableCollection<PluginStoreSource> Sources => _store.Sources;
 
     /// <summary>
-    /// 当前商店源；选择后切换并拉取索引。
+    /// Current store source; switches and pulls index after selection.
     /// </summary>
     public PluginStoreSource SelectedSource
     {
@@ -110,68 +110,68 @@ public sealed partial class PluginStoreViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 分类筛选项，第一项为“全部”。
+    /// Classification filter items, the first item is "All".
     /// </summary>
     public ObservableCollection<StoreCategoryFilter> Categories { get; } = [];
 
     /// <summary>
-    /// 筛选后显示的卡片。
+    /// Cards displayed after filtering.
     /// </summary>
     public ObservableCollection<StorePluginItemViewModel> Items { get; } = [];
 
     /// <summary>
-    /// 是否正在拉取索引。
+    /// Whether the index is being pulled.
     /// </summary>
     public bool IsLoading => _store.IsLoading;
 
     /// <summary>
-    /// 是否显示首次加载的进度环：正在拉取且还没有任何内容。
+    /// Whether to display the progress ring of the first load: it is pulling and there is no content yet.
     /// </summary>
     public bool ShowInitialLoading => _store.IsLoading && _store.Index is null;
 
     /// <summary>
-    /// 是否显示错误：拉取失败。
+    /// Whether to display error: pull failed.
     /// </summary>
     public bool HasError => !string.IsNullOrEmpty(_store.Error) && !_store.IsLoading;
 
     /// <summary>
-    /// 错误说明；有离线数据时说明正在显示离线数据。
+    /// Error description; if there is offline data, it means offline data is being displayed.
     /// </summary>
     public string ErrorText => _store.Index is null
         ? _store.Error ?? string.Empty
-        : F("{0}\n当前显示的是上次获取的数据。", _store.Error);
+        : F("{0}\nThe data currently displayed is the data obtained last time.", _store.Error);
 
     /// <summary>
-    /// 当前源是否为第三方源，显示审核提示。
+    /// If the current source is a third-party source, an audit prompt will be displayed.
     /// </summary>
     public bool IsThirdParty => _store.IsThirdParty;
 
     /// <summary>
-    /// 右上角的更新时间，如“更新于 12-04 10:20”“离线数据，更新于 …”。
+    /// The update time in the upper right corner, such as "Updated on 12-04 10:20" and "Offline data, updated on...".
     /// </summary>
     public string StatusText => _store.LastUpdated is not { } time
         ? string.Empty
         : _store.IsOffline
-            ? F("离线数据，更新于 {0:MM-dd HH:mm}", time.LocalDateTime)
-            : F("更新于 {0:MM-dd HH:mm}", time.LocalDateTime);
+            ? F("Offline data, updated on {0:MM-dd HH:mm}", time.LocalDateTime)
+            : F("Updated on {0:MM-dd HH:mm}", time.LocalDateTime);
 
     /// <summary>
-    /// 是否显示“没有匹配的插件”：已有索引但筛选后为空。
+    /// Whether to display "No matching plug-in": There is an index but it is empty after filtering.
     /// </summary>
     public bool IsEmpty => _store.Index is not null && Items.Count == 0;
 
     /// <summary>
-    /// 是否可以切换商店源：没有进行中的下载。
+    /// Is it possible to switch store sources: There are no downloads in progress.
     /// </summary>
     public bool CanSwitchSource => !IsAnyBusy;
 
     /// <summary>
-    /// 按标识查找当前索引中的卡片。
+    /// Finds cards in the current index by ID.
     /// </summary>
     public StorePluginItemViewModel? Find(string pluginId) => _items.GetValueOrDefault(pluginId);
 
     /// <summary>
-    /// 按已安装插件刷新所有卡片的状态。
+    /// Refresh the status of all cards by installed plugin.
     /// </summary>
     public void RefreshStates()
     {
@@ -182,13 +182,13 @@ public sealed partial class PluginStoreViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 重新拉取当前源的索引。
+    /// Re-fetch the index of the current source.
     /// </summary>
     [RelayCommand]
     private Task RefreshAsync() => _store.RefreshAsync(force: true);
 
     /// <summary>
-    /// 打开商店源管理对话框。
+    /// Opens the Store Source Management dialog box.
     /// </summary>
     [RelayCommand]
     private void ManageSources()
@@ -198,26 +198,26 @@ public sealed partial class PluginStoreViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 搜索文字变化时重新筛选。
+    /// Re-filter when search text changes.
     /// </summary>
     partial void OnSearchTextChanged(string value) => ApplyFilter();
 
     /// <summary>
-    /// 分类变化时重新筛选。
+    /// Re-filter when classification changes.
     /// </summary>
     partial void OnSelectedCategoryChanged(StoreCategoryFilter? value) => ApplyFilter();
 
     /// <summary>
-    /// 是否有进行中的下载变化时通知源选择是否可用。
+    /// Whether notification source selection is available when there is a download in progress changes.
     /// </summary>
     partial void OnIsAnyBusyChanged(bool value) => OnPropertyChanged(nameof(CanSwitchSource));
 
     /// <summary>
-    /// 按当前索引重建卡片和分类；同一标识的卡片复用。
+    /// Rebuild cards and categories according to the current index; cards with the same identification are reused.
     /// </summary>
     private void Rebuild()
     {
-        // 1. 卡片
+        // 1. Card
         var index = _store.Index;
         var items = new Dictionary<string, StorePluginItemViewModel>(StringComparer.Ordinal);
         foreach (var plugin in index?.Plugins ?? [])
@@ -235,7 +235,7 @@ public sealed partial class PluginStoreViewModel : ObservableObject
             items[plugin.Id] = item;
         }
 
-        // 下载中的卡片不在新索引中时保留跟踪，直到完成；其余停止跟踪
+        // Keep tracking for cards in download that are not in the new index until complete; stop tracking for the rest
         foreach (var (id, old) in _items)
         {
             if (!items.ContainsKey(id) && !old.IsBusy)
@@ -246,10 +246,10 @@ public sealed partial class PluginStoreViewModel : ObservableObject
 
         _items = items;
 
-        // 2. 分类：保留原来选中的分类
+        // 2. Category: Keep the originally selected category
         var selectedId = SelectedCategory?.Id;
         Categories.Clear();
-        Categories.Add(new StoreCategoryFilter(string.Empty, T("全部")));
+        Categories.Add(new StoreCategoryFilter(string.Empty, T("all")));
         foreach (var category in index?.Categories ?? [])
         {
             if ((index?.Plugins ?? []).Any(p => p.Categories.Contains(category.Id)))
@@ -265,7 +265,7 @@ public sealed partial class PluginStoreViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 按搜索文字和分类筛选卡片，保持索引中的顺序。
+    /// Filter cards by search text and category, maintaining order in the index.
     /// </summary>
     private void ApplyFilter()
     {
@@ -296,14 +296,14 @@ public sealed partial class PluginStoreViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 卡片的进行状态变化时更新 <see cref="IsAnyBusy"/>。
+    /// Updated <see cref="IsAnyBusy"/> when the card’s progress status changes.
     /// </summary>
     private void OnItemPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(StorePluginItemViewModel.IsBusy))
         {
             UpdateBusy();
-            // 不在当前索引中的卡片完成后停止跟踪
+            // Stop tracking after completion of cards not in current index
             if (sender is StorePluginItemViewModel { IsBusy: false } item && !_items.ContainsValue(item))
             {
                 item.PropertyChanged -= OnItemPropertyChanged;
@@ -312,12 +312,12 @@ public sealed partial class PluginStoreViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 重新计算是否有进行中的下载。
+    /// Recalculate if there are downloads in progress.
     /// </summary>
     private void UpdateBusy() => IsAnyBusy = _items.Values.Any(i => i.IsBusy);
 
     /// <summary>
-    /// 商店状态变化时通知依赖它的属性。
+    /// Notifies the properties that depend on it when the store state changes.
     /// </summary>
     private void OnStorePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -333,8 +333,8 @@ public sealed partial class PluginStoreViewModel : ObservableObject
 }
 
 /// <summary>
-/// 商店的分类筛选项。
+/// Store category filters.
 /// </summary>
-/// <param name="Id">分类标识，“全部”为空字符串。</param>
-/// <param name="Name">显示名称。</param>
+/// <param name="Id">Category identifier, "all" is an empty string. </param>
+/// <param name="Name">Display name. </param>
 public sealed record StoreCategoryFilter(string Id, string Name);

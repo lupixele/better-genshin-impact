@@ -4,17 +4,17 @@ using BetterGenshinImpact.ViewModel.Pages;
 namespace BetterGenshinImpact.View.Pages;
 
 /// <summary>
-/// Pulonia 账户页：本实例当前账户、账户列表与账户详情，取代原账户管理窗口。
+/// Pulonia account page: The current account, account list and account details of this example replace the original account management window.
 /// </summary>
 public partial class PuloniaAccountsPage : UserControl
 {
-    /// <summary>页面使用的账户页视图模型。</summary>
+    /// The account page view model used by the <summary> page. </summary>
     public PuloniaAccountsPageViewModel ViewModel { get; }
 
     /// <summary>
-    /// 建立页面并使用页面自身作为绑定根，与其他 Pulonia 页面一致。
+    /// Create a page and use the page itself as the binding root, consistent with other Pulonia pages.
     /// </summary>
-    /// <param name="viewModel">账户页视图模型</param>
+    /// <param name="viewModel">Account page view model</param>
     public PuloniaAccountsPage(PuloniaAccountsPageViewModel viewModel)
     {
         ViewModel = viewModel;

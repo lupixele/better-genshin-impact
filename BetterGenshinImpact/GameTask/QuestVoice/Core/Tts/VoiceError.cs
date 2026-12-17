@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -8,18 +8,18 @@ using System.Threading;
 using System.Threading.Tasks;
 namespace BetterGenshinImpact.GameTask.QuestVoice.Core.Tts;
 
-/// <summary>VoiceErrorCode：原神自动配音的业务类型。</summary>
+/// <summary>VoiceErrorCode: Genshin Impact automatic dubbing business type. </summary>
 public enum VoiceErrorCode
 {
     Configuration, Internal, Unreachable, Timeout, WeightRejected, SynthesisRejected,
     InterruptedResponse, InvalidAudio, SaveFailed, PlaybackDevice, Cancelled, BackendUnknown
 }
-/// <summary>VoiceException：原神自动配音的业务类型。</summary>
+/// <summary>VoiceException: Genshin Impact automatic dubbing business type. </summary>
 public sealed class VoiceException(VoiceErrorCode code, string message, bool backendUnknown = false,
     Exception? innerException = null) : Exception(message, innerException)
 {
-    /// <summary>Code：当前业务对象的配置、身份或状态值。</summary>
+    /// <summary>Code: Configuration, identity or status value of the current business object. </summary>
     public VoiceErrorCode Code { get; } = code;
-    /// <summary>BackendUnknown：当前业务对象的配置、身份或状态值。</summary>
+    /// <summary>BackendUnknown: The configuration, identity, or status value of the current business object. </summary>
     public bool BackendUnknown { get; } = backendUnknown;
 }

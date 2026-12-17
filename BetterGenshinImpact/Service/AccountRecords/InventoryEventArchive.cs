@@ -10,19 +10,19 @@ using Newtonsoft.Json;
 
 namespace BetterGenshinImpact.Service.AccountRecords;
 
-/// <summary>归档事件按日期独立保存，主库存文件只保留活动事件。</summary>
+/// <summary>Archived events are saved independently by date, and the main inventory file only retains active events. </summary>
 public sealed partial class InventoryStore
 {
-    /// <summary>使用结构化字段计算增量去重键，不受字段分隔符影响。</summary>
+    /// <summary> Use structured fields to calculate incremental deduplication keys and are not affected by field separators. </summary>
     private static string DeltaReceipt(string source, DateTimeOffset time) => "Delta:" + Convert.ToHexString(
         SHA256.HashData(Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(new { Source = source, RecordedAt = time.UtcDateTime }))));
 
-    /// <summary>新凭证显式保存 UTC 时间，便于确认库存覆盖后清理；来源仍使用哈希。</summary>
+    /// <summary>New vouchers explicitly save UTC time to facilitate cleanup after confirming inventory coverage; the source still uses hashing. </summary>
     private static string DeltaReceiptPrefix(string source, DateTimeOffset time) =>
         "DeltaV2:" + time.UtcTicks.ToString(CultureInfo.InvariantCulture) + ":" +
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source))) + ":";
 
-    /// <summary>增量内容摘要忽略到期批次顺序和等价时区表示。</summary>
+    /// <summary>Incremental content summary ignores expiration batch order and equivalent time zone representation. </summary>
     private static string DeltaContentKey(long quantity, List<InventoryExpiration>? expirations) => Convert.ToHexString(
         SHA256.HashData(Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(new
         {
@@ -31,20 +31,20 @@ public sealed partial class InventoryStore
                 .OrderBy(value => value, StringComparer.Ordinal).ToArray()
         }))));
 
-    /// <summary>被清理历史的稳定去重凭证。</summary>
-    /// <remarks>未被确认库存覆盖的有效增量保留凭证；旧版无时间元数据的凭证保守保留。</remarks>
+    /// <summary>Stable deduplication certificate with cleared history. </summary>
+    /// <remarks>Valid incremental vouchers that are not covered by confirmed inventory are retained; old vouchers without time metadata are retained conservatively. </remarks>
     private static bool HasReceipt(InventoryDocument data, string name, string receipt) =>
         data.EventReceipts.TryGetValue(name, out var receipts) && receipts.Contains(receipt);
 
-    /// <summary>事件所属的 UTC 归档日期。</summary>
+    /// <summary>The UTC archive date to which the event belongs. </summary>
     private static string ArchiveDate(InventoryEvent item) =>
         (item.EndedAt ?? item.RecordedAt).UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-    /// <summary>先可靠保存历史，再从主文件移出；中断后按事件 ID 去重。</summary>
+    /// <summary>Reliably save the history first, and then move it out from the main file; after interruption, deduplicate according to event ID. </summary>
     private void PersistInventory(InventoryDocument data)
     {
         if (!data.EventArchiveLoaded) LoadEventArchive(data);
-        // 全部事件共用额度；只淘汰已归档或已完成的记录，保护尚未解决的状态。
+        // All events share the same quota; only archived or completed records are eliminated to protect unresolved status.
         var removed = data.Events.Where(item => item.Archived || item.State == "Completed")
             .OrderBy(item => item.EndedAt ?? item.RecordedAt).ThenBy(item => item.Id)
             .Take(Math.Max(0, data.Events.Count - Settings().EventLimit)).ToArray();
@@ -57,7 +57,7 @@ public sealed partial class InventoryStore
             {
                 if (item.Kind == "Delta")
                 {
-                    // 有原事件可安全迁移旧凭证；错误事件不再占据已接收事件的去重键。
+                    // Old credentials can be safely migrated with original events; error events no longer occupy the deduplication key of received events.
                     receipts.Remove(DeltaReceipt(item.Source, item.RecordedAt));
                     if (item.State != "Error") receipts.Add(DeltaReceiptPrefix(item.Source, item.RecordedAt) + DeltaContentKey(item.Quantity, item.Expirations));
                 }
@@ -68,7 +68,7 @@ public sealed partial class InventoryStore
         var changed = data.Events.Where(item => item.Archived && item.ArchiveDirty).ToArray();
         foreach (var item in changed.Where(item => item.ArchiveFileDate != null && item.ArchiveFileDate != ArchiveDate(item)))
             data.PendingArchiveCleanupDates.Add(item.ArchiveFileDate!);
-        // 未变更日期不再读取或序列化；仅合并本次变更，保留该日期内的其他事件。
+        // Unchanged dates are no longer read or serialized; only this change is merged, and other events within that date are retained.
         foreach (var group in changed.GroupBy(ArchiveDate))
         {
             var path = Path.Combine(directory, group.Key + ".json");
@@ -83,7 +83,7 @@ public sealed partial class InventoryStore
             Write(Path.Combine(AccountDirectory(data.Uid), "inventory.json"), data);
         }
         finally { data.Events = events; }
-        // 凭证已写入主文件后才清理历史；中断重试不会重复接收已清理事件。
+        // The history is cleared after the credentials have been written to the main file; interrupted retry will not repeatedly receive cleared events.
         data.Events = events.Where(item => !HasReceipt(data, item.Name, "Id:" + item.Id)).ToList();
         var locations = data.Events.Where(item => item.Archived).ToDictionary(item => item.Id, ArchiveDate);
         foreach (var date in data.PendingArchiveCleanupDates)
@@ -97,10 +97,10 @@ public sealed partial class InventoryStore
                 if (retained.Count == 0) File.Delete(path);
                 else Write(path, retained);
             }
-            // 即使主文件清理已完成，上次中断留下的备份也必须清理后才能撤销墓碑。
+            // Even if the master file cleanup is complete, the backups left over from the last interruption must be cleaned before tombstones can be undoed.
             File.Delete(path + ".bak");
         }
-        // 所有归档清理成功后才移除恢复用 ID；任何中途异常都会保留已落盘的墓碑。
+        // The recovery ID will be removed only after all archives have been successfully cleaned; any exceptions in the process will retain the dropped tombstones.
         var compacted = data.PendingArchiveCleanupDates.Count > 0;
         data.PendingArchiveCleanupDates.Clear();
         foreach (var pair in data.EventReceipts.ToArray())
@@ -129,8 +129,8 @@ public sealed partial class InventoryStore
         }
     }
 
-    /// <summary>历史用于追溯和跨归档去重，不因普通归档允许重复增量。</summary>
-    /// <remarks>库存页面只读取活动事件；事件窗口和需要历史去重的写操作读取保留归档。</remarks>
+    /// <summary>History is used for traceability and cross-archive deduplication. Duplicate increments are not allowed for ordinary archives. </summary>
+    /// <remarks>The inventory page only reads active events; the event window and write operations that require historical deduplication read retained archives. </remarks>
     private void LoadEventArchive(InventoryDocument data, bool restoreBackup = true)
     {
         data.EventArchiveLoaded = true;
@@ -141,13 +141,13 @@ public sealed partial class InventoryStore
         {
             var archived = Read<List<InventoryEvent>>(path, restoreBackup);
             if (archived.Any(item => item == null || item.History == null || !item.Archived))
-                throw new InvalidDataException($"事件归档文件结构不正确，无法读取：{path}。");
+                throw new InvalidDataException($"The event archive file structure is incorrect and cannot be read: {path}.");
             var date = Path.GetFileNameWithoutExtension(path);
             foreach (var item in archived)
             {
                 item.ArchiveDirty = false;
                 item.ArchiveFileDate = date;
-                // 兼容旧版本只落盘墓碑、尚未落盘待清理日期的中断状态。
+                // Compatible with the interruption status of the old version where only the tombstone has been placed and the date has not yet been placed yet to be cleared.
                 if (HasReceipt(data, item.Name, "Id:" + item.Id)) data.PendingArchiveCleanupDates.Add(date);
             }
             events.AddRange(archived.Where(item => !HasReceipt(data, item.Name, "Id:" + item.Id)));

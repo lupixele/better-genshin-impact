@@ -3,18 +3,18 @@ using BetterGenshinImpact.GameTask.QuestVoice.Features.Routing;
 
 namespace BetterGenshinImpact.ViewModel.Pages;
 
-/// <summary>把角色目录草稿编辑器挂到设置窗口模型，不改变会话生命周期。</summary>
+/// <summary>Hang the role directory draft editor to the settings window model without changing the session life cycle. </summary>
 public partial class QuestVoiceSettingsViewModel
 {
-    /// <summary>角色目录的存储边界，由 DI 提供，负责校验、冲突检测和备份。</summary>
+    /// <summary>The storage boundary of the role directory, provided by DI, is responsible for verification, conflict detection and backup. </summary>
     private readonly RoutingCatalogStore _store;
-    /// <summary>首次打开设置窗口才创建编辑器，关闭窗口后继续保留未保存草稿。</summary>
+    /// <summary>Create the editor when you open the settings window for the first time. Unsaved drafts will remain after closing the window. </summary>
     private QuestVoiceManagementViewModel? _management;
 
-    /// <summary>路由文件通过共享编辑器安全自动保存，其他配置沿用宿主机制。</summary>
+    /// <summary>Routing files are safely and automatically saved through the shared editor, and other configurations follow the host mechanism. </summary>
     public QuestVoiceManagementViewModel Management => _management ??= new(this, _factory, _service, _store);
 
-    /// <summary>关闭窗口和退出前排空已打开的编辑器；未打开过设置窗口时不创建目录。</summary>
+    /// <summary>Empty the open editor before closing the window and exiting; do not create a directory when the settings window has not been opened. </summary>
     public async Task<bool> FlushSettingsAsync()
     {
         var routesSaved = _management is null || await _management.FlushAutoSaveAsync();

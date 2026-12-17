@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 
@@ -11,30 +11,30 @@ public class ScriptUtils
     /// </summary>
     public static string NormalizePath(string root, string path)
     {
-        // 校验空字符串
+        // Check for empty string
         if (string.IsNullOrWhiteSpace(path))
-            throw new ArgumentException("文件路径不能为空");
+            throw new ArgumentException("File path cannot be empty");
 
-        // 检查是否含有非法文件名字符
+        // Check for illegal filename characters
         var invalidChars = Path.GetInvalidFileNameChars();
         string fileName = Path.GetFileName(path);
         if (fileName.Any(c => invalidChars.Contains(c)))
         {
-            throw new ArgumentException($"文件路径 '{path}' 包含非法字符");
+            throw new ArgumentException($"File path '{path}' contains illegal characters");
         }
 
-        // 替换分隔符
+        // replace separator
         path = path.Replace('\\', '/');
 
-        // 组合并获取绝对路径
+        // Combine and get absolute path
         var fullPath = Path.GetFullPath(Path.Combine(root, path));
 
-        // 防止越界访问
+        // Prevent cross-border access
         var normalizedRoot = Path.TrimEndingDirectorySeparator(root);
         if (!fullPath.Equals(normalizedRoot, StringComparison.OrdinalIgnoreCase)
             && !fullPath.StartsWith(normalizedRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
         {
-            throw new ArgumentException($"文件路径 '{path}' 越界访问!");
+            throw new ArgumentException($"File path '{path}' is out of bounds access!");
         }
 
         return fullPath;

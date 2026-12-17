@@ -16,8 +16,8 @@ using BetterGenshinImpact.Service.Interface;
 namespace BetterGenshinImpact.Core.Script.WebView;
 
 /// <summary>
-/// 给 WebView 提供的桥接类
-/// 用于调用 C# 方法
+/// Bridge class provided for WebView
+/// For calling C# methods
 /// </summary>
 [ClassInterface(ClassInterfaceType.AutoDual)]
 [ComVisible(true)]
@@ -36,14 +36,14 @@ public sealed class RepoWebBridge
     };
 
     /// <summary>
-    /// 配置根，用于读写脚本仓库相关配置（新手引导标志位等）
+    /// Configuration root, used to read and write script warehouse related configurations (novice boot flag, etc.)
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 创建仓库页面的桥接对象
+    /// Create a bridge object for the warehouse page
     /// </summary>
-    /// <param name="config">配置根</param>
+    /// <param name="config">Configure root </param>
     public RepoWebBridge(AllConfig config)
     {
         _config = config;
@@ -55,7 +55,7 @@ public sealed class RepoWebBridge
         {
             if (!Directory.Exists(ScriptRepoUpdater.CenterRepoPath))
             {
-                throw new InvalidOperationException("仓库文件夹不存在，请至少成功更新一次仓库！");
+                throw new InvalidOperationException("The warehouse folder does not exist. Please update the warehouse successfully at least once!");
             }
 
             string localRepoJsonPath = GetRepoJsonPath();
@@ -63,7 +63,7 @@ public sealed class RepoWebBridge
         }
         catch (Exception ex)
         {
-            await ThemedMessageBox.ErrorAsync(ex.Message, "获取仓库信息失败");
+            await ThemedMessageBox.ErrorAsync(ex.Message, "Failed to obtain warehouse information");
             return string.Empty;
         }
     }
@@ -77,7 +77,7 @@ public sealed class RepoWebBridge
         }
         catch (Exception e)
         {
-            await ThemedMessageBox.ErrorAsync(e.Message, "订阅脚本链接失败！");
+            await ThemedMessageBox.ErrorAsync(e.Message, "Subscription script link failed!");
         }
     }
 
@@ -85,12 +85,12 @@ public sealed class RepoWebBridge
     {
         string userConfigPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "User", "config.json");
 
-        // 保存有防抖，读取文件前先写入尚未落盘的改动
+        // Save with anti-shake, write the changes that have not yet been written before reading the file
         App.GetService<IConfigService>()?.Flush();
         
         if (!File.Exists(userConfigPath))
         {
-            await ThemedMessageBox.ErrorAsync($"用户配置文件不存在: {userConfigPath}", "获取用户配置失败");
+            await ThemedMessageBox.ErrorAsync($"User profile does not exist: {userConfigPath}", "Failed to obtain user configuration");
             return string.Empty;
         }
 
@@ -98,8 +98,8 @@ public sealed class RepoWebBridge
     }
 
     /// <summary>
-    /// 获取当前仓库的已订阅脚本路径列表（JSON 数组）。
-    /// 相比 GetUserConfigJson() 更轻量，仅返回当前仓库的订阅路径。
+    /// Get the list of subscribed script paths for the current repository (JSON array).
+    /// It is more lightweight than GetUserConfigJson() and only returns the subscription path of the current warehouse.
     /// </summary>
     public string GetSubscribedScriptPaths()
     {
@@ -123,13 +123,13 @@ public sealed class RepoWebBridge
     {
         try
         {
-            // URL 解码路径（处理中文文件名）
+            // URL decoding path (processing Chinese file names)
             relPath = WebUtility.UrlDecode(relPath);
         
             string filePath = Path.Combine(ScriptRepoUpdater.CenterRepoPath, "repo", relPath)
                 .Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar);
             
-            // 验证解析后的路径在允许的目录范围内
+            // Verify that the resolved path is within the allowed directory range
             string normalizedBasePath = Path.GetFullPath(Path.Combine(ScriptRepoUpdater.CenterRepoPath, "repo"));
             string normalizedFilePath = Path.GetFullPath(filePath);
             if (!normalizedFilePath.StartsWith(normalizedBasePath, StringComparison.OrdinalIgnoreCase))
@@ -141,13 +141,13 @@ public sealed class RepoWebBridge
     
             if (AllowedTextExtensions.Contains(extension)) 
             {
-                // 读取文本文件
+                // Read text file
                 string? content = ScriptRepoUpdater.Instance.ReadFileFromCenterRepo(relPath);
                 return Task.FromResult(string.IsNullOrEmpty(content) ? "404" : content);
             }
             else if (AllowedImageExtensions.Contains(extension))
             {
-                // 读取图片文件，返回 Base64 编码
+                // Read image files and return Base64 encoding
                 byte[]? bytes = ScriptRepoUpdater.Instance.ReadBinaryFileFromCenterRepo(relPath);
                 if (bytes == null || bytes.Length == 0)
                 {
@@ -187,7 +187,7 @@ public sealed class RepoWebBridge
         {
             if (!Directory.Exists(ScriptRepoUpdater.CenterRepoPath))
             {
-                throw new InvalidOperationException("仓库文件夹不存在，请至少成功更新一次仓库！");
+                throw new InvalidOperationException("The warehouse folder does not exist. Please update the warehouse successfully at least once!");
             }
 
             string localRepoJsonPath = GetRepoJsonPath();
@@ -206,7 +206,7 @@ public sealed class RepoWebBridge
         }
         catch (Exception ex)
         {
-            await ThemedMessageBox.ErrorAsync(ex.Message, "信息更新失败");
+            await ThemedMessageBox.ErrorAsync(ex.Message, "Information update failed");
             return false;
         }
     }
@@ -221,7 +221,7 @@ public sealed class RepoWebBridge
 
             if (string.IsNullOrEmpty(repoJsonPath))
             {
-                throw new FileNotFoundException("找不到原始 repo.json 文件");
+                throw new FileNotFoundException("Original repo.json file not found");
             }
 
             string targetPath = ScriptRepoUpdater.RepoUpdatedJsonPath;
@@ -232,12 +232,12 @@ public sealed class RepoWebBridge
         }
         catch (Exception ex)
         {
-            await ThemedMessageBox.ErrorAsync($"清空更新标记失败: {ex.Message}", "操作失败");
+            await ThemedMessageBox.ErrorAsync($"Failed to clear update flag: {ex.Message}", "Operation failed");
             return false;
         }
     }
 
-    // 设置新手引导标志位
+    // Set the novice guide flag
     public bool SetGuideStatus(bool status)
     {
         try
@@ -253,7 +253,7 @@ public sealed class RepoWebBridge
         }
     }
     
-    // 获取新手引导标志位
+    // Get the novice guide flag
     public bool GetGuideStatus()
     {
         try
@@ -280,7 +280,7 @@ public sealed class RepoWebBridge
             .GetFiles(ScriptRepoUpdater.CenterRepoPath, "repo.json", SearchOption.AllDirectories)
             .FirstOrDefault();
 
-        return repoJson ?? throw new FileNotFoundException("repo.json 仓库索引文件不存在，请至少成功更新一次仓库！");
+        return repoJson ?? throw new FileNotFoundException("The repo.json warehouse index file does not exist. Please successfully update the warehouse at least once!");
     }
 
     internal static void ProcessPathRecursively(JArray array, string[] pathParts, int currentIndex)

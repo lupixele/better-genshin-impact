@@ -1,27 +1,27 @@
-# 游戏文本多语言（GameText）改造设计
+# Game text multi-language (GameText) transformation design
 
-## 1. 背景
+## 1. Background
 
-BetterGI 目前有两套多语言机制，分别服务两个**互相独立**的维度：
+BetterGI currently has two sets of multi-language mechanisms, serving two **mutually independent** dimensions:
 
-| | UI 文案 | 游戏内识别文本 |
+| | UI copywriting | In-game text recognition |
 |---|---|---|
-| 用途 | 给用户看的界面文字 | 与 OCR 结果做匹配的目标文本，必须与游戏客户端显示完全一致 |
-| 语言来源 | `OtherConfig.UiCultureInfoName` | `OtherConfig.GameCultureInfoName` |
-| 实现 | `I18nService` + `{i18n:T 简体原文}` | `.resx` + `IStringLocalizer<T>` + `CultureHelper.WithCultureGet` |
-| 资源 | `User/I18n/{en,it,ja,ru}.json`，key 即简体原文；繁体由 OpenCC 运行时转换 | 10 组 `.resx`，每组 `en/fr/it/zh-Hans/zh-Hant`，key 同样是简体原文 |
+| Purpose | Interface text for the user | The target text to be matched with the OCR result must be exactly the same as the game client display |
+| Language source | `OtherConfig.UiCultureInfoName` | `OtherConfig.GameCultureInfoName` |
+| Implementation | `I18nService` + `{i18n:T 简体原文}` | `.resx` + `IStringLocalizer<T>` + `CultureHelper.WithCultureGet` |
+| Resources | `User/I18n/{en,it,ja,ru}.json`, key is the original simplified text; traditional Chinese is converted by OpenCC runtime | 10 groups `.resx`, each group `en/fr/it/zh-Hans/zh-Hant`, key is also the original simplified text |
 
-界面语言和游戏语言可以不同（中文界面 + 英文客户端很常见），游戏文本又要求逐字精确（OpenCC 转换出的用词不一定与游戏一致），因此**两个维度应当保留**。但游戏端的实现存在以下问题。
+The interface language and the game language can be different (Chinese interface + English client is very common), and the game text requires verbatim accuracy (the words converted by OpenCC may not be consistent with the game), so the two dimensions should be retained. However, the implementation of the game side has the following problems.
 
-### 1.1 游戏语言可选到不支持的语言，识别静默失效
+### 1.1 The game language can be selected to an unsupported language, and the recognition silently fails.
 
-`CommonSettingsPage.xaml` 中游戏语言下拉框和 UI 语言共用 `LanguageDict`（`zh-Hans, zh-Hant, en, ja, ru, it`），而 resx 只有 `en/fr/it/zh-Hans/zh-Hant`，且没有不带语言后缀的默认 resx。
+The game language drop-down box and UI language in `CommonSettingsPage.xaml` share `LanguageDict` (`zh-Hans, zh-Hant, en, ja, ru, it`), while resx only has `en/fr/it/zh-Hans/zh-Hant`, and there is no default resx without language suffix.
 
-选择 `ja`/`ru` 后，`IStringLocalizer` 找不到资源，直接返回简体中文 key（如 `"复苏"`），用它去匹配日文/俄文 OCR 结果，复苏、领奖、秘境、传送等判断全部失败，且没有任何日志。反过来，`fr` 有完整 resx，却不在下拉列表中。
+After selecting `ja`/`ru`, `IStringLocalizer` cannot find the resource and directly returns the Simplified Chinese key (such as `"复苏"`). Use it to match the Japanese/Russian OCR results. All judgments such as recovery, reward, secret realm, and teleportation fail, and there is no log. Conversely, `fr` has full resx, but is not in the dropdown.
 
-### 1.2 取值方式繁琐，并且会临时修改线程 Culture
+### 1.2 The value acquisition method is cumbersome and the thread Culture will be temporarily modified.
 
-每个调用点都要重复三步（共约 45 处）：
+Three steps are repeated for each call point (about 45 in total):
 
 ```csharp
 CultureInfo cultureInfo = new CultureInfo(TaskContext.Instance().Config.OtherConfig.GameCultureInfoName);
@@ -29,48 +29,48 @@ IStringLocalizer stringLocalizer = App.GetService<IStringLocalizer<BvResxHelper>
 string revival = stringLocalizer.WithCultureGet(cultureInfo, "复苏");
 ```
 
-`IStringLocalizer` 不支持传入 culture，`CultureHelper.Use` 只能临时改写 `CultureInfo.CurrentCulture/CurrentUICulture` 再改回来。这是一个隐式的线程状态副作用。同时，`I18nService.ChangeLanguage` 也会写 `DefaultThreadCurrentUICulture`，两套机制在 Culture 这一点上互相耦合。
+`IStringLocalizer` does not support passing culture, `CultureHelper.Use` can only be temporarily rewritten `CultureInfo.CurrentCulture/CurrentUICulture` and then changed back. This is an implicit thread state side effect. At the same time, `I18nService.ChangeLanguage` can also write `DefaultThreadCurrentUICulture`, and the two mechanisms are coupled to each other at the point of Culture.
 
-此外还有一些零散的形态：
-- `BvResxHelper` 是空的抽象类，只为给静态类 `Bv` 充当 `IStringLocalizer<T>` 的泛型参数。
-- `BaseTaskParam<T>`、钓鱼 `Behaviours` 等把 `IStringLocalizer` 一路作为构造参数传下去。
+There are also some scattered forms:
+- `BvResxHelper` is an empty abstract class, just for the static class `Bv` to serve as the generic parameter of `IStringLocalizer<T>`.
+- `BaseTaskParam<T>`, fishing `Behaviours`, etc. pass `IStringLocalizer` along as construction parameters.
 
-### 1.3 用简体原文做 key 不适合游戏文本
+### 1.3 Using simplified original text as key is not suitable for game text
 
-UI 端用简体原文做 key 是合理的：简体就是 UI 的源语言，缺译文时显示中文原文，用户仍然能看懂。游戏端不同：
+It is reasonable to use the original Simplified text as the key on the UI side: Simplified Chinese is the source language of the UI. If the translation is missing, the original Chinese text will be displayed and users can still understand it. The game side is different:
 
-- **简体只是众多客户端语言之一。** 简体客户端的值也不总是等于原文，例如 `挑战达成` 的简体值是正则 `(挑战|达成)`，`自动退出` 是 `(自动|退出)`。key 和值长得一样却含义不同，容易改错。
-- **值经常是 OCR 匹配模式，不是译文。** 例如 `en` 中 `石化古树 → etrified`、`复苏 → revival`、`1星圣遗物 → 1-Star.*Artifacts`。把 key 当作“原文”来理解没有意义，key 只需要表达“在识别什么”。
-- **回退成中文原文没有意义。** 非中文客户端拿到中文 key 必然匹配失败；与其掩盖成“像是有值”，不如明确记成缺项。
-- **中文 key 在代码里无法做编译期检查。** 写错一个字只会静默回退，没有任何提示。
+- **Simplified Chinese is just one of many client languages. ** The value of the simplified client is not always equal to the original text. For example, the simplified value of `挑战达成` is regular `(挑战|达成)`, and `自动退出` is `(自动|退出)`. Key and value look the same but have different meanings, making them easy to correct.
+- ** values ​​​​are always OCR matching patterns, not translations. ** For example, `en` in `石化古树 → etrified`, `复苏 → revival`, `1星圣遗物 → 1-Star.*Artifacts`. It makes no sense to understand key as "original text". Key only needs to express "what is being recognized."
+- **Reverting to the original Chinese text has no meaning. ** If a non-Chinese client gets a Chinese key, it will inevitably fail to match; instead of covering it up as "like it has a value", it is better to clearly record it as a missing item.
+- **Chinese key cannot be checked at compile time in the code. ** If you write a wrong word, you will be silently regressed without any prompt.
 
-### 1.4 资源分散、缺项无人察觉
+### 1.4 Resources are scattered and no one notices the missing items
 
-对现有 resx 的统计（10 组共 63 个 key，去重后 62 个；另有 6 个 key 在代码里使用但没有任何 resx 条目）：
+Statistics on existing resx (10 groups of 63 keys in total, 62 after deduplication; another 6 keys are used in the code but do not have any resx entries):
 
-- `AutoDomainTask`：`en/fr/zh-Hant` 缺 `快速编队`、`限时全部开放`、`限时开放`；`it` 缺 12 项。`匹配挑战` 在代码中使用，所有语言都没有条目。
-- `TpTask`：`it` 缺 `至冬`；`CheckRewardsTask`：`it` 缺 `委托`、`每日委托奖励`。
-- `GoToSereniteaPotTask` 调用了 `IStringLocalizer<GoToSereniteaPotTask>`（`阿圆`、`壶灵`、`<壶灵>`、`信任`、`洞天百宝`），但根本没有对应的 resx，任何游戏语言下都只能拿到简体原文。
-- 跨组重复的 key 只有 `委托`（`CheckRewardsTask` 与 `ClaimEncounterPointsRewardsTask`），已有译文一致，但 `it` 在后者有 `Incarichi`，在前者却缺失。分组存放导致同一个词要维护多份。
-- `View/Converters/CultureInfoNameToKVPConverter.*.resx` 只有一个 key `简体中文`，而 `CultureInfoNameToKVPConverter.GetDisplayName` 已改为硬编码 `switch`，这 5 个文件已无引用。
+- `AutoDomainTask`: `en/fr/zh-Hant` is missing `快速编队`, `限时全部开放`, `限时开放`; `it` is missing 12 items. `匹配挑战` Used in code, all languages ​​​​have no entries.
+- `TpTask`: `it` is missing `至冬`; `CheckRewardsTask`: `it` is missing `委托`, `每日委托奖励`.
+- `GoToSereniteaPotTask` calls `IStringLocalizer<GoToSereniteaPotTask>` (`阿圆`, `壶灵`, `<壶灵>`, `信任`, `洞天百宝`), but there is no corresponding resx at all. You can only get the simplified original text in any game language.
+- The key that is repeated across groups is only `委托` (`CheckRewardsTask` and `ClaimEncounterPointsRewardsTask`), which have been translated consistently, but `it` has `Incarichi` in the latter, but is missing in the former. Group storage results in multiple copies of the same word being maintained.
+- `View/Converters/CultureInfoNameToKVPConverter.*.resx` has only one key `简体中文`, and `CultureInfoNameToKVPConverter.GetDisplayName` has been changed to hard-coded `switch`. These 5 files have no references.
 
-完整清单见附录 A 的“缺失语言”列。
+The complete list can be found in the "Missing Languages" column of Appendix A.
 
-## 2. 目标与非目标
+## 2. Goals and non-goals
 
-**目标**
-1. 游戏语言下拉框只列出游戏文本表实际支持的语言。
-2. 新增 `GameTextService`，以 JSON 表替代 resx，key 改为英文语义标识，取值不再修改线程 Culture。
-3. 删除 resx、`BvResxHelper`、`CultureHelper` 等不再需要的代码和资源。
+**Target**
+1. The game language drop-down box only lists the languages ​​actually supported by the game text table.
+2. Add `GameTextService`, replace resx with JSON table, change the key to English semantic identifier, and the value will no longer modify the thread Culture.
+3. Delete resx, `BvResxHelper`, `CultureHelper` and other codes and resources that are no longer needed.
 
-**非目标**
-- 不合并 UI 文案与游戏文本两个维度，UI 端继续使用简体原文作为 key。
-- 不改变各任务“构造时取一次文本、运行中不变”的语义。运行中切换游戏语言仍需重新启动任务才生效，与现状一致。
-- 不在本次补全缺失的译文。缺失项由测试基线列出，由熟悉对应客户端的人补充，避免凭猜测写入错误文本。
+**Non-Target**
+- The two dimensions of UI copywriting and game text are not merged, and the UI side continues to use the original simplified text as the key.
+- The semantics of "taking the text once during construction and unchanged during execution" of each task will not be changed. Switching the game language during running still requires restarting the task to take effect, which is consistent with the current situation.
+- Missing translations will not be completed in this article. Missing items are listed by the test baseline and filled in by someone familiar with the corresponding client to avoid writing incorrect text based on guesswork.
 
-## 3. 设计
+## 3. Design
 
-### 3.1 文件布局
+### 3.1 File layout
 
 ```
 BetterGenshinImpact/GameTask/I18n/
@@ -81,19 +81,19 @@ BetterGenshinImpact/GameTask/I18n/
 └── it.json
 ```
 
-- 和 `User/I18n` 一样以 `None` + `CopyToOutputDirectory` 方式复制到输出目录，便于游戏更新文本后直接热修 JSON，不必重新编译。
-- 不放在 `User/I18n` 下，因为那里是 UI 文案和用户可编辑区域，混放会重新模糊两者的边界。
-- 不新增 `BetterGenshinImpact/Assets` 目录（遵守 `AGENTS.md` 约定）。
+- Like `User/I18n`, copy it to the output directory in the `None` + `CopyToOutputDirectory` method, so that you can directly hot-repair JSON after the game updates the text without having to recompile.
+- Do not place it under `User/I18n`, because that is where the UI copy and user-editable area are, and mixing them will blur the boundary between them again.
+- Do not add `BetterGenshinImpact/Assets` directories (comply with `AGENTS.md` convention).
 
-### 3.2 key 规则
+### 3.2 key rules
 
-key 是**英文语义标识**，不是任何语言的原文：
+The key is an **English semantic identifier**, not the original text in any language:
 
-- 格式为 `<模块>.<名称>`，可多级，每段 PascalCase，例如 `Domain.ChallengeCompleted`、`Artifact.Affix.CRITRate`。
-- 模块按**游戏界面/功能**划分，不按 C# 类划分。多个任务共享的文本放在 `Common`、`Resin` 等公共模块，避免像 `委托` 那样重复维护。
-- 名称描述“识别的是什么”，不描述匹配写法。例如 `Domain.RetryPrompt` 而不是 `Domain.StillChallengeDomainRegex`。
-- 能复用游戏内英文术语的就直接复用（`Map.Area.Fontaine`、`Resin.Condensed`、`Artifact.Affix.CRITDMG`），方便对照英文客户端。
-- 所有 key 在代码中以常量定义在 `GameTextKeys` 里，调用方不写字符串字面量：
+- The format is `<模块>.<名称>`, which can be multi-level, each PascalCase segment, such as `Domain.ChallengeCompleted`, `Artifact.Affix.CRITRate`.
+- Modules are divided by **game interface/function**, not by C# class. Text shared by multiple tasks is placed in common modules such as `Common` and `Resin` to avoid repeated maintenance like `委托`.
+- The name describes "what is recognized" and does not describe the matching writing method. For example `Domain.RetryPrompt` instead of `Domain.StillChallengeDomainRegex`.
+- If you can reuse English terms in the game, just reuse them directly (`Map.Area.Fontaine`, `Resin.Condensed`, `Artifact.Affix.CRITDMG`) to facilitate comparison with the English client.
+- All keys are defined in `GameTextKeys` as constants in the code, and the caller does not write string literals:
 
 ```csharp
 namespace BetterGenshinImpact.GameTask.I18n;
@@ -116,15 +116,15 @@ public static class GameTextKeys
 }
 ```
 
-全部 68 个 key 与原中文 key 的对照见附录 A。
+For a comparison of all 68 keys with the original Chinese keys, see Appendix A.
 
-### 3.3 表格式与示例
+### 3.3 Table format and examples
 
-每种语言一个扁平 JSON 对象：key 是 3.2 的语义标识，value 是该语言客户端中的实际文本或匹配模式（可能是正则，是否按正则使用由调用方决定，这与现状相同）。
+One flat JSON object per language: key is the semantic identifier of 3.2, and value is the actual text or matching pattern in the language client (possibly regex, whether to use regex is up to the caller, as is the status quo).
 
-**zh-Hans 也是一张完整的表**，不再有“缺项等于 key 本身”的约定；它是基准语言，代码里用到的每个 key 都必须在 zh-Hans 中存在。
+**zh-Hans is also a complete table**, there is no longer the convention of "missing items equal to the key itself"; it is a baseline language, and every key used in the code must exist in zh-Hans.
 
-迁移后预期生成的 JSON（节选，值全部来自现有 resx，未新增任何译文）：
+The JSON expected to be generated after migration (excerpt, all values ​​are from existing resx, no translations are added):
 
 `zh-Hans.json`
 ```json
@@ -183,10 +183,10 @@ public static class GameTextKeys
 }
 ```
 
-说明：
-- `en.json` 中没有 `Domain.QuickSetup`、`SereniteaPot.Ayuan`，`it.json` 中没有 `Resin.Original`、`Domain.RetryPrompt`，都是原 resx 中就缺失的项，迁移时保持缺失，交给测试基线跟踪（见第 5 节）。
-- `it.json` 中 `Common.Commissions` 的值来自 `ClaimEncounterPointsRewardsTask.it.resx`。合并后 `CheckRewardsTask` 也能用上，修复了 1.4 中的不一致。
-- 繁体不做 OpenCC 回退，必须显式写表。繁体客户端用词要与游戏一致，自动转换的结果不可靠，缺项应当暴露出来，而不是被“看起来像对的”转换结果掩盖。
+illustrate:
+- There are no `Domain.QuickSetup` and `SereniteaPot.Ayuan` in `en.json`, and there are no `Resin.Original` and `Domain.RetryPrompt` in `it.json`. They are all missing items in the original resx. They will remain missing during migration and will be handed over to the test baseline for tracking (see Section 5).
+- The value of `Common.Commissions` in `it.json` comes from `ClaimEncounterPointsRewardsTask.it.resx`. After the merge, `CheckRewardsTask` can also be used, fixing the inconsistency in 1.4.
+- Traditional Chinese does not perform OpenCC fallback and must explicitly write the table. The wording used in the Traditional Chinese client should be consistent with the game, the results of automatic conversion are unreliable, and missing items should be exposed instead of being covered up by the "looks like right" conversion results.
 
 ### 3.4 GameTextService
 
@@ -216,25 +216,25 @@ public sealed class GameTextService
 }
 ```
 
-取值规则（**缺少文本属于预期情况，静默回退，不记录日志**）：
+Value rules (**Missing text is expected, silent rollback, no logs**):
 
-| 情况 | 返回值 |
+| situation | return value |
 |---|---|
-| 目标语言表中有该 key | 目标语言的值 |
-| 目标语言缺项，zh-Hans 有 | zh-Hans 的值（与现状“回退简体原文”行为一致，避免改造引入回归） |
-| zh-Hans 也没有 | key 本身（说明代码里用了未登记的 key，由单元测试拦住） |
-| `language` 不在 `SupportedLanguages` 中 | 按 zh-Hans 处理 |
-| 语言文件不存在 | 视为空表，按上述规则回退 |
+| The key exists in the target language table | The value of the target language |
+| The target language is missing, zh-Hans has | The value of zh-Hans (consistent with the current "fallback to the original simplified text" behavior, to avoid regression introduced by transformation) |
+| zh-Hans does not have | the key itself (indicating that an unregistered key is used in the code, which is blocked by unit testing) |
+| `language` is not in `SupportedLanguages` | Process as zh-Hans |
+| The language file does not exist | Treated as an empty table, fallback according to the above rules |
 
-缺项不在运行时报告，而是交给第 5 节的缺项基线测试跟踪。
+Missing items are not reported at runtime, but are instead tracked by the missing item baseline test in Section 5.
 
-实现要点：
-- **加载**：每种语言首次使用时懒加载，解析为 `FrozenDictionary<string, string>`，缓存在 `ConcurrentDictionary<string, Lazy<FrozenDictionary<string, string>>>` 中。表加载后不可变，多线程读取无需加锁。多实例场景下每个进程各自加载，无共享状态。
-- **文件损坏**：JSON 解析失败是唯一记录日志的情况（`Error`，每种语言只加载一次，因此最多一条），随后视为空表按上表回退，不抛异常，保证不会因为一个文件损坏而导致任务启动崩溃。
-- **序列化**：使用 Newtonsoft.Json（与 `I18nService` 一致，遵守 `AGENTS.md` 约定）。
-- **注入**：与 `I18nService` 相同，提供 `Instance` 单例，同时在 `App.xaml.cs` 中 `services.AddSingleton(GameTextService.Instance)`。静态类 `Bv` 等不便注入的地方直接用 `Instance`，可注入的任务类优先使用构造注入。
+Implementation points:
+- **Loading**: Lazy loading when each language is used for the first time, parsed to `FrozenDictionary<string, string>`, cached in `ConcurrentDictionary<string, Lazy<FrozenDictionary<string, string>>>`. The table is immutable after loading, and multi-threaded reading does not require locking. In a multi-instance scenario, each process is loaded independently and there is no shared state.
+- **File Corruption**: JSON parsing failure is the only log record (`Error`, each language is only loaded once, so there is a maximum of one). It is then regarded as an empty table and rolled back according to the above table without throwing an exception. This ensures that the task startup will not crash due to a file being damaged.
+- **Serialization**: Use Newtonsoft.Json (consistent with `I18nService`, adheres to `AGENTS.md` convention).
+- **Injection**: Same as `I18nService`, providing `Instance` singleton, while `services.AddSingleton(GameTextService.Instance)` is in `App.xaml.cs`. Static classes `Bv` and other places where it is inconvenient to inject directly use `Instance`. Injectable task classes use constructor injection first.
 
-调用点改造前后对比：
+Comparison before and after the call point transformation:
 
 ```csharp
 // 改造前
@@ -246,81 +246,81 @@ string revival = stringLocalizer.WithCultureGet(cultureInfo, "复苏");
 string revival = GameTextService.Instance.Get(GameTextKeys.Common.Revive);
 ```
 
-### 3.5 动态 key：中文业务值到 key 的映射
+### 3.5 Dynamic key: Mapping of Chinese business values ​​to keys
 
-有三处调用方传入的是运行时的中文业务值，而不是固定字符串：
+There are three places where the caller passes in Chinese business values ​​at runtime instead of fixed strings:
 
-| 调用方 | 运行时值的来源 | 处理方式 |
+| Caller | Source of runtime value | Processing method |
 |---|---|---|
-| `TpTask.TrySwitchArea(areaName)` | 传送点数据的 `Country`、`MapTypes` 的 `Description`、`GoToSereniteaPotTask` 传入的 `"尘歌壶"`，均为中文地区名 | `TpTask` 内维护静态映射 `{"蒙德" → GameTextKeys.Map.Area.Mondstadt, ...}` |
-| `AutoDomainTask.ResolveResinNamePattern(resinName)` | 用户配置中的树脂名，中文 | `AutoDomainTask` 内维护静态映射 `{"原粹树脂" → GameTextKeys.Resin.Original, ...}` |
-| `ArtifactAffix.DefaultStrDic` | 词条类型枚举 → 中文名 | 改为枚举 → key，`ATK/ATKPercent` 都映射到 `Artifact.Affix.ATK`，其余同理 |
+| `TpTask.TrySwitchArea(areaName)` | `Country`, `MapTypes`, `Description`, `GoToSereniteaPotTask` and incoming `"尘歌壶"` are all Chinese region names | `TpTask` maintain static mapping `{"蒙德" → GameTextKeys.Map.Area.Mondstadt, ...}` |
+| `AutoDomainTask.ResolveResinNamePattern(resinName)` | Resin name in user configuration, Chinese | `AutoDomainTask` Maintain static mapping within `{"原粹树脂" → GameTextKeys.Resin.Original, ...}` |
+| `ArtifactAffix.DefaultStrDic` | Entry type enumeration → Chinese name | changed to enumeration → key, `ATK/ATKPercent` are mapped to `Artifact.Affix.ATK`, and the rest are the same |
 
-中文业务值本身（传送点数据、用户配置）不在本次改动范围内。映射表找不到时把原值直接当作匹配文本使用，与现状一致，不记录日志（例如 `TpTask` 中层岩巨渊、渊下宫等子地图名称本来就没有游戏文本）。
+The Chinese business value itself (transmission point data, user configuration) is not within the scope of this change. When the mapping table cannot be found, the original value is used directly as the matching text, which is consistent with the current situation and no logs are recorded (for example, the names of sub-maps such as `TpTask` Middle Rock Abyss and Yuanxia Palace do not have game text).
 
-### 3.6 游戏语言下拉框（GameLanguageDict）
+### 3.6 Game language drop-down box (GameLanguageDict)
 
-- `CommonSettingsPageViewModel` 新增 `GameLanguageDict`，数据来自 `GameTextService.SupportedLanguages`；`CommonSettingsPage.xaml` 中游戏语言下拉框的 `ItemsSource` 改为绑定它。UI 语言继续使用 `LanguageDict`。
-- `CultureInfoNameToKVPConverter.GetDisplayName` 补充 `"fr" => "Français"`。
-- **配置迁移**：启动时如果 `GameCultureInfoName` 不在 `SupportedLanguages` 中（历史上可选的 `ja`/`ru`），重置为 `zh-Hans`、保存配置，并打 `Warning` 日志提示用户手动确认游戏语言。这些用户在改造前识别本来就是失效的，重置后至少能让下拉框显示一个合法值。迁移逻辑放在 `App.xaml.cs` 中现有 UI 语言迁移代码的旁边。
+- `CommonSettingsPageViewModel` Added `GameLanguageDict`, the data comes from `GameTextService.SupportedLanguages`; `ItemsSource` of the game language drop-down box in `CommonSettingsPage.xaml` is changed to bind it. The UI language continues to use `LanguageDict`.
+- `CultureInfoNameToKVPConverter.GetDisplayName` supplemented by `"fr" => "Français"`.
+- **Configuration Migration**: If `GameCultureInfoName` is not in `SupportedLanguages` at startup (Historically optional `ja`/`ru`), reset to `zh-Hans`, save the configuration, and log `Warning` to prompt the user to manually confirm the game language. These user identifications were originally invalid before the transformation. After the reset, at least the drop-down box can display a legal value. Migration logic is placed alongside the existing UI language migration code in `App.xaml.cs`.
 
-### 3.7 删除清单
+### 3.7 Delete list
 
-| 删除项 | 说明 |
+| Delete item | Description |
 |---|---|
-| `GameTask/**/*.resx`（50 个） | 数据迁入 `GameTask/I18n/*.json` |
-| `View/Converters/CultureInfoNameToKVPConverter.*.resx`（5 个） | 已无引用 |
-| `GameTask/Common/BgiVision/BvResxHelper.cs` | 仅作为泛型占位 |
-| `Helpers/CultureHelper.cs` | `WithCultureGet` / `Use` 只被游戏文本使用 |
-| `BaseTaskParam<T>.StringLocalizer`，以及 `TpTaskParam`、`AutoFishingTaskParam`、`AutoArtifactSalvageTaskParam`、钓鱼 `Behaviours`/`AutoFishingTaskCatalog` 中的 `IStringLocalizer` 参数 | 改为直接使用 `GameTextService`。泛型参数 `T` 只为 `IStringLocalizer<T>` 存在，一并去掉，`BaseTaskParam<T>` 改为 `BaseTaskParam`；`GameCultureInfo` 保留（圣遗物分解还用它解析数字） |
-| `App.xaml.cs` 中的 `services.AddLocalization()` | 已无消费者 |
-| `Microsoft.Extensions.Localization` 包引用 | 删除前确认没有其他引用；`AutoEatParam.cs`、`CommonSettingsPageViewModel.cs` 中的 `using` 是残留，一并清理 |
-| `Test/.../LocalizationFixture.cs` | 测试改为直接构造 `GameTextService` |
+| `GameTask/**/*.resx` (50) | Data migration `GameTask/I18n/*.json` |
+| `View/Converters/CultureInfoNameToKVPConverter.*.resx`(5) | No citations |
+| `GameTask/Common/BgiVision/BvResxHelper.cs` | Only as a generic placeholder |
+| `Helpers/CultureHelper.cs` | `WithCultureGet` / `Use` Only used by game text |
+| `BaseTaskParam<T>.StringLocalizer`, and the `IStringLocalizer` parameter | in `TpTaskParam`, `AutoFishingTaskParam`, `AutoArtifactSalvageTaskParam`, and fishing `Behaviours`/`AutoFishingTaskCatalog` are changed to use `GameTextService` directly. The generic parameter `T` only exists for `IStringLocalizer<T>` and is removed altogether. `BaseTaskParam<T>` is changed to `BaseTaskParam`; `GameCultureInfo` is retained (it is also used to parse numbers when decomposing holy relics) |
+| `services.AddLocalization()` in `App.xaml.cs` | No more consumers |
+| `Microsoft.Extensions.Localization` package reference | Make sure there are no other references before deleting; `using` among `AutoEatParam.cs` and `CommonSettingsPageViewModel.cs` are residual, clean them up together |
+| `Test/.../LocalizationFixture.cs` | Test changed to direct construction `GameTextService` |
 
-## 4. 迁移步骤
+## 4. Migration steps
 
-每一步结束时都要求 `dotnet build BetterGenshinImpact.sln -c Debug` 通过。
+Each step requires `dotnet build BetterGenshinImpact.sln -c Debug` to pass at the end.
 
-1. **GameLanguageDict（独立，可先合入）**
-   - 新增 `GameLanguageDict` 并绑定到游戏语言下拉框，补 `fr` 显示名，加启动迁移。
-   - 这一步先临时把支持列表写在 ViewModel 中，第 2 步再改为引用 `GameTextService.SupportedLanguages`。
-2. **GameTextService 与数据迁移**
-   - 写一次性导出脚本：读取 10 组 resx，按附录 A 的映射把中文 key 改写为语义 key，合并输出 `GameTask/I18n/{lang}.json`。导出时过滤 resx 模板注释中的示例项，检测跨组冲突（当前仅有 `委托`，无冲突）。zh-Hans 原本缺项的条目，以原中文 key 作为值补齐（与现状回退行为一致）。脚本不入库，导出结果入库。
-   - 新增 `GameTextKeys`、`GameTextService`，在 csproj 中配置 JSON 复制到输出目录，在 `App.xaml.cs` 中注册。
-   - 逐个替换 45 处 `WithCultureGet` 调用为 `GameTextKeys` 常量，并按 3.5 为动态 key 加映射。
-3. **清理**
-   - 按 3.7 的清单删除；更新单元测试；在 `AGENTS.md` 中新增一条约定：“UI 文案用 `{i18n:T 简体原文}` / `I18nService`；与游戏客户端文字做匹配的文本用 `GameTextService` + `GameTextKeys`，写入 `GameTask/I18n/*.json`，key 使用英文语义标识”。
+1. **GameLanguageDict (independent, can be merged first)**
+   - Add `GameLanguageDict` and bind it to the game language drop-down box, add `fr` display name, and start migration.
+   - In this step, temporarily write the support list in ViewModel, and then change it to reference `GameTextService.SupportedLanguages` in step 2.
+2. **GameTextService and data migration**
+   - Write a one-time export script: read 10 sets of resx, rewrite the Chinese key into a semantic key according to the mapping in Appendix A, and merge the output to `GameTask/I18n/{lang}.json`. Filter sample items in resx template comments when exporting to detect cross-group conflicts (currently only `委托`, no conflicts). zh-Hans The original missing entries are filled in with the original Chinese key as the value (consistent with the current rollback behavior). The script is not stored in the database, but the exported results are stored in the database.
+   - Added `GameTextKeys`, `GameTextService`, configured JSON in csproj and copied it to the output directory, and registered it in `App.xaml.cs`.
+   - Replace 45 `WithCultureGet` calls with `GameTextKeys` constants one by one, and add mapping to dynamic key by 3.5.
+3. **Cleaning**
+   - Delete according to the list of 3.7; update the unit test; add a convention in `AGENTS.md`: "UI copywriting uses `{i18n:T 简体原文}` / `I18nService`; text matching the game client text uses `GameTextService` + `GameTextKeys`, write `GameTask/I18n/*.json`, and the key uses English semantic identification."
 
-## 5. 测试
+## 5. Test
 
-- **key 登记**（新增）：反射枚举 `GameTextKeys` 的全部常量，每个都必须存在于 `zh-Hans.json`；每个 JSON 中都不能出现 `GameTextKeys` 之外的 key（防止拼写错误和遗留死 key）。
-- **缺项基线**（新增）：对每种非基准语言，计算 `GameTextKeys` 中缺失的 key，与附录 A 的已知缺项基线比对。新增缺项时测试失败，补上译文后同步缩小基线，从而倒逼补译文，而不是静默回退。
-- **格式**：每个 JSON 都能被 Newtonsoft.Json 解析为 `Dictionary<string, string>`，且没有空值。
-- **行为**：`Get` 在目标语言缺项时返回 zh-Hans 值；不支持的语言按 zh-Hans 处理；`Domain.ChallengeCompleted` 在 zh-Hans 下返回 `(挑战|达成)`。
-- **数据一致性**（迁移时一次性执行）：逐条比对 resx 原值与导出后的 JSON 值，必须完全相等。
-- **迁移**：`AutoArtifactSalvageTaskTests`、`BehavioursTests` 改为使用 `GameTextService`。`PaddleOcrServiceTests` 中按语言给出的期望文本可以用来交叉核对导出后的 JSON。
+- **key registration** (new): All constants of reflection enumeration `GameTextKeys` must exist in `zh-Hans.json`; keys other than `GameTextKeys` cannot appear in each JSON (to prevent spelling errors and leftover dead keys).
+- **Missing Key Baseline** (New): For each non-baseline language, calculate the missing keys in `GameTextKeys` and compare with the known missing key baseline in Appendix A. The test fails when a missing item is added, and the baseline is reduced synchronously after filling in the translation, thus forcing the translation to be filled in instead of silently rolling back.
+- **Format**: Every JSON can be parsed by Newtonsoft.Json as `Dictionary<string, string>` without null values.
+- **Behavior**: `Get` returns zh-Hans value when the target language is missing; unsupported languages ​​​​are treated as zh-Hans; `Domain.ChallengeCompleted` returns `(挑战|达成)` under zh-Hans.
+- **Data consistency** (one-time execution during migration): Compare the original resx value and the exported JSON value one by one, and they must be completely equal.
+- **Migration**: `AutoArtifactSalvageTaskTests`, `BehavioursTests` changed to use `GameTextService`. The expected text by language given in `PaddleOcrServiceTests` can be used to cross-check the exported JSON.
 
-## 6. 风险
+## 6. Risks
 
-| 风险 | 应对 |
+| Risk | Response |
 |---|---|
-| 导出脚本漏项或改动了文本（空白、转义） | 导出后逐条比对 resx 与 JSON 的值，全部相等才提交 |
-| 动态 key 映射遗漏（新增地区、树脂名） | 映射找不到时按原值匹配，行为与现状一致；新增地区时需要同时在映射和 JSON 中登记 |
-| 用户手动改坏 JSON | 解析失败视为空表并打 `Error` 日志，行为退化为“回退 zh-Hans 值”，与现在的缺项表现一致，不会崩溃 |
-| 第三方脚本或插件依赖 `IStringLocalizer` | 仓库内没有发现外部可见的 API 暴露它；JS 脚本接口不涉及 resx |
-| `ja`/`ru` 用户配置被重置 | 改造前这些用户的识别已经失效；重置时打日志提示用户确认 |
+| The export script has omitted items or changed the text (blank, escaped) | After exporting, compare the values ​​of resx and JSON one by one, submit them only if they are all equal |
+| Missing dynamic key mapping (new region, resin name) | If the mapping cannot be found, the original value will be matched, and the behavior is consistent with the current situation; when adding a new region, it needs to be registered in the mapping and JSON at the same time |
+| Users manually modify JSON | If parsing fails, it will be treated as an empty table and `Error` will be logged. The behavior will degrade to "fallback zh-Hans value", which is consistent with the current missing item behavior and will not crash |
+| Third-party script or plug-in dependency `IStringLocalizer` | No externally visible API was found in the warehouse to expose it; the JS script interface does not involve resx |
+| `ja`/`ru` User configuration is reset | The identification of these users before the transformation has become invalid; during the reset, a log is generated to prompt the user for confirmation |
 
-## 附录 A：key 对照表
+## Appendix A: key comparison table
 
-由现有 resx 与代码调用点整理，共 68 个 key。“缺失语言”指迁移后该语言 JSON 中没有这个 key（运行时静默回退 zh-Hans 值），即第 5 节缺项基线的初始内容。
+Organized by existing resx and code call points, there are 68 keys in total. "Missing language" means that the key does not exist in the language JSON after migration (the runtime silently falls back to the zh-Hans value), which is the initial content of the missing item baseline in Section 5.
 
-| 新 key | 原 key（简体原文） | 使用位置 | 缺失语言 |
+| New key | Old key (simplified original) | Where used | Missing language |
 |---|---|---|---|
 | `Common.Revive` | `复苏` | BvStatus | — |
 | `Common.Commissions` | `委托` | CheckRewardsTask, ClaimEncounterPointsRewardsTask | — |
 | `Common.Skip` | `跳过` | AutoDomainTask | — |
 | `Common.ClickAnywhereToClose` | `点击任意位置关闭` | AutoDomainTask | — |
-| `Common.Use` | `使用` | AutoDomainTask.PressUseResin（多任务共享） | `it` |
+| `Common.Use` | `使用` | AutoDomainTask.PressUseResin (multi-task sharing) | `it` |
 | `Common.Cancel` | `取消` | AutoDomainTask | `it` |
 | `Resin.Original` | `原粹树脂` | AutoDomainTask.PressUseResin | `it` |
 | `Resin.Condensed` | `浓缩树脂` | AutoDomainTask.PressUseResin | `it` |
@@ -344,9 +344,9 @@ string revival = GameTextService.Instance.Get(GameTextKeys.Common.Revive);
 | `Artifact.Star2` | `2星圣遗物` | AutoArtifactSalvageTask | — |
 | `Artifact.Star3` | `3星圣遗物` | AutoArtifactSalvageTask | — |
 | `Artifact.Star4` | `4星圣遗物` | AutoArtifactSalvageTask | — |
-| `Artifact.Affix.ATK` | `攻击力` | ArtifactAffix（ATK / ATKPercent） | — |
-| `Artifact.Affix.DEF` | `防御力` | ArtifactAffix（DEF / DEFPercent） | — |
-| `Artifact.Affix.HP` | `生命值` | ArtifactAffix（HP / HPPercent） | — |
+| `Artifact.Affix.ATK` | `攻击力` | ArtifactAffix (ATK/ATKPercent) | — |
+| `Artifact.Affix.DEF` | `防御力` | ArtifactAffix (DEF/DEFPercent) | — |
+| `Artifact.Affix.HP` | `生命值` | ArtifactAffix (HP/HPPercent) | — |
 | `Artifact.Affix.CRITRate` | `暴击率` | ArtifactAffix | — |
 | `Artifact.Affix.CRITDMG` | `暴击伤害` | ArtifactAffix | — |
 | `Artifact.Affix.ElementalMastery` | `元素精通` | ArtifactAffix | — |
@@ -360,8 +360,8 @@ string revival = GameTextService.Instance.Get(GameTextKeys.Common.Revive);
 | `Artifact.Affix.AnemoDMGBonus` | `风元素伤害加成` | ArtifactAffix | — |
 | `Artifact.Affix.CryoDMGBonus` | `冰元素伤害加成` | ArtifactAffix | — |
 | `Artifact.Affix.GeoDMGBonus` | `岩元素伤害加成` | ArtifactAffix | — |
-| `Fishing.Fish` | `钓鱼` | AutoFishing Behaviours | — |
-| `Fishing.Bite` | `上钩` | AutoFishing Behaviours | — |
+| `Fishing.Fish` | `钓鱼` | AutoFishing Behaviors | — |
+| `Fishing.Bite` | `上钩` | AutoFishing Behaviors | — |
 | `Map.Area.Mondstadt` | `蒙德` | TpTask | — |
 | `Map.Area.Liyue` | `璃月` | TpTask | — |
 | `Map.Area.Inazuma` | `稻妻` | TpTask | — |

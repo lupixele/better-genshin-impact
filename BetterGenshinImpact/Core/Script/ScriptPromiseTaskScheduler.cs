@@ -7,29 +7,29 @@ using System.Threading.Tasks;
 namespace BetterGenshinImpact.Core.Script;
 
 /// <summary>
-/// 承接 ClearScript 的 Task/Promise 完成回调，观察中断造成的回调异常并通知脚本入口，不泄漏到全局异常处理。
+/// Receive ClearScript's Task/Promise completion callback, observe callback exceptions caused by interruptions, and notify the script entry without leaking to global exception handling.
 /// </summary>
 internal sealed class ScriptPromiseTaskScheduler : TaskScheduler
 {
-    /// <summary>保护已排队和正在执行的任务集合。</summary>
+    /// <summary>Protect the collection of queued and executing tasks. </summary>
     private readonly object _gate = new();
 
-    /// <summary>尚未退出的脚本回调任务，用于引擎释放前的收尾等待。</summary>
+    /// <summary>The script callback task that has not yet exited is used to wait for the end before the engine is released. </summary>
     private readonly HashSet<Task> _tasks = [];
 
-    /// <summary>第一条无法送回 JS Promise 的桥接异常，使用结果而非故障任务防止再次未观察。</summary>
+    /// <summary>The first bridge exception that cannot be sent back to JS Promise, use the result instead of the fault task to prevent it from being unobserved again. </summary>
     private readonly TaskCompletionSource<Exception> _failure = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    /// <summary>当前批次调度任务清空时完成，新增任务时重新创建。</summary>
+    /// <summary> Completed when the current batch of scheduled tasks is cleared, and re-created when new tasks are added. </summary>
     private TaskCompletionSource _idle = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    /// <summary>当前脚本的 Promise 桥接错误信号。</summary>
+    /// <summary>The Promise bridge error signal of the current script. </summary>
     public Task<Exception> Failure => _failure.Task;
 
-    /// <summary>创建初始空闲的脚本回调调度器。</summary>
+    /// <summary>Create an initially idle script callback scheduler. </summary>
     public ScriptPromiseTaskScheduler() => _idle.SetResult();
 
-    /// <summary>把 V8 入口或 Promise 回调交给线程池，不占用 WPF UI 线程。</summary>
+    /// <summary>Give the V8 entry or Promise callback to the thread pool and do not occupy the WPF UI thread. </summary>
     protected override void QueueTask(Task task)
     {
         lock (_gate)
@@ -42,17 +42,17 @@ internal sealed class ScriptPromiseTaskScheduler : TaskScheduler
             (Scheduler: this, Task: task), preferLocal: false);
     }
 
-    /// <summary>所有任务经过统一入口，避免内联回调绕过异常观察。</summary>
+    /// <summary>All tasks go through a unified entrance to avoid inline callbacks bypassing exception observation. </summary>
     protected override bool TryExecuteTaskInline(Task task, bool taskWasPreviouslyQueued) => false;
 
-    /// <summary>提供调试器可读取的已调度任务快照。</summary>
+    /// <summary>Provides a debugger-readable snapshot of the scheduled task. </summary>
     protected override IEnumerable<Task> GetScheduledTasks()
     {
         lock (_gate)
             return _tasks.ToArray();
     }
 
-    /// <summary>执行并观察回调结果；V8 中断后 Promise 不再完成时，运行入口仍可收到故障或取消。</summary>
+    /// <summary>Execute and observe the callback result; when the Promise is no longer completed after V8 is interrupted, the running entry can still receive failures or cancellations. </summary>
     private void Execute(Task task)
     {
         try
@@ -60,7 +60,7 @@ internal sealed class ScriptPromiseTaskScheduler : TaskScheduler
             TryExecuteTask(task);
             if (task.IsFaulted)
             {
-                // 读取 Exception 即观察 ClearScript 内部未返回给调用方的 continuation task。
+                // Reading Exception means observing the continuation task within ClearScript that is not returned to the caller.
                 _failure.TrySetResult(task.Exception!);
             }
         }
@@ -75,7 +75,7 @@ internal sealed class ScriptPromiseTaskScheduler : TaskScheduler
         }
     }
 
-    /// <summary>等宿主清理结束后，再等待当前已经投递的 V8 回调退出。</summary>
+    /// <summary>Wait until the host cleanup is completed, and then wait for the currently delivered V8 callback to exit. </summary>
     public Task WaitForIdleAsync()
     {
         lock (_gate)

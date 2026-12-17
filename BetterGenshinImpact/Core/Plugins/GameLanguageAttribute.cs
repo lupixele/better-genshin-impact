@@ -3,27 +3,27 @@ using System;
 namespace BetterGenshinImpact.Core.Plugins;
 
 /// <summary>
-/// 声明插件提供的一种游戏语言（原神客户端的语言）的识别文本。标在插件入口程序集上，一个插件可以声明多个，例如：
+/// Declare the identification text for one of the game languages ​​provided by the plugin (the language of the Genshin Impact client). Marked on the plug-in entry assembly, a plug-in can declare multiple ones, for example:
 /// <c>[assembly: GameLanguage("it", "Italiano")]</c>。
-/// 与 <see cref="UiLanguageAttribute"/> 相互独立：同一个插件可以只提供其中一种，也可以两种都提供。
-/// 语言代码与主程序内置游戏语言相同时，插件的文本优先，缺少的条目再取内置文本，仍缺少时取简体中文的文本。
+/// Independent from <see cref="UiLanguageAttribute"/>: the same plug-in can provide only one or both.
+/// When the language code is the same as the built-in game language of the main program, the text of the plug-in takes precedence. If the entry is missing, the built-in text will be taken. If it is still missing, the text of Simplified Chinese will be taken.
 /// </summary>
 [AttributeUsage(AttributeTargets.Assembly, AllowMultiple = true)]
 public sealed class GameLanguageAttribute(string code, string displayName) : Attribute
 {
     /// <summary>
-    /// 语言代码，保存在游戏语言配置中，如 it、pt-BR。必须是 .NET 能识别的文化名，识别数字等场景会按它解析。
+    /// Language code, saved in the game language configuration, such as it, pt-BR. It must be a cultural name that can be recognized by .NET, and scenarios such as identifying numbers will be parsed according to it.
     /// </summary>
     public string Code { get; } = code;
 
     /// <summary>
-    /// 游戏语言下拉框中显示的名称，使用该语言的自称，如 Italiano。
+    /// The name shown in the game language drop-down box, using the self-titled name of the language, such as Italiano.
     /// </summary>
     public string DisplayName { get; } = displayName;
 
     /// <summary>
-    /// 文本文件相对插件目录的路径，为空时为 GameText/&lt;语言代码&gt;.json。
-    /// 文件格式与主程序的 GameTask/I18n/*.json 相同：Key 为 GameTextKeys 中的语义标识，值为游戏客户端中的文本或匹配模式。
+    /// The path of the text file relative to the plug-in directory. If empty, it is GameText/&lt;Language Code&gt;.json.
+    /// The file format is the same as GameTask/I18n/*.json of the main program: Key is the semantic identifier in GameTextKeys, and the value is the text or matching pattern in the game client.
     /// </summary>
     public string? File { get; init; }
 }

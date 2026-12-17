@@ -10,10 +10,10 @@ using FormsMouseButtons = System.Windows.Forms.MouseButtons;
 
 namespace BetterGenshinImpact.UnitTest.Pulonia;
 
-/// <summary>两种快捷键、配置序列化和冲突注册回归；不创建窗口或安装真实系统钩子。</summary>
+/// <summary>Two shortcut keys, configuration serialization and conflict registration regression; no windows created or real system hooks installed. </summary>
 public sealed class PuloniaTaskHotkeyTests
 {
-    /// <summary>两种模式分别支持组合 / 功能键和单键 / 侧键。</summary>
+    /// <summary>The two modes support combination/function keys and single keys/side keys respectively. </summary>
     [Theory]
     [InlineData(HotKeyTypeEnum.GlobalRegister, "Ctrl + Alt + F8")]
     [InlineData(HotKeyTypeEnum.GlobalRegister, "Ctrl + A")]
@@ -34,7 +34,7 @@ public sealed class PuloniaTaskHotkeyTests
         PuloniaTaskHotkeyValidator.Validate(trigger);
     }
 
-    /// <summary>拒绝模式不兼容、修饰键单独使用及无效枚举键，不能保存后静默失效。</summary>
+    /// <summary>Rejection mode is incompatible, modifier keys are used alone and invalid enumeration keys cannot be saved and then expire silently. </summary>
     [Theory]
     [InlineData(HotKeyTypeEnum.GlobalRegister, "A")]
     [InlineData(HotKeyTypeEnum.GlobalRegister, "XButton1")]
@@ -49,7 +49,7 @@ public sealed class PuloniaTaskHotkeyTests
         => Assert.Throws<FormatException>(() => PuloniaTaskHotkeyValidator.Validate(new PuloniaTaskTrigger
         { Kind = PuloniaTaskTriggerKind.Hotkey, HotkeyType = type, Hotkey = hotkey }));
 
-    /// <summary>快捷键类型作为普通配置字段持久化，展示文本始终使用实际快捷键。</summary>
+    /// <summary>The shortcut key type is persisted as a normal configuration field, and the displayed text always uses the actual shortcut key. </summary>
     [Fact]
     public void Serialization_PersistsHotkeyTypeAndDerivedDisplayText()
     {
@@ -63,7 +63,7 @@ public sealed class PuloniaTaskHotkeyTests
         Assert.Equal("F8", restored.DisplayText);
     }
 
-    /// <summary>监听单键与同主键的全局组合键也冲突，而两种不同修饰组合可独立注册。</summary>
+    /// <summary>Monitoring single keys also conflicts with global key combinations with the same primary key, and two different modification combinations can be registered independently. </summary>
     [Fact]
     public void Conflict_UsesActualMonitorSemantics()
     {
@@ -75,7 +75,7 @@ public sealed class PuloniaTaskHotkeyTests
             HotKey.None, HotKeyTypeEnum.KeyboardMonitor));
     }
 
-    /// <summary>复用模型注册监听只登记共享表；冲突失败不创建 NativeWindow，也不移除原监听。</summary>
+    /// <summary>The reused model registration monitor only registers the shared table; if the conflict fails, the NativeWindow will not be created, and the original monitor will not be removed. </summary>
     [Fact]
     public void SharedModel_RejectsCrossTypeConflictWithoutStealingExistingMonitor()
     {
@@ -96,7 +96,7 @@ public sealed class PuloniaTaskHotkeyTests
         finally { second.UnRegisterHotKey(); first.UnRegisterHotKey(); }
     }
 
-    /// <summary>底层监听重复键注册失败后的 Dispose 不能清掉真正拥有该键的旧对象。</summary>
+    /// <summary>The Dispose after the underlying monitoring duplicate key registration fails cannot clear the old object that actually owns the key. </summary>
     [Fact]
     public void FailedMonitorRegistration_CleanupKeepsOriginalOwners()
     {

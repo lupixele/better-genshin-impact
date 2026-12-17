@@ -7,36 +7,36 @@ using System.Threading.Tasks;
 namespace BetterGenshinImpact.Core.Plugins.Pluggables;
 
 /// <summary>
-/// 可插拔能力接口的代理，由 <see cref="DispatchProxy"/> 在运行时生成接口实现。
-/// 每次调用向槽申请租约、在当前实例上执行，调用结束（返回 Task 时为任务完成）后归还租约。
+/// The proxy for the pluggable capability interface is implemented by <see cref="DispatchProxy"/> generating the interface at runtime.
+/// Each call applies for a lease to the slot and executes it on the current instance. The lease is returned after the call ends (when Task is returned, the task is completed).
 /// </summary>
 /// <remarks>
-/// DispatchProxy 要求代理类不是 sealed，且有无参构造函数。
+/// DispatchProxy requires that the proxy class is not sealed and has a no-argument constructor.
 /// </remarks>
 internal class PluggableProxy : DispatchProxy
 {
     /// <summary>
-    /// 所属注册表，用于报告调用失败。
+    /// Owning registry, used to report call failures.
     /// </summary>
     private PluggableRegistry _registry = null!;
 
     /// <summary>
-    /// 可插拔能力的槽。
+    /// Pluggable capability slot.
     /// </summary>
     private PluggableSlot _slot = null!;
 
     /// <summary>
-    /// 固定使用的实现标识，null 表示按用户选择。
+    /// Fixed implementation identifier, null means selected by user.
     /// </summary>
     private string? _pinnedId;
 
     /// <summary>
-    /// 为可插拔能力接口创建代理。
+    /// Create a proxy for the pluggable capability interface.
     /// </summary>
-    /// <param name="contract">可插拔能力接口。</param>
-    /// <param name="registry">所属注册表。</param>
-    /// <param name="slot">可插拔能力的槽。</param>
-    /// <param name="pinnedId">固定使用的实现标识，null 表示按用户选择。</param>
+    /// <param name="contract">Pluggable capability interface. </param>
+    /// <param name="registry"> belongs to the registry. </param>
+    /// <param name="slot">Slots for pluggable capabilities. </param>
+    /// <param name="pinnedId">Fixed implementation identifier, null means selected by user. </param>
     public static object Create(Type contract, PluggableRegistry registry, PluggableSlot slot, string? pinnedId)
     {
         var proxy = DispatchProxy.Create(contract, typeof(PluggableProxy));
@@ -59,7 +59,7 @@ internal class PluggableProxy : DispatchProxy
         }
         catch (TargetInvocationException e) when (e.InnerException is not null)
         {
-            // 拆开反射包装，调用方看到的异常与直接调用实现时相同
+            // After unpacking the reflection, the exception seen by the caller is the same as when calling the implementation directly.
             lease.Dispose();
             _registry.OnCallFailed(lease.Instance.Implementation, e.InnerException);
             ExceptionDispatchInfo.Throw(e.InnerException);
@@ -73,7 +73,7 @@ internal class PluggableProxy : DispatchProxy
 
         if (result is Task task)
         {
-            // 返回原任务对象以保持返回类型；任务完成后再归还租约，保证异步调用期间实例不被释放
+            // Return the original task object to maintain the return type; return the lease after the task is completed to ensure that the instance is not released during the asynchronous call
             task.ContinueWith(static (completed, state) =>
                 {
                     var (registry, completedLease) = ((PluggableRegistry, PluggableLease))state!;

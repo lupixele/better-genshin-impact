@@ -17,40 +17,40 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.AutoCook;
 
 /// <summary>
-/// 自动烹饪：在烹饪界面识别完美烹饪区间并自动按下空格
+/// Automatic cooking: Identify the perfect cooking zone on the cooking interface and automatically press the space button
 /// </summary>
-[SoloTaskInfo(TaskId, "自动烹饪", Group = "采集与生活", Order = 330, Scopes = SoloTaskScopes.Standalone)]
+[SoloTaskInfo(TaskId, "Auto Cook", Group = "Collection and life", Order = 330, Scopes = SoloTaskScopes.Standalone)]
 public class AutoCookTask : ISoloTask<NoParam, NoData>
 {
     /// <summary>
-    /// 稳定任务标识
+    /// Stable task ID
     /// </summary>
     public const string TaskId = "auto_cook";
 
     private readonly ILogger<AutoCookTask> _logger = App.GetLogger<AutoCookTask>();
     private const int UiCheckIntervalMs = 400;
-    private const int PeakMinCount = 600; // 最小仙跳墙 700 多
+    private const int PeakMinCount = 600; // The smallest fairy jumps over the wall more than 700
     private const int PeakTolerance = 20;
     private const int PeakStableFrameCount = 3;
-    private const int TriggerDropCount = 300; // 正常是 400多
+    private const int TriggerDropCount = 300; // Normally more than 400
     private static readonly Rect CookColorRect1080P = new(600, 660, 730, 190);
     private static readonly Scalar TargetCookColor = new(255, 192, 64);
 
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根，由创建方传入
+    /// Configuration root, passed in by the creator
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 创建自动烹饪任务
+    /// Create automated cooking tasks
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
+    /// <param name="config">Configure root </param>
     public AutoCookTask(GameRuntime runtime, AllConfig config)
     {
         _runtime = runtime;
@@ -58,11 +58,11 @@ public class AutoCookTask : ISoloTask<NoParam, NoData>
     }
 
     /// <summary>
-    /// 运行自动烹饪，直到取消；开启“检测到自动烹饪按钮时结束”且识别到该按钮时返回成功。取消时抛出异常
+    /// Run automatic cooking until canceled; turn on "End when automatic cooking button is detected" and return success when the button is recognized. Throws exception when canceling
     /// </summary>
-    /// <param name="param">空参数</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>任务结果</returns>
+    /// <param name="param">Empty parameter</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Task Result</returns>
     public async Task<SoloTaskResult<NoData>> RunAsync(NoParam param, CancellationToken ct)
     {
         var assetScale = _runtime.SystemInfo.AssetScale;
@@ -72,7 +72,7 @@ public class AutoCookTask : ISoloTask<NoParam, NoData>
         var peakMinCount = (int)(PeakMinCount * assetScale);
         var triggerDropCount = (int)(TriggerDropCount * assetScale);
         var cookColorRect = ScaleRect(CookColorRect1080P, assetScale);
-        _logger.LogInformation("自动烹饪任务启动");
+        _logger.LogInformation("Automatic cooking task starts");
         var lastUiCheckTime = DateTime.MinValue;
         var inCookUi = false;
         int? peakColorCount = null;
@@ -104,16 +104,16 @@ public class AutoCookTask : ISoloTask<NoParam, NoData>
                         var e = captureRegion.Find(ElementRecognition.Get("BtnWhiteRecover", captureRegion));
                         if (e.IsExist())
                         {
-                            // 出现自动烹饪按钮说明熟练度已满，确认完成
-                            _logger.LogInformation("自动烹饪：{Text}", "检测到自动烹饪按钮，结束任务");
-                            return SoloTaskResult.Success("检测到自动烹饪按钮，结束任务");
+                            // The automatic cooking button appears, indicating that the proficiency level is full, and the completion is confirmed.
+                            _logger.LogInformation("Automatic cooking: {Text}", "Automatic cooking button detected, end task");
+                            return SoloTaskResult.Success("Automatic cooking button detected, end task");
                         }
                     }
 
                     if (Bv.ClickWhiteConfirmButton(captureRegion))
                     {
                         ResetPeakState(ref peakColorCount, ref peakCandidate, ref peakCandidateStableFrames);
-                        _logger.LogInformation("自动烹饪：{Text}", "自动点击确认");
+                        _logger.LogInformation("Automatic cooking: {Text}", "Automatically click to confirm");
                     }
                 }
             }
@@ -126,23 +126,23 @@ public class AutoCookTask : ISoloTask<NoParam, NoData>
                     if (currentColorCount <= peakColorCount.Value - triggerDropCount)
                     {
                         InputHub.Foreground.Keyboard.KeyPress(User32.VK.VK_SPACE);
-                        _logger.LogInformation("自动烹饪：{Text}", $"烹饪条像素数量较峰值下降超过{triggerDropCount}，按下空格。峰值:{peakColorCount.Value} 当前:{currentColorCount}");
+                        _logger.LogInformation("Automatic cooking: {Text}", $"The number of pixels in the cooking bar has dropped by more than {triggerDropCount} from the peak, press space. Peak:{peakColorCount.Value} Current:{currentColorCount}");
                         ResetPeakState(ref peakColorCount, ref peakCandidate, ref peakCandidateStableFrames);
                     }
                 }
                 else if (TryBuildPeak(currentColorCount, peakMinCount, ref peakCandidate, ref peakCandidateStableFrames, out var builtPeak))
                 {
                     peakColorCount = builtPeak;
-                    _logger.LogInformation("自动烹饪：{Text}", $"识别到完美烹饪条峰值像素数:{builtPeak}");
+                    _logger.LogInformation("Automatic cooking: {Text}", $"Peak pixel number of perfect cooking bars recognized: {builtPeak}");
                 }
             }
 
             await _runtime.Delay(checkIntervalMs, ct);
         }
 
-        // 循环只会因取消结束，取消时向上抛出
+        // The loop will only end due to cancellation, and will be thrown upward when cancelled.
         ct.ThrowIfCancellationRequested();
-        return SoloTaskResult.Unverified("自动烹饪结束");
+        return SoloTaskResult.Unverified("Automatic cooking ends");
     }
 
     private static void ResetPeakState(ref int? peakColorCount, ref int? peakCandidate, ref int peakCandidateStableFrames)

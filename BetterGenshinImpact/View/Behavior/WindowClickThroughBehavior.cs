@@ -7,8 +7,8 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.View.Behavior;
 
 /// <summary>
-/// 根据绑定值切换分层窗口的点击穿透。
-/// 穿透时加上 WS_EX_TRANSPARENT | WS_EX_LAYERED，关闭穿透时去掉这两个样式（与原 MaskWindow.SetClickThrough 一致）。
+/// Toggle clickthrough for layered windows based on binding value.
+/// Add WS_EX_TRANSPARENT | WS_EX_LAYERED when passing through, and remove these two styles when turning off passing through (consistent with the original MaskWindow.SetClickThrough).
 /// </summary>
 public sealed class WindowClickThroughBehavior : Behavior<Window>
 {

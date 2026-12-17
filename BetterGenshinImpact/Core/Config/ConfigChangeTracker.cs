@@ -12,30 +12,30 @@ using System.Text.Json.Serialization;
 namespace BetterGenshinImpact.Core.Config;
 
 /// <summary>
-/// 递归追踪配置对象图中所有 <see cref="INotifyPropertyChanged"/> / <see cref="INotifyCollectionChanged"/> 节点的变更。
+/// Recursively track changes to all <see cref="INotifyPropertyChanged"/> / <see cref="INotifyCollectionChanged"/> nodes in the configuration object graph.
 /// <para>
-/// 订阅是增量且幂等的：
-/// 1. 已访问对象记录在 <see cref="ConditionalWeakTable{TKey,TValue}"/> 中，同一对象只订阅一次，也天然防环，且不阻止 GC；
-/// 2. 属性被整体替换为新对象、集合新增元素时，只补订阅新出现的对象；
-/// 3. 被替换掉的旧对象不主动退订，它们之后再触发事件也只是多一次无害的变更回调。
+/// Subscriptions are incremental and idempotent:
+/// 1. The visited object is recorded in <see cref="ConditionalWeakTable{TKey,TValue}"/>. The same object is only subscribed once, which is naturally anti-loop and does not prevent GC;
+/// 2. When attributes are replaced as a whole with new objects and new elements are added to the collection, only newly appearing objects are subscribed;
+/// 3. The replaced old objects do not actively unsubscribe, and if they trigger events later, it will only be one more harmless change callback.
 /// </para>
 /// <para>
-/// 不做全量重扫：根节点上的子配置是无通知的自动属性，运行时可能被临时替换（如地脉花任务临时替换 AutoFightConfig），
-/// 全量重扫会把追踪挂到临时对象上。
+/// No full rescan: The sub-configuration on the root node is an automatic attribute without notification and may be temporarily replaced during runtime (for example, the Leyline Flower task temporarily replaces AutoFightConfig).
+/// Full rescan will hang the tracking on the temporary object.
 /// </para>
-/// 回调在触发事件的线程上同步执行。
+/// The callback is executed synchronously on the thread that triggered the event.
 /// </summary>
 internal sealed class ConfigChangeTracker
 {
     /// <summary>
-    /// 递归深度上限，防御异常的对象图
+    /// Upper limit of recursion depth, object graph to defend against anomalies
     /// </summary>
     private const int MaxDepth = 32;
 
     private static readonly object Marker = new();
 
     /// <summary>
-    /// 每个类型可继续向下追踪的属性（按属性名索引）
+    /// Attributes that can be tracked down for each type (indexed by attribute name)
     /// </summary>
     private static readonly ConcurrentDictionary<Type, Dictionary<string, PropertyInfo>> TrackablePropertyCache = new();
 
@@ -43,14 +43,14 @@ internal sealed class ConfigChangeTracker
     private readonly object _trackedLocker = new();
     private readonly Action<object> _onChanged;
 
-    /// <param name="onChanged">任意节点变更时回调，参数为触发事件的对象（属性所属对象或集合本身）</param>
+    /// <param name="onChanged">Callback when any node changes, the parameter is the object that triggered the event (the object to which the attribute belongs or the collection itself) </param>
     public ConfigChangeTracker(Action<object> onChanged)
     {
         _onChanged = onChanged;
     }
 
     /// <summary>
-    /// 从根节点开始追踪
+    /// Start tracing from the root node
     /// </summary>
     public void Track(object root)
     {
@@ -93,7 +93,7 @@ internal sealed class ConfigChangeTracker
 
         if (node is not INotifyPropertyChanged)
         {
-            // 只沿着可通知对象向下展开属性，普通 POCO（如 GiTpPosition）没有变更通知，且可能存在会抛异常的计算属性
+            // Only expand properties downward along the notifiable object. Ordinary POCOs (such as GiTpPosition) do not have change notifications, and there may be computed properties that will throw exceptions.
             return;
         }
 
@@ -115,7 +115,7 @@ internal sealed class ConfigChangeTracker
             switch (node)
             {
                 case IDictionary dictionary:
-                    // 先拷贝一份，缩短与其他线程并发修改的冲突窗口
+                    // Make a copy first to shorten the conflict window with concurrent modifications by other threads.
                     foreach (var value in dictionary.Values.Cast<object?>().ToArray())
                     {
                         Visit(value, depth + 1);
@@ -133,7 +133,7 @@ internal sealed class ConfigChangeTracker
         }
         catch (Exception e) when (e is InvalidOperationException or ArgumentException)
         {
-            // 其他线程正在修改集合，尽力而为：新元素会在下一次 CollectionChanged 或属性替换时补订阅
+            // Other threads are modifying the collection, doing their best: new elements will be oversubscribed on the next CollectionChanged or property replacement
         }
     }
 
@@ -146,12 +146,12 @@ internal sealed class ConfigChangeTracker
 
         if (string.IsNullOrEmpty(e.PropertyName))
         {
-            // 约定：属性名为空表示所有属性都已变化
+            // Convention: an empty attribute name indicates that all attributes have changed
             VisitChildren(sender, 0);
         }
         else if (GetTrackableProperties(sender.GetType()).TryGetValue(e.PropertyName, out var property))
         {
-            // 子对象可能被整体替换，补订阅新值
+            // Sub-objects may be replaced as a whole and new values ​​subscribed.
             Visit(TryGetValue(property, sender), 0);
         }
 
@@ -188,13 +188,13 @@ internal sealed class ConfigChangeTracker
         }
         catch
         {
-            // 计算属性可能抛异常（如依赖未初始化的数据），跳过即可
+            // Computed properties may throw exceptions (such as relying on uninitialized data), just skip it
             return null;
         }
     }
 
     /// <summary>
-    /// 只追踪可能产生变更通知或包含可通知元素的引用类型实例
+    /// Only track reference type instances that may generate change notifications or contain notifiable elements
     /// </summary>
     private static bool IsTrackableInstance(object node)
     {
@@ -211,7 +211,7 @@ internal sealed class ConfigChangeTracker
         return TrackablePropertyCache.GetOrAdd(type, static t => t
             .GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(IsTrackableProperty)
-            // 派生类用 new 隐藏基类属性时会出现同名属性，取第一个（最派生）即可
+            // When a derived class uses new to hide a base class attribute, an attribute with the same name will appear. Just take the first (most derived) one.
             .GroupBy(p => p.Name, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal));
     }
@@ -229,7 +229,7 @@ internal sealed class ConfigChangeTracker
             return false;
         }
 
-        // 不参与序列化的属性不属于配置内容
+        // Properties that do not participate in serialization do not belong to the configuration content
         var jsonIgnore = property.GetCustomAttribute<JsonIgnoreAttribute>();
         return jsonIgnore is not { Condition: JsonIgnoreCondition.Always };
     }

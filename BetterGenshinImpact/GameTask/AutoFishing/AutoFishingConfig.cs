@@ -4,45 +4,45 @@ using System;
 namespace BetterGenshinImpact.GameTask.AutoFishing;
 
 /// <summary>
-/// 自动钓鱼配置
+/// Automatic fishing configuration
 /// </summary>
 [Serializable]
 public partial class AutoFishingConfig : ObservableObject
 {
     /// <summary>
-    /// 触发器是否启用
-    /// 启用后：
-    /// 1. 自动判断是否进入钓鱼状态
-    /// 2. 自动提杆
-    /// 3. 自动拉条
+    /// Is the trigger enabled?
+    /// After enabling:
+    /// 1. Automatically determine whether to enter fishing state
+    /// 2. Automatic lifting rod
+    /// 3. Automatic pull bar
     /// </summary>
     [ObservableProperty] private bool _enabled = false;
 
     ///// <summary>
-    ///// 鱼儿上钩文字识别区域
-    ///// 暂时无用
+    ///// Fish hooked text recognition area
+    ///// temporarily useless
     ///// </summary>
     //[ObservableProperty] private Rect _fishHookedRecognitionArea = Rect.Empty;
 
     /// <summary>
-    /// 自动抛竿是否启用
+    /// Whether automatic pole throwing is enabled
     /// </summary>
     [ObservableProperty] private bool _autoThrowRodEnabled = false;
 
     /// <summary>
-    /// 自动抛竿未上钩超时时间(秒)
+    /// Automatic throwing rod without hook timeout time (seconds)
     /// </summary>
     [ObservableProperty] private int _autoThrowRodTimeOut = 15;
     
     /// <summary>
-    /// 整个任务超时时间
+    /// Task Timeout
     /// </summary>
     [ObservableProperty]
     private int _wholeProcessTimeoutSeconds = 300;
 
     /// <summary>
-    /// 昼夜策略
-    /// 钓全天的鱼、还是只钓白天或夜晚的鱼
+    /// Day/Night Strategy
+    /// Fish all day long or just day or night fish?
     /// </summary>
     [ObservableProperty]
     private FishingTimePolicy _fishingTimePolicy = FishingTimePolicy.All;

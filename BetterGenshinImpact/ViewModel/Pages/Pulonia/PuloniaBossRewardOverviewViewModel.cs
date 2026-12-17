@@ -14,54 +14,54 @@ using CommunityToolkit.Mvvm.Input;
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
 /// <summary>
-/// 账户页“首领领奖”：只读列出所选账户在各计划（普通计划与一条龙配置）的自动首领讨伐节点中，当前重置批次内的累计成功领奖次数。
-/// 次数存放在账户的 boss-rewards.json，键是（计划 ID、节点 ID、重置批次）的哈希，只能按会话中已知的节点逐个查询；
-/// 重置批次取节点当前有效参数，与运行时和节点设置中的读取方式一致。页签显示时读取，本进程写入该账户的进度后刷新。
+/// Account page "Boss Rewards": Read-only list of the selected account's cumulative number of successful rewards within the current reset batch in the automatic boss crusade node of each plan (normal plan and one-stop configuration).
+/// The times are stored in the account's boss-rewards.json, and the key is the hash of (plan ID, node ID, reset batch), which can only be queried one by one by nodes known in the session;
+/// Reset the batch to get the current valid parameters of the node, which is consistent with the reading method in runtime and node settings. It is read when the tab is displayed, and refreshed after the process writes the progress of the account.
 /// </summary>
 public partial class PuloniaBossRewardOverviewViewModel : ObservableObject
 {
-    /// <summary>自动首领讨伐节点的任务类型。</summary>
+    /// <summary>The task type of automatic boss subjugation node. </summary>
     private static readonly string BossTaskType = PuloniaSoloTaskExecutor.ToTaskType(AutoBossTask.TaskId);
 
-    /// <summary>编辑会话：计划文档与账户服务。</summary>
+    /// <summary>Edit Session: Plan Documents and Account Services. </summary>
     private readonly PuloniaPlanEditingSession _session;
 
-    /// <summary>页面所在的 UI 线程；账户进度事件来自写入线程。</summary>
+    /// <summary>The UI thread where the page is located; account progress events come from the writing thread. </summary>
     private readonly Dispatcher _dispatcher;
 
-    /// <summary>当前查看的账户 ID；尚未选中账户时为空。</summary>
+    /// <summary>The currently viewed account ID; empty when no account is selected. </summary>
     private string? _accountId;
 
-    /// <summary>页签是否正在显示；只在显示时响应账户进度变化。</summary>
+    /// <summary>Whether the tab is being displayed; it will only respond to account progress changes when it is displayed. </summary>
     private bool _isShown;
 
-    /// <summary>读取版本；新的读取开始后，较早读取的结果不再写入列表。</summary>
+    /// <summary>Read version; after a new read starts, the results of earlier reads are no longer written to the list. </summary>
     private int _generation;
 
-    /// <summary>当前账户有领奖记录的节点，按计划顺序与节点顺序排列。</summary>
+    /// <summary>The nodes with award-winning records in the current account are arranged in plan order and node order. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEmpty), nameof(ShowEmptyText))]
     private IReadOnlyList<PuloniaBossRewardEntryViewModel> _entries = [];
 
-    /// <summary>列表上方的计数说明；没有首领讨伐任务时为空。</summary>
+    /// <summary>The count description above the list; it is empty when there is no boss crusade mission. </summary>
     [ObservableProperty] private string _summaryText = string.Empty;
 
-    /// <summary>列表为空时的说明。</summary>
-    [ObservableProperty] private string _emptyText = "请先选择账户。";
+    /// <summary>Explanation when the list is empty. </summary>
+    [ObservableProperty] private string _emptyText = "Please select an account first.";
 
-    /// <summary>正在读取。</summary>
+    /// <summary>Reading. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowEmptyText))]
     private bool _isLoading;
 
-    /// <summary>列表为空。</summary>
+    /// <summary>The list is empty. </summary>
     public bool IsEmpty => Entries.Count == 0;
 
-    /// <summary>是否显示空列表说明：读取期间只显示进度，不显示上一次的说明。</summary>
+    /// <summary>Whether to display the empty list description: only the progress is displayed during reading, and the last description is not displayed. </summary>
     public bool ShowEmptyText => IsEmpty && !IsLoading;
 
-    /// <summary>建立首领领奖列表并订阅账户进度变化；构造时不读取文件。</summary>
-    /// <param name="session">编辑会话。</param>
+    /// <summary>Create a leader reward list and subscribe to account progress changes; no files are read during construction. </summary>
+    /// <param name="session">Edit session. </param>
     public PuloniaBossRewardOverviewViewModel(PuloniaPlanEditingSession session)
     {
         _session = session;
@@ -69,8 +69,8 @@ public partial class PuloniaBossRewardOverviewViewModel : ObservableObject
         _session.AccountService.AccountProgressChanged += OnAccountProgressChanged;
     }
 
-    /// <summary>切换查看的账户；页签正在显示时立即重新读取，否则清空列表，等页签显示时读取。</summary>
-    /// <param name="accountId">账户 ID；为空表示尚未选中账户。</param>
+    /// <summary>Switch the viewed account; re-read immediately when the tab is displayed, otherwise clear the list and read when the tab is displayed. </summary>
+    /// <param name="accountId">Account ID; empty means the account has not been selected. </param>
     public void SetAccount(string? accountId)
     {
         if (_accountId == accountId) return;
@@ -80,7 +80,7 @@ public partial class PuloniaBossRewardOverviewViewModel : ObservableObject
         if (_isShown) _ = LoadAsync();
     }
 
-    /// <summary>页签显示时读取（由视图 Loaded 通过 Behaviors 调用）。</summary>
+    /// <summary>Read when the tab is displayed (called by the view Loaded through Behaviors). </summary>
     [RelayCommand]
     private Task ShowAsync()
     {
@@ -88,16 +88,16 @@ public partial class PuloniaBossRewardOverviewViewModel : ObservableObject
         return LoadAsync();
     }
 
-    /// <summary>页签隐藏后不再响应账户进度变化（由视图 Unloaded 通过 Behaviors 调用）。</summary>
+    /// <summary>The tab no longer responds to account progress changes after being hidden (called by the view Unloaded through Behaviors). </summary>
     [RelayCommand]
     private void Hide() => _isShown = false;
 
-    /// <summary>手动重新读取（例如其他实例刚写入了次数）。</summary>
+    /// <summary> Manual re-read (for example, other instances have just written times). </summary>
     [RelayCommand]
     private Task RefreshAsync() => LoadAsync();
 
     /// <summary>
-    /// 读取所选账户在各自动首领讨伐节点当前批次内的次数，只列出次数大于 0 的节点；读取失败时在列表处说明原因。
+    /// Read the number of times the selected account has been used in the current batch of automatic leader subjugation nodes, and only list nodes with times greater than 0; if the reading fails, explain the reason in the list.
     /// </summary>
     internal async Task LoadAsync()
     {
@@ -106,25 +106,25 @@ public partial class PuloniaBossRewardOverviewViewModel : ObservableObject
         {
             Entries = [];
             SummaryText = string.Empty;
-            EmptyText = "请先选择账户。";
+            EmptyText = "Please select an account first.";
             return;
         }
         IsLoading = true;
         try
         {
-            // 1. 账户页可能先于任务计划页打开：先完成会话的首次加载，才能列出计划中的节点
+            // 1. The account page may be opened before the task planning page: the first load of the session must be completed before the nodes in the plan can be listed.
             await _session.InitializeAsync();
             if (!_session.IsInitialized)
             {
                 if (generation != _generation) return;
                 Entries = [];
                 SummaryText = string.Empty;
-                EmptyText = "任务计划加载失败，无法列出首领讨伐任务。";
+                EmptyText = "The mission plan failed to load and the boss quest mission could not be listed.";
                 return;
             }
-            // 2. 收集各计划自身的自动首领讨伐节点；引用计划中的节点按它所在的计划记录，不在引用处重复列出
+            // 2. Collect the automatic leader subjugation nodes of each plan; the nodes in the reference plan are recorded according to the plan in which they are located, and are not listed repeatedly at the reference point.
             var nodes = CollectBossNodes();
-            // 3. 逐个节点读取当前重置批次内的次数
+            // 3. Read the number of times in the current reset batch node by node
             var entries = new List<PuloniaBossRewardEntryViewModel>();
             foreach (var node in nodes)
             {
@@ -132,16 +132,16 @@ public partial class PuloniaBossRewardOverviewViewModel : ObservableObject
                 if (count > 0)
                     entries.Add(new PuloniaBossRewardEntryViewModel(node.PlanName, node.NodeName, count, node.Limit));
             }
-            // 读取期间切换了账户或开始了新的读取，旧结果不再显示
+            // If you switch accounts or start a new read during reading, the old results will no longer be displayed.
             if (generation != _generation) return;
             Entries = entries;
             SummaryText = nodes.Count == 0
                 ? string.Empty
-                : $"共 {nodes.Count} 个自动首领讨伐任务，其中 {entries.Count} 个在当前重置批次内有领奖记录。"
-                  + "次数按任务分别统计，在任务设置中“清空累计”后重新从 0 开始。";
+                : $"There are {nodes.Count} automatic boss subjugation missions in total, {entries.Count} of which have reward records in the current reset batch."
+                  + "The times are counted separately by task. After 'Clear Accumulation' in the task settings, it will start from 0 again.";
             EmptyText = nodes.Count == 0
-                ? "任务计划和一条龙配置中没有自动首领讨伐任务。"
-                : "这个账户在当前重置批次内还没有首领领奖记录。";
+                ? "There are no automatic boss quests in mission plans and dragon configurations."
+                : "This account has no leader reward record in the current reset batch.";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Newtonsoft.Json.JsonException
                                        or PuloniaTaskValidationException or InvalidOperationException)
@@ -149,7 +149,7 @@ public partial class PuloniaBossRewardOverviewViewModel : ObservableObject
             if (generation != _generation) return;
             Entries = [];
             SummaryText = string.Empty;
-            EmptyText = "读取首领领奖次数失败：" + ex.Message;
+            EmptyText = "Failed to read the number of times the leader has received rewards:" + ex.Message;
         }
         finally
         {
@@ -158,17 +158,17 @@ public partial class PuloniaBossRewardOverviewViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 按普通计划、一条龙配置的顺序列出会话中的自动首领讨伐节点，以及运行时使用的计划 ID、节点 ID、重置批次与累计上限。
+    /// List the automatic boss subjugation nodes in the session in the order of normal plan and one-stop configuration, as well as the plan ID, node ID, reset batch and cumulative upper limit used during runtime.
     /// </summary>
     private List<BossNode> CollectBossNodes()
     {
         var nodes = new List<BossNode>();
         foreach (var (document, prefix) in _session.Documents.Select(document => (document, string.Empty))
-                     .Concat(_session.OneDragonDocuments.Select(document => (document, "一条龙："))))
+                     .Concat(_session.OneDragonDocuments.Select(document => (document, "One-stop service:"))))
         {
             foreach (var node in document.EnumerateNodes().Where(node => node.IsLeaf && node.TaskType == BossTaskType))
             {
-                // 与执行器相同：重置批次与累计上限取节点当前有效参数，缺省为空批次与不限制
+                // Same as the executor: reset the batch and cumulative upper limit to take the current valid parameters of the node, the default is empty batch and no limit
                 var values = document.GetOneDragonParameters(node);
                 var resetId = values.Value<string>(PuloniaSoloTaskExecutor.BossRewardCountResetParameter) ?? string.Empty;
                 var limit = values.Value<int?>(PuloniaSoloTaskExecutor.BossTotalRunCountLimitParameter) ?? 0;
@@ -178,8 +178,8 @@ public partial class PuloniaBossRewardOverviewViewModel : ObservableObject
         return nodes;
     }
 
-    /// <summary>节点在计划中的位置：上级分组与节点名，例如“周常 / 讨伐雷音权现”。</summary>
-    /// <param name="node">计划节点。</param>
+    /// <summary>The position of the node in the plan: the superior group and node name, such as "Zhou Chang/Crunt against Lei Yin Quanxian". </summary>
+    /// <param name="node">Plan node. </param>
     private static string DescribeNode(PuloniaTaskNodeViewModel node)
     {
         var names = new List<string> { node.Name };
@@ -188,7 +188,7 @@ public partial class PuloniaBossRewardOverviewViewModel : ObservableObject
         return string.Join(" / ", names);
     }
 
-    /// <summary>本进程写入或清除了账户进度后，页签正在显示且是当前账户时重新读取。</summary>
+    /// <summary>After this process writes or clears the account progress, read it again when the tab is displayed and it is the current account. </summary>
     private void OnAccountProgressChanged(object? sender, PuloniaAccountProgressChangedEventArgs e)
     {
         if (_dispatcher.HasShutdownStarted) return;
@@ -199,25 +199,25 @@ public partial class PuloniaBossRewardOverviewViewModel : ObservableObject
         });
     }
 
-    /// <summary>一个自动首领讨伐节点的查询身份与显示信息。</summary>
-    /// <param name="PlanId">节点所在计划的 ID。</param>
-    /// <param name="TaskId">节点 ID。</param>
-    /// <param name="ResetId">节点当前的重置批次。</param>
-    /// <param name="PlanName">计划显示名，一条龙配置带“一条龙：”前缀。</param>
-    /// <param name="NodeName">节点在计划中的位置与名称。</param>
-    /// <param name="Limit">累计上限；0 表示不限制。</param>
+    /// <summary>The query identity and display information of an automatic leader crusade node. </summary>
+    /// The ID of the plan where the <param name="PlanId"> node is located. </param>
+    /// <param name="TaskId">Node ID. </param>
+    /// <param name="ResetId">Node’s current reset batch. </param>
+    /// <param name="PlanName">Plan display name, one-stop configuration with "One-stop:" prefix. </param>
+    /// The position and name of the <param name="NodeName">node in the plan. </param>
+    /// <param name="Limit">Cumulative upper limit; 0 means no limit. </param>
     private sealed record BossNode(string PlanId, string TaskId, string ResetId, string PlanName, string NodeName, int Limit);
 }
 
 /// <summary>
-/// “首领领奖”列表中的一行：计划名、节点名与当前重置批次内的累计成功领奖次数。
+/// A row in the "Leader Receives Rewards" list: plan name, node name, and the cumulative number of successful rewards received within the current reset batch.
 /// </summary>
-/// <param name="PlanName">计划显示名，一条龙配置带“一条龙：”前缀。</param>
-/// <param name="NodeName">节点在计划中的位置与名称。</param>
-/// <param name="Count">累计成功领奖次数。</param>
-/// <param name="Limit">节点设置的累计上限；0 表示不限制。</param>
+/// <param name="PlanName">Plan display name, one-stop configuration with "One-stop:" prefix. </param>
+/// The position and name of the <param name="NodeName">node in the plan. </param>
+/// <param name="Count">The cumulative number of successful rewards received. </param>
+/// <param name="Limit">The cumulative upper limit set by the node; 0 means no limit. </param>
 public sealed record PuloniaBossRewardEntryViewModel(string PlanName, string NodeName, int Count, int Limit)
 {
-    /// <summary>次数说明，设置了累计上限时一并显示，例如“3 次（上限 10）”。</summary>
-    public string CountText => Limit > 0 ? $"{Count} 次（上限 {Limit}）" : $"{Count} 次";
+    /// <summary>Number of times description, displayed when a cumulative upper limit is set, such as "3 times (upper limit 10)". </summary>
+    public string CountText => Limit > 0 ? $"{Count} times (maximum {Limit})" : $"{Count} times";
 }

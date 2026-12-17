@@ -4,23 +4,23 @@ using Newtonsoft.Json;
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 保存任务计划列表的界面顺序；该顺序不属于任何单个计划的执行内容。
+/// Saves the interface order of the task plan list; this order does not belong to the execution content of any single plan.
 /// </summary>
 public sealed class PuloniaTaskPlanCatalog
 {
     /// <summary>
-    /// 当前支持的目录格式版本。
+    /// Currently supported directory format versions.
     /// </summary>
     public const int CurrentSchemaVersion = 1;
 
     /// <summary>
-    /// 目录文件格式版本。
+    /// Directory file format version.
     /// </summary>
     [JsonProperty("schema_version", Required = Required.Always)]
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
 
     /// <summary>
-    /// 按界面显示顺序排列的稳定计划 ID；已不存在的 ID 会在读取时忽略。
+    /// Stable plan IDs in the order displayed on the interface; IDs that no longer exist are ignored when reading.
     /// </summary>
     [JsonProperty("plan_order", Required = Required.DisallowNull)]
     public List<string> PlanOrder { get; set; } = [];

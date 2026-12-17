@@ -18,20 +18,20 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.View;
 
 /// <summary>
-/// 覆盖在游戏窗口上的遮罩窗口，用于显示识别结果、日志、状态、指标、地图点位等。
-/// 只能由 IMaskWindowHost 通过 DI 创建；View 层以外的代码不应引用本类型。
+/// The mask window covering the game window is used to display recognition results, logs, status, indicators, map points, etc.
+/// Can only be created by IMaskWindowHost via DI; code outside the View layer should not reference this type.
 /// </summary>
 public partial class MaskWindow : Window
 {
     private readonly MaskWindowViewModel _viewModel;
     private readonly IRichTextBox _richTextBox;
     private readonly ILogger<MaskWindow> _logger;
-    /// <summary>窗口拥有合并调度的日志维护，避免TextChanged同步递归裁剪。</summary>
+    /// The <summary> window has merged scheduled log maintenance to avoid synchronous recursive pruning of TextChanged. </summary>
     private readonly OverlayLogDocument _logDocument;
 
     /// <summary>
-    /// 游戏运行环境服务。计算 DPI 时读取 <see cref="GameRuntimeService.Current"/> 的窗口句柄，不缓存。
-    /// 本窗口经 Func&lt;MaskWindow&gt; 延迟创建，注入它不会与调度器形成 DI 环
+    /// Game running environment services. Read the window handle of <see cref="GameRuntimeService.Current"/> when calculating DPI, without caching.
+    /// This window is created lazily by Func&lt;MaskWindow&gt;. Injecting it will not form a DI loop with the scheduler.
     /// </summary>
     private readonly GameRuntimeService _runtimeService;
 
@@ -62,14 +62,14 @@ public partial class MaskWindow : Window
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        // 宿主在 Show 前已设置尺寸，首次 SizeChanged 可能早于 Behaviors 的事件订阅，加载时补齐布局保存所需的宽高。
+        // The host has set the size before Show. The first SizeChanged may be earlier than the Event Subscription of Behaviors, and the width and height required for layout saving will be filled in when loading.
         _viewModel.WindowSizeChangedCommand.Execute(RenderSize);
         _richTextBox.RichTextBox = LogTextBox;
     }
 
     protected override void OnSourceInitialized(EventArgs e)
     {
-        // 先设置窗口样式，再触发 SourceInitialized，保证 WindowClickThroughBehavior 最后应用点击穿透状态
+        // Set the window style first, then trigger SourceInitialized to ensure that WindowClickThroughBehavior finally applies the click through state.
         this.SetLayeredWindow();
         this.SetChildWindow();
         this.HideFromAltTab();
@@ -80,7 +80,7 @@ public partial class MaskWindow : Window
     {
         _viewModel.PropertyChanged -= ViewModelOnPropertyChanged;
         _logDocument.Dispose();
-        // 已关闭窗口不再接收后台排队日志；不能清除另一新窗口的目标。
+        // Closed windows no longer receive background queue logs; the target of another new window cannot be cleared.
         if (ReferenceEquals(_richTextBox.RichTextBox, LogTextBox)) _richTextBox.RichTextBox = null!;
 
         _mapLabelCategorySelectCts?.Cancel();
@@ -97,7 +97,7 @@ public partial class MaskWindow : Window
     }
 
     /// <summary>
-    /// 点位选择器关闭时，同步隐藏它弹出的搜索窗口（搜索窗口是本视图自己持有的子窗口）
+    /// When the point selector is closed, the search window that pops up is synchronously hidden (the search window is a sub-window held by this view)
     /// </summary>
     private void ViewModelOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -171,7 +171,7 @@ public partial class MaskWindow : Window
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
-            _logger.LogWarning(ex, "切换地图标点分类时发生异常");
+            _logger.LogWarning(ex, "An exception occurred when switching map point categories");
         }
     }
 }

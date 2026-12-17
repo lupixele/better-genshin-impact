@@ -6,7 +6,7 @@
         xmlns:i18n="clr-namespace:BetterGenshinImpact.Service.I18n"
         ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
         ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-        Title="{i18n:T 选择捕获窗口}"
+        Title="{i18n:T Select Capture Window}"
         Width="800"
         Height="450"
         ExtendsContentIntoTitleBar="True"
@@ -16,7 +16,7 @@
         PreviewKeyDown="FluentWindow_PreviewKeyDown">
 
     <ui:FluentWindow.Resources>
-        <!-- ListBoxItem Fluent UI 样式 -->
+        <!-- ListBoxItem Fluent UI style -->
         <Style TargetType="ListBoxItem">
             <Setter Property="Margin" Value="8,4" />
             <Setter Property="Padding" Value="12" />
@@ -61,7 +61,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- 标题区域 -->
+        <!-- title area -->
         <Border Grid.Row="0" 
                 Padding="24,36,24,20">
             <Grid>
@@ -70,20 +70,20 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <TextBlock Text="{i18n:T 选择捕获窗口}" 
+                <TextBlock Text="{i18n:T Select Capture Window}" 
                          FontSize="24" 
                          FontWeight="SemiBold"
                          Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
 
                 <TextBlock Grid.Row="1"
-                         Text="{i18n:T 双击选中要捕获的窗口}" 
+                         Text="{i18n:T Double-click the window to capture}" 
                          Margin="0,8,0,0"
                          Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                          FontSize="14"/>
             </Grid>
         </Border>
 
-        <!--内容区域-->
+        <!--content area-->
         <Border Grid.Row="1"
                 Background="{DynamicResource ControlFillColorDefaultBrush}"
                 CornerRadius="8"
@@ -146,7 +146,7 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
 
-                            <!-- 内容层 -->
+                            <!-- content layer -->
                             <Border Grid.Column="0" 
                     Width="40" 
                     Height="40"
@@ -177,14 +177,14 @@
         </Border>
 
 
-        <!-- 底部操作区域 -->
+        <!-- Bottom operating area -->
         <Grid Grid.Row="2" Margin="12">
             <ui:Button
                    Name="cancelButton"
                    HorizontalAlignment="Right"
                    Width="100"
                    Margin="5"
-                   Click="cancelButton_Click" Content="{i18n:T 取消}" />
+                   Click="cancelButton_Click" Content="{i18n:T Cancel}" />
         </Grid>
     </Grid>
 </ui:FluentWindow>

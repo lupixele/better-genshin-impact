@@ -22,7 +22,7 @@ namespace BetterGenshinImpact.Core.Script
         {
             string? targetPath = ResolvePhysicalPath(settings, sourceInfo, specifier);
 
-            // ResolvePhysicalPath 可能因 sourceInfo 为空而失败，直接从脚本根目录兜底
+            // ResolvePhysicalPath may fail because sourceInfo is empty, so go directly to the root directory of the script.
             if (targetPath == null || !File.Exists(targetPath))
             {
                 var stripped = Regex.Replace(specifier, @"^(?:\.\.?/)+", "");
@@ -39,15 +39,15 @@ namespace BetterGenshinImpact.Core.Script
 
             if (targetPath == null || !File.Exists(targetPath))
             {
-                throw new FileNotFoundException($"无法解析模块导入路径: '{specifier}'", specifier);
+                throw new FileNotFoundException($"Unable to resolve module import path: '{specifier}'", specifier);
             }
 
-            // 处理 JS 文件的重写
+            // Handle rewriting of JS files
             if (Path.GetExtension(targetPath).ToLower() == ".js")
             {
                 var uri = new Uri(targetPath);
 
-                // 检查缓存
+                // Check cache
                 var cached = GetCachedDocument(uri);
                 if (cached != null) return cached;
 
@@ -57,11 +57,11 @@ namespace BetterGenshinImpact.Core.Script
                 return CacheDocument(new StringDocument(documentInfo, processedCode), false);
             }
 
-            throw new FileNotFoundException($"不支持的模块导入类型: '{specifier}' (仅支持 .js 文件)", specifier);
+            throw new FileNotFoundException($"Unsupported module import type: '{specifier}' (only .js files are supported)", specifier);
         }
 
         /// <summary>
-        /// js重写
+        /// js rewrite
         /// </summary>
         public string RewriteScriptCode(string code, string currentFilePath)
         {
@@ -69,7 +69,7 @@ namespace BetterGenshinImpact.Core.Script
 
             string result = code.Replace("../../../packages", "packages");
 
-            // 拦截资源导入
+            // Intercept resource import
             var resourceRegex = new Regex(@"import\s+([\w\d_*$]+|[\s\S]*?)\s+from\s+(['""])([^'""\n]+)(['""])");
             result = resourceRegex.Replace(result, match =>
             {
@@ -84,14 +84,14 @@ namespace BetterGenshinImpact.Core.Script
                     bool isJs = resourceFullPath.EndsWith(".js", StringComparison.OrdinalIgnoreCase);
                     bool isImage = IsImageFile(resourceFullPath);
 
-                    // 图片 -> Mat
+                    // Picture -> Mat
                     if (isImage)
                     {
                         if (importPart.StartsWith("{")) return match.Value;
                         return $"const {importPart} = file.ReadImageMatSync({quote}{normalizedPath}{quote});";
                     }
 
-                    // 非 JS 资源 -> 文本内容
+                    // Non-JS resources -> text content
                     if (!isJs)
                     {
                         if (importPart.StartsWith("{")) return match.Value;

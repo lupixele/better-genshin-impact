@@ -1,12 +1,12 @@
 namespace BetterGenshinImpact.ViewModel.Controls;
 
-/// <summary>人工操作后的局部刷新方式，不代表持久化或权限策略。</summary>
+/// <summary>The partial refresh method after manual operation does not represent persistence or permissions strategies. </summary>
 internal enum AccountRecordsRefreshKind
 {
-    /// <summary>更新内容，保留行顺序和图像。</summary>
+    /// <summary>Update content, preserving row order and images. </summary>
     Content,
-    /// <summary>内容更新后重新加载图像。</summary>
+    /// <summary>Reload images after content is updated. </summary>
     Icons,
-    /// <summary>仅重新分配置顶组，其余排序键保持不变。</summary>
+    /// <summary>Only the top group is reassigned, and the remaining sort keys remain unchanged. </summary>
     Prior
 }

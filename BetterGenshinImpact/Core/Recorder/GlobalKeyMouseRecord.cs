@@ -21,7 +21,7 @@ namespace BetterGenshinImpact.Core.Recorder;
 public class GlobalKeyMouseRecord : Singleton<GlobalKeyMouseRecord>
 {
     /// <summary>
-    /// 配置根。单例没有创建方可以传参，暂时读配置根（见 task-context-removal.md 第 5 节）
+    /// Configure root. Singletons without a creator can pass parameters and temporarily read the configuration root (see section 5 of task-context-removal.md)
     /// </summary>
     private static AllConfig Config => ConfigService.Config!;
 
@@ -30,7 +30,7 @@ public class GlobalKeyMouseRecord : Singleton<GlobalKeyMouseRecord>
     private KeyMouseRecorder? _recorder;
 
     /// <summary>
-    /// 本次录制开始时传入的运行环境；录制期间的截图（主界面判断、视角记录）都使用它，未录制时为 null
+    /// The running environment passed in at the beginning of this recording; screenshots during the recording (main interface judgment, perspective recording) use it, and it is null when not recorded.
     /// </summary>
     private volatile GameRuntime? _runtime;
 
@@ -40,7 +40,7 @@ public class GlobalKeyMouseRecord : Singleton<GlobalKeyMouseRecord>
 
     private readonly System.Timers.Timer _timer = new();
 
-    private bool _isInMainUi = false; // 是否在主界面
+    private bool _isInMainUi = false; // Is it in the main interface?
 
     public KeyMouseRecorderStatus Status { get; set; } = KeyMouseRecorderStatus.Stop;
 
@@ -51,17 +51,17 @@ public class GlobalKeyMouseRecord : Singleton<GlobalKeyMouseRecord>
     }
 
     /// <summary>
-    /// 开始键鼠录制。是否已经启动截图器由调用方检查（拿到 runtime 即表示已绑定）
+    /// Start keyboard and mouse recording. Whether the screenshotter has been started is checked by the caller (getting the runtime means it has been bound)
     /// </summary>
-    /// <param name="runtime">录制所作用的运行环境，录制期间一直使用它</param>
-    /// <param name="inputType">相对鼠标移动的捕获方式</param>
-    /// <returns>是否成功启动录制</returns>
+    /// <param name="runtime">The running environment used for recording, it is used during recording </param>
+    /// <param name="inputType">Capture method relative to mouse movement</param>
+    /// <returns>Whether recording was started successfully</returns>
     public async Task<bool> StartRecord(GameRuntime runtime,
         RelativeMouseInputType inputType = RelativeMouseInputType.DirectInput)
     {
         if (Status != KeyMouseRecorderStatus.Stop)
         {
-            Toast.Warning("已经在录制状态，请不要重复启动录制功能");
+            Toast.Warning("Already recording, please do not start the recording function again.");
             return false;
         }
 
@@ -71,23 +71,23 @@ public class GlobalKeyMouseRecord : Singleton<GlobalKeyMouseRecord>
         {
             runtime.Window.Activate();
 
-            _logger.LogInformation("录制：{Text}", "实时任务已暂停");
-            _logger.LogInformation("注意：录制时遇到主界面（鼠标永远在界面中心）和其他界面（鼠标可自由移动，比如地图等）的切换，请把手离开鼠标等待录制模式切换日志");
+            _logger.LogInformation("Recording: {Text}", "Real-time task is paused");
+            _logger.LogInformation("Note: When recording, when switching between the main interface (the mouse is always in the center of the interface) and other interfaces (the mouse can move freely, such as maps, etc.), please take your hands off the mouse and wait for the recording mode to switch logs");
 
             for (var i = 3; i >= 1; i--)
             {
-                _logger.LogInformation("{Sec}秒后启动录制...", i);
+                _logger.LogInformation("Recording will start in {Sec} seconds...", i);
                 await Task.Delay(1000);
             }
 
             TaskTriggerDispatcher.Instance().StopTimer();
             taskTriggerStopped = true;
 
-            // 录制器与主界面判断都绑定到开始录制时的运行环境
+            // The recorder and main interface judgment are both bound to the running environment when recording is started.
             _runtime = runtime;
             _recorder = new KeyMouseRecorder(runtime, Config);
             var monitorFactory = App.GetService<IRelativeMouseInputMonitorFactory>()
-                                 ?? throw new InvalidOperationException("相对鼠标捕获工厂未注册");
+                                 ?? throw new InvalidOperationException("Relative mouse capture factory not registered");
             _relativeMouseSubscription = monitorFactory
                 .Get(inputType)
                 .Subscribe(RelativeMouseMoved);
@@ -95,7 +95,7 @@ public class GlobalKeyMouseRecord : Singleton<GlobalKeyMouseRecord>
             _timer.Start();
             Status = KeyMouseRecorderStatus.Recording;
 
-            _logger.LogInformation("录制：已启动，相对鼠标捕获方式：{InputType}", inputType);
+            _logger.LogInformation("Recording: started, relative mouse capture mode: {InputType}", inputType);
             return true;
         }
         catch (Exception ex)
@@ -107,7 +107,7 @@ public class GlobalKeyMouseRecord : Singleton<GlobalKeyMouseRecord>
             }
             catch (Exception disposeException)
             {
-                _logger.LogWarning(disposeException, "清理相对鼠标捕获订阅失败");
+                _logger.LogWarning(disposeException, "Cleaning up relative mouse capture subscription failed");
             }
             _relativeMouseSubscription = null;
             _recorder = null;
@@ -119,10 +119,10 @@ public class GlobalKeyMouseRecord : Singleton<GlobalKeyMouseRecord>
             }
 
             Status = KeyMouseRecorderStatus.Stop;
-            _logger.LogError(ex, "启动键鼠录制失败，相对鼠标捕获方式：{InputType}", inputType);
+            _logger.LogError(ex, "Failed to start keyboard and mouse recording, relative mouse capture mode: {InputType}", inputType);
             await ThemedMessageBox.ErrorAsync(
-                $"启动键鼠录制失败：{ex.Message}",
-                "键鼠录制启动失败");
+                $"Failed to start keyboard and mouse recording: {ex.Message}",
+                "Keyboard and mouse recording failed to start");
             return false;
         }
     }
@@ -131,7 +131,7 @@ public class GlobalKeyMouseRecord : Singleton<GlobalKeyMouseRecord>
     {
         if (Status != KeyMouseRecorderStatus.Recording)
         {
-            throw new InvalidOperationException("未处于录制中状态，无法停止");
+            throw new InvalidOperationException("Not recording and cannot be stopped");
         }
 
         _timer.Stop();
@@ -149,7 +149,7 @@ public class GlobalKeyMouseRecord : Singleton<GlobalKeyMouseRecord>
         }
         finally
         {
-            _logger.LogInformation("录制：{Text}", "结束录制");
+            _logger.LogInformation("Recording: {Text}", "End recording");
             TaskTriggerDispatcher.Instance().StartTimer();
             Status = KeyMouseRecorderStatus.Stop;
         }
@@ -157,7 +157,7 @@ public class GlobalKeyMouseRecord : Singleton<GlobalKeyMouseRecord>
 
     public void Tick(object? sender, EventArgs e)
     {
-        // 只在录制期间、且录制开始时的运行环境仍然有效时截图判断主界面
+        // Only take screenshots to determine the main interface during recording and when the running environment at the beginning of recording is still valid.
         if (_runtime is not { IsStopping: false } runtime)
         {
             return;
@@ -168,7 +168,7 @@ public class GlobalKeyMouseRecord : Singleton<GlobalKeyMouseRecord>
         var exist = iconRa.IsExist();
         if (exist != _isInMainUi)
         {
-            _logger.LogInformation("录制：{Text}", exist ? "进入主界面，捕获鼠标相对移动" : "离开主界面，捕获鼠标绝对移动");
+            _logger.LogInformation("Recording: {Text}", exist ? "Enter the main interface and capture the relative movement of the mouse" : "Leave the main interface and capture the absolute movement of the mouse");
         }
         _isInMainUi = exist;
         iconRa.Dispose();
@@ -177,7 +177,7 @@ public class GlobalKeyMouseRecord : Singleton<GlobalKeyMouseRecord>
 
     public void GlobalHookKeyDown(KeyEventArgs e, DateTime time)
     {
-        // 排除热键
+        // Exclude hotkeys
         if (e.KeyCode.ToString() == Config.HotKeyConfig.KeyMouseMacroRecordHotkey)
         {
             return;
@@ -187,7 +187,7 @@ public class GlobalKeyMouseRecord : Singleton<GlobalKeyMouseRecord>
         {
             if (v)
             {
-                return; // 处于按下状态的不再记录
+                return; // The pressed state will no longer be recorded
             }
             else
             {

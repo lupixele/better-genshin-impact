@@ -7,23 +7,23 @@ using BetterGenshinImpact.Core.Recognition.OCR;
 namespace BetterGenshinImpact.Core.Recognition.Ncnn;
 
 /// <summary>
-///     ncnn rec 的输出形状解析与 CTC 贪心解码：从 <c>NcnnRec</c> 提取的纯函数，
-///     与 ONNX Rec.DecodeOne 同语义，独立出来便于无原生依赖的单测覆盖。
+///     Output shape parsing and CTC greedy decoding of ncnn rec: pure function extracted from <c>NcnnRec</c>,
+///     It has the same semantics as ONNX Rec.DecodeOne, but is independent to facilitate single test coverage without native dependencies.
 /// </summary>
 internal static class NcnnRecDecoder
 {
-    /// <summary>rec 主干下采样倍率：输出时间步 = 输入宽度 / 8。</summary>
+    /// <summary>rec Backbone downsampling ratio: output time step = input width / 8. </summary>
     private const int Downsample = 8;
 
     /// <summary>
-    ///     解析输出形状：优先用 shim 返回的 w/h/c（fp32 unpacked 后），
-    ///     旧 DLL 或无元信息时按「时间步 = 桶宽 / 8 向上取整」推断。
+    ///     Parse the output shape: give priority to w/h/c returned by shim (after fp32 unpacked),
+    ///     For old DLLs or when there is no meta-information, it is inferred based on "time step = bucket width / 8 rounded up".
     /// </summary>
     public static (int CharCount, int LabelCount) ResolveOutputShape(NcnnTensorInfo? info, int count, int width)
     {
         if (info != null)
         {
-            // 二维输出（动态宽度模型的常态）：w=类别数，h=时间步
+            // 2D output (normal for dynamic width models): w = number of categories, h = time step
             if (info.Dims == 2 && info.Width > 1 && info.Height > 0 && (long)info.Width * info.Height == count)
                 return (info.Height, info.Width);
 
@@ -36,16 +36,16 @@ internal static class NcnnRecDecoder
             if (count % fallbackSteps == 0) return (fallbackSteps, count / fallbackSteps);
 
             throw new InvalidOperationException(
-                $"ncnn rec 输出维度异常: {info.Describe(count)}（桶宽 {width}）");
+                $"ncnn rec output dimension exception: {info.Describe(count)} (bucket width {width})");
         }
 
         var charCount = Math.Max(1, (int)Math.Ceiling(width / (double)Downsample));
         if (count % charCount != 0)
-            throw new InvalidOperationException($"ncnn rec 输出维度异常: {count} 不能被 {charCount} 整除");
+            throw new InvalidOperationException($"ncnn rec output dimension exception: {count} is not divisible by {charCount}");
         return (charCount, count / charCount);
     }
 
-    /// <summary>CTC 贪心解码单行：并列取最小索引，连续重复去重，0 为空白；分数取命中字符均值。</summary>
+    /// <summary>CTC Greedy decoding of a single line: take the minimum index in parallel, remove duplicates by continuous repetition, 0 is blank; the score is the average of hit characters. </summary>
     public static OcrRecognizerResult Decode(float[] data, int charCount, int labelCount, IReadOnlyList<string> labels)
     {
         System.Text.StringBuilder sb = new();
@@ -53,8 +53,8 @@ internal static class NcnnRecDecoder
         float score = 0;
         for (var n = 0; n < charCount; ++n)
         {
-            // 每个时间步对 labelCount（字典可达上万）求 argmax 是解码的主要成本，
-            // 用两遍 SIMD（先归约最大值再定位首个命中）代替逐元素标量比较。
+            // Finding argmax for labelCount (the dictionary can reach tens of thousands) at each time step is the main cost of decoding.
+            // Replace element-wise scalar comparisons with two passes of SIMD (reducing to the maximum first and then locating the first hit).
             var (maxVal, maxIndex) = ArgMax(data.AsSpan(n * labelCount, labelCount));
 
             if (maxIndex > 0 && !(n > 0 && maxIndex == lastIndex))
@@ -71,8 +71,8 @@ internal static class NcnnRecDecoder
     }
 
     /// <summary>
-    ///     行 argmax：第一遍向量化归约最大值，第二遍定位第一个命中槽（与标量版一致，并列取最小索引）。
-    ///     行太短时 SIMD 无收益走标量；NaN 等异常值兜底回标量（logits 正常不含 NaN）。
+    ///     Line argmax: The first pass vectorizes the maximum value, and the second pass locates the first hit slot (consistent with the scalar version, and the smallest index is taken in parallel).
+    ///     When the line is too short, SIMD has no profit and goes to scalar; outliers such as NaN return to scalar (logits normally do not contain NaN).
     /// </summary>
     private static (float Max, int Index) ArgMax(ReadOnlySpan<float> row)
     {
@@ -98,7 +98,7 @@ internal static class NcnnRecDecoder
         for (var i = vectors.Length * lanes; i < row.Length; i++)
             if (row[i] == max) return (max, i);
 
-        // 理论不可达（NaN 等使 Vector.Max 与标量语义分叉时兜底），保持结果确定。
+        // The theory is unreachable (NaN, etc. make Vector.Max and scalar semantics diverge), keeping the result deterministic.
         return ArgMaxScalar(row);
     }
 
@@ -117,7 +117,7 @@ internal static class NcnnRecDecoder
         return (maxVal, maxIndex);
     }
 
-    /// <summary>与 OcrUtils.GetLabelByIndex 同语义；尾部填充类返回空串（v6 输出类比 字典+2 多 0~1 个）。</summary>
+    /// <summary>The same semantics as OcrUtils.GetLabelByIndex; the tail padding class returns an empty string (v6 output analogy has 0~1 more than dictionary+2). </summary>
     private static string GetLabel(int index, IReadOnlyList<string> labels)
     {
         if (index > 0 && index <= labels.Count) return labels[index - 1];

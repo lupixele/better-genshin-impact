@@ -15,7 +15,7 @@
         <BooleanToVisibilityConverter x:Key="NetworkBooleanToVisibilityConverter" />
     </UserControl.Resources>
     <StackPanel>
-        <!-- 代理模式 -->
+        <!-- proxy mode -->
         <Grid Margin="16">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -25,7 +25,7 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <ui:TextBlock Grid.Row="0" FontTypography="Body" Text="代理模式" />
+            <ui:TextBlock Grid.Row="0" FontTypography="Body" Text="proxy mode" />
             <ui:TextBlock Grid.Row="1"
                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                           Text="{Binding ModeDescription, Mode=OneWay}"
@@ -41,7 +41,7 @@
                       SelectedValuePath="Key" />
         </Grid>
 
-        <!-- 自定义代理：地址与绕过列表，只在自定义模式下显示 -->
+        <!-- Custom proxy: address and bypass list, only displayed in custom mode -->
         <StackPanel Visibility="{Binding IsCustomMode, Mode=OneWay, Converter={StaticResource NetworkBooleanToVisibilityConverter}}">
             <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
             <Grid Margin="16">
@@ -54,17 +54,17 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <ui:TextBlock Grid.Row="0" FontTypography="Body" Text="代理地址" />
+                <ui:TextBlock Grid.Row="0" FontTypography="Body" Text="Proxy Address" />
                 <ui:TextBlock Grid.Row="1"
                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                              Text="支持 http:// 和 socks5://，暂不支持需要用户名和密码的代理"
+                              Text="Supports http:// and socks5://. Proxies that require username and password are not supported yet."
                               TextWrapping="Wrap" />
                 <ui:TextBox Grid.Row="0"
                             Grid.RowSpan="2"
                             Grid.Column="1"
                             Width="260"
                             Margin="0,0,36,0"
-                            AutomationProperties.Name="代理地址"
+                            AutomationProperties.Name="Proxy Address"
                             PlaceholderText="http://127.0.0.1:7890"
                             Text="{Binding ProxyAddressText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
                     <ui:TextBox.InputBindings>
@@ -107,17 +107,17 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <ui:TextBlock Grid.Row="0" FontTypography="Body" Text="不使用代理的地址" />
+                <ui:TextBlock Grid.Row="0" FontTypography="Body" Text="Address without proxy" />
                 <ui:TextBlock Grid.Row="1"
                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                              Text="分号分隔，支持 * 通配，例如 *.mihoyo.com。国内服务可以加入这里以直连，本机地址始终直连"
+                              Text="Separated by semicolon, * wildcard is supported, such as *.mihoyo.com. Domestic services can be added here for direct connection, and the local address is always directly connected."
                               TextWrapping="Wrap" />
                 <ui:TextBox Grid.Row="0"
                             Grid.RowSpan="2"
                             Grid.Column="1"
                             Width="260"
                             Margin="0,0,36,0"
-                            AutomationProperties.Name="不使用代理的地址"
+                            AutomationProperties.Name="Address without proxy"
                             PlaceholderText="localhost;127.*;192.168.*"
                             Text="{Binding BypassListText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
                     <ui:TextBox.InputBindings>
@@ -132,7 +132,7 @@
             </Grid>
         </StackPanel>
 
-        <!-- 连接测试 -->
+        <!-- Connection test -->
         <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
         <Grid Margin="16">
             <Grid.RowDefinitions>
@@ -144,17 +144,17 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <ui:TextBlock Grid.Row="0" FontTypography="Body" Text="测试连接" />
+            <ui:TextBlock Grid.Row="0" FontTypography="Body" Text="test connection" />
             <ui:TextBlock Grid.Row="1"
                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                          Text="用当前设置访问 CNB、GitHub 和米游社"
+                          Text="Access CNB, GitHub and Miyoushe with current settings"
                           TextWrapping="Wrap" />
             <ui:Button Grid.Row="0"
                        Grid.RowSpan="2"
                        Grid.Column="1"
                        Margin="0,0,36,0"
                        Command="{Binding TestConnectionCommand, Mode=OneWay}"
-                       Content="测试连接"
+                       Content="test connection"
                        Icon="{ui:SymbolIcon PlugConnected24}" />
             <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Margin="0,8,36,0" Orientation="Horizontal">
                 <ui:ProgressRing Width="14"
@@ -188,11 +188,11 @@
             </StackPanel>
         </Grid>
 
-        <!-- 生效范围：写清哪些连接受影响，避免用户误以为网页或更新程序也会走代理 -->
+        <!-- Effective scope: Write clearly which connections are affected to avoid users mistakenly thinking that web pages or update programs will also use proxies. -->
         <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
         <ui:TextBlock Margin="16"
                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                      Text="生效范围：软件内的网络请求、通知推送和 JS 脚本请求；自定义代理模式下也用于脚本仓库的 Git 拉取。网页窗口和云原神网页版跟随系统代理，更新程序不受影响。其他已打开的 BetterGI 实例需要重启后生效。"
+                      Text="Effective scope: network requests, notification push and JS script requests within the software; also used for Git pull of script warehouse in custom proxy mode. The web window and Yuanyuanshen web version follow the system agent, and the update process is not affected. Other opened BetterGI instances need to be restarted to take effect."
                       TextWrapping="Wrap" />
     </StackPanel>
 </UserControl>

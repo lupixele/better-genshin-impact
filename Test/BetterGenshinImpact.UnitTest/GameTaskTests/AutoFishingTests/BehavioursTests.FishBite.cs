@@ -14,9 +14,9 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
         [Theory]
         [InlineData(@"20250306111752053_FishBite_Succeeded.png")]
         [InlineData(@"20250306111752769_GetFishBoxArea_Succeeded.png")]
-        [InlineData(@"20250314164703100_FishBite_Succeeded_FP.png")]   // 假阳性
+        [InlineData(@"20250314164703100_FishBite_Succeeded_FP.png")]   // false positive
         /// <summary>
-        /// 测试鱼咬钩，结果为成功
+        /// Test fish biting the hook, the result is successful
         /// </summary>
         public async Task FishBite_ShouldSuccess(string screenshot1080p)
         {
@@ -44,8 +44,8 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
         [Theory]
         [InlineData(@"20250306111749714_CheckThrowRod_Succeeded.png", @"20250306111752053_FishBite_Succeeded.png")]
         /// <summary>
-        /// 测试鱼咬钩超时，在超时提竿时鱼咬钩了，整体也能成功
-        /// 通过先超时提竿，但继续检查咬钩一定时间，来保证咬钩一定能被后续拉条处理
+        /// The test of fish biting the hook timed out. When the rod was lifted after the timeout, the fish bit the hook, and the overall success was successful.
+        /// By lifting the rod over time first, but continuing to check the hook for a certain period of time, we can ensure that the hook can be processed by subsequent pulls.
         /// </summary>
         public async Task FishBite_Tree_Timeout_ShouldSuccess(string screenshot1080pCheckThrowRod, string screenshot1080pFishBite)
         {
@@ -102,9 +102,9 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
         }
 
         [Theory]
-        [InlineData(@"202503230049406101_en.png", "en")]  // 一张移除了右下角按钮的咬钩截图
+        [InlineData(@"202503230049406101_en.png", "en")]  // A screenshot of the bite hook with the button in the lower right corner removed
         /// <summary>
-        /// 测试外语鱼咬钩，结果为成功
+        /// Test foreign language fish bite hook, the result is success
         /// </summary>
         public async Task FishBite_English_ShouldSuccess(string screenshot1080p, string cultureName)
         {

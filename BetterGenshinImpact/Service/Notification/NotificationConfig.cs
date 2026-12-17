@@ -6,115 +6,115 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace BetterGenshinImpact.Service.Notification;
 
 /// <summary>
-/// 通知配置管理器
+/// Notify Configuration Manager
 /// </summary>
 [Serializable]
 public partial class NotificationConfig : ObservableObject
 {
     /// <summary>
-    /// 是否允许 js 发送通知
+    /// Whether to allow js to send notifications
     /// </summary>
     [ObservableProperty] private bool _jsNotificationEnabled = false;
 
     /// <summary>
-    /// 传"none"时，点击推送不会弹窗
+    /// When "none" is passed, no pop-up window will pop up when clicking push.
     /// </summary>
     [ObservableProperty] private string _barkAction = string.Empty;
 
     [ObservableProperty] private string _barkApiEndpoint = string.Empty;
 
     /// <summary>
-    /// iOS14.5以下自动复制推送内容，1为开启
+    /// Automatically copy push content below iOS14.5, 1 is turned on
     /// </summary>
     [ObservableProperty] private string _barkAutoCopy = string.Empty;
 
     /// <summary>
-    /// 推送角标，可以是任意数字
+    /// Push badge, can be any number
     /// </summary>
     [ObservableProperty] private int _barkBadge = 1;
 
     /// <summary>
-    /// 通知铃声重复播放，1为开启
+    /// The notification ringtone plays repeatedly, 1 means it is turned on
     /// </summary>
     [ObservableProperty] private string _barkCall = string.Empty;
 
     [ObservableProperty] private string _barkCiphertext = string.Empty;
 
     /// <summary>
-    /// 复制推送时指定复制的内容
+    /// Specify the copied content when copying and pushing
     /// </summary>
     [ObservableProperty] private string _barkCopy = string.Empty;
 
     [ObservableProperty] private string _barkDeviceKeys = string.Empty;
 
     /// <summary>
-    /// 对消息进行分组，推送将按group分组显示在通知中心中
+    /// Group the messages and the push will be displayed in the notification center by group
     /// </summary>
     [ObservableProperty] private string _barkGroup = "default";
 
     /// <summary>
-    ///     为推送设置自定义图标URL
+    ///     Set custom icon URL for push
     /// </summary>
     [ObservableProperty] private string _barkIcon = string.Empty;
 
     /// <summary>
-    /// 传1保存推送，传其他的不保存推送
+    /// Pass 1 to save the push, and pass others without saving the push.
     /// </summary>
     [ObservableProperty] private string _barkIsArchive = "1";
 
     /// <summary>
-    ///     推送中断级别：critical(重要警告), active(默认值), timeSensitive(时效性通知), passive(仅添加到通知列表)
+    ///     Push interruption level: critical (important warning), active (default value), timeSensitive (time-sensitive notification), passive (only added to the notification list)
     /// </summary>
     [ObservableProperty] private string _barkLevel = "active";
 
     /// <summary>
-    ///     Bark移动推送通知配置
+    ///     Bark mobile push notification configuration
     /// </summary>
     [ObservableProperty] private bool _barkNotificationEnabled;
 
     /// <summary>
-    ///     通知声音
+    ///     Notification Sound
     /// </summary>
     [ObservableProperty] private string _barkSound = "minuet";
 
-    // Bark 通知附加参数配置
+    // Bark notification additional parameter configuration
 
     /// <summary>
-    ///     推送副标题
+    ///     Push subtitle
     /// </summary>
     [ObservableProperty] private string _barkSubtitle = string.Empty;
 
     /// <summary>
-    /// 点击推送时跳转的URL
+    /// The URL that jumps when you click push
     /// </summary>
     [ObservableProperty] private string _barkUrl = string.Empty;
 
     /// <summary>
-    /// 重要警告的通知音量，取值范围: 0-10
+    /// Notification volume of important warnings, value range: 0-10
     /// </summary>
     [ObservableProperty] private int _barkVolume = 5;
 
     /// <summary>
-    ///     钉钉Webhook密钥
+    ///     DingTalk Webhook Key
     /// </summary>
     [ObservableProperty] private string _dingDingSecret = string.Empty;
 
     /// <summary>
-    ///     dindin 通知是否启用
+    ///     dindin notification is enabled or not
     /// </summary>
     [ObservableProperty] private bool _dingDingwebhookNotificationEnabled;
 
     /// <summary>
-    ///     钉钉Webhook地址
+    ///     DingTalk Webhook Address
     /// </summary>
     [ObservableProperty] private string _dingdingWebhookUrl = string.Empty;
 
     /// <summary>
-    ///     一条龙结束后发送汇总通知（体力+委托奖励，附拼接截图）
+    ///     A summary notification will be sent after the dragon is finished (stamina + commission reward, with stitched screenshots attached)
     /// </summary>
     [ObservableProperty] private bool _dragonEndSummaryEnabled = false;
 
-    // Email 通知配置
+    // Email notification configuration
     [ObservableProperty] private bool _emailNotificationEnabled;
 
     [ObservableProperty] private string _fromEmail = string.Empty;
@@ -123,7 +123,7 @@ public partial class NotificationConfig : ObservableObject
 
 
     /// <summary>
-    ///     是否包含截图
+    ///     Whether to include screenshots
     /// </summary>
     [ObservableProperty] private bool _includeScreenShot = true;
 
@@ -139,15 +139,15 @@ public partial class NotificationConfig : ObservableObject
     [ObservableProperty] private string _smtpUsername = string.Empty;
 
 
-    // 飞书通知
+    // Feishu notification
     /// <summary>
-    ///     飞书通知是否启用
+    ///     Whether Feishu notifications are enabled
     /// </summary>
     [ObservableProperty] private bool _feishuNotificationEnabled;
 
 
     /// <summary>
-    ///     飞书通知地址
+    ///     Feishu Webhook URL
     /// </summary>
     [ObservableProperty] private string _feishuWebhookUrl = string.Empty;
 
@@ -155,15 +155,15 @@ public partial class NotificationConfig : ObservableObject
     [ObservableProperty] private string _feishuAppSecret = string.Empty;
 
 
-    // OneBot通知
+    // OneBot notification
     /// <summary>
-    ///     OneBot通知是否启用
+    ///     Is OneBot notification enabled?
     /// </summary>
     [ObservableProperty] private bool _OneBotNotificationEnabled;
 
 
     /// <summary>
-    ///     OneBot通知地址
+    ///     OneBot notification address
     /// </summary>
     [ObservableProperty] private string _OneBotEndpoint = string.Empty;
 
@@ -172,33 +172,33 @@ public partial class NotificationConfig : ObservableObject
     [ObservableProperty] private string _OneBotToken = string.Empty;
 
     /// <summary>
-    ///     Telegram API基础URL(可选，留空使用官方API)
+    ///     Telegram API base URL (optional, leave it blank to use the official API)
     /// </summary>
     [ObservableProperty] private string _telegramApiBaseUrl = string.Empty;
 
     /// <summary>
-    ///     Telegram代理地址(可选，格式：http://127.0.0.1:7890)
+    ///     Telegram proxy address (optional, format: http://127.0.0.1:7890)
     /// </summary>
     [ObservableProperty] private string _telegramProxyUrl = "http://127.0.0.1:10809";
 
     /// <summary>
-    ///     是否启用Telegram代理
+    ///     Whether to enable Telegram proxy
     /// </summary>
     [ObservableProperty] private bool _telegramProxyEnabled = false;
 
     /// <summary>
-    ///     Telegram机器人Token
+    ///     Telegram Robot Token
     /// </summary>
     [ObservableProperty] private string _telegramBotToken = string.Empty;
 
     /// <summary>
-    ///     Telegram聊天ID
+    ///     Telegram chat ID
     /// </summary>
     [ObservableProperty] private string _telegramChatId = string.Empty;
 
-    // Telegram通知
+    // Telegram notifications
     /// <summary>
-    ///     Telegram通知是否启用
+    ///     Whether Telegram notifications are enabled
     /// </summary>
     [ObservableProperty] private bool _telegramNotificationEnabled;
 
@@ -213,102 +213,102 @@ public partial class NotificationConfig : ObservableObject
     [ObservableProperty] private string _webhookEndpoint = string.Empty;
 
 
-    [ObservableProperty] private string _webhookSendTo = string.Empty; // 修改属性名
+    [ObservableProperty] private string _webhookSendTo = string.Empty; // Modify attribute name
 
     [ObservableProperty] private string _webSocketEndpoint = string.Empty;
 
     [ObservableProperty] private bool _webSocketNotificationEnabled;
 
     /// <summary>
-    /// windows uwp 通知是否启用
+    /// Whether windows uwp notifications are enabled
     /// </summary>
     [ObservableProperty] private bool _windowsUwpNotificationEnabled;
 
 
-    // 企业微信通知
+    // Enterprise WeChat notification
     /// <summary>
-    ///     企业微信通知是否启用
+    ///     Whether enterprise WeChat notification is enabled
     /// </summary>
     [ObservableProperty] private bool _workweixinNotificationEnabled;
 
 
     /// <summary>
-    ///     企业微信通知通知地址
+    ///     Enterprise WeChat notification notification address
     /// </summary>
     [ObservableProperty] private string _workweixinWebhookUrl = string.Empty;
 
 
     /// <summary>
-    ///     xx信息推送通知API密钥
+    ///     xx message push notification API key
     /// </summary>
     [ObservableProperty] private string _xxtuiApiKey = string.Empty;
 
     /// <summary>
-    ///     xx信息推送通知渠道（WX_MP,WX_QY_ROBOT,DING_ROBOT,BARK）
+    ///     xx information push notification channel (WX_MP, WX_QY_ROBOT, DING_ROBOT, BARK)
     /// </summary>
     [ObservableProperty] private string _xxtuiChannels = "WX_MP";
 
     /// <summary>
-    ///     xx信息推送通知来源
+    ///     xx information push notification source
     /// </summary>
-    [ObservableProperty] private string _xxtuiFrom = "Better原神";
+    [ObservableProperty] private string _xxtuiFrom = "BetterGI";
 
     /// <summary>
-    ///     信息推送通知是否启用
+    ///     Whether push notifications are enabled
     /// </summary>
     [ObservableProperty] private bool _xxtuiNotificationEnabled;
 
     /// <summary>
-    ///     Discord 推送通知是否启用。
-    ///     这是 Discord 通知的总开关，Webhook 与 Bot 两种方式共用；
-    ///     属性名保留历史命名，避免旧配置文件失效。
+    ///     Whether Discord push notifications are enabled.
+    ///     This is the master switch for Discord notifications, shared by Webhook and Bot;
+    ///     Attribute names retain historical naming to avoid invalidation of old configuration files.
     /// </summary>
     [ObservableProperty] private bool _discordWebhookNotificationEnabled;
 
     /// <summary>
-    ///     Discord 通知方式：Webhook（频道 Webhook）或 Bot（机器人 Token + 频道 ID）
+    ///     Discord notification method: Webhook (channel Webhook) or Bot (bot Token + channel ID)
     /// </summary>
     [ObservableProperty] private string _discordNotificationMode = DiscordNotificationModes.Webhook;
 
     /// <summary>
-    ///     Discord 机器人 Token（Bot 方式）
+    ///     Discord Bot Token (Bot method)
     /// </summary>
     [ObservableProperty] private string _discordBotToken = string.Empty;
 
     /// <summary>
-    ///     Discord 机器人推送目标清单（Bot 方式）。
-    ///     频道与私信可以混用，逐项推送；单项失败不影响其他项。
+    ///     Discord bot push target list (Bot method).
+    ///     Channels and private messages can be mixed and pushed item by item; failure of one item will not affect other items.
     /// </summary>
     [ObservableProperty] private ObservableCollection<DiscordBotTarget> _discordBotTargets = [];
 
     /// <summary>
-    ///     Discord 机器人消息格式：Plain（纯文本）或 Embed（嵌入卡片）
+    ///     Discord bot message format: Plain (plain text) or Embed (embedded card)
     /// </summary>
     [ObservableProperty] private string _discordBotMessageFormat = DiscordBotMessageFormats.Plain;
 
     /// <summary>
-    ///     Discord Webhook地址
+    ///     Discord Webhook address
     /// </summary>
     [ObservableProperty] private string _discordWebhookUrl = string.Empty;
 
     /// <summary>
-    ///     Discord Webhook用户名
+    ///     Discord Webhook Username
     /// </summary>
-    [ObservableProperty] private string _discordWebhookUsername = "BetterGI·更好的原神";
+    [ObservableProperty] private string _discordWebhookUsername = "BetterGI·Better Genshin Impact";
 
     /// <summary>
-    ///     Discord Webhook头像地址
+    ///     Discord Webhook avatar address
     ///     Default url from https://www.bettergi.com/
     /// </summary>
     [ObservableProperty] private string _discordWebhookAvatarUrl =
         "https://img.alicdn.com/imgextra/i2/2042484851/O1CN01LQfLIG1lhoEZwz1Gt_!!2042484851.png";
 
-    ///     Discord Webhook 图像编码
+    ///     Discord Webhook Image Encoding
     /// </summary>
     [ObservableProperty] private string _discordWebhookImageEncoder = "Jpeg";
     
     /// <summary>
-    ///     ServerChan通知是否启用
+    ///     Whether ServerChan notification is enabled
     /// </summary>
     [ObservableProperty] private bool _serverChanNotificationEnabled;
 
@@ -318,84 +318,84 @@ public partial class NotificationConfig : ObservableObject
     [ObservableProperty] private string _serverChanSendKey = string.Empty;
 
     /// <summary>
-    ///     MeoW通知是否启用
+    ///     Whether MeoW notifications are enabled
     /// </summary>
     [ObservableProperty] private bool _meowNotificationEnabled;
 
     /// <summary>
-    ///     MeoW用户昵称
+    ///     MeoW user nickname
     /// </summary>
     [ObservableProperty] private string _meowNickname = string.Empty;
 
     /// <summary>
-    ///     MeoW消息标题（可选，路径参数）
+    ///     MeoW message header (optional, path parameter)
     /// </summary>
     [ObservableProperty] private string _meowTitle = string.Empty;
 
     /// <summary>
-    ///     Gotify通知是否启用
+    ///     Whether Gotify notifications are enabled
     /// </summary>
     [ObservableProperty] private bool _gotifyNotificationEnabled;
 
     /// <summary>
-    ///     Gotify服务地址
+    ///     Gotify service address
     /// </summary>
     [ObservableProperty] private string _gotifyUrl = string.Empty;
 
     /// <summary>
-    ///     Gotify服务APP Token
+    ///     Gotify service APP Token
     /// </summary>
     [ObservableProperty] private string _gotifyAppToken = string.Empty;
 
     /// <summary>
-    ///     Gotify通知优先级
+    ///     Gotify notification priority
     /// </summary>
     [ObservableProperty] private int _gotifyNotifyLevel = 3;
 
     /// <summary>
-    ///     QQ通知是否启用
+    ///     Whether QQ notification is enabled
     /// </summary>
     [ObservableProperty] private bool _qqNotificationEnabled;
 
     /// <summary>
-    ///     QQ开放平台 AppID
+    ///     QQ Open Platform AppID
     /// </summary>
     [ObservableProperty] private string _qqAppId = string.Empty;
 
     /// <summary>
-    ///     QQ开放平台 AppSecret
+    ///     QQ Open Platform AppSecret
     /// </summary>
     [ObservableProperty] private string _qqClientSecret = string.Empty;
 
     /// <summary>
-    ///     用户的 C2C OpenID（单聊场景）
+    ///     User’s C2C OpenID (single chat scenario)
     /// </summary>
     [ObservableProperty] private string _qqOpenId = string.Empty;
 
     /// <summary>
-    ///     群聊 OpenID（群聊场景）
+    ///     Group chat OpenID (group chat scenario)
     /// </summary>
     [ObservableProperty] private string _qqGroupOpenId = string.Empty;
 
     [ObservableProperty] private string _qqMessageFormat = "text";
 
     /// <summary>
-    ///     微信 Clawbot 通知是否启用
+    ///     Whether WeChat Clawbot notification is enabled
     /// </summary>
     [ObservableProperty] private bool _wechatClawbotNotificationEnabled;
 
     /// <summary>
-    ///     微信 Clawbot 扫码登录获得的 bot_token
+    ///     The bot_token obtained by scanning the QR code to log in with WeChat Clawbot
     /// </summary>
     [ObservableProperty] private string _wechatClawbotBotToken = string.Empty;
 
     /// <summary>
-    ///     微信 Clawbot 推送目标用户 ID（用户给机器人发消息后自动获取）
+    ///     WeChat Clawbot pushes the target user ID (automatically obtained after the user sends a message to the robot)
     /// </summary>
     [ObservableProperty] private string _wechatClawbotToUserId = string.Empty;
 
     /// <summary>
-    ///     微信 Clawbot API 基础地址（登录响应 baseurl；为空时使用默认 https://ilinkai.weixin.qq.com）
+    ///     WeChat Clawbot API base address (login response baseurl; when empty, use the default https://ilinkai.weixin.qq.com）
     /// </summary>
     [ObservableProperty] private string _wechatClawbotBaseUrl = string.Empty;
 }

@@ -6,12 +6,12 @@ using BetterGenshinImpact.GameTask.QuestVoice.Core.Configuration;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Core.Tts;
 
-/// <summary>可选流式能力；Ready仅移交播放引用，返回任务仍拥有HTTP直到EOF。</summary>
+/// <summary>Optional streaming capability; Ready only hands over the playback reference, and the return task still has HTTP until EOF. </summary>
 public interface IStreamingTtsEngine : ITtsEngine
 {
-    /// <summary>混合声线按本次请求判断；已有单引擎实现保持原行为。</summary>
+    /// <summary>The mixed sound line is judged according to this request; the existing single-engine implementation maintains the original behavior. </summary>
     bool CanStream(TtsRequest request) => true;
-    /// <summary>有效PCM水位就绪时通知，取消不关闭已发请求；返回完整校验结果。</summary>
+    /// <summary>Notified when the effective PCM water level is ready. Cancellation does not close the sent request; complete verification results are returned. </summary>
     Task<TtsResult> SynthesizeStreamingAsync(AppSettings settings, TtsRequest request,
         Action<StreamingPcmAudio> ready, IProgress<TtsPhase>? progress, CancellationToken cancellationToken);
 }

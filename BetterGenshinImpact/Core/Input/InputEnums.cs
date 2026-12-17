@@ -1,29 +1,29 @@
 namespace BetterGenshinImpact.Core.Input;
 
 /// <summary>
-/// 可整体切换的输入后端
+/// Entirely switchable input backend
 /// </summary>
 public enum InputBackendKind
 {
     /// <summary>
-    /// Windows 键鼠：前台 SendInput + 后台 PostMessage
+    /// Windows keyboard and mouse: SendInput in the foreground + PostMessage in the background
     /// </summary>
     Win32,
 
     /// <summary>
-    /// 云原神网页版 JS SDK
+    /// Yunyuanshen web version JS SDK
     /// </summary>
     WebSdk,
 
     /// <summary>
-    /// 手柄（预留）
+    /// Handle (reserved)
     /// </summary>
     Gamepad,
 }
 
 /// <summary>
-/// 输入层内部使用的鼠标按键。
-/// 不复用 WPF 的 System.Windows.Input.MouseButton 与 Fischless 的 MouseButton，避免重名
+/// Mouse buttons used inside the input layer.
+/// Do not reuse WPF’s System.Windows.Input.MouseButton and Fischless’ MouseButton to avoid duplication of names
 /// </summary>
 public enum InputMouseButton
 {

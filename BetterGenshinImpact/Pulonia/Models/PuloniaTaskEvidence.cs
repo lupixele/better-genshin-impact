@@ -5,30 +5,30 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 一条结构化完成证据，保留观测来源和发生时间。
+/// A structured piece of evidence is completed, retaining the source of the observation and the time it occurred.
 /// </summary>
 public sealed class PuloniaTaskEvidence
 {
     /// <summary>
-    /// 证据类型，例如 visual、counter、executor 或 manual。
+    /// Evidence type, such as visual, counter, executor, or manual.
     /// </summary>
     [JsonProperty("kind", Required = Required.Always)]
     public string Kind { get; set; } = "executor";
 
     /// <summary>
-    /// 产生证据的能力、脚本或人工入口。
+    /// Ability, scripts or manual entry to generate evidence.
     /// </summary>
     [JsonProperty("source", Required = Required.Always)]
     public string Source { get; set; } = string.Empty;
 
     /// <summary>
-    /// 证据对应事件的 UTC 时间。
+    /// The evidence corresponds to the UTC time of the event.
     /// </summary>
     [JsonProperty("occurred_at", Required = Required.Always)]
     public DateTimeOffset OccurredAt { get; set; } = DateTimeOffset.UtcNow;
 
     /// <summary>
-    /// 证据的结构化附加数据。
+    /// Structured additional data for evidence.
     /// </summary>
     [JsonProperty("data", Required = Required.DisallowNull)]
     public JObject Data { get; set; } = new();

@@ -24,18 +24,18 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.GetGridIcons;
 
 /// <summary>
-/// 获取Grid界面的物品图标
+/// Get the item icon of the Grid interface
 /// </summary>
-[SoloTaskInfo(TaskId, "截取物品图标", Group = "调试", Order = 610, Scopes = SoloTaskScopes.Standalone)]
+[SoloTaskInfo(TaskId, "Intercept item icon", Group = "debug", Order = 610, Scopes = SoloTaskScopes.Standalone)]
 public class GetGridIconsTask : ISoloTask<GetGridIconsParam, NoData>
 {
     /// <summary>
-    /// 任务标识。
+    /// Task ID.
     /// </summary>
     public const string TaskId = "get_grid_icons";
 
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
 
@@ -45,35 +45,35 @@ public class GetGridIconsTask : ISoloTask<GetGridIconsParam, NoData>
     private CancellationToken ct;
 
     /// <summary>
-    /// 最多获取的数量，为空表示不限；在 RunAsync 开头由参数赋值
+    /// The maximum number to obtain, empty means no limit; assigned by parameters at the beginning of RunAsync
     /// </summary>
     private int? maxNumToGet;
 
     /// <summary>
-    /// 目标 Grid 界面；在 RunAsync 开头由参数赋值
+    /// Target Grid interface; assigned by parameters at the beginning of RunAsync
     /// </summary>
     private GridScreenName gridScreenName;
 
     /// <summary>
-    /// 是否把星级作为文件名后缀；在 RunAsync 开头由参数赋值
+    /// Whether to use the star rating as the file name suffix; assigned by parameters at the beginning of RunAsync
     /// </summary>
     private bool starAsSuffix;
 
     /// <summary>
-    /// 创建获取 Grid 界面物品图标任务
+    /// Create a task to obtain Grid interface item icons
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
     public GetGridIconsTask(GameRuntime runtime)
     {
         _runtime = runtime;
     }
 
     /// <summary>
-    /// 遍历目标 Grid 界面，截取物品图标并按物品名保存到 log/gridIcons 下的时间戳目录。
+    /// Traverse the target Grid interface, intercept item icons and save them to the timestamp directory under log/gridIcons by item name.
     /// </summary>
-    /// <param name="param">截取参数</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>流程结束返回 Unverified（图片在后台线程保存，不等待保存结果）。</returns>
+    /// <param name="param">Intercept parameter </param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>The process ends and returns Unverified (the picture is saved in the background thread without waiting for the saving result). </returns>
     public async Task<SoloTaskResult<NoData>> RunAsync(GetGridIconsParam param, CancellationToken ct)
     {
         this.ct = ct;
@@ -100,16 +100,16 @@ public class GetGridIconsTask : ISoloTask<GetGridIconsParam, NoData>
                 await AutoArtifactSalvageTask.OpenInventory(_runtime, this.gridScreenName, this.input, this.logger, this.ct);
                 break;
             case GridScreenName.ArtifactSetFilter:
-                logger.LogInformation("{name}暂不支持自动打开，请提前手动打开界面", gridScreenName.GetDescription());
+                logger.LogInformation("{name}Automatic opening is not supported at the moment. Please open the interface manually in advance.", gridScreenName.GetDescription());
                 await GetArtifactSetFilterGridIcons(count, directory);
-                return SoloTaskResult.Unverified($"{gridScreenName.GetDescription()}图标截取结束，保存目录：{directory}");
+                return SoloTaskResult.Unverified($"{gridScreenName.GetDescription()}Icon interception is completed, save directory: {directory}");
             default:
-                logger.LogInformation("{name}暂不支持自动打开，请提前手动打开界面", gridScreenName.GetDescription());
+                logger.LogInformation("{name}Automatic opening is not supported at the moment. Please open the interface manually in advance.", gridScreenName.GetDescription());
                 break;
         }
 
         await GetInventoryGridIcons(count, directory);
-        return SoloTaskResult.Unverified($"{gridScreenName.GetDescription()}图标截取结束，保存目录：{directory}");
+        return SoloTaskResult.Unverified($"{gridScreenName.GetDescription()}Icon interception is completed, save directory: {directory}");
     }
 
     private async Task GetInventoryGridIcons(int count, string directory)
@@ -145,13 +145,13 @@ public class GetGridIconsTask : ISoloTask<GetGridIconsParam, NoData>
                 }
                 else
                 {
-                    logger.LogInformation("重复的物品：{Text}", fileName);
+                    logger.LogInformation("Duplicate items: {Text}", fileName);
                 }
 
                 count--;
                 if (count <= 0)
                 {
-                    logger.LogInformation("检查次数已耗尽");
+                    logger.LogInformation("The number of checks has been exhausted");
                     break;
                 }
             }
@@ -178,24 +178,24 @@ public class GetGridIconsTask : ISoloTask<GetGridIconsParam, NoData>
                 using ImageRegion nameRegion = ra1.DeriveCrop(new Rect((int)(ra1.Width * 0.714), (int)(ra1.Width * 0.284), (int)(ra1.Width * 0.256), (int)(ra1.Width * 0.208)));
                 var ocrResult = OcrFactory.Paddle.OcrResult(nameRegion.SrcMat);
 
-                var flowerWithGlyph = ocrResult.Regions.OrderBy(r => r.Rect.Center.Y).SkipWhile(r => !r.Text.Contains("套装包含")).Skip(1).FirstOrDefault();
+                var flowerWithGlyph = ocrResult.Regions.OrderBy(r => r.Rect.Center.Y).SkipWhile(r => !r.Text.Contains("Set contains")).Skip(1).FirstOrDefault();
                 if (flowerWithGlyph == default)
                 {
                     nameRegion.Move();
                     flowerName = string.Empty;
                     return false;
                 }
-                // 可能带有花形符号
+                // May have flower symbols
                 Rect flowerWithGlyphRect = flowerWithGlyph.Rect.BoundingRect();
-                // 费解的是，原图识别没问题，但为了排除名称前的花形符号，无论裁切还是不裁切只是将符号涂白，都会把一些花名识别出旧体字
-                // 花形符号往往还被识别为空格，导致无法用识别框位置来区分
+                // What is puzzling is that there is no problem in recognizing the original image, but in order to exclude the flower-shaped symbols before the names, whether the symbols are cut or not cut and the symbols are just painted white, some flower names will be recognized as old-style characters.
+                // Flower-shaped symbols are often recognized as spaces, making it impossible to distinguish them by the position of the recognition box.
 
-                // 截取没有符号的区域再识别一次
+                // Intercept the area without symbols and identify it again
                 Rect flowerWithoutGlyph = new Rect((int)(ra1.Width * 0.028), (int)(flowerWithGlyphRect.Y - flowerWithGlyphRect.Height * 0), (int)(ra1.Width * 0.228), (int)(flowerWithGlyphRect.Height * 1));
                 using Mat roi = nameRegion.SrcMat.SubMat(flowerWithoutGlyph);
                 var whiteOcrResult = OcrFactory.Paddle.OcrResult(roi);
                 flowerName = whiteOcrResult.Text;
-                // 所以只好识别两次，Trim后根据字数取原截图OCR的结果……
+                // So I had to recognize it twice, trim it and then get the OCR result of the original screenshot based on the number of words...
                 flowerName = flowerWithGlyph.Text.Trim().Substring(flowerWithGlyph.Text.Trim().Length - flowerName.Trim().Length);
                 return true;
             }
@@ -211,8 +211,8 @@ public class GetGridIconsTask : ISoloTask<GetGridIconsParam, NoData>
                 await _runtime.Delay(300, this.ct);
                 if (!tryGetFlower(_runtime, out flowerName))
                 {
-                    throw new Exception("尝试获取生之花失败");
-                    //flowerName = $"识别失败{nameRegion.GetHashCode()}";
+                    throw new Exception("Attempt to obtain Flower of Life failed");
+                    //flowerName = $"Recognition failed{nameRegion.GetHashCode()}";
                 }
             }
 
@@ -225,21 +225,21 @@ public class GetGridIconsTask : ISoloTask<GetGridIconsParam, NoData>
             }
             else
             {
-                logger.LogInformation("重复的物品：{Text}", fileName);
+                logger.LogInformation("Duplicate items: {Text}", fileName);
             }
 
             count--;
             if (count <= 0)
             {
-                logger.LogInformation("检查次数已耗尽");
+                logger.LogInformation("The number of checks has been exhausted");
                 break;
             }
         }
     }
 
     /// <summary>
-    /// 在调用线程立刻深拷贝像素，后台线程只使用这份私有 <see cref="Mat"/>。
-    /// 不取得 <paramref name="src"/> 的所有权，调用返回后外部释放 <paramref name="src"/> 不影响保存。
+    /// The calling thread immediately deep copies the pixel, and the background thread only uses this private <see cref="Mat"/>.
+    /// The ownership of <paramref name="src"/> is not obtained, and the external release of <paramref name="src"/> after the call returns does not affect the save.
     /// </summary>
     private void SaveGridIconAsync(string filePath, string fileName, Mat src)
     {
@@ -254,11 +254,11 @@ public class GetGridIconsTask : ISoloTask<GetGridIconsParam, NoData>
                 {
                     bitmap.Save(fs, System.Drawing.Imaging.ImageFormat.Png);
                 }
-                logger.LogInformation("图片保存成功：{Text}", fileName);
+                logger.LogInformation("Picture saved successfully: {Text}", fileName);
             }
             catch (Exception e)
             {
-                logger.LogError(e, "图片保存失败：{Text}", fileName);
+                logger.LogError(e, "Image saving failed: {Text}", fileName);
             }
         });
         saveThread.IsBackground = true;
@@ -266,16 +266,16 @@ public class GetGridIconsTask : ISoloTask<GetGridIconsParam, NoData>
     }
 
     /// <summary>
-    /// 从套装筛选界面的格子中裁出生之花图标并缩放为 125x125
+    /// Cut the flower of birth icon from the grid in the set filter interface and scale it to 125x125
     /// </summary>
-    /// <param name="itemRegion">格子区域</param>
-    /// <param name="systemInfo">运行环境的画面信息，用于换算素材缩放比例</param>
+    /// <param name="itemRegion">Grid area</param>
+    /// <param name="systemInfo">Screen information of the running environment, used to convert the material scaling ratio</param>
     internal static Mat CropResizeArtifactSetFilterGridIcon(ImageRegion itemRegion, ISystemInfo systemInfo)
     {
         double scale = systemInfo.AssetScale;
         double width = 60;
-        double height = 60; // 宽高缩放似乎不一致，似乎在2.05:2.15之间，但不知道怎么测定
-        // 低分辨率下 237 * scale 的偏移量可能大于 itemRegion 中心位置，导致 X 为负，加保护
+        double height = 60; // The width and height scaling seems to be inconsistent. It seems to be between 2.05:2.15, but I don’t know how to measure it.
+        // At low resolution, the offset of 237 * scale may be greater than the center position of itemRegion, causing X to be negative, add protection
         Rect iconRect = new Rect(
             (int)(itemRegion.Width / 2 - 237 * scale - width / 2),
             (int)(itemRegion.Height / 2 - height / 2),
@@ -285,8 +285,8 @@ public class GetGridIconsTask : ISoloTask<GetGridIconsParam, NoData>
     }
 
     /// <summary>
-    /// OCR检测★字符很不稳定，因此用cv
-    /// 非常简陋的色彩检测，请传入聚焦的图像，勿带入可能的干扰
+    /// OCR detection of ★ characters is very unstable, so cv is used
+    /// Very simple color detection, please pass in the focused image and do not introduce possible interference.
     /// </summary>
     /// <param name="mat"></param>
     /// <returns></returns>

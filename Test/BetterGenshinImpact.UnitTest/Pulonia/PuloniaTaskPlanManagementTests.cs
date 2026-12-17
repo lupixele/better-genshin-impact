@@ -5,17 +5,17 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.UnitTest.Pulonia;
 
 /// <summary>
-/// 整份计划复制、文件删除和保存并发回归，不启动应用或游戏。
+/// Entire plan copying, file deletion, and saving concurrent regressions without launching apps or games.
 /// </summary>
 public sealed class PuloniaTaskPlanManagementTests : IDisposable
 {
     /// <summary>
-    /// 测试独占目录，避免接触程序真实计划和历史。
+    /// Test exclusive directories to avoid exposure to the program's real plans and history.
     /// </summary>
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "bgi-" + BetterGenshinImpact.Helpers.ShortId.Create(null, 8));
 
     /// <summary>
-    /// 整份复制重新映射触发目标，保留参数类型、共享设置、方案、引用和配置，且不修改来源。
+    /// The entire copy remaps the trigger target, preserving parameter types, shared settings, schemes, references and configurations, and does not modify the source.
     /// </summary>
     [Fact]
     public void CopyPlan_RemapsInternalReferencesAndPreservesIndependentConfiguration()
@@ -68,7 +68,7 @@ public sealed class PuloniaTaskPlanManagementTests : IDisposable
     }
 
     /// <summary>
-    /// 删除清理正式文件与备份，并通知调度刷新；已有历史和运行状态原文保持不变。
+    /// Delete and clean the official files and backups, and notify the scheduled refresh; the existing history and running status of the original text remain unchanged.
     /// </summary>
     [Fact]
     public async Task DeletePlan_RemovesFilesAndPreservesHistoryAndState()
@@ -102,7 +102,7 @@ public sealed class PuloniaTaskPlanManagementTests : IDisposable
     }
 
     /// <summary>
-    /// 即使引用节点禁用，删除也必须拒绝；先移除并保存引用后才允许删除。
+    /// Deletion must be denied even if the reference node is disabled; the reference must be removed and saved before deletion is allowed.
     /// </summary>
     [Fact]
     public async Task DeletePlan_RejectsReferencesUntilTheyAreRemoved()
@@ -130,7 +130,7 @@ public sealed class PuloniaTaskPlanManagementTests : IDisposable
     }
 
     /// <summary>
-    /// 其他存储实例已保存新修订时，不允许旧编辑会话删除更新后的计划。
+    /// Old editing sessions are not allowed to delete updated plans when other storage instances have saved new revisions.
     /// </summary>
     [Fact]
     public async Task DeletePlan_RejectsStaleRevision()
@@ -148,7 +148,7 @@ public sealed class PuloniaTaskPlanManagementTests : IDisposable
     }
 
     /// <summary>
-    /// 建立包含数值、布尔和空值参数的简单计划。
+    /// Build simple plans with numeric, boolean, and null parameters.
     /// </summary>
     private static PuloniaTaskPlan CreatePlan(string name) => new()
     {
@@ -165,7 +165,7 @@ public sealed class PuloniaTaskPlanManagementTests : IDisposable
     };
 
     /// <summary>
-    /// 仅清理当前测试创建的唯一临时目录。
+    /// Cleans only the only temporary directory created by the current test.
     /// </summary>
     public void Dispose()
     {

@@ -7,13 +7,13 @@ using Newtonsoft.Json.Linq;
 
 namespace BetterGenshinImpact.UnitTest.Pulonia;
 
-/// <summary>计划默认不限时及显式运行预算回归，不访问游戏或 UI。</summary>
+/// <summary>The plan defaults to unlimited time and explicit running of the budget regression, without access to the game or UI. </summary>
 public sealed class PuloniaTaskRunBudgetTests : IDisposable
 {
-    /// <summary>每个测试独占的状态与历史目录。</summary>
+    /// <summary>Exclusive status and history directory for each test. </summary>
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "bgi-" + BetterGenshinImpact.Helpers.ShortId.Create(null, 8));
 
-    /// <summary>新请求与缺省 JSON 都不限时，显式数字预算保持原语义。</summary>
+    /// <summary>New requests and default JSON are not time-limited, and explicit numerical budgets maintain the original semantics. </summary>
     [Fact]
     public void DefaultsAndJson_KeepUnlimitedAndExplicitBudgetsDistinct()
     {
@@ -25,7 +25,7 @@ public sealed class PuloniaTaskRunBudgetTests : IDisposable
         Assert.Null(unlimited.TimeoutSeconds);
     }
 
-    /// <summary>默认不限时仍可主动停止，显式总预算仍能超时；两者都完成清理并归档最终状态。</summary>
+    /// <summary>By default, there is no time limit and can still be actively stopped, and the explicit total budget can still be timed out; both have completed cleaning and archived the final status. </summary>
     [Theory]
     [InlineData(null, PuloniaTaskRunStatus.Cancelled)]
     [InlineData(1d, PuloniaTaskRunStatus.TimedOut)]
@@ -59,7 +59,7 @@ public sealed class PuloniaTaskRunBudgetTests : IDisposable
         Assert.Equal(budget, archived.Request.TimeoutSeconds);
     }
 
-    /// <summary>不限时只能用 null 表示，不能通过零、负数或无限数值绕过显式预算校验。</summary>
+    /// <summary> can only be represented by null without time limit, and explicit budget verification cannot be bypassed by zero, negative or infinite values. </summary>
     [Theory]
     [InlineData(0d)]
     [InlineData(-1d)]
@@ -75,12 +75,12 @@ public sealed class PuloniaTaskRunBudgetTests : IDisposable
             new PuloniaTaskRequest { PlanId = "test", TimeoutSeconds = budget }));
     }
 
-    /// <summary>构建纯 C# 执行服务，不创建游戏会话。</summary>
+    /// <summary>Build a pure C# execution service without creating a game session. </summary>
     private static PuloniaTaskService CreateService(PuloniaTaskStore store, PuloniaCSharpTaskRegistry registry)
         => new(store, new PuloniaTaskBuilder(store), [new PuloniaCSharpTaskExecutor(registry)], new PuloniaGameTaskCoordinator(null!),
             new TaskStopService(NullLogger<TaskStopService>.Instance));
 
-    /// <summary>只清理本测试的独占临时目录。</summary>
+    /// <summary>Only clean up the exclusive temporary directory for this test. </summary>
     public void Dispose()
     {
         if (Directory.Exists(_directory)) Directory.Delete(_directory, recursive: true);

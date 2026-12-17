@@ -16,10 +16,10 @@
       FontFamily="{StaticResource TextThemeFontFamily}"
       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
       mc:Ignorable="d">
-    <!--  插件页：“已安装”“商店”两个标签，点击卡片进入两者共用的详情页。见 Docs/design/plugin-store.md 第 2 节  -->
+    <!--  Plug-in page: "Installed" and "Store" tabs, click on the card to enter the details page shared by both. See Docs/design/plugin-store.md section 2  -->
 
     <Page.Resources>
-        <!--  标签栏：只有标签与分隔线，内容区不加背景框并横向拉满（WPF-UI 默认模板会给内容区加 TabView 背景和边框）  -->
+        <!--  Tab bar: only labels and dividers, the content area does not add a background frame and is filled horizontally (the WPF-UI default template will add a TabView background and border to the content area)  -->
         <Style x:Key="PluginTabControl" TargetType="TabControl">
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="VerticalContentAlignment" Value="Top" />
@@ -31,7 +31,7 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
-                            <!--  标签下方的分隔线，选中标签的指示条压在线上  -->
+                            <!--  The dividing line below the label, the indicator bar of the selected label is pressed above the line  -->
                             <Border Height="1"
                                     VerticalAlignment="Bottom"
                                     Background="{DynamicResource ControlStrokeColorDefaultBrush}"
@@ -53,7 +53,7 @@
             </Setter>
         </Style>
 
-        <!--  标签：文字加选中指示条，悬停时加浅底色。用模板而不是 HeaderTemplate，标题是控件（如带数量的“已安装”）时同样生效  -->
+        <!--  Label: Add a selection indicator bar to the text, and add a light background color when hovering. Use a template instead of HeaderTemplate, and the title will also take effect when the title is a control (such as "Installed" with quantity)  -->
         <Style x:Key="PluginTabItem"
                BasedOn="{StaticResource {x:Type TabItem}}"
                TargetType="TabItem">
@@ -101,9 +101,9 @@
     </Page.Resources>
 
     <Grid Margin="{StaticResource PagePadding}">
-        <!--  列表视图：标题、操作与“已安装”“商店”两个标签；打开详情时整体隐藏，详情占据整个页面  -->
+        <!--  List view: Title, operation and "Installed" and "Store" tabs; the whole is hidden when details are opened, and the details occupy the entire page  -->
         <StackPanel Visibility="{Binding IsDetailOpen, Mode=OneWay, Converter={StaticResource BooleanToVisibilityRevertConverter}}">
-            <!--  标题与操作  -->
+            <!--  Title and action  -->
             <Grid Margin="0,0,0,12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -111,32 +111,32 @@
                 </Grid.ColumnDefinitions>
                 <ui:TextBlock VerticalAlignment="Center"
                               FontTypography="BodyStrong"
-                              Text="{i18n:T 插件}" />
+                              Text="{i18n:T plug-in}" />
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
                     <ui:Button Margin="0,0,8,0"
                                Command="{Binding InstallFromFileCommand}"
-                               Content="{i18n:T 从文件安装}"
+                               Content="{i18n:T Install from file}"
                                Icon="{ui:SymbolIcon DocumentArrowUp20}"
                                IsEnabled="{Binding IsBusy, Mode=OneWay, Converter={StaticResource InverseBooleanConverter}}"
                                Visibility="{Binding CanManagePackages, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                     <ui:Button Command="{Binding OpenPluginsDirectoryCommand}"
-                               Content="{i18n:T 打开插件目录}"
+                               Content="{i18n:T Open the plugin directory}"
                                Icon="{ui:SymbolIcon FolderOpen24}" />
                 </StackPanel>
             </Grid>
 
-            <!--  列表：已安装与商店  -->
+            <!--  List: Installed and Stored  -->
             <TabControl SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}" Style="{StaticResource PluginTabControl}">
                 <TabItem Style="{StaticResource PluginTabItem}">
                     <TabItem.Header>
                         <TextBlock>
-                            <Run Text="{i18n:T 已安装}" />
+                            <Run Text="{i18n:T Installed}" />
                             <Run Text="{Binding Plugins.Count, Mode=OneWay}" />
                         </TextBlock>
                     </TabItem.Header>
                     <pluginViews:InstalledPluginsView />
                 </TabItem>
-                <TabItem Header="{i18n:T 商店}"
+                <TabItem Header="{i18n:T shop}"
                          Style="{StaticResource PluginTabItem}"
                          Visibility="{Binding CanManagePackages, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
                     <pluginViews:PluginStoreView DataContext="{Binding Store, Mode=OneWay}" />
@@ -144,7 +144,7 @@
             </TabControl>
         </StackPanel>
 
-        <!--  详情：只在打开时创建，关闭后丢弃；与列表视图互斥显示  -->
+        <!--  Details: only created when opened, discarded after closed; mutually exclusive display with list view  -->
         <ContentControl VerticalAlignment="Top"
                         HorizontalContentAlignment="Stretch"
                         Content="{Binding Detail, Mode=OneWay}"

@@ -13,68 +13,68 @@ using OpenCvSharp;
 namespace BetterGenshinImpact.GameTask.Music.Service;
 
 /// <summary>
-/// 引导式跟弹的可视化覆盖层。View 层实现（WPF 置顶窗口），
-/// 服务层只依赖这个抽象，方便以后换实现或做无界面测试。
+/// Visual overlay for guided tracking. View layer implementation (WPF top window),
+/// The service layer only relies on this abstraction to facilitate future implementation changes or interfaceless testing.
 /// </summary>
 public interface IMusicGuidedOverlay
 {
-    /// <summary>覆盖层是否已经可以画面</summary>
+    /// <summary>Is the overlay already available? </summary>
     bool IsAttached { get; }
 
-    /// <summary>绑定到游戏窗口，并显示覆盖层。句柄为 0 时返回 false</summary>
+    /// <summary>Binds to the game window and displays the overlay. Returns false</summary> when the handle is 0
     bool Attach(nint gameHandle);
 
-    /// <summary>覆盖层画布尺寸（= 游戏画面尺寸，单位：画面像素）</summary>
+    /// <summary>Overlay canvas size (= game screen size, unit: screen pixels) </summary>
     (double Width, double Height) CanvasSize { get; }
 
-    /// <summary>隐藏覆盖层</summary>
+    /// <summary>Hide overlay</summary>
     void UpdateDetach();
 
-    /// <summary>刷新要显示的段落。index 为段序号（0 起），total 为总段数；
-    /// satisfiedPressIndices 为本段内已经弹完的按键序号（段内序号，允许不连续）；
-    /// presses 里的每一个元素都是「一次按键」（同时按下的和弦算一次）。</summary>
+    /// <summary>Refresh the paragraph to be displayed. index is the segment number (starting from 0), total is the total number of segments;
+    /// satisfiedPressIndices is the key sequence number that has been played in this section (the sequence number in the section is allowed to be discontinuous);
+    /// Each element in presses is a "key press" (chords pressed simultaneously count as one). </summary>
     void UpdateSegment(int index, int total, IReadOnlyList<MusicGuidedPress> presses,
         IReadOnlyDictionary<char, GuidedKeyPosition> positions, string trackName,
         IReadOnlyList<int> satisfiedPressIndices);
 
-    /// <summary>本段进度变化。satisfiedPressIndices 为本段内已弹完的按键序号，
-    /// heldKeys 为当前按住（但这次按键还没按全）的键。</summary>
+    /// <summary>The progress of this section changes. satisfiedPressIndices is the key sequence number that has been played in this paragraph.
+    /// heldKeys is the key that is currently pressed (but the key has not been fully pressed this time). </summary>
     void UpdateProgress(IReadOnlyList<int> satisfiedPressIndices, IReadOnlyList<char> heldKeys);
 
-    /// <summary>玩家在覆盖层上要求退出（例如按了 Esc 或点了右上角的 ✕）</summary>
+    /// <summary>The player asked to exit on the overlay (such as pressing Esc or clicking ✕ in the upper right corner) </summary>
     event Action? ExitRequested;
 
-    /// <summary>玩家按错了：当前段被清空重来</summary>
+    /// <summary>The player pressed the wrong button: the current segment was cleared and restarted</summary>
     void UpdateError(string wrongKeys);
 
-    /// <summary>催促玩家按顺序弹：expectedKeys 是当前该弹的那一次按键（如 "E + T"）。
-    /// 用于「段内必须从左往右」时提前按了后面的键——不算按错、不清段，只提示一下。</summary>
+    /// <summary>Urge the player to play in order: expectedKeys is the current key to play (such as "E + T").
+    /// When using "the paragraph must be from left to right", pressing the following key in advance - it does not count as a wrong press or unclear paragraph, just a reminder. </summary>
     void UpdateOrderHint(string expectedKeys);
 
-    /// <summary>整首曲子弹完了</summary>
+    /// <summary>The whole song has been played</summary>
     void UpdateCompleted(string trackName);
 
-    /// <summary>显示一行键位诊断说明（自动识别的结果 / 失败原因 / 分辨率信息）</summary>
+    /// <summary>Display a line of key diagnosis instructions (automatic recognition results/failure reasons/resolution information) </summary>
     void UpdateDetection(string text);
 
-    /// <summary>会话被停止</summary>
+    /// <summary>Session stopped </summary>
     void UpdateStopped(string reason);
 }
 
 /// <summary>
-/// 引导式跟弹服务：监听玩家的真实按键，按「每 N 次按键为一段」逐段解锁引导圈。
+/// Guided follow-up service: monitor the player's real keystrokes, and unlock the guidance circle step by step by pressing "every N keystrokes is a section".
 ///
-/// 判定方式（用户反馈后明确）：**直接判定键盘是否按下**——所有判定都来自
-/// <see cref="MusicPlayerInputHook"/> 的真实 KeyDown 事件，不做画面识别、不依赖覆盖层，
-/// 覆盖层只负责显示。段内默认**必须按从左往右的顺序**弹（<see cref="MusicGuidedSessionOptions.StrictOrder"/>）：
-/// 提前按了后面的键不算数、只提示该先按哪个；关掉严格顺序就退回「段内任意顺序」。
+/// Judgment method (clarified after user feedback): **Directly determine whether the keyboard is pressed** - all judgments come from
+/// The real KeyDown event of <see cref="MusicPlayerInputHook"/> does not do screen recognition and does not rely on overlays.
+/// The overlay is only responsible for display. By default, the sections must be played in order from left to right (<see cref="MusicGuidedSessionOptions.StrictOrder"/>):
+/// Pressing subsequent keys in advance does not count and only prompts which key to press first; turning off strict order will return to "any order within the segment".
 ///
-/// 设计约束（与用户确认过的行为）：
-/// - 只显示引导、绝不代按：本服务不会向游戏发送任何按键；
-/// - 完全按原谱键位，没有节奏限制，玩家弹得快慢都行；
-/// - 和弦（同一时刻的多个键）合并算「一次按键」，每个键各画一个圈、同时收缩，和弦内部的几个键不分先后；
-/// - 按错只把当前段清空、重按本段，已完成的段落保留；
-/// - 只有当前段全部弹对，才显示下一段的键位引导。
+/// Design constraints (behavior confirmed with users):
+/// - Only display guidance, never press: This service will not send any keys to the game;
+/// - Press the keys of the original score completely, there is no rhythm limit, players can play as fast or slow as they want;
+/// - Chords (multiple keys at the same time) are combined into "one key press". Each key draws a circle and shrinks at the same time. The keys within the chord are not in any order;
+/// - If you press the wrong button, only the current paragraph will be cleared. If you press the paragraph again, the completed paragraph will be retained;
+/// - Only when the current section is played correctly will the key guidance for the next section be displayed.
 /// </summary>
 public sealed class MusicGuidedSession : IDisposable
 {
@@ -87,19 +87,19 @@ public sealed class MusicGuidedSession : IDisposable
     private int _segmentIndex;
     private int _pressIndex;
 
-    /// <summary>本段按键快照（每次换段/重来时重装）</summary>
+    /// <summary>Snapshot of keys in this section (reinstall every time when changing sections/restarting) </summary>
     private MusicGuidedPress[] _segmentPresses = [];
 
-    /// <summary>本段内还没弹完的按键序号（段内序号，按谱面顺序）</summary>
+    /// <summary>The key sequence number that has not been played in this section (the serial number within the section, in the order of the music chart) </summary>
     private readonly List<int> _unplayedPresses = [];
 
-    /// <summary>本段内已经弹完的按键序号（段内序号，允许不连续）</summary>
+    /// <summary>The key sequence number that has been played in this section (serial number within the section, discontinuous allowed) </summary>
     private readonly List<int> _satisfiedPresses = [];
 
-    /// <summary>每个还没弹完的按键上已经按下的键（和弦用）</summary>
+    /// <summary>The keys that have been pressed on each key that has not been played yet (for chords) </summary>
     private readonly Dictionary<int, HashSet<char>> _pendingChords = [];
 
-    /// <summary>当前按住、且属于本段待完成按键的键（仅用于界面高亮）</summary>
+    /// <summary>The key that is currently pressed and belongs to the key to be completed in this section (only used for interface highlighting) </summary>
     private readonly HashSet<char> _heldKeys = [];
 
     private DateTime _errorCooldownUntil;
@@ -108,29 +108,29 @@ public sealed class MusicGuidedSession : IDisposable
     private double _layoutHeight;
     private bool _disposed;
 
-    /// <summary>自动识别键位的结果说明（显示在覆盖层的诊断行上，失败时也会写明原因）</summary>
+    /// <summary>Result description of automatic key position recognition (displayed on the diagnostic line of the overlay, and the reason will also be written when it fails) </summary>
     private string _detectionText = string.Empty;
 
     /// <summary>
-    /// 正在重新识别键位。识别期间玩家按下的键一律忽略：那会儿覆盖层已经撤下去、键位参数也还没定，
-    /// 判定没有意义，反而会把当前这一段的进度记成按错。
+    /// Re-recognizing keys. Keys pressed by the player during the recognition period are ignored: at that time, the overlay has been removed and the key parameters have not yet been determined.
+    /// The judgment is meaningless. Instead, the progress of the current period will be recorded as a wrong press.
     /// </summary>
     private bool _redetecting;
 
-    /// <summary>自动识别次数与间隔：第一次就失败时再给两次机会，避开游戏界面正在切换的那一瞬间</summary>
+    /// <summary>Automatic recognition times and intervals: give two more chances if it fails the first time to avoid the moment when the game interface is switching</summary>
     private const int DetectAttempts = 3;
 
     /// <inheritdoc cref="DetectAttempts" />
     private const int DetectRetryDelayMilliseconds = 130;
 
-    /// <summary>识别结果和内置默认值的最大相对偏差，超过就认为量出来的东西不可信、继续用配置参数</summary>
+    /// <summary>The maximum relative deviation between the recognition result and the built-in default value. If it exceeds the value, the measured thing is considered unreliable. Continue to use the configuration parameter </summary>
     /// <remarks>
-    /// 比的是内置默认值而不是当前配置：默认值本身就是 1080P 的实测真值，识别出来的比例坐标在任何分辨率/宽高比下
-    /// 都应该贴着它（16:10 上下留黑边也只有百分之几的差），所以这条只是「防止量出一个荒唐结果」的兜底。
+    /// The comparison is with the built-in default value rather than the current configuration: the default value itself is the measured true value of 1080P, and the recognized scale coordinates are at any resolution/aspect ratio.
+    /// They should stick to it (the difference between leaving a black border above and below 16:10 is only a few percent), so this is just a safety net to "prevent a ridiculous measurement result."
     /// </remarks>
     private const double MaxAcceptedDeviation = 0.45;
 
-    /// <summary>截图宽高比与游戏窗口宽高比允许的偏差</summary>
+    /// <summary>The allowed deviation between the screenshot aspect ratio and the game window aspect ratio</summary>
     private const double AspectTolerance = 0.02;
 
     public MusicGuidedSession(IReadOnlyList<MusicGuidedPress> presses, MusicGuidedSessionOptions options)
@@ -140,29 +140,29 @@ public sealed class MusicGuidedSession : IDisposable
         _keySet = new HashSet<char>(presses.SelectMany(p => p.Keys));
     }
 
-    /// <summary>总段落数</summary>
+    /// <summary>Total number of paragraphs</summary>
     public int SegmentCount { get; private set; }
 
-    /// <summary>覆盖层实现（由 View 持有，用来在窗口尺寸变化时驱动 <see cref="Pump"/>()）</summary>
+    /// <summary>Overlay implementation (held by View, used to drive <see cref="Pump"/>() when the window size changes) </summary>
     public IMusicGuidedOverlay? Overlay => _options.Overlay;
 
-    /// <summary>当前段落序号（0 起）</summary>
+    /// <summary>Current paragraph number (starting from 0)</summary>
     public int SegmentIndex => _segmentIndex;
 
-    /// <summary>会话是否已经结束（弹完或被停止）</summary>
+    /// <summary> Whether the session has ended (finished playing or stopped) </summary>
     public bool IsFinished { get; private set; }
 
-    /// <summary>累计按错次数</summary>
+    /// <summary>The total number of wrong presses</summary>
     public int ErrorCount { get; private set; }
 
-    /// <summary>当前段内已经弹对的按键次数</summary>
+    /// <summary>The number of correct keystrokes in the current segment</summary>
     public int SegmentProgress => _pressIndex;
 
-    /// <summary>播放按钮 / 停止按钮是否应该显示为「演奏中」</summary>
+    /// <summary>Whether the play button/stop button should display "Playing" </summary>
     public bool IsRunning => !IsFinished;
 
     /// <summary>
-    /// 启动引导：安装键盘钩子、显示覆盖层、显示第 1 段。
+    /// Boot boot: install keyboard hook, show overlay, show segment 1.
     /// </summary>
     public bool Start()
     {
@@ -174,8 +174,8 @@ public sealed class MusicGuidedSession : IDisposable
 
         SegmentCount = (_presses.Count + _options.SegmentSize - 1) / _options.SegmentSize;
 
-        // 先量琴键位置、再贴覆盖层：覆盖层自己也是画在游戏画面上的，
-        // 等它显示出来再截图就有可能把引导圈一起截进去（用 BitBlt 截图时会截到）。
+        // First measure the position of the keys and then apply the overlay: the overlay itself is also drawn on the game screen.
+        // Waiting for it to display before taking a screenshot may capture the guide circle (this will happen when taking a screenshot with BitBlt).
         DetectKeysOnStart();
 
         var overlay = _options.Overlay;
@@ -185,7 +185,7 @@ public sealed class MusicGuidedSession : IDisposable
             var handle = ResolveGameHandle();
             if (handle == 0 || !overlay.Attach(handle))
             {
-                // 覆盖层不显示也允许继续：状态面板缺失时仍然可以靠主界面的进度提示跟弹。
+                // It is allowed to continue even if the overlay is not displayed: when the status panel is missing, you can still rely on the progress prompt on the main interface to follow.
                 overlay = null;
             }
         }
@@ -209,26 +209,26 @@ public sealed class MusicGuidedSession : IDisposable
             _hook.Dispose();
             _hook = null;
             overlay?.UpdateDetach();
-            _options.Logger?.Invoke("引导式跟弹启动失败：无法安装键盘钩子。");
+            _options.Logger?.Invoke("Guided boot failed: Unable to install keyboard hook.");
             return false;
         }
 
-        // 覆盖层已经贴好游戏窗口，先把键位位置算出来再显示第一段。
+        // The overlay has been attached to the game window. The key positions are calculated first and then the first paragraph is displayed.
         Pump();
         PushSegment();
         _options.Overlay?.UpdateDetection(_detectionText);
-        _options.Logger?.Invoke($"引导式跟弹开始：共 {SegmentCount} 段，每段 {_options.SegmentSize} 次按键。");
+        _options.Logger?.Invoke($"Guided follow-up starts: {SegmentCount} segments in total, each segment requires {_options.SegmentSize} key presses.");
         return true;
     }
 
     /// <summary>
-    /// 重新识别键位（覆盖层上按 Ctrl+R 调用）：先让覆盖层躲开截图，量完再贴回来并按新位置重画当前段。
+    /// Re-recognize key positions (called by pressing Ctrl+R on the overlay): first let the overlay avoid the screenshot, then paste it back after measuring and redraw the current segment according to the new position.
     ///
-    /// 抓帧与识别放在后台线程里跑：低级键盘钩子的回调就在安装钩子的线程（UI 线程）上执行，
-    /// 在这里同步抓帧 + 识别会把回调堵住，轻则按键迟滞，重则超过系统的 LowLevelHooksTimeout
-    /// 被摘掉钩子、之后再也收不到按键。所以本方法必须在 UI 线程调用：await 之后要回到 UI 线程操作覆盖层。
+    /// Frame capture and recognition are run in a background thread: the callback of the low-level keyboard hook is executed on the thread where the hook is installed (UI thread).
+    /// Here, synchronous frame capture + recognition will block the callback, which may cause the key press to be delayed, or the system's LowLevelHooksTimeout to be exceeded.
+    /// After being unhooked, the button can no longer be pressed. Therefore, this method must call:await in the UI thread before returning to the UI thread to operate the overlay.
     /// </summary>
-    /// <returns>是否识别成功</returns>
+    /// <returns> Whether the recognition is successful </returns>
     public async Task<bool> RedetectKeysAsync()
     {
         if (IsFinished || _disposed)
@@ -258,13 +258,13 @@ public sealed class MusicGuidedSession : IDisposable
                 await Task.Delay(DetectRetryDelayMilliseconds);
             }
 
-            // 这是用户主动要求的重新识别，不受「自动识别」开关影响。
+            // This is re-identification requested by the user and is not affected by the "automatic identification" switch.
             grid = await Task.Run(TryDetectKeys);
         }
         finally
         {
-            // 识别期间会话可能已经被停掉 / 释放（玩家按 Esc 退出、切歌、离开页面都会走 Stop）：
-            // 这时不能再把覆盖层贴回去。_redetecting 无论如何都要清掉。
+            // The session may have been stopped/released during recognition (the player will press Stop when pressing Esc to exit, switch songs, or leave the page):
+            // The overlay cannot be put back on at this time. _redetecting must be cleared anyway.
             if (wasAttached && !IsFinished && !_disposed)
             {
                 overlay!.Attach(ResolveGameHandle());
@@ -276,7 +276,7 @@ public sealed class MusicGuidedSession : IDisposable
             }
         }
 
-        // 同理：会话已经结束就不要再写回键位参数了，那会覆盖掉后来那次会话的共享 KeyLayout。
+        // In the same way: Don't write back the key parameters after the session has ended. This will overwrite the shared KeyLayout of the subsequent session.
         if (IsFinished || _disposed)
         {
             return false;
@@ -284,7 +284,7 @@ public sealed class MusicGuidedSession : IDisposable
 
         if (grid == null)
         {
-            // 没量出来也要把刚才那一段画回去，别让玩家对着一个空覆盖层发呆。
+            // Even if you haven't measured it yet, you have to draw back the section just now. Don't let the players stare at an empty overlay in a daze.
             if (wasAttached)
             {
                 RefreshLayout();
@@ -295,7 +295,7 @@ public sealed class MusicGuidedSession : IDisposable
         }
 
         ApplyDetectedGrid(grid);
-        _options.Logger?.Invoke($"已重新识别键位：{_detectionText}");
+        _options.Logger?.Invoke($"Keys re-recognized: {_detectionText}");
         if (wasAttached)
         {
             RefreshLayout();
@@ -306,17 +306,17 @@ public sealed class MusicGuidedSession : IDisposable
     }
 
     /// <summary>
-    /// 开始前从一帧游戏画面里量出琴键的实际位置，并写回 <see cref="MusicGuidedSessionOptions.KeyLayout"/>。
+    /// Before starting, measure the actual position of the keys from one frame of the game screen and write it back as <see cref="MusicGuidedSessionOptions.KeyLayout"/>.
     ///
-    /// 为什么要这么做：琴键在画面上的位置由**游戏自己**的界面缩放决定，1080P / 2K / 4K、16:10、21:9
-    /// 各有各的比例，靠「默认参数 × 换算比例」推算总有偏差（用户反馈的「2K 下对不准」就是这个原因）。
-    /// 量出来的结果会换算成 1080P 基准写回配置，于是三种分辨率都自动适配，也留作下次识别失败时的回退值。
-    /// 识别失败不影响使用：只记一条日志，仍然用配置里的参数。
+    /// Why do this: The position of the keys on the screen is determined by the game's own interface scaling, 1080P / 2K / 4K, 16:10, 21:9
+    /// Each has its own ratio, and there will always be deviations in calculations based on "default parameters × conversion ratio" (this is the reason for the "inaccuracy at 2K" reported by users).
+    /// The measured result will be converted into a 1080P baseline writeback configuration, so the three resolutions will be automatically adapted and will be used as a fallback value when the next recognition fails.
+    /// Recognition failure does not affect use: only one log is recorded, and the parameters in the configuration are still used.
     /// </summary>
     private void DetectKeysOnStart()
     {
-        // 玩家自己微调过就以他的为准：识别会把手动调好的位置覆盖掉，
-        // 而「调好一次、以后每次打开都还是这个位置」是明确要求过的行为。
+        // If the player has fine-tuned it himself, his/her adjustment will prevail: the recognition will overwrite the manually adjusted position.
+        // And "Adjust it once, and it will still be in this position every time you open it in the future" is a clearly required behavior.
         if (_options.KeyLayout.ManualCalibrated)
         {
             _detectionText = "键位：使用上次手动校准的参数（想重新识别按 Ctrl+R）";
@@ -326,7 +326,7 @@ public sealed class MusicGuidedSession : IDisposable
 
         if (!_options.AutoDetectKeys)
         {
-            _detectionText = "键位：使用配置参数（自动识别已关闭）";
+            _detectionText = "Key position: Use configuration parameters (automatic recognition is turned off)";
             return;
         }
 
@@ -340,7 +340,7 @@ public sealed class MusicGuidedSession : IDisposable
         _options.Logger?.Invoke(_detectionText);
     }
 
-    /// <summary>把量出来的琴键阵列写回键位参数（单位换回 1080P 基准）</summary>
+    /// <summary>Write the measured key array back to the key parameters (the unit is changed back to 1080P standard) </summary>
     private void ApplyDetectedGrid(MusicDetectedKeyGrid grid)
     {
         var layout = _options.KeyLayout;
@@ -350,26 +350,26 @@ public sealed class MusicGuidedSession : IDisposable
         layout.RowSpacing = grid.RowSpacing1080P;
         layout.RingRadius = grid.Radius1080P;
 
-        // 原神三排琴键的左边缘是上下对齐的（实测 611.2 / 611.3 / 611.4 像素），所以这里顺手归零：
-        // 旧版本把 RowIndent 的默认值写成过 48，那套数字会留在玩家配置里，
-        // 让最下一排整体右移 2×48×缩放（2K 下正好 +128 像素）——识别成功就没有理由再留着它。
+        // The left edges of Genshin Impact's three rows of keys are aligned up and down (actual measurement: 611.2 / 611.3 / 611.4 pixels), so we can easily reset it to zero here:
+        // The old version wrote the default value of RowIndent as over 48, and that set of numbers will remain in the player configuration.
+        // Move the entire bottom row to the right by 2×48×scale (exactly +128 pixels at 2K) – there’s no reason to keep it if the recognition is successful.
         layout.RowIndent = 0;
 
-        // 参数已经是「量出来的」而不是「手动调出来的」，下次开始可以继续自动识别。
+        // The parameters are already "measured" rather than "manually adjusted", and automatic recognition can continue from next time.
         layout.ManualCalibrated = false;
 
         _detectionText = grid.Describe();
     }
 
-    /// <summary>抓一帧游戏画面并量出琴键位置；任何一步不成立都返回 null（绝不把异常抛给引导流程）</summary>
+    /// <summary>Capture a frame of the game screen and measure the key position; if any step is not successful, null will be returned (never throw exceptions to the boot process) </summary>
     private MusicDetectedKeyGrid? TryDetectKeys()
     {
-        // 先用配置里的参数当先验——玩家可能用 Ctrl 微调过，那最接近他屏幕上的真实位置。
+        // First use the parameters in the configuration as a priori - the player may have fine-tuned it with Ctrl, which is closest to his real position on the screen.
         var priors = _options.KeyLayout;
         var grid = DetectWithPriors(priors);
 
-        // 配置被旧版本写歪、或者按它试不出来时，换内置默认值（16:9 的实测真值）再试一次，
-        // 免得「配置里的旧数值」反而成了自动识别的绊脚石。
+        // If the configuration is written incorrectly by an old version, or if you cannot test it by pressing it, change the built-in default value (the measured true value of 16:9) and try again.
+        // This prevents the "old values ​​in the configuration" from becoming a stumbling block for automatic recognition.
         if (grid == null)
         {
             var defaults = new MusicGuidedKeyLayoutConfig();
@@ -391,15 +391,15 @@ public sealed class MusicGuidedSession : IDisposable
         if (deviation > MaxAcceptedDeviation)
         {
             _options.Logger?.Invoke(
-                $"自动识别键位的结果和默认位置相差 {deviation:P0}，超过 {MaxAcceptedDeviation:P0}，为稳妥起见仍使用配置参数。");
-            _detectionText = $"键位：自动识别结果偏差过大（{deviation:P0}），使用配置参数";
+                $"The difference between the result of automatic key position identification and the default position is {deviation:P0}, exceeding {MaxAcceptedDeviation:P0}. For the sake of safety, the configuration parameters are still used.");
+            _detectionText = $"Key position: The automatic recognition result deviation is too large ({deviation:P0}), use configuration parameters";
             return null;
         }
 
         return grid;
     }
 
-    /// <summary>按给定的先验参数抓画面找琴键（最多 <see cref="DetectAttempts" /> 次，避开界面切换的那一两帧）</summary>
+    /// <summary>Catch the screen to find the keys according to the given a priori parameters (up to <see cref="DetectAttempts" /> times, avoiding the one or two frames where the interface switches) </summary>
     private MusicDetectedKeyGrid? DetectWithPriors(MusicGuidedKeyLayoutConfig priors)
     {
         var handle = ResolveGameHandle();
@@ -421,7 +421,7 @@ public sealed class MusicGuidedSession : IDisposable
 
                 if (!IsCaptureAspectPlausible(frame.Width, frame.Height, handle))
                 {
-                    _detectionText = "键位：使用配置参数（截到的画面比例和游戏窗口不一致）";
+                    _detectionText = "Key position: Use configuration parameters (the screenshot ratio is inconsistent with the game window)";
                     return null;
                 }
 
@@ -434,7 +434,7 @@ public sealed class MusicGuidedSession : IDisposable
             }
             catch (Exception ex)
             {
-                _options.Logger?.Invoke($"自动识别键位失败：{ex.Message}");
+                _options.Logger?.Invoke($"Automatic key recognition failed: {ex.Message}");
                 _detectionText = "键位：自动识别失败（使用配置参数，可按 Ctrl+R 重试）";
                 return null;
             }
@@ -448,16 +448,16 @@ public sealed class MusicGuidedSession : IDisposable
     }
 
     /// <summary>
-    /// 抓一帧游戏画面，返回的画面由调用方负责释放。
+    /// Capture a frame of game screen, and the caller is responsible for releasing the returned screen.
     ///
-    /// 优先用 BetterGI 当前运行环境的截图器（<c>GameRuntime.CaptureToRectArea</c>：会按
-    /// min(宽/1920, 高/1080) 归一化，与任务里看到的画面完全一致，也就是用户说的「截图器识别到的分辨率」）；
-    /// 如果玩家只是打开演奏页面、没点过主界面的「启动」，截图器还没启动，就临时建一个、抓一帧后立刻释放，
-    /// 这样自动识别键位不依赖任务是不是正在运行。
+    /// Prioritize using BetterGI’s screenshot maker of the current running environment (<c>GameRuntime.CaptureToRectArea</c>: Will press
+    /// min(width/1920, height/1080) normalized to be exactly the same as the picture seen in the task, which is what the user calls "the resolution recognized by the screenshot maker");
+    /// If the player just opens the performance page and has not clicked "Start" on the main interface, and the screenshot maker has not started yet, he will temporarily create one, capture one frame and release it immediately.
+    /// In this way, automatic key recognition does not depend on whether the task is running.
     /// </summary>
     private Mat? OpenGameFrame(nint gameHandle)
     {
-        // 截图器已绑定游戏时直接使用当前运行环境
+        // When the screenshot is bound to the game, it directly uses the current running environment.
         if (_options.CurrentRuntime?.Invoke() is { } runtime)
         {
             using var region = runtime.CaptureToRectArea();
@@ -470,7 +470,7 @@ public sealed class MusicGuidedSession : IDisposable
             return null;
         }
 
-        // 临时截图器需要截图方式与参数；未提供配置根时无法截图
+        // The temporary screenshotter requires screenshot methods and parameters; screenshots cannot be taken when the configuration root is not provided.
         var config = _options.Config;
         if (config == null)
         {
@@ -501,8 +501,8 @@ public sealed class MusicGuidedSession : IDisposable
     }
 
     /// <summary>
-    /// 截图必须是「整个游戏窗口画面」的等比缩放（BetterGI 的截图会按 min(宽/1920, 高/1080) 归一化），
-    /// 否则量出来的比例坐标不能直接搬回覆盖层。比例对不上就放弃自动识别。
+    /// The screenshot must be a proportional scaling of the "entire game window screen" (BetterGI's screenshots will be normalized by min (width/1920, height/1080)),
+    /// Otherwise, the measured proportional coordinates cannot be directly moved back to the overlay. If the ratio does not match, the automatic recognition will be abandoned.
     /// </summary>
     private bool IsCaptureAspectPlausible(double captureWidth, double captureHeight, nint handle)
     {
@@ -545,7 +545,7 @@ public sealed class MusicGuidedSession : IDisposable
     }
 
     /// <summary>
-    /// 主动停止（用户按了停止 / 切走页面）。
+    /// Active stop (the user pressed stop/cut away the page).
     /// </summary>
     public void Stop(string reason)
     {
@@ -562,11 +562,11 @@ public sealed class MusicGuidedSession : IDisposable
         }
 
         _options.Overlay?.UpdateStopped(reason);
-        _options.Logger?.Invoke($"引导式跟弹结束：{reason}");
+        _options.Logger?.Invoke($"End of guided follow-up: {reason}");
     }
 
     /// <summary>
-    /// 由覆盖层每帧调用：游戏窗口尺寸变化时重新换算键位位置。
+    /// Called every frame by the overlay: rescale key positions when the game window size changes.
     /// </summary>
     public void Pump()
     {
@@ -589,13 +589,13 @@ public sealed class MusicGuidedSession : IDisposable
 
         RebuildLayout(canvas.Width, canvas.Height);
 
-        // 位置变了要立刻按新位置重画当前段，否则圈要等到下一次按键才出现在正确位置。
+        // If the position changes, you must press the new position immediately to redraw the current segment, otherwise the circle will not appear in the correct position until the next key press.
         RedrawCurrentSegment();
     }
 
     /// <summary>
-    /// 键位参数被现场微调（覆盖层上按住 Ctrl + 方向键等）后立刻重算并重画当前段。
-    /// 覆盖层与会话共用同一个 <see cref="MusicGuidedSessionOptions.KeyLayout"/> 实例。
+    /// Key parameters are fine-tuned on the spot (hold Ctrl + arrow keys on the overlay, etc.) and the current segment is immediately recalculated and redrawn.
+    /// The overlay and session share the same <see cref="MusicGuidedSessionOptions.KeyLayout"/> instance.
     /// </summary>
     public void RefreshLayout()
     {
@@ -611,7 +611,7 @@ public sealed class MusicGuidedSession : IDisposable
     }
 
     /// <summary>
-    /// 用当前键位位置重画当前段（窗口刚显示、或游戏窗口被移动/缩放时用）。
+    /// Redraw the current segment using the current key position (used when the window is first displayed, or when the game window is moved/zoomed).
     /// </summary>
     private void RedrawCurrentSegment()
     {
@@ -688,20 +688,20 @@ public sealed class MusicGuidedSession : IDisposable
         ExitRequested?.Invoke();
     }
 
-    /// <summary>玩家在覆盖层上要求退出（Esc / ✕），由 ViewModel 订阅后结束会话</summary>
+    /// <summary>The player asked to exit (Esc/✕) on the overlay, and the session ended after being subscribed by the ViewModel </summary>
     public event Action? ExitRequested;
 
     private nint ResolveGameHandle()
     {
-        // 优先使用已绑定运行环境的窗口；截图器未启动时按进程查找原神窗口
+        // Give priority to using the window bound to the running environment; when the screenshot is not started, search for the Genshin Impact window by process
         var handle = _options.CurrentRuntime?.Invoke()?.Window.Handle ?? nint.Zero;
         return handle != nint.Zero ? handle : SystemControl.FindGenshinImpactHandle();
     }
 
     private void OnKeyPressed(Keys key)
     {
-        // Ctrl / Alt 组合键是覆盖层自己的功能键（Ctrl+R 重新识别、Ctrl+方向键现场微调），
-        // 带着它们按下的字母不是琴键，不能拿去判定。
+        // The Ctrl/Alt key combination is the overlay's own function key (Ctrl+R for re-identification, Ctrl+arrow keys for on-site fine-tuning),
+        // The letters pressed with them are not keys and cannot be used for judgment.
         if ((Control.ModifierKeys & (Keys.Control | Keys.Alt)) != 0)
         {
             return;
@@ -724,7 +724,7 @@ public sealed class MusicGuidedSession : IDisposable
 
             if (!_keySet.Contains(value))
             {
-                // 整首曲子里都没有这个键：按错。
+                // This key is not in the entire song: it’s the wrong one.
                 HandleWrongKeyLocked(value.ToString());
                 return;
             }
@@ -749,16 +749,16 @@ public sealed class MusicGuidedSession : IDisposable
         var value = pianoKey.Value;
         lock (_sync)
         {
-            // 释放必须清掉「已按下」状态：就算此刻按着 Ctrl / Alt（组合键是覆盖层自己的功能键），
-            // 或者正在重新识别，也不能把已经松开的键留在 _heldKeys 里，否则覆盖层会一直显示它被按住。
-            // 没记过的键（比如 Ctrl+R 里的 R）自然删不掉，直接返回即可。
+            // Release must clear the "pressed" state: even if Ctrl / Alt is pressed at the moment (the key combination is the overlay's own function key),
+            // Or it is being re-recognized, and the released key cannot be left in _heldKeys, otherwise the overlay will always show that it is pressed.
+            // Of course, keys that you have not remembered (such as R in Ctrl+R) cannot be deleted, so you can just return.
             var removed = _heldKeys.Remove(value);
             if (IsFinished || _redetecting || !removed)
             {
                 return;
             }
 
-            // 松手只影响「已按下」高亮，不影响完成判定（完成在按下那一刻就定了）。
+            // Letting go only affects the "pressed" highlight and does not affect the completion judgment (completion is determined the moment it is pressed).
             _options.Overlay?.UpdateProgress(_satisfiedPresses, _heldKeys.ToArray());
         }
     }
@@ -774,7 +774,7 @@ public sealed class MusicGuidedSession : IDisposable
         _errorCooldownUntil = now.AddMilliseconds(Math.Max(250, _options.SegmentSize * 120));
         ErrorCount++;
 
-        // 需求：按错只把当前段清空、重按本段，已完成段落保留。
+        // Requirement: If you press the wrong button, only the current paragraph will be cleared. If you press the paragraph again, the completed paragraph will be retained.
         _unplayedPresses.Clear();
         for (var i = 0; i < _segmentPresses.Length; i++)
         {
@@ -791,18 +791,18 @@ public sealed class MusicGuidedSession : IDisposable
     }
 
     /// <summary>
-    /// 处理一次真实按下的键。
-    /// 返回 true 表示本段已经按完，需要换到下一段（调用方必须在锁外调用 <see cref="AdvanceLocked"/>）。
+    /// Handles a real key press.
+    /// Returning true means that this section has been pressed and needs to be changed to the next section (the caller must call <see cref="AdvanceLocked"/> outside the lock).
     ///
-    /// 顺序规则由 <see cref="MusicGuidedSessionOptions.StrictOrder"/> 决定：
-    /// - 开启（默认，用户明确要求「必须按从左往右顺序按下才能判定为正确」）：只有当前该弹的那一次按键算数。
-    ///   提前按了后面的键不算按错、也不清段，只提示该先按哪个——因为那个键本段里确实有，玩家只是抢拍了。
-    /// - 关闭：段内任意顺序，按下的键只要属于本段某一个还没弹完的按键就先记到它头上。
-    /// 两种情况都要求「这个键属于本段」，否则才算真按错。
+    /// The ordering rules are determined by <see cref="MusicGuidedSessionOptions.StrictOrder"/>:
+    /// - On (default, the user explicitly requires that "it must be pressed in order from left to right to determine it is correct"): only the current key press counts.
+    ///   Pressing the next key in advance does not count as a mistake, nor does it clear the stage. It only prompts which key to press first - because that key does exist in this stage, and the player just took the picture.
+    /// - Close: In any order within the section, as long as the pressed keys belong to one of the unfinished keys in this section, they will be recorded first.
+    /// In both cases, it is required that "this key belongs to this segment", otherwise it will be considered a wrong press.
     /// </summary>
     private bool HandleCorrectKeyLocked(char key)
     {
-        // 严格顺序下唯一合法的目标就是第一个还没弹完的按键（_unplayedPresses 在严格模式下始终保持有序）。
+        // The only legal target in strict order is the first unplayed key (_unplayedPresses is always ordered in strict mode).
         var required = _options.StrictOrder && _unplayedPresses.Count > 0 ? _unplayedPresses[0] : -1;
 
         var target = -1;
@@ -817,14 +817,14 @@ public sealed class MusicGuidedSession : IDisposable
 
         if (target < 0)
         {
-            // 这个键属于后面的段落：算按错，当前段重来。
+            // This key belongs to the following paragraph: if you press it incorrectly, you will have to start over with the current paragraph.
             HandleWrongKeyLocked(key.ToString());
             return false;
         }
 
         if (required >= 0 && target != required)
         {
-            // 键是对的，只是提前按了：不计数、不报错，提示一下当前该按的是哪一次按键。
+            // The key is correct, but it was pressed in advance: no counting, no error, and a reminder of which key should be pressed.
             _options.Overlay?.UpdateOrderHint(_segmentPresses[required].Display);
             return false;
         }
@@ -837,26 +837,26 @@ public sealed class MusicGuidedSession : IDisposable
 
         if (!pending.Add(key))
         {
-            // 系统自动重复（长按）送进来的同一个键：不重复计数。
+            // The system automatically repeats (long press) the same key sent in: no repeated counting.
             return false;
         }
 
         _heldKeys.Add(key);
 
-        // 界面先把这次按对的键标出来；和弦要等所有键都齐了才算完成。
+        // The interface first marks the key pressed this time; the chord is not completed until all the keys are pressed.
         if (!_segmentPresses[target].Keys.All(pending.Contains))
         {
             _options.Overlay?.UpdateProgress(_satisfiedPresses, _heldKeys.ToArray());
             return false;
         }
 
-        // 和弦已经按全：直接完成这一次按键，不必等松手（避免玩家长按卡住）。
+        // The chord has been pressed all the way: Complete this key press directly without waiting for release (to prevent players from getting stuck by pressing for a long time).
         _pendingChords.Remove(target);
         _unplayedPresses.Remove(target);
         _satisfiedPresses.Add(target);
         _pressIndex = _satisfiedPresses.Count;
 
-        // 这一次按键算完成了：让覆盖层把对应的圈收掉、状态面板打勾。
+        // This time the button press is completed: let the overlay close the corresponding circle and check the status panel.
         _options.Overlay?.UpdateProgress(_satisfiedPresses, _heldKeys.ToArray());
         return _unplayedPresses.Count == 0;
     }
@@ -915,8 +915,8 @@ public sealed class MusicGuidedSession : IDisposable
                 _options.Overlay.ExitRequested -= OnOverlayExitRequested;
             }
 
-            _options.Overlay?.UpdateCompleted(completedTrack ?? "当前曲目");
-            _options.Logger?.Invoke("引导式跟弹：整首曲目已全部弹对。");
+            _options.Overlay?.UpdateCompleted(completedTrack ?? "Current track");
+            _options.Logger?.Invoke("Guided follow-through: The entire piece has been played correctly.");
             return;
         }
 
@@ -981,52 +981,52 @@ public sealed class MusicGuidedSession : IDisposable
 }
 
 /// <summary>
-/// 引导式跟弹会话的构造参数。
+/// Constructor parameters for guided follow-up sessions.
 /// </summary>
 public sealed class MusicGuidedSessionOptions
 {
-    /// <summary>每段包含的按键次数（和弦算一次）</summary>
+    /// <summary>The number of keystrokes included in each section (chords count once) </summary>
     public int SegmentSize { get; init; } = 5;
 
-    /// <summary>是否显示置顶覆盖层</summary>
+    /// <summary>Whether to display the top overlay</summary>
     public bool OverlayEnabled { get; init; } = true;
 
-    /// <summary>按错闪烁时长</summary>
+    /// <summary>Wrong press and flashing duration</summary>
     public int ErrorFlashMilliseconds { get; init; } = 260;
 
-    /// <summary>当前曲目名（仅用于界面提示）</summary>
+    /// <summary>Current track name (only used for interface prompts) </summary>
     public string TrackName { get; init; } = string.Empty;
 
-    /// <summary>当前输出乐器名（仅用于界面提示）</summary>
+    /// <summary>Current output instrument name (only used for interface prompts) </summary>
     public string InstrumentName { get; init; } = string.Empty;
 
-    /// <summary>当前输出乐器档案：用来把键位换算成屏幕位置</summary>
+    /// <summary>Current output instrument file: used to convert key positions into screen positions </summary>
     public InstrumentProfile? KeyProfile { get; init; }
 
-    /// <summary>键位提示板布局配置</summary>
+    /// <summary>Key prompt board layout configuration</summary>
     public MusicGuidedKeyLayoutConfig KeyLayout { get; init; } = new();
 
-    /// <summary>开始时是否从游戏画面自动识别琴键的实际位置（识别结果会写回 <see cref="KeyLayout"/>）</summary>
+    /// <summary> Whether to automatically recognize the actual position of the keys from the game screen at the beginning (the recognition result will be written back to <see cref="KeyLayout"/>) </summary>
     public bool AutoDetectKeys { get; init; } = true;
 
-    /// <summary>段内是否必须按从左往右的顺序弹（默认开；关掉则段内任意顺序都算对）</summary>
+    /// <summary>Whether the paragraph must be played in order from left to right (on by default; if turned off, any order within the paragraph will be considered correct)</summary>
     public bool StrictOrder { get; init; } = true;
 
-    /// <summary>覆盖层实现</summary>
+    /// <summary>Overlay implementation</summary>
     public IMusicGuidedOverlay? Overlay { get; init; }
 
-    /// <summary>判定是否位于游戏窗口前台（返回 false 时忽略按键）</summary>
+    /// <summary> Determine whether it is in the foreground of the game window (ignore the key when returning false) </summary>
     public Func<bool>? IsGameActive { get; init; }
 
-    /// <summary>日志输出</summary>
+    /// <summary>Log output</summary>
     public Action<string>? Logger { get; init; }
 
-    /// <summary>段落切换回调（段序号从 0 起）</summary>
+    /// <summary>Paragraph switching callback (paragraph number starts from 0) </summary>
     public Action<int, int>? OnSegmentChanged { get; init; }
 
-    /// <summary>读取当前已绑定的游戏运行环境；未绑定时返回 null，会话改用临时截图器抓帧</summary>
+    /// <summary>Read the currently bound game running environment; if it is not bound, return null, and the session will use the temporary screenshotter to capture frames </summary>
     public Func<GameRuntime?>? CurrentRuntime { get; init; }
 
-    /// <summary>配置根，提供临时截图器的截图方式与参数</summary>
+    /// <summary>Configure the root and provide the screenshot method and parameters of the temporary screenshotter </summary>
     public AllConfig? Config { get; init; }
 }

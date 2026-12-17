@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using OpenCvSharp;
 using System.Diagnostics;
@@ -9,7 +9,7 @@ namespace BetterGenshinImpact.Core.Recognition.OpenCv;
 public class OpenCvCommonHelper
 {
     /// <summary>
-    ///     计算灰度图中某个颜色的像素个数
+    ///     Count the number of pixels of a certain color in a grayscale image
     /// </summary>
     /// <param name="mat"></param>
     /// <param name="color"></param>
@@ -36,7 +36,7 @@ public class OpenCvCommonHelper
         }
         finally
         {
-            // 释放所有分离出的通道内存
+            // Release all detached channel memory
             if (channels is not null)
                 foreach (var ch in channels)
                     ch.Dispose();
@@ -44,10 +44,10 @@ public class OpenCvCommonHelper
     }
 
     /// <summary>
-    /// 仅限单通道,统计等于color的颜色
+    /// Single channel only, statistics equal to color
     /// </summary>
-    /// <param name="mat">矩阵</param>
-    /// <param name="color">值</param>
+    /// <param name="mat">Matrix</param>
+    /// <param name="color"> value </param>
     /// <returns></returns>
     public static int CountGrayMatColorC1(Mat mat, byte color)
     {
@@ -59,16 +59,16 @@ public class OpenCvCommonHelper
     }
 
     /// <summary>
-    /// 仅限单通道,统计颜色在lowColor和highColor中范围
+    /// Single channel only, statistical color ranges between lowColor and highColor
     /// </summary>
-    /// <param name="mat">矩阵</param>
-    /// <param name="lowColor">低</param>
-    /// <param name="highColor">高</param>
+    /// <param name="mat">Matrix</param>
+    /// <param name="lowColor">Low</param>
+    /// <param name="highColor">High</param>
     /// <returns></returns>
     public static int CountGrayMatColorC1(Mat mat, byte lowColor, byte highColor)
     {
         using var mask = new Mat();
-        // 使用InRange直接生成二值掩膜
+        // Use InRange to directly generate binary masks
         Cv2.InRange(mat, new Scalar(lowColor), new Scalar(highColor), mask);
         return Cv2.CountNonZero(mask);
     }
@@ -85,7 +85,7 @@ public class OpenCvCommonHelper
 
         Cv2.CvtColor(src, rgbMat, ColorConversionCodes.BGR2RGB);
         Cv2.InRange(rgbMat, low, high, mask);
-        // Cv2.Threshold(mask, mask, 0, 255, ThresholdTypes.Binary); //二值化 //不需要
+        // Cv2.Threshold(mask, mask, 0, 255, ThresholdTypes.Binary); //Binarization //Not required
         return mask.Clone();
     }
 
@@ -112,7 +112,7 @@ public class OpenCvCommonHelper
     }
 
     /// <summary>
-    ///     和二值化的颜色刚好相反
+    ///     Just the opposite of the binary color
     /// </summary>
     /// <param name="src"></param>
     /// <param name="s"></param>
@@ -125,13 +125,13 @@ public class OpenCvCommonHelper
     }
     
     /// <summary>
-    /// 检测多个点是否都在指定颜色范围内
+    /// Check whether multiple points are within the specified color range
     /// </summary>
-    /// <param name="image">输入图像</param>
-    /// <param name="points">要检测的点集合</param>
-    /// <param name="lower">颜色下限</param>
-    /// <param name="upper">颜色上限</param>
-    /// <returns>所有点都在范围内返回 true，否则 false</returns>
+    /// <param name="image">Input image</param>
+    /// <param name="points">Point set to be detected</param>
+    /// <param name="lower">Color lower limit</param>
+    /// <param name="upper">Color upper limit</param>
+    /// <returns> Returns true if all points are within the range, otherwise false </returns>
     public static bool CheckPointsInRange(Mat image, Point[] points, Scalar lower, Scalar upper)
     {
         if (image.Empty()) return false;
@@ -149,7 +149,7 @@ public class OpenCvCommonHelper
             {
                 if (x < 0 || x >= width || y < 0 || y >= height)
                 {
-                    Debug.WriteLine($"坐标({x}, {y}) 超过图片范围 ({width}, {height})");
+                    Debug.WriteLine($"Coordinates ({x}, {y}) exceed the image range ({width}, {height})");
                     continue;
                 }
                 var index = isContinuous ? (y * width + x) * channels : y * step + x * channels;

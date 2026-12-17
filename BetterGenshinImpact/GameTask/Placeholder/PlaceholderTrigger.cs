@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.GameTask.Runtime;
+using BetterGenshinImpact.GameTask.Runtime;
 using OpenCvSharp;
 using System;
 using System.Collections.Generic;
@@ -10,15 +10,15 @@ using Size = OpenCvSharp.Size;
 namespace BetterGenshinImpact.GameTask.Placeholder;
 
 /// <summary>
-/// 一个用于开发测试的识别、或者全局占位触发器
-/// 这个触发器启动的时候，直接独占
+/// An identification or global placeholder trigger for development testing
+/// When this trigger is activated, it directly takes over
 /// </summary>
 public class TestTrigger : ITaskTrigger
 {
-    public string Name => "自定义占位触发器";
+    public string Name => "Custom placeholder trigger";
 
     /// <summary>
-    /// 开发测试用，默认不启用
+    /// For development and testing, not enabled by default
     /// </summary>
     public bool IsEnabledByConfig => false;
 
@@ -32,14 +32,14 @@ public class TestTrigger : ITaskTrigger
     // private readonly YoloV8 _predictor = new(Global.Absolute("Assets\\Model\\Domain\\bgi_tree.onnx"));
 
     /// <summary>
-    /// 本次截图会话绑定的运行环境。开发测试时从这里取画面信息，不查询"当前运行环境"
+    /// The running environment bound to this screenshot session. When developing and testing, get the screen information from here, and do not query the "current operating environment"
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 创建开发测试用的占位触发器
+    /// Create placeholder triggers for development and testing
     /// </summary>
-    /// <param name="runtime">本次截图会话绑定的运行环境</param>
+    /// <param name="runtime">The running environment bound to this screenshot session</param>
     public TestTrigger(GameRuntime runtime)
     {
         _runtime = runtime;
@@ -61,17 +61,17 @@ public class TestTrigger : ITaskTrigger
         // Debug.WriteLine(angle);
         // if (angle < 180)
         // {
-        //     // 左移视角
+        //     //Move the perspective left
         //     Simulation.SendInputEx.Mouse.MoveMouseBy(-angle, 0);
         // }
         // else if (angle is > 180 and < 360)
         // {
-        //     // 右移视角
+        //     //Move the perspective right
         //     Simulation.SendInputEx.Mouse.MoveMouseBy(360 - angle, 0);
         // }
         // else
         // {
-        //     // 360 度 东方向视角
+        //     // 360 degree east perspective
         // }
 
         //var dictionary = GeniusInvokationControl.FindMultiPicFromOneImage2OneByOne(content.CaptureRectArea.SrcGreyMat, _autoGeniusInvokationAssets.RollPhaseDiceMats, 0.7);
@@ -91,20 +91,20 @@ public class TestTrigger : ITaskTrigger
         //                    _autoGeniusInvokationAssets.RollPhaseDiceMats[pair.Key].Height)));
         //        }
         //    }
-        //    Debug.WriteLine("找到了" + i + "个");
+        //    Debug.WriteLine("Found" + i + "one");
         //}
 
         //var foundRectArea = content.CaptureRectArea.Find(_autoGeniusInvokationAssets.ElementalTuningConfirmButtonRo);
         //if (!foundRectArea.IsEmpty())
         //{
-        //    Debug.WriteLine("找到了");
+        //    Debug.WriteLine("Found");
         //}
         //else
         //{
-        //    Debug.WriteLine("没找到");
+        //    Debug.WriteLine("Not found");
         //}
 
-        // 小地图匹配测试
+        // Minimap matching test
         // var tar = ElementAssets.Instance.PaimonMenuRo.TemplateImageGreyMat!;
         // var p = MatchTemplateHelper.MatchTemplate(content.CaptureRectArea.SrcGreyMat, tar, TemplateMatchModes.CCoeffNormed, null, 0.9);
         // if (p.X == 0 || p.Y == 0)
@@ -120,7 +120,7 @@ public class TestTrigger : ITaskTrigger
         // EntireMap.Instance.GetMapPositionAndDrawByFeatureMatch(res);
         // Cv2.ImWrite(Global.Absolute(@"log\minimap.png"), res);
 
-        // 大地图测试
+        // Big map test
         // var mat = content.CaptureRectArea.SrcGreyMat;
         // // mat = mat.Resize(new Size(240, 135));
         // var p = BigMap.Instance.GetBigMapPositionByFeatureMatch(mat);
@@ -155,7 +155,7 @@ public class TestTrigger : ITaskTrigger
 
         var splitMat = mat.Split();
 
-        // 1. 红蓝通道按位与
+        // 1. Bitwise AND of red and blue channels
         var red = new Mat(mat.Size(), MatType.CV_8UC1);
         Cv2.InRange(splitMat[0], new Scalar(250), new Scalar(255), red);
         var blue = new Mat(mat.Size(), MatType.CV_8UC1);
@@ -164,11 +164,11 @@ public class TestTrigger : ITaskTrigger
 
         Cv2.BitwiseAnd(red, blue, andMat);
 
-        // 寻找轮廓
+        // find contours
         Cv2.FindContours(andMat, out var contours, out var hierarchy, RetrievalModes.External, ContourApproximationModes.ApproxSimple);
         Mat dst = Mat.Zeros(andMat.Size(), MatType.CV_8UC3);
 
-        // 计算最大外接矩形
+        // Calculate the largest bounding rectangle
 
         if (contours.Length > 0)
         {
@@ -186,19 +186,19 @@ public class TestTrigger : ITaskTrigger
 
             var maxContour = contours[maxIndex];
 
-            // 计算轮廓的周长
+            // Calculate the perimeter of the contour
             var perimeter = Cv2.ArcLength(maxContour, true);
 
-            // 近似多边形拟合
+            // Approximate polygon fitting
             var approx = Cv2.ApproxPolyDP(maxContour, 0.08 * perimeter, true);
 
-            // 如果拟合的多边形有三个顶点，认为是三角形
+            // If the fitted polygon has three vertices, it is considered a triangle
             if (approx.Length == 3)
             {
-                // 剪裁出三角形所在区域
+                // Cut out the area where the triangle is located
                 var newSrcMat = new Mat(mat, maxRect);
 
-                // HSV 阈值取出中心飞镖
+                // HSV threshold to remove center dart
                 var hsvMat = new Mat();
                 Cv2.CvtColor(newSrcMat, hsvMat, ColorConversionCodes.BGR2HSV);
                 // var lowScalar = new Scalar(95, 255, 255);
@@ -208,7 +208,7 @@ public class TestTrigger : ITaskTrigger
                 var hsvThresholdMat = new Mat();
                 Cv2.InRange(hsvMat, lowScalar, highScalar, hsvThresholdMat);
 
-                // 循环计算三条边的中点,并计算中点到顶点的所有点中连续黑色像素的个数
+                // Loop to calculate the midpoints of the three edges, and calculate the number of consecutive black pixels in all points from the midpoint to the vertex.
                 var maxBlackCount = 0;
                 Point correctP1 = new(), correctP2 = new();
                 var offset = new Point(maxRect.X, maxRect.Y);
@@ -217,10 +217,10 @@ public class TestTrigger : ITaskTrigger
                     var midPoint = Midpoint(approx[i], approx[(i + 1) % 3]);
                     var targetPoint = approx[(i + 2) % 3];
 
-                    // 中点到顶点的所有点
+                    // All points from midpoint to vertex
                     var lineIterator = new LineIterator(hsvThresholdMat, midPoint - offset, targetPoint - offset, PixelConnectivity.Connectivity8);
 
-                    // 计算连续黑色像素的个数
+                    // Count the number of consecutive black pixels
                     var blackCount = 0;
                     foreach (var item in lineIterator)
                     {
@@ -256,7 +256,7 @@ public class TestTrigger : ITaskTrigger
     {
         var mat = new Mat(content.CaptureRectArea.CacheGreyMat, new Rect(62, 19, 212, 212));
         Cv2.GaussianBlur(mat, mat, new Size(3, 3), 0);
-        // 极坐标展开
+        // polar coordinate expansion
         var centerPoint = new Point2f(mat.Width / 2f, mat.Height / 2f);
         var polarMat = new Mat();
         Cv2.WarpPolar(mat, polarMat, new Size(360, 360), centerPoint, 360d, InterpolationFlags.Linear, WarpPolarMode.Linear);
@@ -267,7 +267,7 @@ public class TestTrigger : ITaskTrigger
         var scharrResult = new Mat();
         Cv2.Scharr(polarRoiMat, scharrResult, MatType.CV_32F, 1, 0);
 
-        // 求波峰
+        // Find the wave crest
         var left = new int[360];
         var right = new int[360];
 
@@ -279,11 +279,11 @@ public class TestTrigger : ITaskTrigger
         var rightPeaks = FindPeaks(reversedArray);
         rightPeaks.ForEach(i => right[i % 360]++);
 
-        // 优化
+        // optimization
         var left2 = left.Zip(right, (x, y) => Math.Max(x - y, 0)).ToArray();
         var right2 = right.Zip(left, (x, y) => Math.Max(x - y, 0)).ToArray();
 
-        // 左移后相乘 在附近2°内寻找最大值
+        // Move left and then multiply to find the maximum value within 2°.
         var sum = new int[360];
         for (var i = -2; i <= 2; i++)
         {
@@ -291,7 +291,7 @@ public class TestTrigger : ITaskTrigger
             sum = sum.Zip(all, (x, y) => x + y).ToArray();
         }
 
-        // 卷积
+        // convolution
         var result = new int[360];
         for (var i = -2; i <= 2; i++)
         {
@@ -304,7 +304,7 @@ public class TestTrigger : ITaskTrigger
             result = result.Zip(all, (x, y) => x + y).ToArray();
         }
 
-        // 计算结果角度
+        // Calculation result angle
         var maxIndex = result.ToList().IndexOf(result.Max());
         var angle = maxIndex + 45;
 

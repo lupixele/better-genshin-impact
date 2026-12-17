@@ -14,93 +14,93 @@ namespace BetterGenshinImpact.Core.Script.Dependence;
 public class LimitedFile(string rootPath)
 {
     /// <summary>
-    /// 读取指定文件夹内所有文件和文件夹的路径（非递归方式）。
-    /// 目录不存在时返回空数组
+    /// Read the paths of all files and folders in the specified folder (non-recursively).
+    /// Returns an empty array if the directory does not exist
     /// </summary>
-    /// <param name="folderPath">文件夹路径（相对于根目录）</param>
-    /// <returns>文件夹内所有文件和文件夹的路径数组</returns>
+    /// <param name="folderPath">Folder path (relative to root) </param>
+    /// <returns>Array of paths to all files and folders in the folder</returns>
     public string[] ReadPathSync(string folderPath)
     {
         try
         {
-            // 对传入的文件夹路径进行标准化
+            // Normalize incoming folder paths
             string fullPath = NormalizePath(folderPath);
 
             if (!Directory.Exists(fullPath))
             {
-                TaskControl.Logger.LogError("ReadPathSync 目录不存在: {Path}", fullPath);
+                TaskControl.Logger.LogError("ReadPathSync directory does not exist: {Path}", fullPath);
                 return Array.Empty<string>();
             }
 
-            // 获取指定文件夹下的所有文件（非递归）
+            // Get all files in the specified folder (non-recursive)
             string[] files = Directory.GetFiles(fullPath, "*", SearchOption.TopDirectoryOnly);
 
-            // 获取指定文件夹下的所有子文件夹（非递归）
+            // Get all subfolders under the specified folder (non-recursive)
             string[] directories = Directory.GetDirectories(fullPath, "*", SearchOption.TopDirectoryOnly);
 
-            // 合并文件和文件夹路径
+            // Combine file and folder paths
             string[] combined = files.Concat(directories).ToArray();
 
-            // 将绝对路径转换为相对于 rootPath 的相对路径
+            // Convert an absolute path to a relative path relative to rootPath
             return combined.Select(path => Path.GetRelativePath(rootPath, path)).ToArray();
         }
         catch (Exception ex)
         {
-            TaskControl.Logger.LogError("ReadPathSync 异常: {Message}", ex.Message);
+            TaskControl.Logger.LogError("ReadPathSync exception: {Message}", ex.Message);
             return Array.Empty<string>();
         }
     }
 
     /// <summary>
-    /// 创建指定路径的目录，如果已存在则跳过
+    /// Create a directory with the specified path, skip if it already exists
     /// </summary>
-    /// <param name="folderPath">文件夹路径（相对于根目录）</param>
-    /// <returns>是否创建成功或目录已存在</returns>
+    /// <param name="folderPath">Folder path (relative to root) </param>
+    /// <returns>Whether the creation is successful or the directory already exists</returns>
     public bool CreateDirectory(string folderPath)
     {
         try
         {
-            // 对传入的文件夹路径进行标准化
+            // Normalize incoming folder paths
             string fullPath = NormalizePath(folderPath);
-            // 如果目录不存在，自动创建
+            // If the directory does not exist, it is automatically created
             if (!Directory.Exists(fullPath)){Directory.CreateDirectory(fullPath);}
             return true;
         }
         catch (Exception ex)
         {
-            TaskControl.Logger.LogError("CreateDir 异常: {Message}", ex.Message);
+            TaskControl.Logger.LogError("CreateDir exception: {Message}", ex.Message);
             return false;
         }
     }
 
     /// <summary>
-    /// 判断指定路径是否为文件夹。
+    /// Determine whether the specified path is a folder.
     /// </summary>
-    /// <param name="path">文件或文件夹路径（相对于根目录）。</param>
-    /// <returns>如果该路径是文件夹则返回 true，否则返回 false。</returns>
+    /// <param name="path">File or folder path (relative to the root directory). </param>
+    /// <returns>Returns true if the path is a folder, false otherwise. </returns>
     public bool IsFolder(string path)
     {
         try
         {
-            // 对传入的路径进行标准化处理
+            // Normalize incoming paths
             string normalizedPath = NormalizePath(path);
 
-            // 使用 Directory.Exists 判断标准化路径是否为文件夹
+            // Use Directory.Exists to determine whether the standardized path is a folder
             return Directory.Exists(normalizedPath);
         }
         catch (Exception ex)
         {
-            // 记录异常并返回 false
-            TaskControl.Logger.LogError("IsFolder 异常: {Message}", ex.Message);
+            // Log exception and return false
+            TaskControl.Logger.LogError("IsFolder exception: {Message}", ex.Message);
             return false;
         }
     }
 
     /// <summary>
-    /// 判断指定路径是否为文件
+    /// Determine whether the specified path is a file
     /// </summary>
-    /// <param name="path">文件路径（相对于根目录）</param>
-    /// <returns>如果是文件则返回 true，否则返回 false</returns>
+    /// <param name="path">File path (relative to root) </param>
+    /// <returns>Returns true if it is a file, otherwise returns false</returns>
     public bool IsFile(string path)
     {
         try
@@ -110,16 +110,16 @@ public class LimitedFile(string rootPath)
         }
         catch (Exception ex)
         {
-            TaskControl.Logger.LogError("IsFile 异常: {Message}", ex.Message);
+            TaskControl.Logger.LogError("IsFile exception: {Message}", ex.Message);
             return false;
         }
     }
 
     /// <summary>
-    /// 判断指定的文件或目录是否存在
+    /// Determine whether the specified file or directory exists
     /// </summary>
-    /// <param name="path">文件或目录路径（相对于根目录）</param>
-    /// <returns>如果存在返回 true，否则返回 false</returns>
+    /// <param name="path">File or directory path (relative to root directory) </param>
+    /// <returns>Returns true if it exists, otherwise returns false</returns>
     public bool IsExists(string path)
     {
         try
@@ -129,7 +129,7 @@ public class LimitedFile(string rootPath)
         }
         catch (Exception ex)
         {
-            TaskControl.Logger.LogError("IsExists 异常: {Message}", ex.Message);
+            TaskControl.Logger.LogError("IsExists exception: {Message}", ex.Message);
             return false;
         }
     }
@@ -156,8 +156,8 @@ public class LimitedFile(string rootPath)
         }
         catch (Exception ex)
         {
-            // 记录异常并返回空字符串
-            TaskControl.Logger.LogError("ReadTextSync 异常: {Message}", ex.Message);
+            // Log exception and return empty string
+            TaskControl.Logger.LogError("ReadTextSync exception: {Message}", ex.Message);
             return string.Empty;
         }
     }
@@ -177,8 +177,8 @@ public class LimitedFile(string rootPath)
         }
         catch (Exception ex)
         {
-            // 记录异常并返回空字符串
-            TaskControl.Logger.LogError("ReadText 异常: {Message}", ex.Message);
+            // Log exception and return empty string
+            TaskControl.Logger.LogError("ReadText exception: {Message}", ex.Message);
             return string.Empty;
         }
     }
@@ -206,7 +206,7 @@ public class LimitedFile(string rootPath)
     }
     
     /// <summary>
-    /// 读取Mat图片
+    /// Read Mat pictures
     /// </summary>
     /// <param name="path"></param>
     /// <returns></returns>
@@ -221,29 +221,29 @@ public class LimitedFile(string rootPath)
         }
         catch (Exception ex)
         {
-            // 记录异常并返回空的Mat
-            TaskControl.Logger.LogError("ReadImageMatSync 异常: {Message}", ex.Message);
+            // Log exception and return empty Mat
+            TaskControl.Logger.LogError("ReadImageMatSync exception: {Message}", ex.Message);
             return new Mat();
         }
     }
     
     /// <summary>
-    /// 读取图像文件为Mat对象，并调整到指定尺寸
+    /// Read the image file as a Mat object and adjust it to the specified size
     /// </summary>
-    /// <param name="path">图像文件路径</param>
-    /// <param name="width">调整后的宽度</param>
-    /// <param name="height">调整后的高度</param>
-    /// <param name="interpolation">插值算法，默认为双线性插值(1)</param>
-    /// <returns>调整尺寸后的Mat图像对象</returns>
+    /// <param name="path">Image file path</param>
+    /// <param name="width">Adjusted width</param>
+    /// <param name="height">Adjusted height</param>
+    /// <param name="interpolation">Interpolation algorithm, the default is bilinear interpolation(1)</param>
+    /// <returns>Mat image object after resizing</returns>
     /// <remarks>
-    /// 支持的插值算法：
+    /// Supported interpolation algorithms:
     /// <list type="bullet">
-    /// <item><description>最近邻插值 (0)</description></item>
-    /// <item><description>双线性插值 (1) - 默认</description></item>
-    /// <item><description>双三次插值 (2)</description></item>
-    /// <item><description>像素区域关系重采样 (3)</description></item>
-    /// <item><description>Lanczos插值 (4)</description></item>
-    /// <item><description>精确双线性插值 (5)</description></item>
+    /// <item><description>Nearest neighbor interpolation (0)</description></item>
+    /// <item><description>Bilinear interpolation (1) - Default </description></item>
+    /// <item><description>Bicubic interpolation (2)</description></item>
+    /// <item><description>Pixel area relationship resampling (3)</description></item>
+    /// <item><description>Lanczos interpolation (4)</description></item>
+    /// <item><description>Exact bilinear interpolation (5)</description></item>
     /// </list>
     /// </remarks>
     public Mat ReadImageMatWithResizeSync(string path, double width, double height, int interpolation = 1)
@@ -252,12 +252,12 @@ public class LimitedFile(string rootPath)
         {
             if (width <= 0 || height <= 0)
             {
-                throw new Exception("ReadImageMatWithResizeSync: 宽度和高度必须为正数");
+                throw new Exception("ReadImageMatWithResizeSync: Width and height must be positive numbers");
             }
 
             if (interpolation is < 0 or > 5)
             {
-                throw new Exception($"ReadImageMatWithResizeSync: 不支持的插值算法 {interpolation}");
+                throw new Exception($"ReadImageMatWithResizeSync: Unsupported interpolation algorithm {interpolation}");
             }
 
             path = NormalizePath(path);
@@ -269,41 +269,41 @@ public class LimitedFile(string rootPath)
         }
         catch (Exception ex)
         {
-            // 记录异常并返回空的Mat
-            TaskControl.Logger.LogError("ReadImageMatWithResizeSync 异常: {Message}", ex.Message);
+            // Log exception and return empty Mat
+            TaskControl.Logger.LogError("ReadImageMatWithResizeSync exception: {Message}", ex.Message);
             return new Mat();
         }
     }
 
     
     /// <summary>
-    /// 允许的文件扩展名白名单
+    /// Whitelist of allowed file extensions
     /// </summary>
     private readonly string[] _allowedExtensions = [".txt", ".json", ".log", ".csv", ".xml", ".html", ".css", ".png", ".jpg", ".jpeg", ".bmp", ".tiff", ".webp"];
     
     /// <summary>
-    /// 最大允许的文件大小（字节）
+    /// Maximum allowed file size (bytes)
     /// </summary>
     private const long MaxFileSize = 999 * 1024 * 1024; // 999 MB
     
     /// <summary>
-    /// 验证路径和内容是否合法，并确保目录存在
+    /// Verify that the path and content are legal and ensure that the directory exists
     /// </summary>
-    /// <param name="path">文件路径</param>
-    /// <param name="content">要写入的内容，如果为null则只验证路径</param>
-    /// <returns>是否合法</returns>
+    /// <param name="path">File path</param>
+    /// <param name="content">The content to be written. If it is null, only the path </param> will be verified.
+    /// Is <returns> legal </returns>
     private bool IsValid(string path, string? content = null)
     {
         try
         {
-            // 验证文件扩展名
+            // Verify file extension
             string extension = Path.GetExtension(path).ToLower();
             if (!Array.Exists(_allowedExtensions, ext => ext == extension))
             {
                 return false;
             }
             
-            // 确保目录存在
+            // Make sure the directory exists
             var normalizedPath = NormalizePath(path);
             string? directoryPath = Path.GetDirectoryName(normalizedPath);
             if (!string.IsNullOrEmpty(directoryPath) && !Directory.Exists(directoryPath))
@@ -311,10 +311,10 @@ public class LimitedFile(string rootPath)
                 Directory.CreateDirectory(directoryPath);
             }
             
-            // 如果提供了内容，验证内容是否合法
+            // If content is provided, verify that the content is legal
             if (content != null)
             {
-                // 检查文件大小
+                // Check file size
                 if (content.Length > MaxFileSize)
                 {
                     return false;
@@ -325,19 +325,19 @@ public class LimitedFile(string rootPath)
         }
         catch (Exception ex)
         {
-            // 记录异常并返回 false
-            TaskControl.Logger.LogError("IsValid 异常: {Message}", ex.Message);
+            // Log exception and return false
+            TaskControl.Logger.LogError("IsValid exception: {Message}", ex.Message);
             return false;
         }
     }
     
     /// <summary>
-    /// 同步写入文本到文件
+    /// Synchronously write text to a file
     /// </summary>
-    /// <param name="path">文件路径</param>
-    /// <param name="content">要写入的内容</param>
-    /// <param name="append">是否追加到文件末尾，默认为false（覆盖）</param>
-    /// <returns>是否写入成功</returns>
+    /// <param name="path">File path</param>
+    /// <param name="content">Content to be written</param>
+    /// <param name="append"> Whether to append to the end of the file, the default is false (overwrite) </param>
+    /// <returns>Whether writing is successful</returns>
     public bool WriteTextSync(string path, string content, bool append = false)
     {
         try
@@ -365,12 +365,12 @@ public class LimitedFile(string rootPath)
     }
     
     /// <summary>
-    /// 异步写入文本到文件
+    /// Asynchronously writing text to a file
     /// </summary>
-    /// <param name="path">文件路径</param>
-    /// <param name="content">要写入的内容</param>
-    /// <param name="append">是否追加到文件末尾，默认为false（覆盖）</param>
-    /// <returns>是否写入成功</returns>
+    /// <param name="path">File path</param>
+    /// <param name="content">Content to be written</param>
+    /// <param name="append"> Whether to append to the end of the file, the default is false (overwrite) </param>
+    /// <returns>Whether writing is successful</returns>
     public async Task<bool> WriteText(string path, string content, bool append = false)
     {
         try
@@ -398,13 +398,13 @@ public class LimitedFile(string rootPath)
     }
     
     /// <summary>
-    /// 异步写入文本到文件（带回调）
+    /// Asynchronously writing text to a file (with callback)
     /// </summary>
-    /// <param name="path">文件路径</param>
-    /// <param name="content">要写入的内容</param>
-    /// <param name="callbackFunc">回调函数</param>
-    /// <param name="append">是否追加到文件末尾，默认为false（覆盖）</param>
-    /// <returns>是否写入成功</returns>
+    /// <param name="path">File path</param>
+    /// <param name="content">Content to be written</param>
+    /// <param name="callbackFunc">Callback function</param>
+    /// <param name="append"> Whether to append to the end of the file, the default is false (overwrite) </param>
+    /// <returns>Whether writing is successful</returns>
     public async Task<bool> WriteText(string path, string content, dynamic callbackFunc, bool append = false)
     {
         try
@@ -412,7 +412,7 @@ public class LimitedFile(string rootPath)
             path = NormalizePath(path);
             if (!IsValid(path, content))
             {
-                callbackFunc("路径不合法或文件内容不合法", null);
+                callbackFunc("The path is illegal or the file content is illegal", null);
                 return false;
             }
             
@@ -435,16 +435,16 @@ public class LimitedFile(string rootPath)
     }
     
     /// <summary>
-    /// 同步写入图片到文件（默认PNG格式）
+    /// Synchronously write images to files (default PNG format)
     /// </summary>
-    /// <param name="path">文件路径</param>
-    /// <param name="mat">OpenCV Mat对象</param>
-    /// <returns>是否写入成功</returns>
+    /// <param name="path">File path</param>
+    /// <param name="mat">OpenCV Mat object</param>
+    /// <returns>Whether writing is successful</returns>
     public bool WriteImageSync(string path, Mat mat)
     {
         try
         {
-            // 自动追加.png后缀
+            // Automatically append .png suffix
             path = EnsureImageExtension(path);
             path = NormalizePath(path);
             if (!IsValidImagePath(path))
@@ -452,53 +452,53 @@ public class LimitedFile(string rootPath)
                 return false;
             }
 
-            // 确保目录存在
+            // Make sure the directory exists
             string? directoryPath = Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(directoryPath) && !Directory.Exists(directoryPath))
             {
                 Directory.CreateDirectory(directoryPath);
             }
 
-            // 使用OpenCV保存图片（默认PNG格式）
+            // Save images using OpenCV (default PNG format)
             Cv2.ImWrite(path, mat);
             return true;
         }
         catch (Exception ex)
         {
-            // 记录异常并返回 false
-            TaskControl.Logger.LogError("WriteImageSync 异常: {Message}", ex.Message);
+            // Log exception and return false
+            TaskControl.Logger.LogError("WriteImageSync exception: {Message}", ex.Message);
             return false;
         }
     }
     
     /// <summary>
-    /// 确保图片路径有正确的扩展名，如果没有则自动追加.png
+    /// Make sure the image path has the correct extension, if not it will automatically append .png
     /// </summary>
-    /// <param name="path">文件路径</param>
-    /// <returns>带有正确扩展名的路径</returns>
+    /// <param name="path">File path</param>
+    /// <returns>Path with correct extension </returns>
     private string EnsureImageExtension(string path)
     {
         string extension = Path.GetExtension(path).ToLower();
         string[] imageExtensions = [".png", ".jpg", ".jpeg", ".bmp", ".tiff", ".webp"];
         
-        // 如果已经有图片扩展名，直接返回
+        // If there is already an image extension, return directly
         if (Array.Exists(imageExtensions, ext => ext == extension))
         {
             return path;
         }
         
-        // 如果没有扩展名，自动追加.png
+        // If there is no extension, .png will be appended automatically.
         return path + ".png";
     }
     
     /// <summary>
-    /// 验证图片路径是否合法
+    /// Verify whether the image path is legal
     /// </summary>
-    /// <param name="path">文件路径</param>
-    /// <returns>是否合法</returns>
+    /// <param name="path">File path</param>
+    /// Is <returns> legal </returns>
     private bool IsValidImagePath(string path)
     {
-        // 验证文件扩展名
+        // Verify file extension
         string extension = Path.GetExtension(path).ToLower();
         string[] imageExtensions = [".png", ".jpg", ".jpeg", ".bmp", ".tiff", ".webp"];
         
@@ -511,76 +511,76 @@ public class LimitedFile(string rootPath)
     }
 	
 	/// <summary>
-    /// 重命名文件或文件夹（相对于根目录）
+    /// Rename a file or folder (relative to the root directory)
     /// </summary>
-    /// <param name="oldPath">原路径</param>
-    /// <param name="newPath">新路径</param>
-    /// <returns>是否重命名成功</returns>
+    /// <param name="oldPath">Original path</param>
+    /// <param name="newPath">New path</param>
+    /// <returns>Whether the rename was successful</returns>
     public bool RenamePathSync(string oldPath, string newPath)
     {
         try
         {
-            // 标准化路径
+            // standardized path
             oldPath = NormalizePath(oldPath);
             newPath = NormalizePath(newPath);
 
-            // 检查原路径是否存在
+            // Check whether the original path exists
             if (!File.Exists(oldPath) && !Directory.Exists(oldPath))
             {
-                TaskControl.Logger.LogError("RenamePathSync 异常: 原路径不存在 {Path}", oldPath);
+                TaskControl.Logger.LogError("RenamePathSync exception: The original path does not exist {Path}", oldPath);
                 return false;
             }
 
-            //验证扩展名合法性
+            //Verify extension legitimacy
             if (File.Exists(oldPath) && !IsValid(newPath))
             {
-                TaskControl.Logger.LogError("RenamePathSync 异常: 新文件路径不合法 {Path}", newPath);
+                TaskControl.Logger.LogError("RenamePathSync exception: The new file path is illegal {Path}", newPath);
                 return false;
             }
 
-            // 确保目标目录存在
+            // Make sure the target directory exists
             string? directoryPath = Path.GetDirectoryName(newPath);
             if (!string.IsNullOrEmpty(directoryPath) && !Directory.Exists(directoryPath))
             {
                 Directory.CreateDirectory(directoryPath);
             }
 
-            // 执行重命名
+            // Perform rename
             Directory.Move(oldPath, newPath);
 
             return true;
         }
         catch (Exception ex)
         {
-            TaskControl.Logger.LogError("RenamePathSync 异常: {Message}", ex.Message);
+            TaskControl.Logger.LogError("RenamePathSync exception: {Message}", ex.Message);
             return false;
         }
     }
 
     /// <summary>
-    /// 删除文件或文件夹（相对于根目录），文件夹为递归删除
+    /// Delete a file or folder (relative to the root directory), folders are deleted recursively
     /// </summary>
-    /// <param name="path">文件或文件夹路径（相对于根目录）</param>
-    /// <returns>是否删除成功</returns>
+    /// <param name="path">File or folder path (relative to root) </param>
+    /// <returns>Whether the deletion was successful</returns>
     public bool DeletePathSync(string path)
     {
         try
         {
-            // 标准化路径
+            // standardized path
             path = NormalizePath(path);
 
-            // 禁止删除根目录本身
+            // Disable deletion of the root directory itself
             if (string.Equals(
                     Path.TrimEndingDirectorySeparator(path),
                     Path.TrimEndingDirectorySeparator(rootPath),
                     StringComparison.OrdinalIgnoreCase
             ))
             {
-                TaskControl.Logger.LogError("DeletePathSync 异常: DeletePathSync 拒绝删除根目录 {Path}，这样你会消失的！", path);
+                TaskControl.Logger.LogError("DeletePathSync exception: DeletePathSync refuses to delete the root directory {Path}, so you will disappear!", path);
                 return false;
             }
 
-            // 文件夹递归删除
+            // Recursive deletion of folders
             if (Directory.Exists(path))
             {
                 Directory.Delete(path, true);
@@ -593,12 +593,12 @@ public class LimitedFile(string rootPath)
                 return true;
             }
 
-            TaskControl.Logger.LogError("DeletePathSync 异常: 路径不存在 {Path}", path);
+            TaskControl.Logger.LogError("DeletePathSync exception: path does not exist {Path}", path);
             return false;
         }
         catch (Exception ex)
         {
-            TaskControl.Logger.LogError("DeletePathSync 异常: {Message}", ex.Message);
+            TaskControl.Logger.LogError("DeletePathSync exception: {Message}", ex.Message);
             return false;
         }
     }

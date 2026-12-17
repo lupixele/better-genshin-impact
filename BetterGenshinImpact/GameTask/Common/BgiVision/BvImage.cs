@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using BetterGenshinImpact.Core.Recognition;
@@ -9,7 +9,7 @@ using OpenCvSharp;
 namespace BetterGenshinImpact.GameTask.Common.BgiVision;
 
 /// <summary>
-/// 一些基础图像识别操作
+/// Some basic image recognition operations
 /// </summary>
 public static partial class Bv
 {
@@ -20,13 +20,13 @@ public static partial class Bv
     }
     
     /// <summary>
-    /// 等待图像被找到
+    /// Wait for the image to be found
     /// </summary>
-    /// <param name="runtime">运行环境</param>
-    /// <param name="ro">识别对象</param>
-    /// <param name="ct">任务取消令牌</param>
-    /// <param name="retryTimes">重试次数</param>
-    /// <param name="delayMs">重试间隔</param>
+    /// <param name="runtime">Operating environment</param>
+    /// <param name="ro">Recognize object</param>
+    /// <param name="ct">Task cancellation token</param>
+    /// <param name="retryTimes">Number of retries</param>
+    /// <param name="delayMs">Retry interval</param>
     /// <returns></returns>
     public static async Task<bool> WaitUntilFound(GameRuntime runtime, RecognitionObject ro, CancellationToken ct, int retryTimes = 5, int delayMs = 1000)
     {
@@ -38,9 +38,9 @@ public static partial class Bv
     }
 
     /// <summary>
-    /// 重复截图直到找到图像，找到后点击它
+    /// Repeat screenshot until you find the image, click on it once you find it
     /// </summary>
-    /// <param name="runtime">运行环境</param>
+    /// <param name="runtime">Operating environment</param>
     /// <param name="ro"></param>
     /// <param name="ct"></param>
     /// <param name="retryTimes"></param>
@@ -64,10 +64,10 @@ public static partial class Bv
 
 
     /// <summary>
-    /// 是否找到对应的识别对象
+    /// Whether the corresponding identification object is found
     /// </summary>
-    /// <param name="region">图像区域</param>
-    /// <param name="ro">识别目标</param>
+    /// <param name="region">Image area</param>
+    /// <param name="ro">Recognize target</param>
     /// <returns></returns>
     public static bool Find(ImageRegion region, RecognitionObject ro)
     {

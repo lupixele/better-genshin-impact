@@ -25,88 +25,88 @@ using Wpf.Ui.Violeta.Controls;
 namespace BetterGenshinImpact.ViewModel.Windows;
 
 /// <summary>
-/// 主实例中的云原神管理界面，复用现有存储、启动器和 IPC 服务管理实例生命周期。
+/// The Yuanshin management interface in the master instance reuses existing storage, initiators, and IPC services to manage the instance life cycle.
 /// </summary>
 public sealed partial class CloudWebInstanceWindowViewModel : ObservableObject, IDisposable
 {
-    /// <summary>实例目录与名称校验服务。</summary>
+    /// <summary>Instance directory and name verification service. </summary>
     private readonly WebViewInstanceStore _store;
 
-    /// <summary>独立进程启动器。</summary>
+    /// <summary>Stand-alone process launcher. </summary>
     private readonly WebViewInstanceLauncher _launcher;
 
-    /// <summary>在线连接、窗口激活与关闭服务。</summary>
+    /// <summary>Online connection, window activation and closing services. </summary>
     private readonly InstanceService _instanceService;
 
-    /// <summary>独立任务名称查询服务。</summary>
+    /// <summary>Independent task name query service. </summary>
     private readonly SoloTaskRegistry _registry;
 
-    /// <summary>返回主界面后打开任务页面。</summary>
+    /// <summary> Return to the main interface and open the task page. </summary>
     private readonly INavigationService _navigationService;
 
-    /// <summary>Pulonia 账户服务：新建实例时写入它的当前账户。</summary>
+    /// <summary>Pulonia Account Service: Write its current account when creating a new instance. </summary>
     private readonly IPuloniaAccountService _accounts;
 
-    /// <summary>只在窗口存续期间检查实例进程与目录变化。</summary>
+    /// <summary>Only check instance process and directory changes during the duration of the window. </summary>
     private readonly DispatcherTimer _refreshTimer;
 
-    /// <summary>窗口关闭后取消启动等待，避免异步操作继续更新已释放的界面。</summary>
+    /// <summary>Cancel the startup wait after the window is closed to avoid asynchronous operations from continuing to update the released interface. </summary>
     private readonly CancellationTokenSource _lifetimeCancellation = new();
 
-    /// <summary>防止重复释放及后台事件访问已关闭窗口。</summary>
+    /// <summary>Prevent repeated release and background event access to closed windows. </summary>
     private bool _disposed;
 
-    /// <summary>按实例名复用的行集合，刷新不改变用户正在查看的列表位置。</summary>
+    /// <summary>A collection of rows reused by instance name. Refreshing does not change the position of the list that the user is viewing. </summary>
     public ObservableCollection<CloudWebInstanceRowViewModel> Instances { get; } = [];
 
-    /// <summary>是否有实例，供列表和首次使用提示切换。</summary>
+    /// <summary>Whether there is an instance for list and first use prompt switching. </summary>
     public bool HasInstances => Instances.Count > 0;
 
-    /// <summary>顶部紧凑汇总，不把在线进程数量称为已就绪游戏数量。</summary>
-    public string SummaryText => $"{Instances.Count} 个实例 · {Instances.Count(row => row.IsRunning)} 个运行中";
+    /// <summary>Compact summary at the top, the number of online processes is not called the number of ready games. </summary>
+    public string SummaryText => $"{Instances.Count} instances · {Instances.Count(row => row.IsRunning)} running";
 
-    /// <summary>在列表上方展开新建表单。</summary>
+    /// <summary>Expand the new form above the list. </summary>
     [ObservableProperty]
     private bool _isCreating;
 
-    /// <summary>用户输入的实例名称，具体规则仍由存储服务统一校验。</summary>
+    /// <summary>The instance name entered by the user, the specific rules are still uniformly verified by the storage service. </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CreateAndLaunchCommand))]
     private string _newInstanceName = string.Empty;
 
-    /// <summary>新建表单中的校验错误。</summary>
+    /// <summary>Validation error in new form. </summary>
     [ObservableProperty]
     private string? _creationError;
 
-    /// <summary>操作失败或读取目录失败时在窗口内展示，避免轮询反复弹窗。</summary>
+    /// <summary> will be displayed in the window when the operation fails or the directory fails to be read, to avoid repeated pop-ups of polling. </summary>
     [ObservableProperty]
     private string? _errorMessage;
 
-    /// <summary>当前操作提示，与顶部进度环一起展示。</summary>
+    /// <summary>The current operation prompt is displayed together with the progress ring at the top. </summary>
     [ObservableProperty]
     private string _operationText = string.Empty;
 
-    /// <summary>未确认的操作期间禁用修改命令，防止启动、删除与关闭相互交错。</summary>
+    /// <summary>Disable modification commands during unconfirmed operations to prevent startup, deletion and shutdown from interleaving. </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(BeginCreateCommand))]
     [NotifyCanExecuteChangedFor(nameof(CancelCreateCommand))]
     [NotifyCanExecuteChangedFor(nameof(CreateAndLaunchCommand))]
     private bool _isOperationPending;
 
-    /// <summary>新建实例时可选的当前账户：账户目录中的全部账户，默认第一个。</summary>
+    /// <summary>The current account that can be selected when creating a new instance: all accounts in the account directory, the first one by default. </summary>
     public ObservableCollection<PuloniaAccountChoiceViewModel> AccountOptions { get; } = [];
 
-    /// <summary>新建实例的当前账户 ID；账户目录读取失败时为 null，新实例首次使用时自己取第一个账户。</summary>
+    /// <summary>The current account ID of the newly created instance; it is null when the account directory fails to be read. When the new instance is used for the first time, it will get the first account. </summary>
     [ObservableProperty]
     private string? _newInstanceAccountId;
 
-    /// <summary>账户目录有多个账户时才显示“当前账户”下拉框；只有一个账户时新实例的当前账户就是它。</summary>
+    /// <summary>The "Current Account" drop-down box is displayed only when the account directory has multiple accounts; when there is only one account, it is the current account of the new instance. </summary>
     public bool ShowAccountChoice => AccountOptions.Count > 1;
 
-    /// <summary>由窗口响应关闭请求；ViewModel 不直接操作窗口控件。</summary>
+    /// <summary>The window responds to the closing request; ViewModel does not directly operate the window control. </summary>
     public event EventHandler? CloseRequested;
 
-    /// <summary>创建管理窗口状态，订阅 IPC 变化并启动轻量进程状态刷新。</summary>
+    /// <summary>Create management window state, subscribe to IPC changes and initiate lightweight process state refresh. </summary>
     public CloudWebInstanceWindowViewModel(
         WebViewInstanceStore store,
         WebViewInstanceLauncher launcher,
@@ -132,19 +132,19 @@ public sealed partial class CloudWebInstanceWindowViewModel : ObservableObject, 
         _refreshTimer.Start();
     }
 
-    /// <summary>操作开始和结束时立即同步各行权限。</summary>
+    /// <summary>Synchronize the permissions of each row immediately at the beginning and end of the operation. </summary>
     partial void OnIsOperationPendingChanged(bool value)
     {
         RefreshInstances();
     }
 
-    /// <summary>当前是否允许编辑实例。</summary>
+    /// <summary>Whether editing of the instance is currently allowed. </summary>
     private bool CanEdit() => !_disposed && !IsOperationPending;
 
-    /// <summary>非空名称才允许提交；完整校验在提交时执行。</summary>
+    /// <summary>Only non-empty names are allowed to be submitted; complete verification is performed when submitting. </summary>
     private bool CanCreateAndLaunch() => CanEdit() && !string.IsNullOrWhiteSpace(NewInstanceName);
 
-    /// <summary>展开内联新建表单，保留尚未提交的名称。</summary>
+    /// <summary>Expand the inline new form, retaining unsubmitted names. </summary>
     [RelayCommand(CanExecute = nameof(CanEdit))]
     private async Task BeginCreateAsync()
     {
@@ -154,7 +154,7 @@ public sealed partial class CloudWebInstanceWindowViewModel : ObservableObject, 
         await LoadAccountOptionsAsync();
     }
 
-    /// <summary>读取账户目录作为新实例“当前账户”的选项，默认第一个账户；读取失败时不显示下拉框。</summary>
+    /// <summary>Read the account directory as the "current account" option of the new instance, defaulting to the first account; the drop-down box will not be displayed when the read fails. </summary>
     private async Task LoadAccountOptionsAsync()
     {
         try
@@ -180,20 +180,20 @@ public sealed partial class CloudWebInstanceWindowViewModel : ObservableObject, 
         {
             AccountOptions.Clear();
             NewInstanceAccountId = null;
-            CreationError = "账户目录读取失败，新实例首次使用时将取账户列表的第一个账户：" + ex.Message;
+            CreationError = "Failed to read the account directory. The first account in the account list will be taken when the new instance is used for the first time:" + ex.Message;
         }
         catch (OperationCanceledException) when (_disposed)
         {
-            // 窗口已关闭，不再更新界面。
+            // The window has been closed and the interface will no longer be updated.
         }
 
         OnPropertyChanged(nameof(ShowAccountChoice));
     }
 
     /// <summary>
-    /// 把所选账户写入新实例（实例键 <c>webview:&lt;小写实例名&gt;</c>）的设置；写入失败只提示，新实例首次使用时自己取第一个账户。
+    /// Write the selected account into the settings of the new instance (instance key <c>webview:&lt;lowercase instance name &gt;</c>); if the writing fails, it will only prompt that the new instance will take the first account when it is used for the first time.
     /// </summary>
-    /// <param name="name">已创建的实例名</param>
+    /// <param name="name">Created instance name</param>
     private async Task SaveNewInstanceAccountAsync(string name)
     {
         if (NewInstanceAccountId is not { } accountId)
@@ -207,11 +207,11 @@ public sealed partial class CloudWebInstanceWindowViewModel : ObservableObject, 
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            ErrorMessage = $"实例已创建，但未能设置它的当前账户：{ex.Message}。可以稍后在主窗口标题栏的实例菜单中修改。";
+            ErrorMessage = $"The instance was created, but its current account could not be set: {ex.Message}. This can be modified later in the instance menu in the title bar of the main window.";
         }
     }
 
-    /// <summary>收起表单，不创建任何实例或浏览器数据。</summary>
+    /// <summary>Collapse the form without creating any instance or browser data. </summary>
     [RelayCommand(CanExecute = nameof(CanEdit))]
     private void CancelCreate()
     {
@@ -220,13 +220,13 @@ public sealed partial class CloudWebInstanceWindowViewModel : ObservableObject, 
         CreationError = null;
     }
 
-    /// <summary>校验名称后创建实例并打开游戏，首次登录在独立游戏窗口完成。</summary>
+    /// <summary>After verifying the name, create an instance and open the game. The first login is completed in the independent game window. </summary>
     [RelayCommand(CanExecute = nameof(CanCreateAndLaunch))]
     private async Task CreateAndLaunchAsync()
     {
         CreationError = null;
         ErrorMessage = null;
-        // 缺少运行时时先说明并引导安装，避免创建实例后启动一个注定失败的进程
+        // If a runtime is missing, explain and guide the installation first to avoid creating an instance and then starting a process that is doomed to fail.
         if (!await WebViewRuntimePrompt.EnsureAvailableAsync())
         {
             return;
@@ -243,7 +243,7 @@ public sealed partial class CloudWebInstanceWindowViewModel : ObservableObject, 
             return;
         }
 
-        // 新实例进程启动前写入当前账户，进程首次读取设置时就是所选账户
+        // The current account is written before the new instance process is started. The account is selected when the process reads the settings for the first time.
         await SaveNewInstanceAccountAsync(name);
         IsCreating = false;
         NewInstanceName = string.Empty;
@@ -251,15 +251,15 @@ public sealed partial class CloudWebInstanceWindowViewModel : ObservableObject, 
         var row = Instances.FirstOrDefault(item => string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase));
         if (row is not null)
         {
-            // 创建成功后即使打开失败也保留此行，用户可以直接重试，无需再次创建。
+            // After the creation is successful, this line will be retained even if the opening fails. The user can retry directly without creating it again.
             await OpenInstanceAsync(row);
         }
     }
 
-    /// <summary>根据该行最新状态判断是否允许打开游戏或查看窗口。</summary>
+    /// <summary>Determine whether to allow opening the game or viewing the window based on the latest status of the row. </summary>
     private bool CanOpenInstance(CloudWebInstanceRowViewModel? row) => CanEdit() && row?.CanOpen == true;
 
-    /// <summary>未运行时启动独立进程；已连接时通过 IPC 激活游戏窗口。</summary>
+    /// <summary>Start a separate process when not running; activate the game window via IPC when connected. </summary>
     [RelayCommand(CanExecute = nameof(CanOpenInstance))]
     private async Task OpenInstanceAsync(CloudWebInstanceRowViewModel? row)
     {
@@ -269,7 +269,7 @@ public sealed partial class CloudWebInstanceWindowViewModel : ObservableObject, 
         }
 
         ErrorMessage = null;
-        OperationText = $"正在打开「{row.Name}」…";
+        OperationText = $"Opening 「{row.Name}」…";
         IsOperationPending = true;
         try
         {
@@ -279,24 +279,24 @@ public sealed partial class CloudWebInstanceWindowViewModel : ObservableObject, 
             }
             else
             {
-                // 启动新进程前检查运行时，缺失时说明并引导安装
+                // Check the runtime before starting a new process. If it is missing, explain and guide the installation.
                 if (!await WebViewRuntimePrompt.EnsureAvailableAsync())
                 {
                     return;
                 }
 
                 _launcher.Launch(row.Name);
-                // 新进程获取实例名互斥体需要一点时间，稍后再刷新运行状态。
+                // It takes a while for the new process to obtain the instance name mutex, and the running status will be refreshed later.
                 await Task.Delay(3000, _lifetimeCancellation.Token);
             }
         }
         catch (OperationCanceledException) when (_disposed)
         {
-            // 用户关闭管理窗口仅取消界面等待，已经打开的游戏继续运行。
+            // The user closes the management window and only cancels the interface waiting, and the already opened game continues to run.
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception or IOException or UnauthorizedAccessException or TimeoutException)
         {
-            ErrorMessage = $"打开实例失败：{ex.Message}";
+            ErrorMessage = $"Failed to open instance: {ex.Message}";
         }
         finally
         {
@@ -304,10 +304,10 @@ public sealed partial class CloudWebInstanceWindowViewModel : ObservableObject, 
         }
     }
 
-    /// <summary>只有已连接的实例可以通过 IPC 正常关闭。</summary>
+    /// <summary>Only connected instances can be shut down gracefully via IPC. </summary>
     private bool CanCloseInstance(CloudWebInstanceRowViewModel? row) => CanEdit() && row?.CanClose == true;
 
-    /// <summary>确认后正常关闭指定实例，保留其登录状态。</summary>
+    /// <summary>After confirmation, shut down the specified instance normally and retain its login status. </summary>
     [RelayCommand(CanExecute = nameof(CanCloseInstance))]
     private async Task CloseInstanceAsync(CloudWebInstanceRowViewModel? row)
     {
@@ -317,13 +317,13 @@ public sealed partial class CloudWebInstanceWindowViewModel : ObservableObject, 
         }
 
         ErrorMessage = null;
-        OperationText = $"正在关闭「{row.Name}」…";
+        OperationText = $"Closing '{row.Name}'…";
         IsOperationPending = true;
         try
         {
             var result = await ThemedMessageBox.QuestionAsync(
-                $"关闭实例「{row.Name}」？\n该实例正在执行的任务也会停止，登录状态会保留。",
-                "关闭云原神实例");
+                $"Close instance '{row.Name}'? \nThe tasks being executed by the instance will also be stopped, and the login status will be retained.",
+                "Close the Yuanyuanshin instance");
             if (result == MessageBoxResult.Yes && !_disposed)
             {
                 await _instanceService.CloseChildInstanceAsync(endpoint, _lifetimeCancellation.Token);
@@ -331,11 +331,11 @@ public sealed partial class CloudWebInstanceWindowViewModel : ObservableObject, 
         }
         catch (OperationCanceledException) when (_disposed)
         {
-            // 管理窗口关闭后不再等待远端确认，由连接事件反映实例的最终状态。
+            // After the management window is closed, it no longer waits for remote confirmation, and the final status of the instance is reflected by the connection event.
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or TimeoutException)
         {
-            ErrorMessage = $"关闭实例失败：{ex.Message}";
+            ErrorMessage = $"Failed to close instance: {ex.Message}";
         }
         finally
         {
@@ -343,10 +343,10 @@ public sealed partial class CloudWebInstanceWindowViewModel : ObservableObject, 
         }
     }
 
-    /// <summary>实例完全退出后才允许删除。</summary>
+    /// <summary>Deletion is allowed only after the instance has completely exited. </summary>
     private bool CanDeleteInstance(CloudWebInstanceRowViewModel? row) => CanEdit() && row?.CanDelete == true;
 
-    /// <summary>删除前明确说明登录态与网页数据会一并清除，并由存储层再次检查进程。</summary>
+    /// <summary>Before deleting, clearly state that the login status and web page data will be cleared together, and the storage layer will check the process again. </summary>
     [RelayCommand(CanExecute = nameof(CanDeleteInstance))]
     private async Task DeleteInstanceAsync(CloudWebInstanceRowViewModel? row)
     {
@@ -356,13 +356,13 @@ public sealed partial class CloudWebInstanceWindowViewModel : ObservableObject, 
         }
 
         ErrorMessage = null;
-        OperationText = $"正在删除「{row.Name}」…";
+        OperationText = $"Deleting '{row.Name}'…";
         IsOperationPending = true;
         try
         {
             var result = await ThemedMessageBox.QuestionAsync(
-                $"确定删除实例「{row.Name}」吗？\n该实例的登录态等 WebView 数据会一并删除，且无法恢复。",
-                "删除云原神网页版实例");
+                $"Are you sure you want to delete instance '{row.Name}'? \nThe login status and other WebView data of this instance will be deleted and cannot be restored.",
+                "Delete the Yuanyuanshin web version instance");
             if (result == MessageBoxResult.Yes && !_disposed)
             {
                 _store.Delete(row.Name);
@@ -370,7 +370,7 @@ public sealed partial class CloudWebInstanceWindowViewModel : ObservableObject, 
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException)
         {
-            ErrorMessage = $"删除实例失败：{ex.Message}";
+            ErrorMessage = $"Failed to delete instance: {ex.Message}";
         }
         finally
         {
@@ -378,10 +378,10 @@ public sealed partial class CloudWebInstanceWindowViewModel : ObservableObject, 
         }
     }
 
-    /// <summary>与删除相同，只有实例完全退出后才允许清理缓存，避免删除浏览器正在使用的文件。</summary>
+    /// <summary>Same as deletion, cache clearing is only allowed after the instance has completely exited, to avoid deleting files that are in use by the browser. </summary>
     private bool CanClearCache(CloudWebInstanceRowViewModel? row) => CanDeleteInstance(row);
 
-    /// <summary>清理实例的网页缓存，保留登录状态；完成后说明释放了多少空间。</summary>
+    /// <summary>Clear the web page cache of the instance and retain the login status; after completion, explain how much space has been released. </summary>
     [RelayCommand(CanExecute = nameof(CanClearCache))]
     private async Task ClearCacheAsync(CloudWebInstanceRowViewModel? row)
     {
@@ -391,17 +391,17 @@ public sealed partial class CloudWebInstanceWindowViewModel : ObservableObject, 
         }
 
         ErrorMessage = null;
-        OperationText = $"正在清理「{row.Name}」的缓存…";
+        OperationText = $"Cleaning cache of '{row.Name}'...";
         IsOperationPending = true;
         try
         {
             var result = await Task.Run(() => _store.ClearCache(row.Name));
-            var skipped = result.SkippedFiles > 0 ? $"，{result.SkippedFiles} 个文件正在使用，已跳过" : string.Empty;
-            Toast.Success($"已清理「{row.Name}」的缓存，释放 {ByteSizeFormatter.Format(result.FreedBytes)}{skipped}。登录状态已保留");
+            var skipped = result.SkippedFiles > 0 ? $", {result.SkippedFiles} files in use, skipped" : string.Empty;
+            Toast.Success($"The cache of '{row.Name}' has been cleared and {ByteSizeFormatter.Format(result.FreedBytes)}{skipped} has been released. Login status reserved");
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException)
         {
-            ErrorMessage = $"清理缓存失败：{ex.Message}";
+            ErrorMessage = $"Failed to clear cache: {ex.Message}";
         }
         finally
         {
@@ -409,7 +409,7 @@ public sealed partial class CloudWebInstanceWindowViewModel : ObservableObject, 
         }
     }
 
-    /// <summary>先收起管理窗口，再通过现有任务页面选择执行实例和任务参数。</summary>
+    /// <summary>Close the management window first, and then select the execution instance and task parameters through the existing task page. </summary>
     [RelayCommand(CanExecute = nameof(CanEdit))]
     private void OpenTasks()
     {
@@ -417,14 +417,14 @@ public sealed partial class CloudWebInstanceWindowViewModel : ObservableObject, 
         _navigationService.Navigate(typeof(TaskSettingsPage));
     }
 
-    /// <summary>关闭管理窗口，不停止任何已打开的游戏。</summary>
+    /// <summary>Close the management window without stopping any open games. </summary>
     [RelayCommand]
     private void Close()
     {
         CloseRequested?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>实例连接、任务事件与定时检查统一切回当前窗口的 UI 线程。</summary>
+    /// <summary>Instance connection, task events and timing checks are unified and switched back to the UI thread of the current window. </summary>
     private void OnInstancesChanged(object? sender, EventArgs e)
     {
         if (_disposed || _refreshTimer.Dispatcher.HasShutdownStarted)
@@ -442,7 +442,7 @@ public sealed partial class CloudWebInstanceWindowViewModel : ObservableObject, 
         }
     }
 
-    /// <summary>重新读取实例列表与运行状态，尽量保持已有展示行和列表位置。</summary>
+    /// <summary>Reread the instance list and running status, and try to keep the existing display rows and list positions. </summary>
     private void RefreshInstances()
     {
         if (_disposed)
@@ -457,7 +457,7 @@ public sealed partial class CloudWebInstanceWindowViewModel : ObservableObject, 
                 .Where(endpoint => endpoint.InstanceType == BetterGiInstanceType.WebView)
                 .ToArray();
 
-            // 目录是实例名的唯一存储；只移除实际已删除的行，不因进程离线而移除实例。
+            // The directory is the only storage for instance names; only actual deleted rows are removed, instances are not removed because the process is offline.
             foreach (var row in Instances.Where(row => !names.Contains(row.Name, StringComparer.OrdinalIgnoreCase)).ToArray())
             {
                 Instances.Remove(row);
@@ -493,11 +493,11 @@ public sealed partial class CloudWebInstanceWindowViewModel : ObservableObject, 
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            ErrorMessage = $"读取实例列表失败：{ex.Message}";
+            ErrorMessage = $"Failed to read instance list: {ex.Message}";
         }
     }
 
-    /// <summary>停止轮询、解除实例事件订阅并取消尚未结束的界面等待。</summary>
+    /// <summary>Stop polling, unsubscribe from instance events, and cancel the pending interface wait. </summary>
     public void Dispose()
     {
         if (_disposed)

@@ -10,22 +10,22 @@ using Wpf.Ui.Controls;
 namespace BetterGenshinImpact.View.Windows.Pulonia;
 
 /// <summary>
-/// 新一条龙专用任务创建弹窗；确认前只编辑临时状态，不修改任务树。
+/// A pop-up window for creating a new one-stop task; only the temporary status is edited before confirmation, and the task tree is not modified.
 /// </summary>
 public partial class PuloniaOneDragonCreationDialog : FluentWindow
 {
     /// <summary>
-    /// 弹窗使用的创建视图模型。
+    /// The view model used to create the pop-up window.
     /// </summary>
     public PuloniaTaskCreationDialogViewModel ViewModel { get; }
 
     /// <summary>
-    /// 防止窗口重复加载资源索引。
+    /// Prevent the window from loading the resource index repeatedly.
     /// </summary>
     private bool _isInitialized;
 
     /// <summary>
-    /// 使用当前能力定义和指定创建入口建立弹窗。
+    /// Create a portal using the current capability definition and assignment to create a pop-up window.
     /// </summary>
     public PuloniaOneDragonCreationDialog(IReadOnlyList<PuloniaTaskDefinition> definitions,
         PuloniaTaskResourceCatalog resourceCatalog, string creationTaskType)
@@ -40,7 +40,7 @@ public partial class PuloniaOneDragonCreationDialog : FluentWindow
     }
 
     /// <summary>
-    /// 窗口首次显示后再建立资源索引，让加载状态能够先呈现。
+    /// The resource index is established after the window is displayed for the first time so that the loading state can be presented first.
     /// </summary>
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -51,7 +51,7 @@ public partial class PuloniaOneDragonCreationDialog : FluentWindow
     }
 
     /// <summary>
-    /// 响应视图模型的确认或取消请求。
+    /// Responds to the view model's confirmation or cancellation request.
     /// </summary>
     private void OnRequestClose(object? sender, bool result)
     {
@@ -61,7 +61,7 @@ public partial class PuloniaOneDragonCreationDialog : FluentWindow
     }
 
     /// <summary>
-    /// 窗口关闭时取消未完成的资源读取、释放预览目录并解除事件订阅；通过标题栏关闭也不会遗留后台请求。
+    /// When the window is closed, unfinished resource reading is canceled, the preview directory is released, and event subscriptions are unsubscribed; closing through the title bar will not leave behind background requests.
     /// </summary>
     private void OnClosed(object? sender, EventArgs e)
     {

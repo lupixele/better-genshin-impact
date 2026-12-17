@@ -1,252 +1,252 @@
-# 原神采集物素材刷新（CD）清单
+# Genshin Impact collection material refresh (CD) list
 
-> **整理说明**
-> - 本文整理《原神》大世界中各类**可采集 / 可拾取素材**的刷新（CD）规律，并对 **圣遗物、魔物、地方传奇** 三类单独成章处理。
-> - 数据版本：截至 6.x，已包含 **4.8 版本**对刷新机制的调整。
-> - 主要来源：官方 4.8 更新说明、《原神》BWIKI（特产 / 地方传奇 / 晶核 等页面）、游民星空、17173、NGA 矿点机制实测帖等（详见文末）。
-> - 每个条目都会标注它属于哪种 **CD 规律类型**。
+> **Organization instructions**
+> - This article organizes the refresh (CD) rules of various **gatherable/pickupable materials** in the big world of "Genshin Impact", and deals with the three categories of **holy relics, monsters, and local legends** into separate chapters.
+> - Data version: As of 6.x, **4.8 version** adjustments to the refresh mechanism have been included.
+> - Main sources: official 4.8 update instructions, "Genshin Impact" BWIKI (specialty products/local legends/crystal cores, etc. pages), Nomad Starry Sky, 17173, NGA mineral point mechanism actual test post, etc. (see the end of the article for details).
+> - Each entry is marked with which **CD rule type** it belongs.
 
-## 目录
+## Table of contents
 
-- 一、刷新机制总览（先分清 4 种模型）
-- 二、区域特产（Local Specialty）—— 46 小时
-- 三、通用食材 / 植物类采集物
-- 四、矿物 / 矿石类
-- 五、晶蝶 / 晶核 与 蝴蝶翅膀
-- 六、鱼类（钓鱼点）—— 72 小时
-- 七、木材 —— 特殊机制
-- 八、野外生物（狩猎类）
-- 九、★ 独立处理：圣遗物调查点（Artifact Investigation Points）
-- 十、★ 独立处理：魔物（怪物）
-- 十一、★ 独立处理：地方传奇（Local Legend）
-- 十二、附：CD 规律速查表
-- 十三、常见误区
-- 十四、数据来源与不确定项
+- 1. Overview of refresh mechanism (first distinguish 4 models)
+- 2. Regional Specialty – 46 hours
+- 3. General food materials/plant collections
+- 4. Minerals/ores
+- 5. Crystal Butterfly/Crystal Core and Butterfly Wings
+- 6. Fish (fishing spots) - 72 hours
+- 7. Wood - special mechanism
+- 8. Wild creatures (hunting)
+- 9. ★ Independent processing: Artifact Investigation Points
+- 10. ★ Independent processing: monsters (monsters)
+- 11. ★ Independent processing: Local Legend
+- 12. Attachment: CD Rules Cheat Sheet
+- 13. Common misunderstandings
+- 14. Data sources and uncertain items
 
 
-## 一、刷新机制总览（先分清 4 种模型）
+## 1. Overview of refresh mechanism (first distinguish 4 models)
 
-原神采集物并不是统一的“每天刷新”，而是至少存在 4 种不同的刷新模型。判断某个素材的 CD，先要确定它属于哪一种：
+Genshin Impact collection items are not uniformly "refreshed every day", but there are at least 4 different refresh models. To determine the CD of a certain material, you must first determine which type it belongs to:
 
-| 模型 | 计时起点 | 是否受每日 4:00 重置影响 | 典型对象 |
+| Model | Timing starting point | Whether affected by the daily 4:00 reset | Typical objects |
 | --- | --- | --- | --- |
-| ① 采集后计时（相对刷新） | 从“你采走它的那一刻”开始倒计时 | 否 | 区域特产、多数植物 / 食材、晶蝶 |
-| ② 每日 4:00 固定重置 | 服务器每日 04:00 | 是 | 魔物、地脉花、盗宝团、部分调查点 |
-| ③ 矿石固定日期刷新 | 服务器每日 00:00 判定，按矿点固有周期 | 否（按日期周期） | 铁 / 白铁 / 水晶 / 紫晶 / 魔晶 / 星银等锻造矿 |
-| ④ 每周重置 | 每周一 04:00 | 是 | 周本 BOSS 奖励 |
+| ① Timing after collection (relative refresh) | Countdown starts from "the moment you pick it" | No | Regional specialties, most plants/foodstuffs, crystal butterflies |
+| ② Fixed reset at 4:00 every day | Server at 04:00 every day | Yes | Monsters, Leyline Flowers, Treasure Thieves, and some investigation points |
+| ③ The ore is refreshed on a fixed date | The server determines at 00:00 every day, according to the inherent cycle of the mineral point | No (according to the date cycle) | Iron / white iron / crystal / amethyst / magic crystal / star silver and other forged ores |
+| ④ Weekly reset | Every Monday 04:00 | Yes | Weekly BOSS rewards |
 
-> 关键结论：**只有模型 ② 和 ④ 与“凌晨 4 点”有关**。区域特产、植物、晶蝶、矿石都不能按“每天 4 点刷新”来理解。
+> Key conclusion: **Only models ② and ④ are relevant to "4 AM"**. Regional specialties, plants, crystal butterflies, and ores cannot be understood as "refreshed at 4 o'clock every day."
 
-### 4.8 版本的重要变更
-- 官方 4.8 更新说明原文：**“部分采集的刷新时间由 48 小时调整为 46 小时”**。
-- BWIKI 明确：**区域特产的刷新时间由 48 小时改为 46 小时**。
-- 4.8 同时把世界 BOSS 的“复生时间”由 5 分钟调整为 **10 秒**（需传送离开再返回才会刷新）。
+### Important changes in version 4.8
+-Official 4.8 update instructions original text: **"The refresh time of some collections is adjusted from 48 hours to 46 hours"**.
+- BWIKI Clarification: **The refresh time of regional specialties is changed from 48 hours to 46 hours**.
+- 4.8 At the same time, the "resurrection time" of the world BOSS is adjusted from 5 minutes to **10 seconds** (it will be refreshed only after teleporting away and returning).
 
-## 二、区域特产（Local Specialty）—— **46 小时**
+## 2. Regional Specialty - **46 hours**
 
-**CD 规律：① 采集后计时**（不是每日刷新）。
-- 从你采集的那一刻起算，**46 小时**后原地重新长出（4.8 之前为 48 小时）。
-- 与服务器每日 4:00 重置**无关**。
-- 每个节点坐标固定，不进宝箱、不可购买，只能野外采、尘歌壶种植（部分）或任务 / 活动一次性获得。
-- 联机去好友世界采集**不会**影响对方自己的刷新倒计时。
-- 一个角色 1→90 级满突破共需 **168 个**对应特产。
+**CD rules: ① Timing after collection** (not refreshed daily).
+- It will grow back in place after **46 hours** from the moment you collect it (48 hours before 4.8).
+- **Not related** to the daily 4:00 server reset.
+- The coordinates of each node are fixed. They cannot be entered into treasure chests or purchased. They can only be obtained from wild harvesting, Chensong Pot planting (partially) or tasks/activities at one time.
+- Going online to a friend's world to collect information will not affect the other party's own refresh countdown.
+- A total of **168** corresponding special products are required for a character to reach level 1→90.
 
-### 区域特产完整清单（按地区）
+### Complete list of regional specialties (by region)
 
-| 地区 | 特产（均 46 小时） | 数量 |
+| Region | Specialties (all 46 hours) | Quantity |
 | --- | --- | --- |
-| 蒙德 | 钩钩果、落落莓、风车菊、塞西莉亚花、小灯草、慕风蘑菇、蒲公英籽、嘟嘟莲、空羽蛾 | 9 |
-| 璃月 | 琉璃袋、绝云椒椒、石珀、霓裳花、琉璃百合、清心、星螺、夜泊石、清水玉 | 9 |
-| 稻妻 | 海灵芝、鸣草、鬼兜虫、晶化骨髓、血斛、绯樱绣球、天云草实、珊瑚真珠、幽灯蕈 | 9 |
-| 须弥 | 月莲、劫波莲、帕蒂沙兰、树王圣体菇、圣金虫、赤念果、沙脂蛹、万相石、悼灵花 | 9 |
-| 枫丹 | 柔灯铃、虹彩蔷薇、苍晶螺、海露花、幽光星星、子探测单元、湖光铃兰、初露之源 | 8 |
-| 纳塔 | 青蜜莓、浪沫羽鳃、肉龙掌、灼灼彩菊、枯叶紫英、微光角菌、云岩裂叶、琉鳞石 | 8 |
-| 挪德卡莱 | 霜盏花、便携轴承、月落银、冬凌草、松珀香、凝月泪滴 | 6 |
-| 至冬 | 植绒草、金蕨、霜仙花 | 3 |
+| Mondstadt | Hookberry, fallberry, windmill chrysanthemum, cecilia flower, junco, muffin mushroom, dandelion seed, tudulian lotus, hollow feather moth | 9 |
+| Liyue | Glazed bag, cloud-free pepper, stone amber, neon flower, glazed lily, pure heart, star snail, night stone, clear water jade | 9 |
+| Rice Wife | Sea Ganoderma, Mingcao, Diploma, crystallized bone marrow, Dendrobium, Scarlet Sakura Hydrangea, Tianyun Cao Shi, Coral Pearl, Dark Agaric | 9 |
+| Sumeru | Moon Lotus, Tribulation Wave Lotus, Patisalan, Tree King Holy Body Mushroom, Holy Gold Insect, Red Thought Fruit, Shazhi Pupa, Ten Thousand Phase Stone, Mourning Flower | 9 |
+| Fontaine | Soft lamp bell, iridescent rose, blue crystal snail, sea dew flower, dim star, sub-detection unit, lake lily of the valley, source of first dew | 8 |
+| Nata | Green honeyberry, foam feather gill, flesh dragon palm, burning chrysanthemum, withered leaf purple flower, shimmering horn fungus, dolomite split leaf, glazed scale stone | 8 |
+| Nodkalai | Frosted Light Flower, Portable Bearing, Moonfall Silver, Winter Rubber, Pine Amber Incense, Moon Teardrop | 6 |
+| To winter | Flock grass, golden fern, frost fairy | 3 |
 
-> 注意：**石珀、夜泊石、清水玉**外观像矿石，但它们属于**璃月区域特产**，按 46 小时规律刷新，而不是矿石的固定日期规律。
-> 另：**绯樱绣球**需要用雷元素攻击樱树才能采集。
+> Note: **Stone Amber, Yebo Stone, and Qingshui Jade** look like ores, but they are **Liyue regional specialties** and refresh according to the 46-hour rule, not the fixed date rule of the ore.
+> Also: **Crimson Sakura Hydrangea** needs to be collected by attacking the cherry tree with thunder element.
 
-### 显示特产位置的“探索天赋”角色（顺路采集）
+### The "exploration talent" character that displays the location of special products (collected along the way)
 
-| 地区 | 角色 |
+| Region | Role |
 | --- | --- |
-| 蒙德 | 可莉、米卡 |
-| 璃月 | 七七、烟绯 |
-| 稻妻 | 五郎 |
-| 须弥 | 提纳里、赛索斯 |
-| 枫丹 | 林尼、克洛琳德 |
-| 纳塔 | 卡齐娜、基尼奇、玛拉妮 |
-| 挪德卡莱 | 爱诺、菈乌玛、菲林斯 |
-| 至冬 | 奥黛塔、阿罗夏 |
+| Mondstadt | Kelly, Mika |
+| Liyue | Qiqi, Yanfei |
+| Inazuma | Goro |
+| Xumi | Tinari, Sethos |
+| Fontaine | Linney, Clolinde |
+| Nata | Katsina, Kinic, Marani |
+| Nodkarai | Aino, Lauma, Felins |
+| Solstice | Odetta, Arosha |
 
-## 三、通用食材 / 植物类采集物
+## 3. General food materials/plant collections
 
-**CD 规律：① 采集后计时**。按刷新时长分档：
+**CD rules: ① Timing after collection**. Grouped by refresh duration:
 
-| 刷新时长 | 代表采集物 | 说明 |
+| Refresh duration | Representative collection items | Description |
 | --- | --- | --- |
-| **12 小时** | 甜甜花、薄荷、蝴蝶翅膀（捕蝴蝶）、树莓 | 半日即可复采，适合一天跑两趟 |
-| **24 小时（1 天）** | 蘑菇、松果、树上的水果（苹果 / 日落果）、马尾、胡萝卜、白萝卜、小麦 | 最常见的野外食材刷新周期 |
-| **46 小时**（4.8 前为 48 小时） | 冰雾花（花朵）、烈焰花（花蕊）、莲蓬 | 与特产同档，随 4.8 调整 |
-| **24 小时** | 琥牢山一带的琥珀 | 固定点位，约 1 天 |
-| **一次性** | 宝箱、岩之印调查、多数摩拉盒 | 拾取后永久消失 |
+| **12 hours** | Sweet flowers, mint, butterfly wings (catching butterflies), raspberries | Can be picked again in half a day, suitable for two trips a day |
+| **24 hours (1 day)** | Mushrooms, pine cones, tree fruits (apples/sunset fruits), horsetails, carrots, white radish, wheat | The most common wild food refresh cycle |
+| **46 hours** (48 hours before 4.8) | Ice mist flower (flower), flame flower (stamen), lotus pod | Same level as specialty products, adjusted with 4.8 |
+| **24 hours** | Amber in the Hulao Mountain area | Fixed location, about 1 day |
+| **One-time use** | Treasure chests, Rock Seal Investigations, most Mora Boxes | Permanently disappears after being picked up |
 
-> 说明：上述为通用规律，个别素材（尤其后期新增区域）可能不完全一致；蘑菇类还受“须弥草种子 / 特定天气”等条件影响。
-> **蝴蝶翅膀**（捕蝴蝶）与**晶核**（捕晶蝶）是两种不同生物素材，刷新规律也不同，见第五章。
+> Note: The above is a general rule, and individual materials (especially newly added areas later) may not be completely consistent; mushrooms are also affected by conditions such as "Sumi grass seeds/specific weather".
+> **Butterfly Wings** (catching butterflies) and **Crystal Core** (catching crystal butterflies) are two different biological materials, and the refresh rules are also different. See Chapter 5.
 
-## 四、矿物 / 矿石类
+## 4. Minerals/ores
 
-**CD 规律：③ 矿石固定日期刷新**（2.0 版本起）。
-- 刷新时间点固定为**服务器每日 00:00**，与“你几点挖的”无关。
-- 每个矿点有自己**固有**的刷新日期，按等级周期循环；延迟挖掘不会改变刷新日。
-- 铁匠处可消耗体力标记**魔晶矿**点位。
-- 带**凝光**（或其它显示矿物的角色）可让小地图显示矿点。
+**CD rules: ③ Ores are refreshed on a fixed date** (starting from version 2.0).
+- The refresh time is fixed at **server daily 00:00**, and has nothing to do with "what time did you dig it".
+- Each mineral point has its own **inherent** refresh date, which cycles according to the level cycle; delayed mining will not change the refresh date.
+- The blacksmith can consume stamina to mark the **Magic Crystal Mine** point.
+- With **Condensing Light** (or other characters that display minerals), the minimap can display mineral points.
 
-| 矿石 | 等级（精锻对应） | 刷新周期 | 备注 |
+| Ore | Level (corresponding to precision forging) | Refresh cycle | Remarks |
 | --- | --- | --- | --- |
-| 铁块 | 一级（精锻用杂矿） | **1 天** | 最常见 |
-| 白铁块 | 二级（精锻用良矿） | **2 天** | |
-| 星银矿石 | 二级（精锻用良矿） | **2 天** | 龙脊雪山 |
-| 水晶块 | 三级（精锻用魔矿） | **3 天** | 蒙德 / 璃月 |
-| 紫晶块 | 三级（精锻用魔矿） | **3 天** | 稻妻 |
-| 魔晶块 | 三级（精锻用魔矿） | **3 天** | 需体力标记，每日可采一轮 |
-| 萃凝晶 | 三级（精锻用魔矿） | **3 天** | 枫丹 |
-| 虹滴晶 | 三级（精锻用魔矿） | **3 天** | 后期区域新增矿 |
-| 电气水晶 | 非锻造矿（炼金素材） | **约 1 天** | 资料有 1 天 / 2 天两种说法，实测偏 1 天 |
-| 石珀 / 夜泊石 / 清水玉 | —— | **46 小时** | 实为**璃月区域特产**，见第二章 |
+| Iron nugget | First grade (miscellaneous ore for fine forging) | **1 day** | Most common |
+| Tinplate | Level 2 (good ore for precision forging) | **2 days** | |
+| Star Silver Ore | Level 2 (Good Ore for Fine Forging) | **2 Days** | Dragon's Back Snow Mountain |
+| Crystal Block | Level 3 (Magic Ore for Fine Forging) | **3 days** | Mondstadt / Liyue |
+| Amethyst block | Level 3 (magic ore for fine forging) | **3 days** | Inazuma |
+| Magic crystal block | Level 3 (magic ore for fine forging) | **3 days** | Requires physical strength mark, can be mined once a day |
+| Condensed Crystal | Level 3 (Magic Ore for Fine Forging) | **3 days** | Fontaine |
+| Rainbow Drop Crystal | Level 3 (Magic Ore for Precision Forging) | **3 days** | Newly added mines in later areas |
+| Electric crystal | Non-forged ore (alchemy material) | **About 1 day** | The data has two versions: 1 day / 2 days, the actual measurement is biased towards 1 day |
+| Stone amber/Yebo stone/Clear water jade | —— | **46 hours** | It is actually a **Liyue regional specialty**, see Chapter 2 |
 
-> 补充：铁矿、白铁块、水晶块共享铁匠处“锻造经验类素材”的每日上限（约 30 万经验，折合约 120 个水晶矿）。
+> Supplement: Iron ore, white iron blocks, and crystal blocks share the daily upper limit of "forging experience materials" from the blacksmith (about 300,000 experience, equivalent to about 120 crystal mines).
 
-## 五、晶蝶 / 晶核 与 蝴蝶翅膀
+## 5. Crystal Butterfly/Crystal Core and Butterfly Wings
 
-| 素材 | 来源 | 刷新规律 | 备注 |
+| Material | Source | Refresh rule | Notes |
 | --- | --- | --- | --- |
-| 晶核 | 捕捉**晶蝶** | **每日 04:00 重置（模型②）** | 下雨天部分晶蝶（如岩晶蝶）不出现，可调时间跳过雨天 |
-| 蝴蝶翅膀 | 捕捉**蝴蝶** | **约 12 小时（模型①）** | 与晶蝶不是同一种生物 |
+| Crystal Core | Capture **Crystal Butterflies** | **Reset at 04:00 every day (Model ②)** | Some crystal butterflies (such as rock crystal butterflies) will not appear on rainy days, and the time can be adjusted to skip rainy days |
+| Butterfly Wings | Catching **Butterflies** | **About 12 hours (Model ①)** | Not the same creature as the crystal butterfly |
 
-> 关于晶蝶存在两种说法：多数资料为“**每日凌晨 4 点刷新**”，也有早期资料称“12 小时”。当前以**每日 4:00 重置**为准；若未抓到而飞走，可通过“传送离开再返回”让它重新出现（同一批未捕完前不会因传送而补满）。
+> There are two opinions about Crystal Butterfly: most of the information is "**refreshed at 4 am every day**", and some early information says "12 hours". Currently, it is subject to the **daily 4:00 reset**; if it flies away without being caught, you can make it reappear by "teleporting away and then returning" (the same batch will not be replenished by teleportation until it is finished).
 
-## 六、鱼类（钓鱼点）—— **72 小时**
+## 6. Fish (fishing spot) - **72 hours**
 
-**CD 规律：① 采集后计时（3 天）**。
-- 把某个钓鱼点的鱼**钓空后**，该点在 **3 天（72 小时）**内不会补充，钓完即空。
-- **昼夜分池机制**：同一钓点不同时段出现的鱼不同，需要切换时间才能钓干净。
-  - **全天**：鳉鱼类、炮鲀类
-  - **白天 12:00–18:00**：蝶鱼类（如流纹茶蝶鱼）
-  - **夜晚 18:00–06:00**：棘鱼类、假龙类
-  - **例外**：赤魔王只在白天；踏鞴砂沉船的**雷鸣仙**只在晚上
-- 判断是否钓空：水面平静=已钓完；仍有波纹=还有鱼（可能因分池未刷出，需调时间）。
+**CD rules: ① Timing after collection (3 days)**.
+- After **fishing out** the fish at a certain fishing point, the point will not be replenished within **3 days (72 hours)** and will be empty after fishing.
+- **Day and night pool mechanism**: Different fish appear in the same fishing spot at different times, and you need to switch the time to catch them completely.
+  - **All day**: killifish, pufferfish
+  - **Daytime 12:00–18:00**: Butterfly fish (e.g. Rhyophylla)
+  - **Night 18:00–06:00**: Acanthophis, pseudosaurs
+  - **Exception**: The Red Devil is only during the day; the **Thunder Fairy** who sinks the ship on tar sand is only at night
+- Determine whether the fish is empty: the water surface is calm = the fish is finished; there are still ripples = there are still fish (it may be because the pool has not been fished out, so the time needs to be adjusted).
 
-## 七、木材 —— 特殊机制
+## 7. Wood——Special mechanism
 
-| 项目 | 规则 |
+| Project | Rules |
 | --- | --- |
-| 获取方式 | 用单手剑 / 长枪角色砍伐对应树木（荒泷一斗天赋可额外获得） |
-| 刷新机制 | 按“**每砍伐约 10 棵触发一次刷新循环**”，可在密集点循环砍伐 |
-| 每日上限 | 每种木材每日约 **2000 份**（不同资料略有差异） |
-| 便利道具 | 须弥声望 3 级解锁「**王树瑞佑**」，可一次性采集周围树木 |
+| How to obtain | Use a one-handed sword/lance character to cut down the corresponding trees (Arataki Ippou talent can be obtained additionally) |
+| Refresh mechanism | Press "**A refresh cycle will be triggered every time about 10 trees are felled**" to cycle felling at dense points |
+| Daily upper limit | About **2000 copies per day** for each type of wood (different data may vary slightly) |
+| Convenient props | Unlock "**Wang Shu Ruiyou**" at Xumi Reputation Level 3, which can collect surrounding trees at one time |
 
-> 木材属于“资源上限 + 循环刷新”机制，与其它采集物的“采集后计时”不同。
+> Wood belongs to the "resource limit + cycle refresh" mechanism, which is different from the "post-collection timing" of other collected items.
 
-## 八、野外生物（狩猎类）
+## 8. Wild creatures (hunting)
 
-| 生物 / 掉落 | 刷新规律 |
+| Creatures / Drops | Refresh rules |
 | --- | --- |
-| 野猪、鸟、鸭子、可捕捉的鱼 | **12 小时** |
-| 青蛙、螃蟹 | **24 小时** |
-| 蜥蜴（蜥蜴尾巴）、发光髓等小生物 | **约 24 小时**（多数小生物按 1 天） |
-| 盗宝团（盗宝老鼠 / 愚人众等据点） | **每日 04:00 重置（模型②）** |
+| Boars, birds, ducks, catchable fish | **12 hours** |
+| Frogs, crabs | **24 hours** |
+| Lizards (lizard tails), glowing marrow and other small creatures | **About 24 hours** (1 day for most small creatures) |
+| Treasure Stealing Group (Treasure Stealing Rat/Foolish People, etc. Stronghold) | **Reset at 04:00 every day (Model ②)** |
 
-## 九、★ 独立处理：圣遗物调查点（Artifact Investigation Points）
+## 9. ★ Independent processing: Artifact Investigation Points
 
-圣遗物狗粮主要来自大世界的“调查点”，其规律与采集物不同，单独说明：
+The holy relic dog food mainly comes from the "investigation points" in the big world. Its rules are different from those of the collected items. They are explained separately:
 
-| 项目 | 规则 |
+| Project | Rules |
 | --- | --- |
-| 每日调查次数上限 | 所有常规调查点**共用 100 次 / 日** |
-| 达到上限后的表现 | 已加载区域内的光点仍可继续拾取；但一旦**传送 / 切换场景 / 重登 / 断网重连**，全图光点会隐藏，直到**次日 04:00** 才重置 |
-| 单个调查点刷新 | **24 小时**（最常见）/ **12 小时**（较少）/ **每日 04:00 重置**（极少）/ **一次性** |
-| 圣遗物掉落 | 1 星 / 2 星圣遗物（约 2:1），可分解为祝圣精华或直接摧毁换摩拉 |
-| 不占 100 次上限的点位 | 摩拉盒、水面漂浮小木箱（多为**一次性**）、须弥沙漠**风滚草**（击破掉落，随机） |
+| Maximum number of daily investigations | All regular investigation points** are shared 100 times/day** |
+| Performance after reaching the upper limit | Light points in the loaded area can still be picked up; but once **teleport/switch scene/login again/disconnect and reconnect**, the light points in the entire image will be hidden until **04:00** the next day** |
+| Single survey point refresh | **24 hours** (most common) / **12 hours** (rarely) / **Daily 04:00 reset** (rarely) / **One-time** |
+| Holy relic drops | 1 star / 2 star holy relic (about 2:1), which can be broken down into consecrated essence or directly destroy Changmorah |
+| Points that do not account for the upper limit of 100 times | Mora boxes, small floating wooden boxes on the water surface (mostly **disposable**), **tumbleweeds** in Sumeru Desert (dropped when broken, random) |
 
-> 结论：跑圣遗物路线时，**优先捡圣遗物点，避开只给摩拉微粒 / 武器 / 矿石的干扰点**，并注意 100 次额度在传送后会“清零刷新”。
+> Conclusion: When running the holy relic route, **prioritize picking up holy relic points and avoid interference points that only provide Mora particles/weapons/ores**, and note that the 100-time quota will be "cleared and refreshed" after transmission.
 
-## 十、★ 独立处理：魔物（怪物）
+## 10. ★ Independent processing: monsters (monsters)
 
-**CD 规律：② 每日 04:00 重置**（绝大多数）。
+**CD rules: ② Reset at 04:00 every day** (mostly).
 
-| 对象 | 刷新 / 重置规律 | 备注 |
+| Object | Refresh/Reset Rule | Notes |
 | --- | --- | --- |
-| 普通怪 / 精英怪（丘丘人、愚人众、遗迹机关、盗宝团等） | **每日 04:00 重置** | 掉落普通怪物素材 |
-| 每日击杀计数 | 普通怪 + 精英怪合计**上限 400 只** | 超过上限后击杀不再掉落任何经验 / 摩拉 / 素材 |
-| 世界 BOSS（无相系列、爆炎树、急冻树、纯水精灵、魔偶剑鬼、恒常机关阵列、翠翎恐蕈、掣电树、风蚀沙虫、吞星之鲸、正机之神等） | **复生 10 秒**（4.8 起，原 5 分钟），需**传送离开再返回**才刷新 | 领奖消耗树脂；不同 BOSS 掉落不同 |
-| 地脉花（藏金之花 / 经验之花） | **每日 04:00 重置** | 消耗树脂领取 |
-| 周本 BOSS（风魔龙、北风狼、公子、女士、雷电将军、散兵、若陀龙王等） | **每周一 04:00 重置** | 每周限领 1 次奖励（可用树脂追加） |
-| 讨伐 / 悬赏委托 | 每周刷新 | 声望系统 |
+| Ordinary monsters / elite monsters (Qiuqiu people, Fools, ruins, treasure stealing groups, etc.) | **Reset at 04:00 every day** | Drop ordinary monster materials |
+| Daily kill count | The total number of ordinary monsters + elite monsters is **maximum 400** | Killing after exceeding the upper limit will no longer drop any experience / Mora / materials |
+| World BOSS (Phaseless series, Explosive Flame Tree, Freeze Tree, Pure Water Elf, Golem Sword Demon, Constant Mechanism Array, Emerald Feathered Terror Mushroom, Lightning Tree, Wind Erosion Sandworm, Star-Eating Whale, God of Opportunity, etc.) | **Resurrection 10 seconds** (from 4.8, original 5 minutes), need to **teleport away and return** to refresh | Receiving rewards consumes resin; different BOSS drops are different |
+| Leyline Flower (Hidden Gold Flower/Experience Flower) | **Reset at 04:00 every day** | Consume resin to receive |
+| Weekly BOSS (Wind Demon Dragon, North Wind Wolf, Young Master, Lady, Thunder General, Skirmisher, Ruotuo Dragon King, etc.) | **Reset every Monday at 04:00** | Rewards can only be received once a week (resin can be added) |
+| Crusade / Bounty Commission | Weekly Refresh | Reputation System |
 
-> 注意：**地方传奇也占用上面“400 只击杀计数”**（见下章），所以打传奇前要留意当日击杀额度。
+> Note: **Local legends also occupy the "400 kill count" above** (see next chapter), so pay attention to the day's kill quota before playing legends.
 
-## 十一、★ 独立处理：地方传奇（Local Legend）
+## 11. ★ Independent processing: Local Legend
 
-**CD 规律：② 每日刷新（现实第二天，约每日 04:00 后）**。
-- 击败后需等到**现实时间第二天**才能再次挑战；粗略按“每天刷一次”理解。
-- 每只地方传奇对应成就（含限定条件成就），击杀可获得角色经验、摩拉及对应怪物素材。
-- **占用怪物击杀计数**：例如利亚姆视为精英怪、**一次占用 3 个击杀数**；若当日已接近 400 上限，击杀传奇可能**不掉落任何东西**。
-- 传奇动物（如科西霍、「战羊」与「铁爪」、「蟹沙皇」）不掉经验 / 摩拉，只掉对应食材（兽肉 / 禽肉等）。
+**CD rules: ② Daily refresh (the next day in reality, after about 04:00 every day)**.
+- After defeating, you need to wait until the next day in real time to challenge again; roughly understand it as "brush once a day".
+- Each local legend corresponds to an achievement (including achievements with limited conditions). If you kill it, you can obtain character experience, Mora and corresponding monster materials.
+- **Occupies monster kill count**: For example, Liam is regarded as an elite monster and **occupies 3 kill counts at a time**; if the limit is close to 400 on that day, killing the legend may **not drop anything**.
+- Legendary animals (such as Corsiho, "War Sheep" and "Iron Claw", "Crab Czar") do not lose experience/mora, but only corresponding ingredients (animal meat/poultry meat, etc.).
 
-主要地方传奇清单（含版本）：4.0 枫丹（隐者王·多尔库、铁皮子爵、湖畔的维维安涅、湖畔的尼尼安涅、海原巡回法官、「渐渐隐去的老兵」、「深谷之剑」、「双生妖精骑士」）、深境螺旋系列（历经百战的火刃突击队员 / 执灯人 / 岩居蟹 / 浊水粉碎幻灵 / 浊水喷吐幻灵）、纳塔系列（异色三连星、巴拉奇科、科西霍、海浪中的莎孚、夜魂试炼等）。
+List of main local legends (including versions): 4.0 Fontaine (Hermit King Dorku, Iron Baron Viscount, Vivianne by the Lake, Ninianne by the Lake, Circuit Judge Umihara, "The Fading Veteran", "Sword of the Deep Valley", "Twin Fairy Knights"), Deep Spiral Series (War-experienced Burning Blade Commando / Lamp Bearer / Rock Dwelling Crab / Muddy Waters Crushing Phantom / Turbid Water Spews Phantoms), Nata series (Triple Colors, Barachico, Cosiho, Sappho in the Waves, Trial of the Night Soul, etc.).
 
-## 十二、附：CD 规律速查表
+## 12. Attached: CD Rules Cheat Sheet
 
-| 素材类别 | CD 规律 | 时长 |
+| Material categories | CD rules | Duration |
 | --- | --- | --- |
-| 区域特产 | 采集后计时 | **46 小时** |
-| 冰雾花 / 烈焰花 / 莲蓬 | 采集后计时 | **46 小时**（4.8 前 48 小时） |
-| 甜甜花 / 薄荷 / 蝴蝶翅膀 / 树莓 | 采集后计时 | **12 小时** |
-| 蘑菇 / 松果 / 树上水果 / 马尾等 | 采集后计时 | **24 小时** |
-| 晶蝶（晶核） | 每日重置 | **每日 04:00** |
-| 铁块 | 固定日期 | **1 天** |
-| 白铁块 / 星银矿石 | 固定日期 | **2 天** |
-| 水晶块 / 紫晶块 / 魔晶块 / 萃凝晶 / 虹滴晶 | 固定日期 | **3 天** |
-| 电气水晶 | 采集后计时 | **约 1 天** |
-| 钓鱼点鱼群 | 采集后计时 | **72 小时（3 天）** |
-| 木材 | 循环刷新 + 每日上限 | 每约 10 棵一轮 / 约 2000 份 / 日 |
-| 圣遗物调查点 | 混合（24h / 12h / 每日 4:00 / 一次性） | 见第九章，含 100 次 / 日上限 |
-| 魔物 | 每日重置 | **每日 04:00**（击杀上限 400） |
-| 世界 BOSS | 复生 | **10 秒**（需传送离开再返回） |
-| 周本 BOSS | 每周重置 | **每周一 04:00** |
-| 地方传奇 | 每日重置 | **每日（现实第二天）** |
+| Regional specialties | Timing after collection | **46 hours** |
+| Ice Mist Flower / Flame Flower / Lotus | Timing after collection | **46 hours** (48 hours before 4.8) |
+| Sweet Flower / Mint / Butterfly Wing / Raspberry | Timing after collection | **12 hours** |
+| Mushrooms / pine cones / tree fruits / horsetails, etc. | Timing after collection | **24 hours** |
+| Crystal Butterfly (Crystal Core) | Daily reset | **Daily 04:00** |
+| Iron Bar | Fixed Date | **1 Day** |
+| Tinplate / Starsilver Ore | Fixed Date | **2 Days** |
+| Crystal Block / Amethyst Block / Magic Crystal Block / Condensed Crystal / Rainbow Drop Crystal | Fixed date | **3 days** |
+| Electrical Crystal | Timing after collection | **About 1 day** |
+| Fishing spots | Timing after collection | **72 hours (3 days)** |
+| Timber | Cycle refresh + daily upper limit | About 10 trees per round / About 2000 copies / day |
+| Holy Relic Investigation Point | Mixed (24h / 12h / daily 4:00 / one-time) | See Chapter 9, including 100 times / daily limit |
+| Monsters | Daily reset | **Daily 04:00** (Kill limit 400) |
+| World BOSS | Resurrection | **10 seconds** (need to teleport away and then return) |
+| Weekly BOSS | Weekly reset | **Every Monday 04:00** |
+| Local Legends | Daily Reset | **Daily (Realistic Next Day)** |
 
-## 十三、常见误区
+## 13. Common misunderstandings
 
-| 误区 | 实际情况 |
+| Misunderstanding | Actual situation |
 | --- | --- |
-| “所有采集物每天 4 点刷新” | 只有魔物、地脉花、盗宝团、部分调查点等按每日 4:00 重置；特产 / 植物 / 晶蝶 / 矿石都不是 |
-| “特产每天都能采一轮” | 特产是 **46 小时**，隔天再跑往往白跑，节奏天然是“两天一轮” |
-| “矿石也是采集后计时” | 2.0 后锻造矿改为**固定日期**（每日 00:00 判定），与挖掘时间无关 |
-| “把矿点挖晚一点，就能让它晚点刷新” | 刷新日是该矿点**固有属性**，延迟挖掘不会改变 |
-| “采好友世界的特产会消耗对方次数 / 影响对方刷新” | 不会；对方按自己的倒计时照常刷新，互采双赢 |
-| “晶蝶和蝴蝶翅膀是一回事” | 晶蝶掉**晶核**（每日 4:00），蝴蝶掉**蝴蝶翅膀**（约 12 小时），是两种生物 |
-| “圣遗物调查点和普通采集一样” | 调查点**共用每日 100 次**，且传送 / 切场景后会隐藏，直到次日 4:00 |
-| “打地方传奇随时都能打” | 每日刷新一次，且**占用当日 400 只怪物击杀额度**，额度不足不掉落 |
+| "All collected items are refreshed at 4:00 every day" | Only monsters, leyline flowers, treasure stealing groups, some investigation points, etc. are reset at 4:00 every day; special products/plants/crystal butterflies/ores are not |
+| "You can pick one round of specialties every day" | The specialties last **46 hours**, so if you try again the next day, it will be in vain. The rhythm is naturally "one round every two days" |
+| "Ore is also timed after collection" | After 2.0, the forging mine is changed to a **fixed date** (determined at 00:00 every day), regardless of the excavation time |
+| "Mining a mine point later will allow it to refresh later" | The refresh date is the **inherent attribute** of the mine point, and delayed mining will not change |
+| "Collecting specialties from a friend's world will consume the other party's times/affect the other party's refresh" | No; the other party will refresh as usual according to its own countdown, and it's a win-win situation for each other |
+| "Crystal butterflies and butterfly wings are the same thing" | Crystal butterflies drop **crystal core** (daily at 4:00), and butterflies drop **butterfly wings** (about 12 hours). They are two kinds of creatures |
+| "Holy relic investigation points are the same as ordinary collection" | The investigation points are shared 100 times a day** and will be hidden after teleporting/cutting the scene until 4:00 the next day |
+| "You can fight local legends at any time" | It is refreshed once a day and **takes up the 400 monster kill quota for that day**. If the quota is insufficient, no drops will be made |
 
-## 十四、数据来源与不确定项
+## 14. Data sources and uncertain items
 
-**来源**
+**source**
 
-1. 《原神》4.8 版本更新说明（官方）—— “部分采集的刷新时间由 48 小时调整为 46 小时”“首领敌人复生时间由 5 分钟调整为 10 秒”。
-2. 《原神》BWIKI：特产页（46 小时 + 各区域特产清单）、地方传奇页（掉落次数 / 击杀计数）、晶核页。
-3. 游民星空《地图各类资源刷新时间一览》《野外资源刷新时间一览》《钓鱼点刷新机制解析》。
-4. 17173《资源刷新时间介绍》《须弥木材刷新机制》《电气水晶刷新周期》。
-5. NGA《2.0 版本精锻用矿石刷新机制变化探索》（矿石固定日期 + 3 天周期）。
+1. "Genshin Impact" version 4.8 update instructions (official) - "The refresh time of some collections has been adjusted from 48 hours to 46 hours" and "The boss enemy's resurrection time has been adjusted from 5 minutes to 10 seconds."
+2. "Genshin Impact" BWIKI: Specialty page (46 hours + list of specialties in each region), local legend page (number of drops/kill count), crystal core page.
+3. Nomad Starry Sky's "List of Refresh Time of Various Map Resources", "List of Refresh Time of Wild Resources" and "Analysis of Fishing Point Refresh Mechanism".
+4. 17173 "Introduction to Resource Refresh Time", "Xumi Wood Refresh Mechanism" and "Electrical Crystal Refresh Cycle".
+5. NGA "Exploration of changes in the ore refresh mechanism for precision forging in version 2.0" (ore fixed date + 3-day cycle).
 
-**不确定 / 需实测确认项**
+**Uncertain / Need to be confirmed by actual measurement**
 
-- **电气水晶**：有“24 小时”与“2 天”两种资料，建议以 1 天为参考。
-- **晶蝶**：主流为“每日 4:00”，早期资料称“12 小时”。
-- **木材**：每日上限与“每 10 棵刷新循环”来自社区统计，具体数值可能随版本变化。
-- **冰雾花 / 烈焰花 / 莲蓬**：官方 4.8 表述为“部分采集”，是否与特产同步为 46 小时建议以实测为准。
-- 后期新增区域（纳塔 / 挪德卡莱 / 至冬）的个别素材刷新时间仍可能微调。
+- **Electrical Crystal**: There are two types of information: "24 hours" and "2 days". It is recommended to use 1 day as a reference.
+- **Crystal Butterfly**: The mainstream is "4:00 every day", and early data said "12 hours".
+- **Wood**: The daily upper limit and "refresh cycle every 10 trees" come from community statistics, and the specific values ​​may change with the version.
+- **Ice Mist Flower/Fire Flower/Lotus Pod**: The official 4.8 description is "partial collection". Whether it is synchronized with special products for 46 hours is recommended to be subject to actual measurement.
+- The refresh time of individual materials in newly added areas (Nata/Nordkalle/Solstice) may still be fine-tuned.
 
 

@@ -3,17 +3,17 @@ using System;
 namespace BetterGenshinImpact.Core.Mask;
 
 /// <summary>
-/// 遮罩窗口渲染侧的读取接口，仅 MaskWindowViewModel 使用
+/// Reading interface on the rendering side of the mask window, only used by MaskWindowViewModel
 /// </summary>
 public interface IMaskWindowSnapshotSource<out T>
 {
     /// <summary>
-    /// 不可变快照，UI 线程直接读取，无需加锁
+    /// Immutable snapshot, UI thread reads directly without locking
     /// </summary>
     T Current { get; }
 
     /// <summary>
-    /// 可在任意线程触发，只表示"有新版本"，由订阅方自行合并。回调里只能做 O(1) 的操作
+    /// It can be triggered in any thread and only means "there is a new version", which can be merged by the subscriber. Only O(1) operations can be done in the callback
     /// </summary>
     event Action? Changed;
 }

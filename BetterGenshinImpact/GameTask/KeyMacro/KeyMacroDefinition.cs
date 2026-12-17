@@ -4,75 +4,75 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace BetterGenshinImpact.GameTask.KeyMacro;
 
 /// <summary>
-/// 按键宏的触发方式
+/// How to trigger key macro
 /// </summary>
 public enum KeyMacroTriggerMode
 {
     /// <summary>
-    /// 单次：按一下执行一遍，执行中再按忽略
+    /// Single: Click once to execute once, press again during execution to ignore
     /// </summary>
     Once,
 
     /// <summary>
-    /// 按住循环：按住时重复执行，松开立即终止
+    /// Press and hold loop: Repeat when pressed, terminate immediately when released
     /// </summary>
     Hold,
 
     /// <summary>
-    /// 切换循环：按一下开始循环，再按一下立即终止
+    /// Switch cycle: press once to start the cycle, press again to terminate immediately
     /// </summary>
     Toggle
 }
 
 /// <summary>
-/// 一个按键宏。对应 User/BgiMacro 下的一个 txt 文件，文件名即名称。
-/// 由 <see cref="BetterGenshinImpact.Service.KeyMacro.KeyMacroStore"/> 在 UI 线程上创建和修改
+/// A key macro. Corresponds to a txt file under User/BgiMacro, and the file name is the name.
+/// Created and modified by <see cref="BetterGenshinImpact.Service.KeyMacro.KeyMacroStore"/> on the UI thread
 /// </summary>
 public partial class KeyMacroDefinition : ObservableObject
 {
     /// <summary>
-    /// 宏名称，即不含扩展名的文件名。只能通过 KeyMacroStore.TryRename 修改，以保证文件同步改名
+    /// Macro name, which is the file name without extension. It can only be modified through KeyMacroStore.TryRename to ensure that the file is renamed synchronously.
     /// </summary>
     [ObservableProperty]
     private string _name = string.Empty;
 
     /// <summary>
-    /// 是否启用；禁用时不注册快捷键
+    /// Whether to enable it; no shortcut keys will be registered when disabled
     /// </summary>
     [ObservableProperty]
     private bool _enabled = true;
 
     /// <summary>
-    /// 快捷键字符串，格式同 HotKeyConfig 中的热键（例如 F6、Ctrl + D1、XButton1），空字符串表示未设置
+    /// Shortcut key string, the format is the same as the hotkey in HotKeyConfig (such as F6, Ctrl + D1, XButton1), the empty string means not set
     /// </summary>
     [ObservableProperty]
     private string _hotkey = string.Empty;
 
     /// <summary>
-    /// 快捷键类型。按住循环只能使用键鼠监听
+    /// Shortcut key type. You can only use keyboard and mouse to monitor while holding down the loop.
     /// </summary>
     [ObservableProperty]
     private HotKeyTypeEnum _hotkeyType = HotKeyTypeEnum.KeyboardMonitor;
 
     /// <summary>
-    /// 触发方式
+    /// Trigger mode
     /// </summary>
     [ObservableProperty]
     private KeyMacroTriggerMode _triggerMode = KeyMacroTriggerMode.Once;
 
     /// <summary>
-    /// 宏脚本（不含文件开头的设置行）
+    /// Macro script (without the settings line at the beginning of the file)
     /// </summary>
     [ObservableProperty]
     private string _script = string.Empty;
 
     /// <summary>
-    /// 宏文件的完整路径
+    /// Full path to macro file
     /// </summary>
     public string FilePath { get; set; } = string.Empty;
 
     /// <summary>
-    /// 实际生效的快捷键类型：按住循环需要松开事件，固定使用键鼠监听
+    /// Actual effective shortcut key type: press and hold the cycle to release the event, fixed use of keyboard and mouse monitoring
     /// </summary>
     public HotKeyTypeEnum EffectiveHotkeyType => TriggerMode == KeyMacroTriggerMode.Hold ? HotKeyTypeEnum.KeyboardMonitor : HotkeyType;
 }

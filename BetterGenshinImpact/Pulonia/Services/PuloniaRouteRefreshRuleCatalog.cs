@@ -5,30 +5,30 @@ using BetterGenshinImpact.Pulonia.Models;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// 路线 CD 的集中规则表：材料名、别名与类别目录 → 刷新规则。
-/// 数据来源为 Docs/technical/genshin-collectable-respawn.md，运行时不解析文档；目录名按官方脚本仓库实际结构维护。
+/// Centralized rules table for route CD: Material names, aliases and category directories → Refresh rules.
+/// The data source is Docs/technical/genshin-collectable-respawn.md, and the document is not parsed during runtime; the directory name is maintained according to the actual structure of the official script warehouse.
 /// </summary>
 internal static class PuloniaRouteRefreshRuleCatalog
 {
     /// <summary>
-    /// 一档刷新规则。
+    /// First level refresh rules.
     /// </summary>
-    /// <param name="Mode">规则模式，不会是自动识别。</param>
-    /// <param name="Hours">滚动小时数。</param>
-    /// <param name="Days">日期间隔天数。</param>
-    /// <param name="IsReference">文档标明数据不确定的参考规则。</param>
+    /// <param name="Mode">Rule mode will not be automatically recognized. </param>
+    /// <param name="Hours">Rolling hours. </param>
+    /// <param name="Days">The number of days between dates. </param>
+    /// <param name="IsReference">Documentation indicates reference rules for uncertain data. </param>
     internal readonly record struct Rule(PuloniaRouteRefreshMode Mode, double Hours, int Days, bool IsReference);
 
-    /// <summary>目录名 → 规则；精确匹配，不做模糊或包含匹配。</summary>
+    /// <summary>Directory name → Rule; exact matching, no fuzzy or inclusive matching. </summary>
     private static readonly IReadOnlyDictionary<string, Rule> Rules = Create();
 
     /// <summary>
-    /// 从文件所在目录向上逐级精确匹配，最近一级命中即停止；材料目录总在类别目录之下，因此材料规则优先。
+    /// Exact matching starts from the directory where the file is located, level by level, and stops when the latest level is hit; the material directory is always under the category directory, so the material rules take precedence.
     /// </summary>
-    /// <param name="path">文件路径或文件身份；最后一段视为文件名，不参与匹配。</param>
-    /// <param name="directoryName">命中的目录名。</param>
-    /// <param name="rule">命中的规则。</param>
-    /// <returns>是否命中。</returns>
+    /// <param name="path">File path or file identity; the last segment is regarded as the file name and does not participate in the matching. </param>
+    /// The directory name hit by <param name="directoryName">. </param>
+    /// Rules for <param name="rule">hits. </param>
+    /// Whether <returns> hits. </returns>
     public static bool TryMatch(string path, out string directoryName, out Rule rule)
     {
         var names = path.Replace('\\', '/').Split('/');
@@ -43,33 +43,33 @@ internal static class PuloniaRouteRefreshRuleCatalog
         return false;
     }
 
-    /// <summary>建立刷新文档中的明确材料、别名与类别目录；混合规则不猜测统一时长。</summary>
+    /// <summary>Create explicit content, aliases, and category directories in refresh documents; blending rules do not predict uniform durations. </summary>
     private static Dictionary<string, Rule> Create()
     {
         var rules = new Dictionary<string, Rule>(StringComparer.Ordinal);
-        // 1. 特产与明确的植物、食材、生物：采集后滚动计时
-        Add(PuloniaRouteRefreshMode.Rolling, 46, 0, false, "钩钩果、落落莓、风车菊、塞西莉亚花、塞西莉亚、小灯草、慕风蘑菇、蒲公英籽、蒲公英、嘟嘟莲、空羽蛾、琉璃袋、绝云椒椒、石珀、霓裳花、琉璃百合、清心、星螺、夜泊石、清水玉、海灵芝、鸣草、鬼兜虫、晶化骨髓、血斛、绯樱绣球、天云草实、珊瑚真珠、幽灯蕈、月莲、劫波莲、帕蒂沙兰、帕蒂莎兰、树王圣体菇、圣金虫、赤念果、沙脂蛹、万相石、悼灵花、柔灯铃、虹彩蔷薇、苍晶螺、海露花、幽光星星、子探测单元、湖光铃兰、初露之源、青蜜莓、浪沫羽鳃、肉龙掌、灼灼彩菊、枯叶紫英、微光角菌、云岩裂叶、琉鳞石、霜盏花、便携轴承、月落银、冬凌草、松珀香、凝月泪滴、植绒草、金蕨、霜仙花");
-        Add(PuloniaRouteRefreshMode.Rolling, 46, 0, true, "冰雾花、冰雾花花朵、烈焰花、烈焰花花蕊、莲蓬");
-        Add(PuloniaRouteRefreshMode.Rolling, 12, 0, false, "甜甜花、薄荷、蝴蝶翅膀、树莓、野猪、鸟、鸭子、兽肉、禽肉、可捕捉的鱼、鱼肉");
-        Add(PuloniaRouteRefreshMode.Rolling, 24, 0, false, "蘑菇、松果、苹果、日落果、马尾、胡萝卜、白萝卜、小麦、琥珀、青蛙、螃蟹");
-        Add(PuloniaRouteRefreshMode.Rolling, 24, 0, true, "电气水晶、蜥蜴、蜥蜴尾巴、发光髓");
-        // 官方仓库的钓鱼路线位于“其他/提瓦特钓鱼指南”
-        Add(PuloniaRouteRefreshMode.Rolling, 72, 0, false, "钓鱼、钓鱼点、钓鱼点鱼群、提瓦特钓鱼指南");
-        // 2. 每日 04:00 重置：晶蝶与魔物
-        Add(PuloniaRouteRefreshMode.Daily, 0, 0, true, "晶核、晶蝶");
-        Add(PuloniaRouteRefreshMode.Daily, 0, 0, false, "魔物、怪物、普通怪、普通怪物、精英怪、精英怪物、地方传奇、地脉花、盗宝团");
-        // 类别目录：官方仓库按“敌人与魔物/<怪物名>”“锄地专区/<路线组>”组织魔物路线，怪物名不在表中时由类别兜底。
-        Add(PuloniaRouteRefreshMode.Daily, 0, 0, false, "敌人与魔物、锄地专区");
-        // 3. 矿石：按服务器日期估算；官方仓库目录名为“魔晶矿”
-        Add(PuloniaRouteRefreshMode.CalendarDays, 0, 1, false, "铁块");
-        Add(PuloniaRouteRefreshMode.CalendarDays, 0, 2, false, "白铁块、星银矿石");
-        Add(PuloniaRouteRefreshMode.CalendarDays, 0, 3, false, "水晶块、紫晶块、魔晶块、魔晶矿、萃凝晶、虹滴晶");
-        // 4. 一次性与混合类别；混合类别识别后不检查 CD，与“未识别”区分显示
-        Add(PuloniaRouteRefreshMode.Once, 0, 0, false, "宝箱、岩之印调查");
-        Add(PuloniaRouteRefreshMode.Disabled, 0, 0, false, "圣遗物、圣遗物调查点、木材、木材伐木点、摩拉盒");
+        // 1. Specialties and specific plants, ingredients, and organisms: rolling time after collection
+        Add(PuloniaRouteRefreshMode.Rolling, 46, 0, false, "Hookberry, fallberry, windmill chrysanthemum, Cecilia flower, Cecilia, small rush grass, wind mushroom, dandelion seeds, dandelion, Dudu lotus, hollow feather moth, glass bag, cloud pepper, stone amber, neon flower, glass lily , Qingxin, Star Snail, Night Stone, Clear Water Jade, Sea Lingzhi, Mingcao, Diploma, Crystallized Bone Marrow, Dendrobium, Crimson Cherry Hydrangea, Tianyun Cao Shi, Coral Pearl, Dark Light Mushroom, Moon Lotus, Tribulation Wave Lotus, Patisalan, Patisalan , Tree King Holy Mushroom, Holy Gold Insect, Red Thought Fruit, Sand Fat Chrysalis, Ten Thousand Phase Stone, Mourning Flower, Soft Light Bell, Iridescent Rose, Cangjing Snail, Sea Dew Flower, Nether Star, Sub-Detection Unit, Lake Lily of the Valley, Source of First Dew, Green Honey Berry, Foam feather gills, fleshy dragon palm, burning chrysanthemum, withered purple flower, shimmering horn fungus, dolomite split leaf, glazed scale stone, frost calendula, portable bearing, moonfall silver, winter grass, pine amber, moondrop teardrop, flock grass, golden fern, frost fairy flower");
+        Add(PuloniaRouteRefreshMode.Rolling, 46, 0, true, "Ice mist flower, ice mist flower, flame flower, flame flower stamens, lotus pod");
+        Add(PuloniaRouteRefreshMode.Rolling, 12, 0, false, "Sweet flowers, mint, butterfly wings, raspberries, wild boars, birds, ducks, animal meat, poultry meat, catchable fish, fish meat");
+        Add(PuloniaRouteRefreshMode.Rolling, 24, 0, false, "Mushrooms, pine cones, apples, sundowners, horsetails, carrots, white radish, wheat, amber, frogs, crabs");
+        Add(PuloniaRouteRefreshMode.Rolling, 24, 0, true, "Electric crystal, lizard, lizard tail, luminous marrow");
+        // The official repository of fishing routes is located in "Others/Teyvat Fishing Guide"
+        Add(PuloniaRouteRefreshMode.Rolling, 72, 0, false, "Fishing, Fishing Spots, Fishing Spots, Teyvat Fishing Guide");
+        // 2. Reset at 04:00 every day: Crystal Butterflies and Monsters
+        Add(PuloniaRouteRefreshMode.Daily, 0, 0, true, "crystal nucleus, crystal butterfly");
+        Add(PuloniaRouteRefreshMode.Daily, 0, 0, false, "Monster, monster, common monster, common monster, elite monster, elite monster, local legend, ground flower, treasure stealing group");
+        // Category Catalog: The official warehouse organizes monster routes according to "Enemies and Monsters/<怪物名>" and "Hoe Area/<路线组>". If the monster name is not in the table, the category will be used.
+        Add(PuloniaRouteRefreshMode.Daily, 0, 0, false, "Enemies and monsters, hoeing area");
+        // 3. Ore: estimated based on server date; the official warehouse directory is called "Magic Crystal Ore"
+        Add(PuloniaRouteRefreshMode.CalendarDays, 0, 1, false, "iron block");
+        Add(PuloniaRouteRefreshMode.CalendarDays, 0, 2, false, "Tin Iron Block, Star Silver Ore");
+        Add(PuloniaRouteRefreshMode.CalendarDays, 0, 3, false, "Crystal block, amethyst block, magic crystal block, magic crystal mine, condensed crystal, rainbow drop crystal");
+        // 4. One-time and mixed categories; CD is not checked after mixed category recognition, and is displayed separately from "unrecognized"
+        Add(PuloniaRouteRefreshMode.Once, 0, 0, false, "Treasure Chest and Rock Seal Investigation");
+        Add(PuloniaRouteRefreshMode.Disabled, 0, 0, false, "Holy Relic, Holy Relic Investigation Point, Timber, Timber Logging Point, Mora Box");
         return rules;
 
-        // 同一档材料集中维护，别名也独立匹配，不把父目录整组作为采集记录。
+        // The same file of materials is maintained centrally, and the aliases are also matched independently. The entire group of parent directories is not used as a collection record.
         void Add(PuloniaRouteRefreshMode mode, double hours, int days, bool reference, string names)
         {
             foreach (var name in names.Split('、')) rules.Add(name, new Rule(mode, hours, days, reference));

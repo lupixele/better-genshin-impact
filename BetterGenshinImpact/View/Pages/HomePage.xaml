@@ -34,7 +34,7 @@
 
     <StackPanel x:Name="HomeContent" Margin="42,16,42,12">
 
-        <!-- 云原神子实例：使用独立 16:9 画框展示 WGC 最新帧，不复用普通 Banner 的固定高度和全局遮罩。 -->
+        <!-- Example of Yunyuan Shenzi: Use an independent 16:9 frame to display the latest WGC frame, without reusing the fixed height and global mask of ordinary Banner. -->
         <Border Height="{Binding ActualWidth, ElementName=HomeContent, Mode=OneWay, Converter={StaticResource AspectRatioHeightConverter}, ConverterParameter=1.7777777777777777}"
                 Background="#FF10151D"
                 BorderBrush="#30FFFFFF"
@@ -96,10 +96,10 @@
                 Visibility="{Binding IsWebViewInstance, Mode=OneWay, Converter={StaticResource BooleanToVisibilityRevertConverter}}">
             <Border.ContextMenu>
                 <ContextMenu>
-                    <ui:MenuItem Header="{i18n:T 更换背景图片}" Command="{Binding ChangeBannerImageCommand}" Icon="{ui:SymbolIcon Image24}" />
-                    <ui:MenuItem Header="{i18n:T 使用网络图片}" Command="{Binding ChangeWebBannerImageCommand}" Icon="{ui:SymbolIcon Image24}" />
-                    <ui:MenuItem Header="{i18n:T 刷新网络图片}" Command="{Binding RefreshWebBannerImageCommand}" Icon="{ui:SymbolIcon ArrowCounterclockwise24}" Visibility="{Binding IsCustomNetworkBanner, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                    <ui:MenuItem Header="{i18n:T 恢复默认图片}" Command="{Binding ResetBannerImageCommand}" Icon="{ui:SymbolIcon ArrowCounterclockwise24}" />
+                    <ui:MenuItem Header="{i18n:T Change Background Image}" Command="{Binding ChangeBannerImageCommand}" Icon="{ui:SymbolIcon Image24}" />
+                    <ui:MenuItem Header="{i18n:T Use Online Image}" Command="{Binding ChangeWebBannerImageCommand}" Icon="{ui:SymbolIcon Image24}" />
+                    <ui:MenuItem Header="{i18n:T Refresh Online Image}" Command="{Binding RefreshWebBannerImageCommand}" Icon="{ui:SymbolIcon ArrowCounterclockwise24}" Visibility="{Binding IsCustomNetworkBanner, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                    <ui:MenuItem Header="{i18n:T Restore Default Image}" Command="{Binding ResetBannerImageCommand}" Icon="{ui:SymbolIcon ArrowCounterclockwise24}" />
                 </ContextMenu>
             </Border.ContextMenu>
             <Grid>
@@ -124,12 +124,12 @@
                         <ui:TextBlock FontTypography="Title" Text="BetterGI" />
                         <ui:TextBlock FontTypography="Subtitle"
                                       Opacity="0.8"
-                                      Text="{i18n:T 更好的原神，免费且开源}" />
+                                      Text="{i18n:T 'A better Genshin Impact experience, free and open source'}" />
                         <ui:TextBlock FontTypography="BodyStrong" Opacity="0.5">
                             <Hyperlink Command="{Binding GoToWikiUrlCommand}"
                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                        TextDecorations="None">
-                                <Run Text="{i18n:T 点击查看文档与教程}" />
+                                <Run Text="{i18n:T View documentation and tutorials}" />
                                 <Run FontFamily="{StaticResource FluentSystemIcons}" FontWeight="Light">&#xEE7A;</Run>
                             </Hyperlink>
 
@@ -141,7 +141,7 @@
 
 
 
-        <!--  更好的原神，启动！  -->
+        <!--  Better Genshin Impact, start!  -->
         <ui:CardExpander Margin="0,12,0,12"
                          ContentPadding="0"
                          Icon="{ui:SymbolIcon Play24}">
@@ -158,14 +158,14 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T BetterGI 截图器，启动！}"
+                                  Text="{i18n:T Start the BetterGI Capture}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap">
-                        <Run Text="{i18n:T 截图器启动后才能使用各项功能，}" /><Run FontWeight="Bold"
-                                                                                 Text="{i18n:T 点击展开启动相关配置}"
+                        <Run Text="{i18n:T 'Start the capture before using other features. '}" /><Run FontWeight="Bold"
+                                                                                 Text="{i18n:T Expand startup settings}"
                                                                                  TextDecorations="Underline" /><Run Text="。" />
                     </ui:TextBlock>
                     <StackPanel Grid.Row="0"
@@ -174,18 +174,18 @@
                                 Margin="0,0,24,0"
                                 Orientation="Horizontal">
                         <controls:TwoStateButton DisableCommand="{Binding StopTriggerCommand}"
-                                                 DisableContent="{i18n:T 停止}"
+                                                 DisableContent="{i18n:T Stop}"
                                                  DisableIcon="{ui:SymbolIcon Dismiss24}"
                                                  EnableCommand="{Binding StartTriggerCommand}"
-                                                 EnableContent="{i18n:T 启动}"
+                                                 EnableContent="{i18n:T Start}"
                                                  EnableIcon="{ui:SymbolIcon Play24}"
                                                  IsChecked="{Binding IsTriggerButtonChecked, Mode=OneWay}" />
                         <!--  <ui:Button Command="{Binding StartTriggerCommand}"  -->
-                        <!--  Content="启动"  -->
+                        <!--  Content="Start"  -->
                         <!--  Icon="{ui:SymbolIcon Play24}"  -->
                         <!--  Visibility="{Binding TaskDispatcherEnabled, Converter={StaticResource BooleanToVisibilityRevertConverter}, Mode=OneWay}" />  -->
                         <!--  <ui:Button Command="{Binding StopTriggerCommand}"  -->
-                        <!--  Content="停止"  -->
+                        <!--  Content="Stop"  -->
                         <!--  Icon="{ui:SymbolIcon Dismiss24}"  -->
                         <!--  Visibility="{Binding TaskDispatcherEnabled, Converter={StaticResource BooleanToVisibilityConverter}, Mode=OneWay}" />  -->
                     </StackPanel>
@@ -205,12 +205,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 截图模式}"
+                                  Text="{i18n:T Capture Mode}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 推荐选择 BitBlt，问题较少}"
+                                  Text="{i18n:T BitBlt is recommended for better compatibility}"
                                   TextWrapping="Wrap" />
                     <ComboBox Grid.Row="0"
                               Grid.RowSpan="2"
@@ -240,12 +240,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 触发器间隔（毫秒）}"
+                                  Text="{i18n:T Trigger Interval (ms)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 默认50ms，普通用户不建议调整这个值，具体调整方式见文档}"
+                                  Text="{i18n:T Default: 50 ms. Most users should keep this value; see the documentation for details}"
                                   TextWrapping="Wrap" />
                     <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -267,12 +267,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="WindowsGraphicsCapture 截图方式启用位图缓存"
+                                  Text="WindowsGraphicsCapture screenshot mode enables bitmap caching"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="云原神出现获取到黑屏图案、原神出现掉帧的情况请尝试关闭此功能，并重启软件"
+                                  Text="Yun Yuanshen appears to obtain a black screen pattern, Genshin Impact appears to drop frames, please try to turn off this function and restart the software"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -294,12 +294,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T AI推理设备设置}"
+                                  Text="{i18n:T AI Inference Device}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 修改后需要重启程序生效}"
+                                  Text="{i18n:T Restart the app for changes to take effect}"
                                   TextWrapping="Wrap" />
                     <TextBlock Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Margin="0,0,10,0"
                                VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="340"
@@ -309,7 +309,7 @@
                                Grid.Column="2"
                                Margin="0,0,36,0"
                                Command="{Binding OpenHardwareAccelerationSettingsCommand}"
-                               Content="{i18n:T 设置}" />
+                               Content="{i18n:T Settings}" />
                 </Grid>
                 <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
                 <Grid Margin="16">
@@ -324,19 +324,19 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 测试图像捕获}"
+                                  Text="{i18n:T Test Image Capture}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 测试功能，测试几种截图模式的效果}"
+                                  Text="{i18n:T Test the results of different capture modes}"
                                   TextWrapping="Wrap" />
                     <ui:Button Grid.Row="0"
                                Grid.RowSpan="2"
                                Grid.Column="1"
                                Margin="0,0,36,0"
                                Command="{Binding StartCaptureTestCommand}"
-                               Content="{i18n:T 测试图像捕获}" />
+                               Content="{i18n:T Test Image Capture}" />
                 </Grid>
                 <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
                 <Grid Margin="16">
@@ -351,19 +351,19 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 手动选择窗口（无法找到原神窗口时使用）}"
+                                  Text="{i18n:T Select Window Manually (when Genshin Impact cannot be found)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 原神已经启动的情况下，点击“启动”仍旧提示无法找到窗口时使用}"
+                                  Text="{i18n:T Use this if Genshin Impact is running but Start still reports that no window was found}"
                                   TextWrapping="Wrap" />
                     <ui:Button Grid.Row="0"
                                Grid.RowSpan="2"
                                Grid.Column="1"
                                Margin="0,0,36,0"
                                Command="{Binding ManualPickWindowCommand}"
-                               Content="{i18n:T 选择捕获窗口}" />
+                               Content="{i18n:T Select Capture Window}" />
                 </Grid>
                 <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
                 <Grid Margin="16">
@@ -379,12 +379,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 自动关闭 Windows11 窗口化优化以支持 BitBlt}"
+                                  Text="{i18n:T Disable Windows 11 windowed optimizations automatically for BitBlt}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 仅对原神生效，修改设置后重启游戏生效}"
+                                  Text="{i18n:T Applies to Genshin Impact only. Restart the game for changes to take effect}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -396,12 +396,12 @@
                                Grid.Column="2"
                                Margin="0,0,36,0"
                                Command="{Binding OpenDisplayAdvancedGraphicsSettingsCommand}"
-                               Content="{i18n:T 手动设置}" />
+                               Content="{i18n:T Configure Manually}" />
                 </Grid>
             </StackPanel>
         </ui:CardExpander>
 
-        <!--  原神，启动！  -->
+        <!--  Genshin Impact, start!  -->
         <ui:CardExpander Margin="0,0,0,12"
                          ContentPadding="0"
                          Icon="{ui:SymbolIcon LinkSquare24}">
@@ -418,12 +418,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 同时启动原神}"
+                                  Text="{i18n:T Launch Genshin Impact Together}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 启动截图器时，如果原神未启动，则自动启动原神。}"
+                                  Text="{i18n:T Automatically launch Genshin Impact when starting the capture if the game is not running.}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -446,7 +446,7 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 原神安装位置（不支持云原神的联动启动）}"
+                                  Text="{i18n:T Genshin Impact Installation (linked launch does not support Cloud Genshin Impact)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
@@ -458,7 +458,7 @@
                                Grid.Column="1"
                                Margin="0,0,36,0"
                                Command="{Binding SelectInstallPathCommand}"
-                               Content="{i18n:T 浏览}" />
+                               Content="{i18n:T Browse}" />
                 </Grid>
                 <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
                 <Grid Margin="16">
@@ -470,7 +470,7 @@
                     <StackPanel Grid.Column="0" VerticalAlignment="Top">
 
                         <ui:TextBlock FontTypography="Body"
-                                      Text="{i18n:T 启动参数}"
+                                      Text="{i18n:T Launch Arguments}"
                                       TextWrapping="Wrap" />
 
                         <ui:TextBlock Margin="0,4,0,0"
@@ -488,7 +488,7 @@
                                Margin="0,0,36,0"
                                VerticalAlignment="Center"
                                Command="{Binding OpenGenshinStartArgsWindowCommand}"
-                               Content="{i18n:T 设置}"
+                               Content="{i18n:T Settings}"
                                Icon="{ui:SymbolIcon Settings24}" />
                 </Grid>
                 <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
@@ -504,12 +504,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 启动前自动关闭原神 HDR}"
+                                  Text="{i18n:T Disable Genshin Impact HDR Before Launch}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 临时关闭 Windows 自动 HDR，游戏退出后恢复}"
+                                  Text="{i18n:T Temporarily turns off Windows Auto HDR and restores it after the game exits}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -530,12 +530,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 自动进入游戏}"
+                                  Text="{i18n:T Enter the Game Automatically}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 原神启动后自动进入游戏（自动开门、领取月卡）}"
+                                  Text="{i18n:T Enter automatically after launch (opens the door and claims Welkin rewards)}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -556,12 +556,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 使用 CMD 启动游戏}"
+                                  Text="{i18n:T Launch the Game with CMD}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 如果原神弹窗“检测到非法工具，请重启机器”，请尝试开启此选项}"
+                                  Text="{i18n:T Try this option if Genshin Impact reports an illegal tool and asks you to restart the computer}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -582,12 +582,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 使用Starward记录游戏时间}"
+                                  Text="{i18n:T Track Playtime with Starward}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 启动游戏后Starward将同步记录时间}"
+                                  Text="{i18n:T Starward will track playtime after the game starts}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -610,12 +610,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="自动点击获取月卡"
+                                  Text="Automatically click to get monthly card"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="进入游戏后自动点击月卡，如果有的话"
+                                  Text="Automatically click on the monthly card after entering the game, if there is one"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -626,7 +626,7 @@
             </StackPanel>
         </ui:CardExpander>
 
-        <!--  云原神网页版：每个实例是一个独立的 BetterGI 进程，按实例名保存 WebView 数据（仅 Debug 构建且已附加调试器的 Primary 显示）；首页仅保留管理入口  -->
+        <!--  Yunyuanshen web version: Each instance is an independent BetterGI process, and WebView data is saved according to the instance name (only the Primary display of Debug build and attached debugger); the homepage only retains the management entrance  -->
         <ui:CardControl Margin="0,0,0,12"
                         Icon="{ui:SymbolIcon Cloud24}"
                         Visibility="{Binding IsCloudWebEntryVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -638,17 +638,17 @@
                     </Grid.RowDefinitions>
                     <ui:TextBlock Grid.Row="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 云原神网页版}"
+                                  Text="{i18n:T Yunyuanshen web version}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 每个实例独立保存登录状态，支持同时打开多个。}"
+                                  Text="{i18n:T Each instance saves the login status independently and supports opening multiple instances at the same time.}"
                                   TextWrapping="Wrap" />
                 </Grid>
             </ui:CardControl.Header>
             <ui:Button Margin="0,0,36,0"
                        Command="{Binding OpenCloudWebInstanceWindowCommand, Mode=OneWay}"
-                       Content="{i18n:T 管理实例}"
+                       Content="{i18n:T Manage instances}"
                        Icon="{ui:SymbolIcon Open24}" />
         </ui:CardControl>
 
@@ -663,17 +663,17 @@
                     </Grid.RowDefinitions>
                     <ui:TextBlock Grid.Row="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T BetterGI 桌面分身}"
+                                  Text="{i18n:T BetterGI Virtual Desktop}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 游戏在桌面分身中运行时，可以不占用当前桌面鼠标。}"
+                                  Text="{i18n:T Run the game on a virtual desktop so it does not take over the mouse on your current desktop.}"
                                   TextWrapping="Wrap" />
                 </Grid>
             </ui:CardControl.Header>
             <ui:Button Margin="0,0,36,0"
                        Command="{Binding OpenChildSessionWindowCommand, Mode=OneWay}"
-                       Content="{i18n:T 打开}"
+                       Content="{i18n:T Open}"
                        Icon="{ui:SymbolIcon Open24}" />
         </ui:CardControl>
 

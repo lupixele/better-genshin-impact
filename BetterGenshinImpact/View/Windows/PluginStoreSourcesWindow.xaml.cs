@@ -7,14 +7,14 @@ using Wpf.Ui.Controls;
 namespace BetterGenshinImpact.View.Windows;
 
 /// <summary>
-/// 商店源管理窗口：只提供外框，内容绑定到 <see cref="PluginStoreSourcesViewModel"/>。
+/// Store source management window: only provides an outer frame, and the content is bound to <see cref="PluginStoreSourcesViewModel"/>.
 /// </summary>
 public partial class PluginStoreSourcesWindow : FluentWindow
 {
     /// <summary>
-    /// 创建商店源管理窗口。
+    /// Create a store source management window.
     /// </summary>
-    /// <param name="viewModel">商店源管理 VM，作为窗口的 DataContext。</param>
+    /// <param name="viewModel">The store source manages the VM as the window's DataContext. </param>
     public PluginStoreSourcesWindow(PluginStoreSourcesViewModel viewModel)
     {
         DataContext = viewModel;
@@ -23,12 +23,12 @@ public partial class PluginStoreSourcesWindow : FluentWindow
     }
 
     /// <summary>
-    /// 跟随应用主题启用系统背景。
+    /// Follow the app theme to enable the system background.
     /// </summary>
     private void OnSourceInitialized(object? sender, EventArgs e) => WindowHelper.TryApplySystemBackdrop(this);
 
     /// <summary>
-    /// 关闭窗口。增删在操作时已经保存。
+    /// Close the window. Additions and deletions are saved during operation.
     /// </summary>
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 }

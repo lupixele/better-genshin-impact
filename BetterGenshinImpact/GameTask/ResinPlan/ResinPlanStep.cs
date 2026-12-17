@@ -4,44 +4,44 @@ using BetterGenshinImpact.GameTask.SoloTask;
 namespace BetterGenshinImpact.GameTask.ResinPlan;
 
 /// <summary>
-/// 体力计划中一个阶段的执行记录：调用了哪个子任务、结果、树脂使用与本步奖励。
-/// 未执行的阶段只记录跳过原因。
+/// Execution record of a stage in the physical plan: which subtask was called, results, resin usage and rewards for this step.
+/// Only skip reasons are recorded for unexecuted stages.
 /// </summary>
 public sealed class ResinPlanStep
 {
-    /// <summary>阶段。</summary>
+    /// <summary> stage. </summary>
     public ResinPlanStage Stage { get; set; }
 
-    /// <summary>阶段的中文名称，供执行记录展示。</summary>
+    /// The Chinese name of the <summary> stage for execution record display. </summary>
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>调用的子任务标识。</summary>
+    /// <summary>The subtask identifier called. </summary>
     public string TaskId { get; set; } = string.Empty;
 
-    /// <summary>本步对象，例如秘境名、首领名或地脉花类型；没有时为空。</summary>
+    /// <summary>The object of this step, such as the name of the secret realm, the name of the leader or the type of leyline flower; if there is no such thing, it will be empty. </summary>
     public string Target { get; set; } = string.Empty;
 
-    /// <summary>是否实际调用了子任务；为 false 时表示阶段在开始前跳过。</summary>
+    /// <summary>Whether the subtask is actually called; when false, the stage is skipped before starting. </summary>
     public bool Executed { get; set; }
 
-    /// <summary>结果种类。</summary>
+    /// <summary>Result type. </summary>
     public SoloTaskResultKind Kind { get; set; } = SoloTaskResultKind.Skipped;
 
-    /// <summary>机器可读的原因码。</summary>
+    /// <summary>Machine-readable reason code. </summary>
     public string? ReasonCode { get; set; }
 
-    /// <summary>结果或跳过原因的说明。</summary>
+    /// <summary>Explanation of result or skip reason. </summary>
     public string Message { get; set; } = string.Empty;
 
-    /// <summary>子任务的树脂使用报告；未执行或子任务未开始领奖时为 null。</summary>
+    /// <summary>The resin usage report of the subtask; null when the subtask has not been executed or the subtask has not started to receive rewards. </summary>
     public ResinUsageReport? Resin { get; set; }
 
-    /// <summary>本步识别到的奖励。</summary>
+    /// <summary>The reward recognized in this step. </summary>
     public RewardSummary Rewards { get; set; } = new();
 
-    /// <summary>子任务是否具备奖励识别；为 false 时奖励列表为空不代表没有获得奖励。</summary>
+    /// <summary>Whether the subtask has reward recognition; when it is false, the empty reward list does not mean that no reward has been obtained. </summary>
     public bool RewardsRecognized { get; set; }
 
-    /// <summary>合成阶段实际合成的浓缩份数；其他阶段为 null。</summary>
+    /// <summary>The actual number of concentrated parts synthesized in the synthesis stage; null in other stages. </summary>
     public int? CraftedCount { get; set; }
 }

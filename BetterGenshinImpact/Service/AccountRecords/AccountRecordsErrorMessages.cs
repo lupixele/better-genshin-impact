@@ -4,72 +4,72 @@ using Newtonsoft.Json;
 
 namespace BetterGenshinImpact.Service.AccountRecords;
 
-/// <summary>为界面提供事件处理文案和底层异常说明，同时保留原始错误供排查。</summary>
+/// <summary> Provide event processing copy and underlying exception description for the interface, while retaining the original error for troubleshooting. </summary>
 public static class AccountRecordsErrorMessages
 {
-    /// <summary>兼容历史事件的固定提示，仅改善展示，不改写持久化原文或历史证据。</summary>
+    /// <summary>Compatible with fixed reminders of historical events, it only improves the display and does not rewrite the persistent original text or historical evidence. </summary>
     public static string ForDisplay(string message) => message switch
     {
-        "用户标记上次扫描有错误。" => "用户标记上次上报有错误。",
-        "本次上报缺少扫描时间，不能核实库存变动。请重新扫描，或查看游戏后手动填写当前实际库存总数。" => "该历史上报因缺少旧版核实时间而未通过核实。请按现行格式上报实际记录时间，或手动确认当前库存总数。",
-        "核实记录缺少可信扫描时间，无法确认当前库存变动。" => "该历史上报因缺少旧版核实时间而未通过核实。请按现行格式上报实际记录时间，或手动确认当前库存总数。",
-        "本次扫描时间无法用于核实，请检查时间格式、时区及来源时钟。也可查看游戏后手动填写当前实际库存总数。" => "该历史上报的旧版核实时间无效。请按现行格式上报实际记录时间，或手动确认当前库存总数。",
-        "核实扫描时间无效，待后续核实。" => "该历史上报的旧版核实时间无效。请按现行格式上报实际记录时间，或手动确认当前库存总数。",
-        "本次扫描早于待核实的库存变动，不能确认变动后的数量。请重新扫描，或查看游戏后手动填写当前实际库存总数。" => "本次上报的记录时间早于待核实的库存变动，不能确认变动后的数量。请重新采集并上报，或查看游戏后手动填写当前实际库存总数。",
-        "核实记录已过期，无法确认当前库存变动。" => "本次上报的记录时间早于待核实的库存变动，不能确认变动后的数量。请重新采集并上报，或查看游戏后手动填写当前实际库存总数。",
-        "上报的扫描时间晚于库存记录时间，两者顺序不一致。请修正来源的时间字段后重新上报，或查看游戏后手动填写当前实际库存总数。" => "该历史上报的两个时间字段顺序不一致。请按现行格式上报实际记录时间，或手动确认当前库存总数。",
-        "扫描时间晚于库存记录时间，无法完成核实。" => "该历史上报的两个时间字段顺序不一致。请按现行格式上报实际记录时间，或手动确认当前库存总数。",
-        "同一批次中存在互相冲突的重复记录。" => "本次上报中，同一物品有多条数量、记录时间或到期信息不一致的记录。请来源合并为一条正确记录后重新上报，或查看游戏后手动填写当前实际库存总数。",
-        "名称不在物品字典中，请手动修订名称或确认添加到补充字典。" => "物品名称未收录，本次记录未采纳。请改为标准名称，或确认添加到补充字典，再填写游戏中当前实际库存总数。",
-        "传入记录早于当前记录，或同一时间的数量或到期信息不同。请选择接受或舍弃，也可右键手动修改数量。" => "本次上报比当前库存记录更早，或同一时间的数量、到期信息不一致，未覆盖当前库存。可舍弃本次异常上报；也可查看游戏后手动填写当前实际库存总数；保存后将归档该物品已有异常。",
-        "数量不能为负数，请右键手动修改数量。" => "上报的库存数量为负数，本次记录未采纳。请重新采集，或查看游戏后手动填写当前实际库存总数（不是增减数量）。",
-        "时间无法解析或缺少时区，请手动修改后重新上报。" => "上报的记录时间无法解析或未注明时区。请修正来源或导入文件中的时间后重新上报；也可查看游戏后手动填写当前实际库存总数。",
-        "记录时间超过当前时间五分钟，请核对来源时钟，或右键手动修改数量以重新确认。" => "上报的记录时间比本机时间晚超过五分钟。请核对来源和本机时钟后重新上报，或查看游戏后手动填写当前实际库存总数。",
-        "增量必须携带时间戳。" => "库存变动缺少发生时间，本次增减未纳入推算。请来源补充带时区的发生时间后重新上报。",
-        "增量物品不在字典中。" => "库存变动的物品名称为空、超过 128 字符或未收录，本次增减未纳入推算。请修正名称或补充物品字典后重新上报。",
-        "该物品尚无已确认库存，本次增减未纳入推算。请先扫描库存，或查看游戏后手动填写当前实际库存总数。" => "该物品尚无已确认库存，本次增减未纳入推算。请先上报当前库存，或查看游戏后手动填写当前实际库存总数。",
-        "没有确认库存基准，本次增量不可靠，已拒绝。" => "该物品尚无已确认库存，本次增减未纳入推算。请先上报当前库存，或查看游戏后手动填写当前实际库存总数。",
-        "增量早于当前确认库存，已拒绝。" => "本次变动早于当前确认库存，可能已包含在该库存中，因此未纳入推算。请核对发生时间，勿重复累计；如数量存疑，请查看游戏后手动填写当前实际库存总数。",
-        "增量推算超出有效库存范围，已拒绝。" => "按发生时间累计变动后，数量超出有效库存范围（小于 0 或超过 64 位整数上限），本次增减未纳入推算。请核对变动记录，或查看游戏后手动填写当前实际库存总数。",
-        "增量来源无效，人工编辑不能提交增量。" => "人工编辑来源只能提交当前库存总数，不能提交增减数量。请自动上报方使用自己的来源标识。",
-        "到期批次不能超过 100 条。" => "单次上报的到期批次超过 100 条。请来源合并相同到期时间的批次，确保不超过 100 条后重新上报。",
-        "到期批次必须提供正整数数量和带时区的到期时间。" => "到期批次缺少有效数据：每批数量须大于 0，到期时间须可解析并注明时区。请来源修正批次信息后重新上报。",
-        "到期批次数量合计不能超过库存数量。" => "到期批次的数量合计大于本次上报的库存总数。请核对总数及各批数量后重新上报。",
-        "减少或零增量不能附带新增到期批次，消耗按最早到期优先推算。" => "本次变动未增加库存，却附带了新增到期批次。请来源移除新增批次后重新上报；减少数量由系统按最早到期批次优先推算。",
-        "该物品已有到期信息，增加库存必须提供新增数量对应的到期时间。" => "该物品正在记录到期批次，本次增加缺少到期信息。请来源提供新增数量对应的到期时间后重新上报。",
-        "新增到期批次数量合计必须等于本次增加数量。" => "新增到期批次的数量合计与本次增加数量不一致。请来源核对两者后重新上报。",
-        "未解决事件已达 5000 条，请先处理或归档事件后重试；已有记录未删除。" => "未归档且尚未完成的事件已达 5000 条，暂不能新增此类事件。请核实待确认变动、处理错误或归档可归档的提醒后重试；仅归档已完成事件不会释放此额度。",
-        "未处理异常已达 5000 项，请先处理后再上报。" => "待处理库存异常已达 5000 项，暂不能新增异常。请先舍弃异常上报或人工确认当前库存，再重试。",
-        "请先处理已有库存异常。" => "待处理库存异常已达 5000 项，暂不能记录新的采集失败。请先处理已有异常后重试。",
-        "事件不存在。" => "该事件已不存在，可能已被清理。请刷新事件列表后重新选择。",
-        "账号记录正在被其他实例更新，请稍后重试。" => "狛荷屋记录正在被其他操作占用，等待十秒仍未取得访问权限。",
-        "当前库存已发生变化，请刷新并手动修改，避免覆盖新的记录。" => "当前库存已更新，不能再直接接受基于旧库存产生的冲突。请刷新查看新记录；如需核实，请查看游戏后手动填写当前实际库存总数；保存后将归档该物品已有异常。",
-        "要标记错误的原扫描记录已不存在或超出保留范围。请刷新后重试；也可取消“标记上次扫描有错误”，再提交当前实际库存总数。" => "要标记错误的原上报记录已不存在或超出保留范围。请刷新后重试；也可取消“标记上次上报有错误”，再提交当前实际库存总数。",
-        "原扫描记录已变化或超出保留范围，请刷新后重试。" => "要标记错误的原上报记录已不存在或超出保留范围。请刷新后重试；也可取消“标记上次上报有错误”，再提交当前实际库存总数。",
-        "当前展示的错误不能接受，请查看事件记录或手动修订库存。" => "当前显示的错误不支持直接接受。请查看事件详情并修正来源；如需核实库存，请查看游戏后手动填写当前实际库存总数；保存后将归档该物品已有异常。",
-        "请先确认合法名称，并填写非负整数数量。" => "无法提交人工核实：物品名称须已收录，当前实际库存总数须为非负整数。",
-        "请先手动修正名称或字典内容。" => "此上报不能直接接受。请先核对物品名称和补充字典；如需确认库存，请填写游戏中当前实际库存总数；保存后将归档该物品已有异常。",
-        "模型字典已有分类，不能从界面覆盖。" => "该物品的分类由内置字典提供，不能在这里覆盖。",
-        "记录中存在已到期批次，尚未自动扣减库存。请重新扫描并上报到期信息，或查看游戏后手动填写当前实际库存总数。" => "记录中存在已到期批次，尚未自动扣减库存。请重新采集并上报到期信息，或查看游戏后手动填写当前实际库存总数。",
-        "库存中存在已过期批次，请检查游戏内库存并重新上报或手动修订数量。" => "记录中存在已到期批次，尚未自动扣减库存。请重新采集并上报到期信息，或查看游戏后手动填写当前实际库存总数。",
+        "The user marked the last scan as having errors." => "The user marked the last report with an error.",
+        "This report lacks scanning time and cannot verify inventory changes. Please rescan, or manually fill in the current actual inventory total after viewing the game." => "This historical report was not verified due to the lack of old version verification time. Please report the actual recording time in the current format, or manually confirm the current inventory total.",
+        "The verification record lacks trusted scan times and cannot confirm current inventory changes." => "This historical report was not verified due to the lack of old version verification time. Please report the actual recording time in the current format, or manually confirm the current inventory total.",
+        "This scan time cannot be used for verification. Please check the time format, time zone and source clock. You can also manually fill in the current actual inventory total after viewing the game." => "The old verification time reported in this history is invalid. Please report the actual recording time in the current format, or manually confirm the current inventory total.",
+        "The verification scan time is invalid and will be verified later." => "The old verification time reported in this history is invalid. Please report the actual recording time in the current format, or manually confirm the current inventory total.",
+        "This scan precedes the inventory change to be verified and cannot confirm the changed quantity. Please rescan, or manually fill in the current actual inventory total after viewing the game." => "The record time reported this time is earlier than the inventory change to be verified, and the changed quantity cannot be confirmed. Please collect and report again, or manually fill in the current actual inventory total after checking the game.",
+        "The verification record has expired and current inventory changes cannot be confirmed." => "The record time reported this time is earlier than the inventory change to be verified, and the changed quantity cannot be confirmed. Please collect and report again, or manually fill in the current actual inventory total after checking the game.",
+        "The reported scanning time is later than the inventory record time, and the order of the two is inconsistent. Please correct the source time field and resubmit it, or check the game and manually fill in the current actual inventory total." => "The order of the two time fields reported in this history is inconsistent. Please report the actual recording time in the current format, or manually confirm the current inventory total.",
+        "The scan time was later than the inventory record time and verification could not be completed." => "The order of the two time fields reported in this history is inconsistent. Please report the actual recording time in the current format, or manually confirm the current inventory total.",
+        "There are conflicting duplicate records in the same batch." => "In this report, there are multiple records for the same item with inconsistent quantity, recording time or expiration information. Please merge the sources into one correct record and re-submit it, or check the game and manually fill in the current actual inventory total.",
+        "The name is not in the item dictionary. Please manually revise the name or confirm adding it to the supplementary dictionary." => "The name of the item is not included and is not adopted in this record. Please change it to a standard name, or confirm adding it to the supplementary dictionary, and then fill in the current actual inventory total in the game.",
+        "The incoming record is older than the current record, or has different quantity or expiry information for the same time. Please choose to accept or discard, or right-click to modify the quantity manually." => "This report is earlier than the current inventory record, or the quantity and expiration information at the same time are inconsistent, and the current inventory is not covered. You can discard this abnormality report; you can also check the game and manually fill in the current actual inventory total; after saving, the abnormality of the item will be archived.",
+        "The quantity cannot be negative, please right-click to modify the quantity manually." => "The reported inventory quantity is a negative number and is not adopted for this record. Please collect it again, or check the game and manually fill in the current actual inventory total (not the increased or decreased quantity).",
+        "The time cannot be parsed or the time zone is missing. Please modify it manually and submit it again." => "The reported recording time cannot be parsed or the time zone is not indicated. Please correct the time in the source or import file and resubmit it; you can also check the game and manually fill in the current actual inventory total.",
+        "The recording time exceeds the current time by five minutes. Please check the source clock, or right-click to manually modify the quantity to reconfirm." => "The reported recording time is more than five minutes later than the local time. Please check the source and local clock before submitting again, or check the game and manually fill in the current actual inventory total.",
+        "Increments must carry timestamps." => "Inventory changes lack the time of occurrence, and this increase or decrease is not included in the calculation. Please provide the source with the time of occurrence and resubmit it with the time zone.",
+        "The incremental item is not in the dictionary." => "The names of items with inventory changes are empty, exceed 128 characters, or are not included. This increase or decrease is not included in the calculation. Please correct the name or add the item dictionary and resubmit.",
+        "There is no confirmed inventory for this item, and this increase or decrease has not been included in the calculation. Please scan the inventory first, or manually fill in the current actual inventory total after viewing the game." => "There is no confirmed inventory for this item, and this increase or decrease has not been included in the calculation. Please report the current inventory first, or manually fill in the current actual inventory total after checking the game.",
+        "The inventory baseline has not been confirmed and this increment is unreliable and has been rejected." => "There is no confirmed inventory for this item, and this increase or decrease has not been included in the calculation. Please report the current inventory first, or manually fill in the current actual inventory total after checking the game.",
+        "The increment is older than the current confirmed inventory and has been rejected." => "This change predates the current confirmed inventory and may have been included in that inventory, so it is not included in the imputation. Please check the time of occurrence and do not accumulate it repeatedly; if there is any doubt about the quantity, please check the game and manually fill in the current actual inventory total.",
+        "The incremental calculation is outside the valid inventory range and has been rejected." => "After cumulative changes based on the time of occurrence, the quantity exceeds the effective inventory range (less than 0 or exceeds the upper limit of 64-digit integers), and this increase or decrease is not included in the calculation. Please check the change record, or manually fill in the current actual inventory total after viewing the game.",
+        "The increment source is invalid and human editors cannot submit increments." => "Manually edited sources can only submit the current inventory total and cannot submit increased or decreased quantities. Please auto-reporters use their own source identification.",
+        "Expiration batches cannot exceed 100 items." => "The number of expired batches reported at a time exceeds 100. Please merge the batches with the same expiration date to ensure that the number does not exceed 100 and then resubmit.",
+        "Expiration batches must provide a positive integer quantity and an expiration time with time zone." => "The expiration batch lacks valid data: the quantity of each batch must be greater than 0, and the expiration time must be parsable and the time zone must be indicated. Please correct the batch information and resubmit it.",
+        "The total quantity of expired batches cannot exceed the inventory quantity." => "The total quantity of expired batches is greater than the total inventory reported this time. Please check the total number and quantity of each batch before submitting again.",
+        "Reduction or zero increment cannot be accompanied by new expiration batches, and consumption is calculated based on the earliest expiration priority." => "This change did not increase inventory, but came with new expiration batches. Please remove the new batch from the source and re-submit it; the reduced quantity will be calculated by the system based on the earliest expired batch.",
+        "This item already has expiration information. When adding inventory, you must provide the expiration time corresponding to the new quantity." => "This item is recording the expiration batch, and this addition lacks expiration information. Please provide the source with the expiration time corresponding to the new quantity and re-submit it.",
+        "The total quantity of new expired batches must be equal to the quantity added this time." => "The total quantity of new expired batches is inconsistent with the quantity added this time. Please check the source and resubmit.",
+        "The number of unresolved events has reached 5,000. Please process or archive the events before trying again; existing records have not been deleted." => "The number of unarchived and uncompleted events has reached 5,000, and no new events of this type can be added at the moment. Please verify pending changes, processing errors, or archive archivable reminders before trying again; merely archiving completed events will not release this quota.",
+        "The number of unhandled exceptions has reached 5,000. Please handle them first before reporting." => "The number of pending inventory exceptions has reached 5,000, and no new exceptions can be added at the moment. Please abandon the exception report or manually confirm the current inventory before trying again.",
+        "Please handle existing inventory exceptions first." => "The number of pending inventory exceptions has reached 5,000, and new collection failures cannot be recorded yet. Please handle the existing exception first and try again.",
+        "The event does not exist." => "The event no longer exists and may have been cleaned up. Please refresh the event list and select again.",
+        "The account record is being updated by other instances, please try again later." => "The Koga House record is being used by other operations, and the access permission has not been obtained after waiting for ten seconds.",
+        "The current inventory has changed, please refresh and modify it manually to avoid overwriting new records." => "The current inventory has been updated and conflicts based on the old inventory can no longer be accepted directly. Please refresh to see the new record; if you need to verify, please check the game and manually fill in the current actual inventory total; after saving, the item will be archived and there is an exception.",
+        "The original scan record to be marked as an error no longer exists or exceeds the retention range. Please refresh and try again; you can also cancel 'Mark last scan with errors' and then submit the current actual inventory total." => "The original reported record to be marked as an error no longer exists or exceeds the retention range. Please refresh and try again; you can also cancel 'Mark last report with errors' and then submit the current actual inventory total.",
+        "The original scan record has changed or exceeded the retention range. Please refresh and try again." => "The original reported record to be marked as an error no longer exists or exceeds the retention range. Please refresh and try again; you can also cancel 'Mark last report with errors' and then submit the current actual inventory total.",
+        "The currently displayed error is unacceptable, please check the event log or manually revise the inventory." => "The currently displayed error does not support direct acceptance. Please check the event details and correct the source; if you need to verify the inventory, please check the game and manually fill in the current actual inventory total; the item will be archived after saving.",
+        "Please confirm the legal name first and fill in the non-negative integer quantity." => "Unable to submit for manual verification: the item name must have been included, and the current actual inventory total must be a non-negative integer.",
+        "Please manually correct the name or dictionary content first." => "This report cannot be accepted directly. Please check the item name and supplementary dictionary first; if you need to confirm the inventory, please fill in the current actual inventory total in the game; the item will be archived after saving.",
+        "The model dictionary already has categories and cannot be overwritten from the interface." => "The item's classification is provided by the built-in dictionary and cannot be overridden here.",
+        "There are expired batches in the record and the inventory has not been automatically deducted yet. Please rescan and report the expiration information, or manually fill in the current actual inventory total after viewing the game." => "There are expired batches in the record and the inventory has not been automatically deducted yet. Please re-collect and report the expiration information, or manually fill in the current actual inventory total after checking the game.",
+        "There are expired batches in the inventory. Please check the in-game inventory and re-report or manually revise the quantity." => "There are expired batches in the record and the inventory has not been automatically deducted yet. Please re-collect and report the expiration information, or manually fill in the current actual inventory total after checking the game.",
         _ => message
     };
 
-    /// <summary>业务校验保留具体说明；底层异常仅补充错误类别，操作建议由事件处理文案提供。</summary>
+    /// <summary>Business verification retains specific instructions; underlying exceptions only add error categories, and operation suggestions are provided by the event handling copywriter. </summary>
     public static string Describe(Exception error)
     {
         var guidance = error switch
         {
-            JsonException => "JSON 数据无法解析。",
-            UnauthorizedAccessException => "没有访问文件或目录的权限。",
-            FileNotFoundException or DirectoryNotFoundException => "所需文件或目录不存在。",
+            JsonException => "The JSON data cannot be parsed.",
+            UnauthorizedAccessException => "No permission to access file or directory.",
+            FileNotFoundException or DirectoryNotFoundException => "The required file or directory does not exist.",
             InvalidDataException => null,
-            IOException => "文件读写未完成。",
-            OverflowException => "数值超出支持范围；库存数量须在 0～9223372036854775807 之间。",
-            FormatException => "输入格式无法识别。",
+            IOException => "File reading and writing are not completed.",
+            OverflowException => "The value exceeds the supported range; the inventory quantity must be between 0 and 9223372036854775807.",
+            FormatException => "The input format is not recognized.",
             ArgumentException or InvalidOperationException => null,
-            _ => "操作未完成。"
+            _ => "The operation is not completed."
         };
-        return guidance == null ? error.Message : $"{guidance}\n错误详情：{error.Message}";
+        return guidance == null ? error.Message : $"{guidance}\nError details: {error.Message}";
     }
 }

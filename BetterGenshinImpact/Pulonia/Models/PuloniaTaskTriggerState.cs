@@ -3,22 +3,22 @@ using System;
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// state.json 中的定时触发游标，与排队请求在同一次状态替换提交。
-/// 只保存防重复与补触发必需的事实；最近结果、下次时间等运行反馈由服务在内存中维护（见 <see cref="PuloniaTaskTriggerStatus"/>）。
-/// 热键入口不写游标。
+/// The timed trigger cursor in state.json is submitted in the same state as the queued request.
+/// Only the facts necessary to prevent duplication and supplementary triggering are saved; the latest results, next time and other running feedback are maintained in memory by the service (see <see cref="PuloniaTaskTriggerStatus"/>).
+/// The hotkey entry does not write a cursor.
 /// </summary>
 public sealed class PuloniaTaskTriggerState
 {
-    /// <summary>所属计划 ID。</summary>
+    /// <summary>The plan ID to which it belongs. </summary>
     public string PlanId { get; set; } = string.Empty;
-    /// <summary>触发器 ID。</summary>
+    /// <summary>Trigger ID. </summary>
     public string TriggerId { get; set; } = string.Empty;
-    /// <summary>触发配置的生效时间；编辑后重建待触发时间，不沿用旧等待条件。</summary>
+    /// <summary>The effective time of the trigger configuration; the waiting time to be triggered will be rebuilt after editing, and the old waiting conditions will not be used. </summary>
     public DateTimeOffset TriggerActivatedAtUtc { get; set; }
-    /// <summary>已经处理的最晚日程时刻；重启后从这里继续，时钟回拨不得重放。</summary>
+    /// <summary>The latest schedule moment that has been processed; continue from here after restarting, and the clock is set back and cannot be replayed. </summary>
     public DateTimeOffset? LastOccurrenceUtc { get; set; }
 
-    /// <summary>建立用于状态提交的独立副本。</summary>
+    /// <summary>Create an independent copy for state submission. </summary>
     public PuloniaTaskTriggerState Clone() => new()
     {
         PlanId = PlanId,

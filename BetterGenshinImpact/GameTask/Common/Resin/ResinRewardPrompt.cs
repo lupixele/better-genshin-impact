@@ -14,28 +14,28 @@ using Microsoft.Extensions.Logging;
 
 namespace BetterGenshinImpact.GameTask.Common.Resin;
 
-/// <summary>秘境、幽境、地脉花领奖弹窗的行匹配、点击与档位操作；首领不使用此流程。</summary>
+/// <summary>Line matching, clicks and gear operations in the pop-up window for receiving prizes in Secret Realm, Netherland and Leyline Flower; the leader does not use this process. </summary>
 public static class ResinRewardPrompt
 {
-    /// <summary>解析“使用”按钮的游戏文本匹配模式。</summary>
+    /// <summary>Parse the game text matching pattern for the "Use" button. </summary>
     public static string ResolveUseButtonPattern(GameTextService gameText, CultureInfo culture)
         => gameText.Get(GameTextKeys.Common.Use, culture.Name);
 
-    /// <summary>把树脂种类转为游戏文本 key，再按游戏语言解析匹配串。</summary>
+    /// <summary>Convert the resin type into a game text key, and then parse the matching string according to the game language. </summary>
     public static string ResolveResinNamePattern(ResinKind kind, GameTextService gameText, CultureInfo culture)
         => gameText.Get(ResinNameKey(kind), culture.Name);
 
-    /// <summary>树脂种类对应的游戏文本 key。</summary>
+    /// <summary>The game text key corresponding to the resin type. </summary>
     private static string ResinNameKey(ResinKind kind) => kind switch
     {
         ResinKind.Condensed => GameTextKeys.Resin.Condensed,
         ResinKind.Original => GameTextKeys.Resin.Original,
         ResinKind.Transient => GameTextKeys.Resin.Transient,
         ResinKind.Fragile => GameTextKeys.Resin.Fragile,
-        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "未知的树脂种类")
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown resin type")
     };
 
-    /// <summary>检测明确的库存不足提示；不把该提示当作其他树脂行不可用的依据。</summary>
+    /// <summary>Detect clear inventory low prompts; do not treat this prompt as a basis for unavailability of other resin lines. </summary>
     public static bool HasShortageHint(IReadOnlyList<Region> regions, CultureInfo culture,
         GameTextService? gameText = null)
     {
@@ -43,14 +43,14 @@ public static class ResinRewardPrompt
         var insufficient = gameText.Get(GameTextKeys.Resin.Insufficient, culture.Name);
         var replenish = gameText.Get(GameTextKeys.Resin.ReplenishOriginal, culture.Name);
         return regions.Any(region => Regex.IsMatch(region.Text, insufficient) || Regex.IsMatch(region.Text, replenish)
-            || (culture.TwoLetterISOLanguageName == "zh" && region.Text.Contains("补充", StringComparison.Ordinal)));
+            || (culture.TwoLetterISOLanguageName == "zh" && region.Text.Contains("Replenish", StringComparison.Ordinal)));
     }
 
-    /// <summary>按行识别树脂与右侧“使用”按钮；仅出现“补充”的原粹行不属于可领奖选项。</summary>
-    /// <param name="regionList">弹窗 OCR 结果，可包含被拆分的名称和数量。</param>
-    /// <param name="buttonMinX">使用按钮所在右半区的最小横坐标。</param>
-    /// <param name="culture">游戏语言。</param>
-    /// <param name="gameText">游戏文本服务，测试可注入指定目录的文本表。</param>
+    /// <summary>Identify the resin by row and the "Use" button on the right; the original row where only "Supplement" appears is not an eligible option. </summary>
+    /// <param name="regionList">Pop-up OCR result, which can include the split name and quantity. </param>
+    /// <param name="buttonMinX">Use the smallest abscissa of the right half of the button. </param>
+    /// <param name="culture">Game language. </param>
+    /// <param name="gameText">Game text service, test the text table that can be injected into the specified directory. </param>
     public static IReadOnlySet<ResinKind> DetectOffered(IReadOnlyList<Region> regionList, double buttonMinX,
         CultureInfo culture, GameTextService? gameText = null)
     {
@@ -58,7 +58,7 @@ public static class ResinRewardPrompt
         return ResinKinds.InOrder.Where(kind => FindUseRow(regionList, kind, buttonMinX, gameText, culture).Button is not null).ToHashSet();
     }
 
-    /// <summary>匹配树脂名称和同行按钮；同行拼接也兼容 OCR 将名称与消耗量拆开的情况。</summary>
+    /// <summary> Matches resin names and peer buttons; peer splicing is also compatible with OCR splitting names and consumption. </summary>
     private static (Region? Button, string Text) FindUseRow(IReadOnlyList<Region> regions, ResinKind kind,
         double buttonMinX, GameTextService gameText, CultureInfo culture)
     {
@@ -72,8 +72,8 @@ public static class ResinRewardPrompt
         return (null, string.Empty);
     }
 
-    /// <summary>在完整截图中识别并点击指定树脂的使用按钮。</summary>
-    /// <returns>是否成功点击及原粹实际点数；非原粹的点数为 0。</returns>
+    /// <summary>Identify and click the usage button of the specified resin in the full screenshot. </summary>
+    /// <returns>Whether the click is successful and the actual points of the original; the points that are not original are 0. </returns>
     public static (bool success, int originalSpent) PressUseResin(GameRuntime runtime, ImageRegion capture,
         ResinKind kind, ILogger logger, string logPrefix, CancellationToken ct, CultureInfo culture)
     {
@@ -81,49 +81,49 @@ public static class ResinRewardPrompt
         return PressUseResin(runtime, regions, kind, logger, logPrefix, ct, culture);
     }
 
-    /// <summary>在已识别的弹框文字中点击同行“使用”；保留原双击间隔，并等待游戏响应后再由调用方识图。</summary>
+    /// <summary>Click "Use" on the recognized pop-up text; keep the original double-click interval and wait for the game to respond before the caller recognizes the picture. </summary>
     public static (bool success, int originalSpent) PressUseResin(GameRuntime runtime, IReadOnlyList<Region> regions,
         ResinKind kind, ILogger logger, string logPrefix, CancellationToken ct, CultureInfo culture)
     {
         var row = FindUseRow(regions, kind, runtime.SystemInfo.ScaleMax1080PCaptureRect.Width / 2d, GameTextService.Instance, culture);
         if (row.Button is null)
         {
-            logger.LogWarning("{LogPrefix}：未找到 {ResinName} 的使用按键", logPrefix, ResinUsageText.DisplayName(kind));
+            logger.LogWarning("{LogPrefix}: No key found for {ResinName}", logPrefix, ResinUsageText.DisplayName(kind));
             return (false, 0);
         }
         var spent = GetResinNum(new Region { Text = row.Text }, kind, logger, logPrefix);
-        // 解决水龙王按下左键后没松开，然后后续点击按下就没反应了。使用双击。
+        // Solve the problem that the Water Dragon King does not release the left button after pressing it, and then there is no response after subsequent clicks and presses. Use double click.
         row.Button.Click();
         runtime.Sleep(60, ct);
         row.Button.Click();
         runtime.Sleep(60, ct);
-        logger.LogInformation("{LogPrefix}：使用 {ResinName}，消耗：{Num}", logPrefix, ResinUsageText.DisplayName(kind), kind == ResinKind.Original ? spent : 1);
+        logger.LogInformation("{LogPrefix}: Use {ResinName}, consumption: {Num}", logPrefix, ResinUsageText.DisplayName(kind), kind == ResinKind.Original ? spent : 1);
         return (true, spent);
     }
 
-    /// <summary>读取同行原粹消耗；无法识别时沿用原逻辑默认 20，其他树脂按个数由选择器记账。</summary>
+    /// <summary>Read the original consumption of the same resin; if it cannot be identified, the original logical default of 20 will be used. Other resins will be accounted by the selector according to their quantity. </summary>
     public static int GetResinNum(Region region, ResinKind kind, ILogger logger, string logPrefix)
     {
         if (kind != ResinKind.Original) return 0;
         if (Regex.IsMatch(region.Text, @"(?<!\d)20(?!\d)")) return 20;
         if (Regex.IsMatch(region.Text, @"(?<!\d)40(?!\d)")) return 40;
-        logger.LogWarning("{LogPrefix}：未识别到原粹树脂消耗数量，默认按 20 计算", logPrefix);
+        logger.LogWarning("{LogPrefix}: The original resin consumption quantity is not recognized, and the default is calculated as 20", logPrefix);
         return 20;
     }
 
-    /// <summary>判断两个区域在垂直方向上是否有重叠。</summary>
+    /// <summary> Determine whether two areas overlap in the vertical direction. </summary>
     public static bool IsHeightOverlap(Region region1, Region region2)
     {
-        // 检查区域是否在垂直方向上重叠。
+        // Checks whether the regions overlap vertically.
         return region1.Top <= region2.Bottom && region1.Bottom >= region2.Top;
     }
 
-    /// <summary>复用原秘境模板切换 20/40 档位；每次点击后至少等待原有的 500 ms 重试间隔。</summary>
-    /// <param name="runtime">本次运行环境。</param>
-    /// <param name="expectedNum">目标档位，20 或 40。</param>
-    /// <param name="logger">任务日志。</param>
-    /// <param name="logPrefix">任务名称。</param>
-    /// <param name="ct">取消令牌。</param>
+    /// <summary>Reuse the original secret realm template to switch the 20/40 gear; wait at least the original 500 ms retry interval after each click. </summary>
+    /// <param name="runtime">This operating environment. </param>
+    /// <param name="expectedNum">Target gear, 20 or 40. </param>
+    /// <param name="logger">Task log. </param>
+    /// <param name="logPrefix">Task name. </param>
+    /// <param name="ct">Cancel token. </param>
     public static bool SwitchOriginalTier(GameRuntime runtime, int expectedNum, ILogger logger, string logPrefix, CancellationToken ct)
     {
         var culture = new CultureInfo(ConfigService.Config!.OtherConfig.GameCultureInfoName);
@@ -137,19 +137,19 @@ public static class ResinRewardPrompt
             var line = name is null ? string.Empty : string.Concat(regions.Where(region => IsHeightOverlap(region, name)).Select(region => region.Text));
             if (Regex.IsMatch(line, $@"(?<!\d){expectedNum}(?!\d)")) return true;
 
-            // 切换 20/40 原粹树脂的按钮是暗的时，不能按成功处理。
+            // When the button to switch to 20/40 original resin is dark, it cannot be successfully processed.
             using var disabled = capture.Find(RecognitionAssets.Get("AutoDomain", "ResinSwitchBtnNoActive", capture.Width, capture.Height));
             if (disabled.IsExist())
             {
-                logger.LogWarning("{LogPrefix}：原粹档位按钮不可用，目标：{Num}", logPrefix, expectedNum);
+                logger.LogWarning("{LogPrefix}: The original gear button is unavailable, target: {Num}", logPrefix, expectedNum);
                 return false;
             }
-            // 切换 20/40 原粹树脂的按钮是亮的时，点击后重新截图核对，不能用点击前画面确认切档。
+            // When the button to switch to 20/40 original resin is on, click it and take a screenshot again to check. You cannot use the screen before clicking to confirm the switch.
             using var clickable = capture.Find(RecognitionAssets.Get("AutoDomain", "ResinSwitchBtn", capture.Width, capture.Height));
             if (clickable.IsExist()) clickable.Click();
             runtime.Sleep(500, ct);
         }
-        logger.LogWarning("{LogPrefix}：切换原粹树脂档位重试超时，目标：{Num}", logPrefix, expectedNum);
+        logger.LogWarning("{LogPrefix}: Switching the original resin gear and retry timeout, target: {Num}", logPrefix, expectedNum);
         return false;
     }
 }

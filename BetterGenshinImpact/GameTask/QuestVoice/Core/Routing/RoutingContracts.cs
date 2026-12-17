@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -11,28 +11,28 @@ using BetterGenshinImpact.GameTask.QuestVoice.Core.Tts;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Core.Routing;
 
-/// <summary>SpeakerNameStatus：原神自动配音的业务类型。</summary>
+/// <summary>SpeakerNameStatus: Genshin Impact automatic dubbing business type. </summary>
 public enum SpeakerNameStatus { Accepted, Missing, Rejected }
-/// <summary>DialogueContext：原神自动配音的业务类型。</summary>
+/// <summary>DialogueContext: Genshin Impact’s automatic dubbing business type. </summary>
 public enum DialogueContext { Dialogue, Protagonist, Narration }
-/// <summary>RoutingLayer：原神自动配音的业务类型。</summary>
+/// <summary>RoutingLayer: Genshin Impact’s automatic dubbing business type. </summary>
 public enum RoutingLayer { Protagonist = 1, Narrator, Canonical, Alias, Correction, Fallback }
-/// <summary>SpeakerRoutingInput：原神自动配音的业务类型。</summary>
+/// <summary>SpeakerRoutingInput: Genshin Impact’s automatic dubbing business type. </summary>
 public sealed record SpeakerRoutingInput(string? AcceptedName, SpeakerNameStatus NameStatus,
     DialogueContext Context = DialogueContext.Dialogue);
-/// <summary>SpeakerRoute：原神自动配音的业务类型。</summary>
+/// <summary>SpeakerRoute: Genshin Impact’s automatic dubbing business type. </summary>
 public sealed record SpeakerRoute(RoutingLayer Layer, string CanonicalId, string? VoiceId, string Reason);
-/// <summary>VoiceRoutingRequest：原神自动配音的业务类型。</summary>
+/// <summary>VoiceRoutingRequest: Genshin Impact automatic dubbing business type. </summary>
 public sealed record VoiceRoutingRequest(RoutingSettings Settings, SpeakerRoutingInput Input, VoiceSettings FallbackVoice);
-/// <summary>VoiceRoutingResult：原神自动配音的业务类型。</summary>
+/// <summary>VoiceRoutingResult: Genshin Impact automatic dubbing business type. </summary>
 public sealed record VoiceRoutingResult(SpeakerRoutingInput Input, SpeakerRoute Speaker, string CatalogSha256,
     string? RequestedVoiceId, string VoiceId, VoiceBinding Voice, string? RequestedEmotion, string? FallbackReason,
     string? CanonicalName = null);
 
 
-/// <summary>IVoiceRoutingService：原神自动配音的业务类型。</summary>
+/// <summary>IVoiceRoutingService: Genshin Impact’s automatic dubbing service type. </summary>
 public interface IVoiceRoutingService
 {
-    /// <summary>按接受姓名解析角色和实际声线，保留兜底原因。</summary>
+    /// <summary>Click to accept the name to analyze the character and actual voice, and keep the reason behind it. </summary>
     Task<VoiceRoutingResult> ResolveAsync(VoiceRoutingRequest request, CancellationToken cancellationToken);
 }

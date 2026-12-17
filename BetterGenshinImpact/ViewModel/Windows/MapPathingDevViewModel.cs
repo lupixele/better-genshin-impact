@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using BetterGenshinImpact.Core.Config;
 using BetterGenshinImpact.GameTask;
 using BetterGenshinImpact.GameTask.AutoPathing;
@@ -22,7 +22,7 @@ public partial class MapPathingDevViewModel: ObservableObject
     // private string _selectedMapType = DevConfig.RecordMapName;
 
     /// <summary>
-    /// 开发者配置。本 ViewModel 由窗口直接 new，没有注入入口，暂时读配置根（见 task-context-removal.md 第 5 节）
+    /// Developer configuration. This ViewModel is new directly from the window, there is no injection entry, and the configuration root is temporarily read (see section 5 of task-context-removal.md)
     /// </summary>
     public DevConfig DevConfig { get; set; } = BetterGenshinImpact.Service.ConfigService.Config!.DevConfig;
     

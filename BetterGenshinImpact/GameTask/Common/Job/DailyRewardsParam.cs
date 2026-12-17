@@ -1,17 +1,17 @@
 namespace BetterGenshinImpact.GameTask.Common.Job;
 
 /// <summary>
-/// 领取每日奖励任务的参数。
+/// Receive the parameters of the daily reward task.
 /// </summary>
 public class DailyRewardsParam
 {
     /// <summary>
-    /// 前往哪个国家的冒险家协会，对应路线文件“冒险家协会_{国家}.json”。
+    /// The adventurer's association in which country you want to go to corresponds to the route file "Adventurer's Association_{国家}.json".
     /// </summary>
-    public string Country { get; set; } = "蒙德";
+    public string Country { get; set; } = "Mond";
 
     /// <summary>
-    /// 领取每日委托奖励前要切换到的队伍名称（通常是好感队）；为空时不切换队伍。
+    /// The name of the team to switch to before receiving daily commission rewards (usually the favored team); if it is empty, the team will not be switched.
     /// </summary>
     public string? PartyName { get; set; }
 }

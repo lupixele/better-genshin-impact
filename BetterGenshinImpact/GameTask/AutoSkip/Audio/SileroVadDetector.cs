@@ -13,8 +13,8 @@ internal sealed class SileroVadDetector : IDisposable
     public const int FrameSampleCount = 512;
 
     /// <summary>
-    /// 模型要求每帧额外拼接上一帧末尾的上下文采样，16kHz 下为 64 点。
-    /// 因此实际输入长度为 576，缺失上下文会显著破坏模型输出。
+    /// The model requires each frame to additionally splice the context samples from the end of the previous frame, which is 64 points at 16kHz.
+    /// So the actual input length is 576, and missing context significantly corrupts the model output.
     /// </summary>
     private const int ContextSampleCount = 64;
 
@@ -32,7 +32,7 @@ internal sealed class SileroVadDetector : IDisposable
         var modelPath = BgiOnnxModel.SileroVad.ModalPath;
         if (!File.Exists(modelPath))
         {
-            throw new FileNotFoundException("Silero VAD 模型文件不存在", modelPath);
+            throw new FileNotFoundException("Silero VAD model file does not exist", modelPath);
         }
 
         _session = BgiOnnxFactory.CreateCpuOnlyInferenceSession(BgiOnnxModel.SileroVad, ConfigureSessionOptions);
@@ -48,7 +48,7 @@ internal sealed class SileroVadDetector : IDisposable
     {
         if (samples.Length != FrameSampleCount)
         {
-            throw new ArgumentException($"Silero VAD 需要 {FrameSampleCount} 个采样点", nameof(samples));
+            throw new ArgumentException($"Silero VAD requires {FrameSampleCount} sample points", nameof(samples));
         }
 
         Array.Copy(_context, 0, _input, 0, ContextSampleCount);

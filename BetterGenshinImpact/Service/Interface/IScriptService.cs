@@ -9,11 +9,11 @@ namespace BetterGenshinImpact.Service.Interface;
 public interface IScriptService
 {
     /// <summary>
-    /// 使用所属顶层任务的运行环境与取消令牌执行配置组项目。
+    /// Use the running environment and cancellation token of the top-level task to execute the configuration group project.
     /// </summary>
-    /// <param name="runtime">所属顶层任务使用的运行环境</param>
-    /// <param name="projectList">要执行的项目</param>
-    /// <param name="groupName">配置组名称</param>
-    /// <param name="ct">所属顶层任务的取消令牌</param>
+    /// <param name="runtime">The running environment used by the top-level task </param>
+    /// <param name="projectList">Items to be executed</param>
+    /// <param name="groupName">Configuration group name</param>
+    /// Cancellation token </param> of the top-level task to which <param name="ct"> belongs
     Task RunMulti(GameRuntime runtime, IEnumerable<ScriptGroupProject> projectList, string? groupName, CancellationToken ct);
 }

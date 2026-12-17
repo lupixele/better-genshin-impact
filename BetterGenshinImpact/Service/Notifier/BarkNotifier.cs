@@ -12,92 +12,92 @@ using BetterGenshinImpact.Service.Notifier.Interface;
 namespace BetterGenshinImpact.Service.Notifier
 {
     /// <summary>
-    /// Bark通知配置选项
+    /// Bark notification configuration options
     /// </summary>
     public class BarkOptions
     {
         /// <summary>
-        /// 推送标题
+        /// push title
         /// </summary>
         public string Title { get; set; }
 
         /// <summary>
-        /// 推送副标题
+        /// Push subtitle
         /// </summary>
         public string Subtitle { get; set; }
 
         /// <summary>
-        /// 推送内容
+        /// push content
         /// </summary>
         public string Body { get; set; }
 
         /// <summary>
-        /// 设备Key
+        /// DeviceKey
         /// </summary>
         public string DeviceKey { get; set; }
 
         /// <summary>
-        /// 推送中断级别：critical(重要警告), active(默认值), timeSensitive(时效性通知), passive(仅添加到通知列表)
+        /// Push interruption level: critical (important warning), active (default value), timeSensitive (time-sensitive notification), passive (only added to the notification list)
         /// </summary>
         public string Level { get; set; } = "active";
 
         /// <summary>
-        /// 通知声音，填1时铃声重复播放
+        /// Notification sound, the ringtone will play repeatedly when filling in 1
         /// </summary>
         public string Sound { get; set; } = "bell";
 
         /// <summary>
-        /// 重要警告的通知音量，取值范围: 0-10, 不传默认值为5
+        /// Notification volume of important warnings, value range: 0-10, default value is 5 if not passed
         /// </summary>
         public int? Volume { get; set; }
 
         /// <summary>
-        /// 推送角标，可以是任意数字
+        /// Push badge, can be any number
         /// </summary>
         public int? Badge { get; set; }
 
         /// <summary>
-        /// 通知铃声重复播放，传1开启
+        /// Notification ringtone plays repeatedly, transmit 1 to turn on
         /// </summary>
         public string Call { get; set; }
 
         /// <summary>
-        /// iOS14.5以下自动复制推送内容，传1开启
+        /// iOS14.5 or below automatically copies push content, and transfers 1 to enable it.
         /// </summary>
         public string AutoCopy { get; set; }
 
         /// <summary>
-        /// 复制推送时指定复制的内容
+        /// Specify the copied content when copying and pushing
         /// </summary>
         public string Copy { get; set; }
 
         /// <summary>
-        /// 为推送设置自定义图标，设置的图标将替换默认Bark图标
+        /// Set a custom icon for push. The set icon will replace the default Bark icon.
         /// </summary>
         public string Icon { get; set; }
 
         /// <summary>
-        /// 对消息进行分组，推送将按group分组显示在通知中心中
+        /// Group the messages and the push will be displayed in the notification center by group
         /// </summary>
         public string Group { get; set; } = "default";
 
         /// <summary>
-        /// 加密推送的密文
+        /// Encrypted pushed ciphertext
         /// </summary>
         public string Ciphertext { get; set; }
 
         /// <summary>
-        /// 传1保存推送，传其他的不保存推送
+        /// Pass 1 to save the push, and pass others without saving the push.
         /// </summary>
         public string IsArchive { get; set; }
 
         /// <summary>
-        /// 点击推送时跳转的URL
+        /// The URL that jumps when you click push
         /// </summary>
         public string Url { get; set; }
 
         /// <summary>
-        /// 传"none"时，点击推送不会弹窗
+        /// When "none" is passed, no pop-up window will pop up when clicking push.
         /// </summary>
         public string Action { get; set; }
     }
@@ -106,7 +106,7 @@ namespace BetterGenshinImpact.Service.Notifier
     {
         public string Name { get; set; } = "Bark";
 
-        // Bark API配置
+        // Bark API configuration
         private readonly string _apiBaseUrl;
         private readonly string[] _deviceKeys;
         private readonly string[] _group;
@@ -115,12 +115,12 @@ namespace BetterGenshinImpact.Service.Notifier
         private readonly BarkOptions _defaultOptions;
 
         /// <summary>
-        /// Bark通知器构造函数
+        /// Bark notifier constructor
         /// </summary>
-        /// <param name="httpClient">通知客户端，由调用方创建，本通知器在其上设置 10 秒超时</param>
-        /// <param name="deviceKeys">设备密钥，多个设备使用逗号、分号或空格分隔</param>
-        /// <param name="apiHost">Bark API基础URL</param>
-        /// <param name="options">Bark通知默认选项</param>
+        /// <param name="httpClient">Notifies the client, created by the caller, on which this notifier sets a 10-second timeout </param>
+        /// <param name="deviceKeys">Device key, multiple devices separated by comma, semicolon or space </param>
+        /// <param name="apiHost">Bark API Basic URL</param>
+        /// <param name="options">Bark notification default option </param>
         public BarkNotifier(
             HttpClient httpClient,
             string deviceKeys,
@@ -130,63 +130,63 @@ namespace BetterGenshinImpact.Service.Notifier
             string icon,
             BarkOptions options = null)
         {
-            // 输入验证
+            // Input validation
             if (string.IsNullOrEmpty(deviceKeys))
-                throw new ArgumentException("必须提供至少一个设备密钥", nameof(deviceKeys));
+                throw new ArgumentException("At least one device key must be provided", nameof(deviceKeys));
 
-            // 确保主机名格式正确
+            // Make sure the hostname is formatted correctly
             apiHost = apiHost.TrimEnd('/');
             if (!apiHost.StartsWith("http://") && !apiHost.StartsWith("https://"))
                 apiHost = "https://" + apiHost;
                 
             _apiBaseUrl = apiHost;
             
-            // 将逗号分隔的设备密钥字符串转换为数组
+            // Convert comma separated device key string to array
             _deviceKeys = deviceKeys.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries);
             
             if (_deviceKeys.Length == 0)
-                throw new ArgumentException("必须提供至少一个有效的设备密钥", nameof(deviceKeys));
+                throw new ArgumentException("At least one valid device key must be provided", nameof(deviceKeys));
             
-            // 初始化默认选项
+            // Initialize default options
             _defaultOptions = options ?? new BarkOptions();
             _defaultOptions.Group = group;
             _defaultOptions.Sound = sound;
             _defaultOptions.Icon = icon;
 
-            // 使用HttpClient进行API调用
+            // Using HttpClient to make API calls
             _httpClient = httpClient;
-            _httpClient.Timeout = TimeSpan.FromSeconds(10); // 设置合理的超时时间
+            _httpClient.Timeout = TimeSpan.FromSeconds(10); // Set a reasonable timeout
         }
 
         /// <summary>
-        /// 异步发送通知（使用默认选项）
+        /// Send notifications asynchronously (use default options)
         /// </summary>
-        /// <param name="content">通知内容</param>
+        /// <param name="content">Notification content</param>
         public async Task SendAsync(BaseNotificationData content)
         {
             await SendAsync(content, null);
         }
 
         /// <summary>
-        /// 异步发送通知（自定义选项）
+        /// Send notifications asynchronously (custom option)
         /// </summary>
-        /// <param name="content">通知内容</param>
-        /// <param name="options">自定义Bark选项</param>
+        /// <param name="content">Notification content</param>
+        /// <param name="options">Custom Bark Options</param>
         public async Task SendAsync(BaseNotificationData content, BarkOptions options)
         {
             try
             {
-                // 合并默认选项和自定义选项
+                // Merge default and custom options
                 var mergedOptions = MergeOptions(_defaultOptions, options);
                 
-                // 格式化通知数据
+                // Format notification data
                 var payload = new Dictionary<string, object>
                 {
                     ["title"] = mergedOptions.Title ?? FormatNotificationTitle(content),
                     ["body"] = mergedOptions.Body ?? FormatNotificationBody(content)
                 };
 
-                // 添加其他可选参数
+                // Add other optional parameters
                 if (!string.IsNullOrEmpty(mergedOptions.Subtitle))
                     payload["subtitle"] = mergedOptions.Subtitle;
                 
@@ -229,21 +229,21 @@ namespace BetterGenshinImpact.Service.Notifier
                 if (!string.IsNullOrEmpty(mergedOptions.Action))
                     payload["action"] = mergedOptions.Action;
 
-                // 序列化通知数据
+                // Serialized notification data
                 var jsonPayload = JsonSerializer.Serialize(payload);
                 var httpContent = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
 
-                // 为每个设备发送单独的请求
+                // Send separate requests for each device
                 var tasks = new List<Task>();
                 foreach (var deviceKey in _deviceKeys)
                 {
                     tasks.Add(SendToDeviceAsync(deviceKey, httpContent, jsonPayload));
                 }
                 
-                // 等待所有请求完成
+                // Wait for all requests to complete
                 await Task.WhenAll(tasks);
                 
-                // 检查任务是否有异常
+                // Check whether there are any exceptions in the task
                 foreach (var task in tasks)
                 {
                     if (task.Exception != null)
@@ -254,49 +254,49 @@ namespace BetterGenshinImpact.Service.Notifier
             }
             catch (System.Exception ex)
             {
-                throw new NotifierException($"Bark通知发送失败: {ex.Message}");
+                throw new NotifierException($"Bark notification failed to send: {ex.Message}");
             }
         }
         
         /// <summary>
-        /// 向单个设备发送请求
+        /// Send a request to a single device
         /// </summary>
         private async Task SendToDeviceAsync(string deviceKey, HttpContent httpContent, string jsonPayload)
         {
             try
             {
-                // 构建URL（按照API要求，设备Key放在URL路径中）
+                // Build the URL (according to API requirements, the device Key is placed in the URL path)
                 var requestUrl = $"{_apiBaseUrl}/{deviceKey}";
                 
-                // 输出请求信息用于调试
-                Console.WriteLine($"发送通知到: {requestUrl}");
-                Console.WriteLine($"请求内容: {jsonPayload}");
+                // Output request information for debugging
+                Console.WriteLine($"Send notification to: {requestUrl}");
+                Console.WriteLine($"Request content: {jsonPayload}");
                 
-                // 发送到API端点
+                // Send to API endpoint
                 var response = await _httpClient.PostAsync(requestUrl, httpContent);
                 
-                // 读取响应内容
+                // Read response content
                 var responseContent = await response.Content.ReadAsStringAsync();
                 
                 if (!response.IsSuccessStatusCode)
                 {
-                    Console.Error.WriteLine($"服务器返回错误: {(int)response.StatusCode} {response.StatusCode}");
-                    Console.Error.WriteLine($"响应内容: {responseContent}");
-                    throw new HttpRequestException($"服务器返回错误: {(int)response.StatusCode} {response.StatusCode}, 响应内容: {responseContent}");
+                    Console.Error.WriteLine($"Server returned error: {(int)response.StatusCode} {response.StatusCode}");
+                    Console.Error.WriteLine($"Response content: {responseContent}");
+                    throw new HttpRequestException($"Server returned error: {(int)response.StatusCode} {response.StatusCode}, response content: {responseContent}");
                 }
                 
-                Console.WriteLine($"通知发送成功: {responseContent}");
+                Console.WriteLine($"Notification sent successfully: {responseContent}");
             }
             catch (HttpRequestException ex)
             {
-                // 记录发送失败
-                Console.Error.WriteLine($"设备 {deviceKey} 通知发送失败: {ex.Message}");
-                throw new NotifierException($"Bark通知发送失败 (设备: {deviceKey}): {ex.Message}");
+                // Record sending failed
+                Console.Error.WriteLine($"Notification sending failed for device {deviceKey}: {ex.Message}");
+                throw new NotifierException($"Bark notification failed to send (device: {deviceKey}): {ex.Message}");
             }
         }
 
         /// <summary>
-        /// 合并默认选项和自定义选项
+        /// Merge default and custom options
         /// </summary>
         private BarkOptions MergeOptions(BarkOptions defaultOptions, BarkOptions customOptions)
         {
@@ -327,15 +327,15 @@ namespace BetterGenshinImpact.Service.Notifier
         }
 
         /// <summary>
-        /// 格式化通知标题
+        /// Format notification title
         /// </summary>
         private string FormatNotificationTitle(BaseNotificationData content)
         {
-            return $"通知 - {content.GetType().Name}";
+            return $"Notification - {content.GetType().Name}";
         }
 
         /// <summary>
-        /// 格式化通知正文
+        /// Format notification text
         /// </summary>
         private string FormatNotificationBody(BaseNotificationData content)
         {

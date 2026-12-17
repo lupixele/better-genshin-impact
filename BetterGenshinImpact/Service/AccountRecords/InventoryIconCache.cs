@@ -11,55 +11,55 @@ using OpenCvSharp;
 
 namespace BetterGenshinImpact.Service.AccountRecords;
 
-/// <summary>跨账号共享的 36×36 图标缓存；缺失或损坏时返回空，不影响库存。</summary>
+/// <summary>A 36×36 icon cache shared across accounts; returns empty when missing or damaged, and does not affect inventory. </summary>
 public sealed class InventoryIconCache : IStorageAreaProvider
 {
-    /// <summary>串行写入与清理，避免同一进程删除正在使用的缓存。</summary>
+    /// <summary>Serial writing and cleaning to prevent the same process from deleting the cache in use. </summary>
     private readonly object _gate = new();
-    /// <summary>图标只能通过重新采集或上传补齐，独立存放，不参与通用缓存自动淘汰。</summary>
+    /// <summary>Icons can only be completed through re-collection or uploading, and are stored independently and will not participate in the automatic elimination of the general cache. </summary>
     private readonly string _cacheRoot = Path.Combine(AppPaths.Cache, "AccountRecords");
 
-    /// <summary>模型版本变化后使用不同缓存目录，避免复用过期识别图标。</summary>
+    /// <summary>Use different cache directories after the model version changes to avoid reusing expired identification icons. </summary>
     private readonly string _root = Path.Combine(AppPaths.Cache, "AccountRecords", "icons",
         File.GetLastWriteTimeUtc(Global.Absolute(@"Assets\Model\ItemV2\item.csv")).Ticks.ToString());
 
-    /// <summary>标准名称生成安全文件名。</summary>
+    /// <summary>Qualified names generate safe filenames. </summary>
     private string PathFor(string name) => Path.Combine(_root, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(name))) + ".png");
 
-    /// <summary>采集或用户提供裁剪图；仅保存标准化缓存，不保留上传原图。</summary>
-    /// <remarks>TODO：写入入口尚未接入 UseImageCache；外围程序关闭缓存时应忽略建立和更新请求。</remarks>
+    /// <summary>Collect or user-provided cropped images; only the standardized cache is saved, and the original uploaded image is not retained. </summary>
+    /// <remarks>TODO: The write entry has not been connected to UseImageCache; the peripheral program should ignore the creation and update requests when closing the cache. </remarks>
     public void Store(string name, byte[] encodedImage)
     {
         lock (_gate) StoreCore(name, encodedImage);
     }
 
-    /// <summary>检查当前模型下是否存在物品缓存文件，无需加载或解码图像。</summary>
+    /// <summary> Checks if an item cache file exists under the current model, without loading or decoding the image. </summary>
     public bool Exists(string name)
     {
         lock (_gate) return File.Exists(PathFor(name));
     }
 
-    /// <summary>删除当前模型下单个物品的共享缓存，等待重新采集。</summary>
+    /// <summary>Delete the shared cache of a single item under the current model and wait for re-collection. </summary>
     public void Delete(string name)
     {
         lock (_gate) File.Delete(PathFor(name));
     }
 
-    /// <summary>生成标准尺寸；不自动删除旧图标，清理须由用户明确发起。</summary>
+    /// <summary> Generate standard sizes; old icons are not automatically deleted, cleanup must be explicitly initiated by the user. </summary>
     private void StoreCore(string name, byte[] encodedImage)
     {
-        if (encodedImage.Length > 4 * 1024 * 1024) throw new ArgumentException("图标文件超过 4 MiB，未保存。");
+        if (encodedImage.Length > 4 * 1024 * 1024) throw new ArgumentException("Icon file exceeds 4 MiB and is not saved.");
         using var input = Cv2.ImDecode(encodedImage, ImreadModes.Unchanged);
-        if (input.Empty()) throw new ArgumentException("图片无法解码，图标未保存。");
+        if (input.Empty()) throw new ArgumentException("The image cannot be decoded and the icon is not saved.");
         if (input.Width > 4096 || input.Height > 4096)
-            throw new ArgumentException($"图标尺寸为 {input.Width}×{input.Height}，未保存。宽、高均不能超过 4096 像素。");
+            throw new ArgumentException($"The icon size is {input.Width}×{input.Height} and is not saved. Both width and height cannot exceed 4096 pixels.");
         using var color = new Mat();
         switch (input.Channels())
         {
             case 1: Cv2.CvtColor(input, color, ColorConversionCodes.GRAY2BGRA); break;
             case 3: Cv2.CvtColor(input, color, ColorConversionCodes.BGR2BGRA); break;
             case 4: input.CopyTo(color); break;
-            default: throw new ArgumentException("图标颜色通道不受支持，未保存。仅支持灰度、RGB 或 RGBA 图像。");
+            default: throw new ArgumentException("Icon color channel is not supported and not saved. Only grayscale, RGB, or RGBA images are supported.");
         }
         var scale = Math.Min(36d / color.Width, 36d / color.Height);
         var size = new Size(Math.Max(1, (int)Math.Round(color.Width * scale)), Math.Max(1, (int)Math.Round(color.Height * scale)));
@@ -75,18 +75,18 @@ public sealed class InventoryIconCache : IStorageAreaProvider
             Cv2.ImEncode(".png", square, out var bytes);
             File.WriteAllBytes(temporary, bytes);
             File.Move(temporary, path, true);
-            // 采集与上传的图标无法在缓存未命中时即时重建，因此不按容量或时间淘汰。
+            // The collected and uploaded icons cannot be rebuilt on the fly when the cache misses, so they are not eliminated based on capacity or time.
         }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
 
-    /// <summary>完整解码到内存后立即释放文件，冻结图像可跨线程展示。</summary>
+    /// <summary>The file is released immediately after it is completely decoded into the memory, and the frozen image can be displayed across threads. </summary>
     public BitmapSource? Load(string name)
     {
         lock (_gate) return LoadCore(name);
     }
 
-    /// <summary>缓存故障退回占位图。</summary>
+    /// <summary>Cache failure returns placeholder image. </summary>
     private BitmapSource? LoadCore(string name)
     {
         try
@@ -101,7 +101,7 @@ public sealed class InventoryIconCache : IStorageAreaProvider
         catch (Exception ex) when (ex is IOException or NotSupportedException or System.IO.FileFormatException) { return null; }
     }
 
-    /// <summary>清除 AccountRecords 统一目录下的全部派生图像缓存，不接触账号数据。</summary>
+    /// <summary>Clear all derived image caches in the AccountRecords unified directory without touching account data. </summary>
     public void Clear()
     {
         lock (_gate)
@@ -110,13 +110,13 @@ public sealed class InventoryIconCache : IStorageAreaProvider
         }
     }
 
-    /// <summary>登记需确认的独立图标区域，不参加一键清理；与图标写入使用同一把锁。</summary>
+    /// <summary>Register an independent icon area that needs to be confirmed and does not participate in one-click cleanup; use the same lock as icon writing. </summary>
     public IEnumerable<StorageArea> GetAreas()
     {
-        yield return new StorageArea("account-records:icons", "狛荷屋物品图标", StorageGroup.Cache, [_cacheRoot])
+        yield return new StorageArea("account-records:icons", "Komagaya item icon", StorageGroup.Cache, [_cacheRoot])
         {
-            Description = "采集或手动上传的物品图标，不自动过期或按容量淘汰",
-            CleanupEffect = "删除后需重新采集或手动上传，库存数量和事件记录不受影响",
+            Description = "Item icons collected or manually uploaded will not automatically expire or be eliminated based on capacity.",
+            CleanupEffect = "After deletion, you need to collect it again or upload it manually. Inventory quantity and event records will not be affected.",
             RequiresConfirmation = true,
             IncludedInQuickCleanup = false,
             CleanupAsync = ct => Task.Run(() =>

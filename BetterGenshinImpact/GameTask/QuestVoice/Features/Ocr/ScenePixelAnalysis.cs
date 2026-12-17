@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -11,22 +11,22 @@ using SkiaSharp;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Ocr;
 
-/// <summary>SceneInkComponent：原神自动配音的业务类型。</summary>
+/// <summary>SceneInkComponent: Genshin Impact’s automatic dubbing business type. </summary>
 internal sealed record SceneInkComponent(int Left, int Top, int Right, int Bottom, int Pixels)
 {
-    /// <summary>Height：当前业务对象的配置、身份或状态值。</summary>
+    /// <summary>Height: The configuration, identity, or status value of the current business object. </summary>
     public int Height => Bottom - Top;
 }
 
 // All measurements use reference pixels. Sampling preserves the same coordinate space at supported scales.
 internal sealed class ScenePixelAnalysis(SKBitmap bitmap, SceneCatalogDefinition catalog, CancellationToken token)
 {
-    /// <summary>Pixel：执行ScenePixelAnalysis中的对应校验或计算步骤。</summary>
+    /// <summary>Pixel: Execute the corresponding verification or calculation step in ScenePixelAnalysis. </summary>
     private SKColor Pixel(int x, int y) => bitmap.GetPixel(
         Math.Min(bitmap.Width - 1, (int)((x + 0.5) * bitmap.Width / catalog.Width)),
         Math.Min(bitmap.Height - 1, (int)((y + 0.5) * bitmap.Height / catalog.Height)));
 
-    /// <summary>IsColor：执行ScenePixelAnalysis中的对应校验或计算步骤。</summary>
+    /// <summary>IsColor: Execute the corresponding verification or calculation step in ScenePixelAnalysis. </summary>
     internal static bool IsColor(SKColor color, SceneColorRange range) => color.Alpha == byte.MaxValue
         && color.Red >= range.MinRed && color.Green >= range.MinGreen
         && color.Blue >= range.MinBlue && color.Blue <= range.MaxBlue
@@ -34,7 +34,7 @@ internal sealed class ScenePixelAnalysis(SKBitmap bitmap, SceneCatalogDefinition
         && color.Red - color.Blue >= range.MinRedBlue
         && Math.Max(color.Red, Math.Max(color.Green, color.Blue)) - Math.Min(color.Red, Math.Min(color.Green, color.Blue)) <= range.MaxSpread;
 
-    /// <summary>HasBorder：执行ScenePixelAnalysis中的对应校验或计算步骤。</summary>
+    /// <summary>HasBorder: Execute the corresponding verification or calculation step in ScenePixelAnalysis. </summary>
     public bool HasBorder(Dictionary<string, double> evidence)
     {
         var t = catalog.Transform;
@@ -63,7 +63,7 @@ internal sealed class ScenePixelAnalysis(SKBitmap bitmap, SceneCatalogDefinition
         return hasBorder;
     }
 
-    /// <summary>HasSeparator：执行ScenePixelAnalysis中的对应校验或计算步骤。</summary>
+    /// <summary>HasSeparator: Execute the corresponding verification or calculation step in ScenePixelAnalysis. </summary>
     public bool HasSeparator(SceneSeparator separator, Dictionary<string, double> evidence)
     {
         var bounds = separator.Bounds;
@@ -84,7 +84,7 @@ internal sealed class ScenePixelAnalysis(SKBitmap bitmap, SceneCatalogDefinition
         return rows >= separator.MinimumRows && rows <= separator.MaximumThickness;
     }
 
-    /// <summary>LongestRun：执行ScenePixelAnalysis中的对应校验或计算步骤。</summary>
+    /// <summary>LongestRun: Execute the corresponding verification or calculation step in ScenePixelAnalysis. </summary>
     private int LongestRun(int start, int end, int y, SceneSeparator separator)
     {
         var longest = 0;
@@ -101,10 +101,10 @@ internal sealed class ScenePixelAnalysis(SKBitmap bitmap, SceneCatalogDefinition
         return longest;
     }
 
-    /// <summary>GoldIntensity：执行ScenePixelAnalysis中的对应校验或计算步骤。</summary>
+    /// <summary>GoldIntensity: Execute the corresponding verification or calculation step in ScenePixelAnalysis. </summary>
     private static int GoldIntensity(SKColor pixel) => pixel.Red + pixel.Green - pixel.Blue;
 
-    /// <summary>Components：执行ScenePixelAnalysis中的对应校验或计算步骤。</summary>
+    /// <summary>Components: Execute the corresponding verification or calculation steps in ScenePixelAnalysis. </summary>
     public List<SceneInkComponent> Components(PixelRect area, SceneColorRange range)
     {
         var mask = new bool[area.Width * area.Height];

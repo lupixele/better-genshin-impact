@@ -23,13 +23,13 @@ public static class MirrorChyanHelper
         var credential = CredentialManagerHelper.ReadCredential(MirrorChyanCdkAppName);
         if (credential == null || credential.Password == null)
         {
-            var cdk = PromptDialog.Prompt("Mirror酱是独立的第三方软件下载平台，提供付费的软件下载加速服务。\n如果你有 Mirror酱的 CDK，可以在这里输入。",
-                "请输入Mirror酱CDK",
+            var cdk = PromptDialog.Prompt("Mirror Jiang is an independent third-party software download platform that provides paid software download acceleration services. \nIf you have Mirror Jiang’s CDK, you can enter it here.",
+                "Please enter Mirror Sauce CDK",
                 string.Empty,
                 new PromptDialogConfig
                 {
                     ShowLeftButton = true,
-                    LeftButtonText = "获取CDK",
+                    LeftButtonText = "Get CDK",
                     LeftButtonClick = (sender, args) =>
                     {
                         OpenMirrorChyanWebsite();
@@ -38,7 +38,7 @@ public static class MirrorChyanHelper
             );
             if (string.IsNullOrEmpty(cdk))
             {
-                Toast.Warning("输入CDK为空，无法继续操作");
+                Toast.Warning("The input CDK is empty and the operation cannot continue.");
                 return null;
             }
 
@@ -59,13 +59,13 @@ public static class MirrorChyanHelper
     public static void EditCdk()
     {
         var credential = CredentialManagerHelper.ReadCredential(MirrorChyanCdkAppName);
-        var cdk = PromptDialog.Prompt("Mirror酱是独立的第三方软件下载平台，提供付费的软件下载加速服务。\n如果你有 Mirror酱的 CDK，可以在这里输入。",
-            "修改Mirror酱CDK",
+        var cdk = PromptDialog.Prompt("Mirror Jiang is an independent third-party software download platform that provides paid software download acceleration services. \nIf you have Mirror Jiang’s CDK, you can enter it here.",
+            "Modify Mirror Sauce CDK",
             credential?.Password!,
             new PromptDialogConfig
             {
                 ShowLeftButton = true,
-                LeftButtonText = "获取CDK",
+                LeftButtonText = "Get CDK",
                 LeftButtonClick = (sender, args) =>
                 {
                     OpenMirrorChyanWebsite();

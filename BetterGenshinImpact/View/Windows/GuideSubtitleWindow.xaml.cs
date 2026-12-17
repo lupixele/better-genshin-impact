@@ -13,27 +13,27 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.View.Windows;
 
 /// <summary>
-/// 字幕浮窗：透明置顶、鼠标穿透，按配置中的比例放在游戏画面里（见 Docs/design/guide-window.md 第 11 节）。
-/// 调整模式下可以拖动位置、调整宽度和字号，结束时把位置换算为比例写入配置
+/// Subtitle floating window: transparent on top, mouse penetration, placed in the game screen according to the proportion in the configuration (see Section 11 of Docs/design/guide-window.md).
+/// In adjustment mode, you can drag the position, adjust the width and font size, and at the end convert the position into a ratio and write it into the configuration.
 /// </summary>
 public partial class GuideSubtitleWindow : Window, IGuideSubtitleView
 {
     /// <summary>
-    /// 置顶层的 HWND_TOPMOST
+    /// Top-level HWND_TOPMOST
     /// </summary>
     private static readonly HWND HwndTopmost = new(-1);
 
     /// <summary>
-    /// 定位参照区域（物理像素）
+    /// Positioning reference area (physical pixels)
     /// </summary>
     private RECT _anchor;
 
     /// <summary>
-    /// 由服务关闭时允许关闭
+    /// Allow shutdown when shutdown by service
     /// </summary>
     private bool _allowClose;
 
-    /// <param name="viewModel">字幕浮窗 ViewModel</param>
+    /// <param name="viewModel">Subtitle floating window ViewModel</param>
     public GuideSubtitleWindow(GuideSubtitleWindowViewModel viewModel)
     {
         DataContext = ViewModel = viewModel;
@@ -43,12 +43,12 @@ public partial class GuideSubtitleWindow : Window, IGuideSubtitleView
     }
 
     /// <summary>
-    /// 字幕浮窗 ViewModel
+    /// Subtitle floating window ViewModel
     /// </summary>
     public GuideSubtitleWindowViewModel ViewModel { get; }
 
     /// <summary>
-    /// 窗口句柄，调用时确保已创建
+    /// Window handle, make sure it has been created when calling
     /// </summary>
     private nint Handle => new WindowInteropHelper(this).EnsureHandle();
 
@@ -107,7 +107,7 @@ public partial class GuideSubtitleWindow : Window, IGuideSubtitleView
     #endregion
 
     /// <summary>
-    /// 按配置中的比例放置：水平中心位于参照区域宽度的指定比例处，底边距参照区域底部指定比例
+    /// Placed proportionally in the configuration: the horizontal center is at the specified proportion of the reference area width, and the bottom margin is at the specified proportion of the reference area bottom
     /// </summary>
     private void Reposition()
     {
@@ -133,7 +133,7 @@ public partial class GuideSubtitleWindow : Window, IGuideSubtitleView
     }
 
     /// <summary>
-    /// 字号、宽度、位置配置变化时重新排版
+    /// Re-typesetting when font size, width, and position configuration changes
     /// </summary>
     private void OnConfigChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -149,7 +149,7 @@ public partial class GuideSubtitleWindow : Window, IGuideSubtitleView
     }
 
     /// <summary>
-    /// 调整模式：按住拖动位置，松开后保存为比例
+    /// Adjustment mode: Press and hold the drag position, release it and save it as a ratio
     /// </summary>
     private void OnRootMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
@@ -172,7 +172,7 @@ public partial class GuideSubtitleWindow : Window, IGuideSubtitleView
     }
 
     /// <summary>
-    /// 调整模式：Ctrl+滚轮调整字号
+    /// Adjustment mode: Ctrl+Scroll wheel to adjust font size
     /// </summary>
     private void OnRootMouseWheel(object sender, MouseWheelEventArgs e)
     {
@@ -187,7 +187,7 @@ public partial class GuideSubtitleWindow : Window, IGuideSubtitleView
     }
 
     /// <summary>
-    /// 调整模式：拖右侧边缘调整最大宽度
+    /// Adjustment mode: Drag the right edge to adjust the maximum width
     /// </summary>
     private void OnWidthDragDelta(object sender, DragDeltaEventArgs e)
     {
@@ -195,7 +195,7 @@ public partial class GuideSubtitleWindow : Window, IGuideSubtitleView
     }
 
     /// <summary>
-    /// 宽度调整结束：保存为参照区域宽度的比例
+    /// Width adjustment completed: saved as the ratio of the reference area width
     /// </summary>
     private void OnWidthDragCompleted(object sender, DragCompletedEventArgs e)
     {
@@ -208,7 +208,7 @@ public partial class GuideSubtitleWindow : Window, IGuideSubtitleView
     }
 
     /// <summary>
-    /// 把当前位置换算为参照区域内的比例并写入配置
+    /// Convert the current position to the proportion within the reference area and write it into the configuration
     /// </summary>
     private void SavePosition()
     {
@@ -223,7 +223,7 @@ public partial class GuideSubtitleWindow : Window, IGuideSubtitleView
     }
 
     /// <summary>
-    /// 界面单位与物理像素的换算比例
+    /// Conversion ratio between interface units and physical pixels
     /// </summary>
     private double PixelsPerUnit()
     {
@@ -233,12 +233,12 @@ public partial class GuideSubtitleWindow : Window, IGuideSubtitleView
     }
 
     /// <summary>
-    /// 窗口尚未显示时按系统 DPI 换算
+    /// Converted by system DPI when window is not yet displayed
     /// </summary>
     private static double DpiFallback() => DpiHelper.GetScale().X;
 
     /// <summary>
-    /// 只有服务能关闭字幕浮窗
+    /// Only services can close the subtitle floating window
     /// </summary>
     protected override void OnClosing(CancelEventArgs e)
     {
@@ -252,7 +252,7 @@ public partial class GuideSubtitleWindow : Window, IGuideSubtitleView
     }
 
     /// <summary>
-    /// 关闭后取消订阅
+    /// Unsubscribe after closing
     /// </summary>
     protected override void OnClosed(EventArgs e)
     {

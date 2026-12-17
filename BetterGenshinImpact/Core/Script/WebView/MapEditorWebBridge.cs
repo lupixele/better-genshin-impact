@@ -10,22 +10,22 @@ using Serilog.Core;
 namespace BetterGenshinImpact.Core.Script.WebView;
 
 /// <summary>
-/// 给 WebView 提供的桥接类
-/// 用于调用 C# 方法
+/// Bridge class provided for WebView
+/// For calling C# methods
 /// </summary>
 [ClassInterface(ClassInterfaceType.AutoDual)]
 [ComVisible(true)]
 public class MapEditorWebBridge
 {
     /// <summary>
-    /// 配置根。编辑器窗口的生命周期独立于运行环境，桥接对象只持有配置；试跑时再从 TaskRunner 拿运行环境
+    /// Configure root. The life cycle of the editor window is independent of the running environment. The bridge object only holds the configuration; the running environment is obtained from TaskRunner during trial run.
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 创建地图编辑器的桥接对象
+    /// Create a bridge object for the map editor
     /// </summary>
-    /// <param name="config">配置根</param>
+    /// <param name="config">Configure root </param>
     public MapEditorWebBridge(AllConfig config)
     {
         _config = config;
@@ -38,14 +38,14 @@ public class MapEditorWebBridge
 
     public async Task RunPathing(string json)
     {
-        // 试跑寻路：由 TaskRunner 绑定运行环境后交给本次寻路
+        // Trial run pathfinding: TaskRunner binds the running environment and hands it over to this pathfinding
         await new TaskRunner().RunThreadAsync(async (runtime, ct) =>
         {
             runtime.Window.Activate();
             var task = PathingTask.BuildFromJson(json);
             var pathExecutor = new PathExecutor(runtime, _config, ct);
             pathExecutor.PartyConfig = new PathingPartyConfig { AutoFightEnabled = false };
-            // 编辑器试跑只等待本次寻路结果，保留原有预览行为。
+            // The editor test run only waits for the pathfinding results and retains the original preview behavior.
             _ = await pathExecutor.Pathing(task);
         });
     }

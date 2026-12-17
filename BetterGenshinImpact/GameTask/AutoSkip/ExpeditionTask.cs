@@ -13,11 +13,11 @@ using System.Linq;
 namespace BetterGenshinImpact.GameTask.AutoSkip;
 
 /// <summary>
-/// 重新探索派遣
+/// Rediscovering Dispatch
 ///
-/// 必须在已经有探索派遣完成的情况下使用
+/// Must be used when exploration dispatch has been completed
 ///
-/// 于 4.3 版本废弃
+/// Deprecated in version 4.3
 /// </summary>
 [Obsolete]
 public class ExpeditionTask
@@ -27,20 +27,20 @@ public class ExpeditionTask
     private int _expeditionCount = 0;
 
     /// <summary>
-    /// 本次运行使用的运行环境，截图、等待与画面尺寸都只使用它
+    /// The running environment used in this run, screenshots, waiting and screen size only use it
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根，由创建方传入
+    /// Configuration root, passed in by the creator
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 创建重新探索派遣任务
+    /// Create a re-exploration dispatch mission
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
+    /// <param name="config">Configure root </param>
     public ExpeditionTask(GameRuntime runtime, AllConfig config)
     {
         _runtime = runtime;
@@ -56,7 +56,7 @@ public class ExpeditionTask
         {
             if (_expeditionCount >= 5)
             {
-                // 最多派遣5人
+                // A maximum of 5 people can be dispatched
                 break;
             }
             else
@@ -70,7 +70,7 @@ public class ExpeditionTask
             }
         }
 
-        TaskControl.Logger.LogInformation("探索派遣：{Text}", "重新派遣完成");
+        TaskControl.Logger.LogInformation("Exploration Dispatch: {Text}", "Rescheduling completed");
         content.CaptureRectArea.DrawingBoard.ClearAll();
     }
 
@@ -96,35 +96,35 @@ public class ExpeditionTask
         {
             var result = CaptureAndOcr(content,
                 new Rect(0, 0, captureRect.Width - (int)(480 * assetScale), captureRect.Height));
-            var rect = result.FindRectByText("探险完成");
-            // TODO i>1 的时候,可以通过关键词“探索派遣限制 4 / 5 ”判断是否已经派遣完成？
+            var rect = result.FindRectByText("Adventure completed");
+            // When TODO i>1, you can use the keyword "Explore Dispatch Limit 4 / 5" to determine whether dispatch has been completed?
             if (rect != default)
             {
-                // 点击探险完成下方的人物头像
+                // Click on the character avatar below to complete the adventure
                 content.CaptureRectArea
                     .Derive(new Rect(rect.X, rect.Y + (int)(50 * assetScale), rect.Width, (int)(80 * assetScale)))
                     .Click();
                 _runtime.Sleep(100);
-                // 重新截图 找领取
+                // Retake the screenshot and get it
                 result = CaptureAndOcr(content);
-                rect = result.FindRectByText("领取");
+                rect = result.FindRectByText("receive");
                 if (rect != default)
                 {
                     using var ra = content.CaptureRectArea.Derive(rect);
                     ra.Click();
-                    //TaskControl.Logger.LogInformation("探索派遣：点击{Text}", "领取");
+                    //TaskControl.Logger.LogInformation("Exploration Dispatch: Click {Text}", "Receive");
                     _runtime.Sleep(200);
-                    // 点击空白区域继续
+                    // Click on an empty area to continue
                     ra.Click();
                     _runtime.Sleep(250);
 
-                    // 选择角色
+                    // Select role
                     result = CaptureAndOcr(content);
-                    rect = result.FindRectByText("选择角色");
+                    rect = result.FindRectByText("Select role");
                     if (rect != default)
                     {
                         content.CaptureRectArea.Derive(rect).Click();
-                        _runtime.Sleep(400); // 等待动画
+                        _runtime.Sleep(400); // wait animation
                         var success = SelectCharacter(content);
                         if (success)
                         {
@@ -134,7 +134,7 @@ public class ExpeditionTask
                 }
                 else
                 {
-                    TaskControl.Logger.LogWarning("探索派遣：找不到 {Text} 文字", "领取");
+                    TaskControl.Logger.LogWarning("Exploration Dispatch: {Text} text not found", "receive");
                 }
             }
             else
@@ -148,7 +148,7 @@ public class ExpeditionTask
     {
         var captureRect = _runtime.SystemInfo.CaptureAreaRect;
         var result = CaptureAndOcr(content, new Rect(0, 0, captureRect.Width / 2, captureRect.Height));
-        if (result.RegionHasText("角色选择"))
+        if (result.RegionHasText("Character selection"))
         {
             var cards = GetCharacterCards(result);
             if (cards.Count > 0)
@@ -159,7 +159,7 @@ public class ExpeditionTask
 
                 using var ra = content.CaptureRectArea.Derive(rect);
                 ra.Click();
-                TaskControl.Logger.LogInformation("探索派遣：派遣 {Name}", card.Name);
+                TaskControl.Logger.LogInformation("Explore Dispatch: Dispatch {Name}", card.Name);
                 _runtime.Sleep(500);
                 return true;
             }
@@ -169,7 +169,7 @@ public class ExpeditionTask
     }
 
     /// <summary>
-    /// 根据文字识别结果 获取所有角色选项
+    /// Get all character options based on text recognition results
     /// </summary>
     /// <param name="result"></param>
     /// <returns></returns>
@@ -188,8 +188,8 @@ public class ExpeditionTask
         var cards = new List<ExpeditionCharacterCard>();
         foreach (var ocrResultRect in ocrResultRects)
         {
-            if (ocrResultRect.Text.Contains("时间缩短") || ocrResultRect.Text.Contains("奖励增加") ||
-                ocrResultRect.Text.Contains("暂无加成"))
+            if (ocrResultRect.Text.Contains("time shortened") || ocrResultRect.Text.Contains("Increased rewards") ||
+                ocrResultRect.Text.Contains("No bonus yet"))
             {
                 var card = new ExpeditionCharacterCard();
                 card.Rects.Add(ocrResultRect.Rect);
@@ -200,18 +200,18 @@ public class ExpeditionTask
                         && ocrResultRect2.Rect.Y + ocrResultRect2.Rect.Height <
                         ocrResultRect.Rect.Y + ocrResultRect.Rect.Height)
                     {
-                        if (ocrResultRect2.Text.Contains("探险完成") || ocrResultRect2.Text.Contains("探险中"))
+                        if (ocrResultRect2.Text.Contains("Adventure completed") || ocrResultRect2.Text.Contains("On adventure"))
                         {
                             card.Idle = false;
-                            var name = ocrResultRect2.Text.Replace("探险完成", "").Replace("探险中", "").Replace("/", "")
+                            var name = ocrResultRect2.Text.Replace("Adventure completed", "").Replace("On adventure", "").Replace("/", "")
                                 .Trim();
                             if (!string.IsNullOrEmpty(name))
                             {
                                 card.Name = name;
                             }
                         }
-                        else if (!ocrResultRect2.Text.Contains("时间缩短") && !ocrResultRect2.Text.Contains("奖励增加") &&
-                                 !ocrResultRect2.Text.Contains("暂无加成"))
+                        else if (!ocrResultRect2.Text.Contains("time shortened") && !ocrResultRect2.Text.Contains("Increased rewards") &&
+                                 !ocrResultRect2.Text.Contains("No bonus yet"))
                         {
                             card.Name = ocrResultRect2.Text;
                         }
@@ -226,7 +226,7 @@ public class ExpeditionTask
                 }
                 else
                 {
-                    TaskControl.Logger.LogWarning("探索派遣：存在未找到角色命的识别内容");
+                    TaskControl.Logger.LogWarning("Exploration Dispatch: There is identification content for which the character's life has not been found.");
                 }
             }
         }

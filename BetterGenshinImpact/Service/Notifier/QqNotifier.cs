@@ -19,10 +19,10 @@ using SixLabors.ImageSharp.PixelFormats;
 namespace BetterGenshinImpact.Service.Notifier;
 
 /// <summary>
-/// QQ 官方 REST 通知器。
-/// 通过 QQ 开放平台 API 将 BetterGI 事件推送到用户的 QQ 私聊（C2C）与群聊（群 OpenID）。
-/// 支持文本消息和截图图片消息（分片上传）。
-/// 本通知器已通过三轮 AI 代码审查。
+/// QQ official REST notifier.
+/// Push BetterGI events to users' QQ private chats (C2C) and group chats (group OpenID) through the QQ open platform API.
+/// Supports text messages and screenshot image messages (multiple uploads).
+/// This notifier has passed three rounds of AI code review.
 /// </summary>
 public sealed class QqNotifier : INotifier
 {
@@ -57,20 +57,20 @@ public sealed class QqNotifier : INotifier
     }
 
     /// <summary>
-    /// 发送通知：对每个已配置目标（C2C / 群）先发文本，再发截图（如有）。
-    /// 单个目标的截图失败时降级为纯文本，不阻断其他目标；
-    /// 单个目标的文本失败时记 Warning 后继续下一目标，使 C2C 与群互不影响。
+    /// Send notification: First send text to each configured target (C2C/group), and then send screenshots (if any).
+    /// When a screenshot of a single target fails, it will be downgraded to plain text and other targets will not be blocked;
+    /// When the text of a single target fails, a Warning is recorded and then the next target is continued, so that C2C and the group do not affect each other.
     /// </summary>
     public async Task SendAsync(BaseNotificationData content)
     {
         if (string.IsNullOrWhiteSpace(_appId))
-            throw new NotifierException("QQ AppID 为空");
+            throw new NotifierException("QQ AppID is empty");
 
         if (string.IsNullOrWhiteSpace(_clientSecret))
-            throw new NotifierException("QQ AppSecret 为空");
+            throw new NotifierException("QQ AppSecret is empty");
 
         if (string.IsNullOrWhiteSpace(_openId) && string.IsNullOrWhiteSpace(_groupOpenId))
-            throw new NotifierException("QQ OpenID 与群 OpenID 均为空");
+            throw new NotifierException("QQ OpenID and group OpenID are both empty");
 
         var ct = CancellationToken.None;
         var targets = BuildTargets();
@@ -94,8 +94,8 @@ public sealed class QqNotifier : INotifier
                         }
                         catch (System.Exception ex)
                         {
-                            // 单个目标的图片发送失败时降级为纯文本，不阻断其他目标
-                            Logger.LogWarning("QQ 图片发送失败（目标 {target}），降级为纯文本: {ex}", target, ex.Message);
+                            // When a single target's picture fails to be sent, it will be downgraded to plain text and other targets will not be blocked.
+                            Logger.LogWarning("QQ picture sending failed (target {target}), downgraded to plain text: {ex}", target, ex.Message);
                         }
                     }
                 }
@@ -105,15 +105,15 @@ public sealed class QqNotifier : INotifier
                 }
                 catch (System.Exception ex)
                 {
-                    // 单个目标的文本发送失败时记 Warning 后 continue 下一目标，使 C2C 与群互不影响
+                    // When text sending to a single target fails, a Warning will be recorded and then continue to the next target, so that C2C and the group do not affect each other.
                     lastError = ex.Message;
-                    Logger.LogWarning("QQ 文本发送失败（目标 {target}），跳过该目标: {ex}", target, ex.Message);
+                    Logger.LogWarning("QQ text sending failed (target {target}), skip the target: {ex}", target, ex.Message);
                 }
             }
 
-            // 全部目标发送失败时向调用方抛出异常，避免通知管理器误报成功
+            // Throws an exception to the caller when all targets fail to send, to avoid the notification manager falsely reporting success.
             if (successCount == 0)
-                throw new NotifierException($"发送 QQ 消息失败: {targets.Count} 个目标全部失败，最后错误: {lastError}");
+                throw new NotifierException($"Failed to send QQ messages: {targets.Count} all targets failed, final error: {lastError}");
         }
         catch (NotifierException)
         {
@@ -121,12 +121,12 @@ public sealed class QqNotifier : INotifier
         }
         catch (System.Exception ex)
         {
-            throw new NotifierException($"发送 QQ 消息失败: {ex.Message}");
+            throw new NotifierException($"Failed to send QQ message: {ex.Message}");
         }
     }
 
     /// <summary>
-    /// 构造发送目标 baseUrl 列表：C2C OpenID 非空加入私聊，群 OpenID 非空加入群聊。
+    /// Construct a sending target baseUrl list: C2C OpenID is not empty to join the private chat, group OpenID is not empty to join the group chat.
     /// </summary>
     private List<string> BuildTargets()
     {
@@ -139,7 +139,7 @@ public sealed class QqNotifier : INotifier
     }
 
     /// <summary>
-    /// 生成通知文本。时间戳放在第一行，推送内容在第二行，排版更紧凑。
+    /// Generate notification text. The timestamp is placed on the first line, and the push content is placed on the second line, making the layout more compact.
     /// </summary>
     private static string GenerateMessage(BaseNotificationData data)
     {
@@ -152,7 +152,7 @@ public sealed class QqNotifier : INotifier
     }
 
     /// <summary>
-    /// 获取 access_token，带缓存和并发保护（双重检查 + 信号量）。
+    /// Get access_token with caching and concurrency protection (double check + semaphore).
     /// </summary>
     private async Task<string> GetAccessTokenAsync(CancellationToken ct)
     {
@@ -173,7 +173,7 @@ public sealed class QqNotifier : INotifier
     }
 
     /// <summary>
-    /// 调用 getAppAccessToken 接口刷新 token，并缓存过期时间（提前 60 秒刷新）。
+    /// Call the getAppAccessToken interface to refresh the token and cache the expiration time (refresh 60 seconds in advance).
     /// </summary>
     private async Task<string> RefreshTokenAsync(CancellationToken ct)
     {
@@ -193,7 +193,7 @@ public sealed class QqNotifier : INotifier
     }
 
     /// <summary>
-    /// 构建带 Authorization 请求头的 HTTP 请求。
+    /// Construct an HTTP request with the Authorization header.
     /// </summary>
     private async Task<HttpRequestMessage> BuildAuthedRequest(HttpMethod method, string url, HttpContent? body, CancellationToken ct)
     {
@@ -204,8 +204,8 @@ public sealed class QqNotifier : INotifier
     }
 
     /// <summary>
-    /// 校验响应成功；失败时先读取响应体再抛异常（保留状态码供重试判断），
-    /// 便于携带 QQ 服务端返回的具体错误信息。
+    /// The verification response is successful; if it fails, read the response body first and then throw an exception (the status code is retained for retry judgment).
+    /// It is convenient to carry the specific error information returned by the QQ server.
     /// </summary>
     private static async Task EnsureSuccessWithBodyAsync(HttpResponseMessage response, CancellationToken ct)
     {
@@ -215,14 +215,14 @@ public sealed class QqNotifier : INotifier
         var statusCode = response.StatusCode;
         var body = await response.Content.ReadAsStringAsync(ct);
         throw new HttpRequestException(
-            $"QQ API 请求失败 ({(int)statusCode})：{(string.IsNullOrWhiteSpace(body) ? response.ReasonPhrase : body)}",
+            $"QQ API request failed ({(int)statusCode})：{(string.IsNullOrWhiteSpace(body) ? response.ReasonPhrase : body)}",
             null,
             statusCode);
     }
 
     /// <summary>
-    /// 发送文字消息到指定目标 baseUrl（C2C 或群）。
-    /// 注意：此请求非幂等，不重试，避免重复消息。
+    /// Send a text message to the specified target baseUrl (C2C or group).
+    /// Note: This request is not idempotent and will not be retried to avoid duplicate messages.
     /// </summary>
     private async Task SendTextAsync(string baseUrl, string text, CancellationToken ct)
     {
@@ -236,8 +236,8 @@ public sealed class QqNotifier : INotifier
     }
 
     /// <summary>
-    /// 发送截图图片消息（msg_type=7）到指定目标 baseUrl（C2C 或群）：
-    /// 先分片上传图片拿到 file_info，再发富媒体消息。
+    /// Send screenshot image message (msg_type=7) to the specified target baseUrl (C2C or group):
+    /// First upload the image in parts to get file_info, and then send the rich media message.
     /// </summary>
     private async Task SendImageAsync(string baseUrl, Image<Rgb24> screenshot, CancellationToken ct)
     {
@@ -262,8 +262,8 @@ public sealed class QqNotifier : INotifier
     }
 
     /// <summary>
-    /// 分片上传图片：prepare → 逐片 PUT → part_finish → 合并拿 file_info。
-    /// 上传阶段幂等，可重试。
+    /// Upload images in parts: prepare → PUT part by part → part_finish → merge to get file_info.
+    /// The upload phase is idempotent and can be retried.
     /// </summary>
     private async Task<string> UploadImageChunkedAsync(string baseUrl, byte[] imageBytes, CancellationToken ct)
     {
@@ -289,7 +289,7 @@ public sealed class QqNotifier : INotifier
     }
 
     /// <summary>
-    /// 调用 upload_prepare 接口，获取上传 ID、分块大小和预签名 URL 列表。
+    /// Call the upload_prepare interface to obtain the upload ID, chunk size, and pre-signed URL list.
     /// </summary>
     private async Task<UploadPrepareResult> PrepareUploadAsync(string baseUrl, string fileName, int fileSize, string md5, string sha1, string md5First10m, CancellationToken ct)
     {
@@ -320,9 +320,9 @@ public sealed class QqNotifier : INotifier
     }
 
     /// <summary>
-    /// 判断异常是否可重试。5xx/429/400 可重试（400 可能携带可重试业务码 40093001，
-    /// 且重试有界、仅作用于幂等上传操作，故默认重试）；无状态码的网络故障可重试；
-    /// 取消/解析错误不重试。
+    /// Determine whether the exception can be retried. 5xx/429/400 can be retried (400 may carry the retryable service code 40093001,
+    /// And the retry is bounded and only applies to idempotent upload operations, so it is retried by default); network failures without status codes can be retried;
+    /// Cancel/parse errors are not retried.
     /// </summary>
     private static bool IsRetryable(System.Exception ex)
     {
@@ -340,7 +340,7 @@ public sealed class QqNotifier : INotifier
                     return true;
                 return false;
             }
-            // 无状态码的网络级故障（DNS、连接重置、无响应）可重试
+            // Network-level failures (DNS, connection reset, no response) without status code can be retried
             return true;
         }
         if (ex is TaskCanceledException || ex is OperationCanceledException)
@@ -351,7 +351,7 @@ public sealed class QqNotifier : INotifier
     }
 
     /// <summary>
-    /// 将单个分片通过预签名 URL 以 PUT 方式上传。
+    /// PUT a single shard via a pre-signed URL.
     /// </summary>
     private async Task UploadChunkAsync(string presignedUrl, byte[] chunk, CancellationToken ct)
     {
@@ -362,7 +362,7 @@ public sealed class QqNotifier : INotifier
     }
 
     /// <summary>
-    /// 通知服务端某个分片上传完成（upload_part_finish）。
+    /// Notify the server that a certain part is uploaded (upload_part_finish).
     /// </summary>
     private async Task FinishChunkAsync(string baseUrl, string uploadId, int partIndex, int chunkLength, string chunkMd5, CancellationToken ct)
     {
@@ -379,7 +379,7 @@ public sealed class QqNotifier : INotifier
     }
 
     /// <summary>
-    /// 合并所有分片，获取最终 file_info（files 接口）。
+    /// Merge all shards and obtain the final file_info (files interface).
     /// </summary>
     private async Task<string> MergeUploadAsync(string baseUrl, string uploadId, CancellationToken ct)
     {
@@ -397,7 +397,7 @@ public sealed class QqNotifier : INotifier
     private readonly record struct UploadPrepareResult(string UploadId, int BlockSize, List<ChunkPart> Parts);
 
     /// <summary>
-    /// 带指数退避的重试执行（无返回值版本）。
+    /// Retry execution with exponential backoff (no return value version).
     /// </summary>
     private async Task WithRetryAsync(Func<Task> action, CancellationToken ct)
     {
@@ -420,7 +420,7 @@ public sealed class QqNotifier : INotifier
     }
 
     /// <summary>
-    /// 带指数退避的重试执行（有返回值版本）。
+    /// Retry execution with exponential backoff (version with return value).
     /// </summary>
     private async Task<T> WithRetryAsync<T>(Func<Task<T>> action, CancellationToken ct)
     {
@@ -437,6 +437,6 @@ public sealed class QqNotifier : INotifier
                 await Task.Delay(TimeSpan.FromMilliseconds(1500 * (1 << attempt)), ct);
             }
         }
-        throw lastException ?? new NotifierException("QQ 请求重试后仍失败");
+        throw lastException ?? new NotifierException("QQ request still fails after retrying");
     }
 }

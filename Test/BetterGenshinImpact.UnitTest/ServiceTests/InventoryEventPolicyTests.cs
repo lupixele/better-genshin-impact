@@ -4,11 +4,11 @@ using BetterGenshinImpact.ViewModel.Controls;
 
 namespace BetterGenshinImpact.UnitTest.ServiceTests;
 
-/// <summary>验证同类完成事件的显示优先级、阻塞条件和筛选范围。</summary>
+/// <summary>Verify the display priority, blocking conditions and filtering range of similar completion events. </summary>
 [Collection("AccountRecordsManualOperations")]
 public sealed class InventoryEventPolicyTests
 {
-    /// <summary>同一物品的五种状态同时展示，错误和提醒分别合并，低优先级完成事件仍受归档限制。</summary>
+    /// <summary>The five statuses of the same item are displayed at the same time, errors and reminders are merged separately, and low-priority completion events are still subject to archiving restrictions. </summary>
     [Fact]
     public void NoticeCards_KeepAllKindsWithoutBypassingArchiveRules()
     {
@@ -32,7 +32,7 @@ public sealed class InventoryEventPolicyTests
         Assert.Contains(InventoryEventPolicy.SelectActive(workspace.Inventory.Events.Where(item => item.Name == "甲"))!.Id, cards[0].EventIds);
     }
 
-    /// <summary>不同类型、未处理状态及库存错误均不能混入核实完成的归档集合。</summary>
+    /// <summary>Different types, unprocessed status, and inventory errors cannot be mixed into the verified archive collection. </summary>
     [Fact]
     public void Candidates_ExcludeBlockedItemsAndOtherCompletionKinds()
     {
@@ -50,7 +50,7 @@ public sealed class InventoryEventPolicyTests
         Assert.Contains(inventory.Events[2], InventoryEventPolicy.GetCompletedArchiveCandidates(inventory, "Delta"));
     }
 
-    /// <summary>搜索隐藏阻塞事件不解除阻塞；选中类型、按钮计数和提交范围保持一致。</summary>
+    /// <summary> Searching for hidden blocking events does not unblock; the selection type, button count and submission range remain consistent. </summary>
     [Fact]
     public async Task Dialog_ArchivesOnlyVisibleEligibleEventsOfSelectedKind()
     {
@@ -82,7 +82,7 @@ public sealed class InventoryEventPolicyTests
         Assert.False(inventory.Events.Last().Archived);
     }
 
-    /// <summary>创建显式类型和顺序的事件，不依赖实际系统时钟。</summary>
+    /// <summary> Creates explicitly typed and sequenced events that do not rely on the actual system clock. </summary>
     private static InventoryEvent Event(string id, string name, string kind = "Delta", string state = "Completed") => new()
     {
         Id = id, Name = name, Kind = kind, State = state, Message = state == "Completed" ? "完成" : "待处理"

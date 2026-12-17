@@ -1,118 +1,118 @@
-# BetterGI 插件系统设计（含 OCR 模型插件化）
+# BetterGI plug-in system design (including OCR model plug-in)
 
-状态：第 2 版，部分实施。可插拔机制、插件宿主、插件页、插件设置界面、OCR 改造和传送改造已实现，OCR 插件和实验传送插件在独立仓库 `bettergi-plugins` 中；已编译并通过临时验证测试，待界面与游戏内验收。实施情况与设计的差异见[第 19 节](#19-实施步骤)。  
-相关文档：[基础设施统一](infrastructure-foundation.md)（下载、临时文件、延迟清理） · [配置持久化](config-persistence.md) · [独立任务合同](task-contract.md)（插件任务标识格式） · [三种实例的能力边界](instance-capability-boundaries.md)
+Status: Version 2, partially implemented. The pluggable mechanism, plug-in host, plug-in page, plug-in setting interface, OCR transformation and transmission transformation have been implemented. The OCR plug-in and experimental transmission plug-in are in the independent warehouse `bettergi-plugins`; they have been compiled and passed the temporary verification test, pending interface and in-game acceptance. See [第 19 节](#19-实施步骤) for differences between implementation and design.
+Related documentation: [Infrastructure unification](infrastructure-foundation.md) (Downloads, temporary files, deferred cleanup) · [Configuration persistence](config-persistence.md) · [Independent task contract](task-contract.md) (Plug-in task identification format) · [Capability boundaries of three instances](instance-capability-boundaries.md)
 
-版本说明：第 1 版为每个可插拔能力手写声明、配置字段和设置界面，并为 OCR 单独写了切换代理。第 2 版改为通用机制：可插拔能力就是带特性的接口，实现就是带特性的类，发现、选择、热切换、回退全部由主程序统一完成，新增可插拔能力只需要按[第 7 节](#7-可插拔能力改造配方)的步骤抽接口。OCR 不再迁移旧配置，插件改名为 `ppocr`，插件可以通过 NuGet 发布和安装，并按单文件发布调整了加载方式。第 2 版修订：代码命名由 `ExtensionPoint`、`Extension` 改为 `Pluggable`、`PluggableImpl`，中文术语“扩展点”改为“可插拔能力”，原因见[第 4 节](#4-术语)；代码目录合并为 `Core/Plugins/`，按使用者分层，见[第 6 节](#6-总体思路)。第 2 版实施时的调整：插件在独立仓库 `bettergi-plugins` 中开发；OCR 插件改为每个“版本 + 语言”一个，见 [17.4](#174-ocr-插件)。
+Version Notes: Version 1 had handwritten declarations, configuration fields, and settings interfaces for each pluggable capability, and a separate switching agent for OCR. Version 2 changed to a general mechanism: pluggable capabilities are interfaces with characteristics, and implementations are classes with characteristics. Discovery, selection, hot switching, and rollback are all completed by the main program. To add pluggable capabilities, you only need to follow the steps of [Section 7](#7-可插拔能力改造配方) to extract the interface. OCR no longer migrates the old configuration, the plug-in is renamed `ppocr`, the plug-in can be published and installed through NuGet, and the loading method is adjusted according to single-file publishing. Revision of the 2nd edition: the code naming was changed from `ExtensionPoint`, `Extension` to `Pluggable`, `PluggableImpl`, the Chinese term "extension point" was changed to "pluggable capability", the reason is shown in [Section 4](#4-术语); the code directory was merged into `Core/Plugins/`, layered by user, see [Section 6](#6-总体思路). Adjustments during the implementation of version 2: The plug-in is developed in an independent warehouse `bettergi-plugins`; the OCR plug-in is changed to one for each "version + language", see [17.4](#174-ocr-插件).
 
-## 1. 目标
+## 1. Goal
 
-1. 主程序只内置 PP-OCRv6，删除 V4、V5 及多语言模型的代码和模型文件。升级后所有用户都使用 V6。
-2. 新增通用插件系统：
-   - 插件是 .NET 程序集，依赖主程序开发；
-   - 主程序扫描插件目录发现插件，启用、停用、切换实现都不需要重启；
-   - 插件可以提供自己的设置界面；
-   - 插件可以打包为 zip 或 NuGet 包，支持从本地文件安装，也支持从 NuGet 源下载安装。
-3. 提供一套通用的可插拔能力改造方法：把主程序中的某个能力（如 OCR、队伍切换、大地图移动）改成可由插件替换时，只需抽出接口并加特性，不需要为每个可插拔能力写注册、配置和界面代码。
-4. 把 V6 以外的 PaddleOCR 模型做成官方插件，每个“版本 + 语言”一个插件（共 6 个）。启用后，插件页的 OCR 选择列表中出现对应的模型。
-5. 新增插件页，放在导航栏底部“设置”上方，用于选择各可插拔能力使用的实现，以及安装、启用、停用、卸载插件。
+1. The main program only has PP-OCRv6 built-in, and deletes the codes and model files of V4, V5 and multi-language models. After the upgrade all users are using V6.
+2. Added new general plug-in system:
+   - Plug-ins are .NET assemblies and rely on the main program for development;
+   - The main program scans the plug-in directory to find plug-ins, enabling, deactivating, and switching implementations without restarting;
+   - Plug-ins can provide their own setting interface;
+   - Plug-ins can be packaged as zip or NuGet packages, and support installation from local files or downloading and installation from NuGet sources.
+3. Provide a set of universal pluggable capability modification methods: When changing a certain capability in the main program (such as OCR, team switching, large map movement) to be replaceable by a plug-in, you only need to extract the interface and add features. There is no need to write registration, configuration and interface code for each pluggable capability.
+4. Make PaddleOCR models other than V6 into official plug-ins, one plug-in for each "version + language" (6 in total). When enabled, the corresponding model appears in the OCR selection list on the plug-in page.
+5. Add a new plug-in page, placed above "Settings" at the bottom of the navigation bar, for selecting the implementation of each pluggable capability, as well as installing, enabling, disabling, and uninstalling plug-ins.
 
-## 2. 已确认的决定
+## 2. Confirmed decision
 
-| 问题 | 决定 |
+| Question | Decision |
 | --- | --- |
-| 旧的 OCR 模型配置 | 不迁移。升级后一律使用 V6，旧字段直接忽略。包括原来选择韩文、俄文、拉丁语系模型的用户 |
-| 其他版本和语言的模型 | 主程序不再内置，每个“版本 + 语言”一个插件：`ppocr_v4`、`ppocr_v4_en`、`ppocr_v5`、`ppocr_v5_latin`、`ppocr_v5_eslav`、`ppocr_v5_korean`。原来两个按游戏语言自动选择的选项不再提供 |
-| 完整安装包是否预装 OCR 插件 | 不预装 |
-| 插件页位置 | 导航栏底部，“设置”上方 |
-| 可插拔能力的选择界面 | 插件页“功能选择”列出全部可插拔能力。OCR 模型的选择同时保留在原来的位置，即设置页的“OCR 配置”卡片（[13.2](#132-设置页的改动)）；队伍切换、大地图移动等以后的可插拔能力只在插件页提供 |
-| 插件分发 | 支持 zip 和 NuGet 包；后续通过 NuGet 发布，用户可在插件页直接下载安装 |
-| OCR 插件标识 | `ppocr_<版本>[_<语言>]`，每个插件一个实现，实现标识为 `<插件标识>.model` |
-| 插件开发目录 | 独立仓库 `bettergi-plugins`（远程 `babalae/bettergi-plugins`），与主程序仓库放在同一个目录下 |
-| 可插拔能力方案 | 不针对队伍切换、大地图移动单独设计，提供通用改造方法，二者只作为示例。本次只改造 OCR，队伍切换和地图模块不改 |
-| 发布形式 | 主程序是自包含的单文件发布，发布目录中没有 `BetterGI.dll` |
+| Old OCR model configuration | Not migrated. After the upgrade, V6 will always be used, and the old fields will be ignored. Including users who originally selected Korean, Russian, and Latin language models |
+| Models for other versions and languages ​​| The main program is no longer built-in, there is one plug-in for each "version + language": `ppocr_v4`, `ppocr_v4_en`, `ppocr_v5`, `ppocr_v5_latin`, `ppocr_v5_eslav`, `ppocr_v5_korean`. The original two options to automatically select by game language are no longer available |
+| Is the OCR plug-in pre-installed in the complete installation package? | Not pre-installed |
+| Plug-in page location | Bottom of the navigation bar, above "Settings" |
+| Selection interface for pluggable capabilities | The "Function Selection" of the plug-in page lists all pluggable capabilities. The selection of the OCR model remains in its original position, that is, the "OCR Configuration" card ([13.2](#132-设置页的改动)) on the settings page; future pluggable capabilities such as team switching and large map movement are only provided on the plug-in page |
+| Plug-in distribution | Supports zip and NuGet packages; later released through NuGet, users can directly download and install on the plug-in page |
+| OCR plug-in identification | `ppocr_<版本>[_<语言>]`, each plug-in has one implementation, and the implementation identification is `<插件标识>.model` |
+| Plug-in development directory | Independent warehouse `bettergi-plugins` (remote `babalae/bettergi-plugins`), placed in the same directory as the main program warehouse |
+| Pluggable capability solution | It is not designed separately for team switching or large map movement. It provides a general transformation method. The two are only examples. This time only the OCR will be modified, the team switching and map modules will not be modified |
+| Release form | The main program is a self-contained single-file release, and there is no `BetterGI.dll` | in the release directory.
 
-## 3. 范围
+## 3. Scope
 
-包含：
+Include:
 
-- 可插拔机制：声明、发现、选择、热切换、回退、启动时校验；
-- 通用的可插拔能力改造方法；
-- 插件清单、发现、兼容性检查、程序集加载、启用与停用；
-- 插件设置界面与设置存储；
-- 插件开发包 `BetterGI.PluginSdk` 与插件打包方式；
-- 从本地 zip 或 nupkg 安装，从 NuGet 源浏览、安装、检查更新；升级、卸载；
-- 插件页；
-- OCR 改造为第一个可插拔能力，主程序只保留 V6，其他模型作为 6 个官方插件。
+- Pluggable mechanism: declaration, discovery, selection, hot switch, rollback, verification at startup;
+- Universal pluggable capability modification method;
+- Plug-in list, discovery, compatibility check, assembly loading, activation and deactivation;
+- Plug-in setting interface and setting storage;
+- Plug-in development kit `BetterGI.PluginSdk` and plug-in packaging method;
+- Install from local zip or nupkg, browse, install, check for updates from NuGet sources; upgrade, uninstall;
+- Plug-in page;
+- OCR is transformed into the first pluggable capability, the main program only retains V6, and other models are used as 6 official plug-ins.
 
-不包含：
+Does not include:
 
-- 停用时卸载程序集、释放内存（原因见 [10.4](#104-加载方式对比)）；
-- 沙箱或权限隔离（见[第 15 节](#15-安全)）；
-- 插件之间的依赖、插件自动更新；
-- 插件新增可插拔能力、独立任务、JS 接口、导航页面等其他扩展形式（界面语言除外，后来通过程序集特性 `[assembly: UiLanguage]` 支持，见[界面语言插件化](ui-language-plugin.md)）；
-- 插件界面文本的多语言；
-- 队伍切换、大地图移动等其他可插拔能力的具体改造，它们以后按第 7 节逐个进行。
+- Uninstall the assembly and release memory when deactivating (see [10.4](#104-加载方式对比) for the reason);
+- Sandbox or permission isolation (see [Section 15](#15-安全));
+- Dependencies between plug-ins and automatic plug-in updates;
+- The plug-in adds pluggable capabilities, independent tasks, JS interfaces, navigation pages and other extension forms (except for interface language, which will later be supported through the assembly feature `[assembly: UiLanguage]`, see [Interface language plug-in](ui-language-plugin.md));
+- Multilingualization of plug-in interface text;
+- Specific modifications to team switching, large map movement and other pluggable capabilities will be carried out one by one in the future in accordance with Section 7.
 
-## 4. 术语
+## 4. Terminology
 
-| 术语 | 含义 |
+| Terminology | Meaning |
 | --- | --- |
-| 可插拔能力 | 主程序中一项可替换的能力，用带 `[Pluggable]` 的接口表示，如 OCR 的 `IOcrService` |
-| 实现 | 可插拔能力接口的一个实现类，带 `[PluggableImpl]`。主程序中的实现称为内置实现，每个可插拔能力恰好有一个默认实现 |
-| 实现标识 | 内置实现为 `builtin.<名称>`，插件实现为 `<插件标识>.<名称>`，前缀由主程序自动加上 |
-| 选择 | 用户为某个可插拔能力选定的实现标识 |
-| 回退 | 选中的实现不可用（插件未安装、未启用、加载失败）时改用默认实现，保存的选择不变 |
-| 代理 | 主程序为每个可插拔能力生成的接口对象。调用方拿到的始终是代理，代理把每次调用转发给当前选中的实现 |
-| 插件 | 带 `plugin.json` 的目录，包含一个入口程序集和它的私有依赖、资源 |
-| 已加载 | 插件程序集已经载入当前进程。停用后程序集仍保持已加载 |
+| Pluggable capability | A replaceable capability in the main program, represented by an interface with `[Pluggable]`, such as OCR’s `IOcrService` |
+| Implementation | An implementation class of the pluggable capability interface, with `[PluggableImpl]`. The implementation in the main program is called a built-in implementation, and each pluggable capability has exactly one default implementation |
+| Implementation identification | The built-in implementation is `builtin.<名称>`, the plug-in implementation is `<插件标识>.<名称>`, and the prefix is ​​​​automatically added by the main program |
+| Select | A user-selected implementation ID for a pluggable capability |
+| Fallback | When the selected implementation is unavailable (the plug-in is not installed, not enabled, or fails to load), the default implementation is used instead, and the saved selection remains unchanged |
+| Agent | An interface object generated by the main program for each pluggable capability. The caller always gets a proxy, which forwards each call to the currently selected implementation |
+| Plug-in | Directory with `plugin.json`, contains an entry assembly and its private dependencies and resources |
+| Loaded | The plug-in assembly has been loaded into the current process. Assembly remains loaded after deactivation |
 
-命名说明：可插拔能力和插件是两个层级。可插拔能力是主程序中可替换的能力，它的实现可以来自主程序（内置实现），也可以来自插件；插件是打包和分发的单位，一个插件可以为多个可插拔能力提供实现。因此代码中用 `Pluggable`（可插拔），不用 `Plugin`，避免把内置的 PP-OCRv6 也说成插件；也不用 `Extension`，避免和 C# 扩展方法类（如 `GameRuntimeExtensions`）混淆。目录和命名空间 `Core/Plugins/` 按子系统命名（即“插件系统”），与特性和类按“它是什么”命名不冲突：内置实现引用 `Core.Plugins` 命名空间，不代表它是插件。
+Naming explanation: Pluggable capabilities and plug-ins are two levels. Pluggable capabilities are replaceable capabilities in the main program. Its implementation can come from the main program (built-in implementation) or from plug-ins; plug-ins are units of packaging and distribution, and one plug-in can provide implementation for multiple pluggable capabilities. Therefore, `Pluggable` (pluggable) is used in the code instead of `Plugin` to avoid referring to the built-in PP-OCRv6 as a plug-in; `Extension` is also used to avoid confusion with C# extension method classes (such as `GameRuntimeExtensions`). Directories and namespaces `Core/Plugins/` are named by subsystems (i.e. the "plugin system"), and do not conflict with features and classes named by "what it is": built-in implementations refer to `Core.Plugins` namespaces, which does not mean it is a plug-in.
 
-## 5. 现状
+## 5. Current situation
 
 ### 5.1 OCR
 
-- 业务代码通过静态属性 `OcrFactory.Paddle` 使用 OCR，约 60 处调用。自动配音的 `QuestVoiceOcrEngine` 注入 `OcrFactory`，使用 `PaddleOcr` 和 `ActiveModelType`。
-- 模型选择是枚举 `PaddleOcrModelConfig`（9 个值，默认 V4Auto），保存在 `OtherConfig.OcrConfig.PaddleOcrModelConfig`。`OtherConfig.Ocr` 只有这一个字段。
-- `OcrFactory.ResolveModelType` 把枚举映射到 `PaddleOcrService.PaddleOcrModelType` 的静态实例。两个 Auto 档按游戏语言选择模型，所以切换游戏语言时设置页会调用 `OcrFactory.Unload()`。
-- `Unload` 立即释放旧的 `PaddleOcrService`。有的调用方把实例保存在字段中（如 `RewardResultRecognizer` 的 `ocrService ??= OcrFactory.Paddle`），任务运行中切换模型时会抛 `ObjectDisposedException`。
-- `MainWindowViewModel` 在 alpha 版本每次升级后把配置强制改为 V6。
-- `InferenceModelDiagnostics` 的 OCR 验证和测速按 `ActiveModelType` 直接 `new PaddleOcrService`。
-- 模型文件来自 NuGet 包 `BetterGI.Assets.Model` 1.0.39。V4、V5 相关文件共约 74 MB，其中中文 Det、Rec 的 V4、V5 四个模型约 37 MB；V6 约 31 MB。
-- 硬件加速设置中的 OCR CPU 线程策略按模型名前缀 `PpOcrDet`、`PpOcrRec` 识别 PaddleOCR 模型。
+- Business code uses OCR through static properties `OcrFactory.Paddle`, called in about 60 places. Autodubbed `QuestVoiceOcrEngine` injects `OcrFactory`, using `PaddleOcr` and `ActiveModelType`.
+- Model selection is enum `PaddleOcrModelConfig` (9 values, default V4Auto), saved in `OtherConfig.OcrConfig.PaddleOcrModelConfig`. `OtherConfig.Ocr` There is only this field.
+- `OcrFactory.ResolveModelType` maps the enum to a static instance of `PaddleOcrService.PaddleOcrModelType`. The two Auto files select models according to the game language, so the settings page will call `OcrFactory.Unload()` when switching the game language.
+- `Unload` releases the old `PaddleOcrService` immediately. Some callers save instances in fields (such as `RewardResultRecognizer` and `ocrService ??= OcrFactory.Paddle`), and `ObjectDisposedException` will be thrown when switching models during task running.
+- `MainWindowViewModel` Force the configuration to V6 after each upgrade to the alpha version.
+- For OCR verification and speed measurement of `InferenceModelDiagnostics` press `ActiveModelType` directly to `new PaddleOcrService`.
+- Model files from NuGet package `BetterGI.Assets.Model` 1.0.39. V4 and V5 related files total about 74 MB, of which the four Chinese Det and Rec models of V4 and V5 are about 37 MB; V6 is about 31 MB.
+- The OCR CPU thread policy in hardware acceleration settings identifies PaddleOCR models by the model name prefix `PpOcrDet`, `PpOcrRec`.
 
-### 5.2 能力替换的现有写法
+### 5.2 Existing writing method of ability replacement
 
-| 能力 | 现有写法 | 问题 |
+| Abilities | Existing writing methods | Problems |
 | --- | --- | --- |
-| OCR 模型 | 枚举 + `switch` | 每加一个模型要改枚举、工厂、界面 |
-| 地图特征匹配 | 字符串 `"SIFT"` + `if` | 同上 |
-| 运行环境 | `IEnumerable<IGameRuntimeProvider>` 按 `Kind` 选择 | 已经是接口加多实现，但选择逻辑写在 `GameRuntimeService` 中，不通用 |
-| 队伍切换、大地图移动 | 具体类，调用方直接 `new` | 无法替换 |
+| OCR model | Enumeration + `switch` | Each time a model is added, the enumeration, factory, and interface must be changed |
+| Map feature matching | String `"SIFT"` + `if` | Same as above |
+| Running environment | `IEnumerable<IGameRuntimeProvider>` Press `Kind` to select | It is already an interface plus multiple implementations, but the selection logic is written in `GameRuntimeService`, which is not universal |
+| Team switching, large map movement | Concrete class, the caller directly `new` | Cannot be replaced |
 
-### 5.3 发布形式
+### 5.3 Release form
 
-`FolderProfile.pubxml` 设置 `SelfContained=true`、`PublishSingleFile=true`。发布目录只有 `BetterGI.exe`，主程序集和依赖都打在单文件包中，没有可供插件编译引用的 `BetterGI.dll`。
+`FolderProfile.pubxml` Set `SelfContained=true`, `PublishSingleFile=true`. The release directory is only `BetterGI.exe`. The main assembly and dependencies are all in a single file package. There is no `BetterGI.dll` for plug-in compilation and reference.
 
-### 5.4 可以复用的基础
+### 5.4 Reusable foundation
 
-- `Plugins/OnnxRuntime/`：程序目录下已有的 ONNX 运行库安装目录。它存放原生 DLL，不是本设计中的插件，扫描时跳过。
-- `SoloTaskRegistry`：启动时扫描程序集中的特性并校验，已为插件预留标识格式 `{pluginId}.{name}`（正则 `^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$`）。可插拔机制沿用“扫描特性、启动时校验”的做法和标识格式。
-- `SoloTaskSettingsTemplates`：按“VM 类型 → 视图类型”注册隐式 DataTemplate，插件设置界面用同样的方式。
-- `IDownloadService`（断点续传、代理、校验）、`ITempFileService`、`PendingCleanupStore`（下次启动时删除）、`Global.ManifestJsonOptions`（snake_case 清单）、`Global.IsNewVersion`（Semver 比较）。
-- `ConfigChangeTracker` 跟踪配置对象图中的属性变化和集合变化，改动自动保存。
+- `Plugins/OnnxRuntime/`: The existing ONNX runtime installation directory under the program directory. It stores native DLL, not a plug-in in this design, and is skipped during scanning.
+- `SoloTaskRegistry`: Scan and verify the features in the assembly at startup, and the identification format `{pluginId}.{name}` (regular `^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$`) has been reserved for plug-ins. The pluggable mechanism follows the "scanning characteristics, verification at startup" approach and identification format.
+- `SoloTaskSettingsTemplates`: Press "VM Type → View Type" to register the implicit DataTemplate, and use the same method in the plug-in setting interface.
+- `IDownloadService` (resumable download, proxy, verification), `ITempFileService`, `PendingCleanupStore` (delete at next startup), `Global.ManifestJsonOptions` (snake_case list), `Global.IsNewVersion` (Semver comparison).
+- `ConfigChangeTracker` Track property changes and collection changes in the configuration object graph, and changes are automatically saved.
 
-## 6. 总体思路
+## 6. General idea
 
-整套机制只有四个概念，内置实现和插件实现走完全相同的路径：
+The entire mechanism has only four concepts, and the built-in implementation and plug-in implementation follow exactly the same path:
 
-| 概念 | 写法 | 主程序自动完成的事 |
+| Concept | Writing method | Things done automatically by the main program |
 | --- | --- | --- |
-| 可插拔能力 | 接口加 `[Pluggable("ocr", "OCR 模型")]` | 启动时扫描主程序集；在 DI 中注册该接口；插件页“功能选择”自动出现一行 |
-| 实现 | 类实现接口并加 `[PluggableImpl("v5", "PP-OCRv5")]` | 扫描主程序集和已启用插件的程序集；加上标识前缀；出现在选择列表中 |
-| 使用 | 注入接口，或调用 `Pluggable.Get<IOcrService>()` | 返回代理，每次调用转发给当前选中的实现 |
-| 选择 | 用户在插件页选择 | 保存到配置；切换后下一次调用生效；旧实例在进行中的调用结束后释放；不可用时回退到默认实现 |
+| Pluggable capability | Add `[Pluggable("ocr", "OCR 模型")]` to the interface | Scan the main assembly at startup; register the interface in DI; a line will automatically appear in the "Function Selection" of the plug-in page |
+| Implementation | Class implements the interface and adds `[PluggableImpl("v5", "PP-OCRv5")]` | Scans the main assembly and plug-in-enabled assemblies; prepends the identifier; appears in the selection list |
+| Use | to inject an interface, or call `Pluggable.Get<IOcrService>()` | to return a proxy, forwarding each call to the currently selected implementation |
+| Select | The user selects on the plug-in page | Save to the configuration; the next call after the switch takes effect; the old instance is released after the ongoing call ends; falls back to the default implementation when unavailable |
 
 ```mermaid
 flowchart LR
@@ -136,16 +136,16 @@ flowchart LR
     REG -- 读写 --> CFG
 ```
 
-依赖方向：
+Depends on direction:
 
-- 插件依赖主程序，主程序不引用任何插件。
-- 业务代码只依赖可插拔能力接口，不知道实现来自哪里，也不知道插件是否存在。
-- `PluginManager` 只负责插件程序集的发现、加载和启停，把找到的实现交给 `PluggableRegistry`，不直接调用任何业务代码。
-- 界面层通过 ViewModel 使用 `PluginManager` 和 `PluggableRegistry`。
+- Plug-ins depend on the main program, and the main program does not reference any plug-ins.
+- The business code only relies on the pluggable capability interface, and we don’t know where the implementation comes from or whether the plug-in exists.
+- `PluginManager` is only responsible for the discovery, loading, starting and stopping of plug-in assemblies, and hands over the found implementation to `PluggableRegistry` without directly calling any business code.
+- The interface layer uses `PluginManager` and `PluggableRegistry` through ViewModel.
 
-代码位置：
+Code location:
 
-主程序中的插件系统集中在 `Core/Plugins/`，与同样运行用户提供代码的 `Core/Script/`（JS 脚本）并列，顶层不新增目录。目录按使用者分为三层：
+The plug-in system in the main program is concentrated in `Core/Plugins/`, which is parallel to `Core/Script/` (JS script) that also runs user-provided code. There is no new directory at the top level. The directory is divided into three levels according to users:
 
 ```text
 BetterGenshinImpact/Core/Plugins/   命名空间 BetterGenshinImpact.Core.Plugins：对插件的稳定接口
@@ -173,36 +173,36 @@ BetterGenshinImpact/Core/Plugins/   命名空间 BetterGenshinImpact.Core.Plugin
    （以后：NuGetPluginSource）
 ```
 
-| 层 | 使用者 | 可见性与兼容性 |
+| Layers | Users | Visibility & Compatibility |
 | --- | --- | --- |
-| 根命名空间 `Core.Plugins` | 声明可插拔能力的业务代码、插件作者 | public，是对插件的稳定接口。不兼容的修改要提高 `MinSdkVersion`（[10.2](#102-兼容性检查)） |
-| `Core.Plugins.Pluggables`、`Core.Plugins.Hosting` | 主程序自身：启动流程、`OcrFactory`、插件页 | 宿主内部，不承诺兼容。代理、槽与租约、启动校验、加载上下文、程序集解析、安装器、NuGet 源、设置存储的实现都是 `internal`，不会出现在开发包的引用程序集中（[9.4](#94-开发包-bettergipluginsdk)）。单元测试项目已有 `InternalsVisibleTo`（`AssemblyInfo.cs`） |
+| Root namespace `Core.Plugins` | Business code and plug-in author declaring pluggability | public, which is a stable interface to plug-ins. Incompatible modifications should be increased by `MinSdkVersion` ([10.2](#102-兼容性检查)) |
+| `Core.Plugins.Pluggables`, `Core.Plugins.Hosting` | The main program itself: startup process, `OcrFactory`, plug-in page | Internal to the host, no compatibility is promised. The implementation of agents, slots and leases, startup verification, loading context, assembly resolution, installer, NuGet source, and settings storage are all `internal` and will not appear in the reference assembly of the development package ([9.4](#94-开发包-bettergipluginsdk)). Unit test projects already have `InternalsVisibleTo`(`AssemblyInfo.cs`) |
 
-- `PluggableRegistry` 和 `PluginManager` 保持 public：插件页的 ViewModel 是 public 类，public 构造函数注入 internal 类型会编译报错（CS0051）。它们留在子命名空间中，开发包文档写明“宿主内部，插件不要使用”。
-- 业务代码和插件需要的操作都在静态入口 `Pluggable` 上（`Get`、`Reset`、`CreateDetached`），不需要接触 `PluggableRegistry`。
-- 依赖方向：根命名空间依赖 `Pluggables/`；`Hosting/` 依赖根命名空间和 `Pluggables/`；`Pluggables/` 不引用 `Hosting/`。没有任何插件时，可插拔机制照样工作。
-- 免写 using：主程序的 `GlobalUsing.cs` 增加 `global using BetterGenshinImpact.Core.Plugins;`，声明可插拔能力的业务代码不需要写 using。开发包（9.4）以后为插件工程添加同一个隐式 using；目前官方插件在源码中显式写 using。
+- `PluggableRegistry` and `PluginManager` remain public: the ViewModel of the plug-in page is a public class, and injecting the internal type into the public constructor will result in a compilation error (CS0051). They remain in the sub-namespace, and the development package documentation states "inside the host, not used by plug-ins".
+- The operations required by the business code and plug-ins are all on the static entrance `Pluggable` (`Get`, `Reset`, `CreateDetached`), and there is no need to contact `PluggableRegistry`.
+- Dependency direction: The root namespace depends on `Pluggables/`; `Hosting/` depends on the root namespace and `Pluggables/`; `Pluggables/` does not reference `Hosting/`. The pluggable mechanism still works without any plug-ins.
+- No need to write using: `GlobalUsing.cs` of the main program is added to `global using BetterGenshinImpact.Core.Plugins;`. Business code that declares pluggable capabilities does not need to write using. The development package (9.4) will add the same implicit using to the plug-in project in the future; currently, official plug-ins explicitly write using in the source code.
 
-其他位置：
+Other locations:
 
-| 位置 | 内容 |
+| Location | Content |
 | --- | --- |
-| 各功能目录 | 可插拔能力接口和内置实现，如 OCR 在 `Core/Recognition/OCR/` |
-| `Core/Config/PluginConfig.cs` | 插件与可插拔能力配置（[第 12 节](#12-配置)），与其他配置放在一起 |
-| `View/Pages/PluginsPage.xaml`、`ViewModel/Pages/Plugins/` | 插件页，按 MVVM 约定放在界面层 |
-| 独立仓库 `bettergi-plugins` | 官方插件工程，见 [9.6](#96-插件仓库-bettergi-plugins) |
+| Catalog of functions | Pluggable capability interfaces and built-in implementations, such as OCR in `Core/Recognition/OCR/` |
+| `Core/Config/PluginConfig.cs` | Plug-in and pluggable capability configuration ([Section 12](#12-配置)), placed together with other configurations |
+| `View/Pages/PluginsPage.xaml`, `ViewModel/Pages/Plugins/` | Plug-in page, placed in the interface layer according to MVVM convention |
+| Independent warehouse `bettergi-plugins` | Official plug-in project, see [9.6](#96-插件仓库-bettergi-plugins) |
 
-## 7. 可插拔能力改造配方
+## 7. Pluggable capability transformation recipe
 
-把主程序中的某个类方法改成可由插件替换，按以下四步进行。以队伍切换为例，现状是调用方直接写 `new SwitchPartyTask(runtime).Start(partyName, ct)`。
+To change a class method in the main program to be replaceable by a plug-in, follow the following four steps. Taking team switching as an example, the current situation is that the caller directly writes `new SwitchPartyTask(runtime).Start(partyName, ct)`.
 
-### 7.1 第一步：确定边界
+### 7.1 Step 1: Determine the boundaries
 
-找出调用方真正需要的那个完整动作，确认不同实现之间可以共享同一组输入和结果。队伍切换的边界是“切换到指定名称的队伍并回到主界面”，打开界面、识别队名等内部步骤不暴露。
+Find out which complete action the caller really needs, and confirm that the same set of inputs and results can be shared between different implementations. The boundary of team switching is "switch to the team with the specified name and return to the main interface". Internal steps such as opening the interface and identifying the team name are not exposed.
 
-### 7.2 第二步：抽出接口
+### 7.2 Step 2: Extract the interface
 
-在功能目录新建接口，加 `[Pluggable]`，按 [7.5](#75-接口规则) 设计方法：
+Create a new interface in the function directory, add `[Pluggable]`, and press [7.5](#75-接口规则) Design method:
 
 ```csharp
 /// <summary>队伍切换。实现无需线程安全，任务中不会并发调用。</summary>
@@ -217,9 +217,9 @@ public interface IPartySwitcher
 }
 ```
 
-### 7.3 第三步：把现有代码变成默认实现
+### 7.3 Step 3: Turn existing code into default implementation
 
-现有类的构造函数只依赖长期服务时，让它直接实现接口并加特性。构造函数里有调用上下文（`SwitchPartyTask` 需要 `GameRuntime`）时，加一个适配类，现有类保持不变：
+When the constructor of an existing class relies only on long-term services, let it directly implement the interface and add attributes. When there is a calling context in the constructor (`SwitchPartyTask` requires `GameRuntime`), add an adaptation class and the existing class remains unchanged:
 
 ```csharp
 /// <summary>内置队伍切换：沿用 SwitchPartyTask 的识别与操作流程。</summary>
@@ -232,48 +232,48 @@ internal sealed class BuiltinPartySwitcher : IPartySwitcher
 }
 ```
 
-### 7.4 第四步：替换调用点
+### 7.4 Step 4: Replace the call point
 
-- DI 创建的类：构造函数注入 `IPartySwitcher`。
-- 其他代码（现有任务大多是 `new` 出来的）：`await Pluggable.Get<IPartySwitcher>().SwitchAsync(runtime, partyName, ct)`。
-- 全局搜索原来的 `new SwitchPartyTask(`，确认除适配类外没有遗漏。
-- 已经有大量调用的静态门面（如 `OcrFactory.Paddle`）保留不动，只把门面内部改为返回 `Pluggable.Get<T>()`。
+- DI created classes: constructor injection `IPartySwitcher`.
+- Other codes (most of the existing tasks came out of `new`): `await Pluggable.Get<IPartySwitcher>().SwitchAsync(runtime, partyName, ct)`.
+- Search the original `new SwitchPartyTask(` globally to confirm that nothing is missing except the adaptation class.
+- Static facades that have been called a lot (such as `OcrFactory.Paddle`) remain unchanged, and only the interior of the facade is changed to return `Pluggable.Get<T>()`.
 
-完成后编译、确认内置实现的行为不变即可。不需要写注册代码、配置字段或界面：插件页“功能选择”自动出现“队伍切换”一行；插件只要提供带 `[PluggableImpl]` 的 `IPartySwitcher` 实现，就会出现在选择列表中。
+After completion, compile and confirm that the behavior of the built-in implementation remains unchanged. There is no need to write registration code, configuration fields or interfaces: the "Team Switching" line automatically appears in the "Function Selection" of the plug-in page; as long as the plug-in provides the implementation of `IPartySwitcher` with `[PluggableImpl]`, it will appear in the selection list.
 
-### 7.5 接口规则
+### 7.5 Interface rules
 
-代理需要知道每次调用何时结束，才能在切换后安全释放旧实例。以下规则在启动时校验（[8.6](#86-启动校验)），违反时开发版直接报错：
+The agent needs to know when each call ends so it can safely release the old instance after the switch. The following rules are verified at startup ([8.6](#86-启动校验)). If violated, the development version will directly report an error:
 
-1. 接口必须是 `public`，只包含方法，不能有属性和事件。
-2. 方法返回 `void`、普通值、`Task` 或 `Task<T>`。不能返回 `ValueTask`、`IAsyncEnumerable<T>`。
-3. 调用上下文（`GameRuntime`、`CancellationToken`、业务参数）通过方法参数传入。实现的构造函数只注入长期服务（`AllConfig`、`BgiOnnxSessionFactory`、`ILogger<T>`、插件的 `IPluginContext` 等）。
-4. 返回值在调用结束后不能依赖实现实例继续工作（例如返回一个需要实现保持存活的会话对象）。
-5. 接口的注释写清前置条件、结束状态、异常约定和线程要求。OCR 会被实时触发器和任务同时调用，实现必须线程安全；队伍切换只在任务中调用，不要求线程安全。
-6. 粒度宜粗：一个方法对应一个完整动作，不把内部步骤拆成多个方法，否则不同实现很难共享接口。
-7. 实现内部的键鼠操作和截图之间按项目约定留出延时（游戏响应约 30～60 ms，30 fps 下输入过快会丢失），这一点在接口注释中提醒插件作者。
+1. The interface must be `public`, which only contains methods and cannot have properties and events.
+2. The method returns `void`, normal value, `Task` or `Task<T>`. Cannot return `ValueTask`, `IAsyncEnumerable<T>`.
+3. The calling context (`GameRuntime`, `CancellationToken`, business parameters) is passed in through method parameters. The implemented constructor only injects long-lived services (`AllConfig`, `BgiOnnxSessionFactory`, `ILogger<T>`, plugin's `IPluginContext`, etc.).
+4. The return value cannot rely on the implementation instance to continue working after the call is completed (for example, returning a session object that needs to be kept alive by the implementation).
+5. The annotations of the interface clearly state the preconditions, end status, exception conventions and thread requirements. OCR will be called by real-time triggers and tasks at the same time, and the implementation must be thread-safe; team switching is only called in tasks, and thread safety is not required.
+6. The granularity should be coarse: one method corresponds to a complete action, and internal steps should not be split into multiple methods, otherwise it will be difficult for different implementations to share interfaces.
+7. Allow a delay between internal keyboard and mouse operations and screenshots according to the project agreement (the game response is about 30~60 ms, and input too fast at 30 fps will be lost). This is reminded to the plug-in author in the interface comments.
 
-### 7.6 特殊情况
+### 7.6 Special circumstances
 
-| 情况 | 做法 |
+| Situation | Practice |
 | --- | --- |
-| 某次调用要使用指定实现（如路径文件中单独指定的地图匹配方式） | `Pluggable.Get<T>("builtin.sift")`，返回绑定到该实现的代理；该实现不可用时回退到默认实现 |
-| 配置变化后实现需要重建（例如实现在构造时读取了某项配置） | 调用 `Pluggable.Reset<T>()`，当前实例在进行中的调用结束后释放，下一次调用重新创建 |
-| 诊断、测速需要一个不影响全局的独立实例 | `Pluggable.CreateDetached<T>(params object[] args)`，按当前选中的实现创建新实例，`args` 补充构造参数，调用方负责释放 |
-| 现有实现是静态方法或静态类 | 新建一个默认实现类，在方法中调用原静态方法 |
-| 接口确实需要改动 | 视为不兼容修改，需要提高 `MinSdkVersion`（[10.2](#102-兼容性检查)）。能新增一个可插拔能力解决时，优先新增，不修改已有接口 |
+| A certain call should use the specified implementation (such as the map matching method specified separately in the path file) | `Pluggable.Get<T>("builtin.sift")`, return the agent bound to the implementation; fall back to the default implementation when the implementation is unavailable |
+| The implementation needs to be rebuilt after configuration changes (for example, the implementation reads a certain configuration during construction) | Call `Pluggable.Reset<T>()`, the current instance is released after the ongoing call ends, and will be recreated on the next call |
+| Diagnosis and speed testing require an independent instance that does not affect the global situation | `Pluggable.CreateDetached<T>(params object[] args)`, create a new instance according to the currently selected implementation, `args` Supplement the construction parameters, the caller is responsible for releasing |
+| The existing implementation is a static method or static class | Create a new default implementation class and call the original static method in the method |
+| The interface really needs to be changed | It is considered an incompatible modification and needs to be increased by `MinSdkVersion` ([10.2](#102-兼容性检查)). When a pluggable capability can be added to solve the problem, the new one will be given priority and the existing interface will not be modified |
 
-### 7.7 检查清单
+### 7.7 Checklist
 
-- [ ] 接口加了 `[Pluggable]`，标识为小写 snake_case，显示名用中文；
-- [ ] 接口满足 7.5 的规则，注释写清了前置条件、结束状态、异常和线程要求；
-- [ ] 恰好一个内置实现带 `IsDefault = true`，行为与改造前一致；
-- [ ] 原来的直接创建（`new`）全部替换为注入或 `Pluggable.Get<T>()`；
-- [ ] 调用方没有把业务状态（如 `RunnerContext.PartyName`）的维护交给实现，状态仍由调用方维护。
+- [ ] `[Pluggable]` is added to the interface, the identifier is lowercase snake_case, and the display name is in Chinese;
+- [ ] The interface meets the rules of 7.5, and the comments clearly state the preconditions, end status, exceptions and thread requirements;
+- [ ] Exactly one built-in implementation with `IsDefault = true`, the behavior is the same as before the transformation;
+- [ ] The original direct creation (`new`) is all replaced by injection or `Pluggable.Get<T>()`;
+- [ ] The caller does not leave the maintenance of the business state (such as `RunnerContext.PartyName`) to the implementation, and the state is still maintained by the caller.
 
-## 8. 可插拔机制
+## 8. Pluggable mechanism
 
-### 8.1 特性
+### 8.1 Features
 
 ```csharp
 /// <summary>把接口声明为可插拔能力。只在主程序中使用，插件不能新增可插拔能力。</summary>
@@ -308,11 +308,11 @@ public sealed class PluggableImplAttribute(string name, string displayName) : At
 }
 ```
 
-实现名称不带前缀，前缀由来源决定：主程序中的实现为 `builtin.`，插件中的实现为 `<插件标识>.`。插件作者无法写出冒充内置实现或其他插件的标识。
+Implementation names are not prefixed, the prefix is ​​​​determined by the source: `builtin.` for implementations in the main program, `<插件标识>.` for implementations in plugins. Plug-in authors cannot write identifiers that pretend to be built-in implementations or other plug-ins.
 
-### 8.2 注册表
+### 8.2 Registry
 
-`PluggableRegistry` 在 `App.xaml.cs` 的 `ConfigureServices` 中创建（与 `SoloTaskRegistry` 相同，构造时传入主程序集）：
+`PluggableRegistry` is created in `ConfigureServices` of `App.xaml.cs` (same as `SoloTaskRegistry`, passed in the main assembly during construction):
 
 ```csharp
 // 可插拔机制：扫描主程序集中的可插拔能力和内置实现，并把每个可插拔能力接口注册为代理
@@ -321,80 +321,80 @@ services.AddSingleton(pluggables);
 pluggables.RegisterProxies(services);
 ```
 
-`RegisterProxies` 为每个可插拔能力执行 `services.AddSingleton(contractType, _ => pluggables.GetProxy(contractType))`，DI 中的类可以直接注入可插拔能力接口。
+`RegisterProxies` executes `services.AddSingleton(contractType, _ => pluggables.GetProxy(contractType))` for each pluggable capability, and classes in DI can be directly injected into the pluggable capability interface.
 
-| 成员 | 说明 |
+| Members | Description |
 | --- | --- |
-| `All` | 全部可插拔能力的描述（标识、名称、说明、接口类型） |
-| `GetImplementations(pluggableId)` | 当前可用的实现，内置在前，插件实现按插件名称排序 |
-| `GetSelection(pluggableId)` | 保存的选择、实际使用的实现、是否回退，供界面显示 |
-| `Select(pluggableId, implementationId)` | 保存选择，当前实例在进行中的调用结束后释放 |
-| `GetProxy<T>()`、`GetProxy<T>(implementationId)` | 代理，见 8.3 |
-| `Reset<T>()`、`CreateDetached<T>(args)` | 见 [7.6](#76-特殊情况) |
-| `Changed` 事件 | 实现增减、选择变化、实例重建时触发，参数带可插拔能力标识 |
-| 内部：`AddPluginAssembly`、`RemovePluginAsync`、`Incompatible` 事件 | 供 `PluginManager` 使用 |
+| `All` | Description of all pluggable capabilities (identification, name, description, interface type) |
+| `GetImplementations(pluggableId)` | Currently available implementations, built-in first, plug-in implementations sorted by plug-in name |
+| `GetSelection(pluggableId)` | Saved selection, actual implementation, whether to roll back, for interface display |
+| `Select(pluggableId, implementationId)` | Saves the selection and releases the current instance after the ongoing call ends |
+| `GetProxy<T>()`, `GetProxy<T>(implementationId)` | Agent, see 8.3 |
+| `Reset<T>()`, `CreateDetached<T>(args)` | See [7.6](#76-特殊情况) |
+| `Changed` Event | Triggered when adding or subtracting, selecting changes, or instance rebuilding, and the parameters have pluggable capability flags |
+| Internal: `AddPluginAssembly`, `RemovePluginAsync`, `Incompatible` events | For use by `PluginManager` |
 
-静态入口 `Pluggable` 提供 `Get<T>()`、`Get<T>(implementationId)`、`Reset<T>()`、`CreateDetached<T>(args)`，内部转发给 `App.GetService<PluggableRegistry>()`。没有经过 DI 创建的业务代码和插件都只通过它操作可插拔能力。静态类 `Pluggable` 与特性类 `PluggableAttribute` 可以并存：C# 解析 `[Pluggable]` 时只选派生自 `Attribute` 的类型，静态类不参与。
+Static entry `Pluggable` provides `Get<T>()`, `Get<T>(implementationId)`, `Reset<T>()`, `CreateDetached<T>(args)` and forwards internally to `App.GetService<PluggableRegistry>()`. Business codes and plug-ins that have not been created through DI only operate pluggable capabilities through it. Static class `Pluggable` and attribute class `PluggableAttribute` can coexist: C# only selects types derived from `Attribute` when parsing `[Pluggable]`, and static classes do not participate.
 
-### 8.3 代理、实例与租约
+### 8.3 Agents, Instances and Leases
 
-调用方拿到的是 `DispatchProxy` 生成的代理对象，它实现可插拔能力接口，每个可插拔能力一个，长期不变。调用方把它保存在字段中也不会过期。
+What the caller gets is the proxy object generated by `DispatchProxy`, which implements the pluggable capability interface, one for each pluggable capability, and remains unchanged for a long time. It will not expire even if the caller saves it in the field.
 
-每个可插拔能力有一个“槽”，记录当前实现、当前实例和实例上进行中的调用数（租约）。一次调用的过程：
+Each pluggable capability has a "slot" that records the current implementation, the current instance, and the number of calls (leases) in progress on the instance. The process of a call:
 
-1. 代理向槽申请租约：槽按选择确定实现；还没有实例时创建实例；租约计数加 1。
-2. 代理用反射调用实例上的同名方法。
-3. 方法返回普通值时，在 `finally` 中归还租约；返回 `Task` 时，在任务完成后归还租约。
-4. 反射包装的 `TargetInvocationException` 被拆开，抛出原始异常，调用方看到的异常与直接调用实现时相同。
+1. The agent applies for a lease from the slot: the slot is implemented according to the selection; an instance is created if there is no instance yet; the lease count is increased by 1.
+2. The agent uses reflection to call the method of the same name on the instance.
+3. When the method returns a normal value, the lease is returned in `finally`; when it returns `Task`, the lease is returned after the task is completed.
+4. The reflection-wrapped `TargetInvocationException` is unpacked and the original exception is thrown. The exception seen by the caller is the same as when the implementation is called directly.
 
-切换时（选择变化、插件启用或停用、`Reset<T>()`），槽把当前实例标记为“退役”并清空。新调用会创建新实例；退役实例在租约归零后释放（实现了 `IAsyncDisposable` 或 `IDisposable` 时）。进行中的调用总是在原来的实例上完成，不会遇到已释放的对象。
+When switching (selection changes, plug-in enabled or disabled, `Reset<T>()`), the slot marks the current instance as "retired" and clears it. New calls create new instances; retired instances are released when the lease reaches zero (when `IAsyncDisposable` or `IDisposable` is implemented). In-progress calls are always completed on the original instance and will not encounter released objects.
 
-实例的生命周期因此是：选中后第一次调用时创建，一直复用到被切换，然后在最后一个调用结束后释放。实现可以在构造函数中加载模型等重量级资源。
+The life cycle of the instance is therefore: created on the first call after selection, reused until switched, and then released after the last call. Implementations can load heavyweight resources such as models in the constructor.
 
-性能：代理每次调用多一次反射调用和一次计数加减，约为微秒级。OCR 单次识别为毫秒级，队伍切换为秒级，影响可以忽略。不要把每帧调用成千上万次的细粒度方法做成可插拔能力（规则 6）。
+Performance: Each proxy call requires one more reflection call and one count addition and subtraction, which is about microseconds. A single OCR recognition takes milliseconds, and team switching takes seconds, so the impact is negligible. Don’t make fine-grained methods that are called thousands of times per frame pluggable (Rule 6).
 
-### 8.4 实例创建
+### 8.4 Instance creation
 
-实例用 `ActivatorUtilities.CreateInstance(provider, type, args)` 创建，构造函数参数从服务容器解析：
+The instance is created with `ActivatorUtilities.CreateInstance(provider, type, args)` and the constructor parameters are resolved from the service container:
 
-- 内置实现使用主程序的服务容器；
-- 插件实现使用插件服务容器：先提供该插件的 `IPluginContext`、`IPluginSettingsStore` 和分类名为 `Plugin.<插件标识>` 的日志，其余转到主程序的服务容器。
+- Built-in implementation of the service container using the main program;
+- The plug-in implementation uses the plug-in service container: first provide the plug-in’s logs of `IPluginContext`, `IPluginSettingsStore` and category name `Plugin.<插件标识>`, and the rest are transferred to the service container of the main program.
 
-主程序的内部服务没有兼容性承诺，插件构造函数中注入的主程序类型在版本间可能变化，见 [10.2](#102-兼容性检查)。
+There is no compatibility commitment for the main program's internal services, and the main program type injected in the plug-in constructor may change between versions, see [10.2](#102-兼容性检查).
 
-注册表在 DI 容器构建前创建，第一次创建实例时才使用服务容器（届时取 `App.ServiceProvider`）。实例在第一次调用的线程上同步创建：OCR 首次使用和每次切换后的第一次识别会等待模型加载，与现在调用 `Unload` 后的行为相同。
+The registry is created before the DI container is built, and the service container is used only when the instance is created for the first time (then take `App.ServiceProvider`). Instances are created synchronously on the thread of the first call: the first use of OCR and the first recognition after each switch wait for the model to load, the same behavior as now after calling `Unload`.
 
-### 8.5 选择、回退与配置
+### 8.5 Selection, rollback and configuration
 
-选择保存在 `PluginConfig.Selections` 中（[第 12 节](#12-配置)），每个可插拔能力一项，没有保存的可插拔能力使用默认实现。选择集中保存，新增可插拔能力时不需要新增配置字段；功能自己的设置界面（如设置页的 OCR 配置）显示选择时，也读写同一份记录，各处保持一致。
+Select to save in `PluginConfig.Selections` ([Section 12](#12-配置)), one item for each pluggable capability. Unsaved pluggable capabilities use the default implementation. Select centralized saving, and there is no need to add new configuration fields when adding pluggable capabilities; when the function's own setting interface (such as the OCR configuration on the setting page) displays the selection, the same record will be read and written, and it will be consistent everywhere.
 
-- 选中的实现不可用时回退到默认实现，但不改写保存的选择。插件重新启用后，原来的选择自动恢复。
-- 保存的实现标识不属于任何已知插件（插件可能已被卸载）时，同样按回退处理。
-- 回退时插件页显示提示，例如“所选实现来自未启用的插件，当前使用 PP-OCRv6。”，下拉框中保留一项“ppocr_v5.model（插件未启用）”。
-- 插件实现创建实例失败时记录日志，该可插拔能力暂时回退到默认实现，直到用户重新选择或重新启用该插件。默认实现创建失败时照常抛出异常，与改造前相同。
+- Fallback to the default implementation if the selected implementation is unavailable, but does not overwrite the saved selection. When the plug-in is re-enabled, the original selection is automatically restored.
+- When the saved implementation ID does not belong to any known plug-in (the plug-in may have been uninstalled), the same fallback process is performed.
+- When rolling back, the plug-in page displays a prompt, such as "The selected implementation comes from an unenabled plug-in, currently using PP-OCRv6.", and an item "ppocr_v5.model (plug-in not enabled)" is retained in the drop-down box.
+- The plug-in implementation logs when it fails to create an instance, and the pluggable capability temporarily falls back to the default implementation until the user reselects or re-enables the plug-in. The default implementation will throw an exception as usual when creation fails, the same as before the transformation.
 
-### 8.6 启动校验
+### 8.6 Start verification
 
-`PluggableRegistry` 构造时校验主程序集，插件程序集在启用时校验。参照 `SoloTaskRegistry`，主程序集校验失败直接抛出异常，开发时第一次启动就能发现；插件校验失败只让该插件进入“加载失败”状态。
+`PluggableRegistry` The main assembly is verified when constructed, and the plug-in assembly is verified when enabled. Refer to `SoloTaskRegistry`, if the main assembly verification fails, an exception will be thrown directly, which can be found during the first startup during development; if the plug-in verification fails, the plug-in will only enter the "loading failure" state.
 
-| 校验项 | 适用 |
+| Check item | Applicable |
 | --- | --- |
-| 可插拔能力标识、实现名称符合小写 snake_case，完整实现标识符合 `^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$` | 全部 |
-| 可插拔能力标识不重复；同一可插拔能力下实现标识不重复 | 全部 |
-| 接口满足 [7.5](#75-接口规则) 的规则 1、2 | 主程序 |
-| 每个可插拔能力恰好一个 `IsDefault` 实现 | 主程序 |
-| 带 `[PluggableImpl]` 的类是非抽象类，且恰好实现一个可插拔能力接口 | 全部 |
-| 插件实现不能设置 `IsDefault` | 插件 |
+| The pluggable capability identifier and implementation name conform to lowercase snake_case, and the complete implementation identifier conforms to `^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$` | All |
+| No duplication of pluggable capability identifiers; no duplication of identifiers under the same pluggable capability | All |
+| The interface satisfies the rules 1 and 2 of [7.5](#75-接口规则) | Main program |
+| Exactly one `IsDefault` implementation for each pluggable capability | Main program |
+| The class with `[PluggableImpl]` is a non-abstract class and happens to implement a pluggable capability interface | All |
+| Plug-in implementation cannot be set `IsDefault` | Plug-in |
 
-### 8.7 二进制不兼容
+### 8.7 Binary incompatibility
 
-插件依赖整个主程序。主程序删除或修改了插件用到的公开成员时，加载、创建实例或调用时会抛 `TypeLoadException`、`MissingMethodException`、`MissingFieldException`、`MissingMemberException`、`FileNotFoundException` 或 `FileLoadException`。JIT 在首次调用方法时才解析成员，所以这类异常可能在调用时才出现。
+Plug-ins depend on the entire main program. When the main program deletes or modifies the public members used by the plug-in, `TypeLoadException`, `MissingMethodException`, `MissingFieldException`, `MissingMemberException`, `FileNotFoundException` or `FileLoadException` will be thrown when loading, creating an instance or calling. The JIT resolves members only when the method is first called, so this type of exception may not occur until the method is called.
 
-代理统一处理：调用插件实现时出现这类异常，本次调用照常抛出，同时触发 `Incompatible` 事件。`PluginManager` 收到后停用该插件，状态改为“加载失败：与当前版本不兼容”，并弹出提示。之后的调用回退到默认实现。
+Unified handling by the agent: If this type of exception occurs when calling the plug-in implementation, this call will be thrown as usual and the `Incompatible` event will be triggered at the same time. `PluginManager` After receiving it, deactivate the plug-in, the status will change to "Loading failed: incompatible with the current version", and a prompt will pop up. Subsequent calls fall back to the default implementation.
 
-## 9. 插件包
+## 9. Plug-in package
 
-### 9.1 目录
+### 9.1 Table of Contents
 
 ```text
 <程序目录>/
@@ -414,14 +414,14 @@ pluggables.RegisterProxies(services);
          └─ settings.json         插件设置，见 11.5
 ```
 
-- 插件文件放在程序目录的 `Plugins/` 下，与 `OnnxRuntime` 并列。插件属于程序扩展，不放进 `User/`，避免用户复制 `User/` 迁移版本时把二进制文件一起带走。
-- 插件设置属于用户数据，放在 `User/PluginData/<插件标识>/`。卸载插件时保留，重新安装后设置恢复。
-- 以 `.` 开头的子目录、没有 `plugin.json` 的子目录不参与扫描。
-- 安装功能总是以插件标识作为目录名。手动复制的目录名不同也能加载；标识重复时只加载先扫描到的一个，其余显示“标识重复”。
+- The plug-in file is placed under `Plugins/` in the program directory, parallel to `OnnxRuntime`. Plug-ins are program extensions and are not included in `User/` to prevent users from copying `User/` and taking away the binary files when migrating the version.
+- Plug-in settings belong to user data and are placed in `User/PluginData/<插件标识>/`. It is retained when uninstalling the plug-in, and the settings are restored after reinstalling.
+- Subdirectories starting with `.` and subdirectories without `plugin.json` are not included in the scan.
+- The install function always uses the plugin ID as the directory name. Manually copied directories with different names can also be loaded; when the identifiers are duplicated, only the one scanned first will be loaded, and "duplicate identifiers" will be displayed for the others.
 
-### 9.2 清单 plugin.json
+### 9.2 Manifest plugin.json
 
-清单在构建时生成（官方插件由 `bettergi-plugins` 的 `Directory.Build.targets` 生成，以后由开发包 9.4 生成），插件作者不需要手写。`ppocr_v5` 实际生成的清单：
+The manifest is generated at build time (the official plugin is generated by `Directory.Build.targets` of `bettergi-plugins`, and later by development package 9.4), and the plugin author does not need to write it by hand. `ppocr_v5` Actual generated list:
 
 ```json
 {
@@ -439,57 +439,57 @@ pluggables.RegisterProxies(services);
 }
 ```
 
-| 字段 | 必填 | 规则 |
+| Field | Required | Rules |
 | --- | --- | --- |
-| `manifest_version` | 是 | 目前为 1 |
-| `id` | 是 | 小写字母开头，只含小写字母、数字、下划线，最长 32 个字符。`builtin`、`bgi`、`onnxruntime` 保留 |
-| `name`、`version` | 是 | `version` 为 Semver |
-| `entry` | 是 | 入口程序集，插件目录内的相对路径，不能含 `..` |
-| `sdk_version` | 是 | 编译时使用的开发包版本，即对应的 BetterGI 版本，同时是插件支持的最低 BetterGI 版本 |
-| `max_host_version` | 否 | 支持的最高 BetterGI 版本，空字符串表示不限 |
-| `package_id` | 否 | 对应的 NuGet 包标识，用于检查更新 |
-| `authors`、`description`、`homepage` | 否 | `homepage` 只接受 http、https 地址 |
-| `icon` | 否 | 插件目录内的相对路径。目前插件页不显示图标，读取时忽略 |
+| `manifest_version` | Yes | Currently 1 |
+| `id` | Yes | Starts with a lowercase letter, contains only lowercase letters, numbers, and underscores, and can be up to 32 characters long. `builtin`, `bgi`, `onnxruntime` Reserved |
+| `name`, `version` | is | `version` for Semver |
+| `entry` | Yes | Entry assembly, relative path in the plug-in directory, cannot contain `..` |
+| `sdk_version` | Yes | The development package version used when compiling, that is, the corresponding BetterGI version, and the minimum BetterGI version supported by the plug-in |
+| `max_host_version` | No | The highest supported BetterGI version, empty string means unlimited |
+| `package_id` | No | The corresponding NuGet package ID, used to check for updates |
+| `authors`, `description`, `homepage` | No | `homepage` Only accept http, https addresses |
+| `icon` | No | Relative path within the plugin directory. Currently, the icon is not displayed on the plug-in page and is ignored when reading |
 
-清单用 `Global.ManifestJsonOptions` 读取（System.Text.Json，snake_case），与 JS 脚本清单一致，未知字段忽略。清单中不列出插件提供的实现，实现由扫描程序集得到。
+The manifest is read with `Global.ManifestJsonOptions` (System.Text.Json, snake_case), which is consistent with the JS script manifest, and unknown fields are ignored. The implementation provided by the plug-in is not listed in the manifest and is obtained by scanning the assembly.
 
-### 9.3 安装包格式
+### 9.3 Installation package format
 
-zip 和 nupkg 都是 zip 压缩包，内容约定如下：
+Both zip and nupkg are zip compressed packages, and the content convention is as follows:
 
-| 格式 | 插件文件的位置 | 用途 |
+| Format | Location of plug-in files | Purpose |
 | --- | --- | --- |
-| `.zip` | 根目录或唯一的顶层目录中有 `plugin.json` | 发布附件、手动分发 |
-| `.nupkg` | 包内 `plugin/` 目录，其中有 `plugin.json` | 发布到 NuGet 源 |
+| `.zip` | There are `plugin.json` in the root directory or the only top-level directory | Publish attachments, manual distribution |
+| `.nupkg` | `plugin/` directory inside package, which contains `plugin.json` | Publish to NuGet source |
 
-nupkg 的元数据：
+Metadata for nupkg:
 
-- 包类型 `BetterGIPlugin`（nuspec 的 `packageTypes`），用于在 NuGet 源中筛选插件；
-- 不声明任何依赖。BetterGI 不做 NuGet 依赖解析，插件的私有依赖必须放在 `plugin/` 中；
-- 官方插件的包标识以 `BetterGI.Plugin.` 开头。
+- Package type `BetterGIPlugin` (nuspec's `packageTypes`), used to filter plugins in NuGet sources;
+- Does not declare any dependencies. BetterGI does not perform NuGet dependency resolution, and the private dependencies of the plug-in must be placed in `plugin/`;
+- The package ID of official plugins starts with `BetterGI.Plugin.`.
 
-### 9.4 开发包 BetterGI.PluginSdk
+### 9.4 Development Kit BetterGI.PluginSdk
 
-主程序是单文件发布，发布目录中没有 `BetterGI.dll`，第三方插件无法直接引用。因此每次发布 BetterGI 时同时发布 NuGet 包 `BetterGI.PluginSdk`，版本号与 BetterGI 相同：
+The main program is released as a single file. There is no `BetterGI.dll` in the release directory, and third-party plug-ins cannot be directly referenced. Therefore, every time BetterGI is released, NuGet package `BetterGI.PluginSdk` is also released, with the same version number as BetterGI:
 
-| 内容 | 说明 |
+| Content | Description |
 | --- | --- |
-| `ref/net10.0-windows10.0.22621.0/BetterGI.dll` 等 | 主程序及 `Fischless.*` 的引用程序集（`ProduceReferenceAssembly` 生成，只含公开成员的签名），只用于编译 |
-| 依赖 | 主程序使用的 NuGet 包（OpenCvSharp、WPF-UI、CommunityToolkit.Mvvm、Microsoft.Extensions.* 等），声明为 `exclude="Runtime,Native,ContentFiles"`，插件编译时可用，但不会复制到插件输出 |
-| `build/BetterGI.PluginSdk.targets` | 见下 |
+| `ref/net10.0-windows10.0.22621.0/BetterGI.dll` etc. | The main program and the reference assembly of `Fischless.*` (generated by `ProduceReferenceAssembly`, only containing the signatures of public members), only used for compilation |
+| Dependencies | NuGet packages used by the main program (OpenCvSharp, WPF-UI, CommunityToolkit.Mvvm, Microsoft.Extensions.*, etc.), declared as `exclude="Runtime,Native,ContentFiles"`, are available when the plug-in is compiled, but will not be copied to the plug-in output |
+| `build/BetterGI.PluginSdk.targets` | See below |
 
-`BetterGI.PluginSdk.targets` 的作用：
+The function of `BetterGI.PluginSdk.targets`:
 
-1. 设置 `EnableDynamicLoading=true`，生成供插件加载上下文解析私有依赖的 deps.json；
-2. 构建时按工程属性生成 `plugin.json`：`BgiPluginId` → `id`，`BgiPluginName` → `name`，`Version`、`Authors`、`Description`、`PackageId` 对应同名字段，`sdk_version` 取开发包版本；
-3. `dotnet pack` 时把整个输出目录打进 `plugin/`，设置包类型 `BetterGIPlugin`，不输出依赖（`IncludeBuildOutput=false`、`SuppressDependenciesWhenPacking=true`）；
-4. 添加隐式 using `<Using Include="BetterGenshinImpact.Core.Plugins" />`，插件作者不需要为 `[PluggableImpl]`、`IPluginContext` 等写 using。
+1. Set `EnableDynamicLoading=true` to generate deps.json for plug-in loading context to parse private dependencies;
+2. `plugin.json` is generated according to the project properties during construction: `BgiPluginId` → `id`, `BgiPluginName` → `name`, `Version`, `Authors`, `Description`, `PackageId` corresponding to the field with the same name, `sdk_version` takes the development package version;
+3. When `dotnet pack`, type the entire output directory into `plugin/`, set the package type `BetterGIPlugin`, and do not output dependencies (`IncludeBuildOutput=false`, `SuppressDependenciesWhenPacking=true`);
+4. Add implicit using `<Using Include="BetterGenshinImpact.Core.Plugins" />`, plug-in author does not need to write using for `[PluggableImpl]`, `IPluginContext`, etc.
 
-引用程序集只包含公开成员，正好就是插件可以使用的范围：插件依赖整个主程序，但只能用到 `public` 的部分。可插拔机制和插件宿主的内部类型是 `internal`（[第 6 节](#6-总体思路)），不在引用程序集中，插件无法依赖它们。
+The reference assembly only contains public members, which is exactly what the plug-in can use: the plug-in depends on the entire main program, but can only use the `public` part. The internal types of the pluggable mechanism and the plug-in host are `internal` ([Section 6](#6-总体思路)), which are not in the referenced assembly and plug-ins cannot rely on them.
 
-### 9.5 插件工程示例
+### 9.5 Plug-in project example
 
-第三方插件的工程文件：
+Project files for third-party plug-ins:
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -508,7 +508,7 @@ nupkg 的元数据：
 </Project>
 ```
 
-只提供实现的插件不需要入口类，写实现即可。`PluggableImpl`、`IPluginContext` 来自开发包添加的隐式 using，`IPartySwitcher`、`GameRuntime` 等主程序类型按各自的命名空间引用：
+Plug-ins that only provide implementation do not need an entry class, just write the implementation. `PluggableImpl`, `IPluginContext` come from the implicit using added by the development package, and main program types such as `IPartySwitcher` and `GameRuntime` are referenced according to their respective namespaces:
 
 ```csharp
 /// <summary>示例：先尝试快捷切换，失败时使用内置流程。</summary>
@@ -524,13 +524,13 @@ public sealed class FastPartySwitcher(IPluginContext plugin) : IPartySwitcher
 }
 ```
 
-`dotnet build` 生成可直接复制到 `Plugins/` 的目录，`dotnet pack` 生成可发布到 NuGet 的包。完整实现标识为 `my_party_switch.fast`。
+`dotnet build` generates a directory that can be copied directly to `Plugins/`, and `dotnet pack` generates a package that can be published to NuGet. The complete implementation is identified as `my_party_switch.fast`.
 
-开发包尚未实现（[第 19 节](#19-实施步骤)）。实现时工程放在主程序仓库 `Build/BetterGI.PluginSdk/`：引用主程序工程，打包引用程序集和 `BetterGI.PluginSdk.targets`，由 CI 在发布时执行。`bettergi-plugins` 的 `Directory.Build.targets` 中的清单生成和打包步骤可以直接移入这个 targets。
+The development package has not yet been implemented ([第 19 节](#19-实施步骤)). During implementation, the project is placed in the main program warehouse `Build/BetterGI.PluginSdk/`: the main program project is referenced, and the reference assembly and `BetterGI.PluginSdk.targets` are packaged and executed by CI when publishing. The manifest generation and packaging steps in `bettergi-plugins` of `Directory.Build.targets` can be moved directly into this targets.
 
-### 9.6 插件仓库 bettergi-plugins
+### 9.6 Plug-in warehouse bettergi-plugins
 
-官方插件在独立仓库 `bettergi-plugins` 中开发，与主程序仓库放在同一个目录下：
+The official plug-in is developed in an independent warehouse `bettergi-plugins` and placed in the same directory as the main program warehouse:
 
 ```text
 MainProject/
@@ -545,40 +545,40 @@ MainProject/
       └─ BetterGI.Plugin.ExperimentalTeleport/   实验传送插件（第 18 节），带素材和设置界面
 ```
 
-`Directory.Build.targets` 为设置了 `BgiPluginId` 的工程完成：
+`Directory.Build.targets` Completed for projects with `BgiPluginId` set:
 
-1. 以 `ProjectReference` 引用主程序工程（`Private=false`，按 x64 编译），主程序及其依赖不进入插件目录；`src/Shared` 的源码默认编入，`BgiIncludeSharedSource=false` 时跳过；
-2. 引用 `BetterGI.Assets.Model`（`ExcludeAssets=all`、`GeneratePathProperty=true`），只取工程用 `BgiPaddleOcrModel`、`BgiPaddleOcrFile` 声明的模型目录和文件；工程用 `BgiPluginContent` 声明的自带资源（路径相对工程目录）按相同的相对路径放进插件目录；
-3. 构建后生成插件目录 `artifacts/plugins/<插件标识>/`（入口程序集、pdb、deps.json、模型与资源、`plugin.json`）和安装包 `artifacts/<插件标识>-<版本>.zip`。`sdk_version` 取主程序工程的 `Version`；
-4. Debug 构建时把插件目录复制到主程序 Debug 输出的 `Plugins/` 下，便于本地调试，插件仍需要在插件页手动启用；`-p:BgiCopyToHost=false` 关闭；
-5. `dotnet pack` 把插件目录放进包内 `plugin/`，包类型 `BetterGIPlugin`，不声明依赖，输出到 `artifacts/`。
+1. Use `ProjectReference` to reference the main program project (`Private=false`, compiled according to x64). The main program and its dependencies do not enter the plug-in directory; the source code of `src/Shared` is compiled by default, and `BgiIncludeSharedSource=false` is skipped;
+2. Reference `BetterGI.Assets.Model` (`ExcludeAssets=all`, `GeneratePathProperty=true`), and only take the model directories and files declared with `BgiPaddleOcrModel` and `BgiPaddleOcrFile` for the project; put the built-in resources (path relative to the project directory) declared with the project `BgiPluginContent` into the plug-in directory according to the same relative path;
+3. After building, the plug-in directory `artifacts/plugins/<插件标识>/` (entry assembly, pdb, deps.json, model and resources, `plugin.json`) and installation package `artifacts/<插件标识>-<版本>.zip` are generated. `sdk_version` Take `Version` of the main program project;
+4. When building Debug, copy the plug-in directory to `Plugins/` output by the main program Debug to facilitate local debugging. The plug-in still needs to be manually enabled on the plug-in page; `-p:BgiCopyToHost=false` is closed;
+5. `dotnet pack` Put the plug-in directory into the package `plugin/`, package type `BetterGIPlugin`, do not declare dependencies, and output to `artifacts/`.
 
-主程序的改动让插件编译失败时，在插件仓库中能直接发现。构建插件时会同时编译主程序，主程序正在运行时其输出目录被占用，需要先退出。
+When changes to the main program cause plug-in compilation to fail, it can be directly discovered in the plug-in repository. When building the plug-in, the main program will be compiled at the same time. While the main program is running, its output directory is occupied and needs to be exited first.
 
-## 10. 发现与加载
+## 10. Discovery and loading
 
-### 10.1 发现
+### 10.1 Discovery
 
-- 时机：启动时、进入插件页时、点击“刷新”时、安装完成后。不使用 `FileSystemWatcher`：复制到一半的目录会被误判，手动刷新已经足够。
-- 扫描只读清单，不加载程序集。新发现的插件默认不启用。
-- 每个插件得到一个 `PluginEntry`：清单、目录、状态、错误信息、是否已加载、提供的实现、设置界面。
-- 启用时加载入口程序集，扫描其中带 `[PluggableImpl]` 的类（以后还有带 `[PluginSettingsView]` 的类），经 8.6 校验后交给 `PluggableRegistry`。程序集上的 `[UiLanguage]` 在首次加载时读取并读入语言文件，启用时交给 `I18nService`，见[界面语言插件化](ui-language-plugin.md#54-pluginmanager)。
+- Timing: when starting, when entering the plug-in page, when clicking "Refresh", after the installation is completed. Not using `FileSystemWatcher`: Half of the directories copied will be misjudged, and manual refresh is enough.
+- Scans read-only manifests, does not load assemblies. Newly discovered plugins are not enabled by default.
+- Each plug-in gets a `PluginEntry`: manifest, directory, status, error message, whether it has been loaded, provided implementation, and setting interface.
+- Load the entry assembly when enabled, scan the classes with `[PluggableImpl]` (there will also be classes with `[PluginSettingsView]` in the future), and hand them over to `PluggableRegistry` after 8.6 verification. `[UiLanguage]` on the assembly reads and reads the language file when first loaded, handed to `I18nService` when enabled, see [Interface language plug-in](ui-language-plugin.md#54-pluginmanager).
 
-### 10.2 兼容性检查
+### 10.2 Compatibility check
 
-启用前依次检查，任一项不满足时状态为“不兼容”，不加载程序集：
+Check in sequence before enabling. If any item is not satisfied, the status will be "incompatible" and the assembly will not be loaded:
 
-1. `manifest_version` 为 1；
-2. `sdk_version` 不高于当前 BetterGI 版本（插件需要的功能可能还不存在）；
-3. `sdk_version` 不低于主程序常量 `PluginCompatibility.MinSdkVersion`。主程序对公开类型做了不兼容的修改时，把这个常量提高到当前版本，用旧开发包编译的插件统一显示“需要更新插件”；
-4. 填写了 `max_host_version` 时，当前版本不高于它；
-5. 入口程序集存在。
+1. `manifest_version` is 1;
+2. `sdk_version` Not higher than the current BetterGI version (the functions required by the plug-in may not exist yet);
+3. `sdk_version` is not lower than the main program constant `PluginCompatibility.MinSdkVersion`. When the main program makes incompatible modifications to the public type, increase this constant to the current version, and plug-ins compiled with the old development package will uniformly display "plug-in update required";
+4. When `max_host_version` is filled in, the current version is not higher than it;
+5. The entry assembly exists.
 
-以上检查覆盖不了所有情况，运行时的二进制不兼容由 [8.7](#87-二进制不兼容) 处理。
+The above checks cannot cover all situations, and binary incompatibilities at runtime are handled by [8.7](#87-二进制不兼容).
 
-### 10.3 程序集加载
+### 10.3 Assembly loading
 
-每个插件使用一个独立的、不可回收的 `AssemblyLoadContext`：
+Each plugin uses a separate, non-recyclable `AssemblyLoadContext`:
 
 ```csharp
 /// <summary>单个插件的程序集加载上下文。主程序能提供的程序集一律交给默认上下文，保证类型一致。</summary>
@@ -604,73 +604,73 @@ internal sealed class PluginLoadContext(string pluginId, string entryPath, HostA
 }
 ```
 
-- 单文件发布时，主程序集和依赖在单文件包中，没有对应的磁盘文件。`HostAssemblyResolver.CanResolve` 不依赖文件路径：先查 `AssemblyLoadContext.Default.Assemblies` 中是否已有同名程序集，再尝试 `AssemblyLoadContext.Default.LoadFromAssemblyName`，结果按程序集名称缓存。
-- 主程序能提供的程序集总是使用主程序的版本，保证 `IOcrService`、`Mat`、`ObservableObject` 等类型在插件和主程序之间是同一个类型。插件目录里即使带了同名程序集也不会被加载。
-- 主程序没有的包从插件目录加载，各插件之间互不影响。
-- 主程序是自包含发布，插件使用主程序自带的 .NET 运行时，目标框架必须与主程序一致。
-- 使用 `LoadFromAssemblyPath`，调试时能加载 PDB。代价是 DLL 在进程退出前一直被占用，升级、卸载已加载的插件需要重启（[第 14 节](#14-安装升级卸载)）。
-- 插件的 XAML 视图通过 pack URI `/<程序集名>;component/...` 加载，WPF 在已加载的程序集中按名称查找。需要在单文件发布版中实际验证视图的实例化和布局；不可行时改为方案 C。
+- When publishing a single file, the main assembly and dependencies are in a single file package and have no corresponding disk files. `HostAssemblyResolver.CanResolve` does not depend on the file path: first check whether there is an assembly with the same name in `AssemblyLoadContext.Default.Assemblies`, and then try `AssemblyLoadContext.Default.LoadFromAssemblyName`. The result is cached by the assembly name.
+- The assembly that the main program can provide always uses the version of the main program, ensuring that types such as `IOcrService`, `Mat`, `ObservableObject` are the same type between the plug-in and the main program. Even if there is an assembly with the same name in the plug-in directory, it will not be loaded.
+- Packages that are not included in the main program are loaded from the plug-in directory, and each plug-in does not affect each other.
+- The main program is self-contained and the plug-in uses the .NET runtime that comes with the main program. The target framework must be consistent with the main program.
+- Using `LoadFromAssemblyPath`, PDB can be loaded during debugging. The cost is that the DLL is occupied until the process exits, and upgrading and uninstalling loaded plug-ins require a restart ([Section 14](#14-安装升级卸载)).
+- The plug-in's XAML view is loaded via the pack URI `/<程序集名>;component/...` and WPF looks for it by name in the loaded assembly. Requires actual verification of view instantiation and layout in a single-file release; fall back to option C when this is not feasible.
 
-### 10.4 加载方式对比
+### 10.4 Comparison of loading methods
 
-| 维度 | A. 每个插件独立、不可回收的上下文（采用） | B. 可回收上下文，停用时卸载 | C. 全部加载到默认上下文 | D. 插件运行在独立进程 |
+| Dimensions | A. Independent, non-recyclable context for each plug-in (adopted) | B. Recyclable context, uninstalled when deactivated | C. All loaded into the default context | D. Plug-ins run in independent processes |
 | --- | --- | --- | --- | --- |
-| 停用后释放内存 | 否 | 理论上可以，实际很难保证（见下） | 否 | 是 |
-| 停用后替换 DLL | 需要重启 | 卸载成功时可以 | 需要重启 | 可以 |
-| 插件私有依赖冲突 | 隔离 | 隔离 | 先加载的版本生效 | 隔离 |
-| 插件提供 WPF 界面 | 可以，需验证 | 可以，但界面对象会阻止卸载 | 可以 | 不能直接嵌入主窗口 |
-| 调用 OCR、键鼠、截图 | 直接调用 | 直接调用 | 直接调用 | 需要跨进程传图像和指令，延迟高 |
-| 实现复杂度 | 低 | 高，需要排查所有残留引用 | 最低 | 很高 |
+| Release memory after deactivation | No | Theoretically possible, but in practice it is difficult to guarantee (see below) | No | Yes |
+| Replace DLL after deactivation | Restart required | OK when uninstalled successfully | Restart required | OK |
+| Plug-in private dependency conflict | Isolation | Isolation | The version loaded first takes effect | Isolation |
+| The plug-in provides a WPF interface | Yes, verification is required | Yes, but the interface object will prevent uninstallation | Yes | Cannot be directly embedded in the main window |
+| Call OCR, keyboard and mouse, screenshot | Direct call | Direct call | Direct call | Need to transfer images and instructions across processes, high latency |
+| Implementation complexity | Low | High, all residual references need to be checked | Minimum | Very high |
 
-不采用 B：只要插件类型被任何静态缓存引用，上下文就无法卸载，而 WPF 和常用库都有这类缓存。创建过插件中的 WPF 控件后，插件程序集不会被回收（[dotnet/runtime#13226](https://github.com/dotnet/runtime/issues/13226)）；Newtonsoft.Json 序列化插件类型时会写入 `TypeDescriptor` 的静态缓存，同样阻止卸载（[dotnet/runtime#13283](https://github.com/dotnet/runtime/issues/13283)）。依赖属性注册、主程序的静态事件、ONNX Runtime 会话也会持有引用。卸载失败时没有任何报错，只是内存不释放，把它作为功能承诺会误导用户。
+Not taking B: The context cannot be unloaded as long as the plugin type is referenced by any static cache, which WPF and common libraries have. After creating the WPF control in the plug-in, the plug-in assembly will not be recycled ([dotnet/runtime#13226](https://github.com/dotnet/runtime/issues/13226)); when Newtonsoft.Json serializes the plug-in type, it will write to the static cache of `TypeDescriptor`, which also prevents uninstallation ([dotnet/runtime#13283](https://github.com/dotnet/runtime/issues/13283)). Dependency property registrations, static events of the main program, and ONNX Runtime sessions also hold references. No error is reported when uninstallation fails, but the memory is not released. Taking this as a feature promise will mislead users.
 
-因此，本设计中的“热启用、热关闭”指不重启就能让插件的功能生效或失效。停用后程序集仍留在内存中，再次启用时复用。
+Therefore, "hot enable and hot shut down" in this design means that the plug-in function can be enabled or disabled without restarting. The assembly remains in memory after deactivation and is reused when it is enabled again.
 
-## 11. 插件生命周期
+## 11. Plug-in life cycle
 
-### 11.1 状态
+### 11.1 Status
 
-| 状态 | 含义 | 插件页显示 |
+| Status | Meaning | Plug-in page display |
 | --- | --- | --- |
-| 未启用 | 已发现，未启用（可能已加载过） | 开关关闭 |
-| 已启用 | 实现已交给注册表 | 开关打开 |
-| 停用中 | 等待该插件实现上进行中的调用结束 | 开关不可用，显示“正在等待进行中的调用结束” |
-| 不兼容 | [10.2](#102-兼容性检查) 的检查未通过 | 显示原因，开关不可用 |
-| 加载失败 | 加载、校验、`OnEnable` 失败，或运行时二进制不兼容 | 显示异常信息，可以再次尝试启用 |
-| 标识重复 | 与先扫描到的插件标识相同 | 显示冲突的目录，开关不可用 |
-| 重启后生效 | 有待替换的升级文件，或已登记卸载 | 显示提示 |
+| Not enabled | Found, not enabled (may have been loaded) | Switch off |
+| Enabled | Implementation has been handed over to the registry | Switch on |
+| Deactivated | Waiting for the end of an ongoing call on this plug-in implementation | Switch is unavailable, showing "Waiting for an ongoing call to end" |
+| Incompatible | Check for [10.2](#102-兼容性检查) failed | Display reason, switch is not available |
+| Loading failed | Loading, verification, `OnEnable` failed, or the runtime binary is incompatible | Exception information is displayed, you can try to enable it again |
+| Duplicate ID | Same as the first scanned plug-in ID | Display conflicting directory, switch is unavailable |
+| Valid after restart | Upgrade file to be replaced, or registered for uninstallation | Display prompt |
 
-### 11.2 操作
+### 11.2 Operation
 
-| 操作 | 需要重启 | 过程 |
+| Action | Restart required | Procedure |
 | --- | --- | --- |
-| 启用 | 否 | 兼容性检查 → 加载程序集并校验（首次）→ `OnEnable`（有入口类时）→ 实现交给注册表 → 界面语言交给 `I18nService` → 写入启用列表。保存的选择指向该插件时，下一次调用即切换过去 |
-| 停用 | 否 | `I18nService` 移除该插件的界面语言 → 注册表移除该插件的实现 → 受影响的可插拔能力回退 → 等待该插件实例上的调用全部结束并释放实例 → `OnDisable` → 从启用列表移除 |
-| 再次启用 | 否 | 复用已加载的程序集 |
-| 安装新插件 | 否 | 见 [14.1](#141-从本地文件安装) |
-| 升级未加载过的插件 | 否 | 直接替换目录 |
-| 升级已加载的插件 | 是 | 新文件放到 `Plugins/.pending/<id>/`，下次启动时替换 |
-| 卸载未加载过的插件 | 否 | 直接删除目录 |
-| 卸载已加载的插件 | 只推迟删除文件 | 立即停用，目录登记到 `PendingCleanupStore`，下次启动时删除 |
-| 切换可插拔能力的选择 | 否 | 下一次调用生效，旧实例在进行中的调用结束后释放 |
+| Enable | No | Compatibility check → Load assembly and verify (first time) → `OnEnable` (when there is an entry class) → Transfer the implementation to the registry → Transfer the interface language to `I18nService` → Write the enablement list. When the saved selection points to this plug-in, the next call will switch to it |
+| Deactivate | No | `I18nService` Remove the interface language of the plug-in → Remove the plug-in implementation from the registry → Roll back the affected pluggability → Wait for all calls on the plug-in instance to end and release the instance → `OnDisable` → Remove from the enabled list |
+| Enable again | No | Reuse loaded assemblies |
+| Install new plugin | No | See [14.1](#141-从本地文件安装) |
+| Upgrade unloaded plug-ins | No | Replace directory directly |
+| Upgrade loaded plug-ins | Yes | Place new files in `Plugins/.pending/<id>/` and replace them at next startup |
+| Uninstall unloaded plug-ins | No | Delete the directory directly |
+| Uninstall loaded plug-ins | Postpone file deletion only | Deactivate immediately, directory registered to `PendingCleanupStore`, delete at next startup |
+| Option to toggle pluggability | No | The next call takes effect and the old instance is released after the ongoing call ends |
 
-租约机制保证任何时候启用、停用、切换都是安全的，因此任务运行期间也不限制这些操作。停用时如果某个调用耗时较长，插件状态会停在“停用中”直到调用结束。
+The lease mechanism ensures that activation, deactivation, and switching are safe at any time, so these operations are not restricted during task running. If a call takes a long time when deactivating, the plug-in status will stay in "Deactivating" until the call is completed.
 
-### 11.3 启动顺序
+### 11.3 Startup sequence
 
-`App.OnStartup` 中，在 `InferenceRuntimeService.InitializeAsync()` 之后、`_host.StartAsync()` 之前调用 `PluginManager.Initialize()`（同步方法）：
+In `App.OnStartup`, call `PluginManager.Initialize()` (synchronous method) after `InferenceRuntimeService.InitializeAsync()` and before `_host.StartAsync()`:
 
-1. 主实例应用 `Plugins/.pending/` 中的升级文件，目标目录被占用时保留到下次，并清理残留的 `Plugins/.staging/`；
-2. 扫描 `Plugins/`；
-3. 按 `PluginConfig.EnabledPlugins` 依次启用。单个插件失败只影响它自己；启用列表中找不到的插件跳过，记录保留，插件放回后自动恢复。
+1. The main instance applies the upgrade file in `Plugins/.pending/`. When the target directory is occupied, it will be retained until next time, and the remaining `Plugins/.staging/` will be cleaned up;
+2. Scan `Plugins/`;
+3. Press `PluginConfig.EnabledPlugins` to enable them one by one. The failure of a single plug-in only affects itself; plug-ins not found in the enable list are skipped, records are retained, and plug-ins are automatically restored after they are put back.
 
-这一步在界面线程执行，插件设置界面的 DataTemplate 要写入 `Application.Resources`。推迟到本次启动的删除（`PendingCleanupStore`，用于卸载已加载的插件）在更早的 `TryExecutePendingCleanup` 中执行。OCR 预热在主窗口加载后才执行，届时插件提供的 OCR 实现已经可用。实例按需创建，启用插件本身不加载模型。
+This step is executed in the interface thread, and the DataTemplate of the plug-in setting interface must be written to `Application.Resources`. Deletions deferred until this launch (`PendingCleanupStore`, for unloading loaded plugins) are performed in the earlier `TryExecutePendingCleanup`. OCR warm-up is performed after the main window is loaded, when the OCR implementation provided by the plug-in is already available. Instances are created on demand, enabling the plug-in itself does not load the model.
 
-### 11.4 可选的入口类
+### 11.4 Optional entry class
 
-尚未实现，OCR 插件不需要。
+Not implemented yet, not required by the OCR plugin.
 
-只提供实现的插件不需要入口类。需要在启用、停用时做额外工作（例如启动后台服务）的插件，可以提供一个实现 `IBgiPlugin` 的类，入口程序集中最多一个：
+Plug-ins that only provide implementation do not require an entry class. Plug-ins that need to do extra work when enabling or deactivating (such as starting background services) can provide a class that implements `IBgiPlugin`, with at most one in the entry assembly:
 
 ```csharp
 /// <summary>可选的插件入口，用于启用、停用时的额外工作。</summary>
@@ -684,11 +684,11 @@ public interface IBgiPlugin
 }
 ```
 
-同一进程内一个插件可能多次启用和停用，入口对象只创建一次，插件要保证 `OnDisable` 之后可以再次 `OnEnable`。
+A plug-in may be activated and deactivated multiple times in the same process. The entry object is only created once. The plug-in must ensure that it can be `OnEnable` again after `OnDisable`.
 
-### 11.5 插件上下文与设置
+### 11.5 Plug-in context and settings
 
-`IPluginContext` 的 `Manifest`、`PluginDirectory`、`DataDirectory`、`Logger`、`Settings` 和插件设置界面都已实现，插件实现、设置 VM 可以在构造函数中注入 `IPluginContext`（插件服务容器也直接提供 `IPluginSettingsStore`）。`Settings` 是在 OCR 插件之后加上的，不影响已有插件：插件只使用、不实现这个接口。第一个使用设置界面的是实验传送插件（[第 18 节](#18-传送改造)）。
+`IPluginContext`’s `Manifest`, `PluginDirectory`, `DataDirectory`, `Logger`, `Settings` and the plug-in setting interface have been implemented. The plug-in implementation and setting VM can be injected into the constructor `IPluginContext` (the plug-in service container also directly provides `IPluginSettingsStore`). `Settings` is added after the OCR plug-in and does not affect existing plug-ins: the plug-in only uses this interface and does not implement it. The first one to use the settings interface is the Experimental Teleportation plugin ([Section 18](#18-传送改造)).
 
 ```csharp
 /// <summary>主程序提供给插件的上下文，每个插件一个，可注入实现、设置 VM 和入口类的构造函数。</summary>
@@ -721,7 +721,7 @@ public interface IPluginSettingsStore
 }
 ```
 
-插件设置界面用特性声明，标在设置 VM 上，每个插件最多一个：
+The plug-in setting interface is declared with attributes, marked on the setup VM, with a maximum of one for each plug-in:
 
 ```csharp
 /// <summary>示例：插件设置 VM，设置弹窗按 VM 类型匹配 MySettingsView。</summary>
@@ -732,19 +732,19 @@ public partial class MySettingsViewModel(IPluginContext plugin) : ObservableObje
 }
 ```
 
-- 主程序为它注册以 VM 类型为键的隐式 DataTemplate（与 `SoloTaskSettingsTemplates` 相同）。插件页为声明了设置界面的插件显示“设置”按钮，点击后用插件服务容器新建 VM，在单独的模态窗口 `PluginSettingsWindow` 中显示；视图用无参构造函数创建，`DataContext` 由窗口中的 `ContentControl` 设为 VM。停用后模板保留，不影响使用。
-- 实现：`PluginManager` 第一次加载插件程序集时扫描 `[PluginSettingsView]`，在 `Application.Resources` 中注册模板，VM 类型记在 `PluginRuntime.SettingsViewModelType` 中。声明多个设置界面、VM 是抽象类、视图不是有无参构造函数的 `FrameworkElement` 时插件加载失败。
-- 弹窗：`InstalledPluginItemViewModel.OpenSettingsCommand` 每次新建 VM（`ActivatorUtilities`），读到的总是已保存的设置；创建失败时用 `ThemedMessageBox` 提示原因，不影响插件本身。窗口由视图层的 `IPluginSettingsDialogs`（实现 `PluginSettingsDialogs`，单例注册）创建，ViewModel 不引用窗口类型。窗口启用主题背景，宽 640，高度随内容（最高 800，超出时滚动），底部只有“关闭”按钮：设置在修改时即保存，没有确定、取消。窗口关闭后释放实现了 `IDisposable` 的 VM。
-- “设置”按钮在插件程序集加载后（第一次启用之后）才显示：未加载的插件无法知道是否有设置界面。插件停用后仍可打开设置，已卸载（等待重启删除）的插件不显示。
-- `PluginSettingsStore`：读取时文件不存在返回新对象；`JsonException` 时把文件复制为 `settings.json.bak` 并返回新对象；写入时先写带进程号和 GUID 的临时文件，再 `File.Move(..., overwrite: true)` 替换，UTF-8 无 BOM。同一插件的读写串行。
-- 插件视图只能使用自己合并的资源字典和应用级资源（WPF-UI 主题等），不能依赖插件页的资源。局部样式通过 `BasedOn` 继承 WPF-UI 默认样式。
-- 设置序列化使用 `ConfigService.JsonOptions`（System.Text.Json），与主配置一致。
-- 可插拔能力的选择不属于插件设置，由插件页“功能选择”负责。插件设置界面只放插件自己的参数。
-- 实现读取插件设置的时机由插件决定；设置变化后需要重建实例时，插件调用 `Pluggable.Reset<T>()`。
+- The main program registers it with an implicit DataTemplate keyed by the VM type (same as `SoloTaskSettingsTemplates`). The plug-in page displays the "Settings" button for the plug-in that declares the setting interface. After clicking, a new VM is created using the plug-in service container, which is displayed in a separate modal window `PluginSettingsWindow`; the view is created with a no-argument constructor, and `DataContext` is set to VM by `ContentControl` in the window. The template will be retained after deactivation and will not affect use.
+- Implementation: `PluginManager` scans `[PluginSettingsView]` when loading the plug-in assembly for the first time, registers the template in `Application.Resources`, and the VM type is recorded in `PluginRuntime.SettingsViewModelType`. Plug-in loading fails when multiple setting interfaces are declared, the VM is an abstract class, and the view does not have a parameterless constructor `FrameworkElement`.
+- Pop-up window: `InstalledPluginItemViewModel.OpenSettingsCommand` Every time you create a new VM (`ActivatorUtilities`), you will always read the saved settings; when the creation fails, use `ThemedMessageBox` to prompt the reason, which does not affect the plug-in itself. The window is created by `IPluginSettingsDialogs` (implementation `PluginSettingsDialogs`, singleton registration) of the view layer, and the ViewModel does not reference the window type. The window has a theme enabled, with a width of 640 and a height according to the content (up to 800, scrolling when exceeded). There is only a "Close" button at the bottom: the settings are saved when modified, and there is no confirmation or cancellation. The VM implementing `IDisposable` is released after the window is closed.
+- The "Settings" button is only displayed after the plug-in assembly is loaded (after being enabled for the first time): unloaded plug-ins have no way of knowing whether there is a settings interface. Settings can still be opened after the plug-in is deactivated, and plug-ins that have been uninstalled (waiting to be deleted after restarting) will not be displayed.
+- `PluginSettingsStore`: When reading, the file does not exist and a new object is returned; when `JsonException`, the file is copied to `settings.json.bak` and the new object is returned; when writing, a temporary file with process number and GUID is first written, and then replaced with `File.Move(..., overwrite: true)`. UTF-8 has no BOM. Read and write serial for the same plugin.
+- The plug-in view can only use its own merged resource dictionary and application-level resources (WPF-UI themes, etc.), and cannot rely on the resources of the plug-in page. Local styles inherit WPF-UI default styles through `BasedOn`.
+- Set serialization to use `ConfigService.JsonOptions` (System.Text.Json), consistent with the main configuration.
+- The selection of pluggable capabilities does not belong to the plug-in settings and is the responsibility of the "Function Selection" on the plug-in page. The plug-in setting interface only displays the plug-in's own parameters.
+- The timing of reading the plug-in settings is determined by the plug-in; when the instance needs to be rebuilt after the settings change, the plug-in calls `Pluggable.Reset<T>()`.
 
-## 12. 配置
+## 12. Configuration
 
-`AllConfig` 新增节点：
+`AllConfig` New node:
 
 ```csharp
 /// <summary>插件与可插拔能力配置</summary>
@@ -781,17 +781,17 @@ public partial class PluggableSelection : ObservableObject
 }
 ```
 
-选择用集合加可观察对象保存，`ConfigChangeTracker` 能跟踪增删和修改，不需要手动触发保存。
+Choose to save using collections and observable objects. `ConfigChangeTracker` can track additions, deletions and modifications, and there is no need to manually trigger the save.
 
-## 13. 界面
+## 13. Interface
 
-### 13.1 插件页
+### 13.1 Plug-in page
 
-导航栏底部“设置”上方新增“插件”项，图标 `PuzzlePiece24`，页面为 `PluginsPage`。
+A new "Plug-in" item is added above "Settings" at the bottom of the navigation bar, the icon is `PuzzlePiece24`, and the page is `PluginsPage`.
 
-> 页面已按 [plugin-store.md](plugin-store.md) 改版：“已安装”“商店”两个标签、卡片网格与插件详情页，功能选择移入详情页。本节以下内容记录改版前的页面，仅作参考。
+> The page has been revised according to [plugin-store.md](plugin-store.md): the two tabs of "Installed" and "Store", the card grid and the plug-in details page, and the function selection has been moved to the details page. The following content in this section records the page before revision and is for reference only.
 
-已实现的页面没有标签，从上到下是：标题与“从文件安装”“打开插件目录”“刷新”按钮、权限提示、功能选择、已安装插件。插件设置通过卡片标题中的“设置”按钮在单独的弹窗中打开（11.5）；卡片不显示插件目录，需要时点“打开目录”。“浏览”、来源标记、检查更新随 NuGet 浏览一起实现。已实现部分的样子：
+The implemented page has no labels, from top to bottom: title and "Install from file", "Open plug-in directory", "Refresh" buttons, permission prompts, function selection, and installed plug-ins. Plug-in settings are opened in a separate pop-up window through the "Settings" button in the card title (11.5); the card does not display the plug-in directory, click "Open Directory" when needed. "Browse", source tagging, and checking for updates are implemented with NuGet browsing. What the implemented part looks like:
 
 ```text
 插件                                       [从文件安装] [打开插件目录] [刷新]
@@ -821,7 +821,7 @@ public partial class PluggableSelection : ObservableObject
   └────────────────────────────────────────────────────┘
 ```
 
-完整设计分三个标签：
+The complete design is divided into three tabs:
 
 ```text
 插件                                       [从文件安装] [打开插件目录] [刷新]
@@ -847,109 +847,109 @@ public partial class PluggableSelection : ObservableObject
   按包标识安装：[                         ]                             [安装]
 ```
 
-- **功能选择**：为 `PluggableRegistry.All` 中的每个可插拔能力生成一行：名称、说明、选择框。新增可插拔能力不需要改页面。
-  - 选项文字为“显示名 · 来源”，来源为“内置”或插件名称；选中项的说明显示在选择框下方。
-  - 保存的选择当前不可用时，列表中保留一项“<实现标识>（插件未启用）”并选中，下方显示回退提示。用户主动改选之前，原来的选择不会丢失。
-  - 选中的实现来自有设置界面的插件时，旁边显示“插件设置”按钮，打开该插件的设置弹窗。
-- **已安装**：每个插件一个 `ui:CardExpander`。
-  - 标题：图标、名称、版本、作者、来源标记（官方或第三方，见 14.2）、状态文字、“设置”按钮（插件声明了设置界面时显示，打开设置弹窗，见 11.5）、启用开关；
-  - 展开内容：说明；提供的功能（按可插拔能力列出实现名称）；标识；“检查更新”“打开目录”“主页”“卸载”按钮。不显示插件目录的路径；
-  - 没有插件时显示：“尚未安装插件。可以在“浏览”中安装，或从文件安装。”
-- **浏览**：从 NuGet 源搜索插件并安装，见 [14.2](#142-从-nuget-安装)。
-- 只读展示的绑定显式使用 `Mode=OneWay`。开关和选择框使用 `Mode=TwoWay`，通过命令执行，失败时恢复原状并提示原因。
-- 主程序提供的界面文本使用 `{i18n:T ...}`；插件提供的名称和说明原样显示。
-- 子实例中隐藏安装、更新、卸载按钮和“浏览”标签（[第 16 节](#16-多实例)）。
+- **Feature Selection**: Generate one row for each pluggable capability in `PluggableRegistry.All`: name, description, select box. Adding new pluggable capabilities does not require page changes.
+  - The option text is "Display name · Source", and the source is "built-in" or plug-in name; the description of the selected item is displayed below the selection box.
+  - When the saved selection is currently unavailable, an item "<实现标识> (plug-in not enabled)" will be retained in the list and selected, and a fallback prompt will be displayed below. The original selection will not be lost until the user actively changes the selection.
+  - When the selected implementation comes from a plug-in with a settings interface, the "Plug-in Settings" button is displayed next to it to open the plug-in's settings pop-up window.
+- **Installed**: One `ui:CardExpander` per plugin.
+  - Title: icon, name, version, author, source tag (official or third party, see 14.2), status text, "Settings" button (displayed when the plug-in declares the settings interface, opens the settings pop-up window, see 11.5), enable switch;
+  - Expand content: Description; Functions provided (implementation names listed by pluggability); Identity; "Check for Updates", "Open Directory", "Home" and "Uninstall" buttons. Do not display the path to the plug-in directory;
+  - When there is no plug-in, it displays: "The plug-in has not been installed. You can install it in Browse, or install it from a file."
+- **Browse**: Search for plugins from NuGet sources and install them, see [14.2](#142-从-nuget-安装).
+- Read-only display bindings explicitly use `Mode=OneWay`. Switches and selection boxes use `Mode=TwoWay` and are executed through commands. If they fail, they will be restored to their original state and the reason will be prompted.
+- The interface text provided by the main program uses `{i18n:T ...}`; the name and description provided by the plug-in are displayed as they are.
+- Hide the install, update, uninstall buttons and "Browse" tab ([Section 16](#16-多实例)) in child instances.
 
-| ViewModel | 职责 |
+| ViewModel | Responsibilities |
 | --- | --- |
-| `PluginsPageViewModel` | 功能选择和已安装插件两个列表，从文件安装、卸载、刷新、打开目录命令；进入页面时重新扫描 |
-| `PluggableItemViewModel` | 单个可插拔能力的选项、当前选择、回退提示；自己订阅 `PluggableRegistry.Changed`，切回界面线程刷新。设置页的 OCR 配置也使用它（13.2） |
-| `InstalledPluginItemViewModel` | 单个已安装插件的显示数据、状态、启用开关（失败时提示并恢复）；`HasSettings` 与 `OpenSettingsCommand`：新建插件设置 VM，交给 `IPluginSettingsDialogs` 弹窗显示；以后加检查更新 |
-| `PackageSearchViewModel` | NuGet 搜索、按包标识安装、安装进度（以后实现） |
+| `PluginsPageViewModel` | Two lists of function selection and installed plug-ins, from file installation, uninstallation, refresh, open directory commands; rescan when entering the page |
+| `PluggableItemViewModel` | Single pluggable capability option, current selection, rollback prompt; subscribe to `PluggableRegistry.Changed` yourself, switch back to interface thread refresh. The OCR configuration of the settings page also uses it (13.2) |
+| `InstalledPluginItemViewModel` | Display data, status, and enable switch of a single installed plug-in (prompt and restore when failure occurs); `HasSettings` and `OpenSettingsCommand`: Create a new plug-in setting VM and hand it over to `IPluginSettingsDialogs` for pop-up display; check for updates later |
+| `PackageSearchViewModel` | NuGet search, installation by package ID, installation progress (to be implemented later) |
 
-### 13.2 设置页的改动
+### 13.2 Changes to the settings page
 
-OCR 模型的选择保留在原来的位置：`CommonSettingsPage` 的“OCR 配置”卡片。
+The selection of the OCR model remains in its original position: the "OCR Configuration" card of `CommonSettingsPage`.
 
-- 卡片标题和说明不变。原来的“PaddleOCR模型”一项改为“OCR 模型”，说明改为“主程序内置 PP-OCRv6。需要其他版本或语言的模型时，请在插件页安装并启用对应的 OCR 插件。”
-- 下拉框换成可插拔能力的选择控件：`CommonSettingsPageViewModel.OcrModel` 是一个 `PluggableItemViewModel`（与插件页“功能选择”的每一行相同），选项为“显示名 · 来源”，回退时下方显示提示。旁边的“管理插件”按钮打开插件页。
-- 两处显示的是同一个选择：选择保存在 `PluginConfig.Selections` 中，`PluggableItemViewModel` 订阅注册表的 `Changed` 事件，任一处改选或插件启用、停用后，另一处自动刷新；进入设置页时也刷新一次。
-- 删除 `CommonSettingsPageViewModel` 中的 `PaddleOcrModelConfigs`、`SelectedPaddleOcrModelConfig`、`PaddleOcrModelConfigChangedCommand`。
-- 删除游戏语言选择框上的 `GameLangSelectionChangedCommand`。它只用于在切换语言时重建 OCR，现在 OCR 模型与游戏语言无关。
+- Card titles and descriptions remain unchanged. The original "PaddleOCR Model" item was changed to "OCR Model", and the description was changed to "PP-OCRv6 is built into the main program. If you need models in other versions or languages, please install and enable the corresponding OCR plug-in on the plug-in page."
+- The drop-down box is replaced with a pluggable selection control: `CommonSettingsPageViewModel.OcrModel` is a `PluggableItemViewModel` (same as each row of the "Function Selection" on the plug-in page), the option is "Display Name · Source", and a prompt is displayed below when going back. The "Manage Plugins" button next to it opens the plugins page.
+- The same selection is displayed in both places: the selection is saved in `PluginConfig.Selections`, and `PluggableItemViewModel` subscribes to the `Changed` event of the registry. After any change is made or the plug-in is enabled or disabled, the other one is automatically refreshed; it is also refreshed when entering the settings page.
+- Delete `PaddleOcrModelConfigs`, `SelectedPaddleOcrModelConfig`, `PaddleOcrModelConfigChangedCommand` in `CommonSettingsPageViewModel`.
+- Removed `GameLangSelectionChangedCommand` from the game language selection box. It is only used to reconstruct OCR when switching languages, now the OCR model is independent of the game language.
 
-其他可插拔能力按[第 2 节](#2-已确认的决定)的决定只在插件页提供。以后某个可插拔能力也要在自己的设置卡片中显示选择时，用 `PluggableRegistry.GetDescriptor<T>()` 创建一个 `PluggableItemViewModel` 即可，写法与 OCR 相同。
+Other pluggable capabilities are determined by [Section 2](#2-已确认的决定) and are only provided on the plug-in page. In the future, when a certain pluggable capability also needs to be displayed in its own settings card, just use `PluggableRegistry.GetDescriptor<T>()` to create a `PluggableItemViewModel`. The writing method is the same as OCR.
 
-## 14. 安装、升级、卸载
+## 14. Install, upgrade, uninstall
 
-### 14.1 从本地文件安装
+### 14.1 Install from local files
 
-1. 选择 `.zip` 或 `.nupkg` 文件。
-2. 检查压缩包：解压后总大小不超过 1 GB；条目路径不能是绝对路径，不能含 `..`，防止解压到目标目录之外；按 [9.3](#93-安装包格式) 找到 `plugin.json`。
-3. 读取清单，检查标识规则和 [10.2](#102-兼容性检查) 的兼容性。不兼容时提示原因并结束。
-4. 用 `ThemedMessageBox` 确认：显示名称、标识、版本、作者、来源和权限提示。同标识的插件已存在时显示“当前版本 → 新版本”，新版本更低时额外提示降级。
-5. 解压到 `Plugins/.staging/<随机名>/`（与插件目录在同一个磁盘上，可以直接移动；启动时清理残留），然后：
-   - 新插件或未加载过的插件：替换 `Plugins/<id>/` 并重新扫描；
-   - 已加载的插件：移动到 `Plugins/.pending/<id>/`，状态改为“重启后生效”。
-6. 新插件安装完成后询问是否立即启用。
+1. Select the `.zip` or `.nupkg` file.
+2. Check the compressed package: the total size after decompression does not exceed 1 GB; the entry path cannot be an absolute path and cannot contain `..` to prevent decompression outside the target directory; press [9.3](#93-安装包格式) to find `plugin.json`.
+3. Read the manifest and check the compatibility of the identification rules and [10.2](#102-兼容性检查). If incompatible, the reason will be prompted and the process will end.
+4. Confirm with `ThemedMessageBox`: Name, logo, version, author, source and permission prompt are displayed. If a plug-in with the same logo already exists, "Current version → New version" will be displayed. If the new version is lower, an additional prompt for downgrade will be displayed.
+5. Unzip to `Plugins/.staging/<随机名>/` (on the same disk as the plug-in directory and can be moved directly; clean up the residue when starting), then:
+   - New plug-ins or plug-ins that have not been loaded: replace `Plugins/<id>/` and rescan;
+   - Loaded plug-ins: moved to `Plugins/.pending/<id>/`, status changed to "effective after restart".
+6. After the new plug-in is installed, you will be asked whether to enable it immediately.
 
-### 14.2 从 NuGet 安装
+### 14.2 Installing from NuGet
 
-> 浏览与检查更新已被 [plugin-store.md](plugin-store.md) 的 JSON 索引商店取代，本节与 14.3 仅作记录；NuGet 改为商店索引中安装包的下载来源之一（plugin-store.md 3.1）。
+> Browsing and checking for updates has been replaced by [plugin-store.md](plugin-store.md)’s JSON index store. This section and 14.3 are only for records; NuGet has been changed to one of the download sources for installation packages in the store index (plugin-store.md 3.1).
 
-尚未实现。目前 `.nupkg` 可以下载后从文件安装（14.1）。
+Not yet implemented. Currently `.nupkg` can be downloaded and installed from a file (14.1).
 
-使用 NuGet v3 协议，按 `PluginConfig.PackageSources` 的顺序访问各源：
+Using the NuGet v3 protocol, access sources in `PluginConfig.PackageSources` order:
 
-| 步骤 | 请求 | 说明 |
+| Steps | Request | Instructions |
 | --- | --- | --- |
-| 读取服务索引 | `GET {源地址}` | 取 `SearchQueryService` 和 `PackageBaseAddress/3.0.0` 两项资源地址，结果在本次运行中缓存 |
-| 搜索 | `GET {SearchQueryService}?q=…&packageType=BetterGIPlugin&prerelease=…&semVerLevel=2.0.0` | 只返回包类型为 `BetterGIPlugin` 的包 |
-| 列出版本 | `GET {PackageBaseAddress}/{包标识小写}/index.json` | 所有 v3 源都支持 |
-| 下载 | `GET {PackageBaseAddress}/{包标识小写}/{版本小写}/{包标识小写}.{版本小写}.nupkg` | 经 `IDownloadService` 下载，支持断点续传和代理，下载中心中可见 |
+| Read service index | `GET {源地址}` | Get the two resource addresses `SearchQueryService` and `PackageBaseAddress/3.0.0`, and the results will be cached in this run |
+| Search | `GET {SearchQueryService}?q=…&packageType=BetterGIPlugin&prerelease=…&semVerLevel=2.0.0` | Only return packages with package type `BetterGIPlugin` |
+| List versions | `GET {PackageBaseAddress}/{包标识小写}/index.json` | Supported by all v3 sources |
+| Download | `GET {PackageBaseAddress}/{包标识小写}/{版本小写}/{包标识小写}.{版本小写}.nupkg` | Downloaded by `IDownloadService`, supports resume and proxy, visible in the download center |
 
-- 默认安装最新版本（`IncludePrerelease` 关闭时只看正式版）。下载后从 14.1 第 2 步继续。最新版本不兼容时提示原因，并让用户从版本列表中选择其他版本。
-- 没有搜索服务的源（部分私有源）只能“按包标识安装”。
-- 来源标记：nuget.org 对已保留前缀的包返回 `verified: true`。包标识以 `BetterGI.Plugin.` 开头且已验证的显示“官方”，其余显示“第三方”。需要维护者在 nuget.org 为 `BetterGI.` 申请前缀保留（[待确认问题 2](#21-待确认问题)）。
-- BetterGI 不读取 nupkg 中的依赖，也不安装依赖包（[9.3](#93-安装包格式)）。
-- JSON 请求使用 `HttpClientNames.Default` 客户端，跟随“网络与代理”设置。
+- The latest version is installed by default (only see the official version when `IncludePrerelease` is closed). After downloading continue from 14.1 Step 2. Prompt the reason when the latest version is incompatible, and let the user select another version from the version list.
+- Sources without search services (some private sources) can only be "installed by package ID".
+- Source tag: nuget.org returns `verified: true` for packages with reserved prefixes. Package IDs starting with `BetterGI.Plugin.` and verified will show "Official", and the rest will show "Third Party". Maintainers are required to apply for prefix reservation ([pending issue 2](#21-待确认问题)) for `BetterGI.` at nuget.org.
+- BetterGI does not read dependencies in nupkg and does not install dependent packages ([9.3](#93-安装包格式)).
+- JSON requests use the `HttpClientNames.Default` client, following the Network & Proxy settings.
 
-### 14.3 检查更新
+### 14.3 Check for updates
 
-尚未实现，随 NuGet 浏览一起实现。
+Not implemented yet, implemented with NuGet browsing.
 
-“已安装”中的“检查更新”按清单中的 `package_id` 查询版本列表，有更高的兼容版本时显示“更新到 x.y.z”。没有 `package_id` 的插件（例如从 zip 安装的第三方插件）不显示这个按钮。不做自动更新。
+"Check for Updates" in "Installed" will query the version list according to `package_id` in the list. If there is a higher compatible version, "Update to x.y.z" will be displayed. Plugins without `package_id` (such as third-party plugins installed from zip) do not display this button. No automatic updates.
 
-### 14.4 卸载
+### 14.4 Uninstall
 
-确认后先停用插件。未加载过的插件直接删除目录；已加载的插件把目录登记到 `PendingCleanupStore`，下次启动时删除。`User/PluginData/<id>/` 保留，确认框中说明它的位置。
+After confirmation, disable the plug-in first. Plug-ins that have not been loaded will delete the directory directly; plug-ins that have been loaded will register the directory to `PendingCleanupStore` and delete it the next time it is started. `User/PluginData/<id>/` Reserved, the confirmation box indicates its location.
 
-### 14.5 手动安装
+### 14.5 Manual installation
 
-把插件目录复制到 `Plugins/` 后点击“刷新”。手动复制的插件同样默认不启用。
+Copy the plug-in directory to `Plugins/` and click "Refresh". Manually copied plug-ins are also not enabled by default.
 
-## 15. 安全
+## 15. Security
 
-插件是普通 .NET 代码，在 BetterGI 进程中以管理员权限运行，能做主程序能做的任何事。.NET 没有可用的进程内沙箱，本设计不尝试隔离，而是让用户清楚自己在运行什么：
+Plugins are plain .NET code that run with administrator privileges in the BetterGI process and can do anything the main program can do. .NET does not have an in-process sandbox available. This design does not attempt isolation, but rather lets users know what they are running:
 
-- 新发现、新安装的插件默认不启用，必须由用户打开开关。插件页常驻权限提示，安装确认框中也有权限提示。原设计中“第一次启用时再次显示权限提示”暂未实现。
-- 安装时检查压缩包路径，拒绝解压到目标目录之外；解压时再次校验。
-- 插件页区分“官方”和“第三方”（14.2），第三方插件在安装确认框中额外提示“此插件不是 BetterGI 官方发布”。随 NuGet 浏览一起实现。
-- 不自动下载或更新插件代码，安装和更新都需要用户点击并确认。
-- 加载时在日志中记录插件标识、版本、入口程序集路径和 SHA256，方便排查问题。
+- Newly discovered and newly installed plug-ins are not enabled by default and must be turned on by the user. There is a permanent permission prompt on the plug-in page, and there is also a permission prompt in the installation confirmation box. The "display permission prompt again when enabled for the first time" in the original design has not yet been implemented.
+- Check the compressed package path during installation and refuse to decompress outside the target directory; verify again when decompressing.
+- The plug-in page distinguishes between "official" and "third-party" (14.2). Third-party plug-ins will additionally prompt "This plug-in is not officially released by BetterGI" in the installation confirmation box. Implemented with NuGet browsing.
+- The plug-in code is not automatically downloaded or updated, and installation and updates require user clicks and confirmation.
+- Record the plug-in ID, version, entry assembly path and SHA256 in the log when loading to facilitate troubleshooting.
 
-## 16. 多实例
+## 16. Multiple instances
 
-- 每个实例进程各自扫描和加载插件，启用列表和选择来自该实例使用的配置。
-- 安装、更新、卸载只在主实例的插件页提供。其他实例可能正在使用插件文件，因此已加载插件的升级和卸载统一推迟到主实例下次启动；文件仍被占用时保留到再下一次。
-- `Plugins/.pending/` 只由主实例在启动时处理。
+- Each instance process individually scans and loads plugins, enabling the list and selecting from the configuration used by that instance.
+- Installation, update, and uninstallation are only provided on the plug-in page of the main instance. Other instances may be using the plug-in file, so the upgrade and uninstallation of the loaded plug-in are postponed until the next startup of the main instance; the file is still occupied until the next time.
+- `Plugins/.pending/` is only handled by the master instance on startup.
 
-## 17. OCR 改造
+## 17. OCR Transformation
 
-OCR 是第一个按[第 7 节](#7-可插拔能力改造配方)改造的可插拔能力。
+OCR is the first pluggable capability to be retrofitted with [Section 7](#7-可插拔能力改造配方).
 
-### 17.1 可插拔能力与默认实现
+### 17.1 Plugability and default implementation
 
-`IOcrService` 已经是接口，所有方法都返回普通值，满足 7.5 的规则，直接加特性：
+`IOcrService` is already an interface. All methods return ordinary values ​​and meet the rules of 7.5. Add features directly:
 
 ```csharp
 /// <summary>OCR 服务。实时触发器和任务会同时调用，实现必须线程安全。</summary>
@@ -967,59 +967,59 @@ public sealed class PpOcrV6Service(BgiOnnxSessionFactory sessions)
     : PaddleOcrService(sessions, PaddleOcrService.PaddleOcrModelType.V6);
 ```
 
-为此：
+to this end:
 
-- `PaddleOcrService(BgiOnnxSessionFactory, PaddleOcrModelType)` 构造函数由 `internal` 改为 `public`，`PaddleOcrModelType.Create` 由 `private` 改为 `public`，插件用它们组合自己的模型；
-- `App.xaml.cs` 注册 `services.AddTransient(sp => sp.GetRequiredService<BgiOnnxFactory>().ForCurrentRuntime())`，实现可以直接注入绑定当前推理运行时的 `BgiOnnxSessionFactory`。
+- The `PaddleOcrService(BgiOnnxSessionFactory, PaddleOcrModelType)` constructor is changed from `internal` to `public`, and the `PaddleOcrModelType.Create` is changed from `private` to `public`. The plug-in uses them to assemble its own model;
+- `App.xaml.cs` registers `services.AddTransient(sp => sp.GetRequiredService<BgiOnnxFactory>().ForCurrentRuntime())`, and the implementation can directly inject `BgiOnnxSessionFactory` that binds the current inference runtime.
 
 ### 17.2 OcrFactory
 
-`OcrFactory` 保留为 DI 单例和静态门面，约 60 处 `OcrFactory.Paddle` 调用不用改：
+`OcrFactory` Reserved as DI singleton and static facade, about 60 `OcrFactory.Paddle` calls do not need to be changed:
 
-| 成员 | 改造后 |
+| Members | After transformation |
 | --- | --- |
 | `static Paddle` | `Pluggable.Get<IOcrService>()` |
-| `PaddleOcr` | 构造函数注入的 `IOcrService` 代理，与 `Pluggable.Get<IOcrService>()` 是同一个对象 |
-| `ActiveModelType` | 改为 `ActiveModelName`，即当前实际使用的实现的显示名 |
-| 新增 `CreateDetached(BgiOnnxSessionFactory)` | `PluggableRegistry.CreateDetached<IOcrService>([sessions])`，供诊断创建独立实例。`OcrFactory` 本来就要注入注册表读取 `ActiveModelName`，这里直接用它，不经静态入口 |
-| `Unload`、`ResolveModelType`、游戏语言读取、`Dispose` 与终结器 | 删除。实例由注册表创建和释放 |
+| `PaddleOcr` | The `IOcrService` proxy injected by the constructor is the same object as `Pluggable.Get<IOcrService>()` |
+| `ActiveModelType` | Changed to `ActiveModelName`, which is the display name of the currently used implementation |
+| Added `CreateDetached(BgiOnnxSessionFactory)` | `PluggableRegistry.CreateDetached<IOcrService>([sessions])` for diagnostics to create independent instances. `OcrFactory` Originally needs to be injected into the registry to read `ActiveModelName`. It is used directly here without going through the static entry |
+| `Unload`, `ResolveModelType`, Game Language Read, `Dispose` and Terminator | Removed. Instances are created and released by the registry |
 
-调用方保存的 OCR 对象现在是代理，切换模型时不会再拿到已释放的实例（[8.3](#83-代理实例与租约)）。
+The OCR object saved by the caller is now a proxy, and the released instance ([8.3](#83-代理实例与租约)) will no longer be obtained when switching models.
 
-使用方的改动：
+User changes:
 
-- `InferenceModelDiagnostics`：验证改为 `ocr.CreateDetached(factory.ForOcrValidation())`，测速改为 `ocr.CreateDetached(factory)`，测试图片统一使用 `PaddleOcrModelType.TestImagePath`，测速描述使用 `ActiveModelName`；
-- `QuestVoiceOcrEngine.Describe`：模型名改用 `ActiveModelName`，类注释中“跟随设置 → OCR 配置 → PaddleOCR模型和游戏语言”改为“跟随设置 → OCR 配置 → OCR 模型”。
+- `InferenceModelDiagnostics`: The verification is changed to `ocr.CreateDetached(factory.ForOcrValidation())`, the speed test is changed to `ocr.CreateDetached(factory)`, the test pictures are uniformly used `PaddleOcrModelType.TestImagePath`, and the speed test description is used `ActiveModelName`;
+- `QuestVoiceOcrEngine.Describe`: The model name is changed to `ActiveModelName`, and the "Follow Settings → OCR Configuration → PaddleOCR Model and Game Language" in the class annotation is changed to "Follow Settings → OCR Configuration → OCR Model".
 
-### 17.3 删除
+### 17.3 Delete
 
-| 删除 | 说明 |
+| Delete | Description |
 | --- | --- |
-| `PaddleOcrModelType.V4`、`V4En`、`V5`、`V5Latin`、`V5Eslav`、`V5Korean`、`FromCultureInfo`、`FromCultureInfoV4`、`TestNumberImagePath` | 各模型移入对应插件；按游戏语言自动选择不再提供 |
-| `BgiOnnxModel` 中 8 个 V4、V5 模型 | 同上 |
-| `OcrVersionConfig.PpOcrV3`、`PpOcrV4`、`PpOcrV5` | 插件自己定义，参数与 V6 相同 |
-| `PaddleOcrModelConfig` 枚举、`OtherConfig.Ocr` 类、`OtherConfig.OcrConfig` 属性 | 不迁移。配置文件中旧的 `ocrConfig` 字段读取时被忽略，下次保存时消失；所有用户使用 V6 |
-| `MainWindowViewModel` 中 alpha 版本强制切换 V6 的逻辑 | 默认已是 V6 |
-| 设置页 OCR 卡片中按枚举列出的模型下拉框、游戏语言切换命令 | 卡片保留，下拉框换成可插拔能力的选择控件，见 [13.2](#132-设置页的改动) |
+| `PaddleOcrModelType.V4`, `V4En`, `V5`, `V5Latin`, `V5Eslav`, `V5Korean`, `FromCultureInfo`, `FromCultureInfoV4`, `TestNumberImagePath` | Each model has been moved into the corresponding plug-in; automatic selection according to the game language is no longer available |
+| 8 V4, V5 models in `BgiOnnxModel` | Same as above |
+| `OcrVersionConfig.PpOcrV3`, `PpOcrV4`, `PpOcrV5` | The plug-in is defined by itself, and the parameters are the same as V6 |
+| `PaddleOcrModelConfig` enums, `OtherConfig.Ocr` classes, `OtherConfig.OcrConfig` properties | Not migrated. The old `ocrConfig` field in the configuration file is ignored when reading and disappears when saving next time; all users use V6 |
+| The logic of forced switching to V6 in the alpha version in `MainWindowViewModel` | The default is V6 |
+| The model drop-down box and game language switching command listed by enumeration in the settings page OCR card | The card is retained, and the drop-down box is replaced with a pluggable selection control, see [13.2](#132-设置页的改动) |
 
-单元测试中的 `PaddleFixture` 改为总是返回 V6，`Get` 的两个参数保留只为兼容现有用例；没有删除用例。
+`PaddleFixture` in the unit test is changed to always return V6, and the two parameters of `Get` are retained only for compatibility with existing use cases; the use cases are not deleted.
 
-### 17.4 OCR 插件
+### 17.4 OCR plug-in
 
-每个“版本 + 语言”一个插件，在 `bettergi-plugins` 仓库中（[9.6](#96-插件仓库-bettergi-plugins)）。每个插件只有一个实现，实现名称统一为 `model`，没有入口类和设置界面：
+One plugin per "version + language", in the `bettergi-plugins` repository ([9.6](#96-插件仓库-bettergi-plugins)). Each plug-in has only one implementation, and the implementation name is unified as `model`. There is no entry class and setting interface:
 
-| 插件标识 | 工程 | 名称 | 检测模型 | 识别模型 | 预热图 | 安装包大小 |
+| Plug-in ID | Project | Name | Detection model | Recognition model | Warm-up map | Installation package size |
 | --- | --- | --- | --- | --- | --- | --- |
-| `ppocr_v4` | `BetterGI.Plugin.PpOcrV4` | PaddleOCR V4 中文 | `Det/V4/PP-OCRv4_mobile_det_infer` | `Rec/V4/PP-OCRv4_mobile_rec_infer` | 主程序自带 | 14.4 MB |
-| `ppocr_v4_en` | `BetterGI.Plugin.PpOcrV4En` | PaddleOCR V4 英文 | 同上 | `Rec/V4/en_PP-OCRv4_mobile_rec_infer` | 插件自带 `test_pp_ocr_number.png` | 11.5 MB |
-| `ppocr_v5` | `BetterGI.Plugin.PpOcrV5` | PaddleOCR V5 中文 | `Det/V5/PP-OCRv5_mobile_det_infer` | `Rec/V5/PP-OCRv5_mobile_rec_infer` | 主程序自带 | 18.7 MB |
-| `ppocr_v5_latin` | `BetterGI.Plugin.PpOcrV5Latin` | PaddleOCR V5 拉丁语系 | 同上 | `Rec/V5/latin_PP-OCRv5_mobile_rec_infer` | 主程序自带 | 11.8 MB |
-| `ppocr_v5_eslav` | `BetterGI.Plugin.PpOcrV5Eslav` | PaddleOCR V5 斯拉夫语系 | 同上 | `Rec/V5/eslav_PP-OCRv5_mobile_rec_infer` | 主程序自带 | 11.9 MB |
-| `ppocr_v5_korean` | `BetterGI.Plugin.PpOcrV5Korean` | PaddleOCR V5 韩文 | 同上 | `Rec/V5/korean_PP-OCRv5_mobile_rec_infer` | 主程序自带 | 12.9 MB |
+| `ppocr_v4` | `BetterGI.Plugin.PpOcrV4` | PaddleOCR V4 Chinese | `Det/V4/PP-OCRv4_mobile_det_infer` | `Rec/V4/PP-OCRv4_mobile_rec_infer` | Main program comes with | 14.4 MB |
+| `ppocr_v4_en` | `BetterGI.Plugin.PpOcrV4En` | PaddleOCR V4 English | Same as above | `Rec/V4/en_PP-OCRv4_mobile_rec_infer` | Plug-in comes with `test_pp_ocr_number.png` | 11.5 MB |
+| `ppocr_v5` | `BetterGI.Plugin.PpOcrV5` | PaddleOCR V5 Chinese | `Det/V5/PP-OCRv5_mobile_det_infer` | `Rec/V5/PP-OCRv5_mobile_rec_infer` | Main program comes with | 18.7 MB |
+| `ppocr_v5_latin` | `BetterGI.Plugin.PpOcrV5Latin` | PaddleOCR V5 Latin | Same as above | `Rec/V5/latin_PP-OCRv5_mobile_rec_infer` | Main program comes with | 11.8 MB |
+| `ppocr_v5_eslav` | `BetterGI.Plugin.PpOcrV5Eslav` | PaddleOCR V5 Cyrillic | Same as above | `Rec/V5/eslav_PP-OCRv5_mobile_rec_infer` | Main program comes with | 11.9 MB |
+| `ppocr_v5_korean` | `BetterGI.Plugin.PpOcrV5Korean` | PaddleOCR V5 Korean | Same as above | `Rec/V5/korean_PP-OCRv5_mobile_rec_infer` | Main program comes with | 12.9 MB |
 
-模型和预热图与改造前的 `PaddleOcrModelType.V4`、`V4En`、`V5`、`V5Latin`、`V5Eslav`、`V5Korean` 一一对应。
+The model and warm-up map correspond one-to-one with `PaddleOcrModelType.V4`, `V4En`, `V5`, `V5Latin`, `V5Eslav`, and `V5Korean` before transformation.
 
-实现写法（以韩文为例）：
+Implement writing method (taking Korean as an example):
 
 ```csharp
 /// <summary>PP-OCRv5 检测与韩文识别模型。实现标识为 ppocr_v5_korean.model。</summary>
@@ -1030,162 +1030,162 @@ public sealed class PpOcrV5KoreanService(BgiOnnxSessionFactory sessions, IPlugin
         "PpOcrRecV5Korean", @"Rec\V5\korean_PP-OCRv5_mobile_rec_infer"));
 ```
 
-- `PpOcrModels`（`src/Shared/PpOcrModels.cs`）用 `PaddleOcrModelType.Create` 组合插件目录 `Models/PaddleOCR/` 下的检测和识别模型，并定义 V4、V5 的版本参数（与 V6 相同）。`BgiOnnxModel` 的公开构造函数可以直接接收绝对路径（`ModalPath` 使用 `Path.Combine`，第二个参数是绝对路径时直接返回它）。
-- 模型名沿用 `PpOcrDetV4`、`PpOcrRecV4En`、`PpOcrRecV5Korean` 等，才能使用硬件加速设置中的 OCR CPU 线程策略（按 `PpOcrDet`、`PpOcrRec` 前缀识别）。
-- 工程文件用 `BgiPaddleOcrModel` 声明需要的模型目录，用 `BgiPaddleOcrFile` 声明单个文件，`Directory.Build.targets` 从 `BetterGI.Assets.Model` 1.0.39 包中复制。C# 中的模型目录要与工程文件一致。不需要新建资源包，也不新增 `BetterGenshinImpact/Assets` 目录。
+- `PpOcrModels` (`src/Shared/PpOcrModels.cs`) uses `PaddleOcrModelType.Create` to combine the detection and recognition models under the plug-in directory `Models/PaddleOCR/`, and define the version parameters of V4 and V5 (the same as V6). The public constructor of `BgiOnnxModel` can directly receive the absolute path (`ModalPath` uses `Path.Combine` and returns it directly when the second parameter is an absolute path).
+- Only when the model name follows `PpOcrDetV4`, `PpOcrRecV4En`, `PpOcrRecV5Korean`, etc., can the OCR CPU thread strategy in the hardware acceleration settings be used (identified by the `PpOcrDet`, `PpOcrRec` prefix).
+- The project file uses `BgiPaddleOcrModel` to declare the required model directory, `BgiPaddleOcrFile` to declare a single file, and `Directory.Build.targets` copied from the `BetterGI.Assets.Model` 1.0.39 package. The model directory in C# must be consistent with the project file. There is no need to create a new resource package or add a new `BetterGenshinImpact/Assets` directory.
 
-### 17.5 资源包与发布
+### 17.5 Resource Package and Release
 
-- 主程序升级到去掉全部 V4、V5 文件的新版 `BetterGI.Assets.Model`，主程序减小约 74 MB。按仓库约定，资源包由维护者手动修改和发布；新包发布前，主程序输出中仍有这些文件，只是不再使用。
-- 插件在 `bettergi-plugins` 仓库中构建和发布，版本独立，只在插件有改动时提高。插件仓库的 CI 尚未配置，以后发布时：
-  1. 构建全部插件，把 `artifacts/*.zip` 作为发布附件；
-  2. `dotnet pack` 并推送 `BetterGI.Plugin.PpOcr*` 到 NuGet。
-- 主程序的 `publish.yml` 以后打包并推送 `BetterGI.PluginSdk`（版本与 BetterGI 相同），本次不改。
-- 完整安装包不预装插件。
+- The main program is upgraded to the new version `BetterGI.Assets.Model` which removes all V4 and V5 files. The main program is reduced by about 74 MB. According to the warehouse agreement, the resource package is manually modified and released by the maintainer; before the new package is released, these files are still in the main program output, but they are no longer used.
+- Plug-ins are built and released in the `bettergi-plugins` repository, version independent, and are only improved when the plug-in is changed. The CI of the plug-in repository has not been configured yet. When publishing in the future:
+  1. Build all plug-ins and use `artifacts/*.zip` as a release attachment;
+  2. `dotnet pack` and push `BetterGI.Plugin.PpOcr*` to NuGet.
+- `publish.yml` of the main program will be packaged and pushed to `BetterGI.PluginSdk` in the future (the version is the same as BetterGI) and will not be changed this time.
+- The complete installation package does not pre-install plug-ins.
 
-### 17.6 改动文件
+### 17.6 Modify files
 
-| 文件 | 改动 |
+| Documentation | Changes |
 | --- | --- |
-| `Core/Recognition/OCR/IOcrService.cs` | 加 `[Pluggable]`，注释写明线程要求 |
-| `Core/Recognition/OCR/PpOcrV6Service.cs`（新增） | 默认实现 |
-| `Core/Recognition/OCR/OcrFactory.cs` | 改为门面（17.2） |
-| `Core/Recognition/OCR/Paddle/PaddleOcrService.cs` | 删除 V4、V5 与语言选择，公开构造函数和 `Create` |
-| `Core/Recognition/ONNX/BgiOnnxModel.cs`、`Core/Recognition/OCR/Engine/OcrVersionConfig.cs` | 删除 V3、V4、V5 |
-| `Core/Recognition/PaddleOcrModelConfig.cs` | 删除 |
-| `Core/Config/OtherConfig.cs` | 删除 `Ocr` 类和 `OcrConfig` 属性 |
-| `Core/Config/AllConfig.cs`、`Core/Config/PluginConfig.cs`（新增） | 插件配置节点 |
-| `Core/Recognition/ONNX/InferenceModelDiagnostics.cs`、`GameTask/QuestVoice/Features/Ocr/QuestVoiceOcrEngine.cs` | 见 17.2 |
-| `View/Pages/CommonSettingsPage.xaml`、`ViewModel/Pages/CommonSettingsPageViewModel.cs` | 见 13.2 |
-| `ViewModel/MainWindowViewModel.cs` | 删除 alpha 版本强制切换 V6 |
-| `App.xaml.cs` | 创建注册表并注册代理、`PluginManager`、插件页、`BgiOnnxSessionFactory`；启动时调用 `PluginManager.Initialize()` |
-| `View/MainWindow.xaml` | “设置”上方加“插件”导航项 |
+| `Core/Recognition/OCR/IOcrService.cs` | Add `[Pluggable]`, comment to indicate thread requirements |
+| `Core/Recognition/OCR/PpOcrV6Service.cs`(new) | Default implementation |
+| `Core/Recognition/OCR/OcrFactory.cs` | Changed to facade (17.2) |
+| `Core/Recognition/OCR/Paddle/PaddleOcrService.cs` | Remove V4, V5 and language selection, expose constructors and `Create` |
+| `Core/Recognition/ONNX/BgiOnnxModel.cs`, `Core/Recognition/OCR/Engine/OcrVersionConfig.cs` | Delete V3, V4, V5 |
+| `Core/Recognition/PaddleOcrModelConfig.cs` | Delete |
+| `Core/Config/OtherConfig.cs` | Delete `Ocr` class and `OcrConfig` attribute |
+| `Core/Config/AllConfig.cs`, `Core/Config/PluginConfig.cs` (new) | Plug-in configuration node |
+| `Core/Recognition/ONNX/InferenceModelDiagnostics.cs`, `GameTask/QuestVoice/Features/Ocr/QuestVoiceOcrEngine.cs` | See 17.2 |
+| `View/Pages/CommonSettingsPage.xaml`, `ViewModel/Pages/CommonSettingsPageViewModel.cs` | See 13.2 |
+| `ViewModel/MainWindowViewModel.cs` | Delete alpha version and force switch to V6 |
+| `App.xaml.cs` | Create a registry and register the agent, `PluginManager`, plug-in page, `BgiOnnxSessionFactory`; called at startup `PluginManager.Initialize()` |
+| `View/MainWindow.xaml` | Add the “Plugins” navigation item above “Settings” |
 | `GlobalUsing.cs` | `global using BetterGenshinImpact.Core.Plugins;` |
-| `Test/BetterGenshinImpact.UnitTest/.../OCRTests/PaddleFixture.cs` | 改为 V6 |
-| `BetterGenshinImpact.csproj` | 以后：开启 `ProduceReferenceAssembly`（开发包需要）；新资源包发布后升级 `BetterGI.Assets.Model` |
+| `Test/BetterGenshinImpact.UnitTest/.../OCRTests/PaddleFixture.cs` | Changed to V6 |
+| `BetterGenshinImpact.csproj` | Later: Enable `ProduceReferenceAssembly` (required for development package); upgrade after new resource package is released `BetterGI.Assets.Model` |
 
-## 18. 传送改造
+## 18. Teleport transformation
 
-传送是 OCR 之后的第二个可插拔能力，用于把 [PR #3697](https://github.com/babalae/better-genshin-impact/pull/3697) 的实验性传送做成插件。做法是整体替换：`TpTask` 的全部公开方法放进接口 `ITpTask`，插件复制整个 `TpTask.cs` 改写成自己的实现。
+Teleportation is the second pluggable capability after OCR and is used to make [PR #3697](https://github.com/babalae/better-genshin-impact/pull/3697)'s experimental teleportation a plug-in. The method is to replace it as a whole: put all the public methods of `TpTask` into interface `ITpTask`, and the plug-in copies the entire `TpTask.cs` and rewrites it into its own implementation.
 
-### 18.1 接口
+### 18.1 Interface
 
-| 类型 | 位置 | 作用 |
+| Type | Location | Function |
 | --- | --- | --- |
-| `ITpTask`（普通接口，不是可插拔能力） | `GameTask/AutoTrackPath/ITpTask.cs` | `TpTask` 的全部公开方法：`Tp`、`TpToStatueOfTheSeven`、`OpenBigMapUi`、`CheckInBigMapUi`、`MoveMapTo`、`ClickMapPoint`、`MouseClickAndMove`、`AdjustMapZoomLevel`、`GetPositionFromBigMap`、`GetPositionFromBigMapNullable`、`GetBigMapRect`、`GetBigMapCenterPoint`、`GetNearestNTpPoints`、`SwitchRecentlyCountryMap`、`SwitchArea`、`GetBigMapZoomLevel`。已标为过时的 `AdjustMapZoomLevel(int)` 留在 `TpTask` 中，不放进接口 |
-| `ITpTaskFactory`（可插拔能力，标识 `teleport`，显示名“传送”） | `GameTask/AutoTrackPath/ITpTaskFactory.cs` | `ITpTask Create(GameRuntime runtime, AllConfig config, CancellationToken ct)` |
-| `BuiltinTpTaskFactory`（`builtin.standard`，“内置传送”，默认） | `GameTask/AutoTrackPath/BuiltinTpTaskFactory.cs` | 返回 `new TpTask(runtime, config, ct)` |
+| `ITpTask` (normal interface, not pluggable) | `GameTask/AutoTrackPath/ITpTask.cs` | `TpTask` All public methods of: `Tp`, `TpToStatueOfTheSeven`, `OpenBigMapUi`, `CheckInBigMapUi`, `MoveMapTo`, `ClickMapPoint`, `MouseClickAndMove`, `AdjustMapZoomLevel` , `GetPositionFromBigMap`, `GetPositionFromBigMapNullable`, `GetBigMapRect`, `GetBigMapCenterPoint`, `GetNearestNTpPoints`, `SwitchRecentlyCountryMap`, `SwitchArea`, `GetBigMapZoomLevel`. Marked obsolete `AdjustMapZoomLevel(int)` remains in `TpTask` and is not put into the interface |
+| `ITpTaskFactory` (pluggable capability, identification `teleport`, display name "Transfer") | `GameTask/AutoTrackPath/ITpTaskFactory.cs` | `ITpTask Create(GameRuntime runtime, AllConfig config, CancellationToken ct)` |
+| `BuiltinTpTaskFactory` (`builtin.standard`, "Built-in teleport", default) | `GameTask/AutoTrackPath/BuiltinTpTaskFactory.cs` | Return `new TpTask(runtime, config, ct)` |
 
-可插拔能力是工厂而不是 `ITpTask` 本身：`TpTask` 有实例状态（绑定的运行环境和取消令牌、切换区域后记住的国家中心、缩放校准），调用方会持有实例连续调用（地脉花把它存在字段中，路径追踪把它传给下一步）。可插拔能力的代理长期存在，调用上下文要经方法参数传入（7.5 规则 3），把 `ITpTask` 直接做成可插拔能力就要给每个方法加上运行环境和取消令牌，实例状态也无处保存。
+Pluggable capabilities are factories and not `ITpTask` itself: `TpTask` has instance state (bound runtime and cancellation tokens, country center remembered after switching regions, scaling calibration), and the caller will hold the instance for successive calls (Leyline Flower stores it in a field, path tracing passes it to the next step). The agent with pluggable capabilities exists for a long time, and the calling context must be passed in through method parameters (7.5 Rule 3). To directly make `ITpTask` pluggable, a running environment and a cancellation token must be added to each method, and the instance state is nowhere to be saved.
 
-与第 7 节配方的关系：
+Relation to Section 7 Recipes:
 
-- 规则 4：`Create` 返回的实例只依赖传入的参数，不依赖工厂实例。插件程序集不卸载（10.4），插件停用后已经创建的实例仍可用到所在任务结束，之后新创建的实例改用默认实现。
-- 规则 6（粒度宜粗）：`ITpTask` 的方法很细，但它不是可插拔能力，一个任务中的全部调用都落在同一个实现上，不会出现内置与插件混用的组合。
-- `ITpTask` 的调用不经过代理，没有租约，调用中出现的二进制不兼容异常也不会触发 `Incompatible`（8.7）。`ITpTask` 新增方法而插件没有实现时，第一次 `Create` 加载插件类型就会抛 `TypeLoadException`，这一步经过代理，插件按不兼容停用。
+- Rule 4: `Create` The returned instance only depends on the passed parameters and does not depend on the factory instance. Plug-in assemblies are not uninstalled (10.4). Instances created after the plug-in is deactivated can still be used until the end of the task. After that, newly created instances use the default implementation.
+- Rule 6 (the granularity should be coarse): The method of `ITpTask` is very fine, but it is not pluggable. All calls in a task fall on the same implementation, and there will be no mixed combination of built-in and plug-ins.
+- The call to `ITpTask` does not go through a proxy, has no lease, and binary incompatibility exceptions occurring in the call will not trigger `Incompatible` (8.7). `ITpTask` When a new method is added but the plug-in is not implemented, the first time `Create` loads the plug-in type will throw `TypeLoadException`. This step goes through the proxy and the plug-in is deactivated as incompatible.
 
-不采用的方案：在 `TpTask` 中开放可替换的步骤（打开地图、切换区域、拖动、缩放、确认传送等），插件只重写步骤、复用原有流程。插件改动少，但 `TpTask` 要为插件开放大量内部能力，PR 中改动的计时、缓存、点击校正也无法完整迁移。整体替换让主程序的 `TpTask` 几乎不变，代价是插件中的副本需要手动同步。
+Solution not adopted: Open replaceable steps in `TpTask` (open map, switch areas, drag, zoom, confirm transfer, etc.), and the plug-in only rewrites the steps and reuses the original process. There are few changes to the plug-in, but `TpTask` A large number of internal capabilities need to be opened up for the plug-in, and the timing, caching, and click correction changed in the PR cannot be completely migrated. The wholesale replacement leaves `TpTask` of the main program almost unchanged, at the cost of manually synchronizing the copy in the plugin.
 
-### 18.2 TpTask 与调用点
+### 18.2 TpTask and call site
 
-- `TpTask` 只改了三处：实现 `ITpTask`；构造函数改为 `internal`，主程序内一律经工厂创建；`SwitchArea` 由 `internal` 改为 `public`（接口方法）。内置传送的行为与改造前相同。
-- 调用点：12 个文件中的 29 处 `new TpTask(runtime, config, ct)` 改为 `Pluggable.Get<ITpTaskFactory>().Create(runtime, config, ct)`；保存实例的字段和参数改为 `ITpTask` 类型（`AutoLeyLineOutcropTask._tpTask`、`PathExecutor.TryGetExpeditionRewardsDispatch` 的参数）。涉及脚本的 `Genshin`、路径追踪 `PathExecutor`、`AutoTrackPathTask`、自动秘境、BOSS、地脉花、尘歌壶、领取奖励、体力计划、切换角色、`Avatar` 回血和快捷键页。
-- `TpTask.Tp` 内部为超时新建的 `TpTask` 不经工厂，仍是内置实现。
+- `TpTask` has only changed three things: the implementation of `ITpTask`; the constructor is changed to `internal`, and all the main programs are created by the factory; `SwitchArea` is changed from `internal` to `public` (interface method). Built-in teleportation behaves the same as before the revamp.
+- Call points: 29 `new TpTask(runtime, config, ct)` in 12 files were changed to `Pluggable.Get<ITpTaskFactory>().Create(runtime, config, ct)`; fields and parameters of saved instances were changed to `ITpTask` type (parameters of `AutoLeyLineOutcropTask._tpTask`, `PathExecutor.TryGetExpeditionRewardsDispatch`). Involving scripts `Genshin`, path tracing `PathExecutor`, `AutoTrackPathTask`, automatic secret realm, BOSS, leyline flower, dust song pot, receiving rewards, stamina plan, switching characters, `Avatar` health recovery and shortcut key page.
+- `TpTask.Tp` is newly created internally for timeout. `TpTask` does not go through the factory and is still a built-in implementation.
 
-### 18.3 实验传送插件
+### 18.3 Experimental teleportation plug-in
 
-插件在 `bettergi-plugins` 仓库的 `src/BetterGI.Plugin.ExperimentalTeleport/`，插件标识 `experimental_teleport`，实现 `experimental_teleport.state_machine`（“实验传送”）。
+Plug-in is in `src/BetterGI.Plugin.ExperimentalTeleport/` of repository `bettergi-plugins`, plug-in ID `experimental_teleport`, implements `experimental_teleport.state_machine` ("Experimental Delivery").
 
-- `ExperimentalTpTaskFactory`：每次 `Create` 读取插件设置，按设置和主程序“传送操作速度”计算参数，加载插件素材，返回新的 `ExperimentalTpTask`。
-- `ExperimentalTpTask`：PR 中 `TpTask.cs` 的完整副本，改为主程序当前的运行环境写法，去掉实验模式开关，固定使用实验模式，删除只在非实验模式下使用的代码。其他任务直接调用的 `OpenBigMapUi`、`SwitchArea`、`AdjustMapZoomLevel` 等也使用实验行为。PR 中 `ExperimentalTeleportTask` 的超时估算和“不可传送”重试合并进 `Tp`。
-- 页面状态机、拖动与缩放滑块分别在 `ExperimentalTeleportUiStateMachine`、`MapDragger` 中，复制自 PR 的同名类和 `ExperimentalTeleportDrag`。
-- 设置界面 `ExperimentalTeleportSettingsView`：高级参数开关、10 个参数、详细日志、恢复默认；不启用高级参数时显示按操作速度自动计算出的值。
-- 素材（传送不可用提示、区域列表模板）来自 PR，放在插件目录 `Assets/1920x1080/`。构建时用 `BgiPluginContent` 复制（9.6）。
+- `ExperimentalTpTaskFactory`: Read the plug-in settings each time `Create`, calculate the parameters according to the settings and the main program "Transfer Operation Speed", load the plug-in material, and return the new `ExperimentalTpTask`.
+- `ExperimentalTpTask`: A complete copy of `TpTask.cs` in the PR, changed to the current running environment of the main program, removing the experimental mode switch, fixedly using experimental mode, and deleting code that is only used in non-experimental mode. `OpenBigMapUi`, `SwitchArea`, `AdjustMapZoomLevel`, etc. that are directly called by other tasks also use experimental behavior. Timeout estimates and "undeliverable" retries in PR `ExperimentalTeleportTask` were merged into `Tp`.
+- The page state machine, drag and zoom sliders are in `ExperimentalTeleportUiStateMachine` and `MapDragger` respectively, copied from PR’s class of the same name and `ExperimentalTeleportDrag`.
+- Setting interface `ExperimentalTeleportSettingsView`: Advanced parameter switch, 10 parameters, detailed log, restore to default; when advanced parameters are not enabled, the value automatically calculated according to the operating speed is displayed.
+- Materials (transfer unavailable prompts, area list templates) come from PR and are placed in the plugin directory `Assets/1920x1080/`. Build with `BgiPluginContent` copy (9.6).
 
-迁移了哪些能力、哪些没有迁移、与 PR 的行为差异，见插件目录中的 `README.md`。
+Which capabilities have been migrated, which have not been migrated, and the behavioral differences with PR, see `README.md` in the plug-in directory.
 
-### 18.4 改动文件
+### 18.4 Modify files
 
-| 文件 | 改动 |
+| Documentation | Changes |
 | --- | --- |
-| `GameTask/AutoTrackPath/ITpTask.cs`、`ITpTaskFactory.cs`、`BuiltinTpTaskFactory.cs`（新增） | 传送任务接口、可插拔能力与内置实现 |
-| `GameTask/AutoTrackPath/TpTask.cs` | 实现 `ITpTask`，构造函数改为 `internal`，`SwitchArea` 改为 `public` |
-| `Core/Script/Dependence/Genshin.cs`、`GameTask/AutoPathing/PathExecutor.cs`、`GameTask/AutoTrackPath/AutoTrackPathTask.cs`、`GameTask/AutoDomain/AutoDomainTask.cs`、`GameTask/AutoBoss/AutoBossTask.cs`、`GameTask/AutoLeyLineOutcrop/AutoLeyLineOutcropTask.cs`、`GameTask/AutoFight/Model/Avatar.cs`、`GameTask/Common/Job/CheckRewardsTask.cs`、`GoToSereniteaPotTask.cs`、`SwitchCharacterStateMachineTask.cs`、`GameTask/ResinPlan/ResinPlanTask.cs`、`ViewModel/Pages/HotKeyPageViewModel.cs` | 经 `ITpTaskFactory` 创建传送任务（18.2） |
-| `Core/Plugins/IPluginContext.cs`、`IPluginSettingsStore.cs`、`PluginSettingsViewAttribute.cs` | 插件设置 |
-| `Core/Plugins/Hosting/PluginRuntime.cs`、`PluginSettingsStore.cs`、`PluginManager.cs` | 设置存储、设置界面注册（11.5） |
-| `ViewModel/Pages/Plugins/InstalledPluginItemViewModel.cs`、`PluginsPageViewModel.cs`、`IPluginSettingsDialogs.cs`（新增）、`View/Pages/PluginsPage.xaml` | 卡片标题中的“设置”按钮，不再显示插件目录（13.1） |
-| `View/Windows/PluginSettingsWindow.xaml`、`PluginSettingsDialogs.cs`（新增）、`App.xaml.cs` | 插件设置弹窗及其注册（11.5） |
+| `GameTask/AutoTrackPath/ITpTask.cs`, `ITpTaskFactory.cs`, `BuiltinTpTaskFactory.cs` (new) | Transfer task interface, pluggable capability and built-in implementation |
+| `GameTask/AutoTrackPath/TpTask.cs` | Implement `ITpTask`, the constructor is changed to `internal`, `SwitchArea` is changed to `public` |
+| `Core/Script/Dependence/Genshin.cs`, `GameTask/AutoPathing/PathExecutor.cs`, `GameTask/AutoTrackPath/AutoTrackPathTask.cs`, `GameTask/AutoDomain/AutoDomainTask.cs`, `GameTask/AutoBoss/AutoBossTask.cs`, `GameTask/AutoLeyLineOutcrop/AutoLeyLineOutcropTask.cs`, `GameTask/AutoFight/Model/Avatar.cs`, `GameTask/Common/Job/CheckRewardsTask.cs`, `GoToSereniteaPotTask.cs`, `SwitchCharacterStateMachineTask.cs`, `GameTask/ResinPlan/ResinPlanTask.cs`, `ViewModel/Pages/HotKeyPageViewModel.cs` | Sutra `ITpTaskFactory` Creating a Teleport Mission (18.2) |
+| `Core/Plugins/IPluginContext.cs`, `IPluginSettingsStore.cs`, `PluginSettingsViewAttribute.cs` | Plug-in settings |
+| `Core/Plugins/Hosting/PluginRuntime.cs`, `PluginSettingsStore.cs`, `PluginManager.cs` | Setting storage, setting interface registration (11.5) |
+| `ViewModel/Pages/Plugins/InstalledPluginItemViewModel.cs`, `PluginsPageViewModel.cs`, `IPluginSettingsDialogs.cs` (new), `View/Pages/PluginsPage.xaml` | The "Settings" button in the card title no longer displays the plug-in directory (13.1) |
+| `View/Windows/PluginSettingsWindow.xaml`, `PluginSettingsDialogs.cs` (new), `App.xaml.cs` | Plug-in setting pop-up window and registration (11.5) |
 
-## 19. 实施步骤
+## 19. Implementation steps
 
-| 步骤 | 内容 | 验收 | 状态 |
+| Steps | Content | Acceptance | Status |
 | --- | --- | --- | --- |
-| 1. 可插拔机制与 OCR 改造 | `Core/Plugins/` 根命名空间的 `Pluggable` 和两个特性，`Core/Plugins/Pluggables/` 下的注册表、代理与租约、启动校验，`PluginConfig`，`GlobalUsing.cs`；按第 17 节改造 OCR，主程序只保留 V6 | 编译通过；临时测试覆盖启动校验的各项规则、租约归零后才释放、`Task` 方法完成后才归还租约、回退与恢复，验证后删除；OCR 正常并使用 V6；旧配置文件正常读取；实时触发运行中反复 `Reset<IOcrService>()` 不出现 `ObjectDisposedException`；硬件加速页的 OCR 验证和测速正常 | 已实现，待程序内验收 |
-| 2. 插件加载 | `Core/Plugins/` 根命名空间的插件接口，`Core/Plugins/Hosting/` 下的 `PluginManager`、`PluginLoadContext`、插件服务容器、设置界面注册、可选入口类、启动流程。用临时示例插件验证，验证后删除 | 示例插件不重启即可启用、停用、再次启用；不兼容、加载失败、标识重复显示正确状态；示例设置界面能实例化，主题样式和布局正常；自带与主程序同名的程序集时使用主程序的版本；以上在单文件发布版中人工验证一次 | 部分实现：入口类未实现；设置界面、设置存储已实现（由实验传送插件验证） |
-| 3. 插件页 | 导航项、三个标签、从文件安装（zip、nupkg）、卸载、刷新、打开目录、`.pending` 升级和延迟删除 | 安装后出现在列表中并可启用；压缩包含 `..` 路径时拒绝；卸载已加载的插件，重启后目录被删除；升级已加载的插件，重启后生效；新增一个临时可插拔能力后“功能选择”自动出现对应一行 | 部分实现：没有标签和“浏览”，其余已实现 |
-| 4. 开发包与 OCR 插件 | `BetterGI.PluginSdk` 工程与 targets；`bettergi-plugins` 仓库中的 6 个 OCR 插件 | 分别选择 6 个插件的实现后日志中的模型名正确，识别结果与改造前对应模型一致；停用插件后回退 V6 并提示，再次启用后恢复原选择；`dotnet pack` 生成的 nupkg 可从文件安装；只引用开发包 nupkg 的示例工程能编译并被加载 | OCR 插件已实现；开发包未实现 |
-| 5. NuGet 安装 | 浏览、按包标识安装、检查更新；CI 推送开发包和插件、附加插件安装包 | 能从 nuget.org 搜索、安装、更新 OCR 插件；下载中断后续传；不兼容版本有提示并能选择其他版本 | 未实现 |
-| 6. 资源包 | 维护者发布去掉 V4、V5 的 `BetterGI.Assets.Model`，主程序升级引用 | 主程序输出不再有 V4、V5 模型；插件模型文件完整 | 待维护者发布新资源包 |
-| 7. 后续可插拔能力 | 按第 7 节逐个改造，每个可插拔能力单独提交。传送已改造（第 18 节），脚本的大地图移动（`moveMapTo`、`clickMapPoint`）经 `ITpTask` 一并替换。其余候选：队伍切换（7 个文件中 10 处调用）、地图特征匹配（`"SIFT"`、`"TemplateMatch"` 改为内置实现）、自动拾取文字识别（Paddle、Yap） | 内置实现行为与改造前一致；插件页自动出现对应可插拔能力 | 传送已实现，待游戏内验收；其余不做 |
+| 1. Pluggable mechanism and OCR transformation | `Core/Plugins/` Root namespace `Pluggable` and two features, `Core/Plugins/Pluggables/` registry, agent and lease, startup verification, `PluginConfig`, `GlobalUsing.cs`; OCR transformation according to Section 17, the main program only retains V6 | Compiled and passed; the temporary test covers the rules of startup verification, the lease is released after zeroing, the lease is returned after the `Task` method is completed, rolled back and restored, and deleted after verification; OCR is normal and V6 is used; the old configuration file is read normally; `Reset<IOcrService>()` does not appear repeatedly during real-time triggering and running; `ObjectDisposedException` is normal; OCR verification and speed measurement of the hardware acceleration page are normal | Implemented, pending in-program acceptance |
+| 2. Plug-in loading | `Core/Plugins/` The plug-in interface of the root namespace, `PluginManager`, `PluginLoadContext` under `Core/Plugins/Hosting/`, plug-in service container, setting interface registration, optional entry class, and startup process. Verify with a temporary sample plug-in and delete it after verification | The sample plug-in can be enabled, disabled, and enabled again without restarting; it is incompatible, fails to load, and the logo is repeatedly displayed in the correct state; the sample setting interface can be instantiated, and the theme style and layout are normal; when it comes with an assembly with the same name as the main program, use the version of the main program; the above is manually verified once in a single-file release version | Partial implementation: the entry class is not implemented; the setting interface and setting storage are implemented (verified by the experimental transmission plug-in) |
+| 3. Plug-in page | Navigation items, three tabs, install from file (zip, nupkg), uninstall, refresh, open directory, `.pending` upgrade and delayed deletion | Appear in the list after installation and can be enabled; Reject when compressing a path containing `..`; Uninstall the loaded plug-in, and the directory will be deleted after restart; Upgrade the loaded plug-in, it will take effect after restart; After adding a temporary pluggable capability, the "Function Selection" automatically appears with a corresponding line | Partially implemented: no tags and "browse", the rest is implemented |
+| 4. Development kits and OCR plug-ins | `BetterGI.PluginSdk` Projects and targets; `bettergi-plugins` 6 OCR plug-ins in the warehouse | The model names in the logs after the implementation of 6 plug-ins are selected are correct, and the recognition results are consistent with the corresponding models before the transformation; after deactivating the plug-in, it will roll back to V6 and prompt, and the original selection will be restored after enabling it again; `dotnet pack` The generated nupkg can be installed from the file; only reference the development package nupkg The sample project can be compiled and loaded | OCR plug-in has been implemented; the development package has not been implemented |
+| 5. NuGet installation | Browse, install by package ID, check for updates; CI pushes development packages and plug-ins, and additional plug-in installation packages | Can search, install, and update OCR plug-ins from nuget.org; download is interrupted and then uploaded; incompatible versions are prompted and other versions can be selected | Not implemented |
+| 6. Resource package | The maintainer released the removal of `BetterGI.Assets.Model` for V4 and V5, and the main program upgrade reference | The main program output no longer has V4 and V5 models; the plug-in model file is complete | The maintainer will release a new resource package |
+| 7. Subsequent pluggable capabilities | Transform one by one according to Section 7, and submit each pluggable capability separately. Teleportation has been revamped (section 18), and the script's large map movements (`moveMapTo`, `clickMapPoint`) have been replaced with `ITpTask`. The remaining candidates: team switching (10 calls in 7 files), map feature matching (`"SIFT"`, `"TemplateMatch"` changed to built-in implementation), automatic text picking up recognition (Paddle, Yap) | The built-in implementation behavior is consistent with that before the transformation; the corresponding pluggable capabilities will automatically appear on the plug-in page | The transfer has been implemented and is pending in-game acceptance; the rest will not be done |
 
-第 1 至 6 步完成 OCR 需求和插件系统，第 7 步按需要持续进行。
+Steps 1 to 6 complete the OCR requirements and plug-in system, and step 7 continues as needed.
 
-### 19.1 实施记录
+### 19.1 Implementation records
 
-第一次实现了 OCR 插件化需要的部分，第二次实现了插件设置界面和传送改造（第 18 节）。与上文设计的差异：
+The first time, the parts required for OCR plug-in were implemented, and the second time, the plug-in setting interface and transmission transformation were implemented (Section 18). Differences from the above design:
 
-| 项 | 实现情况 |
+| Item | Implementation |
 | --- | --- |
-| 插件开发位置 | 独立仓库 `bettergi-plugins`，不在主程序仓库的 `Plugins/` 下（9.6） |
-| OCR 插件 | 6 个，每个“版本 + 语言”一个，取代原设计的单个 `ppocr` 插件（17.4） |
-| 插件设置界面、`IPluginSettingsStore` | 第二次实施时实现（11.5），插件卡片标题中的“设置”按钮打开单独的弹窗；“功能选择”中的“插件设置”按钮未实现 |
-| 插件目录 | 已安装插件卡片不显示目录路径，保留“打开目录”按钮（13.1） |
-| `IBgiPlugin` 入口类 | 未实现，现有插件不需要（11.4） |
-| 传送可插拔能力 | 可插拔能力为工厂 `ITpTaskFactory`，`ITpTask` 包含 `TpTask` 的全部公开方法；实验传送插件复制整个 `TpTask.cs` 改写（第 18 节），在 `bettergi-plugins` 中 |
-| 插件自带的资源文件 | 插件仓库新增构建项 `BgiPluginContent`；`BgiIncludeSharedSource` 让不需要 OCR 共享源码的插件跳过它；没有声明模型的插件不再引用模型批处理的空条目（9.6） |
-| 开发包 `BetterGI.PluginSdk`、NuGet 浏览、检查更新、来源标记 | 未实现（9.4、14.2、14.3）；`PluginConfig` 中暂不加 `PackageSources`、`IncludePrerelease` |
-| 插件页 | 没有标签，功能选择和已安装插件上下排列（13.1）；不显示插件图标 |
-| OCR 模型的选择 | 保留在设置页原来的“OCR 配置”卡片中，插件页“功能选择”显示同一个选择（13.2） |
-| 第一次启用时的权限提示 | 未实现，靠常驻提示和安装确认框（第 15 节） |
-| 安装时的临时目录 | 用 `Plugins/.staging/`，不用 `ITempFileService`：与插件目录在同一个磁盘上，可以直接移动 |
-| 测试用的替换点 | `PluggableRegistry.Logger`、`PluggableRegistry.Services` 为 internal 可写属性，默认取主程序的日志和服务容器，测试中替换后无需启动主程序 |
-| `OcrFactory.CreateDetached` | 直接调用注入的 `PluggableRegistry`，不经静态入口（17.2） |
+| Plug-in development location | Independent warehouse `bettergi-plugins`, not under `Plugins/` of the main program warehouse (9.6) |
+| OCR plugin | 6, one for each "version + language", replacing the single `ppocr` plugin of the original design (17.4) |
+| Plug-in setting interface, `IPluginSettingsStore` | Implemented in the second implementation (11.5), the "Settings" button in the plug-in card title opens a separate pop-up window; the "Plug-in Settings" button in "Function Selection" is not implemented |
+| Plug-in directory | The installed plug-in card does not display the directory path, and the "Open directory" button is retained (13.1) |
+| `IBgiPlugin` Entry class | Not implemented, not needed for existing plug-ins (11.4) |
+| Transfer pluggable capabilities | Pluggable capabilities are factory `ITpTaskFactory`, `ITpTask` contains all exposed methods of `TpTask`; experimental transfer plugin copies entire `TpTask.cs` rewrite (section 18), in `bettergi-plugins` |
+| Resource files that come with the plug-in | New build items in the plug-in repository `BgiPluginContent`; `BgiIncludeSharedSource` allow plug-ins that do not require OCR shared source code to skip it; plug-ins that do not declare a model no longer reference empty entries for model batch processing (9.6) |
+| Development package `BetterGI.PluginSdk`, NuGet browsing, checking for updates, source tags | Not implemented (9.4, 14.2, 14.3); `PackageSources`, `IncludePrerelease` not added in `PluginConfig` |
+| Plug-in page | No labels, function selection and installed plug-ins are arranged up and down (13.1); plug-in icons are not displayed |
+| Selection of OCR model | Remain in the original "OCR Configuration" card on the settings page, and the "Function Selection" on the plug-in page displays the same selection (13.2) |
+| Permission prompt when enabled for the first time | Not implemented, rely on resident prompt and installation confirmation box (Section 15) |
+| Temporary directory during installation | Use `Plugins/.staging/`, do not use `ITempFileService`: It is on the same disk as the plug-in directory and can be moved directly |
+| Replacement points for testing | `PluggableRegistry.Logger` and `PluggableRegistry.Services` are internal writable attributes. By default, the log and service container of the main program are taken. There is no need to start the main program after replacement during testing |
+| `OcrFactory.CreateDetached` | Directly call the injected `PluggableRegistry` without going through static entry (17.2) |
 
-验证情况：
+Verification status:
 
 - 主程序解决方案编译通过，插件仓库 6 个插件编译通过，生成插件目录、zip 安装包，`dotnet pack` 生成的 nupkg 结构正确。运行中的 BetterGI 占用了主程序 Debug 输出目录，验证时把输出放到临时目录。
-- 临时验证测试（运行后已删除）通过：
-  - 切换实现后，进行中的异步调用在旧实例上完成，完成后旧实例才释放；选择写入 `PluginConfig.Selections`；
-  - 6 个插件分别从 zip 读取并通过兼容性检查，解压后经独立加载上下文加载，实现登记为 `<插件标识>.model`，选中后经代理完成 OCR；停用后回退且保存的选择不变，重新登记后恢复；
-  - 插件页实际实例化并布局：功能选择出现 OCR 一行，已安装插件出现插件名称和开关。
-- 使用 OCR 夹具的现有用例中，`PaddleOcrServiceTests` 改用 V6 后 43 个全部通过（含法语、意大利语、繁体中文、英文用例）。`ResinStatusTests`、`GridScreenTests`、`BehavioursTests` 用相对路径 `..\..\..\Assets` 读取测试图片，输出放在临时目录时读到空图像而失败，需要在正常输出目录下重跑；其中 `ResinStatusTests` 有标为 V4 的用例，原本验证 V4 模型，改用 V6 后的结果要在重跑时确认。`AutoArtifactSalvageTaskTests` 原本就标为跳过。
-- 第二次实施的临时验证测试（运行后已删除）通过：
-  - 主程序注册表中出现“传送”，接口为 `ITpTaskFactory`，唯一的内置实现为默认的 `builtin.standard`，创建出 `BuiltinTpTaskFactory`；`TpTask` 自己实现了 `ITpTask` 的全部方法；
-  - 实验传送插件经独立加载上下文加载，登记为 `experimental_teleport.state_machine`，选中后创建出 `ExperimentalTpTaskFactory`；`ExperimentalTpTask` 自己实现了 `ITpTask` 的全部方法；调用 `Create` 时插件设置、参数和插件素材加载成功。单元测试中没有主程序的服务容器，`TpTask` 与 `ExperimentalTpTask` 的构造都停在 `TpTaskParam` 取本地化器处，状态机与拖动对象的构造没有在测试中执行；
-  - 参数计算与 PR 一致：默认速度下为 3、50、100、500、5000、2000、25、150 ms，操作速度 40 ms 时翻倍，2 ms 时取下限；高级参数中的非正数回到默认值；
-  - 拖动几何只做计算不移动鼠标：一次拖动可达判断、安全点击区、左上角菜单与至冬底部按钮的危险区；
-  - 设置存储：读写往返、UTF-8 无 BOM、无残留临时文件、损坏文件备份为 `.bak`；
-  - 插件页实际实例化并布局：插件的 XAML 视图从插件加载上下文中实例化，DataContext 为设置 VM，内容横向拉伸；打开高级参数后显示 10 个数字输入框，修改立即保存，重新创建 VM 读到保存的值，“恢复默认参数”生效。
-  - 改为弹窗后：卡片标题中出现“设置”按钮，展开内容中有标识、没有目录，也不再嵌入设置视图；点击“设置”每次新建 VM 交给弹窗；停用后仍可打开、卸载后隐藏；`PluginSettingsWindow` 实例化后插件视图在窗口中按 640 宽横向拉伸，标题、关闭按钮正常，打开高级参数后内容变高。窗口的显示（主题背景、随内容调整高度）依赖主程序的配置，测试中只做了内容布局，没有实际弹出。
-- 传送只验证了编译和上述离线逻辑，没有在游戏中运行；内置传送只改了 `TpTask` 的声明和两处可见性，调用点改为经工厂创建，需要在游戏中回归一次。
-- 没有启动主程序：插件页的交互、启用和停用、从文件安装和卸载、重启后的升级与删除、硬件加速页的 OCR 验证和测速、单文件发布版中的插件加载（含插件 XAML）、实验传送的游戏内表现，都需要人工验收。
+- Temporary verification test (deleted after running) passed:
+  - After switching implementation, the asynchronous call in progress is completed on the old instance, and the old instance is released after completion; select write `PluginConfig.Selections`;
+  - The 6 plug-ins are read from the zip and pass the compatibility check. After decompression, they are loaded by independent loading context, and the registration is `<插件标识>.model`. After selection, OCR is completed by the agent; after deactivation, it rolls back and the saved selection remains unchanged, and is restored after re-registration;
+  - The plug-in page is actually instantiated and laid out: the OCR line appears for function selection, and the plug-in name and switch appear for installed plug-ins.
+- Among the existing use cases using the OCR fixture, `PaddleOcrServiceTests` all passed after switching to V6 (including French, Italian, Traditional Chinese, and English use cases). `ResinStatusTests`, `GridScreenTests`, `BehavioursTests` Use the relative path `..\..\..\Assets` to read the test image. When the output is placed in the temporary directory, it reads an empty image and fails. It needs to be rerun in the normal output directory. Among them, `ResinStatusTests` has a use case marked V4. It originally verified the V4 model. The result after switching to V6 must be confirmed during the rerun. `AutoArtifactSalvageTaskTests` Originally marked as skipped.
+- The second implemented temporary verification test (which was deleted after running) passed:
+  - "Transfer" appears in the main program registry, the interface is `ITpTaskFactory`, the only built-in implementation is the default `builtin.standard`, and `BuiltinTpTaskFactory` is created; `TpTask` implements all the methods of `ITpTask` by itself;
+  - The experimental transmission plug-in is loaded through the independent loading context and registered as `experimental_teleport.state_machine`. After selection, `ExperimentalTpTaskFactory` is created; `ExperimentalTpTask` implements all the methods of `ITpTask`; when calling `Create`, the plug-in settings, parameters and plug-in materials are loaded successfully. There is no service container of the main program in the unit test. The construction of `TpTask` and `ExperimentalTpTask` stops at `TpTaskParam` where the localizer is taken. The construction of the state machine and drag object is not executed in the test;
+  - Parameter calculation is consistent with PR: the default speed is 3, 50, 100, 500, 5000, 2000, 25, 150 ms, doubled at the operating speed of 40 ms, and lowered at 2 ms; non-positive numbers in advanced parameters return to the default value;
+  - Drag the geometry only for calculation without moving the mouse: drag once to reach the judgment, safe click area, upper left corner menu and the danger zone of the bottom button;
+  - Setting storage: read and write round trip, UTF-8 no BOM, no residual temporary files, damaged file backup is `.bak`;
+  - The plug-in page is actually instantiated and laid out: the XAML view of the plug-in is instantiated from the plug-in loading context, the DataContext is the setting VM, and the content is stretched horizontally; after opening the advanced parameters, 10 numeric input boxes are displayed, the modifications are saved immediately, the VM is re-created and the saved values ​​are read, and "restore default parameters" takes effect.
+  - After changing to a pop-up window: the "Settings" button appears in the card title, there is a logo, no directory, and the settings view is no longer embedded in the expanded content; every time you click "Settings" to create a new VM, it will be handed over to the pop-up window; it can still be opened after deactivation and hidden after uninstalling; `PluginSettingsWindow` After instantiation, the plug-in view is stretched horizontally by 640 in the window, the title and close button are normal, and the content becomes taller after turning on the advanced parameters. The display of the window (theme background, height adjustment according to the content) depends on the configuration of the main program. In the test, only the content layout was done, and there was no actual pop-up.
+- The teleportation only verified the compilation and the above offline logic, and did not run in the game; the built-in teleportation only changed the declaration and two visibility of `TpTask`, and the call point was changed to factory creation, which needs to be returned once in the game.
+- Without starting the main program: interaction, activation and deactivation of the plug-in page, installation and uninstallation from files, upgrade and deletion after restart, OCR verification and speed measurement of the hardware acceleration page, plug-in loading (including plug-in XAML) in the single-file release version, and in-game performance of experimental transfers all require manual acceptance.
 
-## 20. 风险
+## 20. Risks
 
-| 风险 | 影响 | 应对 |
+| Risk | Impact | Response |
 | --- | --- | --- |
-| WPF 在单文件发布、自定义加载上下文中加载插件 XAML 出现问题 | 插件设置界面无法显示 | 第 2 步在发布版中验证；不可行时改为加载到默认上下文（[10.4](#104-加载方式对比) 方案 C），只失去私有依赖隔离 |
-| 单文件包中的程序集无法被插件上下文正确解析 | 插件加载失败或类型不一致 | `HostAssemblyResolver` 不依赖文件路径（10.3），第 2 步在发布版中验证 |
-| 主程序公开成员变化导致插件失效 | 第三方插件在新版本中加载或调用失败 | 引用程序集限定插件只能用公开成员；`MinSdkVersion` 检查；运行时不兼容自动停用并提示；官方插件随主程序编译 |
-| `DispatchProxy` 依赖运行时代码生成 | 启用裁剪或 AOT 后代理不可用 | 主程序目前未启用裁剪和 AOT；以后启用时需要改为源生成器生成代理 |
-| 插件代码以管理员权限运行 | 恶意插件可以控制整台电脑 | 默认不启用、常驻提示和安装时提示、以后区分官方与第三方、不自动更新（第 15 节） |
-| 更新程序是否保留 `Plugins/` 目录 | 升级 BetterGI 后插件丢失 | `Plugins/OnnxRuntime` 已经依赖这一点；实施时核对更新程序的覆盖和清理规则 |
-| 部分用户访问 nuget.org 较慢 | 在线安装失败 | 下载服务支持续传和代理；可以添加其他源；插件 nupkg 同时作为发布附件 |
-| 原来选择 V4、V5 及语言模型的用户升级后变为 V6 | 识别效果变化 | 已确认的决定；在发布说明中提示安装对应的 OCR 插件 |
-| 构建插件会同时编译主程序 | 主程序运行时输出目录被占用，插件构建失败 | 先退出主程序；以后有了开发包，插件改为引用开发包，不再编译主程序 |
+| WPF has problems loading plug-in XAML in single-file publishing and custom loading context | The plug-in setting interface cannot be displayed | Step 2 is verified in the release version; when this is not feasible, load to the default context ([10.4](#104-加载方式对比) Option C), only losing private dependency isolation |
+| Assemblies in single-file packages cannot be parsed correctly by the plugin context | Plug-in loading fails or types are inconsistent | `HostAssemblyResolver` Does not rely on file paths (10.3), step 2 to verify in release version |
+| Changes in public members of the main program cause plug-ins to become invalid | Third-party plug-ins fail to load or call in new versions | The reference assembly limits plug-ins to only use public members; `MinSdkVersion` check; runtime incompatibility automatically deactivates and prompts; official plug-ins are compiled with the main program |
+| `DispatchProxy` Depends on runtime code generation | The agent is unavailable after enabling clipping or AOT | The main program currently does not enable clipping and AOT; when enabled in the future, it needs to be changed to the source generator to generate the agent |
+| Plug-in code runs with administrator privileges | Malicious plug-ins can control the entire computer | Not enabled by default, permanent prompts and installation prompts, distinguish between official and third-party in the future, no automatic updates (Section 15) |
+| Whether the updater retains `Plugins/` Table of Contents | Plugins are lost after upgrading BetterGI | `Plugins/OnnxRuntime` Already rely on this; check the coverage and cleanup rules of the updater when implementing |
+| Access to nuget.org is slow for some users | Online installation fails | The download service supports resume downloads and proxies; other sources can be added; the plug-in nupkg also serves as a release attachment |
+| Users who originally chose V4, V5 and language models will be upgraded to V6 | Changes in recognition effects | Confirmed decision; Prompt to install the corresponding OCR plug-in in the release notes |
+| Building the plug-in will compile the main program at the same time | The output directory is occupied when the main program is running, and the plug-in build fails | Exit the main program first; when a development package is available later, the plug-in will reference the development package and no longer compile the main program |
 
-## 21. 待确认问题
+## 21. Issues to be confirmed
 
-1. NuGet 源默认只有 nuget.org，是否需要再加一个国内可访问的备用源（例如 CNB 的制品库）？
-2. 是否在 nuget.org 为 `BetterGI.` 申请前缀保留，用于标记官方插件？开发包和官方插件用哪个账号发布？
-3. alpha 版本是否也发布 `BetterGI.PluginSdk`（版本号带 alpha 后缀）？发布的话，第三方插件可以提前适配，但用 alpha 开发包编译的插件只能在该 alpha 及更高版本上运行。
+1. The default NuGet source is only nuget.org. Is it necessary to add a domestically accessible alternative source (such as CNB's product library)?
+2. Do you want to reserve the prefix `BetterGI.` on nuget.org for marking official plugins? Which account should be used to release development packages and official plug-ins?
+3. Is the alpha version also released `BetterGI.PluginSdk` (version number with alpha suffix)? If released, third-party plug-ins can be adapted in advance, but plug-ins compiled with the alpha development package can only run on this alpha version and higher.

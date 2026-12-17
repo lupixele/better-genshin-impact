@@ -15,33 +15,33 @@ using System.Windows.Threading;
 namespace BetterGenshinImpact.Service.KeyMacro;
 
 /// <summary>
-/// 按键宏目录 User/BgiMacro 的读写。每个 txt 文件是一个宏，文件名即名称。
-/// 界面修改后防抖写入；监听目录，外部修改、新增、删除防抖后载入。全部方法都在 UI 线程上调用
+/// Read and write the key macro directory User/BgiMacro. Each txt file is a macro and the file name is the name.
+/// Anti-shake writing after interface modification; monitoring directory, external modification, addition, deletion and anti-shake loading. All methods are called on the UI thread
 /// </summary>
 public sealed class KeyMacroStore
 {
     /// <summary>
-    /// 名称最大长度
+    /// Maximum name length
     /// </summary>
     public const int MaxNameLength = 64;
 
     /// <summary>
-    /// 界面修改后写入文件的防抖时间
+    /// Anti-shake time for writing files after interface modification
     /// </summary>
     private static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(500);
 
     /// <summary>
-    /// 监听到外部修改后重新载入的防抖时间
+    /// Anti-shake time for reloading after monitoring external modifications
     /// </summary>
     private static readonly TimeSpan ReloadDelay = TimeSpan.FromMilliseconds(500);
 
     /// <summary>
-    /// 宏文件编码：UTF-8 无 BOM
+    /// Macro file encoding: UTF-8 without BOM
     /// </summary>
     private static readonly UTF8Encoding Utf8NoBom = new(false);
 
     /// <summary>
-    /// Windows 保留的设备名，不能作为文件名
+    /// Device name reserved by Windows, cannot be used as file name
     /// </summary>
     private static readonly HashSet<string> ReservedNames = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -53,57 +53,57 @@ public sealed class KeyMacroStore
     private readonly ILogger<KeyMacroStore> _logger;
 
     /// <summary>
-    /// 所属 UI 线程
+    /// The UI thread to which it belongs
     /// </summary>
     private readonly Dispatcher _dispatcher;
 
     /// <summary>
-    /// 界面修改后尚未写入文件的宏
+    /// Macros that have not been written to the file after the interface has been modified
     /// </summary>
     private readonly HashSet<KeyMacroDefinition> _dirty = [];
 
     /// <summary>
-    /// 每个文件最近一次读到或写入的内容。监听到的变化与它相同时说明是自己写入的，忽略
+    /// The last content read or written for each file. When the monitored changes are the same as it, it means that they were written by themselves, ignore them.
     /// </summary>
     private readonly Dictionary<string, string> _knownContents = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// 写入防抖计时器
+    /// Write debounce timer
     /// </summary>
     private readonly DispatcherTimer _saveTimer;
 
     /// <summary>
-    /// 重新载入防抖计时器
+    /// Reload anti-shake timer
     /// </summary>
     private readonly DispatcherTimer _reloadTimer;
 
     /// <summary>
-    /// 目录监听
+    /// Directory monitoring
     /// </summary>
     private FileSystemWatcher? _watcher;
 
     /// <summary>
-    /// 是否已载入
+    /// Has it been loaded?
     /// </summary>
     private bool _loaded;
 
     /// <summary>
-    /// 正在把文件内容写入宏定义，此时的属性变化不触发保存
+    /// The file content is being written into the macro definition, and attribute changes at this time do not trigger saving.
     /// </summary>
     private bool _applyingFile;
 
     /// <summary>
-    /// 宏目录
+    /// Macro directory
     /// </summary>
     public string DirectoryPath { get; } = Global.Absolute(@"User\BgiMacro");
 
     /// <summary>
-    /// 全部宏，按名称排序
+    /// All macros, sorted by name
     /// </summary>
     public ObservableCollection<KeyMacroDefinition> Macros { get; } = [];
 
     /// <summary>
-    /// 创建宏目录存储
+    /// Create macro directory storage
     /// </summary>
     public KeyMacroStore(ILogger<KeyMacroStore> logger)
     {
@@ -124,7 +124,7 @@ public sealed class KeyMacroStore
     }
 
     /// <summary>
-    /// 首次调用时创建目录、载入全部宏并开始监听；之后调用无作用
+    /// When called for the first time, a directory is created, all macros are loaded, and monitoring is started; subsequent calls have no effect.
     /// </summary>
     public void EnsureLoaded()
     {
@@ -141,7 +141,7 @@ public sealed class KeyMacroStore
         }
         catch (Exception e)
         {
-            _logger.LogError(e, "创建按键宏目录失败：{Path}", DirectoryPath);
+            _logger.LogError(e, "Failed to create key macro directory: {Path}", DirectoryPath);
             return;
         }
 
@@ -150,7 +150,7 @@ public sealed class KeyMacroStore
     }
 
     /// <summary>
-    /// 重新扫描目录，与内存中的宏同步。界面上尚未保存的修改优先，不被文件内容覆盖
+    /// Rescan directories, synchronizing with in-memory macros. Modifications that have not been saved on the interface will take priority and will not be overwritten by the file content.
     /// </summary>
     public void Reload()
     {
@@ -164,7 +164,7 @@ public sealed class KeyMacroStore
         }
         catch (Exception e)
         {
-            _logger.LogWarning(e, "读取按键宏目录失败：{Path}", DirectoryPath);
+            _logger.LogWarning(e, "Failed to read key macro directory: {Path}", DirectoryPath);
             return;
         }
 
@@ -179,8 +179,8 @@ public sealed class KeyMacroStore
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                // 文件可能正被其他程序写入，保留现有内容，下次变化时再读
-                _logger.LogDebug(e, "读取按键宏文件失败：{Path}", file);
+                // The file may be being written by another program. Keep the existing content and read it again the next time it changes.
+                _logger.LogDebug(e, "Failed to read key macro file: {Path}", file);
                 continue;
             }
 
@@ -212,7 +212,7 @@ public sealed class KeyMacroStore
             _knownContents[file] = content;
         }
 
-        // 文件已被删除或改名的宏从列表移除
+        // The file has been deleted or the macro has been renamed and removed from the list
         foreach (var removed in Macros.Where(m => !seen.Contains(m.FilePath)).ToList())
         {
             Remove(removed);
@@ -220,7 +220,7 @@ public sealed class KeyMacroStore
     }
 
     /// <summary>
-    /// 立即写入全部尚未保存的修改
+    /// Immediately write all unsaved changes
     /// </summary>
     public void Flush()
     {
@@ -233,34 +233,34 @@ public sealed class KeyMacroStore
     }
 
     /// <summary>
-    /// 新建宏并写入文件
+    /// Create a new macro and write it to a file
     /// </summary>
-    /// <param name="baseName">名称，重名时自动加序号</param>
-    /// <param name="mode">触发方式</param>
-    /// <param name="script">脚本</param>
-    /// <returns>新建的宏</returns>
-    /// <exception cref="IOException">写入文件失败</exception>
+    /// <param name="baseName">Name, if the name is the same, the serial number </param> will be automatically added.
+    /// <param name="mode">Trigger method</param>
+    /// <param name="script">Script</param>
+    /// <returns>New macro</returns>
+    /// <exception cref="IOException">Failed to write file</exception>
     public KeyMacroDefinition Create(string baseName, KeyMacroTriggerMode mode, string script)
     {
         return CreateCore(new KeyMacroFileContent(string.Empty, HotKeyTypeEnum.KeyboardMonitor, mode, true, script), baseName);
     }
 
     /// <summary>
-    /// 复制宏。快捷键不复制，避免与原宏冲突
+    /// Copy the macro. Shortcut keys are not copied to avoid conflicts with the original macro.
     /// </summary>
-    /// <param name="source">要复制的宏</param>
-    /// <returns>新建的副本</returns>
+    /// <param name="source">Macro to copy</param>
+    /// <returns>New copy</returns>
     public KeyMacroDefinition Duplicate(KeyMacroDefinition source)
     {
         return CreateCore(new KeyMacroFileContent(string.Empty, source.HotkeyType, source.TriggerMode, source.Enabled, source.Script),
-            source.Name + " 副本");
+            source.Name + "copy");
     }
 
     /// <summary>
-    /// 导入宏文件：复制到宏目录，重名时自动加序号。导入的快捷键清空，避免与本机已有快捷键冲突
+    /// Import macro file: Copy it to the macro directory, and automatically add a serial number if the name is the same. The imported shortcut keys are cleared to avoid conflicts with existing shortcut keys on the machine.
     /// </summary>
-    /// <param name="paths">txt 文件路径</param>
-    /// <returns>成功导入的宏</returns>
+    /// <param name="paths">txt file path</param>
+    /// <returns>Successfully imported macros</returns>
     public IReadOnlyList<KeyMacroDefinition> Import(IEnumerable<string> paths)
     {
         var imported = new List<KeyMacroDefinition>();
@@ -273,7 +273,7 @@ public sealed class KeyMacroStore
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                _logger.LogWarning(e, "导入按键宏失败：{Path}", path);
+                _logger.LogWarning(e, "Failed to import key macro: {Path}", path);
             }
         }
 
@@ -281,12 +281,12 @@ public sealed class KeyMacroStore
     }
 
     /// <summary>
-    /// 重命名宏，同时重命名文件
+    /// Rename macro and also rename file
     /// </summary>
-    /// <param name="definition">要重命名的宏</param>
-    /// <param name="newName">新名称</param>
-    /// <param name="error">失败原因</param>
-    /// <returns>是否成功</returns>
+    /// <param name="definition">Macro to be renamed</param>
+    /// <param name="newName">New name</param>
+    /// <param name="error">Failure reason</param>
+    /// <returns>Success</returns>
     public bool TryRename(KeyMacroDefinition definition, string newName, out string? error)
     {
         newName = newName.Trim();
@@ -302,7 +302,7 @@ public sealed class KeyMacroStore
             return false;
         }
 
-        // 先把待写入的修改写到原文件，再移动
+        // First write the modifications to be written to the original file, and then move
         if (_dirty.Remove(definition))
         {
             Save(definition);
@@ -315,7 +315,7 @@ public sealed class KeyMacroStore
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            error = $"重命名失败：{e.Message}";
+            error = $"Rename failed: {e.Message}";
             return false;
         }
 
@@ -326,7 +326,7 @@ public sealed class KeyMacroStore
 
         definition.FilePath = newPath;
         definition.Name = newName;
-        // 改名后按新名称重新排序。用 Move 而不是先移除再插入，订阅方不会误以为宏被删除
+        // After renaming, reorder by new name. Use Move instead of removing and then inserting, so subscribers won't mistakenly think the macro has been deleted.
         var oldIndex = Macros.IndexOf(definition);
         var newIndex = 0;
         foreach (var other in Macros)
@@ -347,16 +347,16 @@ public sealed class KeyMacroStore
     }
 
     /// <summary>
-    /// 删除宏：文件移到回收站
+    /// Delete Macro: File moved to Recycle Bin
     /// </summary>
-    /// <param name="definition">要删除的宏</param>
-    /// <exception cref="IOException">删除失败</exception>
+    /// <param name="definition">Macro to delete</param>
+    /// <exception cref="IOException">Deletion failed</exception>
     public void Delete(KeyMacroDefinition definition)
     {
         _dirty.Remove(definition);
         if (File.Exists(definition.FilePath))
         {
-            // Microsoft.VisualBasic.FileIO 与 System.IO 有同名类型（SearchOption），这里写全名
+            // Microsoft.VisualBasic.FileIO and System.IO have the same type (SearchOption), write the full name here
             Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(definition.FilePath,
                 Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
                 Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
@@ -367,21 +367,21 @@ public sealed class KeyMacroStore
     }
 
     /// <summary>
-    /// 检查名称是否可用
+    /// Check if the name is available
     /// </summary>
-    /// <param name="name">名称</param>
-    /// <param name="self">正在改名的宏，检查重名时排除它自己</param>
-    /// <returns>不可用的原因，可用时返回 null</returns>
+    /// <param name="name">Name</param>
+    /// <param name="self">The macro being renamed will exclude itself when checking for duplicate names </param>
+    /// <returns>The reason for unavailability, return null</returns> when available
     public string? ValidateName(string name, KeyMacroDefinition? self)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
-            return "名称不能为空";
+            return "Name cannot be empty";
         }
 
         if (name.Length > MaxNameLength)
         {
-            return $"名称不能超过 {MaxNameLength} 个字符";
+            return $"Name cannot exceed {MaxNameLength} characters";
         }
 
         if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
@@ -391,22 +391,22 @@ public sealed class KeyMacroStore
 
         if (name.EndsWith('.') || name.EndsWith(' '))
         {
-            return "名称不能以点或空格结尾";
+            return "Name cannot end with dot or space";
         }
 
         if (ReservedNames.Contains(name))
         {
-            return "名称不能使用系统保留名";
+            return "The name cannot use a system reserved name";
         }
 
         var exists = Macros.Any(m => !ReferenceEquals(m, self) && string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase))
                      || (!string.Equals(self?.Name, name, StringComparison.OrdinalIgnoreCase)
                          && File.Exists(Path.Combine(DirectoryPath, name + ".txt")));
-        return exists ? "已有同名的宏" : null;
+        return exists ? "A macro with the same name already exists" : null;
     }
 
     /// <summary>
-    /// 按内容新建宏文件
+    /// Create new macro file based on content
     /// </summary>
     private KeyMacroDefinition CreateCore(KeyMacroFileContent content, string baseName)
     {
@@ -426,7 +426,7 @@ public sealed class KeyMacroStore
     }
 
     /// <summary>
-    /// 生成不重名的名称：清理非法字符，重名时加序号
+    /// Generate non-duplicate names: clean up illegal characters and add serial numbers when names are duplicated.
     /// </summary>
     private string GetUniqueName(string baseName)
     {
@@ -434,7 +434,7 @@ public sealed class KeyMacroStore
         var cleaned = new string(baseName.Trim().Select(c => invalid.Contains(c) ? '_' : c).ToArray()).TrimEnd('.', ' ');
         if (cleaned.Length == 0 || ReservedNames.Contains(cleaned))
         {
-            cleaned = "按键宏";
+            cleaned = "Key macro";
         }
 
         if (cleaned.Length > MaxNameLength - 4)
@@ -452,7 +452,7 @@ public sealed class KeyMacroStore
     }
 
     /// <summary>
-    /// 把文件内容写入宏定义，期间的属性变化不触发保存
+    /// Write the file content into the macro definition, and attribute changes during the period will not trigger saving.
     /// </summary>
     private void Apply(KeyMacroDefinition definition, KeyMacroFileContent content)
     {
@@ -472,7 +472,7 @@ public sealed class KeyMacroStore
     }
 
     /// <summary>
-    /// 写入一个宏的文件。内容与上次写入相同时跳过
+    /// Write a macro to a file. Skip if the content is the same as last written
     /// </summary>
     private void Save(KeyMacroDefinition definition)
     {
@@ -489,12 +489,12 @@ public sealed class KeyMacroStore
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            _logger.LogError(e, "保存按键宏「{Name}」失败：{Message}", definition.Name, e.Message);
+            _logger.LogError(e, "Failed to save key macro '{Name}': {Message}", definition.Name, e.Message);
         }
     }
 
     /// <summary>
-    /// 按文件路径查找已载入的宏
+    /// Find loaded macros by file path
     /// </summary>
     private KeyMacroDefinition? Find(string path)
     {
@@ -502,7 +502,7 @@ public sealed class KeyMacroStore
     }
 
     /// <summary>
-    /// 按名称排序插入，并订阅修改
+    /// Sort inserts by name, and subscribe to modifications
     /// </summary>
     private void Insert(KeyMacroDefinition definition)
     {
@@ -511,7 +511,7 @@ public sealed class KeyMacroStore
     }
 
     /// <summary>
-    /// 从列表移除，并取消订阅
+    /// Remove from list and unsubscribe
     /// </summary>
     private void Remove(KeyMacroDefinition definition)
     {
@@ -521,7 +521,7 @@ public sealed class KeyMacroStore
     }
 
     /// <summary>
-    /// 名称在排序列表中的插入位置
+    /// The insertion position of the name in the sorted list
     /// </summary>
     private int GetSortedIndex(string name)
     {
@@ -535,7 +535,7 @@ public sealed class KeyMacroStore
     }
 
     /// <summary>
-    /// 界面修改宏定义后防抖写入。名称由 TryRename 处理，不在这里保存
+    /// Anti-shake writing after modifying the macro definition in the interface. Names are handled by TryRename and are not saved here
     /// </summary>
     private void OnDefinitionPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -550,7 +550,7 @@ public sealed class KeyMacroStore
     }
 
     /// <summary>
-    /// 监听宏目录，变化后防抖重新载入
+    /// Monitor the macro directory, anti-shake and reload after changes
     /// </summary>
     private void StartWatcher()
     {
@@ -570,13 +570,13 @@ public sealed class KeyMacroStore
         }
         catch (Exception e)
         {
-            // 监听失败只影响外部修改的自动载入，切换到按键宏页时仍会重新扫描
-            _logger.LogWarning(e, "监听按键宏目录失败：{Path}", DirectoryPath);
+            // Monitoring failure only affects the automatic loading of external modifications, and will still be rescanned when switching to the key macro page.
+            _logger.LogWarning(e, "Failed to monitor key macro directory: {Path}", DirectoryPath);
         }
     }
 
     /// <summary>
-    /// 重新开始载入防抖计时
+    /// Restart loading anti-shake timing
     /// </summary>
     private void ScheduleReload()
     {

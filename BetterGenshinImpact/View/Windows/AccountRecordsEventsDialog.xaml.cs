@@ -5,16 +5,16 @@ using Wpf.Ui.Controls;
 
 namespace BetterGenshinImpact.View.Windows;
 
-/// <summary>事件溯源窗口，只读查看不会确认或删除事件。</summary>
+/// <summary>Event sourcing window, read-only view will not confirm or delete events. </summary>
 public partial class AccountRecordsEventsDialog : FluentWindow
 {
-    /// <summary>应用主题并绑定只读快照。</summary>
+    /// <summary>Apply the theme and bind the read-only snapshot. </summary>
     public AccountRecordsEventsDialog(AccountRecordsEventsViewModel viewModel)
     {
         DataContext = viewModel; InitializeComponent();
         Loaded += (_, _) => { if (viewModel.Selected != null) EventList.ScrollIntoView(viewModel.Selected); };
         SourceInitialized += (_, _) => WindowHelper.TryApplySystemBackdrop(this);
     }
-    /// <summary>Esc 关闭。</summary>
+    /// <summary>Esc to close. </summary>
     private void CloseWindow(object sender, ExecutedRoutedEventArgs e) { e.Handled = true; Close(); }
 }

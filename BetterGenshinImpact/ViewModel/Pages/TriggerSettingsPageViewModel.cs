@@ -25,7 +25,7 @@ namespace BetterGenshinImpact.ViewModel.Pages;
 
 public partial class TriggerSettingsPageViewModel : ViewModel
 {
-    [ObservableProperty] private string[] _clickChatOptionNames = ["优先选择第一个选项", "随机选择选项", "优先选择最后一个选项", "不选择选项"];
+    [ObservableProperty] private string[] _clickChatOptionNames = ["Prioritize the first option", "Randomly select options", "Prioritize the last option", "Don't select option"];
 
     [ObservableProperty] private string[] _selectChatOptionTypeNames = [SelectChatOptionTypes.UseMouse, SelectChatOptionTypes.UseInteractionKey];
 
@@ -40,17 +40,17 @@ public partial class TriggerSettingsPageViewModel : ViewModel
     [ObservableProperty] private Dictionary<string, string> _pictureInPictureSourceTypeDict =
         new()
         {
-            { nameof(PictureSourceType.CaptureLoop), "60帧模式" },
-            { nameof(PictureSourceType.TriggerDispatcher), "截图器供图" }
+            { nameof(PictureSourceType.CaptureLoop), "60 frames mode" },
+            { nameof(PictureSourceType.TriggerDispatcher), "Picture courtesy of screenshot maker" }
         };
     
-    [ObservableProperty] private string[] _synopsisPerformanceModels = ["低", "中", "高"];
+    [ObservableProperty] private string[] _synopsisPerformanceModels = ["Low", "middle", "Height"];
     
     [ObservableProperty] private Dictionary<string, string> _synopsisStyleDict =
         new()
         {
-            { nameof(SynopsisStyleType.Serious), "正经风格" },
-            { nameof(SynopsisStyleType.Funny), "搞笑风格" }
+            { nameof(SynopsisStyleType.Serious), "serious style" },
+            { nameof(SynopsisStyleType.Funny), "funny style" }
         };
 
     public AllConfig Config { get; set; }
@@ -65,7 +65,7 @@ public partial class TriggerSettingsPageViewModel : ViewModel
 
     [ObservableProperty] private string? _hangoutCharacter;
 
-    /// <summary>自动配音卡片的模型：开关、运行状态与设置入口。</summary>
+    /// <summary>Model of automatic dubbing card: switch, running status and setting entrance. </summary>
     public QuestVoiceCardViewModel QuestVoice { get; }
 
     public TriggerSettingsPageViewModel(
@@ -136,7 +136,7 @@ public partial class TriggerSettingsPageViewModel : ViewModel
     [RelayCommand]
     private void OnAutoPickModeChanged(AutoPickMode mode)
     {
-        // 拾取模式是名单缓存键的一部分，自动拾取下一次拾取时按新模式重读名单
+        // Picking mode is part of the list cache key. Automatically reread the list in the new mode the next time you pick it up.
         Config.AutoPickConfig.Mode = mode;
         UpdateAutoPickModeVisibility();
     }
@@ -150,8 +150,8 @@ public partial class TriggerSettingsPageViewModel : ViewModel
     // [RelayCommand]
     // private void OnOpenReExploreCharacterBox(object sender)
     // {
-    //     var str = PromptDialog.Prompt("请使用派遣界面展示的角色名，英文逗号分割，从左往右优先级依次降低。\n示例：菲谢尔,班尼特,夜兰,申鹤,久岐忍",
-    //         "派遣角色优先级配置", Config.AutoSkipConfig.AutoReExploreCharacter);
+    //     var str = PromptDialog.Prompt("Please use the character names displayed in the dispatch interface, separated by English commas, with decreasing priority from left to right. \nExample: Fischer, Bennett, Yelan, Shenhe, Jiuqi Ren",
+    //         "Dispatch role priority configuration", Config.AutoSkipConfig.AutoReExploreCharacter);
     //     Config.AutoSkipConfig.AutoReExploreCharacter = str.Replace("，", ",").Replace(" ", "");
     // }
 
@@ -179,7 +179,7 @@ public partial class TriggerSettingsPageViewModel : ViewModel
         
         window.Closed += (s, e) => 
         {
-            // 技能 CD 每次都实时读取 CustomCdList，不需要刷新触发器
+            // Skill CD reads CustomCdList in real time every time without refreshing the trigger.
             Config.SkillCdConfig.CustomCdList = window.GetValidRules();
         };
 
@@ -187,7 +187,7 @@ public partial class TriggerSettingsPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 进入遮罩编辑模式，在游戏画面上拖动示例计时器调整技能冷却提示的位置
+    /// Enter the mask editing mode and drag the sample timer on the game screen to adjust the position of the skill cooling prompt.
     /// </summary>
     [RelayCommand]
     private void OnEnterSkillCdLayoutEdit()
@@ -196,7 +196,7 @@ public partial class TriggerSettingsPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 技能冷却计时器位置恢复默认
+    /// Skill cooldown timer position restored to default
     /// </summary>
     [RelayCommand]
     private void OnResetSkillCdLayout()
@@ -217,7 +217,7 @@ public partial class TriggerSettingsPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 跳转到设置页，并展开定位到遮罩设置中的剧情简介样式
+    /// Jump to the settings page and expand the synopsis style located in the mask settings.
     /// </summary>
     [RelayCommand]
     private void OnGoToSynopsisOverlaySettings()

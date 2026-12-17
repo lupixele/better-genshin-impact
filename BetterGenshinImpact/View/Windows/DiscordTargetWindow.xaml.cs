@@ -15,7 +15,7 @@ using Wpf.Ui.Controls;
 namespace BetterGenshinImpact.View.Windows;
 
 /// <summary>
-/// Discord 推送目标树的节点类型
+/// Discord push node type of target tree
 /// </summary>
 public enum DiscordTargetNodeKind
 {
@@ -30,7 +30,7 @@ public enum DiscordTargetNodeKind
 }
 
 /// <summary>
-/// 目标树节点。群组节点（服务器 / 分组 / 分类）的 Target 为 null，只有叶子节点可以加入清单。
+/// Target tree node. The Target of a group node (server/group/category) is null, and only leaf nodes can be added to the list.
 /// </summary>
 public sealed class DiscordTargetNode
 {
@@ -47,15 +47,15 @@ public sealed class DiscordTargetNode
     public string GuildName { get; init; } = string.Empty;
 
     /// <summary>
-    /// 子节点是否已加载过，用于 TreeView 惰性加载
+    /// Whether the child node has been loaded, used for lazy loading of TreeView
     /// </summary>
     public bool ChildrenLoaded { get; set; }
 }
 
 /// <summary>
-/// Discord 推送目标挑选对话框。
-/// 左侧按「服务器 → 频道 / 成员」两级分类展示，展开时才向 Discord 拉取数据；
-/// 右侧是可增删的目标清单，按下确定后通过 <see cref="Result"/> 返回。
+/// Discord push target selection dialog.
+/// The left side displays the two-level classification according to "Server → Channel/Member", and data is pulled from Discord only when expanded;
+/// On the right is a list of targets that can be added or deleted. Press OK and return through <see cref="Result"/>.
 /// </summary>
 public partial class DiscordTargetWindow : FluentWindow
 {
@@ -66,12 +66,12 @@ public partial class DiscordTargetWindow : FluentWindow
     public ObservableCollection<DiscordBotTarget> EditingTargets { get; } = [];
 
     /// <summary>
-    /// 按下确定后的目标清单；取消时为空
+    /// Target list after pressing OK; empty when canceling
     /// </summary>
     public List<DiscordBotTarget> Result { get; private set; } = [];
 
     /// <summary>
-    /// 创建目标挑选对话框。传入的清单会被复制一份用于编辑，取消时不影响原配置。
+    /// Create a target selection dialog. The incoming list will be copied for editing, and the original configuration will not be affected when canceled.
     /// </summary>
     public DiscordTargetWindow(string botToken, IEnumerable<DiscordBotTarget>? targets)
     {
@@ -92,7 +92,7 @@ public partial class DiscordTargetWindow : FluentWindow
     }
 
     /// <summary>
-    /// 窗口载入后立即拉取机器人所在的服务器列表。
+    /// Immediately after the window loads, pull the list of servers where the robot is located.
     /// </summary>
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -100,7 +100,7 @@ public partial class DiscordTargetWindow : FluentWindow
     }
 
     /// <summary>
-    /// 更新对话框底部的状态文本。
+    /// Update the status text at the bottom of the dialog box.
     /// </summary>
     private void SetStatus(string message)
     {
@@ -108,20 +108,20 @@ public partial class DiscordTargetWindow : FluentWindow
     }
 
     /// <summary>
-    /// 创建一个「加载中」占位子节点，使尚未加载的节点可以展开。
+    /// Create a "Loading" placeholder child node so that nodes that have not yet been loaded can be expanded.
     /// </summary>
     private static DiscordTargetNode CreatePlaceholder()
     {
-        return new DiscordTargetNode { Title = I18nService.Instance.Translate("加载中…"), Kind = DiscordTargetNodeKind.Placeholder };
+        return new DiscordTargetNode { Title = I18nService.Instance.Translate("Loading…"), Kind = DiscordTargetNodeKind.Placeholder };
     }
 
     /// <summary>
-    /// 加载机器人所在的服务器列表。频道与成员在展开时才拉取，避免一次打太多 API。
+    /// Load the list of servers where the bot is located. Channels and members are only fetched when they are expanded to avoid calling too many APIs at once.
     /// </summary>
     private async Task LoadGuildsAsync()
     {
         RootNodes.Clear();
-        SetStatus(I18nService.Instance.Translate("正在加载服务器…"));
+        SetStatus(I18nService.Instance.Translate("Loading servers…"));
 
         try
         {
@@ -140,8 +140,8 @@ public partial class DiscordTargetWindow : FluentWindow
             }
 
             SetStatus(guilds.Count == 0
-                ? I18nService.Instance.Translate("机器人尚未加入任何服务器，请先邀请机器人")
-                : string.Format(I18nService.Instance.Translate("共 {0} 个服务器，展开后可加载频道与成员"), guilds.Count));
+                ? I18nService.Instance.Translate("The bot has not joined any server yet; invite it first")
+                : string.Format(I18nService.Instance.Translate("{0} server(s); expand to load channels and members"), guilds.Count));
         }
         catch (Exception ex)
         {
@@ -150,7 +150,7 @@ public partial class DiscordTargetWindow : FluentWindow
     }
 
     /// <summary>
-    /// 节点首次展开时才拉取子节点（惰性加载）。失败时复位加载标志并提示，便于用户重试。
+    /// Child nodes are only pulled when the node is expanded for the first time (lazy loading). When it fails, the loading flag is reset and a prompt is given to facilitate the user to try again.
     /// </summary>
     private async void OnTreeItemExpanded(object sender, RoutedEventArgs e)
     {
@@ -177,7 +177,7 @@ public partial class DiscordTargetWindow : FluentWindow
         }
         catch (Exception ex)
         {
-            // 复位标志，否则用户再次展开该节点时会被直接返回，只能靠刷新整棵树重试
+            // Reset flag, otherwise the user will be returned directly when expanding the node again, and can only refresh the entire tree and try again.
             node.ChildrenLoaded = false;
             node.Children.Clear();
             node.Children.Add(new DiscordTargetNode { Title = ex.Message, Kind = DiscordTargetNodeKind.Info });
@@ -186,17 +186,17 @@ public partial class DiscordTargetWindow : FluentWindow
     }
 
     /// <summary>
-    /// 为服务器节点建立「频道」与「成员」两个分组。
+    /// Create two groups "channel" and "member" for the server node.
     /// </summary>
     private static void BuildGuildGroups(DiscordTargetNode guildNode)
     {
         guildNode.Children.Clear();
-        AddGroup(guildNode, I18nService.Instance.Translate("频道"), DiscordTargetNodeKind.ChannelGroup);
-        AddGroup(guildNode, I18nService.Instance.Translate("成员（私信对象）"), DiscordTargetNodeKind.MemberGroup);
+        AddGroup(guildNode, I18nService.Instance.Translate("Channels"), DiscordTargetNodeKind.ChannelGroup);
+        AddGroup(guildNode, I18nService.Instance.Translate("Members (DM targets)"), DiscordTargetNodeKind.MemberGroup);
     }
 
     /// <summary>
-    /// 向父节点追加一个分组节点，并为其挂上占位子节点。
+    /// Append a group node to the parent node and attach a placeholder child node to it.
     /// </summary>
     private static void AddGroup(DiscordTargetNode parent, string title, DiscordTargetNodeKind kind)
     {
@@ -212,11 +212,11 @@ public partial class DiscordTargetWindow : FluentWindow
     }
 
     /// <summary>
-    /// 加载频道并按分类（Discord 的频道分组）做二级归类，没有分类的频道放在最后。
+    /// Load the channel and do secondary classification by category (Discord's channel grouping). Uncategorized channels are placed at the end.
     /// </summary>
     private async Task LoadChannelsAsync(DiscordTargetNode groupNode)
     {
-        SetStatus(I18nService.Instance.Translate("正在加载频道…"));
+        SetStatus(I18nService.Instance.Translate("Loading channels…"));
         var channels = await _apiClient.GetGuildChannelsAsync(groupNode.GuildId);
 
         groupNode.Children.Clear();
@@ -230,7 +230,7 @@ public partial class DiscordTargetWindow : FluentWindow
         {
             groupNode.Children.Add(new DiscordTargetNode
             {
-                Title = I18nService.Instance.Translate("没有可发送消息的频道"),
+                Title = I18nService.Instance.Translate("No channel available for sending messages"),
                 Kind = DiscordTargetNodeKind.Info,
             });
             SetStatus(string.Empty);
@@ -278,7 +278,7 @@ public partial class DiscordTargetWindow : FluentWindow
     }
 
     /// <summary>
-    /// 把频道信息转成可加入清单的叶子节点。
+    /// Convert channel information into leaf nodes that can be added to the list.
     /// </summary>
     private static DiscordTargetNode CreateChannelNode(DiscordChannelInfo channel, DiscordTargetNode context)
     {
@@ -296,11 +296,11 @@ public partial class DiscordTargetWindow : FluentWindow
     }
 
     /// <summary>
-    /// 加载服务器成员作为私信对象。需要机器人开启 SERVER MEMBERS INTENT，否则会显示 Discord 返回的错误。
+    /// Load server members as private message objects. The robot needs to turn on SERVER MEMBERS INTENT, otherwise the error returned by Discord will be displayed.
     /// </summary>
     private async Task LoadMembersAsync(DiscordTargetNode groupNode)
     {
-        SetStatus(I18nService.Instance.Translate("正在加载成员…"));
+        SetStatus(I18nService.Instance.Translate("Loading members…"));
         var members = await _apiClient.GetGuildMembersAsync(groupNode.GuildId);
 
         groupNode.Children.Clear();
@@ -308,7 +308,7 @@ public partial class DiscordTargetWindow : FluentWindow
         {
             groupNode.Children.Add(new DiscordTargetNode
             {
-                Title = I18nService.Instance.Translate("没有可私信的成员"),
+                Title = I18nService.Instance.Translate("No member available for direct messages"),
                 Kind = DiscordTargetNodeKind.Info,
             });
             SetStatus(string.Empty);
@@ -330,11 +330,11 @@ public partial class DiscordTargetWindow : FluentWindow
             });
         }
 
-        SetStatus(string.Format(I18nService.Instance.Translate("共 {0} 个成员"), members.Count));
+        SetStatus(string.Format(I18nService.Instance.Translate("{0} member(s)"), members.Count));
     }
 
     /// <summary>
-    /// 「刷新」按钮：重新拉取服务器列表。
+    /// "Refresh" button: Redraw the server list.
     /// </summary>
     private void OnRefreshClick(object sender, RoutedEventArgs e)
     {
@@ -342,19 +342,19 @@ public partial class DiscordTargetWindow : FluentWindow
     }
 
     /// <summary>
-    /// 「加入」按钮：把左侧选中的频道或成员加入右侧清单，已存在时给出提示。
+    /// "Add" button: Add the channel or member selected on the left to the list on the right, and give a prompt when it already exists.
     /// </summary>
     private void OnAddSelectedClick(object sender, RoutedEventArgs e)
     {
         if (TargetTree.SelectedItem is not DiscordTargetNode { Target: { } target })
         {
-            SetStatus(I18nService.Instance.Translate("请先在左侧选择一个频道或成员"));
+            SetStatus(I18nService.Instance.Translate("Select a channel or member on the left first"));
             return;
         }
 
         if (EditingTargets.Any(item => item.Type == target.Type && item.Id == target.Id))
         {
-            SetStatus(I18nService.Instance.Translate("该目标已经在清单中"));
+            SetStatus(I18nService.Instance.Translate("This target is already in the list"));
             return;
         }
 
@@ -363,7 +363,7 @@ public partial class DiscordTargetWindow : FluentWindow
     }
 
     /// <summary>
-    /// 「移除」按钮：从右侧清单中移除选中项。
+    /// "Remove" button: Remove the selected item from the list on the right.
     /// </summary>
     private void OnRemoveSelectedClick(object sender, RoutedEventArgs e)
     {
@@ -374,27 +374,27 @@ public partial class DiscordTargetWindow : FluentWindow
     }
 
     /// <summary>
-    /// 「手动输入频道 ID」按钮，用于机器人不在该服务器等无法从列表挑选的场景。
+    /// The "Manually enter channel ID" button is used in scenarios where the robot is not on the server and cannot be selected from the list.
     /// </summary>
     private void OnManualChannelClick(object sender, RoutedEventArgs e)
     {
-        AddManualTarget(DiscordBotTargetTypes.Channel, I18nService.Instance.Translate("频道 ID"));
+        AddManualTarget(DiscordBotTargetTypes.Channel, I18nService.Instance.Translate("Channel ID"));
     }
 
     /// <summary>
-    /// 「手动输入用户 ID」按钮，用于无法从成员列表挑选的场景。
+    /// The "Manually enter user ID" button is used in scenarios where it is impossible to select from the member list.
     /// </summary>
     private void OnManualUserClick(object sender, RoutedEventArgs e)
     {
-        AddManualTarget(DiscordBotTargetTypes.DirectMessage, I18nService.Instance.Translate("用户 ID"));
+        AddManualTarget(DiscordBotTargetTypes.DirectMessage, I18nService.Instance.Translate("User ID"));
     }
 
     /// <summary>
-    /// 手动输入 ID 新增目标，用于没有开启成员 intent 或不在服务器里的情况。
+    /// Manually enter the ID to add a new target, which is used when the member intent is not enabled or is not in the server.
     /// </summary>
     private void AddManualTarget(string type, string label)
     {
-        var id = PromptDialog.Prompt(I18nService.Instance.Translate("请输入 ID，留空则取消"), label).Trim();
+        var id = PromptDialog.Prompt(I18nService.Instance.Translate("Enter the ID; leave empty to cancel"), label).Trim();
         if (string.IsNullOrEmpty(id))
         {
             return;
@@ -402,7 +402,7 @@ public partial class DiscordTargetWindow : FluentWindow
 
         if (EditingTargets.Any(item => item.Type == type && item.Id == id))
         {
-            SetStatus(I18nService.Instance.Translate("该目标已经在清单中"));
+            SetStatus(I18nService.Instance.Translate("This target is already in the list"));
             return;
         }
 
@@ -411,7 +411,7 @@ public partial class DiscordTargetWindow : FluentWindow
     }
 
     /// <summary>
-    /// 「确定」按钮：把编辑中的清单写入 <see cref="Result"/> 并以成功关闭对话框。
+    /// "OK" button: Write <see cref="Result"/> to the list being edited and close the dialog box successfully.
     /// </summary>
     private void OnOkClick(object sender, RoutedEventArgs e)
     {
@@ -421,7 +421,7 @@ public partial class DiscordTargetWindow : FluentWindow
     }
 
     /// <summary>
-    /// 「取消」按钮：直接关闭对话框，<see cref="Result"/> 保持为空。
+    /// "Cancel" button: Close the dialog box directly, leaving <see cref="Result"/> empty.
     /// </summary>
     private void OnCancelClick(object sender, RoutedEventArgs e)
     {

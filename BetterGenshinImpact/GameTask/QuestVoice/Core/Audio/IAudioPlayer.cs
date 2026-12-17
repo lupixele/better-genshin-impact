@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -8,11 +8,11 @@ using System.Threading;
 using System.Threading.Tasks;
 namespace BetterGenshinImpact.GameTask.QuestVoice.Core.Audio;
 
-/// <summary>IAudioPlayer：原神自动配音的业务类型。</summary>
+/// <summary>IAudioPlayer: Genshin Impact’s automatic dubbing business type. </summary>
 public interface IAudioPlayer
 {
-    /// <summary>在工作线程使用默认共享输出播放完整 WAV，可取消并等待实际结束。</summary>
+    /// <summary>Play the full WAV in a worker thread using the default shared output, which can be canceled and waits for actual completion. </summary>
     Task PlayAsync(byte[] wav, CancellationToken cancellationToken);
-    /// <summary>请求当前输出设备停止。</summary>
+    /// <summary>Requests the current output device to stop. </summary>
     void Stop();
 }

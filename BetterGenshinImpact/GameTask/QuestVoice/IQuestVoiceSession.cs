@@ -5,26 +5,26 @@ using BetterGenshinImpact.GameTask.QuestVoice.Core.Continuous;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice;
 
-/// <summary>一轮配音所拥有的 OCR、合成和播放资源；无需游戏输入。</summary>
+/// <summary>OCR, compositing and playback resources owned by One Round Dubbing; no game input required. </summary>
 public interface IQuestVoiceSession : IAsyncDisposable
 {
-    /// <summary>帧识别的真实事件。</summary>
+    /// Real event identified by <summary> frame. </summary>
     event Action<ContinuousFrameEvent>? FrameEvent;
-    /// <summary>配音协调的真实事件。</summary>
+    /// <summary>Real events of dubbing coordination. </summary>
     event Action<ContinuousVoiceEvent>? VoiceEvent;
-    /// <summary>启动单轮管线。</summary>
+    /// <summary>Start the single round pipeline. </summary>
     Task StartAsync(CancellationToken token);
-    /// <summary>接收已经复制的编码帧。</summary>
+    /// <summary>Receive the copied encoded frame. </summary>
     Task ObserveAsync(long sequence, TimeSpan at, ReadOnlyMemory<byte> bytes, CancellationToken token, bool dialogueExitConfirmed = false);
-    /// <summary>取消待播工作并排空已发出的后端请求。</summary>
+    /// <summary>Cancels pending work and drains issued backend requests. </summary>
     Task StopAsync();
-    /// <summary>应用退出时关闭本地连接，正常停止不关闭后端。</summary>
+    /// <summary>Close the local connection when the application exits. Normal stop does not close the backend. </summary>
     void AbortBackend();
 }
 
-/// <summary>在每次启动时创建新一轮资源，外置配置在此时重新读取。</summary>
+/// <summary>A new round of resources is created at each startup, and the external configuration is re-read at this time. </summary>
 public interface IQuestVoiceSessionFactory
 {
-    /// <summary>校验配置并创建资源，失败时不得留下后台任务。</summary>
+    /// <summary>Verify the configuration and create resources. If it fails, background tasks must not be left behind. </summary>
     Task<IQuestVoiceSession> CreateAsync(CancellationToken token);
 }

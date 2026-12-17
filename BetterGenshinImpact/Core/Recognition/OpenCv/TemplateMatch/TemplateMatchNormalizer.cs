@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using OpenCvSharp;
 
@@ -13,11 +13,11 @@ public class TemplateMatchNormalizer
     private readonly double _worstMatchValue;
     
     /// <summary>
-    /// 构造模板匹配归一化器
+    /// Constructing a template matching normalizer
     /// </summary>
-    /// <param name="mode">模板匹配类型</param>
-    /// <param name="template">模板图</param>
-    /// <param name="mask">遮罩</param>
+    /// <param name="mode">Template matching type</param>
+    /// <param name="template">Template picture</param>
+    /// <param name="mask">Mask</param>
     public TemplateMatchNormalizer(Mat template, Mat? mask = null, TemplateMatchModes mode = TemplateMatchModes.SqDiff)
     {
         Init(mode);
@@ -35,7 +35,7 @@ public class TemplateMatchNormalizer
                 CCoeffMatchValue(template, mask),
             TemplateMatchModes.CCoeffNormed =>
                 (1, -1),
-            _ => throw new ArgumentException($"未知的模板匹配模式: {mode}", nameof(mode))
+            _ => throw new ArgumentException($"Unknown template matching pattern: {mode}", nameof(mode))
         };
     }
     
@@ -56,7 +56,7 @@ public class TemplateMatchNormalizer
                 SumMatchValue(templates, mask, CCoeffMatchValue, channels),
             TemplateMatchModes.CCoeffNormed =>
                 (1, -1),
-            _ => throw new ArgumentException($"未知的模板匹配模式: {mode}", nameof(mode))
+            _ => throw new ArgumentException($"Unknown template matching pattern: {mode}", nameof(mode))
         };
     }
 
@@ -79,7 +79,7 @@ public class TemplateMatchNormalizer
     }
 
     /// <summary>
-    /// 更新 value
+    /// update value
     /// </summary>
     /// <param name="value"></param>
     /// <returns></returns>

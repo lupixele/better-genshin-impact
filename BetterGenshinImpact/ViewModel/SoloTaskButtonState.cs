@@ -4,32 +4,32 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace BetterGenshinImpact.ViewModel;
 
 /// <summary>
-/// 一个独立任务按钮的只读展示状态。
+/// The read-only display state of a standalone task button.
 /// </summary>
-/// <param name="taskId">此按钮负责管理的独立任务标识</param>
+/// <param name="taskId">The independent task identifier managed by this button</param>
 public sealed partial class SoloTaskButtonState(string taskId) : ObservableObject
 {
     /// <summary>
-    /// 此按钮负责管理的独立任务标识。
+    /// This button is responsible for managing the independent task identity.
     /// </summary>
     public string TaskId { get; } = taskId;
 
     /// <summary>
-    /// 当前可管理的实例总数。
+    /// The total number of instances currently manageable.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ButtonText))]
     private int _targetCount = 1;
 
     /// <summary>
-    /// 当前正在运行此任务的实例数量。
+    /// The number of instances currently running this task.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ButtonText))]
     private int _activeRunCount;
 
     /// <summary>
-    /// 单实例目标中的当前运行状态；多实例时不参与按钮文字判断。
+    /// The current running status in a single instance target; when there are multiple instances, it does not participate in button text judgment.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ButtonText))]
@@ -37,7 +37,7 @@ public sealed partial class SoloTaskButtonState(string taskId) : ObservableObjec
     private SoloTaskRunState _singleTargetState;
 
     /// <summary>
-    /// 此按钮发出的启动或停止请求是否仍在等待目标实例确认。
+    /// Whether the start or stop request issued by this button is still waiting for confirmation by the target instance.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ButtonText))]
@@ -45,36 +45,36 @@ public sealed partial class SoloTaskButtonState(string taskId) : ObservableObjec
     private bool _isOperationPending;
 
     /// <summary>
-    /// 单实例当前是否正被其他独立任务占用。
+    /// Whether the single instance is currently occupied by other independent tasks.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanInteract))]
     private bool _isBlockedByOtherTask;
 
     /// <summary>
-    /// 根据实例数量和活动运行数量生成按钮文字。
+    /// Generate button text based on number of instances and number of activity runs.
     /// </summary>
     public string ButtonText => IsOperationPending
-        ? "处理中…"
+        ? "Processing…"
         : TargetCount <= 1
             ? SingleTargetState switch
             {
-                SoloTaskRunState.Starting => "启动中",
-                SoloTaskRunState.Running => "停止",
-                SoloTaskRunState.Stopping => "停止中",
-                _ => "启动"
+                SoloTaskRunState.Starting => "Starting",
+                SoloTaskRunState.Running => "Stop",
+                SoloTaskRunState.Stopping => "Stopping",
+                _ => "Start"
             }
-            : ActiveRunCount > 0 ? $"管理（{ActiveRunCount}）" : "启动";
+            : ActiveRunCount > 0 ? $"Management({ActiveRunCount})" : "Start";
 
     /// <summary>
-    /// 当前是否允许再次进入启动或管理流程。
+    /// Whether re-entering the startup or management process is currently allowed.
     /// </summary>
     public bool CanInteract => !IsOperationPending
                                && !IsBlockedByOtherTask
                                && (TargetCount > 1 || SingleTargetState is SoloTaskRunState.Idle or SoloTaskRunState.Running);
 
     /// <summary>
-    /// 使用最新实例快照刷新按钮展示。
+    /// Refresh button display with latest instance snapshot.
     /// </summary>
     public void Update(
         int targetCount,

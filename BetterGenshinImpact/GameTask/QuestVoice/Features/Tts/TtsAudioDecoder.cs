@@ -6,19 +6,19 @@ using NAudio.Wave;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Tts;
 
-/// <summary>在进入现有播放器前，将明确声明的编码正规化为有界 PCM16 WAV。</summary>
+/// <summary>Normalize explicitly declared encodings to bounded PCM16 WAV before entering existing players. </summary>
 public sealed class TtsAudioDecoder
 {
-    /// <summary>限制压缩音频和解码后数据，避免异常响应耗尽内存。</summary>
+    /// <summary>Limit compressed audio and decoded data to avoid abnormal responses from running out of memory. </summary>
     public const int MaxEncodedBytes = 16 * 1024 * 1024, MaxDecodedBytes = 64 * 1024 * 1024;
 
-    /// <summary>不猜测 JSON 或 MP3 为 PCM；必须完整接收后显式解码。</summary>
+    /// <summary>Do not guess JSON or MP3 as PCM; must be received in full and decoded explicitly. </summary>
     public WavAudio Decode(byte[] bytes, TtsAudioEncoding encoding, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        if (bytes.Length == 0 || bytes.Length > MaxEncodedBytes) throw Invalid("音频为空或超出大小限制。");
+        if (bytes.Length == 0 || bytes.Length > MaxEncodedBytes) throw Invalid("The audio is empty or exceeds the size limit.");
         if (encoding == TtsAudioEncoding.Pcm16Wav) return new WavProcessor().ValidateCompletedResponse(bytes);
-        if (encoding != TtsAudioEncoding.Mp3) throw Invalid("不支持的音频编码。");
+        if (encoding != TtsAudioEncoding.Mp3) throw Invalid("Unsupported audio encoding.");
         try
         {
             using var input = new MemoryStream(bytes, writable: false);
@@ -31,7 +31,7 @@ public sealed class TtsAudioDecoder
                 while ((count = reader.Read(block, 0, block.Length)) != 0)
                 {
                     token.ThrowIfCancellationRequested();
-                    if (output.Length + count > MaxDecodedBytes) throw Invalid("解码音频超出大小限制。");
+                    if (output.Length + count > MaxDecodedBytes) throw Invalid("Decoded audio exceeds size limit.");
                     writer.Write(block, 0, count);
                 }
                 writer.Flush();
@@ -41,8 +41,8 @@ public sealed class TtsAudioDecoder
         catch (OperationCanceledException) { throw; }
         catch (VoiceException) { throw; }
         catch (Exception exception) when (exception is not OutOfMemoryException)
-        { throw new VoiceException(VoiceErrorCode.InvalidAudio, "MP3 音频解码失败。", false, exception); }
+        { throw new VoiceException(VoiceErrorCode.InvalidAudio, "MP3 audio decoding failed.", false, exception); }
     }
-    /// <summary>格式失败属于响应错误，不推断 GPT 后端状态。</summary>
+    /// <summary>Format failure is a response error and the GPT backend status is not inferred. </summary>
     private static VoiceException Invalid(string detail) => new(VoiceErrorCode.InvalidAudio, detail);
 }

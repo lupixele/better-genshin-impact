@@ -20,27 +20,27 @@ using Wpf.Ui.Violeta.Controls;
 namespace BetterGenshinImpact.ViewModel.Windows;
 
 /// <summary>
-/// 存储空间窗口：按分组展示各存储区域的占用，提供逐项清理和一键清理
+/// Storage space window: displays the occupancy of each storage area by group, and provides item-by-item cleaning and one-click cleaning
 /// </summary>
 public partial class StorageManagementViewModel : ObservableObject, IDisposable
 {
     /// <summary>
-    /// 不计入“占用总览”的分组：用户数据不由程序管理
+    /// Groups not included in the "Occupancy overview": User data are not managed by the program
     /// </summary>
     private static readonly StorageGroup[] ExcludedFromOverview = [StorageGroup.UserData];
 
     /// <summary>
-    /// 存储区域的统计与清理
+    /// Statistics and cleaning of storage areas
     /// </summary>
     private readonly IStorageService _storageService;
 
     /// <summary>
-    /// 日志
+    /// log
     /// </summary>
     private readonly ILogger<StorageManagementViewModel> _logger;
 
     /// <summary>
-    /// 取消进行中的统计；重新计算或关闭窗口时取消
+    /// Cancel statistics in progress; cancel when recalculating or closing window
     /// </summary>
     private CancellationTokenSource _measureCts = new();
 
@@ -51,7 +51,7 @@ public partial class StorageManagementViewModel : ObservableObject, IDisposable
         _logger = logger;
         StorageConfig = configService.Get().StorageConfig;
 
-        // 配置里是选项之外的值（手动修改过配置文件）时补进列表，避免下拉框显示为空
+        // When the configuration contains values ​​other than options (the configuration file has been manually modified), the list is added to prevent the drop-down box from being empty.
         var limit = StorageConfig.FileCacheLimitMb;
         CacheLimitOptions = CacheLimitPresets.Any(option => option.Key == limit)
             ? CacheLimitPresets
@@ -59,7 +59,7 @@ public partial class StorageManagementViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 文件缓存上限的预设选项（MB）
+    /// Default option for file cache limit (MB)
     /// </summary>
     private static readonly IReadOnlyList<KeyValuePair<int, string>> CacheLimitPresets =
     [
@@ -71,67 +71,67 @@ public partial class StorageManagementViewModel : ObservableObject, IDisposable
     ];
 
     /// <summary>
-    /// 存储空间设置，下拉框直接绑定其中的文件缓存上限，修改后自动保存
+    /// Storage space settings, the drop-down box is directly bound to the file cache limit, and is automatically saved after modification.
     /// </summary>
     public StorageConfig StorageConfig { get; }
 
     /// <summary>
-    /// 文件缓存上限的下拉选项
+    /// File cache limit drop-down option
     /// </summary>
     public IReadOnlyList<KeyValuePair<int, string>> CacheLimitOptions { get; }
 
     /// <summary>
-    /// 请求关闭窗口
+    /// Request to close window
     /// </summary>
     public event EventHandler? CloseRequested;
 
     /// <summary>
-    /// 程序生成数据的目录
+    /// Directory of program-generated data
     /// </summary>
     public string DataDirectory => AppPaths.Root;
 
     /// <summary>
-    /// 分组列表
+    /// grouped list
     /// </summary>
     public ObservableCollection<StorageGroupViewModel> Groups { get; } = [];
 
     /// <summary>
-    /// 占用比例条的分段
+    /// Occupy the segments of the scale bar
     /// </summary>
     public ObservableCollection<StorageOverviewSegment> OverviewSegments { get; } = [];
 
     /// <summary>
-    /// 占用总览的总大小
+    /// Total size occupied by overview
     /// </summary>
     [ObservableProperty]
-    private string _totalSizeText = "计算中…";
+    private string _totalSizeText = "Calculating…";
 
     /// <summary>
-    /// 一键清理的说明
+    /// Instructions for one-click cleaning
     /// </summary>
     [ObservableProperty]
-    private string _quickCleanupText = "正在统计可清理的内容…";
+    private string _quickCleanupText = "Counting content that can be cleaned...";
 
     /// <summary>
-    /// 是否正在统计
+    /// Is counting
     /// </summary>
     [ObservableProperty]
     private bool _isMeasuring;
 
     /// <summary>
-    /// 一键清理可释放的字节数
+    /// The number of bytes that can be released with one click
     /// </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(QuickCleanupCommand))]
     private long _quickCleanupBytes;
 
     /// <summary>
-    /// 全部行
+    /// All rows
     /// </summary>
     private IEnumerable<StorageAreaItemViewModel> AllItems => Groups.SelectMany(group => group.Items);
 
     /// <summary>
-    /// 重新读取存储区域并统计占用。窗口加载时和点击“重新计算”时执行
+    /// Reread the storage area and count the occupancy. Executed when the window loads and when "Recalculate" is clicked
     /// </summary>
     [RelayCommand]
     private async Task RefreshAsync()
@@ -143,10 +143,10 @@ public partial class StorageManagementViewModel : ObservableObject, IDisposable
 
         BuildGroups();
         IsMeasuring = true;
-        TotalSizeText = "计算中…";
+        TotalSizeText = "Calculating…";
         try
         {
-            // 各行并行统计，完成一行显示一行
+            // Each row is counted in parallel, and one row is displayed after each row is completed.
             await Task.WhenAll(AllItems.Select(item => MeasureAsync(item, ct)));
         }
         catch (OperationCanceledException)
@@ -164,7 +164,7 @@ public partial class StorageManagementViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 清理一行。会丢失用户数据的区域先确认
+    /// Clear a row. Confirm the areas where user data will be lost first
     /// </summary>
     [RelayCommand]
     private async Task CleanupAsync(StorageAreaItemViewModel? item)
@@ -177,8 +177,8 @@ public partial class StorageManagementViewModel : ObservableObject, IDisposable
         if (item.Area.RequiresConfirmation)
         {
             var confirm = await ThemedMessageBox.WarningAsync(
-                $"确定清除「{item.DisplayName}」（{item.SizeText}）吗？\n{item.Area.CleanupEffect}",
-                "清除确认", MessageBoxButton.OKCancel);
+                $"Are you sure you want to clear '{item.DisplayName}' ({item.SizeText})? \n{item.Area.CleanupEffect}",
+                "clear confirmation", MessageBoxButton.OKCancel);
             if (confirm != MessageBoxResult.OK)
             {
                 return;
@@ -195,7 +195,7 @@ public partial class StorageManagementViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 一键清理：列出将清理的内容并确认后依次清理
+    /// One-click cleaning: List the contents to be cleaned and confirm them in order.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanQuickCleanup))]
     private async Task QuickCleanupAsync()
@@ -208,8 +208,8 @@ public partial class StorageManagementViewModel : ObservableObject, IDisposable
 
         var list = string.Join("\n", items.Select(item => $"· {item.DisplayName}（{item.SizeText}）"));
         var confirm = await ThemedMessageBox.QuestionAsync(
-            $"将清理以下内容，共约 {ByteSizeFormatter.Format(QuickCleanupBytes)}：\n{list}\n\n不会删除脚本、配置、截图和登录状态。",
-            "一键清理", MessageBoxButton.OKCancel);
+            $"The following content will be cleaned up, about {ByteSizeFormatter.Format(QuickCleanupBytes)} in total: \n{list}\n\nScripts, configurations, screenshots and login status will not be deleted.",
+            "One-click cleanup", MessageBoxButton.OKCancel);
         if (confirm != MessageBoxResult.OK)
         {
             return;
@@ -226,12 +226,12 @@ public partial class StorageManagementViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 一键清理是否可用
+    /// Is one-click cleaning available?
     /// </summary>
     private bool CanQuickCleanup() => QuickCleanupBytes > 0;
 
     /// <summary>
-    /// 打开区域所在目录
+    /// Open the directory where the area is located
     /// </summary>
     [RelayCommand]
     private void OpenFolder(StorageAreaItemViewModel? item)
@@ -243,7 +243,7 @@ public partial class StorageManagementViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 打开数据目录
+    /// Open data directory
     /// </summary>
     [RelayCommand]
     private void OpenDataFolder()
@@ -253,13 +253,13 @@ public partial class StorageManagementViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 关闭窗口
+    /// close window
     /// </summary>
     [RelayCommand]
     private void Close() => CloseRequested?.Invoke(this, EventArgs.Empty);
 
     /// <summary>
-    /// 关闭窗口时取消进行中的统计
+    /// Cancel ongoing statistics when closing window
     /// </summary>
     public void Dispose()
     {
@@ -269,7 +269,7 @@ public partial class StorageManagementViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 按分组的固定顺序重建列表
+    /// Rebuild list in grouped fixed order
     /// </summary>
     private void BuildGroups()
     {
@@ -290,7 +290,7 @@ public partial class StorageManagementViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 统计一行的占用；统计失败时显示为未知
+    /// Count the occupancy of a row; if the statistics fails, it will be displayed as unknown
     /// </summary>
     private async Task MeasureAsync(StorageAreaItemViewModel item, CancellationToken ct)
     {
@@ -305,7 +305,7 @@ public partial class StorageManagementViewModel : ObservableObject, IDisposable
         }
         catch (Exception e)
         {
-            _logger.LogWarning(e, "统计存储区域 {Area} 失败", item.Area.Id);
+            _logger.LogWarning(e, "Statistics storage area {Area} failed", item.Area.Id);
         }
         finally
         {
@@ -314,7 +314,7 @@ public partial class StorageManagementViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 清理一行并重新统计；不能清理或清理失败时提示原因并返回 null
+    /// Clean a row and re-count; if cleaning cannot be performed or cleaning fails, the reason is prompted and null is returned.
     /// </summary>
     private async Task<StorageCleanupResult?> CleanupItemAsync(StorageAreaItemViewModel item)
     {
@@ -340,8 +340,8 @@ public partial class StorageManagementViewModel : ObservableObject, IDisposable
         }
         catch (Exception e)
         {
-            _logger.LogError(e, "清理存储区域 {Area} 失败", item.Area.Id);
-            Toast.Error($"清理「{item.DisplayName}」失败：{e.Message}");
+            _logger.LogError(e, "Cleaning storage area {Area} failed", item.Area.Id);
+            Toast.Error($"Cleanup '{item.DisplayName}' failed: {e.Message}");
             return null;
         }
         finally
@@ -351,12 +351,12 @@ public partial class StorageManagementViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 更新占用总览和一键清理的说明
+    /// Updated occupancy overview and one-click cleanup instructions
     /// </summary>
     private void UpdateOverview()
     {
         var overviewGroups = Groups.Where(group => !ExcludedFromOverview.Contains(group.Group)).ToList();
-        TotalSizeText = $"共 {ByteSizeFormatter.Format(overviewGroups.Sum(group => group.SizeBytes))}";
+        TotalSizeText = $"Total {ByteSizeFormatter.Format(overviewGroups.Sum(group => group.SizeBytes))}";
 
         OverviewSegments.Clear();
         foreach (var group in overviewGroups.Where(group => group.SizeBytes > 0))
@@ -366,33 +366,33 @@ public partial class StorageManagementViewModel : ObservableObject, IDisposable
 
         QuickCleanupBytes = AllItems.Where(item => item.IsQuickCleanable && item.CanClean).Sum(item => item.SizeBytes ?? 0);
         QuickCleanupText = QuickCleanupBytes > 0
-            ? $"可安全清理 {ByteSizeFormatter.Format(QuickCleanupBytes)}，不会删除脚本、配置、截图和登录状态"
-            : "没有可以安全清理的内容";
+            ? $"Safe to clean {ByteSizeFormatter.Format(QuickCleanupBytes)} without deleting scripts, configurations, screenshots, and login status"
+            : "Nothing safe to clean";
     }
 
     /// <summary>
-    /// 用一句话描述清理结果
+    /// Describe the cleaning results in one sentence
     /// </summary>
     private static string Describe(StorageCleanupResult result)
     {
         var text = result.FreedBytes > 0 || !result.Deferred
-            ? $"已释放 {ByteSizeFormatter.Format(result.FreedBytes)}"
+            ? $"Released {ByteSizeFormatter.Format(result.FreedBytes)}"
             : "";
         if (result.Deferred)
         {
-            text += text.Length > 0 ? "，部分内容将在下次启动时清理" : "将在下次启动时清理";
+            text += text.Length > 0 ? ", some content will be cleaned up at next startup" : "Will clean up on next boot";
         }
 
         if (result.SkippedFiles > 0)
         {
-            text += $"，{result.SkippedFiles} 个文件正在使用，已跳过";
+            text += $", {result.SkippedFiles} files in use, skipped";
         }
 
         return text;
     }
 
     /// <summary>
-    /// 在资源管理器中打开目录
+    /// Open directory in explorer
     /// </summary>
     private void OpenInExplorer(string folder)
     {
@@ -402,7 +402,7 @@ public partial class StorageManagementViewModel : ObservableObject, IDisposable
         }
         catch (Exception e)
         {
-            _logger.LogWarning(e, "打开目录失败：{Folder}", folder);
+            _logger.LogWarning(e, "Failed to open directory: {Folder}", folder);
         }
     }
 }

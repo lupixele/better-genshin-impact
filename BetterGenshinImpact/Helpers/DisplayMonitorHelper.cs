@@ -6,12 +6,12 @@ using System.Windows.Forms;
 namespace BetterGenshinImpact.Helpers;
 
 /// <summary>
-/// 显示器信息
+/// Monitor information
 /// </summary>
-/// <param name="Index">从 1 开始的序号，与 Unity 的 -monitor 参数一致</param>
-/// <param name="IsPrimary">是否主显示器</param>
-/// <param name="Width">当前分辨率（物理像素）</param>
-/// <param name="Height">当前分辨率（物理像素）</param>
+/// <param name="Index">The serial number starting from 1 is consistent with Unity’s -monitor parameter</param>
+/// <param name="IsPrimary"> Whether the main monitor </param>
+/// <param name="Width">Current resolution (physical pixels) </param>
+/// <param name="Height">Current resolution (physical pixels) </param>
 public sealed record DisplayMonitorInfo(int Index, bool IsPrimary, int Width, int Height);
 
 public static class DisplayMonitorHelper
@@ -19,7 +19,7 @@ public static class DisplayMonitorHelper
     private const int EnumCurrentSettings = -1;
 
     /// <summary>
-    /// 枚举显示器及其当前分辨率。用 EnumDisplaySettings 读取，不受程序 DPI 缩放影响
+    /// Enumerate displays and their current resolutions. Read using EnumDisplaySettings, not affected by program DPI scaling
     /// </summary>
     public static IReadOnlyList<DisplayMonitorInfo> GetMonitors()
     {

@@ -13,19 +13,19 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.UnitTest.Pulonia;
 
 /// <summary>
-/// 历史持久化、类型专属展示与选择回归，不启动 WPF 应用、游戏或截图器。
+/// History persistence, type-specific display and selection regression without launching WPF apps, games or screenshotters.
 /// </summary>
 public sealed class PuloniaTaskHistoryTests : IDisposable
 {
     /// <summary>
-    /// 每个测试独占的临时目录，不使用程序真实 User/Pulonia。
+    /// Temporary directory exclusive to each test, does not use the program's real User/Pulonia.
     /// </summary>
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "bgi-" + BetterGenshinImpact.Helpers.ShortId.Create(null, 8));
 
-    // 本次完成的路线的归档与重启回归由 PuloniaRouteCooldownTests 以文件级 CD 覆盖。
+    // The archive and restart regression of this completed route is covered by PuloniaRouteCooldownTests as a file-level CD.
 
     /// <summary>
-    /// 重新打开存储后，类型专属返回值、多行中文日志与结构化证据仍完整保留。
+    /// After reopening the storage, the type-specific return values, multi-line Chinese logs, and structured evidence are still intact.
     /// </summary>
     [Fact]
     public async Task LocalArchive_KeepsResultDataAndEvidence()
@@ -48,7 +48,7 @@ public sealed class PuloniaTaskHistoryTests : IDisposable
     }
 
     /// <summary>
-    /// 损坏或不属于本次运行的“本次完成的路线”不得绕过运行历史身份校验。
+    /// "Routes completed this time" that are corrupted or do not belong to this run may not bypass run history identity verification.
     /// </summary>
     [Fact]
     public void History_RejectsInvalidRouteCompletion()
@@ -56,7 +56,7 @@ public sealed class PuloniaTaskHistoryTests : IDisposable
         var record = CreateRecord();
         record.RouteCompletions.Add(new PuloniaRouteCompletion { Attempt = 0, TaskAddress = "wrong" });
         Assert.Throws<PuloniaTaskValidationException>(() => PuloniaTaskJson.ReadRunRecord(PuloniaTaskJson.WriteRunRecord(record)));
-        // 字段完整但运行 ID 不是本次运行
+        // Fields are complete but run ID is not this run
         record.RouteCompletions[0] = new PuloniaRouteCompletion
         {
             Route = "local:c:/a.json", CompletedAt = DateTimeOffset.UtcNow, RunId = PuloniaId.NewRunId(DateTimeOffset.Now.AddDays(-1)),
@@ -67,7 +67,7 @@ public sealed class PuloniaTaskHistoryTests : IDisposable
     }
 
     /// <summary>
-    /// 停止运行环境应中断游戏等待，清理完成前保持停止中，之后刷新和重启均显示已停止（取消）的本地历史。
+    /// Stopping the running environment should interrupt the game and wait. It will remain stopped until the cleanup is completed. Afterwards, refresh and restart will show the stopped (cancelled) local history.
     /// </summary>
     [Theory]
     [InlineData(true)]
@@ -86,7 +86,7 @@ public sealed class PuloniaTaskHistoryTests : IDisposable
         {
             try
             {
-                // 复用生产等待边界，替换窗口存活查询；不加载 TaskControl 的应用日志宿主。
+                // Reuse the production wait boundary and replace the window survival query; do not load the application log host of TaskControl.
                 var wait = new GameTaskWait(() =>
                 {
                     entered.TrySetResult();
@@ -120,7 +120,7 @@ public sealed class PuloniaTaskHistoryTests : IDisposable
                 await model.RefreshAsync(requestId);
                 Assert.Equal("运行中", model.SelectedRun!.StatusText);
 
-                // 与运行环境关闭的顺序一致：先广播停止，再使原环境不可用。
+                // The order of shutting down the running environment is the same: broadcasting is stopped first, and then the original environment is made unavailable.
                 stopService.StopAll(TaskStopReason.RuntimeStopped);
                 Volatile.Write(ref runtimeAvailable, 0);
                 await cleanupEntered.Task.WaitAsync(TimeSpan.FromSeconds(15));
@@ -158,7 +158,7 @@ public sealed class PuloniaTaskHistoryTests : IDisposable
             }
             finally
             {
-                // 断言失败也释放受控清理门，避免测试服务关闭被自身的替身阻塞。
+                // Assertion failure also releases the controlled cleanup gate to prevent the test service shutdown from being blocked by its own double.
                 Volatile.Write(ref runtimeAvailable, 0);
                 allowCleanup.TrySetResult();
             }
@@ -172,7 +172,7 @@ public sealed class PuloniaTaskHistoryTests : IDisposable
     }
 
     /// <summary>
-    /// 快捷键停止 JS 内等待的路线后，真实 V8 中断也必须完成取消归档，不能遗留停止中或提前启动下一节点。
+    /// After the shortcut key stops the waiting route in JS, the real V8 interrupt must also complete the unarchiving, and cannot leave the stop or start the next node in advance.
     /// </summary>
     [Fact]
     public async Task HotkeyStop_JavaScriptRouteFinishesAndPersistsStoppedHistory()
@@ -186,7 +186,7 @@ public sealed class PuloniaTaskHistoryTests : IDisposable
         var cleaned = false;
         registry.Register("test.js_route", async (_, _, ct) =>
         {
-            // 使用真实脚本生命周期，仅把游戏路线换成可控宿主；不加载应用、截图或输入后端。
+            // Use the real script lifecycle, only changing the game route to a controllable host; no application loading, screenshots or input backends.
             await ScriptExecution.ExecuteAsync(token =>
             {
                 var engine = new V8ScriptEngine(V8ScriptEngineFlags.EnableTaskPromiseConversion);
@@ -223,7 +223,7 @@ public sealed class PuloniaTaskHistoryTests : IDisposable
             {
                 requestId = await service.EnqueueAsync(new PuloniaTaskRequest { PlanId = plan.Id });
                 await entered.Task.WaitAsync(TimeSpan.FromSeconds(15));
-                // 热键入口同样广播 UserRequested，不创建另一套停止或运行状态。
+                // Hotkey entries also broadcast UserRequested without creating another set of stopped or running states.
                 stopService.StopAll(TaskStopReason.UserRequested);
                 await cleanupEntered.Task.WaitAsync(TimeSpan.FromSeconds(15));
                 Assert.Equal(PuloniaTaskRunStatus.Cancelling, (await service.GetRunAsync(requestId)).Status);
@@ -257,7 +257,7 @@ public sealed class PuloniaTaskHistoryTests : IDisposable
     }
 
     /// <summary>
-    /// 小于两小时的耗时不能因四舍五入显示为两小时。
+    /// Elapsed times less than two hours cannot be shown as two hours due to rounding.
     /// </summary>
     [Fact]
     public void Duration_DoesNotRoundHoursUp()
@@ -267,7 +267,7 @@ public sealed class PuloniaTaskHistoryTests : IDisposable
     }
 
     /// <summary>
-    /// 建立纯 C# 服务，游戏协调器的运行时永不使用，不启动游戏会话。
+    /// Create a pure C# service that is never used by the game coordinator's runtime and does not start a game session.
     /// </summary>
     private static PuloniaTaskService CreateService(PuloniaTaskStore store,
         PuloniaCSharpTaskRegistry? registry = null, TaskStopService? stopService = null) => new(store,
@@ -275,7 +275,7 @@ public sealed class PuloniaTaskHistoryTests : IDisposable
         new PuloniaGameTaskCoordinator(null!), stopService ?? new TaskStopService(NullLogger<TaskStopService>.Instance));
 
     /// <summary>
-    /// 建立受控计算计划。
+    /// Establish a controlled computing plan.
     /// </summary>
     private static PuloniaTaskPlan CreatePlan(string name, string operation) => new()
     {
@@ -292,7 +292,7 @@ public sealed class PuloniaTaskHistoryTests : IDisposable
     };
 
     /// <summary>
-    /// 建立序列化必要字段齐全的历史样本。
+    /// Create a historical sample with all necessary fields for serialization.
     /// </summary>
     private static PuloniaTaskRunRecord CreateRecord() => new()
     {
@@ -302,7 +302,7 @@ public sealed class PuloniaTaskHistoryTests : IDisposable
     };
 
     /// <summary>
-    /// 仅清理本测试生成的唯一临时目录，不接触真实程序数据。
+    /// Only cleans the only temporary directory generated by this test and does not touch the real program data.
     /// </summary>
     public void Dispose()
     {

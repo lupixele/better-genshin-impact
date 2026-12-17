@@ -19,18 +19,18 @@ public partial class PathingConditionConfig : ObservableObject
     [ObservableProperty]
     private string _mapMatchingMethod = "TemplateMatch";
     
-    // 地图追踪条件配置
+    // Map tracking condition configuration
     [ObservableProperty]
     private ObservableCollection<Condition> _partyConditions = [];
 
     [ObservableProperty]
     private ObservableCollection<Condition> _avatarConditions = [];
     
-    // 只在传送传送点时复活
+    // Only resurrected when teleporting
     [ObservableProperty]
     private bool _onlyInTeleportRecover = false;
 
-    // 低血量回复时机
+    // Low HP Recovery Timing
     private RecoverTiming? _recoverTiming;
 
     public RecoverTiming RecoverTiming
@@ -39,7 +39,7 @@ public partial class PathingConditionConfig : ObservableObject
         {
             if (_recoverTiming is null)
             {
-                // 首次读取时从旧字段自动迁移
+                // Automatic migration from old fields on first read
                 _recoverTiming = RecoverTimingMigration.Migrate(_onlyInTeleportRecover);
             }
             return _recoverTiming.Value;
@@ -47,11 +47,11 @@ public partial class PathingConditionConfig : ObservableObject
         set => SetProperty(ref _recoverTiming, value);
     }
 
-    // 使用小道具的间隔时间(ms)
+    // Interval time between using props (ms)
     [ObservableProperty]
     private int _useGadgetIntervalMs = 0;
     
-    // 启用自动吃药功能
+    // Enable automatic medication taking
     [ObservableProperty]
     private bool _autoEatEnabled = false;
 
@@ -61,38 +61,38 @@ public partial class PathingConditionConfig : ObservableObject
         [
             new Condition
             {
-                Subject = "队伍中角色",
-                Object = ["绮良良", "莱依拉", "茜特菈莉", "芭芭拉", "七七"],
-                Result = "循环短E"
+                Subject = "Role in the team",
+                Object = ["Qi Liangliang", "Layla", "Sitrali", "barbara", "Qiqi"],
+                Result = "loop short E"
             },
 
             new Condition
             {
-                Subject = "队伍中角色",
-                Object = ["钟离"],
-                Result = "循环长E"
+                Subject = "Role in the team",
+                Object = ["Zhongli"],
+                Result = "Loop length E"
             },
 
             new Condition
             {
-                Subject = "队伍中角色",
-                Object = ["迪希雅"],
-                Result = "作为主要行走角色"
+                Subject = "Role in the team",
+                Object = ["Disiya"],
+                Result = "as main walking character"
             }
         ]
     };
 
     /// <summary>
-    /// 找出当前应该切换的队伍名称
+    /// Find out the name of the current team that should be switched
     /// </summary>
-    /// <param name="materialName">采集物名称</param>
-    /// <param name="specialActions">特殊动作</param>
+    /// <param name="materialName">Collected object name</param>
+    /// <param name="specialActions">Special Moves</param>
     /// <returns></returns>
     public string? FilterPartyName(string? materialName, List<string?> specialActions)
     {
         if (specialActions is { Count: > 0 })
         {
-            // 特殊动作匹配队伍名
+            // Special action matching team name
             foreach (var action in specialActions)
             {
                 if (string.IsNullOrEmpty(action))
@@ -102,10 +102,10 @@ public partial class PathingConditionConfig : ObservableObject
 
                 if (!ConditionDefinitions.ActionCnDic.TryGetValue(action, out var actionCn))
                 {
-                    continue; // 不校验
+                    continue; // No verification
                 }
 
-                var condition = PartyConditions.FirstOrDefault(c => c.Subject == "动作" && c.Object.Contains(actionCn));
+                var condition = PartyConditions.FirstOrDefault(c => c.Subject == "Action" && c.Object.Contains(actionCn));
                 if (condition is { Result: not null })
                 {
                     return condition.Result;
@@ -113,11 +113,11 @@ public partial class PathingConditionConfig : ObservableObject
             }
         }
 
-        // 采集物匹配队伍名
+        // Collected items match team name
         Condition? materialCondition = null;
         if (!string.IsNullOrEmpty(materialName))
         {
-            materialCondition = PartyConditions.FirstOrDefault(c => c.Subject == "采集物" && c.Object.Contains(materialName));
+            materialCondition = PartyConditions.FirstOrDefault(c => c.Subject == "Collection" && c.Object.Contains(materialName));
         }
         if (materialCondition is { Result: not null })
         {
@@ -125,7 +125,7 @@ public partial class PathingConditionConfig : ObservableObject
         }
         else
         {
-            materialCondition = PartyConditions.FirstOrDefault(c => c.Subject == "采集物" && c.Object.Contains("全部"));
+            materialCondition = PartyConditions.FirstOrDefault(c => c.Subject == "Collection" && c.Object.Contains("all"));
             if (materialCondition is { Result: not null })
             {
                 return materialCondition.Result;
@@ -136,23 +136,23 @@ public partial class PathingConditionConfig : ObservableObject
     }
 
     /// <summary>
-    /// 通过条件配置生成队伍配置
+    /// Generate team configuration through conditional configuration
     /// </summary>
     /// <returns></returns>
     public PathingPartyConfig BuildPartyConfigByCondition(CombatScenes combatScenes)
     {
         PathingPartyConfig partyConfig = PathingPartyConfig.BuildDefault();
-        // 使用最优先匹配上的条件
+        // Use the condition that matches first
         foreach (var avatarCondition in AvatarConditions)
         {
-            if (avatarCondition.Result == "循环短E" || avatarCondition.Result == "循环长E")
+            if (avatarCondition.Result == "loop short E" || avatarCondition.Result == "Loop length E")
             {
                 foreach (var avatar in combatScenes.GetAvatars())
                 {
                     if (avatarCondition is { Object: not null } && avatarCondition.Object.Contains(avatar.Name))
                     {
                         partyConfig.GuardianAvatarIndex = avatar.Index.ToString();
-                        if (avatarCondition.Result == "循环长E")
+                        if (avatarCondition.Result == "Loop length E")
                         {
                             partyConfig.GuardianElementalSkillLongPress = true;
                             partyConfig.GuardianElementalSkillSecondInterval = avatar.CombatAvatar.SkillHoldCd.ToString(CultureInfo.CurrentCulture);
@@ -175,7 +175,7 @@ public partial class PathingConditionConfig : ObservableObject
 
         foreach (var avatarCondition in AvatarConditions)
         {
-            if (avatarCondition.Result == "作为主要行走角色")
+            if (avatarCondition.Result == "as main walking character")
             {
                 foreach (var avatar in combatScenes.GetAvatars())
                 {
@@ -193,7 +193,7 @@ public partial class PathingConditionConfig : ObservableObject
             }
         }
 
-        // 默认元素力采集角色
+        // Default elemental force collection character
         // var elementalCollectAvatars = ElementalCollectAvatarConfigs.Lists;
         // foreach (var avatar in combatScenes.Avatars)
         // {

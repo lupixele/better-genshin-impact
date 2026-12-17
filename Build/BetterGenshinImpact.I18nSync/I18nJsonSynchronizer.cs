@@ -18,12 +18,12 @@ internal sealed record LanguageFilePlan(
 internal static class I18nJsonSynchronizer
 {
     /// <summary>
-    /// 为主程序的语言目录和额外的语言目录（如插件仓库中的语言插件）中的每个 JSON 文件生成同步计划。
+    /// Generate synchronization plans for each JSON file in the main program's language directory and additional language directories (such as language plugins in the plugin repository).
     /// </summary>
-    /// <param name="projectDirectory">BetterGenshinImpact 项目目录，语言文件在 User/I18n。</param>
-    /// <param name="extraDirectories">额外的语言目录，按主程序扫描出的 Key 同步。</param>
-    /// <param name="sourceKeys">主程序扫描出的 Key。</param>
-    /// <param name="addOnly">是否只补充、不删除废弃 Key。</param>
+    /// <param name="projectDirectory">BetterGenshinImpact project directory, language files are in User/I18n. </param>
+    /// <param name="extraDirectories">Additional language directories are synchronized according to the Key scanned by the main program. </param>
+    /// <param name="sourceKeys">Key scanned by the main program. </param>
+    /// <param name="addOnly">Whether to only add and not delete obsolete keys. </param>
     public static IReadOnlyList<LanguageFilePlan> CreatePlans(
         string projectDirectory,
         IReadOnlyList<string> extraDirectories,
@@ -32,7 +32,7 @@ internal static class I18nJsonSynchronizer
     {
         if (sourceKeys.Count == 0)
         {
-            throw new InvalidOperationException("没有扫描到任何 i18n Key，为避免误删已中止同步。");
+            throw new InvalidOperationException("No i18n Key was scanned, and synchronization has been terminated to avoid accidental deletion.");
         }
 
         var directories = new[] { Path.Combine(projectDirectory, "User", "I18n") }
@@ -47,13 +47,13 @@ internal static class I18nJsonSynchronizer
     }
 
     /// <summary>
-    /// 列出语言目录中可同步的 JSON 文件；以下划线开头的文件不同步。
+    /// Lists JSON files in the language directory that can be synced; files starting with an underscore are not synced.
     /// </summary>
     private static string[] EnumerateLanguageFiles(string i18nDirectory)
     {
         if (!Directory.Exists(i18nDirectory))
         {
-            throw new DirectoryNotFoundException($"多语言目录不存在：{i18nDirectory}");
+            throw new DirectoryNotFoundException($"Multilingual directory does not exist: {i18nDirectory}");
         }
 
         var languageFiles = Directory
@@ -64,7 +64,7 @@ internal static class I18nJsonSynchronizer
 
         if (languageFiles.Length == 0)
         {
-            throw new InvalidOperationException($"多语言目录中没有可同步的 JSON 文件：{i18nDirectory}");
+            throw new InvalidOperationException($"There are no syncable JSON files in the multilingual directory: {i18nDirectory}");
         }
 
         return languageFiles;
@@ -143,20 +143,20 @@ internal static class I18nJsonSynchronizer
 
             if (token is not JObject root)
             {
-                throw new InvalidDataException("根节点必须是 JSON 对象。");
+                throw new InvalidDataException("The root node must be a JSON object.");
             }
 
             var nonStringProperty = root.Properties().FirstOrDefault(property => property.Value.Type != JTokenType.String);
             if (nonStringProperty != null)
             {
-                throw new InvalidDataException($"Key“{nonStringProperty.Name}”的翻译值必须是字符串。");
+                throw new InvalidDataException($"The translation value of Key '{nonStringProperty.Name}' must be a string.");
             }
 
             return root;
         }
         catch (Exception exception) when (exception is JsonException or InvalidDataException)
         {
-            throw new InvalidDataException($"语言文件格式错误：{filePath}\n{exception.Message}", exception);
+            throw new InvalidDataException($"Language file format error: {filePath}\n{exception.Message}", exception);
         }
     }
 

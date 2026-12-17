@@ -12,92 +12,92 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
-/// <summary>触发器草稿编辑器；简单设置与 Cron 模式都生成同一份 Cron，不在输入未校验时修改计划。</summary>
+/// <summary>Trigger draft editor; both simple settings and Cron mode generate the same Cron, and do not modify the plan when the input is not verified. </summary>
 public partial class PuloniaTaskTriggerEditorViewModel : ObservableObject
 {
-    /// <summary>保存前的独立副本，保留稳定身份。</summary>
+    /// <summary>Separate copy before saving, retaining stable identity. </summary>
     private readonly PuloniaTaskTrigger _original;
-    /// <summary>批量初始化时避免反复计算预览。</summary>
+    /// <summary>Avoid repeated calculation of previews during batch initialization. </summary>
     private bool _initializing = true;
-    /// <summary>启用开关，只有保存后才影响调度。</summary>
+    /// <summary>Enable the switch, which will only affect scheduling after saving. </summary>
     [ObservableProperty] private bool _enabled;
-    /// <summary>原神服务器时区。</summary>
+    /// <summary>Genshin Impact server time zone. </summary>
     [ObservableProperty] private PuloniaTaskServerTimeZone _serverTimeZone = PuloniaTaskServerTimeZone.UtcPlus8;
-    /// <summary>捕获控件使用的类型化热键。</summary>
+    /// <summary>Captures the typed hotkey used by the control. </summary>
     [ObservableProperty] private HotKey _hotkey;
-    /// <summary>复用软件现有的两种热键模式。</summary>
+    /// <summary>Reuse the two existing hotkey modes of the software. </summary>
     [ObservableProperty] private HotKeyTypeEnum _hotkeyType;
-    /// <summary>运行范围，空字符串表示整个计划。</summary>
+    /// <summary>Running range, empty string represents the entire plan. </summary>
     [ObservableProperty] private string _targetTaskId = "";
-    // 原“账号参数资料”下拉框已删除：运行账户由计划的运行账户设置和实例当前账户决定，触发器不能覆盖。
-    /// <summary>触发后允许延迟启动的分钟数。</summary>
+    // The original "Account parameter information" drop-down box has been deleted: the running account is determined by the planned running account settings and the current account of the instance, and cannot be overridden by triggers.
+    /// <summary>The number of minutes allowed to delay startup after triggering. </summary>
     [ObservableProperty] private string _windowMinutes = "360";
-    /// <summary>是否补触发。</summary>
+    /// <summary>Whether to supplement the trigger. </summary>
     [ObservableProperty] private bool _catchUp = true;
-    /// <summary>忙碌策略。</summary>
+    /// <summary>Busy strategy. </summary>
     [ObservableProperty] private PuloniaTaskBusyPolicy _busyPolicy;
-    /// <summary>计算结果或错误，不把非法表达式提交到存储。</summary>
+    /// <summary>Evaluation result or error, do not submit illegal expression to storage. </summary>
     [ObservableProperty] private string _previewText = "";
-    /// <summary>当前草稿是否通过全部校验。</summary>
+    /// <summary>Whether the current draft passes all verifications. </summary>
     [ObservableProperty] private bool _isValid;
 
-    /// <summary>定时触发使用的执行时间编辑器（简单设置 / Cron），其表达式是唯一日程数据源。</summary>
+    /// <summary>Execution time editor (Simple Settings/Cron) used for scheduled triggering, whose expression is the only schedule data source. </summary>
     public PuloniaScheduleEditorViewModel ScheduleEditor { get; }
 
-    /// <summary>是否编辑热键配置。</summary>
+    /// <summary>Whether to edit hotkey configuration. </summary>
     public bool IsHotkey => _original.Kind == PuloniaTaskTriggerKind.Hotkey;
-    /// <summary>是否编辑日程配置。</summary>
+    /// <summary>Whether to edit schedule configuration. </summary>
     public bool IsSchedule => !IsHotkey;
-    /// <summary>捕获控件识别的类型名称，与快捷键设置页保持一致。</summary>
+    /// <summary>The type name recognized by the capture control is consistent with the shortcut key setting page. </summary>
     public string HotkeyTypeName => HotkeyType.ToChineseName();
-    /// <summary>界面展示的本地化类型名称。</summary>
+    /// <summary>The localization type name displayed on the interface. </summary>
     public string LocalizedHotkeyTypeName => HotkeyType.ToLocalizedName();
-    /// <summary>当前热键类型支持的输入及生效条件。</summary>
+    /// <summary>The input and effective conditions supported by the current hotkey type. </summary>
     public string HotkeyHelp => HotkeyType == HotKeyTypeEnum.GlobalRegister
         ? "全局热键：支持组合键或功能键，BGI 运行时生效。普通键请搭配 Ctrl / Alt / Win；F12 为系统保留。"
-        : "键鼠监听：支持键盘单键或鼠标侧键，不支持组合键。与现有快捷键一致，启动功能、开启键鼠监听且游戏在前台时生效。";
-    /// <summary>原神服务器使用的固定时区选项。</summary>
+        : "Keyboard and mouse monitoring: supports keyboard single keys or mouse side keys, but does not support key combinations. Consistent with existing shortcut keys, it takes effect when launching functions, turning on keyboard and mouse monitoring, and the game is in the foreground.";
+    /// <summary>Fixed time zone option used by Genshin Impact servers. </summary>
     public IReadOnlyDictionary<PuloniaTaskServerTimeZone, string> ServerTimeZones { get; }
         = new Dictionary<PuloniaTaskServerTimeZone, string>
         {
             [PuloniaTaskServerTimeZone.UtcPlus8] = "UTC+8｜天空岛/世界树",
-            [PuloniaTaskServerTimeZone.Europe] = "UTC+1｜欧服",
-            [PuloniaTaskServerTimeZone.America] = "UTC-5｜美服"
+            [PuloniaTaskServerTimeZone.Europe] = "UTC+1｜European server",
+            [PuloniaTaskServerTimeZone.America] = "UTC-5｜US server"
         };
-    /// <summary>忙碌策略的用户文本。</summary>
+    /// <summary>User text for busy policy. </summary>
     public IReadOnlyDictionary<PuloniaTaskBusyPolicy, string> BusyPolicies { get; } = new Dictionary<PuloniaTaskBusyPolicy, string>
     {
         [PuloniaTaskBusyPolicy.Skip] = "同计划已忙碌：跳过 / 合并（推荐）",
-        [PuloniaTaskBusyPolicy.QueueOnce] = "同计划运行后：再排一次",
-        [PuloniaTaskBusyPolicy.StopCurrent] = "停止当前任务，清理后优先执行"
+        [PuloniaTaskBusyPolicy.QueueOnce] = "After running the same plan: schedule again",
+        [PuloniaTaskBusyPolicy.StopCurrent] = "Stop the current task and execute it first after cleaning"
     };
-    /// <summary>完整计划或编辑树内可选子树。</summary>
+    /// <summary>Full plan or selectable subtree within edit tree. </summary>
     public IReadOnlyDictionary<string, string> Targets { get; }
 
-    /// <summary>计划的运行账户设置；指定账户时执行实例只能选一个（同一账户不能同时运行）。</summary>
+    /// <summary>Planned running account settings; when specifying an account, only one execution instance can be selected (the same account cannot run at the same time). </summary>
     private readonly string? _planAccountId;
 
-    /// <summary>正在由编辑器批量设置执行实例的选择，选项回调不重复处理。</summary>
+    /// <summary>The selection of execution instances is being set in batches by the editor, and the option callback is not processed repeatedly. </summary>
     private bool _applyingInstanceSelection;
 
     /// <summary>
-    /// 定时触发器的执行实例选项（统筹设计 9.5）：主实例、桌面分身与已建立的云原神实例，不要求在线；热键触发器不使用。
+    /// Execution instance options for scheduled triggers (Overall Design 9.5): The main instance, desktop clone, and established Yuanyuanshin instance are not required to be online; hotkey triggers are not used.
     /// </summary>
     public ObservableCollection<PuloniaTriggerInstanceOptionViewModel> InstanceOptions { get; } = [];
 
-    /// <summary>执行实例是否可多选：计划跟随当前账户时可选多个，指定账户时只能选一个。</summary>
+    /// <summary>Whether multiple execution instances can be selected: Multiple selections can be made when planning to follow the current account, and only one can be selected when specifying an account. </summary>
     public bool IsInstanceMultiSelect => _planAccountId is null;
 
-    /// <summary>执行实例的说明文字。</summary>
+    /// <summary>The description text of the execution instance. </summary>
     public string InstanceHint => IsHotkey
-        ? "计划热键只在主实例生效。"
-        : (IsInstanceMultiSelect ? "" : "计划指定了运行账户，同一账户不能同时在多个实例运行，只能选一个执行实例。")
-          + "到点时由执行实例自己检查并运行，实例需要开着；没开时，启动后按补触发规则处理。";
+        ? "Schedule hotkeys only take effect on the master instance."
+        : (IsInstanceMultiSelect ? "" : "The plan specifies a running account. The same account cannot run on multiple instances at the same time. Only one execution instance can be selected.")
+          + "When the point is reached, the execution instance will check and run it by itself. The instance needs to be open; if it is not open, it will be processed according to the supplementary triggering rules after startup.";
 
-    /// <summary>从计划和触发器建立独立草稿。</summary>
-    /// <param name="trigger">要编辑的触发器</param>
-    /// <param name="plan">触发器所属计划</param>
-    /// <param name="instances">可选为执行实例的实例；为空时只有主实例</param>
+    /// <summary>Build independent drafts from plans and triggers. </summary>
+    /// <param name="trigger">Trigger to edit</param>
+    /// <param name="plan">The trigger belongs to the plan</param>
+    /// <param name="instances"> can be selected as the instance of the execution instance; when empty, only the main instance </param>
     public PuloniaTaskTriggerEditorViewModel(PuloniaTaskTrigger trigger, PuloniaTaskPlan plan,
         IReadOnlyList<(string Key, string Name)>? instances = null)
     {
@@ -111,7 +111,7 @@ public partial class PuloniaTaskTriggerEditorViewModel : ObservableObject
         TargetTaskId = trigger.TargetTaskId ?? "";
         WindowMinutes = trigger.WindowMinutes.ToString(CultureInfo.InvariantCulture);
         CatchUp = trigger.CatchUp; BusyPolicy = trigger.BusyPolicy;
-        var targets = new Dictionary<string, string> { [""] = "整个计划" };
+        var targets = new Dictionary<string, string> { [""] = "the whole plan" };
         AddTargets(plan.RootTask, targets, 0);
         Targets = targets;
         _initializing = false;
@@ -119,10 +119,10 @@ public partial class PuloniaTaskTriggerEditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 建立执行实例选项并按已保存的配置选中：执行实例为空表示只在主实例执行；指定账户的计划只保留第一个。
-    /// 已保存但不在列表中的实例也加入，便于看到并取消。
+    /// Create an execution instance option and select it according to the saved configuration: an empty execution instance means it will only be executed on the main instance; only the first plan of the specified account will be retained.
+    /// Instances that have been saved but are not in the list are also added for easy viewing and cancellation.
     /// </summary>
-    /// <param name="instances">可选的实例</param>
+    /// <param name="instances">Optional instance</param>
     private void BuildInstanceOptions(IReadOnlyList<(string Key, string Name)> instances)
     {
         var saved = _original.Instances.Count == 0 ? [PuloniaInstanceKey.Primary] : _original.Instances.ToList();
@@ -146,8 +146,8 @@ public partial class PuloniaTaskTriggerEditorViewModel : ObservableObject
         }
     }
 
-    /// <summary>用户勾选或取消执行实例：只能单选时选中一个即取消其他；然后重新校验。</summary>
-    /// <param name="option">变化的选项</param>
+    /// <summary>The user selects or cancels the execution instance: when only single selection is available, select one and cancel the others; then re-verify. </summary>
+    /// <param name="option">Changing options</param>
     private void OnInstanceSelectionChanged(PuloniaTriggerInstanceOptionViewModel option)
     {
         if (_applyingInstanceSelection)
@@ -168,14 +168,14 @@ public partial class PuloniaTaskTriggerEditorViewModel : ObservableObject
         if (!_initializing) RefreshPreview();
     }
 
-    /// <summary>以稳定节点 ID 建立范围选项，不把运行地址或外部引用展开节点写回计划。</summary>
+    /// <summary>Create scope options with stable node IDs and do not write the running address or external reference expanded node back to the plan. </summary>
     private static void AddTargets(PuloniaTask task, Dictionary<string, string> targets, int depth)
     {
         if (depth > 0) targets[task.Id] = new string('　', depth - 1) + task.Name;
         foreach (var child in task.Children) AddTargets(child, targets, depth + 1);
     }
 
-    /// <summary>字段变化后更新预览。</summary>
+    /// <summary>Update preview after field changes. </summary>
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
@@ -183,7 +183,7 @@ public partial class PuloniaTaskTriggerEditorViewModel : ObservableObject
         RefreshPreview();
     }
 
-    /// <summary>表达式或简单设置的校验结果变化后刷新父编辑器的校验与执行预览。</summary>
+    /// <summary>Refresh the verification and execution preview of the parent editor after the verification result of the expression or simple setting changes. </summary>
     private void OnScheduleEditorPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (!_initializing && e.PropertyName is nameof(PuloniaScheduleEditorViewModel.Expression)
@@ -191,12 +191,12 @@ public partial class PuloniaTaskTriggerEditorViewModel : ObservableObject
             RefreshPreview();
     }
 
-    /// <summary>沿用快捷键页面的类型切换交互，清空不兼容的旧键值，等待用户重新捕获。</summary>
+    /// <summary>Follow the type switching interaction of the shortcut key page, clear the incompatible old key values, and wait for the user to recapture. </summary>
     [RelayCommand]
     private void SwitchHotkeyType()
         => HotkeyType = HotkeyType == HotKeyTypeEnum.GlobalRegister ? HotKeyTypeEnum.KeyboardMonitor : HotKeyTypeEnum.GlobalRegister;
 
-    /// <summary>切换类型时同步输入规则、帮助和预览，不将组合键偷偷转换成监听单键。</summary>
+    /// <summary>Synchronize input rules, help and preview when switching types, and do not secretly convert key combinations into monitoring single keys. </summary>
     partial void OnHotkeyTypeChanged(HotKeyTypeEnum value)
     {
         if (!_initializing) Hotkey = HotKey.None;
@@ -205,7 +205,7 @@ public partial class PuloniaTaskTriggerEditorViewModel : ObservableObject
         OnPropertyChanged(nameof(HotkeyHelp));
     }
 
-    /// <summary>卡片开关只同步已保存的启用状态与生效点，其他未保存字段继续保留为草稿。</summary>
+    /// <summary>The card switch only synchronizes the saved activation status and effective point, and other unsaved fields continue to remain as drafts. </summary>
     public void SynchronizeEnabled(PuloniaTaskTrigger saved)
     {
         _original.Enabled = saved.Enabled;
@@ -213,15 +213,15 @@ public partial class PuloniaTaskTriggerEditorViewModel : ObservableObject
         Enabled = saved.Enabled;
     }
 
-    /// <summary>解析整数输入，不允许浮点截断或静默修正。</summary>
+    /// <summary> Parses integer input, does not allow floating point truncation or silent correction. </summary>
     private static int Number(string value, string label, int min, int max)
     {
         if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var result) || result < min || result > max)
-            throw new FormatException($"{label}必须是 {min}—{max} 的整数。");
+            throw new FormatException($"{label} must be an integer in the range {min}—{max}.");
         return result;
     }
 
-    /// <summary>创建已校验的提交副本，并用当前时间标记本次配置版本。</summary>
+    /// <summary>Create a verified copy of the submission and mark this configuration version with the current time. </summary>
     public PuloniaTaskTrigger CreateTrigger()
     {
         var result = BuildTrigger();
@@ -229,38 +229,38 @@ public partial class PuloniaTaskTriggerEditorViewModel : ObservableObject
         return result;
     }
 
-    /// <summary>构造用于校验和预览的草稿，不改变配置版本。</summary>
+    /// <summary>Construct a draft for checksum preview without changing the configuration version. </summary>
     private PuloniaTaskTrigger BuildTrigger()
     {
         var result = _original.Clone();
         result.Enabled = Enabled; result.ServerTimeZone = ServerTimeZone;
         result.Hotkey = Hotkey.ToString(); result.HotkeyType = HotkeyType;
         result.TargetTaskId = string.IsNullOrEmpty(TargetTaskId) ? null : TargetTaskId;
-        result.WindowMinutes = Number(WindowMinutes, "允许延迟启动（分钟）", 1, 10080);
+        result.WindowMinutes = Number(WindowMinutes, "Allow delayed start (minutes)", 1, 10080);
         result.CatchUp = CatchUp; result.BusyPolicy = BusyPolicy;
         if (IsSchedule)
         {
-            // 简单设置有误（如每周未选任何一天）时阻止保存，提示比 Cron 解析错误更直观
+            // Prevent saving when simple settings are wrong (such as not selecting any day of the week), the prompt is more intuitive than Cron parsing error
             if (ScheduleEditor.ValidationError is { } scheduleError)
                 throw new FormatException(scheduleError);
             result.Cron = ScheduleEditor.Expression.Trim();
-            // 执行实例：只选主实例时保存为空（只在主实例执行），否则按列表顺序保存所选实例键
+            // Execution instance: Save it as empty when only the main instance is selected (only executed on the main instance), otherwise the selected instance keys are saved in list order.
             var selected = InstanceOptions.Where(option => option.IsSelected).Select(option => option.InstanceKey).ToList();
             if (selected.Count == 0)
-                throw new FormatException("请至少选择一个执行实例。");
+                throw new FormatException("Please select at least one execution instance.");
             result.Instances = selected is [PuloniaInstanceKey.Primary] ? [] : selected;
         }
         else
-            // 计划热键只在主实例生效，热键触发器没有执行实例
+            // The scheduled hotkey only takes effect on the main instance, and the hotkey trigger does not execute the instance.
             result.Instances = [];
         PuloniaTaskSchedule.Validate(result);
-        // 计划校验不检查键位组合，保存前由热键规则拦截当前模式不支持的键。
+        // Plan verification does not check key combinations, and hotkey rules intercept keys that are not supported by the current mode before saving.
         if (IsHotkey)
             PuloniaTaskHotkeyValidator.Validate(result);
         return result;
     }
 
-    /// <summary>预览日程含义和接下来五次执行（服务器时间，与本机时间不同时附注本机时间），非法配置直接展示错误并阻止保存。</summary>
+    /// <summary>Preview the meaning of the schedule and the next five executions (server time, when different from the local time, the local time is appended), illegal configuration directly displays errors and prevents saving. </summary>
     private void RefreshPreview()
     {
         try
@@ -268,7 +268,7 @@ public partial class PuloniaTaskTriggerEditorViewModel : ObservableObject
             var trigger = BuildTrigger();
             if (IsHotkey)
             {
-                PreviewText = "保存后在左侧卡片启用。" + HotkeyHelp + " 快捷键冲突会在下方显示。";
+                PreviewText = "After saving, activate it on the left card." + HotkeyHelp + "Shortcut conflicts are shown below.";
                 IsValid = true;
                 return;
             }
@@ -282,20 +282,20 @@ public partial class PuloniaTaskTriggerEditorViewModel : ObservableObject
                 var next = cron.Next(after, utcOffset);
                 if (next is null) break;
                 var line = next.Value.ToOffset(utcOffset).ToString("MM-dd ddd HH:mm", culture);
-                // 本机时区与服务器时区不同时附注本机时间，避免用户按本机时钟误判
+                // When the local time zone is different from the server time zone, the local time is appended to avoid misjudgment by the user based on the local clock.
                 var localOffset = TimeZoneInfo.Local.GetUtcOffset(next.Value);
                 if (localOffset != utcOffset)
-                    line += "（本机 " + next.Value.ToOffset(localOffset).ToString("MM-dd HH:mm", culture) + "）";
+                    line += "(This machine" + next.Value.ToOffset(localOffset).ToString("MM-dd HH:mm", culture) + "）";
                 lines.Add(line);
                 after = next.Value;
             }
             var instances = string.Join("、", InstanceOptions.Where(option => option.IsSelected).Select(option => option.InstanceName));
             PreviewText = PuloniaCronDescriber.Describe(trigger.Cron)
-                          + "（服务器时间 UTC" + ((int)trigger.ServerTimeZone).ToString("+0;-0", CultureInfo.InvariantCulture) + "）\n"
-                          + (lines.Count > 0 ? "接下来执行：\n" + string.Join("\n", lines) : "未来八年没有可执行时间。")
-                          + "\n执行实例：" + instances;
+                          + "(Server time UTC" + ((int)trigger.ServerTimeZone).ToString("+0;-0", CultureInfo.InvariantCulture) + "）\n"
+                          + (lines.Count > 0 ? "Next execute: \n" + string.Join("\n", lines) : "There is no execution time in the next eight years.")
+                          + "\nExecution example:" + instances;
             IsValid = true;
         }
-        catch (Exception ex) { PreviewText = "配置无效：" + ex.Message; IsValid = false; }
+        catch (Exception ex) { PreviewText = "Invalid configuration:" + ex.Message; IsValid = false; }
     }
 }

@@ -5,18 +5,18 @@ using Microsoft.Xaml.Behaviors;
 
 namespace BetterGenshinImpact.View.Controls.CombatStrategy;
 
-/// <summary>列表上输入字符时转到搜索框，兼容输入法提交的文本。</summary>
+/// <summary>Go to the search box when entering characters on the list, compatible with text submitted by the input method. </summary>
 public sealed class TypeToSearchBehavior : Behavior<ListBox>
 {
-    /// <summary>目标搜索框依赖属性。</summary>
+    /// <summary>The target search box depends on the property. </summary>
     public static readonly DependencyProperty SearchBoxProperty = DependencyProperty.Register(nameof(SearchBox), typeof(TextBox), typeof(TypeToSearchBehavior));
-    /// <summary>当前浏览器搜索框。</summary>
+    /// <summary>Current browser search box. </summary>
     public TextBox? SearchBox { get => (TextBox?)GetValue(SearchBoxProperty); set => SetValue(SearchBoxProperty, value); }
-    /// <summary>监听文本输入。</summary>
+    /// <summary>Monitor text input. </summary>
     protected override void OnAttached() => AssociatedObject.PreviewTextInput += OnTextInput;
-    /// <summary>释放文本输入监听。</summary>
+    /// <summary>Release text input monitoring. </summary>
     protected override void OnDetaching() => AssociatedObject.PreviewTextInput -= OnTextInput;
-    /// <summary>保持已输入文本并移动光标到末尾。</summary>
+    /// <summary>Keep the entered text and move the cursor to the end. </summary>
     private void OnTextInput(object sender, TextCompositionEventArgs e)
     {
         if (SearchBox == null || string.IsNullOrEmpty(e.Text) || char.IsControl(e.Text[0])) return;

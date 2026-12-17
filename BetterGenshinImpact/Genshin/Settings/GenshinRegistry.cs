@@ -11,10 +11,10 @@ internal class GenshinRegistry
     private const string GlobalRegistryPath = @"SOFTWARE\miHoYo\Genshin Impact";
 
     /// <summary>
-    /// 自动模式优先根据正在运行的游戏进程判断区服，其次使用配置的游戏路径，最后根据注册表是否存在判断
+    /// The automatic mode first determines the regional server based on the running game process, secondly uses the configured game path, and finally determines whether it exists in the registry.
     /// </summary>
     /// <param name="type"></param>
-    /// <param name="gameExecutablePath">配置的原神可执行文件路径，用于自动判断区服</param>
+    /// <param name="gameExecutablePath">Configured Genshin Impact executable file path, used to automatically determine the region and server </param>
     /// <returns></returns>
     public static RegistryKey? GetRegistryKey(GenshinRegistryType type = GenshinRegistryType.Auto, string? gameExecutablePath = null)
     {
@@ -75,7 +75,7 @@ internal class GenshinRegistry
             return GenshinRegistryType.Global;
         }
 
-        // 两个注册表同时存在或都不存在时保留原有的国服优先回退行为，用户仍可在键位映射页手动指定
+        // When both registries exist at the same time or neither exists, the original national server priority fallback behavior will be retained. Users can still specify manually on the key mapping page.
         return GenshinRegistryType.Chinese;
     }
 

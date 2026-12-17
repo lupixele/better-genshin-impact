@@ -7,12 +7,12 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace BetterGenshinImpact.ViewModel.Windows;
 
 /// <summary>
-/// 存储空间窗口中的一行：一个存储区域的占用、说明和可用操作
+/// A row in the Storage Spaces window: a storage area's occupancy, description, and available operations
 /// </summary>
 public partial class StorageAreaItemViewModel : ObservableObject
 {
-    /// <param name="area">对应的存储区域</param>
-    /// <param name="isPending">是否已登记、等待下次启动清理</param>
+    /// The storage area corresponding to <param name="area"> is </param>
+    /// <param name="isPending">Whether it has been registered and waiting for the next startup cleanup</param>
     public StorageAreaItemViewModel(StorageArea area, bool isPending)
     {
         Area = area;
@@ -22,97 +22,97 @@ public partial class StorageAreaItemViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 对应的存储区域
+    /// Corresponding storage area
     /// </summary>
     public StorageArea Area { get; }
 
     /// <summary>
-    /// 展示名称
+    /// display name
     /// </summary>
     public string DisplayName => Area.DisplayName;
 
     /// <summary>
-    /// 打开窗口时区域不能清理的原因；为 null 表示可以清理
+    /// The reason why the area cannot be cleaned when the window is opened; null means it can be cleaned
     /// </summary>
     public string? BusyReason { get; }
 
     /// <summary>
-    /// 说明文字：先说明内容，再说明清理影响；不能清理时直接写明原因
+    /// Explanatory text: first explain the content, and then explain the impact of cleaning; if cleaning cannot be done, directly state the reason
     /// </summary>
     public string DetailText => string.Join(" · ", new[] { Area.Description, BusyReason ?? Area.CleanupEffect }
         .Where(text => !string.IsNullOrWhiteSpace(text)));
 
     /// <summary>
-    /// “打开”按钮打开的目录；区域内没有已存在的目录时为 null
+    /// The directory opened by the "Open" button; null if there is no existing directory in the area
     /// </summary>
     public string? FolderPath { get; }
 
     /// <summary>
-    /// 是否显示“打开”按钮
+    /// Whether to display the "Open" button
     /// </summary>
     public bool CanOpenFolder => FolderPath != null;
 
     /// <summary>
-    /// 是否提供清理操作；只展示占用的区域不显示清理按钮
+    /// Whether to provide cleaning operations; only display the occupied area without displaying the cleanup button
     /// </summary>
     public bool IsCleanable => Area.Timing != StorageCleanupTiming.None;
 
     /// <summary>
-    /// 清理按钮文字；会丢失用户数据的操作带省略号，表示会先确认
+    /// Clean button text; operations that will lose user data have an ellipsis, indicating that they will be confirmed first.
     /// </summary>
-    public string CleanButtonText => Area.RequiresConfirmation ? "清除…" : "清理";
+    public string CleanButtonText => Area.RequiresConfirmation ? "Clear…" : "clean up";
 
     /// <summary>
-    /// 是否参与一键清理
+    /// Whether to participate in one-click cleanup
     /// </summary>
     public bool IsQuickCleanable => IsCleanable && Area.IncludedInQuickCleanup && !Area.RequiresConfirmation;
 
     /// <summary>
-    /// 占用的字节数；尚未统计完成时为 null
+    /// Number of bytes occupied; null if statistics are not completed yet
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SizeText), nameof(CanClean))]
     private long? _sizeBytes;
 
     /// <summary>
-    /// 是否正在统计
+    /// Is counting
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SizeText), nameof(IsWorking))]
     private bool _isMeasuring;
 
     /// <summary>
-    /// 是否正在清理
+    /// Is it being cleaned up?
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanClean), nameof(IsWorking))]
     private bool _isCleaning;
 
     /// <summary>
-    /// 是否已登记、等待下次启动清理
+    /// Whether it has been registered and waiting for the next startup of cleaning
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SizeText), nameof(CanClean))]
     private bool _isPending;
 
     /// <summary>
-    /// 是否为分组中的第一行，第一行上方不画分隔线
+    /// Whether it is the first row in the group, no dividing line is drawn above the first row
     /// </summary>
     [ObservableProperty]
     private bool _isFirst;
 
     /// <summary>
-    /// 是否显示进度环
+    /// Whether to display a progress ring
     /// </summary>
     public bool IsWorking => IsMeasuring || IsCleaning;
 
     /// <summary>
-    /// 清理按钮是否可用：有内容、当前可清理且没有进行中的操作
+    /// Whether the clean button is available: there is content, it is currently cleanable, and there are no ongoing operations
     /// </summary>
     public bool CanClean => IsCleanable && BusyReason == null && !IsCleaning && !IsPending && SizeBytes > 0;
 
     /// <summary>
-    /// 占用文字
+    /// occupy text
     /// </summary>
     public string SizeText
     {
@@ -120,16 +120,16 @@ public partial class StorageAreaItemViewModel : ObservableObject
         {
             if (SizeBytes is not { } bytes)
             {
-                return IsMeasuring ? "计算中…" : "—";
+                return IsMeasuring ? "Calculating…" : "—";
             }
 
             var text = ByteSizeFormatter.Format(bytes);
-            return IsPending ? $"{text} · 待清理" : text;
+            return IsPending ? $"{text} · To be cleaned" : text;
         }
     }
 
     /// <summary>
-    /// 找到区域中第一个已存在的目录；只有文件时取文件所在目录
+    /// Find the first existing directory in the area; if there is only a file, get the directory where the file is located.
     /// </summary>
     private static string? FindFolder(StorageArea area)
     {

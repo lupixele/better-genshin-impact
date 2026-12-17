@@ -15,10 +15,10 @@ public class CameraOrientation
     private static readonly MiniMapPreprocessor _coV2 = new();
     
     /// <summary>
-    /// 计算当前小地图摄像机朝向的角度
+    /// Calculate the angle of the current minimap camera
     /// </summary>
-    /// <param name="mat">完整游戏截图彩色</param>
-    /// <returns>角度</returns>
+    /// <param name="mat">Full game screenshots in color</param>
+    /// <returns>angle</returns>
     public static float Compute(Mat mat)
     {
         using var mimiMap = new Mat(mat, MapAssets.Get(mat.Width, mat.Height).MimiMapRect);
@@ -26,16 +26,16 @@ public class CameraOrientation
     }
 
     /// <summary>
-    /// 计算当前小地图摄像机朝向的角度
+    /// Calculate the angle of the current minimap camera
     /// </summary>
-    /// <param name="mat">小地图彩色图</param>
-    /// <returns>角度</returns>
+    /// <param name="mat">Mini map color picture</param>
+    /// <returns>angle</returns>
     public static float ComputeMiniMap(Mat mat)
     {
        var (angle, confidence)  = _coV2.PredictRotationWithConfidence(mat);
        if (confidence < 0.2)
        {
-           Debug.WriteLine($"置信度过低, {confidence}<0.2, 不可靠视角 {angle}");
+           Debug.WriteLine($"Confidence is too low, {confidence}<0.2, unreliable perspective {angle}");
            Cv2.CvtColor(mat, mat, ColorConversionCodes.BGR2GRAY);
            return CameraOrientationFromGia.ComputeMiniMap(mat);
        }
@@ -44,10 +44,10 @@ public class CameraOrientation
 
     public static void DrawDirection(ImageRegion region, double angle, string name = "camera", Pen? pen = null)
     {
-        // 绘图
+        // Drawing
         var scale = region.GetAssetScale();
         const int r = 100;
-        var center = new Point(168 * scale, 125 * scale); // 地图中心点 后续建议调整
+        var center = new Point(168 * scale, 125 * scale); // Map center point. Subsequent adjustments are recommended.
         var x1 = center.X + r * Math.Cos(angle * Math.PI / 180);
         var y1 = center.Y + r * Math.Sin(angle * Math.PI / 180);
 

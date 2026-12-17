@@ -3,12 +3,12 @@ using System.Collections.Generic;
 namespace BetterGenshinImpact.GameTask.UseRedeemCode;
 
 /// <summary>
-/// 自动使用兑换码任务的参数。
+/// Automatically use the parameters of the redemption code task.
 /// </summary>
 public class UseRedemptionCodeParam
 {
     /// <summary>
-    /// 要依次使用的兑换码文本列表，空白项在运行时忽略。
+    /// A text list of redemption codes to be used in sequence, blank items are ignored at runtime.
     /// </summary>
     public List<string> Codes { get; set; } = [];
 }

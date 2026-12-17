@@ -23,7 +23,7 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.View.Controls;
 
 /// <summary>
-/// 高性能点位绘制控件，使用 DrawingVisual
+/// High-performance point drawing control, using DrawingVisual
 /// </summary>
 public class PointsCanvas : FrameworkElement
 {
@@ -33,13 +33,13 @@ public class PointsCanvas : FrameworkElement
     private readonly Random _random;
     private int _refreshQueued;
 
-    /// <summary>点击圆比图标圆半径内缩 1 DIP，避免边框和阴影扩大点击范围。</summary>
+    /// <summary>The click circle is 1 DIP smaller than the icon circle radius to avoid borders and shadows from expanding the click range. </summary>
     private const double HitRadiusInset = 1;
 
-    /// <summary>当前展开的重叠点位菜单，视口或点位变化时关闭。</summary>
+    /// <summary>The currently expanded overlapping point menu will be closed when the viewport or point changes. </summary>
     private ContextMenu? _selectionMenu;
 
-    // 私有字段
+    // private field
     private ObservableCollection<MaskMapPoint>? _points;
     private List<MaskMapPoint> _allPoints = new();
     private Dictionary<string, MaskMapPointLabel> _labelMap = new();
@@ -85,7 +85,7 @@ public class PointsCanvas : FrameworkElement
             new PropertyMetadata(null));
 
     /// <summary>
-    /// 可视区域（2048 级地图坐标），由 VM 绑定
+    /// Viewable area (2048-level map coordinates), bound by VM
     /// </summary>
     public static readonly DependencyProperty ViewportProperty =
         DependencyProperty.Register(
@@ -106,7 +106,7 @@ public class PointsCanvas : FrameworkElement
     }
 
     /// <summary>
-    /// 点击命令
+    /// click command
     /// </summary>
     public ICommand PointClickCommand
     {
@@ -127,7 +127,7 @@ public class PointsCanvas : FrameworkElement
     }
 
     /// <summary>
-    /// 右键点击命令
+    /// Right click command
     /// </summary>
     public ICommand PointRightClickCommand
     {
@@ -136,7 +136,7 @@ public class PointsCanvas : FrameworkElement
     }
 
     /// <summary>
-    /// 悬停命令
+    /// hover command
     /// </summary>
     public ICommand PointHoverCommand
     {
@@ -166,14 +166,14 @@ public class PointsCanvas : FrameworkElement
         _colorBrushCache = new Dictionary<string, Brush>();
         _random = new Random();
 
-        // 注册鼠标事件
+        // Register mouse events
         MouseLeftButtonDown += OnMouseLeftButtonDown;
         MouseRightButtonDown += OnMouseRightButtonDown;
         MouseMove += OnMouseMove;
         IsVisibleChanged += (_, _) => CloseSelectionMenu();
         Unloaded += (_, _) => CloseSelectionMenu();
         
-        // 启用命中测试
+        // Enable hit testing
         IsHitTestVisible = true;
 
         MapIconImageCache.ImageUpdated += PointImageCacheManagerOnImageUpdated;
@@ -219,7 +219,7 @@ public class PointsCanvas : FrameworkElement
                 SubscribePoint(point);
         }
 
-        // 更新内部点位列表
+        // Update internal point list
         _allPoints = _points?.ToList() ?? new List<MaskMapPoint>();
         Refresh();
     }
@@ -243,8 +243,8 @@ public class PointsCanvas : FrameworkElement
     private void OnPointPropertyChanged(object sender, PropertyChangedEventArgs e)
     {
         CloseSelectionMenu();
-        // 点位属性变化时重绘
-        // 可以根据 e.PropertyName 做更细粒度的优化
+        // Redraw when point attributes change
+        // More fine-grained optimization can be done based on e.PropertyName
         Refresh();
     }
 
@@ -265,7 +265,7 @@ public class PointsCanvas : FrameworkElement
 
     #region 渲染逻辑
 
-    /// <summary>隐藏图标置底，同一隐藏状态保持来源顺序；命中与菜单按绘制的反序遍历。</summary>
+    /// <summary>Hidden icons are placed at the bottom, and the source order is maintained in the same hidden state; hits and menus are traversed in the reverse order of drawing. </summary>
     private IEnumerable<MaskMapPoint> EnumeratePointsByStackingOrder(bool topFirst)
     {
         var start = topFirst ? _allPoints.Count - 1 : 0;
@@ -282,7 +282,7 @@ public class PointsCanvas : FrameworkElement
     }
 
     /// <summary>
-    /// 渲染所有点位
+    /// Render all points
     /// </summary>
     private void RenderPoints()
     {
@@ -292,7 +292,7 @@ public class PointsCanvas : FrameworkElement
             return;
         }
 
-        // 绘制与命中共用屏幕投影；边缘只露出一部分的圆也保留，图标尺寸不随地图缩放。
+        // Drawing and hitting share the screen projection; circles with only part of the edge exposed are also retained, and the icon size does not scale with the map.
         foreach (var point in EnumeratePointsByStackingOrder(topFirst: false))
         {
             if (TryGetVisiblePointCenter(point, out var center))
@@ -303,7 +303,7 @@ public class PointsCanvas : FrameworkElement
     }
 
     /// <summary>
-    /// 绘制单个点
+    /// Draw a single point
     /// </summary>
     private void DrawPoint(DrawingContext dc, MaskMapPoint point, double centerX, double centerY, double width, double height)
     {
@@ -321,7 +321,7 @@ public class PointsCanvas : FrameworkElement
             (Color)ColorConverter.ConvertFromString("#323947"));
         fillBrush.Freeze();
 
-        // 边框颜色 #D3BC8E
+        // Border color #D3BC8E
         var borderBrush = new SolidColorBrush(Color.FromRgb(0xD3, 0xBC, 0x8E));
         borderBrush.Freeze();
 
@@ -333,7 +333,7 @@ public class PointsCanvas : FrameworkElement
 
         var shadowOffset = new Point(2, 2);
 
-        // 绘制圆形阴影
+        // Draw a circular shadow
         var shadowCircleGeometry = new EllipseGeometry(
             new Point(circleCenter.X + shadowOffset.X, circleCenter.Y + shadowOffset.Y),
             radius, radius);
@@ -368,7 +368,7 @@ public class PointsCanvas : FrameworkElement
         }
         else
         {
-            // 没有标签信息，绘制默认随机颜色圆点
+            // Without label information, draw default random color dots
             var color = GenerateRandomColor(point.Id);
             var brush = new SolidColorBrush(color);
             brush.Freeze();
@@ -383,7 +383,7 @@ public class PointsCanvas : FrameworkElement
     }
 
     /// <summary>
-    /// 获取颜色画刷（带缓存）
+    /// Get color brush (with cache)
     /// </summary>
     private Brush GetColorBrush(MaskMapPointLabel label)
     {
@@ -409,7 +409,7 @@ public class PointsCanvas : FrameworkElement
     }
 
     /// <summary>
-    /// 根据字符串生成一致的随机颜色
+    /// Generate consistent random colors based on a string
     /// </summary>
     private Color GenerateRandomColor(string seed)
     {
@@ -437,7 +437,7 @@ public class PointsCanvas : FrameworkElement
         }
     }
 
-    /// <summary>将地图坐标投影到控件的 DIP 坐标；未定位时不保留旧坐标命中。</summary>
+    /// <summary> Project map coordinates to the control's DIP coordinates; do not retain old coordinate hits when not positioned. </summary>
     private bool TryGetPointCenterPosition(MaskMapPoint point, out Point center)
     {
         center = default;
@@ -462,17 +462,17 @@ public class PointsCanvas : FrameworkElement
         return true;
     }
 
-    /// <summary>左键先判定重叠点位，需要消歧时展开菜单，再复用原有详情命令。</summary>
+    /// <summary>Left click to first determine the overlapping points, expand the menu when disambiguation is needed, and then reuse the original detail command. </summary>
     private async void OnMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         var position = e.GetPosition(this);
         if (HitTest(position) == null) return;
-        // 在异步详情请求开始前标记已处理，避免同一次点击继续向外传播。
+        // Mark processed before the asynchronous details request starts to prevent the same click from continuing to propagate outward.
         e.Handled = true;
         await HandlePointClickAsync(position, false);
     }
 
-    /// <summary>右键也允许选择被遮挡点位，选定后执行原有隐藏切换命令。</summary>
+    /// <summary>Right-clicking also allows selection of occluded points. After selection, the original hidden switching command is executed. </summary>
     private async void OnMouseRightButtonDown(object sender, MouseButtonEventArgs e)
     {
         var position = e.GetPosition(this);
@@ -481,7 +481,7 @@ public class PointsCanvas : FrameworkElement
         await HandlePointClickAsync(position, true);
     }
 
-    /// <summary>统一点击入口；单点直接执行，多点菜单保持由用户决定具体目标。</summary>
+    /// <summary>Unified click entry; single-click execution directly, multi-click menus keep the user deciding the specific goal. </summary>
     internal async Task<bool> HandlePointClickAsync(Point position, bool rightClick)
     {
         CloseSelectionMenu();
@@ -504,14 +504,14 @@ public class PointsCanvas : FrameworkElement
         return await ExecutePointCommandAsync(command, parameter);
     }
 
-    /// <summary>保持左右键现有命令参数协议，详情弹窗锚定最终选中图标而非列表位置。</summary>
+    /// <summary>Keep the existing command parameter protocol for the left and right keys, and the details pop-up window is anchored to the final selected icon instead of the list position. </summary>
     private object GetClickParameter(MaskMapPoint point, bool rightClick)
     {
         TryGetPointCenterPosition(point, out var center);
         return rightClick ? point : new MaskMapPointClickArgs(point, center);
     }
 
-    /// <summary>命令仍由 ViewModel 处理，控件只负责输入消歧和异步异常隔离。</summary>
+    /// The <summary> command is still handled by the ViewModel, and the control is only responsible for input disambiguation and asynchronous exception isolation. </summary>
     private static async Task<bool> ExecutePointCommandAsync(ICommand? command, object parameter)
     {
         if (command?.CanExecute(parameter) != true)
@@ -526,7 +526,7 @@ public class PointsCanvas : FrameworkElement
         return true;
     }
 
-    /// <summary>沿用 WPF-UI 的菜单样式、键盘导航、菜单外点击关闭和长列表滚动。</summary>
+    /// <summary>Inherit WPF-UI’s menu style, keyboard navigation, click-to-close outside the menu, and long list scrolling. </summary>
     internal ContextMenu CreateSelectionMenu(IReadOnlyList<MaskMapPoint> points, bool rightClick)
     {
         TryGetPointCenterPosition(points[0], out var center);
@@ -541,7 +541,7 @@ public class PointsCanvas : FrameworkElement
             MaxHeight = 360,
             StaysOpen = false
         };
-        // 关闭动画可能晚于 IsOpen=false；用真实 Closed 事件确认原生弹窗已完成焦点恢复。
+        // The closing animation may occur later than IsOpen=false; use a real Closed event to confirm that the native popup has completed focus restoration.
         TaskCompletionSource? menuClosed = null;
         menu.Opened += (_, _) => menuClosed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         menu.Closed += (_, _) => menuClosed?.TrySetResult();
@@ -550,11 +550,11 @@ public class PointsCanvas : FrameworkElement
         foreach (var point in points)
         {
             _labelMap.TryGetValue(point.LabelId, out var label);
-            var title = string.IsNullOrWhiteSpace(label?.Name) ? i18n.Translate("点位") : label.Name;
+            var title = string.IsNullOrWhiteSpace(label?.Name) ? i18n.Translate("point") : label.Name;
             var header = new StackPanel { Margin = new Thickness(0, 2, 0, 2) };
             header.Children.Add(new TextBlock { Text = title, MaxWidth = 260, TextTrimming = TextTrimming.CharacterEllipsis });
-            // 同类点位也要可区分；隐藏点位仍能选中，以便恢复显示。
-            var status = point.IsHidden ? $" · {i18n.Translate("已隐藏")}" : string.Empty;
+            // Similar points must also be distinguishable; hidden points can still be selected to restore display.
+            var status = point.IsHidden ? $" · {i18n.Translate("Hidden")}" : string.Empty;
             header.Children.Add(new TextBlock
             {
                 Text = $"#{point.Id}{status}",
@@ -590,17 +590,17 @@ public class PointsCanvas : FrameworkElement
         return menu;
     }
 
-    /// <summary>先完成原生菜单关闭和焦点恢复，再将交互交回遮罩，保持与直接点击图标相同的前台状态。</summary>
+    /// <summary>First complete the native menu closing and focus restoration, and then return the interaction to the mask, maintaining the same foreground state as directly clicking the icon. </summary>
     private async Task ExecuteSelectionAsync(ContextMenu menu, Task menuClosed, ICommand? command, object parameter)
     {
         menu.IsOpen = false;
         await menuClosed;
-        // ContextMenu 关闭会恢复此前窗口的焦点。延后到输入事件处理结束，避免它再次把前台交给游戏。
+        // Closing the ContextMenu restores focus to the previous window. Delay until the end of input event processing to prevent it from handing the front desk to the game again.
         await Dispatcher.InvokeAsync(ActivateInteractionWindow, DispatcherPriority.Background);
         await ExecutePointCommandAsync(command, parameter);
     }
 
-    /// <summary>让遮罩接续菜单交互；游戏失去前台后，调度器沿用直接点击点位时的暂停行为。</summary>
+    /// <summary>Let the mask continue the menu interaction; after the game loses the foreground, the scheduler will continue to use the pause behavior when directly clicking on the point. </summary>
     protected virtual void ActivateInteractionWindow()
     {
         var window = Window.GetWindow(this);
@@ -610,7 +610,7 @@ public class PointsCanvas : FrameworkElement
         window.Focus();
     }
 
-    /// <summary>菜单关闭后释放候选快照，不跨地图视口保留引用。</summary>
+    /// <summary> Release candidate snapshots after the menu is closed and do not retain references across map viewports. </summary>
     private void OnSelectionMenuClosed(object sender, RoutedEventArgs e)
     {
         if (sender is ContextMenu menu)
@@ -620,13 +620,13 @@ public class PointsCanvas : FrameworkElement
         }
     }
 
-    /// <summary>地图、候选或布局变化时撤销尚未确认的点位选择。</summary>
+    /// <summary>Undo unconfirmed point selection when map, candidate or layout changes. </summary>
     private void CloseSelectionMenu()
     {
         if (_selectionMenu != null) _selectionMenu.IsOpen = false;
     }
 
-    /// <summary>控件尺寸影响屏幕投影，调整窗口后重绘并关闭旧位置的菜单。</summary>
+    /// <summary>The control size affects the screen projection. After adjusting the window, redraw and close the menu at the old location. </summary>
     protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
     {
         base.OnRenderSizeChanged(sizeInfo);
@@ -662,11 +662,11 @@ public class PointsCanvas : FrameworkElement
     }
 
     /// <summary>
-    /// 命中测试 - 查找被点击的点位
+    /// Hit Test - Find where the point was clicked
     /// </summary>
     private MaskMapPoint? HitTest(Point position)
     {
-        // 点击半径使用固定的屏幕单位，避免地图缩放时扩大命中范围。
+        // The click radius uses fixed screen units to avoid expanding the hit range when the map is zoomed.
         var radius = Math.Min(MaskMapPointStatic.Width, MaskMapPointStatic.Height) / 2d - HitRadiusInset;
         foreach (var point in EnumeratePointsByStackingOrder(topFirst: true))
         {
@@ -677,16 +677,16 @@ public class PointsCanvas : FrameworkElement
         return null;
     }
 
-    /// <summary>绘制与命中使用相同可见范围，包含控件边缘部分露出的图标。</summary>
+    /// <summary>Draw and hit use the same visible range, including the icon exposed at the edge of the control. </summary>
     private bool TryGetVisiblePointCenter(MaskMapPoint point, out Point center)
     {
-        // 扩展可视区域，避免边缘闪烁。
+        // Expand the viewing area and avoid edge flickering.
         return TryGetPointCenterPosition(point, out center) &&
                center.X >= -MaskMapPointStatic.Width / 2d && center.X <= ActualWidth + MaskMapPointStatic.Width / 2d &&
                center.Y >= -MaskMapPointStatic.Height / 2d && center.Y <= ActualHeight + MaskMapPointStatic.Height / 2d;
     }
 
-    /// <summary>命中后仅收集与该图标点击圆交叠超过一半的点位，不沿相邻点无限扩展。</summary>
+    /// <summary>After hitting, only points that overlap more than half of the circle clicked on the icon will be collected, and will not expand infinitely along adjacent points. </summary>
     internal IReadOnlyList<MaskMapPoint> GetPointsAt(double x, double y)
     {
         var point = HitTest(new Point(x, y));
@@ -700,7 +700,7 @@ public class PointsCanvas : FrameworkElement
             var distance = (other - center).Length;
             if (distance >= radius * 2) continue;
 
-            // 等半径两圆交叠面积：2r²acos(d/2r) - d/2√(4r²-d²)，以单圆面积为分母。
+            // The overlapping area of ​​two circles of equal radius: 2r²acos(d/2r) - d/2√(4r²-d²), with the area of ​​a single circle as the denominator.
             var overlap = 2 * radius * radius * Math.Acos(distance / (2 * radius)) -
                           distance / 2 * Math.Sqrt(4 * radius * radius - distance * distance);
             if (overlap > Math.PI * radius * radius / 2) points.Add(candidate);
@@ -713,12 +713,12 @@ public class PointsCanvas : FrameworkElement
     #region 公共方法
 
     /// <summary>
-    /// 更新点位数据
+    /// Update point data
     /// </summary>
     public void UpdatePoints(ObservableCollection<MaskMapPoint>? points)
     {
         CloseSelectionMenu();
-        // 取消订阅旧集合
+        // Unsubscribe from old collection
         if (_points != null)
         {
             _points.CollectionChanged -= OnPointsCollectionChanged;
@@ -726,10 +726,10 @@ public class PointsCanvas : FrameworkElement
                 UnsubscribePoint(point);
         }
 
-        // 设置新集合
+        // Set up a new collection
         _points = points;
 
-        // 订阅新集合
+        // Subscribe to new collection
         if (_points != null)
         {
             _points.CollectionChanged += OnPointsCollectionChanged;
@@ -747,7 +747,7 @@ public class PointsCanvas : FrameworkElement
     }
 
     /// <summary>
-    /// 更新标签数据
+    /// Update label data
     /// </summary>
     public void UpdateLabels(IEnumerable<MaskMapPointLabel>? labels)
     {
@@ -755,7 +755,7 @@ public class PointsCanvas : FrameworkElement
         if (labels != null)
         {
             _labelMap = labels.ToDictionary(l => l.LabelId, l => l);
-            _colorBrushCache.Clear(); // 清除颜色缓存
+            _colorBrushCache.Clear(); // Clear color cache
         }
         else
         {
@@ -767,7 +767,7 @@ public class PointsCanvas : FrameworkElement
     }
 
     /// <summary>
-    /// 更新可视区域
+    /// Update visible area
     /// </summary>
     private void UpdateViewport(Rect newRect)
     {
@@ -783,7 +783,7 @@ public class PointsCanvas : FrameworkElement
     }
 
     /// <summary>
-    /// 强制重绘
+    /// force redraw
     /// </summary>
     public void Refresh()
     {
@@ -791,7 +791,7 @@ public class PointsCanvas : FrameworkElement
     }
 
     /// <summary>
-    /// 获取指定位置的点位
+    /// Get the point at a specified location
     /// </summary>
     public MaskMapPoint? GetPointAt(double x, double y)
     {

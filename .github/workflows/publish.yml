@@ -18,12 +18,12 @@ on:
           - dev
       create-release:
         type: boolean
-        description: '创建 GitHub Release 草稿'
+        description: 'Create a GitHub Release draft'
         required: true
         default: false
       upload-to-steambird:
         type: boolean
-        description: '上传到 Steambird'
+        description: 'Upload to Steambird'
         required: true
         default: false
 
@@ -40,16 +40,16 @@ jobs:
           if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
             # Validate manual input version format
             if ! [[ "${{ github.event.inputs.version }}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
-              echo "❌ 错误：版本格式必须符合语义化版本规范 (例如: 1.2.3, 1.2.3-alpha, 1.2.3+build.123)"
+              echo "❌ Error: The version format must comply with the semantic versioning specification (for example: 1.2.3, 1.2.3-alpha, 1.2.3+build.123)"
               exit 1
             fi
             echo "version=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
-            echo "✨ 手动触发构建，版本号：${{ github.event.inputs.version }}"
+            echo "✨ Manually trigger the build, version number: ${{ github.event.inputs.version }}"
           else
             # Extract version from tag name (remove 'v' prefix)
             VERSION=${GITHUB_REF#refs/tags/v}
             echo "version=${VERSION}" >> $GITHUB_OUTPUT
-            echo "🏷️ 从 tag 触发构建，版本号：${VERSION}"
+            echo "🏷️ Trigger build from tag, version number: ${VERSION}"
           fi
 
   build_web_map_editor:
@@ -94,11 +94,11 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.x
-      - name: 更新 csproj 文件版本号
+      - name: Update csproj file version number
         run: |
           $version = '${{ needs.validate.outputs.version }}'
           (Get-Content BetterGenshinImpact/BetterGenshinImpact.csproj) -replace '<Version>.*</Version>', "<Version>$version</Version>" | Set-Content BetterGenshinImpact/BetterGenshinImpact.csproj
-      - name: 自动提交更改
+      - name: Commit changes automatically
         if: github.repository_owner == 'babalae'
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
@@ -124,7 +124,7 @@ jobs:
             Get-ChildItem -Path $sourceDir -Recurse -Filter "*.pdb" | Remove-Item -Force
             New-Item -Path "dist/BetterGI" -ItemType Directory
             xcopy "$sourceDir\*" ".\dist\BetterGI\" /E /H /I /Y
-      # 下载前面构建好的web内容
+      # Download the web content built previously
       - uses: actions/download-artifact@v4
         with:
           name: web_map_editor
@@ -133,7 +133,7 @@ jobs:
         with:
           name: web_scripts_list
           path: dist/BetterGI/Assets/Web/ScriptRepo
-      # 下载构建 repo 的内容补充数据
+      # Download the content supplementary data that builds the repo
       - uses: actions/checkout@v4
         with:
           repository: babalae/bettergi-publish
@@ -159,7 +159,7 @@ jobs:
       #               Write-Host "$file -> $destination"
       #           }
       #       }
-      # 生成更新器
+      # Generate updater
       - name: 📥 Download kachina-builder release
         if: ${{ github.event.inputs.kachina-channel == 'release' }}
         uses: robinraju/release-downloader@v1.8
@@ -183,7 +183,7 @@ jobs:
         run: |
           cd dist
           ..\kachina-builder.exe pack -c ..\Build\kachina.config.json -t ..\Build\kachina\left.webp --icon ..\Build\kachina\icon.ico -o BetterGI/BetterGI.update.exe
-      # 打包上传
+      # Package upload
       - name: 📦 Generate archive
         run: |
           cd dist
@@ -246,7 +246,7 @@ jobs:
           Where-Object { -not $_.draft -and -not $_.prerelease } |
           Sort-Object { [DateTime]$_.published_at } -Descending
           if ($validReleases.Count -lt 3) {
-              Write-Error "至少需要 3 个正式 Release（当前找到 $($validReleases.Count) 个）"
+              Write-Error "At least 3 official Releases are required (currently $($validReleases.Count) found)"
               exit 1
           }
           "second_release_tag=$($validReleases[1].tag_name)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
@@ -321,7 +321,7 @@ jobs:
         uses: robinraju/release-downloader@v1.8
         with:
           repository: "lemutec/MicaSetup"
-          # v2.5.7 打包自定义许可证时会引用已删除的多语言资源。
+          # v2.5.7 packaging custom licenses references removed multilingual resources.
           tag: "v2.5.6"
           fileName: "MicaSetup_v2.5.6.7z"
       - name: 📦 Pack MicaSetup
@@ -333,13 +333,12 @@ jobs:
           Copy-Item -Path "Build\micasetup.json" -Destination "."
           Copy-Item -Path "Build\micasetup" -Destination "." -Recurse -Force
           .\makemica.exe micasetup.json
-          ren BetterGI_Setup.exe BetterGI_Setup_v${{ needs.validate.outputs.version }}.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: BetterGI_Setup
-          path: BetterGI_Setup*.exe
+          name: english
+          path: english.exe
 
-  # 创建 GitHub Release
+  # Create GitHub Release
   create_release:
     if: github.event.inputs.create-release == 'true'
     needs: [validate, build_dist, build_installer]
@@ -459,15 +458,15 @@ jobs:
       - name: Prepare files for upload
         run: |
           mkdir -p upload_files
-          # 只复制 7z 文件和 Install.exe 文件
+          # Copy only the 7z file and the Install.exe file
           find artifacts -name "*.7z" -exec cp {} upload_files/ \;
           find artifacts -name "BetterGI.Install.*.exe" -exec cp {} upload_files/ \;
-          echo "📦 准备上传的文件:"
+          echo "📦 Files to be uploaded:"
           ls -la upload_files/
   
       - name: Copy CNB uploader script
         run: |
-          # 复制 CNB 上传脚本到当前目录
+          # Copy the CNB upload script to the current directory
           cp .github/workflows/cnb_release.py ./cnb_release.py
   
       - name: Upload to CNB
@@ -475,7 +474,7 @@ jobs:
           CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
           VERSION: ${{ needs.validate.outputs.version }}
         run: |
-          # 生成文件列表数组
+          # Generate file list array
           FILE_LIST=""
           for file in upload_files/*; do
             if [ -f "$file" ]; then
@@ -486,7 +485,7 @@ jobs:
             fi
           done
           
-          # 判断是否为预发布版本
+          # Determine whether it is a pre-release version
           if [[ "$VERSION" == *"-"* ]]; then
             IS_PRERELEASE="true"
             MAKE_LATEST="false"
@@ -495,7 +494,7 @@ jobs:
             MAKE_LATEST="true"
           fi
           
-          # 创建 JSON 配置
+          # Create JSON configuration
           cat > cnb_config.json << EOF
           {
             "token": "$CNB_TOKEN",
@@ -505,7 +504,7 @@ jobs:
             "release_data": {
               "tag_name": "v$VERSION",
               "name": "BetterGI v$VERSION",
-              "body": "BetterGI v$VERSION 自动发布",
+              "body": "BetterGI v$VERSION automatically released",
               "draft": false,
               "prerelease": $IS_PRERELEASE,
               "target_commitish": "main",
@@ -517,14 +516,14 @@ jobs:
           }
           EOF
           
-          # 检查配置文件内容
-          echo "📋 CNB 配置内容:"
+          # Check configuration file contents
+          echo "📋 CNB configuration content:"
           cat cnb_config.json
           
-          # 验证 JSON 格式
-          python -c "import json; print('✅ JSON 格式验证通过'); json.load(open('cnb_config.json'))"
+          # Validate JSON format
+          python -c "import json; print('✅ JSON format verification passed'); json.load(open('cnb_config.json'))"
           
-          # 执行上传
+          # Perform upload
           python cnb_release.py cnb_config.json
 
   cnb_trigger:
@@ -571,11 +570,11 @@ jobs:
       - name: Prepare files for upload
         run: |
           set -e
-          echo "✂️ 准备上传的分片清单与 CAS 块:"
+          echo "✂️ Prepare the list of shards and CAS blocks for upload:"
           ls -la artifacts/BetterGI_Split/
           echo "CAS blocks: $(find artifacts/BetterGI_Split/cas -maxdepth 1 -type f | wc -l)"
           if [ "${{ contains(needs.validate.outputs.version, '-') }}" != "true" ]; then
-            echo "📦 准备上传的安装包:"
+            echo "📦 Installation package ready to be uploaded:"
             ls -la artifacts/BetterGI_Install/
           fi
 

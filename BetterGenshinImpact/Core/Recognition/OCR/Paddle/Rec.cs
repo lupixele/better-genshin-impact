@@ -20,14 +20,14 @@ public class Rec : IOcrRecognizer
         BgiOnnxSessionFactory bgiOnnxFactory)
         : this(labels, config, new OrtOcrInferenceSession(bgiOnnxFactory.CreateInferenceSession(model, true)))
     {
-        // 按实际模型的输入、输出契约启用 DirectML batch，不依赖模型版本或注册对象。
-        // 固定 batch、非兼容张量布局及 CPU（包括强制 OCR 使用 CPU）仍逐行推理。
+        // Enable DirectML batch according to the input and output contracts of the actual model, without relying on model versions or registered objects.
+        // Fixed batch, non-compatible tensor layout and CPU (including forcing OCR to use CPU) still infer line by line.
         EnableBatchInference = bgiOnnxFactory.Runtime.Engine == InferenceDeviceType.DirectML
             && !bgiOnnxFactory.CpuOcr
             && _session is OrtOcrInferenceSession onnx && onnx.SupportsBatch(Config.Shape.Height);
     }
 
-    /// <summary>注入任意推理会话（任意后端）的构造入口，预处理与解码完全共用。</summary>
+    /// <summary>Inject the construction entry of any inference session (any backend), and the preprocessing and decoding are completely shared. </summary>
     internal Rec(
         IReadOnlyList<string> labels,
         OcrVersionConfig config,
@@ -42,7 +42,7 @@ public class Rec : IOcrRecognizer
     private readonly IReadOnlyList<string> _labels;
     private readonly OcrVersionConfig Config;
 
-    /// <summary>允许同批文字行合并推理，是否补齐宽度由版本配置决定；关闭时逐行推理。</summary>
+    /// <summary>Allows the same batch of text lines to be merged and inferred. Whether to complete the width is determined by the version configuration; when it is turned off, it is inferred line by line. </summary>
     internal bool EnableBatchInference { get; set; }
 
     private readonly object _sessionLock = new();
@@ -70,9 +70,9 @@ public class Rec : IOcrRecognizer
     {
         if (srcs.Length == 0) return [];
 
-        // DirectML 将多行合并后提交给 GPU，默认分组大小不受 CPU 可用逻辑处理器数限制。
-        // 默认每组最多 8 行以控制单次输入规模；未启用批量推理时沿用原有分组策略。
-        // 显式传入的 batchSize 优先于上述默认值，0 表示使用默认值。
+        // DirectML combines multiple rows and submits them to the GPU. The default group size is not limited by the number of logical processors available on the CPU.
+        // By default, each group has a maximum of 8 rows to control the size of a single input; when batch inference is not enabled, the original grouping strategy is used.
+        // Explicitly passed batchSize takes precedence over the above default value, 0 means using the default value.
         var defaultBatchSize = EnableBatchInference ? 8 : Math.Min(8, Environment.ProcessorCount);
         var chooseBatchSize = batchSize != 0 ? batchSize : defaultBatchSize;
 
@@ -148,7 +148,7 @@ public class Rec : IOcrRecognizer
 
             if (EnableBatchInference && srcs.Length > 1)
             {
-                // 元数据只保证动态 batch；补零可能改变模型结果，未声明兼容时只合并连续等宽行。
+                // Metadata only guarantees dynamic batches; zero padding may change the model results. When compatibility is not declared, only consecutive equal-width rows will be merged.
                 var batchInputs = inputs.ToArray();
                 var rows = 3 * modelHeight;
                 var batches = new List<Tensor<float>>();
@@ -168,7 +168,7 @@ public class Rec : IOcrRecognizer
                         continue;
                     }
 
-                    // 保持原缩放比例和行顺序，合成 NCHW 后一次运行同一个动态会话。
+                    // Keep the original scaling and row order, and run the same dynamic session at a time after synthesizing NCHW.
                     var batchWidth = Config.AllowBatchPadding
                         ? batchInputs.Max(input => input.Dimensions[3]) : batchInputs[start].Dimensions[3];
                     var imageLength = rows * batchWidth;
@@ -194,10 +194,10 @@ public class Rec : IOcrRecognizer
                         lock (_sessionLock)
                         {
                             ObjectDisposedException.ThrowIf(_disposed, this);
-                            // 多线程推理会出现问题，加锁解决。
+                            // There will be problems with multi-threaded reasoning, which can be solved by locking.
                             var output = _session.Run(inputTensor)[0];
-                            // 因为一个已知bug,dml下输出张量内存在使用完后会被释放掉,锁之外的代码会报错；
-                            // OcrInferenceResult 已在锁内拷出数据副本。
+                            // Because of a known bug, the output tensor memory under dml will be released after use, and the code outside the lock will report an error;
+                            // OcrInferenceResult A copy of the data was copied into the lock.
                             return (output.Shape, output.Data);
                         }
                     }
@@ -225,7 +225,7 @@ public class Rec : IOcrRecognizer
                     for (var n = 0; n < charCount; ++n)
                     {
                         var rowOffset = batchOffset + n * labelCount;
-                        // 向量化扫描概率行；字符映射、空白去重及置信度计算保持原样。
+                        // Vectorized scan probability lines; character mapping, whitespace deduplication, and confidence calculations remain unchanged.
                         var (maxVal, maxIndex) = OcrArgMax.Find(resultArray.AsSpan(rowOffset, labelCount));
 
                         if (maxIndex > 0 && !(n > 0 && maxIndex == lastIndex))

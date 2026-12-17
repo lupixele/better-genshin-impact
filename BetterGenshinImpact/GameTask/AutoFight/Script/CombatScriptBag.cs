@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.GameTask.AutoFight.Model;
+using BetterGenshinImpact.GameTask.AutoFight.Model;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
@@ -21,11 +21,11 @@ public class CombatScriptBag(List<CombatScript> combatScripts)
         var (combatScript, matchCount) = SelectCombatScript(avatars.Select(avatar => avatar.Name).ToArray());
         if (matchCount == avatars.Count)
         {
-            Logger.LogInformation("匹配到战斗脚本：{Name}", combatScript.Name);
+            Logger.LogInformation("Matched to battle script: {Name}", combatScript.Name);
         }
         else
         {
-            Logger.LogWarning("未完整匹配到当前队伍，使用匹配度最高的队伍：{Name}", combatScript.Name);
+            Logger.LogWarning("If the current team is not completely matched, the team with the highest matching degree will be used: {Name}", combatScript.Name);
         }
 
         return combatScript.CombatCommands;
@@ -52,8 +52,8 @@ public class CombatScriptBag(List<CombatScript> combatScripts)
                 continue;
             }
 
-            // 先比较匹配人数；人数相同时，策略角色越少，匹配比例越高。
-            // 即使已覆盖全队也继续比较，避免通用策略抢先覆盖专用策略。
+            // First compare the number of matching people; when the number of people is the same, the fewer strategic roles, the higher the matching ratio.
+            // Even if the whole team has been covered, the comparison will continue to prevent the general strategy from preemptively overwriting the special strategy.
             if (bestScript == null
                 || matchCount > bestMatchCount
                 || (matchCount == bestMatchCount && combatScript.AvatarNames.Count < bestScript.AvatarNames.Count))
@@ -61,12 +61,12 @@ public class CombatScriptBag(List<CombatScript> combatScripts)
                 bestScript = combatScript;
                 bestMatchCount = matchCount;
             }
-            // 两项相同时保留先遇到的策略，不改变候选列表顺序。
+            // When the two items are the same, the strategy encountered first is retained and the order of the candidate list is not changed.
         }
 
         if (bestScript == null)
         {
-            throw new Exception("未匹配到任何战斗脚本");
+            throw new Exception("No combat scripts were matched");
         }
 
         return (bestScript, bestMatchCount);

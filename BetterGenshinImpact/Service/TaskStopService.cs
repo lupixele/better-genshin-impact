@@ -6,53 +6,53 @@ using Microsoft.Extensions.Logging;
 namespace BetterGenshinImpact.Service;
 
 /// <summary>
-/// 标识外部请求停止当前任务的原因。
+/// Identifies the reason for the external request to stop the current task.
 /// </summary>
 public enum TaskStopReason
 {
     /// <summary>
-    /// 用户通过停止按钮或全局停止热键请求停止。
+    /// The user requests a stop via the stop button or the global stop hotkey.
     /// </summary>
     UserRequested,
 
     /// <summary>
-    /// 游戏运行环境停止，依赖该环境的任务必须退出。
+    /// The game's running environment stops and tasks that depend on that environment must exit.
     /// </summary>
     RuntimeStopped,
 
     /// <summary>
-    /// 应用程序正在关闭，尚未结束的任务必须退出。
+    /// The application is closing and unfinished tasks must exit.
     /// </summary>
     ApplicationShutdown
 }
 
 /// <summary>
-/// 在现有执行入口之间转发停止信号，不持有任务令牌或执行任务。
+/// Forward stop signals between existing execution entries without holding task tokens or executing tasks.
 /// </summary>
 public sealed class TaskStopService
 {
     /// <summary>
-    /// 保护活动停止回调集合。
+    /// Protect the collection of activity stop callbacks.
     /// </summary>
     private readonly object _syncRoot = new();
 
     /// <summary>
-    /// 当前仍处于运行生命周期内的停止回调。
+    /// The stop callback is currently still running within its lifetime.
     /// </summary>
     private readonly Dictionary<long, StopRegistration> _registrations = [];
 
     /// <summary>
-    /// 记录停止回调异常，确保单个回调失败不会阻断其他任务停止。
+    /// Log stop callback exceptions to ensure that a single callback failure does not prevent other tasks from stopping.
     /// </summary>
     private readonly ILogger<TaskStopService> _logger;
 
     /// <summary>
-    /// 为每个停止回调生成进程内唯一标识。
+    /// Generate an in-process unique ID for each stop callback.
     /// </summary>
     private long _nextRegistrationId;
 
     /// <summary>
-    /// 创建停止信号转发服务。
+    /// Create a stop signal forwarding service.
     /// </summary>
     public TaskStopService(ILogger<TaskStopService> logger)
     {
@@ -60,10 +60,10 @@ public sealed class TaskStopService
     }
 
     /// <summary>
-    /// 注册一个仅在当前运行生命周期内有效的停止回调。
+    /// Register a stop callback that is only valid during the current run lifetime.
     /// </summary>
-    /// <param name="stopAction">收到停止请求时执行的回调。</param>
-    /// <returns>释放后立即注销回调的注册句柄。</returns>
+    /// <param name="stopAction">Callback executed when a stop request is received. </param>
+    /// <returns>Unregister the callback's registered handle immediately after release. </returns>
     public IDisposable Register(Action<TaskStopReason> stopAction)
     {
         ArgumentNullException.ThrowIfNull(stopAction);
@@ -79,9 +79,9 @@ public sealed class TaskStopService
     }
 
     /// <summary>
-    /// 向当前所有活动运行发送同一个停止信号。
+    /// Send the same stop signal to all currently active runs.
     /// </summary>
-    /// <param name="reason">本次停止请求的来源。</param>
+    /// <param name="reason">The source of this stop request. </param>
     public void StopAll(TaskStopReason reason)
     {
         StopRegistration[] registrations;
@@ -98,15 +98,15 @@ public sealed class TaskStopService
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "转发任务停止信号时发生异常：{Message}", ex.Message);
+                _logger.LogWarning(ex, "An exception occurred while forwarding the task stop signal: {Message}", ex.Message);
             }
         }
     }
 
     /// <summary>
-    /// 从活动集合中移除已经结束的运行。
+    /// Removes completed runs from the active collection.
     /// </summary>
-    /// <param name="id">注册时生成的唯一标识。</param>
+    /// <param name="id">The unique identifier generated during registration. </param>
     private void Unregister(long id)
     {
         lock (_syncRoot)
@@ -116,37 +116,37 @@ public sealed class TaskStopService
     }
 
     /// <summary>
-    /// 单个停止回调的可释放注册句柄。
+    /// A releasable registration handle for a single stop callback.
     /// </summary>
     private sealed class StopRegistration : IDisposable
     {
         /// <summary>
-        /// 保证注销完成后不会再进入停止回调。
+        /// It is guaranteed that the stop callback will not be entered after the logout is completed.
         /// </summary>
         private readonly object _invokeGate = new();
 
         /// <summary>
-        /// 注册所属的停止信号服务。
+        /// Register the associated stop signal service.
         /// </summary>
         private readonly TaskStopService _owner;
 
         /// <summary>
-        /// 当前注册的唯一标识。
+        /// The unique identifier of the current registration.
         /// </summary>
         private readonly long _id;
 
         /// <summary>
-        /// 调用方提供的停止回调。
+        /// Stop callback provided by the caller.
         /// </summary>
         private readonly Action<TaskStopReason> _stopAction;
 
         /// <summary>
-        /// 防止重复释放或释放后再次调用回调。
+        /// Prevent repeated release or callback being called again after release.
         /// </summary>
         private int _disposed;
 
         /// <summary>
-        /// 创建停止回调注册句柄。
+        /// Create a stop callback registration handle.
         /// </summary>
         public StopRegistration(TaskStopService owner, long id, Action<TaskStopReason> stopAction)
         {
@@ -156,7 +156,7 @@ public sealed class TaskStopService
         }
 
         /// <summary>
-        /// 在注册仍然有效时转发停止请求。
+        /// Forward stop requests while registration is still valid.
         /// </summary>
         public void Invoke(TaskStopReason reason)
         {

@@ -7,38 +7,38 @@ using System.Text;
 namespace BetterGenshinImpact.GameTask;
 
 /// <summary>
-/// 原神的显示模式启动参数
+/// Genshin Impact display mode startup parameters
 /// </summary>
 public enum GenshinDisplayMode
 {
     /// <summary>
-    /// 不指定，沿用游戏内设置
+    /// If not specified, the in-game settings will be used.
     /// </summary>
     Default,
 
     /// <summary>
-    /// 窗口化：-screen-fullscreen 0
+    /// Windowed: -screen-fullscreen 0
     /// </summary>
     Windowed,
 
     /// <summary>
-    /// 无边框窗口：-popupwindow
+    /// Borderless window: -popupwindow
     /// </summary>
     Borderless,
 
     /// <summary>
-    /// 全屏：-screen-fullscreen 1
+    /// Full screen: -screen-fullscreen 1
     /// </summary>
     Fullscreen,
 
     /// <summary>
-    /// 独占全屏：-window-mode exclusive -screen-fullscreen 1
+    /// Exclusive full screen: -window-mode exclusive -screen-fullscreen 1
     /// </summary>
     ExclusiveFullscreen
 }
 
 /// <summary>
-/// 从启动参数字符串里解析出的可视化选项。界面不认识的参数原样留在 <see cref="ExtraArguments"/>
+/// Visualization options parsed from the startup parameter string. Parameters that are not recognized by the interface are left as they are at <see cref="ExtraArguments"/>
 /// </summary>
 public sealed record GenshinStartOptions
 {
@@ -49,7 +49,7 @@ public sealed record GenshinStartOptions
     public int? Height { get; init; }
 
     /// <summary>
-    /// 显示器序号，从 1 开始
+    /// Monitor serial number, starting from 1
     /// </summary>
     public int? Monitor { get; init; }
 
@@ -57,7 +57,7 @@ public sealed record GenshinStartOptions
 }
 
 /// <summary>
-/// 原神（Unity 独立播放器）启动参数的解析与拼接
+/// Analysis and splicing of startup parameters of Genshin Impact (Unity independent player)
 /// </summary>
 public static class GenshinStartArguments
 {
@@ -69,7 +69,7 @@ public static class GenshinStartArguments
     public const string MonitorArg = "-monitor";
 
     /// <summary>
-    /// 这些参数会让游戏改写注册表里的分辨率、全屏模式、显示器设置
+    /// These parameters will allow the game to overwrite the resolution, full-screen mode, and monitor settings in the registry.
     /// </summary>
     private static readonly string[] DisplayRelatedArguments =
         [PopupWindow, ScreenFullscreen, WindowMode, ScreenWidth, ScreenHeight, MonitorArg];
@@ -114,7 +114,7 @@ public static class GenshinStartArguments
             }
         }
 
-        // 只识别能原样还原的组合，其余组合交给“其他参数”，避免改变用户写的含义
+        // Only the combinations that can be restored to their original state are recognized, and the remaining combinations are given to "other parameters" to avoid changing the meaning written by the user.
         var displayMode = (hasPopup, fullscreen, windowMode?.ToLowerInvariant()) switch
         {
             (false, null, null) => GenshinDisplayMode.Default,
@@ -184,7 +184,7 @@ public static class GenshinStartArguments
     }
 
     /// <summary>
-    /// 启动参数里是否带有会改写游戏显示设置（分辨率、全屏模式、显示器）的参数
+    /// Whether the startup parameters contain parameters that will override the game's display settings (resolution, full-screen mode, monitor)
     /// </summary>
     public static bool ContainsDisplayArguments(string? arguments)
     {
@@ -194,7 +194,7 @@ public static class GenshinStartArguments
     }
 
     /// <summary>
-    /// 按空白切分，双引号内的空白不切分；引号保留在结果中，保证拼回去后与原文一致
+    /// Split by whitespace, whitespace within double quotation marks is not split; quotation marks are retained in the result to ensure that it is consistent with the original text after being spelled back.
     /// </summary>
     internal static List<string> Tokenize(string? arguments)
     {
@@ -247,7 +247,7 @@ public static class GenshinStartArguments
     }
 
     /// <summary>
-    /// 读取参数值（-name value 或 -name=value），只有值被 accept 接受时才消耗 token
+    /// Read the parameter value (-name value or -name=value), and consume token only when the value is accepted by accept
     /// </summary>
     private static bool TryTakeValue(List<string> tokens, ref int i, string? inlineValue, List<string> consumed,
         Func<string, bool> accept, out string value)

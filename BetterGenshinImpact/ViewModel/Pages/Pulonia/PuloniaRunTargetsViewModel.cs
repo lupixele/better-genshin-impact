@@ -12,93 +12,93 @@ using CommunityToolkit.Mvvm.Input;
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
 /// <summary>
-/// 任务计划页与新一条龙页共用的“运行于”（统筹设计 9.4）：只在主实例且有在线子实例时显示，选项为主实例加各在线子实例，
-/// 每项显示“实例名 — 当前账户”，账户目录有多个账户时可就地修改该实例的当前账户。
-/// 计划指定账户时只能单选，默认选中当前账户就是该账户的实例，没有则主实例；跟随当前账户时可多选，默认只选主实例。
-/// 提交时每个选中实例各提交一次：主实例本地入队，子实例经一步下发（共用一次保存后的修订号）。子实例不显示本组件，运行提交到本实例。
+/// "Run on" shared by the task plan page and the new one-stop page (Coordinated Design 9.4): It is only displayed when the main instance has online sub-instances. The option is the main instance plus each online sub-instance.
+/// Each item displays "Instance Name - Current Account". If there are multiple accounts in the account directory, the current account of the instance can be modified on the spot.
+/// When planning to specify an account, you can only select a single one. By default, the current account selected is the instance of that account, and if there is no account, the main instance is selected. When following the current account, you can select multiple times, and by default, only the main instance is selected.
+/// When submitting, each selected instance is submitted once: the main instance is added to the queue locally, and the sub-instances are issued in one step (sharing the saved revision number). The sub-instance does not display this component, and the operation is submitted to this instance.
 /// </summary>
 public sealed partial class PuloniaRunTargetsViewModel : ObservableObject
 {
-    /// <summary>没有选中任何实例时的提示。</summary>
-    private const string NoSelectionMessage = "请至少选择一个实例。";
+    /// <summary>Prompt when no instance is selected. </summary>
+    private const string NoSelectionMessage = "Please select at least one instance.";
 
-    /// <summary>编辑会话：账户服务与运行提交。</summary>
+    /// <summary>Edit Session: Account Services and Run Submit. </summary>
     private readonly PuloniaPlanEditingSession _session;
 
-    /// <summary>主实例的多实例服务，用于订阅子实例上线下线；子实例或测试中为空。</summary>
+    /// <summary>The multi-instance service of the main instance, used to subscribe to the online and offline sub-instances; it is empty in sub-instances or tests. </summary>
     private readonly InstanceService? _instances;
 
-    /// <summary>列出在线子实例；只有主实例能下发，子实例与测试直接构造时为空。</summary>
+    /// <summary>Lists online sub-instances; only the main instance can be delivered, and it is empty when sub-instances and tests are constructed directly. </summary>
     private readonly Func<IReadOnlyList<InstanceEndpoint>>? _listChildren;
 
-    /// <summary>合并来自后台线程的刷新请求（子实例上下线、账户目录或当前账户变化）。</summary>
+    /// <summary>Merge refresh requests from background threads (sub-instances go online and offline, account directory or current account changes). </summary>
     private readonly PuloniaCoalescedRefresh _refresh;
 
-    /// <summary>最近一次读取的账户目录。</summary>
+    /// <summary>The most recently read account directory. </summary>
     private IReadOnlyList<PuloniaGenshinAccountProfile> _accounts = [];
 
-    /// <summary>当前显示的计划 ID；换计划后恢复默认选择。</summary>
+    /// <summary>The currently displayed plan ID; restore the default selection after changing plans. </summary>
     private string? _planId;
 
-    /// <summary>当前计划的运行账户设置：为空表示跟随当前账户（可多选），否则为指定账户（只能单选）。</summary>
+    /// <summary>The running account setting of the current plan: If empty, it means following the current account (multiple selections are possible), otherwise it is the specified account (single selection only). </summary>
     private string? _planAccountId;
 
-    /// <summary>用户是否改过选择；没改过时刷新后按默认规则重新选择（例如实例的当前账户变了）。</summary>
+    /// <summary>Whether the user has changed the selection; if it has not been changed, refresh and reselect according to the default rules (for example, the current account of the instance has changed). </summary>
     private bool _hasUserSelection;
 
-    /// <summary>正在由本类批量设置选择，选项的变化回调不计为用户操作。</summary>
+    /// <summary> is being selected by this type of batch setting, and option change callbacks are not counted as user operations. </summary>
     private bool _isApplyingSelection;
 
-    /// <summary>刷新版本号；较早发起、较晚完成的读取结果被丢弃。</summary>
+    /// <summary>Refresh the version number; read results initiated earlier and completed later are discarded. </summary>
     private int _refreshVersion;
 
-    /// <summary>页面是否可见并已订阅变化。</summary>
+    /// <summary> Whether the page is visible and subscribed to changes. </summary>
     private bool _isActive;
 
-    /// <summary>选项：本实例在首位，其后是在线子实例。</summary>
+    /// <summary>Option: This instance comes first, followed by online sub-instances. </summary>
     public ObservableCollection<PuloniaRunTargetOptionViewModel> Options { get; } = [];
 
-    /// <summary>弹出层是否展开。</summary>
+    /// <summary>Whether the popup layer is expanded. </summary>
     [ObservableProperty] private bool _isOpen;
 
-    /// <summary>是否显示“运行于”：主实例且有在线子实例。</summary>
+    /// <summary>Whether "Run on" is displayed: the main instance and there are online sub-instances. </summary>
     [ObservableProperty] private bool _isChoiceVisible;
 
-    /// <summary>读取或修改账户失败、没有选择实例等提示；没有时为空。</summary>
+    /// <summary>Failed to read or modify the account, no instance was selected, etc.; empty if not. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasMessage))]
     private string _message = string.Empty;
 
-    /// <summary>是否有需要显示的提示。</summary>
+    /// <summary>Whether there are any prompts that need to be displayed. </summary>
     public bool HasMessage => Message.Length > 0;
 
-    /// <summary>是否允许多选：计划跟随当前账户时可选多个实例，指定账户时只能选一个。</summary>
+    /// <summary>Whether multiple selections are allowed: Multiple instances can be selected when planning to follow the current account, but only one can be selected when specifying an account. </summary>
     public bool IsMultiSelect => _planAccountId is null;
 
-    /// <summary>弹出层顶部的说明，随计划的运行账户设置变化。</summary>
+    /// <summary>The description at the top of the pop-up layer changes with the plan’s running account settings. </summary>
     public string HintText => IsMultiSelect
-        ? "计划跟随当前账户：可以选择多个实例，每个实例各运行一次，为该实例的当前账户执行。"
-        : "计划指定了运行账户：同一账户不能同时在多个实例运行，只能选一个实例。";
+        ? "Plan to follow the current account: You can select multiple instances and run each instance once for the current account of the instance."
+        : "The plan specifies a running account: the same account cannot run on multiple instances at the same time, only one instance can be selected.";
 
-    /// <summary>收起时按钮上的摘要，例如“运行于：主实例、云原神 · A”。</summary>
+    /// <summary>Summary on the button when collapsed, such as "Run on: Master Instance, Yuanyuanshen · A". </summary>
     public string SummaryText => Options.Where(option => option.IsSelected).Select(option => option.InstanceName).ToArray()
         is { Length: > 0 } names
-        ? "运行于：" + string.Join("、", names)
-        : "运行于：请选择实例";
+        ? "Runs on:" + string.Join("、", names)
+        : "Runs on: Please select an instance";
 
     /// <summary>
-    /// 提交前的确认：参数为要运行的计划与选中的实例，返回 null 时不提交。
-    /// 默认按统筹设计 4.5、4.6 检查（<see cref="PuloniaRunTargetCheck"/>）：账户重复、账户已被占用、当前账户未确定、云原神不能切换、
-    /// 切换会把其他在线实例挤下线；用户选择返回修改时展开本组件。测试可替换为不弹框的实现。
+    /// Confirmation before submission: The parameters are the plan to be run and the selected instance. Do not submit when null is returned.
+    /// By default, check according to overall design 4.5 and 4.6 (<see cref="PuloniaRunTargetCheck"/>): Duplicate account, account has been occupied, current account is not determined, Yunyuan Shen cannot be switched,
+    /// Switching will push other online instances offline; expand this component when the user chooses to return to modification. The test can be replaced with an implementation that does not pop up the box.
     /// </summary>
     public Func<PuloniaTaskPlanDocumentViewModel, IReadOnlyList<PuloniaRunTargetOptionViewModel>, Task<PuloniaRunTargetConfirmation?>>
         ConfirmTargetsAsync { get; set; }
 
     /// <summary>
-    /// 由页面建立：主实例时列出在线子实例并订阅上下线，子实例时只提交到本实例。
+    /// Created by the page: the main instance lists online sub-instances and subscribes to the online and offline sub-instances, and the sub-instances are only submitted to this instance.
     /// </summary>
-    /// <param name="session">编辑会话</param>
-    /// <param name="instances">多实例服务；为空时只提交到本实例</param>
+    /// <param name="session">Edit session</param>
+    /// <param name="instances">Multi-instance service; when empty, only submit to this instance </param>
     public PuloniaRunTargetsViewModel(PuloniaPlanEditingSession session, InstanceService? instances)
         : this(session, CreateChildSource(instances))
     {
@@ -106,37 +106,37 @@ public sealed partial class PuloniaRunTargetsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 以指定的在线子实例来源建立；测试用它提供子实例端点。
+    /// Creates from the specified online subinstance source; tests use this to provide the subinstance endpoint.
     /// </summary>
-    /// <param name="session">编辑会话</param>
-    /// <param name="listChildren">列出在线子实例；为空表示不是主实例，只提交到本实例</param>
+    /// <param name="session">Edit session</param>
+    /// <param name="listChildren">Lists online sub-instances; empty means it is not the main instance and is only submitted to this instance </param>
     internal PuloniaRunTargetsViewModel(PuloniaPlanEditingSession session, Func<IReadOnlyList<InstanceEndpoint>>? listChildren)
     {
         _session = session;
         _listChildren = listChildren;
         _refresh = new PuloniaCoalescedRefresh(RefreshAsync);
-        // 提交前检查：有问题且用户选择返回时，组件可见就展开，在这里就地修改各实例的当前账户
+        // Pre-submit check: When there is a problem and the user chooses to return, the component will be visible and expanded, and the current account of each instance will be modified in place here.
         var check = new PuloniaRunTargetCheck(session.AccountService, session.TaskService.Definitions);
         ConfirmTargetsAsync = (document, targets) => check.ConfirmAsync(document, targets, () =>
         {
             if (IsChoiceVisible)
                 IsOpen = true;
         });
-        // 首次读取前只有本实例一项并选中：组件隐藏时运行提交到本实例
+        // Before reading for the first time, there is only one item for this instance and it is selected: Run and submit to this instance when the component is hidden.
         Options.Add(CreateOption(LocalKey, PuloniaInstanceKey.Describe(LocalKey), null));
         ApplyDefaultSelection();
     }
 
-    /// <summary>本实例的实例键。</summary>
+    /// <summary>The instance key of this instance. </summary>
     private string LocalKey => _session.AccountService.CurrentInstanceKey;
 
-    /// <summary>主实例列出在线子实例；子实例或没有多实例服务时为空。</summary>
-    /// <param name="instances">多实例服务</param>
+    /// <summary>The main instance is listed with online sub-instances; it is empty when there are sub-instances or no multi-instance service. </summary>
+    /// <param name="instances">Multi-instance service</param>
     private static Func<IReadOnlyList<InstanceEndpoint>>? CreateChildSource(InstanceService? instances)
         => instances is { Context.IsRoot: true } ? () => instances.GetConnectedChildInstances() : null;
 
     /// <summary>
-    /// 页面进入时调用：订阅子实例上下线、账户目录与当前账户的变化，并重读一次（取得其他实例写入的当前账户）。
+    /// Called when the page is entered: subscribe to changes in sub-instances going online and offline, account directory and current account, and re-read (get the current account written by other instances).
     /// </summary>
     public Task ActivateAsync()
     {
@@ -151,7 +151,7 @@ public sealed partial class PuloniaRunTargetsViewModel : ObservableObject
         return RefreshAsync();
     }
 
-    /// <summary>页面离开时调用：解除订阅并收起弹出层，保留当前选择。</summary>
+    /// <summary> Called when leaving the page: Unsubscribe and close the popup layer, retaining the current selection. </summary>
     public void Deactivate()
     {
         IsOpen = false;
@@ -165,10 +165,10 @@ public sealed partial class PuloniaRunTargetsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 页面显示的计划或其运行账户设置变化时调用：切换单选或多选，并按规则恢复默认选择。
+    /// Called when the plan displayed on the page or its running account settings change: switch single selection or multi-selection, and restore the default selection according to the rules.
     /// </summary>
-    /// <param name="planId">当前计划 ID；没有计划时为空</param>
-    /// <param name="planAccountId">计划的运行账户设置；为空表示跟随当前账户</param>
+    /// <param name="planId">Current plan ID; empty if there is no plan</param>
+    /// <param name="planAccountId">Planned running account settings; empty means following the current account </param>
     public void SetPlan(string? planId, string? planAccountId)
     {
         if (planId == _planId && planAccountId == _planAccountId)
@@ -186,13 +186,13 @@ public sealed partial class PuloniaRunTargetsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 重读在线子实例、账户目录与各实例的当前账户，重建或更新选项；下线的选中项随选项移除，选择无效或用户没改过时恢复默认。
+    /// Reread the online sub-instances, account directories, and current accounts of each instance, and rebuild or update the options; offline selected items are removed with the options, and the defaults are restored if the selection is invalid or has not been changed by the user.
     /// </summary>
     public async Task RefreshAsync()
     {
         var version = ++_refreshVersion;
 
-        // 1. 实例：本实例加在线子实例；只有主实例能列出并下发到子实例，无法识别实例键的子实例不能运行计划
+        // 1. Instance: This instance adds online sub-instances; only the main instance can be listed and delivered to sub-instances. Sub-instances that cannot recognize the instance key cannot run plans.
         var rows = new List<(string Key, string Name, InstanceEndpoint? Endpoint)>
             { (LocalKey, PuloniaInstanceKey.Describe(LocalKey), null) };
         foreach (var endpoint in _listChildren?.Invoke() ?? [])
@@ -204,7 +204,7 @@ public sealed partial class PuloniaRunTargetsViewModel : ObservableObject
             rows.Add((key, PuloniaRunDispatcher.Describe(endpoint), endpoint));
         }
 
-        // 2. 账户目录与各实例当前账户：每次都从共享设置文件重读，得到其他实例写入的最新值；读不出的项显示“未确定”并说明
+        // 2. Account directory and current account of each instance: re-read from the shared setting file each time to obtain the latest value written by other instances; items that cannot be read are displayed as "Undetermined" and explained.
         var problems = new List<string>();
         var accounts = _accounts;
         try
@@ -213,7 +213,7 @@ public sealed partial class PuloniaRunTargetsViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            problems.Add("账户目录读取失败：" + ex.Message);
+            problems.Add("Failed to read account directory:" + ex.Message);
         }
         var currents = new string?[rows.Count];
         for (var index = 0; index < rows.Count; index++)
@@ -224,13 +224,13 @@ public sealed partial class PuloniaRunTargetsViewModel : ObservableObject
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
-                problems.Add($"“{rows[index].Name}”的当前账户读取失败：{ex.Message}");
+                problems.Add($"Failed to read the current account for '{rows[index].Name}': {ex.Message}");
             }
         }
         if (version != _refreshVersion)
             return;
 
-        // 3. 实例集合变化时重建选项（按实例键保留选择），否则就地更新账户，避免弹出层中的下拉框闪动
+        // 3. Rebuild options when the instance collection changes (press the instance key to retain the selection), otherwise update the account on the spot to avoid the drop-down box in the pop-up layer from flashing
         _accounts = accounts;
         if (!Options.Select(option => option.Identity)
                 .SequenceEqual(rows.Select(row => PuloniaRunTargetOptionViewModel.CreateIdentity(row.Key, row.Endpoint))))
@@ -256,7 +256,7 @@ public sealed partial class PuloniaRunTargetsViewModel : ObservableObject
         for (var index = 0; index < rows.Count; index++)
             Options[index].UpdateAccount(currents[index], accounts);
 
-        // 4. 显示与选择：只有本实例时隐藏；选择无效（例如选中的实例已下线）或用户没改过时按默认规则选择
+        // 4. Display and selection: Hide when there is only this instance; the selection is invalid (for example, the selected instance has been offline) or the user has not changed the selection according to the default rules.
         IsChoiceVisible = _listChildren is not null && Options.Count > 1;
         EnsureSelection();
         Message = string.Join("\n", problems);
@@ -264,11 +264,11 @@ public sealed partial class PuloniaRunTargetsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 按选择逐个实例提交一次运行：先做提交前确认，再交给编辑会话保存一次计划、检查资源并逐个提交，结果按实例汇总。
-    /// 组件隐藏时只提交到本实例；没有选择实例时展开弹出层提示，不提交。
+    /// Submit a run one instance at a time according to the selection: Confirm before submission first, then save the plan in the editing session, check the resources and submit them one by one, and the results are summarized by instance.
+    /// When the component is hidden, it will only be submitted to this instance; when no instance is selected, the pop-up layer prompt will be expanded and will not be submitted.
     /// </summary>
-    /// <param name="document">要运行的计划</param>
-    /// <returns>每个实例的提交结果；未提交时为空</returns>
+    /// <param name="document">Plan to run</param>
+    /// <returns>The submission result of each instance; empty when not submitted </returns>
     public async Task<IReadOnlyList<PuloniaRunSubmitResult>> SubmitAsync(PuloniaTaskPlanDocumentViewModel document)
     {
         var targets = GetTargets(document);
@@ -285,10 +285,10 @@ public sealed partial class PuloniaRunTargetsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 本次提交的目标实例：组件隐藏时为本实例；不是当前显示的计划（例如从计划卡片直接运行）时按该计划的运行账户设置取默认实例；
-    /// 否则为选中的实例。
+    /// The target instance of this submission: this instance when the component is hidden; when it is not the currently displayed plan (for example, running directly from the plan card), the default instance is taken according to the running account settings of the plan;
+    /// Otherwise it is the selected instance.
     /// </summary>
-    /// <param name="document">要运行的计划</param>
+    /// <param name="document">Plan to run</param>
     internal IReadOnlyList<PuloniaRunTargetOptionViewModel> GetTargets(PuloniaTaskPlanDocumentViewModel document)
     {
         var local = Options.First(option => option.IsLocal);
@@ -303,12 +303,12 @@ public sealed partial class PuloniaRunTargetsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 默认选中的实例：计划指定账户时为当前账户就是该账户的第一个实例（本实例在首位），没有则本实例；跟随当前账户时为本实例。
+    /// The instance selected by default: when planning to specify an account, it is the current account, which is the first instance of the account (this instance is at the first place), if not, it is this instance; when following the current account, it is this instance.
     /// </summary>
-    /// <param name="planAccountId">计划的运行账户设置；为空表示跟随当前账户</param>
-    /// <param name="instances">各实例的实例键与当前账户，按选项顺序</param>
-    /// <param name="localKey">本实例的实例键</param>
-    /// <returns>默认实例的实例键</returns>
+    /// <param name="planAccountId">Planned running account settings; empty means following the current account </param>
+    /// <param name="instances">The instance key and current account of each instance, in order of options </param>
+    /// <param name="localKey">The instance key of this instance</param>
+    /// <returns>The instance key of the default instance </returns>
     internal static string GetDefaultTargetKey(string? planAccountId,
         IReadOnlyList<(string InstanceKey, string? CurrentAccountId)> instances, string localKey)
         => planAccountId is not null
@@ -316,7 +316,7 @@ public sealed partial class PuloniaRunTargetsViewModel : ObservableObject
             ? key
             : localKey;
 
-    /// <summary>展开弹出层，并重读其他实例写入的当前账户。</summary>
+    /// <summary>Expand the popup layer and reread the current account written by other instances. </summary>
     [RelayCommand]
     private async Task OpenAsync()
     {
@@ -324,18 +324,18 @@ public sealed partial class PuloniaRunTargetsViewModel : ObservableObject
         await RefreshAsync();
     }
 
-    /// <summary>建立选项，选择变化与就地修改账户都回到本类处理。</summary>
-    /// <param name="instanceKey">实例键</param>
-    /// <param name="instanceName">实例显示名</param>
-    /// <param name="endpoint">在线子实例端点；本实例为 null</param>
+    /// <summary>Creation options, selection changes and in-place account modifications all return to this category of processing. </summary>
+    /// <param name="instanceKey">Instance Key</param>
+    /// <param name="instanceName">Instance display name</param>
+    /// <param name="endpoint">On the online sub-instance endpoint; this instance is null</param>
     private PuloniaRunTargetOptionViewModel CreateOption(string instanceKey, string instanceName, InstanceEndpoint? endpoint)
         => new(instanceKey, instanceName, endpoint, OnOptionSelectionChanged, ChangeAccountAsync) { IsMultiSelect = IsMultiSelect };
 
-    /// <summary>各选项的实例键与当前账户。</summary>
+    /// <summary>The instance key and current account of each option. </summary>
     private (string InstanceKey, string? CurrentAccountId)[] Snapshot()
         => Options.Select(option => (option.InstanceKey, option.CurrentAccountId)).ToArray();
 
-    /// <summary>用户改过且仍有效的选择保留；否则按默认规则选择。</summary>
+    /// <summary>The selections that have been modified by the user and are still valid are retained; otherwise, the selections are made according to the default rules. </summary>
     private void EnsureSelection()
     {
         var selectedCount = Options.Count(option => option.IsSelected);
@@ -344,7 +344,7 @@ public sealed partial class PuloniaRunTargetsViewModel : ObservableObject
         ApplyDefaultSelection();
     }
 
-    /// <summary>按计划的运行账户设置选中默认实例，并视为用户没有改过选择。</summary>
+    /// <summary>The default instance is selected according to the planned running account settings, and it is deemed that the user has not changed the selection. </summary>
     private void ApplyDefaultSelection()
     {
         var key = GetDefaultTargetKey(_planAccountId, Snapshot(), LocalKey);
@@ -352,8 +352,8 @@ public sealed partial class PuloniaRunTargetsViewModel : ObservableObject
         _hasUserSelection = false;
     }
 
-    /// <summary>批量设置选择；期间的选项回调不计为用户操作。</summary>
-    /// <param name="isSelected">每个选项是否选中</param>
+    /// <summary>Batch setting selection; option callbacks during the period are not counted as user operations. </summary>
+    /// <param name="isSelected"> Whether each option is selected </param>
     private void SetSelection(Func<PuloniaRunTargetOptionViewModel, bool> isSelected)
     {
         _isApplyingSelection = true;
@@ -368,8 +368,8 @@ public sealed partial class PuloniaRunTargetsViewModel : ObservableObject
         }
     }
 
-    /// <summary>用户勾选或取消一个实例：指定账户的计划只能选一个，选中一个即取消其他。</summary>
-    /// <param name="option">变化的选项</param>
+    /// <summary>The user selects or cancels an instance: only one plan can be selected for the specified account. Selecting one will cancel the others. </summary>
+    /// <param name="option">Changing options</param>
     private void OnOptionSelectionChanged(PuloniaRunTargetOptionViewModel option)
     {
         if (_isApplyingSelection)
@@ -383,10 +383,10 @@ public sealed partial class PuloniaRunTargetsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 就地修改一个实例的当前账户并立即保存（直接写共享的实例设置，不经过 IPC）；正在运行的任务不受影响，下一次运行开始时生效。
+    /// Modify the current account of an instance in place and save it immediately (write the shared instance settings directly, without going through IPC); running tasks are not affected and will take effect when the next run starts.
     /// </summary>
-    /// <param name="option">实例选项</param>
-    /// <param name="accountId">新的当前账户 ID</param>
+    /// <param name="option">Instance Options</param>
+    /// <param name="accountId">New current account ID</param>
     private async Task ChangeAccountAsync(PuloniaRunTargetOptionViewModel option, string accountId)
     {
         string? error = null;
@@ -396,19 +396,19 @@ public sealed partial class PuloniaRunTargetsViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            error = $"未能修改“{option.InstanceName}”的当前账户：{ex.Message}";
+            error = $"Failed to modify current account of '{option.InstanceName}': {ex.Message}";
         }
         await RefreshAsync();
         if (error is not null)
             Message = error;
     }
 
-    /// <summary>账户目录在本进程保存后刷新。</summary>
+    /// <summary>The account directory is refreshed after this process is saved. </summary>
     private void OnAccountsChanged(object? sender, EventArgs e) => _refresh.Request();
 
-    /// <summary>任一实例的当前账户在本进程被修改后刷新。</summary>
+    /// <summary>The current account of any instance is refreshed after this process is modified. </summary>
     private void OnCurrentAccountChanged(object? sender, PuloniaCurrentAccountChangedEventArgs e) => _refresh.Request();
 
-    /// <summary>子实例上线或下线后刷新；事件来自管道后台线程，刷新合并到 UI 线程。</summary>
+    /// <summary>The child instance is refreshed after it goes online or offline; the event comes from the pipeline background thread, and the refresh is merged into the UI thread. </summary>
     private void OnConnectedInstancesChanged(object? sender, EventArgs e) => _refresh.Request();
 }

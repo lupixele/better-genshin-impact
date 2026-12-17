@@ -4,33 +4,33 @@ using BetterGenshinImpact.ViewModel.Pages.Pulonia;
 namespace BetterGenshinImpact.ViewModel.Pages;
 
 /// <summary>
-/// 账户页中所选账户的账户进度：“路线 CD”页签（固定为所选账户的 CD 总览）与“首领领奖”页签（只读）。
-/// 两者不属于草稿：清除路线 CD 记录立即生效，“保存”和“放弃修改”不受影响。
-/// 任务计划页与新一条龙页的“查看路线 CD”先通过 <see cref="RequestShowRouteCooldowns"/> 记下要查看的账户和计划，再导航到本页。
+/// Account progress of the selected account on the account page: "Route CD" tab (fixed to CD overview of the selected account) and "Leader Rewards" tab (read-only).
+/// Both are not drafts: clearing the route CD record takes effect immediately, and "Save" and "Discard changes" are not affected.
+/// On the mission planning page and the "View Route CD" of the new one-stop page, first use <see cref="RequestShowRouteCooldowns"/> to note down the account and plan you want to view, and then navigate to this page.
 /// </summary>
 public partial class PuloniaAccountsPageViewModel
 {
-    /// <summary>详情页签“路线 CD”的序号。</summary>
+    /// <summary>The serial number of "Route CD" on the details page. </summary>
     internal const int RouteCooldownTabIndex = 2;
 
-    /// <summary>详情页签“首领领奖”的序号。</summary>
+    /// <summary>The serial number of "Leader Receives Prize" on the details page. </summary>
     internal const int BossRewardTabIndex = 3;
 
-    /// <summary>尚未应用的“查看路线 CD”请求：要选中的账户与计划筛选；没有请求时为 null。</summary>
+    /// <summary>View Route CD requests not yet applied: Account and plan filters to select; null if there is no request. </summary>
     private (string? AccountId, string? PlanId)? _routeCooldownRequest;
 
-    /// <summary>“路线 CD”页签：固定为所选账户，可按计划、状态和关键词筛选并清除记录。</summary>
+    /// <summary>"Route CD" tab: Fixed to the selected account, you can filter and clear records by plan, status and keywords. </summary>
     public PuloniaRouteCooldownOverviewViewModel RouteCooldowns { get; }
 
-    /// <summary>“首领领奖”页签：所选账户在各计划首领讨伐节点当前批次内的累计领奖次数。</summary>
+    /// <summary>"Leader Receives Rewards" tab: The cumulative number of times the selected account has received rewards in the current batch of planned leader crusade nodes. </summary>
     public PuloniaBossRewardOverviewViewModel BossRewards { get; }
 
     /// <summary>
-    /// 记下“查看路线 CD”请求：进入本页、账户列表就绪后选中该账户，详情切到“路线 CD”，并按该计划筛选。
-    /// 调用方随后导航到账户页；本页已经显示并读取完成时立即应用。
+    /// Make a note of the "View Route CD" request: Once you're on this page and the account list is ready, select the account, go to "Route CD" for details, and filter by that plan.
+    /// The caller then navigates to the account page; this page is already displayed and is applied as soon as it is read.
     /// </summary>
-    /// <param name="accountId">要查看的账户 ID；为空时保留当前选中的账户。</param>
-    /// <param name="planId">计划筛选；为空表示全部计划。</param>
+    /// <param name="accountId">The account ID to be viewed; when empty, the currently selected account is retained. </param>
+    /// <param name="planId">Plan filtering; empty means all plans. </param>
     public void RequestShowRouteCooldowns(string? accountId, string? planId)
     {
         _routeCooldownRequest = (accountId, planId);
@@ -38,27 +38,27 @@ public partial class PuloniaAccountsPageViewModel
             ApplyRouteCooldownRequest();
     }
 
-    /// <summary>应用尚未处理的“查看路线 CD”请求；账户目录尚未读取成功时保留请求，下次进入再应用。</summary>
+    /// <summary>Apply the unprocessed "View Route CD" request; keep the request when the account directory has not been successfully read, and apply it next time you enter. </summary>
     private void ApplyRouteCooldownRequest()
     {
         if (_routeCooldownRequest is not { } request || !_loaded)
             return;
         _routeCooldownRequest = null;
-        // 1. 先选中账户，总览随之固定为该账户；账户已被删除时保留原来的选择并说明
+        // 1. Select the account first, and the overview will be fixed to that account; if the account has been deleted, keep the original selection and explain
         if (request.AccountId is { } accountId)
         {
             if (Accounts.FirstOrDefault(item => item.Id == accountId) is { } account)
                 SelectedAccount = account;
             else
-                Message = "要查看的账户已不在账户目录中，显示的是当前选中账户的路线 CD。";
+                Message = "The account to be viewed is no longer in the account directory, and the route CD of the currently selected account is displayed.";
         }
-        // 2. 再设置计划筛选（计划选项尚未建立时由总览在建立后应用），最后切换页签，页签显示时读取完成记录
+        // 2. Then set the plan filter (if the plan option has not been created yet, it will be applied by the overview after it is created), and finally switch the tab. When the tab is displayed, the completed records are read.
         RouteCooldowns.SetPlanFilter(request.PlanId);
         SelectedDetailTabIndex = RouteCooldownTabIndex;
     }
 
-    /// <summary>所选账户变化后，路线 CD 与首领领奖改为该账户；列表重建期间短暂为空时两者都显示为空。</summary>
-    /// <param name="account">新的所选账户</param>
+    /// <summary>After the selected account changes, the route CD and leader reward will be changed to this account; both will be displayed as empty when the list is temporarily empty during the rebuilding period. </summary>
+    /// <param name="account">New Selected Account</param>
     private void SyncProgressAccount(PuloniaAccountItemViewModel? account)
     {
         RouteCooldowns.SetFixedAccount(account?.Id);

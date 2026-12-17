@@ -3,7 +3,7 @@ using System.Text;
 namespace BetterGenshinImpact.GameTask.AutoArtifactSalvage
 {
     /// <summary>
-    /// 圣遗物数值面板信息
+    /// Holy relic numerical panel information
     /// </summary>
     public class ArtifactStat
     {
@@ -16,29 +16,29 @@ namespace BetterGenshinImpact.GameTask.AutoArtifactSalvage
         }
 
         /// <summary>
-        /// 名称
+        /// Name
         /// </summary>
         public string Name { get; private set; }
 
         /// <summary>
-        /// 主词条
+        /// Main entry
         /// </summary>
         public ArtifactAffix MainAffix { get; private set; }
 
         /// <summary>
-        /// 副词条数组
+        /// Array of adverb entries
         /// </summary>
         public ArtifactAffix[] MinorAffixes { get; private set; }
 
         /// <summary>
-        /// 等级
+        /// grade
         /// </summary>
         public int Level { get; private set; }
 
-        // PS：圣遗物的种类和品质在点击查看之前就可以通过识别图标获悉，所以不必在此模型类中获取
+        // PS: The type and quality of the holy relic can be known through the identification icon before clicking to view, so there is no need to obtain it in this model class.
 
         /// <summary>
-        /// 生成一个手工拼接的成员结构示意字符串
+        /// Generate a manually spliced ​​member structure representation string
         /// </summary>
         /// <returns></returns>
         public string ToStructuredString()

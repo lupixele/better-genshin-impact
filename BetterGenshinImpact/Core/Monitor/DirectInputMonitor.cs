@@ -65,7 +65,7 @@ public sealed class DirectInputMonitor(ILogger<DirectInputMonitor> logger) : Rel
             }
             catch (AggregateException ex) when (ex.InnerExceptions.All(x => x is OperationCanceledException))
             {
-                // 正常取消
+                // Cancel normally
             }
         }
     }
@@ -96,7 +96,7 @@ public sealed class DirectInputMonitor(ILogger<DirectInputMonitor> logger) : Rel
         {
             if (!context.CancellationTokenSource.IsCancellationRequested)
             {
-                Logger.LogError(ex, "DirectInput 相对鼠标捕获异常终止");
+                Logger.LogError(ex, "DirectInput relative mouse capture terminates abnormally");
             }
         }
         finally

@@ -1,12 +1,12 @@
 namespace BetterGenshinImpact.GameTask.GetGridIcons;
 
 /// <summary>
-/// 数量 OCR 对比任务的参数。
+/// Parameters for the number of OCR comparison tasks.
 /// </summary>
 public class InventoryCountComparisonParam
 {
     /// <summary>
-    /// 要打开并扫描的分类，或表示不导航的当前一页。
+    /// Category to open and scan, or indicates the current page without navigation.
     /// </summary>
     public InventoryCountComparisonTarget Target { get; set; } = InventoryCountComparisonTarget.CharacterDevelopmentItems;
 }

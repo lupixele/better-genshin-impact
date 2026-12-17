@@ -8,90 +8,90 @@ using Semver;
 namespace BetterGenshinImpact.Core.Plugins.Hosting;
 
 /// <summary>
-/// 插件清单与版本兼容性检查，见 Docs/design/plugin-system.md 第 10.2 节。
-/// 检查只覆盖清单能表达的情况，运行时的二进制不兼容由可插拔机制处理。
+/// For plug-in manifests and version compatibility checks, see Section 10.2 of Docs/design/plugin-system.md.
+/// The checks only cover cases that can be expressed by the manifest, and runtime binary incompatibilities are handled by the pluggable mechanism.
 /// </summary>
 internal static partial class PluginCompatibility
 {
     /// <summary>
-    /// 支持的清单格式版本。
+    /// Supported manifest format versions.
     /// </summary>
     public const int ManifestVersion = 1;
 
     /// <summary>
-    /// 插件编译时可使用的最低 BetterGI 版本。主程序对公开类型做了不兼容的修改时，把它提高到当前版本，
-    /// 用旧版本编译的插件统一显示“需要更新插件”。
+    /// The minimum BetterGI version that the plugin can be compiled with. When the main program makes incompatible modifications to a public type, it upgrades it to the current version.
+    /// Plug-ins compiled with older versions uniformly display "Plug-in update required".
     /// </summary>
     public const string MinSdkVersion = "0.66.3-alpha.1";
 
     /// <summary>
-    /// 保留的插件标识。
+    /// Reserved plugin ID.
     /// </summary>
     private static readonly HashSet<string> ReservedIds = new(StringComparer.Ordinal) { "builtin", "bgi", "onnxruntime" };
 
     /// <summary>
-    /// 检查清单是否可以在当前版本中使用。
+    /// Check if the manifest can be used in the current version.
     /// </summary>
-    /// <param name="manifest">插件清单。</param>
-    /// <param name="fileExists">判断插件目录（或安装包）内的相对路径是否存在。</param>
-    /// <returns>不兼容的原因；兼容时为 null。</returns>
+    /// <param name="manifest">Plug-in list. </param>
+    /// <param name="fileExists"> Determine whether the relative path in the plug-in directory (or installation package) exists. </param>
+    /// <returns>The reason for incompatibility; null if compatible. </returns>
     public static string? Check(PluginManifest manifest, Func<string, bool> fileExists)
     {
         if (manifest.ManifestVersion != ManifestVersion)
         {
-            return $"不支持的清单版本 {manifest.ManifestVersion}";
+            return $"Unsupported manifest version {manifest.ManifestVersion}";
         }
 
         if (!IsValidId(manifest.Id))
         {
-            return $"插件标识“{manifest.Id}”不合法";
+            return $"The plug-in identifier '{manifest.Id}' is illegal";
         }
 
         if (string.IsNullOrWhiteSpace(manifest.Name))
         {
-            return "清单缺少插件名称";
+            return "Manifest is missing plugin name";
         }
 
         if (!TryParse(manifest.Version, out _))
         {
-            return $"插件版本“{manifest.Version}”不是有效的版本号";
+            return $"Plugin version '{manifest.Version}' is not a valid version number";
         }
 
         if (!SafePath.IsSafeRelativePath(manifest.Entry)
             || !manifest.Entry.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
         {
-            return $"入口程序集“{manifest.Entry}”不合法";
+            return $"Entry assembly '{manifest.Entry}' is illegal";
         }
 
         if (!fileExists(manifest.Entry))
         {
-            return $"找不到入口程序集 {manifest.Entry}";
+            return $"Entry assembly not found {manifest.Entry}";
         }
 
         return CheckHostVersion(manifest.SdkVersion, manifest.MaxHostVersion, Global.Version);
     }
 
     /// <summary>
-    /// 检查插件声明的开发包版本和最高支持版本是否允许在指定的 BetterGI 版本上运行。
-    /// 插件清单和商店索引中的版本条目共用这条规则。
+    /// Check whether the development package version and the highest supported version declared by the plug-in are allowed to run on the specified BetterGI version.
+    /// Version entries in the plugin manifest and store index share this rule.
     /// </summary>
-    /// <param name="sdkVersion">编译时使用的开发包版本，即支持的最低 BetterGI 版本。</param>
-    /// <param name="maxHostVersion">支持的最高 BetterGI 版本，空字符串表示不限。</param>
-    /// <param name="hostVersion">BetterGI 版本；开发版等无法解析的版本号跳过与它的比较。</param>
-    /// <returns>不兼容的原因；兼容时为 null。</returns>
+    /// <param name="sdkVersion">The development package version used when compiling, that is, the minimum supported BetterGI version. </param>
+    /// <param name="maxHostVersion">The highest BetterGI version supported, an empty string means no limit. </param>
+    /// <param name="hostVersion">BetterGI version; version numbers that cannot be parsed such as development version skip comparison with it. </param>
+    /// <returns>The reason for incompatibility; null if compatible. </returns>
     public static string? CheckHostVersion(string? sdkVersion, string? maxHostVersion, string? hostVersion)
     {
         if (!TryParse(sdkVersion, out var sdk))
         {
-            return $"开发包版本“{sdkVersion}”不是有效的版本号";
+            return $"Development package version '{sdkVersion}' is not a valid version number";
         }
 
         if (TryParse(MinSdkVersion, out var minimum) && sdk.ComparePrecedenceTo(minimum) < 0)
         {
-            return $"插件基于旧版本 BetterGI（{sdkVersion}）编译，请更新插件";
+            return $"The plug-in is compiled based on the old version BetterGI ({sdkVersion}), please update the plug-in";
         }
 
-        // 开发版等无法解析版本号的主程序跳过以下比较
+        // Main programs such as development versions that cannot parse version numbers skip the following comparison.
         if (!TryParse(hostVersion, out var host))
         {
             return null;
@@ -99,19 +99,19 @@ internal static partial class PluginCompatibility
 
         if (sdk.ComparePrecedenceTo(host) > 0)
         {
-            return $"需要 BetterGI {sdkVersion} 或更高版本";
+            return $"Requires BetterGI {sdkVersion} or higher";
         }
 
         if (!string.IsNullOrEmpty(maxHostVersion))
         {
             if (!TryParse(maxHostVersion, out var maximum))
             {
-                return $"最高支持版本“{maxHostVersion}”不是有效的版本号";
+                return $"The highest supported version '{maxHostVersion}' is not a valid version number";
             }
 
             if (host.ComparePrecedenceTo(maximum) > 0)
             {
-                return $"只支持到 BetterGI {maxHostVersion}";
+                return $"Only supports BetterGI {maxHostVersion}";
             }
         }
 
@@ -119,12 +119,12 @@ internal static partial class PluginCompatibility
     }
 
     /// <summary>
-    /// 插件标识是否符合规则且不是保留标识。
+    /// Whether the plug-in ID complies with the rules and is not a reserved ID.
     /// </summary>
     public static bool IsValidId(string? id) => id is not null && IdRegex().IsMatch(id) && !ReservedIds.Contains(id);
 
     /// <summary>
-    /// 按 Semver 严格格式解析版本号。
+    /// Parse version numbers in Semver strict format.
     /// </summary>
     private static bool TryParse(string? value, out SemVersion version)
     {
@@ -134,7 +134,7 @@ internal static partial class PluginCompatibility
     }
 
     /// <summary>
-    /// 插件标识规则：小写字母开头，只含小写字母、数字、下划线，最长 32 个字符。
+    /// Plug-in identification rules: start with a lowercase letter, contain only lowercase letters, numbers, and underscores, up to 32 characters.
     /// </summary>
     [GeneratedRegex("^[a-z][a-z0-9_]{0,31}$")]
     private static partial Regex IdRegex();

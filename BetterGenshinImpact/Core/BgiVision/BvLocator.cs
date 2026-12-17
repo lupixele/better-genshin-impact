@@ -16,7 +16,7 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.Core.BgiVision;
 
 /// <summary>
-/// 针对 Region 体系的包装
+/// Packaging for the Region system
 /// </summary>
 public class BvLocator
 {
@@ -27,7 +27,7 @@ public class BvLocator
     private int? _retryInterval;
 
     /// <summary>
-    /// 定位器绑定的运行环境（由创建它的 BvPage 传入），截图、等待与 ROI 换算都基于它
+    /// The running environment of the locator binding (passed in by the BvPage that created it), screenshots, waiting and ROI conversion are all based on it
     /// </summary>
     private readonly GameRuntime _runtime;
 
@@ -40,23 +40,23 @@ public class BvLocator
     public static int DefaultRetryInterval { get; set; } = 250;
 
     /// <summary>
-    /// 创建绑定到指定运行环境的定位器
+    /// Create a locator bound to a specified runtime environment
     /// </summary>
-    /// <param name="runtime">运行环境</param>
-    /// <param name="recognitionObject">识别对象</param>
-    /// <param name="cancellationToken">取消令牌</param>
+    /// <param name="runtime">Operating environment</param>
+    /// <param name="recognitionObject">Recognize object</param>
+    /// <param name="cancellationToken">Cancel token</param>
     public BvLocator(GameRuntime runtime, RecognitionObject recognitionObject, CancellationToken cancellationToken)
         : this(runtime, recognitionObject, cancellationToken, [])
     {
     }
 
     /// <summary>
-    /// 创建绑定到指定运行环境、带候选文本的定位器
+    /// Create a locator with candidate text bound to a specified runtime environment
     /// </summary>
-    /// <param name="runtime">运行环境</param>
-    /// <param name="recognitionObject">识别对象</param>
-    /// <param name="cancellationToken">取消令牌</param>
-    /// <param name="anyTexts">OCR 候选文本，命中任意一个即视为找到</param>
+    /// <param name="runtime">Operating environment</param>
+    /// <param name="recognitionObject">Recognize object</param>
+    /// <param name="cancellationToken">Cancel token</param>
+    /// <param name="anyTexts">OCR candidate text, hitting any one is deemed to have found </param>
     internal BvLocator(
         GameRuntime runtime,
         RecognitionObject recognitionObject,
@@ -77,8 +77,8 @@ public class BvLocator
     }
 
     /// <summary>
-    /// 根据传入的位置信息定位元素
-    /// 不建议外部调用使用
+    /// Position elements based on incoming location information
+    /// Not recommended for external calls
     /// </summary>
     /// <returns></returns>
     /// <exception cref="NotSupportedException"></exception>
@@ -107,7 +107,7 @@ public class BvLocator
         }
         else
         {
-            throw new NotSupportedException($"不被 Locator 支持的识别类型: {RecognitionObject.RecognitionType}");
+            throw new NotSupportedException($"Identification type not supported by Locator: {RecognitionObject.RecognitionType}");
         }
     }
 
@@ -186,18 +186,18 @@ public class BvLocator
             if (_anyTexts.Count > 0)
             {
                 return new TimeoutException(
-                    $"识别任意文字[{string.Join('|', _anyTexts)}]在 {actualTimeout}ms 后超时未出现！");
+                    $"Recognize any text[{string.Join('|', _anyTexts)}]exist{actualTimeout}Timeout did not occur after ms!");
             }
 
-            return new TimeoutException($"识别文字[{RecognitionObject.Text}]在 {actualTimeout}ms 后超时未出现！");
+            return new TimeoutException($"Recognize text[{RecognitionObject.Text}]exist{actualTimeout}Timeout did not occur after ms!");
         }
         else if (RecognitionObject.RecognitionType == RecognitionTypes.TemplateMatch)
         {
-            return new TimeoutException($"识别图像[{RecognitionObject.Name}]在 {actualTimeout}ms 后超时未出现！");
+            return new TimeoutException($"Recognize image[{RecognitionObject.Name}]exist{actualTimeout}Timeout did not occur after ms!");
         }
         else
         {
-            return new TimeoutException($"识别元素在 {actualTimeout}ms 后超时未出现！");
+            return new TimeoutException($"The identification element timed out after {actualTimeout}ms!");
         }
     }
 
@@ -233,7 +233,7 @@ public class BvLocator
 
         if (!retryRes)
         {
-            throw new TimeoutException($"识别元素在 {actualTimeout}ms 后超时未消失！");
+            throw new TimeoutException($"The identified element times out after {actualTimeout}ms!");
         }
     }
 
@@ -250,8 +250,8 @@ public class BvLocator
     }
 
     /// <summary>
-    /// 方便优雅的设置感兴趣区域 (ROI)
-    /// 该方法会覆盖 RecognitionObject.RegionOfInterest 的值。
+    /// Convenient and elegant setting of regions of interest (ROI)
+    /// This method overrides the value of RecognitionObject.RegionOfInterest.
     /// </summary>
     /// <param name="rect"></param>
     /// <returns></returns>
@@ -263,7 +263,7 @@ public class BvLocator
 
     public BvLocator WithRoi(Func<Rect, Rect> deltaFunc)
     {
-        // 使用创建方 BvPage 传入的运行环境的 SystemInfo 换算 1080P 下的截图区域
+        // Use the SystemInfo of the running environment passed by the creator BvPage to convert the screenshot area under 1080P
         var captureAreaRect = _runtime.SystemInfo.ScaleMax1080PCaptureRect;
         var rect = deltaFunc(captureAreaRect);
         RecognitionObject.RegionOfInterest = rect;
@@ -288,41 +288,41 @@ public class BvLocator
     }
 
     /// <summary>
-    /// 设置超时时间（毫秒）
+    /// Set timeout (milliseconds)
     /// </summary>
-    /// <param name="timeout">超时时间（毫秒）</param>
+    /// <param name="timeout">Timeout (milliseconds) </param>
     /// <returns></returns>
     public BvLocator WithTimeout(int timeout)
     {
         if (timeout <= 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(timeout), "timeout 必须大于 0");
+            throw new ArgumentOutOfRangeException(nameof(timeout), "timeout must be greater than 0");
         }
         _timeout = timeout;
         return this;
     }
 
     /// <summary>
-    /// 设置重试间隔（毫秒）
+    /// Set retry interval (milliseconds)
     /// </summary>
-    /// <param name="retryInterval">重试间隔（毫秒）</param>
+    /// <param name="retryInterval">Retry interval (ms) </param>
     /// <returns></returns>
     public BvLocator WithRetryInterval(int retryInterval)
     {
         if (retryInterval <= 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(retryInterval), "retryInterval 必须大于 0");
+            throw new ArgumentOutOfRangeException(nameof(retryInterval), "retryInterval must be greater than 0");
         }
         _retryInterval = retryInterval;
         return this;
     }
 
     /// <summary>
-    /// 为 JavaScript 提供的动态参数重载
-    /// 解决 ClearScript 无法将 JS 函数隐式转换为 Action 委托的问题
-    /// 支持同步和异步 JS 函数
+    /// Dynamic parameter overloading for JavaScript
+    /// Resolve an issue where ClearScript cannot implicitly convert JS functions to Action delegates
+    /// Supports synchronous and asynchronous JS functions
     /// </summary>
-    /// <param name="action">JS 回调函数</param>
+    /// <param name="action">JS callback function</param>
     /// <returns></returns>
     public BvLocator WithRetryAction(dynamic action)
     {
@@ -335,7 +335,7 @@ public class BvLocator
             RetryAction = async (results) =>
             {
                 var taskResult = action(results);
-                // 如果 JS 返回的是 Promise/Task，等待其完成
+                // If JS returns a Promise/Task, wait for its completion
                 if (taskResult is Task task)
                 {
                     await task;

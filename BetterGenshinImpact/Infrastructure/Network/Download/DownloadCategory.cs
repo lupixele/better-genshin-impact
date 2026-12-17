@@ -3,38 +3,38 @@ using System.Collections.Generic;
 namespace BetterGenshinImpact.Infrastructure.Network.Download;
 
 /// <summary>
-/// 下载分类，决定 Data/Downloads 下的子目录名和在存储空间窗口中的名称
+/// Download category, determine the subdirectory name under Data/Downloads and the name in the storage space window
 /// </summary>
-/// <param name="Id">子目录名，只使用小写字母、数字和短横线</param>
-/// <param name="DisplayName">展示名称</param>
-/// <param name="Description">存储空间窗口中的说明</param>
+/// <param name="Id">Subdirectory name, use only lowercase letters, numbers and dashes </param>
+/// <param name="DisplayName">Display name</param>
+/// <param name="Description">Instructions in the storage space window</param>
 public sealed record DownloadCategory(string Id, string DisplayName, string Description);
 
 /// <summary>
-/// 已定义的下载分类。新功能在这里新增一项并加入 <see cref="All"/>，即可在存储空间窗口中看到并清理
+/// Defined download categories. Add a new feature here and add <see cref="All"/>, you can see and clean it in the storage space window
 /// </summary>
 public static class DownloadCategories
 {
     /// <summary>
-    /// 硬件加速运行库（ONNX Runtime、CUDA、cuDNN、TensorRT）的安装包
+    /// Installation package of hardware acceleration runtime library (ONNX Runtime, CUDA, cuDNN, TensorRT)
     /// </summary>
-    public static readonly DownloadCategory OnnxRuntime = new("onnxruntime", "运行库安装包",
-        "硬件加速运行库的安装包，安装成功后自动删除，留下的通常是未完成或安装失败的下载");
+    public static readonly DownloadCategory OnnxRuntime = new("onnxruntime", "Runtime installation package",
+        "The installation package of the hardware acceleration runtime library is automatically deleted after successful installation, leaving behind usually incomplete or failed installation downloads.");
 
     /// <summary>
-    /// 主页网络背景图片，下载完成后移入 User/Images
+    /// Home page network background image, move it to User/Images after downloading is complete
     /// </summary>
-    public static readonly DownloadCategory BannerImage = new("banner-image", "网络背景图片",
-        "主页网络背景图片的下载，完成后移入用户目录，留下的通常是未完成的下载");
+    public static readonly DownloadCategory BannerImage = new("banner-image", "Network background picture",
+        "The download of the homepage network background image is moved to the user directory after completion, leaving usually unfinished downloads.");
 
     /// <summary>
-    /// 插件商店下载的插件安装包
+    /// Plug-in installation package downloaded from the plug-in store
     /// </summary>
-    public static readonly DownloadCategory Plugins = new("plugins", "插件安装包",
-        "插件商店下载的插件安装包，安装成功后自动删除，留下的通常是未完成或安装失败的下载");
+    public static readonly DownloadCategory Plugins = new("plugins", "Plug-in installation package",
+        "Plug-in installation packages downloaded from the plug-in store are automatically deleted after successful installation, leaving behind usually incomplete or failed installation downloads.");
 
     /// <summary>
-    /// 全部分类，供存储区域登记
+    /// All categories for storage area registration
     /// </summary>
     public static IReadOnlyList<DownloadCategory> All { get; } = [OnnxRuntime, BannerImage, Plugins];
 }

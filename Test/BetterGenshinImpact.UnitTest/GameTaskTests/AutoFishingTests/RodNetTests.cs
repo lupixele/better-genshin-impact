@@ -3,14 +3,14 @@ using BetterGenshinImpact.GameTask.AutoFishing;
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
 {
     /// <summary>
-    /// 验证当前纯 C# RodNet 推理实现。
+    /// Verify the current pure C# RodNet inference implementation.
     /// </summary>
     public class RodNetTests
     {
         [Theory]
         [InlineData(517.6326F, 548.49023F, 255.25723F, 263.55743F, 256.57538F, 351.56964F, 274.65656F, 333.1523F, 5)]
         /// <summary>
-        /// 固定输入的分数和最终状态应保持稳定，避免模型参数或计算流程被意外改动。
+        /// Fixed input scores and final states should remain stable to avoid accidental changes to model parameters or calculation processes.
         /// </summary>
         public void ComputeScores_KnownInput_ShouldMatchExpectedValues(double rod_x1, double rod_x2, double rod_y1, double rod_y2, double fish_x1, double fish_x2, double fish_y1, double fish_y2, int fish_label)
         {

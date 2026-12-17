@@ -24,14 +24,14 @@ public sealed class MusicInstrumentSwitcher : IMusicInstrumentSwitcher
     private readonly ILogger<MusicInstrumentSwitcher> _logger = App.GetLogger<MusicInstrumentSwitcher>();
 
     /// <summary>
-    /// 游戏运行环境服务。进程级单例不持有运行环境，每次切换乐器时读取 Current
+    /// Game running environment services. The process-level singleton does not hold the running environment and reads the Current every time the instrument is switched.
     /// </summary>
     private readonly GameRuntimeService _runtimeService;
 
     /// <summary>
-    /// 由容器创建
+    /// Created by container
     /// </summary>
-    /// <param name="runtimeService">游戏运行环境服务</param>
+    /// <param name="runtimeService">Game running environment service</param>
     public MusicInstrumentSwitcher(GameRuntimeService runtimeService)
     {
         _runtimeService = runtimeService;
@@ -45,10 +45,10 @@ public sealed class MusicInstrumentSwitcher : IMusicInstrumentSwitcher
             return false;
         }
 
-        // 本次切换只使用开始时的运行环境，中途换绑时后续截图与等待按正常中断处理
+        // This switch only uses the running environment at the beginning. If the bundle is changed in the middle, subsequent screenshots and waiting will be handled as normal interruptions.
         if (_runtimeService.Current is not { } runtime)
         {
-            _logger.LogWarning("截图器未启动，无法自动切换乐器：{InstrumentName}", instrumentName);
+            _logger.LogWarning("The screenshot maker is not started and cannot automatically switch instruments: {InstrumentName}", instrumentName);
             return false;
         }
 
@@ -80,27 +80,27 @@ public sealed class MusicInstrumentSwitcher : IMusicInstrumentSwitcher
 
             if (!await SelectInstrumentAsync(runtime, recognitionObject, cancellationToken))
             {
-                _logger.LogError("未在背包中找到乐器：{InstrumentName}", instrumentName);
+                _logger.LogError("Instrument not found in backpack: {InstrumentName}", instrumentName);
                 return false;
             }
 
             var buttonText = await WaitForEquipButtonTextAsync(runtime, cancellationToken);
-            if (buttonText.Contains("替换", StringComparison.Ordinal))
+            if (buttonText.Contains("replace", StringComparison.Ordinal))
             {
                 ClickEquipButton(runtime);
                 await runtime.Delay(500, cancellationToken);
             }
-            else if (!buttonText.Contains("卸下", StringComparison.Ordinal))
+            else if (!buttonText.Contains("Remove", StringComparison.Ordinal))
             {
                 _logger.LogWarning(
-                    "无法确认乐器 {InstrumentName} 的装备按钮，识别结果：{ButtonText}",
+                    "Unable to confirm the equipment button of instrument {InstrumentName}, recognition result: {ButtonText}",
                     instrumentName,
                     buttonText);
                 return false;
             }
 
             await new ReturnMainUiTask(runtime).Start(cancellationToken);
-            _logger.LogInformation("乐器已就绪：{InstrumentName}，即将开始演奏", instrumentName);
+            _logger.LogInformation("The instrument is ready: {InstrumentName}, about to start playing", instrumentName);
             await runtime.Delay(1000, cancellationToken);
             InputHub.Foreground.SimulateAction(GIActions.QuickUseGadget);
             await runtime.Delay(2000, cancellationToken);
@@ -109,7 +109,7 @@ public sealed class MusicInstrumentSwitcher : IMusicInstrumentSwitcher
         }
         catch (FileNotFoundException)
         {
-            _logger.LogWarning("自动换乐器暂不支持该乐器档案：{InstrumentName}", instrumentName);
+            _logger.LogWarning("Automatically changing instruments does not currently support this instrument file: {InstrumentName}", instrumentName);
             return false;
         }
         finally
@@ -124,11 +124,11 @@ public sealed class MusicInstrumentSwitcher : IMusicInstrumentSwitcher
     }
 
     /// <summary>
-    /// 在背包小道具页逐格查找并点击目标乐器
+    /// Find and click on the target instrument on the backpack props page.
     /// </summary>
-    /// <param name="runtime">本次切换使用的运行环境</param>
-    /// <param name="recognitionObject">乐器图标的识别对象</param>
-    /// <param name="cancellationToken">取消令牌</param>
+    /// <param name="runtime">The operating environment used for this switch</param>
+    /// <param name="recognitionObject">Identification object of musical instrument icon</param>
+    /// <param name="cancellationToken">Cancel token</param>
     private async Task<bool> SelectInstrumentAsync(
         GameRuntime runtime,
         RecognitionObject recognitionObject,
@@ -157,10 +157,10 @@ public sealed class MusicInstrumentSwitcher : IMusicInstrumentSwitcher
     }
 
     /// <summary>
-    /// 等待装备按钮出现"替换"或"卸下"文字，返回最后一次识别结果
+    /// Wait for the text "Replace" or "Remove" to appear on the equipment button and return to the last recognition result.
     /// </summary>
-    /// <param name="runtime">本次切换使用的运行环境</param>
-    /// <param name="cancellationToken">取消令牌</param>
+    /// <param name="runtime">The operating environment used for this switch</param>
+    /// <param name="cancellationToken">Cancel token</param>
     private static async Task<string> WaitForEquipButtonTextAsync(GameRuntime runtime, CancellationToken cancellationToken)
     {
         var result = string.Empty;
@@ -169,8 +169,8 @@ public sealed class MusicInstrumentSwitcher : IMusicInstrumentSwitcher
             using var capture = runtime.CaptureToRectArea();
             using var buttonRegion = capture.DeriveCrop(GetEquipButtonRect(runtime));
             result = OcrFactory.Paddle.Ocr(buttonRegion.SrcMat);
-            if (result.Contains("替换", StringComparison.Ordinal)
-                || result.Contains("卸下", StringComparison.Ordinal))
+            if (result.Contains("replace", StringComparison.Ordinal)
+                || result.Contains("Remove", StringComparison.Ordinal))
             {
                 return result;
             }
@@ -182,9 +182,9 @@ public sealed class MusicInstrumentSwitcher : IMusicInstrumentSwitcher
     }
 
     /// <summary>
-    /// 点击装备按钮
+    /// Click the equipment button
     /// </summary>
-    /// <param name="runtime">本次切换使用的运行环境</param>
+    /// <param name="runtime">The operating environment used for this switch</param>
     private static void ClickEquipButton(GameRuntime runtime)
     {
         using var capture = runtime.CaptureToRectArea();
@@ -193,9 +193,9 @@ public sealed class MusicInstrumentSwitcher : IMusicInstrumentSwitcher
     }
 
     /// <summary>
-    /// 装备按钮在截图区域中的位置
+    /// The position of the equipment button in the screenshot area
     /// </summary>
-    /// <param name="runtime">本次切换使用的运行环境</param>
+    /// <param name="runtime">The operating environment used for this switch</param>
     private static Rect GetEquipButtonRect(GameRuntime runtime)
     {
         var scale = runtime.SystemInfo.AssetScale;

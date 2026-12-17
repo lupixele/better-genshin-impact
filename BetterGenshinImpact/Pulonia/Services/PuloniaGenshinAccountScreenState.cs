@@ -1,28 +1,28 @@
 namespace BetterGenshinImpact.Pulonia.Services;
 
-/// <summary>从账号切换脚本迁移的明确登录界面状态，不执行动态动作字符串。</summary>
+/// <summary>Explicit login interface state migrated from account switching script, without executing dynamic action strings. </summary>
 internal enum PuloniaGenshinAccountScreenState
 {
-    /// <summary>未识别或正在加载，不能猜测点击。</summary>
+    /// <summary>Not recognized or loading, cannot guess the click. </summary>
     Unknown,
-    /// <summary>游戏主界面。</summary>
+    /// <summary>The main interface of the game. </summary>
     MainUi,
-    /// <summary>派蒙菜单。</summary>
+    /// <summary>Paimon Menu. </summary>
     Menu,
-    /// <summary>退出至登录界面的确认框。</summary>
+    /// <summary>Exit to the confirmation box of the login interface. </summary>
     LogoutConfirmation,
-    /// <summary>点击进入游戏的门口界面。</summary>
+    /// <summary>Click to enter the game’s door interface. </summary>
     Gate,
-    /// <summary>退出登录账号的确认框。</summary>
+    /// <summary>Confirmation box to log out of the account. </summary>
     ExitAccount,
-    /// <summary>已收起列表的账号选择页。</summary>
+    /// <summary>The account selection page of the list has been collapsed. </summary>
     AccountSelection,
-    /// <summary>已展开的登录账号列表。</summary>
+    /// <summary>Expanded login account list. </summary>
     AccountList,
-    /// <summary>输入账号密码的表单。</summary>
+    /// <summary>Form to enter account and password. </summary>
     PasswordForm,
-    /// <summary>适龄提示。</summary>
+    /// <summary>Age-appropriate tips. </summary>
     AgeConfirmation,
-    /// <summary>无账号登录的门口界面。</summary>
+    /// <summary>Door interface without account login. </summary>
     NoAccount
 }

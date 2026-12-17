@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Runtime.Serialization;
 using System.Text.Json.Serialization;
@@ -13,22 +13,22 @@ public class Waypoint
 
 
 
-    //异常识别处理
+    //Exception identification and processing
     public class Misidentification
     {
 
-        //何时处理   pathTooFar  路径过远  Unrecognized 未识别
+        //When to handle pathTooFar The path is too far Unrecognized Not recognized
         public List<string> Type { get; set; }= ["unrecognized"];
-        //处理方式  previousDetectedPoint  取上一个识别到的点位置  ,  mapRecognition 大地图识别 , ScheduledArrival  特定时间到达
+        //Processing method previousDetectedPoint takes the last recognized point position, mapRecognition large map recognition, ScheduledArrival arrives at a specific time
         public string HandlingMode { get; set; } = "previousDetectedPoint";
-        //自行预估的时间
+        //Self-estimated time
         public int ArrivalTime { get; set; } = 0;
     }
     public class ExtParams
     {
         public Misidentification Misidentification { get; set; } = new();
         public string Description { get; set; } = "";
-        //normal 小怪,elite 精英,legendary 传奇
+        //normal mobs,elite elite,legendary legend
         public string MonsterTag { get; set; }
         public bool EnableMonsterLootSplit { get; set; } = false;
     }
@@ -58,7 +58,7 @@ public class Waypoint
     public string? ActionParams { get; set; }
     
     /// <summary>
-    /// 怪物、特产
+    /// monsters, specialties
     /// </summary>
     public List<MaterialInfo> Items { get; set; } = [];
 }

@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.GameTask.AutoFight;
+using BetterGenshinImpact.GameTask.AutoFight;
 using BetterGenshinImpact.GameTask.QuickClaimReward;
 using CommunityToolkit.Mvvm.ComponentModel;
 using System;
@@ -9,80 +9,80 @@ namespace BetterGenshinImpact.Core.Config;
 public partial class MacroConfig : ObservableObject
 {
     /// <summary>
-    ///     高延迟下强化的额外等待时间
+    ///     Additional waiting time for reinforcement under high latency
     ///     https://github.com/babalae/better-genshin-impact/issues/9
     /// </summary>
     [ObservableProperty]
     private int _enhanceWaitDelay;
 
     /// <summary>
-    ///     F连发时间间隔
+    ///     F burst time interval
     /// </summary>
     [ObservableProperty]
     private int _fFireInterval = 100;
 
     /// <summary>
-    ///     长按F变F连发
+    ///     Long press F to change to F burst
     /// </summary>
     [ObservableProperty]
     private bool _fPressHoldToContinuationEnabled;
 
     /// <summary>
-    ///     转圈圈时间间隔
+    ///     circle time interval
     /// </summary>
     [ObservableProperty]
     private int _runaroundInterval = 10;
 
     /// <summary>
-    ///     转圈圈鼠标右移长度
+    ///     Move the mouse in a circle to the right
     /// </summary>
     [ObservableProperty]
     private int _runaroundMouseXInterval = 500;
 
     /// <summary>
-    ///     空格连发时间间隔
+    ///     Space burst time interval
     /// </summary>
     [ObservableProperty]
     private int _spaceFireInterval = 100;
 
     /// <summary>
-    ///     长按空格变空格连发
+    ///     Long press the space to change the space burst
     /// </summary>
     [ObservableProperty]
     private bool _spacePressHoldToContinuationEnabled;
 
     /// <summary>
-    ///     一键战斗宏启用状态
+    ///     One-click combat macro enabled state
     /// </summary>
     [ObservableProperty]
     private bool _combatMacroEnabled;
 
     /// <summary>
-    ///     一键战斗宏快捷键模式
+    ///     One-click combat macro shortcut key mode
     /// </summary>
     [ObservableProperty]
     private string _combatMacroHotkeyMode = OneKeyFightTask.HoldOnMode;
 
     /// <summary>
-    ///     一键战斗宏优先级
+    ///     One-click combat macro priority
     /// </summary>
     [ObservableProperty]
     private int _combatMacroPriority = 1;
 
     /// <summary>
-    ///     一键领取奖励快捷键模式
+    ///     One-click reward shortcut mode
     /// </summary>
     [ObservableProperty]
     private string _oneKeyClaimRewardHotkeyMode = OneKeyClaimRewardTask.ClickOnceMode;
 
     /// <summary>
-    ///     一键领取奖励未找到领取图标时滚轮下滑
+    ///     Scroll down when you cannot find the claim icon when claiming rewards with one click.
     /// </summary>
     [ObservableProperty]
     private bool _oneKeyClaimRewardScrollDownEnabled;
 
     /// <summary>
-    ///     一键领取奖励滚轮下滑幅度
+    ///     Receive rewards with one click and slide the scroll wheel down
     /// </summary>
     [ObservableProperty]
     private int _oneKeyClaimRewardScrollDownAmount = 2;

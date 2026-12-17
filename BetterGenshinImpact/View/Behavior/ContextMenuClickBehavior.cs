@@ -5,8 +5,8 @@ using System.Windows.Input;
 namespace BetterGenshinImpact.View.Behavior;
 
 /// <summary>
-/// 只允许完整的右键点击触发菜单，避免清理模拟输入时单独发送的右键抬起误弹菜单。
-/// 不拦截键盘触发的上下文菜单。
+/// Only allow complete right-clicks to trigger the menu to avoid accidentally popping up the menu by right-clicking up when clearing analog input.
+/// Don't intercept keyboard-triggered context menus.
 /// </summary>
 public sealed class ContextMenuClickBehavior : Behavior<FrameworkElement>
 {

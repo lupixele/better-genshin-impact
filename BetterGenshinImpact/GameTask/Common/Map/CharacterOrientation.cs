@@ -1,11 +1,11 @@
-﻿using OpenCvSharp;
+using OpenCvSharp;
 using System;
 using BetterGenshinImpact.GameTask.Common.BgiVision;
 
 namespace BetterGenshinImpact.GameTask.Common.Map;
 
 /// <summary>
-/// 以左上角为原点的图像坐标系下的角度计算
+/// Angle calculation in the image coordinate system with the upper left corner as the origin
 /// </summary>
 public class CharacterOrientation
 {
@@ -13,7 +13,7 @@ public class CharacterOrientation
     {
         var splitMat = mat.Split();
 
-        // 1. 红蓝通道按位与
+        // 1. Bitwise AND of red and blue channels
         var red = new Mat(mat.Size(), MatType.CV_8UC1);
         Cv2.InRange(splitMat[0], new Scalar(250), new Scalar(255), red);
         var blue = new Mat(mat.Size(), MatType.CV_8UC1);
@@ -22,11 +22,11 @@ public class CharacterOrientation
 
         Cv2.BitwiseAnd(red, blue, andMat);
 
-        // 寻找轮廓
+        // find contours
         Cv2.FindContours(andMat, out var contours, out var hierarchy, RetrievalModes.External, ContourApproximationModes.ApproxSimple);
         Mat dst = Mat.Zeros(andMat.Size(), MatType.CV_8UC3);
 
-        // 计算最大外接矩形
+        // Calculate the largest bounding rectangle
 
         if (contours.Length > 0)
         {
@@ -44,19 +44,19 @@ public class CharacterOrientation
 
             var maxContour = contours[maxIndex];
 
-            // 计算轮廓的周长
+            // Calculate the perimeter of the contour
             var perimeter = Cv2.ArcLength(maxContour, true);
 
-            // 近似多边形拟合
+            // Approximate polygon fitting
             var approx = Cv2.ApproxPolyDP(maxContour, 0.08 * perimeter, true);
 
-            // 如果拟合的多边形有三个顶点，认为是三角形
+            // If the fitted polygon has three vertices, it is considered a triangle
             if (approx.Length == 3)
             {
-                // 剪裁出三角形所在区域
+                // Cut out the area where the triangle is located
                 var newSrcMat = new Mat(mat, maxRect);
 
-                // HSV 阈值取出中心飞镖
+                // HSV threshold to remove center dart
                 var hsvMat = new Mat();
                 Cv2.CvtColor(newSrcMat, hsvMat, ColorConversionCodes.BGR2HSV);
                 // var lowScalar = new Scalar(95, 255, 255);
@@ -66,7 +66,7 @@ public class CharacterOrientation
                 var hsvThresholdMat = new Mat();
                 Cv2.InRange(hsvMat, lowScalar, highScalar, hsvThresholdMat);
 
-                // 循环计算三条边的中点,并计算中点到顶点的所有点中连续黑色像素的个数
+                // Loop to calculate the midpoints of the three edges, and calculate the number of consecutive black pixels in all points from the midpoint to the vertex.
                 var maxBlackCount = 0;
                 Point correctP1 = new(), correctP2 = new();
                 var offset = new Point(maxRect.X, maxRect.Y);
@@ -75,10 +75,10 @@ public class CharacterOrientation
                     var midPoint = Midpoint(approx[i], approx[(i + 1) % 3]);
                     var targetPoint = approx[(i + 2) % 3];
 
-                    // 中点到顶点的所有点
+                    // All points from midpoint to vertex
                     var lineIterator = new LineIterator(hsvThresholdMat, midPoint - offset, targetPoint - offset, PixelConnectivity.Connectivity8);
 
-                    // 计算连续黑色像素的个数
+                    // Count the number of consecutive black pixels
                     var blackCount = 0;
                     foreach (var item in lineIterator)
                     {
@@ -93,13 +93,13 @@ public class CharacterOrientation
                     if (blackCount > maxBlackCount)
                     {
                         maxBlackCount = blackCount;
-                        correctP1 = midPoint; // 底边中点
-                        correctP2 = targetPoint; // 顶点
+                        correctP1 = midPoint; // midpoint of bottom
+                        correctP2 = targetPoint; // vertex
 
-                        // 计算弧度
+                        // Calculate radians
                         double radians = Math.Atan2(correctP2.Y - correctP1.Y, correctP2.X - correctP1.X);
 
-                        // 将弧度转换为度数
+                        // Convert radians to degrees
                         double angle = radians * (180.0 / Math.PI);
                         return (int)angle;
                     }

@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -12,17 +12,17 @@ using Serilog;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Routing;
 
-/// <summary>VoiceRoutingService：原神自动配音的业务类型。</summary>
+/// <summary>VoiceRoutingService: Genshin Impact’s automatic dubbing service type. </summary>
 public sealed class VoiceRoutingService(SpeakerCatalogLoader loader, SpeakerRouter router, ILogger? logger = null) : IVoiceRoutingService
 {
-    /// <summary>保护本轮目录缓存。</summary>
+    /// <summary>Protect this round directory cache. </summary>
     private readonly object _cacheGate = new();
-    /// <summary>本轮已读取并校验的目录；修改在下次启动配音时生效，不再每句读盘。</summary>
+    /// <summary>The directory that has been read and verified this round; the modification will take effect the next time dubbing is started, and the disk will no longer be read every sentence. </summary>
     private Task<RoutingCatalogSnapshot>? _snapshot;
-    /// <summary>缓存对应的目录路径与路径解释方式。</summary>
+    /// <summary>Cache the corresponding directory path and path interpretation method. </summary>
     private RoutingSettings? _snapshotSettings;
 
-    /// <summary>按接受姓名解析角色和实际声线，保留兜底原因。</summary>
+    /// <summary>Click to accept the name to analyze the character and actual voice, and keep the reason behind it. </summary>
     public async Task<VoiceRoutingResult> ResolveAsync(VoiceRoutingRequest request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -65,20 +65,20 @@ public sealed class VoiceRoutingService(SpeakerCatalogLoader loader, SpeakerRout
         return result;
     }
 
-    /// <summary>同一会话只读取一次目录；读取失败或被取消时下次重新读取，不缓存失败结果。</summary>
+    /// <summary>The same session only reads the directory once; if the read fails or is canceled, it will be read again next time and the failure result will not be cached. </summary>
     private Task<RoutingCatalogSnapshot> LoadOnceAsync(RoutingSettings settings, CancellationToken cancellationToken)
     {
         lock (_cacheGate)
         {
             if (_snapshot is { IsFaulted: false, IsCanceled: false } cached && _snapshotSettings == settings) return cached.WaitAsync(cancellationToken);
             _snapshotSettings = settings;
-            // 读取本身不随单句取消，避免一次打断让后续句子反复读盘。
+            // The reading itself is not canceled with a single sentence, so as to avoid interruption and repeated reading of subsequent sentences.
             _snapshot = loader.LoadAsync(settings.CatalogPath, CancellationToken.None, settings.ServerSidePaths);
             return _snapshot.WaitAsync(cancellationToken);
         }
     }
 
-    /// <summary>Find：执行VoiceRoutingService中的对应校验或计算步骤。</summary>
+    /// <summary>Find: Execute the corresponding verification or calculation steps in VoiceRoutingService. </summary>
     private static RoutingVoice Find(RoutingCatalog catalog, string id) =>
         catalog.Voices.SingleOrDefault(voice => RoutingCatalogValidation.Same(voice.Id, id))
         ?? throw RoutingPath.Invalid("VoiceId", $"Undefined reference '{id}'.");

@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.Serialization;
@@ -12,12 +12,12 @@ public class KeyPointMatchTest
 {
     public static void Test()
     {
-        // var trainMat = new Mat(@"E:\HuiTask\更好的原神\地图匹配\比较\叠图\无法匹配2.png", ImreadModes.Color);
+        // var trainMat = new Mat(@"E:\HuiTask\Better Genshin Impact\Map Match\Comparison\Overlay\Unable to Match 2.png", ImreadModes.Color);
         var trainMat = new Mat(@"E:\HuiTask\更好的原神\地图匹配\比较\小地图\Clip_20240323_152015.png", ImreadModes.Grayscale);
 
         // tar = tar.Resize(new Size(tar.Width * 2, tar.Height * 2), 0, 0, InterpolationFlags.Nearest);
 
-        // var queryMat = new Mat(@"E:\HuiTask\更好的原神\地图匹配\combined_image_lim[quick].png", ImreadModes.Color);
+        // var queryMat = new Mat(@"E:\HuiTask\Better Genshin Impact\Map Match\combined_image_lim[quick].png", ImreadModes.Color);
         var queryMat = new Mat(@"E:\HuiTask\更好的原神\地图匹配\combined_image_2048_lim[quick].png", ImreadModes.Grayscale);
         var res = MatchPicBySurf(trainMat, queryMat);
 
@@ -34,8 +34,8 @@ public class KeyPointMatchTest
         KeyPoint[] keyPointsSrc, keyPointsTo;
         using (var sift = SIFT.Create())
         {
-            var kpPath = @"E:\HuiTask\更好的原神\地图匹配\sift.kp";
-            var kpMatPath = @"E:\HuiTask\更好的原神\地图匹配\sift.mat";
+            var kpPath = @"E:\HuiTask\Better Genshin Impact\Map Match\sift.kp";
+            var kpMatPath = @"E:\HuiTask\Better Genshin Impact\Map Match\sift.mat";
             if (File.Exists(kpPath) && File.Exists(kpMatPath))
             {
                 keyPointsSrc = (KeyPoint[])DeserializeObject(File.ReadAllBytes(kpPath));
@@ -53,11 +53,11 @@ public class KeyPointMatchTest
             }
 
             sw.Stop();
-            Debug.WriteLine($"大地图kp耗时：{sw.ElapsedMilliseconds}ms.");
+            Debug.WriteLine($"Large map kp time consumption: {sw.ElapsedMilliseconds}ms.");
             sw.Restart();
             sift.DetectAndCompute(matTo, null, out keyPointsTo, matToRet);
             sw.Stop();
-            Debug.WriteLine($"模板kp耗时：{sw.ElapsedMilliseconds}ms.");
+            Debug.WriteLine($"Template kp takes time: {sw.ElapsedMilliseconds}ms.");
             sw.Restart();
         }
 
@@ -80,7 +80,7 @@ public class KeyPointMatchTest
             }
 
             sw.Stop();
-            Debug.WriteLine($"bfMatcher耗时：{sw.ElapsedMilliseconds}ms.");
+            Debug.WriteLine($"bfMatcher takes time: {sw.ElapsedMilliseconds}ms.");
             sw.Restart();
 
             var outMat = new Mat();
@@ -94,7 +94,7 @@ public class KeyPointMatchTest
                 Cv2.FindHomography(pSrc, pDst, HomographyMethods.Ransac, mask: outMask);
 
             sw.Stop();
-            Debug.WriteLine($"FindHomography耗时：{sw.ElapsedMilliseconds}ms.");
+            Debug.WriteLine($"FindHomography takes time: {sw.ElapsedMilliseconds}ms.");
             sw.Restart();
             // If passed RANSAC After processing, the matching points are more than 10.,Only filters are used. Otherwise, use the original matching point result(When the matching point is too small, it passes through RANSAC After treatment,It is possible to get the result of 0 matching points.).
             if (outMask.Rows > 10)
@@ -107,7 +107,7 @@ public class KeyPointMatchTest
                 Cv2.DrawMatches(matSrc, keyPointsSrc, matTo, keyPointsTo, goodMatches, outMat, flags: DrawMatchesFlags.NotDrawSinglePoints);
 
             sw.Stop();
-            Debug.WriteLine($"绘图耗时：{sw.ElapsedMilliseconds}ms.");
+            Debug.WriteLine($"Drawing time: {sw.ElapsedMilliseconds}ms.");
             sw.Restart();
             return outMat;
         }
@@ -205,7 +205,7 @@ public class KeyPointMatchTest
 
                 // for (int i = 0; i < 4; i++)
                 // {
-                //     /* 作用和perspectiveTransform一样
+                //     /* Same function as perspectiveTransform
                 //     double x = obj_corners[i].x;
                 //     double y = obj_corners[i].y;
                 //     double Z = 1. / (H.At<double>(2, 0) * x + H.At<double>(2, 1) * y + H.At<double>(2, 2));
@@ -242,7 +242,7 @@ public class KeyPointMatchTest
     }
 
     /// <summary>
-    /// 序列化
+    /// serialization
     /// </summary>
     /// <param name="obj"></param>
     /// <returns></returns>
@@ -256,7 +256,7 @@ public class KeyPointMatchTest
     }
 
     /// <summary>
-    /// 反序列化
+    /// Deserialization
     /// </summary>
     /// <typeparam name="T"></typeparam>
     /// <param name="data"></param>

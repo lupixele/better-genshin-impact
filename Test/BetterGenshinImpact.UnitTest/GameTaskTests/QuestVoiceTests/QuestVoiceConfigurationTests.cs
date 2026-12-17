@@ -8,18 +8,18 @@ using BetterGenshinImpact.GameTask.QuestVoice;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>真正运行配置校验，外置资源只写隔离测试目录。</summary>
+/// <summary>To actually run the configuration verification, external resources only write to the isolated test directory. </summary>
 public sealed class QuestVoiceConfigurationTests : IDisposable
 {
-    /// <summary>本例资源目录。</summary>
+    /// <summary>The resource directory of this example. </summary>
     private readonly string _root = Path.Combine(Path.GetTempPath(), "QuestVoiceMigration", Guid.NewGuid().ToString("N"));
 
-    /// <summary>移植的生产默认值必须与来源测试使用的参数一致。</summary>
+    /// <summary>The ported production defaults must be consistent with the parameters used by the source tests. </summary>
     [Fact]
     public void ContinuousDefaultsPreserveValidatedSourceTimingAndInkThreshold()
         => Assert.Equal(ContinuousFrameGateTests.Settings, QuestVoiceSessionFactory.ContinuousDefaults);
 
-    /// <summary>旧配置缺省关闭流式，新开关沿用统一JSON持久化。</summary>
+    /// <summary>The old configuration turns off streaming by default, and the new switch continues to use unified JSON persistence. </summary>
     [Fact]
     public void StreamingSwitchDefaultsOffAndRoundTripsThroughExistingConfiguration()
     {
@@ -31,7 +31,7 @@ public sealed class QuestVoiceConfigurationTests : IDisposable
         Assert.True(JObject.Parse(JsonConvert.SerializeObject(enabled))["StreamingEnabled"]!.Value<bool>());
     }
 
-    /// <summary>开关只进入启动时快照，完整/流式请求参数与播放方式必须一致。</summary>
+    /// The <summary> switch only enters the startup snapshot, and the full/streaming request parameters must be consistent with the playback method. </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -53,7 +53,7 @@ public sealed class QuestVoiceConfigurationTests : IDisposable
         Assert.Equal(enabled, JObject.FromObject(validated.Settings.Protocol!)["StreamPlayback"]!.Value<bool>());
     }
 
-    /// <summary>缺失模型和声线不能被报告为可运行。</summary>
+    /// <summary>Missing models and voices cannot be reported as runnable. </summary>
     [Fact]
     public async Task MissingAssetsAreActionableAndNeverReportedReady()
     {
@@ -64,7 +64,7 @@ public sealed class QuestVoiceConfigurationTests : IDisposable
         Assert.Contains("GPT", result.Detail);
     }
 
-    /// <summary>外置配置不得被重复检查覆盖。</summary>
+    /// <summary>External configuration must not be overwritten by repeated checks. </summary>
     [Fact]
     public async Task SeedPreservesUserRoutingAndSnapshotUsesProgramRelativePaths()
     {
@@ -84,7 +84,7 @@ public sealed class QuestVoiceConfigurationTests : IDisposable
         Assert.Equal("user-owned", await File.ReadAllTextAsync(routing));
     }
 
-    /// <summary>错误地址和采样时间在启动设备前被拦截。</summary>
+    /// <summary>Wrong addresses and sampling times are blocked before starting the device. </summary>
     [Theory]
     [InlineData("file:///tmp", 150)]
     [InlineData("http://localhost:9880", 0)]
@@ -95,6 +95,6 @@ public sealed class QuestVoiceConfigurationTests : IDisposable
         Assert.False(result.IsValid);
     }
 
-    /// <summary>仅删除自己建立的独立测试目录。</summary>
+    /// <summary>Only delete the independent test directory you created. </summary>
     public void Dispose() { if (Directory.Exists(_root)) Directory.Delete(_root, true); }
 }

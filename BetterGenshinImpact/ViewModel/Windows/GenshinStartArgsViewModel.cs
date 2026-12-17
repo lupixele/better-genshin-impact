@@ -12,10 +12,10 @@ using System.Linq;
 
 namespace BetterGenshinImpact.ViewModel.Windows;
 
-/// <param name="Mode">显示模式</param>
-/// <param name="Title">名称</param>
-/// <param name="Description">说明</param>
-/// <param name="Argument">对应的启动参数，仅用于展示</param>
+/// <param name="Mode">Display mode</param>
+/// <param name="Title">Name</param>
+/// <param name="Description">Description</param>
+/// The startup parameters corresponding to <param name="Argument"> are only used to display </param>
 public sealed record GenshinDisplayModeOption(GenshinDisplayMode Mode, string Title, string Description, string Argument)
 {
     public bool HasArgument => !string.IsNullOrEmpty(Argument);
@@ -24,17 +24,17 @@ public sealed record GenshinDisplayModeOption(GenshinDisplayMode Mode, string Ti
 public enum GenshinResolutionKind
 {
     /// <summary>
-    /// 不指定
+    /// Not specified
     /// </summary>
     None,
 
     /// <summary>
-    /// 列表中的固定分辨率
+    /// fixed resolution in list
     /// </summary>
     Fixed,
 
     /// <summary>
-    /// 自定义
+    /// Custom
     /// </summary>
     Custom
 }
@@ -44,11 +44,11 @@ public sealed record GenshinResolutionOption(GenshinResolutionKind Kind, int Wid
     public bool HasHint => !string.IsNullOrEmpty(Hint);
 }
 
-/// <param name="Index">从 1 开始的显示器序号，null 表示不指定</param>
+/// <param name="Index">The monitor serial number starting from 1, null means not specifying </param>
 public sealed record GenshinMonitorOption(int? Index, string Title);
 
 /// <summary>
-/// 启动参数设置窗口。界面选项与最终参数字符串双向同步：改选项会重新拼接参数，手动编辑参数会反解析到选项上
+/// Start the parameter setting window. Interface options and final parameter strings are synchronized in two directions: changing options will re-splice the parameters, and manually editing parameters will be de-parsed to the options.
 /// </summary>
 public partial class GenshinStartArgsViewModel : ViewModel
 {
@@ -64,12 +64,12 @@ public partial class GenshinStartArgsViewModel : ViewModel
     private readonly ObservableCollection<GenshinMonitorOption> _monitorOptions;
 
     /// <summary>
-    /// 正在把一侧的变化同步到另一侧，期间忽略属性变化回调
+    /// The changes on one side are being synchronized to the other side, and the attribute change callbacks are ignored during this process.
     /// </summary>
     private bool _syncing;
 
     /// <summary>
-    /// 请求关闭窗口，参数表示是否保存
+    /// Request to close the window, the parameter indicates whether to save
     /// </summary>
     public event Action<bool>? RequestClose;
 
@@ -103,7 +103,7 @@ public partial class GenshinStartArgsViewModel : ViewModel
     private string _finalArguments = string.Empty;
 
     /// <summary>
-    /// 允许手动编辑最终参数，默认关闭
+    /// Allow manual editing of final parameters, closed by default
     /// </summary>
     [ObservableProperty]
     private bool _isManualEditEnabled;
@@ -118,7 +118,7 @@ public partial class GenshinStartArgsViewModel : ViewModel
     public bool IsChildSession { get; }
 
     /// <summary>
-    /// 当前分辨率无边框窗口预设使用的分辨率说明
+    /// Description of the resolution used by the current resolution borderless window default
     /// </summary>
     public string NativeResolutionText
     {
@@ -136,7 +136,7 @@ public partial class GenshinStartArgsViewModel : ViewModel
     public bool IsPresetBorderlessNativeActive => IsPresetActive(PresetBorderlessNative);
 
     /// <summary>
-    /// 显示器的宽或高与 1080P 一致时，1080P 无边框窗口正好铺满一个方向，推荐它；否则屏幕更大，推荐 1080P 窗口
+    /// When the width or height of the monitor is consistent with 1080P, the 1080P borderless window covers exactly one direction, which is recommended; otherwise, if the screen is larger, the 1080P window is recommended
     /// </summary>
     public bool IsPresetBorderless1080Recommended
     {
@@ -150,24 +150,24 @@ public partial class GenshinStartArgsViewModel : ViewModel
     public bool IsPresetWindowed1080Recommended => !IsPresetBorderless1080Recommended;
 
     /// <summary>
-    /// 分辨率相关的提醒，为空时不显示
+    /// Resolution-related reminders will not be displayed when empty.
     /// </summary>
     public string ResolutionWarning { get; private set; } = string.Empty;
 
     public bool HasResolutionWarning => !string.IsNullOrEmpty(ResolutionWarning);
 
     /// <summary>
-    /// 提醒对应的一键修正按钮文案
+    /// Reminder corresponding one-click correction button copy
     /// </summary>
     public string ResolutionFixText { get; private set; } = string.Empty;
 
     /// <summary>
-    /// 一键修正要应用的显示模式和分辨率
+    /// Correct display mode and resolution to apply with one click
     /// </summary>
     private (GenshinDisplayMode Mode, int Width, int Height)? _resolutionFix;
 
     /// <summary>
-    /// 16:9 分辨率，从大到小，用于修正非 16:9 的分辨率
+    /// 16:9 resolutions, from largest to smallest, used to correct for non-16:9 resolutions
     /// </summary>
     private static readonly (int Width, int Height)[] Standard16By9Resolutions =
         [(3840, 2160), (2560, 1440), (1920, 1080), (1600, 900), (1280, 720)];
@@ -194,13 +194,13 @@ public partial class GenshinStartArgsViewModel : ViewModel
     }
 
     /// <summary>
-    /// 首页展示用的启动参数摘要
+    /// Summary of startup parameters for home page display
     /// </summary>
     public static string GetSummary(string? arguments)
     {
         if (string.IsNullOrWhiteSpace(arguments))
         {
-            return I18nService.Instance.Translate("未设置，沿用游戏内的显示设置");
+            return I18nService.Instance.Translate("Not set; uses the in-game display settings");
         }
 
         var options = GenshinStartArguments.Parse(arguments);
@@ -218,12 +218,12 @@ public partial class GenshinStartArgsViewModel : ViewModel
 
         if (options.Monitor != null)
         {
-            parts.Add(string.Format(I18nService.Instance.Translate("显示器 {0}"), options.Monitor));
+            parts.Add(string.Format(I18nService.Instance.Translate("Monitor {0}"), options.Monitor));
         }
 
         if (!string.IsNullOrWhiteSpace(options.ExtraArguments))
         {
-            parts.Add(I18nService.Instance.Translate("其他参数"));
+            parts.Add(I18nService.Instance.Translate("Other Arguments"));
         }
 
         return string.Join(" · ", parts);
@@ -235,7 +235,7 @@ public partial class GenshinStartArgsViewModel : ViewModel
     {
         if (!_syncing && value.Kind == GenshinResolutionKind.Custom && CustomWidth == null && CustomHeight == null)
         {
-            // 切到自定义时，用当前屏幕分辨率作为初始值，方便在此基础上修改
+            // When switching to customization, use the current screen resolution as the initial value to facilitate modifications on this basis.
             var monitor = GetTargetMonitor();
             _syncing = true;
             CustomWidth = monitor.Width;
@@ -267,7 +267,7 @@ public partial class GenshinStartArgsViewModel : ViewModel
             return;
         }
 
-        // 手动编辑最终参数：反解析到界面选项上，不回写文本，避免打字时光标跳动
+        // Manually edit final parameters: reverse parse to interface options, do not write text back, and avoid cursor jumping when typing
         LoadOptions(value);
     }
 
@@ -288,7 +288,7 @@ public partial class GenshinStartArgsViewModel : ViewModel
     }
 
     /// <summary>
-    /// 按分辨率提醒给出的方案修正
+    /// Plan correction given by resolution reminder
     /// </summary>
     [RelayCommand]
     private void FixResolution()
@@ -336,7 +336,7 @@ public partial class GenshinStartArgsViewModel : ViewModel
     }
 
     /// <summary>
-    /// 界面选项变化：重新拼接最终参数
+    /// Interface option changes: Re-splicing final parameters
     /// </summary>
     private void OnOptionsChanged()
     {
@@ -352,7 +352,7 @@ public partial class GenshinStartArgsViewModel : ViewModel
     }
 
     /// <summary>
-    /// 把参数字符串解析到界面选项上
+    /// Parse parameter strings into interface options
     /// </summary>
     private void LoadOptions(string arguments)
     {
@@ -427,8 +427,8 @@ public partial class GenshinStartArgsViewModel : ViewModel
             return option;
         }
 
-        // 参数里指定了当前没有连接的显示器，保留该选项，避免打开窗口就把参数改掉
-        option = new GenshinMonitorOption(index, string.Format(I18nService.Instance.Translate("显示器 {0}（未连接）"), index));
+        // The parameters specify a monitor that is not currently connected. Keep this option to avoid changing the parameters when opening the window.
+        option = new GenshinMonitorOption(index, string.Format(I18nService.Instance.Translate("Monitor {0} (not connected)"), index));
         _monitorOptions.Add(option);
         return option;
     }
@@ -470,7 +470,7 @@ public partial class GenshinStartArgsViewModel : ViewModel
     }
 
     /// <summary>
-    /// 检查当前显示模式与分辨率，返回提醒、修正按钮文案和修正方案
+    /// Check the current display mode and resolution, return reminders, correct button copy and correction plans
     /// </summary>
     private (string Warning, string FixText, (GenshinDisplayMode Mode, int Width, int Height)? Fix) EvaluateResolution()
     {
@@ -484,22 +484,22 @@ public partial class GenshinStartArgsViewModel : ViewModel
         var mode = SelectedDisplayMode.Mode;
         if (mode == GenshinDisplayMode.Windowed && (width >= monitor.Width || height >= monitor.Height))
         {
-            // 改成无边框后若仍超出屏幕，会继续提示“改为屏幕分辨率”
-            return (I18nService.Instance.Translate("窗口模式的分辨率不小于屏幕分辨率时，标题栏会让窗口超出屏幕，建议改用无边框窗口或更小的分辨率。"),
-                I18nService.Instance.Translate("改用无边框窗口"),
+            // If it is still beyond the screen after changing to borderless, it will continue to prompt "Change to screen resolution"
+            return (I18nService.Instance.Translate("In windowed mode, a resolution as large as the screen makes the title bar push the window off-screen. Use a borderless window or a smaller resolution."),
+                I18nService.Instance.Translate("Switch to borderless window"),
                 (GenshinDisplayMode.Borderless, width.Value, height.Value));
         }
 
         if (width > monitor.Width || height > monitor.Height)
         {
-            return (I18nService.Instance.Translate("分辨率超过了显示器的分辨率，游戏画面可能显示不完整。"),
+            return (I18nService.Instance.Translate("The resolution exceeds the monitor's resolution; part of the game may be cut off."),
                 FormatChangeTo(monitor.Width, monitor.Height),
                 (mode, monitor.Width, monitor.Height));
         }
 
         if (Math.Abs((double)width.Value / height.Value - 16d / 9d) > 0.01)
         {
-            // 选能放进屏幕的最大 16:9 分辨率；窗口模式要给标题栏留出空间
+            // Choose the largest 16:9 resolution that will fit on the screen; leave room for the title bar in windowed mode
             var (fixWidth, fixHeight) = Standard16By9Resolutions.FirstOrDefault(r => mode == GenshinDisplayMode.Windowed
                 ? r.Width < monitor.Width && r.Height < monitor.Height
                 : r.Width <= monitor.Width && r.Height <= monitor.Height);
@@ -508,7 +508,7 @@ public partial class GenshinStartArgsViewModel : ViewModel
                 (fixWidth, fixHeight) = Standard16By9Resolutions[^1];
             }
 
-            return (I18nService.Instance.Translate("BetterGI 的识别基于 16:9 画面，非 16:9 分辨率可能导致部分功能识别异常。"),
+            return (I18nService.Instance.Translate("BetterGI recognition is based on a 16:9 image; other aspect ratios may cause some features to misrecognize."),
                 FormatChangeTo(fixWidth, fixHeight),
                 (mode, fixWidth, fixHeight));
         }
@@ -518,7 +518,7 @@ public partial class GenshinStartArgsViewModel : ViewModel
 
     private static string FormatChangeTo(int width, int height)
     {
-        return string.Format(I18nService.Instance.Translate("改为 {0}"), $"{width} × {height}");
+        return string.Format(I18nService.Instance.Translate("Change to {0}"), $"{width} × {height}");
     }
 
     private static List<GenshinDisplayModeOption> CreateDisplayModes()
@@ -526,31 +526,31 @@ public partial class GenshinStartArgsViewModel : ViewModel
         return
         [
             new(GenshinDisplayMode.Default,
-                I18nService.Instance.Translate("不指定"),
-                I18nService.Instance.Translate("沿用游戏内的显示模式设置"),
+                I18nService.Instance.Translate("Not specified"),
+                I18nService.Instance.Translate("Use the in-game display mode setting"),
                 string.Empty),
             new(GenshinDisplayMode.Borderless,
-                I18nService.Instance.Translate("无边框窗口"),
-                I18nService.Instance.Translate("没有标题栏和边框的窗口。分辨率与屏幕一致时看起来和全屏一样，切换窗口更流畅"),
+                I18nService.Instance.Translate("Borderless window"),
+                I18nService.Instance.Translate("A window without title bar or border. At screen resolution it looks like fullscreen but switches windows more smoothly."),
                 GenshinStartArguments.PopupWindow),
             new(GenshinDisplayMode.Windowed,
-                I18nService.Instance.Translate("窗口"),
-                I18nService.Instance.Translate("带标题栏的普通窗口，可以拖动位置，适合挂机时同时使用电脑"),
+                I18nService.Instance.Translate("Window"),
+                I18nService.Instance.Translate("A normal window with a title bar that can be moved. Handy when using the PC while BetterGI runs."),
                 $"{GenshinStartArguments.ScreenFullscreen} 0"),
             new(GenshinDisplayMode.Fullscreen,
-                I18nService.Instance.Translate("全屏"),
-                I18nService.Instance.Translate("游戏画面铺满整个屏幕"),
+                I18nService.Instance.Translate("Fullscreen"),
+                I18nService.Instance.Translate("The game fills the whole screen"),
                 $"{GenshinStartArguments.ScreenFullscreen} 1"),
             new(GenshinDisplayMode.ExclusiveFullscreen,
-                I18nService.Instance.Translate("独占全屏"),
-                I18nService.Instance.Translate("游戏独占显示输出。与游戏内浏览器不兼容，切出游戏较慢，不了解请不要选择"),
+                I18nService.Instance.Translate("Exclusive fullscreen"),
+                I18nService.Instance.Translate("The game takes exclusive control of the display. Incompatible with the in-game browser and slow to Alt+Tab. Don't choose it unless you know what it does."),
                 $"{GenshinStartArguments.WindowMode} exclusive {GenshinStartArguments.ScreenFullscreen} 1")
         ];
     }
 
     private static List<GenshinResolutionOption> CreateResolutions(DisplayMonitorInfo primary)
     {
-        var recommended = I18nService.Instance.Translate("推荐");
+        var recommended = I18nService.Instance.Translate("Recommended");
         var fixedList = new List<(int Width, int Height, string Hint)>
         {
             (1280, 720, "720P"),
@@ -564,7 +564,7 @@ public partial class GenshinStartArgsViewModel : ViewModel
             (3440, 1440, "21:9"),
         };
 
-        var currentScreen = I18nService.Instance.Translate("当前屏幕");
+        var currentScreen = I18nService.Instance.Translate("Current screen");
         var index = fixedList.FindIndex(r => r.Width == primary.Width && r.Height == primary.Height);
         if (index >= 0)
         {
@@ -578,13 +578,13 @@ public partial class GenshinStartArgsViewModel : ViewModel
 
         var result = new List<GenshinResolutionOption>
         {
-            new(GenshinResolutionKind.None, 0, 0, I18nService.Instance.Translate("不指定"),
-                I18nService.Instance.Translate("沿用游戏内设置"))
+            new(GenshinResolutionKind.None, 0, 0, I18nService.Instance.Translate("Not specified"),
+                I18nService.Instance.Translate("Use in-game setting"))
         };
         result.AddRange(fixedList.Select(r => new GenshinResolutionOption(GenshinResolutionKind.Fixed, r.Width, r.Height,
             $"{r.Width} × {r.Height}", r.Hint)));
-        result.Add(new GenshinResolutionOption(GenshinResolutionKind.Custom, 0, 0, I18nService.Instance.Translate("自定义"),
-            I18nService.Instance.Translate("手动输入宽高")));
+        result.Add(new GenshinResolutionOption(GenshinResolutionKind.Custom, 0, 0, I18nService.Instance.Translate("Custom"),
+            I18nService.Instance.Translate("Enter width and height")));
         return result;
     }
 
@@ -592,15 +592,15 @@ public partial class GenshinStartArgsViewModel : ViewModel
     {
         var result = new ObservableCollection<GenshinMonitorOption>
         {
-            new(null, I18nService.Instance.Translate("不指定（沿用游戏上次所在的显示器）"))
+            new(null, I18nService.Instance.Translate("Not specified (monitor the game last used)"))
         };
 
         foreach (var monitor in monitors)
         {
-            var title = string.Format(I18nService.Instance.Translate("显示器 {0}"), monitor.Index);
+            var title = string.Format(I18nService.Instance.Translate("Monitor {0}"), monitor.Index);
             if (monitor.IsPrimary)
             {
-                title += I18nService.Instance.Translate("（主显示器）");
+                title += I18nService.Instance.Translate(" (primary)");
             }
 
             result.Add(new GenshinMonitorOption(monitor.Index, $"{title} · {monitor.Width} × {monitor.Height}"));

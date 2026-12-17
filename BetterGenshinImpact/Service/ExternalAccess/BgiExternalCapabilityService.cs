@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 namespace BetterGenshinImpact.Service.ExternalAccess;
 
 /// <summary>
-/// 提供可由多种外部传输协议复用的 BetterGI 基础能力。
+/// Provides BetterGI basic capabilities that can be reused by multiple external transport protocols.
 /// </summary>
 public sealed class BgiExternalCapabilityService(InstanceService instanceService) : IBgiExternalCapabilityService
 {

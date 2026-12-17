@@ -16,7 +16,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
         [Theory]
         [InlineData(@"20250225101304534_ThrowRod_Succeeded.png", BaitType.FalseWormBait)]
         /// <summary>
-        /// 测试各种抛竿，结果为成功
+        /// Tested various casts with successful results
         /// </summary>
         public async Task ThrowRodTest_VariousFish_ShouldSuccess(string screenshot1080p, BaitType selectedBait)
         {
@@ -53,7 +53,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
         [InlineData(@"20250225101304534_ThrowRod_Succeeded.png", BaitType.FakeFlyBait)]
         [InlineData(@"20250226162217468_ThrowRod_Succeeded.png", BaitType.FruitPasteBait, Skip = "当前模型判定与测试预期不一致，暂不执行。")]
         /// <summary>
-        /// 测试各种抛竿，未满足HutaoFisher判定，结果为运行中
+        /// Tested various throwing rods and found that the HutaoFisher judgment was not met, and the result was "Running"
         /// </summary>
         public async Task ThrowRodTest_VariousFish_ShouldFail(string screenshot1080p, BaitType selectedBait)
         {
@@ -88,7 +88,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
         [Theory]
         [InlineData(@"20250225101304534_ThrowRod_Succeeded.png", BaitType.FlashingMaintenanceMekBait)]
         /// <summary>
-        /// 测试各种抛竿，无鱼饵适用鱼，结果为失败
+        /// Tested various throwing rods, no bait is suitable for fish, the result is failure
         /// </summary>
         public async Task ThrowRodTest_NoBaitFish_ShouldFail(string screenshot1080p, BaitType selectedBait)
         {
@@ -132,8 +132,8 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
         }
 
         /// <summary>
-        /// 抛竿时，给定三条炮鲀鱼，并且确定算法能将下杆点从鱼的左侧移动到最左侧的炮鲀鱼上，此时希望“当前鱼”能始终锁定在最左侧的鱼上
-        /// 由于偶尔观测到“摇摆”行为的出现，故设计此测试
+        /// When casting the rod, three puffer fish are given, and it is determined that the algorithm can move the down rod point from the left side of the fish to the leftmost pufferfish. At this time, it is hoped that the "current fish" can always be locked on the leftmost fish.
+        /// This test was designed due to the occasional observation of "swaying" behavior.
         /// </summary>
         [Fact]
         public async Task ThrowRodTest_Target_ShouldBeTheLeftOne()
@@ -186,7 +186,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
         [InlineData(@"202502252347412417.png")]
         [InlineData(@"202503012143011486@900p.png")]
         /// <summary>
-        /// 测试各种抛竿，超时未找到落点，结果为失败
+        /// Testing various throwing poles, the landing point was not found after a timeout, and the result was failure.
         /// </summary>
         public async Task ThrowRodTest_NoTarget_ShouldFail(string screenshot1080p)
         {
@@ -229,7 +229,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
         [Theory]
         [InlineData(@"202502252347412417.png")]
         /// <summary>
-        /// 测试抛竿循环，3次超时未找到落点，结果为失败并退出
+        /// Test the pole throwing cycle. After 3 timeouts, the landing point was not found. The result was failure and exit.
         /// </summary>
         public async Task ThrowRodTest_NoTarget_3Times_ShouldFailAndAbort(string screenshot1080p)
         {

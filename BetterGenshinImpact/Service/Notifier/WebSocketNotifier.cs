@@ -25,7 +25,7 @@ namespace BetterGenshinImpact.Service.Notifier
         }
 
         /// <summary>
-        /// 创建 WebSocket，代理跟随网络与代理设置
+        /// Create WebSocket, proxy follows network and proxy settings
         /// </summary>
         private static ClientWebSocket CreateSocket()
         {
@@ -68,7 +68,7 @@ namespace BetterGenshinImpact.Service.Notifier
                 var json = JsonSerializer.Serialize(notificationData, _jsonSerializerOptions);
                 var buffer = System.Text.Encoding.UTF8.GetBytes(json);
                 await _webSocket.SendAsync(new ArraySegment<byte>(buffer), WebSocketMessageType.Text, true, _cts.Token);
-                await CloseAsync(); // 添加关闭连接的代码
+                await CloseAsync(); // Add code to close the connection
             }
             catch (WebSocketException ex)
             {
@@ -89,9 +89,9 @@ namespace BetterGenshinImpact.Service.Notifier
 
         public void Dispose()
         {
-            // 只释放自己拥有的 WebSocket；不取消共享的 _webSocketCts——
-            // 该令牌源由 NotificationService 拥有并在应用关闭时统一取消，
-            // 刷新通知器时若在此取消会导致重建后的 WebSocketNotifier 继续使用已取消令牌。
+            // Only release the WebSocket you own; do not cancel the shared _webSocketCts——
+            // The token source is owned by the NotificationService and is canceled uniformly when the app is closed.
+            // Canceling here when refreshing the notifier will cause the rebuilt WebSocketNotifier to continue to use the canceled token.
             _webSocket.Dispose();
         }
 

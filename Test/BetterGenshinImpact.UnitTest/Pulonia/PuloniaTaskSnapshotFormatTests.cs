@@ -5,13 +5,13 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.UnitTest.Pulonia;
 
 /// <summary>
-/// 固定运行快照（含展开节点树）的持久化格式：旧快照读入后再写出必须逐字一致，已排队或中断的运行才能按原快照续跑。
+/// The persistence format of fixed running snapshots (including expanded node trees): old snapshots read in and then written out must be consistent word-for-word, and queued or interrupted runs can continue to run according to the original snapshot.
 /// </summary>
 public sealed class PuloniaTaskSnapshotFormatTests
 {
     /// <summary>
-    /// 按旧实现输出格式写成的运行快照：覆盖空值、false、0、整数与浮点、超长整数、类日期字符串、转义、
-    /// 嵌套对象和空集合，以及仓库资源、路线刷新规则和继承后的执行策略。
+    /// Running snapshot written in the old implementation output format: covering null, false, 0, integers and floating point, very long integers, date-like strings, escaping,
+    /// Nested objects and empty collections, as well as warehouse resources, route refresh rules and inherited execution strategies.
     /// </summary>
     private const string LegacySnapshotJson = """
         {
@@ -109,7 +109,7 @@ public sealed class PuloniaTaskSnapshotFormatTests
         """;
 
     /// <summary>
-    /// 旧快照读入后再写出逐字一致：字段名、顺序、空值、数值类型与字符串内容都不变。
+    /// The old snapshot is read in and then written out verbatim: field names, order, null values, numeric types and string contents remain unchanged.
     /// </summary>
     [Fact]
     public void LegacySnapshot_RoundTripsWithoutChanges()
@@ -117,12 +117,12 @@ public sealed class PuloniaTaskSnapshotFormatTests
         var snapshot = PuloniaTaskJson.ReadSnapshot(LegacySnapshotJson);
 
         Assert.Equal(LegacySnapshotJson.ReplaceLineEndings("\n"), snapshot.ToJson().ReplaceLineEndings("\n"));
-        // 再读一次仍得到相同文本，续跑后再次归档也不会漂移。
+        // You will still get the same text when you read it again, and it will not drift if you archive it again after continuing the run.
         Assert.Equal(snapshot.ToJson(), PuloniaTaskJson.ReadSnapshot(snapshot.ToJson()).ToJson());
     }
 
     /// <summary>
-    /// 展开节点对外只给出参数和策略的副本；修改副本或构造时传入的对象都不影响运行树和持久化内容。
+    /// Expanding the node only gives a copy of the parameters and strategies to the outside world; modifying the copy or the objects passed in during construction will not affect the run tree and persistence content.
     /// </summary>
     [Fact]
     public void PreparedTask_ExposesIndependentCopies()
@@ -130,7 +130,7 @@ public sealed class PuloniaTaskSnapshotFormatTests
         var snapshot = PuloniaTaskJson.ReadSnapshot(LegacySnapshotJson);
         var leaf = snapshot.RootTask.Children[0];
 
-        // 1. 修改读取到的副本
+        // 1. Modify the read copy
         var parameters = leaf.Parameters;
         parameters["text"] = "被修改";
         ((JObject)parameters["nested"]!)["inner"] = null;
@@ -144,7 +144,7 @@ public sealed class PuloniaTaskSnapshotFormatTests
         Assert.Equal(2, leaf.Policy.MaxRetries);
         Assert.Equal(LegacySnapshotJson.ReplaceLineEndings("\n"), snapshot.ToJson().ReplaceLineEndings("\n"));
 
-        // 2. 修改构造时传入的对象
+        // 2. Modify the object passed in during construction
         var inputParameters = new JObject { ["value"] = 1 };
         var inputPolicy = new PuloniaTaskPolicy { MaxRetries = 1 };
         var sources = new Dictionary<string, string> { ["value"] = "node" };

@@ -6,12 +6,12 @@ using System.Windows.Input;
 namespace BetterGenshinImpact.View.Behavior;
 
 /// <summary>
-/// 在自定义标题栏内独占右键事件并打开控件自己的菜单，避免同时弹出 Windows 系统菜单。
+/// Exclusively occupy the right-click event in the custom title bar and open the control's own menu to avoid popping up the Windows system menu at the same time.
 /// </summary>
 public sealed class TitleBarContextMenuBehavior : Behavior<FrameworkElement>
 {
     /// <summary>
-    /// 订阅标题栏交互控件的右键抬起事件。
+    /// Subscribe to the right-click raise event of the title bar interactive control.
     /// </summary>
     protected override void OnAttached()
     {
@@ -20,7 +20,7 @@ public sealed class TitleBarContextMenuBehavior : Behavior<FrameworkElement>
     }
 
     /// <summary>
-    /// 解除右键事件订阅，避免控件释放后仍被行为引用。
+    /// Unsubscribe from the right-click event to prevent the control from being referenced by the behavior after it is released.
     /// </summary>
     protected override void OnDetaching()
     {
@@ -29,7 +29,7 @@ public sealed class TitleBarContextMenuBehavior : Behavior<FrameworkElement>
     }
 
     /// <summary>
-    /// 手动打开实例菜单并终止事件路由，使标题栏不再继续显示系统菜单。
+    /// Manually open the instance menu and terminate event routing so that the title bar no longer displays the system menu.
     /// </summary>
     private void OnPreviewMouseRightButtonUp(object sender, MouseButtonEventArgs e)
     {

@@ -1,25 +1,25 @@
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 一次运行中某个节点子树（例如一条龙清单的一行）的汇总状态，只用于展示，不持久化、不参与执行判断。
+/// The summary status of a certain node subtree (such as a row in a one-stop list) in a run is only used for display and is not persisted or involved in execution judgment.
 /// </summary>
 public enum PuloniaTaskSubtreeStatus
 {
-    /// <summary>没有相关运行或本子树尚无结果。</summary>
+    /// <summary>There are no related runs or there are no results yet for this subtree. </summary>
     NotRun,
 
-    /// <summary>运行仍在执行本子树内的节点。</summary>
+    /// <summary>Run the node still executing in this subtree. </summary>
     Running,
 
-    /// <summary>子树内存在失败或超时的尝试。</summary>
+    /// There were failed or timed-out attempts within the <summary> subtree. </summary>
     Failed,
 
-    /// <summary>子树内存在待处理或已执行未核验的尝试，需要核对游戏状态。</summary>
+    /// There are pending or unverified attempts in the <summary> subtree, and the game status needs to be checked. </summary>
     NeedsVerification,
 
-    /// <summary>子树内全部尝试均已执行完成。</summary>
+    /// All attempts in the <summary> subtree have been executed. </summary>
     Completed,
 
-    /// <summary>有结果但既未全部完成也未失败，例如被跳过或停止。</summary>
+    /// <summary>Has results but is neither fully completed nor failed, such as being skipped or stopped. </summary>
     SkippedOrStopped
 }

@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -14,22 +14,22 @@ using System.Net.Http.Json;
 using System.Net.Sockets;
 using System.Text.Json;
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Tts;
-/// <summary>GptSovitsEngine：原神自动配音的业务类型。</summary>
+/// <summary>GptSovitsEngine: The business type of automatic dubbing for Genshin Impact. </summary>
 public sealed partial class GptSovitsEngine(Func<TimeoutSettings, HttpClient> clientFactory,
     ReferenceAudioSelector selector, IWavProcessor wavProcessor) : IStreamingTtsEngine, ITtsProvider
 {
-    /// <summary>保护异步操作所有权，确保停止等待已发出的工作。</summary>
+    /// <summary>Protect ownership of async operations and ensure you stop waiting for issued work. </summary>
     private readonly SemaphoreSlim _ownership = new(1, 1);
-    /// <summary>关闭本地 HTTP 连接的取消源。</summary>
+    /// <summary> Close the cancellation source for local HTTP connections. </summary>
     private readonly CancellationTokenSource _shutdown = new();
-    /// <summary>标记远端请求状态未知，禁止继续覆盖后端权重。</summary>
+    /// <summary> marks the remote request status as unknown and prohibits continued overwriting of the backend weight. </summary>
     private bool _backendUnknown;
 
-    /// <summary>串行切换声线权重并读取完整语音响应，取消后丢弃结果。</summary>
+    /// <summary> Switch the voice weight serially and read the complete voice response. Discard the result after canceling. </summary>
     public Task<TtsResult> SynthesizeAsync(AppSettings settings, TtsRequest request, IProgress<TtsPhase>? progress,
         CancellationToken cancellationToken) => SynthesizeOwnedAsync(settings, request, progress, cancellationToken, null);
 
-    /// <summary>完整与流式共用同一个切权/在途HTTP所有权，Ready不能提前释放它。</summary>
+    /// <summary>Complete and streaming share the same cut/in-transit HTTP ownership, and Ready cannot release it early. </summary>
     private async Task<TtsResult> SynthesizeOwnedAsync(AppSettings settings, TtsRequest request, IProgress<TtsPhase>? progress,
         CancellationToken cancellationToken, Action<StreamingPcmAudio>? ready)
     {
@@ -38,9 +38,9 @@ public sealed partial class GptSovitsEngine(Func<TimeoutSettings, HttpClient> cl
         try
         {
             if (_backendUnknown)
-                throw new VoiceException(VoiceErrorCode.BackendUnknown, "后端状态未知。请先重启 GPT-SoVITS，再重启本程序。", true);
+                throw new VoiceException(VoiceErrorCode.BackendUnknown, "Backend status is unknown. Please restart GPT-SoVITS first, and then restart this program.", true);
             if (string.IsNullOrWhiteSpace(request.Text))
-                throw new VoiceException(VoiceErrorCode.Configuration, "请输入台词。");
+                throw new VoiceException(VoiceErrorCode.Configuration, "Please enter your lines.");
             var reference = selector.Select(request.Voice, request.Emotion);
             Validate(settings);
             await Task.Run(() => ValidateAssets(request.Voice, reference.Audio, settings.Voice.ServerSidePaths), queueToken.Token).ConfigureAwait(false);
@@ -75,7 +75,7 @@ public sealed partial class GptSovitsEngine(Func<TimeoutSettings, HttpClient> cl
         finally { _ownership.Release(); }
     }
 
-    /// <summary>请求 GPT-SoVITS 切换权重，必须收到 success 确认。</summary>
+    /// <summary>Request GPT-SoVITS to switch weight, and must receive success confirmation. </summary>
     private async Task SetWeightsAsync(HttpClient client, string endpoint, string path, TimeoutSettings timeouts)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_shutdown.Token);
@@ -86,7 +86,7 @@ public sealed partial class GptSovitsEngine(Func<TimeoutSettings, HttpClient> cl
                 HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
             var body = await response.Content.ReadAsStringAsync(timeout.Token).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
-                throw new VoiceException(VoiceErrorCode.WeightRejected, $"切换权重被拒绝：HTTP {(int)response.StatusCode}，{body}");
+                throw new VoiceException(VoiceErrorCode.WeightRejected, $"Switch weight rejected: HTTP {(int)response.StatusCode}, {body}");
             try
             {
                 using var json = JsonDocument.Parse(body);
@@ -97,7 +97,7 @@ public sealed partial class GptSovitsEngine(Func<TimeoutSettings, HttpClient> cl
             }
             catch (JsonException exception)
             {
-                throw new VoiceException(VoiceErrorCode.WeightRejected, "切换权重没有返回 success 确认。", false, exception);
+                throw new VoiceException(VoiceErrorCode.WeightRejected, "Switching weights does not return a success confirmation.", false, exception);
             }
         }
         catch (OperationCanceledException exception) { throw TimeoutError(exception); }
@@ -105,7 +105,7 @@ public sealed partial class GptSovitsEngine(Func<TimeoutSettings, HttpClient> cl
         catch (IOException exception) { throw Interrupted(exception); }
     }
 
-    /// <summary>读取 HTTP 响应至正常 EOF，禁止接受截断音频。</summary>
+    /// <summary>Read HTTP response to normal EOF, disable acceptance of truncated audio. </summary>
     private async Task<(byte[] Bytes, double Elapsed, double FirstByte)> ReadSynthesisAsync(HttpClient client,
         AppSettings settings, TtsRequest request, ReferenceSelection reference)
     {
@@ -129,7 +129,7 @@ public sealed partial class GptSovitsEngine(Func<TimeoutSettings, HttpClient> cl
             if (!response.IsSuccessStatusCode)
             {
                 var body = await response.Content.ReadAsStringAsync(timeout.Token).ConfigureAwait(false);
-                throw new VoiceException(VoiceErrorCode.SynthesisRejected, $"合成被拒绝：HTTP {(int)response.StatusCode}，{body}");
+                throw new VoiceException(VoiceErrorCode.SynthesisRejected, $"Synthesis rejected: HTTP {(int)response.StatusCode}, {body}");
             }
             await using var bodyStream = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
             using var buffer = new MemoryStream();
@@ -141,7 +141,7 @@ public sealed partial class GptSovitsEngine(Func<TimeoutSettings, HttpClient> cl
                 if (count == 0) break;
                 firstByte ??= watch.Elapsed.TotalSeconds;
                 if (buffer.Length + count > 32 * 1024 * 1024)
-                    throw new VoiceException(VoiceErrorCode.InvalidAudio, "完整 WAV 超过32MiB预算；已关闭本地连接，后端状态未知。", true);
+                    throw new VoiceException(VoiceErrorCode.InvalidAudio, "Full WAV exceeds 32MiB budget; local connection closed, backend status unknown.", true);
                 buffer.Write(block, 0, count);
             }
             var elapsed = watch.Elapsed.TotalSeconds;
@@ -154,32 +154,32 @@ public sealed partial class GptSovitsEngine(Func<TimeoutSettings, HttpClient> cl
         catch (IOException exception) { throw Interrupted(exception); }
     }
 
-    /// <summary>合成前确认权重、参考音频和逐字参考文本存在。</summary>
+    /// <summary>Confirm that weights, reference audio and verbatim reference text exist before synthesis. </summary>
     private static void ValidateAssets(VoiceBinding voice, ReferenceAudio reference, bool serverSidePaths)
     {
         foreach (var path in new[] { voice.GptWeightsPath, voice.SovitsWeightsPath, reference.Path })
             if (string.IsNullOrWhiteSpace(path) || (!serverSidePaths && !File.Exists(path)))
-                throw new VoiceException(VoiceErrorCode.Configuration, $"资产路径缺失或本机文件不存在：{path}");
+                throw new VoiceException(VoiceErrorCode.Configuration, $"The asset path is missing or the native file does not exist: {path}");
         if (string.IsNullOrWhiteSpace(reference.PromptText))
-            throw new VoiceException(VoiceErrorCode.Configuration, "参考音频文本不能为空。");
+            throw new VoiceException(VoiceErrorCode.Configuration, "Reference audio text cannot be empty.");
     }
 
-    /// <summary>把超时或本地关闭映射为后端状态未知的错误。</summary>
+    /// <summary>Map timeouts or local shutdowns as errors with unknown backend status. </summary>
     private VoiceException TimeoutError(OperationCanceledException exception) => _shutdown.IsCancellationRequested
-        ? new(VoiceErrorCode.Cancelled, "本地已关闭连接；无法确认远端任务结束。", true, exception)
-        : new(VoiceErrorCode.Timeout, "等待后端超时；后端状态未知。", true, exception);
-    /// <summary>区分连接不可达与响应中断。</summary>
+        ? new(VoiceErrorCode.Cancelled, "The connection has been closed locally; the end of the remote task cannot be confirmed.", true, exception)
+        : new(VoiceErrorCode.Timeout, "Timeout waiting for backend; backend status unknown.", true, exception);
+    /// <summary>Distinguish between connection unreachable and response interruption. </summary>
     private static VoiceException TransportError(HttpRequestException exception)
     {
         if (exception.InnerException is SocketException { SocketErrorCode: SocketError.ConnectionRefused or SocketError.HostNotFound })
-            return new(VoiceErrorCode.Unreachable, "无法连接 GPT-SoVITS，请检查服务地址和服务进程。", false, exception);
+            return new(VoiceErrorCode.Unreachable, "Unable to connect to GPT-SoVITS, please check the service address and service process.", false, exception);
         return Interrupted(exception);
     }
-    /// <summary>构造响应中断且远端状态未知的错误。</summary>
+    /// <summary>Construction response is interrupted and the remote status is unknown. </summary>
     private static VoiceException Interrupted(Exception exception) => new(VoiceErrorCode.InterruptedResponse,
-        "后端响应中断，无法确认完整音频或远端任务结束；后端状态未知。", true, exception);
-    /// <summary>中断本地 HTTP 等待，不向后端发送关闭指令。</summary>
+        "The backend response is interrupted and the complete audio or the end of the remote task cannot be confirmed; the backend status is unknown.", true, exception);
+    /// <summary>Interrupt local HTTP wait and do not send a shutdown command to the backend. </summary>
     public void Shutdown() => _shutdown.Cancel();
-    /// <summary>释放本实例拥有的本地资源。</summary>
+    /// <summary>Release local resources owned by this instance. </summary>
     public void Dispose() => Shutdown();
 }

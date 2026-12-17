@@ -4,12 +4,12 @@ using BetterGenshinImpact.GameTask.Common;
 namespace BetterGenshinImpact.UnitTest.GameTaskTests;
 
 /// <summary>
-/// 游戏等待的停止回归，不初始化应用宿主、不访问真实窗口或模拟输入。
+/// The game waits for a stop return without initializing the application host, accessing the real window, or simulating input.
 /// </summary>
 public sealed class GameTaskWaitTests
 {
     /// <summary>
-    /// 已取消时优先中断，不能再访问可能已被释放的游戏窗口。
+    /// When canceled, priority is given to interrupting, and game windows that may have been released can no longer be accessed.
     /// </summary>
     [Fact]
     public void AlreadyCancelled_DoesNotAccessRuntime()
@@ -21,7 +21,7 @@ public sealed class GameTaskWaitTests
     }
 
     /// <summary>
-    /// 游戏失焦时的长同步等待必须响应取消，不等整段延时完成。
+    /// The long synchronization wait when the game is out of focus must be canceled without waiting for the entire delay to be completed.
     /// </summary>
     [Fact]
     public async Task LongWait_CancellationInterruptsImmediately()
@@ -43,7 +43,7 @@ public sealed class GameTaskWaitTests
     }
 
     /// <summary>
-    /// 截图重试等无令牌调用也必须在运行环境解绑或游戏退出后结束等待。
+    /// Tokenless calls such as screenshot retry must also end after the running environment is unbound or the game exits.
     /// </summary>
     [Theory]
     [InlineData(60000)]
@@ -73,7 +73,7 @@ public sealed class GameTaskWaitTests
     }
 
     /// <summary>
-    /// 已停止的环境不能进入新一轮暂停或焦点恢复。
+    /// A stopped environment cannot enter a new pause or focus recovery cycle.
     /// </summary>
     [Fact]
     public void StoppedRuntime_RejectsFurtherWaiting()
@@ -84,7 +84,7 @@ public sealed class GameTaskWaitTests
     }
 
     /// <summary>
-    /// 正常环境允许零延时，同时保持 Thread.Sleep 对非法负值的约束。
+    /// Normal circumstances allow zero latency while maintaining Thread.Sleep's constraints on illegal negative values.
     /// </summary>
     [Fact]
     public void HealthyRuntime_ZeroDelayCompletesAndInvalidDelayIsRejected()

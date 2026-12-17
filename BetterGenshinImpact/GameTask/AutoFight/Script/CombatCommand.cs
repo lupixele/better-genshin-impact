@@ -41,12 +41,12 @@ public class CombatCommand
             Args = [];
         }
 
-        // 校验参数
+        // Check parameters
         if (Method == Method.Walk)
         {
-            AssertUtils.IsTrue(Args.Count == 2, "walk方法必须有两个入参，第一个参数是方向，第二个参数是行走时间。例：walk(s, 0.2)");
+            AssertUtils.IsTrue(Args.Count == 2, "The walk method must have two input parameters, the first parameter is the direction, and the second parameter is the walking time. Example: walk(s, 0.2)");
             var s = ParseSeconds(Args[1]);
-            AssertUtils.IsTrue(s > 0, "行走时间必须大于0");
+            AssertUtils.IsTrue(s > 0, "Walking time must be greater than 0");
         }
         else if (Method == Method.W || Method == Method.A || Method == Method.S || Method == Method.D)
         {
@@ -54,30 +54,30 @@ public class CombatCommand
         }
         else if (Method == Method.MoveBy)
         {
-            AssertUtils.IsTrue(Args.Count == 2, "moveby方法必须有两个入参，分别是x和y。例：moveby(100, 100))");
+            AssertUtils.IsTrue(Args.Count == 2, "The moveby method must have two input parameters, x and y. Example: moveby(100, 100))");
         }
         else if (Method == Method.KeyDown || Method == Method.KeyUp || Method == Method.KeyPress)
         {
-            AssertUtils.IsTrue(Args.Count == 1, $"{Method.Alias[0]}方法必须有一个入参，代表按键");
+            AssertUtils.IsTrue(Args.Count == 1, $"{Method.Alias[0]}The method must have an input parameter, which represents the button");
             try
             {
                 User32Helper.ToVk(Args[0]);
             }
             catch
             {
-                throw new ArgumentException($"{Method.Alias[0]}方法的入参必须是VirtualKeyCodes枚举中的值，当前入参 {Args[0]} 不合法");
+                throw new ArgumentException($"{Method.Alias[0]}The input parameter of the method must be the value in the VirtualKeyCodes enumeration. The current input parameter{Args[0]}illegal");
             }
         }
         else if (Method == Method.Scroll)
         {
-            AssertUtils.IsTrue(Args.Count == 1, "scroll方法必须有一个入参，代表滚动格数。例：scroll(1) 或 scroll(-1)");
-            AssertUtils.IsTrue(int.TryParse(Args[0], out _), "滚动格数必须是整数");
+            AssertUtils.IsTrue(Args.Count == 1, "The scroll method must have an input parameter, representing the number of scrolling cells. Example: scroll(1) or scroll(-1)");
+            AssertUtils.IsTrue(int.TryParse(Args[0], out _), "The number of scrolling cells must be an integer");
         }
     }
     
     /// <summary>
-    /// 解析以秒为单位的参数。策略文本里的小数点固定为 '.'，不能跟随系统区域设置，
-    /// 否则在以 ',' 为小数点、'.' 为千分位的区域（如 pt-BR、de-DE）里 "0.85" 会被读成 85。
+    /// Parses the argument in seconds. The decimal point in the policy text is fixed to '.' and cannot follow the system locale.
+    /// Otherwise, "0.85" will be read as 85 in a range with ',' as the decimal point and '.' as the thousandth place (such as pt-BR, de-DE).
     /// </summary>
     internal static double ParseSeconds(string value)
     {
@@ -99,7 +99,7 @@ public class CombatCommand
         }
         else
         {
-            // 其余情况要进行角色切换
+            // In other cases, role switching is required
             avatar = combatScenes.SelectAvatar(Name);
             if (avatar == null)
             {
@@ -108,12 +108,12 @@ public class CombatCommand
 
             if (lastCommand != null && lastCommand.Name != Name)
             {
-                // 上一个命令和当前命令不是同一个角色，直接切换角色
+                // The previous command and the current command are not the same role, switch roles directly
                 avatar.Switch();
             }
             else
             {
-                // 非宏类脚本，等待切换角色成功
+                // Non-macro script, waiting for role switching to be successful
                 if (Method != Method.Wait
                     && Method != Method.MouseDown
                     && Method != Method.MouseUp
@@ -141,7 +141,7 @@ public class CombatCommand
             var fast = Args != null && Args.Contains("fast");
             if (fast)
             {
-                // 快速跳过e
+                // Quick skip e
                 if (!avatar.IsSkillReady(true))
                 {
                     return;
@@ -149,7 +149,7 @@ public class CombatCommand
             }
             else if (wait)
             {
-                // 等待e结束,同步等待
+                // Wait for e to end, synchronize waiting
                 avatar.WaitSkillCd().Wait();
             }
 
@@ -219,7 +219,7 @@ public class CombatCommand
         }
         else if (Method == Method.Check)
         {
-            // check动作在AutoFightTask主循环中处理，此处不做任何操作
+            // The check action is processed in the AutoFightTask main loop, and no operation is performed here.
         }
         else if (Method == Method.Aim)
         {
@@ -241,7 +241,7 @@ public class CombatCommand
         {
             avatar.Jump();
         }
-        // 宏
+        // Macro
         else if (Method == Method.MouseDown)
         {
             if (Args is { Count: > 0 })
@@ -285,7 +285,7 @@ public class CombatCommand
             }
             else
             {
-                throw new ArgumentException("moveby方法必须有两个入参，分别是x和y。例：moveby(100, 100)");
+                throw new ArgumentException("The moveby method must have two input parameters, x and y. Example: moveby(100, 100)");
             }
         }
         else if (Method == Method.KeyDown)
@@ -308,7 +308,7 @@ public class CombatCommand
         }
         else if (Method == Method.Round)
         {
-            // 作为回合标记使用，不做任何操作
+            // Used as a turn marker, does nothing
         }
         else
         {
@@ -317,8 +317,8 @@ public class CombatCommand
     }
 
     /// <summary>
-    /// KeyUp/KeyPress 为 E 键时，触发 E 技能 CD 检测（由调度层处理，不入侵按键层）。
-    /// 内联实现：最多重试 4 次 OCR 截屏检测，防抖由 ESkillCdTracker.TriggerECheck 处理。
+    /// When KeyUp/KeyPress is the E key, E skill CD detection is triggered (processed by the scheduling layer and does not invade the key layer).
+    /// Inline implementation: OCR screenshot detection is retried up to 4 times, anti-shaking is handled by ESkillCdTracker.TriggerECheck.
     /// </summary>
     private static void TryTriggerESkillCdCheck(Avatar avatar, string key)
     {
@@ -331,7 +331,7 @@ public class CombatCommand
             return;
         }
 
-        // 指令是解析出的数据，不持有运行环境；截图使用执行指令的角色所在的运行环境
+        // The command is parsed data and does not hold the running environment; the screenshot uses the running environment of the character executing the command.
         var runtime = avatar.Runtime;
         ESkillCdTracker.TriggerECheck(() =>
         {

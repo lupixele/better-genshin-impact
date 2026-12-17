@@ -33,7 +33,7 @@ public partial class CascadeSelector : UserControl
     }
 
     /// <summary>
-    /// 控件卸载时清理事件处理器，防止内存泄漏
+    /// Clean the event handler when the control is unloaded to prevent memory leaks
     /// </summary>
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
@@ -290,7 +290,7 @@ public partial class CascadeSelector : UserControl
     }
 
     /// <summary>
-    /// Popup 打开时添加全局滚轮事件拦截
+    /// Add global wheel event interception when Popup is opened
     /// </summary>
     private void MainPopup_Opened(object sender, EventArgs e)
     {
@@ -303,7 +303,7 @@ public partial class CascadeSelector : UserControl
     }
 
     /// <summary>
-    /// Popup 关闭时移除全局滚轮事件拦截
+    /// Remove global wheel event interception when Popup is closed
     /// </summary>
     private void MainPopup_Closed(object sender, EventArgs e)
     {
@@ -311,7 +311,7 @@ public partial class CascadeSelector : UserControl
     }
 
     /// <summary>
-    /// 移除窗口级滚轮事件处理器
+    /// Remove window level scroll wheel event handler
     /// </summary>
     private void RemoveWindowMouseWheelHandler()
     {
@@ -323,7 +323,7 @@ public partial class CascadeSelector : UserControl
     }
 
     /// <summary>
-    /// 全局滚轮事件处理，当 Popup 打开时拦截所有滚轮事件
+    /// Global scroll wheel event processing, intercept all scroll wheel events when the Popup is opened
     /// </summary>
     private void Window_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
@@ -349,7 +349,7 @@ public partial class CascadeSelector : UserControl
     }
 
     /// <summary>
-    /// 处理 Popup 内的鼠标滚轮事件，防止滚动穿透到外部页面
+    /// Handle mouse wheel events in Popup to prevent scrolling from penetrating to external pages
     /// </summary>
     private void PopupBorder_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
@@ -372,7 +372,7 @@ public partial class CascadeSelector : UserControl
     }
 
     /// <summary>
-    /// 在视觉树中查找 ScrollViewer
+    /// Find ScrollViewer in the visual tree
     /// </summary>
     private ScrollViewer? FindScrollViewer(DependencyObject parent)
     {

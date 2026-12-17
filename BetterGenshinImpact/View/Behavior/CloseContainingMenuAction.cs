@@ -5,10 +5,10 @@ using Microsoft.Xaml.Behaviors;
 
 namespace BetterGenshinImpact.View.Behavior;
 
-/// <summary>从触发按钮查找所属菜单，避免行为对象无法解析视觉祖先绑定。</summary>
+/// <summary>Find the menu it belongs to from the trigger button to prevent the behavior object from being unable to resolve the visual ancestor binding. </summary>
 public sealed class CloseContainingMenuAction : TriggerAction<FrameworkElement>
 {
-    /// <summary>关闭承载按钮的菜单，不改变筛选结果。</summary>
+    /// <summary>Close the menu hosting the button without changing the filter results. </summary>
     protected override void Invoke(object parameter)
     {
         DependencyObject? current = AssociatedObject;

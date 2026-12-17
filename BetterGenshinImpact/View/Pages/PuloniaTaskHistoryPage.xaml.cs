@@ -4,17 +4,17 @@ using BetterGenshinImpact.ViewModel.Pages;
 namespace BetterGenshinImpact.View.Pages;
 
 /// <summary>
-/// 不依赖计划编辑器的全局 Pulonia 执行记录入口，只显示运行记录；路线 CD 统一在账户页查看。
+/// The global Pulonia execution record entry does not rely on the plan editor, only the running records are displayed; the route CD is uniformly viewed on the account page.
 /// </summary>
 public partial class PuloniaTaskHistoryPage : UserControl
 {
     /// <summary>
-    /// 共用历史视图模型。
+    /// Shared history view model.
     /// </summary>
     public PuloniaTaskHistoryViewModel ViewModel { get; }
 
     /// <summary>
-    /// 通过依赖注入建立页面，使用页面自身作为绑定根。
+    /// Create the page through dependency injection, using the page itself as the binding root.
     /// </summary>
     public PuloniaTaskHistoryPage(PuloniaTaskHistoryViewModel viewModel)
     {

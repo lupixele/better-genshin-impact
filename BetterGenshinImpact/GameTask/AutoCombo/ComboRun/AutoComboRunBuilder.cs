@@ -6,8 +6,8 @@ using CsTrees.FluentBuilder;
 namespace BetterGenshinImpact.GameTask.AutoCombo.ComboRun;
 
 /// <summary>
-/// 连招行为树测试用流式构建器
-/// 仅用于手工扩展树，不参与 LLM 建树工具生成
+/// Flow builder for combo behavior tree testing
+/// Only used for manual tree expansion, does not participate in LLM tree building tool generation
 /// </summary>
 public partial class AutoComboRunBuilder : TreeBuilder<AutoComboRunBuilder>
 {
@@ -16,11 +16,11 @@ public partial class AutoComboRunBuilder : TreeBuilder<AutoComboRunBuilder>
     private readonly AutoComboRunCatalog autoComboRunCatalog;
 
     /// <summary>
-    /// 创建构建器
+    /// Create builder
     /// </summary>
-    /// <param name="runtime">本次运行所在的运行环境</param>
-    /// <param name="config">配置根</param>
-    /// <param name="avatars">队伍成员</param>
+    /// <param name="runtime">The operating environment where this operation is located</param>
+    /// <param name="config">Configure root </param>
+    /// <param name="avatars">Team member</param>
     public AutoComboRunBuilder(GameRuntime runtime, AllConfig config, Avatar[] avatars)
     {
         autoComboRunCatalog = new AutoComboRunCatalog(runtime, config, avatars);

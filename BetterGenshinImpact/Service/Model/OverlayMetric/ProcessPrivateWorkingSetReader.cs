@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 namespace BetterGenshinImpact.Service.Model.OverlayMetric;
 
 /// <summary>
-/// 读取当前进程的专用工作集（Private Working Set），与任务管理器默认“内存”列的口径一致。
+/// Read the private working set of the current process (Private Working Set), which is consistent with the caliber of the default "Memory" column of the Task Manager.
 /// </summary>
 internal static class ProcessPrivateWorkingSetReader
 {
@@ -15,17 +15,17 @@ internal static class ProcessPrivateWorkingSetReader
     private const int ProcessVmCounters = 3;
 
     /// <summary>
-    /// GetCurrentProcess 返回的伪句柄，无需关闭。
+    /// The pseudo handle returned by GetCurrentProcess does not need to be closed.
     /// </summary>
     private static readonly IntPtr CurrentProcessHandle = new(-1);
 
     /// <summary>
-    /// 读取当前进程的专用工作集字节数。
+    /// Read the number of bytes of the current process's private working set.
     /// </summary>
-    /// <returns>专用工作集字节数；系统不支持（如旧版 Windows、Wine）时回退为工作集字节数。</returns>
+    /// <returns>The number of bytes in the dedicated working set; fallback to the number of bytes in the working set when the system does not support it (such as older versions of Windows, Wine). </returns>
     public static long GetCurrentProcessBytes()
     {
-        // 1. 优先通过 VM_COUNTERS_EX2 直接取 PrivateWorkingSetSize，开销与读取普通进程计数器相同。
+        // 1. It is preferable to directly obtain PrivateWorkingSetSize through VM_COUNTERS_EX2. The cost is the same as reading the ordinary process counter.
         var size = Marshal.SizeOf<VmCountersEx2>();
         var status = NtQueryInformationProcess(CurrentProcessHandle, ProcessVmCounters, out var counters, size, out _);
         if (status == 0 && counters.PrivateWorkingSetSize != UIntPtr.Zero)
@@ -33,18 +33,18 @@ internal static class ProcessPrivateWorkingSetReader
             return (long)counters.PrivateWorkingSetSize;
         }
 
-        // 2. 不支持 EX2 结构时回退到工作集；它包含共享页，会比任务管理器略大，但量级一致。
+        // 2. Fall back to the working set when the EX2 structure is not supported; it contains shared pages and will be slightly larger than the task manager, but the same magnitude.
         using var process = Process.GetCurrentProcess();
         return process.WorkingSet64;
     }
 
     /// <summary>
-    /// VM_COUNTERS_EX2 结构，Windows 10 起支持；字段顺序必须与 ntdll 定义一致。
+    /// VM_COUNTERS_EX2 structure, supported starting from Windows 10; field order must be consistent with ntdll definition.
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     private struct VmCountersEx2
     {
-        // 以下字段为 VM_COUNTERS_EX 部分，仅用于保证后续字段偏移正确。
+        // The following fields are part of VM_COUNTERS_EX and are only used to ensure that subsequent field offsets are correct.
         public UIntPtr PeakVirtualSize;
         public UIntPtr VirtualSize;
         public uint PageFaultCount;
@@ -59,12 +59,12 @@ internal static class ProcessPrivateWorkingSetReader
         public UIntPtr PrivateUsage;
 
         /// <summary>
-        /// 专用工作集字节数。
+        /// Number of private working set bytes.
         /// </summary>
         public UIntPtr PrivateWorkingSetSize;
 
         /// <summary>
-        /// 共享提交量，未使用，仅用于保证结构大小正确。
+        /// Shared commit size, unused, only used to ensure the correct size of the structure.
         /// </summary>
         public ulong SharedCommitUsage;
     }

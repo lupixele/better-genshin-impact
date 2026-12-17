@@ -1,4 +1,4 @@
-﻿using System.Threading;
+using System.Threading;
 using System.Threading.Tasks;
 using BetterGenshinImpact.GameTask.AutoPathing.Model;
 using BetterGenshinImpact.GameTask.Common.Job;
@@ -7,19 +7,19 @@ using BetterGenshinImpact.GameTask.Runtime;
 namespace BetterGenshinImpact.GameTask.AutoPathing.Handler;
 
 /// <summary>
-/// 退出并重新登录
+/// Sign out and sign back in
 /// </summary>
 public class ExitAndReloginHandler : IActionHandler
 {
     /// <summary>
-    /// 退出重登任务，绑定本次运行使用的运行环境
+    /// Exit and re-login the task and bind the running environment used for this run.
     /// </summary>
     private readonly ExitAndReloginJob _exitAndReloginJob;
 
     /// <summary>
-    /// 创建退出重登处理器
+    /// Create logout and logout handler
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
     public ExitAndReloginHandler(GameRuntime runtime)
     {
         _exitAndReloginJob = new ExitAndReloginJob(runtime);

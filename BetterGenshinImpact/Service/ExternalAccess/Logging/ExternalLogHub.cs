@@ -7,44 +7,44 @@ using System.Threading;
 namespace BetterGenshinImpact.Service.ExternalAccess.Logging;
 
 /// <summary>
-/// 保存有限历史日志并向多个 WebSocket 客户端分发实时日志。
+/// Save limited history logs and distribute real-time logs to multiple WebSocket clients.
 /// </summary>
 public sealed class ExternalLogHub
 {
     /// <summary>
-    /// 新连接最多回放的历史日志数量。
+    /// The maximum number of historical logs played back by a new connection.
     /// </summary>
     private const int ReplayCapacity = 200;
 
     /// <summary>
-    /// 保护历史日志和订阅集合。
+    /// Protect historical logs and subscription collections.
     /// </summary>
     private readonly object _locker = new();
 
     /// <summary>
-    /// 最近产生的日志环形缓冲。
+    /// The most recently generated log ring buffer.
     /// </summary>
     private readonly Queue<ExternalLogEvent> _replayBuffer = new();
 
     /// <summary>
-    /// 当前活动的客户端订阅。
+    /// The currently active client subscription.
     /// </summary>
     private readonly Dictionary<Guid, ExternalLogSubscription> _subscriptions = new();
 
     /// <summary>
-    /// 进程内日志序号。
+    /// In-process log sequence number.
     /// </summary>
     private long _sequence;
 
     /// <summary>
-    /// 将日志写入回放缓冲并非阻塞地投递给所有客户端。
+    /// Writing logs to the replay buffer is delivered non-blockingly to all clients.
     /// </summary>
-    /// <param name="timestampUtc">日志 UTC 时间。</param>
-    /// <param name="level">日志级别。</param>
-    /// <param name="source">日志来源。</param>
-    /// <param name="message">已渲染的日志正文。</param>
-    /// <param name="exception">异常详情。</param>
-    /// <param name="instance">BetterGI 实例标识。</param>
+    /// <param name="timestampUtc">Log UTC time. </param>
+    /// <param name="level">Log level. </param>
+    /// <param name="source">Log source. </param>
+    /// <param name="message">Rendered log text. </param>
+    /// <param name="exception">Exception details. </param>
+    /// <param name="instance">BetterGI instance ID. </param>
     public void Publish(
         DateTimeOffset timestampUtc,
         LogEventLevel level,
@@ -84,10 +84,10 @@ public sealed class ExternalLogHub
     }
 
     /// <summary>
-    /// 建立客户端订阅，并在同一临界区内取得历史快照，避免遗漏边界日志。
+    /// Establish a client subscription and obtain historical snapshots in the same critical section to avoid missing boundary logs.
     /// </summary>
-    /// <param name="minimumLevel">客户端要求的最低日志级别。</param>
-    /// <returns>包含历史快照的实时日志订阅。</returns>
+    /// <param name="minimumLevel">The minimum log level required by the client. </param>
+    /// <returns>Real-time log subscription containing historical snapshots. </returns>
     public ExternalLogSubscription Subscribe(LogEventLevel minimumLevel)
     {
         lock (_locker)
@@ -101,9 +101,9 @@ public sealed class ExternalLogHub
     }
 
     /// <summary>
-    /// 移除并完成指定客户端订阅。
+    /// Remove and complete the specified client subscription.
     /// </summary>
-    /// <param name="subscriptionId">订阅唯一标识。</param>
+    /// <param name="subscriptionId">Subscription unique identifier. </param>
     public void Unsubscribe(Guid subscriptionId)
     {
         ExternalLogSubscription? subscription;

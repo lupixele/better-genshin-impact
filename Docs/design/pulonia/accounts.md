@@ -1,274 +1,274 @@
-# Pulonia：多账户
+#Pulonia: Multiple Accounts
 
-[返回总览](README.md) · [用户故事](requirements.md) · [路线图](roadmap.md)
+[Back to Overview](README.md) · [User Stories](requirements.md) · [Roadmap](roadmap.md)
 
-多账户决定“为谁执行”，对应 US-11。2026-10-24 从原 `scheduling-and-managed.md` 拆出，原文见[归档](archive/scheduling-and-managed.md)；2026-10-31 按统筹设计第 4 节重写。自动切换只支持本机 PC 官服窗口（主实例和桌面分身），切号器沿用路线图步骤 10.1 的实现。实施顺序见[统筹设计第 13 节](../instance-account-model.md#13-实施顺序)。
+Multiple accounts determine "for whom to execute", corresponding to US-11. 2026-10-24 Removed from the original `scheduling-and-managed.md`, the original text can be found in [Archive](archive/scheduling-and-managed.md); 2026-10-31 Rewritten according to Section 4 of the overall design. Automatic switching only supports the local PC official server window (main instance and desktop clone), and the number cutter follows the implementation of step 10.1 of the roadmap. See [Overall Design Section 13](../instance-account-model.md#13-实施顺序) for the implementation sequence.
 
-实施状态：按[实例、账户与路线 CD 统筹设计](../instance-account-model.md)改写，代码已于 2026-11-01 实施，待用户验收。实现位置、与设计的差异和遗留问题见[统筹设计第 15 节](../instance-account-model.md#15-实施记录)。
+Implementation status: Rewritten according to [Instance, Account and Route CD Overall Design](../instance-account-model.md), the code has been implemented on 2026-11-01 and is pending user acceptance. See [Overall Design Section 15](../instance-account-model.md#15-实施记录) for implementation location, differences from design, and remaining issues.
 
-## 模型
+## Model
 
-一次运行由三件事决定：计划决定做什么，账户决定为谁做，实例决定在哪做。账户属于 Pulonia：账户目录、完成记录和首领领奖次数都存在 `User/Pulonia` 下，由 Pulonia 的存储层读写。
+A run is determined by three things: the plan determines what to do, the account determines who to do it for, and the instance determines where to do it. The account belongs to Pulonia: the account directory, completion records, and number of times the leader has received rewards all exist under `User/Pulonia` and are read and written by Pulonia’s storage layer.
 
-| 概念 | 含义 |
+| Concept | Meaning |
 | --- | --- |
-| 账户 | 一个原神游戏账号，以账户 ID 区分，显示为用户起的名称，带 UID 和服务器。没有登录资料也是账户 |
-| 我的账户 | 账户目录初始自带的账户；目录中最多一个账户可以不填 UID，就是它 |
-| 实例当前账户 | 用户为实例设置的值：这个实例的游戏现在登录的是哪个账户 |
-| 运行账户设置 | 计划的 `account_id`：跟随当前账户（默认，不切换），或指定账户（必要时切换） |
-| 运行账户 | 一次运行实际为哪个账户执行。运行开始时确定，写入运行记录 |
-| UID 核验 | 指定账户的运行在切换前后读取游戏中的 UID，必须与目标账户一致，否则不执行业务节点 |
-| UID 比对 | 跟随当前账户的运行开始时读取 UID，与当前账户比较。不一致只提示，运行照常进行 |
-| 账户占用 | 同一账户同一时刻只能被一个运行占用，不论在哪个实例 |
-| 账户进度 | 只属于某个账户的执行事实：完成记录和首领领奖次数。不进入计划和快照 |
+| Account | A Genshin Impact game account, distinguished by account ID, displayed as the name given to the user, with UID and server. It is also an account without login information |
+| My Account | The account that comes with the account directory initially; there is at most one account in the directory that does not need to fill in the UID, and that is it |
+| The current account of the instance | The value set by the user for the instance: which account the game of this instance is currently logged into |
+| Run Account Settings | Scheduled `account_id`: Follow current account (default, don't switch), or specify account (switch if necessary) |
+| Running account | The account for which a run is actually executed. Determine when the run starts and write the run record |
+| UID verification | The operation of the specified account reads the UID in the game before and after switching, and it must be consistent with the target account, otherwise the business node will not be executed |
+| UID comparison | Read the UID at the beginning of a run following the current account and compare it with the current account. Inconsistency only prompts and runs as usual |
+| Account occupation | The same account can only be occupied by one run at the same time, no matter which instance |
+| Account Progress | Execution facts that only belong to a certain account: completion records and number of times the leader has received rewards. Not entering plans and snapshots |
 
-完整术语和停用的说法见[统筹设计第 2 节](../instance-account-model.md#2-术语)。
+See [Overall Design Section 2](../instance-account-model.md#2-术语) for full terminology and deactivation.
 
-- 进度跟着账户走。同一账户今天在主实例跑、明天在云原神跑，用的是同一份完成记录。
-- 配置不按账户拆分。需要按账户区分设置时，用不同的计划或设置方案表达。
-- 多个实例可以同时为不同账户运行。同一账户不能并行，由[账户占用](#账户占用)保证。
+- Progress follows the account. The same account is used to run on the main instance today and on Yunyuanshen tomorrow, using the same completion record.
+- Configuration is not split by account. When settings need to be differentiated by account, use different plans or settings to express them.
+- Multiple instances can be run simultaneously for different accounts. The same account cannot be used in parallel and is guaranteed by [Account occupied](#账户占用).
 
-## 账户资料
+## Account information
 
-账户目录 `User/Pulonia/accounts.json` 保存 `PuloniaGenshinAccountSettings`：`revision`（保存时检查冲突）和账户列表。目录至少有一个账户，首次使用时自动建立“我的账户”。默认账号 `default` 和 `multi_account_enabled`（原“显示账号切换步骤”的界面偏好）已删除。
+Account directory `User/Pulonia/accounts.json` Save `PuloniaGenshinAccountSettings`: `revision` (check for conflicts when saving) and account list. The directory has at least one account, and "My Account" is automatically created when you use it for the first time. Default accounts `default` and `multi_account_enabled` (original "Show account switching steps" interface preference) have been deleted.
 
-每个账户 `PuloniaGenshinAccountProfile`：
+Per account `PuloniaGenshinAccountProfile`:
 
-| 字段 | 说明 |
+| Field | Description |
 | --- | --- |
-| `id` | `acc_` 加 16 位 |
-| `name` | 必填，目录内不重复 |
-| `uid` | 完整 9 到 10 位，目录内不重复。新增账户必须填写；只有“我的账户”可以留空 |
-| `server_time_zone` | 服务器时区，取值与触发器相同：`UtcPlus8`（国服、亚服、港澳台）、`Europe`（欧服）、`America`（美服）。新增账户时默认取通用配置中的服务器时区 |
-| `login_mode` | `Automatic`、`Image`、`ListText`、`Password`；`Automatic` 依次尝试图片、列表文字，密码作为备用（删除 `LoginMode` 待定 D6） |
-| `image_path` | 相对 `User/Pulonia` 的账户标识图片，只允许位于 `account-images/` |
-| `list_text` | 账号列表 OCR 匹配文字 |
-| `credential_reference` | Windows 凭据目标名；只有 `Automatic` 与 `Password` 保留 |
+| `id` | `acc_` plus 16 digits |
+| `name` | Required, no duplicates in the directory |
+| `uid` | Complete 9 to 10 digits, no duplicates in the directory. New account must be filled in; only "My Account" can be left blank |
+| `server_time_zone` | Server time zone, the value is the same as the trigger: `UtcPlus8` (Chinese server, Asian server, Hong Kong, Macao and Taiwan), `Europe` (European server), `America` (US server). When adding an account, the server time zone in the general configuration is taken by default |
+| `login_mode` | `Automatic`, `Image`, `ListText`, `Password`; `Automatic` Try pictures, list text, and password as backup (delete `LoginMode` pending D6) |
+| `image_path` | The account identification picture relative to `User/Pulonia` is only allowed to be located at `account-images/` |
+| `list_text` | Account list OCR matching text |
+| `credential_reference` | Windows credential target name; only `Automatic` and `Password` are reserved |
 
-`login_mode`、`image_path`、`list_text`、`credential_reference` 合称登录资料，都是可选的。只有需要 BetterGI 自动切换到这个账户时才填写。
+`login_mode`, `image_path`, `list_text`, and `credential_reference` are collectively called login information and are all optional. Only fill this out if you want BetterGI to automatically switch to this account.
 
-- 填写 UID 的方式：手动输入，或在账户页点“从当前游戏读取”（要求本实例游戏停在主界面）。
-- 列表顺序可以调整。
-- 修改 UID 时，狛荷屋中该账户的数据目录随之改名；新 UID 已有狛荷屋数据时拒绝修改。
-- 删除账户时，一并删除它的账户进度、凭据、不再被引用的账户图片和狛荷屋记录，删除前列出这些数据并确认。以下情况拒绝删除：
-  - 仍有计划指定该账户。有计划文件读不出时也拒绝，因为无法确认是否被引用。
-  - 它是某个实例的当前账户，需先把这些实例改为其他账户。
-  - 账户正被运行占用。
+- How to fill in the UID: Manual input, or click "Read from current game" on the account page (requires this example game to stop on the main interface).
+- List order can be adjusted.
+- When the UID is modified, the data directory of the account in Kogaya will be renamed accordingly; modification will be refused if the new UID already contains Kogaya data.
+- When deleting an account, its account progress, credentials, account pictures that are no longer referenced, and Koga House records will also be deleted. List these data and confirm before deletion. Deletion is refused under the following circumstances:
+  - There are still plans to designate the account. Even if there are plan files that cannot be read, they will be rejected because it cannot be confirmed whether they are referenced.
+  - It is the current account of an instance. These instances need to be changed to other accounts first.
+  - The account is currently occupied.
 
-### 我的账户
+### My account
 
-- 首次使用时自动建立，放在列表第一位。只有一个账号的用户始终只用它，不需要任何设置。
-- 目录中最多一个账户可以不填 UID，初始的“我的账户”就是这个账户。没有 UID 时，它不能被计划指定，不做 UID 比对，也不出现在狛荷屋。填写后这些功能自动可用。已填的 UID 只有在没有其他账户缺 UID、也没有计划指定它时才能清空。
-- 改名、调整顺序或删除都按普通账户处理，没有其他特殊身份。
-- 它是普通账户，不是旧“默认账号”那种“当前登录的任何账号”的别名。进度只记在它自己名下。
+- Automatically created when used for the first time and placed first in the list. Users with only one account can always use it without any settings.
+- You can leave UID blank for at most one account in the directory. The initial "My Account" is this account. Without a UID, it cannot be assigned to a plan, does not perform a UID comparison, and does not appear in Komaharaya. After filling in these functions are automatically available. A filled UID can only be cleared if there are no other accounts that are missing the UID and there are no plans to assign it.
+- Name changes, order adjustments or deletions are handled as ordinary accounts, with no other special identities.
+- It's a regular account, not an alias for "any account currently logged in" like the old "default account". Progress is only recorded in its own name.
 
-### 凭据
+### Credentials
 
-- 密码只存在 Windows 凭据管理器，目标名按账户固定：`BetterGenshinImpact.Pulonia.Account.<账户ID>`；改密码时覆盖同一条目。
-- 由存储层 `PuloniaTaskStore.SaveAccountSettingsAsync` 管理：先耐久保存 `accounts.json`，成功后才写入本次填写的凭据，再删除目录不再引用的旧凭据。目录保存失败时不触碰任何凭据，不会留下孤立条目；凭据写入失败时提示重新填写。
-- 账户被删除、或登录方式改为图片或列表文字时，保存后删除其旧凭据。
-- 运行快照只记录凭据目标名。排队或续跑的运行在登录时读取**当前**凭据：改密码后旧运行用新密码；凭据被删除后旧运行无法再用密码登录。
+- The password only exists in Windows Credential Manager, and the target name is fixed by account: `BetterGenshinImpact.Pulonia.Account.<账户ID>`; the same entry will be overwritten when changing the password.
+- Managed by storage layer `PuloniaTaskStore.SaveAccountSettingsAsync`: first save `accounts.json` permanently, then write the credentials filled in this time after success, and then delete the old credentials that are no longer referenced by the directory. If directory saving fails, no credentials will be touched and no orphan entries will be left; if writing of credentials fails, you will be prompted to refill them.
+- When the account is deleted, or the login method is changed to pictures or list text, delete the old credentials after saving.
+- Running a snapshot only logs the credential target name. Queued or continued runs read the **current** credentials when logging in: after changing the password, the old run uses the new password; after the credentials are deleted, the old run can no longer log in with the password.
 
-### 账户图片
+### Account picture
 
-- 每次导入或采集都新建 `account-images/<账户ID>-<yyyyMMdd-HHmmss>.png`，同秒重名追加 `-2`、`-3`，以排他方式创建，从不覆盖。
-- 因为文件不会被覆盖，运行快照只记录 `image_path` 就能固定图片内容，不再冻结图片版本或在运行前复核指纹。用户手改磁盘上的图片属于不处理的场景。
-- 删除账户时一并删除不再被引用的图片；账户仍在时被替换的旧图片暂不清理。
-- 导入图片按 1080p 账户标识裁剪图处理，其他分辨率优先用“采集当前账户图片”。
+- Create a new `account-images/<账户ID>-<yyyyMMdd-HHmmss>.png` every time you import or collect, append `-2`, `-3` with the same name in the same second, create it exclusively and never overwrite it.
+- Because the file will not be overwritten, running the snapshot only records `image_path` to fix the image content, without freezing the image version or checking fingerprints before running. The user's manual modification of the pictures on the disk is a scenario that is not processed.
+- When deleting the account, pictures that are no longer referenced will also be deleted; old pictures that were replaced while the account is still there will not be cleared yet.
+- Imported images are processed as 1080p account logo cropped images. For other resolutions, priority is given to "Collect current account images".
 
-## 实例当前账户
+## Current account of the instance
 
-- 每个实例保存一项设置：本实例的游戏现在登录的是哪个账户。存在 `User/Pulonia/instances/<目录名>/settings.json` 的 `current_account_id` 中，值为 `null` 表示“未确定”，实例目录名见[统筹设计 6.1 节](../instance-account-model.md#61-实例键)。
-- 这是唯一按实例保存的 Pulonia 设置。它描述“这个游戏环境登录着谁”，不进入计划和快照。
-- 初始值：
-  - 实例首次使用时，取账户列表的第一个账户。只有一个账号的用户就是“我的账户”，永远不用修改。
-  - 新建云原神实例时，如果目录有多个账户，在新建窗口里选择，默认第一个。
-- 修改入口：
-  - 本实例标题栏的账户徽标，以及账户页顶部。
-  - UID 比对不一致的提示中，可以一键改为读到的 UID 对应的账户（如果目录里有）。
-  - 主实例还可以在标题栏实例列表和“运行于”中修改子实例的当前账户。设置是共享文件，不经过 IPC。
-- 修改立即保存，原子替换，后写者覆盖。正在运行的任务不受影响，下一次运行开始时生效。
-- BetterGI 只在两种情况下自己改写这项设置：
-  - 指定账户的运行切换并核验成功后，改为目标账户。
-  - 切换中途失败时（例如已登出、停在登录界面），改为“未确定”。之后跟随当前账户的运行会进入待处理，直到用户重新选择。
+- Each instance saves one setting: which account the game of this instance is currently logged into. Among the `current_account_id` that exists in `User/Pulonia/instances/<目录名>/settings.json`, the value `null` means "undetermined". The instance directory name is shown in [Overall Design Section 6.1](../instance-account-model.md#61-实例键).
+- This is the only Pulonia setting saved on a per-instance basis. It describes "who is logged into this game environment" and does not enter plans and snapshots.
+- Initial value:
+  - When the instance is used for the first time, the first account in the account list is taken. Users with only one account are called "My Account" and never need to be modified.
+  - When creating a new Yuanyuanshin instance, if there are multiple accounts in the directory, select the first one in the new window by default.
+- Modify entry:
+  - The account logo in the title bar of this instance, and at the top of the account page.
+  - In the prompt of inconsistent UID comparison, you can change it to the account corresponding to the read UID (if there is one in the directory) with one click.
+  - The main instance can also modify the current account of the sub-instance in the title bar instance list and "Run on". The settings are shared files and do not go through IPC.
+- Modifications are saved immediately, replaced atomically, and overwritten by later writers. Running tasks are not affected and will take effect when the next run starts.
+- BetterGI overrides this setting itself only in two cases:
+  - After the specified account is switched and verified successfully, it is changed to the target account.
+  - When the switch fails midway (for example, logged out, stuck at the login interface), it will be changed to "Undetermined". Subsequent operations following the current account will enter pending processing until the user selects again.
 
-## 运行账户设置
+## Run account settings
 
-普通计划和一条龙都用同一个计划字段 `account_id`：
+Both ordinary plans and one-stop plans use the same plan field `account_id`:
 
-| `account_id` | 界面显示 | 含义 |
+| `account_id` | Interface display | Meaning |
 | --- | --- | --- |
-| 空（默认） | 跟随当前账户 | 不切换，为实例当前账户执行 |
-| `acc_…` | 指定账户：乙 | 为乙执行。游戏中登录的不是乙时，先自动切换到乙 |
+| Empty (default) | Follow the current account | Do not switch, execute for the current account of the instance |
+| `acc_…` | Specified account: B | Executed for B. When the person logged in in the game is not B, it will automatically switch to B first |
 
-- 取代 `accounts`，改为单值，两种计划都支持。字段见[模型与配置](model.md#计划-puloniataskplan)。
-- 只能指定填写了 UID 的账户，因为切换和核验都要按 UID 找到目标。
-- 定时、热键、手动运行和主实例下发都使用计划的设置。触发器不再有 `account_id`，不能覆盖计划的设置。
-- 不含游戏节点的计划（只有 Shell、C#）不确定运行账户。
+- Replaced `accounts` with single value, supported by both plans. See [Model and Configuration](model.md#计划-puloniataskplan) for fields.
+- Only accounts with UID filled in can be specified, because switching and verification must find the target by UID.
+- Scheduled, hotkey, manual running and master instance delivery all use planned settings. The trigger no longer has `account_id` and cannot override the scheduled settings.
+- Plans without game nodes (Shell, C# only) are not sure about the running account.
 
-## 运行开始时确定运行账户
+## Determine the running account when running starts
 
-含游戏节点的运行，在执行第一个节点前确定运行账户。实例当前账户在这时读取最新设置，而不是在提交时读取：队列中前一个运行切换了账户，后面跟随当前账户的运行就为切换后的账户执行。
+When running game nodes, determine the running account before executing the first node. The current account of the instance reads the latest settings at this time, rather than at submission: the previous run in the queue switches accounts, and subsequent runs with the current account are executed for the switched account.
 
-### 跟随当前账户与 UID 比对
+### Follow the current account and UID comparison
 
-1. 运行账户就是实例当前账户。当前账户为“未确定”时，运行进入待处理，提示先设置本实例当前账户。
-2. 取得[账户占用](#账户占用)。
-3. UID 比对：当前账户填写了 UID，且游戏此时停在主界面时，读取 UID。只截图，不按键，最多约 3 秒。
+1. The running account is the current account of the instance. When the current account is "Undetermined", the operation enters pending processing, prompting you to set the current account of this instance first.
+2. Get [Account Occupied](#账户占用).
+3. UID comparison: The current account has filled in the UID, and when the game stops on the main interface, read the UID. Just take a screenshot, no keystrokes, about 3 seconds at most.
 
-| 比对结果 | 处理 | `uid_check` |
+| Comparison results | Processing | `uid_check` |
 | --- | --- | --- |
-| 一致 | 记为“UID 一致” | `matched` |
-| 不一致 | 提示后继续运行，进度仍记在实例当前账户名下 | `mismatched`，另记读到的 UID |
-| 读不到（不在主界面或识别失败） | 记为“未比对”，不提示 | `skipped` |
-| 当前账户没有 UID | 不读取，记为“未比对” | `skipped` |
+| Consistent | Recorded as "UID consistent" | `matched` |
+| Inconsistent | Continue running after the prompt, and the progress will still be recorded under the current account name of the instance | `mismatched`, and the read UID will be recorded |
+| Unable to read (not in the main interface or recognition failed) | Recorded as "unmatched", no prompt | `skipped` |
+| The current account has no UID | Not read, recorded as "unmatched" | `skipped` |
 
-不一致时的提示：
+Tips for inconsistencies:
 
-- 遮罩日志输出警告，本实例弹出通知：“本实例当前账户是甲（UID 尾号 1111），游戏中读到尾号 2222。本次仍按甲记录进度。”
-- 目录中有 UID 为 2222 的账户时，通知带“把当前账户改为乙”按钮，修改从下一次运行开始生效。
-- 运行记录写入警告和读到的 UID，执行记录列表用提示色标出这次运行。
-- 标题栏账户徽标显示提示色，直到当前账户被修改或下一次比对一致。
+- Mask log output warning, this instance pops up a notification: "The current account of this instance is A (UID tail number 1111), and the tail number is 2222 in the game. This time, the progress is still recorded according to A."
+- When there is an account with UID 2222 in the directory, the notification will have a "Change current account to B" button, and the modification will take effect from the next run.
+- The warning and read UID are written in the running record, and the execution record list is marked with a prompt color for this run.
+- The account logo in the title bar displays a prompt color until the current account is modified or the next comparison is consistent.
 
-跟随当前账户的运行只在开始时比对一次，节点执行中不再读取 UID。比对只提示不阻止，因此：
+Running following the current account is only compared once at the beginning, and the UID is no longer read during node execution. The comparison only prompts and does not block, so:
 
-- 只用一个账号的用户，即使从未填写 UID，也永远不会被拦下。
-- 从七圣召唤对局等特殊界面开始的任务，开局读不到 UID，照常运行。
-- 用户在游戏里手动换号、但没有修改实例当前账户时，运行仍按设置的账户记录进度。账户填了 UID 且开局在主界面时，用户会收到提示；否则 BetterGI 发现不了。错记的完成记录可以在账户页清除。
+- Users with only one account will never be blocked even if they never fill in the UID.
+- Missions started from special interfaces such as Seven Saints Summoning Game cannot read the UID at the beginning and will run as usual.
+- When the user manually changes the account in the game but does not modify the current account of the instance, the running progress will still be recorded according to the set account. When the UID is filled in for the account and the startup is on the main interface, the user will receive a prompt; otherwise BetterGI will not be able to discover it. Mistaken completion records can be cleared on the account page.
 
-### 指定账户
+### Specify account
 
-先取得目标账户的占用，再按[账户准备与 UID 核验](#账户准备与-uid-核验)切换并核验。核验成功后把实例当前账户改为目标账户，之后才执行业务节点。
+First obtain the occupation of the target account, then press [Account preparation and UID verification](#账户准备与-uid-核验) to switch and verify. After successful verification, change the current account of the instance to the target account, and then execute the business node.
 
-### 运行记录中的账户
+### Accounts in running records
 
-| 字段 | 内容 |
+| Field | Content |
 | --- | --- |
-| `account_id` | 运行账户 |
-| `account_source` | `instance_current`（实例当前账户）或 `specified`（计划指定） |
-| `verified_uid` | 指定账户时为核验通过的 UID；跟随当前账户时为空 |
-| `uid_check` | 跟随当前账户时为 `matched`、`mismatched` 或 `skipped`；指定账户时为空 |
+| `account_id` | Running Account |
+| `account_source` | `instance_current` (instance current account) or `specified` (plan specified) |
+| `verified_uid` | When specifying an account, it is the verified UID; when following the current account, it is empty |
+| `uid_check` | `matched`, `mismatched` or `skipped` when following the current account; empty when specifying an account |
 
-服务器偏移也在这时按运行账户的服务器写入运行记录，见[账户与路线 CD](#账户与路线-cd)。
+The server offset is also written into the running record according to the server of the running account at this time, see [Account and Route CD](#账户与路线-cd).
 
-### 续跑
+### Continue running
 
-续跑沿用原运行的运行账户：
+The continued running uses the original running account:
 
-- 原运行是指定账户的，按指定账户的规则核验原 `verified_uid`。
-- 原运行是跟随当前账户的，要求本实例当前账户与原运行账户相同，不同时提示先修改；相同则照常做 UID 比对。
+- The original operation is for a designated account, and the original `verified_uid` is verified according to the rules of the designated account.
+- The original running account follows the current account. It is required that the current account of this instance is the same as the original running account. If they are different, you will be prompted to modify them first; if they are the same, do the UID comparison as usual.
 
-### 谁负责账户正确
+### Who is responsible for the correctness of the account?
 
-[Pulonia 需求](requirements.md#边界分级)中“可能在错误账户上执行”这一必须处理的边界分成两种：
+The boundary that must be dealt with in [Pulonia demand](requirements.md#边界分级) "may be executed on the wrong account" is divided into two types:
 
-- 指定账户：BetterGI 负责，切换后严格核验 UID，失败不执行。
-- 跟随当前账户：用户负责实例当前账户与游戏一致，BetterGI 比对 UID 并提示，不保证。
+- Designated account: BetterGI is responsible for strictly verifying the UID after switching, and will not execute it if it fails.
+- Follow the current account: The user is responsible for ensuring that the current account of the instance is consistent with the game. BetterGI compares the UID and prompts, but there is no guarantee.
 
-| 场景 | 读取 UID | 不一致时 |
+| Scenario | Read UID | When inconsistent |
 | --- | --- | --- |
-| 指定账户：切换前 | 回到主界面后读取 | 切换；不能切换时进入待处理 |
-| 指定账户：切换后、节点开始时 | 读取 | 进入待处理，不执行业务节点 |
-| 跟随当前账户：运行开始 | 只在主界面时读取，不按键 | 提示，继续运行 |
-| 跟随当前账户：节点执行中 | 不读取 | — |
-| 账户页“从当前游戏读取” | 只在主界面时读取 | — |
+| Specify account: before switching | Read after returning to the main interface | Switch; enter pending processing if switching is not possible |
+| Specify account: after switching, when the node starts | Read | Enter to be processed, do not execute the business node |
+| Follow the current account: start running | Only read in the main interface, no keys | Prompt, continue running |
+| Follow the current account: Node is executing | Not reading | — |
+| Account page "Read from current game" | Only read in the main interface | — |
 
-## 账户准备与 UID 核验
+## Account preparation and UID verification
 
-只用于指定账户的运行，普通计划和一条龙都适用。账户准备是服务级前置阶段（`PuloniaTaskService.PrepareGenshinAccountAsync`），不是任务树节点；计划含启用的游戏节点时执行。
+It is only used for the operation of designated accounts, and is applicable to both ordinary plans and one-stop plans. Account preparation is a service-level pre-phase (`PuloniaTaskService.PrepareGenshinAccountAsync`), not a task tree node; it is executed when the plan contains enabled game nodes.
 
-1. 取得目标账户的[账户占用](#账户占用)；取得失败时直接进入待处理，不切换，避免切换后才发现目标账户正在别处运行。然后取得游戏任务租约；租约取不到按账户准备失败处理。
-2. 回到主界面读取当前 UID。等于目标账户的 UID 时不切换，跳到第 6 步。
-3. 不等于时判断本实例能否切换：
-   - 实例是本机 PC 官服窗口（主实例或桌面分身），且目标账户有登录资料：先做[切换前检查](#切换前检查)，再切换。
-   - 实例是云原神，或目标账户没有登录资料：不运行，进入待处理：“游戏中登录的不是乙，本实例不能切换到乙”。界面在提交前按实例当前账户预先提示。
-4. 切换：进入账户选择 → 按登录方式用图片模板、账号列表 OCR 或密码登录 → 回到主界面 → 核验。最多两轮，总预算 180 秒，响应等待与轮询间隔 500 ms。
-5. 核验 UID：主界面连续两帧新截图 OCR 得到相同的完整 9 到 10 位 UID，且等于目标 UID，不使用相似度。第 2 步的读取也用同样的方式。
-6. 核验成功后把实例当前账户改为目标账户。核验 UID 与“切换账户”节点结果一起写入本实例的 `state.json` 后，才开始执行业务节点。
+1. Obtain the [Account Occupancy](#账户占用) of the target account; if the acquisition fails, it will directly enter the pending process without switching, so as to avoid discovering that the target account is running elsewhere after switching. Then obtain the game task lease; failure to obtain the lease will be treated as account preparation failure.
+2. Return to the main interface to read the current UID. If it is equal to the UID of the target account, do not switch and skip to step 6.
+3. Determine whether this instance can be switched if it is not equal to:
+   - The instance is the local PC official server window (main instance or desktop clone), and the target account has login information: do [Check before switching](#切换前检查) first, and then switch.
+   - The instance is Yun Yuanshen, or the target account does not have login information: it does not run, and enters the pending process: "The person logged in in the game is not B, and this instance cannot be switched to B." The interface will prompt you in advance according to the current account of the instance before submission.
+4. Switch: Enter the account selection → Log in using the picture template, account list OCR or password according to the login method → ​​Return to the main interface → Verify. Up to two rounds, total budget 180 seconds, response waiting and polling interval 500 ms.
+5. Verify UID: OCR two consecutive new screenshots of the main interface to obtain the same complete 9 to 10-digit UID, and it is equal to the target UID, without using similarity. Read in step 2 in the same way.
+6. After successful verification, change the current account of the instance to the target account. Only after the verification UID and the "Switch Account" node result are written into `state.json` of this instance will the business node be executed.
 
-此后每个需要游戏的节点尝试在取得输入后再次核验该 UID（D7 待定是否只在准备和恢复后核验），核验失败时运行进入待处理。验证码、二次验证、明确的密码错误、登录态失效、UID 不符或候选不唯一时都进入待处理，不执行业务，也不把结果记到目标账户。切换中途失败、游戏已登出或停在登录界面时，实例当前账户改为“未确定”。
+After that, each node that needs the game tries to verify the UID again after obtaining the input (D7 is to be determined whether it is only verified after preparation and recovery). When the verification fails, the operation enters the pending process. Verification codes, two-step verification, clear password errors, invalid login status, inconsistent UIDs, or non-unique candidates all enter pending processing, and no business is executed, and the results are not recorded in the target account. When the switch fails midway, the game is logged out, or it stops at the login interface, the current account of the instance is changed to "Undetermined".
 
-切号器（`PuloniaGenshinAccountSwitcher`，接口 `IPuloniaGenshinAccountSwitcher`）由 `AccountSwitchStateMachine` 的按钮模板与 `SwitchAccountMultipleMode` 的列表 OCR、密码和验证码识别移植而来，与业务共用输入所有权和取消令牌。只支持 PC 官服本机窗口；B 服不做专门检测，会在模板匹配阶段失败而不会误操作。云原神实例不能切换账户。子实例的运行由子实例自己的协调器执行，切换与核验在该子实例的游戏中完成。
+The number cutter (`PuloniaGenshinAccountSwitcher`, interface `IPuloniaGenshinAccountSwitcher`) is transplanted from the button template of `AccountSwitchStateMachine` and the list OCR, password and verification code recognition of `SwitchAccountMultipleMode`, and shares the input ownership and cancellation token with the business. Only the local window of PC official server is supported; server B does not perform special detection and will fail in the template matching stage without misoperation. Yunshen instances cannot switch accounts. The operation of the sub-instance is performed by the sub-instance's own coordinator, and switching and verification are completed in the game of the sub-instance.
 
-接口调整：删除 `PrepareAsync` 对默认账号“读到任意 UID 即返回”的分支；新增只读、不按键的 `TryReadUidAsync`，供 UID 比对和账户页“从当前游戏读取”使用。它只在主界面读取，与核验一样要求连续两帧新截图得到相同的完整 UID。
+Interface adjustment: Delete the `PrepareAsync` branch that "returns after reading any UID" for the default account; add a read-only, non-keypress `TryReadUidAsync` branch for UID comparison and "read from the current game" on the account page. It is only read in the main interface, and requires two consecutive new screenshots to get the same complete UID just like verification.
 
-## 账户占用与切换前检查
+## Account occupation and check before switching
 
-### 账户占用
+### Account occupation
 
-- 同一账户同一时刻只能被一个运行占用，不论在哪个实例。游戏同样不允许一个账号同时在两处登录。
-- 运行在确定运行账户后、执行第一个业务节点前取得占用，运行结束时释放。排队中的运行不占用。
-- 实现：运行期间以“允许他人读、不允许他人写”的方式打开 `User/Pulonia/accounts/<账户 ID>/run.lock`，写入实例键、运行 ID 和开始时间。进程退出时由系统释放句柄，崩溃不会留下占用。
-- 取得失败时，运行进入待处理，不排队等待，因为这几乎总是设置错误（统筹设计 A7，已决定）。提示内容：“账户“我的账户”正在云原神 A 运行。多个实例同时运行时，请为每个实例设置不同的当前账户。”
-- 界面提前检查：手动运行，或在“运行于”、触发器执行实例中选择多个实例时，若目标实例的当前账户与正在运行的账户重复，或几个选中实例的当前账户相同，提交或保存前提示，并在提示里直接修改各实例的当前账户。实际做法：手动运行时弹出说明，用户选“否”后展开“运行于”，在那里修改各实例的当前账户，没有单独的账户编辑对话框；保存定时触发器时只说明问题，用户可以坚持保存。
+- The same account can only be occupied by one run at the same time, no matter which instance it is on. The game also does not allow one account to be logged in to two places at the same time.
+- The operation is occupied after the running account is determined and before the first business node is executed, and is released when the operation is completed. Runs in the queue are not occupied.
+- Implementation: Open `User/Pulonia/accounts/<账户 ID>/run.lock` in the mode of "allow others to read, not allow others to write" during running, and write the instance key, running ID and start time. The handle is released by the system when the process exits, and a crash will not leave any occupation.
+- When acquisition fails, the run goes to pending and is not queued, as this is almost always a setup error (General Design A7, decided). Prompt content: "The account "My Account" is running on Yuanyuanshin A. When multiple instances are running at the same time, please set a different current account for each instance."
+- Interface advance check: When running manually, or selecting multiple instances in "Run on" or trigger execution instance, if the current account of the target instance is the same as the running account, or the current account of several selected instances is the same, a prompt will be displayed before submitting or saving, and the current account of each instance will be modified directly in the prompt. Actual approach: When running manually, a description pops up. The user selects "No" and then expands "Run on", where the current account of each instance is modified. There is no separate account editing dialog box; when saving the timed trigger, it only explains the problem, and the user can insist on saving.
 
-这条规则是“多个实例同时运行时要求区分账户”的入口。只用一个实例的用户永远不会遇到它。
+This rule is the entry point for "account differentiation required when multiple instances are running at the same time". Users with only one instance will never encounter it.
 
-### 切换前检查
+### Check before switching
 
-- 切换到乙之前，如果另一个在线实例的当前账户是乙，这次切换会把那边挤下线：
-  - 在本实例界面手动运行：弹出提示，用户确认后继续。
-  - 触发器提交和主实例下发：不切换，运行进入待处理。
-- 在线判断：每个实例运行期间以同样的方式打开 `User/Pulonia/instances/<目录名>/online.lock`，其他实例尝试打开失败即视为在线。不经过 IPC。
+- Before switching to B, if the current account of another online instance is B, this switch will push that side offline:
+  - Manually run on this instance interface: a prompt will pop up and the user will confirm to continue.
+  - Trigger submission and main instance delivery: no switching, the operation enters pending processing.
+- Online judgment: Each instance opens `User/Pulonia/instances/<目录名>/online.lock` in the same way during operation. If other instances fail to open, they are considered online. Not going through IPC.
 
-### 什么时候需要设置账户
+### When do I need to set up an account?
 
-| 情况 | 用户需要做什么 |
+| Situation | What the user needs to do |
 | --- | --- |
-| 只有一个账号，在主实例、桌面分身、云原神之间轮流使用 | 什么都不用做 |
-| 有多个账号，在同一个实例里手动换号后运行 | 换号后把标题栏的当前账户改成对应账户。忘了改时，如果账户填了 UID，运行开始会提示不一致，可在提示中一键修改 |
-| 多个实例同时运行 | 为每个实例设置不同的当前账户。没设置时，提交前会提示，选“否”后可在展开的“运行于”里设置 |
-| 让 BetterGI 自动切换账号 | 为目标账户填写 UID 和登录资料，并把计划设为“指定账户” |
+| There is only one account, which can be used alternately between the main instance, desktop clone, and Yuanyuanshen | No need to do anything |
+| If you have multiple accounts, run it after manually changing the number in the same instance | After changing the number, change the current account in the title bar to the corresponding account. If you forget to change it, if the account fills in the UID, an inconsistency prompt will appear at the beginning of the operation. You can modify it with one click in the prompt |
+| Multiple instances running simultaneously | Set a different current account for each instance. If it is not set, you will be prompted before submitting. After selecting "No", you can set it in the expanded "Run on" |
+| Let BetterGI automatically switch accounts | Fill in the UID and login information for the target account, and set the plan to "Designated Account" |
 
-## 账户与路线 CD
+## Accounts and Routes CD
 
-- 路线 CD 不单独存储，由两部分推算：刷新规则属于计划设置，运行时固定进快照（`refresh_rule`）；完成记录属于运行账户的进度。
-- 完成记录（原“账本”）按账户存放在 `User/Pulonia/accounts/<账户 ID>/route-completions.json`，每个账户的每份路线只保留最新一条，不再有作用域键。
-- 判定时只读运行账户的完成记录。地图追踪节点需要游戏，所以含地图追踪节点的运行一定有运行账户。
-- 日切时区取运行账户的 `server_time_zone`，在运行开始确定运行账户时写入运行记录，续跑沿用；不再在入队时按通用配置填写。通用配置的服务器时区只作为新增账户的默认值，以及旧功能和 JS `ServerTime` 的时区。
-- 首领领奖次数移到 `User/Pulonia/accounts/<账户 ID>/boss-rewards.json`，按运行账户记录，不再用空字符串或 `default` 作键。
-- 任务树 CD 标记、运行预览和路线 CD 表单：指定账户的计划按该账户显示，跟随当前账户的计划按本实例当前账户显示，日切时区取该账户的服务器。目录有多个账户时，页面顶部的“CD 按账户：乙 ▾”可以临时查看其他账户，只影响本页面显示。
-- 错记的完成记录可以在账户页的“路线 CD”中清除。任一实例都可以清除，在 `.writer.lock` 内读改写，不能撤销，也不影响运行历史。
+- The route CD is not stored separately and is calculated from two parts: the refresh rules belong to the plan settings, and the snapshot (`refresh_rule`) is fixed during runtime; the completion record belongs to the progress of the running account.
+- The completion record (original "ledger") is stored in `User/Pulonia/accounts/<账户 ID>/route-completions.json` by account. Only the latest one for each route of each account is retained, and there is no scope key anymore.
+- Only the completion record of the running account is read when judging. The map tracking node requires the game, so the operation of the map tracking node must have a running account.
+- The Riqie time zone takes `server_time_zone` of the running account, writes the running record when the running account is determined at the beginning of the run, and continues to run; it is no longer filled in according to the general configuration when joining the team. The server time zone of the general configuration is only used as the default value for new accounts, as well as the time zone of old functions and JS `ServerTime`.
+- The number of times the leader has received rewards has been moved to `User/Pulonia/accounts/<账户 ID>/boss-rewards.json`, press Run Account Record, and no longer use empty strings or `default` as keys.
+- Task tree CD mark, run preview and route CD form: the plan of the specified account is displayed according to the account, the plan following the current account is displayed according to the current account of this instance, and the time zone of the day is taken from the server of the account. When there are multiple accounts in the directory, "CD by Account: B ▾" at the top of the page can temporarily view other accounts, which only affects the display of this page.
+- Wrong completion records can be cleared in the "Route CD" on the account page. Any instance can be cleared, read and modified within `.writer.lock`, cannot be undone, and will not affect the running history.
 
-完成记录的格式、写入顺序和跨实例读取见[结果、CD 与存储](results-and-storage.md#文件级路线-cd)。
+See [RESULTS, CD AND STORAGE](results-and-storage.md#文件级路线-cd) for the format, writing order, and cross-instance reading of completion records.
 
-## 界面
+## interface
 
-这里只列摘要，详细界面见[界面 · 账户页](user-interface.md#账户页)。
+Only the summary is listed here, see [Interface·Account Page](user-interface.md#账户页) for the detailed interface.
 
-- Pulonia 导航新增“账户”页，所有实例都显示。它取代 `PuloniaGenshinAccountsWindow`：原“新一条龙 → 更多 → 账号管理”和“切换账户”面板里的管理按钮都改为跳转到账户页。
-- 账户页顶部是本实例当前账户；左侧是账户列表和“新增账户”；右侧详情分概况、登录资料（含“测试切换”）、路线 CD、首领领奖、狛荷屋五页。只有一个账户时列表收起，直接显示“我的账户”的详情。
-- 标题栏账户徽标：目录有多个账户时显示“账户：乙 ▾”；当前账户为“未确定”或最近一次 UID 比对不一致时显示提示色。
-- 任务计划页与新一条龙页的计划标题旁有“运行账户”。指定账户的一条龙在清单首位显示“切换账户”准备项。删除“显示账号切换步骤”。
-- 主实例的“运行于”改为多选，每项显示实例和当前账户；指定账户的计划只能选一个实例。
-- 触发设置删除“账号参数资料”下拉框和“运行账号”说明，定时触发器增加“执行实例”多选；热键触发器没有这个选项。
-- 执行记录增加“实例”和“账户”两列；运行信息显示执行实例和运行账户，例如“乙 · 本实例当前账户 · UID 一致”“丙 · 计划指定 · 已核验 UID”。
+- Added "Account" page to Pulonia navigation, displayed in all instances. It replaces `PuloniaGenshinAccountsWindow`: The management buttons in the original "New One-stop → More → Account Management" and "Switch Account" panels are changed to jump to the account page.
+- The top of the account page is the current account of this instance; the left side is the account list and "New Account"; the right side details are divided into five pages: overview, login information (including "test switching"), route CD, leader award, and Komanari House. When there is only one account, the list is collapsed and the details of "My Account" are directly displayed.
+- Title bar account logo: "Account: B ▾" is displayed when the directory has multiple accounts; a prompt color is displayed when the current account is "Undetermined" or the latest UID comparison is inconsistent.
+- There is "Running Account" next to the plan title on the task planning page and the new one-stop page. The one-stop service for a designated account displays the "Switch Account" preparation item at the top of the list. Delete "Show account switching steps".
+- The "Run on" of the main instance is changed to multiple selections, each item displays the instance and the current account; only one instance can be selected for the plan of the specified account.
+- The "Account Parameter Information" drop-down box and "Run Account" description are deleted in the trigger settings, and the "Execution Instance" multi-selection is added to the scheduled trigger; the hotkey trigger does not have this option.
+- The execution record adds two columns, "Instance" and "Account"; the running information displays the execution instance and running account, such as "B · Current account of this instance · UID consistent" "C · Plan specified · Verified UID".
 
-## 与狛荷屋的关系
+## Relationship with Komaharaya
 
-狛荷屋不再维护自己的 UID 列表：
+Kogaya no longer maintains its own UID list:
 
-- UID 下拉框列出账户目录中填写了 UID 的账户，显示为“名称（UID）”，顺序与账户列表一致。打开页面时默认选中本实例当前账户。
-- 删除狛荷屋的“新增 UID”浮窗，改为“管理账户”，跳转到账户页。
-- 账户菜单只保留“清空库存记录”。删除账户只在账户页进行，会一并删除狛荷屋记录。
-- 导入交换文件时，文件中的 UID 不在账户目录里，就提示“创建账户“账户 尾号 5678”并导入？”，确认后先建账户再导入。
-- 数据仍按 UID 存在 `User/AccountRecords/<uid>/`，格式不变；`InventoryStore` 不再从目录名枚举 UID，改为由页面传入账户目录中的 UID。
-- 狛荷屋通过 `IPuloniaAccountService` 读取账户列表、订阅账户变化。依赖方向是狛荷屋依赖 Pulonia 账户服务，反过来不依赖。
-- UID 修改和删除账户时，`PuloniaAccountService` 通过扩展点 `IPuloniaAccountDataHandler` 让狛荷屋改名或删除数据目录。接口定义在 Pulonia，狛荷屋的实现是 `AccountRecordsAccountDataHandler`，依赖方向不变。
-- `User/AccountRecords/` 下有数据、但账户目录里没有对应 UID 的目录不会显示，也不会自动建账户。要继续查看，在账户页新建填写该 UID 的账户。
+- The UID drop-down box lists the accounts with UIDs filled in in the account directory, displayed as "Name (UID)", and the order is consistent with the account list. When the page is opened, the current account of this instance is selected by default.
+- Delete the "Add UID" pop-up window of Koga House, change it to "Manage Account", and jump to the account page.
+- Account menu only retains "Clear Inventory Records". Deleting an account can only be done on the account page, and the records of Komaharaya will also be deleted.
+- When importing the exchange file, if the UID in the file is not in the account directory, it will prompt "Create an account with "account tail number 5678" and import it?". After confirmation, create an account first and then import it.
+- The data still exists according to UID `User/AccountRecords/<uid>/`, and the format remains unchanged; `InventoryStore` no longer enumerates the UID from the directory name, but instead passes the UID in the account directory from the page.
+- Komaheya uses `IPuloniaAccountService` to read the account list and subscribe to account changes. The direction of dependence is that Kogaya relies on the Pulonia account service, and vice versa.
+- When the UID is modified or the account is deleted, `PuloniaAccountService` allows Komahaya to rename or delete the data directory through the extension point `IPuloniaAccountDataHandler`. The interface is defined in Pulonia, and the implementation of Komakariya is `AccountRecordsAccountDataHandler`, and the dependency direction remains unchanged.
+- There is data under `User/AccountRecords/`, but the directory without corresponding UID in the account directory will not be displayed, and the account will not be automatically created. To continue viewing, create a new account with the UID on the account page.
 
-`IPuloniaAccountService` 由应用服务层的 `PuloniaAccountService` 实现，负责账户目录、实例当前账户、账户占用、切换前检查、UID 比对和账户进度读写；存储仍由 `PuloniaTaskStore` 负责，见[统筹设计 5.7 节](../instance-account-model.md#57-命名与代码对照)。
+`IPuloniaAccountService` is implemented by `PuloniaAccountService` of the application service layer and is responsible for the account directory, instance current account, account occupancy, pre-switch check, UID comparison and account progress reading and writing; storage is still responsible for `PuloniaTaskStore`, see [Overall Design Section 5.7](../instance-account-model.md#57-命名与代码对照).
 
-## 待定
+## TBD
 
-- D6：删除 `LoginMode`，改为按已配置的资料依次尝试。登录资料只用于指定账户的切换，跟随当前账户不受影响。
-- D7：指定账户的运行是每个节点核验 UID，还是只在准备和恢复后核验（节点停在结算弹窗时，当前做法会让整次运行进入待处理）。跟随当前账户的运行在节点执行中不读取 UID，不涉及 D7。
-- 统筹设计的 A 系列已全部决定，见[统筹设计第 14 节](../instance-account-model.md#14-已决定)。与本文相关的有：A6 米游社 Cookie 暂不作为账户属性；A7 账户占用冲突时不等待，直接进入待处理；A8 自动切换失败后实例当前账户改为“未确定”。
-- 连续运行批次（步骤 10.2）见[触发与热键](scheduling.md#连续运行批次步骤-102已确认范围未实现)。
+- D6: Delete `LoginMode` and try instead according to the configured data. The login information is only used to switch the specified account, and the current account will not be affected.
+- D7: Specify whether the account's run verifies UID per node, or only after preparation and recovery (current practice puts the entire run into pending when a node is stuck in the settlement popup). Running following the current account does not read the UID in the node execution and does not involve D7.
+- The overall design of the A series has been decided, see [Overall Design Section 14](../instance-account-model.md#14-已决定). Relevant to this article are: A6 Miyoushe Cookie is not currently used as an account attribute; A7 does not wait when there is an account occupation conflict and goes directly to pending processing; A8 after the automatic switching fails, the current account of the instance is changed to "Undetermined".
+- To run batches continuously (step 10.2) see [Triggers and Hotkeys](scheduling.md#连续运行批次步骤-102已确认范围未实现).
 
-已决定：
+It has been decided:
 
-- D5：计划改为单值 `account_id`，空表示跟随当前账户；普通计划和一条龙都支持；删除触发器的 `account_id`（账号参数资料）。按账户区分设置用不同的计划或设置方案表达。
-- D15：子实例会写 `User/Pulonia`。`.writer.lock` 和账户目录的 `revision` 保留。
-- A4：账户增加 `server_time_zone`，路线 CD 按运行账户的服务器计算。
-- A5：狛荷屋的 UID 列表改为读取账户目录。
+- D5: The plan is changed to a single value `account_id`, empty means following the current account; both ordinary plans and one-stop plans are supported; delete the `account_id` (account parameter information) of the trigger. Differentiating settings by account is represented by different plans or settings.
+- D15: The sub-instance will write `User/Pulonia`. `.writer.lock` and `revision` of the account directory are reserved.
+- A4: Account increased by `server_time_zone`, route CD calculated per server running the account.
+- A5: The UID list of Kogaya is changed to read the account directory.

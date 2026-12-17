@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -20,63 +20,63 @@ using Rect = OpenCvSharp.Rect;
 namespace BetterGenshinImpact.GameTask.UseRedeemCode;
 
 /// <summary>
-/// 自动使用兑换码：打开设置中的兑换界面，逐个粘贴兑换码并识别兑换结果。
+/// Automatically use redemption codes: Open the redemption interface in settings, paste the redemption codes one by one and identify the redemption results.
 /// </summary>
-[SoloTaskInfo(TaskId, "自动使用兑换码", Group = "工具", Order = 420)]
+[SoloTaskInfo(TaskId, "Auto Redeem Codes", Group = "tool", Order = 420)]
 public class UseRedemptionCodeTask : ISoloTask<UseRedemptionCodeParam, NoData>
 {
     /// <summary>
-    /// 任务标识。
+    /// Task ID.
     /// </summary>
     public const string TaskId = "redeem_code";
 
     /// <summary>
-    /// 原因码：有兑换码被游戏拒绝（过期、错误或已被使用）。
+    /// Reason code: A redemption code was rejected by the game (expired, wrong, or already used).
     /// </summary>
     public const string CodeRejectedReason = "redeem_code_rejected";
 
     private static readonly ILogger _logger = App.GetLogger<UseRedemptionCodeTask>();
 
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 本次运行要使用的兑换码，在 RunAsync 开头由参数转换得到
+    /// The redemption code to be used in this run is obtained by converting parameters at the beginning of RunAsync
     /// </summary>
     private List<RedeemCode> _list = [];
 
     /// <summary>
-    /// 创建自动使用兑换码任务
+    /// Create a task to automatically use redemption codes
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
     public UseRedemptionCodeTask(GameRuntime runtime)
     {
         _runtime = runtime;
     }
 
     /// <summary>
-    /// 依次使用参数中的兑换码，并按游戏返回的兑换结果汇总任务结果。
+    /// Use the redemption codes in the parameters in sequence, and summarize the task results according to the redemption results returned by the game.
     /// </summary>
-    /// <param name="param">兑换码参数</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>全部兑换成功返回 Success；部分成功返回 Partial；全部失败或未进入兑换界面返回 Failed。</returns>
+    /// <param name="param">Redemption Code Parameters</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>If all redemptions are successful, Success will be returned; if some are successful, Partial will be returned; if all are failed or the redemption interface is not entered, Failed will be returned. </returns>
     public async Task<SoloTaskResult<NoData>> RunAsync(UseRedemptionCodeParam param, CancellationToken ct)
     {
-        // 文本兑换码转换为内部模型，忽略空白项
+        // Text redemption codes are converted to internal models, blank items are ignored
         _list = (param.Codes ?? [])
             .Where(code => !string.IsNullOrWhiteSpace(code))
             .Select(code => new RedeemCode(code, null))
             .ToList();
         if (_list.Count == 0)
         {
-            return SoloTaskResult.Failed(SoloTaskReasons.InvalidParameter, "没有可使用的兑换码");
+            return SoloTaskResult.Failed(SoloTaskReasons.InvalidParameter, "No redemption code available");
         }
 
         InitLog(_list);
 
-        // 记录每个兑换码的兑换结果，用于最终汇总
+        // Record the redemption results of each redemption code for final summary
         int successCount = 0;
         List<string> rejectedCodes = [];
         try
@@ -87,27 +87,27 @@ public class UseRedemptionCodeTask : ISoloTask<UseRedemptionCodeParam, NoData>
 
             var page = new BvPage(_runtime, ct);
 
-            _logger.LogInformation("使用兑换码: {Msg}", "打开设置");
-            // 按ESC键打开菜单
+            _logger.LogInformation("Use redemption code: {Msg}", "Open settings");
+            // Press the ESC key to open the menu
             page.Keyboard.KeyPress(User32.VK.VK_ESCAPE);
-            // 等待ESC后菜单出现
+            // Wait for the menu to appear after ESC
             await page.Locator(new BvImage(_runtime, "UseRedeemCode:esc_return_button.png")).WaitFor();
-            // 点击设置按钮
+            // Click the settings button
             page.Click(45, 825);
             await page.Wait(1000);
 
-            // 点击账户
-            _logger.LogInformation("使用兑换码: {Msg}", "点击账户 —— 前往兑换");
-            await page.GetByText("账户").WithRoi(captureRect.CutLeft(0.2)).Click();
+            // Click on account
+            _logger.LogInformation("Use redemption code: {Msg}", "Click on account - go to redemption");
+            await page.GetByText("Account").WithRoi(captureRect.CutLeft(0.2)).Click();
             await page.Wait(300);
 
-            // 点击前往兑换
-            await page.GetByText("前往兑换").WithRoi(captureRect.CutRight(0.3)).Click();
+            // Click to redeem
+            await page.GetByText("Go to redeem").WithRoi(captureRect.CutRight(0.3)).Click();
 
-            // 等待兑换码输入框出现
-            await page.GetByText("兑换奖励").WaitFor();
+            // Wait for the redemption code input box to appear
+            await page.GetByText("Redeem rewards").WaitFor();
 
-            // 逐个使用兑换码
+            // Use redemption codes one by one
             foreach (var redeemCode in _list)
             {
                 if (await UseRedeemCode(redeemCode, page))
@@ -122,76 +122,76 @@ public class UseRedemptionCodeTask : ISoloTask<UseRedemptionCodeParam, NoData>
         }
         catch (TimeoutException ex)
         {
-            // 识别元素超时说明没有进入预期界面；取消和运行环境停止不在此处捕获，继续向上抛出
-            _logger.LogError("使用兑换码时发生错误: {Message}", ex.Message);
-            _logger.LogDebug(ex, "使用兑换码时发生错误");
+            // The timeout of identifying the element indicates that the expected interface has not been entered; cancellation and running environment stop are not captured here and continue to be thrown upward.
+            _logger.LogError("An error occurred while using the redemption code: {Message}", ex.Message);
+            _logger.LogDebug(ex, "An error occurred while using the redemption code");
             return SoloTaskResult.Failed(SoloTaskReasons.PageNotReached,
-                $"使用兑换码时未识别到目标界面（已兑换成功 {successCount} 个）：{ex.Message}");
+                $"The target interface was not recognized when using the redemption code ({successCount} successfully redeemed): {ex.Message}");
         }
         finally
         {
-            // 清空剪贴板
+            // Clear clipboard
             UIDispatcherHelper.Invoke(Clipboard.Clear);
-            // 返回主界面
+            // Return to main interface
             await new ReturnMainUiTask(_runtime).Start(ct);
         }
 
-        // 按兑换结果汇总
+        // Summary by exchange results
         if (rejectedCodes.Count == 0)
         {
-            return SoloTaskResult.Success($"{successCount} 个兑换码全部兑换成功");
+            return SoloTaskResult.Success($"All {successCount} redemption codes were successfully redeemed");
         }
 
         string rejectedText = string.Join("、", rejectedCodes);
         if (successCount == 0)
         {
             return SoloTaskResult.Failed(CodeRejectedReason,
-                $"{rejectedCodes.Count} 个兑换码均兑换失败，可能是过期、错误或已被使用：{rejectedText}");
+                $"{rejectedCodes.Count} redemption codes failed to be redeemed. They may be expired, wrong or already used: {rejectedText}");
         }
 
         return SoloTaskResult.Partial(CodeRejectedReason,
-            $"兑换成功 {successCount} 个，失败 {rejectedCodes.Count} 个，失败的兑换码可能是过期、错误或已被使用：{rejectedText}");
+            $"Redemption was successful for {successCount} and failed for {rejectedCodes.Count}. The failed redemption code may be expired, wrong or has been used: {rejectedText}");
     }
 
     /// <summary>
-    /// 在兑换界面使用一个兑换码
+    /// Use a redemption code on the redemption interface
     /// </summary>
-    /// <param name="redeemCode">要使用的兑换码</param>
-    /// <param name="page">当前运行环境的页面操作对象</param>
-    /// <returns>识别到“兑换成功”时返回 true，否则返回 false</returns>
+    /// <param name="redeemCode">Redeem code to use</param>
+    /// <param name="page">The page operation object of the current running environment</param>
+    /// <returns>Return true when "redeem successful" is recognized, otherwise return false</returns>
     private async Task<bool> UseRedeemCode(RedeemCode redeemCode, BvPage page)
     {
         Rect captureRect = _runtime.SystemInfo.ScaleMax1080PCaptureRect;
         
-        _logger.LogInformation("输入兑换码: {Code}", redeemCode.Code);
-        // 将要输入的文本复制到剪贴板
+        _logger.LogInformation("Enter redemption code: {Code}", redeemCode.Code);
+        // Copy the text to be entered to the clipboard
         UIDispatcherHelper.Invoke(() => Clipboard.SetDataObject(redeemCode.Code));
-        // 粘贴兑换码
-        await page.GetByText("粘贴").WithRoi(captureRect.CutRight(0.5)).Click();
-        // 点击兑换
+        // Paste the redemption code
+        await page.GetByText("Paste").WithRoi(captureRect.CutRight(0.5)).Click();
+        // Click to redeem
         await page.Locator(ElementRecognition.Get("BtnWhiteConfirm", _runtime.SystemInfo)).Click();
 
-        // 兑换成功
-        var list = await page.GetByText("兑换成功").TryWaitFor(1000);
+        // Redemption successful
+        var list = await page.GetByText("Redemption successful").TryWaitFor(1000);
         if (list.Count > 0)
         {
-            _logger.LogInformation("兑换码 {Code} 兑换成功", redeemCode.Code);
-            // 点击确认
+            _logger.LogInformation("Redemption code {Code} Redemption successful", redeemCode.Code);
+            // Click to confirm
             await page.Locator(ElementRecognition.Get("BtnBlackConfirm", _runtime.SystemInfo)).Click();
             await page.Wait(5100);
             return true;
         }
 
-        _logger.LogWarning("兑换码 {Code} 兑换失败，可能是过期、错误或已被使用", redeemCode.Code);
-        // 点击清除
-        await page.GetByText("清除").WithRoi(captureRect.CutRight(0.5)).Click();
+        _logger.LogWarning("Redemption code {Code} Failed to redeem. It may be expired, wrong or has been used.", redeemCode.Code);
+        // Click Clear
+        await page.GetByText("Clear").WithRoi(captureRect.CutRight(0.5)).Click();
         return false;
     }
 
 
     private static void InitLog(List<RedeemCode> list)
     {
-        _logger.LogInformation("开始使用兑换码:");
+        _logger.LogInformation("Get started with your redemption code:");
         foreach (var redeemCode in list)
         {
             if (string.IsNullOrEmpty(redeemCode.Items))

@@ -1,93 +1,93 @@
 namespace BetterGenshinImpact.GameTask.KeyMacro.Script;
 
 /// <summary>
-/// 按键宏的步骤类型：一条指令或一行注释
+/// Key macro step type: an instruction or a line of comments
 /// </summary>
 public enum KeyMacroCommandKind
 {
     /// <summary>
-    /// 整行注释
+    /// whole line comment
     /// </summary>
     Comment,
 
     /// <summary>
-    /// 按下键盘键并保持：keydown(k)
+    /// Press and hold a keyboard key: keydown(k)
     /// </summary>
     KeyDown,
 
     /// <summary>
-    /// 松开键盘键：keyup(k)
+    /// Release the keyboard key: keyup(k)
     /// </summary>
     KeyUp,
 
     /// <summary>
-    /// 按一下键盘键：keypress(k)
+    /// Press a keyboard key: keypress(k)
     /// </summary>
     KeyPress,
 
     /// <summary>
-    /// 按下鼠标键并保持：mousedown(b)
+    /// Press and hold the mouse button: mousedown(b)
     /// </summary>
     MouseDown,
 
     /// <summary>
-    /// 松开鼠标键：mouseup(b)
+    /// Release the mouse button: mouseup(b)
     /// </summary>
     MouseUp,
 
     /// <summary>
-    /// 点击鼠标键：click(b)，可带游戏画面坐标 click(b, x, y)
+    /// Click the mouse button: click(b), which can bring the game screen coordinates click(b, x, y)
     /// </summary>
     Click,
 
     /// <summary>
-    /// 鼠标相对移动：moveby(x, y)
+    /// Relative mouse movement: moveby(x, y)
     /// </summary>
     MoveBy,
 
     /// <summary>
-    /// 鼠标绝对移动到游戏画面坐标：moveto(x, y)，坐标以 1920×1080 为准
+    /// The mouse moves absolutely to the game screen coordinates: moveto(x, y), the coordinates are based on 1920×1080
     /// </summary>
     MoveTo,
 
     /// <summary>
-    /// 滚轮：scroll(n)
+    /// Scroll wheel: scroll(n)
     /// </summary>
     Scroll,
 
     /// <summary>
-    /// 等待：wait(秒)
+    /// Wait: wait (seconds)
     /// </summary>
     Wait
 }
 
 /// <summary>
-/// 按键宏支持的鼠标键
+/// Mouse keys supported by key macros
 /// </summary>
 public enum KeyMacroMouseButton
 {
     /// <summary>
-    /// 左键
+    /// left click
     /// </summary>
     Left,
 
     /// <summary>
-    /// 右键
+    /// Right click
     /// </summary>
     Right,
 
     /// <summary>
-    /// 中键
+    /// middle button
     /// </summary>
     Middle,
 
     /// <summary>
-    /// 侧键 1
+    /// Side button 1
     /// </summary>
     X1,
 
     /// <summary>
-    /// 侧键 2
+    /// Side button 2
     /// </summary>
     X2
 }

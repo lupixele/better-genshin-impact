@@ -10,17 +10,17 @@ public partial class AutoLeyLineOutcropFightConfig : ObservableObject
     [ObservableProperty] private string _strategyName = "";
 
     /// <summary>
-    /// 英文逗号分割，强制指定队伍角色。
+    /// Separate with commas to force the team role to be specified.
     /// </summary>
     [ObservableProperty] private string _teamNames = "";
 
     /// <summary>
-    /// 检测战斗结束。
+    /// Detection battle is over.
     /// </summary>
     [ObservableProperty] private bool _fightFinishDetectEnabled = true;
 
     /// <summary>
-    /// 根据技能CD优化出招人员。
+    /// Optimize recruiting personnel based on skill CD.
     /// </summary>
     [ObservableProperty] private string _actionSchedulerByCd = "";
 
@@ -100,7 +100,7 @@ public partial class AutoLeyLineOutcropFightConfig : ObservableObject
             SwimmingEnabled = SwimmingEnabled,
             Timeout = Timeout,
 
-            // 地脉花战斗不启用战斗后拾取逻辑。
+            // Leyline Flower combat does not enable post-combat pickup logic.
             PickDropsAfterFightEnabled = false,
             PickDropsAfterFightSeconds = 0,
             KazuhaPickupEnabled = false,

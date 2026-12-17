@@ -2,28 +2,28 @@ using System;
 
 namespace BetterGenshinImpact.Core.Plugins.Pluggables;
 
-// 可插拔机制对外提供的只读数据：描述、选择状态和事件参数。
+// Read-only data provided externally by the pluggable mechanism: description, selection status, and event parameters.
 
 /// <summary>
-/// 一项可插拔能力的描述，来自接口上的 <see cref="PluggableAttribute"/>。
+/// A description of a pluggable capability, derived from <see cref="PluggableAttribute"/> on the interface.
 /// </summary>
-/// <param name="Id">可插拔能力标识，如 ocr。</param>
-/// <param name="DisplayName">显示名称。</param>
-/// <param name="Description">说明，可为空。</param>
-/// <param name="ContractType">可插拔能力接口。</param>
+/// <param name="Id">Pluggable capability identifier, such as ocr. </param>
+/// <param name="DisplayName">Display name. </param>
+/// <param name="Description"> Description, can be empty. </param>
+/// <param name="ContractType">Pluggable capability interface. </param>
 public sealed record PluggableDescriptor(string Id, string DisplayName, string? Description, Type ContractType);
 
 /// <summary>
-/// 一个实现的描述，来自实现类上的 <see cref="PluggableImplAttribute"/>。
+/// A description of an implementation, from <see cref="PluggableImplAttribute"/> on the implementation class.
 /// </summary>
-/// <param name="Id">完整实现标识，如 builtin.ppocr_v6、ppocr_v5.model。</param>
-/// <param name="PluggableId">所属可插拔能力的标识。</param>
-/// <param name="DisplayName">显示名称。</param>
-/// <param name="Description">说明，可为空。</param>
-/// <param name="ImplementationType">实现类。</param>
-/// <param name="IsDefault">是否为默认实现。</param>
-/// <param name="PluginId">来源插件的标识，内置实现为 null。</param>
-/// <param name="PluginName">来源插件的名称，内置实现为 null。</param>
+/// <param name="Id">Complete implementation identification, such as builtin.ppocr_v6, ppocr_v5.model. </param>
+/// The identifier of the pluggable capability that <param name="PluggableId"> belongs to. </param>
+/// <param name="DisplayName">Display name. </param>
+/// <param name="Description"> Description, can be empty. </param>
+/// <param name="ImplementationType">Implementation class. </param>
+/// Whether <param name="IsDefault"> is the default implementation. </param>
+/// <param name="PluginId">The identification of the source plug-in, the built-in implementation is null. </param>
+/// <param name="PluginName">The name of the source plug-in, the built-in implementation is null. </param>
 public sealed record PluggableImplDescriptor(
     string Id,
     string PluggableId,
@@ -35,25 +35,25 @@ public sealed record PluggableImplDescriptor(
     string? PluginName)
 {
     /// <summary>
-    /// 是否为主程序中的内置实现。
+    /// Whether it is a built-in implementation in the main program.
     /// </summary>
     public bool IsBuiltin => PluginId is null;
 
     /// <summary>
-    /// 创建实例时解析构造参数的服务容器。内置实现为 null，表示使用主程序的服务容器。
+    /// A service container that parses construction parameters when creating an instance. The built-in implementation is null, indicating that the service container of the main program is used.
     /// </summary>
     internal IServiceProvider? Services { get; init; }
 }
 
 /// <summary>
-/// 一项可插拔能力当前的选择状态，供界面显示。
+/// The current selection status of a pluggable capability for interface display.
 /// </summary>
-/// <param name="Pluggable">可插拔能力。</param>
-/// <param name="SavedImplementationId">配置中保存的实现标识，没有保存时为 null。</param>
-/// <param name="Saved">保存的实现当前已登记时为其描述，否则为 null（例如来源插件未启用）。</param>
-/// <param name="Effective">实际使用的实现。</param>
-/// <param name="IsFallback">保存的实现不可用，正在使用默认实现。</param>
-/// <param name="SavedFailed">保存的实现已登记，但创建实例失败。</param>
+/// <param name="Pluggable">Pluggable capability. </param>
+/// <param name="SavedImplementationId">The implementation identifier saved in the configuration. If not saved, it will be null. </param>
+/// <param name="Saved">The description of the saved implementation if it is currently registered, otherwise null (e.g. the source plugin is not enabled). </param>
+/// <param name="Effective">A practical implementation. </param>
+/// <param name="IsFallback">The saved implementation is not available, the default implementation is being used. </param>
+/// <param name="SavedFailed">The saved implementation has been registered, but instance creation failed. </param>
 public sealed record PluggableSelectionState(
     PluggableDescriptor Pluggable,
     string? SavedImplementationId,
@@ -63,31 +63,31 @@ public sealed record PluggableSelectionState(
     bool SavedFailed);
 
 /// <summary>
-/// 可插拔能力的实现增减、选择变化或实例重建。
+/// Implementation additions and removals of pluggable capabilities, selection changes, or instance rebuilds.
 /// </summary>
-/// <param name="pluggableId">发生变化的可插拔能力标识。</param>
+/// <param name="pluggableId">Changed pluggability flag. </param>
 public sealed class PluggableChangedEventArgs(string pluggableId) : EventArgs
 {
     /// <summary>
-    /// 发生变化的可插拔能力标识。
+    /// Changed pluggability flag.
     /// </summary>
     public string PluggableId { get; } = pluggableId;
 }
 
 /// <summary>
-/// 插件实现在加载或调用时出现二进制不兼容（插件用到的主程序成员已不存在）。
+/// The plug-in implementation is binary incompatible when loading or calling (the main program member used by the plug-in no longer exists).
 /// </summary>
-/// <param name="pluginId">插件标识。</param>
-/// <param name="exception">原始异常。</param>
+/// <param name="pluginId">Plug-in ID. </param>
+/// <param name="exception">Original exception. </param>
 public sealed class PluggableIncompatibleEventArgs(string pluginId, Exception exception) : EventArgs
 {
     /// <summary>
-    /// 插件标识。
+    /// Plugin ID.
     /// </summary>
     public string PluginId { get; } = pluginId;
 
     /// <summary>
-    /// 原始异常。
+    /// Original exception.
     /// </summary>
     public Exception Exception { get; } = exception;
 }

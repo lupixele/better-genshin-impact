@@ -11,31 +11,31 @@ using System.Threading.Tasks;
 namespace BetterGenshinImpact.GameTask;
 
 /// <summary>
-/// 用启动参数指定分辨率、全屏模式、显示器后，游戏会把这些值写进自己的注册表，下次不带参数启动也会沿用。
+/// After specifying the resolution, full-screen mode, and monitor with startup parameters, the game will write these values ​​into its own registry, and they will be used next time it is launched without parameters.
 /// <para>
-/// 这里在启动前备份将要启动的那个游戏的显示设置，游戏窗口出现后再写回，不改动用户自己在游戏里的设置。
-/// 国服、国际服的注册表位置不同，电脑上可能两个都装了，所以注册表位置由 exe 决定，并在启动后用游戏进程的 exe 再确认一次。
+/// Here, the display settings of the game to be launched are backed up before startup, and then written back after the game window appears, without changing the user's own settings in the game.
+/// The registry locations of the national server and the international server are different. Both may be installed on the computer, so the registry location is determined by the exe, and is confirmed again with the exe of the game process after startup.
 /// </para>
 /// </summary>
 public sealed class GenshinDisplayRegistryGuard
 {
     /// <summary>
-    /// Unity 的显示设置值名前缀（后面带哈希后缀），例如 Screenmanager Resolution Width_h182942802
+    /// Unity's display setting value name prefix (followed by a hash suffix), for example Screenmanager Resolution Width_h182942802
     /// </summary>
     private static readonly string[] TrackedValuePrefixes = ["Screenmanager", "UnitySelectMonitor"];
 
     /// <summary>
-    /// 窗口出现后检查注册表的间隔
+    /// Interval to check registry after window appears
     /// </summary>
     private static readonly TimeSpan CheckInterval = TimeSpan.FromSeconds(3);
 
     /// <summary>
-    /// 窗口出现后最多检查的次数（3 秒一次，约 1 分钟）
+    /// Maximum number of checks after the window appears (once every 3 seconds, about 1 minute)
     /// </summary>
     private const int MaxCheckCount = 20;
 
     /// <summary>
-    /// 写回后连续多少次检查都没被游戏改回去，就认为还原完成
+    /// After writing back, if the game has not changed it after checking it several times in a row, the restoration is considered complete.
     /// </summary>
     private const int StableCheckCount = 3;
 
@@ -53,9 +53,9 @@ public sealed class GenshinDisplayRegistryGuard
     }
 
     /// <summary>
-    /// 启动游戏前调用：启动参数会改写显示设置时，备份 exe 对应的注册表显示设置
+    /// Called before starting the game: When the startup parameters will overwrite the display settings, back up the registry display settings corresponding to the exe
     /// </summary>
-    /// <returns>不需要还原时返回 null</returns>
+    /// <returns>Return null</returns> when restoration is not required
     public static GenshinDisplayRegistryGuard? TryBackup(string exePath, string arguments, ILogger logger)
     {
         if (!GenshinStartArguments.ContainsDisplayArguments(arguments))
@@ -66,7 +66,7 @@ public sealed class GenshinDisplayRegistryGuard
         var keyPath = ResolveRegistryKeyPath(exePath);
         if (keyPath == null)
         {
-            logger.LogWarning("无法确定 {Path} 对应的游戏注册表位置，启动后不会还原分辨率设置", exePath);
+            logger.LogWarning("The game registry location corresponding to {Path} cannot be determined, and the resolution setting will not be restored after startup.", exePath);
             return null;
         }
 
@@ -75,30 +75,30 @@ public sealed class GenshinDisplayRegistryGuard
             var backup = ReadTrackedValues(keyPath);
             if (backup.Count == 0)
             {
-                // 游戏还没保存过显示设置，没有可以还原的原值
-                logger.LogDebug("HKCU\\{Key} 中没有显示设置，启动后不还原", keyPath);
+                // The game has not saved the display settings and there is no original value that can be restored.
+                logger.LogDebug("There is no display setting in HKCU\\{Key} and it will not be restored after startup.", keyPath);
                 return null;
             }
 
-            logger.LogDebug("已备份 HKCU\\{Key} 中的 {Count} 项显示设置", keyPath, backup.Count);
+            logger.LogDebug("{Count} display settings in HKCU\\{Key} have been backed up", keyPath, backup.Count);
             return new GenshinDisplayRegistryGuard(exePath, keyPath, backup, logger);
         }
         catch (Exception e)
         {
-            logger.LogWarning(e, "备份游戏分辨率注册表设置失败");
+            logger.LogWarning(e, "Failed to back up game resolution registry settings");
             return null;
         }
     }
 
     /// <summary>
-    /// 游戏窗口出现后调用：确认窗口所属进程就是备份的那个游戏，然后在后台把显示设置写回
+    /// Called after the game window appears: confirm that the process to which the window belongs is the backed up game, and then write the display settings back in the background
     /// </summary>
     public void RestoreAfterLaunch(nint hWnd)
     {
         var process = hWnd == IntPtr.Zero ? null : SystemControl.GetProcessByHandle(hWnd);
         if (process == null)
         {
-            _logger.LogWarning("未找到启动后的游戏进程，不还原分辨率设置");
+            _logger.LogWarning("The game process after startup is not found and the resolution settings are not restored.");
             return;
         }
 
@@ -106,7 +106,7 @@ public sealed class GenshinDisplayRegistryGuard
         var processKeyPath = processExePath == null ? null : ResolveRegistryKeyPath(processExePath);
         if (!string.Equals(processKeyPath, _registryKeyPath, StringComparison.OrdinalIgnoreCase))
         {
-            _logger.LogWarning("游戏进程 {ProcessPath} 与启动的 {ExePath} 不对应，不还原分辨率设置",
+            _logger.LogWarning("The game process {ProcessPath} does not correspond to the started {ExePath}, and the resolution setting is not restored.",
                 processExePath ?? process.ProcessName, _exePath);
             process.Dispose();
             return;
@@ -122,7 +122,7 @@ public sealed class GenshinDisplayRegistryGuard
                 }
                 catch (Exception e)
                 {
-                    _logger.LogWarning(e, "还原游戏分辨率注册表设置失败");
+                    _logger.LogWarning(e, "Failed to restore game resolution registry settings");
                 }
             }
         });
@@ -130,7 +130,7 @@ public sealed class GenshinDisplayRegistryGuard
 
     private async Task RestoreLoopAsync(Process process)
     {
-        // 游戏写入的值（即启动参数生效后的值），用于游戏退出时判断
+        // The value written by the game (that is, the value after the startup parameters take effect) is used to determine when the game exits.
         Dictionary<string, RegistryEntry>? launchValues = null;
         var restored = false;
         var stable = 0;
@@ -150,13 +150,13 @@ public sealed class GenshinDisplayRegistryGuard
                 continue;
             }
 
-            // 注册表还是启动参数的值（游戏刚写入，或者写回后又被游戏改回去了），写回原值后稍后再检查
+            // The registry is still the value of the startup parameter (the game has just written it, or it has been changed back by the game after writing it back). After writing it back to the original value, check it later.
             stable = 0;
             launchValues = current;
             WriteBackup();
             if (!restored)
             {
-                _logger.LogDebug("游戏已按启动参数修改分辨率设置，已还原为原来的游戏设置");
+                _logger.LogDebug("The game has modified the resolution settings according to the startup parameters and has been restored to the original game settings.");
             }
 
             restored = true;
@@ -167,13 +167,13 @@ public sealed class GenshinDisplayRegistryGuard
             return;
         }
 
-        // 游戏退出时可能再写一次启动参数的值；如果是用户在游戏里改的，就保留用户的改动
+        // When the game exits, the value of the startup parameter may be written again; if the user changed it in the game, the user's change will be retained.
         await process.WaitForExitAsync();
         var final = ReadTrackedValues(_registryKeyPath);
         if (SameValues(final, launchValues))
         {
             WriteBackup();
-            _logger.LogDebug("游戏退出后再次还原了原来的分辨率设置");
+            _logger.LogDebug("After exiting the game, the original resolution settings were restored again.");
         }
     }
 
@@ -189,7 +189,7 @@ public sealed class GenshinDisplayRegistryGuard
         {
             if (!_backup.ContainsKey(name))
             {
-                // 启动前没有的值是启动参数带来的，删掉后游戏会回到原来的默认行为
+                // Values ​​that do not exist before startup are caused by startup parameters. After deleting them, the game will return to its original default behavior.
                 key.DeleteValue(name, throwOnMissingValue: false);
             }
         }
@@ -201,8 +201,8 @@ public sealed class GenshinDisplayRegistryGuard
     }
 
     /// <summary>
-    /// Unity 游戏的注册表位置是 HKCU\Software\{公司名}\{产品名}，两者写在 {exe 名}_Data\app.info 的前两行。
-    /// 读不到时按 exe 名推断国服 / 国际服
+    /// The registry location of the Unity game is HKCU\Software\{公司名}\{产品名}, both of which are written in the first two lines of {exe 名}_Data\app.info.
+    /// If it cannot be read, infer the national server/international server by exe name
     /// </summary>
     internal static string? ResolveRegistryKeyPath(string exePath)
     {

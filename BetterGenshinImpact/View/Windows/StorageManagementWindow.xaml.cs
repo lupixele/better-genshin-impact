@@ -6,12 +6,12 @@ using Wpf.Ui.Controls;
 namespace BetterGenshinImpact.View.Windows;
 
 /// <summary>
-/// 存储空间窗口，界面只负责主题与窗口生命周期
+/// Storage space window, the interface is only responsible for the theme and window life cycle
 /// </summary>
 public partial class StorageManagementWindow : FluentWindow
 {
     /// <summary>
-    /// 通过构造函数注入的窗口状态
+    /// Window state injected via constructor
     /// </summary>
     public StorageManagementViewModel ViewModel { get; }
 
@@ -24,7 +24,7 @@ public partial class StorageManagementWindow : FluentWindow
     }
 
     /// <summary>
-    /// 跟随应用主题启用系统背景
+    /// Enable system background following app theme
     /// </summary>
     private void OnSourceInitialized(object? sender, EventArgs e)
     {
@@ -32,7 +32,7 @@ public partial class StorageManagementWindow : FluentWindow
     }
 
     /// <summary>
-    /// 响应 ViewModel 的关闭请求
+    /// Respond to ViewModel's close request
     /// </summary>
     private void OnCloseRequested(object? sender, EventArgs e)
     {
@@ -40,7 +40,7 @@ public partial class StorageManagementWindow : FluentWindow
     }
 
     /// <summary>
-    /// 关闭窗口时解除订阅并取消进行中的统计
+    /// Unsubscribe and cancel ongoing statistics when closing window
     /// </summary>
     protected override void OnClosed(EventArgs e)
     {

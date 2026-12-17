@@ -7,21 +7,21 @@ using System.IO;
 namespace BetterGenshinImpact.GameTask.AutoFight.Factory;
 
 /// <summary>
-/// .json 战斗策略工厂 — 创建 AutoFightJsonTask
+/// .json Battle Strategy Factory — Create AutoFightJsonTask
 /// </summary>
 public class JsonCombatTaskFactory : ICombatTaskFactory
 {
     /// <summary>
-    /// 创建 JSON 策略的自动战斗任务
+    /// Create automated combat tasks for JSON strategies
     /// </summary>
-    /// <param name="runtime">战斗任务所在的运行环境</param>
-    /// <param name="config">配置根</param>
-    /// <returns>JSON 策略的自动战斗任务</returns>
+    /// <param name="runtime">The operating environment where the combat mission is located</param>
+    /// <param name="config">Configure root </param>
+    /// <returns>JSON Strategy’s Automated Combat Mission</returns>
     public ISoloTask<AutoFightParam, NoData> CreateTask(GameRuntime runtime, AllConfig config)
     {
         return new AutoFightJsonTask(runtime, config);
     }
 
-    /// <summary>本工厂支持的策略类型。</summary>
+    /// <summary>The policy types supported by this factory. </summary>
     public CombatStrategyKind Kinds => CombatStrategyKind.Json;
 }

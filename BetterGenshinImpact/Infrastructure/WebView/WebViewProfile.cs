@@ -5,82 +5,82 @@ using System.IO;
 namespace BetterGenshinImpact.Infrastructure.WebView;
 
 /// <summary>
-/// 普通环境中的 Profile，用于在同一环境内隔离 Cookie 和网页存储
+/// Profile in a normal environment, used to isolate cookies and web page storage in the same environment
 /// </summary>
-/// <param name="Environment">所属环境，必须在 <see cref="WebViewEnvironments.All"/> 中</param>
-/// <param name="ProfileName">Profile 名称；Default 表示环境的默认 Profile</param>
-/// <param name="DisplayName">存储空间窗口中的名称</param>
+/// The environment that <param name="Environment"> belongs to must be in <see cref="WebViewEnvironments.All"/> in </param>
+/// <param name="ProfileName">Profile name; Default represents the default Profile of the environment</param>
+/// <param name="DisplayName">Name in storage space window </param>
 public sealed record WebViewProfile(WebViewEnvironmentDefinition Environment, string ProfileName, string DisplayName)
 {
     /// <summary>
-    /// 默认 Profile 的名称，WebView2 不需要另外指定
+    /// The name of the default Profile, WebView2 does not need to be specified additionally
     /// </summary>
     public const string DefaultProfileName = "Default";
 
     /// <summary>
-    /// 存储空间窗口中的说明：这里存的是什么
+    /// Description in the storage space window: What is stored here
     /// </summary>
     public string Description { get; init; } = "";
 
     /// <summary>
-    /// 清理时是否清除该 Profile 的全部数据（含网页保存的设置），需要用户确认；为 false 时只清理缓存
+    /// Whether to clear all the data of the profile (including settings saved on the web page) during cleaning requires user confirmation; if it is false, only the cache will be cleared
     /// </summary>
     public bool ClearsAllData { get; init; }
 
     /// <summary>
-    /// 是否为环境的默认 Profile
+    /// Whether it is the default Profile of the environment
     /// </summary>
     public bool IsDefault => string.Equals(ProfileName, DefaultProfileName, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Profile 的数据目录。默认 Profile 为 EBWebView/Default，命名 Profile 为 EBWebView/WV2Profile_{小写名称}
-    /// （已用 CoreWebView2Profile.ProfilePath 实测确认）
+    /// Profile's data directory. The default Profile is EBWebView/Default, and the named Profile is EBWebView/WV2Profile_{小写名称}
+    /// (Confirmed by actual testing using CoreWebView2Profile.ProfilePath)
     /// </summary>
     public string ProfileFolder => Path.Combine(Environment.DataFolder, "EBWebView",
         IsDefault ? DefaultProfileName : "WV2Profile_" + ProfileName.ToLowerInvariant());
 }
 
 /// <summary>
-/// 已定义的 Profile。需要独立登录态或存储的新功能在这里新增一项并放进 <see cref="All"/>
+/// Defined Profile. New functions that require independent login or storage are added here and placed in <see cref="All"/>
 /// </summary>
 public static class WebViewProfiles
 {
     /// <summary>
-    /// 软件内网页：更新日志、脚本仓库、地图路径编辑器
+    /// Web pages within the software: update log, script warehouse, map path editor
     /// </summary>
-    public static readonly WebViewProfile Default = new(WebViewEnvironments.App, WebViewProfile.DefaultProfileName, "软件内网页 · 网页缓存")
+    public static readonly WebViewProfile Default = new(WebViewEnvironments.App, WebViewProfile.DefaultProfileName, "Web pages within the software · Web page caching")
     {
-        Description = "更新日志、脚本仓库、地图编辑器等网页的缓存，保留网页登录与设置",
+        Description = "Cache update log, script warehouse, map editor and other web pages, retain web page login and settings",
     };
 
     /// <summary>
-    /// 脚本 HTML 遮罩，与其他网页隔离
+    /// Script HTML mask, isolated from other web pages
     /// </summary>
-    public static readonly WebViewProfile HtmlMask = new(WebViewEnvironments.App, "HtmlMask", "软件内网页 · 脚本遮罩数据")
+    public static readonly WebViewProfile HtmlMask = new(WebViewEnvironments.App, "HtmlMask", "Web page within the software · Script mask data")
     {
-        Description = "脚本 HTML 遮罩网页的缓存和网页数据",
+        Description = "Script HTML masks the page's cache and page data",
         ClearsAllData = true,
     };
 
     /// <summary>
-    /// 悬浮小窗网页：清理时只清缓存，保留 B 站等网站的登录
+    /// Floating small window webpage: only clear the cache when cleaning, and retain the login of websites such as Bilibili
     /// </summary>
-    public static readonly WebViewProfile Guide = new(WebViewEnvironments.Guide, WebViewProfile.DefaultProfileName, "悬浮小窗 · 网页缓存")
+    public static readonly WebViewProfile Guide = new(WebViewEnvironments.Guide, WebViewProfile.DefaultProfileName, "Floating small window · Web page caching")
     {
-        Description = "悬浮小窗中网页的缓存，保留 B 站等网站的登录和网页设置",
+        Description = "Cache the webpage in the floating window and retain the login and webpage settings of websites such as Bilibili",
     };
 
     /// <summary>
-    /// 脚本 HTML 设置页，与其他网页隔离；每个脚本使用独立主机名，网页存储互不可见
+    /// Script HTML settings page, isolated from other web pages; each script uses an independent host name, and web page storage is invisible to each other
     /// </summary>
-    public static readonly WebViewProfile ScriptSettings = new(WebViewEnvironments.App, "ScriptSettings", "软件内网页 · 脚本设置页数据")
+    public static readonly WebViewProfile ScriptSettings = new(WebViewEnvironments.App, "ScriptSettings", "Web page within the software · Script setting page data")
     {
-        Description = "脚本 HTML 设置页的缓存和网页数据，不含脚本设置值",
+        Description = "Script HTML settings page cache and web page data, excluding script setting values",
         ClearsAllData = true,
     };
 
     /// <summary>
-    /// 全部 Profile，供存储区域登记
+    /// All Profiles for storage area registration
     /// </summary>
     public static IReadOnlyList<WebViewProfile> All { get; } = [Default, HtmlMask, Guide, ScriptSettings];
 }

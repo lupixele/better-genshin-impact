@@ -1,28 +1,28 @@
 namespace BetterGenshinImpact.GameTask.ResinPlan;
 
 /// <summary>
-/// 体力计划内部按固定顺序执行的阶段。
+/// The stages within a physical strength program that are executed in a fixed sequence.
 /// </summary>
 public enum ResinPlanStage
 {
-    /// <summary>合成浓缩树脂。</summary>
+    /// <summary>Synthetic concentrated resin. </summary>
     Craft,
 
-    /// <summary>首领讨伐。</summary>
+    /// <summary>The leader crusade. </summary>
     Boss,
 
-    /// <summary>根据提升指南养成。</summary>
+    /// <summary>Developed according to the improvement guide. </summary>
     TrainingDomain,
 
-    /// <summary>剩余树脂：幽境危战。</summary>
+    /// <summary>Remaining Resin: Netherland Danger. </summary>
     Stygian,
 
-    /// <summary>剩余树脂：地脉花。</summary>
+    /// <summary>Remaining Resin: Leyline Flower. </summary>
     LeyLine,
 
-    /// <summary>剩余树脂：备选秘境。</summary>
+    /// <summary>Remaining resin: Alternative secret realm. </summary>
     FallbackDomain,
 
-    /// <summary>活动优先：移涌领取与紊乱爆发期的幽境危战。追加在末尾，旧记录按枚举名读取不受影响。</summary>
+    /// <summary>Activity priority: Shifting collection and the battle in the underworld during the chaos outbreak period. Appended at the end, old records read by enumeration name are not affected. </summary>
     Event
 }

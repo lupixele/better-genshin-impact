@@ -1,42 +1,42 @@
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 任务动作的业务完成程度；执行结束不等于游戏副作用已经确认。
+/// The degree of business completion of the task action; the end of execution does not mean that the game side effects have been confirmed.
 /// </summary>
 public enum PuloniaTaskOutcomeKind
 {
     /// <summary>
-    /// 动作及其声明的完成合同已经确认。
+    /// The action and its declaration of completion of the contract have been confirmed.
     /// </summary>
     Succeeded,
 
     /// <summary>
-    /// 执行器已经正常结束，但没有足够证据确认游戏副作用。
+    /// The executor has ended normally, but there is not enough evidence to confirm the game side effects.
     /// </summary>
     ExecutedUnverified,
 
     /// <summary>
-    /// 只确认了部分副作用，剩余工作仍未完成。
+    /// Only some side effects have been confirmed, and the remaining work remains unfinished.
     /// </summary>
     PartiallySucceeded,
 
     /// <summary>
-    /// 动作执行失败。
+    /// Action execution failed.
     /// </summary>
     Failed,
 
     /// <summary>
-    /// 动作被取消。
+    /// The action was cancelled.
     /// </summary>
     Cancelled,
 
     /// <summary>
-    /// 动作因条件或额度限制被跳过。
+    /// The action was skipped due to conditions or quota restrictions.
     /// </summary>
     Skipped,
 
     /// <summary>
-    /// 动作可能已经产生副作用，需要人工或能力核验。
+    /// The action may have produced side effects, requiring manual or capability verification.
     /// </summary>
     NeedsAttention
 }

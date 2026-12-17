@@ -3,23 +3,23 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace BetterGenshinImpact.ViewModel.Windows.Pulonia;
 
 /// <summary>
-/// JS 脚本多选设置中的一个可选项。
+/// An optional option in JS script multi-select settings.
 /// </summary>
 public partial class PuloniaJsScriptSettingOptionViewModel : ObservableObject
 {
     /// <summary>
-    /// 选项展示文本及最终写入脚本设置的值。
+    /// The options display text and the value ultimately written to the script setting.
     /// </summary>
     public string Value { get; }
 
     /// <summary>
-    /// 当前选项是否已选中。
+    /// Whether the current option is selected.
     /// </summary>
     [ObservableProperty]
     private bool _isSelected;
 
     /// <summary>
-    /// 建立一个 JS 脚本多选设置项。
+    /// Create a JS script multi-select setting item.
     /// </summary>
     public PuloniaJsScriptSettingOptionViewModel(string value, bool isSelected)
     {

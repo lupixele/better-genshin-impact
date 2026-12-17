@@ -1,11 +1,11 @@
-﻿namespace BetterGenshinImpact.Core.Script.Dependence.Model.TimerConfig;
+namespace BetterGenshinImpact.Core.Script.Dependence.Model.TimerConfig;
 
 public class AutoPickExternalConfig
 {
 
-    // 需要F的文本（对话、拾取）
+    // Text that requires F (dialogue, pickup)
     public string[] TextList { get; set; } = [];
 
-    // 无视文本和图标遇到F就点击
+    // Ignore the text and icons and click F when you encounter them
     public bool ForceInteraction { get; set; } = false;
 }

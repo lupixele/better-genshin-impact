@@ -11,9 +11,9 @@ using Xunit;
 namespace BetterGenshinImpact.UnitTest.CoreTests.RecognitionTests;
 
 /// <summary>
-///     PaddleOcrService 完整链路集成测试：独立后端（ncnn）装配 Det + Rec →
-///     构造服务（含预热）→ 对真实测试图片执行完整 OCR（检测 + 识别）。
-///     运行库缺失时跳过，不作为失败。
+///     PaddleOcrService full link integration test: independent backend (ncnn) assembly Det + Rec →
+///     Construction service (with warm-up) → Perform full OCR (detection + recognition) on real test images.
+///     Skip when the runtime library is missing and do not fail.
 /// </summary>
 [Collection("Sequential")]
 public class PaddleOcrBackendIntegrationTests

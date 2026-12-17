@@ -108,7 +108,7 @@
                             <Setter TargetName="PART_EditOutline" Property="Visibility" Value="Visible" />
                             <Setter TargetName="PART_MoveThumb" Property="Visibility" Value="Visible" />
                         </Trigger>
-                        <!-- 只有允许调整大小时才显示边缘与角落的调整手柄 -->
+                        <!-- Show edge and corner resize handles only when resizing is allowed -->
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="IsEditEnabled" Value="True" />

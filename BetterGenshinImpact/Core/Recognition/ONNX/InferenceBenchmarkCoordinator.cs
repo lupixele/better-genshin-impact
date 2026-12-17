@@ -9,13 +9,13 @@ public interface IInferenceBenchmarkLeaseProvider
     IDisposable Acquire();
 }
 
-/// <summary>与独立任务使用同一把锁，暂停并等待正在执行的自动识别帧完成。</summary>
+/// <summary>Use the same lock as the independent task, pause and wait for the automatic recognition frame being executed to complete. </summary>
 public sealed class InferenceBenchmarkCoordinator(SemaphoreSlim taskSemaphore, Func<IDisposable> suspend) : IInferenceBenchmarkLeaseProvider
 {
     public bool IsAvailable => taskSemaphore.CurrentCount > 0;
     public IDisposable Acquire()
     {
-        if (!taskSemaphore.Wait(0)) throw new InvalidOperationException("请先停止正在运行的任务，再进行推理测速。");
+        if (!taskSemaphore.Wait(0)) throw new InvalidOperationException("Please stop the running tasks first and then perform inference speed testing.");
         try { return new Lease(taskSemaphore, suspend()); }
         catch { taskSemaphore.Release(); throw; }
     }

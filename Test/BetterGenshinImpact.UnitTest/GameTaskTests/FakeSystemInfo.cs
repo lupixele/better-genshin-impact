@@ -18,9 +18,9 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests
             DesktopRectArea = new(gameScreenSize.Width, gameScreenSize.Height);
 
             GameScreenSize = gameScreenSize;
-            // 0.28 改动，素材缩放比例不可以超过 1，也就是图像识别时分辨率大于 1920x1080 的情况下直接进行缩放
-            // 取宽高相对于 1920x1080 的缩放比中的较小值，和 SystemInfo 保持一致
-            ScaleTo1080PRatio = Math.Min(GameScreenSize.Width / 1920d, GameScreenSize.Height / 1080d); // 1080P 为标准
+            // 0.28 changes, the material scaling ratio cannot exceed 1, that is, when the resolution of image recognition is greater than 1920x1080, it is scaled directly.
+            // Take the smaller value of the width and height relative to the scaling ratio of 1920x1080, consistent with SystemInfo
+            ScaleTo1080PRatio = Math.Min(GameScreenSize.Width / 1920d, GameScreenSize.Height / 1080d); // 1080P as standard
             if (ScaleTo1080PRatio < 1)
             {
                 ZoomOutMax1080PRatio = ScaleTo1080PRatio;
@@ -44,7 +44,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests
         public DesktopRegion DesktopRectArea { get; set; }
 
         /// <summary>
-        /// 测试中固定为 1
+        /// Fixed to 1 during testing
         /// </summary>
         public float DpiScale { get; } = 1;
     }

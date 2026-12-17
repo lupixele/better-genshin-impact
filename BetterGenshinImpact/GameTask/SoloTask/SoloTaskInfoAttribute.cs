@@ -3,50 +3,50 @@ using System;
 namespace BetterGenshinImpact.GameTask.SoloTask;
 
 /// <summary>
-/// 声明一个可被发现的独立任务。注册表在启动时扫描带此特性的类。
+/// Declare a discoverable independent task. The registry is scanned at startup for classes with this attribute.
 /// </summary>
-/// <param name="id">稳定标识，小写 snake_case，发布后不改。</param>
-/// <param name="displayName">面向用户的显示名。</param>
+/// <param name="id">Stable identifier, lowercase snake_case, will not be changed after release. </param>
+/// <param name="displayName">The user-facing display name. </param>
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
 public sealed class SoloTaskInfoAttribute(string id, string displayName) : Attribute
 {
     /// <summary>
-    /// 稳定标识，独立任务页、多实例、任务计划都用它引用任务。
+    /// Stable identification, independent task pages, multiple instances, and task plans all use it to reference tasks.
     /// </summary>
     public string Id { get; } = id;
 
     /// <summary>
-    /// 面向用户的显示名。
+    /// User-facing display name.
     /// </summary>
     public string DisplayName { get; } = displayName;
 
     /// <summary>
-    /// 用途说明。
+    /// Instructions for use.
     /// </summary>
     public string Description { get; init; } = string.Empty;
 
     /// <summary>
-    /// 菜单中的分组名，同组任务排在一起。
+    /// The group name in the menu, the tasks of the same group are arranged together.
     /// </summary>
     public string Group { get; init; } = string.Empty;
 
     /// <summary>
-    /// 菜单排序，数值小的在前。约定按百位区分分组：日常奖励 1xx、树脂与战斗 2xx、采集与生活 3xx、工具 4xx、小游戏 5xx、调试 6xx。
+    /// The menu is sorted with the smallest value first. It is agreed to group by hundred: daily rewards 1xx, resin and combat 2xx, collection and life 3xx, tools 4xx, mini games 5xx, and debugging 6xx.
     /// </summary>
     public int Order { get; init; }
 
     /// <summary>
-    /// 任务可以出现的运行入口，默认两种入口都可用。
+    /// The running entrance where tasks can appear. Both entrances are available by default.
     /// </summary>
     public SoloTaskScopes Scopes { get; init; } = SoloTaskScopes.All;
 
     /// <summary>
-    /// 新启动截图器时是否先等待进入主界面。
+    /// Whether to wait to enter the main interface when starting the screenshot maker.
     /// </summary>
     public bool WaitForMainUi { get; init; } = true;
 
     /// <summary>
-    /// 大于 0 表示新建一条龙配置时默认加入，并按此值排序。
+    /// If it is greater than 0, it means that it will be added by default when creating a new dragon configuration, and it will be sorted by this value.
     /// </summary>
     public int OneDragonOrder { get; init; }
 }

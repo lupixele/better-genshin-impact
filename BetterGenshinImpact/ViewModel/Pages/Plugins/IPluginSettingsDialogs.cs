@@ -1,14 +1,14 @@
 namespace BetterGenshinImpact.ViewModel.Pages.Plugins;
 
 /// <summary>
-/// 插件设置弹窗。ViewModel 只提交插件名称和设置 VM，窗口由视图层创建。
+/// Plug-in settings pop-up window. The ViewModel only submits the plugin name and settings to the VM, and the window is created by the view layer.
 /// </summary>
 public interface IPluginSettingsDialogs
 {
     /// <summary>
-    /// 以模态窗口显示插件设置，关闭窗口后返回。插件设置在修改时由插件自己保存。
+    /// Display plug-in settings in a modal window and return after closing the window. Plug-in settings are saved by the plug-in itself when modified.
     /// </summary>
-    /// <param name="pluginName">插件名称，用于窗口标题。</param>
-    /// <param name="settingsViewModel">插件的设置 VM，窗口按 VM 类型匹配插件注册的视图。</param>
+    /// <param name="pluginName">Plug-in name, used for window title. </param>
+    /// <param name="settingsViewModel">Plug-in's settings VM, window matches the view registered by the plug-in by VM type. </param>
     void Show(string pluginName, object settingsViewModel);
 }

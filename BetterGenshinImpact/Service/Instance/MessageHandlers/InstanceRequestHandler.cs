@@ -12,8 +12,8 @@ using BetterGenshinImpact.GameTask.SoloTask.Execution;
 namespace BetterGenshinImpact.Service.Instance.MessageHandlers;
 
 /// <summary>
-/// 负责分发和处理 JSON 格式的实例 IPC 请求。
-/// 连接建立、重连与关闭仍由 <see cref="InstanceService"/> 编排，本类只处理消息语义。
+/// Responsible for distributing and processing instance IPC requests in JSON format.
+/// Connection establishment, reconnection and closing are still orchestrated by <see cref="InstanceService"/>. This class only handles message semantics.
 /// </summary>
 internal sealed class InstanceRequestHandler
 {
@@ -25,19 +25,19 @@ internal sealed class InstanceRequestHandler
     private readonly Action<string[]> _enqueueActivation;
     private readonly Action<WebViewMessage> _dispatchWebViewMessage;
     /// <summary>
-    /// 当前进程的独立任务执行协调器。
+    /// Independent task execution coordinator for the current process.
     /// </summary>
     private readonly SoloTaskExecutionService _soloTaskExecutionService;
     /// <summary>
-    /// 根实例接收子实例状态上报后的缓存更新入口。
+    /// The root instance receives the cache update entry after the child instance status is reported.
     /// </summary>
     private readonly Action<InstanceConnection, SoloTaskStatusSnapshot> _receiveSoloTaskStatus;
     /// <summary>
-    /// 子实例连接集合发生变化时通知上层服务刷新公开状态。
+    /// When the sub-instance connection set changes, the upper-layer service is notified to refresh the public status.
     /// </summary>
     private readonly Action _connectedInstancesChanged;
     /// <summary>
-    /// pulonia.run.* 一步下发请求的处理器。
+    /// pulonia.run.* Processor that sends requests in one step.
     /// </summary>
     private readonly PuloniaRunMessageHandler _puloniaRunMessageHandler;
     private readonly ILogger _logger;
@@ -68,7 +68,7 @@ internal sealed class InstanceRequestHandler
     }
 
     /// <summary>
-    /// 将请求路由到对应处理方法，并把可预期的请求错误转换为失败响应。
+    /// Route the request to the corresponding processing method and convert expected request errors into failure responses.
     /// </summary>
     internal async Task<InstanceIpcEnvelope?> HandleAsync(
         InstanceConnection connection,
@@ -112,8 +112,8 @@ internal sealed class InstanceRequestHandler
                     request).ConfigureAwait(false),
                 InstanceOperations.TaskStatusGet => HandleTaskStatusGet(connection, request),
                 InstanceOperations.TaskStatusChanged => HandleTaskStatusChanged(connection, request),
-                // 子实例处理 submit 时要固定快照、入队后才响应，期间本连接的接收循环等待；
-                // 运行状态上报由后台发送，不依赖本次响应，不会互相等待。
+                // When processing submit, the sub-instance must fix the snapshot and join the queue before responding. During this period, the receiving loop of this connection waits;
+                // The running status report is sent in the background, does not depend on this response, and does not wait for each other.
                 InstanceOperations.PuloniaRunSubmit =>
                     await _puloniaRunMessageHandler.HandleSubmitAsync(
                         connection.RemoteEndpoint,
@@ -129,11 +129,11 @@ internal sealed class InstanceRequestHandler
                 _ => InstanceIpcEnvelope.Failure(
                     request,
                     "unsupported_operation",
-                    $"不支持的实例 IPC 操作：{request.Operation}")
+                    $"Unsupported instance IPC operations: {request.Operation}")
             };
 
-            // 多实例独立任务通过 task.* 操作启动、停止并回传状态；
-            // 长时间运行的任务不会阻塞本次 IPC 请求，完成状态由后续状态消息同步。
+            // Multi-instance independent tasks start, stop and return status through task.* operations;
+            // Long-running tasks will not block this IPC request, and the completion status is synchronized by subsequent status messages.
         }
         catch (Exception exception) when (exception is ArgumentException
                                           or InvalidOperationException
@@ -141,7 +141,7 @@ internal sealed class InstanceRequestHandler
                                           or TimeoutException
                                           or JsonException)
         {
-            _logger.LogWarning(exception, "处理实例 IPC 请求失败：{Operation}", request.Operation);
+            _logger.LogWarning(exception, "Failed to handle instance IPC request: {Operation}", request.Operation);
             return InstanceIpcEnvelope.Failure(
                 request,
                 "invalid_request",
@@ -150,7 +150,7 @@ internal sealed class InstanceRequestHandler
     }
 
     /// <summary>
-    /// 激活消息按 RequestId 去重，避免管道重试导致主窗口被重复激活。
+    /// Activation messages are deduplicated based on RequestId to avoid pipeline retries causing the main window to be activated repeatedly.
     /// </summary>
     private InstanceIpcEnvelope HandleActivationDispatch(
         InstanceConnection connection,
@@ -159,7 +159,7 @@ internal sealed class InstanceRequestHandler
         if (_context.InstanceType == BetterGiInstanceType.Primary
             || connection.RemoteEndpoint?.InstanceType != BetterGiInstanceType.Primary)
         {
-            throw new InvalidOperationException("只有根实例可以向 BetterGI 客户端分发激活消息。");
+            throw new InvalidOperationException("Only the root instance can distribute activation messages to BetterGI clients.");
         }
 
         if (_activationResponses.TryGetValue(request.RequestId, out var cachedResponse))
@@ -169,7 +169,7 @@ internal sealed class InstanceRequestHandler
 
         var activation =
             request.Data?.ToObject<ActivationDispatchRequest>(InstanceIpcProtocol.Serializer)
-            ?? throw new ArgumentException("激活请求缺少命令行参数。");
+            ?? throw new ArgumentException("The activation request is missing command line parameters.");
         _enqueueActivation(activation.Arguments);
         return CacheActivationResponse(
             request.RequestId,
@@ -177,7 +177,7 @@ internal sealed class InstanceRequestHandler
     }
 
     /// <summary>
-    /// 校验请求来自根实例后，安排当前子实例在响应写回后退出。
+    /// After verifying that the request came from the root instance, schedule the current child instance to exit after the response is written back.
     /// </summary>
     private InstanceIpcEnvelope HandleApplicationShutdown(
         InstanceConnection connection,
@@ -186,15 +186,15 @@ internal sealed class InstanceRequestHandler
         if (_context.InstanceType == BetterGiInstanceType.Primary
             || connection.RemoteEndpoint?.InstanceType != BetterGiInstanceType.Primary)
         {
-            throw new InvalidOperationException("只有根实例可以请求关闭 BetterGI 子实例。");
+            throw new InvalidOperationException("Only the root instance can request the shutdown of BetterGI child instances.");
         }
 
         return InstanceIpcEnvelope.Response(request);
     }
 
     /// <summary>
-    /// 校验子实例身份和启动记录后，将当前连接登记为有效子连接。
-    /// v2 不再校验父实例 ID 或启动记录，而是使用根管道客户端的真实 PID 和 Session。
+    /// After verifying the sub-instance identity and startup record, register the current connection as a valid sub-connection.
+    /// v2 no longer verifies the parent instance ID or startup record, instead using the real PID and Session of the root pipe client.
     /// </summary>
     private async Task<InstanceIpcEnvelope> HandleConnectionOpenAsync(
         InstanceConnection connection,
@@ -203,25 +203,25 @@ internal sealed class InstanceRequestHandler
     {
         if (_context.InstanceType != BetterGiInstanceType.Primary)
         {
-            throw new InvalidOperationException("只有根实例可以接受客户端连接登记。");
+            throw new InvalidOperationException("Only the root instance can accept client connection registrations.");
         }
         if (connection.RemoteEndpoint is not null)
         {
-            throw new InvalidOperationException("当前管道连接已经完成登记。");
+            throw new InvalidOperationException("The current pipeline connection has been registered.");
         }
         if (connection.ClientProcessId is not { } processId
             || connection.ClientSessionId is not { } sessionId)
         {
-            throw new InvalidOperationException("无法取得命名管道客户端的进程或 Session 信息。");
+            throw new InvalidOperationException("Unable to obtain process or session information for the named pipe client.");
         }
 
         var open =
             request.Data?.ToObject<ConnectionOpenRequest>(InstanceIpcProtocol.Serializer)
-            ?? throw new ArgumentException("连接登记请求缺少数据。");
+            ?? throw new ArgumentException("The connection registration request is missing data.");
         if (open.RequestedType == BetterGiInstanceType.WebView)
         {
-            // 实例名只用于识别和展示，不在这里判重：同名互斥由实例名互斥体保证。
-            // 应用内重启时旧连接可能还没被清理，在这里判重会误拒新进程
+            // The instance name is only used for identification and display and is not judged here: mutual exclusion with the same name is guaranteed by the instance name mutex.
+            // The old connection may not have been cleared when the application is restarted, and new processes may be mistakenly rejected here.
             var instanceName = WebViewInstanceStore.TryNormalizeName(open.InstanceName, out var normalizedName, out _)
                 ? normalizedName
                 : null;
@@ -250,8 +250,8 @@ internal sealed class InstanceRequestHandler
             }
 
             _logger.LogInformation(
-                "WebView 已连接根实例：名称 {InstanceName}，进程 {ProcessId}，Session {SessionId}",
-                instanceName ?? "(无)",
+                "WebView connected root instance: Name {InstanceName}, Process {ProcessId}, Session {SessionId}",
+                instanceName ?? "(none)",
                 processId,
                 sessionId);
             _connectedInstancesChanged();
@@ -265,7 +265,7 @@ internal sealed class InstanceRequestHandler
             && sessionId == _context.WindowsSessionId)
         {
             throw new InvalidOperationException(
-                "ChildSession 不能与根实例位于相同 Windows Session。");
+                "ChildSession cannot be in the same Windows Session as the root instance.");
         }
 
         if (sessionId == _context.WindowsSessionId)
@@ -338,7 +338,7 @@ internal sealed class InstanceRequestHandler
             {
                 _logger.LogDebug(
                     exception,
-                    "向 Session {SessionId} 的现有 BetterGI 转发激活失败，改为接纳新连接",
+                    "Existing BetterGI forward activation to Session {SessionId} failed, accepting new connections instead",
                     sessionId);
                 lock (_state.RegistrationLock)
                 {
@@ -355,7 +355,7 @@ internal sealed class InstanceRequestHandler
                     else
                     {
                         throw new InvalidOperationException(
-                            $"Session {sessionId} 的 BetterGI 连接已发生变化。");
+                            $"The BetterGI connection for Session {sessionId} has changed.");
                     }
                 }
             }
@@ -367,7 +367,7 @@ internal sealed class InstanceRequestHandler
         }
 
         _logger.LogInformation(
-            "桌面分身 BetterGI 已连接根实例：进程 {ProcessId}，Session {SessionId}",
+            "Desktop clone BetterGI is connected to the root instance: Process {ProcessId}, Session {SessionId}",
             processId,
             sessionId);
         _connectedInstancesChanged();
@@ -384,7 +384,7 @@ internal sealed class InstanceRequestHandler
         var requester = RequireRegisteredEndpoint(connection);
         if (requester.InstanceType == BetterGiInstanceType.WebView)
         {
-            throw new InvalidOperationException("WebView 不能枚举其他 WebView。");
+            throw new InvalidOperationException("WebView cannot enumerate other WebViews.");
         }
 
         var endpoints = _state.WebViewConnectionsByProcessId.Values
@@ -407,26 +407,26 @@ internal sealed class InstanceRequestHandler
         var requester = RequireRegisteredEndpoint(connection);
         if (requester.InstanceType == BetterGiInstanceType.WebView)
         {
-            throw new InvalidOperationException("WebView 不能通过根实例向其他 WebView 转发消息。");
+            throw new InvalidOperationException("WebView cannot forward messages to other WebViews through the root instance.");
         }
 
         var send = request.Data?.ToObject<WebViewSendRequest>(InstanceIpcProtocol.Serializer)
-                   ?? throw new ArgumentException("WebView 转发请求缺少数据。");
+                   ?? throw new ArgumentException("WebView forward request is missing data.");
         if (string.IsNullOrWhiteSpace(send.Operation))
         {
-            throw new ArgumentException("WebView 转发请求缺少操作名称。");
+            throw new ArgumentException("WebView forward request is missing an operation name.");
         }
         if (!_state.WebViewConnectionsByProcessId.TryGetValue(
                 send.TargetProcessId,
                 out var target))
         {
             throw new InvalidOperationException(
-                $"WebView 进程 {send.TargetProcessId} 当前不在线。");
+                $"WebView process {send.TargetProcessId} is currently offline.");
         }
         if (requester.InstanceType == BetterGiInstanceType.ChildSession
             && target.Endpoint.WindowsSessionId != requester.WindowsSessionId)
         {
-            throw new InvalidOperationException("桌面分身不能访问其他 Session 中的 WebView。");
+            throw new InvalidOperationException("Desktop clones cannot access WebViews in other Sessions.");
         }
 
         var targetResponse = await target.Connection.SendRequestAsync(
@@ -450,17 +450,17 @@ internal sealed class InstanceRequestHandler
         if (_context.InstanceType != BetterGiInstanceType.WebView
             || connection.RemoteEndpoint?.InstanceType != BetterGiInstanceType.Primary)
         {
-            throw new InvalidOperationException("只有根实例可以向 WebView 分发消息。");
+            throw new InvalidOperationException("Only the root instance can dispatch messages to the WebView.");
         }
 
         var message = request.Data?.ToObject<WebViewMessage>(InstanceIpcProtocol.Serializer)
-                      ?? throw new ArgumentException("WebView 消息缺少数据。");
+                      ?? throw new ArgumentException("WebView message is missing data.");
         _dispatchWebViewMessage(message);
         return InstanceIpcEnvelope.Response(request);
     }
 
     /// <summary>
-    /// 校验根实例身份并接受一个不阻塞 IPC 的独立任务启动请求。
+    /// Verify the identity of the root instance and accept an independent task start request without blocking IPC.
     /// </summary>
     private async Task<InstanceIpcEnvelope> HandleTaskStartAsync(
         InstanceConnection connection,
@@ -468,13 +468,13 @@ internal sealed class InstanceRequestHandler
     {
         RequireTaskCommandFromRoot(connection);
         var startRequest = request.Data?.ToObject<SoloTaskStartRequest>(InstanceIpcProtocol.Serializer)
-                           ?? throw new ArgumentException("独立任务启动请求缺少数据。");
+                           ?? throw new ArgumentException("Standalone task launch request is missing data.");
         var response = await _soloTaskExecutionService.StartAsync(startRequest).ConfigureAwait(false);
         return InstanceIpcEnvelope.Response(request, response);
     }
 
     /// <summary>
-    /// 校验根实例身份并停止运行标识匹配的独立任务。
+    /// Verify the identity of the root instance and stop running independent tasks with matching identities.
     /// </summary>
     private async Task<InstanceIpcEnvelope> HandleTaskStopAsync(
         InstanceConnection connection,
@@ -482,13 +482,13 @@ internal sealed class InstanceRequestHandler
     {
         RequireTaskCommandFromRoot(connection);
         var stopRequest = request.Data?.ToObject<SoloTaskStopRequest>(InstanceIpcProtocol.Serializer)
-                          ?? throw new ArgumentException("独立任务停止请求缺少数据。");
+                          ?? throw new ArgumentException("Standalone task stop request is missing data.");
         var response = await _soloTaskExecutionService.StopAsync(stopRequest).ConfigureAwait(false);
         return InstanceIpcEnvelope.Response(request, response);
     }
 
     /// <summary>
-    /// 返回子实例当前独立任务状态，供根实例连接或超时后校正缓存。
+    /// Returns the current independent task status of the sub-instance for the root instance to connect or correct the cache after timeout.
     /// </summary>
     private InstanceIpcEnvelope HandleTaskStatusGet(
         InstanceConnection connection,
@@ -499,7 +499,7 @@ internal sealed class InstanceRequestHandler
     }
 
     /// <summary>
-    /// 根实例接收已登记子实例主动上报的独立任务状态。
+    /// The root instance receives independent task status proactively reported by registered child instances.
     /// </summary>
     private InstanceIpcEnvelope HandleTaskStatusChanged(
         InstanceConnection connection,
@@ -507,25 +507,25 @@ internal sealed class InstanceRequestHandler
     {
         if (_context.InstanceType != BetterGiInstanceType.Primary)
         {
-            throw new InvalidOperationException("只有根实例可以接收子实例任务状态。");
+            throw new InvalidOperationException("Only the root instance can receive child instance task status.");
         }
 
         _ = RequireRegisteredEndpoint(connection);
         var status = request.Data?.ToObject<SoloTaskStatusSnapshot>(InstanceIpcProtocol.Serializer)
-                     ?? throw new ArgumentException("独立任务状态消息缺少数据。");
+                     ?? throw new ArgumentException("Standalone task status message is missing data.");
         _receiveSoloTaskStatus(connection, status);
         return InstanceIpcEnvelope.Response(request);
     }
 
     /// <summary>
-    /// 确认 task.* 控制请求只由根实例发送给子实例。
+    /// Verify that task.* control requests are only sent by the root instance to child instances.
     /// </summary>
     private void RequireTaskCommandFromRoot(InstanceConnection connection)
     {
         if (_context.InstanceType == BetterGiInstanceType.Primary
             || connection.RemoteEndpoint?.InstanceType != BetterGiInstanceType.Primary)
         {
-            throw new InvalidOperationException("只有根实例可以控制 BetterGI 子实例中的独立任务。");
+            throw new InvalidOperationException("Only the root instance can control independent tasks in BetterGI child instances.");
         }
     }
 
@@ -561,7 +561,7 @@ internal sealed class InstanceRequestHandler
                                           or InvalidOperationException
                                           or System.ComponentModel.Win32Exception)
         {
-            // 连接已经证明进程存在；读取启动时间失败不影响连接登记。
+            // The connection has proven that the process exists; failure to read the startup time does not affect connection registration.
         }
 
         return new InstanceEndpoint
@@ -577,7 +577,7 @@ internal sealed class InstanceRequestHandler
     private static InstanceEndpoint RequireRegisteredEndpoint(InstanceConnection connection)
     {
         return connection.RemoteEndpoint
-               ?? throw new InvalidOperationException("当前管道连接尚未完成登记。");
+               ?? throw new InvalidOperationException("The current pipeline connection has not been registered yet.");
     }
 
     private InstanceIpcEnvelope CacheActivationResponse(
@@ -601,6 +601,6 @@ internal sealed class InstanceRequestHandler
         }
 
         throw new InvalidOperationException(
-            response.ErrorMessage ?? response.ErrorCode ?? "实例 IPC 请求失败。");
+            response.ErrorMessage ?? response.ErrorCode ?? "Instance IPC request failed.");
     }
 }

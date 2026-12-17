@@ -1,12 +1,12 @@
 # BetterGenshinImpact.I18nSync
 
-`BetterGenshinImpact.I18nSync` 用于扫描主项目 XAML 中的 `{i18n:T 中文原文}` 以及少量明确标记的 C# UI 文案，并自动同步 `BetterGenshinImpact/User/I18n/*.json` 中的多语言 Key。
+`BetterGenshinImpact.I18nSync` is used to scan `{i18n:T 中文原文}` in the main project XAML and a small amount of clearly marked C# UI copy, and automatically synchronize the multi-language Key in `BetterGenshinImpact/User/I18n/*.json`.
 
-中文原文同时作为 i18n Key 和默认文案，因此 XAML 设计器可以直接显示中文；当目标语言没有对应翻译，或翻译值为空时，程序运行时也会回退显示这个中文 Key。
+The original Chinese text serves as both i18n Key and default copy, so the XAML designer can directly display Chinese; when the target language does not have a corresponding translation, or the translation value is empty, the Chinese Key will also fall back to display when the program is running.
 
-## 快速开始
+## Quick Start
 
-请在仓库根目录运行：
+Please run in the warehouse root directory:
 
 ```powershell
 # 默认模式：补充缺少的 Key，并删除已经废弃的 Key
@@ -22,11 +22,11 @@
 .\Build\Scripts\i18n-sync.ps1 -AddOnly -Check
 ```
 
-脚本会自动把 `BetterGenshinImpact` 主项目目录传给同步工具，日常开发优先使用该脚本即可。
+The script will automatically pass the `BetterGenshinImpact` main project directory to the synchronization tool. Use this script first for daily development.
 
-## XAML 写法
+## XAML writing method
 
-直接将中文界面文本作为 Key：
+Directly use the Chinese interface text as the Key:
 
 ```xml
 <TextBlock Text="{i18n:T 用户设置}" />
@@ -34,7 +34,7 @@
 <GroupBox Header="{i18n:T 自动战斗}" />
 ```
 
-同步后，语言文件中会生成相同的 Key：
+After synchronization, the same Key will be generated in the language file:
 
 ```json
 {
@@ -44,53 +44,53 @@
 }
 ```
 
-新增 Key 的值会故意留空，方便搜索和判断哪些翻译尚未补充。空字符串不会让界面显示为空，`I18nService` 会回退显示中文 Key。
+The value of the newly added Key will be intentionally left blank to facilitate searching and determining which translations have not been added. An empty string will not make the interface display empty, and `I18nService` will fall back to displaying the Chinese Key.
 
-## 同步模式
+## Synchronous mode
 
-| 调用方式 | 补充缺少 Key | 删除废弃 Key | 写入文件 |
+| Calling method | Supplement missing Key | Delete obsolete Key | Write to file |
 | --- | --- | --- | --- |
-| 默认 | 是 | 是 | 是 |
-| `-AddOnly` / `--add-only` | 是 | 否 | 是 |
-| `-Check` / `--check` | 按默认模式检查 | 按默认模式检查 | 否 |
-| `-AddOnly -Check` / `--add-only --check` | 是 | 否 | 否 |
+| Default | Yes | Yes | Yes |
+| `-AddOnly` / `--add-only` | Yes | No | Yes |
+| `-Check` / `--check` | Check by default mode | Check by default mode | No |
+| `-AddOnly -Check` / `--add-only --check` | Yes | No | No |
 
-“废弃 Key”是指语言 JSON 中存在、但当前项目 XAML 或明确标记的 C# UI 文案已经不再引用的 Key。默认模式会删除它们；如果正在重构界面、暂时不希望清理旧 Key，请使用 `-AddOnly`。
+An "obsolete key" is a key that exists in the language JSON but is no longer referenced by the current project's XAML or explicitly marked C# UI copy. The default mode will delete them; if you are refactoring the interface and do not want to clean up old keys for the time being, use `-AddOnly`.
 
-`Check` 模式不仅检查缺失或废弃 Key，也会检查文件的排序、缩进、换行等是否符合工具的规范化输出。发现任何需要同步的内容时，工具不会修改文件，但会返回退出码 `1`。
+The `Check` mode not only checks for missing or obsolete keys, but also checks whether the file sorting, indentation, line breaks, etc. comply with the tool's standardized output. When it finds anything that needs to be synchronized, the tool will not modify the file but will return exit code `1`.
 
-## 直接运行工具
+## Run the tool directly
 
-需要指定其他项目目录，或者不经过 PowerShell 脚本时，可以直接运行：
+If you need to specify another project directory, or you can run it directly without going through the PowerShell script:
 
 ```powershell
 dotnet run --project .\Build\BetterGenshinImpact.I18nSync\BetterGenshinImpact.I18nSync.csproj -- --project .\BetterGenshinImpact
 ```
 
-可用参数：
+Available parameters:
 
-| 参数 | 说明 |
+| Parameters | Description |
 | --- | --- |
-| `--project <目录>` | 指定要扫描的主项目目录，该目录下必须存在 `BetterGenshinImpact.csproj` |
-| `--extra-i18n-dir <目录>` | 额外同步的语言目录，如语言插件的 `I18n` 目录；可重复，Key 以主项目的扫描结果为准 |
-| `--add-only` | 只补充缺少的 Key，保留废弃 Key |
-| `--check` | 只检查是否需要同步，不写入文件 |
-| `-h`、`--help` | 显示帮助信息 |
+| `--project <目录>` | Specify the main project directory to be scanned, which must exist `BetterGenshinImpact.csproj` |
+| `--extra-i18n-dir <目录>` | Additional synchronized language directories, such as the `I18n` directory of language plug-ins; repeatable, the Key is subject to the scan results of the main project |
+| `--add-only` | Only supplement the missing Key and keep the discarded Key |
+| `--check` | Only checks whether synchronization is required and does not write files |
+| `-h`, `--help` | Display help information |
 
-未传入 `--project` 时，工具会按以下顺序定位主项目：
+When `--project` is not passed in, the tool will locate the main project in the following order:
 
-1. 当前目录包含 `BetterGenshinImpact.csproj` 时，使用当前目录。
-2. 否则尝试使用当前目录下的 `BetterGenshinImpact` 子目录。
+1. When the current directory contains `BetterGenshinImpact.csproj`, use the current directory.
+2. Otherwise try to use the `BetterGenshinImpact` subdirectory under the current directory.
 
-## 语言文件约定
+## Language file convention
 
-内置语言的文件位于：
+The files for the built-in languages ​​are located at:
 
 ```text
 BetterGenshinImpact/User/I18n/
 ```
 
-例如：
+For example:
 
 ```text
 en.json
@@ -98,72 +98,72 @@ ja.json
 ru.json
 ```
 
-意大利语等语言由 `bettergi-plugins` 仓库中的语言插件提供（见 [界面语言插件化](../../Docs/design/ui-language-plugin.md)），文件位于 `bettergi-plugins/src/BetterGI.Plugin.Lang*/I18n/`。`i18n-sync.ps1` 发现同级的 `bettergi-plugins` 仓库时，会把其中每个插件的 `I18n` 目录通过 `--extra-i18n-dir` 一并同步，同步规则与内置语言相同。
+Languages ​​such as Italian are provided by language plugins in the `bettergi-plugins` repository (see [Interface language plug-in](../../Docs/design/ui-language-plugin.md)), with files in `bettergi-plugins/src/BetterGI.Plugin.Lang*/I18n/`. When `i18n-sync.ps1` discovers a `bettergi-plugins` warehouse at the same level, it will synchronize the `I18n` directories of each plug-in through `--extra-i18n-dir`. The synchronization rules are the same as the built-in languages.
 
-同步规则如下：
+The synchronization rules are as follows:
 
-- 处理这些目录下所有 `*.json` 文件。
-- 文件名以 `_` 开头的 JSON 会被忽略，可用于保存不参与同步的辅助文件。
-- 已有 Key 的翻译值会原样保留。
-- 新增 Key 的翻译值固定写为空字符串 `""`。
-- 默认模式会删除 XAML 中已经不存在的 Key；`AddOnly` 模式会保留它们。
-- 每次写入前都会使用 `StringComparer.Ordinal` 对全部 Key 排序。
-- 输出格式为两空格缩进、LF 换行、UTF-8 无 BOM。
-- 只有内容确实发生变化的语言文件才会被写入。
+- Process all `*.json` files in these directories.
+- JSON files whose names begin with `_` will be ignored and can be used to save auxiliary files that do not participate in synchronization.
+- The translation value of the existing Key will be retained as it is.
+- The translation value of the new Key is always written as an empty string `""`.
+- Default mode deletes Keys that no longer exist in the XAML; `AddOnly` mode keeps them.
+- All Keys will be sorted by `StringComparer.Ordinal` before each write.
+- The output format is two-space indentation, LF newline, UTF-8 without BOM.
+- Only language files whose contents have actually changed will be written.
 
-## Key 提取规则
+## Key extraction rules
 
-工具会递归扫描项目中的 `*.xaml` 和 `*.cs` 文件，并遵循以下规则：
+The tool will recursively scan the `*.xaml` and `*.cs` files in the project and follow the following rules:
 
-- 提取 XML 属性值中的 `{i18n:T ...}`。
-- 提取 `I18nService.Instance.Translate("...")` 和 `new HotKeySettingModel("...")` / `new StatusItem("...")` 中明确作为 UI 文案 Key 的字符串，并还原 C# 字符串转义。
-- 忽略 `bin` 和 `obj` 目录。
-- XAML 注释中的文本不会被提取。
-- C# 的行注释和块注释中的文本不会被提取。
-- 相同 Key 只保留一份。
-- JSON 格式错误、重复 Key 或非字符串翻译值都会使同步失败，避免覆盖异常数据。
-- 先验证并生成全部文件的同步计划，确认无错误后才开始写入，避免只更新一部分语言文件。
+- Extract `{i18n:T ...}` from the XML attribute value.
+- Extract the strings in `I18nService.Instance.Translate("...")` and `new HotKeySettingModel("...")` / `new StatusItem("...")` that are clearly used as the UI copy Key, and restore C# string escapes.
+- Ignore `bin` and `obj` directories.
+- Text in XAML comments will not be extracted.
+- Text in C# line comments and block comments will not be extracted.
+- Only one copy of the same Key is kept.
+- JSON format errors, duplicate Keys or non-string translation values ​​will cause synchronization to fail to avoid overwriting abnormal data.
+- Verify and generate the synchronization plan for all files first, and then start writing after confirming that there are no errors to avoid updating only a part of the language files.
 
-## 推荐工作流
+## Recommended workflow
 
-1. 在 XAML 中新增、修改或删除 `{i18n:T 中文原文}`。
-2. 运行 `.\Build\Scripts\i18n-sync.ps1` 同步所有语言文件。
-3. 在各语言 JSON 中搜索值为 `""` 的项目并补充翻译。
-4. 提交前运行 `.\Build\Scripts\i18n-sync.ps1 -Check`。
-5. 检查 Git 差异，确认删除的废弃 Key 符合预期。
+1. Add, modify or delete `{i18n:T 中文原文}` in XAML.
+2. Run `.\Build\Scripts\i18n-sync.ps1` to synchronize all language files.
+3. Search the JSON of each language for items with a value of `""` and add translations.
+4. Run `.\Build\Scripts\i18n-sync.ps1 -Check` before submitting.
+5. Check the Git difference to confirm that the deleted obsolete keys are as expected.
 
-如果界面重构尚未完成，建议第 2 步临时使用 `-AddOnly`，等 XAML 调整完成后再运行默认模式统一清理废弃 Key。
+If the interface reconstruction has not been completed, it is recommended to temporarily use `-AddOnly` in step 2, and then run the default mode to uniformly clean up abandoned keys after the XAML adjustment is completed.
 
-## CI 检查
+## CI Check
 
-可以在持续集成环境中运行：
+Can be run in a continuous integration environment:
 
 ```powershell
 pwsh .\Build\Scripts\i18n-sync.ps1 -Check
 ```
 
-退出码约定：
+Exit code convention:
 
-| 退出码 | 含义 |
+| Exit code | Meaning |
 | --- | --- |
-| `0` | 同步成功，或检查确认无需变更 |
-| `1` | `Check` 模式发现需要同步的内容 |
-| `2` | 参数错误、路径错误、XAML/JSON 解析失败等执行错误 |
+| `0` | Synchronization successful, or check to confirm that no changes are required |
+| `1` | `Check` Pattern discovery of content that needs to be synchronized |
+| `2` | Parameter errors, path errors, XAML/JSON parsing failure and other execution errors |
 
-## 常见问题
+## FAQ
 
-### 新增 Key 后为什么翻译值是空字符串？
+### Why is the translation value an empty string after adding Key?
 
-这是预期行为。空字符串用于标记待翻译内容，运行时会回退显示中文 Key，不会显示空白。
+This is expected behavior. The empty string is used to mark the content to be translated. When running, the Chinese Key will fall back and no blank will be displayed.
 
-### 为什么 `Check` 模式返回失败，但没有缺少的 Key？
+### Why does the `Check` pattern return failure but there is no missing Key?
 
-文件中可能存在废弃 Key，或者排序、缩进、换行等格式与工具的规范化输出不一致。先运行一次对应的同步模式，再检查 Git 差异。
+There may be obsolete keys in the file, or the formats such as sorting, indentation, and line breaks may be inconsistent with the tool's standardized output. Run the corresponding synchronization mode first, and then check the Git differences.
 
-### 默认同步删除了某个 Key，应该怎么办？
+### A certain Key is deleted by default synchronization, what should I do?
 
-确认该 Key 是否仍在真实的 XAML 属性中使用。注释中的引用不会被视为有效引用。重构期间需要暂时保留旧 Key 时，请使用 `-AddOnly`。
+Confirm that the Key is still used in the real XAML property. References in comments are not considered valid references. Please use `-AddOnly` when you need to temporarily retain the old Key during reconstruction.
 
-### 修改了 JSON，但界面仍显示中文 Key
+### Modified JSON, but the interface still displays Chinese Key
 
-请确认当前语言文件中的 Key 与 XAML 中文原文完全一致，并且翻译值不是空字符串或纯空白。Key 比较区分大小写，也不会自动忽略前后空格。
+Please confirm that the Key in the current language file is completely consistent with the original Chinese text of XAML, and the translation value is not an empty string or pure blank. Key comparison is case-sensitive and does not automatically ignore leading and trailing spaces.

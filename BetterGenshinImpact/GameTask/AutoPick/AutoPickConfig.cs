@@ -11,33 +11,33 @@ namespace BetterGenshinImpact.GameTask.AutoPick
     }
 
     /// <summary>
-    /// 非16:9分辨率下可能无法正常工作
+    /// May not work properly in resolutions other than 16:9
     /// </summary>
     [Serializable]
     public partial class AutoPickConfig : ObservableObject
     {
         /// <summary>
-        /// 触发器是否启用
+        /// Is the trigger enabled?
         /// </summary>
         [ObservableProperty] private bool _enabled = true;
 
         /// <summary>
-        /// 1080p下拾取文字左边的起始偏移
+        /// Starting offset on the left side of picked text in 1080p
         /// </summary>
         [ObservableProperty] private int _itemIconLeftOffset = 60;
 
         /// <summary>
-        /// 1080p下拾取文字的起始偏移
+        /// Starting offset of picked text at 1080p
         /// </summary>
         [ObservableProperty] private int _itemTextLeftOffset = 115;
 
         /// <summary>
-        /// 1080p下拾取文字的终止偏移
+        /// Termination offset of picked text at 1080p
         /// </summary>
         [ObservableProperty] private int _itemTextRightOffset = 400;
 
         /// <summary>
-        /// 文字识别引擎
+        /// text recognition engine
         /// - Paddle
         /// - Yap
         /// </summary>
@@ -45,34 +45,34 @@ namespace BetterGenshinImpact.GameTask.AutoPick
         private string _ocrEngine = PickOcrEngineEnum.Paddle.ToString();
 
         /// <summary>
-        /// 急速模式
-        /// 无视文字识别结果，直接拾取
+        /// Rapid mode
+        /// Ignore the text recognition results and pick them directly
         /// </summary>
 
         [ObservableProperty] private bool _fastModeEnabled = false;
 
         /// <summary>
-        /// 自定义按键拾取
+        /// Custom key pickup
         /// </summary>
         [ObservableProperty] private string _pickKey = "F";
 
         /// <summary>
-        /// 自动拾取名单模式
+        /// Automatic pickup list mode
         /// </summary>
         [ObservableProperty]
         [property: JsonConverter(typeof(JsonStringEnumConverter<AutoPickMode>))]
         private AutoPickMode _mode = AutoPickMode.Whitelist;
 
-        // 黑名单模式的拾取规则启用状态
+        // Blacklist mode pickup rule enabled status
         [ObservableProperty]
         private bool _blacklistModePickEnabled = false;
 
-        // 白名单模式的不拾取规则启用状态
+        // Whitelist mode no-pickup rule enabled status
         [ObservableProperty]
         private bool _whitelistModeDoNotPickEnabled = true;
 
         /// <summary>
-        /// 兼容旧版白名单开关，读取后迁移到黑名单模式的拾取规则。
+        /// Compatible with the old version of the whitelist switch, the picking rules will be migrated to the blacklist mode after reading.
         /// </summary>
         [JsonPropertyName("whiteListEnabled")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

@@ -10,7 +10,7 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="SoloTaskSettingsResources.xaml"/>
             </ResourceDictionary.MergedDictionaries>
-            <!-- 子任务卡片：标题、作用说明与摘要，右侧为设置按钮与参与开关。 -->
+            <!-- Subtask card: title, function description and summary, with settings button and participation switch on the right. -->
             <DataTemplate x:Key="ResinPlanSubTaskTemplate" DataType="{x:Type tasksVm:ResinPlanSubTaskEntryViewModel}">
                 <ui:CardControl Style="{StaticResource SoloCard}">
                     <ui:CardControl.Header>
@@ -21,18 +21,18 @@
                         </StackPanel>
                     </ui:CardControl.Header>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <ui:Button Content="设置" MinWidth="72" Margin="0,0,12,0" Command="{Binding EditCommand, Mode=OneWay}"
-                                   AutomationProperties.Name="{Binding DisplayName, Mode=OneWay, StringFormat=设置{0}}"/>
+                        <ui:Button Content="Settings" MinWidth="72" Margin="0,0,12,0" Command="{Binding EditCommand, Mode=OneWay}"
+                                   AutomationProperties.Name="{Binding DisplayName, Mode=OneWay, StringFormat='Set{0}'}"/>
                         <ui:ToggleSwitch IsChecked="{Binding Enabled, Mode=TwoWay}"
-                                         AutomationProperties.Name="{Binding DisplayName, Mode=OneWay, StringFormat={}{0}参与体力计划}"/>
+                                         AutomationProperties.Name="{Binding DisplayName, Mode=OneWay, StringFormat='{}{0}Participate in physical fitness program'}"/>
                     </StackPanel>
                 </ui:CardControl>
             </DataTemplate>
         </ResourceDictionary>
     </UserControl.Resources>
-    <!-- 体力计划：体力用量、优先合成、四个消耗树脂任务与优先满足活动；子任务设置在弹窗中编辑。 -->
+    <!-- Physical plan: physical strength consumption, priority synthesis, four resin consumption tasks and priority satisfaction activities; sub-task settings can be edited in the pop-up window. -->
     <StackPanel>
-        <!-- 1. 体力用量 -->
+        <!-- 1. Physical exertion -->
         <ui:CardExpander Style="{StaticResource SoloExpander}">
             <ui:CardExpander.Header>
                 <Grid>
@@ -41,11 +41,11 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Margin="0,0,16,0">
-                        <ui:TextBlock FontTypography="Body" Text="限定体力用量" TextWrapping="Wrap"/>
-                        <TextBlock Style="{StaticResource SoloDescription}" Text="关闭时用完当前全部原粹与浓缩树脂；开启后本次最多消耗下方树脂数量。"/>
+                        <ui:TextBlock FontTypography="Body" Text="Limit physical exertion" TextWrapping="Wrap"/>
+                        <TextBlock Style="{StaticResource SoloDescription}" Text="When turned off, all current pure and concentrated resin will be used up; after turned on, the maximum amount of resin below will be consumed this time."/>
                     </StackPanel>
                     <ui:ToggleSwitch Grid.Column="1" Margin="12,0,16,0" IsChecked="{Binding LimitResin, Mode=TwoWay}"
-                                     AutomationProperties.Name="限定体力用量"/>
+                                     AutomationProperties.Name="Limit physical exertion"/>
                 </Grid>
             </ui:CardExpander.Header>
             <Grid Style="{StaticResource SoloRow}" IsEnabled="{Binding LimitResin, Mode=OneWay}">
@@ -54,16 +54,16 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel Margin="0,0,16,0">
-                    <ui:TextBlock FontTypography="Body" Text="最多消耗" TextWrapping="Wrap"/>
-                    <TextBlock Style="{StaticResource SoloDescription}" Text="达到上限后不再领取；原粹按 20 点一档使用，不会超出。"/>
+                    <ui:TextBlock FontTypography="Body" Text="Maximum consumption" TextWrapping="Wrap"/>
+                    <TextBlock Style="{StaticResource SoloDescription}" Text="Once the upper limit is reached, it will no longer be collected; the original value is used in 20-point increments and will not be exceeded."/>
                 </StackPanel>
                 <ui:NumberBox Grid.Column="1" Width="150" VerticalAlignment="Center" Minimum="20" Maximum="2000" SmallChange="20" LargeChange="60"
                               ClearButtonEnabled="False" SpinButtonPlacementMode="Inline" ValidationMode="InvalidInputOverwritten"
-                              Value="{Binding ResinLimit, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="最多消耗的树脂点数"/>
+                              Value="{Binding ResinLimit, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Maximum resin points consumed"/>
             </Grid>
         </ui:CardExpander>
 
-        <!-- 2. 优先合成浓缩树脂 -->
+        <!-- 2. Prioritize the synthesis of concentrated resin -->
         <ui:CardExpander Style="{StaticResource SoloExpander}">
             <ui:CardExpander.Header>
                 <Grid>
@@ -72,11 +72,11 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Margin="0,0,16,0">
-                        <ui:TextBlock FontTypography="Body" Text="优先合成浓缩树脂" TextWrapping="Wrap"/>
-                        <TextBlock Style="{StaticResource SoloDescription}" Text="刷取前先把可用原粹合成浓缩树脂，并为首领讨伐留出原粹。"/>
+                        <ui:TextBlock FontTypography="Body" Text="Prioritize synthesis of concentrated resin" TextWrapping="Wrap"/>
+                        <TextBlock Style="{StaticResource SoloDescription}" Text="Before brushing, synthesize the available essence into concentrated resin and reserve the essence for the boss crusade."/>
                     </StackPanel>
                     <ui:ToggleSwitch Grid.Column="1" Margin="12,0,16,0" IsChecked="{Binding CraftCondensedFirst, Mode=TwoWay}"
-                                     AutomationProperties.Name="优先合成浓缩树脂"/>
+                                     AutomationProperties.Name="Prioritize synthesis of concentrated resin"/>
                 </Grid>
             </ui:CardExpander.Header>
             <Grid Style="{StaticResource SoloRow}" IsEnabled="{Binding CraftCondensedFirst, Mode=OneWay}">
@@ -85,18 +85,18 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel Margin="0,0,16,0">
-                    <ui:TextBlock FontTypography="Body" Text="合成台所在地区" TextWrapping="Wrap"/>
-                    <TextBlock Style="{StaticResource SoloDescription}" Text="前往所选地区的合成台合成浓缩树脂。"/>
+                    <ui:TextBlock FontTypography="Body" Text="The area where Synthetic Station is located" TextWrapping="Wrap"/>
+                    <TextBlock Style="{StaticResource SoloDescription}" Text="Go to the synthesis station in the selected region to synthesize concentrated resin."/>
                 </StackPanel>
                 <ComboBox Grid.Column="1" Width="180" VerticalAlignment="Center"
                           ItemsSource="{x:Static tasksVm:ResinPlanSettingsViewModel.CountryChoices}" SelectedItem="{Binding CraftCountry, Mode=TwoWay}"
-                          AutomationProperties.Name="合成台所在地区"/>
+                          AutomationProperties.Name="The area where Synthetic Station is located"/>
             </Grid>
         </ui:CardExpander>
 
-        <!-- 3. 参与的任务：按执行顺序排列 -->
-        <ui:TextBlock Margin="4,8,0,8" FontTypography="BodyStrong" Text="参与的任务"/>
-        <!-- 首领讨伐次数沿用首领自己的树脂使用设置，在首领的“设置”中编辑，摘要显示当前次数 -->
+        <!-- 3. Participated tasks: arranged in order of execution -->
+        <ui:TextBlock Margin="4,8,0,8" FontTypography="BodyStrong" Text="tasks involved"/>
+        <!-- The number of boss defeats follows the leader's own resin usage settings, which can be edited in the leader's "Settings". The summary displays the current number. -->
         <ContentControl Content="{Binding Boss, Mode=OneWay}" ContentTemplate="{StaticResource ResinPlanSubTaskTemplate}"
                         HorizontalContentAlignment="Stretch" Focusable="False"/>
         <ContentControl Content="{Binding Domain, Mode=OneWay}" ContentTemplate="{StaticResource ResinPlanSubTaskTemplate}"
@@ -106,7 +106,7 @@
         <ContentControl Content="{Binding LeyLine, Mode=OneWay}" ContentTemplate="{StaticResource ResinPlanSubTaskTemplate}"
                         HorizontalContentAlignment="Stretch" Focusable="False"/>
 
-        <!-- 4. 优先满足活动：移涌领取与紊乱爆发期；严格用量只在开启时可改 -->
+        <!-- 4. Priority satisfaction activities: Migration collection and disorder outbreak period; strictly the dosage can only be changed when it is opened -->
         <ui:CardExpander Style="{StaticResource SoloExpander}">
             <ui:CardExpander.Header>
                 <Grid>
@@ -115,14 +115,14 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Margin="0,0,16,0">
-                        <ui:TextBlock FontTypography="Body" Text="优先满足活动" TextWrapping="Wrap"/>
+                        <ui:TextBlock FontTypography="Body" Text="Prioritize content activities" TextWrapping="Wrap"/>
                         <TextBlock Style="{StaticResource SoloDescription}"
-                                   Text="识别到移涌活动时，先在活动对应的内容里用原粹领取当天的双倍；紊乱爆发期进行中时，幽境危战优先使用树脂，并暂停首领与秘境养成。"/>
+                                   Text="When the migration event is recognized, first use the essence in the corresponding content of the event to receive the double amount of the day; when the chaos outbreak period is in progress, the use of resin will be given priority in the underworld battle, and the cultivation of bosses and secret realms will be suspended."/>
                         <TextBlock Style="{StaticResource SoloDescription}"
-                                   Text="盛材移涌与祝圣移涌的秘境在自动秘境的“设置”中选择，默认跟随培养计划：盛材移涌按提升指南选择秘境，祝圣移涌刷养成角色推荐圣遗物所在的秘境。地脉移涌使用自动地脉花的国家与类型。"/>
+                                   Text="The secret realms of Shengcai Yiyong and Consecrated Yiyong are selected in the &quot;Settings&quot; of the automatic secret realm, and the cultivation plan will be followed by default: Shengcai Yiyong selects the secret realm according to the improvement guide, and the Consecrated Yiyong brush development character recommends the secret realm where the holy relics are located. Countries and types of automatic Leyline Flowers used by Leyline Shift."/>
                     </StackPanel>
                     <ui:ToggleSwitch Grid.Column="1" Margin="12,0,16,0" IsChecked="{Binding EventPriority, Mode=TwoWay}"
-                                     AutomationProperties.Name="优先满足活动"/>
+                                     AutomationProperties.Name="Prioritize content activities"/>
                 </Grid>
             </ui:CardExpander.Header>
             <Grid Style="{StaticResource SoloRow}" IsEnabled="{Binding EventPriority, Mode=OneWay}">
@@ -131,24 +131,24 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel Margin="0,0,16,0">
-                    <ui:TextBlock FontTypography="Body" Text="严格使用 60 树脂" TextWrapping="Wrap"/>
+                    <ui:TextBlock FontTypography="Body" Text="Strictly using 60 resin" TextWrapping="Wrap"/>
                     <TextBlock Style="{StaticResource SoloDescription}"
-                               Text="开启：剩余 3 次双倍时用 20 档领取 3 次，共 60 原粹，每点都享受双倍。关闭：用 40 档领取 2 次，共 80 原粹，少打一次。"/>
+                               Text="Enable: When there are 3 remaining doubles, use level 20 to collect 3 times, for a total of 60 essences, and you can enjoy double every point. Closed: Collect 2 times with 40 levels, totaling 80 essences, one less fight."/>
                 </StackPanel>
                 <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding EventStrictResin, Mode=TwoWay}"
-                                 AutomationProperties.Name="严格使用 60 树脂"/>
+                                 AutomationProperties.Name="Strictly using 60 resin"/>
             </Grid>
         </ui:CardExpander>
 
-        <!-- 5. 执行顺序说明 -->
+        <!-- 5. Execution sequence description -->
         <ui:CardControl Style="{StaticResource SoloCard}" Icon="{ui:SymbolIcon Info24}">
             <ui:CardControl.Header>
                 <StackPanel>
-                    <ui:TextBlock FontTypography="Body" Text="执行顺序" TextWrapping="Wrap"/>
+                    <ui:TextBlock FontTypography="Body" Text="Execution order" TextWrapping="Wrap"/>
                     <TextBlock Style="{StaticResource SoloDescription}"
-                               Text="读取树脂 → 识别活动 → 合成浓缩 → 活动（移涌领取 → 紊乱爆发期）→ 首领讨伐 → 秘境养成 → 剩余树脂：幽境危战 → 地脉花 → 备选秘境。"/>
+                               Text="Read the resin → Identify the activity → Synthesize and concentrate → Activity (receipt from the migration → Chaos outbreak period) → Leader crusade → Secret realm development → Remaining resin: Netherworld danger battle → Leyline flower → Alternative secret realm."/>
                     <TextBlock Style="{StaticResource SoloDescription}"
-                               Text="秘境养成按游戏内养成计划（冒险之证 → 提升指南）选择秘境，请先在游戏内把要培养的角色加入养成计划；备选秘境在自动秘境的设置中选择。"/>
+                               Text="To develop a secret realm, choose a secret realm according to the in-game development plan (Adventure Certificate → Improvement Guide). Please first add the character you want to cultivate to the development plan in the game; the alternative secret realm is selected in the settings of the automatic secret realm."/>
                 </StackPanel>
             </ui:CardControl.Header>
         </ui:CardControl>

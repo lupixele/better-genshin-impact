@@ -22,43 +22,43 @@ using FormsScreen = System.Windows.Forms.Screen;
 namespace BetterGenshinImpact.Service.Guide;
 
 /// <summary>
-/// 悬浮小窗的协调服务：唯一决定小窗显示、穿透、焦点和播放命令的地方（见设计文档 5.3、6.2 节）。
-/// 汇总用户偏好、悬停与交互、游戏前台、任务模式、网页状态，按 <see cref="GuideWindowPresentation"/> 计算结果后交给窗口呈现。
-/// 公开方法可以在任意线程调用，内部状态只在界面线程读写
+/// The coordination service of the floating window: the only place that determines the display, penetration, focus and playback command of the small window (see sections 5.3 and 6.2 of the design document).
+/// Summarize user preferences, hover and interaction, game frontend, task mode, and web page status. Press <see cref="GuideWindowPresentation"/> to calculate the results and submit them to the window for presentation.
+/// The public method can be called in any thread, and the internal state can only be read and written in the interface thread.
 /// </summary>
 public sealed class GuideWindowService : IGuideWindowService, IHostedService, IDisposable
 {
-    /// <summary>默认宽度（DIP）</summary>
+    /// <summary>Default Width (DIP) </summary>
     private const double DefaultWidthDip = 480;
 
-    /// <summary>默认高度（DIP）</summary>
+    /// <summary>Default height (DIP) </summary>
     private const double DefaultHeightDip = 270;
 
-    /// <summary>最小宽度（DIP）</summary>
+    /// <summary>Minimum Width (DIP) </summary>
     public const double MinWidthDip = 320;
 
-    /// <summary>最小高度（DIP）</summary>
+    /// <summary>Minimum Height (DIP) </summary>
     public const double MinHeightDip = 180;
 
-    /// <summary>默认与游戏画面或屏幕边缘的距离（DIP）</summary>
+    /// <summary>Default distance from the edge of the game screen or screen (DIP) </summary>
     private const double DefaultMarginDip = 16;
 
-    /// <summary>倍速下限</summary>
+    /// <summary>Speed ​​lower limit</summary>
     private const double MinRate = 0.25;
 
-    /// <summary>倍速上限</summary>
+    /// <summary>Speed ​​upper limit</summary>
     private const double MaxRate = 4;
 
-    /// <summary>播放中保存进度的间隔</summary>
+    /// <summary>Interval to save progress during playback</summary>
     private static readonly TimeSpan ProgressSaveInterval = TimeSpan.FromSeconds(10);
 
-    /// <summary>自动打开后暂停网页自动播放的时限（毫秒）</summary>
+    /// <summary>The time limit for pausing the automatic playback of web pages after automatically opening (milliseconds) </summary>
     private const long AutoplaySuppressMs = 10_000;
 
-    /// <summary>打开网页后等待视频加载并续播的时限（毫秒）</summary>
+    /// <summary>The time limit for waiting for the video to load and resume after opening the webpage (milliseconds) </summary>
     private const long ResumeWindowMs = 30_000;
 
-    /// <summary>网站已自己续播的判断阈值（秒）：加载后位置超过它时不再跳转</summary>
+    /// <summary>The threshold for judging that the website has continued broadcasting by itself (seconds): no longer jumps when the position exceeds it after loading</summary>
     private const double SiteResumedThreshold = 3;
 
     private readonly AllConfig _allConfig;
@@ -71,97 +71,97 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     private readonly ILogger<GuideWindowService> _logger;
 
     /// <summary>
-    /// 游戏窗口事件监听
+    /// Game window event monitoring
     /// </summary>
     private readonly GuideGameWatcher _watcher = new();
 
     /// <summary>
-    /// 播放中定时保存进度
+    /// Save progress regularly during playback
     /// </summary>
     private DispatcherTimer? _progressTimer;
 
     /// <summary>
-    /// 交互模式下鼠标离开后自动结束
+    /// Automatically ends after mouse leaves in interactive mode
     /// </summary>
     private DispatcherTimer? _interactionExitTimer;
 
     /// <summary>
-    /// 意外获得焦点后，等鼠标松开再把焦点还给游戏
+    /// After accidentally gaining focus, wait until the mouse is released before returning focus to the game.
     /// </summary>
     private DispatcherTimer? _focusRestoreTimer;
 
-    /// <summary>当前小窗，未打开时为 null</summary>
+    /// <summary>Current small window, null when not opened</summary>
     private IGuideWindowView? _view;
 
-    /// <summary>当前小窗的网页播放器</summary>
+    /// <summary>The web player of the current window</summary>
     private IGuidePlayer? _player;
 
-    /// <summary>字幕浮窗，第一次需要显示时创建</summary>
+    /// <summary>Subtitle floating window, created when it needs to be displayed for the first time</summary>
     private IGuideSubtitleView? _subtitleView;
 
-    /// <summary>被用户隐藏</summary>
+    /// <summary>Hidden by user</summary>
     private bool _hiddenByUser;
 
-    /// <summary>因任务运行被隐藏</summary>
+    /// <summary> is hidden due to task running </summary>
     private bool _hiddenByTask;
 
-    /// <summary>任务运行中用户主动显示</summary>
+    /// <summary>The user actively displays </summary> while the task is running.
     private bool _taskForceShown;
 
-    /// <summary>因游戏最小化或切到后台被隐藏</summary>
+    /// <summary>Hidden because the game is minimized or switched to the background</summary>
     private bool _hiddenByGame;
 
-    /// <summary>游戏在后台时用户主动显示，下一次游戏前台变化时清除</summary>
+    /// <summary>The user actively displays the game when the game is in the background, and clears it the next time the game changes to the foreground</summary>
     private bool _gameForceShown;
 
-    /// <summary>交互模式</summary>
+    /// <summary>Interactive Mode</summary>
     private bool _interaction;
 
-    /// <summary>进入交互模式前游戏是否在前台，结束时据此把焦点还给游戏</summary>
+    /// <summary>Whether the game is in the foreground before entering interactive mode, and then return the focus to the game when it ends</summary>
     private bool _returnFocusAfterInteraction;
 
-    /// <summary>鼠标悬停在小窗上</summary>
+    /// <summary>Hover the mouse over the small window</summary>
     private bool _pointerOver;
 
-    /// <summary>鼠标穿透时，可见的鼠标指针位于小窗上</summary>
+    /// <summary>When the mouse penetrates, the visible mouse pointer is located on the small window </summary>
     private bool _cursorInside;
 
-    /// <summary>临时加速是否生效</summary>
+    /// <summary>Whether temporary acceleration takes effect</summary>
     private bool _boostActive;
 
-    /// <summary>临时加速前的倍速</summary>
+    /// <summary>Double speed before temporary acceleration</summary>
     private double _boostPreviousRate = 1;
 
-    /// <summary>临时加速使用的倍速</summary>
+    /// <summary>Top speed used for temporary acceleration</summary>
     private double _boostAppliedRate = 2;
 
-    /// <summary>临时加速开始的时间（TickCount64）</summary>
+    /// <summary>Temporary acceleration start time (TickCount64) </summary>
     private long _boostStartedAt;
 
-    /// <summary>在这个时间（TickCount64）之前网页开始播放时暂停一次</summary>
+    /// <summary> Pause once when the web page starts playing before this time (TickCount64) </summary>
     private long _suppressAutoplayUntil;
 
-    /// <summary>等待续播的请求</summary>
+    /// <summary>Waiting for resumption request</summary>
     private PendingResume? _pendingResume;
 
-    /// <summary>当前视频标识</summary>
+    /// <summary>Current video identification</summary>
     private string? _currentVideoKey;
 
-    /// <summary>上一次状态是否暂停，用于在暂停时保存进度</summary>
+    /// <summary>Whether the last state was paused, used to save progress during pause</summary>
     private bool _lastPaused = true;
 
-    /// <summary>当前视频的进度快照，定时写入观看记录</summary>
+    /// <summary>Progress snapshot of the current video, regularly written to the viewing record</summary>
     private ProgressSnapshot? _progress;
 
     /// <summary>
-    /// 等待续播的请求
+    /// Waiting for resumption request
     /// </summary>
-    /// <param name="Source">打开来源</param>
-    /// <param name="Until">截止时间（TickCount64）</param>
+    /// <param name="Source">Open source</param>
+    /// <param name="Until">Deadline (TickCount64) </param>
     private sealed record PendingResume(GuideOpenSource Source, long Until);
 
     /// <summary>
-    /// 进度快照
+    /// progress snapshot
     /// </summary>
     private sealed record ProgressSnapshot(string VideoKey, string Title, string Url, double Position, double Duration, double Rate);
 
@@ -199,7 +199,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     public bool IsAvailable { get; }
 
     /// <summary>
-    /// 小窗是否打开
+    /// Is the small window open?
     /// </summary>
     private bool IsOpen => _view is not null;
 
@@ -231,11 +231,11 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
             _runtimeService.Stopped += OnRuntimeStopped;
             _dispatcher.TaskModeChanged += OnTaskModeChanged;
             _maskWindowHost.StateChanged += OnMaskWindowStateChanged;
-            // 这两个事件在系统事件钩子的回调里同步触发，异常一旦抛回系统会使整个进程崩溃，经 Invoke 只记录日志
+            // These two events are triggered synchronously in the callback of the system event hook. Once the exception is thrown back to the system, the entire process will crash. After Invoke, only the log will be recorded.
             _watcher.StateChanged += (s, e) => Invoke(() => OnGameStateChanged(s, e));
             _watcher.GameMoved += (s, e) => Invoke(() => OnGameMoved(s, e));
 
-            // 启动时截图器已经在运行（例如通过命令行启动）
+            // Screenshotter is already running at startup (e.g. via command line)
             if (_runtimeService.Current is not null)
             {
                 OnRuntimeStarted(this, EventArgs.Empty);
@@ -297,8 +297,8 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
         SaveProgress();
         _library.FlushInBackground();
         Config.WasOpen = false;
-        // 先解除关联再关闭窗口：窗口销毁期间会处理积压的系统事件（例如前台窗口变化），重入的回调
-        // 此时已把小窗视为关闭，不会再去定位或显示正在销毁的窗口
+        // Disassociate first and then close the window: During window destruction, the backlog of system events (such as foreground window changes) and re-entry callbacks will be processed
+        // At this time, the small window is considered closed, and the window being destroyed will no longer be positioned or displayed.
         ReleaseView();
         view.CloseWindow();
     });
@@ -335,23 +335,23 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
         Recompute();
         ApplyPosition();
         _view?.BringToTopmost();
-        State.ShowOsd("已恢复小窗：鼠标穿透已关闭，不透明度 100%", 2500);
+        State.ShowOsd("Small window restored: mouse through is turned off, opacity 100%", 2500);
     });
 
     /// <summary>
-    /// 打开小窗或显示已打开的小窗；请求中有网址时打开该网址
+    /// Open a small window or display an open small window; open a URL if there is one in the request
     /// </summary>
     private void OpenCore(GuideOpenRequest? request)
     {
         if (!IsAvailable)
         {
-            Toast.Warning("悬浮小窗只能在主实例中使用");
+            Toast.Warning("The floating window can only be used in the main instance");
             return;
         }
 
         if (!WebViewRuntime.IsAvailable)
         {
-            Toast.Warning("悬浮小窗需要 Microsoft Edge WebView2 运行时，请安装后重试");
+            Toast.Warning("The floating window requires Microsoft Edge WebView2 to run, please install it and try again.");
             return;
         }
 
@@ -365,13 +365,13 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
             }
             catch (Exception e)
             {
-                _logger.LogError(e, "打开悬浮小窗失败");
-                Toast.Error($"打开悬浮小窗失败：{e.Message}");
+                _logger.LogError(e, "Failed to open floating window");
+                Toast.Error($"Failed to open floating window: {e.Message}");
                 return;
             }
         }
 
-        // 自动打开不打断游戏状态；用户主动打开时，即使当前被自动隐藏也显示出来
+        // Automatically opening does not interrupt the game state; when the user actively opens it, it will be displayed even if it is currently automatically hidden.
         if (request?.Source != GuideOpenSource.AutoOpen)
         {
             _hiddenByUser = false;
@@ -398,12 +398,12 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
         if (created && !Config.AltHintShown)
         {
             Config.AltHintShown = true;
-            State.ShowOsd("提示：在游戏中按住 Alt 把鼠标移到小窗上即可操作", 4500);
+            State.ShowOsd("Tip: Hold down Alt and move the mouse to the small window in the game to operate", 4500);
         }
     }
 
     /// <summary>
-    /// 创建小窗并挂接网页事件，位置在显示前设置好
+    /// Create a small window and hook up web page events. The position is set before display.
     /// </summary>
     private void CreateView()
     {
@@ -423,7 +423,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     }
 
     /// <summary>
-    /// 用户显示小窗：清除用户隐藏，被自动隐藏时也临时显示
+    /// User display window: Clear user hiding, and temporarily display it when automatically hidden
     /// </summary>
     private void ShowCore()
     {
@@ -434,7 +434,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     }
 
     /// <summary>
-    /// 用户隐藏小窗，保留网页
+    /// The user hides the small window and retains the web page
     /// </summary>
     private void HideCore()
     {
@@ -450,7 +450,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     }
 
     /// <summary>
-    /// 小窗不经服务关闭（程序退出）时清理状态；服务主动关闭时已在关闭前清理并取消了订阅
+    /// The small window does not clean up the status when the service is closed (the program exits); when the service is actively closed, it has been cleaned up and canceled the subscription before closing.
     /// </summary>
     private void OnViewClosed(object? sender, EventArgs e)
     {
@@ -460,12 +460,12 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
         }
 
         ReleaseView();
-        _logger.LogDebug("悬浮小窗随程序关闭");
+        _logger.LogDebug("The small floating window closes with the program");
     }
 
     /// <summary>
-    /// 解除服务与当前小窗的关联并清理状态，之后服务把小窗视为关闭，不再操作该窗口。
-    /// 窗口引用先于窗口关闭清空，关闭过程中重入的系统事件回调不会再操作这两个窗口
+    /// Disassociate the service from the current small window and clean up the status. After that, the service considers the small window to be closed and no longer operates the window.
+    /// The window reference is cleared before the window is closed, and the system event callback that re-enters during the closing process will no longer operate these two windows.
     /// </summary>
     private void ReleaseView()
     {
@@ -531,7 +531,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
         }
 
         State.IsPlaying = !wasPlaying;
-        State.ShowOsd(wasPlaying ? "已暂停" : "播放");
+        State.ShowOsd(wasPlaying ? "Suspended" : "play");
     });
 
     /// <inheritdoc />
@@ -552,7 +552,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
 
         var target = State.CurrentTime + seconds * Math.Sign(direction);
         State.CurrentTime = State.Duration > 0 ? Math.Clamp(target, 0, State.Duration) : Math.Max(0, target);
-        State.ShowOsd($"{(direction > 0 ? "快进" : "快退")} {seconds} 秒 · {State.TimeText}");
+        State.ShowOsd($"{(direction > 0 ? "fast forward" : "Rewind")} {seconds}Second ·{State.TimeText}");
     });
 
     /// <inheritdoc />
@@ -563,7 +563,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
             return;
         }
 
-        // 临时加速期间手动调整倍速：以加速前的倍速为基准，并结束临时加速
+        // Manually adjust the speed during temporary acceleration: use the speed before acceleration as the basis and end the temporary acceleration
         var current = _boostActive ? _boostPreviousRate : State.PlaybackRate;
         _boostActive = false;
         var step = Math.Clamp(Config.RateStep, 0.05, 1);
@@ -584,7 +584,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     });
 
     /// <summary>
-    /// 设置倍速并显示反馈
+    /// Set multiple speeds and show feedback
     /// </summary>
     private async Task SetRateCoreAsync(double rate)
     {
@@ -597,7 +597,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
         }
 
         State.PlaybackRate = rate;
-        State.ShowOsd($"倍速 {rate:0.##}x");
+        State.ShowOsd($"Double speed {rate:0.##}x");
     }
 
     /// <inheritdoc />
@@ -623,7 +623,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
         }
 
         State.PlaybackRate = boost;
-        State.ShowOsd($"临时加速 {boost:0.##}x", 800);
+        State.ShowOsd($"Temporary acceleration {boost:0.##}x", 800);
     });
 
     /// <inheritdoc />
@@ -640,7 +640,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
         if (result.Ok)
         {
             State.PlaybackRate = previous;
-            State.ShowOsd($"倍速 {previous:0.##}x", 800);
+            State.ShowOsd($"Double speed {previous:0.##}x", 800);
         }
     });
 
@@ -668,7 +668,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
         }
 
         State.Volume = volume;
-        State.ShowOsd($"音量 {Math.Round(volume * 100)}%");
+        State.ShowOsd($"volume{Math.Round(volume * 100)}%");
     });
 
     /// <inheritdoc />
@@ -681,7 +681,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
 
         _player!.IsMuted = !_player.IsMuted;
         State.IsMuted = _player.IsMuted;
-        State.ShowOsd(State.IsMuted ? "已静音" : "取消静音");
+        State.ShowOsd(State.IsMuted ? "muted" : "Unmute");
     });
 
     /// <inheritdoc />
@@ -700,7 +700,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
         }
 
         EndBoost();
-        State.ShowOsd(offset > 0 ? "下一集" : "上一集");
+        State.ShowOsd(offset > 0 ? "next episode" : "Previous episode");
     });
 
     /// <inheritdoc />
@@ -715,7 +715,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     });
 
     /// <summary>
-    /// 进入或退出沉浸模式；进入时按视频比例调整小窗高度
+    /// Enter or exit immersive mode; adjust the height of the small window according to the video ratio when entering
     /// </summary>
     private void SetImmersiveCore(bool immersive, bool showOsd)
     {
@@ -733,12 +733,12 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
 
         if (showOsd)
         {
-            State.ShowOsd(immersive ? "沉浸模式：开" : "沉浸模式：关");
+            State.ShowOsd(immersive ? "Immersion mode: on" : "Immersion Mode: Off");
         }
     }
 
     /// <summary>
-    /// 按视频宽高比调整小窗高度，保持停靠角不动
+    /// Adjust the height of the small window according to the video aspect ratio, keeping the docking angle unchanged
     /// </summary>
     private void FitHeightToVideo()
     {
@@ -772,7 +772,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
 
         if (State.Danmaku is not { } danmaku)
         {
-            State.ShowOsd("当前页面不支持弹幕开关");
+            State.ShowOsd("The current page does not support the barrage switch");
             return;
         }
 
@@ -784,7 +784,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
         }
 
         State.Danmaku = !danmaku;
-        State.ShowOsd(danmaku ? "弹幕：关" : "弹幕：开");
+        State.ShowOsd(danmaku ? "Barrage: Off" : "Barrage: On");
     });
 
     #endregion
@@ -803,8 +803,8 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
 
         var hotkey = HotkeyText(_allConfig.HotKeyConfig.GuideClickThroughHotkey);
         State.ShowOsd(enable
-            ? $"鼠标穿透：开{(hotkey.Length > 0 ? $"（{hotkey} 关闭）" : "（可在托盘菜单恢复）")}"
-            : "鼠标穿透：关", enable ? 2500 : 1200);
+            ? $"Mouse penetration: on{(hotkey.Length > 0 ? $"（{hotkey}closure)" : "(can be restored in the tray menu)")}"
+            : "Mouse Penetration: Off", enable ? 2500 : 1200);
     });
 
     /// <inheritdoc />
@@ -818,7 +818,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
 
         if (BeginInteractionCore())
         {
-            State.ShowOsd("交互模式：可以输入文字，鼠标移开后自动回到游戏", 2000);
+            State.ShowOsd("Interactive mode: You can enter text and automatically return to the game after the mouse is removed.", 2000);
         }
     });
 
@@ -829,9 +829,9 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     public void EndInteraction() => RunOnUi(() => EndInteractionCore(returnFocus: true));
 
     /// <summary>
-    /// 进入交互模式：显示小窗、取消穿透并激活窗口
+    /// Enter interactive mode: display small window, cancel penetration and activate window
     /// </summary>
-    /// <returns>已处于或成功进入交互模式时返回 true</returns>
+    /// <returns>Returns true</returns> when already in or successfully entering interactive mode
     private bool BeginInteractionCore()
     {
         if (_view is not { } view)
@@ -853,15 +853,15 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
         _interaction = true;
         Recompute();
         view.ActivateForInput();
-        // 进入交互模式时鼠标可能还不在小窗上，多给一些时间移过来
+        // When entering interactive mode, the mouse may not be on the small window yet. Give it some time to move it over.
         RestartInteractionExitTimer(_pointerOver ? 0 : Math.Max(5, Config.InteractionAutoExitSeconds));
         return true;
     }
 
     /// <summary>
-    /// 结束交互模式，恢复原来的输入状态
+    /// End the interactive mode and restore the original input state
     /// </summary>
-    /// <param name="returnFocus">进入前游戏在前台时是否把焦点还给游戏</param>
+    /// <param name="returnFocus">Whether to return focus to the game when the game is in the foreground before entering</param>
     private void EndInteractionCore(bool returnFocus)
     {
         if (!_interaction)
@@ -879,7 +879,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     }
 
     /// <summary>
-    /// 重新开始交互模式的自动结束计时；seconds 为 0 时停止计时
+    /// Restart the automatic end timing of interactive mode; stop timing when seconds is 0
     /// </summary>
     private void RestartInteractionExitTimer(int seconds)
     {
@@ -903,8 +903,8 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     {
         Config.SubtitleWindowEnabled = !Config.SubtitleWindowEnabled;
         State.ShowOsd(Config.SubtitleWindowEnabled
-            ? State.HasSubtitle ? "字幕浮窗：开" : "字幕浮窗：开（当前视频没有字幕）"
-            : "字幕浮窗：关");
+            ? State.HasSubtitle ? "Subtitle floating window: On" : "Subtitle floating window: On (the current video has no subtitles)"
+            : "Subtitle floating window: off");
     });
 
     /// <inheritdoc />
@@ -914,15 +914,15 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
             GuideWindowPresentation.MinOpacity, 1);
         Config.Opacity = opacity;
         State.ShowOsd(_pointerOver && !_interaction
-            ? $"不透明度 {Math.Round(opacity * 100)}%（鼠标移开后生效）"
-            : $"不透明度 {Math.Round(opacity * 100)}%");
+            ? $"opacity{Math.Round(opacity * 100)}% (takes effect after the mouse is moved away)"
+            : $"opacity{Math.Round(opacity * 100)}%");
     });
 
     /// <inheritdoc />
     public void ToggleTopmost() => RunOnUi(() =>
     {
         Config.Topmost = !Config.Topmost;
-        State.ShowOsd(Config.Topmost ? "始终置顶：开" : "始终置顶：关");
+        State.ShowOsd(Config.Topmost ? "Always on top: On" : "Always on top: Off");
     });
 
     /// <inheritdoc />
@@ -966,7 +966,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     });
 
     /// <summary>
-    /// 等鼠标按键全部松开后把焦点还给游戏，避免打断正在进行的点击或拖动
+    /// Wait for all mouse buttons to be released before returning focus to the game to avoid interrupting ongoing clicking or dragging.
     /// </summary>
     private void OnFocusRestoreTick(object? sender, EventArgs e)
     {
@@ -1007,7 +1007,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
 
         Config.PositionMode = mode;
         CommitBoundsCore();
-        State.ShowOsd(mode == GuidePositionMode.FollowGame ? "位置：跟随游戏窗口" : "位置：自由放置");
+        State.ShowOsd(mode == GuidePositionMode.FollowGame ? "Location: Follow the game window" : "Location: free placement");
     });
 
     /// <inheritdoc />
@@ -1035,7 +1035,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
 
         ApplyPosition();
         CommitBoundsCore();
-        State.ShowOsd($"已停靠到{AnchorName(anchor)}");
+        State.ShowOsd($"Docked to {AnchorName(anchor)}");
     });
 
     /// <inheritdoc />
@@ -1057,11 +1057,11 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
         Config.WindowWidth = width;
         Config.WindowHeight = height;
         ApplyPosition();
-        State.ShowOsd($"已移到显示器 {monitorIndex + 1}");
+        State.ShowOsd($"Moved to monitor{monitorIndex + 1}");
     });
 
     /// <summary>
-    /// 保存小窗当前的位置和尺寸：跟随模式记录停靠角与偏移，同时记录屏幕位置供没有游戏窗口时使用
+    /// Save the current position and size of the small window: follow mode records the docking angle and offset, and records the screen position for use when there is no game window
     /// </summary>
     private void CommitBoundsCore()
     {
@@ -1096,7 +1096,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     }
 
     /// <summary>
-    /// 按配置把小窗放到应在的位置
+    /// Place the small window where it should be according to the configuration
     /// </summary>
     private void ApplyPosition()
     {
@@ -1104,7 +1104,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     }
 
     /// <summary>
-    /// 按位置模式计算小窗的位置和尺寸（物理像素），并夹回可见的工作区
+    /// Calculate the position and size (physical pixels) of the small window in position mode and clip back to the visible workspace
     /// </summary>
     private RECT ComputeBounds()
     {
@@ -1138,7 +1138,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     }
 
     /// <summary>
-    /// 计算放在区域某个角时的左上角坐标
+    /// Calculate the coordinates of the upper left corner when placed in a corner of the area
     /// </summary>
     private static (int Left, int Top) PlaceAtCorner(GuideAnchor anchor, int areaLeft, int areaTop, int areaRight, int areaBottom,
         int width, int height, int offsetX, int offsetY) => anchor switch
@@ -1150,7 +1150,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     };
 
     /// <summary>
-    /// 小窗顶部至少有一块窗口栏大小的区域落在某个工作区内，否则夹到最近的工作区（规则同 WindowResizeBehavior）
+    /// At least an area the size of the window bar at the top of the small window falls within a certain workspace, otherwise it will be clipped to the nearest workspace (the rules are the same as WindowResizeBehavior)
     /// </summary>
     private static (int Left, int Top) EnsureVisible(int left, int top, int width, int height)
     {
@@ -1179,7 +1179,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     }
 
     /// <summary>
-    /// 点到矩形的距离平方
+    /// Square distance from point to rectangle
     /// </summary>
     private static double DistanceSquared(int x, int y, System.Drawing.Rectangle rect)
     {
@@ -1189,7 +1189,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     }
 
     /// <summary>
-    /// 系统 DPI 缩放比例：界面单位与物理像素的换算
+    /// System DPI scaling: Conversion of interface units to physical pixels
     /// </summary>
     private static double SystemScale
     {
@@ -1201,14 +1201,14 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     }
 
     /// <summary>
-    /// 停靠角的中文名
+    /// The Chinese name of the docking corner
     /// </summary>
     private static string AnchorName(GuideAnchor anchor) => anchor switch
     {
-        GuideAnchor.TopLeft => "左上角",
-        GuideAnchor.TopRight => "右上角",
-        GuideAnchor.BottomLeft => "左下角",
-        _ => "右下角",
+        GuideAnchor.TopLeft => "upper left corner",
+        GuideAnchor.TopRight => "upper right corner",
+        GuideAnchor.BottomLeft => "lower left corner",
+        _ => "lower right corner",
     };
 
     #endregion
@@ -1225,14 +1225,14 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
 
         if (string.IsNullOrEmpty(_currentVideoKey))
         {
-            State.ShowOsd("当前页面不是视频，无法收藏");
+            State.ShowOsd("The current page is not a video and cannot be saved");
             return;
         }
 
         var url = GuideLinkResolver.Normalize(State.Url);
         var favorite = _library.ToggleFavorite(_currentVideoKey, State.Title, url);
         State.IsFavorite = favorite;
-        State.ShowOsd(favorite ? "已收藏" : "已取消收藏");
+        State.ShowOsd(favorite ? "Collected" : "Canceled favorites");
     });
 
     /// <inheritdoc />
@@ -1248,19 +1248,19 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
         }
         catch (Exception e)
         {
-            // 剪贴板被其他程序占用时读取会失败
-            _logger.LogDebug(e, "读取剪贴板失败");
+            // Reading will fail when the clipboard is occupied by other programs
+            _logger.LogDebug(e, "Failed to read clipboard");
         }
 
         if (!GuideLinkResolver.TryResolve(text, allowAnyUrl: true, out var link))
         {
             if (State.IsShown)
             {
-                State.ShowOsd("剪贴板中没有可打开的链接");
+                State.ShowOsd("There is no link to open in the clipboard");
             }
             else
             {
-                Toast.Information("剪贴板中没有可打开的链接");
+                Toast.Information("There is no link to open in the clipboard");
             }
 
             return;
@@ -1304,11 +1304,11 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     public void SetZoom(double factor) => RunOnUi(() =>
     {
         Config.ZoomFactor = Math.Clamp(factor, 0.5, 2);
-        State.ShowOsd($"网页缩放 {Math.Round(Config.ZoomFactor * 100)}%");
+        State.ShowOsd($"Web page zoom{Math.Round(Config.ZoomFactor * 100)}%");
     });
 
     /// <summary>
-    /// 打开网址：先保存当前视频的进度，记录续播与自动播放的处理方式
+    /// Open the URL: first save the progress of the current video and record the processing methods of resumption and automatic playback.
     /// </summary>
     private void NavigateCore(string url, GuideOpenSource source)
     {
@@ -1335,7 +1335,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     {
         if (!IsOpen)
         {
-            Toast.Information("请先打开悬浮小窗");
+            Toast.Information("Please open the floating window first");
             return;
         }
 
@@ -1351,7 +1351,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     });
 
     /// <summary>
-    /// 按开关、字幕文本与小窗状态显示或隐藏字幕浮窗
+    /// Press the switch, subtitle text and small window status to display or hide the subtitle floating window
     /// </summary>
     private void UpdateSubtitleWindow()
     {
@@ -1377,7 +1377,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     }
 
     /// <summary>
-    /// 字幕浮窗的定位参照：游戏画面，没有游戏窗口时为主显示器工作区
+    /// Positioning reference of subtitle floating window: game screen, main monitor workspace when there is no game window
     /// </summary>
     private void UpdateSubtitleAnchor()
     {
@@ -1401,7 +1401,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     #region 状态计算
 
     /// <summary>
-    /// 汇总全部输入，计算并应用小窗的显示状态
+    /// Summarize all inputs, calculate and apply the display status of the small window
     /// </summary>
     private void Recompute()
     {
@@ -1455,7 +1455,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     }
 
     /// <summary>
-    /// 小窗从显示变为隐藏：结束临时状态，保存进度，按设置暂停
+    /// The small window changes from displayed to hidden: end the temporary state, save the progress, and pause according to the setting
     /// </summary>
     private void OnBecameHidden()
     {
@@ -1476,7 +1476,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     }
 
     /// <summary>
-    /// 配置变化：重新计算显示状态，或把设置同步给网页
+    /// Configuration changes: recalculate display status, or synchronize settings to web pages
     /// </summary>
     private void OnConfigChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -1527,7 +1527,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     #region 游戏与任务联动
 
     /// <summary>
-    /// 截图器绑定游戏窗口：挂接监听，按设置自动打开
+    /// Bind the screenshot maker to the game window: hook up the monitor and automatically open according to the settings
     /// </summary>
     private void OnRuntimeStarted(object? sender, EventArgs e)
     {
@@ -1559,7 +1559,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     }
 
     /// <summary>
-    /// 截图器解绑：解除监听，不再按游戏状态隐藏
+    /// Unbinding the screenshot maker: Unblock monitoring and no longer hide it according to game status
     /// </summary>
     private void OnRuntimeStopped(object? sender, EventArgs e)
     {
@@ -1570,20 +1570,20 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     }
 
     /// <summary>
-    /// 游戏前台或最小化状态变化
+    /// Game foreground or minimized state changes
     /// </summary>
     private void OnGameStateChanged(object? sender, EventArgs e)
     {
         var gameForeground = _watcher.IsGameForeground;
         if (gameForeground && _interaction)
         {
-            // 用户点回了游戏：结束交互模式，焦点已经在游戏上
+            // The user clicks back to the game: the interactive mode ends and the focus is already on the game.
             EndInteractionCore(returnFocus: false);
         }
 
         if (!gameForeground)
         {
-            // 键鼠监听只在游戏前台时报告松开，切走后结束临时加速，避免一直加速
+            // Keyboard and mouse monitoring only reports release when the game is in the foreground. Temporary acceleration ends after switching away to avoid continuous acceleration.
             EndBoost();
         }
 
@@ -1597,7 +1597,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     }
 
     /// <summary>
-    /// 按游戏窗口状态决定是否自动隐藏（见设计文档 9.1 节）
+    /// Determine whether to automatically hide according to the game window status (see section 9.1 of the design document)
     /// </summary>
     private void EvaluateGameState()
     {
@@ -1616,7 +1616,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
         }
         else if (GuideGameWatcher.IsForegroundOwnedByBetterGi())
         {
-            // 前台是 BetterGI 自身（主界面、交互模式下的小窗）时保持不变
+            // Remains unchanged when the foreground is BetterGI itself (main interface, small window in interactive mode)
             hidden = _hiddenByGame;
         }
         else if (Config.KeepVisibleOnOtherMonitor && _view is { } view
@@ -1634,7 +1634,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     }
 
     /// <summary>
-    /// 游戏窗口移动或缩放：跟随模式下同步位置，字幕浮窗同步参照区域
+    /// Game window movement or scaling: position synchronization in follow mode, subtitle floating window synchronization reference area
     /// </summary>
     private void OnGameMoved(object? sender, EventArgs e)
     {
@@ -1647,7 +1647,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     }
 
     /// <summary>
-    /// 遮罩显示或移动后会被放到最上层，之后重新置顶小窗和字幕浮窗
+    /// After the mask is displayed or moved, it will be brought to the top, and then the small window and subtitle floating window will be reset to the top.
     /// </summary>
     private void OnMaskWindowStateChanged(object? sender, MaskWindowState e)
     {
@@ -1661,7 +1661,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     }
 
     /// <summary>
-    /// 任务模式变化（在任务线程上触发）：开始时暂停并隐藏，结束后按设置恢复
+    /// Task mode change (triggered on the task thread): pause and hide at the beginning, resume by setting after the end
     /// </summary>
     private void OnTaskModeChanged(object? sender, bool inTask)
     {
@@ -1671,12 +1671,12 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
             return;
         }
 
-        // 以最高优先级投递，在任务的第一次点击之前隐藏
+        // Delivered with highest priority, hidden until first click of task
         _ = dispatcher.BeginInvoke(DispatcherPriority.Send, new Action(() => ApplyTaskMode(inTask)));
     }
 
     /// <summary>
-    /// 在界面线程应用任务模式变化
+    /// Apply task mode changes in the interface thread
     /// </summary>
     private void ApplyTaskMode(bool inTask)
     {
@@ -1718,7 +1718,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     #region 网页事件
 
     /// <summary>
-    /// 网页上报播放状态
+    /// Report playback status on web page
     /// </summary>
     private void OnPlayerStateChanged(object? sender, GuidePlayerState state)
     {
@@ -1753,14 +1753,14 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
 
         State.IsFavorite = _library.IsFavorite(_currentVideoKey);
 
-        // 临时加速期间用户在网页里改了倍速：不再恢复，尊重用户的新倍速
+        // During the temporary acceleration period, the user changed the speed on the web page: it will not be restored and the user's new speed will be respected.
         if (_boostActive && Environment.TickCount64 - _boostStartedAt > 800
                          && Math.Abs(state.PlaybackRate - _boostAppliedRate) > 0.01)
         {
             _boostActive = false;
         }
 
-        // 自动打开时网页第一次自动播放暂停一次，避免进入游戏时突然出声
+        // When the web page is automatically opened, it will automatically play and pause once for the first time to avoid sudden sounds when entering the game.
         if (state.HasVideo && !state.Paused && _suppressAutoplayUntil > 0)
         {
             if (Environment.TickCount64 < _suppressAutoplayUntil)
@@ -1789,7 +1789,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     }
 
     /// <summary>
-    /// 视频切换：保存上一个视频的进度，结束临时加速，“所有视频”续播模式下准备续播
+    /// Video switching: save the progress of the previous video, end temporary acceleration, and prepare to resume playback in "all videos" resume mode
     /// </summary>
     private void OnVideoKeyChanged(string? videoKey)
     {
@@ -1807,7 +1807,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     }
 
     /// <summary>
-    /// 视频加载后按续播设置跳到上次观看的位置（见设计文档 10.3 节）
+    /// After the video is loaded, press the resume setting to jump to the last viewed position (see section 10.3 of the design document)
     /// </summary>
     private void TryResume(GuidePlayerState state)
     {
@@ -1841,11 +1841,11 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
             _ = ExecuteAsync(GuidePlayerCommand.SetRate, Math.Clamp(record.PlaybackRate, MinRate, MaxRate));
         }
 
-        State.ShowOsd($"已从 {GuideWindowState.FormatTime(record.Position)} 继续", 2500);
+        State.ShowOsd($"Continued from {GuideWindowState.FormatTime(record.Position)}", 2500);
     }
 
     /// <summary>
-    /// 网页字幕变化
+    /// Web subtitle changes
     /// </summary>
     private void OnPlayerSubtitleChanged(object? sender, string text)
     {
@@ -1854,14 +1854,14 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     }
 
     /// <summary>
-    /// 网页事件
+    /// web event
     /// </summary>
     private void OnPlayerEventRaised(object? sender, GuidePlayerEvent e)
     {
         switch (e.Kind)
         {
             case GuidePlayerEventKind.Ready:
-                // 每个新文档都要重新告诉页面当前的设置
+                // Each new document must re-tell the page's current settings.
                 State.NoticeText = string.Empty;
                 _ = ExecuteAsync(GuidePlayerCommand.SetAutoSubtitle, Config.AutoEnableChineseSubtitle ? 1 : 0);
                 _ = ExecuteAsync(GuidePlayerCommand.SetPageSubtitleHidden, Config.SubtitleWindowEnabled && Config.HidePageSubtitle ? 1 : 0);
@@ -1881,7 +1881,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
 
                 break;
             case GuidePlayerEventKind.PlayRejected:
-                State.ShowOsd("网页拒绝播放，请点击一次视频", 2000);
+                State.ShowOsd("The webpage refuses to play, please click the video once", 2000);
                 break;
             case GuidePlayerEventKind.EditFocus:
                 BeginInteractionCore();
@@ -1896,15 +1896,15 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
                 break;
             case GuidePlayerEventKind.Crashed:
                 State.CanReloadNotice = true;
-                State.NoticeText = "网页进程异常退出";
+                State.NoticeText = "Web page process exits abnormally";
                 break;
             case GuidePlayerEventKind.BrowserExited:
                 State.CanReloadNotice = false;
-                State.NoticeText = "网页进程已退出，请关闭小窗后重新打开";
+                State.NoticeText = "The web page process has exited. Please close the small window and reopen it.";
                 break;
             case GuidePlayerEventKind.InitializeFailed:
                 State.CanReloadNotice = false;
-                State.NoticeText = $"网页初始化失败：{e.Message}";
+                State.NoticeText = $"Web page initialization failed: {e.Message}";
                 break;
         }
     }
@@ -1914,7 +1914,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     #region 工具方法
 
     /// <summary>
-    /// 把当前视频的进度写入观看记录（内存），由定时器和各个时机调用
+    /// Write the progress of the current video to the viewing record (memory), called by the timer and each opportunity
     /// </summary>
     private void SaveProgress()
     {
@@ -1931,12 +1931,12 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     }
 
     /// <summary>
-    /// 播放命令需要小窗已打开
+    /// The playback command requires the small window to be open
     /// </summary>
     private bool RequirePlayer() => _player is not null;
 
     /// <summary>
-    /// 执行播放命令，异常转为失败结果
+    /// Execute the play command, and the exception will turn into a failure result
     /// </summary>
     private async Task<GuideCommandResult> ExecuteAsync(GuidePlayerCommand command, double value = 0)
     {
@@ -1951,35 +1951,35 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
         }
         catch (Exception e)
         {
-            _logger.LogDebug(e, "执行小窗播放命令 {Command} 失败", command);
+            _logger.LogDebug(e, "Failed to execute small window playback command {Command}", command);
             return new GuideCommandResult(false, e.Message);
         }
     }
 
     /// <summary>
-    /// 命令失败时在小窗中提示原因
+    /// When the command fails, the reason is prompted in a small window
     /// </summary>
     private void ShowFailure(GuideCommandResult result)
     {
         State.ShowOsd(result.Reason switch
         {
-            "noVideo" => "当前页面没有视频",
-            "noNext" => "没有下一集",
-            "noPrev" => "没有上一集",
-            "unsupported" => "当前页面不支持该操作",
-            "notReady" => "网页还在加载",
-            _ => "操作失败",
+            "noVideo" => "There is no video on the current page",
+            "noNext" => "no next episode",
+            "noPrev" => "No previous episode",
+            "unsupported" => "The current page does not support this operation",
+            "notReady" => "The page is still loading",
+            _ => "Operation failed",
         });
     }
 
     /// <summary>
-    /// 快捷键配置值转为显示文本，例如“Ctrl+Alt+P”；未绑定时为空
+    /// The shortcut key configuration value is converted to displayed text, such as "Ctrl+Alt+P"; it is empty when not bound
     /// </summary>
     private static string HotkeyText(string? value) =>
         string.IsNullOrWhiteSpace(value) ? string.Empty : value.Replace(" ", string.Empty);
 
     /// <summary>
-    /// 在界面线程执行
+    /// Executed on the interface thread
     /// </summary>
     private void RunOnUi(Action action)
     {
@@ -1999,7 +1999,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     }
 
     /// <summary>
-    /// 在界面线程执行异步操作，异常只记录日志
+    /// Perform asynchronous operations on the interface thread, and only log exceptions
     /// </summary>
     private void RunOnUiAsync(Func<Task> action)
     {
@@ -2007,7 +2007,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
     }
 
     /// <summary>
-    /// 执行操作，异常只记录日志，不影响调用方（快捷键回调、系统事件）
+    /// Execute operations, exceptions are only logged and do not affect the caller (shortcut key callbacks, system events)
     /// </summary>
     private void Invoke(Action action)
     {
@@ -2017,12 +2017,12 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
         }
         catch (Exception e)
         {
-            _logger.LogWarning(e, "悬浮小窗操作失败");
+            _logger.LogWarning(e, "The floating window operation failed");
         }
     }
 
     /// <summary>
-    /// 执行异步操作，异常只记录日志
+    /// Perform asynchronous operations and only log exceptions
     /// </summary>
     private async Task InvokeAsync(Func<Task> action)
     {
@@ -2032,7 +2032,7 @@ public sealed class GuideWindowService : IGuideWindowService, IHostedService, ID
         }
         catch (Exception e)
         {
-            _logger.LogWarning(e, "悬浮小窗操作失败");
+            _logger.LogWarning(e, "The floating window operation failed");
         }
     }
 

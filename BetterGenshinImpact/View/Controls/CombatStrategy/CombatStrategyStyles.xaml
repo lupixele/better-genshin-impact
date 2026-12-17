@@ -2,10 +2,10 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
     <BooleanToVisibilityConverter x:Key="StrategyVisibility" />
-    <!-- 基于 WPF-UI 样式调整密度，保留主题、悬停、选中和键盘焦点状态。 -->
+    <!-- Adjust density based on WPF-UI styles, preserving theme, hover, selection, and keyboard focus states. -->
     <Style x:Key="StrategyListStyle" TargetType="ListBox" BasedOn="{StaticResource DefaultListBoxStyle}">
         <Style.Resources>
-            <!-- 使用 Fluent 的低强调选中色，仅作用于本控件，不改全局 ListBox。 -->
+            <!-- Use Fluent's low-emphasis selection color, which only affects this control and does not change the global ListBox. -->
             <SolidColorBrush x:Key="ListBoxItemSelectedBackgroundThemeBrush" Color="{DynamicResource SubtleFillColorSecondary}" />
             <SolidColorBrush x:Key="ListBoxItemSelectedForegroundThemeBrush" Color="{DynamicResource TextFillColorPrimary}" />
         </Style.Resources>

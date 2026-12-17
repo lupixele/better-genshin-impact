@@ -1,19 +1,19 @@
-# 键鼠监听与热键重构
+# Keyboard and mouse monitoring and hotkey reconstruction
 
-> 状态：第 1 版，待确认 · 2026-11-04 · 关联：[InputHub 设计](input-hub.md)、[移除 TaskContext](task-context-removal.md)、[按键宏](key-macro.md)、[悬浮小窗](guide-window.md)
+> Status: Version 1, pending confirmation · 2026-11-04 · Associations: [InputHub Design](input-hub.md), [Remove TaskContext](task-context-removal.md), [Key Macro](key-macro.md), [Suspended Window](guide-window.md)
 
-## 1. 结论
+## 1. Conclusion
 
-- **钩子只有一个所有者。** 新增 `GlobalInputMonitor`（DI 单例），它是进程里唯一安装键盘、鼠标低级钩子的地方。它按订阅计数安装和卸载钩子，在专用线程上运行，输出统一的 `InputEvent`，事件里带注入标记、自动重复标记和物理修饰键。
-- **热键只有一个注册入口。** 新增 `HotkeyService`（DI 单例），全局热键和键鼠监听两种类型都由它注册、查冲突、做门控（游戏前台、聊天界面）、派发动作。`HotKeySettingModel` 只保留快捷键页的展示职责。
-- **键位规则只有一份。** 新增 `HotKeyRules`，输入控件、热键服务、按键宏、任务计划都用它判断某个键位能否用于某种热键类型。
-- **业务模块各自订阅。** 录制、长按 F/空格连发、JS `KeyMouseHook`、自动演奏跟弹在需要时订阅 `GlobalInputMonitor`，用完退订。`MouseKeyMonitor`、`KeyboardHook`、`MouseHook`、`GlobalKeyMouseRecord` 删除。
-- **键鼠监听支持组合键。** 支持 `Ctrl / Shift / Alt / Win + 键盘键`，以及 `修饰键 + 鼠标侧键`。修饰键状态以钩子记录的物理按键为准。
-- **`HotKeyTextBox` 改造。** 控件按 `HotKeyTypeEnum` 而不是中文名决定规则；以 handledEventsToo 方式接收预览事件；解包 `ImeProcessed` 等包装键并关闭输入法；不合规的按键显示原因；PageUp、PageDown 按规范名显示和保存。
+- **Hooks have only one owner. ** Added `GlobalInputMonitor` (DI singleton), which is the only place in the process where keyboard and mouse low-level hooks are installed. It installs and uninstalls hooks by subscription count, runs on a dedicated thread, outputs a uniform `InputEvent`, and has injection markers, auto-repeat markers and physical modifier keys in the event.
+- **There is only one registration entry for hotkeys. ** Added `HotkeyService` (DI singleton), which registers global hotkeys and keyboard and mouse monitoring, checks conflicts, performs gate control (game front desk, chat interface), and dispatches actions. `HotKeySettingModel` Only retain the display responsibility of the shortcut page.
+- **There is only one copy of the key rules. ** Added `HotKeyRules`, which is used by input controls, hotkey services, key macros, and task plans to determine whether a certain key can be used for a certain hotkey type.
+- **Business modules subscribe individually. **Recording, long press F/space burst, JS `KeyMouseHook`, automatic performance and play. Subscribe `GlobalInputMonitor` when needed, unsubscribe when used up. `MouseKeyMonitor`, `KeyboardHook`, `MouseHook`, `GlobalKeyMouseRecord` deleted.
+- **Keyboard and mouse monitoring supports key combinations. ** Supports `Ctrl / Shift / Alt / Win + 键盘键`, and `修饰键 + 鼠标侧键`. The modifier key status is based on the physical key recorded by the hook.
+- **`HotKeyTextBox` Transformation. ** The control determines the rules according to `HotKeyTypeEnum` instead of the Chinese name; receives preview events in the handledEventsToo method; unpacks `ImeProcessed` and other packaging keys and closes the input method; displays reasons for non-compliant keys; PageUp and PageDown are displayed and saved according to the canonical name.
 
-## 2. 现状
+## 2. Current situation
 
-### 2.1 调用关系
+### 2.1 Calling relationship
 
 ```mermaid
 flowchart LR
@@ -38,93 +38,93 @@ flowchart LR
     GMA --> OS
 ```
 
-### 2.2 各组件的实际职责
+### 2.2 Actual responsibilities of each component
 
-| 类 | 位置 | 创建与生命周期 | 实际职责 |
+| Class | Location | Creation and Lifecycle | Actual Responsibilities |
 | --- | --- | --- | --- |
-| `MouseKeyMonitor` | `Core/Monitor/MouseKeyMonitor.cs`、`Wine/MouseKeyMonitor.Wine.cs` | `HomePageViewModel` 的字段 `new()`。运行环境 Started 时 `Subscribe`（网页版除外），Stopped 时 `Unsubscribe` 并 Dispose 静态钩子 | ① 持有进程唯一的 Gma 钩子（静态 `GlobalHook`）② 把所有事件转给录制 ③ 聊天键预判 ④ 按键查表分发给热键 ⑤ 长按 F/空格连发 ⑥ Wine 下轮询 F/空格 |
-| `KeyboardHook` / `MouseHook` | `Model/` | `HotKeySettingModel` 注册时 new，登记到 `public static Dictionary`，每个键只能有一个所有者 | 匹配单键、判断游戏前台（`App.GetService`）、聊天门控、`IsHold` 循环、`IsPressed` 状态 |
-| `HotKeySettingModel` | `Model/` | 快捷键页、按键宏宿主、任务计划宿主都 new 它来注册热键 | 页面展示（名称、分组、筛选、i18n）、注册两类钩子、静态冲突表、聊天门控、一键宏松开特例 |
-| `HotkeyHook` | `Fischless.HotkeyCapture` | 每个全局热键一个 `NativeWindow` | `RegisterHotKey` |
-| `GlobalKeyMouseRecord` | `Core/Recorder` | `Singleton<T>` | 录制状态机、排除录制热键、暂停实时任务、错误弹窗。由 `MouseKeyMonitor` 逐事件调用，不在录制时也在跑 |
-| `KeyMouseRecordService` | `Core/Recorder` | DI 单例 | 录制入口：防重入、保存文件、广播状态，内部调用 `GlobalKeyMouseRecord.Instance` |
-| `KeyMouseHook` | `Core/Script/Dependence` | 脚本 `new KeyMouseHook()` | 直接订阅 `MouseKeyMonitor.GlobalHook` |
-| `MusicPlayerInputHook` | `GameTask/Music/Service` | 跟弹功能 | 自建 `WH_KEYBOARD_LL`，过滤注入事件和自动重复 |
-| `ChatUiHotkeyGuard` | `GameTask` | 静态类 | 聊天界面打开期间屏蔽热键 |
+| `MouseKeyMonitor` | `Core/Monitor/MouseKeyMonitor.cs`, `Wine/MouseKeyMonitor.Wine.cs` | `HomePageViewModel`’s field `new()`. Running environment: `Subscribe` when Started (except web version), `Unsubscribe` when Stopped and Dispose static hook | ① Hold the unique Gma hook of the process (static `GlobalHook`) ② Transfer all events to recording ③ Chat key prediction ④ Key lookup table distribution to hot keys ⑤ Long press F/space burst ⑥ Wine Next poll F/space |
+| `KeyboardHook` / `MouseHook` | `Model/` | `HotKeySettingModel` new when registered, registered to `public static Dictionary`, each key can only have one owner | Matching single keys, judging game front desk (`App.GetService`), chat gating, `IsHold` loop, `IsPressed` status |
+| `HotKeySettingModel` | `Model/` | Shortcut page, key macro host, and task schedule host all use new to register hotkeys | Page display (name, grouping, filtering, i18n), register two types of hooks, static conflict table, chat gating, one-click macro release special case |
+| `HotkeyHook` | `Fischless.HotkeyCapture` | One for each global hotkey `NativeWindow` | `RegisterHotKey` |
+| `GlobalKeyMouseRecord` | `Core/Recorder` | `Singleton<T>` | Recording state machine, excluding recording hotkeys, pausing real-time tasks, and error pop-ups. Called by `MouseKeyMonitor` event by event, running even when not recording |
+| `KeyMouseRecordService` | `Core/Recorder` | DI singleton | Recording entrance: anti-reentrancy, save file, broadcast status, internal call `GlobalKeyMouseRecord.Instance` |
+| `KeyMouseHook` | `Core/Script/Dependence` | Script `new KeyMouseHook()` | Direct Subscription `MouseKeyMonitor.GlobalHook` |
+| `MusicPlayerInputHook` | `GameTask/Music/Service` | Follow-up function | Self-built `WH_KEYBOARD_LL`, filter injection events and automatic repetition |
+| `ChatUiHotkeyGuard` | `GameTask` | Static class | Block hotkeys while the chat interface is open |
 
-### 2.3 问题
+### 2.3 Question
 
-**职责与耦合**
+**Responsibility and Coupling**
 
-1. `MouseKeyMonitor` 一个类做六件事（见 2.2）。每增加一种监听用途都要改它。录制模块不是自己订阅，而是被它逐事件调用。
-2. 钩子实例存在静态字段里，生命周期却由首页 ViewModel 控制：`Unsubscribe` 会 Dispose 静态钩子并置空。脚本 `KeyMouseHook` 绕过这套生命周期直接读 `MouseKeyMonitor.GlobalHook`：在"禁用键鼠监听"开启或网页版实例上，脚本会自己装上钩子，之后没有人卸载。Gma 在第一次订阅事件的线程上安装钩子，这时就是脚本线程；低级钩子要求安装线程处理消息，否则每次系统输入都要等待超时（`LowLevelHooksTimeout`）。这一情形未实测。
-3. 服务依赖 UI 模型：`KeyMacroHotkeyHost`、`PuloniaTaskTriggerHost` 是服务，却 new `HotKeySettingModel`（`ObservableObject`，还订阅 i18n）来注册热键。`HotKeySettingModel.ResetBlockedKeyUpState` 里写死了 `OneKeyFightTask.Instance.KeyUp()`。
-4. 按键状态通过公开可写的静态字典暴露。`QuickTeleportTrigger.IsHotkeyPressed` 直接查 `KeyboardHook.AllKeyboardHooks`，并用 WinForms `Keys` 区分大小写地解析 WPF 键名。WPF 键名里有 25 个无法这样解析，例如 `OemPlus`（WinForms 为 `Oemplus`）、`OemComma`，绑定这些键时触发器里会抛 `ArgumentException`（已用 .NET 10 的两套枚举逐个对照）。
-5. 一个键只能有一个监听者，所以自动演奏跟弹另写了一套 `WH_KEYBOARD_LL`（见 `MusicPlayerInputHook` 的类注释），进程里同时存在两套键盘低级钩子。
-6. 类型泄漏：Gma 的 `MouseEventExtArgs` 出现在 `Model/MouseHook` 和录制器里；键鼠监听借用全局热键库的 `KeyPressedEventArgs` 作为事件参数。
+1. `MouseKeyMonitor` A class does six things (see 2.2). Change it every time you add a monitoring purpose. The recording module does not subscribe to it itself, but is called by it event by event.
+2. The hook instance exists in the static field, but the life cycle is controlled by the homepage ViewModel: `Unsubscribe` will Dispose the static hook and leave it empty. Script `KeyMouseHook` bypasses this life cycle and reads directly `MouseKeyMonitor.GlobalHook`: When "Disable keyboard and mouse monitoring" is turned on or on the web version instance, the script will install the hook by itself, and no one will uninstall it afterwards. Gma installs the hook on the thread that subscribes to the event for the first time, which is the script thread at this time; low-level hooks require the installation thread to process the message, otherwise each system input will have to wait for a timeout (`LowLevelHooksTimeout`). This situation has not been tested.
+3. The service depends on the UI model: `KeyMacroHotkeyHost` and `PuloniaTaskTriggerHost` are services, but new `HotKeySettingModel` (`ObservableObject`, also subscribes to i18n) is used to register hot keys. `HotKeySettingModel.ResetBlockedKeyUpState` is written in `OneKeyFightTask.Instance.KeyUp()`.
+4. Key press status is exposed through a publicly writable static dictionary. `QuickTeleportTrigger.IsHotkeyPressed` Look up `KeyboardHook.AllKeyboardHooks` directly and use WinForms `Keys` to parse the WPF key name case-sensitively. There are 25 WPF key names that cannot be parsed in this way, such as `OemPlus` (WinForms is `Oemplus`) and `OemComma`. When binding these keys, the trigger will throw `ArgumentException` (two sets of enumerations of .NET 10 have been used to compare them one by one).
+5. A key can only have one listener, so a separate set of `WH_KEYBOARD_LL` (see the class comment of `MusicPlayerInputHook`) is written for automatic performance and playing. There are two sets of keyboard low-level hooks in the process at the same time.
+6. Type leakage: Gma’s `MouseEventExtArgs` appears in `Model/MouseHook` and the recorder; keyboard and mouse monitoring borrows `KeyPressedEventArgs` from the global hotkey library as event parameters.
 
-**行为缺陷**
+**Behavioral Defects**
 
-7. 自动重复：按住键盘键时系统持续发送按下消息，`KeyboardHook.KeyDown` 每次都触发。键鼠监听类型的开关类热键（如自动拾取开关）按住会来回切换；`IsHold` 热键每次重复都 `Task.Run` 一个循环，在 `lock (this)` 上排队。
-8. 侧键空转：`MouseHook.MouseDown` 在 `IsHold` 时无条件启动 `RunAction`，循环体在 `MousePressed` 为 null 时什么也不做，也不休眠。一键战斗宏、一键领取奖励、悬浮小窗按住加速都是 `IsHold` 且没有按压动作，绑定到侧键后按住期间会占满一个 CPU 核心。键盘一侧有 `KeyPressedEvent != null` 的判断，没有这个问题。
-9. 不区分注入输入：Gma 的事件参数没有注入标记（已核对 `KeyEventArgsExt`、`MouseEventExtArgs` 的公开属性）。BetterGI 自己经 SendInput 发出的按键会触发键鼠监听热键，也会被录进录制。
-10. 热键动作在钩子回调里同步执行：Gma 钩子装在 UI 线程，非 `IsHold` 热键的动作直接在低级钩子回调里运行，动作耗时会拖慢整个系统的输入。
-11. 组合键处理不一致：键鼠监听模式下输入控件接受 `Ctrl + X`；快捷键页注册时 `HotKeySettingModel.RegisterHotKey` 发现修饰键就把 `HotKey` 置空并返回，不给原因，值直接消失；按键宏页用 Toast 拒绝；任务计划校验抛 `FormatException`。
-12. 录制排除录制热键靠 `e.KeyCode.ToString() == KeyMouseMacroRecordHotkey` 的字符串比较。组合键、鼠标侧键、Enter（WPF 存为 `Return`，WinForms 名为 `Enter`）都排除不掉。`GlobalHookKeyUp` 一侧比较的是 `Test1Hotkey`，是复制错误。
-13. 开启"禁用键鼠监听"后录制仍能开始，但只能录到相对鼠标移动，因为键盘和鼠标按键事件来自 `MouseKeyMonitor`，此时它没有订阅。
-14. 录制器的 `MacroEvents` 是普通 `List`：按键事件在 UI 线程写入，相对鼠标移动在 DirectInput / RawInput 线程写入，两路可能并发写同一个列表。
-15. 松开不保证送达：`KeyUp` 只在游戏前台且未被聊天门控时交付。按住期间切出游戏再松开，按住类功能停不下来，`HotKeySettingModel` 为此给一键宏单独补了特例。
+7. Auto-repeat: When the keyboard key is pressed, the system continues to send press messages, `KeyboardHook.KeyDown` is triggered every time. Keyboard and mouse monitoring type switch hotkeys (such as auto-pickup switches) will switch back and forth when pressed; `IsHold` hotkeys will cycle through `Task.Run` each time and queue up on `lock (this)`.
+8. Side key idling: `MouseHook.MouseDown` unconditionally starts `RunAction` when `IsHold`, and the loop body does nothing and does not sleep when `MousePressed` is null. One-click combat macro, one-click reward collection, and pressing and holding the floating small window to accelerate are all `IsHold` and there is no pressing action. After being bound to the side button, it will occupy one CPU core during the holding period. There is a `KeyPressedEvent != null` judgment on one side of the keyboard and does not have this problem.
+9. Injection input is not distinguished: Gma’s event parameters do not have injection tags (the public attributes of `KeyEventArgsExt` and `MouseEventExtArgs` have been checked). The keystrokes sent by BetterGI via SendInput will trigger the keyboard and mouse monitoring hotkeys and will also be recorded.
+10. Hotkey actions are executed synchronously in hook callbacks: Gma hooks are installed in the UI thread, and non-`IsHold` hotkey actions are run directly in low-level hook callbacks. Time-consuming actions will slow down the input of the entire system.
+11. Key combination processing is inconsistent: In the keyboard and mouse monitoring mode, the input control accepts `Ctrl + X`; when registering on the shortcut key page, `HotKeySettingModel.RegisterHotKey` finds the modifier key and leaves `HotKey` blank and returns it. The value disappears without giving a reason; the key macro page uses Toast to reject; the task plan verification throws `FormatException`.
+12. Exclude recording hotkeys by string comparison of `e.KeyCode.ToString() == KeyMouseMacroRecordHotkey`. Key combinations, side mouse buttons, and Enter (saved as `Return` in WPF and `Enter` in WinForms) cannot be excluded. One side of `GlobalHookKeyUp` compares to `Test1Hotkey`, which is a copy error.
+13. After turning on "Disable keyboard and mouse monitoring", recording can still start, but only relative mouse movements can be recorded, because keyboard and mouse key events come from `MouseKeyMonitor`, which is not subscribed at this time.
+14. The recorder's `MacroEvents` is normal `List`: key events are written in the UI thread, and relative mouse movements are written in the DirectInput/RawInput thread. The two channels may write the same list concurrently.
+15. Release does not guarantee delivery: `KeyUp` will only be delivered when in the foreground of the game and not chat-gated. If you switch out of the game and then release it while pressing, the function cannot be stopped. `HotKeySettingModel` For this reason, a special case has been added for the one-click macro.
 
-**输入控件**
+**Input controls**
 
-16. `HotKeyTextBox` 把 `HotKeyTypeName` 和中文名"全局热键"比较来决定规则。同一套规则在 `HotKeySettingModel`、`KeyMacroHotkeyHost`、`KeyMacroItemViewModel`、`PuloniaTaskHotkeyValidator` 里各写了一遍，而且互相不一致：例如快捷键页允许无修饰键的 PageUp 作为全局热键，任务计划不允许。
-17. 控件重写 `OnPreviewKeyDown`，只能收到祖先没有标记 Handled 的预览事件。探针证实 `NavigationViewContentPresenter` 在预览阶段吃掉 F5，所以所有页面都设置不了 F5。
-18. 控件不解包 `Key.ImeProcessed` 和 `Key.DeadCharProcessed`（`KeyCaptureBox` 解包了）。中文输入法处于中文模式时，按键可能以 `ImeProcessed` 送达，控件会把它当成按键保存，对应 VK 229，注册后永远匹配不到。
-19. 显示直接用枚举名：PageDown 显示为 `Next`，Enter 显示为 `Return`。
-20. 全局热键模式下按侧键会清空已有值，而不是提示不支持。
+16. `HotKeyTextBox` Compare `HotKeyTypeName` with the Chinese name "Global Hot Key" to determine the rule. The same set of rules are written in `HotKeySettingModel`, `KeyMacroHotkeyHost`, `KeyMacroItemViewModel`, and `PuloniaTaskHotkeyValidator`, and they are inconsistent with each other: for example, the shortcut page allows PageUp without modifier keys as a global hotkey, but the task plan does not.
+17. The control is rewritten to `OnPreviewKeyDown` and can only receive preview events whose ancestors are not marked Handled. The probe confirmed that `NavigationViewContentPresenter` eats F5 during the preview stage, so F5 cannot be set on all pages.
+18. The control does not unpack `Key.ImeProcessed` and `Key.DeadCharProcessed` (`KeyCaptureBox` is unpacked). When the Chinese input method is in Chinese mode, the key may be sent as `ImeProcessed`, and the control will save it as a key, corresponding to VK 229, which will never be matched after registration.
+19. Display directly using enumeration names: PageDown is displayed as `Next`, and Enter is displayed as `Return`.
+20. Pressing the side key in global hotkey mode will clear the existing value instead of prompting that it is not supported.
 
-### 2.4 PageUp / PageDown 排查
+### 2.4 PageUp / PageDown troubleshooting
 
-以下检查基于 .NET 10.0.12，以及项目使用的 WPF-UI 4.3.0、WPF-UI.Violeta 4.3.0.15。
+The following checks are based on .NET 10.0.12, and the project uses WPF-UI 4.3.0, WPF-UI.Violeta 4.3.0.15.
 
-| 检查 | 结果 |
+| Check | Results |
 | --- | --- |
-| WPF `Key` 枚举 | `PageUp` 与 `Prior` 同值（19），`PageDown` 与 `Next` 同值（20）。`ToString()` 分别得到 `PageUp`、`Next` |
-| 虚拟键 | `KeyInterop.VirtualKeyFromKey` 得到 33、34，与钩子收到的 `Keys.PageUp`、`Keys.Next` 一致 |
-| 保存与读取 | `Next` 经 `HotKey.FromString` 能还原为 PageDown |
-| 路由探针 | 用真实控件搭出与快捷键页相同的祖先：Violeta `NavigationView` → `NavigationViewContentPresenter` → `ScrollViewer` → Violeta `TreeListView`，再投递 `PreviewKeyDown`。PageUp、PageDown 都到达输入框；F5 被 `NavigationViewContentPresenter` 标记 Handled |
-| 库代码 | 反射加 IL 扫描两个 UI 库：重写 `OnPreviewKeyDown` 或挂接 `PreviewKeyDown` 的控件都不在快捷键页的祖先链上 |
-| 应用代码 | 快捷键页和主窗口都没有 PageUp / PageDown 的 InputBinding |
+| WPF `Key` Enumeration | `PageUp` has the same value as `Prior` (19), and `PageDown` has the same value as `Next` (20). `ToString()` gets `PageUp`, `Next` respectively |
+| Virtual key | `KeyInterop.VirtualKeyFromKey` gets 33, 34, which is consistent with the `Keys.PageUp`, `Keys.Next` received by the hook |
+| Save and read | `Next` can be restored to PageDown by `HotKey.FromString` |
+| Routing probe | Use real controls to build the same ancestor as the shortcut page: Violeta `NavigationView` → `NavigationViewContentPresenter` → `ScrollViewer` → Violeta `TreeListView`, and then deliver `PreviewKeyDown`. PageUp and PageDown both reach the input box; F5 is marked by `NavigationViewContentPresenter` Handled |
+| Library code | Reflection plus IL scans two UI libraries: the controls that override `OnPreviewKeyDown` or hook `PreviewKeyDown` are not on the ancestor chain of the shortcut page |
+| Application code | Neither the shortcut page nor the main window has PageUp / PageDown InputBinding |
 
-结论：按现有代码静态推演和隔离探针，PageUp、PageDown 应能被捕获（PageDown 会显示为 `Next`）并按单键注册。项目约定禁止启动主程序，我没能在真实程序里复现"无法设置"。尚未排除的原因：
+Conclusion: According to the static deduction and isolation probe of the existing code, PageUp and PageDown should be captured (PageDown will be displayed as `Next`) and registered with a single key. The project agreement prohibits starting the main program, and I failed to reproduce the "unable to set" problem in the real program. Reasons not yet ruled out:
 
-1. 输入法接管了按键，控件把 `ImeProcessed` 当成按键保存（问题 18）。
-2. PageDown 显示为 `Next`，看起来像没有设上（问题 19）。
-3. 真实视觉树中有探针没有覆盖到的元素。
+1. The input method takes over the keys, and the control saves `ImeProcessed` as a key (Question 18).
+2. PageDown displays as `Next`, which looks like it is not set (Question 19).
+3. There are elements in the real visual tree that are not covered by the probe.
 
-确认方法：在快捷键页点击一个键鼠监听类型的输入框，分别按 PageUp、PageDown，看框里显示什么（不变 / `PageUp`、`Next` / `ImeProcessed` / 其他），即可判断是哪一种。4.5 节的控件改造对三种情况都有效。
+Confirmation method: Click on a keyboard and mouse monitoring type input box on the shortcut page, press PageUp and PageDown respectively, and see what is displayed in the box (unchanged / `PageUp`, `Next` / `ImeProcessed` / others) to determine which one it is. The control modifications in Section 4.5 are valid for all three situations.
 
-## 3. 目标与非目标
+## 3. Goals and non-goals
 
-目标：
+Target:
 
-1. 全局键鼠钩子只有一个所有者，按需安装；业务模块通过订阅使用，订阅的生命周期就是监听的生命周期。
-2. 热键注册只有一个服务入口，UI 模型不再负责注册。
-3. 键鼠监听支持组合键（键盘键、鼠标侧键都可以搭配修饰键），输入控件同步支持。
-4. 输入控件能设置 PageUp、PageDown、F5 等所有非保留键，不合规的按键给出原因。
-5. 配置文件、录制文件、JS API 保持兼容。
+1. The global keyboard and mouse hook has only one owner and is installed on demand; the business module is used through subscription, and the life cycle of the subscription is the life cycle of the monitoring.
+2. There is only one service entry for hotkey registration, and the UI model is no longer responsible for registration.
+3. Keyboard and mouse monitoring supports key combinations (keyboard keys and mouse side keys can be combined with modifier keys), and input control synchronization is supported.
+4. The input control can set all non-reserved keys such as PageUp, PageDown, F5, etc., and the reasons for non-compliant keys will be given.
+5. Configuration files, recording files, and JS API remain compatible.
 
-非目标：
+Non-target:
 
-- 不改变全局热键的实现方式：仍用 `RegisterHotKey`，仍是每个热键一个 `HotkeyHook`。
-- 不改变键鼠监听热键的三条现有行为：截图器启动后才生效、只在游戏位于前台时响应、不拦截按键（按键照常传给游戏，组合键也一样）。
-- 不改 RawInput / DirectInput 相对鼠标捕获，它已经是 DI 工厂（`IRelativeMouseInputMonitorFactory`）。
-- 不调整 `HotKeyPageViewModel` 的热键清单和动作内容；应用热键仍在该 ViewModel 构造时注册。
-- 不支持鼠标左、右、中键作为热键，不支持只按修饰键（如单按 Ctrl）的热键。
+- Does not change the implementation of global hotkeys: still use `RegisterHotKey`, and still use one `HotkeyHook` for each hotkey.
+- Do not change the three existing behaviors of keyboard and mouse monitoring hotkeys: taking effect only after the screenshot is started, responding only when the game is in the foreground, and not intercepting keystrokes (keystrokes are passed to the game as usual, as are key combinations).
+- Do not change RawInput / DirectInput relative mouse capture, it is already a DI factory (`IRelativeMouseInputMonitorFactory`).
+- The hotkey list and action content of `HotKeyPageViewModel` are not adjusted; application hotkeys are still registered when this ViewModel is constructed.
+- The left, right, and middle mouse buttons are not supported as hotkeys, and hotkeys that only press modifier keys (such as single-pressing Ctrl) are not supported.
 
-## 4. 设计
+## 4. Design
 
-### 4.1 分层与依赖方向
+### 4.1 Layering and dependency direction
 
 ```mermaid
 flowchart TB
@@ -158,16 +158,16 @@ flowchart TB
     MUS --> GIM
 ```
 
-依赖规则：
+Dependency rules:
 
-- `GlobalInputMonitor` 只依赖 Win32 和 `AllConfig.DisableInputMonitor`，不知道热键、录制、游戏状态。
-- 只有 `HotkeyService` 知道"游戏前台""聊天界面"这些热键门控。
-- 业务模块之间不互相转发事件，各自订阅。
-- `HotKey`、`HotKeyRules` 不依赖任何服务，控件和单元测试可以直接使用。
+- `GlobalInputMonitor` only relies on Win32 and `AllConfig.DisableInputMonitor`, and does not know hotkeys, recording, and game status.
+- Only `HotkeyService` knows the hotkey gate controls of "Game Front Desk" and "Chat Interface".
+- Business modules do not forward events to each other and subscribe to each other.
+- `HotKey`, `HotKeyRules` do not rely on any services, controls and unit tests can be used directly.
 
 ### 4.2 GlobalInputMonitor
 
-文件：`Core/Monitor/GlobalInputMonitor.cs`；`InputEvent`、`InputEventKind`、`InputSubscriptionOptions` 是小类型，合并放在 `Core/Monitor/InputEvent.cs`。
+Files: `Core/Monitor/GlobalInputMonitor.cs`; `InputEvent`, `InputEventKind`, `InputSubscriptionOptions` are small types and are merged into `Core/Monitor/InputEvent.cs`.
 
 ```csharp
 /// <summary>一次全局键鼠事件</summary>
@@ -207,34 +207,34 @@ public sealed class GlobalInputMonitor : IDisposable
 }
 ```
 
-**实现**
+**accomplish**
 
-- 自己声明 `SetWindowsHookEx(WH_KEYBOARD_LL / WH_MOUSE_LL)`，写法参考 `MusicPlayerInputHook`。注入标记取 `KBDLLHOOKSTRUCT.flags & LLKHF_INJECTED` 和 `MSLLHOOKSTRUCT.flags & LLMHF_INJECTED`；侧键从 `mouseData` 高位字区分 XButton1 / XButton2；`WM_SYSKEYDOWN`、`WM_SYSKEYUP` 按普通按键处理。
-- 钩子永远是旁观者：回调最后总是 `CallNextHookEx`，不返回非零，不吞键。
-- 自动重复：维护已按下的 VK 集合，已在集合里的按下标记 `IsRepeat`。
-- 物理修饰键：只用非注入的左右 Ctrl / Shift / Alt / Win 事件更新，左右键合并为同一个修饰键。BetterGI 注入的修饰键（例如游戏里冲刺用的 LShift）不影响组合键判断。
-- 鼠标移动：只有存在 `IncludeMouseMove` 的订阅时才入队。
+- Declared by yourself `SetWindowsHookEx(WH_KEYBOARD_LL / WH_MOUSE_LL)`, refer to `MusicPlayerInputHook` for writing. The injection tags are `KBDLLHOOKSTRUCT.flags & LLKHF_INJECTED` and `MSLLHOOKSTRUCT.flags & LLMHF_INJECTED`; the side keys are distinguished from `mouseData` high-order words to distinguish XButton1 / XButton2; `WM_SYSKEYDOWN` and `WM_SYSKEYUP` are treated as normal keys.
+- The hook is always a bystander: the final callback is always `CallNextHookEx`, does not return non-zero, and does not swallow keys.
+- Auto-repeat: Maintain the pressed VK collection, and presses in the collection are marked `IsRepeat`.
+- Physical modifier keys: only updated with non-injected left and right Ctrl/Shift/Alt/Win events, the left and right keys are merged into the same modifier key. Modifier keys injected by BetterGI (such as LShift used for sprinting in the game) do not affect key combination judgment.
+- Mouse movement: only join the queue if there are `IncludeMouseMove` subscriptions.
 
-**线程**
+**thread**
 
-- 钩子装在专用后台线程上，线程运行 `GetMessage` 消息循环；卸载时向它投递 `WM_QUIT`。
-- 回调只读取结构体、更新状态、取时间，然后写入无界 Channel。
-- 一个分发任务从 Channel 读取事件，按订阅顺序调用 handler。单个 handler 抛异常只记日志，不影响其他订阅和钩子。分发耗时超过 50 ms 记一次警告，便于发现阻塞的订阅者。
+- The hook is installed on a dedicated background thread, which runs the `GetMessage` message loop; it delivers `WM_QUIT` to it when uninstalling.
+- The callback only reads the structure, updates the status, gets the time, and then writes to the unbounded Channel.
+- A dispatch task reads events from the Channel, calling handlers in order of subscription. If a single handler throws an exception, it will only be logged and will not affect other subscriptions and hooks. If the distribution takes more than 50 ms, a warning will be recorded to facilitate the discovery of blocked subscribers.
 
-**禁用与平台**
+**Disabled with Platform**
 
-- `DisableInputMonitor` 开启或运行在 Wine 上时不安装钩子，`IsAvailable` 为 false，`Subscribe` 返回空订阅并记一次日志。Wine 上原有的 F/空格轮询随长按连发一起迁移（4.7 节）。
-- 是否为网页版实例由各订阅者自己决定，监听本身不关心。
+- `DisableInputMonitor` does not install the hook when starting or running on Wine, `IsAvailable` is false, `Subscribe` returns an empty subscription and logs it once. The original F/space polling on Wine is migrated along with long press bursts (section 4.7).
+- Whether it is a web version instance is decided by each subscriber, and the monitoring itself does not care.
 
-### 4.3 HotKey 与 HotKeyRules
+### 4.3 HotKey and HotKeyRules
 
-**HotKey**（`Model/HotKey.cs`）字段不变，仍是 `Key`、`Modifiers`、`MouseButton`。改动：
+The **HotKey** (`Model/HotKey.cs`) field remains unchanged, still `Key`, `Modifiers`, `MouseButton`. change:
 
-- 侧键可以带修饰键，格式化为 `Ctrl + XButton1`。旧配置里的侧键不带修饰键，读取不受影响。
-- 格式化时使用规范名：`Next` 写作 `PageDown`，`Return` 写作 `Enter`，`Capital` 写作 `CapsLock`，`Snapshot` 写作 `PrintScreen`。其余键沿用枚举名。
-- 解析不变。`Enum.Parse(typeof(Key), ...)` 本来就同时接受别名和规范名，所以旧配置照常读取，旧版本也能读取新写出的值。
+- Side keys can have modifier keys, formatted as `Ctrl + XButton1`. The side keys in the old configuration do not have modifier keys, so reading is not affected.
+- Use canonical names when formatting: `Next` is written as `PageDown`, `Return` is written as `Enter`, `Capital` is written as `CapsLock`, `Snapshot` is written as `PrintScreen`. The rest of the keys follow the enumeration name.
+- Parsing unchanged. `Enum.Parse(typeof(Key), ...)` Originally accepts both aliases and canonical names, so old configurations can be read as usual, and old versions can also read newly written values.
 
-**HotKeyRules**（`Model/HotKeyRules.cs`，静态类）
+**HotKeyRules** (`Model/HotKeyRules.cs`, static class)
 
 ```csharp
 /// <summary>热键键位规则，输入控件、热键服务、按键宏、任务计划共用</summary>
@@ -251,33 +251,33 @@ public static class HotKeyRules
 }
 ```
 
-`IsPartOf` 依赖 `InputEvent`。如果不希望 Model 引用 Core，可以把它放进 `KeyMouseRecordService` 作为私有方法，规则本身不受影响。
+`IsPartOf` depends on `InputEvent`. If you don't want the Model to reference Core, you can put it in `KeyMouseRecordService` as a private method, and the rule itself will not be affected.
 
-键位规则：
+Key rules:
 
-| 键位 | 全局热键 | 键鼠监听 |
+| Key positions | Global hotkeys | Keyboard and mouse monitoring |
 | --- | --- | --- |
-| 键盘单键 | F1~F24（F12 除外）和不产生字符的键（PageUp、Home、方向键等） | 任意非修饰键 |
-| 字母、数字、符号、Space | 需要搭配 Ctrl / Alt / Win，只加 Shift 不够 | 可以单独使用 |
-| 修饰键 + 键盘键 | 支持 | **新增**支持 |
-| 鼠标侧键 XButton1 / XButton2 | 不支持 | 支持 |
-| 修饰键 + 鼠标侧键 | 不支持 | **新增**支持 |
-| 只按修饰键、鼠标左 / 右 / 中键 | 不支持 | 不支持 |
-| 无修饰的 Enter、Tab | 不支持（沿用现状） | 不支持（沿用现状） |
-| 无修饰的 Delete、Backspace、Esc | 输入控件用来清空 | 同左 |
+| Keyboard single keys | F1~F24 (except F12) and keys that do not produce characters (PageUp, Home, arrow keys, etc.) | Any non-modified keys |
+| Letters, numbers, symbols, Space | Need to be paired with Ctrl / Alt / Win, just adding Shift is not enough | Can be used alone |
+| Modifier keys + keyboard keys | Support | **New** support |
+| Mouse side buttons XButton1 / XButton2 | Not supported | Supported |
+| Modifier keys + side mouse buttons | Not supported | **New** support |
+| Only press modifier keys, left/right/middle mouse buttons | Not supported | Not supported |
+| Unmodified Enter, Tab | Not supported (inherit the status quo) | Not supported (inherit the status quo) |
+| Unmodified Delete, Backspace, Esc | Input controls are used to clear | Same as left |
 
-全局热键一列以快捷键页现在的规则为准，F12 的限制来自任务计划校验（F12 由系统保留给调试器）。
+The global hotkey column is subject to the current rules of the shortcut key page. The restriction of F12 comes from the task plan verification (F12 is reserved by the system for the debugger).
 
-冲突规则（沿用现规则，推广到组合键）：主键或侧键相同时，满足以下任一条件即冲突：
+Conflict rules (continue the current rules and extend to composite keys): When the primary key or side key is the same, a conflict occurs if any of the following conditions is met:
 
-- 修饰键完全相同；
-- 任一方是**无修饰键的键鼠监听**（它不检查修饰键，按下组合键时也会触发）。
+- Modifier keys are exactly the same;
+-Either side is a **key and mouse listener without modifier keys** (it does not check for modifier keys and will also trigger when a key combination is pressed).
 
-因此 `F`（监听）与 `Ctrl + F`（任一类型）冲突；`Ctrl + F`（监听）与 `Alt + F`（全局）不冲突。在这条规则下，每次按键最多命中一个注册。
+Therefore, `F` (listener) conflicts with `Ctrl + F` (any type); `Ctrl + F` (listener) does not conflict with `Alt + F` (global). Under this rule, each keystroke hits at most one registration.
 
 ### 4.4 HotkeyService
 
-文件：`Service/Hotkey/HotkeyService.cs`；`HotkeyRequest` 和 `HotkeyRegistration` 是小类，合并放在 `Service/Hotkey/HotkeyRegistration.cs`。
+File: `Service/Hotkey/HotkeyService.cs`; `HotkeyRequest` and `HotkeyRegistration` are subcategories and are merged into `Service/Hotkey/HotkeyRegistration.cs`.
 
 ```csharp
 /// <summary>热键注册请求</summary>
@@ -323,214 +323,214 @@ public sealed class HotkeyService : IDisposable
 }
 ```
 
-**注册流程**
+**Registration Process**
 
-1. 网页版实例（`InstanceBootstrap.Current.Context.IsWebView`）返回错误"云原神网页版实例不响应快捷键"。目前这个判断分散在 `HotKeyPageViewModel.IsHotKeyEnabled` 和 `KeyMacroHotkeyHost.IsHotkeyAvailable`。
-2. 空热键返回未激活的句柄，没有错误。
-3. `HotKeyRules.Validate` 不通过时返回其原因。
-4. 与已激活的注册冲突时返回"此快捷键已由其他功能、任务计划或按键宏使用"。
-5. 全局热键：new `HotkeyHook` 并调用 `RegisterHotKey`，系统层面冲突时返回其错误。
-6. 键鼠监听：加入匹配表。匹配表用写时复制的快照，事件线程只读快照，不加锁。
+1. The web version instance (`InstanceBootstrap.Current.Context.IsWebView`) returns the error "Yun Yuanshen web version instance does not respond to shortcut keys". Currently this judgment is scattered between `HotKeyPageViewModel.IsHotKeyEnabled` and `KeyMacroHotkeyHost.IsHotkeyAvailable`.
+2. Empty hotkey returns an inactive handle without error.
+3. If `HotKeyRules.Validate` fails, the reason is returned.
+4. Return "This shortcut key is already used by other functions, task schedules or key macros" when it conflicts with an activated registration.
+5. Global hotkey: new `HotkeyHook` and call `RegisterHotKey`. If there is a conflict at the system level, its error will be returned.
+6. Keyboard and mouse monitoring: Add to matching table. The matching table uses a copy-on-write snapshot, and the event thread only reads the snapshot without locking.
 
-`Register` 和 `Dispose` 须在 UI 线程调用，因为 `HotkeyHook` 的窗口有线程亲和性。这与现在 `HotKeySettingModel` 的要求相同。
+`Register` and `Dispose` must be called on the UI thread because the window of `HotkeyHook` has thread affinity. This is the same requirement as `HotKeySettingModel` now.
 
-**键鼠监听的匹配**
+**Keyboard and mouse monitoring matching**
 
-订阅选项为 `IncludeInjected = false`，并跳过 `IsRepeat` 事件。
+The subscription option is `IncludeInjected = false` and skips the `IsRepeat` events.
 
-- 按下主键或侧键时：
-  1. 先找主键相同、修饰键与当前物理修饰键完全相同的注册；
-  2. 找不到时，再找主键相同、没有修饰键的注册。单键热键因此仍然忽略修饰键，玩家按住 Shift 或 Alt 时照样触发，与现在一致。
-- 修饰键本身按下不触发任何热键。
-- 松开主键或侧键时，对按下时命中的注册交付 `Released`，与修饰键的松开顺序无关。
-- 游戏位于前台时，每次按键先调用 `ChatUiHotkeyGuard.PrimeFromChatKey`，与 `MouseKeyMonitor` 现在的做法相同。
+- When pressing the main button or side button:
+  1. First find a registration with the same primary key and the same modifier key as the current physical modifier key;
+  2. If it cannot be found, search for a registration with the same primary key and no modifier keys. Single-key hotkeys therefore still ignore modifier keys and are still triggered when the player holds down Shift or Alt, just like now.
+- Modifier keys themselves do not trigger any hotkeys when pressed.
+- Registration of hit while pressed is delivered `Released` when releasing a primary or side key, regardless of the order in which the modifier keys are released.
+- When the game is in the foreground, each key press calls `ChatUiHotkeyGuard.PrimeFromChatKey` first, the same as `MouseKeyMonitor` is now done.
 
-**门控与配对**
+**Gating and Pairing**
 
-- 键鼠监听在按下时判断两项：游戏位于前台（`SystemControl.IsGameForeground(runtimeService.Current?.Window)`），且 `ChatUiHotkeyGuard.ShouldBlockHotkey(owner)` 为 false。不满足时不交付，也不记为按住。
-- 全局热键只判断聊天门控，与现在相同。
-- 配对规则：交付过 `Pressed` 后，松开一定交付 `Released`，不再检查前台和聊天界面。注销或运行环境停止时，对仍按住的注册补发 `Released`。这条规则替代 `HotKeySettingModel` 里的一键宏特例。
+- Keyboard and mouse monitoring determines two things when pressed: the game is in the foreground (`SystemControl.IsGameForeground(runtimeService.Current?.Window)`), and `ChatUiHotkeyGuard.ShouldBlockHotkey(owner)` is false. It is not delivered when not satisfied and is not recorded as a hold.
+- Global hotkeys only judge chat gating, same as now.
+- Matching rules: After delivering `Pressed`, you must release `Released` and no longer check the front desk and chat interface. When logging out or the running environment is stopped, the registration that is still pressed will be reissued `Released`. This rule replaces the one-click macro special case in `HotKeySettingModel`.
 
-**按住连发（RepeatWhileHeld）**
+**RepeatWhileHeld**
 
-- 交付 `Pressed` 后启动一个循环，按住期间反复调用 `Pressed`；松开或注销时结束。被聊天界面屏蔽期间每 10 ms 检查一次，与现在一致。
-- 每次按下只启动一个循环；`Pressed` 为 null 时不启动（修复问题 8）。
-- 现在使用这个选项的有：长按旋转视角、快速强化圣遗物、快速购买、快速传送 tick 热键等。一键战斗宏、一键领取奖励、悬浮小窗按住加速只用 `Released`，不需要它。
+- Delivering `Pressed` starts a loop that calls `Pressed` repeatedly while held; ends when released or logged off. Checked every 10 ms while blocked by chat interface, same as now.
+- Only start one loop per press; don't start if `Pressed` is null (fixes issue 8).
+- Now using this option are: long press to rotate the perspective, quickly strengthen the holy relic, quick purchase, quick teleportation tick hotkey, etc. One-click combat macro, one-click to receive rewards, and press and hold the floating small window to accelerate only use `Released`, you don’t need it.
 
-**线程**
+**thread**
 
-- `Pressed` / `Released` 用 `Dispatcher.BeginInvoke` 投递到 UI 线程执行。现在的动作也都在 UI 线程执行（Gma 钩子和 `WM_HOTKEY` 都在 UI 线程上），区别是改为异步，不再阻塞钩子回调。
-- 按住连发的循环在线程池上运行，与现在的 `Task.Run` 相同。
-- `IsPressed` 在事件线程上随事件更新，不等动作执行，`QuickTeleportTrigger` 读到的是真实状态。
+- `Pressed` / `Released` are delivered to the UI thread for execution using `Dispatcher.BeginInvoke`. All current actions are also executed on the UI thread (both Gma hooks and `WM_HOTKEY` are on the UI thread). The difference is that they are changed to asynchronous and no longer block hook callbacks.
+- The loop holding burst runs on the thread pool, same as `Task.Run` now.
+- `IsPressed` is updated with the event on the event thread. Before the action is executed, `QuickTeleportTrigger` reads the true status.
 
-**生命周期**
+**life cycle**
 
-`HotkeyService` 自己订阅 `GameRuntimeService.Started` / `Stopped`：运行环境启动且不是网页版时订阅 `GlobalInputMonitor`，停止时退订并补发 `Released`。注册本身不随运行环境变化，截图器重启后热键自动恢复，与现在 `KeyboardHook` 字典常驻的效果相同。
+`HotkeyService` Subscribe by yourself `GameRuntimeService.Started` / `Stopped`: Subscribe to `GlobalInputMonitor` when the running environment is started and is not the web version, unsubscribe and reissue `Released` when it stops. The registration itself does not change with the running environment. The hotkeys are automatically restored after the screenshot is restarted, which is the same as the current `KeyboardHook` dictionary resident effect.
 
 ### 4.5 HotKeyTextBox
 
-**属性**
+**property**
 
-- `Hotkey`（`HotKey`，默认双向）不变。
-- 新增 `HotKeyType`（`HotKeyTypeEnum`），替代 `HotKeyTypeName`。四处 XAML 改为 `HotKeyType="{Binding …, Mode=OneWay}"`：
-  - `HotkeyPage.xaml`、`GuideWindowSettingsPage.xaml` 绑定 `HotKeySettingModel.HotKeyType`（已有）；
-  - `KeyMacroPage.xaml` 绑定 `KeyMacroItemViewModel` 新增的 `HotKeyType`（返回 `Definition.EffectiveHotkeyType`，在现有通知 `HotKeyTypeName` 的位置一并通知）；
-  - `PuloniaTaskTriggerView.xaml` 绑定 `PuloniaTaskTriggerEditorViewModel.HotkeyType`（已有）。
-- 各 ViewModel 上只供控件使用的 `HotKeyTypeName` / `HotkeyTypeName` 随之删除。
+- `Hotkey` (`HotKey`, default bidirectional) remains unchanged.
+- Added `HotKeyType` (`HotKeyTypeEnum`), replacing `HotKeyTypeName`. Change XAML everywhere to `HotKeyType="{Binding …, Mode=OneWay}"`:
+  - `HotkeyPage.xaml`, `GuideWindowSettingsPage.xaml` Binding `HotKeySettingModel.HotKeyType` (existing);
+  - `KeyMacroPage.xaml` binds `KeyMacroItemViewModel` to the new `HotKeyType` (returns `Definition.EffectiveHotkeyType` and notifies the existing notification `HotKeyTypeName` together);
+  - `PuloniaTaskTriggerView.xaml` Binds `PuloniaTaskTriggerEditorViewModel.HotkeyType` (existing).
+- `HotKeyTypeName` / `HotkeyTypeName` on each ViewModel that are only used by controls are deleted.
 
-**按键捕获**
+**Key capture**
 
-1. 构造函数里用 `AddHandler(PreviewKeyDownEvent, …, handledEventsToo: true)` 接收按键，祖先在预览阶段标记 Handled 也能收到（解决 F5）。鼠标同理用 `PreviewMouseDownEvent`。
-2. 构造函数里 `InputMethod.SetIsInputMethodEnabled(this, false)`，并解包 `Key.System`、`Key.ImeProcessed`、`Key.DeadCharProcessed`，写法与 `KeyCaptureBox` 相同。
-3. 按住修饰键时预览显示 `Ctrl + Shift + …`；修饰键全部松开且没有按主键时恢复原显示（需要处理 `PreviewKeyUp`）。
-4. 无修饰的 Delete / Backspace / Esc 清空。
-5. 其他按键组成 `new HotKey(key, Keyboard.Modifiers)`，交给 `HotKeyRules.Validate`：
-   - 通过：写入 `Hotkey`；
-   - 不通过：保留原值，框内显示原因，例如"全局热键需要搭配 Ctrl / Alt / Win"，失去焦点后恢复显示原值。
-6. 侧键：组成 `new HotKey(Key.None, Keyboard.Modifiers, button)`，同样校验；全局热键模式下显示"全局热键不支持鼠标侧键"，不再清空原值。处理后标记 `e.Handled = true`，避免侧键触发页面后退。
-7. 获得焦点时显示"请按下快捷键…"，失去焦点时显示 `Hotkey.ToString()`。
+1. Use `AddHandler(PreviewKeyDownEvent, …, handledEventsToo: true)` in the constructor to receive keystrokes, and ancestors can also receive them if they mark Handled in the preview phase (solve F5). Use `PreviewMouseDownEvent` in the same way as the mouse.
+2. Enter `InputMethod.SetIsInputMethodEnabled(this, false)` in the constructor and unpack `Key.System`, `Key.ImeProcessed`, and `Key.DeadCharProcessed`. The writing method is the same as `KeyCaptureBox`.
+3. When the modifier key is pressed, the preview displays `Ctrl + Shift + …`; when all modifier keys are released and the main key is not pressed, the original display is restored (requires processing `PreviewKeyUp`).
+4. Unmodified Delete / Backspace / Esc to clear.
+5. Other keys are composed of `new HotKey(key, Keyboard.Modifiers)` and handed over to `HotKeyRules.Validate`:
+   - Pass: write `Hotkey`;
+   - Failed: retain the original value and display the reason in the box, such as "Global hotkeys need to be paired with Ctrl / Alt / Win". The original value will be restored after losing focus.
+6. Side keys: composed of `new HotKey(Key.None, Keyboard.Modifiers, button)`, same verification; in global hotkey mode, "Global hotkeys do not support mouse side keys" is displayed, and the original value is no longer cleared. Mark `e.Handled = true` after processing to avoid side keys triggering the page to go back.
+7. "Please press the shortcut key..." is displayed when the focus is obtained, and `Hotkey.ToString()` is displayed when the focus is lost.
 
-**文案**
+**Copywriting**
 
-- 快捷键页说明文字的"键鼠监听：支持任意键盘单键、鼠标侧键"改为包含组合键。该文字是 `{i18n:T …}` 的键，改动后需要同步更新翻译。
-- 按键宏页、任务计划编辑器上"键鼠监听不支持组合键"的提示和 ToolTip 一并更新。
+- The shortcut page description text "Keyboard and mouse monitoring: supports any keyboard single key and mouse side keys" is changed to include key combinations. This text is the key of `{i18n:T …}`, and the translation needs to be updated simultaneously after changes.
+- The "Keyboard and mouse monitoring does not support key combinations" prompts on the key macro page and task plan editor are updated together with ToolTip.
 
-**随之删除的重复规则**
+**Duplicate rules deleted**
 
-- `HotKeySettingModel.RegisterHotKey` 里的组合键判断；
-- `KeyMacroItemViewModel.HotKey` setter 里的 Toast 拒绝；
-- `KeyMacroHotkeyHost` 里"不支持组合键 / 不支持侧键"的判断（改由 `HotkeyService` 返回错误）；
-- `PuloniaTaskHotkeyValidator` 中两种类型的键位分支改为调用 `HotKeyRules.Validate`，仍抛 `FormatException` 并带上原因。
+- Key combination judgment in `HotKeySettingModel.RegisterHotKey`;
+- Toast in `KeyMacroItemViewModel.HotKey` setter is rejected;
+- Judgment of "combination keys/side keys are not supported" in `KeyMacroHotkeyHost` (returned to error from `HotkeyService`);
+- The two types of key branches in `PuloniaTaskHotkeyValidator` are changed to call `HotKeyRules.Validate`, and `FormatException` is still thrown with the reason.
 
-### 4.6 录制
+### 4.6 Recording
 
-`KeyMouseRecordService` 合并 `GlobalKeyMouseRecord`，删除后者的单例。
+`KeyMouseRecordService` merges `GlobalKeyMouseRecord` and deletes the latter’s singleton.
 
-- **开始**：现有检查之外，`GlobalInputMonitor.IsAvailable` 为 false 时提示"已禁用键鼠监听，无法录制"并返回 false（修复问题 13）。倒计时、暂停实时任务、相对鼠标订阅、主界面检测定时器、错误弹窗都原样迁入。
-- **订阅**：倒计时结束后订阅 `GlobalInputMonitor`，选项为 `IncludeMouseMove = true`、`IncludeInjected = false`；停止时退订。录制不再依赖首页是否订阅了监听。
-- **去重**：用 `InputEvent.IsRepeat` 代替 `_keyDownState`。
-- **排除录制热键**：从配置读取 `KeyMouseMacroRecordHotkey` 及其类型，用 `HotKeyRules.IsPartOf` 排除它的主键和侧键的按下与松开。全局热键类型同样有效，因为 `RegisterHotKey` 不影响低级钩子看到按键。停止时删除录制末尾没有对应松开的修饰键按下事件，避免回放时修饰键一直按住。`Test1Hotkey` 的比较错误随之消失。
-- **并发**：按键事件（监听的事件线程）和相对鼠标移动（DirectInput / RawInput 线程）都经过同一把锁写入 `KeyMouseRecorder`（修复问题 14）。
-- **录制器**：`KeyMouseRecorder` 的方法改为接收 `InputEvent`。输出字段与取值不变：`KeyCode` 是虚拟键整数；`MouseButton` 用 `Button.ToString()`，WPF `MouseButton` 的名称（Left、Right、Middle、XButton1、XButton2）与原来的 WinForms `MouseButtons` 名称相同；滚轮仍是 120 的倍数。
-- 热键里"开始前等待 300 ms，防止录进快捷键"的逻辑保留。
+- **Start**: In addition to the existing checks, when `GlobalInputMonitor.IsAvailable` is false, it will prompt "Keyboard and mouse monitoring is disabled and cannot be recorded" and return false (fixes issue 13). Countdown, pause real-time tasks, relative mouse subscription, main interface detection timer, and error pop-up windows are all imported as they are.
+- **Subscribe**: Subscribe to `GlobalInputMonitor` after the countdown ends, the options are `IncludeMouseMove = true`, `IncludeInjected = false`; unsubscribe when stopped. Recording no longer depends on whether the homepage is subscribed to monitor.
+- **Duplication removal**: Replace `_keyDownState` with `InputEvent.IsRepeat`.
+- **Exclude recording hotkeys**: Read `KeyMouseMacroRecordHotkey` and its type from the configuration, use `HotKeyRules.IsPartOf` to exclude the pressing and releasing of its main key and side key. Global hotkey types also work, since `RegisterHotKey` does not affect low-level hooks seeing key presses. When stopping, delete the modifier key press event that does not correspond to the release at the end of the recording to avoid keeping the modifier key pressed during playback. The comparison error of `Test1Hotkey` disappears.
+- **Concurrency**: Key events (listening event thread) and relative mouse movements (DirectInput / RawInput thread) are both written to `KeyMouseRecorder` through the same lock (fixes issue 14).
+- **Recorder**: Method for `KeyMouseRecorder` changed to receive `InputEvent`. The output fields and values ​​remain unchanged: `KeyCode` is the virtual key integer; `MouseButton` uses `Button.ToString()`, and the names of WPF `MouseButton` (Left, Right, Middle, XButton1, XButton2) are the same as the original WinForms `MouseButtons` names; the scroll wheel is still a multiple of 120.
+- The logic of "wait 300 ms before starting to prevent shortcut keys from being entered" in hotkeys is retained.
 
-### 4.7 长按 F / 空格连发
+### 4.7 Long press F / space burst
 
-从 `MouseKeyMonitor` 拆出 `HoldKeyRepeatMacro`（`GameTask/Macro/HoldKeyRepeatMacro.cs`，DI 单例），逻辑原样迁移，包括 Wine 下的轮询（原 `MouseKeyMonitor.Wine.cs`）。
+Split out `HoldKeyRepeatMacro` (`GameTask/Macro/HoldKeyRepeatMacro.cs`, DI singleton) from `MouseKeyMonitor`, and migrate the logic as it is, including polling under Wine (original `MouseKeyMonitor.Wine.cs`).
 
-- `HomePageViewModel` 在原来调用 `_mouseKeyMonitor.Subscribe` / `Unsubscribe` 的位置改为调用它的 `Start()` / `Stop()`，接线方式不变。
-- 订阅选项 `IncludeInjected = false`。连发本身经 `InputHub.Background`（PostMessage）发送，不经过低级钩子，不会自我触发。
+- `HomePageViewModel` is changed to call its `Start()` / `Stop()` at the location where it originally called `_mouseKeyMonitor.Subscribe` / `Unsubscribe`, and the wiring method remains unchanged.
+- Subscription options `IncludeInjected = false`. The burst itself is sent via `InputHub.Background` (PostMessage) without going through low-level hooks and will not trigger itself.
 
-### 4.8 脚本 KeyMouseHook
+### 4.8 Script KeyMouseHook
 
 - `ScriptHostTypeFactory.CreateKeyMouseHook` 从容器取 `GlobalInputMonitor` 传给构造函数，脚本里仍写 `new KeyMouseHook()`。
-- 订阅选项 `IncludeMouseMove = true`、`IncludeInjected = true`。Gma 不过滤注入事件，保留注入事件与现在一致（见 D2）。
-- 回调参数字符串不变：KeyCode 回调传 `((Keys)vk).ToString()`；KeyData 回调传 `((Keys)vk | 修饰键标志).ToString()`，修饰键标志由钩子记录的状态计算；鼠标按键名称同 4.6 节；坐标换算不变。
-- 内部的事件队列和后台处理器保留。
-- 监听不可用时脚本收不到事件，构造时记一条警告（见 D1）。
+- Subscription options `IncludeMouseMove = true`, `IncludeInjected = true`. Gma does not filter injected events, leaving injected events as they are now (see D2).
+- The callback parameter string remains unchanged: KeyCode callback passes `((Keys)vk).ToString()`; KeyData callback passes `((Keys)vk | 修饰键标志).ToString()`, the modifier key flag is calculated from the state recorded by the hook; the name of the mouse button is the same as Section 4.6; the coordinate conversion remains unchanged.
+- Internal event queues and background processors are retained.
+- When the listener is unavailable, the script cannot receive events and a warning will be logged during construction (see D1).
 
-### 4.9 自动演奏跟弹
+### 4.9 Automatic playing and playing
 
-`MusicPlayerInputHook` 改为订阅 `GlobalInputMonitor`（`IncludeInjected = false`，跳过 `IsRepeat`），对外保留 `KeyPressed` / `KeyReleased(Keys)` 事件和 `Start` / `Stop` / `IsRunning`。原来事件在 UI 线程触发，现在在类内部用 `Dispatcher.BeginInvoke` 转回 UI 线程，调用方不用改。`Start()` 在监听不可用时返回 false，与现在钩子安装失败的返回值一致。
+`MusicPlayerInputHook` is changed to subscribe to `GlobalInputMonitor` (`IncludeInjected = false`, skip `IsRepeat`), and `KeyPressed` / `KeyReleased(Keys)` events and `Start` / `Stop` / `IsRunning` are retained externally. It turns out that the event is triggered in the UI thread. Now use `Dispatcher.BeginInvoke` inside the class to transfer back to the UI thread. The caller does not need to change. `Start()` Return false when the listener is unavailable, which is consistent with the current return value when hook installation fails.
 
-### 4.10 调用方式对照
+### 4.10 Comparison of calling methods
 
-| 场景 | 现在 | 改造后 |
+| Scene | Now | After transformation |
 | --- | --- | --- |
-| 应用快捷键 | `new HotKeySettingModel(...)`，`model.RegisterHotKey()` | 模型只存展示数据和动作；`HotKeyPageViewModel` 调用 `_hotkeyService.Register(model.CreateRequest())`，把句柄存在模型的 `Registration` 上；失败时清空并 Toast 显示 `Error` |
-| 按键宏、任务计划热键 | 同上 | 直接 `_hotkeyService.Register(new HotkeyRequest(...))`，失败读 `Error` |
-| 查询是否按住 | `KeyboardHook.AllKeyboardHooks[(Keys)Enum.Parse(...)].IsPressed` | `_hotkeyService.IsPressed(nameof(HotKeyConfig.QuickTeleportTickHotkey))` |
-| 录制 | `MouseKeyMonitor` 逐事件调用 `GlobalKeyMouseRecord.Instance` | `KeyMouseRecordService` 录制期间自己订阅 |
-| 脚本监听 | `MouseKeyMonitor.GlobalHook.KeyDown += ...` | `_monitor.Subscribe(...)` |
-| 新增一种监听用途 | 修改 `MouseKeyMonitor` | 注入 `GlobalInputMonitor`，`Subscribe`，用完 `Dispose` |
+| Application shortcut keys | `new HotKeySettingModel(...)`, `model.RegisterHotKey()` | The model only stores display data and actions; `HotKeyPageViewModel` calls `_hotkeyService.Register(model.CreateRequest())`, and stores the handle on `Registration` of the model; when it fails, clear it and display Toast `Error` |
+| Key macro, task schedule hotkey | Same as above | Direct `_hotkeyService.Register(new HotkeyRequest(...))`, failed to read `Error` |
+| Check whether to press and hold | `KeyboardHook.AllKeyboardHooks[(Keys)Enum.Parse(...)].IsPressed` | `_hotkeyService.IsPressed(nameof(HotKeyConfig.QuickTeleportTickHotkey))` |
+| Recording | `MouseKeyMonitor` Call event by event `GlobalKeyMouseRecord.Instance` | `KeyMouseRecordService` Subscribe by yourself during recording |
+| Script monitoring | `MouseKeyMonitor.GlobalHook.KeyDown += ...` | `_monitor.Subscribe(...)` |
+| Add a new monitoring purpose | Modify `MouseKeyMonitor` | Inject `GlobalInputMonitor`, `Subscribe`, use up `Dispose` |
 
-`QuickTeleportTrigger` 是否能直接注入 `HotkeyService`，取决于触发器的创建方式（见 [实时触发器生命周期](realtime-trigger.md)）；不能注入时由创建方传入。
+Whether `QuickTeleportTrigger` can be directly injected into `HotkeyService` depends on how the trigger is created (see [real-time trigger life cycle](realtime-trigger.md)); if it cannot be injected, it is passed in by the creator.
 
-## 5. 兼容性
+## 5. Compatibility
 
-**配置**
+**Configuration**
 
-- `HotKeyConfig` 的"快捷键字符串 + Type 字符串"格式不变，`HotKeyTypeEnum` 的两个值不变。
-- 新写出的规范名：`PageDown`（原 `Next`）、`Enter`（原 `Return`）、`CapsLock`（原 `Capital`）、`PrintScreen`（原 `Snapshot`）。新旧名称都是 WPF `Key` 的已定义名称，新旧版本可以互相读取。
-- 键鼠监听的组合键是新值。退回旧版本时，旧代码发现修饰键会清空该热键并保存空值。
+- The "shortcut key string + Type string" format of `HotKeyConfig` remains unchanged, and the two values ​​of `HotKeyTypeEnum` remain unchanged.
+- Newly written canonical names: `PageDown` (original `Next`), `Enter` (original `Return`), `CapsLock` (original `Capital`), `PrintScreen` (original `Snapshot`). Both the old and new names are defined names of WPF `Key`, and the old and new versions can read each other.
+- The key combinations monitored by keyboard and mouse are new values. When rolling back to an old version, the old code discovered that the modifier key would clear the hotkey and save the null value.
 
-**按键宏与任务计划文件**：热键字段同样是 `HotKey` 字符串，规则同上。
+**Key macro and task schedule file**: The hotkey field is also a `HotKey` string, and the rules are the same as above.
 
-**录制文件**：字段和取值不变（4.6 节）。
+**Recording file**: fields and values ​​remain unchanged (section 4.6).
 
-**JS API**：方法、参数和回调字符串不变（4.8 节）。
+**JS API**: Methods, parameters, and callback strings are unchanged (section 4.8).
 
-**行为变化**
+**BEHAVIORAL CHANGES**
 
-| 变化 | 影响 |
+| Change | Impact |
 | --- | --- |
-| 键鼠监听热键按住时不再因自动重复反复触发 | 开关类功能按住只切换一次；按住类功能的按下只交付一次。`KeyMacroRunner.OnKeyDown` 已有 `_keyHeld` 判断，`OneKeyFightTask.KeyDown` 已有 `_cts` 判断，重复调用本来就被忽略 |
-| BetterGI 经 SendInput 发出的按键不再触发热键，也不再被录制 | 热键、录制、长按连发、跟弹；脚本 `KeyMouseHook` 不变 |
-| 热键动作改为投递到 UI 线程执行，不在钩子回调里同步执行 | 仍在 UI 线程；与键盘事件的先后顺序可能相差一个消息周期 |
-| 按下交付后松开一定交付 | 切出游戏后松开也能停止按住类功能；删除一键宏特例 |
-| 侧键按住不再空转 | 修复问题 8 |
-| 禁用键鼠监听后，录制提示无法开始；脚本 `KeyMouseHook`、跟弹收不到事件 | 见 D1 |
-| 任务计划的全局热键规则放宽到与快捷键页一致，例如允许无修饰的 PageUp | 见 D3 |
-| 可以设置 F5 | 修复问题 17 |
-| 改造期间（第 2、3 步之间）进程里会同时存在新旧两套钩子 | 第 3 步删除 `MouseKeyMonitor` 后恢复为一套 |
+| Keyboard and mouse monitoring hotkeys are no longer triggered repeatedly by automatic repetition when pressed | Switch-type functions are only switched once when pressed; press-and-hold functions are only delivered once. `KeyMacroRunner.OnKeyDown` already has `_keyHeld` judged, `OneKeyFightTask.KeyDown` already has `_cts` judged, and repeated calls are ignored |
+| BetterGI keys sent via SendInput no longer trigger hotkeys and are no longer recorded | Hotkeys, recording, long press bursts, and follow-up; script `KeyMouseHook` unchanged |
+| The hotkey action is instead delivered to the UI thread for execution, and is not executed synchronously in the hook callback | Still in the UI thread; the sequence of keyboard events may differ by one message cycle |
+| After pressing and releasing to deliver, it will be delivered | Release after switching out of the game can also stop pressing and holding functions; delete one-click macro special case |
+| Press and hold the side button no longer idles | Fixed issue 8 |
+| After disabling keyboard and mouse monitoring, the recording prompt cannot be started; script `KeyMouseHook` and follow-up cannot receive events | See D1 |
+| The global hotkey rules of the task schedule are relaxed to be consistent with the shortcut key page, such as allowing unmodified PageUp | See D3 |
+| Can set F5 | Fix issue 17 |
+| During the transformation (between steps 2 and 3), there will be both old and new sets of hooks in the process | In step 3, delete `MouseKeyMonitor` and then restore it to one set |
 
-## 6. 实施步骤
+## 6. Implementation steps
 
-每一步编译通过后再进行下一步，编译命令见 `AGENTS.md`。
+After each step of compilation is passed, proceed to the next step. For the compilation command, see `AGENTS.md`.
 
-1. **规则与控件**（不依赖后续步骤）：`HotKey` 规范名、`HotKeyRules`（此步键鼠监听仍禁止组合键）、`HotKeyTextBox` 改造与四处 XAML 绑定、按键宏和任务计划的校验改用 `HotKeyRules`。这一步解决 PageUp / PageDown 显示和输入法问题，以及 F5 无法设置。
-2. **监听与热键服务**：新增 `GlobalInputMonitor`、`HotkeyService`；迁移 `HotKeyPageViewModel`、`KeyMacroHotkeyHost`、`PuloniaTaskTriggerHost`、`QuickTeleportTrigger`；删除 `KeyboardHook`、`MouseHook` 和 `HotKeySettingModel` 的注册部分；`MouseKeyMonitor` 去掉热键分发和聊天预判；`HotKeyRules` 放开键鼠监听组合键。同步修改 `PuloniaTaskHotkeyTests` 中引用 `KeyboardHook` / `MouseHook` / `HotKeySettingModel.RegisterHotKey` 的用例。
-3. **录制与连发**：`KeyMouseRecordService` 合并 `GlobalKeyMouseRecord`，`KeyMouseRecorder` 改用 `InputEvent`；拆出 `HoldKeyRepeatMacro`；删除 `MouseKeyMonitor` 及其 Wine 分部类。
-4. **脚本与跟弹**：迁移 `KeyMouseHook`、`MusicPlayerInputHook`；删除 `MouseKeyHook` 包引用和未使用的 `HotkeyHolder`。
+1. **Rules and controls** (does not depend on subsequent steps): `HotKey` Canonical name, `HotKeyRules` (key combinations are still prohibited for keyboard and mouse monitoring in this step), `HotKeyTextBox` Modification and verification of four XAML bindings, key macros and task plans are replaced with `HotKeyRules`. This step solves the PageUp/PageDown display and input method issues, as well as the inability to set F5.
+2. **Monitoring and Hotkey Service**: Added `GlobalInputMonitor`, `HotkeyService`; migrated `HotKeyPageViewModel`, `KeyMacroHotkeyHost`, `PuloniaTaskTriggerHost`, `QuickTeleportTrigger`; deleted the registration part of `KeyboardHook`, `MouseHook` and `HotKeySettingModel`; `MouseKeyMonitor` Remove hotkey distribution and chat prediction; `HotKeyRules` Release the keyboard and mouse to monitor key combinations. Synchronously modify the use cases referenced in `PuloniaTaskHotkeyTests` `KeyboardHook` / `MouseHook` / `HotKeySettingModel.RegisterHotKey`.
+3. **Recording and bursting**: `KeyMouseRecordService` merge `GlobalKeyMouseRecord`, `KeyMouseRecorder` and use `InputEvent`; remove `HoldKeyRepeatMacro`; delete `MouseKeyMonitor` and its Wine branch class.
+4. **Script and follow-up**: Migrate `KeyMouseHook`, `MusicPlayerInputHook`; delete `MouseKeyHook` package reference and unused `HotkeyHolder`.
 
-## 7. 验证
+## 7. Verification
 
-自动：每一步执行 `AGENTS.md` 中的编译命令；第 2 步后运行单元测试项目。
+Automatic: execute the compilation command in `AGENTS.md` at each step; run the unit test project after step 2.
 
-手动（需要用户在真实环境执行）：
+Manually (requires user to execute in real environment):
 
-| # | 场景 | 预期 |
+| # | Scenario | Expectation |
 | --- | --- | --- |
-| 1 | 快捷键页、悬浮小窗设置页、按键宏页、任务计划热键：键鼠监听模式下按 PageUp、PageDown | 显示 `PageUp`、`PageDown`；游戏前台按下时触发 |
-| 2 | 键鼠监听设置 `Ctrl + PageUp`、`Alt + F`、`Ctrl + XButton1` | 只在修饰键一致时触发；单按 PageUp 不触发 `Ctrl + PageUp` |
-| 3 | 键鼠监听单键 `F`，按住 Shift 再按 F | 仍触发 |
-| 4 | 已有 `F`（监听）时再设置 `Ctrl + F`（任一类型） | 提示冲突 |
-| 5 | 全局热键模式下按 A、按侧键、单按 F12 | 不接受，框内显示原因，原值保留 |
-| 6 | 输入法中文模式下设置字母键 | 得到字母键而不是 `ImeProcessed` |
-| 7 | 设置 F5 | 可以设置 |
-| 8 | 键鼠监听类型的"自动拾取开关"按住 2 秒 | 只切换一次 |
-| 9 | 一键战斗宏、一键领取奖励、悬浮小窗按住加速，分别绑定键盘键和侧键；按住时切出游戏再松开 | 松开后停止；按住侧键期间 CPU 无明显占用 |
-| 10 | 快速传送 tick 热键绑定 `OemPlus` | 按住时快速传送生效，日志里没有异常 |
-| 11 | 打开游戏聊天界面后按热键 | 被屏蔽；"启动停止 BetterGI"不受影响 |
-| 12 | 录制热键分别为单键、组合键、侧键、Enter 时录制一段 | 录制文件里没有录制热键的按键，末尾没有未松开的修饰键 |
-| 13 | 录制期间运行一个前台按键宏 | 宏发出的按键不进入录制 |
-| 14 | 开启"禁用键鼠监听"后开始录制 | 提示无法开始 |
-| 15 | JS 脚本使用 `KeyMouseHook` 的全部回调 | 回调字符串和坐标与改造前一致 |
-| 16 | 长按 F / 空格连发；Wine 下同样测试 | 与改造前一致 |
-| 17 | 自动演奏跟弹 | 与改造前一致 |
-| 18 | 停止截图器再启动 | 键鼠监听热键恢复 |
-| 19 | 云原神网页版实例 | 不响应快捷键 |
+| 1 | Shortcut page, floating window setting page, button macro page, task schedule hotkey: press PageUp, PageDown in keyboard and mouse monitoring mode | Display `PageUp`, `PageDown`; triggered when the game foreground is pressed |
+| 2 | Keyboard and mouse monitoring settings `Ctrl + PageUp`, `Alt + F`, `Ctrl + XButton1` | Only triggered when the modifier keys are consistent; single-clicking PageUp will not trigger `Ctrl + PageUp` |
+| 3 | Keyboard and mouse monitoring single key `F`, hold down Shift and press F | Still trigger |
+| 4 | Set `Ctrl + F` (any type) when there is already `F` (monitoring) | Prompt conflict |
+| 5 | In global hotkey mode, press A, press the side key, and single-press F12 | Not accepted, the reason is displayed in the box, and the original value is retained |
+| 6 | Set letter keys in Chinese input method mode | Get letter keys instead of `ImeProcessed` |
+| 7 | Setting F5 | Can be set |
+| 8 | Press and hold the "auto-pickup switch" of the keyboard and mouse monitoring type for 2 seconds | Switch only once |
+| 9 | One-click combat macro, one-click to receive rewards, press and hold the floating small window to accelerate, bind keyboard keys and side keys respectively; press and hold to exit the game and then release | Stop after releasing; there is no obvious CPU usage while holding the side button |
+| 10 | Fast teleport tick hotkey binding `OemPlus` | Fast teleport takes effect when pressed and there are no exceptions in the log |
+| 11 | Press the hotkey after opening the game chat interface | Blocked; "Start and Stop BetterGI" is not affected |
+| 12 | Record a segment when the hotkeys are single keys, key combinations, side keys, and Enter | There are no recorded hotkeys in the recording file, and there are no unreleased modifier keys at the end |
+| 13 | Run a foreground key macro during recording | Key presses issued by the macro do not enter the recording |
+| 14 | Start recording after turning on "Disable keyboard and mouse monitoring" | Prompt cannot start |
+| 15 | JS script uses all callbacks of `KeyMouseHook` | The callback string and coordinates are the same as before the transformation |
+| 16 | Long press F/Space to fire continuously; same test under Wine | Same as before transformation |
+| 17 | Automatic playing and playing | The same as before the transformation |
+| 18 | Stop and restart the screenshot maker | Restore keyboard and mouse monitoring hotkeys |
+| 19 | Yunyuanshen web version instance | Not responding to shortcut keys |
 
-## 8. 决策记录
+## 8. Decision Record
 
-| 议题 | 决定 | 原因 |
+| Issue | Decision | Reason |
 | --- | --- | --- |
-| 钩子实现 | 自己声明 `WH_KEYBOARD_LL` / `WH_MOUSE_LL`，最终移除 MouseKeyHook 包 | 需要注入标记，Gma 的事件参数没有；Gma 在第一次订阅事件的线程上安装钩子，线程不可控。备选 SharpHook 需要引入原生库，收益不足 |
-| 钩子线程 | 专用线程加消息循环，回调只入队 | 不受 UI 线程繁忙影响。备选"仍装在 UI 线程"改动更小，但 UI 卡顿时整个系统的输入都会延迟 |
-| 动作执行线程 | 投递到 UI 线程 | 现有动作都在 UI 线程执行，保持一致，动作代码不用改 |
-| 单键监听与修饰键 | 单键忽略修饰键，组合键要求修饰键完全一致 | 游戏中常按住 Shift / Alt 操作，单键改为精确匹配会让现有热键失灵 |
-| 冲突规则 | 沿用现规则并推广到组合键 | 保证每次按键最多命中一个注册，匹配不需要优先级 |
-| 修饰键来源 | 只看物理按键 | BetterGI 注入的 LShift 等不应改变组合键判断 |
-| 全局热键实现 | 不变 | 非目标，现有实现可用 |
-| 存储格式 | 字符串格式不变，只换别名 | 新旧版本可以互相读取 |
-| `HotKeySettingModel` | 保留为展示模型，删除注册职责 | 快捷键页和悬浮小窗设置页都绑定它，整体替换收益小 |
+| Hook implementation | Declare `WH_KEYBOARD_LL` / `WH_MOUSE_LL` yourself, and finally remove the MouseKeyHook package | Markers need to be injected, and Gma has no event parameters; Gma installs the hook on the thread that subscribes to the event for the first time, and the thread is uncontrollable. The alternative SharpHook requires the introduction of native libraries, and the benefits are insufficient |
+| Hook thread | Dedicated thread plus message loop, callbacks are only queued | Not affected by busy UI thread. The alternative "Still installed in the UI thread" has smaller changes, but input to the entire system will be delayed when the UI freezes |
+| Action execution thread | Posted to UI thread | Existing actions are executed in the UI thread, consistent, and the action code does not need to be changed |
+| Single-key monitoring and modifier keys | Single-key ignores the modifier keys, and key combinations require the modifier keys to be exactly the same | In the game, you often hold down Shift / Alt for operation, and changing the single-key to exact match will cause the existing hotkeys to malfunction |
+| Conflict rules | Use the current rules and extend them to key combinations | Ensure that each key press hits at most one registration, and matching does not require priority |
+| Source of modifier keys | Only look at physical keys | LShift, etc. injected by BetterGI should not change the key combination judgment |
+| Global hotkey implementation | Unchanged | Non-target, existing implementation available |
+| Storage format | The string format remains unchanged, only the alias is changed | The old and new versions can read each other |
+| `HotKeySettingModel` | Keep it as a display model and delete the registration responsibility | Both the shortcut key page and the floating window settings page are bound to it, and the overall replacement benefit is small |
 
-## 9. 待确认
+## 9. To be confirmed
 
-| # | 问题 | 建议 |
+| # | Question | Suggestion |
 | --- | --- | --- |
-| D1 | "禁用键鼠监听"是否同时让脚本 `KeyMouseHook` 和跟弹收不到事件 | 是。开启这个开关通常是为了让进程里不装低级钩子，现在脚本和跟弹会绕过它 |
-| D2 | 脚本 `KeyMouseHook` 是否继续收到 BetterGI 自己的注入事件 | 继续收到，保持 JS 行为不变；以后可加可选参数 |
-| D3 | 任务计划的全局热键规则是否放宽到与快捷键页一致 | 是，规则只保留一份 |
-| D4 | 键鼠监听热键是否仍只在截图器启动后生效 | 保持现状 |
-| D5 | PageUp / PageDown 在真实程序里的现象 | 请按 2.4 节的方法告知输入框显示的内容 |
+| D1 | Does "Disable keyboard and mouse listening" prevent scripts `KeyMouseHook` and follow-up from receiving events at the same time | Yes. Turning on this switch is usually to prevent low-level hooks from being installed in the process. Now scripts and follow-ups will bypass it |
+| D2 | Script `KeyMouseHook` Whether to continue to receive BetterGI's own injection events | Continue to receive and keep the JS behavior unchanged; optional parameters can be added in the future |
+| D3 | Whether the global hotkey rules of the task plan are relaxed to be consistent with the shortcut key page | Yes, only one copy of the rules is kept |
+| D4 | Whether the keyboard and mouse monitoring hotkeys still only take effect after the screenshot is started | Maintain the status quo |
+| D5 | The phenomenon of PageUp / PageDown in real programs | Please follow the method in Section 2.4 to tell the content displayed in the input box |

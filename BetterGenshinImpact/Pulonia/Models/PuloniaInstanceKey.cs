@@ -5,29 +5,29 @@ using System.Linq;
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 实例键：实例的稳定标识，重启后不变。主实例为 <c>primary</c>，桌面分身为 <c>child_session</c>，
-/// 云原神实例为 <c>webview:&lt;小写实例名&gt;</c>；实例目录名把 <c>:</c> 换成 <c>-</c>。
-/// 只描述键的格式与映射，不读取当前进程的实例上下文。
+/// Instance key: The stable identification of the instance, which remains unchanged after restarting. The primary instance is <c>primary</c>, and the desktop clone is <c>child_session</c>.
+/// The Yuanyuanshen instance is <c>webview:&lt;lowercase instance name&gt;</c>; the instance directory name replaces <c>:</c> with <c>-</c>.
+/// Only describes the format and mapping of keys, and does not read the instance context of the current process.
 /// </summary>
 public static class PuloniaInstanceKey
 {
-    /// <summary>主实例的实例键。</summary>
+    /// <summary>The instance key of the master instance. </summary>
     public const string Primary = "primary";
 
-    /// <summary>桌面分身的实例键；每个 Windows 用户同时只有一个桌面分身，因此不带会话号。</summary>
+    /// <summary>The instance key of the desktop clone; each Windows user has only one desktop clone at the same time, so there is no session number. </summary>
     public const string ChildSession = "child_session";
 
-    /// <summary>云原神实例键的前缀，后接小写实例名。</summary>
+    /// <summary>The prefix of the Yuanshen instance key, followed by the instance name in lowercase. </summary>
     public const string WebViewPrefix = "webview:";
 
-    /// <summary>云原神实例名的最大长度，与实例名校验一致；实例目录名因此最长 40 个字符。</summary>
+    /// <summary>The maximum length of the Yuanyuanshin instance name is consistent with the instance name verification; the instance directory name is therefore up to 40 characters. </summary>
     private const int MaxWebViewNameLength = 32;
 
     /// <summary>
-    /// 云原神实例的实例键。
+    /// The instance key of the Yunshen instance.
     /// </summary>
-    /// <param name="instanceName">已校验的云原神实例名</param>
-    /// <returns><c>webview:&lt;小写实例名&gt;</c></returns>
+    /// <param name="instanceName">Verified Yuanyuanshen instance name</param>
+    /// <returns><c>webview:&lt;lowercase instance name&gt;</c></returns>
     public static string ForWebView(string instanceName)
     {
         var key = WebViewPrefix + instanceName.Trim().ToLowerInvariant();
@@ -36,23 +36,23 @@ public static class PuloniaInstanceKey
     }
 
     /// <summary>
-    /// 实例键对应的界面名称：主实例、桌面分身或“云原神 · 小写实例名”；无法识别时原样返回。
+    /// The interface name corresponding to the instance key: main instance, desktop clone or "Yun Yuanshen lowercase instance name"; if it cannot be recognized, it will be returned as it is.
     /// </summary>
-    /// <param name="instanceKey">实例键</param>
-    /// <returns>界面显示名称</returns>
+    /// <param name="instanceKey">Instance Key</param>
+    /// <returns>Interface display name</returns>
     public static string Describe(string instanceKey) => instanceKey switch
     {
-        Primary => "主实例",
-        ChildSession => "桌面分身",
-        _ when instanceKey.StartsWith(WebViewPrefix, StringComparison.Ordinal) => "云原神 · " + instanceKey[WebViewPrefix.Length..],
+        Primary => "master instance",
+        ChildSession => "Virtual Desktop",
+        _ when instanceKey.StartsWith(WebViewPrefix, StringComparison.Ordinal) => "Yunyuanshen ·" + instanceKey[WebViewPrefix.Length..],
         _ => instanceKey
     };
 
     /// <summary>
-    /// 实例键对应的实例目录名，位于 <c>User/Pulonia/instances</c> 下。
+    /// The instance directory name corresponding to the instance key is located under <c>User/Pulonia/instances</c>.
     /// </summary>
-    /// <param name="instanceKey">合法的实例键</param>
-    /// <returns>把 <c>:</c> 换成 <c>-</c> 后的目录名</returns>
+    /// <param name="instanceKey">Legal instance key</param>
+    /// <returns>Replace <c>:</c> with <c>-</c> and the directory name </returns>
     public static string ToDirectoryName(string instanceKey)
     {
         Validate(instanceKey);
@@ -60,24 +60,24 @@ public static class PuloniaInstanceKey
     }
 
     /// <summary>
-    /// 实例目录名对应的界面名称：主实例、桌面分身或“云原神 · 实例名”；无法识别时原样返回。
+    /// The interface name corresponding to the instance directory name: main instance, desktop clone or "Yun Yuanshen · instance name"; if it cannot be recognized, it will be returned as it is.
     /// </summary>
-    /// <param name="directoryName">实例目录名</param>
-    /// <returns>界面显示名称</returns>
+    /// <param name="directoryName">Instance directory name</param>
+    /// <returns>Interface display name</returns>
     public static string DescribeDirectory(string directoryName) => directoryName switch
     {
-        Primary => "主实例",
-        ChildSession => "桌面分身",
-        _ when directoryName.StartsWith("webview-", StringComparison.Ordinal) => "云原神 · " + directoryName["webview-".Length..],
+        Primary => "master instance",
+        ChildSession => "Virtual Desktop",
+        _ when directoryName.StartsWith("webview-", StringComparison.Ordinal) => "Yunyuanshen ·" + directoryName["webview-".Length..],
         _ => directoryName
     };
 
     /// <summary>
-    /// 实例目录名对应的实例键：<c>primary</c>、<c>child_session</c> 原样，<c>webview-&lt;名称&gt;</c> 为 <c>webview:&lt;名称&gt;</c>。
-    /// 供按实例目录枚举的设置（实例当前账户、在线标记）反查实例键。
+    /// The instance keys corresponding to the instance directory names: <c>primary</c>, <c>child_session</c> as is, <c>webview-&lt;name&gt;</c> <c>webview:&lt;Name&gt;</c>.
+    /// For settings enumerated by instance directory (instance current account, online tag) to check instance keys.
     /// </summary>
-    /// <param name="directoryName">实例目录名</param>
-    /// <returns>合法的实例键；无法识别时为 null</returns>
+    /// <param name="directoryName">Instance directory name</param>
+    /// <returns>Legal instance key; null if unrecognized</returns>
     public static string? TryFromDirectoryName(string directoryName)
     {
         const string webViewDirectoryPrefix = "webview-";
@@ -102,10 +102,10 @@ public static class PuloniaInstanceKey
     }
 
     /// <summary>
-    /// 校验实例键格式，避免把非法值拼进文件路径。
+    /// Verify the instance key format to avoid spelling illegal values ​​into the file path.
     /// </summary>
-    /// <param name="instanceKey">待校验的实例键</param>
-    /// <exception cref="PuloniaTaskValidationException">格式无效</exception>
+    /// <param name="instanceKey">Instance key to be verified</param>
+    /// <exception cref="PuloniaTaskValidationException">Invalid format </exception>
     public static void Validate(string? instanceKey)
     {
         if (instanceKey is Primary or ChildSession)
@@ -118,6 +118,6 @@ public static class PuloniaInstanceKey
                 return;
         }
         throw new PuloniaTaskValidationException("instance_key",
-            "实例键必须是 primary、child_session 或 webview:<小写实例名>（1—32 个字符，不含路径非法字符）。");
+            "The instance key must be primary, child_session, or webview:<小写实例名> (1-32 characters, excluding illegal path characters).");
     }
 }

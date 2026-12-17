@@ -18,30 +18,30 @@ using Xunit;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>移植回归验证：ContinuousVoiceFixture。</summary>
+/// <summary>Port regression verification: ContinuousVoiceFixture. </summary>
 internal sealed class ContinuousVoiceFixture : IAsyncDisposable
 {
-    /// <summary>移植回归验证：Catalog。</summary>
+    /// <summary>Port regression verification: Catalog. </summary>
     public RoutingFixture Catalog { get; } = new();
-    /// <summary>移植回归验证：Engine。</summary>
+    /// <summary>Port regression verification: Engine. </summary>
     public Speech Engine { get; } = new();
-    /// <summary>移植回归验证：Artifacts。</summary>
+    /// <summary>Port regression verification: Artifacts. </summary>
     public Store Artifacts { get; } = new();
-    /// <summary>移植回归验证：Player。</summary>
+    /// <summary>Port regression verification: Player. </summary>
     public Audio Player { get; } = new();
-    /// <summary>移植回归验证：Routing。</summary>
+    /// <summary>Port regression verification: Routing. </summary>
     public Resolver Routing { get; } = new();
-    /// <summary>移植回归验证：Events。</summary>
+    /// <summary>Port regression verification: Events. </summary>
     public ConcurrentQueue<ContinuousVoiceEvent> Events { get; } = new();
-    /// <summary>移植回归验证： events。</summary>
+    /// <summary>Ported regression verification: events. </summary>
     private readonly ConcurrentDictionary<(ContinuousVoiceEventKind, long), TaskCompletionSource<ContinuousVoiceEvent>> _events = new();
-    /// <summary>移植回归验证：Session。</summary>
+    /// <summary>Port regression verification: Session. </summary>
     public ContinuousVoiceSession Session { get; private set; } = null!;
-    /// <summary>移植回归验证：Settings。</summary>
+    /// <summary>Port regression verification: Settings. </summary>
     public AppSettings Settings => new(Catalog.Root, new("http://localhost:19001/"), new(1, 20, 20), Catalog.LegacyVoice,
         new(Path.Combine(Catalog.Root, "audio")), Routing: new(Catalog.CatalogPath));
 
-    /// <summary>启动当前单轮管线；重复调用沿用既有启动任务。</summary>
+    /// <summary>Start the current single-round pipeline; repeated calls will use the existing startup task. </summary>
     public async Task StartAsync(ITtsEngine? engine = null, IWavProcessor? wav = null, AppSettings? settings = null,
         IAudioPlayer? player = null)
     {
@@ -55,22 +55,22 @@ internal sealed class ContinuousVoiceFixture : IAsyncDisposable
         await Session.StartAsync();
     }
 
-    /// <summary>移植回归验证：Candidate。</summary>
+    /// <summary>Port regression verification: Candidate. </summary>
     public static ContinuousDialogueCandidate Candidate(long revision, string text, string name = "甘雨", long epoch = 0) =>
         new(revision, epoch, revision, TimeSpan.FromMilliseconds(revision), "sha", "dialogue", name, SpeakerNameStatus.Accepted, text);
 
-    /// <summary>只接受当前版本与周期中尚未提交的对白候选。</summary>
+    /// <summary>Only accept dialogue candidates that have not yet been submitted in the current version and cycle. </summary>
     public void Offer(long revision, string text, string name = "甘雨", long? epoch = null)
     {
         Session.Invalidate(revision);
         Session.Offer(Candidate(revision, text, name, epoch ?? Session.Snapshot.Epoch));
     }
 
-    /// <summary>移植回归验证：EventAsync。</summary>
+    /// <summary>Port regression verification: EventAsync. </summary>
     public Task<ContinuousVoiceEvent> EventAsync(ContinuousVoiceEventKind kind, long revision) =>
         _events.GetOrAdd((kind, revision), _ => NewCompletion<ContinuousVoiceEvent>()).Task.WaitAsync(TimeSpan.FromSeconds(10));
 
-    /// <summary>在工作线程使用默认共享输出播放完整 WAV，可取消并等待实际结束。</summary>
+    /// <summary>Play the full WAV in a worker thread using the default shared output, which can be canceled and waits for actual completion. </summary>
     public async Task<Playback> PlayAsync(long revision, string text, string name = "甘雨")
     {
         Offer(revision, text, name);
@@ -79,7 +79,7 @@ internal sealed class ContinuousVoiceFixture : IAsyncDisposable
         return await Player.NextAsync();
     }
 
-    /// <summary>异步排空拥有的任务，再释放本轮资源。</summary>
+    /// <summary>Asynchronously empty all tasks and then release resources in this round. </summary>
     public async ValueTask DisposeAsync()
     {
         Engine.ReleaseAll(); Artifacts.ReleaseAll(); Routing.ReleaseAll(); Player.ReleaseAll();
@@ -87,105 +87,105 @@ internal sealed class ContinuousVoiceFixture : IAsyncDisposable
         Catalog.Dispose();
     }
 
-    /// <summary>移植回归验证：NewCompletion。</summary>
+    /// <summary>Port regression verification: NewCompletion. </summary>
     public static TaskCompletionSource<T> NewCompletion<T>() => new(TaskCreationOptions.RunContinuationsAsynchronously);
-    /// <summary>移植回归验证：Calls。</summary>
+    /// <summary>Ported regression verification: Calls. </summary>
     public abstract class Calls<T>
     {
-        /// <summary>移植回归验证： calls。</summary>
+        /// <summary>Port regression verification: calls. </summary>
         private readonly Channel<T> _calls = Channel.CreateUnbounded<T>();
-        /// <summary>移植回归验证：All。</summary>
+        /// <summary>Port regression verification: All. </summary>
         public ConcurrentQueue<T> All { get; } = new();
-        /// <summary>移植回归验证：Add。</summary>
+        /// <summary>Port regression verification: Add. </summary>
         protected void Add(T call) { All.Enqueue(call); _calls.Writer.TryWrite(call); }
-        /// <summary>移植回归验证：NextAsync。</summary>
+        /// <summary>Port regression verification: NextAsync. </summary>
         public Task<T> NextAsync() => _calls.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10));
     }
 
-    /// <summary>移植回归验证：Synthesis。</summary>
+    /// <summary>Transplantation regression verification: Synthesis. </summary>
     internal sealed class Synthesis(TtsRequest request, CancellationToken token)
     {
-        /// <summary>移植回归验证：Request。</summary>
+        /// <summary>Port regression verification: Request. </summary>
         public TtsRequest Request { get; } = request;
-        /// <summary>移植回归验证：Token。</summary>
+        /// <summary>Port regression verification: Token. </summary>
         public CancellationToken Token { get; } = token;
-        /// <summary>移植回归验证：Result。</summary>
+        /// <summary>Port regression verification: Result. </summary>
         public TaskCompletionSource<TtsResult> Result { get; } = NewCompletion<TtsResult>();
-        /// <summary>移植回归验证：Complete。</summary>
+        /// <summary>Port regression verification: Complete. </summary>
         public void Complete() => Result.TrySetResult(new(System.Text.Encoding.UTF8.GetBytes(Request.Text), .1, .01, 1, 32000, 1, ReferenceFallback.None));
     }
-    /// <summary>移植回归验证：Speech。</summary>
+    /// <summary>Port regression verification: Speech. </summary>
     internal sealed class Speech : Calls<Synthesis>, ITtsEngine
     {
-        /// <summary>移植回归验证：Shutdowns。</summary>
+        /// <summary>Port regression verification: Shutdowns. </summary>
         public int Shutdowns { get; private set; }
-        /// <summary>移植回归验证： release。</summary>
+        /// <summary>Port regression verification: release. </summary>
         private bool _release;
-        /// <summary>串行切换声线权重并读取完整语音响应，取消后丢弃结果。</summary>
+        /// <summary> Switch the voice weight serially and read the complete voice response. Discard the result after canceling. </summary>
         public Task<TtsResult> SynthesizeAsync(AppSettings settings, TtsRequest request, IProgress<TtsPhase>? progress, CancellationToken cancellationToken)
         {
             var call = new Synthesis(request, cancellationToken); Add(call);
             if (_release) call.Complete();
             return call.Result.Task;
         }
-        /// <summary>移植回归验证：ReleaseAll。</summary>
+        /// <summary>Port regression verification: ReleaseAll. </summary>
         public void ReleaseAll() { _release = true; foreach (var call in All) call.Complete(); }
-        /// <summary>中断本地 HTTP 等待，不向后端发送关闭指令。</summary>
+        /// <summary>Interrupt local HTTP wait and do not send a shutdown command to the backend. </summary>
         public void Shutdown() => Shutdowns++;
     }
-    /// <summary>移植回归验证：Save。</summary>
+    /// <summary>Port regression verification: Save. </summary>
     internal sealed class Save(byte[] bytes, CancellationToken token)
     {
-        /// <summary>移植回归验证：Bytes。</summary>
+        /// <summary>Port regression verification: Bytes. </summary>
         public byte[] Bytes { get; } = bytes;
-        /// <summary>移植回归验证：Token。</summary>
+        /// <summary>Port regression verification: Token. </summary>
         public CancellationToken Token { get; } = token;
-        /// <summary>移植回归验证：Result。</summary>
+        /// <summary>Port regression verification: Result. </summary>
         public TaskCompletionSource<string> Result { get; } = NewCompletion<string>();
-        /// <summary>移植回归验证：Complete。</summary>
+        /// <summary>Port regression verification: Complete. </summary>
         public void Complete() => Result.TrySetResult("saved.wav");
     }
-    /// <summary>移植回归验证：Store。</summary>
+    /// <summary>Port regression verification: Store. </summary>
     internal sealed class Store : Calls<Save>, IAudioArtifactStore
     {
-        /// <summary>移植回归验证：Hold。</summary>
+        /// <summary>Port regression verification: Hold. </summary>
         public bool Hold { get; set; }
-        /// <summary>将完整音频先写临时文件，再原子移动到本轮目录。</summary>
+        /// <summary>Write the complete audio to a temporary file first, and then atomically move it to the current round directory. </summary>
         public Task<string> SaveAsync(string directory, byte[] wav, CancellationToken cancellationToken)
         {
             var call = new Save(wav, cancellationToken); Add(call);
             if (!Hold) call.Complete();
             return call.Result.Task;
         }
-        /// <summary>移植回归验证：ReleaseAll。</summary>
+        /// <summary>Port regression verification: ReleaseAll. </summary>
         public void ReleaseAll() { Hold = false; foreach (var call in All) call.Complete(); }
     }
-    /// <summary>移植回归验证：Playback。</summary>
+    /// <summary>Port regression verification: Playback. </summary>
     internal sealed class Playback(string text, CancellationToken token)
     {
-        /// <summary>移植回归验证：Text。</summary>
+        /// <summary>Port regression verification: Text. </summary>
         public string Text { get; } = text;
-        /// <summary>移植回归验证：Token。</summary>
+        /// <summary>Port regression verification: Token. </summary>
         public CancellationToken Token { get; } = token;
-        /// <summary>移植回归验证：Exit。</summary>
+        /// <summary>Port regression verification: Exit. </summary>
         public TaskCompletionSource<bool> Exit { get; } = NewCompletion<bool>();
-        /// <summary>请求当前输出设备停止。</summary>
+        /// <summary>Requests the current output device to stop. </summary>
         public TaskCompletionSource<bool> Stop { get; } = NewCompletion<bool>();
     }
-    /// <summary>移植回归验证：Audio。</summary>
+    /// <summary>Port regression verification: Audio. </summary>
     internal sealed class Audio : Calls<Playback>, IAudioPlayer
     {
-        /// <summary>移植回归验证： current。</summary>
+        /// <summary>Ported regression verification: current. </summary>
         private Playback? _current;
-        /// <summary>移植回归验证： release。</summary>
+        /// <summary>Port regression verification: release. </summary>
         private bool _release;
-        /// <summary>移植回归验证： active。</summary>
+        /// <summary>Port regression verification: active. </summary>
         private int _active;
-        /// <summary>移植回归验证：MaximumActive。</summary>
+        /// <summary>Port regression verification: MaximumActive. </summary>
         public int MaximumActive { get; private set; }
-        /// <summary>移植回归验证：StopCount。</summary>
+        /// <summary>Ported regression verification: StopCount. </summary>
         public int StopCount { get; private set; }
-        /// <summary>在工作线程使用默认共享输出播放完整 WAV，可取消并等待实际结束。</summary>
+        /// <summary>Play the full WAV in a worker thread using the default shared output, which can be canceled and waits for actual completion. </summary>
         public async Task PlayAsync(byte[] wav, CancellationToken cancellationToken)
         {
             var call = new Playback(System.Text.Encoding.UTF8.GetString(wav), cancellationToken);
@@ -195,40 +195,40 @@ internal sealed class ContinuousVoiceFixture : IAsyncDisposable
             try { await call.Exit.Task; }
             finally { _current = null; Interlocked.Decrement(ref _active); }
         }
-        /// <summary>请求当前输出设备停止。</summary>
+        /// <summary>Requests the current output device to stop. </summary>
         public void Stop() { StopCount++; _current?.Stop.TrySetResult(true); }
-        /// <summary>移植回归验证：ReleaseAll。</summary>
+        /// <summary>Port regression verification: ReleaseAll. </summary>
         public void ReleaseAll() { _release = true; foreach (var call in All) call.Exit.TrySetResult(true); }
     }
-    /// <summary>移植回归验证：Resolve。</summary>
+    /// <summary>Port regression verification: Resolve. </summary>
     internal sealed class Resolve(VoiceRoutingRequest request, CancellationToken token)
     {
-        /// <summary>移植回归验证：Request。</summary>
+        /// <summary>Port regression verification: Request. </summary>
         public VoiceRoutingRequest Request { get; } = request;
-        /// <summary>移植回归验证：Token。</summary>
+        /// <summary>Port regression verification: Token. </summary>
         public CancellationToken Token { get; } = token;
-        /// <summary>移植回归验证：Release。</summary>
+        /// <summary>Port regression verification: Release. </summary>
         public TaskCompletionSource<bool> Release { get; } = NewCompletion<bool>();
     }
-    /// <summary>移植回归验证：Resolver。</summary>
+    /// <summary>Port regression verification: Resolver. </summary>
     internal sealed class Resolver : Calls<Resolve>, IVoiceRoutingService
     {
-        /// <summary>移植回归验证：Hold。</summary>
+        /// <summary>Port regression verification: Hold. </summary>
         public bool Hold { get; set; }
-        /// <summary>按接受姓名解析角色和实际声线，保留兜底原因。</summary>
+        /// <summary>Click to accept the name to analyze the character and actual voice, and keep the reason behind it. </summary>
         public async Task<VoiceRoutingResult> ResolveAsync(VoiceRoutingRequest request, CancellationToken cancellationToken)
         {
             var call = new Resolve(request, cancellationToken); Add(call);
             if (Hold) await call.Release.Task;
             return await new VoiceRoutingService(new SpeakerCatalogLoader(), new SpeakerRouter()).ResolveAsync(request, CancellationToken.None);
         }
-        /// <summary>移植回归验证：ReleaseAll。</summary>
+        /// <summary>Port regression verification: ReleaseAll. </summary>
         public void ReleaseAll() { Hold = false; foreach (var call in All) call.Release.TrySetResult(true); }
     }
-    /// <summary>移植回归验证：Validator。</summary>
+    /// <summary>Ported regression verification: Validator. </summary>
     private sealed class Validator : IWavProcessor
     {
-        /// <summary>校验完整 PCM16 WAV 首部、长度、采样率和非静音样本。</summary>
+        /// <summary>Verify complete PCM16 WAV header, length, sample rate and non-silent samples. </summary>
         public WavAudio ValidateCompletedResponse(byte[] bytes) => new(bytes, 1, 32000, 1);
     }
 }

@@ -33,7 +33,7 @@ public class UpdateService : IUpdateService
     private const string DownloadPageUrl = "https://www.bettergi.com/download.html";
 
     /// <summary>
-    /// 命名 HttpClient 工厂，版本检查与更新日志使用默认客户端
+    /// Name the HttpClient factory, use the default client for version checking and update logs
     /// </summary>
     private readonly IHttpClientFactory _httpClientFactory;
 
@@ -66,20 +66,20 @@ public class UpdateService : IUpdateService
                 return;
             }
 
-            // ---- 如果是调试模式且手动的检查更新的情况下，强制打开更新窗口 -----
-            // 方便调试窗口
+            // ---- If you are in debug mode and manually check for updates, force the update window to open -----
+            // Convenient debugging window
             if (RuntimeHelper.IsDebuggerAttached && option.Trigger == UpdateTrigger.Manual)
             {
                 await OpenCheckUpdateWindow(option, newVersion);
                 return;
             }
-            // ---- 如果是调试模式且手动的检查更新的情况下，强制打开更新窗口 -----
+            // ---- If you are in debug mode and manually check for updates, force the update window to open -----
 
             if (!Global.IsNewVersion(newVersion))
             {
                 if (option.Trigger == UpdateTrigger.Manual)
                 {
-                    await ThemedMessageBox.InformationAsync("当前已是最新版本！");
+                    await ThemedMessageBox.InformationAsync("It is currently the latest version!");
                 }
 
                 return;
@@ -96,9 +96,9 @@ public class UpdateService : IUpdateService
         }
         catch (Exception e)
         {
-            Debug.WriteLine("获取最新版本信息失败：" + e.Source + "\r\n--" + Environment.NewLine + e.StackTrace + "\r\n---" +
+            Debug.WriteLine("Failed to obtain the latest version information:" + e.Source + "\r\n--" + Environment.NewLine + e.StackTrace + "\r\n---" +
                             Environment.NewLine + e.Message);
-            _logger.LogWarning("获取 BetterGI 最新版本信息失败");
+            _logger.LogWarning("Failed to obtain BetterGI latest version information");
         }
     }
 
@@ -108,7 +108,7 @@ public class UpdateService : IUpdateService
         {
             Owner = Application.Current.MainWindow,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Title = $"发现新版本 {newVersion}",
+            Title = $"New version found {newVersion}",
             UserInteraction = async (sender, button) =>
             {
                 CheckUpdateWindow win = (CheckUpdateWindow)sender;
@@ -132,18 +132,18 @@ public class UpdateService : IUpdateService
 
                     case CheckUpdateWindow.CheckUpdateWindowButton.Update:
                     {
-                        // 唤起更新程序
+                        // invoke updater
                         string updaterExePath = Global.Absolute("BetterGI.update.exe");
                         if (!File.Exists(updaterExePath))
                         {
-                            await ThemedMessageBox.ErrorAsync("更新程序不存在，请选择其他更新方式！");
+                            await ThemedMessageBox.ErrorAsync("The update program does not exist, please choose another update method!");
                             return;
                         }
 
-                        // 启动
+                        // Start
                         Process.Start(updaterExePath, "-I");
 
-                        // 退出程序
+                        // Exit program
                         Application.Current.Shutdown();
                     }
                         break;
@@ -182,7 +182,7 @@ public class UpdateService : IUpdateService
     }
 
     /// <summary>
-    /// 文档
+    /// document
     /// https://apifox.com/apidoc/shared/ffdc8453-597d-4ba6-bd3c-5e375c10c789
     /// </summary>
     /// <returns></returns>
@@ -211,7 +211,7 @@ public class UpdateService : IUpdateService
             }
             else
             {
-                // 即使是403、400也尝试读取响应体
+                // Even 403, 400 try to read the response body
                 var content = await response.Content.ReadAsStringAsync();
                 result = JsonConvert.DeserializeObject<LatestResponse>(content);
             }
@@ -225,7 +225,7 @@ public class UpdateService : IUpdateService
                 else if (result.Code < 0)
                 {
                     Toast.Error(
-                        $"Mirror酱源更新检查失败，意料之外的严重错误，请及时联系 Mirror 酱的技术支持处理\n，错误代码：{result.Code}，错误信息：{result.Msg}");
+                        $"Mirror sauce source update check failed, unexpected serious error, please contact Mirror sauce's technical support in time to handle \n, error code: {result.Code}, error message: {result.Msg}");
                     return string.Empty;
                 }
                 else
@@ -236,8 +236,8 @@ public class UpdateService : IUpdateService
         }
         catch (Exception e)
         {
-            _logger.LogDebug(e, "Mirror源更新检查失败");
-            Toast.Warning($"Mirror源更新检查失败,{e.Message}");
+            _logger.LogDebug(e, "Mirror source update check failed");
+            Toast.Warning($"Mirror source update check failed,{e.Message}");
 
         }
 
@@ -248,27 +248,27 @@ public class UpdateService : IUpdateService
     {
         if (response.Code == 7001)
         {
-            Toast.Warning("Mirror酱 CDK 已过期，请重新获取CDK");
+            Toast.Warning("Mirror Sauce CDK has expired, please obtain a new CDK");
         }
         else if (response.Code == 7002)
         {
-            Toast.Warning("Mirror酱 CDK 错误!");
+            Toast.Warning("Mirror sauce CDK error!");
         }
         else if (response.Code == 7003)
         {
-            Toast.Warning("Mirror酱 CDK 今日下载次数已达上限");
+            Toast.Warning("Mirror sauce CDK has reached the maximum number of downloads today");
         }
         else if (response.Code == 7004)
         {
-            Toast.Warning("Mirror酱 CDK 类型和待下载的资源不匹配");
+            Toast.Warning("Mirror CDK type does not match the resource to be downloaded");
         }
         else if (response.Code == 7005)
         {
-            Toast.Warning("Mirror酱 CDK 已被封禁");
+            Toast.Warning("Mirror sauce CDK has been banned");
         }
         else
         {
-            Toast.Warning($"Mirror酱源更新检查失败，错误信息：{response.Msg}");
+            Toast.Warning($"Mirror sauce source update check failed, error message: {response.Msg}");
         }
     }
 
@@ -282,8 +282,8 @@ public class UpdateService : IUpdateService
 
             if (notice != null)
             {
-                // 灰度发布逻辑：deviceId 做哈希取余。string.GetHashCode 每个进程随机，
-                // 改用 SHA256 前 4 字节，同一设备每次启动的灰度结果相同
+                // Grayscale publishing logic: deviceId is hashed and remaindered. string.GetHashCode is random per process,
+                // Use the first 4 bytes of SHA256 instead, and the same grayscale result will be the same every time the same device is started.
                 var hash = BitConverter.ToUInt32(SHA256.HashData(Encoding.UTF8.GetBytes(deviceId)), 0);
                 var mod = (int)(hash % 10);
                 if (mod < notice.Gray)
@@ -304,7 +304,7 @@ public class UpdateService : IUpdateService
     {
         try
         {
-            // GitHub API 要求带 UA，默认客户端会补上 BetterGI/{版本}
+            // GitHub API requires UA, and the default client will add BetterGI/{版本}
             var httpClient = _httpClientFactory.CreateClient(HttpClientNames.Default);
             string jsonString =
                 await httpClient.GetStringAsync(

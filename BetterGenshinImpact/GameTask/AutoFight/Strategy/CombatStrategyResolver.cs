@@ -6,25 +6,25 @@ using Newtonsoft.Json;
 namespace BetterGenshinImpact.GameTask.AutoFight.Strategy;
 
 /// <summary>
-/// 把战斗策略名称或路径解析为任务可用的策略路径。
-/// 参数里既可以保存策略名（任务计划，便于跨机器），也可以保存路径（JS、旧入口）。
+/// Resolve combat strategy names or paths into strategy paths available for the mission.
+/// The parameters can save both the policy name (task plan, convenient for cross-machine) and the path (JS, old entry).
 /// </summary>
 public static class CombatStrategyResolver
 {
     /// <summary>
-    /// 自动按队伍选择策略的固定名称。
+    /// Automatically select fixed names for strategies by team.
     /// </summary>
-    public const string AutoSelectName = "根据队伍自动选择";
+    public const string AutoSelectName = "Automatic selection based on team";
 
     /// <summary>
-    /// 按队伍匹配限定子目录的前缀。
+    /// Prefix to qualify subdirectories by team matching.
     /// </summary>
     public const string AutoScopePrefix = "auto:";
 
-    /// <summary>键鼠录制策略的前缀。</summary>
+    /// <summary>The prefix of the keyboard and mouse recording policy. </summary>
     public const string KeyMousePrefix = "keymouse:";
 
-    /// <summary>解析策略名称或路径；无效路径、越界引用和不可读文件均返回不存在的引用。</summary>
+    /// <summary>Resolve policy names or paths; invalid paths, out-of-bounds references, and unreadable files all return non-existent references. </summary>
     public static CombatStrategyRef Parse(string? value)
     {
         var input = string.IsNullOrWhiteSpace(value) ? AutoSelectName : value;
@@ -37,7 +37,7 @@ public static class CombatStrategyResolver
             if (input.Equals(AutoFightParam.ComboStrategyName, StringComparison.Ordinal))
                 return new(CombatStrategyKind.Combo, input, input, input, true);
 
-            // 前缀必须先于路径判断；相对引用只允许访问所属根目录。
+            // The prefix must precede path determination; relative references only allow access to the root directory.
             if (input.Equals(AutoSelectName, StringComparison.Ordinal) || input.StartsWith(AutoScopePrefix, StringComparison.OrdinalIgnoreCase))
             {
                 kind = CombatStrategyKind.AutoSelect;
@@ -55,7 +55,7 @@ public static class CombatStrategyResolver
             }
             else if (System.IO.Path.IsPathFullyQualified(input))
             {
-                // 已经是路径时直接检查存在性；根目录优先于内容识别，确保解析幂等。
+                // Check existence directly when already a path; root directory takes precedence over content identification, ensuring parsing is idempotent.
                 path = System.IO.Path.TrimEndingDirectorySeparator(System.IO.Path.GetFullPath(input));
                 kind = Directory.Exists(path) || !System.IO.Path.HasExtension(path)
                     ? CombatStrategyKind.AutoSelect : GetFileKind(path, fightRoot, macroRoot);
@@ -67,7 +67,7 @@ public static class CombatStrategyResolver
                 var extension = System.IO.Path.GetExtension(path);
                 if (!extension.Equals(".json", StringComparison.OrdinalIgnoreCase) && !extension.Equals(".txt", StringComparison.OrdinalIgnoreCase))
                 {
-                    // 优先检测 .json，未命中则回退 .txt，兼容旧策略名称。
+                    // Prioritize detection of .json, fallback to .txt if not found, compatible with old policy names.
                     path += File.Exists(path + ".json") ? ".json" : ".txt";
                 }
                 kind = GetFileKind(path, fightRoot, macroRoot);
@@ -79,13 +79,13 @@ public static class CombatStrategyResolver
             {
                 var relative = System.IO.Path.GetRelativePath(fightRoot, path);
                 canonical = relative == "." ? AutoSelectName : AutoScopePrefix + relative;
-                display = relative == "." ? "按队伍匹配" : "按队伍匹配 · " + relative.Replace("\\", " / ");
+                display = relative == "." ? "Match by team" : "Match by team ·" + relative.Replace("\\", " / ");
             }
             else if (kind == CombatStrategyKind.KeyMouse && IsWithin(path, macroRoot))
             {
                 var relative = System.IO.Path.GetRelativePath(macroRoot, path);
                 var withoutExtension = System.IO.Path.ChangeExtension(relative, null);
-                // 文件名本身以 .json 结尾时，保留实际扩展名才能唯一还原。
+                // When the file name itself ends in .json, retaining the actual extension allows for unique restoration.
                 canonical = KeyMousePrefix + (withoutExtension.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? relative : withoutExtension);
                 display = withoutExtension.Replace("\\", " / ");
             }
@@ -103,7 +103,7 @@ public static class CombatStrategyResolver
 
             var exists = kind == CombatStrategyKind.AutoSelect ? Directory.Exists(path)
                 : kind != CombatStrategyKind.None && File.Exists(path);
-            // 前缀要求的文件/目录类型不符时保留原引用，避免构造函数写回路径后被二次解析成其他类型。
+            // When the file/directory type required by the prefix does not match, the original reference is retained to avoid secondary parsing into other types after the constructor writes back the path.
             if (!exists && (File.Exists(path) || Directory.Exists(path)))
                 return new(kind, input, input, input, false);
             return new(kind, path, canonical, display, exists);
@@ -115,23 +115,23 @@ public static class CombatStrategyResolver
     }
 
     /// <summary>
-    /// 解析策略名称或路径，策略不存在时抛出异常。
+    /// Parse the policy name or path, and throw an exception if the policy does not exist.
     /// </summary>
-    /// <param name="nameOrPath">策略名称或路径。</param>
-    /// <returns>解析后的策略引用。</returns>
-    /// <exception cref="FileNotFoundException">策略不存在。</exception>
+    /// <param name="nameOrPath">Policy name or path. </param>
+    /// <returns>Resolved policy reference. </returns>
+    /// <exception cref="FileNotFoundException">The policy does not exist. </exception>
     public static CombatStrategyRef Resolve(string? nameOrPath)
     {
         var strategy = Parse(nameOrPath);
-        return strategy.Exists ? strategy : throw new FileNotFoundException("战斗策略不存在。", strategy.Path);
+        return strategy.Exists ? strategy : throw new FileNotFoundException("Combat strategy is non-existent.", strategy.Path);
     }
 
-    /// <summary>按路径边界判断归属，避免同名前缀目录及相对引用越界。</summary>
+    /// <summary>Judge ownership according to path boundaries to avoid out-of-bounds prefix directories with the same name and relative references. </summary>
     private static bool IsWithin(string path, string root)
         => path.Equals(root, StringComparison.OrdinalIgnoreCase)
            || path.StartsWith(root + System.IO.Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>区分文本、条件策略与录制文件；外部 JSON 只流式检查顶层属性名。</summary>
+    /// <summary>Distinguish between text, conditional strategies and recording files; external JSON only streams the top-level attribute names. </summary>
     private static CombatStrategyKind GetFileKind(string path, string fightRoot, string macroRoot)
     {
         if (path.EndsWith(".txt", StringComparison.OrdinalIgnoreCase)) return CombatStrategyKind.Txt;
@@ -146,7 +146,7 @@ public static class CombatStrategyResolver
             if (reader.TokenType == JsonToken.PropertyName && reader.Depth == 1
                 && string.Equals(reader.Value as string, "macroEvents", StringComparison.Ordinal))
                 return CombatStrategyKind.KeyMouse;
-            // 跳过属性值，嵌套对象中的同名属性不参与类型判断。
+            // Attribute values ​​are skipped, and attributes with the same name in nested objects do not participate in type determination.
             if (reader.TokenType == JsonToken.PropertyName && reader.Depth == 1)
             {
                 reader.Read();

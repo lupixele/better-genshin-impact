@@ -5,348 +5,348 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace BetterGenshinImpact.Core.Config;
 
 /// <summary>
-/// 悬浮小窗配置：偏好与窗口几何。播放进度、收藏、历史保存在 User/GuideWindow 下的独立文件中，不放在这里
-/// （见 Docs/design/guide-window.md 12.2 节）
+/// Floating window configuration: preferences and window geometry. Playback progress, collections, and history are saved in separate files under User/GuideWindow and are not placed here.
+/// (See Docs/design/guide-window.md section 12.2)
 /// </summary>
 [Serializable]
 public partial class GuideWindowConfig : ObservableObject
 {
     /// <summary>
-    /// 默认主页，B 站首页
+    /// Default homepage, homepage of station B
     /// </summary>
     public const string DefaultHomeUrl = "https://www.bilibili.com/";
 
     /// <summary>
-    /// 主页：没有上次页面时打开
+    /// Home page: Open when there is no previous page
     /// </summary>
     [ObservableProperty]
     private string _homeUrl = DefaultHomeUrl;
 
     /// <summary>
-    /// 小窗当前是否打开，供“进入游戏时恢复上次状态”使用。在打开、关闭小窗时写入
+    /// Whether the small window is currently open for "restore last state when entering the game". Write when opening or closing the small window
     /// </summary>
     [ObservableProperty]
     private bool _wasOpen;
 
     /// <summary>
-    /// 进入游戏（截图器绑定游戏窗口）时是否自动打开小窗
+    /// Whether to automatically open a small window when entering the game (the screenshot maker is bound to the game window)
     /// </summary>
     [ObservableProperty]
     private GuideAutoOpenMode _autoOpenOnGameStart = GuideAutoOpenMode.RestoreLast;
 
     /// <summary>
-    /// 游戏最小化或切到其他程序时自动隐藏
+    /// The game automatically hides when it is minimized or switched to other programs.
     /// </summary>
     [ObservableProperty]
     private bool _hideWhenGameInactive = true;
 
     /// <summary>
-    /// 小窗与游戏不在同一显示器时，游戏切到后台不隐藏（游戏最小化时仍隐藏）
+    /// When the small window and the game are not on the same monitor, the game will not be hidden when it is switched to the background (the game will still be hidden when it is minimized)
     /// </summary>
     [ObservableProperty]
     private bool _keepVisibleOnOtherMonitor = true;
 
     /// <summary>
-    /// 小窗隐藏（用户隐藏或自动隐藏）时暂停视频；任务导致的隐藏由 <see cref="PauseDuringTask"/> 决定
+    /// Pause the video when the small window is hidden (hidden by the user or automatically); hiding caused by tasks is determined by <see cref="PauseDuringTask"/>
     /// </summary>
     [ObservableProperty]
     private bool _pauseWhenHidden;
 
     /// <summary>
-    /// 执行独立任务、调度器、一条龙等任务时隐藏小窗
+    /// Hide small windows when executing independent tasks, schedulers, one-stop tasks, etc.
     /// </summary>
     [ObservableProperty]
     private bool _hideDuringTask = true;
 
     /// <summary>
-    /// 任务开始时暂停视频
+    /// Pause video when task starts
     /// </summary>
     [ObservableProperty]
     private bool _pauseDuringTask = true;
 
     /// <summary>
-    /// 任务结束后恢复显示小窗（不会自动继续播放）
+    /// After the task is completed, the small window will be restored (playback will not continue automatically)
     /// </summary>
     [ObservableProperty]
     private bool _restoreAfterTask = true;
 
     /// <summary>
-    /// 鼠标不在小窗上时的不透明度，0.2–1.0
+    /// Opacity when the mouse is not on the small window, 0.2–1.0
     /// </summary>
     [ObservableProperty]
     private double _opacity = 0.85;
 
     /// <summary>
-    /// 鼠标穿透：小窗不接收鼠标，点击落到下方的游戏
+    /// Mouse penetration: The small window does not accept the mouse, and the click falls to the game below
     /// </summary>
     [ObservableProperty]
     private bool _isClickThrough;
 
     /// <summary>
-    /// 交互模式下鼠标离开小窗多少秒后自动结束；0 表示不自动结束
+    /// In interactive mode, the number of seconds after the mouse leaves the small window will automatically end; 0 means it will not end automatically.
     /// </summary>
     [ObservableProperty]
     private int _interactionAutoExitSeconds = 2;
 
     /// <summary>
-    /// 始终置顶
+    /// Always on top
     /// </summary>
     [ObservableProperty]
     private bool _topmost = true;
 
     /// <summary>
-    /// 位置模式：跟随游戏窗口或自由放置
+    /// Position mode: follow the game window or place freely
     /// </summary>
     [ObservableProperty]
     private GuidePositionMode _positionMode = GuidePositionMode.Free;
 
     /// <summary>
-    /// 跟随游戏时停靠的游戏客户区角
+    /// The corner of the game client area that is docked when following the game
     /// </summary>
     [ObservableProperty]
     private GuideAnchor _followAnchor = GuideAnchor.TopRight;
 
     /// <summary>
-    /// 跟随游戏时小窗与停靠角的水平距离（物理像素），为空时使用默认边距
+    /// The horizontal distance (physical pixels) between the small window and the docking corner when following the game. If it is empty, the default margin will be used.
     /// </summary>
     [ObservableProperty]
     private int? _followOffsetX;
 
     /// <summary>
-    /// 跟随游戏时小窗与停靠角的垂直距离（物理像素），为空时使用默认边距
+    /// The vertical distance (physical pixels) between the small window and the docking corner when following the game. If it is empty, the default margin will be used.
     /// </summary>
     [ObservableProperty]
     private int? _followOffsetY;
 
     /// <summary>
-    /// 自由模式下小窗左上角的屏幕横坐标（物理像素）
+    /// The screen abscissa (physical pixels) of the upper left corner of the small window in free mode
     /// </summary>
     [ObservableProperty]
     private int? _freeLeft;
 
     /// <summary>
-    /// 自由模式下小窗左上角的屏幕纵坐标（物理像素）
+    /// Screen ordinate (physical pixel) of the upper left corner of the small window in free mode
     /// </summary>
     [ObservableProperty]
     private int? _freeTop;
 
     /// <summary>
-    /// 小窗宽度（物理像素），为空时按 480 DIP 换算
+    /// Small window width (physical pixels), converted to 480 DIP when empty
     /// </summary>
     [ObservableProperty]
     private int? _windowWidth;
 
     /// <summary>
-    /// 小窗高度（物理像素），为空时按 270 DIP 换算
+    /// Small window height (physical pixels), converted to 270 DIP when empty
     /// </summary>
     [ObservableProperty]
     private int? _windowHeight;
 
     /// <summary>
-    /// 当前是否处于沉浸模式（B 站网页全屏）
+    /// Whether it is currently in immersive mode (full screen of station B web page)
     /// </summary>
     [ObservableProperty]
     private bool _immersive;
 
     /// <summary>
-    /// 记住沉浸模式，下次打开视频时沿用
+    /// Remember immersive mode and use it next time you open a video
     /// </summary>
     [ObservableProperty]
     private bool _rememberImmersive = true;
 
     /// <summary>
-    /// 沉浸模式下按视频比例缩放小窗
+    /// Scale the small window according to the video ratio in immersive mode
     /// </summary>
     [ObservableProperty]
     private bool _lockAspectInImmersive = true;
 
     /// <summary>
-    /// 窗口栏隐藏时在小窗底边显示播放进度线
+    /// When the window bar is hidden, the playback progress line is displayed at the bottom of the small window.
     /// </summary>
     [ObservableProperty]
     private bool _showProgressLine = true;
 
     /// <summary>
-    /// 网页缩放比例
+    /// Web page zoom ratio
     /// </summary>
     [ObservableProperty]
     private double _zoomFactor = 1.0;
 
     /// <summary>
-    /// 快进、快退的秒数，1–60
+    /// Number of seconds to fast forward and rewind, 1–60
     /// </summary>
     [ObservableProperty]
     private int _seekSeconds = 5;
 
     /// <summary>
-    /// 倍速每次调整的步长
+    /// The step size for each speed adjustment
     /// </summary>
     [ObservableProperty]
     private double _rateStep = 0.25;
 
     /// <summary>
-    /// 按住临时加速的倍速，1.25–4.0
+    /// Press and hold to temporarily accelerate the speed, 1.25–4.0
     /// </summary>
     [ObservableProperty]
     private double _boostRate = 2.0;
 
     /// <summary>
-    /// 音量每次调整的步长（0–1）
+    /// The step size for each volume adjustment (0–1)
     /// </summary>
     [ObservableProperty]
     private double _volumeStep = 0.1;
 
     /// <summary>
-    /// 何时跳到上次观看的位置
+    /// When to jump to the last viewed position
     /// </summary>
     [ObservableProperty]
     private GuideResumeMode _resumeMode = GuideResumeMode.FromLibrary;
 
     /// <summary>
-    /// 续播时同时恢复记录的倍速
+    /// When resuming playback, the recorded speed will be restored at the same time
     /// </summary>
     [ObservableProperty]
     private bool _restorePlaybackRate = true;
 
     /// <summary>
-    /// 打开 B 站视频时自动开启中文字幕
+    /// Automatically turn on Chinese subtitles when opening Bilibili videos
     /// </summary>
     [ObservableProperty]
     private bool _autoEnableChineseSubtitle = true;
 
     /// <summary>
-    /// 字幕浮窗开关
+    /// Subtitle floating window switch
     /// </summary>
     [ObservableProperty]
     private bool _subtitleWindowEnabled;
 
     /// <summary>
-    /// 字幕浮窗字号，12–48
+    /// Subtitle floating window font size, 12–48
     /// </summary>
     [ObservableProperty]
     private double _subtitleFontSize = 22;
 
     /// <summary>
-    /// 字幕浮窗背景不透明度，0–0.8
+    /// Subtitle float background opacity, 0–0.8
     /// </summary>
     [ObservableProperty]
     private double _subtitleBackgroundOpacity = 0.4;
 
     /// <summary>
-    /// 开启字幕浮窗时隐藏网页内的字幕
+    /// Hide the subtitles in the web page when the subtitle floating window is turned on
     /// </summary>
     [ObservableProperty]
     private bool _hidePageSubtitle = true;
 
     /// <summary>
-    /// 字幕浮窗中心相对游戏画面宽度的位置，0–1
+    /// The position of the center of the subtitle floating window relative to the width of the game screen, 0–1
     /// </summary>
     [ObservableProperty]
     private double _subtitleCenterXRatio = 0.5;
 
     /// <summary>
-    /// 字幕浮窗底边距游戏画面底部的距离，占游戏画面高度的比例，0–1
+    /// The distance between the bottom edge of the subtitle floating window and the bottom of the game screen, as a proportion of the height of the game screen, 0–1
     /// </summary>
     [ObservableProperty]
     private double _subtitleBottomRatio = 0.22;
 
     /// <summary>
-    /// 字幕浮窗最大宽度，占游戏画面宽度的比例，0.2–1
+    /// The maximum width of the subtitle floating window, as a proportion of the width of the game screen, 0.2–1
     /// </summary>
     [ObservableProperty]
     private double _subtitleWidthRatio = 0.6;
 
     /// <summary>
-    /// 智能透明：鼠标穿透时，鼠标经过小窗自动淡化，露出下方的游戏画面
+    /// Intelligent Transparency: When the mouse passes through the small window, it will automatically fade out, revealing the game screen below.
     /// </summary>
     [ObservableProperty]
     private bool _smartFadeEnabled = true;
 
     /// <summary>
-    /// 智能透明淡化后的不透明度，0.1–0.8
+    /// Smart transparency faded opacity, 0.1–0.8
     /// </summary>
     [ObservableProperty]
     private double _smartFadeOpacity = 0.25;
 
     /// <summary>
-    /// 地图点位中的视频链接默认用小窗打开
+    /// Video links in map points are opened in a small window by default.
     /// </summary>
     [ObservableProperty]
     private bool _openMapVideoInWindow = true;
 
     /// <summary>
-    /// 主界面激活时识别剪贴板中的 B 站链接并询问是否用小窗打开
+    /// When the main interface is activated, identify the B site link in the clipboard and ask whether to open it in a small window
     /// </summary>
     [ObservableProperty]
     private bool _clipboardPromptEnabled = true;
 
     /// <summary>
-    /// 是否已经显示过“按住 Alt 操作小窗”的提示
+    /// Has the prompt "Hold Alt to operate a small window" been displayed?
     /// </summary>
     [ObservableProperty]
     private bool _altHintShown;
 }
 
 /// <summary>
-/// 进入游戏时自动打开小窗的方式
+/// How to automatically open a small window when entering the game
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<GuideAutoOpenMode>))]
 public enum GuideAutoOpenMode
 {
-    /// <summary>不自动打开</summary>
+    /// <summary>Does not open automatically</summary>
     Never,
 
-    /// <summary>上次退出时小窗是打开的才打开</summary>
+    /// <summary>The small window was opened when you exited last time</summary>
     RestoreLast,
 
-    /// <summary>总是打开</summary>
+    /// <summary>Always open </summary>
     Always,
 }
 
 /// <summary>
-/// 小窗的位置模式
+/// Window position mode
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<GuidePositionMode>))]
 public enum GuidePositionMode
 {
-    /// <summary>跟随游戏窗口移动</summary>
+    /// <summary>Follow the game window movement</summary>
     FollowGame,
 
-    /// <summary>自由放置在屏幕上</summary>
+    /// <summary>Freely placed on screen</summary>
     Free,
 }
 
 /// <summary>
-/// 跟随游戏时停靠的游戏客户区角
+/// The corner of the game client area that is docked when following the game
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<GuideAnchor>))]
 public enum GuideAnchor
 {
-    /// <summary>左上</summary>
+    /// <summary>Top left</summary>
     TopLeft,
 
-    /// <summary>右上</summary>
+    /// <summary>Top right</summary>
     TopRight,
 
-    /// <summary>左下</summary>
+    /// <summary>Bottom left</summary>
     BottomLeft,
 
-    /// <summary>右下</summary>
+    /// <summary>Bottom right</summary>
     BottomRight,
 }
 
 /// <summary>
-/// 何时跳到上次观看的位置
+/// When to jump to the last viewed position
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<GuideResumeMode>))]
 public enum GuideResumeMode
 {
-    /// <summary>只在从收藏或观看记录打开时</summary>
+    /// <summary> Only when opening from favorites or viewing history </summary>
     FromLibrary,
 
-    /// <summary>打开任何有记录的视频时</summary>
+    /// <summary>When opening any recorded video</summary>
     Always,
 
-    /// <summary>从不</summary>
+    /// <summary>Never</summary>
     Never,
 }

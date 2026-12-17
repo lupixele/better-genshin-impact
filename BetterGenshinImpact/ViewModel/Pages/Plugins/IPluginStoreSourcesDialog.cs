@@ -1,13 +1,13 @@
 namespace BetterGenshinImpact.ViewModel.Pages.Plugins;
 
 /// <summary>
-/// 商店源管理对话框。ViewModel 只提交对话框的 VM，窗口由视图层创建。
+/// Store source management dialog. ViewModel only submits the VM of the dialog box, the window is created by the view layer.
 /// </summary>
 public interface IPluginStoreSourcesDialog
 {
     /// <summary>
-    /// 以模态窗口显示商店源管理，关闭窗口后返回。增删在操作时立即保存。
+    /// Display store source management in a modal window and return after closing the window. Additions and deletions are saved immediately during operation.
     /// </summary>
-    /// <param name="viewModel">对话框的 VM。</param>
+    /// <param name="viewModel">Dialog VM. </param>
     void Show(PluginStoreSourcesViewModel viewModel);
 }

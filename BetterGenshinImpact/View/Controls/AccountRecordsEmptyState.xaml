@@ -12,7 +12,7 @@
             <b:InvokeCommandAction Command="{Binding ViewModel.RefreshMessageCommand, ElementName=Root, Mode=OneWay}" />
         </b:EventTrigger>
     </b:Interaction.Triggers>
-    <!-- 用 PNG 的透明通道着色，使同一水印适配明暗主题。 -->
+    <!-- Adapt the same watermark to a light and dark theme by tinting it with the PNG's transparency channel. -->
     <Grid Margin="24">
         <Viewbox MaxWidth="240" MaxHeight="300" Stretch="Uniform" StretchDirection="DownOnly"
                  HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -35,7 +35,7 @@
                             <Setter Property="Text" Value="{Binding ViewModel.Message, ElementName=Root, Mode=OneWay}" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsLoading, ElementName=Root, Mode=OneWay}" Value="True">
-                                    <Setter Property="Text" Value="加载中…" />
+                                    <Setter Property="Text" Value="Loading…" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>

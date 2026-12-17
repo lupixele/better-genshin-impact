@@ -7,7 +7,7 @@ using System.Windows.Input;
 namespace BetterGenshinImpact.View.Behavior;
 
 /// <summary>
-/// 为模板截图视口提供适应窗口、滚轮缩放和右键拖拽平移。
+/// Provides adaptive window, scroll wheel zoom and right-click drag pan for the template screenshot viewport.
 /// </summary>
 public sealed class TemplateImageZoomBehavior : Behavior<ScrollViewer>
 {

@@ -6,20 +6,20 @@ using BetterGenshinImpact.Pulonia.Models;
 
 namespace BetterGenshinImpact.Pulonia.Services;
 
-/// <summary>任务计划编辑器展开状态的独立持久化；不改写计划修订，也不进入运行快照。</summary>
+/// <summary>Independent persistence of the expanded state of the task plan editor; does not overwrite plan revisions, nor enter running snapshots. </summary>
 public sealed partial class PuloniaTaskStore
 {
-    /// <summary>与 plan-order.json 同级的编辑器界面状态文件名。</summary>
+    /// <summary>The editor interface status file name at the same level as plan-order.json. </summary>
     private const string PlanViewStateFileName = "plan-view-state.json";
 
-    /// <summary>界面状态允许记录的计划数与单计划节点数上限，与计划目录和计划节点上限一致。</summary>
+    /// <summary>The interface status allows the maximum number of records to be recorded and the maximum number of single plan nodes, which is consistent with the upper limit of the plan directory and plan nodes. </summary>
     private const int MaxViewStateEntries = 10000;
 
     /// <summary>
-    /// 读取编辑器展开状态；文件尚未建立时返回全部展开的空状态。
-    /// 已有文件损坏时明确报错，由调用方决定是否回退为全部展开。
+    /// Read the editor expansion status; return the empty status of all expansions when the file has not been created.
+    /// When an existing file is damaged, an error is clearly reported, and the caller decides whether to fall back to full expansion.
     /// </summary>
-    /// <param name="ct">取消令牌。</param>
+    /// <param name="ct">Cancel token. </param>
     public async Task<PuloniaTaskPlanViewState> LoadPlanViewStateAsync(CancellationToken ct = default)
     {
         await _gate.WaitAsync(ct).ConfigureAwait(false);
@@ -39,10 +39,10 @@ public sealed partial class PuloniaTaskStore
     }
 
     /// <summary>
-    /// 保存编辑器展开状态；后写者胜出，失败只影响下次打开时的展开显示。
+    /// Save the editor expansion state; the last writer wins, failure only affects the expanded display the next time it is opened.
     /// </summary>
-    /// <param name="state">展开状态。</param>
-    /// <param name="ct">取消令牌。</param>
+    /// <param name="state">Expanded state. </param>
+    /// <param name="ct">Cancel token. </param>
     public async Task SavePlanViewStateAsync(PuloniaTaskPlanViewState state, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(state);
@@ -60,19 +60,19 @@ public sealed partial class PuloniaTaskStore
         }
     }
 
-    /// <summary>校验格式版本、数量上限和 ID 格式，避免损坏元数据进入编辑器。</summary>
-    /// <param name="state">展开状态。</param>
+    /// <summary>Verify the format version, quantity limit and ID format to avoid damaging metadata entering the editor. </summary>
+    /// <param name="state">Expanded state. </param>
     private static void ValidatePlanViewState(PuloniaTaskPlanViewState state)
     {
         if (state.SchemaVersion != PuloniaTaskPlanViewState.CurrentSchemaVersion)
-            throw new PuloniaTaskValidationException(PlanViewStateFileName, $"不支持编辑器状态格式版本 {state.SchemaVersion}。");
+            throw new PuloniaTaskValidationException(PlanViewStateFileName, $"Editor status format version {state.SchemaVersion} is not supported.");
         if (state.CollapsedTaskIds is null || state.CollapsedTaskIds.Count > MaxViewStateEntries)
-            throw new PuloniaTaskValidationException(PlanViewStateFileName, "编辑器状态为空或超过数量上限。");
+            throw new PuloniaTaskValidationException(PlanViewStateFileName, "The editor status is empty or exceeds the maximum number.");
         foreach (var (planId, taskIds) in state.CollapsedTaskIds)
         {
             PuloniaTaskValidator.ValidateId(planId, PlanViewStateFileName);
             if (taskIds is null || taskIds.Count > MaxViewStateEntries)
-                throw new PuloniaTaskValidationException(PlanViewStateFileName, "折叠节点列表为空或超过数量上限。");
+                throw new PuloniaTaskValidationException(PlanViewStateFileName, "The list of collapsed nodes is empty or exceeds the maximum number.");
             foreach (var taskId in taskIds)
                 PuloniaTaskValidator.ValidateId(taskId, PlanViewStateFileName);
         }

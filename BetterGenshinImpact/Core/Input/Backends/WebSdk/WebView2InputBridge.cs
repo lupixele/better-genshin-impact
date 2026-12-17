@@ -11,9 +11,9 @@ using System.Windows.Threading;
 namespace BetterGenshinImpact.Core.Input.Backends.WebSdk;
 
 /// <summary>
-/// 基于 WebView2 的 SDK 调用桥：负责把 SDK 注入页面、把调用投递到页面、查询 SDK 状态。
+/// SDK call bridge based on WebView2: responsible for injecting SDK into the page, delivering calls to the page, and querying the SDK status.
 /// <para>
-/// 宿主只需调用 <see cref="InstallAsync"/>。本类不持有 WebView2 的生命周期，由宿主创建和释放。
+/// The host only needs to call <see cref="InstallAsync"/>. This class does not hold the life cycle of WebView2 and is created and released by the host.
 /// </para>
 /// </summary>
 public sealed class WebView2InputBridge : IWebInputBridge, IDisposable
@@ -23,13 +23,13 @@ public sealed class WebView2InputBridge : IWebInputBridge, IDisposable
     private const string SdkResourceName = "BetterGenshinImpact.Resources.JavaScript.ys-input-inject.js";
 
     /// <summary>
-    /// 同类 warn 的最小间隔，避免每次按键都刷日志
+    /// Minimum interval for similar warns to avoid flushing logs every time a key is pressed
     /// </summary>
     private const long WarnIntervalMs = 10_000;
 
     /// <summary>
-    /// 页面侧分发脚本：按到达顺序串行调用 window.__ysInputInject 上的函数，只在失败时回报。
-    /// 只在顶层文档生效：注入脚本也会在子 frame 中执行，而子 frame 没有 chrome.webview
+    /// Page-side distribution script: Call functions on window.__ysInputInject serially in order of arrival, and only report on failure.
+    /// Only takes effect in top-level documents: the injected script will also be executed in the sub-frame, and the sub-frame does not have chrome.webview
     /// </summary>
     private const string BootstrapScript = """
         (() => {
@@ -56,7 +56,7 @@ public sealed class WebView2InputBridge : IWebInputBridge, IDisposable
         """;
 
     /// <summary>
-    /// 状态查询脚本：SDK 未注入或页面尚未加载到游戏时 status() 会抛错，统一转成 error 字段
+    /// Status query script: status() will throw an error when the SDK has not been injected or the page has not been loaded into the game, and will be converted into the error field.
     /// </summary>
     private const string StatusScript = """
         (() => {
@@ -89,37 +89,37 @@ public sealed class WebView2InputBridge : IWebInputBridge, IDisposable
     private static ILogger Logger => _logger ??= App.GetLogger<WebView2InputBridge>();
 
     /// <summary>
-    /// 注入 SDK 与分发脚本（对之后的每次导航生效），然后返回桥。
-    /// 必须在 CoreWebView2 所在的 UI 线程上、首次导航之前调用
+    /// Inject the SDK and distribution script (effective for every subsequent navigation), then return to the bridge.
+    /// Must be called on the UI thread where CoreWebView2 resides, before first navigation
     /// </summary>
     public static async Task<WebView2InputBridge> InstallAsync(CoreWebView2 core)
     {
         ArgumentNullException.ThrowIfNull(core);
         var dispatcher = Dispatcher.CurrentDispatcher;
 
-        // SDK 本身不改动，外面包一层只在顶层文档执行
+        // The SDK itself does not change, and the outer layer is only executed in the top-level document.
         await core.AddScriptToExecuteOnDocumentCreatedAsync($"if (window.top === window) {{\n{GetSdkScript()}\n}}");
         await core.AddScriptToExecuteOnDocumentCreatedAsync(BootstrapScript);
         return new WebView2InputBridge(core, dispatcher);
     }
 
     /// <summary>
-    /// 投递一次 SDK 调用，不等待页面执行。可在任意线程调用：
-    /// 其他线程经 Dispatcher.BeginInvoke 投递到 UI 线程，同优先级按先后顺序执行，任务线程不阻塞，也不会与等待任务的 UI 线程互相死锁；
-    /// UI 线程上直接投递。桥已释放时抛出 <see cref="InvalidOperationException"/>
+    /// Deliver an SDK call without waiting for page execution. Can be called from any thread:
+    /// Other threads are delivered to the UI thread via Dispatcher.BeginInvoke and executed in order with the same priority. The task thread does not block or deadlock with the UI thread waiting for the task;
+    /// Delivered directly on the UI thread. Thrown when the bridge has been released <see cref="InvalidOperationException"/>
     /// </summary>
     public void Invoke(string method, params object[] args)
     {
         ArgumentException.ThrowIfNullOrEmpty(method);
         if (_disposed)
         {
-            throw new InvalidOperationException("云原神 WebView2 输入桥已释放");
+            throw new InvalidOperationException("Yunyuanshen WebView2 input bridge has been released");
         }
 
         var json = JsonConvert.SerializeObject(new { channel = RequestChannel, method, args });
         if (_dispatcher.CheckAccess())
         {
-            // UI 线程直接投递：保证宿主关闭前（Closing 中）发出的 releaseAll 能在页面销毁前送达
+            // UI thread direct delivery: ensure that releaseAll issued before the host is closed (during Closing) can be delivered before the page is destroyed
             Post(method, json);
         }
         else
@@ -129,7 +129,7 @@ public sealed class WebView2InputBridge : IWebInputBridge, IDisposable
     }
 
     /// <summary>
-    /// 查询 SDK 状态。在 UI 线程上调用（宿主的 DispatcherTimer），其他线程会被切到 UI 线程执行
+    /// Query SDK status. When called on the UI thread (the host's DispatcherTimer), other threads will be switched to the UI thread for execution.
     /// </summary>
     public async Task<WebSdkStatus> GetStatusAsync()
     {
@@ -152,7 +152,7 @@ public sealed class WebView2InputBridge : IWebInputBridge, IDisposable
         catch (Exception e) when (e is InvalidOperationException or ObjectDisposedException or JsonException
                                       or System.Runtime.InteropServices.COMException)
         {
-            // 页面正在导航或 WebView2 已关闭
+            // The page is being navigated or WebView2 has been closed
             return new WebSdkStatus(null, null, e.Message);
         }
     }
@@ -182,10 +182,10 @@ public sealed class WebView2InputBridge : IWebInputBridge, IDisposable
         catch (Exception e) when (e is InvalidOperationException or ObjectDisposedException
                                       or System.Runtime.InteropServices.COMException)
         {
-            // 页面已关闭或正在导航。调用方已经返回，只能记录
+            // The page is closed or being navigated. The caller has returned and can only be recorded
             if (ShouldWarn(ref _lastPostWarnTicks))
             {
-                Logger.LogWarning("云原神 SDK 调用投递失败：{Method}，{Error}", method, e.Message);
+                Logger.LogWarning("Yuanyuanshen SDK call delivery failed: {Method}, {Error}", method, e.Message);
             }
         }
     }
@@ -199,7 +199,7 @@ public sealed class WebView2InputBridge : IWebInputBridge, IDisposable
         }
         catch (JsonException)
         {
-            // 不是 JSON 对象的消息与本桥无关
+            // Messages that are not JSON objects have nothing to do with this bridge
             return;
         }
 
@@ -208,12 +208,12 @@ public sealed class WebView2InputBridge : IWebInputBridge, IDisposable
             return;
         }
 
-        // 页面断开由宿主的状态轮询发现，这里只记录调用错误
+        // Page disconnection is detected by the host's status polling. Only call errors are recorded here.
         if (ShouldWarn(ref _lastErrorWarnTicks))
         {
-            Logger.LogWarning("云原神 SDK 调用失败：{Method}，{Error}",
+            Logger.LogWarning("Yuanyuanshen SDK call failed: {Method}, {Error}",
                 message.Value<string>("method") ?? string.Empty,
-                message.Value<string>("error") ?? "未知错误");
+                message.Value<string>("error") ?? "unknown error");
         }
     }
 
@@ -238,18 +238,18 @@ public sealed class WebView2InputBridge : IWebInputBridge, IDisposable
         }
 
         using var stream = typeof(WebView2InputBridge).Assembly.GetManifestResourceStream(SdkResourceName)
-                           ?? throw new InvalidOperationException($"找不到嵌入资源 {SdkResourceName}");
+                           ?? throw new InvalidOperationException($"Embedded resource not found {SdkResourceName}");
         using var reader = new StreamReader(stream);
         return _sdkScript = reader.ReadToEnd();
     }
 }
 
 /// <summary>
-/// 页面 SDK 的状态快照
+/// State snapshot of Pages SDK
 /// </summary>
-/// <param name="RtcDataChannelState">RTC 数据通道状态，open 时输入才能发往云端</param>
-/// <param name="GameDataStarted">游戏数据通道是否已开始，即已进入游戏画面</param>
-/// <param name="Error">SDK 未注入、页面未加载到游戏或查询失败时的原因</param>
+/// <param name="RtcDataChannelState">RTC data channel status, input can be sent to the cloud only when open </param>
+/// <param name="GameDataStarted">Whether the game data channel has started, that is, the game screen has been entered</param>
+/// <param name="Error">The reason why the SDK is not injected, the page is not loaded into the game or the query fails</param>
 public sealed record WebSdkStatus(string? RtcDataChannelState, bool? GameDataStarted, string? Error)
 {
     public bool IsReady => RtcDataChannelState == "open" && GameDataStarted == true;

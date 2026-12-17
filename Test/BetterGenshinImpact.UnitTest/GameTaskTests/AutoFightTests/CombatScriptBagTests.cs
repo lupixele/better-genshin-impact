@@ -26,7 +26,7 @@ public class CombatScriptBagTests
     public void SelectCombatScript_PartialMatch_PrefersHigherRatioRegardlessOfOrder(bool broaderFirst)
     {
         var broader = CreateScript("更多角色", "A", "B", "C", "E", "F");
-        // 两个策略的比例都小于 100%，也应优先选择 3/4 而非 3/5。
+        // Both strategies have proportions less than 100%, and 3/4 should also be preferred over 3/5.
         var focused = CreateScript("较少角色", "A", "B", "C", "E");
         List<CombatScript> scripts = broaderFirst ? [broader, focused] : [focused, broader];
         var bag = new CombatScriptBag(scripts);
@@ -42,7 +42,7 @@ public class CombatScriptBagTests
     [InlineData(false)]
     public void SelectCombatScript_PrefersMatchCountOverRatio(bool fullMatch)
     {
-        // 比例为 100% 的小策略，不能超过匹配人数更多的策略。
+        // A small strategy with a ratio of 100% cannot exceed a strategy with more matches.
         var focused = CreateScript("两人策略", "A", "B");
         var broader = fullMatch
             ? CreateScript("全队匹配", "A", "B", "C", "D", "E", "F")
@@ -63,8 +63,8 @@ public class CombatScriptBagTests
         var scripts = new List<CombatScript> { first, second };
         var bag = new CombatScriptBag(scripts);
 
-        // 先让第二个策略胜出，再换成两者同分的队伍。
-        // 之前的选择不能改变后续同分时的优先顺序。
+        // Let the second strategy win first, and then switch to the team with the same score.
+        // Previous selections cannot change the priority of subsequent simultaneous time shares.
         Assert.Same(second, bag.SelectCombatScript(["C", "D"]).Script);
         Assert.Same(first, bag.SelectCombatScript(["A", "D"]).Script);
         Assert.Same(first, scripts[0]);
@@ -144,7 +144,7 @@ public class CombatScriptBagTests
 
     private static CombatScript CreateScript(string name, params string[] avatarNames)
     {
-        // 直接构造策略，避免依赖角色配置、图像识别或 WPF 初始化。
+        // Construct policies directly, avoiding dependencies on role configuration, image recognition, or WPF initialization.
         return new CombatScript(new HashSet<string>(avatarNames), []) { Name = name };
     }
 }

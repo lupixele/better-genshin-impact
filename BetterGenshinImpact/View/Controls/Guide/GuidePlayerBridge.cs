@@ -13,13 +13,13 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.View.Controls.Guide;
 
 /// <summary>
-/// 悬浮小窗播放桥的宿主侧：初始化网页、注入页面脚本、解析页面消息、执行播放命令（见设计文档 7.1、7.4 节）。
-/// 只在界面线程使用
+/// The host side of the floating window playback bridge: initializes the web page, injects page scripts, parses page messages, and executes playback commands (see sections 7.1 and 7.4 of the design document).
+/// Only used in interface thread
 /// </summary>
 public sealed class GuidePlayerBridge : IGuidePlayer, IDisposable
 {
     /// <summary>
-    /// 页面脚本资源，按顺序注入：先登记站点适配，再运行播放桥
+    /// Page script resources are injected in order: first register the site adaptation, and then run the playback bridge
     /// </summary>
     private static readonly string[] ScriptResources =
     [
@@ -28,45 +28,45 @@ public sealed class GuidePlayerBridge : IGuidePlayer, IDisposable
     ];
 
     /// <summary>
-    /// 页面脚本内容，进程内只读取一次
+    /// The content of the page script is only read once in the process.
     /// </summary>
     private static readonly Lazy<string[]> Scripts = new(() => Array.ConvertAll(ScriptResources, ReadResource));
 
     private readonly ILogger<GuidePlayerBridge> _logger;
 
     /// <summary>
-    /// WebView2 环境入口，初始化时取得悬浮小窗环境
+    /// WebView2 environment entrance, obtain the floating small window environment during initialization
     /// </summary>
     private readonly IWebViewEnvironmentProvider _environmentProvider;
 
     /// <summary>
-    /// 承载网页的控件
+    /// Controls that host web pages
     /// </summary>
     private readonly WebView2CompositionControl _webView;
 
     /// <summary>
-    /// 初始化任务，只执行一次
+    /// Initialize the task and execute it only once
     /// </summary>
     private Task? _initialization;
 
     /// <summary>
-    /// 初始化完成前请求打开的网址
+    /// URL requested to be opened before initialization is completed
     /// </summary>
     private string? _pendingUrl;
 
     /// <summary>
-    /// 网页缩放比例
+    /// Web page zoom ratio
     /// </summary>
     private double _zoom = 1;
 
     /// <summary>
-    /// 已释放
+    /// released
     /// </summary>
     private bool _disposed;
 
-    /// <param name="webView">承载网页的控件</param>
-    /// <param name="environmentProvider">WebView2 环境入口</param>
-    /// <param name="logger">日志</param>
+    /// <param name="webView">Control that hosts the web page</param>
+    /// <param name="environmentProvider">WebView2 environment entrance</param>
+    /// <param name="logger">Log</param>
     public GuidePlayerBridge(WebView2CompositionControl webView, IWebViewEnvironmentProvider environmentProvider,
         ILogger<GuidePlayerBridge> logger)
     {
@@ -107,17 +107,17 @@ public sealed class GuidePlayerBridge : IGuidePlayer, IDisposable
     public event EventHandler<GuidePlayerEvent>? EventRaised;
 
     /// <summary>
-    /// 已初始化的网页核心，未初始化或已释放时为 null
+    /// Initialized web page core, null if not initialized or released
     /// </summary>
     private CoreWebView2? Core => _disposed ? null : _webView.CoreWebView2;
 
     /// <summary>
-    /// 开始初始化（只执行一次）
+    /// Start initialization (only executed once)
     /// </summary>
     public Task EnsureInitializedAsync() => _initialization ??= InitializeAsync();
 
     /// <summary>
-    /// 用悬浮小窗环境初始化网页：新窗口在小窗内打开、拒绝下载与权限请求、拦截外部协议，注入页面脚本
+    /// Initialize the web page with a floating small window environment: open a new window in a small window, reject downloads and permission requests, intercept external protocols, and inject page scripts
     /// </summary>
     private async Task InitializeAsync()
     {
@@ -161,12 +161,12 @@ public sealed class GuidePlayerBridge : IGuidePlayer, IDisposable
         }
         catch (Exception e) when (_disposed)
         {
-            // 初始化过程中关闭了小窗，WebView2 会以 E_ABORT 结束
-            _logger.LogDebug(e, "悬浮小窗已关闭，网页初始化已取消");
+            // If the small window is closed during the initialization process, WebView2 will end with E_ABORT
+            _logger.LogDebug(e, "The floating window has been closed and the web page initialization has been cancelled.");
         }
         catch (Exception e)
         {
-            _logger.LogError(e, "悬浮小窗网页初始化失败");
+            _logger.LogError(e, "The floating window webpage failed to initialize");
             EventRaised?.Invoke(this, new GuidePlayerEvent(GuidePlayerEventKind.InitializeFailed, e.Message));
         }
     }
@@ -182,13 +182,13 @@ public sealed class GuidePlayerBridge : IGuidePlayer, IDisposable
             }
             catch (ArgumentException e)
             {
-                _logger.LogDebug(e, "悬浮小窗打开网址失败：{Url}", url);
+                _logger.LogDebug(e, "Failed to open URL in floating window: {Url}", url);
             }
 
             return;
         }
 
-        // 网页控件加载后才初始化（窗口 Loaded 时开始），初始化完成后打开这个网址
+        // The web page control is initialized after it is loaded (starts when the window is Loaded). After the initialization is completed, open this URL.
         _pendingUrl = url;
         if (_webView.IsLoaded)
         {
@@ -229,7 +229,7 @@ public sealed class GuidePlayerBridge : IGuidePlayer, IDisposable
             return GuideCommandResult.NotReady;
         }
 
-        // 参数先序列化为 JSON，不把任何字符串直接拼进脚本
+        // Parameters are first serialized into JSON and no strings are directly spelled into the script.
         var payload = JsonConvert.SerializeObject(new { cmd = CommandName(command), value });
         try
         {
@@ -245,13 +245,13 @@ public sealed class GuidePlayerBridge : IGuidePlayer, IDisposable
         catch (Exception e) when (e is JsonException or InvalidOperationException or ObjectDisposedException
                                       or System.Runtime.InteropServices.COMException)
         {
-            _logger.LogDebug(e, "悬浮小窗执行命令 {Command} 失败", command);
+            _logger.LogDebug(e, "The floating window execution command {Command} failed", command);
             return new GuideCommandResult(false, "notReady");
         }
     }
 
     /// <summary>
-    /// 命令对应的页面脚本名称
+    /// The page script name corresponding to the command
     /// </summary>
     private static string CommandName(GuidePlayerCommand command) => command switch
     {
@@ -272,7 +272,7 @@ public sealed class GuidePlayerBridge : IGuidePlayer, IDisposable
     };
 
     /// <summary>
-    /// 页面消息：只接受 state、subtitle、event 三类，数值做范围校验
+    /// Page message: only accepts three categories: state, subtitle, and event, and the values ​​are range checked.
     /// </summary>
     private void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
@@ -307,14 +307,14 @@ public sealed class GuidePlayerBridge : IGuidePlayer, IDisposable
     }
 
     /// <summary>
-    /// 解析状态消息
+    /// Parse status messages
     /// </summary>
     private static GuidePlayerState ParseState(JObject message)
     {
         var href = Limit(message.Value<string?>("href"), 2048);
         var hasVideo = message.Value<bool?>("hasVideo") ?? false;
         var key = Limit(message.Value<string?>("videoKey"), 512);
-        // B 站由站点适配给出标识；其他网站按网址计算，与收藏、观看记录的规则一致
+        // Station B is identified by site adaptation; other websites are calculated by URL, consistent with the rules for collections and viewing records.
         if (hasVideo && (string.IsNullOrEmpty(key) || !key.StartsWith("bilibili:", StringComparison.Ordinal)))
         {
             key = GuideLinkResolver.GetVideoKey(href);
@@ -345,7 +345,7 @@ public sealed class GuidePlayerBridge : IGuidePlayer, IDisposable
     }
 
     /// <summary>
-    /// 读取数值并夹到范围内，缺失或非法时使用默认值
+    /// Read the value and clamp it into the range. If it is missing or illegal, use the default value.
     /// </summary>
     private static double Number(JObject message, string name, double min, double max, double fallback = 0)
     {
@@ -360,13 +360,13 @@ public sealed class GuidePlayerBridge : IGuidePlayer, IDisposable
     }
 
     /// <summary>
-    /// 截断过长的字符串
+    /// Truncate too long strings
     /// </summary>
     private static string Limit(string? value, int max) =>
         string.IsNullOrEmpty(value) ? string.Empty : value.Length > max ? value[..max] : value;
 
     /// <summary>
-    /// 页面事件名转为事件类型，未知事件忽略
+    /// The page event name is converted to event type, and unknown events are ignored.
     /// </summary>
     private static GuidePlayerEventKind? ParseEvent(string? name) => name switch
     {
@@ -381,7 +381,7 @@ public sealed class GuidePlayerBridge : IGuidePlayer, IDisposable
     };
 
     /// <summary>
-    /// 只允许 http、https 和空白页导航，其他协议一律取消
+    /// Only http, https and blank page navigation are allowed, other protocols will be cancelled.
     /// </summary>
     private static void OnNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
     {
@@ -393,7 +393,7 @@ public sealed class GuidePlayerBridge : IGuidePlayer, IDisposable
     }
 
     /// <summary>
-    /// 网页尝试打开 bilibili:// 等客户端协议时取消
+    /// The web page is canceled when trying to open bilibili:// and other client protocols.
     /// </summary>
     private static void OnLaunchingExternalUriScheme(object? sender, CoreWebView2LaunchingExternalUriSchemeEventArgs e)
     {
@@ -401,7 +401,7 @@ public sealed class GuidePlayerBridge : IGuidePlayer, IDisposable
     }
 
     /// <summary>
-    /// 通知、摄像头、麦克风、读取剪贴板、地理位置等权限一律拒绝
+    /// Permissions for notifications, camera, microphone, reading clipboard, geolocation, etc. are all denied.
     /// </summary>
     private static void OnPermissionRequested(object? sender, CoreWebView2PermissionRequestedEventArgs e)
     {
@@ -409,7 +409,7 @@ public sealed class GuidePlayerBridge : IGuidePlayer, IDisposable
     }
 
     /// <summary>
-    /// 网页进程反复崩溃或浏览器进程退出
+    /// The web page process crashes repeatedly or the browser process exits
     /// </summary>
     private void OnProcessCrashed(CoreWebView2ProcessFailedKind kind)
     {
@@ -419,18 +419,18 @@ public sealed class GuidePlayerBridge : IGuidePlayer, IDisposable
     }
 
     /// <summary>
-    /// 读取嵌入的页面脚本
+    /// Read embedded page script
     /// </summary>
     private static string ReadResource(string name)
     {
         using var stream = typeof(GuidePlayerBridge).Assembly.GetManifestResourceStream(name)
-                           ?? throw new InvalidOperationException($"找不到嵌入资源 {name}");
+                           ?? throw new InvalidOperationException($"Embedded resource not found {name}");
         using var reader = new StreamReader(stream, Encoding.UTF8);
         return reader.ReadToEnd();
     }
 
     /// <summary>
-    /// 释放网页，停止播放并结束网页进程
+    /// Release the web page, stop playing and end the web page process
     /// </summary>
     public void Dispose()
     {
@@ -446,7 +446,7 @@ public sealed class GuidePlayerBridge : IGuidePlayer, IDisposable
         }
         catch (Exception e)
         {
-            _logger.LogDebug(e, "释放悬浮小窗网页失败");
+            _logger.LogDebug(e, "Failed to release the floating small window web page");
         }
     }
 }

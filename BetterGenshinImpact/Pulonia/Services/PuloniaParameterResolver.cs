@@ -7,40 +7,40 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// 运行准备与任务计划界面预览共用的有效参数解析，纯函数、不读存储。
-/// 层级顺序：能力默认值 → 共享设置（目录默认值，沿设置链由外到内叠加，每层先方案后节点自身，按绑定写入参数路径）
-/// → 任务参数（顶层整体替换）→ 本次调用覆盖；显式 null、false、0 与集合都保留。
-/// 设置链由调用方组装：普通情况为计划根到叶子；计划引用时为外部祖先 → 被引用计划根 → 引用节点 → 被引用计划内部节点。
+/// Valid parameter analysis common to run preparation and task planning interface preview, pure function, no read storage.
+/// Hierarchical order: capability default value → shared setting (directory default value, stacked from outside to inside along the setting chain, each layer first plans and then the node itself, and writes the parameter path according to the binding)
+/// → Task parameters (top-level overall replacement) → Overridden by this call; explicit null, false, 0 and sets are retained.
+/// The setting chain is assembled by the caller: in normal cases, it is plan root to leaf; when the plan is referenced, it is external ancestor → referenced plan root → referenced node → internal node of the referenced plan.
 /// </summary>
 public static class PuloniaParameterResolver
 {
     /// <summary>
-    /// 按资源专用说明优先、类型通用说明其次查找能力；未注册时返回 null。
+    /// Search capabilities by resource-specific description first, type general description second; return null if not registered.
     /// </summary>
-    /// <param name="definitions">可用的能力说明。</param>
-    /// <param name="task">要解析的具体任务。</param>
+    /// <param name="definitions">Description of available abilities. </param>
+    /// <param name="task">The specific task to parse. </param>
     public static PuloniaTaskDefinition? FindDefinition(IReadOnlyCollection<PuloniaTaskDefinition> definitions, PuloniaTask task)
         => definitions.FirstOrDefault(d => d.TaskType == task.TaskType && d.ResourceId == task.ResourceKey)
            ?? definitions.FirstOrDefault(d => d.TaskType == task.TaskType && d.ResourceId is null);
 
     /// <summary>
-    /// 解析一条设置链上全部共享设置的有效值与来源；同一项后写者生效，每层先方案后节点自身。
+    /// Analyze the valid values ​​​​and sources of all shared settings in a setting chain; the same item takes effect after the writer, and each layer first plans the plan and then the node itself.
     /// </summary>
-    /// <param name="chain">由外到内的设置链。</param>
+    /// <param name="chain">Setting chain from outside to inside. </param>
     public static PuloniaSettingsResolution ResolveSettings(IReadOnlyList<PuloniaSettingLevel> chain)
     {
         var values = new Dictionary<string, JToken>(StringComparer.Ordinal);
         var sources = new Dictionary<string, PuloniaSettingSource>(StringComparer.Ordinal);
         var missing = new List<PuloniaSettingLevel>();
 
-        // 1. 目录默认值
+        // 1. Directory default value
         foreach (var definition in PuloniaSettingCatalog.Definitions)
         {
             values[definition.Key] = definition.DefaultValue.DeepClone();
             sources[definition.Key] = new PuloniaSettingSource(PuloniaSettingSourceKind.Default);
         }
 
-        // 2. 由外到内逐层叠加：方案先于节点自身；目录中不存在的键由保存时的校验拒绝，这里忽略
+        // 2. Overlay layer by layer from outside to inside: the scheme precedes the node itself; keys that do not exist in the directory are rejected by the verification when saving and are ignored here.
         foreach (var level in chain)
         {
             if (level.Node.ProfileId is not null)
@@ -67,12 +67,12 @@ public static class PuloniaParameterResolver
     }
 
     /// <summary>
-    /// 按固定层级解析具体任务的有效参数与来源。
+    /// Analyze the effective parameters and sources of specific tasks at a fixed level.
     /// </summary>
-    /// <param name="task">要解析的具体任务。</param>
-    /// <param name="definition">节点使用的能力说明；为空时跳过默认值和共享设置。</param>
-    /// <param name="chain">由外到内的设置链，最后一层通常是任务自身。</param>
-    /// <param name="callOverride">本次调用对该节点地址的覆盖；没有时为 null。</param>
+    /// <param name="task">The specific task to parse. </param>
+    /// <param name="definition">Capability description used by node; skip default value and shared settings when empty. </param>
+    /// <param name="chain">The setting chain from outside to inside, the last level is usually the task itself. </param>
+    /// <param name="callOverride">This call covers the node address; if not, it is null. </param>
     public static PuloniaParameterResolution Resolve(PuloniaTask task, PuloniaTaskDefinition? definition,
         IReadOnlyList<PuloniaSettingLevel> chain, JObject? callOverride = null)
     {
@@ -81,11 +81,11 @@ public static class PuloniaParameterResolver
         var bindings = definition?.SettingBindings ?? new Dictionary<string, string>();
         var boundRoots = new HashSet<string>(bindings.Values.Select(path => path.Split('.')[0]), StringComparer.Ordinal);
 
-        // 1. 能力默认值
+        // 1. Capability default value
         if (definition is not null)
             ApplyTopLevel(parameters, sources, definition.DefaultParameters, PuloniaParameterLayer.Default, null);
 
-        // 2. 共享设置：只写路径末端，同一对象参数的不同子项可以来自不同层
+        // 2. Shared settings: only write the end of the path, different sub-items of the same object parameter can come from different layers
         var settings = ResolveSettings(chain);
         foreach (var (key, path) in bindings)
         {
@@ -93,10 +93,10 @@ public static class PuloniaParameterResolver
             sources[path.Split('.')[0]] = PuloniaParameterLayer.Settings;
         }
 
-        // 3. 任务参数：被共享设置覆盖的顶层参数不接受直接写入
+        // 3. Task parameters: Top-level parameters covered by shared settings cannot be written directly.
         var conflicts = ApplyTopLevel(parameters, sources, task.Parameters, PuloniaParameterLayer.Node, boundRoots);
 
-        // 4. 本次调用覆盖最后生效，同样不能直接改写共享设置
+        // 4. This call will take effect last and the shared settings cannot be directly overwritten.
         var callConflicts = callOverride is null
             ? []
             : ApplyTopLevel(parameters, sources, callOverride, PuloniaParameterLayer.Call, boundRoots);
@@ -108,7 +108,7 @@ public static class PuloniaParameterResolver
     }
 
     /// <summary>
-    /// 按点分路径写入值，中间对象缺失时创建；写入副本。
+    /// Write values ​​in dotted paths, created if intermediate objects are missing; write a copy.
     /// </summary>
     internal static void SetPath(JObject root, string path, JToken value)
     {
@@ -127,7 +127,7 @@ public static class PuloniaParameterResolver
     }
 
     /// <summary>
-    /// 顶层字段整体替换并记录来源；返回因属于共享设置而被拒绝的字段。
+    /// Top-level fields are replaced in their entirety and sourced; fields that are rejected because they belong to a shared setting are returned.
     /// </summary>
     private static List<string> ApplyTopLevel(JObject result, Dictionary<string, PuloniaParameterLayer> sources, JObject values,
         PuloniaParameterLayer layer, HashSet<string>? rejected)

@@ -10,36 +10,36 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// 编辑、读档、复制和运行准备共用的模型校验。
+/// Edit, read, copy and run to prepare shared model checks.
 /// </summary>
 public static class PuloniaTaskValidator
 {
     /// <summary>
-    /// 持久化树的深度上限；运行准备还会检查引用展开后的深度。
+    /// The upper limit on the depth of the persistence tree; run preparation also checks the depth after the reference is expanded.
     /// </summary>
     public const int MaxTreeDepth = 64;
 
     /// <summary>
-    /// 单个计划允许的最大节点数。
+    /// The maximum number of nodes allowed for a single plan.
     /// </summary>
     public const int MaxTreeNodes = 10000;
 
     /// <summary>
-    /// 校验可以安全用于 Windows 文件名和运行地址的稳定 ID。
-    /// 上限 32 位：生成的 ID 最长 24 位（运行 ID），收紧上限防止 ID 成为路径中的长段。
-    /// 保留名检查不能删除：命令行传入的计划 ID 会直接拼成 plans/{id}.json 等文件路径。
+    /// Verify stable IDs that can be safely used for Windows file names and run addresses.
+    /// Upper limit of 32 bits: The generated ID can be up to 24 bits (running ID), tightening the upper limit to prevent the ID from becoming a long segment in the path.
+    /// The reserved name check cannot be deleted: the plan ID passed in from the command line will be directly spelled into file paths such as plans/{id}.json.
     /// </summary>
     public static void ValidateId(string? id, string location)
     {
         if (id is null || !Regex.IsMatch(id, "^[a-z0-9][a-z0-9_-]{0,31}\\z")
             || Regex.IsMatch(id, "^(con|prn|aux|nul|com[0-9]|lpt[0-9])\\z"))
         {
-            throw new PuloniaTaskValidationException(location, "ID 必须为 1—32 位小写字母、数字、下划线或短横线，且不能使用 Windows 保留名称。");
+            throw new PuloniaTaskValidationException(location, "The ID must be 1 to 32 lowercase letters, numbers, underscores, or dashes, and cannot use Windows reserved names.");
         }
     }
 
     /// <summary>
-    /// 校验计划格式、树所有权、稳定身份、运行账户设置和类型结构。
+    /// Verification plan format, tree ownership, stable identity, run account settings and type structure.
     /// </summary>
     public static void ValidatePlan(PuloniaTaskPlan plan)
     {
@@ -47,45 +47,45 @@ public static class PuloniaTaskValidator
         ValidateId(plan.Id, "plan.id");
         var location = $"plan/{plan.Id}";
         if (plan.SchemaVersion != PuloniaTaskPlan.CurrentSchemaVersion)
-            throw new PuloniaTaskValidationException(location, $"不支持格式版本 {plan.SchemaVersion}。");
+            throw new PuloniaTaskValidationException(location, $"Format version {plan.SchemaVersion} is not supported.");
         if (plan.Revision < 0 || string.IsNullOrWhiteSpace(plan.Name))
-            throw new PuloniaTaskValidationException(location, "修订号不能为负数，名称不能为空。");
+            throw new PuloniaTaskValidationException(location, "The revision number cannot be negative and the name cannot be empty.");
         if (plan.RootTask is not { TaskType: "group", Source: null, RepeatCount: null })
-            throw new PuloniaTaskValidationException(location, "根节点必须是无来源引用、无重复配置的 group。");
-        // 触发配置、共享设置等集合由 JSON 契约（Required.DisallowNull）和模型默认值保证非空，不再重复检查。
+            throw new PuloniaTaskValidationException(location, "The root node must be a group with no source reference and no duplicate configuration.");
+        // Collections such as trigger configurations and shared settings are guaranteed to be non-null by the JSON contract (Required.DisallowNull) and model default values, and will not be checked repeatedly.
 
-        // 相同 ID 不能出现在不同位置；同一对象挂在两个父节点下或形成循环时，第二次出现同样因 ID 重复被拒绝。
+        // The same ID cannot appear in different locations; when the same object is hung under two parent nodes or forms a loop, the second occurrence will also be rejected due to duplicate IDs.
         var tasks = new Dictionary<string, PuloniaTask>(StringComparer.Ordinal);
         ValidateTask(plan.RootTask, location, tasks, 0);
-        // 运行账户设置：为空表示跟随当前账户；指定账户是否存在且填写了 UID 由运行准备读取账户目录检查。
+        // Run account settings: If empty, it means following the current account; whether the specified account exists and the UID is filled in is checked by the run preparation to read the account directory.
         if (plan.AccountId is not null)
             ValidateId(plan.AccountId, location + "/account_id");
         var triggerIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (var trigger in plan.Triggers)
         {
             if (trigger is null || !triggerIds.Add(trigger.Id))
-                throw new PuloniaTaskValidationException(location, "触发器不能为空或重复。");
+                throw new PuloniaTaskValidationException(location, "Triggers cannot be empty or duplicate.");
             try { PuloniaTaskSchedule.Validate(trigger); }
             catch (Exception ex) { throw new PuloniaTaskValidationException(location + "/triggers", ex.Message); }
             if (trigger.TargetTaskId is { } target && !tasks.ContainsKey(target))
-                throw new PuloniaTaskValidationException(location, "触发器指向不存在的节点。");
-            // 执行实例：只对定时触发器有效，热键只在主实例生效；实例键格式有效且不重复
+                throw new PuloniaTaskValidationException(location, "The trigger points to a non-existent node.");
+            // Execution instance: only valid for timed triggers, hotkeys only valid in the main instance; the instance key format is valid and not repeated
             if (trigger.Instances is null)
-                throw new PuloniaTaskValidationException(location + "/triggers", "触发器的执行实例不能为空引用。");
+                throw new PuloniaTaskValidationException(location + "/triggers", "The execution instance of a trigger cannot be a null reference.");
             if (trigger.Kind == PuloniaTaskTriggerKind.Hotkey && trigger.Instances.Count > 0)
-                throw new PuloniaTaskValidationException(location + "/triggers", "热键触发器不能选择执行实例，计划热键只在主实例生效。");
+                throw new PuloniaTaskValidationException(location + "/triggers", "Hotkey triggers cannot select execution instances, and scheduled hotkeys only take effect on the main instance.");
             var instanceKeys = new HashSet<string>(StringComparer.Ordinal);
             foreach (var instanceKey in trigger.Instances)
             {
                 PuloniaInstanceKey.Validate(instanceKey);
                 if (!instanceKeys.Add(instanceKey))
-                    throw new PuloniaTaskValidationException(location + "/triggers", "触发器的执行实例重复。");
+                    throw new PuloniaTaskValidationException(location + "/triggers", "The execution instance of the trigger is repeated.");
             }
         }
     }
 
     /// <summary>
-    /// 检查包括禁用节点在内的全部计划依赖，并返回本次固定的计划集合。
+    /// Check all plan dependencies including disabled nodes, and return this fixed plan set.
     /// </summary>
     public static async Task<IReadOnlyDictionary<string, PuloniaTaskPlan>> ValidatePlanReferencesAsync(
         PuloniaTaskPlan plan, Func<string, CancellationToken, Task<PuloniaTaskPlan?>> loadPlan, CancellationToken ct)
@@ -97,24 +97,24 @@ public static class PuloniaTaskValidator
         await VisitAsync(plan.RootTask, plan.Id, 0).ConfigureAwait(false);
         return plans;
 
-        // 所有引用在保存和准备时使用同一校验，避免先保存坏引用、启用后才发现循环。
+        // All references use the same checksum when saving and preparing, avoiding cycles of bad references being saved first and discovered only after enabling them.
         async Task VisitAsync(PuloniaTask task, string parent, int depth)
         {
             ct.ThrowIfCancellationRequested();
             var address = parent + "/" + task.Id;
             if (depth > MaxTreeDepth || ++nodeCount > MaxTreeNodes)
-                throw new PuloniaTaskValidationException(address, "计划依赖超过深度或节点数量上限。");
+                throw new PuloniaTaskValidationException(address, "Plan dependency exceeds depth or node limit.");
             if (task.Source is { Kind: "plan" })
             {
                 var targetId = task.Source!.PlanId!;
                 if (!stack.Add(targetId))
-                    throw new PuloniaTaskValidationException(address, $"计划引用形成循环：{targetId}。");
+                    throw new PuloniaTaskValidationException(address, $"Plan reference forms cycle: {targetId}.");
                 try
                 {
                     if (!plans.TryGetValue(targetId, out var target))
                     {
                         target = await loadPlan(targetId, ct).ConfigureAwait(false)
-                                 ?? throw new PuloniaTaskValidationException(address, $"引用计划 {targetId} 不存在。");
+                                 ?? throw new PuloniaTaskValidationException(address, $"The reference plan {targetId} does not exist.");
                         ValidatePlan(target);
                         plans.Add(targetId, target);
                     }
@@ -131,29 +131,29 @@ public static class PuloniaTaskValidator
     }
 
     /// <summary>
-    /// 校验设置方案的身份和其中的共享设置。
+    /// Verify the identity of the provisioning scheme and the shared settings within it.
     /// </summary>
     public static void ValidateProfile(PuloniaSettingsProfile profile)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ValidateId(profile.Id, "profile.id");
         if (string.IsNullOrWhiteSpace(profile.Name) || profile.Revision < 0)
-            throw new PuloniaTaskValidationException(profile.Id, "方案名称不能为空，修订号不能为负数。");
+            throw new PuloniaTaskValidationException(profile.Id, "The scheme name cannot be empty and the revision number cannot be negative.");
         ValidateSettings(profile.Settings, "profile/" + profile.Id + "/settings");
     }
 
     /// <summary>
-    /// 校验一组共享设置：每个键都必须是目录中的设置项，值符合设置项的值类型。
+    /// Verify a set of shared settings: each key must be a setting in the directory and the value must match the setting's value type.
     /// </summary>
-    /// <param name="settings">节点或方案中的共享设置。</param>
-    /// <param name="location">报错位置。</param>
+    /// <param name="settings">Shared settings in the node or scheme. </param>
+    /// <param name="location">Error location. </param>
     public static void ValidateSettings(JObject settings, string location)
     {
         ValidateJsonValue(settings, location);
         foreach (var field in settings.Properties())
         {
             if (!PuloniaSettingCatalog.TryGet(field.Name, out var definition))
-                throw new PuloniaTaskValidationException(location + "/" + field.Name, "不存在的共享设置项。");
+                throw new PuloniaTaskValidationException(location + "/" + field.Name, "Shared settings item does not exist.");
             ValidateParameters(field.Value, definition.ValueSchema, location + "/" + field.Name);
             if (definition.Key == PuloniaSettingCatalog.RouteCooldownKey)
                 PuloniaRouteCooldown.ValidateSettings(field.Value, location + "/" + field.Name);
@@ -161,101 +161,101 @@ public static class PuloniaTaskValidator
     }
 
     /// <summary>
-    /// 检查执行器类型说明的作用域与默认参数。
+    /// Check the scope and default parameters of the executor type specification.
     /// </summary>
     public static void ValidateDefinitionScope(string type, string? resourceId, int version, JObject? values, string location)
     {
         if (!IsLeafType(type) || version <= 0 || values is null)
-            throw new PuloniaTaskValidationException(location, "能力说明必须有具体任务类型、正整数版本和对象参数。");
+            throw new PuloniaTaskValidationException(location, "Capability descriptions must have specific task types, positive integer versions, and object parameters.");
         if (resourceId is not null && string.IsNullOrWhiteSpace(resourceId))
-            throw new PuloniaTaskValidationException(location, "能力说明的资源标识不能为空字符串。");
+            throw new PuloniaTaskValidationException(location, "The resource identifier of the capability description cannot be an empty string.");
         ValidateJsonValue(values, location + "/values");
     }
 
     /// <summary>
-    /// 一次性检查一组能力说明：字段非空、作用域合法、类型与资源不重复、参数 Schema 只用受支持的子集。
-    /// 能力说明来自执行器代码，只需在注册时或单元测试中校验，运行准备不再逐次复验。
+    /// Check a set of capability descriptions at once: the fields are not empty, the scope is legal, the types and resources are not repeated, and the parameter schema only uses a supported subset.
+    /// The capability description comes from the executor code and only needs to be verified during registration or unit testing. The preparation for running does not need to be repeated one after another.
     /// </summary>
-    /// <param name="definitions">要注册的全部能力说明。</param>
+    /// <param name="definitions">Description of all abilities to be registered. </param>
     public static void ValidateDefinitions(IEnumerable<PuloniaTaskDefinition> definitions)
     {
         var keys = new HashSet<(string, string?)>();
         foreach (var definition in definitions)
         {
             if (definition is null || definition.ParameterSchema is null || definition.SettingBindings is null)
-                throw new PuloniaTaskValidationException("definition", "类型说明不能为空。");
+                throw new PuloniaTaskValidationException("definition", "Type specification cannot be empty.");
             var location = "definition/" + definition.TaskType;
             ValidateDefinitionScope(definition.TaskType, definition.ResourceId, definition.SchemaVersion,
                 definition.DefaultParameters, location);
             if (!keys.Add((definition.TaskType, definition.ResourceId)))
-                throw new PuloniaTaskValidationException(location, "类型和资源说明重复注册。");
+                throw new PuloniaTaskValidationException(location, "Type and resource description are registered repeatedly.");
             ValidateParameterSchema(definition.ParameterSchema, location);
             ValidateSettingBindings(definition, location);
         }
     }
 
     /// <summary>
-    /// 检查能力的共享设置绑定：设置项存在，路径在默认参数中存在，且能力默认值等于设置项默认值，
-    /// 保证“未设置”与能力默认行为一致；默认值不同的设置项不能绑定。
+    /// Check the shared setting binding of the capability: the setting item exists, the path exists in the default parameter, and the capability default value is equal to the setting item default value,
+    /// Ensure that "not set" is consistent with the default behavior of the capability; setting items with different default values ​​cannot be bound.
     /// </summary>
     private static void ValidateSettingBindings(PuloniaTaskDefinition definition, string location)
     {
         foreach (var (key, path) in definition.SettingBindings)
         {
             if (!PuloniaSettingCatalog.TryGet(key, out var setting))
-                throw new PuloniaTaskValidationException(location, $"绑定了不存在的共享设置项 {key}。");
+                throw new PuloniaTaskValidationException(location, $"The non-existent shared setting item {key} is bound.");
             JToken? current = definition.DefaultParameters;
             foreach (var segment in path.Split('.'))
                 current = (current as JObject)?[segment];
             if (current is null)
-                throw new PuloniaTaskValidationException(location, $"共享设置项 {key} 的参数路径 {path} 不存在。");
+                throw new PuloniaTaskValidationException(location, $"The parameter path {path} of the shared setting item {key} does not exist.");
             if (!JToken.DeepEquals(current, setting.DefaultValue))
-                throw new PuloniaTaskValidationException(location, $"共享设置项 {key} 的默认值与能力默认值不一致。");
+                throw new PuloniaTaskValidationException(location, $"The default value of the shared setting item {key} is inconsistent with the default value of the capability.");
         }
     }
 
     /// <summary>
-    /// 校验有限超时、重试和失败行为。
+    /// Verify bounded timeouts, retries, and failure behavior.
     /// </summary>
     public static void ValidatePolicy(PuloniaTaskPolicy policy, string location)
     {
-        // policy 由 JSON 契约（Required.DisallowNull）和模型默认值保证非空。
+        // Policy is guaranteed to be non-null by JSON contract (Required.DisallowNull) and model defaults.
         if (policy.TimeoutSeconds is { } timeout && (!double.IsFinite(timeout) || timeout <= 0 || timeout > int.MaxValue / 1000d)
             || policy.RetryDelaySeconds is { } delay && (!double.IsFinite(delay) || delay < 0 || delay > int.MaxValue / 1000d)
             || policy.MaxRetries is < 0 or > 100
             || policy.FailureBehavior is not (null or "stop_plan" or "skip_group" or "continue"))
-            throw new PuloniaTaskValidationException(location, "执行策略无效；超时必须有限且大于 0，重试次数为 0—100，失败行为须为已知值。");
+            throw new PuloniaTaskValidationException(location, "The execution policy is invalid; the timeout must be finite and greater than 0, the number of retries must be 0-100, and the failure behavior must be a known value.");
     }
 
     /// <summary>
-    /// 按支持的 Schema 子集检查有效参数。Schema 本身的合法性（关键字、类型名与约束格式）只由
-    /// <see cref="ValidateParameterSchema"/> 检查：能力说明在注册时或单元测试中校验，其余 Schema 由代码构造。
+    /// Check valid parameters against a supported Schema subset. The legality of Schema itself (keywords, type names and constraint formats) is determined only by
+    /// <see cref="ValidateParameterSchema"/> Check: The capability description is verified during registration or in unit testing, and the rest of the Schema is constructed from code.
     /// </summary>
     public static void ValidateParameters(JToken value, JObject schema, string location, int depth = 0)
     {
         if (depth > MaxTreeDepth)
-            throw new PuloniaTaskValidationException(location, "参数嵌套过深。");
+            throw new PuloniaTaskValidationException(location, "Parameters are nested too deeply.");
 
-        // 1. 标量约束：类型、允许值和数值下限
+        // 1. Scalar constraints: types, allowed values ​​and lower numerical limits
         if (schema["type"] is { } type)
         {
             var types = type is JArray array ? array.Values<string>() : [type.Value<string>()];
             if (!types.Any(t => MatchesType(value, t!)))
-                throw new PuloniaTaskValidationException(location, $"参数类型应为 {type.ToString(Newtonsoft.Json.Formatting.None)}，实际为 {value.Type}。");
+                throw new PuloniaTaskValidationException(location, $"Parameter type should be {type.ToString(Newtonsoft.Json.Formatting.None)}, but is {value.Type}.");
         }
         if (schema["enum"] is JArray allowed && !allowed.Any(item => JToken.DeepEquals(item, value)))
-            throw new PuloniaTaskValidationException(location, "参数不在允许值列表内。");
+            throw new PuloniaTaskValidationException(location, "Parameter is not in the list of allowed values.");
         if (schema["minimum"] is { } minimum && value.Type is JTokenType.Integer or JTokenType.Float
             && (double)value < (double)minimum)
-            throw new PuloniaTaskValidationException(location, $"参数不能小于 {minimum.ToString(Newtonsoft.Json.Formatting.None)}。");
+            throw new PuloniaTaskValidationException(location, $"Parameter cannot be less than {minimum.ToString(Newtonsoft.Json.Formatting.None)}.");
 
-        // 2. 对象：必填字段、已声明字段递归检查、按需拒绝未声明字段
+        // 2. Object: required fields, recursive checking of declared fields, rejection of undeclared fields on demand
         if (value is JObject obj)
         {
             foreach (var required in (schema["required"] as JArray ?? new JArray()).Values<string>())
             {
                 if (obj.Property(required!) is null)
-                    throw new PuloniaTaskValidationException(location + "/" + required, "缺少必填参数。");
+                    throw new PuloniaTaskValidationException(location + "/" + required, "Required parameter is missing.");
             }
             var properties = schema["properties"] as JObject;
             foreach (var field in obj.Properties())
@@ -263,11 +263,11 @@ public static class PuloniaTaskValidator
                 if (properties?[field.Name] is JObject fieldSchema)
                     ValidateParameters(field.Value, fieldSchema, location + "/" + field.Name, depth + 1);
                 else if (schema["additionalProperties"]?.Value<bool>() == false)
-                    throw new PuloniaTaskValidationException(location + "/" + field.Name, "不允许未声明的参数。");
+                    throw new PuloniaTaskValidationException(location + "/" + field.Name, "Undeclared parameters are not allowed.");
             }
         }
 
-        // 3. 数组：逐项检查
+        // 3. Array: Check item by item
         if (value is JArray items && schema["items"] is JObject itemSchema)
         {
             for (var i = 0; i < items.Count; i++)
@@ -276,55 +276,55 @@ public static class PuloniaTaskValidator
     }
 
     /// <summary>
-    /// 预先检查全部 Schema 分支，未提供的可选字段也不能藏有未知约束；这是 Schema 合法性的唯一检查入口。
-    /// 支持的关键字：type、properties、required、additionalProperties、items、enum、minimum。
+    /// All Schema branches are checked in advance, and unprovided optional fields cannot hide unknown constraints; this is the only check entry for Schema legality.
+    /// Supported keywords: type, properties, required, additionalProperties, items, enum, minimum.
     /// </summary>
     public static void ValidateParameterSchema(JObject schema, string location, int depth = 0)
     {
         if (depth > MaxTreeDepth)
-            throw new PuloniaTaskValidationException(location, "参数 Schema 嵌套过深。");
+            throw new PuloniaTaskValidationException(location, "Parameter Schema is nested too deeply.");
         foreach (var property in schema.Properties())
         {
             if (property.Name is not ("type" or "properties" or "required" or "additionalProperties" or "items" or "enum" or "minimum"))
-                throw new PuloniaTaskValidationException(location, $"原型尚不支持 Schema 关键字 {property.Name}。");
+                throw new PuloniaTaskValidationException(location, $"Schema keyword {property.Name} is not yet supported in prototypes.");
         }
         if (schema["type"] is { } type)
         {
             var types = type is JArray array ? array.ToArray() : [type];
             if (types.Length == 0 || types.Any(t => t.Type != JTokenType.String || !IsParameterType(t.Value<string>()!)))
-                throw new PuloniaTaskValidationException(location, "Schema type 无效。");
+                throw new PuloniaTaskValidationException(location, "Schema type is invalid.");
         }
         if (schema["enum"] is not null && (schema["enum"] is not JArray choices || choices.Count == 0)
             || schema["additionalProperties"] is { Type: not JTokenType.Boolean }
             || schema["required"] is { } required && (required is not JArray || required.Any(t => t.Type != JTokenType.String))
             || schema["minimum"] is { Type: not (JTokenType.Integer or JTokenType.Float) })
-            throw new PuloniaTaskValidationException(location, "Schema 约束格式无效。");
+            throw new PuloniaTaskValidationException(location, "Schema constraint format is invalid.");
         if (schema["properties"] is { } properties)
         {
             if (properties is not JObject fields)
-                throw new PuloniaTaskValidationException(location, "Schema properties 必须是对象。");
+                throw new PuloniaTaskValidationException(location, "Schema properties must be objects.");
             foreach (var field in fields.Properties())
             {
                 if (field.Value is not JObject child)
-                    throw new PuloniaTaskValidationException(location + "/" + field.Name, "字段 Schema 必须是对象。");
+                    throw new PuloniaTaskValidationException(location + "/" + field.Name, "Field Schema must be an object.");
                 ValidateParameterSchema(child, location + "/" + field.Name, depth + 1);
             }
         }
         if (schema["items"] is { } items)
         {
             if (items is not JObject child)
-                throw new PuloniaTaskValidationException(location, "Schema items 必须是对象。");
+                throw new PuloniaTaskValidationException(location, "Schema items must be objects.");
             ValidateParameterSchema(child, location + "/items", depth + 1);
         }
     }
 
     /// <summary>
-    /// 只接受标准 JSON 数据；非有限数值及 Date/Undefined 等扩展值不能悄悄改变类型。
+    /// Only standard JSON data is accepted; non-finite values ​​and extended values ​​such as Date/Undefined cannot change types silently.
     /// </summary>
     private static void ValidateJsonValue(JToken token, string location, int depth = 0)
     {
         if (depth > MaxTreeDepth)
-            throw new PuloniaTaskValidationException(location, "JSON 数据嵌套过深。");
+            throw new PuloniaTaskValidationException(location, "The JSON data is nested too deeply.");
         if (token is JObject obj)
         {
             foreach (var field in obj.Properties())
@@ -338,13 +338,13 @@ public static class PuloniaTaskValidator
         else if (token.Type is not (JTokenType.String or JTokenType.Boolean or JTokenType.Integer or JTokenType.Float or JTokenType.Null)
                  || token is JValue { Value: double number } && !double.IsFinite(number)
                  || token is JValue { Value: float single } && !float.IsFinite(single))
-            throw new PuloniaTaskValidationException(location, "参数必须为标准 JSON 数据，数值必须有限。");
+            throw new PuloniaTaskValidationException(location, "Parameters must be standard JSON data and must be limited in value.");
     }
 
     /// <summary>
-    /// 递归检查编辑树；先登记节点 ID 再递归，同一对象挂在多处或形成循环时第二次出现即因 ID 重复被拒绝，不会栈溢出。
+    /// Recursively check the edit tree; first register the node ID and then recurse. If the same object appears in multiple places or forms a loop, it will be rejected due to duplicate IDs and there will be no stack overflow.
     /// </summary>
-    /// <param name="tasks">已检查的节点，按 ID 索引，供触发目标查找。</param>
+    /// <param name="tasks">Checked nodes, indexed by ID, for trigger target lookup. </param>
     private static void ValidateTask(PuloniaTask task, string parent, Dictionary<string, PuloniaTask> tasks, int depth)
     {
         if (task is null || depth > MaxTreeDepth || tasks.Count >= MaxTreeNodes)
@@ -353,9 +353,9 @@ public static class PuloniaTaskValidator
         var location = parent + "/" + task.Id;
         if (!tasks.TryAdd(task.Id, task) || string.IsNullOrWhiteSpace(task.Name) || !IsTaskType(task.TaskType))
             throw new PuloniaTaskValidationException(location, "节点 ID 重复（含同一节点挂在多处或形成循环），或名称/类型无效。");
-        // 参数、子节点和共享设置集合由 JSON 契约（Required.DisallowNull）和模型默认值保证非空，不再重复检查。
+        // Parameters, child nodes, and shared settings collections are guaranteed to be non-null by JSON contracts (Required.DisallowNull) and model default values, and are no longer checked repeatedly.
         ValidateJsonValue(task.Parameters, location + "/parameters");
-        // 叶子能否使用某个设置项取决于能力绑定，运行准备时检查；这里只检查设置项存在且值合法。
+        // Whether a leaf can use a certain setting item depends on the capability binding, which is checked during run preparation; here only the existence of the setting item and the legal value are checked.
         ValidateSettings(task.Settings, location + "/settings");
         ValidatePolicy(task.Policy, location);
         if (task.ProfileId is not null)
@@ -364,58 +364,58 @@ public static class PuloniaTaskValidator
             && (task.TaskType is not ("javascript" or "pathing" or "keymouse")
                 || !Regex.IsMatch(task.ResourceVersion, "^[0-9a-f]{64}\\z")))
             throw new PuloniaTaskValidationException(location,
-                "只有资源任务可以保存 64 位小写 SHA-256 资源版本。");
+                "Only resource tasks can save 64-bit lowercase SHA-256 resource versions.");
 
         if (task.TaskType == "group"
             && (task.Parameters.Count != 0 || task.Path is not null || task.Resource is not null || task.ResourceVersion is not null))
             throw new PuloniaTaskValidationException(location,
-                "分组通过共享设置向下传播配置，不使用任务参数、path 或资源版本。");
+                "Grouping propagates configuration down through shared settings without using task parameters, paths, or resource versions.");
 
         if (task.Source is { } source)
         {
             if (task.Children.Count != 0)
-                throw new PuloniaTaskValidationException(location, "引用来源与可编辑子节点互斥。");
+                throw new PuloniaTaskValidationException(location, "Reference sources and editable child nodes are mutually exclusive.");
             if (task.TaskType == "group" && source.Kind == "plan")
             {
                 ValidateId(source.PlanId, location + "/source/plan_id");
                 if (source.Path is not null || source.Resource is not null || source.TaskType is not null || source.Version is not null)
-                    throw new PuloniaTaskValidationException(location, "计划引用不能包含目录来源字段。");
+                    throw new PuloniaTaskValidationException(location, "Plan references cannot contain a catalog source field.");
             }
             else if (task.TaskType == "group" && source.Kind == "directory")
             {
                 if ((string.IsNullOrWhiteSpace(source.Path) && source.Resource is null) || source.TaskType is not ("pathing" or "keymouse") || source.PlanId is not null)
                     throw new PuloniaTaskValidationException(location, "目录引用需指定 pathing/keymouse 类型和非空路径。");
                 if (source.Version is not null && !Regex.IsMatch(source.Version, "^[0-9a-f]{64}\\z"))
-                    throw new PuloniaTaskValidationException(location, "目录引用版本必须是 64 位小写 SHA-256。");
+                    throw new PuloniaTaskValidationException(location, "The directory reference version must be 64-bit lowercase SHA-256.");
             }
             else
-                throw new PuloniaTaskValidationException(location, "来源 kind 与节点类型不匹配。");
+                throw new PuloniaTaskValidationException(location, "Source kind does not match node type.");
         }
 
         if (task.TaskType == "group")
         {
             if (task.RepeatCount is < 1 or > MaxTreeNodes)
-                throw new PuloniaTaskValidationException(location, "分组执行次数必须为 1—10000。");
+                throw new PuloniaTaskValidationException(location, "The number of group executions must be 1-10000.");
         }
         else if (task.RepeatCount is not null)
-            throw new PuloniaTaskValidationException(location, "只有分组可以配置执行次数。");
+            throw new PuloniaTaskValidationException(location, "Only groups can configure the number of executions.");
 
         if (IsLeafType(task.TaskType) && (task.Children.Count != 0 || task.Source is not null))
-            throw new PuloniaTaskValidationException(location, "具体任务不能带子节点或引用来源。");
+            throw new PuloniaTaskValidationException(location, "Specific tasks cannot have child nodes or reference sources.");
         if (task.TaskType is "javascript" or "pathing" or "keymouse" && string.IsNullOrWhiteSpace(task.Path) && task.Resource is null)
-            throw new PuloniaTaskValidationException(location, "资源任务必须填写 path。");
+            throw new PuloniaTaskValidationException(location, "Resource tasks must fill in path.");
 
-        // 新引用必须明确仓库和版本；旧 path 模型保持兼容，但禁止两个定位同时生效。
+        // New references must specify the repository and version; the old path model remains compatible, but the two positionings are prohibited from taking effect at the same time.
         if (task.Resource is { } resource)
         {
             if (task.Path is not null || task.TaskType is not ("javascript" or "pathing" or "keymouse"))
-                throw new PuloniaTaskValidationException(location, "仓库资源不能同时配置旧路径或绑定到非资源任务。");
+                throw new PuloniaTaskValidationException(location, "Warehouse resources cannot also be configured with legacy paths or bound to non-resource tasks.");
             ValidateRepositoryResourceType(resource, task.TaskType, false, location);
         }
         if (task.Source?.Resource is { } directoryResource)
         {
             if (task.Source.Path is not null)
-                throw new PuloniaTaskValidationException(location, "仓库目录引用不能同时配置旧路径。");
+                throw new PuloniaTaskValidationException(location, "The warehouse directory reference cannot be configured with the old path at the same time.");
             ValidateRepositoryResourceType(directoryResource, task.Source.TaskType!, true, location);
         }
 
@@ -423,7 +423,7 @@ public static class PuloniaTaskValidator
             ValidateTask(child, location, tasks, depth + 1);
     }
 
-    /// <summary>校验仓库资源类型的根路径，防止把其他能力的文件误当作路线或 JS 项目。</summary>
+    /// <summary>Verify the root path of the warehouse resource type to prevent files of other capabilities from being mistaken for routes or JS projects. </summary>
     private static void ValidateRepositoryResourceType(BetterGenshinImpact.Core.Script.Repositories.ScriptResourceReference resource,
         string taskType, bool directory, string location)
     {
@@ -432,29 +432,29 @@ public static class PuloniaTaskValidator
         var prefix = taskType == "javascript" ? "js" : taskType;
         if (!(directory && resource.RelativePath == prefix)
             && !resource.RelativePath.StartsWith(prefix + "/", StringComparison.Ordinal))
-            throw new PuloniaTaskValidationException(location, "资源位置与任务类型不匹配。");
+            throw new PuloniaTaskValidationException(location, "Resource location does not match task type.");
         if (!directory && taskType != "javascript" && !resource.RelativePath.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
-            throw new PuloniaTaskValidationException(location, "路线和录制资源必须引用 JSON 文件。");
+            throw new PuloniaTaskValidationException(location, "Route and recording resources must reference JSON files.");
     }
 
     /// <summary>
-    /// 判断具体能力类型，不把控制节点作为参数作用域。
+    /// To determine the specific ability type, do not use the control node as the parameter scope.
     /// </summary>
     private static bool IsLeafType(string? type) => IsTaskType(type) && type != "group";
 
     /// <summary>
-    /// 任务类型使用稳定的小写机器标识；计划来源和分组执行次数不属于任务类型。
+    /// Task types use stable lowercase machine identifiers; plan sources and grouped execution times are not part of task types.
     /// </summary>
     private static bool IsTaskType(string? type) => type is not null && type is not ("repeat" or "plan")
                                                                   && Regex.IsMatch(type, "^[a-z][a-z0-9_.-]{0,95}\\z");
 
     /// <summary>
-    /// 判断原型支持的参数类型名称。
+    /// Determine the parameter type names supported by the prototype.
     /// </summary>
     private static bool IsParameterType(string type) => type is "object" or "array" or "string" or "boolean" or "integer" or "number" or "null";
 
     /// <summary>
-    /// 按 JSON 类型判断，不把字符串转换为布尔值或数值。
+    /// Judging by JSON type, strings are not converted to Boolean or numerical values.
     /// </summary>
     private static bool MatchesType(JToken value, string type) => type switch
     {

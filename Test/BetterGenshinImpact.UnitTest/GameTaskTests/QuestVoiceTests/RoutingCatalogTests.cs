@@ -14,10 +14,10 @@ using Xunit;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>移植回归验证：RoutingCatalogTests。</summary>
+/// <summary>Port regression verification: RoutingCatalogTests. </summary>
 public sealed class RoutingCatalogTests
 {
-    /// <summary>移植回归验证：Reads exact bytes and resolves paths against catalog directory。</summary>
+    /// <summary>Port regression verification: Reads exact bytes and resolves paths against catalog directory. </summary>
     [Fact]
     public async Task Reads_exact_bytes_and_resolves_paths_against_catalog_directory()
     {
@@ -34,7 +34,7 @@ public sealed class RoutingCatalogTests
         Assert.Equal(Convert.ToHexString(SHA256.HashData(bytes)), loaded.CatalogSha256);
     }
 
-    /// <summary>移植回归验证：Bad root and duplicate json fields fail。</summary>
+    /// <summary>Port regression verification: Bad root and duplicate json fields fail. </summary>
     [Theory]
     [InlineData("[]", "Catalog")]
     [InlineData("null", "Catalog")]
@@ -47,7 +47,7 @@ public sealed class RoutingCatalogTests
         await AssertBadAsync(fixture, field);
     }
 
-    /// <summary>移植回归验证：Wrong fields and dangling references fail。</summary>
+    /// <summary>Port regression verification: Wrong fields and dangling references fail. </summary>
     [Theory]
     [InlineData("Version", "3")]
     [InlineData("Version", "\"1\"")]
@@ -70,7 +70,7 @@ public sealed class RoutingCatalogTests
         await AssertBadAsync(fixture, field);
     }
 
-    /// <summary>移植回归验证：Missing required fields fail。</summary>
+    /// <summary>Port regression verification: Missing required fields fail. </summary>
     [Theory]
     [InlineData("Version")]
     [InlineData("Game")]
@@ -85,7 +85,7 @@ public sealed class RoutingCatalogTests
         await AssertBadAsync(fixture, field);
     }
 
-    /// <summary>移植回归验证：Duplicate ids ambiguous labels and invalid speakers fail。</summary>
+    /// <summary>Transplantation regression verification: Duplicate ids ambiguous labels and invalid speakers fail. </summary>
     [Theory]
     [InlineData("Id", "\"genshin.ganyu\"")]
     [InlineData("Id", "\"protagonist\"")]
@@ -105,7 +105,7 @@ public sealed class RoutingCatalogTests
         await AssertBadAsync(fixture, field);
     }
 
-    /// <summary>移植回归验证：Invalid voice fields fail。</summary>
+    /// <summary>Port regression verification: Invalid voice fields fail. </summary>
     [Theory]
     [InlineData("Id", "\"voice.ganyu\"")]
     [InlineData("Id", "\" CONFIGURED \"")]
@@ -121,7 +121,7 @@ public sealed class RoutingCatalogTests
         await AssertBadAsync(fixture, field);
     }
 
-    /// <summary>移植回归验证：Invalid relative asset paths fail。</summary>
+    /// <summary>Port regression verification: Invalid relative asset paths fail. </summary>
     [Theory]
     [InlineData("assets/CON.txt")]
     [InlineData("assets/LPT¹.wav")]
@@ -138,7 +138,7 @@ public sealed class RoutingCatalogTests
         await AssertBadAsync(fixture, "GptWeightsPath");
     }
 
-    /// <summary>移植回归验证：Runtime absolute and drive relative asset paths fail。</summary>
+    /// <summary>Port regression verification: Runtime absolute and drive relative asset paths fail. </summary>
     [Fact]
     public async Task Runtime_absolute_and_drive_relative_asset_paths_fail()
     {
@@ -151,7 +151,7 @@ public sealed class RoutingCatalogTests
         }
     }
 
-    /// <summary>移植回归验证：Nullable references and default missing voice policy are legal。</summary>
+    /// <summary>Port regression verification: Nullable references and default missing voice policy are legal. </summary>
     [Fact]
     public async Task Nullable_references_and_default_missing_voice_policy_are_legal()
     {
@@ -163,7 +163,7 @@ public sealed class RoutingCatalogTests
         Assert.Equal(MissingVoicePolicy.Fallback, (await fixture.CatalogAsync()).MissingVoicePolicy);
     }
 
-    /// <summary>移植回归验证：Missing catalog and cancelled load are distinct。</summary>
+    /// <summary>Transplantation regression verification: Missing catalog and canceled load are distinct. </summary>
     [Fact]
     public async Task Missing_catalog_and_cancelled_load_are_distinct()
     {
@@ -172,7 +172,7 @@ public sealed class RoutingCatalogTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new SpeakerCatalogLoader().LoadAsync(fixture.CatalogPath, new(true)));
     }
 
-    /// <summary>移植回归验证：AssertBadAsync。</summary>
+    /// <summary>Port regression verification: AssertBadAsync. </summary>
     private static async Task AssertBadAsync(RoutingFixture fixture, string field)
     {
         var exception = await Assert.ThrowsAsync<VoiceException>(() => new SpeakerCatalogLoader().LoadAsync(fixture.CatalogPath));

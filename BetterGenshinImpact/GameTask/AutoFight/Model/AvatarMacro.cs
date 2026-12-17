@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.Core.Config;
+using BetterGenshinImpact.Core.Config;
 using BetterGenshinImpact.GameTask.AutoFight.Script;
 using BetterGenshinImpact.Service;
 using System.Collections.Generic;
@@ -8,7 +8,7 @@ namespace BetterGenshinImpact.GameTask.AutoFight.Model;
 public class AvatarMacro
 {
     /// <summary>
-    /// 配置根。本类由 avatar_macro.json 反序列化得到，没有创建方可以传配置，暂时读配置根（见 task-context-removal.md 第 5 节）
+    /// Configure root. This class is obtained by deserializing avatar_macro.json. No creator can pass the configuration and temporarily read the configuration root (see task-context-removal.md Section 5)
     /// </summary>
     private static AllConfig Config => ConfigService.Config!;
 
@@ -20,7 +20,7 @@ public class AvatarMacro
     public string ScriptContent5 { get; set; } = string.Empty;
 
     /// <summary>
-    /// 角色当前使用的战斗宏编号 (1-5)，如果为0则使用默认宏1
+    /// The combat macro number currently used by the character (1-5), if it is 0, the default macro 1 is used
     /// </summary>
     public int MacroPriority { get; set; } = 0;
 
@@ -38,9 +38,9 @@ public class AvatarMacro
     }
 
     /// <summary>
-    /// 验证宏优先级是否有效
+    /// Verify macro priority is valid
     /// </summary>
-    /// <returns>如果优先级有效返回true，否则返回false</returns>
+    /// <returns>Returns true if the priority is valid, otherwise returns false</returns>
     public bool IsValidMacroPriority()
     {
         return MacroPriority >= 0 && MacroPriority <= 5;
@@ -48,20 +48,20 @@ public class AvatarMacro
 
     public string GetScriptContent()
     {
-        // 验证宏优先级的有效性
+        // Verify the validity of macro priority
         if (!IsValidMacroPriority())
         {
-            MacroPriority = 0; // 重置为默认值
+            MacroPriority = 0; // reset to default
         }
 
-        // 如果角色设置了自己的宏优先级，使用角色的；否则使用全局配置
+        // If the role sets its own macro priority, use the role's; otherwise use the global configuration
         var priority = MacroPriority > 0 ? MacroPriority :
                       Config.MacroConfig.CombatMacroPriority;
 
-        // 确保最终优先级在有效范围内
+        // Make sure the final priority is within the valid range
         if (priority < 1 || priority > 5)
         {
-            priority = 1; // 默认使用宏1
+            priority = 1; // Macro 1 is used by default
         }
 
         return GetScriptContent(priority);

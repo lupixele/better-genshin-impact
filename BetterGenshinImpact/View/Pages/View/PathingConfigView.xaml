@@ -39,7 +39,7 @@
                     <ui:TextBlock Margin="0,0,0,8"
                                   FontSize="16"
                                   FontTypography="BodyStrong"
-                                  Text="{i18n:T 地图追踪设置（相关配置优先级从高到低）}" />
+                                  Text="{i18n:T Map tracking settings (related configuration priorities from high to low)}" />
 
                 </StackPanel>
 
@@ -48,8 +48,8 @@
 
                         <ui:TextBlock Margin="0,0,0,8"
                                       FontTypography="BodyStrong"
-                                      Text="{i18n:T 队伍切换设置（路径中存在符合条件的动作、采集物的情况下，自动切换至对应队伍）}" />
-                        <!--  使用ItemsControl来动态显示筛选条件  -->
+                                      Text="{i18n:T Party Switch Settings (auto-switch to the matching party when the path has matching actions or gatherables)}" />
+                        <!--  Use ItemsControl to dynamically display filter conditions  -->
                         <ItemsControl dd:DragDrop.IsDragSource="True"
                                       dd:DragDrop.IsDropTarget="True"
                                       dd:DragDrop.UseDefaultDragAdorner="True"
@@ -61,22 +61,22 @@
                                                      FontSize="20"
                                                      Glyph="&#xe411;"
                                                      Style="{StaticResource FaFontIconStyleForOneDragon}" />
-                                        <!--  采集物、路径动作  -->
+                                        <!--  Collection items, path actions  -->
                                         <ComboBox MinWidth="100"
                                                   Margin="0,0,10,5"
                                                   HorizontalAlignment="Left"
                                                   ItemsSource="{Binding Source={x:Static local:ConditionDefinitions.PartySubjects}}"
                                                   SelectedItem="{Binding Subject, Mode=TwoWay}" />
 
-                                        <!--  包含  -->
+                                        <!--  Include  -->
                                         <ComboBox MinWidth="80"
                                                   Margin="0,0,10,5"
                                                   HorizontalAlignment="Left"
                                                   ItemsSource="{Binding Definition.PredicateOptions}"
                                                   SelectedItem="{Binding Predicate, Mode=TwoWay}" />
 
-                                        <!--  搜索输入框  -->
-                                        <!--  控件颜色及交互状态跟随 WPF-UI 全局主题资源  -->
+                                        <!--  Search input box  -->
+                                        <!--  Control color and interaction status follow WPF-UI global theme resources  -->
                                         <controls:MultiSelectComboBox Width="300"
                                                                       MinWidth="300"
                                                                       ItemsSource="{Binding Definition.ObjectOptions}"
@@ -85,28 +85,28 @@
 
                                         <ui:TextBlock Margin="10,0"
                                                       VerticalAlignment="Center"
-                                                      Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}" Text="{i18n:T 则切换到队伍}" />
+                                                      Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}" Text="{i18n:T then switch to party}" />
 
 
-                                        <!--  结果  -->
+                                        <!--  result  -->
                                         <ui:TextBox MinWidth="160"
                                                     Margin="0,0,10,0"
                                                     Text="{Binding Result, Mode=TwoWay}" />
 
-                                        <!--  清除按钮  -->
+                                        <!--  clear button  -->
                                         <Button
                                             Command="{Binding DataContext.RemovePartyConditionConfigCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                             CommandParameter="{Binding}"
-                                            Content="{i18n:T 删除}" />
+                                            Content="{i18n:T Delete}" />
                                     </WrapPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <!--  添加条件按钮  -->
+                        <!--  Add condition button  -->
                         <Button HorizontalAlignment="Left"
                                 Command="{Binding AddPartyConditionConfigCommand}"
-                                Content="{i18n:T + 添加条件}" />
+                                Content="{i18n:T + Add Condition}" />
                     </StackPanel>
                 </ui:Card>
 
@@ -115,8 +115,8 @@
 
                         <ui:TextBlock Margin="0,0,0,8"
                                       FontTypography="BodyStrong"
-                                      Text="{i18n:T 角色设置（存在多个符合条件的角色情况下，优先使用游戏内编队编号更小的）}" />
-                        <!--  使用ItemsControl来动态显示筛选条件  -->
+                                      Text="{i18n:T 'Character settings (if several match, the one with the lower in-game party slot is used)'}" />
+                        <!--  Use ItemsControl to dynamically display filter conditions  -->
                         <ItemsControl dd:DragDrop.IsDragSource="True"
                                       dd:DragDrop.IsDropTarget="True"
                                       dd:DragDrop.UseDefaultDragAdorner="True"
@@ -128,21 +128,21 @@
                                                      FontSize="20"
                                                      Glyph="&#xe411;"
                                                      Style="{StaticResource FaFontIconStyleForOneDragon}" />
-                                        <!--  角色  -->
+                                        <!--  Role  -->
                                         <ComboBox MinWidth="100"
                                                   Margin="0,0,10,5"
                                                   HorizontalAlignment="Left"
                                                   ItemsSource="{Binding Source={x:Static local:ConditionDefinitions.AvatarSubjects}}"
                                                   SelectedItem="{Binding Subject, Mode=TwoWay}" />
 
-                                        <!--  包含  -->
+                                        <!--  Include  -->
                                         <ComboBox MinWidth="80"
                                                   Margin="0,0,10,5"
                                                   HorizontalAlignment="Left"
                                                   ItemsSource="{Binding Definition.PredicateOptions}"
                                                   SelectedItem="{Binding Predicate}" />
 
-                                        <!--  搜索输入框  -->
+                                        <!--  Search input box  -->
                                         <Grid Width="300" MinWidth="300">
                                             <controls:MultiSelectComboBox
                                                 ItemsSource="{Binding Definition.ObjectOptions}"
@@ -153,29 +153,29 @@
 
                                         <ui:TextBlock Margin="10,0"
                                                       VerticalAlignment="Center"
-                                                      Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}" Text="{i18n:T 则角色执行}" />
+                                                      Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}" Text="{i18n:T then the character will}" />
 
-                                        <!--  结果  -->
+                                        <!--  result  -->
                                         <ComboBox MinWidth="160"
                                                   Margin="0,0,10,0"
                                                   HorizontalAlignment="Left"
                                                   ItemsSource="{Binding Source={x:Static local:ConditionDefinitions.AvatarResultList}}"
                                                   SelectedItem="{Binding Result}" />
 
-                                        <!--  清除按钮  -->
+                                        <!--  clear button  -->
                                         <Button
                                             Command="{Binding DataContext.RemoveAvatarConditionConfigCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                             CommandParameter="{Binding}"
-                                            Content="{i18n:T 删除}" />
+                                            Content="{i18n:T Delete}" />
                                     </WrapPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <!--  添加条件按钮  -->
+                        <!--  Add condition button  -->
                         <Button HorizontalAlignment="Left"
                                 Command="{Binding AddAvatarConditionConfigCommand}"
-                                Content="{i18n:T + 添加条件}" />
+                                Content="{i18n:T + Add Condition}" />
                     </StackPanel>
                 </ui:Card>
 
@@ -192,12 +192,12 @@
                             <ui:TextBlock Grid.Row="0"
                                           Grid.Column="0"
                                           FontTypography="Body"
-                                          Text="{i18n:T 使用小道具的间隔时间（毫秒）}"
+                                          Text="{i18n:T Gadget Use Interval (ms)}"
                                           TextWrapping="Wrap" />
                             <ui:TextBlock Grid.Row="1"
                                           Grid.Column="0"
                                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                          Text="{i18n:T 在移动期间自动使用小道具，填0为不使用}"
+                                          Text="{i18n:T Automatically use a gadget while moving. 0 disables this.}"
                                           TextWrapping="Wrap" />
                         </Grid>
                     </ui:CardControl.Header>
@@ -223,12 +223,12 @@
                             <ui:TextBlock Grid.Row="0"
                                           Grid.Column="0"
                                           FontTypography="Body"
-                                          Text="{i18n:T 开启自动吃药}"
+                                          Text="{i18n:T Enable Auto Potion}"
                                           TextWrapping="Wrap" />
                             <ui:TextBlock Grid.Row="1"
                                           Grid.Column="0"
                                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                          Text="{i18n:T 检测到红血状态时自动使用便携营养袋}"
+                                          Text="{i18n:T Use NRE (Menu 30) automatically when HP is low}"
                                           TextWrapping="Wrap" />
                         </Grid>
                     </ui:CardControl.Header>
@@ -252,12 +252,12 @@
                             <ui:TextBlock Grid.Row="0"
                                           Grid.Column="0"
                                           FontTypography="Body"
-                                          Text="{i18n:T 低血量回复时机}"
+                                          Text="{i18n:T Low HP Recovery Timing}"
                                           TextWrapping="Wrap" />
                             <ui:TextBlock Grid.Row="1"
                                           Grid.Column="0"
                                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                          Text="{i18n:T 选择低血量时的回复策略：任何路径点/只在传送点/不回复}"
+                                          Text="{i18n:T Healing policy at low HP: any waypoint / teleport waypoints only / no healing}"
                                           TextWrapping="Wrap" />
                         </Grid>
                     </ui:CardControl.Header>
@@ -273,7 +273,7 @@
             </StackPanel>
         </ScrollViewer>
 
-        <ui:TitleBar Name="MyTitleBar" Grid.Row="0" Title="{i18n:T 地图追踪设置}">
+        <ui:TitleBar Name="MyTitleBar" Grid.Row="0" Title="{i18n:T Map Tracking Settings}">
             <ui:TitleBar.Icon>
                 <ui:ImageIcon Source="pack://application:,,,/Resources/Images/logo.png" />
             </ui:TitleBar.Icon>

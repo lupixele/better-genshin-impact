@@ -15,17 +15,17 @@ using Xunit;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>移植回归验证：TtsTransportTests。</summary>
+/// <summary>Port regression verification: TtsTransportTests. </summary>
 public sealed class TtsTransportTests : IDisposable
 {
-    /// <summary>移植回归验证： directory。</summary>
+    /// <summary>Port regression verification: directory. </summary>
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "QuestVoiceTtsTests", Guid.NewGuid().ToString("N"));
-    /// <summary>当前实例采用的配置快照。</summary>
+    /// <summary>The configuration snapshot used by the current instance. </summary>
     private readonly AppSettings _settings;
-    /// <summary>移植回归验证： request。</summary>
+    /// <summary>Port regression verification: request. </summary>
     private readonly TtsRequest _request;
 
-    /// <summary>移植回归验证：TtsTransportTests。</summary>
+    /// <summary>Port regression verification: TtsTransportTests. </summary>
     public TtsTransportTests()
     {
         Directory.CreateDirectory(_directory);
@@ -38,7 +38,7 @@ public sealed class TtsTransportTests : IDisposable
         _request = new("你好，旅行者。", new("甘雨", model, model, [new(reference, "你好。") ]));
     }
 
-    /// <summary>移植回归验证：Real protocol encodes paths reapplies weights and posts configured json。</summary>
+    /// <summary>Port regression verification: Real protocol encodes paths reapplies weights and posts configured json. </summary>
     [Fact]
     public async Task Real_protocol_encodes_paths_reapplies_weights_and_posts_configured_json()
     {
@@ -71,7 +71,7 @@ public sealed class TtsTransportTests : IDisposable
         Assert.True(first.SynthesisSeconds >= first.TimeToFirstByteSeconds);
     }
 
-    /// <summary>移植回归验证：Cancelled response keeps ownership until eof and discards old result。</summary>
+    /// <summary>Transplantation regression verification: Canceled response keeps ownership until eof and discards old result. </summary>
     [Fact]
     public async Task Cancelled_response_keeps_ownership_until_eof_and_discards_old_result()
     {
@@ -101,7 +101,7 @@ public sealed class TtsTransportTests : IDisposable
         Assert.Equal(6, calls);
     }
 
-    /// <summary>移植回归验证：Header then disconnect never repairs partial audio and blocks reentry。</summary>
+    /// <summary>Port regression verification: Header then disconnect never repairs partial audio and blocks reentry. </summary>
     [Fact]
     public async Task Header_then_disconnect_never_repairs_partial_audio_and_blocks_reentry()
     {
@@ -114,7 +114,7 @@ public sealed class TtsTransportTests : IDisposable
         Assert.Equal(VoiceErrorCode.BackendUnknown, error.Code);
     }
 
-    /// <summary>移植回归验证：Failures keep their cause and uncertainty。</summary>
+    /// <summary>Transplantation regression verification: Failures keep their cause and uncertainty. </summary>
     [Theory]
     [InlineData("refused", VoiceErrorCode.Unreachable, false)]
     [InlineData("weight", VoiceErrorCode.WeightRejected, false)]
@@ -137,7 +137,7 @@ public sealed class TtsTransportTests : IDisposable
         Assert.Equal(unknown, error.BackendUnknown);
     }
 
-    /// <summary>移植回归验证：Empty input is client configuration error without network。</summary>
+    /// <summary>Portation regression verification: Empty input is client configuration error without network. </summary>
     [Fact]
     public async Task Empty_input_is_client_configuration_error_without_network()
     {
@@ -146,7 +146,7 @@ public sealed class TtsTransportTests : IDisposable
         Assert.Equal(VoiceErrorCode.Configuration, error.Code);
     }
 
-    /// <summary>移植回归验证：Malformed weight acknowledgement is a backend rejection。</summary>
+    /// <summary>Transplant regression verification: Malformed weight acknowledgment is a backend rejection. </summary>
     [Fact]
     public async Task Malformed_weight_acknowledgement_is_a_backend_rejection()
     {
@@ -156,7 +156,7 @@ public sealed class TtsTransportTests : IDisposable
         Assert.Equal(VoiceErrorCode.WeightRejected, error.Code);
     }
 
-    /// <summary>移植回归验证：Cancelled body is discarded before audio validation after normal eof。</summary>
+    /// <summary>Transplantation regression verification: Canceled body is discarded before audio validation after normal eof. </summary>
     [Fact]
     public async Task Cancelled_body_is_discarded_before_audio_validation_after_normal_eof()
     {
@@ -171,7 +171,7 @@ public sealed class TtsTransportTests : IDisposable
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => operation);
     }
 
-    /// <summary>移植回归验证：Shutdown is local cancellation with unknown remote state not an elapsed timeout。</summary>
+    /// <summary>Porting regression verification: Shutdown is local cancellation with unknown remote state not an elapsed timeout. </summary>
     [Fact]
     public async Task Shutdown_is_local_cancellation_with_unknown_remote_state_not_an_elapsed_timeout()
     {
@@ -186,30 +186,30 @@ public sealed class TtsTransportTests : IDisposable
         Assert.True(error.BackendUnknown);
     }
 
-    /// <summary>移植回归验证：Engine。</summary>
+    /// <summary>Port regression verification: Engine. </summary>
     private GptSovitsEngine Engine(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> handler)
         => new(_ => new HttpClient(new Handler(handler)), new ReferenceAudioSelector(), new WavProcessor());
-    /// <summary>移植回归验证：Success。</summary>
+    /// <summary>Port regression verification: Success. </summary>
     private static HttpResponseMessage Success() => new(HttpStatusCode.OK) { Content = new StringContent("{\"message\":\"success\"}") };
-    /// <summary>移植回归验证：Audio。</summary>
+    /// <summary>Port regression verification: Audio. </summary>
     private static HttpResponseMessage Audio() => new(HttpStatusCode.OK) { Content = new ByteArrayContent(WavAndReferenceTests.Wave(32000, [200, -200])) };
-    /// <summary>释放本实例拥有的本地资源。</summary>
+    /// <summary>Release local resources owned by this instance. </summary>
     public void Dispose() => Directory.Delete(_directory, true);
 
-    /// <summary>移植回归验证：Handler。</summary>
+    /// <summary>Port regression verification: Handler. </summary>
     private sealed class Handler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> handler) : HttpMessageHandler
     {
-        /// <summary>移植回归验证：SendAsync。</summary>
+        /// <summary>Port regression verification: SendAsync. </summary>
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => handler(request, cancellationToken);
     }
-    /// <summary>移植回归验证：HeldStream。</summary>
+    /// <summary>Port regression verification: HeldStream. </summary>
     private sealed class HeldStream(byte[] bytes) : MemoryStream(bytes)
     {
-        /// <summary>移植回归验证：Waiting。</summary>
+        /// <summary>Port regression verification: Waiting. </summary>
         public TaskCompletionSource Waiting { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        /// <summary>移植回归验证：Release。</summary>
+        /// <summary>Port regression verification: Release. </summary>
         public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        /// <summary>异步读取并校验 OCR 执行诊断或图像快照。</summary>
+        /// <summary>Asynchronously read and verify OCR to perform diagnostics or image snapshots. </summary>
         public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
         {
             if (Position >= Length)
@@ -220,17 +220,17 @@ public sealed class TtsTransportTests : IDisposable
             return await base.ReadAsync(buffer, cancellationToken);
         }
     }
-    /// <summary>移植回归验证：BrokenStream。</summary>
+    /// <summary>Port regression verification: BrokenStream. </summary>
     private sealed class BrokenStream(byte[] bytes) : MemoryStream(bytes)
     {
-        /// <summary>异步读取并校验 OCR 执行诊断或图像快照。</summary>
+        /// <summary>Asynchronously read and verify OCR to perform diagnostics or image snapshots. </summary>
         public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
             => Position >= Length ? ValueTask.FromException<int>(new IOException("connection closed mid-body")) : base.ReadAsync(buffer, cancellationToken);
     }
-    /// <summary>移植回归验证：InlineProgress。</summary>
+    /// <summary>Port regression verification: InlineProgress. </summary>
     internal sealed class InlineProgress<T>(Action<T> action) : IProgress<T>
     {
-        /// <summary>移植回归验证：Report。</summary>
+        /// <summary>Port regression verification: Report. </summary>
         public void Report(T value) => action(value);
     }
 }

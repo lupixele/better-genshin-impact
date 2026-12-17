@@ -3,12 +3,12 @@ using System.Collections.Generic;
 namespace BetterGenshinImpact.Infrastructure.Storage;
 
 /// <summary>
-/// 存储区域来源。各功能实现它来登记自己占用的磁盘区域，可以返回动态数量的区域（如每个云原神实例一项）
+/// Storage area source. Each function implements it to register the disk area it occupies, and can return a dynamic number of areas (such as one for each Yuanyuanshin instance)
 /// </summary>
 public interface IStorageAreaProvider
 {
     /// <summary>
-    /// 当前的存储区域。每次打开存储空间窗口时重新获取
+    /// The current storage area. Re-acquire every time the storage space window is opened
     /// </summary>
     IEnumerable<StorageArea> GetAreas();
 }

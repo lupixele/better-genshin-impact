@@ -7,34 +7,34 @@ using BetterGenshinImpact.Core.Recognition.ONNX;
 namespace BetterGenshinImpact.Core.Recognition.Ncnn;
 
 /// <summary>
-///     ncnn 模型（.param/.bin）的统一路径解析。
-///     模型由「ncnn 模型资源插件」（id = ncnn_models）分发，安装后位于
-///     <c>Plugins/ncnn_models/Models/&lt;类别&gt;/Ncnn/</c>；插件未安装时回退到旧的
-///     <c>Assets/Model/&lt;类别&gt;/Ncnn/</c>（兼容开发期/旧布局）。
+///     Unified path parsing for ncnn models (.param/.bin).
+///     The model is distributed by "ncnn model resource plug-in" (id = ncnn_models). After installation, it is located at
+///     <c>Plugins/ncnn_models/Models/&lt;Category&gt;/Ncnn/</c>; Fall back to the old one when the plug-in is not installed
+///     <c>Assets/Model/&lt;Category&gt;/Ncnn/</c> (compatible with development period/old layout).
 /// </summary>
 /// <remarks>
-///     插件启用与否不影响模型读取——本类只看文件是否存在，与插件系统的可插拔机制无关。
-///     所有 ncnn 后端与诊断代码都从这里取目录，避免路径常量散落。
+///     Whether the plug-in is enabled or not does not affect model reading - this class only checks whether the file exists and has nothing to do with the pluggable mechanism of the plug-in system.
+///     All ncnn backends and diagnostic codes are taken from this directory to avoid path constants being scattered.
 /// </remarks>
 public static class NcnnModelPaths
 {
-    /// <summary>ncnn 模型资源插件的标识（同时是安装目录名）。</summary>
+    /// <summary>ncnn The identifier of the model resource plug-in (also the name of the installation directory). </summary>
     public const string PluginId = "ncnn_models";
 
-    /// <summary>插件内模型根目录（相对启动目录）。</summary>
+    /// <summary>The model root directory in the plug-in (relative to the startup directory). </summary>
     private static readonly string PluginModelsRoot = Path.Combine("Plugins", PluginId, "Models");
 
-    /// <summary>OCR 模型在插件内的类别目录名。</summary>
+    /// <summary>The category directory name of the OCR model in the plug-in. </summary>
     private const string OcrCategory = "PaddleOCR";
 
     /// <summary>
-    ///     OCR 模型目录（det_dyn / rec_dyn）。优先插件目录，回退旧资产目录。
+    ///     OCR model directory (det_dyn/rec_dyn). Prioritize the plug-in directory and fall back to the old asset directory.
     /// </summary>
     public static string OcrModelDirectory => Resolve(OcrCategory, @"Assets\Model\PaddleOCR\Ncnn");
 
     /// <summary>
-    ///     按 ONNX 模型取对应的 ncnn 目录。从 ONNX 相对路径
-    ///     <c>Assets\Model\&lt;类别&gt;\&lt;stem&gt;.onnx</c> 提取类别，优先插件目录，回退同目录 Ncnn 子目录。
+    ///     Get the corresponding ncnn directory according to the ONNX model. From ONNX relative path
+    ///     <c>Assets\Model\&lt;Category&gt;\&lt;stem&gt;.onnx</c> Extract the category, give priority to the plug-in directory, and fall back to the Ncnn subdirectory of the same directory.
     /// </summary>
     public static string YoloModelDirectory(BgiOnnxModel model)
     {
@@ -44,8 +44,8 @@ public static class NcnnModelPaths
     }
 
     /// <summary>
-    ///     解析某类别的 ncnn 目录：插件目录含 .param/.bin 时用插件，否则回退旧目录。
-    ///     用「目录存在且有任意 .param」判断插件是否已安装该类别，避免空目录误判。
+    ///     Parse the ncnn directory of a certain category: use the plug-in when the plug-in directory contains .param/.bin, otherwise it will fall back to the old directory.
+    ///     Use "the directory exists and has any .param" to determine whether the plug-in has installed this category to avoid misjudgment of empty directories.
     /// </summary>
     private static string Resolve(string category, string legacyRelative)
     {
@@ -72,8 +72,8 @@ public static class NcnnModelPaths
     }
 
     /// <summary>
-    ///     从相对路径 <c>Assets\Model\&lt;类别&gt;\...</c> 提取类别段（Model 后的第一段）。
-    ///     兼容 / 与 \ 分隔符；不符合约定时返回 null（调用方回退旧逻辑）。
+    ///     Extract the category segment (the first segment after Model) from the relative path <c>Assets\Model\&lt;Category&gt;\...</c>.
+    ///     Compatible with / and \ delimiters; returns null if convention is not met (caller falls back to old logic).
     /// </summary>
     private static string? ExtractCategory(string? relativePath)
     {

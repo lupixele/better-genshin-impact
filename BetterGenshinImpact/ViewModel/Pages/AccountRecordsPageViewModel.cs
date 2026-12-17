@@ -20,45 +20,45 @@ using Wpf.Ui;
 namespace BetterGenshinImpact.ViewModel.Pages;
 
 /// <summary>
-/// 管理账号记录分页、账户选择与库存服务；其他分页暂保留占位。
-/// UID 列表来自 Pulonia 账户目录中填写了 UID 的账户，新增、修改 UID 与删除账户都在 Pulonia 账户页进行。
+/// Manage account record pages, account selection and inventory services; other pages are temporarily reserved.
+/// The UID list comes from accounts with UIDs filled in in the Pulonia account directory. Adding, modifying UIDs, and deleting accounts are all done on the Pulonia account page.
 /// </summary>
 public partial class AccountRecordsPageViewModel : ViewModel
 {
-    /// <summary>账号持久化服务。</summary>
+    /// <summary>Account persistence service. </summary>
     private readonly InventoryStore _store;
-    /// <summary>Pulonia 账户服务：提供账户目录与本实例当前账户，导入时为不在目录中的 UID 新建账户。</summary>
+    /// <summary>Pulonia Account Service: Provides an account directory and the current account of this instance. When importing, create a new account for a UID that is not in the directory. </summary>
     private readonly IPuloniaAccountService _accounts;
-    /// <summary>页面导航，用于“管理账户”跳转到账户页；测试直接构造时为空。</summary>
+    /// <summary>Page navigation, used for "Manage Account" to jump to the account page; it is empty when the test is constructed directly. </summary>
     private readonly INavigationService? _navigation;
-    /// <summary>页面所在的 UI 线程；账户服务的事件可能来自后台线程。</summary>
+    /// <summary>The UI thread where the page is located; events of the account service may come from the background thread. </summary>
     private readonly Dispatcher _dispatcher;
-    /// <summary>页面是否正在显示；只在显示期间响应账户目录变化，隐藏时由下次进入重新读取。</summary>
+    /// <summary>Whether the page is being displayed; it only responds to changes in the account directory during the display period, and will be re-read next time when it is hidden. </summary>
     private bool _isActive;
-    /// <summary>是否已经成功读取过账户目录；读取前不显示“没有账户”的提示。</summary>
+    /// <summary>Whether the account directory has been successfully read; the "no account" prompt will not be displayed before reading. </summary>
     private bool _accountsLoaded;
-    /// <summary>账户页“打开狛荷屋”或导入完成后要选中的 UID，下次加载时应用；没有请求时为 null。</summary>
+    /// <summary>The UID to be selected in "Open Koga House" on the account page or after the import is completed, will be applied the next time it is loaded; it will be null if there is no request. </summary>
     private string? _requestedUid;
-    /// <summary>库存子分页。</summary>
+    /// <summary>Inventory sub-page. </summary>
     public AccountRecordsInventoryViewModel Inventory { get; }
 
-    /// <summary>所有分页共享的列宽恢复信号，不影响排序和库存内容。</summary>
+    /// <summary>The column width recovery signal shared by all paginations does not affect sorting and inventory content. </summary>
     [ObservableProperty] private int _columnWidthResetVersion;
 
-    /// <summary>通知各分页恢复 XAML 中定义的初始列宽。</summary>
+    /// <summary>Notify each page to restore the initial column width defined in XAML. </summary>
     [RelayCommand]
     private void ResetColumnWidths() => ColumnWidthResetVersion++;
 
     /// <summary>
-    /// 两次确认后重置全部账户的狛荷屋数据和设置，并同步页面的筛选与显示偏好。
-    /// UID 列表来自账户目录，不受重置影响；所选账户保持不变，重新读取后显示为空库存。
+    /// After confirming twice, the Kogaya data and settings of all accounts will be reset, and the filtering and display preferences of the page will be synchronized.
+    /// The UID list comes from the account directory and is not affected by resets; the selected accounts remain unchanged and show an empty inventory when reread.
     /// </summary>
     [RelayCommand]
     private async Task ResetToDefaults()
     {
-        if (await ThemedMessageBox.ShowAsync("将清空所有账户的狛荷屋库存、异常、事件和快照，并把补充字典、来源字典、Warning 规则及狛荷屋设置恢复为预设值。账户目录不受影响。是否继续？",
+        if (await ThemedMessageBox.ShowAsync("All accounts will be cleared of Kogaya inventory, exceptions, events, and snapshots, and the supplementary dictionary, source dictionary, Warning rules, and Kogaya settings will be restored to default values. Account directories are not affected. Continue?",
                 "重置为预设值（1/2）", MessageBoxButton.YesNo, ThemedMessageBox.MessageBoxIcon.Warning) != MessageBoxResult.Yes) return;
-        if (await ThemedMessageBox.ShowAsync("再次确认：此操作影响所有账户，覆盖全部自定义字典和狛荷屋配置。原数据会保留在 AccountRecords 同级备份目录，但界面不提供撤销。确定执行重置？",
+        if (await ThemedMessageBox.ShowAsync("Confirm again: This operation affects all accounts, covering all custom dictionaries and Koga House configurations. The original data will be retained in the backup directory at the same level as AccountRecords, but the interface does not provide undo. Are you sure you want to perform the reset?",
                 "最终确认（2/2）", MessageBoxButton.YesNo, ThemedMessageBox.MessageBoxIcon.Warning) != MessageBoxResult.Yes) return;
         try
         {
@@ -70,19 +70,19 @@ public partial class AccountRecordsPageViewModel : ViewModel
             Inventory.SearchText = "";
             Inventory.AllCategoriesSelected = true;
             ResetColumnWidths();
-            // 先清空库存显示，Load 随之重新读取偏好并完整读取所选账户
+            // First clear the inventory display, Load then re-reads the preferences and completely reads the selected account
             await Inventory.SelectUidAsync(null);
             await Load();
-            await ThemedMessageBox.ShowAsync("已重置为预设值，所有账户的狛荷屋记录已清空。", "重置完成", MessageBoxButton.OK);
+            await ThemedMessageBox.ShowAsync("It has been reset to default values ​​and all accounts' records of Komaga House have been cleared.", "Reset completed", MessageBoxButton.OK);
         }
-        catch (Exception ex) { await ThemedMessageBox.ShowAsync(AccountRecordsErrorMessages.Describe(ex), "重置失败", MessageBoxButton.OK, ThemedMessageBox.MessageBoxIcon.Error); }
+        catch (Exception ex) { await ThemedMessageBox.ShowAsync(AccountRecordsErrorMessages.Describe(ex), "Reset failed", MessageBoxButton.OK, ThemedMessageBox.MessageBoxIcon.Error); }
     }
 
-    /// <summary>注入公共存储、独立的库存分页模型与 Pulonia 账户服务，并订阅账户目录变化。</summary>
-    /// <param name="store">狛荷屋库存存储</param>
-    /// <param name="inventory">库存子分页</param>
-    /// <param name="accounts">Pulonia 账户服务</param>
-    /// <param name="navigation">页面导航；测试直接构造时为空</param>
+    /// <summary>Inject public storage, independent inventory paging model and Pulonia account service, and subscribe to account directory changes. </summary>
+    /// <param name="store">Komakariya Inventory Storage</param>
+    /// <param name="inventory">Inventory sub-page</param>
+    /// <param name="accounts">Pulonia Account Services</param>
+    /// <param name="navigation">Page navigation; empty when tested directly constructed </param>
     public AccountRecordsPageViewModel(InventoryStore store, AccountRecordsInventoryViewModel inventory, IPuloniaAccountService accounts,
         INavigationService? navigation = null)
     {
@@ -90,45 +90,45 @@ public partial class AccountRecordsPageViewModel : ViewModel
         _accounts = accounts;
         _navigation = navigation;
         _dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
-        // 页面视图模型为单例，订阅与应用同寿命，不需要退订
+        // The page view model is a singleton, the subscription has the same lifespan as the application, and there is no need to unsubscribe.
         _accounts.AccountsChanged += OnAccountsChanged;
     }
-    /// <summary>各分页独立保留搜索词；库存已接入过滤，其余分页等待实现。</summary>
+    /// <summary>Each page retains search terms independently; the inventory has been filtered, and the remaining pages are waiting to be implemented. </summary>
     private readonly string[] _searchTexts = ["", "", ""];
 
-    /// <summary>账户目录中填写了 UID 的账户，顺序与账户列表一致；选中值为 UID。</summary>
+    /// <summary>Accounts with UIDs filled in in the account directory, in the same order as the account list; the selected value is UID. </summary>
     public ObservableCollection<AccountRecordsAccountOption> UidOptions { get; } = [];
 
-    /// <summary>账户目录已读取，但没有任何填写 UID 的账户；此时提示到账户页填写 UID。</summary>
+    /// <summary>The account directory has been read, but there is no account with UID filled in; at this time, you are prompted to fill in the UID on the account page. </summary>
     public bool HasNoAccounts => _accountsLoaded && UidOptions.Count == 0;
 
-    /// <summary>当前分页索引。</summary>
+    /// <summary>Current paging index. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CurrentTabTitle))]
     [NotifyPropertyChangedFor(nameof(SearchPlaceholder))]
     [NotifyPropertyChangedFor(nameof(SearchText))]
     private int _selectedTabIndex;
 
-    /// <summary>当前选择的 UID；尚无账户时保持空白。</summary>
+    /// <summary>The currently selected UID; leave blank if there is no account yet. </summary>
     [ObservableProperty]
     private string? _selectedUid;
 
-    /// <summary>UID 下拉列表的展开状态，由标准选择控件维护。</summary>
+    /// <summary>UID The expanded state of the drop-down list, maintained by the standard selection control. </summary>
     [ObservableProperty]
     private bool _isUidDropDownOpen;
 
-    /// <summary>当前分页名称，用于搜索框提示。</summary>
+    /// <summary>Current page name, used for search box prompts. </summary>
     public string CurrentTabTitle => SelectedTabIndex switch
     {
-        1 => "材料需求",
-        2 => "活动日历",
-        _ => "库存记录"
+        1 => "Material requirements",
+        2 => "events calendar",
+        _ => "Inventory records"
     };
 
-    /// <summary>搜索框提示当前搜索的分页。</summary>
-    public string SearchPlaceholder => $"搜索{CurrentTabTitle}";
+    /// <summary>The search box prompts the current search page. </summary>
+    public string SearchPlaceholder => $"Search{CurrentTabTitle}";
 
-    /// <summary>当前分页的搜索词，不改变其他分页的输入。</summary>
+    /// <summary>The search term of the current page does not change the input of other pages. </summary>
     public string SearchText
     {
         get => _searchTexts[Math.Clamp(SelectedTabIndex, 0, _searchTexts.Length - 1)];
@@ -139,16 +139,16 @@ public partial class AccountRecordsPageViewModel : ViewModel
         }
     }
 
-    /// <summary>账号切换由子模型保证异步结果不会串号。</summary>
+    /// <summary>The sub-model of account switching ensures that asynchronous results will not be aliased. </summary>
     partial void OnSelectedUidChanged(string? value) => _ = Inventory.SelectUidAsync(value);
 
     /// <summary>
-    /// 记下要选中的 UID，供账户页“打开狛荷屋”在导航前调用；页面加载时应用，UID 不在账户目录中时按默认选择。
+    /// Note down the UID to be selected so that it can be called by "Open Koga House" on the account page before navigation; it will be applied when the page is loaded. If the UID is not in the account directory, it will be selected by default.
     /// </summary>
-    /// <param name="uid">要选中的完整 UID</param>
+    /// <param name="uid">Full UID</param> to be selected
     public void RequestSelectUid(string uid) => _requestedUid = uid;
 
-    /// <summary>页面进入时按账户目录同步 UID 列表并选中账户，在数据未变时复用当前库存快照。</summary>
+    /// <summary>When entering the page, synchronize the UID list according to the account directory and select the account, and reuse the current inventory snapshot when the data does not change. </summary>
     [RelayCommand]
     private async Task Load()
     {
@@ -156,37 +156,37 @@ public partial class AccountRecordsPageViewModel : ViewModel
         try
         {
             if (Inventory.Uid == null) await Inventory.LoadPreferencesAsync();
-            // 1. 读取账户目录：只列出填写了狛荷屋可用 UID 的账户（首位为 0 的 UID 不能作为数据目录），顺序与账户列表一致
+            // 1. Read the account directory: only the accounts that have filled in the available UID of Koga House are listed (the UID with the first 0 cannot be used as the data directory), the order is consistent with the account list
             var settings = await _accounts.LoadAccountsAsync();
             var options = settings.Accounts.Where(account => account.Uid is { } uid && InventoryStore.IsValidUid(uid))
                 .Select(account => new AccountRecordsAccountOption(account.Id, account.Name, account.Uid!)).ToArray();
-            // 2. 同步前记下所选账户：同步时下拉框可能把选中值清空，账户 UID 修改后仍要选中同一账户
+            // 2. Note down the selected account before synchronization: the drop-down box may clear the selected value during synchronization, and the same account must still be selected after the account UID is modified.
             var selectedAccountId = UidOptions.FirstOrDefault(option => option.Uid == SelectedUid)?.AccountId;
             var selectedUid = SelectedUid;
             SyncOptions(options);
             _accountsLoaded = true;
             OnPropertyChanged(nameof(HasNoAccounts));
-            // 3. 选中请求的 UID、原来的账户或默认账户；未变化时只检查库存文件是否更新
+            // 3. Select the requested UID, original account or default account; if there is no change, only check whether the inventory file has been updated.
             var target = await ChooseUidAsync(options, selectedAccountId, selectedUid);
             _requestedUid = null;
             if (SelectedUid != target) SelectedUid = target;
             else await Inventory.ResumeAsync(SelectedUid);
         }
-        catch (Exception ex) { await ThemedMessageBox.ShowAsync(AccountRecordsErrorMessages.Describe(ex), "读取狛荷屋记录", MessageBoxButton.OK); }
+        catch (Exception ex) { await ThemedMessageBox.ShowAsync(AccountRecordsErrorMessages.Describe(ex), "Read the records of Komakariya", MessageBoxButton.OK); }
     }
 
     /// <summary>
-    /// 按账户目录原位更新下拉框选项：删除已不在目录中的项，按目录顺序插入新项或移动已有项，名称变化时原位改名。
-    /// 未变化时不触碰集合，避免下拉框清空选中值引起库存重新加载。
+    /// Update the drop-down box options in place according to the account directory: delete items that are no longer in the directory, insert new items or move existing items in directory order, and rename in place when the name changes.
+    /// Do not touch the collection when it has not changed, to avoid inventory reloading caused by clearing the selected value in the drop-down box.
     /// </summary>
-    /// <param name="options">账户目录中可用于狛荷屋的账户，顺序与账户列表一致</param>
+    /// <param name="options">Accounts that can be used for Komaharaya in the account directory, the order is consistent with the account list</param>
     private void SyncOptions(IReadOnlyList<AccountRecordsAccountOption> options)
     {
-        // 1. 删除已不在目录中的账户，或 UID 已改由其他账户使用的旧项
+        // 1. Delete old entries for accounts that are no longer in the directory, or whose UID has been changed to another account
         for (var index = UidOptions.Count - 1; index >= 0; index--)
             if (!options.Any(option => option.Uid == UidOptions[index].Uid && option.AccountId == UidOptions[index].AccountId))
                 UidOptions.RemoveAt(index);
-        // 2. 按目录顺序插入新账户、移动已有账户，并同步名称
+        // 2. Insert new accounts in directory order, move existing accounts, and synchronize names
         for (var index = 0; index < options.Count; index++)
         {
             var option = options[index];
@@ -203,31 +203,31 @@ public partial class AccountRecordsPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 决定要选中的 UID：账户页请求的 UID → 原来选中的账户（UID 修改后取新 UID）→ 原来的 UID → 本实例当前账户 → 第一个账户。
+    /// Determine the UID to be selected: the UID requested by the account page → the originally selected account (the new UID will be obtained after the UID is modified) → the original UID → the current account of this instance → the first account.
     /// </summary>
-    /// <param name="options">账户目录中可用于狛荷屋的账户</param>
-    /// <param name="selectedAccountId">同步前选中的账户 ID</param>
-    /// <param name="selectedUid">同步前选中的 UID</param>
-    /// <returns>要选中的 UID；没有可用账户时为 null</returns>
+    /// <param name="options">Accounts available for Komaharaya in the account directory</param>
+    /// <param name="selectedAccountId">Account ID selected before synchronization</param>
+    /// <param name="selectedUid">The UID</param> selected before synchronization
+    /// <returns>The UID to be selected; null if no account is available</returns>
     private async Task<string?> ChooseUidAsync(IReadOnlyList<AccountRecordsAccountOption> options, string? selectedAccountId, string? selectedUid)
     {
         if (options.Count == 0) return null;
         if (_requestedUid is { } requested && options.Any(option => option.Uid == requested)) return requested;
         if (options.FirstOrDefault(option => option.AccountId == selectedAccountId) is { } sameAccount) return sameAccount.Uid;
         if (selectedUid != null && options.Any(option => option.Uid == selectedUid)) return selectedUid;
-        // 首次打开或所选账户已不在目录中：默认选中本实例当前账户，它没有 UID 时选第一个有 UID 的账户
+        // When opening for the first time or the selected account is no longer in the directory: the current account of this instance is selected by default. If it does not have a UID, the first account with a UID is selected.
         var currentAccountId = await _accounts.GetCurrentAccountIdAsync(_accounts.CurrentInstanceKey);
         return (options.FirstOrDefault(option => option.AccountId == currentAccountId) ?? options[0]).Uid;
     }
 
-    /// <summary>账户目录在本进程保存后，页面正在显示时重新读取 UID 列表；隐藏时由下次进入读取。</summary>
+    /// <summary>After the account directory is saved in this process, the UID list will be read again when the page is displayed; when it is hidden, it will be read next time. </summary>
     private void OnAccountsChanged(object? sender, EventArgs e)
         => _dispatcher.InvokeAsync(() =>
         {
             if (_isActive) _ = Load();
         });
 
-    /// <summary>关闭 UID 下拉框并跳转到 Pulonia 账户页；新增账户、修改 UID 和删除账户都在账户页进行。</summary>
+    /// <summary>Close the UID drop-down box and jump to the Pulonia account page; adding accounts, modifying UIDs and deleting accounts are all done on the account page. </summary>
     [RelayCommand]
     private void ManageAccounts()
     {
@@ -235,14 +235,14 @@ public partial class AccountRecordsPageViewModel : ViewModel
         _navigation?.Navigate(typeof(PuloniaAccountsPage));
     }
 
-    /// <summary>保留蓝色按钮的开发占位入口，与文件导入导出分开。</summary>
+    /// <summary>Retain the development placeholder entrance of the blue button, separate from file import and export. </summary>
     [RelayCommand]
     private void OpenPlaceholder() => new AccountRecordsPlaceholderDialog
     {
         Owner = Application.Current.MainWindow
     }.ShowDialog();
 
-    /// <summary>从菜单导入账户库存；目标 UID 不在账户目录中时确认后先建账户，关闭后同步 UID 列表和库存结果。</summary>
+    /// <summary>Import account inventory from the menu; if the target UID is not in the account directory, confirm and create the account first, and then synchronize the UID list and inventory results after closing. </summary>
     [RelayCommand]
     private async Task OpenImport()
     {
@@ -260,19 +260,19 @@ public partial class AccountRecordsPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 导入前确认目标 UID 在账户目录中：不在时询问“创建账户“账户 尾号 xxxx”并导入？”，确认后新建账户
-    /// （名称重复时加序号，服务器时区与账户页新增账户的默认值一致）。在人工操作门禁外调用，避免与账户保存后的数据改名互相等待。
+    /// Before importing, confirm that the target UID is in the account directory: if it is not there, it will ask "Create an account "account tail number xxxx" and import it?", and create a new account after confirmation.
+    /// (Add a serial number when the name is repeated, and the server time zone is consistent with the default value for new accounts on the account page). Call outside the manual access control to avoid waiting for the data to be renamed after the account is saved.
     /// </summary>
-    /// <param name="uid">导入目标的完整 UID</param>
-    /// <returns>账户已存在或已创建时为 true；用户取消时为 false</returns>
+    /// <param name="uid"> Import target’s full UID </param>
+    /// <returns> true when the account already exists or has been created; false when the user cancels </returns>
     internal async Task<bool> EnsureImportAccountAsync(string uid)
     {
-        // 1. 账户目录中已有该 UID 时直接导入
+        // 1. Directly import the UID if it already exists in the account directory
         var settings = await _accounts.LoadAccountsAsync();
         if (settings.Accounts.Any(account => account.Uid == uid)) return true;
-        // 2. 按“账户 尾号 xxxx”命名，确认后新建并保存账户目录
-        var name = UniqueAccountName("账户 尾号 " + uid[^4..], settings.Accounts.Select(account => account.Name.Trim()));
-        if (await ThemedMessageBox.ShowAsync($"UID {uid} 不在账户目录中。\n\n创建账户“{name}”并导入？", "导入库存",
+        // 2. Name according to "account tail number xxxx", and then create and save the account directory after confirmation.
+        var name = UniqueAccountName("Account last number" + uid[^4..], settings.Accounts.Select(account => account.Name.Trim()));
+        if (await ThemedMessageBox.ShowAsync($"UID {uid} is not in the account directory. \n\nCreate account “{name}” and import it?", "Import inventory",
                 MessageBoxButton.YesNo, ThemedMessageBox.MessageBoxIcon.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
             return false;
         settings.Accounts.Add(new PuloniaGenshinAccountProfile
@@ -283,9 +283,9 @@ public partial class AccountRecordsPageViewModel : ViewModel
         return true;
     }
 
-    /// <summary>名称与已有账户重复时在后面加序号，例如“账户 尾号 5678（2）”。</summary>
-    /// <param name="name">首选名称</param>
-    /// <param name="existing">已有账户名称</param>
+    /// <summary>If the name is the same as an existing account, add a serial number at the end, for example, "account tail number 5678 (2)". </summary>
+    /// <param name="name">Preferred Name</param>
+    /// <param name="existing">Already has an account name</param>
     private static string UniqueAccountName(string name, IEnumerable<string> existing)
     {
         var names = existing.ToHashSet(StringComparer.Ordinal);
@@ -297,30 +297,30 @@ public partial class AccountRecordsPageViewModel : ViewModel
         }
     }
 
-    /// <summary>导入可能部分成功；无论是否有异常，均完整读取目标账户，淘汰导入前尚在加载的快照。</summary>
+    /// <summary>The import may be partially successful; regardless of whether there are exceptions, the target account will be read completely, and the snapshots that are still loading before the import will be eliminated. </summary>
     internal async Task RefreshAfterImportAsync(string? importedUid)
     {
-        // 导入时可能刚为目标 UID 新建账户，重新读取账户目录后选中它
+        // You may have just created a new account for the target UID when importing, re-read the account directory and select it
         if (importedUid != null) _requestedUid = importedUid;
         await Load();
         if (importedUid == null) return;
-        // 同一 UID 赋值不会触发属性回调，ResumeAsync 也可能因正在加载而跳过，必须显式刷新。
+        // Assignment of the same UID will not trigger property callbacks, ResumeAsync may also be skipped due to loading, and must be refreshed explicitly.
         await Inventory.SelectUidAsync(SelectedUid);
     }
 
-    /// <summary>从标题菜单导出所选 UID 的当前库存；完整写入临时文件后替换目标。</summary>
+    /// <summary>Export the current inventory of the selected UID from the title menu; replace the target after completely writing to the temporary file. </summary>
     [RelayCommand]
     private async Task ExportInventory()
     {
         var uid = SelectedUid;
         if (uid == null)
         {
-            await ThemedMessageBox.ShowAsync("尚未选择账户。", "导出库存", MessageBoxButton.OK);
+            await ThemedMessageBox.ShowAsync("No account has been selected yet.", "Export inventory", MessageBoxButton.OK);
             return;
         }
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
-            Title = "导出当前库存", Filter = "狛荷屋库存 JSON|*.json", DefaultExt = ".json", AddExtension = true,
+            Title = "Export current inventory", Filter = "Kogaya Inventory JSON|*.json", DefaultExt = ".json", AddExtension = true,
             FileName = $"AccountRecords-{uid}-{DateTime.Now:yyyyMMdd-HHmmss}.json"
         };
         if (dialog.ShowDialog() != true) return;
@@ -331,14 +331,14 @@ public partial class AccountRecordsPageViewModel : ViewModel
             temporary = dialog.FileName + "." + Guid.NewGuid().ToString("N") + ".tmp";
             await File.WriteAllTextAsync(temporary, package.ToString(Newtonsoft.Json.Formatting.Indented), new UTF8Encoding(false));
             File.Move(temporary, dialog.FileName, true);
-            await ThemedMessageBox.ShowAsync("当前库存已导出。文件保留原记录时间与来源，不包含异常、快照或图标。", "导出完成", MessageBoxButton.OK);
+            await ThemedMessageBox.ShowAsync("Current inventory has been exported. The file retains the original recording time and source, and does not contain exceptions, snapshots or icons.", "Export completed", MessageBoxButton.OK);
         }
-        catch (Exception ex) { await ThemedMessageBox.ShowAsync(AccountRecordsErrorMessages.Describe(ex), "导出失败", MessageBoxButton.OK); }
+        catch (Exception ex) { await ThemedMessageBox.ShowAsync(AccountRecordsErrorMessages.Describe(ex), "Export failed", MessageBoxButton.OK); }
         finally { if (temporary != null && File.Exists(temporary)) File.Delete(temporary); }
     }
 
-    /// <summary>清空所选账户的库存记录；删除账户及其全部狛荷屋记录改在 Pulonia 账户页进行。</summary>
-    /// <param name="scope">清除范围；只支持 inventory（清空库存、异常、事件和库存快照，保留数据目录）</param>
+    /// <summary>Clear the inventory records of the selected account; deleting the account and all its records is done on the Pulonia account page. </summary>
+    /// <param name="scope">Clear scope; only supports inventory (clear inventory, exceptions, events and inventory snapshots, retain data directory) </param>
     [RelayCommand]
     private async Task ClearAccount(string scope)
     {
@@ -346,17 +346,17 @@ public partial class AccountRecordsPageViewModel : ViewModel
         var uid = SelectedUid;
         if (uid == null) return;
         var name = UidOptions.FirstOrDefault(option => option.Uid == uid)?.DisplayText ?? uid;
-        if (await ThemedMessageBox.ShowAsync($"确定清空账户“{name}”的库存、异常、事件和库存快照？此操作不可撤销。", "清空库存记录",
+        if (await ThemedMessageBox.ShowAsync($"Are you sure you want to clear the inventory, exceptions, events and inventory snapshots of account '{name}'? This action cannot be undone.", "Clear inventory records",
                 MessageBoxButton.YesNo, ThemedMessageBox.MessageBoxIcon.Warning) != MessageBoxResult.Yes) return;
         try
         {
             await AccountRecordsInteractionGate.Instance.ExecuteManualAsync(() => _store.ClearAsync(uid, false, false));
             await Load();
         }
-        catch (Exception ex) { await ThemedMessageBox.ShowAsync(AccountRecordsErrorMessages.Describe(ex), "清空库存记录失败", MessageBoxButton.OK); }
+        catch (Exception ex) { await ThemedMessageBox.ShowAsync(AccountRecordsErrorMessages.Describe(ex), "Failed to clear inventory records", MessageBoxButton.OK); }
     }
 
-    /// <summary>页面离开时关闭下拉列表，并停止响应账户目录变化。</summary>
+    /// <summary>Close the drop-down list when leaving the page and stop responding to account directory changes. </summary>
     [RelayCommand]
     private void CloseUidPopups()
     {

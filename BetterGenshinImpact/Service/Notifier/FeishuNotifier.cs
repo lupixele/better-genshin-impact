@@ -69,8 +69,8 @@ public class FeishuNotifier : INotifier, IDisposable
         {
             throw;
         }
-        // 这里必须写 System.Exception：本文件所在命名空间下还有个同级的 Notifier.Exception 子命名空间，
-        // 裸写 Exception 会先绑定到命名空间上，编译报 CS0118。
+        // System.Exception must be written here: There is also a Notifier.Exception sub-namespace of the same level under the namespace where this file is located.
+        // If you write the Exception naked, it will be bound to the namespace first, and the compiler will report CS0118.
         catch (System.Exception ex)
         {
             throw new NotifierException($"Error sending Feishu webhook: {ex.Message}");
@@ -103,7 +103,7 @@ public class FeishuNotifier : INotifier, IDisposable
                 alt = new
                 {
                     tag = "plain_text",
-                    content = "BetterGI 通知截图"
+                    content = "BetterGI notification screenshot"
                 },
                 scale_type = "fit_horizontal",
                 preview = true
@@ -162,9 +162,9 @@ public class FeishuNotifier : INotifier, IDisposable
     private static string CreateMarkdownContent(BaseNotificationData notificationData)
     {
         var message = string.IsNullOrWhiteSpace(notificationData.Message)
-            ? "无详细内容"
+            ? "No details"
             : EscapeHtml(notificationData.Message);
-        return $"**时间：** {notificationData.Timestamp:yyyy-MM-dd HH:mm:ss}\n\n**内容**\n\n{message}";
+        return $"**time:**{notificationData.Timestamp:yyyy-MM-dd HH:mm:ss}\n\n**Content**\n\n{message}";
     }
 
     private static string EscapeHtml(string value)
@@ -179,7 +179,7 @@ public class FeishuNotifier : INotifier, IDisposable
     {
         if (string.IsNullOrWhiteSpace(eventCode))
         {
-            return "BetterGI 通知";
+            return "BetterGI notifications";
         }
 
         var notificationEvent = NotificationEvent.GetAll().FirstOrDefault(item =>
@@ -191,9 +191,9 @@ public class FeishuNotifier : INotifier, IDisposable
     {
         return result switch
         {
-            NotificationEventResult.Fail => ("red", "失败"),
-            NotificationEventResult.PartialSuccess => ("orange", "部分成功"),
-            _ => ("green", "正常")
+            NotificationEventResult.Fail => ("red", "fail"),
+            NotificationEventResult.PartialSuccess => ("orange", "Partially successful"),
+            _ => ("green", "normal")
         };
     }
 

@@ -16,7 +16,7 @@ public partial class SkillCdConfigWindow : FluentWindow
     {
         InitializeComponent();
 
-        // 深度复制列表，避免直接修改原配置
+        // Deep copy the list to avoid directly modifying the original configuration
         Rules = new ObservableCollection<SkillCdRule>();
         if (initialRules != null)
         {
@@ -30,7 +30,7 @@ public partial class SkillCdConfigWindow : FluentWindow
             }
         }
 
-        // 如果为空，添加默认行
+        // If empty, add default row
         if (Rules.Count == 0)
         {
             Rules.Add(new SkillCdRule());

@@ -4,29 +4,29 @@ using System.Linq;
 namespace BetterGenshinImpact.GameTask.SoloTask;
 
 /// <summary>
-/// 一次任务观测到的奖励产出。它不等于已确认的副作用，周期额度仍由任务计划的完成事件结算。
+/// The observed reward output of a task. It is not equal to the confirmed side effect, the period credit is still settled by the completion event of the task plan.
 /// </summary>
 public sealed class RewardSummary
 {
     /// <summary>
-    /// 按名称汇总的奖励项。
+    /// Bonus items summarized by name.
     /// </summary>
     public List<RewardSummaryItem> Items { get; set; } = [];
 
     /// <summary>
-    /// 从名称到数量的字典建立奖励汇总。
+    /// Build a reward summary from a dictionary of names to quantities.
     /// </summary>
-    /// <param name="rewards">名称到数量的字典。</param>
-    /// <returns>奖励汇总。</returns>
+    /// <param name="rewards">Dictionary of names to quantities. </param>
+    /// <returns>Reward summary. </returns>
     public static RewardSummary From(IEnumerable<KeyValuePair<string, int>> rewards) => new()
     {
         Items = rewards.Select(pair => new RewardSummaryItem { Name = pair.Key, Count = pair.Value }).ToList()
     };
 
     /// <summary>
-    /// 转换为名称到数量的字典，供 JS 等旧接口按原形状返回。
+    /// Convert to a dictionary of names to quantities for old interfaces such as JS to return in their original shape.
     /// </summary>
-    /// <returns>名称到数量的字典。</returns>
+    /// <returns>Dictionary of names to quantities. </returns>
     public Dictionary<string, int> ToDictionary()
     {
         var result = new Dictionary<string, int>();

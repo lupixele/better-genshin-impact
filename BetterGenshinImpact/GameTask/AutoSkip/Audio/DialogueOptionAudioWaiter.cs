@@ -13,7 +13,7 @@ internal sealed class DialogueOptionAudioWaiter
     private const int DetectorRetryDelayMilliseconds = 5000;
 
     /// <summary>
-    /// 所属运行环境，采样的游戏进程取自它的窗口
+    /// It belongs to the running environment, and the sampled game process is taken from its window.
     /// </summary>
     private readonly GameRuntime _runtime;
 
@@ -24,9 +24,9 @@ internal sealed class DialogueOptionAudioWaiter
     private WaitState? _waitState;
 
     /// <summary>
-    /// 创建对话选项人声等待器
+    /// Create dialogue options vocal waiter
     /// </summary>
-    /// <param name="runtime">所属运行环境</param>
+    /// <param name="runtime">The operating environment to which </param> belongs
     public DialogueOptionAudioWaiter(GameRuntime runtime)
     {
         _runtime = runtime;
@@ -42,7 +42,7 @@ internal sealed class DialogueOptionAudioWaiter
     }
 
     /// <summary>
-    /// 本次选项等待会话的真实进度，用于诊断面板展示与实际点击一致的判定。
+    /// This option waits for the actual progress of the session and is used to determine whether the diagnostic panel display is consistent with the actual click.
     /// </summary>
     internal readonly record struct WaitProgress(
         bool IsFallback,
@@ -144,7 +144,7 @@ internal sealed class DialogueOptionAudioWaiter
             var elapsedMilliseconds = waitState.Stopwatch.ElapsedMilliseconds;
             if (elapsedMilliseconds >= waitState.MaxWaitMilliseconds)
             {
-                logger.LogDebug("自动剧情：Silero VAD 检测超时，最大语音概率 {ProbabilityMax:F2}", waitState.ProbabilityMax);
+                logger.LogDebug("Automatic plot: Silero VAD detection timeout, maximum voice probability {ProbabilityMax:F2}", waitState.ProbabilityMax);
                 _waitState = null;
                 return true;
             }
@@ -196,13 +196,13 @@ internal sealed class DialogueOptionAudioWaiter
                 return false;
             }
 
-            logger.LogDebug("自动剧情：Silero VAD 检测到{Text}，最大语音概率 {ProbabilityMax:F2}", waitState.HeardSpeech ? "语音结束" : "语音未起播", waitState.ProbabilityMax);
+            logger.LogDebug("Automatic plot: Silero VAD detected {Text}, maximum voice probability {ProbabilityMax:F2}", waitState.HeardSpeech ? "End of voice" : "Voice has not started", waitState.ProbabilityMax);
             _waitState = null;
             return true;
         }
         catch (Exception e)
         {
-            logger.LogWarning(e, "自动剧情：Silero VAD 检测失败，回退到固定延迟");
+            logger.LogWarning(e, "Automatic plot: Silero VAD detection fails and falls back to fixed delay");
             var fallbackDelayMilliseconds = _waitState?.FallbackDelayMilliseconds ?? 0;
             ReleaseDetector();
             _waitState = null;
@@ -217,7 +217,7 @@ internal sealed class DialogueOptionAudioWaiter
             var targetProcessId = GetGameProcessId();
             if (targetProcessId is not > 0)
             {
-                logger.LogWarning("自动剧情：未能获取游戏进程 PID，将使用固定延迟");
+                logger.LogWarning("Auto plot: Failed to obtain game process PID, fixed delay will be used");
                 return null;
             }
 
@@ -241,21 +241,21 @@ internal sealed class DialogueOptionAudioWaiter
                 _detector = DialogueOptionVoiceDetector.Create(processId);
                 _unavailableProcessId = null;
                 _detectorRetryAfter = DateTime.MinValue;
-                logger.LogDebug("自动剧情：Silero VAD 采样来源 游戏进程音频 PID={ProcessId}", processId);
+                logger.LogDebug("Automatic plot: Silero VAD sampling source game process audio PID={ProcessId}", processId);
                 return _detector;
             }
             catch (Exception e)
             {
                 _unavailableProcessId = processId;
                 _detectorRetryAfter = now.AddMilliseconds(DetectorRetryDelayMilliseconds);
-                logger.LogWarning(e, "自动剧情：初始化 Silero VAD 失败，将使用固定延迟，稍后重试");
+                logger.LogWarning(e, "Auto plot: Failed to initialize Silero VAD, fixed delay will be used, try again later");
                 return null;
             }
         }
     }
 
     /// <summary>
-    /// 所属运行环境的游戏窗口所在进程；运行环境已停止时返回 null
+    /// The process of the game window that belongs to the running environment; returns null when the running environment has stopped
     /// </summary>
     private int? GetGameProcessId()
     {

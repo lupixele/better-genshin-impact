@@ -19,8 +19,8 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.Common.Job;
 
 /// <summary>
-/// 在大世界的多个 F 交互选项中，通过滚轮选择指定文本。
-/// 调用方应保证任务期间没有其他任务或用户同时发送游戏输入。
+/// Specify text via wheel selection among multiple F interaction options in the Big World.
+/// The caller should ensure that no other tasks or users send game input at the same time during the task.
 /// </summary>
 public class ChooseFOptionTask
 {
@@ -30,22 +30,22 @@ public class ChooseFOptionTask
     private readonly ILogger<ChooseFOptionTask> _logger = App.GetLogger<ChooseFOptionTask>();
 
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根
+    /// Configure root
     /// </summary>
     private readonly AllConfig _config;
 
-    public string Name => "选择指定 F 交互选项";
+    public string Name => "Select Specify F Interaction Options";
 
     /// <summary>
-    /// 创建 F 交互选项选择任务
+    /// Create an F interactive option selection task
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
+    /// <param name="config">Configure root </param>
     public ChooseFOptionTask(GameRuntime runtime, AllConfig config)
     {
         _runtime = runtime;
@@ -53,8 +53,8 @@ public class ChooseFOptionTask
     }
 
     /// <summary>
-    /// 识别 F 周围的可见候选项，按 Y 坐标从上到下返回。
-    /// 返回值只包含截图坐标和文本，不持有截图，也不用于鼠标点击。
+    /// Identify visible candidates around F, going back from top to bottom by Y coordinate.
+    /// The return value only contains the screenshot coordinates and text, does not hold the screenshot, and is not used for mouse clicks.
     /// </summary>
     public List<Region> RecognizeOption(ImageRegion region, CancellationToken ct)
     {
@@ -64,7 +64,7 @@ public class ChooseFOptionTask
         using var pick = region.Find(assets.PickRo);
         if (pick.IsEmpty())
         {
-            _logger.LogWarning("F选项识别：未找到交互键");
+            _logger.LogWarning("F option recognition: Interaction key not found");
             return [];
         }
 
@@ -72,9 +72,9 @@ public class ChooseFOptionTask
     }
 
     /// <summary>
-    /// 精确匹配目标文本；必要时按候选项序号差滚动，重新 OCR 确认后才按交互键。
-    /// 返回 true 表示已确认目标文本并发送按键，不代表后续界面已成功打开。
-    /// 未找到目标、定位有歧义或复核失败时返回 false，不按交互键。
+    /// Exactly match the target text; scroll according to the candidate number difference if necessary, and re-confirm with OCR before pressing the interactive key.
+    /// Returning true means that the target text has been confirmed and the keystroke has been sent, but it does not mean that the subsequent interface has been opened successfully.
+    /// If the target is not found, the positioning is ambiguous, or the review fails, false is returned and the interaction key is not pressed.
     /// </summary>
     public async Task<bool> SingleSelectText(string option, CancellationToken ct)
     {
@@ -87,14 +87,14 @@ public class ChooseFOptionTask
             runner.StopAutoPick();
             try
             {
-                _logger.LogInformation("F选项选择：目标为 {Text}", option);
+                _logger.LogInformation("F option selection: The target is {Text}", option);
                 await _runtime.Delay(100, ct);
                 int clicks;
                 var runtimeDpiScale = _runtime.SystemInfo.DpiScale;
                 var dpiScale = float.IsFinite(runtimeDpiScale) && runtimeDpiScale > 0
                     ? runtimeDpiScale
                     : 1f;
-                // MoveMouseBy 使用物理移动量，这里的 400 是逻辑距离，需要按当前 DPI 缩放。
+                // MoveMouseBy uses the physical movement amount, where 400 is the logical distance and needs to be scaled according to the current DPI.
                 var retryMouseMoveDistance = Math.Max(1, (int)Math.Round(RetryMouseMoveDistance * dpiScale));
                 for (var completedRetryCount = 0;; completedRetryCount++)
                 {
@@ -104,12 +104,12 @@ public class ChooseFOptionTask
                         using var pick = region.Find(assets.PickRo);
                         if (pick.IsEmpty())
                         {
-                            _logger.LogWarning("F选项选择：未找到交互键，停止选择 {Text}", option);
+                            _logger.LogWarning("F option selection: No interaction key found, stop selecting {Text}", option);
                             return false;
                         }
 
                         var current = RecognizeCurrentOption(region, pick, ct);
-                        _logger.LogInformation("F选项选择：当前文本 {Current}，目标文本 {Expected}", current, expected);
+                        _logger.LogInformation("F option selection: current text {Current}, target text {Expected}", current, expected);
                         if (current == expected)
                         {
                             ct.ThrowIfCancellationRequested();
@@ -124,7 +124,7 @@ public class ChooseFOptionTask
                                 InputHub.Foreground.Keyboard.KeyUp(assets.PickVk);
                             }
                             await _runtime.Delay(60, ct);
-                            _logger.LogInformation("F选项选择：已确认并按下 {Key}，选项 {Text}", assets.PickVk, current);
+                            _logger.LogInformation("F option selection: confirmed and pressed {Key}, option {Text}", assets.PickVk, current);
                             return true;
                         }
 
@@ -139,7 +139,7 @@ public class ChooseFOptionTask
                         if (completedRetryCount >= RecognitionRetryCount)
                         {
                             _logger.LogWarning(
-                                "F选项选择：重试 {RetryCount} 次后，目标不存在、位置有歧义或当前行文本不一致，取消选择 {Text}",
+                                "F option selection: After retrying {RetryCount} times, if the target does not exist, the position is ambiguous, or the text of the current line is inconsistent, cancel the selection {Text}",
                                 RecognitionRetryCount, option);
                             return false;
                         }
@@ -153,16 +153,16 @@ public class ChooseFOptionTask
                     await _runtime.Delay(60, ct);
                     InputHub.Foreground.Mouse.MoveMouseBy(retryMouseMoveDistance, 0);
                     await _runtime.Delay(60, ct);
-                    // 游戏处理输入和截图源刷新都存在延迟，等待稳定后再进行下一次识别。
+                    // There is a delay in game processing input and screenshot source refresh, wait until it stabilizes before performing the next recognition.
                     await _runtime.Delay(200, ct);
                 }
 
-                _logger.LogInformation("F选项选择：向{Direction}滚动 {Count} 格，目标 {Text}",
-                    clicks > 0 ? "上" : "下", Math.Abs(clicks), option);
+                _logger.LogInformation("F option selection: scroll {Count} squares toward {Direction}, target {Text}",
+                    clicks > 0 ? "Up" : "Down", Math.Abs(clicks), option);
                 for (var i = 0; i < Math.Abs(clicks); i++)
                 {
                     ct.ThrowIfCancellationRequested();
-                    // 每一次滚轮输入都保留前后间隔，避免低帧率下连续输入丢失。
+                    // Each wheel input retains the interval before and after to avoid loss of continuous input at low frame rates.
                     await _runtime.Delay(60, ct);
                     InputHub.Foreground.Mouse.VerticalScroll(Math.Sign(clicks));
                     await _runtime.Delay(60, ct);
@@ -174,14 +174,14 @@ public class ChooseFOptionTask
                 using var confirmationPick = confirmation.Find(confirmationAssets.PickRo);
                 if (confirmationPick.IsEmpty())
                 {
-                    _logger.LogWarning("F选项选择：滚动后交互键消失，不发送按键");
+                    _logger.LogWarning("F option selection: interaction keys disappear after scrolling and no keystrokes are sent");
                     return false;
                 }
 
                 var confirmedText = RecognizeCurrentOption(confirmation, confirmationPick, ct);
                 if (confirmedText != expected)
                 {
-                    _logger.LogWarning("F选项选择：滚动后复核失败，当前 {Current}，期望 {Expected}，不发送按键",
+                    _logger.LogWarning("F option selection: review failed after scrolling, current {Current}, expected {Expected}, no keystrokes are sent",
                         confirmedText, expected);
                     return false;
                 }
@@ -198,7 +198,7 @@ public class ChooseFOptionTask
                     InputHub.Foreground.Keyboard.KeyUp(confirmationAssets.PickVk);
                 }
                 await _runtime.Delay(60, ct);
-                _logger.LogInformation("F选项选择：复核通过，已按下 {Key}，选项 {Text}", confirmationAssets.PickVk, confirmedText);
+                _logger.LogInformation("F option selection: Review passed, {Key} pressed, option {Text}", confirmationAssets.PickVk, confirmedText);
                 return true;
             }
             finally
@@ -220,7 +220,7 @@ public class ChooseFOptionTask
             config.ItemTextLeftOffset, config.ItemTextRightOffset);
         if (rect.Width <= 0 || rect.Height <= 0)
         {
-            _logger.LogWarning("F选项识别：候选区域无效 {Rect}", rect);
+            _logger.LogWarning("F option recognition: Invalid candidate area {Rect}", rect);
             return [];
         }
 
@@ -229,7 +229,7 @@ public class ChooseFOptionTask
         {
             ct.ThrowIfCancellationRequested();
             var candidates = MergeCandidateRows(results);
-            _logger.LogInformation("F选项识别：找到 {Count} 个候选项：{Options}",candidates.Count,
+            _logger.LogInformation("F option identification: Found {Count} candidates: {Options}",candidates.Count,
                 string.Join("；", candidates.Select((item, index) => $"{index + 1}. {item.Text} (Y={item.Y})")));
             return candidates;
         }
@@ -249,11 +249,11 @@ public class ChooseFOptionTask
         var scale = CaptureSize.From(region).AssetScale;
         var rect = new Rect(pick.X + (int)(config.ItemTextLeftOffset * scale), pick.Y,
             (int)((config.ItemTextRightOffset - config.ItemTextLeftOffset) * scale), pick.Height);
-        // 当前行必须完整位于截图内，不能拿裁剪后的残缺文本确认交互。
+        // The current line must be completely located in the screenshot, and the incomplete text after cropping cannot be used to confirm the interaction.
         if (rect.Width <= 0 || rect.Height <= 0 || rect.X < 0 || rect.Y < 0
             || rect.Right > region.Width || rect.Bottom > region.Height)
         {
-            _logger.LogWarning("F选项识别：当前选项文字区域越界 {Rect}", rect);
+            _logger.LogWarning("F option recognition: The current option text area is out of bounds {Rect}", rect);
             return string.Empty;
         }
 
@@ -261,7 +261,7 @@ public class ChooseFOptionTask
         using var sobel = gradient.Sobel(MatType.CV_32F, 1, 0);
         if (sobel.Mean().Val0 < -3)
         {
-            _logger.LogWarning("F选项识别：当前行处于拾取动画中，跳过确认");
+            _logger.LogWarning("F option recognition: The current line is in the picking animation, skip confirmation");
             return string.Empty;
         }
 
@@ -301,7 +301,7 @@ public class ChooseFOptionTask
         foreach (var item in results.Where(r => r.Width > 0 && r.Height > 0 && NormalizeText(r.Text).Length > 0)
                      .OrderBy(r => r.Y).ThenBy(r => r.X))
         {
-            // 同一行的多个 OCR 框只算一个候选项，避免滚轮步数被文字碎片放大。
+            // Multiple OCR boxes on the same line are only counted as one candidate to avoid the number of scroll wheel steps being amplified by text fragments.
             var row = rows.FirstOrDefault(group => group.Any(other =>
                 Math.Min(other.Bottom, item.Bottom) - Math.Max(other.Top, item.Top)
                 > Math.Min(other.Height, item.Height) / 2d));
@@ -336,7 +336,7 @@ public class ChooseFOptionTask
             return null;
         }
 
-        // 候选项按 Y 升序排列；目标在下方时发送负滚轮值。
+        // Candidates are sorted in ascending Y order; negative wheel values ​​are sent when the target is below.
         return currentIndices[0] - targetIndices[0];
     }
 

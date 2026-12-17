@@ -9,11 +9,11 @@ using Newtonsoft.Json.Linq;
 
 namespace BetterGenshinImpact.UnitTest.Pulonia;
 
-/// <summary>新旧设置的参数保存和首领累计行为回归，不启动应用或游戏。</summary>
+/// <summary>The parameter saving of old and new settings and the cumulative behavior of bosses have returned, and applications or games will not be launched. </summary>
 public sealed class PuloniaSoloSettingsParityTests
 {
 
-    /// <summary>累计上限与单次上限共同生效；耗尽方式转为指定次数后保留补充开关，且不修改共享原值。</summary>
+    /// <summary>The cumulative upper limit and the single upper limit take effect together; after the exhaustion mode is changed to the specified number of times, the replenishment switch is retained and the original shared value is not modified. </summary>
     [Theory]
     [InlineData(false, 1, 10, 7, true, 3)]
     [InlineData(true, 2, 10, 7, true, 2)]
@@ -23,7 +23,7 @@ public sealed class PuloniaSoloSettingsParityTests
     public void BossLimit_RespectsRemainingAndPerRunLimits(bool specified, int runCount, int limit,
         int completed, bool expectedRun, int expectedCount)
     {
-        // 此方法只操作次数字段，绕过依赖正在运行应用的语言服务构造函数。
+        // This method only operates on the count field, bypassing the dependency on the language service constructor of the running application.
         var boss = (AutoBossParam)RuntimeHelpers.GetUninitializedObject(typeof(AutoBossParam));
         boss.ResinUsage = ResinCapabilities.Boss.Defaults;
         boss.SpecifyRunCount = specified;
@@ -42,8 +42,8 @@ public sealed class PuloniaSoloSettingsParityTests
     }
 
     /// <summary>
-    /// 累计按账户存放在各账户的 boss-rewards.json，跨存储实例持久化，并按任务与清空批次分别统计；清空仅生成草稿。
-    /// 新写入的条目带计划、节点与批次，键与旧文件名的哈希算法相同。
+    /// The accumulated boss-rewards.json is stored in each account by account, is persisted across storage instances, and is counted separately by task and clearing batch; clearing only generates a draft.
+    /// Newly written entries have plans, nodes, and batches, and keys have the same hash algorithm as the old filenames.
     /// </summary>
     [Fact]
     public async Task BossProgress_PersistsAndSeparatesTasksAccountsAndResetDrafts()
@@ -73,13 +73,13 @@ public sealed class PuloniaSoloSettingsParityTests
             Assert.Equal(PuloniaTaskStore.GetBossRewardKey("plan", "task", ""), entry.Value<string>("key"));
             Assert.Equal(("plan", "task", ""), (entry.Value<string>("plan_id"), entry.Value<string>("task_id"), entry.Value<string>("reset_id")));
 
-            // 以界面显示路线 CD 的账户为主：第一行写明该账户（0 次也显示），其他有记录的账户另列
+            // Mainly the account that displays the route CD on the interface: the account is written in the first line (also displayed 0 times), and other accounts with records are listed separately.
             var settings = new AutoBossSettingsViewModel(new JObject(), reopened);
             await settings.SetProgressScopeAsync("plan", "task", accountB);
             Assert.Equal($"小号：1 次{Environment.NewLine}其他账户：主号 2 次", settings.CompletedRunCountText);
             await settings.SetProgressScopeAsync("plan", "other-task", accountB);
             Assert.Equal("小号：0 次", settings.CompletedRunCountText);
-            // 主账户未知时按账户目录顺序列出有记录的账户
+            // When the main account is unknown, the recorded accounts are listed in the order of the account directory.
             await settings.SetProgressScopeAsync("plan", "task", null);
             Assert.Equal($"主号：2 次{Environment.NewLine}小号：1 次", settings.CompletedRunCountText);
             await settings.SetProgressScopeAsync("plan", "task", accountA);

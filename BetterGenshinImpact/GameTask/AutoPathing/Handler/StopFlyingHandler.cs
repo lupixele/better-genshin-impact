@@ -12,19 +12,19 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.AutoPathing.Handler;
 
 /// <summary>
-/// 停止飞行（下落攻击）
+/// Stop flying (falling attack)
 /// </summary>
-/// <param name="runtime">本次运行使用的运行环境</param>
+/// <param name="runtime">The operating environment used for this operation</param>
 public class StopFlyingHandler(GameRuntime runtime) : IActionHandler
 {
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime = runtime;
 
     public async Task RunAsync(CancellationToken ct, WaypointForTrack? waypointForTrack = null, object? config = null)
     {
-        // 如果有参数，先自由落体，然后恢复飞行
+        // If there are parameters, free fall first and then resume flight.
         if (waypointForTrack != null
             && !string.IsNullOrEmpty(waypointForTrack.ActionParams)
             && int.TryParse(waypointForTrack.ActionParams, out var stopFlyingWaitTime))
@@ -35,8 +35,8 @@ public class StopFlyingHandler(GameRuntime runtime) : IActionHandler
             await _runtime.Delay(300, ct);
         }
 
-        // 下落攻击接近目的地
-        Logger.LogInformation("动作：下落攻击");
+        // Drop attack close to destination
+        Logger.LogInformation("Action: Falling attack");
         InputHub.Foreground.SimulateAction(GIActions.NormalAttack);
         int i;
         for (i = 0; i < 50; i++)
@@ -55,11 +55,11 @@ public class StopFlyingHandler(GameRuntime runtime) : IActionHandler
 
         if (i == 50)
         {
-            Logger.LogWarning("动作：下落攻击 超时结束");
+            Logger.LogWarning("Action: Falling attack. Timeout ends.");
         }
         else
         {
-            Logger.LogInformation("动作：下落攻击 结束");
+            Logger.LogInformation("Action: Falling Attack End");
         }
     }
 }

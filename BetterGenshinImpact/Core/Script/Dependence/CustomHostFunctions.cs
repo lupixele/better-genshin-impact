@@ -7,11 +7,11 @@ namespace BetterGenshinImpact.Core.Script.Dependence;
 public class CustomHostFunctions : HostFunctions
 {
     /// <summary>
-    /// 创建指定维度的交错数组变量
+    /// Creates a jagged array variable of specified dimensions
     /// </summary>
-    /// <typeparam name="T">数组元素类型</typeparam>
-    /// <param name="dimensions">数组维度</param>
-    /// <returns>交错数组变量</returns>
+    /// <typeparam name="T">Array element type</typeparam>
+    /// <param name="dimensions">Array dimension</param>
+    /// <returns>Jagged array variable</returns>
     public object NewVarOfArr<T>(int dimensions)
     {
         try
@@ -28,7 +28,7 @@ public class CustomHostFunctions : HostFunctions
         }
         catch (Exception ex)
         {
-            throw new InvalidOperationException($"创建维度为 {dimensions} 的数组失败: {ex.Message}", ex);
+            throw new InvalidOperationException($"Failed to create array with dimension {dimensions}: {ex.Message}", ex);
         }
     }
 }

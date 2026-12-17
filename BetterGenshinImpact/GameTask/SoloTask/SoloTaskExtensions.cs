@@ -4,18 +4,18 @@ using System.Threading.Tasks;
 namespace BetterGenshinImpact.GameTask.SoloTask;
 
 /// <summary>
-/// 独立任务的调用辅助方法。
+/// Call helper methods for independent tasks.
 /// </summary>
 public static class SoloTaskExtensions
 {
     /// <summary>
-    /// 运行任务，并把任务内部抛出的 <see cref="SoloTaskAbortException"/> 转换为结果。
-    /// 需要拿到明确结果的入口（TaskRunner、任务计划、任务内部组合）使用它；需要保留旧“正常结束”异常语义的入口直接调用 RunAsync。
+    /// Run the task and convert the <see cref="SoloTaskAbortException"/> thrown inside the task into the result.
+    /// Entries that need to get clear results (TaskRunner, task plan, task internal composition) use it; entries that need to retain the old "normal end" exception semantics call RunAsync directly.
     /// </summary>
-    /// <param name="task">要运行的任务。</param>
-    /// <param name="param">本次运行的业务参数。</param>
-    /// <param name="ct">取消令牌。</param>
-    /// <returns>任务结果。</returns>
+    /// <param name="task">The task to run. </param>
+    /// <param name="param">Business parameters for this run. </param>
+    /// <param name="ct">Cancel token. </param>
+    /// <returns>Task result. </returns>
     public static async Task<SoloTaskResult<TData>> ExecuteAsync<TParam, TData>(
         this ISoloTask<TParam, TData> task, TParam param, CancellationToken ct)
         where TParam : class, new()

@@ -7,70 +7,70 @@ using System;
 namespace BetterGenshinImpact.ViewModel.Windows;
 
 /// <summary>
-/// 云原神管理窗口中的实例行，仅展示进程、连接和独立任务的已知状态。
+/// The instance row in the Yuanyuanshen management window only displays the known status of processes, connections, and independent tasks.
 /// </summary>
 public sealed partial class CloudWebInstanceRowViewModel : ObservableObject
 {
     /// <summary>
-    /// 实例名称，也是其独立浏览器数据目录的标识。
+    /// The instance name is also the identifier of its independent browser data directory.
     /// </summary>
     public string Name { get; }
 
     /// <summary>
-    /// 当前在线端点；操作时仍由实例服务重新校验连接。
+    /// The current online endpoint; the connection is still re-verified by the instance service during operation.
     /// </summary>
     public InstanceEndpoint? Endpoint { get; private set; }
 
     /// <summary>
-    /// 实例进程是否仍在运行。
+    /// Whether the instance process is still running.
     /// </summary>
     [ObservableProperty]
     private bool _isRunning;
 
     /// <summary>
-    /// 是否已连接主实例；连接成功不代表游戏已登录或截图器已就绪。
+    /// Whether the main instance is connected; a successful connection does not mean that the game is logged in or that the screenshot maker is ready.
     /// </summary>
     [ObservableProperty]
     private bool _isConnected;
 
     /// <summary>
-    /// 行内展示的连接状态。
+    /// Connection status displayed inline.
     /// </summary>
     [ObservableProperty]
-    private string _statusText = "未启动";
+    private string _statusText = "Not started";
 
     /// <summary>
-    /// 当前独立任务或下一步操作提示。
+    /// Current independent task or next step operation prompt.
     /// </summary>
     [ObservableProperty]
-    private string _detailText = "登录状态独立保存";
+    private string _detailText = "Login status is saved independently";
 
     /// <summary>
-    /// 主操作根据进程状态显示打开游戏或查看窗口。
+    /// The main action opens a game or view window based on the process status display.
     /// </summary>
     [ObservableProperty]
-    private string _actionText = "打开游戏";
+    private string _actionText = "Open the game";
 
     /// <summary>
-    /// 是否允许启动进程或激活已连接的游戏窗口。
+    /// Whether to allow processes to be launched or connected game windows to be activated.
     /// </summary>
     [ObservableProperty]
     private bool _canOpen;
 
     /// <summary>
-    /// 是否可以通过在线端点正常关闭实例。
+    /// Is it possible to gracefully shut down the instance via the online endpoint.
     /// </summary>
     [ObservableProperty]
     private bool _canClose;
 
     /// <summary>
-    /// 只有进程已退出且没有其他操作时才允许删除浏览器数据。
+    /// Deletion of browser data is only allowed if the process has exited and no other operations are being performed.
     /// </summary>
     [ObservableProperty]
     private bool _canDelete;
 
     /// <summary>
-    /// 创建按实例名长期复用的展示行，避免轮询时重建控件。
+    /// Create long-term reusable display rows by instance name to avoid rebuilding the control during polling.
     /// </summary>
     public CloudWebInstanceRowViewModel(string name)
     {
@@ -78,7 +78,7 @@ public sealed partial class CloudWebInstanceRowViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 合并实例基础信息、在线连接和独立任务快照，更新展示与操作权限。
+    /// Merge instance basic information, online connections and independent task snapshots, and update display and operation permissions.
     /// </summary>
     public void Update(
         CloudWebInstanceItem instance,
@@ -90,28 +90,28 @@ public sealed partial class CloudWebInstanceRowViewModel : ObservableObject
         Endpoint = endpoint;
         IsConnected = endpoint is not null;
         IsRunning = instance.IsRunning || IsConnected;
-        StatusText = IsConnected ? "已连接" : IsRunning ? "等待连接" : "未启动";
-        ActionText = IsConnected ? "查看窗口" : IsRunning ? "等待连接" : "打开游戏";
+        StatusText = IsConnected ? "Connected" : IsRunning ? "Waiting for connection" : "Not started";
+        ActionText = IsConnected ? "View window" : IsRunning ? "Waiting for connection" : "Open the game";
         CanOpen = !isOperationPending && (!IsRunning || IsConnected);
         CanClose = !isOperationPending && IsConnected;
         CanDelete = !isOperationPending && !IsRunning;
 
-        // 连接只表示进程在线；不把 IPC 登记误当作游戏就绪，也不推测 Pulonia 的运行状态。
+        // A connection only indicates that the process is online; IPC registrations are not mistaken for game readiness, and Pulonia's running status is not speculated.
         if (status?.IsActive == true)
         {
             var phase = status.State switch
             {
-                SoloTaskRunState.Starting => "任务启动中",
-                SoloTaskRunState.Stopping => "任务停止中",
-                _ => "正在执行"
+                SoloTaskRunState.Starting => "Task starting",
+                SoloTaskRunState.Stopping => "Task is stopped",
+                _ => "Executing"
             };
             DetailText = $"{phase} · {getTaskDisplayName(status.TaskId)}";
         }
         else
         {
-            DetailText = IsConnected ? "暂无独立任务" : IsRunning
-                ? "请等待连接，也可从游戏窗口手动关闭"
-                : "登录状态独立保存";
+            DetailText = IsConnected ? "No independent tasks yet" : IsRunning
+                ? "Please wait for the connection, or you can close it manually from the game window"
+                : "Login status is saved independently";
         }
     }
 }

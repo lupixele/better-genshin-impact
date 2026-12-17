@@ -64,51 +64,51 @@ public partial class CommonSettingsPageViewModel : ViewModel
     private readonly I18nService _i18nService;
 
     /// <summary>
-    /// 游戏文本服务，提供可选的游戏语言（内置语言和已启用插件提供的语言）。
+    /// Game text service that provides optional game languages ​​(built-in languages ​​and languages ​​provided by enabled plugins).
     /// </summary>
     private readonly GameTextService _gameTextService;
 
     /// <summary>
-    /// 外部访问令牌生成与校验服务。
+    /// External access token generation and verification service.
     /// </summary>
     private readonly ExternalAccessTokenService _externalAccessTokenService;
 
     /// <summary>
-    /// 存储区域的统计，用于设置页的存储空间摘要。
+    /// Storage area statistics, used to set the storage space summary of the page.
     /// </summary>
     private readonly IStorageService _storageService;
 
     /// <summary>
-    /// 按需创建存储空间窗口。
+    /// Create storage space windows on demand.
     /// </summary>
     private readonly Func<StorageManagementWindow> _storageManagementWindowFactory;
 
     /// <summary>
-    /// 计入摘要的分组：程序管理的缓存、下载、网页数据和临时文件。
+    /// Groups that count toward the summary: Program-managed cache, downloads, web data, and temporary files.
     /// </summary>
     private static readonly StorageGroup[] StorageSummaryGroups =
         [StorageGroup.Cache, StorageGroup.Download, StorageGroup.WebData, StorageGroup.Temp];
 
     /// <summary>
-    /// 摘要上次统计的时间，短时间内反复进入页面时不重复统计。
+    /// Summary time of last statistics. Statistics will not be repeated when entering the page repeatedly within a short period of time.
     /// </summary>
     private DateTime _storageSummaryUpdatedAt = DateTime.MinValue;
 
     /// <summary>
-    /// 是否正在统计摘要。
+    /// Whether statistics summary is being processed.
     /// </summary>
     private bool _isStorageSummaryRefreshing;
 
     /// <summary>
-    /// “网络与代理”卡片的状态。
+    /// The status of the Network & Proxies card.
     /// </summary>
     public NetworkSettingsViewModel NetworkSettings { get; }
 
     /// <summary>
-    /// 设置页“存储空间”卡片的说明文字。
+    /// Description text for the "Storage Space" card on the settings page.
     /// </summary>
     [ObservableProperty]
-    private string _storageSummaryText = "正在计算占用…";
+    private string _storageSummaryText = "Calculating occupancy...";
 
     private readonly TpConfig _tpConfig;
 
@@ -116,13 +116,13 @@ public partial class CommonSettingsPageViewModel : ViewModel
 
 
     private string _selectedCountry = string.Empty;
-    [ObservableProperty] private List<string> _adventurersGuildCountry = ["无", "枫丹", "稻妻", "璃月", "蒙德"];
+    [ObservableProperty] private List<string> _adventurersGuildCountry = ["none", "Fontaine", "rice wife", "Liyue", "Mond"];
     
     [ObservableProperty] private List<Tuple<TimeSpan, string>> _serverTimeZones =
     [
-        Tuple.Create(TimeSpan.FromHours(8), "其他 UTC+08"),
-        Tuple.Create(TimeSpan.FromHours(1), "欧服 UTC+01"),
-        Tuple.Create(TimeSpan.FromHours(-5), "美服 UTC-05")
+        Tuple.Create(TimeSpan.FromHours(8), "Others UTC+08"),
+        Tuple.Create(TimeSpan.FromHours(1), "European server UTC+01"),
+        Tuple.Create(TimeSpan.FromHours(-5), "US server UTC-05")
     ];
 
     public IReadOnlyDictionary<ItemIconRecognitionMode, string> ItemIconRecognitionModes { get; } =
@@ -140,7 +140,7 @@ public partial class CommonSettingsPageViewModel : ViewModel
         NetworkSettingsViewModel networkSettings, PluggableRegistry pluggables, GameTextService gameTextService)
     {
         NetworkSettings = networkSettings;
-        // OCR 模型是可插拔能力：可选项为内置的 PP-OCRv6 和已启用的 OCR 插件，与插件页“功能选择”保持同步
+        // The OCR model is pluggable: the options are the built-in PP-OCRv6 and the enabled OCR plug-in, synchronized with the "Feature Selection" of the plug-in page
         OcrModel = new PluggableItemViewModel(pluggables, pluggables.GetDescriptor<IOcrService>());
         _storageService = storageService;
         _storageManagementWindowFactory = storageManagementWindowFactory;
@@ -163,14 +163,14 @@ public partial class CommonSettingsPageViewModel : ViewModel
                 OnPropertyChanged(nameof(MaskedExternalAccessToken));
             }
         };
-        // 设置页需要可绑定对象，避免把 Dictionary<string, bool> 直接暴露给 XAML 并丢失固定枚举顺序。
+        // Settings pages require bindable objects to avoid exposing Dictionary<string, bool> directly to XAML and losing fixed enumeration order.
         OverlayMetricItems = new ObservableCollection<OverlayMetricSettingItem>(
             OverlayMetricItemDefaults.AllItems.Select(item => new OverlayMetricSettingItem(Config.MaskWindowConfig, item, OnRefreshMaskSettings)));
         OverlayStyleSettingGroups = OverlayStyleSettingGroup.Create(Config.MaskWindowConfig, Config.AutoSkipConfig, OnOverlayStyleChanged);
         WeakReferenceMessenger.Default.Register<OverlaySettingsFocusMessage>(this, (_, message) => FocusOverlayStyleGroup(message.Kind));
         InitializeCountries();
         InitializeMiyousheCookie();
-        // 界面语言、游戏语言列表随插件启用、停用变化
+        // The interface language and game language list change with the activation and deactivation of plug-ins.
         RebuildUiLanguageOptions();
         _i18nService.LanguagesChanged += (_, _) => RebuildUiLanguageOptions();
         RebuildGameLanguageOptions();
@@ -180,14 +180,14 @@ public partial class CommonSettingsPageViewModel : ViewModel
     public AllConfig Config { get; set; }
 
     /// <summary>
-    /// “OCR 配置”中的模型选择。选择保存在插件配置中，插件页的“功能选择”显示同一个选择。
+    /// Model selection in OCR Configuration. The selection is saved in the plug-in configuration, and the same selection is displayed in the "Feature Selection" of the plug-in page.
     /// </summary>
     public PluggableItemViewModel OcrModel { get; }
     public ObservableCollection<OverlayMetricSettingItem> OverlayMetricItems { get; }
     public ObservableCollection<OverlayStyleSettingGroup> OverlayStyleSettingGroups { get; }
 
     /// <summary>
-    /// 「启用遮罩窗口」设置卡片是否展开，供其他页面跳转定位时展开
+    /// "Enable mask window" sets whether the card is expanded so that it can be expanded when other pages jump to position.
     /// </summary>
     [ObservableProperty]
     private bool _isMaskSettingsExpanded;
@@ -195,12 +195,12 @@ public partial class CommonSettingsPageViewModel : ViewModel
     public ObservableCollection<string> Areas { get; } = new();
 
     /// <summary>
-    /// 外部访问服务的只读运行状态。
+    /// The read-only running state of the external access service.
     /// </summary>
     public ExternalAccessState ExternalAccessState { get; }
 
     /// <summary>
-    /// 设置页展示的脱敏访问令牌。
+    /// The desensitized access token displayed on the settings page.
     /// </summary>
     public string MaskedExternalAccessToken
     {
@@ -209,7 +209,7 @@ public partial class CommonSettingsPageViewModel : ViewModel
             var token = Config.ExternalAccessConfig.AccessToken;
             if (string.IsNullOrEmpty(token))
             {
-                return "尚未生成";
+                return "Not yet generated";
             }
 
             return token.Length <= 8
@@ -221,33 +221,33 @@ public partial class CommonSettingsPageViewModel : ViewModel
     public ObservableCollection<string> MapPathingTypes { get; } = ["SIFT", "TemplateMatch"];
 
     /// <summary>
-    /// 原神游戏语言的可选项，与界面语言无关：内置游戏语言和已启用插件提供的游戏语言（如意大利语插件 lang_it）；
-    /// 保存的语言不可用时末尾多一项“（不可用）”。只列出有游戏文本的语言，见 <see cref="GameTextService.Languages"/>。
+    /// Optional options for Genshin Impact game language, regardless of interface language: built-in game language and game language provided by enabled plug-ins (such as Italian plug-in lang_it);
+    /// When the saved language is unavailable, there will be an additional "(unavailable)" at the end. Only lists languages ​​in which the game text is available, see <see cref="GameTextService.Languages"/>.
     /// </summary>
     public ObservableCollection<GameLanguageOption> GameLanguageOptions { get; } = [];
 
     /// <summary>
-    /// 当前选中的游戏语言。用户选择时保存配置，下次启动任务时生效。
+    /// The currently selected game language. The configuration is saved when the user selects it and will take effect the next time the task is started.
     /// </summary>
     [ObservableProperty] private GameLanguageOption? _selectedGameLanguage;
 
     /// <summary>
-    /// 正在重建游戏语言列表，期间的选中变化不写配置。
+    /// The game language list is being rebuilt, and the selected changes during this period do not write the configuration.
     /// </summary>
     private bool _rebuildingGameLanguages;
 
     /// <summary>
-    /// 界面语言的可选项：内置语言和已启用插件提供的语言；保存的语言不可用时末尾多一项“（不可用）”。
+    /// Options for interface languages: built-in languages ​​and languages ​​provided by enabled plug-ins; when the saved language is unavailable, there will be an additional "(unavailable)" at the end.
     /// </summary>
     public ObservableCollection<UiLanguageOption> UiLanguageOptions { get; } = [];
 
     /// <summary>
-    /// 当前选中的界面语言。用户选择时保存配置并切换语言。
+    /// The currently selected interface language. Save configuration and switch languages ​​when user chooses.
     /// </summary>
     [ObservableProperty] private UiLanguageOption? _selectedUiLanguage;
 
     /// <summary>
-    /// 正在重建界面语言列表，期间的选中变化不写配置。
+    /// The interface language list is being rebuilt, and the configuration will not be written during the selected changes.
     /// </summary>
     private bool _rebuildingUiLanguages;
 
@@ -282,7 +282,7 @@ public partial class CommonSettingsPageViewModel : ViewModel
         //            Owner = this,
         WebpageWindow cookieWin = new()
         {
-            Title = "日志分析",
+            Title = "Log Analysis",
             Width = 800,
             Height = 600,
 
@@ -293,7 +293,7 @@ public partial class CommonSettingsPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 将完整外部访问令牌复制到系统剪贴板。
+    /// Copy the full external access token to the system clipboard.
     /// </summary>
     [RelayCommand]
     private void CopyExternalAccessToken()
@@ -301,23 +301,23 @@ public partial class CommonSettingsPageViewModel : ViewModel
         var token = Config.ExternalAccessConfig.AccessToken;
         if (string.IsNullOrEmpty(token))
         {
-            ThemedMessageBox.Warning("访问令牌尚未生成。请先启用 HTTP API 或 MCP 后重启，或者点击“重新生成”。");
+            ThemedMessageBox.Warning("Access token has not been generated yet. Please enable HTTP API or MCP before restarting, or click 'Regenerate'.");
             return;
         }
 
         Clipboard.SetDataObject(token);
-        ThemedMessageBox.Information("访问令牌已复制到剪贴板。");
+        ThemedMessageBox.Information("Access token copied to clipboard.");
     }
 
     /// <summary>
-    /// 重新生成访问令牌并立即使 HTTP API 与 MCP 使用新令牌。
+    /// Regenerate the access token and immediately make the HTTP API and MCP use the new token.
     /// </summary>
     [RelayCommand]
     private void RegenerateExternalAccessToken()
     {
         _externalAccessTokenService.RegenerateToken();
         OnPropertyChanged(nameof(MaskedExternalAccessToken));
-        ThemedMessageBox.Information("访问令牌已重新生成，旧令牌立即失效。");
+        ThemedMessageBox.Information("The access token has been regenerated and the old token is invalidated immediately.");
     }
 
     private void InitializeMiyousheCookie()
@@ -372,7 +372,7 @@ public partial class CommonSettingsPageViewModel : ViewModel
         }
     }
 
-    // 当国家或区域改变时更新坐标
+    // Update coordinates when country or region changes
     private void UpdateRevivePoint(string country, string area)
     {
         if (string.IsNullOrEmpty(country) || string.IsNullOrEmpty(area)) return;
@@ -391,17 +391,17 @@ public partial class CommonSettingsPageViewModel : ViewModel
     public void OnRefreshMaskSettings()
     {
         WeakReferenceMessenger.Default.Send(
-            new PropertyChangedMessage<object>(this, "RefreshSettings", new object(), "重新计算控件位置"));
+            new PropertyChangedMessage<object>(this, "RefreshSettings", new object(), "Recalculate control position"));
     }
 
     private void OnOverlayStyleChanged()
     {
-        // 绘制层样式由 MaskWindowViewModel 监听配置变化后自动重绘，这里只需刷新布局相关设置
+        // The drawing layer style is automatically redrawn by MaskWindowViewModel after monitoring configuration changes. Here you only need to refresh the layout related settings.
         OnRefreshMaskSettings();
     }
 
     /// <summary>
-    /// 展开遮罩设置与目标分组，并请求视图滚动到该分组
+    /// Expand the mask settings and target group and request the view to scroll to the group
     /// </summary>
     private void FocusOverlayStyleGroup(OverlayStyleSettingGroupKind kind)
     {
@@ -417,7 +417,7 @@ public partial class CommonSettingsPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 开启遮罩拖拽编辑模式，用于在游戏画面上调整剧情简介等区域的位置和大小
+    /// Turn on the mask drag editing mode, which is used to adjust the position and size of plot introduction and other areas on the game screen.
     /// </summary>
     [RelayCommand]
     private void OnEnterOverlayLayoutEdit()
@@ -491,7 +491,7 @@ public partial class CommonSettingsPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 打开插件页，安装或启用其他 OCR 模型插件。
+    /// Open the plug-in page and install or enable other OCR model plug-ins.
     /// </summary>
     [RelayCommand]
     private void GoToPluginsPage()
@@ -535,20 +535,20 @@ public partial class CommonSettingsPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 进入设置页时在后台刷新存储空间摘要
+    /// Refresh the storage summary in the background when entering the settings page
     /// </summary>
     public override void OnNavigatedTo()
     {
         _ = RefreshStorageSummaryAsync(force: false);
-        // 插件可能刚在插件页启用或停用，按注册表的当前状态刷新 OCR 模型列表
+        // The plug-in may have just been enabled or disabled on the Plugins page, refreshing the OCR model list according to the current status of the registry
         OcrModel.Refresh();
-        // 切换语言后去掉之前的“（不可用）”项
+        // Remove the previous "(unavailable)" item after switching languages
         RebuildUiLanguageOptions();
         RebuildGameLanguageOptions();
     }
 
     /// <summary>
-    /// 打开存储空间窗口，关闭后刷新摘要
+    /// Open the storage space window and refresh the summary after closing
     /// </summary>
     [RelayCommand]
     private async Task OpenStorageManagement()
@@ -560,7 +560,7 @@ public partial class CommonSettingsPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 统计缓存、下载、网页数据和临时文件的总占用；一分钟内重复进入页面时沿用上次结果
+    /// Statistics on the total usage of cache, downloads, web page data and temporary files; when entering the page repeatedly within one minute, the last result will be used
     /// </summary>
     private async Task RefreshStorageSummaryAsync(bool force)
     {
@@ -574,12 +574,12 @@ public partial class CommonSettingsPageViewModel : ViewModel
         {
             var areas = _storageService.GetAreas().Where(area => StorageSummaryGroups.Contains(area.Group)).ToList();
             var sizes = await Task.WhenAll(areas.Select(area => _storageService.MeasureAsync(area, CancellationToken.None)));
-            StorageSummaryText = $"缓存、下载、网页数据和临时文件共占用 {ByteSizeFormatter.Format(sizes.Sum())}";
+            StorageSummaryText = $"Cache, downloads, web data and temporary files occupy a total of {ByteSizeFormatter.Format(sizes.Sum())}";
             _storageSummaryUpdatedAt = DateTime.UtcNow;
         }
         catch (Exception)
         {
-            StorageSummaryText = "查看和清理缓存、下载、网页数据与临时文件";
+            StorageSummaryText = "View and clean cache, downloads, web data and temporary files";
         }
         finally
         {
@@ -606,7 +606,7 @@ public partial class CommonSettingsPageViewModel : ViewModel
 
         var dialog = new OpenFileDialog
         {
-            Title = "选择脚本仓库压缩包",
+            Title = "Select script warehouse compressed package",
             Filter = "Zip Files (*.zip)|*.zip",
             Multiselect = false
         };
@@ -616,11 +616,11 @@ public partial class CommonSettingsPageViewModel : ViewModel
             try
             {
                 await ScriptRepoUpdater.Instance.ImportLocalRepoZip(dialog.FileName);
-                ThemedMessageBox.Information("脚本仓库离线包导入成功！");
+                ThemedMessageBox.Information("The script warehouse offline package was imported successfully!");
             }
             catch (Exception ex)
             {
-                ThemedMessageBox.Error($"脚本仓库离线包导入失败：{ex.Message}");
+                ThemedMessageBox.Error($"Script warehouse offline package import failed: {ex.Message}");
             }
         }
     }
@@ -655,7 +655,7 @@ public partial class CommonSettingsPageViewModel : ViewModel
     [RelayCommand]
     private async Task CheckUpdateAlphaAsync()
     {
-        var result = await ThemedMessageBox.ShowAsync("测试版本非常不稳定！\n测试版本非常不稳定！\n测试版本非常不稳定！\n\n是否继续检查更新？", "警告", MessageBoxButton.YesNo, ThemedMessageBox.MessageBoxIcon.Warning);
+        var result = await ThemedMessageBox.ShowAsync("The beta version is very unstable! \nThe test version is very unstable! \nThe test version is very unstable! \n\nDo you want to continue checking for updates?", "warn", MessageBoxButton.YesNo, ThemedMessageBox.MessageBoxIcon.Warning);
         if (result != MessageBoxResult.Yes)
         {
             return;
@@ -676,7 +676,7 @@ public partial class CommonSettingsPageViewModel : ViewModel
     // }
 
     /// <summary>
-    /// 用户选择界面语言时保存配置并切换。重建列表时的选中变化、清空列表时的 null 不处理。
+    /// Save the configuration and switch when the user selects the interface language. Selection changes when rebuilding the list and null when clearing the list are not processed.
     /// </summary>
     partial void OnSelectedUiLanguageChanged(UiLanguageOption? value)
     {
@@ -692,8 +692,8 @@ public partial class CommonSettingsPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 按多语言服务的当前语言列表重建界面语言下拉框，并重新选中保存的语言。
-    /// 保存的语言不可用（提供它的插件未安装或未启用）时追加一项“（不可用）”，否则下拉框会显示空白。
+    /// Rebuild the interface language drop-down box by the current list of languages ​​for the multilingual service and re-select the saved language.
+    /// Appends an item "(unavailable)" when the saved language is not available (the plugin that provides it is not installed or enabled), otherwise the drop-down box will appear blank.
     /// </summary>
     private void RebuildUiLanguageOptions()
     {
@@ -701,7 +701,7 @@ public partial class CommonSettingsPageViewModel : ViewModel
         try
         {
             var saved = Config.OtherConfig.UiCultureInfoName;
-            // 先清空选中项：选项是值相等的记录，重建后赋相同的值不会触发变化通知，下拉框会显示空白
+            // Clear the selected items first: The options are records with equal values. Assigning the same value after reconstruction will not trigger change notifications, and the drop-down box will display blank.
             SelectedUiLanguage = null;
             UiLanguageOptions.Clear();
             foreach (var language in _i18nService.Languages)
@@ -713,7 +713,7 @@ public partial class CommonSettingsPageViewModel : ViewModel
             if (selected is null && !string.IsNullOrWhiteSpace(saved))
             {
                 selected = new UiLanguageOption(saved,
-                    string.Format(I18nService.Instance.Translate("{0}（不可用）"), GetNativeLanguageName(saved)));
+                    string.Format(I18nService.Instance.Translate("{0}(not available)"), GetNativeLanguageName(saved)));
                 UiLanguageOptions.Add(selected);
             }
 
@@ -726,7 +726,7 @@ public partial class CommonSettingsPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 用户选择游戏语言时保存配置。重建列表时的选中变化、清空列表时的 null 不处理。
+    /// Save configuration when user selects game language. Selection changes when rebuilding the list and null when clearing the list are not processed.
     /// </summary>
     partial void OnSelectedGameLanguageChanged(GameLanguageOption? value)
     {
@@ -741,8 +741,8 @@ public partial class CommonSettingsPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 按游戏文本服务的当前语言列表重建游戏语言下拉框，并重新选中保存的语言。
-    /// 保存的语言不可用（提供它的插件未安装或未启用，或是历史版本可选但没有游戏文本的语言）时追加一项“（不可用）”。
+    /// Rebuild the game language drop-down box by the current language list of the game text service and re-select the saved language.
+    /// Appends an "(unavailable)" item when the saved language is unavailable (the plugin that provides it is not installed or enabled, or it is a language selectable in historical versions but does not have game text).
     /// </summary>
     private void RebuildGameLanguageOptions()
     {
@@ -750,7 +750,7 @@ public partial class CommonSettingsPageViewModel : ViewModel
         try
         {
             var saved = Config.OtherConfig.GameCultureInfoName;
-            // 先清空选中项：选项是值相等的记录，重建后赋相同的值不会触发变化通知，下拉框会显示空白
+            // Clear the selected items first: The options are records with equal values. Assigning the same value after reconstruction will not trigger change notifications, and the drop-down box will display blank.
             SelectedGameLanguage = null;
             GameLanguageOptions.Clear();
             foreach (var language in _gameTextService.Languages)
@@ -762,7 +762,7 @@ public partial class CommonSettingsPageViewModel : ViewModel
             if (selected is null && !string.IsNullOrWhiteSpace(saved))
             {
                 selected = new GameLanguageOption(saved,
-                    string.Format(I18nService.Instance.Translate("{0}（不可用）"), GetNativeLanguageName(saved)));
+                    string.Format(I18nService.Instance.Translate("{0}(not available)"), GetNativeLanguageName(saved)));
                 GameLanguageOptions.Add(selected);
             }
 
@@ -775,7 +775,7 @@ public partial class CommonSettingsPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 语言的自称，如 it → italiano；代码不是 .NET 认识的文化名时返回代码本身。
+    /// The name of the language, such as it → italiano; when the code is not a cultural name recognized by .NET, the code itself is returned.
     /// </summary>
     private static string GetNativeLanguageName(string code)
     {
@@ -789,15 +789,15 @@ public partial class CommonSettingsPageViewModel : ViewModel
         }
     }
 
-    // 切换游戏语言不再重建 OCR：OCR 模型与游戏语言无关，由“OCR 配置”中的模型选择决定
+    // Switching the game language no longer rebuilds OCR: the OCR model is independent of the game language and is determined by the model selection in "OCR Configuration"
 
     [RelayCommand]
     private void SelectCrosshairImage()
     {
         var dialog = new OpenFileDialog
         {
-            Filter = "图片文件|*.png;*.jpg;*.jpeg;*.bmp;*.gif",
-            Title = "选择准星图片"
+            Filter = "Picture files|*.png;*.jpg;*.jpeg;*.bmp;*.gif",
+            Title = "Select crosshair image"
         };
         if (dialog.ShowDialog() == true)
         {
@@ -810,20 +810,20 @@ public partial class CommonSettingsPageViewModel : ViewModel
     {
         var dialog = new OpenFileDialog
         {
-            // 注意：不声明 *.webp —— WPF BitmapImage 原生不支持 WebP 解码，声明了会导致用户选中后加载失败
-            Filter = "图片文件|*.png;*.jpg;*.jpeg;*.bmp;*.gif",
-            Title = "选择主窗口背景图片"
+            // Note: Do not declare *.webp - WPF BitmapImage does not natively support WebP decoding. Declaring it will cause loading failure after the user selects it.
+            Filter = "Picture files|*.png;*.jpg;*.jpeg;*.bmp;*.gif",
+            Title = "Select main window background image"
         };
         if (dialog.ShowDialog() == true)
         {
-            // 选图后弹出编辑器：可旋转/裁剪后保存副本使用，也可直接使用原图
+            // After selecting the image, the editor pops up: you can rotate/crop and save a copy for use, or you can use the original image directly.
             var editor = new ImageEditWindow(dialog.FileName)
             {
                 Owner = System.Windows.Application.Current.MainWindow
             };
             if (editor.ShowDialog() == true && !string.IsNullOrEmpty(editor.ResultImagePath))
             {
-                // 主窗口 ViewModel 通过订阅配置变更事件实时刷新背景
+                // The main window ViewModel refreshes the background in real time by subscribing to configuration change events.
                 Config.CommonConfig.MainBackgroundImagePath = editor.ResultImagePath;
                 Config.CommonConfig.MainBackgroundEnabled = true;
             }
@@ -838,10 +838,10 @@ public partial class CommonSettingsPageViewModel : ViewModel
     }
 }
 
-// 只服务于设置页：把遮罩显示开关、样式配置和辅助入口组织成折叠分组。
+// Only serves the settings page: organize the mask display switch, style configuration and auxiliary entrance into folded groups.
 public sealed class OverlayStyleSettingGroup : ObservableObject
 {
-    // 开关所在的配置对象，通常是 MaskWindowConfig；剧情简介的开关在 AutoSkipConfig 上
+    // The configuration object where the switch is located is usually MaskWindowConfig; the switch in the plot is on AutoSkipConfig
     private readonly object? _config;
     private readonly System.Reflection.PropertyInfo? _switchProperty;
     private readonly Action? _onSwitchChanged;
@@ -862,7 +862,7 @@ public sealed class OverlayStyleSettingGroup : ObservableObject
               ?? throw new ArgumentException($"Unknown mask switch property: {switchPropertyName}", nameof(switchPropertyName));
         _onSwitchChanged = onSwitchChanged;
 
-        // 开关可能在其他页面被修改（如剧情简介开关），配置变化时同步刷新
+        // The switch may be modified on other pages (such as the plot summary switch), and it will be refreshed synchronously when the configuration changes.
         if (_switchProperty != null && config is INotifyPropertyChanged notifier)
         {
             notifier.PropertyChanged += (_, e) =>
@@ -876,7 +876,7 @@ public sealed class OverlayStyleSettingGroup : ObservableObject
     }
 
     /// <summary>
-    /// 分组卡片是否展开
+    /// Whether the group card is expanded
     /// </summary>
     public bool IsExpanded
     {
@@ -885,7 +885,7 @@ public sealed class OverlayStyleSettingGroup : ObservableObject
     }
 
     /// <summary>
-    /// 定位请求序号，每次递增时视图把该分组滚动到可见位置
+    /// The positioning request sequence number. Each time it is incremented, the view scrolls the group to the visible position.
     /// </summary>
     public int FocusRequestId
     {
@@ -941,74 +941,74 @@ public sealed class OverlayStyleSettingGroup : ObservableObject
     {
         return
         [
-            new OverlayStyleSettingGroup("全局遮罩配置", "控制整个遮罩窗口的通用显示效果。", OverlayStyleSettingGroupKind.Global, CreateGlobalItems(config, onChanged)),
-            new OverlayStyleSettingGroup("日志遮罩", "显示运行日志，方便查看当前任务执行到哪一步。", OverlayStyleSettingGroupKind.Log, [
-                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.LogPanelBackgroundColor), "日志区域背景色", "日志窗口底色。", onChanged),
-                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.LogPanelBorderColor), "日志区域边框颜色", "日志窗口边框颜色。边框粗细为 0 时不会显示边框。", onChanged),
-                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.LogPanelBorderThickness), "日志区域边框粗细", "日志窗口边框线宽。填 0 表示不显示边框。", onChanged),
-                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.LogTextColor), "日志文字颜色", "日志内容的文字颜色。", onChanged),
-                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.LogFontSize), "日志文字大小", "日志内容字号。", onChanged),
-                OverlayStyleSettingItem.Bool(config, nameof(MaskWindowConfig.LogShadowEnabled), "显示日志阴影", "开启后文字和区域更容易从游戏背景中区分出来。", onChanged),
-                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.LogShadowColor), "日志阴影颜色", "日志阴影颜色。", onChanged),
-                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.LogShadowOpacity), "日志阴影透明度", "日志阴影强度，0 表示没有阴影，1 表示最明显。", onChanged),
-                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.LogShadowBlurRadius), "日志阴影模糊半径", "日志阴影的扩散范围，数值越大阴影越柔和。", onChanged),
+            new OverlayStyleSettingGroup("Global mask configuration", "Controls the general display effect of the entire mask window.", OverlayStyleSettingGroupKind.Global, CreateGlobalItems(config, onChanged)),
+            new OverlayStyleSettingGroup("log mask", "Display the running log to facilitate viewing the current step of the task execution.", OverlayStyleSettingGroupKind.Log, [
+                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.LogPanelBackgroundColor), "Log area background color", "Log window background color.", onChanged),
+                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.LogPanelBorderColor), "Log area border color", "Log window border color. A border thickness of 0 will not display the border.", onChanged),
+                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.LogPanelBorderThickness), "Log area border thickness", "Log window border line width. Fill in 0 to disable the border.", onChanged),
+                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.LogTextColor), "Log text color", "The text color of the log content.", onChanged),
+                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.LogFontSize), "Log text size", "Font size of log content.", onChanged),
+                OverlayStyleSettingItem.Bool(config, nameof(MaskWindowConfig.LogShadowEnabled), "show log shadow", "When turned on, text and areas are easier to distinguish from the game background.", onChanged),
+                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.LogShadowColor), "log shadow color", "Log shadow color.", onChanged),
+                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.LogShadowOpacity), "log shadow transparency", "Log shadow intensity, 0 means no shadow, 1 means most obvious.", onChanged),
+                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.LogShadowBlurRadius), "Log shadow blur radius", "The diffusion range of the log shadow. The larger the value, the softer the shadow.", onChanged),
             ], config, nameof(MaskWindowConfig.ShowLogBox), onChanged),
-            new OverlayStyleSettingGroup("状态遮罩", "显示实时任务的启用状态，用来快速确认当前有哪些功能正在工作。", OverlayStyleSettingGroupKind.Status, [
-                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.StatusPanelBackgroundColor), "任务状态栏背景色", "状态栏底色。", onChanged),
-                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.StatusPanelBorderColor), "任务状态栏边框颜色", "状态栏边框颜色。边框粗细为 0 时不会显示边框。", onChanged),
-                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.StatusPanelBorderThickness), "任务状态栏边框粗细", "状态栏边框线宽。填 0 表示不显示边框。", onChanged),
-                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.StatusDisabledTextColor), "未启用状态文字颜色", "任务未启用时图标和文字的颜色。", onChanged),
-                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.StatusEnabledTextColor), "已启用状态文字颜色", "任务启用时图标和文字的颜色。", onChanged),
-                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.StatusFontSize), "状态文字大小", "状态栏字号。", onChanged),
-                OverlayStyleSettingItem.Bool(config, nameof(MaskWindowConfig.StatusShadowEnabled), "显示状态栏阴影", "开启后状态栏在复杂背景上更容易看清。", onChanged),
-                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.StatusShadowColor), "状态栏阴影颜色", "状态栏阴影颜色。", onChanged),
-                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.StatusShadowOpacity), "状态栏阴影透明度", "状态栏阴影强度，0 表示没有阴影，1 表示最明显。", onChanged),
-                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.StatusShadowBlurRadius), "状态栏阴影模糊半径", "状态栏阴影的扩散范围，数值越大阴影越柔和。", onChanged),
+            new OverlayStyleSettingGroup("status mask", "Displays the activation status of real-time tasks to quickly confirm which functions are currently working.", OverlayStyleSettingGroupKind.Status, [
+                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.StatusPanelBackgroundColor), "Task status bar background color", "Status bar background color.", onChanged),
+                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.StatusPanelBorderColor), "Task status bar border color", "Status bar border color. A border thickness of 0 will not display the border.", onChanged),
+                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.StatusPanelBorderThickness), "Task status bar border thickness", "Status bar border line width. Fill in 0 to disable the border.", onChanged),
+                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.StatusDisabledTextColor), "Status text color not enabled", "The color of the icon and text when the task is not enabled.", onChanged),
+                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.StatusEnabledTextColor), "Status text color enabled", "The color of the icon and text when the task is enabled.", onChanged),
+                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.StatusFontSize), "status text size", "Status bar font size.", onChanged),
+                OverlayStyleSettingItem.Bool(config, nameof(MaskWindowConfig.StatusShadowEnabled), "Show status bar shadow", "After turning it on, the status bar is easier to see on complex backgrounds.", onChanged),
+                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.StatusShadowColor), "status bar shadow color", "Status bar shadow color.", onChanged),
+                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.StatusShadowOpacity), "status bar shadow transparency", "Status bar shadow intensity, 0 means no shadow, 1 means the most obvious.", onChanged),
+                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.StatusShadowBlurRadius), "Status bar shadow blur radius", "The diffusion range of the status bar shadow. The larger the value, the softer the shadow.", onChanged),
             ], config, nameof(MaskWindowConfig.ShowStatus), onChanged),
-            new OverlayStyleSettingGroup("性能指标遮罩", "显示帧率、处理耗时和硬件占用等运行指标。", OverlayStyleSettingGroupKind.Metrics, [
-                // 指标栏使用固定配色和尺寸，不提供样式配置，这里只保留开关和下方的指标勾选。
+            new OverlayStyleSettingGroup("Performance indicator mask", "Displays running indicators such as frame rate, processing time, and hardware usage.", OverlayStyleSettingGroupKind.Metrics, [
+                // The indicator bar uses fixed color matching and size, and does not provide style configuration. Only switches and indicator check boxes below are retained here.
             ], config, nameof(MaskWindowConfig.ShowOverlayMetrics), onChanged),
-            new OverlayStyleSettingGroup("方位遮罩", "在小地图周围显示东、南、西、北文字，辅助判断朝向。", OverlayStyleSettingGroupKind.Direction, [
-                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.DirectionTextColor), "方位文字颜色", "小地图周围方位文字的颜色。", onChanged),
-                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.DirectionFontSize), "方位文字大小", "小地图方位文字字号。", onChanged),
-                OverlayStyleSettingItem.Bool(config, nameof(MaskWindowConfig.DirectionShadowEnabled), "显示方位文字阴影", "开启后方位文字在复杂背景上更容易看清。", onChanged),
-                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.DirectionShadowColor), "方位文字阴影颜色", "方位文字阴影颜色。", onChanged),
-                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.DirectionShadowOpacity), "方位文字阴影透明度", "方位文字阴影强度，0 表示没有阴影，1 表示最明显。", onChanged),
-                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.DirectionShadowBlurRadius), "方位文字阴影模糊半径", "方位文字阴影的扩散范围，数值越大阴影越柔和。", onChanged),
+            new OverlayStyleSettingGroup("Orientation mask", "East, south, west, and north characters are displayed around the minimap to help determine the direction.", OverlayStyleSettingGroupKind.Direction, [
+                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.DirectionTextColor), "Orientation text color", "The color of the location text around the minimap.", onChanged),
+                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.DirectionFontSize), "Orientation text size", "The font size of the minimap direction text.", onChanged),
+                OverlayStyleSettingItem.Bool(config, nameof(MaskWindowConfig.DirectionShadowEnabled), "Show orientation text shadow", "When turned on, orientation text is easier to see on complex backgrounds.", onChanged),
+                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.DirectionShadowColor), "Orientation text shadow color", "Location text shadow color.", onChanged),
+                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.DirectionShadowOpacity), "Orientation text shadow transparency", "The intensity of the shadow of the orientation text, 0 means no shadow, 1 means the most obvious.", onChanged),
+                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.DirectionShadowBlurRadius), "Orientation text shadow blur radius", "The diffusion range of the azimuth text shadow. The larger the value, the softer the shadow.", onChanged),
             ], config, nameof(MaskWindowConfig.DirectionsEnabled), onChanged),
-            new OverlayStyleSettingGroup("识别结果遮罩", "显示图像识别的框线和文字。", OverlayStyleSettingGroupKind.Recognition, [
-                OverlayStyleSettingItem.Bool(config, nameof(MaskWindowConfig.RecognitionUseDrawableStyle), "统一识别框线颜色", "关闭时保留任务自己指定的颜色；开启后使用下面设置的统一颜色。", onChanged),
-                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.RecognitionRectStrokeColor), "识别矩形边框颜色", "开启统一颜色后，识别矩形框使用的颜色。", onChanged),
-                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.RecognitionRectStrokeThickness), "识别矩形线宽", "开启统一颜色后，识别矩形框的线宽。", onChanged),
-                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.RecognitionLineStrokeColor), "识别线条颜色", "开启统一颜色后，识别线条使用的颜色。", onChanged),
-                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.RecognitionLineStrokeThickness), "识别线条线宽", "开启统一颜色后，识别线条的线宽。", onChanged),
-                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.RecognitionTextColor), "识别文字颜色", "普通识别结果文字的颜色。", onChanged),
-                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.RecognitionTextFontSize), "识别文字大小", "普通识别结果文字的基础字号。", onChanged),
+            new OverlayStyleSettingGroup("Recognition result mask", "Display the frame lines and text of image recognition.", OverlayStyleSettingGroupKind.Recognition, [
+                OverlayStyleSettingItem.Bool(config, nameof(MaskWindowConfig.RecognitionUseDrawableStyle), "Unified identification of frame line colors", "When turned off, the color specified by the task is retained; when turned on, the unified color set below is used.", onChanged),
+                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.RecognitionRectStrokeColor), "Identify rectangle border color", "After turning on unified color, identify the color used by the rectangular frame.", onChanged),
+                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.RecognitionRectStrokeThickness), "Identify rectangular line width", "After turning on unified color, identify the line width of the rectangular frame.", onChanged),
+                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.RecognitionLineStrokeColor), "Identify line colors", "After turning on unified color, identify the color used for lines.", onChanged),
+                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.RecognitionLineStrokeThickness), "Identify line width", "After turning on unified color, identify the line width of the line.", onChanged),
+                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.RecognitionTextColor), "Identify text color", "The color of text in ordinary recognition results.", onChanged),
+                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.RecognitionTextFontSize), "Identify text size", "The basic font size of ordinary recognition result text.", onChanged),
             ], config, nameof(MaskWindowConfig.DisplayRecognitionResultsOnMask), onChanged),
-            new OverlayStyleSettingGroup("剧情简介遮罩", "触发对话后在游戏画面上展示本轮对话的剧情简介。开关与「触发器设置 - 自动剧情」中的显示剧情简介相同。", OverlayStyleSettingGroupKind.Synopsis, [
-                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.SynopsisTextColor), "简介文字颜色", "简介正文的颜色。", onChanged),
-                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.SynopsisBackgroundColor), "简介底板颜色", "简介面板的底色，可调整不透明度。底板越不透明，文字越容易和游戏画面区分。", onChanged),
-                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.SynopsisAccentColor), "简介强调色", "标题、边框以及简介中关键词的颜色。", onChanged),
-                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.SynopsisFontSize), "简介文字大小", "简介正文的基础字号，范围 10-72。", onChanged),
-                OverlayStyleSettingItem.Slider(config, nameof(MaskWindowConfig.SynopsisFontScale), "简介缩放率", "启用遮罩字体缩放后，在简介字号的基础上叠加缩放，范围为 0.5-3.0 倍。", MaskWindowConfig.MinLogFontScale, MaskWindowConfig.MaxLogFontScale, 0.1, onChanged),
+            new OverlayStyleSettingGroup("Synopsis mask", "After triggering the dialogue, the plot summary of this round of dialogue will be displayed on the game screen. The switch is the same as the display synopsis in 'Trigger Settings - Auto Story'.", OverlayStyleSettingGroupKind.Synopsis, [
+                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.SynopsisTextColor), "Introduction text color", "The color of the introduction text.", onChanged),
+                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.SynopsisBackgroundColor), "Introduction to base plate color", "The background color of the profile panel, with adjustable opacity. The more opaque the base plate, the easier it is to distinguish the text from the game screen.", onChanged),
+                OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.SynopsisAccentColor), "Introduction to accent colors", "The color of keywords in titles, borders, and introductions.", onChanged),
+                OverlayStyleSettingItem.Number(config, nameof(MaskWindowConfig.SynopsisFontSize), "Introduction text size", "The basic font size for the introduction text, ranging from 10-72.", onChanged),
+                OverlayStyleSettingItem.Slider(config, nameof(MaskWindowConfig.SynopsisFontScale), "Introduction to zoom ratio", "After enabling mask font scaling, the scaling is superimposed on the introduction font size, ranging from 0.5 to 3.0 times.", MaskWindowConfig.MinLogFontScale, MaskWindowConfig.MaxLogFontScale, 0.1, onChanged),
             ], autoSkipConfig, nameof(AutoSkipConfig.SynopsisEnabled), onChanged),
-            new OverlayStyleSettingGroup("自定义 HTML 遮罩", "用 HTML 制作遮罩。", OverlayStyleSettingGroupKind.CustomHtml, [
-                OverlayStyleSettingItem.Bool(config, nameof(MaskWindowConfig.CustomHtmlMaskClickThrough), "HTML 遮罩鼠标穿透", "开启后鼠标可穿透遮罩；关闭后 HTML 内容可以接收点击和输入。", onChanged),
-                OverlayStyleSettingItem.Bool(config, nameof(MaskWindowConfig.CustomHtmlMaskAutoReloadOnSave), "保存后自动刷新 HTML", "开启后保存 HTML 会立即刷新已经打开的自定义遮罩。", onChanged),
+            new OverlayStyleSettingGroup("Custom HTML masks", "Create masks in HTML.", OverlayStyleSettingGroupKind.CustomHtml, [
+                OverlayStyleSettingItem.Bool(config, nameof(MaskWindowConfig.CustomHtmlMaskClickThrough), "HTML mask mouse penetration", "When turned on, the mouse can penetrate the mask; when turned off, the HTML content can receive clicks and input.", onChanged),
+                OverlayStyleSettingItem.Bool(config, nameof(MaskWindowConfig.CustomHtmlMaskAutoReloadOnSave), "Automatically refresh HTML after saving", "Saving HTML after opening it will immediately refresh the already opened custom mask.", onChanged),
             ], config, nameof(MaskWindowConfig.CustomHtmlMaskEnabled), onChanged),
         ];
     }
 
     private static IEnumerable<OverlayStyleSettingItem> CreateGlobalItems(MaskWindowConfig config, Action onChanged)
     {
-        yield return OverlayStyleSettingItem.Bool(config, nameof(MaskWindowConfig.OverlayScalingEnabled), "启用遮罩字体缩放", "开启后根据游戏分辨率和系统 DPI 缩放日志、状态、FPS 与指标栏的字体大小；关闭后直接使用各项基础尺寸。", onChanged);
-        yield return OverlayStyleSettingItem.Slider(config, nameof(MaskWindowConfig.LogFontScale), "遮罩字体缩放率", "启用遮罩字体缩放后，在日志、状态和 FPS 基础字号上叠加缩放，范围为 0.5-3.0 倍。", MaskWindowConfig.MinLogFontScale, MaskWindowConfig.MaxLogFontScale, 0.1, onChanged);
-        yield return OverlayStyleSettingItem.Slider(config, nameof(MaskWindowConfig.TextOpacity), "遮罩文字透明度", "调整遮罩上所有文字的透明度，1 表示完全不透明，0 表示完全透明。", 0, 1, 0.1, onChanged);
-        yield return OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.OverlayWindowBackgroundColor), "主遮罩窗口背景色", "遮罩窗口本身的背景色。", onChanged);
+        yield return OverlayStyleSettingItem.Bool(config, nameof(MaskWindowConfig.OverlayScalingEnabled), "Enable mask font scaling", "When turned on, the font size of the log, status, FPS and indicator bars is scaled according to the game resolution and system DPI; when turned off, the basic sizes are used directly.", onChanged);
+        yield return OverlayStyleSettingItem.Slider(config, nameof(MaskWindowConfig.LogFontScale), "Mask font scaling ratio", "When mask font scaling is enabled, scaling is overlaid on the log, status, and FPS base font sizes, ranging from 0.5-3.0x.", MaskWindowConfig.MinLogFontScale, MaskWindowConfig.MaxLogFontScale, 0.1, onChanged);
+        yield return OverlayStyleSettingItem.Slider(config, nameof(MaskWindowConfig.TextOpacity), "Mask text transparency", "Adjusts the transparency of all text on the mask, 1 means fully opaque, 0 means fully transparent.", 0, 1, 0.1, onChanged);
+        yield return OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.OverlayWindowBackgroundColor), "Main mask window background color", "The background color of the mask window itself.", onChanged);
 
         if (WinePlatformAddon.IsRunningOnWine)
         {
-            yield return OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.WineOverlayBackgroundColor), "Wine 兼容背景色", "仅在 Wine 环境下使用的兼容背景色。", onChanged);
+            yield return OverlayStyleSettingItem.Color(config, nameof(MaskWindowConfig.WineOverlayBackgroundColor), "Wine compatible background color", "Compatible background color for use only in Wine environment.", onChanged);
         }
     }
 }
@@ -1207,7 +1207,7 @@ public enum OverlayStyleSettingKind
     Bool
 }
 
-// 只服务于设置页：把固定指标枚举、显示文案和配置字典中的开关包装成复选框可双向绑定的对象。
+// Only serves the settings page: wrap the switches in the fixed indicator enumeration, display copy, and configuration dictionary into checkbox objects that can be bound in two directions.
 public sealed class OverlayMetricSettingItem : ObservableObject
 {
     private readonly MaskWindowConfig _config;

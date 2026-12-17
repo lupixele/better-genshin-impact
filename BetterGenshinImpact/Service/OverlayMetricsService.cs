@@ -17,14 +17,14 @@ namespace BetterGenshinImpact.Service;
 
 public sealed class OverlayMetricsService : IDisposable
 {
-    // 调度器可能按几十毫秒上报一次，遮罩文本和硬件传感器分别节流，避免 UI 与 LibreHardwareMonitor 高频刷新。
+    // The scheduler may report once every tens of milliseconds, and the mask text and hardware sensors are throttled separately to avoid high-frequency refreshes of the UI and LibreHardwareMonitor.
     private static readonly TimeSpan PublishInterval = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan HardwareRefreshInterval = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan GpuQueryResetInterval = TimeSpan.FromSeconds(3);
 
     /// <summary>
-    /// 跳过次数的统计窗口：遮罩显示最近这段时间内的跳过次数。
-    /// 固定窗口计数而不是按两次发布的间隔折算速率，避免强制刷新时间隔过短把偶发跳过放大成很大的数值。
+    /// Statistics window for the number of skips: The mask shows the number of skips in the recent period.
+    /// The window count is fixed instead of converting the rate according to the interval between two releases to avoid forcing the refresh interval to be too short and amplifying occasional skips into large values.
     /// </summary>
     private static readonly TimeSpan SkippedTickWindow = TimeSpan.FromSeconds(1);
 
@@ -52,23 +52,23 @@ public sealed class OverlayMetricsService : IDisposable
     private DateTime _lastBgiCpuSampleTime = DateTime.MinValue;
 
     /// <summary>
-    /// 当前运行环境的游戏窗口，由调度器上报；截图器未启动时为 null
+    /// The game window of the current running environment, reported by the scheduler; null when the screenshotter is not started
     /// </summary>
     private IGameWindow? _gameWindow;
 
     /// <summary>
-    /// 统计窗口内每次跳过调度的时间，发布时清理过期项后取数量
+    /// The time of each skipped schedule within the statistics window, and the quantity is taken after clearing expired items when publishing.
     /// </summary>
     private readonly Queue<DateTime> _skippedTickTimes = new();
     private DateTime _lastPublishTime = DateTime.MinValue;
     private DateTime _lastHardwareRefreshTime = DateTime.MinValue;
 
-    // 数值占位用的数字空格（U+2007），宽度与一个数字相同，补齐后各指标的数值宽度保持一致。
+    // The numerical space (U+2007) used to occupy the numerical value has the same width as a number. After filling, the numerical width of each indicator remains the same.
     private const char FigureSpace = '\u2007';
 
     /// <summary>
-    /// 各指标数值出现过的最大字符数。数值文本按此左补齐，使指标栏被撑宽后不再随数值变短而缩回；
-    /// 切换指标栏或勾选项时清空重新计算。
+    /// The maximum number of characters that each indicator value appears in. The numerical text is padded left according to this, so that the indicator bar will no longer shrink as the numerical value becomes shorter after being widened;
+    /// Clear and recalculate when switching indicator bars or checking options.
     /// </summary>
     private readonly Dictionary<OverlayMetricItem, int> _maxValueLengths = new();
 
@@ -77,8 +77,8 @@ public sealed class OverlayMetricsService : IDisposable
     public OverlayMetricsSnapshot CurrentSnapshot { get; private set; } = OverlayMetricsSnapshot.Empty;
 
     /// <summary>
-    /// 性能指标遮罩开关的缓存，所有采样入口的统一门控：
-    /// 未勾选时不加锁、不读配置、不发布；开关变化经 PropertyChanged 同步到本属性。
+    /// Cache of performance indicator mask switch, unified gating of all sampling entrances:
+    /// When unchecked, no locking, no configuration reading, and no publishing are performed; switch changes are synchronized to this property via PropertyChanged.
     /// </summary>
     public bool IsEnabled { get; private set; }
 
@@ -170,7 +170,7 @@ public sealed class OverlayMetricsService : IDisposable
         IsEnabled = enabled;
         if (!enabled)
         {
-            // 关闭时清空瞬态采样值，重新打开后由新采样自然回填，避免短暂展示关闭前的旧数据。
+            // Clear the transient sampling value when closing, and naturally backfill it with new samples after reopening to avoid temporarily displaying old data before closing.
             lock (_locker)
             {
                 _gameFps = null;
@@ -193,13 +193,13 @@ public sealed class OverlayMetricsService : IDisposable
         config.EnsureOverlayMetricItems();
         MaintainGpuMetricsLifecycle(config);
         var now = DateTime.UtcNow;
-        // 即使实时触发器高频运行，遮罩只需要半秒级更新；手动刷新和配置变更用 force 立即同步。
+        // Even if real-time triggers run frequently, masks only need half a second to update; manual refreshes and configuration changes are synchronized immediately using force.
         if (!force && now - _lastPublishTime < PublishInterval)
         {
             return;
         }
 
-        // 硬件采样相对更重，只有用户开启对应指标时才按秒级刷新。
+        // Hardware sampling is relatively heavier and is refreshed on a second-by-second basis only when the user turns on the corresponding indicator.
         if (refreshHardware && ShouldRefreshHardware(config, now))
         {
             RefreshHardwareMetrics(config, now);
@@ -263,7 +263,7 @@ public sealed class OverlayMetricsService : IDisposable
         AddMetric(items, config, triggerIntervalMs, OverlayMetricItem.GameFps, _gameFps, value => $"{value:0}");
         AddMetric(items, config, triggerIntervalMs, OverlayMetricItem.ProcessingCost, _processingCostMs, value => $"{value:0}ms");
         AddMetric(items, config, triggerIntervalMs, OverlayMetricItem.CaptureCost, _captureCostMs, value => $"{value:0}ms");
-        // 单位只用 ASCII：数值字体是等宽英文字体，中文单位会回退到 MiSans，宽度和其他指标不一致。
+        // The units only use ASCII: the numerical font is a fixed-width English font, the Chinese unit will fall back to MiSans, and the width is inconsistent with other indicators.
         AddMetric(items, config, triggerIntervalMs, OverlayMetricItem.SkippedTicks, skippedTicks, value => $"{value:0}/s");
         AddMetric(items, config, triggerIntervalMs, OverlayMetricItem.GpuUsage, _gpuUsage, value => $"{value:0}%");
         AddMetric(items, config, triggerIntervalMs, OverlayMetricItem.CpuUsage, _cpuUsage, value => $"{value:0}%");
@@ -276,7 +276,7 @@ public sealed class OverlayMetricsService : IDisposable
             return OverlayMetricsSnapshot.Empty;
         }
 
-        // 按分组聚合（GroupBy 保留首次出现的顺序），第一组之后的每组前面显示分隔线。
+        // Aggregating by group (GroupBy preserves the order of first occurrence), with a separator in front of each group after the first.
         var groups = items
             .GroupBy(entry => OverlayMetricItemDefaults.GetGroup(entry.Item))
             .Select((group, index) => new OverlayMetricDisplayGroup(
@@ -290,13 +290,13 @@ public sealed class OverlayMetricsService : IDisposable
     private void AddMetric(List<(OverlayMetricItem Item, OverlayMetricDisplayItem Display)> items, MaskWindowConfig config,
         int triggerIntervalMs, OverlayMetricItem item, double? value, Func<double, string> formatter)
     {
-        // 传感器不可用或数值未产生时直接跳过，遮罩不要显示 N/A 或空占位。
+        // If the sensor is unavailable or the value is not generated, skip it directly. The mask should not display N/A or empty space.
         if (!config.IsOverlayMetricEnabled(item) || value == null || double.IsNaN(value.Value) || double.IsInfinity(value.Value))
         {
             return;
         }
 
-        // 无法预知数值上限，只能记住出现过的最长文本并左补齐：指标栏只会被撑宽，不会缩回，数值也保持右对齐。
+        // There is no way to predict the upper limit of the value. We can only remember the longest text that has ever appeared and fill it to the left: the indicator bar will only be expanded, not retracted, and the value will remain right-aligned.
         var text = formatter(value.Value);
         var maxLength = Math.Max(text.Length, _maxValueLengths.GetValueOrDefault(item));
         _maxValueLengths[item] = maxLength;
@@ -307,13 +307,13 @@ public sealed class OverlayMetricsService : IDisposable
     }
 
     /// <summary>
-    /// 计算指标的告警级别。只对有明确判断标准的指标着色，帧率和 BGI 自身占用因用户设置差异大，始终视为正常。
+    /// Calculate the alarm level of the indicator. Only indicators with clear judgment criteria are colored. The frame rate and BGI usage vary greatly due to user settings and are always considered normal.
     /// </summary>
     private static OverlayMetricLevel GetLevel(OverlayMetricItem item, double value, int triggerIntervalMs)
     {
         switch (item)
         {
-            // 耗时指标以触发间隔为基准：超过一个间隔会导致下一轮被跳过，超过两个间隔视为异常。
+            // The time-consuming indicator is based on the trigger interval: exceeding one interval will cause the next round to be skipped, and exceeding two intervals will be considered an exception.
             case OverlayMetricItem.ProcessingCost:
             case OverlayMetricItem.CaptureCost:
                 if (triggerIntervalMs <= 0)
@@ -325,13 +325,13 @@ public sealed class OverlayMetricsService : IDisposable
                     : value >= triggerIntervalMs ? OverlayMetricLevel.Warning
                     : OverlayMetricLevel.Normal;
 
-            // 出现跳过即提示，每秒跳过 5 次及以上视为异常。
+            // If a skip occurs, it is a prompt. Skipping 5 times per second or more is considered abnormal.
             case OverlayMetricItem.SkippedTicks:
                 return value >= 5 ? OverlayMetricLevel.Critical
                     : value >= 1 ? OverlayMetricLevel.Warning
                     : OverlayMetricLevel.Normal;
 
-            // 系统硬件占用接近满载时提示。
+            // Prompt when the system hardware usage is close to full capacity.
             case OverlayMetricItem.CpuUsage:
             case OverlayMetricItem.GpuUsage:
             case OverlayMetricItem.MemoryUsage:
@@ -345,7 +345,7 @@ public sealed class OverlayMetricsService : IDisposable
     }
 
     /// <summary>
-    /// 清理统计窗口外的跳过记录，返回最近一个窗口内的跳过次数。调用方需持有 _locker。
+    /// Clear skip records outside the statistics window and return the number of skips in the latest window. The caller needs to hold _locker.
     /// </summary>
     private int CountRecentSkippedTicks(DateTime now)
     {
@@ -360,9 +360,9 @@ public sealed class OverlayMetricsService : IDisposable
 
     private void RefreshHardwareMetrics(MaskWindowConfig config, DateTime now)
     {
-        // 多个 TP Worker 会并发进入本方法（Timer 触发器线程 + 脚本线程）。
-        // LibreHardwareMonitor 传感器采样较慢，用 TryEnter 避免排队等锁；
-        // 抢不到说明上一轮采样还没结束，直接跳过本轮（秒级节流，跳过无影响）。
+        // Multiple TP Workers will enter this method concurrently (Timer trigger thread + script thread).
+        // LibreHardwareMonitor sensor sampling is slow, use TryEnter to avoid queuing for locks;
+        // If you can't grab it, it means that the previous round of sampling has not ended yet, so you can skip this round directly (second-level throttling, skipping has no impact).
         if (!Monitor.TryEnter(_hardwareLocker, 0))
         {
             return;
@@ -374,7 +374,7 @@ public sealed class OverlayMetricsService : IDisposable
             _lastHardwareRefreshTime = now;
             if (previousRefreshTime != DateTime.MinValue && now - previousRefreshTime > GpuQueryResetInterval)
             {
-                // 休眠或长时间暂停后重新建立 PDH 基线，避免展示跨越长时间窗口的平均值。
+                // Re-establish the PDH baseline after hibernation or long pauses to avoid showing averages across long windows.
                 ReleaseGpuUsageProvider(resetAvailability: true);
             }
 
@@ -406,7 +406,7 @@ public sealed class OverlayMetricsService : IDisposable
 
     private (double? CpuUsage, double? MemoryUsage) ReadSystemHardwareMetrics(bool cpuEnabled, bool memoryEnabled)
     {
-        // LibreHardwareMonitor 仅保留系统 CPU/内存采样；GPU 由按游戏进程归因的 PDH 数据提供。
+        // LibreHardwareMonitor only keeps system CPU/memory samples; GPU is provided by PDH data attributed by game process.
         if (!EnsureHardwareInitialized())
         {
             return (null, null);
@@ -472,10 +472,10 @@ public sealed class OverlayMetricsService : IDisposable
     }
 
     /// <summary>
-    /// 上报当前运行环境的游戏窗口，由调度器在开始与停止调度时调用；截图器停止时传 null。
-    /// 本服务不能注入 GameRuntimeService：它是调度器的构造参数，反向依赖会形成 DI 环
+    /// Report the game window of the current running environment, which is called by the scheduler when starting and stopping scheduling; null is passed when the screenshotter stops.
+    /// This service cannot be injected into GameRuntimeService: it is a construction parameter of the scheduler, and reverse dependency will form a DI loop.
     /// </summary>
-    /// <param name="window">游戏窗口，截图器停止时为 null</param>
+    /// <param name="window">Game window, null when screenshotter is stopped</param>
     public void SetGameWindow(IGameWindow? window)
     {
         Volatile.Write(ref _gameWindow, window);
@@ -501,7 +501,7 @@ public sealed class OverlayMetricsService : IDisposable
 
     private bool EnsureHardwareInitialized()
     {
-        // 硬件指标是可选能力，初始化失败只隐藏硬件项并记录一次警告，不影响 BetterGI 自身指标。
+        // Hardware indicators are optional capabilities. Failure in initialization only hides the hardware items and records a warning, and does not affect BetterGI's own indicators.
         if (_hardwareInitialized)
         {
             return _computer != null;
@@ -547,7 +547,7 @@ public sealed class OverlayMetricsService : IDisposable
         }
 
         _gpuWarningLogged = true;
-        _logger.LogWarning(ex, "遮罩原神显卡占用率初始化或读取失败，将自动隐藏该指标");
+        _logger.LogWarning(ex, "Masking Genshin Impact graphics card usage fails to initialize or read, and the indicator will be automatically hidden.");
     }
 
     private void ReleaseGpuUsageProvider(bool resetAvailability)
@@ -584,7 +584,7 @@ public sealed class OverlayMetricsService : IDisposable
 
     private static double Smooth(double? currentValue, double newValue)
     {
-        // 简单平滑可减少单帧截图或触发器尖峰导致的遮罩数值跳动。
+        // Simple Smoothing reduces mask value jitters caused by single-frame screenshots or trigger spikes.
         return currentValue == null ? newValue : currentValue.Value * 0.7 + newValue * 0.3;
     }
 
@@ -592,8 +592,8 @@ public sealed class OverlayMetricsService : IDisposable
     {
         try
         {
-            // 使用专用工作集，与任务管理器默认“内存”列口径一致。
-            // 不再使用 PrivateMemorySize64（提交大小），它包含已提交未使用及已换出的页，会明显大于任务管理器显示值。
+            // Use a dedicated working set, consistent with the Task Manager's default "Memory" column diameter.
+            // PrivateMemorySize64 (commit size) is no longer used, it contains committed unused and swapped out pages and is significantly larger than the value shown in Task Manager.
             return ProcessPrivateWorkingSetReader.GetCurrentProcessBytes() / 1024.0 / 1024.0;
         }
         catch
@@ -630,7 +630,7 @@ public sealed class OverlayMetricsService : IDisposable
 
             if (timeDelta <= 0) return null;
 
-            // TotalProcessorTime 是所有核心累计时间，除以核心数得实际占用率。
+            // TotalProcessorTime is the accumulated time of all cores, divided by the number of cores to get the actual usage.
             var raw = cpuDelta / timeDelta / Environment.ProcessorCount * 100;
             _bgiCpuPercent = Smooth(_bgiCpuPercent, raw);
             return Math.Round(_bgiCpuPercent.Value, 1);

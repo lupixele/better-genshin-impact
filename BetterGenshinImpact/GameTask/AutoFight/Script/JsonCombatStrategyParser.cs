@@ -9,23 +9,23 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.AutoFight.Script;
 
 /// <summary>
-/// JSON 战斗策略解析器
+/// JSON combat strategy parser
 /// </summary>
 public static class JsonCombatStrategyParser
 {
     /// <summary>
-    /// 从文件解析 JSON 战斗策略
+    /// Parse JSON battle strategy from file
     /// </summary>
-    /// <param name="path">策略文件路径</param>
-    /// <returns>解析后的战斗策略</returns>
-    /// <exception cref="FileNotFoundException">文件不存在</exception>
-    /// <exception cref="InvalidOperationException">解析失败或格式错误</exception>
+    /// <param name="path">Policy file path</param>
+    /// <returns>Based combat strategy</returns>
+    /// <exception cref="FileNotFoundException">File does not exist</exception>
+    /// <exception cref="InvalidOperationException">Parse failure or format error</exception>
     public static JsonCombatStrategy ParseFile(string path)
     {
         if (!File.Exists(path))
         {
-            Logger.LogError("JSON 战斗策略文件不存在：{Path}", path);
-            throw new FileNotFoundException("JSON 战斗策略文件不存在", path);
+            Logger.LogError("JSON battle strategy file does not exist: {Path}", path);
+            throw new FileNotFoundException("JSON battle strategy file does not exist", path);
         }
 
         var json = File.ReadAllText(path);
@@ -33,11 +33,11 @@ public static class JsonCombatStrategyParser
     }
 
     /// <summary>
-    /// 从 JSON 字符串解析战斗策略
+    /// Parse battle strategy from JSON string
     /// </summary>
-    /// <param name="json">JSON 字符串</param>
-    /// <returns>解析后的战斗策略</returns>
-    /// <exception cref="InvalidOperationException">解析失败或格式错误</exception>
+    /// <param name="json">JSON string</param>
+    /// <returns>Based combat strategy</returns>
+    /// <exception cref="InvalidOperationException">Parse failure or format error</exception>
     public static JsonCombatStrategy Parse(string json)
     {
         JsonCombatStrategy? strategy;
@@ -47,42 +47,42 @@ public static class JsonCombatStrategyParser
         }
         catch (JsonException ex)
         {
-            Logger.LogError("JSON 战斗策略解析失败：{Msg}", ex.Message);
-            throw new InvalidOperationException($"JSON 战斗策略格式错误：{ex.Message}", ex);
+            Logger.LogError("JSON battle strategy parsing failed: {Msg}", ex.Message);
+            throw new InvalidOperationException($"JSON battle strategy format error: {ex.Message}", ex);
         }
 
         if (strategy == null)
         {
-            Logger.LogError("JSON 战斗策略反序列化结果为空");
-            throw new InvalidOperationException("JSON 战斗策略反序列化失败");
+            Logger.LogError("JSON battle strategy deserialization result is empty");
+            throw new InvalidOperationException("JSON battle strategy deserialization failed");
         }
 
         if (strategy.Info == null)
         {
-            Logger.LogError("JSON 战斗策略缺少 Info 节点");
-            throw new InvalidOperationException("JSON 战斗策略缺少 Info 节点");
+            Logger.LogError("JSON combat strategy missing Info node");
+            throw new InvalidOperationException("JSON combat strategy missing Info node");
         }
 
         if (strategy.Actions == null || strategy.Actions.Count == 0)
         {
-            Logger.LogError("JSON 战斗策略缺少 Actions 节点或动作为空");
-            throw new InvalidOperationException("JSON 战斗策略中未定义任何动作");
+            Logger.LogError("JSON combat strategy is missing Actions node or the action is empty");
+            throw new InvalidOperationException("No actions defined in JSON combat strategy");
         }
 
-        // 校验动作合法性（名称需能作为条件标识符解析；index 允许重复）
+        // Verify the legality of the action (the name must be able to be parsed as a conditional identifier; index is allowed to be repeated)
         ValidateActions(strategy.Actions);
 
-        Logger.LogInformation("JSON 战斗策略加载完成：{Name}，共 {Count} 个动作",
+        Logger.LogInformation("JSON combat strategy loading completed: {Name}, total {Count} actions",
             strategy.Info.Name, strategy.Actions.Count);
 
         return strategy;
     }
 
     /// <summary>
-    /// 校验动作名称合法性。
-    /// 动作名必须能作为条件表达式中的单个标识符解析（复用 <see cref="ConditionEvaluator.IsValidActionName"/>：
-    /// 不能是布尔字面量 true/false、纯数字，不能含空白、逗号、运算符等，也不能与内置条件函数同名）。
-    /// 允许不同动作使用相同 index（since/count 等按 index 查询时取最近一次执行的事件记录）。
+    /// Verify the validity of the action name.
+    /// The action name must be resolvable as a single identifier in a conditional expression (reuse <see cref="ConditionEvaluator.IsValidActionName"/>:
+    /// It cannot be a Boolean literal true/false, a pure number, it cannot contain spaces, commas, operators, etc., and it cannot have the same name as a built-in conditional function).
+    /// Allow different actions to use the same index (when querying by index such as since/count etc., the most recently executed event record will be taken).
     /// </summary>
     private static void ValidateActions(List<JsonAction> actions)
     {
@@ -91,8 +91,8 @@ public static class JsonCombatStrategyParser
         {
             if (!string.IsNullOrEmpty(action.Name) && !ConditionEvaluator.IsValidActionName(action.Name, actionNames))
             {
-                Logger.LogError("JSON 战斗策略中动作名称无法作为条件标识符解析（不能是布尔字面量、纯数字，不能含空白、逗号、运算符等，也不能与内置条件函数同名）：{Name}", action.Name);
-                throw new InvalidOperationException($"JSON 战斗策略中动作名称无法作为条件标识符解析：{action.Name}");
+                Logger.LogError("The action name in JSON combat strategy cannot be parsed as a conditional identifier (it cannot be a Boolean literal, a pure number, it cannot contain spaces, commas, operators, etc., and it cannot have the same name as a built-in conditional function): {Name}", action.Name);
+                throw new InvalidOperationException($"Action name in JSON combat strategy cannot be parsed as a conditional identifier: {action.Name}");
             }
         }
     }

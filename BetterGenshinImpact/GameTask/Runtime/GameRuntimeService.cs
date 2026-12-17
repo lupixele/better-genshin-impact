@@ -16,10 +16,10 @@ using System.Windows;
 namespace BetterGenshinImpact.GameTask.Runtime;
 
 /// <summary>
-/// 游戏运行环境的编排：选定 Provider，负责启动（绑定）、停止（解绑），并持有当前运行环境。
+/// Arrangement of game running environment: Select Provider, which is responsible for starting (binding), stopping (unbinding), and holding the current running environment.
 /// <para>
-/// 所有状态变更都在 UI 线程上串行执行：窗口与 WinEventHook 依赖消息循环，
-/// 而 StartAsync / StopAsync 可能从任务线程或截图调度线程调用。
+/// All state changes are performed serially on the UI thread: windows and WinEventHook rely on message loops,
+/// And StartAsync / StopAsync may be called from the task thread or the screenshot dispatch thread.
 /// </para>
 /// </summary>
 public sealed class GameRuntimeService
@@ -29,7 +29,7 @@ public sealed class GameRuntimeService
     private readonly IConfigService _configService;
     private readonly ILogger<GameRuntimeService> _logger;
     /// <summary>
-    /// 把运行环境停止事件转发给当前任务。
+    /// Forward the running environment stop event to the current task.
     /// </summary>
     private readonly TaskStopService _taskStopService;
     private readonly SemaphoreSlim _startLock = new(1, 1);
@@ -54,7 +54,7 @@ public sealed class GameRuntimeService
             ? GameRuntimeKind.WebPage
             : GameRuntimeKind.Win32Window;
         _provider = registered.FirstOrDefault(p => p.Kind == expectedKind)
-                    ?? throw new InvalidOperationException($"未注册 {expectedKind} 运行环境");
+                    ?? throw new InvalidOperationException($"Not registered {expectedKind} Operating environment");
         if (_provider is WebPageRuntimeProvider webPageProvider)
         {
             webPageProvider.StopCaptureBeforeCloseAsync = StopAsync;
@@ -64,18 +64,18 @@ public sealed class GameRuntimeService
     }
 
     /// <summary>
-    /// 由实例类型决定，进程内不变
+    /// Determined by the instance type, unchanged within the process
     /// </summary>
     public GameRuntimeKind Kind => _provider.Kind;
 
     /// <summary>
-    /// 当前运行环境的存储字段。任务线程和截图调度线程都会读取，只在 UI 线程上写入
+    /// The storage field of the current running environment. Both the task thread and the screenshot scheduling thread will read, and only write on the UI thread.
     /// </summary>
     private volatile GameRuntime? _current;
 
     /// <summary>
-    /// 当前运行环境。截图器未启动时为 null。
-    /// 进程级对象每次使用时读取，不要缓存；运行期对象使用构造时拿到的运行环境，不读取这里
+    /// Current operating environment. Null if the screenshotter is not started.
+    /// Process-level objects are read every time they are used, do not cache them; run-time objects use the running environment obtained when constructed, do not read here
     /// </summary>
     public GameRuntime? Current
     {
@@ -84,34 +84,34 @@ public sealed class GameRuntimeService
     }
 
     /// <summary>
-    /// 截图器是否已经启动（存在当前运行环境）
+    /// Whether the screenshotter has been started (the current running environment exists)
     /// </summary>
     public bool IsRunning => Current is not null;
 
     /// <summary>
-    /// 正在获取运行环境（找窗、启动游戏、等待网页版登录与排队）。只在 UI 线程上变化
+    /// Obtaining the running environment (finding the window, starting the game, waiting for the web version to log in and queuing). Only changes on the UI thread
     /// </summary>
     public bool IsStarting { get; private set; }
 
     /// <summary>
-    /// <see cref="IsStarting"/> 变化后在 UI 线程上触发
+    /// <see cref="IsStarting"/> Triggered on UI thread after change
     /// </summary>
     public event EventHandler? StartingChanged;
 
     /// <summary>
-    /// 绑定完成后在 UI 线程上触发
+    /// Triggered on the UI thread after binding is completed
     /// </summary>
     public event EventHandler? Started;
 
     /// <summary>
-    /// 解绑完成后在 UI 线程上触发
+    /// Triggered on the UI thread after unbinding is completed
     /// </summary>
     public event EventHandler? Stopped;
 
     /// <summary>
-    /// 获取运行环境并启动截图器，返回绑定的运行环境；不能启动时返回 null。已在运行时直接返回当前运行环境。
-    /// 停止请求会等待本次启动完成后再解绑，获取期间收到停止请求时，获取完成后不再绑定（网页版可关闭宿主窗口来结束等待）。
-    /// 绑定过程中抛出的异常（例如分辨率不合规）会在回滚后继续向上抛出，与改造前一致
+    /// Get the running environment and start the screenshot, and return the bound running environment; return null if it cannot be started. It has directly returned to the current running environment at runtime.
+    /// The stop request will wait for this startup to be completed before unbinding. When a stop request is received during the acquisition, it will no longer be bound after the acquisition is completed (the web version can close the host window to end the wait).
+    /// Exceptions thrown during the binding process (such as resolution non-compliance) will continue to be thrown upward after rollback, consistent with those before the transformation
     /// </summary>
     public Task<GameRuntime?> StartAsync(CancellationToken ct = default)
     {
@@ -123,8 +123,8 @@ public sealed class GameRuntimeService
     }
 
     /// <summary>
-    /// 用外部构造好的运行环境启动截图器，目前只用于手动选窗。在 UI 线程上调用。
-    /// 无法启动时释放传入的运行环境并返回 false
+    /// Use the externally constructed running environment to start the screenshot maker. Currently it is only used for manual window selection. Called on the UI thread.
+    /// Releases the passed running environment and returns false when it cannot be started.
     /// </summary>
     public bool Start(GameRuntime runtime)
     {
@@ -143,7 +143,7 @@ public sealed class GameRuntimeService
     }
 
     /// <summary>
-    /// 等待启动完成后停止截图器：取消任务、停止调度、释放运行环境。不关闭游戏
+    /// Wait for the startup to complete and stop the screenshot maker: cancel the task, stop scheduling, and release the running environment. Don't close the game
     /// </summary>
     public Task StopAsync()
     {
@@ -156,7 +156,7 @@ public sealed class GameRuntimeService
 
     private Task QueueStopAsync()
     {
-        // 同一轮停止只排队一次；后续启动必须等这次解绑完成。
+        // The same round of stops is only queued once; subsequent starts must wait until this unbinding is completed.
         if (_stopTask.IsCompleted)
         {
             _stopTask = StopCoreAsync();
@@ -187,13 +187,13 @@ public sealed class GameRuntimeService
         }
 
         Current = null;
-        // 先通知持有这个运行环境的对象：之后的截图和等待按正常中断处理
+        // First notify the object holding this running environment: subsequent screenshots and waiting will be processed as normal interrupts
         runtime.SignalStopping();
-        _taskStopService.StopAll(TaskStopReason.RuntimeStopped); // 取消依赖当前运行环境的任务
+        _taskStopService.StopAll(TaskStopReason.RuntimeStopped); // Cancel tasks that depend on the current running environment
         _dispatcher.Stop();
         ReleaseInputBeforeDetach();
         InputHub.Attach(new Win32InputBackend(IntPtr.Zero));
-        // 绘制内容和地图点位状态都以这次运行环境为坐标，解绑后不再有意义
+        // The drawing content and map point status are based on this running environment as coordinates, and they no longer have meaning after unbinding.
         runtime.MaskWindowDrawingBoard.ClearAll();
         runtime.MaskWindowMapState.Reset();
         runtime.Dispose();
@@ -201,7 +201,7 @@ public sealed class GameRuntimeService
     }
 
     /// <summary>
-    /// 关闭游戏。截图器会在下一次调度时发现游戏已退出并自动停止
+    /// Close the game. Snatcher will detect that the game has exited on the next dispatch and stop automatically
     /// </summary>
     public void CloseGame() => _provider.CloseGame(Current);
 
@@ -211,7 +211,7 @@ public sealed class GameRuntimeService
         await _startLock.WaitAsync(ct);
         try
         {
-            // 停止请求之前排队的启动不能在解绑后重新启动截图器。
+            // Starts that were queued before stopping the request cannot be restarted after unbinding.
             if (stopVersion != Interlocked.Read(ref _stopVersion))
             {
                 return null;
@@ -235,7 +235,7 @@ public sealed class GameRuntimeService
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
-                _logger.LogInformation("已取消启动截图器");
+                _logger.LogInformation("Screenshotter startup canceled");
                 return null;
             }
             finally
@@ -248,7 +248,7 @@ public sealed class GameRuntimeService
                 return null;
             }
 
-            // 获取期间收到了停止请求：不再绑定，等价于"绑定后立即解绑"，但不会闪一下遮罩、也不会加载触发器
+            // A stop request was received during acquisition: no longer bound, which is equivalent to "unbind immediately after binding", but the mask will not flash and the trigger will not be loaded.
             if (stopVersion != Interlocked.Read(ref _stopVersion))
             {
                 runtime.Input.Dispose();
@@ -292,7 +292,7 @@ public sealed class GameRuntimeService
         }
 
         Current = runtime;
-        _logger.LogDebug("游戏运行环境已绑定：{Kind}，窗口句柄 {Handle}", runtime.Kind, runtime.Window.Handle);
+        _logger.LogDebug("The game running environment has been bound: {Kind}, window handle {Handle}", runtime.Kind, runtime.Window.Handle);
         Started?.Invoke(this, EventArgs.Empty);
     }
 
@@ -315,7 +315,7 @@ public sealed class GameRuntimeService
         }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex, "解绑运行环境时释放按键失败");
+            _logger.LogDebug(ex, "Failed to release the key when unbinding the running environment");
         }
     }
 
@@ -326,12 +326,12 @@ public sealed class GameRuntimeService
             return true;
         }
 
-        ThemedMessageBox.Error("触发器触发频率必须大于0");
+        ThemedMessageBox.Error("The trigger firing frequency must be greater than 0");
         return false;
     }
 
     /// <summary>
-    /// 截图调度发现游戏已退出或截图器停止
+    /// Screenshot scheduling found that the game has exited or the screenshotter has stopped
     /// </summary>
     private async void OnRuntimeLost(object? sender, EventArgs e)
     {
@@ -341,7 +341,7 @@ public sealed class GameRuntimeService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "游戏运行环境停止失败");
+            _logger.LogError(ex, "The game running environment fails to stop");
         }
     }
 }

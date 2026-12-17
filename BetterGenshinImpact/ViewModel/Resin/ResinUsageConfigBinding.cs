@@ -4,16 +4,16 @@ using BetterGenshinImpact.GameTask.Common.Resin;
 
 namespace BetterGenshinImpact.ViewModel.Resin;
 
-/// <summary>单例页面入口与配置对象之间的同步，只整体替换值，以结构相等比较阻止通知回环。</summary>
+/// <summary>The synchronization between the singleton page entry and the configuration object only replaces the value as a whole and uses structural equality comparison to prevent notification loopback. </summary>
 public static class ResinUsageConfigBinding
 {
-    /// <summary>创建入口并订阅同生命周期的配置；多个入口可以绑定同一配置，任何一处修改都会刷新其他入口。</summary>
-    /// <param name="taskName">任务名。</param>
-    /// <param name="capability">任务能力。</param>
-    /// <param name="config">发出 ResinUsage 属性通知的配置。</param>
-    /// <param name="read">读取并确保迁移后的设置。</param>
-    /// <param name="write">整体替换配置属性，不原地修改嵌套值。</param>
-    /// <param name="dialogs">弹窗服务。</param>
+    /// <summary>Create an entry and subscribe to the configuration with the same life cycle; multiple entries can be bound to the same configuration, and any modification will refresh other entries. </summary>
+    /// <param name="taskName">Task name. </param>
+    /// <param name="capability">Mission capabilities. </param>
+    /// <param name="config">Configuration to emit ResinUsage property notifications. </param>
+    /// <param name="read">Read and secure the migrated settings. </param>
+    /// <param name="write">Replace configuration attributes as a whole and do not modify nested values ​​in place. </param>
+    /// <param name="dialogs">Pop-up service. </param>
     public static ResinUsageEntryViewModel Create(string taskName, ResinUsageCapability capability,
         INotifyPropertyChanged config, Func<ResinUsage> read, Action<ResinUsage> write, IResinSettingsDialogs? dialogs)
     {

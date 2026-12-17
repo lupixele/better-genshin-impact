@@ -21,12 +21,12 @@ using Rect = OpenCvSharp.Rect;
 namespace BetterGenshinImpact.GameTask.SkillCd;
 
 /// <summary>
-/// 技能 CD 提示触发器
+/// Skill CD Prompt Trigger
 /// </summary>
 public class SkillCdTrigger : ITaskTrigger
 {
     /// <summary>
-    /// 技能 CD 遮罩文字的分组名，AutoCombo 接管显示时共用
+    /// The group name of the skill CD mask text, shared when AutoCombo takes over the display
     /// </summary>
     public const string OverlayKey = "SkillCdText";
 
@@ -39,7 +39,7 @@ public class SkillCdTrigger : ITaskTrigger
     private readonly double[] _cds = new double[4];
 
     /// <summary>
-    /// 记录每个槽位本轮冷却的总时长，供遮罩进度条使用
+    /// Record the total cooling time of each slot in this round for use by the masking progress bar.
     /// </summary>
     private readonly SkillCdProgressTracker _progressTracker = new();
     private readonly bool[] _prevKeys = new bool[4];
@@ -52,36 +52,36 @@ public class SkillCdTrigger : ITaskTrigger
     private DateTime _lastTickTime = DateTime.Now;
     private DateTime _contextEnterTime = DateTime.MinValue;
     /// <summary>
-    /// 离开场景时间，用于0.8秒防抖避免识别失误导致UI闪烁（仅影响UI渲染，不影响CD计时）
+    /// Time to leave the scene, used for 0.8 seconds for anti-shake to avoid recognition errors causing UI flickering (only affects UI rendering, not CD timing)
     /// </summary>
     private DateTime _contextLeaveTime = DateTime.MinValue;
     private bool _wasInContext = false;
     
     /// <summary>
-    /// 上一次激活的角色索引（1-4），用于检测当前激活角色切换
+    /// The last activated character index (1-4), used to detect currently active character switching
     /// </summary>
     private int _lastActiveIndex = -1;
     /// <summary>
-    /// 上一次的队伍配置
+    /// Last team configuration
     /// </summary>
     private string[] _lastTeamAvatarNames = new string[4];
 
     private int _lastSwitchFromSlot = -1;
     private DateTime _lastSwitchTime = DateTime.MinValue;
-    private DateTime _lastPressIndexTime = DateTime.MinValue; // 换人按键时间
+    private DateTime _lastPressIndexTime = DateTime.MinValue; // Substitution button time
 
 
     private volatile bool _isSyncingTeam = false;
 
     /// <summary>
-    /// 外部任务挂起开关：任务运行期间接管 CD 显示时挂起本触发器（不渲染、不计时、不做识别），
-    /// 任务收尾后恢复。由调用方保证 Suspend/Resume 成对调用（配合 try/finally）
+    /// External task suspend switch: suspend this trigger when taking over CD display during task running (no rendering, no timing, no recognition),
+    /// Recover after the mission is completed. The caller ensures that Suspend/Resume is called in pairs (with try/finally)
     /// </summary>
     private static volatile bool _suspended = false;
 
     /// <summary>
-    /// 挂起本触发器：外部任务（如 AutoCombo）接管 CD 遮罩显示期间调用，
-    /// 同时清掉自己的遮罩文字，避免两套显示叠加
+    /// Suspend this trigger: called during an external task (such as AutoCombo) taking over the CD mask display.
+    /// Clear your own mask text at the same time to avoid overlapping the two sets of displays.
     /// </summary>
     public static void Suspend(IMaskWindowDrawingBoard drawingBoard)
     {
@@ -90,7 +90,7 @@ public class SkillCdTrigger : ITaskTrigger
     }
 
     /// <summary>
-    /// 恢复本触发器：接管方任务收尾时调用（务必在 finally 中，防止异常路径漏调）
+    /// Restore this trigger: Called when the takeover task ends (must be in finally to prevent abnormal paths from missing)
     /// </summary>
     public static void Resume()
     {
@@ -99,27 +99,27 @@ public class SkillCdTrigger : ITaskTrigger
 
     private DateTime _lastSyncTime = DateTime.MinValue;
 
-    private ImageRegion? _lastImage = null; // 上一帧
-    private ImageRegion? _penultimateImage = null; // 上上帧（倒数第二帧）
+    private ImageRegion? _lastImage = null; // Previous frame
+    private ImageRegion? _penultimateImage = null; // Previous frame (second to last frame)
     private readonly object _stateLock = new();
     private readonly ILogger _logger = TaskControl.Logger;
     private readonly AvatarActiveCheckContext _activeCheckContext = new();
 
     /// <summary>
-    /// 本触发器所属的运行环境：识别队伍时截图用；停用时只清理它借用的遮罩绘制入口
+    /// The running environment to which this trigger belongs: used for taking screenshots when identifying a team; when deactivated, only the mask drawing entry it borrows will be cleared.
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根：读取冷却提示、按键绑定等设置，检测到联机时写回关闭开关
+    /// Configuration root: Read cooling prompts, key bindings and other settings, and write back the shutdown switch when online is detected
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 创建技能 CD 提示触发器
+    /// Create skill CD prompt trigger
     /// </summary>
-    /// <param name="runtime">本触发器所属的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The running environment to which this trigger belongs</param>
+    /// <param name="config">Configure root </param>
     public SkillCdTrigger(GameRuntime runtime, AllConfig config)
     {
         _runtime = runtime;
@@ -127,7 +127,7 @@ public class SkillCdTrigger : ITaskTrigger
     }
 
     /// <summary>
-    /// 启用时清空帧缓存和全部 CD 状态，从零开始计时
+    /// Clears the framebuffer and all CD status when enabled, and starts timing from zero
     /// </summary>
     public void OnEnabled(object? options)
     {
@@ -160,7 +160,7 @@ public class SkillCdTrigger : ITaskTrigger
     }
 
     /// <summary>
-    /// 停用时清除遮罩上的 CD 文字，释放帧缓存
+    /// Clears the CD text on the mask when deactivated, freeing up the framebuffer
     /// </summary>
     public void OnDisabled()
     {
@@ -177,12 +177,12 @@ public class SkillCdTrigger : ITaskTrigger
     }
 
     /// <summary>
-    /// 截图回调处理。持续检查归类为 Unknown 的界面，在切换到其他界面时利用调度宽限期清理遮罩。
+    /// Screenshot callback processing. Continuously checks for interfaces classified as Unknown, taking advantage of scheduling grace periods to clear masks when switching to other interfaces.
     /// </summary>
     public void OnCapture(CaptureContent content)
     {
         var drawingBoard = content.CaptureRectArea.DrawingBoard;
-        // 被外部任务挂起：整体跳过（不渲染、不计时、不做识别），数据由接管方维护
+        // Suspended by external tasks: skipped overall (no rendering, no timing, no recognition), the data is maintained by the receiver
         if (_suspended)
         {
             return;
@@ -193,7 +193,7 @@ public class SkillCdTrigger : ITaskTrigger
         var delta = (now - _lastTickTime).TotalSeconds;
         _lastTickTime = now;
 
-        // CD计时器持续运行
+        // CD timer keeps running
         if (delta >= 0 && delta < 5)
         {
             for (int i = 0; i < 4; i++)
@@ -206,7 +206,7 @@ public class SkillCdTrigger : ITaskTrigger
             }
         }
 
-        // 场景检测（带0.5秒防抖，仅影响UI渲染）
+        // Scene detection (with 0.5 seconds anti-shake, only affects UI rendering)
         bool rawInContext = Bv.IsInMainUi(content.CaptureRectArea) || Bv.IsInDomain(content.CaptureRectArea);
         bool isInContext;
         
@@ -215,9 +215,9 @@ public class SkillCdTrigger : ITaskTrigger
             var multiGameStatus = PartyAvatarSideIndexHelper.DetectedMultiGameStatus(content.CaptureRectArea);
             if (multiGameStatus.IsInMultiGame)
             {
-                // 检测到联机状态，自动关闭SkillCd：写回用户配置，下一帧由调度器停用并调用 OnDisabled
+                // Online status is detected, SkillCd is automatically closed: write back user configuration, disabled by scheduler in next frame and call OnDisabled
                 _config.SkillCdConfig.Enabled = false;
-                _logger.LogWarning("检测到联机状态，自动关闭冷却提示");
+                _logger.LogWarning("Detect online status and automatically turn off the cooling prompt");
                 return;
             }
             _contextLeaveTime = DateTime.MinValue;
@@ -230,12 +230,12 @@ public class SkillCdTrigger : ITaskTrigger
                 _contextLeaveTime = now;
             }
 
-            // 离开后0.8秒内仍视为在场景中，防止识别失误
+            // It is still considered to be in the scene within 0.8 seconds after leaving to prevent recognition errors.
             isInContext = _contextLeaveTime != DateTime.MinValue &&
                           (now - _contextLeaveTime).TotalSeconds < 0.8;
         }
 
-        // 离开场景时隐藏UI，但保留角色信息和CD数据
+        // Hide the UI when leaving the scene, but retain character information and CD data
         if (!isInContext)
         {
             if (_wasInContext)
@@ -255,7 +255,7 @@ public class SkillCdTrigger : ITaskTrigger
 
         if (!_wasInContext)
         {
-            // 进入场景时同步队伍信息并检测队伍变化
+            // Synchronize team information and detect team changes when entering the scene
             _contextEnterTime = now;
             _lastSyncTime = DateTime.MinValue;
             _wasInContext = true;
@@ -263,12 +263,12 @@ public class SkillCdTrigger : ITaskTrigger
             
             Task.Run(async () =>
             {
-                // 确保画面加载完成，提高识别成功率
+                // Ensure that the screen loading is complete and improve the recognition success rate
                 await Task.Delay(500);
                 var delaySinceLastPressIndex = (DateTime.Now - _lastPressIndexTime).TotalSeconds;
                 if (delaySinceLastPressIndex < 1.1)
                 {
-                    // 刚按过换人键，人物头像还在读秒，此时yolo识别可能会失败
+                    // Just after pressing the substitution button, the character avatar is still counting down the seconds. At this time, yolo recognition may fail.
                     await Task.Delay(TimeSpan.FromSeconds(1.1 - delaySinceLastPressIndex));
                 }
                     
@@ -284,7 +284,7 @@ public class SkillCdTrigger : ITaskTrigger
                         {
                             var newTeamNames = avatars.Select(a => a.Name).ToArray();
                             
-                            // 检测队伍配置是否变化
+                            // Detect whether the team configuration has changed
                             bool teamChanged = false;
                             for (int i = 0; i < 4; i++)
                             {
@@ -330,7 +330,7 @@ public class SkillCdTrigger : ITaskTrigger
                         {
                             lock (_stateLock)
                             {
-                                // 同步失败/无人时清空UI，但保留数据
+                                // Synchronization fails/clears UI when no one is around, but retains data
                                 for (int i = 0; i < 4; i++)
                                 {
                                     _teamAvatarNames[i] = string.Empty;
@@ -356,19 +356,19 @@ public class SkillCdTrigger : ITaskTrigger
                     scenes?.Dispose();
                     lock (_stateLock)
                     {
-                        _isSyncingTeam = false; // 无论成功失败，同步结束，允许渲染
+                        _isSyncingTeam = false; // Regardless of success or failure, synchronization ends and rendering is allowed.
                     }
                 }
             });
         }
 
-        // 场景切入缓冲期，等待UI稳定
+        // The scene enters the buffering period and waits for the UI to stabilize.
         if ((now - _contextEnterTime).TotalSeconds < 0.5)
         {
             return;
         }
 
-        // 监听元素战技 (E) 键物理输入
+        // Monitor elemental combat skill (E) key physical input
         var elementalSkillKey = (int)_config
             .KeyBindingsConfig.ElementalSkill.ToVK();
 
@@ -377,7 +377,7 @@ public class SkillCdTrigger : ITaskTrigger
         if (isEDown && !_prevEKey) _lastEKeyPress = now;
         _prevEKey = isEDown;
 
-        // 监听换人操作 (数字键 1-4)
+        // Monitor substitution operations (numeric keys 1-4)
         int pressedIndex = -1;
         for (int i = 0; i < 4; i++)
         {
@@ -409,11 +409,11 @@ public class SkillCdTrigger : ITaskTrigger
             }
         }
 
-        // 更新帧缓存队列
+        // Update framebuffer queue
         _penultimateImage?.Dispose();
-        _penultimateImage = _lastImage; // 把上一帧移到倒数第二帧
+        _penultimateImage = _lastImage; // Move the previous frame to the penultimate frame
         
-        // 记录当前帧为上一帧（深拷贝，避免current用完会被dispose）
+        // Record the current frame as the previous frame (deep copy to avoid being disposed when current is used up)
         _lastImage = new ImageRegion(
             content.CaptureRectArea.SrcMat.Clone(),
             content.CaptureRectArea.X,
@@ -424,7 +424,7 @@ public class SkillCdTrigger : ITaskTrigger
     }
 
     /// <summary>
-    /// 同步角色基础数据
+    /// Synchronize character basic data
     /// </summary>
     private void SyncAvatarInfo(List<Avatar> avatars)
     {
@@ -444,7 +444,7 @@ public class SkillCdTrigger : ITaskTrigger
     }
 
     /// <summary>
-    /// 处理按键切换角色时的CD记录
+    /// Handle CD recording when switching characters by pressing a key
     /// </summary>
     private void HandleActionTrigger(ImageRegion frame, int pressedTarget)
     {
@@ -453,7 +453,7 @@ public class SkillCdTrigger : ITaskTrigger
 
         int slot = activeIdx - 1;
         
-        // 记录被切走角色的CD
+        // CD recording the characters who were cut away
         if (slot != pressedTarget)
         {
             double ocrVal = RecognizeSkillCd(frame);
@@ -462,13 +462,13 @@ public class SkillCdTrigger : ITaskTrigger
                 _cds[slot] = ocrVal;
                 _lastSetTime[slot] = DateTime.Now;
                 
-                // 记录切人保护
+                // Record protection
                 _lastSwitchFromSlot = slot;
                 _lastSwitchTime = DateTime.Now;
             }
             else
             {
-                // OCR识别失败，尝试兜底
+                // OCR recognition failed, trying to find out
                 bool justUsedE = (DateTime.Now - _lastEKeyPress).TotalSeconds < 1.1;
                 bool isVisualReady = Bv.IsSkillReady(frame, activeIdx, false);
 
@@ -480,7 +480,7 @@ public class SkillCdTrigger : ITaskTrigger
                     }
                     else if (_cds[slot] > 0)
                     {
-                         // 保留原CD
+                         // Keep original CD
                     }
                     else
                     {
@@ -497,12 +497,12 @@ public class SkillCdTrigger : ITaskTrigger
             }
         }
         
-        // 更新当前激活角色索引（不清零CD，让计时器持续运行）
+        // Update the currently active character index (do not clear the CD, let the timer continue to run)
         _lastActiveIndex = pressedTarget + 1;
     }
 
     /// <summary>
-    /// 检测当前激活角色并同步技能状态
+    /// Detect currently active characters and synchronize skill status
     /// </summary>
     private void CheckAndSyncActiveStatus(ImageRegion frame)
     {
@@ -511,14 +511,14 @@ public class SkillCdTrigger : ITaskTrigger
         {
             // int slot = activeIdx - 1;
             //
-            // // 更新当前激活角色索引（切换角色不清零CD）
+            // // Update the currently active character index (switching characters does not clear the CD)
             // if (_lastActiveIndex != activeIdx)
             // {
             //     _lastActiveIndex = activeIdx;
             // }
             //
-            // // 检测技能是否就绪，就绪则归零
-            // // 额外保护：处于切人冷却期时不检测
+            // // Check whether the skill is ready, and return it to zero if it is ready.
+            // //Additional protection: no detection during the cooldown period
             // bool isInSwitchProtect = (slot == _lastSwitchFromSlot) && (DateTime.Now - _lastSwitchTime).TotalSeconds < 1.0;
             //
             // if (activeIdx == slot + 1 && !isInSwitchProtect)
@@ -526,9 +526,9 @@ public class SkillCdTrigger : ITaskTrigger
             //     bool isReady = Bv.IsSkillReady(frame, activeIdx, false);
             //     if (isReady)
             //     {
-            //         // 默认逻辑：识别到技能就绪时，不清零当前计时
-            //         // 防止因开大招全屏遮挡导致误判为Ready从而错误清零计数器
-            //         // 让倒计时自然跑完
+            //         //Default logic: When the skill is recognized as ready, the current timer will not be cleared
+            //         // Prevent the counter from being misjudged as Ready due to full-screen occlusion when using the ultimate move, thereby erroneously clearing the counter.
+            //         // Let the countdown run out naturally
             //     }
             // }
             _lastActiveIndex = activeIdx;
@@ -536,10 +536,10 @@ public class SkillCdTrigger : ITaskTrigger
     }
 
     /// <summary>
-    /// 获取自定义规则中的CD值
-    /// 返回值：
-    /// - double值：命中规则，应强制设定为该值
-    /// - null：未命中规则，走默认逻辑
+    /// Get the CD value in custom rules
+    /// Return value:
+    /// - double value: hit rule, should be forced to set to this value
+    /// - null: The rule is not hit, and the default logic is used
     /// </summary>
     private double? GetCustomCdRule(string name)
     {
@@ -548,14 +548,14 @@ public class SkillCdTrigger : ITaskTrigger
         var config = ParseCustomCdConfig();
         if (config.TryGetValue(name, out var val))
         {
-            // 如果用户只写了名字没写数值，尝试读默认配置
+            // If the user only writes the name but not the value, try to read the default configuration.
             if (!val.HasValue)
             {
                 if (DefaultAutoFightConfig.CombatAvatarMap.TryGetValue(name, out var info))
                 {
                     return info.SkillCd;
                 }
-                return 0; // 名字匹配但无默认配置，视为0
+                return 0; // Name matching but no default configuration is treated as 0
             }
             return val.Value;
         }
@@ -563,13 +563,13 @@ public class SkillCdTrigger : ITaskTrigger
     }
 
     /// <summary>
-    /// 应用角色的冷却时间
+    /// Apply role cooldown
     /// </summary>
     private void ApplyFallbackCd(int slot)
     {
         var name = _teamAvatarNames[slot];
         
-        // 1. 优先自定义规则
+        // 1. Prioritize custom rules
         double? customRule = GetCustomCdRule(name);
         if (customRule.HasValue)
         {
@@ -578,7 +578,7 @@ public class SkillCdTrigger : ITaskTrigger
             return;
         }
 
-        // 2. 默认兜底
+        // 2. Keep everything under wraps by default
         if (!string.IsNullOrEmpty(name) && DefaultAutoFightConfig.CombatAvatarMap.TryGetValue(name, out var info))
         {
             _cds[slot] = info.SkillCd;
@@ -632,7 +632,7 @@ public class SkillCdTrigger : ITaskTrigger
             var match = Regex.Match(text, @"\d+(\.\d+)?");
             if (match.Success && double.TryParse(match.Value, out var val))
             {
-                // 减去两帧的时间作为补偿
+                // Subtract two frames of time as compensation
                 int intervalMs = _config.TriggerInterval;
                 double compensation = (intervalMs * 2) / 1000.0;
                 val -= compensation;
@@ -648,7 +648,7 @@ public class SkillCdTrigger : ITaskTrigger
     }
 
     /// <summary>
-    /// 更新 UI 层渲染
+    /// Update UI layer rendering
     /// </summary>
     private void UpdateOverlay(IMaskWindowDrawingBoard drawingBoard)
     {
@@ -658,13 +658,13 @@ public class SkillCdTrigger : ITaskTrigger
             return;
         }
 
-        // 检查是否有足够的角色信息（必须恰好4人）
+        // Check if there is enough character information (must be exactly 4 people)
         int validAvatarCount = _teamAvatarNames.Count(n => !string.IsNullOrEmpty(n));
-        // _logger.LogDebug("[SkillCD] UpdateOverlay: 有效角色数量={Count}, Names={Names}", validAvatarCount, string.Join(",", _teamAvatarNames));
+        // _logger.LogDebug("[SkillCD] UpdateOverlay: Number of valid roles={Count}, Names={Names}", validAvatarCount, string.Join(",", _teamAvatarNames));
 
         if (validAvatarCount != 4)
         {
-            // 不是4人，确保清空（分组不存在时 Clear 不会触发重绘）
+            // Not 4 people, make sure to clear (Clear will not trigger redraw when the group does not exist)
             drawingBoard.Clear(OverlayKey);
             return;
         }
@@ -683,7 +683,7 @@ public class SkillCdTrigger : ITaskTrigger
     }
 
     /// <summary>
-    /// 槽位角色已知的战技冷却时长：优先自定义规则，其次默认配置，用作进度条的总时长
+    /// The known combat skill cooldown time of the slot character: custom rules first, followed by default configuration, used as the total time of the progress bar
     /// </summary>
     private double? GetKnownSkillCd(int slot)
     {

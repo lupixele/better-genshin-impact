@@ -18,20 +18,20 @@ namespace BetterGenshinImpact.Core.Script.Dependence;
 public class Http
 {
     /// <summary>
-    /// 最多跟随的重定向次数
+    /// Maximum number of redirects to follow
     /// </summary>
     private const int MaxRedirects = 5;
 
     private readonly ILogger<Http> _logger = App.GetLogger<Http>();
 
     /// <summary>
-    /// 是否为需要跟随的重定向状态码
+    /// Whether it is a redirection status code that needs to be followed
     /// </summary>
     private static bool IsRedirect(HttpStatusCode statusCode) => statusCode is HttpStatusCode.MovedPermanently
         or HttpStatusCode.Found or HttpStatusCode.SeeOther or HttpStatusCode.TemporaryRedirect or HttpStatusCode.PermanentRedirect;
 
     /// <summary>
-    /// 构造一次请求。请求头写在请求上；内容相关的头（如 content-encoding）写在请求体上
+    /// Construct a request. Request headers are written on the request; content-related headers (such as content-encoding) are written on the request body
     /// </summary>
     private static HttpRequestMessage CreateRequest(HttpMethod method, Uri uri, string? body, string contentType,
         Dictionary<string, string> headers)
@@ -56,25 +56,25 @@ public class Http
         var currentProject = RunnerContext.Instance.CurrentScriptProject;
         if (!currentProject?.AllowJsHTTP ?? false)
         {
-            throw new UnauthorizedAccessException("当前JS脚本不允许使用HTTP请求，请在调度器通用设置中启用“JS HTTP权限”");
+            throw new UnauthorizedAccessException("The current JS script does not allow the use of HTTP requests, please enable 'JS HTTP permissions' in the scheduler general settings");
         }
         var allowedUrls = currentProject?.Project?.Manifest.HttpAllowedUrls ?? [];
         if (allowedUrls.Length == 0)
         {
-            throw new UnauthorizedAccessException("当前JS脚本没有配置允许请求的URL，请在脚本的manifest.json中配置http_allowed_urls");
+            throw new UnauthorizedAccessException("The current JS script is not configured to allow requested URLs. Please configure http_allowed_urls in the manifest.json of the script.");
         }
         if (allowedUrls.Any(allowedUrl =>
         {
             // fuzzy match
             var pattern = "^" + System.Text.RegularExpressions.Regex.Escape(allowedUrl).Replace("\\*", ".*") + "$";
-            _logger.LogDebug($"[HTTP] 检查URL {url} 是否符合: {pattern}");
+            _logger.LogDebug($"[HTTP] Check URL{url}Does it comply with:{pattern}");
             var regex = new System.Text.RegularExpressions.Regex(pattern);
             return regex.IsMatch(url);
         }))
         {
             return;
         }
-        throw new UnauthorizedAccessException($"当前JS脚本不允许请求此URL: {url}，请在脚本的manifest.json中配置http_allowed_urls，当前允许的URL列表: [{string.Join(", ", allowedUrls)}]");
+        throw new UnauthorizedAccessException($"The current JS script is not allowed to request this URL:{url}, please configure http_allowed_urls in the manifest.json of the script, the current allowed URL list: [{string.Join(", ", allowedUrls)}]");
     }
 
     public class HttpReponse
@@ -86,16 +86,16 @@ public class Http
 
 
     /// <summary>
-    /// 执行HTTP请求
+    /// Execute HTTP request
     /// </summary>
-    /// <param name="method">HTTP方法</param>
-    /// <param name="url">请求URL</param>
-    /// <param name="body">请求体</param>
-    /// <param name="headersJson">请求头，JSON格式</param>
+    /// <param name="method">HTTP method</param>
+    /// <param name="url">Request URL</param>
+    /// <param name="body">Request body</param>
+    /// <param name="headersJson">Request header, JSON format </param>
     /// <returns></returns>
     public async Task<HttpReponse> Request(string method, string url, string? body = null, string? headersJson = null)
     {
-        _logger.LogDebug($"[HTTP] 发送HTTP请求: {method} {url} Body: {(body != null ? body : "null")} Headers: {(headersJson != null ? headersJson : "null")}");
+        _logger.LogDebug($"[HTTP] Send HTTP request:{method} {url} Body: {(body != null ? body : "null")} Headers: {(headersJson != null ? headersJson : "null")}");
         CheckHttpPermission(url);
 
         var dictHeaders = new Dictionary<string, string>();
@@ -111,14 +111,14 @@ public class Http
             }
             catch (JsonException)
             {
-                throw new ArgumentException("Headers JSON格式错误");
+                throw new ArgumentException("Headers JSON format error");
             }
         }
 
-        // header全部小写
+        // header all lowercase
         dictHeaders = dictHeaders.ToDictionary(kvp => kvp.Key.ToLowerInvariant(), kvp => kvp.Value);
 
-        // 提前取出来Content-Type，防止被覆盖
+        // Take out the Content-Type in advance to prevent it from being overwritten.
         string contentType = "application/json";
         if (dictHeaders.TryGetValue("content-type", out var ct))
         {
@@ -126,7 +126,7 @@ public class Http
             dictHeaders.Remove("content-type");
         }
 
-        // 使用脚本专用客户端发送请求：跟随网络与代理设置，且不自动跟随重定向
+        // Use a script-specific client to send requests: follow network and proxy settings, and do not automatically follow redirects
         var httpClient = App.GetService<IHttpClientFactory>()!.CreateClient(HttpClientNames.Script);
         var currentUri = new Uri(url);
         var currentMethod = new HttpMethod(method);
@@ -144,20 +144,20 @@ public class Http
             if (redirectCount >= MaxRedirects)
             {
                 response.Dispose();
-                throw new HttpRequestException($"重定向次数超过 {MaxRedirects} 次：{url}");
+                throw new HttpRequestException($"More than {MaxRedirects} redirects: {url}");
             }
 
             var nextUri = location.IsAbsoluteUri ? location : new Uri(currentUri, location);
             if (currentUri.Scheme == Uri.UriSchemeHttps && nextUri.Scheme != Uri.UriSchemeHttps)
             {
                 response.Dispose();
-                throw new HttpRequestException($"拒绝从 HTTPS 重定向到非 HTTPS 地址：{nextUri}");
+                throw new HttpRequestException($"Deny redirect from HTTPS to non-HTTPS address: {nextUri}");
             }
 
-            // 每一跳都按脚本的允许列表重新校验，防止经重定向访问未授权的地址
+            // Each hop is re-verified against the script's allowed list to prevent unauthorized access to addresses via redirection.
             CheckHttpPermission(nextUri.AbsoluteUri);
 
-            // 301、302、303 按浏览器惯例改为不带请求体的 GET；307、308 保持原方法和请求体
+            // 301, 302, 303 are changed to GET without request body according to browser convention; 307, 308 keep the original method and request body.
             if (response.StatusCode is HttpStatusCode.MovedPermanently or HttpStatusCode.Found or HttpStatusCode.SeeOther
                 && currentMethod != HttpMethod.Get && currentMethod != HttpMethod.Head)
             {
@@ -172,7 +172,7 @@ public class Http
         using var finalResponse = response;
 
         var responseCode = (int)response.StatusCode;
-        var responseHeaders = response.Headers.ToDictionary(h => h.Key, h => h.Value.First()); // 只取第一个值
+        var responseHeaders = response.Headers.ToDictionary(h => h.Key, h => h.Value.First()); // Only take the first value
         var responseBody = await response.Content.ReadAsStringAsync();
         return new HttpReponse
         {

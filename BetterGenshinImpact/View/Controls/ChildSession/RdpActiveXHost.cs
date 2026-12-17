@@ -11,7 +11,7 @@ namespace BetterGenshinImpact.View.Controls.ChildSession;
 
 internal sealed class RdpActiveXHost : AxHost
 {
-    // Windows 10+ 自带的非脚本化 RDP ActiveX 控件（MsRdpClient10）。
+    // Windows 10+ comes with a non-scriptable RDP ActiveX control (MsRdpClient10).
     private const string RdpClientClsid = "A0C63C30-F08D-4AB4-907C-34905D770C7D";
     private const short VariantFalse = 0;
     private const short VariantTrue = -1;
@@ -81,38 +81,38 @@ internal sealed class RdpActiveXHost : AxHost
         SetComProperty(client, "DesktopWidth", width);
         SetComProperty(client, "DesktopHeight", height);
         SetComProperty(client, "ColorDepth", 32);
-        SetComProperty(client, "ConnectingText", "正在创建 BetterGI 桌面分身...");
-        SetComProperty(client, "DisconnectedText", "BetterGI 桌面分身已断开");
+        SetComProperty(client, "ConnectingText", "Creating BetterGI desktop clone...");
+        SetComProperty(client, "DisconnectedText", "BetterGI desktop clone has been disconnected");
 
         var securedSettings = GetComProperty(client, "SecuredSettings2")
-            ?? throw new COMException("RDP ActiveX 未返回 SecuredSettings2。");
-        RunComStep("设置系统组合键发送位置", () =>
+            ?? throw new COMException("RDP ActiveX did not return SecuredSettings2.");
+        RunComStep("Set the system key combination sending location", () =>
             SetComProperty(
                 securedSettings,
                 "KeyboardHookMode",
                 _sendSystemShortcutsToRemote ? 1 : 0));
-        RunComStep("设置远程音频重定向", () =>
+        RunComStep("Set up remote audio redirection", () =>
             SetComProperty(
                 securedSettings,
                 "AudioRedirectionMode",
                 _audioMuted ? DisableRemoteAudio : RedirectAudioToClient));
 
         var advancedSettings = GetComProperty(client, "AdvancedSettings7")
-            ?? throw new COMException("RDP ActiveX 未返回 AdvancedSettings7。");
-        RunComStep("设置 RDP 连接端口", () =>
+            ?? throw new COMException("RDP ActiveX did not return AdvancedSettings7.");
+        RunComStep("Set RDP connection port", () =>
             SetComProperty(
                 advancedSettings,
                 "RDPPort",
                 ChildSessionNativeMethods.GetConfiguredRdpPort()));
-        RunComStep("启用 CredSSP", () =>
+        RunComStep("Enable CredSSP", () =>
             SetComProperty(advancedSettings, "EnableCredSspSupport", true));
-        RunComStep("启用远程 Windows 键", () =>
+        RunComStep("Enable remote Windows key", () =>
             SetComProperty(advancedSettings, "EnableWindowsKey", 1));
-        RunComStep("设置显示缩放", () =>
+        RunComStep("Set display zoom", () =>
             SetComProperty(advancedSettings, "SmartSizing", _smartSizingEnabled));
 
         object connectToChildSession = true;
-        RunComStep("设置 ConnectToChildSession", () =>
+        RunComStep("Set ConnectToChildSession", () =>
         {
             var extendedSettings = (IMsRdpExtendedSettings)client;
             TrySetExtendedProperty(extendedSettings, "EnableZoom", true);
@@ -127,7 +127,7 @@ internal sealed class RdpActiveXHost : AxHost
         _disconnectRequested = false;
         try
         {
-            RunComStep("调用 RDP Connect()", () => InvokeComMethod(client, "Connect"));
+            RunComStep("Call RDP Connect()", () => InvokeComMethod(client, "Connect"));
         }
         catch
         {
@@ -171,8 +171,8 @@ internal sealed class RdpActiveXHost : AxHost
         }
 
         var advancedSettings = GetComProperty(GetRequiredOcx(), "AdvancedSettings7")
-            ?? throw new COMException("RDP ActiveX 未返回 AdvancedSettings7。");
-        RunComStep("设置显示缩放", () =>
+            ?? throw new COMException("RDP ActiveX did not return AdvancedSettings7.");
+        RunComStep("Set display zoom", () =>
             SetComProperty(advancedSettings, "SmartSizing", enabled));
     }
 
@@ -187,7 +187,7 @@ internal sealed class RdpActiveXHost : AxHost
     }
 
     /// <summary>
-    /// 设置下次连接时使用的登录凭据；为 null 时交回 RDP 自行处理（当前登录凭据或弹出密码框）。
+    /// Set the login credentials to be used for the next connection; if null, hand it back to RDP for processing (current login credentials or pop-up password box).
     /// </summary>
     internal void SetCredential(ChildSessionCredential? credential)
     {
@@ -199,9 +199,9 @@ internal sealed class RdpActiveXHost : AxHost
         _credentialUsedForCurrentAttempt = false;
         if (_credential is { } credential)
         {
-            RunComStep("设置登录用户名", () =>
+            RunComStep("Set login username", () =>
                 SetComProperty(client, "UserName", credential.UserName));
-            RunComStep("设置登录密码", () =>
+            RunComStep("Set login password", () =>
                 ((IMsRdpClientNonScriptable)client).put_ClearTextPassword(credential.Password));
             _credentialApplied = true;
             _credentialUsedForCurrentAttempt = true;
@@ -213,7 +213,7 @@ internal sealed class RdpActiveXHost : AxHost
             return;
         }
 
-        // 已清除保存的凭据：把之前写入控件的用户名和密码一并清空，恢复默认登录方式。
+        // Cleared saved credentials: Clear the username and password previously written into the control and restore the default login method.
         try
         {
             ((IMsRdpClientNonScriptable)client).ResetPassword();
@@ -223,15 +223,15 @@ internal sealed class RdpActiveXHost : AxHost
                                               or TargetInvocationException
                                               or InvalidCastException)
         {
-            // 清理失败不影响连接，RDP 会在凭据无效时自行提示。
+            // Failure to clean up does not affect the connection, and RDP will prompt itself when the credentials are invalid.
         }
 
         _credentialApplied = false;
     }
 
     /// <summary>
-    /// 屏蔽或恢复本机进入桌面分身的鼠标键盘输入。期望状态会被记住，
-    /// 每次连接登录后由 ChildSessionService 重新施加。
+    /// Block or restore the mouse and keyboard input of the local computer into the desktop clone. Expect the state to be remembered,
+    /// Reapplied by ChildSessionService after each connection login.
     /// </summary>
     internal void SetInputBlocked(bool blocked)
     {
@@ -351,10 +351,10 @@ internal sealed class RdpActiveXHost : AxHost
         if (ConnectedState != 1)
         {
             throw new InvalidOperationException(
-                $"桌面分身尚未完全连接，无法发送 {displayName}。");
+                $"The desktop clone is not fully connected and cannot send {displayName}.");
         }
 
-        // 组合键由调用方显式发起，发送期间短暂恢复输入窗口，发完立刻回到屏蔽状态。
+        // The key combination is explicitly initiated by the caller. The input window is briefly restored during sending, and returns to the shielded state immediately after sending.
         if (_inputBlocked)
         {
             ChildSessionNativeMethods.SetRdpInputWindowEnabled(Handle, true);
@@ -364,10 +364,10 @@ internal sealed class RdpActiveXHost : AxHost
         {
             if (!ChildSessionNativeMethods.TryFocusRdpInputWindow(Handle))
             {
-                throw new InvalidOperationException("无法将键盘焦点切换到桌面分身。");
+                throw new InvalidOperationException("Unable to switch keyboard focus to desktop clone.");
             }
 
-            RunComStep($"向 Child Session 发送 {displayName}", () => SendKeyStrokes(strokes));
+            RunComStep($"Send {displayName} to Child Session", () => SendKeyStrokes(strokes));
         }
         finally
         {
@@ -445,11 +445,11 @@ internal sealed class RdpActiveXHost : AxHost
             disconnectReason,
             extendedDisconnectReason);
         var failureTitle = failedWhileConnecting
-            ? "RDP 连接失败"
-            : "RDP 连接意外断开";
+            ? "RDP connection failed"
+            : "RDP connection unexpectedly dropped";
         var message = string.IsNullOrWhiteSpace(errorDescription)
-            ? $"{failureTitle}。\n\n断开原因：{FormatErrorCode(disconnectReason)}\n扩展原因：{FormatErrorCode(extendedDisconnectReason)}"
-            : $"{failureTitle}：{errorDescription}\n\n断开原因：{FormatErrorCode(disconnectReason)}\n扩展原因：{FormatErrorCode(extendedDisconnectReason)}";
+            ? $"{failureTitle}. \n\nDisconnection reason: {FormatErrorCode(disconnectReason)}\nExtension reason: {FormatErrorCode(extendedDisconnectReason)}"
+            : $"{failureTitle}: {errorDescription}\n\nDisconnection reason: {FormatErrorCode(disconnectReason)}\nExtension reason: {FormatErrorCode(extendedDisconnectReason)}";
 
         ReportConnectionFailure(
             message,
@@ -484,7 +484,7 @@ internal sealed class RdpActiveXHost : AxHost
                 ? comException.ErrorCode
                 : 0;
             ReportConnectionFailure(
-                $"RDP 自动重新连接失败：{actualException.Message}",
+                $"RDP auto-reconnect failed: {actualException.Message}",
                 errorCode);
         }
     }
@@ -498,7 +498,7 @@ internal sealed class RdpActiveXHost : AxHost
         }
 
         ReportConnectionFailure(
-            $"RDP 客户端发生致命错误：{GetFatalErrorDescription(errorCode)}\n\n错误代码：{FormatErrorCode(errorCode)}",
+            $"RDP client fatal error: {GetFatalErrorDescription(errorCode)}\n\nError code: {FormatErrorCode(errorCode)}",
             errorCode);
     }
 
@@ -510,7 +510,7 @@ internal sealed class RdpActiveXHost : AxHost
         }
 
         var message =
-            $"RDP 登录阶段：{GetLogonErrorDescription(errorCode)}\n\n错误代码：{FormatErrorCode(errorCode)}";
+            $"RDP login phase: {GetLogonErrorDescription(errorCode)}\n\n Error code: {FormatErrorCode(errorCode)}";
         if (IsNonTerminalLogonEvent(errorCode))
         {
             _lastConnectionDiagnostic =
@@ -520,7 +520,7 @@ internal sealed class RdpActiveXHost : AxHost
 
         _connectionAttemptInProgress = false;
         ReportConnectionFailure(
-            message.Replace("RDP 登录阶段：", "RDP 登录失败：", StringComparison.Ordinal),
+            message.Replace("RDP login phase:", "RDP login failed:", StringComparison.Ordinal),
             errorCode,
             credentialRejected: _credentialUsedForCurrentAttempt
                                 && IsCredentialRejectedLogonError(errorCode));
@@ -587,7 +587,7 @@ internal sealed class RdpActiveXHost : AxHost
 
     private static bool IsCredentialRejectedDisconnect(int disconnectReason)
     {
-        // 0x807：登录失败（用户名或密码错误）；0xA07：用户不存在。
+        // 0x807: Login failed (wrong username or password); 0xA07: The user does not exist.
         return disconnectReason is 0x807 or 0xA07;
     }
 
@@ -600,8 +600,8 @@ internal sealed class RdpActiveXHost : AxHost
         int disconnectReason,
         int extendedDisconnectReason)
     {
-        // 1～3 分别表示本地主动断开、远端用户断开和服务器主动断开，并非连接错误。
-        // 扩展原因 1、2 分别表示 API 主动断开和 API 主动注销。
+        // 1 to 3 respectively indicate local active disconnection, remote user disconnection and server active disconnection, which are not connection errors.
+        // Extension reasons 1 and 2 indicate API active disconnection and API active logout respectively.
         return disconnectReason is 1 or 2 or 3
                && extendedDisconnectReason is 0 or 1 or 2;
     }
@@ -615,16 +615,16 @@ internal sealed class RdpActiveXHost : AxHost
     {
         return errorCode switch
         {
-            0 => "发生未知错误。",
-            1 => "发生内部错误（1）。",
-            2 => "内存不足。",
-            3 => "无法创建 RDP 窗口。",
-            4 => "发生内部错误（2）。",
-            5 => "RDP 客户端进入了无效状态。",
-            6 => "发生内部错误（4）。",
-            7 => "建立客户端连接时发生不可恢复的错误。",
-            100 => "Windows 套接字初始化失败。",
-            _ => "发生未识别的致命错误。"
+            0 => "An unknown error occurred.",
+            1 => "An internal error(1) occurred.",
+            2 => "Insufficient memory.",
+            3 => "Unable to create RDP window.",
+            4 => "An internal error(2) occurred.",
+            5 => "The RDP client entered an invalid state.",
+            6 => "An internal error occurred (4).",
+            7 => "An unrecoverable error occurred while establishing the client connection.",
+            100 => "Windows Sockets initialization failed.",
+            _ => "An unrecognized fatal error occurred."
         };
     }
 
@@ -632,26 +632,26 @@ internal sealed class RdpActiveXHost : AxHost
     {
         return errorCode switch
         {
-            -7 => "Winlogon 正在显示“拒绝断开现有会话”对话框。",
-            -6 => "Winlogon 正在显示“无权限”对话框。",
-            -5 => "Winlogon 正在显示会话争用选项。",
-            -4 => "Winlogon 正在显示重新连接选项。",
-            -3 => "Winlogon 已静默终止登录。",
-            -1 => "访问被拒绝。",
-            0 => "登录凭据无效。",
-            1 => "密码已过期，必须先修改密码。",
-            2 => "登录或登录后的处理发生错误。",
-            3 => "RDP 客户端正在显示登录警告。",
-            unchecked((int)0xC000006D) => "用户名或身份验证信息无效。",
-            unchecked((int)0xC000006E) => "身份验证受到用户账户限制。",
-            unchecked((int)0xC0000224) => "密码已过期，必须先修改密码。",
-            _ => "登录阶段发生未识别的错误或事件。"
+            -7 => "Winlogon is displaying the 'Refuse to disconnect existing session' dialog box.",
+            -6 => "Winlogon is displaying the 'No permissions' dialog box.",
+            -5 => "Winlogon is showing session contention options.",
+            -4 => "Winlogon is showing reconnect options.",
+            -3 => "Winlogon has silently terminated the login.",
+            -1 => "Access denied.",
+            0 => "Invalid login credentials.",
+            1 => "The password has expired and must be changed first.",
+            2 => "An error occurred during login or post-login processing.",
+            3 => "RDP client is showing login warning.",
+            unchecked((int)0xC000006D) => "The username or authentication information is invalid.",
+            unchecked((int)0xC000006E) => "Authentication is subject to user account restrictions.",
+            unchecked((int)0xC0000224) => "The password has expired and must be changed first.",
+            _ => "An unrecognized error or event occurred during the login phase."
         };
     }
 
     private static bool IsNonTerminalLogonEvent(int errorCode)
     {
-        // 这些代码表示登录仍在继续或 ActiveX 正在显示可交互选项，不应提前判定连接失败。
+        // These codes indicate that the login is continuing or that ActiveX is displaying interactive options and should not be prematurely determined to be a failed connection.
         return errorCode is -5 or -4 or -2 or 3;
     }
 
@@ -659,14 +659,14 @@ internal sealed class RdpActiveXHost : AxHost
     {
         if (!IsHandleCreated)
         {
-            // WindowsFormsHost 在未连接空白态会被折叠，普通 CreateControl() 会因不可见而跳过创建。
-            // 读取 Handle 会忽略可见性并强制 AxHost 创建底层窗口及 ActiveX 实例。
+            // WindowsFormsHost will be collapsed when it is not connected to the empty state, and ordinary CreateControl() will skip creation because it is invisible.
+            // Reading the Handle ignores visibility and forces AxHost to create the underlying window and ActiveX instance.
             _ = Handle;
         }
 
         return GetOcx()
                ?? throw new InvalidOperationException(
-                   "RDP ActiveX 控件尚未完成初始化，无法访问 COM 实例。");
+                   "The RDP ActiveX control has not completed initialization and cannot access the COM instance.");
     }
 
     private static object? GetComProperty(object target, string propertyName)
@@ -702,7 +702,7 @@ internal sealed class RdpActiveXHost : AxHost
         }
         catch (COMException)
         {
-            // 旧版 MsTscAx 可能不支持该扩展属性，继续使用原有显示行为。
+            // Older versions of MsTscAx may not support this extended attribute and continue to use the original display behavior.
         }
     }
 
@@ -729,7 +729,7 @@ internal sealed class RdpActiveXHost : AxHost
             if (actualException is COMException comException)
             {
                 throw new COMException(
-                    $"{stepName}失败：{comException.Message}",
+                    $"{stepName}Failed: {comException.Message}",
                     comException.ErrorCode);
             }
 

@@ -8,19 +8,19 @@ using CommunityToolkit.Mvvm.Input;
 namespace BetterGenshinImpact.ViewModel.Pages;
 
 /// <summary>
-/// “任务计划”页面的运行提交；状态查看、取消与续跑移至共用执行记录视图模型。
+/// Run submission on the "Task Schedule" page; status viewing, cancellation and continuation are moved to the shared execution record view model.
 /// </summary>
 public partial class PuloniaTaskPlanViewModel
 {
     /// <summary>
-    /// 计划内与全局页面复用的执行记录模型，不依赖可编辑的计划内容。
+    /// The execution record model that is reused within plans and global pages does not rely on editable plan content.
     /// </summary>
     public PuloniaTaskHistoryViewModel History { get; }
 
     /// <summary>
-    /// 打开运行预览：按当前配置逐项预测本次执行或因路线 CD 跳过；在预览中选择“开始执行”后提交运行。
+    /// Open the run preview: predict this execution item by item according to the current configuration or skip due to route CD; select "Start Execution" in the preview to submit the run.
     /// </summary>
-    /// <param name="document">要预览的计划；为空时使用当前计划。</param>
+    /// <param name="document">The plan to preview; when empty, the current plan is used. </param>
     [RelayCommand(CanExecute = nameof(CanRunDocument))]
     private async Task PreviewRunAsync(PuloniaTaskPlanDocumentViewModel? document)
     {
@@ -33,24 +33,24 @@ public partial class PuloniaTaskPlanViewModel
     }
 
     /// <summary>
-    /// 当前计划是否可以提交运行。
+    /// Whether the current plan can be submitted for running.
     /// </summary>
     public bool CanRunPlan => Session.CanRunDocument(SelectedDocument);
 
-    /// <summary>卡片命令检查自身目标，兼容未提供参数时执行当前计划的调用。</summary>
+    /// <summary>The card command checks its own target and is compatible with executing the current planned call when no parameters are provided. </summary>
     private bool CanRunDocument(PuloniaTaskPlanDocumentViewModel? document)
         => Session.CanRunDocument(document ?? SelectedDocument);
 
     /// <summary>
-    /// 计划头部“开始执行”旁的“运行于”：主实例且有在线子实例时显示，与新一条龙页共用；子实例不显示，运行提交到本实例。
+    /// "Run on" next to "Start Execution" in the plan header: It is displayed when the main instance has online sub-instances and is shared with the new one-stop page; the sub-instances are not displayed and the operation is submitted to this instance.
     /// </summary>
     public PuloniaRunTargetsViewModel RunTargets { get; }
 
     /// <summary>
-    /// 保存计划后按“运行于”在每个选中的实例上各提交一次运行，并在执行记录中定位新运行（优先本实例的运行）；
-    /// 提交时固定快照，随后编辑不会影响本次运行。页面执行入口默认不限时；手动停止与节点自身的执行策略仍然生效。
+    /// After saving the plan, press "Run on" to submit a run on each selected instance, and locate the new run in the execution record (prioritizing the run of this instance);
+    /// Snapshots are fixed on commit, and subsequent edits will not affect this run. The page execution entry has no time limit by default; manual stop and the node's own execution policy are still in effect.
     /// </summary>
-    /// <param name="document">要运行的计划；为空时使用当前计划。</param>
+    /// <param name="document">The plan to run; when empty, the current plan is used. </param>
     [RelayCommand(CanExecute = nameof(CanRunDocument))]
     private async Task RunPlanAsync(PuloniaTaskPlanDocumentViewModel? document)
     {

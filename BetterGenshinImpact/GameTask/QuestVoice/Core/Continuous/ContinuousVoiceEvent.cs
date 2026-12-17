@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -10,7 +10,7 @@ using BetterGenshinImpact.GameTask.QuestVoice.Core.Tts;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Core.Continuous;
 
-/// <summary>ContinuousVoiceEventKind：原神自动配音的业务类型。</summary>
+/// <summary>ContinuousVoiceEventKind: Genshin Impact’s automatic dubbing business type. </summary>
 public enum ContinuousVoiceEventKind
 {
     Started, Invalidated, CandidateOffered, RoutingStarted, Routed, Duplicate,

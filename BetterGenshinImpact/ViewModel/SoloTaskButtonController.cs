@@ -15,48 +15,48 @@ using Wpf.Ui.Violeta.Controls;
 namespace BetterGenshinImpact.ViewModel;
 
 /// <summary>
-/// 独立任务按钮（<see cref="BetterGenshinImpact.View.Controls.SoloTaskButton"/>）的行为：
-/// 按实例状态刷新按钮，单实例时直接启动或停止，多实例时打开实例管理窗口。独立任务页与一条龙页共用
+/// Behavior of standalone task button (<see cref="BetterGenshinImpact.View.Controls.SoloTaskButton"/>):
+/// Press the instance status refresh button to directly start or stop a single instance, and open the instance management window for multiple instances. The independent task page is shared with the one-stop page
 /// </summary>
 public sealed class SoloTaskButtonController
 {
     /// <summary>
-    /// 多实例连接与独立任务操作服务
+    /// Multi-instance connection and independent task operation service
     /// </summary>
     private readonly InstanceService _instanceService;
 
     /// <summary>
-    /// 独立任务注册表，提供显示名与参数序列化
+    /// Independent task registry, providing display name and parameter serialization
     /// </summary>
     private readonly SoloTaskRegistry _registry;
 
     /// <summary>
-    /// 配置服务，生成启动定义前把配置落盘，供目标实例读取
+    /// Configure the service and put the configuration on disk before generating the startup definition for the target instance to read.
     /// </summary>
     private readonly IConfigService _configService;
 
     /// <summary>
-    /// 由本控制器刷新的按钮状态
+    /// Button state refreshed by this controller
     /// </summary>
     private readonly IReadOnlyList<SoloTaskButtonState> _states;
 
     /// <summary>
-    /// 本控制器发出的启动或停止请求是否仍在等待目标实例确认；为 true 时所有按钮统一禁用
+    /// Whether the start or stop request issued by this controller is still waiting for confirmation by the target instance; when true, all buttons are disabled
     /// </summary>
     private bool _operationPending;
 
     /// <summary>
-    /// 按钮状态刷新完成后在 UI 线程触发
+    /// Triggered on the UI thread after the button state is refreshed
     /// </summary>
     public event EventHandler? Refreshed;
 
     /// <summary>
-    /// 创建按钮控制器，订阅实例连接与任务状态变化并立即刷新一次
+    /// Create a button controller, subscribe to instance connection and task status changes and refresh it immediately
     /// </summary>
-    /// <param name="instanceService">多实例连接与独立任务操作服务</param>
-    /// <param name="registry">独立任务注册表</param>
-    /// <param name="configService">配置服务</param>
-    /// <param name="states">由本控制器刷新的按钮状态</param>
+    /// <param name="instanceService">Multi-instance connection and independent task operation service</param>
+    /// <param name="registry">Independent task registry</param>
+    /// <param name="configService">Configuration Service</param>
+    /// <param name="states">Button status refreshed by this controller</param>
     public SoloTaskButtonController(
         InstanceService instanceService,
         SoloTaskRegistry registry,
@@ -73,7 +73,7 @@ public sealed class SoloTaskButtonController
     }
 
     /// <summary>
-    /// 根据当前可管理实例数量和真实任务状态刷新全部按钮
+    /// Refresh all buttons based on the current number of manageable instances and real task status
     /// </summary>
     public void Refresh()
     {
@@ -96,11 +96,11 @@ public sealed class SoloTaskButtonController
     }
 
     /// <summary>
-    /// 按参数对象生成启动定义。生成前把配置落盘：子实例从同一份配置文件读取任务用到的其余配置
+    /// Generate launch definition by parameter object. Put the configuration to disk before generation: the sub-instance reads the remaining configuration used by the task from the same configuration file
     /// </summary>
-    /// <param name="taskId">任务标识</param>
-    /// <param name="param">参数对象，类型必须是该任务的参数类型</param>
-    /// <returns>启动定义</returns>
+    /// <param name="taskId">Task ID</param>
+    /// <param name="param">Parameter object, the type must be the parameter type of the task </param>
+    /// <returns>Startup definition</returns>
     public SoloTaskStartDefinition CreateDefinition(string taskId, object param)
     {
         var descriptor = _registry.Get(taskId);
@@ -113,10 +113,10 @@ public sealed class SoloTaskButtonController
     }
 
     /// <summary>
-    /// 处理按钮点击：多实例时打开实例管理窗口；单实例时运行中则停止，空闲则启动
+    /// Process button click: Open the instance management window when there are multiple instances; stop when running when a single instance is running, and start when idle.
     /// </summary>
-    /// <param name="taskId">任务标识</param>
-    /// <param name="definitionFactory">启动前生成启动定义；返回 null 表示校验失败或用户取消</param>
+    /// <param name="taskId">Task ID</param>
+    /// <param name="definitionFactory"> Generate startup definition before startup; return null to indicate verification failure or user cancellation </param>
     public async Task ManageAsync(string taskId, Func<Task<SoloTaskStartDefinition?>> definitionFactory)
     {
         var targets = _instanceService.GetSoloTaskTargets();
@@ -135,7 +135,7 @@ public sealed class SoloTaskButtonController
         var status = _instanceService.GetSoloTaskStatus(target);
         if (status.IsActive && status.TaskId != taskId)
         {
-            Toast.Warning($"当前实例正在运行“{_registry.GetDisplayName(status.TaskId)}”，请先等待该任务结束或使用其停止入口。");
+            Toast.Warning($"The current instance is running '{_registry.GetDisplayName(status.TaskId)}', please wait for the task to end or use its stop entry.");
             return;
         }
 
@@ -161,7 +161,7 @@ public sealed class SoloTaskButtonController
 
             if (!response.Accepted)
             {
-                Toast.Warning(response.ErrorMessage ?? "目标实例拒绝了本次操作。");
+                Toast.Warning(response.ErrorMessage ?? "The target instance rejected this operation.");
             }
         }
         catch (TimeoutException ex)
@@ -172,14 +172,14 @@ public sealed class SoloTaskButtonController
             }
             catch
             {
-                // 查询失败时保留原始超时提示，连接状态事件会继续校正按钮。
+                // The original timeout prompt is retained when the query fails, and the connection status event continues to correct the button.
             }
 
-            await ThemedMessageBox.WarningAsync($"独立任务操作等待确认超时：{ex.Message}", "独立任务");
+            await ThemedMessageBox.WarningAsync($"Independent task operation waiting for confirmation timeout: {ex.Message}", "Independent Tasks");
         }
         catch (Exception ex)
         {
-            await ThemedMessageBox.ErrorAsync($"独立任务操作失败：{ex.Message}", "独立任务");
+            await ThemedMessageBox.ErrorAsync($"Independent task operation failed: {ex.Message}", "Independent Tasks");
         }
         finally
         {
@@ -189,17 +189,17 @@ public sealed class SoloTaskButtonController
     }
 
     /// <summary>
-    /// 在当前实例启动任务，不打开实例管理窗口。用于命令行等只针对本实例的入口
+    /// Start the task in the current instance without opening the instance management window. Used for command lines and other entries only for this instance.
     /// </summary>
-    /// <param name="definition">启动定义</param>
-    /// <returns>当前实例的启动结果</returns>
+    /// <param name="definition">Startup definition</param>
+    /// <returns>Startup result of current instance</returns>
     public Task<SoloTaskOperationResponse> StartOnCurrentInstanceAsync(SoloTaskStartDefinition definition)
     {
         return _instanceService.StartSoloTaskAsync(_instanceService.Context.ToEndpoint(), definition.CreateRequest());
     }
 
     /// <summary>
-    /// 实例连接或任务状态变化后切回 UI 线程刷新
+    /// Switch back to the UI thread to refresh after the instance connection or task status changes.
     /// </summary>
     private void OnInstancesChanged(object? sender, EventArgs e)
     {

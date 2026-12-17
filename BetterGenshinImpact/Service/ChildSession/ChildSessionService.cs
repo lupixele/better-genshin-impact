@@ -58,7 +58,7 @@ public sealed class ChildSessionService : IDisposable
 
     public event EventHandler? AudioReconnectCompleted;
 
-    public string StatusText { get; private set; } = "桌面分身尚未启动";
+    public string StatusText { get; private set; } = "The desktop clone has not been started yet";
 
     public bool IsDesktopVisible => _desktopWindow?.IsVisible == true;
 
@@ -81,7 +81,7 @@ public sealed class ChildSessionService : IDisposable
     public bool WatchModeEnabled => _config.WatchModeEnabled;
 
     /// <summary>
-    /// 是否已在 Windows 凭据管理器中保存桌面分身的登录密码。
+    /// Whether the desktop clone's login password is saved in Windows Credential Manager.
     /// </summary>
     public bool HasSavedCredential { get; private set; }
 
@@ -98,23 +98,23 @@ public sealed class ChildSessionService : IDisposable
     }
 
     /// <summary>
-    /// 系统是否已安装并启用 RDP Wrapper，供用户主动诊断时查询，不参与启动流程。
+    /// Whether the RDP Wrapper has been installed and enabled on the system can be queried by the user during active diagnosis and does not participate in the startup process.
     /// </summary>
     public bool IsRdpWrapperEnabled()
     {
-        // 不能只匹配 rdpwrap.dll：SuperRDP 等改版用的是别的 DLL 名。
-        // 判定统一为「ServiceDll 不等于原生 termsrv.dll 就算被接管」。
+        // Cannot match only rdpwrap.dll: SuperRDP and other revisions use other DLL names.
+        // The judgment is unified as "ServiceDll is not equal to the native termsrv.dll even if it is taken over."
         return ChildSessionEnvironmentCheck.IsServiceDllHijacked(
             ChildSessionEnvironmentCheck.ReadServiceDll());
     }
 
     /// <summary>
-    /// 最近一次主动环境检查是否发现了可能影响桌面分身的环境设置。
+    /// Whether the most recent active environment check discovered environment settings that may affect the desktop clone.
     /// </summary>
     public bool HasEnvironmentIssue => _environmentIssues.Count > 0;
 
     /// <summary>
-    /// 最近一次主动环境检查的结论文本，供界面提示与问题排查使用。
+    /// The conclusion text of the latest active environment check is used for interface prompts and troubleshooting.
     /// </summary>
     public string EnvironmentIssueSummary =>
         ChildSessionEnvironmentCheck.BuildSummary(_environmentIssues);
@@ -152,9 +152,9 @@ public sealed class ChildSessionService : IDisposable
     }
 
     /// <summary>
-    /// 启动桌面分身：确保 Child Sessions 已启用，然后建立 RDP 连接并等待登录完成。
-    /// 启动过程不做环境检查，由用户主动打开诊断面板后再检查。
-    /// 已经处于已连接状态时直接返回。
+    /// Start the desktop clone: ​​Make sure Child Sessions is enabled, then establish an RDP connection and wait for the login to complete.
+    /// There is no environmental check during the startup process. The user actively opens the diagnostic panel and then checks.
+    /// Return directly when already connected.
     /// </summary>
     public async Task StartAsync()
     {
@@ -177,7 +177,7 @@ public sealed class ChildSessionService : IDisposable
 
             try
             {
-                ConnectCore("正在启动 BetterGI 桌面分身");
+                ConnectCore("Starting BetterGI desktop clone");
             }
             catch
             {
@@ -225,7 +225,7 @@ public sealed class ChildSessionService : IDisposable
     {
         ThrowIfDisposed();
         _desktopWindow?.Hide();
-        RefreshState("已隐藏 BetterGI 桌面分身，RDP 连接保持不变");
+        RefreshState("BetterGI desktop clone hidden, RDP connection remains intact");
     }
 
     public void ShowChildSessionDesktop()
@@ -234,7 +234,7 @@ public sealed class ChildSessionService : IDisposable
         var window = EnsureDesktopWindow();
         ShowDesktopWindow(window);
         window.RdpHost.SendShowDesktopShortcut();
-        RefreshState("已向 BetterGI 桌面分身发送 Win+D");
+        RefreshState("Sent Win+D to BetterGI desktop clone");
     }
 
     public void ShowChildSessionTaskView()
@@ -243,7 +243,7 @@ public sealed class ChildSessionService : IDisposable
         var window = EnsureDesktopWindow();
         ShowDesktopWindow(window);
         window.RdpHost.SendTaskViewShortcut();
-        RefreshState("已向 BetterGI 桌面分身发送 Win+Tab");
+        RefreshState("Sent Win+Tab to BetterGI desktop clone");
     }
 
     public void SetSmartSizing(bool enabled)
@@ -251,21 +251,21 @@ public sealed class ChildSessionService : IDisposable
         ThrowIfDisposed();
         EnsureDesktopWindow().RdpHost.SetSmartSizing(enabled);
         _config.SmartSizingEnabled = enabled;
-        RefreshState(enabled ? "窗口显示模式已切换为自适应" : "窗口显示模式已切换为 1:1");
+        RefreshState(enabled ? "The window display mode has been switched to adaptive" : "Window display mode has been switched to 1:1");
     }
 
     public void SetKeepAspectRatio(bool enabled)
     {
         ThrowIfDisposed();
         _config.KeepAspectRatio = enabled;
-        RefreshState(enabled ? "桌面分身窗口将保持宽高比" : "桌面分身窗口不再保持宽高比");
+        RefreshState(enabled ? "Desktop clone windows will maintain aspect ratio" : "Desktop clone windows no longer maintain aspect ratio");
     }
 
     public void SetTopmost(bool enabled)
     {
         ThrowIfDisposed();
         _config.TopmostEnabled = enabled;
-        RefreshState(enabled ? "桌面分身窗口已置顶" : "桌面分身窗口已取消置顶");
+        RefreshState(enabled ? "The desktop clone window has been pinned to the top" : "Desktop clone window has been unpinned");
     }
 
     public bool SetSendSystemShortcutsToRemote(bool enabled)
@@ -280,11 +280,11 @@ public sealed class ChildSessionService : IDisposable
         _config.SendSystemShortcutsToRemote = enabled;
         var window = EnsureDesktopWindow();
         window.RdpHost.SetSendSystemShortcutsToRemote(enabled);
-        var target = enabled ? "桌面分身" : "本机";
+        var target = enabled ? "Virtual Desktop" : "local machine";
         return ReconnectForRdpSettingChange(
             window,
             RdpSettingChange.SystemShortcuts,
-            $"系统组合键已改为在{target}生效");
+            $"The system key combination has been changed to take effect in {target}");
     }
 
     public bool SetAudioMuted(bool muted)
@@ -301,7 +301,7 @@ public sealed class ChildSessionService : IDisposable
         return ReconnectForRdpSettingChange(
             window,
             RdpSettingChange.Audio,
-            muted ? "桌面分身声音已关闭" : "桌面分身声音已开启");
+            muted ? "Desktop clone sound is turned off" : "Desktop clone sound is turned on");
     }
 
     public void SetGameMouseModeEnabled(bool enabled)
@@ -310,8 +310,8 @@ public sealed class ChildSessionService : IDisposable
         _instanceService.SetGameMouseModeEnabled(enabled);
         _config.GameMouseModeEnabled = enabled;
         RefreshState(enabled
-            ? "已切换为游戏鼠标模式"
-            : "已切换为普通鼠标模式");
+            ? "Switched to gaming mouse mode"
+            : "Switched to normal mouse mode");
     }
 
     public void SetWatchModeEnabled(bool enabled)
@@ -320,8 +320,8 @@ public sealed class ChildSessionService : IDisposable
         _config.WatchModeEnabled = enabled;
         _desktopWindow?.RdpHost.SetInputBlocked(enabled);
         RefreshState(enabled
-            ? "已进入观看模式，本机鼠标和键盘不会进入桌面分身"
-            : "已退出观看模式，可以操作桌面分身");
+            ? "Viewing mode has been entered, and the local mouse and keyboard will not enter the desktop clone."
+            : "Exited viewing mode and can operate the desktop clone");
     }
 
     public Task LaunchBetterGiAsync()
@@ -357,10 +357,10 @@ public sealed class ChildSessionService : IDisposable
         await _launchSemaphore.WaitAsync();
         try
         {
-            RefreshState($"正在以管理员权限启动 {System.IO.Path.GetFileName(executablePath)}");
+            RefreshState($"Starting {System.IO.Path.GetFileName(executablePath)} with administrator rights");
             await ChildSessionProcessLauncher.LaunchElevatedAsync(childSessionId, executablePath);
             RefreshState(
-                $"已在桌面分身（会话 {childSessionId}）中以管理员权限启动 {System.IO.Path.GetFileName(executablePath)}");
+                $"Launched in desktop clone (session {childSessionId}) with administrator rights {System.IO.Path.GetFileName(executablePath)}");
         }
         finally
         {
@@ -369,9 +369,9 @@ public sealed class ChildSessionService : IDisposable
     }
 
     /// <summary>
-    /// 断开 RDP、注销桌面分身会话并隐藏桌面分身窗口。
+    /// Disconnect RDP, log out of the desktop clone session, and hide the desktop clone window.
     /// </summary>
-    /// <param name="expectedSessionId">需要注销的预期会话标识；为空时注销当前桌面分身会话。</param>
+    /// <param name="expectedSessionId">The expected session ID that needs to be logged out; when empty, the current desktop clone session will be logged out. </param>
     public async Task LogoffAndHideAsync(uint? expectedSessionId = null)
     {
         ThrowIfDisposed();
@@ -385,10 +385,10 @@ public sealed class ChildSessionService : IDisposable
                 && active != expected)
             {
                 throw new InvalidOperationException(
-                    $"桌面分身会话已从 {expected} 变更为 {active}，已取消注销操作。");
+                    $"The desktop clone session has changed from {expected} to {active} and the logout operation has been cancelled.");
             }
 
-            // 完成目标会话校验后再取消连接和重试状态，避免旧菜单项影响刚创建的新会话。
+            // Cancel the connection and retry status after completing the target session verification to prevent old menu items from affecting the newly created session.
             _autoLaunchBetterGiPending = false;
             _initialConnectionRetriesRemaining = 0;
             _pendingRdpSettingChanges = RdpSettingChange.None;
@@ -396,7 +396,7 @@ public sealed class ChildSessionService : IDisposable
             _connectionAttemptCompletionSource?.TrySetResult(false);
 
             TryDisconnectRdpHost();
-            RefreshState("正在断开 RDP 并注销 BetterGI 桌面分身");
+            RefreshState("Disconnecting RDP and logging out of BetterGI desktop clone");
 
             var terminatedSessionId = await Task.Run(() =>
                 expectedSessionId is { } targetSessionId
@@ -404,8 +404,8 @@ public sealed class ChildSessionService : IDisposable
                     : ChildSessionNativeMethods.TerminateChildSession());
             _desktopWindow?.Hide();
             RefreshState(terminatedSessionId is null
-                ? "当前没有桌面分身会话，桌面分身窗口已隐藏"
-                : $"桌面分身会话 {terminatedSessionId.Value} 已注销，桌面分身窗口已隐藏");
+                ? "There is currently no desktop clone session and the desktop clone window has been hidden."
+                : $"Desktop clone session {terminatedSessionId.Value} has been logged out and the desktop clone window has been hidden");
         }
         finally
         {
@@ -433,16 +433,16 @@ public sealed class ChildSessionService : IDisposable
 
             var connectionText = ConnectedState switch
             {
-                0 => "未连接",
-                1 => "已连接",
-                2 => "正在连接",
-                _ => $"未知连接状态 {ConnectedState}"
+                0 => "Not connected",
+                1 => "Connected",
+                2 => "Connecting",
+                _ => $"Unknown connection status {ConnectedState}"
             };
-            var sessionText = ChildSessionId?.ToString() ?? "无";
+            var sessionText = ChildSessionId?.ToString() ?? "none";
             var mainText = _lastOperationMessage ?? connectionText;
 
             StatusText =
-                $"{mainText} | RDP：{connectionText} | 桌面分身会话：{sessionText} | 功能已启用：{enabled}";
+                $"{mainText} | RDP：{connectionText}| Desktop clone session:{sessionText}| Feature enabled:{enabled}";
         }
         catch (Exception exception) when (IsExpectedChildSessionException(exception))
         {
@@ -486,7 +486,7 @@ public sealed class ChildSessionService : IDisposable
             }
             catch (Exception exception) when (IsExpectedChildSessionException(exception))
             {
-                // 应用正在退出，Child Session 清理失败不应阻止主程序关闭。
+                // The app is exiting and Child Session cleanup failure should not prevent the main program from closing.
             }
         }
 
@@ -538,7 +538,7 @@ public sealed class ChildSessionService : IDisposable
     }
 
     /// <summary>
-    /// 保存桌面分身登录凭据，下次建立 RDP 连接时自动使用。
+    /// Save the desktop clone login credentials and use them automatically the next time you establish an RDP connection.
     /// </summary>
     internal void SaveCredential(ChildSessionCredential credential)
     {
@@ -546,11 +546,11 @@ public sealed class ChildSessionService : IDisposable
         ChildSessionCredentialStore.Save(credential);
         HasSavedCredential = true;
         _desktopWindow?.RdpHost.SetCredential(credential);
-        RefreshState("已保存桌面分身登录密码，下次连接时自动登录");
+        RefreshState("The desktop clone login password has been saved and will automatically log in the next time you connect.");
     }
 
     /// <summary>
-    /// 清除已保存的桌面分身登录凭据，恢复为 RDP 默认的登录方式。
+    /// Clear the saved desktop clone login credentials and restore the default login method of RDP.
     /// </summary>
     public void ClearSavedCredential()
     {
@@ -558,7 +558,7 @@ public sealed class ChildSessionService : IDisposable
         ChildSessionCredentialStore.Delete();
         HasSavedCredential = false;
         _desktopWindow?.RdpHost.SetCredential(null);
-        RefreshState("已清除保存的桌面分身登录密码");
+        RefreshState("The saved desktop clone login password has been cleared");
     }
 
     private ChildSessionCredential? TryReadSavedCredential()
@@ -569,13 +569,13 @@ public sealed class ChildSessionService : IDisposable
         }
         catch (Win32Exception exception)
         {
-            _logger.LogWarning(exception, "读取已保存的桌面分身登录密码失败，将使用默认登录方式");
+            _logger.LogWarning(exception, "Failed to read the saved desktop clone login password, the default login method will be used");
             return null;
         }
     }
 
     /// <summary>
-    /// 保存的凭据被拒绝时立即清除，避免后续重试反复用错误密码登录导致账户被锁定。
+    /// Clear the saved credentials immediately when they are rejected to avoid subsequent retries to repeatedly log in with the wrong password and cause the account to be locked.
     /// </summary>
     private void DiscardRejectedCredential()
     {
@@ -585,7 +585,7 @@ public sealed class ChildSessionService : IDisposable
         }
         catch (Win32Exception exception)
         {
-            _logger.LogWarning(exception, "清除无效的桌面分身登录密码失败");
+            _logger.LogWarning(exception, "Failed to clear invalid desktop clone login password");
         }
 
         HasSavedCredential = false;
@@ -636,11 +636,11 @@ public sealed class ChildSessionService : IDisposable
         {
             var childSessionId = GetRequiredChildSessionId();
             RefreshState(isAutomatic
-                ? "桌面分身已加载，正在自动以管理员权限启动 BetterGI"
-                : "正在以管理员权限启动 BetterGI");
+                ? "The desktop clone has been loaded and is automatically starting BetterGI with administrator privileges"
+                : "Starting BetterGI with administrator rights");
             await ChildSessionProcessLauncher.LaunchBetterGiAsync(childSessionId);
             RefreshState(
-                $"已在桌面分身（会话 {childSessionId}）中以管理员权限启动 BetterGI");
+                $"BetterGI has been launched with administrator rights in the desktop clone (session {childSessionId})");
         }
         finally
         {
@@ -649,22 +649,22 @@ public sealed class ChildSessionService : IDisposable
     }
 
     /// <summary>
-    /// 取当前桌面分身会话 ID；没有可用会话时抛出 <see cref="InvalidOperationException"/>。
+    /// Gets the session ID of the current desktop clone; throws <see cref="InvalidOperationException"/> when no session is available.
     /// </summary>
     private uint GetRequiredChildSessionId()
     {
         var childSessionId = ChildSessionNativeMethods.TryGetChildSessionId();
         if (childSessionId is null)
         {
-            throw new InvalidOperationException("当前没有可用的桌面分身，请先启动桌面分身。");
+            throw new InvalidOperationException("There is currently no desktop clone available, please start the desktop clone first.");
         }
 
         return childSessionId.Value;
     }
 
     /// <summary>
-    /// 用户主动请求检查时收集 Windows 环境结论，供问题诊断使用。
-    /// 这些检查全部是只读的，不会修改系统设置。
+    /// Windows environment conclusions are collected when users actively request a check for use in problem diagnosis.
+    /// These checks are all read-only and do not modify system settings.
     /// </summary>
     public void RefreshEnvironmentCheck()
     {
@@ -674,7 +674,7 @@ public sealed class ChildSessionService : IDisposable
         foreach (var issue in _environmentIssues)
         {
             _logger.LogWarning(
-                "桌面分身环境检查：{IssueTitle}。{IssueSummary}",
+                "Desktop clone environment check: {IssueTitle}. {IssueSummary}",
                 issue.Title,
                 issue.Summary);
         }
@@ -705,8 +705,8 @@ public sealed class ChildSessionService : IDisposable
             _pendingRdpSettingChanges = RdpSettingChange.None;
             _rdpSettingsReconnectRetriesRemaining = 0;
             CompleteConnectionFailure(new ChildSessionConnectionFailedEventArgs(
-                $"{e.Message}\n\n已保存的桌面分身登录密码未通过验证，已自动清除。"
-                + "请在「更多 → 保存登录密码…」中重新保存，或直接重新连接后手动输入密码。",
+                $"{e.Message}\n\nThe saved desktop clone login password did not pass verification and has been automatically cleared."
+                + "Please resave in 'More → Save login password...' or reconnect directly and enter the password manually.",
                 e.ErrorCode,
                 e.ExtendedErrorCode));
             return;
@@ -739,8 +739,8 @@ public sealed class ChildSessionService : IDisposable
         CompleteConnectionFailure(e);
     }
 
-    // RDP 报告连接成功后稍作等待，让新 Child Session 的桌面初始化完成。
-    // 使用 OnLoginComplete 等待实际登录完成，避免依赖固定时长的延时。
+    // After RDP reports a successful connection, wait for the desktop initialization of the new Child Session to complete.
+    // Use OnLoginComplete to wait for the actual login to complete to avoid relying on fixed-length delays.
     private async void OnRdpLoginCompleted(object? sender, EventArgs e)
     {
         _lastConnectionFailure = null;
@@ -748,7 +748,7 @@ public sealed class ChildSessionService : IDisposable
         _connectionRetryInProgress = false;
         _connectionAttemptCompletionSource?.TrySetResult(true);
 
-        // 输入窗口每次连接都会新建，观看模式需要重新施加到新窗口上。
+        // The input window will be created every time the connection is made, and the viewing mode needs to be re-applied to the new window.
         _desktopWindow?.RdpHost.SetInputBlocked(WatchModeEnabled);
 
         var completedSettingChanges = _pendingRdpSettingChanges;
@@ -757,7 +757,7 @@ public sealed class ChildSessionService : IDisposable
             _pendingRdpSettingChanges = RdpSettingChange.None;
             _rdpSettingsReconnectRetriesRemaining = 0;
             _rdpSettingsReconnectRetryInProgress = false;
-            RefreshState("自动重新连接完成，RDP 设置已生效");
+            RefreshState("Automatic reconnection is completed and RDP settings have taken effect");
 
             if (completedSettingChanges.HasFlag(RdpSettingChange.SystemShortcuts))
             {
@@ -771,7 +771,7 @@ public sealed class ChildSessionService : IDisposable
         }
         else
         {
-            RefreshState("桌面分身登录初始化完成");
+            RefreshState("Desktop clone login initialization completed");
         }
 
         if (!_autoLaunchBetterGiPending)
@@ -796,7 +796,7 @@ public sealed class ChildSessionService : IDisposable
         }
         catch (Exception exception) when (IsExpectedChildSessionException(exception))
         {
-            RefreshState($"自动启动 BetterGI 失败：{exception.GetBaseException().Message}");
+            RefreshState($"Automatically starting BetterGI failed: {exception.GetBaseException().Message}");
         }
     }
 
@@ -812,15 +812,15 @@ public sealed class ChildSessionService : IDisposable
         var retryDelay = TimeSpan.FromSeconds(1 << retryNumber);
 
         _logger.LogWarning(
-            "RDP 设置切换后的自动重连失败，将在 {RetryDelaySeconds} 秒后进行第 {RetryNumber} 次重试。"
-            + "错误：{ErrorMessage}，错误代码：{ErrorCode}，扩展错误代码：{ExtendedErrorCode}",
+            "Automatic reconnection after RDP settings switch fails, and the {RetryNumber} retry will be made after {RetryDelaySeconds} seconds."
+            + "Error: {ErrorMessage}, Error code: {ErrorCode}, Extended error code: {ExtendedErrorCode}",
             retryDelay.TotalSeconds,
             retryNumber,
             firstFailure.Message,
             firstFailure.ErrorCode,
             firstFailure.ExtendedErrorCode);
         RefreshState(
-            $"RDP 自动重连暂未成功，{retryDelay.TotalSeconds:0} 秒后重试"
+            $"RDP automatic reconnection has not been successful yet, please try again in {retryDelay.TotalSeconds:0} seconds"
             + $"（{retryNumber}/{RdpSettingsReconnectRetryCount}）");
 
         try
@@ -832,7 +832,7 @@ public sealed class ChildSessionService : IDisposable
             }
 
             RefreshState(
-                $"正在重试 RDP 自动连接（{retryNumber}/{RdpSettingsReconnectRetryCount}）");
+                $"Retrying RDP autoconnect ({retryNumber}/{RdpSettingsReconnectRetryCount}）");
             _rdpSettingsReconnectRetryInProgress = false;
             EnsureDesktopWindow().RdpHost.ReconnectToChildSession(DefaultDesktopSize);
         }
@@ -846,7 +846,7 @@ public sealed class ChildSessionService : IDisposable
                 ? comException.ErrorCode
                 : 0;
             retryFailure = new ChildSessionConnectionFailedEventArgs(
-                $"RDP 自动重新连接失败：{actualException.Message}",
+                $"RDP auto-reconnect failed: {actualException.Message}",
                 errorCode);
         }
         finally
@@ -869,15 +869,15 @@ public sealed class ChildSessionService : IDisposable
         var retryDelay = TimeSpan.FromSeconds(1 << (retryNumber - 1));
 
         _logger.LogWarning(
-            "桌面分身首次初始化连接失败，将在 {RetryDelaySeconds} 秒后进行第 {RetryNumber} 次重试。"
-            + "错误：{ErrorMessage}，错误代码：{ErrorCode}，扩展错误代码：{ExtendedErrorCode}",
+            "The desktop clone fails to initialize the connection for the first time and will retry for the {RetryNumber}th time after {RetryDelaySeconds} seconds."
+            + "Error: {ErrorMessage}, Error code: {ErrorCode}, Extended error code: {ExtendedErrorCode}",
             retryDelay.TotalSeconds,
             retryNumber,
             firstFailure.Message,
             firstFailure.ErrorCode,
             firstFailure.ExtendedErrorCode);
         RefreshState(
-            $"桌面分身首次初始化尚未完成，{retryDelay.TotalSeconds:0} 秒后自动重试"
+            $"The first initialization of the desktop clone has not been completed and will automatically retry in {retryDelay.TotalSeconds:0} seconds."
             + $"（{retryNumber}/{InitialConnectionRetryCount}）");
 
         try
@@ -895,10 +895,10 @@ public sealed class ChildSessionService : IDisposable
             }
 
             RefreshState(
-                $"正在重试桌面分身连接（{retryNumber}/{InitialConnectionRetryCount}）");
+                $"Retrying desktop clone connection ({retryNumber}/{InitialConnectionRetryCount}）");
             _connectionRetryInProgress = false;
-            // OnLogonError 触发后 ActiveX 可能仍处于连接状态，必须先断开再重连。
-            // 否则这里直接退出会丢失已捕获的真实错误，最终只剩外层连接超时。
+            // ActiveX may still be connected after OnLogonError is triggered and must be disconnected and reconnected.
+            // Otherwise, exiting directly here will lose the real error that has been captured, and ultimately only the outer connection will time out.
             _desktopWindow.RdpHost.ReconnectToChildSession(DefaultDesktopSize);
         }
         catch (OperationCanceledException) when (_disposed)
@@ -911,7 +911,7 @@ public sealed class ChildSessionService : IDisposable
                 ? comException.ErrorCode
                 : 0;
             retryFailure = new ChildSessionConnectionFailedEventArgs(
-                $"重试桌面分身连接失败：{actualException.Message}",
+                $"Failed to retry desktop clone connection: {actualException.Message}",
                 errorCode);
         }
         finally
@@ -926,12 +926,12 @@ public sealed class ChildSessionService : IDisposable
     }
 
     /// <summary>
-    /// 连接失败的统一收尾：「重试耗尽」与「连接超时」两条路径都经由这里附加诊断信息，
-    /// 再更新状态并通知订阅者。
+    /// Unified ending of connection failure: Both the "retry exhaustion" and "connection timeout" paths are appended with diagnostic information here.
+    /// Then update the status and notify subscribers.
     /// </summary>
     private void CompleteConnectionFailure(ChildSessionConnectionFailedEventArgs e)
     {
-        // 统一在这里补充诊断，让「重试耗尽」和「连接超时」两条失败路径给出同样的信息。
+        // Supplementary diagnosis is unified here, so that the two failure paths of "retry exhaustion" and "connection timeout" give the same information.
         var diagnosed = new ChildSessionConnectionFailedEventArgs(
             $"{e.Message}{BuildFailureDiagnosis()}",
             e.ErrorCode,
@@ -941,7 +941,7 @@ public sealed class ChildSessionService : IDisposable
         _initialConnectionRetriesRemaining = 0;
         _connectionAttemptCompletionSource?.TrySetResult(false);
         _logger.LogError(
-            "桌面分身 RDP 连接失败：{ErrorMessage}，错误代码：{ErrorCode}，扩展错误代码：{ExtendedErrorCode}",
+            "Desktop clone RDP connection failed: {ErrorMessage}, error code: {ErrorCode}, extended error code: {ExtendedErrorCode}",
             diagnosed.Message,
             diagnosed.ErrorCode,
             diagnosed.ExtendedErrorCode);
@@ -950,32 +950,32 @@ public sealed class ChildSessionService : IDisposable
     }
 
     /// <summary>
-    /// 构造连接超时的失败信息，并附上 RDP ActiveX 最后报告的失败原因（如果有）。
+    /// Constructs a failure message for a connection timeout, along with the last reason for failure reported by RDP ActiveX (if any).
     /// </summary>
     private ChildSessionConnectionFailedEventArgs CreateConnectionTimeoutFailure()
     {
         var timeoutMessage =
-            $"桌面分身连接及登录初始化未能在 {ConnectionTimeout.TotalSeconds:0} 秒内完成。";
+            $"Desktop clone connection and login initialization failed to complete within {ConnectionTimeout.TotalSeconds:0} seconds.";
         var lastDiagnostic =
             _desktopWindow?.RdpHost.LastConnectionDiagnostic
             ?? _lastConnectionFailure;
         if (lastDiagnostic is null)
         {
             return new ChildSessionConnectionFailedEventArgs(
-                $"{timeoutMessage}\n\nRDP ActiveX 未报告更具体的失败原因。",
+                $"{timeoutMessage}\n\nRDP ActiveX did not report a more specific reason for the failure.",
                 ErrorTimeout);
         }
 
         return new ChildSessionConnectionFailedEventArgs(
-            $"{timeoutMessage}\n\nRDP ActiveX 最后报告：\n{lastDiagnostic.Message}",
+            $"{timeoutMessage}\n\nRDP ActiveX Last Report: \n{lastDiagnostic.Message}",
             lastDiagnostic.ErrorCode,
             lastDiagnostic.ExtendedErrorCode);
     }
 
     /// <summary>
-    /// 连接失败后的补充诊断：报告是否存在桌面分身会话，并附上已有的主动检查结论。
-    /// 此处只读取缓存，不触发环境检查。
-    /// RDP ActiveX 自身只回报「发生内部错误」和断开原因，单独看这些信息无法定位问题。
+    /// Supplementary diagnosis after connection failure: Report whether there is a desktop clone session, and attach the existing active check conclusion.
+    /// Only the cache is read here and no environment check is triggered.
+    /// RDP ActiveX itself only reports "an internal error occurred" and the reason for the disconnection. It is impossible to locate the problem by looking at this information alone.
     /// </summary>
     private string BuildFailureDiagnosis()
     {
@@ -985,9 +985,9 @@ public sealed class ChildSessionService : IDisposable
         {
             builder.AppendLine().AppendLine();
             builder.Append(
-                "诊断：当前没有可用的桌面分身会话，说明 Windows 未能建立 RDP 会话。"
-                + "该状态本身无法确定原因——系统无法创建会话与凭据未通过验证都会得到这个结果，"
-                + "请结合上面的 RDP ActiveX 错误信息一并判断。");
+                "Diagnosis: There are currently no desktop clone sessions available, indicating that Windows was unable to establish the RDP session."
+                + "The cause of this status itself cannot be determined - the system cannot create a session and the credentials are not verified."
+                + "Please judge together with the above RDP ActiveX error message.");
         }
 
         if (_environmentIssues.Count > 0)
@@ -1000,7 +1000,7 @@ public sealed class ChildSessionService : IDisposable
     }
 
     /// <summary>
-    /// 尝试断开 RDP 主机连接。ActiveX 正在自行断开时可能返回 COM 错误，忽略后仍继续注销 Child Session。
+    /// Try disconnecting from the RDP host. ActiveX may return a COM error while it is disconnecting itself, then ignore it and continue to log out the Child Session.
     /// </summary>
     private void TryDisconnectRdpHost()
     {
@@ -1010,7 +1010,7 @@ public sealed class ChildSessionService : IDisposable
         }
         catch (Exception exception) when (exception is COMException or TargetInvocationException)
         {
-            // ActiveX 正在自行断开时可能返回 COM 错误，仍可继续注销 Child Session。
+            // ActiveX may return a COM error while it is disconnecting itself and still continue to log out of the Child Session.
         }
     }
 
@@ -1039,7 +1039,7 @@ public sealed class ChildSessionService : IDisposable
         RefreshState();
         if (window.RdpHost.ConnectedState == 0 && ChildSessionId is null)
         {
-            RefreshState($"{operationMessage}，将在下次 RDP 连接后应用");
+            RefreshState($"{operationMessage}, will be applied after the next RDP connection");
             return false;
         }
 
@@ -1061,7 +1061,7 @@ public sealed class ChildSessionService : IDisposable
             throw;
         }
 
-        RefreshState($"{operationMessage}，正在自动重新连接 RDP");
+        RefreshState($"{operationMessage}, automatically reconnecting RDP");
         return true;
     }
 

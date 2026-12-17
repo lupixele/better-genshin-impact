@@ -13,19 +13,19 @@ using Microsoft.Extensions.Logging;
 namespace BetterGenshinImpact.GameTask.AutoPathing.Handler;
 
 /// <summary>
-/// 自动战斗
+/// Auto Combat
 /// </summary>
-/// <param name="runtime">本次运行使用的运行环境（创建战斗任务需要）</param>
-/// <param name="config">配置根</param>
+/// <param name="runtime">The operating environment used for this operation (required to create a combat mission) </param>
+/// <param name="config">Configure root </param>
 internal class AutoFightHandler(GameRuntime runtime, AllConfig config) : IActionHandler
 {
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime = runtime;
 
     /// <summary>
-    /// 配置根
+    /// Configure root
     /// </summary>
     private readonly AllConfig _config = config;
 
@@ -42,12 +42,12 @@ internal class AutoFightHandler(GameRuntime runtime, AllConfig config) : IAction
 
     private async Task StartFight(CancellationToken ct, object? config = null , WaypointForTrack? waypointForTrack = null)
     {
-        TaskControl.Logger.LogInformation("执行 {Text}", "自动战斗");
-        // 爷们要战斗
+        TaskControl.Logger.LogInformation("Execute {Text}", "Auto Combat");
+        // Men want to fight
         AutoFightParam taskParams = null;
         if (config is PathingPartyConfig { Enabled: true, AutoFightEnabled: true } partyConfig)
         {
-            //替换配置为地图追踪
+            //Replace configuration with map tracking
 
             taskParams = GetFightAutoFightParam(partyConfig.AutoFightConfig);
         }
@@ -56,24 +56,24 @@ internal class AutoFightHandler(GameRuntime runtime, AllConfig config) : IAction
             taskParams = new AutoFightParam(_config.AutoFightConfig.StrategyName, _config.AutoFightConfig);
         }
 
-        //根据怪物标签，调整拾取配置
+        //Adjust pickup configuration based on monster tags
         if (waypointForTrack!=null && waypointForTrack.EnableMonsterLootSplit)
         {
-           // normal 小怪,elite 精英,legendary 传奇
-           //不为精英或者小怪
+           // normal mobs,elite elite,legendary legend
+           //Not for elites or monsters
            if (!(waypointForTrack.MonsterTag == "elite" || waypointForTrack.MonsterTag == "legendary"))
            {
                
                if (taskParams.OnlyPickEliteDropsMode == "AllowAutoPickupForNonElite" || taskParams.OnlyPickEliteDropsMode == "DisableAutoPickupForNonElite")
                {
-                   //允许自动拾取，即只关闭配置上的拾取即刻
+                   //Allow automatic pickup, i.e. just turn off pickup on the configuration immediately
                    taskParams.KazuhaPickupEnabled = false;
                    taskParams.PickDropsAfterFightEnabled = false;
-                   _logger.LogInformation("当前非精英或传奇点位，关闭战斗拾取配置！");
-                   //禁止自动拾取，除了关闭配置拾取外，连自动拾取都关掉
+                   _logger.LogInformation("The current non-elite or legendary point, turn off the combat pickup configuration!");
+                   //Disable automatic pickup. In addition to turning off configuration pickup, even automatic pickup is turned off.
                    if (taskParams.OnlyPickEliteDropsMode == "DisableAutoPickupForNonElite")
                    {
-                       // 直接调用 RunAsync（而非 ExecuteAsync），保持战斗任务提前结束时异常向外传播的原有语义
+                       // Directly call RunAsync (instead of ExecuteAsync) to maintain the original semantics of exception propagation when the combat task ends early.
                        await RunnerContext.Instance.StopAutoPickRunTask(
                            async () => await RunFightAsync(taskParams, ct),
                            5);
@@ -85,11 +85,11 @@ internal class AutoFightHandler(GameRuntime runtime, AllConfig config) : IAction
             
         }
         
-        // 直接调用 RunAsync（而非 ExecuteAsync），保持战斗任务提前结束时异常向外传播的原有语义。
+        // Call RunAsync directly (instead of ExecuteAsync) to maintain the original semantics of exception propagation when the combat task ends early.
         await RunFightAsync(taskParams, ct);
     }
 
-    /// <summary>通过统一入口运行战斗，失败时向地图追踪传播异常。</summary>
+    /// <summary>Run the battle through the unified entrance, and track and propagate exceptions to the map when it fails. </summary>
     private async Task RunFightAsync(AutoFightParam param, CancellationToken ct)
     {
         var result = await new AutoFightEntryTask(_runtime, _config).RunAsync(param, ct);
@@ -97,7 +97,7 @@ internal class AutoFightHandler(GameRuntime runtime, AllConfig config) : IAction
             throw new InvalidOperationException(result.Message);
     }
 
-    /// <summary>使用地图追踪的独立配置创建战斗参数；固定策略的校验与路由由统一入口负责。</summary>
+    /// <summary>Use the independent configuration of map tracking to create combat parameters; the verification and routing of fixed strategies are handled by the unified entrance. </summary>
     private AutoFightParam GetFightAutoFightParam(AutoFightConfig config)
         => new(config.StrategyName, config);
 }

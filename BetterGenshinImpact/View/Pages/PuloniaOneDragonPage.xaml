@@ -16,14 +16,14 @@
     <ResourceDictionary Source="../Controls/PuloniaOneDragonResources.xaml"/>
     <ResourceDictionary Source="../Controls/PuloniaOneDragonParameterResources.xaml"/>
    </ResourceDictionary.MergedDictionaries>
-   <!-- 弹出菜单跨可视树，显式携带节点与所属编辑会话。 -->
+   <!-- Pop-up menus span the visual tree, explicitly carrying nodes and the editing sessions they belong to. -->
    <behavior:BindingProxy x:Key="DragonProxy" Data="{Binding ViewModel, Mode=OneWay}"/>
    <Style x:Key="TaskRow" TargetType="ListViewItem">
     <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
     <Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0,2,8,2"/>
     <Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/>
    </Style>
-   <!-- “添加任务”菜单项：子菜单取 Children，样式会沿用到每一级子项；叶子项（TaskType 非空）执行添加命令，分隔项显示为分隔线。 -->
+   <!-- "Add Task" menu item: The submenu selects Children, and the style will be inherited to each level of subitems; the leaf item (TaskType is not empty) executes the add command, and the separator item is displayed as a separator line. -->
    <Style x:Key="AddTaskMenuItemStyle" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
     <Setter Property="Header" Value="{Binding Header, Mode=OneWay}"/>
     <Setter Property="ItemsSource" Value="{Binding Children, Mode=OneWay}"/>
@@ -50,43 +50,43 @@
  </UserControl.Resources>
  <Grid Margin="22,16,8,12" IsEnabled="{Binding ViewModel.IsReady, Mode=OneWay}">
   <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="300" MinWidth="240"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
-  <!-- 左侧沿用老一条龙的平面任务清单；分组和引用作为一行，拖拽只排序。 -->
+  <!-- The left side follows the old one-stop flat task list; grouping and referencing are in one line, and drag and drop only sorts. -->
   <DockPanel>
    <Grid DockPanel.Dock="Top" Margin="0,0,10,10">
     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-    <TextBlock Text="任务列表" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
-    <!-- 开始按钮携带本入口配置，不能取历史或普通任务计划菜单的选择。 -->
-    <ui:Button Grid.Column="1" Margin="0,0,6,0" Appearance="Primary" Icon="{ui:SymbolIcon Play24}" Command="{Binding ViewModel.RunCommand, Mode=OneWay}" ToolTip="开始一条龙"/>
-    <!-- 停止当前配置的活动运行，无论它在主实例还是子实例上执行。 -->
-    <ui:Button Grid.Column="2" Margin="0,0,6,0" Icon="{ui:SymbolIcon Stop24}" Command="{Binding ViewModel.StopCurrentRunCommand, Mode=OneWay}" ToolTip="停止当前配置"/>
-    <ui:DropDownButton Grid.Column="3" Icon="{ui:SymbolIcon MoreHorizontal24}" ToolTip="更多操作">
+    <TextBlock Text="Task List" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
+    <!-- The start button carries this entry configuration and cannot take the selection of the history or ordinary task plan menu. -->
+    <ui:Button Grid.Column="1" Margin="0,0,6,0" Appearance="Primary" Icon="{ui:SymbolIcon Play24}" Command="{Binding ViewModel.RunCommand, Mode=OneWay}" ToolTip="Start a one-stop service"/>
+    <!-- Stops the currently configured activity from running, whether it is executing on the master instance or a child instance. -->
+    <ui:Button Grid.Column="2" Margin="0,0,6,0" Icon="{ui:SymbolIcon Stop24}" Command="{Binding ViewModel.StopCurrentRunCommand, Mode=OneWay}" ToolTip="Stop current configuration"/>
+    <ui:DropDownButton Grid.Column="3" Icon="{ui:SymbolIcon MoreHorizontal24}" ToolTip="More actions">
      <ui:DropDownButton.Flyout><ContextMenu>
-      <MenuItem Header="引用已有任务计划…" Command="{Binding Data.AddPlanReferenceCommand, Source={StaticResource DragonProxy}, Mode=OneWay}"/>
-      <MenuItem Header="添加任务" ItemsSource="{Binding Data.AddTaskMenu, Source={StaticResource DragonProxy}, Mode=OneWay}"
+      <MenuItem Header="Reference an existing task plan..." Command="{Binding Data.AddPlanReferenceCommand, Source={StaticResource DragonProxy}, Mode=OneWay}"/>
+      <MenuItem Header="Add task" ItemsSource="{Binding Data.AddTaskMenu, Source={StaticResource DragonProxy}, Mode=OneWay}"
                 ItemContainerStyle="{StaticResource AddTaskMenuItemStyle}"/>
       <Separator/>
-      <MenuItem Header="执行记录" Command="{Binding Data.ShowHistoryCommand, Source={StaticResource DragonProxy}, Mode=OneWay}"/>
-      <!-- 跳到账户页的“路线 CD”，选中这份配置按运行账户设置选出的账户，并按这份配置筛选。 -->
-      <MenuItem Header="查看路线 CD" Command="{Binding Data.ShowRouteCooldownsCommand, Source={StaticResource DragonProxy}, Mode=OneWay}"
-                ToolTip="到账户页查看这份配置用到的路线 CD 记录，可在那里清除记录"/>
-      <MenuItem Header="账户管理" Command="{Binding Data.ManageGenshinAccountsCommand, Source={StaticResource DragonProxy}, Mode=OneWay}"/>
-      <MenuItem Header="定时与热键" Command="{Binding Data.ShowTriggersCommand, Source={StaticResource DragonProxy}, Mode=OneWay}"/>
-      <MenuItem Header="撤销最近编辑" Command="{Binding Data.UndoConfigurationCommand, Source={StaticResource DragonProxy}, Mode=OneWay}"/>
+      <MenuItem Header="Execution record" Command="{Binding Data.ShowHistoryCommand, Source={StaticResource DragonProxy}, Mode=OneWay}"/>
+      <!-- Jump to "Route CD" on the account page, select this configuration to run the account selected by the account settings, and filter by this configuration. -->
+      <MenuItem Header="View route CD" Command="{Binding Data.ShowRouteCooldownsCommand, Source={StaticResource DragonProxy}, Mode=OneWay}"
+                ToolTip="Go to the account page to view the route CD records used in this configuration, and you can clear the records there."/>
+      <MenuItem Header="Account management" Command="{Binding Data.ManageGenshinAccountsCommand, Source={StaticResource DragonProxy}, Mode=OneWay}"/>
+      <MenuItem Header="Timing and hotkeys" Command="{Binding Data.ShowTriggersCommand, Source={StaticResource DragonProxy}, Mode=OneWay}"/>
+      <MenuItem Header="Undo recent edits" Command="{Binding Data.UndoConfigurationCommand, Source={StaticResource DragonProxy}, Mode=OneWay}"/>
       <Separator/>
-      <!-- 配置级共享设置写在配置根节点，传给清单中的全部任务；方案可被多份配置和任务计划复用。 -->
-      <MenuItem Header="配置共享设置…" ToolTip="修改会传给这份配置中的全部任务，任务自身的修改优先"
+      <!-- Configuration-level shared settings are written in the configuration root node and passed to all tasks in the list; the plan can be reused by multiple configurations and task plans. -->
+      <MenuItem Header="Configure sharing settings…" ToolTip="Modifications will be propagated to all tasks in this configuration, and modifications to the task itself will take precedence."
                 Command="{Binding Data.ConfigurePlanSharedSettingsCommand, Source={StaticResource DragonProxy}, Mode=OneWay}"/>
-      <MenuItem Header="设置方案…" ToolTip="管理可复用的共享设置方案"
+      <MenuItem Header="Setup plan…" ToolTip="Manage reusable shared settings"
                 Command="{Binding Data.ManageSettingsProfilesCommand, Source={StaticResource DragonProxy}, Mode=OneWay}"/>
       <Separator/>
-      <MenuItem Header="导入旧配置" Command="{Binding Data.ImportLegacyCommand, Source={StaticResource DragonProxy}, Mode=OneWay}"/>
-      <MenuItem Header="查看导入报告" Command="{Binding Data.ShowImportReportCommand, Source={StaticResource DragonProxy}, Mode=OneWay}"/>
+      <MenuItem Header="Import old configuration" Command="{Binding Data.ImportLegacyCommand, Source={StaticResource DragonProxy}, Mode=OneWay}"/>
+      <MenuItem Header="View import report" Command="{Binding Data.ShowImportReportCommand, Source={StaticResource DragonProxy}, Mode=OneWay}"/>
      </ContextMenu></ui:DropDownButton.Flyout>
     </ui:DropDownButton>
    </Grid>
    <!--
-    运行于：主实例与在线子实例，与任务计划页共用；跟随当前账户的配置可多选，每个实例各运行一次，指定账户的配置只能选一个。
-    子实例使用它自己的当前账户运行，运行状态与完成记录由执行它的实例保存。只有主实例且有在线子实例时显示。
+    Runs on: main instance and online sub-instances, shared with the task schedule page; multiple selections can be made following the configuration of the current account, each instance is run once, and only one configuration of the specified account can be selected.
+    The child instance runs under its own current account, with running status and completion records saved by the instance that executed it. Displayed only when there are master instances and there are online sub-instances.
    -->
    <controls:PuloniaRunTargetsView DockPanel.Dock="Top" Margin="0,0,10,8"
     DataContext="{Binding ViewModel.RunTargets, Mode=OneWay}"
@@ -96,12 +96,12 @@
    <TextBlock DockPanel.Dock="Bottom" Margin="0,6,10,0" Text="{Binding ViewModel.AccountMessage, Mode=OneWay}" TextWrapping="Wrap" FontSize="12">
     <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding ViewModel.AccountMessage, Mode=OneWay}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
    </TextBlock>
-   <!-- 平面清单直接包装同一组根节点，不转换、不保存另一份任务树。 -->
-   <!-- 系统准备项不参与任务树、拖拽和删除；只在计划指定了账户时显示（运行前会切换到该账户）。 -->
+   <!-- The flat list directly wraps the same set of root nodes without converting or saving another task tree. -->
+   <!-- System preparation items do not participate in task tree, dragging and deletion; they are only displayed when the account is specified in the plan (it will be switched to the account before running). -->
    <ui:CardAction DockPanel.Dock="Top" Padding="12,14" Margin="0,2,8,2" HorizontalContentAlignment="Stretch"
     IsChevronVisible="False" Command="{Binding ViewModel.SelectAccountPreparationCommand, Mode=OneWay}"
     Visibility="{Binding ViewModel.HasRunAccount, Converter={StaticResource DragonBoolVisibility}, Mode=OneWay}"
-    ToolTip="运行前切换到计划指定的账户并核验 UID">
+    ToolTip="Switch to the account specified in the plan and verify the UID before running">
     <ui:CardAction.Style><Style TargetType="ui:CardAction" BasedOn="{StaticResource {x:Type ui:CardAction}}">
      <Style.Triggers><DataTrigger Binding="{Binding ViewModel.IsAccountPreparationSelected, Mode=OneWay}" Value="True">
       <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
@@ -109,9 +109,9 @@
      </DataTrigger></Style.Triggers>
     </Style></ui:CardAction.Style>
     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-     <ui:SymbolIcon Symbol="PeopleSwap24" ToolTip="运行前账户准备步骤"/>
-     <Ellipse Grid.Column="1" Width="9" Height="9" Margin="10,0" Fill="{DynamicResource SystemAccentColorPrimaryBrush}" ToolTip="系统准备步骤"/>
-     <TextBlock Grid.Column="2" Text="切换账户" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
+     <ui:SymbolIcon Symbol="PeopleSwap24" ToolTip="Account preparation steps before running"/>
+     <Ellipse Grid.Column="1" Width="9" Height="9" Margin="10,0" Fill="{DynamicResource SystemAccentColorPrimaryBrush}" ToolTip="System preparation steps"/>
+     <TextBlock Grid.Column="2" Text="Switch account" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
      <ui:SymbolIcon Grid.Column="3" Symbol="ChevronRight24" Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
     </Grid>
    </ui:CardAction>
@@ -124,16 +124,16 @@
      <ui:Card Padding="12,14">
       <ui:Card.ContextMenu>
        <ContextMenu>
-        <MenuItem Header="引用已有任务计划…" Command="{Binding Data.AddPlanReferenceCommand, Source={StaticResource DragonProxy}, Mode=OneWay}"/>
-        <MenuItem Header="添加任务" ItemsSource="{Binding Data.AddTaskMenu, Source={StaticResource DragonProxy}, Mode=OneWay}"
+        <MenuItem Header="Reference an existing task plan..." Command="{Binding Data.AddPlanReferenceCommand, Source={StaticResource DragonProxy}, Mode=OneWay}"/>
+        <MenuItem Header="Add task" ItemsSource="{Binding Data.AddTaskMenu, Source={StaticResource DragonProxy}, Mode=OneWay}"
                   ItemContainerStyle="{StaticResource AddTaskMenuItemStyle}"/>
         <Separator/>
-        <MenuItem Header="删除任务" Command="{Binding Data.DeleteTaskCommand, Source={StaticResource DragonProxy}, Mode=OneWay}"/>
+        <MenuItem Header="Delete task" Command="{Binding Data.DeleteTaskCommand, Source={StaticResource DragonProxy}, Mode=OneWay}"/>
        </ContextMenu>
       </ui:Card.ContextMenu>
       <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-       <ui:FontIcon Glyph="&#xe411;" Style="{StaticResource FaFontIconStyleForOneDragon}" ToolTip="拖动排序"/>
-       <!-- 状态点按运行状态分类取主题语义色：执行中用强调色，失败/待核验/已完成用系统语义色，尚未执行与已跳过或停止为中性灰。 -->
+       <ui:FontIcon Glyph="&#xe411;" Style="{StaticResource FaFontIconStyleForOneDragon}" ToolTip="Drag to sort"/>
+       <!-- The status click selects the theme semantic color according to the running status classification: the accent color is used for execution, the system semantic color is used for failed/to be verified/completed, and the neutral gray is used for not yet executed and skipped or stopped. -->
        <Ellipse Grid.Column="1" Width="9" Height="9" Margin="10,0" ToolTip="{Binding OneDragonStatusText, Mode=OneWay}">
         <Ellipse.Style>
          <Style TargetType="Ellipse">
@@ -148,7 +148,7 @@
         </Ellipse.Style>
        </Ellipse>
        <TextBlock Grid.Column="2" Text="{Binding Name, Mode=OneWay}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding ConfigurationSummary, Mode=OneWay}" Margin="0,0,8,0"/>
-       <!-- 共享设置标记：挂了方案或本任务有修改时显示，悬停列出方案与修改项；方案缺失时用警示色。 -->
+       <!-- Shared settings mark: Displayed when the plan is suspended or the task is modified. The plan and modification items are listed when hovering; a warning color is used when the plan is missing. -->
        <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="0,0,8,0" VerticalAlignment="Center"
                    ToolTip="{Binding SharedSettingsToolTip, Mode=OneWay}"
                    Visibility="{Binding HasSharedSettingsBadge, Converter={StaticResource DragonBoolVisibility}, Mode=OneWay}">
@@ -162,24 +162,24 @@
                    Text="{Binding SharedSettingCount, Mode=OneWay}"
                    Visibility="{Binding HasSharedSettings, Converter={StaticResource DragonBoolVisibility}, Mode=OneWay}"/>
        </StackPanel>
-       <ui:ToggleSwitch Grid.Column="4" IsChecked="{Binding IsEnabled, Mode=TwoWay}" ToolTip="启用或关闭此任务；关闭分组保留子项选择"/>
+       <ui:ToggleSwitch Grid.Column="4" IsChecked="{Binding IsEnabled, Mode=TwoWay}" ToolTip="Enable or disable this task; turning off grouping preserves subitem selections"/>
       </Grid>
      </ui:Card>
     </DataTemplate></ui:ListView.ItemTemplate>
    </ui:ListView>
   </DockPanel>
-  <!-- 右侧沿用老一条龙配置下拉框和设置卡片，只展示左侧选中项。 -->
+  <!-- The old one-stop configuration drop-down box and settings card are used on the right side, and only the selected items on the left are displayed. -->
   <DockPanel Grid.Column="1" Margin="16,0,0,0">
    <StackPanel DockPanel.Dock="Top" Margin="0,0,18,10">
     <Grid>
      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
      <DockPanel LastChildFill="False">
-      <TextBlock DockPanel.Dock="Left" Text="配置" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
-      <!-- 计划指定了账户，或账户目录有多个账户时显示运行账户；只有一个账户且跟随当前账户时不显示。 -->
+      <TextBlock DockPanel.Dock="Left" Text="Config" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
+      <!-- The running account is displayed when the plan specifies an account, or the account directory has multiple accounts; it is not displayed when there is only one account and it follows the current account. -->
       <ui:Button DockPanel.Dock="Right" Margin="10,0,0,0" Padding="8,4" Appearance="Transparent"
                  Command="{Binding ViewModel.SelectAccountPreparationCommand, Mode=OneWay}"
                  Visibility="{Binding ViewModel.ShowRunAccountEntry, Mode=OneWay, Converter={StaticResource DragonBoolVisibility}}"
-                 ToolTip="这份配置为哪个账户运行：跟随本实例当前账户，或运行前切换到指定账户并核验 UID；点击查看或修改。"
+                 ToolTip="Which account does this configuration run for: follow the current account of this instance, or switch to the specified account and verify the UID before running; click to view or modify."
                  AutomationProperties.Name="{Binding ViewModel.RunAccountText, Mode=OneWay}">
        <StackPanel Orientation="Horizontal">
         <ui:SymbolIcon Symbol="PeopleSwap24" Margin="0,0,6,0"/>
@@ -188,9 +188,9 @@
       </ui:Button>
      </DockPanel>
      <ComboBox Grid.Column="1" MinWidth="200" MaxWidth="280" Height="34" Margin="10,0" DisplayMemberPath="Name" ItemsSource="{Binding ViewModel.Configurations, Mode=OneWay}" SelectedItem="{Binding ViewModel.SelectedConfiguration, Mode=TwoWay}"/>
-     <ui:Button Grid.Column="2" Margin="0,0,8,0" Icon="{ui:SymbolIcon Add24}" Command="{Binding ViewModel.NewConfigurationCommand, Mode=OneWay}" ToolTip="新增配置"/>
-     <ui:Button Grid.Column="3" Margin="0,0,8,0" Icon="{ui:SymbolIcon Edit24}" Command="{Binding ViewModel.RenameConfigurationCommand, Mode=OneWay}" ToolTip="重命名配置"/>
-     <ui:Button Grid.Column="4" Icon="{ui:SymbolIcon Delete24}" Command="{Binding ViewModel.DeleteConfigurationCommand, Mode=OneWay}" ToolTip="删除配置"/>
+     <ui:Button Grid.Column="2" Margin="0,0,8,0" Icon="{ui:SymbolIcon Add24}" Command="{Binding ViewModel.NewConfigurationCommand, Mode=OneWay}" ToolTip="New Config"/>
+     <ui:Button Grid.Column="3" Margin="0,0,8,0" Icon="{ui:SymbolIcon Edit24}" Command="{Binding ViewModel.RenameConfigurationCommand, Mode=OneWay}" ToolTip="Rename configuration"/>
+     <ui:Button Grid.Column="4" Icon="{ui:SymbolIcon Delete24}" Command="{Binding ViewModel.DeleteConfigurationCommand, Mode=OneWay}" ToolTip="Delete configuration"/>
     </Grid>
     <Separator Margin="0,8,0,0"/>
    </StackPanel>
@@ -198,41 +198,41 @@
    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="0,0,18,0">
      <StackPanel Visibility="{Binding ViewModel.IsAccountPreparationSelected, Converter={StaticResource DragonBoolVisibility}, Mode=OneWay}">
-      <TextBlock Text="运行账户" FontSize="16" FontWeight="SemiBold" Margin="4,0,0,12"/>
-      <ui:CardControl Margin="0,0,0,12"><ui:CardControl.Header><StackPanel><TextBlock Text="本配置的运行账户"/><TextBlock Text="跟随当前账户：不切换，为本实例当前账户执行。指定账户：运行前切换到该账户并核验 UID，只能选择填写了 UID 的账户。" TextWrapping="Wrap" FontSize="12"/></StackPanel></ui:CardControl.Header>
+      <TextBlock Text="running account" FontSize="16" FontWeight="SemiBold" Margin="4,0,0,12"/>
+      <ui:CardControl Margin="0,0,0,12"><ui:CardControl.Header><StackPanel><TextBlock Text="The running account of this configuration"/><TextBlock Text="Follow current account: No switching, executed for the current account of this instance. Specify account: Switch to the account and verify the UID before running. Only accounts with UID filled in can be selected." TextWrapping="Wrap" FontSize="12"/></StackPanel></ui:CardControl.Header>
        <ComboBox MinWidth="200" DisplayMemberPath="Value" SelectedValuePath="Key" ItemsSource="{Binding ViewModel.RunAccountOptions, Mode=OneWay}" SelectedValue="{Binding ViewModel.SelectedGenshinAccountId, Mode=TwoWay}"/>
       </ui:CardControl>
-      <!-- 指定的账户已删除或没有 UID 时提示重新选择，与任务计划页一致。 -->
+      <!-- When the specified account has been deleted or does not have a UID, you will be prompted to reselect it, consistent with the task planning page. -->
       <TextBlock Text="{Binding ViewModel.RunAccountProblem, Mode=OneWay}" TextWrapping="Wrap" Margin="4,0,0,12" Foreground="{DynamicResource SystemFillColorCautionBrush}"
                  Visibility="{Binding ViewModel.HasRunAccountProblem, Converter={StaticResource DragonBoolVisibility}, Mode=OneWay}"/>
-      <ui:Button Content="管理账户与登录资料" Command="{Binding ViewModel.ManageGenshinAccountsCommand, Mode=OneWay}" ToolTip="跳转到账户页"/>
+      <ui:Button Content="Manage accounts and login information" Command="{Binding ViewModel.ManageGenshinAccountsCommand, Mode=OneWay}" ToolTip="Jump to account page"/>
       <TextBlock Text="{Binding ViewModel.AccountMessage, Mode=OneWay}" TextWrapping="Wrap" Margin="0,12,0,0"/>
      </StackPanel>
-     <TextBlock Text="选择左侧任务查看配置。" Margin="4,10"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding ViewModel.SelectedTask, Mode=OneWay}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger><DataTrigger Binding="{Binding ViewModel.IsAccountPreparationSelected, Mode=OneWay}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+     <TextBlock Text="Select the task on the left to view the configuration." Margin="4,10"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding ViewModel.SelectedTask, Mode=OneWay}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger><DataTrigger Binding="{Binding ViewModel.IsAccountPreparationSelected, Mode=OneWay}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
      <StackPanel><StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding ViewModel.SelectedTask, Mode=OneWay}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
       <TextBlock Text="{Binding ViewModel.SelectedTask.Name, Mode=OneWay}" Margin="4,0,0,8" FontSize="14" Foreground="{DynamicResource SystemAccentColorPrimaryBrush}"/>
       <ui:CardControl Margin="0,0,0,12" Icon="{ui:SymbolIcon Edit24}" Visibility="{Binding ViewModel.SelectedTask.CanEditOneDragonName, Converter={StaticResource DragonBoolVisibility}, Mode=OneWay}">
-       <ui:CardControl.Header><StackPanel><TextBlock Text="任务名称"/><TextBlock Text="只影响当前任务的显示名称。" FontSize="12" Foreground="{DynamicResource TextFillColorTertiaryBrush}"/></StackPanel></ui:CardControl.Header>
+       <ui:CardControl.Header><StackPanel><TextBlock Text="Task name"/><TextBlock Text="Only affects the display name of the current task." FontSize="12" Foreground="{DynamicResource TextFillColorTertiaryBrush}"/></StackPanel></ui:CardControl.Header>
        <TextBox Width="200" Text="{Binding ViewModel.SelectedTask.Name, Mode=TwoWay}"/>
       </ui:CardControl>
       <ui:CardControl Margin="0,0,0,12" Visibility="{Binding ViewModel.SelectedTask.CanConfigureRepeat, Converter={StaticResource DragonBoolVisibility}, Mode=OneWay}">
-       <ui:CardControl.Header><StackPanel><TextBlock Text="整组执行次数"/><TextBlock Text="引用计划和分组均作为清单中的一项执行。" FontSize="12" Foreground="{DynamicResource TextFillColorTertiaryBrush}"/></StackPanel></ui:CardControl.Header>
+       <ui:CardControl.Header><StackPanel><TextBlock Text="The number of executions of the entire group"/><TextBlock Text="Both reference planning and grouping are performed as an item in the checklist." FontSize="12" Foreground="{DynamicResource TextFillColorTertiaryBrush}"/></StackPanel></ui:CardControl.Header>
        <ui:NumberBox Width="120" Value="{Binding ViewModel.SelectedTask.RepeatCount, Mode=TwoWay}" Minimum="1" Maximum="10000"/>
       </ui:CardControl>
-      <!-- 声明了专属界面的独立任务显示设置视图（隐式模板在应用启动时按 VM 类型全局注册），其余任务回退通用参数卡片。 -->
+      <!-- Independent tasks that declare a dedicated interface display the settings view (implicit templates are globally registered by VM type when the application starts), and other tasks fall back to the common parameter card. -->
       <ContentControl Content="{Binding ViewModel.FixedSettings, Mode=OneWay}" Focusable="False" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
        <ContentControl.Style><Style TargetType="ContentControl">
         <Setter Property="Visibility" Value="Collapsed"/>
         <Style.Triggers><DataTrigger Binding="{Binding ViewModel.FixedSettings, Converter={StaticResource NotNullConverter}, Mode=OneWay}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
        </Style></ContentControl.Style>
       </ContentControl>
-      <!-- 专属设置未覆盖的业务参数继续提供可编辑卡片，不再因存在专属视图而隐藏。 -->
+      <!-- Business parameters not covered by exclusive settings continue to provide editable cards and are no longer hidden due to the existence of exclusive views. -->
       <ui:CardExpander ContentPadding="16" Margin="0,0,0,8">
        <ui:CardExpander.Style><Style TargetType="ui:CardExpander" BasedOn="{StaticResource {x:Type ui:CardExpander}}">
-        <Setter Property="Header" Value="更多任务设置"/>
+        <Setter Property="Header" Value="More task settings"/>
         <Style.Triggers>
          <DataTrigger Binding="{Binding ViewModel.SettingsFields.Count, Mode=OneWay}" Value="0"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-         <DataTrigger Binding="{Binding ViewModel.FixedSettings, Mode=OneWay}" Value="{x:Null}"><Setter Property="Header" Value="任务设置"/><Setter Property="IsExpanded" Value="True"/></DataTrigger>
+         <DataTrigger Binding="{Binding ViewModel.FixedSettings, Mode=OneWay}" Value="{x:Null}"><Setter Property="Header" Value="Task settings"/><Setter Property="IsExpanded" Value="True"/></DataTrigger>
         </Style.Triggers>
        </Style></ui:CardExpander.Style>
        <ItemsControl ItemsSource="{Binding ViewModel.SettingsFields, Mode=OneWay}" ItemTemplate="{StaticResource OneDragonParameterFieldTemplate}"/>
@@ -243,21 +243,21 @@
         <ui:CardControl.Header><StackPanel><TextBlock Text="{Binding ViewModel.SelectedTask.TypeDisplayName, Mode=OneWay}"/><TextBlock Text="{Binding ViewModel.SelectedTask.ConfigurationSummary, Mode=OneWay}" FontSize="12" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap"/></StackPanel></ui:CardControl.Header>
        </ui:CardControl>
       </StackPanel>
-      <!-- 共享设置入口：队伍、战斗、拾取、路线等设置；分组和引用的修改会传给其下全部任务。任务类型不使用共享设置时隐藏。 -->
+      <!-- Shared settings entrance: team, battle, pickup, route and other settings; modifications to groupings and references will be passed on to all tasks under them. Hide when task type does not use shared settings. -->
       <ui:CardAction Margin="0,0,0,12" Icon="{ui:SymbolIcon Settings24}"
                      Command="{Binding ViewModel.ConfigureNodeSharedSettingsCommand, Mode=OneWay}"
                      CommandParameter="{Binding ViewModel.SelectedTask, Mode=OneWay}"
                      Visibility="{Binding ViewModel.SelectedTask.UsesSharedSettings, Converter={StaticResource DragonBoolVisibility}, Mode=OneWay}"
-                     AutomationProperties.Name="共享设置">
+                     AutomationProperties.Name="Sharing settings">
        <StackPanel>
-        <TextBlock Text="共享设置"/>
+        <TextBlock Text="Sharing settings"/>
         <TextBlock Text="{Binding ViewModel.SelectedTask.SharedSettingsSummary, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
        </StackPanel>
       </ui:CardAction>
-      <!-- 设置修改即时写入当前配置并自动保存，连续输入合并为一次撤销，不再需要应用或重置草稿。 -->
+      <!-- Setting modifications are instantly written to the current configuration and automatically saved. Continuous inputs are merged into one undo, and there is no need to apply or reset the draft. -->
       <DockPanel Margin="0,2,0,8" LastChildFill="True">
-       <ui:Button DockPanel.Dock="Right" Content="高级设置" Command="{Binding ViewModel.ConfigureNodeCommand, Mode=OneWay}" CommandParameter="{Binding ViewModel.SelectedTask, Mode=OneWay}"/>
-       <TextBlock Margin="4,0,12,0" VerticalAlignment="Center" Text="修改后立即生效并自动保存，可用撤销恢复。" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
+       <ui:Button DockPanel.Dock="Right" Content="Advanced settings" Command="{Binding ViewModel.ConfigureNodeCommand, Mode=OneWay}" CommandParameter="{Binding ViewModel.SelectedTask, Mode=OneWay}"/>
+       <TextBlock Margin="4,0,12,0" VerticalAlignment="Center" Text="Modifications take effect immediately and are automatically saved, and can be restored by undoing." TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
       </DockPanel>
       <TextBlock Text="{Binding ViewModel.SettingsMessage, Mode=OneWay}" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCautionBrush}"/>
       <TextBlock Text="{Binding ViewModel.SelectedTask.ResourceCheckError, Mode=OneWay}" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCriticalBrush}"/>

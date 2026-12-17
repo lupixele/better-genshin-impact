@@ -16,8 +16,8 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.View.Mask;
 
 /// <summary>
-/// 遮罩窗口宿主。显隐、置顶、跟随的策略全部集中在这里：
-/// 调用方只上报游戏窗口的事实，宿主在调用线程上算出期望状态，变化时才合并投递到 UI 线程应用。
+/// Mask window host. The strategies of revealing, hiding, and following are all concentrated here:
+/// The caller only reports the fact of the game window. The host calculates the expected state on the calling thread, and only merges and delivers the changes to the UI thread application.
 /// </summary>
 public sealed class MaskWindowHost : IMaskWindowHost
 {
@@ -27,7 +27,7 @@ public sealed class MaskWindowHost : IMaskWindowHost
     private readonly UiCoalescer _applyCoalescer;
     private readonly object _lock = new();
 
-    // 期望状态，受 _lock 保护
+    // Desired state, protected by _lock
     private bool _attached;
     private bool _desiredVisible;
     private RECT _desiredBounds;
@@ -35,7 +35,7 @@ public sealed class MaskWindowHost : IMaskWindowHost
     private bool _lastGameActive;
     private GameWindowState? _lastReport;
 
-    // 以下字段只在 UI 线程访问
+    // The following fields are only accessible on the UI thread
     private MaskWindow? _window;
 
     private MaskWindowState _state;
@@ -102,7 +102,7 @@ public sealed class MaskWindowHost : IMaskWindowHost
     }
 
     /// <summary>
-    /// 生命周期操作（Attach / Detach / Close）调用方需要等待完成，非 UI 线程时同步切换
+    /// The caller of life cycle operations (Attach/Detach/Close) needs to wait for completion, and switches synchronously when not in the UI thread
     /// </summary>
     private static void RunOnUiThread(Action action)
     {
@@ -148,7 +148,7 @@ public sealed class MaskWindowHost : IMaskWindowHost
     }
 
     /// <summary>
-    /// 策略输入（布局编辑模式）变化时，用最近一次上报重新计算
+    /// When the strategy input (layout editing mode) changes, the latest report is used to recalculate
     /// </summary>
     private void Reevaluate()
     {
@@ -184,7 +184,7 @@ public sealed class MaskWindowHost : IMaskWindowHost
     }
 
     /// <summary>
-    /// 按优先级从高到低判断，命中一条即停止。返回 null 表示保持不变
+    /// Judge according to priority from high to low, and stop when one is hit. Return null to leave unchanged
     /// </summary>
     private bool? DecideVisibleLocked(GameWindowState state)
     {
@@ -200,7 +200,7 @@ public sealed class MaskWindowHost : IMaskWindowHost
 
         if (state.IsMinimized)
         {
-            // 最小化时隐藏遮罩，避免游戏进入后台后日志仍然停留在桌面上。
+            // Hide the mask when minimizing to prevent the log from remaining on the desktop after the game enters the background.
             return false;
         }
 
@@ -209,7 +209,7 @@ public sealed class MaskWindowHost : IMaskWindowHost
             return true;
         }
 
-        // 前台属于 BetterGI 自身或游戏进程时保留遮罩；另一个 BetterGI 实例在前台时隐藏，避免多个置顶遮罩叠在一起
+        // The mask is retained when the foreground belongs to BetterGI itself or the game process; another BetterGI instance is hidden when it is in the foreground to prevent multiple top masks from stacking together.
         if (state.IsForegroundOwnedByBetterGiOrGame)
         {
             return null;
@@ -227,14 +227,14 @@ public sealed class MaskWindowHost : IMaskWindowHost
             changed = true;
         }
 
-        // 游戏从后台回到前台时置顶一次
+        // The game will be pinned to the top once when it returns to the foreground from the background.
         if (state.IsActive && !_lastGameActive && _desiredVisible)
         {
             _bringToTopPending = true;
             changed = true;
         }
 
-        // 最小化也视为失焦，确保还原到前台时重新置顶遮罩。
+        // Minimizing is also considered out of focus, ensuring that the mask is reset when returning to the foreground.
         _lastGameActive = state.IsActive && !state.IsMinimized;
 
         if (state.Bounds.Width > 0 && state.Bounds.Height > 0 && state.Bounds != _desiredBounds)
@@ -247,7 +247,7 @@ public sealed class MaskWindowHost : IMaskWindowHost
     }
 
     /// <summary>
-    /// UI 线程：把期望状态应用到窗口
+    /// UI thread: apply the desired state to the window
     /// </summary>
     private void Apply()
     {
@@ -273,7 +273,7 @@ public sealed class MaskWindowHost : IMaskWindowHost
                 if (!window.IsVisible)
                 {
                     window.Show();
-                    // 首次显示会完成 WPF 布局，再检查一次实际矩形。
+                    // The first display completes the WPF layout and checks again for the actual rectangle.
                     bringToTop |= AlignBounds(handle, bounds);
                 }
 
@@ -289,8 +289,8 @@ public sealed class MaskWindowHost : IMaskWindowHost
         }
         catch (Exception e) when (e is InvalidOperationException or TaskCanceledException)
         {
-            // 程序退出过程中窗口可能已关闭
-            _logger.LogDebug(e, "应用遮罩窗口状态失败");
+            // The window may have been closed during program exit
+            _logger.LogDebug(e, "Apply mask window state failed");
         }
 
         PublishState();
@@ -320,7 +320,7 @@ public sealed class MaskWindowHost : IMaskWindowHost
 
     private void OnWindowDpiChanged(object sender, DpiChangedEventArgs e)
     {
-        // WPF 还会应用 DPI 消息建议的矩形，等本次消息处理结束再对齐游戏。
+        // WPF will also apply the rectangle suggested by the DPI message and wait until this message is processed before aligning the game.
         _applyCoalescer.Request();
     }
 
@@ -332,7 +332,7 @@ public sealed class MaskWindowHost : IMaskWindowHost
             return false;
         }
 
-        // 有实际父窗口时，SetWindowPos 的位置相对于父窗口客户区。
+        // When there is an actual parent window, the position of SetWindowPos is relative to the client area of ​​the parent window.
         var origin = new POINT(bounds.Left, bounds.Top);
         var parent = User32.GetAncestor(handle, User32.GetAncestorFlag.GA_PARENT);
         if (parent != HWND.NULL && parent != User32.GetDesktopWindow() && !User32.ScreenToClient(parent, ref origin))
@@ -346,7 +346,7 @@ public sealed class MaskWindowHost : IMaskWindowHost
             return true;
         }
 
-        _logger.LogDebug("遮罩窗口定位失败，Win32 错误码 {Error}", Marshal.GetLastWin32Error());
+        _logger.LogDebug("Mask window positioning failed, Win32 error code {Error}", Marshal.GetLastWin32Error());
         return false;
     }
 

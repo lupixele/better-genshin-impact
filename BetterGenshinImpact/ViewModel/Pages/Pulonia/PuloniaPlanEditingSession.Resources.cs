@@ -15,34 +15,34 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
-/// <summary>计划资源更新检查、树标签与卡片批量确认；磁盘变化不会自动改写固定版本。</summary>
+/// <summary>Plan resource update check, tree label and card batch confirmation; disk changes will not automatically overwrite the fixed version. </summary>
 public partial class PuloniaPlanEditingSession
 {
-    /// <summary>任务计划页复用的仓库同步服务；老配置组的订阅与安装流程不经过此服务。</summary>
+    /// <summary>Repository synchronization service reused on the task schedule page; the subscription and installation process of the old configuration group does not go through this service. </summary>
     private readonly PuloniaRepositoryManagementService _repositoryManagementService;
-    /// <summary>统一资源版本读取服务，JS 在创建、准备与续跑中都只检查根目录 manifest.json 和 main.js。</summary>
+    /// <summary>Uniform resource version reading service, JS only checks the root directory manifest.json and main.js during creation, preparation and continuation. </summary>
     private readonly PuloniaTaskResourceVersionService _resourceVersionService;
-    /// <summary>串行化异步检查与批量确认，避免过期结果覆盖用户刚确认的版本。</summary>
+    /// <summary>Serialize asynchronous checking and batch confirmation to prevent expired results from overwriting the version just confirmed by the user. </summary>
     private readonly SemaphoreSlim _resourceCheckGate = new(1, 1);
-    /// <summary>当前可见并需要定期资源检查的页面；全部离开后停止检查。</summary>
+    /// <summary>Pages that are currently visible and require regular resource checks; stop checking after all are left. </summary>
     private readonly HashSet<object> _resourceMonitorOwners = [];
-    /// <summary>页面可见时的检查循环取消源；全部页面离开或关闭软件时终止。</summary>
+    /// <summary>Check loop cancellation source when the page is visible; terminated when all pages are left or the software is closed. </summary>
     private CancellationTokenSource? _resourceMonitorCancellation;
-    /// <summary>资源检查是否正在进行，防止用户确认尚未完成的检查结果。</summary>
+    /// <summary>Whether the resource check is in progress, preventing the user from confirming the results of the unfinished check. </summary>
     [ObservableProperty] private bool _isCheckingResources;
 
-    /// <summary>页面加载、手动刷新和运行提交前读取当前资源；错误作为树标签展示。</summary>
+    /// <summary>Read current resources before page load, manual refresh, and run submission; errors are displayed as tree labels. </summary>
     [RelayCommand]
     public async Task RefreshResourceVersionsAsync(CancellationToken ct = default)
         => await RefreshResourceVersionsCoreAsync(null, ct);
 
     /// <summary>
-    /// 仓库事件只检查引用该来源的节点，完整刷新仍覆盖旧路径与其他来源。
-    /// 一轮检查交给服务批量读取：每个仓库只打开一次当前快照，已确认版本的声明信息先查缓存。
+    /// Repository events only check nodes referencing that source, a full refresh still overwrites old paths with other sources.
+    /// One round of checking is handed over to the service for batch reading: each warehouse only opens the current snapshot once, and the statement information of the confirmed version is first checked in the cache.
     /// </summary>
-    /// <param name="repositoryId">只检查引用该仓库的节点；为空表示全部。</param>
-    /// <param name="ct">取消令牌。</param>
-    /// <param name="extra">尚未加入会话、但本次需要一并检查的文档（例如直接提交运行的计划）。</param>
+    /// <param name="repositoryId">Only checks nodes that reference this repository; empty means all. </param>
+    /// <param name="ct">Cancel token. </param>
+    /// <param name="extra">Documents that have not yet joined the session but need to be checked together this time (such as directly submitting a plan for running). </param>
     private async Task RefreshResourceVersionsCoreAsync(string? repositoryId, CancellationToken ct,
         PuloniaTaskPlanDocumentViewModel? extra = null)
     {
@@ -53,7 +53,7 @@ public partial class PuloniaPlanEditingSession
             var documents = GetResourceDocuments(extra);
             var nodes = documents.SelectMany(document => document.EnumerateNodes()).Where(item => item.CanUpdateResourceVersion
                 && (repositoryId is null || (item.Model.Resource ?? item.Model.Source?.Resource)?.RepositoryId == repositoryId)).ToArray();
-            // 服务读取节点副本，后台 IO 期间界面编辑不会改变本轮读取的任务。
+            // The service reads the node copy, and interface editing during background IO will not change the tasks read in this round.
             var keys = nodes.Select(node => ResourceCheckKey(node.Model)).ToArray();
             var snapshots = nodes.Select(node => PuloniaTaskJson.Read<PuloniaTask>(PuloniaTaskJson.Write(node.Model))).ToArray();
             var results = await _resourceVersionService.ReadCurrentStatesAsync(snapshots, TaskService.Definitions, ct);
@@ -61,7 +61,7 @@ public partial class PuloniaPlanEditingSession
             {
                 var node = nodes[index];
                 var snapshot = snapshots[index];
-                // IO 期间路径、目录来源或固定版本发生变化时，不能把旧检查结果贴到新节点上；等待下一轮检查。
+                // When the path, directory source or fixed version changes during IO, the old check results cannot be posted to the new node; wait for the next round of checks.
                 if (keys[index] != ResourceCheckKey(node.Model)) continue;
                 if (results[index].State is { } state)
                 {
@@ -78,8 +78,8 @@ public partial class PuloniaPlanEditingSession
                 node.ApprovedDeclaredVersion = null;
                 node.CurrentDeclaredVersion = null;
                 node.ResourceCheckError = snapshot.Resource is not null || snapshot.Source?.Resource is not null
-                    ? (ex is FileNotFoundException or DirectoryNotFoundException ? "来源中已移除：" : "检查失败：")
-                        + ex.Message + "；仍可使用已确认缓存。" : ex.Message;
+                    ? (ex is FileNotFoundException or DirectoryNotFoundException ? "Removed from source:" : "Check failed:")
+                        + ex.Message + ";Confirmed cache can still be used." : ex.Message;
             }
             UpdateResourceSummaries(documents);
         }
@@ -92,9 +92,9 @@ public partial class PuloniaPlanEditingSession
     }
 
     /// <summary>
-    /// 重新读取本机仓库并在用户确认后更新任务使用版本，资源变化不会静默影响运行。
+    /// Re-read the local warehouse and update the task version after user confirmation. Resource changes will not silently affect the operation.
     /// </summary>
-    /// <param name="node">要更新资源的节点。</param>
+    /// <param name="node">The node whose resource is to be updated. </param>
     [RelayCommand]
     private async Task UpdateResourceVersionAsync(PuloniaTaskNodeViewModel? node)
     {
@@ -107,30 +107,30 @@ public partial class PuloniaPlanEditingSession
             var snapshot = PuloniaTaskJson.Read<PuloniaTask>(PuloniaTaskJson.Write(model));
             string newVersion;
             ScriptResourceReference? updatedReference;
-            // 资源版本服务的缓存不是线程安全的，与页面检查共用同一个门串行调用；对话框期间暂停后台检查。
+            // The resource version service's cache is not thread-safe and shares the same gate serial call as the page check; the background check is suspended during the dialog box.
             await _resourceCheckGate.WaitAsync();
             try
             {
                 var reviewed = await _resourceVersionService.ReadCurrentStateAsync(snapshot, TaskService.Definitions);
                 newVersion = reviewed.CurrentContentVersion
-                             ?? throw new InvalidOperationException("当前节点没有可确认的资源。");
+                             ?? throw new InvalidOperationException("The current node has no identifiable resources.");
                 var oldVersion = model.Source?.Kind == "directory" ? model.Source.Version : model.ResourceVersion;
 
                 if (oldVersion == newVersion)
                 {
-                    ReportStatus($"“{node.Name}”的资源版本没有变化。");
+                    ReportStatus($"The resource version of '{node.Name}' has not changed.");
                     return;
                 }
                 var result = await ThemedMessageBox.ShowAsync(
-                    $"资源“{node.Name}”已经变化。\n\n{FormatVersionChange(reviewed)}\n\n确认后只影响之后的运行，已有执行记录不变。",
-                    "更新任务资源", MessageBoxButton.YesNo,
+                    $"The resource '{node.Name}' has changed. \n\n{FormatVersionChange(reviewed)}\n\nAfter confirmation, it will only affect subsequent operations, and existing execution records will remain unchanged.",
+                    "Update task resources", MessageBoxButton.YesNo,
                     ThemedMessageBox.MessageBoxIcon.Question, MessageBoxResult.No);
                 if (result != MessageBoxResult.Yes)
                     return;
 
                 if (newVersion != await _resourceVersionService.ReadCurrentVersionAsync(snapshot, TaskService.Definitions)
                     || key != ResourceCheckKey(model) || !node.Document.EnumerateNodes().Contains(node))
-                    throw new InvalidOperationException("确认期间资源再次变化，请重新检查并确认。");
+                    throw new InvalidOperationException("The resources changed again during the confirmation period, please check again and confirm.");
 
                 updatedReference = await _resourceVersionService.PrepareUpdateAsync(snapshot, reviewed);
             }
@@ -139,7 +139,7 @@ public partial class PuloniaPlanEditingSession
                 _resourceCheckGate.Release();
             }
             if (key != ResourceCheckKey(model))
-                throw new InvalidOperationException("提取期间任务配置变化，请重新确认。");
+                throw new InvalidOperationException("The task configuration changes during extraction, please reconfirm.");
             node.Document.ApplyMutation(() =>
             {
                 if (model.Source?.Kind == "directory")
@@ -156,40 +156,40 @@ public partial class PuloniaPlanEditingSession
             node.NotifyResourceVersionChanged();
             if (!await SaveDocumentAsync(node.Document)) return;
             await RefreshResourceVersionsAsync();
-            ReportStatus($"已更新“{node.Name}”的任务使用版本。");
+            ReportStatus($"The task usage version for '{node.Name}' has been updated.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException
             or LibGit2Sharp.LibGit2SharpException or System.Text.Json.JsonException or Newtonsoft.Json.JsonException)
         {
-            var message = "更新任务资源失败：" + ex.Message;
+            var message = "Failed to update task resources:" + ex.Message;
             ReportStatus(message);
-            await ThemedMessageBox.ErrorAsync(message, "无法更新任务资源");
+            await ThemedMessageBox.ErrorAsync(message, "Unable to update task resources");
         }
     }
 
-    /// <summary>优先展示资源声明版本变化；缺少可读版本时只说明内容已经变化。</summary>
+    /// <summary>Priority is given to displaying resource declaration version changes; if a readable version is missing, it only indicates that the content has changed. </summary>
     private static string FormatVersionChange(PuloniaTaskResourceVersionState state)
     {
         if (!string.IsNullOrWhiteSpace(state.ApprovedDeclaredVersion)
             && !string.IsNullOrWhiteSpace(state.CurrentDeclaredVersion)
             && state.ApprovedDeclaredVersion != state.CurrentDeclaredVersion)
-            return $"版本：{state.ApprovedDeclaredVersion} → {state.CurrentDeclaredVersion}";
-        return "内容已经变化，但资源没有可显示的版本号变化。";
+            return $"Version: {state.ApprovedDeclaredVersion} → {state.CurrentDeclaredVersion}";
+        return "The content has changed, but the resource has no visible version number changes.";
     }
 
-    /// <summary>卡片目标必须有已完成检查的更新且没有资源读取错误，不依赖当前选中计划。</summary>
+    /// <summary>The card target must have checked updates and no resource read errors, independent of the currently selected plan. </summary>
     private bool CanConfirmResourceUpdates(PuloniaTaskPlanDocumentViewModel? document)
         => !IsBusy && !IsCheckingResources && document?.HasResourceUpdates == true;
 
-    /// <summary>全部计划批量更新需要至少一个已完成检查的待更新资源。</summary>
+    /// <summary>All planned batch updates require at least one resource to be updated that has completed the check. </summary>
     private bool CanUpdateAllResourceVersions()
         => !IsBusy && !IsCheckingResources && GetResourceDocuments().Any(document => document.ResourceUpdateCount > 0);
 
-    /// <summary>一键同步与更新在计划加载完成后始终可用，也能处理尚未建立仓库引用的兼容本地资源。</summary>
+    /// <summary>One-click synchronization and update are always available after the plan is loaded, and can also handle compatible local resources that have not yet established warehouse references. </summary>
     private bool CanSyncAndUpdateResources()
         => !IsBusy && !IsCheckingResources && IsInitialized && GetResourceDocuments().Length > 0;
 
-    /// <summary>用户确认后一次接受计划及其引用计划中的全部资源更新，并立即保存到本地。</summary>
+    /// <summary>After the user confirms, all resource updates in the plan and its referenced plans are accepted at once and saved locally immediately. </summary>
     [RelayCommand(CanExecute = nameof(CanConfirmResourceUpdates))]
     private async Task ConfirmResourceUpdatesAsync(PuloniaTaskPlanDocumentViewModel? document)
     {
@@ -201,29 +201,29 @@ public partial class PuloniaPlanEditingSession
         }
         catch (Exception ex)
         {
-            var message = "更新任务资源失败：" + ex.Message;
+            var message = "Failed to update task resources:" + ex.Message;
             ReportStatus(message);
-            await ThemedMessageBox.ErrorAsync(message, "无法更新此计划资源");
+            await ThemedMessageBox.ErrorAsync(message, "Unable to update this planning resource");
         }
     }
 
-    /// <summary>更新普通计划和一条龙中的全部可用资源；失败项保留旧版本并继续处理其他项。</summary>
+    /// <summary>Update all available resources in normal plans and one-stop; failed items retain the old version and continue processing other items. </summary>
     [RelayCommand(CanExecute = nameof(CanUpdateAllResourceVersions))]
     private async Task UpdateAllResourceVersionsAsync()
     {
         try
         {
-            await UpdateResourceBatchAsync(GetResourceDocuments(), "全部 Pulonia 任务计划", true);
+            await UpdateResourceBatchAsync(GetResourceDocuments(), "All Pulonia mission plans", true);
         }
         catch (Exception ex)
         {
-            var message = "更新所有任务计划失败：" + ex.Message;
+            var message = "Failed to update all task schedules:" + ex.Message;
             ReportStatus(message);
-            await ThemedMessageBox.ErrorAsync(message, "无法更新所有任务计划");
+            await ThemedMessageBox.ErrorAsync(message, "Unable to update all task schedules");
         }
     }
 
-    /// <summary>同步全部计划实际引用的来源，再使用本机内容尽力更新普通计划与一条龙配置。</summary>
+    /// <summary>Synchronize the sources actually referenced by all plans, and then use local content to update ordinary plans and one-stop configurations. </summary>
     [RelayCommand(CanExecute = nameof(CanSyncAndUpdateResources))]
     private async Task SyncAndUpdateResourcesAsync()
     {
@@ -235,9 +235,9 @@ public partial class PuloniaPlanEditingSession
             .Distinct(StringComparer.Ordinal)
             .ToArray();
         var result = await ThemedMessageBox.ShowAsync(
-            $"将同步或刷新 {repositoryIds.Length} 个任务实际引用的仓库，然后更新全部 Pulonia 任务计划中的可用资源。\n"
-            + "同步失败但本机副本仍可用时，将继续使用本机内容；失败资源保持原版本。",
-            "一键同步并更新", MessageBoxButton.YesNo, ThemedMessageBox.MessageBoxIcon.Warning, MessageBoxResult.No);
+            $"The repositories actually referenced by {repositoryIds.Length} tasks will be synchronized or refreshed, and then the available resources in all Pulonia task plans will be updated. \n"
+            + "When synchronization fails but the local copy is still available, the local content will continue to be used; the failed resource remains the original version.",
+            "Sync and update with one click", MessageBoxButton.YesNo, ThemedMessageBox.MessageBoxIcon.Warning, MessageBoxResult.No);
         if (result != MessageBoxResult.Yes) return;
 
         IsBusy = true;
@@ -252,8 +252,8 @@ public partial class PuloniaPlanEditingSession
                 {
                     var repository = await ResourceCatalog.Repositories.GetRepositoryAsync(id);
                     ReportStatus(repository.IsRemote
-                        ? $"正在同步仓库（{index + 1}/{repositoryIds.Length}）：{repository.Name}"
-                        : $"正在刷新本地仓库（{index + 1}/{repositoryIds.Length}）：{repository.Name}");
+                        ? $"Synchronizing warehouse ({index + 1}/{repositoryIds.Length}）：{repository.Name}"
+                        : $"Refreshing local repository ({index + 1}/{repositoryIds.Length}）：{repository.Name}");
                     if (repository.IsRemote)
                         await _repositoryManagementService.UpdateAsync(id, null);
                     else
@@ -263,42 +263,42 @@ public partial class PuloniaPlanEditingSession
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
                                                or ArgumentException or LibGit2Sharp.LibGit2SharpException)
                 {
-                    // 同步失败不删除或替换已有副本；后续检查会自行判断本机内容是否仍可读取。
+                    // If synchronization fails, the existing copy will not be deleted or replaced; subsequent checks will determine whether the local content is still readable.
                     var fallback = string.Empty;
                     try
                     {
                         using var local = await ResourceCatalog.Repositories.OpenCurrentAsync(id);
-                        fallback = "；本机副本仍可用，已继续检查，但它可能不是远端最新版本";
+                        fallback = ";The local copy is still available, checking has continued, but it may not be the latest version on the remote end";
                     }
                     catch (Exception localError) when (localError is IOException or UnauthorizedAccessException
                                                            or InvalidOperationException or ArgumentException
                                                            or LibGit2Sharp.LibGit2SharpException)
                     {
-                        fallback = "；没有可用的本机副本，对应资源将跳过";
+                        fallback = ";There is no local copy available, the corresponding resource will be skipped";
                     }
                     syncFailures.Add(id + "：" + ex.Message + fallback);
                 }
             }
 
-            ReportStatus("正在检查本机仓库与任务使用版本…");
-            var updateResult = await UpdateResourceBatchAsync(documents, "全部 Pulonia 任务计划", false,
+            ReportStatus("Checking local repository and task version...");
+            var updateResult = await UpdateResourceBatchAsync(documents, "All Pulonia mission plans", false,
                 CancellationToken.None, false);
             var syncResult = new PuloniaBatchOperationResult(syncSucceeded, syncFailures);
-            var summary = $"仓库同步/刷新成功 {syncResult.Succeeded} 个、失败 {syncResult.Failed} 个；"
-                          + $"任务资源更新成功 {updateResult.Succeeded} 项、失败 {updateResult.Failed} 项。";
+            var summary = $"仓库同步/刷新成功 {syncResult.Succeeded}one, failure{syncResult.Failed}indivual;"
+                          + $"Task resource updates were successful for {updateResult.Succeeded} items and failed for {updateResult.Failed} items.";
             ReportStatus(summary);
-            var failureReasons = syncResult.FailureReasons.Select(item => "仓库：" + item)
-                .Concat(updateResult.FailureReasons.Select(item => "资源：" + item)).ToArray();
+            var failureReasons = syncResult.FailureReasons.Select(item => "storehouse:" + item)
+                .Concat(updateResult.FailureReasons.Select(item => "resource:" + item)).ToArray();
             if (failureReasons.Length > 0)
                 await ThemedMessageBox.WarningAsync(summary + "\n\n"
                     + string.Join("\n", failureReasons.Take(10).Select(item => "• " + item))
-                    + (failureReasons.Length > 10 ? "\n…" : ""), "一键同步并更新已完成");
+                    + (failureReasons.Length > 10 ? "\n…" : ""), "One-click synchronization and update completed");
         }
         catch (Exception ex)
         {
-            var message = "一键同步并更新失败：" + ex.Message;
+            var message = "One-click synchronization and update failed:" + ex.Message;
             ReportStatus(message);
-            await ThemedMessageBox.ErrorAsync(message, "无法完成一键同步并更新");
+            await ThemedMessageBox.ErrorAsync(message, "Unable to complete one-click synchronization and update");
         }
         finally
         {
@@ -307,7 +307,7 @@ public partial class PuloniaPlanEditingSession
         }
     }
 
-    /// <summary>逐项准备可用资源，并按计划合并为一次可撤销保存；单项失败不会阻止后续资源。</summary>
+    /// <summary>Prepare available resources item by item and consolidate them into one revocable save as planned; failure of a single item will not block subsequent resources. </summary>
     private async Task<PuloniaBatchOperationResult> UpdateResourceBatchAsync(
         IEnumerable<PuloniaTaskPlanDocumentViewModel> sourceDocuments, string scopeName, bool requestConfirmation,
         CancellationToken ct = default, bool displayFailureDialog = true)
@@ -323,21 +323,21 @@ public partial class PuloniaPlanEditingSession
         if (updates.Length == 0)
         {
             ReportStatus(initialErrors.Count == 0
-                ? $"{scopeName}的任务资源已是本机仓库当前版本。"
-                : $"{scopeName}没有可更新资源，{initialErrors.Count} 项检查失败。");
+                ? $"The task resource of {scopeName} is already the current version of the local warehouse."
+                : $"{scopeName}No updateable resources, {initialErrors.Count} checks failed.");
             return new PuloniaBatchOperationResult(0, initialErrors);
         }
         if (requestConfirmation)
         {
             var result = await ThemedMessageBox.ShowAsync(
-                $"更新{scopeName}中的 {updates.Length} 项任务资源？\n"
+                $"Update {updates.Length} task resources in {scopeName}? \n"
                 + string.Join("\n", updates.Take(12).Select(item => "• " + item.Document.Name + " / " + item.Node.Name))
                 + (updates.Length > 12 ? "\n…" : "")
-                + (initialErrors.Count > 0 ? $"\n另有 {initialErrors.Count} 项检查失败，将保持原版本。" : "")
-                + "\n成功项会保存新的任务使用版本；参数、开关与已有执行记录保持不变。",
-                "更新任务资源", MessageBoxButton.YesNo, ThemedMessageBox.MessageBoxIcon.Warning, MessageBoxResult.No);
+                + (initialErrors.Count > 0 ? $"\nAnother {initialErrors.Count} check failed and the original version will be kept." : "")
+                + "\nThe successful item will save the new task version; parameters, switches and existing execution records remain unchanged.",
+                "Update task resources", MessageBoxButton.YesNo, ThemedMessageBox.MessageBoxIcon.Warning, MessageBoxResult.No);
             if (result != MessageBoxResult.Yes) return new PuloniaBatchOperationResult(0, initialErrors);
-            // 对话框期间本机仓库或编辑树可能变化，更新前重新检查每个候选项。
+            // The native repository or edit tree may change during the dialog, so recheck each candidate before updating.
             await RefreshResourceVersionsAsync(ct);
             updates = targets.SelectMany(document => document.EnumerateNodes()
                 .Where(node => node.CanUpdateResourceVersion && node.HasResourceUpdate)
@@ -356,12 +356,12 @@ public partial class PuloniaPlanEditingSession
             foreach (var update in updates)
             {
                 ct.ThrowIfCancellationRequested();
-                ReportStatus($"正在更新任务资源（{++processed}/{updates.Length}）：{update.Node.Name}");
+                ReportStatus($"Updating task resources ({++processed}/{updates.Length}）：{update.Node.Name}");
                 var node = update.Node;
                 var version = node.CurrentResourceVersion;
                 if (version is null || node.ResourceCheckError is not null)
                 {
-                    failures.Add($"{update.Document.Name} / {node.Name}：资源检查结果不可用");
+                    failures.Add($"{update.Document.Name} / {node.Name}: Resource check result is unavailable");
                     continue;
                 }
                 var snapshot = PuloniaTaskJson.Read<PuloniaTask>(PuloniaTaskJson.Write(node.Model));
@@ -369,7 +369,7 @@ public partial class PuloniaPlanEditingSession
                     node.ApprovedDeclaredVersion, node.CurrentDeclaredVersion);
                 try
                 {
-                    // 准备时在固定来源上核对修订与指纹；节点在此期间被编辑或删除，由下面的整批写入统一拒绝。
+                    // Revisions are checked against fingerprints on fixed sources during preparation; nodes edited or deleted in the meantime are rejected by the entire batch of writes below.
                     var reference = await _resourceVersionService.PrepareUpdateAsync(snapshot, state, ct);
                     prepared.Add((update.Document, node, version, reference));
                 }
@@ -386,7 +386,7 @@ public partial class PuloniaPlanEditingSession
             {
                 try
                 {
-                    // 路径或来源修改会清空节点检查结果，删除会让节点不在树中；这两种情况整份计划保持原版本。
+                    // Modification of the path or source will clear the node check results, and deletion will make the node no longer in the tree; in both cases, the entire plan remains the original version.
                     group.Key.ApplyConfirmedResourceVersions(group.ToDictionary(item => item.Node.Id, item => item.Version),
                         group.ToDictionary(item => item.Node.Id, item => item.Reference));
                 }
@@ -396,21 +396,21 @@ public partial class PuloniaPlanEditingSession
                         failures.Add($"{group.Key.Name} / {item.Node.Name}：{ex.Message}");
                     continue;
                 }
-                // 保存失败不自动回滚：新版本留在草稿中并显示 LastSaveError，用户可撤销本次更新或稍后重试保存。
+                // There is no automatic rollback if the save fails: the new version remains in the draft and a LastSaveError is displayed. The user can undo this update or try saving again later.
                 if (await SaveDocumentAsync(group.Key)) updated += group.Count();
                 else
                     foreach (var item in group)
-                        failures.Add($"{group.Key.Name} / {item.Node.Name}：计划保存失败，更新保留在未保存的修改中，可撤销");
+                        failures.Add($"{group.Key.Name} / {item.Node.Name}: Plan save failed, updates remain in unsaved modifications and can be undone");
             }
             UpdateResourceSummaries(GetResourceDocuments());
             var summary = failures.Count == 0
-                ? $"已更新{scopeName}中的 {updated} 项任务资源。"
-                : $"已更新 {updated} 项任务资源，{failures.Count} 项失败并保持原版本。";
+                ? $"{updated} task resources in {scopeName} have been updated."
+                : $"{updated} task resources have been updated, {failures.Count} have failed and remain at the original version.";
             ReportStatus(summary);
             if (failures.Count > 0 && displayFailureDialog)
                 await ThemedMessageBox.WarningAsync(summary + "\n\n"
                     + string.Join("\n", failures.Take(10).Select(item => "• " + item))
-                    + (failures.Count > 10 ? "\n…" : ""), "部分任务资源未更新");
+                    + (failures.Count > 10 ? "\n…" : ""), "Some task resources have not been updated");
             return new PuloniaBatchOperationResult(updated, failures);
         }
         finally
@@ -421,12 +421,12 @@ public partial class PuloniaPlanEditingSession
         }
     }
 
-    /// <summary>会话内全部文档，可附带一份尚未加入会话的文档，便于直接调用与卡片操作共享同一路径。</summary>
-    /// <param name="extra">额外纳入检查的文档。</param>
+    /// <summary>All documents in the session can be accompanied by a document that has not yet been added to the session, making it easy to directly call and share the same path with card operations. </summary>
+    /// <param name="extra">Additional documentation included in the inspection. </param>
     private PuloniaTaskPlanDocumentViewModel[] GetResourceDocuments(PuloniaTaskPlanDocumentViewModel? extra = null)
         => AllDocuments.Concat(extra is not null ? [extra] : Array.Empty<PuloniaTaskPlanDocumentViewModel>()).Distinct().ToArray();
 
-    /// <summary>递归收集引用计划，按计划 ID 去重；无论重复引用还是循环草稿都不能无限扫描。</summary>
+    /// <summary>Recursively collect reference plans and remove duplicates by plan ID; no matter repeated references or circular drafts, they cannot be scanned infinitely. </summary>
     private static IEnumerable<PuloniaTaskPlanDocumentViewModel> GetReferencedDocuments(
         PuloniaTaskPlanDocumentViewModel root, IReadOnlyList<PuloniaTaskPlanDocumentViewModel> documents, bool enabledOnly = false)
     {
@@ -444,7 +444,7 @@ public partial class PuloniaPlanEditingSession
         }
     }
 
-    /// <summary>更新引用节点标签及卡片统计，不能用只看当前计划的统计漏掉引用资源。</summary>
+    /// <summary>Update reference node labels and card statistics. You cannot miss reference resources by using statistics that only look at the current plan. </summary>
     private void UpdateResourceSummaries(IReadOnlyList<PuloniaTaskPlanDocumentViewModel> documents)
     {
         foreach (var document in documents)
@@ -461,21 +461,21 @@ public partial class PuloniaPlanEditingSession
         {
             var target = documents.FirstOrDefault(item => item.Id == node.Model.Source!.PlanId);
             node.ReferencedResourceUpdateCount = target?.ResourceUpdateCount ?? 0;
-            node.ResourceCheckError = target is null ? "引用计划不存在，无法检查资源。"
-                : target.ResourceErrorCount > 0 ? "引用计划中存在无法读取的资源，请打开该计划检查。" : null;
+            node.ResourceCheckError = target is null ? "The referenced plan does not exist and the resource cannot be checked."
+                : target.ResourceErrorCount > 0 ? "There is an unreadable resource in the reference plan. Please open the plan to check." : null;
         }
         NotifyResourceCommands();
     }
 
-    /// <summary>只捕获影响资源定位和比较的字段，参数或名称修改不会把无关 IO 结果误判为新版本。</summary>
+    /// <summary>Only capture fields that affect resource positioning and comparison. Parameter or name modification will not misjudge irrelevant IO results as new versions. </summary>
     private static string ResourceCheckKey(PuloniaTask task)
         => PuloniaTaskJson.Write(new { task.TaskType, task.Path, task.Resource, task.Source, task.ResourceVersion });
 
     /// <summary>
-    /// 页面可见时登记为资源检查的使用者；至少一个页面可见时保持定期检查外部编辑或本机仓库变化。
+    /// Register as a user of resource checking when the page is visible; keep checking regularly for external edits or local repository changes when at least one page is visible.
     /// </summary>
-    /// <param name="owner">登记的页面视图模型。</param>
-    /// <returns>本轮检查的取消令牌；没有 UI 调度器（例如测试）时不启动检查。</returns>
+    /// <param name="owner">Registered page view model. </param>
+    /// <returns>Cancellation token for this round of checks; checks are not started when there is no UI scheduler (e.g. test). </returns>
     internal CancellationToken StartResourceMonitor(object owner)
     {
         _resourceMonitorOwners.Add(owner);
@@ -489,9 +489,9 @@ public partial class PuloniaPlanEditingSession
     }
 
     /// <summary>
-    /// 页面离开时注销；最后一个页面离开后停止检查，不改变已经保存的计划或历史。
+    /// Log out when the page leaves; stop checking after the last page leaves, and do not change the saved plan or history.
     /// </summary>
-    /// <param name="owner">之前登记的页面视图模型。</param>
+    /// <param name="owner">The page view model registered before. </param>
     internal void StopResourceMonitor(object owner)
     {
         if (!_resourceMonitorOwners.Remove(owner) || _resourceMonitorOwners.Count > 0
@@ -503,7 +503,7 @@ public partial class PuloniaPlanEditingSession
         _resourceMonitorCancellation = null;
     }
 
-    /// <summary>观察循环的取消与错误，退出后不访问 Application.Current 或重新排队 UI 工作。</summary>
+    /// <summary>Observe the cancellation and errors of the loop, and do not access Application.Current or requeue UI work after exiting. </summary>
     private async Task MonitorResourceVersionsAsync(Dispatcher dispatcher, CancellationToken ct)
     {
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(10));
@@ -519,12 +519,12 @@ public partial class PuloniaPlanEditingSession
         catch (OperationCanceledException) when (ct.IsCancellationRequested || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished) { }
         catch (Exception ex)
         {
-            // 监控失败不得成为关闭期间的未处理异常；下次导航仍可重新进行显式检查。
+            // Monitoring failures must not become unhandled exceptions during shutdown; explicit checks can still be re-checked on the next navigation.
             System.Diagnostics.Debug.WriteLine(ex);
         }
     }
 
-    /// <summary>仓库更新仅触发相关检查，不在更新线程访问编辑树或改写固定版本。</summary>
+    /// <summary>Repository updates only trigger related checks and do not access the edit tree or rewrite fixed versions in the update thread. </summary>
     private void OnRepositoryChanged(object? sender, ScriptRepositoryChangedEventArgs args)
     {
         var dispatcher = Application.Current?.Dispatcher;
@@ -543,10 +543,10 @@ public partial class PuloniaPlanEditingSession
         });
     }
 
-    /// <summary>检查状态变化时同步卡片确认命令，不自动修改计划内容。</summary>
+    /// <summary>Synchronize the card confirmation command when checking status changes, and do not automatically modify the plan content. </summary>
     partial void OnIsCheckingResourcesChanged(bool value) => NotifyResourceCommands();
 
-    /// <summary>通知资源相关命令重新计算可执行状态。</summary>
+    /// <summary>Notify resource-related commands to recalculate the executable status. </summary>
     private void NotifyResourceCommands()
     {
         ConfirmResourceUpdatesCommand.NotifyCanExecuteChanged();

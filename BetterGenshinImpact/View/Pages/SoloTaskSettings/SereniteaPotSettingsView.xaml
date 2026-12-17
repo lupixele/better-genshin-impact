@@ -6,14 +6,14 @@
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </UserControl.Resources>
-    <!-- 尘歌壶奖励：按原一条龙提供进壶方式、购买日期及商品勾选，由宿主统一应用草稿。 -->
-    <!-- Fluent 设置布局：单项设置独立成卡，强关联设置使用展开卡片及带分隔线的设置行。 -->
+    <!-- Dust Song Pot Rewards: The original one-stop service provides the pot entry method, purchase date and product selection, and the host applies the draft in a unified manner. -->
+    <!-- Fluent settings layout: single settings are separated into independent cards, and strongly associated settings use expanded cards and setting rows with separators. -->
     <StackPanel>
         <ui:CardControl Style="{StaticResource SoloCard}">
             <ui:CardControl.Header>
                 <StackPanel Margin="0,0,16,0">
-                    <ui:TextBlock FontTypography="Body" Text="进壶方式" TextWrapping="Wrap"/>
-                    <TextBlock Style="{StaticResource SoloDescription}" Text="通过地图传送或背包中的尘歌壶道具进入。"/>
+                    <ui:TextBlock FontTypography="Body" Text="How to enter the pot" TextWrapping="Wrap"/>
+                    <TextBlock Style="{StaticResource SoloDescription}" Text="Enter via map teleport or the Dustsong Pot prop in your backpack."/>
                 </StackPanel>
             </ui:CardControl.Header>
             <ComboBox Width="180" ItemsSource="{Binding TeleportTypeChoices, Mode=OneWay}" SelectedItem="{Binding TeleportType, Mode=TwoWay}"/>
@@ -21,8 +21,8 @@
         <ui:CardExpander Style="{StaticResource SoloExpander}">
             <ui:CardExpander.Header>
                 <StackPanel Margin="0,0,16,0">
-                    <ui:TextBlock FontTypography="Body" Text="洞天百宝购买" TextWrapping="Wrap"/>
-                    <TextBlock Style="{StaticResource SoloDescription}" Text="购买日期和商品仅影响购买，领取好感与宝钱照常进行。"/>
+                    <ui:TextBlock FontTypography="Body" Text="Dongtianbaobao purchase" TextWrapping="Wrap"/>
+                    <TextBlock Style="{StaticResource SoloDescription}" Text="The purchase date and product only affect the purchase, and receiving favor and treasure money will proceed as usual."/>
                 </StackPanel>
             </ui:CardExpander.Header>
             <StackPanel>
@@ -32,8 +32,8 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Margin="0,0,16,0">
-                        <ui:TextBlock FontTypography="Body" Text="购买日期" TextWrapping="Wrap"/>
-                        <TextBlock Style="{StaticResource SoloDescription}" Text="仅在所选日期购买已勾选的商品。"/>
+                        <ui:TextBlock FontTypography="Body" Text="Purchase date" TextWrapping="Wrap"/>
+                        <TextBlock Style="{StaticResource SoloDescription}" Text="Only purchase checked items on selected dates."/>
                     </StackPanel>
                     <ContentControl Grid.Column="1" VerticalAlignment="Center" HorizontalContentAlignment="Right">
                         <ComboBox Width="180" ItemsSource="{Binding PurchaseScheduleChoices, Mode=OneWay}" SelectedItem="{Binding PurchaseSchedule, Mode=TwoWay}"/>
@@ -50,7 +50,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,16,0">
                                     <ui:TextBlock FontTypography="Body" Text="{Binding Name, Mode=OneWay}" TextWrapping="Wrap"/>
-                                    <TextBlock Style="{StaticResource SoloDescription}" Text="按勾选的商品依次购买。"/>
+                                    <TextBlock Style="{StaticResource SoloDescription}" Text="Purchase items in sequence."/>
                                 </StackPanel>
                                 <ContentControl Grid.Column="1" VerticalAlignment="Center" HorizontalContentAlignment="Right">
                                     <ui:ToggleSwitch IsChecked="{Binding IsSelected, Mode=TwoWay}"/>

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using Vanara.PInvoke;
 using static Vanara.PInvoke.Gdi32;
@@ -8,7 +8,7 @@ namespace BetterGenshinImpact.Helpers
     public class PrimaryScreen
     {
         /// <summary>
-        /// 获取屏幕分辨率当前物理大小
+        /// Get the current physical size of the screen resolution
         /// </summary>
         public static Size WorkingArea
         {

@@ -22,7 +22,7 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Grid.Row="0" Title="{i18n:T 配置组设置}" Visibility="{Binding ShowTitleBar, Converter={StaticResource BooleanToVisibilityConverter}}">
+        <ui:TitleBar Grid.Row="0" Title="{i18n:T Config Group Settings}" Visibility="{Binding ShowTitleBar, Converter={StaticResource BooleanToVisibilityConverter}}">
             <ui:TitleBar.Icon>
                 <ui:ImageIcon Source="pack://application:,,,/Resources/Images/logo.png" />
             </ui:TitleBar.Icon>
@@ -50,12 +50,12 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="{i18n:T 地图追踪行走配置（不启用则使用地图追踪内的条件配置）}"
+                                      Text="{i18n:T 'Map Tracking Travel Settings (if disabled, uses the condition settings inside map tracking)'}"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      TextWrapping="Wrap" Text="{i18n:T 强制修改行走途中配置开盾/回血等角色在队伍内的编号}" />
+                                      TextWrapping="Wrap" Text="{i18n:T Force-override party indexes for shield/heal characters used during travel}" />
                         <ui:ToggleSwitch Grid.Row="0"
                                          Grid.RowSpan="2"
                                          Grid.Column="1"
@@ -76,12 +76,12 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="{i18n:T 是否开启自动拾取}"
+                                      Text="{i18n:T Enable Auto Pickup}"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="{i18n:T 推荐开启以拾取路线中的掉落物、采集物}"
+                                      Text="{i18n:T Enable to pick up drops and gatherables along the route}"
                                       TextWrapping="Wrap" />
                         <ui:ToggleSwitch Grid.Row="0"
                                          Grid.RowSpan="2"
@@ -100,19 +100,19 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="{i18n:T 是否开启自动吃药}"
+                                      Text="{i18n:T Enable Auto Consume}"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="{i18n:T 检测到红血状态时自动使用便携营养袋}"
+                                      Text="{i18n:T Use NRE (Menu 30) automatically when HP is low}"
                                       TextWrapping="Wrap" />
                         <ui:ToggleSwitch Grid.Row="0"
                                          Grid.RowSpan="2"
                                          Grid.Column="1"
                                          IsChecked="{Binding PathingConfig.AutoEatEnabled}" />
                     </Grid>
-                    <!--  Pulonia 新增任务时不再填写运行设置，原添加界面中的“自动跳过剧情”在此编辑；旧调度器不展示  -->
+                    <!--  Pulonia no longer fills in the running settings when adding tasks. The "Automatically skip plot" in the original adding interface is edited here; the old scheduler is not displayed.  -->
                     <Grid Margin="16" Visibility="{Binding IsPulonia, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
@@ -125,12 +125,12 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="自动跳过剧情"
+                                      Text="Automatically skip plot"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="行走途中意外进入剧情时自动脱离"
+                                      Text="Automatically escape when accidentally entering the plot while walking"
                                       TextWrapping="Wrap" />
                         <ui:ToggleSwitch Grid.Row="0"
                                          Grid.RowSpan="2"
@@ -149,12 +149,12 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="{i18n:T 切换到队伍的名称（为空则不切换）}"
+                                      Text="{i18n:T Party name to switch to (leave empty to skip)}"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="{i18n:T 队伍名称是你在游戏中手动设置的队伍名称文字}"
+                                      Text="{i18n:T The party name is the text you set manually in-game}"
                                       TextWrapping="Wrap" />
                         <ui:TextBox Grid.Row="0"
                                     Grid.RowSpan="2"
@@ -162,7 +162,7 @@
                                     MinWidth="200"
                                     Text="{Binding PathingConfig.PartyName}" />
                     </Grid>
-                    <!--  Pulonia 新增任务时不再填写运行设置，原添加界面中的“跳过队伍切换”在此编辑；旧调度器不展示  -->
+                    <!--  Pulonia no longer fills in the running settings when adding tasks. The "Skip team switching" in the original adding interface is edited here; the old scheduler is not displayed.  -->
                     <Grid Margin="16" Visibility="{Binding IsPulonia, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
@@ -175,12 +175,12 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="跳过队伍切换"
+                                      Text="Skip team switching"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="开启后不切换队伍，直接使用当前队伍执行"
+                                      Text="After opening, there is no need to switch teams, and the current team will be used to execute directly."
                                       TextWrapping="Wrap" />
                         <ui:ToggleSwitch Grid.Row="0"
                                          Grid.RowSpan="2"
@@ -199,12 +199,12 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="{i18n:T 切换队伍前强制前往安全的神像区域}"
+                                      Text="{i18n:T Force travel to a safe Statue of The Seven area before switching parties}"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="{i18n:T 前往七天神像切换队伍可以避免切换队伍时位于异常状态导致切换失败}"
+                                      Text="{i18n:T Switching parties at a Statue of The Seven avoids failures caused by being in an abnormal state.}"
                                       TextWrapping="Wrap" />
                         <ui:ToggleSwitch Grid.Row="0"
                                          Grid.RowSpan="2"
@@ -223,12 +223,12 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="{i18n:T 【生存位】在队伍内的编号}"
+                                      Text="{i18n:T [Survival Slot] Party Index}"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="{i18n:T 开盾/回血的角色位置，推荐琦良良、莱依拉}"
+                                      Text="{i18n:T Shielder/healer party slot. Kirara and Layla are recommended.}"
                                       TextWrapping="Wrap" />
                         <ComboBox Grid.Row="0"
                                   Grid.RowSpan="2"
@@ -249,12 +249,12 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="{i18n:T 【生存位】释放元素战技的间隔（秒）}"
+                                      Text="{i18n:T [Survival Slot] Elemental Skill Interval (s)}"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="{i18n:T 可能要填的时间略大于实际技能CD时间}"
+                                      Text="{i18n:T You may need a value slightly longer than the actual skill CD}"
                                       TextWrapping="Wrap" />
                         <ui:TextBox Grid.Row="0"
                                     Grid.RowSpan="2"
@@ -274,19 +274,19 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="{i18n:T 【生存位】元素战技是否长按}"
+                                      Text="{i18n:T [Survival Slot] Hold Elemental Skill}"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="{i18n:T 钟离长按开盾、琦良良长按变猫等}"
+                                      Text="{i18n:T 'e.g. Zhongli long-presses for a shield, Kirara long-presses to become a cat'}"
                                       TextWrapping="Wrap" />
                         <ui:ToggleSwitch Grid.Row="0"
                                          Grid.RowSpan="2"
                                          Grid.Column="1"
                                          IsChecked="{Binding PathingConfig.GuardianElementalSkillLongPress}"
-                                         OffContent="{i18n:T 短按}"
-                                         OnContent="{i18n:T 长按}" />
+                                         OffContent="{i18n:T Short Press}"
+                                         OnContent="{i18n:T Long Press}" />
                     </Grid>
                     <Grid Margin="16">
                         <Grid.RowDefinitions>
@@ -300,12 +300,12 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="{i18n:T 【行走位】主要行走的角色在队伍内的编号}"
+                                      Text="{i18n:T [Traversal Slot] Party index of the main overworld character}"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="{i18n:T 推荐和生存位相同，没有特殊需求无需配置}"
+                                      Text="{i18n:T Recommended to match the survival slot. Leave empty unless needed}"
                                       TextWrapping="Wrap" />
                         <ComboBox Grid.Row="0"
                                   Grid.RowSpan="2"
@@ -327,12 +327,12 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="{i18n:T 使用小道具的间隔时间（毫秒）}"
+                                      Text="{i18n:T Gadget Use Interval (ms)}"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="{i18n:T 在移动期间自动使用小道具，填0为不使用}"
+                                      Text="{i18n:T Automatically use a gadget while moving. 0 disables this.}"
                                       TextWrapping="Wrap" />
                         <ui:TextBox Grid.Row="0"
                                     Grid.RowSpan="2"
@@ -354,12 +354,12 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="{i18n:T 低血量回复时机}"
+                                      Text="{i18n:T Low HP Recovery Timing}"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="{i18n:T 选择低血量时的回复策略：任何路径点/只在传送点/不回复}"
+                                      Text="{i18n:T Healing policy at low HP: any waypoint / teleport waypoints only / no healing}"
                                       TextWrapping="Wrap" />
                         <ComboBox Grid.Row="0"
                                   Grid.RowSpan="2"
@@ -383,12 +383,12 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="{i18n:T 不在某时执行}"
+                                      Text="{i18n:T Don’t Run at Time}"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="{i18n:T 当执行完一个路线后，如果时间为当前配置的时间（范围：0-23），则此地图追踪任务后续都将都跳过，适用于连续执行的兜底任务，例如想通宵挂机，并且在4点后，开始执行新的任务。}"
+                                      Text="{i18n:T 'After finishing a route, if the current hour matches this value (0–23), the rest of this map tracking task is skipped. Useful as a fallback for consecutive runs—for example, AFK overnight and start new tasks after 04:00.'}"
                                       TextWrapping="Wrap" />
                         <ui:TextBox Grid.Row="0"
                                     Grid.RowSpan="2"
@@ -409,12 +409,12 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="{i18n:T 不在连续任务中显示}"
+                                      Text="{i18n:T Hide from Consecutive Tasks}"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="{i18n:T 点击连续执行时，不显示该配置组}"
+                                      Text="{i18n:T Hide this config group when running sequentially}"
                                       TextWrapping="Wrap" />
                         <ui:ToggleSwitch Grid.Row="0"
                                          Grid.RowSpan="2"
@@ -440,17 +440,17 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 自动赶路设置}"
+                                              Text="{i18n:T Auto Traversal Settings}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 选择赶路角色后，在冲刺和奔跑节点大于设定距离时自动执行赶路技能}"
+                                              Text="{i18n:T 'After choosing a traversal character, auto-use traversal skills on sprint/run nodes farther than the set distance'}"
                                               TextWrapping="Wrap" />
                             </Grid>
                         </ui:CardExpander.Header>
                         <StackPanel>
-                            <!-- 赶路角色 -->
+                            <!-- Traversal Character -->
                             <Grid Margin="16,16,16,10">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
@@ -463,12 +463,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 赶路角色}"
+                                              Text="{i18n:T Traversal Character}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 空选：不进行赶路动作。选择具体角色：使用对应角色。选择自动：优先选择行走位跑图，行走位不支持时尝试使用其他角色。支持的角色列表：玛薇卡、闲云、桑多涅、恰斯卡、流浪者、伊法、希诺宁、法尔伽、夜兰}"
+                                              Text="{i18n:T 'Empty: no traversal skill. A specific character: use that character. Auto: prefer the traversal slot, then fall back to other characters if it is unsupported. Supported: Mavuika, Xianyun, Sandrone, Chasca, Wanderer, Ifa, Xilonen, Varka, Yelan'}"
                                               TextWrapping="Wrap" />
                                 <ComboBox Grid.Row="0"
                                           Grid.RowSpan="2"
@@ -478,7 +478,7 @@
                                           SelectedItem="{Binding PathingConfig.HurryOnAvatar}" />
                             </Grid>
 
-                            <!-- 覆写赶路帧间隔 -->
+                            <!-- Override Traversal Frame Interval -->
                             <Grid Margin="16,0,16,10">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
@@ -491,12 +491,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 覆写赶路帧间隔}"
+                                              Text="{i18n:T Override Traversal Frame Interval}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 启用赶路逻辑时移速较快，设备性能富余时可选择适当降低帧间隔以提高稳定性，默认值100（ms）}"
+                                              Text="{i18n:T 'Travel logic is faster when enabled. If your device has spare performance, lower the frame interval for more stability. Default: 100 ms.'}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBox Grid.Row="0"
                                             Grid.RowSpan="2"
@@ -507,7 +507,7 @@
                                             Text="{Binding PathingConfig.HurryOnFrameInterval}" />
                             </Grid>
 
-                            <!-- 赶路模式 -->
+                            <!-- Traversal Mode -->
                             <Grid Margin="16,0,16,10">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
@@ -520,12 +520,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 赶路模式}"
+                                              Text="{i18n:T Traversal Mode}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 精准靠近：适合采集，节点间减速 / 连续赶路：适合锄地}"
+                                              Text="{i18n:T 'Precise approach: better for gathering, slows between nodes / Continuous travel: better for farming'}"
                                               TextWrapping="Wrap" />
                                 <ComboBox Grid.Row="0"
                                           Grid.RowSpan="2"
@@ -535,7 +535,7 @@
                                           SelectedItem="{Binding PathingConfig.TravelMode}" />
                             </Grid>
 
-                            <!-- 赶路启用距离 -->
+                            <!-- Traversal Enable Distance -->
                             <Grid Margin="16,0,16,10">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
@@ -548,12 +548,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 赶路启用距离}"
+                                              Text="{i18n:T Traversal Enable Distance}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 节点距离大于此值时启用赶路技能，填0则关闭}"
+                                              Text="{i18n:T Enable traversal skills when the node is farther than this. Set to 0 to disable}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBox Grid.Row="0"
                                             Grid.RowSpan="2"
@@ -564,7 +564,7 @@
                                             Text="{Binding PathingConfig.Distance}" />
                             </Grid>
 
-                            <!-- 接近停车距离 -->
+                            <!-- Approach Stop Distance -->
                             <Grid Margin="16,0,16,10"
                                   Visibility="{Binding IsApproachStopDistanceVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <Grid.RowDefinitions>
@@ -578,12 +578,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 接近停车距离}"
+                                              Text="{i18n:T Approach Stop Distance}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 到达节点前开始减速/下车/切人的距离，超出自定赶路距离时以前者为准}"
+                                              Text="{i18n:T 'Distance before a node to start slowing down / dismounting / switching characters. If this exceeds the custom travel distance, the former takes priority.'}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBox Grid.Row="0"
                                             Grid.RowSpan="2"
@@ -594,7 +594,7 @@
                                             Text="{Binding PathingConfig.ApproachStopDistance}" />
                             </Grid>
 
-                            <!-- 接近切人步行 -->
+                            <!-- Close to cut people on foot -->
                             <Grid Margin="16,0,16,10"
                                   Visibility="{Binding IsSwitchToWalkVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <Grid.RowDefinitions>
@@ -608,12 +608,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 接近时切人步行}"
+                                              Text="{i18n:T Switch to Walker When Nearby}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 接近节点时切换步行角色}"
+                                              Text="{i18n:T Switch to the traversal character when approaching a node}"
                                               TextWrapping="Wrap" />
                                 <ui:ToggleSwitch Grid.Row="0"
                                                  Grid.RowSpan="2"
@@ -621,7 +621,7 @@
                                                  IsChecked="{Binding PathingConfig.SwitchToWalkEnabled, Mode=TwoWay}" />
                             </Grid>
 
-                            <!-- 启用跳飞 -->
+                            <!-- Enable jump -->
                             <Grid Margin="16,0,16,10"
                                   Visibility="{Binding IsHurryOnMwkOrAuto, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <Grid.RowDefinitions>
@@ -635,12 +635,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 启用跳飞赶路}"
+                                              Text="{i18n:T Enable Jump-Fly Travel}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 开启后赶路时启用跳飞}"
+                                              Text="{i18n:T 'When enabled, use jump-fly while traveling'}"
                                               TextWrapping="Wrap" />
                                 <ui:ToggleSwitch Grid.Row="0"
                                                  Grid.RowSpan="2"
@@ -648,7 +648,7 @@
                                                  IsChecked="{Binding PathingConfig.MwkJumpFlyEnabled, Mode=TwoWay}" />
                             </Grid>
 
-                            <!-- 跳飞启用距离 -->
+                            <!-- Jump-Fly Enable Distance -->
                             <Grid Margin="16,0,16,10"
                                   Visibility="{Binding IsJumpFlyDistanceVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <Grid.RowDefinitions>
@@ -662,12 +662,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 跳飞启用距离}"
+                                              Text="{i18n:T Jump-Fly Enable Distance}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 节点距离大于此值时启用跳飞，需大于赶路启用距离}"
+                                              Text="{i18n:T Enable jump-fly when the node is farther than this. Must be greater than the traversal enable distance}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBox Grid.Row="0"
                                             Grid.RowSpan="2"
@@ -678,7 +678,7 @@
                                             Text="{Binding PathingConfig.MwkJumpFlyDistance}" />
                             </Grid>
 
-                            <!-- 跳飞间隔 -->
+                            <!-- Jump interval -->
                             <Grid Margin="16,0,16,10"
                                   Visibility="{Binding IsHurryOnMwkOrAutoOrXianyun, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <Grid.RowDefinitions>
@@ -692,12 +692,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 跳飞/跳跃间隔（秒）}"
+                                              Text="{i18n:T Jump-Fly / Jump Interval (s)}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 跳飞/跳跃赶路间隔，闲云实际使用一半值}"
+                                              Text="{i18n:T Jump-fly / jump interval. Xianyun uses half this value}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBox Grid.Row="0"
                                             Grid.RowSpan="2"
@@ -708,7 +708,7 @@
                                             Text="{Binding PathingConfig.MwkJumpFlyIntervalSeconds}" />
                             </Grid>
 
-                            <!-- 跳飞前额外冲刺次数 -->
+                            <!-- Extra Sprints Before Jump-Fly -->
                             <Grid Margin="16,0,16,10"
                                   Visibility="{Binding IsJumpFlySprintCountVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <Grid.RowDefinitions>
@@ -722,12 +722,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 跳飞前额外冲刺次数}"
+                                              Text="{i18n:T Extra Sprints Before Jump-Fly}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 6命玛薇卡可选，每次上车后前若干次跳飞改为冲刺跳飞，速度更快，夜魂值消耗更高，推荐3次}"
+                                              Text="{i18n:T 'Optional for C6 Mavuika: after mounting, convert the first few jump-flies into sprint jump-flies. Faster, but uses more Nightsoul points. 3 times recommended.'}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBox Grid.Row="0"
                                             Grid.RowSpan="2"
@@ -738,7 +738,7 @@
                                             Text="{Binding PathingConfig.MwkJumpFlySprintCount}" />
                             </Grid>
 
-                            <!-- 玛薇卡在车上禁用冲刺 -->
+                            <!-- Disable sprint while Mavuika is on her Flamestrider -->
                             <Grid Margin="16,0,16,10"
                                   Visibility="{Binding IsDisableSprintVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <Grid.RowDefinitions>
@@ -752,12 +752,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 玛薇卡在车上禁用冲刺}"
+                                              Text="{i18n:T Disable sprint while Mavuika is on her Flamestrider}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 0命玛薇卡酌情勾选，节约夜魂值}"
+                                              Text="{i18n:T Optional for C0 Mavuika to save Nightsoul points}"
                                               TextWrapping="Wrap" />
                                 <ui:ToggleSwitch Grid.Row="0"
                                                  Grid.RowSpan="2"
@@ -770,7 +770,7 @@
                     </ui:CardExpander>
                     </Grid>
 
-                                       <!-- 执行周期配置 -->
+                                       <!-- Cycle Settings -->
                     <Grid Margin="16,0" Visibility="{Binding ShowLegacySchedulingSettings, Converter={StaticResource BooleanToVisibilityConverter}}">
 
                         <ui:CardExpander Margin="0,0,36,0"
@@ -791,12 +791,12 @@
                                     <ui:TextBlock Grid.Row="0"
                                                   Grid.Column="0"
                                                   FontTypography="Body"
-                                                  Text="{i18n:T 执行周期配置}"
+                                                  Text="{i18n:T Cycle Settings}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Grid.Row="1"
                                                   Grid.Column="0"
                                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 以天为单位来决定是否执行此配置组}"
+                                                  Text="{i18n:T Decide whether to run this config group based on days}"
                                                   TextWrapping="Wrap" />
                                     <ui:ToggleSwitch Grid.Row="0"
                                                      Grid.RowSpan="2"
@@ -818,12 +818,12 @@
                                     <ui:TextBlock Grid.Row="0"
                                                   Grid.Column="0"
                                                   FontTypography="Body"
-                                                  Text="{i18n:T 分界时间}"
+                                                  Text="{i18n:T Day Reset Hour}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Grid.Row="1"
                                                   Grid.Column="0"
                                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 分界时间，一般填0或4，如果填0则当天从0点开始算，如果填4，则当天从凌晨4点开始算，小于4点算前一天。}"
+                                                  Text="{i18n:T 'Day reset hour. Usually 0 or 4. 0 starts the day at midnight; 4 starts it at 04:00, and times before 04:00 count as the previous day.'}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBox Grid.Row="0"
                                                 Grid.RowSpan="2"
@@ -843,12 +843,12 @@
                                     <ui:TextBlock Grid.Row="0"
                                                   Grid.Column="0"
                                                   FontTypography="Body"
-                                                  Text="{i18n:T 分界时间参考服务器时区}"
+                                                  Text="{i18n:T Use Server Time Zone for Day Reset}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Grid.Row="1"
                                                   Grid.Column="0"
                                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 启用后，上面的分界时间将基于“服务器时区设置”计算。不启用则使用电脑本地时间（旧版行为）。}"
+                                                  Text="{i18n:T 'When enabled, the day reset hour above uses the server time zone. When disabled, local time is used (legacy behavior).'}"
                                                   TextWrapping="Wrap" />
                                     <ui:ToggleSwitch Grid.Row="0"
                                                      Grid.RowSpan="2"
@@ -868,12 +868,12 @@
                                     <ui:TextBlock Grid.Row="0"
                                                   Grid.Column="0"
                                                   FontTypography="Body"
-                                                  Text="{i18n:T 周期}"
+                                                  Text="{i18n:T Cycle}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Grid.Row="1"
                                                   Grid.Column="0"
                                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 不同材料有不同的周期，按需配置，如矿石类是3、突破材料是2，或按照自已想几天执行一次配置即可。}"
+                                                  Text="{i18n:T 'Different materials have different cycles. Configure as needed—for example, 3 for ores and 2 for ascension materials—or set how many days between runs.'}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBox Grid.Row="0"
                                                 Grid.RowSpan="2"
@@ -893,12 +893,12 @@
                                     <ui:TextBlock Grid.Row="0"
                                                   Grid.Column="0"
                                                   FontTypography="Body"
-                                                  Text="{i18n:T 执行序号}"
+                                                  Text="{i18n:T Cycle Day}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Grid.Row="1"
                                                   Grid.Column="0"
                                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 执行周期序号，按时间戳对应的天数(会根据分界时间修正)，对周期求余值加1，得出的值和配置执一致就会执行，否则跳过任务。可以理解为周期内第几天执行。}"
+                                                  Text="{i18n:T 'Cycle day: take the day number from the timestamp (adjusted by the cutoff time), modulo the cycle length, then add 1. The task runs only when this matches the configured value; otherwise it is skipped. Think of it as which day of the cycle to run.'}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBox Grid.Row="0"
                                                 Grid.RowSpan="2"
@@ -920,19 +920,19 @@
                                     <ui:TextBlock Grid.Row="0"
                                                   Grid.Column="0"
                                                   FontTypography="Body"
-                                                  Text="{i18n:T 计算当天执行序号}"
+                                                  Text="{i18n:T Calculate Today’s Cycle Day}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Grid.Row="1"
                                                   Grid.Column="0"
                                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 点击计算按钮，可计算出当天执行序号（今天是周期内的第几天）。}"
+                                                  Text="{i18n:T Click Calculate to get today’s cycle day (which day of the cycle it is).}"
                                                   TextWrapping="Wrap" />
                                     <ui:Button Grid.Row="0"
                                                Grid.RowSpan="2"
                                                Grid.Column="1"
                                                Margin="0,0,12,0"
                                                Command="{Binding GetExecutionOrderCommand}"
-                                               Content="{i18n:T 计算}"
+                                               Content="{i18n:T Calculate}"
                                                Icon="{ui:SymbolIcon Archive24}" />
                                    </Grid>
                                
@@ -965,12 +965,12 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="{i18n:T 战斗配置}"
+                                      Text="{i18n:T Combat Settings}"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      TextWrapping="Wrap" Text="{i18n:T 需开启上方地图追踪配置，开启此项可制定战斗配置，关闭此项，则用于独立任务中的配置}" />
+                                      TextWrapping="Wrap" Text="{i18n:T 'Requires the map-tracking settings above. When on, you can set combat config here; when off, this is used by Independent Tasks'}" />
                         <ui:ToggleSwitch Grid.Row="0"
                                          Grid.RowSpan="2"
                                          Grid.Column="1"
@@ -1000,12 +1000,12 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="{i18n:T 选择战斗策略}"
+                                      Text="{i18n:T Select Combat Strategy}"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="{i18n:T 用于战斗}"
+                                      Text="{i18n:T For Combat}"
                                       TextWrapping="Wrap" />
                         <combat:CombatStrategyPicker Grid.Row="0" Grid.RowSpan="2" Grid.Column="3" Margin="0,0,36,0" Width="288" VerticalAlignment="Center" AllowedKinds="All" Strategy="{Binding PathingConfig.AutoFightConfig.StrategyName, Mode=TwoWay}" />
                     </Grid>
@@ -1021,12 +1021,12 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="{i18n:T 根据技能CD优化出招人员}"
+                                      Text="{i18n:T Optimize Casters by Skill CD}"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="{i18n:T 根据填入人或人和cd，来决定当此人元素战技cd未结束时，跳过此人出招，来优化战斗流程，可填入人名或人名数字（用英文逗号分隔），多种用分号分隔，例如：白术；钟离与12。如果人名，则用内置cd检查（或填入数字也小于0），如果是人名和数字，则把数字当做出招cd(秒)。}"
+                                      Text="{i18n:T 'Skip a character’s attacks while their Elemental Skill is still on cooldown. Enter names or name+number pairs (comma-separated), with multiple entries separated by semicolons, e.g. Baizhu;Zhongli,12. A name alone uses the built-in CD check (or a number &lt; 0). A name plus number uses that number as the skill CD in seconds.'}"
                                       TextWrapping="Wrap" />
                         <ui:TextBox Grid.Row="0"
                                     Grid.RowSpan="2"
@@ -1039,7 +1039,7 @@
                     </Grid>
                     <Grid Margin="16,10,52,0">
 
-                        <!-- 自动检测战斗结束 -->
+                        <!-- Auto Detect Combat End -->
                         <ui:CardExpander Margin="0,0,0,12"
                                          ContentPadding="0"
                                          IsExpanded="False">
@@ -1058,12 +1058,12 @@
                                     <ui:TextBlock Grid.Row="0"
                                                   Grid.Column="0"
                                                   FontTypography="Body"
-                                                  Text="{i18n:T 自动检测战斗结束}"
+                                                  Text="{i18n:T Auto Detect Combat End}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Grid.Row="1"
                                                   Grid.Column="0"
                                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 检测到战斗已经结束的情况下，停止自动战斗功能}"
+                                                  Text="{i18n:T Stop auto combat when combat is detected as over}"
                                                   TextWrapping="Wrap" />
                                     <ui:ToggleSwitch Grid.Row="0"
                                                      Grid.RowSpan="2"
@@ -1102,12 +1102,12 @@
                                                     <ui:TextBlock Grid.Row="0"
                                                                   Grid.Column="0"
                                                                   FontTypography="Body"
-                                                                  Text="{i18n:T 更快触发战斗结束检查}"
+                                                                  Text="{i18n:T Faster Combat-End Check}"
                                                                   TextWrapping="Wrap" />
                                                     <ui:TextBlock Grid.Row="1"
                                                                   Grid.Column="0"
                                                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                                  Text="{i18n:T 快速检查战斗结束( 默认关闭 )，完成一轮动作后，如果满足条件，则触发一次战斗结束检查。}"
+                                                                  Text="{i18n:T 'Fast combat-end check (off by default). After a full action cycle, trigger a combat-end check if conditions are met.'}"
                                                                   TextWrapping="Wrap" />
                                                     <ui:ToggleSwitch Grid.Row="0"
                                                                      Grid.RowSpan="2"
@@ -1129,12 +1129,12 @@
                                                     <ui:TextBlock Grid.Row="0"
                                                                   Grid.Column="0"
                                                                   FontTypography="Body"
-                                                                  Text="{i18n:T 更快触发战斗结束检查参数}"
+                                                                  Text="{i18n:T Faster Combat-End Check Settings}"
                                                                   TextWrapping="Wrap" />
                                                     <ui:TextBlock Grid.Row="1"
                                                                   Grid.Column="0"
                                                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                                  Text="{i18n:T 快速检查战斗结束的参数，填写数字（秒）时距离上次检查超过该时间则触发检查，填写人名时对应角色动作后触发检查。多项时使用分号分隔，格式如5或5;白术;}"
+                                                                  Text="{i18n:T 'Fast combat-end check parameters. A number (seconds) triggers a check if that time has passed since the last one; a character name triggers after that character’s action. Separate multiple items with semicolons, e.g. 5 or 5;Baizhu;'}"
                                                                   TextWrapping="Wrap" />
                                                     <ui:TextBox Grid.Row="0"
                                                                 Grid.RowSpan="2"
@@ -1146,7 +1146,7 @@
                                                                 TextWrapping="Wrap" />
                                                 </Grid>
 
-                                                <!-- 切人后再执行战斗结束检查 -->
+                                                <!-- Check Combat End After Switching Characters -->
                                                 <Grid Margin="16">
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*" />
@@ -1154,10 +1154,10 @@
                                                     </Grid.ColumnDefinitions>
                                                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                                         <ui:TextBlock FontTypography="Body"
-                                                                      Text="{i18n:T 切人后再执行战斗结束检查}"
+                                                                      Text="{i18n:T Check Combat End After Switching Characters}"
                                                                       TextWrapping="Wrap" />
                                                         <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                                      Text="{i18n:T 将触发战斗结束检查的时机调整为切人后，无需等待上一个动作后摇。目前仅 JSON 策略下生效。}"
+                                                                      Text="{i18n:T 'Trigger the combat-end check after switching characters, without waiting for the previous action recovery. Currently only applies to JSON strategies.'}"
                                                                       TextWrapping="Wrap" />
                                                     </StackPanel>
                                                     <ui:ToggleSwitch Grid.Column="1"
@@ -1169,7 +1169,7 @@
                                     </Grid>
                                 </Grid>
                                 
-                            <!-- 敌人可见时跳过战斗结束检查 -->
+                            <!-- Skip combat-end check when the enemy is visible -->
                             <Grid Margin="16,0,16,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -1177,10 +1177,10 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T 敌人可见时跳过战斗结束检查}"
+                                                  Text="{i18n:T Skip combat-end check when the enemy is visible}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 检测到敌人血条时跳过战斗结束检查。与“旋转寻找敌人位置”互斥。}"
+                                                  Text="{i18n:T Skip combat-end check when an enemy HP bar is detected. Mutually exclusive with Rotate to Find Enemies.}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1"
@@ -1188,7 +1188,7 @@
                                                  IsChecked="{Binding PathingConfig.AutoFightConfig.FinishDetectConfig.SkipFightEndCheckWhenEnemyVisible, Mode=TwoWay}" />
                             </Grid>
 
-                            <!-- 开战后一段时间阻断战斗结束检查 -->
+                            <!-- Block the battle end check for a period of time after the start of the battle -->
                             <Grid Margin="16,0,16,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -1196,10 +1196,10 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T 开战后一段时间阻断战斗结束检查（秒）}"
+                                                  Text="{i18n:T Block Combat-End Checks After Combat Starts (s)}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 开战后该时间内的战斗结束检查直接视为战斗未结束，默认为0表示不阻断。}"
+                                                  Text="{i18n:T Combat-end checks within this time after combat starts are treated as still in combat. 0 (default) means no block.}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ui:NumberBox Grid.Column="1"
@@ -1212,7 +1212,7 @@
                                               SpinButtonPlacementMode="Hidden" />
                             </Grid>
 
-                            <!-- 派蒙辅助检测 -->
+                            <!-- Paimon Assist Detection -->
                             <Grid Margin="16,0,16,16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -1220,10 +1220,10 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T 派蒙辅助检测}"
+                                                  Text="{i18n:T Paimon Assist Detection}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 按L后当派蒙头像可见时提前跳出战斗结束检测。默认开启。}"
+                                                  Text="{i18n:T 'After pressing L, exit combat-end detection early when Paimon’s icon is visible. Enabled by default.'}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1"
@@ -1231,7 +1231,7 @@
                                                  IsChecked="{Binding PathingConfig.AutoFightConfig.FinishDetectConfig.PaimonEndCheckEnabled, Mode=TwoWay}" />
                             </Grid>
 
-                            <!-- 派蒙检测延时（勾选派蒙辅助检测后显示） -->
+                            <!-- Paimon detection delay (displayed after selecting Paimon auxiliary detection) -->
                             <Grid Margin="16,0,16,16"
                                   Visibility="{Binding PathingConfig.AutoFightConfig.FinishDetectConfig.PaimonEndCheckEnabled, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <Grid.ColumnDefinitions>
@@ -1240,10 +1240,10 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T 派蒙检测延时（秒）}"
+                                                  Text="{i18n:T Paimon Detection Delay (s)}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 按L后等待该时间再检测派蒙头像，默认为0.1秒}"
+                                                  Text="{i18n:T Wait this long after pressing L before checking for Paimon’s icon. Default: 0.1s}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ui:NumberBox Grid.Column="1"
@@ -1266,7 +1266,7 @@
                                     <ui:TextBlock Grid.Row="0"
                                                   Grid.Column="0"
                                                   FontTypography="Body"
-                                                  Text="{i18n:T 旋转寻找敌人位置（实验性功能）}"
+                                                  Text="{i18n:T Rotate to Find Enemies (Experimental)}"
                                                   Margin="0,0,5,0"
                                                   HorizontalAlignment="Left"
                                                   VerticalAlignment="Center"
@@ -1276,7 +1276,7 @@
                                                   FontTypography="Body"
                                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                                   FontSize="9"
-                                                  Text="{i18n:T 旋转速度(建议单次360°左右)：}"
+                                                  Text="{i18n:T Rotation Speed (about 360° per turn recommended):}"
                                                   Margin="5,8,0,0"
                                                   HorizontalAlignment="Left"
                                                   VerticalAlignment="Center"
@@ -1300,7 +1300,7 @@
                             <ui:TextBlock Margin="16,0,16,0"
                                           HorizontalAlignment="Stretch"
                                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                          Text="{i18n:T (建议配合1秒左右“更快检测结束战斗”) 打开队伍界面检测战斗结束前，先检测敌人，判断是否需靠近敌或旋转寻找敌人。(Q前检查：释放Q技能前检测是否结束战斗。尝试面敌：开战寻敌，战斗尝试面向敌人)}"
+                                          Text="{i18n:T '(Recommended with ~1s “Faster End-of-Combat Detection”) Before opening the party screen to check if combat has ended, detect enemies first and decide whether to move closer or rotate to find them. (Pre-Burst check: check if combat has ended before using Elemental Burst. Face enemy: search at combat start and try to face enemies during combat.)'}"
                                           TextWrapping="Wrap"
                                           Visibility="{Binding PathingConfig.AutoFightConfig.FinishDetectConfig.RotateFindEnemyEnabled, Converter={StaticResource BooleanToVisibilityConverter}}" />
                             <Grid Margin="16,0,16,16"
@@ -1311,10 +1311,10 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T Q前检测}"
+                                                  Text="{i18n:T Pre-Burst Check}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 释放Q技能前检测是否结束战斗}"
+                                                  Text="{i18n:T Check whether combat has ended before casting Elemental Burst}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1"
@@ -1330,10 +1330,10 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T 尝试面敌}"
+                                                  Text="{i18n:T Try Facing Enemies}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 开战寻敌，战斗尝试面向敌人}"
+                                                  Text="{i18n:T Search for enemies at combat start and try to face them during combat}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1"
@@ -1354,12 +1354,12 @@
                                     <ui:TextBlock Grid.Row="0"
                                                   Grid.Column="0"
                                                   FontTypography="Body"
-                                                  Text="{i18n:T 检查战斗结束的延时}"
+                                                  Text="{i18n:T Combat-End Check Delay}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Grid.Row="1"
                                                   Grid.Column="0"
                                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 触发战斗结束检查时，先等待该延时以确保角色动作后摇结束。也可为角色单独指定延时，格式如 0.4 或 0.4;钟离与1.5}"
+                                                  Text="{i18n:T 'When triggering combat-end check, wait this delay so recovery frames finish. Per-character delays are supported, e.g. 0.4 or 0.4;Zhongli,1.5'}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBox Grid.Row="0"
                                                 Grid.RowSpan="2"
@@ -1379,12 +1379,12 @@
                                     <ui:TextBlock Grid.Row="0"
                                                   Grid.Column="0"
                                                   FontTypography="Body"
-                                                  Text="{i18n:T 按键触发后检查延时}"
+                                                  Text="{i18n:T Post-Trigger Check Delay}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Grid.Row="1"
                                                   Grid.Column="0"
                                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 按下切换队伍后去检查屏幕色块的延时，默认为0.45秒。若出现无法结束战斗可以适当提高这个值，比如0.75。但不要太大，确保这个延时不会真的把队伍配置界面切出来。}"
+                                                  Text="{i18n:T Delay after switching parties before checking screen color blocks. Default: 0.45s. Increase it if combat cannot end (e.g. 0.75). Do not set it so high that the party setup screen actually opens.}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBox Grid.Row="0"
                                                 Grid.RowSpan="2"
@@ -1398,7 +1398,7 @@
                     </Grid>
                     
                     <Grid Margin="16,10,52,0">
-                    <!-- 战斗中视觉识别配置 -->
+                    <!-- In-Combat Vision Recognition Settings -->
                     <ui:CardExpander Margin="0,0,0,12"
                                      ContentPadding="0"
                                      IsExpanded="False">
@@ -1415,7 +1415,7 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 战斗中视觉识别配置}"
+                                              Text="{i18n:T In-Combat Vision Recognition Settings}"
                                               TextWrapping="Wrap" />
                             </Grid>
                         </ui:CardExpander.Header>
@@ -1427,10 +1427,10 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T 战斗中持续索敌}"
+                                                  Text="{i18n:T Keep Searching for Enemies in Combat}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 战斗过程中情况允许时持续尝试面朝敌人}"
+                                                  Text="{i18n:T Keep facing enemies during combat when possible}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1"
@@ -1444,10 +1444,10 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T 脱锁等待时间（秒）}"
+                                                  Text="{i18n:T Disengage Wait (s)}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 敌人不可见时等待一定时间后开始旋转索敌}"
+                                                  Text="{i18n:T 'If the enemy is not visible, wait a while then start rotating to search'}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ui:TextBox Grid.Column="1"
@@ -1462,10 +1462,10 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T 伤害数字识别模式}"
+                                                  Text="{i18n:T Damage Number Recognition Mode}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 当血条不可见或传奇等固定位置血条时使用伤害数字辅助定位敌人}"
+                                                  Text="{i18n:T 'Use damage numbers to help locate enemies when HP bars are hidden or fixed-position, such as Legendary enemies'}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ComboBox Grid.Column="1"
@@ -1473,9 +1473,9 @@
                                           Margin="0,0,36,0"
                                           SelectedValue="{Binding PathingConfig.AutoFightConfig.DamageNumberRecognitionMode, Mode=TwoWay}"
                                           SelectedValuePath="Tag">
-                                    <ComboBoxItem Tag="{x:Static autofight:DamageNumberRecognitionMode.Disabled}" Content="{i18n:T 禁用}" />
-                                    <ComboBoxItem Tag="{x:Static autofight:DamageNumberRecognitionMode.Ocr}" Content="{i18n:T OCR识别}" />
-                                    <ComboBoxItem Tag="{x:Static autofight:DamageNumberRecognitionMode.Color}" Content="{i18n:T 颜色识别}" />
+                                    <ComboBoxItem Tag="{x:Static autofight:DamageNumberRecognitionMode.Disabled}" Content="{i18n:T Disable}" />
+                                    <ComboBoxItem Tag="{x:Static autofight:DamageNumberRecognitionMode.Ocr}" Content="{i18n:T OCR Recognition}" />
+                                    <ComboBoxItem Tag="{x:Static autofight:DamageNumberRecognitionMode.Color}" Content="{i18n:T Color Recognition}" />
                                 </ComboBox>
                             </Grid>
                             <Grid Margin="16,8,16,16">
@@ -1485,10 +1485,10 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T 索敌识别间隔（毫秒）}"
+                                                  Text="{i18n:T Enemy Search Interval (ms)}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 每次索敌识别之间的间隔时间}"
+                                                  Text="{i18n:T Interval between enemy-search recognitions}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ui:TextBox Grid.Column="1"
@@ -1503,10 +1503,10 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T 绘制识别结果位置}"
+                                                  Text="{i18n:T Draw Recognition Results}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 在遮罩窗口上显示血条、伤害数字等识别结果的边框}"
+                                                  Text="{i18n:T 'Show bounding boxes for HP bars, damage numbers, and other recognition results on the overlay'}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ui:ToggleSwitch Grid.Column="1"
@@ -1518,7 +1518,7 @@
                     </Grid>
                     
                     <Grid Margin="16,10,52,0">
-                    <!-- 盾奶位角色优先释放技能 -->
+                    <!-- Prioritize the shielder/healer's skill -->
                     <ui:CardExpander Margin="0,0,0,12"
                                  ContentPadding="0"
                                  IsExpanded="False">
@@ -1535,12 +1535,12 @@
                             <ui:TextBlock Grid.Row="0"
                                           Grid.Column="0"
                                           FontTypography="Body"
-                                          Text="{i18n:T 盾奶位角色优先释放技能}"
+                                          Text="{i18n:T Prioritize the shielder/healer’s skill}"
                                           TextWrapping="Wrap" />
                             <ui:TextBlock Grid.Row="1"
                                           Grid.Column="0"
                                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                          Text="{i18n:T 战斗过程实时检测和释放盾奶位角E战技（空选为关闭此功能）}"
+                                          Text="{i18n:T 'During combat, live-detect and use the shielder/healer Elemental Skill (leave empty to disable)'}"
                                           TextWrapping="Wrap" />
                         </Grid>
                     </ui:CardExpander.Header>
@@ -1574,12 +1574,12 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="{i18n:T 盾奶位角色在队伍中的位置}"
+                                      Text="{i18n:T Shielder/healer slot in the party}"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="{i18n:T 实时检测盾奶位技能情况}"
+                                      Text="{i18n:T Live-detect shielder/healer skill status}"
                                       TextWrapping="Wrap" />
                         
                         <ComboBox Grid.Row="0"
@@ -1597,7 +1597,7 @@
                                       Margin="0,0,8,0"
                                       HorizontalAlignment="Right"
                                       FontTypography="Body"
-                                      Text="{i18n:T 禁用该角色战斗策略}"
+                                      Text="{i18n:T Disable this character’s combat strategy}"
                                       TextWrapping="Wrap"
                                       Style="{StaticResource GuardianVisibilityStyle}"/>
 
@@ -1606,7 +1606,7 @@
                                       Margin="0,0,10,0"
                                       HorizontalAlignment="Right"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="{i18n:T 自动释放E或Q战技}"
+                                      Text="{i18n:T Auto-cast Elemental Skill or Burst}"
                                       TextWrapping="Wrap"
                                       Style="{StaticResource GuardianVisibilityStyle}"/>
                         
@@ -1617,7 +1617,7 @@
                                        FontSize="8"
                                        HorizontalAlignment="Center"
                                        Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                       Text="{i18n:T E战技}"
+                                       Text="{i18n:T Elemental Skill}"
                                        TextWrapping="Wrap"
                                        Style="{StaticResource GuardianVisibilityStyle}"/>
 
@@ -1646,7 +1646,7 @@
                                        FontSize="8"
                                        HorizontalAlignment="Center"
                                        Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                       Text="{i18n:T Q爆发}"
+                                       Text="{i18n:T Elemental Burst}"
                                        TextWrapping="Wrap"
                                        Style="{StaticResource GuardianVisibilityStyle}"/>
                         
@@ -1675,7 +1675,7 @@
                                       FontTypography="Body"
                                       HorizontalAlignment="Right"
                                       VerticalAlignment="Center"
-                                      Text="{i18n:T 检测盾奶位战技短按或长按，禁用:短按 / 启用:长按}"
+                                      Text="{i18n:T Detect short or long press for the shielder/healer skill. Off: short press / On: long press}"
                                       TextWrapping="Wrap" 
                                       Style="{StaticResource GuardianVisibilityStyle}"/>
                         
@@ -1721,17 +1721,17 @@
                                     <ui:TextBlock Grid.Row="0"
                                                   Grid.Column="0"
                                                   FontTypography="Body"
-                                                  Text="{i18n:T 战斗后拾取动作}"
+                                                  Text="{i18n:T Post-Combat Pickup Action}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Grid.Row="1"
                                                   Grid.Column="0"
                                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 战斗后执行的动作便于拾取掉落物}"
+                                                  Text="{i18n:T Post-combat action to help pick up drops}"
                                                   TextWrapping="Wrap" />
                                 </Grid>
                             </ui:CardExpander.Header>
                             <StackPanel>
-                                <!-- 扫描掉落物光柱 -->
+                                <!-- Scan Drop Beams -->
                                 <Grid Margin="16,12,16,4">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -1739,10 +1739,10 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                         <ui:TextBlock FontTypography="Body"
-                                                      Text="{i18n:T 扫描掉落物光柱}"
+                                                      Text="{i18n:T Scan Drop Beams}"
                                                       TextWrapping="Wrap" />
                                         <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                      Text="{i18n:T 战斗结束后旋转视角寻找掉落物光柱并靠近（仅在无万叶和琴时备用）}"
+                                                      Text="{i18n:T 'After combat, rotate the camera to find drop beams and move closer (fallback when Kazuha and Jean are not available)'}"
                                                       TextWrapping="Wrap" />
                                     </StackPanel>
                                     <ui:ToggleSwitch Grid.Column="1"
@@ -1750,7 +1750,7 @@
                                                      IsChecked="{Binding PathingConfig.AutoFightConfig.PickDropsAfterFightEnabled}" />
                                 </Grid>
 
-                                <!-- 扫描掉落物光柱最大时长 -->
+                                <!-- Max Drop Beam Scan Duration -->
                                 <Grid Margin="16,4,16,12"
                                       Visibility="{Binding PathingConfig.AutoFightConfig.PickDropsAfterFightEnabled, Converter={StaticResource BooleanToVisibilityConverter}}">
                                     <Grid.ColumnDefinitions>
@@ -1760,7 +1760,7 @@
                                     <ui:TextBlock Grid.Column="0"
                                                   VerticalAlignment="Center"
                                                   FontTypography="Body"
-                                                  Text="{i18n:T 扫描掉落物光柱最大时长}"
+                                                  Text="{i18n:T Max Drop Beam Scan Duration}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBox Grid.Column="1"
                                                 Margin="0,0,36,0"
@@ -1768,7 +1768,7 @@
                                                 Text="{Binding PathingConfig.AutoFightConfig.PickDropsAfterFightSeconds}" />
                                 </Grid>
 
-                                <!-- 聚集材料动作 -->
+                                <!-- Gather Materials Action -->
                                 <Grid Margin="16,8,16,4">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -1776,10 +1776,10 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                         <ui:TextBlock FontTypography="Body"
-                                                      Text="{i18n:T 聚集材料动作}"
+                                                      Text="{i18n:T Gather Materials Action}"
                                                       TextWrapping="Wrap" />
                                         <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                      Text="{i18n:T 战斗结束后，如存在(万叶/琴)，则执行长E聚集材料动作}"
+                                                      Text="{i18n:T 'After combat, if Kazuha or Jean is present, hold Elemental Skill to gather materials'}"
                                                       TextWrapping="Wrap" />
                                     </StackPanel>
                                     <ui:ToggleSwitch Grid.Column="1"
@@ -1787,7 +1787,7 @@
                                                      IsChecked="{Binding PathingConfig.AutoFightConfig.KazuhaPickupEnabled, Mode=TwoWay}" />
                                 </Grid>
 
-                                <!-- 二次拾取 -->
+                                <!-- Secondary Pickup -->
                                 <Grid Margin="16,4,16,12"
                                       Visibility="{Binding PathingConfig.AutoFightConfig.KazuhaPickupEnabled, Converter={StaticResource BooleanToVisibilityConverter}}">
                                     <Grid.ColumnDefinitions>
@@ -1796,10 +1796,10 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                         <ui:TextBlock FontTypography="Body"
-                                                      Text="{i18n:T 二次拾取}"
+                                                      Text="{i18n:T Secondary Pickup}"
                                                       TextWrapping="Wrap" />
                                         <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                      Text="{i18n:T 琴首次拾取空，再次拾取。即使万叶刚使用过技能，也会强制再次拾取。}"
+                                                      Text="{i18n:T Jean picks up again if the first attempt is empty. Force-picks up again even if Kazuha just used his skill.}"
                                                       TextWrapping="Wrap" />
                                     </StackPanel>
                                     <ui:ToggleSwitch Grid.Column="1"
@@ -1808,7 +1808,7 @@
                                                      IsChecked="{Binding PathingConfig.AutoFightConfig.QinDoublePickUp, Mode=TwoWay}" />
                                 </Grid>
 
-                                <!-- 基于经验值判断拾取 -->
+                                <!-- Determine picking based on experience value -->
                                 <Grid Margin="16,8,16,12">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -1816,10 +1816,10 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                         <ui:TextBlock FontTypography="Body"
-                                                      Text="{i18n:T 基于经验值判断拾取(经验值57/58/60，不含传奇120等数字)}"
+                                                      Text="{i18n:T Judge pickup by EXP values (57/58/60; excludes Legendary 120 and similar)}"
                                                       TextWrapping="Wrap" />
                                         <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                      Text="{i18n:T 未能检测到经验值图标时跳过战斗后拾取动作}"
+                                                      Text="{i18n:T Skip post-combat pickup if the EXP icon is not detected}"
                                                       TextWrapping="Wrap" />
                                     </StackPanel>
                                     <ui:ToggleSwitch Grid.Column="1"
@@ -1827,7 +1827,7 @@
                                                      IsChecked="{Binding PathingConfig.AutoFightConfig.ExpBasedPickupEnabled, Mode=TwoWay}" />
                                 </Grid>
 
-                                <!-- 拾取战斗人次阈值 -->
+                                <!-- Pickup Combat Count Threshold -->
                                 <Grid Margin="16,8,16,12">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -1835,10 +1835,10 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                         <ui:TextBlock FontTypography="Body"
-                                                      Text="{i18n:T 拾取战斗人次阈值}"
+                                                      Text="{i18n:T Pickup Combat Count Threshold}"
                                                       TextWrapping="Wrap" />
                                         <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                      Text="{i18n:T 当战斗人次小于一定次数时，不触发拾取掉落物和万叶拾取配置，只有不小于2时才生效}"
+                                                      Text="{i18n:T 'When the combat participant count is below a threshold, skip drop pickup and Kazuha pickup settings. Only takes effect when the value is at least 2.'}"
                                                       TextWrapping="Wrap" />
                                     </StackPanel>
                                     <ui:TextBox Grid.Column="1"
@@ -1847,7 +1847,7 @@
                                                 Text="{Binding PathingConfig.AutoFightConfig.BattleThresholdForLoot}" />
                                 </Grid>
 
-                                <!-- 只拾取精英掉落模式 -->
+                                <!-- Elite Drops Only -->
                                 <Grid Margin="16,8,16,12">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -1855,10 +1855,10 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                         <ui:TextBlock FontTypography="Body"
-                                                      Text="{i18n:T 只拾取精英掉落模式}"
+                                                      Text="{i18n:T Elite Drops Only}"
                                                       TextWrapping="Wrap" />
                                         <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                      Text="{i18n:T 需要路径文件支持，需勾选区分怪物拾取才生效。只拾取标记为精英或传奇的点位}"
+                                                      Text="{i18n:T Requires path-file support and Distinguish Monster Pickup. Only picks up points marked Elite or Legendary}"
                                                       TextWrapping="Wrap" />
                                     </StackPanel>
                                     <ComboBox Grid.Column="1"
@@ -1870,7 +1870,7 @@
                                               SelectedValue="{Binding PathingConfig.AutoFightConfig.OnlyPickEliteDropsMode}" />
                                 </Grid>
 
-                                <!-- 万叶拾取队伍名 -->
+                                <!-- Kazuha Pickup Party Name -->
                                 <Grid Margin="16,8,16,16">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -1878,10 +1878,10 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                         <ui:TextBlock FontTypography="Body"
-                                                      Text="{i18n:T 万叶拾取队伍名}"
+                                                      Text="{i18n:T Kazuha Pickup Party Name}"
                                                       TextWrapping="Wrap" />
                                         <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                      Text="{i18n:T 战斗结束后，如果不存在万叶，则切换至存在万叶的队伍}"
+                                                      Text="{i18n:T 'After combat, if Kazuha is not in the party, switch to a party that has him'}"
                                                       TextWrapping="Wrap" />
                                     </StackPanel>
                                     <ui:TextBox Grid.Column="1"
@@ -1906,12 +1906,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 自动战斗超时(秒)}"
+                                  Text="{i18n:T Auto Combat Timeout (s)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 到达指定时间后，自动停止战斗}"
+                                  Text="{i18n:T Stop combat automatically when the time is reached}"
                                   TextWrapping="Wrap" />
                     <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -1924,12 +1924,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="2"
                                   FontTypography="Body"
-                                  Text="{i18n:T 游泳检测(自动战斗过程中)}"
+                                  Text="{i18n:T Swim Detection (during auto combat)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="2"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 先回战斗节点，失败则去七天神像}"
+                                  Text="{i18n:T 'Return to the combat node first; if that fails, go to a Statue of The Seven'}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -1941,7 +1941,7 @@
                 </StackPanel>
             </ui:CardExpander>
 
-            <!-- 自动吃食物 -->
+            <!-- Eat food automatically -->
             <ui:CardExpander Margin="0,0,0,12" ContentPadding="0" Visibility="{Binding ShowPathingSettings, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <ui:CardExpander.Icon>
                     <ui:FontIcon Glyph="&#x1F35C;" Style="{StaticResource FaFontIconStyle}" />
@@ -1961,16 +1961,16 @@
                                   FontTypography="Body"
                                   Text=""
                                   TextWrapping="Wrap">
-                            <Run Text="{i18n:T 自动吃食物配置 -}" />
+                            <Run Text="{i18n:T Auto Food Settings -}" />
                             <Hyperlink Command="{Binding GoToAutoEatUrlCommand}"
                                    Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
-                            <Run Text="{i18n:T 点击查看调用方法}" />
+                            <Run Text="{i18n:T View the API usage}" />
                         </Hyperlink>
                         </ui:TextBlock>
                         <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  TextWrapping="Wrap" Text="{i18n:T 供JS脚本调用Buff类食物配置；食物名称会忽略“美味的”等前缀，请填不带前缀的名称}" />
+                                  TextWrapping="Wrap" Text="{i18n:T Buff food settings for JS scripts. Prefixes such as “Delicious” are ignored; enter the name without a prefix.}" />
                     </Grid>
                 </ui:CardExpander.Header>
                 <StackPanel>
@@ -1986,12 +1986,12 @@
                         <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 默认的攻击类料理名称}"
+                                  Text="{i18n:T Default ATK Dish Name}"
                                   TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  TextWrapping="Wrap" Text="{i18n:T 入参 foodEffectType 为 1 时使用}" />
+                                  TextWrapping="Wrap" Text="{i18n:T Used when the foodEffectType argument is 1}" />
                         <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
                                 Grid.Column="1"
@@ -2013,12 +2013,12 @@
                         <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 默认的冒险类料理名称}"
+                                  Text="{i18n:T Default Adventurer Dish Name}"
                                   TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  TextWrapping="Wrap" Text="{i18n:T 入参 foodEffectType 为 2 时使用}" />
+                                  TextWrapping="Wrap" Text="{i18n:T Used when the foodEffectType argument is 2}" />
                         <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
                                 Grid.Column="1"
@@ -2040,12 +2040,12 @@
                         <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 默认的防御类料理名称}"
+                                  Text="{i18n:T Default DEF Dish Name}"
                                   TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  TextWrapping="Wrap" Text="{i18n:T 入参 foodEffectType 为 3 时使用}" />
+                                  TextWrapping="Wrap" Text="{i18n:T Used when the foodEffectType argument is 3}" />
                         <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
                                 Grid.Column="1"
@@ -2073,12 +2073,12 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="{i18n:T Shell执行配置}"
+                                      Text="{i18n:T Shell Execution Settings}"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      TextWrapping="Wrap" Text="{i18n:T 在本组中执行Shell命令会使用这里的配置。如关闭此项，则使用默认配置。}" />
+                                      TextWrapping="Wrap" Text="{i18n:T 'Shell commands in this group use these settings. If disabled, the default settings are used.'}" />
                         <ui:ToggleSwitch Grid.Row="0"
                                          Grid.RowSpan="2"
                                          Grid.Column="1"
@@ -2099,12 +2099,12 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="{i18n:T 禁用Shell任务}"
+                                      Text="{i18n:T Disable Shell Tasks}"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="{i18n:T 如果打开，则Shell任务会被跳过执行}"
+                                      Text="{i18n:T 'If enabled, Shell tasks are skipped'}"
                                       TextWrapping="Wrap" />
                         <ui:ToggleSwitch Grid.Row="0"
                                          Grid.RowSpan="2"
@@ -2123,7 +2123,7 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="{i18n:T Shell执行超时}"
+                                      Text="{i18n:T Shell Execution Timeout}"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
@@ -2131,10 +2131,10 @@
                                       TextWrapping="Wrap">
                             <ui:TextBlock.Style>
                                 <Style TargetType="ui:TextBlock">
-                                    <Setter Property="Text" Value="{i18n:T 最长等待命令返回的时间，单位秒。如果时间小于等于0则不等待，直接返回。}" />
+                                    <Setter Property="Text" Value="{i18n:T 'Max wait for the command result, in seconds. If ≤ 0, return immediately without waiting.'}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsPulonia}" Value="True">
-                                            <Setter Property="Text" Value="等待进程退出的最长秒数；超时会结束进程。小于等于 0 时不设额外时限，仍等待进程结束。节点执行策略的超时限制也会生效。" />
+                                            <Setter Property="Text" Value="The maximum number of seconds to wait for the process to exit; a timeout will terminate the process. If it is less than or equal to 0, no additional time limit is set and the process is still waited for to end. Timeout limits for node execution policies also take effect." />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -2158,12 +2158,12 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="{i18n:T 隐藏命令执行窗口}"
+                                      Text="{i18n:T Hide Command Window}"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="{i18n:T 推荐启用，不然会有一个大黑框。}"
+                                      Text="{i18n:T Recommended; otherwise a large black frame will appear.}"
                                       TextWrapping="Wrap" />
                         <ui:ToggleSwitch Grid.Row="0"
                                          Grid.RowSpan="2"
@@ -2182,12 +2182,12 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="{i18n:T 在Log中记录命令输出}"
+                                      Text="{i18n:T Log command output}"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="{i18n:T 打开的话若命令有输出会在Log中显示，关闭则不显示。(只有命令执行成功且有输出才会显示)}"
+                                      Text="{i18n:T 'When enabled, command output is shown in the log if present. When disabled, it is hidden. (Only shown when the command succeeds and has output.)'}"
                                       TextWrapping="Wrap" />
                         <ui:ToggleSwitch Grid.Row="0"
                                          Grid.RowSpan="2"
@@ -2214,13 +2214,13 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="地图追踪动作配置"
+                                      Text="Map tracking action configuration"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                       TextWrapping="Wrap">
-                            地图追踪到达目标点的时候会执行一些动作，有些动作必须配置对应角色在队伍内的位置
+                            When the map tracking reaches the target point, some actions will be performed. Some actions must be configured with the corresponding character's position in the team.
                         </ui:TextBlock>
 
                     </Grid>
@@ -2238,12 +2238,12 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="进行普通攻击的角色在队伍内的编号"
+                                      Text="The number of the character in the team who performs normal attacks"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="一般用于收集需要元素反应才能采集的植物"
+                                      Text="Generally used to collect plants that require elemental reactions to collect"
                                       TextWrapping="Wrap" />
                         <ComboBox Grid.Row="0"
                                   Grid.RowSpan="2"
@@ -2264,12 +2264,12 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="释放元素战技的角色在队伍内的编号"
+                                      Text="The number of the character in the team who releases elemental combat skills"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="用于采集石珀等"
+                                      Text="Used to collect stone amber, etc."
                                       TextWrapping="Wrap" />
                         <ComboBox Grid.Row="0"
                                   Grid.RowSpan="2"

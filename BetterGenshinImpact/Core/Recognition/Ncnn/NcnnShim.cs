@@ -6,7 +6,7 @@ using System.Text;
 
 namespace BetterGenshinImpact.Core.Recognition.Ncnn;
 
-/// <summary>单次推理的输入；float CHW 与 8bit 像素二选一。</summary>
+/// <summary>Input for single inference; choose one of float CHW and 8bit pixels. </summary>
 public sealed record NcnnInput
 {
     public required string Name { get; init; }
@@ -30,20 +30,20 @@ public sealed record NcnnInput
         };
 }
 
-/// <summary>一次推理的输出：元信息 + 紧凑 fp32 数据。</summary>
+/// <summary>The output of one inference: meta information + compact fp32 data. </summary>
 public sealed record NcnnOutput(NcnnTensorInfo Info, float[] Data);
 
 /// <summary>
-///     ncnn_shim.dll 的动态加载封装（NativeLibrary 裸名解析：普通构建探测 deps.json 的
-///     runtimes/win-x64/native/，单文件发布探测 exe 旁，两种布局由 .NET 标准机制自动处理）。
-///     旧接口始终可用；新接口（版本化选项、富元信息、指针直输、设备详情）按导出探测，缺失时降级。
-///     会话级互操作经由 <see cref="INcnnShim" /> 抽象，便于推理层单测注入托管替身。
+///     Dynamic loading package of ncnn_shim.dll (NativeLibrary naked name resolution: common build detection deps.json
+///     runtimes/win-x64/native/, next to single-file release detection exe, both layouts are handled automatically by .NET standard mechanisms).
+///     The old interface is always available; the new interface (versioning options, rich metadata, pointer direct input, device details) is detected as exported and downgraded when missing.
+///     Session-level interop via the <see cref="INcnnShim" /> abstraction, which facilitates inference layer single-test injection of managed doubles.
 /// </summary>
 public sealed class NcnnShim : INcnnShim
 {
     /// <summary>
-    ///     运行库缺失或版本过旧（缺少 shim_create_ex / shim_infer_ex 两个关键导出）的统一提示文案；
-    ///     OCR / YOLO 装配与启动校验共用，调用方在其后拼接各自的处置建议。
+    ///     A unified prompt text for missing or out-of-date runtime libraries (missing two key exports of shim_create_ex / shim_infer_ex);
+    ///     The OCR / YOLO assembly is shared with the startup verification, and the caller then splices the respective processing suggestions.
     /// </summary>
     public const string ShimMissingOrOutdatedText =
         "ncnn_shim.dll 缺失或版本过旧（缺少 shim_create_ex / shim_infer_ex）";
@@ -95,8 +95,8 @@ public sealed class NcnnShim : INcnnShim
     private delegate int DeviceNameDelegate(int index, [Out] byte[] buffer, int bufferSize);
 
     /// <summary>
-    ///     加载 shim 并绑定全部必需导出；缺少任一导出直接抛错，不再支持旧版 DLL。
-    ///     <paramref name="dllPath" /> 为空时按标准机制裸名解析（测试可用显式路径注入替身）。
+    ///     Load the shim and bind all required exports; if any export is missing, an error will be thrown. Older DLLs are no longer supported.
+    ///     When <paramref name="dllPath" /> is empty, naked name resolution is performed according to the standard mechanism (explicit paths can be used to inject surrogates for testing).
     /// </summary>
     public NcnnShim(string? dllPath = null)
     {
@@ -111,7 +111,7 @@ public sealed class NcnnShim : INcnnShim
         _getOutputName = GetExport<GetNameDelegate>(_library, "shim_get_output_name");
     }
 
-    /// <summary>只探测导出表、不构造会话：供启动校验与设置页判断运行库版本，永远不抛异常。</summary>
+    /// <summary>Only detects the export table and does not construct a session: it is used for startup verification and setting pages to determine the runtime version, and never throws an exception. </summary>
     public static bool IsSupported()
     {
         try
@@ -126,10 +126,10 @@ public sealed class NcnnShim : INcnnShim
         }
     }
 
-    /// <summary>创建会话：全部参数经由版本化结构下发，且在 load_param 之前写入。</summary>
+    /// <summary>Create session: All parameters are delivered through the versioned structure and written before load_param. </summary>
     public nint Create(NcnnNetOptions options)
     {
-        // 原生侧在 shim_create_ex 内部同步读取路径字符串，必须等调用返回后才能释放。
+        // The native side reads the path string synchronously inside shim_create_ex and must wait for the call to return before it can be released.
         using var native = NativeOptions.Create(options);
         return _createEx(native.Pointer);
     }
@@ -137,7 +137,7 @@ public sealed class NcnnShim : INcnnShim
     public void Destroy(nint handle) => _destroy(handle);
 
     /// <summary>
-    ///     多输入多输出推理：输出带 dims/w/h/c/elembits/cstep，数据已由 shim 拷成紧凑 fp32。
+    ///     Multi-input multi-output inference: the output has dims/w/h/c/elembits/cstep, and the data has been copied to compact fp32 by shim.
     /// </summary>
     public IReadOnlyList<NcnnOutput> InferEx(nint handle,
         IReadOnlyList<NcnnInput> inputs, IReadOnlyList<string> outputNames,
@@ -174,7 +174,7 @@ public sealed class NcnnShim : INcnnShim
                 }
                 else
                 {
-                    throw new ArgumentException($"输入 {input.Name} 没有数据。");
+                    throw new ArgumentException($"Input {input.Name} No data.");
                 }
 
                 var namePtr = Marshal.StringToHGlobalAnsi(input.Name);
@@ -214,7 +214,7 @@ public sealed class NcnnShim : INcnnShim
             var tensorSize = Marshal.SizeOf<ShimTensor>();
             outputsPtr = Marshal.AllocHGlobal(tensorSize * outputNames.Count);
             var rc = _inferEx(handle, inputsPtr, inputs.Count, namesPtr, outputNames.Count, extractorPtr, outputsPtr);
-            if (rc != 0) throw new InvalidOperationException($"ncnn infer_ex 失败，错误码 {rc}。");
+            if (rc != 0) throw new InvalidOperationException($"ncnn infer_ex failed with error code {rc}.");
 
             var result = new List<NcnnOutput>(outputNames.Count);
             for (var i = 0; i < outputNames.Count; i++)
@@ -264,35 +264,35 @@ public sealed class NcnnShim : INcnnShim
         return names;
     }
 
-    // ---------------- 静态：设备与默认参数查询 ----------------
+    // ---------------- Static: device and default parameter query ----------------
 
     private static readonly object LibraryLock = new();
     private static readonly Dictionary<string, nint> Libraries = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>裸名加载名，与 NuGet 包 BetterGI.NcnnShim 的 runtimes/win-x64/native/ 产物同名。</summary>
+    /// <summary>The naked name load name has the same name as the runtimes/win-x64/native/ product of the NuGet package BetterGI.NcnnShim. </summary>
     private const string ShimLibraryName = "ncnn_shim";
     private static readonly object DeviceLock = new();
     private static NcnnDeviceQuery? _devices;
 
     private static nint GetLibrary(string? dllPath)
     {
-        // 缓存键：裸名模式用固定键（dllPath 为 null 会破坏字典查找）
+        // Cache key: Use fixed key for naked name mode (dllPath being null will break the dictionary lookup)
         var key = string.IsNullOrEmpty(dllPath) ? ShimLibraryName : dllPath;
         lock (LibraryLock)
         {
             if (Libraries.TryGetValue(key, out var library)) return library;
             if (string.IsNullOrEmpty(dllPath))
             {
-                // 候选按序探测（全部命中即用绝对路径 Load，不依赖 deps.json 探测——
-                // 单文件发布嵌入 deps 且 Assembly.Location 为空，assembly 重载解析不可靠）：
-                // 1) 标准机制：deps.json 探测（普通构建命中 runtimes/win-x64/native/）
+                // Candidate sequential detection (all hits use absolute path Load, do not rely on deps.json detection——
+                // Single file release embeds deps and Assembly.Location is empty, assembly overload resolution is unreliable):
+                // 1) Standard mechanism: deps.json detection (normal build hits runtimes/win-x64/native/)
                 if (NativeLibrary.TryLoad(ShimLibraryName, typeof(NcnnShim).Assembly, null, out library))
                 {
                     Libraries[key] = library;
                     return library;
                 }
-                // 2) 单文件发布（PublishSingleFile）：native 库扁平化到 exe 旁
-                // 3) runtimes 树（BaseDirectory + runtimes/win-x64/native/）
+                // 2) Single file publishing (PublishSingleFile): the native library is flattened next to the exe
+                // 3) runtimes tree (BaseDirectory + runtimes/win-x64/native/)
                 var baseDir = AppContext.BaseDirectory;
                 foreach (var candidate in new[]
                          {
@@ -319,8 +319,8 @@ public sealed class NcnnShim : INcnnShim
     }
 
     /// <summary>
-    ///     枚举 Vulkan 设备（首次调用会初始化 ncnn 的 Vulkan 实例，之后随进程常驻）。
-    ///     运行库缺失或导出缺失直接抛错，由启动校验转成可读提示。
+    ///     Enumerate Vulkan devices (the first call will initialize the Vulkan instance of ncnn, and then it will persist with the process).
+    ///     If the runtime library is missing or the export is missing, an error will be thrown directly, and the startup verification will be converted into a readable prompt.
     /// </summary>
     public static NcnnDeviceQuery QueryDevices(string? dllPath = null)
     {
@@ -342,11 +342,11 @@ public sealed class NcnnShim : INcnnShim
     private delegate void DestroyGpuInstanceDelegate();
 
     /// <summary>
-    ///     退出前销毁 ncnn Vulkan 全局实例：shim 侧先关闭懒创建闸门再销毁，使拆卸期
-    ///     atexit 的 destroy_gpu_instance 走 created==0 早退，不再进 Intel ICD（igvk64）
-    ///     的拆卸路径——该路径在 loader lock 下会 fail-fast（WinDbg 实证 0xc0000409/7）。
-    ///     仅当本进程加载过 shim 时执行；导出缺失视为运行库版本错配，记调试日志后跳过。
-    ///     永远不抛异常（退出路径）。
+    ///     Destroy the ncnn Vulkan global instance before exiting: the shim side first closes the lazy creation gate and then destroys it, so that the disassembly period
+    ///     Atexit's destroy_gpu_instance goes to created==0 and exits early, no longer entering Intel ICD (igvk64)
+    ///     Teardown path - this path will fail-fast under loader lock (WinDbg evidence 0xc0000409/7).
+    ///     It is only executed when the shim has been loaded in this process; missing exports are regarded as runtime library version mismatches and will be skipped after recording the debugging log.
+    ///     Never throw an exception (exit path).
     /// </summary>
     public static bool TryDestroyGpuInstance()
     {
@@ -354,9 +354,9 @@ public sealed class NcnnShim : INcnnShim
         {
             lock (LibraryLock)
             {
-                if (Libraries.Count == 0) return false; // 本进程从未用过 ncnn：连库都不加载
-                // 逐个已加载的模块调用：显式路径加载与裸名加载可能同时存在缓存条目，
-                // 只要任一模块带该导出就说明是同一份 ncnn 全局状态（同路径重复 Load 不会产生第二份）。
+                if (Libraries.Count == 0) return false; // This process has never used ncnn: not even the library is loaded.
+                // Called one loaded module at a time: cache entries may exist for both explicit path loading and naked name loading.
+                // As long as any module has this export, it means that it is the same ncnn global state (repeated Load with the same path will not generate a second copy).
                 var destroyed = false;
                 foreach (var library in Libraries.Values)
                 {
@@ -376,9 +376,9 @@ public sealed class NcnnShim : INcnnShim
 
     private static nint RequireLibrary(string? dllPath)
     {
-        // 裸名模式下由 GetLibrary 在找不到时抛 NcnnUnavailableException；显式路径仍保留存在性检查
+        // In naked name mode, GetLibrary throws NcnnUnavailableException when it is not found; explicit paths still retain existence checks.
         if (!string.IsNullOrEmpty(dllPath) && !File.Exists(dllPath))
-            throw new NcnnUnavailableException($"ncnn 运行库缺失：{dllPath}");
+            throw new NcnnUnavailableException($"ncnn runtime library is missing: {dllPath}");
         return GetLibrary(dllPath);
     }
 
@@ -406,18 +406,18 @@ public sealed class NcnnShim : INcnnShim
             var end = Array.IndexOf(buffer, (byte)0);
             var name = Encoding.UTF8.GetString(buffer, 0, end < 0 ? buffer.Length : end);
             devices.Add(new NcnnDeviceInfo(i,
-                string.IsNullOrWhiteSpace(name) ? $"Vulkan 设备 {i}" : name, typeCode));
+                string.IsNullOrWhiteSpace(name) ? $"Vulkan device {i}" : name, typeCode));
         }
 
         return new NcnnDeviceQuery(devices, defaultIndex);
     }
 
-    /// <summary>读取单个设备的完整能力与显存预算；查询失败即抛错，不返回半残详情。</summary>
+    /// <summary>Read the complete capabilities and memory budget of a single device; if the query fails, an error will be thrown, and half-remaining details will not be returned. </summary>
     public static NcnnDeviceDetails QueryDeviceDetails(int index, string? dllPath = null)
     {
         var library = RequireLibrary(dllPath);
         if (!NativeLibrary.TryGetExport(library, "shim_get_device_info", out var address))
-            throw new NotSupportedException("ncnn_shim.dll 版本过旧：缺少 shim_get_device_info，无法读取设备详情。");
+            throw new NotSupportedException("The ncnn_shim.dll version is out of date: shim_get_device_info is missing and device details cannot be read.");
 
         var getInfo = Marshal.GetDelegateForFunctionPointer<DeviceInfoDelegate>(address);
         var size = Marshal.SizeOf<ShimDeviceInfo>();
@@ -426,7 +426,7 @@ public sealed class NcnnShim : INcnnShim
         {
             Marshal.StructureToPtr(new ShimDeviceInfo { Size = size }, ptr, false);
             if (getInfo(index, ptr) != 0)
-                throw new NcnnUnavailableException($"读取 Vulkan 设备 {index} 的详情失败，请检查显卡驱动或改用 CPU 计算。");
+                throw new NcnnUnavailableException($"Failed to read details of Vulkan device {index}, please check the graphics driver or use CPU calculations instead.");
             var info = Marshal.PtrToStructure<ShimDeviceInfo>(ptr);
             return new NcnnDeviceDetails(index, info.Name ?? "", info.DriverName ?? "", info.Type,
                 info.VendorId, info.DeviceId, info.ApiVersion, info.DriverVersion, info.DriverId,
@@ -450,24 +450,24 @@ public sealed class NcnnShim : INcnnShim
         }
     }
 
-    /// <summary>显存预算（MB）；驱动未提供预算时返回 0 表示未知。</summary>
+    /// <summary>Video memory budget (MB); when the driver does not provide a budget, it returns 0 indicating unknown. </summary>
     public static uint QueryHeapBudget(int index, string? dllPath = null)
     {
         var library = RequireLibrary(dllPath);
         if (!NativeLibrary.TryGetExport(library, "shim_get_heap_budget", out var address))
-            throw new NotSupportedException("ncnn_shim.dll 版本过旧：缺少 shim_get_heap_budget。");
+            throw new NotSupportedException("ncnn_shim.dll is out of date: shim_get_heap_budget is missing.");
         return Marshal.GetDelegateForFunctionPointer<HeapBudgetDelegate>(address)(index);
     }
 
     /// <summary>
-    ///     读取 ncnn::Option 的真实默认值；缺导出抛 <see cref="NotSupportedException" />，
-    ///     由调用方决定是否跳过默认值对齐（对齐失败不影响推理正确性）。
+    ///     Read the true default value of ncnn::Option; missing export throws <see cref="NotSupportedException" />,
+    ///     It is up to the caller whether to skip the default value alignment (failure to align does not affect inference correctness).
     /// </summary>
     public static NcnnNetOptions QueryDefaultOptions(string? dllPath = null)
     {
         var library = RequireLibrary(dllPath);
         if (!NativeLibrary.TryGetExport(library, "shim_get_default_options", out var address))
-            throw new NotSupportedException("ncnn_shim.dll 版本过旧：缺少 shim_get_default_options。");
+            throw new NotSupportedException("ncnn_shim.dll is out of date: shim_get_default_options is missing.");
 
         var getDefaults = Marshal.GetDelegateForFunctionPointer<DefaultOptionsDelegate>(address);
         var size = Marshal.SizeOf<ShimNetOptions>();
@@ -514,8 +514,8 @@ public sealed class NcnnShim : INcnnShim
     }
 
     /// <summary>
-    ///     版本化选项的原生块与字符串生命周期容器：<see cref="Pointer" /> 只在 <c>shim_create_ex</c>
-    ///     调用期间有效，调用返回后即可整体释放（ncnn 在 load_param/load_model 中同步读完路径）。
+    ///     Native block and string lifecycle containers for versioning options: <see cref="Pointer" /> only in <c>shim_create_ex</c>
+    ///     It is valid during the call and can be released as a whole after the call returns (ncnn reads the path synchronously in load_param/load_model).
     /// </summary>
     private sealed class NativeOptions : IDisposable
     {
@@ -598,20 +598,20 @@ public sealed class NcnnShim : INcnnShim
     private static T GetExport<T>(nint library, string name) where T : Delegate
     {
         if (!NativeLibrary.TryGetExport(library, name, out var address))
-            throw new EntryPointNotFoundException($"ncnn_shim 导出未找到: {name}");
+            throw new EntryPointNotFoundException($"ncnn_shim export not found: {name}");
         return Marshal.GetDelegateForFunctionPointer<T>(address);
     }
 
     public void Dispose()
     {
-        // 故意不调用 NativeLibrary.Free：
-        // 卸载 ncnn_shim 会执行其 CRT exit 表（execute_onexit_table），静态析构销毁 Vulkan 全局对象，
-        // 实测在进程退出阶段直接 FAST_FAIL_FATAL_APP_EXIT（0xc0000409），把整个宿主一起带走。
-        // 库句柄有意泄漏随进程存活，net 句柄已由各持有方 shim_destroy 释放。
+        // NativeLibrary.Free is intentionally not called:
+        // Uninstalling ncnn_shim will execute its CRT exit table (execute_onexit_table) and statically destroy the Vulkan global object.
+        // The actual test shows that FAST_FAIL_FATAL_APP_EXIT (0xc0000409) is issued directly during the process exit phase, taking away the entire host.
+        // Intentionally leaked library handles survive the process, and the net handle has been shim_destroyed by each holder.
     }
 }
 
-/// <summary>单次推理的 extractor 级选项。</summary>
+/// <summary>Extractor-level options for single-pass inference. </summary>
 public sealed record NcnnExtractorOptions
 {
     public int NumThreads { get; init; }

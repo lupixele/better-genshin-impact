@@ -7,21 +7,21 @@ using System.IO;
 namespace BetterGenshinImpact.GameTask.AutoFight.Factory;
 
 /// <summary>
-/// .txt 战斗策略工厂 — 创建 AutoFightTask（旧版脚本）
+/// .txt Battle Strategy Factory — Create AutoFightTask (legacy script)
 /// </summary>
 public class TxtCombatTaskFactory : ICombatTaskFactory
 {
     /// <summary>
-    /// 创建 txt 策略的自动战斗任务
+    /// Create automatic combat missions with txt strategy
     /// </summary>
-    /// <param name="runtime">战斗任务所在的运行环境</param>
-    /// <param name="config">配置根</param>
-    /// <returns>txt 策略的自动战斗任务</returns>
+    /// <param name="runtime">The operating environment where the combat mission is located</param>
+    /// <param name="config">Configure root </param>
+    /// <returns>txt Strategy’s automatic combat mission</returns>
     public ISoloTask<AutoFightParam, NoData> CreateTask(GameRuntime runtime, AllConfig config)
     {
         return new AutoFightTask(runtime, config);
     }
 
-    /// <summary>本工厂支持的策略类型。</summary>
+    /// <summary>The policy types supported by this factory. </summary>
     public CombatStrategyKind Kinds => CombatStrategyKind.AutoSelect | CombatStrategyKind.Txt;
 }

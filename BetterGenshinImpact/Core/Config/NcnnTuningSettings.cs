@@ -6,36 +6,36 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace BetterGenshinImpact.Core.Config;
 
 /// <summary>
-///     单套 ncnn 调优参数（检测 / 识别 / YOLO 各一份，互不影响）。
+///     A single set of ncnn tuning parameters (one each for detection/recognition/YOLO, without affecting each other).
 ///     <para>
-///         默认值与 <see cref="NcnnNetOptions" /> 保持一致（即 ncnn::Option 的默认构造值）；
-///         启动准备阶段会尝试用 shim 的 <c>shim_get_default_options</c> 校正，旧版 DLL 时沿用这里的默认值。
+///         The default value is consistent with <see cref="NcnnNetOptions" /> (that is, the default constructed value of ncnn::Option);
+///         During the startup preparation phase, an attempt will be made to use shim's <c>shim_get_default_options</c> correction, and the default value here will be used for older versions of DLL.
 ///     </para>
 ///     <para>
-///         fp16 / int8 / winograd / packing 必须在 <c>load_param</c> 之前写入 <c>net-&gt;opt</c>，
-///         因此这些字段由 <see cref="ToNetOptions" /> 在创建会话时一次性下发。
+///         fp16 / int8 / winograd / packing must be written before <c>load_param</c> <c>net-&gt;opt</c>,
+///         Therefore these fields are delivered once by <see cref="ToNetOptions" /> when creating a session.
 ///     </para>
 /// </summary>
 public partial class NcnnTuningSettings : ObservableObject
 {
     public const int DefaultThreads = 4;
-    /// <summary>Vulkan 模式 CPU 侧辅助工作占比很小，默认单线程，不与游戏抢核。</summary>
+    /// <summary>Vulkan mode has a small proportion of auxiliary work on the CPU side. It is single-threaded by default and does not compete with the game for cores. </summary>
     public const int DefaultGpuThreads = 1;
     public const int MaxThreads = 16;
     public const int MaxParallelSessions = 4;
 
-    /// <summary>CPU 模式的推理线程数（ncnn 主性能旋钮）。</summary>
+    /// <summary>Number of inference threads in CPU mode (ncnn main performance knob). </summary>
     [ObservableProperty] private int _threads = DefaultThreads;
 
     /// <summary>
-    ///     Vulkan 模式的线程数：GPU 并行度由着色器 workgroup 决定，与此无关；
-    ///     该值只作用于推理管线中仍由 CPU 执行的部分——回落 CPU 的算子、
-    ///     fp16/bf16 输出下载后的 cast 转换、以及加载时的权重预处理。
-    ///     默认 1：CPU 侧工作占比小，单线程即可，避免与游戏争抢核心。
+    ///     Number of threads in Vulkan mode: GPU parallelism is determined by the shader workgroup and has nothing to do with it;
+    ///     This value only affects the part of the inference pipeline that is still executed by the CPU - operators that fall back to the CPU,
+    ///     fp16/bf16 outputs the cast conversion after downloading and the weight preprocessing when loading.
+    ///     Default 1: The CPU side takes up a small proportion of work and can be single-threaded to avoid competing for cores with the game.
     /// </summary>
     [ObservableProperty] private int _gpuThreads = DefaultGpuThreads;
 
-    // ---------------- 精度 ----------------
+    // ---------------- Accuracy ----------------
     [ObservableProperty] private bool _useFp16Packed = true;
     [ObservableProperty] private bool _useFp16Storage = true;
     [ObservableProperty] private bool _useFp16Arithmetic = true;
@@ -45,7 +45,7 @@ public partial class NcnnTuningSettings : ObservableObject
     [ObservableProperty] private bool _useInt8Arithmetic = true;
     [ObservableProperty] private bool _useBf16Storage;
 
-    // ---------------- 卷积优化 ----------------
+    // ---------------- Convolution optimization ----------------
     [ObservableProperty] private bool _useWinogradConvolution = true;
     [ObservableProperty] private bool _useWinograd23 = true;
     [ObservableProperty] private bool _useWinograd43 = true;
@@ -53,30 +53,30 @@ public partial class NcnnTuningSettings : ObservableObject
     [ObservableProperty] private bool _useSgemmConvolution = true;
     [ObservableProperty] private bool _usePackingLayout = true;
 
-    // ---------------- Vulkan 细节 ----------------
+    // ---------------- Vulkan Details ----------------
     [ObservableProperty] private bool _useCooperativeMatrix = true;
     [ObservableProperty] private bool _useFp16Uniform = true;
     [ObservableProperty] private bool _useInt16Packed = true;
     [ObservableProperty] private bool _useShaderLocalMemory = true;
     [ObservableProperty] private bool _useA53A55OptimizedKernel;
 
-    // ---------------- 并行 ----------------
-    /// <summary>该用途的并行会话数（1 = 单会话顺序执行，保持历史行为）。</summary>
+    // ---------------- Parallel ----------------
+    /// <summary>The number of parallel sessions for this purpose (1 = single-session sequential execution, maintaining historical behavior). </summary>
     [ObservableProperty] private int _parallelSessions = 1;
 
     /// <summary>
-    ///     像素直输：把 8bit 像素缓冲直接交给 ncnn 的 <c>from_pixels</c>，省掉一次 CHW 浮点写入。
-    ///     仅对「输入接受 0–255 且模型内自带归一化」的模型有意义；默认关闭以免改变既有数值语义。
+    ///     Direct pixel input: Directly transfer the 8-bit pixel buffer to ncnn’s <c>from_pixels</c>, eliminating a CHW floating point write.
+    ///     It is only meaningful for models whose inputs accept 0-255 and have built-in normalization; it is turned off by default to avoid changing the existing numerical semantics.
     /// </summary>
     [ObservableProperty] private bool _usePixelInput;
 
-    /// <summary>新建一份与 ncnn::Option 默认一致的参数。</summary>
+    /// <summary>Create a new parameter that is consistent with the default of ncnn::Option. </summary>
     public static NcnnTuningSettings CreateDefault(int threads = DefaultThreads) => new()
     {
         Threads = Math.Clamp(threads, 1, MaxThreads)
     };
 
-    /// <summary>从 shim 读到的真实默认值构造；<paramref name="options" /> 为 null 时回退内置默认。</summary>
+    /// <summary>Constructed from the real default value read from shim; <paramref name="options" /> falls back to the built-in default when it is null. </summary>
     public static NcnnTuningSettings FromNetOptions(NcnnNetOptions? options, int fallbackThreads = DefaultThreads)
     {
         if (options == null) return CreateDefault(fallbackThreads);
@@ -106,7 +106,7 @@ public partial class NcnnTuningSettings : ObservableObject
         };
     }
 
-    /// <summary>深拷贝（配置对象可变，草稿与已保存值必须分离）。</summary>
+    /// <summary>Deep copy (configuration object is mutable, draft and saved values ​​must be separated). </summary>
     public NcnnTuningSettings Clone()
     {
         var copy = new NcnnTuningSettings();
@@ -114,7 +114,7 @@ public partial class NcnnTuningSettings : ObservableObject
         return copy;
     }
 
-    /// <summary>把 <paramref name="other" /> 的全部字段写入当前实例（不替换引用，便于 WPF 绑定保持）。</summary>
+    /// <summary> Writes all the fields of <paramref name="other" /> to the current instance (without replacing the reference, which facilitates WPF binding retention). </summary>
     public void CopyFrom(NcnnTuningSettings other)
     {
         ArgumentNullException.ThrowIfNull(other);
@@ -143,7 +143,7 @@ public partial class NcnnTuningSettings : ObservableObject
         UsePixelInput = other.UsePixelInput;
     }
 
-    /// <summary>越界值修正（旧配置、手改 JSON 或核心数变化后调用）；返回自身便于链式使用。</summary>
+    /// <summary>Correction of out-of-bounds value (called after old configuration, manually modified JSON or core number change); returns itself for chaining use. </summary>
     public NcnnTuningSettings Normalize()
     {
         Threads = Math.Clamp(Threads, 1, MaxThreads);
@@ -158,7 +158,7 @@ public partial class NcnnTuningSettings : ObservableObject
         return copy.Normalize();
     }
 
-    /// <summary>只比较是否变化用的稳定签名（不参与验证指纹；派生属性，不参与 JSON 往返）。</summary>
+    /// <summary>Only compares stable signatures for changes (not involved in fingerprint verification; derived attributes, not involved in JSON round-trip). </summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public string SignatureSuffix => string.Create(CultureInfo.InvariantCulture,
         $"|{Threads}|{GpuThreads}|{B(UseFp16Packed)}{B(UseFp16Storage)}{B(UseFp16Arithmetic)}|" +
@@ -175,17 +175,17 @@ public partial class NcnnTuningSettings : ObservableObject
 
     public override int GetHashCode() => SignatureSuffix.GetHashCode(StringComparison.Ordinal);
 
-    /// <summary>把本套参数展开成 shim 的版本化选项结构（路径与设备由调用方补）。</summary>
+    /// <summary>Expand this set of parameters into shim's versioned option structure (the path and device are filled in by the caller). </summary>
     public NcnnNetOptions ToNetOptions(string paramPath, string modelPath, int gpuIndex, string? paramMemory = null) => new()
     {
         ParamPath = paramPath,
         ModelPath = modelPath,
         ParamMemory = paramMemory,
         GpuIndex = gpuIndex,
-        // GPU / CPU 模式线程数独立：CPU 模式为主推理旋钮；Vulkan 模式只覆盖 CPU 侧辅助工作
+        // GPU / CPU mode thread count independent: CPU mode is the main inference knob; Vulkan mode only covers CPU side auxiliary work
         Threads = Math.Clamp(gpuIndex >= 0 ? GpuThreads : Threads, 1, MaxThreads),
-        // ABI 保留字段但不再暴露配置：openmp_blocktime 仅在 clang/LLVM OpenMP runtime 下生效，
-        // 本项目的 MSVC 构建中 set_kmp_blocktime 为空操作。-1 让 shim 跳过赋值，沿用 ncnn 默认。
+        // ABI retains fields but no longer exposes configuration: openmp_blocktime only takes effect under clang/LLVM OpenMP runtime,
+        // set_kmp_blocktime is a no-op in the MSVC build of this project. -1 causes the shim to skip assignment and use the ncnn default.
         OpenmpBlocktime = -1,
         UseWinogradConvolution = UseWinogradConvolution,
         UseSgemmConvolution = UseSgemmConvolution,
@@ -206,8 +206,8 @@ public partial class NcnnTuningSettings : ObservableObject
         UseFp16Uniform = UseFp16Uniform,
         UseInt16Packed = UseInt16Packed,
         UseShaderLocalMemory = UseShaderLocalMemory,
-        // 不随 UI 暴露的项固定为 ncnn::Option 的默认值：bf16 packed 在部分设备上会让
-        // cooperative matrix 着色器编译失败（B580 + ncnn 20261020 实测崩溃），必须显式关闭。
+        // Items not exposed with the UI are fixed to the default value of ncnn::Option: bf16 packed will cause
+        // The cooperative matrix shader compilation fails (B580 + ncnn 20261020 measured crash) and must be turned off explicitly.
         UseBf16Packed = false,
         UseInt16Storage = true,
         UseInt8Uniform = true,
@@ -216,9 +216,9 @@ public partial class NcnnTuningSettings : ObservableObject
     };
 
     /// <summary>
-    ///     把「仍然是内置默认值」的字段校正为 shim 报告的真实 ncnn 默认值，用户改动过的字段保持不动。
-    ///     内置常量一旦与库版本漂移，就会改变着色器/算子选择（历史上 bf16 packed 的漂移导致 Vulkan 崩溃），
-    ///     因此启动准备阶段用 <c>shim_get_default_options</c> 对齐；线程数属于产品默认，不参与对齐。
+    ///     Correct fields that are "still built-in defaults" to the true ncnn default values ​​reported by shim, and fields that have been changed by the user remain unchanged.
+    ///     Once the built-in constants drift from the library version, they will change the shader/operator selection (historically the drift of bf16 packed caused Vulkan to crash),
+    ///     Therefore, the startup preparation phase uses <c>shim_get_default_options</c> for alignment; the number of threads is the product default and does not participate in alignment.
     /// </summary>
     public void AlignWithDefaults(NcnnTuningSettings shimDefaults)
     {

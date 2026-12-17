@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using BetterGenshinImpact.Core.Config;
@@ -10,8 +10,8 @@ using OpenCvSharp.Internal.Vectors;
 namespace BetterGenshinImpact.Test.Simple.AllMap;
 
 /// <summary>
-/// 运行完毕MapPuzzle就来运行这个
-/// 每次地图更新都需要
+/// After running MapPuzzle, run this
+/// Required for every map update
 /// </summary>
 public class NormalSiftExtractor
 {

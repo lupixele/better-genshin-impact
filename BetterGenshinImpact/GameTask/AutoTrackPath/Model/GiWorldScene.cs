@@ -1,27 +1,27 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 
 namespace BetterGenshinImpact.GameTask.AutoTrackPath.Model;
 
 public class GiWorldScene
 {
     /// <summary>
-    /// 地图名称
+    /// Map name
     /// MapTypes
     /// </summary>
     public string MapName { get; set; } = string.Empty;
 
     /// <summary>
-    /// 场景ID
+    /// Scene ID
     /// </summary>
     public int SceneId { get; set; }
 
     /// <summary>
-    /// 场景描述
+    /// scene description
     /// </summary>
     public string Description { get; set; } = string.Empty;
     
     /// <summary>
-    /// 场景内的坐标点集合
+    /// A collection of coordinate points in the scene
     /// </summary>
     public List<GiTpPosition> Points { get; set; } = new();
 }

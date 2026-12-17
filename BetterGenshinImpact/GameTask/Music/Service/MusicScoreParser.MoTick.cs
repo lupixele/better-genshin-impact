@@ -7,41 +7,41 @@ using System.Text;
 namespace BetterGenshinImpact.GameTask.Music.Service;
 
 /// <summary>
-/// mo-Tick 谱面（<see cref="MusicScoreFormat.MoTick"/>）的解析实现。
-/// 谱面来自 YQ_moTools 录制导出，tick 文本的语法是
-/// 「和弦字母串 + 相对毫秒间隔 + 可选 [延音毫秒]」：
+/// Analysis implementation of mo-Tick chart (<see cref="MusicScoreFormat.MoTick"/>).
+/// The music chart comes from the YQ_moTools recording and export. The syntax of the tick text is
+/// "Chord letter string + relative millisecond interval + optional [sustain milliseconds]":
 /// <code>
-/// A1000F          // 0ms 按 A；1000ms 时按 F
-/// A[800]1000DF    // 0ms 按 A 并按住到 800ms；1000ms 时按 D+F
+/// A1000F // Press A for 0ms; press F for 1000ms
+/// A[800]1000DF // 0ms press A and hold to 800ms; at 1000ms press D+F
 /// </code>
-/// 数字永远是「上一个和弦的按下 → 这个和弦的按下」的间隔，[ms] 不推进时间轴。
-/// 空白与其它字符（. , | + - / 等）按规则静默忽略。
+/// The number is always the interval between "the pressing of the previous chord → the pressing of this chord", [ms] does not advance the time axis.
+/// Whitespace and other characters (., | + - /, etc.) are silently ignored according to the rules.
 /// </summary>
 public sealed partial class MusicScoreParser
 {
     /// <summary>
-    /// YQ_moTools 录制文件的 format 标识，用于在没有 type 字段时识别 mo-Tick 谱面。
+    /// YQ_moTools The format flag of the recorded file, used to identify mo-Tick beats when there is no type field.
     /// </summary>
     private const string MoTickFileFormat = "yqrec.recording";
 
     /// <summary>
-    /// 格式分派中表示 mo-Tick 的内部标识。
+    /// Internal flag representing mo-Tick in format dispatch.
     /// </summary>
     private const string MoTickTypeName = "motick";
 
     /// <summary>
-    /// 单个间隔允许的最大毫秒数（24 小时），用于拦截明显错误的时间数字。
+    /// The maximum number of milliseconds allowed for a single interval (24 hours), used to intercept obviously erroneous time numbers.
     /// </summary>
     private const long MaxGapMilliseconds = 24 * 60 * 60 * 1000;
 
     /// <summary>
-    /// 把 mo-Tick 谱面展开成绝对时间轴。
+    /// Expand the mo-Tick chart into an absolute timeline.
     /// </summary>
-    /// <param name="json">整份谱面 JSON，tick.unit 与 capture 决定时间基准</param>
-    /// <returns>按时间排序的按键事件时间轴</returns>
+    /// <param name="json">The entire chart is JSON, tick.unit and capture determine the time base</param>
+    /// <returns>Key event timeline sorted by time</returns>
     private static PerformanceTimeline ParseMoTickTimeline(JObject json)
     {
-        var tickNode = json["tick"] ?? throw new FormatException("mo-Tick 谱面缺少 tick 字段");
+        var tickNode = json["tick"] ?? throw new FormatException("mo-Tick beatmap is missing tick field");
         string text;
         double unitScale;
         if (tickNode is JObject tickObject)
@@ -51,14 +51,14 @@ public sealed partial class MusicScoreParser
         }
         else
         {
-            // v1 兼容写法：tick 直接是文本，按毫秒处理
+            // v1 compatible writing method: tick is directly text, processed in milliseconds
             text = tickNode.ToString();
             unitScale = 1d;
         }
 
         if (string.IsNullOrWhiteSpace(text))
         {
-            throw new FormatException("mo-Tick 谱面的 tick.text 为空");
+            throw new FormatException("The tick.text of mo-Tick chart is empty");
         }
 
         var events = new List<PerformanceEvent>();
@@ -66,9 +66,9 @@ public sealed partial class MusicScoreParser
         var onset = 0d;
         foreach (var note in ParseMoTickText(text))
         {
-            // 间隔是「上一个和弦的按下 → 这个和弦的按下」，延音不参与推进
+            // The interval is "the pressing of the previous chord → the pressing of this chord", and the sustain does not participate in the advancement.
             onset += note.GapMilliseconds * unitScale;
-            // 没写 [ms] 时视为按下即抬起，仍保留一个可被游戏识别的最小时长
+            // When [ms] is not written, it is regarded as pressing and lifting, and there is still a minimum duration that can be recognized by the game.
             var duration = Math.Max(note.SustainMilliseconds * unitScale, LowestLatencyMilliseconds);
             AddNote(events, TimeSpan.FromMilliseconds(onset), TimeSpan.FromMilliseconds(duration), note.Keys);
             if (onset + duration > end.TotalMilliseconds)
@@ -79,19 +79,19 @@ public sealed partial class MusicScoreParser
 
         if (events.Count == 0)
         {
-            throw new FormatException("mo-Tick 谱面没有解析到任何音符");
+            throw new FormatException("The mo-Tick chart does not resolve any notes.");
         }
 
         return new PerformanceTimeline(ApplyRepeatedKeyGap(events), end);
     }
 
     /// <summary>
-    /// 结构嗅探：YQ_moTools 录制文件不带 type 字段，
-    /// 用 format 标记，或 score_format="tick" 且存在 tick 节点来识别。
-    /// 与演奏无关的其它键值对不参与判断。
+    /// Structure sniffing: YQ_moTools recording files do not have a type field.
+    /// Identified by format tag, or score_format="tick" and presence of tick node.
+    /// Other key-value pairs unrelated to performance are not involved in the judgment.
     /// </summary>
-    /// <param name="json">整份谱面 JSON</param>
-    /// <returns>是否为 mo-Tick 谱面</returns>
+    /// <param name="json">The entire chart JSON</param>
+    /// <returns>Whether it is a mo-Tick chart</returns>
     private static bool IsMoTickJson(JObject json)
     {
         var fileFormat = GetString(json, "format", string.Empty).Trim();
@@ -105,12 +105,12 @@ public sealed partial class MusicScoreParser
     }
 
     /// <summary>
-    /// 解析 tick.unit：v3 起为毫秒；v2 旧文件的 "frame" 需要按采集时长换算成毫秒。
-    /// 未知单位一律报错，避免把按帧/按拍写的谱面静默当成毫秒播放。
+    /// Parsing tick.unit: milliseconds starting from v3; the "frame" of old v2 files needs to be converted into milliseconds based on the collection duration.
+    /// Unknown units will always report an error to avoid playing the silent beats written by frame/beat as milliseconds.
     /// </summary>
-    /// <param name="json">整份谱面 JSON，用于读取 capture</param>
-    /// <param name="tick">tick 节点</param>
-    /// <returns>谱面数值乘以该系数即为毫秒</returns>
+    /// <param name="json">The entire chart JSON, used to read capture</param>
+    /// <param name="tick">tick node </param>
+    /// <returns>The chart value multiplied by this coefficient is milliseconds</returns>
     private static double ResolveTickUnitScale(JObject json, JObject tick)
     {
         var unit = GetString(tick, "unit", "ms").Trim().ToLowerInvariant();
@@ -121,7 +121,7 @@ public sealed partial class MusicScoreParser
 
         if (unit is not ("frame" or "frames"))
         {
-            throw new FormatException($"不支持的 mo-Tick 时间单位：{unit}（仅支持 ms / frame）");
+            throw new FormatException($"Unsupported mo-Tick time unit:{unit}（仅支持 ms / frame）");
         }
 
         var capture = json["capture"] as JObject;
@@ -133,18 +133,18 @@ public sealed partial class MusicScoreParser
                 "mo-Tick 谱面声明 tick.unit=\"frame\"，但 capture.duration_ms / capture.frames 不可用，无法换算毫秒");
         }
 
-        // 录制工具的时间轴：第 0 帧在 0ms，第 frames-1 帧在 duration_ms
+        // Recording tool timeline: frame 0 at 0ms, frames-1 at duration_ms
         return duration / (frames - 1);
     }
 
     /// <summary>
-    /// 把 tick 文本切成和弦序列。
-    /// 规则：连续字母是一个和弦；数字累加为下一个和弦的间隔；
-    /// 紧跟在和弦后的 [数字] 是该和弦的按住时长；空白保留延音可挂接状态，
-    /// 其它字符静默丢弃并中断延音挂接。
+    /// Split tick text into chord sequences.
+    /// Rules: Consecutive letters are a chord; numbers add up to the interval of the next chord;
+    /// The [number] immediately following the chord is the holding time of the chord; leaving it blank leaves the sustain in the hook-up state.
+    /// Other characters are silently discarded and interrupt the sustain hook.
     /// </summary>
-    /// <param name="text">tick 文本</param>
-    /// <returns>按文本顺序排列的和弦</returns>
+    /// <param name="text">tick text</param>
+    /// <returns>Chords in text order</returns>
     private static List<MoTickNote> ParseMoTickText(string text)
     {
         var notes = new List<MoTickNote>();
@@ -155,7 +155,7 @@ public sealed partial class MusicScoreParser
 
         void AddChord()
         {
-            // pendingGap 在累加时就被限制在 MaxGapMilliseconds 以内，这里无需再判上限
+            // pendingGap is limited to MaxGapMilliseconds during accumulation. There is no need to determine the upper limit here.
             notes.Add(new MoTickNote(chord.ToString(), pendingGap, 0));
             chord.Clear();
             pendingGap = 0;
@@ -165,7 +165,7 @@ public sealed partial class MusicScoreParser
         {
             var current = text[index];
 
-            // 空白只影响可读性，不产生时间，也不打断延音挂接
+            // White space only affects readability, does not create time, and does not interrupt sustain hooks.
             if (char.IsWhiteSpace(current))
             {
                 index++;
@@ -178,7 +178,7 @@ public sealed partial class MusicScoreParser
                 continue;
             }
 
-            // 数字是下一个和弦的相对间隔
+            // The number is the relative interval to the next chord
             if (char.IsAsciiDigit(current))
             {
                 if (chord.Length > 0)
@@ -187,20 +187,20 @@ public sealed partial class MusicScoreParser
                 }
 
                 canSustain = false;
-                // 每次累加后立刻判上限：保证 pendingGap 始终不超过 MaxGapMilliseconds，
-                // 下一轮「乘 10 加个位」就不会溢出 long。若把上限检查留到收尾（AddChord），
-                // 超长数字会先溢出回绕成小数值甚至负数，从而静默绕过检查。
+                // The upper limit is determined immediately after each accumulation: ensuring that pendingGap never exceeds MaxGapMilliseconds.
+                // The next round of "multiplying by 10 and adding ones" will not overflow long. If you leave the upper limit check until the end (AddChord),
+                // Very long numbers will first overflow and wrap into decimal values ​​or even negative numbers, thus silently bypassing the check.
                 pendingGap = pendingGap * 10 + (current - '0');
                 if (pendingGap > MaxGapMilliseconds)
                 {
-                    throw new FormatException($"mo-Tick 谱面的间隔过大：{pendingGap}ms");
+                    throw new FormatException($"The interval between mo-Tick charts is too large: {pendingGap}ms");
                 }
 
                 index++;
                 continue;
             }
 
-            // 连续字母是同一个和弦
+            // Consecutive letters are the same chord
             if (char.IsAsciiLetter(current))
             {
                 chord.Append(char.ToUpperInvariant(current));
@@ -208,7 +208,7 @@ public sealed partial class MusicScoreParser
                 continue;
             }
 
-            // 其它字符先收尾当前和弦
+            // Other characters end the current chord first
             if (chord.Length > 0)
             {
                 AddChord();
@@ -220,7 +220,7 @@ public sealed partial class MusicScoreParser
                 var bracketEnd = text.IndexOf(']', index + 1);
                 if (bracketEnd < 0)
                 {
-                    // 未闭合：不当作延音，也不吞掉后面的内容
+                    // Unclosed: It is not treated as a sustain, nor does it swallow up the following content.
                     canSustain = false;
                     index++;
                     continue;
@@ -232,7 +232,7 @@ public sealed partial class MusicScoreParser
                     notes[^1] = notes[^1] with { SustainMilliseconds = sustain };
                 }
 
-                // 一个和弦最多一个延音，第二个方括号按杂字符处理
+                // A chord can have at most one sustain, and the second square bracket is treated as a miscellaneous character.
                 canSustain = false;
                 index = bracketEnd + 1;
                 continue;
@@ -251,13 +251,13 @@ public sealed partial class MusicScoreParser
     }
 
     /// <summary>
-    /// 读取方括号内的延音数值，只接受纯数字（允许首尾空白），其余一律视为无效。
-    /// 累加过程中超过上限立即报错，避免超长数字溢出回绕后绕过上限检查。
+    /// Read the sustain value in square brackets. Only pure numbers are accepted (leaving and trailing blanks are allowed), and the rest are considered invalid.
+    /// When the upper limit is exceeded during the accumulation process, an error will be reported immediately to avoid overflowing and wrapping around long numbers to bypass the upper limit check.
     /// </summary>
-    /// <param name="content">方括号内的文本</param>
-    /// <param name="value">解析结果</param>
-    /// <returns>是否为合法数值</returns>
-    /// <exception cref="FormatException">数值超过允许的最大延音</exception>
+    /// <param name="content">Text within square brackets</param>
+    /// <param name="value">Analysis result</param>
+    /// Is <returns> a legal value </returns>
+    /// <exception cref="FormatException">The value exceeds the maximum allowed sustain </exception>
     private static bool TryReadDigits(string content, out long value)
     {
         value = 0;
@@ -275,11 +275,11 @@ public sealed partial class MusicScoreParser
                 return false;
             }
 
-            // 与间隔同理：边累加边判上限，value 不会超过 MaxGapMilliseconds*10+9，不会溢出
+            // The same as the interval: the upper limit is determined while accumulating. The value will not exceed MaxGapMilliseconds*10+9 and will not overflow.
             value = value * 10 + (c - '0');
             if (value > MaxGapMilliseconds)
             {
-                throw new FormatException($"mo-Tick 谱面的延音过大：{value}ms");
+                throw new FormatException($"The sustain of the mo-Tick chart is too large: {value}ms");
             }
         }
 
@@ -287,10 +287,10 @@ public sealed partial class MusicScoreParser
     }
 
     /// <summary>
-    /// mo-Tick 文本中的一个和弦：按键、相对上一个和弦的间隔、按住时长。
+    /// mo-Tick A chord in the text: key pressed, interval relative to the previous chord, and how long it was held.
     /// </summary>
-    /// <param name="Keys">和弦内的按键字母（可能重复，展开时会去重）</param>
-    /// <param name="GapMilliseconds">相对上一个和弦起点的间隔（毫秒或帧，按 tick.unit 换算）</param>
-    /// <param name="SustainMilliseconds">按住时长（毫秒或帧），0 表示按下即抬起</param>
+    /// <param name="Keys">The key letters within the chord (may be repeated and will be removed when expanded) </param>
+    /// <param name="GapMilliseconds">The interval relative to the starting point of the previous chord (milliseconds or frames, converted by tick.unit) </param>
+    /// <param name="SustainMilliseconds">Press and hold duration (milliseconds or frames), 0 means press and lift </param>
     private sealed record MoTickNote(string Keys, long GapMilliseconds, long SustainMilliseconds);
 }

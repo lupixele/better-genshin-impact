@@ -14,91 +14,91 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
 /// <summary>
-/// 表示一个计划的内存编辑会话，集中管理树包装、撤销、参数预览和保存检查点。
+/// Represents a scheduled in-memory editing session that centrally manages tree wrapping, undo, parameter previews, and save checkpoints.
 /// </summary>
 public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
 {
     /// <summary>
-    /// 单个编辑会话最多保留的结构变更快照数。
+    /// The maximum number of structural change snapshots retained in a single editing session.
     /// </summary>
     private const int MaxUndoCount = 30;
 
     /// <summary>
-    /// 跨计划复制使用的进程内剪贴板。
+    /// In-process clipboard used for cross-schedule copying.
     /// </summary>
     private readonly PuloniaTaskClipboardService _clipboard;
 
     /// <summary>
-    /// 当前可用设置方案的只读副本，由编辑会话统一刷新。
+    /// A read-only copy of the currently available settings, refreshed uniformly by the editing session.
     /// </summary>
     private IReadOnlyList<PuloniaSettingsProfile> _profiles;
 
-    /// <summary>执行器的能力定义，用于与运行时一致的默认参数预览。</summary>
+    /// <summary>Executor capability definition for default parameter preview consistent with runtime. </summary>
     private IReadOnlyList<PuloniaTaskDefinition> _definitions = [];
 
     /// <summary>
-    /// 当前可编辑的持久化计划模型。
+    /// The current editable persistence plan model.
     /// </summary>
     private PuloniaTaskPlan _plan;
 
     /// <summary>
-    /// 最近的变更前快照，末项最先撤销。
+    /// The most recent pre-change snapshot, with the last item undone first.
     /// </summary>
     private readonly List<string> _undoSnapshots = [];
 
     /// <summary>
-    /// 最近一次可合并编辑的标识；连续提交相同标识的编辑（例如逐字输入同一设置）只保留一次撤销快照。
+    /// The ID of the most recent mergeable edit; consecutive edits with the same ID (such as entering the same setting verbatim) retain only one undo snapshot.
     /// </summary>
     private string? _lastUndoMergeKey;
 
     /// <summary>
-    /// 最近一次成功读取或保存后的内容快照；新计划为 null。
+    /// A snapshot of the content after the last successful read or save; new plan is null.
     /// </summary>
     private string? _savedSnapshot;
 
     /// <summary>
-    /// 已折叠的节点 ID；属于编辑器界面状态，不写入计划、不进入撤销或运行快照。
+    /// Collapsed node ID; belongs to the editor interface state and does not write plans, enter undo, or run snapshots.
     /// </summary>
     private readonly HashSet<string> _collapsedNodeIds = new(StringComparer.Ordinal);
 
-    /// <summary>当前计划（含计划引用）的待更新资源数，由页面检查结果更新，不持久化提示状态。</summary>
+    /// <summary>The number of resources to be updated in the current plan (including plan references), updated by the page check results, and the prompt status is not persisted. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasResourceUpdates), nameof(ResourceUpdateSummary))]
     private int _resourceUpdateCount;
 
-    /// <summary>当前计划（含计划引用）的资源读取错误数，避免把缺失资源确认为新版本。</summary>
+    /// <summary>The number of resource reading errors in the current plan (including plan references) to avoid identifying missing resources as new versions. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasResourceUpdates), nameof(ResourceUpdateSummary))]
     private int _resourceErrorCount;
 
-    /// <summary>计划卡片是否有可以更新的资源；其他资源检查失败不隐藏可用项。</summary>
+    /// <summary>Whether the plan card has resources that can be updated; if other resource checks fail, the available items will not be hidden. </summary>
     public bool HasResourceUpdates => ResourceUpdateCount > 0;
 
-    /// <summary>计划卡片的资源检查摘要与批量更新按钮说明。</summary>
+    /// <summary> Resource check summary and batch update button description of the plan card. </summary>
     public string ResourceUpdateSummary => ResourceUpdateCount > 0 && ResourceErrorCount > 0
-        ? $"更新此计划的 {ResourceUpdateCount} 项资源；另有 {ResourceErrorCount} 项检查失败"
-        : ResourceUpdateCount > 0 ? $"更新此计划的 {ResourceUpdateCount} 项任务资源"
-        : ResourceErrorCount > 0 ? $"{ResourceErrorCount} 项资源检查失败，请查看详情"
-        : "任务资源已是本机仓库当前版本";
+        ? $"Updated {ResourceUpdateCount} resources for this plan; {ResourceErrorCount} additional checks failed"
+        : ResourceUpdateCount > 0 ? $"Update {ResourceUpdateCount} task resources for this plan"
+        : ResourceErrorCount > 0 ? $"{ResourceErrorCount} resource check failed, please view details"
+        : "The task resource is already the current version of the local warehouse";
 
-    /// <summary>按稳定树顺序枚举节点，供资源检查和卡片批量确认使用。</summary>
+    /// <summary>Enumerate nodes in stable tree order for resource checking and card batch confirmation. </summary>
     public IEnumerable<PuloniaTaskNodeViewModel> EnumerateNodes() => Flatten(RootNode);
 
     /// <summary>
-    /// 以一次可撤销编辑更新本计划全部指定资源。
-    /// 保存失败时不自动回滚：新引用留在草稿中并显示 LastSaveError，用户可以撤销本次更新或稍后重试保存。
+    /// Update all designated resources in this plan with one undoable edit.
+    /// No automatic rollback when saving fails: the new reference remains in the draft and a LastSaveError is displayed, and the user can undo this update or try saving again later.
     /// </summary>
     public void ApplyConfirmedResourceVersions(IReadOnlyDictionary<string, string> versions,
         IReadOnlyDictionary<string, ScriptResourceReference?>? references = null)
     {
-        // 节点被删除、改了路径或来源（会清空检查结果）时拒绝整批，不部分更新同一计划。
+        // When the node is deleted, the path or source is changed (the check results will be cleared), the entire batch will be rejected and the same plan will not be partially updated.
         var nodes = EnumerateNodes().Where(node => versions.ContainsKey(node.Id)).ToArray();
         if (nodes.Length != versions.Count || nodes.Any(node => !node.CanUpdateResourceVersion
             || node.ResourceCheckError is not null || node.CurrentResourceVersion != versions[node.Id]))
-            throw new InvalidOperationException("资源检查结果已经变化，请重新检查并确认。");
+            throw new InvalidOperationException("The resource check result has changed, please check again and confirm.");
         if (nodes.Length == 0)
             return;
-        // 全部校验通过后才一起更新模型，保留任务参数、开关、目录引用和原执行历史。
+        // The model will be updated together after all verifications pass, and task parameters, switches, directory references and original execution history will be retained.
         ApplyMutation(() =>
         {
             foreach (var node in nodes)
@@ -120,81 +120,81 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 当前树选中的节点。
+    /// The currently selected node in the tree.
     /// </summary>
     [ObservableProperty]
     private PuloniaTaskNodeViewModel? _selectedNode;
 
     /// <summary>
-    /// 当前计划是否包含尚未成功保存的更改。
+    /// Whether the current plan contains changes that have not been successfully saved.
     /// </summary>
     [ObservableProperty]
     private bool _isDirty;
 
     /// <summary>
-    /// 最近一次保存失败信息；成功保存后清空。
+    /// Information about the latest save failure; cleared after successful save.
     /// </summary>
     [ObservableProperty]
     private string? _lastSaveError;
 
     /// <summary>
-    /// 计划的内部根节点；界面只展示其子节点，空白区域命令以该节点为插入目标。
+    /// The internal root node of the plan; the interface only displays its child nodes, and the blank area command uses this node as the insertion target.
     /// </summary>
     public PuloniaTaskNodeViewModel RootNode { get; private set; } = null!;
 
     /// <summary>
-    /// 文档内容、选择或保存状态发生变化时通知页面刷新跨文档命令状态。
+    /// Notify page refresh cross-document command status when document content, selection, or save state changes.
     /// </summary>
     public event EventHandler? Changed;
 
     /// <summary>
-    /// 计划持久化内容发生变化时通知页面安排自动保存；纯选择变化不会触发。
+    /// Notification page schedule auto-save when scheduled persistent content changes; pure selection changes will not trigger.
     /// </summary>
     public event EventHandler? ContentChanged;
 
     /// <summary>
-    /// 节点展开或折叠后通知编辑会话保存界面状态；不改变计划内容。
+    /// After the node is expanded or collapsed, the editing session is notified to save the interface state; the plan content is not changed.
     /// </summary>
     internal event EventHandler? ViewStateChanged;
 
     /// <summary>
-    /// 设置方案列表刷新后通知打开中的设置窗口重新读取方案选项与有效值。
+    /// After the settings plan list is refreshed, the opened settings window will be notified to re-read the plan options and valid values.
     /// </summary>
     internal event EventHandler? ProfilesChanged;
 
-    /// <summary>当前可用的设置方案（按名称排序）。</summary>
+    /// <summary>Currently available settings (sorted by name). </summary>
     internal IReadOnlyList<PuloniaSettingsProfile> Profiles => _profiles;
 
     /// <summary>
-    /// 本计划独立的保存门，确保同一计划的修订始终按顺序写入；删除后不释放，排队的保存通过 <see cref="IsDeleted"/> 退出。
+    /// This plan has an independent save gate to ensure that revisions of the same plan are always written in order; they are not released after deletion, and queued saves are exited through <see cref="IsDeleted"/>.
     /// </summary>
     internal SemaphoreSlim SaveGate { get; } = new(1, 1);
 
     /// <summary>
-    /// 当前编辑模型，仅供保存服务使用。
+    /// The current editing model is only used by the saving service.
     /// </summary>
     internal PuloniaTaskPlan Plan => _plan;
 
-    /// <summary>计划的菜单归属；不参与执行树构建或运行策略。</summary>
+    /// <summary>Planned menu ownership; does not participate in execution tree construction or running strategies. </summary>
     public PuloniaTaskPlanPurpose Purpose => _plan.Purpose;
 
     /// <summary>
-    /// 计划已成功删除；尚未结束的异步编辑操作不能重新将其写入磁盘。
+    /// The plan was deleted successfully; asynchronous edit operations that have not yet ended cannot write it back to disk.
     /// </summary>
     internal bool IsDeleted { get; set; }
 
     /// <summary>
-    /// 计划稳定 ID。
+    /// Plan Stability ID.
     /// </summary>
     public string Id => _plan.Id;
 
     /// <summary>
-    /// 当前文件修订号。
+    /// Current file revision number.
     /// </summary>
     public long Revision => _plan.Revision;
 
     /// <summary>
-    /// 计划名称；失焦提交时形成一次撤销记录。
+    /// Plan name; a revocation record is formed when out-of-focus submission is made.
     /// </summary>
     public string Name
     {
@@ -208,7 +208,7 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
             ApplyMutation(() =>
             {
                 _plan.Name = value;
-                // 默认根节点跟随计划名；用户单独改过根节点名称后不再强制覆盖。
+                // The default root node follows the plan name; after the user individually changes the root node name, it is no longer forced to be overwritten.
                 if (renameRoot)
                     _plan.RootTask.Name = value;
             }, SelectedNode);
@@ -219,7 +219,7 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 计划说明；失焦提交时形成一次撤销记录。
+    /// Plan description; a revocation record is formed when out-of-focus submission is made.
     /// </summary>
     public string? Description
     {
@@ -234,18 +234,18 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 当前是否可以撤销最近一次结构或配置编辑。
+    /// Whether the last structure or configuration edit can currently be undone.
     /// </summary>
     public bool CanUndo => _undoSnapshots.Count > 0;
 
     /// <summary>
-    /// 建立一个已加载或新建的计划编辑会话。
+    /// Creates a loaded or new plan editing session.
     /// </summary>
-    /// <param name="plan">计划模型。</param>
-    /// <param name="profiles">可用设置方案。</param>
-    /// <param name="clipboard">跨计划剪贴板。</param>
-    /// <param name="isNew">是否为尚未保存的新计划。</param>
-    /// <param name="collapsedNodeIds">编辑器记录的已折叠节点；为空时全部展开。</param>
+    /// <param name="plan">Planning model. </param>
+    /// <param name="profiles">Available setup options. </param>
+    /// <param name="clipboard">Cross-plan clipboard. </param>
+    /// <param name="isNew">Whether it is a new plan that has not been saved yet. </param>
+    /// <param name="collapsedNodeIds">Collapsed nodes recorded by the editor; expand all when empty. </param>
     public PuloniaTaskPlanDocumentViewModel(PuloniaTaskPlan plan, IReadOnlyList<PuloniaSettingsProfile> profiles,
         PuloniaTaskClipboardService clipboard, bool isNew, IEnumerable<string>? collapsedNodeIds = null)
     {
@@ -260,16 +260,16 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 指定节点在任务树中是否展开；未记录的节点默认展开。
+    /// Specifies whether the node is expanded in the task tree; unrecorded nodes are expanded by default.
     /// </summary>
-    /// <param name="nodeId">节点 ID。</param>
+    /// <param name="nodeId">Node ID. </param>
     internal bool IsNodeExpanded(string nodeId) => !_collapsedNodeIds.Contains(nodeId);
 
     /// <summary>
-    /// 记录节点展开或折叠；只改变界面状态，不标记计划为已修改。
+    /// Record node expansion or collapse; only change the interface status, do not mark the plan as modified.
     /// </summary>
-    /// <param name="nodeId">节点 ID。</param>
-    /// <param name="isExpanded">是否展开。</param>
+    /// <param name="nodeId">Node ID. </param>
+    /// <param name="isExpanded"> Whether to expand. </param>
     internal void SetNodeExpanded(string nodeId, bool isExpanded)
     {
         var changed = isExpanded ? _collapsedNodeIds.Remove(nodeId) : _collapsedNodeIds.Add(nodeId);
@@ -278,17 +278,17 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 取得仍存在于当前树中的折叠节点 ID，已删除节点的旧记录随之丢弃。
+    /// Get the ID of the collapsed node that still exists in the current tree; old records of deleted nodes are discarded.
     /// </summary>
     internal IReadOnlyCollection<string> GetCollapsedNodeIds()
         => EnumerateNodes().Select(node => node.Id).Where(_collapsedNodeIds.Contains).Distinct(StringComparer.Ordinal).ToArray();
 
     /// <summary>
-    /// 在变更前记录快照并执行一次原子内存编辑。
+    /// Take a snapshot and perform an atomic memory edit before making a change.
     /// </summary>
-    /// <param name="mutation">要执行的编辑。</param>
-    /// <param name="selection">编辑后选中的节点；为空时保持当前选择。</param>
-    /// <param name="undoMergeKey">可合并编辑的标识；与上一次编辑相同时不新增撤销快照，为空表示独立编辑。</param>
+    /// <param name="mutation">The edit to be performed. </param>
+    /// <param name="selection">The selected node after editing; retain the current selection when empty. </param>
+    /// <param name="undoMergeKey">The identifier that can be merged and edited; if it is the same as the last edit, no new undo snapshot will be added. If it is empty, it means independent editing. </param>
     internal void ApplyMutation(Action mutation, PuloniaTaskNodeViewModel? selection, string? undoMergeKey = null)
     {
         ArgumentNullException.ThrowIfNull(mutation);
@@ -306,7 +306,7 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 在目标父节点中插入子树，并作为一次可撤销编辑处理。
+    /// Insert a subtree into the target parent node and treat it as an undoable edit.
     /// </summary>
     internal PuloniaTaskNodeViewModel InsertNode(PuloniaTask task, PuloniaTaskNodeViewModel parent, int index)
     {
@@ -322,13 +322,13 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 移动已有节点，保持节点 ID 和全部参数不变，并禁止形成树环路。
+    /// Move existing nodes, keep the node ID and all parameters unchanged, and prohibit the formation of tree loops.
     /// </summary>
-    /// <param name="node">被移动的节点。</param>
-    /// <param name="targetParent">目标父节点。</param>
-    /// <param name="targetIndex">目标父节点中的插入位置（移动前的索引）。</param>
-    /// <param name="undoMergeKey">撤销合并标识；后续同标识的编辑（例如保留移动前设置）与本次移动合为一步撤销。</param>
-    /// <returns>是否实际发生了移动。</returns>
+    /// <param name="node">The node being moved. </param>
+    /// <param name="targetParent">Target parent node. </param>
+    /// <param name="targetIndex">The insertion position in the target parent node (index before move). </param>
+    /// <param name="undoMergeKey">Undo the merged logo; subsequent edits with the same logo (such as retaining the settings before the move) are combined with this move to be canceled in one step. </param>
+    /// <returns>Whether the movement actually occurred. </returns>
     internal bool MoveNode(PuloniaTaskNodeViewModel node, PuloniaTaskNodeViewModel targetParent, int targetIndex,
         string? undoMergeKey = null)
     {
@@ -362,7 +362,7 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 删除一个非根节点，删除前的完整计划可通过撤销恢复。
+    /// When a non-root node is deleted, the complete plan before deletion can be restored through undo.
     /// </summary>
     internal void RemoveNode(PuloniaTaskNodeViewModel node)
     {
@@ -381,7 +381,7 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 将子树、复制时每个叶子的有效参数和子树外层的有效共享设置存入跨计划剪贴板。
+    /// Saves the subtree, the valid parameters of each leaf at the time of copying, and the valid shared settings of the subtree's outer layer to the cross-plan clipboard.
     /// </summary>
     internal void CopyNode(PuloniaTaskNodeViewModel node)
     {
@@ -390,7 +390,7 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 显式启用指定节点的全部后代，不把父组的临时关闭状态写入子项。
+    /// Explicitly enable all descendants of the specified node, and do not write the temporary shutdown status of the parent group to the children.
     /// </summary>
     internal void EnableAllChildren(PuloniaTaskNodeViewModel node)
     {
@@ -405,7 +405,7 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 收集指定子树中叶子节点复制当时的有效参数。
+    /// Collect the valid parameters at the time of copying the leaf nodes in the specified subtree.
     /// </summary>
     internal IReadOnlyDictionary<string, JObject> CaptureEffectiveLeafParameters(PuloniaTaskNodeViewModel subtree)
     {
@@ -419,7 +419,7 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 比较复制位置改变后各叶子的有效参数，判断是否需要提示继承差异。
+    /// Compare the effective parameters of each leaf after the copy position is changed to determine whether it is necessary to prompt for inheritance differences.
     /// </summary>
     internal bool HasPasteInheritanceDifference(PuloniaTask sourceSubtree, PuloniaTask pastedSubtree,
         IReadOnlyDictionary<string, JObject> sourceEffectiveParameters, PuloniaTaskNodeViewModel targetParent)
@@ -447,13 +447,13 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 保留复制时的有效设置：子树内部的设置随节点复制，只需让子树外层的有效设置与复制时一致。
-    /// 把与复制来源外层不同的设置项写到粘贴的子树根节点上；根节点自身或其方案已设置的项本来就由内部提供，不写。
-    /// 叶子根节点只写其能力使用的设置项。
+    /// Preserve the effective settings at the time of copying: the settings inside the subtree are copied with the node, and you only need to make the effective settings outside the subtree consistent with the time of copying.
+    /// Write the setting items that are different from the outer layer of the copy source to the root node of the pasted subtree; the items set by the root node itself or its scheme are originally provided internally and are not written.
+    /// The leaf root node only writes the setting items used by its capabilities.
     /// </summary>
-    /// <param name="pastedSubtree">待插入的子树（新 ID 副本）。</param>
-    /// <param name="sourceOuterSettings">复制来源子树外层的有效共享设置。</param>
-    /// <param name="targetParent">粘贴位置的父节点。</param>
+    /// <param name="pastedSubtree">The subtree to be inserted (new ID copy). </param>
+    /// <param name="sourceOuterSettings">Copy the valid sharing settings for the outer layer of the source subtree. </param>
+    /// <param name="targetParent">The parent node of the pasted location. </param>
     internal void PreserveCopiedSettings(PuloniaTask pastedSubtree, JObject sourceOuterSettings, PuloniaTaskNodeViewModel targetParent)
     {
         var targetOuter = CaptureOuterSettings(targetParent);
@@ -470,11 +470,11 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 接受自动保存返回的磁盘修订，并保留保存期间产生的新编辑及现有撤销历史。
+    /// Accepts disk revisions returned by autosave and retains new edits and existing undo history made during the save.
     /// </summary>
     internal void AcceptAutoSaved(PuloniaTaskPlan savedPlan)
     {
-        // 只推进当前模型的修订号，不能用较早的保存副本覆盖等待期间产生的新编辑。
+        // Only the current model's revision number is advanced; new edits made while waiting cannot be overwritten with an earlier saved copy.
         _plan.Revision = savedPlan.Revision;
         _savedSnapshot = SerializeForHistory(savedPlan);
         LastSaveError = null;
@@ -484,7 +484,7 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 用磁盘版本替换当前草稿；只由用户明确确认的重新加载操作调用。
+    /// Replaces the current draft with the on-disk version; only called by reload operations explicitly confirmed by the user.
     /// </summary>
     internal void ReplaceFromDisk(PuloniaTaskPlan plan)
     {
@@ -503,7 +503,7 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 更新可用的设置方案，并立即刷新树标记、摘要和打开中的设置窗口。
+    /// Updates available settings schemes and instantly refreshes tree markers, summaries, and open settings windows.
     /// </summary>
     internal void SetProfiles(IReadOnlyList<PuloniaSettingsProfile> profiles)
     {
@@ -514,18 +514,18 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
         ProfilesChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>更新能力定义并刷新有效设置，默认值不写入持久化草稿。</summary>
+    /// <summary>Update capability definitions and refresh effective settings. Default values ​​are not written to the persistent draft. </summary>
     internal void SetDefinitions(IReadOnlyList<PuloniaTaskDefinition> definitions)
     {
         _definitions = definitions;
         RefreshConfigurationSummaries();
     }
 
-    /// <summary>按资源优先、通用类型其次选择能力，与运行构建共用同一查找规则。</summary>
+    /// <summary>Select capabilities by resource first, general type second, and share the same search rules with running builds. </summary>
     private PuloniaTaskDefinition? GetDefinition(PuloniaTask task) => PuloniaParameterResolver.FindDefinition(_definitions, task);
 
     /// <summary>
-    /// 设置保存失败信息而不丢弃当前内存草稿。
+    /// Sets saving failure information without discarding the current memory draft.
     /// </summary>
     internal void SetSaveError(string message)
     {
@@ -534,7 +534,7 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 恢复最近一次变更前快照，撤销仅作用于配置草稿。
+    /// Restore the snapshot before the latest change. Undo only affects the configuration draft.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanUndo))]
     private void Undo()
@@ -544,11 +544,11 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
         var selectedId = SelectedNode?.Id;
         var snapshot = _undoSnapshots[^1];
         _undoSnapshots.RemoveAt(_undoSnapshots.Count - 1);
-        // 撤销后的下一次编辑必须重新记录快照，不能并入已经撤销的编辑。
+        // The next edit after an undo must re-record the snapshot and cannot be merged into the already undone edit.
         _lastUndoMergeKey = null;
         var currentRevision = _plan.Revision;
         _plan = DeserializeHistory(snapshot);
-        // 撤销恢复的是内容而不是磁盘版本；沿用最新修订，避免自动保存被误判为旧版本覆盖。
+        // Undo restores the content rather than the disk version; the latest revision is used to avoid automatic saves being mistakenly overwritten by older versions.
         _plan.Revision = currentRevision;
         LastSaveError = null;
         RebuildTree(selectedId);
@@ -562,7 +562,7 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 树选中项变化时通知页面刷新命令状态；高级设置等编辑器状态由打开的窗口按需计算。
+    /// When the tree selected item changes, the page refresh command status is notified; the editor status such as advanced settings is calculated on demand by the open window.
     /// </summary>
     partial void OnSelectedNodeChanged(PuloniaTaskNodeViewModel? value)
     {
@@ -570,7 +570,7 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 重建树包装并尽量恢复原选中节点。
+    /// Rebuild the tree wrapper and try to restore the original selected nodes.
     /// </summary>
     private void RebuildTree(string? selectedId)
     {
@@ -580,7 +580,7 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 在历史栈未重复时加入变更前快照，并限制会话内存占用。
+    /// Add pre-change snapshots when the history stack is not repeated, and limit session memory usage.
     /// </summary>
     private void RecordUndoSnapshot()
     {
@@ -593,7 +593,7 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 根据当前内容与保存检查点更新脏状态。
+    /// Update dirty state based on current content and saved checkpoints.
     /// </summary>
     private void UpdateDirtyState()
     {
@@ -602,7 +602,7 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
 
 
     /// <summary>
-    /// 计算叶子节点的有效参数及每个顶层字段的最后来源（界面展示文本）。
+    /// Calculate the effective parameters of leaf nodes and the final source of each top-level field (interface display text).
     /// </summary>
     private JObject ResolveEffectiveParameters(PuloniaTask task, IReadOnlyList<PuloniaTask> ancestors,
         out Dictionary<string, string> sources)
@@ -610,38 +610,38 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
         var resolution = ResolveParameters(task, ancestors);
         sources = resolution.Sources.ToDictionary(item => item.Key, item => item.Value switch
         {
-            PuloniaParameterLayer.Default => "能力默认值",
-            PuloniaParameterLayer.Settings => "共享设置",
-            PuloniaParameterLayer.Node => "本任务",
-            _ => "本次调用覆盖"
+            PuloniaParameterLayer.Default => "Capability default value",
+            PuloniaParameterLayer.Settings => "Sharing settings",
+            PuloniaParameterLayer.Node => "This task",
+            _ => "This call covers"
         }, StringComparer.Ordinal);
         return resolution.Parameters;
     }
 
     /// <summary>
-    /// 与运行准备共用 <see cref="PuloniaParameterResolver"/> 解析有效参数；方案缺失时跳过该层而不抛异常，
-    /// 由结果中的缺失列表提示。编辑界面不知道本次运行的调用覆盖，该层不参与预览。
+    /// Shared with run preparation <see cref="PuloniaParameterResolver"/> Parses valid parameters; skips this layer without throwing an exception when the plan is missing.
+    /// Cued by the missing list in the results. The editing interface does not know the call coverage of this run, and this layer does not participate in the preview.
     /// </summary>
-    /// <param name="task">要预览的具体任务。</param>
-    /// <param name="ancestors">由根到父节点的模型链。</param>
+    /// <param name="task">The specific task to preview. </param>
+    /// <param name="ancestors">Model chain from root to parent node. </param>
     private PuloniaParameterResolution ResolveParameters(PuloniaTask task, IReadOnlyList<PuloniaTask> ancestors)
         => PuloniaParameterResolver.Resolve(task, GetDefinition(task), CreateChain([.. ancestors, task]));
 
     /// <summary>
-    /// 把由外到内的节点模型转换为设置链，并按 ID 关联当前已加载的方案；预览中找不到的方案视为缺失。
+    /// Convert the outside-in node model into a settings chain and associate the currently loaded scheme by ID; schemes not found in the preview are considered missing.
     /// </summary>
     private IReadOnlyList<PuloniaSettingLevel> CreateChain(IEnumerable<PuloniaTask> models)
         => models.Select(model => new PuloniaSettingLevel(model, model.Id,
             model.ProfileId is { } profileId ? FindProfile(profileId) : null)).ToArray();
 
-    /// <summary>按 ID 查找已加载的设置方案。</summary>
+    /// <summary>Find loaded setup plans by ID. </summary>
     internal PuloniaSettingsProfile? FindProfile(string profileId)
         => _profiles.FirstOrDefault(profile => profile.Id == profileId);
 
     /// <summary>
-    /// 取得某个位置之下（不含任何子树内部设置）的有效共享设置：设置项 ID 到值。
+    /// Get the valid shared settings below a location (without any subtree internal settings): set item ID to value.
     /// </summary>
-    /// <param name="parent">外层的最近节点；为空时只有目录默认值。</param>
+    /// <param name="parent">The nearest node in the outer layer; only the directory default value when empty. </param>
     internal JObject CaptureOuterSettings(PuloniaTaskNodeViewModel? parent)
     {
         var resolution = PuloniaParameterResolver.ResolveSettings(CreateChain(GetAncestorModels(parent)));
@@ -649,7 +649,7 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 取得从根节点到指定父节点的模型链。
+    /// Gets the model chain from the root node to the specified parent node.
     /// </summary>
     private static IReadOnlyList<PuloniaTask> GetAncestorModels(PuloniaTaskNodeViewModel? parent)
     {
@@ -661,12 +661,12 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 判断模型节点是否是具体能力节点。
+    /// Determine whether the model node is a specific capability node.
     /// </summary>
     private static bool IsLeaf(PuloniaTask task) => task.TaskType != "group";
 
     /// <summary>
-    /// 深度优先枚举节点及其全部后代。
+    /// Depth-first enumeration of a node and all of its descendants.
     /// </summary>
     private static IEnumerable<PuloniaTaskNodeViewModel> Flatten(PuloniaTaskNodeViewModel node)
     {
@@ -677,13 +677,13 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 序列化编辑历史；历史允许暂时无效的草稿，正式保存仍走严格校验。
+    /// Serialized editing history; the history allows temporarily invalid drafts, and strict verification is still carried out when officially saved.
     /// </summary>
     private static string SerializeForHistory(PuloniaTaskPlan plan)
         => JsonConvert.SerializeObject(plan, Formatting.None);
 
     /// <summary>
-    /// 从编辑历史恢复计划，不绕过后续正式保存校验。
+    /// Restoring plans from edit history does not bypass subsequent formal save verification.
     /// </summary>
     private static PuloniaTaskPlan DeserializeHistory(string json)
         => JsonConvert.DeserializeObject<PuloniaTaskPlan>(json, new JsonSerializerSettings
@@ -691,5 +691,5 @@ public partial class PuloniaTaskPlanDocumentViewModel : ObservableObject
             DateParseHandling = DateParseHandling.None,
             MissingMemberHandling = MissingMemberHandling.Error,
             MaxDepth = 256
-        }) ?? throw new JsonSerializationException("撤销快照为空。");
+        }) ?? throw new JsonSerializationException("Undo snapshot is empty.");
 }

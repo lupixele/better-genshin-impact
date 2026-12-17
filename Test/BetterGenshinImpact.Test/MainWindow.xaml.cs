@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using BetterGenshinImpact.Core.Config;
 using BetterGenshinImpact.Test.Dataset;
 using BetterGenshinImpact.Test.Simple;
@@ -55,7 +55,7 @@ public partial class MainWindow : Window
         // FeatureTransfer.Transfer();
 
         // var extractor = new LargeSiftExtractor();
-        // extractor.ExtractAndSaveSift(@"E:\HuiTask\更好的原神\地图匹配\有用的素材\5.2\map_52_2048.png", @"E:\HuiTask\更好的原神\地图匹配\有用的素材\5.2\");
+        // extractor.ExtractAndSaveSift(@"E:\HuiTask\Better Genshin Impact\Map Matching\Useful Materials\5.2\map_52_2048.png", @"E:\HuiTask\Better Genshin Impact\Map Matching\Useful Materials\5.2\");
 
         EntireMapTest.Storage256();
     }
@@ -103,7 +103,7 @@ public partial class MainWindow : Window
         // var pic2 = new Mat(path);
         // CameraOrientationV2 cameraOrientation3 = new();
         // var f3 = cameraOrientation3.PredictRotation(pic2);
-        // Debug.WriteLine("py直接翻译C#版本 方向1:" + f3);
+        // Debug.WriteLine("py directly translates the C# version direction 1:" + f3);
 
         
         var grey = new Mat(path, ImreadModes.Grayscale);

@@ -11,21 +11,21 @@ using BetterGenshinImpact.GameTask.QuestVoice.Core.Tts;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Tts;
 
-/// <summary>VOICEVOX 官方两阶段HTTP协议；不安装模型或启动服务。</summary>
+/// <summary>VOICEVOX Official two-phase HTTP protocol; does not install models or start services. </summary>
 public sealed class VoicevoxTtsProvider(Func<TimeoutSettings, HttpClient> clientFactory) : HttpSpeechProvider(clientFactory)
 {
-    /// <summary>独立能力描述。</summary>
+    /// <summary>Description of independent abilities. </summary>
     public override TtsProviderInfo Info => TtsProviderRegistry.GetInfo("voicevox");
-    /// <summary>style ID和官方普通语音参数范围。</summary>
+    /// <summary>style ID and official normal voice parameter range. </summary>
     protected override void ValidateVoice(AppSettings settings)
     {
         var extra = settings.Extra ?? new();
         if (!int.TryParse(settings.Provider?.VoiceId, NumberStyles.None, CultureInfo.InvariantCulture, out var id) || id < 0)
-            throw Configuration("VOICEVOX 声音必须为有效的 style ID。");
+            throw Configuration("VOICEVOX sound must be a valid style ID.");
         if (!double.IsFinite(extra.Rate) || extra.Rate is < .5 or > 2 || !double.IsFinite(extra.Pitch) || extra.Pitch is < -.15 or > .15)
-            throw Configuration("VOICEVOX 速度应为 0.5～2，音高应为 -0.15～0.15。");
+            throw Configuration("VOICEVOX speed should be 0.5~2 and pitch should be -0.15~0.15.");
     }
-    /// <summary>区分speaker展示名和真正合成用的style ID。</summary>
+    /// <summary>Distinguish between the speaker display name and the actual style ID used for synthesis. </summary>
     protected override async Task<IReadOnlyList<TtsVoiceInfo>> ReadVoicesAsync(AppSettings settings, HttpClient client, CancellationToken token)
     {
         using var json = await JsonAsync(client, new(HttpMethod.Get, Endpoint(settings, "speakers")), token).ConfigureAwait(false);
@@ -37,12 +37,12 @@ public sealed class VoicevoxTtsProvider(Func<TimeoutSettings, HttpClient> client
                         speaker.GetProperty("name").GetString() + " · " + style.GetProperty("name").GetString(), "ja"));
         return result.AsReadOnly();
     }
-    /// <summary>完整保留查询中的accent/音素字段，仅替换用户可调参数。</summary>
+    /// <summary>Keep the accent/phone field in the query intact and only replace the user-tunable parameters. </summary>
     protected override async Task<(WavAudio, TtsAudioEncoding)> ReadSpeechAsync(AppSettings settings, TtsRequest request, HttpClient client, CancellationToken token)
     {
         var speaker = settings.Provider!.VoiceId;
         var query = await SendAsync(client, new(HttpMethod.Post, Endpoint(settings, "audio_query?speaker=" + speaker + "&text=" + Uri.EscapeDataString(request.Text))), token, 2 * 1024 * 1024).ConfigureAwait(false);
-        var body = JsonNode.Parse(query) as JsonObject ?? throw Invalid("VOICEVOX audio_query未返回对象。");
+        var body = JsonNode.Parse(query) as JsonObject ?? throw Invalid("VOICEVOX audio_query did not return an object.");
         body["speedScale"] = settings.Extra?.Rate ?? 1;
         body["pitchScale"] = settings.Extra?.Pitch ?? 0;
         var audio = await SendAsync(client, new(HttpMethod.Post, Endpoint(settings, "synthesis?speaker=" + speaker))

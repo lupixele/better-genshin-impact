@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.AI;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
@@ -8,11 +8,11 @@ using System.Threading.Tasks;
 namespace BetterGenshinImpact.GameTask.AutoCombo.ComboBuild;
 
 /// <summary>
-/// 截断检查装饰器：LLM 因上下文窗口耗尽或输出达到 max_tokens 被截断时，服务端不返回错误，
-/// 而是正常结束响应并给出 finish_reason=length，调用方若不检查就会误以为模型正常完成。
-/// 必须放在 FunctionInvokingChatClient 外层：中间轮被截断时该轮不会有工具调用，循环会提前结束，
-/// 最终响应保留的正是最后一轮的 FinishReason，外层检查即可覆盖。
-/// 暂不支持流式
+/// Truncation check decorator: When LLM is truncated because the context window is exhausted or the output reaches max_tokens, the server does not return an error.
+/// Instead, it ends the response normally and gives finish_reason=length. If the caller does not check, it will mistakenly think that the model is completed normally.
+/// Must be placed in the outer layer of FunctionInvokingChatClient: when the middle wheel is truncated, there will be no tool calls in this wheel, and the loop will end early.
+/// The final response retains the last round of FinishReason, which can be overridden by outer checks.
+/// Streaming is not supported yet
 /// </summary>
 internal class LengthCutoffCheckChatClient(IChatClient innerClient, ILogger logger) : DelegatingChatClient(innerClient)
 {
@@ -22,8 +22,8 @@ internal class LengthCutoffCheckChatClient(IChatClient innerClient, ILogger logg
 
         if (response.FinishReason == ChatFinishReason.Length)
         {
-            logger.LogError("LLM 响应被截断（finish_reason=length）：上下文窗口耗尽或输出达到 max_tokens，任务无法继续");
-            throw new Exception("LLM 响应被截断（finish_reason=length）：上下文窗口耗尽或输出达到 max_tokens，模型未能完成本次输出");
+            logger.LogError("LLM response truncated (finish_reason=length): context window exhausted or output reaches max_tokens, task cannot continue");
+            throw new Exception("LLM response is truncated (finish_reason=length): the context window is exhausted or the output reaches max_tokens, and the model failed to complete this output");
         }
 
         return response;

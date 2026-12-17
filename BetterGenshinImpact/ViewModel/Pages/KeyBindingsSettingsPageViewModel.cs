@@ -23,7 +23,7 @@ public partial class KeyBindingsSettingsPageViewModel : ViewModel
     private readonly ILogger<KeyBindingsSettingsPageViewModel> _logger;
 
     /// <summary>
-    /// 配置文件
+    /// Configuration file
     /// </summary>
     private readonly KeyBindingsConfig _config;
     private readonly GenshinStartConfig _genshinStartConfig;
@@ -32,9 +32,9 @@ public partial class KeyBindingsSettingsPageViewModel : ViewModel
 
     public IReadOnlyList<GenshinRegistrySourceOption> RegistrySourceOptions { get; } =
     [
-        new(GenshinRegistryType.Auto, "自动判断"),
-        new(GenshinRegistryType.Chinese, "国服"),
-        new(GenshinRegistryType.Global, "国际服")
+        new(GenshinRegistryType.Auto, "Automatic judgment"),
+        new(GenshinRegistryType.Chinese, "China Server"),
+        new(GenshinRegistryType.Global, "Global Server")
     ];
 
     [ObservableProperty]
@@ -48,7 +48,7 @@ public partial class KeyBindingsSettingsPageViewModel : ViewModel
         _logger = logger;
         _selectedRegistrySource = RegistrySourceOptions[0];
 
-        // 获取本模块的配置文件
+        // Get the configuration file of this module
         var config = configService.Get();
         _config = config.KeyBindingsConfig;
         _genshinStartConfig = config.GenshinStartConfig;
@@ -62,10 +62,10 @@ public partial class KeyBindingsSettingsPageViewModel : ViewModel
             {
                 if (sender is KeyBindingSettingModel model)
                 {
-                    // 使用反射更新配置文件
+                    // Update configuration files using reflection
                     if (e.PropertyName == nameof(model.KeyValue))
                     {
-                        Debug.WriteLine($"按键绑定 \"{model.ActionName}\" 变更为 {model.KeyValue}");
+                        Debug.WriteLine($"Key binding \'{model.ActionName}\' changed to {model.KeyValue}");
 
                         var pi = _config.GetType().GetProperty(model.ConfigPropertyName, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
                         if (pi != null && pi.CanWrite)
@@ -111,7 +111,7 @@ public partial class KeyBindingsSettingsPageViewModel : ViewModel
                 result.Add(child);
             }
 
-            // 递归调用以获取子节点中的非目录对象
+            // Recursive call to get non-directory objects in child nodes
             result.AddRange(GetAllNonDirectoryChildren(child));
         }
 
@@ -119,34 +119,34 @@ public partial class KeyBindingsSettingsPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 构造按键绑定列表
+    /// Construct a list of key bindings
     /// </summary>
     private void BuildKeyBindingsList()
     {
-        // 动作按键
-        var actionDirectory = new KeyBindingSettingModel("动作");
+        // action button
+        var actionDirectory = new KeyBindingSettingModel("Action");
 
-        // 菜单按键
-        var menuDirectory = new KeyBindingSettingModel("菜单");
+        // Menu button
+        var menuDirectory = new KeyBindingSettingModel("menu");
 
-        // 添加动作按键的二级菜单
+        // Add a secondary menu for action buttons
         actionDirectory.Children.Add(new KeyBindingSettingModel(
-                    "向前移动",
+                    "Move Forward",
                     nameof(_config.MoveForward),
                     _config.MoveForward
                 ));
         actionDirectory.Children.Add(new KeyBindingSettingModel(
-                    "向后移动",
+                    "Move Backward",
                     nameof(_config.MoveBackward),
                     _config.MoveBackward
                 ));
         actionDirectory.Children.Add(new KeyBindingSettingModel(
-                    "向左移动",
+                    "Move Left",
                     nameof(_config.MoveLeft),
                     _config.MoveLeft
                 ));
         actionDirectory.Children.Add(new KeyBindingSettingModel(
-                    "向右移动",
+                    "Move Right",
                     nameof(_config.MoveRight),
                     _config.MoveRight
                 ));
@@ -156,42 +156,42 @@ public partial class KeyBindingsSettingsPageViewModel : ViewModel
                     _config.SwitchToWalkOrRun
                 ));
         actionDirectory.Children.Add(new KeyBindingSettingModel(
-                    "普通攻击",
+                    "Normal Attack",
                     nameof(_config.NormalAttack),
                     _config.NormalAttack
                 ));
         actionDirectory.Children.Add(new KeyBindingSettingModel(
-                    "元素战技",
+                    "Elemental Skill",
                     nameof(_config.ElementalSkill),
                     _config.ElementalSkill
                 ));
         actionDirectory.Children.Add(new KeyBindingSettingModel(
-                    "元素爆发",
+                    "Elemental Burst",
                     nameof(_config.ElementalBurst),
                     _config.ElementalBurst
                 ));
         actionDirectory.Children.Add(new KeyBindingSettingModel(
-                    "冲刺（键盘）",
+                    "Sprint (Keyboard)",
                     nameof(_config.SprintKeyboard),
                     _config.SprintKeyboard
                 ));
         actionDirectory.Children.Add(new KeyBindingSettingModel(
-                    "冲刺（鼠标）",
+                    "Sprint (Mouse)",
                     nameof(_config.SprintMouse),
                     _config.SprintMouse
                 ));
         actionDirectory.Children.Add(new KeyBindingSettingModel(
-                    "切换瞄准模式",
+                    "Switch Aiming Mode",
                     nameof(_config.SwitchAimingMode),
                     _config.SwitchAimingMode
                 ));
         actionDirectory.Children.Add(new KeyBindingSettingModel(
-                    "跳跃；特定操作模式下向上移动",
+                    "Jump; Move Up in Certain Modes",
                     nameof(_config.Jump),
                     _config.Jump
                 ));
         actionDirectory.Children.Add(new KeyBindingSettingModel(
-                    "落下",
+                    "Drop",
                     nameof(_config.Drop),
                     _config.Drop
                 ));
@@ -201,164 +201,164 @@ public partial class KeyBindingsSettingsPageViewModel : ViewModel
                     _config.PickUpOrInteract
                 ));
         actionDirectory.Children.Add(new KeyBindingSettingModel(
-                    "快捷使用小道具",
+                    "Quick-use Gadget",
                     nameof(_config.QuickUseGadget),
                     _config.QuickUseGadget
                 ));
         actionDirectory.Children.Add(new KeyBindingSettingModel(
-                    "特定玩法内交互操作",
+                    "Interaction in Certain Modes",
                     nameof(_config.InteractionInSomeMode),
                     _config.InteractionInSomeMode
                 ));
         actionDirectory.Children.Add(new KeyBindingSettingModel(
-                    "开启任务追踪",
+                    "Start Quest Tracking",
                     nameof(_config.QuestNavigation),
                     _config.QuestNavigation
                 ));
         actionDirectory.Children.Add(new KeyBindingSettingModel(
-                    "中断挑战",
+                    "Abandon Challenge",
                     nameof(_config.AbandonChallenge),
                     _config.AbandonChallenge
                 ));
         actionDirectory.Children.Add(new KeyBindingSettingModel(
-                    "切换小队角色1",
+                    "Switch Party Member 1",
                     nameof(_config.SwitchMember1),
                     _config.SwitchMember1
                 ));
         actionDirectory.Children.Add(new KeyBindingSettingModel(
-                    "切换小队角色2",
+                    "Switch Party Member 2",
                     nameof(_config.SwitchMember2),
                     _config.SwitchMember2
                 ));
         actionDirectory.Children.Add(new KeyBindingSettingModel(
-                    "切换小队角色3",
+                    "Switch Party Member 3",
                     nameof(_config.SwitchMember3),
                     _config.SwitchMember3
                 ));
         actionDirectory.Children.Add(new KeyBindingSettingModel(
-                    "切换小队角色4",
+                    "Switch Party Member 4",
                     nameof(_config.SwitchMember4),
                     _config.SwitchMember4
                 ));
         actionDirectory.Children.Add(new KeyBindingSettingModel(
-                    "切换小队角色5",
+                    "Switch Party Member 5",
                     nameof(_config.SwitchMember5),
                     _config.SwitchMember5
                 ));
         actionDirectory.Children.Add(new KeyBindingSettingModel(
-                    "呼出快捷轮盘",
+                    "Open Shortcut Wheel",
                     nameof(_config.ShortcutWheel),
                     _config.ShortcutWheel
                 ));
 
-        // 添加菜单按键的二级菜单
+        // Add secondary menu of menu button
         menuDirectory.Children.Add(new KeyBindingSettingModel(
-                    "打开背包",
+                    "Open Inventory",
                     nameof(_config.OpenInventory),
                     _config.OpenInventory
                 ));
         menuDirectory.Children.Add(new KeyBindingSettingModel(
-                    "打开角色界面",
+                    "Open Character Screen",
                     nameof(_config.OpenCharacterScreen),
                     _config.OpenCharacterScreen
                 ));
         menuDirectory.Children.Add(new KeyBindingSettingModel(
-                    "打开地图",
+                    "Open Map",
                     nameof(_config.OpenMap),
                     _config.OpenMap
                 ));
         menuDirectory.Children.Add(new KeyBindingSettingModel(
-                    "打开派蒙界面",
+                    "Open Paimon Menu",
                     nameof(_config.OpenPaimonMenu),
                     _config.OpenPaimonMenu
                 ));
         menuDirectory.Children.Add(new KeyBindingSettingModel(
-                    "打开冒险之证界面",
+                    "Open Adventurer's Handbook",
                     nameof(_config.OpenAdventurerHandbook),
                     _config.OpenAdventurerHandbook
                 ));
         menuDirectory.Children.Add(new KeyBindingSettingModel(
-                    "打开多人游戏界面",
+                    "Open Co-Op Screen",
                     nameof(_config.OpenCoOpScreen),
                     _config.OpenCoOpScreen
                 ));
         menuDirectory.Children.Add(new KeyBindingSettingModel(
-                    "打开祈愿界面",
+                    "Open Wish Screen",
                     nameof(_config.OpenWishScreen),
                     _config.OpenWishScreen
                 ));
         menuDirectory.Children.Add(new KeyBindingSettingModel(
-                    "打开纪行界面",
+                    "Open Battle Pass Screen",
                     nameof(_config.OpenBattlePassScreen),
                     _config.OpenBattlePassScreen
                 ));
         menuDirectory.Children.Add(new KeyBindingSettingModel(
-                    "打开活动面板",
+                    "Open Events Menu",
                     nameof(_config.OpenTheEventsMenu),
                     _config.OpenTheEventsMenu
                 ));
         menuDirectory.Children.Add(new KeyBindingSettingModel(
-                    "打开玩法系统界面（尘歌壶内猫尾酒馆内）",
+                    "Open Gameplay Systems (Cat's Tail Tavern in the Serenitea Pot)",
                     nameof(_config.OpenTheSettingsMenu),
                     _config.OpenTheSettingsMenu
                 ));
         menuDirectory.Children.Add(new KeyBindingSettingModel(
-                    "打开摆设界面（尘歌壶内）",
+                    "Open Furnishing Screen (Serenitea Pot)",
                     nameof(_config.OpenTheFurnishingScreen),
                     _config.OpenTheFurnishingScreen
                 ));
         menuDirectory.Children.Add(new KeyBindingSettingModel(
-                    "打开星之归还（条件符合期间生效）",
+                    "Open Stellar Reunion (While Eligible)",
                     nameof(_config.OpenStellarReunion),
                     _config.OpenStellarReunion
                 ));
         menuDirectory.Children.Add(new KeyBindingSettingModel(
-                    "开关任务菜单",
+                    "Toggle Quest Menu",
                     nameof(_config.OpenQuestMenu),
                     _config.OpenQuestMenu
                 ));
         menuDirectory.Children.Add(new KeyBindingSettingModel(
-                    "打开通知详情",
+                    "Open Notification Details",
                     nameof(_config.OpenNotificationDetails),
                     _config.OpenNotificationDetails
                 ));
         menuDirectory.Children.Add(new KeyBindingSettingModel(
-                    "打开聊天界面",
+                    "Open Chat Screen",
                     nameof(_config.OpenChatScreen),
                     _config.OpenChatScreen
                 ));
         menuDirectory.Children.Add(new KeyBindingSettingModel(
-                    "打开特殊环境说明",
+                    "Open Special Environment Information",
                     nameof(_config.OpenSpecialEnvironmentInformation),
                     _config.OpenSpecialEnvironmentInformation
                 ));
         menuDirectory.Children.Add(new KeyBindingSettingModel(
-                    "查看教程详情",
+                    "View Tutorial Details",
                     nameof(_config.CheckTutorialDetails),
                     _config.CheckTutorialDetails
                 ));
         menuDirectory.Children.Add(new KeyBindingSettingModel(
-                    "长按打开元素视野",
+                    "Hold to Open Elemental Sight",
                     nameof(_config.ElementalSight),
                     _config.ElementalSight
                 ));
         menuDirectory.Children.Add(new KeyBindingSettingModel(
-                    "呼出鼠标",
+                    "Show Cursor",
                     nameof(_config.ShowCursor),
                     _config.ShowCursor
                 ));
         menuDirectory.Children.Add(new KeyBindingSettingModel(
-                    "打开队伍配置界面",
+                    "Open Party Setup Screen",
                     nameof(_config.OpenPartySetupScreen),
                     _config.OpenPartySetupScreen
                 ));
         menuDirectory.Children.Add(new KeyBindingSettingModel(
-                    "打开好友界面",
+                    "Open Friends Screen",
                     nameof(_config.OpenFriendsScreen),
                     _config.OpenFriendsScreen
                 ));
         menuDirectory.Children.Add(new KeyBindingSettingModel(
-                    "隐藏主界面",
+                    "Hide Main UI",
                     nameof(_config.HideUI),
                     _config.HideUI
                 ));
@@ -368,12 +368,12 @@ public partial class KeyBindingsSettingsPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 从注册表中读取按键
+    /// Read keys from registry
     /// </summary>
     [RelayCommand]
     private void FetchFromRegistry()
     {
-        // 读取注册表
+        // Read the registry
         SettingsContainer settings = new(SelectedRegistrySource.RegistryType, _genshinStartConfig.InstallPath);
         settings.FromReg();
 
@@ -384,7 +384,7 @@ public partial class KeyBindingsSettingsPageViewModel : ViewModel
             {
                 if (item.ElementIdentifierId is { } keyId)
                 {
-                    // 跳过无法识别的按键
+                    // Skip unrecognized keystrokes
                     if (keyId.ToName() == "Unknown" || keyId.ToName() == "None")
                     {
                         continue;
@@ -435,7 +435,7 @@ public partial class KeyBindingsSettingsPageViewModel : ViewModel
                         case ActionId.CancelClimb:
                             _config.Drop = key;
                             break;
-                        // TODO: 拾取&交互可能不正确
+                        // TODO: Pickup & interaction may be incorrect
                         case ActionId.UseTalk:
                             _config.PickUpOrInteract = key;
                             break;
@@ -478,7 +478,7 @@ public partial class KeyBindingsSettingsPageViewModel : ViewModel
                         case ActionId.Map:
                             _config.OpenMap = key;
                             break;
-                        // TODO: 派蒙界面可能不正确
+                        // TODO: Paimon interface may be incorrect
                         case ActionId.MenuGamepad:
                             _config.OpenPaimonMenu = key;
                             break;
@@ -503,7 +503,7 @@ public partial class KeyBindingsSettingsPageViewModel : ViewModel
                         case ActionId.PotEdit:
                             _config.OpenTheFurnishingScreen = key;
                             break;
-                        // TODO: 星之归还未找到
+                        // TODO: Return of the Star has not been found
                         case ActionId.QuestList:
                             _config.OpenQuestMenu = key;
                             break;
@@ -531,14 +531,14 @@ public partial class KeyBindingsSettingsPageViewModel : ViewModel
                         case ActionId.Friends:
                             _config.OpenFriendsScreen = key;
                             break;
-                         // TODO: 隐藏主界面未找到
+                         // TODO: Hide main interface not found
                         default:
                             break;
                     }
                 }
             }
 
-            // 重新加载按键绑定列表
+            // Reload key binding list
             KeyBindingSettingModels.Clear();
             BuildKeyBindingsList();
             var list = GetAllNonDirectoryKeyBinding(KeyBindingSettingModels);
@@ -548,10 +548,10 @@ public partial class KeyBindingsSettingsPageViewModel : ViewModel
                 {
                     if (sender is KeyBindingSettingModel model)
                     {
-                        // 使用反射更新配置文件
+                        // Update configuration files using reflection
                         if (e.PropertyName == nameof(model.KeyValue))
                         {
-                            Debug.WriteLine($"按键绑定 \"{model.ActionName}\" 变更为 {model.KeyValue}");
+                            Debug.WriteLine($"Key binding \'{model.ActionName}\' changed to {model.KeyValue}");
 
                             var pi = _config.GetType().GetProperty(model.ConfigPropertyName, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
                             if (pi != null && pi.CanWrite)
@@ -567,16 +567,16 @@ public partial class KeyBindingsSettingsPageViewModel : ViewModel
     
     
      /// <summary>
-    /// 根据默认键位，将脚本中写死的按键映射为实际的按键
+    /// Map the hard-coded keys in the script to actual keys according to the default key positions.
     /// </summary>
     /// <param name="source"></param>
     /// <returns></returns>
     public static VK MappingKey(VK source)
     {
-        // 静态方法没有创建方可以传配置，暂时读配置根（见 task-context-removal.md 第 5 节）
+        // Static methods that have no creator can pass configuration and temporarily read the configuration root (see section 5 of task-context-removal.md)
         if (BetterGenshinImpact.Service.ConfigService.Config!.KeyBindingsConfig.GlobalKeyMappingEnabled)
         {
-            // NOTE: 普攻、鼠标的冲刺、元素视野、视角居中和派蒙菜单不支持改键，此处不会进行映射
+            // NOTE: Basic attack, mouse sprint, elemental vision, perspective centering and Paimon menu do not support key changes and will not be mapped here.
             return source switch
             {
                 VK.VK_W => GIActions.MoveForward.ToActionKey().ToVK(),
@@ -621,7 +621,7 @@ public partial class KeyBindingsSettingsPageViewModel : ViewModel
                 VK.VK_L => GIActions.OpenPartySetupScreen.ToActionKey().ToVK(),
                 VK.VK_O => GIActions.OpenFriendsScreen.ToActionKey().ToVK(),
                 VK.VK_OEM_2 => GIActions.HideUI.ToActionKey().ToVK(),
-                // 其他按键（保留的？）不作转换
+                // Other keys (reserved?) are not converted
                 _ => source,
             };
         }

@@ -13,7 +13,7 @@ public class Det : IOcrDetector
     {
     }
 
-    /// <summary>注入任意推理会话（任意后端）的构造入口，预处理与后处理完全共用。</summary>
+    /// <summary>Inject the construction entry of any inference session (any backend), and the pre-processing and post-processing are completely shared. </summary>
     internal Det(OcrVersionConfig config, IOcrInferenceSession session)
     {
         Config = config;
@@ -97,9 +97,9 @@ public class Det : IOcrDetector
         };
         try
         {
-            // 与 PaddleOCR Python DetResizeForTest 保持一致：
-            // 1. h + w < 64 时先将图像补全到至少 32x32
-            // 2. 按 limit_type 规则缩放，并将宽高分别对齐到 32 的倍数
+            // Consistent with PaddleOCR Python DetResizeForTest:
+            // 1. When h + w < 64, first complete the image to at least 32x32
+            // 2. Scale according to the limit_type rule, and align the width and height to multiples of 32 respectively.
             using var resized = MatResizeForDetection(input);
             resizedSize = resized.Size();
             var inputTensor = OcrUtils.NormalizeToTensorDnn(resized, Config.NormalizeImage.Scale,
@@ -110,8 +110,8 @@ public class Det : IOcrDetector
                 {
                     ObjectDisposedException.ThrowIf(_disposed, this);
                     var output = _session.Run(inputTensor)[0];
-                    // 输出 [1,1,H,W] 概率图；DML 等后端的输出内存在 Run 返回后即失效，
-                    // 因此数据在会话锁内拷出（OcrInferenceResult 为副本）。
+                    // Output [1,1,H,W] probability map; the output memory of backends such as DML will be invalid after Run returns.
+                    // Therefore the data is copied out within the session lock (OcrInferenceResult is the copy).
                     var height = output.Shape[2];
                     var width = output.Shape[3];
                     var mat = new Mat(height, width, MatType.CV_32FC1);
@@ -127,8 +127,8 @@ public class Det : IOcrDetector
     }
 
     /// <summary>
-    /// 按 PaddleOCR Python 的 DetResizeForTest 缩放图像：
-    /// 超小图先补边，再按 max/min/resize_long 规则缩放，并对齐到 32 的倍数。
+    /// Scaling an image by PaddleOCR Python's DetResizeForTest:
+    /// The ultra-small image is first padded, then scaled according to max/min/resize_long rules, and aligned to a multiple of 32.
     /// </summary>
     /// <param name="src"></param>
     /// <returns></returns>

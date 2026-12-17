@@ -14,25 +14,25 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.AutoCombo;
 
 /// <summary>
-/// 爆发就绪检测辅助
+/// Outbreak Readiness Detection Assistance
 /// </summary>
 internal static class BehaviourHelper
 {
     /// <summary>
-    /// 检测指定角色Q爆发是否就绪（IsBurstReady 与 UseBurstIfReady 共用判定）
-    /// cached 输出本次结果是否来自缓存
+    /// Check whether the specified character Q burst is ready (shared determination by IsBurstReady and UseBurstIfReady)
+    /// cached Outputs whether this result comes from cache
     /// </summary>
-    /// <param name="runtime">截图所用的运行环境，节点传入目标角色所在的运行环境（<see cref="Avatar.Runtime"/>）</param>
-    /// <param name="avatar">目标角色</param>
-    /// <param name="cached">本次结果是否来自缓存</param>
+    /// <param name="runtime">The running environment used for screenshots, the node passes the running environment where the target character is located (<see cref="Avatar.Runtime"/>) </param>
+    /// <param name="avatar">Target character</param>
+    /// <param name="cached">Whether this result comes from cache</param>
     public static bool CheckBurstReady(GameRuntime runtime, Avatar avatar, out bool cached)
     {
         using var frame = runtime.CaptureToRectArea();
 
-        // 场上角色不读缓存，每次都重新检测，避免切人后命中过期状态；检测结果无论在场与否都写入缓存
-        // （就绪状态在释放前单调，在场检测到就绪后切回后台可直接命中）
-        // 在场路径用与 UseBurst 内部同源的 ONNX 分类器判定（连通域检测会把"能量未充满"误判为就绪）；
-        // 场下路径用侧边栏 Hough 圆环检测。分类器低置信度返回 Unknown，按未就绪处理
+        // Characters on the field do not read the cache and are re-tested every time to avoid hitting the expired status after being cut; the test results are written to the cache regardless of whether they are present or not.
+        // (The ready state is monotonous before release. After the scene detects readiness, it can be directly hit by switching back to the background)
+        // The presence path is determined using the ONNX classifier that is homologous to UseBurst (connected domain detection will misjudge "energy is not full" as ready);
+        // Off-field paths are detected with sidebar Hough rings. The classifier returns Unknown with low confidence and is treated as not ready.
         var isActive = Bv.IsCharacterActive(frame, avatar.Index);
         cached = !isActive && avatar.IsBurstReady;
 
@@ -49,8 +49,8 @@ internal static class BehaviourHelper
 }
 
 /// <summary>
-/// 使用元素战技（E）
-/// 若目标角色不在场，先切换到该角色再释放；释放后自动 OCR 冷却并记录
+/// Use elemental combat skills (E)
+/// If the target character is not present, switch to that character first and then release; after release, OCR will be automatically cooled and recorded.
 /// </summary>
 public partial class UseSkill : Behaviour
 {
@@ -65,7 +65,7 @@ public partial class UseSkill : Behaviour
 
     protected async override Task<Status> Update()
     {
-        // Switch 内部会先截图判断是否已在该角色，再决定是否按键重试，已在场则无操作
+        // Switch will first take a screenshot to determine whether it is already in the character, and then decide whether to press the button to try again. If it is already in the character, there will be no operation.
         _avatar.Switch();
         _avatar.UseSkill(_hold);
         return Status.Success;
@@ -73,8 +73,8 @@ public partial class UseSkill : Behaviour
 }
 
 /// <summary>
-/// 使用元素爆发（Q）
-/// 若目标角色不在场，先切换到该角色再释放；Q 未就绪时内部直接跳过（不视为失败）
+/// Use Elemental Burst (Q)
+/// If the target character is not present, switch to that character first and then release; if Q is not ready, it will be skipped internally (not considered a failure)
 /// </summary>
 public partial class UseBurst : Behaviour
 {
@@ -87,11 +87,11 @@ public partial class UseBurst : Behaviour
 
     protected async override Task<Status> Update()
     {
-        // 先复位该角色的就绪缓存，后续 IsBurstReady 将重新检测
+        // First reset the role's readiness cache, and then IsBurstReady will be re-detected.
         _avatar.IsBurstReady = false;
 
-        // TODO: Avatar.UseBurst 内部仍会自行检测就绪状态；待其支持信任外部就绪状态后，
-        // 可信任 IsBurstReady 缓存的 Ready 跳过这次复检
+        // TODO: Avatar.UseBurst will still detect the readiness status internally; after it supports trusting the external readiness status,
+        // Trusted IsBurstReady cached Ready skips this recheck
         _avatar.Switch();
         _avatar.UseBurst();
 
@@ -100,9 +100,9 @@ public partial class UseBurst : Behaviour
 }
 
 /// <summary>
-/// 查询E技能是否就绪（条件节点）
-/// 基于 Avatar 三态冷却记录判断：就绪返回 Success，冷却中或未知返回 Failure。
-/// 冷却状态未知（用过 E 但没读到 CD）时，切人刷新一次 OCR 识别消歧后再判定。
+/// Query whether E skill is ready (conditional node)
+/// Judgment based on Avatar three-state cooling record: ready returns Success, cooling or unknown returns Failure.
+/// When the cooling status is unknown (E has been used but CD has not been read), the user needs to refresh the OCR recognition and disambiguation before making a decision.
 /// </summary>
 public partial class IsSkillReady : Behaviour
 {
@@ -114,21 +114,21 @@ public partial class IsSkillReady : Behaviour
     }
 
     /// <summary>
-    /// 黑板键（只读）：UseEQThenDoActions 起手技流程中写入自身 _avatar。
-    /// 读到与自身 _avatar 匹配 → 处于某 UseEQ 子节点链 → 判 02/03 就绪；
-    /// 读不到或不匹配 → 默认判原始 E 01。
+    /// Blackboard key (read-only): UseEQThenDoActions writes its own _avatar in the action process.
+    /// Reading matches its own _avatar → in a certain UseEQ child node chain → judged 02/03 ready;
+    /// Cannot read or does not match → default to original E 01.
     /// </summary>
     [BlackboardKey(Access = Access.Read)]
     public BehaviourKeyAccess<Avatar> LeadCastingAvatar { get; private set; } = null!;
 
     protected async override Task<Status> Update()
     {
-        // 读到匹配角色 → 处于某 UseEQ 子节点链 → 放宽E技能图标判定；否则只认01
+        // Read the matching character → be in a certain UseEQ sub-node chain → relax the E skill icon judgment; otherwise only recognize 01
         var inLeadCast = LeadCastingAvatar.TryGet(out var lead) && ReferenceEquals(lead, _avatar);
         var state = _avatar.GetSkillCdState(!inLeadCast);
         if (state == SkillCdState.Unknown)
         {
-            // E 冷却图标只显示当前场上角色，切人后让视觉判定生效（GetSkillCdState 内部已含 OCR 兜底）
+            // E The cooldown icon only displays the current character on the field, and the visual judgment takes effect after killing someone (GetSkillCdState already contains OCR functions)
             _avatar.Switch();
             state = _avatar.GetSkillCdState(!inLeadCast);
         }
@@ -138,13 +138,13 @@ public partial class IsSkillReady : Behaviour
 }
 
 /// <summary>
-/// 查询Q爆发是否就绪（条件节点）
-/// 场上角色用 ONNX 分类器检测底部中央图标（与 UseBurst 内部判定同源），场下角色检测右侧队伍栏图标。
-/// 仅缓存就绪结果（Avatar.IsBurstReady）——就绪状态在释放前是单调的，
-/// 直至 UseBurst 释放后复位；未就绪不缓存，每次都重新检测。
-/// 场上角色不读缓存（避免切人后命中过期状态），每次都重新检测，但检测结果仍写入缓存；
-/// 场下角色命中就绪缓存时直接返回，未就绪不缓存，每次都重新检测。
-/// 就绪返回 Success，未就绪返回 Failure。不切人、不阻塞、无按键副作用。
+/// Query whether Q burst is ready (condition node)
+/// On-field characters use the ONNX classifier to detect the bottom center icon (same source as UseBurst internal determination), and off-field characters detect the team bar icon on the right.
+/// Cache only ready results (Avatar.IsBurstReady) - the ready state is monotonic until released,
+/// It will be reset until UseBurst is released; it will not be cached if it is not ready, and will be rechecked every time.
+/// The characters on the field do not read the cache (to avoid hitting the expired status after cutting people), and they are re-tested every time, but the test results are still written to the cache;
+/// When an off-field character hits the ready cache, it will be returned directly. If it is not ready, it will not be cached and will be rechecked every time.
+/// Returns Success when ready, Failure when not ready. No cutting, no blocking, no button side effects.
 /// </summary>
 public partial class IsBurstReady : Behaviour
 {
@@ -164,9 +164,9 @@ public partial class IsBurstReady : Behaviour
 }
 
 /// <summary>
-/// 检查Q爆发就绪后释放（条件+动作合一节点）
-/// 未就绪返回 Failure，不切人、不按键、无副作用；就绪则切换到目标角色并释放，释放后返回 Success。
-/// 相比 IsBurstReady+UseBurst 组合，未就绪时不会静默成功，可避免高优先级分支假成功堵死 Selector
+/// Check and release after Q burst is ready (condition + action node)
+/// If it is not ready, it returns Failure, with no cutting, no button pressing, and no side effects; if it is ready, it switches to the target character and releases it, and returns Success after it is released.
+/// Compared with the IsBurstReady+UseBurst combination, it will not succeed silently when it is not ready, which can prevent high-priority branches from blocking the Selector due to false successes.
 /// </summary>
 public partial class UseBurstIfReady : Behaviour
 {
@@ -179,17 +179,17 @@ public partial class UseBurstIfReady : Behaviour
 
     protected async override Task<Status> Update()
     {
-        // 未就绪直接 Failure，上层 Selector 自然落到下位替代；不切人、不产生无效按键
+        // If it is not ready, it will directly fail, and the upper Selector will naturally fall to the lower position to replace it; no interruption will occur, and no invalid keys will be generated.
         if (!BehaviourHelper.CheckBurstReady(_avatar.Runtime, _avatar, out _))
         {
             return Status.Failure;
         }
 
-        // 先复位该角色的就绪缓存，后续 IsBurstReady 将重新检测
+        // First reset the role's readiness cache, and then IsBurstReady will be re-detected.
         _avatar.IsBurstReady = false;
 
-        // TODO: Avatar.UseBurst 内部仍会自行检测就绪状态；待其支持信任外部就绪状态后，
-        // 可信任 CheckBurstReady 的就绪结果跳过这次复检
+        // TODO: Avatar.UseBurst will still detect the readiness status internally; after it supports trusting the external readiness status,
+        // The readiness result of CheckBurstReady can be trusted to skip this recheck.
         _avatar.Switch();
         _avatar.UseBurst();
 
@@ -198,10 +198,10 @@ public partial class UseBurstIfReady : Behaviour
 }
 
 /// <summary>
-/// 检查E战技就绪后释放（条件+动作合一节点）
-/// 基于 Avatar 冷却记录判断：冷却中返回 Failure，不切人、不按键；就绪则切换到目标角色并释放，返回 Success。
-/// 冷却状态未知（用过 E 但没读到 CD）时，切人刷新一次 OCR 识别消歧：仍就绪才释放，否则返回 Failure。
-/// 相比 IsSkillReady+UseSkill 组合，未就绪时不会无效按键，也不会假成功堵死 Selector
+/// Check that the E combat skill is ready and then release it (condition + action integration node)
+/// Judgment based on the Avatar cooling record: Failure is returned during cooling, without cutting people or pressing buttons; when ready, it switches to the target character and releases it, returning Success.
+/// When the cooling status is unknown (E has been used but CD has not been read), the OCR recognition disambiguation is refreshed once: it is released only when it is still ready, otherwise Failure is returned.
+/// Compared with the IsSkillReady+UseSkill combination, there will be no invalid key presses when not ready, nor will the Selector be blocked on false success.
 /// </summary>
 public partial class UseSkillIfReady : Behaviour
 {
@@ -215,26 +215,26 @@ public partial class UseSkillIfReady : Behaviour
     }
 
     /// <summary>
-    /// 黑板键（只读）：UseEQThenDoActions 起手技流程中写入自身 _avatar。
-    /// 读到与自身 _avatar 匹配 → 处于某 UseEQ 子节点链 → 判 02/03 就绪；
-    /// 读不到或不匹配 → 默认判原始 E 01。
+    /// Blackboard key (read-only): UseEQThenDoActions writes its own _avatar in the action process.
+    /// Reading matches its own _avatar → in a certain UseEQ child node chain → judged 02/03 ready;
+    /// Cannot read or does not match → default to original E 01.
     /// </summary>
     [BlackboardKey(Access = Access.Read)]
     public BehaviourKeyAccess<Avatar> LeadCastingAvatar { get; private set; } = null!;
 
     protected async override Task<Status> Update()
     {
-        // 读到匹配角色 → 处于某 UseEQ 子节点链 → 放宽E技能图标判定；否则只认01
+        // Read the matching character → be in a certain UseEQ sub-node chain → relax the E skill icon judgment; otherwise only recognize 01
         var inLeadCast = LeadCastingAvatar.TryGet(out var lead) && ReferenceEquals(lead, _avatar);
         var state = _avatar.GetSkillCdState(!inLeadCast);
         if (state == SkillCdState.Unknown)
         {
-            // E 冷却图标只显示当前场上角色，切人后让视觉判定生效（GetSkillCdState 内部已含 OCR 兜底）
+            // E The cooldown icon only displays the current character on the field, and the visual judgment takes effect after killing someone (GetSkillCdState already contains OCR functions)
             _avatar.Switch();
             state = _avatar.GetSkillCdState(!inLeadCast);
         }
 
-        // 只有 Ready 才释放，Unknown/Cooldown 都视为未就绪
+        // Only Ready is released, Unknown/Cooldown are considered not ready.
         if (state != SkillCdState.Ready)
         {
             return Status.Failure;
@@ -247,8 +247,8 @@ public partial class UseSkillIfReady : Behaviour
 }
 
 /// <summary>
-/// 普通攻击（非阻塞）：每 0.2 秒点击一次左键，持续指定时长，期间返回 Running，时间到返回 Success
-/// 若目标角色不在场，先切换到该角色
+/// Normal attack (non-blocking): Click the left button every 0.2 seconds for the specified time. During the period, it returns to Running, and when the time is up, it returns to Success.
+/// If the target character is not present, switch to that character first
 /// </summary>
 public partial class Attack : Behaviour
 {
@@ -256,17 +256,17 @@ public partial class Attack : Behaviour
     private readonly double _seconds;
     private readonly TimeProvider _timeProvider;
 
-    /// <summary>点击间隔（毫秒），与 Avatar.Attack 的节奏一致</summary>
+    /// <summary>Click interval (milliseconds), consistent with the rhythm of Avatar.Attack </summary>
     private const int ClickIntervalMs = 200;
 
-    /// <summary>窗口起点；null 表示尚未开始（首次 Tick 时切人并点击第一下）</summary>
+    /// <summary>The starting point of the window; null means it has not started yet (cut the person and click the first time on the first Tick) </summary>
     private DateTimeOffset? _startAt;
 
     private DateTimeOffset _lastClickAt;
 
     public Attack(string name, Avatar avatar, double seconds, TimeProvider? timeProvider = null) : base(name)
     {
-        AssertUtils.IsTrue(seconds > 0, "attack时长必须大于0");
+        AssertUtils.IsTrue(seconds > 0, "The attack duration must be greater than 0");
         _avatar = avatar;
         _seconds = seconds;
         _timeProvider = timeProvider ?? TimeProvider.System;
@@ -281,20 +281,20 @@ public partial class Attack : Behaviour
     {
         var now = _timeProvider.GetLocalNow();
 
-        // 首次进入：切人，记录窗口起点
+        // First entry: cut people, record the starting point of the window
         if (_startAt == null)
         {
             _avatar.Switch();
             _startAt = now;
         }
 
-        // 时间到：窗口正常结束（首拍 now - _startAt == 0，不可能命中）
+        // Time is up: the window ends normally (first shot now - _startAt == 0, impossible to hit)
         if (now - _startAt >= TimeSpan.FromSeconds(_seconds))
         {
             return Status.Success;
         }
 
-        // 按固定节奏点击，两次点击不足间隔时本拍空转
+        // Click according to a fixed rhythm. If the interval between two clicks is insufficient, the camera will idle.
         if (now - _lastClickAt >= TimeSpan.FromMilliseconds(ClickIntervalMs))
         {
             InputHub.Foreground.SimulateAction(GIActions.NormalAttack);
@@ -306,8 +306,8 @@ public partial class Attack : Behaviour
 }
 
 /// <summary>
-/// 重击（长按左键），持续指定时长
-/// 若目标角色不在场，先切换到该角色
+/// Heavy hit (press and hold the left button) for a specified period of time
+/// If the target character is not present, switch to that character first
 /// </summary>
 public partial class Charge : Behaviour
 {
@@ -316,7 +316,7 @@ public partial class Charge : Behaviour
 
     public Charge(string name, Avatar avatar, double seconds) : base(name)
     {
-        AssertUtils.IsTrue(seconds > 0, "charge时长必须大于0");
+        AssertUtils.IsTrue(seconds > 0, "The charge duration must be greater than 0");
         _avatar = avatar;
         _seconds = seconds;
     }
@@ -330,8 +330,8 @@ public partial class Charge : Behaviour
 }
 
 /// <summary>
-/// 行走指定方向，持续指定时长
-/// direction 为 w/a/s/d（不区分大小写）；若目标角色不在场，先切换到该角色
+/// Walk in the specified direction for the specified duration
+/// direction is w/a/s/d (not case sensitive); if the target character is not present, switch to that character first
 /// </summary>
 public partial class Walk : Behaviour
 {
@@ -343,7 +343,7 @@ public partial class Walk : Behaviour
     {
         direction = direction.Trim().ToLowerInvariant();
         AssertUtils.IsTrue(direction is "w" or "a" or "s" or "d", $"walk方向必须是w/a/s/d，当前是{direction}");
-        AssertUtils.IsTrue(seconds > 0, "walk时长必须大于0");
+        AssertUtils.IsTrue(seconds > 0, "The walk duration must be greater than 0");
         _avatar = avatar;
         _direction = direction;
         _seconds = seconds;
@@ -358,8 +358,8 @@ public partial class Walk : Behaviour
 }
 
 /// <summary>
-/// 冲刺，持续指定时长
-/// 若目标角色不在场，先切换到该角色
+/// Sprint for specified duration
+/// If the target character is not present, switch to that character first
 /// </summary>
 public partial class Dash : Behaviour
 {
@@ -368,7 +368,7 @@ public partial class Dash : Behaviour
 
     public Dash(string name, Avatar avatar, double seconds) : base(name)
     {
-        AssertUtils.IsTrue(seconds > 0, "dash时长必须大于0");
+        AssertUtils.IsTrue(seconds > 0, "dash duration must be greater than 0");
         _avatar = avatar;
         _seconds = seconds;
     }
@@ -382,8 +382,8 @@ public partial class Dash : Behaviour
 }
 
 /// <summary>
-/// 跳跃
-/// 若目标角色不在场，先切换到该角色
+/// jump
+/// If the target character is not present, switch to that character first
 /// </summary>
 public partial class Jump : Behaviour
 {

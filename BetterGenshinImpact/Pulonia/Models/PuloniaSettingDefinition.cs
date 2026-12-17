@@ -4,105 +4,105 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 共享设置项的编辑提示；服务层只给出提示，具体控件由视图层决定。
+/// Editing prompts for shared setting items; the service layer only gives prompts, and the specific controls are determined by the view layer.
 /// </summary>
 public enum PuloniaSettingEditorKind
 {
-    /// <summary>开关。</summary>
+    /// <summary> switch. </summary>
     Boolean,
 
-    /// <summary>单行文本。</summary>
+    /// <summary>Single line of text. </summary>
     Text,
 
-    /// <summary>整数。</summary>
+    /// <summary>Integer. </summary>
     Integer,
 
-    /// <summary>小数。</summary>
+    /// <summary>Decimal. </summary>
     Number,
 
-    /// <summary>从固定选项中选择。</summary>
+    /// <summary>Choose from fixed options. </summary>
     Choice,
 
-    /// <summary>战斗策略选择器。</summary>
+    /// <summary>Battle strategy selector. </summary>
     CombatStrategy,
 
-    /// <summary>路线 CD 专用编辑器。</summary>
+    /// <summary>Route CD dedicated editor. </summary>
     RouteCooldown
 }
 
 /// <summary>
-/// 设置项的一个固定选项。
+/// A fixed option for the settings item.
 /// </summary>
-/// <param name="Value">写入设置的值。</param>
-/// <param name="Label">界面显示文字。</param>
+/// <param name="Value">Write the set value. </param>
+/// <param name="Label">The interface displays text. </param>
 public sealed record PuloniaSettingChoice(JToken Value, string Label);
 
 /// <summary>
-/// 设置项之间的显示或启用条件：另一设置项的有效值在（或不在）给定集合中时成立。
+/// A display or enablement condition between settings that holds when another setting's valid value is (or is not) in the given set.
 /// </summary>
-/// <param name="Key">被依赖的设置项 ID。</param>
-/// <param name="Values">比较的取值集合。</param>
-/// <param name="Negate">为 true 时表示有效值不在集合中才成立。</param>
+/// <param name="Key">The dependent setting item ID. </param>
+/// <param name="Values">The set of values ​​for comparison. </param>
+/// When <param name="Negate"> is true, it means that the valid value is not in the set. </param>
 public sealed record PuloniaSettingCondition(string Key, IReadOnlyList<JToken> Values, bool Negate = false);
 
 /// <summary>
-/// 共享设置的一个类别，决定编辑器的分组与顺序。
+/// A category of shared settings that determines the grouping and order of editors.
 /// </summary>
-/// <param name="Id">类别 ID，同时是设置项 ID 的前缀。</param>
-/// <param name="DisplayName">类别名称。</param>
-/// <param name="Order">排序，小的在前。</param>
+/// <param name="Id">Category ID, which is also the prefix of the setting item ID. </param>
+/// <param name="DisplayName">Category name. </param>
+/// <param name="Order">Sort, small first. </param>
 public sealed record PuloniaSettingCategory(string Id, string DisplayName, int Order);
 
 /// <summary>
-/// 代码注册的一项共享设置；不持久化，设置项 ID 一经发布不再改变。
+/// A shared setting registered by the code; it is not persistent and the setting item ID will not change once it is published.
 /// </summary>
 public sealed class PuloniaSettingDefinition
 {
-    /// <summary>稳定 ID，格式为“类别.名称”。</summary>
+    /// <summary>Stable ID, in the format of "category.name". </summary>
     public required string Key { get; init; }
 
-    /// <summary>所属类别 ID。</summary>
+    /// The category ID of <summary>. </summary>
     public required string Category { get; init; }
 
-    /// <summary>类别内排序。</summary>
+    /// <summary>Sort within categories. </summary>
     public int Order { get; init; }
 
-    /// <summary>中文名称。</summary>
+    /// <summary>Chinese name. </summary>
     public required string DisplayName { get; init; }
 
-    /// <summary>中文说明；为空时不显示。</summary>
+    /// <summary>Chinese description; not displayed when empty. </summary>
     public string Description { get; init; } = string.Empty;
 
     /// <summary>
-    /// 宿主能力（地图追踪、JS、Shell）共用的参数路径，点分隔，各段与参数 JSON 属性名一致；
-    /// 能力是否使用该设置项由其说明中的绑定决定。
+    /// The parameter path shared by host capabilities (map tracking, JS, Shell) is separated by dots, and each segment is consistent with the parameter JSON attribute name;
+    /// Whether an ability uses this setting is determined by the binding in its description.
     /// </summary>
     public required string ParameterPath { get; init; }
 
-    /// <summary>值的 Schema，沿用参数 Schema 子集。</summary>
+    /// Schema with <summary> value, inherits the parameter Schema subset. </summary>
     public required JObject ValueSchema { get; init; }
 
-    /// <summary>整条设置链都未设置时使用的值；读取时返回副本。</summary>
+    /// <summary>The value used when the entire setting chain is not set; a copy is returned when reading. </summary>
     public required JToken DefaultValue { get; init; }
 
-    /// <summary>是否默认隐藏，仅在“显示高级设置”时出现。</summary>
+    /// <summary>Whether it is hidden by default and will only appear when "Show advanced settings" is selected. </summary>
     public bool IsAdvanced { get; init; }
 
-    /// <summary>编辑提示。</summary>
+    /// <summary>Editing tips. </summary>
     public PuloniaSettingEditorKind Editor { get; init; }
 
-    /// <summary>固定选项；仅 <see cref="PuloniaSettingEditorKind.Choice"/> 使用。</summary>
+    /// <summary>Fixed option; only used by <see cref="PuloniaSettingEditorKind.Choice"/>. </summary>
     public IReadOnlyList<PuloniaSettingChoice> Choices { get; init; } = [];
 
-    /// <summary>数值单位，例如“秒”；为空时不显示。</summary>
+    /// <summary>Numeric unit, such as "seconds"; not displayed when empty. </summary>
     public string? Unit { get; init; }
 
-    /// <summary>全部成立时才显示；为空表示总是显示。</summary>
+    /// <summary> will be displayed only if all are true; if empty, it will always be displayed. </summary>
     public IReadOnlyList<PuloniaSettingCondition> VisibleWhen { get; init; } = [];
 
-    /// <summary>全部成立时才可编辑；为空表示总是可编辑。</summary>
+    /// <summary>It can only be edited when all are established; if it is empty, it means it can always be edited. </summary>
     public IReadOnlyList<PuloniaSettingCondition> EnabledWhen { get; init; } = [];
 
-    /// <summary>不可编辑时的说明。</summary>
+    /// <summary>Explanation when it cannot be edited. </summary>
     public string? DisabledReason { get; init; }
 }

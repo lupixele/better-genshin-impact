@@ -10,10 +10,10 @@ using Xunit;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>移植回归验证：RoutingDisplayNameTests。</summary>
+/// <summary>Port regression verification: RoutingDisplayNameTests. </summary>
 public sealed class RoutingDisplayNameTests
 {
-    /// <summary>移植回归验证：Display name is identity first standard name even when voice falls back。</summary>
+    /// <summary>Porting regression verification: Display name is identity first standard name even when voice falls back. </summary>
     [Theory]
     [InlineData("测试别名", "甘雨", RoutingLayer.Alias)]
     [InlineData("测试错字", "甘雨", RoutingLayer.Correction)]

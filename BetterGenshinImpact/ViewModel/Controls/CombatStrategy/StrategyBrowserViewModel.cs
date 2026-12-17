@@ -11,63 +11,63 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace BetterGenshinImpact.ViewModel.Controls.CombatStrategy;
 
-/// <summary>手动策略浏览器；搜索与目录导航仅操作内存快照，不依赖 WPF。</summary>
+/// <summary>Manual policy browser; search and directory navigation only operate on memory snapshots and do not rely on WPF. </summary>
 public partial class StrategyBrowserViewModel : StrategyCategoryViewModel
 {
-    /// <summary>把实际选择交回根 VM。</summary>
+    /// <summary> Hand the actual selection back to the root VM. </summary>
     private readonly Action<CombatStrategyRef> _select;
-    /// <summary>已加载的元数据。</summary>
+    /// <summary>Loaded metadata. </summary>
     private readonly Dictionary<string, CombatStrategyMetadata> _metadata = new(StringComparer.OrdinalIgnoreCase);
-    /// <summary>当前目录节点，搜索时仍保留以便退出搜索后恢复。</summary>
+    /// <summary>The current directory node is retained during search so that it can be restored after exiting the search. </summary>
     private CombatStrategyNode? _folder;
-    /// <summary>本批元数据取消源。</summary>
+    /// <summary>This batch of metadata cancels the source. </summary>
     private CancellationTokenSource? _metadataCts;
-    /// <summary>当前共享搜索文本。</summary>
+    /// <summary>The current shared search text. </summary>
     private string _searchText = "";
-    /// <summary>是否只显示解析失败项。</summary>
+    /// <summary> Whether to display only failed parsing items. </summary>
     private bool _errorsOnly;
-    /// <summary>当前选中策略路径。</summary>
+    /// <summary>The currently selected policy path. </summary>
     private string? _currentPath;
-    /// <summary>仅当前可见类别加载元数据。</summary>
+    /// <summary>Only load metadata for currently visible categories. </summary>
     private bool _isActive;
-    /// <summary>目录快照的根节点。</summary>
+    /// <summary>The root node of the directory snapshot. </summary>
     public CombatStrategyNode? Root { get; private set; }
-    /// <summary>列表条目，使用虚拟化容器呈现。</summary>
+    /// <summary>List entries, rendered using virtualized containers. </summary>
     public ObservableCollection<StrategyEntryViewModel> Entries { get; } = [];
-    /// <summary>面包屑的节点路径。</summary>
+    /// <summary>Breadcrumb node path. </summary>
     public ObservableCollection<CombatStrategyNode> Breadcrumb { get; } = [];
-    /// <summary>可选排序方式。</summary>
-    public string[] SortOptions { get; } = ["名称", "最近修改", "创建时间"];
-    /// <summary>排序索引，键鼠默认按创建时间倒序。</summary>
+    /// <summary>Optional sorting method. </summary>
+    public string[] SortOptions { get; } = ["Name", "Recently modified", "Created"];
+    /// <summary> Sorting index, keyboard and mouse default to reverse order of creation time. </summary>
     [ObservableProperty] private int _sortIndex;
-    /// <summary>列表键盘当前定位的行。</summary>
+    /// <summary>The row currently positioned by the list keyboard. </summary>
     [ObservableProperty] private StrategyEntryViewModel? _selectedEntry;
-    /// <summary>是否处于搜索或错误筛选。</summary>
+    /// <summary>Whether it is searching or filtering incorrectly. </summary>
     public bool IsSearching => _searchText.Length > 0 || _errorsOnly;
-    /// <summary>搜索结果或当前文件夹说明。</summary>
-    public string LocationText => IsSearching ? $"{(_errorsOnly ? "解析失败" : "搜索结果")} · {Entries.Count} 项" : Title;
-    /// <summary>是否显示空状态。</summary>
+    /// <summary>Search results or current folder description. </summary>
+    public string LocationText => IsSearching ? $"{(_errorsOnly ? "Parse failed" : "Search results")} · {Entries.Count}item" : Title;
+    /// <summary> Whether to display empty status. </summary>
     public bool IsEmpty => Entries.Count == 0;
-    /// <summary>空状态说明。</summary>
-    public string EmptyText => IsSearching ? "没有找到匹配的策略，可切换左侧其他类别查看。"
-        : Kind == CombatStrategyKind.KeyMouse ? "还没有录制，可点击下方“录制新的”。" : "还没有策略。把文件放进目录，或从脚本仓库订阅。";
-    /// <summary>当前目录相对路径，供底栏打开目录。</summary>
+    /// <summary>Empty status description. </summary>
+    public string EmptyText => IsSearching ? "If no matching strategy is found, you can switch to other categories on the left to view."
+        : Kind == CombatStrategyKind.KeyMouse ? "If you haven't recorded it yet, you can click 'Record New' below." : "No strategy yet. Put the file into the directory, or subscribe from the script repository.";
+    /// <summary>The relative path of the current directory, used to open the directory in the bottom bar. </summary>
     public string FolderRelativePath => _folder?.RelativePath ?? "";
-    /// <summary>元数据或后台读取失败提示。</summary>
+    /// <summary>Metadata or background read failure prompt. </summary>
     [ObservableProperty] private string _loadError = "";
 
-    /// <summary>创建浏览器，选择行为由根 VM 统一处理。</summary>
+    /// <summary>Create a browser, and the selection behavior is handled uniformly by the root VM. </summary>
     public StrategyBrowserViewModel(CombatStrategyKind kind, string title, Action<CombatStrategyRef> select) : base(kind, title)
     {
         _select = select;
         _sortIndex = kind == CombatStrategyKind.KeyMouse ? 2 : 0;
     }
 
-    /// <summary>替换快照并重新定位当前目录，目录已移除时退回根目录。</summary>
+    /// <summary>Replace the snapshot and relocate the current directory. If the directory has been removed, return to the root directory. </summary>
     public void SetRoot(CombatStrategyNode root, string? locatePath = null)
     {
         var relative = FolderRelativePath;
-        // 同路径文件修改后不能沿用旧的解析错误；有效缓存由元数据服务按修改时间管理。
+        // Files with the same path cannot retain old parsing errors after modification; the effective cache is managed by the metadata service based on modification time.
         var currentFiles = CombatStrategyCatalog.Flatten(root).ToDictionary(n => n.Strategy!.Path, StringComparer.OrdinalIgnoreCase);
         var previousFiles = Root == null ? [] : CombatStrategyCatalog.Flatten(Root).ToDictionary(n => n.Strategy!.Path, StringComparer.OrdinalIgnoreCase);
         foreach (var path in _metadata.Keys.ToArray())
@@ -75,12 +75,12 @@ public partial class StrategyBrowserViewModel : StrategyCategoryViewModel
                 || current.LastWriteTimeUtc != previous.LastWriteTimeUtc) _metadata.Remove(path);
         Root = root;
         Count = root.FileCount;
-        // 定位文件时通过树查找父节点，避免依赖具体磁盘根目录。
+        // When locating files, search for parent nodes through the tree to avoid relying on a specific disk root directory.
         _folder = locatePath == null ? FindFolder(root, relative ?? "") ?? root : FindParent(root, locatePath) ?? root;
         Rebuild();
     }
 
-    /// <summary>当前值变化时只更新高亮，不写回宿主绑定。</summary>
+    /// <summary>When the current value changes, only the highlight is updated and the host binding is not written back. </summary>
     public void SetCurrent(string? path)
     {
         _currentPath = path;
@@ -89,7 +89,7 @@ public partial class StrategyBrowserViewModel : StrategyCategoryViewModel
         SelectedEntry = Entries.FirstOrDefault(e => e.IsCurrent);
     }
 
-    /// <summary>进入文件夹或选择策略，一级类别切换不会调用此方法。</summary>
+    /// <summary>Enter a folder or select a policy, and this method will not be called for first-level category switching. </summary>
     [RelayCommand]
     public void Enter(StrategyEntryViewModel? entry)
     {
@@ -98,7 +98,7 @@ public partial class StrategyBrowserViewModel : StrategyCategoryViewModel
         else if (entry.Node.Strategy is { } strategy) _select(strategy);
     }
 
-    /// <summary>回到上一级目录；搜索期间保持搜索前目录。</summary>
+    /// <summary>Return to the previous directory; keep the previous directory during search. </summary>
     [RelayCommand]
     public void GoUp()
     {
@@ -107,7 +107,7 @@ public partial class StrategyBrowserViewModel : StrategyCategoryViewModel
         Rebuild();
     }
 
-    /// <summary>跳到面包屑对应文件夹。</summary>
+    /// <summary>Jump to the folder corresponding to the breadcrumbs. </summary>
     [RelayCommand]
     public void Navigate(CombatStrategyNode? node)
     {
@@ -116,7 +116,7 @@ public partial class StrategyBrowserViewModel : StrategyCategoryViewModel
         Rebuild();
     }
 
-    /// <summary>对整棵类别树应用搜索，清空时恢复此前目录。</summary>
+    /// <summary>Apply search to the entire category tree and restore the previous directory when clearing. </summary>
     public void ApplySearch(string text)
     {
         _searchText = text;
@@ -124,23 +124,23 @@ public partial class StrategyBrowserViewModel : StrategyCategoryViewModel
         Rebuild();
     }
 
-    /// <summary>显示已加载范围中的解析失败项。</summary>
+    /// <summary>Shows parsing failed items in the loaded scope. </summary>
     public void ShowErrorsOnly()
     {
         _errorsOnly = true;
         Rebuild();
     }
 
-    /// <summary>接收自动匹配页预加载的元数据。</summary>
+    /// <summary>Receive metadata for automatic match page preloading. </summary>
     public void ApplyMetadata(IReadOnlyDictionary<string, CombatStrategyMetadata> metadata)
     {
         foreach (var pair in metadata) _metadata[pair.Key] = pair.Value;
         foreach (var entry in Entries) FillMetadata(entry);
-        // 新元数据可能增加或移除错误项，错误筛选必须重新构建，但不能再次请求同一批。
+        // New metadata may add or remove error items, and error filters must be rebuilt, but the same batch cannot be requested again.
         if (_errorsOnly) Rebuild(requestMetadata: false);
     }
 
-    /// <summary>关闭和卸载时结束当前批次，不丢弃目录快照。</summary>
+    /// <summary>End the current batch when closing and unmounting, without discarding directory snapshots. </summary>
     public override void CancelLoading()
     {
         _metadataCts?.Cancel();
@@ -148,14 +148,14 @@ public partial class StrategyBrowserViewModel : StrategyCategoryViewModel
         _metadataCts = null;
     }
 
-    /// <summary>切换类别时取消隐藏列表的读取，只加载可见列表。</summary>
+    /// <summary>Cancel the reading of the hidden list when switching categories, and only load the visible list. </summary>
     public void SetActive(bool active)
     {
         _isActive = active;
         if (active) Rebuild(); else CancelLoading();
     }
 
-    /// <summary>列表滚动后只请求可见批次，避免 200 行以后的策略一直没有副标题。</summary>
+    /// <summary>Only request visible batches after the list is scrolled, to avoid that strategies after 200 rows have no subtitles. </summary>
     public void RequestMetadata(int start, int count)
     {
         if (!_isActive) return;
@@ -166,10 +166,10 @@ public partial class StrategyBrowserViewModel : StrategyCategoryViewModel
         _ = LoadMetadataAsync(files, _metadataCts.Token);
     }
 
-    /// <summary>排序变化后仅调整当前内存列表。</summary>
+    /// <summary>Only the current memory list is adjusted after the sorting changes. </summary>
     partial void OnSortIndexChanged(int value) => Rebuild();
 
-    /// <summary>从快照生成当前列表并启动受限的元数据读取。</summary>
+    /// <summary> Generate the current list from the snapshot and initiate restricted metadata reading. </summary>
     private void Rebuild(bool requestMetadata = true)
     {
         Entries.Clear();
@@ -219,7 +219,7 @@ public partial class StrategyBrowserViewModel : StrategyCategoryViewModel
         if (requestMetadata) RequestMetadata(SelectedEntry == null ? 0 : Math.Max(0, Entries.IndexOf(SelectedEntry) - 10), 200);
     }
 
-    /// <summary>目录、搜索和空状态一起刷新，避免尚无快照时残留旧状态。</summary>
+    /// <summary>Directory, search, and empty states are refreshed together to avoid leaving old states when there are no snapshots yet. </summary>
     private void NotifyLocation()
     {
         OnPropertyChanged(nameof(IsSearching));
@@ -229,7 +229,7 @@ public partial class StrategyBrowserViewModel : StrategyCategoryViewModel
         OnPropertyChanged(nameof(FolderRelativePath));
     }
 
-    /// <summary>后台读取当前列表前 200 个策略；取消和读取错误都在本层处理。</summary>
+    /// <summary>The top 200 strategies in the current list are read in the background; cancellation and read errors are handled at this layer. </summary>
     private async Task LoadMetadataAsync(IReadOnlyList<CombatStrategyNode> files, CancellationToken ct)
     {
         try
@@ -240,10 +240,10 @@ public partial class StrategyBrowserViewModel : StrategyCategoryViewModel
             ApplyMetadata(result);
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { if (!ct.IsCancellationRequested) LoadError = "读取策略信息失败：" + ex.Message; }
+        catch (Exception ex) { if (!ct.IsCancellationRequested) LoadError = "Failed to read policy information:" + ex.Message; }
     }
 
-    /// <summary>填充行副标题，搜索结果优先显示相对路径。</summary>
+    /// <summary> Fill in the row subtitle, and search results will show relative paths first. </summary>
     private void FillMetadata(StrategyEntryViewModel entry)
     {
         if (entry.Node.Strategy is not { } strategy) return;
@@ -252,15 +252,15 @@ public partial class StrategyBrowserViewModel : StrategyCategoryViewModel
             entry.HasError = metadata.Error != null;
             entry.Subtitle = IsSearching && !_errorsOnly ? entry.Node.RelativePath : metadata.Summary;
         }
-        else entry.Subtitle = IsSearching ? entry.Node.RelativePath : "正在读取策略信息…";
+        else entry.Subtitle = IsSearching ? entry.Node.RelativePath : "Reading policy information...";
     }
 
-    /// <summary>在树中按相对路径查找文件夹。</summary>
+    /// <summary>Find folders by relative paths in the tree. </summary>
     private static CombatStrategyNode? FindFolder(CombatStrategyNode node, string relative)
         => node.RelativePath.Equals(relative, StringComparison.OrdinalIgnoreCase) ? node
             : node.Children.Where(n => n.IsFolder).Select(n => FindFolder(n, relative)).FirstOrDefault(n => n != null);
 
-    /// <summary>按文件绝对路径查找其父文件夹。</summary>
+    /// <summary>Find the file’s parent folder by its absolute path. </summary>
     private static CombatStrategyNode? FindParent(CombatStrategyNode node, string path)
         => node.Children.Any(n => string.Equals(n.Strategy?.Path, path, StringComparison.OrdinalIgnoreCase)) ? node
             : node.Children.Where(n => n.IsFolder).Select(n => FindParent(n, path)).FirstOrDefault(n => n != null);

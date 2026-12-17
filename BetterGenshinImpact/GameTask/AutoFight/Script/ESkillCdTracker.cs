@@ -9,53 +9,53 @@ using Microsoft.Extensions.Logging;
 namespace BetterGenshinImpact.GameTask.AutoFight.Script;
 
 /// <summary>
-/// 跨战斗持久化的 E 技能冷却跟踪器。
-/// 本身不负责识别——仅提供两个基础操作：
+/// E cooldown tracker that persists across combat.
+/// It is not responsible for identification itself - only provides two basic operations:
 ///   <list type="bullet">
-///     <item><description><see cref="Record"/>：记录传入的 CD 值（纯存储，>0 才记录）</description></item>
-///     <item><description><see cref="ApplyFallback"/>：根据角色预置配置进行兜底设置</description></item>
+///     <item><description><see cref="Record"/>: Record the incoming CD value (pure storage, only record if >0) </description></item>
+///     <item><description><see cref="ApplyFallback"/>: Make secret settings according to the character’s preset configuration </description></item>
 ///   </list>
-/// 由调用方（Avatar）自行决定何时调用兜底。
-/// 可通过 <see cref="IsReady"/> / <see cref="GetRemainingCd"/> 查询任意角色的 E 技能状态，
-/// 即使跨越多场战斗和地图追踪简易策略节点。
+/// It is up to the caller (Avatar) to decide when to call the bottom line.
+/// You can query the E skill status of any character through <see cref="IsReady"/> / <see cref="GetRemainingCd"/>.
+/// Track simple strategy nodes even across multiple battles and maps.
 /// </summary>
 public static class ESkillCdTracker
 {
-    /// <summary>特殊处理类别</summary>
+    /// <summary>Special handling category</summary>
     public enum FallbackType
     {
-        /// <summary>无特殊处理，使用现有逻辑</summary>
+        /// <summary>No special processing, use existing logic </summary>
         None = 0,
-        /// <summary>OCR读不到CD时，直接设置为完整CD</summary>
+        /// <summary>When OCR cannot read the CD, set it directly to the complete CD</summary>
         SetFull = 1,
-        /// <summary>OCR读不到CD且已有剩余CD大于0时，取 min(剩余CD, 完整CD)</summary>
+        /// <summary>When OCR cannot read CD and the remaining CD is greater than 0, take min(remaining CD, complete CD)</summary>
         MinRemaining = 2
     }
 
-    /// <summary>角色名 → FallbackType 映射（硬编码名单）</summary>
+    /// <summary>Character Name → FallbackType Mapping (hardcoded list) </summary>
     public static readonly Dictionary<string, FallbackType> CdFallbackMap = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["莉奈娅"] = FallbackType.SetFull,
-        ["玛薇卡"] = FallbackType.MinRemaining,
-        ["法尔伽"] = FallbackType.MinRemaining,
+        ["Linea"] = FallbackType.SetFull,
+        ["Mavica"] = FallbackType.MinRemaining,
+        ["Falga"] = FallbackType.MinRemaining,
     };
 
-    /// <summary>角色名 → E 技能就绪的时间戳（UTC）</summary>
+    /// <summary>Character name → E skill ready timestamp (UTC) </summary>
     private static readonly ConcurrentDictionary<string, DateTime> EReadyAt = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>E 键检测防抖：短时间多次触发仅最后一次生效</summary>
+    /// <summary>E key detection anti-shake: if triggered multiple times in a short period of time, only the last one will take effect</summary>
     private static CancellationTokenSource? _debounceCts;
     private static readonly object _debounceLock = new();
 
-    private static readonly ILogger Logger = App.GetLogger<ConditionEvaluator>(); // ESkillCdTracker 是静态类，不能用作泛型参数
+    private static readonly ILogger Logger = App.GetLogger<ConditionEvaluator>(); // ESkillCdTracker is a static class and cannot be used as a generic parameter
 
     /// <summary>
-    /// 防抖触发 E 技能 CD 检测。
-    /// 短时间内的多次调用仅最后一次生效，延迟 200ms 后执行 <paramref name="ocrFunc"/> 并记录/兜底。
+    /// Anti-shake triggers E skill CD detection.
+    /// Multiple calls within a short period of time will only take effect for the last time. After a delay of 200ms, execute <paramref name="ocrFunc"/> and record/reveal the details.
     /// </summary>
-    /// <param name="ocrFunc">执行 OCR 的函数，返回 CD 秒数（&gt;0 为有效值）</param>
-    /// <param name="characterName">角色名</param>
-    /// <param name="ct">外部取消令牌</param>
+    /// <param name="ocrFunc">Execute OCR function and return CD seconds (&gt;0 is a valid value) </param>
+    /// <param name="characterName">Character name</param>
+    /// <param name="ct">External cancellation token</param>
     public static void TriggerECheck(Func<double> ocrFunc, string characterName, CancellationToken ct)
     {
         CancellationTokenSource? oldCts;
@@ -66,7 +66,7 @@ public static class ESkillCdTracker
             _debounceCts = newCts = new CancellationTokenSource();
         }
 
-        // 只取消旧 CTS（唤醒旧 Task），Dispose 由旧 Task 自身的 finally 处理
+        // Only cancel the old CTS (wake up the old Task), Dispose is handled by the finally of the old Task itself
         try { oldCts?.Cancel(); } catch (ObjectDisposedException) { }
 
         var capturedCts = newCts;
@@ -78,7 +78,7 @@ public static class ESkillCdTracker
             {
                 ct.ThrowIfCancellationRequested();
 
-                // 等待 200ms 防抖窗口，有新触发或外部取消时提前退出
+                // Wait for the 200ms anti-shake window and exit early when there is a new trigger or external cancellation.
                 if (debounceToken.WaitHandle.WaitOne(200)) return;
 
                 ct.ThrowIfCancellationRequested();
@@ -97,12 +97,12 @@ public static class ESkillCdTracker
 
                 if (recordedCd > 0)
                 {
-                    Logger.LogInformation("{Name} 元素战技，cd:{Cooldown} 秒",
+                    Logger.LogInformation("{Name} Elemental combat skills, cd: {Cooldown} seconds",
                         characterName, Math.Round(recordedCd, 2));
                 }
                 else
                 {
-                    Logger.LogWarning("{Name} 战技cd未更新", characterName);
+                    Logger.LogWarning("{Name} The combat skills CD has not been updated", characterName);
                 }
             }
             catch (OperationCanceledException) { }
@@ -114,11 +114,11 @@ public static class ESkillCdTracker
     }
 
     /// <summary>
-    /// 记录传入的 CD 值。> 0 时才写入，否则忽略。
+    /// Log the incoming CD value. > 0, otherwise ignored.
     /// </summary>
-    /// <param name="characterName">角色名</param>
-    /// <param name="cdSeconds">冷却秒数</param>
-    /// <returns>实际记录的值（<= 0 表示未记录）</returns>
+    /// <param name="characterName">Character name</param>
+    /// <param name="cdSeconds">Cooldown seconds</param>
+    /// <returns>The actual recorded value (<= 0 means not recorded) </returns>
     public static double Record(string characterName, double cdSeconds)
     {
         if (string.IsNullOrEmpty(characterName) || cdSeconds <= 0) return 0;
@@ -127,8 +127,8 @@ public static class ESkillCdTracker
     }
 
     /// <summary>
-    /// 根据 <see cref="CdFallbackMap"/> 兜底设置 CD。
-    /// 返回实际记录的 CD 值，无兜底或兜底失败时返回 0。
+    /// Set up the CD according to <see cref="CdFallbackMap"/>.
+    /// Returns the actual recorded CD value, and returns 0 when there is no bottom line or the bottom line fails.
     /// </summary>
     internal static double ApplyFallback(string characterName, bool log = true)
     {
@@ -143,7 +143,7 @@ public static class ESkillCdTracker
         {
             Record(characterName, cfgCd);
             if (log)
-                Logger.LogInformation("{Name} 点按元素战技，cd:{Cd}秒（兜底设置）", characterName, Math.Round(cfgCd, 2));
+                Logger.LogInformation("{Name} Click elemental combat skills, cd: {Cd} seconds (secure setting)", characterName, Math.Round(cfgCd, 2));
             return cfgCd;
         }
         else if (fallbackType == FallbackType.MinRemaining)
@@ -152,7 +152,7 @@ public static class ESkillCdTracker
             var actual = remaining > 0 ? Math.Min(remaining, cfgCd) : cfgCd;
             EReadyAt[characterName] = DateTime.UtcNow.AddSeconds(actual);
             if (log)
-                Logger.LogInformation("{Name} 点按元素战技，cd:{Cd}秒（兜底设置）", characterName, Math.Round(actual, 2));
+                Logger.LogInformation("{Name} Click elemental combat skills, cd: {Cd} seconds (secure setting)", characterName, Math.Round(actual, 2));
             return actual;
         }
 
@@ -160,8 +160,8 @@ public static class ESkillCdTracker
     }
 
     /// <summary>
-    /// 获取指定角色 E 技能的剩余冷却秒数。
-    /// 无记录（从未释放过或已过期）时返回 0（表示就绪）。
+    /// Get the remaining cooldown seconds of the specified character's E skill.
+    /// Returns 0 (ready) when there are no records (either never released or expired).
     /// </summary>
     public static double GetRemainingCd(string characterName)
     {
@@ -176,7 +176,7 @@ public static class ESkillCdTracker
     }
 
     /// <summary>
-    /// 判断指定角色 E 技能是否就绪。
+    /// Determine whether the specified character's E skill is ready.
     /// </summary>
     public static bool IsReady(string characterName)
     {
@@ -184,7 +184,7 @@ public static class ESkillCdTracker
     }
 
     /// <summary>
-    /// 清除所有角色的 E 技能冷却记录（用于调试或重置）。
+    /// Clear E cooldown records for all characters (for debugging or reset).
     /// </summary>
     public static void Clear()
     {

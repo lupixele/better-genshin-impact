@@ -20,26 +20,26 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.ResinPlan;
 
 /// <summary>
-/// 体力计划的活动识别：打开活动页（F5），按住 W 回到列表顶部（新活动都在顶部），
-/// 用 OCR 读取活动列表判断移涌活动，并逐个点开读取“今日剩余多倍产出次数”；
-/// 再切换到幽境危战页面判断紊乱爆发期是否仍在进行。
-/// 只支持简体中文界面；坐标基于 1080P 参考画布，经 <see cref="ReferenceRect"/> 锚定缩放到当前分辨率。结束后不负责关闭活动页，由调用方回到主界面。
+/// Activity identification of physical plan: Open the activity page (F5), press and hold W to return to the top of the list (new activities are at the top),
+/// Use OCR to read the activity list to determine the migration activity, and click on it one by one to read "the number of multiple outputs remaining today";
+/// Then switch to the Netherworld War page to determine whether the disorder outbreak period is still ongoing.
+/// Only supports Simplified Chinese interface; coordinates are based on 1080P reference canvas, anchored and scaled to the current resolution by <see cref="ReferenceRect"/>. We are not responsible for closing the activity page after the event, and the caller will return to the main interface.
 /// </summary>
 public sealed class ResinPlanEventDetector
 {
-    /// <summary>日志中使用的名称。</summary>
-    private const string Name = "体力计划·活动识别";
+    /// <summary>The name used in the log. </summary>
+    private const string Name = "Physical planning and activity recognition";
 
-    /// <summary>地脉移涌的关键词。</summary>
-    private static readonly string[] LeyLineKeywords = ["地脉移涌"];
+    /// <summary>Keywords for Earth Veins Shifting. </summary>
+    private static readonly string[] LeyLineKeywords = ["Earth Veins Shifting"];
 
-    /// <summary>盛材移涌的关键词，包含旧名精通移涌。</summary>
-    private static readonly string[] MaterialKeywords = ["盛材移涌", "精通移涌"];
+    /// <summary>Keywords for Shengcai Yiyong, including the old name Mastery Yiyong. </summary>
+    private static readonly string[] MaterialKeywords = ["Materials move in", "Mastery of migration"];
 
-    /// <summary>祝圣移涌的关键词；列表中出现即认为活动存在。</summary>
-    private static readonly string[] BlessingKeywords = ["祝圣移涌"];
+    /// <summary>The keyword of Consecration and Movement; if it appears in the list, it means that the activity exists. </summary>
+    private static readonly string[] BlessingKeywords = ["Consecrated Yiyong"];
 
-    /// <summary>按识别顺序排列的移涌活动及其关键词。</summary>
+    /// <summary>Migration activities and their keywords arranged in order of recognition. </summary>
     private static readonly (ResinPlanOverflowEvent Event, string[] Keywords)[] OverflowKeywords =
     [
         (ResinPlanOverflowEvent.LeyLineOverflow, LeyLineKeywords),
@@ -47,80 +47,80 @@ public sealed class ResinPlanEventDetector
         (ResinPlanOverflowEvent.BlessingOverflow, BlessingKeywords)
     ];
 
-    /// <summary>移涌活动详情中剩余双倍次数提示的关键词。</summary>
-    private const string RemainingKeyword = "多倍产出";
+    /// <summary>Keywords that indicate the remaining double times in the details of the Shift event. </summary>
+    private const string RemainingKeyword = "Multiple output";
 
-    /// <summary>当天双倍次数已用完时的文字。</summary>
-    private const string RemainingUsedUpKeyword = "已用完";
+    /// <summary>Text when the number of doubles for the day has been used up. </summary>
+    private const string RemainingUsedUpKeyword = "Used up";
 
-    /// <summary>“剩余/上限”格式的次数，例如 3/3。</summary>
+    /// <summary>The number of times in "remaining/upper limit" format, such as 3/3. </summary>
     private static readonly Regex RemainingPattern = new(@"(\d+)\s*[/／]\s*(\d+)", RegexOptions.Compiled);
 
-    /// <summary>幽境危战在活动列表与详情标题中的名称。</summary>
-    private const string StygianKeyword = "幽境危战";
+    /// <summary>The name of Riftland in the event list and details header. </summary>
+    private const string StygianKeyword = "Danger in the Underworld";
 
-    /// <summary>紊乱爆发期提示的关键词。</summary>
-    private const string BurstKeyword = "紊乱爆发期";
+    /// <summary>Keywords for prompting the disorder outbreak period. </summary>
+    private const string BurstKeyword = "Outburst of disorder";
 
-    /// <summary>紊乱爆发期结束时与关键词同时出现的文字。</summary>
-    private const string BurstEndedKeyword = "已结束";
+    /// <summary>The text that appears together with the keyword at the end of the disorder outbreak period. </summary>
+    private const string BurstEndedKeyword = "ended";
 
-    /// <summary>按住 W 回到列表顶部的时长（毫秒）。</summary>
+    /// <summary>How long in milliseconds to hold W to return to the top of the list. </summary>
     private const int ScrollToTopMs = 4000;
 
-    /// <summary>列表顶部看不到幽境危战时，按 S 逐项向下查找的最多次数。</summary>
+    /// <summary>The maximum number of times you can press S to search down item by item when you can't see Underworld at the top of the list. </summary>
     private const int MaxStepDown = 15;
 
-    // 以下区域均为 1080P 参考画布坐标，使用时经 ReferenceRect 按 Auto 锚定换算到当前截图
+    // The following areas are all 1080P reference canvas coordinates, which are converted to the current screenshot by anchoring ReferenceRect and pressing Auto when using it.
 
-    /// <summary>左上角“活动一览”标题区域（1080P）。</summary>
+    /// <summary>The "Activity List" title area in the upper left corner (1080P). </summary>
     private static readonly Rect MenuTitleRoi = new(125, 142, 113, 28);
 
-    /// <summary>左侧活动列表区域（1080P）。</summary>
+    /// <summary>Activity list area on the left (1080P). </summary>
     private static readonly Rect ListRoi = new(195, 201, 296, 654);
 
-    /// <summary>右侧活动详情主标题区域（1080P）。</summary>
+    /// <summary>The main title area of ​​event details on the right (1080P). </summary>
     private static readonly Rect DetailTitleRoi = new(1135, 278, 265, 75);
 
-    /// <summary>危战页面中部“紊乱爆发期”提示区域（1080P），与自动幽境危战的判断位置一致。</summary>
+    /// <summary>The "Disorder Outbreak Period" prompt area (1080P) in the middle of the dangerous battle page is consistent with the judgment position of the automatic underworld dangerous battle. </summary>
     private static readonly Rect BurstRoi = new(614, 734, 307, 108);
 
-    /// <summary>移涌活动详情中“今日剩余多倍产出次数”所在横条（1080P）。</summary>
+    /// <summary>The horizontal bar (1080P) where "Today's remaining multiple output times" is located in the details of the Shifting event. </summary>
     private static readonly Rect RemainingRoi = new(1140, 695, 580, 85);
 
-    /// <summary>本次运行使用的运行环境。</summary>
+    /// <summary>The operating environment used for this operation. </summary>
     private readonly GameRuntime _runtime;
 
-    /// <summary>创建活动识别。</summary>
-    /// <param name="runtime">本次运行使用的运行环境。</param>
+    /// <summary>Create activity recognition. </summary>
+    /// <param name="runtime">The operating environment used for this operation. </param>
     public ResinPlanEventDetector(GameRuntime runtime)
     {
         _runtime = runtime;
     }
 
     /// <summary>
-    /// 识别当前开放的移涌活动和紊乱爆发期。业务异常只记录在结果中，取消与运行环境停止向外抛出。
+    /// Identify current open surges of migration activity and disorder outbreaks. Business exceptions are only recorded in the results, and cancellation and the running environment stop throwing them out.
     /// </summary>
-    /// <param name="ct">取消令牌。</param>
-    /// <returns>识别结果；活动页打不开或列表读不到时 <see cref="ResinPlanEventReport.Recognized"/> 为 false。</returns>
+    /// <param name="ct">Cancel token. </param>
+    /// <returns>Recognition result; when the active page cannot be opened or the list cannot be read, <see cref="ResinPlanEventReport.Recognized"/> is false. </returns>
     public async Task<ResinPlanEventReport> DetectAsync(CancellationToken ct)
     {
         var report = new ResinPlanEventReport();
         try
         {
-            // 1. 从主界面打开活动页
+            // 1. Open the activity page from the main interface
             await new ReturnMainUiTask(_runtime).Start(ct);
             if (!await OpenEventsMenuAsync(ct))
             {
-                report.Message = "未能打开活动页。";
+                report.Message = "Unable to open event page.";
                 Logger.LogWarning("{Name}：{Message}", Name, report.Message);
                 return report;
             }
 
-            // 2. 按住 W 回到列表顶部，新活动排在最上面
+            // 2. Press and hold W to return to the top of the list, with new activities at the top
             await ScrollToTopAsync(ct);
 
-            // 3. 读取列表判断移涌活动
+            // 3. Read the list to determine the migration activity
             List<string> texts;
             using (var ra = _runtime.CaptureToRectArea())
             {
@@ -129,15 +129,15 @@ public sealed class ResinPlanEventDetector
 
             if (texts.Count == 0)
             {
-                report.Message = "活动列表没有识别到文字。";
+                report.Message = "No text recognized in the activity list.";
                 Logger.LogWarning("{Name}：{Message}", Name, report.Message);
                 return report;
             }
 
             report.Recognized = true;
-            Logger.LogInformation("{Name}：活动列表 {Items}", Name, string.Join("、", texts));
+            Logger.LogInformation("{Name}: Activity list {Items}", Name, string.Join("、", texts));
 
-            // 4. 逐个点开识别到的移涌活动，读取今日剩余双倍次数
+            // 4. Click on the identified migration activities one by one to read the remaining double times today
             foreach (var (kind, keywords) in OverflowKeywords)
             {
                 if (!texts.Any(text => keywords.Any(text.Contains)))
@@ -152,14 +152,14 @@ public sealed class ResinPlanEventDetector
                 }
 
                 report.Overflows.Add(status);
-                Logger.LogInformation("{Name}：{Event} 今日剩余双倍次数 {Remaining}", Name, DisplayName(kind),
+                Logger.LogInformation("{Name}: {Event} Double times remaining today {Remaining}", Name, DisplayName(kind),
                     FormatRemaining(status));
             }
 
-            // 5. 切换到幽境危战页面，读取紊乱爆发期提示
+            // 5. Switch to the Netherland Danger page and read the chaos outbreak period prompts.
             report.StygianBurst = await DetectStygianBurstAsync(ct);
-            Logger.LogInformation("{Name}：移涌活动 {Overflows}；幽境危战紊乱爆发期 {Burst}", Name,
-                report.Overflows.Count == 0 ? "无" : string.Join("、", report.Overflows.Select(o => DisplayName(o.Event))),
+            Logger.LogInformation("{Name}: Migration activity {Overflows}; Netherworld crisis disorder outbreak period {Burst}", Name,
+                report.Overflows.Count == 0 ? "none" : string.Join("、", report.Overflows.Select(o => DisplayName(o.Event))),
                 DisplayName(report.StygianBurst));
             return report;
         }
@@ -167,46 +167,46 @@ public sealed class ResinPlanEventDetector
         {
             report.Recognized = false;
             report.Message = e.Message;
-            Logger.LogWarning("{Name}：识别失败：{Message}", Name, e.Message);
+            Logger.LogWarning("{Name}: Recognition failed: {Message}", Name, e.Message);
             return report;
         }
     }
 
-    /// <summary>移涌活动的中文名称。</summary>
-    /// <param name="value">移涌活动。</param>
-    /// <returns>中文名称。</returns>
+    /// <summary>The Chinese name of the migration activity. </summary>
+    /// <param name="value">Shifting activities. </param>
+    /// <returns>Chinese name. </returns>
     public static string DisplayName(ResinPlanOverflowEvent value) => value switch
     {
-        ResinPlanOverflowEvent.LeyLineOverflow => "地脉移涌",
-        ResinPlanOverflowEvent.MaterialOverflow => "盛材移涌",
-        ResinPlanOverflowEvent.BlessingOverflow => "祝圣移涌",
+        ResinPlanOverflowEvent.LeyLineOverflow => "Earth Veins Shifting",
+        ResinPlanOverflowEvent.MaterialOverflow => "Materials move in",
+        ResinPlanOverflowEvent.BlessingOverflow => "Consecrated Yiyong",
         _ => value.ToString()
     };
 
-    /// <summary>紊乱爆发期状态的中文说明。</summary>
-    /// <param name="value">紊乱爆发期状态。</param>
-    /// <returns>中文说明。</returns>
+    /// <summary>Chinese description of the state of disorder outbreak. </summary>
+    /// <param name="value">Disorder outbreak state. </param>
+    /// <returns>Chinese description. </returns>
     public static string DisplayName(StygianBurstState value) => value switch
     {
-        StygianBurstState.Active => "进行中",
-        StygianBurstState.Ended => "已结束",
-        StygianBurstState.NotFound => "未找到幽境危战",
-        _ => "未识别"
+        StygianBurstState.Active => "in progress",
+        StygianBurstState.Ended => "ended",
+        StygianBurstState.NotFound => "Not found",
+        _ => "Not recognized"
     };
 
-    /// <summary>按 F5 打开活动页，等待左上角出现“活动一览”；第一次没打开时再按一次。</summary>
-    /// <param name="ct">取消令牌。</param>
-    /// <returns>是否已打开活动页。</returns>
+    /// <summary>Press F5 to open the activity page and wait for the "Activity List" to appear in the upper left corner; press it again if it does not open the first time. </summary>
+    /// <param name="ct">Cancel token. </param>
+    /// <returns>Whether the activity page has been opened. </returns>
     private async Task<bool> OpenEventsMenuAsync(CancellationToken ct)
     {
         for (var attempt = 0; attempt < 2; attempt++)
         {
             InputHub.Foreground.SimulateAction(GIActions.OpenTheEventsMenu);
-            // 活动页有打开动画，每 300 毫秒检查一次，最多约 3 秒
+            // The active page has an opening animation, which is checked every 300 milliseconds, up to about 3 seconds
             for (var i = 0; i < 10; i++)
             {
                 await _runtime.Delay(300, ct);
-                if (ContainsText(MenuTitleRoi, "活动一览"))
+                if (ContainsText(MenuTitleRoi, "Activities at a glance"))
                 {
                     return true;
                 }
@@ -216,8 +216,8 @@ public sealed class ResinPlanEventDetector
         return false;
     }
 
-    /// <summary>按住 W 让选中项回到列表顶部，松开后等待列表停稳。</summary>
-    /// <param name="ct">取消令牌。</param>
+    /// <summary>Hold down W to bring the selected item back to the top of the list, release it and wait for the list to stop. </summary>
+    /// <param name="ct">Cancel token. </param>
     private async Task ScrollToTopAsync(CancellationToken ct)
     {
         InputHub.Foreground.Keyboard.KeyDown(User32.VK.VK_W);
@@ -227,7 +227,7 @@ public sealed class ResinPlanEventDetector
         }
         finally
         {
-            // 取消时也要松开按键，避免回到主界面后角色一直前进
+            // Also release the button when canceling to avoid the character moving forward after returning to the main interface.
             InputHub.Foreground.Keyboard.KeyUp(User32.VK.VK_W);
         }
 
@@ -235,12 +235,12 @@ public sealed class ResinPlanEventDetector
     }
 
     /// <summary>
-    /// 在当前可见的活动列表中点击包含关键词的一项，并等待右侧详情标题切换到该活动。
-    /// 每次点击前重新截图，避免列表因前一次点击滚动后坐标失效。
+    /// Click an item containing the keyword in the currently visible activity list, and wait for the details title on the right to switch to the activity.
+    /// Take a screenshot again before each click to prevent the coordinates from becoming invalid after the list is scrolled by the previous click.
     /// </summary>
-    /// <param name="keywords">活动名称关键词。</param>
-    /// <param name="ct">取消令牌。</param>
-    /// <returns>是否已切换到该活动的详情。</returns>
+    /// <param name="keywords">Activity name keyword. </param>
+    /// <param name="ct">Cancel token. </param>
+    /// <returns>Whether you have switched to the details of the event. </returns>
     private async Task<bool> OpenListItemAsync(string[] keywords, CancellationToken ct)
     {
         using (var ra = _runtime.CaptureToRectArea())
@@ -259,11 +259,11 @@ public sealed class ResinPlanEventDetector
     }
 
     /// <summary>
-    /// 读取移涌活动详情中的“今日剩余多倍产出次数”：显示“已用完”记为 0，显示“剩余/上限”时取两个数。
-    /// 详情有切换动画，读不到时稍后重试，仍读不到返回 null。
+    /// Read the "number of multiple outputs remaining today" in the details of the migration activity: when "used up" is displayed, it is recorded as 0, and when "remaining/upper limit" is displayed, two numbers are taken.
+    /// There is a switching animation for details. If it cannot be read, try again later. If it still cannot be read, null will be returned.
     /// </summary>
-    /// <param name="ct">取消令牌。</param>
-    /// <returns>剩余次数与每日上限；未读取到的值为 null。</returns>
+    /// <param name="ct">Cancel token. </param>
+    /// <returns>Remaining times and daily upper limit; unread values ​​are null. </returns>
     private async Task<(int? Remaining, int? Daily)> ReadRemainingClaimsAsync(CancellationToken ct)
     {
         for (var attempt = 0; attempt < 3; attempt++)
@@ -275,9 +275,9 @@ public sealed class ResinPlanEventDetector
                 texts = ra.FindMulti(RecognitionObject.Ocr(ra.ReferenceRoi(RemainingRoi))).Select(item => item.Text).ToList();
             }
 
-            // 提示文字与次数可能被识别为两段，合并后再判断
+            // The prompt text and number of times may be recognized as two paragraphs, and then judged after merging.
             var joined = string.Concat(texts);
-            Logger.LogDebug("{Name}：剩余双倍次数区域 {Texts}", Name, string.Join("、", texts));
+            Logger.LogDebug("{Name}: Remaining double rep area {Texts}", Name, string.Join("、", texts));
             if (!joined.Contains(RemainingKeyword))
             {
                 continue;
@@ -297,30 +297,30 @@ public sealed class ResinPlanEventDetector
         return (null, null);
     }
 
-    /// <summary>剩余双倍次数的日志文字。</summary>
-    /// <param name="status">移涌活动识别结果。</param>
-    /// <returns>例如“3/3”“0（已用完）”“未识别”。</returns>
+    /// <summary>Remaining double times of log text. </summary>
+    /// <param name="status">Recognition results of migration activities. </param>
+    /// <returns>For example, "3/3", "0 (used up)", "Unrecognized". </returns>
     public static string FormatRemaining(ResinPlanOverflowStatus status) => status switch
     {
-        { RemainingClaims: null } => "未识别",
-        { RemainingClaims: 0, DailyClaims: null } => "0（已用完）",
+        { RemainingClaims: null } => "Not recognized",
+        { RemainingClaims: 0, DailyClaims: null } => "0 (used up)",
         { DailyClaims: { } daily } => $"{status.RemainingClaims}/{daily}",
         _ => status.RemainingClaims.ToString()!
     };
 
     /// <summary>
-    /// 切换到幽境危战页面并读取紊乱爆发期提示。列表中看不到危战时，回到列表顶部后按 S 逐项向下，直到详情标题为幽境危战。
+    /// Switch to the Netherworld War page and read the chaos outbreak prompts. If you don't see Danger in the list, go back to the top of the list and press S to work your way down until the details title is Danger in the Underworld.
     /// </summary>
-    /// <param name="ct">取消令牌。</param>
-    /// <returns>紊乱爆发期状态。</returns>
+    /// <param name="ct">Cancel token. </param>
+    /// <returns>Disorder outbreak state. </returns>
     private async Task<StygianBurstState> DetectStygianBurstAsync(CancellationToken ct)
     {
-        // 1. 切换到危战详情：列表可见时直接点击，否则从顶部逐项向下
+        // 1. Switch to the details of the dangerous battle: click directly when the list is visible, otherwise go down one by one from the top
         string[] keywords = [StygianKeyword];
         var opened = await OpenListItemAsync(keywords, ct);
         if (!opened)
         {
-            // 前面点开移涌活动后选中项可能已不在顶部，先回到顶部再向下查找
+            // The selected item may no longer be at the top after clicking on the move activity earlier. Go back to the top first and then search down.
             await ScrollToTopAsync(ct);
         }
 
@@ -333,16 +333,16 @@ public sealed class ResinPlanEventDetector
 
         if (!opened)
         {
-            Logger.LogWarning("{Name}：活动列表中没有找到幽境危战", Name);
+            Logger.LogWarning("{Name}: Underworld is not found in the activity list", Name);
             return StygianBurstState.NotFound;
         }
 
-        // 2. 详情切换有过渡动画，稍等后读取提示
+        // 2. There is a transition animation when switching details. Please wait for a while to read the prompt.
         await _runtime.Delay(500, ct);
         using var ra = _runtime.CaptureToRectArea();
         var texts = ra.FindMulti(RecognitionObject.Ocr(ra.ReferenceRoi(BurstRoi))).Select(item => item.Text).ToList();
         var joined = string.Concat(texts);
-        Logger.LogDebug("{Name}：危战提示区域 {Texts}", Name, string.Join("、", texts));
+        Logger.LogDebug("{Name}: Dangerous battle prompt area {Texts}", Name, string.Join("、", texts));
         if (!joined.Contains(BurstKeyword))
         {
             return StygianBurstState.Unknown;
@@ -351,10 +351,10 @@ public sealed class ResinPlanEventDetector
         return joined.Contains(BurstEndedKeyword) ? StygianBurstState.Ended : StygianBurstState.Active;
     }
 
-    /// <summary>点击列表项后等待右侧标题变为指定活动，最多约 3 秒。</summary>
-    /// <param name="keywords">活动名称关键词。</param>
-    /// <param name="ct">取消令牌。</param>
-    /// <returns>是否已切换到该活动的详情。</returns>
+    /// <summary>After clicking the list item, wait for the title on the right to change to the specified activity, up to about 3 seconds. </summary>
+    /// <param name="keywords">Activity name keyword. </param>
+    /// <param name="ct">Cancel token. </param>
+    /// <returns>Whether you have switched to the details of the event. </returns>
     private async Task<bool> WaitDetailTitleAsync(string[] keywords, CancellationToken ct)
     {
         for (var i = 0; i < 10; i++)
@@ -369,10 +369,10 @@ public sealed class ResinPlanEventDetector
         return false;
     }
 
-    /// <summary>截一帧并判断指定区域是否包含任一关键词。</summary>
-    /// <param name="roi">1080P 下的区域。</param>
-    /// <param name="keywords">要查找的文字。</param>
-    /// <returns>是否包含。</returns>
+    /// <summary>Cut a frame and determine whether the specified area contains any keyword. </summary>
+    /// Area under <param name="roi">1080P. </param>
+    /// <param name="keywords">Text to find. </param>
+    /// <returns>Contains or not. </returns>
     private bool ContainsText(Rect roi, params string[] keywords)
     {
         using var ra = _runtime.CaptureToRectArea();

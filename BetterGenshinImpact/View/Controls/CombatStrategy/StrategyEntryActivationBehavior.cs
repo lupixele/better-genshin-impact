@@ -8,10 +8,10 @@ using Microsoft.Xaml.Behaviors;
 
 namespace BetterGenshinImpact.View.Controls.CombatStrategy;
 
-/// <summary>单击列表行时选择或进入，键盘移动不直接改写策略；选中行自动滚动到可见区域。</summary>
+/// <summary>When clicking a list row to select or enter, keyboard movement does not directly rewrite the policy; the selected row automatically scrolls to the visible area. </summary>
 public sealed class StrategyEntryActivationBehavior : Behavior<ListBox>
 {
-    /// <summary>挂接点击和选中变化。</summary>
+    /// <summary>Hook click and selection changes. </summary>
     protected override void OnAttached()
     {
         AssociatedObject.PreviewMouseLeftButtonUp += OnMouseUp;
@@ -19,7 +19,7 @@ public sealed class StrategyEntryActivationBehavior : Behavior<ListBox>
         AssociatedObject.Loaded += OnLoaded;
         AssociatedObject.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnScrollChanged));
     }
-    /// <summary>成对清理列表事件。</summary>
+    /// <summary>Paired cleanup list events. </summary>
     protected override void OnDetaching()
     {
         AssociatedObject.PreviewMouseLeftButtonUp -= OnMouseUp;
@@ -27,23 +27,23 @@ public sealed class StrategyEntryActivationBehavior : Behavior<ListBox>
         AssociatedObject.Loaded -= OnLoaded;
         AssociatedObject.RemoveHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnScrollChanged));
     }
-    /// <summary>列表首次生成时滚动到当前策略。</summary>
+    /// <summary>Scroll to the current strategy when the list is first generated. </summary>
     private void OnLoaded(object sender, RoutedEventArgs e) => ScrollCurrent();
-    /// <summary>条目重建或键盘移动时滚动到当前行。</summary>
+    /// <summary>Scroll to current line when entry is rebuilt or keyboard moved. </summary>
     private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) => ScrollCurrent();
-    /// <summary>列表按行滚动时，为可见条目补充元数据；不在 UI 层读取文件。</summary>
+    /// <summary>Supplement metadata for visible entries when the list is scrolled by row; files are not read at the UI layer. </summary>
     private void OnScrollChanged(object sender, ScrollChangedEventArgs e)
     {
         if (AssociatedObject.DataContext is StrategyBrowserViewModel browser
             && (e.VerticalChange != 0 || e.ViewportHeightChange != 0) && e.ViewportHeight > 0)
             browser.RequestMetadata((int)Math.Floor(e.VerticalOffset), (int)Math.Ceiling(e.ViewportHeight) + 1);
     }
-    /// <summary>让当前行保持可见。</summary>
+    /// <summary>Keeps the current row visible. </summary>
     private void ScrollCurrent()
     {
         if (AssociatedObject.SelectedItem is { } item) AssociatedObject.ScrollIntoView(item);
     }
-    /// <summary>只响应行内容，滚动条和空白区域的点击不会选择。</summary>
+    /// <summary>Only responds to row content. Clicks on scroll bars and blank areas will not be selected. </summary>
     private void OnMouseUp(object sender, MouseButtonEventArgs e)
     {
         var source = e.OriginalSource as DependencyObject;

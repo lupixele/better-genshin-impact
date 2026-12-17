@@ -15,30 +15,30 @@ using Wpf.Ui.Controls;
 namespace BetterGenshinImpact.View.Windows;
 
 /// <summary>
-/// 展示脚本作者实现的 HTML 设置页。页面的所有请求都在本窗口的 WebView2 中拦截处理，不经过网络、不监听端口：
-/// 本页主机的请求交给 <see cref="ScriptSettingsRequestHandler"/>，其他地址一律拒绝。
+/// Displays the HTML settings page implemented by the script author. All requests for the page are intercepted and processed in WebView2 of this window, without going through the network or listening on the port:
+/// The request for the host of this page is given to <see cref="ScriptSettingsRequestHandler"/>, and other addresses will be rejected.
 /// </summary>
 public partial class JsScriptHtmlSettingsWindow : FluentWindow
 {
     private readonly ILogger<JsScriptHtmlSettingsWindow> _logger = App.GetLogger<JsScriptHtmlSettingsWindow>();
 
-    /// <summary>打开窗口时 BetterGI 是否为深色主题，决定页面的首选配色。</summary>
+    /// <summary>Whether BetterGI is a dark theme when the window is opened, determines the preferred color scheme of the page. </summary>
     private readonly bool _isDarkTheme = ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark;
 
-    /// <summary>本次打开的设置页。</summary>
+    /// <summary>The settings page opened this time. </summary>
     private readonly ScriptSettingsHtmlPage _page;
 
-    /// <summary>处理本页主机的全部请求。</summary>
+    /// <summary>Handle all requests from the host of this page. </summary>
     private readonly ScriptSettingsRequestHandler _handler;
 
-    /// <summary>窗口视图模型。</summary>
+    /// <summary>Window view model. </summary>
     public JsScriptHtmlSettingsWindowViewModel ViewModel { get; }
 
     private JsScriptHtmlSettingsWindow(ScriptSettingsEditRequest request)
     {
         _page = request.Page;
         ViewModel = new JsScriptHtmlSettingsWindowViewModel(_page.ScriptName, _page.ScriptVersion);
-        // 保存成功后在标题中显示时间
+        // Display the time in the title after successful saving
         _handler = new ScriptSettingsRequestHandler(request with
         {
             Save = settings =>
@@ -50,7 +50,7 @@ public partial class JsScriptHtmlSettingsWindow : FluentWindow
 
         DataContext = ViewModel;
         InitializeComponent();
-        // 加载时先显示与主题一致的底色，避免白屏闪烁
+        // When loading, first display the background color consistent with the theme to avoid white screen flickering.
         WebView.DefaultBackgroundColor = _isDarkTheme ? Color.FromArgb(32, 32, 32) : Color.FromArgb(243, 243, 243);
         SourceInitialized += (_, _) => WindowHelper.TryApplySystemBackdrop(this);
         Loaded += async (_, _) => await InitializeWebViewAsync();
@@ -58,36 +58,36 @@ public partial class JsScriptHtmlSettingsWindow : FluentWindow
     }
 
     /// <summary>
-    /// 以模态方式打开设置页，关闭窗口后返回。页面每次保存都已经通过请求中的保存方法生效。
+    /// Open the settings page modally and return after closing the window. Each time the page is saved, it has taken effect through the save method in the request.
     /// </summary>
-    /// <param name="request">设置页与读写方法。</param>
-    /// <param name="owner">所属窗口；为空时使用主窗口。</param>
-    /// <returns>无法打开时的原因；正常打开并关闭后为 null。</returns>
+    /// <param name="request">Setting page and reading and writing methods. </param>
+    /// The window to which <param name="owner"> belongs; when empty, the main window is used. </param>
+    /// <returns>The reason when it cannot be opened; it is null after it is opened and closed normally. </returns>
     public static string? Show(ScriptSettingsEditRequest request, Window? owner)
     {
         if (!WebViewRuntime.IsAvailable)
-            return "未安装 Microsoft Edge WebView2 运行时";
+            return "Microsoft Edge WebView2 runtime is not installed";
         new JsScriptHtmlSettingsWindow(request) { Owner = owner ?? Application.Current.MainWindow }.ShowDialog();
         return null;
     }
 
     /// <summary>
-    /// 初始化 WebView2：关闭页面不需要的能力、拦截全部请求，再打开入口。
+    /// Initialize WebView2: Turn off the capabilities that are not needed on the page, intercept all requests, and then open the entrance.
     /// </summary>
     private async Task InitializeWebViewAsync()
     {
         try
         {
             var provider = App.GetService<IWebViewEnvironmentProvider>()
-                           ?? throw new InvalidOperationException("WebView2 环境入口尚未初始化");
-            // 不设置下载目录，页面发起的下载会被取消；target=_blank 的 http(s) 链接交给系统浏览器
+                           ?? throw new InvalidOperationException("WebView2 environment entry has not been initialized yet");
+            // If the download directory is not set, the download initiated by the page will be canceled; the http(s) link with target=_blank is handed over to the system browser
             await WebView.InitializeAsync(provider, WebViewProfiles.ScriptSettings, new WebViewOptions
             {
-                ProcessCrashed = _ => ViewModel.ErrorMessage = "网页进程异常退出，请关闭窗口后重新打开。"
+                ProcessCrashed = _ => ViewModel.ErrorMessage = "The web page process exited abnormally. Please close the window and reopen it."
             });
 
             var core = WebView.CoreWebView2;
-            // 开发者工具（F12）和重新加载（F5）方便作者调试；页面只通过请求与 BetterGI 交互，也不保存表单数据
+            // Developer tools (F12) and reload (F5) facilitate author debugging; the page only interacts with BetterGI through requests and does not save form data.
             core.Settings.AreDevToolsEnabled = true;
             core.Settings.IsWebMessageEnabled = false;
             core.Settings.AreHostObjectsAllowed = false;
@@ -106,14 +106,14 @@ public partial class JsScriptHtmlSettingsWindow : FluentWindow
         }
         catch (Exception e)
         {
-            // 初始化完成前关闭窗口也会走到这里，此时设置提示没有影响
-            _logger.LogError(e, "脚本设置页初始化失败：{Script}", _page.ScriptName);
-            ViewModel.ErrorMessage = "网页初始化失败：" + e.Message;
+            // Closing the window before initialization is completed will also lead you here. At this time, the setting prompt has no effect.
+            _logger.LogError(e, "Script settings page initialization failed: {Script}", _page.ScriptName);
+            ViewModel.ErrorMessage = "Web page initialization failed:" + e.Message;
         }
     }
 
     /// <summary>
-    /// 本页主机的请求交给处理器；其他地址（外网、本机服务等）一律返回 403。
+    /// The request from the host of this page is handed over to the processor; other addresses (external network, local service, etc.) will all return 403.
     /// </summary>
     private void OnWebResourceRequested(object? sender, CoreWebView2WebResourceRequestedEventArgs e)
     {
@@ -128,12 +128,12 @@ public partial class JsScriptHtmlSettingsWindow : FluentWindow
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "脚本设置页请求拦截异常：{Script}", _page.ScriptName);
+            _logger.LogWarning(ex, "Script setting page request interception exception: {Script}", _page.ScriptName);
         }
     }
 
     /// <summary>
-    /// 入口或站内页面加载失败时显示原因；被拦截的跳转不算失败，页面保持原样。
+    /// When the entrance or site page fails to load, the reason is displayed; intercepted jumps are not considered failures and the page remains as is.
     /// </summary>
     private void OnNavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
     {
@@ -141,21 +141,21 @@ public partial class JsScriptHtmlSettingsWindow : FluentWindow
             return;
         ViewModel.ErrorMessage = e.IsSuccess
             ? null
-            : $"页面加载失败（HTTP {e.HttpStatusCode}，{e.WebErrorStatus}）。修改页面文件后可以在页面中按 F5 重新加载。";
+            : $"Page load failed (HTTP {e.HttpStatusCode}, {e.WebErrorStatus}). After modifying the page file, you can press F5 in the page to reload it.";
     }
 
     /// <summary>
-    /// 页面请求关闭窗口（window.close() 或 POST /__bgi/close）。推迟到当前 WebView2 事件结束后关闭，避免在事件中释放 WebView。
+    /// The page requests to close the window (window.close() or POST /__bgi/close). Defer closing until the end of the current WebView2 event to avoid releasing the WebView during the event.
     /// </summary>
     private void RequestClose() => Dispatcher.BeginInvoke(() =>
     {
-        // window.close() 与关闭接口可能先后到达，窗口已关闭时忽略
+        // window.close() and the close interface may arrive one after another, and are ignored when the window is closed.
         if (IsLoaded)
             Close();
     });
 
     /// <summary>
-    /// 是否为本设置页主机下的地址。
+    /// Whether it is the address under the host of this setting page.
     /// </summary>
     private bool IsPageAddress(string address)
         => Uri.TryCreate(address, UriKind.Absolute, out var uri)

@@ -26,7 +26,7 @@ public class MiniMapPreprocessor : IDisposable
 
     public (Mat, Mat) GetMiniMapAndMask(Mat miniMap)
     {
-        //Debug.WriteLine($"输入图片尺寸为{miniMap.Size()} 类型为 {miniMap.Type()}");
+        //Debug.WriteLine($"The input image size is {miniMap.Size()} and the type is {miniMap.Type()}");
         var (src, mask) = _maskCalculator.Process1(miniMap);
         using (src)
         {

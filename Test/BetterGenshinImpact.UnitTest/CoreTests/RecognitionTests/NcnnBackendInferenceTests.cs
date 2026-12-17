@@ -15,8 +15,8 @@ using Image = SixLabors.ImageSharp.Image;
 namespace BetterGenshinImpact.UnitTest.CoreTests.RecognitionTests;
 
 /// <summary>
-///     ncnn 后端的端到端推理验证：shim 加载、动态 OCR 模型（det_dyn/rec_dyn）、
-///     YOLO 检测（经共享的 YoloBackendShared 解码）。shim 缺失时跳过，不作为失败。
+///     End-to-end inference verification of ncnn backend: shim loading, dynamic OCR model (det_dyn/rec_dyn),
+///     YOLO detection (decoded by shared YoloBackendShared). Skip when shim is missing, fail as no action.
 /// </summary>
 [Collection("Sequential")]
 public class NcnnBackendInferenceTests
@@ -41,7 +41,7 @@ public class NcnnBackendInferenceTests
         using var image = Image.Load<Rgb24>(treeImagePath);
 
         var paths = NcnnYoloBackendPaths(BgiOnnxModel.BgiTree);
-        if (!File.Exists(paths.param) || !File.Exists(paths.bin)) return; // 模型由 ncnn_models 插件分发，未安装时跳过
+        if (!File.Exists(paths.param) || !File.Exists(paths.bin)) return; // Models are distributed by ncnn_models plug-in, skipped if not installed
         var (names, width, height, isClassifier) = YoloOnnxMetadata.GetOrRead(BgiOnnxModel.BgiTree.ModalPath);
         Assert.False(isClassifier);
         using var predictor = new NcnnYoloPredictor(new NcnnShim(),
@@ -61,10 +61,10 @@ public class NcnnBackendInferenceTests
     {
         if (!ShimAvailable()) return;
         var modelDir = NcnnModelPaths.OcrModelDirectory;
-        if (!File.Exists(Path.Combine(modelDir, "det_dyn.param"))) return; // 模型由插件分发，未安装时跳过
+        if (!File.Exists(Path.Combine(modelDir, "det_dyn.param"))) return; // Models are distributed by plugins and skipped if not installed
         using var det = new NcnnDet(new NcnnShim(), modelDir, OcrVersionConfig.PpOcrV6,
             NcnnTuningSettings.CreateDefault(), gpuIndex: -1);
-        // 噪声输入 96x96（≤ limit 960，无需缩放）：画布为内容对齐 32 的最小正方形 96x96
+        // Noisy input 96x96 (≤ limit 960, no scaling required): canvas is minimal square 96x96 with content aligned 32
         using var src = new OpenCvSharp.Mat(96, 96, OpenCvSharp.MatType.CV_8UC3, new OpenCvSharp.Scalar(128, 64, 32));
         using var pred = det.RunRaw(src, out var contentSize);
         Assert.Equal(new OpenCvSharp.Size(96, 96), pred.Size());
@@ -76,7 +76,7 @@ public class NcnnBackendInferenceTests
     {
         if (!ShimAvailable()) return;
         var modelDir = NcnnModelPaths.OcrModelDirectory;
-        if (!File.Exists(Path.Combine(modelDir, "rec_dyn.param"))) return; // 模型由插件分发，未安装时跳过
+        if (!File.Exists(Path.Combine(modelDir, "rec_dyn.param"))) return; // Models are distributed by plugins and skipped if not installed
         var labels = PaddleOcrService.PaddleOcrModelType.V6.RecLabel();
         Assert.NotEmpty(labels);
         using var rec = new NcnnRec(new NcnnShim(), modelDir, labels,

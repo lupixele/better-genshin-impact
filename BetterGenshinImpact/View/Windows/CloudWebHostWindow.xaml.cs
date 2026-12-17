@@ -18,37 +18,37 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.View.Windows;
 
 /// <summary>
-/// 云原神网页版渲染宿主：承载页面、注入输入 SDK、轮询 SDK 状态判断游戏是否就绪。
+/// Yuanyuanshen web version rendering host: hosts the page, injects the input SDK, and polls the SDK status to determine whether the game is ready.
 /// <para>
-/// 网页版实例另有 BetterGI 主界面；本窗口默认放在虚拟屏幕外，用户从首页 Banner 点击后才移到屏幕内。
-/// 由 WebPageRuntimeProvider 创建并持有，关闭仍会退出当前实例。
+/// The web version instance also has the BetterGI main interface; this window is placed outside the virtual screen by default, and is moved to the screen after the user clicks from the home page Banner.
+/// Created and held by WebPageRuntimeProvider, closing will still exit the current instance.
 /// </para>
 /// <para>
-/// 客户区固定为 1920x1080 物理像素（不随 DPI 缩放），截图与识图直接工作在 1080P 下。
-/// 页面也固定按 100% 渲染，不跟随系统缩放（见 <see cref="ConfigureController"/>）。
-/// WPF 的 WebView2 控件不公开 CoreWebView2Controller、无法关闭系统缩放，所以这里直接在窗口句柄上托管 Controller。
+/// The client area is fixed at 1920x1080 physical pixels (does not scale with DPI), and screenshots and image recognition work directly at 1080P.
+/// The page is also fixedly rendered at 100% and does not follow the system scaling (see <see cref="ConfigureController"/>).
+/// WPF's WebView2 control does not expose CoreWebView2Controller and cannot turn off system scaling, so the Controller is hosted directly on the window handle.
 /// </para>
 /// <para>
-/// 注意：RTC 断开（断网、被踢下线等）后只会让 <see cref="IsGameReady"/> 变为 false，截图器随之停止；
-/// 这里不会自动刷新页面，也不会自动重新绑定；用户可从 BetterGI 主界面重新操作启动流程，
-/// 或关闭本窗口后从主实例重新启动整个云原神实例。
+/// Note: After the RTC is disconnected (disconnected from the network, kicked offline, etc.), it will only change <see cref="IsGameReady"/> to false, and the screenshot maker will stop;
+/// The page will not be automatically refreshed here, nor will it be automatically rebinded; users can restart the startup process from the BetterGI main interface.
+/// Or close this window and restart the entire Yuanshin instance from the main instance.
 /// </para>
 /// </summary>
 public partial class CloudWebHostWindow : Window
 {
     /// <summary>
-    /// 客户区尺寸（物理像素），锁定为 1080P
+    /// Client area size (physical pixels), locked to 1080P
     /// </summary>
     private const int ClientWidth = 1920;
     private const int ClientHeight = 1080;
 
     /// <summary>
-    /// 已就绪后连续多少次查询未就绪才判定为断开，避免单次查询失败就停掉任务
+    /// After it is ready, how many consecutive queries are not ready before it is judged as disconnected, to avoid stopping the task after a single query failure.
     /// </summary>
     private const int DisconnectThreshold = 3;
 
     /// <summary>
-    /// 云原神网页版地址。autobegin=1 让页面加载后自动开始游戏（进入排队），不需要手动点"开始游戏"
+    /// Yunyuanshen web version address. autobegin=1 allows the game to start automatically after the page is loaded (enter the queue), without the need to manually click "Start Game"
     /// </summary>
     private const string CloudGameUrl = "https://ys.mihoyo.com/cloud/?autobegin=1";
 
@@ -56,18 +56,18 @@ public partial class CloudWebHostWindow : Window
     private readonly ILogger<CloudWebHostWindow> _logger;
 
     /// <summary>
-    /// WebView2 环境入口；云原神的浏览器参数（禁用遮挡检测和后台降频）定义在环境入口中
+    /// WebView2 environment portal; Yuanyuanshen's browser parameters (disable occlusion detection and background frequency reduction) are defined in the environment portal
     /// </summary>
     private readonly IWebViewEnvironmentProvider _environmentProvider;
 
     /// <summary>
-    /// 是否正在提示网页进程异常退出，避免连续崩溃时弹出多个对话框
+    /// Whether the web page process is being prompted to exit abnormally to avoid multiple dialog boxes popping up when crashing continuously.
     /// </summary>
     private bool _processFailedPromptShown;
     private readonly DispatcherTimer _statusTimer = new() { Interval = TimeSpan.FromSeconds(1) };
 
     /// <summary>
-    /// 直接托管在本窗口句柄上的 WebView2，页面初始化完成后可用，随窗口关闭释放。只在 UI 线程访问
+    /// WebView2, which is directly hosted on the handle of this window, is available after the page initialization is completed and is released when the window is closed. Accessed only on UI thread
     /// </summary>
     private CoreWebView2Controller? _controller;
 
@@ -84,53 +84,53 @@ public partial class CloudWebHostWindow : Window
         ILogger<CloudWebHostWindow> logger)
     {
         _instanceName = bootstrap.Context.InstanceName
-                        ?? throw new InvalidOperationException("只有网页版实例可以打开云原神宿主窗口");
+                        ?? throw new InvalidOperationException("Only the web version instance can open the Yunyuanshen host window");
         _environmentProvider = environmentProvider;
         _logger = logger;
 
         InitializeComponent();
-        // 宿主窗口仍主动启用 Per-Monitor DPI 感知，避免它在主窗口初始化时序变化后被 Windows
-        // 虚拟化客户区尺寸和坐标，确保 1920x1080 不随系统缩放变化。
+        // The host window still actively enables Per-Monitor DPI awareness to prevent it from being blocked by Windows after the main window initialization timing changes.
+        // Virtualize client area dimensions and coordinates to ensure 1920x1080 does not change with system scaling.
         this.InitializeDpiAwareness();
-        Title = $"云原神 · {_instanceName}";
+        Title = $"Yunyuan Shen · {_instanceName}";
 
         _statusTimer.Tick += OnStatusTimerTick;
         SourceInitialized += OnSourceInitialized;
         Loaded += OnLoaded;
         SizeChanged += (_, _) => UpdateControllerBounds();
-        // 页面里的下拉框、输入法候选框等需要知道窗口移动了
+        // Drop-down boxes, input method candidate boxes, etc. on the page need to know that the window has moved.
         LocationChanged += (_, _) => _controller?.NotifyParentWindowPositionChanged();
-        // 窗口激活时把键盘焦点交给页面，否则用户登录时输入不进去
+        // When the window is activated, give the keyboard focus to the page, otherwise the user will not be able to input when logging in.
         Activated += (_, _) => _controller?.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);
         Closing += OnClosing;
         Closed += OnClosed;
     }
 
     /// <summary>
-    /// 窗口句柄，SourceInitialized 之后可用
+    /// Window handle, available after SourceInitialized
     /// </summary>
     public nint Handle { get; private set; }
 
     /// <summary>
-    /// 输入 SDK 调用桥，页面初始化完成后可用。随窗口关闭释放
+    /// Enter the SDK call bridge, which will be available after the page initialization is completed. Released when window closes
     /// </summary>
     public WebView2InputBridge? Bridge { get; private set; }
 
     /// <summary>
-    /// 关闭窗口前停止 WGC 和截图调度，由运行环境提供。
+    /// Stop WGC and screenshot scheduling before closing the window, provided by the runtime environment.
     /// </summary>
     public Func<Task>? StopCaptureBeforeCloseAsync { get; set; }
 
     /// <summary>
-    /// RTC 数据通道为 open 且游戏数据已开始。任意线程可读。
-    /// 断开后不会自动恢复绑定，见类注释
+    /// The RTC data channel is open and game data has started. Readable by any thread.
+    /// Binding will not be automatically restored after disconnection, see class comments
     /// </summary>
     public bool IsGameReady => _isGameReady && !_isClosed;
 
     public bool IsClosed => _isClosed;
 
     /// <summary>
-    /// 以后台渲染宿主方式显示窗口：保留可捕获的顶层窗口与完整 1080P 客户区，但不占用可见桌面。
+    /// Display the window as a background rendering host: retain the captureable top-level window and the full 1080P client area, but do not occupy the visible desktop.
     /// </summary>
     public void ShowAsBackgroundHost()
     {
@@ -139,7 +139,7 @@ public partial class CloudWebHostWindow : Window
     }
 
     /// <summary>
-    /// 将原始 1080P 网页宿主移到 BetterGI 主窗口所在屏幕，供用户完成登录或直接操作。
+    /// Move the original 1080P web page host to the screen where the BetterGI main window is located, allowing users to complete login or direct operations.
     /// </summary>
     public void ShowForInteraction()
     {
@@ -162,8 +162,8 @@ public partial class CloudWebHostWindow : Window
     }
 
     /// <summary>
-    /// 等待游戏就绪（登录、排队可能需要几分钟，不设超时）。
-    /// 就绪返回 true；窗口被关闭返回 false；取消时抛出 <see cref="OperationCanceledException"/>
+    /// Wait for the game to be ready (it may take a few minutes to log in and queue, there is no timeout).
+    /// Returns true when ready; returns false when the window is closed; throws <see cref="OperationCanceledException"/> when cancelled.
     /// </summary>
     public async Task<bool> WaitGameReadyAsync(CancellationToken ct)
     {
@@ -191,7 +191,7 @@ public partial class CloudWebHostWindow : Window
     }
 
     /// <summary>
-    /// 把后台宿主放到整个虚拟桌面的左侧。窗口仍保持显示状态，WebView2 与 WGC 因而继续拥有稳定的渲染表面。
+    /// Place the background host on the left side of the entire virtual desktop. The window remains displayed, so WebView2 and WGC continue to have a stable rendering surface.
     /// </summary>
     private void MoveOutsideVirtualScreen()
     {
@@ -214,7 +214,7 @@ public partial class CloudWebHostWindow : Window
     }
 
     /// <summary>
-    /// 换到 DPI 不同的显示器时 WPF 会按 DIP 缩放窗口，这里重新按物理像素锁定客户区
+    /// When switching to a monitor with a different DPI, WPF will scale the window according to DIP. Here, the client area is re-locked according to physical pixels.
     /// </summary>
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
     {
@@ -223,7 +223,7 @@ public partial class CloudWebHostWindow : Window
     }
 
     /// <summary>
-    /// 按物理像素把客户区设为 1920x1080：外框尺寸 = 当前边框 + 目标客户区，直接用 SetWindowPos 设置，避免 DIP 换算的舍入误差
+    /// Set the client area to 1920x1080 according to physical pixels: outer frame size = current border + target client area, set directly with SetWindowPos to avoid rounding errors in DIP conversion
     /// </summary>
     private void ApplyClientSize(bool center)
     {
@@ -240,7 +240,7 @@ public partial class CloudWebHostWindow : Window
         int x = 0, y = 0;
         if (center)
         {
-            // 进程为 Per-Monitor DPI 感知，WinForms Screen 返回物理像素
+            // Process is Per-Monitor DPI aware, WinForms Screen returns physical pixels
             var mainWindow = Application.Current?.MainWindow;
             var anchorHandle = mainWindow != null && !ReferenceEquals(mainWindow, this)
                 ? new WindowInteropHelper(mainWindow).Handle
@@ -248,7 +248,7 @@ public partial class CloudWebHostWindow : Window
             var workArea = System.Windows.Forms.Screen.FromHandle(anchorHandle).WorkingArea;
             if (width > workArea.Width || height > workArea.Height)
             {
-                _logger.LogWarning("当前显示器工作区 {W}x{H} 小于云原神窗口 {WW}x{WH}，窗口会超出屏幕", workArea.Width,
+                _logger.LogWarning("The current monitor work area {W}x{H} is smaller than the Yuanyuanshen window {WW}x{WH}, and the window will exceed the screen", workArea.Width,
                     workArea.Height, width, height);
             }
 
@@ -269,7 +269,7 @@ public partial class CloudWebHostWindow : Window
     }
 
     /// <summary>
-    /// WebView 铺满客户区（物理像素）。最小化时客户区为空，保持原尺寸
+    /// WebView fills the client area (physical pixels). When minimized, the client area is empty and retains its original size.
     /// </summary>
     private void UpdateControllerBounds()
     {
@@ -283,13 +283,13 @@ public partial class CloudWebHostWindow : Window
     }
 
     /// <summary>
-    /// 页面必须按 1:1 铺满 1920x1080 客户区，并且在任何系统缩放下布局都一致：
+    /// The page must fill the 1920x1080 client area at a 1:1 ratio and have a consistent layout regardless of system scaling:
     /// <list type="bullet">
-    /// <item>不跟随系统缩放：WebView2 默认按显示器 DPI 设置 RasterizationScale（150% 时页面视口只有 1280x720 CSS 像素，
-    /// 页面自己的悬浮菜单、登录框等都会跟着放大）。这里关闭检测并固定为 1，页面视口始终是 1920x1080 CSS 像素、devicePixelRatio 为 1；</item>
-    /// <item>Bounds 按物理像素给出，与客户区一致；</item>
-    /// <item>禁止 Ctrl + 滚轮 / Ctrl + +/- 缩放并固定为 100%，关闭左下角的链接状态栏（会被截进画面）；</item>
-    /// <item>开发者工具只在 Debug 下可用；输入桥依赖 WebMessage，显式开启。</item>
+    /// <item>Does not follow the system scaling: WebView2 sets the RasterizationScale according to the monitor DPI by default (at 150%, the page viewport is only 1280x720 CSS pixels,
+    /// The page's own floating menu, login box, etc. will also be enlarged). Here, detection is turned off and fixed to 1. The page viewport is always 1920x1080 CSS pixels and devicePixelRatio is 1; </item>
+    /// <item>Bounds are given in physical pixels, consistent with the client area; </item>
+    /// <item>Disable Ctrl + Scroll Wheel / Ctrl + +/- zoom and fix it to 100%, close the link status bar in the lower left corner (will be cut into the screen); </item>
+    /// <item>Developer tools are only available under Debug; the input bridge relies on WebMessage and is explicitly enabled. </item>
     /// </list>
     /// </summary>
     private void ConfigureController(CoreWebView2Controller controller)
@@ -337,28 +337,28 @@ public partial class CloudWebHostWindow : Window
 
             controller.CoreWebView2.Navigate(CloudGameUrl);
             _statusTimer.Start();
-            _logger.LogInformation("云原神网页版「{Name}」已打开 {Url}，请在窗口中登录并进入游戏", _instanceName, CloudGameUrl);
+            _logger.LogInformation("Yunyuanshen web version '{Name}' has been opened {Url}, please log in in the window and enter the game", _instanceName, CloudGameUrl);
         }
         catch (Exception ex) when (_isClosed)
         {
-            // 初始化过程中窗口被关闭，WebView2 会以 E_ABORT 结束
-            _logger.LogDebug(ex, "云原神宿主窗口已关闭，WebView2 初始化已取消");
+            // The window is closed during the initialization process, and WebView2 will end with E_ABORT
+            _logger.LogDebug(ex, "The Yunyuanshen host window has been closed and the WebView2 initialization has been cancelled.");
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "云原神宿主窗口初始化失败");
-            await ThemedMessageBox.ErrorAsync($"云原神页面初始化失败：{ex.Message}\n请确认已安装 Microsoft Edge WebView2 Runtime。");
+            _logger.LogError(ex, "Yunyuanshen host window initialization failed");
+            await ThemedMessageBox.ErrorAsync($"Yunyuanshen page initialization failed: {ex.Message}\n Please confirm that Microsoft Edge WebView2 Runtime is installed.");
             Close();
         }
     }
 
     /// <summary>
-    /// 网页进程异常退出：立即标记为未就绪（截图器随之停止），不再只靠就绪轮询发现；
-    /// 渲染进程退出时询问是否重新加载，浏览器进程退出后只能关闭实例重新打开
+    /// The web page process exits abnormally: it is immediately marked as not ready (the screenshot maker stops accordingly), and is no longer discovered by readiness polling alone;
+    /// When the rendering process exits, it asks whether to reload. After the browser process exits, you can only close the instance and reopen it.
     /// </summary>
     private async void OnProcessFailed(object? sender, CoreWebView2ProcessFailedEventArgs e)
     {
-        _environmentProvider.ReportProcessFailed($"云原神 · {_instanceName}", e);
+        _environmentProvider.ReportProcessFailed($"Yunyuan Shen · {_instanceName}", e);
         if (e.ProcessFailedKind is not (CoreWebView2ProcessFailedKind.RenderProcessExited
             or CoreWebView2ProcessFailedKind.BrowserProcessExited))
         {
@@ -376,13 +376,13 @@ public partial class CloudWebHostWindow : Window
         {
             if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
             {
-                await ThemedMessageBox.ErrorAsync($"云原神「{_instanceName}」的网页进程已退出，请关闭该实例后重新打开。");
+                await ThemedMessageBox.ErrorAsync($"The web page process of Yunyuanshen '{_instanceName}' has exited. Please close the instance and reopen it.");
                 return;
             }
 
             var result = await ThemedMessageBox.QuestionAsync(
-                $"云原神「{_instanceName}」的页面进程异常退出，截图已停止。\n是否重新加载页面？登录状态会保留。",
-                "云原神页面异常", MessageBoxButton.OKCancel, MessageBoxResult.OK);
+                $"The page process of Yun Yuanshen '{_instanceName}' exited abnormally and screenshots have been stopped. \nReload the page? Login status will be retained.",
+                "Yunyuanshen page is abnormal", MessageBoxButton.OKCancel, MessageBoxResult.OK);
             if (result == MessageBoxResult.OK && !_isClosed)
             {
                 _controller?.CoreWebView2.Navigate(CloudGameUrl);
@@ -422,7 +422,7 @@ public partial class CloudWebHostWindow : Window
             if (!_isGameReady)
             {
                 _isGameReady = true;
-                _logger.LogInformation("云原神网页版「{Name}」已进入游戏", _instanceName);
+                _logger.LogInformation("Yunyuanshen web version '{Name}' has entered the game", _instanceName);
             }
 
             return;
@@ -435,18 +435,18 @@ public partial class CloudWebHostWindow : Window
                 return;
             }
 
-            // 只标记断开，不自动刷新页面、不自动重新绑定（见类注释）
+            // Only marks disconnection, does not automatically refresh the page or automatically rebind (see class comments)
             _isGameReady = false;
-            _logger.LogWarning("云原神网页版「{Name}」连接已断开（RTC：{State}），截图器将停止",
+            _logger.LogWarning("The connection to Yunyuanshen web version '{Name}' has been disconnected (RTC: {State}), and the screenshot maker will stop",
                 _instanceName, status.RtcDataChannelState ?? status.Error ?? "unknown");
         }
 
-        // 未就绪原因只在变化时记录，避免每秒刷日志（例如页面更新导致 ClientCore 模块找不到）
+        // The reason for not being ready is only recorded when it changes to avoid flushing the log every second (for example, page update causes the ClientCore module to not be found)
         var reason = status.Error ?? $"rtc={status.RtcDataChannelState ?? "null"}, gameDataStarted={status.GameDataStarted?.ToString() ?? "null"}";
         if (reason != _lastNotReadyReason)
         {
             _lastNotReadyReason = reason;
-            _logger.LogDebug("云原神网页版尚未就绪：{Reason}", reason);
+            _logger.LogDebug("The web version of Yunyuanshen is not ready yet: {Reason}", reason);
         }
     }
 
@@ -461,7 +461,7 @@ public partial class CloudWebHostWindow : Window
             }
 
             _stoppingCaptureForClose = true;
-            _isClosed = true; // 让等待游戏就绪的启动流程退出，StopAsync 才能取得启动锁
+            _isClosed = true; // Let the startup process waiting for the game to be ready exit so that StopAsync can obtain the startup lock.
             _statusTimer.Stop();
             _isGameReady = false;
             _ = StopCaptureAndCloseAsync(stopCapture);
@@ -478,17 +478,17 @@ public partial class CloudWebHostWindow : Window
         {
             await stopCapture();
             _captureStoppedForClose = true;
-            // 避免 StopAsync 同步完成时在 Closing 事件内部重入 Close。
+            // Avoid StopAsync reentranting Close inside the Closing event when synchronization is complete.
             Dispatcher.BeginInvoke(new Action(Close));
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "关闭云原神窗口前停止截图器失败");
+            _logger.LogError(ex, "Failed to stop the screenshot maker before closing the Yuanyuanshen window");
             _captureStoppedForClose = false;
             _stoppingCaptureForClose = false;
             _isClosed = false;
             _statusTimer.Start();
-            await ThemedMessageBox.ErrorAsync($"停止截图器失败：{ex.Message}");
+            await ThemedMessageBox.ErrorAsync($"Failed to stop screenshotter: {ex.Message}");
         }
     }
 

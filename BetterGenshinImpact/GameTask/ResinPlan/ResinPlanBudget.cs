@@ -5,51 +5,51 @@ using BetterGenshinImpact.GameTask.Common.Resin;
 namespace BetterGenshinImpact.GameTask.ResinPlan;
 
 /// <summary>
-/// 体力计划的预算计算：按剩余预算和当前持有量生成各子任务的树脂设置。纯计算，不操作游戏。
-/// 预算单位为树脂点数：原粹按实际点数，浓缩每个计 60 点。
+/// Budget calculation of physical plan: Generate resin settings for each subtask based on remaining budget and current holdings. Pure calculation, no game operation.
+/// The budget unit is resin points: original is based on actual points, and each condensed one counts 60 points.
 /// </summary>
 public static class ResinPlanBudget
 {
-    /// <summary>一个浓缩树脂折合的点数，也是合成一个浓缩消耗的原粹。</summary>
+    /// <summary>The points converted into a concentrated resin are also the essence consumed to synthesize a concentrated resin. </summary>
     public const int CondensedPoints = 60;
 
-    /// <summary>秘境、幽境、地脉花领取一次奖励的最小原粹点数。</summary>
+    /// <summary>The minimum number of original points required to receive a reward from Secret Realm, Nether Realm, and Leyline Flower. </summary>
     public const int MinClaimPoints = 20;
 
-    /// <summary>首领领取一次奖励的原粹点数。</summary>
+    /// <summary>The leader receives the original points as a reward. </summary>
     public const int BossClaimPoints = 40;
 
-    /// <summary>浓缩树脂持有上限。</summary>
+    /// <summary>Concentrated resin holds the upper limit. </summary>
     public const int CondensedCapacity = 5;
 
-    /// <summary>原粹 40 档领取一次的点数；一次 40 档领取用掉 2 次移涌双倍。</summary>
+    /// <summary>The original points are collected once for 40 levels; once collected for 40 levels, 2 times of transfer are used to double the points. </summary>
     public const int OriginalHighTierPoints = 40;
 
-    /// <summary>每个移涌活动每天的双倍次数；今日剩余次数读不到时按此安排。</summary>
+    /// <summary>The number of times for each migration activity is doubled per day; please follow this arrangement if the remaining number of times today cannot be read. </summary>
     public const int OverflowDailyClaims = 3;
 
-    /// <summary>计算剩余预算。</summary>
-    /// <param name="maxResin">本次最多消耗的点数；0 或负数表示全部。</param>
-    /// <param name="spentPoints">已经消耗的点数。</param>
-    /// <returns>剩余点数；全部模式返回 null，表示只受持有量限制。</returns>
+    /// <summary> Calculate remaining budget. </summary>
+    /// <param name="maxResin">The most points consumed this time; 0 or negative number means all. </param>
+    /// <param name="spentPoints">Points that have been consumed. </param>
+    /// <returns>Remaining points; all modes return null, indicating that it is only limited by holdings. </returns>
     public static int? Remaining(int maxResin, int spentPoints)
         => maxResin <= 0 ? null : Math.Max(0, maxResin - spentPoints);
 
-    /// <summary>把子任务的树脂报告折算为点数；首领战前补充的须臾、脆弱也按每个 60 点计入。</summary>
-    /// <param name="report">子任务报告；子任务未开始时为 null。</param>
-    /// <returns>消耗点数。</returns>
+    /// <summary>The resin report of the sub-task is converted into points; the moment and fragility added before the boss battle are also counted at 60 points each. </summary>
+    /// <param name="report">Subtask report; null if the subtask has not been started. </param>
+    /// <returns>Consumption points. </returns>
     public static int Points(ResinUsageReport? report)
         => report is null
             ? 0
             : report.Consumed.Original + CondensedPoints * (report.Consumed.Condensed + report.Consumed.Transient + report.Consumed.Fragile);
 
     /// <summary>
-    /// 生成秘境、幽境或地脉花阶段的树脂设置。
-    /// 全部模式刷至耗尽；限定模式先按预算安排浓缩，再按 20 点一档安排原粹，保证不超出预算。
+    /// Resin setup for generating Rift, Netherland or Leyline Flower stages.
+    /// All modes are refreshed until exhausted; limited modes are first arranged to be concentrated according to the budget, and then arranged in 20-point increments to ensure that the budget is not exceeded.
     /// </summary>
-    /// <param name="remaining">剩余预算；null 表示全部模式。</param>
-    /// <param name="stock">当前持有量。</param>
-    /// <returns>树脂设置；不足领取一次时返回 null。</returns>
+    /// <param name="remaining">Remaining budget; null indicates all modes. </param>
+    /// <param name="stock">Current holdings. </param>
+    /// <returns>Resin setting; returns null if it is less than once. </returns>
     public static ResinUsage? BuildClaimUsage(int? remaining, ResinPlanStock stock)
     {
         if (remaining is not { } budget)
@@ -59,9 +59,9 @@ public static class ResinPlanBudget
                 : null;
         }
 
-        // 1. 浓缩只按已识别的数量安排，每个占用 60 点预算
+        // 1. Enrichments are arranged only according to the identified quantity, each consuming 60 points of budget
         var condensed = Math.Min(stock.KnownCondensed, budget / CondensedPoints);
-        // 2. 原粹固定使用 20 点档位，受持有量和剩余预算共同限制
+        // 2. Original uses a fixed 20-point tier, which is limited by holdings and remaining budget.
         var original = Math.Min(stock.Original / MinClaimPoints, (budget - condensed * CondensedPoints) / MinClaimPoints);
         if (condensed + original <= 0)
         {
@@ -77,8 +77,8 @@ public static class ResinPlanBudget
     }
 
     /// <summary>
-    /// 体力计划内首领的树脂能力：沿用首领的指定次数与刷至耗尽，只用原粹，不提供须臾、脆弱补充。
-    /// 首领子任务设置中的树脂编辑器按此能力展示。
+    /// The resin ability of the leader in the stamina plan: the designated number of times and brushing until exhausted are used for the leader, only the original essence is used, and no temporary or fragile replenishment is provided.
+    /// The resin editor in the boss subquest settings is shown with this ability.
     /// </summary>
     public static ResinUsageCapability BossCapability { get; } = new()
     {
@@ -96,26 +96,26 @@ public static class ResinPlanBudget
         {
             UnsupportedReasons = new()
             {
-                Condensed = "首领讨伐不能使用浓缩树脂",
-                Transient = "体力计划只使用原粹与浓缩树脂",
-                Fragile = "体力计划只使用原粹与浓缩树脂"
+                Condensed = "Concentrated resin cannot be used in boss fights",
+                Transient = "The physical strength program uses only original and concentrated resins",
+                Fragile = "The physical strength program uses only original and concentrated resins"
             },
-            PerTypeUnsupportedReason = "首领讨伐只按领奖次数控制",
-            DefaultTierDescription = "首领固定使用 40 原粹树脂"
+            PerTypeUnsupportedReason = "Boss crusade is only controlled by the number of times you receive rewards.",
+            DefaultTierDescription = "The boss always uses 40 raw resin"
         }
     };
 
-    /// <summary>从首领自己的树脂设置取讨伐次数上限：指定次数时为该次数，刷至耗尽时不限制。</summary>
-    /// <param name="usage">首领的树脂设置。</param>
-    /// <returns>次数上限；null 表示不限制，只受预算与持有量约束。</returns>
+    /// <summary>The upper limit of the number of crusades is taken from the leader's own resin setting: this is the number of times when the number is specified, and there is no limit when the number of times is exhausted. </summary>
+    /// <param name="usage">Boss resin settings. </param>
+    /// <returns>Maximum number of times; null means no limit, only subject to budget and holdings. </returns>
     public static int? BossRunLimit(ResinUsage usage)
         => usage.Mode == ResinUsageMode.RunCount ? Math.Max(1, usage.RunCount) : null;
 
-    /// <summary>生成首领阶段的树脂设置：只用原粹，不使用须臾、脆弱补充，次数受剩余预算与持有量限制。</summary>
-    /// <param name="remaining">剩余预算；null 表示全部模式。</param>
-    /// <param name="stock">当前持有量。</param>
-    /// <param name="runLimit">首领设置中的次数上限；null 表示刷至耗尽。</param>
-    /// <returns>树脂设置；原粹不足一次讨伐时返回 null。</returns>
+    /// <summary>Resin settings for the boss generation stage: only use the original essence, do not use the moment, fragile replenishment, the number of times is limited by the remaining budget and holdings. </summary>
+    /// <param name="remaining">Remaining budget; null indicates all modes. </param>
+    /// <param name="stock">Current holdings. </param>
+    /// <param name="runLimit">The upper limit of times in the boss settings; null means grinding until exhausted. </param>
+    /// <returns>Resin setting; returns null when the original value is less than one crusade. </returns>
     public static ResinUsage? BuildBossUsage(int? remaining, ResinPlanStock stock, int? runLimit)
     {
         var points = remaining is { } budget ? Math.Min(stock.Original, budget) : stock.Original;
@@ -131,13 +131,13 @@ public static class ResinPlanBudget
     }
 
     /// <summary>
-    /// 计算优先合成的浓缩份数：可用原粹先扣除后续只能使用原粹的预留，再按每份 60 点折算，不超过持有上限。
-    /// 限定模式下，已有的浓缩先占用预算，避免合成本次用不上的浓缩。
+    /// Calculate the number of concentrated copies to be synthesized in priority: the original essence can be used first to deduct the reservation that can only be used later, and then converted at 60 points per copy, not exceeding the holding limit.
+    /// In limited mode, existing concentrates will occupy the budget first to avoid synthesizing concentrates that are not used this time.
     /// </summary>
-    /// <param name="remaining">剩余预算；null 表示全部模式。</param>
-    /// <param name="stock">当前持有量；浓缩数量未知时不合成。</param>
-    /// <param name="originalReserve">需要为后续阶段保留的原粹点数（例如首领讨伐）。</param>
-    /// <returns>合成份数，0 表示不合成。</returns>
+    /// <param name="remaining">Remaining budget; null indicates all modes. </param>
+    /// <param name="stock">Current holding amount; not synthesized when the condensed quantity is unknown. </param>
+    /// <param name="originalReserve">Essential points needed to be reserved for subsequent stages (e.g. boss crusade). </param>
+    /// <returns>The number of synthesis parts, 0 means no synthesis. </returns>
     public static int CraftCount(int? remaining, ResinPlanStock stock, int originalReserve)
     {
         if (stock.Condensed is not { } condensed)
@@ -148,7 +148,7 @@ public static class ResinPlanBudget
         var original = remaining is { } budget
             ? Math.Min(stock.Original, budget - condensed * CondensedPoints)
             : stock.Original;
-        // 预留可能为“全部保留”（int.MaxValue），按 long 相减避免溢出
+        // Reserve may be "reserve all" (int.MaxValue), subtract by long to avoid overflow
         var available = (long)original - originalReserve;
         if (available < CondensedPoints)
         {
@@ -159,15 +159,15 @@ public static class ResinPlanBudget
     }
 
     /// <summary>
-    /// 生成移涌领取的树脂设置：只用原粹，因为浓缩既不享受也不消耗双倍。
-    /// 严格关闭时用 40 档领取 ⌈r/2⌉ 次，少打几次；严格开启，或原粹、预算不够 40 档时，用 20 档领取 min(r, ⌊P/20⌋) 次，
-    /// 尽量多用双倍。P 为可用于本次领取的原粹：全部模式为持有量，限定模式再受剩余预算限制。
+    /// Resin settings for generating transfers: only use the original essence, because the concentrate neither enjoys nor consumes double.
+    /// When it is strictly closed, use level 40 to receive ⌈r/2⌉ times, and play a few times less; when it is strictly opened, or when the budget is insufficient for 40 levels, use level 20 to receive min(r, ⌊P/20⌋) times.
+    /// Use double as often as possible. P is the original essence that can be used for this collection: all modes are holdings, and limited modes are limited by the remaining budget.
     /// </summary>
-    /// <param name="remaining">剩余预算；null 表示全部模式。</param>
-    /// <param name="stock">当前持有量。</param>
-    /// <param name="doubles">今日剩余双倍次数 r。</param>
-    /// <param name="strict">是否严格使用 20 档。</param>
-    /// <returns>树脂设置；一次也领不了时返回 null。</returns>
+    /// <param name="remaining">Remaining budget; null indicates all modes. </param>
+    /// <param name="stock">Current holdings. </param>
+    /// <param name="doubles">The number of doubles remaining today is r. </param>
+    /// <param name="strict"> Whether to strictly use level 20. </param>
+    /// <returns>Resin setting; returns null if it cannot be obtained at one time. </returns>
     public static ResinUsage? BuildOverflowUsage(int? remaining, ResinPlanStock stock, int doubles, bool strict)
     {
         if (doubles <= 0)
@@ -177,7 +177,7 @@ public static class ResinPlanBudget
 
         var points = remaining is { } budget ? Math.Min(stock.Original, budget) : stock.Original;
 
-        // 1. 严格关闭：40 档领取；原粹足够时直接使用，切不到 40 档时子任务会改用 20 档，只会更少
+        // 1. Strictly closed: 40 levels are collected; use them directly when the original content is enough. When the 40 levels are not reached, the sub-task will use 20 levels instead, which will only be less.
         if (!strict)
         {
             var highTierClaims = (doubles + 1) / 2;
@@ -187,29 +187,29 @@ public static class ResinPlanBudget
             }
         }
 
-        // 2. 严格开启，或原粹不够 40 档：20 档领取，每次用掉 1 次双倍
+        // 2. Strictly open, or the original content is not enough for 40 levels: 20 levels are collected, and each time you use it, you will get double the amount.
         var claims = Math.Min(doubles, points / MinClaimPoints);
         return claims > 0 ? OriginalOnly(claims, OriginalResinTier.Only20) : null;
     }
 
-    /// <summary>合成浓缩前为一次移涌领取预留的原粹点数：严格关闭为 40 × ⌈r/2⌉，严格开启为 20 × r。</summary>
-    /// <param name="doubles">今日剩余双倍次数 r。</param>
-    /// <param name="strict">是否严格使用 20 档。</param>
-    /// <returns>预留点数。</returns>
+    /// <summary>The number of original points reserved for a transfer before synthesis and concentration: strictly closed is 40 × ⌈r/2⌉, strictly opened is 20 × r. </summary>
+    /// <param name="doubles">The number of doubles remaining today is r. </param>
+    /// <param name="strict"> Whether to strictly use level 20. </param>
+    /// <returns>Reserved points. </returns>
     public static int OverflowReserve(int doubles, bool strict)
         => doubles <= 0 ? 0 : strict ? doubles * MinClaimPoints : (doubles + 1) / 2 * OriginalHighTierPoints;
 
-    /// <summary>饱和加法：两项预留相加超过 int 范围时返回 int.MaxValue（全部保留）。</summary>
-    /// <param name="left">第一项。</param>
-    /// <param name="right">第二项。</param>
-    /// <returns>和；溢出时为 int.MaxValue。</returns>
+    /// <summary>Saturated addition: Returns int.MaxValue (all reserved) when the sum of the two reserved items exceeds the int range. </summary>
+    /// <param name="left">First item. </param>
+    /// <param name="right">Second item. </param>
+    /// <returns> and; int.MaxValue on overflow. </returns>
     public static int SaturatingAdd(int left, int right)
         => (int)Math.Min(int.MaxValue, (long)left + right);
 
-    /// <summary>只用原粹、按指定档位领取若干次的树脂设置。</summary>
-    /// <param name="claims">领奖次数。</param>
-    /// <param name="tier">原粹档位。</param>
-    /// <returns>树脂设置。</returns>
+    /// <summary>Only use the original resin and receive the resin settings several times according to the specified gear. </summary>
+    /// <param name="claims">Number of prizes received. </param>
+    /// <param name="tier">Original gear. </param>
+    /// <returns>Resin settings. </returns>
     private static ResinUsage OriginalOnly(int claims, OriginalResinTier tier) => new()
     {
         Mode = ResinUsageMode.PerType,
@@ -217,10 +217,10 @@ public static class ResinPlanBudget
         OriginalTier = tier
     };
 
-    /// <summary>首领阶段需要预留的原粹点数；首领刷至耗尽时保留全部原粹，不再合成。</summary>
-    /// <param name="enabled">首领是否参与。</param>
-    /// <param name="runLimit">首领设置中的次数上限；null 表示刷至耗尽。</param>
-    /// <returns>预留点数。</returns>
+    /// <summary>The number of essence points that need to be reserved in the boss stage; when the boss is exhausted, all the essence points will be retained and will no longer be synthesized. </summary>
+    /// <param name="enabled"> Whether the leader participates. </param>
+    /// <param name="runLimit">The upper limit of times in the boss settings; null means grinding until exhausted. </param>
+    /// <returns>Reserved points. </returns>
     public static int BossReserve(bool enabled, int? runLimit)
         => !enabled ? 0 : runLimit is { } limit ? Math.Max(0, limit) * BossClaimPoints : int.MaxValue;
 }

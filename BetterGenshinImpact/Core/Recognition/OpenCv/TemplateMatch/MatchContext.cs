@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using BetterGenshinImpact.Core.Config;
 using OpenCvSharp;
@@ -68,7 +68,7 @@ public class MatchContext : IDisposable
 
         if (disposing)
         {
-            // 释放托管资源
+            // Release managed resources
             DisposeMatArray(ref MaskedMiniMapRoughs);
             MaskRoughF.Dispose();
             MiniMapExact.Dispose();

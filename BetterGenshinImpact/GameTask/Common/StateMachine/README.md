@@ -1,28 +1,28 @@
-# StateMachineBase 状态机框架
+#StateMachineBase state machine framework
 
-`StateMachineBase<TState, TContext>` 是给游戏自动化任务使用的有限状态机基类。它把 UI 场景识别、场景处理、状态转移、重试和超时兜底放到统一框架里，避免任务里堆一长串 `switch`、`while` 和零散的超时判断。
+`StateMachineBase<TState, TContext>` is a finite state machine base class used for game automation tasks. It puts UI scene recognition, scene processing, state transfer, retry and timeout into a unified framework, avoiding a long list of `switch`, `while` and scattered timeout judgments in the task.
 
-推荐写法是：
+The recommended writing method is:
 
-1. 用枚举定义所有 UI 状态。
-2. 用 `[StateDetector]` 标记状态检测方法。
-3. 用 `[StateHandler]` 标记状态处理方法，并在节点上声明重试策略。
-4. 在一个地方集中注册状态转移图。
-5. 调用 `RunStateMachineUntil` 运行到目标状态。
+1. Use enumerations to define all UI states.
+2. Mark the status detection method with `[StateDetector]`.
+3. Mark the status handling method with `[StateHandler]` and declare the retry strategy on the node.
+4. Centrally register the state transition diagram in one place.
+5. Call `RunStateMachineUntil` to run to the target state.
 
-## 核心概念
+## Core concepts
 
-| 概念 | 说明 |
+| Concept | Description |
 | --- | --- |
-| `State` | 一个明确的 UI 场景，比如 `MainWorld`、`EventMenu`、`DomainEntrance` |
-| `Detector` | 状态检测器，签名为 `bool Method(ImageRegion ra)`，只判断当前截图是否匹配这个状态 |
-| `Handler` | 状态处理器，签名为 `Task<StateHandlerResult> Method(TContext context)`，负责在当前状态执行动作 |
-| `Transition` | 状态图的有向边，声明某个状态执行成功后允许到达哪些状态 |
-| `RetryPolicy` | 节点级兜底策略，可按次数或按时间限制当前状态的重试 |
+| `State` | A clear UI scene, such as `MainWorld`, `EventMenu`, `DomainEntrance` |
+| `Detector` | Status detector, signature is `bool Method(ImageRegion ra)`, only determines whether the current screenshot matches this status |
+| `Handler` | State handler, signed as `Task<StateHandlerResult> Method(TContext context)`, responsible for executing actions in the current state |
+| `Transition` | The directed edge of the state diagram, which declares which states are allowed to be reached after a certain state is executed successfully |
+| `RetryPolicy` | Node-level bailout strategy, which can limit retries of the current state by number of times or by time |
 
-`TState` 必须是枚举。建议第一个枚举值是 `Unknown`，因为 `default(TState)` 会被框架当作“未识别到状态”使用。
+`TState` must be an enumeration. It is recommended that the first enumeration value is `Unknown`, because `default(TState)` will be used by the framework as "unrecognized status".
 
-## 基本模板
+## Basic template
 
 ```csharp
 public enum MyState
@@ -68,7 +68,7 @@ public class MyTask : StateMachineBase<MyState, BvPage>, ISoloTask
 
 ## Detector
 
-Detector 只负责“当前截图是不是这个状态”，不要在里面点击、等待或修改状态。
+The Detector is only responsible for "whether the current screenshot is in this state". Do not click, wait or modify the state in it.
 
 ```csharp
 [StateDetector(MyState.MainWorld, Order = 10)]
@@ -85,13 +85,13 @@ private bool DetectEventMenu(ImageRegion ra)
 }
 ```
 
-`Order` 表示全量检测时的检测顺序，数值越小越先检测。建议把快且稳定的模板匹配放前面，把大范围 OCR 放后面。
+`Order` represents the detection order when detecting the entire quantity. The smaller the value, the earlier the detection. It is recommended to put fast and stable template matching first and large-scale OCR later.
 
-状态机每轮只截图一次并复用给多个检测器。若当前状态注册了邻接状态，则只检测邻接状态；若当前状态没有注册转移关系，则回退到全量检测。
+The state machine only takes a screenshot once per round and reuses it for multiple detectors. If the adjacency state is registered in the current state, only the adjacency state is detected; if the transfer relationship is not registered in the current state, it falls back to full detection.
 
 ## Handler
 
-Handler 只负责“在当前状态做一步动作”，动作结果用 `StateHandlerResult` 表达。除 `Success` 外，还可以用 `SuccessTo(...)` 将本次动作的等待目标收窄到当前状态图中的一个或多个合法邻接状态。
+Handler is only responsible for "taking one step in the current state", and the action result is expressed as `StateHandlerResult`. In addition to `Success`, you can also use `SuccessTo(...)` to narrow the waiting target of this action to one or more legal adjacency states in the current state diagram.
 
 ```csharp
 [StateHandler(MyState.MainWorld)]
@@ -130,21 +130,21 @@ private async Task<StateHandlerResult> HandleTargetPage(BvPage page)
 }
 ```
 
-`SuccessTo(...)` 的目标只表示真实的屏幕状态。当前屏幕中的业务条件不能伪造成一个新的状态；应先执行动作，再等待动作后的真实目标状态。
+The target of `SuccessTo(...)` only represents the real screen state. The business conditions in the current screen cannot be faked into a new state; the action should be executed first and then wait for the real target state after the action.
 
-| 返回值 | 框架行为 | 典型场景 |
+| Return value | Framework behavior | Typical scenarios |
 | --- | --- | --- |
-| `Success` | 动作完成，框架等待当前状态的全部合法邻接状态出现；如果源状态在动作生效窗口内持续可见，会触发当前状态 retry | 点击按钮、发送交互键后等待页面切换 |
-| `SuccessTo(targetStates...)` | 动作完成，框架只等待 Handler 指定的一个或多个合法邻接状态；目标仍需由 Detector 确认 | 同一动作可能进入多个已知页面，但不应接受当前状态的其他出边 |
-| `Wait` | 不计 retry，直接进入下一轮检测 | 加载中、动画中、当前状态无需动作 |
-| `Retry` | 当前状态 retry 次数加一，超限后抛异常 | 按钮没找到、OCR 暂时失败、动作没法确认 |
-| `Fail` | 立即抛异常 | 配置错误、关键条件不满足、无法恢复 |
+| `Success` | The action is completed, and the framework waits for all legal adjacency states of the current state to appear; if the source state continues to be visible within the action effective window, the current state retry will be triggered | Click the button, send the interaction key, and wait for the page to switch |
+| `SuccessTo(targetStates...)` | The action is completed, the framework only waits for one or more legal adjacency states specified by the Handler; the target still needs to be confirmed by the Detector | The same action may enter multiple known pages, but other outgoing edges from the current state should not be accepted |
+| `Wait` | Ignore retry and go directly to the next round of detection | Loading, animation, no action required in the current state |
+| `Retry` | The number of retry times in the current state is increased by one, and an exception is thrown after exceeding the limit | The button is not found, OCR fails temporarily, and the action cannot be confirmed |
+| `Fail` | Throw exception immediately | Configuration error, key conditions are not met, and cannot be recovered |
 
-目标状态通常不会执行 Handler。`RunStateMachineUntil` 每轮会先检测当前状态，发现已到达目标状态就直接返回。
+The target state usually does not execute the Handler. `RunStateMachineUntil` Each round will first detect the current state, and return directly if it finds that the target state has been reached.
 
 ## Unknown Handler
 
-未知状态处理器用于兜底恢复，例如回主界面后重新识别。
+The unknown state processor is used for complete recovery, such as re-identification after returning to the main interface.
 
 ```csharp
 [UnknownStateHandler]
@@ -155,11 +155,11 @@ private async Task<StateHandlerResult> HandleUnknownState(BvPage page)
 }
 ```
 
-未知状态处理器最多只能注册一个。它适合做“恢复到已知入口”的动作，不适合吞掉真正的业务错误。
+Only one unknown state handler can be registered. It is suitable for "recovering to a known entry" action, but not suitable for swallowing real business errors.
 
-## 状态转移图
+## State transition diagram
 
-状态转移关系必须集中注册，保持流程可读。
+State transfer relationships must be registered centrally to keep the process readable.
 
 ```csharp
 RegisterStateTransitions(
@@ -168,19 +168,19 @@ RegisterStateTransitions(
 );
 ```
 
-状态图是严格的：
+State diagrams are strict:
 
-- 当前状态有邻接关系时，框架只检测邻接状态。
-- 每个注册的状态转移必须至少有一个邻接状态；结束节点不要注册状态转移。
-- 邻接状态不能包含自身，注册时会直接抛异常。
-- 如果需要在同一页面重试，不要写自环，应该让 Handler 返回 `Retry`，或让 `Success` 后的源状态保持超时触发 retry。
-- `Success` 状态必须有合理的下一跳，否则等待邻接状态会失败并消耗 retry。
+- When the current state has an adjacency relationship, the framework only detects the adjacency state.
+- Each registered state transfer must have at least one adjacency state; the end node does not register a state transfer.
+- The adjacency state cannot include itself, and an exception will be thrown directly when registering.
+- If you need to retry on the same page, do not write a self-loop. Instead, let the Handler return `Retry`, or let the source status after `Success` maintain a timeout to trigger retry.
+- The `Success` state must have a reasonable next hop, otherwise waiting for the adjacency state will fail and consume retry.
 
-候选状态顺序会影响检测优先级。更具体、更不容易误判的状态应放在前面。
+The order of candidate states affects detection priority. More specific states that are less likely to be misjudged should be placed first.
 
-## 结束节点
+## End node
 
-结束节点用 `RunStateMachineUntil` 的目标状态表达，不需要也不应该注册空邻接。
+The end node is represented by the target state of `RunStateMachineUntil` and does not need to and should not register empty adjacencies.
 
 ```csharp
 RegisterStateTransitions(
@@ -191,13 +191,13 @@ RegisterStateTransitions(
 await RunStateMachineUntil(page, MyState.TargetPage);
 ```
 
-上面这个例子里，`TargetPage` 没有出边，所以不注册 `(MyState.TargetPage, [])`。状态机每轮会先检测是否到达目标状态，命中后直接退出，不会执行目标状态的 Handler。
+In the above example, `TargetPage` has no outgoing edge, so `(MyState.TargetPage, [])` is not registered. In each round, the state machine will first detect whether it reaches the target state, and exit directly after hitting it, without executing the Handler of the target state.
 
-如果一个状态在某个阶段是结束节点，在另一个阶段还要继续流转，也可以注册它的出边。是否结束由本次 `RunStateMachineUntil` 的目标状态决定，不由状态本身永久决定。
+If a state is the end node in a certain stage and continues to flow in another stage, its outgoing edges can also be registered. Whether it ends is determined by the target state of this `RunStateMachineUntil`, and is not permanently determined by the state itself.
 
-## Retry 策略
+## Retry strategy
 
-节点可以在 `[StateHandler]` 上声明 retry 策略：
+Nodes can declare a retry policy on `[StateHandler]`:
 
 ```csharp
 [StateHandler(MyState.EventMenu, RetryTimeout = 30000, RetryInterval = 500)]
@@ -213,56 +213,56 @@ private async Task<StateHandlerResult> HandleTargetPage(BvPage page)
 }
 ```
 
-| 属性 | 说明 |
+| Properties | Description |
 | --- | --- |
-| `RetryTimes` | 当前状态最多允许多少次 retry |
-| `RetryTimeout` | 当前状态最多允许在 retry 窗口内持续多久，单位毫秒 |
-| `RetryInterval` | 发生 retry 后下一轮状态机循环的等待时间，单位毫秒 |
-| `TransitionTimeout` | Handler 返回 `Success` 后等待邻接状态出现的超时时间，单位毫秒 |
+| `RetryTimes` | The maximum number of retry times allowed in the current state |
+| `RetryTimeout` | The maximum length of time the current state is allowed to last within the retry window, in milliseconds |
+| `RetryInterval` | The waiting time for the next state machine cycle after retry occurs, in milliseconds |
+| `TransitionTimeout` | The timeout period for the Handler to wait for the adjacency state to appear after returning `Success`, in milliseconds |
 
-`RetryTimes` 和 `RetryTimeout` 互斥，不能同时设置。
+`RetryTimes` and `RetryTimeout` are mutually exclusive and cannot be set at the same time.
 
-retry 预算会被两类事件消耗：
+The retry budget will be consumed by two types of events:
 
-- Handler 返回 `Retry`。
-- Handler 返回 `Success` 后，源状态持续可见并达到动作生效窗口上限。
+- Handler returns `Retry`.
+- After the Handler returns `Success`, the source status continues to be visible and reaches the upper limit of the action effective window.
 
-状态变化后 retry 计数和 retry 计时都会重置。
+The retry count and retry timing will be reset after the status changes.
 
-## 什么时候用次数，什么时候用时间
+## When to use times and when to use time
 
-用 `RetryTimes`：
+Use `RetryTimes`:
 
-- Handler 能明确判断本次动作失败。
-- 每次 retry 的成本相近。
-- 失败次数比耗时更能表达问题。
+- Handler can clearly determine the failure of this action.
+- The cost of each retry is similar.
+- The number of failures is a better indicator of the problem than the time taken.
 
-用 `RetryTimeout`：
+Use `RetryTimeout`:
 
-- Handler 动作是幂等的。
-- 没法确认本次动作是否已经触发转场。
-- 可能卡在加载、动画、弹窗等中间态，按次数容易误杀。
+- Handler actions are idempotent.
+- There is no way to confirm whether this action has triggered a transition.
+- It may be stuck in the middle state of loading, animation, pop-up window, etc., and it is easy to accidentally kill by pressing the number.
 
-例如“找不到活动入口”和“交互秘境入口后没法确认是否已经选中”属于同一类问题：动作可重复，但最终只能靠后续状态检测确认。这类节点更适合设置 `RetryTimeout`。
+For example, "cannot find the activity entrance" and "cannot confirm whether it has been selected after interacting with the secret realm entrance" belong to the same type of problem: the action can be repeated, but in the end it can only be confirmed by subsequent status detection. This type of node is more suitable for setting `RetryTimeout`.
 
-## 转场等待
+## Waiting for transition
 
-`DefaultTransitionTimeout` 表示：Handler 返回 `Success` 后，源状态持续可见多久才认为本次动作没有生效。默认是 3000ms。达到这个窗口上限后，状态机会触发当前状态 retry。
+`DefaultTransitionTimeout` means: After the Handler returns `Success`, how long does the source state remain visible before it is considered that this action has not taken effect. The default is 3000ms. After reaching the upper limit of this window, the state machine triggers the current state retry.
 
-`DefaultIntermediateTransitionTimeout` 表示：如果界面已经离开源状态，但还没到任何邻接目标，最多允许中间态持续多久。默认是 120000ms。这个设计是为了避免游戏加载、传送、黑屏等中间态被短动作窗口误判成当前状态 retry。
+`DefaultIntermediateTransitionTimeout` means: if the interface has left the source state but has not yet reached any adjacent target, the maximum amount of time the intermediate state is allowed to last. The default is 120000ms. This design is to prevent intermediate states such as game loading, transfer, and black screen from being misjudged by the short action window as the current state retry.
 
-转场等待会按 `DefaultDetectionInterval` 持续轮询“邻接目标状态 + 源状态”，不会做全量状态检测。这样可以避免 `MainWorld` 这类宽泛状态在秘境入口、地图等场景误命中，导致当前节点本该 retry 的动作被误判成中间态。
+When waiting for a transition, press `DefaultDetectionInterval` to continuously poll "adjacent target status + source status", and will not perform full status detection. This can prevent `MainWorld` from being mistakenly hit by such broad states in scenes such as secret realm entrances and maps, causing the action that should be retryed by the current node to be misjudged as an intermediate state.
 
-等待期间按下面的规则计时：
+The waiting period is timed according to the following rules:
 
-- 检测到邻接目标状态：立即转换成功。
-- 检测到源状态：说明动作还没有触发转场，动作生效窗口继续计时，中间态长超时重置。
-- 源状态和邻接目标都没检测到：说明可能处于加载、黑屏、动画等中间态，动作生效窗口重置，中间态长超时继续计时。
-- 中间态长超时：直接抛出中间态转换超时异常，不计入当前源状态的 retry 预算。
+- Adjacent target status detected: immediate conversion successful.
+- Source state detected: It means that the action has not triggered the transition, the action effective window continues to time, and the long timeout of the intermediate state is reset.
+- Neither the source state nor the adjacent target is detected: it means it may be in an intermediate state such as loading, black screen, animation, etc., the action effective window is reset, and the long timeout continues in the intermediate state.
+- Intermediate state long timeout: The intermediate state conversion timeout exception is thrown directly and is not included in the retry budget of the current source state.
 
-`SuccessTo(targetStates...)` 使用同一套转场等待机制，但将“邻接目标状态”收窄为 Handler 指定的目标集合。状态机在运行时校验每个目标确实是当前状态的合法邻接状态，并且已注册 Detector；校验失败属于状态图或 Handler 契约错误，不会静默回退到全部邻接状态。
+`SuccessTo(targetStates...)` Use the same transition waiting mechanism, but narrow the "adjacent target status" to the target set specified by the Handler. The state machine verifies at runtime that each target is indeed a legal adjacency state of the current state and has registered a Detector; failure to verify is a state chart or Handler contract error and will not silently fall back to all adjacency states.
 
-例如同一个活动页可以按业务条件走不同真实屏幕节点：
+For example, the same activity page can move to different real screen nodes according to business conditions:
 
 ```csharp
 return StateHandlerResult.SuccessTo(StygianState.MainWorld);
@@ -273,9 +273,9 @@ return StateHandlerResult.SuccessTo(
     StygianState.DomainEntrance);
 ```
 
-前者适用于执行 Esc 后返回主界面，后者适用于点击“前往挑战”后可能进入传送地图或秘境入口。业务条件本身不需要注册为状态，只负责决定本次动作及其目标集合。
+The former is suitable for returning to the main interface after executing Esc, and the latter is suitable for entering the teleport map or secret realm entrance after clicking "Go to Challenge". The business condition itself does not need to be registered as a state, it is only responsible for determining this action and its target set.
 
-可以在节点上覆盖动作生效窗口：
+The action effective window can be overridden on the node:
 
 ```csharp
 [StateHandler(MyState.TeleportMap, TransitionTimeout = 10000)]
@@ -284,9 +284,9 @@ private async Task<StateHandlerResult> HandleTeleportMap(BvPage page)
     ...
 }
 ```
-## Handler 内可读状态
+## Readable status in Handler
 
-Handler 内可以读取当前 retry 信息，用于调整动作强度或打印日志：
+The current retry information can be read in the Handler and used to adjust the action intensity or print logs:
 
 ```csharp
 if (CurrentStateRetryCount > 3)
@@ -295,27 +295,27 @@ if (CurrentStateRetryCount > 3)
 }
 ```
 
-可读属性：
+Readable attributes:
 
-| 属性 | 说明 |
+| Properties | Description |
 | --- | --- |
-| `CurrentState` | 当前状态 |
-| `CurrentStateRetryCount` | 当前状态已累计 retry 次数 |
-| `CurrentStateRetryLimit` | 当前状态的次数上限，使用时间策略时为 0 |
-| `CurrentStateRetryTimeout` | 当前状态的时间上限，使用次数策略时为 null |
-| `CurrentStateRetryUsesTimeout` | 当前状态是否使用时间策略 |
-| `CurrentStateRetryInterval` | 当前状态 retry 后的循环间隔 |
-| `CurrentStateTransitionTimeout` | 仅在当前状态 Handler 返回 `Success` 后生效；从 `Success` 返回后开始计时，源状态持续可见超过此时长会触发 retry |
+| `CurrentState` | Current status |
+| `CurrentStateRetryCount` | The current status has accumulated retry times |
+| `CurrentStateRetryLimit` | The maximum number of times in the current state, which is 0 when using the time strategy |
+| `CurrentStateRetryTimeout` | The upper limit of time for the current state, null when using the count strategy |
+| `CurrentStateRetryUsesTimeout` | Whether the current state uses time strategy |
+| `CurrentStateRetryInterval` | Cycle interval after current state retry |
+| `CurrentStateTransitionTimeout` | Only takes effect after the current state Handler returns `Success`; the timing starts after returning from `Success`. If the source state continues to be visible for longer than this time, retry will be triggered |
 
-这些属性都是只读保护属性，节点不能直接改框架内部计数。
+These attributes are read-only protected attributes, and nodes cannot directly change the internal count of the framework.
 
-## 完整示例
+## Complete example
 
-自动幽境危战任务是当前状态机的完整示例：
+The Automated Rift Mission is a complete example of the current state machine:
 
 `GameTask/AutoStygianOnslaught/AutoStygianOnslaughtTask.cs`
 
-简化状态图：
+Simplified state diagram:
 
 ```mermaid
 flowchart LR
@@ -343,7 +343,7 @@ flowchart LR
     ContinueOrExit --> MainWorld
 ```
 
-幽境危战里的两个典型兜底：
+Two typical tips in Netherland:
 
 ```csharp
 [StateHandler(StygianState.EventMenu, RetryTimeout = 30000)]
@@ -359,29 +359,29 @@ private async Task<StateHandlerResult> HandleStygianOnslaughtPageState(BvPage pa
 }
 ```
 
-`EventMenu` 使用时间预算，因为找不到活动入口时无法确认是否已经进入右侧详情页，只能交给后续状态检测兜底。`StygianOnslaughtPage` 使用次数预算，因为找不到“前往挑战”按钮是当前页内的明确失败。
+`EventMenu` Use time budget, because when you cannot find the activity entrance, you cannot confirm whether you have entered the details page on the right, and you can only leave it to the subsequent status detection. `StygianOnslaughtPage` Using the count budget, as not being able to find the "Go to Challenge" button is a clear failure within the current page.
 
-## 常见坑
+## Common pitfalls
 
-- 不要把自身放到邻接状态里。需要重复当前页面动作时，使用 `Retry` 或节点 retry 策略。
-- 不要在 Detector 里点击或等待。Detector 只做识别。
-- 不要让 Handler 自己写无限循环。循环、retry、超时交给状态机。
-- 不要把所有状态都塞进邻接状态。邻接表越精确，误判越少。
-- `Wait` 不消耗 retry。只在确实可预期等待时使用，否则可能靠 `maxIterations` 兜底才退出。
-- `Success` 表示“动作已发出”，不是“已经到达下一页”。下一页确认由状态机的邻接状态检测完成。
-- 如果节点动作可重复但无法确认效果，优先考虑 `RetryTimeout`。
-- 如果节点失败很明确，优先考虑 `RetryTimes`。
+- Don't put yourself into adjacency. When you need to repeat the current page action, use `Retry` or node retry strategy.
+- Don't click or wait in Detector. Detector only does recognition.
+- Don't let Handler write infinite loops by itself. Loops, retry, and timeouts are handed over to the state machine.
+- Don't cram all states into adjacent states. The more accurate the adjacency list is, the fewer false positives will occur.
+- `Wait` does not consume retry. Only use it when you can really expect to wait, otherwise you may rely on `maxIterations` to save money before exiting.
+- `Success` means "the action has been sent", not "the next page has been reached". Next page confirmation is completed by the state machine's adjacency state detection.
+- If the node action is repeatable but the effect cannot be confirmed, priority will be given to `RetryTimeout`.
+- If node failure is clear, give priority to `RetryTimes`.
 
-## 迁移旧任务
+## Migrate old tasks
 
-旧代码如果手动调用 `RegisterStateHandlers` 和 `RegisterStateDetectors`，可以按下面步骤迁移：
+If the old code manually calls `RegisterStateHandlers` and `RegisterStateDetectors`, you can migrate it according to the following steps:
 
-1. 保留原来的状态枚举。
-2. 在检测方法上加 `[StateDetector(State, Order = n)]`。
-3. 在处理方法上加 `[StateHandler(State)]`。
-4. 未知状态处理方法加 `[UnknownStateHandler]`。
-5. 注册入口改成先调用 `RegisterStateMethodsByAttribute()`。
-6. 保留并整理 `RegisterStateTransitions(...)`。
-7. 把节点级 retry 策略从集中注册迁到对应 `[StateHandler]` 上。
+1. Keep the original state of the enumeration.
+2. Add `[StateDetector(State, Order = n)]` to the detection method.
+3. Add `[StateHandler(State)]` to the processing method.
+4. Add `[UnknownStateHandler]` to the unknown status processing method.
+5. The registration entrance is changed to call `RegisterStateMethodsByAttribute()` first.
+6. Keep and organize `RegisterStateTransitions(...)`.
+7. Migrate the node-level retry policy from centralized registration to the corresponding `[StateHandler]`.
 
-迁移后，状态的检测逻辑、处理逻辑和节点策略都贴在方法声明处；状态图仍集中维护。
+After migration, the state detection logic, processing logic and node strategy are all posted at the method declaration; the state diagram is still maintained centrally.

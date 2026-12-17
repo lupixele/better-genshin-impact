@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.Core.Recognition.OpenCv.Model;
+using BetterGenshinImpact.Core.Recognition.OpenCv.Model;
 using BetterGenshinImpact.GameTask.Common.Map;
 using BetterGenshinImpact.Helpers;
 using OpenCvSharp;
@@ -23,19 +23,19 @@ public class FeatureMatcher
         { DescriptorMatcherType.FlannBased, DescriptorMatcher.Create(DescriptorMatcherType.FlannBased.ToString()) }
     };
 
-    private readonly Size _trainMatSize; // 大图大小
+    private readonly Size _trainMatSize; // Large picture size
 
-    private readonly Mat _trainDescriptors = new(); // 大图特征描述子
+    private readonly Mat _trainDescriptors = new(); // Large image feature descriptor
     private readonly KeyPoint[] _trainKeyPoints;
 
-    private readonly KeyPointFeatureBlock[][] _blocks; // 特征块存储
-    private readonly int _splitRow = TeyvatMapCoordinate.GameMapRows * 2; // 特征点拆分行数
-    private readonly int _splitCol = TeyvatMapCoordinate.GameMapCols * 2; // 特征点拆分列数
-    private KeyPointFeatureBlock? _lastMergedBlock; // 上次合并的特征块
+    private readonly KeyPointFeatureBlock[][] _blocks; // Feature block storage
+    private readonly int _splitRow = TeyvatMapCoordinate.GameMapRows * 2; // Number of feature point split lines
+    private readonly int _splitCol = TeyvatMapCoordinate.GameMapCols * 2; // Feature point split column number
+    private KeyPointFeatureBlock? _lastMergedBlock; // The last merged feature block
 
     /// <summary>
-    /// 从图像 or 特征点加载
-    /// 大图不建议使用此构造函数加载，速度很慢
+    /// Load from image or feature points
+    /// It is not recommended to use this constructor to load large images because it is very slow.
     /// </summary>
     /// <param name="trainMat"></param>
     /// <param name="featureStorage"></param>
@@ -85,7 +85,7 @@ public class FeatureMatcher
     }
 
     /// <summary>
-    /// 直接从特征点加载
+    /// Load directly from feature points
     /// </summary>
     /// <param name="trainMatSize"></param>
     /// <param name="featureStorage"></param>
@@ -124,7 +124,7 @@ public class FeatureMatcher
     #region 普通匹配
 
     /// <summary>
-    /// 普通匹配（全图特征）
+    /// Ordinary matching (full image features)
     /// </summary>
     /// <param name="queryMat"></param>
     /// <param name="queryMatMask"></param>
@@ -135,12 +135,12 @@ public class FeatureMatcher
     }
 
     /// <summary>
-    /// 合并邻近的特征点后匹配（临近特征）
+    /// Merge adjacent feature points and then match (nearby features)
     /// </summary>
-    /// <param name="queryMat">查询图像的 Mat 对象。</param>
-    /// <param name="prevX">上次匹配到的坐标x</param>
-    /// <param name="prevY">上次匹配到的坐标y</param>
-    /// <param name="queryMatMask">查询图像的 Mask，用于限定检测特征的区域。</param>
+    /// <param name="queryMat">Query the Mat object of the image. </param>
+    /// <param name="prevX">Last matched coordinate x</param>
+    /// <param name="prevY">Last matched coordinate y</param>
+    /// <param name="queryMatMask">The mask of the query image, used to limit the area of ​​detected features. </param>
     /// <returns></returns>
     public Point2f Match(Mat queryMat, float prevX, float prevY, Mat? queryMatMask = null)
     {
@@ -155,13 +155,13 @@ public class FeatureMatcher
     }
 
     /// <summary>
-    /// 用于从训练图像和查询图像中找到匹配的特征点，计算透视变换并确定查询图像的中心点在训练图像中的位置。
+    /// Used to find matching feature points from the training image and the query image, calculate the perspective transformation and determine the position of the center point of the query image in the training image.
     /// </summary>
-    /// <param name="trainKeyPoints">训练图像中的关键点集合。</param>
-    /// <param name="trainDescriptors">训练图像的特征描述子。</param>
-    /// <param name="queryMat">查询图像的 Mat 对象。</param>
-    /// <param name="queryMatMask">查询图像的 Mask，用于限定检测特征的区域。</param>
-    /// <param name="matcherType">描述符匹配器的类型，默认为 DescriptorMatcherType.FlannBased</param>
+    /// <param name="trainKeyPoints">The set of key points in the training image. </param>
+    /// <param name="trainDescriptors">The feature descriptor of the training image. </param>
+    /// <param name="queryMat">Query the Mat object of the image. </param>
+    /// <param name="queryMatMask">The mask of the query image, used to limit the area of ​​detected features. </param>
+    /// <param name="matcherType">Type of descriptor matcher, default is DescriptorMatcherType.FlannBased</param>
     /// <returns></returns>
     public Point2f Match(KeyPoint[] trainKeyPoints, Mat trainDescriptors, Mat queryMat, Mat? queryMatMask = null,
         DescriptorMatcherType matcherType = DescriptorMatcherType.FlannBased)
@@ -169,9 +169,9 @@ public class FeatureMatcher
         SpeedTimer speedTimer = new();
 
         using var queryDescriptors = new Mat();
-#pragma warning disable CS8604 // 引用类型参数可能为 null。
+#pragma warning disable CS8604 // Reference type parameters may be null.
         _feature2D.DetectAndCompute(queryMat, queryMatMask, out var queryKeyPoints, queryDescriptors);
-#pragma warning restore CS8604 // 引用类型参数可能为 null。
+#pragma warning restore CS8604 // Reference type parameters may be null.
         speedTimer.Record("模板生成KeyPoint");
 
         var matches = GetMatcher(matcherType).Match(queryDescriptors, trainDescriptors);
@@ -225,14 +225,14 @@ public class FeatureMatcher
             var hMat = Cv2.FindHomography(pQuery, pTrain, HomographyMethods.Ransac, mask: outMask);
             speedTimer.Record("FindHomography");
 
-            // 1. 计算查询图像的中心点
+            // 1. Calculate the center point of the query image
             var queryCenterPoint = new Point2f(queryMat.Cols / 2f, queryMat.Rows / 2f);
 
-            // 2. 使用单应矩阵进行透视变换
+            // 2. Use homography matrix for perspective transformation
             Point2f[] queryCenterPoints = [queryCenterPoint];
             Point2f[] transformedCenterPoints = Cv2.PerspectiveTransform(queryCenterPoints, hMat);
 
-            // 3. 获取变换后的中心点
+            // 3. Obtain the transformed center point
             var trainCenterPoint = transformedCenterPoints[0];
             speedTimer.Record("PerspectiveTransform");
             return trainCenterPoint;
@@ -243,7 +243,7 @@ public class FeatureMatcher
     }
 
     /// <summary>
-    /// 普通匹配
+    /// Normal match
     /// </summary>
     /// <param name="trainKeyPoints"></param>
     /// <param name="trainDescriptors"></param>
@@ -257,9 +257,9 @@ public class FeatureMatcher
         SpeedTimer speedTimer = new();
 
         using var queryDescriptors = new Mat();
-#pragma warning disable CS8604 // 引用类型参数可能为 null。
+#pragma warning disable CS8604 // Reference type parameters may be null.
         _feature2D.DetectAndCompute(queryMat, queryMatMask, out var queryKeyPoints, queryDescriptors);
-#pragma warning restore CS8604 // 引用类型参数可能为 null。
+#pragma warning restore CS8604 // Reference type parameters may be null.
         speedTimer.Record("模板生成KeyPoint");
 
         var matches = GetMatcher(matcherType).Match(queryDescriptors, trainDescriptors);
@@ -365,7 +365,7 @@ public class FeatureMatcher
 
     /// <summary>
     /// https://github.com/tignioj/minimap/blob/main/matchmap/sifttest/sifttest5.py
-    /// Copilot 生成
+    /// Copilot generation
     /// </summary>
     /// <returns></returns>
     private Point2f KnnMatch(KeyPoint[] trainKeyPoints, Mat trainDescriptors, Mat queryMat, Mat? queryMatMask = null,
@@ -373,14 +373,14 @@ public class FeatureMatcher
     {
         SpeedTimer speedTimer = new();
         using var queryDescriptors = new Mat();
-#pragma warning disable CS8604 // 引用类型参数可能为 null。
+#pragma warning disable CS8604 // Reference type parameters may be null.
         _feature2D.DetectAndCompute(queryMat, queryMatMask, out var queryKeyPoints, queryDescriptors);
-#pragma warning restore CS8604 // 引用类型参数可能为 null。
+#pragma warning restore CS8604 // Reference type parameters may be null.
         speedTimer.Record("模板生成KeyPoint");
         var matches = GetMatcher(matcherType).KnnMatch(queryDescriptors, trainDescriptors, k: 2);
         speedTimer.Record("FlannMatch");
 
-        // 应用比例测试来过滤匹配点
+        // Apply proportionality test to filter matching points
         List<DMatch> goodMatches = [];
         foreach (var match in matches)
         {
@@ -395,13 +395,13 @@ public class FeatureMatcher
             return new Point2f();
         }
 
-        // 获取匹配点的坐标
+        // Get the coordinates of the matching point
         var srcPts = goodMatches.Select(m => queryKeyPoints[m.QueryIdx].Pt).ToArray();
         var dstPts = goodMatches.Select(m => trainKeyPoints[m.TrainIdx].Pt).ToArray();
 
         speedTimer.Record("GetGoodMatchPoints");
 
-        // 使用RANSAC找到变换矩阵
+        // Find transformation matrix using RANSAC
         var mask = new Mat();
         var hMat = Cv2.FindHomography(srcPts.ToList().ToPoint2d(), dstPts.ToList().ToPoint2d(), HomographyMethods.Ransac, 3.0, mask);
         if (hMat.Empty())
@@ -410,7 +410,7 @@ public class FeatureMatcher
         }
         speedTimer.Record("FindHomography");
 
-        // 计算小地图的中心点
+        // Calculate the center point of the minimap
         var h = queryMat.Rows;
         var w = queryMat.Cols;
         var centerPoint = new Point2f(w / 2f, h / 2f);
@@ -419,7 +419,7 @@ public class FeatureMatcher
 
         speedTimer.Record("PerspectiveTransform");
         speedTimer.DebugPrint();
-        // 返回小地图在大地图中的中心坐标
+        // Returns the center coordinates of the small map in the large map
         return transformedCenter[0];
     }
 
@@ -428,14 +428,14 @@ public class FeatureMatcher
     {
         SpeedTimer speedTimer = new();
         using var queryDescriptors = new Mat();
-#pragma warning disable CS8604 // 引用类型参数可能为 null。
+#pragma warning disable CS8604 // Reference type parameters may be null.
         _feature2D.DetectAndCompute(queryMat, queryMatMask, out var queryKeyPoints, queryDescriptors);
-#pragma warning restore CS8604 // 引用类型参数可能为 null。
+#pragma warning restore CS8604 // Reference type parameters may be null.
         speedTimer.Record("模板生成KeyPoint");
         var matches = GetMatcher(matcherType).KnnMatch(queryDescriptors, trainDescriptors, k: 2);
         speedTimer.Record("FlannMatch");
 
-        // 应用比例测试来过滤匹配点
+        // Apply proportionality test to filter matching points
         List<DMatch> goodMatches = [];
         foreach (var match in matches)
         {
@@ -450,13 +450,13 @@ public class FeatureMatcher
             return [];
         }
 
-        // 获取匹配点的坐标
+        // Get the coordinates of the matching point
         var srcPts = goodMatches.Select(m => queryKeyPoints[m.QueryIdx].Pt).ToArray();
         var dstPts = goodMatches.Select(m => trainKeyPoints[m.TrainIdx].Pt).ToArray();
 
         speedTimer.Record("GetGoodMatchPoints");
 
-        // 使用RANSAC找到变换矩阵
+        // Find transformation matrix using RANSAC
         var mask = new Mat();
         var hMat = Cv2.FindHomography(srcPts.ToList().ToPoint2d(), dstPts.ToList().ToPoint2d(), HomographyMethods.Ransac, 3.0, mask);
         if (hMat.Empty())
@@ -465,7 +465,7 @@ public class FeatureMatcher
         }
         speedTimer.Record("FindHomography");
 
-        // 返回四个角点
+        // Return four corner points
         var objCorners = new Point2f[4];
         objCorners[0] = new Point2f(0, 0);
         objCorners[1] = new Point2f(0, queryMat.Rows);

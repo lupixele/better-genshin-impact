@@ -15,19 +15,19 @@ using Xunit;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>移植回归验证：ContinuousFrameGateTests。</summary>
+/// <summary>Ported regression verification: ContinuousFrameGateTests. </summary>
 public sealed class ContinuousFrameGateTests
 {
-    /// <summary>移植回归验证：Settings。</summary>
+    /// <summary>Port regression verification: Settings. </summary>
     internal static ContinuousSettings Settings => new(350, 3, 1500, 600, 2000, 256, 32, .01);
-    /// <summary>移植回归验证：Frame。</summary>
+    /// <summary>Port regression verification: Frame. </summary>
     internal static ContinuousFrameSnapshot Frame(long n, int ms) => new(n, TimeSpan.FromMilliseconds(ms), new byte[] { 1, 2, 3 });
-    /// <summary>移植回归验证：Inspection。</summary>
+    /// <summary>Port regression verification: Inspection. </summary>
     internal static ContinuousFrameInspection Inspection(int ink = 100, string identity = "same", bool selected = true) => new(
         new("sha", 1920, 1080), new(new(selected ? SceneDecisionKind.Selected : SceneDecisionKind.Rejected,
             selected ? "layout" : null, "test", "v1", "catalog", new Dictionary<string, double>()),
             selected ? new(1920, 1080, []) : null), selected ? new(identity, new[] { new[] { ink, 0, 0 } }) : null);
-    /// <summary>移植回归验证：SnapshotCopiesBytesAndDoesNotExposeItsStorage。</summary>
+    /// <summary>Port regression verification: SnapshotCopiesBytesAndDoesNotExposeItsStorage. </summary>
     [Fact] public void SnapshotCopiesBytesAndDoesNotExposeItsStorage()
     {
         var bytes = new byte[] { 1, 2, 3 }; var frame = new ContinuousFrameSnapshot(1, TimeSpan.Zero, bytes);
@@ -35,7 +35,7 @@ public sealed class ContinuousFrameGateTests
         Assert.Equal(1, frame.Bytes.Span[0]);
         Assert.Equal("039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81", frame.Sha256);
     }
-    /// <summary>移植回归验证：StabilityRequiresDurationAndCount。</summary>
+    /// <summary>Ported regression verification: StabilityRequiresDurationAndCount. </summary>
     [Fact] public void StabilityRequiresDurationAndCount()
     {
         var gate = new DialogueFrameGate(Settings);
@@ -44,7 +44,7 @@ public sealed class ContinuousFrameGateTests
         Assert.True(gate.Observe(Frame(2, 401), Inspection()).Recognize);
         Assert.False(gate.Observe(Frame(3, 402), Inspection()).Recognize);
     }
-    /// <summary>移植回归验证：RecheckDoesNotInvalidateAndAnchorDoesNotDrift。</summary>
+    /// <summary>Ported regression verification: RecheckDoesNotInvalidateAndAnchorDoesNotDrift. </summary>
     [Fact] public void RecheckDoesNotInvalidateAndAnchorDoesNotDrift()
     {
         var gate = new DialogueFrameGate(Settings with { SignatureDifferenceThreshold = .1 });
@@ -56,7 +56,7 @@ public sealed class ContinuousFrameGateTests
         Assert.False(recheck.Invalidate); Assert.False(recheck.Recognize);
         Assert.True(gate.Observe(Frame(7, 2900), Inspection(115)).Recognize);
     }
-    /// <summary>移植回归验证：AbsenceJitterThenSustainedDepartureResetsOnce。</summary>
+    /// <summary>Ported regression verification: AbsenceJitterThenSustainedDepartureResetsOnce. </summary>
     [Fact] public void AbsenceJitterThenSustainedDepartureResetsOnce()
     {
         var gate = new DialogueFrameGate(Settings);
@@ -66,7 +66,7 @@ public sealed class ContinuousFrameGateTests
         Assert.False(gate.Observe(Frame(3, 900), Inspection(selected: false)).Leave);
         Assert.True(gate.Observe(Frame(4, 1000), Inspection()).Invalidate);
     }
-    /// <summary>移植回归验证：GapAndIdentityChangeResetStability。</summary>
+    /// <summary>Port regression verification: GapAndIdentityChangeResetStability. </summary>
     [Fact] public void GapAndIdentityChangeResetStability()
     {
         var gate = new DialogueFrameGate(Settings);
@@ -76,7 +76,7 @@ public sealed class ContinuousFrameGateTests
         Assert.False(gate.Stable);
         Assert.True(gate.Observe(Frame(2, 1700), Inspection(identity: "catalog2")).Invalidate);
     }
-    /// <summary>移植回归验证：IdentityChangesAlwaysResetEvenAtMaximumDifferenceThreshold。</summary>
+    /// <summary>Ported regression validation: IdentityChangesAlwaysResetEvenAtMaximumDifferenceThreshold. </summary>
     [Fact] public void IdentityChangesAlwaysResetEvenAtMaximumDifferenceThreshold()
     {
         var gate = new DialogueFrameGate(Settings with { SignatureDifferenceThreshold = 1 });
@@ -88,7 +88,7 @@ public sealed class ContinuousFrameGateTests
         Assert.False(changed.Recognize);
         Assert.False(gate.Stable);
     }
-    /// <summary>移植回归验证：TypewriterChangesRestartDurationAndMinimumFrameCount。</summary>
+    /// <summary>Ported regression verification: TypewriterChangesRestartDurationAndMinimumFrameCount. </summary>
     [Fact] public void TypewriterChangesRestartDurationAndMinimumFrameCount()
     {
         var gate = new DialogueFrameGate(Settings);
@@ -98,14 +98,14 @@ public sealed class ContinuousFrameGateTests
         Assert.False(gate.Observe(Frame(3, 600), Inspection(30)).Recognize);
         Assert.True(gate.Observe(Frame(4, 800), Inspection(30)).Recognize);
     }
-    /// <summary>移植回归验证：OrderingIsStrict。</summary>
+    /// <summary>Ported regression verification: OrderingIsStrict. </summary>
     [Fact] public void OrderingIsStrict()
     {
         var gate = new DialogueFrameGate(Settings); gate.Observe(Frame(2, 10), Inspection());
         Assert.Throws<ArgumentException>(() => gate.Observe(Frame(2, 11), Inspection()));
         Assert.Throws<ArgumentException>(() => gate.Observe(Frame(3, 10), Inspection()));
     }
-    /// <summary>移植回归验证：SettingsValidateAllBoundsAndRelationships。</summary>
+    /// <summary>Ported regression validation: SettingsValidateAllBoundsAndRelationships. </summary>
     [Fact] public void SettingsValidateAllBoundsAndRelationships()
     {
         ContinuousSettingsLoader.Validate(Settings);

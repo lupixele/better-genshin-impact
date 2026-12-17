@@ -9,15 +9,15 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.UnitTest.Pulonia;
 
 /// <summary>
-/// 运行开始时确定运行账户：跟随当前账户的 UID 比对与“未确定”，指定账户切换后改写实例当前账户。
-/// 用假的切号器和不触碰游戏的租约，只验证任务服务的账户流程。
+/// Determine the running account when the operation starts: follow the UID comparison of the current account and "Undetermined", and overwrite the current account of the instance after the specified account is switched.
+/// Use a fake number cutter and a lease that does not touch the game, only verify the account process of the task service.
 /// </summary>
 public sealed class PuloniaRunAccountTests : IDisposable
 {
-    /// <summary>本测试独占的目录。</summary>
+    /// <summary>Directory exclusive to this test. </summary>
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "bgi-" + BetterGenshinImpact.Helpers.ShortId.Create(null, 8));
 
-    /// <summary>当前账户没有 UID 时不读取 UID，记为未比对，运行账户为实例当前账户。</summary>
+    /// <summary>If the current account does not have a UID, the UID is not read and is recorded as unmatched. The running account is the current account of the instance. </summary>
     [Fact] public async Task FollowCurrentWithoutUidSkipsComparison()
     {
         using var context = await TestContext.CreateAsync(_directory);
@@ -28,11 +28,11 @@ public sealed class PuloniaRunAccountTests : IDisposable
         Assert.Equal(PuloniaTaskUidCheck.Skipped, run.UidCheck);
         Assert.Null(run.VerifiedUid); Assert.Null(run.ObservedUid);
         Assert.Equal(0, context.Switcher.ReadCalls);
-        // 执行器拿到的运行账户与运行记录一致（首领领奖次数按它计）
+        // The running account obtained by the executor is consistent with the running record (the number of times the leader receives awards is calculated according to it)
         Assert.Equal(context.MyAccount.Id, Assert.Single(context.Executor.AccountIds));
     }
 
-    /// <summary>当前账户有 UID 且游戏中读到相同 UID 时记为一致，节点执行时不再核验 UID。</summary>
+    /// <summary>The current account has a UID and the same UID is read in the game and is recorded as consistent. The UID is no longer verified when the node is executed. </summary>
     [Fact] public async Task FollowCurrentWithMatchingUid()
     {
         using var context = await TestContext.CreateAsync(_directory, myUid: "100000001");
@@ -45,7 +45,7 @@ public sealed class PuloniaRunAccountTests : IDisposable
         Assert.Equal(0, context.Switcher.VerifyCalls);
     }
 
-    /// <summary>UID 不一致只记录警告和读到的 UID，运行照常进行，进度仍记在实例当前账户名下。</summary>
+    /// <summary>UID inconsistency only records the warning and the read UID. The operation proceeds as usual, and the progress is still recorded under the current account name of the instance. </summary>
     [Fact] public async Task FollowCurrentWithMismatchedUidStillRuns()
     {
         using var context = await TestContext.CreateAsync(_directory, myUid: "100000001");
@@ -56,15 +56,15 @@ public sealed class PuloniaRunAccountTests : IDisposable
         Assert.Equal("100000002", run.ObservedUid);
         Assert.Equal(context.MyAccount.Id, run.AccountId);
         Assert.Equal(1, context.Executor.Executions);
-        // 读不到 UID（不在主界面）时记为未比对
+        // If the UID cannot be read (not in the main interface), it will be recorded as unmatched.
         context.Switcher.GameUid = null;
         var unread = await context.RunAsync(await context.SavePlanAsync());
         Assert.Equal(PuloniaTaskUidCheck.Skipped, unread.UidCheck);
     }
 
     /// <summary>
-    /// 本地运行的 UID 比对结果报告给账户服务（只在内存中）：不一致会保留到比对一致或修改本实例当前账户，
-    /// 未比对不解除不一致。
+    /// The locally running UID comparison results are reported to the account service (only in memory): inconsistencies will be retained until the comparison is consistent or the current account of this instance is modified.
+    /// Inconsistencies will not be resolved without comparison.
     /// </summary>
     [Fact] public async Task UidCheckResultsAreReportedToAccountService()
     {
@@ -72,23 +72,23 @@ public sealed class PuloniaRunAccountTests : IDisposable
         var changes = 0;
         context.Accounts.UidCheckChanged += (_, _) => changes++;
         var plan = await context.SavePlanAsync();
-        // 1. 不一致：记下读到的 UID
+        // 1. Inconsistency: note the UID read
         context.Switcher.GameUid = "100000002";
         await context.RunAsync(plan);
         Assert.Equal(PuloniaTaskUidCheck.Mismatched, context.Accounts.LastUidCheck?.Result);
         Assert.Equal("100000002", context.Accounts.UidMismatch?.ObservedUid);
         Assert.Equal(context.MyAccount.Id, context.Accounts.UidMismatch?.AccountId);
-        // 2. 读不到 UID：记为未比对，不一致仍保留
+        // 2. Unable to read UID: recorded as unmatched, inconsistencies will remain
         context.Switcher.GameUid = null;
         await context.RunAsync(plan);
         Assert.Equal(PuloniaTaskUidCheck.Skipped, context.Accounts.LastUidCheck?.Result);
         Assert.NotNull(context.Accounts.UidMismatch);
-        // 3. 比对一致：解除不一致
+        // 3. Compare consistent: resolve inconsistency
         context.Switcher.GameUid = "100000001";
         await context.RunAsync(plan);
         Assert.Equal(PuloniaTaskUidCheck.Matched, context.Accounts.LastUidCheck?.Result);
         Assert.Null(context.Accounts.UidMismatch);
-        // 4. 再次不一致后修改本实例当前账户：结果全部清除；修改其他实例的当前账户不影响本实例
+        // 4. Modify the current account of this instance after another inconsistency: all results will be cleared; modifying the current account of other instances will not affect this instance.
         context.Switcher.GameUid = "100000002";
         await context.RunAsync(plan);
         Assert.NotNull(context.Accounts.UidMismatch);
@@ -100,7 +100,7 @@ public sealed class PuloniaRunAccountTests : IDisposable
         Assert.Equal(5, changes);
     }
 
-    /// <summary>本实例当前账户“未确定”时，跟随当前账户的运行进入待处理，不执行任何节点。</summary>
+    /// <summary>When the current account of this instance is "undetermined", it will follow the operation of the current account and enter pending processing, and no node will be executed. </summary>
     [Fact] public async Task FollowCurrentWithUndeterminedAccountNeedsAttention()
     {
         using var context = await TestContext.CreateAsync(_directory);
@@ -112,7 +112,7 @@ public sealed class PuloniaRunAccountTests : IDisposable
         Assert.Null(run.AccountId);
     }
 
-    /// <summary>指定账户：切换并核验成功后把本实例当前账户改为目标账户，运行记录写入核验 UID。</summary>
+    /// <summary>Specify account: After the switch and verification are successful, change the current account of this instance to the target account, and write the verification UID in the running record. </summary>
     [Fact] public async Task SpecifiedAccountUpdatesInstanceCurrentAccount()
     {
         using var context = await TestContext.CreateAsync(_directory);
@@ -126,11 +126,11 @@ public sealed class PuloniaRunAccountTests : IDisposable
         Assert.Null(run.UidCheck);
         Assert.Contains(run.NodeResults, result => result.TaskType == "genshin.account.prepare");
         Assert.Equal(target.Id, await context.Accounts.GetCurrentAccountIdAsync(PuloniaInstanceKey.Primary));
-        // 节点级 UID 核验保持现有行为
+        // Node-level UID verification maintains existing behavior
         Assert.Equal(1, context.Switcher.VerifyCalls);
     }
 
-    /// <summary>指定账户：切换已经开始后失败，运行进入待处理，本实例当前账户改为“未确定”。</summary>
+    /// <summary>Specified account: The switch fails after it has been started, and the operation enters pending processing. The current account of this instance is changed to "Undetermined". </summary>
     [Fact] public async Task SpecifiedAccountFailureAfterSwitchStartedClearsCurrentAccount()
     {
         using var context = await TestContext.CreateAsync(_directory);
@@ -144,7 +144,7 @@ public sealed class PuloniaRunAccountTests : IDisposable
         Assert.Null(await context.Accounts.GetCurrentAccountIdAsync(PuloniaInstanceKey.Primary));
     }
 
-    /// <summary>指定账户：还没开始切换就失败（例如没有登录资料）时不改动本实例当前账户。</summary>
+    /// <summary>Specify account: If the switch fails before starting (for example, there is no login information), the current account of this instance will not be changed. </summary>
     [Fact] public async Task SpecifiedAccountFailureBeforeSwitchKeepsCurrentAccount()
     {
         using var context = await TestContext.CreateAsync(_directory);
@@ -156,7 +156,7 @@ public sealed class PuloniaRunAccountTests : IDisposable
         Assert.Equal(context.MyAccount.Id, await context.Accounts.GetCurrentAccountIdAsync(PuloniaInstanceKey.Primary));
     }
 
-    /// <summary>续跑跟随当前账户的运行时，本实例当前账户必须与原运行账户相同，否则进入待处理。</summary>
+    /// <summary>When the continuation follows the running of the current account, the current account of this instance must be the same as the original running account, otherwise it will enter pending processing. </summary>
     [Fact] public async Task ResumeRequiresSameInstanceCurrentAccount()
     {
         using var context = await TestContext.CreateAsync(_directory);
@@ -178,29 +178,29 @@ public sealed class PuloniaRunAccountTests : IDisposable
         Assert.Equal(context.MyAccount.Id, resumed.AccountId);
     }
 
-    /// <summary>仅清理本测试创建的独占目录。</summary>
+    /// <summary>Only clean up the exclusive directory created by this test. </summary>
     public void Dispose()
     {
         if (Directory.Exists(_directory)) Directory.Delete(_directory, true);
     }
 
-    /// <summary>一组测试共用的存储、账户服务、假切号器、游戏执行器与任务服务。</summary>
+    /// <summary>A set of shared storage, account services, fake number cutter, game executor and task services for testing. </summary>
     private sealed class TestContext : IDisposable
     {
-        /// <summary>临时目录中的 Pulonia 存储。</summary>
+        /// <summary>Pulonia storage in temporary directory. </summary>
         public PuloniaTaskStore Store { get; }
-        /// <summary>主实例的账户服务。</summary>
+        /// <summary>The account service of the master instance. </summary>
         public PuloniaAccountService Accounts { get; }
-        /// <summary>假的切号器。</summary>
+        /// <summary>Fake number cutter. </summary>
         public FakeSwitcher Switcher { get; } = new();
-        /// <summary>需要游戏会话的假执行器。</summary>
+        /// <summary>Requires a fake executor for the game session. </summary>
         public GameExecutor Executor { get; } = new();
-        /// <summary>任务服务。</summary>
+        /// <summary>Task service. </summary>
         public PuloniaTaskService Service { get; }
-        /// <summary>账户目录初始自带的“我的账户”。</summary>
+        /// <summary>The account directory initially comes with “My Account”. </summary>
         public PuloniaGenshinAccountProfile MyAccount { get; private set; } = null!;
 
-        /// <summary>建立测试环境；租约替换为不触碰游戏的空租约。</summary>
+        /// <summary>Create a test environment; replace the lease with an empty lease that does not touch the game. </summary>
         private TestContext(string directory)
         {
             Store = new PuloniaTaskStore(directory);
@@ -212,7 +212,7 @@ public sealed class PuloniaRunAccountTests : IDisposable
             };
         }
 
-        /// <summary>建立环境并可选地给“我的账户”填写 UID。</summary>
+        /// <summary>Create the environment and optionally fill in the UID for "My Account". </summary>
         public static async Task<TestContext> CreateAsync(string directory, string? myUid = null)
         {
             var context = new TestContext(directory);
@@ -226,7 +226,7 @@ public sealed class PuloniaRunAccountTests : IDisposable
             return context;
         }
 
-        /// <summary>新增一个带 UID 的账户。</summary>
+        /// <summary>Add a new account with UID. </summary>
         public async Task<PuloniaGenshinAccountProfile> AddAccountAsync(string name, string uid)
         {
             var settings = await Accounts.LoadAccountsAsync();
@@ -236,28 +236,28 @@ public sealed class PuloniaRunAccountTests : IDisposable
             return account;
         }
 
-        /// <summary>保存一份只含一个游戏节点的计划。</summary>
+        /// <summary>Save a plan containing only one game node. </summary>
         public Task<PuloniaTaskPlan> SavePlanAsync(string? accountId = null) => Store.SavePlanAsync(new PuloniaTaskPlan
         {
             Name = "账户测试", AccountId = accountId,
             RootTask = new PuloniaTask { Children = [new PuloniaTask { Name = "游戏任务", TaskType = GameExecutor.TaskType }] }
         });
 
-        /// <summary>提交并等待一次运行结束。</summary>
+        /// <summary>Submit and wait for one run to complete. </summary>
         public async Task<PuloniaTaskRunView> RunAsync(PuloniaTaskPlan plan)
         {
             var id = await Service.EnqueueAsync(new PuloniaTaskRequest { PlanId = plan.Id });
             return await Service.WaitForCompletionAsync(id).WaitAsync(TimeSpan.FromSeconds(20));
         }
 
-        /// <summary>续跑并等待结束。</summary>
+        /// <summary>Continue running and wait for the end. </summary>
         public async Task<PuloniaTaskRunView> ResumeAsync(string runId)
         {
             var id = await Service.ResumeAsync(runId, allowUncertainReplay: true);
             return await Service.WaitForCompletionAsync(id).WaitAsync(TimeSpan.FromSeconds(20));
         }
 
-        /// <summary>同步释放任务服务与存储。</summary>
+        /// <summary>Synchronically release task services and storage. </summary>
         public void Dispose()
         {
             Service.DisposeAsync().AsTask().GetAwaiter().GetResult();
@@ -265,18 +265,18 @@ public sealed class PuloniaRunAccountTests : IDisposable
         }
     }
 
-    /// <summary>假的切号器：游戏中的 UID 由测试设置，可模拟切换前或切换开始后失败。</summary>
+    /// <summary>Fake number switcher: The UID in the game is set by the test, which can simulate failure before switching or after switching starts. </summary>
     private sealed class FakeSwitcher : IPuloniaGenshinAccountSwitcher
     {
-        /// <summary>游戏当前显示的 UID；为空表示不在主界面、读不到。</summary>
+        /// <summary>The UID currently displayed by the game; if it is empty, it means it is not in the main interface and cannot be read. </summary>
         public string? GameUid { get; set; }
-        /// <summary>开始切换后抛出验证码错误。</summary>
+        /// <summary>A verification code error was thrown after starting the switch. </summary>
         public bool FailAfterSwitchStarted { get; set; }
-        /// <summary>开始切换前抛出错误。</summary>
+        /// <summary>Throw an error before starting the switch. </summary>
         public bool FailBeforeSwitch { get; set; }
-        /// <summary>只读 UID 的次数。</summary>
+        /// <summary>The number of times to read only the UID. </summary>
         public int ReadCalls { get; private set; }
-        /// <summary>节点核验的次数。</summary>
+        /// <summary>The number of node verifications. </summary>
         public int VerifyCalls { get; private set; }
 
         /// <inheritdoc />
@@ -309,16 +309,16 @@ public sealed class PuloniaRunAccountTests : IDisposable
             => throw new InvalidOperationException("测试不采集图片。");
     }
 
-    /// <summary>需要游戏会话的假执行器，记录收到的运行账户。</summary>
+    /// <summary>Requires a fake executor for the game session, logging the received running account. </summary>
     private sealed class GameExecutor : IPuloniaTaskExecutor
     {
-        /// <summary>任务类型。</summary>
+        /// <summary>Task type. </summary>
         public const string TaskType = "test.game";
-        /// <summary>执行次数。</summary>
+        /// <summary>The number of executions. </summary>
         public int Executions { get; private set; }
-        /// <summary>下一次执行返回失败。</summary>
+        /// <summary>The next execution returns failure. </summary>
         public bool FailNext { get; set; }
-        /// <summary>每次执行收到的运行账户 ID。</summary>
+        /// <summary>The running account ID received for each execution. </summary>
         public List<string?> AccountIds { get; } = [];
         /// <inheritdoc />
         public IReadOnlyList<PuloniaTaskDefinition> Definitions { get; } = [new()

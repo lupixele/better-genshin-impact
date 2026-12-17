@@ -4,48 +4,48 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace BetterGenshinImpact.Core.Config;
 
 /// <summary>
-///     ncnn 后端的独立持久化配置：逐用途开关、计算模式与三套调优参数。
+///     Independent persistence configuration of ncnn backend: per-purpose switches, calculation mode and three sets of tuning parameters.
 ///     <para>
-///         独立持有而不平铺进 <see cref="HardwareAccelerationConfig" />：
-///         ONNX 侧配置结构损坏被整体重置、或换用逻辑核数较少的处理器触发回退时，这里的参数不受波及。
-///         全局后端意图由 <see cref="HardwareAccelerationConfig.PreferredBackend" /> 承载（与 ONNX Runtime 共用）。
+///         Independently held without tiling into <see cref="HardwareAccelerationConfig" />:
+///         When the ONNX side configuration structure is damaged and is reset as a whole, or when a rollback is triggered by switching to a processor with a smaller number of logical cores, the parameters here are not affected.
+///         Global backend intents are hosted by <see cref="HardwareAccelerationConfig.PreferredBackend" /> (shared with the ONNX Runtime).
 ///     </para>
 /// </summary>
 public partial class NcnnConfig : ObservableObject
 {
     /// <summary>
-    ///     OCR 是否走 ncnn 后端。全局选择 ncnn 时默认开启，可在设置区单独覆盖回 ONNX。
-    ///     开启后 Det/Rec 全部走 ncnn，需资产目录内提供 ncnn_shim.dll 与 det_dyn/rec_dyn 动态模型；
-    ///     运行库或产物不可用时直接报错并阻止启动，不再静默回退所选推理引擎。
+    ///     Whether OCR uses ncnn backend. It is enabled by default when ncnn is selected globally, and can be overridden back to ONNX individually in the settings area.
+    ///     After opening, all Det/Rec will go through ncnn, and the ncnn_shim.dll and det_dyn/rec_dyn dynamic models need to be provided in the asset directory;
+    ///     When the runtime library or product is unavailable, an error will be reported directly and startup will be prevented, and the selected inference engine will no longer be silently rolled back.
     /// </summary>
     [ObservableProperty]
     private bool _useOcr;
 
     /// <summary>
-    ///     YOLO 检测是否走 ncnn 后端。全局选择 ncnn 时默认开启，可在设置区单独覆盖回 ONNX。
-    ///     开启后所有已登记内置模型都必须有同名 ncnn 产物；缺失或创建失败时直接报错，
-    ///     需要自定义模型时请关闭该开关。
+    ///     YOLO detects whether to use ncnn backend. It is enabled by default when ncnn is selected globally, and can be overridden back to ONNX individually in the settings area.
+    ///     After opening, all registered built-in models must have ncnn products with the same name; if it is missing or fails to be created, an error will be reported directly.
+    ///     Please turn off this switch when you need to customize the model.
     /// </summary>
     [ObservableProperty]
     private bool _useYolo;
 
-    /// <summary>ncnn 的计算后端：Vulkan 显卡加速或 ncnn 原生 CPU 推理。</summary>
+    /// <summary>ncnn’s computing backend: Vulkan graphics acceleration or ncnn native CPU inference. </summary>
     [ObservableProperty]
     private NcnnComputeMode _computeMode = NcnnComputeMode.Vulkan;
 
-    /// <summary>ncnn 使用的 Vulkan 设备索引。0 表示首个 Vulkan 设备（通常是独显）。</summary>
+    /// <summary>The Vulkan device index used by ncnn. 0 represents the first Vulkan device (usually a discrete graphics card). </summary>
     [ObservableProperty]
     private int _gpuIndex;
 
-    /// <summary>OCR 文本检测的 ncnn 调优参数。</summary>
+    /// <summary>NCNN tuning parameters for OCR text detection. </summary>
     [ObservableProperty]
     private NcnnTuningSettings _detTuning = NcnnTuningSettings.CreateDefault();
 
-    /// <summary>OCR 文字识别的 ncnn 调优参数。</summary>
+    /// <summary>NCNN tuning parameters for OCR text recognition. </summary>
     [ObservableProperty]
     private NcnnTuningSettings _recTuning = NcnnTuningSettings.CreateDefault();
 
-    /// <summary>YOLO 检测 / 分类的 ncnn 调优参数。</summary>
+    /// <summary>ncnn tuning parameters for YOLO detection/classification. </summary>
     [ObservableProperty]
     private NcnnTuningSettings _yoloTuning = NcnnTuningSettings.CreateDefault();
 
@@ -54,7 +54,7 @@ public partial class NcnnConfig : ObservableObject
         if (!Enum.IsDefined(value)) ComputeMode = NcnnComputeMode.Vulkan;
     }
 
-    /// <summary>把设置页草稿（写入时 Normalize 成深拷贝）落到持久化对象；草稿后续修改不影响已保存配置。</summary>
+    /// <summary>Put the draft of the settings page (Normalize into a deep copy when writing) to the persistent object; subsequent modifications to the draft will not affect the saved configuration. </summary>
     public void ApplySettings(NcnnBackendSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);

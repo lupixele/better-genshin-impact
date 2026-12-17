@@ -5,14 +5,14 @@ using BetterGenshinImpact.Service.AccountRecords;
 
 namespace BetterGenshinImpact.View.Controls;
 
-/// <summary>将事件原始说明转换为当前展示文案，不修改事件或历史证据。</summary>
+/// <summary>Convert the original description of the event to the current display copy without modifying the event or historical evidence. </summary>
 public sealed class AccountRecordsMessageConverter : IValueConverter
 {
-    /// <summary>与库存通知和事件详情使用相同的文案转换。</summary>
+    /// <summary>Use the same copy conversion as inventory notifications and event details. </summary>
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         => value is string message ? AccountRecordsErrorMessages.ForDisplay(message) : "";
 
-    /// <summary>展示文案不回写原始说明。</summary>
+    /// <summary>The display copy does not write back the original description. </summary>
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
         => Binding.DoNothing;
 }

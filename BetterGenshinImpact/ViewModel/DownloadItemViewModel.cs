@@ -6,78 +6,78 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace BetterGenshinImpact.ViewModel;
 
 /// <summary>
-/// 下载中心的一行：把 <see cref="DownloadTask"/> 的进度快照转换为界面文字和按钮状态
+/// A line in the download center: Convert the progress snapshot of <see cref="DownloadTask"/> into interface text and button status
 /// </summary>
 public partial class DownloadItemViewModel : ObservableObject
 {
     /// <summary>
-    /// 创建一行。状态先视为排队，由下载中心随后调用 <see cref="Update"/>，以便发现刚创建就已失败的任务
+    /// Create a row. The status is first regarded as queued, and then the download center calls <see cref="Update"/> in order to discover tasks that have failed just after they were created.
     /// </summary>
-    /// <param name="task">下载任务</param>
+    /// <param name="task">Download task</param>
     public DownloadItemViewModel(DownloadTask task)
     {
         Source = task;
     }
 
     /// <summary>
-    /// 当前对应的任务；重试后替换为新任务
+    /// The current corresponding task; replace it with a new task after retrying
     /// </summary>
     public DownloadTask Source { get; private set; }
 
     /// <summary>
-    /// 下载名称
+    /// Download name
     /// </summary>
     public string DisplayName => Source.Request.DisplayName;
 
     /// <summary>
-    /// 上次刷新时的状态，用于判断状态变化
+    /// The status when last refreshed, used to determine status changes
     /// </summary>
     public DownloadState State { get; private set; } = DownloadState.Queued;
 
     /// <summary>
-    /// 进度文字，例如“612 MB / 1.8 GB · 5.2 MB/s · 剩余 4 分钟”，失败时为原因
+    /// Progress text, such as "612 MB / 1.8 GB · 5.2 MB/s · 4 minutes remaining", or reason on failure
     /// </summary>
     [ObservableProperty]
     private string _statusText = "";
 
     /// <summary>
-    /// 进度百分比
+    /// progress percentage
     /// </summary>
     [ObservableProperty]
     private double _progressValue;
 
     /// <summary>
-    /// 总大小未知或正在校验，进度条显示为不确定
+    /// The total size is unknown or is being verified, and the progress bar is displayed as uncertain.
     /// </summary>
     [ObservableProperty]
     private bool _isIndeterminate;
 
     /// <summary>
-    /// 排队、下载或校验中
+    /// Queuing, downloading or verifying
     /// </summary>
     [ObservableProperty]
     private bool _isActive;
 
     /// <summary>
-    /// 是否失败
+    /// whether failed
     /// </summary>
     [ObservableProperty]
     private bool _isFailed;
 
     /// <summary>
-    /// 是否可以在下载中心重试：失败或取消，且不需要回到发起页面重试
+    /// Whether it is possible to retry in the download center: failure or cancellation, and there is no need to return to the launch page to try again
     /// </summary>
     [ObservableProperty]
     private bool _canRetry;
 
     /// <summary>
-    /// 是否可以打开所在文件夹：已完成，且文件由用户直接使用
+    /// Whether the folder can be opened: Completed, and the file is directly used by the user
     /// </summary>
     [ObservableProperty]
     private bool _canOpenFolder;
 
     /// <summary>
-    /// 换成重试后的新任务
+    /// Replace with new task after retry
     /// </summary>
     public void Replace(DownloadTask task)
     {
@@ -87,7 +87,7 @@ public partial class DownloadItemViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 按任务的最新进度刷新，需在界面线程调用
+    /// Refresh according to the latest progress of the task, which needs to be called in the interface thread
     /// </summary>
     public void Update()
     {
@@ -102,17 +102,17 @@ public partial class DownloadItemViewModel : ObservableObject
         CanOpenFolder = progress.State == DownloadState.Completed && origin is null;
         StatusText = progress.State switch
         {
-            DownloadState.Queued => "排队中",
+            DownloadState.Queued => "Queuing",
             DownloadState.Downloading => FormatDownloading(progress),
-            DownloadState.Verifying => "正在校验文件…",
-            DownloadState.Completed => "已完成",
-            DownloadState.Failed => origin is null ? progress.Error ?? "下载失败" : $"{progress.Error ?? "下载失败"}。请在{origin}中重试",
-            _ => origin is null ? "已取消，已下载的部分会保留" : $"已取消，已下载的部分会保留。请在{origin}中继续",
+            DownloadState.Verifying => "Verifying file...",
+            DownloadState.Completed => "Completed",
+            DownloadState.Failed => origin is null ? progress.Error ?? "Download failed" : $"{progress.Error ?? "Download failed"}. please{origin}Medium retry",
+            _ => origin is null ? "Canceled, the downloaded part will be retained" : $"Canceled, the downloaded part will be retained. Please continue in {origin}",
         };
     }
 
     /// <summary>
-    /// 下载中的进度文字
+    /// Download progress text
     /// </summary>
     private static string FormatDownloading(DownloadProgress progress)
     {
@@ -125,16 +125,16 @@ public partial class DownloadItemViewModel : ObservableObject
         }
 
         var text = $"{size} · {ByteSizeFormatter.Format((long)progress.BytesPerSecond)}/s";
-        return progress.Remaining is { } remaining ? $"{text} · 剩余 {FormatRemaining(remaining)}" : text;
+        return progress.Remaining is { } remaining ? $"{text} · Remaining {FormatRemaining(remaining)}" : text;
     }
 
     /// <summary>
-    /// 剩余时间文字：不到 1 分钟按秒，不到 1 小时按分钟，否则按小时和分钟
+    /// Remaining time text: seconds for less than 1 minute, minutes for less than 1 hour, hours and minutes otherwise
     /// </summary>
     private static string FormatRemaining(TimeSpan remaining) => remaining.TotalSeconds switch
     {
-        < 60 => $"{Math.Max(1, (int)remaining.TotalSeconds)} 秒",
-        < 3600 => $"{(int)Math.Ceiling(remaining.TotalMinutes)} 分钟",
-        _ => $"{(int)remaining.TotalHours} 小时 {remaining.Minutes} 分钟",
+        < 60 => $"{Math.Max(1, (int)remaining.TotalSeconds)} seconds",
+        < 3600 => $"{(int)Math.Ceiling(remaining.TotalMinutes)} minutes",
+        _ => $"{(int)remaining.TotalHours} hours {remaining.Minutes} minutes",
     };
 }

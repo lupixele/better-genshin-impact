@@ -9,28 +9,28 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace BetterGenshinImpact.UnitTest.CoreTests.PluginTests;
 
 /// <summary>
-/// 插件商店（Docs/design/plugin-store.md）：索引解析与过滤、NuGet 下载地址、多来源下载回退、离线缓存、版本比较。
-/// 网络请求全部由测试内的处理器应答，不访问真实网络。
+/// Plug-in store (Docs/design/plugin-store.md): index parsing and filtering, NuGet download address, multi-source download fallback, offline caching, version comparison.
+/// All network requests are answered by the processor within the test and do not access the real network.
 /// </summary>
 public sealed class PluginStoreTests : IDisposable
 {
     /// <summary>
-    /// 测试用的索引地址，相对地址以它为基准。
+    /// The index address used for testing, relative addresses are based on it.
     /// </summary>
     private static readonly Uri IndexUrl = new("https://store.example.com/bgi/store.json");
 
     /// <summary>
-    /// 本测试独占的临时目录。
+    /// A temporary directory exclusive to this test.
     /// </summary>
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bettergi-plugin-store-test-" + Guid.NewGuid().ToString("N"));
 
     /// <summary>
-    /// 创建临时目录。
+    /// Create a temporary directory.
     /// </summary>
     public PluginStoreTests() => Directory.CreateDirectory(_root);
 
     /// <summary>
-    /// 相对地址以索引地址为基准换成绝对地址；主页只接受绝对地址；未知分类被去掉。
+    /// Relative addresses are replaced with absolute addresses based on the index address; the homepage only accepts absolute addresses; unknown categories are removed.
     /// </summary>
     [Fact]
     public void Parse_ResolvesRelativeUrls()
@@ -73,8 +73,8 @@ public sealed class PluginStoreTests : IDisposable
     }
 
     /// <summary>
-    /// 预发布版、无效版本号、重复版本、没有可用来源的版本被忽略，其余按版本从高到低排列；
-    /// 没有可用版本的插件、标识不合法或重复的插件被忽略。
+    /// Pre-release versions, invalid version numbers, duplicate versions, and versions without available sources are ignored, and the rest are arranged from high to low by version;
+    /// Plug-ins with no available version, illegal identifiers, or duplicate plug-ins are ignored.
     /// </summary>
     [Fact]
     public void Parse_FiltersVersionsAndPlugins()
@@ -110,7 +110,7 @@ public sealed class PluginStoreTests : IDisposable
     }
 
     /// <summary>
-    /// NuGet 来源：未指定服务索引时使用索引的 nuget_source，再没有时使用 nuget.org。
+    /// NuGet source: If the service index is not specified, the nuget_source of the index is used, otherwise nuget.org is used.
     /// </summary>
     [Fact]
     public void Parse_UsesNuGetSourceDefaults()
@@ -134,7 +134,7 @@ public sealed class PluginStoreTests : IDisposable
     }
 
     /// <summary>
-    /// 格式版本更高的索引提示更新 BetterGI；缺少格式版本或 JSON 无效时报错。
+    /// Index tips with higher format versions will update BetterGI; if the format version is missing or the JSON is invalid, an error will occur.
     /// </summary>
     [Theory]
     [InlineData("""{ "schema_version": 2, "plugins": [] }""", "更新版本的 BetterGI")]
@@ -147,7 +147,7 @@ public sealed class PluginStoreTests : IDisposable
     }
 
     /// <summary>
-    /// nupkg 地址：包标识和版本小写，版本去掉构建元数据，基址缺少结尾斜杠时补上。
+    /// nupkg address: The package ID and version are in lowercase, the build metadata is removed from the version, and the base address is filled in if it lacks a trailing slash.
     /// </summary>
     [Theory]
     [InlineData("https://api.nuget.org/v3-flatcontainer/", "BetterGI.Plugin.Ocr", "1.2.0",
@@ -158,7 +158,7 @@ public sealed class PluginStoreTests : IDisposable
         => Assert.Equal(expected, NuGetPackageResolver.BuildPackageUrl(new Uri(baseAddress), id, version).AbsoluteUri);
 
     /// <summary>
-    /// 从服务索引中取 PackageBaseAddress/3.0.0；同一服务索引只请求一次。
+    /// Get PackageBaseAddress/3.0.0 from the service index; the same service index is only requested once.
     /// </summary>
     [Fact]
     public async Task Resolve_ReadsServiceIndexOnce()
@@ -186,7 +186,7 @@ public sealed class PluginStoreTests : IDisposable
     }
 
     /// <summary>
-    /// 第一个来源下载失败时换下一个来源；NuGet 来源先解析服务索引，下载内容按哈希校验。
+    /// If the first source fails to download, change to the next source; the NuGet source first parses the service index, and the downloaded content is verified by hash.
     /// </summary>
     [Fact]
     public async Task Download_FallsBackToNextSource()
@@ -236,7 +236,7 @@ public sealed class PluginStoreTests : IDisposable
     }
 
     /// <summary>
-    /// 所有来源都失败时，错误信息列出每个来源的原因。
+    /// When all sources fail, the error message lists the reason for each source.
     /// </summary>
     [Fact]
     public async Task Download_ReportsAllSourceErrors()
@@ -262,7 +262,7 @@ public sealed class PluginStoreTests : IDisposable
     }
 
     /// <summary>
-    /// 拉取成功时保存离线缓存；之后拉取失败时返回缓存并标记离线和错误原因。
+    /// Save the offline cache when the pull is successful; later return to the cache and mark offline and error reasons when the pull fails.
     /// </summary>
     [Fact]
     public async Task Load_FallsBackToOfflineCache()
@@ -289,7 +289,7 @@ public sealed class PluginStoreTests : IDisposable
     }
 
     /// <summary>
-    /// 只有 https 或本机 http 地址可以作为商店源。
+    /// Only https or native http addresses can be used as store origins.
     /// </summary>
     [Theory]
     [InlineData("https://example.com/store.json", true)]
@@ -301,7 +301,7 @@ public sealed class PluginStoreTests : IDisposable
         => Assert.Equal(expected, PluginStoreSource.IsAllowedUrl(new Uri(url)));
 
     /// <summary>
-    /// 版本比较按 Semver 优先级，无效版本号不算更新。
+    /// Version comparison is based on Semver priority, and invalid version numbers are not considered updates.
     /// </summary>
     [Theory]
     [InlineData("1.10.0", "1.9.0", true)]
@@ -312,7 +312,7 @@ public sealed class PluginStoreTests : IDisposable
         => Assert.Equal(expected, PluginStoreService.IsNewer(a, b));
 
     /// <summary>
-    /// 宿主版本检查：低于 sdk_version 或高于 max_host_version 时给出原因。
+    /// Host version check: gives the reason when it is lower than sdk_version or higher than max_host_version.
     /// </summary>
     [Theory]
     [InlineData("1.0.0", "", "1.2.0", false)]
@@ -323,7 +323,7 @@ public sealed class PluginStoreTests : IDisposable
         => Assert.Equal(incompatible, PluginCompatibility.CheckHostVersion(sdk, max, host) is not null);
 
     /// <summary>
-    /// 删除临时目录。
+    /// Delete the temporary directory.
     /// </summary>
     public void Dispose()
     {
@@ -334,13 +334,13 @@ public sealed class PluginStoreTests : IDisposable
     }
 
     /// <summary>
-    /// 返回 JSON 内容的应答。
+    /// Returns a response with JSON content.
     /// </summary>
     private static HttpResponseMessage Json(string json)
         => new(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
 
     /// <summary>
-    /// 按委托应答请求的处理器。
+    /// The handler that answers requests on a delegate basis.
     /// </summary>
     private sealed class Handler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
     {

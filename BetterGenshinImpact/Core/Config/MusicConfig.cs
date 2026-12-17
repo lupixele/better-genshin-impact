@@ -5,15 +5,15 @@ using System.Collections.Generic;
 namespace BetterGenshinImpact.Core.Config;
 
 /// <summary>
-/// 演奏模式的切换开关。与 <see cref="MusicConfig.PlayMode"/> 配合使用，
-/// 使用字符串常量而不是枚举，避免 Newtonsoft 把枚举序号写进配置文件后无法回退。
+/// Performance mode switch. Used with <see cref="MusicConfig.PlayMode"/>,
+/// Use string constants instead of enumerations to prevent Newtonsoft from being unable to roll back after writing the enumeration number into the configuration file.
 /// </summary>
 public static class MusicPlayModeNames
 {
-    /// <summary>自动演奏（默认，保持改造前的行为）</summary>
+    /// <summary>Automatic playing (default, keep the behavior before modification) </summary>
     public const string Auto = "Auto";
 
-    /// <summary>引导式跟弹</summary>
+    /// <summary>Guided follow-up</summary>
     public const string Guided = "Guided";
 }
 
@@ -21,185 +21,185 @@ public static class MusicPlayModeNames
 public partial class MusicConfig : ObservableObject
 {
     /// <summary>
-    /// 曲谱扫描根目录
+    /// Score scan root directory
     /// </summary>
     [ObservableProperty]
     private string _musicFolder = string.Empty;
 
     /// <summary>
-    /// 默认使用后台 PostMessage 演奏
+    /// Use background PostMessage performance by default
     /// </summary>
     [ObservableProperty]
     private string _inputMode = "BackgroundPostMessage";
 
     /// <summary>
-    /// 播放模式
+    /// play mode
     /// </summary>
     [ObservableProperty]
     private string _playbackMode = "Sequential";
 
     /// <summary>
-    /// 演奏模式：Auto=自动演奏（BetterGI 自动按键），Guided=引导式跟弹（只显示引导圈，由玩家自己弹）
+    /// Performance mode: Auto=automatic playing (BetterGI automatic key pressing), Guided=guided follow-up (only the guidance circle is displayed, and the player plays by himself)
     /// </summary>
     [ObservableProperty]
     private string _playMode = MusicPlayModeNames.Auto;
 
     /// <summary>
-    /// 播放速度
+    /// play speed
     /// </summary>
     [ObservableProperty]
     private double _speed = 1.0;
 
     /// <summary>
-    /// 是否使用自定义 BPM 覆盖曲谱的基准速度
+    /// Whether to override the score's base tempo with a custom BPM
     /// </summary>
     [ObservableProperty]
     private bool _useCustomBpm;
 
     /// <summary>
-    /// 自定义 BPM
+    /// Custom BPM
     /// </summary>
     [ObservableProperty]
     private double _customBpm = 120;
 
     /// <summary>
-    /// 演奏前是否自动切换到当前曲目的输出乐器
+    /// Whether to automatically switch to the output instrument of the current track before playing
     /// </summary>
     [ObservableProperty]
     private bool _autoSwitchInstrument;
 
     /// <summary>
-    /// 默认输出乐器档案
+    /// Default output instrument file
     /// </summary>
     [ObservableProperty]
-    private string _selectedInstrumentProfile = "风物之诗琴";
+    private string _selectedInstrumentProfile = "The Poetry of Scenery";
 
     /// <summary>
-    /// 引导式跟弹：每个段落包含的按键次数（同时按下的和弦算一次）
+    /// Guided follow-up: the number of key presses included in each section (chords pressed at the same time count as one)
     /// </summary>
     [ObservableProperty]
     private int _guidedSegmentSize = 5;
 
     /// <summary>
-    /// 引导式跟弹：是否在游戏窗口之上显示覆盖层
+    /// Guided follow-up: whether to display an overlay on top of the game window
     /// </summary>
     [ObservableProperty]
     private bool _guidedOverlayEnabled = true;
 
     /// <summary>
-    /// 引导式跟弹：只有游戏窗口处于前台时才接受按键判定
+    /// Guided follow-up: only accept keystroke judgment when the game window is in the foreground
     /// </summary>
     [ObservableProperty]
     private bool _guidedRequireGameActive = true;
 
     /// <summary>
-    /// 引导式跟弹：段内必须按「从左往右」的顺序弹。
-    /// 开启时只有当前该弹的那一次按键算数，提前按了后面的键不计数（屏上会提示先按哪个）；
-    /// 关掉就退回「段内任意顺序」——只要本段里还有没弹完的按键，按下它就算对。
+    /// Guided follow-up: The paragraph must be played in the order of "from left to right".
+    /// When it is turned on, only the key that is currently played counts, and subsequent keys that are pressed in advance do not count (the screen will prompt which one to press first);
+    /// Turn it off to return to "any order within the section" - as long as there are still unfinished keys in this section, pressing it counts.
     /// </summary>
     [ObservableProperty]
     private bool _guidedStrictOrder = true;
 
     /// <summary>
-    /// 引导式跟弹：按错时闪烁提示的时长（毫秒）
+    /// Guided follow-up: the duration of the flashing prompt when the wrong key is pressed (milliseconds)
     /// </summary>
     [ObservableProperty]
     private int _guidedErrorFlashMilliseconds = 260;
 
     /// <summary>
-    /// 引导式跟弹：玩家连续按错多少次后自动退出引导
+    /// Guided follow-up: The player automatically exits the guide after pressing the wrong button several times in a row.
     /// </summary>
     [ObservableProperty]
     private int _guidedMaxConsecutiveErrors = 0;
 
     /// <summary>
-    /// 引导式跟弹：开始时先从游戏画面里自动识别琴键的实际位置（推荐开启）。
-    /// 识别出来的位置会写回下面的键位参数，所以 1080P / 2K / 4K 都不用自己配；关掉就只用配置里的数字。
+    /// Guided follow-up: At the beginning, the actual position of the keys is automatically recognized from the game screen (recommended to be turned on).
+    /// The recognized position will be written back to the key parameters below, so you don’t need to configure 1080P / 2K / 4K yourself; if you turn it off, you will only use the numbers in the configuration.
     /// </summary>
     [ObservableProperty]
     private bool _guidedAutoDetectKeys = true;
 
     /// <summary>
-    /// 引导式跟弹：引导圈的键位参数（1080P 基准，横向按画面宽度、纵向按画面高度等比换算）
+    /// Guided follow-up: Key parameters of the guide circle (1080P benchmark, horizontally converted according to the screen width, vertically based on the screen height)
     /// </summary>
     [ObservableProperty]
     private MusicGuidedKeyLayoutConfig _guidedKeyLayout = new();
 }
 
 /// <summary>
-/// 引导圈的键位参数。
+/// Key parameters of the guide circle.
 ///
-/// 引导圈画在原神演奏界面那 21 个琴键的**实际位置**上，所以这里的数字就是照抄琴键的位置。
-/// 单位是「1080P 基准」像素，实际使用时横向按 画面宽度/1920、纵向按 画面高度/1080 换算，
-/// 所以 1080P、2K、4K（以及 16:10、21:9）都能自动适配，不需要按分辨率分别配：
-///   BaseX / BaseY  = 最上一排（Q W E R T Y U）最左边那个键的圆心；
-///   ColumnSpacing  = 同一排相邻键的圆心水平间距；
-///   RowSpacing     = 相邻两排的圆心垂直间距；
-///   RowIndent      = 每往下一排整体向右的偏移量（实测原神三排是上下对齐的，默认 0）。
-/// 键位排布固定为原神演奏界面的三排：Q W E R T Y U（高音）/ A S D F G H J（中音）/ Z X C V B N M（低音）。
+/// The guide circle is drawn on the actual positions of the 21 keys on the Genshin Impact performance interface, so the numbers here copy the key positions.
+/// The unit is "1080P standard" pixels. In actual use, it is converted by screen width/1920 in horizontal direction and screen height/1080 in vertical direction.
+/// Therefore, 1080P, 2K, 4K (and 16:10, 21:9) can be automatically adapted, and there is no need to configure them separately according to resolution:
+///   BaseX / BaseY = the center of the circle of the leftmost key in the top row (Q W E R T Y U);
+///   ColumnSpacing = the horizontal spacing between the center of circles of adjacent bonds in the same row;
+///   RowSpacing = the vertical spacing between two adjacent rows;
+///   RowIndent = The overall rightward offset of each next row (actually measured, the three rows of Genshin Impact are aligned up and down, and the default is 0).
+/// The key arrangement is fixed to the three rows of the Genshin Impact performance interface: Q W E R T Y U (treble) / A S D F G H J (midrange) / Z X C V B N M (bass).
 ///
-/// 默认值是照 2560×1440 的实机演奏界面截图量出 21 个琴键的圆心后换算到 1080P 的；
-/// 另外每次开始引导前还会先用 <c>MusicKeyAutoDetector</c> 从游戏画面里自动量一遍琴键位置并写回这里，
-/// 所以正常情况下打开就能套准。如果圈还是没套准，**引导过程中可以现场修正**：
-/// Ctrl+R 重新识别键位；或按住 Ctrl 再按方向键整体移动、[ ] 调键距、, . 调排距、PgUp/PgDn 调圈大小
-/// （Shift 加速、回车显示当前数值），调好的值立刻生效并自动写回配置。
+/// The default value is based on a screenshot of the actual performance interface of 2560×1440 and converted to 1080P after measuring the center of the circle of 21 keys;
+/// In addition, before each boot, <c>MusicKeyAutoDetector</c> will be used to automatically measure the key position from the game screen and write it back here.
+/// So under normal circumstances, it can be registered when opened. If the circle is still out of alignment, **it can be corrected on the spot during the boot process**:
+/// Ctrl+R to re-recognize the keys; or hold down Ctrl and press the direction keys to move as a whole, [ ] to adjust the key spacing, . to adjust the row spacing, and PgUp/PgDn to adjust the circle size
+/// (Shift accelerates and Enter displays the current value). The adjusted value takes effect immediately and is automatically written back to the configuration.
 /// </summary>
 [Serializable]
 public partial class MusicGuidedKeyLayoutConfig : ObservableObject
 {
     /// <summary>
-    /// 最上一排最左边那个键（Q）的圆心 X（1080P 基准）
+    /// Center point X of the leftmost key (Q) in the top row (1080P benchmark)
     /// </summary>
     [ObservableProperty]
     private double _baseX = 458.6;
 
     /// <summary>
-    /// 最上一排最左边那个键（Q）的圆心 Y（1080P 基准）
+    /// Center Y of the leftmost key (Q) in the top row (1080P benchmark)
     /// </summary>
     [ObservableProperty]
     private double _baseY = 674.9;
 
     /// <summary>
-    /// 同一排相邻键的圆心水平间距（1080P 基准）
+    /// The horizontal distance between the center of circles of adjacent keys in the same row (1080P benchmark)
     /// </summary>
     [ObservableProperty]
     private double _columnSpacing = 167.4;
 
     /// <summary>
-    /// 相邻两排的圆心垂直间距（1080P 基准）
+    /// Vertical spacing between the centers of two adjacent rows (1080P benchmark)
     /// </summary>
     [ObservableProperty]
     private double _rowSpacing = 134.5;
 
     /// <summary>
-    /// 每往下一排整体向右的偏移量（1080P 基准；原神三排是上下对齐的，所以默认 0）
+    /// The overall rightward offset of each next row (1080P benchmark; the three rows of Genshin Impact are aligned up and down, so the default is 0)
     /// </summary>
     [ObservableProperty]
     private double _rowIndent = 0;
 
     /// <summary>
-    /// 引导圈半径（1080P 基准像素）。默认 52 = 实测琴键按钮的半径，圈正好套在琴键边缘上。
+    /// Guide circle radius (1080P base pixels). Default 52 = measured radius of the key button, the circle fits exactly on the edge of the key.
     /// </summary>
     [ObservableProperty]
     private double _ringRadius = 52;
 
     /// <summary>
-    /// 引导圈线宽（1080P 基准像素）
+    /// Guide circle line width (1080P base pixel)
     /// </summary>
     [ObservableProperty]
     private double _ringThickness = 4;
 
     /// <summary>
-    /// 单个键的额外偏移量，键名使用乐器档案里的按键字符（如 "Q"），
-    /// 微调时只写需要修正的键即可，例如 { "Q": { "X": -6, "Y": 4 } }
+    /// Additional offset for a single key, using key characters from the instrument file (e.g. "Q"),
+    /// When fine-tuning, just write the keys that need to be corrected, for example { "Q": { "X": -6, "Y": 4 } }
     /// </summary>
     [ObservableProperty]
     private Dictionary<string, GuidedKeyOffset> _keyOffsets = [];
 
     /// <summary>
-    /// 上面这些数字是不是「玩家自己微调过」的。
-    /// 为 true 时每次开始引导都**不再**自动识别琴键（识别会把手动调好的位置覆盖掉），
-    /// 圈就固定用存下来的这套参数；想重新识别按 Ctrl+R（识别成功后这里会自动变回 false）。
+    /// Are the above numbers "fine-tuned by the players themselves"?
+    /// When true, the keys will no longer be automatically recognized every time you start booting (the recognition will overwrite the manually adjusted positions).
+    /// The circle will be fixed with the saved set of parameters; if you want to re-recognize it, press Ctrl+R (this will automatically change back to false after the recognition is successful).
     /// </summary>
     [ObservableProperty]
     private bool _manualCalibrated;
@@ -222,7 +222,7 @@ public partial class MusicGuidedKeyLayoutConfig : ObservableObject
 }
 
 /// <summary>
-/// 单个琴键的偏移微调量（1080P 基准像素）
+/// The amount of offset fine-tuning for a single key (1080P base pixels)
 /// </summary>
 [Serializable]
 public partial class GuidedKeyOffset : ObservableObject

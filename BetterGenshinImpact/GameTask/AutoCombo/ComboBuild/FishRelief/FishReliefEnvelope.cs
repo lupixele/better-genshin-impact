@@ -7,25 +7,25 @@ using System.Text.Json;
 namespace BetterGenshinImpact.GameTask.AutoCombo.ComboBuild.FishRelief;
 
 /// <summary>
-/// 发鱼站请求信封构建
-/// 走发鱼站时 system 消息只上报任务与各规则键，提示词正文由网关按清单重建
-/// 任务 id、规则名与键的字面量形式都是与网关清单的数据契约，改动需同步网关 manifests/local
+/// Fayu Station Request Envelope Construction
+/// When going to Fayu Station, the system message only reports the task and each rule key, and the text of the prompt word is reconstructed by the gateway according to the list.
+/// The literal form of task id, rule name and key are all data contracts with the gateway manifest. Changes need to be synchronized with the gateway manifests/local
 /// </summary>
 internal static class FishReliefEnvelope
 {
     /// <summary>
-    /// 主建树在网关清单中的任务 id
+    /// The task id of the main tree in the gateway list
     /// </summary>
     public const string TaskMain = "main";
 
     /// <summary>
-    /// 兜底建树在网关清单中的任务 id
+    /// The task id in the gateway list
     /// </summary>
     public const string TaskFallback = "fallback";
 
     /// <summary>
-    /// 规则名，对应网关清单 rules[].name，同时是信封 data[].name 与模板变量名：
-    /// 队伍规则必报，元素反应规则可选；每项上报的键由该规则 cases[].keys 做字面量匹配
+    /// The rule name corresponds to the gateway list rules[].name, which is also the envelope data[].name and the template variable name:
+    /// Team rules must be reported, element response rules are optional; each reported key is matched literally by the rule cases[].keys
     /// </summary>
     private const string RuleParty = "party";
     private const string RuleElementalReaction = "elementalReaction";
@@ -36,16 +36,16 @@ internal static class FishReliefEnvelope
     };
 
     /// <summary>
-    /// 构建渲染信封：任务 + 各规则上报键。队伍键是角色名，反应键形如“火 × 水”
-    /// 网关按清单词表严格匹配键，未命中的键会使整单 400；
-    /// 因此队伍中存在无内置档案的角色时直接报错，不把无法渲染的名字发给网关
+    /// Build the rendering envelope: task + each rule reporting key. The team key is the character name, and the reaction key is in the shape of "Fire × Water"
+    /// The gateway strictly matches the key according to the list of words, and the missed key will cause the whole order to be 400;
+    /// Therefore, when there are characters without built-in files in the team, an error will be reported directly, and the names that cannot be rendered will not be sent to the gateway.
     /// </summary>
     public static string Build(string task, List<string> avatarNames)
     {
         var unsupported = avatarNames.Where(name => AvatarProfiles.TryGet(name) == null).ToList();
         if (unsupported.Count > 0)
         {
-            throw new Exception($"发鱼站暂不支持当前队伍中的角色：{string.Join("、", unsupported)}；请改用自定义 LLM 服务");
+            throw new Exception($"Fayu Station does not currently support the characters in the current team: {string.Join('、', unsupported)}; please use the custom LLM service instead");
         }
 
         var data = new List<object>(2)

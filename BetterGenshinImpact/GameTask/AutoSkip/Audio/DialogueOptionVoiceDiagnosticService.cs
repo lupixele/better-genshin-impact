@@ -24,7 +24,7 @@ internal sealed class DialogueOptionVoiceDiagnosticService : BackgroundService
     private readonly TaskTriggerDispatcher _triggers;
 
     /// <summary>
-    /// 游戏运行环境服务。进程级服务不持有运行环境，每次查找游戏进程时读取 Current
+    /// Game running environment services. The process-level service does not hold the running environment and reads Current every time it searches for the game process.
     /// </summary>
     private readonly GameRuntimeService _runtimeService;
     private DialogueOptionVoiceDetector? _detector;
@@ -86,28 +86,28 @@ internal sealed class DialogueOptionVoiceDiagnosticService : BackgroundService
                     var decisionText = BuildDecisionText();
                     if (result == null)
                     {
-                        _state.SetWaiting("等待完整音频帧", decisionText);
+                        _state.SetWaiting("Wait for complete audio frame", decisionText);
                     }
                     else
                     {
                         var probability = result.Value.Probability;
                         var verdict = probability >= DialogueOptionVoiceThresholds.SpeechProbability
-                            ? "说话"
+                            ? "say"
                             : probability > DialogueOptionVoiceThresholds.MaybeSpeechProbability
-                                ? "疑似语音"
-                                : "静音";
+                                ? "Suspected voice"
+                                : "mute";
                         _state.SetSample(result.Value, verdict, decisionText);
                     }
                 }
                 catch (Exception e)
                 {
-                    _logger.LogWarning(e, "自动剧情：Silero VAD 持续诊断失败，稍后重试");
+                    _logger.LogWarning(e, "Automatic plot: Silero VAD continuous diagnostic failure, try again later");
                     var processId = _detector?.TargetProcessId;
                     StopRecording();
                     ReleaseDetector();
                     _unavailableProcessId = processId;
                     _detectorRetryAfter = DateTime.Now.Add(DetectorRetryDelay);
-                    _state.SetWaiting("检测失败，稍后重试", BuildDecisionText());
+                    _state.SetWaiting("Detection failed, try again later", BuildDecisionText());
                 }
 
                 await Task.Delay(UpdateInterval, stoppingToken);
@@ -130,7 +130,7 @@ internal sealed class DialogueOptionVoiceDiagnosticService : BackgroundService
         if (process == null || process.Id <= 0)
         {
             ReleaseDetector();
-            _state.SetWaiting("未找到游戏进程", BuildDecisionText());
+            _state.SetWaiting("Game process not found", BuildDecisionText());
             return null;
         }
 
@@ -143,7 +143,7 @@ internal sealed class DialogueOptionVoiceDiagnosticService : BackgroundService
         ReleaseDetector();
         if (_unavailableProcessId == processId && DateTime.Now < _detectorRetryAfter)
         {
-            _state.SetWaiting("检测器初始化失败，等待重试", BuildDecisionText());
+            _state.SetWaiting("Detector initialization failed, waiting for retry", BuildDecisionText());
             return null;
         }
 
@@ -152,16 +152,16 @@ internal sealed class DialogueOptionVoiceDiagnosticService : BackgroundService
             _detector = DialogueOptionVoiceDetector.Create(processId);
             _unavailableProcessId = null;
             _detectorRetryAfter = DateTime.MinValue;
-            _state.SetWaiting("等待完整音频帧", BuildDecisionText());
-            _logger.LogDebug("自动剧情：Silero VAD 持续诊断采样来源 游戏进程音频 PID={ProcessId}", processId);
+            _state.SetWaiting("Wait for complete audio frame", BuildDecisionText());
+            _logger.LogDebug("Automatic plot: Silero VAD continuous diagnosis sampling source game process audio PID={ProcessId}", processId);
             return _detector;
         }
         catch (Exception e)
         {
             _unavailableProcessId = processId;
             _detectorRetryAfter = DateTime.Now.Add(DetectorRetryDelay);
-            _state.SetWaiting("检测器初始化失败，等待重试", BuildDecisionText());
-            _logger.LogWarning(e, "自动剧情：初始化 Silero VAD 持续诊断失败，稍后重试");
+            _state.SetWaiting("Detector initialization failed, waiting for retry", BuildDecisionText());
+            _logger.LogWarning(e, "Automatic plot: Initialization of Silero VAD continues to diagnose failure, try again later");
             return null;
         }
     }
@@ -208,26 +208,26 @@ internal sealed class DialogueOptionVoiceDiagnosticService : BackgroundService
         var trigger = _triggers.GetTrigger<AutoSkipTrigger>();
         if (trigger == null || !trigger.VoiceWaiter.TryGetProgress(out var progress))
         {
-            return "未在等待选项";
+            return "Not waiting for option";
         }
 
         if (progress.IsFallback)
         {
-            return "等待选项 · 回退固定延迟";
+            return "Wait options · Fallback fixed delay";
         }
 
         if (progress.HeardSpeech)
         {
-            return $"等待选项 · 已确认说话 · 静音 {progress.QuietMilliseconds / 1000d:F1}s / {progress.RequiredQuietMilliseconds / 1000d:F1}s";
+            return $"Wait options · Confirmed to speak · Mute{progress.QuietMilliseconds / 1000d:F1}s / {progress.RequiredQuietMilliseconds / 1000d:F1}s";
         }
 
         return progress.InStartGrace
-            ? $"等待选项 · 未起播 · 宽限 {progress.WaitingMilliseconds / 1000d:F1}s / {DialogueOptionAudioWaiter.SpeechStartGraceMilliseconds / 1000d:F1}s"
-            : $"等待选项 · 未起播 · 静音 {progress.QuietMilliseconds / 1000d:F1}s / {progress.RequiredQuietMilliseconds / 1000d:F1}s";
+            ? $"Wait option · Not started · Grace{progress.WaitingMilliseconds / 1000d:F1}s / {DialogueOptionAudioWaiter.SpeechStartGraceMilliseconds / 1000d:F1}s"
+            : $"Wait options · Not started · Mute{progress.QuietMilliseconds / 1000d:F1}s / {progress.RequiredQuietMilliseconds / 1000d:F1}s";
     }
 
     /// <summary>
-    /// 优先取当前运行环境的游戏窗口所在进程；截图器未启动时按进程名查找游戏窗口
+    /// Prioritize the process where the game window of the current running environment is located; when the screenshot is not started, search the game window by the process name.
     /// </summary>
     private Process? FindGameProcess()
     {

@@ -9,71 +9,71 @@ namespace BetterGenshinImpact.Service.Model.MirrorChyan;
 public partial class LatestResponse
 {
     /// <summary>
-    /// 响应代码，https://github.com/MirrorChyan/docs/blob/main/ErrorCode.md
+    /// Response code, https://github.com/MirrorChyan/docs/blob/main/ErrorCode.md
     /// </summary>
     [JsonPropertyName("code")]
     public long Code { get; set; }
 
     /// <summary>
-    /// 响应数据
+    /// response data
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [JsonPropertyName("data")]
     public Data Data { get; set; }
 
     /// <summary>
-    /// 响应信息
+    /// response message
     /// </summary>
     [JsonPropertyName("msg")]
     public string Msg { get; set; }
 }
 
 /// <summary>
-/// 响应数据
+/// response data
 /// </summary>
 public partial class Data
 {
     /// <summary>
-    /// 更新包架构
+    /// Update package schema
     /// </summary>
     [JsonPropertyName("arch")]
     public string Arch { get; set; }
 
     /// <summary>
-    /// CDK过期时间戳
+    /// CDK expiration timestamp
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [JsonPropertyName("cdk_expired_time")]
     public double? CdkExpiredTime { get; set; }
 
     /// <summary>
-    /// 更新频道，stable | beta | alpha
+    /// Update channel, stable | beta | alpha
     /// </summary>
     [JsonPropertyName("channel")]
     public string Channel { get; set; }
 
     /// <summary>
-    /// 自定义数据
+    /// custom data
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [JsonPropertyName("custom_data")]
     public string CustomData { get; set; }
 
     /// <summary>
-    /// 文件大小
+    /// file size
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [JsonPropertyName("filesize")]
     public long? Filesize { get; set; }
 
     /// <summary>
-    /// 更新包系统
+    /// Update package system
     /// </summary>
     [JsonPropertyName("os")]
     public string Os { get; set; }
 
     /// <summary>
-    /// 发版日志
+    /// Release log
     /// </summary>
     [JsonPropertyName("release_note")]
     public string ReleaseNote { get; set; }
@@ -86,27 +86,27 @@ public partial class Data
     public string Sha256 { get; set; }
 
     /// <summary>
-    /// 更新包类型，incremental | full
+    /// Update package type, incremental | full
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [JsonPropertyName("update_type")]
     public string UpdateType { get; set; }
 
     /// <summary>
-    /// 下载地址
+    /// Download address
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [JsonPropertyName("url")]
     public string Url { get; set; }
 
     /// <summary>
-    /// 资源版本名称
+    /// Resource version name
     /// </summary>
     [JsonPropertyName("version_name")]
     public string VersionName { get; set; }
 
     /// <summary>
-    /// 资源版本号仅内部使用
+    /// Resource version numbers are for internal use only
     /// </summary>
     [JsonPropertyName("version_number")]
     public long VersionNumber { get; set; }

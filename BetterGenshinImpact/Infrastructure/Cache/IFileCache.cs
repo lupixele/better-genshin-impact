@@ -6,28 +6,28 @@ using System.Threading.Tasks;
 namespace BetterGenshinImpact.Infrastructure.Cache;
 
 /// <summary>
-/// 文件缓存：内存加磁盘两级，适合可再生的图片和接口数据（见设计文档第 5 节）
+/// File cache: two levels of memory and disk, suitable for reproducible images and interface data (see Section 5 of the design document)
 /// </summary>
 public interface IFileCache
 {
     /// <summary>
-    /// 读取缓存，未命中或过期时调用 factory 获取并写入。factory 返回 null 或空内容时不缓存。
-    /// 同一条目的并发请求只调用一次 factory；factory 收到的是缓存服务自身的令牌，ct 只取消本次等待
+    /// Read the cache, call factory to get and write when it misses or expires. Do not cache when factory returns null or empty content.
+    /// Concurrent requests for the same item only call factory once; factory receives the token of the cache service itself, and ct only cancels this wait.
     /// </summary>
-    /// <param name="partition">缓存分区</param>
-    /// <param name="key">条目标识，例如图片地址</param>
-    /// <param name="factory">获取内容，例如下载</param>
-    /// <param name="ct">取消等待</param>
+    /// <param name="partition">Cache Partition</param>
+    /// <param name="key">Item identification, such as image address </param>
+    /// <param name="factory">Get content, such as downloading </param>
+    /// <param name="ct">Cancel waiting</param>
     Task<byte[]?> GetOrAddBytesAsync(CachePartition partition, string key,
         Func<CancellationToken, Task<byte[]?>> factory, CancellationToken ct = default);
 
     /// <summary>
-    /// 删除一条缓存
+    /// Delete a cache
     /// </summary>
     void Remove(CachePartition partition, string key);
 
     /// <summary>
-    /// 只保留给定的条目，删除分区内其他条目
+    /// Keep only the given entries, delete other entries in the partition
     /// </summary>
     void RetainOnly(CachePartition partition, IReadOnlyCollection<string> keys);
 }

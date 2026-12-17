@@ -9,111 +9,111 @@ using CommunityToolkit.Mvvm.Input;
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
 /// <summary>
-/// 定时触发的执行时间编辑器：默认使用“重复方式 + 时间”的简单设置，可切换为 Cron 表达式。
-/// 两种模式都只输出 <see cref="Expression"/> 这一份 Cron，调度器不感知编辑模式。
+/// Timing-triggered execution time editor: The simple setting of "repeat mode + time" is used by default, and can be switched to a Cron expression.
+/// Both modes only output the Cron of <see cref="Expression"/>, and the scheduler is not aware of the editing mode.
 /// </summary>
 public partial class PuloniaScheduleEditorViewModel : ObservableObject
 {
-    /// <summary>从 Cron 回填简单设置时暂停自动生成表达式。</summary>
+    /// <summary>Pause automatic expression generation when backfilling simple settings from Cron. </summary>
     private bool _loading;
 
-    /// <summary>最终提交给调度器的五段 Cron 表达式。</summary>
+    /// <summary>The five Cron expressions finally submitted to the scheduler. </summary>
     [ObservableProperty] private string _expression;
 
-    /// <summary>是否使用 Cron 表达式编辑（高级模式）。</summary>
+    /// <summary>Whether to use cron expression editing (advanced mode). </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSimple))]
     private bool _isAdvanced;
 
-    /// <summary>简单设置的重复方式。</summary>
+    /// <summary>Easy to set up a repeatable method. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsWeekly), nameof(IsMonthly), nameof(IsEveryHours))]
     private PuloniaSimpleRepeat _repeat;
 
-    /// <summary>执行的小时；“每隔几小时”时为起始小时。</summary>
+    /// <summary>Hour of execution; "every few hours" is the starting hour. </summary>
     [ObservableProperty] private int _hour = 4;
 
-    /// <summary>执行的分钟。</summary>
+    /// <summary>The minute of execution. </summary>
     [ObservableProperty] private int _minute;
 
-    /// <summary>每月执行的日期。</summary>
+    /// <summary>The execution date of each month. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLateMonthDay))]
     private int _monthDay = 1;
 
-    /// <summary>“每隔几小时”的间隔。</summary>
+    /// <summary> "Every few hours" interval. </summary>
     [ObservableProperty] private int _intervalHours = 6;
 
-    /// <summary>简单设置自身的错误（例如每周没有选择任何一天）；为空表示可以保存。</summary>
+    /// <summary>Simple setting of your own errors (for example, no day of the week is selected); empty means it can be saved. </summary>
     [ObservableProperty] private string? _validationError;
 
-    /// <summary>Cron 模式下输入框下方的含义或错误说明。</summary>
+    /// <summary>The meaning or error description below the input box in Cron mode. </summary>
     [ObservableProperty] private string _cronMeaning = "";
 
-    /// <summary>Cron 模式下当前输入是否无效。</summary>
+    /// <summary>Whether the current input is invalid in Cron mode. </summary>
     [ObservableProperty] private bool _isCronInvalid;
 
-    /// <summary>从无法用简单设置表示的 Cron 切回简单设置时的提示，说明原表达式会被替换。</summary>
+    /// <summary>The prompt when switching back to simple settings from Cron, which cannot be represented by simple settings, indicates that the original expression will be replaced. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasReplaceNotice))]
     private string _replaceNotice = "";
 
-    /// <summary>是否使用简单设置。</summary>
+    /// <summary> Whether to use simple settings. </summary>
     public bool IsSimple => !IsAdvanced;
 
-    /// <summary>是否需要选择星期。</summary>
+    /// <summary>Whether it is necessary to select the day of the week. </summary>
     public bool IsWeekly => Repeat == PuloniaSimpleRepeat.Weekly;
 
-    /// <summary>是否需要选择每月日期。</summary>
+    /// <summary>Whether it is necessary to select the monthly date. </summary>
     public bool IsMonthly => Repeat == PuloniaSimpleRepeat.Monthly;
 
-    /// <summary>是否为“每隔几小时”，时间含义变为起始时间。</summary>
+    /// <summary>Whether it is "every few hours", the time meaning changes to the starting time. </summary>
     public bool IsEveryHours => Repeat == PuloniaSimpleRepeat.EveryHours;
 
-    /// <summary>每月 29—31 日在部分月份不存在，需要提示会跳过。</summary>
+    /// <summary>The 29th-31st of each month does not exist in some months, and will be skipped if prompted. </summary>
     public bool IsLateMonthDay => MonthDay > 28;
 
-    /// <summary>是否显示替换提示。</summary>
+    /// <summary>Whether to display the replacement prompt. </summary>
     public bool HasReplaceNotice => ReplaceNotice.Length > 0;
 
-    /// <summary>重复方式选项。</summary>
+    /// <summary>Repeat mode option. </summary>
     public IReadOnlyDictionary<PuloniaSimpleRepeat, string> Repeats { get; } = new Dictionary<PuloniaSimpleRepeat, string>
     {
-        [PuloniaSimpleRepeat.Daily] = "每天",
-        [PuloniaSimpleRepeat.Weekly] = "每周",
-        [PuloniaSimpleRepeat.Monthly] = "每月",
-        [PuloniaSimpleRepeat.EveryHours] = "每隔几小时"
+        [PuloniaSimpleRepeat.Daily] = "every day",
+        [PuloniaSimpleRepeat.Weekly] = "weekly",
+        [PuloniaSimpleRepeat.Monthly] = "per month",
+        [PuloniaSimpleRepeat.EveryHours] = "every few hours"
     };
 
-    /// <summary>小时选项，两位数显示。</summary>
+    /// <summary>Hour option, two digit display. </summary>
     public IReadOnlyDictionary<int, string> Hours { get; } = Enumerable.Range(0, 24).ToDictionary(value => value, value => value.ToString("D2"));
 
-    /// <summary>分钟选项，两位数显示。</summary>
+    /// <summary> Minute option, two digit display. </summary>
     public IReadOnlyDictionary<int, string> Minutes { get; } = Enumerable.Range(0, 60).ToDictionary(value => value, value => value.ToString("D2"));
 
-    /// <summary>每月日期选项。</summary>
-    public IReadOnlyDictionary<int, string> MonthDays { get; } = Enumerable.Range(1, 31).ToDictionary(value => value, value => $"{value} 日");
+    /// <summary>Monthly date options. </summary>
+    public IReadOnlyDictionary<int, string> MonthDays { get; } = Enumerable.Range(1, 31).ToDictionary(value => value, value => $"{value} day");
 
-    /// <summary>间隔小时选项，只提供能整除 24 的值。</summary>
+    /// <summary>Interval hour option, only provides values ​​divisible by 24. </summary>
     public IReadOnlyDictionary<int, string> IntervalHourOptions { get; }
-        = PuloniaSimpleSchedule.IntervalHourOptions.ToDictionary(value => value, value => value == 1 ? "每 1 小时" : $"每 {value} 小时");
+        = PuloniaSimpleSchedule.IntervalHourOptions.ToDictionary(value => value, value => value == 1 ? "every 1 hour" : $"every {value} hours");
 
-    /// <summary>星期多选项，周一在前。</summary>
+    /// <summary>Multiple options for weeks, Monday first. </summary>
     public ObservableCollection<PuloniaWeekdayOptionViewModel> WeekdayOptions { get; }
 
-    /// <summary>Cron 模式下可一键填入的常用写法，同时充当示例。</summary>
+    /// <summary>Common writing methods that can be filled in with one click in Cron mode, and also serve as examples. </summary>
     public IReadOnlyDictionary<string, string> CronExamples { get; } = new Dictionary<string, string>
     {
-        ["每天 04:00"] = "0 4 * * *",
-        ["每天 04:00 和 16:00"] = "0 4,16 * * *",
-        ["工作日 09:00"] = "0 9 * * 1-5",
-        ["每周一 04:00"] = "0 4 * * 1",
-        ["每 6 小时"] = "0 */6 * * *",
-        ["每 30 分钟"] = "*/30 * * * *"
+        ["Every day 04:00"] = "0 4 * * *",
+        ["Every day 04:00 and 16:00"] = "0 4,16 * * *",
+        ["Weekdays 09:00"] = "0 9 * * 1-5",
+        ["Every Monday 04:00"] = "0 4 * * 1",
+        ["every 6 hours"] = "0 */6 * * *",
+        ["every 30 minutes"] = "*/30 * * * *"
     };
 
-    /// <summary>使用已有表达式建立编辑器：能识别为简单日程时打开简单设置，否则打开 Cron 模式。</summary>
-    /// <param name="expression">已保存的 Cron 表达式。</param>
+    /// <summary> Use existing expressions to create an editor: open simple settings when it can be recognized as a simple schedule, otherwise open Cron mode. </summary>
+    /// <param name="expression">Saved cron expression. </param>
     public PuloniaScheduleEditorViewModel(string expression)
     {
         _expression = expression;
@@ -123,25 +123,25 @@ public partial class PuloniaScheduleEditorViewModel : ObservableObject
             LoadSimple(simple);
         else
         {
-            // 默认星期选周一（原神周常刷新日），便于之后切换到“每周”
+            // The default week is Monday (Genshin Impact weekly refresh day), which makes it easier to switch to "weekly" later.
             LoadSimple(new PuloniaSimpleSchedule());
             IsAdvanced = true;
         }
         RefreshCronMeaning();
     }
 
-    /// <summary>切换到 Cron 模式：输入框直接带出当前设置对应的表达式。</summary>
+    /// <summary>Switch to Cron mode: the input box directly brings out the expression corresponding to the current setting. </summary>
     [RelayCommand]
     private void UseAdvanced()
     {
-        // 简单设置有误时表达式仍保留上一次的有效值，进入 Cron 模式后由 Cron 校验接管
+        // When a simple setting is incorrect, the expression will still retain the last valid value. After entering Cron mode, Cron verification will take over.
         ValidationError = null;
         ReplaceNotice = "";
         IsAdvanced = true;
         RefreshCronMeaning();
     }
 
-    /// <summary>切换到简单设置：能识别的 Cron 原样回填；不能识别时提示原表达式将被替换。</summary>
+    /// <summary>Switch to simple settings: Cron that can be recognized will be backfilled as it is; if it is not recognized, it will prompt that the original expression will be replaced. </summary>
     [RelayCommand]
     private void UseSimple()
     {
@@ -154,36 +154,36 @@ public partial class PuloniaScheduleEditorViewModel : ObservableObject
         else
             ReplaceNotice = string.IsNullOrEmpty(current)
                 ? ""
-                : $"原 Cron「{current}」无法用简单设置表示，已改为下面的设置。点“取消”可放弃修改。";
+                : $"The original Cron '{current}' cannot be represented by simple settings and has been changed to the following settings. Click 'Cancel' to abandon changes.";
         IsAdvanced = false;
         ApplySimple();
     }
 
-    /// <summary>填入一个常用 Cron 写法。</summary>
-    /// <param name="expression">示例表达式。</param>
+    /// <summary>Fill in a common Cron writing method. </summary>
+    /// <param name="expression">Example expression. </param>
     [RelayCommand]
     private void ApplyCronExample(string expression) => Expression = expression;
 
-    /// <summary>表达式变化后刷新含义说明。</summary>
+    /// <summary>Refresh the meaning description after the expression changes. </summary>
     partial void OnExpressionChanged(string value) => RefreshCronMeaning();
 
-    /// <summary>重复方式变化后重新生成表达式。</summary>
+    /// <summary>Regenerate the expression after changing the repetition method. </summary>
     partial void OnRepeatChanged(PuloniaSimpleRepeat value) => ApplySimple();
 
-    /// <summary>小时变化后重新生成表达式。</summary>
+    /// Regenerate expression after <summary> hour change. </summary>
     partial void OnHourChanged(int value) => ApplySimple();
 
-    /// <summary>分钟变化后重新生成表达式。</summary>
+    /// Regenerate expression after <summary> minute change. </summary>
     partial void OnMinuteChanged(int value) => ApplySimple();
 
-    /// <summary>每月日期变化后重新生成表达式。</summary>
+    /// <summary>Regenerate expression after monthly date change. </summary>
     partial void OnMonthDayChanged(int value) => ApplySimple();
 
-    /// <summary>间隔变化后重新生成表达式。</summary>
+    /// <summary>Regenerate the expression after the interval changes. </summary>
     partial void OnIntervalHoursChanged(int value) => ApplySimple();
 
-    /// <summary>把简单日程回填到各个选择框，不触发重新生成。</summary>
-    /// <param name="schedule">识别出的简单日程。</param>
+    /// <summary>Backfill the simple schedule into each selection box without triggering regeneration. </summary>
+    /// Simple schedule identified by <param name="schedule">. </param>
     private void LoadSimple(PuloniaSimpleSchedule schedule)
     {
         _loading = true;
@@ -194,7 +194,7 @@ public partial class PuloniaScheduleEditorViewModel : ObservableObject
             Minute = schedule.Minute;
             MonthDay = schedule.MonthDay;
             IntervalHours = schedule.IntervalHours;
-            // 非“每周”时保留默认的周一，避免切到“每周”后什么都没选
+            // Keep the default Monday when it is not "Weekly" to avoid selecting nothing after switching to "Weekly"
             var weekdays = schedule.Repeat == PuloniaSimpleRepeat.Weekly ? schedule.Weekdays : [1];
             foreach (var option in WeekdayOptions)
                 option.IsSelected = weekdays.Contains(option.Value);
@@ -205,7 +205,7 @@ public partial class PuloniaScheduleEditorViewModel : ObservableObject
         }
     }
 
-    /// <summary>简单设置任一选项变化后生成表达式；设置有误时保留旧表达式并给出错误。</summary>
+    /// <summary> Simply set any option to generate an expression after changing it; if the settings are incorrect, the old expression will be retained and an error will be given. </summary>
     private void ApplySimple()
     {
         if (_loading || IsAdvanced)
@@ -230,13 +230,13 @@ public partial class PuloniaScheduleEditorViewModel : ObservableObject
         }
     }
 
-    /// <summary>校验 Cron 并给出普通话含义，错误时显示原因。</summary>
+    /// <summary>Verify Cron and give the meaning in Mandarin. If there is an error, the reason will be displayed. </summary>
     private void RefreshCronMeaning()
     {
         try
         {
             _ = new PuloniaCronExpression(Expression.Trim());
-            CronMeaning = "含义：" + PuloniaCronDescriber.Describe(Expression);
+            CronMeaning = "meaning:" + PuloniaCronDescriber.Describe(Expression);
             IsCronInvalid = false;
         }
         catch (FormatException ex)
@@ -247,25 +247,25 @@ public partial class PuloniaScheduleEditorViewModel : ObservableObject
     }
 }
 
-/// <summary>星期多选中的一项。</summary>
+/// <summary>One of the multiple selections for the week. </summary>
 public partial class PuloniaWeekdayOptionViewModel : ObservableObject
 {
-    /// <summary>选中状态变化后的回调，由编辑器重新生成表达式。</summary>
+    /// <summary>Select the callback after the status change, and the editor will regenerate the expression. </summary>
     private readonly Action _changed;
 
-    /// <summary>Cron 星期数值，0 为周日。</summary>
+    /// <summary>Cron Day of the week value, 0 is Sunday. </summary>
     public int Value { get; }
 
-    /// <summary>按钮上显示的短名称，例如“一”。</summary>
+    /// <summary>The short name displayed on the button, such as "one". </summary>
     public string Name { get; }
 
-    /// <summary>是否选中。</summary>
+    /// Is <summary> selected? </summary>
     [ObservableProperty] private bool _isSelected;
 
-    /// <summary>建立星期选项。</summary>
-    /// <param name="value">Cron 星期数值。</param>
-    /// <param name="name">短名称。</param>
-    /// <param name="changed">选中状态变化回调。</param>
+    /// <summary>Create day of the week options. </summary>
+    /// <param name="value">Cron Day of the week value. </param>
+    /// <param name="name">Short name. </param>
+    /// <param name="changed">Select the status change callback. </param>
     public PuloniaWeekdayOptionViewModel(int value, string name, Action changed)
     {
         Value = value;
@@ -273,6 +273,6 @@ public partial class PuloniaWeekdayOptionViewModel : ObservableObject
         _changed = changed;
     }
 
-    /// <summary>通知编辑器重新生成表达式。</summary>
+    /// <summary>Notifies the editor to regenerate the expression. </summary>
     partial void OnIsSelectedChanged(bool value) => _changed();
 }

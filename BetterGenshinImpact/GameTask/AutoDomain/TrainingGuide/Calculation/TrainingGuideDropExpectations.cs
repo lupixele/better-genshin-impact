@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace BetterGenshinImpact.GameTask.AutoDomain.TrainingGuide;
 
-/// <summary>各难度每20体的掉落期望，按材料从低到高排列；不掉落的等级为零。</summary>
+/// <summary>The drop expectations for every 20 pieces of each difficulty, arranged from low to high materials; the level that does not drop is zero. </summary>
 public static class TrainingGuideDropExpectations
 {
     public static decimal[] Per20(bool isWeapon, int difficulty = 4) => (isWeapon, difficulty) switch

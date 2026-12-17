@@ -1,4 +1,4 @@
 namespace BetterGenshinImpact.ViewModel.Pages;
 
-/// <summary>通用声线下拉的稳定引用与友好名称；诊断不修改持久化身份。</summary>
+/// <summary>Stable references and friendly names for universal voice dropdowns; diagnostics do not modify persistent identities. </summary>
 public sealed record QuestVoiceVoiceChoice(string Id, string DisplayName);

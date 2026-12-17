@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -21,16 +21,16 @@ namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Continuous;
 /// <summary>Measures only selected name/body ink, with one catalog snapshot per observation.</summary>
 public sealed class ContinuousFrameInspector : IContinuousFrameInspector
 {
-    /// <summary>当前实例采用的配置快照。</summary>
+    /// <summary>The configuration snapshot used by the current instance. </summary>
     private readonly ContinuousSettings _settings;
-    /// <summary>场景目录路径设置。</summary>
+    /// <summary>Scene directory path setting. </summary>
     private readonly SceneSettings _sceneSettings;
-    /// <summary>场景目录读取器。</summary>
+    /// <summary>Scene directory reader. </summary>
     private readonly SceneCatalog _catalog;
-    /// <summary>原神对白布局选择器。</summary>
+    /// <summary>Genshin Impact dialogue layout selector. </summary>
     private readonly GenshinSceneSelector _selector;
 
-    /// <summary>建立 ContinuousFrameInspector 的业务依赖与初始状态。</summary>
+    /// <summary>Establish the business dependencies and initial state of ContinuousFrameInspector. </summary>
     public ContinuousFrameInspector(ContinuousSettings settings, SceneSettings sceneSettings,
         SceneCatalog catalog, GenshinSceneSelector selector)
     {
@@ -41,7 +41,7 @@ public sealed class ContinuousFrameInspector : IContinuousFrameInspector
         _selector = selector;
     }
 
-    /// <summary>读取场景并量测对白区域墨迹。</summary>
+    /// <summary>Read the scene and measure the ink in the dialogue area. </summary>
     public async Task<ContinuousFrameInspection> InspectAsync(ContinuousFrameSnapshot frame,
         CancellationToken cancellationToken)
     {
@@ -58,19 +58,19 @@ public sealed class ContinuousFrameInspector : IContinuousFrameInspector
         return inspection;
     }
 
-    /// <summary>基于同一场景目录快照计算布局身份与墨迹签名。</summary>
+    /// <summary> Calculate layout identity and ink signature based on the same scene directory snapshot. </summary>
     private ContinuousFrameInspection InspectPixels(ContinuousFrameSnapshot frame, ReadOnlyMemory<byte> bytes,
         LoadedSceneCatalog loaded, SceneSelection selection, CancellationToken token)
     {
         using var data = SKData.CreateCopy(bytes.Span);
-        using var codec = SKCodec.Create(data) ?? throw new OcrException(OcrErrorCode.Image, "无法解码连续帧。");
+        using var codec = SKCodec.Create(data) ?? throw new OcrException(OcrErrorCode.Image, "Unable to decode consecutive frames.");
         var source = new ImageSourceSnapshot(frame.Sha256, codec.Info.Width, codec.Info.Height);
         if (selection.Decision.Kind != SceneDecisionKind.Selected || selection.Profile is not { } profile)
             return new(source, selection, null);
 
         using var bitmap = new SKBitmap(source.Width, source.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
         if (codec.GetPixels(bitmap.Info, bitmap.GetPixels()) != SKCodecResult.Success)
-            throw new OcrException(OcrErrorCode.Image, "连续帧像素数据不完整。");
+            throw new OcrException(OcrErrorCode.Image, "The pixel data of consecutive frames is incomplete.");
         var regions = profile.Regions.OrderBy(region => region.Kind).ThenBy(region => region.Order).ToArray();
         var bounds = regions.Select(region => ImagePreprocessor.Scale(region.Bounds, profile.Width, profile.Height,
             source.Width, source.Height)).ToArray();
@@ -95,7 +95,7 @@ public sealed class ContinuousFrameInspector : IContinuousFrameInspector
         return new(source, selection, new(identity, grids));
     }
 
-    /// <summary>只量测名字和正文区域中的目标颜色墨迹。</summary>
+    /// <summary>Only measures the target color ink in the name and text areas. </summary>
     private int[] MeasureInk(SKBitmap bitmap, PixelRect bounds, SceneColorRange range, CancellationToken token)
     {
         var grid = new int[_settings.SignatureColumns * _settings.SignatureRows];

@@ -39,26 +39,26 @@
             <ui:TextBlock Grid.Row="0"
                           Margin="0,0,0,8"
                           FontTypography="BodyStrong"
-                          Text="{i18n:T 自定义 Javascript 脚本（实验功能）}" />
+                          Text="{i18n:T Custom JavaScript Scripts (Experimental)}" />
             <ui:TextBlock Grid.Row="1"
                           Margin="0,0,0,8"
                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                           TextWrapping="Wrap">
-                <Run Text="{i18n:T 可以通过 Javascript 调用 BetterGI 在原神中的各项能力。请在调度器中使用！}" />
+                <Run Text="{i18n:T Call BetterGI’s Genshin Impact capabilities from JavaScript. Use it in the Scheduler!}" />
                 <Hyperlink Command="{Binding GoToJsScriptUrlCommand}"
                            Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
-                            <Run Text="{i18n:T 点击查看 Javascript 脚本使用与编写教程}" />
+                            <Run Text="{i18n:T View the JavaScript scripting tutorial}" />
                         </Hyperlink>
             </ui:TextBlock>
 
             <StackPanel Grid.Row="2" Orientation="Horizontal">
                 <ui:Button Command="{Binding OpenScriptsFolderCommand}"
-                           Content="{i18n:T 打开脚本目录}"
+                           Content="{i18n:T Open Script Folder}"
                            Icon="{ui:SymbolIcon FolderOpen24}" />
                 <Separator Width="10" Opacity="0" />
                 <ui:Button Command="{Binding OpenLocalScriptRepoCommand}" Icon="{ui:SymbolIcon Archive24}">
                     <Grid HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-                        <ui:TextBlock Text="{i18n:T 脚本仓库}" />
+                        <ui:TextBlock Text="{i18n:T Script Repo}" />
                         <ui:InfoBadge Margin="0,-8,-14,0"
                                       HorizontalAlignment="Right"
                                       VerticalAlignment="Top"
@@ -112,20 +112,20 @@
                     <GridView ColumnHeaderContainerStyle="{StaticResource GridViewColumnHeaderDarkStyle}">
                         <GridViewColumn Width="{Binding ElementName=Col1, Path=ActualWidth}"
                                         DisplayMemberBinding="{Binding FolderName}"
-                                        Header="{i18n:T 目录}" />
+                                        Header="{i18n:T Folder}" />
                         <GridViewColumn Width="{Binding ElementName=Col2, Path=ActualWidth}"
                                         DisplayMemberBinding="{Binding Manifest.Name}"
-                                        Header="{i18n:T 名称}" />
+                                        Header="{i18n:T Name}" />
                         <GridViewColumn Width="{Binding ElementName=Col3, Path=ActualWidth}"
                                         DisplayMemberBinding="{Binding Manifest.Version}"
-                                        Header="{i18n:T 版本}" />
+                                        Header="{i18n:T Version}" />
                         <!--<GridViewColumn Width="{Binding ElementName=Col4, Path=ActualWidth}" Header="操作">
                         <GridViewColumn.CellTemplate>
                             <DataTemplate>
                                 <StackPanel Orientation="Horizontal">
                                     <ui:Button Command="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type local:JsListPage}}, Path=DataContext.StartRunCommand}"
                                                CommandParameter="{Binding ProjectPath}"
-                                               Content="执行脚本"
+                                               Content="Execute script"
                                                Icon="{ui:SymbolIcon Play24}" />
                                 </StackPanel>
 
@@ -138,17 +138,17 @@
                     <ContextMenu>
                         <MenuItem Command="{Binding OpenScriptProjectFolderCommand}"
                                   CommandParameter="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=ContextMenu}, Path=PlacementTarget.SelectedItem}"
-                                  Header="{i18n:T 打开目录}" />
+                                  Header="{i18n:T Open Folder}" />
                         <MenuItem Command="{Binding StartRunCommand}"
                                   CommandParameter="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=ContextMenu}, Path=PlacementTarget.SelectedItem}"
-                                  Header="{i18n:T 执行脚本}" />
+                                  Header="{i18n:T Run Script}" />
                         <MenuItem Command="{Binding RefreshCommand}"
                                   CommandParameter="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=ContextMenu}, Path=PlacementTarget.SelectedItem}"
-                                  Header="{i18n:T 刷新}" />
+                                  Header="{i18n:T Refresh}" />
                         <Separator />
                         <MenuItem Command="{Binding DeleteScriptCommand}"
                                   CommandParameter="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=ContextMenu}, Path=PlacementTarget.SelectedItem}"
-                                  Header="{i18n:T 删除}" />
+                                  Header="{i18n:T Delete}" />
                     </ContextMenu>
                 </ListBox.ContextMenu>
                 <ListView.Style>
@@ -166,7 +166,7 @@
                 </ListView.ItemContainerStyle>
             </ui:ListView>
         </Grid>
-        <!-- 抽屉控件 -->
+        <!-- Drawer control -->
         <drawer:CustomDrawer    
             IsOpen="{Binding DrawerVm.IsDrawerOpen, Mode=TwoWay}"
             DrawerPosition="{Binding DrawerVm.DrawerPosition}"

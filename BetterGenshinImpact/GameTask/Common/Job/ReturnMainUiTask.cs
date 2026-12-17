@@ -12,38 +12,38 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.Common.Job;
 
 /// <summary>
-/// 返回主界面
+/// Return to main interface
 /// </summary>
-/// <param name="runtime">本次运行使用的运行环境</param>
-[SoloTaskInfo(TaskId, "返回主界面", Group = "工具", Order = 430, Scopes = SoloTaskScopes.Plan)]
+/// <param name="runtime">The operating environment used for this operation</param>
+[SoloTaskInfo(TaskId, "Return to main interface", Group = "tool", Order = 430, Scopes = SoloTaskScopes.Plan)]
 public class ReturnMainUiTask(GameRuntime runtime) : ISoloTask<NoParam, NoData>
 {
     /// <summary>
-    /// 任务标识。
+    /// Task ID.
     /// </summary>
     public const string TaskId = "return_main_ui";
 
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime = runtime;
 
     /// <summary>
-    /// 作为独立任务运行：返回主界面后报告成功。
+    /// Run as a standalone task: report success after returning to the main interface.
     /// </summary>
-    /// <param name="param">空参数</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>返回主界面流程结束后返回 Success</returns>
+    /// <param name="param">Empty parameter</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns> Return to the main interface and return to Success</returns> after the process is completed.
     public async Task<SoloTaskResult<NoData>> RunAsync(NoParam param, CancellationToken ct)
     {
         await Start(ct);
-        return SoloTaskResult.Success("已返回主界面。");
+        return SoloTaskResult.Success("Returned to the main interface.");
     }
 
     /// <summary>
-    /// 反复按 ESC（必要时点击退出门）直到回到主界面。供其他任务内部组合调用。
+    /// Press ESC repeatedly (clicking on the exit door if necessary) until you return to the main screen. Called by other tasks for internal combination.
     /// </summary>
-    /// <param name="ct">取消令牌</param>
+    /// <param name="ct">Cancel token</param>
     public async Task Start(CancellationToken ct)
     {
         using var initialCapture = _runtime.CaptureToRectArea();

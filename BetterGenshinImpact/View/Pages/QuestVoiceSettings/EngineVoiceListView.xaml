@@ -12,6 +12,6 @@
     <StackPanel>
         <ComboBox ItemsSource="{Binding Voices, Mode=OneWay}" DisplayMemberPath="DisplayName"
                   SelectedItem="{Binding SelectedVoice, Mode=TwoWay}" HorizontalAlignment="Stretch" />
-        <ui:Button Content="刷新声音列表" Command="{Binding RefreshVoicesCommand, Mode=OneWay}" Margin="0,8,0,8" />
+        <ui:Button Content="Refresh sound list" Command="{Binding RefreshVoicesCommand, Mode=OneWay}" Margin="0,8,0,8" />
     </StackPanel>
 </UserControl>

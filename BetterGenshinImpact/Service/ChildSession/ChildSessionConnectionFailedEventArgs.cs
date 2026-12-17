@@ -15,7 +15,7 @@ public sealed class ChildSessionConnectionFailedEventArgs(
     public int? ExtendedErrorCode { get; } = extendedErrorCode;
 
     /// <summary>
-    /// 失败是否由 BetterGI 保存的登录凭据未通过验证引起。
+    /// Whether the failure is caused by the login credentials saved by BetterGI not being verified.
     /// </summary>
     public bool CredentialRejected { get; } = credentialRejected;
 }

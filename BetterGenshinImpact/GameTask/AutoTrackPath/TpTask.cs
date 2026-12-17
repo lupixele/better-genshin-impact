@@ -38,17 +38,17 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.AutoTrackPath;
 
 /// <summary>
-/// 传送任务，是 <see cref="ITpTask"/> 的内置实现。调用方通过 <see cref="ITpTaskFactory"/> 创建，不直接 new
+/// The transfer task is a built-in implementation of <see cref="ITpTask"/>. The caller is created through <see cref="ITpTaskFactory"/>, not new directly
 /// </summary>
 public class TpTask : ITpTask
 {
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根
+    /// Configure root
     /// </summary>
     private readonly AllConfig _config;
 
@@ -61,27 +61,27 @@ public class TpTask : ITpTask
 
     private readonly CancellationToken ct;
     /// <summary>
-    /// 游戏语言，用于获取地区名的游戏内文本
+    /// Game language, used to get the in-game text of the region name
     /// </summary>
     private readonly string _gameLanguage;
 
     /// <summary>
-    /// 地区中文名（传送点数据中的 country、尘歌壶等）→ 游戏文本 key
+    /// Chinese name of the region (country, Chensong Pot, etc. in teleport point data) → game text key
     /// </summary>
     private static readonly FrozenDictionary<string, string> AreaNameGameTextKeys = new Dictionary<string, string>
     {
-        ["蒙德"] = GameTextKeys.Map.Area.Mondstadt,
-        ["璃月"] = GameTextKeys.Map.Area.Liyue,
-        ["稻妻"] = GameTextKeys.Map.Area.Inazuma,
-        ["须弥"] = GameTextKeys.Map.Area.Sumeru,
-        ["枫丹"] = GameTextKeys.Map.Area.Fontaine,
-        ["纳塔"] = GameTextKeys.Map.Area.Natlan,
-        ["挪德卡莱"] = GameTextKeys.Map.Area.NodKrai,
-        ["至冬"] = GameTextKeys.Map.Area.Snezhnaya,
-        ["尘歌壶"] = GameTextKeys.Map.Area.SereniteaPot,
+        ["Mond"] = GameTextKeys.Map.Area.Mondstadt,
+        ["Liyue"] = GameTextKeys.Map.Area.Liyue,
+        ["rice wife"] = GameTextKeys.Map.Area.Inazuma,
+        ["Sumeru"] = GameTextKeys.Map.Area.Sumeru,
+        ["Fontaine"] = GameTextKeys.Map.Area.Fontaine,
+        ["Nata"] = GameTextKeys.Map.Area.Natlan,
+        ["nordekale"] = GameTextKeys.Map.Area.NodKrai,
+        ["winter"] = GameTextKeys.Map.Area.Snezhnaya,
+        ["Dustsong Pot"] = GameTextKeys.Map.Area.SereniteaPot,
     }.ToFrozenDictionary();
 
-    private const double DefaultDisplayTpPointZoomLevel = 4.4; // 传送点显示时的默认地图比例
+    private const double DefaultDisplayTpPointZoomLevel = 4.4; // Default map scale when teleport points are displayed
     private const double MoonCanonDisplayTpPointZoomLevel = 3.0;
     private const double TeleportMaxZoomLevel = 6.0;
     private const double TeleportFinalZoomDistanceFactor = 36d;
@@ -238,9 +238,9 @@ public class TpTask : ITpTask
 
     private enum TeleportPanelResult
     {
-        Waiting,    // 没传送按钮、也没有匹配候选：继续等
-        Confirmed,  // 已确认传送或已离开大地图
-        RetryPoint  // 未激活/标点/候选无效：需要重新点地图
+        Waiting,    // There is no send button and no matching candidates: continue to wait.
+        Confirmed,  // Teleport confirmed or left the map
+        RetryPoint  // Inactive/Punctuation/Invalid Candidate: Need to click on the map again
     }
 
     private readonly record struct MapMoveState(
@@ -263,16 +263,16 @@ public class TpTask : ITpTask
     }
 
     /// <summary>
-    /// 创建传送任务
+    /// Create transfer task
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
-    /// <param name="config">配置根</param>
-    /// <param name="ct">取消令牌</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
+    /// <param name="config">Configure root </param>
+    /// <param name="ct">Cancel token</param>
     internal TpTask(GameRuntime runtime, AllConfig config, CancellationToken ct)
     {
         _runtime = runtime;
         _config = config;
-        // 构造期快照：实例生命周期在运行环境之内，快照不会过期
+        // Construction period snapshot: The instance life cycle is within the running environment, and the snapshot will not expire
         _captureRect = runtime.SystemInfo.ScaleMax1080PCaptureRect;
         _zoomOutMax1080PRatio = runtime.SystemInfo.ZoomOutMax1080PRatio;
         _tpConfig = config.TpConfig;
@@ -294,7 +294,7 @@ public class TpTask : ITpTask
     }
 
     /// <summary>
-    /// 传送到七天神像
+    /// Teleport to the Seven Heavens Statue
     /// </summary>
     public async Task TpToStatueOfTheSeven()
     {
@@ -316,7 +316,7 @@ public class TpTask : ITpTask
             revivePoint = giTpPoint;
         }
 
-        Logger.LogInformation("将传送至 {country} {area} 七天神像", country, area);
+        Logger.LogInformation("Will be teleported to {country} {area} Seven Heavens Statue", country, area);
         await Tp(x, y, MapTypes.Teyvat.ToString(), false);
         if (_tpConfig.ShouldMove || _tpConfig.IsReviveInNearestStatueOfTheSeven)
         {
@@ -339,11 +339,11 @@ public class TpTask : ITpTask
     /// <summary>
     /// 
     /// </summary>
-    /// <param name="tranX"> 传送后实际到达的点X坐标 </param>
-    /// <param name="tranY"> 传送后实际到达的点Y坐标 </param>
-    /// <param name="x"> 传送点 X 坐标 </param>
-    /// <param name="y"> 传送点 Y 坐标 </param>
-    /// <param name="d"> 期望最终离传送点的距离 </param>
+    /// <param name="tranX"> X coordinate of the point actually reached after teleportation </param>
+    /// <param name="tranY"> Y coordinate of the point actually reached after teleportation </param>
+    /// <param name="x"> Transfer point X coordinate </param>
+    /// <param name="y"> Transfer point Y coordinate </param>
+    /// <param name="d"> Expected final distance from the transfer point </param>
     /// <returns>  </returns>
     private static (double X, double Y) GetClosestPoint(double tranX, double tranY, double x, double y, double d)
     {
@@ -364,7 +364,7 @@ public class TpTask : ITpTask
     }
 
     /// <summary>
-    /// 获取离 x,y 最近的七天神像
+    /// Get the seven-day statue closest to x, y
     /// </summary>
     /// <param name="x"></param>
     /// <param name="y"></param>
@@ -383,21 +383,21 @@ public class TpTask : ITpTask
             }
         }
 
-        // 获取最近的神像位置
-        return nearestGiTpPosition ?? throw new InvalidOperationException("没找到最近的七天神像");
+        // Get the nearest idol location
+        return nearestGiTpPosition ?? throw new InvalidOperationException("The nearest Seven Heavens Statue was not found");
     }
 
     /// <summary>
-    ///释放所有按键，并打开大地图界面
+    ///Release all keys and open the big map interface
     /// </summary>
-    /// <param name="retryCount">重试次数</param>
+    /// <param name="retryCount">Number of retries</param>
     public async Task OpenBigMapUi(int retryCount = 3, string? mapName = null)
     {
         for (var i = 0; i < retryCount; i++)
         {
             try
             {
-                // 打开地图前释放所有按键
+                // Release all keys before opening the map
                 InputHub.ReleaseAll();
                 await _runtime.Delay(GetTeleportOperationDelay(20), ct);
                 await CheckInBigMapUi(mapName);
@@ -423,12 +423,12 @@ public class TpTask : ITpTask
     }
 
     /// <summary>
-    /// 通过大地图传送到指定坐标最近的传送点，然后移动到指定坐标
+    /// Teleport to the nearest teleport point at the specified coordinates through the big map, and then move to the specified coordinates
     /// </summary>
     /// <param name="tpX"></param>
     /// <param name="tpY"></param>
-    /// <param name="mapName">独立地图名称</param>
-    /// <param name="force">强制以当前的tpX,tpY坐标进行自动传送</param>
+    /// <param name="mapName">Independent map name</param>
+    /// <param name="force">Force automatic transmission based on the current tpX, tpY coordinates </param>
     private async Task<(double, double)> TpOnce(
         double tpX,
         double tpY,
@@ -437,7 +437,7 @@ public class TpTask : ITpTask
     {
         ClearRememberedAreaSwitchCenterPoint();
 
-        // 1. 确认在地图界面，并在传送入口统一切回地表图层
+        // 1. Confirm in the map interface and switch back to the surface layer at the teleportation entrance
         await OpenBigMapUi(1, mapName);
         await SwitchToGroundMapLayerIfNeeded();
 
@@ -481,7 +481,7 @@ public class TpTask : ITpTask
     private static void LogTeleportTarget(TeleportTargetContext target)
     {
         Logger.LogInformation(
-            "开始传送：{Target}",
+            "Start transmission: {Target}",
             GetTeleportTargetLogText(target));
     }
 
@@ -519,22 +519,22 @@ public class TpTask : ITpTask
     {
         return type switch
         {
-            "TeleportWaypoint" => "传送锚点",
-            "Goddess" => "七天神像",
-            "OneTimeDomain" => "一次性秘境",
-            "BlessDomain" => "祝圣秘境",
-            "ForgeryDomain" => "炼武秘境",
-            "MasteryDomain" => "精通秘境",
-            "TrounceDomain" => "征讨领域",
-            "NatlanObsidianTotemPole" => "曜石图腾柱",
-            "NodKraiMeetingPoint" => "挪德卡莱集会所",
-            "SnezhnayaMeetingPoint" => "至冬聚所",
-            "Novokitezhgrad" => "新基捷城",
-            "Train" => "列车",
-            "TheCatsTail" => "猫尾酒馆",
-            "StygianOnslaught" => "幽境危战",
-            "Other" => "特殊点位",
-            null or "" => "传送点",
+            "TeleportWaypoint" => "teleport anchor",
+            "Goddess" => "Seven Heavenly Gods Statue",
+            "OneTimeDomain" => "One-time secret realm",
+            "BlessDomain" => "Consecrated Mystery",
+            "ForgeryDomain" => "Martial Arts Secret Realm",
+            "MasteryDomain" => "Master the Secret Realm",
+            "TrounceDomain" => "field of conquest",
+            "NatlanObsidianTotemPole" => "Obsidian Totem Pole",
+            "NodKraiMeetingPoint" => "nodkalai assembly hall",
+            "SnezhnayaMeetingPoint" => "winter gathering place",
+            "Novokitezhgrad" => "new city",
+            "Train" => "train",
+            "TheCatsTail" => "Cat Tail Tavern",
+            "StygianOnslaught" => "Danger in the Underworld",
+            "Other" => "Special point",
+            null or "" => "Teleport point",
             _ => type
         };
     }
@@ -559,7 +559,7 @@ public class TpTask : ITpTask
         else
         {
             var areaName = MapTypesExtensions.ParseFromName(target.MapName).GetDescription();
-            // 独立地图（远古圣山、层岩等）：上次成功传送已在该图时跳过，避免同图连续传送反复打开区域列表
+            // Independent maps (ancient holy mountains, layer rocks, etc.): The last successful transfer has been skipped on this map to avoid repeatedly opening the area list for continuous transfers on the same map.
             if (string.Equals(s_lastSuccessfulTeleportMapName, target.MapName, StringComparison.Ordinal))
             {
                 return;
@@ -621,10 +621,10 @@ public class TpTask : ITpTask
                     {
                         var displayTpPointZoomLevel = GetDisplayTpPointZoomLevel(mapName);
                         Logger.LogWarning(
-                            "地图缩放未到传送点显示级别，已跳过点击：zoom={ZoomLevel:0.00} required<={RequiredZoomLevel:0.00}",
+                            "The map zoom has not reached the teleport point display level, and the click has been skipped: zoom={ZoomLevel:0.00} required<={RequiredZoomLevel:0.00}",
                             adjustedZoomLevel,
                             displayTpPointZoomLevel);
-                        throw new TpPointNotActivate("地图缩放未到传送点显示级别");
+                        throw new TpPointNotActivate("The map zoom does not reach the teleport point display level");
                     }
 
                     stopAtDisplayZoomLevel = true;
@@ -637,13 +637,13 @@ public class TpTask : ITpTask
             if (retryCount >= TeleportClickableAreaRetryCount)
             {
                 Logger.LogWarning(
-                    "目标传送点未移动到可点击区域，传送失败：click=({ClickX:0.0},{ClickY:0.0}) radius={Radius:0.0} zoom={ZoomLevel:0.00} reason={Reason}",
+                    "The target teleportation point has not moved to the clickable area and the transmission failed: click=({ClickX:0.0},{ClickY:0.0}) radius={Radius:0.0} zoom={ZoomLevel:0.00} reason={Reason}",
                     lastEvaluation?.ClickX ?? 0,
                     lastEvaluation?.ClickY ?? 0,
                     lastEvaluation?.RequiredVisibleRadius ?? 0,
                     lastEvaluation?.ZoomLevel ?? GetCurrentBigMapZoomLevel(),
-                    lastEvaluation?.FailureReason ?? "未知");
-                throw new Exception("目标传送点位于不可点击区域，传送失败");
+                    lastEvaluation?.FailureReason ?? "unknown");
+                throw new Exception("The target transfer point is located in an unclickable area and the transfer failed.");
             }
 
             if (!moveZoomAdjusted)
@@ -659,7 +659,7 @@ public class TpTask : ITpTask
             await _runtime.Delay(TeleportClickableAreaRetryDelayMs, ct);
         }
 
-        throw new Exception("目标传送点位于不可点击区域，传送失败");
+        throw new Exception("The target transfer point is located in an unclickable area and the transfer failed.");
     }
 
     private TeleportClickViewEvaluation EvaluateTeleportClickView(
@@ -679,7 +679,7 @@ public class TpTask : ITpTask
             return new TeleportClickViewEvaluation
             {
                 ZoomLevel = zoomLevel,
-                FailureReason = "大地图范围识别失败"
+                FailureReason = "Large map range recognition failed"
             };
         }
 
@@ -702,7 +702,7 @@ public class TpTask : ITpTask
                 ZoomLevel = zoomLevel,
                 ClickX = clickX,
                 ClickY = clickY,
-                FailureReason = "目标不在当前地图视野"
+                FailureReason = "The target is not in the current map field of view"
             };
         }
 
@@ -714,7 +714,7 @@ public class TpTask : ITpTask
                 ZoomLevel = zoomLevel,
                 ClickX = clickX,
                 ClickY = clickY,
-                FailureReason = "目标位于不可点击区域"
+                FailureReason = "The target is in a non-clickable area"
             };
         }
 
@@ -907,15 +907,15 @@ public class TpTask : ITpTask
             return null;
         }
 
-        // 校正点与邻近传送点的距离不足以安全区分时，先尝试未经校正的原始点。
-        // 若面板未出现，调用方会在不移动地图的前提下回退到本次已算出的候选校正点。
+        // When the distance between the correction point and the adjacent teleport point is not sufficient to safely distinguish it, the uncorrected original point is tried first.
+        // If the panel does not appear, the caller will fall back to the calculated candidate correction points without moving the map.
         if (failure == AbsoluteMapClickFailure.NeighborSafetyDistance)
         {
             clickCapture.ClickTo(clickView.ClickX, clickView.ClickY);
             return new AbsoluteMapClickCandidate(clickX, clickY);
         }
 
-        Logger.LogWarning("目标传送点绝对坐标定位失败：{Reason}", failureReason);
+        Logger.LogWarning("Absolute coordinate positioning of target teleport point failed: {Reason}", failureReason);
         throw new TpPointNotActivate(failureReason);
     }
 
@@ -955,7 +955,7 @@ public class TpTask : ITpTask
         TeleportTargetContext target,
         AbsoluteMapClickCandidate? fallbackCandidate)
     {
-        // 点完地图后等右侧面板：传送按钮、候选列表，或未激活点/标点详情。
+        // After clicking on the map, wait for the right panel: transfer button, candidate list, or inactive point/punctuation details.
         if (await WaitForTeleportPanelAndConfirm(target.TargetTp))
         {
             return;
@@ -963,7 +963,7 @@ public class TpTask : ITpTask
 
         if (fallbackCandidate is { } candidate)
         {
-            // 原始点和候选点不同，允许回退一次；不再重新计算并重复点击同一点。
+            // If the original point and the candidate point are different, you are allowed to go back once; there is no need to recalculate and click the same point repeatedly.
             ClickAbsoluteMapCandidate(candidate);
             if (await WaitForTeleportPanelAndConfirm(target.TargetTp))
             {
@@ -972,8 +972,8 @@ public class TpTask : ITpTask
 
         }
 
-        // 面板始终未出现：点空，或点到未激活点/标点且未弹出可交互面板。
-        throw new TeleportPanelNotOpenedException("点击传送点后未出现交互面板，可能是传送点未激活");
+        // The panel never appears: click empty, or click on an inactive point/punctuation point and no interactive panel pops up.
+        throw new TeleportPanelNotOpenedException("The interactive panel does not appear after clicking the teleport point. It may be that the teleport point is not activated.");
     }
 
     private async Task<bool> WaitForTeleportPanelAndConfirm(GiTpPosition? targetTp)
@@ -982,7 +982,7 @@ public class TpTask : ITpTask
         var configuredWait = Math.Clamp(configuredDelay <= 0 ? 50 : configuredDelay, 50, 300);
         var maxAttemptCount = (int)Math.Ceiling(Math.Max(900, configuredWait * 18) / 80d);
 
-        // 地图点选后，先给右侧传送面板一点弹出时间，再开始检查传送按钮 / 候选列表。
+        // After clicking on the map, give the teleport panel on the right some time to pop up before starting to check the teleport button/candidate list.
         var initialDelayMs = Math.Max(200, Math.Clamp(configuredDelay, 0, 500));
         if (initialDelayMs > 0)
         {
@@ -998,10 +998,10 @@ public class TpTask : ITpTask
                 case TeleportPanelResult.Confirmed:
                     return true;
                 case TeleportPanelResult.RetryPoint:
-                    // 点到未激活点/标点，或候选点击未生效，交给调用方换点。
+                    // If the click reaches an inactive point/punctuation point, or the candidate click does not take effect, it is left to the caller to change the point.
                     return false;
                 case TeleportPanelResult.Waiting:
-                    // 本帧既没有传送按钮也没有有效候选，继续轮询。
+                    // There is neither a transmit button nor a valid candidate in this frame, so polling continues.
                     break;
             }
 
@@ -1048,7 +1048,7 @@ public class TpTask : ITpTask
     }
 
     /// <summary>
-    ///     检查传送是否完成，未完成则等待
+    ///     Check whether the transfer is completed, wait if it is not completed
     /// </summary>
     private async Task WaitForTeleportCompletion()
     {
@@ -1071,7 +1071,7 @@ public class TpTask : ITpTask
                     attempt >= 10 &&
                     ++consecutiveMainUiChecks >= 1)
                 {
-                    Logger.LogInformation("传送完成");
+                    Logger.LogInformation("Transmission completed");
                     return;
                 }
             }
@@ -1082,8 +1082,8 @@ public class TpTask : ITpTask
                 {
                     var isInBigMapUi = Bv.IsInBigMapUi(capture);
 
-                    // 地图关闭后出现的黑屏、白屏或加载界面均不属于大地图和主界面。
-                    // 必须先观察到这个中间态，避免把传送尚未开始时短暂出现的主界面误判为完成。
+                    // The black screen, white screen or loading interface that appears after the map is closed does not belong to the big map and the main interface.
+                    // This intermediate state must be observed first to avoid mistaking the main interface that appears briefly before the transfer is complete.
                     consecutiveNonUiChecks = isInBigMapUi ? 0 : consecutiveNonUiChecks + 1;
                     observedLoadingState = consecutiveNonUiChecks >= 1;
                 }
@@ -1099,7 +1099,7 @@ public class TpTask : ITpTask
                 blessingCheckCountdown--;
             }
 
-            // 打开大地图期间推送的月卡会在传送之后直接显示，导致检测不到传送完成。
+            // The monthly card pushed while the big map is open will be displayed directly after the transfer, resulting in the completion of the transfer not being detected.
             if (observedLoadingState && !isInMainUi && blessingCheckCountdown == 0)
             {
                 await _blessingOfTheWelkinMoonTask.Start(ct);
@@ -1108,7 +1108,7 @@ public class TpTask : ITpTask
             }
         }
 
-        Logger.LogWarning("传送等待超时，换台电脑吧");
+        Logger.LogWarning("The transmission wait timed out, please change the computer.");
     }
 
     private bool IsGameRegionPointInClickableArea(double clickX, double clickY, double requiredVisibleRadius = 0)
@@ -1117,7 +1117,7 @@ public class TpTask : ITpTask
         var requiredRadius = Math.Max(0, requiredVisibleRadius);
         var edgeMargin = safeMargin + requiredRadius;
 
-        // 屏蔽左上角 UI 遮挡区域；如果需要识别周围图标，则把目标点周围的可见半径也让出来。
+        // Mask the UI occlusion area in the upper left corner; if you need to identify surrounding icons, make sure the visible radius around the target point is also released.
         if (clickX < MapUiForbiddenAreaWidth * _zoomOutMax1080PRatio + requiredRadius
             && clickY < MapUiForbiddenAreaHeight * _zoomOutMax1080PRatio + requiredRadius)
         {
@@ -1181,12 +1181,12 @@ public class TpTask : ITpTask
     }
 
     /// <summary>
-    /// 转换传送点坐标到窗体内需要点击的坐标
+    /// Convert the coordinates of the teleport point to the coordinates that need to be clicked in the form
     /// </summary>
     /// <param name="mapName"></param>
-    /// <param name="bigMapInAllMapRect">大地图在整个游戏地图中的矩形位置（原神坐标系）</param>
-    /// <param name="x">传送点x坐标（原神坐标系）</param>
-    /// <param name="y">传送点y坐标（原神坐标系）</param>
+    /// <param name="bigMapInAllMapRect">The rectangular position of the large map in the entire game map (Genshin Impact coordinate system) </param>
+    /// <param name="x">Transfer point x coordinate (Genshin Impact coordinate system) </param>
+    /// <param name="y">Transfer point y coordinate (Genshin Impact coordinate system) </param>
     /// <returns></returns>
     private (double clickX, double clickY) ConvertToGameRegionPosition(string mapName, Rect bigMapInAllMapRect, double x, double y)
     {
@@ -1200,20 +1200,20 @@ public class TpTask : ITpTask
 
     public async Task CheckInBigMapUi(string? mapName = null)
     {
-        // 尝试打开地图失败后，先回到主界面后再次尝试打开地图
+        // If the attempt to open the map fails, return to the main interface and try to open the map again.
         if (!await TryToOpenBigMapUi(mapName))
         {
             await new ReturnMainUiTask(_runtime).Start(ct);
             await _runtime.Delay(500, ct);
             if (!await TryToOpenBigMapUi(mapName))
             {
-                throw new RetryException("打开大地图失败，请检查按键绑定中「打开地图」按键设置是否和原神游戏中一致！");
+                throw new RetryException("Failed to open the big map. Please check whether the 'Open Map' key setting in the key binding is consistent with the one in the Genshin Impact game!");
             }
         }
     }
 
     /// <summary>
-    /// 尝试打开地图界面
+    /// Try to open the map interface
     /// </summary>
     private async Task<bool> TryToOpenBigMapUi(string? mapName)
     {
@@ -1264,7 +1264,7 @@ public class TpTask : ITpTask
         }
         catch (OperationCanceledException e) when (!ct.IsCancellationRequested && timeoutCts.IsCancellationRequested)
         {
-            throw new TimeoutException($"单次传送超过 {TeleportTimeoutMs / 1000} 秒", e);
+            throw new TimeoutException($"A single transmission exceeds{TeleportTimeoutMs / 1000}Second", e);
         }
     }
 
@@ -1278,9 +1278,9 @@ public class TpTask : ITpTask
             }
             catch (TeleportPanelNotOpenedException e)
             {
-                // 同一视野内点击后未出现面板，重试只会重复点击同一位置。
+                // No panel appears after clicking within the same field of view, and retrying will only result in clicking the same location repeatedly.
                 
-                // 抛出异常按下 ESC 退出大地图，避免影响后续路径追踪任务
+                // If an exception is thrown, press ESC to exit the big map to avoid affecting subsequent path tracking tasks.
                 InputHub.Foreground.Keyboard.KeyPress(User32.VK.VK_ESCAPE);
                 await _runtime.Delay(300, ct);
                 
@@ -1288,12 +1288,12 @@ public class TpTask : ITpTask
             }
             catch (TpPointNotActivate e)
             {
-                // 未激活点位的详情面板会遮挡后续地图操作，重试前先关闭。
-                // 最后一次失败也需要执行清理，避免影响脚本组中的下一个任务。
+                // The details panel of an inactive point will block subsequent map operations, so close it before trying again.
+                // The last failure also needs to be cleaned up to avoid affecting the next task in the script group.
                 InputHub.Foreground.Keyboard.KeyPress(User32.VK.VK_ESCAPE);
                 await _runtime.Delay(300, ct);
-                // throw; // 不抛出异常，继续重试
-                Logger.LogWarning(e.Message + "  重试");
+                // throw; // Do not throw an exception, continue to try again
+                Logger.LogWarning(e.Message + "Try again");
             }
             catch (Exception e) when (IsTaskStopException(e))
             {
@@ -1302,43 +1302,43 @@ public class TpTask : ITpTask
             catch (Exception e)
             {
                 Logger.LogDebug(e, e.Message);
-                Logger.LogWarning("传送异常" + e.Message);
+                Logger.LogWarning("Transmission exception" + e.Message);
                 await _runtime.Delay(300, ct);
             }
         }
 
-        throw new InvalidOperationException("传送失败");
+        throw new InvalidOperationException("Transmission failed");
     }
 
     /// <summary>
-    /// 移动地图到指定传送点位置
-    /// 可能会移动不对，所以可以重试此方法
+    /// Move the map to the specified teleport point location
+    /// The movement may not be correct, so you can try this method again.
     /// </summary>
-    /// <param name="x">目标x坐标</param>
-    /// <param name="y">目标y坐标</param>
-    /// <param name="mapName">地图名称</param>
-    /// <param name="finalZoomLevel">到达目标点的最小缩放等级，只在 MapZoomEnabled 为 True 生效</param>
+    /// <param name="x">Target x coordinate</param>
+    /// <param name="y">Target y coordinate</param>
+    /// <param name="mapName">Map name</param>
+    /// <param name="finalZoomLevel">The minimum zoom level to reach the target point, only takes effect when MapZoomEnabled is True</param>
     public async Task MoveMapTo(double x, double y, string mapName, double finalZoomLevel = 2)
     {
         await MoveMapToCore(x, y, mapName, finalZoomLevel, true, 0);
     }
 
     /// <summary>
-    /// 点击大地图上的指定坐标。
+    /// Click on the specified coordinates on the large map.
     /// </summary>
     /// <remarks>
-    /// 先将目标移动到可点击安全区域，
-    /// 再将原神地图坐标转换为游戏截图区域坐标并点击。
+    /// First move the target to a clickable safe area,
+    /// Then convert the Genshin Impact map coordinates to the game screenshot area coordinates and click.
     /// </remarks>
-    /// <param name="x">目标 x 坐标。</param>
-    /// <param name="y">目标 y 坐标。</param>
-    /// <param name="mapName">大地图名称。</param>
+    /// <param name="x">Target x-coordinate. </param>
+    /// <param name="y">Target y coordinate. </param>
+    /// <param name="mapName">Large map name. </param>
     public async Task ClickMapPoint(double x, double y, string mapName)
     {
         await MoveMapTo(x, y, mapName);
         if (!TryGetClickableTargetPosition(mapName, x, y, 0, out _, out var clickX, out var clickY))
         {
-            throw new Exception($"目标点未移动到可点击区域：map={mapName}, target=({x:0.##},{y:0.##})");
+            throw new Exception($"The target point has not moved to the clickable area: map={mapName}, target=({x:0.##},{y:0.##})");
         }
 
         using var clickCapture = _runtime.CaptureToRectArea();
@@ -1358,7 +1358,7 @@ public class TpTask : ITpTask
         bool allowZoom,
         double requiredVisibleRadius)
     {
-        // 参数初始化
+        // Parameter initialization
         double minZoomLevel = ClampTeleportZoomLevel(finalZoomLevel);
         double maxZoomLevel = GetTeleportTravelZoomLevel();
         double currentZoomLevel = GetCurrentBigMapZoomLevel();
@@ -1366,7 +1366,7 @@ public class TpTask : ITpTask
         var initialMoveState = await GetInitialMoveMapState(x, y, mapName, currentZoomLevel);
         var moveState = initialMoveState.MoveState;
         currentZoomLevel = initialMoveState.ZoomLevel;
-        // 缩小地图到恰当的缩放
+        // Zoom out of the map to the appropriate zoom
         if (allowZoom && _tpConfig.MapZoomEnabled)
         {
             if (moveState.MouseDistance > _tpConfig.MapZoomOutDistance)
@@ -1380,7 +1380,7 @@ public class TpTask : ITpTask
             }
         }
 
-        // 开始移动并放大地图
+        // Start moving and zooming in on the map
         for (var iteration = 0; iteration < _tpConfig.MaxIterations; iteration++)
         {
             var targetClickable = TryGetClickableTargetPosition(mapName, x, y, requiredVisibleRadius, out var targetBigMapRect, out _, out _);
@@ -1421,7 +1421,7 @@ public class TpTask : ITpTask
                 }
             }
 
-            // 非常接近目标点，不再进一步调整
+            // Very close to target point, no further adjustments
             if (moveState.MouseDistance < _tpConfig.Tolerance)
             {
                 if (requiredVisibleRadius <= 0 ||
@@ -1442,23 +1442,23 @@ public class TpTask : ITpTask
 
             int moveMouseX = (int)Math.Round(moveState.MouseDeltaX) * Math.Sign(moveState.XOffset);
             int moveMouseY = (int)Math.Round(moveState.MouseDeltaY) * Math.Sign(moveState.YOffset);
-            // DpiScale 是 Windows 显示缩放倍率，实际拖动和预测必须使用同一口径。
+            // DpiScale is the Windows display scaling factor, actual dragging and prediction must use the same caliber.
             int effectiveMoveMouseX = GetDisplayScaleAdjustedMouseDelta(moveMouseX);
             int effectiveMoveMouseY = GetDisplayScaleAdjustedMouseDelta(moveMouseY);
 
             var mouseMoveResult = await MouseMoveMap(effectiveMoveMouseX, effectiveMoveMouseY);
             await _runtime.Delay(30, ct);
 
-            // 推算理论上的移动后坐标 (惯性预测)
+            // Calculate the theoretical coordinates after movement (inertial prediction)
             Point2f predictedPoint = moveState.CenterPoint + new Point2f(
                 (float)(mouseMoveResult.SentDeltaX * currentZoomLevel / _tpConfig.MapScaleFactor),
                 (float)(mouseMoveResult.SentDeltaY * currentZoomLevel / _tpConfig.MapScaleFactor));
 
             try
             {
-                var newCenterPoint = GetPositionFromBigMap(mapName, predictedPoint); // 随循环更新的地图中心
+                var newCenterPoint = GetPositionFromBigMap(mapName, predictedPoint); // Map center updated with loop
 
-                // 计算识别坐标与预测坐标的偏差
+                // Calculate the deviation between the recognized coordinates and the predicted coordinates
                 double jumpDistance = Math.Sqrt(Math.Pow(newCenterPoint.X - predictedPoint.X, 2) + Math.Pow(newCenterPoint.Y - predictedPoint.Y, 2));
                 double expectedMoveLen = Math.Sqrt(mouseMoveResult.SentDeltaX * mouseMoveResult.SentDeltaX + mouseMoveResult.SentDeltaY * mouseMoveResult.SentDeltaY) * currentZoomLevel / _tpConfig.MapScaleFactor;
                 double predictedDeltaX = predictedPoint.X - moveState.CenterPoint.X;
@@ -1468,10 +1468,10 @@ public class TpTask : ITpTask
                 double actualMoveLen = Math.Sqrt(actualDeltaX * actualDeltaX + actualDeltaY * actualDeltaY);
                 double moveRatio = expectedMoveLen > 0 ? actualMoveLen / expectedMoveLen : 0;
                 double moveDirectionCos = GetMoveDirectionCos(predictedDeltaX, predictedDeltaY, actualDeltaX, actualDeltaY);
-                // 如果识别结果和本次拖动的距离/方向明显不一致，则判定为低特征区域误识别，进入盲走推算。
+                // If the recognition result is obviously inconsistent with the distance/direction of this drag, it will be judged as a misrecognition of a low-feature area and blind calculation will be entered.
                 if (IsMapMoveRecognitionAnomaly(expectedMoveLen, actualMoveLen, moveRatio, moveDirectionCos, jumpDistance))
                 {
-                    throw new MapPositionNotRecognizedException("中心点识别坐标异常跳跃");
+                    throw new MapPositionNotRecognizedException("Center point identification coordinates jump abnormally");
                 }
 
                 moveState = GetMoveMapState(newCenterPoint, x, y, currentZoomLevel);
@@ -1482,7 +1482,7 @@ public class TpTask : ITpTask
                 exceptionTimes++;
                 if (exceptionTimes > 5)
                 {
-                    throw new Exception("多次中心点识别失败或异常，惯性推算失效，重新传送");
+                    throw new Exception("Multiple center point identification failures or abnormalities, inertial estimation failure, retransmission");
                 }
 
                 moveState = GetMoveMapState(predictedPoint, x, y, currentZoomLevel);
@@ -1612,7 +1612,7 @@ public class TpTask : ITpTask
             return (recoveredState.MoveState, recoveredState.ZoomLevel);
         }
 
-        throw new Exception("初始识别失败且切换区域后依然无效");
+        throw new Exception("Initial recognition failed and remains invalid after switching regions.");
     }
 
     private async Task<(bool Success, MapMoveState MoveState, double ZoomLevel)> TryRecoverMoveMapStateByZoom(
@@ -1666,12 +1666,12 @@ public class TpTask : ITpTask
     }
 
     /// <summary>
-    /// 点击并移动鼠标
+    /// Click and move mouse
     /// </summary>
-    /// <param name="x1">鼠标初始位置x</param>
-    /// <param name="y1">鼠标初始位置y</param>
-    /// <param name="x2">鼠标移动后位置x</param> 
-    /// <param name="y2">鼠标移动后位置y</param>
+    /// <param name="x1">Initial mouse position x</param>
+    /// <param name="y1">Initial mouse position y</param>
+    /// <param name="x2">Position x</param> after mouse movement 
+    /// <param name="y2">Position y</param> after moving the mouse
     public async Task MouseClickAndMove(int x1, int y1, int x2, int y2)
     {
         // GlobalMethod.MoveMouseTo(x1, y1);
@@ -1688,9 +1688,9 @@ public class TpTask : ITpTask
     }
 
     /// <summary>
-    /// 调整地图的缩放等级（整数缩放级别）。
+    /// Adjust the map's zoom level (integer zoom level).
     /// </summary>
-    /// <param name="zoomLevel">目标等级：1-6。整数。随着数字变大地图越小，细节越少。</param>
+    /// <param name="zoomLevel">Target level: 1-6. integer. As the numbers get larger the map gets smaller and has less detail. </param>
     [Obsolete]
     public async Task AdjustMapZoomLevel(int zoomLevel)
     {
@@ -1698,17 +1698,17 @@ public class TpTask : ITpTask
     }
 
     /// <summary>
-    /// 将大地图缩放等级设置为指定值
+    /// Sets the large map zoom level to the specified value
     /// </summary>
     /// <remarks>
-    /// 缩放等级说明：
-    /// - 数值范围：1.0(最大地图) 到 6.0(最小地图)
-    /// - 缩放效果：数值越大，地图显示范围越广，细节越少
-    /// - 缩放位置：1.0 对应缩放条最上方，6.0 对应缩放条最下方
-    /// - 推荐范围：建议在 2.0 到 5.0 之间调整，过大或过小可能影响操作
+    /// Zoom level description:
+    /// - Value range: 1.0 (largest map) to 6.0 (smallest map)
+    /// - Zoom effect: The larger the value, the wider the map display range and the fewer details.
+    /// - Zoom position: 1.0 corresponds to the top of the zoom bar, 6.0 corresponds to the bottom of the zoom bar
+    /// - Recommended range: It is recommended to adjust between 2.0 and 5.0. If it is too large or too small, it may affect the operation.
     /// </remarks>
-    /// <param name="zoomLevel">当前缩放等级：1.0-6.0，浮点数。</param>
-    /// <param name="targetZoomLevel">目标缩放等级：1.0-6.0，浮点数。</param>
+    /// <param name="zoomLevel">Current zoom level: 1.0-6.0, floating point number. </param>
+    /// <param name="targetZoomLevel">Target zoom level: 1.0-6.0, floating point number. </param>
     public async Task AdjustMapZoomLevel(double zoomLevel, double targetZoomLevel)
     {
         targetZoomLevel = ClampBigMapZoomLevel(targetZoomLevel);
@@ -1877,7 +1877,7 @@ public class TpTask : ITpTask
 
         double safeForbiddenX = forbiddenWidth + avoidPadding;
         double safeForbiddenY = forbiddenHeight + avoidPadding;
-        // 同时尝试让起点或终点绕到分层按钮栏的左侧、上方或下方，尽量保留原拖动位移。
+        // At the same time, try to make the starting point or end point go around to the left, above, or below the layered button bar, trying to retain the original dragging displacement.
         double leftOfLayerPanel = layerPanel.Left - avoidPadding;
         double aboveLayerPanel = layerPanel.Top - avoidPadding;
         double belowLayerPanel = layerPanel.Bottom + avoidPadding;
@@ -1924,7 +1924,7 @@ public class TpTask : ITpTask
 
     private async Task<(int SentDeltaX, int SentDeltaY, int Steps, double StartX, double StartY, double EndX, double EndY, double ActualDeltaX, double ActualDeltaY)> MouseMoveMap(int pixelDeltaX, int pixelDeltaY)
     {
-        // 起点向预期拖动方向的反方向偏移，并保留随机性；位移按可拖动地图区域裁剪。
+        // The starting point is offset in the opposite direction from the expected dragging direction, preserving randomness; the displacement is clipped to the draggable map area.
         double startX = 0;
         double startY = 0;
         double endX = 0;
@@ -1947,7 +1947,7 @@ public class TpTask : ITpTask
             double dragRatio = Math.Min(1, Math.Min(dragRatioByX, dragRatioByY));
             double forbiddenWidth = MapUiForbiddenAreaWidth * scale;
             double forbiddenHeight = MapUiForbiddenAreaHeight * scale;
-            // 纵向沿用分层按钮的识别范围，横向从右侧对齐并向内多留一点余量。
+            // Use the recognition range of the layered button vertically, align it from the right side and leave a little more margin inward.
             double layerPanelWidth = MapLayerPanelWidth * scale;
             var layerPanel = new Rect2d(
                 rect.Width - layerPanelWidth,
@@ -2179,7 +2179,7 @@ public class TpTask : ITpTask
         var rect = new Rect();
         NewRetry.Do(() =>
         {
-            // 判断是否在地图界面
+            // Determine whether it is in the map interface
             using var ra = _runtime.CaptureToRectArea();
             using var mapScaleButtonRa = ra.Find(GetQuickTeleportRecognitionObject("MapScaleButton", ra));
             if (mapScaleButtonRa.IsExist())
@@ -2188,28 +2188,28 @@ public class TpTask : ITpTask
                 {
                     if (!TryGetBigMapRect(ra, mapName, out rect))
                     {
-                        throw new RetryException("大地图范围识别失败");
+                        throw new RetryException("Large map range recognition failed");
                     }
                 }
                 catch (Exception)
                 {
-                    rect = default; // 发生异常视为识别失败
+                    rect = default; // An exception is considered a recognition failure
                 }
 
                 if (rect == default)
                 {
-                    throw new RetryException("识别大地图位置失败");
+                    throw new RetryException("Failed to identify large map location");
                 }
             }
             else
             {
-                throw new RetryException("当前不在地图界面");
+                throw new RetryException("Currently not in the map interface");
             }
         }, TimeSpan.FromMilliseconds(BigMapRectRetryIntervalMs), 5);
 
         if (rect == default)
         {
-            throw new InvalidOperationException("多次重试后，识别大地图位置失败");
+            throw new InvalidOperationException("After multiple retries, identifying the location on the big map failed.");
         }
 
         return rect;
@@ -2222,7 +2222,7 @@ public class TpTask : ITpTask
 
     private Point2f GetBigMapCenterPoint(string mapName, Point2f? expectedCenterPoint)
     {
-        // 判断是否在地图界面
+        // Determine whether it is in the map interface
         using var ra = _runtime.CaptureToRectArea();
         using var mapScaleButtonRa = ra.Find(GetQuickTeleportRecognitionObject("MapScaleButton", ra));
         if (mapScaleButtonRa.IsExist())
@@ -2231,14 +2231,14 @@ public class TpTask : ITpTask
 
             if (point.IsEmpty())
             {
-                throw new MapPositionNotRecognizedException("大地图特征点匹配识别位置失败");
+                throw new MapPositionNotRecognizedException("Large map feature point matching and identification location failed");
             }
 
             return point;
         }
         else
         {
-            throw new InvalidOperationException("当前不在地图界面");
+            throw new InvalidOperationException("Currently not in the map interface");
         }
     }
 
@@ -2254,12 +2254,12 @@ public class TpTask : ITpTask
         }
         catch (Exception ex)
         {
-            throw new MapPositionNotRecognizedException("大地图特征点匹配引发异常：" + ex.Message, ex);
+            throw new MapPositionNotRecognizedException("Large map feature point matching causes an exception:" + ex.Message, ex);
         }
 
         if (imagePoint.IsEmpty())
         {
-            throw new MapPositionNotRecognizedException("大地图特征点匹配识别位置失败");
+            throw new MapPositionNotRecognizedException("Large map feature point matching and identification location failed");
         }
 
         var (x, y) = (imagePoint.X, imagePoint.Y);
@@ -2329,13 +2329,13 @@ public class TpTask : ITpTask
     }
 
     /// <summary>
-    /// 当无法获取当前位置时，直接根据目标坐标强制计算并跃迁到对应区域的地图
+    /// When the current position cannot be obtained, it is directly calculated based on the target coordinates and jumps to the map of the corresponding area.
     /// </summary>
     private async Task<Point2f?> ForceJumpToTargetArea(double x, double y, string mapName)
     {
         if (mapName == MapTypes.Teyvat.ToString())
         {
-            string targetCountry = "当前位置";
+            string targetCountry = "Current location";
             double minDistance = double.MaxValue;
             foreach (var (country, position) in MapLazyAssets.Get().CountryPositions)
             {
@@ -2347,7 +2347,7 @@ public class TpTask : ITpTask
                 }
             }
 
-            if (targetCountry != "当前位置")
+            if (targetCountry != "Current location")
             {
                 await SwitchArea(targetCountry);
                 if (TryGetCountryCenterPoint(targetCountry, out var centerPoint))
@@ -2416,21 +2416,21 @@ public class TpTask : ITpTask
     }
 
     /// <summary>
-    /// 获取最接近的N个传送点坐标和所处区域
+    /// Get the coordinates and areas of the closest N teleport points
     /// </summary>
     /// <param name="x"></param>
     /// <param name="y"></param>
-    /// <param name="n">获取最近的 n 个传送点</param>
+    /// <param name="n">Get the nearest n teleport points</param>
     /// <returns></returns>
     public List<GiTpPosition> GetNearestNTpPoints(double x, double y, string mapName, int n = 1)
     {
-        // 检查 n 的合法性
+        // Check the validity of n
         if (n < 1)
         {
             throw new ArgumentException("The value of n must be greater than or equal to 1.", nameof(n));
         }
 
-        // 按距离排序并选择前 n 个点
+        // Sort by distance and select first n points
         return MapLazyAssets.Get().ScenesDic[mapName].Points
             .OrderBy(tp => Math.Pow(tp.X - x, 2) + Math.Pow(tp.Y - y, 2))
             .Take(n)
@@ -2439,7 +2439,7 @@ public class TpTask : ITpTask
 
     public async Task<bool> SwitchRecentlyCountryMap(double x, double y, string? forceCountry = null)
     {
-        // 识别当前位置
+        // Identify current location
         var minDistance = double.MaxValue;
         var bigMapCenterPointNullable = GetPositionFromBigMapNullable(MapTypes.Teyvat.ToString());
 
@@ -2449,12 +2449,12 @@ public class TpTask : ITpTask
             minDistance = Math.Sqrt(Math.Pow(bigMapCenterPoint.X - x, 2) + Math.Pow(bigMapCenterPoint.Y - y, 2));
             if (minDistance < 50)
             {
-                // 点位很近的情况下不切换
+                // Do not switch when the points are very close
                 return false;
             }
         }
 
-        string minCountry = "当前位置";
+        string minCountry = "Current location";
         foreach (var (country, position) in MapLazyAssets.Get().CountryPositions)
         {
             var distance = Math.Sqrt(Math.Pow(position[0] - x, 2) + Math.Pow(position[1] - y, 2));
@@ -2465,7 +2465,7 @@ public class TpTask : ITpTask
             }
         }
 
-        if (minCountry != "当前位置")
+        if (minCountry != "Current location")
         {
             if (forceCountry != null)
             {
@@ -2490,7 +2490,7 @@ public class TpTask : ITpTask
     }
 
     /// <summary>
-    /// 地区中文名对应的游戏内显示文本。未登记的地区（如层岩巨渊等子地图）按原文匹配，与改造前行为一致。
+    /// The in-game text corresponding to the Chinese name of the region. Unregistered areas (such as Strata Abyss and other sub-maps) are matched according to the original text, consistent with the behavior before the transformation.
     /// </summary>
     private string GetAreaGameText(string areaName)
     {
@@ -2521,7 +2521,7 @@ public class TpTask : ITpTask
                 await _runtime.Delay(50, ct);
                 await WaitForAreaSelectionApplied(areaName, minCountryLocalized, clickedCandidateRect);
                 RememberAreaSwitchCenterPoint(areaName);
-                Logger.LogInformation("切换到区域：{Country}", areaName);
+                Logger.LogInformation("Switch to region: {Country}", areaName);
                 return true;
             }
 
@@ -2532,9 +2532,9 @@ public class TpTask : ITpTask
         }
 
         Logger.LogWarning(
-            "切换区域失败：{Country}，OCR候选：{Candidates}",
+            "Failed to switch area: {Country}, OCR candidate: {Candidates}",
             areaName,
-            string.IsNullOrWhiteSpace(candidatesText) ? "无" : candidatesText);
+            string.IsNullOrWhiteSpace(candidatesText) ? "none" : candidatesText);
         return false;
     }
 
@@ -2572,7 +2572,7 @@ public class TpTask : ITpTask
             }
         }
 
-        Logger.LogDebug("区域选择动画等待达到上限：{Country}", areaName);
+        Logger.LogDebug("Area selection animation wait reaches upper limit: {Country}", areaName);
     }
 
     private static bool IsSameSwitchAreaCandidatePosition(Rect clickedCandidateRect, Region candidate)
@@ -2600,9 +2600,9 @@ public class TpTask : ITpTask
     {
         return new Dictionary<string, string[]>
         {
-            ["渊下宫"] = ["渊下宮"],
-            ["蒙德"] = ["蒙徳"],
-            ["纳塔"] = ["娜塔"],
+            ["Yuanxia Palace"] = ["Yuanxia Palace"],
+            ["Mond"] = ["Mond"],
+            ["Nata"] = ["Nata"],
         };
     }
 
@@ -2638,7 +2638,7 @@ public class TpTask : ITpTask
     {
         var layerSwitchClicked = false;
         var groundLayerClicked = false;
-        // 图层按钮的出现、展开和选中都有固定时长的界面动画，不能随传送操作速度缩短。
+        // The appearance, expansion, and selection of layer buttons have fixed-duration interface animations that cannot be shortened with the speed of the transfer operation.
         for (var attempt = 0; attempt < 38; attempt++)
         {
             using var capture = _runtime.CaptureToRectArea();
@@ -2684,40 +2684,40 @@ public class TpTask : ITpTask
             }
         }
 
-        Logger.LogWarning("切换到地表地图后校验超时");
-        throw new TimeoutException("切换到地表地图后校验超时");
+        Logger.LogWarning("Verification times out after switching to surface map");
+        throw new TimeoutException("Verification times out after switching to surface map");
     }
 
     private async Task<TeleportPanelResult> HandleTeleportPanel(
         ImageRegion imageRegion,
         GiTpPosition? targetTp)
     {
-        // 1. 判断是否在地图界面；已离开大地图视为传送已确认。
+        // 1. Determine whether you are in the map interface; if you have left the big map, it is deemed that the transfer has been confirmed.
         var isInBigMapUi = Bv.IsInBigMapUi(imageRegion);
         if (!isInBigMapUi)
         {
             return TeleportPanelResult.Confirmed;
         }
 
-        // 2. 判断是否已经点出传送按钮。
+        // 2. Determine whether the send button has been clicked.
         var teleportButton = imageRegion.Find(GetQuickTeleportRecognitionObject("TeleportButton", imageRegion));
         using var ownedTeleportButton = teleportButton;
         if (!teleportButton.IsEmpty())
         {
             await PressTeleportConfirmKey();
-            return TeleportPanelResult.Confirmed; // 可以传送了，结束
+            return TeleportPanelResult.Confirmed; // It's ready to be transferred. It's over.
         }
 
-        // 3. 没点出传送按钮：可能是未激活点/标点的详情面板，或选择传送点选项列表。
-        //    先识别并点击与目标匹配的候选；本帧没有有效候选则继续等待，
-        //    避免把地图 UI 误匹配当候选点。超时后由调用方视为面板未打开。
+        // 3. The transfer button is not clicked: it may be that the details panel of the point/punctuation point is not activated, or the transfer point option list is selected.
+        //    First identify and click on the candidate that matches the target; if there is no valid candidate in this frame, continue to wait.
+        //    Avoid mismatching map UI as candidate points. After the timeout, the caller considers that the panel is not open.
         var candidate = await TryClickMapChooseCandidate(imageRegion, targetTp);
         if (candidate == null)
         {
             return TeleportPanelResult.Waiting;
         }
 
-        // 4. 已点选项列表中的传送点（未激活点位也会出现在列表里），等待传送按钮。
+        // 4. Click the teleport point in the options list (inactive points will also appear in the list), and wait for the teleport button.
         for (var clickAttempt = 1; clickAttempt <= MapChooseCandidateClickRetryCount; clickAttempt++)
         {
             var result = await WaitAndPressTeleportConfirm(targetTp);
@@ -2727,10 +2727,10 @@ public class TpTask : ITpTask
             }
 
             Logger.LogWarning(
-                "地图候选点击 #{Attempt} 未生效：type={IconType} text={Text}，候选列表仍然存在",
+                "Map candidate click #{Attempt} is not effective: type={IconType} text={Text}, the candidate list still exists",
                 clickAttempt,
                 candidate.IconType,
-                string.IsNullOrWhiteSpace(candidate.Text) ? "未识别" : candidate.Text);
+                string.IsNullOrWhiteSpace(candidate.Text) ? "Not recognized" : candidate.Text);
             if (clickAttempt >= MapChooseCandidateClickRetryCount)
             {
                 return TeleportPanelResult.RetryPoint;
@@ -2740,7 +2740,7 @@ public class TpTask : ITpTask
             candidate = await TryClickMapChooseCandidate(retryCapture, targetTp);
             if (candidate == null)
             {
-                // 重试时列表已消失或不再有匹配项：当成未激活点/标点，换点重试。
+                // When retrying, the list has disappeared or there are no more matching items: treat it as an inactive point/punctuation point, change the point and try again.
                 return TeleportPanelResult.RetryPoint;
             }
 
@@ -2765,7 +2765,7 @@ public class TpTask : ITpTask
                 return TeleportPanelResult.Confirmed;
             }
 
-            // 点完候选后出现传送按钮，或选项本身就是可传送点。
+            // A transfer button appears after clicking on the candidate, or the option itself is a transferable point.
             var teleportButton = screen.Find(GetQuickTeleportRecognitionObject("TeleportButton", screen));
             using var ownedTeleportButton = teleportButton;
             if (!teleportButton.IsEmpty())
@@ -2777,7 +2777,7 @@ public class TpTask : ITpTask
             candidateVerificationCountdown--;
             if (candidateVerificationCountdown == 0)
             {
-                // 同一截图识别一次即可；列表仍在则点击未生效（点了未激活项或点空）。
+                // The same screenshot can be recognized once; if the list is still there, clicking will not take effect (clicking on an inactive item or clicking empty).
                 if (GetPreferredMapChooseCandidate(screen, targetTp) != null)
                 {
                     return TeleportPanelResult.RetryPoint;
@@ -2917,17 +2917,17 @@ public class TpTask : ITpTask
 
         if (!IsGameRegionPointInClickableArea(clickX, clickY, clickView.RequiredVisibleRadius))
         {
-            failureReason = "校正后的目标坐标不在可点击区域";
+            failureReason = "The corrected target coordinates are not in the clickable area";
             failure = AbsoluteMapClickFailure.OutsideClickableArea;
         }
         else if (uncertainty > maxAllowedUncertainty)
         {
-            failureReason = $"地图定位精度不足：uncertainty={uncertainty:0.0}, allowed={maxAllowedUncertainty:0.0}";
+            failureReason = $"The map positioning accuracy is insufficient: uncertainty={uncertainty:0.0}, allowed={maxAllowedUncertainty:0.0}";
             failure = AbsoluteMapClickFailure.InsufficientPrecision;
         }
         else if (targetCorrection > maxAllowedUncertainty)
         {
-            failureReason = $"地图校正量超过相邻点安全距离：correction={targetCorrection:0.0}, allowed={maxAllowedUncertainty:0.0}";
+            failureReason = $"The map correction amount exceeds the safe distance of adjacent points: correction={targetCorrection:0.0}, allowed={maxAllowedUncertainty:0.0}";
             failure = AbsoluteMapClickFailure.NeighborSafetyDistance;
         }
         else
@@ -3272,7 +3272,7 @@ public class TpTask : ITpTask
     }
 
     /// <summary>
-    /// 识别候选列表一次并点击；模板/OCR 对同一帧结果确定，不做稳定复检。
+    /// Identify the candidate list once and click; Template/OCR determines the result of the same frame and does not perform stable re-checking.
     /// </summary>
     private async Task<MapChooseCandidate?> TryClickMapChooseCandidate(
         ImageRegion imageRegion,
@@ -3292,7 +3292,7 @@ public class TpTask : ITpTask
         ImageRegion imageRegion,
         GiTpPosition? targetTp)
     {
-        // 图标+文字行优先；匹配不到再按目标名称扫整列 OCR。
+        // The icon + text line is given priority; if there is no match, scan the entire OCR column by the target name.
         var candidates = GetMapChooseCandidates(imageRegion);
         if (candidates.Count > 0)
         {
@@ -3317,7 +3317,7 @@ public class TpTask : ITpTask
             return null;
         }
 
-        // 图标匹配失败时的回退：候选列 220 宽范围内 OCR，必须唯一命中目标名称。
+        // Fallback when icon match fails: Candidate column 220 wide range OCR, must hit target name uniquely.
         var assetScale = imageRegion.Width / 1920d;
         var textSearchRect = new Rect(
             _assets.MapChooseIconRoi.Right - (int)Math.Round(12 * assetScale),
@@ -3378,7 +3378,7 @@ public class TpTask : ITpTask
     }
 
     /// <summary>
-    /// 在 MapChooseIconRoi 内全匹配一遍图标，并对每行做文字识别。
+    /// Match all icons in MapChooseIconRoi and perform text recognition on each line.
     /// </summary>
     private List<MapChooseCandidate> GetMapChooseCandidates(ImageRegion imageRegion)
     {
@@ -3386,7 +3386,7 @@ public class TpTask : ITpTask
         var isHdrCapture = _config.CaptureMode == nameof(CaptureModes.WindowsGraphicsCaptureHdr);
         var threshold = isHdrCapture ? 0.7 : 0.8;
 
-        // 在 MapChooseIconRoi 内全匹配一遍图标。
+        // Match all icons in MapChooseIconRoi.
         var mapChooseIconRoi = imageRegion.CacheGreyMat[_assets.MapChooseIconRoi];
         using var ownedMapChooseIconRoi = mapChooseIconRoi;
         for (var i = 0; i < _assets.MapChooseIconGreyMatList.Count; i++)
@@ -3399,7 +3399,7 @@ public class TpTask : ITpTask
                 null,
                 threshold);
 
-            // 按高度排序，自上而下处理每一行。
+            // Sort by height, processing each row from top to bottom.
             foreach (var relativeIconRect in iconRects.OrderBy(x => x.Y))
             {
                 var iconRect = new Rect(
@@ -3412,7 +3412,7 @@ public class TpTask : ITpTask
                     continue;
                 }
 
-                // 图标右侧 220 宽度的文字区域。
+                // 220 width text area to the right of the icon.
                 var textRect = new Rect(iconRect.X + iconRect.Width, iconRect.Y - 8, 220, iconRect.Height + 16).ClampTo(imageRegion.SrcMat);
                 if (textRect.Width <= 0 || textRect.Height <= 0)
                 {
@@ -3426,13 +3426,13 @@ public class TpTask : ITpTask
                     {
                         RecognitionType = RecognitionTypes.ColorRangeAndOcr,
                         ColorConversionCode = ColorConversionCodes.BGR2HLS,
-                        LowerColor = new Scalar(0, 245, 0), // 只取高亮白色文字
+                        LowerColor = new Scalar(0, 245, 0), // Only highlight white text
                         UpperColor = new Scalar(180, 255, 15),
                     });
                     text = CleanCandidateText(textRegion.Text);
                 }
 
-                // 真实候选行一定有选项文字。无文字/单字匹配多半是地图 UI 误匹配（如 Domain.png），不能点。
+                // Real candidate rows must have option text. No text/single word matching is probably a mismatch by the map UI (such as Domain.png) and cannot be clicked.
                 if (text.Length <= 1)
                 {
                     continue;
@@ -3473,7 +3473,7 @@ public class TpTask : ITpTask
         var targetName = NormalizeCandidateText(targetTp?.Name?.Trim() ?? string.Empty);
         if (string.IsNullOrEmpty(targetName))
         {
-            return orderedByY[0]; // 无目标名称时与老版本一样，点最上一条
+            return orderedByY[0]; // When there is no target name, it is the same as the old version. Click on the top item.
         }
 
         MapChooseCandidate? best = null;
@@ -3490,14 +3490,14 @@ public class TpTask : ITpTask
 
         if (bestScore <= 0 || best == null)
         {
-            return orderedByY[0]; // 名称对不上则回退最上一条
+            return orderedByY[0]; // If the name does not match, return to the previous item.
         }
 
         return best;
     }
 
     /// <summary>
-    /// OCR 文字与 tp.json 名称的相似度：OCR 中与名称重复出现的字符个数（无下限）。
+    /// Similarity between OCR text and tp.json name: the number of characters that appear repeatedly with the name in OCR (no lower limit).
     /// </summary>
     private static int GetCandidateNameOverlapScore(string candidateText, string normalizedTargetName)
     {
@@ -3555,10 +3555,10 @@ public class TpTask : ITpTask
 
     private async Task ClickMapChooseCandidate(ImageRegion imageRegion, MapChooseCandidate candidate)
     {
-        // 候选列表有个动画，识别到以后一定要再等一会点击
+        // There is an animation in the candidate list. After recognition, you must wait for a while to click.
         var time = _config.QuickTeleportConfig.TeleportListClickDelay;
         await _runtime.Delay(time < 200 ? 200 : time, ct);
-        Logger.LogInformation("点击候选列表：{Text}", candidate.Text);
+        Logger.LogInformation("Click on the candidate list: {Text}", candidate.Text);
         imageRegion.ClickTo(candidate.ClickRect.X, candidate.ClickRect.Y, candidate.ClickRect.Width, candidate.ClickRect.Height);
         await _runtime.Delay(150, ct);
     }
@@ -3592,7 +3592,7 @@ public class TpTask : ITpTask
     }
 
     /// <summary>
-    /// 给定的映射关系可以表示成 (x, y) 对的形式，其中 x 是输入值，y 是输出值
+    /// A given mapping relationship can be expressed in the form of (x, y) pairs, where x is the input value and y is the output value
     ///    1 - 1
     ///  0.8 - 2
     ///  0.6 - 3
@@ -3606,7 +3606,7 @@ public class TpTask : ITpTask
     public double GetBigMapZoomLevel(ImageRegion region)
     {
         var s = Bv.GetBigMapScale(region);
-        // 1~6 的缩放等级
+        // Zoom levels 1~6
         return (-5 * s) + 6;
     }
 }

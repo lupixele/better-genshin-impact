@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Interop;
@@ -9,9 +9,9 @@ namespace BetterGenshinImpact.Helpers;
 public class DpiHelper
 {
     /// <summary>
-    /// 所在显示器的纵向缩放比例。只能主线程调用
+    /// The vertical scaling of the display. Can only be called from the main thread
     /// </summary>
-    /// <param name="gameWindowHandle">当前运行环境的游戏窗口句柄；为 0（截图器未启动）时按主窗口所在显示器计算</param>
+    /// <param name="gameWindowHandle">The game window handle of the current running environment; when it is 0 (the screenshot maker is not started), it is calculated based on the monitor where the main window is located</param>
     public static float GetScaleY(nint gameWindowHandle)
     {
         if (Environment.OSVersion.Version >= new Version(6, 3)

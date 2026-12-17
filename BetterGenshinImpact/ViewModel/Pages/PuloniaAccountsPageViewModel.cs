@@ -18,80 +18,80 @@ using Wpf.Ui;
 namespace BetterGenshinImpact.ViewModel.Pages;
 
 /// <summary>
-/// 账户页：顶部是本实例当前账户（修改立即保存），左侧是账户列表，右侧是所选账户的详情（概况、登录资料、路线 CD、首领领奖、狛荷屋）。
-/// 概况与登录资料是草稿，“保存”一次保存整个目录（带凭据草稿、检查修订）；删除账户确认后立即保存。
-/// 路线 CD 与首领领奖是所选账户的账户进度，不属于草稿，见 PuloniaAccountsPageViewModel.Progress.cs；
-/// 读取 UID、采集图片与测试切换等游戏操作见 PuloniaAccountsPageViewModel.Game.cs；
-/// “狛荷屋”页签跳转到狛荷屋页面，见 PuloniaAccountsPageViewModel.AccountRecords.cs。
+/// Account page: The top is the current account of this instance (modifications are saved immediately), the left is the account list, and the right is the details of the selected account (overview, login information, route CD, leader's reward, and Koga House).
+/// The profile and login information are drafts, and "Save" saves the entire directory (with draft credentials, checking revisions) at once; it is saved immediately after deleting the account and confirming it.
+/// Route CD and leader reward are the account progress of the selected account and do not belong to the draft, see PuloniaAccountsPageViewModel.Progress.cs;
+/// For game operations such as reading UID, collecting pictures and testing switching, see PuloniaAccountsPageViewModel.Game.cs;
+/// The "Koheya" tab jumps to the Koheya page, see PuloniaAccountsPageViewModel.AccountRecords.cs.
 /// </summary>
 public partial class PuloniaAccountsPageViewModel : ViewModel
 {
-    /// <summary>只有一个账户时的页首说明，文字按统筹设计 9.3 节。</summary>
-    private const string SingleAccountHeader = "只有一个账号时不需要任何设置。有多个账号时，在这里添加账户，并在标题栏选择每个实例当前运行的账户。";
+    /// <summary>Header description when there is only one account, the text is designed according to Section 9.3. </summary>
+    private const string SingleAccountHeader = "No settings are required when there is only one account. If there are multiple accounts, add the account here and select the account currently running for each instance in the title bar.";
 
-    /// <summary>有多个账户时的页首说明。</summary>
-    private const string MultipleAccountsHeader = "为每个账户填写 UID，并在标题栏或本页顶部选择每个实例当前运行的账户；需要 BetterGI 自动切换时，再填写登录资料。";
+    /// <summary>Header description when you have multiple accounts. </summary>
+    private const string MultipleAccountsHeader = "Fill in the UID for each account, and select the account under which each instance is currently running in the title bar or at the top of this page; fill in the login information when you need BetterGI to automatically switch.";
 
-    /// <summary>账户目录、实例当前账户与删除检查的应用服务。</summary>
+    /// <summary>Account directory, instance current account and deletion check application services. </summary>
     private readonly IPuloniaAccountService _accounts;
 
-    /// <summary>账户图片的存储入口（导入图片时新建文件）。</summary>
+    /// <summary>Storage entrance for account pictures (create a new file when importing pictures). </summary>
     private readonly PuloniaTaskStore _store;
 
-    /// <summary>页面所在的 UI 线程；账户服务的事件可能来自后台线程。</summary>
+    /// <summary>The UI thread where the page is located; events of the account service may come from the background thread. </summary>
     private readonly Dispatcher _dispatcher;
 
-    /// <summary>上次读取或保存的目录修订，保存时据此检查冲突。</summary>
+    /// <summary>The directory revision last read or saved, against which conflicts are checked when saving. </summary>
     private long _revision;
 
-    /// <summary>上次读取或保存的账户顺序，用于判断是否调整过顺序。</summary>
+    /// <summary>The last account sequence read or saved, used to determine whether the sequence has been adjusted. </summary>
     private IReadOnlyList<string> _savedOrder = [];
 
-    /// <summary>是否已经成功读取过账户目录。</summary>
+    /// <summary>Whether the account directory has been successfully read. </summary>
     private bool _loaded;
 
-    /// <summary>页面是否可见；只在可见时响应账户变化事件。</summary>
+    /// <summary>Whether the page is visible; only respond to account change events when it is visible. </summary>
     private bool _isActive;
 
-    /// <summary>本实例当前账户 ID；“未确定”时为 null。</summary>
+    /// <summary>Current account ID of this instance; null if "undetermined". </summary>
     private string? _currentAccountId;
 
-    /// <summary>最近一次保存成功时的凭据或关联数据警告；没有警告时为 null，删除账户后的说明据此补充。</summary>
+    /// <summary>The credential or associated data warning when the last save was successful; null if there is no warning, and the instructions after deleting the account will be supplemented accordingly. </summary>
     private string? _lastSaveWarning;
 
-    /// <summary>账户目录草稿，顺序即界面显示顺序。</summary>
+    /// <summary>Account directory draft, the order is the interface display order. </summary>
     public ObservableCollection<PuloniaAccountItemViewModel> Accounts { get; } = [];
 
-    /// <summary>顶部“本实例当前账户”的选项：已保存的账户。</summary>
+    /// <summary>The option of "Current Account of this Instance" at the top: saved account. </summary>
     public ObservableCollection<PuloniaAccountChoiceViewModel> CurrentAccountOptions { get; } = [];
 
-    /// <summary>当前查看与编辑的账户。</summary>
+    /// <summary>The account currently being viewed and edited. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TestSwitchHint))]
     private PuloniaAccountItemViewModel? _selectedAccount;
 
-    /// <summary>右侧详情当前页签：0 为概况，1 为登录资料，2 为路线 CD，3 为首领领奖，4 为狛荷屋。</summary>
+    /// <summary>Details on the right side of the current page: 0 is the overview, 1 is the login information, 2 is the route CD, 3 is the leader to receive the prize, and 4 is the Komaga House. </summary>
     [ObservableProperty] private int _selectedDetailTabIndex;
 
-    /// <summary>最近一次操作的结果说明。</summary>
+    /// <summary>Result description of the latest operation. </summary>
     [ObservableProperty] private string _message = "";
 
-    /// <summary>读写或游戏操作进行中，期间禁止编辑和其他操作。</summary>
+    /// <summary>Reading, writing or game operations are in progress. Editing and other operations are prohibited during this period. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanEdit))]
     private bool _isBusy;
 
     /// <summary>
-    /// 建立账户页视图模型；构造过程不读写文件。
+    /// Establish the account page view model; the construction process does not read or write files.
     /// </summary>
-    /// <param name="accounts">账户应用服务</param>
-    /// <param name="store">Pulonia 存储，用于新建账户图片</param>
-    /// <param name="coordinator">游戏输入租约，用于读取 UID、采集图片和测试切换</param>
-    /// <param name="switcher">账户切换、UID 读取与图片采集</param>
-    /// <param name="session">编辑会话：路线 CD 与首领领奖页签读取计划与账户进度</param>
-    /// <param name="accountRecordsPage">狛荷屋页视图模型，“打开狛荷屋”在导航前记下要选中的 UID；测试直接构造时为空</param>
-    /// <param name="navigation">页面导航，用于跳转到狛荷屋页、任务计划页与新一条龙页；测试直接构造时为空</param>
-    /// <param name="runOverview">跨实例运行视图，概况页读取账户最近一次运行；为空时不显示</param>
+    /// <param name="accounts">Account Application Service</param>
+    /// <param name="store">Pulonia storage, used to create new account pictures</param>
+    /// <param name="coordinator">Game input lease, used to read UID, collect pictures and test switching</param>
+    /// <param name="switcher">Account switching, UID reading and picture collection</param>
+    /// <param name="session">Editing Session: Route CD and Leader Reward Tab Read Plan and Account Progress</param>
+    /// <param name="accountRecordsPage">Kogaya page view model, "Open Kogaya" and write down the UID to be selected before navigation; it is empty when testing direct construction</param>
+    /// <param name="navigation">Page navigation, used to jump to the Komahe House page, task planning page and new one-stop page; it is empty when the test is constructed directly </param>
+    /// <param name="runOverview">Cross-instance running view, the overview page reads the last run of the account; it will not be displayed if it is empty</param>
     public PuloniaAccountsPageViewModel(IPuloniaAccountService accounts, PuloniaTaskStore store,
         PuloniaGameTaskCoordinator coordinator, IPuloniaGenshinAccountSwitcher switcher, PuloniaPlanEditingSession session,
         AccountRecordsPageViewModel? accountRecordsPage = null, INavigationService? navigation = null,
@@ -106,35 +106,35 @@ public partial class PuloniaAccountsPageViewModel : ViewModel
         _session = session;
         _runOverview = runOverview;
         _dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
-        // 路线 CD 页签固定为所选账户；选中账户之前列表为空
+        // The Route CD tab is fixed to the selected account; the list is empty before the account is selected.
         RouteCooldowns = new PuloniaRouteCooldownOverviewViewModel(session);
         RouteCooldowns.SetFixedAccount(null);
         BossRewards = new PuloniaBossRewardOverviewViewModel(session);
         Accounts.CollectionChanged += (_, _) => OnAccountListChanged();
     }
 
-    /// <summary>是否允许编辑。</summary>
+    /// <summary>Whether editing is allowed. </summary>
     public bool CanEdit => !IsBusy;
 
-    /// <summary>只有一个账户时收起列表，直接显示该账户的详情。</summary>
+    /// <summary>When there is only one account, collapse the list and directly display the details of the account. </summary>
     public bool IsSingleAccount => Accounts.Count <= 1;
 
-    /// <summary>是否显示左侧账户列表。</summary>
+    /// <summary>Whether to display the account list on the left. </summary>
     public bool ShowAccountList => !IsSingleAccount;
 
-    /// <summary>页首说明：只有一个账户与有多个账户时不同。</summary>
+    /// <summary>Top Note: Having only one account is different from having multiple accounts. </summary>
     public string HeaderText => IsSingleAccount ? SingleAccountHeader : MultipleAccountsHeader;
 
-    /// <summary>本实例的名称，如“主实例”“云原神 · 小号a”。</summary>
+    /// <summary>The name of this instance, such as "Master Instance" and "Yun Yuanshen·Small A". </summary>
     public string CurrentInstanceName => PuloniaInstanceKey.DescribeDirectory(PuloniaInstanceKey.ToDirectoryName(_accounts.CurrentInstanceKey));
 
-    /// <summary>顶部当前账户的说明文字。</summary>
-    public string CurrentInstanceText => CurrentInstanceName + " · 本实例的游戏现在登录的账户；修改立即保存，下一次运行开始时生效。";
+    /// <summary>The description text of the current account at the top. </summary>
+    public string CurrentInstanceText => CurrentInstanceName + "· The account that the game in this instance is currently logged into; changes are saved immediately and will take effect when the next run starts.";
 
-    /// <summary>本实例是否是云原神实例；云原神实例不能切换账户。</summary>
+    /// <summary>Whether this instance is a Yuanshen instance; Yuanshen instances cannot switch accounts. </summary>
     public bool IsCloudInstance => _accounts.CurrentInstanceKey.StartsWith(PuloniaInstanceKey.WebViewPrefix, StringComparison.Ordinal);
 
-    /// <summary>本实例当前账户 ID；从界面写入时立即保存。下拉框重建选项时写回的 null 被忽略，不能据此改为“未确定”。</summary>
+    /// <summary>Current account ID of this instance; saved immediately when writing from the interface. The null written back when the drop-down box rebuilds the options is ignored and cannot be changed to "undetermined" accordingly. </summary>
     public string? CurrentAccountId
     {
         get => _currentAccountId;
@@ -146,36 +146,36 @@ public partial class PuloniaAccountsPageViewModel : ViewModel
         }
     }
 
-    /// <summary>本实例当前账户为“未确定”时的提示；已确定时为 null。</summary>
+    /// <summary>Prompt when the current account of this instance is "undetermined"; when it is determined, it is null. </summary>
     public string? CurrentAccountHint => _loaded && _currentAccountId is null
-        ? "本实例当前账户未确定，跟随当前账户的运行会进入待处理。请选择游戏中现在登录的账户。"
+        ? "The current account of this instance has not been determined, and the operation following the current account will enter pending processing. Please select the account you are currently logged into in the game."
         : null;
 
-    /// <summary>是否显示当前账户提示。</summary>
+    /// <summary>Whether to display the current account prompt. </summary>
     public bool HasCurrentAccountHint => CurrentAccountHint is not null;
 
-    /// <summary>草稿是否与已保存的目录不同：调整了顺序、新增了账户或修改了任一账户。</summary>
+    /// <summary>Whether the draft is different from the saved directory: the order has been adjusted, a new account has been added, or any account has been modified. </summary>
     public bool HasUnsavedChanges => !Accounts.Select(account => account.Id).SequenceEqual(_savedOrder)
                                      || Accounts.Any(account => account.IsDirty);
 
-    /// <summary>服务器时区选项，与触发器使用同一组取值。</summary>
+    /// <summary>Server time zone option, uses the same set of values ​​as the trigger. </summary>
     public IReadOnlyDictionary<PuloniaTaskServerTimeZone, string> ServerTimeZones { get; } = new Dictionary<PuloniaTaskServerTimeZone, string>
     {
         [PuloniaTaskServerTimeZone.UtcPlus8] = "国服 / 亚服 / 港澳台（UTC+8）",
-        [PuloniaTaskServerTimeZone.Europe] = "欧服（UTC+1）",
-        [PuloniaTaskServerTimeZone.America] = "美服（UTC-5）"
+        [PuloniaTaskServerTimeZone.Europe] = "European server (UTC+1)",
+        [PuloniaTaskServerTimeZone.America] = "US server (UTC-5)"
     };
 
-    /// <summary>登录方式的中文选项。</summary>
+    /// <summary>Chinese option for login method. </summary>
     public IReadOnlyDictionary<PuloniaGenshinAccountLoginMode, string> LoginModes { get; } = new Dictionary<PuloniaGenshinAccountLoginMode, string>
     {
-        [PuloniaGenshinAccountLoginMode.Automatic] = "自动：图片 → 列表文字 → 可选密码",
-        [PuloniaGenshinAccountLoginMode.Image] = "账户图片",
-        [PuloniaGenshinAccountLoginMode.ListText] = "列表文字",
-        [PuloniaGenshinAccountLoginMode.Password] = "账号密码"
+        [PuloniaGenshinAccountLoginMode.Automatic] = "Automatic: picture → list text → optional password",
+        [PuloniaGenshinAccountLoginMode.Image] = "Account picture",
+        [PuloniaGenshinAccountLoginMode.ListText] = "list text",
+        [PuloniaGenshinAccountLoginMode.Password] = "Account password"
     };
 
-    /// <summary>进入页面：订阅账户变化并重新读取；有未保存的修改时保留草稿，只刷新当前账户。</summary>
+    /// <summary>Enter the page: Subscribe to account changes and re-read; keep the draft if there are unsaved modifications, and only refresh the current account. </summary>
     public override async Task OnNavigatedToAsync()
     {
         if (!_isActive)
@@ -185,13 +185,13 @@ public partial class PuloniaAccountsPageViewModel : ViewModel
             _accounts.CurrentAccountChanged += OnCurrentAccountChanged;
         }
         await LoadAsync(force: false);
-        // 其他页面的“查看路线 CD”在导航前记下的请求：账户列表就绪后选中账户并切到“路线 CD”
+        // "View Route CD" Requests Note Before Navigation on Other Pages: Once the account list is ready select the account and switch to "Route CD"
         ApplyRouteCooldownRequest();
-        // 概况的最近一次运行与指定的计划可能已在其他页面或实例中变化
+        // The most recent run of the profile with the specified schedule may have changed on other pages or instances
         await RefreshOverviewAsync();
     }
 
-    /// <summary>离开页面：停止响应账户变化；草稿保留到下次进入。</summary>
+    /// <summary>Leave the page: Stop responding to account changes; keep the draft until the next time you enter. </summary>
     public override Task OnNavigatedFromAsync()
     {
         if (_isActive)
@@ -203,18 +203,18 @@ public partial class PuloniaAccountsPageViewModel : ViewModel
         return base.OnNavigatedFromAsync();
     }
 
-    /// <summary>页面 Loaded 是唯一的进入入口，通过 Behaviors 接入。</summary>
+    /// <summary>Page Loaded is the only entry point, accessed through Behaviors. </summary>
     [RelayCommand]
     private Task OpenPageAsync() => OnNavigatedToAsync();
 
-    /// <summary>页面 Unloaded 是唯一的离开入口，通过 Behaviors 接入。</summary>
+    /// <summary>Page Unloaded is the only exit, accessed through Behaviors. </summary>
     [RelayCommand]
     private Task ClosePageAsync() => OnNavigatedFromAsync();
 
     /// <summary>
-    /// 读取账户目录、本实例当前账户和各实例的当前账户。
+    /// Read the account directory, the current account of this instance, and the current account of each instance.
     /// </summary>
-    /// <param name="force">为 true 时放弃草稿，用磁盘内容替换；为 false 时有未保存的修改则保留草稿</param>
+    /// If <param name="force"> is true, discard the draft and replace it with disk content; if it is false, keep the draft if there are unsaved modifications </param>
     internal async Task LoadAsync(bool force)
     {
         if (IsBusy)
@@ -230,30 +230,30 @@ public partial class PuloniaAccountsPageViewModel : ViewModel
         }
     }
 
-    /// <summary>读取的实际步骤；调用方负责忙碌状态。</summary>
-    /// <param name="force">是否放弃草稿</param>
+    /// <summary>The actual steps to read; the caller is responsible for the busy state. </summary>
+    /// <param name="force">Whether to abandon the draft</param>
     private async Task LoadCoreAsync(bool force)
     {
         try
         {
-            // 1. 账户目录：修订未变时保留现有草稿；有未保存的修改时不替换，避免丢失用户输入
+            // 1. Account directory: Keep the existing draft if the revisions remain unchanged; do not replace if there are unsaved revisions to avoid losing user input.
             var settings = await _accounts.LoadAccountsAsync();
             if (force || !_loaded || (!HasUnsavedChanges && settings.Revision != _revision))
                 ApplyDirectory(settings);
             else if (HasUnsavedChanges && settings.Revision != _revision)
-                Message = "账户目录已在其他地方修改。本页有未保存的修改，保存时会提示冲突；可以先“放弃修改”再查看最新内容。";
+                Message = "The account directory has been modified elsewhere. There are unsaved modifications on this page, and a conflict will be prompted when saving; you can 'abandon modifications' first and then view the latest content.";
             _loaded = true;
-            // 2. 本实例当前账户与各实例的当前账户
+            // 2. The current account of this instance and the current accounts of each instance
             await RefreshCurrentAccountsCoreAsync();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            Message = "账户读取失败：" + ex.Message;
+            Message = "Account read failed:" + ex.Message;
         }
     }
 
-    /// <summary>用读取或保存得到的目录重建草稿列表，尽量保留原来的选中账户。</summary>
-    /// <param name="settings">已保存的账户目录</param>
+    /// <summary>Rebuild the draft list using the directory obtained by reading or saving, and try to retain the original selected account. </summary>
+    /// <param name="settings">Saved Account Directory</param>
     private void ApplyDirectory(PuloniaGenshinAccountSettings settings)
     {
         var selectedId = SelectedAccount?.Id;
@@ -272,61 +272,61 @@ public partial class PuloniaAccountsPageViewModel : ViewModel
         NotifyDirtyChanged();
     }
 
-    /// <summary>订阅草稿变化，用于更新未保存状态与命令。</summary>
-    /// <param name="item">账户草稿</param>
+    /// <summary>Subscribe to draft changes to update unsaved status and commands. </summary>
+    /// <param name="item">Account Draft</param>
     private PuloniaAccountItemViewModel Attach(PuloniaAccountItemViewModel item)
     {
         item.PropertyChanged += OnAccountPropertyChanged;
         return item;
     }
 
-    /// <summary>按已保存的账户重建顶部当前账户的选项，并重新同步下拉框的选中值。</summary>
-    /// <param name="saved">已保存的账户</param>
+    /// <summary> Press the saved account to rebuild the option of the current account at the top and resynchronize the selected value of the drop-down box. </summary>
+    /// <param name="saved">Saved Accounts</param>
     private void RebuildCurrentAccountOptions(IEnumerable<PuloniaGenshinAccountProfile> saved)
     {
         CurrentAccountOptions.Clear();
         foreach (var account in saved)
             CurrentAccountOptions.Add(new PuloniaAccountChoiceViewModel(account, account.Id == _currentAccountId));
-        // 重建选项时下拉框会写回 null（被忽略），这里重新通知以恢复选中项。
+        // The drop-down box will write back null (ignored) when rebuilding the options, and re-notify here to restore the selected item.
         OnPropertyChanged(nameof(CurrentAccountId));
     }
 
-    /// <summary>读取本实例当前账户与各实例的当前账户；失败时在状态栏说明。</summary>
+    /// <summary>Read the current account of this instance and the current accounts of each instance; if it fails, it will be explained in the status bar. </summary>
     private async Task RefreshCurrentAccountsAsync()
     {
         try { await RefreshCurrentAccountsCoreAsync(); }
-        catch (Exception ex) when (ex is not OperationCanceledException) { Message = "当前账户读取失败：" + ex.Message; }
+        catch (Exception ex) when (ex is not OperationCanceledException) { Message = "Failed to read current account:" + ex.Message; }
     }
 
     /// <summary>
-    /// 读取本实例当前账户，并按各实例设置标出每个账户是哪些实例的当前账户。
+    /// Read the current account of this instance, and mark each account as the current account of which instance according to the settings of each instance.
     /// </summary>
     private async Task RefreshCurrentAccountsCoreAsync()
     {
         SetCurrentAccountIdSilently(await _accounts.GetCurrentAccountIdAsync(_accounts.CurrentInstanceKey));
         var instances = await _accounts.ListInstanceSettingsAsync();
         var currentDirectory = PuloniaInstanceKey.ToDirectoryName(_accounts.CurrentInstanceKey);
-        // 主实例、桌面分身在前，云原神实例按名称排列；本实例另加标注
+        // The main instance and desktop clone come first, and Yuanshen instances are arranged by name; this instance is also marked.
         var names = instances.Items.Where(entry => entry.Settings.CurrentAccountId is not null)
             .OrderBy(entry => InstanceOrder(entry.DirectoryName)).ThenBy(entry => entry.DirectoryName, StringComparer.Ordinal)
             .GroupBy(entry => entry.Settings.CurrentAccountId!, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => string.Join("、", group.Select(entry =>
-                PuloniaInstanceKey.DescribeDirectory(entry.DirectoryName) + (entry.DirectoryName == currentDirectory ? "（本实例）" : ""))),
+                PuloniaInstanceKey.DescribeDirectory(entry.DirectoryName) + (entry.DirectoryName == currentDirectory ? "(this example)" : ""))),
                 StringComparer.Ordinal);
         foreach (var item in Accounts)
         {
             item.InstancesText = names.GetValueOrDefault(item.Id) ?? "";
-            // 账户占用（任一实例中正在使用该账户的运行）：新增尚未保存的账户没有占用文件
+            // Account occupation (any instance running with this account): New accounts that have not been saved do not occupy files.
             item.RunningText = item.Saved is not null && _accounts.GetAccountOccupant(item.Id) is { } occupant
-                ? "运行中 · " + (string.IsNullOrEmpty(occupant.InstanceKey) ? "另一个实例" : PuloniaInstanceKey.Describe(occupant.InstanceKey))
+                ? "Running ·" + (string.IsNullOrEmpty(occupant.InstanceKey) ? "another instance" : PuloniaInstanceKey.Describe(occupant.InstanceKey))
                 : "";
         }
         if (instances.Failures.Count > 0)
-            Message = "有实例设置文件无法读取，“作为哪些实例的当前账户”可能不完整：" + string.Join("；", instances.Failures);
+            Message = "There are instance settings files that cannot be read, and the 'current account for which instances' may be incomplete:" + string.Join("；", instances.Failures);
     }
 
-    /// <summary>实例目录的显示顺序：主实例、桌面分身、云原神实例。</summary>
-    /// <param name="directoryName">实例目录名</param>
+    /// <summary>The display order of the instance directory: main instance, desktop clone, Yuanshen instance. </summary>
+    /// <param name="directoryName">Instance directory name</param>
     private static int InstanceOrder(string directoryName) => directoryName switch
     {
         PuloniaInstanceKey.Primary => 0,
@@ -334,8 +334,8 @@ public partial class PuloniaAccountsPageViewModel : ViewModel
         _ => 2
     };
 
-    /// <summary>更新本实例当前账户的显示，不触发保存。</summary>
-    /// <param name="accountId">当前账户 ID；“未确定”时为 null</param>
+    /// <summary>Update the display of the current account of this instance without triggering a save. </summary>
+    /// <param name="accountId">Current account ID; null if "undetermined"</param>
     private void SetCurrentAccountIdSilently(string? accountId)
     {
         _currentAccountId = accountId;
@@ -347,9 +347,9 @@ public partial class PuloniaAccountsPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 修改本实例当前账户并立即保存；失败时恢复原来的显示。
+    /// Modify the current account of this instance and save it immediately; restore the original display if it fails.
     /// </summary>
-    /// <param name="accountId">新的当前账户 ID</param>
+    /// <param name="accountId">New current account ID</param>
     private async Task ChangeCurrentAccountAsync(string accountId)
     {
         var previous = _currentAccountId;
@@ -358,51 +358,51 @@ public partial class PuloniaAccountsPageViewModel : ViewModel
         {
             await _accounts.SetCurrentAccountAsync(_accounts.CurrentInstanceKey, accountId);
             var name = CurrentAccountOptions.FirstOrDefault(option => option.Id == accountId)?.Name ?? accountId;
-            Message = $"本实例当前账户已改为“{name}”，下一次运行开始时生效。";
-            // 各实例的当前账户随之变化；页面不可见时没有订阅事件，这里直接刷新
+            Message = $"The current account of this instance has been changed to '{name}', which will take effect when the next run starts.";
+            // The current account of each instance changes accordingly; when the page is not visible, there is no subscription event, so it is refreshed directly here.
             if (!_isActive)
                 await RefreshCurrentAccountsAsync();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             SetCurrentAccountIdSilently(previous);
-            Message = "未能修改本实例当前账户：" + ex.Message;
+            Message = "Failed to modify the current account of this instance:" + ex.Message;
         }
     }
 
-    /// <summary>添加一份尚未保存的账户：名称不与已有账户重复，服务器时区取通用配置。</summary>
+    /// <summary>Add an unsaved account: the name does not duplicate the existing account, and the server time zone adopts the common configuration. </summary>
     [RelayCommand(CanExecute = nameof(CanEdit))]
     private void AddAccount()
     {
         var names = Accounts.Select(item => item.Name.Trim()).ToHashSet(StringComparer.Ordinal);
-        var name = "新账户";
+        var name = "new account";
         for (var index = 2; names.Contains(name); index++)
-            name = $"新账户 {index}";
+            name = $"New account {index}";
         var account = new PuloniaGenshinAccountProfile { Name = name, ServerTimeZone = PuloniaServerTime.GetDefaultServerTimeZone() };
         var item = Attach(new PuloniaAccountItemViewModel(account, isSaved: false));
         Accounts.Add(item);
         SelectedAccount = item;
         SelectedDetailTabIndex = 0;
-        Message = "已新增账户草稿：填写名称和完整 UID（可以从当前游戏读取），选择服务器后点“保存”。";
+        Message = "A draft account has been added: fill in the name and complete UID (can be read from the current game), select the server and click 'Save'.";
     }
 
-    /// <summary>所选账户能否上移。</summary>
+    /// <summary>Can the selected account be moved up? </summary>
     private bool CanMoveUp() => CanEdit && SelectedAccount is { } account && Accounts.IndexOf(account) > 0;
 
-    /// <summary>把所选账户上移一位，保存后生效。</summary>
+    /// <summary>Move the selected account up one position and it will take effect after saving. </summary>
     [RelayCommand(CanExecute = nameof(CanMoveUp))]
     private void MoveUp() => MoveSelected(-1);
 
-    /// <summary>所选账户能否下移。</summary>
+    /// <summary>Can the selected account be moved down? </summary>
     private bool CanMoveDown() => CanEdit && SelectedAccount is { } account && Accounts.IndexOf(account) is var index
                                   && index >= 0 && index < Accounts.Count - 1;
 
-    /// <summary>把所选账户下移一位，保存后生效。</summary>
+    /// <summary>Move the selected account down one position and it will take effect after saving. </summary>
     [RelayCommand(CanExecute = nameof(CanMoveDown))]
     private void MoveDown() => MoveSelected(1);
 
-    /// <summary>移动所选账户并保持选中。</summary>
-    /// <param name="offset">移动的位数，负数为上移</param>
+    /// <summary>Move the selected account and keep it selected. </summary>
+    /// <param name="offset">The number of digits to move, negative numbers are moved up </param>
     private void MoveSelected(int offset)
     {
         if (SelectedAccount is not { } account)
@@ -413,88 +413,88 @@ public partial class PuloniaAccountsPageViewModel : ViewModel
             return;
         Accounts.Move(index, target);
         SelectedAccount = account;
-        Message = "已调整账户顺序，点“保存”后生效。";
+        Message = "The account order has been adjusted and will take effect after clicking 'Save'.";
     }
 
-    /// <summary>是否选中了可编辑的账户。</summary>
+    /// <summary>Whether an editable account is selected. </summary>
     private bool CanEditSelected() => CanEdit && SelectedAccount is not null;
 
-    /// <summary>为所选账户改名，保存后生效。</summary>
+    /// <summary>Rename the selected account and it will take effect after saving. </summary>
     [RelayCommand(CanExecute = nameof(CanEditSelected))]
     private void RenameAccount()
     {
         if (SelectedAccount is not { } account)
             return;
-        var name = PromptDialog.Prompt("请输入新的账户名称，名称不能与其他账户重复。", "账户改名", account.Name).Trim();
+        var name = PromptDialog.Prompt("Please enter a new account name. The name cannot be the same as other accounts.", "Account name change", account.Name).Trim();
         if (string.IsNullOrWhiteSpace(name) || name == account.Name.Trim())
             return;
         account.Name = name;
-        Message = $"账户已改名为“{name}”，点“保存”后生效。";
+        Message = $"The account has been renamed '{name}' and it will take effect after clicking 'Save'.";
     }
 
-    /// <summary>所选账户能否删除：目录中只剩一个账户时不能删除。</summary>
+    /// <summary>Can the selected account be deleted: It cannot be deleted when there is only one account left in the directory. </summary>
     private bool CanDeleteAccount() => CanEditSelected() && Accounts.Count > 1;
 
     /// <summary>
-    /// 删除所选账户：先检查是否仍被计划指定或是某个实例的当前账户，有阻碍时说明原因；
-    /// 可删时确认，然后立即保存目录（一并删除凭据和不再被引用的账户图片）。尚未保存的新账户直接从草稿移除。
+    /// Delete the selected account: First check whether it is still designated by the plan or the current account of an instance. If there is any obstacle, explain the reason;
+    /// Confirm when it's ready to be deleted, and then save the directory immediately (along with deleting credentials and account pictures that are no longer referenced). New accounts that have not been saved are removed directly from the draft.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanDeleteAccount))]
     private async Task DeleteAccountAsync()
     {
         if (SelectedAccount is not { } account || Accounts.Count <= 1 || IsBusy)
             return;
-        // 1. 尚未保存的新账户不会被任何计划或实例引用，直接从草稿移除
+        // 1. New accounts that have not been saved will not be referenced by any plans or instances and will be removed directly from the draft.
         if (account.Saved is null)
         {
             RemoveFromDraft(account);
-            Message = $"已移除尚未保存的账户“{account.Name}”。";
+            Message = $"The unsaved account '{account.Name}' has been removed.";
             return;
         }
         IsBusy = true;
         try
         {
-            // 2. 检查已保存的引用；有阻碍时说明原因，不删除
+            // 2. Check the saved references; if there are any obstacles, explain the reasons and do not delete them.
             if (await _accounts.CheckAccountRemovalAsync(account.Id) is { } blocker)
             {
-                Message = "不能删除账户：" + blocker;
-                await ThemedMessageBox.WarningAsync(blocker, "不能删除账户");
+                Message = "Account cannot be deleted:" + blocker;
+                await ThemedMessageBox.WarningAsync(blocker, "Can't delete account");
                 return;
             }
-            // 3. 确认后从草稿移除并立即保存整个目录；保存失败时恢复原位置
+            // 3. After confirmation, remove from the draft and save the entire directory immediately; restore the original position if the save fails.
             var othersDirty = Accounts.Where(item => !ReferenceEquals(item, account)).Any(item => item.IsDirty)
                               || !Accounts.Where(item => !ReferenceEquals(item, account)).Select(item => item.Id)
                                   .SequenceEqual(_savedOrder.Where(id => id != account.Id));
-            // 列出这个账户实际会被删除的数据（统筹设计 4.1）；读取失败时退回类别说明
+            // List the data that will actually be deleted for this account (Overall Design 4.1); return to category description when reading fails
             string dataText;
             try
             {
                 var items = (await _accounts.DescribeAccountRemovalAsync(account.Id)).Describe();
                 dataText = items.Count == 0
-                    ? "这个账户没有保存登录凭据、账户图片、路线 CD 完成记录、首领领奖次数或狛荷屋记录。"
-                    : "将一并删除：\n" + string.Join("\n", items.Select(item => "• " + item));
+                    ? "This account does not save login credentials, account pictures, route CD completion records, boss claim times, or Koga House records."
+                    : "Will be deleted together: \n" + string.Join("\n", items.Select(item => "• " + item));
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                dataText = "将一并删除它保存的登录凭据和账户图片，以及该账户的路线 CD 完成记录、首领领奖次数和狛荷屋记录"
-                           + $"（未能读取具体数据：{ex.Message}）。";
+                dataText = "It will also delete the login credentials and account picture it saves, as well as the account's route CD completion record, number of boss prizes received, and Kogaya record"
+                           + $"(Unable to read specific data: {ex.Message}).";
             }
-            var confirm = $"删除账户“{account.Name}”？\n\n{dataText}\n\n删除后不能撤销。"
-                          + (othersDirty ? "\n本页其他未保存的修改会一并保存。" : "");
-            if (await ThemedMessageBox.ShowAsync(confirm, "删除账户", MessageBoxButton.YesNo, ThemedMessageBox.MessageBoxIcon.Warning,
+            var confirm = $"Delete account '{account.Name}'? \n\n{dataText}\n\nDeletion cannot be undone."
+                          + (othersDirty ? "\nOther unsaved modifications to this page will be saved together." : "");
+            if (await ThemedMessageBox.ShowAsync(confirm, "Delete account", MessageBoxButton.YesNo, ThemedMessageBox.MessageBoxIcon.Warning,
                     MessageBoxResult.No) != MessageBoxResult.Yes)
                 return;
             var index = Accounts.IndexOf(account);
             RemoveFromDraft(account);
             if (await SaveCoreAsync())
             {
-                // 凭据或狛荷屋记录等关联数据未能处理时，保留保存结果中的说明
+                // If related data such as credentials or Kogaya records cannot be processed, the description in the saved result will be retained.
                 Message = _lastSaveWarning is { } warning
-                    ? $"已删除账户“{account.Name}”，但{warning}"
-                    : $"已删除账户“{account.Name}”。";
+                    ? $"Account '{account.Name}' has been deleted, but {warning}"
+                    : $"Account '{account.Name}' has been deleted.";
                 return;
             }
-            // 保存失败（例如修订冲突后放弃了重新读取）：账户仍在目录中，放回原位置
+            // Save failed (e.g. reread was abandoned after revision conflict): the account is still in the directory, put it back in its original location
             if (!Accounts.Any(item => item.Id == account.Id))
             {
                 Accounts.Insert(Math.Min(index, Accounts.Count), Attach(account));
@@ -503,7 +503,7 @@ public partial class PuloniaAccountsPageViewModel : ViewModel
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            Message = "未删除：" + ex.Message;
+            Message = "Not deleted:" + ex.Message;
         }
         finally
         {
@@ -511,8 +511,8 @@ public partial class PuloniaAccountsPageViewModel : ViewModel
         }
     }
 
-    /// <summary>从草稿中移除账户并选中相邻账户。</summary>
-    /// <param name="account">要移除的账户草稿</param>
+    /// <summary>Remove the account from the draft and select the adjacent account. </summary>
+    /// <param name="account">Draft account to be removed</param>
     private void RemoveFromDraft(PuloniaAccountItemViewModel account)
     {
         var index = Accounts.IndexOf(account);
@@ -522,10 +522,10 @@ public partial class PuloniaAccountsPageViewModel : ViewModel
         SelectedAccount = Accounts.Count == 0 ? null : Accounts[Math.Clamp(index, 0, Accounts.Count - 1)];
     }
 
-    /// <summary>是否有可保存的修改。</summary>
+    /// <summary> Whether there are any changes that can be saved. </summary>
     private bool CanSave() => CanEdit && HasUnsavedChanges;
 
-    /// <summary>保存整个账户目录与本次填写的凭据。</summary>
+    /// <summary>Save the entire account directory and the credentials filled in this time. </summary>
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveAsync()
     {
@@ -537,10 +537,10 @@ public partial class PuloniaAccountsPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 校验后保存整个目录；存储层先保存目录，成功后再写入本次填写的凭据（目标名按账户固定、同名覆盖），
-    /// 并删除被移除账户或改用无密码登录方式的账户的旧凭据。修订冲突时提示重新读取。调用方负责忙碌状态。
+    /// Save the entire directory after verification; the storage layer saves the directory first, and then writes the credentials filled in this time after success (the target name is fixed according to the account and overwritten with the same name).
+    /// And delete old credentials for accounts that have been removed or switched to passwordless logins. Prompt to reread when revision conflict occurs. The caller is responsible for the busy state.
     /// </summary>
-    /// <returns>是否保存成功</returns>
+    /// <returns>Save successfully</returns>
     private async Task<bool> SaveCoreAsync()
     {
         var settings = new PuloniaGenshinAccountSettings
@@ -556,17 +556,17 @@ public partial class PuloniaAccountsPageViewModel : ViewModel
             var result = await _accounts.SaveAccountsAsync(settings, credentials);
             _revision = result.Settings.Revision;
             _savedOrder = result.Settings.Accounts.Select(account => account.Id).ToArray();
-            // 凭据引用由存储层按草稿和登录方式确定；凭据未全部写入时保留密码草稿，用户可直接再次保存重试。
+            // The credential reference is determined by the storage layer based on the draft and login method; when the credentials are not fully written, the password draft is retained, and the user can directly save it again and try again.
             var keepCredentials = result.CredentialError is not null;
             foreach (var item in Accounts)
                 item.MarkSaved(result.Settings.Accounts.Single(saved => saved.Id == item.Id), keepCredentials);
             RebuildCurrentAccountOptions(result.Settings.Accounts);
             NotifyDirtyChanged();
-            // 凭据写入失败与狛荷屋记录改名、删除失败都不回滚目录，一并显示在消息里
+            // Credential writing failure and Kogaya record rename and deletion failure do not roll back the directory and are displayed in the message.
             var warnings = new[] { result.CredentialError, result.DataWarning }.OfType<string>().ToArray();
             _lastSaveWarning = warnings.Length > 0 ? string.Join("；", warnings) : null;
-            Message = _lastSaveWarning is { } warning ? "账户目录已保存，但" + warning : "账户目录已保存。";
-            // 新增的账户保存后才有最近一次运行与指定的计划
+            Message = _lastSaveWarning is { } warning ? "The account directory has been saved, but" + warning : "Account directory saved.";
+            // The newly added account will only have the latest run and specified plan after saving.
             _ = RefreshOverviewAsync();
             return true;
         }
@@ -574,42 +574,42 @@ public partial class PuloniaAccountsPageViewModel : ViewModel
         {
             if (!await IsRevisionConflictAsync())
             {
-                Message = "未保存：" + ex.Message;
+                Message = "Not saved:" + ex.Message;
                 return false;
             }
-            // 修订冲突：其他实例或页面已保存账户目录，本页草稿基于旧内容，不能覆盖
-            Message = "未保存：账户目录已被其他实例或页面修改。";
-            if (await ThemedMessageBox.ShowAsync("账户目录已被其他实例或页面修改，本页的修改不能直接保存。\n\n要重新读取最新的账户目录吗？本页未保存的修改会丢失。",
-                    "账户目录已变更", MessageBoxButton.YesNo, ThemedMessageBox.MessageBoxIcon.Warning, MessageBoxResult.No) == MessageBoxResult.Yes)
+            // Revision conflict: Another instance or page has saved the account directory. The draft of this page is based on the old content and cannot be overwritten.
+            Message = "Not saved: The account directory has been modified by other instances or pages.";
+            if (await ThemedMessageBox.ShowAsync("The account directory has been modified by other instances or pages, and the modifications on this page cannot be saved directly. \n\nDo you want to re-read the latest account directory? Unsaved changes to this page will be lost.",
+                    "Account directory has changed", MessageBoxButton.YesNo, ThemedMessageBox.MessageBoxIcon.Warning, MessageBoxResult.No) == MessageBoxResult.Yes)
             {
                 await LoadCoreAsync(force: true);
-                Message = "已重新读取最新的账户目录，请重新修改后保存。";
+                Message = "The latest account directory has been re-read, please modify it again and save it.";
             }
             return false;
         }
     }
 
-    /// <summary>保存失败后判断是否因为修订冲突：磁盘上的修订与本页草稿的基准不同。</summary>
+    /// <summary>After saving fails, determine whether it is due to revision conflict: the revision on disk is different from the baseline of the draft of this page. </summary>
     private async Task<bool> IsRevisionConflictAsync()
     {
         try { return (await _accounts.LoadAccountsAsync()).Revision != _revision; }
         catch (Exception ex) when (ex is not OperationCanceledException) { return false; }
     }
 
-    /// <summary>是否可以放弃修改。</summary>
+    /// <summary>Whether it is possible to abandon the modification. </summary>
     private bool CanDiscardChanges() => CanEdit && HasUnsavedChanges;
 
-    /// <summary>确认后放弃本页未保存的修改，重新读取账户目录。</summary>
+    /// <summary>After confirmation, abandon the unsaved modifications on this page and re-read the account directory. </summary>
     [RelayCommand(CanExecute = nameof(CanDiscardChanges))]
     private async Task DiscardChangesAsync()
     {
-        if (await ThemedMessageBox.QuestionAsync("放弃本页未保存的修改，并重新读取账户目录？", "放弃修改") != MessageBoxResult.Yes)
+        if (await ThemedMessageBox.QuestionAsync("Discard unsaved changes on this page and reload the account directory?", "Abandon changes") != MessageBoxResult.Yes)
             return;
         await LoadAsync(force: true);
-        Message = "已放弃未保存的修改。";
+        Message = "Unsaved changes discarded.";
     }
 
-    /// <summary>账户目录在本进程保存后重新读取（只在页面可见且空闲时）；修订未变时保留草稿。</summary>
+    /// <summary>The account directory is re-read after saving in this process (only when the page is visible and idle); the draft is retained when the revision has not changed. </summary>
     private void OnAccountsChanged(object? sender, EventArgs e)
         => _dispatcher.InvokeAsync(() =>
         {
@@ -617,7 +617,7 @@ public partial class PuloniaAccountsPageViewModel : ViewModel
                 _ = LoadAsync(force: false);
         });
 
-    /// <summary>任一实例的当前账户在本进程被修改后刷新顶部与列表中的当前账户。</summary>
+    /// <summary>After the current account of any instance is modified in this process, refresh the current account at the top and in the list. </summary>
     private void OnCurrentAccountChanged(object? sender, PuloniaCurrentAccountChangedEventArgs e)
         => _dispatcher.InvokeAsync(() =>
         {
@@ -625,7 +625,7 @@ public partial class PuloniaAccountsPageViewModel : ViewModel
                 _ = RefreshCurrentAccountsAsync();
         });
 
-    /// <summary>草稿属性变化后更新未保存状态与命令。</summary>
+    /// <summary>Update unsaved status and commands after draft attribute changes. </summary>
     private void OnAccountPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(PuloniaAccountItemViewModel.IsDirty) or null)
@@ -634,7 +634,7 @@ public partial class PuloniaAccountsPageViewModel : ViewModel
             OnPropertyChanged(nameof(TestSwitchHint));
     }
 
-    /// <summary>账户增删或调整顺序后更新列表显示方式、页首说明与命令。</summary>
+    /// <summary>Update the list display mode, top description and commands after adding, deleting, or adjusting the order of accounts. </summary>
     private void OnAccountListChanged()
     {
         OnPropertyChanged(nameof(IsSingleAccount));
@@ -643,14 +643,14 @@ public partial class PuloniaAccountsPageViewModel : ViewModel
         NotifyDirtyChanged();
     }
 
-    /// <summary>未保存状态变化后通知界面与命令。</summary>
+    /// <summary>Notification interface and commands after unsaved status changes. </summary>
     private void NotifyDirtyChanged()
     {
         OnPropertyChanged(nameof(HasUnsavedChanges));
         NotifyCommands();
     }
 
-    /// <summary>选中账户变化后更新命令，路线 CD 与首领领奖页签随之改为该账户，概况重新读取最近一次运行与指定的计划。</summary>
+    /// <summary>Select the update command after the account change, the route CD and leader award tabs will be changed to the account, and the profile will re-read the latest run and the specified plan. </summary>
     partial void OnSelectedAccountChanged(PuloniaAccountItemViewModel? value)
     {
         NotifyCommands();
@@ -658,10 +658,10 @@ public partial class PuloniaAccountsPageViewModel : ViewModel
         _ = RefreshOverviewAsync();
     }
 
-    /// <summary>忙碌状态变化后更新命令。</summary>
+    /// <summary>Update command after busy status change. </summary>
     partial void OnIsBusyChanged(bool value) => NotifyCommands();
 
-    /// <summary>通知源生成命令重新计算可执行状态。</summary>
+    /// <summary>Notifies the source generation command to recalculate the executable status. </summary>
     private void NotifyCommands()
     {
         AddAccountCommand.NotifyCanExecuteChanged();

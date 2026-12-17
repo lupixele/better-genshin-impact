@@ -4,10 +4,10 @@ using Newtonsoft.Json.Linq;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoPathingTests;
 
-/// <summary>路线返回对象的统计隔离、未知状态和持久化回归，不启动游戏或截图器。</summary>
+/// <summary>Route returns statistical isolation, unknown state, and persistence regression for objects without launching the game or screenshotter. </summary>
 public sealed class PathingResultTests
 {
-    /// <summary>返回结果固定拾取明细，来源统计集合的后续变化不能污染已经完成的路线。</summary>
+    /// <summary>The return result is fixed picking details, and subsequent changes in the source statistics collection cannot pollute the completed route. </summary>
     [Fact]
     public void CollectedItems_AreCopiedAndReadOnly()
     {
@@ -24,7 +24,7 @@ public sealed class PathingResultTests
         Assert.Throws<NotSupportedException>(() => ((IDictionary<string, int>)first.CollectedItems).Add("其他", 1));
     }
 
-    /// <summary>未统计不能被序列化为实际零收益或零复活，已统计为空时仍保留零值。</summary>
+    /// <summary>Uncounted items cannot be serialized as actual zero income or zero resurrection, and the zero value will still be retained when the counted items are empty. </summary>
     [Fact]
     public void UnknownStatistics_DifferFromObservedZero()
     {
@@ -36,7 +36,7 @@ public sealed class PathingResultTests
         Assert.Empty((JObject)observed["collected_items"]!);
     }
 
-    /// <summary>结果对象通过项目 JSON 工具往返后，状态、失败原因及统计保持不变。</summary>
+    /// <summary>After the result object is round-tripped through the project JSON tool, the status, failure reason, and statistics remain unchanged. </summary>
     [Fact]
     public void Result_RoundTripsWithStatisticsAndError()
     {
@@ -49,7 +49,7 @@ public sealed class PathingResultTests
         Assert.Equal(4, restored.CollectedItems!["落落莓"]);
     }
 
-    /// <summary>负统计值及成功与失败信息矛盾的对象不能进入执行历史。</summary>
+    /// <summary>Objects with negative statistical values ​​and conflicting success and failure information cannot enter the execution history. </summary>
     [Fact]
     public void InvalidResult_IsRejected()
     {

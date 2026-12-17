@@ -12,10 +12,10 @@ using Newtonsoft.Json.Linq;
 
 namespace BetterGenshinImpact.ViewModel.Resin;
 
-/// <summary>树脂界面读取参数快照和解析任务能力的公共规则，不改写输入 JSON。</summary>
+/// <summary>The resin interface reads public rules for parameter snapshots and parsing task capabilities without rewriting the input JSON. </summary>
 public static class ResinUsageViewModelSupport
 {
-    /// <summary>缺失、null 或格式错误时使用独立默认副本；合法结构中的无效业务值保留供编辑器提示。</summary>
+    /// Use an independent default copy when <summary> is missing, null or incorrectly formatted; invalid business values ​​in legal structures are retained for editor prompts. </summary>
     public static ResinUsage Read(JToken? value, ResinUsageCapability capability)
     {
         if (value is not JObject) return capability.Defaults;
@@ -23,20 +23,20 @@ public static class ResinUsageViewModelSupport
         catch (System.Text.Json.JsonException) { return capability.Defaults; }
     }
 
-    /// <summary>根据独立任务标识或 Pulonia 任务类型返回任务名与同一份能力声明。</summary>
+    /// <summary>Return the task name and the same capability statement based on the independent task ID or Pulonia task type. </summary>
     public static (string Name, ResinUsageCapability Capability)? GetTask(string? taskType)
         => taskType switch
         {
-            "auto_domain" or "solo.auto_domain" => ("自动秘境", AutoDomainTask.ResinCapability),
-            "auto_stygian_onslaught" or "solo.auto_stygian_onslaught" => ("自动幽境危战", AutoStygianOnslaughtTask.ResinCapability),
-            "auto_boss" or "solo.auto_boss" => ("自动首领讨伐", AutoBossTask.ResinCapability),
-            "auto_ley_line_outcrop" or "solo.auto_ley_line_outcrop" => ("自动地脉花", AutoLeyLineOutcropTask.ResinCapability),
-            // 体力计划内的首领只用原粹，不提供须臾、脆弱补充
-            ResinPlanSubTaskSpec.BossResinTaskKey => ("自动首领讨伐", ResinPlanBudget.BossCapability),
+            "auto_domain" or "solo.auto_domain" => ("Auto Domain", AutoDomainTask.ResinCapability),
+            "auto_stygian_onslaught" or "solo.auto_stygian_onslaught" => ("Auto Stygian Onslaught", AutoStygianOnslaughtTask.ResinCapability),
+            "auto_boss" or "solo.auto_boss" => ("Auto Boss Hunt", AutoBossTask.ResinCapability),
+            "auto_ley_line_outcrop" or "solo.auto_ley_line_outcrop" => ("Auto Ley Line Blossom", AutoLeyLineOutcropTask.ResinCapability),
+            // The leader in the physical strength plan only uses the original essence, and does not provide temporary or fragile supplements.
+            ResinPlanSubTaskSpec.BossResinTaskKey => ("Auto Boss Hunt", ResinPlanBudget.BossCapability),
             _ => null
         };
 
-    /// <summary>静态 Schema 字段工厂没有 DI，允许显式注入，否则仅在真实应用中获取服务；隔离容器和离屏测试不启动 App。</summary>
+    /// <summary>The static Schema field factory has no DI, allowing explicit injection, otherwise it will only obtain services in the real application; isolated containers and off-screen testing do not start the App. </summary>
     public static IResinSettingsDialogs? ResolveDialogs(IResinSettingsDialogs? dialogs)
     {
         if (dialogs is not null || Application.Current is not App) return dialogs;

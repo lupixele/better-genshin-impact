@@ -16,47 +16,47 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.View.Windows;
 
 /// <summary>
-/// 悬浮小窗：透明置顶、默认不获得焦点的网页窗口（见 Docs/design/guide-window.md 第 6 节）。
-/// 显示、穿透、焦点等状态由 <see cref="IGuideWindowService"/> 决定，这里只负责窗口交互：拖动、缩放、圆角裁剪和 Win32 定位
+/// Floating window: A web window that is transparent and does not receive focus by default (see Section 6 of Docs/design/guide-window.md).
+/// Display, penetration, focus and other states are determined by <see cref="IGuideWindowService"/>, which is only responsible for window interaction: dragging, scaling, rounded corner cropping and Win32 positioning
 /// </summary>
 public partial class GuideWindow : Window, IGuideWindowView
 {
-    /// <summary>圆角半径（DIP）</summary>
+    /// <summary>Corner radius (DIP) </summary>
     private const double CornerRadius = 8;
 
     /// <summary>
-    /// 置顶层的 HWND_TOPMOST
+    /// Top-level HWND_TOPMOST
     /// </summary>
     private static readonly HWND HwndTopmost = new(-1);
 
     /// <summary>
-    /// 网页播放桥
+    /// Web playback bridge
     /// </summary>
     private readonly GuidePlayerBridge _bridge;
 
     /// <summary>
-    /// 由服务关闭时允许关闭，其他关闭请求（例如交互模式下的 Alt+F4）改为隐藏
+    /// Allow shutdown when shutdown by service, other shutdown requests (e.g. Alt+F4 in interactive mode) are instead hidden
     /// </summary>
     private bool _allowClose;
 
     /// <summary>
-    /// 缩放开始时的窗口矩形（物理像素）
+    /// Window rectangle (physical pixels) when scaling starts
     /// </summary>
     private RECT _resizeStartBounds;
 
     /// <summary>
-    /// 缩放开始时的光标位置（物理像素）
+    /// Cursor position (physical pixels) when scaling starts
     /// </summary>
     private POINT _resizeStartCursor;
 
     /// <summary>
-    /// 当前缩放的边或角：L、R、T、B、TL、TR、BL、BR
+    /// Currently zoomed side or corner: L, R, T, B, TL, TR, BL, BR
     /// </summary>
     private string _resizeEdge = string.Empty;
 
-    /// <param name="viewModel">小窗 ViewModel</param>
-    /// <param name="environmentProvider">WebView2 环境入口，网页初始化时使用</param>
-    /// <param name="bridgeLogger">播放桥日志</param>
+    /// <param name="viewModel">Small window ViewModel</param>
+    /// <param name="environmentProvider">WebView2 environment entrance, used when initializing the web page </param>
+    /// <param name="bridgeLogger">Play Bridge Log</param>
     public GuideWindow(GuideWindowViewModel viewModel, IWebViewEnvironmentProvider environmentProvider,
         ILogger<GuidePlayerBridge> bridgeLogger)
     {
@@ -70,7 +70,7 @@ public partial class GuideWindow : Window, IGuideWindowView
     }
 
     /// <summary>
-    /// 小窗 ViewModel
+    /// Small window ViewModel
     /// </summary>
     public GuideWindowViewModel ViewModel { get; }
 
@@ -90,7 +90,7 @@ public partial class GuideWindow : Window, IGuideWindowView
     {
         if (!IsVisible)
         {
-            // ShowActivated 为 false：以 SW_SHOWNA 显示，不抢游戏焦点
+            // ShowActivated is false: displayed in SW_SHOWNA, not grabbing game focus
             Show();
         }
     }
@@ -143,7 +143,7 @@ public partial class GuideWindow : Window, IGuideWindowView
     /// <inheritdoc />
     public void ActivateForInput()
     {
-        // 交互模式下扩展样式已去掉 WS_EX_NOACTIVATE；快捷键或鼠标点击让本进程拥有设置前台的权限
+        // WS_EX_NOACTIVATE has been removed from the extended style in interactive mode; shortcut keys or mouse clicks give this process the permission to set the foreground.
         Activate();
         _ = User32.SetForegroundWindow(Handle);
         if (!ViewModel.IsEditingAddress)
@@ -157,7 +157,7 @@ public partial class GuideWindow : Window, IGuideWindowView
     #region 拖动、地址框
 
     /// <summary>
-    /// 拖动把手：移动小窗
+    /// Drag the handle: move the small window
     /// </summary>
     private void OnDragHandleMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
@@ -166,7 +166,7 @@ public partial class GuideWindow : Window, IGuideWindowView
     }
 
     /// <summary>
-    /// 窗口栏空白处：移动小窗
+    /// Window bar blank space: move small window
     /// </summary>
     private void OnBarMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
@@ -180,7 +180,7 @@ public partial class GuideWindow : Window, IGuideWindowView
     }
 
     /// <summary>
-    /// 标题：按住移动小窗；没有移动时视为点击，开始编辑地址
+    /// Title: Press and hold to move the small window; when there is no movement, it is regarded as a click and the address starts to be edited.
     /// </summary>
     private void OnTitleMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
@@ -192,9 +192,9 @@ public partial class GuideWindow : Window, IGuideWindowView
     }
 
     /// <summary>
-    /// 用系统拖动移动窗口；移动了位置时保存
+    /// Use system drag to move the window; save when moved
     /// </summary>
-    /// <returns>位置是否改变</returns>
+    /// <returns> Whether the position has changed </returns>
     private bool DragAndCommit()
     {
         TryGetBounds(out var before);
@@ -204,7 +204,7 @@ public partial class GuideWindow : Window, IGuideWindowView
         }
         catch (InvalidOperationException)
         {
-            // 鼠标已松开时 DragMove 会抛出异常
+            // DragMove throws exception when mouse is released
             return false;
         }
 
@@ -218,7 +218,7 @@ public partial class GuideWindow : Window, IGuideWindowView
     }
 
     /// <summary>
-    /// 地址框显示时获得焦点并全选
+    /// Get focus and select all when the address box is displayed
     /// </summary>
     private void OnAddressBoxIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
@@ -234,7 +234,7 @@ public partial class GuideWindow : Window, IGuideWindowView
     }
 
     /// <summary>
-    /// 地址框失去焦点：取消编辑
+    /// Address box lost focus: Cancel editing
     /// </summary>
     private void OnAddressBoxLostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
@@ -249,7 +249,7 @@ public partial class GuideWindow : Window, IGuideWindowView
     #region 滚轮
 
     /// <summary>
-    /// 窗口栏空白处滚轮：调整不透明度
+    /// Scroll wheel in the blank space of the window bar: adjust opacity
     /// </summary>
     private void OnBarMouseWheel(object sender, MouseWheelEventArgs e)
     {
@@ -263,7 +263,7 @@ public partial class GuideWindow : Window, IGuideWindowView
     }
 
     /// <summary>
-    /// 倍速按钮滚轮：调整倍速
+    /// Double speed button wheel: adjust the double speed
     /// </summary>
     private void OnRateMouseWheel(object sender, MouseWheelEventArgs e)
     {
@@ -272,7 +272,7 @@ public partial class GuideWindow : Window, IGuideWindowView
     }
 
     /// <summary>
-    /// 音量按钮滚轮：调整音量
+    /// Volume button wheel: adjust the volume
     /// </summary>
     private void OnVolumeMouseWheel(object sender, MouseWheelEventArgs e)
     {
@@ -285,7 +285,7 @@ public partial class GuideWindow : Window, IGuideWindowView
     #region 缩放
 
     /// <summary>
-    /// 开始缩放：记录窗口矩形与光标位置（物理像素）
+    /// Start scaling: record window rectangle and cursor position (physical pixels)
     /// </summary>
     private void OnResizeStarted(object sender, DragStartedEventArgs e)
     {
@@ -295,7 +295,7 @@ public partial class GuideWindow : Window, IGuideWindowView
     }
 
     /// <summary>
-    /// 缩放中：按光标位移计算新矩形，限制最小尺寸；沉浸模式下保持视频比例
+    /// Zooming: Calculate a new rectangle based on cursor displacement and limit the minimum size; maintain video proportions in immersive mode
     /// </summary>
     private void OnResizeDelta(object sender, DragDeltaEventArgs e)
     {
@@ -327,7 +327,7 @@ public partial class GuideWindow : Window, IGuideWindowView
             if (_resizeEdge.Contains('T')) top = bottom - minHeight; else bottom = top + minHeight;
         }
 
-        // 沉浸模式按视频宽高比缩放，避免出现黑边；只拖上下边时由高度决定宽度
+        // Immersive mode scales according to the video aspect ratio to avoid black borders; when only dragging the upper and lower edges, the width is determined by the height
         if (ViewModel.State.IsImmersive && ViewModel.Config.LockAspectInImmersive && ViewModel.State.AspectRatio > 0)
         {
             var ratio = ViewModel.State.AspectRatio;
@@ -348,7 +348,7 @@ public partial class GuideWindow : Window, IGuideWindowView
     }
 
     /// <summary>
-    /// 缩放结束：保存位置和尺寸
+    /// Zoom end: save position and size
     /// </summary>
     private void OnResizeCompleted(object sender, DragCompletedEventArgs e)
     {
@@ -357,7 +357,7 @@ public partial class GuideWindow : Window, IGuideWindowView
     }
 
     /// <summary>
-    /// 界面单位与物理像素的换算比例
+    /// Conversion ratio between interface units and physical pixels
     /// </summary>
     private double PixelsPerUnit()
     {
@@ -369,7 +369,7 @@ public partial class GuideWindow : Window, IGuideWindowView
     #endregion
 
     /// <summary>
-    /// 尺寸变化：更新圆角裁剪和窗口栏布局
+    /// Size changes: Updated corner cropping and window bar layout
     /// </summary>
     private void OnSizeChanged(object sender, SizeChangedEventArgs e)
     {
@@ -378,7 +378,7 @@ public partial class GuideWindow : Window, IGuideWindowView
     }
 
     /// <summary>
-    /// 只有服务能关闭小窗；交互模式下按 Alt+F4 等关闭请求改为隐藏。程序退出时 WPF 忽略取消
+    /// Only services can close small windows; in interactive mode, press Alt+F4 and other closing requests to hide them. WPF ignores cancellation when program exits
     /// </summary>
     protected override void OnClosing(CancelEventArgs e)
     {
@@ -392,7 +392,7 @@ public partial class GuideWindow : Window, IGuideWindowView
     }
 
     /// <summary>
-    /// 关闭后释放网页，停止播放并结束网页进程
+    /// Release the web page after closing, stop playing and end the web page process
     /// </summary>
     protected override void OnClosed(EventArgs e)
     {

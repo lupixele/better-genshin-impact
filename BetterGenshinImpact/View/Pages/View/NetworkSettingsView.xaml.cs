@@ -3,7 +3,7 @@ using System.Windows.Controls;
 namespace BetterGenshinImpact.View.Pages.View;
 
 /// <summary>
-/// 设置页“网络与代理”卡片的内容。DataContext 由所在页面绑定为 NetworkSettingsViewModel
+/// Contents of the "Network and Proxy" card on the settings page. DataContext is bound to NetworkSettingsViewModel by the page where it is located.
 /// </summary>
 public partial class NetworkSettingsView : UserControl
 {

@@ -8,19 +8,19 @@ using Microsoft.Extensions.Logging;
 namespace BetterGenshinImpact.Platform.Wine
 {
     /// <summary>
-    /// Wine/Linux 兼容性增强插件
-    /// 包含：全局环境检测、启动配置、定时轮询工具
+    /// Wine/Linux compatibility enhancement plug-in
+    /// Includes: global environment detection, startup configuration, scheduled polling tools
     /// </summary>
     public class WinePlatformAddon : IDisposable
     {
         // =============================================================
-        //  Part 1: 静态成员 (全局检测、配置、工具方法)
+        //  Part 1: Static members (global detection, configuration, tool methods)
         // =============================================================
 
         private static bool? _isWineCached;
 
         /// <summary>
-        /// [全局静态] 检查是否运行在 Wine 环境中
+        /// [Global static] Check whether running in Wine environment
         /// </summary>
         public static bool IsRunningOnWine
         {
@@ -32,29 +32,29 @@ namespace BetterGenshinImpact.Platform.Wine
         }
 
         /// <summary>
-        /// [全局静态] 应用程序启动初始化配置 (App.xaml.cs 调用)
+        /// [Global static] Application startup initialization configuration (App.xaml.cs call)
         /// </summary>
         public static void ApplyApplicationConfig()
         {
             if (IsRunningOnWine)
             {
-                // 强制使用软件渲染，解决 WPF 硬件加速在 Wine 下的黑屏/崩溃问题
+                // Force the use of software rendering to solve the black screen/crash problem of WPF hardware acceleration under Wine
                 RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
-                System.Diagnostics.Debug.WriteLine("【兼容层】Wine环境检测：已启用软件渲染模式。");
+                System.Diagnostics.Debug.WriteLine("[Compatibility Layer] Wine environment detection: Software rendering mode is enabled.");
             }
         }
 
         /// <summary>
-        /// [全局静态] 检查物理按键状态 (封装 Win32 API)
+        /// [Global static] Check physical button status (encapsulates Win32 API)
         /// </summary>
         public static bool IsKeyDown(Keys key)
         {
-            // 最高位为 1 表示按下
+            // The highest bit is 1, which means pressing
             return (GetAsyncKeyState((int)key) & 0x8000) != 0;
         }
 
         // =============================================================
-        //  Part 2: 实例成员 (定时器生命周期管理)
+        //  Part 2: Instance members (timer life cycle management)
         // =============================================================
 
         private readonly System.Timers.Timer _pollingTimer;
@@ -62,26 +62,26 @@ namespace BetterGenshinImpact.Platform.Wine
         private readonly ILogger? _logger;
 
         /// <summary>
-        /// 构造函数
+        /// Constructor
         /// </summary>
-        /// <param name="logger">可选日志记录器</param>
+        /// <param name="logger">Optional logger</param>
         public WinePlatformAddon(ILogger? logger = null)
         {
             _logger = logger;
             _pollingTimer = new System.Timers.Timer();
             _pollingTimer.Elapsed += OnTimerElapsed;
-            // 默认为 AutoReset = true (循环触发)
+            // Default is AutoReset = true (loop trigger)
         }
 
         /// <summary>
-        /// 启动定时任务 (例如：位置同步、按键轮询)
+        /// Start scheduled tasks (for example: location synchronization, key polling)
         /// </summary>
-        /// <param name="action">每帧执行的回调</param>
-        /// <param name="intervalMs">间隔毫秒数</param>
+        /// <param name="action">Callback </param> executed every frame
+        /// <param name="intervalMs">Interval milliseconds</param>
         public void StartPolling(Action action, int intervalMs)
         {
             if (!IsRunningOnWine)
-                return; // Windows 环境下直接忽略，不启动定时器
+                return; // In Windows environment, ignore it directly and do not start the timer.
 
             _pollingAction = action;
             _pollingTimer.Interval = intervalMs;
@@ -89,12 +89,12 @@ namespace BetterGenshinImpact.Platform.Wine
             if (!_pollingTimer.Enabled)
             {
                 _pollingTimer.Start();
-                _logger?.LogInformation($"【兼容层】已启动轮询定时器 (Interval: {intervalMs}ms)");
+                _logger?.LogInformation($"[Compatibility layer] Polling timer started (Interval: {intervalMs}ms)");
             }
         }
 
         /// <summary>
-        /// 停止定时任务
+        /// Stop scheduled tasks
         /// </summary>
         public void StopPolling()
         {
@@ -112,7 +112,7 @@ namespace BetterGenshinImpact.Platform.Wine
             }
             catch (Exception ex)
             {
-                // 避免轮询线程崩溃影响主程序
+                // Avoid polling thread crashes affecting the main program
                 _logger?.LogDebug(ex, "WinePlatformAddon Polling Error");
             }
         }
@@ -124,7 +124,7 @@ namespace BetterGenshinImpact.Platform.Wine
         }
 
         // =============================================================
-        //  Part 3: 内部 P/Invoke (对外隐藏)
+        //  Part 3: Internal P/Invoke (hidden from the outside)
         // =============================================================
 
         [DllImport("kernel32.dll", CharSet = CharSet.Auto)]

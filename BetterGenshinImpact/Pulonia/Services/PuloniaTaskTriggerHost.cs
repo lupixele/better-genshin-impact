@@ -16,63 +16,63 @@ using Microsoft.Extensions.Logging;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// 每个实例都运行的 Pulonia 触发入口：命令行 <c>--pulonia-run</c>（含二次启动转发来的参数）提交到本实例的队列；
-/// 每个实例检查执行实例包含本实例的定时触发器（游标存在本实例的 state.json），两种计划热键只在主实例注册。
+/// The Pulonia trigger entry that each instance runs: the command line <c>--pulonia-run</c> (including the parameters forwarded from the secondary startup) is submitted to the queue of this instance;
+/// Each instance check execution instance contains the scheduled trigger of this instance (the cursor is stored in the state.json of this instance). The two plan hotkeys are only registered in the main instance.
 /// </summary>
 public sealed class PuloniaTaskTriggerHost(PuloniaTaskStore store, IPuloniaTaskService tasks,
     InstanceService instances,
     ILogger<PuloniaTaskTriggerHost> logger, TimeProvider clock, IConfigService? configService = null) : BackgroundService
 {
-    /// <summary>检查计划文件修改标记、重试失败热键注册的周期。</summary>
+    /// <summary>Check the plan file modification mark and retry the cycle of failed hotkey registration. </summary>
     private static readonly TimeSpan PlanPollInterval = TimeSpan.FromSeconds(30);
-    /// <summary>UI 线程拥有的统一热键模型，复用应用的全局注册、键鼠监听与聊天屏蔽。</summary>
+    /// <summary>The unified hotkey model owned by the UI thread reuses the application's global registration, keyboard and mouse monitoring, and chat blocking. </summary>
     private readonly List<HotKeySettingModel> _hotkeys = [];
-    /// <summary>已注册热键的配置版本。</summary>
+    /// <summary>Configuration version of the registered hotkey. </summary>
     private string _hotkeyRevision = "";
-    /// <summary>热键冲突或注册错误。</summary>
+    /// <summary>Hotkey conflict or registration error. </summary>
     private string _hotkeyError = "";
     /// <summary>
-    /// 调度生命周期：宿主停止或界面开始关闭时取消。这是唯一的关闭守卫，取消后不再调度、注册热键或提交热键请求。
-    /// 不释放：界面关闭回调可能晚于宿主释放，仍需安全取消。
+    /// Scheduling life cycle: Cancel when the host stops or the interface starts to close. This is the only shutdown guard that does not dispatch, register hotkeys, or submit hotkey requests when canceled.
+    /// Not released: The interface closing callback may be released later than the host and still needs to be safely canceled.
     /// </summary>
     private readonly CancellationTokenSource _lifetime = new();
-    /// <summary>启动时捕获的所属 UI Dispatcher；关闭回调不能再访问可能已变成 null 的 Application.Current。</summary>
+    /// <summary>The owning UI Dispatcher captured on startup; the shutdown callback can no longer access Application.Current which may have become null. </summary>
     private readonly Dispatcher? _dispatcher = Application.Current?.Dispatcher;
-    /// <summary>可供界面读取的最后一次触发器反馈，不暴露服务内部游标。</summary>
+    /// <summary>The last trigger feedback that can be read by the interface, without exposing the service internal cursor. </summary>
     public IReadOnlyList<PuloniaTaskTriggerStatus> Statuses { get; private set; } = [];
-    /// <summary>调度与平台入口的可见状态。</summary>
-    public string Status { get; private set; } = "调度器尚未启动。";
-    /// <summary>平台状态或游标变化通知；订阅者负责切换 UI 线程。</summary>
+    /// <summary>Scheduling and platform portal visibility status. </summary>
+    public string Status { get; private set; } = "The scheduler has not been started yet.";
+    /// <summary>Notification of platform status or cursor changes; subscribers are responsible for switching UI threads. </summary>
     public event EventHandler? Changed;
 
     /// <summary>
-    /// 每个实例都调度：检查执行实例包含本实例的定时触发器（执行实例为空的只由主实例处理），游标存在本实例的 state.json；
-    /// 计划热键只在主实例注册（统筹设计 6.4.3）。读取失败时停本次自动动作而不是继续使用过期配置。
+    /// Each instance is scheduled: check that the execution instance contains the timing trigger of this instance (if the execution instance is empty, it will only be processed by the main instance), and the cursor exists in the state.json of this instance;
+    /// Schedule hotkeys are only registered on the master instance (Design Master 6.4.3). When the read fails, stop this automatic action instead of continuing to use the expired configuration.
     /// </summary>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        // 子实例不注册计划热键：同一组合键只能被一个进程全局注册，键鼠监听也会在每个进程重复响应
+        // Sub-instances do not register scheduled hot keys: the same key combination can only be globally registered by one process, and keyboard and mouse monitoring will also respond repeatedly in each process.
         var registersHotkeys = instances.Context.IsRoot;
         var dispatcher = _dispatcher;
         if (dispatcher is null)
         {
-            Status = "界面正在关闭，自动触发未启动。";
+            Status = "The interface is closing and automatic triggering is not started.";
             return;
         }
-        // 关闭守卫只在这里挂接：界面开始关闭时由 ShutdownStarted 在所属线程释放热键并取消生命周期。
-        // 先挂接再检查，避免挂接前已开始关闭而错过回调。
+        // The shutdown guard is only hooked here: when the interface starts to close, ShutdownStarted releases the hotkey in the corresponding thread and cancels the life cycle.
+        // Mount first and then check to avoid missing callbacks due to shutdown started before mounting.
         dispatcher.ShutdownStarted += OnDispatcherShutdown;
         if (dispatcher.HasShutdownStarted)
         {
             _lifetime.Cancel();
-            Status = "界面正在关闭，自动触发未启动。";
+            Status = "The interface is closing and automatic triggering is not started.";
             return;
         }
         using var stopping = stoppingToken.Register(_lifetime.Cancel);
         var token = _lifetime.Token;
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1), clock);
         IReadOnlyList<PuloniaTaskPlan> plans = [];
-        // 本次读档中损坏、被跳过的计划：调度检查保留它们的游标，状态栏提示用户修复。
+        // Plans that are damaged or skipped in this file read: Scheduling checks retain their cursors, and the status bar prompts the user to repair them.
         IReadOnlyList<string> unreadablePlanIds = [];
         var planLoadError = "";
         var version = -1L;
@@ -88,48 +88,48 @@ public sealed class PuloniaTaskTriggerHost(PuloniaTaskStore store, IPuloniaTaskS
                     var reload = version != store.PlanChangeVersion;
                     if (!reload && now - lastPoll >= PlanPollInterval)
                     {
-                        // 子实例保存的计划不改变本进程的版本号：定期比较计划文件修改标记，变化才重读。
+                        // The plan saved by the sub-instance does not change the version number of the process: the plan file modification marks are compared regularly, and changes are only re-read.
                         lastPoll = now;
-                        // 上次有计划文件读取失败（可能只是被其他程序暂时独占）时，按这一周期重试，不必等到文件再被修改。
+                        // The last time a planned file failed to be read (it may have been temporarily monopolized by another program), retry according to this cycle without waiting for the file to be modified again.
                         reload = store.GetPlanFilesStamp() != planStamp || planLoadError.Length > 0;
-                        // 注册冲突可能已由用户在快捷键页解除，热键注册失败时随这一周期重试。
+                        // The registration conflict may have been resolved by the user on the shortcut key page. If the hotkey registration fails, try again with this cycle.
                         if (!reload && _hotkeyError.Length > 0 && registersHotkeys)
                             await RefreshHotkeysAsync(dispatcher, plans, token).ConfigureAwait(false);
                     }
                     if (reload)
                     {
-                        // 先捕获版本和修改标记，读档期间的新保存由下一轮再次加载，不能被误标已读取。
+                        // The version and modification marks are captured first. New saves during file reading are loaded again in the next round and cannot be mistakenly marked as read.
                         version = store.PlanChangeVersion;
                         planStamp = store.GetPlanFilesStamp();
-                        // 一份坏计划只跳过它自己，其余计划照常调度；修复后最迟在下一个检查周期重新读取。
+                        // A bad plan only skips itself, and the rest of the plan is scheduled as usual; after repair, it will be read again in the next check cycle at the latest.
                         var listed = await store.ListPlansWithFailuresAsync(token).ConfigureAwait(false);
                         plans = listed.Items;
                         unreadablePlanIds = listed.Failures.Select(item => item.Id).OfType<string>().ToArray();
                         var loadError = listed.Failures.Count == 0
                             ? ""
-                            : $" 有 {listed.Failures.Count} 份计划文件无法读取，已跳过其触发器：" + string.Join("；", listed.Failures);
-                        // 周期重试时只在失败内容变化后记日志，避免同一坏文件反复刷屏。
+                            : $"{listed.Failures.Count} schedule files could not be read and their triggers were skipped:" + string.Join("；", listed.Failures);
+                        // During periodic retries, logs will only be recorded after the failed content changes to avoid repeatedly refreshing the screen with the same bad file.
                         if (loadError != planLoadError)
                             foreach (var failure in listed.Failures)
-                                logger.LogWarning("Pulonia 调度跳过无法读取的计划文件 {Path}：{Message}", failure.Path, failure.Message);
+                                logger.LogWarning("Pulonia scheduling skips unreadable plan file {Path}: {Message}", failure.Path, failure.Message);
                         planLoadError = loadError;
                         lastPoll = now;
                         if (registersHotkeys)
                             await RefreshHotkeysAsync(dispatcher, plans, token).ConfigureAwait(false);
                     }
-                    // 任务服务只处理本实例负责的定时触发器
+                    // The task service only processes the scheduled triggers that this instance is responsible for.
                     await tasks.CheckTriggersAsync(plans, unreadablePlanIds, token).ConfigureAwait(false);
                     Statuses = tasks.GetTriggerStatuses();
                     Status = (registersHotkeys
-                                 ? "本实例调度运行中：检查本实例负责的定时，并注册计划热键（仅在程序运行时生效）。"
-                                 : "本实例调度运行中：检查执行实例包含本实例的定时；计划热键只在主实例生效。")
+                                 ? "This instance is scheduled to run: Check the timing that this instance is responsible for, and register the scheduled hotkey (only effective when the program is running)."
+                                 : "This instance is scheduled to run: Check that the execution instance contains the timing of this instance; the scheduled hotkey only takes effect in the main instance.")
                              + planLoadError + _hotkeyError;
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
-                    Status = "调度检查失败，未继续自动触发：" + ex.Message;
-                    logger.LogError(ex, "Pulonia 调度检查失败");
-                    // 下一轮重新读档，不能用读档失败之前的缓存触发。
+                    Status = "Scheduling check failed and automatic triggering did not continue:" + ex.Message;
+                    logger.LogError(ex, "Pulonia scheduling check failed");
+                    // Re-reading files in the next round cannot be triggered by the cache before the file reading failed.
                     version = -1;
                 }
                 Changed?.Invoke(this, EventArgs.Empty);
@@ -137,16 +137,16 @@ public sealed class PuloniaTaskTriggerHost(PuloniaTaskStore store, IPuloniaTaskS
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            // 宿主停止或界面关闭；热键由 ShutdownStarted 在所属线程释放，不向可能已退出的 Dispatcher 排队。
+            // The host stops or the interface is closed; the hotkey is released by ShutdownStarted in the owning thread and is not queued to the Dispatcher that may have exited.
         }
     }
 
-    /// <summary>在消息线程停止前释放 NativeWindow，避免宿主关闭等候已退出的 STA。</summary>
+    /// <summary>Release NativeWindow before the message thread stops to prevent the host from closing the STA waiting for exit. </summary>
     private void OnDispatcherShutdown(object? sender, EventArgs e) => ReleaseHotkeys();
 
     /// <summary>
-    /// 在所属 UI 线程停止调度并释放全局热键与共享键鼠监听注册；可重复调用。
-    /// 热键注册回调同在 UI 线程，取消之后不会再重建注册。
+    /// Stop scheduling in the corresponding UI thread and release the global hotkey and shared keyboard and mouse listening registration; it can be called repeatedly.
+    /// The hotkey registration callback is in the UI thread, and the registration will not be re-registered after cancellation.
     /// </summary>
     private void ReleaseHotkeys()
     {
@@ -158,24 +158,24 @@ public sealed class PuloniaTaskTriggerHost(PuloniaTaskStore store, IPuloniaTaskS
             foreach (var hook in _hotkeys)
             {
                 try { hook.UnRegisterHotKey(); }
-                catch (Exception ex) { logger.LogError(ex, "Pulonia 关闭时释放热键失败"); }
+                catch (Exception ex) { logger.LogError(ex, "Failed to release hotkey when Pulonia is closed"); }
             }
             _hotkeys.Clear();
         }
     }
 
-    /// <summary>配置版本变化才重建注册；冲突可见，不偷偷替换应用已有快捷键。</summary>
+    /// <summary>Re-register only when the configuration version changes; conflicts are visible and existing shortcut keys of the application are not secretly replaced. </summary>
     private async Task RefreshHotkeysAsync(Dispatcher dispatcher, IReadOnlyList<PuloniaTaskPlan> plans, CancellationToken ct)
     {
         var bindings = plans.SelectMany(plan => plan.Triggers.Where(item => item.Enabled
             && item.Kind == PuloniaTaskTriggerKind.Hotkey).Select(trigger => (plan, trigger))).ToArray();
         var revision = string.Join("|", bindings.Select(item
             => item.plan.Id + "/" + item.trigger.Id + "/" + item.trigger.ActivatedAtUtc.UtcTicks));
-        // 注册冲突可能已由用户在快捷键页解除，定期检查时允许重试失败配置。
+        // Registration conflicts may have been resolved by the user on the Shortcuts page, and failed configurations are allowed to be retried during periodic checks.
         if (revision == _hotkeyRevision && _hotkeyError.Length == 0) return;
         await dispatcher.InvokeAsync(() =>
         {
-            // 与 ShutdownStarted 回调同在 UI 线程：关闭已开始时不再重建注册。
+            // On UI thread with ShutdownStarted callback: no longer rebuilds registration when shutdown has started.
             if (_lifetime.IsCancellationRequested)
                 return;
             foreach (var hook in _hotkeys) hook.UnRegisterHotKey();
@@ -186,11 +186,11 @@ public sealed class PuloniaTaskTriggerHost(PuloniaTaskStore store, IPuloniaTaskS
                 HotKeySettingModel? hotkeyModel = null;
                 try
                 {
-                    // 计划校验不检查键位组合，注册前由热键入口自己确认键位可用。
+                    // Plan verification does not check key combinations, and the hotkey portal itself confirms that the key combinations are available before registration.
                     PuloniaTaskHotkeyValidator.Validate(trigger);
                     if (HasApplicationHotkeyConflict(trigger))
-                        throw new InvalidOperationException("与软件已有快捷键冲突，请选择其他键。");
-                    // 不自行安装新钩子；监听模式随现有 MouseKeyMonitor 的启停与游戏前台规则生效。
+                        throw new InvalidOperationException("It conflicts with the existing shortcut keys of the software. Please choose another key.");
+                    // No new hooks are installed by yourself; the listening mode takes effect with the start and stop of the existing MouseKeyMonitor and the game foreground rules.
                     hotkeyModel = new HotKeySettingModel(trigger.DisplayText, "Pulonia/" + plan.Id + "/" + trigger.Id,
                         trigger.Hotkey, trigger.HotkeyType.ToString(), (_, _) =>
                         {
@@ -199,13 +199,13 @@ public sealed class PuloniaTaskTriggerHost(PuloniaTaskStore store, IPuloniaTaskS
                         }) { SuppressRepeat = true };
                     hotkeyModel.RegisterHotKey();
                     if (hotkeyModel.HotKey.IsEmpty)
-                        throw new InvalidOperationException(hotkeyModel.RegistrationError ?? "快捷键注册失败。");
+                        throw new InvalidOperationException(hotkeyModel.RegistrationError ?? "Shortcut key registration failed.");
                     _hotkeys.Add(hotkeyModel);
                 }
                 catch (Exception ex)
                 {
                     hotkeyModel?.UnRegisterHotKey();
-                    _hotkeyError += $" 热键“{trigger.DisplayText}”注册失败（可能冲突）：{ex.Message}";
+                    _hotkeyError += $"Hotkey '{trigger.DisplayText}' registration failed (possible conflict): {ex.Message}";
                 }
             }
             _hotkeyRevision = revision;
@@ -213,29 +213,29 @@ public sealed class PuloniaTaskTriggerHost(PuloniaTaskStore store, IPuloniaTaskS
     }
 
     /// <summary>
-    /// 已有软件配置优先；即使快捷键页面尚未初始化，也不能让计划抢先占用停止键等功能。
-    /// 应用热键由 HotKeyPageViewModel 构造时注册，只在首页或快捷键页创建时发生；命令行 PuloniaRun 启动只打开历史页，
-    /// 此时计划热键会先注册，共享注册表按先到先得会让随后的应用热键注册失败，所以这里按配置预先检查。
+    /// Existing software configurations take priority; even if the shortcut key page has not been initialized, plans cannot be allowed to preemptively occupy functions such as the stop key.
+    /// Application hotkeys are registered when constructed by HotKeyPageViewModel, which only occurs when the home page or shortcut key page is created; command line PuloniaRun startup only opens the history page.
+    /// At this time, the scheduled hotkeys will be registered first. The first-come-first-served basis for the shared registry will cause subsequent application hotkey registrations to fail, so here is a pre-check according to the configuration.
     /// </summary>
     private bool HasApplicationHotkeyConflict(PuloniaTaskTrigger trigger)
     {
         var config = configService?.Get().HotKeyConfig;
         if (config is null) return false;
-        // 预检查规则与按键宏共用，见 HotKeySettingModel.ConflictsWithHotKeyConfig。
+        // Precheck rules are shared with key macros, see HotKeySettingModel.ConflictsWithHotKeyConfig.
         return HotKeySettingModel.ConflictsWithHotKeyConfig(HotKey.FromString(trigger.Hotkey), trigger.HotkeyType, config);
     }
 
-    /// <summary>观察热键异步异常，避免 async void 异常穿过系统消息循环。</summary>
+    /// <summary>Observe hotkey asynchronous exceptions to avoid async void exceptions passing through the system message loop. </summary>
     private async Task FireHotkeySafelyAsync(string planId, string triggerId)
     {
         try { await tasks.FireHotkeyAsync(planId, triggerId, _lifetime.Token).ConfigureAwait(false); }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
-        catch (Exception ex) { logger.LogError(ex, "Pulonia 热键触发失败"); Status = "热键触发失败：" + ex.Message; }
+        catch (Exception ex) { logger.LogError(ex, "Pulonia hotkey trigger failed"); Status = "Hotkey triggering failed:" + ex.Message; }
     }
 
     /// <summary>
-    /// 命令行和单实例 IPC 共用入口，不经旧任务页、不主动启动游戏截图器。
-    /// 所有实例都处理：<c>--pulonia-run</c> 提交到本实例的队列，在本实例执行，不经过 IPC。
+    /// The command line and single-instance IPC share the same entrance, without going through the old task page or automatically starting the game screenshot.
+    /// All instances process: <c>--pulonia-run</c> is submitted to the queue of this instance and executed in this instance without going through IPC.
     /// </summary>
     public async Task HandleActivationAsync(CommandLineOptions options)
     {
@@ -244,6 +244,6 @@ public sealed class PuloniaTaskTriggerHost(PuloniaTaskStore store, IPuloniaTaskS
             if (options.Action == CommandLineAction.PuloniaRun && options.PuloniaPlanId is { } planId)
                 await tasks.EnqueueAsync(new PuloniaTaskRequest { PlanId = planId, Source = "cli" }, _lifetime.Token).ConfigureAwait(false);
         }
-        catch (Exception ex) { logger.LogError(ex, "Pulonia 启动入口失败"); Status = "启动请求失败：" + ex.Message; Changed?.Invoke(this, EventArgs.Empty); }
+        catch (Exception ex) { logger.LogError(ex, "Pulonia startup portal failed"); Status = "Start request failed:" + ex.Message; Changed?.Invoke(this, EventArgs.Empty); }
     }
 }

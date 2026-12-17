@@ -6,10 +6,10 @@ using Serilog.Events;
 
 namespace BetterGenshinImpact.UnitTest.HelperTests;
 
-/// <summary>异常日志不依赖服务容器，关闭期间不能覆盖原始异常或产生二次异常。</summary>
+/// <summary>The exception log does not rely on the service container and cannot overwrite the original exception or generate a secondary exception during shutdown. </summary>
 public sealed class ExceptionLogWriterTests
 {
-    /// <summary>服务容器已释放时仍记录完整外层异常与内部异常，不访问已释放的服务。</summary>
+    /// <summary>When the service container has been released, complete outer and inner exceptions will still be recorded, and the released services will not be accessed. </summary>
     [Fact]
     public void DisposedServiceProvider_DoesNotPreventLoggingOriginalException()
     {
@@ -40,7 +40,7 @@ public sealed class ExceptionLogWriterTests
             });
     }
 
-    /// <summary>日志获取入口已经关闭时，错误与警告都不能再次抛到全局异常处理。</summary>
+    /// <summary>When the log acquisition entrance has been closed, errors and warnings cannot be thrown to global exception handling again. </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -51,13 +51,13 @@ public sealed class ExceptionLogWriterTests
         Assert.Null(failure);
     }
 
-    /// <summary>写入日志的接收器自身失败时，也不能形成异常处理递归。</summary>
+    /// <summary>When the receiver that writes the log itself fails, exception handling recursion cannot be formed. </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void FailingSink_DoesNotThrow(bool warning)
     {
-        // AuditTo 会直接传播接收器异常，确保真正覆盖日志写入失败的兜底路径。
+        // AuditTo will propagate receiver exceptions directly to ensure that the root path of log writing failure is truly covered.
         var sink = new FailingSink();
         using var logger = new LoggerConfiguration().AuditTo.Sink(sink).CreateLogger();
         var writer = new ExceptionLogWriter(() => logger);
@@ -66,7 +66,7 @@ public sealed class ExceptionLogWriterTests
         Assert.Equal(1, sink.Attempts);
     }
 
-    /// <summary>调用错误或警告入口，不加载 WPF 应用，也不替换全局日志。</summary>
+    /// <summary>Call the error or warning entry, do not load the WPF application, and do not replace the global log. </summary>
     private static void Write(ExceptionLogWriter writer, bool warning)
     {
         if (warning)
@@ -75,23 +75,23 @@ public sealed class ExceptionLogWriterTests
             writer.Error(new InvalidOperationException("原始异常"), "关闭期间的错误");
     }
 
-    /// <summary>仅为断言保存日志事件，不涉及文件或全局日志状态。</summary>
+    /// <summary>Saves log events only for assertions, no files or global log state is involved. </summary>
     private sealed class RecordingSink : ILogEventSink
     {
-        /// <summary>本次测试记录的原始事件。</summary>
+        /// <summary>The original event recorded in this test. </summary>
         public List<LogEvent> Events { get; } = [];
 
-        /// <summary>保留事件与原始异常对象。</summary>
+        /// <summary>Preserves the event and original exception object. </summary>
         public void Emit(LogEvent logEvent) => Events.Add(logEvent);
     }
 
-    /// <summary>模拟日志接收器已释放，不依赖真实应用的退出过程。</summary>
+    /// <summary>The simulated log receiver has been released and does not rely on the exit process of the real application. </summary>
     private sealed class FailingSink : ILogEventSink
     {
-        /// <summary>实际执行写入失败路径的次数。</summary>
+        /// <summary>The number of actual executions of writing to the failed path. </summary>
         public int Attempts { get; private set; }
 
-        /// <summary>故意传播写入失败，验证异常日志的最后兜底。</summary>
+        /// <summary> Deliberately propagate write failure and verify the final details of the exception log. </summary>
         public void Emit(LogEvent logEvent)
         {
             Attempts++;

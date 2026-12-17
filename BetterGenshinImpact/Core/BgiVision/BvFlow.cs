@@ -206,7 +206,7 @@ public sealed class BvFlow
     {
         if (milliseconds < 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(milliseconds), "milliseconds 不能小于 0");
+            throw new ArgumentOutOfRangeException(nameof(milliseconds), "milliseconds cannot be less than 0");
         }
 
         return AddStep($"Wait({milliseconds})", _ => _services.Delay(milliseconds));
@@ -216,7 +216,7 @@ public sealed class BvFlow
     {
         if (Interlocked.CompareExchange(ref _isRunning, 1, 0) != 0)
         {
-            throw new InvalidOperationException("同一个 BvFlow 不能并发执行");
+            throw new InvalidOperationException("The same BvFlow cannot be executed concurrently");
         }
 
         try
@@ -247,7 +247,7 @@ public sealed class BvFlow
                 }
                 catch (Exception ex)
                 {
-                    throw new InvalidOperationException($"BvFlow 第 {i + 1} 步执行失败：{step.Description}", ex);
+                    throw new InvalidOperationException($"BvFlow No.{i + 1}Step execution failed:{step.Description}", ex);
                 }
             }
 
@@ -275,7 +275,7 @@ public sealed class BvFlow
         {
             if (_hasStarted)
             {
-                throw new InvalidOperationException("BvFlow 已经开始执行，不能再添加步骤");
+                throw new InvalidOperationException("BvFlow has started execution and no more steps can be added.");
             }
         }
 
@@ -308,7 +308,7 @@ public sealed class BvFlow
     {
         if (value <= 0)
         {
-            throw new ArgumentOutOfRangeException(paramName, $"{paramName} 必须大于 0");
+            throw new ArgumentOutOfRangeException(paramName, $"{paramName} must be greater than 0");
         }
 
         return value;
@@ -348,7 +348,7 @@ public sealed class BvFlow
             if (remainingMilliseconds <= 0)
             {
                 throw new TimeoutException(
-                    $"动作 {snapshot.Description} 执行 {attempts} 次后，等待 {snapshot.TargetDescription} 超时（{snapshot.Timeout}ms）");
+                    $"After action {snapshot.Description} is executed {attempts} times, wait for {snapshot.TargetDescription} timeout ({snapshot.Timeout}ms)");
             }
 
             await _services.Delay(GetDelayMilliseconds(snapshot.RetryInterval, remainingMilliseconds));
@@ -356,7 +356,7 @@ public sealed class BvFlow
             if (_services.GetElapsedMilliseconds(startedAt) >= snapshot.Timeout)
             {
                 throw new TimeoutException(
-                    $"动作 {snapshot.Description} 执行 {attempts} 次后，等待 {snapshot.TargetDescription} 超时（{snapshot.Timeout}ms）");
+                    $"After action {snapshot.Description} is executed {attempts} times, wait for {snapshot.TargetDescription} timeout ({snapshot.Timeout}ms)");
             }
 
             var result = FindTargets(snapshot.Targets, snapshot.Condition);
@@ -364,7 +364,7 @@ public sealed class BvFlow
             if (_services.GetElapsedMilliseconds(startedAt) >= snapshot.Timeout)
             {
                 throw new TimeoutException(
-                    $"动作 {snapshot.Description} 执行 {attempts} 次后，等待 {snapshot.TargetDescription} 超时（{snapshot.Timeout}ms）");
+                    $"After action {snapshot.Description} is executed {attempts} times, wait for {snapshot.TargetDescription} timeout ({snapshot.Timeout}ms)");
             }
 
             if (result.Succeeded)
@@ -412,14 +412,14 @@ public sealed class BvFlow
             var elapsedMilliseconds = _services.GetElapsedMilliseconds(startedAt);
             if (elapsedMilliseconds >= timeout)
             {
-                throw new TimeoutException($"等待 {targetDescription} 超时（{timeout}ms）");
+                throw new TimeoutException($"Waiting for {targetDescription} timeout ({timeout}ms)");
             }
 
             var result = FindTargets(targets, condition);
             _services.ThrowIfCancellationRequested();
             if (_services.GetElapsedMilliseconds(startedAt) >= timeout)
             {
-                throw new TimeoutException($"等待 {targetDescription} 超时（{timeout}ms）");
+                throw new TimeoutException($"Waiting for {targetDescription} timeout ({timeout}ms)");
             }
 
             if (result.Succeeded)
@@ -433,7 +433,7 @@ public sealed class BvFlow
             var remainingMilliseconds = timeout - _services.GetElapsedMilliseconds(startedAt);
             if (remainingMilliseconds <= 0)
             {
-                throw new TimeoutException($"等待 {targetDescription} 超时（{timeout}ms）");
+                throw new TimeoutException($"Waiting for {targetDescription} timeout ({timeout}ms)");
             }
 
             await _services.Delay(GetDelayMilliseconds(retryInterval, remainingMilliseconds));
@@ -458,7 +458,7 @@ public sealed class BvFlow
         {
             if (_hasStarted)
             {
-                throw new InvalidOperationException("BvFlow 已经开始执行，不能再添加步骤");
+                throw new InvalidOperationException("BvFlow has started execution and no more steps can be added.");
             }
 
             _hasSteps = true;
@@ -472,7 +472,7 @@ public sealed class BvFlow
     {
         if (_hasSteps)
         {
-            throw new InvalidOperationException("添加流程步骤后不能修改流程默认配置");
+            throw new InvalidOperationException("The process default configuration cannot be modified after adding process steps.");
         }
     }
 
@@ -490,7 +490,7 @@ internal sealed class BvFlowExecutionContext
     {
         if (LastMatchRect is not { } rect)
         {
-            throw new InvalidOperationException("没有可用的上一步识别位置，无法执行隐式坐标操作");
+            throw new InvalidOperationException("No previous identified position is available and implicit coordinate operations cannot be performed");
         }
 
         return (rect.X + rect.Width / 2d, rect.Y + rect.Height / 2d);
@@ -513,13 +513,13 @@ internal sealed class BvFlowServices
     public required Func<double, double, double, double, int, Task> Drag { get; set; }
 
     /// <summary>
-    /// 基于页面对象创建流程依赖，坐标操作都作用在页面绑定的运行环境上
+    /// Based on the page object creation process dependency, coordinate operations all act on the page-bound running environment.
     /// </summary>
-    /// <param name="page">流程所属页面</param>
-    /// <returns>流程依赖集合</returns>
+    /// <param name="page">Process page</param>
+    /// <returns>Process dependency set</returns>
     public static BvFlowServices Create(BvPage page)
     {
-        // 页面绑定的运行环境，1080P 坐标换算与点击都基于它
+        // The running environment of page binding, 1080P coordinate conversion and click are based on it
         var runtime = page.Runtime;
         return new BvFlowServices
         {

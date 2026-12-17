@@ -12,22 +12,22 @@ using AutoFightSkill = BetterGenshinImpact.GameTask.AutoFight.AutoFightSkill;
 namespace BetterGenshinImpact.GameTask.AutoFight.Script;
 
 /// <summary>
-/// 条件表达式求值器
-/// 支持语法：||, &&, !, (), +, -, *, /, >, <, =, 函数调用
-/// 支持函数：last-exec, q-ready, e-ready, e-cd, low-hp, battle-time, in-party, onfield, t, since, count, min, max, last-check
+/// conditional expression evaluator
+/// Supported syntax: ||, &&, !, (), +, -, *, /, >, <, =, function call
+/// Supported functions: last-exec, q-ready, e-ready, e-cd, low-hp, battle-time, in-party, onfield, t, since, count, min, max, last-check
 /// </summary>
 public class ConditionEvaluator
 {
-    /// <summary>内置条件函数名（词法解析时优先按函数名合并连字符）</summary>
+    /// <summary>Built-in conditional function name (hyphens are first combined according to the function name during lexical analysis) </summary>
     public static readonly HashSet<string> FunctionNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "last-exec", "q-ready", "e-ready", "e-cd", "low-hp", "battle-time", "in-party", "onfield", "t", "since", "count", "min", "max", "last-check"
     };
 
     /// <summary>
-    /// 校验动作名能否作为条件表达式中的单个标识符解析：
-    /// 将动作名置于"全部动作名 + 内置函数名"的已知表内做词法解析，要求恰好解析为一个标识符。
-    /// 拒绝布尔字面量（true/false，不区分大小写）、纯数字、含空白/逗号/运算符等无法作为动作标识符的名称，以及内置函数名。
+    /// Verify that the action name resolves as a single identifier in a conditional expression:
+    /// Put the action name in the known table of "all action names + built-in function names" for lexical analysis, and it is required to be exactly resolved into an identifier.
+    /// Reject Boolean literals (true/false, case-insensitive), pure numbers, names containing spaces/commas/operators that cannot be used as action identifiers, and built-in function names.
     /// </summary>
     public static bool IsValidActionName(string name, IEnumerable<string> allActionNames)
     {
@@ -44,21 +44,21 @@ public class ConditionEvaluator
         }
         catch (InvalidOperationException)
         {
-            return false; // 含无法识别的字符
+            return false; // Contains unrecognized characters
         }
 
-        // 期望恰好一个 Identifier token，且与动作名一致，其余仅有 End
+        // Expects exactly one Identifier token, consistent with the action name, and the rest is End
         return tokens.Count == 2
                && tokens[0].Type == TokenType.Identifier
                && string.Equals(tokens[0].Value, name, StringComparison.OrdinalIgnoreCase);
     }
 
-    // 动作执行事件记录：序号、名称、距离开战的相对时间（秒），供 since/count 等按序号或名称查询
+    // Action execution event record: serial number, name, relative time (seconds) from the start of the war, for since/count, etc. to query by serial number or name
     private readonly List<(int Index, string Name, double Time)> _execHistory = new();
     private readonly DateTime _battleStartTime;
     private readonly CombatScenes _combatScenes;
     private readonly Func<ImageRegion> _captureFunc;
-    // 策略中声明的动作名（词法解析时用于连字符合并判断）
+    // The action name declared in the policy (used for hyphen merging judgment during lexical parsing)
     private readonly HashSet<string> _actionNames;
     private HashSet<string>? _knownIdentifiers;
     private ImageRegion? _cachedCapture;
@@ -66,8 +66,8 @@ public class ConditionEvaluator
     private string? _currentActionName;
     private HashSet<int>? _qReadyCache;
     private bool? _lowHpCache;
-    // 出战角色识别上下文：箭头识别需在同一 context 内累计两次相同结果才返回有效编号，
-    // 跨轮复用避免每次 onfield() 求值都从零统计导致永远识别失败
+    // Battle character recognition context: Arrow recognition must accumulate the same result twice in the same context before returning a valid number.
+    // Cross-round reuse avoids counting from zero every time onfield() is evaluated, resulting in permanent recognition failure.
     private readonly AvatarActiveCheckContext _avatarActiveCheckContext = new();
 
     public ConditionEvaluator(CombatScenes combatScenes, Func<ImageRegion> captureFunc, IEnumerable<string>? actionNames = null)
@@ -80,7 +80,7 @@ public class ConditionEvaluator
             : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     }
 
-    /// <summary>词法解析时的已知标识符集合：内置函数名 + 策略动作名（首次使用时构建）</summary>
+    /// <summary>The set of known identifiers during lexical parsing: built-in function name + policy action name (built when first used) </summary>
     private HashSet<string> GetKnownIdentifiers()
     {
         if (_knownIdentifiers == null)
@@ -92,8 +92,8 @@ public class ConditionEvaluator
     }
 
     /// <summary>
-    /// 设置缓存截图，供本次循环中的条件求值复用（q-ready, low-hp 等）。
-    /// 每次循环开始时截取一次并传入，避免多次截图带来的性能开销。
+    /// Set cache screenshots for reuse in condition evaluation in this loop (q-ready, low-hp, etc.).
+    /// Intercept once and pass it in at the beginning of each loop to avoid the performance overhead caused by multiple screenshots.
     /// </summary>
     public void SetCachedCapture(ImageRegion? capture)
     {
@@ -103,7 +103,7 @@ public class ConditionEvaluator
     }
 
     /// <summary>
-    /// 获取截图：优先使用缓存截图，否则新建截图
+    /// Get screenshots: Prioritize using cached screenshots, otherwise create new screenshots
     /// </summary>
     private ImageRegion GetCapture()
     {
@@ -111,11 +111,11 @@ public class ConditionEvaluator
     }
 
     /// <summary>
-    /// 更新动作的最后执行时间，并记录一条执行事件（序号 + 名称 + 距离开战相对时间）。
-    /// since/count 等查询基于该事件记录。
+    /// Update the last execution time of the action and record an execution event (serial number + name + relative time from the start of the war).
+    /// Queries such as since/count are based on this event record.
     /// </summary>
-    /// <param name="index">动作序号</param>
-    /// <param name="name">动作名称</param>
+    /// <param name="index">Action number</param>
+    /// <param name="name">Action name</param>
     public void UpdateLastExecTime(int index, string name)
     {
         var now = DateTime.Now;
@@ -123,13 +123,13 @@ public class ConditionEvaluator
     }
 
     /// <summary>
-    /// 求值条件表达式
+    /// Evaluate conditional expression
     /// </summary>
-    /// <param name="expression">表达式字符串</param>
-    /// <param name="currentIndex">当前动作索引</param>
-    /// <param name="characterName">当前角色名称</param>
-    /// <param name="actionName">当前动作名称（since/count/last-exec 缺省严格指代当前动作时使用）</param>
-    /// <returns>表达式结果</returns>
+    /// <param name="expression">Expression string</param>
+    /// <param name="currentIndex">Current action index</param>
+    /// <param name="characterName">Current character name</param>
+    /// <param name="actionName">Current action name (used since/count/last-exec by default strictly refers to the current action) </param>
+    /// <returns>expression result</returns>
     public bool Evaluate(string expression, int currentIndex, string? characterName = null, string? actionName = null)
     {
         _currentCharacterName = characterName;
@@ -146,12 +146,12 @@ public class ConditionEvaluator
         }
         catch (Exception e)
         {
-            Logger.LogWarning("条件表达式求值失败：{Expr}，{Msg}", expression, e.Message);
+            Logger.LogWarning("Conditional expression evaluation failed: {Expr}, {Msg}", expression, e.Message);
             return false;
         }
     }
 
-    // ========== 词法分析 ==========
+    // ========== Lexical Analysis ==========
 
     private enum TokenType { Identifier, Number, Bool, And, Or, Not, Plus, Minus, Mul, Div, Greater, Less, Equal, LParen, RParen, Comma, End }
 
@@ -200,11 +200,11 @@ public class ConditionEvaluator
             if (char.IsLetter(c))
             {
                 var start = i;
-                // 先读取基础字母/数字段（中文名、角色名、函数名首段）
+                // First read the basic letter/number fields (Chinese name, character name, first paragraph of function name)
                 while (i < expr.Length && char.IsLetterOrDigit(expr[i])) i++;
-                // 连字符合并：先扫描出基础段之后最长的"字母数字+连字符"候选，再回退到最长的已知标识符。
-                // 多段动作名（如 芙芙-e-开场）只需其完整名称已声明即可整体并入，中间段无需单独声明；
-                // 没有任何已知前缀时 `-` 保持为独立减号运算符（如 t-5、since(1)-3）
+                // Hyphen merging: Scan out the longest "alphanumeric + hyphen" candidate after the base segment first, and then fall back to the longest known identifier.
+                // Multiple action names (such as Fufu-e-opening) can be integrated as a whole as long as their complete names have been declared, and the middle paragraphs do not need to be declared separately;
+                // `-` remains a stand-alone minus operator without any known prefix (e.g. t-5, since(1)-3)
                 if (i < expr.Length && expr[i] == '-')
                 {
                     var candidateEnd = i + 1;
@@ -221,14 +221,14 @@ public class ConditionEvaluator
                 continue;
             }
 
-            throw new InvalidOperationException($"无法识别的字符：'{c}'");
+            throw new InvalidOperationException($"Unrecognized character: '{c}'");
         }
 
         tokens.Add(new Token(TokenType.End, ""));
         return tokens;
     }
 
-    // ========== 语法分析（递归下降） ==========
+    // ========== Syntax Analysis (Recursive Descent) ==========
 
     private abstract class AstNode { }
 
@@ -255,7 +255,7 @@ public class ConditionEvaluator
         public AstNode Right { get; } = right;
     }
 
-    // 优先级：|| < && < 比较 < +- < */ < 一元 < 基本
+    // Priority: || < && < comparison < +- < */ < unary < basic
 
     private static AstNode ParseOrExpr(List<Token> tokens, ref int pos)
     {
@@ -338,7 +338,7 @@ public class ConditionEvaluator
         {
             pos++;
             var node = ParseOrExpr(tokens, ref pos);
-            if (tokens[pos].Type != TokenType.RParen) throw new InvalidOperationException("缺少右括号");
+            if (tokens[pos].Type != TokenType.RParen) throw new InvalidOperationException("missing closing bracket");
             pos++;
             return node;
         }
@@ -359,7 +359,7 @@ public class ConditionEvaluator
                         args.Add(ParseOrExpr(tokens, ref pos));
                     }
                 }
-                if (tokens[pos].Type != TokenType.RParen) throw new InvalidOperationException($"函数 {name} 缺少右括号");
+                if (tokens[pos].Type != TokenType.RParen) throw new InvalidOperationException($"Function {name} missing closing bracket");
                 pos++;
                 return new FuncCallNode(name, args);
             }
@@ -378,12 +378,12 @@ public class ConditionEvaluator
             return new BoolNode(val);
         }
 
-        throw new InvalidOperationException($"意外的 token：{tokens[pos].Value}");
+        throw new InvalidOperationException($"Unexpected token:{tokens[pos].Value}");
     }
 
-    // ========== AST 求值（统一返回 object: double 或 bool） ==========
+    // ========== AST evaluation (uniformly returns object: double or bool) ==========
 
-    /// <summary>求值 AST 节点</summary>
+    /// <summary>Evaluates AST node </summary>
     private object Eval(AstNode node, int currentIndex)
     {
         return node switch
@@ -397,12 +397,12 @@ public class ConditionEvaluator
         };
     }
 
-    /// <summary>求值二元运算节点</summary>
+    /// <summary>Evaluates the binary operation node </summary>
     private object EvalBinary(BinaryOpNode node, int currentIndex)
     {
         var left = Eval(node.Left, currentIndex);
 
-        // 短路求值
+        // short circuit evaluation
         if (node.Op == "&&") return ToBool(left) && ToBool(Eval(node.Right, currentIndex));
         if (node.Op == "||") return ToBool(left) || ToBool(Eval(node.Right, currentIndex));
 
@@ -411,7 +411,7 @@ public class ConditionEvaluator
         {
             ">" => ToNumber(left) > ToNumber(right),
             "<" => ToNumber(left) < ToNumber(right),
-            "=" => Math.Abs(ToNumber(left) - ToNumber(right)) < 0.0001, // 浮点数相等比较
+            "=" => Math.Abs(ToNumber(left) - ToNumber(right)) < 0.0001, // Floating point equality comparison
             "+" => ToNumber(left) + ToNumber(right),
             "-" => ToNumber(left) - ToNumber(right),
             "*" => ToNumber(left) * ToNumber(right),
@@ -420,7 +420,7 @@ public class ConditionEvaluator
         };
     }
 
-    /// <summary>求值一元运算节点</summary>
+    /// <summary>Evaluate unary operation node </summary>
     private object EvalUnary(UnaryOpNode node, int currentIndex)
     {
         var operand = Eval(node.Operand, currentIndex);
@@ -432,10 +432,10 @@ public class ConditionEvaluator
         };
     }
 
-    /// <summary>求值函数调用节点</summary>
+    /// <summary>Evaluation function call node </summary>
     private object EvalFunc(string name, List<AstNode> args, int currentIndex)
     {
-        // 函数名大小写不敏感（min/MIN、MAX/max 均可）
+        // Function names are not case-sensitive (min/MIN, MAX/max are acceptable)
         name = name.ToLowerInvariant();
         return name switch
         {
@@ -453,13 +453,13 @@ public class ConditionEvaluator
             "min" => EvalMinMax(args, currentIndex, isMax: false),
             "max" => EvalMinMax(args, currentIndex, isMax: true),
             "last-check" => EvalLastCheck(),
-            _ => throw new InvalidOperationException($"未知条件函数：{name}")
+            _ => throw new InvalidOperationException($"Unknown condition function: {name}")
         };
     }
 
-    // ========== 类型转换 ==========
+    // ========== Type conversion ==========
 
-    /// <summary>将对象转换为 bool</summary>
+    /// <summary>Convert object to bool</summary>
     private static bool ToBool(object val)
     {
         return val switch
@@ -470,7 +470,7 @@ public class ConditionEvaluator
         };
     }
 
-    /// <summary>将对象转换为 double</summary>
+    /// <summary>Convert object to double</summary>
     private static double ToNumber(object val)
     {
         return val switch
@@ -481,21 +481,21 @@ public class ConditionEvaluator
         };
     }
 
-    /// <summary>求值并转换为 double</summary>
+    /// <summary>Evaluated and converted to double</summary>
     private double EvalNumber(AstNode node, int currentIndex)
     {
         return ToNumber(Eval(node, currentIndex));
     }
 
     /// <summary>
-    /// 目标动作标识：按序号（Index）和/或动作名称（Name）解析。
-    /// 缺省指代当前动作时为严格指代（Index 与 Name 同时给出，两者都必须匹配）。
+    /// Target action identifier: parsed by serial number (Index) and/or action name (Name).
+    /// The default is strict reference when referring to the current action (Index and Name are given at the same time, and both must match).
     /// </summary>
     private readonly record struct TargetRef(int? Index, string? Name);
 
     /// <summary>
-    /// 解析目标动作标识：纯数字参数按序号解析；裸名称（如 since(动作名)）按动作名称解析；
-    /// 其他表达式（如 since(1+1)）求值后按序号解析。
+    /// Parse the target action identifier: pure numeric parameters are parsed by serial number; naked names (such as since (action name)) are parsed by action names;
+    /// Other expressions (such as since(1+1)) are evaluated and parsed sequentially.
     /// </summary>
     private TargetRef ResolveTarget(AstNode node, int currentIndex)
     {
@@ -504,10 +504,10 @@ public class ConditionEvaluator
 
         if (node is FuncCallNode f && f.Args.Count == 0)
         {
-            // 裸名称必须已声明为策略动作名：拼错/未知名称直接报错（Evaluate 捕获后返回 false），
-            // 否则会被当作"从未执行"处理，since(拼错名)>N 与 last-exec(N,true,拼错名) 会在战斗开始就为 true
+            // The naked name must have been declared as a policy action name: a misspelled/unknown name will directly report an error (Evaluate returns false after capture),
+            // Otherwise, it will be treated as "never executed". since(misspelled name)>N and last-exec(N,true,misspelled name) will be true at the beginning of the battle.
             if (!_actionNames.Contains(f.Name))
-                throw new InvalidOperationException($"未知动作名称：{f.Name}，按名称查询必须使用策略中已声明的动作名");
+                throw new InvalidOperationException($"Unknown action name: {f.Name}, query by name must use the action name declared in the policy");
             return new TargetRef(null, f.Name);
         }
 
@@ -515,7 +515,7 @@ public class ConditionEvaluator
     }
 
     /// <summary>
-    /// 事件是否匹配目标标识：仅按序号、仅按名称、或序号与名称同时指定（严格指代，两者都必须匹配）。
+    /// Whether the event matches the target ID: by sequence number only, by name only, or by both sequence number and name (strictly speaking, both must match).
     /// </summary>
     private static bool MatchesTarget((int Index, string Name, double Time) e, TargetRef target)
     {
@@ -527,8 +527,8 @@ public class ConditionEvaluator
     }
 
     /// <summary>
-    /// 获取目标动作距上次执行的时间（秒）：
-    /// 反向查找事件历史中最新一条符合目标标识的事件。从未执行返回 null。
+    /// Get the time since the last execution of the target action (seconds):
+    /// Reversely search for the latest event in the event history that matches the target identifier. Returns null if never executed.
     /// </summary>
     private double? GetLastExecElapsed(TargetRef target)
     {
@@ -541,11 +541,11 @@ public class ConditionEvaluator
         return null;
     }
 
-    // ========== 布尔函数（返回 bool） ==========
+    // ========== Boolean function (return bool) ==========
 
     /// <summary>
-    /// 判断动作上次执行距离现在是否超过/少于指定时间。
-    /// 目标动作支持序号或动作名称（如 last-exec(2,true,3)、last-exec(2,true,香菱)），缺省指代当前动作。
+    /// Determine whether the time since the last execution of the action is more than/less than the specified time.
+    /// The target action supports sequence number or action name (such as last-exec(2,true,3), last-exec(2,true,xiangling)), which defaults to the current action.
     /// </summary>
     private bool EvalLastExec(List<AstNode> args, int currentIndex)
     {
@@ -562,11 +562,11 @@ public class ConditionEvaluator
     }
 
     /// <summary>
-    /// 判断角色 Q 是否就绪。
-    /// 每次主循环只检测一次，结果缓存供本循环内所有 q-ready 复用。
-    /// 使用缓存截图进行全队 4 角色 Q 状态检测，避免重复截图。
-    /// q-ready() 检查本动作所属角色；q-ready(角色名) 检查指定角色。
-    /// 检测采用两路独立检测后合并：侧边栏检测后台角色 + 中央检测场上角色，OR 合并。
+    /// Determine whether character Q is ready.
+    /// Each main loop only detects once, and the results are cached for reuse by all q-ready in this loop.
+    /// Use cached screenshots to detect the Q status of all 4 characters in the team to avoid repeated screenshots.
+    /// q-ready() checks the role to which this action belongs; q-ready(role name) checks the specified role.
+    /// The detection adopts two independent detection methods and then merges them: sidebar detection background role + central detection field role, OR merge.
     /// </summary>
     private bool EvalQReady(List<AstNode> args)
     {
@@ -587,20 +587,20 @@ public class ConditionEvaluator
                     using var clonedMat = capture.SrcMat.Clone();
                     using var clone = new ImageRegion(clonedMat, 0, 0);
 
-                    // ① 侧边栏检测：检测所有 4 个角色侧边栏 Q 图标（主要捕获后台角色）
+                    // ① Sidebar detection: Detect all 4 character sidebar Q icons (mainly capture background characters)
                     var sidePanelReady = AutoFightSkill.AvatarQSkillAsync(_combatScenes.Runtime, clone).Result;
 
-                    // ② 场上角色中央检测：仅检测当前场上角色的中央 Q 图标
+                    // ② Center detection of characters on the field: Only detect the center Q icon of the character currently on the field
                     var centerReady = new List<int>();
                     var currentOnFieldIndex = _combatScenes.LastActiveAvatarIndex;
                     if (currentOnFieldIndex > 0)
                     {
-                        // 仅对场上角色单独检测中央 Q 区域
+                        // Only detect the central Q area individually for characters on the field
                         centerReady = AutoFightSkill.AvatarQSkillAsync(_combatScenes.Runtime, clone,
                             new List<int> { currentOnFieldIndex }, currentOnFieldIndex).Result;
                     }
 
-                    // ③ 合并：OR 逻辑，只要有一路检测到就视为就绪
+                    // ③ Merge: OR logic, as long as one path is detected, it is considered ready.
                     _qReadyCache = new HashSet<int>(sidePanelReady.Union(centerReady));
                 }
                 finally
@@ -629,9 +629,9 @@ public class ConditionEvaluator
     }
 
     /// <summary>
-    /// 判断指定角色 E 技能是否就绪。
-    /// e-ready() 检查本动作所属角色；e-ready(角色名) 检查指定角色。
-    /// 数据来源为 <see cref="ESkillCdTracker"/>（跨战斗持久化的 OCR 冷却记录）。
+    /// Determine whether the specified character's E skill is ready.
+    /// e-ready() checks the role to which this action belongs; e-ready(role name) checks the specified role.
+    /// Data source is <see cref="ESkillCdTracker"/> (OCR cooldown records persisted across combat).
     /// </summary>
     private bool EvalEReady(List<AstNode> args)
     {
@@ -646,10 +646,10 @@ public class ConditionEvaluator
     }
 
     /// <summary>
-    /// 获取指定角色 E 技能的剩余冷却秒数。
-    /// e-cd() 返回本动作所属角色的剩余 CD；e-cd(角色名) 返回指定角色的。
-    /// 数据来源为 <see cref="ESkillCdTracker"/>（跨战斗持久化的 OCR 冷却记录）。
-    /// 返回 0 表示就绪或无需冷却。
+    /// Get the remaining cooldown seconds of the specified character's E skill.
+    /// e-cd() returns the remaining CD of the character to which this action belongs; e-cd(character name) returns the remaining CD of the specified character.
+    /// Data source is <see cref="ESkillCdTracker"/> (OCR cooldown records persisted across combat).
+    /// Returns 0 to indicate ready or no cooling required.
     /// </summary>
     private double EvalECd(List<AstNode> args)
     {
@@ -664,7 +664,7 @@ public class ConditionEvaluator
     }
 
     /// <summary>
-    /// 判断当前角色是否低血量（使用缓存的截图，每轮循环只检测一次）
+    /// Determine whether the current character has low health (use cached screenshots, only detect once per cycle)
     /// </summary>
     private bool EvalLowHp()
     {
@@ -694,11 +694,11 @@ public class ConditionEvaluator
     }
 
     /// <summary>
-    /// 判断战斗持续时长（保留旧函数，单位为毫秒）
+    /// Determine the duration of the battle (retain the old function, unit is milliseconds)
     /// </summary>
     private bool EvalBattleTime(List<AstNode> args)
     {
-        // 使用 currentIndex=0 求值，因为 battle-time 参数不涉及动作索引
+        // Use currentIndex=0 to evaluate because the battle-time parameter does not involve the action index
         if (args.Count < 1) return false;
 
         var timeSec = EvalNumber(args[0], 0);
@@ -708,7 +708,7 @@ public class ConditionEvaluator
     }
 
     /// <summary>
-    /// 判断指定角色是否在当前队伍中
+    /// Determine whether the specified character is in the current team
     /// </summary>
     private bool EvalInParty(List<AstNode> args)
     {
@@ -720,27 +720,27 @@ public class ConditionEvaluator
     }
 
     /// <summary>
-    /// 判断动作的归属角色是否正在场上。
-    /// 动作无归属角色（Character 为空）、归属角色不在队伍中或不在场上时返回 false。
+    /// Determine whether the character to whom the action belongs is on the field.
+    /// Returns false when the action has no assigned character (Character is empty), or the assigned character is not in the team or not on the field.
     /// </summary>
     private bool EvalOnField()
     {
         if (string.IsNullOrEmpty(_currentCharacterName)) return false;
 
-        // 首次求值时 LastActiveAvatarIndex 尚未初始化（InitializeTeam 只识别队伍，不识别出战角色），
-        // 直接用缓存截图刷新当前出战编号；仍识别失败才返回 false，避免 onfield() 开战第一轮误判
+        // When evaluated for the first time, LastActiveAvatarIndex has not yet been initialized (InitializeTeam only identifies the team, not the combat character),
+        // Directly use the cached screenshot to refresh the current battle number; return false only if the recognition fails to avoid onfield() misjudgment in the first round of the battle.
         if (_combatScenes.LastActiveAvatarIndex <= 0)
         {
             var capture = GetCapture();
             try
             {
-                // 复用跨轮识别上下文：箭头识别需同一 context 累计两次相同结果才返回有效编号，
-                // 新建 context 会导致每轮都从零统计、箭头识别永远返回 -2（重试）而无法刷新 LastActiveAvatarIndex
+                // Reuse cross-wheel recognition context: arrow recognition requires the same context to accumulate the same result twice before returning a valid number.
+                // Creating a new context will cause statistics to start from zero in each round, arrow recognition will always return -2 (retry), and the LastActiveAvatarIndex cannot be refreshed.
                 if (_combatScenes.GetActiveAvatarIndex(capture, _avatarActiveCheckContext) <= 0) return false;
             }
             finally
             {
-                // 仅释放自己新建的截图；缓存截图归调用方管理，不在此释放
+                // Only the newly created screenshots are released; cached screenshots are managed by the caller and are not released here.
                 if (_cachedCapture == null) capture.Dispose();
             }
         }
@@ -749,10 +749,10 @@ public class ConditionEvaluator
         return avatar != null && avatar.Index == _combatScenes.LastActiveAvatarIndex;
     }
 
-    // ========== 数值函数（返回 double） ==========
+    // ========== Numeric functions (return double) ==========
 
     /// <summary>
-    /// 距离开战至今的时间，单位秒
+    /// The time since the war started, in seconds
     /// </summary>
     private double EvalT()
     {
@@ -760,9 +760,9 @@ public class ConditionEvaluator
     }
 
     /// <summary>
-    /// 距最近一次战斗结束检查的时间，单位秒（如 last-check() > 3）
-    /// 数据源为 AutoFightTask.LastFightFinishCheckTime：由战斗结束检查与策略中的 check 指令更新，
-    /// 战斗开始时在 AutoFightJsonTask 中重置，供 JSON 策略按检查间隔编排动作。
+    /// The time since the last combat end check, in seconds (such as last-check() > 3)
+    /// The data source is AutoFightTask.LastFightFinishCheckTime: updated by the check command in the battle end check and strategy,
+    /// Reset in AutoFightJsonTask when the fight starts, for JSON strategy to orchestrate actions at check intervals.
     /// </summary>
     private double EvalLastCheck()
     {
@@ -770,8 +770,8 @@ public class ConditionEvaluator
     }
 
     /// <summary>
-    /// 距离动作上次执行的时间，单位秒
-    /// 不传参时严格指代当前动作（序号与名称都相同才算）；目标动作支持序号或动作名称（如 since(3)、since(香菱)）；从未执行返回正无穷
+    /// The time since the last execution of the action, in seconds
+    /// When no parameters are passed, it strictly refers to the current action (only if the serial number and name are the same); the target action supports serial numbers or action names (such as since(3), since(xiangling)); it returns positive infinity if it is never executed.
     /// </summary>
     private double EvalSince(List<AstNode> args, int currentIndex)
     {
@@ -782,8 +782,8 @@ public class ConditionEvaluator
     }
 
     /// <summary>
-    /// 动作在指定时间范围内的执行次数
-    /// 目标动作不传时严格指代自己（序号与名称都相同才算），支持序号或动作名称（如 count(3)、count(香菱)）；start 默认为 0（战斗开始）；end 默认为当前时间 t
+    /// The number of times an action is executed within a specified time range
+    /// When the target action is not passed, it strictly refers to itself (only if the serial number and name are the same), and supports serial numbers or action names (such as count(3), count(xiangling)); start defaults to 0 (the battle starts); end defaults to the current time t
     /// </summary>
     private double EvalCount(List<AstNode> args, int currentIndex)
     {
@@ -796,8 +796,8 @@ public class ConditionEvaluator
     }
 
     /// <summary>
-    /// 返回内部以逗号分隔的各项表达式的最小值或最大值（如 min(since(), 5)、max(since(1), since(2))）。
-    /// 各项求值后取数值；无参数时返回 0。
+    /// Returns the minimum or maximum value of a comma-separated list of expressions (such as min(since(), 5), max(since(1), since(2))).
+    /// The value is obtained after each item is evaluated; 0 is returned when there are no parameters.
     /// </summary>
     private double EvalMinMax(List<AstNode> args, int currentIndex, bool isMax)
     {

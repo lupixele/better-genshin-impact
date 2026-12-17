@@ -5,7 +5,7 @@ using System.Collections.Generic;
 namespace BetterGenshinImpact.GameTask.AutoArtifactSalvage
 {
     /// <summary>
-    /// 圣遗物词条
+    /// Holy relics entry
     /// </summary>
     public class ArtifactAffix(ArtifactAffixType type, float value, bool isUnactivated)
     {
@@ -18,7 +18,7 @@ namespace BetterGenshinImpact.GameTask.AutoArtifactSalvage
         public bool IsUnactivated { get; private set; } = isUnactivated;
 
         /// <summary>
-        /// 词条类型 → 游戏文本 key（<see cref="GameTextKeys.Artifact.Affix"/>），百分比与固定值词条共用同一个名称
+        /// Entry type → game text key (<see cref="GameTextKeys.Artifact.Affix"/>), percentage and fixed value entries share the same name
         /// </summary>
         public static FrozenDictionary<ArtifactAffixType, string> GameTextKeyDic { get; } = new Dictionary<ArtifactAffixType, string>() {
             { ArtifactAffixType.ATK, GameTextKeys.Artifact.Affix.ATK },
@@ -58,31 +58,31 @@ namespace BetterGenshinImpact.GameTask.AutoArtifactSalvage
         HealingBonus,
         PhysicalDMGBonus,
         /// <summary>
-        /// 火
+        /// fire
         /// </summary>
         PyroDMGBonus,
         /// <summary>
-        /// 水
+        /// water
         /// </summary>
         HydroDMGBonus,
         /// <summary>
-        /// 草
+        /// Grass
         /// </summary>
         DendroDMGBonus,
         /// <summary>
-        /// 雷
+        /// thunder
         /// </summary>
         ElectroDMGBonus,
         /// <summary>
-        /// 风
+        /// wind
         /// </summary>
         AnemoDMGBonus,
         /// <summary>
-        /// 冰
+        /// ice
         /// </summary>
         CryoDMGBonus,
         /// <summary>
-        /// 岩
+        /// rock
         /// </summary>
         GeoDMGBonus,
     }

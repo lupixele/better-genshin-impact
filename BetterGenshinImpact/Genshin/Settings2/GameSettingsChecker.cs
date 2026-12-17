@@ -14,32 +14,32 @@ public class GameSettingsChecker
             var settingStr = GenshinGameSettings.GetStrFromRegistry();
             if (settingStr == null)
             {
-                TaskControl.Logger.LogDebug("获取原神游戏设置失败");
+                TaskControl.Logger.LogDebug("Failed to obtain Genshin Impact game settings");
                 return;
             }
 
             GenshinGameSettings? settings = GenshinGameSettings.Parse(settingStr);
             if (settings == null)
             {
-                TaskControl.Logger.LogDebug("获取原神游戏设置失败");
+                TaskControl.Logger.LogDebug("Failed to obtain Genshin Impact game settings");
                 return;
             }
 
             GenshinGameInputSettings? inputSettings = GenshinGameInputSettings.Parse(settings.InputData);
             if (inputSettings == null)
             {
-                TaskControl.Logger.LogError("获取原神游戏输入设置失败");
+                TaskControl.Logger.LogError("Failed to obtain Genshin Impact game input settings");
                 return;
             }
             
             if (settings.GammaValue != "2.200000047683716")
             {
-                TaskControl.Logger.LogError("检测到游戏亮度非默认值，将会影响功能正常使用，请在原神 游戏设置——图像——亮度 中恢复默认亮度！");
+                TaskControl.Logger.LogError("It is detected that the game brightness is not the default value, which will affect the normal use of the function. Please restore the default brightness in Genshin Impact Game Settings - Image - Brightness!");
             }
 
             if (settings.MiniMapConfig != 1)
             {
-                TaskControl.Logger.LogWarning("检测到游戏小地图锁定配置不是【锁定方向】，无法正常使用地图追踪功能。请在原神 游戏设置——其他——小地图锁定 中调整为【锁定方向】！");
+                TaskControl.Logger.LogWarning("It is detected that the lock configuration of the game minimap is not [Lock Direction], and the map tracking function cannot be used normally. Please adjust to [Lock Direction] in Genshin Impact Game Settings - Others - Minimap Lock!");
             }
 
             if (inputSettings.MouseSenseIndex != 2
@@ -47,26 +47,26 @@ public class GameSettingsChecker
                 || inputSettings.MouseFocusSenseIndex != 2
                 || inputSettings.MouseFocusSenseIndexY != 2)
             {
-                TaskControl.Logger.LogInformation("当前：镜头水平灵敏度{X1}，镜头垂直灵敏度{Y1}，镜头水平灵敏度（瞄准模式）{X2}，镜头垂直灵敏度（瞄准模式）{Y2}",
+                TaskControl.Logger.LogInformation("Current: Lens horizontal sensitivity {X1}, Lens vertical sensitivity {Y1}, Lens horizontal sensitivity (aiming mode) {X2}, Lens vertical sensitivity (aiming mode) {Y2}",
                     inputSettings.MouseSenseIndex + 1, inputSettings.MouseSenseIndexY + 1,
                     inputSettings.MouseFocusSenseIndex + 1, inputSettings.MouseFocusSenseIndexY + 1);
-                TaskControl.Logger.LogError("检测到镜头灵敏度不是默认值3，将会影响所有视角移动功能的正常使用，请在原神 游戏设置——控制 中恢复默认灵敏度！");
+                TaskControl.Logger.LogError("It is detected that the lens sensitivity is not the default value 3, which will affect the normal use of all perspective movement functions. Please restore the default sensitivity in Genshin Impact Game Settings - Control!");
             }
 
             var lang = (TextLanguage)settings.DeviceLanguageType;
             if (lang != TextLanguage.SimplifiedChinese)
             {
-                TaskControl.Logger.LogWarning("当前游戏语言{Lang}不是简体中文，部分功能可能无法正常使用。The game language is not Simplified Chinese, some functions may not work properly", lang);
+                TaskControl.Logger.LogWarning("The current game language {Lang} is not Simplified Chinese, and some functions may not work properly. The game language is not Simplified Chinese, some functions may not work properly", lang);
             }
 
             if (settings.PcTpsAimControlType == TpsAimControlType.PresetTwo)
             {
-                TaskControl.Logger.LogWarning("当前至冬枪械操作预设使用了预设方案二，此方案中的滚轮绑定，会导致滚轮能够打断队伍打开的等待进度条，进而影响部分JS（比如自动锄地）或者战斗场景中的战斗结束的检测。请在【设置】——右上角【第三人称射击设置】——左侧【按键】菜单——点击【恢复预设】——选择预设一来修改此配置。");
+                TaskControl.Logger.LogWarning("Currently, the winter gun operation default uses the default scheme 2. The scroll wheel binding in this scheme will cause the scroll wheel to interrupt the waiting progress bar opened by the team, which will affect some JS (such as automatic hoeing) or the detection of the end of the battle in the battle scene. Please go to [Settings] - [Third Person Shooter Settings] in the upper right corner - [Button] menu on the left - click [Restore Defaults] - select Preset One to modify this configuration.");
             }
         }
         catch (Exception e)
         {
-            TaskControl.Logger.LogDebug(e, "获取原神游戏设置失败");
+            TaskControl.Logger.LogDebug(e, "Failed to obtain Genshin Impact game settings");
         }
     }
 }

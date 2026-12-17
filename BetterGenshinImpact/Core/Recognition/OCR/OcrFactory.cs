@@ -4,27 +4,27 @@ using BetterGenshinImpact.Core.Recognition.ONNX;
 namespace BetterGenshinImpact.Core.Recognition.OCR;
 
 /// <summary>
-/// 全局 OCR 的门面。OCR 已改为可插拔能力（见 Docs/design/plugin-system.md 第 17 节）：
-/// 实际使用的模型由设置页“OCR 配置”中的选择决定（插件页“功能选择”显示同一个选择），
-/// 默认是内置的 PP-OCRv6，切换后下一次调用即使用新模型。
+/// Facade for global OCR. OCR has been changed to be pluggable (see Docs/design/plugin-system.md section 17):
+/// The actual model used is determined by the selection in "OCR Configuration" on the settings page (the same selection is displayed in "Function Selection" on the plug-in page),
+/// The default is the built-in PP-OCRv6. After switching, the new model will be used the next time it is called.
 /// </summary>
 /// <remarks>
-/// OCR 工厂不可以直接实例化，请使用 App.ServiceProvider 获取实例或直接使用 <see cref="Paddle"/>。
+/// The OCR factory cannot be instantiated directly, please use App.ServiceProvider to obtain an instance or use <see cref="Paddle"/> directly.
 /// </remarks>
 public class OcrFactory
 {
     // public static IOcrService Media = Create(OcrEngineTypes.Media);
 
     /// <summary>
-    /// 可插拔能力注册表，用于读取当前选择和创建独立实例。
+    /// Pluggable capabilities registry, used to read the current selection and create standalone instances.
     /// </summary>
     private readonly PluggableRegistry _registry;
 
     /// <summary>
-    /// 创建 OCR 门面。
+    /// Create an OCR facade.
     /// </summary>
-    /// <param name="ocr">OCR 可插拔能力的代理。</param>
-    /// <param name="registry">可插拔能力注册表。</param>
+    /// <param name="ocr">OCR pluggable agent. </param>
+    /// <param name="registry">Pluggable capability registry. </param>
     public OcrFactory(IOcrService ocr, PluggableRegistry registry)
     {
         PaddleOcr = ocr;
@@ -32,23 +32,23 @@ public class OcrFactory
     }
 
     /// <summary>
-    /// 全局 OCR。名称沿用旧版本，实际模型按“OCR 配置”中的选择决定。
+    /// Global OCR. The name follows the old version, and the actual model is determined by the selection in "OCR Configuration".
     /// </summary>
     public static IOcrService Paddle => Pluggable.Get<IOcrService>();
 
     /// <summary>
-    /// 全局 OCR 的代理，长期不变。调用方可以把它保存在字段中，切换模型时也不会拿到已释放的实例。
+    /// Global OCR agent, long-term unchanged. The caller can save it in a field and won't get the released instance when switching models.
     /// </summary>
     public IOcrService PaddleOcr { get; }
 
     /// <summary>
-    /// 当前实际使用的 OCR 模型名称，供诊断显示。
+    /// The name of the OCR model currently in use, for diagnostic display.
     /// </summary>
     public string ActiveModelName => _registry.GetSelection<IOcrService>().Effective.DisplayName;
 
     /// <summary>
-    /// 按当前选择创建一个独立的 OCR 实例，不影响全局 OCR，供推理验证和测速使用。调用方负责释放。
+    /// Create an independent OCR instance according to the current selection, without affecting the global OCR, for inference verification and speed testing. The caller is responsible for release.
     /// </summary>
-    /// <param name="sessions">绑定待验证推理运行时的会话工厂。</param>
+    /// <param name="sessions">Bind the session factory of the inference runtime to be verified. </param>
     public IOcrService CreateDetached(BgiOnnxSessionFactory sessions) => _registry.CreateDetached<IOcrService>([sessions]);
 }

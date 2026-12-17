@@ -5,7 +5,7 @@ using System.Windows;
 namespace BetterGenshinImpact.Core.Mask;
 
 /// <summary>
-/// 地图点位区域状态的存储。写入时按字段合并，内容不变则不通知
+/// Storage of map point area status. Merge by fields when writing, no notification will be given if the content remains unchanged
 /// </summary>
 public sealed class MaskWindowMapState : IMaskWindowMapState, IMaskWindowSnapshotSource<MaskWindowMapSnapshot>
 {

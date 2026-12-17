@@ -11,60 +11,60 @@ using CommunityToolkit.Mvvm.Input;
 namespace BetterGenshinImpact.ViewModel.Pages;
 
 /// <summary>
-/// 一条龙的运行账户设置，始终编辑同一计划的 <see cref="PuloniaTaskPlan.AccountId"/>：
-/// 跟随当前账户（默认，不切换）或指定账户（运行前切换并核验 UID）。指定账户时清单首位显示“切换账户”准备项。
-/// 入口规则与文案和任务计划页共用 <see cref="PuloniaRunAccountText"/>。
+/// One-stop running account settings, always edit <see cref="PuloniaTaskPlan.AccountId"/> of the same plan:
+/// Follow current account (default, no switching) or specified account (switch and verify UID before running). When specifying an account, the "Switch Account" preparation item is displayed at the top of the list.
+/// Entry rules are shared with copywriting and task planning pages <see cref="PuloniaRunAccountText"/>.
 /// </summary>
 public partial class PuloniaOneDragonViewModel
 {
-    /// <summary>当前已保存的账户目录，用于显示名称。</summary>
+    /// <summary>The currently saved account directory, used to display the name. </summary>
     public ObservableCollection<PuloniaGenshinAccountProfile> GenshinAccounts { get; } = [];
-    /// <summary>运行账户下拉框的选项：“跟随当前账户”加填写了 UID 的账户；键为账户 ID，跟随当前账户为空字符串。</summary>
+    /// <summary>The options of the running account drop-down box: "Follow current account" plus the account with UID filled in; the key is the account ID, and the follow current account is an empty string. </summary>
     public ObservableCollection<KeyValuePair<string, string>> RunAccountOptions { get; } = [];
-    /// <summary>是否正在查看固定首位的系统准备项。</summary>
+    /// <summary>Whether you are viewing the fixed first system preparation item. </summary>
     [ObservableProperty] private bool _isAccountPreparationSelected;
-    /// <summary>运行账户保存或读取的反馈。</summary>
+    /// <summary>Run account save or read feedback. </summary>
     [ObservableProperty] private string _accountMessage = "";
-    /// <summary>账户页视图模型；“查看路线 CD”在导航前记下要查看的账户和配置。测试直接构造时为空。</summary>
+    /// <summary>Account page view model; "View Route CD" Note the account and configuration you want to view before navigating. Empty when the test is constructed directly. </summary>
     private readonly PuloniaAccountsPageViewModel? _accountsPage;
 
-    /// <summary>当前配置的运行账户设置：空字符串表示跟随当前账户，否则为指定账户 ID。</summary>
+    /// <summary>The currently configured running account settings: an empty string means following the current account, otherwise it is the specified account ID. </summary>
     public string SelectedGenshinAccountId
     {
         get => SelectedConfiguration?.Plan.AccountId ?? PuloniaRunAccountText.FollowCurrentKey;
         set
         {
-            // 下拉框重建选项时会先写回 null，不能据此把指定账户改成跟随当前账户。
+            // When the drop-down box rebuilds the options, null will be written back first, and the specified account cannot be changed to follow the current account accordingly.
             if (value is null || SelectedConfiguration is not { } document) return;
             var accountId = value.Length == 0 ? null : value;
             if (accountId == document.Plan.AccountId) return;
-            // 只能指定填写了 UID 的账户，因为切换和核验都要按 UID 找到目标。
+            // Only accounts with UIDs filled in can be specified, because switching and verification must find the target by UID.
             if (accountId is not null && !PuloniaRunAccountText.CanSpecify(accountId, GenshinAccounts))
                 return;
             document.ApplyMutation(() => document.Plan.AccountId = accountId, document.SelectedNode);
             NotifyAccountBindingChanged();
             AccountMessage = accountId is null
-                ? "已改为跟随当前账户，将随当前配置自动保存。"
-                : "运行账户已更改，将随当前配置自动保存。";
+                ? "It has been changed to follow the current account and will be automatically saved with the current configuration."
+                : "The running account has been changed and will be automatically saved with the current configuration.";
         }
     }
 
-    /// <summary>当前配置是否指定了账户；运行前会切换到该账户，因此清单首位显示“切换账户”准备项。</summary>
+    /// <summary>Whether an account is specified in the current configuration; it will be switched to this account before running, so the "Switch Account" preparation item is displayed at the top of the list. </summary>
     public bool HasRunAccount => SelectedConfiguration?.Plan.AccountId is not null;
 
-    /// <summary>配置标题旁是否显示“运行账户”：计划指定了账户，或账户目录有多个账户时；只有一个账户且跟随当前账户时不显示。</summary>
+    /// <summary>Configure whether "Running Account" is displayed next to the title: When the plan specifies an account, or the account directory has multiple accounts; it is not displayed when there is only one account and it follows the current account. </summary>
     public bool ShowRunAccountEntry => PuloniaRunAccountText.ShouldShow(SelectedConfiguration?.Plan.AccountId, GenshinAccounts.Count);
 
-    /// <summary>配置标题旁显示的运行账户；指定的账户已删除或没有 UID 时明确说明。</summary>
+    /// <summary>The running account shown next to the configuration title; explicitly stated when the specified account has been deleted or has no UID. </summary>
     public string RunAccountText => PuloniaRunAccountText.Describe(SelectedConfiguration?.Plan.AccountId, GenshinAccounts);
 
-    /// <summary>指定的运行账户不可用时的提示（账户已删除或没有 UID），显示在运行账户设置区；可用时为 null。</summary>
+    /// <summary>Prompt when the specified running account is unavailable (the account has been deleted or has no UID), displayed in the running account setting area; when available, it is null. </summary>
     public string? RunAccountProblem => PuloniaRunAccountText.GetProblem(SelectedConfiguration?.Plan.AccountId, GenshinAccounts);
 
-    /// <summary>是否需要显示运行账户不可用的提示。</summary>
+    /// <summary>Whether it is necessary to display a prompt that the running account is unavailable. </summary>
     public bool HasRunAccountProblem => RunAccountProblem is not null;
 
-    /// <summary>运行账户、配置切换、撤销或账户目录刷新后同步所有账户相关显示。</summary>
+    /// <summary>Synchronize all account related displays after running accounts, configuration switching, cancellation or account directory refresh. </summary>
     private void NotifyAccountBindingChanged()
     {
         OnPropertyChanged(nameof(SelectedGenshinAccountId));
@@ -73,11 +73,11 @@ public partial class PuloniaOneDragonViewModel
         OnPropertyChanged(nameof(RunAccountText));
         OnPropertyChanged(nameof(RunAccountProblem));
         OnPropertyChanged(nameof(HasRunAccountProblem));
-        // 运行账户设置决定“运行于”单选还是多选与默认实例；换配置或改设置后恢复默认选择
+        // The running account setting determines "Run in" single selection or multiple selection and the default instance; the default selection is restored after changing the configuration or changing the settings.
         RunTargets.SetPlan(SelectedConfiguration?.Id, SelectedConfiguration?.Plan.AccountId);
     }
 
-    /// <summary>加载成功保存的账户目录（首次使用时建立“我的账户”），并重建运行账户选项。</summary>
+    /// <summary>Load the successfully saved account directory (create "My Account" when using it for the first time), and rebuild the running account option. </summary>
     private async Task RefreshGenshinAccountsAsync()
     {
         var settings = await _store.LoadAccountSettingsAsync();
@@ -87,22 +87,22 @@ public partial class PuloniaOneDragonViewModel
         NotifyAccountBindingChanged();
     }
 
-    /// <summary>选中固定的账户准备项，任务表仍保持原来的默认任务；运行账户入口也从这里进入。</summary>
+    /// <summary>Select the fixed account preparation item, and the task list still maintains the original default task; the running account entrance is also entered from here. </summary>
     [RelayCommand] private void SelectAccountPreparation()
     { SelectedTask = null; IsAccountPreparationSelected = true; }
 
-    /// <summary>跳转到账户页管理账户与登录资料；返回本页时重新读取账户目录。</summary>
+    /// <summary>Jump to the account page to manage accounts and login information; re-read the account directory when returning to this page. </summary>
     [RelayCommand] private void ManageGenshinAccounts() => _navigation?.Navigate(typeof(PuloniaAccountsPage));
 
     /// <summary>
-    /// “更多 → 查看路线 CD”：跳到账户页的“路线 CD”，选中这份配置按统筹设计 5.6 选出的账户（指定账户或本实例当前账户），
-    /// 并按这份配置筛选。本页不显示路线 CD 标记，因此没有“CD 按账户”选择器。
+    /// "More → View Route CD": Jump to "Route CD" on the account page, select the account selected according to the overall design 5.6 for this configuration (the specified account or the current account of this instance),
+    /// And filter according to this configuration. This page does not display route CD markers, so there is no "CD by Account" selector.
     /// </summary>
     [RelayCommand]
     private async Task ShowRouteCooldownsAsync()
     {
         if (SelectedConfiguration is not { } document || _navigation is null) return;
-        // 账户目录可能尚未读取（本页不计算路线 CD），先确保读取后再选账户
+        // The account directory may not have been read (this page does not count the route CD), please make sure it is read before selecting the account.
         await Session.EnsureCooldownAccountsAsync();
         _accountsPage?.RequestShowRouteCooldowns(Session.GetDefaultCooldownAccount(document)?.Id, document.Id);
         _navigation.Navigate(typeof(PuloniaAccountsPage));

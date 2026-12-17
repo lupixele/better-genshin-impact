@@ -6,38 +6,38 @@ using Newtonsoft.Json.Linq;
 
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
-/// <summary>新增与编辑任务弹窗使用的参数预览和一次性提交入口。</summary>
+/// <summary>Added parameter preview and one-time submission entrance used in the edit task pop-up window. </summary>
 public partial class PuloniaTaskPlanDocumentViewModel
 {
     /// <summary>
-    /// 预览尚未插入的新任务放到指定父节点下之后的有效参数，让新增弹窗展示分组覆盖等继承值。
+    /// Preview the effective parameters of a new task that has not yet been inserted and put it under the specified parent node, and let the new pop-up window display inherited values ​​such as grouping overrides.
     /// </summary>
-    /// <param name="task">待插入的任务模型。</param>
-    /// <param name="parent">插入位置的父节点。</param>
-    /// <returns>有效参数副本。</returns>
+    /// <param name="task">Task model to be inserted. </param>
+    /// <param name="parent">The parent node of the insertion position. </param>
+    /// <returns>Valid parameter copy. </returns>
     internal JObject PreviewEffectiveParameters(PuloniaTask task, PuloniaTaskNodeViewModel parent)
         => ResolveEffectiveParameters(task, GetAncestorModels(parent), out _);
 
     /// <summary>
-    /// 把配置弹窗中的名称、启用、执行次数、资源路径和参数变化作为一次可撤销编辑提交。
-    /// 参数校验失败时不修改任何字段。
+    /// Submit the name, enablement, number of executions, resource paths and parameter changes in the configuration pop-up window as a revocable edit.
+    /// No fields will be modified when parameter verification fails.
     /// </summary>
-    /// <param name="node">被编辑的节点。</param>
-    /// <param name="name">新名称。</param>
-    /// <param name="isEnabled">节点自身启用状态。</param>
-    /// <param name="repeatCount">分组执行次数；非分组节点忽略。</param>
-    /// <param name="path">资源路径；仅未绑定仓库资源的叶子节点生效。</param>
-    /// <param name="parameterChanges">相对当前有效参数发生变化的字段。</param>
-    /// <returns>存在实际修改并已提交时返回 true。</returns>
-    /// <exception cref="InvalidOperationException">节点已经不在当前计划中。</exception>
-    /// <exception cref="PuloniaTaskValidationException">合并后的参数不符合 Schema。</exception>
+    /// <param name="node">The node being edited. </param>
+    /// <param name="name">New name. </param>
+    /// <param name="isEnabled">The node itself is enabled. </param>
+    /// <param name="repeatCount"> Number of group executions; non-group nodes are ignored. </param>
+    /// <param name="path">Resource path; only leaf nodes that are not bound to warehouse resources take effect. </param>
+    /// <param name="parameterChanges">Fields that have changed relative to the currently valid parameters. </param>
+    /// <returns>Returns true if there are actual modifications and have been committed. </returns>
+    /// The <exception cref="InvalidOperationException"> node is no longer in the current plan. </exception>
+    /// <exception cref="PuloniaTaskValidationException">The merged parameters do not conform to the Schema. </exception>
     internal bool ApplyNodeSettings(PuloniaTaskNodeViewModel node, string name, bool isEnabled, int repeatCount,
         string? path, JObject parameterChanges)
     {
         EnsureEditableNode(node);
         var model = node.Model;
 
-        // 1. 归一化：执行次数只对分组生效且 1 次不持久化；路径只对未绑定仓库资源的叶子生效
+        // 1. Normalization: The number of executions only takes effect for groups and is not persisted once; the path only takes effect for leaves that are not bound to warehouse resources.
         var clampedRepeat = Math.Clamp(repeatCount, 1, PuloniaTaskValidator.MaxTreeNodes);
         int? storedRepeat = node.CanConfigureRepeat ? (clampedRepeat == 1 ? null : clampedRepeat) : model.RepeatCount;
         var storedPath = node.IsLeaf && model.Resource is null && path != model.Path
@@ -48,15 +48,15 @@ public partial class PuloniaTaskPlanDocumentViewModel
             && !pathChanged && parameterChanges.Count == 0)
             return false;
 
-        // 2. 先完整校验参数，避免名称等字段写入后参数才失败
+        // 2. Verify the parameters completely first to avoid parameter failure after the name and other fields are written.
         if (parameterChanges.Count > 0)
             ValidateParameterChanges(node, parameterChanges);
 
-        // 3. 路径变化后旧路径的资源检查结果失效，需在内容变更通知前清除
+        // 3. After the path is changed, the resource check results of the old path become invalid and need to be cleared before the content change notification.
         if (pathChanged)
             node.ResetResourceCheck();
 
-        // 4. 全部字段在同一次变更中写入，撤销时整体恢复
+        // 4. All fields are written in the same change and will be restored as a whole when undoing.
         ApplyMutation(() =>
         {
             model.Name = name;
@@ -70,25 +70,25 @@ public partial class PuloniaTaskPlanDocumentViewModel
         return true;
     }
 
-    /// <summary>取得节点能力的资源根目录，用于解析本地资源的相对路径；与运行构建共用同一能力查找规则。</summary>
-    /// <param name="node">目标节点。</param>
-    /// <returns>资源根目录；未注册能力时为空。</returns>
+    /// <summary> Obtain the resource root directory of the node capability, which is used to resolve the relative path of local resources; it shares the same capability search rule with the running build. </summary>
+    /// <param name="node">Target node. </param>
+    /// <returns>Resource root directory; empty when no capability is registered. </returns>
     internal string? GetResourceBaseDirectory(PuloniaTaskNodeViewModel node) => GetDefinition(node.Model)?.ResourceBaseDirectory;
 
     /// <summary>
-    /// 用脚本设置弹窗确认的完整 settings 对象替换 JS 叶子节点的脚本自定义设置，作为一次可撤销编辑提交。
-    /// 与当前有效值相同时不写入，保持预设或分组设置的继承。
+    /// Replace the script custom settings of the JS leaf node with the complete settings object confirmed by the script settings pop-up window and submit it as an undoable edit.
+    /// If the value is the same as the current valid value, it will not be written, maintaining the inheritance of the preset or group settings.
     /// </summary>
-    /// <param name="node">JS 叶子节点。</param>
-    /// <param name="settings">完整的脚本 settings 对象。</param>
-    /// <returns>设置确有变化并已提交时返回 true。</returns>
-    /// <exception cref="InvalidOperationException">节点已经移除或不是 JS 任务。</exception>
-    /// <exception cref="PuloniaTaskValidationException">合并后的参数不符合 Schema。</exception>
+    /// <param name="node">JS leaf node. </param>
+    /// <param name="settings">The complete script settings object. </param>
+    /// <returns>Returns true when the settings have been changed and submitted. </returns>
+    /// The <exception cref="InvalidOperationException"> node has been removed or is not a JS task. </exception>
+    /// <exception cref="PuloniaTaskValidationException">The merged parameters do not conform to the Schema. </exception>
     internal bool ApplyJavaScriptSettings(PuloniaTaskNodeViewModel node, JObject settings)
     {
         EnsureEditableNode(node);
         if (!node.IsLeaf || node.TaskType != "javascript")
-            throw new InvalidOperationException("只有 JS 脚本任务可以编辑脚本自定义设置。");
+            throw new InvalidOperationException("Only JS Script tasks can edit script customizations.");
         if (JToken.DeepEquals(GetOneDragonParameters(node)["settings"], settings))
             return false;
 
@@ -98,19 +98,19 @@ public partial class PuloniaTaskPlanDocumentViewModel
         return true;
     }
 
-    /// <summary>确认节点仍属于当前未删除的计划，弹窗打开期间节点可能被撤销或删除。</summary>
-    /// <param name="node">待编辑节点。</param>
-    /// <exception cref="InvalidOperationException">节点已经移除。</exception>
+    /// <summary>Confirm that the node still belongs to the current undeleted plan. The node may be revoked or deleted while the pop-up window is open. </summary>
+    /// <param name="node">Node to be edited. </param>
+    /// <exception cref="InvalidOperationException">Node has been removed. </exception>
     private void EnsureEditableNode(PuloniaTaskNodeViewModel node)
     {
         if (IsDeleted || !EnumerateNodes().Contains(node))
-            throw new InvalidOperationException("当前任务已移除，请重新选择。");
+            throw new InvalidOperationException("The current task has been removed, please select again.");
     }
 
-    /// <summary>把变化字段合并到当前有效参数后按能力 Schema 校验。</summary>
-    /// <param name="node">目标节点。</param>
-    /// <param name="changes">变化字段。</param>
-    /// <exception cref="PuloniaTaskValidationException">合并后的参数不符合 Schema。</exception>
+    /// <summary>Merge the changed fields into the currently valid parameters and verify them according to the capability Schema. </summary>
+    /// <param name="node">Target node. </param>
+    /// <param name="changes">Change field. </param>
+    /// <exception cref="PuloniaTaskValidationException">The merged parameters do not conform to the Schema. </exception>
     private void ValidateParameterChanges(PuloniaTaskNodeViewModel node, JObject changes)
     {
         var effective = GetOneDragonParameters(node);

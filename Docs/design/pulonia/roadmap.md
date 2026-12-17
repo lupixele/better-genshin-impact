@@ -1,158 +1,158 @@
-# Pulonia：路线图
+#Pulonia: Roadmap
 
-[返回总览](README.md) · [用户故事](requirements.md)
+[Return to Overview](README.md) · [User Stories](requirements.md)
 
-步骤状态与验收结论只维护在本文。2026-10-24 由原 `development-plan.md` 精简而来；逐步的交付说明、验收操作和编译记录原文见[归档](archive/development-plan.md)。
+The step status and acceptance conclusion are only maintained in this article. 2026-10-24 Simplified from the original `development-plan.md`; the original text of step-by-step delivery instructions, acceptance operations and compilation records can be found in [Archive](archive/development-plan.md).
 
-## 验收规则
+## Acceptance rules
 
-1. **逐步验收。** 每一步（含子步骤）的流程固定为：确定范围 → 实现和自查 → 提交验收材料 → 等用户明确验收通过 → 才开始下一步。需要修改时留在当前步骤，不跨步推进；调整顺序或扩大范围先更新本文并经用户确认。
-2. **用户用真实数据验收。** 由用户自行选择真实配置、真实资源和实际使用场景，并明确给出结论。不提供或维护验收用的 `examples` JSON、预制计划或特制成功数据。
-3. **自查不等于验收。** 编译、单元测试、静态检查和代理构造数据的通过只属于开发自查，不证明真实数据兼容、界面可用或业务正确，不能把“待验收”改为“已通过”。代理不启动程序或游戏；编译按 AGENTS.md 的命令执行，程序占用时记录未验证原因。
-4. **提交材料四项。** 本步完成了什么、如何验收、编译与检查结果、已知限制。
-5. **开发期不兼容旧格式。** Pulonia 尚在开发，格式变化（删除字段、调整结构）不写读取升级或剔除代码，除非另有说明；旧文件读取失败时由用户删除或手工修正。
-6. **不能用“后续优化”掩盖缺失。** 未做完的部分标为未交付；远程 HTTP、多机联机编排和任意并行工作流不在本路线图内。
+1. **Gradual acceptance. ** The process of each step (including sub-steps) is fixed as: Determine the scope → Implement and self-examination → Submit acceptance materials → Wait until the user clearly accepts the acceptance → Start the next step. When modifications are needed, stay in the current step and do not advance step by step; when adjusting the order or expanding the scope, update this article first and obtain confirmation from the user.
+2. **User acceptance with real data. ** It is up to the user to choose the real configuration, real resources and actual usage scenarios, and the conclusions are clearly given. No `examples` JSON, canned plans, or specially crafted success data for acceptance is provided or maintained.
+3. **Self-examination does not equal acceptance. ** The passing of compilation, unit testing, static checking and agent construction data are only development self-checks and do not prove that the real data is compatible, the interface is available or the business is correct. "To be accepted" cannot be changed to "passed". The agent does not start the program or game; compilation is performed according to the command of AGENTS.md, and the unverified reason is recorded when the program is occupied.
+4. **Submit four items of materials. ** What is completed in this step, how to accept, compile and check the results, and known limitations.
+5. **Not compatible with old formats during the development period. ** Pulonia is still under development, and format changes (deleting fields, adjusting structures) do not include read upgrade or elimination code, unless otherwise stated; when old files fail to be read, they must be deleted or manually corrected by the user.
+6. **You cannot use "subsequent optimization" to cover up deficiencies. ** Unfinished items are marked as undelivered; remote HTTP, multi-machine online orchestration, and arbitrary parallel workflows are not included in this roadmap.
 
-## 步骤状态
+## Step status
 
-| 步骤 | 交付范围 | 状态 | 故事 |
+| Steps | Delivery Scope | Status | Story |
 | --- | --- | --- | --- |
-| 0 设计基线 | 总览、专题设计、本路线图 | 2026-10-24 按代码重整（见下文摘要）；2026-10-31 按[实例、账户与路线 CD 统筹设计](../instance-account-model.md)改写账户、实例与路线 CD 相关文档；2026-11-01 步骤 14 实施后同步各文档的实施状态 | 全部 |
-| 1 模型与最小存储 | 计划/节点/预设/策略/账号绑定模型，稳定 ID，JSON 读写与校验，引用与分组执行次数，只读执行树 | **已通过**（2026-10-02） | 04、05、09、11 |
-| 2 树编辑与配置 | “任务计划”页：计划列表、树编辑、拖拽、启用、跨计划复制、撤销、参数编辑与来源预览、自动保存 | **部分验收通过**（2026-10-03），界面其余功能随后续步骤完善 | 04、09、12 |
-| 3 最小可运行链路 | 串行执行、请求与状态、运行快照、超时与取消、Shell 与进程内 C# | 已实现待验收 | 04、05、06 |
-| 4 游戏能力适配 | 游戏租约与输入所有权；路线、JS、键鼠宏、内置任务（4.1—4.4） | **部分验收通过**（2026-10-04） | 03、04、05、07 |
-| 5 新增任务与批量添加 | 类型专用新增弹窗、按需索引、README 预览、目录引用与展开、资源版本 | **部分验收通过**（2026-10-04） | 10 |
-| 6 CD、历史与节点续跑 | state.json 耐久状态、历史、账本、节点续跑 | 已实现待验收；其中通用额度框架已于 2026-10-24 删除，现由文件级采集 CD 承担；账本已由步骤 14.2 改为按账户存放的完成记录 | 03、06、11 |
-| 7 程序内定时与热键 | Cron、热键、补触发、忙碌策略、命令行入口 | 已实现待验收 | 02、08 |
-| 8 有界恢复 | 已知中断处理、总时限、未知界面待处理 | **暂缓**（用户 2026-10-04 决定） | 07 |
-| 9 一条龙视图与旧数据导入 | 新一条龙页（旧 `OneDragonFlowPage` 左右布局）、用途隔离、旧配置组/一条龙/d-v3 导入 | 重做后待验收（2026-10-04） | 04、09、10、12 |
-| 10.1 账号与单配置触发 | 默认账号、每配置一个账号、PC 官服切号、UID 核验、单配置定时 | 已实现待验收（2026-10-10）；默认账号已由步骤 14.1 改为“跟随当前账户” | 11 |
-| 10.2 连续运行批次 | 有序批次、批次定时及成员定时接管，见[触发与热键](scheduling.md#连续运行批次步骤-102已确认范围未实现) | 未开始，等待 10.1 验收 | 11 |
-| 11 基础目标托管 | [体力计划](proposals/resin-plan.md)独立任务（放入一条龙）：11.1 骨架、11.2 活动优先、11.3 奖励识别补齐，各子步骤分别验收；危战勋望进度识别只预留执行类，待用户提供截图后单独排期（见[提案第 14 节](proposals/resin-plan.md#14-分步交付与验收)）；“本周期新增 N”等其余口径见[目标托管提案](proposals/managed-hosting.md) | 11.1 已实现待验收（2026-10-26）；11.2 已实现待验收（2026-10-29）；11.3 未开始 | 01 |
-| 12 扩大自动识别覆盖 | box、物品、圣遗物、可靠采集事件，每种能力分别验收 | 未开始 | 01、03、06、07 |
-| 13 完整替代与收口 | 能力对照、导入差异，用户确认清单后切换旧菜单 | 未开始 | 全部 |
-| 14.1 账户基础 | 账户目录新规则（名称不重复、新增账户必填 UID、`server_time_zone`）和实例当前账户设置；运行开始时确定运行账户、UID 比对与提示，运行记录写入 `account_id`、`account_source`、`uid_check`；账户页首版（列表、详情、新增、改名、登录资料、测试切换、从当前游戏读取 UID）和标题栏账户徽标 | 已完成（2026-11-01，待验收） | 11 |
-| 14.2 账户进度 | 完成记录和首领领奖次数移到 `accounts/<账户 ID>/`，按运行账户读写，按统筹设计 5.7 改名，日切时区取运行账户的服务器；界面 CD 标记按统筹设计 5.6 选择账户。完成后 `state.json` 不再包含进度，是 14.4 的前提 | 已完成（2026-11-01，待验收） | 03、11 |
-| 14.3 狛荷屋接入账户目录 | 狛荷屋的 UID 列表改为读取账户目录，见统筹设计 4.9 | 已完成（2026-11-01，待验收） | 11 |
-| 14.4 实例运行状态拆分 | 运行状态改为 `instances/<目录名>/state.json`（格式版本 7），子实例成为协调器，接受本地提交 | 已完成（2026-11-01，待验收） | 13 |
-| 14.5 一步下发 | `pulonia.run.*` 取代 `pulonia.node.*`；“运行于”改为多选；执行记录页显示所有实例的运行 | 已完成（2026-11-01，待验收） | 13 |
-| 14.6 账户占用和切换前检查 | `run.lock`、`online.lock`，以及提交前的账户重复提示；14.4、14.5 开放并行后必须同时具备 | 已完成（2026-11-01，待验收）；单元测试待补 | 11、13 |
-| 14.7 触发器的执行实例 | 定时触发器多选执行实例，每个实例的 `PuloniaTaskTriggerHost` 检查本实例负责的定时，游标存在本实例的 `state.json`；计划热键只在主实例注册和执行，热键触发器的 `instances` 必须为空 | 已完成（2026-11-01，待验收）；单元测试待补 | 02、13 |
+| 0 Design baseline | Overview, topic design, this roadmap | 2026-10-24 Reorganize by code (see summary below); 2026-10-31 Rewrite account, instance and route CD related documents according to [Instance, account and route CD overall design](../instance-account-model.md); 2026-11-01 Step 14 Synchronize the implementation status of each document after implementation | All |
+| 1 model and minimum storage | Plan/node/default/policy/account binding model, stable ID, JSON reading, writing and verification, reference and group execution times, read-only execution tree | **Passed** (2026-10-02) | 04, 05, 09, 11 |
+| 2 Tree editing and configuration | "Task Plan" page: plan list, tree editing, drag and drop, activation, cross-plan copy, undo, parameter editing and source preview, automatic saving | **Partial acceptance passed** (2026-10-03), the remaining functions of the interface will be improved in subsequent steps | 04, 09, 12 |
+| 3 Minimum runnable link | Serial execution, request and status, running snapshot, timeout and cancellation, Shell and in-process C# | Implemented and pending acceptance | 04, 05, 06 |
+| 4 Game capability adaptation | Game lease and input ownership; routes, JS, keyboard and mouse macros, built-in tasks (4.1-4.4) | **Partial acceptance passed** (2026-10-04) | 03, 04, 05, 07 |
+| 5 New tasks and batch addition | Type-specific new pop-up window, on-demand indexing, README preview, directory reference and expansion, resource version | **Partial acceptance passed** (2026-10-04) | 10 |
+| 6 CD, history and node continuation | state.json Durable status, history, ledger, node continuation | Implemented and pending acceptance; the general quota framework has been deleted on 2026-10-24 and is now undertaken by the file-level collection CD; the ledger has been changed from step 14.2 to a completion record stored by account | 03, 06, 11 |
+| 7 In-program timing and hotkeys | Cron, hotkeys, supplementary triggering, busy strategy, command line entry | Implemented and pending acceptance | 02, 08 |
+| 8 Bounded recovery | Known interrupt processing, total time limit, unknown interface pending | **Suspended** (user decided on 2026-10-04) | 07 |
+| 9 One-stop view and old data import | New one-stop page (old `OneDragonFlowPage` left and right layout), purpose isolation, old configuration group/one-stop/d-v3 import | Pending acceptance after redo (2026-10-04) | 04, 09, 10, 12 |
+| 10.1 Account and single configuration trigger | Default account, each configured account, PC official server account switching, UID verification, single configuration timing | Implemented and pending acceptance (2026-10-10); the default account has been changed from step 14.1 to "Follow the current account" | 11 |
+| 10.2 Continuously running batches | Ordered batches, batch timing and member timing takeover, see [Trigger and hotkey](scheduling.md#连续运行批次步骤-102已确认范围未实现) | Not started, waiting for 10.1 Acceptance | 11 |
+| 11 Basic goal hosting | [physical plan](proposals/resin-plan.md)Independent tasks (put into one train): 11.1 skeleton, 11.2 activity priority, 11.3 reward identification and completion, and each sub-step is accepted separately; only the execution category is reserved for the progress identification of dangerous battles, and will be scheduled separately after the user provides screenshots (see [Proposal Section 14](proposals/resin-plan.md#14-分步交付与验收)); "N added in this cycle" and other calibers can be found in [Target Escrow Proposal](proposals/managed-hosting.md) | 11.1 Realized and pending acceptance (2026-10-26); 11.2 Realized and pending acceptance (2026-10-29); 11.3 Not started | 01 |
+| 12 Expand automatic identification coverage | boxes, items, holy relics, reliable collection events, each ability is accepted separately | Not started | 01, 03, 06, 07 |
+| 13 Complete replacement and closure | Capability comparison, import differences, user confirms the list and switches to the old menu | Not started | All |
+| 14.1 Account Basics | New rules for the account directory (non-duplicate names, required UID for new accounts, `server_time_zone`) and current account settings of the instance; determine the running account, UID comparison and prompts at the start of the run, and write the running record `account_id`, `account_source`, `uid_check`; account page home page (list, details, new addition, name change, login information, test switching, read UID from the current game) and title bar account logo | Completed (2026-11-01, pending acceptance) | 11 |
+| 14.2 Account Progress | The completion record and number of leader prizes have been moved to `accounts/<账户 ID>/`, read and write according to the running account, change the name according to the overall design 5.7, change the time zone to the server of the running account; the interface CD mark is according to the overall design 5.6 and select the account. After completion `state.json` no longer includes progress and is the prerequisite for 14.4 | Completed (2026-11-01, pending acceptance) | 03, 11 |
+| 14.3 Koga House access account directory | Koga House's UID list is changed to read the account directory, see overall design 4.9 | Completed (2026-11-01, pending acceptance) | 11 |
+| 14.4 Instance running status split | The running status is changed to `instances/<目录名>/state.json` (format version 7), the sub-instance becomes the coordinator, and local submissions are accepted | Completed (2026-11-01, pending acceptance) | 13 |
+| 14.5 One-step delivery | `pulonia.run.*` replaces `pulonia.node.*`; "Run on" is changed to multiple selections; the execution record page displays the running of all instances | Completed (2026-11-01, pending acceptance) | 13 |
+| 14.6 Account occupation and pre-switching check | `run.lock`, `online.lock`, and account duplication prompt before submission; 14.4, 14.5 must be present after opening parallelism | Completed (2026-11-01, pending acceptance); Unit testing to be completed | 11, 13 |
+| 14.7 Execution instances of triggers | Multi-select execution instances of timed triggers. The `PuloniaTaskTriggerHost` of each instance checks the timing responsible for this instance. The cursor exists in `state.json` of this instance; the planned hotkey is only registered and executed in the main instance, and the `instances` of the hotkey trigger must be empty | Completed (2026-11-01, to be accepted); Unit testing to be completed | 02, 13 |
 
-步骤 14 按[实例、账户与路线 CD 统筹设计第 13 节](../instance-account-model.md#13-实施顺序)拆分，场景见该文第 10 节，实现要点与遗留问题见该文[第 15 节](../instance-account-model.md#15-实施记录)。14.1—14.3 只涉及主实例，可以先分别验收；14.4—14.7 一起验收子实例和并行。步骤 14 已于 2026-11-01 完成，下文 2026-10-24 改造摘要中“所有执行实例共用一个串行队列”、只有主实例写 `state.json`、账本按作用域存放的做法，已分别由每个实例自己协调、实例运行状态按实例存放、完成记录按账户存放替换。旧数据不迁移，见[统筹设计第 11 节](../instance-account-model.md#11-迁移)。
+Step 14 is split according to [实例、账户与路线 CD 统筹设计第 13 节](../instance-account-model.md#13-实施顺序). For scenarios, see Section 10 of this article. For implementation key points and remaining issues, see [第 15 节](../instance-account-model.md#15-实施记录) of this article. 14.1-14.3 only involves the main instance and can be accepted separately first; 14.4-14.7 accepts sub-instances and parallelism together. Step 14 has been completed on 2026-11-01. In the 2026-10-24 transformation summary below, the practices of "all execution instances share a serial queue", only the main instance writes `state.json`, and the ledger is stored by scope, have been replaced by each instance's own coordination, instance running status is stored by instance, and completion records are stored by account. Old data will not be migrated, see [统筹设计第 11 节](../instance-account-model.md#11-迁移).
 
-步骤 4、5 的结论以用户 2026-10-04 的原话“步骤 4、5 部分验收通过，请继续实现步骤 6”为准；旧记录中 4.1—4.4 及步骤 5 曾分别标为“已通过”，两处不一致，本表按原话记录。步骤 3、6、7 是按用户明确授权连续实施的，不代表前一步已全面验收。
+The conclusions of steps 4 and 5 are based on the user's original words on 2026-10-04, "Partial acceptance of steps 4 and 5 has been passed, please continue to implement step 6"; in the old records, 4.1-4.4 and step 5 were marked as "passed" respectively. The two places are inconsistent. This table records according to the original words. Steps 3, 6, and 7 are implemented continuously according to the explicit authorization of the user, and do not mean that the previous step has been fully accepted.
 
-不属于编号步骤、按用户明确请求完成的交付：
+Deliveries that are not numbered steps and are completed at the explicit request of the user:
 
-| 交付 | 状态 |
+| Delivery | Status |
 | --- | --- |
-| 地图追踪文件级采集 CD（2026-10-10） | 已实现，待用户实际验收 |
-| 路线执行结果对象 `PathingResult`（2026-10-12） | 开发检查完成，待用户验收 |
-| 标识与磁盘路径整治（2026-10-24），见[标识与磁盘路径](identifiers-and-paths.md) | 已实施，待用户验收 |
-| 架构评审后的收敛改造（2026-10-24），见下文 | 开发检查完成，界面与真实运行效果待用户验收 |
-| 删除独立任务每周安排 `weekday_overrides`（2026-10-26），见[模型与配置](model.md#合并语义) | 开发检查完成，待用户验收；按规则 5 不剔除旧字段 |
-| 路线 CD 的识别、可见性与简化（2026-10-28），5 步一次实施，一条龙清单不改，见[提案第 9 节](proposals/cooldown-visibility.md#9-实施记录) | 开发检查完成（编译、390 项 Pulonia 测试、XAML 冒烟），待用户验收 |
+| Map tracking file-level collection CD (2026-10-10) | Implemented, pending user actual acceptance |
+| Route execution result object `PathingResult` (2026-10-12) | Development check completed, pending user acceptance |
+| Logo and disk path remediation (2026-10-24), see [Logo and disk path](identifiers-and-paths.md) | Implemented, pending user acceptance |
+| Convergence transformation after architecture review (2026-10-24), see below | Development inspection completed, interface and real operation effects await user acceptance |
+| Delete independent task weekly schedule `weekday_overrides` (2026-10-26), see [Model and Configuration](model.md#合并语义) | Development check completed, pending user acceptance; old fields will not be deleted according to rule 5 |
+| Identification, visibility and simplification of route CD (2026-10-28), 5 steps at once, one-stop list implemented unchanged, see [Proposal Section 9](proposals/cooldown-visibility.md#9-实施记录) | Development check completed (compilation, 390 Pulonia tests, XAML smoke), pending user acceptance |
 
-## 2026-10-24 改造摘要
+## 2026-10-24 Renovation Summary
 
-依据 `Docs/tmp/pulonia-architecture-review.md` 及用户对 D1（选 B：只派发不并行）、R1（删除通用额度框架）、D4（一条龙设置即时生效）等的决定实施。各项现状已写入对应基线文档，这里只列要点。D1 选 B 已被[统筹设计](../instance-account-model.md)推翻，改为每个实例自己协调、实例之间并行，已由步骤 14 实施。
+Implemented based on `Docs/tmp/pulonia-architecture-review.md` and the user’s decisions on D1 (choose B: only distribution without parallelization), R1 (delete the general quota framework), D4 (one-stop setting takes effect immediately), etc. Each status quo has been written into the corresponding baseline document, and only the key points are listed here. D1's choice B has been overturned by [Overall Design](../instance-account-model.md), and has been changed to each instance's own coordination and parallelism between instances, which has been implemented in step 14.
 
-**执行与状态**（[执行](execution.md)、[存储](results-and-storage.md)）
+**Execution and status** ([Execution](execution.md), [Storage](results-and-storage.md))
 
-- 所有执行实例共用一个串行队列和唯一 `active_run`，跨实例只派发；state.json 格式版本改为 4，旧版本文件不升级，需删除后重建。`pulonia.node.report` 删除，子实例结束回报不重试，`CancelledByTarget` 停止整次运行。（已由步骤 14.4、14.5 替换：每个实例有自己的队列和 `instances/<目录名>/state.json`，格式版本 7；`pulonia.run.*` 一步下发取代 `pulonia.node.*`。）
-- `PuloniaTaskRunStateStore` 成为 state.json 唯一写入入口（步骤 14.4 起各实例只写本实例的运行状态）；最终状态集中在 `ResolveFinalStatus`；运行锁并入 `_runsGate`，`QueueReady` 删除，队列唤醒改为信号量；当前节点地址不再落盘。
-- 坏的历史文件与计划文件跳过并提示，文件不删除；常驻历史只保留摘要，快照按需读取。
-- 每次节点尝试重新取游戏租约后核验 UID（`PuloniaLocalNodeRunner`）；`AcquireAsync` 检测嵌套获取，获取后等待订阅脚本自动更新（最长 10 分钟）。
-- `CheckTriggersAsync`、`FireHotkeyAsync`、`GetTriggerStatuses` 进入 `IPuloniaTaskService`，DI 只注册接口一份。
+- All execution instances share a serial queue and a unique `active_run`, which is only distributed across instances; the state.json format version is changed to 4. Old version files will not be upgraded and need to be deleted and rebuilt. `pulonia.node.report` Delete, the sub-instance report will not be retried after completion, `CancelledByTarget` Stop the entire operation. (Replaced by steps 14.4, 14.5: Each instance has its own queue and `instances/<目录名>/state.json`, format version 7; `pulonia.run.*` One-step delivery replaces `pulonia.node.*`.)
+- `PuloniaTaskRunStateStore` becomes the only write entry to state.json (each instance only writes the running status of this instance from step 14.4); the final status is concentrated in `ResolveFinalStatus`; the running lock is merged into `_runsGate`, `QueueReady` is deleted, and the queue wake-up is changed to a semaphore; the current node address is no longer placed on the disk.
+- Bad history files and planned files are skipped and prompted, and the files are not deleted; the resident history only retains summaries, and snapshots are read on demand.
+- Verify the UID (`PuloniaLocalNodeRunner`) after each node attempts to re-acquire the game lease; `AcquireAsync` detects nested acquisition, and waits for the subscription script to automatically update after acquisition (up to 10 minutes).
+- When `CheckTriggersAsync`, `FireHotkeyAsync`, `GetTriggerStatuses` enter `IPuloniaTaskService`, DI only registers one copy of the interface.
 
-**CD 与时间**（[存储](results-and-storage.md)、[多账号](accounts.md)）
+**CD and time** ([Storage](results-and-storage.md), [Multiple Accounts](accounts.md))
 
-- 删除通用额度框架（可用性规则、操作意图、完成事件报告、未决操作），文件级采集 CD 是唯一 CD。账本每个（作用域，文件）只保留最新一条。
-- 作用域键 `cn/world/{身份}`：未切换账号为 `default`，切换到指定账号为核验 UID；部分旧账本键因此失效，相关文件可能多跑一次。
-- 服务器时区入队时由 `PuloniaServerTime` 统一填写（未初始化按 UTC+8），采集 CD 日/周边界与独立任务每周安排共用 `GetGameDate`。请求字段 `Server`、`WorldOwnerAccountId` 删除。
-- 以上三条已由步骤 14.2 替换：账本改为按账户存放的完成记录，不再有作用域键；路线 CD 的日切时区改为运行开始时按运行账户的服务器填写。
+- Removed common credit framework (Availability Rules, Action Intents, Completion Event Reports, Pending Actions) and the file-level capture CD is the only CD. Only the latest entry for each ledger (scope, file) is retained.
+- Scope key `cn/world/{身份}`: The unswitched account is `default`, and switching to the specified account is the verification UID; as a result, some old ledger keys become invalid, and related files may be run one more time.
+- The server time zone is uniformly filled in with `PuloniaServerTime` when joining the team (it is UTC+8 when not initialized), and the collection CD day/week boundary shares `GetGameDate` with the independent task weekly schedule. Request fields `Server`, `WorldOwnerAccountId` to be deleted.
+- The above three items have been replaced by step 14.2: the ledger is changed to the completion record stored by the account, and there is no scope key; the daily time zone of the route CD is changed to be filled in according to the server of the running account when the run starts.
 
-**参数与模型**（[模型与配置](model.md)）
+**Parameters and Model** ([Model and Configuration](model.md))
 
-- `PuloniaParameterResolver` 成为唯一的有效参数解析实现，Builder 与界面预览共用；`PuloniaTaskPreparedTask` 保存冻结副本，快照 JSON 形状不变。
-- Schema 子集新增 `minimum`；能力说明合法性改由 `ValidateDefinitions` 与单元测试保证，Builder 不再每次复验（此前 AutoBoss 的 `minimum` 让所有计划准备失败）。校验器删除对象环检测与若干重复 null 检查，保留 Windows 保留名检查。
-- `IsExpanded` 移出计划，折叠状态存于 `plan-view-state.json`。
-- 按验收规则 5 删除了本轮写的全部旧格式兼容代码（state.json 2、3 版升级、已停用字段剔除、账本压缩、展开状态迁移、旧路线结果展示）；旧的 state.json、历史、计划和账号文件需要用户删除或手工修正。
+- `PuloniaParameterResolver` Becomes the only effective parameter parsing implementation, shared by Builder and interface preview; `PuloniaTaskPreparedTask` Saves a frozen copy, and the snapshot JSON shape remains unchanged.
+- Schema subset added `minimum`; capability description legality changed to `ValidateDefinitions` and unit test guarantee, Builder no longer retests every time (previously AutoBoss's `minimum` caused all plan preparations to fail). The validator removes object ring detection and several duplicate null checks, retaining Windows reserved name checks.
+- `IsExpanded` is removed from the plan, and the folded status is stored in `plan-view-state.json`.
+- According to acceptance rule 5, all old format compatible codes written in this round have been deleted (state.json version 2 and 3 upgrade, deactivated field elimination, ledger compression, expanded state migration, old route result display); old state.json, history, plan and account files need to be deleted or manually corrected by the user.
 
-**调度**（[触发与热键](scheduling.md)）
+**Scheduling** ([Triggers and Hotkeys](scheduling.md))
 
-- 触发游标只持久化四个字段，运行反馈在内存维护；热键去抖改为内存单调计时；孤儿游标每轮剔除，停用的定时触发器保留游标。
-- 未启用补触发时的迟到判定：首轮 5 秒容差，持续轮询（两轮间隔不超过 30 秒）期间到点不算遗漏。时区改为三个固定偏移，删除夏令时规则、二次忙碌复核、“已提交”复核和 `TriggerBusyException`。
-- 热键键位规则移到 `PuloniaTaskHotkeyValidator`；应用热键冲突的反射预检保留。计划重载改为本进程保存后下一轮重读，另每 30 秒比较文件修改标记。
+- Trigger cursors only persist four fields, and running feedback is maintained in memory; hotkey debounce is changed to memory monotonic timing; orphan cursors are eliminated in each round, and deactivated timed triggers retain cursors.
+- Lateness determination when supplementary triggering is not enabled: 5-second tolerance in the first round, and arrivals during continuous polling (the interval between two rounds shall not exceed 30 seconds) are not missed. Time zone changed to three fixed offsets, daylight saving time rules, secondary busy review, "submitted" review and `TriggerBusyException` removed.
+- Hotkey mapping rules moved to `PuloniaTaskHotkeyValidator`; reflection preflight for hotkey conflicts applied remains. The planned reload is changed to the next round of rereading after the process is saved, and the file modification mark is compared every 30 seconds.
 
-**仓库与资源**（[脚本仓库与任务资源](repository-resources.md)）
+**Warehouse and Resources** ([Script Warehouse and Task Resources](repository-resources.md))
 
-- 资源指纹只有 `PuloniaTaskResourceFingerprint` 一份实现，输出与旧值逐字节一致；JS 指纹范围未扩大（D11 待定）。
-- 来源锁按目录，registry 锁只用于写，selection 锁删除；配置写入改用 `File.Replace`；JS 工作目录锁 10 秒超时。文件式来源的代次删除，改用 `repo_updated.json` 写入时间计入修订（`file-v3`）。
-- 资源检查按仓库批量，声明版本先查缓存，损坏的 manifest 或路线 JSON 不再中断整轮检查；更新保存失败时保留草稿与 `LastSaveError`，可撤销，不再自动回滚。
+- There is only one implementation of resource fingerprint `PuloniaTaskResourceFingerprint`, and the output is consistent with the old value byte by byte; the JS fingerprint range has not been expanded (D11 to be determined).
+- The source lock is based on the directory, the registry lock is only used for writing, and the selection lock is deleted; the configuration write is changed to `File.Replace`; the JS working directory lock has a 10-second timeout. The generation of file-based sources is deleted and replaced with `repo_updated.json`. The writing time is included in the revision (`file-v3`).
+- Resource checks are performed in batches by warehouse, and the declared version is checked in the cache first. Corrupted manifests or route JSONs no longer interrupt the entire round of checks; when the update fails to save, the draft and `LastSaveError` are retained, can be undone, and are no longer automatically rolled back.
 
-**账号**（[多账号](accounts.md)）
+**Account** ([Multiple Accounts](accounts.md))
 
-- 凭据由存储层管理：先保存账号目录再提交凭据；凭据名按账号固定；移除账号或改用无密码方式时删除旧凭据；续跑使用当前凭据。账号图片每次新建，删除图片版本冻结与 SHA 复核；删除 B 服 `config.ini` 检测。
+- Credentials are managed by the storage layer: save the account directory first and then submit the credentials; the credential name is fixed according to the account; old credentials are deleted when the account is removed or the passwordless method is used; current credentials are used for continued runs. Every time the account picture is created, delete the picture version freeze and SHA review; delete the B server `config.ini` detection.
 
-**界面**（[界面](user-interface.md)）
+**Interface** ([Interface](user-interface.md))
 
-- `PuloniaPlanEditingSession` 单例编辑会话承担两页共用的文档、加载、自动保存、增删导入、资源检查与运行提交；页面 VM 只保留选择、菜单和弹窗输入。
-- 一条龙右侧设置即时生效，去掉“应用设置”“重置草稿”；两页共用 `PuloniaTaskTriggerView` 与 `PuloniaPlanTriggersViewModel`；“运行账号”常驻显示（步骤 14 已改为“运行账户”，只有一个账户且跟随当前账户时不显示，见统筹设计 9.4）。
-- 高级设置由 `PuloniaTaskNodeAdvancedSettingsViewModel` 按需计算，公共设置等窗口由视图层 `PuloniaTaskSettingsDialogs` 创建；一条龙执行记录窗口使用独立的历史 VM 实例。参数中文名、结果解释、状态归类各只有一份（`PuloniaTaskFieldNames`、`PuloniaTaskResultInterpreter`、`PuloniaTaskRunClassifier`）；新增任务由 `PuloniaTaskCreationService` 构建；仓库添加与移除只走“仓库管理”。
+- `PuloniaPlanEditingSession` The single editing session is responsible for the document sharing, loading, automatic saving, addition and deletion import, resource checking and run submission of the two pages; the page VM only retains selection, menu and pop-up window input.
+- The settings on the right side of the one-stop process take effect immediately, removing "Application Settings" and "Reset Draft"; the two pages share `PuloniaTaskTriggerView` and `PuloniaPlanTriggersViewModel`; "Run Account" is permanently displayed (step 14 has been changed to "Run Account", which is not displayed when there is only one account and is following the current account, see Overall Design 9.4).
+- Advanced settings are calculated on demand by `PuloniaTaskNodeAdvancedSettingsViewModel`, and windows such as public settings are created by the view layer `PuloniaTaskSettingsDialogs`; the one-stop execution record window uses an independent historical VM instance. There is only one copy of the parameter Chinese name, result explanation, and status classification (`PuloniaTaskFieldNames`, `PuloniaTaskResultInterpreter`, `PuloniaTaskRunClassifier`); new tasks are constructed by `PuloniaTaskCreationService`; only "Warehouse Management" is used to add and remove warehouses.
 
-开发自查：全部改动合并后，全解决方案 Debug 编译通过（运行中的程序锁定默认输出目录，使用独立输出目录编译）；Pulonia 单元测试 382 项全部通过，连跑两次结果一致。此前 12 项仓库资源相关的既有失败已在本轮查明并修复（4 项测试过时、4 项为损坏 manifest/路线 JSON 中断整轮资源检查的缺陷、3 项断言写反、1 项随文件式来源代次删除改写）。全量测试中另有 74 项失败，集中在依赖测试图片资源的识别类测试，与 Pulonia 无关。未启动程序或游戏，界面与真实运行效果待用户验收。
+Development self-examination: After all changes were merged, the debug compilation of the entire solution passed (the running program locks the default output directory and uses an independent output directory for compilation); all 382 Pulonia unit tests passed, and the results were consistent after running twice. 12 previous existing failures related to warehouse resources have been identified and fixed in this round (4 out of date tests, 4 defects that corrupted manifest/route JSON interrupting the entire round of resource checking, 3 assertions were reversed, and 1 was deleted and rewritten with the file source generation). There were another 74 failures in the full test, which were concentrated in recognition tests that relied on test image resources and had nothing to do with Pulonia. The program or game has not been started, and the interface and actual operation effects are subject to user acceptance.
 
-## 待用户决定
+## To be decided by the user
 
-| ID | 问题 |
+| ID | Question |
 | --- | --- |
-| D6 | 删除 `LoginMode`，改为按已配置的资料依次尝试 |
-| D7 | 每个节点都核验 UID，还是只在账户准备和恢复后核验。只适用于指定账户；跟随当前账户只在运行开始时比对一次 UID，节点执行中不读取（统筹设计 4.4） |
-| D8 | 保留 `StopCurrent` 忙碌策略，或限定停止范围并提供“受阻”反馈 |
-| D9 | 触发器界面以时间表单为主、Cron 收进高级；`catch_up` 与 `window_minutes` 合并 |
-| D10 | 原始 JSON（参数、策略、来源）只在开发者模式显示 |
-| D11 | JS 资源指纹改用项目子树身份；长期去掉 `resource_version`，只保留 `approved_revision` |
-| D12 | 目录添加方式去掉“扁平展开” |
-| D13 | 资源版本的三个顶部按钮合并为一个 |
-| D14 | Shell 和进程内 C# 只在开发模式出现在添加菜单 |
-| R2 | `csharp` 类型与 `sample.sum` 样例的去留 |
-| — | `PuloniaTaskNodeStatus` 与 `PuloniaTaskOutcomeKind` 合并 |
-| — | 快照中嵌套 JSON 字符串迁移为内嵌对象 |
-| — | `PuloniaGameTaskCoordinator` 与 `TaskRunner` 合并为 `GameTaskLease`（[task-contract.md](../task-contract.md) 步骤 D） |
-| — | 运行历史的保留数量策略 |
+| D6 | Delete `LoginMode` and try instead according to the configured data |
+| D7 | Is the UID verified on every node, or only after account preparation and recovery? Only applicable to the specified account; following the current account, the UID will only be compared once at the beginning of the run, and will not be read during node execution (Overall Design 4.4) |
+| D8 | Reserve `StopCurrent` busy policy, or limit the stop range and provide "blocked" feedback |
+| D9 | The trigger interface is mainly based on time forms, and Cron is included in advanced; `catch_up` and `window_minutes` are merged |
+| D10 | Original JSON (parameters, strategies, sources) is only displayed in developer mode |
+| D11 | JS resource fingerprint changes to use project subtree identity; long-term removal of `resource_version`, only retains `approved_revision` |
+| D12 | Remove the "flat expansion" method when adding directories |
+| D13 | Three top buttons for resource versions merged into one |
+| D14 | Shell and in-process C# only appear in the Add menu in development mode |
+| R2 | `csharp` types and `sample.sum` samples |
+| — | Merge `PuloniaTaskNodeStatus` with `PuloniaTaskOutcomeKind` |
+| — | Nested JSON strings in snapshots are migrated to embedded objects |
+| — | `PuloniaGameTaskCoordinator` and `TaskRunner` are merged into `GameTaskLease` ([task-contract.md](../task-contract.md) Step D) |
+| — | Retention quantity policy for running history |
 
-D16—D18 已于 2026-10-28 决定：界面改称“路线 CD”；`敌人与魔物`、`锄地专区` 按每日 04:00 记 CD；只提供清除记录，不提供“标记为已采集”。见[路线 CD 提案](proposals/cooldown-visibility.md#8-待决定)。
+D16-D18 has been decided on 2026-10-28: The interface will be renamed "Route CD"; `敌人与魔物` and `锄地专区` will record CD at 04:00 every day; only clearing records will be provided, and "mark as collected" will not be provided. See [Route CD proposal](proposals/cooldown-visibility.md#8-待决定).
 
-D5、D15、D19 已于 2026-10-31 随[实例、账户与路线 CD 统筹设计](../instance-account-model.md#14-已决定)决定，已由步骤 14 于 2026-11-01 实施：
+D5, D15, and D19 were decided with [Instance, Account and Route CD Overall Design](../instance-account-model.md#14-已决定) on 2026-10-31 and implemented by step 14 on 2026-11-01:
 
-- **D5**：`Plan.Accounts` 改为单值 `account_id`，空为跟随当前账户（默认，不切换），`acc_…` 为指定账户；普通计划和一条龙都支持。普通计划触发器的账号参数资料（`account_id`）删除，触发器不能覆盖计划的设置。
-- **D15**：子实例会写 `User/Pulonia`，例如账户进度、本实例的运行状态和历史。Store 跨进程写锁 `.writer.lock` 和账户目录的 `revision` 保留。
-- **D19**：随完成记录改造完成。完成记录去掉 `window_key`、`units`，同时去掉 `scope_key`、`effect_key`、`event_key`、`next_eligible_at`。
+- **D5**: `Plan.Accounts` is changed to a single value `account_id`, empty means following the current account (default, no switching), `acc_…` is a designated account; both normal plans and one-stop plans are supported. The account parameter data (`account_id`) of the ordinary plan trigger is deleted, and the trigger cannot override the plan settings.
+- **D15**: The sub-instance will write `User/Pulonia`, such as account progress, running status and history of this instance. Store cross-process write lock `.writer.lock` and account directory `revision` are reserved.
+- **D19**: The transformation is completed with the completion record. Complete the record to remove `window_key`, `units`, and also remove `scope_key`, `effect_key`, `event_key`, and `next_eligible_at`.
 
-统筹设计的 A1—A10 已于 2026-10-31 全部决定（A1、A2、A6—A9 按建议执行，A3 不再需要），结论只维护在[统筹设计第 14 节](../instance-account-model.md#14-已决定)。
+A1-A10 of the overall design have all been decided on 2026-10-31 (A1, A2, A6-A9 are implemented as recommended, A3 is no longer needed), and the conclusion is only maintained at [Overall Design Section 14](../instance-account-model.md#14-已决定).
 
-## 验收场景索引
+## Acceptance scenario index
 
-以下是用户按当前步骤自选真实数据验收时可参考的场景，不要求每次重复全部验证；部分场景依赖尚未实现的能力（步骤 8、12），届时再验收。
+The following are scenarios that users can refer to when selecting real data for acceptance according to the current steps. It is not required to repeat all verifications every time; some scenarios rely on capabilities that have not yet been implemented (steps 8 and 12) and will be accepted again at that time.
 
-1. **V01** 同一路线在两个计划出现，第一条成功后第二条显示剩余 CD；换账号后不串记录。任务树标记、运行预览、执行记录的“路线 CD”页签（步骤 14 起移到账户页）与实际跳过一致；官方仓库的魔物路线当天第二次运行时跳过；清除记录后照常执行。
-2. **V02** 20:00 到点提交；若按策略排队至 20:10，开始前复核截止时间，超时则过期。
-3. **V03** 运行时手动取消，等待执行器退出并释放输入后完成停止；续跑前重新准备环境。
-4. **V04** 奖励已经领取、记录尚未提交时崩溃，重启后进入核验而不是直接重领（依赖步骤 12 的领奖证据）。
-5. **V05** 日切前开始、日切后完成，以及失败前已采到部分素材，账本归属正确。
-6. **V06** 修改计划或设置方案不改变正在执行的快照；资源版本变化不会静默影响续跑。
-7. **V07** 任意入口调用同一动作都显示相同的有效参数和来源。
-8. **V08** 大资源目录按需加载和批量保存，用实际目录记录首次打开、搜索和整目录添加耗时。
-9. **V09** 旧任务不响应取消时，不得启动下一账号或节点争用输入。
-10. **V10** 未知界面、被顶号、验证码、UID 错误都能有限结束并留下明确的待处理原因。
-11. **V11** 状态替换前后崩溃、归档前后崩溃、磁盘写入失败、备份回退时，进度和 CD 不出现相互矛盾的记录。
-12. **V12** 目录引用更新只影响新快照；关闭再开启分组不丢失子项禁用；拖拽与重命名不破坏历史对应关系。
-13. **V13** 休眠恢复、时钟回拨、重复热键不会无界补任务或重复占用输入。
-14. **V14** 带数组和布尔值的 JS 配置跨计划复制后无需重启即可编辑和执行；误删、误拖可以撤销，粘贴继承差异有提示。
-15. **V15** 同一路线由任务树和 JS 子调用启动，结果原因一致；未完整执行不更新 CD。
-16. **V16** “库存补到 N”“今日新增 N”“角色培养到目标”分别计算（步骤 11）。
-17. **V17** 背包满、计划总时限到达、公共月卡中断及切号失败都有明确终态；旧任务未停止时，次日请求不能抢占输入。
-18. **V18** 步骤 14 的实例与账户场景（单账号轮流使用三个实例、多实例并行、账户占用冲突、触发器多选执行实例、子实例直接运行等）见[统筹设计第 10 节](../instance-account-model.md#10-场景) Case 1—13。
+1. **V01** The same route appears in two plans. After the first one is successful, the second one shows the remaining CD; after changing the account, the records will not be linked. The "Route CD" tab of the task tree mark, run preview, and execution record (moved to the account page starting from step 14) is consistent with the actual skip; the monster route in the official warehouse is skipped when running for the second time that day; it is executed as usual after clearing the record.
+2. **V02** Submit at 20:00; if queued to 20:10 according to the policy, review the deadline before starting, and it will expire if it times out.
+3. **V03** Manually cancel when running, wait for the executor to exit and release the input and then complete the stop; prepare the environment again before continuing.
+4. **V04** crashes when the reward has been claimed and the record has not been submitted. After restarting, it will enter verification instead of directly re-claiming (relying on the evidence of award receipt in step 12).
+5. **V05** It started before the daily cut, completed after the daily cut, and some materials were collected before the failure, and the ledger ownership is correct.
+6. **V06** Modifying the plan or setting scheme will not change the snapshot being executed; resource version changes will not silently affect the continuation.
+7. **V07** Any entry that calls the same action will display the same valid parameters and sources.
+8. **V08** Large resource directories are loaded and saved in batches on demand, and the actual directory is used to record the time taken for opening, searching and adding the entire directory for the first time.
+9. **V09** When the old task does not respond to cancellation, the next account or node contention input must not be started.
+10. **V10** Unknown interfaces, blocked accounts, verification codes, and UID errors can all be terminated in a limited manner and leave clear reasons for processing.
+11. **V11** When crashing before and after state replacement, crashing before and after archiving, disk writing failure, and backup rollback, the progress and CD will not have conflicting records.
+12. **V12** Directory reference updates only affect new snapshots; closing and opening groups does not lose sub-items; dragging and renaming does not destroy historical correspondence.
+13. **V13** Sleep recovery, clock rollback, and repeated hotkeys will not fill in unbounded tasks or occupy input repeatedly.
+14. **V14** JS configurations with arrays and Boolean values ​​can be edited and executed without restarting after being copied across plans; accidental deletions and accidental drags can be undone, and there are prompts for pasting inheritance differences.
+15. **V15** The same route is started by task tree and JS sub-call, and the result and cause are the same; the CD will not be updated if it is not fully executed.
+16. **V16** "Inventory replenished to N", "N added today" and "Character training to target" are calculated separately (step 11).
+17. **V17** There are clear final states when the backpack is full, the total planned time limit is reached, the public monthly card is interrupted, and the number switching fails; when the old task is not stopped, the request for the next day cannot preempt the input.
+18. **V18** For the instance and account scenarios of step 14 (a single account uses three instances in turn, multiple instances in parallel, account occupation conflicts, triggers to multiple-select execution instances, sub-instances to run directly, etc.) see [Overall Design Section 10](../instance-account-model.md#10-场景) Case 1-13.

@@ -6,63 +6,63 @@ using BetterGenshinImpact.Model;
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 按需读取的一项资源详情及推荐任务名称。
-/// 仓库 JS 预览持有一次性预览目录的租约，界面不再显示时释放，README 文件随之删除。
+/// A resource details and recommended task name to be read on demand.
+/// The warehouse JS preview holds a lease on the one-time preview directory, which is released when the interface is no longer displayed and the README file is deleted.
 /// </summary>
 public sealed class PuloniaTaskResourcePreview : IDisposable
 {
     /// <summary>
-    /// 预览目录租约；本地资源和非 JS 预览为空。
+    /// Preview directory lease; empty for local resources and non-JS previews.
     /// </summary>
     private readonly IDisposable? _lease;
 
     /// <summary>
-    /// 面向用户展示的详情文本。
+    /// Detailed text displayed to users.
     /// </summary>
     public string Text { get; }
 
     /// <summary>
-    /// 资源元数据提供的推荐任务名称。
+    /// Recommended task name provided by resource metadata.
     /// </summary>
     public string? SuggestedName { get; }
 
     /// <summary>
-    /// JS 项目的 README.md 完整路径；由项目原生 Markdown 控件直接读取，释放预览后不能再访问。
+    /// The full path of README.md of the JS project; it is read directly by the project's native Markdown control and cannot be accessed again after the preview is released.
     /// </summary>
     public string? MarkdownFilePath { get; }
 
     /// <summary>
-    /// JS 项目通过 manifest.settings_ui 声明的脚本设置项。
+    /// JS projects declare script settings through manifest.settings_ui.
     /// </summary>
     public IReadOnlyList<SettingItem> JavaScriptSettingItems { get; }
 
     /// <summary>
-    /// 脚本设置文件无法解析时的错误信息；README 仍可独立展示。
+    /// Error message when the script settings file cannot be parsed; README can still be displayed independently.
     /// </summary>
     public string? JavaScriptSettingsError { get; }
 
     /// <summary>
-    /// JS 项目是否通过 manifest.settings_html 声明了 HTML 设置页。
+    /// Whether the JS project declares the HTML settings page through manifest.settings_html.
     /// </summary>
     public bool HasSettingsHtml { get; }
 
     /// <summary>
-    /// 已准备好的 HTML 设置页；只在读取时要求准备设置页且解析成功时存在，随预览释放后不能再打开。
+    /// Prepared HTML settings page; it only exists when the settings page is required to be prepared when reading and the parsing is successful. It cannot be opened again after being released with the preview.
     /// </summary>
     public ScriptSettingsHtmlPage? SettingsPage { get; }
 
     /// <summary>
-    /// 要求准备设置页但无法打开时的原因。
+    /// The reason why the settings page is required to be prepared but cannot be opened.
     /// </summary>
     public string? SettingsPageError { get; }
 
     /// <summary>
-    /// 建立不可变资源预览。
+    /// Create immutable resource previews.
     /// </summary>
-    /// <param name="lease">预览目录租约，随本对象释放</param>
-    /// <param name="hasSettingsHtml">是否声明了 HTML 设置页</param>
-    /// <param name="settingsPage">已准备好的 HTML 设置页</param>
-    /// <param name="settingsPageError">HTML 设置页无法打开的原因</param>
+    /// <param name="lease">Preview directory lease, released with this object</param>
+    /// <param name="hasSettingsHtml">Whether the HTML settings page </param> is declared
+    /// <param name="settingsPage">Prepared HTML settings page</param>
+    /// <param name="settingsPageError">The reason why the HTML settings page cannot be opened</param>
     public PuloniaTaskResourcePreview(string text, string? suggestedName, string? markdownFilePath = null,
         IReadOnlyList<SettingItem>? javaScriptSettingItems = null, string? javaScriptSettingsError = null,
         IDisposable? lease = null, bool hasSettingsHtml = false, ScriptSettingsHtmlPage? settingsPage = null,
@@ -80,7 +80,7 @@ public sealed class PuloniaTaskResourcePreview : IDisposable
     }
 
     /// <summary>
-    /// 释放预览目录租约；界面应先清除 README 路径再调用。
+    /// Release the preview directory lease; the interface should clear the README path before calling.
     /// </summary>
     public void Dispose() => _lease?.Dispose();
 }

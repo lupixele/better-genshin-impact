@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.GameTask.Common;
+using BetterGenshinImpact.GameTask.Common;
 using BetterGenshinImpact.GameTask.Model.Area;
 using BetterGenshinImpact.GameTask.Runtime;
 using Microsoft.Extensions.Logging;
@@ -18,39 +18,39 @@ public class HangoutOption : IDisposable
     public string OptionTextSrc { get; set; } = "";
 
     /// <summary>
-    /// 根据选项图标位置初始化邀约选项及其文字区域
+    /// Initialize invitation options and their text areas based on the option icon position
     /// </summary>
-    /// <param name="runtime">识别所在的运行环境，提供捕获区域大小与素材缩放比例</param>
-    /// <param name="iconRect">选项图标区域</param>
-    /// <param name="selected">选项是否已被选择过</param>
+    /// <param name="runtime">Identify the running environment and provide the capture area size and material scaling ratio</param>
+    /// <param name="iconRect">Option icon area</param>
+    /// <param name="selected">Whether the option has been selected</param>
     public HangoutOption(GameRuntime runtime, Region iconRect, bool selected)
     {
         IconRect = iconRect;
         IsSelected = selected;
 
-        // 选项文字所在区域初始化
-        // 选项图标往上下区域扩展 2/3
+        // Initialization of the area where the option text is located
+        // The option icon expands 2/3 to the upper and lower areas
         Rect r = default;
         var captureArea = runtime.SystemInfo.ScaleMax1080PCaptureRect;
         var assetScale = runtime.SystemInfo.AssetScale;
         if (IconRect.Left > captureArea.Width / 2)
         {
-            // 右边的选项
+            // Options on the right
             r = new Rect(IconRect.Right, IconRect.Top - IconRect.Height * 2 / 3, captureArea.Width - IconRect.Right - (int)(10 * assetScale), IconRect.Height + IconRect.Height * 4 / 3);
         }
         else if (IconRect.Right < captureArea.Width / 2)
         {
-            // 左边的选项
+            // Options on the left
             r = new Rect((int)(10 * assetScale), IconRect.Top - IconRect.Height * 2 / 3, IconRect.Left - (int)(10 * assetScale), IconRect.Height + IconRect.Height * 4 / 3);
         }
         else
         {
-            TaskControl.Logger.LogError("自动邀约：识别到错误位置的选项图标 {Rect}", IconRect);
+            TaskControl.Logger.LogError("Auto-request: Options icon in wrong location {Rect} recognized", IconRect);
         }
 
         if (r != default && r.Width < captureArea.Width / 8)
         {
-            TaskControl.Logger.LogError("自动邀约：选项文字区域过小 {Rect}", r);
+            TaskControl.Logger.LogError("Automatic invitation: The option text area is too small {Rect}", r);
             r = default;
         }
 

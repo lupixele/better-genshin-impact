@@ -13,15 +13,15 @@ using BetterGenshinImpact.Core.Script.Repositories;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// 按需读取资源详情；索引阶段不调用本服务，避免解析不可见资源内容。
+/// Read resource details on demand; this service is not called during the indexing phase to avoid parsing invisible resource content.
 /// </summary>
 public static class PuloniaTaskResourcePreviewLoader
 {
     /// <summary>
-    /// 加载一项资源的轻量详情；JS 只解析清单与设置定义，README 交给原生控件读取。
-    /// 仓库 JS 预览持有一次性预览目录，调用方在不再显示时释放返回的预览。
+    /// Load lightweight details of a resource; JS only parses the manifest and setting definitions, leaving the README to native controls for reading.
+    /// Repository JS Preview holds a one-time preview directory, and the caller releases the returned preview when it is no longer displayed.
     /// </summary>
-    /// <param name="includeSettingsPage">是否同时准备 HTML 设置页；仓库资源会把设置页目录一并提取到预览目录。</param>
+    /// <param name="includeSettingsPage">Whether to prepare the HTML settings page at the same time; the warehouse resources will extract the settings page directory to the preview directory. </param>
     public static async Task<PuloniaTaskResourcePreview> LoadAsync(PuloniaTaskResourceDescriptor resource,
         string? taskType, CancellationToken ct = default, ScriptRepositoryStore? repositories = null,
         bool includeSettingsPage = false)
@@ -45,27 +45,27 @@ public static class PuloniaTaskResourcePreviewLoader
     }
 
     /// <summary>
-    /// 读取已有 JS 任务所固定项目的清单与设置定义：仓库资源读取节点保存的精确版本，本地资源按能力资源根目录解析路径。
-    /// 编辑配置只需要设置定义，调用方读取后应立即释放返回的预览；打开 HTML 设置页时在窗口关闭后释放。
+    /// Read the list and setting definition of the fixed project of the existing JS task: the warehouse resource reads the precise version saved by the node, and the local resource resolves the path according to the capability resource root directory.
+    /// Editing the configuration only requires setting definitions. The caller should release the returned preview immediately after reading it; when opening the HTML settings page, release it after the window is closed.
     /// </summary>
-    /// <param name="task">JS 任务模型。</param>
-    /// <param name="resourceBaseDirectory">本地相对路径的能力资源根目录。</param>
-    /// <param name="ct">取消令牌。</param>
-    /// <param name="repositories">仓库存储；为空时使用共享实例。</param>
-    /// <param name="includeSettingsPage">是否同时准备 HTML 设置页。</param>
-    /// <exception cref="InvalidOperationException">本地路径为空或包含尚未解析的变量。</exception>
+    /// <param name="task">JS task model. </param>
+    /// <param name="resourceBaseDirectory">The local relative path to the capability resource root directory. </param>
+    /// <param name="ct">Cancel token. </param>
+    /// <param name="repositories">Warehouse storage; when empty, a shared instance is used. </param>
+    /// <param name="includeSettingsPage">Whether to prepare the HTML settings page at the same time. </param>
+    /// <exception cref="InvalidOperationException">The local path is empty or contains an unresolved variable. </exception>
     public static Task<PuloniaTaskResourcePreview> LoadJavaScriptTaskAsync(PuloniaTask task, string? resourceBaseDirectory,
         CancellationToken ct = default, ScriptRepositoryStore? repositories = null, bool includeSettingsPage = false)
     {
         var fullPath = string.Empty;
         if (task.Resource is null)
         {
-            // 路径变量只在运行准备时解析，编辑时无法确定实际项目
+            // The path variable is only resolved during run preparation, and the actual project cannot be determined when editing.
             if (string.IsNullOrWhiteSpace(task.Path) || task.Path.Contains('{') || task.Path.Contains('}'))
-                throw new InvalidOperationException("项目路径为空或包含尚未解析的变量，无法读取脚本设置。");
+                throw new InvalidOperationException("The project path is empty or contains unresolved variables, and the script settings cannot be read.");
             fullPath = Path.GetFullPath(task.Path, Path.GetFullPath(resourceBaseDirectory ?? AppContext.BaseDirectory));
         }
-        // 仓库资源的本地目录由预览租约提供，这里只需保留资源身份
+        // The local directory of the warehouse resource is provided by the preview lease, where only the resource identity needs to be preserved
         var resource = new PuloniaTaskResourceDescriptor(task.Name, task.Resource?.RelativePath ?? task.Path!, fullPath,
             string.Empty, isDirectory: true, isRootDirectory: false, size: 0, lastWriteTime: DateTime.MinValue,
             childResourceCount: 0, task.Resource);
@@ -73,16 +73,16 @@ public static class PuloniaTaskResourcePreviewLoader
     }
 
     /// <summary>
-    /// 从本地路径或已准备的预览目录读取详情；预览租约随结果返回。
+    /// Read details from a local path or prepared preview directory; the preview lease is returned with the results.
     /// </summary>
     private static async Task<PuloniaTaskResourcePreview> LoadCoreAsync(PuloniaTaskResourceDescriptor resource,
         string? taskType, ScriptPreviewLease? lease, bool includeSettingsPage, CancellationToken ct)
     {
-        var header = $"相对路径：{resource.Resource?.RelativePath ?? resource.RelativePath}\n最后修改：{resource.LastWriteTime:yyyy-MM-dd HH:mm:ss}";
+        var header = $"Relative path:{resource.Resource?.RelativePath ?? resource.RelativePath}\nLast modification:{resource.LastWriteTime:yyyy-MM-dd HH:mm:ss}";
         if (resource.IsDirectory && taskType is "pathing" or "keymouse")
-            header += $"\n包含资源：{resource.ChildResourceCount} 项";
+            header += $"\nContains resources: {resource.ChildResourceCount} items";
         else if (!resource.IsDirectory && (resource.Resource is null || resource.Size > 0))
-            header += $"\n文件大小：{FormatFileSize(resource.Size)}";
+            header += $"\nFile size: {FormatFileSize(resource.Size)}";
         if (taskType != "javascript")
             return new PuloniaTaskResourcePreview(header, null);
 
@@ -98,10 +98,10 @@ public static class PuloniaTaskResourcePreviewLoader
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException
                                    or NotSupportedException)
         {
-            settingsError = "无法解析脚本设置：" + ex.Message;
+            settingsError = "Unable to parse script settings:" + ex.Message;
         }
 
-        // HTML 设置页只在打开设置时解析；仓库资源按仓库与路径确定主机名，每次预览目录不同也能保留网页存储
+        // The HTML settings page is only parsed when the settings are opened; the warehouse resource determines the host name according to the warehouse and path, and the web page storage can be retained every time the preview directory is different.
         var hasSettingsHtml = !string.IsNullOrWhiteSpace(manifest.SettingsHtml);
         ScriptSettingsHtmlPage? settingsPage = null;
         string? settingsPageError = null;
@@ -120,13 +120,13 @@ public static class PuloniaTaskResourcePreviewLoader
 
         var readmePath = Path.Combine(resource.FullPath, "README.md");
         var markdownFilePath = File.Exists(readmePath) ? readmePath : null;
-        var text = markdownFilePath is null ? "该脚本未提供 README.md。" : string.Empty;
+        var text = markdownFilePath is null ? "The script does not provide a README.md." : string.Empty;
         return new PuloniaTaskResourcePreview(text, manifest.Name, markdownFilePath, settingItems, settingsError, lease,
             hasSettingsHtml, settingsPage, settingsPageError);
     }
 
     /// <summary>
-    /// 格式化文件大小供资源详情展示。
+    /// Format file size for display of resource details.
     /// </summary>
     private static string FormatFileSize(long bytes)
     {

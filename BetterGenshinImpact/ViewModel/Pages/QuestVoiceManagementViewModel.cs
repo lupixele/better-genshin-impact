@@ -22,90 +22,90 @@ using BetterGenshinImpact.View.Windows;
 
 namespace BetterGenshinImpact.ViewModel.Pages;
 
-/// <summary>管理外置 routing JSON 的独立草稿，不直接改动生产会话或统一配置。</summary>
+/// <summary>Manage independent drafts of external routing JSON without directly changing production sessions or unified configurations. </summary>
 public partial class QuestVoiceManagementViewModel : ObservableObject
 {
-    /// <summary>页面共享状态和配置的所有者。</summary>
+    /// <summary>Owner of page sharing status and configuration. </summary>
     private readonly QuestVoiceSettingsViewModel _owner;
-    /// <summary>解析当前配置文件路径和 Provider 设置。</summary>
+    /// <summary>Resolve the current configuration file path and Provider settings. </summary>
     private readonly QuestVoiceSessionFactory _factory;
-    /// <summary>生产试听及取消入口。</summary>
+    /// <summary>Production audition and cancellation entrance. </summary>
     private readonly QuestVoiceService _service;
-    /// <summary>负责严格校验、乐观锁和备份的存储边界。</summary>
+    /// <summary>Responsible for strict validation, optimistic locking and backup storage boundaries. </summary>
     private readonly RoutingCatalogStore _store;
-    /// <summary>真正加载的目标，防止修改路径后将旧草稿误写新文件。</summary>
+    /// <summary>The actual loading target prevents old drafts from being mistakenly written into new files after modifying the path. </summary>
     private string? _loadedPath;
-    /// <summary>加载时摘要，保存时拒绝覆盖外部更新。</summary>
+    /// <summary>Summary on load, refuse to overwrite external updates on save. </summary>
     private string? _expectedSha256;
-    /// <summary>填充草稿时抑制脏状态和旅行者自动补齐。</summary>
+    /// <summary>Suppress dirty status and traveler autocomplete when filling drafts. </summary>
     private bool _loading;
-    /// <summary>是否已经加载或明确新建了目录。</summary>
+    /// <summary>Whether the directory has been loaded or explicitly created. </summary>
     [ObservableProperty] private bool _isLoaded;
-    /// <summary>编辑器自身文件操作期间也禁止写入。</summary>
+    /// <summary>Writing is also prohibited during file operations in the editor itself. </summary>
     [ObservableProperty] private bool _isWorking;
-    /// <summary>未保存的任何输入都会明确标记。</summary>
+    /// <summary>Any input that is not saved will be clearly marked. </summary>
     [ObservableProperty]
     private bool _hasChanges;
-    /// <summary>编辑器最近操作的可读结果。</summary>
-    [ObservableProperty] private string _editStatus = "正在准备角色目录；有效修改自动保存，关闭设置窗口后生效。";
-    /// <summary>角色列表过滤文本，不修改目录。</summary>
+    /// <summary>The human-readable results of the editor's most recent operations. </summary>
+    [ObservableProperty] private string _editStatus = "The role directory is being prepared; valid modifications are automatically saved and will take effect after closing the settings window.";
+    /// <summary>The role list filters the text without modifying the directory. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(FilteredSpeakers))]
     private string _speakerSearch = "";
-    /// <summary>选中角色只决定显示，输入存放在各自对象里。</summary>
+    /// <summary>The selected character only determines the display, and the input is stored in the respective object. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SelectedSpeakerVoiceId))]
     private QuestVoiceManagementSpeaker? _selectedSpeaker;
-    /// <summary>选中独立声线。</summary>
+    /// <summary>Select independent voices. </summary>
     [ObservableProperty] private QuestVoiceManagementProfile? _selectedProfile;
-    /// <summary>玩家多个昵称，一行一项。</summary>
+    /// <summary>Multiple nicknames for players, one per line. </summary>
     [ObservableProperty] private string _playerNames = "";
-    /// <summary>旅行者角色引用，空表示未指定。</summary>
+    /// <summary>Traveler role reference, empty means unspecified. </summary>
     [ObservableProperty]
     private string _travelerId = "";
-    /// <summary>普通 NPC 兜底声线引用。</summary>
+    /// <summary> Common NPC’s cryptic voice quotes. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SelectedFallbackVoiceId))]
     private string _fallbackVoiceId = "";
-    /// <summary>旁白声线引用。</summary>
+    /// <summary>Narration voice quote. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SelectedNarratorVoiceId))]
     private string _narratorVoiceId = "";
-    /// <summary>角色没有有效声线时的处理策略。</summary>
+    /// <summary> Strategies to deal with when the character has no effective voice. </summary>
     [ObservableProperty] private MissingVoicePolicy _missingVoicePolicy;
-    /// <summary>独立声线试听文本。</summary>
-    [ObservableProperty] private string _previewText = "你好，旅行者。欢迎来到提瓦特。";
-    /// <summary>兜底列表的暂时空选择不能覆盖已有草稿。</summary>
+    /// <summary>Independent voice audition text. </summary>
+    [ObservableProperty] private string _previewText = "Hello, traveler. Welcome to Teyvat.";
+    /// <summary>Temporarily empty selections in the pocket list cannot overwrite existing drafts. </summary>
     public string? SelectedFallbackVoiceId { get => FallbackVoiceId; set { if (CanEditDraft && value is not null) FallbackVoiceId = value; } }
-    /// <summary>旁白列表的暂时空选择不能覆盖已有草稿。</summary>
+    /// <summary>Temporarily empty selections in the narration list cannot overwrite existing drafts. </summary>
     public string? SelectedNarratorVoiceId { get => NarratorVoiceId; set { if (CanEditDraft && value is not null) NarratorVoiceId = value; } }
-    /// <summary>角色引用使用显式空条目清除，切换或刷新列表均保留原输入。</summary>
+    /// <summary>Role references are cleared using explicit empty entries, and switching or refreshing the list retains the original input. </summary>
     public string? SelectedSpeakerVoiceId
     {
         get => SelectedSpeaker?.VoiceId;
         set { if (CanEditDraft && SelectedSpeaker is not null && value is not null) { SelectedSpeaker.VoiceId = value; OnPropertyChanged(); } }
     }
-    /// <summary>全部角色草稿，不随搜索过滤丢失。</summary>
+    /// <summary>All character drafts will not be lost with search filtering. </summary>
     public ObservableCollection<QuestVoiceManagementSpeaker> Speakers { get; } = new();
-    /// <summary>独立声线草稿，可被多个角色共享。</summary>
+    /// <summary>Independent voice line draft, which can be shared by multiple characters. </summary>
     public ObservableCollection<QuestVoiceManagementProfile> Profiles { get; } = new();
-    /// <summary>只读注册表决定可选择的 Provider。</summary>
+    /// <summary>The read-only registry determines which providers can be selected. </summary>
     public IReadOnlyList<TtsProviderInfo> Providers => TtsProviderRegistry.Providers;
-    /// <summary>声线的服务实例选项；空表示跟随该引擎当前选择的实例。</summary>
+    /// <summary>Voice service instance option; empty means following the currently selected instance of the engine. </summary>
     public IReadOnlyList<KeyValuePair<string, string>> InstanceChoices { get; } =
-        [new("", "跟随当前实例"), new("local", "本地"), new("remote", "远程")];
-    /// <summary>找不到角色声线时的处理方式。</summary>
+        [new("", "follow current instance"), new("local", "local"), new("remote", "remote")];
+    /// <summary>How to handle when the character’s voice cannot be found. </summary>
     public IReadOnlyList<KeyValuePair<MissingVoicePolicy, string>> MissingPolicyChoices { get; } =
-        [new(MissingVoicePolicy.Fallback, "改用默认 NPC 声线"), new(MissingVoicePolicy.Fail, "报错")];
-    /// <summary>搜索同时匹配身份、正式名称、别名和 OCR 纠错名。</summary>
+        [new(MissingVoicePolicy.Fallback, "Use default NPC voices instead"), new(MissingVoicePolicy.Fail, "Report an error")];
+    /// <summary>The search matches identity, official name, alias, and OCR error name simultaneously. </summary>
     public IEnumerable<QuestVoiceManagementSpeaker> FilteredSpeakers => Speakers.Where(x =>
         string.IsNullOrWhiteSpace(SpeakerSearch) || string.Join("\n", x.Id, x.Names, x.Aliases, x.Corrections)
             .Contains(SpeakerSearch.Trim(), StringComparison.OrdinalIgnoreCase));
-    /// <summary>运行、试听和编辑器 IO 任一繁忙都冻结写入。</summary>
+    /// <summary>Run, Audition and Editor IO any busy freeze writing. </summary>
     public bool IsEditingAllowed => _owner.IsConfigEditable && !IsWorking;
-    /// <summary>有实际草稿才允许编辑内容。</summary>
+    /// <summary>Editing content is only allowed if there is an actual draft. </summary>
     public bool CanEditDraft => IsEditingAllowed && IsLoaded;
-    /// <summary>绑定共享页面状态，不创建或销毁生产服务。</summary>
+    /// <summary>Bind the shared page state and do not create or destroy production services. </summary>
     public QuestVoiceManagementViewModel(QuestVoiceSettingsViewModel owner, QuestVoiceSessionFactory factory,
         QuestVoiceService service, RoutingCatalogStore store)
     {
@@ -118,7 +118,7 @@ public partial class QuestVoiceManagementViewModel : ObservableObject
         {
             if (e.PropertyName == nameof(QuestVoiceConfig.UseRemoteService))
             {
-                // 继承实例的旧 Profile 也需立即更新本机浏览及资源状态，但不改绑定。
+                // The old Profile that inherits the instance also needs to immediately update the local browsing and resource status, but does not change the binding.
                 NotifyVoiceChoices();
                 return;
             }
@@ -126,7 +126,7 @@ public partial class QuestVoiceManagementViewModel : ObservableObject
         InitializeAutoSave();
     }
 
-    /// <summary>本模型字段改变时维护显式草稿状态。</summary>
+    /// <summary>This model maintains explicit draft status when fields change. </summary>
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
@@ -135,7 +135,7 @@ public partial class QuestVoiceManagementViewModel : ObservableObject
         if (e.PropertyName is nameof(IsWorking) or nameof(IsLoaded)) RefreshAvailability();
     }
 
-    /// <summary>同步所有命令以及内容冻结状态。</summary>
+    /// <summary>Sync all commands and content freeze status. </summary>
     private void RefreshAvailability()
     {
         OnPropertyChanged(nameof(IsEditingAllowed)); OnPropertyChanged(nameof(CanEditDraft));
@@ -146,63 +146,63 @@ public partial class QuestVoiceManagementViewModel : ObservableObject
         DeleteProfileCommand.NotifyCanExecuteChanged(); PreviewProfileCommand.NotifyCanExecuteChanged();
     }
 
-    /// <summary>所有写命令都在执行入口再次检查冻结状态。</summary>
+    /// <summary>All write commands are checked again for frozen status at the execution entry. </summary>
     private void RequireEditable(bool requireDraft = true)
     {
-        if (!_owner.IsConfigEditable || _service.Status.IsRunning || _service.Status.IsBusy || IsWorking) throw new InvalidOperationException("运行或试听繁忙，请停止后再编辑。");
-        if (requireDraft && !IsLoaded) throw new InvalidOperationException("请先加载或新建目录。");
+        if (!_owner.IsConfigEditable || _service.Status.IsRunning || _service.Status.IsBusy || IsWorking) throw new InvalidOperationException("Running or listening is busy, please stop before editing.");
+        if (requireDraft && !IsLoaded) throw new InvalidOperationException("Please load or create a new directory first.");
     }
 
-    /// <summary>将错误同时显示在编辑器和页面既有诊断区域。</summary>
+    /// <summary>Display errors in both the editor and the existing diagnostic area of ​​the page. </summary>
     private void Report(Exception exception) { EditStatus = exception.Message; _owner.CommandError = exception.Message; }
 
-    /// <summary>统一执行编辑命令，将异常转为可见诊断。</summary>
+    /// <summary>Execute editing commands uniformly to turn exceptions into visible diagnoses. </summary>
     private void Edit(Action action)
     {
         try { RequireEditable(); _owner.CommandError = ""; action(); } catch (Exception exception) { Report(exception); }
     }
 
-    /// <summary>文件操作期间冻结编辑并保证异常不会离开异步命令。</summary>
+    /// <summary>Freeze editing during file operations and ensure exceptions do not leave asynchronous commands. </summary>
     private async Task FileOperation(Func<Task> action)
     {
         var started = false;
         try { RequireEditable(false); _owner.CommandError = ""; IsWorking = true; started = true; await _saveGate.WaitAsync(); try { await action(); } finally { _saveGate.Release(); } }
-        catch (OperationCanceledException) { EditStatus = "操作已取消，草稿保留。"; }
+        catch (OperationCanceledException) { EditStatus = "The operation has been canceled and the draft remains."; }
         catch (Exception exception) { Report(exception); }
         finally { if (started) IsWorking = false; }
     }
 
-    /// <summary>不隐式丢弃未保存内容。</summary>
+    /// <summary>Do not implicitly discard unsaved content. </summary>
     private void RequireCleanDraft()
     {
-        if (HasChanges) throw new InvalidOperationException("存在未保存草稿。请先保存，或明确点击“放弃草稿并重新加载”。");
+        if (HasChanges) throw new InvalidOperationException("There are unsaved drafts. Please save first, or explicitly click 'Discard Draft and Reload.'");
     }
 
-    /// <summary>显式破坏性操作使用宿主主题确认；无窗口的组件测试不弹出界面。</summary>
+    /// <summary>Explicit destructive operations use host theme confirmation; windowless component testing does not pop up the interface. </summary>
     private static bool ConfirmChange(string message) => Application.Current?.MainWindow is null
-        || ThemedMessageBox.Question(message, "确认配置操作", MessageBoxButton.YesNo, MessageBoxResult.No) == MessageBoxResult.Yes;
+        || ThemedMessageBox.Question(message, "Confirm configuration operation", MessageBoxButton.YesNo, MessageBoxResult.No) == MessageBoxResult.Yes;
 
-    /// <summary>读取当前配置路径，不覆盖已有未保存输入。</summary>
+    /// <summary>Read the current configuration path and do not overwrite existing unsaved input. </summary>
     [RelayCommand(CanExecute = nameof(IsEditingAllowed))]
     private Task LoadAsync() => FileOperation(async () =>
     {
         RequireCleanDraft();
         var snapshot = await _store.LoadAsync(_factory.RoutingCatalogPath, serverSidePaths: _factory.RoutingServerSidePaths);
         Apply(snapshot.Catalog); _loadedPath = snapshot.CatalogPath; _expectedSha256 = snapshot.CatalogSha256;
-        EditStatus = "已加载：" + snapshot.CatalogPath;
+        EditStatus = "Loaded:" + snapshot.CatalogPath;
     });
 
-    /// <summary>用户明确点击此命令才允许丢弃草稿；读取失败仍保留旧草稿。</summary>
+    /// <summary>The user must explicitly click this command to discard the draft; if the reading fails, the old draft will still be retained. </summary>
     [RelayCommand(CanExecute = nameof(IsEditingAllowed))]
     private Task DiscardAndReloadAsync() => FileOperation(async () =>
     {
-        if (HasChanges && !ConfirmChange("确定放弃未保存草稿并重新加载吗？")) return;
+        if (HasChanges && !ConfirmChange("Are you sure you want to discard your unsaved draft and reload?")) return;
         var snapshot = await _store.LoadAsync(_factory.RoutingCatalogPath, serverSidePaths: _factory.RoutingServerSidePaths);
         Apply(snapshot.Catalog); _loadedPath = snapshot.CatalogPath; _expectedSha256 = snapshot.CatalogSha256;
-        EditStatus = "已放弃旧草稿并重新加载。";
+        EditStatus = "Old draft discarded and reloaded.";
     });
 
-    /// <summary>仅允许在目标文件不存在时明确新建，避免绕过文件乐观锁。</summary>
+    /// <summary> Only allow explicit creation if the target file does not exist, to avoid bypassing file optimistic locking. </summary>
     [RelayCommand(CanExecute = nameof(IsEditingAllowed))]
     private void NewCatalog()
     {
@@ -210,110 +210,110 @@ public partial class QuestVoiceManagementViewModel : ObservableObject
         {
             RequireEditable(false); RequireCleanDraft();
             var path = _factory.RoutingCatalogPath;
-            if (_store.Exists(path)) throw new InvalidOperationException("目标文件已存在，请先加载，不能直接覆盖新建。");
+            if (_store.Exists(path)) throw new InvalidOperationException("The target file already exists. Please load it first. It cannot be directly overwritten and created.");
             Apply(new(2, "genshin", null, Array.Empty<string>(), null, null, MissingVoicePolicy.Fallback,
                 Array.Empty<SpeakerDefinition>(), Array.Empty<RoutingVoice>()));
-            _loadedPath = path; _expectedSha256 = null; MarkDraftChanged(); EditStatus = "已新建空目录草稿，请添加角色和声线后保存。";
+            _loadedPath = path; _expectedSha256 = null; MarkDraftChanged(); EditStatus = "An empty catalog draft has been created. Please add characters and voices and save it.";
         }
         catch (Exception exception) { Report(exception); }
     }
 
-    /// <summary>先读取当前目标摘要，再导入其他文件；导入不会写目标文件。</summary>
+    /// <summary>Read the current target summary first, and then import other files; the import will not write the target file. </summary>
     [RelayCommand(CanExecute = nameof(IsEditingAllowed))]
     private Task ImportAsync() => FileOperation(async () =>
     {
         RequireCleanDraft();
-        var dialog = new OpenFileDialog { Title = "导入角色路由草稿", Filter = "JSON 文件 (*.json)|*.json", Multiselect = false };
+        var dialog = new OpenFileDialog { Title = "Import role routing draft", Filter = "JSON files (*.json)|*.json", Multiselect = false };
         if (dialog.ShowDialog() != true) return;
         var target = _factory.RoutingCatalogPath;
         var targetHash = await _store.ReadSha256Async(target);
         var imported = await _store.LoadAsync(dialog.FileName, serverSidePaths: _factory.RoutingServerSidePaths);
-        if (!ConfirmChange("导入后有效内容将自动保存到当前路由目录并保留备份，确定继续吗？")) return;
+        if (!ConfirmChange("After importing, the valid content will be automatically saved to the current routing directory and a backup will be retained. Are you sure to continue?")) return;
         Apply(imported.Catalog); _loadedPath = target; _expectedSha256 = targetHash; MarkDraftChanged();
-        EditStatus = "已导入草稿；校验通过后自动保存并保留备份。";
+        EditStatus = "The draft has been imported; it will be automatically saved and backed up after passing the verification.";
     });
 
-    /// <summary>导出独立文件，不清除当前目录未保存提示。</summary>
+    /// <summary>Export independent files without clearing the unsaved prompt in the current directory. </summary>
     [RelayCommand(CanExecute = nameof(CanEditDraft))]
     private Task ExportAsync() => FileOperation(async () =>
     {
-        var dialog = new SaveFileDialog { Title = "导出路由草稿", Filter = "JSON 文件 (*.json)|*.json", FileName = "routing.export.json", AddExtension = true };
+        var dialog = new SaveFileDialog { Title = "Export draft route", Filter = "JSON files (*.json)|*.json", FileName = "routing.export.json", AddExtension = true };
         if (dialog.ShowDialog() != true) return;
         if (string.Equals(Path.GetFullPath(dialog.FileName), Path.GetFullPath(_factory.RoutingCatalogPath), StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("导出目标不能是当前配置文件，请使用保存命令。");
+            throw new InvalidOperationException("The export target cannot be the current configuration file, please use the save command.");
         var hash = await _store.ReadSha256Async(dialog.FileName);
         await _store.SaveAsync(dialog.FileName, BuildCatalog(), hash, serverSidePaths: _factory.RoutingServerSidePaths);
-        EditStatus = "已导出草稿；当前配置的有效修改继续自动保存。";
+        EditStatus = "Draft exported; valid modifications to the current configuration continue to be saved automatically.";
     });
 
-    /// <summary>校验内存草稿，不读取旧 JSON，不启动服务或发起网络合成。</summary>
+    /// <summary>Verifies in-memory drafts, does not read old JSON, does not start services or initiate network composition. </summary>
     [RelayCommand(CanExecute = nameof(CanEditDraft))]
-    private void ValidateDraft() => Edit(() => { _store.Validate(BuildCatalog()); EditStatus = "草稿结构、Provider 和引用校验通过；实际资产及连接请试听检查。"; });
+    private void ValidateDraft() => Edit(() => { _store.Validate(BuildCatalog()); EditStatus = "The draft structure, provider and reference verification have passed; please listen and check the actual assets and connections."; });
 
-    /// <summary>新增明确的角色草稿，不自动保存。</summary>
+    /// <summary>Added explicit character draft, no automatic saving. </summary>
     [RelayCommand(CanExecute = nameof(CanEditDraft))]
     private void AddSpeaker() => Edit(() =>
     {
-        // 未保存的旧身份仍供引用迁移使用，必须与当前身份一起预留。
+        // Unsaved old identities are still available for reference migration and must be reserved along with the current identity.
         var id = UniqueId("speaker", Speakers.SelectMany(x => new[] { x.Id, x.OriginalId }));
         var item = new QuestVoiceManagementSpeaker(new(id, new[] { id }, Array.Empty<string>(), Array.Empty<string>(), null));
         AddSpeakerItem(item); SelectedSpeaker = item; MarkDraftChanged(); NotifyLists();
     });
 
-    /// <summary>拒绝删除当前旅行者，用户须先明确更改旅行者选择。</summary>
+    /// <summary>To refuse to delete the current traveler, the user must first explicitly change the traveler selection. </summary>
     [RelayCommand(CanExecute = nameof(CanEditDraft))]
     private void DeleteSpeaker() => Edit(() =>
     {
         if (SelectedSpeaker is not { } item) return;
-        if (Same(TravelerId, item.Id) || Same(TravelerId, item.OriginalId)) throw new InvalidOperationException("当前角色是旅行者，请先更改旅行者选择。");
-        if (!ConfirmChange("确定删除角色“" + item.Names + "”吗？")) return;
+        if (Same(TravelerId, item.Id) || Same(TravelerId, item.OriginalId)) throw new InvalidOperationException("The current character is a traveler, please change the traveler selection first.");
+        if (!ConfirmChange("Confirm to delete role'" + item.Names + "'?'")) return;
         item.PropertyChanged -= OnSpeakerChanged; Speakers.Remove(item); SelectedSpeaker = null; MarkDraftChanged(); NotifyLists();
     });
 
-    /// <summary>任何角色、NPC 兜底或旁白引用都阻止删除 profile。</summary>
+    /// <summary>Any character, NPC divulgation or narration reference prevents profile deletion. </summary>
     [RelayCommand(CanExecute = nameof(CanEditDraft))]
     private void DeleteProfile() => Edit(() =>
     {
         if (SelectedProfile is not { } item) return;
         bool References(string? value) => Same(value, item.Id) || Same(value, item.OriginalId);
-        var references = Speakers.Where(x => References(x.VoiceId)).Select(x => Same(x.OriginalId, TravelerId) ? "旅行者" : x.Names).ToList();
-        if (References(FallbackVoiceId)) references.Add("未知 NPC");
-        if (References(NarratorVoiceId)) references.Add("旁白");
-        if (references.Count > 0) throw new InvalidOperationException("此声线仍被引用：" + string.Join("、", references) + "。请先解除绑定。");
-        if (!ConfirmChange("确定删除声线“" + item.Name + "”吗？")) return;
+        var references = Speakers.Where(x => References(x.VoiceId)).Select(x => Same(x.OriginalId, TravelerId) ? "traveler" : x.Names).ToList();
+        if (References(FallbackVoiceId)) references.Add("Unknown NPC");
+        if (References(NarratorVoiceId)) references.Add("narration");
+        if (references.Count > 0) throw new InvalidOperationException("This line is still quoted:" + string.Join("、", references) + ". Please unbind first.");
+        if (!ConfirmChange("Confirm to delete voice line'" + item.Name + "'?'")) return;
         item.PropertyChanged -= OnProfileChanged; Profiles.Remove(item); SelectedProfile = null; MarkDraftChanged(); NotifyLists();
     });
 
-    /// <summary>只试听选中草稿，直接走生产服务互斥、取消和排空链。</summary>
+    /// <summary>Only listen to the selected draft and go directly to the production service mutual exclusion, cancellation and emptying chain. </summary>
     [RelayCommand(CanExecute = nameof(CanEditDraft))]
     private async Task PreviewProfileAsync(CancellationToken token)
     {
         try
         {
             RequireEditable(); _owner.CommandError = "";
-            if (SelectedProfile is null) throw new InvalidOperationException("请先选择声线。");
+            if (SelectedProfile is null) throw new InvalidOperationException("Please select a voice line first.");
             await _service.TestVoiceAsync(PreviewText, BuildProfile(SelectedProfile), token);
-            EditStatus = "选中声线试听结束；有效配置独立自动保存。";
+            EditStatus = "The audition ends when the selected voice line is selected; the valid configuration is saved independently and automatically.";
         }
-        catch (OperationCanceledException) { EditStatus = "试听已取消，草稿保留。"; }
+        catch (OperationCanceledException) { EditStatus = "Audition canceled, draft retained."; }
         catch (Exception exception) { Report(exception); }
     }
 
-    /// <summary>复用现有取消入口，繁忙状态下仍可执行。</summary>
+    /// <summary>Reuse the existing cancellation entry and can still be executed under busy conditions. </summary>
     [RelayCommand]
     private void CancelPreview() => _service.CancelTestSpeech();
 
-    /// <summary>选择旅行者预设是唯一自动补齐空或荧的入口。</summary>
+    /// <summary> Select Traveler Default is the only entry that automatically fills in empty or blank entries. </summary>
     partial void OnTravelerIdChanged(string value)
     {
         if (_loading || !CanEditDraft || string.IsNullOrWhiteSpace(value) || Speakers.Any(x => Same(x.Id, value))) return;
         if (value is not ("aether" or "lumine")) return;
-        var name = value == "aether" ? "空" : "荧";
+        var name = value == "aether" ? "null" : "fluorescent";
         AddSpeakerItem(new(new(value, new[] { name }, Array.Empty<string>(), Array.Empty<string>(), null)));
         MarkDraftChanged(); NotifyLists();
     }
 
-    /// <summary>切换选中声线只刷新预设列表，各自输入对象保持不变。</summary>
+    /// <summary>Switching the selected voice line only refreshes the preset list, and the respective input objects remain unchanged. </summary>
     partial void OnSelectedProfileChanged(QuestVoiceManagementProfile? value)
     {
         OnPropertyChanged(nameof(SelectedGptProfile));
@@ -322,7 +322,7 @@ public partial class QuestVoiceManagementViewModel : ObservableObject
         OnPropertyChanged(nameof(CanBrowseSelectedProfileAssets));
     }
 
-    /// <summary>用各自草稿构造 v2 目录，并迁移用户重命名的身份引用。</summary>
+    /// <summary>Construct v2 directories with respective drafts and migrate user-renamed identity references. </summary>
     private RoutingCatalog BuildCatalog()
     {
         string? VoiceReference(string value) => Optional(Profiles.FirstOrDefault(x => Same(x.OriginalId, value))?.Id ?? value);
@@ -333,7 +333,7 @@ public partial class QuestVoiceManagementViewModel : ObservableObject
             Profiles.Select(BuildProfile));
     }
 
-    /// <summary>本地草稿相对路径始终以已加载目录为基准，导出和试听不能随目标或工作目录漂移。</summary>
+    /// <summary>The relative path of the local draft is always based on the loaded directory. Export and audition cannot drift with the target or working directory. </summary>
     private RoutingVoice BuildProfile(QuestVoiceManagementProfile item)
     {
         var voice = item.Build();
@@ -348,7 +348,7 @@ public partial class QuestVoiceManagementViewModel : ObservableObject
             ReferenceAudioPath = Asset(voice.ReferenceAudioPath)
         };
     }
-    /// <summary>成功读取后整体替换草稿；文件失败前不触碰旧输入。</summary>
+    /// <summary>Replace the draft as a whole after successful reading; do not touch the old input until the file fails. </summary>
     private void Apply(RoutingCatalog catalog)
     {
         _loading = true;
@@ -367,35 +367,35 @@ public partial class QuestVoiceManagementViewModel : ObservableObject
         finally { _loading = false; }
     }
 
-    /// <summary>挂接角色行级草稿通知。</summary>
+    /// <summary>Hook role row-level draft notifications. </summary>
     private void AddSpeakerItem(QuestVoiceManagementSpeaker item) { item.PropertyChanged += OnSpeakerChanged; Speakers.Add(item); }
-    /// <summary>挂接声线行级草稿通知。</summary>
+    /// <summary>Hook up voice line-level draft notifications. </summary>
     private void AddProfileItem(QuestVoiceManagementProfile item) { item.PropertyChanged += OnProfileChanged; Profiles.Add(item); }
-    /// <summary>角色改动保留草稿并刷新搜索和选择列表。</summary>
+    /// <summary>Character changes remain in draft and refresh search and selection lists. </summary>
     private void OnSpeakerChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (!_loading) MarkDraftChanged();
         OnPropertyChanged(nameof(TravelerVoiceId));
     }
-    /// <summary>Provider 改动刷新独立预设，其他字段也保持未保存提示。</summary>
+    /// <summary>Provider changes refresh the independent preset, and other fields also remain unsaved prompts. </summary>
     private void OnProfileChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (!_loading) MarkDraftChanged();
         NotifyVoiceChoices();
     }
-    /// <summary>通知计算列表，避免创建第二份会丢编辑的角色集合。</summary>
+    /// <summary>Notify the calculation list to avoid creating a second set of characters that will lose edits. </summary>
     private void NotifyLists() { NotifyVoiceChoices(); OnPropertyChanged(nameof(FilteredSpeakers)); }
-    /// <summary>新行使用不会冲突的短身份。</summary>
+    /// <summary>New lines use short identities that do not conflict. </summary>
     private static string UniqueId(string prefix, IEnumerable<string> existing)
     {
         var ids = existing.ToHashSet(StringComparer.OrdinalIgnoreCase); var index = 1;
         while (ids.Contains(prefix + index)) index++;
         return prefix + index;
     }
-    /// <summary>集合采用一行一项，保留名称内部标点。</summary>
+    /// <summary>The collection uses one item per line, retaining the internal punctuation of the name. </summary>
     private static string[] Lines(string value) => value.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-    /// <summary>可选引用将空白归一为空值。</summary>
+    /// <summary> Optional reference normalizes whitespace to null. </summary>
     private static string? Optional(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-    /// <summary>引用比较与目录校验使用相同的不区分大小写和边缘空白规则。</summary>
+    /// <summary>Reference comparisons use the same case-insensitivity and marginal whitespace rules as directory verification. </summary>
     private static bool Same(string? left, string? right) => string.Equals(left?.Trim(), right?.Trim(), StringComparison.OrdinalIgnoreCase);
 }

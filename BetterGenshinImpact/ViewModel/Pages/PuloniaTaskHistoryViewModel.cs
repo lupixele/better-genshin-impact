@@ -18,172 +18,172 @@ using CommunityToolkit.Mvvm.Input;
 namespace BetterGenshinImpact.ViewModel.Pages;
 
 /// <summary>
-/// 全局执行记录和计划内历史共用的视图模型，维护记录列表、详情选择与安全续跑。
-/// 列表显示所有实例的运行（统筹设计 6.5）：本实例的运行实时更新，其他实例的运行与共享历史在视图可见时每 5 秒比较一次修改标记，有变化才重新读取。
+/// A common view model for global execution records and planned history, maintaining record lists, detail selection and safe continuation.
+/// The list displays the running of all instances (Coordinated Design 6.5): The running of this instance is updated in real time. The running and shared history of other instances are compared with modification marks every 5 seconds when the view is visible, and are re-read only if there are changes.
 /// </summary>
 public partial class PuloniaTaskHistoryViewModel : ViewModel, IDisposable
 {
     /// <summary>
-    /// 视图可见时比较其他实例运行状态与共享历史修改标记的间隔。
+    /// The interval at which other instance running states are compared to shared history modification markers while the view is visible.
     /// </summary>
     private static readonly TimeSpan ChangeCheckInterval = TimeSpan.FromSeconds(5);
 
     /// <summary>
-    /// 历史、队列、当前状态与续跑的统一服务。
+    /// Unified service for history, queue, current status and continuation.
     /// </summary>
     private readonly IPuloniaTaskService _taskService;
 
     /// <summary>
-    /// 跨实例运行视图：合并本实例内存中的运行、其他实例运行状态中的未归档运行与共享历史。
+    /// Cross-instance run view: Merges runs in the memory of this instance, unarchived runs and shared history in the running status of other instances.
     /// </summary>
     private readonly PuloniaRunOverview _overview;
 
     /// <summary>
-    /// 主实例下发到子实例的运行跟踪器，用于停止下发的运行；未注册时为空。
+    /// The running tracker sent by the main instance to the sub-instance is used to stop the running of the distribution; it is empty when it is not registered.
     /// </summary>
     private readonly PuloniaRunDispatcher? _dispatcher;
 
     /// <summary>
-    /// 正在显示本视图模型的视图；全局页、计划页页签和一条龙记录窗口可能先后加载与卸载，全部卸载后才停止定时比较。
+    /// The view of this view model is being displayed; the global page, plan page tab, and one-stop record window may be loaded and unloaded one after another, and the scheduled comparison will be stopped after all are unloaded.
     /// </summary>
     private readonly HashSet<object> _watchers = [];
 
     /// <summary>
-    /// 定时比较修改标记的取消源；没有可见视图时为空。
+    /// The cancellation source of the scheduled comparison modification mark; empty when there is no visible view.
     /// </summary>
     private CancellationTokenSource? _watchCancellation;
 
     /// <summary>
-    /// 最近一次刷新所依据的修改标记；后台定时比较读取，UI 线程刷新时写入。
+    /// The modification mark based on the latest refresh; it is read by background timing comparison and written when the UI thread refreshes.
     /// </summary>
     private string? _lastChangeStamp;
 
     /// <summary>
-    /// 最近一次刷新显示的读取提示（恢复提示、读不出的其他实例运行状态）；提示消失后据此清除说明。
+    /// The read prompt displayed in the latest refresh (recovery prompt, other instance running status that cannot be read); clear the instructions accordingly after the prompt disappears.
     /// </summary>
     private string? _lastNotice;
 
     /// <summary>
-    /// 当前加载的全部运行，不随计划过滤丢弃。
+    /// All currently loaded runs will not be discarded according to plan filtering.
     /// </summary>
     private readonly List<PuloniaTaskRunItemViewModel> _allRuns = [];
 
     /// <summary>
-    /// 执行器注册的任务类型显示名称。
+    /// The task type display name for which the executor is registered.
     /// </summary>
     private readonly IReadOnlyDictionary<string, string> _typeNames;
 
     /// <summary>
-    /// 读取账户目录以显示运行账户名称。
+    /// Read the accounts directory to display the running account name.
     /// </summary>
     private readonly PuloniaTaskStore _store;
 
     /// <summary>
-    /// 串行化运行列表刷新，避免多个节点事件同时重建集合。
+    /// Run list refreshes serially to avoid multiple node events rebuilding the collection at the same time.
     /// </summary>
     private readonly SemaphoreSlim _runRefreshGate = new(1, 1);
 
     /// <summary>
-    /// 合并后台事件刷新，避免短时间多次上报堆积 UI 工作；读取期间又收到新事件时再取一次最新状态，不漏掉最终归档通知。
+    /// Merge background event refresh to avoid multiple reports and accumulated UI work in a short period of time; when new events are received during the reading period, the latest status will be fetched again to avoid missing the final archive notification.
     /// </summary>
     private readonly PuloniaCoalescedRefresh _eventRefresh;
 
     /// <summary>
-    /// 本地保存目录，供用户定位历史文件；不会自动上传。
+    /// Local storage directory for users to locate historical files; they will not be automatically uploaded.
     /// </summary>
     public string StorageDirectory { get; }
 
     /// <summary>
-    /// 当前选中的进程内运行状态或本地历史。
+    /// The currently selected in-process running state or local history.
     /// </summary>
     [ObservableProperty]
     private PuloniaTaskRunItemViewModel? _selectedRun;
 
     /// <summary>
-    /// 运行详情中选中的节点尝试，用于明确指定续跑起点。
+    /// The selected node try in the run details is used to clearly specify the starting point of the continuation.
     /// </summary>
     [ObservableProperty]
     private PuloniaTaskNodeResultViewModel? _selectedRunNodeResult;
 
     /// <summary>
-    /// 计划页固定过滤的当前计划 ID，全局页为空；为空时展示全部计划的记录。
+    /// The current plan ID for fixed filtering on the plan page, and the global page is empty; when it is empty, records of all plans are displayed.
     /// </summary>
     [ObservableProperty]
     private string? _planFilterId;
 
     /// <summary>
-    /// 最近一次操作的结果、读取失败或恢复提示；没有需要告知的内容时为空，界面隐藏。
+    /// The result of the latest operation, read failure or recovery prompt; if there is no content to be informed, it will be empty and the interface will be hidden.
     /// </summary>
     [ObservableProperty]
     private string _statusMessage = string.Empty;
 
     /// <summary>
-    /// 上一次刷新是否失败；刷新恢复后清除失败提示，但不覆盖用户操作的结果说明。
+    /// Whether the last refresh failed; clear the failure prompt after the refresh is resumed, but do not overwrite the result description of the user operation.
     /// </summary>
     private bool _lastRefreshFailed;
 
     /// <summary>
-    /// 当前队列、活动运行与已经落盘的不可变历史。
+    /// Immutable history of current queues, active runs, and placed orders.
     /// </summary>
     public ObservableCollection<PuloniaTaskRunItemViewModel> Runs { get; } = [];
 
     /// <summary>
-    /// 列表为空时的解释，不把计划过滤无结果误显示为历史丢失。
+    /// Explanation when the list is empty, no results from plan filtering will be mistakenly displayed as history loss.
     /// </summary>
     public string EmptyText => PlanFilterId is null
-        ? "暂无执行记录\n执行任务计划或一条龙后，结果会显示在这里。"
-        : "这个计划还没有执行记录\n开始执行后，结果会显示在这里。";
+        ? "There is no execution record\nAfter executing the task plan or one-stop, the results will be displayed here."
+        : "This plan has no execution record \n. After execution is started, the results will be displayed here.";
 
     /// <summary>
-    /// 当前显示的记录数，按时间从新到旧排列。
+    /// The number of records currently displayed, arranged by time from newest to oldest.
     /// </summary>
-    public string CountText => $"共 {Runs.Count} 条";
+    public string CountText => $"Total {Runs.Count}";
 
     /// <summary>
-    /// 记录卡片是否展示计划名标题；计划页固定只看当前计划，标题与页面计划名重复，仅全局页跨计划展示时显示。
+    /// Record whether the card displays the plan name title; the plan page is fixed to only view the current plan, and the title overlaps with the page plan name. It is only displayed when the global page is displayed across plans.
     /// </summary>
     public bool ShowPlanTitle => PlanFilterId is null;
 
     /// <summary>
-    /// 记录卡片是否显示执行实例：当前列表中有子实例的运行记录时每条都显示，只有主实例的运行时不显示。
+    /// Whether the record card displays execution instances: When there are running records of sub-instances in the current list, each one is displayed, only the running records of the main instance are not displayed.
     /// </summary>
     [ObservableProperty]
     private bool _showInstanceBadges;
 
     /// <summary>
-    /// 是否已选择运行。
+    /// Whether you have chosen to run.
     /// </summary>
     public bool HasSelectedRun => SelectedRun is not null;
 
     /// <summary>
-    /// 是否已选择节点尝试。
+    /// Whether the node has been selected to try.
     /// </summary>
     public bool HasSelectedNode => SelectedRunNodeResult is not null;
 
     /// <summary>
-    /// 当前选中运行是否可以显式取消。
+    /// Whether the currently selected run can be explicitly canceled.
     /// </summary>
     public bool CanCancelRun => SelectedRun?.CanCancel == true;
 
     /// <summary>
-    /// 当前选中历史是否可以继续剩余节点。
+    /// Whether the currently selected history can continue with remaining nodes.
     /// </summary>
     public bool CanResumeRun => SelectedRun?.CanResume == true;
 
     /// <summary>
-    /// 是否可以从选中的历史节点地址建立关联运行。
+    /// Whether it is possible to establish an associated operation from the selected historical node address.
     /// </summary>
     public bool CanResumeFromNode => SelectedRun?.IsHistorical == true && SelectedRunNodeResult is not null
         && SelectedRunNodeResult.Result.TaskType != "genshin.account.prepare";
 
     /// <summary>
-    /// 注入统一运行服务。全局记录页与任务计划页共享注入的单例；一条龙记录窗口另建实例，
-    /// 固定自己的计划范围，关闭时调用 <see cref="Dispose"/> 解除订阅，不改写单例的过滤状态。
+    /// Inject the unified running service. The global record page and the task schedule page share the injected singleton; the one-stop record window creates another instance.
+    /// Fix your own plan scope, call <see cref="Dispose"/> when closing to unsubscribe, and do not overwrite the filtering status of the singleton.
     /// </summary>
-    /// <param name="taskService">本实例的任务服务</param>
-    /// <param name="store">共享的 Pulonia 存储</param>
-    /// <param name="runOverview">跨实例运行视图；为空时按主实例建立（测试用）</param>
-    /// <param name="runDispatcher">主实例下发运行的跟踪器；为空时不能停止下发的运行</param>
+    /// <param name="taskService">Task service for this instance</param>
+    /// <param name="store">Shared Pulonia Storage</param>
+    /// <param name="runOverview">Run the view across instances; when empty, create it according to the main instance (for testing) </param>
+    /// <param name="runDispatcher">The master instance distributes the running tracker; when it is empty, the distributed running cannot be stopped</param>
     public PuloniaTaskHistoryViewModel(IPuloniaTaskService taskService, PuloniaTaskStore store,
         PuloniaRunOverview? runOverview = null, PuloniaRunDispatcher? runDispatcher = null)
     {
@@ -193,16 +193,16 @@ public partial class PuloniaTaskHistoryViewModel : ViewModel, IDisposable
         _dispatcher = runDispatcher;
         StorageDirectory = store.RootDirectory;
         _typeNames = taskService.Definitions.ToDictionary(item => item.TaskType, item => item.DisplayName);
-        // 给一批节点结果与本次完成的路线一个合并窗口，不阻塞 UI 线程。
+        // Give a batch of node results and the completed route a merge window without blocking the UI thread.
         _eventRefresh = new PuloniaCoalescedRefresh(() => RefreshAsync(), TimeSpan.FromMilliseconds(100));
         _taskService.RunChanged += OnRunChanged;
-        // 下发运行的状态或连接变化（可能来自管道后台线程）同样合并刷新
+        // Issued running status or connection changes (possibly from the pipeline background thread) are also merged and refreshed
         if (_dispatcher is not null)
             _dispatcher.Changed += OnDispatchedRunsChanged;
     }
 
     /// <summary>
-    /// 解除运行事件订阅并停止定时比较；只用于窗口专属的实例，共享单例随程序存在。
+    /// Unsubscribe from running events and stop scheduled comparisons; only used for window-specific instances, shared singletons exist with the program.
     /// </summary>
     public void Dispose()
     {
@@ -214,7 +214,7 @@ public partial class PuloniaTaskHistoryViewModel : ViewModel, IDisposable
     }
 
     /// <summary>
-    /// 全局记录页面不依赖现存计划文档，即使计划已删除仍可查看其历史。
+    /// The global records page does not rely on existing plan documents, and you can still view the history of a plan even if it has been deleted.
     /// </summary>
     public override async Task OnNavigatedToAsync()
     {
@@ -223,15 +223,15 @@ public partial class PuloniaTaskHistoryViewModel : ViewModel, IDisposable
     }
 
     /// <summary>
-    /// Loaded 行为清除计划范围，兼容由页面自身作为 DataContext 的导航方式。
+    /// The Loaded behavior clears the plan scope and is compatible with the navigation method of using the page itself as the DataContext.
     /// </summary>
     [RelayCommand]
     private Task OpenPageAsync() => OnNavigatedToAsync();
 
     /// <summary>
-    /// 执行记录视图加载（页面、页签或窗口可见）时登记，开始每 5 秒比较其他实例运行状态与共享历史的修改标记。
+    /// Register when the execution record view is loaded (the page, tab or window is visible) and start comparing the running status of other instances with the modification mark of the shared history every 5 seconds.
     /// </summary>
-    /// <param name="view">加载的视图，用于与卸载配对</param>
+    /// <param name="view">Loaded view for pairing with unloading </param>
     [RelayCommand]
     private void StartWatching(object? view)
     {
@@ -243,9 +243,9 @@ public partial class PuloniaTaskHistoryViewModel : ViewModel, IDisposable
     }
 
     /// <summary>
-    /// 执行记录视图卸载时注销；全部视图都卸载后停止定时比较，运行事件仍会刷新列表。
+    /// Log out when uninstalling the record view; stop the scheduled comparison after all views are uninstalled, and the running event will still refresh the list.
     /// </summary>
-    /// <param name="view">卸载的视图</param>
+    /// <param name="view">Uninstalled view</param>
     [RelayCommand]
     private void StopWatching(object? view)
     {
@@ -255,7 +255,7 @@ public partial class PuloniaTaskHistoryViewModel : ViewModel, IDisposable
     }
 
     /// <summary>
-    /// 停止定时比较。
+    /// Stop timing comparison.
     /// </summary>
     private void StopChangeCheck()
     {
@@ -267,10 +267,10 @@ public partial class PuloniaTaskHistoryViewModel : ViewModel, IDisposable
     }
 
     /// <summary>
-    /// 视图可见期间先比较一次，之后每 5 秒比较一次修改标记（只读取文件与目录元数据），与上次刷新不同才在 UI 线程刷新。
+    /// The view is first compared once while the view is visible, and then the modification mark is compared every 5 seconds (only file and directory metadata is read). If it is different from the last refresh, it is refreshed on the UI thread.
     /// </summary>
-    /// <param name="dispatcher">UI 调度器</param>
-    /// <param name="ct">视图全部卸载时取消</param>
+    /// <param name="dispatcher">UI Scheduler</param>
+    /// <param name="ct">Cancel when all views are uninstalled</param>
     private async Task WatchChangesAsync(Dispatcher dispatcher, CancellationToken ct)
     {
         using var timer = new PeriodicTimer(ChangeCheckInterval);
@@ -278,7 +278,7 @@ public partial class PuloniaTaskHistoryViewModel : ViewModel, IDisposable
         {
             do
             {
-                // 1. 在后台线程比较标记；目录暂时不可访问时等下一次
+                // 1. Compare tags in the background thread; wait until next time if the directory is temporarily inaccessible
                 string stamp;
                 try
                 {
@@ -291,7 +291,7 @@ public partial class PuloniaTaskHistoryViewModel : ViewModel, IDisposable
                 if (stamp == Volatile.Read(ref _lastChangeStamp))
                     continue;
 
-                // 2. 有变化才刷新；刷新记下新的标记
+                // 2. Refresh only when there are changes; refresh and record new marks.
                 if (dispatcher.HasShutdownStarted)
                     return;
                 await dispatcher.InvokeAsync(() => RefreshAsync(), DispatcherPriority.Background, ct).Task.Unwrap()
@@ -300,18 +300,18 @@ public partial class PuloniaTaskHistoryViewModel : ViewModel, IDisposable
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested || dispatcher.HasShutdownStarted)
         {
-            // 视图卸载或程序退出，正常结束。
+            // The view is unloaded or the program exits, ending normally.
         }
         catch (Exception ex)
         {
-            // 比较失败不得成为未处理异常；下次视图加载会重新开始。
+            // Comparison failures must not become unhandled exceptions; the next view load will restart.
             System.Diagnostics.Debug.WriteLine(ex);
         }
     }
 
     /// <summary>
-    /// 显式取消选中运行：本实例的运行等待当前执行器真正退出；主实例下发的运行请求子实例停止，最终状态随后上报。
-    /// 其他实例自己的运行和连接已断开的下发运行不能从这里停止（按钮不可用）。
+    /// Explicitly uncheck running: The running of this instance waits for the current executor to actually exit; the running request issued by the main instance stops the sub-instance, and the final status is reported subsequently.
+    /// Other instances' own runs and disconnected delivered runs cannot be stopped from here (the button is unavailable).
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanCancelRun))]
     private async Task CancelRunAsync()
@@ -323,25 +323,25 @@ public partial class PuloniaTaskHistoryViewModel : ViewModel, IDisposable
         {
             if (selected.StopAccess == PuloniaRunStopAccess.Dispatched && _dispatcher is { } dispatcher)
             {
-                StatusMessage = $"正在请求“{selected.InstanceText}”停止……";
+                StatusMessage = $"Requesting '{selected.InstanceText}' to stop...";
                 await dispatcher.CancelAsync(selected.RunId);
                 await RefreshAsync(selected.RunId);
-                StatusMessage = "已请求停止，执行实例结束运行后状态会自动更新。";
+                StatusMessage = "Stop has been requested, and the status will be automatically updated after the execution instance finishes running.";
                 return;
             }
-            StatusMessage = "正在停止，等待当前任务退出……";
+            StatusMessage = "Stopping, waiting for the current task to exit...";
             await _taskService.CancelAsync(selected.RunId);
             await RefreshAsync(selected.RunId);
-            StatusMessage = "已停止。";
+            StatusMessage = "Stopped.";
         }
         catch (Exception ex)
         {
-            await ShowOperationErrorAsync("停止失败：", ex);
+            await ShowOperationErrorAsync("Stop failed:", ex);
         }
     }
 
     /// <summary>
-    /// 沿用选中历史的原快照，跳过已经确认成功的节点并继续剩余内容。
+    /// Use the original snapshot of the selected history, skip the nodes that have been confirmed successfully and continue with the remaining content.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanResumeRun))]
     private async Task ResumeRunAsync()
@@ -353,16 +353,16 @@ public partial class PuloniaTaskHistoryViewModel : ViewModel, IDisposable
         {
             var runId = await _taskService.ResumeAsync(selected.Run.RunId);
             await RevealRunAsync(runId);
-            StatusMessage = "已开始续跑：沿用这次运行当时的设置，继续未完成的任务。";
+            StatusMessage = "The continuation has been started: Use the settings at the time of this run and continue the unfinished task.";
         }
         catch (Exception ex)
         {
-            await ShowOperationErrorAsync("续跑失败：", ex);
+            await ShowOperationErrorAsync("Failed to continue running:", ex);
         }
     }
 
     /// <summary>
-    /// 从用户选中的快照节点开始新运行；待处理运行需要用户明确承担重放选择。
+    /// A new run starts from the user-selected snapshot node; pending runs require the user to explicitly assume replay selection.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanResumeFromNode))]
     private async Task ResumeFromNodeAsync()
@@ -371,14 +371,14 @@ public partial class PuloniaTaskHistoryViewModel : ViewModel, IDisposable
         var node = SelectedRunNodeResult;
         if (selected is null || node is null)
             return;
-        // 待处理运行或任一节点最后一次结果不确定时，需要用户明确承担重放选择。
+        // The user is required to explicitly assume the replay selection when a pending run or the last result of any node is indeterminate.
         var allowUncertainReplay = PuloniaTaskRunClassifier.RequiresReplayConfirmation(selected.Run.Status,
             selected.Run.NodeResults);
-        // 显式起点会重放其后的节点，已确认成功也可能重复，普通历史同样需要确认。
+        // The explicit starting point will replay the subsequent nodes. It may be repeated if it is confirmed successfully. Ordinary history also needs to be confirmed.
         var result = await ThemedMessageBox.ShowAsync(
-            $"将沿用这次运行当时的设置，从“{node.TaskName}”开始重新执行，它和之后的任务都会再执行一次。"
-            + (allowUncertainReplay ? "\n这次运行有结果无法确认的任务，请先在游戏中核对。" : "")
-            + "\n是否继续？", "从选中任务开始", MessageBoxButton.YesNo,
+            $"The settings at the time of this run will be retained and re-executed starting from '{node.TaskName}'. It and subsequent tasks will be executed again."
+            + (allowUncertainReplay ? "\nThere are tasks whose results cannot be confirmed during this run. Please check in the game first." : "")
+            + "\nContinue?", "Start with selected tasks", MessageBoxButton.YesNo,
             ThemedMessageBox.MessageBoxIcon.Warning, MessageBoxResult.No);
         if (result != MessageBoxResult.Yes)
             return;
@@ -386,22 +386,22 @@ public partial class PuloniaTaskHistoryViewModel : ViewModel, IDisposable
         {
             var runId = await _taskService.ResumeAsync(selected.Run.RunId, node.TaskAddress, allowUncertainReplay);
             await RevealRunAsync(runId);
-            StatusMessage = $"已开始续跑：沿用这次运行当时的设置，从“{node.TaskName}”开始。";
+            StatusMessage = $"The continuation has been started: the settings at the time of this run will be used, starting from '{node.TaskName}'.";
         }
         catch (Exception ex)
         {
-            await ShowOperationErrorAsync("从选中任务开始失败：", ex);
+            await ShowOperationErrorAsync("Failed starting from selected task:", ex);
         }
     }
 
     /// <summary>
-    /// 从服务读取最新运行状态，并尽量保持原选中请求。
+    /// Read the latest running status from the service and try to keep the original selected request.
     /// </summary>
     [RelayCommand]
     private Task RefreshRunsAsync() => RefreshAsync();
 
     /// <summary>
-    /// 用户主动提交或续跑时显示新运行，立即定位到该运行的最新状态。
+    /// When the user actively submits or continues a run, the new run is displayed and the latest status of the run is immediately located.
     /// </summary>
     public async Task RevealRunAsync(string runId)
     {
@@ -409,7 +409,7 @@ public partial class PuloniaTaskHistoryViewModel : ViewModel, IDisposable
     }
 
     /// <summary>
-    /// 读取账户 ID → 名称；账户目录读不出时返回空表，执行记录改为显示账户 ID，不影响列表刷新。
+    /// Read account ID → name; when the account directory cannot be read, an empty table is returned, and the execution record is changed to display the account ID, which does not affect list refresh.
     /// </summary>
     private async Task<IReadOnlyDictionary<string, string>> LoadAccountNamesAsync()
     {
@@ -426,8 +426,8 @@ public partial class PuloniaTaskHistoryViewModel : ViewModel, IDisposable
     }
 
     /// <summary>
-    /// 刷新运行列表并优先选中指定运行，后台事件不抢占用户正在查看的记录。
-    /// 列表合并所有实例的运行：本实例内存中的运行、其他实例运行状态中的未归档运行与共享历史，同一运行以历史为准。
+    /// Refresh the run list and select the specified run first. Background events do not preempt the record that the user is viewing.
+    /// The list merges the runs of all instances: runs in the memory of this instance, unarchived runs in the running status of other instances, and shared history. The history of the same run shall prevail.
     /// </summary>
     public async Task RefreshAsync(string? preferredRunId = null)
     {
@@ -436,10 +436,10 @@ public partial class PuloniaTaskHistoryViewModel : ViewModel, IDisposable
         {
             var overview = await _overview.ListAsync();
             var accountNames = await LoadAccountNamesAsync();
-            // 主实例下发的运行：未结束时经下发客户端停止，连接断开时不能远程停止
+            // The operation delivered by the main instance: it is stopped by the delivered client before it is completed, and it cannot be stopped remotely when the connection is disconnected.
             var dispatched = _dispatcher?.ListRuns().ToDictionary(run => run.RunId, StringComparer.Ordinal)
                              ?? new Dictionary<string, PuloniaDispatchedRun>(StringComparer.Ordinal);
-            // 已归档历史不会改变，复用条目避免每个实时事件重建旧快照和滚动内容。
+            // Archived history does not change, and reusing entries avoids rebuilding old snapshots and rolling content for each live event.
             var archived = _allRuns.Where(item => item.IsHistorical).ToDictionary(item => item.Run.RunId);
             _allRuns.Clear();
             foreach (var run in overview.Runs)
@@ -447,7 +447,7 @@ public partial class PuloniaTaskHistoryViewModel : ViewModel, IDisposable
                     ? cached : new PuloniaTaskRunItemViewModel(run, _typeNames, accountNames, GetStopAccess(run, dispatched)));
             Volatile.Write(ref _lastChangeStamp, overview.ChangeStamp);
             ApplyPlanFilter(preferredRunId);
-            // 成功刷新只在有恢复提示、读不出的其他实例运行状态，或需要清除上次失败与已消失的提示时改写说明，保留用户操作的结果
+            // A successful refresh will only rewrite the description when there are recovery prompts, unreadable running status of other instances, or when it is necessary to clear the last failed and disappeared prompts, retaining the results of user operations.
             var notice = string.Join("\n", new[] { _taskService.RecoveryNotice, DescribeStateFailures(overview.StateFailures) }
                 .OfType<string>());
             if (notice.Length > 0)
@@ -459,7 +459,7 @@ public partial class PuloniaTaskHistoryViewModel : ViewModel, IDisposable
         }
         catch (Exception ex)
         {
-            StatusMessage = "刷新执行记录失败：" + ex.Message;
+            StatusMessage = "Failed to refresh execution records:" + ex.Message;
             _lastRefreshFailed = true;
         }
         finally
@@ -469,21 +469,21 @@ public partial class PuloniaTaskHistoryViewModel : ViewModel, IDisposable
     }
 
     /// <summary>
-    /// 服务状态变化时把刷新安排到 WPF UI 线程。
+    /// Schedule refreshes to the WPF UI thread when service status changes.
     /// </summary>
     private void OnRunChanged(object? sender, PuloniaTaskRunChangedEventArgs e) => _eventRefresh.Request();
 
     /// <summary>
-    /// 下发运行的状态或连接变化时同样合并刷新；事件可能来自管道后台线程。
+    /// When the running status or connection changes, the refresh is also merged; the event may come from the pipeline background thread.
     /// </summary>
     private void OnDispatchedRunsChanged(object? sender, EventArgs e) => _eventRefresh.Request();
 
     /// <summary>
-    /// 未结束的运行能否从本实例停止：本实例的运行照常停止；主实例下发的运行经下发客户端停止，连接断开时不可用；
-    /// 其他实例自己的运行只能在该实例界面停止。
+    /// Can unfinished runs be stopped from this instance: The runs of this instance are stopped as usual; runs issued by the main instance are stopped by the client and are unavailable when the connection is disconnected;
+    /// The running of other instances can only be stopped on the instance interface.
     /// </summary>
-    /// <param name="run">运行视图</param>
-    /// <param name="dispatched">下发跟踪器中的运行，键为运行 ID</param>
+    /// <param name="run">Run View</param>
+    /// <param name="dispatched">Deliver the run in the tracker, the key is run ID</param>
     private PuloniaRunStopAccess GetStopAccess(PuloniaTaskRunView run,
         IReadOnlyDictionary<string, PuloniaDispatchedRun> dispatched)
     {
@@ -495,18 +495,18 @@ public partial class PuloniaTaskHistoryViewModel : ViewModel, IDisposable
     }
 
     /// <summary>
-    /// 读不出的其他实例运行状态的说明；全部可读时为空。
+    /// Description of the running status of other instances that cannot be read; empty when all are readable.
     /// </summary>
-    /// <param name="failures">读不出的运行状态文件</param>
+    /// <param name="failures">Unreadable running status file</param>
     private static string? DescribeStateFailures(IReadOnlyList<PuloniaTaskFileLoadFailure> failures)
         => failures.Count == 0
             ? null
-            : $"有 {failures.Count} 个实例的运行状态无法读取，已跳过这些实例排队和运行中的记录（文件未改动）："
+            : $"The running status of {failures.Count} instances cannot be read, and the queued and running records of these instances have been skipped (the file has not been changed):"
               + string.Join("；", failures.Select(failure =>
                   PuloniaInstanceKey.DescribeDirectory(Path.GetFileName(Path.GetDirectoryName(failure.Path)) ?? "") + "：" + failure.Message));
 
     /// <summary>
-    /// 在 UI 线程按计划范围同步列表，并按运行、节点地址、尝试次数恢复选择。
+    /// Synchronize the list by plan scope on the UI thread, and restore the selection by run, node address, and number of attempts.
     /// </summary>
     private void ApplyPlanFilter(string? preferredRunId = null)
     {
@@ -514,7 +514,7 @@ public partial class PuloniaTaskHistoryViewModel : ViewModel, IDisposable
         var selectedAddress = SelectedRunNodeResult?.TaskAddress;
         var selectedAttempt = SelectedRunNodeResult?.Attempt;
         var filtered = _allRuns.Where(item => PlanFilterId is null || item.Run.PlanId == PlanFilterId).ToArray();
-        // 同步差异而非清空列表，保持选中历史条目和虚拟化列表的滚动位置。
+        // Synchronize differences instead of clearing the list, keeping selected history entries and the scroll position of the virtualization list.
         for (var index = 0; index < filtered.Length; index++)
         {
             if (index < Runs.Count && ReferenceEquals(Runs[index], filtered[index]))
@@ -527,10 +527,10 @@ public partial class PuloniaTaskHistoryViewModel : ViewModel, IDisposable
         }
         while (Runs.Count > filtered.Length)
             Runs.RemoveAt(Runs.Count - 1);
-        // 有子实例的运行记录时每条都标明执行实例；只有主实例的运行时不显示
+        // When there are running records of sub-instances, each entry is marked with the execution instance; only the running records of the main instance are not displayed.
         ShowInstanceBadges = filtered.Any(item => item.Run.Instance != PuloniaInstanceKey.Primary);
-        // 未选中也是有效状态；后台刷新和计划切换不得强制选回第一条历史。
-        // 只有显式提交/续跑指定请求，或保留用户正在查看的请求时才恢复选择。
+        // Unselected is also a valid state; background refresh and schedule switching cannot force selection back to the first history.
+        // The selection is restored only if you explicitly submit/continue the specified request, or if the request the user is viewing is retained.
         SelectedRun = selectedRunId is { } runId
             ? Runs.FirstOrDefault(item => item.RunId == runId)
             : null;
@@ -542,20 +542,20 @@ public partial class PuloniaTaskHistoryViewModel : ViewModel, IDisposable
     }
 
     /// <summary>
-    /// 使用主题对话框报告操作失败，不影响后台任务执行。
+    /// Use the theme dialog box to report operation failures without affecting background task execution.
     /// </summary>
     private async Task ShowOperationErrorAsync(string prefix, Exception ex)
     {
         StatusMessage = prefix + ex.Message;
-        await ThemedMessageBox.ErrorAsync(StatusMessage, "执行记录操作失败");
+        await ThemedMessageBox.ErrorAsync(StatusMessage, "Failed to perform logging operation");
     }
 
     /// <summary>
-    /// 选中运行变化后刷新取消命令。
+    /// Check Run Refresh After Changes Cancel command.
     /// </summary>
     partial void OnSelectedRunChanged(PuloniaTaskRunItemViewModel? value)
     {
-        // 默认选中最近一个失败或需要核对的任务，其次是最后一个任务，打开记录即可看到问题所在
+        // By default, the most recent task that failed or needs to be checked is selected, followed by the last task. Open the record to see where the problem lies.
         SelectedRunNodeResult = value?.NodeDetails.LastOrDefault(item =>
                                     item.StatusCategory is PuloniaTaskRunStatusCategory.Failed
                                         or PuloniaTaskRunStatusCategory.Attention)
@@ -570,7 +570,7 @@ public partial class PuloniaTaskHistoryViewModel : ViewModel, IDisposable
     }
 
     /// <summary>
-    /// 节点结果选择变化后刷新从节点续跑命令。
+    /// After the node result selection changes, refresh the command to continue running from the node.
     /// </summary>
     partial void OnSelectedRunNodeResultChanged(PuloniaTaskNodeResultViewModel? value)
     {
@@ -580,7 +580,7 @@ public partial class PuloniaTaskHistoryViewModel : ViewModel, IDisposable
     }
 
     /// <summary>
-    /// 计划范围变化立即同步列表，并更新卡片标题的显隐。
+    /// Plan scope changes synchronize the list immediately and update the visibility of card titles.
     /// </summary>
     partial void OnPlanFilterIdChanged(string? value)
     {
@@ -589,12 +589,12 @@ public partial class PuloniaTaskHistoryViewModel : ViewModel, IDisposable
     }
 
     /// <summary>
-    /// 说明文字变化后同步其显隐。
+    /// Synchronize the appearance and hiding of the description text after it changes.
     /// </summary>
     partial void OnStatusMessageChanged(string value) => OnPropertyChanged(nameof(HasStatusMessage));
 
     /// <summary>
-    /// 是否有需要显示的操作结果或错误说明。
+    /// Are there any operation results or error instructions that need to be displayed?
     /// </summary>
     public bool HasStatusMessage => !string.IsNullOrWhiteSpace(StatusMessage);
 }

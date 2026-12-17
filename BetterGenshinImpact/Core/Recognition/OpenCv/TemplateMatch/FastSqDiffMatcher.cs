@@ -1,4 +1,4 @@
-﻿using OpenCvSharp;
+using OpenCvSharp;
 using System;
 using System.Linq;
 
@@ -10,16 +10,16 @@ public class FastSqDiffMatcher : IDisposable
     private readonly Mat[] _sourceSq;
 
     /// <summary>
-    /// 初始化模板匹配器
+    /// Initialize template matcher
     /// </summary>
-    /// <param name="source">源图像</param>
-    /// <param name="templateSize">模板尺寸</param>
+    /// <param name="source">Source image</param>
+    /// <param name="templateSize">Template size</param>
     public FastSqDiffMatcher(Mat source, Size templateSize)
     {
         if (source.Empty())
-            throw new Exception("源图像为空");
+            throw new Exception("Source image is empty");
         if (templateSize.Width > source.Width || templateSize.Height > source.Height)
-            throw new Exception("模板图尺寸超过源图片尺寸");
+            throw new Exception("Template image size exceeds source image size");
 
         Source = source.Split();
 
@@ -30,11 +30,11 @@ public class FastSqDiffMatcher : IDisposable
     }
 
     /// <summary>
-    /// 执行模板匹配
+    /// Perform template matching
     /// </summary>
-    /// <param name="maskedTemplates">模板图像</param>
-    /// <param name="maskF">遮罩图像</param>
-    /// <returns>最佳匹配位置</returns> (Point, double)
+    /// <param name="maskedTemplates">Template image</param>
+    /// <param name="maskF">Mask image</param>
+    /// <returns>Best matching position</returns> (Point, double)
     public (Point Loc, double Val) Match(Mat[] maskedTemplates, Mat maskF)
     {
         return Match(Source, _sourceSq, maskedTemplates, maskF);
@@ -52,9 +52,9 @@ public class FastSqDiffMatcher : IDisposable
     {
         var n = source.Length;
         if (maskedTemplates.Length != n)
-            throw new Exception($"模板图通道数 {maskedTemplates.Length} 与源图像通道数 {n} 不匹配");
+            throw new Exception($"The number of template image channels {maskedTemplates.Length} does not match the number of source image channels {n}");
 
-        // 计算互相关图
+        // Compute cross-correlogram
         using var crossCorr = new Mat();
         using var temp = new Mat();
         Cv2.MatchTemplate(source[0], maskedTemplates[0], crossCorr, TemplateMatchModes.CCorr);
@@ -65,7 +65,7 @@ public class FastSqDiffMatcher : IDisposable
         }
 
         Cv2.Multiply(crossCorr, -2, crossCorr);
-        // 计算源图像与遮罩的加权平方图
+        // Computes a weighted square plot of source image and mask
         for (var i = 0; i < n; i++)
         {
             Cv2.MatchTemplate(sourceSq[i], maskF, temp, TemplateMatchModes.CCorr);
@@ -78,16 +78,16 @@ public class FastSqDiffMatcher : IDisposable
     /// <summary>
     /// 
     /// </summary>
-    /// <param name="template">模板图</param>
-    /// <param name="mask">遮罩, 类型为 8UC1, 且尺寸与 template 相同</param>
+    /// <param name="template">Template picture</param>
+    /// <param name="mask">Mask, type is 8UC1, and size is the same as template </param>
     /// <returns></returns>
     /// <exception cref="Exception"></exception>
     public static (Mat[] maskedTemplates, Mat maskF) PreProcess(Mat template, Mat mask)
     {
         if (mask.Type() != MatType.CV_8UC1)
-            throw new Exception("遮罩格式不对");
+            throw new Exception("Mask format is wrong");
         if (template.Size() != mask.Size())
-            throw new Exception("模板图与遮罩尺寸不匹配");
+            throw new Exception("Template image does not match mask size");
 
         var maskF = new Mat();
         mask.ConvertTo(maskF, MatType.CV_32F);

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -14,20 +14,20 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.AutoPathing.Handler;
 
 /// <summary>
-/// 元素采集
+/// Element collection
 /// </summary>
-/// <param name="runtime">本次运行使用的运行环境</param>
-/// <param name="config">配置根</param>
-/// <param name="elementalType">采集使用的元素类型</param>
+/// <param name="runtime">The operating environment used for this operation</param>
+/// <param name="config">Configure root </param>
+/// <param name="elementalType">The element type used for collection</param>
 public class ElementalCollectHandler(GameRuntime runtime, AllConfig config, ElementalType elementalType) : IActionHandler
 {
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime = runtime;
 
     /// <summary>
-    /// 配置根
+    /// Configure root
     /// </summary>
     private readonly AllConfig _config = config;
 
@@ -36,23 +36,23 @@ public class ElementalCollectHandler(GameRuntime runtime, AllConfig config, Elem
         var combatScenes = await RunnerContext.Instance.GetCombatScenes(_runtime, _config, ct);
         if (combatScenes == null)
         {
-            Logger.LogError("队伍识别未初始化成功！");
+            Logger.LogError("Team identification was not initialized successfully!");
             return;
         }
 
-        // 筛选出对应元素的角色列表
+        // Filter out the role list of the corresponding element
         var elementalCollectAvatars = ElementalCollectAvatarConfigs.Lists.Where(x => x.ElementalType == elementalType).ToList();
-        // 循环遍历角色列表
+        // Loop through the role list
         foreach (var combatScenesAvatar in combatScenes.GetAvatars())
         {
-            // 判断是否为对应元素的角色
+            // Determine whether it is the role of the corresponding element
             var elementalCollectAvatar = elementalCollectAvatars.FirstOrDefault(x => x.Name == combatScenesAvatar.Name);
             if (elementalCollectAvatar == null)
             {
                 continue;
             }
 
-            // 切人
+            // Cut people
             if (combatScenesAvatar.TrySwitch())
             {
                 if (elementalCollectAvatar.NormalAttack)
@@ -68,7 +68,7 @@ public class ElementalCollectHandler(GameRuntime runtime, AllConfig config, Elem
             }
             else
             {
-                Logger.LogError("切人失败,无法进行{Element}元素采集", elementalType.ToChinese());
+                Logger.LogError("Failed to cut people, unable to collect {Element}elements", elementalType.ToChinese());
             }
 
             break;

@@ -5,16 +5,16 @@ using BetterGenshinImpact.View.Windows;
 namespace BetterGenshinImpact.GameTask.AutoCombo;
 
 /// <summary>
-/// 自动连招行为树浮窗显隐服务：持有浮窗单例并管理其生命周期（重建、Show/Hide）
+/// Automatic combo behavior tree floating window display and hiding service: hold the floating window singleton and manage its life cycle (reconstruction, Show/Hide)
 /// </summary>
 public class AutoComboTreeWindowService : Singleton<AutoComboTreeWindowService>
 {
     private AutoComboTreeWindow? _window;
 
-    /// <summary>显示行为树浮窗（重复调用安全）</summary>
+    /// <summary>Display behavior tree floating window (repeated call safety) </summary>
     public void Show()
     {
-        // 独立任务在后台线程调用，统一调度到 UI 线程
+        // Independent tasks are called in the background thread and uniformly dispatched to the UI thread.
         UIDispatcherHelper.Invoke(() =>
         {
             if (_window is null)
@@ -27,7 +27,7 @@ public class AutoComboTreeWindowService : Singleton<AutoComboTreeWindowService>
         });
     }
 
-    /// <summary>隐藏行为树浮窗（窗口未创建/已关闭时安全）</summary>
+    /// <summary>Hide the behavior tree floating window (safe when the window is not created/closed) </summary>
     public void Hide()
     {
         UIDispatcherHelper.Invoke(() =>
@@ -38,7 +38,7 @@ public class AutoComboTreeWindowService : Singleton<AutoComboTreeWindowService>
             }
             catch
             {
-                // 窗口已关闭或释放时忽略
+                // Ignore when window is closed or released
             }
         });
     }

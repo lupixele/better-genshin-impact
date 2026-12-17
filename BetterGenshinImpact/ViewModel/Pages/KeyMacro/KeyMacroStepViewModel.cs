@@ -8,30 +8,30 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.ViewModel.Pages.KeyMacro;
 
 /// <summary>
-/// 步骤视图中的一行。修改任何内容都会触发 <see cref="Changed"/>，由所属宏写回脚本
+/// A row in the step view. Modifying any content will trigger <see cref="Changed"/>, and the corresponding macro will write back the script.
 /// </summary>
 public partial class KeyMacroStepViewModel : ObservableObject
 {
     /// <summary>
-    /// 步骤类型选项
+    /// Step type options
     /// </summary>
     public static IReadOnlyList<KeyMacroOption<KeyMacroCommandKind>> KindOptions { get; } =
     [
-        new(KeyMacroCommandKind.KeyPress, "按键"),
-        new(KeyMacroCommandKind.KeyDown, "按下键"),
-        new(KeyMacroCommandKind.KeyUp, "松开键"),
-        new(KeyMacroCommandKind.Click, "鼠标点击"),
-        new(KeyMacroCommandKind.MouseDown, "鼠标按下"),
-        new(KeyMacroCommandKind.MouseUp, "鼠标松开"),
-        new(KeyMacroCommandKind.MoveBy, "相对移动"),
-        new(KeyMacroCommandKind.MoveTo, "绝对移动"),
-        new(KeyMacroCommandKind.Scroll, "滚轮"),
-        new(KeyMacroCommandKind.Wait, "等待"),
-        new(KeyMacroCommandKind.Comment, "注释")
+        new(KeyMacroCommandKind.KeyPress, "button"),
+        new(KeyMacroCommandKind.KeyDown, "press key"),
+        new(KeyMacroCommandKind.KeyUp, "Release the key"),
+        new(KeyMacroCommandKind.Click, "mouse click"),
+        new(KeyMacroCommandKind.MouseDown, "mouse pressed"),
+        new(KeyMacroCommandKind.MouseUp, "Release mouse"),
+        new(KeyMacroCommandKind.MoveBy, "relative movement"),
+        new(KeyMacroCommandKind.MoveTo, "absolute move"),
+        new(KeyMacroCommandKind.Scroll, "roller"),
+        new(KeyMacroCommandKind.Wait, "wait"),
+        new(KeyMacroCommandKind.Comment, "Comment")
     ];
 
     /// <summary>
-    /// 鼠标键选项
+    /// Mouse key options
     /// </summary>
     public static IReadOnlyList<KeyMacroOption<KeyMacroMouseButton>> ButtonOptions { get; } =
     [
@@ -43,7 +43,7 @@ public partial class KeyMacroStepViewModel : ObservableObject
     ];
 
     /// <summary>
-    /// 不影响脚本内容的属性，变化时不触发 <see cref="Changed"/>
+    /// It does not affect the properties of the script content and does not trigger when changing <see cref="Changed"/>
     /// </summary>
     private static readonly HashSet<string> ViewOnlyProperties =
     [
@@ -52,7 +52,7 @@ public partial class KeyMacroStepViewModel : ObservableObject
     ];
 
     /// <summary>
-    /// 步骤类型
+    /// step type
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsKeyKind), nameof(IsButtonKind), nameof(IsClickKind), nameof(IsMoveKind),
@@ -60,134 +60,134 @@ public partial class KeyMacroStepViewModel : ObservableObject
     private KeyMacroCommandKind _kind = KeyMacroCommandKind.KeyPress;
 
     /// <summary>
-    /// 键盘指令的按键，规范名称（例如 e、lshift）
+    /// Keys for keyboard commands, standardized names (e.g. e, lshift)
     /// </summary>
     [ObservableProperty]
     private string _keyName = "e";
 
     /// <summary>
-    /// 鼠标指令的鼠标键
+    /// Mouse keys for mouse commands
     /// </summary>
     [ObservableProperty]
     private KeyMacroMouseButton _button = KeyMacroMouseButton.Left;
 
     /// <summary>
-    /// moveby 的横向位移
+    /// Lateral displacement of moveby
     /// </summary>
     [ObservableProperty]
     private int _x = 100;
 
     /// <summary>
-    /// moveby 的纵向位移
+    /// longitudinal displacement of moveby
     /// </summary>
     [ObservableProperty]
     private int _y;
 
     /// <summary>
-    /// 鼠标点击是否指定坐标
+    /// Whether to specify coordinates when clicking the mouse
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsPositionVisible))]
     private bool _hasPosition;
 
     /// <summary>
-    /// moveto 和带坐标点击的横坐标（1920×1080 游戏画面坐标），默认画面中心
+    /// moveto and abscissa coordinates with coordinate click (1920×1080 game screen coordinates), default screen center
     /// </summary>
     [ObservableProperty]
     private int _positionX = KeyMacroParser.GameWidth / 2;
 
     /// <summary>
-    /// moveto 和带坐标点击的纵坐标（1920×1080 游戏画面坐标），默认画面中心
+    /// moveto and vertical coordinate with coordinate click (1920×1080 game screen coordinates), default screen center
     /// </summary>
     [ObservableProperty]
     private int _positionY = KeyMacroParser.GameHeight / 2;
 
     /// <summary>
-    /// scroll 的格数，正数向上
+    /// The number of scroll cells, positive numbers go up
     /// </summary>
     [ObservableProperty]
     private int _amount = 1;
 
     /// <summary>
-    /// wait 的时长（毫秒）
+    /// length of wait (milliseconds)
     /// </summary>
     [ObservableProperty]
     private int _waitMs = 100;
 
     /// <summary>
-    /// 注释文字
+    /// annotation text
     /// </summary>
     [ObservableProperty]
     private string _text = string.Empty;
 
     /// <summary>
-    /// 指令的备注，写成行尾注释
+    /// Comments for instructions, written as end-of-line comments
     /// </summary>
     [ObservableProperty]
     private string _note = string.Empty;
 
     /// <summary>
-    /// 显示序号，从 1 开始
+    /// Display serial number, starting from 1
     /// </summary>
     [ObservableProperty]
     private int _index;
 
     /// <summary>
-    /// 脚本内容变化
+    /// Script content changes
     /// </summary>
     public event EventHandler? Changed;
 
     /// <summary>
-    /// 是否为键盘指令
+    /// Whether it is a keyboard command
     /// </summary>
     public bool IsKeyKind => Kind is KeyMacroCommandKind.KeyDown or KeyMacroCommandKind.KeyUp or KeyMacroCommandKind.KeyPress;
 
     /// <summary>
-    /// 是否为鼠标键指令
+    /// Whether it is a mouse button command
     /// </summary>
     public bool IsButtonKind => Kind is KeyMacroCommandKind.MouseDown or KeyMacroCommandKind.MouseUp or KeyMacroCommandKind.Click;
 
     /// <summary>
-    /// 是否为鼠标点击（可以指定坐标）
+    /// Whether it is a mouse click (coordinates can be specified)
     /// </summary>
     public bool IsClickKind => Kind == KeyMacroCommandKind.Click;
 
     /// <summary>
-    /// 是否为相对移动鼠标
+    /// Whether to move the mouse relatively
     /// </summary>
     public bool IsMoveKind => Kind == KeyMacroCommandKind.MoveBy;
 
     /// <summary>
-    /// 是否显示游戏画面坐标输入框：绝对移动，或指定了坐标的鼠标点击
+    /// Whether to display the game screen coordinate input box: absolute movement, or mouse click with specified coordinates
     /// </summary>
     public bool IsPositionVisible => Kind == KeyMacroCommandKind.MoveTo || (IsClickKind && HasPosition);
 
     /// <summary>
-    /// 是否为滚轮
+    /// Whether it is a roller
     /// </summary>
     public bool IsScrollKind => Kind == KeyMacroCommandKind.Scroll;
 
     /// <summary>
-    /// 是否为等待
+    /// Whether to wait
     /// </summary>
     public bool IsWaitKind => Kind == KeyMacroCommandKind.Wait;
 
     /// <summary>
-    /// 是否为注释
+    /// Whether it is a comment
     /// </summary>
     public bool IsComment => Kind == KeyMacroCommandKind.Comment;
 
     /// <summary>
-    /// 是否为指令（可以加备注）
+    /// Whether it is a command (remarks can be added)
     /// </summary>
     public bool IsCommand => !IsComment;
 
     /// <summary>
-    /// 从解析结果创建
+    /// Created from parsed results
     /// </summary>
     public static KeyMacroStepViewModel FromStep(KeyMacroStep step)
     {
-        // 新建的对象还没有订阅者，用属性赋值不会触发写回
+        // The newly created object does not have subscribers yet, and attribute assignment will not trigger writeback.
         var vm = new KeyMacroStepViewModel
         {
             Kind = step.Kind,
@@ -235,7 +235,7 @@ public partial class KeyMacroStepViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 新建指定类型的步骤，参数取默认值
+    /// Create a new step of the specified type, with the parameters taking default values.
     /// </summary>
     public static KeyMacroStepViewModel Create(KeyMacroCommandKind kind)
     {
@@ -243,7 +243,7 @@ public partial class KeyMacroStepViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 复制一份
+    /// Make a copy
     /// </summary>
     public KeyMacroStepViewModel Clone()
     {
@@ -251,12 +251,12 @@ public partial class KeyMacroStepViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 转为解析模型，供写回脚本。参数超出范围时按可写回的值处理，避免写出无法解析的脚本
+    /// Convert to an analytical model for writing back scripts. When parameters exceed the range, they will be processed as values ​​that can be written back to avoid writing scripts that cannot be parsed.
     /// </summary>
     public KeyMacroStep ToStep()
     {
         var key = KeyMacroKeys.TryParseKey(KeyName, out var vk) ? vk : User32.VK.VK_E;
-        // 相对移动用位移；绝对移动和带坐标点击用游戏画面坐标，限制在 1920×1080 内
+        // Displacement is used for relative movement; game screen coordinates are used for absolute movement and click with coordinates, limited to 1920×1080
         var usePosition = Kind == KeyMacroCommandKind.MoveTo || (Kind == KeyMacroCommandKind.Click && HasPosition);
         return new KeyMacroStep
         {
@@ -266,10 +266,10 @@ public partial class KeyMacroStepViewModel : ObservableObject
             X = usePosition ? Math.Clamp(PositionX, 0, KeyMacroParser.GameWidth) : X,
             Y = usePosition ? Math.Clamp(PositionY, 0, KeyMacroParser.GameHeight) : Y,
             HasPosition = Kind == KeyMacroCommandKind.Click && HasPosition,
-            // 滚轮格数不能为 0
+            // The number of scroll wheel grids cannot be 0
             Amount = Amount == 0 ? 1 : Amount,
             WaitMs = Math.Clamp(WaitMs, 0, (int)(KeyMacroParser.MaxWaitSeconds * 1000)),
-            // 注释和备注不能换行，否则写回后会变成多行
+            // Comments and remarks cannot be wrapped, otherwise they will become multiple lines after being written back.
             Text = Text.ReplaceLineEndings(" "),
             Note = IsCommand && !string.IsNullOrWhiteSpace(Note) ? Note.ReplaceLineEndings(" ") : null
         };

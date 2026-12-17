@@ -8,10 +8,10 @@ using SixLabors.ImageSharp;
 
 namespace BetterGenshinImpact.Service.Notifier;
 
-/// <param name="tempFileService">通知配图写入临时文件，随进程退出删除</param>
+/// <param name="tempFileService">Notify the accompanying picture to be written into a temporary file, which will be deleted when the process exits</param>
 public class WindowsUwpNotifier(ITempFileService tempFileService) : INotifier
 {
-    public string Name => "Windows通知";
+    public string Name => "Windows notifications";
 
     public Task SendAsync(BaseNotificationData data)
     {

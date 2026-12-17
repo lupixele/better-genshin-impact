@@ -5,14 +5,14 @@ using System.Linq;
 namespace BetterGenshinImpact.Infrastructure.Storage;
 
 /// <summary>
-/// 路径安全校验：防止外部输入的相对路径借助绝对路径或 .. 越出指定的根目录。
+/// Path security verification: Prevent externally input relative paths from going beyond the specified root directory with the help of absolute paths or ..
 /// </summary>
 public static class SafePath
 {
     /// <summary>
-    /// 判断是否为安全的相对路径：非空、不是绝对路径、不含驱动器号和非法字符，且任何一段都不是 ".."
+    /// Determine whether it is a safe relative path: not empty, not an absolute path, does not contain drive letters and illegal characters, and any section is not ".."
     /// </summary>
-    /// <param name="relativePath">待检查的相对路径，分隔符可以是 / 或 \</param>
+    /// <param name="relativePath">The relative path to be checked, the delimiter can be / or \</param>
     public static bool IsSafeRelativePath(string? relativePath)
     {
         if (string.IsNullOrWhiteSpace(relativePath)
@@ -28,7 +28,7 @@ public static class SafePath
     }
 
     /// <summary>
-    /// Windows 会去掉路径段末尾的点和空格，".. "、"..." 等都可能被解析为上级目录，统一视为上级目录段
+    /// Windows will remove the dots and spaces at the end of the path segment. "..", "...", etc. may be parsed as upper-level directories and uniformly regarded as upper-level directory segments.
     /// </summary>
     private static bool IsParentSegment(string segment)
     {
@@ -37,11 +37,11 @@ public static class SafePath
     }
 
     /// <summary>
-    /// 判断 path 是否位于 root 之内。两者都先规范化为完整路径再比较，不区分大小写
+    /// Determine whether path is within root. Both are normalized to full paths before comparison, case-insensitive
     /// </summary>
-    /// <param name="root">根目录</param>
-    /// <param name="path">待检查的路径</param>
-    /// <param name="allowRoot">path 等于 root 本身时是否视为位于其中</param>
+    /// <param name="root">Root Directory</param>
+    /// <param name="path">Path to be checked</param>
+    /// Whether <param name="allowRoot">path is considered to be located in </param> when it is equal to root itself
     public static bool IsUnder(string root, string path, bool allowRoot = false)
     {
         var fullRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
@@ -55,22 +55,22 @@ public static class SafePath
     }
 
     /// <summary>
-    /// 把相对路径拼接到根目录下并返回完整路径
+    /// Splice the relative path to the root directory and return the full path
     /// </summary>
-    /// <param name="root">根目录</param>
-    /// <param name="relativePath">外部提供的相对路径</param>
-    /// <exception cref="ArgumentException">相对路径不安全，或拼接结果越出根目录</exception>
+    /// <param name="root">Root Directory</param>
+    /// <param name="relativePath">Externally provided relative path</param>
+    /// <exception cref="ArgumentException">The relative path is unsafe, or the splicing result exceeds the root directory</exception>
     public static string Combine(string root, string relativePath)
     {
         if (!IsSafeRelativePath(relativePath))
         {
-            throw new ArgumentException($"不安全的相对路径：{relativePath}", nameof(relativePath));
+            throw new ArgumentException($"Unsafe relative path: {relativePath}", nameof(relativePath));
         }
 
         var fullPath = Path.GetFullPath(Path.Combine(root, relativePath));
         if (!IsUnder(root, fullPath))
         {
-            throw new ArgumentException($"路径越出了目录 {root}：{relativePath}", nameof(relativePath));
+            throw new ArgumentException($"Path exceeds directory {root}: {relativePath}", nameof(relativePath));
         }
 
         return fullPath;

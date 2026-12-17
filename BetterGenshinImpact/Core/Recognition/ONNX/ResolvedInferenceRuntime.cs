@@ -13,19 +13,19 @@ public enum InferenceBenchmarkScene { Ocr, DomainTree }
 
 public sealed record InferenceDeviceInfo(string Id, string Name, int Index, string ProviderDevice);
 
-/// <summary>已经解析设备与运行库的不可变运行时。每个会话创建时绑定一个实例，后续设置变化不会影响已有会话。</summary>
+/// <summary>The immutable runtime of the device and runtime has been resolved. Each session is bound to an instance when it is created, and subsequent settings changes will not affect existing sessions. </summary>
 public sealed record ResolvedInferenceRuntime(
     InferenceDeviceType Engine, InferenceDeviceInfo Device, bool CpuOcr,
     int CpuThreads, bool EnableModelCache, string RuntimeDirectory)
 {
     public PaddleOcrCpuOptions PaddleOcrCpu { get; init; } = new();
-    public static InferenceDeviceInfo CpuDevice { get; } = new("CPU", "处理器", 0, "CPU");
+    public static InferenceDeviceInfo CpuDevice { get; } = new("CPU", "processor", 0, "CPU");
     /// <summary>
-    /// TensorRT、OpenVINO 编译缓存的根目录，与通用文件缓存分开存放
+    /// The root directory of the TensorRT and OpenVINO compilation cache, which is stored separately from the general file cache.
     /// </summary>
     public static string ModelCacheDirectory => AppPaths.InferenceCache;
     public string Description => $"{(Engine == InferenceDeviceType.Cpu ? "CPU" : Engine.ToString())} · {Device.Name}";
-    public string OcrDescription => (CpuOcr ? "CPU（强制 OCR 使用 CPU）" : Description)
+    public string OcrDescription => (CpuOcr ? "CPU (force OCR to use CPU)" : Description)
         + (CpuOcr || Engine == InferenceDeviceType.Cpu ? " · " + PaddleOcrCpu.Describe(CpuThreads) : "");
     public string Fingerprint => InferenceRuntimeFingerprint.Compute(Engine, Device.Id, CpuOcr, CpuThreads,
         EnableModelCache, PaddleOcrCpu);
@@ -38,10 +38,10 @@ public sealed record ResolvedInferenceRuntime(
 
     public string GetCachePathForModel(string modelPath, string cacheDirectory)
     {
-        // 普通 engine/timing 缓存不再引用 _ctx.onnx；模型变化或设备变化不能复用旧缓存。
+        // The normal engine/timing cache no longer references _ctx.onnx; model changes or device changes cannot reuse the old cache.
         using var stream = File.OpenRead(modelPath);
         var modelHash = Convert.ToHexString(SHA256.HashData(stream));
-        // 合并并缩短目录指纹，避免 Windows 下引擎自身的长文件名叠加超长路径。
+        // Merge and shorten directory fingerprints to prevent the engine's own long file names from superimposing super long paths under Windows.
         var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(CacheFingerprint + modelHash)))[..16];
         return Path.Combine(cacheDirectory, Engine.ToString(), key);
     }
@@ -61,7 +61,7 @@ public sealed record ResolvedInferenceRuntime(
         runtimeDirectory) { PaddleOcrCpu = paddleOcrCpu ?? new() };
 }
 
-/// <summary>只描述会影响验证结果的配置指纹，不要求构造完整、已解析的运行时。</summary>
+/// <summary>Only describes configuration fingerprints that affect verification results and does not require the construction of a complete, parsed runtime. </summary>
 public static class InferenceRuntimeFingerprint
 {
     public static string Compute(HardwareAccelerationConfig config, InferenceDeviceType engine)
@@ -81,7 +81,7 @@ public static class InferenceRuntimeFingerprint
 
 public static class InferenceTestImages
 {
-    // 使用秘境中的石化古树实机截图，供运行库验证与设置页测速共用。
+    // Use actual machine screenshots of petrified ancient trees in the secret realm for common use in runtime verification and settings page speed testing.
     public const string DomainTreeRelativePath = @"Assets\Model\Domain\test_petrified_trees.jpg";
     public static string DomainTreePath => Global.Absolute(DomainTreeRelativePath);
     public static bool HasDomainTreeImage => File.Exists(DomainTreePath);

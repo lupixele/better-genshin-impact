@@ -7,23 +7,23 @@ using Wpf.Ui.Controls;
 namespace BetterGenshinImpact.View.Controls;
 
 /// <summary>
-/// 独立任务页面统一使用的启动与实例管理按钮。
-/// 控件只负责展示状态，任务操作仍由 ViewModel 命令完成。
+/// The startup and instance management buttons are uniformly used on independent task pages.
+/// The control is only responsible for displaying the state, and task operations are still completed by ViewModel commands.
 /// </summary>
 public sealed class SoloTaskButton : Button
 {
     /// <summary>
-    /// 创建独立任务按钮，并使用 WPF 绑定把状态对象投影到基础按钮属性。
+    /// Create a standalone task button and use WPF binding to project the state object to the underlying button property.
     /// </summary>
     public SoloTaskButton()
     {
-        // 派生控件不会自动命中以 WPF-UI Button 类型为键的隐式样式，需显式引用基类样式。
+        // Derived controls will not automatically hit the implicit style keyed by the WPF-UI Button type, and need to explicitly reference the base class style.
         SetResourceReference(StyleProperty, typeof(Button));
         SetBinding(ContentProperty, new Binding($"{nameof(State)}.{nameof(SoloTaskButtonState.ButtonText)}")
         {
             RelativeSource = RelativeSource.Self,
-            FallbackValue = "启动",
-            TargetNullValue = "启动"
+            FallbackValue = "Start",
+            TargetNullValue = "Start"
         });
         SetBinding(IsEnabledProperty, new Binding($"{nameof(State)}.{nameof(SoloTaskButtonState.CanInteract)}")
         {
@@ -41,7 +41,7 @@ public sealed class SoloTaskButton : Button
     }
 
     /// <summary>
-    /// 按钮展示状态依赖属性。
+    /// Buttons display state-dependent properties.
     /// </summary>
     public static readonly DependencyProperty StateProperty = DependencyProperty.Register(
         nameof(State),
@@ -50,7 +50,7 @@ public sealed class SoloTaskButton : Button
         new PropertyMetadata(null));
 
     /// <summary>
-    /// 统一管理命令依赖属性。
+    /// Unified management of command dependency attributes.
     /// </summary>
     public static readonly DependencyProperty ActionCommandProperty = DependencyProperty.Register(
         nameof(ActionCommand),
@@ -59,7 +59,7 @@ public sealed class SoloTaskButton : Button
         new PropertyMetadata(null));
 
     /// <summary>
-    /// 当前按钮对应的展示状态。
+    /// Display status corresponding to the current button.
     /// </summary>
     public SoloTaskButtonState? State
     {
@@ -68,7 +68,7 @@ public sealed class SoloTaskButton : Button
     }
 
     /// <summary>
-    /// 接收独立任务标识（字符串）参数的统一管理命令。
+    /// A unified management command that receives an independent task ID (string) parameter.
     /// </summary>
     public ICommand? ActionCommand
     {

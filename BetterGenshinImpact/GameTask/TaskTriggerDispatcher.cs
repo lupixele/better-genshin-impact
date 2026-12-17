@@ -34,7 +34,7 @@ namespace BetterGenshinImpact.GameTask
         private readonly IMaskWindowHost _maskWindowHost;
 
         /// <summary>
-        /// 配置根，触发器创建时一并传入
+        /// Configuration root, passed in when the trigger is created
         /// </summary>
         private readonly AllConfig _config;
 
@@ -43,7 +43,7 @@ namespace BetterGenshinImpact.GameTask
 
         public IDisposable PauseForInference()
         {
-            // Tick 持有此锁执行识别，获取锁后可确保上一帧已结束。
+            // Tick ​​holds this lock to perform identification. After acquiring the lock, it ensures that the previous frame has ended.
             lock (_locker) _inferencePauseCount++;
             return new InferencePauseLease(this);
         }
@@ -59,7 +59,7 @@ namespace BetterGenshinImpact.GameTask
         }
 
         /// <summary>
-        /// 脚本可以通过 AddTrigger 启用的触发器
+        /// Triggers that scripts can enable via AddTrigger
         /// </summary>
         private static readonly Dictionary<string, Type> ScriptTriggerTypes = new()
         {
@@ -69,32 +69,32 @@ namespace BetterGenshinImpact.GameTask
         };
 
         /// <summary>
-        /// 本次截图会话的触发器，按优先级从高到低排列。Start 时整体替换，之后不再修改；启停状态只在 Tick 中读写
+        /// The triggers for this screenshot session are arranged in order of priority from high to low. Replace the whole when Start and no longer modify it; the start and stop status is only read and written in Tick.
         /// </summary>
         private volatile List<TriggerSlot> _slots = [];
 
         /// <summary>
-        /// 保护 _inTask 与 _leases。任意线程修改，Tick 在锁内拷贝一份后使用，锁内不做其他事
+        /// Protect _inTask and _leases. Any thread modifies, Tick makes a copy in the lock and uses it, and no other things are done in the lock.
         /// </summary>
         private readonly object _leaseLock = new();
 
         /// <summary>
-        /// 是否正在执行独立任务。任务中不看用户配置，只运行启用名单里的触发器
+        /// Whether an independent task is being performed. The task does not look at the user configuration and only runs the triggers in the enabled list.
         /// </summary>
         private bool _inTask;
 
         /// <summary>
-        /// 任务期间的启用名单，按加入顺序排列
+        /// Activation list during the mission, in order of joining
         /// </summary>
         private readonly List<TriggerLease> _leases = [];
 
         /// <summary>
-        /// 上一次截图会话留下的触发器，下一帧对其中仍处于启用状态的调用 OnDisabled。由 _leaseLock 保护
+        /// Triggers left over from the last screenshot session, on which OnDisabled is still enabled for the next frame. Protected by _leaseLock
         /// </summary>
         private readonly List<TriggerSlot> _retiredSlots = [];
 
         /// <summary>
-        /// 当前绑定的运行环境，由 GameRuntimeService 通过 Start / Stop 设置。Tick 线程只读
+        /// The currently bound running environment is set by GameRuntimeService through Start/Stop. Tick ​​thread read-only
         /// </summary>
         private volatile GameRuntime? _runtime;
 
@@ -107,29 +107,29 @@ namespace BetterGenshinImpact.GameTask
         private DateTime _prevManualGc = DateTime.MinValue;
 
         /// <summary>
-        /// 截图器停止或游戏已退出。由 GameRuntimeService 订阅并停止运行环境
+        /// The screenshotter has stopped or the game has quit. Subscribed and stopped by GameRuntimeService
         /// </summary>
         public event EventHandler? UiTaskStopTickEvent;
 
         /// <summary>
-        /// 宿主已有帧的只读旁路通知。帧只在回调期间有效；订阅者必须自行复制且不得阻塞识别调度。
-        /// 不改变触发器优先级、截图频率或输入行为。
+        /// The host has a read-only bypass notification for the frame. Frames are only valid during the callback; subscribers must copy themselves and must not block recognition dispatch.
+        /// No changes to trigger priority, screenshot frequency, or input behavior.
         /// </summary>
         public event Action<Mat>? FrameCaptured;
 
-        /// <summary>隔离旁路订阅者异常，避免影响既有实时触发器。</summary>
+        /// <summary>Isolate bypass subscriber exceptions to avoid affecting existing real-time triggers. </summary>
         private void NotifyFrameCaptured(Mat frame)
         {
             if (FrameCaptured is not { } handlers) return;
             foreach (Action<Mat> handler in handlers.GetInvocationList())
             {
                 try { handler(frame); }
-                catch (Exception exception) { _logger.LogWarning(exception, "截图旁路订阅者处理失败"); }
+                catch (Exception exception) { _logger.LogWarning(exception, "Screenshot bypass subscriber processing failed"); }
             }
         }
 
-        private GameUiCategory PrevGameUiCategory = GameUiCategory.Unknown; // 上一个UI类别
-        private DateTime PrevGameUiChangeTime = DateTime.Now; // 上一次UI变化时间
+        private GameUiCategory PrevGameUiCategory = GameUiCategory.Unknown; // Previous UI category
+        private DateTime PrevGameUiChangeTime = DateTime.Now; // Last UI change time
         
 
         public TaskTriggerDispatcher(
@@ -149,16 +149,16 @@ namespace BetterGenshinImpact.GameTask
         public static TaskTriggerDispatcher Instance()
         {
             return App.GetService<TaskTriggerDispatcher>()
-                   ?? throw new InvalidOperationException("调度器未注册");
+                   ?? throw new InvalidOperationException("Scheduler not registered");
         }
 
         /// <summary>
-        /// 兼容旧调用方，从 DI 容器获取调度器；截图器是否已启动应查看当前 GameRuntime
+        /// Compatible with old callers, get the scheduler from the DI container; whether the screenshotter has been started should check the current GameRuntime
         /// </summary>
         public static TaskTriggerDispatcher? InstanceNullable() => App.GetService<TaskTriggerDispatcher>();
 
         /// <summary>
-        /// 任务开始：进入任务模式并清空启用名单。用户开启的触发器在下一帧停用
+        /// Mission starts: Enter mission mode and clear the enabled list. Triggers opened by the user are deactivated on the next frame
         /// </summary>
         public void BeginTask()
         {
@@ -177,7 +177,7 @@ namespace BetterGenshinImpact.GameTask
         }
 
         /// <summary>
-        /// 任务结束：退出任务模式并清空启用名单，下一帧按用户配置恢复。重复调用无副作用
+        /// Mission end: Exit mission mode and clear the enabled list, and resume according to user configuration in the next frame. Repeated calls have no side effects
         /// </summary>
         public void EndTask()
         {
@@ -196,13 +196,13 @@ namespace BetterGenshinImpact.GameTask
         }
 
         /// <summary>
-        /// 进入或退出任务模式时触发，参数为是否在任务中。
-        /// 在调用 <see cref="BeginTask"/> / <see cref="EndTask"/> 的线程上、锁外触发，订阅方自行切换线程
+        /// Triggered when entering or exiting task mode, the parameter is whether it is in the task.
+        /// On the thread calling <see cref="BeginTask"/> / <see cref="EndTask"/>, it is triggered outside the lock, and the subscriber switches threads by itself
         /// </summary>
         public event EventHandler<bool>? TaskModeChanged;
 
         /// <summary>
-        /// 是否处于任务模式
+        /// Is it in mission mode?
         /// </summary>
         public bool IsInTask
         {
@@ -216,7 +216,7 @@ namespace BetterGenshinImpact.GameTask
         }
 
         /// <summary>
-        /// 通知任务模式变化；订阅方的异常只记录日志，不影响任务的进入和收尾
+        /// Notify task mode changes; subscriber exceptions are only logged and do not affect the entry and completion of the task.
         /// </summary>
         private void RaiseTaskModeChanged(bool inTask)
         {
@@ -226,17 +226,17 @@ namespace BetterGenshinImpact.GameTask
             }
             catch (Exception e)
             {
-                _logger.LogWarning(e, "处理任务模式变化通知时出错");
+                _logger.LogWarning(e, "An error occurred while processing task mode change notifications");
             }
         }
 
         /// <summary>
-        /// 任务期间启用一个触发器（加入启用名单）。只接受 "AutoPick"、"AutoSkip"、"AutoEat"。
-        /// 同一个触发器在名单里有多条时，使用最后加入那一条的参数。不在任务中时名单不生效
+        /// Enable a trigger during the mission (add to enable list). Only "AutoPick", "AutoSkip", "AutoEat" are accepted.
+        /// When there are multiple entries for the same trigger in the list, the parameters of the one added last will be used. The list does not take effect when not in the task
         /// </summary>
-        /// <param name="name">触发器名称</param>
-        /// <param name="options">脚本传入的参数，AutoPick 为 AutoPickExternalConfig，AutoSkip 为 AutoSkipConfig</param>
-        /// <returns>租约，Dispose 时撤销这一条；名称不支持时返回 null。不需要中途撤销的调用方可以忽略返回值</returns>
+        /// <param name="name">Trigger name</param>
+        /// <param name="options">The parameters passed in by the script, AutoPick is AutoPickExternalConfig, AutoSkip is AutoSkipConfig</param>
+        /// <returns>Lease, this will be revoked when Dispose is executed; null will be returned if the name is not supported. Callers that do not need to cancel midway can ignore the return value </returns>
         public IDisposable? AddTrigger(string name, object? options = null)
         {
             if (!ScriptTriggerTypes.TryGetValue(name, out var triggerType))
@@ -254,7 +254,7 @@ namespace BetterGenshinImpact.GameTask
         }
 
         /// <summary>
-        /// 清空启用名单，不销毁任何触发器实例
+        /// Clear the enabled list without destroying any trigger instances
         /// </summary>
         public void ClearTriggers()
         {
@@ -265,7 +265,7 @@ namespace BetterGenshinImpact.GameTask
         }
 
         /// <summary>
-        /// 取当前截图会话中的触发器实例，供诊断等只读场景使用。截图器未启动时返回 null
+        /// Get the trigger instance in the current screenshot session for use in read-only scenarios such as diagnosis. Returns null if the screenshotter is not started
         /// </summary>
         public T? GetTrigger<T>() where T : class, ITaskTrigger
         {
@@ -289,7 +289,7 @@ namespace BetterGenshinImpact.GameTask
         }
 
         /// <summary>
-        /// 开始调度。运行环境的截图器和输入已由 GameRuntimeService 准备好
+        /// Start scheduling. The screenshot and input of the runtime environment are prepared by GameRuntimeService
         /// </summary>
         public void Start(GameRuntime runtime, int interval = 50)
         {
@@ -297,9 +297,9 @@ namespace BetterGenshinImpact.GameTask
             ChatUiHotkeyGuard.Reset();
             _runtime = runtime;
 
-            // 创建本次截图会话的触发器，它们在整个会话内只使用这个运行环境。初始全部为停用，第一帧按规则启用。
-            // 上一次会话中仍处于启用状态的触发器交给下一帧调用 OnDisabled，清理它们留在遮罩上的内容
-            // （退役触发器持有的是旧运行环境，OnDisabled 只能清理借用的遮罩单例）
+            // Create triggers for this screenshot session that use only this runtime environment throughout the session. Initially all are disabled, and the first frame is enabled according to rules.
+            // Triggers that were still enabled from the previous session are handed over to the next frame to call OnDisabled, cleaning up what they left on the mask
+            // (The retired trigger holds the old running environment, and OnDisabled can only clean up the borrowed mask singleton)
             var previousSlots = _slots;
             _slots = GameTaskManager.CreateTriggers(runtime, _config).Select(t => new TriggerSlot(t)).ToList();
             lock (_leaseLock)
@@ -307,13 +307,13 @@ namespace BetterGenshinImpact.GameTask
                 _retiredSlots.AddRange(previousSlots);
             }
 
-            // 窗口移动、缩放时同步遮罩位置（Tick 中也会轮询）
+            // Synchronize mask position when window moves and zooms (also polled in Tick)
             runtime.Window.ViewportChanged += OnViewportChanged;
 
-            // 遮罩指标按游戏进程采样，由调度器上报窗口（OverlayMetricsService 不能反向依赖 GameRuntimeService）
+            // Mask indicators are sampled according to the game process and reported to the window by the scheduler (OverlayMetricsService cannot rely on GameRuntimeService in reverse)
             _metricsService.SetGameWindow(runtime.Window);
 
-            // 启动定时器
+            // Start timer
             _frameIndex = 0;
             _timer.Interval = interval;
             if (!_timer.Enabled)
@@ -323,7 +323,7 @@ namespace BetterGenshinImpact.GameTask
         }
 
         /// <summary>
-        /// 停止调度。截图器和窗口监听随运行环境一起由 GameRuntimeService 释放
+        /// Stop scheduling. The screenshotter and window monitor are released by GameRuntimeService along with the running environment.
         /// </summary>
         public void Stop()
         {
@@ -373,12 +373,12 @@ namespace BetterGenshinImpact.GameTask
             var tickMetrics = new DispatcherTickMetrics();
             try
             {
-                // 上一帧还没处理完时只记录跳过次数，不等待锁；等待时间不应混入本轮处理耗时。
+                // When the previous frame has not been processed, only the number of skips is recorded without waiting for the lock; the waiting time should not be mixed with the processing time of this round.
                 Monitor.TryEnter(_locker, ref hasLock);
                 if (!hasLock)
                 {
                     _metricsService?.RecordSkippedTick();
-                    // 正在执行时跳过
+                    // Skip while executing
                     return;
                 }
                 if (_inferencePauseCount > 0) return;
@@ -386,34 +386,34 @@ namespace BetterGenshinImpact.GameTask
                 var runtime = _runtime;
                 if (runtime == null)
                 {
-                    // Stop 之后残留的一次调度
+                    // The remaining schedule after Stop
                     return;
                 }
 
-                // 先同步触发器启停状态，再做最小化、前台等判断：游戏在后台时，停用也能及时收尾
+                // First synchronize the start and stop status of the trigger, and then make judgments such as minimization and foreground: when the game is in the background, deactivation can also end it in time.
                 var runnableTriggers = SyncTriggerStates();
 
                 var window = runtime.Window;
                 var gameCapture = runtime.Capture;
 
-                // 检查截图器是否在运行、游戏是否已退出
+                // Check whether the screenshot maker is running and the game has exited
                 var alive = window.IsAlive;
                 if (!gameCapture.IsCapturing || !alive)
                 {
                     if (!ReferenceEquals(_runtime, runtime))
                     {
-                        // 本轮调度期间运行环境已被主动停止并释放，不是游戏退出
+                        // During this round of scheduling, the running environment has been actively stopped and released, and the game has not exited.
                         return;
                     }
 
                     ChatUiHotkeyGuard.Reset();
                     if (alive)
                     {
-                        _logger.LogError("截图器未初始化!");
+                        _logger.LogError("Screenshotter is not initialized!");
                     }
                     else
                     {
-                        _logger.LogInformation("游戏已退出，BetterGI 自动停止截图器");
+                        _logger.LogInformation("The game has exited and BetterGI automatically stopped the screenshot");
                     }
 
                     PictureInPictureService.Hide(resetManual: true);
@@ -422,7 +422,7 @@ namespace BetterGenshinImpact.GameTask
                     return;
                 }
                 
-                // 如果是最小化状态，直接不进行截图
+                // If it is minimized, no screenshot will be taken.
                 if (window.IsMinimized)
                 {
                     ChatUiHotkeyGuard.Reset();
@@ -431,15 +431,15 @@ namespace BetterGenshinImpact.GameTask
                     return;
                 }
 
-                // 检查游戏是否在前台
+                // Check if the game is in the foreground
                 var hasBackgroundTriggerToRun = false;
                 var autoSkipConfig = _config.AutoSkipConfig;
-                // WebView2 云原神实例始终禁用画中画，不受开关和图像来源配置影响。
+                // WebView2 Cloud Genshin instances always disable picture-in-picture, regardless of the switch and image source configuration.
                 var shouldShowPictureInPicture = runtime.Kind != GameRuntimeKind.WebPage
                                                  && autoSkipConfig.Enabled
                                                  && autoSkipConfig.PictureInPictureEnabled
                                                  && !PictureInPictureService.IsManuallyClosed
-                                                 && TaskControl.TaskSemaphore.CurrentCount == 1; // 没有任务持有锁（也就是没有任务正在运行）
+                                                 && TaskControl.TaskSemaphore.CurrentCount == 1; // No task holds the lock (that is, no task is running)
                 var active = window.IsForeground;
                 if (!active)
                 {
@@ -447,17 +447,17 @@ namespace BetterGenshinImpact.GameTask
 
                     if (_prevGameActive)
                     {
-                        Debug.WriteLine("游戏窗口不在前台, 不再进行截屏");
+                        Debug.WriteLine("The game window is not in the foreground and screenshots will no longer be taken.");
                     }
 
-                    // 只上报事实，前台是其他进程时是否隐藏遮罩由遮罩宿主统一判断
+                    // Only the facts are reported. When other processes are in the foreground, whether to hide the mask is determined by the mask host.
                     _maskWindowHost.ReportGameWindow(new GameWindowState(true, false, false,
                         IsForegroundOwnedByBetterGiOrGame(window), default));
 
                     _prevGameActive = active;
 
-                    // 输入依赖前台时，失焦后只执行后台触发器；
-                    // 输入不依赖前台的运行环境（网页版）失焦后照常执行全部触发器
+                    // When the input depends on the foreground, only the background trigger will be executed after defocusing;
+                    // Enter a running environment (web version) that does not rely on the foreground and execute all triggers as usual after defocusing.
                     if (window.RequiresForeground)
                     {
                         var exclusive = runnableTriggers.FirstOrDefault(t => t.IsExclusive);
@@ -477,7 +477,7 @@ namespace BetterGenshinImpact.GameTask
 
                         if (!hasBackgroundTriggerToRun)
                         {
-                            // 没有后台运行的触发器，这次不再进行截图
+                            // There is no trigger running in the background, so no screenshots will be taken this time.
                             PictureInPictureService.Hide();
                             return;
                         }
@@ -486,12 +486,12 @@ namespace BetterGenshinImpact.GameTask
                 else
                 {
                     PictureInPictureService.Hide(resetManual: true);
-                    // 只上报事实，显示、置顶、跟随位置由遮罩宿主去重后决定，不会每帧切 UI 线程
+                    // Only the facts are reported. The display, top, and follow positions are determined by the mask host after deduplication. The UI thread will not be cut every frame.
                     _maskWindowHost.ReportGameWindow(new GameWindowState(true, true, false, true,
                         window.Viewport.ScreenRect));
 
                     _prevGameActive = active;
-                    // // 移动游戏窗口的时候同步遮罩窗口的位置,此时不进行捕获
+                    // //Synchronize the position of the mask window when moving the game window, and no capture is performed at this time
                     if (SyncMaskWindowPosition())
                     {
                         return;
@@ -501,29 +501,29 @@ namespace BetterGenshinImpact.GameTask
                 var hasEnabledTriggers = runnableTriggers.Count > 0;
                 if (!hasEnabledTriggers && !active)
                 {
-                    // Debug.WriteLine("没有可用的触发器且不处于仅截屏状态, 不再进行截屏");
+                    // Debug.WriteLine("There is no available trigger and it is not in the screenshot-only state, no more screenshots will be taken");
                     return;
                 }
 
-                // 帧序号自增 1分钟后归零(MaxFrameIndexSecond)
+                // The frame number increases automatically and returns to zero after 1 minute (MaxFrameIndexSecond)
                 _frameIndex = (_frameIndex + 1) % (int)(CaptureContent.MaxFrameIndexSecond * 1000d / _timer.Interval);
 
                 var speedTimer = new SpeedTimer();
-                // 从真正开始截图处计时，前面的窗口状态检查不计入 BetterGI 本轮处理耗时。
-                // 仅在遮罩指标开启时启动采样：未 Begin 时 EndCapture/EndProcessing/Publish 均按设计空转。
+                // The timing starts from the point where the screenshot is actually started, and the previous window status check is not included in the processing time of this round of BetterGI.
+                // Sampling is only started when the mask indicator is turned on: when Begin is not started, EndCapture/EndProcessing/Publish all run idling as designed.
                 if (_metricsService is { IsEnabled: true })
                 {
                     tickMetrics.Begin();
                 }
-                // 捕获游戏画面
+                // Capture game footage
                 var captureFrame = gameCapture.Capture();
                 var bitmap = captureFrame?.Frame;
                 tickMetrics.EndCapture();
-                speedTimer.Record("截图");
+                speedTimer.Record("screenshot");
 
                 if (bitmap == null)
                 {
-                    _logger.LogWarning("截图失败!");
+                    _logger.LogWarning("Screenshot failed!");
                     return;
                 }
 
@@ -538,7 +538,7 @@ namespace BetterGenshinImpact.GameTask
 
                 NotifyFrameCaptured(bitmap);
 
-                // 循环执行所有触发器 有独占状态的触发器的时候只执行独占触发器
+                // Executes all triggers in a loop. When there is a trigger in an exclusive state, only the exclusive trigger is executed.
                 using var content = new CaptureContent(bitmap, _frameIndex, _timer.Interval, runtime.SystemInfo);
                 ChatUiHotkeyGuard.UpdateVisualState(Bv.DetectChatUi(content.CaptureRectArea));
 
@@ -547,7 +547,7 @@ namespace BetterGenshinImpact.GameTask
                     return;
                 }
 
-                var needRunTriggers = new List<ITaskTrigger>(); // 最终要执行的触发器列表
+                var needRunTriggers = new List<ITaskTrigger>(); // List of triggers to be executed eventually
                 var exclusiveTrigger = runnableTriggers.FirstOrDefault(t => t.IsExclusive);
                 if (exclusiveTrigger != null)
                 {
@@ -566,7 +566,7 @@ namespace BetterGenshinImpact.GameTask
 
                 if (needRunTriggers.Count > 0)
                 {
-                    // 判断当前UI
+                    // Determine the current UI
                     content.CurrentGameUiCategory = Bv.WhichGameUiForTriggers(content.CaptureRectArea);
                     
                     if (content.CurrentGameUiCategory != PrevGameUiCategory)
@@ -576,7 +576,7 @@ namespace BetterGenshinImpact.GameTask
 
                     foreach (var trigger in needRunTriggers)
                     {
-                        if ((PrevGameUiCategory != content.CurrentGameUiCategory || (DateTime.Now - PrevGameUiChangeTime).TotalSeconds <= 30) // UI变化了后的30s内则所有触发器执行一遍
+                        if ((PrevGameUiCategory != content.CurrentGameUiCategory || (DateTime.Now - PrevGameUiChangeTime).TotalSeconds <= 30) // All triggers will be executed within 30 seconds after the UI changes.
                             || trigger.SupportsGameUiCategory(content.CurrentGameUiCategory))
                         {
                             trigger.OnCapture(content);
@@ -606,17 +606,17 @@ namespace BetterGenshinImpact.GameTask
 
                 if (tickMetrics.IsEnabled)
                 {
-                    // 释放调度锁后再发布指标，避免 UI 订阅回调参与实时触发器锁竞争。
+                    // Release the scheduling lock before publishing the indicator to avoid UI subscription callbacks from participating in real-time trigger lock competition.
                     tickMetrics.Publish(_metricsService);
                 }
             }
         }
 
         /// <summary>
-        /// 算出每个触发器本帧的状态，与上一帧不同时调用 OnEnabled / OnDisabled。只在 Tick 中调用（持有 _locker）。
-        /// <para>规则：任务中只看启用名单，同一个触发器取最后加入那一条的参数；不在任务中只看用户配置。</para>
+        /// Calculate the status of each trigger in this frame, and call OnEnabled / OnDisabled at the same time as the previous frame. Only called in Tick (holding _locker).
+        /// <para>Rule: Only the enabled list is viewed in the task, and the parameters of the last added item for the same trigger are taken; only the user configuration is viewed in the task. </para>
         /// </summary>
-        /// <returns>本帧可以调用 OnCapture 的触发器，按优先级排列。暂停计数大于 0 时为空</returns>
+        /// <returns>This frame can call OnCapture triggers, arranged in order of priority. Empty</returns> when pause count is greater than 0
         private List<ITaskTrigger> SyncTriggerStates()
         {
             bool inTask;
@@ -630,7 +630,7 @@ namespace BetterGenshinImpact.GameTask
                 _retiredSlots.Clear();
             }
 
-            // 上一次截图会话留下的触发器：只做收尾，不再运行
+            // Triggers left from the last screenshot session: only finishing, no longer running
             foreach (var slot in retiredSlots)
             {
                 if (slot.IsActive)
@@ -660,7 +660,7 @@ namespace BetterGenshinImpact.GameTask
                     shouldBeActive = trigger.IsEnabledByConfig;
                 }
 
-                // 参数按引用比较；参数变了等同于重新启用，运行状态随之重置
+                // Parameters are compared by reference; parameter changes are equivalent to re-enabling, and the running status is reset accordingly.
                 if (shouldBeActive != slot.IsActive || !ReferenceEquals(options, slot.Options))
                 {
                     if (slot.IsActive)
@@ -676,7 +676,7 @@ namespace BetterGenshinImpact.GameTask
                         InvokeSafely(trigger, nameof(ITaskTrigger.OnEnabled), t => t.OnEnabled(options));
                     }
 
-                    _logger.LogDebug("实时触发器 {Name} {State}", trigger.Name, shouldBeActive ? "启用" : "停用");
+                    _logger.LogDebug("Real-time trigger {Name} {State}", trigger.Name, shouldBeActive ? "enable" : "deactivate");
                 }
 
                 if (slot.IsActive)
@@ -687,11 +687,11 @@ namespace BetterGenshinImpact.GameTask
 
             if (disabledByUser)
             {
-                // 用户关闭了触发器：擦掉留在遮罩上的识别结果。任务开始、结束时的清理由 TaskRunner 负责
+                // The user closed the trigger: erasing the recognition results left on the mask. TaskRunner is responsible for cleanup at the beginning and end of the task
                 _runtime?.MaskWindowDrawingBoard.ClearAll();
             }
 
-            // 暂停（热键、战斗、传送、选 F 选项等）：本帧不调用任何 OnCapture，触发器状态保留
+            // Pause (hotkey, combat, teleport, select F option, etc.): No OnCapture is called in this frame, and the trigger state is retained
             if (RunnerContext.Instance.AutoPickTriggerStopCount > 0)
             {
                 return [];
@@ -714,7 +714,7 @@ namespace BetterGenshinImpact.GameTask
         }
 
         /// <summary>
-        /// 回调抛出的异常只记日志，不影响其他触发器，也不影响状态迁移
+        /// Exceptions thrown by callbacks are only logged and do not affect other triggers or state migration.
         /// </summary>
         private void InvokeSafely(ITaskTrigger trigger, string callbackName, Action<ITaskTrigger> callback)
         {
@@ -724,12 +724,12 @@ namespace BetterGenshinImpact.GameTask
             }
             catch (Exception e)
             {
-                _logger.LogError(e, "实时触发器 {Name} 执行 {Callback} 失败", trigger.Name, callbackName);
+                _logger.LogError(e, "Real-time trigger {Name} execution {Callback} failed", trigger.Name, callbackName);
             }
         }
 
         /// <summary>
-        /// 一个触发器实例，以及它上一帧的启停状态和参数。只在 Tick 中读写
+        /// A trigger instance, as well as its start and stop status and parameters of the previous frame. Read and write only in Tick
         /// </summary>
         private sealed class TriggerSlot(ITaskTrigger trigger)
         {
@@ -741,7 +741,7 @@ namespace BetterGenshinImpact.GameTask
         }
 
         /// <summary>
-        /// 启用名单中的一条。Dispose 时从名单中删除，重复调用无副作用
+        /// Enable one of the items on the list. Remove from the list when Dispose, repeated calls have no side effects
         /// </summary>
         private sealed class TriggerLease(TaskTriggerDispatcher owner, Type triggerType, object? options) : IDisposable
         {
@@ -753,7 +753,7 @@ namespace BetterGenshinImpact.GameTask
         }
 
         /// <summary>
-        /// / 移动游戏窗口的时候同步遮罩窗口的位置
+        /// / Synchronize the position of the mask window when moving the game window
         /// </summary>
         /// <returns></returns>
         private bool SyncMaskWindowPosition()
@@ -772,24 +772,24 @@ namespace BetterGenshinImpact.GameTask
             }
             else if (_gameRect != currentRect)
             {
-                // // 后面大概可以取消掉这个判断，支持随意移动变化窗口 —— 现在已经可以取消了，但是一些Assets要重新加载
+                // // This judgment can probably be canceled later, and the window can be moved and changed at will - it can be canceled now, but some Assets need to be reloaded
                 // if ((_gameRect.Width != currentRect.Width || _gameRect.Height != currentRect.Height)
                 //     && !SizeIsZero(_gameRect) && !SizeIsZero(currentRect))
                 // {
-                //     _logger.LogError("► 游戏窗口大小发生变化 {W}x{H}->{CW}x{CH}, 自动重启截图器中...", _gameRect.Width, _gameRect.Height, currentRect.Width, currentRect.Height);
+                //     _logger.LogError("► The size of the game window has changed {W}x{H}->{CW}x{CH}, the screenshot is automatically restarted...", _gameRect.Width, _gameRect.Height, currentRect.Width, currentRect.Height);
                 //     UiTaskStopTickEvent?.Invoke(null, EventArgs.Empty);
                 //     UiTaskStartTickEvent?.Invoke(null, EventArgs.Empty);
-                //     _logger.LogInformation("► 游戏窗口大小发生变化，截图器重启完成！");
+                //     _logger.LogInformation("► The size of the game window has changed, and the screenshotter has been restarted!");
                 // }
 
                 if ((_gameRect.Width != currentRect.Width || _gameRect.Height != currentRect.Height) && !SizeIsZero(_gameRect) && !SizeIsZero(currentRect))
                 {
-                    _logger.LogError("► 游戏窗口大小发生变化 {W}x{H}->{CW}x{CH}, 无需重新启动截图器。", _gameRect.Width, _gameRect.Height, currentRect.Width, currentRect.Height);
+                    _logger.LogError("► The game window size changes {W}x{H}->{CW}x{CH}, without restarting the screenshotter.", _gameRect.Width, _gameRect.Height, currentRect.Width, currentRect.Height);
                 }
 
                 _gameRect = new RECT(currentRect);
                 runtime.SystemInfo.CaptureAreaRect = currentRect;
-                // 遮罩和 HTML 遮罩的位置由遮罩宿主统一跟随
+                // The positions of masks and HTML masks are uniformly followed by the mask host
                 var window = runtime.Window;
                 var active = window.IsForeground;
                 _maskWindowHost.ReportGameWindow(new GameWindowState(
@@ -810,7 +810,7 @@ namespace BetterGenshinImpact.GameTask
         }
 
         /// <summary>
-        /// 游戏窗口移动或缩放（由 IGameWindow 在 UI 线程上通知）
+        /// Game window moves or scales (notified by IGameWindow on the UI thread)
         /// </summary>
         private void OnViewportChanged(object? sender, EventArgs e)
         {
@@ -818,8 +818,8 @@ namespace BetterGenshinImpact.GameTask
         }
 
         /// <summary>
-        /// 游戏不在前台时，前台窗口属于 BetterGI 自身或游戏进程（或者没有前台窗口）就保留遮罩。
-        /// 按进程 ID 判断，另一个 BetterGI 实例在前台时本实例的遮罩会隐藏，避免多个置顶遮罩叠在一起
+        /// When the game is not in the foreground, the mask is retained if the foreground window belongs to BetterGI itself or the game process (or there is no foreground window).
+        /// Judging by the process ID, when another BetterGI instance is in the foreground, the mask of this instance will be hidden to prevent multiple top masks from stacking together.
         /// </summary>
         private static bool IsForegroundOwnedByBetterGiOrGame(IGameWindow window)
         {

@@ -38,7 +38,7 @@
             <ColumnDefinition Width="2*" />
         </Grid.ColumnDefinitions>
 
-        <!--  左侧任务列表  -->
+        <!--  Task list on the left  -->
        <DockPanel Grid.Column="0"
                   ContextMenuOpening="DockPanel_ContextMenuOpening">
            <b:Interaction.Behaviors>
@@ -46,16 +46,16 @@
            </b:Interaction.Behaviors>
            <DockPanel.ContextMenu>
                <ContextMenu>
-                   <MenuItem Command="{Binding AddTaskGroupCommand}" Header="{i18n:T 新增配置}" />
+                   <MenuItem Command="{Binding AddTaskGroupCommand}" Header="{i18n:T New Config}" />
                    <MenuItem Command="{Binding DeleteTaskGroupCommand}"
                              CommandParameter="{Binding SelectedItem, RelativeSource={RelativeSource AncestorType=ui:ListView}}"
-                             Header="{i18n:T 删除}" />
+                             Header="{i18n:T Delete}" />
                    <Separator />
                    <MenuItem Command="{Binding NextTaskGroupCommand}"
                              CommandParameter="{Binding SelectedItem, RelativeSource={RelativeSource AncestorType=ui:ListView}}"
-                             Header="{i18n:T 从此执行}" />
+                             Header="{i18n:T Run From Here}" />
                    <MenuItem Command="{Binding ClearNextTaskGroupCommand}"
-                             Header="{i18n:T 清除标记}" />
+                             Header="{i18n:T Clear Marks}" />
                </ContextMenu>
            </DockPanel.ContextMenu>
        <Grid DockPanel.Dock="Top"
@@ -72,8 +72,8 @@
             VerticalAlignment="Center"
             FontSize="16"
             FontWeight="Bold"
-            Text="{i18n:T 任务列表}" />
-        <!--  与独立任务共用的启动按钮：单实例直接启停，多实例打开实例管理窗口  -->
+            Text="{i18n:T Task List}" />
+        <!--  Start button shared with independent tasks: start and stop a single instance directly, open the instance management window for multiple instances  -->
         <controls:SoloTaskButton
             Grid.Column="1"
             Grid.Row="0"
@@ -89,7 +89,7 @@
             x:Name="AddTaskGroupButton"
             Click="AddTaskGroupButton_Click" />
             
-        <!-- 添加配置组弹窗 -->
+        <!-- Add configuration group pop-up window -->
         <Popup x:Name="AddConfigGroupPopup"
                Placement="Absolute"
                AllowsTransparency="True"
@@ -102,7 +102,7 @@
                     MinWidth="300"
                     MaxHeight="400">
                 <StackPanel Margin="16">
-                    <TextBlock Text="{i18n:T 选择增加的配置组（可多选）}"
+                    <TextBlock Text="{i18n:T Select config groups to add (multiple allowed)}"
                                FontSize="16"
                                FontWeight="Bold"
                                Margin="0,0,0,12"
@@ -123,11 +123,11 @@
                     <StackPanel Orientation="Horizontal" 
                                 HorizontalAlignment="Center" 
                                 Margin="0,12,0,0">
-                        <Button Content="{i18n:T 确认}" 
+                        <Button Content="{i18n:T Confirm}" 
                                 Width="70" 
                                 Margin="0,0,10,0"
                                 Click="ConfirmButton_Click"/>
-                        <Button Content="{i18n:T 取消}" 
+                        <Button Content="{i18n:T Cancel}" 
                                 Width="70"
                                 Click="CancelButton_Click"/>
                     </StackPanel>
@@ -204,7 +204,7 @@
                                     <Setter Property="Background" Value="Transparent" />
                                     <Setter Property="BorderThickness" Value="0" />
                                     <Setter Property="Padding" Value="0" />
-                                    <!--  添加以下设置来禁用选中效果  -->
+                                    <!--  Add the following setting to disable the selection effect  -->
                                     <Setter Property="Template">
                                         <Setter.Value>
                                             <ControlTemplate TargetType="{x:Type ListViewItem}">
@@ -237,7 +237,7 @@
                             <Setter.Value>
                                 <DataTemplate>
                                     <TextBlock Margin="0,0,0,0"
-                                               Text="{i18n:T       ± 鼠标右击添加或删除任务       }"
+                                               Text="{i18n:T '      ± Right-click to add or remove tasks       '}"
                                                VerticalAlignment="Top"
                                                HorizontalAlignment="Left"
                                                FontSize="14"
@@ -253,8 +253,8 @@
         </ContentControl.Style>
     </ContentControl>
 </DockPanel>
-        <!--  右侧配置  -->
-        <!--  旧版右侧配置模板，仅保留为历史注释；未使用的 Pages/OneDragon 视图已移除。  -->
+        <!--  Configuration on the right  -->
+        <!--  The old right-hand configuration template is retained as a historical comment only; the unused Pages/OneDragon view has been removed.  -->
         <!--<ContentControl Grid.Column="1"
                         Margin="20,0,0,0"
                         Content="{Binding SelectedTask.ViewModel}">
@@ -289,7 +289,7 @@
             </ContentControl.Resources>
         </ContentControl>-->
 
-        <!--  右侧配置  -->
+        <!--  Configuration on the right  -->
         <DockPanel Grid.Column="1" Margin="16,0,0,0">
             <StackPanel Margin="0,0,0,10" DockPanel.Dock="Top">
                 <Grid Margin="0,0,9,0">
@@ -304,7 +304,7 @@
                            FontSize="16"
                            FontWeight="Bold"
                            VerticalAlignment="Center"
-                           Text="{i18n:T 配置}" 
+                           Text="{i18n:T Config}" 
                            x:Name="ConfigListGrid"/>
                 <ComboBox Grid.Column="1"
                           MinWidth="200"
@@ -341,11 +341,11 @@
 
             <ScrollViewer>
                 <StackPanel Margin="0,0,18,0">
-                    <!--  合成树脂  -->
+                    <!--  Craft Resin  -->
                     <TextBlock Margin="4,0,0,4"
                                FontSize="14"
                                Foreground="{DynamicResource SystemAccentColorPrimaryBrush}"
-                               Text="{i18n:T 合成树脂}" />
+                               Text="{i18n:T Craft Resin}" />
                     
                     <ui:CardControl Margin="0,0,0,12" Icon="{ui:SymbolIcon WeatherMoon24}">
 
@@ -366,7 +366,7 @@
                                               Width="Auto"
                                               HorizontalAlignment="Left"
                                               FontTypography="Body"
-                                              Text="{i18n:T 合成树脂合成台}"
+                                              Text="{i18n:T Resin Crafting Bench}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
@@ -374,7 +374,7 @@
                                               Width="Auto"
                                               HorizontalAlignment="Left"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 指定地区合成树脂}"
+                                              Text="{i18n:T Craft Resin in Selected Region}"
                                               TextWrapping="Wrap" />
                                 <ComboBox 
                                     Grid.Row="0"
@@ -393,7 +393,7 @@
                                               Margin=" 15,0,0,0"
                                               HorizontalAlignment="Left"
                                               FontTypography="Body"
-                                              Text="{i18n:T 合成后保留}"
+                                              Text="{i18n:T Keep After Crafting}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="2"
@@ -401,7 +401,7 @@
                                               Width="Auto"
                                               HorizontalAlignment="Left"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 原粹树脂数量}"
+                                              Text="{i18n:T Original Resin Amount}"
                                               TextWrapping="Wrap" />
                                 <TextBox Grid.Row="0"
                                          Grid.Column="3"
@@ -419,15 +419,15 @@
                     </ui:CardControl>
 
 
-                    <!--  自动秘境  -->
+                    <!--  Auto Domain  -->
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="4,0,0,4">
                         <TextBlock FontSize="14"
                                    Foreground="{DynamicResource SystemAccentColorPrimaryBrush}"
-                                   Text="{i18n:T 自动秘境}" />
+                                   Text="{i18n:T Auto Domain}" />
                         <TextBlock Margin="4,0,0,0"
                                    VerticalAlignment="Center"
                                    FontSize="11"
-                                   Text="{i18n:T （此处未覆盖的配置可在 独立任务-自动秘境 中配置）}" />
+                                   Text="{i18n:T (Settings not covered here can be configured in Independent Tasks - Auto Domain)}" />
                     </StackPanel>
  
 
@@ -448,12 +448,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 每日秘境刷取配置}"
+                                              Text="{i18n:T Daily Domain Settings}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 前往指定秘境消耗树脂，并自动领取奖励。}"
+                                              Text="{i18n:T 'Travel to the selected Domain, spend resin, and claim rewards automatically.'}"
                                               TextWrapping="Wrap">
                                 </ui:TextBlock>
                                 <ui:ToggleSwitch Grid.Row="0"
@@ -476,12 +476,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 进入秘境切换的队伍名称}"
+                                              Text="{i18n:T Party name to switch to when entering a Domain}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 注意是游戏内你设置的名称}"
+                                              Text="{i18n:T This is the name you set in-game}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBox Grid.Row="0"
                                             Grid.RowSpan="2"
@@ -490,12 +490,12 @@
                                             MaxWidth="800"
                                             Margin="20,0,36,0"
                                             Text="{Binding SelectedConfig.PartyName, Mode=TwoWay}"
-                                            PlaceholderText="{i18n:T 留空则不切换队伍}"
+                                            PlaceholderText="{i18n:T Leave empty to keep the current party}"
                                             TextAlignment="Center"
                                             TextWrapping="Wrap" />
                             </Grid>
 
-                            <!--  秘境来源：跟随培养计划仍保存为秘境名的提升指南选项值；切回指定秘境时秘境为空，需要重新选择  -->
+                            <!--  Source of the secret realm: Following the training plan is still saved as the promotion guide option value of the secret realm name; when switching back to the designated secret realm, the secret realm will be empty and needs to be reselected.  -->
                             <Grid Margin="16">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -505,10 +505,10 @@
                                             Margin="0,0,16,0"
                                             VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="Body"
-                                                  Text="{i18n:T 秘境来源}"
+                                                  Text="{i18n:T Source of secret realm}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 跟随培养计划时按提升指南选择秘境，设置见下方“培养计划刷取设置”}"
+                                                  Text="{i18n:T 'When following the training plan, follow the improvement guide to select the secret realm. For settings, see &quot;Cultivation Plan Retrieval Settings&quot; below.'}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1"
@@ -516,17 +516,17 @@
                                             VerticalAlignment="Center"
                                             Orientation="Horizontal">
                                     <RadioButton Margin="0"
-                                                 Content="{i18n:T 跟随培养计划}"
+                                                 Content="{i18n:T Follow the training plan}"
                                                  IsChecked="{Binding SelectedConfig.DomainName, Mode=TwoWay, Converter={StaticResource TrainingPlanSourceConverter}}"
                                                  Style="{StaticResource DomainSourceRadio}" />
                                     <RadioButton x:Name="DailyManualDomainRadio"
-                                                 Content="{i18n:T 指定秘境}"
+                                                 Content="{i18n:T designated secret realm}"
                                                  IsChecked="{Binding SelectedConfig.DomainName, Mode=TwoWay, Converter={StaticResource ManualDomainSourceConverter}}"
                                                  Style="{StaticResource DomainSourceRadio}" />
                                 </StackPanel>
                             </Grid>
 
-                            <!--  指定秘境：只列出秘境的选择框与周日奖励序号  -->
+                            <!--  Specified Secret Realm: Only the selection box and Sunday reward serial number of the Secret Realm are listed  -->
                             <Grid Margin="16"
                                   Visibility="{Binding IsChecked, ElementName=DailyManualDomainRadio, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <Grid.RowDefinitions>
@@ -543,14 +543,14 @@
                                               Grid.Column="0"
                                               FontTypography="Body"
                                               HorizontalAlignment="Left"
-                                              Text="{i18n:T 选择秘境}"
+                                              Text="{i18n:T Select Domain}"
                                               Width="Auto"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                               HorizontalAlignment="Left"
-                                              Text="{i18n:T 秘境名称}"
+                                              Text="{i18n:T Domain Name}"
                                               Width="Auto"
                                               TextWrapping="Wrap" />
                                 <vio:CascadingComboBox Grid.Row="0"
@@ -568,7 +568,7 @@
                                               Margin="10,0,10,0"
                                               FontTypography="Body"
                                               HorizontalAlignment="Right"
-                                              Text="{i18n:T 周日或限时}"
+                                              Text="{i18n:T Sunday or Limited-Time}"
                                               Width="Auto"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
@@ -576,7 +576,7 @@
                                               Margin="10,0,10,0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                               HorizontalAlignment="Right"
-                                              Text="{i18n:T 选择序号}"
+                                              Text="{i18n:T Select Index}"
                                               Width="Auto"
                                               TextWrapping="Wrap" />
                                 <ComboBox Grid.Row="0"
@@ -608,11 +608,11 @@
                                 <ui:TextBlock Grid.Row="0"
                                               FontTypography="Body"
                                               FontWeight="SemiBold"
-                                              Text="{i18n:T 培养计划刷取设置}"
+                                              Text="{i18n:T Training plan brush settings}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 秘境来源为跟随培养计划时生效，与独立任务页的自动秘境共用}"
+                                              Text="{i18n:T 'The source of the secret realm is effective when following the training plan, and is shared with the automatic secret realm on the independent mission page.'}"
                                               TextWrapping="Wrap" />
                             </Grid>
                         </ui:CardExpander.Header>
@@ -629,12 +629,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 自动计算今日刷取次数}"
+                                              Text="{i18n:T Automatically calculate the number of withdrawals today}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 在秘境入口读取培养材料并自动刷取，完成后使用备选秘境}"
+                                              Text="{i18n:T Read the cultivation materials at the entrance of the secret realm and automatically brush them. Use the alternative secret realm after completion.}"
                                               TextWrapping="Wrap" />
                                 <ui:ToggleSwitch Grid.Row="0"
                                                  Grid.RowSpan="2"
@@ -645,17 +645,17 @@
 
                             <Separator Margin="16,0" BorderThickness="0,1,0,0" />
 
-                            <!--  刷取偏好与备选秘境只在自动计算次数时使用  -->
+                            <!--  Brushing preferences and alternative secrets are only used when automatically calculating the number of times  -->
                             <StackPanel Margin="16"
                                         IsEnabled="{Binding Config.AutoDomainConfig.TrainingGuideCalculateRunsEnabled, Mode=OneWay}">
                                 <ui:TextBlock FontTypography="Body"
-                                              Text="{i18n:T 刷取偏好}"
+                                              Text="{i18n:T Swipe preferences}"
                                               TextWrapping="Wrap" />
                                 <ComboBox Margin="0,8,20,0"
                                           HorizontalAlignment="Stretch"
                                           SelectedIndex="{Binding Config.AutoDomainConfig.TrainingGuideRunPreference, Mode=TwoWay}">
-                                    <ComboBoxItem Content="{i18n:T 适量刷取，依靠合成天赋收益补足材料}" />
-                                    <ComboBoxItem Content="{i18n:T 充分刷取，直到满足培养计划需求}" />
+                                    <ComboBoxItem Content="{i18n:T Brush an appropriate amount and rely on synthetic talent income to replenish materials.}" />
+                                    <ComboBoxItem Content="{i18n:T Fully brush until the needs of the training plan are met}" />
                                 </ComboBox>
                             </StackPanel>
 
@@ -664,10 +664,10 @@
                             <StackPanel Margin="16"
                                         IsEnabled="{Binding Config.AutoDomainConfig.TrainingGuideCalculateRunsEnabled, Mode=OneWay}">
                                 <ui:TextBlock FontTypography="Body"
-                                              Text="{i18n:T 备选秘境}"
+                                              Text="{i18n:T Alternative secret realm}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 培养计划完成或无可刷秘境时使用}"
+                                              Text="{i18n:T Used when the training plan is completed or there are no more secret realms to refresh.}"
                                               TextWrapping="Wrap" />
                                 <Grid Margin="0,8,20,0">
                                     <Grid.ColumnDefinitions>
@@ -684,10 +684,10 @@
                                                            SelectedCascadingItem="{Binding Config.AutoDomainConfig.TrainingGuideFallbackDomainName, Mode=TwoWay, Converter={StaticResource DomainNameConverter}}" />
                                     <StackPanel Grid.Column="1" Margin="16,0,12,0">
                                         <ui:TextBlock FontTypography="Body"
-                                                      Text="{i18n:T 周日或限时}"
+                                                      Text="{i18n:T Sunday or Limited-Time}"
                                                       TextWrapping="Wrap" />
                                         <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                      Text="{i18n:T 选择序号}"
+                                                      Text="{i18n:T Select Index}"
                                                       TextWrapping="Wrap" />
                                     </StackPanel>
                                     <ComboBox Grid.Column="2"
@@ -717,12 +717,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 每周秘境刷取配置}"
+                                              Text="{i18n:T Weekly Domain Settings}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 启用后，每日刷取配置将会失效。}"
+                                              Text="{i18n:T 'When enabled, daily farming settings are ignored.'}"
                                               TextWrapping="Wrap" />
                                 <ui:ToggleSwitch Grid.Row="0"
                                                  Grid.RowSpan="2"
@@ -742,7 +742,7 @@
                                               FontTypography="Body"
                                               FontSize="12"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 周期始于凌晨 4:00 ，如周一 4:00 至周二 3:59 刷取周一秘境}" 
+                                              Text="{i18n:T 'Cycles start at 04:00. For example, Monday 04:00 to Tuesday 03:59 farms Monday Domains.'}" 
                                               TextWrapping="Wrap">
                                 </ui:TextBlock>
 
@@ -756,27 +756,27 @@
                                 </Grid.ColumnDefinitions>
                                 <ui:TextBlock Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 日期}"
+                                              Text="{i18n:T Date}"
                                               TextAlignment="Center" />
                                 <ui:TextBlock Grid.Column="1"
                                               Margin="8,0,8,0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                               HorizontalAlignment="Center"
-                                              Text="{i18n:T 队伍}"
+                                              Text="{i18n:T Party}"
                                               TextAlignment="Center" />
-                                <!--  勾选后该行跟随培养计划，秘境与奖励不生效；取消勾选回到“留空使用默认”  -->
+                                <!--  After checking, the row will follow the training plan, and the secret realm and rewards will not take effect; uncheck and return to "leave blank and use default"  -->
                                 <ui:TextBlock Grid.Column="2"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 培养计划}"
+                                              Text="{i18n:T training plan}"
                                               TextAlignment="Center" />
                                 <ui:TextBlock Grid.Column="3"
                                               Margin="8,0,8,0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 秘境}"
+                                              Text="{i18n:T Domain}"
                                               TextAlignment="Center" />
                                 <ui:TextBlock Grid.Column="4"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 奖励}"
+                                              Text="{i18n:T Reward}"
                                               TextAlignment="Center" />
                             </Grid>
 
@@ -790,7 +790,7 @@
                                 </Grid.ColumnDefinitions>
                                 <ui:TextBlock Grid.Column="0"
                                               HorizontalAlignment="Center"
-                                              Text="{i18n:T 默认}"
+                                              Text="{i18n:T Default}"
                                               VerticalAlignment="Center" />
                                 <ui:TextBox Grid.Column="1"
                                             MinWidth="0"
@@ -798,14 +798,14 @@
                                             Text="{Binding SelectedConfig.PartyName, Mode=TwoWay}"
                                             TextAlignment="Center"
                                             TextWrapping="Wrap"
-                                            PlaceholderText="{i18n:T 留空则不切换队伍}" />
+                                            PlaceholderText="{i18n:T Leave empty to keep the current party}" />
                                 <CheckBox x:Name="WeeklyDefaultTrainingPlanCheckBox"
                                           Grid.Column="2"
                                           MinWidth="0"
                                           HorizontalAlignment="Center"
                                           VerticalAlignment="Center"
                                           IsChecked="{Binding SelectedConfig.DomainName, Mode=TwoWay, Converter={StaticResource TrainingPlanCheckConverter}}"
-                                          ToolTip="{i18n:T 跟随培养计划}" />
+                                          ToolTip="{i18n:T Follow the training plan}" />
                                 <vio:CascadingComboBox Grid.Column="3"
                                           MinWidth="0"
                                           Margin="8,0,8,0"
@@ -820,7 +820,7 @@
                                             Margin="8,0,8,0"
                                             IsEnabled="False"
                                             IsReadOnly="True"
-                                            Text="{i18n:T 跟随培养计划}"
+                                            Text="{i18n:T Follow the training plan}"
                                             TextAlignment="Center"
                                             Visibility="{Binding IsChecked, ElementName=WeeklyDefaultTrainingPlanCheckBox, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                 <ComboBox Grid.Column="4"
@@ -842,7 +842,7 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               HorizontalAlignment="Center"
-                                              Text="{i18n:T 周一}"
+                                              Text="{i18n:T Monday}"
                                               VerticalAlignment="Center" />
                                 <ui:TextBox Grid.Row="0"
                                             Grid.Column="1"
@@ -852,14 +852,14 @@
                                             TextWrapping="Wrap"
                                             VerticalAlignment="Center"
                                             TextAlignment="Center"
-                                            PlaceholderText="{i18n:T 留空使用默认队伍}" />
+                                            PlaceholderText="{i18n:T Leave empty to use the default party}" />
                                 <CheckBox x:Name="MondayTrainingPlanCheckBox"
                                           Grid.Column="2"
                                           MinWidth="0"
                                           HorizontalAlignment="Center"
                                           VerticalAlignment="Center"
                                           IsChecked="{Binding SelectedConfig.MondayDomainName, Mode=TwoWay, Converter={StaticResource TrainingPlanCheckConverter}}"
-                                          ToolTip="{i18n:T 跟随培养计划}" />
+                                          ToolTip="{i18n:T Follow the training plan}" />
                                 <vio:CascadingComboBox Grid.Row="0"
                                           Grid.Column="3"
                                           MinWidth="0"
@@ -875,7 +875,7 @@
                                             Margin="8,0,8,0"
                                             IsEnabled="False"
                                             IsReadOnly="True"
-                                            Text="{i18n:T 跟随培养计划}"
+                                            Text="{i18n:T Follow the training plan}"
                                             TextAlignment="Center"
                                             Visibility="{Binding IsChecked, ElementName=MondayTrainingPlanCheckBox, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                 <ComboBox Grid.Row="0"
@@ -898,7 +898,7 @@
                                               Grid.Column="0"
                                               FontTypography="Body"
                                               HorizontalAlignment="Center"
-                                              Text="{i18n:T 周二}"
+                                              Text="{i18n:T Tuesday}"
                                               VerticalAlignment="Center" />
                                 <ui:TextBox Grid.Row="0"
                                             Grid.Column="1"
@@ -908,14 +908,14 @@
                                             TextWrapping="Wrap"
                                             VerticalAlignment="Center"
                                             TextAlignment="Center"
-                                            PlaceholderText="{i18n:T 留空使用默认队伍}" />
+                                            PlaceholderText="{i18n:T Leave empty to use the default party}" />
                                 <CheckBox x:Name="TuesdayTrainingPlanCheckBox"
                                           Grid.Column="2"
                                           MinWidth="0"
                                           HorizontalAlignment="Center"
                                           VerticalAlignment="Center"
                                           IsChecked="{Binding SelectedConfig.TuesdayDomainName, Mode=TwoWay, Converter={StaticResource TrainingPlanCheckConverter}}"
-                                          ToolTip="{i18n:T 跟随培养计划}" />
+                                          ToolTip="{i18n:T Follow the training plan}" />
                                 <vio:CascadingComboBox Grid.Row="0"
                                           Grid.Column="3"
                                           MinWidth="0"
@@ -931,7 +931,7 @@
                                             Margin="8,0,8,0"
                                             IsEnabled="False"
                                             IsReadOnly="True"
-                                            Text="{i18n:T 跟随培养计划}"
+                                            Text="{i18n:T Follow the training plan}"
                                             TextAlignment="Center"
                                             Visibility="{Binding IsChecked, ElementName=TuesdayTrainingPlanCheckBox, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                 <ComboBox Grid.Row="0"
@@ -953,7 +953,7 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               HorizontalAlignment="Center"
-                                              Text="{i18n:T 周三}"
+                                              Text="{i18n:T Wednesday}"
                                               VerticalAlignment="Center" />
                                 <ui:TextBox Grid.Row="0"
                                             Grid.Column="1"
@@ -963,14 +963,14 @@
                                             TextWrapping="Wrap"
                                             VerticalAlignment="Center"
                                             TextAlignment="Center"
-                                            PlaceholderText="{i18n:T 留空使用默认队伍}" />
+                                            PlaceholderText="{i18n:T Leave empty to use the default party}" />
                                 <CheckBox x:Name="WednesdayTrainingPlanCheckBox"
                                           Grid.Column="2"
                                           MinWidth="0"
                                           HorizontalAlignment="Center"
                                           VerticalAlignment="Center"
                                           IsChecked="{Binding SelectedConfig.WednesdayDomainName, Mode=TwoWay, Converter={StaticResource TrainingPlanCheckConverter}}"
-                                          ToolTip="{i18n:T 跟随培养计划}" />
+                                          ToolTip="{i18n:T Follow the training plan}" />
                                 <vio:CascadingComboBox Grid.Row="0"
                                           Grid.Column="3"
                                           MinWidth="0"
@@ -986,7 +986,7 @@
                                             Margin="8,0,8,0"
                                             IsEnabled="False"
                                             IsReadOnly="True"
-                                            Text="{i18n:T 跟随培养计划}"
+                                            Text="{i18n:T Follow the training plan}"
                                             TextAlignment="Center"
                                             Visibility="{Binding IsChecked, ElementName=WednesdayTrainingPlanCheckBox, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                 <ComboBox Grid.Row="0"
@@ -1009,7 +1009,7 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               HorizontalAlignment="Center"
-                                              Text="{i18n:T 周四}"
+                                              Text="{i18n:T Thursday}"
                                               VerticalAlignment="Center" />
                                 <ui:TextBox Grid.Row="0"
                                             Grid.Column="1"
@@ -1019,14 +1019,14 @@
                                             TextWrapping="Wrap"
                                             VerticalAlignment="Center"
                                             TextAlignment="Center"
-                                            PlaceholderText="{i18n:T 留空使用默认队伍}" />
+                                            PlaceholderText="{i18n:T Leave empty to use the default party}" />
                                 <CheckBox x:Name="ThursdayTrainingPlanCheckBox"
                                           Grid.Column="2"
                                           MinWidth="0"
                                           HorizontalAlignment="Center"
                                           VerticalAlignment="Center"
                                           IsChecked="{Binding SelectedConfig.ThursdayDomainName, Mode=TwoWay, Converter={StaticResource TrainingPlanCheckConverter}}"
-                                          ToolTip="{i18n:T 跟随培养计划}" />
+                                          ToolTip="{i18n:T Follow the training plan}" />
                                 <vio:CascadingComboBox Grid.Row="0"
                                           Grid.Column="3"
                                           MinWidth="0"
@@ -1042,7 +1042,7 @@
                                             Margin="8,0,8,0"
                                             IsEnabled="False"
                                             IsReadOnly="True"
-                                            Text="{i18n:T 跟随培养计划}"
+                                            Text="{i18n:T Follow the training plan}"
                                             TextAlignment="Center"
                                             Visibility="{Binding IsChecked, ElementName=ThursdayTrainingPlanCheckBox, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                 <ComboBox Grid.Row="0"
@@ -1065,7 +1065,7 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               HorizontalAlignment="Center"
-                                              Text="{i18n:T 周五}"
+                                              Text="{i18n:T Friday}"
                                               VerticalAlignment="Center" />
                                 <ui:TextBox Grid.Row="0"
                                             Grid.Column="1"
@@ -1075,14 +1075,14 @@
                                             TextWrapping="Wrap"
                                             VerticalAlignment="Center"
                                             TextAlignment="Center"
-                                            PlaceholderText="{i18n:T 留空使用默认队伍}" />
+                                            PlaceholderText="{i18n:T Leave empty to use the default party}" />
                                 <CheckBox x:Name="FridayTrainingPlanCheckBox"
                                           Grid.Column="2"
                                           MinWidth="0"
                                           HorizontalAlignment="Center"
                                           VerticalAlignment="Center"
                                           IsChecked="{Binding SelectedConfig.FridayDomainName, Mode=TwoWay, Converter={StaticResource TrainingPlanCheckConverter}}"
-                                          ToolTip="{i18n:T 跟随培养计划}" />
+                                          ToolTip="{i18n:T Follow the training plan}" />
                                 <vio:CascadingComboBox Grid.Row="0"
                                           Grid.Column="3"
                                           MinWidth="0"
@@ -1098,7 +1098,7 @@
                                             Margin="8,0,8,0"
                                             IsEnabled="False"
                                             IsReadOnly="True"
-                                            Text="{i18n:T 跟随培养计划}"
+                                            Text="{i18n:T Follow the training plan}"
                                             TextAlignment="Center"
                                             Visibility="{Binding IsChecked, ElementName=FridayTrainingPlanCheckBox, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                 <ComboBox Grid.Row="0"
@@ -1122,7 +1122,7 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               HorizontalAlignment="Center"
-                                              Text="{i18n:T 周六}"
+                                              Text="{i18n:T Saturday}"
                                               VerticalAlignment="Center" />
                                 <ui:TextBox Grid.Row="0"
                                             Grid.Column="1"
@@ -1132,14 +1132,14 @@
                                             TextWrapping="Wrap"
                                             VerticalAlignment="Center"
                                             TextAlignment="Center"
-                                            PlaceholderText="{i18n:T 留空使用默认队伍}" />
+                                            PlaceholderText="{i18n:T Leave empty to use the default party}" />
                                 <CheckBox x:Name="SaturdayTrainingPlanCheckBox"
                                           Grid.Column="2"
                                           MinWidth="0"
                                           HorizontalAlignment="Center"
                                           VerticalAlignment="Center"
                                           IsChecked="{Binding SelectedConfig.SaturdayDomainName, Mode=TwoWay, Converter={StaticResource TrainingPlanCheckConverter}}"
-                                          ToolTip="{i18n:T 跟随培养计划}" />
+                                          ToolTip="{i18n:T Follow the training plan}" />
                                 <vio:CascadingComboBox Grid.Row="0"
                                           Grid.Column="3"
                                           MinWidth="0"
@@ -1155,7 +1155,7 @@
                                             Margin="8,0,8,0"
                                             IsEnabled="False"
                                             IsReadOnly="True"
-                                            Text="{i18n:T 跟随培养计划}"
+                                            Text="{i18n:T Follow the training plan}"
                                             TextAlignment="Center"
                                             Visibility="{Binding IsChecked, ElementName=SaturdayTrainingPlanCheckBox, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                 <ComboBox Grid.Row="0"
@@ -1178,7 +1178,7 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               HorizontalAlignment="Center"
-                                              Text="{i18n:T 周日}"
+                                              Text="{i18n:T Sunday}"
                                               VerticalAlignment="Center" />
                                 <ui:TextBox Grid.Row="0"
                                             Grid.Column="1"
@@ -1188,14 +1188,14 @@
                                             TextWrapping="Wrap"
                                             VerticalAlignment="Center"
                                             TextAlignment="Center"
-                                            PlaceholderText="{i18n:T 留空使用默认队伍}" />
+                                            PlaceholderText="{i18n:T Leave empty to use the default party}" />
                                 <CheckBox x:Name="SundayTrainingPlanCheckBox"
                                           Grid.Column="2"
                                           MinWidth="0"
                                           HorizontalAlignment="Center"
                                           VerticalAlignment="Center"
                                           IsChecked="{Binding SelectedConfig.SundayDomainName, Mode=TwoWay, Converter={StaticResource TrainingPlanCheckConverter}}"
-                                          ToolTip="{i18n:T 跟随培养计划}" />
+                                          ToolTip="{i18n:T Follow the training plan}" />
                                 <vio:CascadingComboBox Grid.Row="0"
                                           Grid.Column="3"
                                           MinWidth="0"
@@ -1211,7 +1211,7 @@
                                             Margin="8,0,8,0"
                                             IsEnabled="False"
                                             IsReadOnly="True"
-                                            Text="{i18n:T 跟随培养计划}"
+                                            Text="{i18n:T Follow the training plan}"
                                             TextAlignment="Center"
                                             Visibility="{Binding IsChecked, ElementName=SundayTrainingPlanCheckBox, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                 <ComboBox Grid.Row="0"
@@ -1229,14 +1229,14 @@
                     <ui:CardControl Margin="0,0,0,12">
                         <ui:CardControl.Header>
                             <StackPanel Margin="0,0,16,0">
-                                <ui:TextBlock FontTypography="Body" Text="树脂使用" TextWrapping="Wrap" />
+                                <ui:TextBlock FontTypography="Body" Text="Resin usage" TextWrapping="Wrap" />
                                 <ContentControl Content="{Binding DomainResin, Mode=OneWay}" ContentTemplate="{StaticResource ResinUsageSummaryTemplate}"
                                                 Margin="0,4,0,0" FontSize="14" Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                                                 HorizontalContentAlignment="Stretch" Focusable="False" />
                             </StackPanel>
                         </ui:CardControl.Header>
-                        <ui:Button Content="设置" MinWidth="88" Margin="0,0,36,0" Command="{Binding DomainResin.EditCommand, Mode=OneWay}"
-                                   AutomationProperties.Name="设置树脂使用" ToolTip="{Binding DomainResin.Summary, Mode=OneWay}" />
+                        <ui:Button Content="Settings" MinWidth="88" Margin="0,0,36,0" Command="{Binding DomainResin.EditCommand, Mode=OneWay}"
+                                   AutomationProperties.Name="Set up resin to use" ToolTip="{Binding DomainResin.Summary, Mode=OneWay}" />
                     </ui:CardControl>
                     <ui:CardControl Margin="0,0,0,12">
                         <ui:CardControl.Icon>
@@ -1256,13 +1256,13 @@
                                               Grid.Column="0"
                                               FontTypography="Body"
                                               HorizontalAlignment="Right"
-                                              Text="{i18n:T 分解圣遗物}"
+                                              Text="{i18n:T Salvage Artifacts}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               HorizontalAlignment="Right"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 最高的星级}"
+                                              Text="{i18n:T Highest Star Rating}"
                                               TextWrapping="Wrap" />
 
                             </Grid>
@@ -1293,12 +1293,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 启用奖励识别}"
+                                              Text="{i18n:T Enable Reward Recognition}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 每轮领取后识别奖励名称与数量，随通知发送明细，任务结束发送汇总。测试功能，如有问题请提交截图反馈}"
+                                              Text="{i18n:T 'After each claim, recognize reward names and counts, include details in notifications, and send a summary at the end. Experimental feature. Please attach screenshots when reporting issues.'}"
                                               TextWrapping="Wrap" />
                             </Grid>
                         </ui:CardControl.Header>
@@ -1307,11 +1307,11 @@
                             IsChecked="{Binding Config.AutoDomainConfig.RewardRecognitionEnabled, Mode=TwoWay}" />
                     </ui:CardControl>
 
-                    <!--  自动首领讨伐  -->
+                    <!--  Auto Boss Hunt  -->
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="4,0,0,4">
                         <TextBlock FontSize="14"
                                    Foreground="{DynamicResource SystemAccentColorPrimaryBrush}"
-                                   Text="{i18n:T 自动首领讨伐}" />
+                                   Text="{i18n:T Auto Boss Hunt}" />
                     </StackPanel>
 
                     <ui:CardExpander Margin="0,0,0,12" ContentPadding="0">
@@ -1330,12 +1330,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 自动首领讨伐配置}"
+                                              Text="{i18n:T Auto Boss Hunt Settings}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 自动传送、战斗并领取奖励}"
+                                              Text="{i18n:T 'Teleport, fight, and claim rewards automatically'}"
                                               TextWrapping="Wrap" />
                             </Grid>
                         </ui:CardExpander.Header>
@@ -1352,12 +1352,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 选择战斗策略}"
+                                              Text="{i18n:T Select Combat Strategy}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 仅用于首领讨伐，不覆盖其他策略设置}"
+                                              Text="{i18n:T For boss hunts only. Does not override other strategy settings.}"
                                               TextWrapping="Wrap" />
                                 <combat:CombatStrategyPicker Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Margin="0,0,36,0" Width="288" VerticalAlignment="Center" AllowedKinds="WithoutCombo" Strategy="{Binding SelectedConfig.AutoBossStrategyName, Mode=TwoWay}" />
                             </Grid>
@@ -1374,12 +1374,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 选择首领}"
+                                              Text="{i18n:T Select Boss}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 部分首领因机制问题未添加}"
+                                              Text="{i18n:T Some bosses are omitted due to mechanic issues}"
                                               TextWrapping="Wrap" />
                                 <vio:CascadingComboBox Grid.Row="0"
                                                        Grid.RowSpan="2"
@@ -1404,12 +1404,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 切换队伍}"
+                                              Text="{i18n:T Switch Party}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 留空则不更换队伍}"
+                                              Text="{i18n:T Leave empty to keep the current party}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBox Grid.Row="0"
                                             Grid.RowSpan="2"
@@ -1417,7 +1417,7 @@
                                             Width="200"
                                             Margin="0,0,36,0"
                                             Text="{Binding SelectedConfig.AutoBossTeamName, Mode=TwoWay}"
-                                            PlaceholderText="{i18n:T 例如：首领队}" />
+                                            PlaceholderText="{i18n:T Example: Boss Party}" />
                             </Grid>
 
                             <Grid Margin="16">
@@ -1432,12 +1432,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 成功领奖次数限制}"
+                                              Text="{i18n:T Limit on the number of times you can successfully claim a prize}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 开启后，可分别限制单次运行和跨运行累计的成功领奖次数}"
+                                              Text="{i18n:T 'After turning it on, you can limit the number of successful reward claims accumulated in a single run and across runs.'}"
                                               TextWrapping="Wrap" />
                                 <ui:ToggleSwitch Grid.Row="0"
                                                  Grid.RowSpan="2"
@@ -1455,7 +1455,7 @@
                                 <StackPanel Margin="12">
                                     <StackPanel Orientation="Horizontal"
                                                 Margin="0,8,0,12">
-                                        <ui:TextBlock Text="{i18n:T 单次运行上限：}"
+                                        <ui:TextBlock Text="{i18n:T Single run limit:}"
                                                       VerticalAlignment="Center"
                                                       Margin="0,0,8,0" />
                                         <ui:NumberBox Value="{Binding SelectedConfig.AutoBossRunCount, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -1474,14 +1474,14 @@
 
                                     <StackPanel Orientation="Horizontal"
                                                 Margin="0,0,0,12">
-                                        <ui:TextBlock Text="{i18n:T 原粹不足时使用须臾树脂补充：}"
+                                        <ui:TextBlock Text="{i18n:T 'When Original Resin is insufficient, replenish with Transient Resin:'}"
                                                       VerticalAlignment="Center"
                                                       Margin="0,0,8,0" />
                                         <ui:ToggleSwitch IsChecked="{Binding SelectedConfig.AutoBossUseTransientResin, Mode=TwoWay}" />
                                     </StackPanel>
 
                                     <StackPanel Orientation="Horizontal">
-                                        <ui:TextBlock Text="{i18n:T 原粹不足时使用脆弱树脂补充：}"
+                                        <ui:TextBlock Text="{i18n:T 'When Original Resin is insufficient, replenish with Fragile Resin:'}"
                                                       VerticalAlignment="Center"
                                                       Margin="0,0,8,0" />
                                         <ui:ToggleSwitch IsChecked="{Binding SelectedConfig.AutoBossUseFragileResin, Mode=TwoWay}" />
@@ -1489,7 +1489,7 @@
 
                                     <StackPanel Orientation="Horizontal"
                                                 Margin="0,12,0,0">
-                                        <ui:TextBlock Text="{i18n:T 累计运行上限：}"
+                                        <ui:TextBlock Text="{i18n:T Cumulative running limit:}"
                                                       VerticalAlignment="Center"
                                                       Margin="0,0,8,0" />
                                         <ui:NumberBox Width="120"
@@ -1515,16 +1515,16 @@
                                                       VerticalAlignment="Center"
                                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                                       TextWrapping="Wrap">
-                                            <Run Text="{i18n:T 当前已累计成功领奖 }" />
+                                            <Run Text="{i18n:T 'Currently, the total number of rewards has been successfully collected. '}" />
                                             <Run Text="{Binding SelectedConfig.AutoBossCompletedRunCount, Mode=OneWay}" />
-                                            <Run Text="{i18n:T  次；累计上限为 0 时不限制}" />
+                                            <Run Text="{i18n:T ' times; no limit when the cumulative upper limit is 0'}" />
                                         </ui:TextBlock>
                                         <ui:Button Grid.Column="1"
                                                    Margin="12,0,0,0"
                                                    VerticalAlignment="Center"
                                                    Appearance="Secondary"
                                                    Command="{Binding ResetAutoBossCompletedRunCountCommand}"
-                                                   Content="{i18n:T 清空累计}" />
+                                                   Content="{i18n:T Clear the total}" />
                                     </Grid>
                                 </StackPanel>
                             </Border>
@@ -1541,12 +1541,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 每轮讨伐后返回七天神像}"
+                                              Text="{i18n:T Return to a Statue of The Seven after each hunt}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 开启后每次领奖后先回血，再重新前往首领}"
+                                              Text="{i18n:T 'When enabled, recover HP after each reward claim, then return to the boss'}"
                                               TextWrapping="Wrap" />
                                 <ui:ToggleSwitch Grid.Row="0"
                                                  Grid.RowSpan="2"
@@ -1567,12 +1567,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 启用奖励识别}"
+                                              Text="{i18n:T Enable Reward Recognition}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 每轮领取后识别奖励名称与数量，测试功能，如有问题请提交截图反馈}"
+                                              Text="{i18n:T 'After receiving each round, identify the name and quantity of the rewards and test the function. If you have any questions, please submit screenshots for feedback.'}"
                                               TextWrapping="Wrap" />
                                 <ui:ToggleSwitch Grid.Row="0"
                                                  Grid.RowSpan="2"
@@ -1593,12 +1593,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 角色死亡后重试次数}"
+                                              Text="{i18n:T Retry Count After Character Death}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 战斗中存在角色死亡时，复活后重新讨伐当前首领}"
+                                              Text="{i18n:T 'If a character dies in combat, revive and fight the current boss again'}"
                                               TextWrapping="Wrap" />
                                 <ui:NumberBox Grid.Row="0"
                                               Grid.RowSpan="2"
@@ -1616,15 +1616,15 @@
                         </StackPanel>
                     </ui:CardExpander>
 
-                    <!--  自动地脉花  -->
+                    <!--  Auto Ley Line Blossom  -->
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="4,0,0,4">
                         <TextBlock FontSize="14"
                                    Foreground="{DynamicResource SystemAccentColorPrimaryBrush}"
-                                   Text="{i18n:T 自动地脉花}" />
+                                   Text="{i18n:T Auto Ley Line Blossom}" />
                         <TextBlock Margin="4,0,0,0"
                                    VerticalAlignment="Center"
                                    FontSize="11"
-                                   Text="{i18n:T （具体参数在 独立任务-自动地脉花 中配置）}" />
+                                   Text="{i18n:T (Detailed settings are in Independent Tasks - Auto Ley Line Blossom)}" />
                     </StackPanel>
 
                     <ui:CardControl Margin="0,0,0,12">
@@ -1644,12 +1644,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 跳过准备流程}"
+                                              Text="{i18n:T Skip Preparation}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 跳过部分准备流程（例如传送回七天神像）。}"
+                                              Text="{i18n:T Skip some preparation steps (e.g. teleporting back to a Statue of The Seven).}"
                                               TextWrapping="Wrap" />
                                 <ui:ToggleSwitch Grid.Row="0"
                                                  Grid.RowSpan="2"
@@ -1677,12 +1677,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 树脂耗尽模式}"
+                                              Text="{i18n:T Exhaust Resin Mode}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 按当前树脂与库存自动计算可刷次数，结束后自动停止。}"
+                                              Text="{i18n:T 'Calculate remaining runs from current resin and inventory, then stop automatically.'}"
                                               TextWrapping="Wrap" />
                                 <ui:ToggleSwitch Grid.Row="0"
                                                  Grid.RowSpan="2"
@@ -1710,12 +1710,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 刷取次数取小值}"
+                                              Text="{i18n:T Use Smaller Farm Count}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 与手动次数取最小值，避免超过树脂可用次数。}"
+                                              Text="{i18n:T Uses the smaller of this and the manual count to stay within available resin uses.}"
                                               TextWrapping="Wrap" />
                                 <ui:ToggleSwitch Grid.Row="0"
                                                  Grid.RowSpan="2"
@@ -1743,12 +1743,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 刷取次数}"
+                                              Text="{i18n:T Farm Count}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 填 0 则使用独立任务配置。}"
+                                              Text="{i18n:T Enter 0 to use Standalone Tasks settings.}"
                                               TextWrapping="Wrap" />
                                 <ui:NumberBox Grid.Row="0"
                                               Grid.RowSpan="2"
@@ -1781,12 +1781,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 运行日期配置}"
+                                              Text="{i18n:T Run Date Settings}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 按星期设置类型与国家}"
+                                              Text="{i18n:T Set Type and Nation by Weekday}"
                                               TextWrapping="Wrap" />
                             </Grid>
                         </ui:CardExpander.Header>
@@ -1814,32 +1814,32 @@
                                               Grid.Column="0"
                                               Grid.ColumnSpan="4"
                                               FontTypography="Body"
-                                              Text="{i18n:T 运行日期与地脉花设置}"
+                                              Text="{i18n:T Run Date and Ley Line Blossom Settings}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Grid.ColumnSpan="4"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                               Margin="0,0,0,12"
-                                              Text="{i18n:T 仅在勾选的星期执行；若未勾选任何星期，则每天执行。类型/国家留空时使用独立任务默认设置。}"
+                                              Text="{i18n:T 'Runs only on checked weekdays; if none are checked, runs every day. Empty type/nation uses the Standalone Tasks defaults.'}"
                                               TextWrapping="Wrap" />
 
                                 <ui:TextBlock Grid.Row="2"
                                               Grid.Column="2"
                                               Margin="0,0,12,4"
                                               FontTypography="Body"
-                                              Text="{i18n:T 类型}"
+                                              Text="{i18n:T Type}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="2"
                                               Grid.Column="3"
                                               Margin="0,0,0,4"
                                               FontTypography="Body"
-                                              Text="{i18n:T 国家}"
+                                              Text="{i18n:T Nation}"
                                               TextWrapping="Wrap" />
 
                                 <CheckBox Grid.Row="3"
                                           Grid.Column="0"
-                                          Content="{i18n:T 周一}"
+                                          Content="{i18n:T Monday}"
                                           Margin="0,0,12,8"
                                           IsChecked="{Binding SelectedConfig.LeyLineRunMonday, Mode=TwoWay}" />
                                 <ComboBox Grid.Row="3"
@@ -1855,7 +1855,7 @@
 
                                 <CheckBox Grid.Row="4"
                                           Grid.Column="0"
-                                          Content="{i18n:T 周二}"
+                                          Content="{i18n:T Tuesday}"
                                           Margin="0,0,12,8"
                                           IsChecked="{Binding SelectedConfig.LeyLineRunTuesday, Mode=TwoWay}" />
                                 <ComboBox Grid.Row="4"
@@ -1871,7 +1871,7 @@
 
                                 <CheckBox Grid.Row="5"
                                           Grid.Column="0"
-                                          Content="{i18n:T 周三}"
+                                          Content="{i18n:T Wednesday}"
                                           Margin="0,0,12,8"
                                           IsChecked="{Binding SelectedConfig.LeyLineRunWednesday, Mode=TwoWay}" />
                                 <ComboBox Grid.Row="5"
@@ -1887,7 +1887,7 @@
 
                                 <CheckBox Grid.Row="6"
                                           Grid.Column="0"
-                                          Content="{i18n:T 周四}"
+                                          Content="{i18n:T Thursday}"
                                           Margin="0,0,12,8"
                                           IsChecked="{Binding SelectedConfig.LeyLineRunThursday, Mode=TwoWay}" />
                                 <ComboBox Grid.Row="6"
@@ -1903,7 +1903,7 @@
 
                                 <CheckBox Grid.Row="7"
                                           Grid.Column="0"
-                                          Content="{i18n:T 周五}"
+                                          Content="{i18n:T Friday}"
                                           Margin="0,0,12,8"
                                           IsChecked="{Binding SelectedConfig.LeyLineRunFriday, Mode=TwoWay}" />
                                 <ComboBox Grid.Row="7"
@@ -1919,7 +1919,7 @@
 
                                 <CheckBox Grid.Row="8"
                                           Grid.Column="0"
-                                          Content="{i18n:T 周六}"
+                                          Content="{i18n:T Saturday}"
                                           Margin="0,0,12,8"
                                           IsChecked="{Binding SelectedConfig.LeyLineRunSaturday, Mode=TwoWay}" />
                                 <ComboBox Grid.Row="8"
@@ -1935,7 +1935,7 @@
 
                                 <CheckBox Grid.Row="9"
                                           Grid.Column="0"
-                                          Content="{i18n:T 周日}"
+                                          Content="{i18n:T Sunday}"
                                           Margin="0,0,12,0"
                                           IsChecked="{Binding SelectedConfig.LeyLineRunSunday, Mode=TwoWay}" />
                                 <ComboBox Grid.Row="9"
@@ -1951,11 +1951,11 @@
                         </StackPanel>
                     </ui:CardExpander>
 
-                    <!--  领取奖励  -->
+                    <!--  Claim Rewards  -->
                     <TextBlock Margin="4,0,0,4"
                                FontSize="14"
                                Foreground="{DynamicResource SystemAccentColorPrimaryBrush}"
-                               Text="{i18n:T 领取奖励}" />
+                               Text="{i18n:T Claim Rewards}" />
                     <ui:CardControl Margin="0,0,0,12">
                         <ui:CardControl.Icon>
                             <ui:FontIcon Glyph="&#xf14e;" Style="{StaticResource FaFontIconStyle}" />
@@ -1969,12 +1969,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 领取奖励的冒险者协会}"
+                                              Text="{i18n:T Adventurers’ Guild for Claiming Rewards}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 前往指定地区冒险者协会领取}"
+                                              Text="{i18n:T Claim at the Adventurers’ Guild in the selected region}"
                                               TextWrapping="Wrap" />
                             </Grid>
                         </ui:CardControl.Header>
@@ -1996,7 +1996,7 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 领取前切换队伍（好感队）}"
+                                              Text="{i18n:T Switch Party Before Claiming (Friendship Party)}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
@@ -2004,7 +2004,7 @@
                                               HorizontalAlignment="Center"
                                               VerticalAlignment="Center"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 用于给指定队伍加好感度}"
+                                              Text="{i18n:T Used to gain Friendship EXP for the selected party}"
                                               TextWrapping="Wrap" />
                             </Grid>
                         </ui:CardControl.Header>
@@ -2013,18 +2013,18 @@
                             MaxWidth="800"
                             Margin="0,0,28,0"
                             Text="{Binding SelectedConfig.DailyRewardPartyName, Mode=TwoWay}"
-                            PlaceholderText="{i18n:T 填写好感队名称}"
+                            PlaceholderText="{i18n:T Enter the Friendship EXP party name}"
                             TextAlignment="Center"
                             VerticalAlignment="Center"
                             HorizontalAlignment="Center"
                             TextWrapping="Wrap" />
                     </ui:CardControl>
 
-                    <!--  尘歌壶  -->
+                    <!--  Dustsong Pot  -->
                     <TextBlock Margin="4,0,0,4"
                                FontSize="14"
                                Foreground="{DynamicResource SystemAccentColorPrimaryBrush}"
-                               Text="{i18n:T 尘歌壶配置}" />
+                               Text="{i18n:T Serenitea Pot Settings}" />
                    
                     <ui:CardControl Margin="0,0,0,12">
                         <ui:CardControl.Icon>
@@ -2039,12 +2039,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 进壶方式选择}"
+                                              Text="{i18n:T Serenitea Pot Entry Method}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 购买日期和商品}"
+                                              Text="{i18n:T Purchase Date and Items}"
                                               TextWrapping="Wrap" />
                             </Grid>
                         </ui:CardControl.Header>
@@ -2062,12 +2062,12 @@
                                 Height="36"
                                 Padding="0"
                                 ClickMode="Press"
-                                Content="{i18n:T 购买选择}"
+                                Content="{i18n:T Purchase Selection}"
                                 Click="SereniteaPotTpType_Clicked"
                                 x:Name="PotButton">
                             </ToggleButton>
                             
-                            <!-- 弹窗 -->
+                            <!-- Pop-up window -->
                                 <Popup Grid.Row="0" Grid.Column="0" x:Name="Popup"
                                        Placement="Bottom"
                                        PlacementTarget="{Binding ElementName=ConfigListGrid}"
@@ -2113,7 +2113,7 @@
                                                               FontSize="14"
                                                               HorizontalAlignment="Left"
                                                               VerticalAlignment="Center"
-                                                              Text="{i18n:T 日期不影响领取好感和钱币}"
+                                                              Text="{i18n:T Date does not affect claiming Friendship EXP and coins}"
                                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                                               TextWrapping="Wrap"/>
                                                 <ComboBox Grid.Row="1" 
@@ -2142,7 +2142,7 @@
                                                               FontSize="14"
                                                               HorizontalAlignment="Left"
                                                               VerticalAlignment="Center"
-                                                              Text="{i18n:T 布匹}"
+                                                              Text="{i18n:T Fabric}"
                                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                                               TextWrapping="Wrap"/>
                                                 
@@ -2161,7 +2161,7 @@
                                                               FontSize="14"
                                                               HorizontalAlignment="Left"
                                                               VerticalAlignment="Center"
-                                                              Text="{i18n:T 须臾树脂}"
+                                                              Text="{i18n:T Transient Resin}"
                                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                                               TextWrapping="Wrap"/>
                                                 
@@ -2180,7 +2180,7 @@
                                                               FontSize="14"
                                                               HorizontalAlignment="Left"
                                                               VerticalAlignment="Center"
-                                                              Text="{i18n:T 大英雄的经验}"
+                                                              Text="{i18n:T Hero’s Wit}"
                                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                                               TextWrapping="Wrap"/>
                                                 
@@ -2199,7 +2199,7 @@
                                                               FontSize="14"
                                                               HorizontalAlignment="Left"
                                                               VerticalAlignment="Center"
-                                                              Text="{i18n:T 流浪者的经验}"
+                                                              Text="{i18n:T Wanderer’s Advice}"
                                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                                               TextWrapping="Wrap"/>
                                                 
@@ -2218,7 +2218,7 @@
                                                               FontSize="14"
                                                               HorizontalAlignment="Left"
                                                               VerticalAlignment="Center"
-                                                              Text="{i18n:T 精锻用魔矿}"
+                                                              Text="{i18n:T Mystic Enhancement Ore}"
                                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                                               TextWrapping="Wrap"/>
                                                 
@@ -2237,7 +2237,7 @@
                                                               FontSize="14"
                                                               HorizontalAlignment="Left"
                                                               VerticalAlignment="Center"
-                                                              Text="{i18n:T 摩拉}"
+                                                              Text="{i18n:T Mora}"
                                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                                               TextWrapping="Wrap"/>
                                                 
@@ -2256,7 +2256,7 @@
                                                               FontSize="14"
                                                               HorizontalAlignment="Left"
                                                               VerticalAlignment="Center"
-                                                              Text="{i18n:T 祝圣精华}"
+                                                              Text="{i18n:T Sanctifying Essence}"
                                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                                               TextWrapping="Wrap"/>
                                                 
@@ -2275,7 +2275,7 @@
                                                               FontSize="14"
                                                               HorizontalAlignment="Left"
                                                               VerticalAlignment="Center"
-                                                              Text="{i18n:T 祝圣油膏}"
+                                                              Text="{i18n:T Sanctifying Unction}"
                                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                                               TextWrapping="Wrap"/>
                                             </Grid>  
@@ -2297,7 +2297,7 @@
                                                     VerticalContentAlignment="Center"
                                                     Width="70"
                                                     Margin="15,0,5,5"
-                                                    Content="{i18n:T 确定}" 
+                                                    Content="{i18n:T OK}" 
                                                     x:Name="PopupConfirmButton"
                                                     Click="SereniteaPotTpType_Clicked"/>
                                                 <Button
@@ -2307,7 +2307,7 @@
                                                     VerticalContentAlignment="Center"
                                                     Width="70"
                                                     Margin="5,0,5,5"
-                                                    Content="{i18n:T 取消}" 
+                                                    Content="{i18n:T Cancel}" 
                                                     x:Name="PopupCloseButton"
                                                     Click="SereniteaPotTpType_Clicked"/>
                                             </Grid>
@@ -2319,11 +2319,11 @@
                         </StackPanel>
                     </ui:CardControl>
                     
-                    <!--  完成后操作  -->
+                    <!--  After Completion  -->
                     <TextBlock Margin="4,0,0,4"
                                FontSize="14"
                                Foreground="{DynamicResource SystemAccentColorPrimaryBrush}"
-                               Text="{i18n:T 完成后操作}" />
+                               Text="{i18n:T After Completion}" />
                     <ui:CardControl Margin="0,0,0,12">
                         <ui:CardControl.Icon>
                             <ui:FontIcon Glyph="&#xf11e;" Style="{StaticResource FaFontIconStyle}" />
@@ -2337,12 +2337,12 @@
                                 <ui:TextBlock Grid.Row="0"
                                               Grid.Column="0"
                                               FontTypography="Body"
-                                              Text="{i18n:T 任务完成后执行的操作}"
+                                              Text="{i18n:T Action After Task Completes}"
                                               TextWrapping="Wrap" />
                                 <ui:TextBlock Grid.Row="1"
                                               Grid.Column="0"
                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 一条龙结束后操作}"
+                                              Text="{i18n:T Action After One Dragon}"
                                               TextWrapping="Wrap" />
                             </Grid>
                         </ui:CardControl.Header>
@@ -2352,7 +2352,7 @@
                                   ItemsSource="{Binding CompletionActionList}" />
                     </ui:CardControl>
 
-                    <!--  可以继续添加其他设置项  -->
+                    <!--  You can continue to add other setting items  -->
 
                 </StackPanel>
             </ScrollViewer>

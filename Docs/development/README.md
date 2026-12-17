@@ -1,7 +1,7 @@
-# 开发者文档
+# Developer documentation
 
-本目录存放面向贡献者的开发文档，包括编译、调试、代码规范与协作流程。
+This directory stores development documents for contributors, including compilation, debugging, code specifications and collaboration processes.
 
-## 文档列表
+## Document list
 
-暂无。
+None yet.

@@ -12,52 +12,52 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.ViewModel.SoloTaskSettings;
 
 /// <summary>
-/// 独立任务专属设置视图的公共基类：载入当前有效参数快照，应用时只提交真实变化的字段。
-/// 不依赖任何宿主（任务计划节点、独立任务页），宿主负责提供快照并提交变化。
+/// The public base class of the independent task-specific settings view: loads the current valid parameter snapshot, and only submits the truly changed fields when applying.
+/// Does not rely on any host (task schedule node, independent task page), the host is responsible for providing snapshots and committing changes.
 /// </summary>
 public abstract class SoloTaskSettingsViewModel : ObservableObject
 {
-    /// <summary>专属界面已提供的参数；其余参数由宿主补充为设置卡片，避免专属界面遮蔽可用功能。</summary>
+    /// <summary>The parameters already provided by the exclusive interface; the remaining parameters are supplemented by the host as setting cards to prevent the exclusive interface from blocking available functions. </summary>
     public abstract string[] EditedParameterNames { get; }
 
-    /// <summary>载入时的有效参数快照；变化收集与来源变化检测依赖它。</summary>
+    /// <summary>Snapshot of valid parameters at load time; change collection and source change detection rely on this. </summary>
     protected JObject Original { get; }
 
     /// <summary>
-    /// 任一输入（包括树脂入口、商品勾选等子行）发生变化时触发；即时生效的宿主据此立即提交，
-    /// 先确认后提交的宿主可以忽略。
+    /// Triggered when any input (including resin entry, product check and other sub-rows) changes; the host with immediate effect is submitted immediately accordingly,
+    /// Hosts that confirm first and then submit can be ignored.
     /// </summary>
     public event EventHandler? Edited;
 
-    /// <summary>保存当前有效参数快照，具体字段由派生类填充。</summary>
-    /// <param name="original">当前有效参数；内部保存独立副本，调用方后续修改不影响快照。</param>
+    /// <summary>Save the current valid parameter snapshot, and the specific fields are filled in by the derived class. </summary>
+    /// <param name="original">Current valid parameters; an independent copy is saved internally, and subsequent modifications by the caller will not affect the snapshot. </param>
     protected SoloTaskSettingsViewModel(JObject original)
     {
         Original = (JObject)original.DeepClone();
         PropertyChanged += (_, _) => Edited?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>把子行的属性变化也转发为 <see cref="Edited"/>，派生类在填充子行后调用一次。</summary>
-    /// <param name="items">可编辑的子行。</param>
+    /// <summary> also forwards the attribute changes of the sub-row to <see cref="Edited"/>, and the derived class calls it once after filling the sub-row. </summary>
+    /// <param name="items">Editable subrows. </param>
     protected void TrackEdits(IEnumerable<INotifyPropertyChanged> items)
     {
         foreach (var item in items)
             item.PropertyChanged += (_, _) => Edited?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>把输入相对快照的真实变化写入 changes；由宿主的“应用设置”统一校验提交。</summary>
-    /// <param name="changes">接收变化字段的对象，键为参数类的 snake_case 名称。</param>
+    /// <summary>Write the actual changes of the input relative to the snapshot into changes; the host's "Application Settings" will uniformly verify the submission. </summary>
+    /// <param name="changes">An object that receives the changed field, with the key being the snake_case name of the parameter class. </param>
     public abstract void CollectChanges(JObject changes);
 
-    /// <summary>按名称返回快照中的原始参数，供来源变化检测。</summary>
-    /// <param name="name">参数名。</param>
-    /// <returns>快照中的值；不存在时为 null。</returns>
+    /// <summary>Returns the original parameters in the snapshot by name for source change detection. </summary>
+    /// <param name="name">Parameter name. </param>
+    /// <returns>The value in the snapshot; null if not present. </returns>
     public JToken? GetOriginalValue(string name) => Original[name];
 
-    /// <summary>读取字符串参数；缺失或空值返回空字符串，与旧一条龙“留空”语义一致。</summary>
-    /// <param name="values">参数对象。</param>
-    /// <param name="name">参数名。</param>
-    /// <returns>字符串值。</returns>
+    /// <summary>Read string parameters; missing or null values ​​return an empty string, consistent with the old one-stop "leave blank" semantics. </summary>
+    /// <param name="values">Parameter object. </param>
+    /// <param name="name">Parameter name. </param>
+    /// <returns>String value. </returns>
     protected static string ReadString(JObject values, string name) => values[name] switch
     {
         JValue value when value.Value is string text => text,
@@ -65,75 +65,75 @@ public abstract class SoloTaskSettingsViewModel : ObservableObject
         _ => string.Empty
     };
 
-    /// <summary>读取布尔参数；缺失或类型不符返回回退值。</summary>
-    /// <param name="values">参数对象。</param>
-    /// <param name="name">参数名。</param>
-    /// <param name="fallback">回退值。</param>
-    /// <returns>布尔值。</returns>
+    /// <summary>Read Boolean parameters; if missing or the type does not match, a fallback value is returned. </summary>
+    /// <param name="values">Parameter object. </param>
+    /// <param name="name">Parameter name. </param>
+    /// <param name="fallback">Fallback value. </param>
+    /// <returns>Boolean value. </returns>
     protected static bool ReadBool(JObject values, string name, bool fallback = false)
     {
         var token = values[name];
         return token is { Type: JTokenType.Boolean } ? token.Value<bool>() : fallback;
     }
 
-    /// <summary>读取整数参数；缺失或类型不符返回回退值。</summary>
-    /// <param name="values">参数对象。</param>
-    /// <param name="name">参数名。</param>
-    /// <param name="fallback">回退值。</param>
-    /// <returns>整数值。</returns>
+    /// <summary>Read the integer parameter; if it is missing or the type does not match, the fallback value is returned. </summary>
+    /// <param name="values">Parameter object. </param>
+    /// <param name="name">Parameter name. </param>
+    /// <param name="fallback">Fallback value. </param>
+    /// <returns>Integer value. </returns>
     protected static int ReadInt(JObject values, string name, int fallback = 0)
     {
         var token = values[name];
         return token is { Type: JTokenType.Integer } ? token.Value<int>() : fallback;
     }
 
-    /// <summary>字符串输入与快照不同才写入变更。</summary>
-    /// <param name="changes">接收变化的对象。</param>
-    /// <param name="name">参数名。</param>
-    /// <param name="original">快照值。</param>
-    /// <param name="current">当前输入。</param>
+    /// <summary>The change is written only if the string input is different from the snapshot. </summary>
+    /// <param name="changes">Receive the changed object. </param>
+    /// <param name="name">Parameter name. </param>
+    /// <param name="original">Snapshot value. </param>
+    /// <param name="current">Current input. </param>
     protected static void WriteString(JObject changes, string name, string original, string current)
     {
         if (!string.Equals(original, current, StringComparison.Ordinal)) changes[name] = current;
     }
 
-    /// <summary>布尔输入与快照不同才写入变更。</summary>
-    /// <param name="changes">接收变化的对象。</param>
-    /// <param name="name">参数名。</param>
-    /// <param name="original">快照值。</param>
-    /// <param name="current">当前输入。</param>
+    /// <summary>The Boolean input is different from the snapshot before the change is written. </summary>
+    /// <param name="changes">Receive the changed object. </param>
+    /// <param name="name">Parameter name. </param>
+    /// <param name="original">Snapshot value. </param>
+    /// <param name="current">Current input. </param>
     protected static void WriteBool(JObject changes, string name, bool original, bool current)
     {
         if (original != current) changes[name] = current;
     }
 
-    /// <summary>整数输入与快照不同才写入变更。</summary>
-    /// <param name="changes">接收变化的对象。</param>
-    /// <param name="name">参数名。</param>
-    /// <param name="original">快照值。</param>
-    /// <param name="current">当前输入。</param>
+    /// <summary>The integer input is different from the snapshot before writing the change. </summary>
+    /// <param name="changes">Receive the changed object. </param>
+    /// <param name="name">Parameter name. </param>
+    /// <param name="original">Snapshot value. </param>
+    /// <param name="current">Current input. </param>
     protected static void WriteInt(JObject changes, string name, int original, int current)
     {
         if (original != current) changes[name] = current;
     }
 
     /// <summary>
-    /// 把参数里的战斗策略名或路径转换为选择器使用的规范值：
-    /// 自动战斗根目录转为“根据队伍自动选择”，子目录转为 auto: 范围；
-    /// 文件按统一规则省略扩展名，存在歧义时保留扩展名，根目录外的路径保持绝对路径。
+    /// Convert the combat strategy name or path in the parameter to the canonical value used by the selector:
+    /// The automatic battle root directory is changed to "automatically selected according to the team", and the subdirectory is changed to auto: range;
+    /// File extensions are omitted according to unified rules, and extensions are retained when there is ambiguity. Paths outside the root directory remain absolute paths.
     /// </summary>
-    /// <param name="nameOrPath">参数中的策略名或路径；为空时视为自动选择，与任务的解析规则一致。</param>
-    /// <returns>策略规范值。</returns>
+    /// <param name="nameOrPath">The policy name or path in the parameter; when empty, it is regarded as automatically selected, consistent with the parsing rules of the task. </param>
+    /// <returns>Policy specification value. </returns>
     protected static string ToStrategyName(string? nameOrPath)
     {
-        // 非绝对路径的策略名和固定项也经过同一规则，避免同名 txt/json 混淆。
+        // Policy names and fixed items with non-absolute paths also go through the same rules to avoid confusion with txt/json names of the same name.
         return CombatStrategyResolver.Parse(nameOrPath).Value;
     }
 
-    /// <summary>当前值不在选项中时追加到末尾，外部导入的暂不可用选项仍能显示，用户可以主动改选。</summary>
-    /// <param name="choices">基础选项。</param>
-    /// <param name="current">当前值。</param>
-    /// <returns>包含当前值的选项。</returns>
+    /// <summary>When the current value is not among the options, it is appended to the end. The temporarily unavailable options imported from outside can still be displayed, and the user can actively change the selection. </summary>
+    /// <param name="choices">Basic options. </param>
+    /// <param name="current">Current value. </param>
+    /// <returns>The option containing the current value. </returns>
     protected static string[] WithCurrentChoice(string[] choices, string current)
         => string.IsNullOrEmpty(current) || choices.Contains(current, StringComparer.Ordinal) ? choices : [.. choices, current];
 }

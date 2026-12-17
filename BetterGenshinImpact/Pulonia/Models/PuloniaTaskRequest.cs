@@ -5,64 +5,64 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 由页面或进程内 C# 调用提交的 Pulonia 运行请求。
+/// Pulonia run requests submitted by page or in-process C# calls.
 /// </summary>
 public sealed class PuloniaTaskRequest
 {
     /// <summary>
-    /// 主实例一步下发（<c>pulonia.run.submit</c>）到本实例的请求来源。子实例只向主实例回报、只允许主实例取消这一来源的运行，
-    /// 重新连上主实例后也按它补发尚未结束的运行状态。
+    /// The master instance sends the request (<c>pulonia.run.submit</c>) to the request source of this instance in one step. The sub-instance only reports to the main instance and only allows the main instance to cancel the operation of this source.
+    /// After reconnecting to the main instance, press it to reissue the unfinished running status.
     /// </summary>
     public const string DispatchSource = "dispatch";
 
     /// <summary>
-    /// 要运行的已保存计划 ID。
+    /// ID of the saved plan to run.
     /// </summary>
     public string PlanId { get; init; } = string.Empty;
 
-    // 请求不再携带账户 ID：运行账户只由计划的运行账户设置和实例当前账户在运行开始时决定，续跑按原运行确定。
+    // The request no longer carries the account ID: the running account is only determined by the planned running account settings and the current account of the instance at the beginning of the run, and the continued run is determined by the original run.
 
     /// <summary>
-    /// 服务器相对 UTC 的分钟偏移，用于计算路线 CD 的日、周重置窗口。
-    /// 新运行入队时由任务服务按应用配置的服务器时区（ServerTimeHelper）统一填写，调用方的取值会被覆盖；续跑沿用原请求。
+    /// The server's offset in minutes from UTC, used to calculate the daily and weekly reset window for route CD.
+    /// When a new run is added to the queue, the task service will uniformly fill in the server time zone (ServerTimeHelper) configured by the application, and the value of the caller will be overwritten; the original request will be used for continued runs.
     /// </summary>
     public int ServerUtcOffsetMinutes { get; init; } = 8 * 60;
 
     /// <summary>
-    /// 本次运行总时限，单位秒；null 表示默认不限时，显式设置时必须有限且大于 0。
+    /// The total time limit of this run, in seconds; null means no time limit by default. When explicitly set, it must be limited and greater than 0.
     /// </summary>
     public double? TimeoutSeconds { get; init; }
 
     /// <summary>
-    /// 以准备节点地址为键的本次调用参数覆盖，不回写计划。
+    /// The parameters of this call with the preparation node address as the key are overwritten and the plan is not written back.
     /// </summary>
     public Dictionary<string, JObject> ParameterOverrides { get; init; } = new();
 
     /// <summary>
-    /// 便于界面区分来源的短文本，不参与执行逻辑。
+    /// Short text that facilitates the interface to distinguish sources and does not participate in execution logic.
     /// </summary>
     public string Source { get; init; } = "csharp";
 
-    /// <summary>可选编辑树子任务/分组 ID。</summary>
+    /// <summary> Optional edit tree subtask/group ID. </summary>
     public string? TargetTaskId { get; init; }
-    /// <summary>自动触发身份；手动运行为空。</summary>
+    /// <summary>Automatically trigger identity; empty for manual operation. </summary>
     public string? TriggerId { get; init; }
-    /// <summary>用于持久化去重的发生时刻。</summary>
+    /// <summary> is used to persist the time when deduplication occurs. </summary>
     public DateTimeOffset? OccurrenceUtc { get; init; }
-    /// <summary>最晚开始时间，不是运行总预算。</summary>
+    /// <summary>The latest start time, not the total running budget. </summary>
     public DateTimeOffset? DeadlineUtc { get; init; }
-    /// <summary>自动触发配置的生效时间，禁用或编辑后不能启动旧排队请求。</summary>
+    /// <summary>The effective time of the automatic trigger configuration. Old queued requests cannot be started after being disabled or edited. </summary>
     public DateTimeOffset? TriggerActivatedAtUtc { get; init; }
-    /// <summary>本次自动请求的繁忙策略。</summary>
+    /// <summary>Busy policy for this automatic request. </summary>
     public PuloniaTaskBusyPolicy BusyPolicy { get; init; }
 
     /// <summary>
-    /// 切换前检查（统筹设计 4.6）的人工确认：指定账户的运行需要切换到某个账户，而另一个在线实例的当前账户就是它时，
-    /// 切换会把那个实例挤下线。只有在本实例界面手动运行、并在提交前确认过时为 true；触发器、命令行、主实例下发与续跑总为 false，
-    /// 这时不切换，运行进入待处理。
+    /// Manual confirmation of pre-switch check (Overall Design 4.6): When the operation of the specified account needs to be switched to an account, and the current account of another online instance is it,
+    /// Switching will push that instance offline. It is true only if it is manually run on this instance interface and confirmed before submission; triggers, command lines, and main instance delivery and continuation are always false.
+    /// There is no switching at this time and the operation enters pending processing.
     /// </summary>
     public bool AllowDisplaceOnlineInstance { get; init; }
 
-    // 请求不再携带执行实例：运行总在提交它的实例执行，执行实例记在运行记录的 instance；
-    // 主实例要在子实例运行时经 pulonia.run.submit 整次下发，由子实例在本地提交。
+    // The request no longer carries the execution instance: the operation always submits its instance execution, and the execution instance is recorded in the instance of the running record;
+    // The main instance must be delivered via pulonia.run.submit when the sub-instance is running, and the sub-instance will submit it locally.
 }

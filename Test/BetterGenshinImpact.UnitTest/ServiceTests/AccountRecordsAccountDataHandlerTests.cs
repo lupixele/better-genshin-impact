@@ -7,28 +7,28 @@ using BetterGenshinImpact.Service.AccountRecords.Model;
 namespace BetterGenshinImpact.UnitTest.ServiceTests;
 
 /// <summary>
-/// 狛荷屋接入 Pulonia 账户目录：在临时目录用真实的库存存储与账户服务验证 UID 修改时数据目录改名、
-/// 新 UID 已有记录或清空 UID 时拒绝、删除账户时一并删除狛荷屋记录。与其他人工操作测试共用门禁，串行执行。
+/// Kogaya accesses the Pulonia account directory: Use real inventory storage and account service verification in the temporary directory. The data directory is renamed when the UID is modified.
+/// If the new UID already has a record or the UID is cleared, it will be rejected. When the account is deleted, the Kogaya record will also be deleted. Share the access control with other manual operation tests and execute them serially.
 /// </summary>
 [Collection("AccountRecordsManualOperations")]
 public sealed class AccountRecordsAccountDataHandlerTests : IDisposable
 {
-    /// <summary>每个测试独立的数据根。</summary>
+    /// <summary>Independent data root for each test. </summary>
     private readonly string _root = Path.Combine(Path.GetTempPath(), "BetterGI.AccountRecordsHandlerTests", Guid.NewGuid().ToString("N"));
 
-    /// <summary>狛荷屋库存存储。</summary>
+    /// <summary>Komakariya Inventory Storage. </summary>
     private readonly InventoryStore _store;
 
-    /// <summary>Pulonia 存储，保存账户目录。</summary>
+    /// <summary>Pulonia Storage, save account directory. </summary>
     private readonly PuloniaTaskStore _puloniaStore;
 
-    /// <summary>接入了狛荷屋的账户服务。</summary>
+    /// <summary>Accessed Komagaya’s account service. </summary>
     private readonly PuloniaAccountService _accounts;
 
-    /// <summary>被测的狛荷屋扩展点实现。</summary>
+    /// <summary>The tested Komaugaya extension point implementation. </summary>
     private readonly AccountRecordsAccountDataHandler _handler;
 
-    /// <summary>建立测试字典、库存存储与账户服务，不依赖资源包或用户目录。</summary>
+    /// <summary>Establish test dictionaries, inventory storage and account services without relying on resource packages or user directories. </summary>
     public AccountRecordsAccountDataHandlerTests()
     {
         Directory.CreateDirectory(_root);
@@ -40,7 +40,7 @@ public sealed class AccountRecordsAccountDataHandlerTests : IDisposable
         _accounts = new PuloniaAccountService(_puloniaStore, new PuloniaInstanceKeyProvider(PuloniaInstanceKey.Primary), [_handler]);
     }
 
-    /// <summary>修改 UID 后狛荷屋记录随之改名，按新 UID 能读出原库存；新 UID 已有记录时拒绝且目录不变。</summary>
+    /// <summary>After modifying the UID, the Koga House record will be renamed. Press the new UID to read out the original inventory; if the new UID already has a record, it will be rejected and the directory will remain unchanged. </summary>
     [Fact]
     public async Task UidChangeRenamesRecordsAndRejectsExistingTarget()
     {
@@ -48,13 +48,13 @@ public sealed class AccountRecordsAccountDataHandlerTests : IDisposable
         await ReportAsync("100000002", 8);
         await ReportAsync("100000003", 9);
 
-        // 1. 乙改为没有记录的 UID：目录改名，库存保留
+        // 1. B is changed to an unrecorded UID: the directory is renamed and the inventory is retained.
         settings.Accounts[1].Uid = "100000004";
         settings = (await _accounts.SaveAccountsAsync(settings, new Dictionary<string, (string, string)>())).Settings;
         Assert.False(await _store.HasUidDataAsync("100000002"));
         Assert.Equal(8, (await _store.LoadAsync("100000004")).Inventory.Items["摩拉"][0].Quantity);
 
-        // 2. 同一次保存中丙改为新 UID、乙改为丙原来的 UID：该 UID 仍有狛荷屋记录，拒绝（不处理链式改名），目录与数据都不变
+        // 2. In the same save, C is changed to a new UID, and B is changed to C's original UID: the UID still has a record of Komagaya, so it is rejected (chain name change is not processed), and the directory and data remain unchanged.
         settings.Accounts[2].Uid = "100000005";
         settings.Accounts[1].Uid = "100000003";
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -66,7 +66,7 @@ public sealed class AccountRecordsAccountDataHandlerTests : IDisposable
         Assert.Equal(9, (await _store.LoadAsync("100000003")).Inventory.Items["摩拉"][0].Quantity);
     }
 
-    /// <summary>有狛荷屋记录的账户不能清空 UID；没有记录时允许。</summary>
+    /// <summary>Accounts with Kogaya records cannot clear UID; it is allowed when there is no record. </summary>
     [Fact]
     public async Task ClearingUidIsRejectedOnlyWithRecords()
     {
@@ -76,7 +76,7 @@ public sealed class AccountRecordsAccountDataHandlerTests : IDisposable
         Assert.Null(await _handler.CheckUidChangeAsync("100000002", "100000007"));
     }
 
-    /// <summary>删除账户后，它的狛荷屋记录一并删除，其他账户的记录保留。</summary>
+    /// <summary>After deleting an account, its Komagaya records will also be deleted, and the records of other accounts will be retained. </summary>
     [Fact]
     public async Task RemovingAccountDeletesItsRecords()
     {
@@ -93,7 +93,7 @@ public sealed class AccountRecordsAccountDataHandlerTests : IDisposable
         Assert.Equal(["100000003"], await _store.ListUidsAsync());
     }
 
-    /// <summary>在账户目录末尾加入有 UID 的账户并保存。</summary>
+    /// <summary>Add the account with UID at the end of the account directory and save it. </summary>
     private async Task<PuloniaGenshinAccountSettings> AddAccountsAsync(params (string Name, string Uid)[] accounts)
     {
         var settings = await _accounts.LoadAccountsAsync();
@@ -102,12 +102,12 @@ public sealed class AccountRecordsAccountDataHandlerTests : IDisposable
         return (await _accounts.SaveAccountsAsync(settings, new Dictionary<string, (string, string)>())).Settings;
     }
 
-    /// <summary>为 UID 上报一条摩拉库存，建立它的狛荷屋数据目录。</summary>
+    /// <summary>Report a mora inventory for UID and establish its Komahara data directory. </summary>
     private Task ReportAsync(string uid, long quantity) => _store.ReportAsync(uid,
         new AccountRecordSource { Reference = "scan", DisplayName = "scan" },
         [new InventoryReport { Name = "摩拉", Quantity = quantity, RecordedAt = DateTimeOffset.UtcNow.AddHours(-1).ToString("O", CultureInfo.InvariantCulture) }]);
 
-    /// <summary>释放存储并清理本测试的目录。</summary>
+    /// <summary>Release the directory where this test is stored and clean it up. </summary>
     public void Dispose()
     {
         _puloniaStore.Dispose();

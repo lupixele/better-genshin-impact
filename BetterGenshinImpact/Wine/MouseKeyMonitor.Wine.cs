@@ -10,37 +10,37 @@ namespace BetterGenshinImpact.Core.Monitor
         private WinePlatformAddon? _wineAddon;
 
         /// <summary>
-        /// [Wine专用] 尝试初始化轮询机制
+        /// [Wine-specific] Try to initialize the polling mechanism
         /// </summary>
         private void TrySubscribeWinePolling()
         {
-            // 如果不是 Wine，直接返回，确保安全
+            // If it’s not Wine, just go back and be safe
             if (!WinePlatformAddon.IsRunningOnWine)
                 return;
 
-            // 初始化 Addon 工具
+            // Initialize the Addon tool
             _wineAddon = new WinePlatformAddon(null);
 
-            // 启动轮询，指向下方的 PollingLoop
+            // To start polling, point to PollingLoop below
             _wineAddon.StartPolling(PollingLoop, 15);
         }
 
         /// <summary>
-        /// [Wine专用] 轮询循环逻辑
+        /// [Wine-specific] Polling loop logic
         /// </summary>
         private void PollingLoop()
         {
-            // 1. 处理 F 键 (交互键)
+            // 1. Handling F keys (interaction keys)
             bool isFDown = WinePlatformAddon.IsKeyDown(_pickUpKey);
             if (isFDown)
             {
                 if (_firstFKeyDownTime == DateTime.MaxValue)
                 {
-                    _firstFKeyDownTime = DateTime.Now; // 刚按下
+                    _firstFKeyDownTime = DateTime.Now; // just pressed
                 }
                 else
                 {
-                    // 按住中：检查是否达到连发阈值
+                    // Hold down: Check if the burst threshold is reached
                     var timeSpan = DateTime.Now - _firstFKeyDownTime;
                     if (
                         timeSpan.TotalMilliseconds > 200
@@ -54,7 +54,7 @@ namespace BetterGenshinImpact.Core.Monitor
             }
             else
             {
-                // 松开
+                // release
                 if (_firstFKeyDownTime != DateTime.MaxValue)
                 {
                     _firstFKeyDownTime = DateTime.MaxValue;
@@ -62,7 +62,7 @@ namespace BetterGenshinImpact.Core.Monitor
                 }
             }
 
-            // 2. 处理 Space 键 (跳跃键)
+            // 2. Handle Space key (jump key)
             bool isSpaceDown = WinePlatformAddon.IsKeyDown(_releaseControlKey);
             if (isSpaceDown)
             {

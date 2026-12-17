@@ -2,18 +2,18 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace BetterGenshinImpact.ViewModel.SoloTaskSettings;
 
-/// <summary>洞天百宝商品的勾选草稿，仅供当前尘歌壶任务使用。</summary>
+/// <summary>The check draft of Dongtian Baobao products is only used for the current Chensong Pot mission. </summary>
 public partial class SereniteaPotPurchaseItemViewModel : ObservableObject
 {
-    /// <summary>商品名称，与任务识别及购买参数保持一致。</summary>
+    /// <summary>Product name, consistent with task identification and purchase parameters. </summary>
     public string Name { get; }
 
-    /// <summary>是否购买此商品。</summary>
+    /// <summary>Whether to purchase this product. </summary>
     [ObservableProperty] private bool _isSelected;
 
-    /// <summary>从商品名称及当前购买配置建立勾选项。</summary>
-    /// <param name="name">商品名称。</param>
-    /// <param name="isSelected">当前是否已配置购买。</param>
+    /// <summary>Create check options from the product name and current purchase configuration. </summary>
+    /// <param name="name">Product name. </param>
+    /// <param name="isSelected">Whether purchase is currently configured. </param>
     public SereniteaPotPurchaseItemViewModel(string name, bool isSelected)
     {
         Name = name;

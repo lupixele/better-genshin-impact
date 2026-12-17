@@ -11,15 +11,15 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.Core.Input;
 
 /// <summary>
-/// 输入通道基类。
-/// 一个实例同时实现通道、键盘、鼠标三个接口，<see cref="Keyboard"/> 与 <see cref="Mouse"/> 都返回自身。
-/// 负责：按下状态记录、GIActions 默认映射、鼠标键 VK 转发、不支持操作的限频 warn。
-/// 子类只需实现 On* 原子操作。
+/// Input channel base class.
+/// An instance implements three interfaces: channel, keyboard, and mouse at the same time. Both <see cref="Keyboard"/> and <see cref="Mouse"/> return themselves.
+/// Responsible for: pressed status recording, GIActions default mapping, mouse button VK forwarding, frequency limiting warn for unsupported operations.
+/// Subclasses only need to implement the On* atomic operations.
 /// </summary>
 public abstract class InputChannelBase : IInputChannel, IKeyboardInput, IMouseInput
 {
     /// <summary>
-    /// 同一种不支持的操作在此时间内只打一次 warn
+    /// Warn will only be issued once for the same unsupported operation during this period.
     /// </summary>
     private const long WarnIntervalMs = 10_000;
 
@@ -42,7 +42,7 @@ public abstract class InputChannelBase : IInputChannel, IKeyboardInput, IMouseIn
     protected abstract void OnKeyUp(User32.VK key);
 
     /// <summary>
-    /// 默认为按下 + 抬起，子类可覆写以保持各自的时序
+    /// The default is press + lift, subclasses can override to maintain their own timing
     /// </summary>
     protected virtual void OnKeyPress(User32.VK key)
     {
@@ -53,7 +53,7 @@ public abstract class InputChannelBase : IInputChannel, IKeyboardInput, IMouseIn
     protected abstract void OnMouseButton(InputMouseButton button, bool down);
 
     /// <summary>
-    /// 默认为按下 + 抬起，子类可覆写以保持各自的时序
+    /// The default is press + lift, subclasses can override to maintain their own timing
     /// </summary>
     protected virtual void OnMouseClick(InputMouseButton button)
     {
@@ -79,7 +79,7 @@ public abstract class InputChannelBase : IInputChannel, IKeyboardInput, IMouseIn
             return this;
         }
 
-        // KeyId 的鼠标键取值与 VK 一致，鼠标键由 Keyboard 接口转发到鼠标
+        // The mouse button value of KeyId is consistent with VK, and the mouse button is forwarded to the mouse by the Keyboard interface
         var vk = key.ToVK();
         switch (type)
         {
@@ -117,7 +117,7 @@ public abstract class InputChannelBase : IInputChannel, IKeyboardInput, IMouseIn
     }
 
     /// <summary>
-    /// 按记录逐个抬起。单个按键失败不影响其余按键
+    /// Lift up one by one by recording. Failure of a single key does not affect the remaining keys
     /// </summary>
     public virtual void ReleaseAll()
     {
@@ -136,7 +136,7 @@ public abstract class InputChannelBase : IInputChannel, IKeyboardInput, IMouseIn
             }
             catch (Exception e)
             {
-                Logger.LogDebug(e, "释放按键 {Key} 失败", key);
+                Logger.LogDebug(e, "Release button {Key} failed", key);
             }
         }
     }
@@ -247,7 +247,7 @@ public abstract class InputChannelBase : IInputChannel, IKeyboardInput, IMouseIn
     #region 辅助
 
     /// <summary>
-    /// 不支持的操作：限频打 warn 后直接忽略
+    /// Unsupported operation: Ignore the frequency limit and then hit warn
     /// </summary>
     protected void WarnUnsupported(string operation)
     {
@@ -259,11 +259,11 @@ public abstract class InputChannelBase : IInputChannel, IKeyboardInput, IMouseIn
         }
 
         _lastWarnTicks[operation] = now;
-        Logger.LogWarning("[{Channel}] 不支持的输入操作已忽略：{Operation}", GetType().Name, operation);
+        Logger.LogWarning("[{Channel}] Unsupported input operation ignored: {Operation}", GetType().Name, operation);
     }
 
     /// <summary>
-    /// 取出并清空按下记录
+    /// Remove and clear press records
     /// </summary>
     protected IReadOnlyList<User32.VK> TakePressedKeys()
     {
@@ -322,7 +322,7 @@ public abstract class InputChannelBase : IInputChannel, IKeyboardInput, IMouseIn
                 return true;
             default:
                 button = default;
-                WarnUnsupported($"侧键编号 {buttonId}");
+                WarnUnsupported($"Side key number {buttonId}");
                 return false;
         }
     }

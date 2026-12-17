@@ -14,8 +14,8 @@ using BetterGenshinImpact.Core.Config;
 namespace BetterGenshinImpact.View.Controls.Webview;
 
 /// <summary>
-/// 软件内网页面板：更新日志、脚本仓库、地图路径编辑器、日志分析。
-/// 使用 <see cref="WebViewProfiles.Default"/>，经 <see cref="WebViewSetup"/> 初始化；导航请求会等到初始化完成后执行
+/// Web page panel within the software: update log, script warehouse, map path editor, log analysis.
+/// Use <see cref="WebViewProfiles.Default"/>, initialized by <see cref="WebViewSetup"/>; the navigation request will wait until the initialization is completed.
 /// </summary>
 public class WebpagePanel : UserControl
 {
@@ -24,29 +24,29 @@ public class WebpagePanel : UserControl
     private WebView2 _webView = null!;
 
     /// <summary>
-    /// 承载 WebView 和异常提示的容器；WebView 是原生窗口，提示不能叠在它上面，只能替换显示
+    /// A container that hosts WebView and exception prompts; WebView is a native window, and prompts cannot be stacked on it, but can only be replaced.
     /// </summary>
     private readonly Grid _host = new();
 
     /// <summary>
-    /// 网页进程异常退出后的提示，替换 WebView 显示
+    /// Prompt after the web page process exits abnormally, replace WebView display
     /// </summary>
     private FrameworkElement? _crashNotice;
 
     /// <summary>
-    /// 初始化任务，第一次加载或导航时开始，只执行一次
+    /// Initialization task, started when loading or navigating for the first time, only executed once
     /// </summary>
     private Task? _initialization;
 
     public WebView2 WebView => _webView;
 
     /// <summary>
-    /// 页面下载的保存目录，需在第一次导航前设置；为空时拒绝页面发起的下载
+    /// The saving directory for page downloads needs to be set before the first navigation; if it is empty, downloads initiated by the page will be rejected.
     /// </summary>
     public string? DownloadFolderPath { get; set; }
 
     /// <summary>
-    /// 初始化完成后调用，用于添加虚拟主机映射、HostObject 等特有逻辑；在首次导航之前执行
+    /// Called after initialization is completed, used to add virtual host mapping, HostObject and other unique logic; executed before the first navigation
     /// </summary>
     public Action? OnWebViewInitializedAction { get; set; }
     
@@ -60,7 +60,7 @@ public class WebpagePanel : UserControl
         }
         else
         {
-            // 不设置 CreationProperties：环境由 WebViewSetup 从环境入口取得，数据目录统一在 Data/WebView2/App
+            // CreationProperties is not set: the environment is obtained from the environment entrance by WebViewSetup, and the data directory is unified in Data/WebView2/App
             _webView = new WebView2();
             _webView.NavigationStarting += NavigationStarting_CancelNavigation;
             _webView.NavigationCompleted += WebView_NavigationCompleted;
@@ -94,41 +94,41 @@ public class WebpagePanel : UserControl
     // }
     private void WebView_NavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
     {
-        // 调用外部设置的导航完成 Action
+        // Call the externally set navigation completion action
         OnNavigationCompletedAction?.Invoke(e);
     }
 
     /// <summary>
-    /// 开始初始化（只执行一次）并返回初始化任务；运行时不可用时为已完成的任务
+    /// Start initialization (executed only once) and return to the initialization task; completed task when runtime is unavailable
     /// </summary>
     private Task EnsureInitializedAsync() => _webView == null ? Task.CompletedTask : _initialization ??= InitializeAsync();
 
     /// <summary>
-    /// 用环境入口初始化控件，再执行外部设置的初始化 Action
+    /// Initialize the control using the environment entry, and then execute the initialization action set by the external
     /// </summary>
     private async Task InitializeAsync()
     {
         try
         {
             var provider = App.GetService<IWebViewEnvironmentProvider>()
-                           ?? throw new InvalidOperationException("WebView2 环境入口尚未初始化");
+                           ?? throw new InvalidOperationException("WebView2 environment entry has not been initialized yet");
             await _webView.InitializeAsync(provider, WebViewProfiles.Default, new WebViewOptions
             {
                 DownloadFolder = DownloadFolderPath,
                 ProcessCrashed = ShowCrashNotice,
             });
-            // 调用外部设置的 Action
+            // Call an externally set Action
             OnWebViewInitializedAction?.Invoke();
         }
         catch (Exception e)
         {
-            _logger.LogError(e, "软件内网页初始化失败");
-            ShowNotice($"网页初始化失败：{e.Message}", null);
+            _logger.LogError(e, "The web page in the software failed to initialize.");
+            ShowNotice($"Web page initialization failed: {e.Message}", null);
         }
     }
 
     /// <summary>
-    /// 初始化完成后在界面线程执行导航；可以从任意线程调用
+    /// After initialization is completed, navigation is performed on the interface thread; it can be called from any thread
     /// </summary>
     private void RunWhenReady(Action navigate)
     {
@@ -186,23 +186,23 @@ public class WebpagePanel : UserControl
         if (_webView == null)
             return;
 
-        // 先记录目标地址，导航开始时据此放行
+        // Record the target address first and release it accordingly when navigation starts.
         _currentUri = uri;
         RunWhenReady(() => _webView.Source = uri);
     }
 
     public void NavigateToHtml(string htmlContentOrUrl)
     {
-        // 检查是否是URL（以file:或http开头）
+        // Check if it is a URL (starting with file: or http)
         if (htmlContentOrUrl.StartsWith("file:") || htmlContentOrUrl.StartsWith("http"))
         {
-            // 如果是URL，使用Navigate方法
+            // If it is a URL, use the Navigate method
             _currentUri = new Uri(htmlContentOrUrl);
             RunWhenReady(() => _webView.CoreWebView2.Navigate(htmlContentOrUrl));
         }
         else
         {
-            // 如果是HTML内容，使用NavigateToString方法
+            // If it is HTML content, use the NavigateToString method
             RunWhenReady(() => _webView.NavigateToString(htmlContentOrUrl));
         }
     }
@@ -220,7 +220,7 @@ public class WebpagePanel : UserControl
         if (e.Uri.StartsWith("data:")) // when using NavigateToString
             return;
             
-        // 允许file:和http:开头的URL导航（用于大型HTML内容）
+        // Allow URL navigation starting with file: and http: (for large HTML content)
         if (e.Uri.StartsWith("file:") || e.Uri.StartsWith("http:") || e.Uri.StartsWith("https:"))
         {
             if (_currentUri != null && e.Uri == _currentUri.ToString())
@@ -232,17 +232,17 @@ public class WebpagePanel : UserControl
     }
 
     /// <summary>
-    /// 网页进程反复异常退出时替换显示说明；渲染进程退出时可以重新加载，浏览器进程退出后只能重新打开窗口
+    /// Replace the display description when the web page process repeatedly exits abnormally; it can be reloaded when the rendering process exits, and the window can only be reopened after the browser process exits.
     /// </summary>
     private void ShowCrashNotice(CoreWebView2ProcessFailedKind kind)
     {
         if (kind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
         {
-            ShowNotice("网页进程已退出，请关闭此窗口后重新打开。", null);
+            ShowNotice("The web page process has exited. Please close this window and reopen it.", null);
             return;
         }
 
-        ShowNotice("网页进程异常退出。", () =>
+        ShowNotice("The web page process exited abnormally.", () =>
         {
             HideNotice();
             _webView?.CoreWebView2?.Reload();
@@ -250,7 +250,7 @@ public class WebpagePanel : UserControl
     }
 
     /// <summary>
-    /// 隐藏 WebView，显示一段说明和可选的“重新加载”按钮
+    /// Hide the WebView and show a description and optional "reload" button
     /// </summary>
     private void ShowNotice(string message, Action? reload)
     {
@@ -259,7 +259,7 @@ public class WebpagePanel : UserControl
         panel.Children.Add(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) });
         if (reload != null)
         {
-            var button = new Button { Content = "重新加载", HorizontalAlignment = HorizontalAlignment.Center, Padding = new Thickness(16, 4, 16, 4) };
+            var button = new Button { Content = "reload", HorizontalAlignment = HorizontalAlignment.Center, Padding = new Thickness(16, 4, 16, 4) };
             button.Click += (_, _) => reload();
             panel.Children.Add(button);
         }
@@ -274,7 +274,7 @@ public class WebpagePanel : UserControl
     }
 
     /// <summary>
-    /// 移除说明，恢复显示 WebView
+    /// Remove description and restore display WebView
     /// </summary>
     private void HideNotice()
     {
@@ -297,18 +297,18 @@ public class WebpagePanel : UserControl
     }
 
     /// <summary>
-    /// 运行时缺失时的说明和下载入口
+    /// Instructions and download entry when the runtime is missing
     /// </summary>
     private Button CreateDownloadButton()
     {
         var button = new Button
         {
-            Content = "查看需要安装 Microsoft Edge WebView2 点击这里开始下载",
+            Content = "Viewing requires installing Microsoft Edge WebView2 Click here to start downloading",
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             Padding = new Thickness(20, 6, 20, 6)
         };
-        // 需要 UseShellExecute 才能用系统浏览器打开链接
+        // UseShellExecute is required to open the link with the system browser
         button.Click += (sender, e) => WebViewRuntimePrompt.OpenDownloadPage();
 
         return button;

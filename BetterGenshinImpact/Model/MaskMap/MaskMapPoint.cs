@@ -9,22 +9,22 @@ public class MaskMapPoint
     public double Y { get; set; }
     
     /// <summary>
-    /// 游戏中的坐标 X
+    /// Coordinates X in the game
     /// </summary>
     public double GameX { get; set; }
     
     /// <summary>
-    /// 游戏中的坐标 Y
+    /// Coordinate Y in the game
     /// </summary>
     public double GameY { get; set; }
     
     /// <summary>
-    /// 2048级别游戏图像地图的坐标 X
+    /// The coordinates of the 2048-level game image map X
     /// </summary>
     public double ImageX { get; set; }
     
     /// <summary>
-    /// 2048级别游戏图像地图的坐标 Y
+    /// Coordinates Y of the 2048-level game image map
     /// </summary>
     public double ImageY { get; set; }
     

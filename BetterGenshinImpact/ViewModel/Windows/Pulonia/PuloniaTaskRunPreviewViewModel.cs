@@ -12,119 +12,119 @@ using CommunityToolkit.Mvvm.Input;
 namespace BetterGenshinImpact.ViewModel.Windows.Pulonia;
 
 /// <summary>
-/// 运行预览窗口：按计划当前配置逐项预测本次执行或跳过，可清除选中路线的 CD 记录后直接开始执行。
-/// 预测由任务服务的 PreviewAsync 完成，与提交运行使用同一份快照规则与状态判定。
+/// Run preview window: predict this execution item by item according to the current configuration of the plan or skip it. You can clear the CD record of the selected route and start execution directly.
+/// Prediction is completed by PreviewAsync of the task service, and the same snapshot rules and status determination are used as the submission run.
 /// </summary>
 public partial class PuloniaTaskRunPreviewViewModel : ObservableObject
 {
-    /// <summary>编辑会话：保存草稿、预测与清除记录。</summary>
+    /// <summary>Edit session: Save drafts, forecasts and clear records. </summary>
     private readonly PuloniaPlanEditingSession _session;
 
-    /// <summary>要预览的计划。</summary>
+    /// <summary>Plan to preview. </summary>
     private readonly PuloniaTaskPlanDocumentViewModel _document;
 
-    /// <summary>任务类型显示名。</summary>
+    /// <summary>Task type display name. </summary>
     private readonly IReadOnlyDictionary<string, string> _typeNames;
 
-    /// <summary>最近一次预测的全部节点。</summary>
+    /// <summary>All nodes in the latest prediction. </summary>
     private IReadOnlyList<PuloniaTaskRunPreviewItemViewModel> _allItems = [];
 
-    /// <summary>按计划的运行账户设置选出的账户 ID（统筹设计 5.6，不含临时选择）；会话尚未读取账户目录时为空。</summary>
+    /// <summary>The account ID selected according to the scheduled running account settings (Coordinated Design 5.6, excluding temporary selection); empty when the session has not read the account directory. </summary>
     private readonly string? _planAccountId;
 
-    /// <summary>按计划设置选出的账户名称，用于临时查看其他账户时的说明。</summary>
+    /// <summary>Account name selected according to plan settings, used for temporary viewing of other accounts. </summary>
     private readonly string? _planAccountName;
 
-    /// <summary>“CD 按账户”下拉框当前选中的账户 ID；预测完成后同步为实际读取的账户。</summary>
+    /// <summary>The account ID currently selected in the "CD by Account" drop-down box; after the prediction is completed, it will be synchronized to the account actually read. </summary>
     private string? _selectedAccountId;
 
-    /// <summary>预测版本；改选账户后重新预测时，较早的结果不再写入列表。</summary>
+    /// <summary>Forecast version; when re-forecasting after changing the account selection, the earlier results will no longer be written into the list. </summary>
     private int _loadGeneration;
 
-    /// <summary>窗口标题。</summary>
-    public string Title => $"预览本次执行 · {_document.Name}";
+    /// <summary>Window title. </summary>
+    public string Title => $"Preview this execution · {_document.Name}";
 
-    /// <summary>当前显示的节点。</summary>
+    /// <summary>The currently displayed node. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEmpty))]
     private IReadOnlyList<PuloniaTaskRunPreviewItemViewModel> _items = [];
 
-    /// <summary>汇总说明。</summary>
-    [ObservableProperty] private string _summaryText = "正在按当前配置准备预览…";
+    /// <summary> Summary description. </summary>
+    [ObservableProperty] private string _summaryText = "Preparing for preview with current configuration...";
 
-    /// <summary>准备失败的原因，例如资源需要先确认更新。</summary>
+    /// <summary>The reason why the preparation failed, for example, the resource needs to be confirmed and updated first. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     private string? _errorText;
 
-    /// <summary>正在准备预览。</summary>
+    /// <summary>Preparing for preview. </summary>
     [ObservableProperty] private bool _isLoading;
 
-    /// <summary>只显示会跳过的节点。</summary>
+    /// <summary>Only show nodes that will be skipped. </summary>
     [ObservableProperty] private bool _showSkippedOnly;
 
-    /// <summary>是否有准备错误。</summary>
+    /// <summary>Is there any preparation error? </summary>
     public bool HasError => !string.IsNullOrEmpty(ErrorText);
 
-    /// <summary>列表为空。</summary>
+    /// <summary>The list is empty. </summary>
     public bool IsEmpty => Items.Count == 0;
 
-    /// <summary>用户是否选择了开始执行；窗口关闭后由页面读取。</summary>
+    /// <summary>Whether the user chooses to start execution; it is read from the page after the window is closed. </summary>
     public bool StartRequested { get; private set; }
 
     /// <summary>
-    /// 临时查看路线 CD 的账户 ID；为空时按计划的运行账户设置选择（指定账户或本实例当前账户）。只影响本窗口的显示。
+    /// Temporarily view the account ID of the route CD; when empty, select the scheduled run account setting (either the specified account or the current account of this instance). Only affects the display of this window.
     /// </summary>
     public string? PreviewAccountId { get; set; }
 
-    /// <summary>“CD 按账户”的选项：账户目录中的各账户，顺序与账户列表一致。</summary>
+    /// <summary> "CD by Account" option: The order of each account in the account directory is consistent with the account list. </summary>
     public IReadOnlyList<PuloniaCooldownFilterOption> AccountOptions { get; }
 
-    /// <summary>是否显示“CD 按账户”：账户目录有多个账户时显示。</summary>
+    /// <summary> Whether to display “CD by account”: Displayed when the account directory has multiple accounts. </summary>
     public bool ShowAccountSelector => AccountOptions.Count > 1;
 
     /// <summary>
-    /// 本窗口按哪个账户预测路线 CD。改选后设置 <see cref="PreviewAccountId"/> 并重新预测；选回按计划设置选出的账户时恢复默认。
-    /// 只影响本窗口，不修改任务计划页的显示、计划和实例设置。
+    /// This window predicts the route CD according to which account. Set <see cref="PreviewAccountId"/> after changing the selection and re-forecast; restore the default when selecting the account selected by plan settings.
+    /// It only affects this window and does not modify the display, schedule and instance settings of the task schedule page.
     /// </summary>
     public string? SelectedAccountId
     {
         get => _selectedAccountId;
         set
         {
-            // 下拉框重建选项时会先写回 null，不能据此改变预测的账户
+            // When the drop-down box rebuilds the options, null will be written back first, and the predicted account cannot be changed accordingly.
             if (value is null || value == _selectedAccountId)
                 return;
             _selectedAccountId = value;
             PreviewAccountId = value == _planAccountId ? null : value;
             NotifyAccountChanged();
-            // 经命令重新预测：预测中再次改选时以最后一次为准（见 LoadAsync 的版本判断）
+            // Re-prediction by command: When re-selecting in prediction, the last one shall prevail (see the version judgment of LoadAsync)
             LoadCommand.Execute(null);
         }
     }
 
-    /// <summary>临时查看其他账户时的说明；按计划设置预测时为 null。</summary>
+    /// <summary>Instructions when temporarily viewing other accounts; null when setting forecasts on a schedule. </summary>
     public string? AccountNotice => PreviewAccountId is not null && _planAccountName is not null
-        ? $"仅改变本窗口显示，开始执行后仍按“{_planAccountName}”判定"
+        ? $"Only the display of this window is changed. After starting execution, still press '{_planAccountName}' to judge."
         : null;
 
-    /// <summary>是否显示临时查看的说明。</summary>
+    /// <summary>Whether to display instructions for temporary viewing. </summary>
     public bool HasAccountNotice => AccountNotice is not null;
 
-    /// <summary>请求关闭窗口。</summary>
+    /// <summary>Request to close the window. </summary>
     public event EventHandler? CloseRequested;
 
     /// <summary>
-    /// 建立预览；“CD 按账户”默认是任务计划页当前显示路线 CD 的账户（含页面的临时选择）。
+    /// Create a preview; "CD by Account" defaults to the account where the route CD is currently displayed on the mission schedule page (including the temporary selection of the page).
     /// </summary>
-    /// <param name="session">编辑会话。</param>
-    /// <param name="document">要预览的计划。</param>
+    /// <param name="session">Edit session. </param>
+    /// <param name="document">Plan to preview. </param>
     public PuloniaTaskRunPreviewViewModel(PuloniaPlanEditingSession session, PuloniaTaskPlanDocumentViewModel document)
     {
         _session = session;
         _document = document;
         _typeNames = session.TaskService.Definitions.ToDictionary(item => item.TaskType, item => item.DisplayName, StringComparer.Ordinal);
-        // 账户选项取会话最近读取的账户目录；页面临时查看其他账户时，本窗口也从该账户开始
+        // The account option takes the account directory recently read in the session; when the page temporarily views other accounts, this window also starts from that account.
         AccountOptions = session.CooldownAccountProfiles.Select(account => new PuloniaCooldownFilterOption(account.Id, account.Name))
             .ToArray();
         var planAccount = session.GetDefaultCooldownAccount(document);
@@ -134,7 +134,7 @@ public partial class PuloniaTaskRunPreviewViewModel : ObservableObject
         PreviewAccountId = _selectedAccountId == _planAccountId ? null : _selectedAccountId;
     }
 
-    /// <summary>保存未保存的修改后按已保存配置预测；失败时显示原因，不弹窗。</summary>
+    /// <summary>Save unsaved modifications and predict according to the saved configuration; when failure occurs, the reason is displayed and no pop-up window is displayed. </summary>
     [RelayCommand]
     private async Task LoadAsync()
     {
@@ -143,19 +143,19 @@ public partial class PuloniaTaskRunPreviewViewModel : ObservableObject
         ErrorText = null;
         try
         {
-            // 1. 预测读取已保存的计划，先完成自动保存
+            // 1. To predict and read the saved plan, complete the automatic saving first.
             if (_document.IsDirty && !await _session.SaveDocumentAsync(_document))
             {
                 if (generation != _loadGeneration) return;
-                ErrorText = "计划保存失败，无法按当前配置预览。";
+                ErrorText = "The plan failed to save and cannot be previewed according to the current configuration.";
                 return;
             }
-            // 2. 与提交相同地准备快照并逐项判定
+            // 2. Prepare snapshots in the same way as submission and make judgments one by one
             var preview = await _session.TaskService.PreviewAsync(new PuloniaTaskRequest { PlanId = _document.Id, Source = "ui" },
                 PreviewAccountId);
-            // 预测期间改选了账户：以后开始的预测为准
+            // The account was changed during the forecast period: forecasts starting later will prevail.
             if (generation != _loadGeneration) return;
-            // 下拉框显示实际读取的账户（会话尚未读取账户目录时，初始选中值可能为空）
+            // The drop-down box displays the accounts actually read (when the session has not read the account directory, the initial selected value may be empty)
             if (_selectedAccountId != preview.AccountId)
             {
                 _selectedAccountId = preview.AccountId;
@@ -164,8 +164,8 @@ public partial class PuloniaTaskRunPreviewViewModel : ObservableObject
             var now = DateTimeOffset.UtcNow;
             _allItems = preview.Items.Select((item, index) => new PuloniaTaskRunPreviewItemViewModel(item, index + 1,
                 _typeNames.GetValueOrDefault(item.TaskType) ?? item.TaskType, preview.AccountId, now)).ToArray();
-            SummaryText = $"预计执行 {preview.ExecuteCount} 项 · 因路线 CD 跳过 {preview.CooldownSkipCount} 项"
-                          + (preview.UnmatchedCount > 0 ? $" · {preview.UnmatchedCount} 项路线未识别刷新规则（会执行）" : string.Empty)
+            SummaryText = $"Expected to perform {preview.ExecuteCount} items · Skip {preview.CooldownSkipCount} items due to route CD"
+                          + (preview.UnmatchedCount > 0 ? $"· {preview.UnmatchedCount} routes do not recognize refresh rules (will be executed)" : string.Empty)
                           + $"（{PuloniaCooldownText.Account(preview.AccountName)}）"
                           + (preview.AccountNotice is { } notice ? "\n" + notice : string.Empty);
             ApplyFilter();
@@ -173,10 +173,10 @@ public partial class PuloniaTaskRunPreviewViewModel : ObservableObject
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             if (generation != _loadGeneration) return;
-            // 准备失败（资源待确认更新、引用缺失、计划无效、所选账户已删除等）只在窗口内显示原因，不中断页面
+            // If the preparation fails (the resource needs to be updated, the reference is missing, the plan is invalid, the selected account has been deleted, etc.), the reason will only be displayed in the window without interrupting the page.
             _allItems = [];
             ApplyFilter();
-            SummaryText = "无法预览。";
+            SummaryText = "Unable to preview.";
             ErrorText = ex.Message;
         }
         finally
@@ -185,7 +185,7 @@ public partial class PuloniaTaskRunPreviewViewModel : ObservableObject
         }
     }
 
-    /// <summary>“CD 按账户”的选中值或临时查看状态变化后通知界面。</summary>
+    /// <summary>The selected value of "CD by account" or the notification interface after temporarily viewing the status change. </summary>
     private void NotifyAccountChanged()
     {
         OnPropertyChanged(nameof(SelectedAccountId));
@@ -193,8 +193,8 @@ public partial class PuloniaTaskRunPreviewViewModel : ObservableObject
         OnPropertyChanged(nameof(HasAccountNotice));
     }
 
-    /// <summary>清除选中节点的路线 CD 记录后重新预测。</summary>
-    /// <param name="selected">列表的选中项。</param>
+    /// <summary>Clear the route CD record of the selected node and re-predict. </summary>
+    /// <param name="selected">The selected item in the list. </param>
     [RelayCommand]
     private async Task ClearSelectedAsync(IList? selected)
     {
@@ -202,14 +202,14 @@ public partial class PuloniaTaskRunPreviewViewModel : ObservableObject
             .OfType<PuloniaCooldownRecordKey>().Distinct().ToArray() ?? [];
         if (keys.Length == 0)
         {
-            ErrorText = "选中的项没有路线 CD 记录。";
+            ErrorText = "The selected item has no route CD records.";
             return;
         }
-        if (await _session.ClearCooldownRecordsAsync(keys, "选中路线") > 0)
+        if (await _session.ClearCooldownRecordsAsync(keys, "Select route") > 0)
             await LoadAsync();
     }
 
-    /// <summary>关闭预览并开始执行此计划。</summary>
+    /// <summary>Close preview and start executing this plan. </summary>
     [RelayCommand]
     private void Start()
     {
@@ -217,52 +217,52 @@ public partial class PuloniaTaskRunPreviewViewModel : ObservableObject
         CloseRequested?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>筛选变化后更新列表。</summary>
+    /// <summary>Update the list after filtering changes. </summary>
     partial void OnShowSkippedOnlyChanged(bool value) => ApplyFilter();
 
-    /// <summary>按“只看跳过”筛选。</summary>
+    /// <summary> Filter by "See only Skip". </summary>
     private void ApplyFilter()
         => Items = ShowSkippedOnly ? _allItems.Where(item => item.IsSkipped).ToArray() : _allItems;
 }
 
 /// <summary>
-/// 运行预览中的一行：序号、名称、类型、预测结果与原因。
+/// A row in the run preview: serial number, name, type, predicted result and reason.
 /// </summary>
 public sealed class PuloniaTaskRunPreviewItemViewModel
 {
-    /// <summary>执行顺序中的序号。</summary>
+    /// <summary>The sequence number in the execution sequence. </summary>
     public int Index { get; }
 
-    /// <summary>节点名称。</summary>
+    /// <summary>Node name. </summary>
     public string Name { get; }
 
-    /// <summary>任务类型显示名。</summary>
+    /// <summary>Task type display name. </summary>
     public string TypeText { get; }
 
-    /// <summary>预测结果文字。</summary>
+    /// <summary>Prediction result text. </summary>
     public string OutcomeText { get; }
 
-    /// <summary>原因与规则说明。</summary>
+    /// <summary> Reasons and rules explained. </summary>
     public string DetailText { get; }
 
-    /// <summary>是否因路线 CD 跳过。</summary>
+    /// <summary>Whether it is skipped due to route CD. </summary>
     public bool IsSkipped { get; }
 
-    /// <summary>是否需要提示（未识别刷新规则）。</summary>
+    /// <summary>Whether prompt is needed (refresh rule not recognized). </summary>
     public bool IsCaution { get; }
 
-    /// <summary>是否已关闭。</summary>
+    /// <summary>Is it closed? </summary>
     public bool IsDisabled { get; }
 
-    /// <summary>可清除的完成记录（预览账户与路线）；没有记录时为空。</summary>
+    /// <summary>Clearable completion record (preview account and route); empty when there is no record. </summary>
     public PuloniaCooldownRecordKey? CooldownKey { get; }
 
-    /// <summary>建立一行。</summary>
-    /// <param name="item">预测项。</param>
-    /// <param name="index">执行顺序中的序号。</param>
-    /// <param name="typeText">任务类型显示名。</param>
-    /// <param name="accountId">预览读取完成记录的账户 ID。</param>
-    /// <param name="now">预测时刻。</param>
+    /// <summary>Create a row. </summary>
+    /// <param name="item">Prediction item. </param>
+    /// <param name="index">The sequence number in the execution sequence. </param>
+    /// <param name="typeText">Task type display name. </param>
+    /// <param name="accountId">Preview the account ID of the completed record. </param>
+    /// <param name="now">Prediction time. </param>
     public PuloniaTaskRunPreviewItemViewModel(PuloniaTaskRunPreviewItem item, int index, string typeText, string accountId,
         DateTimeOffset now)
     {
@@ -276,19 +276,19 @@ public sealed class PuloniaTaskRunPreviewItemViewModel
                     && item.Cooldown?.State == PuloniaRouteCooldownState.Unmatched;
         if (item.Rule is { } refreshRule && item.Cooldown?.Completion is not null)
             CooldownKey = new PuloniaCooldownRecordKey(accountId, refreshRule.FileIdentity);
-        var rule = item.Rule is { } p ? $"{p.MaterialName ?? "未识别"} · {p.Description}" : string.Empty;
+        var rule = item.Rule is { } p ? $"{p.MaterialName ?? "Not recognized"} · {p.Description}" : string.Empty;
         (OutcomeText, DetailText) = item.Outcome switch
         {
-            PuloniaTaskPreviewOutcome.Disabled => ("已关闭", "节点自身或上级分组已关闭。"),
+            PuloniaTaskPreviewOutcome.Disabled => ("Closed", "The node itself or the parent group is closed."),
             PuloniaTaskPreviewOutcome.CoolingDown when item.Cooldown?.NextEligibleAt is { } next =>
-                ("跳过 · CD 中", $"下次可执行：{PuloniaCooldownText.Next(next, now)} · {rule}"),
-            PuloniaTaskPreviewOutcome.Completed => ("跳过 · 已完成", "一次性路线已成功执行，不再自动执行。"),
+                ("Skip · CD", $"Executable next time: {PuloniaCooldownText.Next(next, now)} · {rule}"),
+            PuloniaTaskPreviewOutcome.Completed => ("Skip · Completed", "The one-time route was executed successfully and is no longer automatically executed."),
             PuloniaTaskPreviewOutcome.RepeatedInRun =>
-                ("跳过 · 本次重复", $"与“{item.RepeatedTaskName}”是同一路线文件，前一项成功后跳过。"),
-            _ when item.Rule is null => ("执行", string.Empty),
-            _ when IsCaution => ("执行", "未识别刷新规则：成功后不会跳过，可在共享设置中选择自定义周期。"),
-            _ when item.Cooldown?.LastSuccessAt is { } last => ("执行", $"上次成功 {PuloniaCooldownText.Time(last)}，已可执行 · {rule}"),
-            _ => ("执行", rule)
+                ("Skip · Repeat this time", $"It is the same route file as '{item.RepeatedTaskName}'. It will be skipped after the previous one is successful."),
+            _ when item.Rule is null => ("implement", string.Empty),
+            _ when IsCaution => ("implement", "Refresh rule not recognized: will not be skipped after success, you can select a custom cycle in the sharing settings."),
+            _ when item.Cooldown?.LastSuccessAt is { } last => ("implement", $"Last successful {PuloniaCooldownText.Time(last)}, now executable · {rule}"),
+            _ => ("implement", rule)
         };
     }
 }

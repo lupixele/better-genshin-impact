@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -8,56 +8,56 @@ using System.Threading;
 using System.Threading.Tasks;
 namespace BetterGenshinImpact.GameTask.QuestVoice.Core.Routing;
 
-/// <summary>MissingVoicePolicy：原神自动配音的业务类型。</summary>
+/// <summary>MissingVoicePolicy: Genshin Impact’s automatic dubbing business type. </summary>
 public enum MissingVoicePolicy { Fallback, Fail }
 
-/// <summary>RoutingCatalog：原神自动配音的业务类型。</summary>
+/// <summary>RoutingCatalog: Genshin Impact automatic dubbing business type. </summary>
 public sealed class RoutingCatalog(int version, string game, string? protagonistId,
     IEnumerable<string> playerNames, string? narratorVoiceId, string? fallbackVoiceId,
     MissingVoicePolicy missingVoicePolicy, IEnumerable<SpeakerDefinition> speakers, IEnumerable<RoutingVoice> voices)
 {
-    /// <summary>保存 ConfiguredVoiceId 对应的本轮状态或配置，不跨会话复用。</summary>
+    /// <summary>Save the current round status or configuration corresponding to ConfiguredVoiceId and do not reuse it across sessions. </summary>
     public const string ConfiguredVoiceId = "configured";
-    /// <summary>Version：当前业务对象的配置、身份或状态值。</summary>
+    /// <summary>Version: The configuration, identity, or status value of the current business object. </summary>
     public int Version { get; } = version;
-    /// <summary>Game：当前业务对象的配置、身份或状态值。</summary>
+    /// <summary>Game: The configuration, identity, or status value of the current business object. </summary>
     public string Game { get; } = game;
-    /// <summary>ProtagonistId：当前业务对象的配置、身份或状态值。</summary>
+    /// <summary>ProtagonistId: The configuration, identity or status value of the current business object. </summary>
     public string? ProtagonistId { get; } = protagonistId;
-    /// <summary>PlayerNames：当前业务对象的配置、身份或状态值。</summary>
+    /// <summary>PlayerNames: Configuration, identity, or status value of the current business object. </summary>
     public IReadOnlyList<string> PlayerNames { get; } = Array.AsReadOnly(playerNames.ToArray());
-    /// <summary>NarratorVoiceId：当前业务对象的配置、身份或状态值。</summary>
+    /// <summary>NarratorVoiceId: The configuration, identity or status value of the current business object. </summary>
     public string? NarratorVoiceId { get; } = narratorVoiceId;
-    /// <summary>FallbackVoiceId：当前业务对象的配置、身份或状态值。</summary>
+    /// <summary>FallbackVoiceId: The configuration, identity or status value of the current business object. </summary>
     public string? FallbackVoiceId { get; } = fallbackVoiceId;
-    /// <summary>MissingVoicePolicy：当前业务对象的配置、身份或状态值。</summary>
+    /// <summary>MissingVoicePolicy: Configuration, identity or status value of the current business object. </summary>
     public MissingVoicePolicy MissingVoicePolicy { get; } = missingVoicePolicy;
-    /// <summary>Speakers：当前业务对象的配置、身份或状态值。</summary>
+    /// <summary>Speakers: Configuration, identity, or status value of the current business object. </summary>
     public IReadOnlyList<SpeakerDefinition> Speakers { get; } = Array.AsReadOnly(speakers.ToArray());
-    /// <summary>Voices：当前业务对象的配置、身份或状态值。</summary>
+    /// <summary>Voices: Configuration, identity or status value of the current business object. </summary>
     public IReadOnlyList<RoutingVoice> Voices { get; } = Array.AsReadOnly(voices.ToArray());
 }
 
-/// <summary>SpeakerDefinition：原神自动配音的业务类型。</summary>
+/// <summary>SpeakerDefinition: Genshin Impact’s automatic dubbing business type. </summary>
 public sealed class SpeakerDefinition(string id, IEnumerable<string> names, IEnumerable<string> aliases,
     IEnumerable<string> corrections, string? voiceId)
 {
-    /// <summary>Id：当前业务对象的配置、身份或状态值。</summary>
+    /// <summary>Id: Configuration, identity or status value of the current business object. </summary>
     public string Id { get; } = id;
-    /// <summary>Names：当前业务对象的配置、身份或状态值。</summary>
+    /// <summary>Names: Configuration, identity, or status value of the current business object. </summary>
     public IReadOnlyList<string> Names { get; } = Array.AsReadOnly(names.ToArray());
-    /// <summary>Aliases：当前业务对象的配置、身份或状态值。</summary>
+    /// <summary>Aliases: The configuration, identity, or status value of the current business object. </summary>
     public IReadOnlyList<string> Aliases { get; } = Array.AsReadOnly(aliases.ToArray());
-    /// <summary>Corrections：当前业务对象的配置、身份或状态值。</summary>
+    /// <summary>Corrections: Configuration, identity, or status value of the current business object. </summary>
     public IReadOnlyList<string> Corrections { get; } = Array.AsReadOnly(corrections.ToArray());
-    /// <summary>VoiceId：当前业务对象的配置、身份或状态值。</summary>
+    /// <summary>VoiceId: Configuration, identity or status value of the current business object. </summary>
     public string? VoiceId { get; } = voiceId;
 }
 
-/// <summary>RoutingVoice：原神自动配音的业务类型。</summary>
+/// <summary>RoutingVoice: Genshin Impact’s automatic dubbing business type. </summary>
 public sealed record RoutingVoice(string Id, string Name, string GptWeightsPath, string SovitsWeightsPath,
     string ReferenceAudioPath, string PromptText, string? RequestedEmotion = null, string? ReferenceEmotion = null,
     string ProviderId = "gpt-sovits", string? InstanceId = null, string? ProviderVoiceId = null);
 
-/// <summary>RoutingCatalogSnapshot：原神自动配音的业务类型。</summary>
+/// <summary>RoutingCatalogSnapshot: Genshin Impact’s automatic dubbing business type. </summary>
 public sealed record RoutingCatalogSnapshot(RoutingCatalog Catalog, string CatalogSha256, string CatalogPath);

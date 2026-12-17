@@ -12,16 +12,16 @@ using OpenCvSharp;
 namespace BetterGenshinImpact.Core.Recognition.Ncnn;
 
 /// <summary>
-///     ncnn Vulkan 后端的识别器：单行识别，动态宽度单模型（rec_dyn），
-///     每行按精确缩放宽度推理，零 padding。
-///     归一化复用 OcrUtils.ResizeNormImg（与 DML 路线数学一致），CTC 解码走 NcnnRecDecoder。
-///     shim 由装配方注入并持有生命周期，本类只负责会话与推理。
+///     Recognizers for ncnn Vulkan backend: single line recognition, dynamic width single model (rec_dyn),
+///     Each row is reasoned to the exact scaled width, with zero padding.
+///     Normalization reuses OcrUtils.ResizeNormImg (mathematically consistent with the DML route), and CTC decoding goes to NcnnRecDecoder.
+///     The shim is injected by the assembly method and holds the life cycle. This class is only responsible for conversation and reasoning.
 /// </summary>
 internal sealed class NcnnRec : IOcrRecognizer
 {
     private const int ModelHeight = 48;
 
-    /// <summary>动态宽度的输入边界；下限保证至少 1 个时间步（下采样 8），上限约束缓冲与单行计算量。</summary>
+    /// <summary>Input boundary of dynamic width; the lower limit guarantees at least 1 time step (downsampling 8), and the upper limit constrains the amount of buffering and single-line calculation. </summary>
     private const int MinDynamicWidth = 8;
     private const int MaxDynamicWidth = 2000;
 
@@ -43,7 +43,7 @@ internal sealed class NcnnRec : IOcrRecognizer
         _labels = labels;
         _gpuIndex = gpuIndex;
         _tuning = tuning.NormalizedCopy();
-        // 动态宽度单模型：构造时直接建会话（产物缺失立即失败）
+        // Dynamic width single model: Create session directly during construction (fail immediately if product is missing)
         _session = NcnnSession.Create(_shim, _modelDir, DynamicParamName, DynamicBinName, _tuning, _gpuIndex,
             3 * ModelHeight * MaxDynamicWidth, "ncnn rec 动态形状模型缺失（rec_dyn.param / rec_dyn.bin）");
     }
@@ -54,7 +54,7 @@ internal sealed class NcnnRec : IOcrRecognizer
     {
         if (srcs.Length == 0) return [];
         var results = new OcrRecognizerResult[srcs.Length];
-        // ncnn 无批维：逐行推理；并行会话数 > 1 时按池大小并行，默认 1 保持历史顺序行为。
+        // ncnn has no batch dimension: row-by-row reasoning; when the number of parallel sessions > 1, it is parallelized according to the pool size, and the default value is 1 to maintain historical sequential behavior.
         if (_tuning.ParallelSessions > 1 && srcs.Length > 1)
         {
             Parallel.For(0, srcs.Length, new ParallelOptions { MaxDegreeOfParallelism = _tuning.ParallelSessions },
@@ -78,10 +78,10 @@ internal sealed class NcnnRec : IOcrRecognizer
         try
         {
             if (tensor is not DenseTensor<float> dense)
-                throw new InvalidOperationException("ResizeNormImg 应返回 DenseTensor<float>");
+                throw new InvalidOperationException("ResizeNormImg should return DenseTensor<float>");
             dense.Buffer.CopyTo(_session.InputBuffer);
-            // ResizeNormImg 返回实际缩放宽度（≤ 请求宽度）：不足部分清零（归一化后为中性灰 0.0），
-            // 避免请求宽度大于实际宽度时读到上一次推理的残留数据；正常情况二者相等，无尾部。
+            // ResizeNormImg returns the actual zoom width (≤ requested width): the insufficient part is cleared (neutral gray 0.0 after normalization),
+            // Avoid reading the residual data of the last inference when the requested width is greater than the actual width; under normal circumstances, the two are equal and there is no tail.
             var copied = (int)dense.Buffer.Length;
             var total = width * ModelHeight * 3;
             if (copied < total) Array.Clear(_session.InputBuffer, copied, total - copied);
@@ -96,7 +96,7 @@ internal sealed class NcnnRec : IOcrRecognizer
         }
     }
 
-    /// <summary>按行图宽高比计算精确缩放宽度（限制在 [MinDynamicWidth, MaxDynamicWidth]）。</summary>
+    /// <summary> Calculate the exact scale width according to the line image aspect ratio (limited to [MinDynamicWidth, MaxDynamicWidth]). </summary>
     private int SelectInputWidth(Mat src)
     {
         if (src.Height <= 0) return MinDynamicWidth;

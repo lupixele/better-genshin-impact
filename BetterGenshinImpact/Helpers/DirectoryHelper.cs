@@ -1,14 +1,14 @@
-﻿using System.IO;
+using System.IO;
 
 namespace BetterGenshinImpact.Helpers;
 
 public class DirectoryHelper
 {
     /// <summary>
-    /// 删除指定目录（如果存在）
+    /// Delete the specified directory if it exists
     /// </summary>
-    /// <param name="directoryPath">要删除的目录路径</param>
-    /// <param name="recursive">是否递归删除子目录和文件，默认为true</param>
+    /// <param name="directoryPath">Directory path to delete</param>
+    /// <param name="recursive">Whether to recursively delete subdirectories and files, the default is true</param>
     public static void DeleteDirectory(string directoryPath, bool recursive = true)
     {
         if (Directory.Exists(directoryPath))
@@ -21,13 +21,13 @@ public class DirectoryHelper
     {
         if (Directory.Exists(directoryPath))
         {
-            // 获取目录信息
+            // Get directory information
             var directoryInfo = new DirectoryInfo(directoryPath);
 
-            // 移除目录及其内容的只读属性
+            // Remove the read-only attribute of a directory and its contents
             RemoveReadOnlyAttribute(directoryInfo);
 
-            // 删除目录
+            // delete directory
             Directory.Delete(directoryPath, true);
         }
     }
@@ -36,10 +36,10 @@ public class DirectoryHelper
     {
         if (Directory.Exists(directoryPath))
         {
-            // 获取目录信息
+            // Get directory information
             var directoryInfo = new DirectoryInfo(directoryPath);
 
-            // 递归删除目录及其内容
+            // Recursively delete a directory and its contents
             DeleteDirectory(directoryInfo);
         }
     }
@@ -47,7 +47,7 @@ public class DirectoryHelper
     private static void DeleteDirectory(DirectoryInfo directoryInfo)
     {
         
-        //通过软链接生成的目录，直接删除该链接目录，而不涉及其文件本体
+        //For a directory generated through a soft link, delete the link directory directly without touching its file body.
         var attributes = directoryInfo.Attributes;
         if ((attributes & FileAttributes.ReparsePoint) == FileAttributes.ReparsePoint)
         {
@@ -55,13 +55,13 @@ public class DirectoryHelper
             return;
         }
 
-        // 递归处理子目录
+        // Process subdirectories recursively
         foreach (var subDirectory in directoryInfo.GetDirectories())
         {
             DeleteDirectory(subDirectory);
         }
 
-        // 移除文件的只读属性并删除文件
+        // Remove the read-only attribute of the file and delete the file
         foreach (var file in directoryInfo.GetFiles())
         {
             if (file.Attributes.HasFlag(FileAttributes.ReadOnly))
@@ -71,7 +71,7 @@ public class DirectoryHelper
             file.Delete();
         }
 
-        // 移除目录的只读属性并删除目录
+        // Remove the read-only attribute of a directory and delete the directory
         if (directoryInfo.Attributes.HasFlag(FileAttributes.ReadOnly))
         {
             directoryInfo.Attributes &= ~FileAttributes.ReadOnly;
@@ -81,13 +81,13 @@ public class DirectoryHelper
 
     private static void RemoveReadOnlyAttribute(DirectoryInfo directoryInfo)
     {
-        // 移除目录的只读属性
+        // Remove the read-only attribute of a directory
         if (directoryInfo.Attributes.HasFlag(FileAttributes.ReadOnly))
         {
             directoryInfo.Attributes &= ~FileAttributes.ReadOnly;
         }
 
-        // 移除文件的只读属性
+        // Remove the read-only attribute of a file
         foreach (var file in directoryInfo.GetFiles())
         {
             if (file.Attributes.HasFlag(FileAttributes.ReadOnly))
@@ -96,7 +96,7 @@ public class DirectoryHelper
             }
         }
 
-        // 递归处理子目录
+        // Process subdirectories recursively
         foreach (var subDirectory in directoryInfo.GetDirectories())
         {
             RemoveReadOnlyAttribute(subDirectory);
@@ -105,50 +105,50 @@ public class DirectoryHelper
     
     public static void CopyDirectory(string sourceDir, string destDir)
     {
-        // 创建目标目录
+        // Create target directory
         Directory.CreateDirectory(destDir);
 
-        // 获取源目录中的所有文件
+        // Get all files in source directory
         foreach (var file in Directory.GetFiles(sourceDir))
         {
             var destFile = Path.Combine(destDir, Path.GetFileName(file));
-            File.Copy(file, destFile, true); // 覆盖同名文件
+            File.Copy(file, destFile, true); // Overwrite files with the same name
         }
 
-        // 获取源目录中的所有子目录
+        // Get all subdirectories in the source directory
         foreach (var subDir in Directory.GetDirectories(sourceDir))
         {
             var destSubDir = Path.Combine(destDir, Path.GetFileName(subDir));
-            CopyDirectory(subDir, destSubDir); // 递归拷贝子目录
+            CopyDirectory(subDir, destSubDir); // Recursively copy subdirectories
         }
     }
     
     /// <summary>
-    /// 递归删除指定目录及其所有子目录和文件
+    /// Recursively delete the specified directory and all its subdirectories and files
     /// </summary>
-    /// <param name="directoryPath">要删除的目录的路径</param>
+    /// <param name="directoryPath">The path of the directory to be deleted</param>
     public static void DeleteDirectoryRecursively(string directoryPath)
     {
-        // 检查目录是否存在
+        // Check if directory exists
         if (Directory.Exists(directoryPath))
         {
-            // 获取目录中的所有子目录
+            // Get all subdirectories in a directory
             string[] subDirectories = Directory.GetDirectories(directoryPath);
             foreach (string subDirectory in subDirectories)
             {
-                // 递归调用删除子目录
+                // Recursive call to delete subdirectories
                 DeleteDirectoryRecursively(subDirectory);
             }
 
-            // 获取目录中的所有文件
+            // Get all files in a directory
             string[] files = Directory.GetFiles(directoryPath);
             foreach (string file in files)
             {
-                // 删除文件
+                // Delete files
                 File.Delete(file);
             }
 
-            // 删除空目录
+            // Delete empty directories
             Directory.Delete(directoryPath);
         }
     }

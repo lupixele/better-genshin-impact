@@ -8,7 +8,7 @@ using Wpf.Ui.Controls;
 namespace BetterGenshinImpact.Core.Config;
 
 /// <summary>
-/// 主题类型配置
+/// Theme type configuration
 /// </summary>
 public enum ThemeType
 {
@@ -22,110 +22,110 @@ public enum ThemeType
 
 
 /// <summary>
-///     遮罩窗口配置
+///     Mask window configuration
 /// </summary>
 [Serializable]
 public partial class CommonConfig : ObservableObject
 {
     /// <summary>
-    ///     是否启用遮罩窗口
+    ///     Whether to enable the mask window
     /// </summary>
     [ObservableProperty]
     private bool _screenshotEnabled;
 
     /// <summary>
-    ///     UID遮盖是否启用
+    ///     Whether UID masking is enabled
     /// </summary>
     [ObservableProperty]
     private bool _screenshotUidCoverEnabled = true;
 
     /// <summary>
-    ///     是否保存奖励识别调试截图
+    ///     Whether to save reward recognition debugging screenshots
     /// </summary>
     [ObservableProperty]
     private bool _rewardRecognitionScreenshotEnabled;
 
     /// <summary>
-    ///     退出时最小化至托盘
+    ///     Minimize to tray on exit
     /// </summary>
     [ObservableProperty]
     private bool _exitToTray;
 
     /// <summary>
-    /// 当前主题类型（新版主题）
+    /// Current theme type (new version of theme)
     /// </summary>
     [ObservableProperty]
     private ThemeType _currentThemeType = OsVersionHelper.IsWindows11_22523_OrGreater ? ThemeType.DarkMica : ThemeType.DarkNone;
 
     /// <summary>
-    /// 主题（旧版主题，兼容性保留）
+    /// Theme (legacy theme, compatibility retained)
     /// </summary>
     [ObservableProperty]
     private WindowBackdropType _currentBackdropType = WindowBackdropType.Mica;
 
     /// <summary>
-    /// 是否启用主窗口自定义背景图
+    /// Whether to enable the custom background image of the main window
     /// </summary>
     [ObservableProperty]
     private bool _mainBackgroundEnabled;
 
     /// <summary>
-    /// 主窗口自定义背景图路径，空字符串表示未设置
+    /// Main window custom background image path, empty string means not set
     /// </summary>
     [ObservableProperty]
     private string _mainBackgroundImagePath = string.Empty;
 
     /// <summary>
-    /// 主窗口背景图不透明度，数值越小背景越淡，文字越清晰
+    /// The opacity of the main window background image. The smaller the value, the lighter the background and the clearer the text.
     /// </summary>
     [ObservableProperty]
     private double _mainBackgroundOpacity = 0.35;
 
     /// <summary>
-    /// 主窗口背景图拉伸模式
+    /// Main window background image stretch mode
     /// </summary>
     [ObservableProperty]
     private Stretch _mainBackgroundStretch = Stretch.UniformToFill;
 
     /// <summary>
-    /// 是否是第一次运行
+    /// Is it the first time to run
     /// </summary>
     [ObservableProperty]
     private bool _isFirstRun = true;
 
     /// <summary>
-    /// 这个版本是否运行过
+    /// Has this version been run?
     /// </summary>
     [ObservableProperty]
     private string _runForVersion = string.Empty;
 
     /// <summary>
-    /// 一个设备只运行一次的已运行设备ID列表
+    /// List of running device IDs for a device that only runs once
     /// </summary>
     [ObservableProperty]
     private List<string> _onceHadRunDeviceIdList = new();
     
     
     /// <summary>
-    /// 当前看过的兑换码推送版本
+    /// Redemption code push version currently viewed
     /// </summary>
     [ObservableProperty]
     private string _redeemCodeFeedsUpdateVersion = "20251013";
 
     /// <summary>
-    /// 国服兑换码更新是否允许通知
+    /// Whether notifications are allowed for national server redemption code updates
     /// </summary>
     [ObservableProperty]
     private bool _redeemCodeCnFeedsNotificationEnabled = true;
 
     /// <summary>
-    /// 国际服兑换码更新是否允许通知
+    /// Whether notifications are allowed for international server redemption code updates
     /// </summary>
     [ObservableProperty]
     private bool _redeemCodeGlobalFeedsNotificationEnabled;
 
     /// <summary>
-    /// 当前看过的国际服兑换码推送版本
+    /// The push version of the international server redemption code that I have seen so far
     /// </summary>
     [ObservableProperty]
     private string _redeemCodeGlobalFeedsUpdateVersion = string.Empty;

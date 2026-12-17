@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.Core.Input;
+using BetterGenshinImpact.Core.Input;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -13,19 +13,19 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.AutoPathing.Handler;
 
 /// <summary>
-/// 使用纳西妲长按E技能进行收集，360°球形无死角扫码，`type = target`的情况才有效
+/// Use Nasida's long press E skill to collect, scan the code in a 360° spherical shape without blind spots, only valid if `type = target`
 /// </summary>
-/// <param name="runtime">本次运行使用的运行环境</param>
-/// <param name="config">配置根</param>
+/// <param name="runtime">The operating environment used for this operation</param>
+/// <param name="config">Configure root </param>
 public class NahidaCollectHandler(GameRuntime runtime, AllConfig config) : IActionHandler
 {
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime = runtime;
 
     /// <summary>
-    /// 配置根
+    /// Configure root
     /// </summary>
     private readonly AllConfig _config = config;
 
@@ -33,24 +33,24 @@ public class NahidaCollectHandler(GameRuntime runtime, AllConfig config) : IActi
 
     public async Task RunAsync(CancellationToken ct, WaypointForTrack? waypointForTrack = null, object? config = null)
     {
-        Logger.LogInformation("执行 {Nhd} 长按E转圈拾取", "纳西妲");
+        Logger.LogInformation("Execute {Nhd} Press and hold E to rotate in a circle to pick up", "Nasida");
 
         var combatScenes = await RunnerContext.Instance.GetCombatScenes(_runtime, _config, ct);
         if (combatScenes == null)
         {
-            Logger.LogError("队伍识别未初始化成功！");
+            Logger.LogError("Team identification was not initialized successfully!");
             return;
         }
 
-        // 切人
-        var nahida = combatScenes.SelectAvatar("纳西妲");
+        // Cut people
+        var nahida = combatScenes.SelectAvatar("Nasida");
         if (nahida is not null)
         {
             nahida.TrySwitch();
         }
         else
         {
-            Logger.LogError("队伍中未找到纳西妲角色！");
+            Logger.LogError("No Nasida character found in the team!");
             return;
         }
 
@@ -60,24 +60,24 @@ public class NahidaCollectHandler(GameRuntime runtime, AllConfig config) : IActi
 
         int x = (int)(400 * dpi), y = (int)(-30 * dpi);
         int i = 60;
-        // 视角拉到最下面
+        // Scroll down to the bottom
         InputHub.Foreground.Mouse.MoveMouseBy(0, 10000);
         await _runtime.Delay(200, ct);
 
-        // 按住E技能 无死角扫码
+        // Press and hold the E skill to scan the code without blind spots
         InputHub.Foreground.SimulateAction(GIActions.ElementalSkill, KeyType.KeyDown);
         try
         {
             await _runtime.Delay(200, ct);
 
-            // 先地面来一圈
+            // First, do a lap on the ground
             for (int j = 0; j < 15; j++)
             {
                 InputHub.Foreground.Mouse.MoveMouseBy(x, 500);
                 await _runtime.Delay(30, ct);
             }
 
-            // 然后抬斜向转圈
+            // Then lift and turn diagonally
             while (!ct.IsCancellationRequested && i > 0)
             {
                 i--;
@@ -92,19 +92,19 @@ public class NahidaCollectHandler(GameRuntime runtime, AllConfig config) : IActi
         }
         finally
         {
-            // 就算被终止也要让按键弹回
+            // Even if it is terminated, let the button bounce back
             InputHub.Foreground.SimulateAction(GIActions.ElementalSkill, KeyType.KeyUp);
-            // 更新纳西妲CD
+            // Update Nasida CD
             if (!ct.IsCancellationRequested)
             {
                 await _runtime.Delay(200, ct);
                 var cd = nahida.AfterUseSkill();
-                Logger.LogInformation("{Nhd} 长按E转圈,cd:{Cd}", "纳西妲", Math.Round(cd, 2));
+                Logger.LogInformation("{Nhd} Press and hold E to rotate, cd: {Cd}", "Nasida", Math.Round(cd, 2));
             }
         }
 
         await _runtime.Delay(800, ct);
-        // 恢复视角
+        // Restoring perspective
         InputHub.Foreground.Mouse.MiddleButtonClick();
         await _runtime.Delay(1000, ct);
     }

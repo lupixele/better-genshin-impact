@@ -16,53 +16,53 @@ using LogLevel = Microsoft.Extensions.Logging.LogLevel;
 namespace BetterGenshinImpact.Service;
 
 /// <summary>
-/// 原生宿主适配：借用已有运行环境和截图，不接管输入或其他任务。
-/// 启停周期与实时触发器一致：开关打开且截图器运行时启动；独立任务、脚本或设置窗口打开期间停止；截图器停止时停止。
+/// Native host adaptation: Borrow the existing running environment and screenshots without taking over input or other tasks.
+/// The start and stop cycles are consistent with real-time triggers: start when the switch is turned on and the Snippet is running; stop while an independent task, script, or settings window is open; stop when the Snippet is stopped.
 /// </summary>
 public sealed partial class QuestVoiceService : IDisposable
 {
-    /// <summary>宿主与业务依赖，由 DI 统一拥有。</summary>
+    /// <summary>Host and business dependencies are unifiedly owned by DI. </summary>
     private readonly GameRuntimeService _runtime;
-    /// <summary>只订阅现有帧，并读取任务模式。</summary>
+    /// <summary>Only subscribes to existing frames and reads task patterns. </summary>
     private readonly TaskTriggerDispatcher _dispatcher;
-    /// <summary>持久化设置根。</summary>
+    /// <summary>Persistence settings root. </summary>
     private readonly AllConfig _config;
-    /// <summary>单轮资源工厂。</summary>
+    /// <summary>One-wheel resource factory. </summary>
     private readonly QuestVoiceSessionFactory _factory;
-    /// <summary>异步资源所有者。</summary>
+    /// <summary>Asynchronous resource owner. </summary>
     private readonly QuestVoiceSessionController _controller;
-    /// <summary>接入宿主日志。</summary>
+    /// <summary>Access to host log. </summary>
     private readonly ILogger<QuestVoiceService> _logger;
-    /// <summary>仅把真实业务事件投影为悬浮摘要，不改变页面快照或音频调度。</summary>
+    /// <summary>Only projects real business events as floating summaries, without changing page snapshots or audio scheduling. </summary>
     private readonly QuestVoiceOverlayPresenter _overlay = new(QuestVoiceLog.WriteSummary);
-    /// <summary>串行启停与试听，不用于同步阻塞 UI。</summary>
+    /// <summary>Serial start, stop and audition, not used for synchronous blocking UI. </summary>
     private readonly SemaphoreSlim _operations = new(1, 1);
-    /// <summary>保护订阅、编码任务和单调采样时刻。</summary>
+    /// <summary>Protect subscriptions, encoding tasks, and monotonic sampling moments. </summary>
     private readonly object _captureGate = new();
-    /// <summary>本轮启动与观察取消源。</summary>
+    /// <summary>This round starts and observes the cancellation source. </summary>
     private CancellationTokenSource? _startCancellation;
-    /// <summary>归属于宿主的唯一编码任务。</summary>
+    /// <summary>The only coding task that belongs to the host. </summary>
     private Task _encoding = Task.CompletedTask;
-    /// <summary>采样开关和本轮参数快照。</summary>
+    /// <summary>Sampling switch and parameter snapshot of this round. </summary>
     private bool _sampling;
-    /// <summary>在启动时冻结采样配置。</summary>
+    /// <summary>Freeze sampling configuration on startup. </summary>
     private int _sampleInterval;
-    /// <summary>在启动时冻结流式配音与角色路由开关。</summary>
+    /// <summary>Freeze streaming dubbing and character routing switches on startup. </summary>
     private bool _activeStreamingEnabled, _activeRoutingEnabled;
-    /// <summary>当前引擎显示名冻结于启动时。</summary>
+    /// <summary>The current engine display name is frozen at startup. </summary>
     private string _activeProviderName = "GPT-SoVITS";
-    /// <summary>冻结实际默认声音；预设引擎显示其 voice ID，不借用旧 GPT 默认名。</summary>
-    private string _activeVoiceName = "默认 NPC";
-    /// <summary>单调时钟起点及上次已接收帧。</summary>
+    /// <summary>Freeze the actual default voice; the default engine displays its voice ID and does not borrow the old GPT default name. </summary>
+    private string _activeVoiceName = "Default NPC";
+    /// <summary>The starting point of the monotonic clock and the last received frame. </summary>
     private long _startedAt, _lastCapture;
-    /// <summary>限频计数摘要，下次输出的单调时刻；仅编码任务写入。</summary>
+    /// <summary>Frequency limit count summary, the monotonic moment of the next output; only encoding tasks are written. </summary>
     private long _nextMetricsAt;
-    /// <summary>正在打开的设置窗口数量；大于 0 时暂停配音。</summary>
+    /// <summary>The number of setting windows being opened; when it is greater than 0, dubbing will be paused. </summary>
     private int _settingsEditors;
-    /// <summary>应用退出后不再启动新会话。</summary>
+    /// <summary>A new session will no longer be started after the application exits. </summary>
     private volatile bool _exiting;
 
-    /// <summary>单例订阅运行环境、开关和任务模式，页面不拥有配音生命周期。</summary>
+    /// <summary>A single instance subscribes to the running environment, switches and task modes, and the page does not have a dubbing life cycle. </summary>
     public QuestVoiceService(GameRuntimeService runtime, TaskTriggerDispatcher dispatcher, AllConfig config,
         QuestVoiceSessionFactory factory, QuestVoiceSessionController controller, ILogger<QuestVoiceService> logger)
     {
@@ -80,12 +80,12 @@ public sealed partial class QuestVoiceService : IDisposable
     }
 
     /// <summary>
-    /// 是否应当运行：开关打开、截图器运行中、不在独立任务中、设置窗口未打开且应用未退出。
+    /// Should it run: The switch is on, the screenshot maker is running, not in a standalone task, the settings window is not open and the app does not exit.
     /// </summary>
     private bool ShouldRun => !_exiting && _config.QuestVoiceConfig.Enabled
         && _runtime.Current is { IsStopping: false } && !_dispatcher.IsInTask && Volatile.Read(ref _settingsEditors) == 0;
 
-    /// <summary>打开设置窗口时调用；释放返回值后按新设置恢复。窗口打开期间停止配音，便于试听和修改。</summary>
+    /// <summary> Called when opening the setting window; restore according to new settings after releasing the return value. Stop dubbing while the window is open for easy listening and modification. </summary>
     public IDisposable BeginSettingsEdit()
     {
         Interlocked.Increment(ref _settingsEditors);
@@ -93,7 +93,7 @@ public sealed partial class QuestVoiceService : IDisposable
         return new SettingsEditLease(this);
     }
 
-    /// <summary>应用退出时调用：立即中止采样和后端请求，并等待本地资源释放。</summary>
+    /// <summary> Called when the application exits: Immediately terminate sampling and backend requests, and wait for local resources to be released. </summary>
     public async Task StopAsync(bool applicationExit = false)
     {
         if (applicationExit) _exiting = true;
@@ -103,7 +103,7 @@ public sealed partial class QuestVoiceService : IDisposable
         finally { _operations.Release(); }
     }
 
-    /// <summary>状态变化后按期望状态启停；不需要运行时立即取消正在进行的启动。</summary>
+    /// <summary>Start and stop according to the desired state after the status changes; cancel the ongoing startup immediately when running is not required. </summary>
     private void RequestApply()
     {
         if (!ShouldRun)
@@ -113,7 +113,7 @@ public sealed partial class QuestVoiceService : IDisposable
         _ = ApplyDesiredStateAsync();
     }
 
-    /// <summary>按期望状态串行启停会话；等待期间状态再次变化则继续处理。</summary>
+    /// <summary>Start and stop the session serially according to the desired status; continue processing when the status changes again during the waiting period. </summary>
     private async Task ApplyDesiredStateAsync()
     {
         try
@@ -129,7 +129,7 @@ public sealed partial class QuestVoiceService : IDisposable
                     }
                     else if (!await TryStartCoreAsync().ConfigureAwait(false))
                     {
-                        // 启动失败只显示错误，等下一次事件再试，避免反复重试。
+                        // If the startup fails, only an error will be displayed. Wait for the next event and try again to avoid repeated retries.
                         break;
                     }
                 }
@@ -137,17 +137,17 @@ public sealed partial class QuestVoiceService : IDisposable
             }
             finally { _operations.Release(); }
         }
-        catch (Exception exception) { _logger.LogError(exception, "QuestVoice 启停处理失败"); }
+        catch (Exception exception) { _logger.LogError(exception, "QuestVoice start and stop processing failed"); }
     }
 
-    /// <summary>在持有 _operations 时创建会话并开始采样；失败只更新状态，不向外抛出。</summary>
+    /// <summary>Create a session and start sampling while holding _operations; if it fails, it only updates the status and does not throw it out. </summary>
     private async Task<bool> TryStartCoreAsync()
     {
         var runtime = _runtime.Current;
         if (runtime is null || runtime.IsStopping || !runtime.Window.IsAlive) return false;
         if (Status.BackendUnknown)
         {
-            Update(s => s with { Session = "后端状态未知，等待确认", Error = "后端状态未知。请先手动重启 GPT-SoVITS，再点击“确认后端已重启”。" });
+            Update(s => s with { Session = "Backend status is unknown, waiting for confirmation", Error = "Backend status is unknown. Please restart GPT-SoVITS manually first, and then click 'Confirm that the backend has been restarted'." });
             return false;
         }
         try
@@ -166,11 +166,11 @@ public sealed partial class QuestVoiceService : IDisposable
             Update(s => ResetStages(s) with
             {
                 IsBusy = true,
-                Session = "正在校验并启动",
-                OverallStatus = "等待对白",
+                Session = "Verifying and starting",
+                OverallStatus = "waiting for dialogue",
                 OverallStatusState = QuestVoiceStageState.InProgress,
-                DialogueState = "正在启动",
-                StageSummary = "当前阶段：正在校验配置并启动自动配音",
+                DialogueState = "Starting",
+                StageSummary = "Current stage: Verifying configuration and starting automatic dubbing",
                 Error = ""
             });
             _overlay.BeginSession();
@@ -189,20 +189,20 @@ public sealed partial class QuestVoiceService : IDisposable
             {
                 IsRunning = true,
                 IsBusy = false,
-                Session = "运行中",
-                OverallStatus = "等待对白",
+                Session = "Running",
+                OverallStatus = "waiting for dialogue",
                 OverallStatusState = QuestVoiceStageState.InProgress,
-                DialogueState = "等待对白",
-                StageSummary = "当前阶段：等待检测到原神对话界面",
-                Ocr = "等待稳定对白",
-                Tts = "等待首次合成",
-                Playback = "空闲",
+                DialogueState = "waiting for dialogue",
+                StageSummary = "Current stage: Waiting for Genshin Impact dialogue interface to be detected",
+                Ocr = "Waiting for stable dialogue",
+                Tts = "Waiting for first synthesis",
+                Playback = "idle",
                 Character = "—",
                 Voice = "—",
-                Dialogue = "尚未识别到稳定对白",
-                Capture = _config.CaptureMode + " · 复用已有帧；等待原神前台画面"
+                Dialogue = "Stable dialogue not recognized yet",
+                Capture = _config.CaptureMode + "· Reuse existing frames; wait for Genshin Impact foreground screen"
             });
-            Diagnose("自动配音已启动");
+            Diagnose("Automatic dubbing is started");
             return true;
         }
         catch (Exception exception)
@@ -212,7 +212,7 @@ public sealed partial class QuestVoiceService : IDisposable
             else
             {
                 _overlay.StartupFailed();
-                _logger.LogWarning(exception, "QuestVoice 启动失败");
+                _logger.LogWarning(exception, "QuestVoice failed to start");
             }
             await _controller.StopAsync().ConfigureAwait(false);
             lock (_captureGate) { _startCancellation?.Dispose(); _startCancellation = null; }
@@ -220,18 +220,18 @@ public sealed partial class QuestVoiceService : IDisposable
             {
                 IsBusy = false,
                 IsRunning = false,
-                Session = cancelled ? "已停止" : "启动未完成",
-                OverallStatus = cancelled ? "已停止" : "异常",
+                Session = cancelled ? "Stopped" : "Startup not completed",
+                OverallStatus = cancelled ? "Stopped" : "abnormal",
                 OverallStatusState = cancelled ? QuestVoiceStageState.Pending : QuestVoiceStageState.Failed,
-                DialogueState = "未运行",
-                StageSummary = cancelled ? "当前阶段：已停止" : "当前阶段：启动未完成",
+                DialogueState = "Not running",
+                StageSummary = cancelled ? "Current stage: Stopped" : "Current stage: Startup not completed",
                 Error = cancelled ? "" : exception.Message
             });
             return false;
         }
     }
 
-    /// <summary>立即拒绝新帧、取消启动与试听，并请求控制器停止；返回需要等待的收尾任务。</summary>
+    /// <summary>Immediately reject new frames, cancel startup and audition, and request the controller to stop; return to the finishing task that needs to be waited for. </summary>
     private Task BeginStop(bool applicationExit)
     {
         _overlay.StopRequested();
@@ -248,7 +248,7 @@ public sealed partial class QuestVoiceService : IDisposable
         return Task.WhenAll(_controller.StopAsync(abortBackend: applicationExit), encoding);
     }
 
-    /// <summary>在持有 _operations 时等待排空并更新状态；已发出的 HTTP 保留串行排空策略。</summary>
+    /// <summary>Waiting for draining and updating status while holding _operations; issued HTTP retains serial draining policy. </summary>
     private async Task FinishStopAsync(Task stopping)
     {
         try
@@ -257,8 +257,8 @@ public sealed partial class QuestVoiceService : IDisposable
             {
                 IsRunning = false,
                 IsBusy = true,
-                Session = "停止中；等待已发出的后端请求收尾",
-                StageSummary = "当前阶段：正在停止并排空已发出的请求"
+                Session = "Stopping; waiting for the completion of the backend request that has been sent",
+                StageSummary = "Current stage: Stopping and draining issued requests"
             });
             await stopping.ConfigureAwait(false);
             if (_logger.IsEnabled(LogLevel.Debug)) _logger.LogDebug("QuestVoice final metrics {@Metrics}", _factory.Metrics.Snapshot());
@@ -274,16 +274,16 @@ public sealed partial class QuestVoiceService : IDisposable
             {
                 IsBusy = false,
                 IsRunning = false,
-                Session = "已停止",
-                OverallStatus = s.BackendUnknown || !string.IsNullOrEmpty(s.Error) ? "异常" : "已停止",
+                Session = "Stopped",
+                OverallStatus = s.BackendUnknown || !string.IsNullOrEmpty(s.Error) ? "abnormal" : "Stopped",
                 OverallStatusState = s.BackendUnknown || !string.IsNullOrEmpty(s.Error) ? QuestVoiceStageState.Failed : QuestVoiceStageState.Pending,
-                DialogueState = "未运行",
-                StageSummary = "当前阶段：已停止",
-                Ocr = "已停止",
-                Playback = "已停止",
-                Capture = "已停止采样"
+                DialogueState = "Not running",
+                StageSummary = "Current stage: Stopped",
+                Ocr = "Stopped",
+                Playback = "Stopped",
+                Capture = "Sampling stopped"
             });
-            Diagnose("自动配音已停止");
+            Diagnose("Automatic dubbing has stopped");
             _overlay.Stopped();
         }
         catch (Exception exception)
@@ -292,41 +292,41 @@ public sealed partial class QuestVoiceService : IDisposable
             {
                 IsRunning = false,
                 IsBusy = false,
-                Session = "停止时发生错误",
-                OverallStatus = "异常",
+                Session = "An error occurred while stopping",
+                OverallStatus = "abnormal",
                 OverallStatusState = QuestVoiceStageState.Failed,
-                StageSummary = "当前阶段：停止时发生错误",
+                StageSummary = "Current stage: An error occurred while stopping",
                 Error = exception.Message
             });
             _overlay.StopFailed();
-            _logger.LogError(exception, "QuestVoice 停止时发生错误");
+            _logger.LogError(exception, "An error occurred while QuestVoice stopped");
         }
     }
 
-    /// <summary>未运行时说明原因，让卡片区分“已关闭”“等待截图器”“任务中暂停”和“设置中暂停”。</summary>
+    /// <summary>Explain the reason when it is not running, and let the card distinguish between "closed", "waiting for screenshot taker", "paused in task" and "paused in settings". </summary>
     private void UpdateIdleStatus()
     {
         if (_controller.IsRunning) return;
-        var reason = !_config.QuestVoiceConfig.Enabled ? "已关闭"
-            : _runtime.Current is not { IsStopping: false } ? "等待启动截图器"
-            : _dispatcher.IsInTask ? "独立任务运行中，已暂停"
-            : Volatile.Read(ref _settingsEditors) > 0 ? "设置窗口打开中，已暂停"
+        var reason = !_config.QuestVoiceConfig.Enabled ? "Closed"
+            : _runtime.Current is not { IsStopping: false } ? "Waiting for the screenshot capturer to start"
+            : _dispatcher.IsInTask ? "The independent task is running and has been suspended."
+            : Volatile.Read(ref _settingsEditors) > 0 ? "The settings window is open and has been paused."
             : null;
-        // 启动失败等情况保留已有的错误说明。
+        // In case of startup failure and other situations, the existing error description is retained.
         if (reason is not null) Update(s => s.IsBusy ? s : s with { Session = reason });
     }
 
-    /// <summary>只复制必要帧；不在调度线程编码、OCR、等待任务或调用 UI。</summary>
+    /// <summary> Only necessary frames are copied; no thread encoding, OCR, wait tasks, or UI calls are scheduled. </summary>
     private void OnCaptured(Mat frame)
     {
         lock (_captureGate)
         {
-            // 退订前已被宿主取得的旧回调可能迟到；停止后不再改变本轮最终计数。
+            // Old callbacks that have been obtained by the host before unsubscribing may be late; after stopping, the final count of this round will not be changed.
             if (!_sampling) return;
             var metrics = _factory.Metrics;
             metrics.Record(QuestVoiceMetric.ReceivedFrame);
             var now = Stopwatch.GetTimestamp();
-            // 与实时触发器一致：暂停拾取（暂停热键、战斗、传送、选 F 选项）期间不处理帧，会话保留。
+            // Consistent with real-time triggers: frames are not processed during paused pickup (pause hotkey, combat, teleport, F option) and the session is preserved.
             if (RunnerContext.Instance.AutoPickTriggerStopCount > 0 || !_encoding.IsCompleted || _controller.IsObserving
                 || (_lastCapture != 0 && Stopwatch.GetElapsedTime(_lastCapture, now).TotalMilliseconds < _sampleInterval))
             { metrics.Record(QuestVoiceMetric.FilteredFrame); return; }
@@ -347,8 +347,8 @@ public sealed partial class QuestVoiceService : IDisposable
                         var exitStart = Stopwatch.GetTimestamp();
                         var exit = DialogueExitDetector.HasConfirmedExit(copy);
                         metrics.Record(QuestVoiceMetric.ExitEvidence, Stopwatch.GetTimestamp() - exitStart);
-                        // 编码结果直接移交给控制器，不再额外复制。
-                        if (_controller.TryObserve(bytes, at, exit)) Update(s => s with { Capture = $"已采样 {copy.Width}×{copy.Height} · {_sampleInterval} ms" });
+                        // The encoding results are handed over directly to the controller without additional copying.
+                        if (_controller.TryObserve(bytes, at, exit)) Update(s => s with { Capture = $"Sampled {copy.Width}×{copy.Height} · {_sampleInterval} ms" });
                         var completedAt = Stopwatch.GetTimestamp();
                         if (completedAt >= _nextMetricsAt)
                         {
@@ -362,49 +362,49 @@ public sealed partial class QuestVoiceService : IDisposable
         }
     }
 
-    /// <summary>静态资源和路由校验运行在工作线程，不阻塞窗口。</summary>
+    /// <summary>Static resource and route verification run in the working thread and do not block the window. </summary>
     public async Task ValidateAsync(CancellationToken token = default)
     {
         var result = await Task.Run(() => _factory.ValidateAsync(token), token).ConfigureAwait(false);
         Update(s => s with { Validation = result.Detail, Routing = result.RoutingSummary });
     }
 
-    /// <summary>用户在手动恢复后明确确认；不把探测成功伪装成远端已空闲。确认后按开关重新启动。</summary>
+    /// <summary>User explicitly confirms after manual recovery; does not disguise successful detection as the remote end is idle. After confirmation, press the switch to restart. </summary>
     public void ConfirmBackendRestarted()
     {
-        if (Status.IsRunning || Status.IsBusy) throw new InvalidOperationException("请先停止自动配音。");
+        if (Status.IsRunning || Status.IsBusy) throw new InvalidOperationException("Please stop automatic dubbing first.");
         Update(s => s with
         {
             BackendUnknown = false,
-            Tts = "已确认后端重启；合成待验证",
+            Tts = "Backend restart confirmed; synthesis pending verification",
             Error = "",
-            OverallStatus = "已停止",
+            OverallStatus = "Stopped",
             OverallStatusState = QuestVoiceStageState.Pending
         });
         RequestApply();
     }
 
-    /// <summary>只响应开关变化，其他设置在下次启动时生效。</summary>
+    /// <summary>Only responds to switch changes, other settings will take effect the next time you start. </summary>
     private void OnConfigChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(QuestVoiceConfig.Enabled)) RequestApply();
     }
 
-    /// <summary>独立任务或脚本开始时停止，结束后按开关恢复。</summary>
+    /// <summary>Stop when an independent task or script starts, and press the switch to resume after it ends. </summary>
     private void OnTaskModeChanged(object? sender, bool inTask) => RequestApply();
 
-    /// <summary>绑定状态来自宿主，不猜测游戏进程。</summary>
+    /// <summary>The binding status comes from the host and does not guess the game process. </summary>
     private void RefreshGame() => Update(s => s with { Game = _runtime.Current is { } runtime && !runtime.IsStopping
-        ? $"已绑定 · PID {runtime.Window.ProcessId}" : "未绑定游戏；请先在启动页启用截图" });
+        ? $"Bound · PID {runtime.Window.ProcessId}" : "The game is not bound; please enable screenshots on the startup page first" });
 
-    /// <summary>截图器启动后按开关自动开始。</summary>
+    /// <summary>Press the switch to start automatically after the screenshot maker is started. </summary>
     private void OnRuntimeStarted(object? sender, EventArgs e)
     {
         RefreshGame();
         RequestApply();
     }
 
-    /// <summary>截图器停止或窗口失效时自动排空，后台故障必须被观察。</summary>
+    /// <summary>Automatically drains when the screenshot maker stops or the window fails. Background failures must be observed. </summary>
     private void OnRuntimeStopped(object? sender, EventArgs e)
     {
         if (_controller.IsRunning) _overlay.Disconnected();
@@ -412,7 +412,7 @@ public sealed partial class QuestVoiceService : IDisposable
         RequestApply();
     }
 
-    /// <summary>App.OnExit 已异步排空；此处只移除进程级事件。</summary>
+    /// <summary>App.OnExit has been drained asynchronously; only process-level events are removed here. </summary>
     public void Dispose()
     {
         _dispatcher.FrameCaptured -= OnCaptured;
@@ -425,13 +425,13 @@ public sealed partial class QuestVoiceService : IDisposable
         _controller.ObservationFailed -= OnObservationFailed;
     }
 
-    /// <summary>设置窗口的暂停租约；释放后恢复，重复释放无副作用。</summary>
+    /// <summary>Set the window's suspended lease; resume after release, and repeated releases have no side effects. </summary>
     private sealed class SettingsEditLease(QuestVoiceService owner) : IDisposable
     {
-        /// <summary>是否已经释放。</summary>
+        /// Whether <summary> has been released. </summary>
         private int _disposed;
 
-        /// <summary>归还暂停计数并按期望状态恢复。</summary>
+        /// <summary>Return the pause count and resume as expected. </summary>
         public void Dispose()
         {
             if (Interlocked.Exchange(ref _disposed, 1) != 0) return;

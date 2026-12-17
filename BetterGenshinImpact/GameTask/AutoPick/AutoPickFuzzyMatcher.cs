@@ -7,58 +7,58 @@ using System.Linq;
 namespace BetterGenshinImpact.GameTask.AutoPick;
 
 /// <summary>
-/// 白名单模式的 OCR 单字模糊匹配规则
+/// OCR single word fuzzy matching rules in whitelist mode
 /// </summary>
-/// <param name="Pattern">匹配模式，其中的 〇 恰好匹配一个任意字</param>
-/// <param name="Text">准确名称，拾取后日志按它输出</param>
+/// <param name="Pattern">match pattern, in which 〇 matches exactly one arbitrary word</param>
+/// <param name="Text">Accurate name, after picking up the log, press it to output </param>
 public sealed record AutoPickFuzzyRule(string Pattern, string Text);
 
 /// <summary>
-/// 白名单模式的 OCR 单字模糊匹配器。
-/// 按 〇 的位置把 OCR 文本改写成查找键，再做一次哈希查找判断是否命中，
-/// 成本只与该长度下不同的 〇 位置组合数有关，与规则条数无关，匹配过程没有堆分配。
-/// 构建后只读，可以直接在截图线程上使用。
+/// OCR single word fuzzy matcher in whitelist mode.
+/// Press the 〇 position to rewrite the OCR text into the search key, and do a hash search again to determine whether it is hit.
+/// The cost is only related to the number of different 0 position combinations under the length and has nothing to do with the number of rules. There is no heap allocation during the matching process.
+/// Read-only after build, can be used directly on the screenshot thread.
 /// </summary>
 /// <remarks>
-/// 暂不处理的场景：
-/// 1. 认错导致字数变化（一个字拆成两个、漏字），〇 只匹配恰好一个字；
-/// 2. 〇 在首尾位置时，若 OCR 把该字认成非汉字，ProcessOcrText 会把它裁掉，长度变化后不会命中；
-/// 3. 扩展 B 区等代理对汉字按 UTF-16 字符比较，现有 ProcessOcrText 也只处理基本区汉字。
+/// Scenarios not yet dealt with:
+/// 1. The number of words changes due to misrecognition (one word is split into two, missing words), 〇 only matches exactly one word;
+/// 2. When 〇 is at the beginning and end, if OCR recognizes the character as a non-Chinese character, ProcessOcrText will cut it off and will not hit the character after the length changes;
+/// 3. Extended area B and other agents compare Chinese characters based on UTF-16 characters. The existing ProcessOcrText only processes Chinese characters in the basic area.
 /// </remarks>
 public sealed class AutoPickFuzzyMatcher
 {
     /// <summary>
-    /// 单字通配符，游戏正文不会出现
+    /// Single word wildcard, the game text will not appear
     /// </summary>
     public const char Wildcard = '〇';
 
     /// <summary>
-    /// 规则最大长度，保证匹配时 stackalloc 的缓冲区足够小
+    /// The maximum length of the rule to ensure that the stackalloc buffer is small enough when matching
     /// </summary>
     public const int MaxLength = 64;
 
     /// <summary>
-    /// 没有任何规则的匹配器
+    /// Matcher without any rules
     /// </summary>
     public static AutoPickFuzzyMatcher Empty { get; } = new([]);
 
     /// <summary>
-    /// 以匹配模式为键的规则表，用 span 查找，不分配字符串
+    /// Rule table keyed by matching pattern, searched with span, no string assigned
     /// </summary>
     private readonly FrozenDictionary<string, AutoPickFuzzyRule>.AlternateLookup<ReadOnlySpan<char>> _lookup;
 
     /// <summary>
-    /// 下标为文本长度，值为该长度下不同的 〇 位置组合，按 〇 数量升序
+    /// The subscript is the length of the text, and the value is the different combinations of 〇 positions under this length, in ascending order of 〇 quantity.
     /// </summary>
     private readonly int[][][] _wildcardPositionsByLength;
 
     /// <summary>
-    /// 构建匹配器，规则须先经过 <see cref="Validate"/> 校验
+    /// To build a matcher, the rules must first pass <see cref="Validate"/> verification
     /// </summary>
-    /// <param name="rules">已校验的规则，匹配模式相同时只保留第一条</param>
+    /// <param name="rules">Verified rules, if the matching modes are the same, only the first </param> is retained
     public AutoPickFuzzyMatcher(IEnumerable<AutoPickFuzzyRule> rules)
     {
-        // 1. 按匹配模式去重，保留文件中的先后顺序
+        // 1. Remove duplicates according to the matching pattern and retain the order in the files.
         var uniqueRules = new List<AutoPickFuzzyRule>();
         var patterns = new HashSet<string>(StringComparer.Ordinal);
         foreach (var rule in rules)
@@ -69,7 +69,7 @@ public sealed class AutoPickFuzzyMatcher
             }
         }
 
-        // 2. 收集每个长度下不同的 〇 位置组合
+        // 2. Collect different 〇 position combinations under each length
         var maxLength = uniqueRules.Count == 0 ? 0 : uniqueRules.Max(rule => rule.Pattern.Length);
         var groupsByLength = new List<int[]>?[maxLength + 1];
         foreach (var rule in uniqueRules)
@@ -82,7 +82,7 @@ public sealed class AutoPickFuzzyMatcher
             }
         }
 
-        // 3. 〇 少的组合先查，使更具体的规则优先；OrderBy 是稳定排序，数量相同时保持文件顺序
+        // 3. 〇 The combination with the smallest number is checked first, giving priority to more specific rules; OrderBy is a stable sort, and the order of files is maintained when the numbers are the same.
         _wildcardPositionsByLength = groupsByLength
             .Select(groups => groups is null ? Array.Empty<int[]>() : groups.OrderBy(group => group.Length).ToArray())
             .ToArray();
@@ -93,35 +93,35 @@ public sealed class AutoPickFuzzyMatcher
     }
 
     /// <summary>
-    /// 校验一条规则
+    /// Check a rule
     /// </summary>
-    /// <param name="pattern">匹配模式</param>
-    /// <param name="text">准确名称</param>
-    /// <returns>不合法的原因；合法时返回 null</returns>
+    /// <param name="pattern">matches pattern</param>
+    /// <param name="text">Exact name</param>
+    /// <returns>The reason why it is illegal; if it is legal, return null</returns>
     public static string? Validate(string? pattern, string? text)
     {
         if (string.IsNullOrEmpty(pattern) || string.IsNullOrEmpty(text))
         {
-            return "匹配模式和准确名称不能为空";
+            return "Match pattern and exact name cannot be empty";
         }
 
         if (pattern.Length != text.Length)
         {
-            return "匹配模式和准确名称的字数不同";
+            return "Match pattern and exact name have different word count";
         }
 
         if (pattern.Length > MaxLength)
         {
-            return $"字数超过 {MaxLength}";
+            return $"Word count exceeds {MaxLength}";
         }
 
-        // 逐字检查：〇 位置任意，其余位置必须与准确名称一致
+        // Verbatim check: 〇 The position is arbitrary, the remaining positions must be consistent with the exact name
         var wildcardCount = 0;
         for (var i = 0; i < pattern.Length; i++)
         {
             if (text[i] == Wildcard)
             {
-                return $"准确名称中不能包含 {Wildcard}";
+                return $"Exact name cannot contain {Wildcard}";
             }
 
             if (pattern[i] == Wildcard)
@@ -130,35 +130,35 @@ public sealed class AutoPickFuzzyMatcher
             }
             else if (pattern[i] != text[i])
             {
-                return $"第 {i + 1} 个字与准确名称不一致";
+                return $"No.{i + 1}Characters are inconsistent with the exact name";
             }
         }
 
         if (wildcardCount == 0)
         {
-            return $"匹配模式中没有 {Wildcard}";
+            return $"No {Wildcard} in match pattern";
         }
 
-        // 全是 〇 会匹配任意同字数的文本
+        // All 〇 will match any text with the same number of words.
         if (wildcardCount == pattern.Length)
         {
-            return "匹配模式至少要保留一个确定的字";
+            return "The matching pattern must retain at least one certain word";
         }
 
         return null;
     }
 
     /// <summary>
-    /// 尝试用模糊规则匹配 OCR 文本
+    /// Try matching OCR text with fuzzy rules
     /// </summary>
-    /// <param name="text">经过 ProcessOcrText 处理后的 OCR 文本</param>
-    /// <param name="rule">命中的规则</param>
-    /// <returns>是否命中</returns>
+    /// <param name="text">OCR text </param> processed by ProcessOcrText
+    /// <param name="rule">Rules for Hits</param>
+    /// Whether <returns> hits </returns>
     public bool TryMatch(string text, [NotNullWhen(true)] out AutoPickFuzzyRule? rule)
     {
         rule = null;
 
-        // 大多数文本在这里返回：长度超出范围，或该长度没有规则
+        // Most text is returned here: the length is out of range, or there is no rule for that length
         if ((uint)text.Length >= (uint)_wildcardPositionsByLength.Length)
         {
             return false;
@@ -170,11 +170,11 @@ public sealed class AutoPickFuzzyMatcher
             return false;
         }
 
-        // 长度不超过 MaxLength，栈上分配即可
+        // The length does not exceed MaxLength and can be allocated on the stack.
         Span<char> key = stackalloc char[text.Length];
         foreach (var positions in positionGroups)
         {
-            // 把 OCR 文本对应位置换成 〇，得到的串如果正好是某条规则的匹配模式，就算命中
+            // Replace the corresponding position of the OCR text with 0. If the string obtained happens to be the matching pattern of a certain rule, it will be a hit.
             text.AsSpan().CopyTo(key);
             foreach (var position in positions)
             {
@@ -192,7 +192,7 @@ public sealed class AutoPickFuzzyMatcher
     }
 
     /// <summary>
-    /// 取出匹配模式中所有 〇 的位置
+    /// Get all 0 positions in the matching pattern
     /// </summary>
     private static int[] GetWildcardPositions(string pattern)
     {

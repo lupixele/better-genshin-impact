@@ -23,32 +23,32 @@ using Newtonsoft.Json;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice;
 
-/// <summary>把 BetterGI 持久化配置转换为原业务核心快照，不依赖 WinUI 或源仓库。</summary>
+/// <summary>Convert BetterGI persistence configuration into the original business core snapshot, without relying on WinUI or source repository. </summary>
 public sealed class QuestVoiceSessionFactory(QuestVoiceConfig config, string programDirectory,
     OcrFactory? ocr = null, InferenceRuntimeService? runtime = null) : IQuestVoiceSessionFactory
 {
-    /// <summary>全局 OCR 工厂，自动配音直接使用它的模型和推理设置；只有组件测试可以为空。</summary>
+    /// <summary>Global OCR factory, automatic dubbing uses its model and inference settings directly; only component tests can be empty. </summary>
     private readonly OcrFactory? _ocr = ocr;
-    /// <summary>全局推理运行时，用于诊断显示 OCR 实际设备；只有组件测试可以为空。</summary>
+    /// <summary>Global inference runtime, used for diagnostics to display OCR actual devices; only component tests can be empty. </summary>
     private readonly InferenceRuntimeService? _runtime = runtime;
-    /// <summary>沿用来源项目经过验证的稳定窗口和差分参数。</summary>
+    /// <summary>Inherit the proven stability window and differential parameters of the source project. </summary>
     public static ContinuousSettings ContinuousDefaults { get; } = new(350, 3, 1500, 600, 2000, 256, 32, .01);
-    /// <summary>每次Create生成独立计数器，Service仅观察当前运行会话。</summary>
+    /// <summary>Each Create generates an independent counter, and Service only observes the current running session. </summary>
     public QuestVoiceMetrics Metrics { get; private set; } = new();
-    /// <summary>部署与诊断资源所在目录。</summary>
+    /// <summary>The directory where deployment and diagnostic resources are located. </summary>
     public string ConfigurationDirectory => Path.Combine(programDirectory, "User", "QuestVoice");
-    /// <summary>管理器读取实际选择的目录，不依赖当前进程工作目录。</summary>
+    /// <summary>The manager reads the actual selected directory, independent of the current process working directory. </summary>
     public string RoutingCatalogPath => Resolve(config.RoutingCatalogPath);
-    /// <summary>未指定实例的历史 GPT profile 按用户原来的本地/远程选择解释。</summary>
+    /// <summary>Historical GPT profiles for unspecified instances are interpreted according to the user's original local/remote selection. </summary>
     public bool RoutingServerSidePaths => config.UseRemoteService;
-    /// <summary>序列化首次资源部署，避免并发检查读取半份示例。</summary>
+    /// <summary>Serialize the first resource deployment to avoid concurrent checking and reading half of the sample. </summary>
     private readonly SemaphoreSlim _resourceGate = new(1, 1);
-    /// <summary>本次设置的规范化路径，不依赖进程工作目录。</summary>
+    /// <summary>The normalized path set this time does not depend on the process working directory. </summary>
     private string Resolve(string path) => Path.GetFullPath(path, programDirectory);
-    /// <summary>旧配置仍引用已移除引擎时回退到 GPT-SoVITS，避免升级后无法启动。</summary>
+    /// <summary>Fall back to GPT-SoVITS when the old configuration still references the removed engine to avoid being unable to start after upgrade. </summary>
     private string SelectedProviderId => TtsProviderRegistry.IsRegistered(config.ProviderId) ? config.ProviderId : "gpt-sovits";
 
-    /// <summary>只创建缺失的示例，不覆盖用户编辑的外置映射或布局。</summary>
+    /// <summary>Only creates missing examples and does not overwrite user-edited external mappings or layouts. </summary>
     public async Task EnsureResourcesAsync(CancellationToken token)
     {
         await _resourceGate.WaitAsync(token).ConfigureAwait(false);
@@ -61,7 +61,7 @@ public sealed class QuestVoiceSessionFactory(QuestVoiceConfig config, string pro
                 if (File.Exists(path)) continue;
                 await using var input = typeof(QuestVoiceSessionFactory).Assembly.GetManifestResourceStream(
                     "BetterGenshinImpact.Resources.QuestVoice." + resource)
-                    ?? throw new InvalidOperationException("缺少内嵌的 QuestVoice 布局资源：" + resource);
+                    ?? throw new InvalidOperationException("Missing embedded QuestVoice layout resources:" + resource);
                 var temporary = path + ".seed-" + Guid.NewGuid().ToString("N");
                 try
                 {
@@ -70,7 +70,7 @@ public sealed class QuestVoiceSessionFactory(QuestVoiceConfig config, string pro
                         await input.CopyToAsync(output, token).ConfigureAwait(false);
                     token.ThrowIfCancellationRequested();
                     try { File.Move(temporary, path, overwrite: false); }
-                    catch (IOException) when (File.Exists(path)) { /* 另一实例已完成部署，不覆盖。 */ }
+                    catch (IOException) when (File.Exists(path)) { /* Another instance has been deployed and is not overwritten. */ }
                 }
                 finally { if (File.Exists(temporary)) File.Delete(temporary); }
             }
@@ -78,11 +78,11 @@ public sealed class QuestVoiceSessionFactory(QuestVoiceConfig config, string pro
         finally { _resourceGate.Release(); }
     }
 
-    /// <summary>校验地址、采样、文件和路由引用；不声称已经连接 TTS 或运行 OCR。</summary>
+    /// <summary>Verifies addresses, samples, files, and route references; does not claim to have connected to TTS or run OCR. </summary>
     public async Task<QuestVoiceValidation> ValidateAsync(CancellationToken token)
     {
         var errors = new List<string>();
-        var routingSummary = "固定声线；所有角色使用默认 NPC 声线。";
+        var routingSummary = "Fixed voices; all characters use default NPC voices.";
         try
         {
             token.ThrowIfCancellationRequested();
@@ -90,11 +90,11 @@ public sealed class QuestVoiceSessionFactory(QuestVoiceConfig config, string pro
             var settings = CreateTtsSettings();
             var capabilities = TtsProviderRegistry.GetInfo(settings.Provider!.ProviderId).Capabilities;
             if (config.SampleIntervalMilliseconds is < 50 or > 500)
-                errors.Add("捕获采样间隔必须为 50～500 毫秒。");
+                errors.Add("The capture sampling interval must be 50 to 500 milliseconds.");
 
-            // 启动时创建不可变快照，运行中编辑配置不会改变某一轮的声线或布局。
+            // Immutable snapshots are created on startup, and configurations can be edited on the fly without changing the sound or layout of a round.
             var voice = settings.Voice;
-            // OCR 直接使用 BetterGI 全局 OCR 的模型设置，不需要用户准备模型文件；这里只保留配音自己的接受阈值。
+            // OCR directly uses BetterGI's global OCR model settings, and does not require users to prepare model files; only the dubbing's own acceptance threshold is retained here.
             var ocr = new OcrSettings();
             var scene = new SceneSettings(Path.Combine(ConfigurationDirectory, "auto-scene.json"));
             await new SceneCatalog().LoadAsync(scene.CatalogPath, token).ConfigureAwait(false);
@@ -103,30 +103,30 @@ public sealed class QuestVoiceSessionFactory(QuestVoiceConfig config, string pro
             {
                 var selectedRouting = new RoutingSettings(RoutingCatalogPath, RoutingServerSidePaths);
                 var catalog = (await new SpeakerCatalogLoader().LoadAsync(selectedRouting.CatalogPath, token, selectedRouting.ServerSidePaths).ConfigureAwait(false)).Catalog;
-                // 旧目录在普通引擎下继续保持原来的固定声音语义；保存升级后显式启用通用映射。
+                // The old catalog continues to maintain the original fixed sound semantics under the normal engine; universal mapping is explicitly enabled after saving and upgrading.
                 if (capabilities.VoiceAssets || catalog.Version >= 2) routing = selectedRouting;
-                // 主角和昵称直接由原路由器解释；这里提供只读摘要。
-                routingSummary = $"角色 {catalog.Speakers.Count} 项，声线 {catalog.Voices.Count} 项；旅行者：{catalog.ProtagonistId ?? "未指定"}；"
-                    + $"昵称：{string.Join("、", catalog.PlayerNames)}；NPC：{catalog.FallbackVoiceId ?? voice.Name}";
+                // Protagonists and nicknames are interpreted directly by the original router; a read-only summary is provided here.
+                routingSummary = $"Role{catalog.Speakers.Count}item, voice{catalog.Voices.Count}item; traveler:{catalog.ProtagonistId ?? "not specified"}；"
+                    + $"Nick name:{string.Join("、", catalog.PlayerNames)}；NPC：{catalog.FallbackVoiceId ?? voice.Name}";
                 if (routing is not null && catalog.FallbackVoiceId is null && capabilities.VoiceAssets) CheckVoice(voice, errors);
                 foreach (var binding in routing is null ? Array.Empty<RoutingVoice>() : catalog.Voices)
                 {
-                    // Provider 参数和资源分别校验；普通声音不读取 GPT 权重。
+                    // Provider parameters and resources are verified separately; ordinary sounds do not read GPT weights.
                     try { CreateVoiceSettings(binding); }
-                    catch (Exception exception) { errors.Add($"声线 {binding.Id}：{exception.Message}"); }
+                    catch (Exception exception) { errors.Add($"Voice {binding.Id}: {exception.Message}"); }
                     var reason = await RoutingVoiceAssets.UnavailableAsync(binding, token, selectedRouting.ServerSidePaths).ConfigureAwait(false);
                     if (reason is not null && (catalog.MissingVoicePolicy == MissingVoicePolicy.Fail
                         || string.Equals(binding.Id, catalog.FallbackVoiceId, StringComparison.OrdinalIgnoreCase)))
-                        errors.Add($"声线 {binding.Id}：{reason}");
+                        errors.Add($"Voice {binding.Id}: {reason}");
                 }
             }
             else if (capabilities.VoiceAssets) CheckVoice(voice, errors);
-            else routingSummary = "角色路由已关闭，使用当前引擎默认声线。";
+            else routingSummary = "Character routing is turned off and the current engine default voice lines are used.";
             settings = settings with { Ocr = ocr, Scene = scene, Routing = routing };
             if (routing is not null) settings = settings with { Protocol = settings.Protocol! with
                 { StreamingMode = config.StreamingEnabled, StreamPlayback = config.StreamingEnabled } };
             return new(errors.Count == 0, errors.Count == 0
-                ? "文件与路由校验通过；OCR 推理、后端合成和音频输出待实际运行验证。"
+                ? "File and routing verification passed; OCR inference, back-end synthesis and audio output need to be verified by actual operation."
                 : string.Join(Environment.NewLine, errors), routingSummary, settings);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
@@ -137,7 +137,7 @@ public sealed class QuestVoiceSessionFactory(QuestVoiceConfig config, string pro
         }
     }
 
-    /// <summary>仅构造 TTS 快照，测试语音不要求 OCR 模型或截图环境。</summary>
+    /// <summary>Only constructs TTS snapshots, testing speech does not require an OCR model or screenshot environment. </summary>
     public AppSettings CreateTtsSettings(bool validateProvider = true)
     {
         var providerId = SelectedProviderId;
@@ -146,28 +146,28 @@ public sealed class QuestVoiceSessionFactory(QuestVoiceConfig config, string pro
             ExtraConfig(providerId)?.VoiceId ?? "", validateProvider);
     }
 
-    /// <summary>设置页指定引擎的旧默认声线快照，沿用生产路径与实例解析，不改变全局引擎。</summary>
+    /// <summary>The old default voice snapshot of the specified engine on the settings page, using the production path and instance analysis, does not change the global engine. </summary>
     public AppSettings CreateProviderSettings(string providerId, bool validateProvider = true) => CreateTtsSettings(providerId,
         TtsProviderRegistry.GetInfo(providerId).Capabilities.ServerConnection && (ExtraConfig(providerId)?.UseRemote ?? config.UseRemoteService) ? "remote" : "local",
         ExtraConfig(providerId)?.VoiceId ?? "", validateProvider);
 
-    /// <summary>资源草稿验证使用与运行时一致的相对路径基准。</summary>
+    /// <summary>Resource draft validation uses a relative path baseline that is consistent with the runtime. </summary>
     public string ProgramDirectory => programDirectory;
 
-    /// <summary>读取新增引擎的独立配置；GPT-SoVITS 使用顶层字段，返回空。</summary>
+    /// <summary>Read the independent configuration of the newly added engine; GPT-SoVITS uses the top-level field and returns empty. </summary>
     public QuestVoiceEngineConfig? ExtraConfig(string providerId)
     {
-        // 缺省条目在配置加载时由 QuestVoiceConfig 补齐，这里只读取，不改写配置。
+        // The default entries are completed by QuestVoiceConfig when the configuration is loaded. Here, only the configuration is read and the configuration is not modified.
         return config.ExtraProviders.GetValueOrDefault(providerId);
     }
 
-    /// <summary>为一个明确 Provider/实例构造快照，不改写用户配置或另一实例的路径。</summary>
+    /// <summary>Constructs a snapshot of an explicit Provider/instance without overwriting user configuration or the path to another instance. </summary>
     private AppSettings CreateTtsSettings(string providerId, string instanceId, string providerVoiceId, bool validateProvider,
         VoiceBinding? binding = null)
     {
         var info = TtsProviderRegistry.GetInfo(providerId);
         if (instanceId is not ("local" or "remote") || (!info.Capabilities.ServerConnection && instanceId == "remote"))
-            throw new VoiceException(VoiceErrorCode.Configuration, "所选声线引用了未配置的服务实例：" + instanceId);
+            throw new VoiceException(VoiceErrorCode.Configuration, "The selected voice references an unconfigured service instance:" + instanceId);
         var remote = info.Capabilities.ServerConnection && instanceId == "remote";
         var extra = ExtraConfig(providerId);
         var address = extra is null ? remote ? config.RemoteServiceUrl : config.ServiceUrl
@@ -183,7 +183,7 @@ public sealed class QuestVoiceSessionFactory(QuestVoiceConfig config, string pro
             remote ? config.RemoteSovitsWeightsPath.Trim() : ResolveOptional(config.SovitsWeightsPath),
             remote ? config.RemoteReferenceAudioPath.Trim() : ResolveOptional(config.ReferenceAudioPath),
             remote ? config.RemotePromptText : config.PromptText, ServerSidePaths: remote);
-        // 无资产的 Provider 完全不解析旧版路径（包括客户端平台不支持的旧值）。
+        // Assetless providers do not resolve legacy paths at all (including legacy values ​​that are not supported by the client platform).
         var streaming = info.Capabilities.Streaming && config.StreamingEnabled;
         var providerReference = new TtsProviderSettings(info.Id, remote ? "remote" : "local", providerVoiceId);
         voice = voice with { Provider = providerReference };
@@ -198,11 +198,11 @@ public sealed class QuestVoiceSessionFactory(QuestVoiceConfig config, string pro
         return settings;
     }
 
-    /// <summary>指定 profile 的实例与声音快照，供运行时和试听复用。</summary>
+    /// <summary>Specify profile instances and sound snapshots for runtime and listening reuse. </summary>
     public AppSettings CreateVoiceSettings(RoutingVoice profile, bool validateProvider = true)
         => ResolveVoiceSettings(RoutingVoiceAssets.Snapshot(profile), validateProvider);
 
-    /// <summary>绑定只携带声音引用和资产；连接、超时、语言等继续来自实例设置。</summary>
+    /// <summary>Bindings only carry sound references and assets; connections, timeouts, languages, etc. continue to come from instance settings. </summary>
     private AppSettings ResolveVoiceSettings(VoiceBinding binding, bool validateProvider = true)
     {
         var reference = binding.Provider;
@@ -220,7 +220,7 @@ public sealed class QuestVoiceSessionFactory(QuestVoiceConfig config, string pro
         } };
     }
 
-    /// <summary>克隆启动配置后创建分派器，运行期间 UI 编辑不会改变地址或实例。</summary>
+    /// <summary> Create a dispatcher after cloning the startup configuration. UI editing will not change the address or instance during runtime. </summary>
     public ITtsProvider CreateRoutingProvider()
     {
         var frozenConfig = JsonConvert.DeserializeObject<QuestVoiceConfig>(JsonConvert.SerializeObject(config))!;
@@ -228,40 +228,40 @@ public sealed class QuestVoiceSessionFactory(QuestVoiceConfig config, string pro
         return new RoutedTtsProvider(binding => frozen.ResolveVoiceSettings(binding), TtsProviderRegistry.GetInfo(frozen.SelectedProviderId));
     }
 
-    /// <summary>空路径保留为缺失，避免把程序目录当成文件。</summary>
+    /// <summary>Empty paths are left as missing to avoid treating the program directory as a file. </summary>
     private string ResolveOptional(string? path) => string.IsNullOrWhiteSpace(path) ? "" : Resolve(path.Trim());
-    /// <summary>可读、非空是静态校验，模型格式在实际推理时进一步校验。</summary>
+    /// <summary>Readable and non-empty are static verifications, and the model format is further verified during actual inference. </summary>
     private static void CheckFile(string path, string label, ICollection<string> errors)
     {
         try
         {
             using var file = File.OpenRead(path);
-            if (file.Length == 0) errors.Add(label + "为空：" + path);
+            if (file.Length == 0) errors.Add(label + "Is empty:" + path);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
-        { errors.Add($"{label}缺失或不可读：{path}（{exception.Message}）"); }
+        { errors.Add($"{label} is missing or unreadable: {path} ({exception.Message})"); }
     }
-    /// <summary>兜底必须有可用的成套本机资产。</summary>
+    /// <summary>There must be a complete set of native assets available. </summary>
     private static void CheckVoice(VoiceSettings voice, ICollection<string> errors)
     {
-        foreach (var (path, label) in new[] { (voice.GptWeightsPath, "GPT 权重"),
-                     (voice.SovitsWeightsPath, "SoVITS 权重"), (voice.ReferenceAudioPath, "参考音频") })
+        foreach (var (path, label) in new[] { (voice.GptWeightsPath, "GPT weight"),
+                     (voice.SovitsWeightsPath, "SoVITS weight"), (voice.ReferenceAudioPath, "Reference audio") })
         {
             if (!voice.ServerSidePaths) CheckFile(path, label, errors);
-            else if (string.IsNullOrWhiteSpace(path)) errors.Add(label + "服务器路径不能为空。");
+            else if (string.IsNullOrWhiteSpace(path)) errors.Add(label + "Server path cannot be empty.");
         }
         if (string.IsNullOrWhiteSpace(voice.Name) || string.IsNullOrWhiteSpace(voice.PromptText))
-            errors.Add("请填写默认声线名称及参考音频的逐字原文。");
+            errors.Add("Please fill in the default voice name and the verbatim original text of the reference audio.");
     }
 
-    /// <summary>资源按会话拥有，发生部分创建失败时立刻释放已经创建的资源。</summary>
+    /// <summary>Resources are owned by sessions. When partial creation fails, the created resources will be released immediately. </summary>
     public async Task<IQuestVoiceSession> CreateAsync(CancellationToken token)
     {
         var validation = await ValidateAsync(token).ConfigureAwait(false);
         if (!validation.IsValid || validation.Settings is null) throw new InvalidOperationException(validation.Detail);
-        // 直接使用全局 OCR：模型跟随“OCR 配置”和游戏语言，设备跟随“硬件加速”；这里不另建模型，也不另选设备。
-        var globalOcr = _ocr ?? throw new InvalidOperationException("全局 OCR 不可用：OCR 服务尚未初始化。");
-        var inferenceRuntime = _runtime ?? throw new InvalidOperationException("全局 OCR 不可用：推理运行时尚未初始化。");
+        // Use global OCR directly: the model follows "OCR Configuration" and game language, and the device follows "Hardware Acceleration"; there is no need to create another model or select another device here.
+        var globalOcr = _ocr ?? throw new InvalidOperationException("Global OCR not available: The OCR service has not been initialized.");
+        var inferenceRuntime = _runtime ?? throw new InvalidOperationException("Global OCR not available: The inference runtime has not been initialized.");
         var scratch = Path.Combine(ConfigurationDirectory, "cache", Guid.NewGuid().ToString("N"));
         var settings = validation.Settings with { Output = new(Path.Combine(scratch, "audio")) };
         var engine = settings.Routing is not null ? CreateRoutingProvider() : TtsProviderRegistry.Create(settings.Provider!.ProviderId);

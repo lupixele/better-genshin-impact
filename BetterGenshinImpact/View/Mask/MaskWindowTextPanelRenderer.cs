@@ -7,13 +7,13 @@ using BetterGenshinImpact.Core.Mask;
 namespace BetterGenshinImpact.View.Mask;
 
 /// <summary>
-/// 文字面板（如剧情简介）的绘制实现。遮罩绘制层和编辑模式下的预览共用，保证两者外观一致。
-/// 所有尺寸均为调用方元素的本层单位
+/// The drawing implementation of text panels (such as plot introduction). The mask drawing layer and the preview in edit mode are shared to ensure that both have the same appearance.
+/// All dimensions are in current units of the calling element
 /// </summary>
 internal static class MaskWindowTextPanelRenderer
 {
     /// <summary>
-    /// 各部分尺寸相对正文字号的比例
+    /// The ratio of the size of each part to the main text size
     /// </summary>
     private const double PaddingXRatio = 0.9;
     private const double PaddingYRatio = 0.7;
@@ -28,25 +28,25 @@ internal static class MaskWindowTextPanelRenderer
     private const double SeparatorRatio = 0.04;
 
     /// <summary>
-    /// 面板与可见范围边缘保持的最小距离
+    /// Minimum distance the panel maintains from the edge of the visible range
     /// </summary>
     private const double VisibleAreaMargin = 8;
 
     /// <summary>
-    /// 文字阴影颜色，在亮色游戏画面或透明底板上保持文字轮廓清晰
+    /// Text shadow color to keep text outlines clear on bright game screens or transparent substrates
     /// </summary>
     private static readonly Color TextShadowColor = Color.FromArgb(0xB0, 0, 0, 0);
 
     /// <summary>
-    /// 绘制文字面板：底板与描边 → 标题行（菱形装饰、标题、渐隐分隔线）→ 正文。文字均先绘制阴影再绘制本体
+    /// Draw the text panel: baseboard and stroke → title line (diamond decoration, title, fade divider) → body text. The text is drawn first with shadow and then with the main body.
     /// </summary>
-    /// <param name="dc">绘制上下文</param>
-    /// <param name="panel">面板内容与样式（其中的 Bounds 与 FontSize 由调用方换算后另行传入）</param>
-    /// <param name="bounds">展示区域：面板贴住左上角并按内容收缩，不超过该区域</param>
-    /// <param name="fontSize">正文字号</param>
-    /// <param name="hairline">细线（描边、分隔线）的最小线宽，一般为 1 DIP</param>
-    /// <param name="pixelsPerDip">文字渲染使用的 DPI 比例</param>
-    /// <param name="visibleArea">可见范围，面板超出时平移回来并限制大小；为空时不处理</param>
+    /// <param name="dc">Draw context</param>
+    /// <param name="panel">Panel content and style (Bounds and FontSize are converted by the caller and passed in separately) </param>
+    /// <param name="bounds">Display area: The panel sticks to the upper left corner and shrinks according to the content, not exceeding the area </param>
+    /// <param name="fontSize">Text number</param>
+    /// <param name="hairline">The minimum line width of thin lines (strokes, separation lines), generally 1 DIP</param>
+    /// <param name="pixelsPerDip">DPI ratio used for text rendering</param>
+    /// <param name="visibleArea">Visible range, when the panel exceeds it, it will be moved back and the size will be limited; if it is empty, it will not be processed </param>
     public static void Draw(DrawingContext dc, MaskWindowDrawingTextPanel panel, Rect bounds, double fontSize,
         double hairline, double pixelsPerDip, Rect? visibleArea)
     {
@@ -55,7 +55,7 @@ internal static class MaskWindowTextPanelRenderer
             return;
         }
 
-        // 1. 按正文字号换算各部分尺寸
+        // 1. Convert the size of each part according to the text size
         var style = panel.Style;
         fontSize = Math.Max(1, fontSize);
         var paddingX = fontSize * PaddingXRatio;
@@ -66,7 +66,7 @@ internal static class MaskWindowTextPanelRenderer
         var shadowOffset = Math.Max(hairline, fontSize * ShadowOffsetRatio);
         var borderThickness = Math.Max(hairline, fontSize * BorderRatio);
 
-        // 可用区域 = 展示区域与可见范围的交集（仅用于限制大小，位置在第 4 步平移）
+        // Available area = intersection of display area and visible range (only used to limit size, position is translated in step 4)
         var maxWidth = bounds.Width;
         var maxHeight = bounds.Height;
         if (visibleArea is { IsEmpty: false } area)
@@ -75,7 +75,7 @@ internal static class MaskWindowTextPanelRenderer
             maxHeight = Math.Min(maxHeight, area.Height - VisibleAreaMargin * 2);
         }
 
-        // 2. 标题行：标题文字 + 上下间距 + 分隔线
+        // 2. Title row: title text + top and bottom spacing + separation line
         FormattedText? title = null;
         FormattedText? titleShadow = null;
         var diamondSize = fontSize * DiamondRatio;
@@ -90,13 +90,13 @@ internal static class MaskWindowTextPanelRenderer
             headerHeight = title.Height + titleGap * 2;
         }
 
-        // 3. 正文：宽度和高度受可用区域限制，超出部分以省略号截断
+        // 3. Text: The width and height are limited by the available area, and the excess parts are truncated with ellipses.
         var maxTextWidth = Math.Max(fontSize, maxWidth - paddingX * 2);
         var maxTextHeight = Math.Max(lineHeight, maxHeight - paddingY * 2 - headerHeight);
         var body = CreateBody(panel, style.Foreground, style.Accent, fontSize, lineHeight, maxTextWidth, maxTextHeight, pixelsPerDip);
         var bodyShadow = CreateBody(panel, TextShadowColor, TextShadowColor, fontSize, lineHeight, maxTextWidth, maxTextHeight, pixelsPerDip);
 
-        // 4. 计算面板外框，超出可见范围时平移回来
+        // 4. Calculate the outer frame of the panel and translate it back when it exceeds the visible range.
         var contentWidth = Math.Max(body.Width, title == null ? 0 : titleIndent + title.Width);
         var width = contentWidth + paddingX * 2;
         var height = paddingY * 2 + headerHeight + body.Height;
@@ -108,7 +108,7 @@ internal static class MaskWindowTextPanelRenderer
             y = Math.Max(visible.Top, Math.Min(y, visible.Bottom - VisibleAreaMargin - height));
         }
 
-        // 5. 底板与描边（描边内缩半个线宽，避免被圆角裁切）
+        // 5. Base plate and stroke (the stroke should be reduced by half the line width to avoid being cut by the rounded corners)
         var panelRect = new Rect(x, y, width, height);
         dc.DrawRoundedRectangle(CreateBrush(style.Background), null, panelRect, radius, radius);
         var borderRect = panelRect;
@@ -117,7 +117,7 @@ internal static class MaskWindowTextPanelRenderer
         borderPen.Freeze();
         dc.DrawRoundedRectangle(null, borderPen, borderRect, radius, radius);
 
-        // 6. 标题行
+        // 6. Title line
         var contentLeft = x + paddingX;
         var bodyTop = y + paddingY;
         if (title != null && titleShadow != null)
@@ -127,7 +127,7 @@ internal static class MaskWindowTextPanelRenderer
             dc.DrawText(titleShadow, new Point(contentLeft + titleIndent + shadowOffset, titleTop + shadowOffset));
             dc.DrawText(title, new Point(contentLeft + titleIndent, titleTop));
 
-            // 分隔线从左向右渐隐
+            // Dividers fade from left to right
             var separatorY = titleTop + title.Height + titleGap;
             var separatorBrush = new LinearGradientBrush(WithOpacity(style.Accent, 0.6), WithOpacity(style.Accent, 0), 0);
             separatorBrush.Freeze();
@@ -138,13 +138,13 @@ internal static class MaskWindowTextPanelRenderer
             bodyTop = separatorY + titleGap;
         }
 
-        // 7. 正文
+        // 7. Text
         dc.DrawText(bodyShadow, new Point(contentLeft + shadowOffset, bodyTop + shadowOffset));
         dc.DrawText(body, new Point(contentLeft, bodyTop));
     }
 
     /// <summary>
-    /// 创建面板标题文本（加粗）
+    /// Create panel title text (bold)
     /// </summary>
     private static FormattedText CreateTitle(string title, Color color, double fontSize, double pixelsPerDip)
     {
@@ -159,8 +159,8 @@ internal static class MaskWindowTextPanelRenderer
     }
 
     /// <summary>
-    /// 创建面板正文文本：按宽度自动折行、设置行距，强调区间使用强调色并加粗。
-    /// 阴影与正文须用同一方法创建，保证加粗后的折行位置一致
+    /// Create panel body text: automatically wrap lines according to width, set line spacing, and use accent colors and boldness in emphasized areas.
+    /// The shadow and text must be created using the same method to ensure that the folding position after bolding is consistent.
     /// </summary>
     private static FormattedText CreateBody(MaskWindowDrawingTextPanel panel, Color foreground, Color highlight,
         double fontSize, double lineHeight, double maxTextWidth, double maxTextHeight, double pixelsPerDip)
@@ -203,7 +203,7 @@ internal static class MaskWindowTextPanelRenderer
     }
 
     /// <summary>
-    /// 以 center 为中心绘制菱形装饰
+    /// Draw a diamond-shaped decoration with center as the center
     /// </summary>
     private static void DrawDiamond(DrawingContext dc, Point center, double size, Color color)
     {
@@ -222,7 +222,7 @@ internal static class MaskWindowTextPanelRenderer
     }
 
     /// <summary>
-    /// 创建冻结的纯色画刷。面板只在内容或样式变化时重绘，无需缓存
+    /// Create a frozen solid color brush. Panels are only redrawn when content or style changes, no caching required
     /// </summary>
     private static SolidColorBrush CreateBrush(Color color)
     {
@@ -232,7 +232,7 @@ internal static class MaskWindowTextPanelRenderer
     }
 
     /// <summary>
-    /// 按比例缩放颜色的透明度
+    /// Scale the transparency of a color proportionally
     /// </summary>
     private static Color WithOpacity(Color color, double opacity)
     {

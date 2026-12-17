@@ -12,21 +12,21 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.AutoPathing;
 
 /// <summary>
-/// 转动视角到目标角度
+/// Rotate the camera angle to the target angle
 /// </summary>
-/// <param name="runtime">本次运行使用的运行环境</param>
-/// <param name="ct">取消令牌</param>
+/// <param name="runtime">The operating environment used for this operation</param>
+/// <param name="ct">Cancel token</param>
 public class CameraRotateTask(GameRuntime runtime, CancellationToken ct)
 {
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime = runtime;
 
     private readonly double _dpi = runtime.SystemInfo.DpiScale;
 
     /// <summary>
-    /// 向目标角度旋转
+    /// Rotate to target angle
     /// </summary>
     /// <param name="targetOrientation"></param>
     /// <param name="imageRegion"></param>
@@ -41,8 +41,8 @@ public class CameraRotateTask(GameRuntime runtime, CancellationToken ct)
             return diff;
         }
 
-        // 平滑的旋转视角
-        // todo dpi 和分辨率都会影响转动速度
+        // Smooth rotating perspective
+        // todo dpi and resolution both affect rotation speed
         double controlRatio = 1;
         if (Math.Abs(diff) > 90)
         {
@@ -62,11 +62,11 @@ public class CameraRotateTask(GameRuntime runtime, CancellationToken ct)
     }
 
     /// <summary>
-    /// 转动视角到目标角度
+    /// Rotate the camera angle to the target angle
     /// </summary>
-    /// <param name="targetOrientation">目标角度</param>
-    /// <param name="maxDiff">最大误差</param>
-    /// <param name="maxTryTimes">最大尝试次数（超时时间）</param>
+    /// <param name="targetOrientation">Target angle</param>
+    /// <param name="maxDiff">Max error</param>
+    /// <param name="maxTryTimes">Maximum number of attempts (timeout) </param>
     /// <returns></returns>
     public async Task<bool> WaitUntilRotatedTo(int targetOrientation, int maxDiff, int maxTryTimes = 50)
     {
@@ -83,7 +83,7 @@ public class CameraRotateTask(GameRuntime runtime, CancellationToken ct)
 
             if (count > maxTryTimes)
             {
-                Logger.LogWarning("视角转动到目标角度超时，停止转动");
+                Logger.LogWarning("When the angle of view reaches the target angle, it times out and stops rotating.");
                 break;
             }
 

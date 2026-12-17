@@ -25,26 +25,26 @@ namespace BetterGenshinImpact.GameTask.AutoFight
     {
 
         /// <summary>
-        /// 按画面中第一个血条的位置向敌人移动
+        /// Move towards the enemy according to the position of the first health bar on the screen
         /// </summary>
-        /// <param name="runtime">截图所用的运行环境</param>
-        /// <param name="scalarLower">血条颜色下限</param>
-        /// <param name="scalarHigher">血条颜色上限</param>
-        /// <param name="logger">日志</param>
-        /// <param name="ct">取消令牌</param>
+        /// <param name="runtime">The running environment used in the screenshot</param>
+        /// <param name="scalarLower">The lower limit of blood bar color</param>
+        /// <param name="scalarHigher">The upper limit of blood bar color</param>
+        /// <param name="logger">Log</param>
+        /// <param name="ct">Cancel token</param>
         public static async Task ExecuteAsync(GameRuntime runtime, Scalar scalarLower, Scalar scalarHigher, ILogger logger, CancellationToken ct)
         {
             await MoveForwardAsync(runtime, scalarLower, scalarHigher, logger, ct);
         }
 
         /// <summary>
-        /// 按画面中第一个血条的位置向敌人移动
+        /// Move towards the enemy according to the position of the first health bar on the screen
         /// </summary>
-        /// <param name="runtime">截图所用的运行环境</param>
-        /// <param name="scalarLower">血条颜色下限</param>
-        /// <param name="scalarHigher">血条颜色上限</param>
-        /// <param name="logger">日志</param>
-        /// <param name="ct">取消令牌</param>
+        /// <param name="runtime">The running environment used in the screenshot</param>
+        /// <param name="scalarLower">The lower limit of blood bar color</param>
+        /// <param name="scalarHigher">The upper limit of blood bar color</param>
+        /// <param name="logger">Log</param>
+        /// <param name="ct">Cancel token</param>
         public static Task<bool?> MoveForwardAsync(GameRuntime runtime, Scalar scalarLower, Scalar scalarHigher, ILogger logger, CancellationToken ct)
         {
             using var image2 = runtime.CaptureToRectArea();
@@ -61,14 +61,14 @@ namespace BetterGenshinImpact.GameTask.AutoFight
 
             int numLabels2 = Cv2.ConnectedComponentsWithStats(mask2, labels2, stats2, centroids2, connectivity: PixelConnectivity.Connectivity4, ltype: MatType.CV_32S);
 
-            // logger.LogInformation("检测数量：{numLabels2}", numLabels2 - 1);
+            // logger.LogInformation("Detection quantity:{numLabels2}", numLabels2 - 1);
 
             if (numLabels2 > 1)
             {
-                // 获取第一个连通对象的统计信息（标签1）
-                using Mat firstRow = stats2.Row(1); // 获取第1行（标签1）的数据
+                // Get statistics of the first connected object (label 1)
+                using Mat firstRow = stats2.Row(1); // Get the data for row 1 (label 1)
                 int[] stats;
-                bool success = firstRow.GetArray(out stats); // 使用 out 参数来接收数组数据
+                bool success = firstRow.GetArray(out stats); // Use out parameter to receive array data
 
                 if (success)
                 {
@@ -78,17 +78,17 @@ namespace BetterGenshinImpact.GameTask.AutoFight
                     int height = stats[3];
 
                     Point firstPixel = new Point(x, y);
-                    logger.LogInformation("敌人位置: ({firstPixel.X}, {firstPixel.Y})，血量高度: {height}", firstPixel.X, firstPixel.Y, height);
+                    logger.LogInformation("Enemy position: ({firstPixel.X}, {firstPixel.Y}), HP height: {height}", firstPixel.X, firstPixel.Y, height);
                     
                     if (firstPixel.X < 580 || firstPixel.X > 1315 || firstPixel.Y > 800)
                     {
-                        // 非中心区域的处理逻辑
+                        // Processing logic for non-central areas
                         if (firstPixel.X < 500 && firstPixel.Y < 800)
                         {
-                            // 左上区域
+                            // upper left area
                             if (height <= 6)
                             {
-                                logger.LogInformation("敌人在左上，向前加向左移动");
+                                logger.LogInformation("The enemy is on the upper left, move forward and left");
                                 Task.Run(() =>
                                 {
                                     InputHub.Foreground.SimulateAction(GIActions.MoveForward, KeyType.KeyDown);
@@ -101,10 +101,10 @@ namespace BetterGenshinImpact.GameTask.AutoFight
                         }
                         else if (firstPixel.X > 1315 && firstPixel.Y < 800)
                         {
-                            // 右上区域
+                            // upper right area
                             if (height <= 6)
                             {
-                                logger.LogInformation("敌人在右上，向前加向右移动");
+                                logger.LogInformation("The enemy is on the upper right, move forward and right");
                                 Task.Run(() =>
                                 {
                                     InputHub.Foreground.SimulateAction(GIActions.MoveForward, KeyType.KeyDown);
@@ -117,10 +117,10 @@ namespace BetterGenshinImpact.GameTask.AutoFight
                         }
                         else if (firstPixel.X < 500 && firstPixel.Y > 800)
                         {
-                            // 左下区域
+                            // lower left area
                             if (height <= 6)
                             {
-                                logger.LogInformation("敌人在左下，向后加向左移动");
+                                logger.LogInformation("The enemy is on the lower left, move backward and to the left");
                                 Task.Run(() =>
                                 {
                                     InputHub.Foreground.SimulateAction(GIActions.MoveBackward, KeyType.KeyDown);
@@ -133,10 +133,10 @@ namespace BetterGenshinImpact.GameTask.AutoFight
                         }
                         else if (firstPixel.X > 1315 && firstPixel.Y > 800)
                         {
-                            // 右下区域
+                            // lower right area
                             if (height <= 6)
                             {
-                                logger.LogInformation("敌人在右下，向后加向右移动");
+                                logger.LogInformation("The enemy is on the lower right, move backward and to the right");
                                 Task.Run(() =>
                                 {
                                     InputHub.Foreground.SimulateAction(GIActions.MoveBackward, KeyType.KeyDown);
@@ -149,10 +149,10 @@ namespace BetterGenshinImpact.GameTask.AutoFight
                         }
                         else if (firstPixel.Y < 800)
                         {
-                            // 上方区域
+                            // upper area
                             if (height <= 6)
                             {
-                                logger.LogInformation("敌人在上方，向前移动");
+                                logger.LogInformation("The enemy is above, move forward");
                                 Task.Run(() =>
                                 {
                                     InputHub.Foreground.SimulateAction(GIActions.MoveForward, KeyType.KeyDown);
@@ -163,10 +163,10 @@ namespace BetterGenshinImpact.GameTask.AutoFight
                         }
                         else if (firstPixel.Y > 800)
                         {
-                            // 下方区域
+                            // lower area
                             if (height <= 6)
                             {
-                                logger.LogInformation("敌人在下方，向后移动");
+                                logger.LogInformation("The enemy is below, move backwards");
                                 Task.Run(() =>
                                 {
                                     InputHub.Foreground.SimulateAction(GIActions.MoveBackward, KeyType.KeyDown);
@@ -177,29 +177,29 @@ namespace BetterGenshinImpact.GameTask.AutoFight
                         }
                         else
                         {
-                            // 非上述区域且非中心区域，判断左右
+                            // If it is not the above-mentioned area and is not the central area, judge the left and right
                             if (firstPixel.X < 920 && height > 6)
                             {
                                 InputHub.Foreground.SimulateAction(GIActions.MoveBackward);
-                                logger.LogInformation("敌人在左侧，不移动");
+                                logger.LogInformation("The enemy is on the left and does not move");
                             }
                             else if (firstPixel.X > 920 && height > 6)
                             {
                                 InputHub.Foreground.SimulateAction(GIActions.MoveBackward);
-                                logger.LogInformation("敌人在右侧，不移动");
+                                logger.LogInformation("The enemy is on the right and does not move");
                             }
                         }
                     }
-                    else // 中心区域
+                    else // central area
                     {
                         if (height > 6)
                         {
                             InputHub.Foreground.SimulateAction(GIActions.MoveBackward);
-                            logger.LogInformation("敌人在中心且高度大于6，不移动");
+                            logger.LogInformation("The enemy is in the center and has a height greater than 6 and does not move.");
                         }
                         else if (firstPixel.X < 1315 && firstPixel.X > 500 && firstPixel.Y < 800 && height > 2)
                         {
-                            logger.LogInformation("敌人在上方，向前移动");
+                            logger.LogInformation("The enemy is above, move forward");
                             Task.Run(() =>
                             {
                                 InputHub.Foreground.SimulateAction(GIActions.MoveForward, KeyType.KeyDown);
@@ -209,7 +209,7 @@ namespace BetterGenshinImpact.GameTask.AutoFight
                         }
                         else if (firstPixel.X < 1315 && firstPixel.X > 500 && firstPixel.Y > 800 && height > 2)
                         {
-                            logger.LogInformation("敌人在下方，向后移动");
+                            logger.LogInformation("The enemy is below, move backwards");
                             Task.Run(() =>
                             {
                                 InputHub.Foreground.SimulateAction(GIActions.MoveBackward, KeyType.KeyDown);
@@ -220,18 +220,18 @@ namespace BetterGenshinImpact.GameTask.AutoFight
                         else if (height < 3)
                         {
                             InputHub.Foreground.SimulateAction(GIActions.MoveBackward);
-                            logger.LogInformation("敌人血量高度小于3，不移动");
+                            logger.LogInformation("The enemy's health height is less than 3 and does not move.");
                         }
                         else
                         {
                             InputHub.Foreground.SimulateAction(GIActions.MoveBackward);
-                            logger.LogInformation("不移动");
+                            logger.LogInformation("Not moving");
                         }
                     }
                 }
                 else
                 {
-                    logger.LogError("无法获取统计信息数组");
+                    logger.LogError("Unable to get statistics array");
                 }
             }
             
@@ -243,23 +243,23 @@ namespace BetterGenshinImpact.GameTask.AutoFight
     {
         public static int RotationCount = 0;
         
-        private static readonly Dictionary<int, int> RotaryFactorMapping = new Dictionary<int, int> //旋转因子映射表
+        private static readonly Dictionary<int, int> RotaryFactorMapping = new Dictionary<int, int> //Rotation factor mapping table
         {
             { 1, 100 }, { 2, 90 }, { 3, 80}, { 4, 70 }, { 5, 60}, { 6,45 },
             { 7, 30 }, { 8, 15 }, { 9, 6 }, { 10, 1 }, { 11,-10 }, { 12,-50 }, { 13, -60 }
         };
         
         /// <summary>
-        /// 旋转视角寻找敌人，必要时打开编队界面确认战斗是否结束
+        /// Rotate the camera to find the enemy, and if necessary, open the formation interface to confirm whether the battle is over.
         /// </summary>
-        /// <param name="runtime">截图与等待所用的运行环境</param>
-        /// <param name="logger">日志</param>
-        /// <param name="detectDelayTime">打开编队界面后到检测之间的延时（毫秒）</param>
-        /// <param name="delayTime">打开编队界面前的延时（毫秒）</param>
-        /// <param name="ct">取消令牌</param>
-        /// <param name="isEndCheck">是否为战斗结束检查（为 true 时不回退到编队界面检查）</param>
-        /// <param name="rotaryFactor">旋转因子（1-13）</param>
-        /// <returns>true 战斗结束；false 找到敌人；null 未找到敌人</returns>
+        /// <param name="runtime">The running environment used for screenshots and waiting</param>
+        /// <param name="logger">Log</param>
+        /// <param name="detectDelayTime">Delay between opening the formation interface and detection (milliseconds) </param>
+        /// <param name="delayTime">Delay before opening the formation interface (milliseconds) </param>
+        /// <param name="ct">Cancel token</param>
+        /// <param name="isEndCheck"> Check whether it is the end of the battle (when true, do not return to the formation interface to check) </param>
+        /// <param name="rotaryFactor">Rotation factor (1-13) </param>
+        /// <returns>true The battle is over; false the enemy is found; null the enemy is not found</returns>
         public static async Task<bool?> SeekAndFightAsync(GameRuntime runtime, ILogger logger, int detectDelayTime,int delayTime,CancellationToken ct,bool isEndCheck = false,int rotaryFactor = 6)
         {
             Scalar bloodLower = new Scalar(255, 90, 90);
@@ -267,7 +267,7 @@ namespace BetterGenshinImpact.GameTask.AutoFight
             var adjustedX = RotaryFactorMapping[rotaryFactor];
             var adjustedDivisor = rotaryFactor<=12 ? 2 : 1.3;
             
-            // Logger.LogInformation("开始寻找敌人 {Text} ...",adjustedX);
+            // Logger.LogInformation("Start looking for enemy {Text}...",adjustedX);
             
             int retryCount = isEndCheck? 1 : 0;
 
@@ -286,11 +286,11 @@ namespace BetterGenshinImpact.GameTask.AutoFight
                     imageHeight = image.Height;
                     int numLabels = Cv2.ConnectedComponentsWithStats(mask, labels, stats, centroids,
                         connectivity: PixelConnectivity.Connectivity4, ltype: MatType.CV_32S);
-                    // if (retryCount == 0) logger.LogInformation("敌人初检数量： {numLabels}", numLabels - 1);
+                    // if (retryCount == 0) logger.LogInformation("Number of enemies in initial inspection: {numLabels}", numLabels - 1);
 
                     if (numLabels > 1)
                     {
-                        // logger.LogInformation("检测画面内疑似有敌人，继续战斗...");
+                        // logger.LogInformation("There is a suspected enemy in the detection screen, continue fighting...");
 
                         using Mat firstRow = stats.Row(1);
                         bool success = firstRow.GetArray(out int[] statsArray);
@@ -298,7 +298,7 @@ namespace BetterGenshinImpact.GameTask.AutoFight
                         {
                             int height = statsArray[3];
                             int x = statsArray[0];
-                            // Logger.LogInformation("敌人位置: ({x}，血量高度: {height}", x, height);
+                            // Logger.LogInformation("Enemy position: ({x}, HP height: {height}", x, height);
 
                             if (isEndCheck)
                             {
@@ -317,14 +317,14 @@ namespace BetterGenshinImpact.GameTask.AutoFight
 
                             if (height > 2 && height < 7)
                             {
-                                // logger.LogInformation("画面内有找到敌人，尝试移动...");
+                                // logger.LogInformation("An enemy is found in the screen, try to move...");
                                 Task.Run(() => { MoveForwardTask.MoveForwardAsync(runtime, bloodLower, bloodLower, logger, ct); }, ct);
                                 return false;
                             }
 
                             if (height > 6 && height < 25)
                             {
-                                if ((x == 758 || x == 722) && (height ==7 || height == 8))//固定血条的怪物，尝试旋转寻找
+                                if ((x == 758 || x == 722) && (height ==7 || height == 8))//Monsters with fixed health bars, try rotating to find them
                                 {
                                     await Task.Run(() =>
                                     {
@@ -333,7 +333,7 @@ namespace BetterGenshinImpact.GameTask.AutoFight
                                         InputHub.Foreground.Mouse.MiddleButtonClick();
                                     }, ct);
                                 }
-                                // logger.LogInformation("画面内有找到敌人，继续战斗...");
+                                // logger.LogInformation("An enemy is found in the screen, continue fighting...");
                                 return false;
                             }
 
@@ -348,19 +348,19 @@ namespace BetterGenshinImpact.GameTask.AutoFight
                 if (retryCount == 0)
                 {
                     await runtime.Delay(delayTime,ct);
-                    // Logger.LogInformation("打开编队界面检查战斗是否结束，延时{detectDelayTime}毫秒检查", detectDelayTime);
-                    Logger.LogInformation("打开编队界面检查战斗是否结束");
+                    // Logger.LogInformation("Open the formation interface to check whether the battle is over, delay {detectDelayTime} milliseconds to check", detectDelayTime);
+                    Logger.LogInformation("Open the formation interface to check whether the battle is over");
                     InputHub.Foreground.SimulateAction(GIActions.OpenPartySetupScreen);
                     await runtime.Delay(detectDelayTime, ct);
                     using var ra3 = runtime.CaptureToRectArea();
-                    var b33 = ra3.SrcMat.At<Vec3b>(50, 790); // 进度条颜色
-                    var whiteTile3 = ra3.SrcMat.At<Vec3b>(50, 768); // 白块
+                    var b33 = ra3.SrcMat.At<Vec3b>(50, 790); // progress bar color
+                    var whiteTile3 = ra3.SrcMat.At<Vec3b>(50, 768); // White block
                     InputHub.Foreground.SimulateAction(GIActions.Drop);
                 
                     if (IsWhite(whiteTile3.Item2, whiteTile3.Item1, whiteTile3.Item0) &&
                         IsYellow(b33.Item2, b33.Item1, b33.Item0))
                     {
-                        logger.LogInformation("识别到战斗结束-s");
+                        logger.LogInformation("Recognize the end of the battle -s");
                         InputHub.Foreground.SimulateAction(GIActions.OpenPartySetupScreen);
                         return true;
                     }
@@ -403,13 +403,13 @@ namespace BetterGenshinImpact.GameTask.AutoFight
 
                     if (numLabels > 1)
                     {
-                        // logger.LogInformation("检测敌人第 {retryCount} 次： {numLabels}", retryCount + 1, numLabels - 1);
-                        using Mat firstRow2 = stats.Row(1); // 获取第1行（标签1）的数据
-                        bool success2 = firstRow2.GetArray(out int[] statsArray2); // 使用 out 参数来接收数组数据
+                        // logger.LogInformation("Detect enemy {retryCount} time: {numLabels}", retryCount + 1, numLabels - 1);
+                        using Mat firstRow2 = stats.Row(1); // Get the data for row 1 (label 1)
+                        bool success2 = firstRow2.GetArray(out int[] statsArray2); // Use out parameter to receive array data
                         if (success2 && statsArray2.Length >= 4)
                         {
                             int height2 = statsArray2[3];
-                            // logger.LogInformation("敌人血量 ：{height2}", height2);
+                            // logger.LogInformation("Enemy HP:{height2}", height2);
 
                             if (isEndCheck) await Task.Run(() =>
                             {
@@ -420,14 +420,14 @@ namespace BetterGenshinImpact.GameTask.AutoFight
 
                             if (height2 > 2 && height2 < 7)
                             {
-                                // logger.LogInformation("画面内有找到敌人，尝试移动...");
+                                // logger.LogInformation("An enemy is found in the screen, try to move...");
                                 Task.Run(() => { MoveForwardTask.MoveForwardAsync(runtime, bloodLower, bloodLower, logger, ct); }, ct);
                                 return false;
                             }
 
                             if (height2 > 6 && height2 < 25)
                             {
-                                // logger.LogInformation("画面内有找到敌人，继续战斗...");
+                                // logger.LogInformation("An enemy is found in the screen, continue fighting...");
                                 return false;
                             }
 
@@ -442,14 +442,14 @@ namespace BetterGenshinImpact.GameTask.AutoFight
                 retryCount++;
             }
             
-            logger.LogInformation("寻找敌人：{Text}", "无");
+            logger.LogInformation("Find enemies: {Text}", "none");
             return null;
         }
         
         private static bool IsYellow(int r, int g, int b)
         {
             //Logger.LogInformation($"IsYellow({r},{g},{b})");
-            // 黄色范围：R高，G高，B低
+            // Yellow range: R high, G high, B low
             return (r >= 200 && r <= 255) &&
                    (g >= 200 && g <= 255) &&
                    (b >= 0 && b <= 100);
@@ -458,7 +458,7 @@ namespace BetterGenshinImpact.GameTask.AutoFight
         private static bool IsWhite(int r, int g, int b)
         {
             //Logger.LogInformation($"IsWhite({r},{g},{b})");
-            // 白色范围：R高，G高，B低
+            // White range: R high, G high, B low
             return (r >= 240 && r <= 255) &&
                    (g >= 240 && g <= 255) &&
                    (b >= 240 && b <= 255);
@@ -468,9 +468,9 @@ namespace BetterGenshinImpact.GameTask.AutoFight
     public class AutoFightSkill
     {
         /// <summary>
-        /// 盾奶位技能优先：在切换到其他角色前确保盾奶位角色的战技（或爆发）已释放
+        /// Priority for skills in the shield position: Before switching to other characters, make sure the combat skills (or bursts) of the character in the shield position have been released.
         /// </summary>
-        /// <param name="runtime">截图与等待所用的运行环境</param>
+        /// <param name="runtime">The running environment used for screenshots and waiting</param>
         public static async Task EnsureGuardianSkill(GameRuntime runtime, Avatar guardianAvatar, CombatCommand command, string lastFightName,
             string guardianAvatarName, bool guardianAvatarHold, int retryCount, CancellationToken ct,bool guardianCombatSkip = false,
             bool burstEnabled = false)
@@ -489,7 +489,7 @@ namespace BetterGenshinImpact.GameTask.AutoFight
                             var cd1 = guardianAvatar.AfterUseSkill();
                             if (cd1 > 0)
                             {
-                                Logger.LogInformation("优先第 {text} 盾奶位 {GuardianAvatar} 战技Cd检测：{cd} 秒", guardianAvatarName,
+                                Logger.LogInformation("Priority No. {text} Shield Milk Position {GuardianAvatar} Combat Skill Cd Detection: {cd} Seconds", guardianAvatarName,
                                     guardianAvatar.Name, cd1);
                                 guardianAvatar.ManualSkillCd = -1;
                                 return;
@@ -504,7 +504,7 @@ namespace BetterGenshinImpact.GameTask.AutoFight
                             while (!(await AvatarSkillAsync(runtime, Logger, guardianAvatar, false, 1, ct,imageAfterUseSkill)) && retry > 0)
                             {
                                 InputHub.Foreground.SimulateAction(GIActions.ElementalSkill);
-                                //防止在纳塔飞天或爬墙
+                                //Prevent flying or wall climbing in Nata
                                 InputHub.ReleaseAll();
                                 if (retry % 3 == 0)
                                 {
@@ -515,7 +515,7 @@ namespace BetterGenshinImpact.GameTask.AutoFight
                                 imageAfterUseSkill = runtime.CaptureToRectArea();
                                 previousImage.Dispose();
                                 await Task.Delay(30, ct);
-                                // Logger.LogInformation("优先第333 {t}", retry);
+                                // Logger.LogInformation("Priority No. 333 {t}", retry);
                                 retry -= 1;
                             }
                         }
@@ -526,18 +526,18 @@ namespace BetterGenshinImpact.GameTask.AutoFight
                         
                         if (retry > 0)
                         {
-                            Logger.LogInformation("优先第 {text} 盾奶位 {GuardianAvatar} 释放战技：{t}",
-                                guardianAvatarName, guardianAvatar.Name,"成功");
+                            Logger.LogInformation("Priority No. {text} Shield slot {GuardianAvatar} Release combat skills: {t}",
+                                guardianAvatarName, guardianAvatar.Name,"success");
                             guardianAvatar.LastSkillTime = DateTime.UtcNow;
                             guardianAvatar.ManualSkillCd = -1;
                             return;
                         }
                         
-                        Logger.LogInformation("优先第 {text} 盾奶位 {GuardianAvatar} 释放战技：失败重试 {attempt} 次",
+                        Logger.LogInformation("Prioritize No. {text} Shield slot {GuardianAvatar} Release combat skills: Fail and retry {attempt} times",
                             guardianAvatarName, guardianAvatar.Name, attempt + 1);
                         guardianAvatar.ManualSkillCd = 0;
                         guardianAvatar.UseSkill(guardianAvatarHold);
-                        //防止在纳塔飞天或
+                        //prevent flying in nata or
                         InputHub.Foreground.SimulateAction(GIActions.NormalAttack);
                         InputHub.Foreground.SimulateAction(GIActions.Drop);
                     }
@@ -549,33 +549,33 @@ namespace BetterGenshinImpact.GameTask.AutoFight
                 using var image = runtime.CaptureToRectArea();
                 if (!guardianAvatar.IsActive(image))
                 {
-                    var skillArea = AutoFightAssets.Get(image).AvatarQRectListMap[guardianAvatar.Index - 1];//Q技能区域
-                    // 首先对图像进行预处理，转为灰度图
+                    var skillArea = AutoFightAssets.Get(image).AvatarQRectListMap[guardianAvatar.Index - 1];//Q skill area
+                    // First, preprocess the image and convert it to grayscale.
                     using var grayImage = image.DeriveCrop(skillArea).SrcMat.CvtColor(ColorConversionCodes.BGR2GRAY);
                 
-                    //调试用
+                    //for debugging
                     // grayImage.SaveImage("D:\\Images\\grayImage.png");
-                    // Cv2.ImShow("灰度图像", grayImage);
+                    // Cv2.ImShow("Grayscale Image", grayImage);
                     
-                    // 计算图像的平均亮度
+                    // Calculate the average brightness of an image
                     var meanBrightness = Cv2.Mean(grayImage);
                     var avgBrightness = meanBrightness.Val0;
-                    // 根据平均亮度动态调整Canny边缘检测的阈值
+                    // Dynamically adjust the threshold of Canny edge detection based on average brightness
                     var threshold1 = avgBrightness * 0.9;
                     var threshold2 = avgBrightness * 2;
                 
-                    // Logger.LogInformation("角色{i} 平均亮度 {avgBrightness}", i, avgBrightness);
+                    // Logger.LogInformation("Character {i} Average brightness {avgBrightness}", i, avgBrightness);
                 
-                    Cv2.Canny(grayImage, grayImage, threshold1: (float)threshold1, threshold2: (float)threshold2); // 边缘检测
+                    Cv2.Canny(grayImage, grayImage, threshold1: (float)threshold1, threshold2: (float)threshold2); // edge detection
                     
-                    // 使用霍夫变换检测圆形
+                    // Detect circles using Hough transform
                     var circles = Cv2.HoughCircles(grayImage, HoughModes.Gradient, dp: 1.2, minDist: 20,
                         param1: 70, param2: 30, minRadius: 25, maxRadius: 34);
 
                     if (circles.Length > 0)
                     {
-                        Logger.LogInformation("优先第 {text} 盾奶位 {GuardianAvatar} 元素爆发状态：{attempt}，尝试释放",
-                            guardianAvatarName, guardianAvatar.Name, "就绪");
+                        Logger.LogInformation("Priority No. {text} Shield slot {GuardianAvatar} Elemental burst status: {attempt}, try to release",
+                            guardianAvatarName, guardianAvatar.Name, "ready");
                         
                         if (guardianAvatar.TrySwitch(8))
                         {
@@ -583,24 +583,24 @@ namespace BetterGenshinImpact.GameTask.AutoFight
                             runtime.Sleep(500, ct);
                             InputHub.ReleaseAll();
                         
-                            //普攻一下，防止在纳塔飞天
+                            //Use basic attack to prevent flying in Nata
                             InputHub.Foreground.SimulateAction(GIActions.NormalAttack);
                             using (var imageAfterBurst = runtime.CaptureToRectArea())
                             {
                                 if (AvatarSkillAsync(runtime, Logger, guardianAvatar, true, 1, ct).Result 
-                                    || !Bv.IsInMainUi(imageAfterBurst)) //Q技能CD（冷却检测）或者不在主界面（大招动画播放中）
+                                    || !Bv.IsInMainUi(imageAfterBurst)) //Q skill CD (cooling detection) or not in the main interface (ultimate move animation is playing)
                                 {
                                     guardianAvatar.IsBurstReady = false;
                                 }
                                 else
                                 {
                                     runtime.Sleep(500, ct);
-                                    InputHub.Foreground.SimulateAction(GIActions.NormalAttack);//普攻一下，防止在纳塔飞天
-                                    InputHub.Foreground.SimulateAction(GIActions.ElementalBurst);//尝试再放一次,不检查
+                                    InputHub.Foreground.SimulateAction(GIActions.NormalAttack);//Use basic attack to prevent flying in Nata
+                                    InputHub.Foreground.SimulateAction(GIActions.ElementalBurst);//Try to put it again without checking
                                     guardianAvatar.IsBurstReady = true;
                                 }
-                                Logger.LogInformation("优先第 {guardianAvatarName} 盾奶位 {GuardianAvatar} 释放元素爆发：{text}",
-                                    guardianAvatarName, guardianAvatar.Name, !guardianAvatar.IsBurstReady ? "成功" : "失败");
+                                Logger.LogInformation("Priority No. {guardianAvatarName} Shield slot {GuardianAvatar} Release elemental burst: {text}",
+                                    guardianAvatarName, guardianAvatar.Name, !guardianAvatar.IsBurstReady ? "success" : "fail");
                             }
                         }
                     }
@@ -608,21 +608,21 @@ namespace BetterGenshinImpact.GameTask.AutoFight
             }
         }
         
-        //新方法，备用，非OCR识别，判断色块进行，速度更快
-        //检测技能图标中释放含有白色色块，检测前进行角色切换的确认，skills：false为E技能，true为Q技能
+        //New method, backup, non-OCR recognition, color block judgment, faster
+        //The detection skill icon contains a white color block. Confirm the role switch before detection. Skills: false means E skill, true means Q skill.
         /// <summary>
-        /// 检测角色技能冷却状态
+        /// Detect character skill cooldown status
         /// </summary>
-        /// <param name="runtime">未传入图像时用于截图的运行环境</param>
-        /// <param name="logger">日志记录器</param>
-        /// <param name="guardianAvatar">角色对象</param>
-        /// <param name="skills">技能类型，false为E技能，true为Q技能</param>
-        /// <param name="retryCount">重试次数</param>
-        /// <param name="ct">取消令牌</param>
-        /// <param name="image">图像对象</param>
-        /// <param name="needLog">是否需要日志输出</param>
-        /// <param name="isResetCd">是否重置技能冷却状态</param>
-        /// <returns>技能是否就绪</returns>
+        /// <param name="runtime">The running environment used for screenshots when no image is passed in</param>
+        /// <param name="logger">Logger</param>
+        /// <param name="guardianAvatar">Character Object</param>
+        /// <param name="skills">Skill type, false is E skill, true is Q skill </param>
+        /// <param name="retryCount">Number of retries</param>
+        /// <param name="ct">Cancel token</param>
+        /// <param name="image">Image object</param>
+        /// <param name="needLog">Do you need log output</param>
+        /// <param name="isResetCd">Whether to reset skill cooling status</param>
+        /// <returns>Skills ready</returns>
         public static async Task<bool> AvatarSkillAsync(GameRuntime runtime, ILogger logger, Avatar guardianAvatar, bool skills , int retryCount, 
             CancellationToken ct,ImageRegion? image = null,bool needLog = false, bool isResetCd = false)
         {
@@ -639,10 +639,10 @@ namespace BetterGenshinImpact.GameTask.AutoFight
 
                     var skillAra = !skills
                         ? new Rect(image2.Width * 1688 / 1920, image2.Height * 988 / 1080,
-                            image2.Width * 22 / 1920, image2.Height * 12 / 1080) //E技能区域
+                            image2.Width * 22 / 1920, image2.Height * 12 / 1080) //E skill area
                         
                         : new Rect(image2.Width * 1809 / 1920, image2.Height * 968 / 1080,
-                            image2.Width * 30 / 1920, image2.Height * 15 / 1080); //Q技能区域
+                            image2.Width * 30 / 1920, image2.Height * 15 / 1080); //Q skill area
                     
                     using var skillRegion = image2.DeriveCrop(skillAra);
                     using var mask2 = OpenCvCommonHelper.Threshold(
@@ -658,10 +658,10 @@ namespace BetterGenshinImpact.GameTask.AutoFight
                     int numLabels2 = Cv2.ConnectedComponentsWithStats(mask2, labels2, stats2, centroids2,
                         connectivity: PixelConnectivity.Connectivity4, ltype: MatType.CV_32S);
 
-                    if (needLog) Logger.LogInformation("技能状态：{guardianAvatar.Name} - {skills} 状态 {text}", 
-                        guardianAvatar.Name, skills?"Q技能":"E技能", numLabels2 > 1?"冷却中":"就绪");
+                    if (needLog) Logger.LogInformation("Skill status: {guardianAvatar.Name} - {skills} Status {text}", 
+                        guardianAvatar.Name, skills?"Q skill":"E skills", numLabels2 > 1?"Cooling down":"ready");
                     
-                    // Logger.LogInformation("技能状态：{numLabels2} 数量", numLabels2);
+                    // Logger.LogInformation("Skill status: {numLabels2} quantity", numLabels2);
                     if (numLabels2 > 2)
                     {
                         if (!isResetCd)
@@ -704,10 +704,10 @@ namespace BetterGenshinImpact.GameTask.AutoFight
         }
         
         /// <summary>
-        /// 全队Q检测函数，备用，后续可用于自动EQ开发
-        /// 不再推荐使用原因，可以参考使用 BetterGenshinImpact.GameTask.AutoFight.Model.Avatar.IsBurstReadyByClassify 方法，识别速度更快，效果更好
+        /// Team Q detection function, backup, can be used for automatic EQ development in the future
+        /// Because it is no longer recommended to use, you can refer to the BetterGenshinImpact.GameTask.AutoFight.Model.Avatar.IsBurstReadyByClassify method for faster recognition and better results.
         /// </summary>
-        /// <param name="runtime">未传入图像时用于截图的运行环境</param>
+        /// <param name="runtime">The running environment used for screenshots when no image is passed in</param>
         /// <param name="image"></param>
         /// <param name="useEqList"></param>
         /// <param name="avatarCurrent"></param>
@@ -719,7 +719,7 @@ namespace BetterGenshinImpact.GameTask.AutoFight
             image ??= runtime.CaptureToRectArea();
             try
             {
-                image.SrcMat.ConvertTo(image.SrcMat, MatType.CV_8UC3, alpha: 2, beta: -200); // 增加亮度和对比度
+                image.SrcMat.ConvertTo(image.SrcMat, MatType.CV_8UC3, alpha: 2, beta: -200); // Increase brightness and contrast
                 var useMedicine = new List<int>();
                 var eqList = useEqList ?? new List<int> { 1, 2, 3, 4 };
 

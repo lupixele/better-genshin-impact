@@ -5,7 +5,7 @@
                  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:i18n="clr-namespace:BetterGenshinImpact.Service.I18n"
-                 Title="{i18n:T 关于}"
+                 Title="{i18n:T About}"
                  Width="400"
                  Height="300"
                  Background="#202020"
@@ -18,29 +18,29 @@
                  ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
     <Grid>
         <ui:Grid Margin="0,48,0,0" RowDefinitions="Auto,*,Auto">
-            <ui:TextBlock Grid.Row="0" Margin="16,0,16,0" FontSize="16" FontWeight="Bold" Text="{i18n:T BetterGI 更好的原神}" />
+            <ui:TextBlock Grid.Row="0" Margin="16,0,16,0" FontSize="16" FontWeight="Bold" Text="{i18n:T BetterGI — A Better Genshin Impact}" />
             <ui:TextBlock Grid.Row="1" Margin="16,0,16,0" TextWrapping="Wrap">
-                <Run Text="{i18n:T 开源地址: }" />
+                <Run Text="{i18n:T 'Open Source: '}" />
                 <Hyperlink NavigateUri="https://github.com/babalae/better-genshin-impact"
                            RequestNavigate="Hyperlink_RequestNavigate">
                             <Run Text="https://github.com/babalae/better-genshin-impact" />
                         </Hyperlink>
                 <LineBreak />
-                <Run Text="{i18n:T 协议: GPLv3}" />
+                <Run Text="{i18n:T License: GPLv3}" />
                 <LineBreak />
-                <Run Text="{i18n:T 作者: }" />
+                <Run Text="{i18n:T 'Author: '}" />
                 <Hyperlink NavigateUri="https://github.com/huiyadanli"
                            RequestNavigate="Hyperlink_RequestNavigate">
-                            <Run Text="{i18n:T 辉鸭蛋}" />
+                            <Run Text="{i18n:T huiyadanli}" />
                         </Hyperlink>
                 <LineBreak />
-                <Run Text="{i18n:T 文档: }" />
+                <Run Text="{i18n:T 'Docs: '}" />
                 <Hyperlink NavigateUri="https://bettergi.com"
                            RequestNavigate="Hyperlink_RequestNavigate">
                             <Run Text="https://bettergi.com" />
                         </Hyperlink>
                 <LineBreak />
-                <Run Text="{i18n:T B站账号（视频教程）: }" />
+                <Run Text="{i18n:T 'Bilibili Account (Video Tutorials): '}" />
                 <Hyperlink NavigateUri="https://space.bilibili.com/3546777483479879"
                            RequestNavigate="Hyperlink_RequestNavigate">
                     BetterGI
@@ -56,10 +56,10 @@
                     <LineBreak />
                 </ui:TextBlock>
             </ui:TextBlock>
-            <ui:Button Grid.Row="2" Margin="16" HorizontalAlignment="Right" Width="80" Content="{i18n:T 关闭}"
+            <ui:Button Grid.Row="2" Margin="16" HorizontalAlignment="Right" Width="80" Content="{i18n:T Close}"
                        Click="CloseButton_Click" />
         </ui:Grid>
-        <ui:TitleBar Title="{i18n:T 关于}">
+        <ui:TitleBar Title="{i18n:T About}">
             <ui:TitleBar.Icon>
                 <ui:ImageIcon Source="pack://application:,,,/Resources/Images/logo.png" />
             </ui:TitleBar.Icon>

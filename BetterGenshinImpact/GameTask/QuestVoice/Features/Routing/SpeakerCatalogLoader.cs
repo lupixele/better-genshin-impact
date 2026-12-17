@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -13,10 +13,10 @@ using BetterGenshinImpact.GameTask.QuestVoice.Core.Tts;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Routing;
 
-/// <summary>SpeakerCatalogLoader：原神自动配音的业务类型。</summary>
+/// <summary>SpeakerCatalogLoader: Genshin Impact’s automatic dubbing business type. </summary>
 public sealed class SpeakerCatalogLoader
 {
-    /// <summary>异步读取并严格校验外置配置或布局。</summary>
+    /// <summary>Asynchronously read and strictly verify external configuration or layout. </summary>
     public async Task<RoutingCatalogSnapshot> LoadAsync(string catalogPath, CancellationToken cancellationToken = default,
         bool serverSidePaths = false)
     {

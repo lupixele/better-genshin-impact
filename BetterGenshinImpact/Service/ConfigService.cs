@@ -16,12 +16,12 @@ using Application = System.Windows.Application;
 namespace BetterGenshinImpact.Service;
 
 /// <summary>
-/// 配置读写服务。
+/// Configure reading and writing services.
 /// <para>
-/// 保存链路（详见 Docs/design/config-persistence.md）：
-/// 1. 任意线程修改配置 → <see cref="RequestSave"/> 只登记改动，500ms 窗口内的多次改动合并为一次写盘；
-/// 2. 快照（序列化）在 UI 线程生成，避免与 UI 线程上的集合修改竞争；
-/// 3. 写盘在后台线程完成，先写临时文件再原子替换，避免写一半导致配置损坏。
+/// Save link (see Docs/design/config-persistence.md for details):
+/// 1. Any thread modifies the configuration → <see cref="RequestSave"/> Only changes are registered, and multiple changes within the 500ms window are merged into one disk write;
+/// 2. Snapshots (serialization) are generated on the UI thread to avoid competition with collection modifications on the UI thread;
+/// 3. The disk writing is completed in the background thread. The temporary file is written first and then replaced atomically to avoid configuration damage caused by half-writing.
 /// </para>
 /// </summary>
 public class ConfigService : IConfigService
@@ -31,17 +31,17 @@ public class ConfigService : IConfigService
     private const string BackupFolderName = "backup";
 
     /// <summary>
-    /// 防抖窗口：窗口内的多次改动合并为一次写盘
+    /// Anti-shake window: multiple changes within the window are merged into one disk write
     /// </summary>
     private static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(500);
 
     /// <summary>
-    /// 等待 UI 线程生成快照的最长时间，超时后退回当前线程生成
+    /// The maximum time to wait for the UI thread to generate a snapshot, and return to the current thread after timeout.
     /// </summary>
     private static readonly TimeSpan UiSnapshotTimeout = TimeSpan.FromSeconds(3);
 
     /// <summary>
-    /// 残留临时文件的清理阈值（避免误删其他实例正在写的临时文件）
+    /// Cleaning threshold for residual temporary files (to avoid accidentally deleting temporary files being written by other instances)
     /// </summary>
     private static readonly TimeSpan StaleTempFileAge = TimeSpan.FromMinutes(1);
 
@@ -69,12 +69,12 @@ public class ConfigService : IConfigService
     private readonly object _initLocker = new();
 
     /// <summary>
-    /// 保证快照按顺序生成，使版本号顺序与内容新旧一致
+    /// Ensure that snapshots are generated in order so that the order of version numbers is consistent with the new and old content.
     /// </summary>
     private readonly object _snapshotLocker = new();
 
     /// <summary>
-    /// 只串行化本进程内的文件写入（写与写之间），读取不受影响
+    /// Only file writing within this process (between writing and writing) is serialized, and reading is not affected.
     /// </summary>
     private readonly object _fileLocker = new();
 
@@ -83,20 +83,20 @@ public class ConfigService : IConfigService
     private bool _saveScheduled;
 
     /// <summary>
-    /// 每次保存请求 +1
+    /// +1 for each save request
     /// </summary>
     private long _changeSeq;
 
     /// <summary>
-    /// 已落盘快照对应的 <see cref="_changeSeq"/>
+    /// <see cref="_changeSeq"/> corresponding to the disk snapshot
     /// </summary>
     private long _persistedSeq;
 
     private int _snapshotFailures;
 
     /// <summary>
-    /// 全局唯一的配置实例，任何线程都可以读写。
-    /// 写入只会登记改动并异步落盘，序列化统一在 UI 线程进行。
+    /// A globally unique configuration instance that can be read and written by any thread.
+    /// Writing only registers changes and writes them to disk asynchronously, and serialization is performed uniformly on the UI thread.
     /// </summary>
     public static AllConfig? Config { get; private set; }
 
@@ -122,7 +122,7 @@ public class ConfigService : IConfigService
                 Config = Read();
                 Config.OnAnyChangedAction = RequestSave;
                 Config.InitEvent();
-                // 覆盖 Environment.Exit 等不经过 Application.Exit 的退出路径
+                // Override Environment.Exit and other exit paths that do not go through Application.Exit
                 AppDomain.CurrentDomain.ProcessExit += OnProcessExit;
             }
 
@@ -131,7 +131,7 @@ public class ConfigService : IConfigService
     }
 
     /// <summary>
-    /// 立即同步写盘
+    /// Synchronize disk writing immediately
     /// </summary>
     public void Save()
     {
@@ -140,13 +140,13 @@ public class ConfigService : IConfigService
             return;
         }
 
-        // 让本次快照成为最新版本：即使有未通知的改动（如直接修改 List），也不会被更早生成的后台快照覆盖
+        // Make this snapshot the latest version: even if there are unnotified changes (such as directly modifying the List), they will not be overwritten by the background snapshot generated earlier.
         Interlocked.Increment(ref _changeSeq);
         SaveNow(showDialogOnError: true);
     }
 
     /// <summary>
-    /// 有未保存的改动时立即同步写盘
+    /// Immediately synchronize disk writing when there are unsaved changes
     /// </summary>
     public void Flush()
     {
@@ -159,7 +159,7 @@ public class ConfigService : IConfigService
     }
 
     /// <summary>
-    /// 登记一次改动并在防抖窗口结束后写盘，任意线程可调用
+    /// Register a change and write to the disk after the anti-shake window ends. It can be called by any thread.
     /// </summary>
     public void RequestSave()
     {
@@ -168,8 +168,8 @@ public class ConfigService : IConfigService
     }
 
     /// <summary>
-    /// 从磁盘读取配置。
-    /// 不与写入互斥：写入是"临时文件 + 原子替换"，读取方只会看到完整的旧文件或新文件，不会被写入阻塞
+    /// Read configuration from disk.
+    /// Not mutually exclusive with writing: writing is "temporary file + atomic replacement", the reader will only see the complete old file or new file, and will not be blocked by writing
     /// </summary>
     public AllConfig Read()
     {
@@ -195,14 +195,14 @@ public class ConfigService : IConfigService
             Console.WriteLine(e.Message);
             Console.WriteLine(e.StackTrace);
             BackupConfigFile(filePath);
-            ShowConfigExceptionDialog("读取", e);
+            ShowConfigExceptionDialog("read", e);
             return MigrateLegacyConfig(new AllConfig());
         }
     }
 
-    /// <summary>统一迁移读取或新建的配置；所有 Read 返回分支均经过这里。</summary>
-    /// <param name="config">反序列化或新建的配置。</param>
-    /// <returns>已完成旧字段迁移的配置。</returns>
+    /// <summary>Unified migration of read or newly created configurations; all Read return branches pass here. </summary>
+    /// <param name="config">Deserialized or newly created configuration. </param>
+    /// <returns>The configuration of old field migration has been completed. </returns>
     private static AllConfig MigrateLegacyConfig(AllConfig config)
     {
         config.AutoPickConfig.MigrateLegacyConfig();
@@ -221,7 +221,7 @@ public class ConfigService : IConfigService
             return;
         }
 
-        // 非当前实例：保持旧接口语义，直接序列化并写入
+        // Non-current instance: keep old interface semantics, serialize and write directly
         try
         {
             var json = JsonSerializer.Serialize(config, JsonOptions);
@@ -234,7 +234,7 @@ public class ConfigService : IConfigService
         {
             Console.WriteLine(e.Message);
             Console.WriteLine(e.StackTrace);
-            ShowConfigExceptionDialog("写入", e);
+            ShowConfigExceptionDialog("write", e);
         }
     }
 
@@ -244,13 +244,13 @@ public class ConfigService : IConfigService
         {
             if (Config != null && HasPendingChanges)
             {
-                // 进程即将结束，弹窗没有意义
+                // The process is about to end and the pop-up window is meaningless
                 SaveNow(showDialogOnError: false);
             }
         }
         catch
         {
-            // 退出阶段不抛异常
+            // No exception is thrown during exit phase
         }
     }
 
@@ -269,7 +269,7 @@ public class ConfigService : IConfigService
     }
 
     /// <summary>
-    /// 防抖定时器回调（线程池线程）
+    /// Anti-shake timer callback (thread pool thread)
     /// </summary>
     private async Task SaveScheduledAsync()
     {
@@ -293,18 +293,18 @@ public class ConfigService : IConfigService
             }
             catch (Exception e)
             {
-                // 多半是其他线程正在修改集合，稍后重试
+                // Most likely other threads are modifying the collection, try again later.
                 var failures = Interlocked.Increment(ref _snapshotFailures);
-                Serilog.Log.Warning(e, "配置序列化失败（第 {Count} 次）", failures);
+                Serilog.Log.Warning(e, "Configuration serialization failed (time {Count})", failures);
                 if (failures < MaxSnapshotFailures)
                 {
                     ScheduleSave();
                 }
                 else
                 {
-                    // 停止自动重试，等待下一次改动或退出时再尝试
+                    // Stop automatic retries and wait for the next change or exit before trying again
                     Interlocked.Exchange(ref _snapshotFailures, 0);
-                    ShowConfigExceptionDialog("序列化", e);
+                    ShowConfigExceptionDialog("serialization", e);
                 }
 
                 return;
@@ -314,8 +314,8 @@ public class ConfigService : IConfigService
         }
         catch (Exception e)
         {
-            // 定时器回调中的异常不能抛出
-            Serilog.Log.Error(e, "配置保存失败");
+            // Exceptions in timer callbacks cannot be thrown
+            Serilog.Log.Error(e, "Configuration save failed");
         }
     }
 
@@ -330,7 +330,7 @@ public class ConfigService : IConfigService
         {
             try
             {
-                // 可能与其他线程的集合修改冲突，在当前线程重试一次
+                // It may conflict with collection modifications of other threads. Try again in the current thread.
                 snapshot = CaptureSnapshot();
             }
             catch (Exception e)
@@ -339,7 +339,7 @@ public class ConfigService : IConfigService
                 Console.WriteLine(e.StackTrace);
                 if (showDialogOnError)
                 {
-                    ShowConfigExceptionDialog("序列化", e);
+                    ShowConfigExceptionDialog("serialization", e);
                 }
 
                 return;
@@ -353,7 +353,7 @@ public class ConfigService : IConfigService
     {
         lock (_snapshotLocker)
         {
-            // 版本号必须在序列化之前读取：序列化期间发生的改动会使版本号更大，从而继续被视为未保存
+            // The version number must be read before serialization: changes during serialization will make the version number larger and continue to be considered unsaved
             var seq = Interlocked.Read(ref _changeSeq);
             var json = JsonSerializer.Serialize(Config!, JsonOptions);
             return new ConfigSnapshot(seq, json);
@@ -361,7 +361,7 @@ public class ConfigService : IConfigService
     }
 
     /// <summary>
-    /// 在 UI 线程上执行时使用：异常以返回值带回调用方，避免进入 Dispatcher 的未处理异常流程
+    /// Use when executing on the UI thread: exceptions are brought back to the caller with return values ​​to avoid entering the Dispatcher's unhandled exception process
     /// </summary>
     private SnapshotResult TryCaptureSnapshot()
     {
@@ -405,10 +405,10 @@ public class ConfigService : IConfigService
         }
         catch (Exception e) when (e is OperationCanceledException or TimeoutException)
         {
-            // Dispatcher 关闭或 UI 线程繁忙
+            // Dispatcher is down or UI thread is busy
         }
 
-        // 超时未执行时 Invoke 返回 null，退回当前线程生成
+        // When the timeout is not executed, Invoke returns null and returns to the current thread.
         return result == null ? CaptureSnapshot() : Unwrap(result);
     }
 
@@ -426,7 +426,7 @@ public class ConfigService : IConfigService
         }
         catch (TimeoutException)
         {
-            // UI 线程长时间繁忙：未开始执行则取消并在当前线程生成，已开始则等它完成
+            // The UI thread is busy for a long time: if the execution has not started, it will be canceled and generated in the current thread. If it has started, wait for it to complete.
             if (operation.Abort())
             {
                 return CaptureSnapshot();
@@ -436,7 +436,7 @@ public class ConfigService : IConfigService
         }
         catch (OperationCanceledException)
         {
-            // Dispatcher 已关闭
+            // Dispatcher is closed
             return CaptureSnapshot();
         }
     }
@@ -447,7 +447,7 @@ public class ConfigService : IConfigService
         {
             if (snapshot.Seq <= Interlocked.Read(ref _persistedSeq))
             {
-                // 更新的快照已经落盘
+                // The updated snapshot has been released
                 return;
             }
 
@@ -458,20 +458,20 @@ public class ConfigService : IConfigService
             }
             catch (Exception e)
             {
-                // 未更新 _persistedSeq，下次改动或退出时会再次尝试
+                // _persistedSeq is not updated, will try again the next time it is changed or exited
                 Console.WriteLine(e.Message);
                 Console.WriteLine(e.StackTrace);
-                Serilog.Log.Error(e, "配置写入失败");
+                Serilog.Log.Error(e, "Configuration write failed");
                 if (showDialogOnError)
                 {
-                    ShowConfigExceptionDialog("写入", e);
+                    ShowConfigExceptionDialog("write", e);
                 }
             }
         }
     }
 
     /// <summary>
-    /// 先写临时文件再原子替换，读取方只会看到完整的旧文件或新文件
+    /// Write the temporary file first and then replace it atomically. The reader will only see the complete old file or new file.
     /// </summary>
     private static void WriteJsonAtomically(string json)
     {
@@ -479,7 +479,7 @@ public class ConfigService : IConfigService
         var directory = Path.GetDirectoryName(file)!;
         Directory.CreateDirectory(directory);
 
-        // 带上进程号和 GUID，避免主实例与桌面分身等多个实例互相踩到同一个临时文件
+        // Bring the process ID and GUID to prevent multiple instances such as the main instance and the desktop clone from stepping on the same temporary file.
         var tempFile = Path.Combine(directory, $"{ConfigFileName}.{Environment.ProcessId}.{Guid.NewGuid():N}.tmp");
         try
         {
@@ -504,13 +504,13 @@ public class ConfigService : IConfigService
         {
             try
             {
-                // 同卷 rename，替换是原子的
+                // Same volume as rename, replacement is atomic
                 File.Move(source, destination, overwrite: true);
                 return;
             }
             catch (Exception e) when (attempt < ReplaceRetryCount && e is IOException or UnauthorizedAccessException)
             {
-                // 目标文件可能正被其他进程读取（未开放删除共享），稍后重试
+                // The target file may be being read by other processes (the share is not open for deletion). Try again later.
                 Thread.Sleep(ReplaceRetryDelayMs);
             }
         }
@@ -552,7 +552,7 @@ public class ConfigService : IConfigService
         }
         catch
         {
-            // 清理失败不影响主流程
+            // Failure to clean up does not affect the main process
         }
     }
 
@@ -594,13 +594,13 @@ public class ConfigService : IConfigService
         }
 
         var coreException = exception.GetBaseException();
-        var coreStack = string.IsNullOrWhiteSpace(coreException.StackTrace) ? "无可用堆栈信息" : coreException.StackTrace;
-        var message = $"配置文件{operation}失败\n错误：{coreException.Message}\n堆栈：\n{coreStack}";
-        _ = ThemedMessageBox.ErrorAsync(message, "配置文件异常");
+        var coreStack = string.IsNullOrWhiteSpace(coreException.StackTrace) ? "No stack information available" : coreException.StackTrace;
+        var message = $"Profile {operation} failed with \n Error: {coreException.Message}\n Stack: \n{coreStack}";
+        _ = ThemedMessageBox.ErrorAsync(message, "Configuration file exception");
     }
 
-    /// <param name="Seq">生成快照时的改动版本号</param>
-    /// <param name="Json">序列化后的配置内容</param>
+    /// <param name="Seq">Changed version number </param> when generating snapshot
+    /// <param name="Json">Serialized configuration content</param>
     private sealed record ConfigSnapshot(long Seq, string Json);
 
     private sealed record SnapshotResult(ConfigSnapshot? Snapshot, Exception? Error);

@@ -21,7 +21,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
             Blackboard blackboard) => new SetSleep(name, sleep, blackboard);
 
         /// <summary>
-        /// 从指定运行环境截图并写入黑板。运行环境随节点传入，目录与构建器本身不持有运行环境
+        /// Take screenshots from the specified running environment and write them to the blackboard. The running environment is passed in with the node, and the directory and builder itself do not hold the running environment.
         /// </summary>
         public TakeScreenshot TakeScreenshot(
             string name,
@@ -135,7 +135,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
             TimeProvider? timeProvider = null) => new CheckRaiseHook(name, logger, blackboard, timeProvider);
 
         /// <summary>
-        /// 等待拉条出现。开启出错截图时由 <paramref name="screenshots"/> 保存，未提供服务则不保存
+        /// Wait for the pull bar to appear. When the error screenshot is enabled, it is saved by <paramref name="screenshots"/>. If the service is not provided, it will not be saved.
         /// </summary>
         public GetFishBoxArea GetFishBoxArea(
             string name,
@@ -146,7 +146,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
             GameScreenshotService? screenshots = null) => new GetFishBoxArea(name, logger, saveScreenshotOnError, blackboard, timeProvider, screenshots);
 
         /// <summary>
-        /// 拉条。开启出错截图时由 <paramref name="screenshots"/> 保存，未提供服务则不保存
+        /// Tie. When the error screenshot is enabled, it is saved by <paramref name="screenshots"/>. If the service is not provided, it will not be saved.
         /// </summary>
         public Fishing Fishing(
             string name,

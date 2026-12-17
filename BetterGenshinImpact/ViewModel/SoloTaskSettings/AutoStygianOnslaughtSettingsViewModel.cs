@@ -10,7 +10,7 @@ using Newtonsoft.Json.Linq;
 
 namespace BetterGenshinImpact.ViewModel.SoloTaskSettings;
 
-/// <summary>自动幽境危战任务的专属设置草稿；对应 auto_stygian_onslaught 的常用参数，按旧卡片风格设计。</summary>
+/// <summary>A draft of the exclusive settings for the automatic Stygian mission; corresponding to the common parameters of auto_stygian_onslaught, designed in the style of old cards. </summary>
 public partial class AutoStygianOnslaughtSettingsViewModel : SoloTaskSettingsViewModel
 {
     /// <inheritdoc />
@@ -19,58 +19,58 @@ public partial class AutoStygianOnslaughtSettingsViewModel : SoloTaskSettingsVie
         "strategy_name", "combat_script_bag_path", "boss_num", "fight_team_name", "auto_artifact_salvage", "max_artifact_star", "resin_usage"
     ];
 
-    /// <summary>幽境首领序号选项；与任务的 1—3 校验一致。</summary>
+    /// <summary>The Netherworld leader serial number option; consistent with the 1-3 verification of the mission. </summary>
     public static readonly int[] BossNumChoices = [1, 2, 3];
-    /// <summary>分解圣遗物的最高星级选项。</summary>
+    /// <summary>The highest star option for decomposing holy relics. </summary>
     public static readonly string[] ArtifactStarChoices = ["4", "3", "2", "1"];
 
-    /// <summary>载入时的 strategy_name 原值。</summary>
+    /// <summary>The original value of strategy_name when loading. </summary>
     private readonly string _originalStrategyNameValue;
-    /// <summary>载入时的 combat_script_bag_path 原值。</summary>
+    /// <summary>The original value of combat_script_bag_path when loading. </summary>
     private readonly string _originalCombatScriptBagPath;
-    /// <summary>载入时的战斗策略显示名快照（按任务实际使用的策略换算）。</summary>
+    /// <summary>A snapshot of the battle strategy display name when loading (converted according to the actual strategy used in the mission). </summary>
     private readonly string _originalStrategyName;
-    /// <summary>载入时的首领序号快照。</summary>
+    /// <summary>Snapshot of leader serial number when loading. </summary>
     private readonly int _originalBossNum;
-    /// <summary>载入时的队伍名快照。</summary>
+    /// <summary>Snapshot of team name when loading. </summary>
     private readonly string _originalFightTeamName;
-    /// <summary>载入时的自动分解快照。</summary>
+    /// <summary>Auto-exploded snapshot on loading. </summary>
     private readonly bool _originalAutoArtifactSalvage;
-    /// <summary>载入时的圣遗物星级快照。</summary>
+    /// <summary>Relic star rating snapshot when loading. </summary>
     private readonly string _originalMaxArtifactStar;
 
-    // 策略目录与当前值显示由统一的 CombatStrategyPicker 负责。
+    // The unified CombatStrategyPicker is responsible for the strategy directory and current value display.
 
-    /// <summary>本任务使用的战斗策略名称；保存时写入 strategy_name 并清空 combat_script_bag_path。</summary>
+    /// <summary>The name of the combat strategy used in this mission; write strategy_name and clear combat_script_bag_path when saving. </summary>
     [ObservableProperty] private string _strategyName;
-    /// <summary>挑战的幽境首领序号。</summary>
+    /// <summary>Challenged Netherworld boss number. </summary>
     [ObservableProperty] private int _bossNum;
-    /// <summary>指派的战斗队伍名称。</summary>
+    /// <summary>The name of the assigned combat team. </summary>
     [ObservableProperty] private string _fightTeamName;
-    /// <summary>结束后是否自动分解圣遗物。</summary>
+    /// <summary>Whether the holy relics will be automatically decomposed after the end. </summary>
     [ObservableProperty] private bool _autoArtifactSalvage;
-    /// <summary>分解圣遗物的最高星级；空字符串表示沿用全局设置。</summary>
+    /// <summary>The highest star rating for decomposing holy relics; an empty string means the global settings will be used. </summary>
     [ObservableProperty] private string _maxArtifactStar;
 
-    /// <summary>从当前有效参数读取幽境危战配置。</summary>
-    /// <param name="original">当前有效参数快照。</param>
+    /// <summary>Read the Rift End configuration from the currently valid parameters. </summary>
+    /// <param name="original">Snapshot of current valid parameters. </param>
     public AutoStygianOnslaughtSettingsViewModel(JObject original) : this(original, null) { }
 
-    /// <summary>原树脂快照；与入口结构比较，不因打开页面写入默认值。</summary>
+    /// <summary>Original resin snapshot; compared with the entrance structure, the default value is not written due to opening the page. </summary>
     private readonly ResinUsage _originalResin;
-    /// <summary>树脂使用草稿入口。</summary>
+    /// <summary>Resin usage draft entry. </summary>
     public ResinUsageEntryViewModel Resin { get; }
 
-    /// <summary>注入可选的公共树脂弹窗服务。</summary>
+    /// <summary>Inject optional public resin pop-up service. </summary>
     [ActivatorUtilitiesConstructor]
     public AutoStygianOnslaughtSettingsViewModel(JObject original, IResinSettingsDialogs? dialogs = null) : base(original)
     {
         _originalResin = ResinUsageViewModelSupport.Read(Original["resin_usage"], AutoStygianOnslaughtTask.ResinCapability);
-        Resin = new("自动幽境危战", AutoStygianOnslaughtTask.ResinCapability, _originalResin, dialogs);
+        Resin = new("Auto Stygian Onslaught", AutoStygianOnslaughtTask.ResinCapability, _originalResin, dialogs);
         TrackEdits([Resin]);
         _originalStrategyNameValue = ReadString(Original, "strategy_name");
         _originalCombatScriptBagPath = ReadString(Original, "combat_script_bag_path");
-        // 任务优先使用非空的 combat_script_bag_path，为空时才按 strategy_name 解析，显示与之一致
+        // Tasks preferentially use non-empty combat_script_bag_path. When it is empty, it will be parsed according to strategy_name, and the display will be consistent with it.
         _originalStrategyName = ToStrategyName(string.IsNullOrWhiteSpace(_originalCombatScriptBagPath)
             ? _originalStrategyNameValue
             : _originalCombatScriptBagPath);
@@ -85,12 +85,12 @@ public partial class AutoStygianOnslaughtSettingsViewModel : SoloTaskSettingsVie
         _maxArtifactStar = _originalMaxArtifactStar;
     }
 
-    /// <summary>收集幽境危战配置的真实变化，树脂设置按完整对象提交。</summary>
-    /// <param name="changes">接收变化的对象。</param>
+    /// <summary>Collect real changes of Riftland configuration, resin settings are submitted as complete objects. </summary>
+    /// <param name="changes">Receive the changed object. </param>
     public override void CollectChanges(JObject changes)
     {
         if (Resin.Value != _originalResin) changes["resin_usage"] = JObject.Parse(SoloTaskJson.Serialize(Resin.Value));
-        // 修改策略时写策略名并清空脚本包路径，任务在路径为空时按策略名解析
+        // When modifying the policy, write the policy name and clear the script package path. When the path is empty, the task will be resolved by the policy name.
         if (!string.Equals(_originalStrategyName, StrategyName, StringComparison.Ordinal))
         {
             WriteString(changes, "strategy_name", _originalStrategyNameValue, StrategyName);

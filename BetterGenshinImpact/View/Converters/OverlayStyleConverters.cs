@@ -113,8 +113,8 @@ public sealed class OverlayScaledSizeConverter : IMultiValueConverter
 }
 
 /// <summary>
-/// 将遮罩缩放参数转换为整体缩放变换，供按固定基础尺寸排版的遮罩元素（如顶部指标栏）整体缩放。
-/// 绑定顺序：ScaleTo1080PRatio、DisplayDpiScale、是否启用遮罩缩放。
+/// Convert the mask scaling parameters into an overall scaling transformation for overall scaling of mask elements (such as the top indicator bar) that are typed according to a fixed base size.
+/// Binding order: ScaleTo1080PRatio, DisplayDpiScale, whether to enable mask scaling.
 /// </summary>
 public sealed class OverlayScaleTransformConverter : IMultiValueConverter
 {

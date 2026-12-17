@@ -41,7 +41,7 @@ namespace BetterGenshinImpact.ViewModel
     public partial class MaskWindowViewModel : ObservableRecipient
     {
         /// <summary>
-        /// 绘制层重绘上限约 30 fps
+        /// Paint layer redraw is capped at approximately 30 fps
         /// </summary>
         private static readonly TimeSpan DrawingRefreshInterval = TimeSpan.FromMilliseconds(33);
 
@@ -63,72 +63,72 @@ namespace BetterGenshinImpact.ViewModel
         public AllConfig Config { get; }
 
         /// <summary>
-        /// 绘制层的快照，由 <see cref="IMaskWindowDrawingBoard"/> 写入后合并刷新
+        /// Snapshot of the drawing layer, merged and refreshed after being written by <see cref="IMaskWindowDrawingBoard"/>
         /// </summary>
         [ObservableProperty] private MaskWindowDrawingSnapshot _drawing = MaskWindowDrawingSnapshot.Empty;
 
         /// <summary>
-        /// 绘制层的全局样式，只在 Recognition* 配置或分辨率缩放变化时更新
+        /// Global style for the draw layer, only updated when Recognition* configuration or resolution scaling changes
         /// </summary>
         [ObservableProperty] private MaskWindowDrawingStyle _drawingStyle = MaskWindowDrawingStyle.Default;
 
         /// <summary>
-        /// 大地图点位视口（2048 级地图坐标）
+        /// Large map point viewport (level 2048 map coordinates)
         /// </summary>
         [ObservableProperty] private Rect _bigMapViewport;
 
         /// <summary>
-        /// 小地图点位视口
+        /// Minimap point viewport
         /// </summary>
         [ObservableProperty] private Rect _miniMapViewport;
 
         /// <summary>
-        /// 布局编辑模式或大地图界面需要交互，其余时候鼠标穿透到游戏
+        /// The layout editing mode or the large map interface requires interaction, and the mouse penetrates into the game at other times.
         /// </summary>
         public bool IsClickThrough => !(Config.MaskWindowConfig.OverlayLayoutEditEnabled || IsInBigMapUi);
 
         /// <summary>
-        /// 关闭点击穿透时分层窗口按像素命中测试，准星像素会拦截点击，所以此时隐藏准星
+        /// When the click penetration is turned off and the layered window is hit tested by pixel, the crosshair pixel will intercept the click, so the crosshair is hidden at this time.
         /// </summary>
         public bool IsCrosshairVisible => Config.MaskWindowConfig.CrosshairEnabled && IsClickThrough;
 
         /// <summary>
-        /// 剧情简介展示区域只在编辑模式下显示，供拖拽调整位置和大小；未开启剧情简介时不显示
+        /// The plot synopsis display area is only displayed in edit mode and can be dragged to adjust the position and size; it is not displayed when the plot synopsis is not turned on.
         /// </summary>
         public bool IsSynopsisLayoutVisible => Config.MaskWindowConfig.OverlayLayoutEditEnabled && Config.AutoSkipConfig.SynopsisEnabled;
 
         /// <summary>
-        /// 小地图点位遮罩：遮罩布局编辑模式下隐藏，避免干扰拖拽调整
+        /// Minimap point mask: hidden in mask layout editing mode to avoid interference with drag adjustments
         /// </summary>
         public bool IsMiniMapMaskVisible => Config.MapMaskConfig.MiniMapMaskEnabled && !Config.MaskWindowConfig.OverlayLayoutEditEnabled;
 
         /// <summary>
-        /// 大地图点位遮罩（点位、点位选择器）：处于大地图界面且不在遮罩布局编辑模式时显示
+        /// Large map point mask (point, point selector): displayed when in the large map interface and not in mask layout editing mode
         /// </summary>
         public bool IsBigMapMaskVisible => IsInBigMapUi && !Config.MaskWindowConfig.OverlayLayoutEditEnabled;
 
         /// <summary>
-        /// 点位加载提示：遮罩布局编辑模式下隐藏
+        /// Point loading tips: hidden in mask layout editing mode
         /// </summary>
         public bool IsMapPointsLoadingVisible => IsMapPointsLoading && !Config.MaskWindowConfig.OverlayLayoutEditEnabled;
 
         /// <summary>
-        /// 技能冷却计时器只在编辑模式下显示示例，供拖拽调整位置；未开启冷却提示时不显示
+        /// The skill cooling timer is only displayed in edit mode as an example for dragging and adjusting the position; it is not displayed when the cooling prompt is not turned on.
         /// </summary>
         public bool IsSkillCdLayoutVisible => Config.MaskWindowConfig.OverlayLayoutEditEnabled && Config.SkillCdConfig.Enabled;
 
         /// <summary>
-        /// 编辑模式下 4 个技能冷却计时器的外接矩形（遮罩窗口单位），即拖拽区域
+        /// The enclosing rectangle (mask window unit) of the 4 skill cooling timers in edit mode, that is, the drag area
         /// </summary>
         public Rect SkillCdLayoutRect { get; private set; }
 
         /// <summary>
-        /// 技能冷却计时器整体允许移动的范围（遮罩窗口单位），限制在角色头像附近
+        /// The overall allowed movement range of the skill cooldown timer (mask window unit) is limited to the vicinity of the character's avatar.
         /// </summary>
         public Rect SkillCdDragArea { get; private set; }
 
         /// <summary>
-        /// 编辑模式下的示例计时器，坐标相对 <see cref="SkillCdLayoutRect"/> 左上角
+        /// Example timer in edit mode, coordinates relative to <see cref="SkillCdLayoutRect"/> upper left corner
         /// </summary>
         public IReadOnlyList<MaskWindowDrawingBadge> SkillCdPreviewBadges { get; private set; } = [];
 
@@ -147,12 +147,12 @@ namespace BetterGenshinImpact.ViewModel
         [ObservableProperty] private double _maskWindowHeight;
 
         /// <summary>
-        /// 游戏分辨率相对于 1080P 的运行时缩放比例。
+        /// Game resolution runtime scaling relative to 1080P.
         /// </summary>
         [ObservableProperty] private double _scaleTo1080PRatio = 1.0;
 
         /// <summary>
-        /// 遮罩窗口所在显示器的运行时 DPI 缩放比例。
+        /// The runtime DPI scaling of the monitor where the mask window is located.
         /// </summary>
         [ObservableProperty] private double _displayDpiScale = 1.0;
 
@@ -180,7 +180,7 @@ namespace BetterGenshinImpact.ViewModel
 
         [ObservableProperty] private bool _isMapPointsLoading;
 
-        [ObservableProperty] private string _mapPointsLoadingText = "正在加载点位...";
+        [ObservableProperty] private string _mapPointsLoadingText = "Loading points...";
 
         public int MapPointTotalCount => MapPoints.Count;
 
@@ -208,8 +208,8 @@ namespace BetterGenshinImpact.ViewModel
 
         public IReadOnlyList<MapPointApiProviderOption> MapPointApiProviderOptions { get; } =
         [
-            new(MapPointApiProvider.MihoyoMap, "米游社大地图"),
-            new(MapPointApiProvider.KongyingTavern, "空荧酒馆"),
+            new(MapPointApiProvider.MihoyoMap, "Miyoushe big map"),
+            new(MapPointApiProvider.KongyingTavern, "empty tavern"),
             new(MapPointApiProvider.HoYoLab, "HoYoLab")
         ];
 
@@ -240,27 +240,27 @@ namespace BetterGenshinImpact.ViewModel
         private bool _metricsSubscribed;
 
         /// <summary>
-        /// 用户是否已开启游戏帧率采样（勾选后保持开启，随截图器启停切换进程）
+        /// Whether the user has turned on game frame rate sampling (check it to keep it turned on, and the process will start and stop when the screenshot is taken)
         /// </summary>
         private bool _fpsStarted;
 
         /// <summary>
-        /// 当前 FPS 采样会话的取消源；截图器停止或重新绑定时取消。只在 UI 线程上读写
+        /// Cancellation source for the current FPS sampling session; canceled when Snatcher is stopped or rebound. Read and write only on the UI thread
         /// </summary>
         private CancellationTokenSource? _fpsCts;
 
         /// <summary>
-        /// 当前 FPS 采样会话的任务。重新开始前等待它结束，避免同名 ETW 会话冲突
+        /// The task for the current FPS sampling session. Wait for it to end before restarting to avoid conflicting ETW sessions with the same name
         /// </summary>
         private Task _fpsTask = Task.CompletedTask;
 
         /// <summary>
-        /// 游戏运行环境服务。读取当前游戏窗口时取 <see cref="GameRuntimeService.Current"/>，不缓存
+        /// Game running environment services. Take <see cref="GameRuntimeService.Current"/> when reading the current game window, no caching
         /// </summary>
         private readonly GameRuntimeService _runtimeService;
 
         /// <summary>
-        /// 遮罩绘制层，遮罩配置变化时清空旧的识别结果
+        /// Mask drawing layer, clear the old recognition results when the mask configuration changes
         /// </summary>
         private readonly IMaskWindowDrawingBoard _drawingBoard;
 
@@ -282,7 +282,7 @@ namespace BetterGenshinImpact.ViewModel
             _logger = logger;
             _runtimeService = runtimeService;
             _drawingBoard = drawingBoard;
-            // 遮罩缩放、DPI 与 FPS 进程号跟随绑定变化（Started / Stopped 在 UI 线程上触发）
+            // Mask scaling, DPI and FPS process numbers follow binding changes (Started / Stopped are triggered on the UI thread)
             _runtimeService.Started += OnRuntimeStarted;
             _runtimeService.Stopped += OnRuntimeStopped;
 
@@ -307,7 +307,7 @@ namespace BetterGenshinImpact.ViewModel
                 }
             });
 
-            // VM 创建前可能已经有写入，先同步一次
+            // There may have been writes before the VM was created, so synchronize it first.
             _drawingCoalescer.Request();
             _mapCoalescer.Request();
         }
@@ -322,7 +322,7 @@ namespace BetterGenshinImpact.ViewModel
 
         private void OnMaskWindowConfigPropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
-            // 遮罩配置任一属性变化时清掉旧的识别结果（原逻辑在 AllConfig.OnConfigChanged，见 task-context-removal.md 第 6.2 节）
+            // Clear the old recognition results when any attribute of the mask configuration changes (the original logic is in AllConfig.OnConfigChanged, see task-context-removal.md Section 6.2)
             _drawingBoard.ClearAll();
 
             switch (e.PropertyName)
@@ -350,7 +350,7 @@ namespace BetterGenshinImpact.ViewModel
         }
 
         /// <summary>
-        /// 剧情简介开关变化时刷新编辑模式下展示区域的可见性
+        /// Refresh the visibility of the display area in edit mode when the synopsis switch changes
         /// </summary>
         private void OnAutoSkipConfigPropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
@@ -361,7 +361,7 @@ namespace BetterGenshinImpact.ViewModel
         }
 
         /// <summary>
-        /// 进入或退出遮罩布局编辑模式时刷新地图遮罩的可见性；进入时关闭点位选择器与点位详情弹窗
+        /// Refresh the visibility of the map mask when entering or exiting mask layout editing mode; close the point selector and point details pop-up window when entering
         /// </summary>
         private void OnLayoutEditModeChangedForMap()
         {
@@ -377,7 +377,7 @@ namespace BetterGenshinImpact.ViewModel
         }
 
         /// <summary>
-        /// 小地图点位遮罩开关变化时刷新可见性
+        /// Refresh visibility when minimap point mask switch changes
         /// </summary>
         private void OnMapMaskConfigPropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
@@ -393,7 +393,7 @@ namespace BetterGenshinImpact.ViewModel
         }
 
         /// <summary>
-        /// 技能冷却提示的开关、位置或大小变化时，刷新编辑模式下的计时器示例
+        /// Example of refreshing the timer in edit mode when the switch, position, or size of the skill cooldown prompt changes.
         /// </summary>
         private void OnSkillCdConfigPropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
@@ -411,8 +411,8 @@ namespace BetterGenshinImpact.ViewModel
         }
 
         /// <summary>
-        /// 按当前遮罩尺寸与技能冷却配置重新计算编辑模式下的计时器位置、可移动范围与示例。
-        /// 每次都通知绑定刷新：拖拽提交后即使结果不变，也要把拖拽中临时设置的位置校正回配置对应的位置
+        /// Recalculate timer position, movable range and sample in edit mode based on current mask size and skill cooldown configuration.
+        /// Notify binding refresh every time: even if the result remains unchanged after dragging and dropping, the position temporarily set during dragging must be corrected back to the corresponding position of the configuration
         /// </summary>
         private void UpdateSkillCdLayout()
         {
@@ -422,7 +422,7 @@ namespace BetterGenshinImpact.ViewModel
 
             SkillCdLayoutRect = group;
             SkillCdDragArea = SkillCdOverlayLayout.GetDragArea(area, config.Scale);
-            // 示例徽标换算为相对外接矩形左上角的坐标，随拖拽区域一起移动
+            // The example logo is converted to the coordinates relative to the upper left corner of the enclosing rectangle and moves with the drag area
             SkillCdPreviewBadges = SkillCdOverlayRenderer.CreatePreviewBadges(area, config)
                 .Select(b => b with { Bounds = new Rect(b.Bounds.X - group.X, b.Bounds.Y - group.Y, b.Bounds.Width, b.Bounds.Height) })
                 .ToArray();
@@ -453,7 +453,7 @@ namespace BetterGenshinImpact.ViewModel
         }
 
         /// <summary>
-        /// 遮罩隐藏、最小化或地图视口变化时，关闭点位信息弹窗和点位选择器
+        /// Close the point information pop-up window and point selector when the mask is hidden, minimized or the map viewport changes.
         /// </summary>
         [RelayCommand]
         private void CloseTransientPopups()
@@ -464,14 +464,14 @@ namespace BetterGenshinImpact.ViewModel
 
         private void InitializeStatusList()
         {
-            // VM 是单例，窗口重建后 Loaded 会再次触发，避免重复添加
+            // VM is a singleton. Loaded will be triggered again after the window is rebuilt to avoid repeated additions.
             if (StatusList.Count == 0)
             {
-                StatusList.Add(new StatusItem("\uf256 拾取", Config.AutoPickConfig));
-                StatusList.Add(new StatusItem("\uf075 剧情", Config.AutoSkipConfig));
-                StatusList.Add(new StatusItem("\ue5c8 邀约", Config.AutoSkipConfig, "AutoHangoutEventEnabled"));
-                StatusList.Add(new StatusItem("\uf578 钓鱼", Config.AutoFishingConfig));
-                StatusList.Add(new StatusItem("\uf3c5 传送", Config.QuickTeleportConfig));
+                StatusList.Add(new StatusItem("\uf256 Pick up", Config.AutoPickConfig));
+                StatusList.Add(new StatusItem("\uf075 Plot", Config.AutoSkipConfig));
+                StatusList.Add(new StatusItem("\ue5c8 Invitation", Config.AutoSkipConfig, "AutoHangoutEventEnabled"));
+                StatusList.Add(new StatusItem("\uf578 Fishing", Config.AutoFishingConfig));
+                StatusList.Add(new StatusItem("\uf3c5 Teleport", Config.QuickTeleportConfig));
             }
         }
 
@@ -558,7 +558,7 @@ namespace BetterGenshinImpact.ViewModel
         }
 
         /// <summary>
-        /// 当显示器 DPI 发生变化时调用，刷新遮罩 UI 的运行时缩放比例。
+        /// Called when the monitor DPI changes, refreshing the runtime scaling of the mask UI.
         /// </summary>
         [RelayCommand]
         private void OnDpiChanged(double dpiScale)
@@ -579,16 +579,16 @@ namespace BetterGenshinImpact.ViewModel
         }
 
         /// <summary>
-        /// 实时获取游戏窗口分辨率，计算相对于 1080P 的缩放比例。
-        /// 当游戏窗口句柄短暂无效时，保留上次有效值，避免遮罩文字缩到极小。
+        /// Get the game window resolution in real time and calculate the scaling ratio relative to 1080P.
+        /// When the game window handle is temporarily invalid, the last valid value is retained to prevent the mask text from shrinking to a minimum.
         /// </summary>
         private void RecalculateScaleTo1080PRatio()
         {
-            // 截图器未启动时句柄为 0，取不到客户区，保留上次的值
+            // When the screenshot is not started, the handle is 0, the client area cannot be obtained, and the last value is retained.
             var gameScreenRect = SystemControl.GetGameScreenRect(_runtimeService.Current?.Window.Handle ?? 0);
             if (gameScreenRect.Width > 0 && gameScreenRect.Height > 0)
             {
-                // 取宽高缩放比中的较小值，与 SystemInfo.ScaleTo1080PRatio / GameCaptureRegion.DeriveTo1080P 保持一致
+                // Take the smaller value of the aspect ratio, consistent with SystemInfo.ScaleTo1080PRatio / GameCaptureRegion.DeriveTo1080P
                 ScaleTo1080PRatio = Math.Min(gameScreenRect.Width / 1920d, gameScreenRect.Height / 1080d);
             }
         }
@@ -652,7 +652,7 @@ namespace BetterGenshinImpact.ViewModel
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "切换HoYoLab语言时发生异常");
+                _logger.LogWarning(ex, "Exception occurred when switching HoYoLab language");
             }
         }
 
@@ -676,7 +676,7 @@ namespace BetterGenshinImpact.ViewModel
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "切换地图点位来源时发生异常");
+                _logger.LogWarning(ex, "An exception occurred when switching map point sources");
             }
         }
 
@@ -720,8 +720,8 @@ namespace BetterGenshinImpact.ViewModel
                 && Config.MaskWindowConfig.IsOverlayMetricEnabled(OverlayMetricItem.GameFps) == true
                 && !_fpsStarted)
             {
-                // FPS 由 PresentMon 长任务持续采样，只有用户勾选游戏帧率时才启动，避免无意义后台采样。
-                // 之后随截图器的启动 / 停止切换采样的游戏进程
+                // FPS is continuously sampled by the PresentMon long task, which is only started when the user selects the game frame rate to avoid meaningless background sampling.
+                // Then switch the sampled game process with the start/stop of the screenshotter
                 _fpsStarted = true;
                 RestartFpsSampling();
             }
@@ -730,8 +730,8 @@ namespace BetterGenshinImpact.ViewModel
         }
 
         /// <summary>
-        /// 截图器启动后：按新绑定的游戏窗口刷新缩放与 DPI，并切换 FPS 采样的进程。
-        /// 遮罩窗口可能在绑定完成前就已加载，这里补一次
+        /// After the screenshot is started: Press the newly bound game window to refresh the zoom and DPI, and switch the process of FPS sampling.
+        /// The mask window may have been loaded before the binding is completed. Please make up for it here.
         /// </summary>
         private void OnRuntimeStarted(object? sender, EventArgs e)
         {
@@ -741,7 +741,7 @@ namespace BetterGenshinImpact.ViewModel
         }
 
         /// <summary>
-        /// 截图器停止后：结束 FPS 采样。未绑定就等于没有游戏，不再沿用旧进程
+        /// After Snatcher stops: End FPS sampling. Unbinding means there is no game and the old process will no longer be used.
         /// </summary>
         private void OnRuntimeStopped(object? sender, EventArgs e)
         {
@@ -749,8 +749,8 @@ namespace BetterGenshinImpact.ViewModel
         }
 
         /// <summary>
-        /// 按当前运行环境的游戏进程重新开始 FPS 采样。用户未开启游戏帧率或截图器未启动时只停止旧会话。
-        /// 只在 UI 线程上调用
+        /// Restart FPS sampling according to the game process of the current running environment. Only old sessions are stopped when the user does not enable the game frame rate or the screenshot maker is not started.
+        /// Only called on the UI thread
         /// </summary>
         private void RestartFpsSampling()
         {
@@ -769,7 +769,7 @@ namespace BetterGenshinImpact.ViewModel
             {
                 try
                 {
-                    // PresentMon 的 ETW 会话名固定，等上一轮会话完全退出后再开始
+                    // PresentMon's ETW session name is fixed and will be restarted after the previous session has completely exited.
                     await previous;
                     if (token.IsCancellationRequested)
                     {
@@ -778,7 +778,7 @@ namespace BetterGenshinImpact.ViewModel
 
                     await FpsInspector.StartForeverAsync(new FpsRequest((uint)pid), result =>
                     {
-                        // PresentMon 回调在后台线程，只记录最新值，合并后在 UI 线程更新
+                        // PresentMon callback is in the background thread, only records the latest value, and updates it in the UI thread after merging.
                         Volatile.Write(ref _pendingFps, $"{result.Fps:0}");
                         _metricsCoalescer.Request();
                         _overlayMetricsService.UpdateGameFps(result.Fps);
@@ -786,13 +786,13 @@ namespace BetterGenshinImpact.ViewModel
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogDebug(ex, "游戏帧率采样结束");
+                    _logger.LogDebug(ex, "Game frame rate sampling ends");
                 }
             });
         }
 
         /// <summary>
-        /// 停止当前 FPS 采样会话。会话任务只读取取消令牌，取消源在这里直接释放
+        /// Stops the current FPS sampling session. The session task only reads the cancellation token, and the cancellation source is released directly here
         /// </summary>
         private void StopFpsSampling()
         {
@@ -809,7 +809,7 @@ namespace BetterGenshinImpact.ViewModel
 
         private void OverlayMetricsServiceOnMetricsUpdated(object? sender, OverlayMetricsSnapshot snapshot)
         {
-            // OverlayMetricsService 可能在计时器线程发布事件：只记录最新快照，不阻塞发布方
+            // OverlayMetricsService may publish events on the timer thread: only the latest snapshot is recorded, and the publisher is not blocked.
             Volatile.Write(ref _pendingMetricsSnapshot, snapshot);
             _metricsCoalescer.Request();
         }
@@ -874,7 +874,7 @@ namespace BetterGenshinImpact.ViewModel
                     Config.MaskWindowConfig.SynopsisHeightRatio = heightRatio;
                     break;
                 case "SkillCd":
-                    // 技能冷却计时器只保存相对头像的偏移，大小由缩放配置决定
+                    // The skill cooldown timer only saves the offset relative to the avatar, the size is determined by the scaling configuration
                     var skillCdConfig = Config.SkillCdConfig;
                     var (offsetX, offsetY) = SkillCdOverlayLayout.ToOffset(
                         new Size(MaskWindowWidth, MaskWindowHeight), new Point(args.Left, args.Top), skillCdConfig.Scale);
@@ -892,8 +892,8 @@ namespace BetterGenshinImpact.ViewModel
             MaskWindowHeight = size.Height;
             UpdateSkillCdLayout();
 
-            // 游戏分辨率变化时，重新计算 ScaleTo1080PRatio
-            // 使日志字号实时适配新的游戏分辨率
+            // When the game resolution changes, recalculate ScaleTo1080PRatio
+            // Adapt log font size to new game resolution in real time
             RecalculateScaleTo1080PRatio();
         }
 
@@ -1001,7 +1001,7 @@ namespace BetterGenshinImpact.ViewModel
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "加载地图点位树时发生异常");
+                _logger.LogWarning(ex, "An exception occurred while loading the map point tree");
             }
             finally
             {
@@ -1149,7 +1149,7 @@ namespace BetterGenshinImpact.ViewModel
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "刷新地图点位列表时发生异常");
+                _logger.LogWarning(ex, "An exception occurred when refreshing the map point list");
             }
             finally
             {
@@ -1294,7 +1294,7 @@ namespace BetterGenshinImpact.ViewModel
             }
             catch (Exception ex)
             {
-                _logger.LogDebug(ex, "加载地图点位图标失败");
+                _logger.LogDebug(ex, "Failed to load map point icon");
             }
         }
 
@@ -1318,7 +1318,7 @@ namespace BetterGenshinImpact.ViewModel
                 return labelName;
             }
 
-            return $"点位 {point.Id}";
+            return $"Point {point.Id}";
         }
 
         [RelayCommand]
@@ -1333,7 +1333,7 @@ namespace BetterGenshinImpact.ViewModel
         {
             if (point != null)
             {
-                // 悬停逻辑
+                // hover logic
             }
 
             return Task.CompletedTask;

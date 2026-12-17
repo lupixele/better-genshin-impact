@@ -5,7 +5,7 @@ using System;
 namespace BetterGenshinImpact.Core.Config;
 
 /// <summary>
-///     格式必须是 快捷键 与 快捷键Type
+///     The format must be Shortcut Key and Shortcut Key Type
 /// </summary>
 [Serializable]
 public partial class HotKeyConfig : ObservableObject
@@ -100,28 +100,28 @@ public partial class HotKeyConfig : ObservableObject
     [ObservableProperty]
     private string _quickTeleportEnabledHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
 
-    // 快捷传送触发
+    // Quick transfer trigger
     [ObservableProperty]
     private string _quickTeleportTickHotkey = "";
 
     [ObservableProperty]
     private string _quickTeleportTickHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
     
-    // 技能CD提示开关
+    // Skill CD prompt switch
     [ObservableProperty]
     private string _skillCdEnabledHotkey = "";
 
     [ObservableProperty]
     private string _skillCdEnabledHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
 
-    // 截图
+    // screenshot
     [ObservableProperty]
     private string _takeScreenshotHotkey = "";
 
     [ObservableProperty]
     private string _takeScreenshotHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
 
-    // Recognition 模板素材制作
+    // Recognition Template Assets
     [ObservableProperty]
     private string _recognitionTemplateEditorHotkey = "";
 
@@ -134,231 +134,231 @@ public partial class HotKeyConfig : ObservableObject
     [ObservableProperty]
     private string _turnAroundHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
 
-    // 点击确认按钮
+    // Click the confirm button
     [ObservableProperty]
     private string _clickGenshinConfirmButtonHotkey = "";
 
     [ObservableProperty]
     private string _clickGenshinConfirmButtonHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
 
-    // 点击取消按钮
+    // Click the cancel button
     [ObservableProperty]
     private string _clickGenshinCancelButtonHotkey = "";
 
     [ObservableProperty]
     private string _clickGenshinCancelButtonHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
 
-    // 一键战斗宏
+    // One-click combat macro
     [ObservableProperty]
     private string _oneKeyFightHotkey = "";
 
     [ObservableProperty]
     private string _oneKeyFightHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
 
-    // 地图路线录制开始/停止
+    // Map route recording start/stop
     [ObservableProperty]
     private string _mapPosRecordHotkey = "";
 
     [ObservableProperty]
     private string _mapPosRecordHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
 
-    // 活动音游开始/停止
+    // Activity audio game start/stop
     [ObservableProperty]
     private string _autoMusicGameHotkey = "";
 
     [ObservableProperty]
     private string _autoMusicGameHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
     
-    // 活动音游开始/停止
+    // Activity audio game start/stop
     [ObservableProperty]
     private string _autoFishingGameHotkey = "";
 
     [ObservableProperty]
     private string _autoFishingGameHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
 
-    // 自动烹饪开始/停止
+    // Automatic cooking start/stop
     [ObservableProperty]
     private string _autoCookGameHotkey = "";
 
     [ObservableProperty]
     private string _autoCookGameHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
 
-    // 自动寻路
+    // Automatic pathfinding
     [ObservableProperty]
     private string _autoTrackPathHotkey = "";
 
     [ObservableProperty]
     private string _autoTrackPathHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
 
-    // 测试
+    // Test
     [ObservableProperty]
     private string _test1Hotkey = "";
 
     [ObservableProperty]
     private string _test1HotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
 
-    // 测试2
+    // Test 2
     [ObservableProperty]
     private string _test2Hotkey = "";
 
     [ObservableProperty]
     private string _test2HotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
 
-    // 路径记录开始
+    // Path recording starts
     [ObservableProperty]
     private string _recBigMapPosHotkey = "";
 
     [ObservableProperty]
     private string _recBigMapPosHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
 
-    // 路径记录开始
+    // Path recording starts
     [ObservableProperty]
     private string _pathRecorderHotkey = "";
 
     [ObservableProperty]
     private string _pathRecorderHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
 
-    // 添加路径记录点
+    // Add path recording points
     [ObservableProperty]
     private string _addWaypointHotkey = "";
 
     [ObservableProperty]
     private string _addWaypointHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
 
-    // 路径执行
+    // path execution
     [ObservableProperty]
     private string _executePathHotkey = "";
 
     [ObservableProperty]
     private string _executePathHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
 
-    // 日志与状态窗口展示
+    // Log and status window display
     [ObservableProperty]
     private string _logBoxDisplayHotkey = "";
 
     [ObservableProperty]
     private string _logBoxDisplayHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
 
-    // 遮罩指标栏展示
+    // Mask indicator bar display
     [ObservableProperty]
     private string _overlayMetricsDisplayHotkey = "";
 
     [ObservableProperty]
     private string _overlayMetricsDisplayHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
 
-    // 键鼠录制/停止
+    // Keyboard and mouse recording/stop
     [ObservableProperty]
     private string _keyMouseMacroRecordHotkey = "";
 
     [ObservableProperty]
     private string _keyMouseMacroRecordHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
-    // 暂停
+    // pause
     [ObservableProperty]
     private string _suspendHotkey = "";
 
     [ObservableProperty]
     private string _suspendHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
-    // 停止任意独立任务
+    // Stop any independent task
     [ObservableProperty]
     private string _cancelTaskHotkey = "";
 
     [ObservableProperty]
     private string _cancelTaskHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
     
-    // 停止任意独立任务
+    // Stop any independent task
     [ObservableProperty]
     private string _onedragonHotkey = "";
 
     [ObservableProperty]
     private string _onedragonHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
 
-    // 地图遮罩开关
+    // Toggle Map Overlay
     [ObservableProperty]
     private string _mapMaskEnabledHotkey = "";
 
     [ObservableProperty]
     private string _mapMaskEnabledHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
 
-    // ===== 悬浮小窗（四项常用操作默认绑定方向键，其余默认不绑定） =====
+    // ===== Suspended small window (four common operations are bound to the direction keys by default, and the rest are not bound by default) =====
 
-    // 显示/隐藏小窗
+    // Show/hide small window
     [ObservableProperty]
     private string _guideToggleHotkey = "Down";
 
     [ObservableProperty]
     private string _guideToggleHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
 
-    // 播放/暂停
+    // Play/Pause
     [ObservableProperty]
     private string _guidePlayPauseHotkey = "Up";
 
     [ObservableProperty]
     private string _guidePlayPauseHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
 
-    // 快退
+    // Rewind
     [ObservableProperty]
     private string _guideSeekBackwardHotkey = "Left";
 
     [ObservableProperty]
     private string _guideSeekBackwardHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
 
-    // 快进
+    // fast forward
     [ObservableProperty]
     private string _guideSeekForwardHotkey = "Right";
 
     [ObservableProperty]
     private string _guideSeekForwardHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
 
-    // 倍速增加
+    // Double speed increase
     [ObservableProperty]
     private string _guideSpeedUpHotkey = "";
 
     [ObservableProperty]
     private string _guideSpeedUpHotkeyType = HotKeyTypeEnum.GlobalRegister.ToString();
 
-    // 倍速降低
+    // Speed ​​reduction
     [ObservableProperty]
     private string _guideSpeedDownHotkey = "";
 
     [ObservableProperty]
     private string _guideSpeedDownHotkeyType = HotKeyTypeEnum.GlobalRegister.ToString();
 
-    // 倍速重置为 1x
+    // Multiplier reset to 1x
     [ObservableProperty]
     private string _guideSpeedResetHotkey = "";
 
     [ObservableProperty]
     private string _guideSpeedResetHotkeyType = HotKeyTypeEnum.GlobalRegister.ToString();
 
-    // 按住临时加速（需要松开事件，只能使用键鼠监听）
+    // Press and hold to temporarily accelerate (requires release event, can only be monitored using keyboard and mouse)
     [ObservableProperty]
     private string _guideBoostHotkey = "";
 
     [ObservableProperty]
     private string _guideBoostHotkeyType = HotKeyTypeEnum.KeyboardMonitor.ToString();
 
-    // 不透明度增加
+    // Opacity increased
     [ObservableProperty]
     private string _guideOpacityUpHotkey = "";
 
     [ObservableProperty]
     private string _guideOpacityUpHotkeyType = HotKeyTypeEnum.GlobalRegister.ToString();
 
-    // 不透明度降低
+    // Opacity reduced
     [ObservableProperty]
     private string _guideOpacityDownHotkey = "";
 
     [ObservableProperty]
     private string _guideOpacityDownHotkeyType = HotKeyTypeEnum.GlobalRegister.ToString();
 
-    // 鼠标穿透开关
+    // Mouse penetration switch
     [ObservableProperty]
     private string _guideClickThroughHotkey = "";
 
     [ObservableProperty]
     private string _guideClickThroughHotkeyType = HotKeyTypeEnum.GlobalRegister.ToString();
 
-    // 字幕浮窗开关
+    // Subtitle floating window switch
     [ObservableProperty]
     private string _guideSubtitleHotkey = "";
 

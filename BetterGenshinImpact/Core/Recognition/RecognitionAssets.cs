@@ -20,7 +20,7 @@ public static class RecognitionAssets
     }
 
     /// <summary>
-    /// 按运行环境的画面尺寸（归一到 1080P 后的整帧大小）获取识别对象
+    /// Obtain the recognition object according to the screen size of the running environment (the entire frame size after normalization to 1080P)
     /// </summary>
     public static RecognitionObject Get(string taskName, string objectName, ISystemInfo systemInfo)
     {
@@ -87,13 +87,13 @@ public static class RecognitionAssets
 
         if (!Directory.Exists(assetsFolder))
         {
-            throw new FileNotFoundException($"未找到{taskName}的素材文件夹");
+            throw new FileNotFoundException($"The material folder of {taskName} was not found");
         }
 
         var filePath = Path.Combine(assetsFolder, assetName);
         if (!File.Exists(filePath))
         {
-            throw new FileNotFoundException($"未找到{taskName}中的{assetName}文件");
+            throw new FileNotFoundException($"File {assetName} in {taskName} not found");
         }
 
         using var stream = File.OpenRead(filePath);

@@ -18,19 +18,19 @@ using OpenCvSharp;
 namespace BetterGenshinImpact.GameTask.AutoPathing.Handler;
 
 /// <summary>
-/// 触发使用小道具
+/// Trigger the use of props
 /// </summary>
-/// <param name="runtime">本次运行使用的运行环境</param>
+/// <param name="runtime">The operating environment used for this operation</param>
 public class UseGadgetHandler(GameRuntime runtime) : IActionHandler
 {
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime = runtime;
 
     public async Task RunAsync(CancellationToken ct, WaypointForTrack? waypointForTrack = null, object? config = null)
     {
-        Logger.LogInformation("执行 {Text}", "使用小道具");
+        Logger.LogInformation("Execute {Text}", "Use props");
         InputHub.Foreground.SimulateAction(GIActions.QuickUseGadget);
 
 
@@ -38,7 +38,7 @@ public class UseGadgetHandler(GameRuntime runtime) : IActionHandler
             && !string.IsNullOrEmpty(waypointForTrack.ActionParams)
             && waypointForTrack.ActionParams.Contains("not_wait", StringComparison.OrdinalIgnoreCase))
         {
-            // 不等待
+            // don't wait
             InputHub.Foreground.SimulateAction(GIActions.QuickUseGadget);
         }
         else
@@ -47,29 +47,29 @@ public class UseGadgetHandler(GameRuntime runtime) : IActionHandler
             if (waypointForTrack != null
                 && !string.IsNullOrEmpty(waypointForTrack.ActionParams))
             {
-                double.TryParse(waypointForTrack.ActionParams, out maxWaitSeconds); // 最大等待时间，单位秒
+                double.TryParse(waypointForTrack.ActionParams, out maxWaitSeconds); // Maximum waiting time, in seconds
             }
 
             using var screen = _runtime.CaptureToRectArea();
             var cd = GetCurrentCd(screen);
             if (cd > 100)
             {
-                Logger.LogWarning("小道具正在CD中，当前剩余时间：{Cd}秒，时间过长，可能是识别错误。跳过！", cd);
+                Logger.LogWarning("The props are in the CD. The current remaining time is: {Cd} seconds. The time is too long and it may be a recognition error. jump over!", cd);
                 InputHub.Foreground.SimulateAction(GIActions.QuickUseGadget);
             }
             else if (cd > 0)
             {
-                Logger.LogInformation("小道具正在CD中，等待CD结束 ：{Cd}秒", cd);
-                // 等待小道具CD结束
-                int waitTime; // 等待CD结束后再继续
+                Logger.LogInformation("The props are in the CD, waiting for the CD to end: {Cd} seconds", cd);
+                // Wait for the props CD to end
+                int waitTime; // Wait for the CD to end before continuing
                 if (cd > maxWaitSeconds)
                 {
                     waitTime = (int)(maxWaitSeconds * 1000);
-                    Logger.LogInformation("CD过长，使用最大CD：{Max}秒", maxWaitSeconds);
+                    Logger.LogInformation("CD is too long, use maximum CD: {Max} seconds", maxWaitSeconds);
                 }
                 else
                 {
-                    waitTime = (int)(cd * 1000) + 100; // 等待CD结束后再继续
+                    waitTime = (int)(cd * 1000) + 100; // Wait for the CD to end before continuing
                 }
 
                 await _runtime.Delay(waitTime, ct);
@@ -81,12 +81,12 @@ public class UseGadgetHandler(GameRuntime runtime) : IActionHandler
             }
         }
 
-        Logger.LogInformation("使用小道具");
+        Logger.LogInformation("Use props");
         await _runtime.Delay(300, ct);
     }
 
     /// <summary>
-    /// 小道具是否正在CD中
+    /// Whether the props are in the CD
     /// 77x77
     /// </summary>
     private double GetCurrentCd(ImageRegion imageRegion)

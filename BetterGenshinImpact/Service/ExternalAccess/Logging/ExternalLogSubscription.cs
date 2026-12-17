@@ -7,46 +7,46 @@ using System.Threading;
 namespace BetterGenshinImpact.Service.ExternalAccess.Logging;
 
 /// <summary>
-/// 一个 WebSocket 日志客户端的有界、非阻塞订阅。
+/// A bounded, non-blocking subscription to a WebSocket logging client.
 /// </summary>
 public sealed class ExternalLogSubscription
 {
     /// <summary>
-    /// 单客户端实时日志队列容量。
+    /// Single client real-time log queue capacity.
     /// </summary>
     private const int QueueCapacity = 512;
 
     /// <summary>
-    /// 保护队列、完成状态和丢弃计数。
+    /// Protect queues, completion status, and drop counts.
     /// </summary>
     private readonly object _locker = new();
 
     /// <summary>
-    /// 等待中的实时日志队列。
+    /// Waiting real-time log queue.
     /// </summary>
     private readonly Queue<ExternalLogEvent> _queue = new();
 
     /// <summary>
-    /// 表示当前可读取日志数量的异步信号量。
+    /// An asynchronous semaphore representing the current number of logs that can be read.
     /// </summary>
     private readonly SemaphoreSlim _available = new(0);
 
     /// <summary>
-    /// 自上次通知以来被丢弃的日志数量。
+    /// The number of logs discarded since the last notification.
     /// </summary>
     private long _droppedCount;
 
     /// <summary>
-    /// 订阅是否已结束。
+    /// Whether the subscription has ended.
     /// </summary>
     private bool _completed;
 
     /// <summary>
-    /// 创建一个日志客户端订阅。
+    /// Create a log client subscription.
     /// </summary>
-    /// <param name="id">订阅唯一标识。</param>
-    /// <param name="minimumLevel">客户端要求的最低日志级别。</param>
-    /// <param name="snapshot">订阅建立时的历史日志快照。</param>
+    /// <param name="id">Subscription unique identifier. </param>
+    /// <param name="minimumLevel">The minimum log level required by the client. </param>
+    /// <param name="snapshot">Historical log snapshot when the subscription was established. </param>
     internal ExternalLogSubscription(Guid id, LogEventLevel minimumLevel, IReadOnlyList<ExternalLogEvent> snapshot)
     {
         Id = id;
@@ -55,24 +55,24 @@ public sealed class ExternalLogSubscription
     }
 
     /// <summary>
-    /// 订阅唯一标识。
+    /// Subscription unique identifier.
     /// </summary>
     public Guid Id { get; }
 
     /// <summary>
-    /// 客户端要求的最低日志级别。
+    /// The minimum log level required by the client.
     /// </summary>
     public LogEventLevel MinimumLevel { get; }
 
     /// <summary>
-    /// 建立订阅时需要首先发送的历史日志快照。
+    /// The historical log snapshot needs to be sent first when establishing a subscription.
     /// </summary>
     public IReadOnlyList<ExternalLogEvent> Snapshot { get; }
 
     /// <summary>
-    /// 非阻塞写入实时日志；队列已满时移除最旧项。
+    /// Non-blocking writes to real-time log; removes oldest items when queue is full.
     /// </summary>
-    /// <param name="logEvent">待写入的日志事件。</param>
+    /// <param name="logEvent">Log events to be written. </param>
     internal void TryPublish(ExternalLogEvent logEvent)
     {
         lock (_locker)
@@ -98,10 +98,10 @@ public sealed class ExternalLogSubscription
     }
 
     /// <summary>
-    /// 异步读取实时日志，直至订阅完成或请求被取消。
+    /// Read the real-time log asynchronously until the subscription completes or the request is cancelled.
     /// </summary>
-    /// <param name="cancellationToken">取消读取的令牌。</param>
-    /// <returns>实时日志异步序列。</returns>
+    /// <param name="cancellationToken">Cancel the read token. </param>
+    /// <returns>Real-time log asynchronous sequence. </returns>
     public async IAsyncEnumerable<ExternalLogEvent> ReadAllAsync(
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
@@ -131,9 +131,9 @@ public sealed class ExternalLogSubscription
     }
 
     /// <summary>
-    /// 读取并清零尚未通知客户端的丢弃数量。
+    /// Read and clear the number of drops that have not yet been notified to the client.
     /// </summary>
-    /// <returns>累计丢弃数量。</returns>
+    /// <returns>The cumulative number of discards. </returns>
     public long TakeDroppedCount()
     {
         lock (_locker)
@@ -145,7 +145,7 @@ public sealed class ExternalLogSubscription
     }
 
     /// <summary>
-    /// 完成订阅并唤醒等待中的读取者。
+    /// Complete the subscription and wake up waiting readers.
     /// </summary>
     internal void Complete()
     {

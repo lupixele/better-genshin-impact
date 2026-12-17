@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.Core.Config;
+using BetterGenshinImpact.Core.Config;
 using BetterGenshinImpact.Model;
 using CommunityToolkit.Mvvm.ComponentModel;
 using System;
@@ -13,7 +13,7 @@ public partial class KeyBindingSettingModel:ObservableObject
 {
 
     /// <summary>
-    /// 按键绑定值
+    /// key binding value
     /// </summary>
     [ObservableProperty]
     private KeyId _keyValue;
@@ -26,7 +26,7 @@ public partial class KeyBindingSettingModel:ObservableObject
     public bool IsExpanded => true;
 
     /// <summary>
-    /// 界面上显示是文件夹而不是按键绑定
+    /// The interface shows folders instead of key bindings
     /// </summary>
     [ObservableProperty]
     private bool _isDirectory;

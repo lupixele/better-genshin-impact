@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using OpenCvSharp;
 using System;
 using System.Collections.Generic;
@@ -6,12 +6,12 @@ using System.Collections.Generic;
 namespace BetterGenshinImpact.GameTask.AutoGeniusInvokation;
 
 /// <summary>
-/// 自动打牌配置
+/// Automatic card playing configuration
 /// </summary>
 [Serializable]
 public partial class AutoGeniusInvokationConfig : ObservableObject
 {
-    [ObservableProperty] private string _strategyName = "1.莫娜砂糖琴";
+    [ObservableProperty] private string _strategyName = "1. Mona Sugar Piano";
 
     [ObservableProperty] private int _sleepDelay = 0;
 
@@ -24,27 +24,27 @@ public partial class AutoGeniusInvokationConfig : ObservableObject
 
 
     /// <summary>
-    /// 骰子数量文字识别区域
+    /// Dice number text recognition area
     /// </summary>
     public Rect MyDiceCountRect { get; } = new(68, 642, 25, 31); // 42,47
 
     ///// <summary>
-    ///// 角色卡牌区域向左扩展距离，包含HP区域
+    /////The character card area extends to the left, including the HP area
     ///// </summary>
     //public int CharacterCardLeftExtend { get; } = 20;
 
     ///// <summary>
-    ///// 角色卡牌区域向右扩展距离，包含充能区域
+    /////The character card area extends to the right, including the charging area
     ///// </summary>
     //public int CharacterCardRightExtend { get; } = 14;
 
     /// <summary>
-    /// 出战角色卡牌区域向上或者向下的距离差
+    /// The distance difference between the upward and downward distance of the playing character card area
     /// </summary>
     public int ActiveCharacterCardSpace { get; set; } = 41;
 
     /// <summary>
-    /// HP区域 在 角色卡牌区域 的相对位置
+    /// The relative position of the HP area in the character card area
     /// </summary>
     public Rect CharacterCardExtendHpRect { get; } = new(-20, 0, 60, 55);
 }

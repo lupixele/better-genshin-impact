@@ -9,13 +9,13 @@ public sealed record TrainingGuideResinPlan(int Resin, int UncoveredResin, IRead
 
 public static class TrainingGuideResinPlanner
 {
-    /// <summary>按配置优先级分配每个家族的需求；一轮的溢出不能转移给其他家族。</summary>
+    /// <summary>Assign each family's needs according to configured priority; overflow from one round cannot be transferred to other families. </summary>
     public static TrainingGuideResinPlan Allocate(IReadOnlyList<int> familyRequirements,
         IReadOnlyList<TrainingGuideResinAllowance> allowances)
     {
         if (familyRequirements.Any(n => n < 0 || n % 20 != 0) ||
             allowances.Any(a => a.Count < 0 || a.ResinPerClaim is not (20 or 40 or 60)))
-            throw new ArgumentException("树脂需求和额度无效");
+            throw new ArgumentException("Resin requirements and quota are invalid");
         var remaining = allowances.Select(a => a.Count).ToArray();
         var used = new int[allowances.Count];
         var uncovered = 0;

@@ -31,7 +31,7 @@
         </Grid.RowDefinitions>
         <StackPanel Grid.Row="1">
             <TextBlock Margin="0,0,0,8" TextWrapping="Wrap"
-                       Text="任务运行中：人工数据修改已锁定，任务上报及查看、搜索、排序不受影响。">
+                       Text="The task is running: Manual data modification is locked, and task reporting, viewing, searching, and sorting are not affected.">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
                         <Setter Property="Visibility" Value="Collapsed" />
@@ -43,17 +43,17 @@
                     </Style>
                 </TextBlock.Style>
             </TextBlock>
-            <!-- UID 列表来自 Pulonia 账户目录；没有填写 UID 的账户时提示到账户页填写。 -->
+            <!-- The UID list comes from the Pulonia account directory; if there is no account with UID filled in, you will be prompted to fill it in on the account page. -->
             <Border Margin="0,0,0,8" Padding="12,8" CornerRadius="6"
                     Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                     BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1"
                     Visibility="{Binding HasNoAccounts, Converter={StaticResource AccountRecordsBoolVisibility}, Mode=OneWay}">
                 <DockPanel>
                     <ui:Button DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center"
-                               Content="管理账户" Icon="{ui:SymbolIcon PersonAccounts24}"
+                               Content="Manage account" Icon="{ui:SymbolIcon PersonAccounts24}"
                                Command="{Binding ManageAccountsCommand, Mode=OneWay}" />
                     <TextBlock VerticalAlignment="Center" TextWrapping="Wrap"
-                               Text="账户目录中还没有填写 UID 的账户，请先在账户页填写 UID。" />
+                               Text="If there is no account with UID filled in the account directory, please fill in the UID on the account page first." />
                 </DockPanel>
             </Border>
         </StackPanel>
@@ -64,12 +64,12 @@
                 <ColumnDefinition Width="Auto" SharedSizeGroup="AccountRecordsAccountMenu" />
             </Grid.ColumnDefinitions>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
-                <TextBlock Text="狛荷屋"
+                <TextBlock Text="Komaharaya"
                            FontSize="24" FontWeight="SemiBold" Margin="0,4,16,0"
                            VerticalAlignment="Top"
                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                 <ui:Button Appearance="Primary" Height="34"
-                           Margin="0,0,8,0" ToolTip="导入数据"
+                           Margin="0,0,8,0" ToolTip="Import data"
                            Command="{Binding OpenPlaceholderCommand, Mode=OneWay}">
                     <ui:Button.Icon>
                         <ui:SymbolIcon Symbol="ArrowEnter20" RenderTransformOrigin="0.5,0.5">
@@ -78,51 +78,51 @@
                     </ui:Button.Icon>
                 </ui:Button>
                 <ui:DropDownButton Icon="{ui:SymbolIcon MoreHorizontal24}" Height="34"
-                                   Margin="0,0,12,0" ToolTip="当前页签的更多操作">
+                                   Margin="0,0,12,0" ToolTip="More operations on the current tab">
                     <ui:DropDownButton.Flyout>
                         <ContextMenu>
-                            <MenuItem Header="刷新库存" Command="{Binding Data.Inventory.RefreshCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" />
-                            <MenuItem Header="事件记录…" Command="{Binding Data.Inventory.OpenEventsCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" CommandParameter="all" />
-                            <MenuItem Header="新增库存记录…" Command="{Binding Data.Inventory.AddCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" IsEnabled="{Binding Data.Inventory.HasUid, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" />
+                            <MenuItem Header="Refresh inventory" Command="{Binding Data.Inventory.RefreshCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" />
+                            <MenuItem Header="Event record…" Command="{Binding Data.Inventory.OpenEventsCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" CommandParameter="all" />
+                            <MenuItem Header="Add new inventory record…" Command="{Binding Data.Inventory.AddCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" IsEnabled="{Binding Data.Inventory.HasUid, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" />
                             <Separator />
-                            <MenuItem Header="快照设置">
-                                <MenuItem Header="查看快照（未建设）" IsEnabled="False" />
+                            <MenuItem Header="Snapshot settings">
+                                <MenuItem Header="View snapshot (not under construction)" IsEnabled="False" />
                                 <Separator />
-                                <MenuItem Header="自动日期快照" IsCheckable="True"
+                                <MenuItem Header="Automatic date snapshot" IsCheckable="True"
                                           IsChecked="{Binding Data.Inventory.SnapshotsEnabled, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}"
                                           Command="{Binding Data.Inventory.ToggleSnapshotsCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" />
-                                <MenuItem Header="快照保留数量…" Command="{Binding Data.Inventory.SetRetentionCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" CommandParameter="snapshots" />
+                                <MenuItem Header="Number of snapshots to retain…" Command="{Binding Data.Inventory.SetRetentionCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" CommandParameter="snapshots" />
                             </MenuItem>
-                            <MenuItem Header="导入库存…" Command="{Binding Data.OpenImportCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" />
-                            <MenuItem Header="导出库存…" Command="{Binding Data.ExportInventoryCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" />
+                            <MenuItem Header="Import inventory…" Command="{Binding Data.OpenImportCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" />
+                            <MenuItem Header="Export inventory…" Command="{Binding Data.ExportInventoryCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" />
                             <Separator />
-                            <MenuItem Header="优先显示来源名称" IsCheckable="True"
+                            <MenuItem Header="Show source name first" IsCheckable="True"
                                       IsChecked="{Binding Data.Inventory.PreferReadableSource, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}"
                                       Command="{Binding Data.Inventory.ToggleSourceNamesCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" />
-                            <MenuItem Header="恢复所有分页默认栏宽" Command="{Binding Data.ResetColumnWidthsCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" />
+                            <MenuItem Header="Restore default column width for all paginations" Command="{Binding Data.ResetColumnWidthsCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" />
                             <Separator />
-                            <MenuItem Header="高级">
-                                <!--  仅占位：未来可以考虑追溯来源的可靠性、来源的判断等。  -->
-                                <MenuItem Header="追踪来源提醒（未建设）" IsCheckable="True" IsChecked="False" IsEnabled="False"
-                                          ToolTip="功能尚未建设。" />
-                                <MenuItem Header="自定义提醒规则…" ToolTip="InventoryRules 可配置多条独立规则，每条使用自己的 Id、条件和 Message；保存后刷新或等待一分钟，示例默认禁用。"
+                            <MenuItem Header="advanced">
+                                <!--  Just a placeholder: In the future, we can consider the reliability of tracing the source, the judgment of the source, etc.  -->
+                                <MenuItem Header="Track source reminder (not yet built)" IsCheckable="True" IsChecked="False" IsEnabled="False"
+                                          ToolTip="Feature not yet built." />
+                                <MenuItem Header="Custom reminder rules…" ToolTip="InventoryRules can configure multiple independent rules, each with its own Id, conditions and Message; refresh or wait for one minute after saving, the example is disabled by default."
                                           Command="{Binding Data.Inventory.EditWarningRulesCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" />
-                                <MenuItem Header="查看物品字典…" Command="{Binding Data.Inventory.ViewDictionaryCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" CommandParameter="items" />
-                                <MenuItem Header="查看补充字典…" Command="{Binding Data.Inventory.ViewDictionaryCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" CommandParameter="user" />
-                                <MenuItem Header="查看来源字典…" Command="{Binding Data.Inventory.ViewDictionaryCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" CommandParameter="sources" />
+                                <MenuItem Header="View item dictionary…" Command="{Binding Data.Inventory.ViewDictionaryCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" CommandParameter="items" />
+                                <MenuItem Header="View Supplementary Dictionary…" Command="{Binding Data.Inventory.ViewDictionaryCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" CommandParameter="user" />
+                                <MenuItem Header="View source dictionary…" Command="{Binding Data.Inventory.ViewDictionaryCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" CommandParameter="sources" />
                                 <Separator />
-                                <MenuItem Header="来源记录保留数量…" Command="{Binding Data.Inventory.SetRetentionCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" CommandParameter="recent" />
-                                <MenuItem Header="事件保留数量…" Command="{Binding Data.Inventory.SetRetentionCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" CommandParameter="events" />
+                                <MenuItem Header="Number of source records retained…" Command="{Binding Data.Inventory.SetRetentionCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" CommandParameter="recent" />
+                                <MenuItem Header="Number of events retained…" Command="{Binding Data.Inventory.SetRetentionCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" CommandParameter="events" />
                                 <Separator />
-                                <MenuItem Header="使用图像缓存" IsCheckable="True"
-                                          ToolTip="所有子表共用；关闭仅停用图片缓存，不删除文件。"
+                                <MenuItem Header="Use image caching" IsCheckable="True"
+                                          ToolTip="Shared by all sub-tables; turning off only disables image caching and does not delete files."
                                           IsChecked="{Binding Data.Inventory.UseImageCache, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}"
                                           Command="{Binding Data.Inventory.ToggleImageCacheCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" />
-                                <MenuItem Header="无图像时显示行号" IsCheckable="True"
+                                <MenuItem Header="Display line number when there is no image" IsCheckable="True"
                                           IsChecked="{Binding Data.Inventory.ShowMissingIconRowNumbers, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}"
                                           Command="{Binding Data.Inventory.ToggleMissingIconRowNumbersCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" />
-                                <MenuItem Header="清理所有图像缓存…" Command="{Binding Data.Inventory.ClearIconCacheCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" />
-                                <MenuItem Header="重置为预设值…" Command="{Binding Data.ResetToDefaultsCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" />
+                                <MenuItem Header="Clean all image caches…" Command="{Binding Data.Inventory.ClearIconCacheCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" />
+                                <MenuItem Header="Reset to defaults…" Command="{Binding Data.ResetToDefaultsCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" />
                             </MenuItem>
                         </ContextMenu>
                     </ui:DropDownButton.Flyout>
@@ -130,8 +130,8 @@
             </StackPanel>
             <ui:DropDownButton Grid.Column="2" Icon="{ui:SymbolIcon MoreVertical24}" Height="34" Width="20" MinWidth="0"
                                Padding="0" Background="Transparent" BorderThickness="0" BorderBrush="Transparent"
-                               Margin="4,0,0,0" VerticalAlignment="Top" ToolTip="账户菜单">
-                <!-- 账号菜单仅显示竖向省略号，不占用 UID 与搜索框的宽度。 -->
+                               Margin="4,0,0,0" VerticalAlignment="Top" ToolTip="Account menu">
+                <!-- The account menu only displays vertical ellipsis and does not occupy the width of the UID and search box. -->
                 <ui:DropDownButton.Template>
                     <ControlTemplate TargetType="ui:DropDownButton">
                         <Border x:Name="MenuBackground" Background="{TemplateBinding Background}" CornerRadius="4">
@@ -151,8 +151,8 @@
                 </ui:DropDownButton.Template>
                 <ui:DropDownButton.Flyout>
                     <ContextMenu>
-                        <!-- 只保留清空库存；删除账户及其全部狛荷屋记录在 Pulonia 账户页进行。 -->
-                        <MenuItem Header="清空库存记录…" Command="{Binding Data.ClearAccountCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" CommandParameter="inventory" />
+                        <!-- Only cleared inventory remains; deleting the account and all of its Pulonia records is done on the Pulonia account page. -->
+                        <MenuItem Header="Clear inventory records…" Command="{Binding Data.ClearAccountCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" CommandParameter="inventory" />
                     </ContextMenu>
                 </ui:DropDownButton.Flyout>
             </ui:DropDownButton>
@@ -163,7 +163,7 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="UID" Margin="0,0,8,0" VerticalAlignment="Center"
                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                <!-- 标准选择控件管理展开和选择；选项来自账户目录中填写了 UID 的账户，选中值为 UID。新增、删除账户在账户页进行。 -->
+                <!-- A standard selection control manages expansion and selection; selections come from accounts with a UID filled in in the account directory, and the selected value is the UID. Add and delete accounts on the account page. -->
                 <ComboBox x:Name="UidSelector" Grid.Column="1" Width="200" MinHeight="34" FontSize="14"
                           ItemsSource="{Binding UidOptions, Mode=OneWay}"
                           SelectedValuePath="Uid"
@@ -171,7 +171,7 @@
                           IsDropDownOpen="{Binding IsUidDropDownOpen, Mode=TwoWay}"
                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                           HorizontalContentAlignment="Stretch"
-                          ToolTip="选择账户；列出账户页中填写了 UID 的账户">
+                          ToolTip="Select an account; list accounts with UIDs filled in on the accounts page">
                     <ComboBox.ItemContainerStyle>
                         <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
                             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -212,7 +212,7 @@
                                               Background="{DynamicResource ControlFillColorDefaultBrush}"
                                               BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                                               Content="{TemplateBinding SelectionBoxItem}">
-                                    <!-- 选中项显示“名称（UID）”，过长时省略，不撑开工具栏。 -->
+                                    <!-- The selected item displays "Name (UID)". If it is too long, it will be omitted and the toolbar will not be opened. -->
                                     <ToggleButton.ContentTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding DisplayText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
@@ -252,11 +252,11 @@
                                             Background="{DynamicResource ApplicationBackgroundBrush}"
                                             BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
                                         <DockPanel>
-                                            <!-- “管理账户”固定在下拉框底部，不参与账户选择或排序；跳转到 Pulonia 账户页新增账户或填写 UID。 -->
-                                            <ui:Button DockPanel.Dock="Bottom" Content="管理账户…" Padding="8,4" MinWidth="0" Height="32"
+                                            <!-- "Manage Account" is fixed at the bottom of the drop-down box and does not participate in account selection or sorting; jump to the Pulonia account page to add an account or fill in the UID. -->
+                                            <ui:Button DockPanel.Dock="Bottom" Content="Manage account…" Padding="8,4" MinWidth="0" Height="32"
                                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Appearance="Transparent"
                                                        BorderThickness="0" BorderBrush="Transparent"
-                                                       ToolTip="在账户页新增账户、填写或修改 UID"
+                                                       ToolTip="Add an account, fill in or modify the UID on the account page"
                                                        Command="{Binding DataContext.ManageAccountsCommand, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" />
                                             <ScrollViewer MaxHeight="256" CanContentScroll="True"
                                                           HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
@@ -279,7 +279,7 @@
                 </ComboBox>
             </Grid>
         </Grid>
-        <!-- 库存分页已接入数据与筛选；材料需求、活动日历暂保留独立占位。 -->
+        <!-- Inventory paging has been connected to data and filtering; material requirements and event calendars are temporarily reserved for independent places. -->
         <TabControl Grid.Row="2" SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}"
                     HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
             <TabControl.ItemContainerStyle>
@@ -289,7 +289,7 @@
                             <DataTemplate>
                                 <StackPanel>
                                     <ContentPresenter Content="{Binding Mode=OneWay}" />
-                                    <!-- 指示条跟随页签选中状态，并使用当前主题的强调色。 -->
+                                    <!-- The indicator bar follows the tab's selected state and uses the current theme's accent color. -->
                                     <Border x:Name="SelectionIndicator" Height="3" Margin="0,6,0,0" CornerRadius="1.5"
                                             Background="{DynamicResource AccentFillColorDefaultBrush}" Opacity="0" />
                                 </StackPanel>
@@ -310,7 +310,7 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
-                        <!-- 页签和搜索框在同一行分列排布，右列与 UID 工具栏共享宽度。 -->
+                        <!-- The tabs and search box are arranged in columns on the same row, and the right column shares the width with the UID toolbar. -->
                         <Grid MinHeight="40">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -324,14 +324,14 @@
                                         Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                         PlaceholderText="{Binding SearchPlaceholder, Mode=OneWay}"
                                         Icon="{ui:SymbolIcon Search20}">
-                                <!-- 页签标题下方含指示条，搜索框仅视觉上移，不改变上方 UID 的布局。 -->
+                                <!-- There is an indicator bar below the tab title, and the search box is only moved up visually, without changing the layout of the UID above. -->
                                 <ui:TextBox.RenderTransform>
                                     <TranslateTransform Y="-5" />
                                 </ui:TextBox.RenderTransform>
                             </ui:TextBox>
                             <ui:DropDownButton Grid.Column="2" Width="20" MinWidth="0" Height="34" Padding="0"
-                                               Margin="4,0,0,8" VerticalAlignment="Center" ToolTip="筛选库存类型"
-                                               AutomationProperties.Name="筛选库存类型">
+                                               Margin="4,0,0,8" VerticalAlignment="Center" ToolTip="Filter inventory types"
+                                               AutomationProperties.Name="Filter inventory types">
                                 <ui:DropDownButton.RenderTransform><TranslateTransform Y="-5" /></ui:DropDownButton.RenderTransform>
                                 <ui:DropDownButton.Style>
                                     <Style TargetType="ui:DropDownButton" BasedOn="{StaticResource {x:Type ui:DropDownButton}}">
@@ -378,7 +378,7 @@
                                         </ContextMenu.Resources>
                                         <ContextMenu.ItemsSource>
                                             <CompositeCollection>
-                                                <MenuItem Header="全部类型" IsCheckable="True" StaysOpenOnClick="True"
+                                                <MenuItem Header="All types" IsCheckable="True" StaysOpenOnClick="True"
                                                           IsChecked="{Binding Data.Inventory.AllCategoriesSelected, Source={StaticResource AccountRecordsProxy}, Mode=TwoWay}" />
                                                 <Separator />
                                                 <CollectionContainer Collection="{Binding Data.Inventory.Categories, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" />
@@ -386,9 +386,9 @@
                                                 <MenuItem IsCheckable="False" IsChecked="False" StaysOpenOnClick="True">
                                                     <MenuItem.Header>
                                                         <StackPanel Orientation="Horizontal">
-                                                            <ui:Button Content="重置" Icon="{ui:SymbolIcon ArrowClockwise24}" Margin="0,0,8,0"
+                                                            <ui:Button Content="Reset" Icon="{ui:SymbolIcon ArrowClockwise24}" Margin="0,0,8,0"
                                                                        Command="{Binding Data.Inventory.ResetCategoriesCommand, Source={StaticResource AccountRecordsProxy}, Mode=OneWay}" />
-                                                            <ui:Button Content="确认" Icon="{ui:SymbolIcon Checkmark16}">
+                                                            <ui:Button Content="Confirm" Icon="{ui:SymbolIcon Checkmark16}">
                                                                 <b:Interaction.Triggers>
                                                                     <b:EventTrigger EventName="Click">
                                                                         <behavior:CloseContainingMenuAction />
@@ -411,13 +411,13 @@
                     </Grid>
                 </ControlTemplate>
             </TabControl.Template>
-            <TabItem Header="库存记录">
+            <TabItem Header="Inventory records">
                 <controls:AccountRecordsInventoryView DataContext="{Binding Inventory, Mode=OneWay}" />
             </TabItem>
-            <TabItem Header="材料需求">
+            <TabItem Header="Material requirements">
                 <controls:AccountRecordsEmptyState />
             </TabItem>
-            <TabItem Header="活动日历">
+            <TabItem Header="events calendar">
                 <controls:AccountRecordsEmptyState />
             </TabItem>
         </TabControl>

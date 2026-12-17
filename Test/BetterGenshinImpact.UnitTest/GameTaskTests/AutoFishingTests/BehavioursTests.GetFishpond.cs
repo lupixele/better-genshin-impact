@@ -15,7 +15,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
         [InlineData("202502252347412417.png", new string[] { "medaka", "koi", "koi head" })]
         [InlineData("202502252350206390.png", new string[] { "phony unihornfish", "magma rapidfish" })]
         /// <summary>
-        /// 测试各种鱼的获取，结果为成功
+        /// Tested the acquisition of various fish and the result was successful
         /// </summary>
         public async Task GetFishpondTest_VariousFishExist_ShouldSuccess(string screenshot1080p, IEnumerable<string> fishNames)
         {
@@ -51,7 +51,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
 
         [Theory]
         [InlineData("20250225101257889_GetFishpond_Succeeded.png", new BaitType[] { BaitType.FruitPasteBait, BaitType.FruitPasteBait, BaitType.RedrotBait, BaitType.RedrotBait }, new BaitType[] { BaitType.FalseWormBait, BaitType.FalseWormBait, BaitType.FakeFlyBait, BaitType.FakeFlyBait })]
-        /// 测试鱼的鱼饵均在失败列表中且被忽略，结果为运行中
+        /// The baits for the test fish are all in the failure list and are ignored, with the result being Running
         /// </summary>
         public async Task GetFishpondTest_AllIgnored_ShouldBeRunning(string screenshot1080p, IEnumerable<BaitType> chooseBaitfailures, IEnumerable<BaitType> throwRodNoTargetFishfailures)
         {
@@ -96,7 +96,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
         [InlineData("20250306165029475_GetFishpond_Succeeded.png", "butterflyfish", 0)]
         [InlineData("20250306171545590_GetFishpond_Succeeded.png", "heartfeather bass", 0)]
         /// <summary>
-        /// 测试各种鱼的获取数量，数量应相符
+        /// Test the quantity of various fish obtained, the quantity should match
         /// </summary>
         public async Task GetFishpondTest_FishCount_ShouldSuccess(string screenshot1080p, string fishName, int count)
         {

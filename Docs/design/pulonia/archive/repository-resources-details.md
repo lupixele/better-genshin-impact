@@ -1,13 +1,13 @@
-# Pulonia 仓库：界面细节与验证记录（归档）
+# Pulonia repository: interface details and verification records (archive)
 
-> 归档于 2026-10-24：以下段落原在 `repository-resources.md` 中，属于界面像素细节与过程记录，不再作为基线维护。当前合同见 [repository-resources.md](../repository-resources.md)。
+> Archived on 2026-10-24: The following paragraph was originally in `repository-resources.md`, which belongs to the interface pixel details and process records and is no longer maintained as a baseline. See [repository-resources.md](../repository-resources.md) for current contract.
 
-## 仓库选择器展示细节
+## Warehouse selector display details
 
-添加任务与管理窗口的仓库选择器共用展示模型和样式：收起时以约 36px 高度显示来源图标、名称及“官方/第三方/本地”标记，展开时以约 52px 高度补充短来源。官方显示当前渠道，第三方显示主机/仓库及分支，本地默认显示目录末尾两级。同名本地项逐级补足目录，相同名称和远端的第三方副本补充仓库 ID 末尾六位。长文本在固定控件宽度内省略，完整本地位置通过悬停和管理详情查看。渠道变化只更新现有展示项，不重建选择列表或读取资源正文；选项回传原始注册对象，不修改任何存储或任务身份。
+Add a shared display model and style for the warehouse selector of the task and management window: when collapsed, the source icon, name and "official/third-party/local" mark are displayed at a height of about 36px, and when expanded, the short source is displayed at a height of about 52px. The official display shows the current channel, the third party displays the host/warehouse and branches, and the local default displays the last two levels of the directory. Local items with the same name complement the directory step by step, and third-party copies with the same name and remote locations complement the last six digits of the warehouse ID. Long text is omitted within the fixed control width, and the full local location is visible on hover and managed details. Channel changes only update existing display items, without rebuilding the selection list or reading the resource body; the option returns the original registration object and does not modify any storage or task identity.
 
-下拉使用 ComboBox 原生鼠标捕获关闭机制，箭头区域和选中标记明确展示；打开管理窗口采用独立模态状态，不启动添加任务窗口的加载进度。只有管理窗口关闭后的索引刷新、资源预览或任务确认提取才显示添加页面的进度。
+The drop-down uses ComboBox's native mouse capture and closing mechanism, and the arrow area and check mark are clearly displayed; the management window is opened in an independent modal state, and the loading progress of the added task window is not started. Only index refresh, resource preview, or task confirmation extraction after the management window is closed will show the progress of adding pages.
 
-## 验证（原文）
+## Verification (original text)
 
-保留临时 Git 和文件式来源测试，覆盖同名隔离、仅检出索引、两文件更新规则、完整新项目、旧版本恢复、目录清单冻结、旧宿主读取路线、共享进度、互斥取消、等长同时间文件更新、确认提交竞争和提取失败保持原引用。新增场景覆盖浏览/预览不制作快照、路线只保留所选文件、JS 排除其他资源、公共块跨版本复用以及旧整仓快照兼容。仓库添加只补充来源类型识别、多项拖入拒绝、无效索引不注册和远程草稿确认后才注册的少量测试，不建立 WPF 自动化测试。按用户要求，后续只执行编译验证，不继续运行单测。
+Preserve temporary Git and file-based origin tests, covering same-name isolation, checkout-only indexing, two-file update rules, complete new projects, old version recovery, directory inventory freeze, old host read route, shared progress, mutual exclusion cancellation, equal-length file updates, confirmed commit competition and fetch failure to keep the original reference. New scenarios include browsing/previewing without taking snapshots, routes only retaining selected files, JS excluding other resources, cross-version reuse of public blocks, and compatibility with old warehouse snapshots. The warehouse addition only supplements a small number of tests for source type identification, multiple drag-in rejections, invalid index non-registration and remote draft confirmation and does not establish WPF automated tests. According to user requirements, only compilation verification will be performed in the future, and single testing will not continue to be run.

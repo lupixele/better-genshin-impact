@@ -10,37 +10,37 @@ using Microsoft.Extensions.Logging;
 namespace BetterGenshinImpact.Core.Plugins.Store;
 
 /// <summary>
-/// 拉取并解析一个商店源的索引。成功后把原始内容保存到 Data/Cache/PluginStore/&lt;源标识&gt;.json；
-/// 拉取失败时返回最近一次成功的结果并标记为离线数据。见 Docs/design/plugin-store.md 第 5.1 节。
+/// Pull and parse the index of a store source. After success, save the original content to Data/Cache/PluginStore/&lt;Source ID&gt;.json;
+/// When the pull fails, the most recent successful result is returned and marked as offline data. See Docs/design/plugin-store.md section 5.1.
 /// </summary>
 internal sealed class PluginStoreClient
 {
     /// <summary>
-    /// 索引的大小上限。
+    /// The maximum size of the index.
     /// </summary>
     internal const int MaxIndexBytes = 5 * 1024 * 1024;
 
     /// <summary>
-    /// 请求索引使用的客户端，跟随“网络与代理”设置。
+    /// The client used to request indexing, following the "Network & Proxy" settings.
     /// </summary>
     private readonly HttpClient _http;
 
     /// <summary>
-    /// 离线缓存目录。
+    /// Offline cache directory.
     /// </summary>
     private readonly string _cacheDirectory;
 
     /// <summary>
-    /// 日志。
+    /// log.
     /// </summary>
     private readonly ILogger _logger;
 
     /// <summary>
-    /// 创建客户端。
+    /// Create client.
     /// </summary>
-    /// <param name="http">请求索引使用的客户端。</param>
-    /// <param name="cacheDirectory">离线缓存目录，不存在时在保存时创建。</param>
-    /// <param name="logger">日志。</param>
+    /// <param name="http">The client used to request the index. </param>
+    /// <param name="cacheDirectory">Offline cache directory, created when saving if it does not exist. </param>
+    /// <param name="logger">Log. </param>
     public PluginStoreClient(HttpClient http, string cacheDirectory, ILogger logger)
     {
         _http = http;
@@ -49,10 +49,10 @@ internal sealed class PluginStoreClient
     }
 
     /// <summary>
-    /// 拉取索引；失败时返回离线缓存。
+    /// Pulls the index; returns to offline cache on failure.
     /// </summary>
-    /// <exception cref="PluginStoreException">拉取失败且没有缓存。</exception>
-    /// <exception cref="OperationCanceledException">已取消。</exception>
+    /// <exception cref="PluginStoreException">The pull failed and is not cached. </exception>
+    /// <exception cref="OperationCanceledException">Cancelled. </exception>
     public async Task<PluginStoreLoadResult> LoadAsync(PluginStoreSource source, CancellationToken ct)
     {
         try
@@ -60,7 +60,7 @@ internal sealed class PluginStoreClient
             var json = await ReadLimitedStringAsync(_http, source.IndexUrl, MaxIndexBytes, ct).ConfigureAwait(false);
             var index = PluginStoreIndexParser.Parse(json, source.IndexUrl, _logger);
             SaveCache(source, json);
-            _logger.LogInformation("已读取插件商店 {Source}：{Count} 个插件", source.IndexUrl, index.Plugins.Count);
+            _logger.LogInformation("Read plugin store {Source}: {Count} plugins", source.IndexUrl, index.Plugins.Count);
             return new PluginStoreLoadResult(index, DateTimeOffset.Now, false, null);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -69,8 +69,8 @@ internal sealed class PluginStoreClient
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or PluginStoreException or IOException)
         {
-            var error = e is PluginStoreException ? e.Message : $"无法连接商店源：{e.GetBaseException().Message}";
-            _logger.LogWarning(e, "读取插件商店 {Source} 失败", source.IndexUrl);
+            var error = e is PluginStoreException ? e.Message : $"Unable to connect to store source: {e.GetBaseException().Message}";
+            _logger.LogWarning(e, "Failed to read plugin store {Source}", source.IndexUrl);
             if (TryLoadCache(source) is { } cached)
             {
                 return cached with { Error = error };
@@ -81,7 +81,7 @@ internal sealed class PluginStoreClient
     }
 
     /// <summary>
-    /// 读取离线缓存；没有缓存或缓存无法解析时返回 null。结果标记为离线数据。
+    /// Read the offline cache; returns null if there is no cache or the cache cannot be parsed. Results are marked as offline data.
     /// </summary>
     public PluginStoreLoadResult? TryLoadCache(PluginStoreSource source)
     {
@@ -98,27 +98,27 @@ internal sealed class PluginStoreClient
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or PluginStoreException)
         {
-            _logger.LogDebug(e, "插件商店缓存 {Path} 不可用", path);
+            _logger.LogDebug(e, "Plugin store cache {Path} Not available", path);
             return null;
         }
     }
 
     /// <summary>
-    /// 删除一个源的离线缓存。
+    /// Delete an origin's offline cache.
     /// </summary>
     public void DeleteCache(PluginStoreSource source) => StorageFileOperations.DeletePath(GetCachePath(source));
 
     /// <summary>
-    /// 读取文本，超过上限时中止。
+    /// Read text and abort when the upper limit is exceeded.
     /// </summary>
-    /// <exception cref="PluginStoreException">内容超过上限。</exception>
+    /// <exception cref="PluginStoreException">The content exceeds the upper limit. </exception>
     internal static async Task<string> ReadLimitedStringAsync(HttpClient http, Uri url, int maxBytes, CancellationToken ct)
     {
         using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
         if (response.Content.Headers.ContentLength > maxBytes)
         {
-            throw new PluginStoreException($"内容超过 {maxBytes / 1024 / 1024} MB：{url}");
+            throw new PluginStoreException($"Content exceeds{maxBytes / 1024 / 1024} MB：{url}");
         }
 
         await using var stream = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
@@ -129,7 +129,7 @@ internal sealed class PluginStoreClient
         {
             if (buffer.Length + read > maxBytes)
             {
-                throw new PluginStoreException($"内容超过 {maxBytes / 1024 / 1024} MB：{url}");
+                throw new PluginStoreException($"Content exceeds{maxBytes / 1024 / 1024} MB：{url}");
             }
 
             buffer.Write(chunk, 0, read);
@@ -139,7 +139,7 @@ internal sealed class PluginStoreClient
     }
 
     /// <summary>
-    /// 保存索引原文。失败只记日志，不影响本次结果。
+    /// Save the original index text. Failure is only recorded in the log and does not affect the results of this time.
     /// </summary>
     private void SaveCache(PluginStoreSource source, string json)
     {
@@ -153,12 +153,12 @@ internal sealed class PluginStoreClient
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            _logger.LogDebug(e, "保存插件商店缓存 {Path} 失败", path);
+            _logger.LogDebug(e, "Saving plugin store cache {Path} failed", path);
         }
     }
 
     /// <summary>
-    /// 源的缓存文件路径。源标识只含字母、数字、下划线，其他字符替换为下划线。
+    /// The source's cache file path. The source identifier only contains letters, numbers, and underscores, and other characters are replaced with underscores.
     /// </summary>
     private string GetCachePath(PluginStoreSource source)
     {
@@ -173,10 +173,10 @@ internal sealed class PluginStoreClient
 }
 
 /// <summary>
-/// 一次读取索引的结果。
+/// Read the results of the index once.
 /// </summary>
-/// <param name="Index">索引。</param>
-/// <param name="FetchedAt">索引的获取时间；离线数据为缓存的保存时间。</param>
-/// <param name="IsOffline">是否为离线缓存。</param>
-/// <param name="Error">拉取失败的原因；成功时为 null。</param>
+/// <param name="Index">Index. </param>
+/// <param name="FetchedAt">The index acquisition time; offline data is the cache storage time. </param>
+/// <param name="IsOffline">Whether it is an offline cache. </param>
+/// <param name="Error">The reason why the pull failed; null if successful. </param>
 public sealed record PluginStoreLoadResult(PluginStoreIndex Index, DateTimeOffset FetchedAt, bool IsOffline, string? Error);

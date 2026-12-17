@@ -10,7 +10,7 @@ namespace BetterGenshinImpact.Core.Config;
 [JsonConverter(typeof(HardwareAccelerationConfigJsonConverter))]
 public partial class HardwareAccelerationConfig : ObservableObject
 {
-    // 缺少新结构标识时不迁移旧参数，由启动准备流程使用 CPU 默认设置。
+    // In the absence of a new structure identifier, old parameters are not migrated and the CPU default settings are used by the startup preparation process.
     [ObservableProperty] private int _formatVersion;
     [ObservableProperty] private InferenceEngineSettings _cpu = new() { DeviceId = "CPU" };
     [ObservableProperty] private PaddleOcrCpuConfig _paddleOcrCpu = new();
@@ -20,7 +20,7 @@ public partial class HardwareAccelerationConfig : ObservableObject
     [ObservableProperty] private InferenceEngineSettings _tensorRT = new();
     [ObservableProperty] private InferenceValidationState _validationState;
     [ObservableProperty] private string _verifiedSignature = "";
-    // 历史成功记录仅用于设置页展示，不能代替当前设备和参数的验证签名。
+    // Historical success records are only used for setting page display and cannot replace the verification signature of the current device and parameters.
     [ObservableProperty] private InferenceDeviceType[] _validatedEngines = [];
     [ObservableProperty] private InferenceDeviceType? _lastFailedEngine;
     [ObservableProperty] private string _lastValidationError = "";
@@ -48,7 +48,7 @@ public partial class HardwareAccelerationConfig : ObservableObject
         && Cpu.CpuThreads <= Environment.ProcessorCount
         && !string.IsNullOrWhiteSpace(GetEngineSettings(InferenceDevice).DeviceId);
 
-    /// <summary>配置结构损坏时恢复完整默认值。运行时回退不得调用此方法。</summary>
+    /// <summary>Restore full default values ​​when the configuration structure is damaged. Runtime fallback must not call this method. </summary>
     public void ResetToDefaults()
     {
         FormatVersion = 1;
@@ -61,7 +61,7 @@ public partial class HardwareAccelerationConfig : ObservableObject
         VerifiedSignature = "";
     }
 
-    /// <summary>只把当前生效选择切换为 CPU，保留其他引擎、OCR 和线程设置。</summary>
+    /// <summary>Only switches the current effective selection to CPU, retaining other engine, OCR and thread settings. </summary>
     public void SwitchToCpu()
     {
         FormatVersion = 1;
@@ -71,53 +71,53 @@ public partial class HardwareAccelerationConfig : ObservableObject
         VerifiedSignature = "";
     }
     /// <summary>
-    /// 推理使用的设备。默认CPU
+    /// Reasoning about the equipment used. Default CPU
     /// </summary>
     [ObservableProperty]
     private InferenceDeviceType _inferenceDevice = InferenceDeviceType.Cpu;
 
     partial void OnInferenceDeviceChanged(InferenceDeviceType value)
     {
-        // 脚本或其他调用方写入历史编号、未知值时，也与配置读取保持一致。
+        // When scripts or other callers write historical numbers and unknown values, they are also consistent with configuration reading.
         if (!Enum.IsDefined(value)) InferenceDevice = InferenceDeviceType.Cpu;
     }
 
     /// <summary>
-    ///     是否强制OCR使用CPU推理。在某些环境上使用GPU进行OCR推理会导致性能下降(比如很多使用DirectML推理的情况下)。默认开启。
+    ///     Whether to force OCR to use CPU inference. Using GPUs for OCR inference can lead to performance degradation in some environments (such as many cases where DirectML inference is used). Enabled by default.
     /// </summary>
     [ObservableProperty]
     private bool _cpuOcr = true;
 
     /// <summary>
-    ///     全局推理后端意图（ONNX Runtime / ncnn）。实际生效由各后端的逐用途开关决定，
-    ///     便于「全局 ONNX + YOLO 走 ncnn」这类单项覆盖；见 <c>InferenceBackendRouter</c>。
-    ///     OpenVINO 是 ONNX Runtime 的执行提供程序，属于 <see cref="InferenceDevice" /> 的引擎选项，不在此列。
+    ///     Global inference backend intent (ONNX Runtime/ncnn). The actual effect is determined by the per-purpose switch of each backend.
+    ///     Convenient for single coverage such as "global ONNX + YOLO using ncnn"; see <c>InferenceBackendRouter</c>.
+    ///     OpenVINO is the execution provider for ONNX Runtime and is an engine option for <see cref="InferenceDevice" /> and is not included here.
     /// </summary>
     [ObservableProperty]
     private InferenceBackend _preferredBackend = InferenceBackend.Onnx;
 
     /// <summary>
-    ///     ncnn 后端的独立配置（用途开关、计算模式与三套调优）。
-    ///     结构校验与整体重置均不波及该子对象：ONNX 侧配置损坏或回退时 ncnn 参数保持不变。
+    ///     Independent configuration of ncnn backend (purpose switch, calculation mode and three sets of tuning).
+    ///     Neither structure verification nor overall reset affects this sub-object: the ncnn parameters remain unchanged when the ONNX side configuration is damaged or rolled back.
     /// </summary>
     [ObservableProperty]
     private NcnnConfig _ncnn = new();
 
     partial void OnPreferredBackendChanged(InferenceBackend value)
     {
-        // 脚本或其他调用方写入未知值时回落 ONNX，与配置读取的兜底一致。
+        // Fallback to ONNX when scripts or other callers write unknown values, consistent with configuration reads.
         if (!Enum.IsDefined(value)) PreferredBackend = InferenceBackend.Onnx;
     }
 
     #region 已移除参数的源注释（不读取、不保存，也不参与新推理设置）
-    // 强制指定gpu设备,默认为0(使用默认设备)
-    // 附加path，用;分割。默认为空。
-    // 是否输出优化后的模型文件到缓存。注意:在不支持的执行器上使用会导致异常。默认关闭。
-    // 强制指定cuda设备,默认为0(使用默认设备)
-    // 自动附加cuda的path。一般情况下用这个就足够了。默认关闭。
-    // 启用TensorRT缓存。默认开启。不开的话使用TensorRT每次加载模型会卡爆。
-    // 嵌入式引擎缓存。将引擎缓存嵌入到模型中。默认开启。关闭它可能会提高性能(如果不爆炸的话)。
-    // OpenVino 设备参数。
-    // 启用 OpenVINO 缓存。默认关闭。
+    // Force the gpu device to be specified, the default is 0 (use the default device)
+    // Append paths, separated by ;. Default is empty.
+    // Whether to output the optimized model file to the cache. NOTE: Use on unsupported executors will cause exceptions. Off by default.
+    // Forcibly specify the cuda device, the default is 0 (use the default device)
+    // Automatically append the cuda path. Under normal circumstances, this is enough. Off by default.
+    // Enable TensorRT caching. Enabled by default. If it is not turned on, it will freeze every time you load the model using TensorRT.
+    // Embedded engine cache. Embed the engine cache into the model. Enabled by default. Turning it off may improve performance (if not explode).
+    // OpenVino device parameters.
+    // Enable OpenVINO cache. Off by default.
     #endregion
 }

@@ -6,14 +6,14 @@
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </UserControl.Resources>
-    <!-- 合成浓缩树脂：沿用旧一条龙的合成台卡片，绑定本任务的 country 参数。 -->
-    <!-- Fluent 设置布局：单项设置独立成卡，强关联设置使用展开卡片及带分隔线的设置行。 -->
+    <!-- Synthesize concentrated resin: Use the old one-stop synthesis table card and bind the country parameter of this task. -->
+    <!-- Fluent settings layout: single settings are separated into independent cards, and strongly associated settings use expanded cards and setting rows with separators. -->
     <StackPanel>
         <ui:CardControl Style="{StaticResource SoloCard}">
             <ui:CardControl.Header>
                 <StackPanel Margin="0,0,16,0">
-                    <ui:TextBlock FontTypography="Body" Text="合成台所在地区" TextWrapping="Wrap"/>
-                    <TextBlock Style="{StaticResource SoloDescription}" Text="前往所选地区的合成台合成浓缩树脂。"/>
+                    <ui:TextBlock FontTypography="Body" Text="The area where Synthetic Station is located" TextWrapping="Wrap"/>
+                    <TextBlock Style="{StaticResource SoloDescription}" Text="Go to the synthesis station in the selected region to synthesize concentrated resin."/>
                 </StackPanel>
             </ui:CardControl.Header>
             <ComboBox Width="180" ItemsSource="{x:Static tasksVm:CraftCondensedResinSettingsViewModel.CountryChoices}" SelectedItem="{Binding Country, Mode=TwoWay}"/>
@@ -21,12 +21,12 @@
         <ui:CardControl Style="{StaticResource SoloCard}">
             <ui:CardControl.Header>
                 <StackPanel Margin="0,0,16,0">
-                    <ui:TextBlock FontTypography="Body" Text="树脂使用" TextWrapping="Wrap" />
+                    <ui:TextBlock FontTypography="Body" Text="Resin usage" TextWrapping="Wrap" />
                     <TextBlock Style="{StaticResource SoloDescription}" Text="{Binding ResinSummary, Mode=OneWay}" />
                 </StackPanel>
             </ui:CardControl.Header>
-            <ui:Button Content="设置" MinWidth="88" Command="{Binding EditResinCommand, Mode=OneWay}"
-                       AutomationProperties.Name="设置树脂使用" ToolTip="{Binding ResinSummary, Mode=OneWay}" />
+            <ui:Button Content="Settings" MinWidth="88" Command="{Binding EditResinCommand, Mode=OneWay}"
+                       AutomationProperties.Name="Set up resin to use" ToolTip="{Binding ResinSummary, Mode=OneWay}" />
         </ui:CardControl>
     </StackPanel>
 </UserControl>

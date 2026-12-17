@@ -10,52 +10,52 @@ using System.Threading.Tasks;
 namespace BetterGenshinImpact.GameTask.Shell;
 
 /// <summary>
-/// 执行 Shell 命令的任务
+/// Tasks to execute shell commands
 /// </summary>
-/// <param name="runtime">本次运行使用的运行环境，命令执行完毕后激活其游戏窗口</param>
+/// <param name="runtime">The running environment used for this operation. After the command is executed, its game window will be activated</param>
 public class ShellTask(GameRuntime runtime) : ISoloTask<ShellTaskParam, NoData>
 {
     /// <summary>
-    /// 原因码：Shell 任务被禁用。
+    /// Reason code: Shell task is disabled.
     /// </summary>
     public const string DisabledReason = "shell_disabled";
 
     /// <summary>
-    /// 原因码：Shell 命令在超时时间内没有执行结束。
+    /// Reason code: The Shell command did not complete execution within the timeout period.
     /// </summary>
     public const string TimeoutReason = "shell_timeout";
 
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime = runtime;
 
     /// <summary>
-    /// 执行 Shell 命令。
+    /// Execute shell commands.
     /// </summary>
-    /// <param name="param">Shell 任务参数</param>
-    /// <param name="ct">取消令牌，取消时抛出 OperationCanceledException</param>
-    /// <returns>禁用时返回 Skipped；命令为空或超时返回 Failed；等待到命令结束返回 Success；不等待时返回 Unverified。</returns>
+    /// <param name="param">Shell task parameters</param>
+    /// <param name="ct">Cancel token, throw OperationCanceledException</param> when canceling
+    /// <returns>Returns Skipped when disabled; returns Failed when the command is empty or times out; returns Success when the command is completed; returns Unverified when not waiting. </returns>
     public async Task<SoloTaskResult<NoData>> RunAsync(ShellTaskParam param, CancellationToken ct)
     {
         if (param.Disable)
         {
-            TaskControl.Logger.LogWarning("无法执行Shell: Shell任务被禁用");
-            return SoloTaskResult.Skipped(DisabledReason, "Shell任务被禁用");
+            TaskControl.Logger.LogWarning("Unable to execute Shell: Shell task is disabled");
+            return SoloTaskResult.Skipped(DisabledReason, "Shell tasks are disabled");
         }
 
         if (string.IsNullOrEmpty(param.Command))
         {
-            TaskControl.Logger.LogWarning("无法执行Shell: Shell为空");
-            return SoloTaskResult.Failed(SoloTaskReasons.InvalidParameter, "Shell为空");
+            TaskControl.Logger.LogWarning("Unable to execute Shell: Shell is empty");
+            return SoloTaskResult.Failed(SoloTaskReasons.InvalidParameter, "Shell is empty");
         }
 
-        // 已取消时直接向上抛出，不再启动命令
+        // When canceled, it is thrown directly upward and the command is no longer started.
         ct.ThrowIfCancellationRequested();
 
-        TaskControl.Logger.LogInformation("执行shell:{Shell},超时时间为 {Wait} 秒", param.Command, param.TimeoutSeconds);
+        TaskControl.Logger.LogInformation("Execute shell:{Shell}, timeout is {Wait} seconds", param.Command, param.TimeoutSeconds);
 
-        // timeout 大于 0 时等待命令结束，超时取消或任务被取消；小于等于 0 时不等待、不获取输出，仅启动 shell 即返回
+        // When timeout is greater than 0, wait for the command to end, timeout cancellation or task cancellation; when less than or equal to 0, do not wait or obtain output, just start the shell and return
         var waitForExit = param.TimeoutSeconds > 0;
         using var timeoutSignal = waitForExit
             ? new CancellationTokenSource(TimeSpan.FromSeconds(param.TimeoutSeconds))
@@ -72,13 +72,13 @@ public class ShellTask(GameRuntime runtime) : ISoloTask<ShellTaskParam, NoData>
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested && timeoutSignal is { IsCancellationRequested: true })
         {
-            // 只有超时引起的取消转为失败结果；任务本身被取消时继续向上抛出
-            TaskControl.Logger.LogError("shell {Shell} 执行超时", param.Command);
-            return SoloTaskResult.Failed(TimeoutReason, $"shell {param.Command} 执行超时");
+            // Only cancellations caused by timeout will turn into failure results; when the task itself is canceled, it will continue to be thrown upward.
+            TaskControl.Logger.LogError("shell {Shell} execution timeout", param.Command);
+            return SoloTaskResult.Failed(TimeoutReason, $"shell {param.Command} execution timeout");
         }
         catch (OperationCanceledException)
         {
-            TaskControl.Logger.LogError("shell {Shell} 被取消", param.Command);
+            TaskControl.Logger.LogError("shell {Shell} canceled", param.Command);
             throw;
         }
 
@@ -86,31 +86,31 @@ public class ShellTask(GameRuntime runtime) : ISoloTask<ShellTaskParam, NoData>
         {
             if (param.Output && result.HasOutput)
             {
-                TaskControl.Logger.LogInformation("shell {End} 运行结束,输出:{Output}", result.Shell, result.Output);
-                return SoloTaskResult.Success($"shell {param.Command} 运行结束");
+                TaskControl.Logger.LogInformation("shell {End} ends, output: {Output}", result.Shell, result.Output);
+                return SoloTaskResult.Success($"shell {param.Command} ends");
             }
 
-            TaskControl.Logger.LogInformation("shell {End} 运行结束", param.Command);
+            TaskControl.Logger.LogInformation("shell {End} ends", param.Command);
         }
 
         _runtime.Window.Activate();
 
-        // 确认进程已退出才算成功；不等待或未确认退出时只能返回未确认
+        // Confirm that the process has exited to be considered successful; if you do not wait or exit without confirmation, you can only return unconfirmed.
         if (result.End)
         {
-            return SoloTaskResult.Success($"shell {param.Command} 运行结束");
+            return SoloTaskResult.Success($"shell {param.Command} ends");
         }
 
         return SoloTaskResult.Unverified(waitForExit
-            ? $"shell {param.Command} 未确认运行结束"
-            : $"shell {param.Command} 已启动，未等待执行结束");
+            ? $"shell {param.Command} Unconfirmed execution completion"
+            : $"shell {param.Command} has been started and is not waiting for execution to end.");
     }
 
     /// <summary>
-    /// 启动cmd并注入要执行的命令
+    /// Start cmd and inject the command to be executed
     /// </summary>
-    /// <param name="param">Task参数</param>
-    /// <param name="waitForExit">是否等待到执行结束</param>
+    /// <param name="param">Task parameter</param>
+    /// <param name="waitForExit">Whether to wait until execution ends</param>
     /// <param name="ct">CancellationToken</param>
     private static async Task<ShellExecutionRecord> StartAndInject(ShellTaskParam param, bool waitForExit,
         CancellationToken ct)
@@ -158,11 +158,11 @@ public class ShellTask(GameRuntime runtime) : ISoloTask<ShellTaskParam, NoData>
     }
 
     /// <summary>
-    /// Shell执行记录
+    /// Shell execution record
     /// </summary>
-    /// <param name="End">是否是结束后的记录</param>
-    /// <param name="Shell">执行输出的Shell</param>
-    /// <param name="Output">Shell输出的内容</param>
+    /// Is <param name="End"> the record after the end? </param>
+    /// <param name="Shell">Execute the output Shell</param>
+    /// <param name="Output">Shell output content</param>
     private record ShellExecutionRecord(bool End, string Shell, string Output)
     {
         public bool HasOutput => !string.IsNullOrEmpty(Output) || !string.IsNullOrEmpty(Shell);

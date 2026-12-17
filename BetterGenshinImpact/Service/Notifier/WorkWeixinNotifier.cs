@@ -48,7 +48,7 @@ public class WorkWeixinNotifier : INotifier
                     throw new NotifierException($"WorkWeixin image webhook call failed with code: {imageResponse.StatusCode}");
                 }
             }
-            // 添加延迟让图片先发送出去
+            // Add a delay to let the image be sent first
             Thread.Sleep(1000);
             // Then send the text message
             if (!string.IsNullOrEmpty(content.Message))

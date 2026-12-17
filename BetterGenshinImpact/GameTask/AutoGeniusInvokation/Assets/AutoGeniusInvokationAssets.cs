@@ -31,7 +31,7 @@ public sealed class AutoGeniusInvokationAssets
         CharacterStatusDizzinessMat = GameTaskManager.LoadAssetImage("AutoGeniusInvokation", @"other\角色状态_水泡.png", captureWidth, captureHeight, ImreadModes.Grayscale);
         CharacterEnergyOnMat = GameTaskManager.LoadAssetImage("AutoGeniusInvokation", @"other\满能量.png", captureWidth, captureHeight, ImreadModes.Grayscale);
 
-        // 投掷期间的骰子
+        // Dice during throwing
         RollPhaseDiceMats = new Dictionary<string, Mat>()
         {
             { "anemo", GameTaskManager.LoadAssetImage("AutoGeniusInvokation", @"dice\roll_anemo.png", captureWidth, captureHeight, ImreadModes.Color) },
@@ -44,7 +44,7 @@ public sealed class AutoGeniusInvokationAssets
             { "omni", GameTaskManager.LoadAssetImage("AutoGeniusInvokation", @"dice\roll_omni.png", captureWidth, captureHeight, ImreadModes.Color) },
         };
 
-        // 主界面骰子
+        // Main interface dice
         ActionPhaseDiceMats = new Dictionary<string, Mat>()
         {
             { "anemo", GameTaskManager.LoadAssetImage("AutoGeniusInvokation", @"dice\action_anemo.png", captureWidth, captureHeight, ImreadModes.Color) },
@@ -57,7 +57,7 @@ public sealed class AutoGeniusInvokationAssets
             { "omni", GameTaskManager.LoadAssetImage("AutoGeniusInvokation", @"dice\action_omni.png", captureWidth, captureHeight, ImreadModes.Color) },
         };
         var msg = ActionPhaseDiceMats.Aggregate("", (current, kvp) => current + $"{kvp.Key.ToElementalType().ToChinese()}| ");
-        Debug.WriteLine($"默认骰子排序：{msg}");
+        Debug.WriteLine($"Default dice sorting: {msg}");
     }
 
     public static AutoGeniusInvokationAssets Get(Region region)

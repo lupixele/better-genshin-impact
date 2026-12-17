@@ -9,10 +9,10 @@ using Newtonsoft.Json.Linq;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>新增引擎的注册、独立实例和持久化，不能覆盖旧声线。</summary>
+/// <summary>New engine registration, independent instance and persistence, cannot overwrite old voices. </summary>
 public sealed class ExtraTtsConfigurationTests
 {
-    /// <summary>每个注册条目必须有真实实现及普通完整音频能力。</summary>
+    /// <summary>Each registration entry must have real implementation and normal full audio capabilities. </summary>
     [Theory]
     [InlineData("voicevox")]
     [InlineData("vits-simple-api")]
@@ -26,7 +26,7 @@ public sealed class ExtraTtsConfigurationTests
         Assert.False(provider.Info.Capabilities.RequiresDrain);
     }
 
-    /// <summary>JSON重启后保留两端地址和专属参数，profile声音不受默认声音影响。</summary>
+    /// <summary>JSON retains the addresses and exclusive parameters of both ends after restarting, and the profile sound is not affected by the default sound. </summary>
     [Fact]
     public void IndependentInstancesSurviveRestartAndProfileSnapshot()
     {
@@ -51,7 +51,7 @@ public sealed class ExtraTtsConfigurationTests
         Assert.False(selected.Protocol!.StreamingMode);
     }
 
-    /// <summary>旧配置选中已移除引擎时安全回退，不让自动配音在升级后无法启动。</summary>
+    /// <summary>Add a safe fallback when the removed engine is selected in the old configuration to prevent automatic dubbing from being unable to start after the upgrade. </summary>
     [Theory]
     [InlineData("huoshan")]
     [InlineData("windows-sapi")]
@@ -64,7 +64,7 @@ public sealed class ExtraTtsConfigurationTests
         Assert.DoesNotContain(TtsProviderRegistry.Providers, x => x.Id == providerId);
     }
 
-    /// <summary>生产宿主的STJ序列化与递归追踪必须识别新增的嵌套字典设置。</summary>
+    /// <summary>The production host's STJ serialization and recursive tracing must recognize the new nested dictionary setting. </summary>
     [Fact]
     public void HostSerializerAndChangeTrackerKeepNestedSettings()
     {

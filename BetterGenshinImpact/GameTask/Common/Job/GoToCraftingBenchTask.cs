@@ -26,54 +26,54 @@ using BetterGenshinImpact.ViewModel.SoloTaskSettings;
 namespace BetterGenshinImpact.GameTask.Common.Job;
 
 /// <summary>
-/// 前往合成台：走到指定国家的合成台并进入合成界面；作为独立任务运行时按保留树脂数合成浓缩树脂。
+/// Go to the synthesis station: Go to the synthesis station in the designated country and enter the synthesis interface; when running as an independent task, synthesize concentrated resin according to the number of reserved resins.
 /// </summary>
-[SoloTaskInfo(TaskId, "合成浓缩树脂", Group = "日常奖励", Order = 120)]
+[SoloTaskInfo(TaskId, "Synthetic concentrated resin", Group = "daily rewards", Order = 120)]
 [SoloTaskSettingsView(typeof(CraftCondensedResinSettingsView), typeof(CraftCondensedResinSettingsViewModel))]
 public class GoToCraftingBenchTask : ISoloTask<CraftCondensedResinParam, CraftCondensedResinData>
 {
     /// <summary>
-    /// 任务标识。
+    /// Task ID.
     /// </summary>
     public const string TaskId = "craft_condensed_resin";
 
     /// <summary>
-    /// 原因码：重试全部失败，未能完成前往合成台并合成浓缩树脂的流程。
+    /// Reason code: All retries failed, and the process of going to the synthesis station and synthesizing concentrated resin failed.
     /// </summary>
     public const string CraftFailedReason = "craft_failed";
 
     /// <summary>
-    /// 日志中使用的任务名
+    /// Task name used in logs
     /// </summary>
-    private const string TaskName = "前往合成台";
+    private const string TaskName = "Go to synthesis table";
 
     /// <summary>
-    /// 整个流程的最大尝试次数
+    /// The maximum number of attempts for the entire process
     /// </summary>
     private readonly int _retryTimes = 2;
 
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根
+    /// Configure root
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 持续对话并选择选项子任务
+    /// Continue the conversation and select the option subtask
     /// </summary>
     private readonly ChooseTalkOptionTask _chooseTalkOptionTask;
     
     private readonly string craftLocalizedString;
 
     /// <summary>
-    /// 创建前往合成台任务
+    /// Create a mission to the crafting station
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
+    /// <param name="config">Configure root </param>
     public GoToCraftingBenchTask(GameRuntime runtime, AllConfig config)
     {
         _runtime = runtime;
@@ -84,80 +84,80 @@ public class GoToCraftingBenchTask : ISoloTask<CraftCondensedResinParam, CraftCo
     }
     
     /// <summary>
-    /// 前往合成台合成浓缩树脂，失败时重试整个流程。
+    /// Go to the crafting station to synthesize concentrated resin, and retry the entire process if it fails.
     /// </summary>
-    /// <param name="param">合成浓缩树脂参数</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>参数无效返回 Failed(invalid_parameter)；重试全部失败返回 Failed(craft_failed)；流程正常结束返回 Unverified。取消与运行环境停止向外抛出。</returns>
+    /// <param name="param">Synthetic concentrated resin parameters</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>If the parameter is invalid, return Failed(invalid_parameter); if all retries fail, return Failed(craft_failed); if the process ends normally, return Unverified. Cancel and the runtime environment stop being thrown out. </returns>
     public async Task<SoloTaskResult<CraftCondensedResinData>> RunAsync(CraftCondensedResinParam param, CancellationToken ct)
     {
-        // 国家决定合成台路线文件，为空时无法执行
+        // The country decides to synthesize the station route file, which cannot be executed if it is empty.
         if (string.IsNullOrWhiteSpace(param.Country))
         {
-            return SoloTaskResult.Failed(SoloTaskReasons.InvalidParameter, "未指定前往合成台的国家。");
+            return SoloTaskResult.Failed(SoloTaskReasons.InvalidParameter, "The country to which the synthesis station is headed is not specified.");
         }
 
-        // 指定份数时必须为非负数；0 份无需前往合成台
+        // When specifying the number of copies, it must be a non-negative number; 0 copies do not need to go to the synthesis station
         if (param.CraftCount is < 0)
         {
-            return SoloTaskResult.Failed(SoloTaskReasons.InvalidParameter, "合成份数不能为负数。");
+            return SoloTaskResult.Failed(SoloTaskReasons.InvalidParameter, "The number of composite copies cannot be negative.");
         }
 
         if (param.CraftCount == 0)
         {
-            return SoloTaskResult.Unverified(new CraftCondensedResinData { CraftedCount = 0 }, "指定合成 0 份，未前往合成台。");
+            return SoloTaskResult.Unverified(new CraftCondensedResinData { CraftedCount = 0 }, "Specified to synthesize 0 copies and did not go to the synthesis station.");
         }
 
-        Logger.LogInformation("→ {Name} 开始", TaskName);
+        Logger.LogInformation("→ {Name} Start", TaskName);
         for (int i = 0; i < _retryTimes; i++)
         {
             try
             {
                 var (message, craftedCount) = await CraftResinOnce(param, ct);
-                Logger.LogInformation("→ {Name} 结束", TaskName);
+                Logger.LogInformation("→ {Name} End", TaskName);
                 return SoloTaskResult.Unverified(new CraftCondensedResinData { CraftedCount = craftedCount }, message);
             }
             catch (Exception e) when (e is not NormalEndException and not OperationCanceledException)
             {
-                // 取消与运行环境停止（NormalEndException）不参与重试，直接向外抛出
-                Logger.LogError("前往合成台领取奖励执行异常：" + e.Message);
+                // Cancellation and running environment stop (NormalEndException) do not participate in retries and are thrown directly.
+                Logger.LogError("Execution exception when going to the synthesis platform to receive rewards:" + e.Message);
                 if (i == _retryTimes - 1)
                 {
-                    // 重试全部失败，以业务失败结果通知调用方
-                    return SoloTaskResult.Failed(CraftFailedReason, $"前往合成台合成浓缩树脂失败：{e.Message}");
+                    // If all retries fail, the caller will be notified with the business failure result.
+                    return SoloTaskResult.Failed(CraftFailedReason, $"Failed to synthesize concentrated resin at the synthesis station: {e.Message}");
                 }
 
                 await _runtime.Delay(1000, ct);
-                Logger.LogInformation("重试前往合成台领取奖励");
+                Logger.LogInformation("Try again and go to the synthesis station to claim the reward.");
             }
         }
 
-        // 循环内每次迭代都会返回，这里只在重试次数配置为 0 时到达
-        return SoloTaskResult.Failed(CraftFailedReason, "前往合成台合成浓缩树脂失败：未执行任何尝试。");
+        // It will return every iteration in the loop, and it will only be reached when the number of retries is configured as 0.
+        return SoloTaskResult.Failed(CraftFailedReason, "Failed to synthesize concentrated resin at the crafting station: No attempts were made.");
     }
 
     /// <summary>
-    /// 执行一次“前往合成台并合成浓缩树脂”的完整流程，结束后返回主界面。
+    /// Execute the complete process of "go to the synthesis station and synthesize concentrated resin" once, and then return to the main interface.
     /// </summary>
-    /// <param name="param">合成浓缩树脂参数</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>本次流程的结果摘要</returns>
+    /// <param name="param">Synthetic concentrated resin parameters</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Summary of results from this process</returns>
     private async Task<(string Message, int? CraftedCount)> CraftResinOnce(CraftCondensedResinParam param, CancellationToken ct)
     {
         string message;
         int? craftedCount = null;
         var minResinToKeep = ResinUsageLegacyMapper.NormalizeMinResinToKeep(param.MinResinToKeep);
-        // 1. 走到合成台并交互
+        // 1. Go to the synthesis table and interact
         await GoToCraftingBenchOnce(param.Country, ct);
 
-        // 判断浓缩树脂是否存在
-        // TODO 满的情况是怎么样子的
+        // Determine if concentrated resin is present
+        // What does it look like when TODO is full?
         using var ra = _runtime.CaptureToRectArea();
         var resin = ra.Find(ElementRecognition.Get("CraftCondensedResin", ra));
         
         if (resin.IsExist())
         {
-            // 3. 点击合成树脂：指定份数或保留量大于 0 时先识别数量再计算合成次数
+            // 3. Click Synthetic Resin: When specifying the number of copies or the retention amount is greater than 0, the quantity will be identified first and then the number of synthesis times will be calculated.
             if (param.CraftCount is > 0 || minResinToKeep > 0)
             {
                 var originalResinCount = 0;
@@ -165,27 +165,27 @@ public class GoToCraftingBenchTask : ISoloTask<CraftCondensedResinParam, CraftCo
                 var originalResinCountRa = ra.Find(ElementRecognition.Get("fragileResinCount", ra));
                 if (!originalResinCountRa.IsEmpty())
                 {
-                    // 图像下方就是原粹树脂数量；资源键沿用外部资源包的 fragileResinCount。
+                    // Below the image is the amount of virgin resin; the resource key follows the fragileResinCount of the external resource pack.
                     var countArea = ra.DeriveCrop(originalResinCountRa.X, originalResinCountRa.Y + originalResinCountRa.Height,
                         originalResinCountRa.Width, originalResinCountRa.Height);
                     var count = OcrFactory.Paddle.OcrWithoutDetector(countArea.SrcMat);
-                    // Logger.LogInformation("识别原粹树脂数量：{Count}", count);
+                    // Logger.LogInformation("Identified number of original resins: {Count}", count);
                     var match = System.Text.RegularExpressions.Regex.Match(count, @"(\d+)\s*[/17]\s*(6|60)");
                     if (match.Success)
                     {
                         var numericPart = match.Groups[1].Value;
                         originalResinCount = StringUtils.TryParseInt(numericPart);
-                        Logger.LogInformation("提取到的原粹树脂数量：{originalResinCount}", originalResinCount);
+                        Logger.LogInformation("Amount of original resin extracted: {originalResinCount}", originalResinCount);
                     }
                 }
                 
-                //浓缩纠缠重试
+                //Condensed Entanglement Retry
                 var condensed =await NewRetry.WaitForAction(_runtime, () =>
                 {
                     var condensedResinCountRa = ra.Find(ElementRecognition.Get("CondensedResinCount", ra));
                     if (!condensedResinCountRa.IsEmpty())
                     {
-                        // 图像右侧就是浓缩树脂数量
+                        // The right side of the image is the amount of concentrated resin.
                         var countArea = ra.DeriveCrop(condensedResinCountRa.X + condensedResinCountRa.Width,
                             condensedResinCountRa.Y, condensedResinCountRa.Width*5/3, condensedResinCountRa.Height);
                         var count = OcrFactory.Paddle.OcrWithoutDetector(countArea.CacheGreyMat);
@@ -197,32 +197,32 @@ public class GoToCraftingBenchTask : ISoloTask<CraftCondensedResinParam, CraftCo
                 {
                     InputHub.Foreground.Keyboard.KeyPress(User32.VK.VK_ESCAPE);
                     await new ReturnMainUiTask(_runtime).Start(ct);
-                    throw new Exception($"识别浓缩树脂数量失败: {condensedResinCount}");
+                    throw new Exception($"Failed to identify concentrated resin quantity: {condensedResinCount}");
                 }
                 
-                // 每次合成消耗的数量
+                // Amount consumed for each synthesis
                 const int resinConsumedPerCraft = 60;
-                // 最大可合成次数
+                // The maximum number of times it can be synthesized
                 int maxCraftsPossible = 5 - condensedResinCount;
                 int craftsNeeded;
                 if (param.CraftCount is { } requested && requested > 0)
                 {
-                    // 指定份数：不超过持有上限的空位与当前原粹可合成的份数
+                    // Specified number of copies: the number of vacancies that do not exceed the upper limit and the number of copies that can be combined with the current essence
                     craftsNeeded = Math.Min(requested, Math.Min(maxCraftsPossible, originalResinCount / resinConsumedPerCraft));
-                    Logger.LogInformation("原粹树脂: {OriginalResinCount}，浓缩树脂: {CondensedResinCount}，指定合成 {Requested} 份，实际合成 {CraftsNeeded} 份",
+                    Logger.LogInformation("Original resin: {OriginalResinCount}, Concentrated resin: {CondensedResinCount}, specified synthesis {Requested} parts, actual synthesis {CraftsNeeded} parts",
                         originalResinCount, condensedResinCount, requested, craftsNeeded);
                 }
                 else
                 {
-                    // 保留量已在入口按旧字段规则归一化；可以用来合成的树脂数量
+                    // Retained amount has been normalized on entry according to old field rules; amount of resin that can be used to craft
                     int resinAvailableForCrafting = originalResinCount - minResinToKeep;
-                    // 计算需要合成的次数
+                    // Calculate the number of times required to synthesize
                     craftsNeeded = resinAvailableForCrafting / resinConsumedPerCraft;
-                    // 计算最大合成次数
+                    // Calculate the maximum number of combinations
                     craftsNeeded = Math.Min(maxCraftsPossible, craftsNeeded);
-                    Logger.LogInformation("原粹树脂: {OriginalResinCount}，浓缩树脂: {CondensedResinCount}，最大可合成次数为: {maxCraftsPossible}", originalResinCount,
+                    Logger.LogInformation("Original resin: {OriginalResinCount}, Concentrated resin: {CondensedResinCount}, Maximum number of synthesis times: {maxCraftsPossible}", originalResinCount,
                         condensedResinCount, maxCraftsPossible);
-                    Logger.LogInformation("保留 {MinResinToKeep} 原粹树脂需要合成次数： {craftsNeeded}",minResinToKeep,craftsNeeded);
+                    Logger.LogInformation("Reserve {MinResinToKeep} The number of times the original resin needs to be synthesized: {craftsNeeded}",minResinToKeep,craftsNeeded);
                 }
 
                 if (craftsNeeded < 0)
@@ -244,38 +244,38 @@ public class GoToCraftingBenchTask : ISoloTask<CraftCondensedResinParam, CraftCo
                         await _runtime.Delay(150, ct);
                     }
                     await _runtime.Delay(200, ct);
-                    //await Delay(100000, ct);//调试延时=========
+                    //await Delay(100000, ct);//Debug delay==========
                     Bv.ClickWhiteConfirmButton(ra);
-                    Logger.LogInformation("合成{Text}", "浓缩树脂");
+                    Logger.LogInformation("Synthesis{Text}", "Concentrated resin");
                     await _runtime.Delay(300, ct);
                     using var confirmCapture = _runtime.CaptureToRectArea();
                     Bv.ClickBlackConfirmButton(confirmCapture);
-                    message = $"已合成浓缩树脂 {craftsNeeded} 次。";
+                    message = $"Concentrated Resin has been synthesized {craftsNeeded} times.";
                 }
                 else
                 {
-                    Logger.LogInformation("无需合成浓缩树脂");
-                    message = "无需合成浓缩树脂。";
+                    Logger.LogInformation("No need for synthetic resin concentrates");
+                    message = "No need for synthetic resin concentrates.";
                 }
             }
             else
             {
-                //await Delay(100000, ct);//调试延时=========
+                //await Delay(100000, ct);//Debug delay==========
                 Bv.ClickWhiteConfirmButton(ra);
-                Logger.LogInformation("合成{Text}", "浓缩树脂");
+                Logger.LogInformation("Synthesis{Text}", "Concentrated resin");
                 await _runtime.Delay(300, ct);
                 using var confirmCapture = _runtime.CaptureToRectArea();
                 Bv.ClickBlackConfirmButton(confirmCapture);
-                message = "已合成浓缩树脂。";
+                message = "Concentrated resin has been synthesized.";
             }
             await _runtime.Delay(1300, ct);
-            // 直接ESC退出即可
+            // Simply exit with ESC
             InputHub.Foreground.Keyboard.KeyPress(User32.VK.VK_ESCAPE);
         }
         else
         {
-            Logger.LogInformation("无需合成浓缩树脂");
-            message = "无需合成浓缩树脂。";
+            Logger.LogInformation("No need for synthetic resin concentrates");
+            message = "No need for synthetic resin concentrates.";
             craftedCount = 0;
         }
 
@@ -284,14 +284,14 @@ public class GoToCraftingBenchTask : ISoloTask<CraftCondensedResinParam, CraftCo
     }
 
     /// <summary>
-    /// 前往合成台并进入合成界面，失败时重试。不执行合成。
+    /// Go to the crafting station and enter the crafting interface, and try again if failed. No compositing is performed.
     /// </summary>
-    /// <param name="country">前往哪个国家的合成台</param>
-    /// <param name="ct">取消令牌</param>
-    /// <remarks>重试全部失败时抛出最后一次的异常。</remarks>
+    /// <param name="country">Which country to go to for synthesis station</param>
+    /// <param name="ct">Cancel token</param>
+    /// <remarks>The last exception is thrown when all retries fail. </remarks>
     public async Task GoToCraftingBench(string country, CancellationToken ct)
     {
-        Logger.LogInformation("→ {Name} 开始", TaskName);
+        Logger.LogInformation("→ {Name} Start", TaskName);
         for (int i = 0; i < _retryTimes; i++)
         {
             try
@@ -301,31 +301,31 @@ public class GoToCraftingBenchTask : ISoloTask<CraftCondensedResinParam, CraftCo
             }
             catch (Exception e)
             {
-                Logger.LogError("前往合成台执行异常：" + e.Message);
+                Logger.LogError("Go to the synthesis platform to execute exception:" + e.Message);
                 if (i == _retryTimes - 1)
                 {
                     throw;
                 }
 
                 await _runtime.Delay(1000, ct);
-                Logger.LogInformation("重试前往合成台");
+                Logger.LogInformation("Try going to the crafting station again");
             }
         }
 
-        Logger.LogInformation("→ {Name} 结束", TaskName);
+        Logger.LogInformation("→ {Name} End", TaskName);
     }
 
     /// <summary>
-    /// 执行一次前往合成台并进入合成界面，不重试。
+    /// Execute once to go to the synthesis station and enter the synthesis interface without retrying.
     /// </summary>
-    /// <param name="country">前往哪个国家的合成台</param>
-    /// <param name="ct">取消令牌</param>
+    /// <param name="country">Which country to go to for synthesis station</param>
+    /// <param name="ct">Cancel token</param>
     public async Task GoToCraftingBenchOnce(string country, CancellationToken ct)
     {
         var task = PathingTask.BuildFromFilePath(Global.Absolute(@$"GameTask\Common\Element\Assets\Json\合成台_{country}.json"));
         if (task == null)
         {
-            throw new Exception("地图追踪文件加载失败");
+            throw new Exception("Map tracking file failed to load");
         }
 
         var pathingTask = new PathExecutor(_runtime, _config, ct)
@@ -334,40 +334,40 @@ public class GoToCraftingBenchTask : ISoloTask<CraftCondensedResinParam, CraftCo
             {
                 Enabled = true,
                 AutoSkipEnabled = true,
-                AutoRunEnabled = country != "枫丹",
+                AutoRunEnabled = country != "Fontaine",
             },
             EndAction = region => Bv.FindFAndPress(region, text: this.craftLocalizedString)
         };
-        // 找到合成台时允许 EndAction 提前结束路线，随后仍核验合成台交互界面。
+        // Allow EndAction to end the route early when a crafting pad is found, and still check the crafting pad interface later.
         _ = await pathingTask.Pathing(task);
 
         await _runtime.Delay(700, ct);
         
-        // 多种尝试 责任链
+        // Various attempts Responsibility chain
         if (!IsInCraftingTalkUi())
         {
-            // 直接重试
+            // Just try again
             await TryPressCrafting(ct);
             
             if (!IsInCraftingTalkUi())
             {
-                // 往回走一步重试
+                // Go back a step and try again
                 InputHub.Foreground.SimulateAction(GIActions.MoveBackward, KeyType.KeyDown);
                 await _runtime.Delay(200, ct);
                 InputHub.Foreground.SimulateAction(GIActions.MoveBackward, KeyType.KeyUp);
                 
                 await TryPressCrafting(ct);
             
-                // 最后 check
+                // final check
                 if (!IsInCraftingTalkUi())
                 {
-                    throw new Exception("未进入和合成台交互对话界面");
+                    throw new Exception("Did not enter the interactive dialogue interface with the synthesis station");
                 }
             
             }
         }
 
-        // 等待进入合成界面
+        // Waiting to enter the synthesis interface
         await _chooseTalkOptionTask.SelectLastOptionUntilEnd(ct,
             region => region.Find(ElementRecognition.Get("BtnWhiteConfirm", region)).IsExist()
         );

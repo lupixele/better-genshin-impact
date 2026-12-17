@@ -11,15 +11,15 @@ using Microsoft.Extensions.Logging;
 namespace BetterGenshinImpact.Service.Notifier;
 
 /// <summary>
-/// 微信 Clawbot 会话状态的独立持久化存储。
+/// Independent persistent storage of WeChat Clawbot session state.
 ///
-/// 存储位置：User/WechatClawbot/{SHA256(bot_token前16位hex)}.json
-/// 文件格式：{"contextToken":"...", "getUpdatesBuf":"..."}
+/// Storage location: User/WechatClawbot/{SHA256(bot_token前16位hex)}.json
+/// File format:{"contextToken":"...", "getUpdatesBuf":"..."}
 ///
-/// 线程安全（SemaphoreSlim），但进程内单进程独占。
-/// 不写入 NotificationConfig，避免触发 AllConfig 的 PropertyChanged → Save() / RefreshNotifiers() 副作用。
-/// 主实例写入（轮询循环中持久化最新游标/令牌），
-/// 子实例只读（桌面分身等保留发送能力，从主实例写入的文件读取最新令牌）。
+/// Thread-safe (SemaphoreSlim), but single-process exclusive within the process.
+/// Do not write NotificationConfig to avoid triggering AllConfig's PropertyChanged → Save() / RefreshNotifiers() side effects.
+/// Master instance writes (persists latest cursor/token in polling loop),
+/// Child instances are read-only (desktop clones, etc. retain the ability to send and read the latest token from the file written by the main instance).
 /// </summary>
 public static class WechatClawbotSessionStore
 {
@@ -38,7 +38,7 @@ public static class WechatClawbotSessionStore
     private static string DirectoryPath => Global.Absolute(Path.Combine("User", "WechatClawbot"));
 
     /// <summary>
-    /// 按 bot token 生成稳定的文件名（用 SHA256 哈希避免 token 中的特殊字符）。
+    /// Generate stable filenames by bot token (hashed with SHA256 to avoid special characters in the token).
     /// </summary>
     private static string FilePathFor(string botToken)
     {
@@ -47,8 +47,8 @@ public static class WechatClawbotSessionStore
     }
 
     /// <summary>
-    /// 读取会话状态（从 JSON 文件）。文件不存在时返回空串。
-    /// 主实例轮询启动时 + 子实例发送时调用。
+    /// Read session state (from JSON file). Returns an empty string if the file does not exist.
+    /// Called when the main instance polling starts + when the child instance sends.
     /// </summary>
     public static async Task<(string ContextToken, string GetUpdatesBuf)> LoadAsync(string botToken)
     {
@@ -68,7 +68,7 @@ public static class WechatClawbotSessionStore
         }
         catch (System.Exception ex)
         {
-            Logger.LogWarning("读取微信 Clawbot 会话状态失败: {Ex}", ex.Message);
+            Logger.LogWarning("Failed to read WeChat Clawbot session status: {Ex}", ex.Message);
             return (string.Empty, string.Empty);
         }
         finally
@@ -78,9 +78,9 @@ public static class WechatClawbotSessionStore
     }
 
     /// <summary>
-    /// 保存 context_token 与 get_updates_buf 到 JSON 文件。
-    /// 仅在主实例的轮询循环中调用（token 变化或游标推进时）。
-    /// 持久化失败时抛出异常，让调用方（绑定路径）感知落盘状态并决定是否继续。
+    /// Save context_token and get_updates_buf to JSON file.
+    /// Called only in the main instance's polling loop (on token change or cursor advance).
+    /// An exception is thrown when persistence fails, allowing the caller (binding path) to perceive the placement status and decide whether to continue.
     /// </summary>
     public static async Task SaveAsync(string botToken, string? contextToken, string? getUpdatesBuf)
     {

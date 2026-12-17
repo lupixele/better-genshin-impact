@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.Core.Input;
+using BetterGenshinImpact.Core.Input;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -15,13 +15,13 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.AutoPathing.Handler;
 
 /// <summary>
-/// 须弥四叶印
+/// Sumeru four-leaf seal
 /// </summary>
-/// <param name="runtime">本次运行使用的运行环境</param>
+/// <param name="runtime">The operating environment used for this operation</param>
 public class UpDownGrabLeafHandler(GameRuntime runtime) : IActionHandler
 {
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime = runtime;
 
@@ -34,7 +34,7 @@ public class UpDownGrabLeafHandler(GameRuntime runtime) : IActionHandler
     
     public async Task RunAsync(CancellationToken ct, WaypointForTrack? waypointForTrack = null, object? config = null)
     {
-        Logger.LogInformation("尝试寻找 {syy}", "四叶印");
+        Logger.LogInformation("Try to find {syy}", "four-leaf seal");
         int direction = 1;
         if (!String.IsNullOrEmpty(waypointForTrack?.ActionParams))
         {
@@ -72,10 +72,10 @@ public class UpDownGrabLeafHandler(GameRuntime runtime) : IActionHandler
                 remainingCycles--;
             }
         }
-        // 失败后视角回正
+        // Perspective returns to normal after failure
         InputHub.Foreground.Mouse.MiddleButtonClick();
         await _runtime.Delay(300, ct);
-        Logger.LogError("没有找到四叶印");
+        Logger.LogError("No four-leaf seal found");
     }
     
     private bool DetectLeaf()
@@ -84,11 +84,11 @@ public class UpDownGrabLeafHandler(GameRuntime runtime) : IActionHandler
         if (captureRegion.SrcMat.Empty())
             return false;
             
-        // 第一组检测点 (原始位置)
+        // The first set of detection points (original position)
         Point[] detectPoints = { new(1500, 1000), new( 1508, 1041), new(1500, 987), new(1500, 1010) };
-        // 第二组检测点 (右移120像素)
+        // The second set of detection points (shifted 120 pixels to the right)
         Point[] detectPointsShifted1 = { new(1620, 1000), new(1628, 1041), new(1620, 987), new(1620, 1010)};
-        // 第二组检测点 (左移104像素)
+        // The second set of detection points (shifted 104 pixels to the left)
         Point[] detectPointsShifted2 = { new(1396, 1000), new(1404, 1041), new(1396, 987), new(1396, 1010)};
         
         var lower = new Scalar(245, 245, 245);
@@ -100,7 +100,7 @@ public class UpDownGrabLeafHandler(GameRuntime runtime) : IActionHandler
     
     private async Task InteractWithLeaf(CancellationToken ct)
     {
-        Logger.LogInformation("连续检测到 {syy}，开始交互", "四叶印");
+        Logger.LogInformation("Continuously detect {syy}, start interaction", "four-leaf seal");
         InputHub.Foreground.SimulateAction(GIActions.InteractionInSomeMode);
         await _runtime.Delay(200, ct);
         InputHub.Foreground.Mouse.MiddleButtonClick();
@@ -111,7 +111,7 @@ public class UpDownGrabLeafHandler(GameRuntime runtime) : IActionHandler
             var isFlying = Bv.GetMotionStatus(screen) == MotionStatus.Fly;
             if (!isFlying)
             {
-                // 能按空格起飞说明到终点了
+                // If you can press the space button to take off, it means you have reached the end point.
                 InputHub.Foreground.SimulateAction(GIActions.Jump);
                 await _runtime.Delay(500, ct);
             }

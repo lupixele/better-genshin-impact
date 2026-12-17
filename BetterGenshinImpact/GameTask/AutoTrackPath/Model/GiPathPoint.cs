@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.GameTask.Common.Map;
+using BetterGenshinImpact.GameTask.Common.Map;
 using OpenCvSharp;
 using System;
 using BetterGenshinImpact.GameTask.Common.Map.Maps;
@@ -8,8 +8,8 @@ using BetterGenshinImpact.Service;
 namespace BetterGenshinImpact.GameTask.AutoTrackPath.Model;
 
 /// <summary>
-/// 路线点
-/// 坐标必须游戏内坐标系
+/// route point
+/// The coordinates must be in the game coordinate system
 /// </summary>
 [Serializable]
 public class GiPathPoint
@@ -26,7 +26,7 @@ public class GiPathPoint
 
     public static GiPathPoint BuildFrom(Point2f point, int index)
     {
-        // 数据类的静态工厂没有创建方传入配置，暂时读配置根（见 task-context-removal.md 第 5 节）
+        // The static factory of the data class does not have the configuration passed in by the creator, and the configuration root is temporarily read (see section 5 of task-context-removal.md)
         var matchingMethod = ConfigService.Config!.PathingConditionConfig.MapMatchingMethod;
         var pt = MapManager.GetMap(MapTypes.Teyvat, matchingMethod).ConvertImageCoordinatesToGenshinMapCoordinates(point);
         return new GiPathPoint
@@ -53,8 +53,8 @@ public class GiPathPoint
 
 public enum GiPathPointType
 {
-    Normal, // 普通点
-    KeyPoint, // 关键点
-    Fighting, // 战斗点
-    Collection, // 采集点
+    Normal, // Ordinary
+    KeyPoint, // Key points
+    Fighting, // battle point
+    Collection, // collection point
 }

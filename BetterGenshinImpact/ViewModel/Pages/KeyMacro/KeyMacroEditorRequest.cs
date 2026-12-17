@@ -1,28 +1,28 @@
 namespace BetterGenshinImpact.ViewModel.Pages.KeyMacro;
 
 /// <summary>
-/// 对脚本编辑器的请求类型
+/// Request type for script editor
 /// </summary>
 public enum KeyMacroEditorRequestKind
 {
     /// <summary>
-    /// 在光标处插入文字
+    /// Insert text at cursor
     /// </summary>
     Insert,
 
     /// <summary>
-    /// 跳到指定位置并选中
+    /// Jump to the specified location and select it
     /// </summary>
     Jump
 }
 
 /// <summary>
-/// ViewModel 对脚本编辑器的一次请求（插入文字、跳到出错位置）。编辑器收到新的请求对象后执行一次
+/// ViewModel A request to the script editor (insert text, jump to the error location). Executed once after the editor receives a new request object
 /// </summary>
-/// <param name="Id">请求序号，保证内容相同的连续请求也会被执行</param>
-/// <param name="Kind">请求类型</param>
-/// <param name="Text">要插入的文字</param>
-/// <param name="Line">跳转的行号，从 1 开始</param>
-/// <param name="Column">跳转的列，从 0 开始</param>
-/// <param name="Length">选中的长度</param>
+/// <param name="Id">Request sequence number, ensuring that consecutive requests with the same content will also be executed </param>
+/// <param name="Kind">Request Type</param>
+/// <param name="Text">Text to be inserted</param>
+/// <param name="Line">The line number to jump to, starting from 1</param>
+/// <param name="Column">Jumped column, starting from 0</param>
+/// <param name="Length">Selected length</param>
 public sealed record KeyMacroEditorRequest(int Id, KeyMacroEditorRequestKind Kind, string Text = "", int Line = 0, int Column = 0, int Length = 0);

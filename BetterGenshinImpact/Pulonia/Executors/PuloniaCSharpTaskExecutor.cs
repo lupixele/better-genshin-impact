@@ -7,12 +7,12 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.Pulonia.Executors;
 
 /// <summary>
-/// 调用显式注册委托的进程内 C# 任务执行器。
+/// Invoking an in-process C# task executor for an explicitly registered delegate.
 /// </summary>
 public sealed class PuloniaCSharpTaskExecutor : IPuloniaTaskExecutor
 {
     /// <summary>
-    /// 已注册 C# 操作的查找入口。
+    /// A lookup entry for registered C# operations.
     /// </summary>
     private readonly PuloniaCSharpTaskRegistry _registry;
 
@@ -20,8 +20,8 @@ public sealed class PuloniaCSharpTaskExecutor : IPuloniaTaskExecutor
     public IReadOnlyList<PuloniaTaskDefinition> Definitions { get; } = [new()
     {
         TaskType = "csharp",
-        DisplayName = "进程内 C#",
-        Description = "调用显式注册的进程内 C# 操作，不通过反射猜测方法。",
+        DisplayName = "In-process C#",
+        Description = "Calls explicitly registered in-process C# operations, without guessing via reflection.",
         DefaultParameters = new JObject
         {
             ["operation"] = "sample.sum",
@@ -47,7 +47,7 @@ public sealed class PuloniaCSharpTaskExecutor : IPuloniaTaskExecutor
     }];
 
     /// <summary>
-    /// 使用显式操作注册表建立执行器。
+    /// Build executors using explicit manipulation of the registry.
     /// </summary>
     public PuloniaCSharpTaskExecutor(PuloniaCSharpTaskRegistry registry)
     {
@@ -61,9 +61,9 @@ public sealed class PuloniaCSharpTaskExecutor : IPuloniaTaskExecutor
         var parameters = task.Parameters;
         var operation = parameters.Value<string>("operation");
         if (string.IsNullOrWhiteSpace(operation))
-            return Task.FromResult(PuloniaTaskOutcome.Failure("未指定进程内 C# 操作。"));
+            return Task.FromResult(PuloniaTaskOutcome.Failure("No in-process C# operations specified."));
         if (!_registry.TryGet(operation, out var handler) || handler is null)
-            return Task.FromResult(PuloniaTaskOutcome.Failure($"未注册进程内 C# 操作 {operation}。"));
+            return Task.FromResult(PuloniaTaskOutcome.Failure($"In-process C# operation {operation} not registered."));
         return handler(context, parameters, ct);
     }
 }

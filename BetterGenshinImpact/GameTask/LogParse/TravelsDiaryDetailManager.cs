@@ -14,25 +14,25 @@ public class TravelsDiaryDetailManager
 {
     public static List<(int year, int month)> GetInvolvedMonths(List<LogParse.ConfigGroupEntity> configGroups)
     {
-        // HashSet 用于存储不重复的年份和月份
+        // HashSet is used to store unique years and months
         HashSet<(int year, int month)> involvedMonths = new HashSet<(int year, int month)>();
 
         foreach (var group in configGroups)
         {
-            // 如果 StartDate 有值，添加对应的年份和月份
+            // If StartDate has a value, add the corresponding year and month
             if (group.StartDate.HasValue)
             {
                 involvedMonths.Add((group.StartDate.Value.Year, group.StartDate.Value.Month));
             }
 
-            // 如果 EndDate 有值，添加对应的年份和月份
+            // If EndDate has a value, add the corresponding year and month
             if (group.EndDate.HasValue)
             {
                 involvedMonths.Add((group.EndDate.Value.Year, group.EndDate.Value.Month));
             }
         }
 
-        // 返回按年份和月份排序的列表
+        // Returns a list sorted by year and month
         return involvedMonths.OrderBy(m => m.year).ThenBy(m => m.month).ToList();
     }
 
@@ -56,7 +56,7 @@ public class TravelsDiaryDetailManager
                 var _temp = JsonSerializer.Deserialize<ApiResponse<ActionItem>>(File.ReadAllText(tddfile));
                 if (_temp != null)
                 {
-                    //统计杀怪或突发事件奖励
+                    //Statistical rewards for killing monsters or emergencies
                     actionItems.AddRange(_temp.Data.List.Where(item => item.ActionId == 37 || item.ActionId == 28 || item.ActionId == 39));
                 }
             }
@@ -66,7 +66,7 @@ public class TravelsDiaryDetailManager
     }
 
     /*
-     * 增量更新，米游社札记摩拉记录
+     * Incremental update, Miyoushe Notes and Mora Records
      */
     public static async Task<GameInfo> UpdateTravelsDiaryDetailManager(string cookie)
     {
@@ -81,14 +81,14 @@ public class TravelsDiaryDetailManager
         }
         catch (NoLoginException)
         {
-            Toast.Warning("cookie 未登录或已失效，请重新获取后重试");
+            Toast.Warning("The cookie is not logged in or has expired. Please obtain it again and try again.");
 
             throw;
         }
 
         if (apiResponse.Data?.List == null || apiResponse.Data.List.Count == 0)
         {
-            throw new InvalidOperationException("cookie 可用，但未查询到绑定的原神角色");
+            throw new InvalidOperationException("The cookie is available, but the bound Genshin Impact character is not found.");
         }
 
         GameInfo gameInfo = apiResponse.Data.List[0];
@@ -102,11 +102,11 @@ public class TravelsDiaryDetailManager
                 string tddfile = Global.Absolute($@"{tddPath}\{month.year}_{month.month}.json");
                 var fileExists = File.Exists(tddfile);
 
-                //文件存在，进行增量更新
+                //File exists, perform incremental update
                 if (i > 0 && fileExists)
                 {
                     bool canUpdate = true;
-                    //上个月的如果这个月更新过，就不再更新了
+                    //If it was updated last month this month, it will no longer be updated.
                     if (i == 1 && IsFileModifiedThisMonth(tddfile))
                     {
                         canUpdate = false;
@@ -114,9 +114,9 @@ public class TravelsDiaryDetailManager
 
                     if (canUpdate)
                     {
-                        // 读取文件内容
+                        // Read file contents
                         string jsonString2 = File.ReadAllText(tddfile);
-                        //文件内容
+                        //File content
                         var _temp = JsonSerializer.Deserialize<ApiResponse<ActionItem>>(jsonString2);
                         ActionItem? lastItem = _temp?.Data?.List is { Count: > 0 } ? _temp.Data.List[0] : null;
                         var _temp2 = await ys.GetTravelsDiaryDetailAsync(gameInfo, cookie, month.month, 2, 100, default,
@@ -134,12 +134,12 @@ public class TravelsDiaryDetailManager
                     }
                 }
 
-                //文件不存在，全量更新
+                //File does not exist, full update
                 if (!fileExists)
                 {
                     var _temp2 = await ys.GetTravelsDiaryDetailAsync(gameInfo, cookie, month.month, 2);
                     writeFile(tddfile, _temp2);
-                    Toast.Information($"{month.year}_{month.month}数据获取成功！");
+                    Toast.Information($"{month.year}_{month.month}Data acquisition successful!");
 
                 }
                 /*else
@@ -151,7 +151,7 @@ public class TravelsDiaryDetailManager
         }
         catch (NoLoginException e)
         {
-            Toast.Warning("token未登录，请重新登录获取，此次将不新最新数据！");
+            Toast.Warning("Token is not logged in, please log in again to obtain it. The latest data will not be updated this time!");
 
 
         }
@@ -163,18 +163,18 @@ public class TravelsDiaryDetailManager
     {
         var options = new JsonSerializerOptions
         {
-            WriteIndented = true // 启用格式化（缩进）
+            WriteIndented = true // Enable formatting (indentation)
         };
         string jsonString = JsonSerializer.Serialize(apiResponse, options);
         string directory = Path.GetDirectoryName(path);
 
-        // 如果目录不存在，则创建它
+        // If the directory does not exist, create it
         if (!Directory.Exists(directory))
         {
             Directory.CreateDirectory(directory);
         }
 
-        // 将格式化后的 JSON 写入文件
+        // Write formatted JSON to file
         File.WriteAllText(path, jsonString);
     }
 
@@ -182,19 +182,19 @@ public class TravelsDiaryDetailManager
     {
         if (!File.Exists(filePath))
         {
-            throw new FileNotFoundException("文件未找到", filePath);
+            throw new FileNotFoundException("file not found", filePath);
         }
 
-        // File.GetLastWriteTime 返回 DateTime 类型为 DateTimeKind.Local
+        // File.GetLastWriteTime returns a DateTime of type DateTimeKind.Local
         DateTimeOffset lastModified =
             new DateTimeOffset(File.GetLastWriteTime(filePath)).ToOffset(ServerTimeHelper.GetServerTimeOffset());
         
-        // 获取当前月份的开始和结束日期
+        // Get the start and end dates of the current month
         DateTimeOffset now = ServerTimeHelper.GetServerTimeNow();
         DateTimeOffset startOfMonth = new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, now.Offset);
         DateTimeOffset endOfMonth = startOfMonth.AddMonths(1).AddDays(-1);
 
-        // 判断文件最后修改时间是否在本月
+        // Determine whether the file was last modified in this month
         return lastModified >= startOfMonth && lastModified <= endOfMonth;
     }
 
@@ -208,7 +208,7 @@ public class TravelsDiaryDetailManager
             int year = now.Year;
             int month = now.Month - i;
 
-            // 如果月份小于 1，则向前推一年并调整月份
+            // If month is less than 1, move forward one year and adjust the month
             if (month < 1)
             {
                 month += 12;

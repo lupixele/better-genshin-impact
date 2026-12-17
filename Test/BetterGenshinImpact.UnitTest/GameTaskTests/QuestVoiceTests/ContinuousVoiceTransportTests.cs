@@ -15,10 +15,10 @@ using Xunit;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>移植回归验证：ContinuousVoiceTransportTests。</summary>
+/// <summary>Port regression verification: ContinuousVoiceTransportTests. </summary>
 public sealed class ContinuousVoiceTransportTests
 {
-    /// <summary>移植回归验证：Real engine drains stale HTTP body before next weights without stopping A。</summary>
+    /// <summary>Porting regression verification: Real engine drains stale HTTP body before next weights without stopping A. </summary>
     [Fact]
     public async Task Real_engine_drains_stale_HTTP_body_before_next_weights_without_stopping_A()
     {
@@ -49,7 +49,7 @@ public sealed class ContinuousVoiceTransportTests
         Assert.False(f.Session.Snapshot.BackendUnknown); Assert.Equal(1, f.Player.MaximumActive);
     }
 
-    /// <summary>移植回归验证：Interrupted stale response locks session and backend without stopping A。</summary>
+    /// <summary>Transplantation regression verification: Interrupted stale response locks session and backend without stopping A. </summary>
     [Fact]
     public async Task Interrupted_stale_response_locks_session_and_backend_without_stopping_A()
     {
@@ -76,7 +76,7 @@ public sealed class ContinuousVoiceTransportTests
         Assert.Equal(VoiceErrorCode.BackendUnknown, error.Code); Assert.Equal(6, requests);
     }
 
-    /// <summary>移植回归验证：Dispose waits for issued real HTTP to drain without shutdown。</summary>
+    /// <summary>Porting regression verification: Dispose waits for issued real HTTP to drain without shutdown. </summary>
     [Fact]
     public async Task Dispose_waits_for_issued_real_HTTP_to_drain_without_shutdown()
     {
@@ -91,20 +91,20 @@ public sealed class ContinuousVoiceTransportTests
         Assert.False(f.Session.Snapshot.BackendUnknown); Assert.Empty(f.Player.All); Assert.Empty(f.Artifacts.All);
     }
 
-    /// <summary>移植回归验证：CreateEngine。</summary>
+    /// <summary>Port regression verification: CreateEngine. </summary>
     private static GptSovitsEngine CreateEngine(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> handler) =>
         new(_ => new HttpClient(new RoutingTransportTests.Handler(handler)), new ReferenceAudioSelector(), new WavProcessor());
 
-    /// <summary>移植回归验证：ControlledBody。</summary>
+    /// <summary>Port regression verification: ControlledBody. </summary>
     private sealed class ControlledBody() : MemoryStream(WavAndReferenceTests.Wave(32000, [300, -300]))
     {
-        /// <summary>移植回归验证：Waiting。</summary>
+        /// <summary>Port regression verification: Waiting. </summary>
         public TaskCompletionSource<bool> Waiting { get; } = ContinuousVoiceFixture.NewCompletion<bool>();
-        /// <summary>移植回归验证：Release。</summary>
+        /// <summary>Port regression verification: Release. </summary>
         public TaskCompletionSource<bool> Release { get; } = ContinuousVoiceFixture.NewCompletion<bool>();
-        /// <summary>移植回归验证：ReadToken。</summary>
+        /// <summary>Port regression verification: ReadToken. </summary>
         public CancellationToken ReadToken { get; private set; }
-        /// <summary>异步读取并校验 OCR 执行诊断或图像快照。</summary>
+        /// <summary>Asynchronously read and verify OCR to perform diagnostics or image snapshots. </summary>
         public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
         {
             if (Position >= Length)

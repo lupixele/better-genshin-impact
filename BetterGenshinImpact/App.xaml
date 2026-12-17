@@ -17,15 +17,15 @@
                 <ResourceDictionary Source="/View/Controls/PuloniaRepositorySelectorStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
-            <!-- ===== 字体 ===== -->
+            <!-- ===== Fonts ===== -->
             <FontFamily x:Key="TextThemeFontFamily">/Resources/Fonts/MiSans-Regular.ttf#MiSans</FontFamily>
             <FontFamily x:Key="DigitalThemeFontFamily">/Resources/Fonts/deluge-led.ttf#Deluge LED</FontFamily>
 
-            <!-- ===== 设计令牌 ===== -->
+            <!-- ===== Design Token ===== -->
             <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
             <Thickness x:Key="PagePadding">48,20,48,28</Thickness>
 
-            <!-- ===== 全局 Converter ===== -->
+            <!-- ===== Global Converter ===== -->
             <bgivc:DomainNameToCascadingItemConverter x:Key="DomainNameConverter" />
             <bgivc:AutoBossNameToCascadingItemConverter x:Key="AutoBossNameConverter" />
             <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
@@ -37,7 +37,7 @@
             <bgivc:StringToColorConverter x:Key="StringToColorConverter" />
             <bgivc:AdaptiveUniformGridColumnsConverter x:Key="AdaptiveUniformGridColumnsConverter" />
 
-            <!-- ===== 全局 TextBox 安全剪贴板 ===== -->
+            <!-- ===== Global TextBox Secure Clipboard ===== -->
             <Style BasedOn="{StaticResource DefaultTextBoxStyle}" TargetType="{x:Type TextBox}">
                 <Setter Property="behavior:ClipboardInterceptor.EnableSafeClipboard" Value="True" />
             </Style>

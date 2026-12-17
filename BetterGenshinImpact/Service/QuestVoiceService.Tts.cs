@@ -12,22 +12,22 @@ using NAudio.Wave;
 
 namespace BetterGenshinImpact.Service;
 
-/// <summary>设置界面使用的试听、声音列表和连接测试；ViewModel 只调用这里，不直接访问引擎。</summary>
+/// <summary>Set the audition, sound list and connection test used by the interface; ViewModel only calls here and does not directly access the engine. </summary>
 public sealed partial class QuestVoiceService
 {
-    /// <summary>只在操作锁内创建/释放，停止命令在捕获锁内请求取消。</summary>
+    /// <summary> is only created/released within the operation lock, and the stop command requests cancellation within the capture lock. </summary>
     private CancellationTokenSource? _testCancellation;
-    /// <summary>退出可以关闭测试请求；普通取消仅请求丢弃并保留 GPT 排空。</summary>
+    /// <summary>Exit can close the test request; normal cancellation only discards the request and retains GPT emptying. </summary>
     private ITtsProvider? _testProvider;
 
-    /// <summary>试听指定声线（可以是未保存的草稿），与正式会话互斥并共用取消与排空。</summary>
+    /// <summary>Listen to the specified voice line (can be an unsaved draft), which is mutually exclusive with the formal session and shares cancellation and emptying. </summary>
     public async Task TestVoiceAsync(string text, RoutingVoice profile, CancellationToken token = default)
     {
         await _operations.WaitAsync(token).ConfigureAwait(false);
         try
         {
-            if (Status.IsRunning || Status.IsBusy) throw new InvalidOperationException("请先停止自动配音再测试语音。");
-            if (Status.BackendUnknown) throw new InvalidOperationException("后端状态未知，请先手动恢复并确认。");
+            if (Status.IsRunning || Status.IsBusy) throw new InvalidOperationException("Please stop automatic dubbing before testing the voice.");
+            if (Status.BackendUnknown) throw new InvalidOperationException("The backend status is unknown, please restore and confirm manually first.");
             var settings = _factory.CreateVoiceSettings(profile);
             var reason = await RoutingVoiceAssets.UnavailableAsync(profile, token, _factory.RoutingServerSidePaths).ConfigureAwait(false);
             if (reason is not null) throw new VoiceException(VoiceErrorCode.Configuration, reason);
@@ -39,27 +39,27 @@ public sealed partial class QuestVoiceService
                 _testCancellation = CancellationTokenSource.CreateLinkedTokenSource(token);
                 _testProvider = provider;
             }
-            Update(s => s with { IsBusy = true, Tts = "正在测试合成", Error = "" });
+            Update(s => s with { IsBusy = true, Tts = "Testing synthesis", Error = "" });
             try
             {
                 var voice = settings.Voice;
                 var request = new TtsRequest(text, new(voice.Name, voice.GptWeightsPath, voice.SovitsWeightsPath,
                     [new(voice.ReferenceAudioPath, voice.PromptText)], settings.Provider));
-                // 测试入口完整接收后播放；正式流式能力仍由原会话及其 Ready 机制验收。
+                // The test portal is played after complete reception; the formal streaming capability is still subject to acceptance by the original session and its Ready mechanism.
                 var result = await provider.SynthesizeAsync(settings, request, null, _testCancellation.Token).ConfigureAwait(false);
-                Update(s => s with { Tts = $"合成完成：{result.AudioSeconds:F2}s · {result.SampleRate} Hz · {result.SourceEncoding}", Playback = "正在播放测试语音" });
+                Update(s => s with { Tts = $"Synthesis completed: {result.AudioSeconds:F2}s · {result.SampleRate} Hz · {result.SourceEncoding}", Playback = "Test voice is playing" });
                 await player.PlayAsync(result.Wav, _testCancellation.Token).ConfigureAwait(false);
-                Update(s => s with { Playback = "测试语音播放完成" });
+                Update(s => s with { Playback = "Test voice playback completed" });
             }
             catch (VoiceException exception)
             {
                 Update(s => s with { BackendUnknown = s.BackendUnknown || exception.BackendUnknown,
-                    Tts = "测试合成或播放失败", Error = exception.Message });
+                    Tts = "Test composition or playback failed", Error = exception.Message });
                 throw;
             }
             catch (OperationCanceledException)
             {
-                Update(s => s with { Tts = "测试已取消；在途请求已收尾", Playback = "已停止" });
+                Update(s => s with { Tts = "Test canceled; in-flight request closed", Playback = "Stopped" });
                 throw;
             }
             finally
@@ -71,11 +71,11 @@ public sealed partial class QuestVoiceService
         finally { _operations.Release(); }
     }
 
-    /// <summary>立即取消测试播放；GPT 已发请求仍由 Provider 排空。</summary>
+    /// <summary>Cancel test playback immediately; GPT sent requests are still drained by the Provider. </summary>
     public void CancelTestSpeech()
     { lock (_captureGate) _testCancellation?.Cancel(); }
 
-    /// <summary>读取指定引擎实例的声音列表；只有 VOICEVOX、VITS 等服务端引擎会联网。</summary>
+    /// <summary>Read the sound list of the specified engine instance; only server-side engines such as VOICEVOX and VITS will be connected to the Internet. </summary>
     public async Task<IReadOnlyList<TtsVoiceInfo>> GetVoicesAsync(AppSettings settings, CancellationToken token = default)
     {
         using var provider = TtsProviderRegistry.Create(settings.Provider!.ProviderId);
@@ -83,7 +83,7 @@ public sealed partial class QuestVoiceService
         return await provider.GetVoicesAsync(settings, token).ConfigureAwait(false);
     }
 
-    /// <summary>只读探测服务可达性，不合成、不切换权重，成功也不代表后端空闲。</summary>
+    /// <summary>Read-only detection service reachability, no synthesis, no weight switching, success does not mean that the backend is idle. </summary>
     public async Task<string> ProbeAsync(AppSettings settings, CancellationToken token = default)
     {
         using var provider = TtsProviderRegistry.Create(settings.Provider!.ProviderId);

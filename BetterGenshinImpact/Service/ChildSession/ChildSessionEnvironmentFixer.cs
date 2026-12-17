@@ -13,41 +13,41 @@ using Microsoft.Win32;
 namespace BetterGenshinImpact.Service.ChildSession;
 
 /// <summary>
-/// 一次修复的结果。
+/// The result of a repair.
 /// </summary>
-/// <param name="Success">是否修复成功。</param>
-/// <param name="Message">给用户看的一句话说明。</param>
+/// <param name="Success">Whether the repair is successful. </param>
+/// <param name="Message">A one-sentence explanation for users. </param>
 internal readonly record struct ChildSessionFixResult(bool Success, string Message);
 
 /// <summary>
-/// 环境问题的自动修复。
+/// Automatic remediation of environmental issues.
 ///
-/// 与 <see cref="ChildSessionEnvironmentCheck"/> 分开：那边只读不改，这边只改不判断，
-/// 这样「看」和「改」可以各自被审查与测试。
+/// Separate from <see cref="ChildSessionEnvironmentCheck"/>: there is only reading but no modification, here it is only modification but no judgment.
+/// This way "see" and "modify" can be reviewed and tested independently.
 ///
-/// 四条硬约束：
-/// 1. 改前备份、改后回读——写入成功不等于生效；
-/// 2. 重启服务前确认没有正在使用的分身会话，避免把用户正在用的画面打断；
-/// 3. 依赖服务只追加不覆盖（整键还原的脚本就是在这里把 Win11 的依赖冲掉的）；
-/// 4. 能自动修的要真的修完：涉及文件替换的，修完必须用同一套校验重新验证。
+/// Four hard constraints:
+/// 1. Back up before changes and read back after changes - successful writing does not mean it takes effect;
+/// 2. Before restarting the service, confirm that there are no clone sessions in use to avoid interrupting the screen the user is using;
+/// 3. Dependent services are only added but not overwritten (the script for whole-key restoration flushes out Win11 dependencies here);
+/// 4. If it can be repaired automatically, it must be really completed: if it involves file replacement, it must be re-verified with the same set of verification after the repair is completed.
 ///
-/// 第五条只针对 sfc：<b>绝不终止正在运行的 sfc</b>。
-/// sfc 的修复没有「取消」这个语义——进程被杀掉，替换动作不会丢，而是被登记成
-/// 「重启后执行」，用户下次开机会被塞进「更新并关机/重启」，之后再运行 sfc 还会
-/// 被要求先重启。所以超时或用户取消时只放弃等待，进程留着让它自己跑完。
+/// Article 5 only applies to sfc: <b>never terminate a running sfc</b>.
+/// The repair of sfc does not have the semantics of "cancel" - the process is killed, the replacement action is not lost, but is registered as
+/// "Execute after restarting", the user will be stuck with "Update and shut down/restart" next time he boots up, and the problem will still occur if he runs sfc after that.
+/// Asked to restart first. Therefore, when the timeout occurs or the user cancels, the wait is given up, and the process is left to run to completion on its own.
 /// </summary>
 internal static class ChildSessionEnvironmentFixer
 {
     private static readonly ILogger Logger = ChildSessionDiagnosticsLog.Instance;
 
-    /// <summary>要修复的服务名。桌面分身只跟 TermService 打交道。</summary>
+    /// <summary>The name of the service to be repaired. Desktop clones only deal with TermService. </summary>
     private const string TermServiceName = "TermService";
 
     /// <summary>
-    /// 按检查项标识执行修复。
+    /// Perform repairs by check item identification.
     /// </summary>
-    /// <param name="issueId">检查项的稳定标识。</param>
-    /// <param name="cancellationToken">取消令牌。</param>
+    /// <param name="issueId">The stability flag of the check item. </param>
+    /// <param name="cancellationToken">Cancel token. </param>
     internal static ChildSessionFixResult Fix(string issueId, CancellationToken cancellationToken = default)
     {
         switch (issueId)
@@ -69,22 +69,22 @@ internal static class ChildSessionEnvironmentFixer
             case "termsrv-dll-tampered":
                 return FixTermsrvDll(cancellationToken);
             default:
-                return new ChildSessionFixResult(false, "这个问题没有提供自动修复，请按展开后的说明手动处理。");
+                return new ChildSessionFixResult(false, "There is no automatic fix for this issue, please follow the expanded instructions to fix it manually.");
         }
     }
 
     /// <summary>
-    /// 启动 TermService。
+    /// Start TermService.
     /// </summary>
     private static ChildSessionFixResult FixTermServiceStopped()
     {
         return ChildSessionServiceNativeMethods.TryStart("TermService", out var error)
-            ? new ChildSessionFixResult(true, "远程桌面服务已启动。")
+            ? new ChildSessionFixResult(true, "Remote Desktop Service has started.")
             : new ChildSessionFixResult(false, error);
     }
 
     /// <summary>
-    /// 把被禁用的 TermService 改回「手动」并启动。
+    /// Change the disabled TermService back to "Manual" and start it.
     /// </summary>
     private static ChildSessionFixResult FixTermServiceDisabled()
     {
@@ -95,18 +95,18 @@ internal static class ChildSessionEnvironmentFixer
 
         if (!ChildSessionServiceNativeMethods.TryStart("TermService", out var startError))
         {
-            return new ChildSessionFixResult(false, $"启动类型已改为「手动」，但{startError}");
+            return new ChildSessionFixResult(false, $"The startup type has been changed to 'Manual', but {startError}");
         }
 
-        return new ChildSessionFixResult(true, "TermService 启动类型已改为「手动」并已启动。");
+        return new ChildSessionFixResult(true, "The TermService startup type has been changed to 'Manual' and started.");
     }
 
     /// <summary>
-    /// 打开远程桌面主机：fDenyTSConnections 改 0，然后重启 TermService 让监听器生效。
+    /// Open the remote desktop host: change fDenyTSConnections to 0, and then restart TermService to make the listener take effect.
     /// </summary>
     private static ChildSessionFixResult FixRdpDisabled(CancellationToken cancellationToken)
     {
-        // 组策略下发时改本机值没有意义，直接拒绝，避免造成「改过了但没用」的错觉。
+        // It is meaningless to change the local value when group policy is delivered. Reject it directly to avoid the illusion that "it has been changed but it is useless".
         var policyValue = ChildSessionEnvironmentCheck.ReadInt(
             RegistryHive.LocalMachine,
             ChildSessionEnvironmentCheck.TerminalServerPolicyRegistryPath,
@@ -115,7 +115,7 @@ internal static class ChildSessionEnvironmentFixer
         {
             return new ChildSessionFixResult(
                 false,
-                "该设置由组策略下发，改本机注册表会被覆盖。请改用 gpedit.msc 或联系管理员。");
+                "This setting is issued by Group Policy and will be overwritten by changing the local registry. Please use gpedit.msc instead or contact your administrator.");
         }
 
         if (!TryWriteDword(
@@ -127,39 +127,39 @@ internal static class ChildSessionEnvironmentFixer
             return new ChildSessionFixResult(false, writeError);
         }
 
-        // 回读确认：写入成功不等于生效。
+        // Readback confirmation: Successful writing does not mean it takes effect.
         var after = ChildSessionEnvironmentCheck.ReadInt(
             RegistryHive.LocalMachine,
             ChildSessionEnvironmentCheck.TerminalServerRegistryPath,
             "fDenyTSConnections");
         if (after != 0)
         {
-            return new ChildSessionFixResult(false, "注册表写入后回读不是 0，修复未生效。");
+            return new ChildSessionFixResult(false, "The readback after writing to the registry is not 0, and the fix does not take effect.");
         }
 
         var restart = RestartTermService(cancellationToken);
         return restart.Success
-            ? new ChildSessionFixResult(true, "已开启远程桌面并重启服务。如果正在使用分身，需要重新点一次「启动」。")
-            : new ChildSessionFixResult(false, $"注册表已改回 0，但{restart.Message}");
+            ? new ChildSessionFixResult(true, "Remote desktop has been enabled and the service has been restarted. If you are using a clone, you need to click 'Start' again.")
+            : new ChildSessionFixResult(false, $"The registry has been changed back to 0, but {restart.Message}");
     }
 
     /// <summary>
-    /// 把 ServiceDll 写回「原生路径 + REG_EXPAND_SZ」，并清理会让它被改回去的开机任务。
+    /// Write ServiceDll back to "native path + REG_EXPAND_SZ" and clean up the boot tasks that will cause it to be changed back.
     ///
-    /// 同时覆盖两种问题：路径被换成第三方 DLL，以及值本身缺失/类型写错。
-    /// 两者的修法相同，差别只在说明文案。
+    /// Covers two problems at the same time: the path is replaced by a third-party DLL, and the value itself is missing/wrong type.
+    /// The revision methods of both are the same, the difference is only in the explanation copy.
     /// </summary>
     private static ChildSessionFixResult FixServiceDll(CancellationToken cancellationToken)
     {
         var entry = ChildSessionEnvironmentCheck.GetServiceDllEntry();
 
-        // 读不到当前值就没法备份、也没法判断要不要修。这时候硬写等于盲改，
-        // 直接告诉用户需要提权比「修复成功」的假象好。
+        // If you can't read the current value, you can't back it up, and you can't judge whether to repair it or not. At this time, hard writing is equivalent to blind modification.
+        // It is better to directly tell the user that they need to escalate their rights than to give the illusion of "successful repair".
         if (entry.Unreadable)
         {
             return new ChildSessionFixResult(
                 false,
-                "无法读取 TermService 的 Parameters 键（权限不足）。请以管理员身份运行后再试。");
+                "Unable to read the Parameters key of TermService (insufficient permissions). Please run as administrator and try again.");
         }
 
         var hijacked = entry.Exists && ChildSessionEnvironmentCheck.IsServiceDllHijacked(entry.Value);
@@ -169,7 +169,7 @@ internal static class ChildSessionEnvironmentFixer
 
         if (!hijacked && !typeBroken)
         {
-            return new ChildSessionFixResult(true, "ServiceDll 已指向原生模块且类型正确，无需修复。");
+            return new ChildSessionFixResult(true, "ServiceDll already points to the native module and is of the correct type, no need to fix.");
         }
 
         var backupPath = WriteServiceDllBackup(entry);
@@ -189,47 +189,47 @@ internal static class ChildSessionEnvironmentFixer
             || string.IsNullOrWhiteSpace(after.Value)
             || ChildSessionEnvironmentCheck.IsServiceDllHijacked(after.Value))
         {
-            return new ChildSessionFixResult(false, "注册表写入后回读仍是旧值，修复未生效。");
+            return new ChildSessionFixResult(false, "After the registry is written, the readback still shows the old value, and the repair does not take effect.");
         }
 
-        // 先断持久化再重启服务：这类工具的开机任务会在下次启动时把 DLL 写回去，
-        // 不清理它们，这次修复看起来成功了，用户重启后又是坏的。
+        // Disable persistence first and then restart the service: the startup task of this type of tool will write back the DLL at the next startup.
+        // Without cleaning them, this time the fix appears to be successful and the user reboots and it's broken again.
         var persistence = FixToolPersistence();
         var restart = RestartTermService(cancellationToken);
 
         if (!restart.Success)
         {
-            return new ChildSessionFixResult(false, $"ServiceDll 已还原，但{restart.Message}");
+            return new ChildSessionFixResult(false, $"ServiceDll restored but {restart.Message}");
         }
 
-        var message = "已还原为原生 termsrv.dll 并重启远程桌面服务。"
-                      + "注意：多用户并发远程桌面的能力已随之失效。";
+        var message = "Restored to native termsrv.dll and restarted Remote Desktop Services."
+                      + "Note: The ability for multiple users to perform concurrent remote desktops is no longer available.";
         if (backupPath is not null)
         {
-            message += $"原值已备份到 {backupPath}。";
+            message += $"The original value has been backed up to {backupPath}.";
         }
 
-        // 开机项没清干净就不算整体成功：任务还在的话，下次开机照样把补丁写回去。
-        // 合并逻辑交给 AppendNote，和 FixTermsrvDll 保持同一条规则。
+        // If the boot items are not cleared, it will not be considered an overall success: if the task is still there, the patch will be written back next time the computer is booted.
+        // The merging logic is handed over to AppendNote, keeping the same rules as FixTermsrvDll.
         return AppendNote(new ChildSessionFixResult(true, message), persistence);
     }
 
     /// <summary>
-    /// 恢复被整键覆盖的 TermService 服务键字段。
+    /// Restores TermService service key fields that were overridden by integer keys.
     /// </summary>
     private static ChildSessionFixResult FixServiceKey(CancellationToken cancellationToken)
     {
         var deviations = ChildSessionEnvironmentCheck.GetServiceKeyDeviations();
         if (deviations.Count == 0)
         {
-            return new ChildSessionFixResult(true, "服务键字段都正常，无需修复。");
+            return new ChildSessionFixResult(true, "The service key fields are all fine and no need to be fixed.");
         }
 
         var backupPath = WriteServiceKeyBackup(deviations);
         var failures = new List<string>();
 
-        // 通过注册表写下去时，SCM 内存里还是旧配置，要重启系统才重新读取。
-        // 记一下有没有走到这条退路，收尾时如实告诉用户。
+        // When written through the registry, the old configuration is still in the SCM memory, and the system must be restarted to read it again.
+        // Make a note of whether you have reached this retreat, and tell the user truthfully at the end.
         var needsReboot = false;
 
         foreach (var deviation in deviations)
@@ -252,34 +252,34 @@ internal static class ChildSessionEnvironmentFixer
         {
             return new ChildSessionFixResult(
                 false,
-                $"以下字段恢复失败：{string.Join("、", failures)}。");
+                $"Recovery failed for the following fields: {string.Join('、', failures)}.");
         }
 
         var restart = RestartTermService(cancellationToken);
         if (!restart.Success)
         {
-            return new ChildSessionFixResult(false, $"服务键已恢复，但{restart.Message}");
+            return new ChildSessionFixResult(false, $"Service key restored but {restart.Message}");
         }
 
-        var message = "TermService 服务键已恢复默认值（依赖只做了追加）。";
+        var message = "The TermService service key has been restored to its default value (dependencies are only appended).";
         if (needsReboot)
         {
-            message += "其中部分字段是通过注册表写入的，需要重启电脑后服务才会读取新配置。";
+            message += "Some of the fields are written through the registry, and the computer needs to be restarted before the service can read the new configuration.";
         }
 
         if (backupPath is not null)
         {
-            message += $"原值已备份到 {backupPath}。";
+            message += $"The original value has been backed up to {backupPath}.";
         }
 
         return new ChildSessionFixResult(true, message);
     }
 
     /// <summary>
-    /// 改 TermService 的可执行映像。
+    /// Change the executable image of TermService.
     ///
-    /// 优先走 <c>ChangeServiceConfig</c>：SCM 会立刻用上新配置。直接写注册表时
-    /// SCM 内存里仍是旧值，回读注册表却是新值——「修复成功」但服务照样起不来。
+    /// Go to <c>ChangeServiceConfig</c> first: SCM will use the new configuration immediately. When writing directly to the registry
+    /// The old value is still in the SCM memory, but the new value is the new value when reading back the registry - "repair successful" but the service still cannot be started.
     /// </summary>
     private static bool TrySetImagePath(ref bool needsReboot)
     {
@@ -307,7 +307,7 @@ internal static class ChildSessionEnvironmentFixer
     }
 
     /// <summary>
-    /// 改 TermService 的运行账户。优先走 SCM，失败时退回注册表。
+    /// Change the running account of TermService. Go to SCM first, and return to the registry if it fails.
     /// </summary>
     private static bool TrySetObjectName(ref bool needsReboot)
     {
@@ -332,7 +332,7 @@ internal static class ChildSessionEnvironmentFixer
     }
 
     /// <summary>
-    /// 补齐缺失的服务依赖（只追加，不删本机已有的其它依赖）。
+    /// Complete the missing service dependencies (only add, do not delete other dependencies that already exist on the machine).
     /// </summary>
     private static bool TrySetDependencies(ref bool needsReboot)
     {
@@ -354,7 +354,7 @@ internal static class ChildSessionEnvironmentFixer
     }
 
     /// <summary>
-    /// 当前依赖 + RPCSS（Win11 上再补 StateRepository），保持原有顺序。
+    /// Current dependencies + RPCSS (Added StateRepository on Win11), maintaining the original order.
     /// </summary>
     private static string[]? MergeServiceDependencies()
     {
@@ -370,8 +370,8 @@ internal static class ChildSessionEnvironmentFixer
             var current = serviceKey.GetValue("DependOnService") as string[] ?? [];
             var merged = new List<string>(current);
 
-            // ChangeServiceConfig 的依赖列表是整表替换，只送服务名会把 DependOnGroup
-            // 一起抹掉。组依赖在列表里用「+组名」表示，原样带回去。
+            // The dependency list of ChangeServiceConfig is to replace the entire table. Only sending the service name will cause DependOnGroup
+            // Erase them all together. Group dependencies are represented by "+group name" in the list and are brought back as they are.
             foreach (var group in serviceKey.GetValue("DependOnGroup") as string[] ?? [])
             {
                 var entry = "+" + group.TrimStart('+');
@@ -391,9 +391,9 @@ internal static class ChildSessionEnvironmentFixer
 
             Ensure("RPCSS");
 
-            // 和检查侧同一个判据：Win10 的 TermService 出厂只依赖 RPCSS，
-            // 补上 StateRepository 会写进一条系统本来没有的依赖（本类只加不删，回不去），
-            // 而用户一旦把 StateRepository 设为禁用，TermService 就会 1075 起不来。
+            // The same criterion as the inspection side: Win10’s TermService only relies on RPCSS when shipped from the factory.
+            // Adding StateRepository will write a dependency that the system does not have (this class can only be added, not deleted, and cannot be restored).
+            // Once the user sets StateRepository to disabled, TermService will 1075 fail to get up.
             if (OsVersionHelper.IsWindows11_OrGreater)
             {
                 Ensure("StateRepository");
@@ -410,21 +410,21 @@ internal static class ChildSessionEnvironmentFixer
     }
 
     /// <summary>
-    /// 清理 RDP 破解工具的持久化项：计划任务导出 XML 后删除，自启项备份后删值。
+    /// Clean up the persistent items of the RDP cracking tool: delete the XML after the scheduled task exports, and delete the value after backing up the auto-start items.
     /// </summary>
     private static ChildSessionFixResult FixToolPersistence()
     {
         var hits = ChildSessionEnvironmentCheck.GetToolPersistenceHits();
         if (hits.Count == 0)
         {
-            // 扫不完整时「没有命中」不等于「没有」：任务藏在读不到的目录里时，
-            // 报「没有发现需要清理的开机项」会让用户以为已经干净了。
+            // When the scan is incomplete, "no hit" does not mean "none": when the task is hidden in a directory that cannot be read,
+            // Reporting "No startup items that need to be cleaned were found" will make users think that it has been cleaned.
             return ChildSessionEnvironmentCheck.IsTaskScanIncomplete()
                 ? new ChildSessionFixResult(
                     false,
-                    "部分任务目录系统拒绝访问，扫描不完整，无法确认是否还有残留。"
-                    + "请以管理员身份重新检测后再试。")
-                : new ChildSessionFixResult(true, "没有发现需要清理的开机项。");
+                    "The system denies access to some task directories, the scan is incomplete, and it is impossible to confirm whether there are any remaining ones."
+                    + "Please recheck as an administrator and try again.")
+                : new ChildSessionFixResult(true, "No startup items that need to be cleaned were found.");
         }
 
         var backupDirectory = CreateToolBackupDirectory();
@@ -464,47 +464,47 @@ internal static class ChildSessionEnvironmentFixer
         {
             return new ChildSessionFixResult(
                 false,
-                $"部分开机项清理失败：{string.Join("；", failures)}");
+                $"Failed to clean up some boot items: {string.Join('；', failures)}");
         }
 
         return new ChildSessionFixResult(
             true,
-            $"已清理 {removedTasks} 个计划任务、{removedValues} 个自启项，备份在 {backupDirectory}。");
+            $"{removedTasks} scheduled tasks and {removedValues} self-started items have been cleared, and the backup is in {backupDirectory}.");
     }
 
     /// <summary>
-    /// 修复被直接打过补丁（或丢失）的 termsrv.dll。
+    /// Fix directly patched (or missing) termsrv.dll.
     ///
-    /// 判定用 sfc /verifyfile，所以修复也用同一把尺子验收：复制完必须复核通过才算成功，
-    /// 否则回滚原文件再交给下一步 —— 不能因为「看起来复制成功了」就宣布修好。
+    /// Use sfc /verifyfile for judgment, so the same ruler is used for repair acceptance: after copying, it must be reviewed and passed to be considered successful.
+    /// Otherwise, roll back the original file and move on to the next step - don't declare it repaired just because "it looks like the copy was successful".
     ///
-    /// 修复顺序：工具备份还原 → sfc /scanfile → sfc /scannow（独立窗口兜底）。
-    /// 前两步都在 TermService 停止的窗口里跑并当场复验：文件没被映射，sfc 能就地替换，
-    /// 修好了当场生效，不用重启。只有单文件都修不好时才退到完整扫描。
+    /// Repair sequence: Tool backup and restore → sfc /scanfile → sfc /scannow (independent window).
+    /// The first two steps are run in the window where TermService is stopped and rechecked on the spot: the file is not mapped and sfc can be replaced on the spot.
+    /// The fix takes effect immediately, no need to restart. Only when a single file cannot be repaired can you retreat to a full scan.
     /// </summary>
     private static ChildSessionFixResult FixTermsrvDll(CancellationToken cancellationToken)
     {
-        // 这里必须现验一次，不能读缓存。缓存过期或后台校验还没跑完时，
-        // GetTermsrvState() 返回的是 Verified=false 的「未校验」状态，守卫拦不住，
-        // 后面的流程照样会停服务、覆盖系统 DLL，还可能一路跑到 sfc /scannow。
-        // 为一个本来完好的文件付这些代价不划算，所以先拿到权威结论再动手。
+        // This must be verified once, and the cache cannot be read. When the cache expires or the background verification has not been completed,
+        // GetTermsrvState() returns the "unverified" state with Verified=false, which the guard cannot stop.
+        // The subsequent process will still stop the service, overwrite the system DLL, and may even run all the way to sfc /scannow.
+        // It's not worthwhile to pay these prices for an otherwise intact document, so get an authoritative conclusion first before taking action.
         var state = ChildSessionEnvironmentCheck.VerifyTermsrvNow();
         if (state.Exists && state.Verified && state.Intact)
         {
-            return new ChildSessionFixResult(true, "termsrv.dll 与系统组件库一致，无需修复。");
+            return new ChildSessionFixResult(true, "termsrv.dll is consistent with the system component library and does not need to be repaired.");
         }
 
         if (state.Exists && !state.Verified)
         {
-            // 非提权时 sfc 必然失败。把「没验成」当成「被改过」去修会误伤系统文件。
+            // sfc will definitely fail when privileges are not raised. Treat "failed to verify" as "modified" to fix system files that may have been accidentally damaged.
             return new ChildSessionFixResult(
                 false,
-                "无法校验 termsrv.dll（通常是没有以管理员身份运行）。为免误改系统文件，本次未做任何修改，请提权后重试。");
+                "Unable to verify termsrv.dll (usually not running as administrator). To avoid accidentally modifying system files, no modifications have been made this time. Please elevate your rights and try again.");
         }
 
-        // 文件被改过，就把「把补丁写回去」的开机任务一起清掉，否则还原完重启又变回去。
-        // 必须在还原之前取：文件一致之后，「是否深扫」的条件就不成立了，
-        // 藏在系统子树里的任务会被漏掉。
+        // If the file has been modified, clear the boot task of "write the patch back" together, otherwise the changes will be reverted after the restore and restart.
+        // Must be retrieved before restoration: after the files are consistent, the condition of "whether to deep scan" will no longer hold.
+        // Tasks hidden in the system subtree will be missed.
         var persistence = ChildSessionEnvironmentCheck.GetToolPersistenceHits().Count > 0
             ? FixToolPersistence()
             : (ChildSessionFixResult?)null;
@@ -512,7 +512,7 @@ internal static class ChildSessionEnvironmentFixer
         var system32 = Environment.GetFolderPath(Environment.SpecialFolder.System);
         var termsrvPath = Path.Combine(system32, "termsrv.dll");
 
-        // 1) 用工具自己的备份还原，但必须复核通过
+        // 1) Use the tool's own backup to restore, but it must be reviewed and passed.
         string? backupStopFailure = null;
         foreach (var backupName in state.Backups)
         {
@@ -531,17 +531,17 @@ internal static class ChildSessionEnvironmentFixer
                 return AppendNote(restore.Value, persistence);
             }
 
-            // 服务停不下来时，换下一个备份也是同样的结局：DLL 还被映射着，复制必然失败。
-            // 跳出循环，留给下面的 sfc 去给结论——那里同样要停服务，失败原因更具体。
+            // When the service cannot be stopped, replacing the next backup will lead to the same outcome: the DLL is still mapped, and the copy will inevitably fail.
+            // Break out of the loop and leave it to the sfc below to give a conclusion - the service must also be stopped there, and the reason for the failure is more specific.
             if (restoreStopError is not null)
             {
                 break;
             }
         }
 
-        // 2) 用 sfc /scanfile 就地修：只校验这一个文件，几秒到几十秒。
-        //    关键是它跑在服务停止的窗口里——文件没被映射，修复能当场落地，
-        //    不像 /scannow 那样被占用、只能登记到重启后。
+        // 2) Use sfc /scanfile to repair in place: only this one file will be verified, which will take a few seconds to tens of seconds.
+        //    The key is that it runs in the window where the service is stopped - the file is not mapped, and the repair can be done on the spot.
+        //    It is not occupied like /scannow and can only be registered after restart.
         cancellationToken.ThrowIfCancellationRequested();
 
         var scanfileRepair = TryRepairTermsrvWithSfcScanfile(
@@ -551,10 +551,10 @@ internal static class ChildSessionEnvironmentFixer
             return AppendNote(scanfileRepair.Value, persistence);
         }
 
-        // 3) 兜底：交回完整扫描，但不在本进程里等。
-        //    进度和结论还给 sfc 自己的控制台，我们既不用解析它的输出，
-        //    也不会因为超时去杀它——被杀会把替换登记成「重启后执行」，
-        //    用户下次开机被塞进「更新并重启」，比多等几分钟糟得多。
+        // 3) Digging in: Return the complete scan, but do not wait in this process.
+        //    The progress and conclusion are returned to sfc's own console, and we don't need to parse its output.
+        //    It will not be killed because of timeout - if it is killed, the replacement will be registered as "execution after restart".
+        //    The user is forced to "update and restart" the next time they turn on the computer, which is much worse than waiting a few more minutes.
         var launch = LaunchSfcScannowInConsole();
 
         var launchResult = launch switch
@@ -562,14 +562,14 @@ internal static class ChildSessionEnvironmentFixer
                 SfcLaunch.Launched => new ChildSessionFixResult(
                     false,
                     "已在新窗口启动完整的 sfc /scannow（通常 5~15 分钟）。请不要关闭该窗口——"
-                    + "sfc 的修复被中断会转成「重启后执行」，下次开机会被强制修复。"
-                    + "窗口里出现结论后重新检测；若提示需要重启，请重启后再检测一次。"),
+                    + "If the repair of sfc is interrupted, it will be converted to 'execute after restarting', and it will be forcibly repaired next time it is booted."
+                    + "After the conclusion appears in the window, retest; if prompted to restart, please restart and test again."),
 
-                // 上一次 /scannow 还在跑。再开一个会让两个 sfc 抢同一个文件，
-                // 而且它们都会登记 pending，重启后一起执行。
+                // Last time /scannow was still running. Opening another one will cause two sfcs to grab the same file.
+                // And they will all register pending and execute them together after restarting.
                 SfcLaunch.AlreadyRunning => new ChildSessionFixResult(
                     false,
-                    "已经有一个 sfc 正在运行，本次没有再启动。等它结束后重新检测即可。"),
+                    "There is already an sfc running and it is not started again this time. Just wait until it's over and retest."),
 
                 _ => new ChildSessionFixResult(
                     false,
@@ -578,15 +578,15 @@ internal static class ChildSessionEnvironmentFixer
 
         if (backupStopFailure is not null || scanfileStopError is not null)
         {
-            // 根因要跟着结论一起给用户看：只留在日志里，用户只会看到「sfc 跑过了但还是不一致」。
-            // 两步分开说——备份停不下服务、就地修复却停下来了，这种情况不能混成一句「都没进行」。
+            // The root cause should be shown to the user along with the conclusion: only left in the log, the user will only see "sfc ran but it is still inconsistent."
+            // Let’s talk about the two steps separately - the backup failed to stop the service, and the in-place repair stopped. This situation cannot be confused into one sentence: "none of them were carried out."
             launchResult = launchResult with
             {
                 Message = (backupStopFailure is not null
-                              ? $"备份还原时无法停止远程桌面服务（{backupStopFailure}）。"
+                              ? $"Unable to stop Remote Desktop Service ({backupStopFailure}) during backup and restore."
                               : string.Empty)
                           + (scanfileStopError is not null
-                              ? $"就地修复时无法停止远程桌面服务（{scanfileStopError}）。"
+                              ? $"Unable to stop Remote Desktop Services during in-place repair ({scanfileStopError})."
                               : string.Empty)
                           + launchResult.Message
             };
@@ -596,7 +596,7 @@ internal static class ChildSessionEnvironmentFixer
     }
 
     /// <summary>
-    /// 把「顺带清理持久化项」的结论并进主结果，避免用户只看到「已修复」却不知道还清了任务。
+    /// Incorporate the conclusion of "cleaning up persistent items by the way" into the main result to prevent users from only seeing "repaired" but not knowing that the task has been paid off.
     /// </summary>
     private static ChildSessionFixResult AppendNote(
         ChildSessionFixResult result,
@@ -609,14 +609,14 @@ internal static class ChildSessionEnvironmentFixer
 
         return result with
         {
-            // 开机项没清干净不能算整体成功：文件还原了、任务还在，下次开机照样把补丁写回去。
+            // If the startup items are not cleared, it cannot be considered an overall success: the files have been restored, the tasks are still there, and the patches will still be written back next time the computer is started.
             Success = result.Success && note.Success,
             Message = result.Message + " " + note.Message
         };
     }
 
     /// <summary>
-    /// 用备份覆盖 termsrv.dll，覆盖后用 sfc 复核。复核不通过则回滚并返回 null，让调用方继续走 sfc。
+    /// Use backup to overwrite termsrv.dll, then use sfc to review after overwriting. If the review fails, it will be rolled back and null will be returned, allowing the caller to continue with sfc.
     /// </summary>
     private static ChildSessionFixResult? TryRestoreTermsrvFromBackup(
         string termsrvPath,
@@ -628,11 +628,11 @@ internal static class ChildSessionEnvironmentFixer
 
         if (HasActiveChildSession())
         {
-            // 覆盖正在被服务使用的 DLL 要停服务；有活动会话时宁可不动。
+            // Overriding a DLL being used by a service will stop the service; prefer not to do so while there is an active session.
             return new ChildSessionFixResult(
                 false,
-                "检测到还有正在运行的桌面分身会话。请先关闭分身再重试，"
-                + "否则重启服务会把里面的程序一起关掉。");
+                "A running desktop clone session was detected. Please close the clone first and try again."
+                + "Otherwise, restarting the service will shut down the programs inside it.");
         }
 
         var safetyCopy = Path.Combine(
@@ -641,7 +641,7 @@ internal static class ChildSessionEnvironmentFixer
 
         var stoppedDependents = new List<string>();
         var termServiceStopped = false;
-        // 回滚失败时磁盘上会留一个未通过校验的 DLL，这时候不能把服务拉起来。
+        // When the rollback fails, a DLL that fails the verification will be left on the disk, and the service cannot be started at this time.
         var restoreSafeToStart = true;
 
         try
@@ -651,18 +651,18 @@ internal static class ChildSessionEnvironmentFixer
                 File.Copy(termsrvPath, safetyCopy, overwrite: true);
             }
 
-            // 依赖服务在跑时 SCM 会拒绝停止 TermService（错误 1051），必须先连带停掉：
-            // 服务没停就覆盖一个正被加载的 DLL，复制会失败，还白白退回耗时的 sfc /scannow。
+            // SCM will refuse to stop TermService when the dependent service is running (error 1051), and must be stopped first:
+            // If a DLL being loaded is overwritten without stopping the service, the copy will fail and the time-consuming sfc /scannow will be returned in vain.
             //
-            // 标志位要提前置位：TryStop 发出停止请求后是在等状态收敛，等待超时会返回 false，
-            // 可服务此刻可能已经停了或正在停。这时候跳过 TryStart 就等于把远程桌面关掉不还。
-            // TryStart 对运行中的服务直接返回成功，多调一次没有副作用。
+            // The flag must be set in advance: TryStop is waiting for the state to converge after issuing a stop request, and will return false when the wait times out.
+            // The service may have been stopped or is being stopped at this moment. Skipping TryStart at this time is equivalent to turning off the remote desktop without returning it.
+            // TryStart directly returns success to the running service, and calling it multiple times has no side effects.
             termServiceStopped = true;
             if (!TryStopTermService(stoppedDependents, out var stopError, cancellationToken))
             {
-                // 返回 null 让调用方继续走 sfc，但要把原因带出去：
-                // 只写日志的话，用户最后只看得到「sfc 跑过了还是不一致」。
-                Logger.LogWarning("停止 TermService 失败，跳过备份还原：{Error}", stopError);
+                // Returning null lets the caller continue with sfc, but with the reason out:
+                // If you only write logs, the user will only see "sfc has been run and it is still inconsistent."
+                Logger.LogWarning("Failed to stop TermService, skipping backup and restore: {Error}", stopError);
                 stopFailure = stopError;
                 return null;
             }
@@ -670,18 +670,18 @@ internal static class ChildSessionEnvironmentFixer
             cancellationToken.ThrowIfCancellationRequested();
             File.Copy(backupPath, termsrvPath, overwrite: true);
 
-            // 校验只看文件哈希，服务停着也能做。先验完再决定要不要重启，
-            // 免得为了回滚多折腾一次服务。
+            // The verification only looks at the file hash, and can be done even when the service is stopped. Check it first and then decide whether to restart.
+            // Avoid having to toss the service one more time for rollback.
             var after = ChildSessionEnvironmentCheck.VerifyTermsrvNow();
             if (after.Exists && after.Verified && after.Intact)
             {
                 return new ChildSessionFixResult(
                     true,
-                    $"已用 {Path.GetFileName(backupPath)} 还原 termsrv.dll（原文件备份在 {safetyCopy}）。");
+                    $"Termsrv.dll has been restored using {Path.GetFileName(backupPath)} (the original file is backed up in {safetyCopy}).");
             }
 
-            // 这个备份不是原版：回滚，别把系统留在更糟的状态。
-            // 服务此刻还停着，直接覆盖回去即可，不需要再停一次。
+            // This backup is not the original: roll back, don't leave the system in a worse state.
+            // The service is still stopped at the moment, just cover it back without stopping again.
             if (File.Exists(safetyCopy))
             {
                 try
@@ -692,7 +692,7 @@ internal static class ChildSessionEnvironmentFixer
                                                               or UnauthorizedAccessException
                                                               or SecurityException)
                 {
-                    // 回滚也失败了：磁盘上仍是不合格的 DLL，交给 finally 记住别重启服务。
+                    // The rollback also failed: the unqualified DLL is still on disk, leave it to finally and remember not to restart the service.
                     restoreSafeToStart = false;
                     Logger.LogError(
                         rollbackException,
@@ -702,39 +702,39 @@ internal static class ChildSessionEnvironmentFixer
 
             if (!restoreSafeToStart)
             {
-                // 回滚失败：磁盘上留的是我们刚换上去的那份不合格 DLL。
-                // 这时候不能把 null 交给调用方继续走 sfc /scanfile —— 那一步会再停一次服务、
-                // 结束时无条件重启，等于把这份不可信的文件重新加载一遍，正好绕过了 finally 的守卫。
-                // 到此为止，把「手动完整扫描 + 重启」讲清楚。
+                // Rollback failed: What remains on the disk is the unqualified DLL we just replaced.
+                // At this time, you cannot hand over null to the caller and continue with sfc /scanfile - that step will stop the service again.
+                // Restarting unconditionally at the end is equivalent to reloading this untrusted file, which just bypasses the finally guard.
+                // So far, let’s explain “manual full scan + restart” clearly.
                 return new ChildSessionFixResult(
                     false,
-                    "备份还原失败，回滚也没能把原文件写回去。为避免远程桌面服务加载一份不可信的文件，"
+                    "The backup and restore failed, and the rollback failed to write back the original files. To prevent Remote Desktop Services from loading an untrusted file,"
                     + "服务已保持停止状态。请以管理员身份运行 sfc /scannow 修复，然后重启电脑。");
             }
 
-            Logger.LogWarning("备份 {Backup} 未通过 sfc 校验，已回滚。", Path.GetFileName(backupPath));
+            Logger.LogWarning("Backup {Backup} failed sfc verification and has been rolled back.", Path.GetFileName(backupPath));
             return null;
         }
         catch (Exception exception) when (exception is IOException
                                               or UnauthorizedAccessException
                                               or SecurityException)
         {
-            Logger.LogWarning(exception, "从备份还原 termsrv.dll 失败。");
+            Logger.LogWarning(exception, "Restoring termsrv.dll from backup failed.");
             return null;
         }
         finally
         {
-            // 回滚失败时磁盘上留的是未通过校验的文件：这时候既不能重启 TermService，
-            // 也不能恢复依赖服务——SCM 启动 UmRdpService 这类服务时会把它的依赖
-            // TermService 一起拉起来，同样会加载坏 DLL。所以整块跳过，等 sfc 修完再说。
+            // When the rollback fails, files that fail the verification are left on the disk: at this time, TermService cannot be restarted.
+            // Dependent services cannot be restored either - when SCM starts a service such as UmRdpService, it will
+            // If TermService is pulled together, the bad DLL will also be loaded. So skip the whole block and wait until sfc is completed.
             //
-            // 其余情况一律把服务拉回来，否则用户会剩下一个停着的远程桌面服务。
+            // In all other cases, the service must be pulled back, otherwise the user will be left with a parked remote desktop service.
             if (restoreSafeToStart)
             {
                 if (termServiceStopped
                     && !ChildSessionServiceNativeMethods.TryStart(TermServiceName, out var startError))
                 {
-                    Logger.LogWarning("还原流程结束后重启 TermService 失败：{Error}", startError);
+                    Logger.LogWarning("Failed to restart TermService after the restore process: {Error}", startError);
                 }
 
                 RestoreDependents(stoppedDependents);
@@ -743,13 +743,13 @@ internal static class ChildSessionEnvironmentFixer
     }
 
     /// <summary>
-    /// 在 TermService 停止的状态下用 <c>sfc /scanfile=</c> 就地修复 termsrv.dll。
+    /// Use <c>sfc /scanfile=</c> to repair termsrv.dll in place when TermService is stopped.
     ///
-    /// 相比 /scannow 的两点好处：
-    /// 1. 只校验一个文件，几秒到几十秒，用户不必等一次完整扫描；
-    /// 2. 服务停着，文件没被映射，sfc 可以当场替换，不必等到重启才生效。
+    /// Two advantages compared to /scannow:
+    /// 1. Only one file is verified, which takes a few seconds to tens of seconds. The user does not have to wait for a complete scan;
+    /// 2. The service is stopped and the file is not mapped. sfc can be replaced on the spot without waiting for restart to take effect.
     /// </summary>
-    /// <returns>修好返回结果；没修好返回 null，由调用方交给兜底。</returns>
+    /// <returns>The result will be returned if it is repaired; if it is not repaired, it will return null and the caller will hand over the details. </returns>
     private static ChildSessionFixResult? TryRepairTermsrvWithSfcScanfile(
         string termsrvPath,
         CancellationToken cancellationToken,
@@ -761,8 +761,8 @@ internal static class ChildSessionEnvironmentFixer
         {
             return new ChildSessionFixResult(
                 false,
-                "检测到还有正在运行的桌面分身会话。请先关闭分身再重试，"
-                + "否则重启服务会把里面的程序一起关掉。");
+                "A running desktop clone session was detected. Please close the clone first and try again."
+                + "Otherwise, restarting the service will shut down the programs inside it.");
         }
 
         var stoppedDependents = new List<string>();
@@ -770,8 +770,8 @@ internal static class ChildSessionEnvironmentFixer
 
         try
         {
-            // 标志位提前置位：TryStop 是在等状态收敛，等待超时会返回 false，
-            // 但服务此刻可能已经停了。跳过 TryStart 就等于把远程桌面关掉不还。
+            // The flag bit is set in advance: TryStop is waiting for state convergence, and will return false when waiting for timeout.
+            // But the service may have stopped at this moment. Skipping TryStart is equivalent to turning off the remote desktop without returning it.
             termServiceStopped = true;
             if (!TryStopTermService(stoppedDependents, out var stopError, cancellationToken))
             {
@@ -787,21 +787,21 @@ internal static class ChildSessionEnvironmentFixer
 
             if (outcome.Deferred)
             {
-                // 已有 sfc 在跑，或者它超时了还在跑。这时候既不能杀，也不能再起一个
-                // /scannow 兜底——两个 sfc 同时改同一个文件，CBS 会互相打架。
+                // There is already sfc running, or it has timed out and is still running. At this time, you can neither kill nor raise another one.
+                // /scannow tells the truth - if two sfcs change the same file at the same time, CBS will fight with each other.
                 return new ChildSessionFixResult(
                     false,
-                    $"{outcome.Description}，请稍后重新检测（修复可能仍在后台进行）。");
+                    $"{outcome.Description}, please check again later (repair may still be in progress in the background).");
             }
 
-            // 只认文件本身，不猜退出码：sfc 返回 0 既可能是「本来就一致」，
-            // 也可能是「修好了」，还可能是「登记了重启后修复」，三者分不开。
+            // Only the file itself is recognized, and the exit code is not guessed: sfc returns 0, which may be "inherently consistent".
+            // It may be "fixed", or it may be "registered to be repaired after restarting", the three are inseparable.
             var after = ChildSessionEnvironmentCheck.VerifyTermsrvNow();
             if (after.Exists && after.Verified && after.Intact)
             {
                 return new ChildSessionFixResult(
                     true,
-                    $"已就地修复 termsrv.dll（{outcome.Description}），无需重启。");
+                    $"Termsrv.dll ({outcome.Description}) has been fixed in-place without restarting.");
             }
 
             Logger.LogWarning(
@@ -810,9 +810,9 @@ internal static class ChildSessionEnvironmentFixer
         }
         finally
         {
-            // 修复没成功也要把服务拉回来：不能因为一次失败的修复让用户失去远程桌面。
-            // sfc 用事务性替换，不会留下写到一半的文件，所以这里不需要像回滚备份那样
-            // 担心重启服务会加载坏 DLL。
+            // Even if the repair fails, the service must be brought back: users cannot lose their remote desktop because of a failed repair.
+            // sfc uses transactional replacement, which will not leave half-written files, so there is no need to roll back the backup here.
+            // Worried that restarting the service will load the bad DLL.
             if (termServiceStopped
                 && !ChildSessionServiceNativeMethods.TryStart(TermServiceName, out var startError))
             {
@@ -824,29 +824,29 @@ internal static class ChildSessionEnvironmentFixer
     }
 
     /// <summary>
-    /// 单文件扫描的结果。
+    /// Results of a single file scan.
     /// </summary>
-    /// <param name="ExitCode">sfc 退出码；没跑起来是 -1。</param>
-    /// <param name="Description">给用户看的一句话。</param>
-    /// <param name="Deferred">本次没有拿到结论：要么已有 sfc 在跑，要么它超时了还在跑。</param>
+    /// <param name="ExitCode">sfc exit code; -1 when not running. </param>
+    /// <param name="Description">A sentence for users to read. </param>
+    /// <param name="Deferred">No conclusion was reached this time: either sfc is already running, or it has timed out and is still running. </param>
     private readonly record struct SfcOutcome(int ExitCode, string Description, bool Deferred = false);
 
     /// <summary>
-    /// 运行 <c>sfc /scanfile=</c> 并等它结束。
+    /// Run <c>sfc /scanfile=</c> and wait for it to finish.
     ///
-    /// 两个「绝不」：
-    /// 1. <b>绝不杀进程</b> —— sfc 的修复被中断只会变成 pending，下次开机强制跑一遍；
-    /// 2. <b>绝不起第二个 sfc</b> —— 两个 sfc 同时改同一个文件，CBS 会互相打架。
-    ///    所以已有 sfc 在跑、或本次超时仍未结束时，返回 Deferred 让调用方收手。
+    /// Two "never"s:
+    /// 1. <b>Never kill the process </b> - if the repair of sfc is interrupted, it will only become pending, and it will be forced to run again next time you boot;
+    /// 2. <b>Never afford a second sfc</b> - if two sfcs modify the same file at the same time, CBS will fight with each other.
+    ///    Therefore, when there is already sfc running, or the timeout has not ended yet, a Deferred is returned to let the caller stop.
     /// </summary>
     private static SfcOutcome RunSfcScanfile(string path)
     {
         var gate = ChildSessionEnvironmentCheck.SfcGate;
 
-        // 和后台校验共用一把闸：后台 verifyfile 只要几秒，等一会儿比撞车划算。
+        // It shares the same gate with background verification: background verifyfile only takes a few seconds, and it is more cost-effective to wait for a while than to crash.
         if (!gate.Wait(TimeSpan.FromSeconds(30)))
         {
-            return new SfcOutcome(-1, "已有 sfc 在运行，本次修复没有启动", Deferred: true);
+            return new SfcOutcome(-1, "There is already sfc running, but this repair has not started.", Deferred: true);
         }
 
         var gateHandedOver = false;
@@ -859,11 +859,11 @@ internal static class ChildSessionEnvironmentFixer
 
             if (!File.Exists(sfc))
             {
-                return new SfcOutcome(-1, "找不到 sfc.exe");
+                return new SfcOutcome(-1, "sfc.exe not found");
             }
 
-            // 不用 using：超时要把进程的所有权连同闸一起交给后台，
-            // 这里提前 Dispose 会让后台的 WaitForExit 失去句柄。
+            // No need for using: when timeout occurs, the ownership of the process along with the gate must be handed over to the background.
+            // Dispose in advance here will cause the background WaitForExit to lose its handle.
             process = Process.Start(new ProcessStartInfo
             {
                 FileName = sfc,
@@ -872,16 +872,16 @@ internal static class ChildSessionEnvironmentFixer
                 CreateNoWindow = true,
                 RedirectStandardOutput = true,
 
-                // sfc 输出是 UTF-16LE。不设这一行读到的是夹了一堆 \0 的乱码。
+                // sfc output is UTF-16LE. It is not assumed that what this line reads is a bunch of \0 garbled characters.
                 StandardOutputEncoding = Encoding.Unicode
             });
 
             if (process is null)
             {
-                return new SfcOutcome(-1, "sfc 启动失败");
+                return new SfcOutcome(-1, "sfc failed to start");
             }
 
-            // 必须先挂上读再等退出：输出超过管道缓冲区时子进程会卡在写，双方一起等死。
+            // You must first suspend reading and then wait to exit: when the output exceeds the pipe buffer, the child process will be stuck in writing, and both parties will wait to die together.
             var outputTask = process.StandardOutput.ReadToEndAsync();
             var started = process;
 
@@ -890,9 +890,9 @@ internal static class ChildSessionEnvironmentFixer
             {
                 if (DateTime.UtcNow > deadline)
                 {
-                    // 进程还活着，就让它跑完：这里既不能杀，也不能再起一个。
-                    // 闸也不能就地放——放了等于允许下一个 sfc 进来跟还活着的这个抢同一个文件。
-                    // 所有权交给后台，等它真正退出再放。
+                    // As long as the process is still alive, let it run to completion: you can neither kill nor start another one here.
+                    // The gate cannot be placed on the spot - placing it is equivalent to allowing the next sfc to come in and grab the same file as the still alive one.
+                    // The ownership is handed over to the backend, and it can be released after it actually exits.
                     HandOverGateUntilExit(started, gate);
                     gateHandedOver = true;
                     process = null;
@@ -921,10 +921,10 @@ internal static class ChildSessionEnvironmentFixer
     }
 
     /// <summary>
-    /// 把闸的所有权交给 sfc 进程：等它真正退出后才释放。
+    /// Give ownership of the gate to the sfc process: wait until it actually exits before releasing it.
     ///
-    /// 超时时进程还活着，就地释放等于允许第二个 sfc 进来改同一个文件 —— CBS 会互相打架，
-    /// 而我们要么拿不到结论、要么把文件改坏。挂在后台等待进程退出是唯一诚实的做法。
+    /// The process is still alive during the timeout, and releasing in place is equivalent to allowing a second sfc to come in and modify the same file - CBS will fight with each other,
+    /// And we either couldn't reach a conclusion or corrupted the document. Hanging in the background and waiting for the process to exit is the only honest thing to do.
     /// </summary>
     private static void HandOverGateUntilExit(Process process, SemaphoreSlim gate)
     {
@@ -948,38 +948,38 @@ internal static class ChildSessionEnvironmentFixer
     }
 
     /// <summary>
-    /// 把 sfc 的中文输出压成一句能放进 UI 的话。
-    /// 匹配不到就退回退出码——文案随系统语言变，不能拿它当判定依据，
-    /// 判定一律看 <see cref="ChildSessionEnvironmentCheck.VerifyTermsrvNow"/> 的复验结果。
+    /// Compress the Chinese output of sfc into a sentence that can be put into the UI.
+    /// If no match is found, the exit code will be returned - the text changes with the system language and cannot be used as a basis for judgment.
+    /// The judgment will always be based on the retest result of <see cref="ChildSessionEnvironmentCheck.VerifyTermsrvNow"/>.
     /// </summary>
     private static string DescribeSfcOutput(string output, int exitCode)
     {
-        if (output.Contains("未找到任何完整性违规", StringComparison.Ordinal))
+        if (output.Contains("No integrity violations found", StringComparison.Ordinal))
         {
-            return "校验通过，未发现损坏";
+            return "The verification passed and no damage was found.";
         }
 
-        if (output.Contains("无法修复", StringComparison.Ordinal))
+        if (output.Contains("cannot be repaired", StringComparison.Ordinal))
         {
-            return "发现损坏但 sfc 无法修复";
+            return "Corruption found but sfc could not repair";
         }
 
-        if (output.Contains("成功修复", StringComparison.Ordinal))
+        if (output.Contains("Successfully repaired", StringComparison.Ordinal))
         {
-            return "已修复损坏文件";
+            return "Corrupted files repaired";
         }
 
-        if (output.Contains("重新启动", StringComparison.Ordinal)
-            || output.Contains("重启", StringComparison.Ordinal))
+        if (output.Contains("Restart", StringComparison.Ordinal)
+            || output.Contains("Restart", StringComparison.Ordinal))
         {
-            return "sfc 要求重启后才能完成";
+            return "sfc requires a restart to complete";
         }
 
-        return $"sfc 返回 {exitCode}";
+        return $"sfc returns {exitCode}";
     }
 
     /// <summary>
-    /// 兜底扫描的启动结果。
+    /// The start-up result of the scan.
     /// </summary>
     private enum SfcLaunch
     {
@@ -989,25 +989,25 @@ internal static class ChildSessionEnvironmentFixer
     }
 
     /// <summary>
-    /// 弹出独立命令行窗口运行 <c>sfc /scannow</c>，把进度和结论交回给 sfc 自己。
+    /// An independent command line window pops up and runs <c>sfc /scannow</c>, and returns the progress and conclusions to sfc itself.
     ///
-    /// 刻意不等待、不重定向、不杀进程：
-    /// 1. 它是保底手段，跑几分钟很正常，把主程序卡在那儿没有意义；
-    /// 2. sfc 的修复无法真正中断——被杀掉只会把替换动作登记到下次开机，
-    ///    用户会被塞进「更新并关机/重启」，再运行 sfc 还会被要求先重启。
-    ///    与其冒险终止，不如让它自己跑完。
+    /// Deliberately not waiting, redirecting, or killing the process:
+    /// 1. It is a guarantee. It is normal to run for a few minutes. There is no point in leaving the main program stuck there;
+    /// 2. The repair of sfc cannot be truly interrupted - being killed will only register the replacement action to the next boot.
+    ///    The user will be pushed into "Update and shut down/restart", and then run sfc and will be asked to restart first.
+    ///    Instead of risking termination, let it run its course.
     ///
-    /// 走到这里时 TermService 已经恢复运行，termsrv.dll 又处在被映射状态，
-    /// 所以这次扫描多半也是登记 pending、重启后才替换——这是预期行为，
-    /// 调用方会把「可能需要重启」写进给用户的话里。
+    /// When we get here, TermService has resumed running, and termsrv.dll is in the mapped state again.
+    /// Therefore, this scan will probably register pending and then replace it after restarting - this is expected behavior.
+    /// The caller will write "restart may be required" into the user's words.
     /// </summary>
     private static SfcLaunch LaunchSfcScannowInConsole()
     {
-        // 这里不持 SfcGate：这次扫描要跑几分钟，占着闸会把后台复核全部堵死。
-        // 改成查进程——它同时能挡住「用户自己开的 sfc」和「上一次留下的窗口」。
+        // SfcGate is not supported here: this scan will take several minutes, and occupying the gate will block all background reviews.
+        // Change to check process - it can block "sfc opened by the user" and "window left last time" at the same time.
         if (IsSfcRunning())
         {
-            Logger.LogInformation("已有 sfc 进程在运行，跳过兜底扫描。");
+            Logger.LogInformation("The sfc process is already running, skipping the scan.");
             return SfcLaunch.AlreadyRunning;
         }
 
@@ -1019,15 +1019,15 @@ internal static class ChildSessionEnvironmentFixer
 
             if (!File.Exists(sfc))
             {
-                Logger.LogWarning("找不到 sfc.exe，无法启动兜底扫描。");
+                Logger.LogWarning("sfc.exe cannot be found and the scan cannot be started.");
                 return SfcLaunch.Failed;
             }
 
-            // 外层 cmd 用 start 显式开一个新控制台，内层 /k 让窗口留着不关，
-            // 用户能看到 sfc 的输出和最后结论。
-            // 不用 CreateNoWindow=false 直接起 cmd：父进程要是本来就有控制台
-            // （比如从终端启动的本程序），子进程会附到同一个窗口里，看起来像卡住了。
-            // 命令行里不掺中文：参数经 cmd 的代码页转换容易变乱码，提示放在 UI 文案里。
+            // The outer cmd uses start to explicitly open a new console, and the inner /k leaves the window open.
+            // The user can see the output of sfc and the final conclusion.
+            // Start cmd directly without CreateNoWindow=false: if the parent process already has a console
+            // (For example, when this program is started from the terminal), the child process will be attached to the same window and it will look like it is stuck.
+            // Do not include Chinese in the command line: parameters can easily become garbled after being converted by the cmd code page, so the prompt should be placed in the UI copy.
             using var process = Process.Start(new ProcessStartInfo
             {
                 FileName = Path.Combine(Environment.SystemDirectory, "cmd.exe"),
@@ -1054,10 +1054,10 @@ internal static class ChildSessionEnvironmentFixer
     }
 
     /// <summary>
-    /// 是否已经有 sfc 在跑。
+    /// Is there already sfc running?
     ///
-    /// 按进程名查而不是查我们的闸：闸只管本进程，而 sfc 是用户也可能自己开的东西。
-    /// 查不到（权限不足等）当作没有——宁可多启动一次，也不能让兜底完全失效。
+    /// Check by process name instead of checking our gate: the gate only cares about this process, and sfc is something that users can also open by themselves.
+    /// If it cannot be found (insufficient permissions, etc.), it will be treated as if it is not there - it would be better to start it one more time than to completely invalidate the cover.
     /// </summary>
     private static bool IsSfcRunning()
     {
@@ -1069,7 +1069,7 @@ internal static class ChildSessionEnvironmentFixer
         catch (Exception exception) when (exception is InvalidOperationException
                                               or System.ComponentModel.Win32Exception)
         {
-            Logger.LogWarning(exception, "无法枚举 sfc 进程，按「没有在运行」处理。");
+            Logger.LogWarning(exception, "The sfc process cannot be enumerated and is treated as 'not running'.");
             return false;
         }
 
@@ -1086,10 +1086,10 @@ internal static class ChildSessionEnvironmentFixer
         }
     }
 
-    // ---------------- 辅助 ----------------
+    // ---------------- Auxiliary ----------------
 
     /// <summary>
-    /// 重启 TermService。先确认没有活动分身会话，避免打断正在用的用户。
+    /// Restart TermService. First make sure there are no active clone sessions to avoid interrupting the current user.
     /// </summary>
     private static ChildSessionFixResult RestartTermService(CancellationToken cancellationToken)
     {
@@ -1097,29 +1097,29 @@ internal static class ChildSessionEnvironmentFixer
         {
             return new ChildSessionFixResult(
                 false,
-                "检测到还有正在运行的桌面分身会话。请先关闭分身再重试，"
-                + "否则重启服务会把里面的程序一起关掉。");
+                "A running desktop clone session was detected. Please close the clone first and try again."
+                + "Otherwise, restarting the service will shut down the programs inside it.");
         }
 
-        // TermService 平时带着依赖在跑（UmRdpService 就依赖它）。有依赖在运行时
-        // SCM 会直接拒绝停止（错误 1051），所以先把它们停掉，重启完再按原样拉回来。
+        // TermService usually runs with dependencies (UmRdpService depends on it). There are dependencies at runtime
+        // SCM will simply refuse to stop (error 1051), so stop them first, restart them and then bring them back as they were.
         var stoppedDependents = new List<string>();
 
         try
         {
             if (!TryStopTermService(stoppedDependents, out var stopError, cancellationToken))
             {
-                // 依赖没停干净是最常见的原因，这里把话说明白，别让用户对着 1051 猜。
+                // The most common reason is that the dependency is not stopped. Let’s make it clear here and don’t let users guess at 1051.
                 return new ChildSessionFixResult(
                     false,
-                    $"{stopError}如果反复失败，重启电脑后再试一次。");
+                    $"{stopError}If it fails repeatedly, restart your computer and try again.");
             }
 
             cancellationToken.ThrowIfCancellationRequested();
 
             if (!ChildSessionServiceNativeMethods.TryStart(TermServiceName, out var startError))
             {
-                return new ChildSessionFixResult(false, $"服务已停止但重新启动失败：{startError}");
+                return new ChildSessionFixResult(false, $"Service stopped but failed to restart: {startError}");
             }
         }
         finally
@@ -1127,15 +1127,15 @@ internal static class ChildSessionEnvironmentFixer
             RestoreDependents(stoppedDependents);
         }
 
-        return new ChildSessionFixResult(true, "远程桌面服务已重启。");
+        return new ChildSessionFixResult(true, "Remote Desktop Services has been restarted.");
     }
 
     /// <summary>
-    /// 连同正在运行的依赖服务一起停掉 TermService。
+    /// Stop TermService together with running dependent services.
     ///
-    /// 依赖服务在跑时 SCM 会拒绝停止主服务（错误 1051），所以要先把它们逐个停下。
-    /// 被停掉的服务名写进 <paramref name="stoppedDependents"/>，调用方收尾时
-    /// 交给 <see cref="RestoreDependents"/> 按相反顺序拉回来。
+    /// SCM will refuse to stop the main service when dependent services are running (error 1051), so stop them one by one first.
+    /// The stopped service name is written into <paramref name="stoppedDependents"/>, when the caller finishes
+    /// Hand it over to <see cref="RestoreDependents"/> and pull it back in reverse order.
     /// </summary>
     private static bool TryStopTermService(
         List<string> stoppedDependents,
@@ -1156,10 +1156,10 @@ internal static class ChildSessionEnvironmentFixer
     }
 
     /// <summary>
-    /// 把刚才为了停服务而停掉的依赖服务拉回来。
+    /// Pull back the dependent services that were stopped just to stop the service.
     ///
-    /// 顺序反过来启动：后停的通常是更外层的服务。启动失败只记日志——
-    /// 这些都是按需启动的服务，真正需要时系统会自己拉起来，没必要因此判定修复失败。
+    /// The order is reversed: the service that is stopped last is usually the outer service. Only log if startup fails——
+    /// These are all services that are started on demand. The system will start them when they are really needed. There is no need to judge the repair failure because of this.
     /// </summary>
     private static void RestoreDependents(IReadOnlyList<string> dependents)
     {
@@ -1167,18 +1167,18 @@ internal static class ChildSessionEnvironmentFixer
         {
             if (!ChildSessionServiceNativeMethods.TryStart(dependents[index], out var error))
             {
-                Logger.LogWarning("恢复依赖服务 {Service} 失败：{Error}", dependents[index], error);
+                Logger.LogWarning("Restoring dependent services {Service} failed: {Error}", dependents[index], error);
             }
         }
     }
 
     /// <summary>
-    /// 是否存在正在运行的分身会话。存在时拒绝重启远程桌面服务。
+    /// Whether there is a running clone session. Refuse to restart the Remote Desktop service if present.
     /// </summary>
     private static bool HasActiveChildSession() => ChildSessionNativeMethods.TryGetChildSessionId() is not null;
 
     /// <summary>
-    /// 追加缺失的服务依赖（RPCSS；Win11 上还有 StateRepository），保留本机已有的其它依赖。
+    /// Add missing service dependencies (RPCSS; StateRepository on Win11), and retain other dependencies that already exist on the machine.
     /// </summary>
     private static bool TryAppendServiceDependencies(out string error)
     {
@@ -1190,7 +1190,7 @@ internal static class ChildSessionEnvironmentFixer
             using var key = baseKey.OpenSubKey(ChildSessionEnvironmentCheck.TermServiceKeyPath, writable: true);
             if (key is null)
             {
-                error = $"无法打开注册表项 HKLM\\{ChildSessionEnvironmentCheck.TermServiceKeyPath}（权限不足或路径不存在）。";
+                error = $"Unable to open registry key HKLM\\{ChildSessionEnvironmentCheck.TermServiceKeyPath} (insufficient permissions or path does not exist).";
                 return false;
             }
 
@@ -1212,7 +1212,7 @@ internal static class ChildSessionEnvironmentFixer
 
             Ensure("RPCSS");
 
-            // 与 MergeServiceDependencies、检查侧保持同一判据，别在 Win10 上凭空造依赖。
+            // Keep the same criteria as MergeServiceDependencies and check side, and don’t create dependencies out of thin air on Win10.
             if (OsVersionHelper.IsWindows11_OrGreater)
             {
                 Ensure("StateRepository");
@@ -1230,13 +1230,13 @@ internal static class ChildSessionEnvironmentFixer
                                               or SecurityException
                                               or IOException)
         {
-            error = $"写入注册表失败：{exception.Message}";
+            error = $"Failed to write to registry: {exception.Message}";
             return false;
         }
     }
 
     /// <summary>
-    /// 写 DWORD 值。失败时返回给用户看的原因。
+    /// Write DWORD value. The reason returned to the user in case of failure.
     /// </summary>
     private static bool TryWriteDword(string path, string name, int value, out string error)
     {
@@ -1248,7 +1248,7 @@ internal static class ChildSessionEnvironmentFixer
             using var key = baseKey.OpenSubKey(path, writable: true);
             if (key is null)
             {
-                error = $"无法打开注册表项 HKLM\\{path}（权限不足或路径不存在）。";
+                error = $"Unable to open registry key HKLM\\{path} (insufficient permissions or path does not exist).";
                 return false;
             }
 
@@ -1259,13 +1259,13 @@ internal static class ChildSessionEnvironmentFixer
                                               or SecurityException
                                               or IOException)
         {
-            error = $"写入注册表失败：{exception.Message}";
+            error = $"Failed to write to registry: {exception.Message}";
             return false;
         }
     }
 
     /// <summary>
-    /// 写字符串值（可指定类型，用于 REG_EXPAND_SZ）。
+    /// Writes a string value (specifiable type, for REG_EXPAND_SZ).
     /// </summary>
     private static bool TryWriteString(
         string path,
@@ -1280,12 +1280,12 @@ internal static class ChildSessionEnvironmentFixer
         {
             using var baseKey = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
 
-            // 用 CreateSubKey 而不是 OpenSubKey：Parameters 子键被整键删掉时，
-            // OpenSubKey 只会返回 null，修复就以「路径不存在」失败——而这时恰恰最需要写回去。
+            // Use CreateSubKey instead of OpenSubKey: When the Parameters subkey is deleted by the whole key,
+            // OpenSubKey will only return null, and the repair will fail with "path does not exist" - which is exactly when writing back is most needed.
             using var key = baseKey.CreateSubKey(path, writable: true);
             if (key is null)
             {
-                error = $"无法打开注册表项 HKLM\\{path}（权限不足或路径不存在）。";
+                error = $"Unable to open registry key HKLM\\{path} (insufficient permissions or path does not exist).";
                 return false;
             }
 
@@ -1296,13 +1296,13 @@ internal static class ChildSessionEnvironmentFixer
                                               or SecurityException
                                               or IOException)
         {
-            error = $"写入注册表失败：{exception.Message}";
+            error = $"Failed to write to registry: {exception.Message}";
             return false;
         }
     }
 
     /// <summary>
-    /// 备份当前 ServiceDll 的值与类型，返回备份文件路径。
+    /// Back up the value and type of the current ServiceDll and return the backup file path.
     /// </summary>
     private static string? WriteServiceDllBackup(ChildSessionEnvironmentCheck.ServiceDllEntry entry)
     {
@@ -1320,13 +1320,13 @@ internal static class ChildSessionEnvironmentFixer
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Logger.LogWarning(exception, "备份 ServiceDll 状态失败。");
+            Logger.LogWarning(exception, "Failed to backup ServiceDll state.");
             return null;
         }
     }
 
     /// <summary>
-    /// 把服务键的异常字段导出成文本，便于手工回滚。
+    /// Export the exception field of the service key as text to facilitate manual rollback.
     /// </summary>
     private static string? WriteServiceKeyBackup(
         IReadOnlyList<ChildSessionEnvironmentCheck.ServiceKeyDeviation> deviations)
@@ -1346,13 +1346,13 @@ internal static class ChildSessionEnvironmentFixer
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Logger.LogWarning(exception, "备份 TermService 服务键失败。");
+            Logger.LogWarning(exception, "Failed to back up TermService service key.");
             return null;
         }
     }
 
     /// <summary>
-    /// 数据目录：与 BetterGI 的 User 目录同级，便于随配置一起备份。
+    /// Data directory: It is at the same level as BetterGI's User directory, making it easy to back up along with the configuration.
     /// </summary>
     private static string GetDataDirectory()
     {
@@ -1365,7 +1365,7 @@ internal static class ChildSessionEnvironmentFixer
     }
 
     /// <summary>
-    /// 创建本次清理的备份目录。
+    /// Create a backup directory for this cleanup.
     /// </summary>
     private static string CreateToolBackupDirectory()
     {
@@ -1381,13 +1381,13 @@ internal static class ChildSessionEnvironmentFixer
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Logger.LogWarning(exception, "创建清理备份目录失败，改为使用临时目录。");
+            Logger.LogWarning(exception, "Failed to create clean backup directory, using temporary directory instead.");
             return Path.GetTempPath();
         }
     }
 
     /// <summary>
-    /// 导出一份任务 XML 再删除任务。
+    /// Export a copy of the task XML and delete the task.
     /// </summary>
     private static bool RemoveScheduledTask(string taskPath, string backupDirectory)
     {
@@ -1410,15 +1410,15 @@ internal static class ChildSessionEnvironmentFixer
             var query = RunProcess(schtasks, $"/Query /TN \"{taskPath}\" /XML");
             if (query.Output is not null)
             {
-                // 备份要能直接喂回 `schtasks /Create /XML`，所以编码必须和文件里的
-                // 声明一致：schtasks 输出的 XML 头写的是 UTF-16，字节却是本地代码页，
-                // 按 UTF-8 存回去会对不上（中文任务名、描述会乱码）。
-                // 文件名同样要走截断：任务可以藏在很深的子树里，拼出来的路径会超长。
+                // The backup must be able to directly feed back `schtasks /Create /XML`, so the encoding must be the same as the one in the file.
+                // The statement is consistent: the XML header output by schtasks is written in UTF-16, but the bytes are in the local code page.
+                // If you save it in UTF-8, it will not be correct (the Chinese task name and description will be garbled).
+                // File names also need to be truncated: tasks can be hidden in very deep subtrees, and the spelled out path will be too long.
                 var fileName = MakeSafeFileName(taskPath.Trim('\\')) + ".xml";
                 File.WriteAllText(Path.Combine(backupDirectory, fileName), query.Output, Encoding.Unicode);
             }
 
-            // 删除必须看退出码：不看的话删失败也报「已清理」，面板刷新后问题还在。
+            // You must check the exit code when deleting: if you don't check it, it will report "Cleaned" if the deletion fails. The problem still exists after the panel is refreshed.
             var delete = RunProcess(schtasks, $"/Delete /TN \"{taskPath}\" /F");
             return delete.ExitCode == 0;
         }
@@ -1427,13 +1427,13 @@ internal static class ChildSessionEnvironmentFixer
                                               or IOException
                                               or UnauthorizedAccessException)
         {
-            Logger.LogWarning(exception, "删除计划任务 {Task} 失败。", taskPath);
+            Logger.LogWarning(exception, "Failed to delete scheduled task {Task}.", taskPath);
             return false;
         }
     }
 
     /// <summary>
-    /// 备份并删除一处自启项。
+    /// Back up and delete a self-starting item.
     /// </summary>
     private static bool RemoveRunValue(
         ChildSessionEnvironmentCheck.ToolPersistenceHit hit,
@@ -1456,7 +1456,7 @@ internal static class ChildSessionEnvironmentFixer
 
             var data = key.GetValue(hit.ValueName) as string ?? string.Empty;
 
-            // 原文留一份，万一删错了还能手工加回去。
+            // Keep a copy of the original text so that if you delete it by mistake, you can add it back manually.
             var fileName = MakeSafeFileName(hit.Target) + ".txt";
             File.WriteAllText(
                 Path.Combine(backupDirectory, fileName),
@@ -1470,22 +1470,22 @@ internal static class ChildSessionEnvironmentFixer
                                               or UnauthorizedAccessException
                                               or IOException)
         {
-            Logger.LogWarning(exception, "删除自启项 {Target} 失败。", hit.Target);
+            Logger.LogWarning(exception, "Failed to delete auto-start item {Target}.", hit.Target);
             return false;
         }
     }
 
     /// <summary>
-    /// 把带非法字符的显示文本转成安全文件名。
+    /// Convert display text with illegal characters into safe file names.
     ///
-    /// 长度要限制：自启项的显示文本是「注册表位置 → 值名」，值名可以很长，
-    /// 拼出来的文件名一旦超过文件系统上限，备份就写不进去——而「备份失败就不删」
-    /// 意味着这条永远修不好。
+    /// The length must be limited: the display text of the auto-start item is "Registry Location → Value Name", and the value name can be very long.
+    /// Once the spelled file name exceeds the file system limit, the backup cannot be written - and "the backup will not be deleted if it fails"
+    /// It means this can never be repaired.
     ///
-    /// 哈希必须按**原文**算，并且无条件拼上去：非法字符是先被替换成 <c>_</c> 的，
-    /// 只对替换后的文本求哈希时，<c>rdpwrap:a</c> 和 <c>rdpwrap?a</c> 会得到同一个名字，
-    /// 第二个备份直接覆盖第一个，而两项都会被删掉——等于丢了一份备份。
-    /// 完整内容仍写在文件正文里，名字只用于区分和对照。
+    /// The hash must be calculated according to the **original text** and spelled out unconditionally: illegal characters are first replaced with <c>_</c>,
+    /// When hashing only the replaced text, <c>rdpwrap:a</c> and <c>rdpwrap?a</c> will get the same name,
+    /// The second backup directly overwrites the first, and both items will be deleted - equivalent to losing a backup.
+    /// The complete content is still written in the main text of the document, and the name is only used for distinction and comparison.
     /// </summary>
     private static string MakeSafeFileName(string text)
     {
@@ -1502,12 +1502,12 @@ internal static class ChildSessionEnvironmentFixer
         return string.Concat(safe.AsSpan(0, Math.Min(safe.Length, limit)), suffix);
     }
 
-    /// <summary>备份文件名里正文部分的最大长度，留出目录路径的余量。</summary>
+    /// <summary>The maximum length of the text part in the backup file name, leaving room for the directory path. </summary>
     private const int MaxBackupNameLength = 80;
 
     /// <summary>
-    /// 确定性的短哈希（FNV-1a）。用 string.GetHashCode 不行：那个每个进程都不一样，
-    /// 重启一次就会在备份目录里多出一份同名文件。
+    /// Deterministic short hashing (FNV-1a). Using string.GetHashCode will not work: each process is different.
+    /// After restarting, there will be an additional file with the same name in the backup directory.
     /// </summary>
     private static string StableSuffix(string text)
     {
@@ -1524,7 +1524,7 @@ internal static class ChildSessionEnvironmentFixer
     }
 
     /// <summary>
-    /// 跑一个外部命令，返回（标准输出，退出码）。跑不起来或超时返回退出码 -1。
+    /// Run an external command and return (standard output, exit code). If it fails to run or times out, exit code -1 will be returned.
     /// </summary>
     private static (string? Output, int ExitCode) RunProcess(string fileName, string arguments)
     {
@@ -1554,7 +1554,7 @@ internal static class ChildSessionEnvironmentFixer
                 catch (Exception exception) when (exception is InvalidOperationException
                                                       or System.ComponentModel.Win32Exception)
                 {
-                    // 进程刚好退出。
+                    // The process just exited.
                 }
 
                 return (output, -1);
@@ -1566,7 +1566,7 @@ internal static class ChildSessionEnvironmentFixer
                                               or System.ComponentModel.Win32Exception
                                               or IOException)
         {
-            Logger.LogWarning(exception, "运行 {File} 失败。", Path.GetFileName(fileName));
+            Logger.LogWarning(exception, "Run {File} failed.", Path.GetFileName(fileName));
             return (null, -1);
         }
     }

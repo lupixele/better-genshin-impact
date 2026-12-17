@@ -4,34 +4,34 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace BetterGenshinImpact.ViewModel.Windows;
 
 /// <summary>
-/// HTML 设置窗口的显示状态：标题中的保存时间与页面加载错误。页面内容和保存按钮全部由脚本作者实现。
+/// Display status of HTML settings window: save time in title and page load error. The page content and save button are all implemented by the script author.
 /// </summary>
-/// <param name="scriptName">脚本名称。</param>
-/// <param name="scriptVersion">脚本版本。</param>
+/// <param name="scriptName">Script name. </param>
+/// <param name="scriptVersion">Script version. </param>
 public partial class JsScriptHtmlSettingsWindowViewModel(string scriptName, string scriptVersion) : ObservableObject
 {
     /// <summary>
-    /// 最近一次保存成功的时间；未保存时为空。
+    /// The time of the last successful save; empty if not saved.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Title))]
     private DateTime? _lastSavedTime;
 
     /// <summary>
-    /// 页面加载失败或网页进程退出的说明；正常时为空。
+    /// Description of page loading failure or web page process exit; normally empty.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     private string? _errorMessage;
 
     /// <summary>
-    /// 窗口标题。WebView2 是原生窗口，WPF 内容不能叠在页面上，保存时间显示在标题中，作者没做保存提示时用户也能确认。
+    /// Window title. WebView2 is a native window, WPF content cannot be overlapped on the page, the save time is displayed in the title, and the user can confirm even if the author does not prompt for saving.
     /// </summary>
-    public string Title => $"脚本设置：{scriptName} {scriptVersion} · 页面由脚本作者提供"
-                           + (LastSavedTime is { } time ? $" · 已保存 {time:HH:mm:ss}" : string.Empty);
+    public string Title => $"Script settings: {scriptName} {scriptVersion} · Page provided by script author"
+                           + (LastSavedTime is { } time ? $"· Saved {time:HH:mm:ss}" : string.Empty);
 
     /// <summary>
-    /// 是否显示错误提示条。
+    /// Whether to display error message bar.
     /// </summary>
     public bool HasError => ErrorMessage is not null;
 }

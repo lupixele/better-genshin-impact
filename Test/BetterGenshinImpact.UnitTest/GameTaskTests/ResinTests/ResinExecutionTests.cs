@@ -2,10 +2,10 @@ using BetterGenshinImpact.GameTask.Common.Resin;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.ResinTests;
 
-/// <summary>验证执行层库存预测、批次目标及结束结果，不运行游戏。</summary>
+/// <summary>Verify execution layer inventory forecast, batch target and end results without running the game. </summary>
 public sealed class ResinExecutionTests
 {
-    /// <summary>预测扣除本次消耗，只考虑本次允许的树脂，识别失败时继续而不是误判耗尽。</summary>
+    /// <summary>The current consumption is deducted from the prediction, and only the resin allowed this time is considered. If the recognition fails, it will continue instead of misjudgment of exhaustion. </summary>
     [Fact]
     public void LastRound_UsesAllowedKindsAndPostClaimInventory()
     {
@@ -21,7 +21,7 @@ public sealed class ResinExecutionTests
         Assert.False(ResinExecutionRules.IsLastRound(usage, selector, 0, 1, ResinKind.Condensed, 0));
     }
 
-    /// <summary>达标立即停止；分别指定只有尚未完成的种类能使任务继续。</summary>
+    /// <summary>Stop immediately when the target is reached; specify only the unfinished types to continue the task. </summary>
     [Fact]
     public void LastRound_RespectsTargetsAndPerTypeRemainders()
     {
@@ -36,7 +36,7 @@ public sealed class ResinExecutionTests
         Assert.False(ResinExecutionRules.IsLastRound(perType, selector, 20, 99, ResinKind.Condensed, 0));
     }
 
-    /// <summary>按模式限制批次目标，已完成领奖从剩余总目标中扣除。</summary>
+    /// <summary>Batch goals are limited by mode, and completed rewards will be deducted from the remaining total goals. </summary>
     [Theory]
     [InlineData(ResinUsageMode.Exhaust, 10, 2, 10)]
     [InlineData(ResinUsageMode.RunCount, 10, 2, 4)]
@@ -49,7 +49,7 @@ public sealed class ResinExecutionTests
         Assert.Equal(expected, ResinExecutionRules.TargetRunCount(usage, available, claims));
     }
 
-    /// <summary>预计算忽略关闭种类；分别指定忽略 allowed，且每类不超过剩余配额。</summary>
+    /// <summary> Precomputation ignores closed categories; specify allowed separately, and each category does not exceed the remaining quota. </summary>
     [Fact]
     public void LeyLine_AvailabilityRespectsAllowedCountsAndTiers()
     {
@@ -64,7 +64,7 @@ public sealed class ResinExecutionTests
         Assert.Equal(new ResinKindValues<int> { Original = 1 }, ResinExecutionRules.AvailableClaims(usage, inventory, new() { Original = 1 }));
     }
 
-    /// <summary>默认与优先 40 使用地脉花旧公式，只有只用 20 才按 20 点逐次计算。</summary>
+    /// <summary>Default and priority 40 use the Leyline Flower Old formula, and only use 20 to calculate it one by one according to 20 points. </summary>
     [Theory]
     [InlineData(OriginalResinTier.Default, 200, 5)]
     [InlineData(OriginalResinTier.Default, 39, 1)]
@@ -77,7 +77,7 @@ public sealed class ResinExecutionTests
         Assert.Equal(expected, ResinExecutionRules.AvailableClaims(usage, new() { Original = original }).Original);
     }
 
-    /// <summary>可解释的不足与没有可解释 OCR 信息分别报告为耗尽和没有选项。</summary>
+    /// <summary>Interpretable deficiencies and no interpretable OCR information are reported as exhausted and no options respectively. </summary>
     [Fact]
     public void NoCandidates_DistinguishesShortageFromRecognitionFailure()
     {

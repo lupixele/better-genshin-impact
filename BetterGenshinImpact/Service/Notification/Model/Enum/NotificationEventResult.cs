@@ -1,8 +1,8 @@
-﻿namespace BetterGenshinImpact.Service.Notification.Model.Enum;
+namespace BetterGenshinImpact.Service.Notification.Model.Enum;
 
 public enum NotificationEventResult
 {
     Success,
     Fail,
-    PartialSuccess, // 还没想好怎么用，先放在这里
+    PartialSuccess, // I haven't figured out how to use it yet, so I'll put it here first.
 }

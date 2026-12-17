@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.GameTask.Common.Map;
+using BetterGenshinImpact.GameTask.Common.Map;
 using System;
 using BetterGenshinImpact.GameTask.AutoFight.Script;
 using BetterGenshinImpact.GameTask.AutoPathing.Model.Enum;
@@ -10,12 +10,12 @@ namespace BetterGenshinImpact.GameTask.AutoPathing.Model;
 [Serializable]
 public class WaypointForTrack : Waypoint
 {
-    // 原神坐标系
+    // Genshin Impact Coordinate System
     public double GameX { get; set; }
 
     public double GameY { get; set; }
 
-    // 全地图图像坐标系
+    // Full map image coordinate system
     public double MatX { get; set; }
 
     public double MatY { get; set; }
@@ -24,21 +24,21 @@ public class WaypointForTrack : Waypoint
     
     public string MapMatchMethod { get; set; }
     
-    //异常识别
+    //Anomaly identification
     public Misidentification Misidentification { get; set; } = new();
     
-    //怪物标签
+    //monster tag
     public string MonsterTag { get; set; } ="";
-    //区分怪物拾取，只有为true时怪物标签才生效
+    //Distinguish monster pickup, the monster tag will only take effect when it is true
     public bool EnableMonsterLootSplit{ get; set; } = false;
 
     /// <summary>
-    /// 存在 combat_script 的 action 的话，这个值会存在
+    /// If the action of combat_script exists, this value will exist
     /// </summary>
     public CombatScript? CombatScript { get; set; }
 
     /// <summary>
-    /// LogOutput 特有
+    /// LogOutput specific
     /// </summary>
     public string? LogInfo { get; set; }
 
@@ -51,8 +51,8 @@ public class WaypointForTrack : Waypoint
         GameX = waypoint.X;
         GameY = waypoint.Y;
         MapName = mapName;
-        // 坐标系转换
-        // 数据类没有创建方传入配置，暂时读配置根（见 task-context-removal.md 第 5 节）
+        // Coordinate system conversion
+        // The data class has no incoming configuration from the creator, and temporarily reads the configuration root (see section 5 of task-context-removal.md)
         mapMatchMethod ??= ConfigService.Config!.PathingConditionConfig.MapMatchingMethod;
         MapMatchMethod = mapMatchMethod;
         var MatP = MapManager.GetMap(mapName, MapMatchMethod).ConvertGenshinMapCoordinatesToImageCoordinates(new OpenCvSharp.Point2f((float)waypoint.X, (float)waypoint.Y));
@@ -74,6 +74,6 @@ public class WaypointForTrack : Waypoint
                 LogInfo = waypoint.ActionParams;
             }
         }
-        // 非必要不需要在此处新增变量解析，建议把耗时低的解析放到 Handler 中
+        // There is no need to add variable parsing here unless necessary. It is recommended to put low-time-consuming parsing in Handler.
     }
 }

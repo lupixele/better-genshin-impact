@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -10,10 +10,10 @@ using BetterGenshinImpact.GameTask.QuestVoice.Core.Ocr;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Ocr;
 
-/// <summary>OcrResultAssembler：原神自动配音的业务类型。</summary>
+/// <summary>OcrResultAssembler: Genshin Impact’s automatic dubbing business type. </summary>
 public static class OcrResultAssembler
 {
-    /// <summary>Accept：执行OcrResultAssembler中的对应校验或计算步骤。</summary>
+    /// <summary>Accept: Execute the corresponding verification or calculation step in OcrResultAssembler. </summary>
     public static IReadOnlyList<OcrRegionResult> Accept(IEnumerable<OcrRegionResult> regions, double nameThreshold, double dialogueThreshold) =>
         regions.Select(region =>
         {
@@ -23,10 +23,10 @@ public static class OcrResultAssembler
                 : !double.IsFinite(region.Confidence) || region.Confidence < threshold ? OcrRejectionReason.LowConfidence : OcrRejectionReason.None;
             return region with { AcceptedText = reason == OcrRejectionReason.None ? trimmed : "", RejectionReason = reason };
         }).ToArray();
-    /// <summary>Dialogue：执行OcrResultAssembler中的对应校验或计算步骤。</summary>
+    /// <summary>Dialogue: Execute the corresponding verification or calculation steps in OcrResultAssembler. </summary>
     public static string Dialogue(IEnumerable<OcrRegionResult> regions) => string.Concat(regions
         .Where(r=>r.Region.Kind == OcrRegionKind.Dialogue).OrderBy(r=>r.Region.Order).Select(r=>r.AcceptedText));
-    /// <summary>Speaker：执行OcrResultAssembler中的对应校验或计算步骤。</summary>
+    /// <summary>Speaker: Execute the corresponding verification or calculation steps in OcrResultAssembler. </summary>
     public static string? Speaker(IEnumerable<OcrRegionResult> regions) => regions
         .FirstOrDefault(r=>r.Region.Kind == OcrRegionKind.Speaker && r.AcceptedText.Length > 0)?.AcceptedText;
 }

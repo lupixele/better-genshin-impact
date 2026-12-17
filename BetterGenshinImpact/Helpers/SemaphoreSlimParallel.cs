@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -48,7 +48,7 @@ public class SemaphoreSlimParallel : IAsyncDisposable
     {
         try
         {
-            // 等待所有任务完成
+            // Wait for all tasks to complete
             await Task.WhenAll(_tasks);
         }
         finally

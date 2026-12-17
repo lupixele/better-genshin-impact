@@ -44,17 +44,17 @@ public partial class OneDragonFlowViewModel : ViewModel
     public static readonly string OneDragonFlowConfigFolder = OneDragonFlowConfigStore.Folder;
 
     /// <summary>
-    /// 一条龙启动按钮的展示状态，与独立任务页按钮共用 <see cref="BetterGenshinImpact.View.Controls.SoloTaskButton"/>
+    /// The display state of the one-stop start button is shared with the independent task page button <see cref="BetterGenshinImpact.View.Controls.SoloTaskButton"/>
     /// </summary>
     public SoloTaskButtonState OneDragonSoloTaskState { get; } = new(OneDragonTask.TaskId);
 
     /// <summary>
-    /// 一条龙按钮的状态刷新与启动、停止、多实例管理流程
+    /// One-stop button status refresh and start, stop, and multi-instance management processes
     /// </summary>
     private readonly SoloTaskButtonController _soloTaskButtonController;
 
     /// <summary>
-    /// 上一次刷新时是否有实例正在运行一条龙，用于在运行结束时重新读取首领讨伐累计次数
+    /// Whether there was an instance running a dragon during the last refresh, used to re-read the cumulative number of boss defeats at the end of the run
     /// </summary>
     private bool _wasOneDragonRunning;
 
@@ -72,7 +72,7 @@ public partial class OneDragonFlowViewModel : ViewModel
         }
     }
 
-    // 其他属性和方法...
+    // Other properties and methods...
     [ObservableProperty] private string _inputScriptGroupName = string.Empty;
 
     [ObservableProperty]
@@ -126,7 +126,7 @@ public partial class OneDragonFlowViewModel : ViewModel
                 }
                 catch (Exception e)
                 {
-                    _logger.LogInformation(e, "读取配置组配置时失败");
+                    _logger.LogInformation(e, "Failed while reading configuration group configuration");
                 }
             }
 
@@ -134,14 +134,14 @@ public partial class OneDragonFlowViewModel : ViewModel
         }
         catch (Exception e)
         {
-            _logger.LogInformation(e, "读取配置组配置时失败");
+            _logger.LogInformation(e, "Failed while reading configuration group configuration");
         }
     }
 
     private async void AddNewTaskGroup()
     {
-        // 这个方法现在由XAML中的Popup处理，保留为空或者可以删除
-        // 实际逻辑已经移到ProcessSelectedGroups方法中
+        // This method is now handled by Popup in XAML and can be left empty or can be removed
+        // The actual logic has been moved to the ProcessSelectedGroups method
     }
 
     public void ProcessSelectedGroups(List<string> selectedGroupNames)
@@ -188,7 +188,7 @@ public partial class OneDragonFlowViewModel : ViewModel
                 }
                 if (pickTaskCount == 1)
                 {
-                    Toast.Success("一条龙任务添加成功");
+                    Toast.Success("One-stop task added successfully");
                 }
             }
             else
@@ -196,64 +196,64 @@ public partial class OneDragonFlowViewModel : ViewModel
                 TaskList.Add(taskItem);
                 if (pickTaskCount == 1)
                 {
-                    Toast.Success("配置组添加成功");
+                    Toast.Success("Configuration group added successfully");
                 }
             }
         }
         if (pickTaskCount > 1)
         {
-            Toast.Success(pickTaskCount + " 个任务添加成功");  
+            Toast.Success(pickTaskCount + "tasks added successfully");  
         }
     }
 
-    // 原来的OnStartMultiScriptGroupAsync方法已被移除，功能已迁移到XAML Popup中
+    // The original OnStartMultiScriptGroupAsync method has been removed and the functionality has been moved to XAML Popup
     
     [ObservableProperty] private ObservableCollection<OneDragonFlowConfig> _configList = [];
     /// <summary>
-    /// 当前生效配置
+    /// Current effective configuration
     /// </summary>
     [ObservableProperty] private OneDragonFlowConfig? _selectedConfig;
 
-    [ObservableProperty] private List<string> _craftingBenchCountry = ["枫丹", "稻妻", "璃月", "蒙德"];
+    [ObservableProperty] private List<string> _craftingBenchCountry = ["Fontaine", "rice wife", "Liyue", "Mond"];
 
-    [ObservableProperty] private List<string> _adventurersGuildCountry = ["挪德卡莱", "枫丹", "稻妻", "璃月", "蒙德"];
+    [ObservableProperty] private List<string> _adventurersGuildCountry = ["nordekale", "Fontaine", "rice wife", "Liyue", "Mond"];
 
     [ObservableProperty] private List<string> _domainNameList = ["", ..MapLazyAssets.Get().DomainNameList];
 
-    [ObservableProperty] private List<string> _completionActionList = ["无", "关闭游戏", "关闭软件", "关闭游戏和软件", "关机"];
+    [ObservableProperty] private List<string> _completionActionList = ["none", "Close game", "Close software", "Close games and software", "Shut down"];
 
     [ObservableProperty] private List<string> _sundayEverySelectedValueList = ["","1", "2", "3"];
     
     [ObservableProperty] private List<string> _sundaySelectedValueList = ["","1", "2", "3"];
 
-    [ObservableProperty] private List<string> _secretTreasureObjectList = ["布匹","须臾树脂","大英雄的经验","流浪者的经验","精锻用魔矿","摩拉","祝圣精华","祝圣油膏"];
+    [ObservableProperty] private List<string> _secretTreasureObjectList = ["Fabric","Transient Resin","Hero's Wit","Wanderer's Advice","Mystic Enhancement Ore","Mora","Sanctifying Essence","Sanctifying Unction"];
     
-    [ObservableProperty] private List<string> _sereniteaPotTpTypes = ["地图传送", "尘歌壶道具"];
+    [ObservableProperty] private List<string> _sereniteaPotTpTypes = ["map transfer", "Dust Song Pot Props"];
 
     [ObservableProperty] private AutoFightViewModel? _autoFightViewModel;
     
     public AllConfig Config { get; set; }
-    /// <summary>与独立任务页共用全局秘境设置的树脂入口。</summary>
+    /// <summary>Shares the resin entrance of the global secret realm setting with the independent mission page. </summary>
     public ResinUsageEntryViewModel DomainResin { get; }
 
     /// <summary>
-    /// 创建一条龙页面 ViewModel
+    /// Create a one-stop page ViewModel
     /// </summary>
-    /// <param name="config">配置根：由 DI 容器注入单例</param>
-    /// <param name="instanceService">多实例连接与独立任务操作服务</param>
-    /// <param name="soloTaskRegistry">独立任务注册表</param>
-    /// <param name="configService">配置服务，启动前把配置落盘供目标实例读取</param>
-    /// <param name="dialogs">公共树脂弹窗服务。</param>
+    /// <param name="config">Configuration root: singleton </param> injected by DI container
+    /// <param name="instanceService">Multi-instance connection and independent task operation service</param>
+    /// <param name="soloTaskRegistry">Independent task registry</param>
+    /// <param name="configService">Configure the service and save the configuration to disk for the target instance to read before starting it</param>
+    /// <param name="dialogs">Public resin pop-up service. </param>
     public OneDragonFlowViewModel(AllConfig config, InstanceService instanceService,
         SoloTaskRegistry soloTaskRegistry, IConfigService configService, IResinSettingsDialogs? dialogs = null)
     {
         Config = config;
         var domainConfig = Config.AutoDomainConfig;
-        DomainResin = ResinUsageConfigBinding.Create("自动秘境", AutoDomainTask.ResinCapability, domainConfig,
+        DomainResin = ResinUsageConfigBinding.Create("Auto Domain", AutoDomainTask.ResinCapability, domainConfig,
             domainConfig.EnsureResinUsage, value => domainConfig.ResinUsage = value, dialogs);
         AutoFightViewModel = new AutoFightViewModel(Config);
 
-        // 启动按钮复用独立任务的按钮行为：单实例直接启停，多实例打开实例管理窗口
+        // The start button reuses the button behavior of independent tasks: a single instance starts and stops directly, and multiple instances open the instance management window.
         _soloTaskButtonController = new SoloTaskButtonController(instanceService, soloTaskRegistry, configService,
             [OneDragonSoloTaskState]);
         _soloTaskButtonController.Refreshed += OnSoloTaskButtonRefreshed;
@@ -310,7 +310,7 @@ public partial class OneDragonFlowViewModel : ViewModel
     private void InitConfigList()
     {
         Directory.CreateDirectory(OneDragonFlowConfigFolder);
-        // 读取文件夹内所有json配置，按创建时间正序
+        // Read all json configurations in the folder, in order of creation time
         var configFiles = Directory.GetFiles(OneDragonFlowConfigFolder, "*.json");
         var configs = new List<OneDragonFlowConfig>();
 
@@ -339,7 +339,7 @@ public partial class OneDragonFlowViewModel : ViewModel
             {
                 selected = new OneDragonFlowConfig
                 {
-                    Name = "默认配置"
+                    Name = "Default configuration"
                 };
                 configs.Add(selected);
             }
@@ -352,11 +352,11 @@ public partial class OneDragonFlowViewModel : ViewModel
         }
 
         SelectedConfig = selected;
-        LoadDisplayTaskListFromConfig(); // 加载 DisplayTaskList 从配置文件
+        LoadDisplayTaskListFromConfig(); // Load DisplayTaskList from configuration file
         SetSomeSelectedConfig(SelectedConfig);
     }
 
-    // 新增方法：从配置文件加载 DisplayTaskList
+    // New method: Load DisplayTaskList from configuration file
 
     public void LoadDisplayTaskListFromConfig()
     {
@@ -377,7 +377,7 @@ public partial class OneDragonFlowViewModel : ViewModel
     {
         if (SelectedConfig == null || SelectedTask == null)
         {
-            Toast.Warning("请先选择配置组和任务");
+            Toast.Warning("Please select the configuration group and task first");
             return;
         }
 
@@ -385,7 +385,7 @@ public partial class OneDragonFlowViewModel : ViewModel
         if (itemToDelete != null)
         {
             TaskList.Remove(itemToDelete);
-            Toast.Information("已经删除");
+            Toast.Information("Already deleted");
         }
     }
 
@@ -419,8 +419,8 @@ public partial class OneDragonFlowViewModel : ViewModel
     [RelayCommand]
     private void AddTaskGroup()
     {
-        // 触发弹窗显示的事件，让View层处理
-        // 我们可以通过一个属性来通知View显示弹窗
+        // Trigger the event displayed in the pop-up window and let the View layer handle it
+        // We can notify the View to display the pop-up window through an attribute
         ShouldShowAddTaskGroupPopup = true;
     }
     
@@ -431,7 +431,7 @@ public partial class OneDragonFlowViewModel : ViewModel
     private void SaveActionConfig()
     {
         SaveConfig();
-        Toast.Information("排序已保存");
+        Toast.Information("Sort saved");
     }
 
     [RelayCommand]
@@ -449,7 +449,7 @@ public partial class OneDragonFlowViewModel : ViewModel
         }
 
         SelectedConfig.AutoBossCompletedRunCount = 0;
-        Toast.Information("首领讨伐累计成功领奖次数已清空");
+        Toast.Information("The accumulated number of successful boss defeats and rewards has been cleared.");
     }
 
     public void SetSomeSelectedConfig(OneDragonFlowConfig? selected)
@@ -471,7 +471,7 @@ public partial class OneDragonFlowViewModel : ViewModel
 
     private async void TaskPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        await Task.Delay(100); //等会加载完再保存
+        await Task.Delay(100); //Wait for it to load before saving.
         SaveConfig();
     }
 
@@ -482,7 +482,7 @@ public partial class OneDragonFlowViewModel : ViewModel
             return;
         }
 
-        // 首领讨伐的累计次数回调来自任务线程，保存配置需要访问 WPF 任务列表，统一调度回 UI 线程。
+        // The callback for the cumulative number of leader defeats comes from the task thread. To save the configuration, you need to access the WPF task list and uniformly schedule it back to the UI thread.
         if (Application.Current?.Dispatcher is { } dispatcher && !dispatcher.CheckAccess())
         {
             dispatcher.BeginInvoke(() => ConfigPropertyChanged(sender, e));
@@ -507,13 +507,13 @@ public partial class OneDragonFlowViewModel : ViewModel
 
         try
         {
-            // 原子写入：其他实例中运行的一条龙可能正在读取这个文件
+            // Atomic writes: A dragon running in another instance may be reading this file
             OneDragonFlowConfigStore.Write(config);
         }
         catch (Exception e)
         {
-            _logger.LogDebug(e, "保存配置时失败");
-            Toast.Error("保存配置时失败");
+            _logger.LogDebug(e, "Failed to save configuration");
+            Toast.Error("Failed to save configuration");
         }
     }
     
@@ -522,7 +522,7 @@ public partial class OneDragonFlowViewModel : ViewModel
     [RelayCommand]
     private void OnLoaded()
     {
-        // 组件首次加载时运行一次。
+        // Run once when the component is first loaded.
         if (!_autoRun)
         {
             return;
@@ -532,35 +532,35 @@ public partial class OneDragonFlowViewModel : ViewModel
         var cmdOptions = CommandLineOptions.Instance;
         if (cmdOptions.Action == CommandLineAction.StartOneDragon)
         {
-            // 通过命令行参数启动一条龙。
+            // Start a train via command line parameters.
             if (cmdOptions.OneDragonConfigName != null)
             {
-                // 从命令行参数中提取一条龙配置名称。
-                _logger.LogInformation($"参数指定的一条龙配置：{cmdOptions.OneDragonConfigName}");
+                // Extract the one-stop configuration name from the command line parameters.
+                _logger.LogInformation($"One-stop configuration specified by parameters: {cmdOptions.OneDragonConfigName}");
                 var argsOneDragonConfig = ConfigList.FirstOrDefault(x =>
                     string.Equals(x.Name, cmdOptions.OneDragonConfigName, StringComparison.Ordinal));
                 if (argsOneDragonConfig != null)
                 {
-                    // 设定配置，配置下拉框会选定。
+                    // Set the configuration and the configuration drop-down box will be selected.
                     SelectedConfig = argsOneDragonConfig;
-                    // 调用选定更新函数。
+                    // Call the selected update function.
                     OnConfigDropDownChanged();
                 }
                 else
                 {
-                    _logger.LogWarning("未找到，请检查。");
+                    _logger.LogWarning("Not found, please check.");
                 }
             }
-            // 异步执行一条龙：命令行只针对当前实例，不打开实例管理窗口
-            Toast.Information($"命令行一条龙「{SelectedConfig?.Name}」。");
+            // Asynchronous execution of one-stop: the command line is only for the current instance and does not open the instance management window
+            Toast.Information($"One-stop command line{SelectedConfig?.Name}」。");
             _ = StartOnCurrentInstanceAsync();
         }
     }
 
     /// <summary>
-    /// 一条龙启动按钮与快捷键的统一入口：单实例时直接启动或停止，多实例时打开实例管理窗口
+    /// Unified entry for one-stop startup buttons and shortcut keys: start or stop directly when using a single instance, and open the instance management window when using multiple instances.
     /// </summary>
-    /// <param name="taskId">任务标识，固定为一条龙</param>
+    /// <param name="taskId">Task identification, fixed as one-stop </param>
     [RelayCommand(AllowConcurrentExecutions = false)]
     private Task ManageSoloTask(string taskId)
     {
@@ -568,12 +568,12 @@ public partial class OneDragonFlowViewModel : ViewModel
     }
 
     /// <summary>
-    /// 按当前选中的一条龙配置生成任务参数。生成前把界面上的修改写入配置文件，并取走"从此执行"标记（只生效一次）
+    /// Generate task parameters according to the currently selected one-stop configuration. Before generation, write the modifications to the interface into the configuration file and remove the "execution from now on" mark (only takes effect once)
     /// </summary>
-    /// <returns>任务参数；没有配置或没有启用的任务时提示并返回 null</returns>
+    /// <returns>Task parameters; prompts and returns null</returns> when there is no configured or enabled task
     public OneDragonParam? CreateOneDragonParam()
     {
-        // 快捷键可能在一条龙页面从未打开过时触发，此时先加载配置列表
+        // The shortcut key may be triggered when the one-stop page has never been opened. In this case, the configuration list is loaded first.
         if (SelectedConfig == null)
         {
             InitConfigList();
@@ -581,11 +581,11 @@ public partial class OneDragonFlowViewModel : ViewModel
 
         if (SelectedConfig == null || !TaskList.Any(t => t.IsEnabled))
         {
-            Toast.Warning("请先选择任务");
+            Toast.Warning("Please select a task first");
             return null;
         }
 
-        // 目标实例从文件读取一条龙配置
+        // The target instance reads the one-stop configuration from the file
         SaveConfig();
 
         var startTaskId = SelectedConfig.NextTaskId;
@@ -604,9 +604,9 @@ public partial class OneDragonFlowViewModel : ViewModel
     }
 
     /// <summary>
-    /// 按当前选中的一条龙配置生成启动定义
+    /// Generate startup definition according to the currently selected one-stop configuration
     /// </summary>
-    /// <returns>启动定义；校验失败时返回 null</returns>
+    /// <returns>Start definition; return null</returns> when verification fails
     private Task<SoloTaskStartDefinition?> BuildOneDragonDefinitionAsync()
     {
         var param = CreateOneDragonParam();
@@ -616,7 +616,7 @@ public partial class OneDragonFlowViewModel : ViewModel
     }
 
     /// <summary>
-    /// 在当前实例启动一条龙（命令行入口）
+    /// Start a one-stop service in the current instance (command line entry)
     /// </summary>
     private async Task StartOnCurrentInstanceAsync()
     {
@@ -631,18 +631,18 @@ public partial class OneDragonFlowViewModel : ViewModel
             var response = await _soloTaskButtonController.StartOnCurrentInstanceAsync(definition);
             if (!response.Accepted)
             {
-                Toast.Warning(response.ErrorMessage ?? "当前实例拒绝启动一条龙。");
+                Toast.Warning(response.ErrorMessage ?? "The current instance refuses to start a dragon.");
             }
         }
         catch (Exception e)
         {
-            _logger.LogError(e, "命令行启动一条龙失败");
-            Toast.Error($"命令行启动一条龙失败：{e.Message}");
+            _logger.LogError(e, "Failed to start one-stop service from command line");
+            Toast.Error($"Failed to start one-stop service from command line: {e.Message}");
         }
     }
 
     /// <summary>
-    /// 一条龙在任一实例运行结束后，从文件重新读取首领讨伐累计次数：子实例中的累计结果不会自动同步到本进程
+    /// After any instance is finished running, Yilong re-reads the cumulative number of leader defeats from the file: the cumulative results in the sub-instance will not be automatically synchronized to this process.
     /// </summary>
     private void OnSoloTaskButtonRefreshed(object? sender, EventArgs e)
     {
@@ -656,7 +656,7 @@ public partial class OneDragonFlowViewModel : ViewModel
     }
 
     /// <summary>
-    /// 用文件中的首领讨伐累计次数更新已加载的配置
+    /// Update the loaded configuration with the accumulated number of boss defeats in the file
     /// </summary>
     private void ReloadAutoBossCompletedRunCounts()
     {
@@ -671,10 +671,10 @@ public partial class OneDragonFlowViewModel : ViewModel
     }
 
     /// <summary>
-    /// 本进程中的一条龙写入首领讨伐累计次数后，同步到界面上的配置对象
+    /// After a dragon in this process writes the cumulative number of leader defeats, it is synchronized to the configuration object on the interface.
     /// </summary>
-    /// <param name="configName">配置名</param>
-    /// <param name="count">新的累计次数</param>
+    /// <param name="configName">Configuration name</param>
+    /// <param name="count">New accumulated count</param>
     private void OnAutoBossCompletedRunCountSaved(string configName, int count)
     {
         UIDispatcherHelper.BeginInvoke(() =>
@@ -688,7 +688,7 @@ public partial class OneDragonFlowViewModel : ViewModel
     }
 
     /// <summary>
-    /// 生成与 TaskList 中现有 ID 不重复的唯一 ID。
+    /// Generate a unique ID that is not a duplicate of an existing ID in the TaskList.
     /// </summary>
     private string GenerateUniqueTaskId()
     {
@@ -720,7 +720,7 @@ public partial class OneDragonFlowViewModel : ViewModel
         }
 
         SaveConfig();
-        Toast.Success($"已复制任务: {taskItem.Name}");
+        Toast.Success($"Copied tasks: {taskItem.Name}");
     }
 
     [RelayCommand]
@@ -730,7 +730,7 @@ public partial class OneDragonFlowViewModel : ViewModel
 
         TaskList.Remove(taskItem);
         SaveConfig();
-        Toast.Success($"已删除任务: {taskItem.Name}");
+        Toast.Success($"Deleted tasks: {taskItem.Name}");
     }
 
     [RelayCommand]
@@ -739,12 +739,12 @@ public partial class OneDragonFlowViewModel : ViewModel
         if (taskItem == null) return;
         if (SelectedConfig == null)
         {
-            Toast.Warning("请先选择一条龙配置单");
+            Toast.Warning("Please select the one-stop configuration list first");
             return;
         }
         if (!taskItem.IsEnabled)
         {
-            Toast.Warning($"当前任务 <{taskItem.Name}> 已禁用，请先启用后再从此开始执行");
+            Toast.Warning($"The current task <{taskItem.Name}> is disabled, please enable it first and then start execution from here");
             return;
         }
 
@@ -753,7 +753,7 @@ public partial class OneDragonFlowViewModel : ViewModel
         {
             task.IsNextTask = task.Id == taskItem.Id;
         }
-        Toast.Success($"设置从 <{taskItem.Name}> 开始执行任务列表");
+        Toast.Success($"Set the task list to be executed starting from <{taskItem.Name}>");
         SaveConfig();
     }
 
@@ -770,19 +770,19 @@ public partial class OneDragonFlowViewModel : ViewModel
     {
         if (SelectedConfig == null)
         {
-            Toast.Warning("请先选择一条龙配置单");
+            Toast.Warning("Please select the one-stop configuration list first");
             return;
         }
 
         var currentTask = SelectedTask;
         if (currentTask == null)
         {
-            Toast.Warning("请先选择要从此开始执行的任务");
+            Toast.Warning("Please select a task to start from");
             return;
         }
         if (!currentTask.IsEnabled)
         {
-            Toast.Warning($"当前任务 <{currentTask.Name}> 已禁用，请先启用后再从此开始执行");
+            Toast.Warning($"The current task <{currentTask.Name}> is disabled, please enable it first and then start execution from here");
             return;
         }
 
@@ -791,7 +791,7 @@ public partial class OneDragonFlowViewModel : ViewModel
         {
             task.IsNextTask = task.Id == currentTask.Id;
         }
-        Toast.Success($"设置从 <{currentTask.Name}> 开始执行任务列表");
+        Toast.Success($"Set the task list to be executed starting from <{currentTask.Name}>");
         SaveConfig();
     }
 
@@ -800,7 +800,7 @@ public partial class OneDragonFlowViewModel : ViewModel
     {
         if (SelectedConfig == null)
         {
-            Toast.Warning("请先选择一条龙配置单");
+            Toast.Warning("Please select the one-stop configuration list first");
             return;
         }
 
@@ -809,21 +809,21 @@ public partial class OneDragonFlowViewModel : ViewModel
         {
             task.IsNextTask = false;
         }
-        Toast.Success("清除从此执行标记完成");
+        Toast.Success("Clear execution from mark completion");
         SaveConfig();
     }
 
     [RelayCommand]
     private void OnAddConfig()
     {
-        // 添加配置
-        var str = PromptDialog.Prompt("请输入一条龙配置名称", "新增一条龙配置");
+        // Add configuration
+        var str = PromptDialog.Prompt("Please enter the one-stop configuration name", "Added one-stop configuration");
         if (!string.IsNullOrEmpty(str))
         {
-            // 检查是否已存在
+            // Check if it already exists
             if (ConfigList.Any(x => x.Name == str))
             {
-                Toast.Warning($"一条龙配置 {str} 已经存在，请勿重复添加");
+                Toast.Warning($"One-stop configuration {str} already exists, please do not add it again.");
             }
             else
             {
@@ -841,7 +841,7 @@ public partial class OneDragonFlowViewModel : ViewModel
     {
         if (SelectedConfig == null)
         {
-            Toast.Warning("请先选择要删除的配置");
+            Toast.Warning("Please select the configuration you want to delete first");
             return;
         }
 
@@ -849,8 +849,8 @@ public partial class OneDragonFlowViewModel : ViewModel
             ? $"{SelectedConfig.Name[..4]}...{SelectedConfig.Name[^4..]}" 
             : SelectedConfig.Name;
         var result = await ThemedMessageBox.ShowAsync(
-            $"确定要删除配置「{displayName}」吗？", 
-            "删除配置", 
+            $"Are you sure you want to delete the configuration '{displayName}'?", 
+            "Delete configuration", 
             System.Windows.MessageBoxButton.YesNo, 
             ThemedMessageBox.MessageBoxIcon.Question);
         if (result != System.Windows.MessageBoxResult.Yes)
@@ -860,22 +860,22 @@ public partial class OneDragonFlowViewModel : ViewModel
 
         try
         {
-            // 删除对应的JSON文件
+            // Delete the corresponding JSON file
             var configFile = Path.Combine(OneDragonFlowConfigFolder, $"{SelectedConfig.Name}.json");
             if (File.Exists(configFile))
             {
                 File.Delete(configFile);
             }
 
-            // 从列表中移除
+            // Remove from list
             ConfigList.Remove(SelectedConfig);
 
-            // 如果列表为空，创建默认配置
+            // If the list is empty, create a default configuration
             if (ConfigList.Count == 0)
             {
                 var defaultConfig = new OneDragonFlowConfig
                 {
-                    Name = "默认配置"
+                    Name = "Default configuration"
                 };
                 ConfigList.Add(defaultConfig);
                 SelectedConfig = defaultConfig;
@@ -883,27 +883,27 @@ public partial class OneDragonFlowViewModel : ViewModel
             }
             else
             {
-                // 如果还有其他配置，选中第一个
+                // If there are other configurations, select the first one
                 SelectedConfig = ConfigList[0];
             }
 
-            // 更新全局配置名称
+            // Update global configuration name
             Config.SelectedOneDragonFlowConfigName = SelectedConfig.Name;
             
-            // 刷新任务列表
+            // Refresh task list
             LoadDisplayTaskListFromConfig();
             SelectedTask = null!;
             InputScriptGroupName = string.Empty;
             
-            // 保存配置
+            // Save configuration
             SaveConfig();
 
-            Toast.Success("配置删除成功");
+            Toast.Success("Configuration deleted successfully");
         }
         catch (Exception e)
         {
-            _logger.LogError(e, "删除配置时失败");
-            Toast.Error("删除配置时失败");
+            _logger.LogError(e, "Failed when deleting configuration");
+            Toast.Error("Failed when deleting configuration");
         }
     }
 
@@ -912,11 +912,11 @@ public partial class OneDragonFlowViewModel : ViewModel
     {
         if (SelectedConfig == null)
         {
-            Toast.Warning("请先选择要重命名的配置");
+            Toast.Warning("Please select the configuration you want to rename first");
             return;
         }
 
-        var newName = PromptDialog.Prompt("请输入新的配置名称", "重命名配置", SelectedConfig.Name);
+        var newName = PromptDialog.Prompt("Please enter a new configuration name", "Rename configuration", SelectedConfig.Name);
         if (string.IsNullOrEmpty(newName))
         {
             return;
@@ -929,37 +929,37 @@ public partial class OneDragonFlowViewModel : ViewModel
 
         if (ConfigList.Any(x => x.Name == newName))
         {
-            Toast.Warning($"配置名称「{newName}」已存在，请使用其他名称");
+            Toast.Warning($"Configuration name '{newName}' already exists, please use another name");
             return;
         }
 
         try
         {
-            // 保存旧名称
+            // save old name
             var oldName = SelectedConfig.Name;
             
-            // 更新配置名称
+            // Update configuration name
             SelectedConfig.Name = newName;
 
-            // 先写入新文件
+            // Write new file first
             WriteConfig(SelectedConfig);
 
-            // 写入成功后再删除旧文件
+            // Delete the old file after successful writing
             var oldConfigFile = Path.Combine(OneDragonFlowConfigFolder, $"{oldName}.json");
             if (File.Exists(oldConfigFile))
             {
                 File.Delete(oldConfigFile);
             }
 
-            // 更新全局配置名称
+            // Update global configuration name
             Config.SelectedOneDragonFlowConfigName = newName;
 
-            Toast.Success("配置重命名成功");
+            Toast.Success("Configuration rename successful");
         }
         catch (Exception e)
         {
-            _logger.LogError(e, "重命名配置时失败");
-            Toast.Error("重命名配置时失败");
+            _logger.LogError(e, "Failed when renaming configuration");
+            Toast.Error("Failed when renaming configuration");
         }
     }
 }

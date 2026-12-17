@@ -23,7 +23,7 @@ public sealed class CustomHtmlMaskService
     private readonly IMaskWindowHost _maskWindowHost;
 
     /// <summary>
-    /// 游戏运行环境服务；每次使用时读取 Current，没有运行环境即视为没有游戏窗口
+    /// Game running environment service; Current is read every time it is used. If there is no running environment, it is deemed that there is no game window.
     /// </summary>
     private readonly GameRuntimeService _gameRuntimeService;
 
@@ -40,7 +40,7 @@ public sealed class CustomHtmlMaskService
     }
 
     /// <summary>
-    /// HTML 遮罩跟随主遮罩窗口显隐和移动（在 UI 线程触发）
+    /// The HTML mask follows the appearance and movement of the main mask window (triggered in the UI thread)
     /// </summary>
     private void OnMaskWindowStateChanged(object? sender, MaskWindowState state)
     {
@@ -133,7 +133,7 @@ public sealed class CustomHtmlMaskService
             return;
         }
 
-        // 只看当前运行环境，不再沿用上一次绑定留下的句柄
+        // Only look at the current running environment and no longer use the handle left by the last binding.
         if ((_gameRuntimeService.Current?.Window.Handle ?? IntPtr.Zero) == IntPtr.Zero || !_maskWindowHost.State.IsVisible)
         {
             return;

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 using BetterGenshinImpact.Service.I18n;
 
@@ -6,8 +6,8 @@ namespace BetterGenshinImpact.Model;
 
 public enum HotKeyTypeEnum
 {
-    GlobalRegister, // 全局热键
-    KeyboardMonitor, // 键盘监听
+    GlobalRegister, // Global Hotkey
+    KeyboardMonitor, // Keyboard monitoring
 }
 
 public static class HotKeyTypeEnumExtension
@@ -16,8 +16,8 @@ public static class HotKeyTypeEnumExtension
     {
         return type switch
         {
-            HotKeyTypeEnum.GlobalRegister => "全局热键",
-            HotKeyTypeEnum.KeyboardMonitor => "键鼠监听",
+            HotKeyTypeEnum.GlobalRegister => "Global Hotkey",
+            HotKeyTypeEnum.KeyboardMonitor => "Keyboard/Mouse Listener",
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
         };
     }
@@ -26,8 +26,8 @@ public static class HotKeyTypeEnumExtension
     {
         return type switch
         {
-            HotKeyTypeEnum.GlobalRegister => I18nService.Instance.Translate("全局热键"),
-            HotKeyTypeEnum.KeyboardMonitor => I18nService.Instance.Translate("键鼠监听"),
+            HotKeyTypeEnum.GlobalRegister => I18nService.Instance.Translate("Global Hotkey"),
+            HotKeyTypeEnum.KeyboardMonitor => I18nService.Instance.Translate("Keyboard/Mouse Listener"),
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
         };
     }

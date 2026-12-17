@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using BetterGenshinImpact.Core.Config;
 using BetterGenshinImpact.Helpers;
 using OpenCvSharp;
@@ -82,7 +82,7 @@ public class FeatureTransfer
     
     public static void SaveDescMat(Mat descMat)
     {
-        // 删除旧文件
+        // Delete old files
         var fileName = $"{_name}_{TypeName}.mat.png";
         var files = Directory.GetFiles(_rootPath, fileName, SearchOption.AllDirectories);
         foreach (var file in files)

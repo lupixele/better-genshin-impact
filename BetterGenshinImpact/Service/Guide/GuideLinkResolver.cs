@@ -6,30 +6,30 @@ using System.Text.RegularExpressions;
 namespace BetterGenshinImpact.Service.Guide;
 
 /// <summary>
-/// 识别出的可在小窗中打开的链接
+/// Identified links that can be opened in small windows
 /// </summary>
-/// <param name="Url">规范化后的打开地址</param>
-/// <param name="IsVideo">是否为已知视频网站的视频页</param>
-/// <param name="IsBilibili">是否为 B 站链接</param>
+/// <param name="Url">Normalized open address </param>
+/// <param name="IsVideo">Is it the video page of a known video website</param>
+/// <param name="IsBilibili">Whether it is a link to site B</param>
 public sealed record GuideLink(string Url, bool IsVideo, bool IsBilibili);
 
 /// <summary>
-/// 悬浮小窗的链接识别：剪贴板、地址框、地图点位链接的识别与规范化，以及视频标识（见设计文档 7.3、9.4、10.1 节）
+/// Link identification of floating small windows: identification and standardization of clipboard, address box, map point links, and video identification (see sections 7.3, 9.4, and 10.1 of the design document)
 /// </summary>
 public static partial class GuideLinkResolver
 {
     /// <summary>
-    /// 识别剪贴板时允许的最大文本长度，超过时不识别
+    /// The maximum text length allowed when recognizing the clipboard. If it exceeds the text length, it will not be recognized.
     /// </summary>
     public const int MaxTextLength = 1000;
 
     /// <summary>
-    /// B 站搜索地址，地址框输入的不是网址时使用
+    /// B station search address, used when the address box input is not a URL
     /// </summary>
     private const string BilibiliSearchUrl = "https://search.bilibili.com/all?keyword=";
 
     /// <summary>
-    /// 规范化时去掉的跟踪参数（全部小写比较）
+    /// Tracking parameters removed during normalization (all lowercase comparisons)
     /// </summary>
     private static readonly HashSet<string> TrackingParameters = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -39,55 +39,55 @@ public static partial class GuideLinkResolver
     };
 
     /// <summary>
-    /// B 站视频页、番剧页
+    /// B station video page, drama page
     /// </summary>
     [GeneratedRegex(@"https?://(?:www\.|m\.)?bilibili\.com/(?:video/(?:BV[0-9A-Za-z]{10}|av\d+)|bangumi/play/(?:ep|ss)\d+)[^\s""'<>，。]*", RegexOptions.IgnoreCase)]
     private static partial Regex BilibiliVideoUrlRegex();
 
     /// <summary>
-    /// B 站短链接
+    /// Station B short link
     /// </summary>
     [GeneratedRegex(@"https?://(?:b23\.tv|bili2233\.cn)/[0-9A-Za-z]+", RegexOptions.IgnoreCase)]
     private static partial Regex BilibiliShortUrlRegex();
 
     /// <summary>
-    /// 纯文本 BV 号
+    /// Plain text BV number
     /// </summary>
     [GeneratedRegex(@"(?<![0-9A-Za-z])BV[0-9A-Za-z]{10}(?![0-9A-Za-z])")]
     private static partial Regex BvIdRegex();
 
     /// <summary>
-    /// 任意 http、https 网址
+    /// Any http, https URL
     /// </summary>
     [GeneratedRegex(@"https?://[^\s""'<>，。]+", RegexOptions.IgnoreCase)]
     private static partial Regex AnyUrlRegex();
 
     /// <summary>
-    /// 网址路径中的 BV 号
+    /// BV number in URL path
     /// </summary>
     [GeneratedRegex(@"/video/(BV[0-9A-Za-z]{10})", RegexOptions.IgnoreCase)]
     private static partial Regex PathBvRegex();
 
     /// <summary>
-    /// 网址路径中的 av 号
+    /// av number in URL path
     /// </summary>
     [GeneratedRegex(@"/video/av(\d+)", RegexOptions.IgnoreCase)]
     private static partial Regex PathAvRegex();
 
     /// <summary>
-    /// 网址路径中的番剧 ep、ss 号
+    /// The ep and ss numbers of the drama in the URL path
     /// </summary>
     [GeneratedRegex(@"/bangumi/play/(ep|ss)(\d+)", RegexOptions.IgnoreCase)]
     private static partial Regex PathBangumiRegex();
 
     /// <summary>
-    /// 从一段文本中识别第一个可以打开的链接。
-    /// B 站视频、番剧、短链接和纯文本 BV 号总是识别；<paramref name="allowAnyUrl"/> 为 true 时另外接受任意 http、https 网址
+    /// Identify the first link that can be opened from a piece of text.
+    /// Bilibili videos, dramas, short links and plain text BV numbers are always recognized; when <paramref name="allowAnyUrl"/> is true, any http or https URL is also accepted.
     /// </summary>
-    /// <param name="text">剪贴板或其他来源的文本</param>
-    /// <param name="allowAnyUrl">是否接受任意网址</param>
-    /// <param name="link">识别结果</param>
-    /// <returns>识别成功时返回 true</returns>
+    /// <param name="text">Text from clipboard or other source</param>
+    /// <param name="allowAnyUrl">Accept any URL</param>
+    /// <param name="link">Recognition result</param>
+    /// <returns>returns true</returns> when recognition is successful
     public static bool TryResolve(string? text, bool allowAnyUrl, out GuideLink link)
     {
         link = null!;
@@ -106,7 +106,7 @@ public static partial class GuideLinkResolver
         match = BilibiliShortUrlRegex().Match(text);
         if (match.Success)
         {
-            // 短链接由网页跳转到真实地址，打开后再由页面上报视频标识
+            // The short link jumps from the web page to the real address. After opening, the video identification is reported from the page.
             link = new GuideLink(match.Value, true, true);
             return true;
         }
@@ -134,10 +134,10 @@ public static partial class GuideLinkResolver
     }
 
     /// <summary>
-    /// 地址框输入转为打开地址：网址直接打开，像域名的补 https，BV 号打开视频，其他内容按 B 站搜索
+    /// Inputting in the address box will open the address: the URL will be opened directly, like the domain name's https, the BV number will open the video, and other content will be searched according to B site
     /// </summary>
-    /// <param name="input">用户输入</param>
-    /// <returns>打开地址；输入为空时返回 null</returns>
+    /// <param name="input">User input</param>
+    /// <returns>Open the address; return null</returns> when the input is empty
     public static string? FromAddressInput(string? input)
     {
         var text = input?.Trim();
@@ -146,7 +146,7 @@ public static partial class GuideLinkResolver
             return null;
         }
 
-        // B 站分享文本里常带标题等文字，只要包含视频链接或 BV 号就直接打开
+        // Bilibili sharing texts often contain titles and other text. As long as it contains a video link or BV number, it will be opened directly.
         if (TryResolve(text, allowAnyUrl: false, out var link))
         {
             return link.Url;
@@ -157,7 +157,7 @@ public static partial class GuideLinkResolver
             return link.Url;
         }
 
-        // 没有空格、包含点号，视为省略了协议的网址
+        // URLs without spaces and containing dots are regarded as URLs with the protocol omitted.
         if (!text.Contains(' ') && text.Contains('.') && Uri.TryCreate("https://" + text, UriKind.Absolute, out var uri)
             && uri.Host.Contains('.'))
         {
@@ -168,7 +168,7 @@ public static partial class GuideLinkResolver
     }
 
     /// <summary>
-    /// 是否为已知视频网站的视频页：B 站视频、番剧、短链接，YouTube 视频
+    /// Whether it is a video page of a known video website: Bilibili videos, dramas, short links, YouTube videos
     /// </summary>
     public static bool IsVideoUrl(string? url)
     {
@@ -195,7 +195,7 @@ public static partial class GuideLinkResolver
     }
 
     /// <summary>
-    /// 规范化打开地址：移动版 B 站改为桌面版，去掉跟踪参数与片段；无法解析时原样返回
+    /// Standardized opening address: The mobile version of Bilibili is changed to the desktop version, and tracking parameters and fragments are removed; if it cannot be parsed, it will be returned as it is.
     /// </summary>
     public static string Normalize(string url)
     {
@@ -218,10 +218,10 @@ public static partial class GuideLinkResolver
     }
 
     /// <summary>
-    /// 由网址得到视频标识（见设计文档 10.1 节）。打开网页前查找视频记录时使用；网页加载后以页面上报的标识为准
+    /// Get the video identifier from the URL (see Design Document Section 10.1). Used when searching for video records before opening the web page; after the web page is loaded, the logo reported on the page shall prevail.
     /// </summary>
-    /// <param name="url">网址</param>
-    /// <returns>视频标识；无法解析时返回 null</returns>
+    /// <param name="url">Website</param>
+    /// <returns>Video identification; returns null</returns> if it cannot be parsed
     public static string? GetVideoKey(string? url)
     {
         if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri))
@@ -263,7 +263,7 @@ public static partial class GuideLinkResolver
             return null;
         }
 
-        // 其他网站：去掉时间定位参数，其余参数排序后作为标识
+        // Other websites: remove the time positioning parameter, and use the remaining parameters as identifiers after sorting
         var rest = ParseQuery(clean.Query)
             .Where(pair => !pair.Key.Equals("t", StringComparison.OrdinalIgnoreCase))
             .OrderBy(pair => pair.Key, StringComparer.Ordinal)
@@ -273,14 +273,14 @@ public static partial class GuideLinkResolver
     }
 
     /// <summary>
-    /// 是否为 B 站域名
+    /// Is it the domain name of station B?
     /// </summary>
     public static bool IsBilibiliHost(string host) =>
         host.Equals("bilibili.com", StringComparison.OrdinalIgnoreCase)
         || host.EndsWith(".bilibili.com", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// 拆分查询字符串，保持原有的编码，不解码参数值
+    /// Split the query string, keep the original encoding, and do not decode parameter values
     /// </summary>
     private static IEnumerable<KeyValuePair<string, string?>> ParseQuery(string query)
     {

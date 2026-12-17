@@ -9,10 +9,10 @@ using Xunit.Abstractions;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.MapMaskTests;
 
-/// <summary>真实小地图的定位和遮罩范围回归，防止高比例层图的正确定位被错误的固定视口缩放。</summary>
+/// <summary>Return to the positioning and mask range of the real minimap to prevent the correct positioning of high-scale layer maps from being incorrectly scaled by the fixed viewport. </summary>
 public sealed class MiniMapViewportTests(ITestOutputHelper output)
 {
-    /// <summary>新基捷城 Scale=3：独立地形配准得到中心约 (24356.2, 4730.1)、完整小地图宽度约 235.5。</summary>
+    /// <summary>Xinjijie City Scale=3: Independent terrain registration results in a center of approximately (24356.2, 4730.1) and a complete minimap width of approximately 235.5. </summary>
     [Theory]
     [InlineData("minimap-city")]
     [InlineData("minimap-city-4k")]
@@ -22,7 +22,7 @@ public sealed class MiniMapViewportTests(ITestOutputHelper output)
         using var image = new GameCaptureRegion(color.Clone(), 0, 0).DeriveTo1080P();
         var navigation = new NavigationInstance();
         var map = (SceneBaseMapByTemplateMatch)MapManager.GetMap(MapTypes.Teyvat, "TemplateMatch");
-        // 冷启动及已有位置的后续帧都走生产导航入口，不预置候选层或已知坐标。
+        // Cold start and subsequent frames with existing positions all go through the production navigation entrance, without presetting candidate layers or known coordinates.
         for (var frame = 0; frame < 2; frame++)
         {
             var center = navigation.GetPositionStable(image, MapTypes.Teyvat.ToString(), "TemplateMatch", out var result);
@@ -41,7 +41,7 @@ public sealed class MiniMapViewportTests(ITestOutputHelper output)
         }
     }
 
-    /// <summary>成功后的失败帧不能沿用上一次的层比例；全图重试也必须一起替换坐标与元信息。</summary>
+    /// <summary>The failed frame after success cannot use the previous layer ratio; the coordinates and meta-information must also be replaced when retrying the entire image. </summary>
     [Fact]
     public void Match_FailedFrame_DoesNotReturnPreviousLayerInfo()
     {
@@ -53,7 +53,7 @@ public sealed class MiniMapViewportTests(ITestOutputHelper output)
         Assert.NotNull(successResult);
         Assert.Equal(3f, successResult.LayerScale);
 
-        // 固定种子的噪声帧触发局部失败及全图重试，匹配器内部仍保留上一份成功状态。
+        // Noise frames with fixed seeds trigger local failures and full-graph retries, and the previous success status is still retained inside the matcher.
         using var unmatchedImage = new ImageRegion(new Mat(1080, 1920, MatType.CV_8UC3), 0, 0);
         var pixels = new byte[1080 * 1920 * 3];
         new Random(20261115).NextBytes(pixels);

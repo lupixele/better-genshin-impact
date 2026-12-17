@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.Core.Recognition.OpenCv;
+using BetterGenshinImpact.Core.Recognition.OpenCv;
 using BetterGenshinImpact.Helpers.Extensions;
 using Microsoft.Extensions.Logging;
 using OpenCvSharp;
@@ -12,7 +12,7 @@ namespace BetterGenshinImpact.GameTask.AutoGeniusInvokation.Model
         private readonly ILogger _logger = App.GetLogger<Character>();
 
         /// <summary>
-        /// 1-3 所在数组下标一致
+        /// 1-3 have the same array subscripts
         /// </summary>
         public int Index { get; set; }
 
@@ -22,63 +22,63 @@ namespace BetterGenshinImpact.GameTask.AutoGeniusInvokation.Model
 
 
         /// <summary>
-        /// 是否被打败
+        /// whether to be defeated
         /// </summary>
         public bool IsDefeated { get; set; }
 
         /// <summary>
-        /// 充能点
+        /// charging point
         /// </summary>
         public int Energy { get; set; }
 
         /// <summary>
         /// hp
-        /// -2 未识别到
+        /// -2 not recognized
         /// </summary>
         public int Hp { get; set; } = -2;
 
 
         /// <summary>
-        /// 充能点来自于图像识别
+        /// Charging points come from image recognition
         /// </summary>
         public int EnergyByRecognition { get; set; }
 
         /// <summary>
-        /// 角色身上的负面状态
+        /// Negative status of the character
         /// </summary>
         public List<CharacterStatusEnum> StatusList { get; set; } = [];
 
         /// <summary>
-        /// 角色区域
+        /// character area
         /// </summary>
         public Rect Area { get; set; }
 
         /// <summary>
-        /// 血量上方区域，用于判断是否出战
+        /// The area above the blood volume is used to determine whether to go into battle.
         /// </summary>
         public Rect HpUpperArea { get; set; }
 
         public override string ToString()
         {
             StringBuilder sb = new();
-            sb.Append($"角色{Index}，");
+            sb.Append($"Role{Index},");
             if (Hp != -2)
             {
                 sb.Append($"HP={Hp}，");
             }
-            sb.Append($"充能={EnergyByRecognition}，");
+            sb.Append($"Charge={EnergyByRecognition},");
             if (StatusList?.Count > 0)
             {
-                sb.Append($"状态：{string.Join(",", StatusList)}");
+                sb.Append($"Status:{string.Join(',', StatusList)}");
             }
 
             return sb.ToString();
         }
 
         /// <summary>
-        /// 选择该角色作为首个出战角色
+        /// Select this character as the first character to play
         /// </summary>
-        /// <param name="control">本次对局的游戏操控对象</param>
+        /// <param name="control">The game controlled object in this game</param>
         public void ChooseFirst(GeniusInvokationControl control)
         {
             ClickExtension.Move(control.MakeOffset(Area.GetCenterPoint()))
@@ -88,45 +88,45 @@ namespace BetterGenshinImpact.GameTask.AutoGeniusInvokation.Model
         }
 
         /// <summary>
-        /// 切换到该角色
+        /// Switch to this role
         /// </summary>
-        /// <param name="control">本次对局的游戏操控对象</param>
+        /// <param name="control">The game controlled object in this game</param>
         public bool SwitchLater(GeniusInvokationControl control)
         {
             control.ClickGameWindowCenter();
             control.Sleep(800);
             var p = control.MakeOffset(Area.GetCenterPoint());
-            // 选择角色
+            // Select role
             p.Click();
 
-            // 点击切人按钮
+            // Click the cut button
             control.ActionPhasePressSwitchButton();
             return true;
         }
 
         /// <summary>
-        /// 角色被打败的时候双击角色牌重新出战
+        /// When a character is defeated, double-click the character card to re-enter the battle.
         /// </summary>
-        /// <param name="control">本次对局的游戏操控对象</param>
+        /// <param name="control">The game controlled object in this game</param>
         /// <returns></returns>
         public void SwitchWhenTakenOut(GeniusInvokationControl control)
         {
-            _logger.LogInformation("有角色被打败,当前选择{Name}出战", Name);
+            _logger.LogInformation("A character has been defeated. Currently, {Name} is selected to fight.", Name);
             var p = control.MakeOffset(Area.GetCenterPoint());
-            // 选择角色
+            // Select role
             p.Click();
-            // 双击切人
+            // Double click to cut people
             control.Sleep(500);
             p.Click();
             control.Sleep(300);
         }
 
         /// <summary>
-        /// 使用技能，元素骰子不足时自动烧牌
+        /// Use skills to automatically burn cards when there are not enough elemental dice.
         /// </summary>
-        /// <param name="control">本次对局的游戏操控对象</param>
-        /// <param name="skillIndex">技能编号</param>
-        /// <param name="duel">对局对象</param>
+        /// <param name="control">The game controlled object in this game</param>
+        /// <param name="skillIndex">Skill number</param>
+        /// <param name="duel">Play against </param>
         public bool UseSkill(GeniusInvokationControl control, int skillIndex, Duel duel)
         {
             var res = control.ActionPhaseAutoUseSkill(skillIndex, Skills[skillIndex].SpecificElementCost, Skills[skillIndex].Type, duel);
@@ -136,7 +136,7 @@ namespace BetterGenshinImpact.GameTask.AutoGeniusInvokation.Model
             }
             else
             {
-                _logger.LogWarning("没有足够的手牌或元素骰子释放技能");
+                _logger.LogWarning("Not enough hand cards or elemental dice to cast skill");
                 return false;
             }
         }

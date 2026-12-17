@@ -6,9 +6,9 @@ using System.Linq;
 namespace BetterGenshinImpact.GameTask.AutoCombo.ComboBuild;
 
 /// <summary>
-/// 角色档案：角色名、战术描述与类别标签
-/// Tags 可同时存多个，如 ["雷元素", "月兆"]；元素用"X元素"，月反应体系用"月兆"，星反应体系用"星之楔"
-/// 作为描述覆盖项存入配置时只使用 Name/Description，Tags 由内置档案决定
+/// Character Profile: Character Name, Tactics Description, and Category Tags
+/// Multiple Tags can be stored at the same time, such as ["Thunder Element", "Moon Sign"]; use "X Element" for elements, "Moon Sign" for moon reaction systems, and "Star Wedge" for star reaction systems.
+/// Only Name/Description is used when saving the configuration as a description overlay. Tags are determined by the built-in file.
 /// </summary>
 public sealed record AvatarProfile
 {
@@ -25,209 +25,209 @@ public sealed record AvatarProfile
 }
 
 /// <summary>
-/// 标签两两交叉描述（如"火元素 + 水元素 → 蒸发"类反应知识）
-/// 稀疏录入：只录实际存在交互的标签对（如火元素与月兆无交互则不录），顺序无关
+/// Tags are described in pairs (such as "fire element + water element → evaporation" reaction knowledge)
+/// Sparse entry: only record pairs of tags that actually interact (for example, if the fire element and the moon sign have no interaction, they will not be recorded), and the order does not matter.
 /// </summary>
 internal sealed record TagPairProfile(string TagA, string TagB, string Description);
 
 /// <summary>
-/// 角色战术描述表（供 LLM 建树提示词使用）
-/// Name 必须与 DefaultAutoFightConfig.CombatAvatarNames 中的标准角色名一致，静态构造时校验
-/// 旅行者、荧、空、奇偶（主角类，元素随命途变化）暂不支持
+/// Character tactics description table (for LLM establishment prompt words)
+/// Name must be consistent with the standard role name in DefaultAutoFightConfig.CombatAvatarNames, and is verified during static construction
+/// Traveler, Ying, Sora, Odd and Even (protagonist type, elements change with fate) are not supported at the moment.
 /// </summary>
 internal static class AvatarProfiles
 {
     /// <summary>
-    /// 内置档案覆盖的角色名（已剔除暂不支持的角色），供下拉选择
+    /// Character names covered by built-in files (characters that are currently unsupported have been eliminated) for drop-down selection
     /// </summary>
     public static List<string> GetProfileNames() => Profiles.Select(p => p.Name).ToList();
 
     /// <summary>
-    /// 角色战术描述：定位、技能要点、连招注意事项，自由文本
+    /// Character tactical description: positioning, skill points, combo notes, free text
     /// </summary>
     private static readonly List<AvatarProfile> Profiles =
     [
-        new("神里绫华", "基础攻击为物理伤害；E技能冲刺造成冰伤并挂冰，并在6秒内提升自身普攻和重击伤害；Q技能持续5秒造成大量冰伤。不长时间站场。", ["冰元素"]),
-        new("琴", "基础攻击为物理伤害；E技能造成风伤并可把敌人击飞；Q技能持续10秒造成大范围风伤并持续治疗全队。可短驻场。", ["风元素"]),
-        new("丽莎", "基础攻击为雷属性；E技能点按造成雷伤；Q技能造成持续15秒雷伤并挂雷。不站场。", ["雷元素"]),
-        new("芭芭拉", "基础攻击为水属性；E技能持续15秒，期间挂水并周期治疗前台角色，并且期间自身的普攻和重击可以治疗全队；Q技能瞬发大量治疗全队。不站场。", ["水元素"]),
-        new("凯亚", "基础攻击为物理伤害；E技能造成冰伤并挂冰；Q技能开启后台持续8秒冰伤并挂冰。不站场。", ["冰元素"]),
-        new("迪卢克", "基础攻击为物理伤害；E技能可连续施放三次，造成三段火伤；Q技能造成大范围火伤。可站场", ["火元素"]),
-        new("雷泽", "基础攻击为物理伤害；E技能造成雷伤并挂雷；Q技能持续15秒强化自身，在自身普攻时附带雷伤。可站场。", ["雷元素"]),
-        new("安柏", "基础攻击普攻与下落为物理伤害，重击满蓄力为火伤；E技能放置延迟爆炸物；Q技能造成范围火伤。不站场。", ["火元素"]),
-        new("温迪", "基础攻击普攻与下落为物理伤害，重击满蓄力为风伤；E技能点按造成风伤并小范围聚怪；Q技能持续8秒大范围聚怪并扩散。不站场。", ["风元素"]),
-        new("香菱", "基础攻击为物理伤害；E技能放置持续喷火的召唤物挂火；Q技能后台持续大量火伤，持续10秒。不站场。", ["火元素"]),
-        new("北斗", "基础攻击为物理伤害；E技能点按造成雷伤并挂雷；Q技能造成雷伤、开启雷盾，并在15秒内为全队角色普攻和重击命中时附加雷伤和挂雷。不站场。", ["雷元素"]),
-        new("行秋", "基础攻击为物理伤害；E技能造成水伤并挂水；Q技能持续15秒后台协同全队的普攻造成水伤和挂水并给前台减伤。不站场。", ["水元素"]),
-        new("魈", "基础攻击为物理伤害；E技能突进造成风伤，可连续使用2次；Q技能持续15秒，期间基础攻击伤害提升并转为风伤、加强自身跳跃，期间应通过[跳跃-普攻]打出下落攻击，但持续损失生命值，退场时解除。", ["风元素"]),
-        new("凝光", "基础攻击为岩属性；E技能造成岩伤并放置屏障；Q技能造成大量岩伤。可短驻场，使用3次普攻1次重击的顺序进行输出。", ["岩元素"]),
-        new("可莉", "基础攻击为火属性；E技能造成火伤并挂火；Q技能在自身站场期间连续造成火伤，持续至多10秒或直到退场。可短暂站场，使用普攻重击交替攻击。", ["火元素"]),
-        new("钟离", "基础攻击为物理伤害；E技能长按生成护盾；Q技能石化控场并造成岩伤。不站场。", ["岩元素"]),
-        new("菲谢尔", "基础攻击普攻与下落为物理伤害，重击满蓄力为雷伤；E技能放置后台持续雷伤和挂雷的召唤物，持续10秒，必须手动设置冷却为25秒；Q技能造成雷伤并刷新召唤物。不站场。", ["雷元素"]),
-        new("班尼特", "基础攻击为物理伤害；E技能造成火伤；Q技能在12秒内提供全队攻击力加成与持续治疗。不站场输出。", ["火元素"]),
-        new("达达利亚", "基础攻击弓形态普攻与下落为物理伤害，重击满蓄力为水伤；E技能切换近战形态挂水，再次按E切回远程；Q技能造成大范围水伤。", ["水元素"]), // todo
-        new("诺艾尔", "基础攻击为物理伤害；E技能生成护盾；Q技能持续15秒强化自身站场输出，退场时失效。可在Q期间输出。", ["岩元素"]),
-        new("七七", "基础攻击为物理伤害；E技能持续15秒，造成冰伤害并治疗场上角色；Q技能造成冰伤害，并对敌人附加诅咒，在15秒内任意角色对被诅咒的敌人造成伤害时可以回血。不站场。", ["冰元素"]),
-        new("重云", "基础攻击为物理伤害；E技能造成冰伤，并在12秒内为队伍中近战武器角色附加冰元素和提高普攻的速度；Q技能造成三段冰伤。不站场。", ["冰元素"]),
-        new("甘雨", "基础攻击普攻与下落为物理伤害，重击为蓄力冰伤；E技能造成冰伤并放置持续5秒的嘲讽物；Q技能在15秒内后台持续冰伤并挂冰。目前不站场。", ["冰元素"]),
-        new("阿贝多", "基础攻击为物理伤害；E技能放置后台协同岩伤的召唤物；Q技能造成大范围岩伤。默认定位为后台副C，常规循环为：放E后立刻切走，召唤物在后台自动输出，仅危局补Q切上来放完切走。不站场。", ["岩元素"]),
-        new("迪奥娜", "基础攻击普攻与下落为物理伤害，重击满蓄力为冰伤；E技能长按生成冰护盾；Q技能在12秒内持续挂冰并治疗。不站场。", ["冰元素"]),
-        new("莫娜", "基础攻击为水属性；E技能放置持续5秒的嘲讽物挂水；Q技能挂水并在至少4秒内使敌人受增伤。不站场。", ["水元素"]),
-        new("刻晴", "基础攻击为物理伤害；E技能位移造成雷伤并挂雷；Q技能造成大范围雷伤。可短暂站场，使用重击普攻交替攻击。", ["雷元素"]),
-        new("砂糖", "基础攻击为风属性；E技能点按造成风伤并小范围聚怪扩散；Q技能造成6秒持续风伤并聚怪扩散。不站场。", ["风元素"]),
-        new("辛焱", "基础攻击为物理伤害；E技能造成火伤并生成护盾；Q技能造成火伤并击飞。默认定位为护盾物理辅，常规循环为：E开盾挂火后切走。不站场输出。", ["火元素"]),   // todo 掺杂“默认定位”文本的都是要调整的
-        new("罗莎莉亚", "基础攻击为物理伤害；E技能突进造成冰伤；Q技能在8秒内持续造成冰伤。不站场。", ["冰元素"]),
-        new("胡桃", "基础攻击为物理伤害；E技能强化自身状态9秒，大幅提升攻击力、将基础攻击变为火伤、强化重击，自身退场时解除，E状态结束或解除时还会提升其他队友暴击12秒；Q技能造成范围火伤并回血。可在E期间站场。", ["火元素"]),
-        new("枫原万叶", "基础攻击为物理伤害；E技能造成风伤、跳起并使自身能使用1次附带风伤和牵引效果的下落攻击，必须跟随E立刻打出1次普攻以完成这次下落攻击；Q技能在8秒内持续造成风伤。不站场。", ["风元素"]),
-        new("烟绯", "基础攻击为火属性；E技能造成火伤并挂火；Q技能造成范围火伤。默认定位为前台站场主C，常规循环为：E接重击普攻输出，打一套切走。可站场。", ["火元素"]),
-        new("宵宫", "基础攻击普攻为物理伤害，重击蓄力为火伤；E技能持续10秒，强化普攻并使其变为火伤，退场时失效；Q技能造成火伤并在10秒内当其他队友的基础攻击、元素战技、元素爆发命中时造成额外火伤。", ["火元素"]),
-        new("托马", "基础攻击为物理伤害；E技能突进造成火伤并生成护盾；Q技能造成范围火伤并在15秒内使全队普攻附带范围火伤。不站场。", ["火元素"]),
-        new("优菈", "基础攻击为物理伤害；E技能点按造成冰伤并获得冷酷之心效果，最多叠加2层，持续18秒；Q技能造成冰伤并召唤跟随自己的光降之剑，至多持续7秒，期间普攻命中为其积攒能量，结束后降下造成大量物理伤害，退场时立即爆发。", ["冰元素"]), // todo
-        new("雷电将军", "基础攻击为物理伤害；E技能造成雷伤并挂雷，之后25秒内队友攻击时进行协同雷属性攻击；Q技能造成大量雷伤，之后7秒内基础攻击伤害提升并转为雷伤，攻击命中时为全队回复能量，退场时解除。可站场。", ["雷元素"]),
-        new("早柚", "基础攻击为物理伤害；E技能造成风伤；Q技能在12秒内造成持续风伤并治疗场上角色。不输出。", ["风元素"]),
-        new("珊瑚宫心海", "基础攻击为水属性；E技能放置持续挂水并治疗的召唤物；Q技能强化自身站场挂水与治疗。默认定位为挂水治疗辅助，常规循环为：E挂水后台奶后切走，需要时切上Q站场补挂水治疗。不站场输出。", ["水元素"]),
-        new("五郎", "基础攻击普攻与下落为物理伤害，重击满蓄力为岩伤；E技能造成岩伤并在10秒内提升前台角色防御；Q技能造成范围岩伤并在9秒内持续造成岩伤并提升全队防御。不站场。", ["岩元素"]),
-        new("九条裟罗", "基础攻击普攻与下落为物理伤害，重击满蓄力为雷伤；E技能造成雷伤并给前台加攻击；Q技能造成范围雷伤。默认定位为雷系攻击拐，常规循环为：E给主C加攻后切走，Q仅补雷或收尾。不站场。", ["雷元素"]),
-        new("荒泷一斗", "基础攻击为物理伤害；E技能投掷召唤物造成岩伤并嘲讽敌人，持续6秒；Q技能持续11秒，期间基础攻击伤害提升并转为岩伤，退场时解除。推荐站场输出。", ["岩元素"]),
-        new("八重神子", "基础攻击为雷属性；E技能放置后台挂雷的召唤物；Q技能造成大范围雷伤。不站场。", ["雷元素"]),
-        new("鹿野院平藏", "基础攻击为风属性；E技能造成风伤；Q技能造成大范围风伤并轻微聚怪。自身触发扩散可增强下一次E技能伤害", ["风元素"]),
-        new("夜兰", "基础攻击普攻与下落为物理伤害，重击满蓄力为水伤；E技能突进造成水伤并挂水；Q技能后台高频挂水并给前台增伤。默认定位为后台挂水副C兼增伤，常规循环为：E挂水后开Q切走。不站场。", ["水元素"]),
-        new("绮良良", "基础攻击为物理伤害；E技能造成范围草伤并生成草护盾；Q技能造成范围草伤。不站场。", ["草元素"]),
-        new("埃洛伊", "基础攻击普攻与下落为物理伤害，重击满蓄力为冰伤；E技能造成冰伤并在10秒内强化自身普攻并提升攻击力；Q技能造成范围冰伤。可在E期间站场。", ["冰元素"]),
-        new("申鹤", "基础攻击为物理伤害；E技能点按造成冰伤并给前台增加普攻重击下落伤害；Q技能开启冰伤领域。默认定位为冰系专拐，常规循环为：冰C上台前切申鹤E后切走，Q仅冰C爆发前补。不站场。", ["冰元素"]), // todo
-        new("云堇", "基础攻击为物理伤害；E技能点按造成岩伤；Q技能造成岩伤并在12秒内提升全队普攻伤害。不站场不输出。", ["岩元素"]),
-        new("久岐忍", "基础攻击为物理伤害；E技能持续12秒，提供后台范围雷伤和挂雷并周期治疗前台角色；Q技能造成雷伤。不站场。", ["雷元素"]),
-        new("神里绫人", "基础攻击为物理伤害；E技能持续6秒，期间普攻强化为水伤并挂水，自身退场时解除；Q技能持续造成18秒水伤，期间提高所有角色普攻伤害。", ["水元素"]),
-        new("柯莱", "基础攻击普攻与下落为物理伤害，重击满蓄力为草伤；E技能草伤并后台草伤并挂草3秒；Q技能持续6秒草伤并挂草。不站场。", ["草元素"]),
-        new("多莉", "基础攻击为物理伤害；E技能造成多段雷伤；Q技能持续12秒，为前台角色回能与治疗并挂雷。不站场。", ["雷元素"]),
-        new("提纳里", "基础攻击普攻与下落为物理伤害，重击蓄力为草伤；E技能造成草伤，并在8秒内嘲讽；Q技能造成多段草伤。", ["草元素"]),
-        new("妮露", "基础攻击为物理伤害；E技能两段造成水伤并开启绽放强化状态；Q技能造成水伤并挂水。默认定位为绽放特化辅助，常规循环为：E两段开强化状态后切走，双水双草队中不站场。", ["水元素"]),
-        new("赛诺", "基础攻击为物理伤害；E技能造成雷伤并进入前台强化普攻的状态；Q技能延长该状态。默认定位为前台主C，常规循环为：草系挂草后切赛诺开E普攻重击站场，状态快结束开Q延续继续输出。典型长站场。", ["雷元素"]),
-        new("坎蒂丝", "基础攻击为物理伤害；E技能点按造成水伤；Q技能造成水伤并在9秒内提升全队普攻伤害，期间队伍中近战角色获得水附魔。不站场。", ["水元素"]),
-        new("纳西妲", "基础攻击为草属性；E技能点按持续草伤和挂草，长按无法适配禁止使用；Q技能开启给全队增伤的领域。不站场。", ["草元素"]),
-        new("莱依拉", "基础攻击为物理伤害；E技能生成冰护盾并后台协同挂冰；Q技能在12秒内持续造成冰伤。不站场。", ["冰元素"]),
-        new("流浪者", "基础攻击为风属性；E技能造成风伤并进入强化状态，期间普攻和重击强化为更高的风伤，状态持续最多10秒，期间再次按E会提前结束状态；Q技能造成多段风伤，若在E状态中施放会结束该状态。", ["风元素"]),
-        new("珐露珊", "基础攻击普攻与下落为物理伤害，重击为蓄力风伤；E技能造成风伤并减风抗；Q技能在12秒内给全队增加风伤并降低敌人风抗。不站场。", ["风元素"]),
-        new("瑶瑶", "基础攻击为物理伤害；E技能放置持续10秒挂草并治疗的召唤物；Q技能状态持续5秒，期间召唤挂草并治疗的召唤物，期间应保持跳跃以提升效果，退场失效并清除召唤物。不站场。", ["草元素"]),
-        new("艾尔海森", "基础攻击为物理伤害；E技能开启后应使用本角色进行普攻重击若干次（造成草伤并挂草）；Q技能造成大范围草伤。默认定位为前台主C，常规循环为：挂雷后切艾尔海森开E普攻重击站场，Q收尾切走。可站场。", ["草元素"]),
-        new("迪希雅", "基础攻击为物理伤害；E技能造成火伤并挂火；Q技能开启后应使用自身进行4秒普通攻击，期间无法重击或下落攻击。默认定位为后台挂火副C，也可站场普攻。", ["火元素"]),
-        new("米卡", "基础攻击为物理伤害；E技能造成冰伤并给全队加攻速；Q技能开启治疗与加攻速的领域。默认定位为攻速奶辅，常规循环为：物理主C上台前切米卡E接Q切走。不站场。", ["冰元素"]),
-        new("卡维", "基础攻击为物理伤害；E技能造成草伤并开启强化状态，之后应使用本角色进行普攻若干次（造成草伤）；Q技能强化该状态并造成草伤。默认定位为绽放特化前台，常规循环为：绽放队切卡维开E站场几秒引爆种子切走。可短站场。", ["草元素"]),
-        new("白术", "基础攻击为草属性；E技能造成草伤并治疗；Q技能在14秒内持续造成草伤并治疗前台角色，期间还会持续产生草盾。不站场。", ["草元素"]),
-        new("琳妮特", "基础攻击为物理伤害；E技能造成风伤；Q技能在12秒内造成风伤并附加接触到的其他元素伤害，期间还能嘲讽。不站场。", ["风元素"]),
-        new("林尼", "基础攻击普攻与下落为物理伤害，重击为蓄力火伤；E技能造成火伤并挂火；Q技能造成火伤爆发。默认定位为前台重击主C，常规循环为：挂水后切林尼E接重击输出，Q收尾切走。可站场重击不平A。", ["火元素"]),
-        new("菲米尼", "基础攻击为物理伤害；E技能造成冰伤，并在10秒内使接下来自身的5次普攻附带冰伤且最后一次威力加强；Q技能造成冰伤并进入强化状态10秒，强化E技能并重置和缩短冷却，即可连续打E技能循环，退场失效。", ["冰元素"]),
-        new("莱欧斯利", "基础攻击为冰属性；E技能进入前台强化普攻重击的状态；Q技能造成冰伤。默认定位为前台站场主C，常规循环为：挂元素后切莱欧斯利开E普攻重击站场，Q收尾切走。典型站场。", ["冰元素"]), // todo
-        new("那维莱特", "基础攻击为水属性；E技能产生水滴，重击吸收水滴打出强化重击；Q技能造成水伤。默认定位为前台重击主C，常规循环为：切那维莱特E后长按重击站场输出，打满切走。典型长站场重击C。", ["水元素"]),
-        new("夏洛蒂", "基础攻击为冰属性；E技能点按造成范围冰伤和6秒持续冰伤；Q技能造成4秒持续冰伤并治疗全队。不站场。", ["冰元素"]),
-        new("芙宁娜", "基础攻击为物理伤害；E技能点按后台持续挂水造成水伤；Q技能按全队生命值变动给全队增伤。默认定位为全队增伤副C兼后台挂水，常规循环为：E挂水后切走，主C输出中段切她开Q增伤再切走。不站场。", ["水元素"]), // todo
-        new("夏沃蕾", "基础攻击为物理伤害；E技能造成火伤并在12秒内持续治疗前台角色；Q技能造成二段范围火伤。不站场。", ["火元素"]),
-        new("娜维娅", "基础攻击为物理伤害；E技能点按造成岩伤，越贴近敌人伤害越高，可连续点按两次；Q技能岩伤爆发。默认定位为前台岩C，常规循环为：切娜维娅E后普攻重击站场，Q收尾切走。可站场。", ["岩元素"]),
-        new("嘉明", "基础攻击为物理伤害；E技能跳起并使自身能使用1次附带火伤的下落攻击，必须跟随E立刻打出1次普攻以完成这次下落攻击；Q技能造成范围火伤并进入强化状态12秒，期间可以使用额外的E技能，退场失效。", ["火元素"]),
-        new("闲云", "基础攻击为风属性；E技能造成风伤并飞跃，使用方法为连续点按1-3次，必须紧跟1次普攻完成降落；Q技能持续治疗16秒，期间加强跳跃并为下落攻击附带风伤8次，在次数范围内可使用任意角色以[跳跃-普攻]打出下落攻击进行输出。不站场。", ["风元素"]),
-        new("千织", "基础攻击为物理伤害；E技能召唤后台持续岩伤的召唤物；Q技能造成岩伤。默认定位为后台岩副C，常规循环为：E后切走，岩队补后台不站场。", ["岩元素"]),
-        new("希格雯", "基础攻击普攻与下落为物理伤害，重击为蓄力水伤；E技能点按造成水伤并持续治疗全队；Q技能造成水伤并治疗全队。默认定位为水奶辅，常规循环为：E挂水治疗后切走，血低时Q。不站场。", ["水元素"]),
-        new("阿蕾奇诺", "基础攻击为物理伤害；E技能标记敌人后开启强化状态，之后应使用本角色进行普攻重击若干次，造成火伤并挂火；Q技能造成火伤并回血。默认定位为前台站场主C，常规循环为：挂水或冰后切阿蕾奇诺开E普攻重击站场，Q收尾切走。典型站场，自带回血。", ["火元素"]),
-        new("赛索斯", "基础攻击普攻与下落为物理伤害，重击为蓄力雷伤；E技能造成范围雷伤并后撤；Q技能进入强化状态8秒，期间自身普攻变为雷伤并被视为重击伤害，期间无法使用重击，退场后解除。", ["雷元素"]),
-        new("克洛琳德", "基础攻击为物理伤害；E技能进入强化普攻重击并吸血的状态，普攻重击造成雷伤并挂雷；Q技能造成雷伤。默认定位为前台站场主C，常规循环为：挂元素后切克洛琳德开E普攻重击站场，Q收尾切走。典型站场。", ["雷元素"]), // todo
-        new("艾梅莉埃", "基础攻击为物理伤害；E技能放置后台持续草伤的机关；Q技能造成草伤并强化草伤。默认定位为后台草副C，常规循环为：E后切走，燃烧/激化队补草不站场。", ["草元素"]),
-        new("卡齐娜", "基础攻击为物理伤害；E技能点按造成岩伤并后台持续岩伤；E技能长按进入陀螺状态，期间最多6次加强自身普攻造成范围岩伤；Q技能造成范围岩伤。不站场。", ["岩元素"]),
-        new("基尼奇", "基础攻击为物理伤害；E技能点按进入强化重击的状态，期间可再次按E造成大量草伤；Q技能草伤爆发。默认定位为前台重击主C，常规循环为：切基尼奇E接重击站场，可再按E爆发，Q收尾，结束切走。身边无敌时不要使用E，否则会位移脱离战场。", ["草元素"]), // todo
-        new("玛拉妮", "基础攻击为水属性；E技能进入冲撞状态挂水；Q技能造成水伤。默认定位为前台冲撞主C，常规循环为：挂火后切玛拉妮开E冲撞站场，结束切走。", ["水元素"]), // todo
-        new("希诺宁", "基础攻击为物理伤害；E技能暂时无法适配不要单独使用，仅可在E后紧跟两次普攻命中敌人的序列中使用，以激活减抗；Q技能自动治疗全队或造成岩伤。默认定位为减抗治疗辅，常规循环为：切希诺宁E接两次普攻后切走，Q血低时补。不站场。", ["岩元素"]), // todo
-        new("恰斯卡", "基础攻击普攻与下落为物理伤害，重击满蓄力为风伤；E技能点按进入悬浮状态10秒，期间长按2秒重击造成风伤和队友元素伤害，不应打满10秒而是在第4次重击后再按E提前结束悬浮；Q技能风伤爆发。", ["风元素"]),
-        new("欧洛伦", "基础攻击普攻与下落为物理伤害，重击满蓄力为雷伤；E技能造成雷伤并挂雷；Q技能造成范围雷伤并在9秒内持续嘲讽并造成雷伤和挂雷。不站场。", ["雷元素"]),
-        new("玛薇卡", "基础攻击为物理伤害；E技能点按在12秒内持续造成火伤，或长按在7秒内使自身基础攻击变为火伤。必须手动设置冷却为15秒；Q技能造成大量范围火伤，并在7秒内提升自身普攻和重击伤害，退场失效。Q技能需要包括自身在内的队伍成员消耗夜魂值或普攻为其充能。", ["火元素"]),
-        new("茜特菈莉", "基础攻击为冰属性；E技能开启冰伤护盾并在夜魂值大于50时持续挂冰和冰伤；Q技能造成冰伤并回复夜魂值。不站场。", ["冰元素"]),
-        new("蓝砚", "基础攻击为风属性；E技能点按向前突进并生成风护盾；Q技能风伤并聚怪。不站场。", ["风元素"]),
-        new("梦见月瑞希", "基础攻击为风属性；E技能进入悬浮状态5到10秒或直到再次按E，自身在场期间自动造成风伤并提升全队扩散伤害，但无法普攻重击，期间应保持左右交替行走，退场失效；Q技能造成风伤，并持续12秒产生不稳定风伤和治疗。仅利用E技能机制输出。", ["风元素"]),
-        new("伊安珊", "基础攻击为物理伤害；E技能向前突进造成雷伤，并使得自身在5秒内的仅1次普攻造成额外范围雷伤；Q技能造成雷伤并在12秒内给前台加攻，需先E、再普攻1次、最后再Q才能最大化加攻效果。不站场。", ["雷元素"]),
-        new("瓦雷莎", "基础攻击为雷属性；E技能点按向前突进造成雷伤并强化下落攻击；Q技能造成大量雷伤。默认定位为前台下落主C，常规循环为：切瓦雷莎E后下落攻击站场，Q收尾，结束切走。", ["雷元素"]), // todo
-        new("爱可菲", "基础攻击为物理伤害；E技能点按造成冰伤并在20秒内持续后台挂冰和冰伤；Q技能造成冰伤并治疗全队并在9秒内持续治疗前台角色。不站场。", ["冰元素"]),
-        new("伊法", "基础攻击为风属性；E技能进入浮空状态最多10秒或直到再次按E，期间加强自身普攻造成风伤并治疗全队，不再普攻后必须再次按E确保及时降落，降落前无法切人；Q技能风伤并聚怪。不站场。", ["风元素"]),
-        new("丝柯克", "基础攻击为物理伤害；E技能点按开启强化状态约8秒，期间自身基础攻击变为冰伤，应以2份以上普攻和1份重击的比例输出，期间应施放额外Q技能以获得普攻加强的效果。E技能长按累计特殊能量；Q技能造成大量范围冰伤。", ["冰元素"]),
-        new("塔利雅", "基础攻击为物理伤害；E技能点按放置陷阱，敌人触碰时引爆造成水伤；Q技能造成水伤并提供攻速加成与护盾。默认定位为水攻速盾辅，常规循环为：主C上台前切塔利雅E后切走，Q补攻速护盾。不站场。", ["水元素"]),
-        new("伊涅芙", "基础攻击为物理伤害；E技能开护盾并在20秒内持续造成雷伤和挂雷；Q技能大量雷伤并刷新E持续时间。不站场。", ["雷元素", "月兆"]),
-        new("菈乌玛", "基础攻击为草属性；E技能点按展开跟随前台持续挂草并减水草抗的领域；Q技能提升全队绽放类反应伤害。默认定位为绽放专拐，常规循环为：E铺场后切走，绽放队主C输出前开Q。不站场。", ["草元素", "月兆"]), // todo
-        new("菲林斯", "基础攻击为物理伤害；E技能开启强化状态10秒，期间自身普攻和重击变为雷伤，无法下落攻击，期间可使用额外的E技能和Q技能，下场时失去强化；Q技能造成多段范围雷伤。可站场。", ["雷元素", "月兆"]),
-        new("爱诺", "基础攻击为物理伤害；E技能造成水伤并突进至敌人身边挂水；Q技能持续14秒后台造成水伤和挂水。不站场。", ["水元素", "月兆"]),
-        new("奈芙尔", "基础攻击为草属性；E技能突进进入强化重击的状态，期间重击造成草伤并消耗队伍草露；Q技能造成草伤。默认定位为前台重击主C，常规循环为：铺水草触发月绽放积攒草露后切奈芙尔开E，重击站场输出两三轮切走。典型短站场，无草露时不切她站场。", ["草元素", "月兆"]), // todo
-        new("杜林", "基础攻击为物理伤害；E技能点按后需紧跟一次普攻才能完成启动，造成火伤并恢复能量；Q技能造成火伤并开启后台持续火伤。默认定位为后台火副C，常规循环为：E接普攻启动后开Q切走，后台持续火伤供反应。不站场。", ["火元素"]),
-        new("雅珂达", "基础攻击普攻与下落为物理伤害，重击满蓄力为风伤；E技能难以适配，禁止使用；Q技能风伤并在12秒内持续治疗前台和后台血量最低成员。不站场。", ["风元素", "月兆"]),
-        new("哥伦比娅", "基础攻击为水属性；E技能在25秒内持续造成水伤和挂水；Q技能造成水伤并在20秒内为全队提供月曜增伤。若队伍中有草系角色和其他月兆角色，可间断地使用重击进行输出。", ["水元素", "月兆"]),
-        new("兹白", "基础攻击为物理伤害；E技能开启强化状态，之后应使用本角色进行普攻重击若干次（造成岩伤），期间E会替换为强力岩伤攻击；Q技能造成岩伤并延长该状态。默认定位为前台站场主C，常规循环为：挂水后切兹白开E普攻重击站场，E亮了再按，Q在E状态中随意放，打满切走。典型长站场。", ["岩元素", "月兆"]), // todo
-        new("叶洛亚", "基础攻击为物理伤害；E技能造成岩伤；Q技能造成岩伤并在20秒内给增强前台角色的岩元素伤害并给全队的岩伤加暴击。不站场。", ["岩元素", "月兆"]),
-        new("法尔伽", "基础攻击为物理伤害；E技能造成混合伤害并开启强化状态12秒，期间自身普攻变为混合伤害并可以使用额外的E技能（造成混合伤害），但无法进行下落攻击，下场失效；Q技能造成混合伤害。仅在E技能期间输出。混合伤害指风伤加上队友元素伤害", ["风元素"]),
-        new("莉奈娅", "基础攻击普攻与下落为物理伤害，重击满蓄力为岩伤；E技能召唤持续25秒的召唤物，提供持续岩伤并减岩抗；Q技能召唤或刷新召唤物并治疗全队，且在12秒内持续治疗场上角色。不站场。", ["岩元素", "月兆"]),
-        new("洛恩", "基础攻击为物理伤害；E技能开启强化状态，之后应使用本角色进行普攻重击若干次（造成冰伤并挂冰），期间E会替换为强力冰伤攻击，队友后台伤害越高加成越高；Q技能消耗积攒造成冰伤爆发。默认定位为前台站场主C，常规循环为：队友铺后台伤害后切洛恩开E普攻重击站场，E亮了再按，Q收尾切走。典型站场，依赖后台队友输出。", ["冰元素"]), // todo
-        new("尼可", "基础攻击为火属性；E技能给全队增加攻击并开盾；Q技能造成火伤并跟随前台协同攻击。默认定位为攻盾拐，常规循环为：主C上台前切尼可E后切走，Q可补协同伤害。不站场，E启动即走。", ["火元素"]), // todo
-        new("布伦妮", "基础攻击为风属性；E技能造成风伤并给前台增加伤害；Q技能跟随前台持续造成风伤并挂风。默认定位为风系增伤拐，常规循环为：E给主C加伤后切走，Q补后台风伤挂风供扩散。不站场。", ["风元素"]), // todo
-        new("桑多涅", "基础攻击普攻与下落为物理伤害，重击为冰伤；E技能造成冰伤并恢复重击能量；Q技能造成冰伤爆发。默认定位为前台重击主C，常规循环为：切桑多涅重击站场，重击乏力时按E恢复再继续重击，Q收尾切走。典型重击站场，依赖雷元素队友挂雷。", ["冰元素", "星之楔"]),  // todo
-        new("阿罗夏", "基础攻击为物理伤害；E技能造成范围雷伤；Q技能在14秒内持续雷伤并嘲讽，并治疗前台和提升前台攻击力。不站场。", ["雷元素"]),
-        new("奥黛塔", "基础攻击为物理伤害；E技能召唤物提供后台持续20秒冰伤，且施放后获得1次额外E技能（打出强力冰伤），应在6秒内立即打出；Q技能造成冰伤并在20秒内提升自身星烁反应伤害。不站场。", ["冰元素", "星之楔"]),
-        new("薇斯纳", "基础攻击为物理伤害；E技能造成风伤并开启强化状态15秒，期间自身基础攻击变为风伤并可以使用额外的E技能；Q技能造成范围风伤。", ["风元素", "星之楔"]),
-        new("沃雅妮莎", "基础攻击为水属性；E技能造成范围水伤并在16秒内造成持续水伤，期间还降低敌人的水元素抗性和冰元素抗性，期间还能持续治疗前台角色；Q技能造成范围水伤，处于E技能状态下时，造成的伤害还会进一步提升。不站场。", ["水元素"]),
-        new("米提亚", "基础攻击为雷属性；E技能点按造成范围雷伤并在25秒内造成后台持续雷伤，或长按造成范围雷伤并进入25秒过载状态，过载期间队伍触发超导反应时将提升自身重击的伤害；Q技能造成范围雷伤", ["雷元素", "星之楔"]),
-        new("瓦列里", "基础攻击为物理伤害；E技能造成范围雷伤并开启雷护盾，并使自身的1次重击变为范围雷伤，应立即打出该次重击；Q技能造成范围雷伤，并在12秒内造成持续后台范围雷伤。不站场", ["雷元素"]),
+        new("Kamisato Ayaka", "The basic attack is physical damage; the E skill dash causes ice damage and hangs ice, and increases the damage of its own basic attack and critical attack within 6 seconds; the Q skill lasts for 5 seconds and causes a large amount of ice damage. Don't stand for long periods of time.", ["ice element"]),
+        new("piano", "The basic attack is physical damage; the E skill causes wind damage and can knock enemies away; the Q skill lasts for 10 seconds to cause large-scale wind damage and continuously heals the entire team. Short stay available.", ["wind element"]),
+        new("Lisa", "The basic attack is of thunder attribute; pressing the E skill causes lightning damage; the Q skill causes lightning damage that lasts for 15 seconds and causes thunder damage. Don’t take a stand.", ["Thunder element"]),
+        new("barbara", "The basic attack is water-type; the E skill lasts for 15 seconds, during which it drains water and periodically heals the foreground character, and its own basic attacks and heavy attacks can heal the entire team; the Q skill instantly heals the entire team in large quantities. Don’t take a stand.", ["water element"]),
+        new("Kaia", "The basic attack is physical damage; the E skill causes ice damage and hangs ice; the Q skill activates the background and lasts for 8 seconds to cause ice damage and hang ice. Don’t take a stand.", ["ice element"]),
+        new("Diluc", "The basic attack is physical damage; the E skill can be cast three times in a row, causing three sections of fire damage; the Q skill causes a large area of ​​fire damage. Can stand", ["fire element"]),
+        new("Lei Ze", "The basic attack is physical damage; the E skill causes lightning damage and hangs thunder; the Q skill lasts for 15 seconds to strengthen itself, and inflicts thunder damage when it attacks itself. Can stand.", ["Thunder element"]),
+        new("Amber", "Basic attack, general attack and falling damage are physical damage, heavy attack with full charge is fire damage; E skill places delayed explosives; Q skill causes area fire damage. Don’t take a stand.", ["fire element"]),
+        new("Wendy", "The basic attack and fall are physical damage, and the full charge of heavy attack is wind damage; pressing the E skill causes wind damage and gathers monsters in a small area; the Q skill lasts for 8 seconds to gather monsters in a large area and spread them. Don’t take a stand.", ["wind element"]),
+        new("Xiangling", "The basic attack is physical damage; the E skill places a summon that continues to breathe fire and is set on fire; the Q skill causes a large amount of fire damage in the background for 10 seconds. Don’t take a stand.", ["fire element"]),
+        new("Beidou", "The basic attack is physical damage; pressing the E skill causes thunder damage and causes thunder damage; the Q skill causes thunder damage, activates the thunder shield, and within 15 seconds adds thunder damage and thunder damage to all team characters when their basic attacks and critical hits hit. Don’t take a stand.", ["Thunder element"]),
+        new("Autumn", "The basic attack is physical damage; the E skill causes water damage and drains water; the Q skill lasts for 15 seconds and coordinates the team's normal attacks in the background to cause water damage and drain water, and reduces damage to the front desk. Don’t take a stand.", ["water element"]),
+        new("elf", "基础攻击为物理伤害；E技能突进造成风伤，可连续使用2次；Q技能持续15秒，期间基础攻击伤害提升并转为风伤、加强自身跳跃，期间应通过[跳跃-普攻]打出下落攻击，但持续损失生命值，退场时解除。", ["wind element"]),
+        new("condensed light", "The basic attack is rock attribute; the E skill causes rock damage and places a barrier; the Q skill causes a large amount of rock damage. It can stay on the field for a short time and use the sequence of 3 basic attacks and 1 heavy attack to output.", ["rock element"]),
+        new("Keli", "The basic attack is of fire attribute; the E skill causes fire damage and sets fire; the Q skill continuously causes fire damage while standing on the field, lasting up to 10 seconds or until exiting. You can stand on the field for a short time and use normal attacks and heavy attacks to attack alternately.", ["fire element"]),
+        new("Zhongli", "The basic attack is physical damage; long press the E skill to generate a shield; the Q skill petrifies the field and causes rock damage. Don’t take a stand.", ["rock element"]),
+        new("Fischer", "The basic attack and fall are physical damage, and the full charge of a heavy attack is lightning damage; the E skill places a summon in the background that sustains lightning damage and hangs thunder, lasting 10 seconds, and the cooldown must be manually set to 25 seconds; the Q skill causes lightning damage and refreshes the summon. Don’t take a stand.", ["Thunder element"]),
+        new("Bennett", "The basic attack is physical damage; the E skill causes fire damage; the Q skill provides the entire team's attack power bonus and continuous healing within 12 seconds. No station output.", ["fire element"]),
+        new("Dadalia", "Basic attacks in the bow form and falling damage are physical damage, and heavy attacks with full charge are water damage; E skill switches to melee form and draws water, press E again to switch to long range; Q skill causes large-scale water damage.", ["water element"]), // todo
+        new("Noelle", "The basic attack is physical damage; the E skill generates a shield; the Q skill lasts for 15 seconds to strengthen the output of one's own station and becomes invalid when exiting the field. Can be output during Q period.", ["rock element"]),
+        new("Qiqi", "The basic attack is physical damage; the E skill lasts for 15 seconds, causing ice damage and healing characters on the field; the Q skill causes ice damage and adds a curse to the enemy. Within 15 seconds, any character can recover blood when it causes damage to a cursed enemy. Don’t take a stand.", ["ice element"]),
+        new("Chongyun", "The basic attack is physical damage; the E skill causes ice damage, and adds ice elements to the melee weapon characters in the team within 12 seconds and increases the speed of basic attacks; the Q skill causes three stages of ice damage. Don’t take a stand.", ["ice element"]),
+        new("Ganyu", "The basic attack and fall are physical damage, and the heavy attack is charged ice damage; the E skill causes ice damage and places a taunt that lasts for 5 seconds; the Q skill continues ice damage in the background for 15 seconds and hangs ice. Currently not standing.", ["ice element"]),
+        new("Abedo", "The basic attack is physical damage; the E skill places summons in the background to coordinate rock damage; the Q skill causes large-scale rock damage. The default position is the deputy C in the background. The normal cycle is: immediately switch away after releasing E, the summons will be automatically output in the background, and only in critical situations, Q will be used to switch up, and then switch away. Don’t take a stand.", ["rock element"]),
+        new("Diona", "The basic attack and fall are physical damage, and the full charge of heavy attack is ice damage; the E skill is long-pressed to generate an ice shield; the Q skill continues to hang ice and heal for 12 seconds. Don’t take a stand.", ["ice element"]),
+        new("Mona", "The basic attack is water-based; the E skill places a taunt that lasts for 5 seconds and adds water; the Q skill adds water and causes the enemy to take increased damage for at least 4 seconds. Don’t take a stand.", ["water element"]),
+        new("Qingqing", "The basic attack is physical damage; the E skill's displacement causes lightning damage and hangs mines; the Q skill causes lightning damage in a large area. You can stand on the field for a short period of time and use heavy attacks and basic attacks to attack alternately.", ["Thunder element"]),
+        new("granulated sugar", "The basic attack is of wind attribute; pressing the E skill causes wind damage and gathers monsters to spread in a small area; the Q skill causes continuous wind damage for 6 seconds and gathers monsters to spread. Don’t take a stand.", ["wind element"]),
+        new("Xin Yan", "The basic attack is physical damage; the E skill causes fire damage and generates a shield; the Q skill causes fire damage and knocks you up. The default position is shield physical auxiliary, and the normal cycle is: E opens the shield and sets fire, then cuts away. No station output.", ["fire element"]),   // Todos mixed with "default positioning" text need to be adjusted.
+        new("Rosalia", "The basic attack is physical damage; the E skill rushes in and causes ice damage; the Q skill continues to cause ice damage within 8 seconds. Don’t take a stand.", ["ice element"]),
+        new("walnut", "The basic attack is physical damage; the E skill strengthens one's own status for 9 seconds, greatly increasing the attack power, changing the basic attack into fire damage, and strengthening the critical hit. It is released when the player exits the field. When the E status ends or is released, it will also increase the critical hits of other teammates for 12 seconds; the Q skill causes area fire damage and restores blood. Can stand during E period.", ["fire element"]),
+        new("Maplehara Manyo", "The basic attack is physical damage; the E skill causes wind damage, jumps up, and enables the user to use a falling attack with wind damage and traction effects. A basic attack must be made immediately following E to complete the falling attack; the Q skill continues to cause wind damage within 8 seconds. Don’t take a stand.", ["wind element"]),
+        new("Yanfei", "The basic attack is fire attribute; the E skill causes fire damage and hangs fire; the Q skill causes area fire damage. The default positioning is C, the front station leader. The normal cycle is: E then hits hard for normal attack output, and hits one set to cut away. Can stand.", ["fire element"]),
+        new("Xiaogong", "The basic attack is physical damage, and the critical attack is charged as fire damage; the E skill lasts for 10 seconds, strengthens the basic attack and turns it into fire damage, and becomes invalid when exiting the field; the Q skill causes fire damage and causes additional fire damage within 10 seconds when other teammates' basic attacks, elemental combat skills, and elemental bursts hit.", ["fire element"]),
+        new("Thoma", "The basic attack is physical damage; the E skill rushes in to cause fire damage and generates a shield; the Q skill causes area fire damage and causes the whole team's normal attack to cause area fire damage within 15 seconds. Don’t take a stand.", ["fire element"]),
+        new("Yura", "The basic attack is physical damage; pressing the E skill causes ice damage and obtains the cold heart effect, which can be stacked up to 2 times and lasts for 18 seconds; the Q skill causes ice damage and summons a sword of light that follows you, which lasts for up to 7 seconds. During this period, the basic attack hits it to accumulate energy, and when it ends, it will drop to cause a large amount of physical damage, and it will explode immediately when you exit the field.", ["ice element"]), // todo
+        new("Thunder General", "The basic attack is physical damage; the E skill causes lightning damage and hangs thunder, and will perform coordinated thunder attribute attacks when teammates attack within 25 seconds; the Q skill causes a large amount of lightning damage, and the basic attack damage will be increased and converted into thunder damage within 7 seconds. When the attack hits, it will restore energy to the entire team, and will be released when exiting. Can stand.", ["Thunder element"]),
+        new("Zaomeo", "The basic attack is physical damage; the E skill causes wind damage; the Q skill causes continuous wind damage and heals characters on the field within 12 seconds. No output.", ["wind element"]),
+        new("coral palace heart sea", "The basic attack is of water attribute; the E skill places a summon that continuously adds water and heals; the Q skill strengthens one's own standing water and heals. The default positioning is water treatment auxiliary. The normal cycle is: E water treatment, cut away after milking in the background, and switch to Q station to replenish water treatment when necessary. No station output.", ["water element"]),
+        new("Goro", "The basic attack and fall are physical damage, and the heavy attack is fully charged as rock damage; the E skill causes rock damage and improves the defense of the front character within 10 seconds; the Q skill causes rock damage in a range and continues to cause rock damage within 9 seconds and improves the defense of the entire team. Don’t take a stand.", ["rock element"]),
+        new("Kujo Sora", "The basic attack and fall are physical damage, and the heavy attack with full charge is lightning damage; the E skill causes lightning damage and adds attack to the front desk; the Q skill causes area thunder damage. The default positioning is the thunder attack. The normal cycle is: E adds attack to the main C and then cuts away, and Q only replenishes the thunder or finishes. Don’t take a stand.", ["Thunder element"]),
+        new("A fight with Arataki", "The basic attack is physical damage; the E skill throws the summoned object to cause rock damage and taunts the enemy, which lasts for 6 seconds; the Q skill lasts for 11 seconds, during which the basic attack damage is increased and converted into rock damage, and is released when exiting. Recommended station output.", ["rock element"]),
+        new("Yae Shenzi", "The basic attack is of thunder attribute; the E skill places a summon with thunder in the background; the Q skill causes a wide range of lightning damage. Don’t take a stand.", ["Thunder element"]),
+        new("Kanoin Heizang", "The basic attack is wind-type; the E skill causes wind damage; the Q skill causes large-scale wind damage and slightly gathers monsters. Self-triggered diffusion can enhance the damage of the next E skill", ["wind element"]),
+        new("night orchid", "The basic attack and fall are physical damage, and the heavy attack with full charge is water damage; the E skill rushes in, causing water damage and causing water damage; the Q skill frequently causes water damage in the background and increases damage to the front desk. The default positioning is to hang water in the background as deputy C and increase damage. The normal cycle is: E hangs water, then open Q to cut away. Don’t take a stand.", ["water element"]),
+        new("Qi Liangliang", "The basic attack is physical damage; the E skill causes grass damage in a range and generates a grass shield; the Q skill causes grass damage in a range. Don’t take a stand.", ["grass element"]),
+        new("Eloi", "The basic attack and fall are physical damage, and the full charge of heavy attack is ice damage; the E skill causes ice damage and strengthens its own basic attack and increases the attack power within 10 seconds; the Q skill causes ice damage in an area. Can stand during E period.", ["ice element"]),
+        new("Shen He", "The basic attack is physical damage; pressing the E skill causes ice damage and adds normal attack and heavy falling damage to the front desk; the Q skill opens the ice damage field. The default positioning is ice-type special turn. The normal cycle is: before ice C comes on stage, cut Shenhe E and then cut away. Q only fills up before ice C explodes. Don’t take a stand.", ["ice element"]), // todo
+        new("Pansy", "The basic attack is physical damage; pressing the E skill causes rock damage; the Q skill causes rock damage and increases the team's normal attack damage within 12 seconds. If you don’t stand, you won’t output.", ["rock element"]),
+        new("Kuki Shinobu", "The basic attack is physical damage; the E skill lasts for 12 seconds, provides background range lightning damage and hanging mines, and periodically heals the foreground character; the Q skill causes lightning damage. Don’t take a stand.", ["Thunder element"]),
+        new("Kamisato Ayato", "The basic attack is physical damage; the E skill lasts for 6 seconds, during which the normal attack is strengthened into water damage and is drained, and is released when the player exits the field; the Q skill continues to cause water damage for 18 seconds, during which the normal attack damage of all characters is increased.", ["water element"]),
+        new("Cole", "The basic attack and fall are physical damage, and the heavy attack with full charge is grass damage; the E skill causes grass damage and background grass damage and hangs grass for 3 seconds; the Q skill lasts for 6 seconds and causes grass damage and hangs grass. Don’t take a stand.", ["grass element"]),
+        new("Dolly", "The basic attack is physical damage; the E skill causes multiple thunder damage; the Q skill lasts for 12 seconds, restores energy and heals the foreground character and hangs thunder. Don’t take a stand.", ["Thunder element"]),
+        new("Tinari", "The basic attack and fall are physical damage, and the critical attack charge is grass damage; the E skill causes grass damage and taunts within 8 seconds; the Q skill causes multiple grass damage.", ["grass element"]),
+        new("Nilu", "The basic attack is physical damage; the two stages of the E skill cause water damage and activate the bloom enhancement state; the Q skill causes water damage and causes water damage. The default positioning is blooming specialized auxiliary. The normal cycle is: E opens the enhanced state in two stages and then cuts away. The double water and double grass team does not stand on the field.", ["water element"]),
+        new("Sano", "The basic attack is physical damage; the E skill causes lightning damage and enters the foreground to strengthen the normal attack state; the Q skill prolongs this state. The default positioning is the main C in the front desk. The normal cycle is: after the grass system hangs the grass, Chesano opens E to attack the field hard, and when the state is about to end, open Q to continue the output. Typical long station.", ["Thunder element"]),
+        new("Candice", "The basic attack is physical damage; pressing the E skill causes water damage; the Q skill causes water damage and increases the team's normal attack damage within 9 seconds. During this period, melee characters in the team gain water enchantment. Don’t take a stand.", ["water element"]),
+        new("Nasida", "The basic attack is grass-type; pressing the E skill will cause continuous grass damage and hanging grass, long pressing cannot adapt and prohibits its use; the Q skill opens the field of increasing damage to the whole team. Don’t take a stand.", ["grass element"]),
+        new("Layla", "The basic attack is physical damage; the E skill generates an ice shield and synergistically hangs ice in the background; the Q skill continuously causes ice damage within 12 seconds. Don’t take a stand.", ["ice element"]),
+        new("wanderer", "The basic attack is of the wind attribute; the E skill causes wind damage and enters an enhanced state. During this period, basic attacks and heavy attacks are strengthened into higher wind damage. The state lasts for up to 10 seconds. During this period, pressing E again will end the state early; the Q skill causes multiple wind damage, and if cast in the E state, the state will end.", ["wind element"]),
+        new("Fa Lushan", "The basic attack and fall are physical damage, and the heavy attack is charged wind damage; the E skill causes wind damage and reduces wind resistance; the Q skill increases wind damage to the entire team and reduces the enemy's wind resistance within 12 seconds. Don’t take a stand.", ["wind element"]),
+        new("Yaoyao", "The basic attack is physical damage; the E skill places a summon that hangs grass and heals for 10 seconds; the Q skill lasts for 5 seconds, during which it summons a summon that hangs grass and heals. During this period, it should keep jumping to improve the effect. It will be invalidated when it exits and the summons will be cleared. Don’t take a stand.", ["grass element"]),
+        new("elhaysen", "The basic attack is physical damage; after the E skill is turned on, you should use this character to perform basic attacks and hit several times (causing grass damage and hanging grass); the Q skill causes grass damage in a large area. The default positioning is the main C in the front desk. The normal cycle is: after setting up the mine, cut to Alhaysen, then use E to attack the station with a basic attack, and Q to finish and cut away. Can stand.", ["grass element"]),
+        new("Disiya", "The basic attack is physical damage; the E skill causes fire damage and hangs fire; after the Q skill is turned on, you should use yourself to perform normal attacks for 4 seconds, during which you cannot hit hard or drop attacks. The default position is the secondary C with fire in the background, and it can also be used to perform basic attacks on the field.", ["fire element"]),
+        new("Mika", "The basic attack is physical damage; the E skill causes ice damage and increases the attack speed of the entire team; the Q skill opens the field of healing and increasing attack speed. The default positioning is the attack speed milk assistant, and the normal cycle is: before the physical main C comes to the stage, cut Mica E and then Q to cut away. Don’t take a stand.", ["ice element"]),
+        new("kawi", "The basic attack is physical damage; the E skill causes grass damage and activates the enhanced state, and then the character should be used to perform basic attacks several times (causing grass damage); the Q skill strengthens this state and causes grass damage. The default positioning is Bloom's specialized front desk, and the regular cycle is: Bloom team Chekawi opens the E field for a few seconds to detonate the seeds and move away. Short stops are available.", ["grass element"]),
+        new("Atractylodes", "The basic attack is grass-type; the E skill causes grass damage and heals it; the Q skill continuously causes grass damage and heals the foreground character within 14 seconds, and will also continue to generate a grass shield during this period. Don’t take a stand.", ["grass element"]),
+        new("Lynette", "The basic attack is physical damage; the E skill causes wind damage; the Q skill causes wind damage within 12 seconds and additional damage from other elements it comes into contact with, and can also taunt during the period. Don’t take a stand.", ["wind element"]),
+        new("Linney", "The basic attack and fall are physical damage, and the critical attack is charged fire damage; the E skill causes fire damage and hangs fire; the Q skill causes a burst of fire damage. The default positioning is to hit the main C in the foreground. The normal cycle is: after hanging water, Chilini's E connects to the heavy hit output, and Q ends up cutting away. Can stand and hit hard but not equal to A.", ["fire element"]),
+        new("Fimini", "The basic attack is physical damage; the E skill causes ice damage, and within 10 seconds, the next 5 basic attacks will cause ice damage, and the power of the last one is strengthened; the Q skill causes ice damage and enters the enhanced state for 10 seconds, strengthening the E skill and resetting and shortening the cooldown. You can continuously play the E skill cycle, and it will be invalid after exiting the field.", ["ice element"]),
+        new("Leosley", "The basic attack is of ice attribute; the E skill enters the foreground to strengthen basic attacks and critical hits; the Q skill causes ice damage. The default positioning is the main C of the front station. The normal cycle is: after hanging the element, cut Leo Ousili and open E to attack the station hard, and Q ends and cuts away. Typical site.", ["ice element"]), // todo
+        new("Navelle", "The basic attack is water-based; the E skill produces water droplets, and a heavy hit absorbs the water droplets to deliver a strengthened critical hit; the Q skill causes water damage. The default positioning is to hit the main C in the foreground. The normal cycle is: long press Chena Vilet E and then hit the station output, and then switch away when full. Typical long standing field heavy hit C.", ["water element"]),
+        new("Charlotte", "The basic attack is ice attribute; pressing the E skill causes area ice damage and 6 seconds of continuous ice damage; the Q skill causes 4 seconds of continuous ice damage and heals the entire team. Don’t take a stand.", ["ice element"]),
+        new("Fonina", "The basic attack is physical damage; the E skill clicks in the background to continuously hang water to cause water damage; the Q skill increases the damage to the whole team according to the change of the whole team's health value. The default positioning is to increase the damage of the whole team, the deputy C and the background water. The normal cycle is: E water, then cut away, the main C cuts her in the middle of the output to open Q to increase damage and then cut away. Don’t take a stand.", ["water element"]), // todo
+        new("Schiavore", "The basic attack is physical damage; the E skill causes fire damage and continues to heal the foreground character within 12 seconds; the Q skill causes two areas of fire damage. Don’t take a stand.", ["fire element"]),
+        new("Navia", "The basic attack is physical damage; clicking the E skill causes rock damage, the closer to the enemy, the higher the damage. You can click it twice in a row; the Q skill causes rock damage to explode. The default positioning is the front rock C, and the regular cycle is: Chenavia's E followed by a basic attack to hit the field, and her Q ends and she cuts away. Can stand.", ["rock element"]),
+        new("Jiaming", "The basic attack is physical damage; the E skill jumps up and allows you to use a falling attack with fire damage. You must follow E and immediately perform a normal attack to complete the falling attack; the Q skill causes area fire damage and enters the enhanced state for 12 seconds. During this period, you can use additional E skills, which will expire when you exit the field.", ["fire element"]),
+        new("Xianyun", "基础攻击为风属性；E技能造成风伤并飞跃，使用方法为连续点按1-3次，必须紧跟1次普攻完成降落；Q技能持续治疗16秒，期间加强跳跃并为下落攻击附带风伤8次，在次数范围内可使用任意角色以[跳跃-普攻]打出下落攻击进行输出。不站场。", ["wind element"]),
+        new("Chiori", "The basic attack is physical damage; the E skill summons a summon in the background that sustains rock damage; the Q skill causes rock damage. The default positioning is rock and deputy C in the background. The normal cycle is: cut away after E, and the rock team fills in the background and does not stand on the field.", ["rock element"]),
+        new("Higwen", "The basic attack and fall are physical damage, and the heavy attack is charged water damage; the E skill causes water damage and continues to heal the entire team when pressed; the Q skill causes water damage and heals the entire team. The default positioning is water and milk supplement, and the normal cycle is: E hangs water for treatment and then cuts away, Q when the blood is low. Don’t take a stand.", ["water element"]),
+        new("Arecino", "The basic attack is physical damage; the E skill marks the enemy and turns on the enhanced state. After that, the character should be used to perform basic attacks and hit several times, causing fire damage and setting fire; the Q skill causes fire damage and restores blood. The default positioning is the main C in the front station. The normal cycle is: hang water or cut behind the ice. Arecino opens E to attack the station with a basic attack, and Q ends and cuts away. Typical station, self-bred blood.", ["fire element"]),
+        new("Sethos", "The basic attack's general attack and falling damage are physical damage, and the heavy attack is charged thunder damage; the E skill causes area thunder damage and retreats; the Q skill enters the enhanced state for 8 seconds, during which its own basic attack becomes thunder damage and is treated as a heavy hit damage. During this period, heavy attacks cannot be used, and will be released after exiting the field.", ["Thunder element"]),
+        new("Clolinde", "The basic attack is physical damage; the E skill enters a state that strengthens the basic attack and heavy hits and sucks blood. The basic attack and heavy hits cause thunder damage and hang thunder; the Q skill causes thunder damage. The default positioning is the main C of the front station. The normal cycle is: hang the element, then cut Clolinde and open E to attack the station hard, and Q ends and cuts away. Typical site.", ["Thunder element"]), // todo
+        new("Amelie", "基础攻击为物理伤害；E技能放置后台持续草伤的机关；Q技能造成草伤并强化草伤。默认定位为后台草副C，常规循环为：E后切走，燃烧/激化队补草不站场。", ["grass element"]),
+        new("Katsina", "The basic attack is physical damage; press the E skill to cause rock damage and continue the rock damage in the background; long press the E skill to enter the gyro state, during which it will strengthen its basic attack up to 6 times to cause area rock damage; the Q skill will cause area rock damage. Don’t take a stand.", ["rock element"]),
+        new("Kinic", "The basic attack is physical damage; press the E skill to enter a state of enhanced heavy attack, during which you can press E again to cause a large amount of grass damage; the Q skill bursts the grass damage. The default positioning is to hit the main C in the foreground. The normal cycle is: Ceckinic receives E and hits hard on the field. You can press E again to explode, Q to finish, and end to cut away. Don't use E when you are invincible, otherwise you will be displaced from the battlefield.", ["grass element"]), // todo
+        new("Marani", "The basic attack is water attribute; the E skill enters the collision state and is exposed to water; the Q skill causes water damage. The default positioning is to collide with the main C at the front desk. The normal cycle is: after setting fire, Chemalani drives E to collide with the station, and then ends the cut away.", ["water element"]), // todo
+        new("Xinonen", "The basic attack is physical damage; the E skill is temporarily unavailable and should not be used alone. It can only be used in the sequence where E is followed by two basic attacks to hit the enemy to activate resistance reduction; the Q skill automatically heals the entire team or causes rock damage. The default positioning is resistance reduction and treatment auxiliary. The normal cycle is: Cheshinonin E receives two basic attacks and then cuts away, and Q is replenished when the blood is low. Don’t take a stand.", ["rock element"]), // todo
+        new("Chaska", "The basic attack and fall are physical damage, and the full charge of a heavy attack is wind damage; press the E skill to enter the suspended state for 10 seconds, during which period, press and hold for 2 seconds to hit hard to cause wind damage and teammate elemental damage. It should not be played for the full 10 seconds, but press E after the 4th heavy hit to end the suspension early; Q skill wind damage burst.", ["wind element"]),
+        new("Oloran", "The basic attack and fall are physical damage, and the heavy attack is fully charged as thunder damage; the E skill causes thunder damage and hangs mines; the Q skill causes range thunder damage and continues to taunt within 9 seconds, causing thunder damage and hanging mines. Don’t take a stand.", ["Thunder element"]),
+        new("Mavica", "The basic attack is physical damage; pressing the E skill will continuously cause fire damage within 12 seconds, or long pressing will change one's basic attack into fire damage within 7 seconds. The cooldown must be manually set to 15 seconds; the Q skill causes a large amount of fire damage in the area, and increases the damage of its own basic attack and critical attack within 7 seconds, and will become invalid after exiting the field. The Q skill requires team members, including yourself, to consume night soul points or basic attacks to charge it.", ["fire element"]),
+        new("Sitrali", "The basic attack is ice attribute; the E skill turns on the ice damage shield and continues to cause ice damage and ice damage when the night soul value is greater than 50; the Q skill causes ice damage and restores the night soul value. Don’t take a stand.", ["ice element"]),
+        new("blue inkstone", "The basic attack is wind attribute; click the E skill to dash forward and generate a wind shield; the Q skill causes wind damage and gathers monsters. Don’t take a stand.", ["wind element"]),
+        new("Dreaming about Yue Ruixi", "The basic attack is of the wind attribute; the E skill enters the suspended state for 5 to 10 seconds or until E is pressed again, it will automatically cause wind damage while it is on the scene and increase the spread damage of the whole team, but it cannot hit hard with normal attacks. During this period, it should keep walking left and right alternately, and it will be ineffective when it exits the field; the Q skill causes wind damage and lasts for 12 seconds to generate unstable wind damage and treatment. Only use the E skill mechanism for output.", ["wind element"]),
+        new("Ian Shan", "The basic attack is physical damage; the E skill rushes forward to cause thunder damage, and only one basic attack within 5 seconds will cause additional range thunder damage; the Q skill causes lightning damage and adds attack to the front desk within 12 seconds. You need to E first, then basic attack once, and finally Q to maximize the bonus attack effect. Don’t take a stand.", ["Thunder element"]),
+        new("Varesa", "The basic attack is thunder; press the E skill to dash forward to cause thunder damage and strengthen the falling attack; the Q skill causes a large amount of thunder damage. The default positioning is to drop the main C in the foreground. The regular cycle is: cut Varesa's E and then drop to attack the station, Q to finish, and end to cut away.", ["Thunder element"]), // todo
+        new("Aikefei", "The basic attack is physical damage; pressing the E skill causes ice damage and continues to cause ice damage and ice damage in the background for 20 seconds; the Q skill causes ice damage and heals the entire team and continues to heal the foreground characters within 9 seconds. Don’t take a stand.", ["ice element"]),
+        new("ifa", "The basic attack is wind attribute; the E skill enters the floating state for up to 10 seconds or until E is pressed again. During this period, it strengthens its own basic attack to cause wind damage and heals the entire team. After stopping the basic attack, you must press E again to ensure timely landing. You cannot cut people before landing; Q skill causes wind damage and gathers monsters. Don’t take a stand.", ["wind element"]),
+        new("Kirk", "The basic attack is physical damage; click the E skill to turn on the enhanced state for about 8 seconds. During this period, your basic attack becomes ice damage. It should be output at a ratio of more than 2 parts of normal attack and 1 part of critical attack. During this period, you should cast additional Q skills to obtain the effect of strengthening the normal attack. Press and hold the E skill to accumulate special energy; the Q skill causes a large amount of ice damage in a wide area.", ["ice element"]),
+        new("Thalia", "The basic attack is physical damage; click the E skill to place a trap, which will explode when the enemy touches it, causing water damage; the Q skill causes water damage and provides attack speed bonus and shield. The default positioning is water attack speed shield auxiliary. The normal cycle is: before the main C comes on stage, cut Talia E and then cut away, and Q supplements the attack speed shield. Don’t take a stand.", ["water element"]),
+        new("Inev", "The basic attack is physical damage; the E skill opens a shield and continues to cause lightning damage and lightning damage within 20 seconds; the Q skill causes a large amount of lightning damage and refreshes the E duration. Don’t take a stand.", ["Thunder element", "Moon sign"]),
+        new("La Uma", "The basic attack is grass-type; click the E skill to expand the field that follows the foreground to continuously hang grass and reduce water and grass resistance; the Q skill increases the team's bloom reaction damage. The default positioning is Bloom's special turn, and the normal cycle is: E spreads the field and then cuts away, and the Bloom team's leader opens Q before C outputs. Don’t take a stand.", ["grass element", "Moon sign"]), // todo
+        new("films", "The basic attack is physical damage; the E skill is in the enhanced state for 10 seconds, during which the basic attacks and heavy attacks become thunder damage, and cannot be attacked from the ground. During the period, additional E skills and Q skills can be used, and the enhancement is lost when off the field; the Q skill causes multiple ranges of thunder damage. Can stand.", ["Thunder element", "Moon sign"]),
+        new("Aino", "The basic attack is physical damage; the E skill causes water damage and rushes to the enemy and draws water; the Q skill lasts for 14 seconds, causing water damage and drawing water in the background. Don’t take a stand.", ["water element", "Moon sign"]),
+        new("neffel", "The basic attack is grass-type; the E skill rushes into a state of enhanced heavy attack, during which the heavy attack causes grass damage and consumes the grass dew of the team; the Q skill causes grass damage. The default positioning is to hit the main C in the foreground. The normal cycle is: lay water grass to trigger Moon Bloom, accumulate grass dew, then switch to Neffel to open E, hit the station to output two or three rounds and cut away. A typical short pitch, do not cut her stance when there is no grass exposed.", ["grass element", "Moon sign"]), // todo
+        new("Dulin", "The basic attack is physical damage; the E skill needs to be followed by a basic attack after being pressed to complete the activation, causing fire damage and recovering energy; the Q skill causes fire damage and activates background continuous fire damage. The default positioning is the background fire deputy C. The normal cycle is: E connects to the basic attack, then starts the Q to cut away, and the background continues to fire for reaction. Don’t take a stand.", ["fire element"]),
+        new("Yakota", "The basic attack and fall are physical damage, and the heavy attack with full charge is wind damage; the E skill is difficult to adapt and is forbidden to be used; the Q skill is wind damage and will continue to heal the front and backstage members with the lowest health within 12 seconds. Don’t take a stand.", ["wind element", "Moon sign"]),
+        new("Colombia", "The basic attack is water-based; the E skill continuously causes water damage and water damage within 25 seconds; the Q skill causes water damage and provides Moonlight damage to the entire team within 20 seconds. If there are grass characters and other moon characters in the team, you can use heavy attacks intermittently for output.", ["water element", "Moon sign"]),
+        new("Zibai", "The basic attack is physical damage; the E skill turns on the enhanced state, and then the character should be used to perform basic attacks to hit several times (causing rock damage), during which E will be replaced by a powerful rock damage attack; the Q skill causes rock damage and prolongs the state. The default positioning is C, the front station master. The normal cycle is: after hanging water, Chez opens E for free and attacks the station hard. Press E again when it lights up. Q can be released at will in the E state. When full, cut away. Typical long station.", ["rock element", "Moon sign"]), // todo
+        new("yeloya", "The basic attack is physical damage; the E skill causes rock damage; the Q skill causes rock damage and enhances the rock elemental damage of the foreground character within 20 seconds and adds a critical hit to the rock damage of the entire team. Don’t take a stand.", ["rock element", "Moon sign"]),
+        new("Falga", "The basic attack is physical damage; the E skill causes mixed damage and activates the enhanced state for 12 seconds. During this period, the basic attack changes to mixed damage and you can use additional E skills (causing mixed damage), but cannot perform falling attacks and will be ineffective at the end; the Q skill causes mixed damage. Only output during E skill. Mixed damage refers to wind damage plus elemental damage from teammates", ["wind element"]),
+        new("Linea", "The basic attack and fall are physical damage, and the full charge of heavy attack is rock damage; the E skill summons a summon that lasts for 25 seconds, providing continuous rock damage and reducing rock resistance; the Q skill summons or refreshes the summon and heals the entire team, and continues to heal characters on the field for 12 seconds. Don’t take a stand.", ["rock element", "Moon sign"]),
+        new("Lorne", "The basic attack is physical damage; the E skill turns on the enhanced state, and then the character should be used to perform basic attacks several times (causing ice damage and causing ice damage). During this period, E will be replaced by a powerful ice damage attack. The higher the teammate's background damage, the higher the bonus; the Q skill consumes the accumulation to cause an ice damage burst. The default position is the front station and the main C. The normal cycle is: after teammates damage the background, Cheloun opens E and attacks the station hard. Press E again when it lights up. Q ends and cuts away. A typical position, relying on the output of teammates in the background.", ["ice element"]), // todo
+        new("Nico", "The basic attack is fire attribute; the E skill increases the attack of the whole team and opens the shield; the Q skill causes fire damage and follows the front desk to coordinate attacks. The default positioning is to attack the shield and turn, and the normal cycle is: before the main C comes to the stage, it can cut through the enemy with E, and Q can supplement the coordinated damage. Don't stand on the field, E starts and goes.", ["fire element"]), // todo
+        new("Brennie", "The basic attack is wind attribute; the E skill causes wind damage and increases damage to the front desk; the Q skill follows the front desk and continuously causes wind damage and hangs the wind. The default positioning is to increase wind damage, and the normal cycle is: E adds damage to the main C and then cuts away, Q supplements the wind damage and hangs the wind for diffusion. Don’t take a stand.", ["wind element"]), // todo
+        new("sandonie", "The basic attack and fall are physical damage, and the critical hit is ice damage; the E skill causes ice damage and recovers the energy of the critical hit; the Q skill causes a burst of ice damage. The default positioning is to hit the main C in the foreground. The normal cycle is: Chesandone hits the field hard. When the heavy hit is weak, press E to recover and continue to hit hard. Q ends and cuts away. Typical heavy attack position, relying on the thunder element for teammates to hang mines.", ["ice element", "Star Wedge"]),  // todo
+        new("Arosha", "The basic attack is physical damage; the E skill causes range lightning damage; the Q skill continues lightning damage and taunts within 14 seconds, and heals the front desk and increases the front desk's attack power. Don’t take a stand.", ["Thunder element"]),
+        new("Odetta", "The basic attack is physical damage; the E skill summon provides ice damage in the background for 20 seconds, and after casting, an additional E skill (which deals powerful ice damage) is obtained, which should be cast immediately within 6 seconds; the Q skill causes ice damage and increases the own starlight reaction damage within 20 seconds. Don’t take a stand.", ["ice element", "Star Wedge"]),
+        new("Weisner", "The basic attack is physical damage; the E skill causes wind damage and activates the enhanced state for 15 seconds, during which the basic attack becomes wind damage and additional E skills can be used; the Q skill causes area wind damage.", ["wind element", "Star Wedge"]),
+        new("Woyanisa", "The basic attack is water attribute; the E skill causes area water damage and causes continuous water damage within 16 seconds, during which it also reduces the enemy's water element resistance and ice element resistance, and can continue to heal the front desk character during this period; the Q skill causes area water damage, and when in the E skill state, the damage caused will be further increased. Don’t take a stand.", ["water element"]),
+        new("Medea", "The basic attack is thunder. Press the E skill to cause a range of thunder damage and cause continuous thunder damage in the background within 25 seconds, or long press to cause a range of thunder damage and enter an overload state for 25 seconds. During the overload period, when the team triggers the superconducting reaction, the damage of its own heavy hits will be increased; the Q skill causes a range of thunder damage.", ["Thunder element", "Star Wedge"]),
+        new("Valery", "The basic attack is physical damage; the E skill causes area thunder damage and activates the thunder shield, and turns one of its own heavy hits into area thunder damage, which should be dealt immediately; the Q skill causes area thunder damage, and causes continuous background area thunder damage within 12 seconds. Not taking a stand", ["Thunder element"]),
     ];
 
     /// <summary>
-    /// 元素反应描述
+    /// Description of elemental reactions
     /// </summary>
     private static readonly List<TagPairProfile> TagPairs =
     [
-        new("火元素", "水元素", "蒸发：增幅本次攻击伤害"),
-        new("火元素", "冰元素", "融化：增幅本次攻击伤害"),
-        new("火元素", "雷元素", "超载：附加剧变伤害"),
-        new("水元素", "雷元素", "感电：附加持续剧变伤害"),
-        new("冰元素", "雷元素", "超导：附加剧变伤害并降低敌人物理抗性"),
-        new("水元素", "冰元素", "冻结：控制敌人，冻结状态下受到钝击可触发碎冰伤害"),
-        new("风元素", "水元素", "扩散：由风元素触发，附加剧变伤害并扩散水元素到周围敌人"),
-        new("风元素", "火元素", "扩散：由风元素触发，附加剧变伤害并扩散火元素到周围敌人"),
-        new("风元素", "冰元素", "扩散：由风元素触发，附加剧变伤害并扩散冰元素到周围敌人"),
-        new("风元素", "雷元素", "扩散：由风元素触发，附加剧变伤害并扩散雷元素到周围敌人"),
-        new("岩元素", "水元素", "结晶：产生水元素护盾"),
-        new("岩元素", "火元素", "结晶：产生火元素护盾"),
-        new("岩元素", "冰元素", "结晶：产生冰元素护盾"),
-        new("岩元素", "雷元素", "结晶：产生雷元素护盾"),
-        new("草元素", "火元素", "燃烧：产生持续火元素伤害"),
-        new("草元素", "水元素", "绽放：产生草原核，草原核延时爆炸造成草元素伤害。草原核遇火元素转「烈绽放」、遇雷元素转「超绽放」，均追加更高伤害。"),
-        new("草元素", "雷元素", "激化：进入激化状态，提高后续草/雷属性伤害"),
+        new("fire element", "water element", "Evaporate: Increase the damage of this attack"),
+        new("fire element", "ice element", "Melt: Increase the damage of this attack"),
+        new("fire element", "Thunder element", "Overload: Additional upheaval damage"),
+        new("water element", "Thunder element", "Electric shock: additional continuous damage"),
+        new("ice element", "Thunder element", "Superconducting: Adds upheaval damage and reduces enemy physical resistance"),
+        new("water element", "ice element", "Freeze: Control the enemy. Blunt hits while frozen can trigger ice-breaking damage."),
+        new("wind element", "water element", "Diffusion: Triggered by the wind element, it adds upheaval damage and spreads water elements to surrounding enemies."),
+        new("wind element", "fire element", "Diffusion: Triggered by the wind element, it adds catastrophic damage and spreads the fire element to surrounding enemies."),
+        new("wind element", "ice element", "Diffusion: Triggered by the wind element, it adds upheaval damage and spreads ice elements to surrounding enemies."),
+        new("wind element", "Thunder element", "Diffusion: Triggered by the wind element, it adds catastrophic damage and spreads the thunder element to surrounding enemies."),
+        new("rock element", "water element", "Crystallization: Generates a water elemental shield"),
+        new("rock element", "fire element", "Crystallization: Generates a fire elemental shield"),
+        new("rock element", "ice element", "Crystallization: Generates an ice elemental shield"),
+        new("rock element", "Thunder element", "Crystal: Generates thunder elemental shield"),
+        new("grass element", "fire element", "Burning: Produces continuous fire element damage"),
+        new("grass element", "water element", "Bloom: Generate grassland cores, which will explode in a delayed manner and cause grass element damage. When the grassland core encounters the fire element, it changes to 'Fierce Bloom', and when it encounters the thunder element, it changes to 'Super Bloom', both of which increase the damage."),
+        new("grass element", "Thunder element", "激化：进入激化状态，提高后续草/雷属性伤害"),
     ];
 
     /// <summary>
-    /// 合法标签：七元素 + 月兆（月反应体系）+ 星之楔（星反应体系）
+    /// Legal tags: Seven Elements + Moon Sign (Moon Reaction System) + Star Wedge (Star Reaction System)
     /// </summary>
-    private static readonly HashSet<string> ValidTags = ["火元素", "水元素", "风元素", "雷元素", "草元素", "冰元素", "岩元素", "月兆", "星之楔"];
+    private static readonly HashSet<string> ValidTags = ["fire element", "water element", "wind element", "Thunder element", "grass element", "ice element", "rock element", "Moon sign", "Star Wedge"];
 
     static AvatarProfiles()
     {
-        // Name 必须是标准角色名，写错直接抛异常，防止上线后才发现描述匹配不上
+        // Name must be a standard character name. If it is written incorrectly, an exception will be thrown to prevent the description from being found to match after going online.
         var knownNames = DefaultAutoFightConfig.CombatAvatarNames;
         var invalidNames = Profiles.Where(p => !knownNames.Contains(p.Name)).Select(p => p.Name).ToList();
         if (invalidNames.Count > 0)
         {
-            throw new Exception($"AvatarProfiles 中存在非法角色名（不在 combat_avatar.json 名单内）：{string.Join("、", invalidNames)}");
+            throw new Exception($"There is an illegal character name in AvatarProfiles (not in the combat_avatar.json list): {string.Join('、', invalidNames)}");
         }
 
-        // 标签必须合法，且每条有且仅有一个元素标签（AutoComboBuildPrompts 的队伍段落依赖它还原"X元素角色"前缀）
+        // The tag must be legal, and each item must have one and only one element tag (the team section of AutoComboBuildPrompts relies on it to restore the "X element role" prefix)
         var invalidTags = Profiles.SelectMany(p => p.Tags).Where(t => !ValidTags.Contains(t)).Distinct().ToList();
         if (invalidTags.Count > 0)
         {
-            throw new Exception($"AvatarProfiles 中存在非法标签：{string.Join("、", invalidTags)}");
+            throw new Exception($"Illegal tags in AvatarProfiles: {string.Join('、', invalidTags)}");
         }
 
-        var badElementCount = Profiles.Where(p => p.Tags.Count(t => t.EndsWith("元素")) != 1).Select(p => p.Name).ToList();
+        var badElementCount = Profiles.Where(p => p.Tags.Count(t => t.EndsWith("element")) != 1).Select(p => p.Name).ToList();
         if (badElementCount.Count > 0)
         {
-            throw new Exception($"AvatarProfiles 中以下角色的元素标签缺失或不止一个：{string.Join("、", badElementCount)}");
+            throw new Exception($"The following roles in AvatarProfiles have missing or more than one element tag: {string.Join('、', badElementCount)}");
         }
 
-        // 标签对同样要求由合法标签组成，且同一标签对（顺序无关）不允许重复录入
+        // Tag pairs are also required to be composed of legal tags, and the same tag pair (regardless of order) is not allowed to be entered repeatedly.
         var invalidPairTags = TagPairs.SelectMany(p => new[] { p.TagA, p.TagB }).Where(t => !ValidTags.Contains(t)).Distinct().ToList();
         if (invalidPairTags.Count > 0)
         {
-            throw new Exception($"TagPairs 中存在非法标签：{string.Join("、", invalidPairTags)}");
+            throw new Exception($"Illegal tags in TagPairs: {string.Join('、', invalidPairTags)}");
         }
 
         var dupPairs = TagPairs
@@ -237,13 +237,13 @@ internal static class AvatarProfiles
             .ToList();
         if (dupPairs.Count > 0)
         {
-            throw new Exception($"TagPairs 中存在重复标签对：{string.Join("、", dupPairs)}");
+            throw new Exception($"Duplicate tag pairs exist in TagPairs: {string.Join('、', dupPairs)}");
         }
     }
 
     /// <summary>
-    /// 取角色档案，缺失返回 null
-    /// 存在描述覆盖时返回合成档案：内置 Tags + 覆盖 Description；内置无此角色时 Tags 为空（只列名字的降级路径）
+    /// Get the character file, if missing, return null
+    /// When there is a description override, the composite file is returned: built-in Tags + override Description; when there is no such role built-in, Tags is empty (only the downgrade path of the name is listed)
     /// </summary>
     public static AvatarProfile? TryGet(string name, List<AvatarProfile>? descriptionOverrides = null)
     {
@@ -258,7 +258,7 @@ internal static class AvatarProfiles
     }
 
     /// <summary>
-    /// 取角色适配后的描述：基础攻击句中含蓄力重击的（均为弓箭手），将该句替换为重击不适配的说明
+    /// Take the adapted description of the character: if the basic attack sentence contains a heavy hit with power (both are archers), replace this sentence with a description of the unsuitable heavy hit.
     /// </summary>
     internal static string GetAdaptedDescription(AvatarProfile profile)
     {
@@ -268,15 +268,15 @@ internal static class AvatarProfiles
             return profile.Description;
         }
         var firstSentence = profile.Description[..separatorIndex];
-        if (firstSentence.Contains("基础攻击") && firstSentence.Contains("重击") && firstSentence.Contains("蓄力"))
+        if (firstSentence.Contains("basic attack") && firstSentence.Contains("Blow") && firstSentence.Contains("Accumulate power"))
         {
-            return "基础攻击普攻与下落为物理伤害，弓箭手角色重击暂无法适配，禁止使用" + profile.Description[separatorIndex..];
+            return "Basic attack, general attack and drop are physical damage. The heavy attack of the archer character cannot be adapted for the time being and is prohibited from use." + profile.Description[separatorIndex..];
         }
         return profile.Description;
     }
 
     /// <summary>
-    /// 取两个标签的交叉描述，顺序无关，未录入返回 null
+    /// Get the cross description of two tags, the order does not matter, return null if not entered
     /// </summary>
     public static string? TryGetTagPair(string tagA, string tagB)
     {
@@ -284,8 +284,8 @@ internal static class AvatarProfiles
     }
 
     /// <summary>
-    /// 按队伍成员的标签枚举已录入的交叉描述，键与描述成对返回
-    /// 键的书写形式（如“火 × 水”）必须与网关清单 rules[].cases[].keys 的字面量一致，提示词段落与请求信封共用
+    /// Enumerate the entered cross descriptions according to the tags of team members, and return the key and description in pairs
+    /// The written form of the key (such as "fire × water") must be consistent with the literal value of the gateway list rules[].cases[].keys, and the prompt word paragraph is shared with the request envelope
     /// </summary>
     internal static List<(string Key, string Description)> GetTeamTagPairs(List<string> avatarNames)
     {
@@ -304,8 +304,8 @@ internal static class AvatarProfiles
                 var description = TryGetTagPair(tags[i], tags[j]);
                 if (description != null)
                 {
-                    // 元素标签去掉“元素”后缀，其余标签（月兆/星之楔）保持原样
-                    pairs.Add(($"{tags[i].Replace("元素", "")} × {tags[j].Replace("元素", "")}", description));
+                    // Remove the "Element" suffix from element tags, and keep the remaining tags (Moon Sign/Star Wedge) as they are.
+                    pairs.Add(($"{tags[i].Replace("element", "")} × {tags[j].Replace("element", "")}", description));
                 }
             }
         }

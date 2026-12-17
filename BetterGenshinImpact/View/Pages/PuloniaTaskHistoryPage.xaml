@@ -10,15 +10,15 @@
             <b:InvokeCommandAction Command="{Binding ViewModel.OpenPageCommand, Mode=OneWay}" />
         </b:EventTrigger>
     </b:Interaction.Triggers>
-    <!-- 全局执行记录：只显示运行记录；路线 CD 统一在账户页的“路线 CD”中查看。 -->
+    <!-- Global execution records: Only running records are displayed; route CDs can be viewed in "Route CD" on the account page. -->
     <Grid Margin="16,12,16,16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <StackPanel Margin="0,0,0,14">
-            <TextBlock FontSize="26" FontWeight="SemiBold" Text="执行记录" />
-            <TextBlock Margin="0,4,0,0" Text="查看任务计划和一条龙每次执行的结果。记录只保存在本机，重启后仍可查看；各条路线的 CD 在账户页查看。"
+            <TextBlock FontSize="26" FontWeight="SemiBold" Text="Execution record" />
+            <TextBlock Margin="0,4,0,0" Text="View the task plan and the results of each execution of the train. Records are only saved locally and can still be viewed after restarting; the CDs of each route can be viewed on the account page."
                        TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         </StackPanel>
         <controls:PuloniaTaskHistoryView Grid.Row="1" DataContext="{Binding ViewModel, Mode=OneWay}" />

@@ -4,125 +4,125 @@ using BetterGenshinImpact.GameTask.QuestVoice.Core.Routing;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice;
 
-/// <summary>自动配音流程单步节点状态。</summary>
+/// <summary>The single-step node status of the automatic dubbing process. </summary>
 public enum QuestVoiceStageState
 {
-    /// <summary>尚未开始（灰色）。</summary>
+    /// <summary>Not started yet (grey). </summary>
     Pending = 0,
-    /// <summary>正在处理（蓝色）。</summary>
+    /// <summary> is being processed (blue). </summary>
     InProgress = 1,
-    /// <summary>已完成（绿色）。</summary>
+    /// <summary> Completed (green). </summary>
     Completed = 2,
-    /// <summary>异常（红色）。</summary>
+    /// <summary>Exception (red). </summary>
     Failed = 3
 }
 
-/// <summary>不可变显示快照；由实际运行事件更新，页面不推断设备就绪。</summary>
+/// <summary>Immutable display snapshot; updated by actual running events, the page does not infer device readiness. </summary>
 public sealed record QuestVoiceStatus
 {
-    /// <summary>会话正在接收采样。</summary>
+    /// <summary>Session is receiving samples. </summary>
     public bool IsRunning { get; init; }
-    /// <summary>启停处理中。</summary>
+    /// <summary>Start and stop processing. </summary>
     public bool IsBusy { get; init; }
-    /// <summary>不确定的远端请求需要用户恢复后端。</summary>
+    /// <summary>Uncertain remote requests require the user to restore the backend. </summary>
     public bool BackendUnknown { get; init; }
-    /// <summary>运行环境状态。</summary>
-    public string Game { get; init; } = "未绑定游戏；请先在启动页启用截图";
-    /// <summary>会话状态。</summary>
-    public string Session { get; init; } = "已停止";
-    /// <summary>捕获状态。</summary>
-    public string Capture { get; init; } = "等待 BetterGI 已有帧";
-    /// <summary>OCR 状态。</summary>
-    public string Ocr { get; init; } = "未运行";
-    /// <summary>TTS 状态。</summary>
-    public string Tts { get; init; } = "未检测";
-    /// <summary>实际播放状态。</summary>
-    public string Playback { get; init; } = "空闲";
-    /// <summary>OCR 姓名和规范角色名。</summary>
+    /// <summary>Running environment status. </summary>
+    public string Game { get; init; } = "The game is not bound; please enable screenshots on the startup page first";
+    /// <summary>Session status. </summary>
+    public string Session { get; init; } = "Stopped";
+    /// <summary>Capture status. </summary>
+    public string Capture { get; init; } = "Wait until BetterGI has frame";
+    /// <summary>OCR status. </summary>
+    public string Ocr { get; init; } = "Not running";
+    /// <summary>TTS status. </summary>
+    public string Tts { get; init; } = "Not detected";
+    /// <summary>Actual playback status. </summary>
+    public string Playback { get; init; } = "idle";
+    /// <summary>OCR name and canonical role name. </summary>
     public string Character { get; init; } = "—";
-    /// <summary>实际选择的声线及路由命中/兜底原因。</summary>
+    /// <summary>The actual selected sound line and routing hit/reveal the reasons. </summary>
     public string Voice { get; init; } = "—";
-    /// <summary>最近正式接受的正文。</summary>
-    public string Dialogue { get; init; } = "尚未识别到稳定对白";
-    /// <summary>实际选中的布局标识。</summary>
-    public string Layout { get; init; } = "等待场景判定";
-    /// <summary>静态配置检查结果。</summary>
-    public string Validation { get; init; } = "尚未校验";
-    /// <summary>路由目录摘要。</summary>
-    public string Routing { get; init; } = "未读取";
-    /// <summary>最近一条故障。</summary>
+    /// <summary>Recently officially accepted text. </summary>
+    public string Dialogue { get; init; } = "Stable dialogue not recognized yet";
+    /// <summary>The actual selected layout identifier. </summary>
+    public string Layout { get; init; } = "Waiting for scene judgment";
+    /// <summary>Static configuration check results. </summary>
+    public string Validation { get; init; } = "Not yet verified";
+    /// <summary>Routing directory summary. </summary>
+    public string Routing { get; init; } = "Not read";
+    /// <summary>Latest fault. </summary>
     public string Error { get; init; } = "";
-    /// <summary>简短诊断；完整日志使用 BetterGI 主日志。</summary>
-    public string Diagnostics { get; init; } = "完整日志见 BetterGI 主日志（QuestVoice）。";
+    /// <summary>Short diagnostic; full log using BetterGI master log. </summary>
+    public string Diagnostics { get; init; } = "For the complete log, see the BetterGI main log (QuestVoice).";
 
-    /// <summary>运行控制区显示的总体状态（已停止 / 等待对白 / 运行中 / 异常）。</summary>
-    public string OverallStatus { get; init; } = "已停止";
-    /// <summary>总体状态对应的视觉指示分类。</summary>
+    /// <summary>The overall status displayed in the run control area (stopped/waiting for dialogue/running/abnormal). </summary>
+    public string OverallStatus { get; init; } = "Stopped";
+    /// <summary>Visual indication classification corresponding to the overall status. </summary>
     public QuestVoiceStageState OverallStatusState { get; init; } = QuestVoiceStageState.Pending;
-    /// <summary>当前对白识别状态。</summary>
-    public string DialogueState { get; init; } = "未运行";
-    /// <summary>当前阶段简短摘要。</summary>
-    public string StageSummary { get; init; } = "当前阶段：未启动";
-    /// <summary>步骤 1：对话界面检测阶段状态。</summary>
+    /// <summary>Current dialogue recognition status. </summary>
+    public string DialogueState { get; init; } = "Not running";
+    /// <summary>A brief summary of the current phase. </summary>
+    public string StageSummary { get; init; } = "Current stage: not started";
+    /// <summary>Step 1: Dialog interface detection phase status. </summary>
     public QuestVoiceStageState SceneStage { get; init; } = QuestVoiceStageState.Pending;
-    /// <summary>步骤 2：OCR 识别阶段状态。</summary>
+    /// <summary>Step 2: OCR recognition stage status. </summary>
     public QuestVoiceStageState OcrStage { get; init; } = QuestVoiceStageState.Pending;
-    /// <summary>步骤 3：角色识别阶段状态。</summary>
+    /// <summary>Step 3: Role identification stage status. </summary>
     public QuestVoiceStageState SpeakerStage { get; init; } = QuestVoiceStageState.Pending;
-    /// <summary>步骤 4：声线路由阶段状态。</summary>
+    /// <summary>Step 4: Sound line routing stage status. </summary>
     public QuestVoiceStageState RoutingStage { get; init; } = QuestVoiceStageState.Pending;
-    /// <summary>步骤 5：TTS 合成阶段状态。</summary>
+    /// <summary>Step 5: TTS synthesis phase status. </summary>
     public QuestVoiceStageState TtsStage { get; init; } = QuestVoiceStageState.Pending;
-    /// <summary>步骤 6：音频播放阶段状态。</summary>
+    /// <summary>Step 6: Audio playback stage status. </summary>
     public QuestVoiceStageState PlaybackStage { get; init; } = QuestVoiceStageState.Pending;
-    /// <summary>最近发生的简要运行事件列表（最多保留 8 条）。</summary>
+    /// <summary>A brief list of recent running events (up to 8 items can be retained). </summary>
     public IReadOnlyList<string> RecentEvents { get; init; } = Array.Empty<string>();
 
-    /// <summary>步骤 1 状态文本。</summary>
+    /// <summary>Step 1 Status text. </summary>
     public string SceneStageText => FormatStage(SceneStage);
-    /// <summary>步骤 2 状态文本。</summary>
+    /// <summary>Step 2 status text. </summary>
     public string OcrStageText => FormatStage(OcrStage);
-    /// <summary>步骤 3 状态文本。</summary>
+    /// <summary>Step 3 Status text. </summary>
     public string SpeakerStageText => FormatStage(SpeakerStage);
-    /// <summary>步骤 4 状态文本。</summary>
+    /// <summary>Step 4 Status text. </summary>
     public string RoutingStageText => FormatStage(RoutingStage);
-    /// <summary>步骤 5 状态文本。</summary>
+    /// <summary>Step 5 Status text. </summary>
     public string TtsStageText => FormatStage(TtsStage);
-    /// <summary>步骤 6 状态文本。</summary>
+    /// <summary>Step 6 Status text. </summary>
     public string PlaybackStageText => FormatStage(PlaybackStage);
-    /// <summary>是否存在需要显示的错误消息。</summary>
+    /// <summary> Whether there is an error message that needs to be displayed. </summary>
     public bool HasError => !string.IsNullOrWhiteSpace(Error);
-    /// <summary>是否已有最近事件。</summary>
+    /// <summary>Are there any recent events? </summary>
     public bool HasRecentEvents => RecentEvents.Count > 0;
 
-    /// <summary>将阶段状态枚举映射为简短中文状态标签。</summary>
+    /// <summary>Map stage status enums to short Chinese status labels. </summary>
     public static string FormatStage(QuestVoiceStageState state) => state switch
     {
-        QuestVoiceStageState.InProgress => "进行中",
-        QuestVoiceStageState.Completed => "已完成",
-        QuestVoiceStageState.Failed => "异常",
-        _ => "未开始"
+        QuestVoiceStageState.InProgress => "in progress",
+        QuestVoiceStageState.Completed => "Completed",
+        QuestVoiceStageState.Failed => "abnormal",
+        _ => "Not started"
     };
 
-    /// <summary>生成实际声线路由展示文本，明确区分映射命中、固定默认声线与兜底原因。</summary>
+    /// <summary>Generate actual voice route display text, clearly distinguishing mapping hits, fixed default voice lines, and reasons for hiding. </summary>
     public static string FormatRoutedVoice(VoiceRoutingResult? routing, string defaultVoiceName)
     {
         if (routing is null)
         {
-            return $"{defaultVoiceName}（默认声线）";
+            return $"{defaultVoiceName} (default voice)";
         }
         if (routing.FallbackReason is { } reason)
         {
-            return $"{routing.Voice.Name}（兜底：{reason}）";
+            return $"{routing.Voice.Name}（Guide: {reason}）";
         }
         var hitKind = routing.Speaker.Layer switch
         {
-            RoutingLayer.Protagonist => "旅行者映射命中",
-            RoutingLayer.Narrator => "旁白映射命中",
-            RoutingLayer.Canonical => "角色映射命中",
-            RoutingLayer.Alias => "角色别名命中",
-            RoutingLayer.Correction => "角色纠错命中",
-            _ => "默认声线"
+            RoutingLayer.Protagonist => "traveler map hit",
+            RoutingLayer.Narrator => "Narrator mapping hits",
+            RoutingLayer.Canonical => "role mapping hit",
+            RoutingLayer.Alias => "character alias hit",
+            RoutingLayer.Correction => "Character error correction hit",
+            _ => "Default voice"
         };
         return $"{routing.Voice.Name}（{hitKind}）";
     }

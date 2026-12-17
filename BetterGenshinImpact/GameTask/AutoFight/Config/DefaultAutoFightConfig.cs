@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.Core.Config;
+using BetterGenshinImpact.Core.Config;
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
@@ -24,12 +24,12 @@ public class DefaultAutoFightConfig
         {
             if (avatar.ElementalType is { } element && !Enum.IsDefined(element))
             {
-                throw new Exception($"combat_avatar.json：{avatar.Name} 的元素配置无效");
+                throw new Exception($"combat_avatar.json: Invalid element configuration for {avatar.Name}");
             }
 
             if ((avatar.NormalAttack || avatar.ElementalSkill) && (avatar.ElementalType == null || avatar.ElementalType == ElementalType.Omni))
             {
-                throw new Exception($"combat_avatar.json：{avatar.Name} 启用元素采集前必须配置角色元素");
+                throw new Exception($"combat_avatar.json：{avatar.Name} Character elements must be configured before enabling element collection");
             }
         }
         //CombatAvatars = config;
@@ -45,8 +45,8 @@ public class DefaultAutoFightConfig
         {
             return name;
         }
-        throw new Exception($"角色名称校验失败：{alias}");
+        throw new Exception($"Character name verification failed: {alias}");
 
-        // return CombatAvatars.Find(x => x.Alias.Contains(alias))?.Name ?? throw new Exception($"角色名称校验失败：{alias}");
+        // return CombatAvatars.Find(x => x.Alias.Contains(alias))?.Name ?? throw new Exception($"Character name verification failed: {alias}");
     }
 }

@@ -14,15 +14,15 @@ using SixLabors.ImageSharp.Processing.Processors.Transforms;
 namespace BetterGenshinImpact.Core.Recognition.Ncnn;
 
 /// <summary>
-///     ncnn Vulkan 后端的 YOLO 检测器（实验）：替代 YoloSharp 的完整 Detect 路径。
-///     预处理/解码/NMS 复用 <see cref="ONNX.YoloBackendShared" />（逐条复刻 YoloSharp 6.0.3），
-///     本类只负责 ncnn 会话与推理。
-///     模型为 pnnx 固定形状转换产物，层名 in0/out0。
-///     shim 由装配方注入并持有生命周期，本类只负责会话与推理。
+///     YOLO detector for ncnn Vulkan backend (experimental): alternative to YoloSharp's full Detect path.
+///     Preprocessing/decoding/NMS multiplexing <see cref="ONNX.YoloBackendShared" /> (replicate YoloSharp 6.0.3 piece by piece),
+///     This class is only responsible for ncnn conversation and inference.
+///     The model is the product of pnnx fixed shape conversion, with layer names in0/out0.
+///     The shim is injected by the assembly method and holds the life cycle. This class is only responsible for conversation and reasoning.
 /// </summary>
 internal sealed class NcnnYoloPredictor : IYoloPredictorBackend
 {
-    /// <summary>与 YoloConfiguration.Default 一致（生产调用 Detect 时不传配置）。</summary>
+    /// <summary> is consistent with YoloConfiguration.Default (the configuration is not passed when calling Detect in production). </summary>
         private readonly NcnnSession _session;
     private readonly NcnnTuningSettings _tuning;
     private readonly YoloName[] _names;
@@ -34,7 +34,7 @@ internal sealed class NcnnYoloPredictor : IYoloPredictorBackend
     private readonly object _inferLock = new();
     private bool _disposed;
 
-    /// <summary>是否为分类模型（输出 [1,nc] 分数）；否则为检测模型（输出 [1,4+nc,N]）。</summary>
+    /// <summary>Whether it is a classification model (output [1,nc] score); otherwise, it is a detection model (output [1,4+nc,N]). </summary>
     public bool IsClassifier { get; }
 
     public string ConfigName { get; }
@@ -44,7 +44,7 @@ internal sealed class NcnnYoloPredictor : IYoloPredictorBackend
         float confidence = YoloBackendShared.DefaultConfidence, float iou = YoloBackendShared.DefaultIou,
         NcnnTuningSettings? tuning = null, int gpuIndex = 0, bool isClassifier = false)
     {
-        if (names.Length == 0) throw new ArgumentException("类别名不能为空", nameof(names));
+        if (names.Length == 0) throw new ArgumentException("Category name cannot be empty", nameof(names));
         ConfigName = $"YOLO ncnn ({Path.GetFileNameWithoutExtension(paramPath)})";
         _names = names;
         _width = width;
@@ -54,12 +54,12 @@ internal sealed class NcnnYoloPredictor : IYoloPredictorBackend
         _iou = iou;
         IsClassifier = isClassifier;
         _tuning = (tuning ?? NcnnTuningSettings.CreateDefault()).NormalizedCopy();
-        // 检测单次只跑一路，会话池固定 1 个会话即可。
+        // The detection only runs one way at a time, and the session pool can be fixed to 1 session.
         _session = new NcnnSession(shim, _tuning.ToNetOptions(paramPath, modelPath, gpuIndex), 1,
             channels * height * width);
         try
         {
-            // 预热：首次 extract 会编译 Vulkan 管线，挪到构造时避免计入首次检测
+            // Warm-up: The first extract will compile the Vulkan pipeline and avoid being counted in the first detection when moving to the construction
             _ = _session.Infer(NcnnInput.FromFloat("in0", _session.InputBuffer, _width, _height, _channels));
         }
         catch
@@ -69,7 +69,7 @@ internal sealed class NcnnYoloPredictor : IYoloPredictorBackend
         }
     }
 
-    /// <summary>检测：letterbox 预处理 + ncnn 推理 + 解码 + NMS，返回与 YoloSharp 相同的结果类型。</summary>
+    /// <summary>Detection: letterbox preprocessing + ncnn inference + decoding + NMS, returning the same result type as YoloSharp. </summary>
     public YoloResult<Detection> Detect(Image<Rgb24> image)
     {
         lock (_inferLock)
@@ -118,8 +118,8 @@ internal sealed class NcnnYoloPredictor : IYoloPredictorBackend
     }
 
     /// <summary>
-    ///     分类：与 YoloSharp ClassificationParser 同语义 —— 输出 [1,nc] 直接读分数（模型自带 softmax），
-    ///     全部类别按置信度降序返回，不做阈值筛选。
+    ///     Classification: Same semantics as YoloSharp ClassificationParser - output [1,nc] to read the score directly (the model comes with softmax),
+    ///     All categories are returned in descending order of confidence, without threshold filtering.
     /// </summary>
     public YoloResult<Classification> Classify(Image<Rgb24> image)
     {
@@ -132,7 +132,7 @@ internal sealed class NcnnYoloPredictor : IYoloPredictorBackend
             {
                 if (count < _names.Length)
                     throw new InvalidOperationException(
-                        $"ncnn 分类输出维度异常: {count} < 类别数 {_names.Length}（{info?.Describe() ?? "无张量元信息"}）");
+                        $"ncnn classification output dimension anomaly:{count}< number of categories{_names.Length}（{info?.Describe() ?? "No tensor element information"}）");
                 var classifications = new Classification[_names.Length];
                 for (var i = 0; i < _names.Length; i++)
                 {
@@ -162,8 +162,8 @@ internal sealed class NcnnYoloPredictor : IYoloPredictorBackend
     }
 
     /// <summary>
-    ///     预处理（内接缩放 + 清零张量写入）与推理；返回池化输出缓冲、真实元素数与张量元信息，
-    ///     调用方负责归还缓冲。
+    ///     Preprocessing (inline scaling + zeroed tensor writes) and inference; returns pooled output buffer, true element count, and tensor element information,
+    ///     The caller is responsible for returning the buffer.
     /// </summary>
     private (float[] Buffer, int Count, NcnnTensorInfo? Info, double PreMs, double InferMs) InferPreprocessed(Image<Rgb24> image)
     {
@@ -193,7 +193,7 @@ internal sealed class NcnnYoloPredictor : IYoloPredictorBackend
         return (pooled, output.Data.Length, output.Info, preMs, inferMs);
     }
 
-    /// <summary>把 letterbox 后的图像画到模型尺寸的黑底画布，返回 RGB888 像素（供像素直输）。</summary>
+    /// <summary>Draw the letterboxed image to a model-sized black background canvas and return RGB888 pixels (for direct pixel input). </summary>
     private byte[] BuildRgbCanvas(Image<Rgb24> resized, int padX, int padY)
     {
         using var canvas = new Image<Rgb24>(_width, _height);

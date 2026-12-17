@@ -3,55 +3,55 @@ using System.Collections.Generic;
 
 namespace BetterGenshinImpact.Core.Config;
 
-/// <summary>自动配音设置，由 AllConfig 统一持久化；更改在下次启动配音时生效（关闭设置窗口时按新设置重新启动）。</summary>
+/// <summary>Automatic dubbing settings are unified and persistent by AllConfig; changes will take effect the next time dubbing is started (restart with new settings when closing the settings window). </summary>
 public partial class QuestVoiceConfig : ObservableObject
 {
-    /// <summary>实时触发页的开关：打开后随截图器启动，独立任务运行期间暂停。</summary>
+    /// <summary>Real-time trigger page switch: when turned on, the screenshot will be started, and it will be paused during the running of independent tasks. </summary>
     [ObservableProperty] private bool _enabled;
-    /// <summary>新增引擎的独立配置，沿用 AllConfig 序列化。</summary>
+    /// <summary>Add independent configuration of the engine and continue to use AllConfig serialization. </summary>
     [ObservableProperty] private Dictionary<string, QuestVoiceEngineConfig> _extraProviders = QuestVoiceEngineConfig.Defaults();
-    /// <summary>缺省保留旧版 GPT-SoVITS；独立引擎配置互不覆盖。</summary>
+    /// <summary>The old version of GPT-SoVITS is retained by default; independent engine configurations do not cover each other. </summary>
     [ObservableProperty] private string _providerId = "gpt-sovits";
-    /// <summary>使用远程实例；本地 ServiceUrl 和声线字段继续保留。</summary>
+    /// <summary>Use remote instance; local ServiceUrl and voice fields continue to be retained. </summary>
     [ObservableProperty] private bool _useRemoteService;
-    /// <summary>远程 api_v2 地址，支持反向代理子路径。</summary>
+    /// <summary>Remote api_v2 address, supports reverse proxy subpath. </summary>
     [ObservableProperty] private string _remoteServiceUrl = "";
-    /// <summary>远程服务器可访问的 GPT 路径，原样传递，不上传文件。</summary>
+    /// <summary>The GPT path accessible to the remote server, passed as is, without uploading files. </summary>
     [ObservableProperty] private string _remoteGptWeightsPath = "";
-    /// <summary>远程服务器可访问的 SoVITS 路径。</summary>
+    /// <summary>SoVITS path accessible to the remote server. </summary>
     [ObservableProperty] private string _remoteSovitsWeightsPath = "";
-    /// <summary>远程服务器可访问的参考音频路径。</summary>
+    /// <summary>Reference audio path accessible to the remote server. </summary>
     [ObservableProperty] private string _remoteReferenceAudioPath = "";
-    /// <summary>远程参考音频的逐字文本。</summary>
+    /// <summary>Verbatim text of the remote reference audio. </summary>
     [ObservableProperty] private string _remotePromptText = "";
-    /// <summary>连接超时，秒。</summary>
+    /// <summary>Connection timeout, seconds. </summary>
     [ObservableProperty] private int _connectTimeoutSeconds = 10;
-    /// <summary>探测/切权请求超时，秒。</summary>
+    /// <summary>Detection/right removal request timeout, seconds. </summary>
     [ObservableProperty] private int _requestTimeoutSeconds = 30;
-    /// <summary>合成/排空等待上限，秒；超时不意味着 GPT 后端已空闲。</summary>
+    /// <summary>Composition/draining wait limit, seconds; timeout does not mean that the GPT backend is idle. </summary>
     [ObservableProperty] private int _synthesisTimeoutSeconds = 180;
-    /// <summary>本机 GPT-SoVITS api_v2 HTTP 服务。</summary>
+    /// <summary>Native GPT-SoVITS api_v2 HTTP service. </summary>
     [ObservableProperty] private string _serviceUrl = "http://127.0.0.1:9880/";
-    /// <summary>实验性按句流式配音；默认关闭，停止后修改、下次启动配音生效。</summary>
+    /// <summary>Experimental sentence-based streaming dubbing; turned off by default, modified after stopping, and will take effect next time the dubbing is started. </summary>
     [ObservableProperty] private bool _streamingEnabled;
-    /// <summary>默认 NPC 与未绑定角色的兜底声线名称。</summary>
-    [ObservableProperty] private string _voiceName = "默认 NPC";
-    /// <summary>GPT 权重路径，后端必须能够访问同一路径。</summary>
+    /// <summary>The secret voice name of the default NPC and unbound characters. </summary>
+    [ObservableProperty] private string _voiceName = "Default NPC";
+    /// <summary>GPT weighted path, the backend must be able to access the same path. </summary>
     [ObservableProperty] private string _gptWeightsPath = "";
-    /// <summary>SoVITS 权重路径。</summary>
+    /// <summary>SoVITS weight path. </summary>
     [ObservableProperty] private string _sovitsWeightsPath = "";
-    /// <summary>参考音频路径。</summary>
+    /// <summary>Reference audio path. </summary>
     [ObservableProperty] private string _referenceAudioPath = "";
-    /// <summary>参考音频的逐字原文。</summary>
+    /// <summary>Refer to the verbatim original text of the audio. </summary>
     [ObservableProperty] private string _promptText = "";
-    /// <summary>是否读取外置角色目录，否则使用固定兜底声线。</summary>
+    /// <summary>Whether to read the external character directory, otherwise use the fixed voice line. </summary>
     [ObservableProperty] private bool _routingEnabled;
-    /// <summary>角色/旅行者/旁白/默认 NPC 映射目录路径。</summary>
+    /// <summary>Character/Traveler/Narrator/Default NPC mapping directory path. </summary>
     [ObservableProperty] private string _routingCatalogPath = "User/QuestVoice/routing.json";
-    /// <summary>只在宿主已有截图中按此间隔取样，不创建捕获器。</summary>
+    /// <summary>Only sample existing screenshots on the host at this interval and do not create a capturer. </summary>
     [ObservableProperty] private int _sampleIntervalMilliseconds = 150;
 
-    /// <summary>旧配置或手动编辑可能缺少某些引擎条目，加载时补齐缺省值，读取方不再改写配置。</summary>
+    /// <summary>The old configuration or manual editing may lack some engine entries. The default values ​​are filled in when loading, and the reader will no longer rewrite the configuration. </summary>
     partial void OnExtraProvidersChanged(Dictionary<string, QuestVoiceEngineConfig> value)
     {
         if (value is null)

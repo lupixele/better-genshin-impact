@@ -3,12 +3,12 @@ using BetterGenshinImpact.ViewModel.Resin;
 
 namespace BetterGenshinImpact.View.Controls.Resin;
 
-/// <summary>领奖树脂编辑器内容，仅负责初始化视图和接收草稿 VM。</summary>
+/// <summary>Receive the award-winning resin editor content and is only responsible for initializing views and receiving draft VMs. </summary>
 public partial class ResinUsageEditorView : UserControl
 {
-    /// <summary>供窗口 DataTemplate 构造，沿用模板提供的 DataContext。</summary>
+    /// <summary>For window DataTemplate construction, inherit the DataContext provided by the template. </summary>
     public ResinUsageEditorView() => InitializeComponent();
 
-    /// <summary>供独立宿主与布局测试显式注入草稿。</summary>
+    /// <summary>For independent hosting and layout testing to explicitly inject drafts. </summary>
     public ResinUsageEditorView(ResinUsageEditorViewModel viewModel) : this() => DataContext = viewModel;
 }

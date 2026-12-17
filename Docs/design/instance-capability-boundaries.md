@@ -1,25 +1,25 @@
-# 三种实例的能力边界与 IPC 规划
+# Capability boundaries and IPC planning of three instances
 
-状态：边界确认、现状核对与规划，2026-10-26，基于 `refactor/20260930` 分支代码。2026-10-31 按[实例、账户与路线 CD 统筹设计](instance-account-model.md)更新，相关代码已于 2026-11-01 实施，待用户验收，见[统筹设计第 15 节](instance-account-model.md#15-实施记录)。
+Status: Boundary confirmation, status verification and planning, 2026-10-26, based on `refactor/20260930` branch code. Updated according to [Instance, Account and Route CD Overall Design](instance-account-model.md) on 2026-10-31. The relevant code has been implemented on 2026-11-01 and is pending user acceptance. See [Instance, Account and Route CD Overall Design No. 15 section](instance-account-model.md#15-实施记录).
 
-相关文档：术语见 [CONTEXT.md](../../CONTEXT.md)「多实例协作」；实例、账户、运行与进度的归属见[实例、账户与路线 CD 统筹设计](instance-account-model.md)；协议细节见[多实例命名管道协议](multi-instance-ipc.md)；配置落盘见[配置持久化链路](config-persistence.md)；Pulonia 定时见[触发与热键](pulonia/scheduling.md)、一步下发见[执行](pulonia/execution.md#跨实例执行一步下发)和[统筹设计 6.3](instance-account-model.md#63-一步下发)；运行环境见 [GameRuntime 设计](game-runtime.md)。
+Related documents: See [CONTEXT.md](../../CONTEXT.md) "Multi-instance collaboration" for terminology; see [Instance, Account and Route CD Coordination Design](instance-account-model.md) for the ownership of instances, accounts, runs, and progress; see [Multi-instance Named Pipe Protocol](multi-instance-ipc.md) for protocol details; see [Configuration Persistence Link](config-persistence.md) for configuration placement; see [Triggers and Hotkeys](pulonia/scheduling.md) for Pulonia timing, and [Execution](pulonia/execution.md#跨实例执行一步下发) and [Design 6.3](instance-account-model.md#63-一步下发) for Pulonia timing; see [GameRuntime Design](game-runtime.md) for the operating environment.
 
-本文回答两个问题：每种实例能做什么、不做什么；实例之间的 IPC 管道负责什么、不负责什么。各节先给规则，再列现状差距。Pulonia 运行、账户和触发器相关的规则按统筹设计书写，代码已于 2026-11-01 实施，各节的现状差距只保留与统筹设计无关的条目；其他标“规划”的条目尚未实现。
+This article answers two questions: what each instance can and cannot do; and what the IPC pipeline between instances is and is not responsible for. In each section, the rules are given first, and then the gaps in the status quo are listed. The rules related to Pulonia operation, accounts and triggers are written according to the overall design, and the code has been implemented on 2026-11-01. The current status gap in each section only retains items that are not related to the overall design; other items marked "planning" have not yet been implemented.
 
-已确认的总边界：
+Confirmed total boundaries:
 
-1. 所有实例都启动完整的 BetterGI 主界面，并可从本实例界面直接发起在本实例执行的任务，包括 Pulonia 计划。
-2. 只有主实例能通过多实例 IPC 枚举、唤起、关闭、下发任务或停止其他实例。子实例不能控制或访问其他实例。
+1. All instances start the complete BetterGI main interface, and tasks executed in this instance, including the Pulonia plan, can be directly initiated from this instance interface.
+2. Only the master instance can enumerate, wake up, shut down, issue tasks or stop other instances through multi-instance IPC. Child instances cannot control or access other instances.
 
-## 1. 三种实例
+## 1. Three examples
 
-| 实例 | 代码中的类型 | 定位 | 如何启动 | 数量 |
+| Examples | Types in Code | Positioning | How to Start | Quantity |
 | --- | --- | --- | --- | --- |
-| 主实例 | `Primary`（根实例） | 本机执行实例，也是唯一的实例管理入口 | 不带 `--instance` 启动，抢到根管道即为主实例 | 每个 Windows 用户 1 个 |
-| 桌面分身 | `ChildSession` | 在另一个 Windows 会话里运行本地原神，可从完整主界面执行本实例任务 | 主实例首页「桌面分身」建立 RDP 会话，登录完成后用临时计划任务以 `--instance childSession` 拉起 | 每个会话 1 个；目前每个 Windows 用户同时只有 1 个 |
-| 云原神网页版实例 | `WebView` | 以一个具名云原神网页环境为执行对象，可从完整主界面执行本实例任务 | 主实例首页「云原神网页版」卡片，以 `--instance webview --instance-name <名> start` 拉起 | 每个实例名 1 个，可同时运行多个 |
+| Master instance | `Primary` (root instance) | The local execution instance is also the only instance management entrance | Start without `--instance`, grab the root pipe and it will be the master instance | 1 for each Windows user |
+| Desktop clone | `ChildSession` | Run the local Genshin Impact in another Windows session, and you can perform this instance task from the complete main interface | Create an RDP session on the main instance homepage "desktop clone", and use the temporary scheduled task to pull it up with `--instance childSession` after the login is complete | 1 per session; currently there is only 1 for each Windows user at the same time |
+| Cloud Yuanshen web version instance | `WebView` | Taking a named Yunyuan Shen web environment as the execution object, this instance task can be executed from the complete main interface | The "Yun Yuanshen web version" card on the main instance homepage is pulled up with `--instance webview --instance-name <名> start` | 1 per instance name, multiple can be run at the same time |
 
-后文把桌面分身和云原神网页版实例统称为子实例，云原神网页版实例简称云原神实例。
+In the following text, desktop clones and Yuanyuanshin web version instances are collectively referred to as sub-instances, and Yuanyuanshin web version instances are referred to as Yuanyuanshin instances.
 
 ```text
 主实例 primary（完整主界面；自己的 Pulonia 队列；唯一的实例管理入口）
@@ -28,316 +28,316 @@
  └─ 云原神 · 小号B        完整主界面；自己的 Pulonia 队列；执行实例 webview:小号b
 ```
 
-所有子实例只连接主实例，子实例之间不通信。该连接只允许主实例发起跨实例控制；子实例本地执行任务不经过 IPC。
+All sub-instances are only connected to the main instance, and there is no communication between sub-instances. This connection only allows the master instance to initiate cross-instance control; sub-instances perform tasks locally without going through IPC.
 
-实例键是执行实例的稳定标识，重启后不变：`primary`、`child_session`、`webview:<小写实例名>`。对应的实例目录是 `User/Pulonia/instances/` 下的 `primary`、`child_session`、`webview-<小写实例名>`，见[统筹设计 6.1](instance-account-model.md#61-实例键)。桌面分身的实例键不带会话号，前提是每个 Windows 用户同时只有一个桌面分身；会话号在分身重建后可能变化，只用于运行时寻址（统筹设计 A1，已决定）。
+The instance key is a stable identification of the execution instance, which remains unchanged after restarting: `primary`, `child_session`, `webview:<小写实例名>`. The corresponding instance directories are `primary`, `child_session`, and `webview-<小写实例名>` under `User/Pulonia/instances/`, see [统筹设计 6.1](instance-account-model.md#61-实例键). The instance key of the desktop clone does not have a session number, provided that each Windows user has only one desktop clone at the same time; the session number may change after the clone is rebuilt and is only used for runtime addressing (Overall Design A1, decided).
 
-## 2. 基本原则
+## 2. Basic principles
 
-1. **本地执行自治。** 每个实例都有完整主界面和完整的 Pulonia 协调器，可直接决定“本实例做什么”并在自己的游戏环境中执行。本地发起、本地停止和本地状态展示都不经过多实例 IPC。
-2. **跨实例控制集中。** 只有主实例能管理实例，或决定“让其他实例做什么”：枚举、唤起、关闭、下发任务、远程停止，都由主实例负责。主实例只检查自己负责的定时，并独占计划热键；子实例自己检查自己负责的定时。子实例不能把任务下发给主实例或其他子实例，也不能查询、唤起或控制其他实例。在任一实例的界面编辑共享计划（包括触发器的执行实例）不算跨实例控制：到点运行仍由执行实例自己检查和决定。
-3. **主实例也是执行实例。** 主实例不是纯控制面板。未指定执行实例时，任务就在主实例执行；子实例界面发起的任务则固定在本实例执行。
-4. **一个实例对应一个游戏环境。** 同一实例同一时刻只有一个自动化任务占用游戏（进程内的 `TaskControl.TaskSemaphore`），不同实例之间并行。同一账户同一时刻只能被一个运行占用，不论在哪个实例。
-5. **共享配置，弱一致。** 所有实例共用程序目录下的 `User/`。各进程启动时把配置读入内存，修改后整份写回，后写者覆盖。不做跨实例实时同步，也不加跨实例锁。
-6. **运行归执行它的实例，进度归账户。** 每个实例都有自己的 Pulonia 队列和运行状态 `User/Pulonia/instances/<目录名>/state.json`，只由本实例写入。主实例一步下发的运行也由执行它的子实例协调、执行和记录；主实例只显示子实例回报的状态，不另存一份。账户进度（完成记录、首领领奖次数）按账户存放在 `User/Pulonia/accounts/<账户 ID>/`，由执行运行的实例写入。运行历史写入所有实例共用的 `User/Pulonia/history/`，每个实例只写自己的运行。具体见第 5 节。
-7. **实例差异写在代码里，不写进共享配置。** 例如云原神实例固定用 WGC 截图，桌面分身固定以 1920×1080 窗口化启动原神，都按实例类型在代码中决定，不修改共享配置。
-8. **IPC 只传主实例的一步下发和必要状态。** 主实例经 IPC 管理子实例、下发独立任务和手动“运行于”的 Pulonia 运行；子实例只回报这些由主实例下发的任务状态。配置、日志、截图、Pulonia 定时触发和计划热键不经过 IPC。账户目录、实例当前账户、账户占用、在线标记和账户进度通过 `User/Pulonia` 下的共享文件读写，也不经过 IPC。子实例自己的任务不通过 IPC 提交。
+1. **Local execution of autonomy. ** Each instance has a complete main interface and a complete Pulonia coordinator, which can directly decide "what this instance does" and execute it in its own game environment. Local initiation, local stop, and local status presentation do not go through multi-instance IPC.
+2. **Centralize control across instances. ** Only the master instance can manage the instance, or decide "what to let other instances do": enumeration, awakening, shutdown, issuing tasks, and remote stopping are all the responsibility of the master instance. The main instance only checks the timings it is responsible for and exclusively controls the scheduled hotkeys; the sub-instances check the timings they are responsible for. Sub-instances cannot assign tasks to the main instance or other sub-instances, nor can they query, evoke or control other instances. Editing the shared plan (including the execution instance of the trigger) in the interface of any instance does not count as cross-instance control: the execution point is still checked and determined by the execution instance itself.
+3. **The main instance is also an execution instance. ** The master instance is not a pure control panel. When no execution instance is specified, the task will be executed on the main instance; tasks initiated by the sub-instance interface will be executed on this instance.
+4. **One instance corresponds to one game environment. ** The same instance has only one automated task occupying the game at the same time (`TaskControl.TaskSemaphore` within the process), and different instances run in parallel. The same account can only be occupied by one run at the same time, no matter which instance it is on.
+5. **Shared configuration, weak consistency. ** All instances share `User/` in the program directory. When each process starts, the configuration is read into the memory, and the entire copy is written back after modification, and the last writer will overwrite it. There is no real-time synchronization across instances, nor cross-instance locks.
+6. **A run belongs to the instance that executes it, and the progress belongs to the account. ** Each instance has its own Pulonia queue and running status `User/Pulonia/instances/<目录名>/state.json`, which is only written by this instance. The one-step operation of the main instance is also coordinated, executed and recorded by the sub-instance that executes it; the main instance only displays the status reported by the sub-instance and does not save a separate copy. Account progress (completion records, number of times leader has received rewards) is stored in `User/Pulonia/accounts/<账户 ID>/` by account, and is written by the running instance. The running history is written to `User/Pulonia/history/` shared by all instances, and each instance only writes its own runs. See Section 5 for details.
+7. **Instance differences are written in the code and not in the shared configuration. ** For example, Yuanshin instances are fixed to use WGC screenshots, and desktop avatars are fixed to start Genshin Impact in a 1920×1080 window. Both are determined in the code according to the instance type, and the shared configuration is not modified.
+8. **IPC only transmits the one-step delivery and necessary status of the main instance. ** The main instance manages sub-instances through IPC, delivers independent tasks and manually "runs on" Pulonia; sub-instances only report the status of these tasks issued by the main instance. Configuration, logs, screenshots, Pulonia scheduled triggers and scheduled hotkeys do not go through IPC. The account directory, instance current account, account occupancy, online mark and account progress are read and written through the shared file under `User/Pulonia`, and do not go through IPC. Child instances' own tasks are not submitted via IPC.
 
-## 3. 能力总表
+## 3. Summary of abilities
 
-“✓”表示支持，“—”表示不提供，“规划”表示尚未实现。Pulonia 与账户相关的行按统筹设计填写，代码已于 2026-11-01 实施。
+"✓" means support, "—" means not provided, and "planning" means it has not been implemented yet. Pulonia The lines related to the account are filled in according to the overall design, and the code has been implemented on 2026-11-01.
 
-| 方面 | 能力 | 主实例 | 桌面分身 | 云原神实例 |
+| Aspects | Capabilities | Master instance | Desktop clone | Yunyuanshen instance |
 | --- | --- | --- | --- | --- |
-| 界面 | 主窗口与全部导航页面 | ✓ | ✓，标题栏带“桌面分身”徽标 | ✓，标题栏带“云原神 · {实例名}”徽标 |
-| | 托盘 | ✓ | ✓，没有“桌面分身”菜单 | — |
-| | 实例管理入口（首页两张卡片、标题栏子实例列表） | ✓ | — | — |
-| | 桌面分身 RDP 窗口 | ✓ | — | — |
-| | 遮罩窗口 | ✓ | ✓ | ✓ |
-| 执行 | 实时触发器（自动拾取、自动剧情等） | ✓ | ✓ | ✓，启动后自动开启 |
-| | 从本实例界面发起独立任务 | ✓，默认本实例 | ✓，固定本实例 | ✓，固定本实例 |
-| | 把独立任务下发到其他实例 | ✓ | — | — |
-| | 旧一条龙、调度器、命令行任务 | ✓，仅本实例 | ✓，仅本实例 | ✓，仅本实例 |
-| | Pulonia 手动运行 | ✓，在“运行于”中选本实例或在线子实例，可多选 | ✓，固定本实例，由本实例协调 | ✓，固定本实例，由本实例协调 |
-| | Pulonia 协调器（队列、快照、确定运行账户、执行、记录） | ✓ | ✓ | ✓ |
-| | 接受主实例一步下发的 Pulonia 运行 | — | ✓，放入本实例队列 | ✓，放入本实例队列 |
-| 定时与快捷键 | Pulonia 定时检查 | ✓，只处理执行实例包含本实例的触发器，以及执行实例为空的触发器 | ✓，只处理执行实例包含本实例的触发器 | ✓，只处理执行实例包含本实例的触发器 |
-| | Pulonia 计划快捷键 | ✓，只在主实例执行 | —，不注册 | —，不注册 |
-| | `--pulonia-run` 提交到本实例 | ✓ | ✓ | ✓ |
-| | 定时触发器指定执行实例（可多选） | ✓，计划共享，可在界面编辑；到点由执行实例自己检查 | ✓，可在界面编辑 | ✓，可在界面编辑 |
-| | 应用快捷键（全局注册、键鼠监听） | ✓，主会话 | ✓，仅分身会话内 | — |
-| 配置 | 读共享配置 | ✓ | ✓ | ✓ |
-| | 在界面中修改共享配置 | ✓，推荐入口 | ✓，允许，但接受被覆盖 | ✓，允许，但接受被覆盖 |
-| | 编辑 Pulonia 计划和账户目录 | ✓ | ✓ | ✓ |
-| | 写本实例 Pulonia 运行状态和历史，以及运行账户的账户进度 | ✓ | ✓ | ✓ |
-| | 设置本实例当前账户 | ✓ | ✓ | ✓ |
-| | 修改子实例当前账户 | ✓，在标题栏实例列表和“运行于”中修改，写共享文件，不经过 IPC | — | — |
-| 平台维护 | 检查更新、脚本订阅更新、版本迁移、临时目录清理、URL 协议注册、推理验证 | ✓ | —（托盘手动检查更新是例外，见第 10 节） | — |
-| | 外部访问服务（HTTP、WebSocket、MCP） | ✓ | — | — |
-| | 微信通知长轮询 | ✓ | — | — |
-| | 发送通知 | ✓ | ✓ | ✓ |
-| 运行环境 | 截图 | 按配置的截图方式 | 按配置的截图方式 | 固定 WGC |
-| | 输入 | Win32 | Win32 | 注入页面的 WebSdk |
-| | 启动游戏 | 本机原神 | 本机原神，强制窗口化 1920×1080 | 不启动本地游戏 |
-| | 自动切换游戏账户 | ✓ | ✓ | —，只能为游戏中已登录的账户运行 |
+| Interface | Main window and all navigation pages | ✓ | ✓, title bar with "Desktop Clone" logo | ✓, title bar with "Yun Yuanshen·{实例名}" logo |
+| | Tray | ✓ | ✓, no "desktop clone" menu | — |
+| | Instance management entrance (two cards on the home page, sub-instance list in the title bar) | ✓ | — | — |
+| | Desktop clone RDP window | ✓ | — | — |
+| | Mask window | ✓ | ✓ | ✓ |
+| Execution | Real-time triggers (automatic pickup, automatic plot, etc.) | ✓ | ✓ | ✓, automatically opened after startup |
+| | Initiate an independent task from the interface of this instance | ✓, default to this instance | ✓, fix this instance | ✓, fix this instance |
+| | Distribute independent tasks to other instances | ✓ | — | — |
+| | Old one-stop, scheduler, command line task | ✓, this instance only | ✓, this instance only | ✓, this instance only |
+| | Pulonia manual run | ✓, select this instance or online sub-instance in "Run in", multiple selections possible | ✓, fix this instance, coordinated by this instance | ✓, fix this instance, coordinated by this instance | ✓, fix this instance, coordinated by this instance |
+| | Pulonia Coordinator (queue, snapshot, determine run account, execution, logging) | ✓ | ✓ | ✓ |
+| | Accept the Pulonia operation delivered by the master instance in one step | — | ✓, put it into the queue of this instance | ✓, put it into the queue of this instance |
+| Timing and shortcut keys | Pulonia timing check | ✓, only process triggers whose execution instance contains this instance, and triggers whose execution instance is empty | ✓, only process triggers whose execution instance contains this instance | ✓, only process triggers whose execution instance contains this instance |
+| | Pulonia plan shortcut key | ✓, only executed on the main instance | —, do not register | —, do not register |
+| | `--pulonia-run` Submit to this instance | ✓ | ✓ | ✓ |
+| | Scheduled trigger specifies execution instance (multiple selections possible) | ✓, plan sharing, can be edited on the interface; reaching the point is checked by the execution instance itself | ✓, can be edited on the interface | ✓, can be edited on the interface |
+| | Application shortcut keys (global registration, keyboard and mouse monitoring) | ✓, main session | ✓, only in clone session | — |
+| Configuration | Read Share Configuration | ✓ | ✓ | ✓ |
+| | Modify the shared configuration in the interface | ✓, recommended entry | ✓, allowed, but accepted to be overwritten | ✓, allowed, but accepted to be overwritten |
+| | Edit Pulonia Plans and Accounts Catalog | ✓ | ✓ | ✓ |
+| | Writing example Pulonia running status and history, as well as the account progress of the running account | ✓ | ✓ | ✓ |
+| | Set the current account of this instance | ✓ | ✓ | ✓ |
+| | Modify the current account of the sub-instance | ✓, modify it in the title bar instance list and "Run on", write shared files without going through IPC | — | — |
+| Platform maintenance | Check for updates, script subscription updates, version migration, temporary directory cleanup, URL protocol registration, inference verification | ✓ | — (Manual pallet check for updates is an exception, see Section 10) | — |
+| | External access service (HTTP, WebSocket, MCP) | ✓ | — | — |
+| | WeChat notification long polling | ✓ | — | — |
+| | Send notification | ✓ | ✓ | ✓ |
+| Running environment | Screenshot | Screenshot method according to configuration | Screenshot method according to configuration | Fixed WGC |
+| | Input | Win32 | Win32 | WebSdk injected into the page |
+| | Start the game | Native Genshin Impact | Native Genshin Impact, forced windowing 1920×1080 | Do not start the local game |
+| | Automatically switch game accounts | ✓ | ✓ | —, can only be run for logged-in accounts in the game |
 
-## 4. 执行
+## 4. Execution
 
-### 4.1 任务从哪来、在哪跑
+### 4.1 Where does the task come from and where it runs?
 
-| 任务来源 | 发起方 | 执行位置 | 是否经过 IPC |
+| Task source | Initiator | Execution location | Whether to go through IPC |
 | --- | --- | --- | --- |
-| 实时触发器 | 各实例自己 | 本实例 | 否 |
-| 独立任务 | 任一实例都可从自己的界面发起；只有主实例可选择其他在线实例 | 本实例，或主实例选中的实例 | 仅主实例远程下发时用 `task.*` |
-| Pulonia 计划，手动运行 | 任一实例都可从自己的界面发起；只有主实例可在“运行于”中选择其他在线实例，可多选 | 子实例发起时固定本实例；主实例发起时为选中的各实例，每个实例各一次运行 | 仅主实例向子实例下发时用 `pulonia.run.*` |
-| Pulonia 计划，定时 | 触发器的各执行实例自己检查；执行实例为空时由主实例检查 | 本实例；一个触发器选了多个执行实例时，各实例各执行一次 | 否 |
-| Pulonia 计划，计划快捷键 | 主实例注册 | 主实例 | 否 |
-| Pulonia 计划，`--pulonia-run` | 启动参数所在实例 | 本实例 | 否 |
-| 旧一条龙、调度器脚本组 | 本实例界面或命令行 | 本实例 | 否 |
+| Real-time trigger | Each instance itself | This instance | No |
+| Independent task | Any instance can be initiated from its own interface; only the master instance can select other online instances | This instance, or the instance selected by the master instance | Only the master instance can use `task.*` for remote delivery |
+| Pulonia plan, manual operation | Any instance can be launched from its own interface; only the main instance can select other online instances in "Run on", multiple selections are possible | This instance is fixed when the sub-instance is launched; when the main instance is launched, it is the selected instances, and each instance runs once | Only the main instance uses `pulonia.run.*` when delivering to the sub-instances |
+| Pulonia plan, timing | Each execution instance of the trigger checks itself; when the execution instance is empty, it is checked by the main instance | This instance; when a trigger selects multiple execution instances, each instance is executed once | No |
+| Pulonia plan, plan shortcut keys | Master instance registration | Master instance | No |
+| Pulonia plan, `--pulonia-run` | Instance where startup parameters are located | This instance | No |
+| Old one-stop, scheduler script group | This example interface or command line | This example | No |
 
-### 4.2 规则
+### 4.2 Rules
 
-- 子实例从自己的界面发起任务时，执行实例始终是本实例，不查询在线实例，也不经过 IPC。界面不提供“运行于”选择器或任何远程停止入口。
-- 跨实例执行只能由主实例发起，并且只走两条路：独立任务（单个任务）和 Pulonia（计划）。旧一条龙和调度器保持本地执行，不扩展跨实例控制。需要由主实例安排子实例批量执行时，用 Pulonia 并选择执行实例。
-- 跨实例下发的任务使用主实例给出的参数。独立任务参数由主实例构造后随 `task.start` 下发，子实例不按自己的内存配置重新拼参数。Pulonia 运行只下发计划 ID、计划修订号和执行范围；子实例读取共享的计划，修订号一致才生成快照，不一致时拒绝，提示“计划已变更，请重新运行”。运行账户由子实例在运行开始时按自己的当前账户确定。
-- 同一实例内，不同来源的任务竞争同一把任务锁。独立任务、旧一条龙、调度器拿不到锁时直接拒绝；需要游戏的 Pulonia 节点会等待锁释放。
-- 每个实例有自己的 Pulonia 队列。本地提交和主实例下发的运行都进入执行实例自己的队列，不再共用主实例队列。同一实例串行，不同实例之间并行。同一账户不能在两个实例同时运行：运行开始时取得账户占用（`User/Pulonia/accounts/<账户 ID>/run.lock`），取得失败时运行进入待处理，不排队等待，见[统筹设计 4.5](instance-account-model.md#45-账户占用)。
-- 停止运行：每个实例只能停止本实例的运行；主实例还可以用 `pulonia.run.cancel` 停止自己下发的运行。
-- 断线处理：
-  - 主实例崩溃或 IPC 断开时，不取消子实例已接受的运行，子实例照常执行和记录。断开期间主实例页面把这些运行显示为“连接断开，状态未知”，不能远程停止，需要在子实例界面停止。主实例的正常退出仍按第 6.1 节的退出保护处理（统筹设计 A2）。
-  - 子实例重新连上主实例后，补发一次主实例所下发、尚未结束的运行状态。
-  - “运行于”只列出在线的子实例。
-  - 子实例自己发起的运行不依赖 IPC，主实例是否在线都照常执行。
-  - 定时触发不依赖主实例在线。每个执行实例自己检查定时、在本地提交，主实例崩溃或断开不影响子实例的定时，见 7.2。
+- When a sub-instance initiates a task from its own interface, the execution instance is always this instance. Online instances are not queried and IPC is not passed. The interface does not provide a "run on" selector or any remote stop entry.
+- Cross-instance execution can only be initiated by the master instance and only takes two paths: independent task (single task) and Pulonia (plan). The old train and scheduler maintain local execution and do not extend cross-instance control. When you need to schedule batch execution of sub-instances from the main instance, use Pulonia and select the execution instance.
+- Tasks delivered across instances use the parameters given by the main instance. The independent task parameters are constructed by the main instance and then issued by `task.start`. The sub-instance does not reassemble the parameters according to its own memory configuration. Pulonia runs only the plan ID, plan revision number and execution scope; the sub-instance reads the shared plan and generates a snapshot only if the revision numbers are consistent. If they are inconsistent, the snapshot is rejected and the prompt "The plan has changed, please run again" is displayed. The running account is determined by the child instance's current account when the run starts.
+- Within the same instance, tasks from different sources compete for the same task lock. Independent tasks, old one-stop tasks, and schedulers are directly rejected when they cannot get the lock; Pulonia nodes that need the game will wait for the lock to be released.
+- Each instance has its own Pulonia queue. Both local submissions and runs issued by the main instance enter the execution instance's own queue and no longer share the main instance queue. The same instance is serial and different instances are parallel. The same account cannot be run on two instances at the same time: the account occupancy (`User/Pulonia/accounts/<账户 ID>/run.lock`) is obtained at the beginning of the operation. When the acquisition fails, the operation enters the process pending and does not wait in line. 4.5](instance-account-model.md#45-账户占用).
+- Stop running: Each instance can only stop the running of its own instance; the master instance can also use `pulonia.run.cancel` to stop the running of its own.
+- Disconnection handling:
+  - When the main instance crashes or the IPC is disconnected, the runs accepted by the sub-instance are not canceled and the sub-instance is executed and recorded as usual. During the disconnection period, the main instance page displays these runs as "Connection disconnected, status unknown" and cannot be stopped remotely. It needs to be stopped on the sub-instance interface. Normal exit of the master instance is still handled according to the exit protection in Section 6.1 (Overall Design A2).
+  - After the sub-instance reconnects to the main instance, the unfinished running status issued by the main instance will be reissued.
+  - "Run on" only lists online child instances.
+  - The operation initiated by the sub-instance does not depend on IPC, and it will be executed as usual whether the main instance is online or not.
+  - Scheduled triggering does not depend on the main instance being online. Each execution instance checks its own timing and commits it locally. The crash or disconnection of the main instance does not affect the timing of the child instances. See 7.2.
 
-### 4.3 现状差距
+### 4.3 Current status gap
 
-- 主实例看不到子实例本地发起的独立任务、旧一条龙或调度器，此时下发的独立任务可能被子实例任务锁拒绝。统筹设计只让执行记录页显示各实例的 Pulonia 运行，其余本地任务仍不可见，见 9.5。
+- The master instance cannot see the independent tasks, old trains or schedulers initiated locally by the sub-instance. The independent tasks issued at this time may be rejected by the sub-instance task lock. The overall design only allows the execution record page to display the Pulonia running of each instance, and other local tasks are still invisible, see 9.5.
 
-## 5. 配置
+## 5. Configuration
 
-### 5.1 数据分类
+### 5.1 Data classification
 
-| 数据 | 位置 | 谁会写 | 并发行为 |
+| Data | Location | Who will write | Concurrent behavior |
 | --- | --- | --- | --- |
-| 应用配置（含 `ChildSessionConfig`） | `User/config.json` | 所有实例 | 500 ms 防抖后整份写回，后写者覆盖；没有热重载 |
-| 脚本组、旧一条龙配置、路线、脚本等用户数据 | `User/ScriptGroup`、`User/OneDragon`、`User/AutoPathing` 等 | 任意实例 | 按文件原子替换，后写者覆盖 |
-| Pulonia 计划、设置方案、计划顺序、账户目录 | `User/Pulonia/plans`、`profiles`、`accounts.json` 等 | 所有实例 | 修订号检查加跨进程写锁 `.writer.lock`，冲突时报错，不静默覆盖 |
-| 实例设置（实例当前账户） | `User/Pulonia/instances/<目录名>/settings.json` | 该实例；主实例也可修改子实例的设置 | 原子替换，后写者覆盖 |
-| 账户进度（完成记录、首领领奖次数） | `User/Pulonia/accounts/<账户 ID>/route-completions.json`、`boss-rewards.json` | 任意实例，按运行账户写入；任一实例的界面都可以清除完成记录 | `.writer.lock` 内读改写，不丢更新；其他实例按文件修改时间发现变化 |
-| 账户占用、在线标记 | `User/Pulonia/accounts/<账户 ID>/run.lock`、`User/Pulonia/instances/<目录名>/online.lock` | 运行中的运行、运行中的实例 | 运行或实例存续期间以“允许他人读、不允许他人写”的方式打开，进程退出由系统释放 |
-| 实例运行状态（排队请求、活动运行、待归档运行，以及本实例负责的定时触发器的游标） | `User/Pulonia/instances/<目录名>/state.json` | 该实例 | 单写者；不包含账户进度 |
-| Pulonia 运行历史 | `User/Pulonia/history/<planId>/<runId>.json`，所有实例共用 | 执行该运行的实例 | 按运行 ID 幂等写入，每个实例只写自己的运行 |
-| 狛荷屋记录 | `User/AccountRecords/<uid>/`，UID 列表来自账户目录 | 任意实例 | 狛荷屋自己的跨进程互斥 |
-| 云原神登录态等网页数据 | `WebView2Data/CloudGame/<实例名>` | 对应的云原神实例；主实例负责新建和删除 | 按实例名隔离 |
+| Application configuration (including `ChildSessionConfig`) | `User/config.json` | All instances | 500 ms full write-back after anti-shake, overwritten by the last writer; no hot reload |
+| Script group, old one-stop configuration, route, script and other user data | `User/ScriptGroup`, `User/OneDragon`, `User/AutoPathing`, etc. | Any instance | Atomic replacement by file, overwritten by the last writer |
+| Pulonia plan, setting plan, plan sequence, account directory | `User/Pulonia/plans`, `profiles`, `accounts.json`, etc. | All instances | Revision number check plus cross-process write lock `.writer.lock`, conflict error, no silent override |
+| Instance settings (instance current account) | `User/Pulonia/instances/<目录名>/settings.json` | This instance; the main instance can also modify the settings of sub-instances | Atomic replacement, overwritten by the last writer |
+| Account progress (completion record, number of times the leader has received awards) | `User/Pulonia/accounts/<账户 ID>/route-completions.json`, `boss-rewards.json` | Any instance, write according to the running account; the completion record can be cleared on the interface of any instance | `.writer.lock` Read and rewrite internally, without losing updates; other instances detect changes according to the file modification time |
+| Account occupation, online mark | `User/Pulonia/accounts/<账户 ID>/run.lock`, `User/Pulonia/instances/<目录名>/online.lock` | Running operation, running instance | Open in the mode of "allow others to read, not allow others to write" during the running or instance existence, and the system will release the process when it exits |
+| Instance running status (queued requests, active runs, to-be-archived runs, and cursors of scheduled triggers that this instance is responsible for) | `User/Pulonia/instances/<目录名>/state.json` | This instance | Single writer; does not include account progress |
+| Pulonia run history | `User/Pulonia/history/<planId>/<runId>.json`, shared by all instances | The instance that executed the run | Idempotent writing by run ID, each instance only writes its own run |
+| Komaharaya records | `User/AccountRecords/<uid>/`, UID list from account directory | Any instance | Komaharaya's own cross-process mutual exclusion |
+| Web page data such as Yunyuanshen login status | `WebView2Data/CloudGame/<实例名>` | Corresponding Yuanyuanshen instance; the main instance is responsible for creating and deleting | Isolate by instance name |
 
-实例目录名：主实例为 `primary`，桌面分身为 `child_session`，云原神实例为 `webview-<小写实例名>`。完整布局见[统筹设计第 8 节](instance-account-model.md#8-存储布局)。
+Instance directory name: The main instance is `primary`, the desktop clone is `child_session`, and the Yuanshen instance is `webview-<小写实例名>`. See [Overall Design Section 8](instance-account-model.md#8-存储布局) for the complete layout.
 
-`ChildSessionConfig` 虽然叫桌面分身配置，实际是主实例上 RDP 窗口的设置（窗口位置、置顶、游戏鼠标模式、静音、观看模式等），由主实例读写，不是分身进程自己的配置。
+`ChildSessionConfig` Although it is called desktop clone configuration, it is actually the settings of the RDP window on the main instance (window position, top, game mouse mode, mute, viewing mode, etc.), which are read and written by the main instance, not the configuration of the clone process itself.
 
-### 5.2 “不严格一致”的具体含义
+### 5.2 The specific meaning of “not strictly consistent”
 
-保证：
+ensure:
 
-- 配置文件不会写坏：先写临时文件再原子替换，临时文件名带进程号，实例之间不会踩到同一个临时文件。
-- 跨实例下发的独立任务使用发起方的参数；Pulonia 运行用计划修订号保证子实例执行的是主实例提交时的计划（见 4.2）。
-- 启动子实例前，主实例先把未保存的配置写盘（桌面分身和云原神实例的启动器都会 `Flush`），子实例启动时读到的是主实例当时的配置。
-- 独立任务启动时重新读取磁盘上的配置，任务内部用到的其他配置项取最新落盘值。
+- The configuration file will not be written bad: the temporary file is written first and then replaced atomically. The temporary file name contains the process number, and the same temporary file will not be used between instances.
+- Independent tasks delivered across instances use the parameters of the initiator; Pulonia runs using the plan revision number to ensure that the sub-instance executes the plan submitted by the main instance (see 4.2).
+- Before starting the sub-instance, the main instance first writes the unsaved configuration to disk (the launcher of the desktop clone and Yuanyuanshen instance will both be `Flush`). When the sub-instance is started, it reads the current configuration of the main instance.
+- When an independent task is started, the configuration on the disk is re-read, and other configuration items used within the task take the latest disk values.
 
-不保证：
+Not guaranteed:
 
-- 一个实例修改配置后，其他正在运行的实例立即看到。实时触发器等常驻功能使用各自启动时读到的配置。
-- 两个实例分别修改不同字段时都能保留。写回是整份覆盖，后写者会用自己内存里的旧值覆盖对方改过的字段。
+- After one instance modifies the configuration, other running instances immediately see it. Resident functions such as real-time triggers use the configuration read when they are started.
+- Both instances can be retained when modifying different fields. Write-back is a complete overwrite, and the later writer will overwrite the fields changed by the other party with the old values ​​in his own memory.
 
-使用约定：
+Usage convention:
 
-- 以主实例作为配置的编辑入口。改完后需要子实例生效时，重启子实例。
-- 子实例主界面允许修改配置，但不要同时在多个实例里修改共享配置。
+- Use the master instance as the editing entry for configuration. After the modification is completed and the sub-instance needs to take effect, restart the sub-instance.
+- The main interface of the sub-instance allows configuration modification, but do not modify the shared configuration in multiple instances at the same time.
 
-### 5.3 规划规则
+### 5.3 Planning rules
 
-- 子实例只在用户于本实例界面显式修改时写通用配置 `config.json`，启动和运行过程中不主动写。Pulonia 数据不受这条限制：子实例运行时会写本实例运行状态、运行历史和账户进度，所以 `.writer.lock` 和修订号保留（原 Pulonia 待定项 D15 的结论）。
-- 按实例区分的行为由实例类型在代码中决定，不新增“每个实例各填一份”的共享配置项。唯一的例外是实例当前账户：它描述“这个游戏环境登录着谁”，不描述“怎么跑”，按实例保存在 `instances/<目录名>/settings.json`。通用配置不按实例或账户拆分。
-- 需要按账户区分的设置，用不同的计划或设置方案表达，不做账户养成配置，见[统筹设计第 7 节](instance-account-model.md#7-配置)。
-- 不引入配置热重载，也不经 IPC 同步配置。某项配置确实需要子实例与主实例一致时，优先改为随任务请求下发。
-- Pulonia 计划和账户目录已有修订号保护，允许在所有实例中编辑。
-- Pulonia 的计划定义和账户目录继续共享。运行状态按执行实例隔离：不论本地提交还是主实例下发，运行都写执行实例自己的 `state.json`；历史写共享目录，每个实例只写自己的运行，主实例不为下发的运行另存记录。账户进度按账户存放，先写完成记录、再写节点结果，见[统筹设计 5.4](instance-account-model.md#54-写入顺序)。
+- The sub-instance only writes the general configuration `config.json` when the user explicitly changes it on the interface of this instance, and does not actively write it during startup and running. Pulonia data is not subject to this restriction: when the sub-instance is running, the instance running status, running history and account progress will be written, so `.writer.lock` and revision number are retained (the conclusion of the original Pulonia pending item D15).
+- The behavior differentiated by instance is determined by the instance type in the code, and there is no new shared configuration item of "fill in one copy for each instance". The only exception is the current account of the instance: it describes "who is logged in to this game environment", does not describe "how to run", and is saved in `instances/<目录名>/settings.json` by instance. Common configurations are not split by instance or account.
+- Settings that need to be differentiated by account are expressed in different plans or settings. Account development configuration is not required. See [Overall Design Section 7](instance-account-model.md#7-配置).
+- Does not introduce configuration hot reload, nor synchronize configuration via IPC. When a certain configuration really needs the sub-instance to be consistent with the main instance, priority will be given to it instead of being issued along with the task request.
+- Pulonia plan and account directories are revision number protected, allowing editing in all instances.
+- Pulonia's plan definitions and account directory continue to be shared. The running status is isolated by execution instance: whether it is submitted locally or issued by the main instance, the execution instance's own `state.json` is written for the operation; the history is written to the shared directory, and each instance only writes its own operation, and the main instance does not save separate records for the issued operations. See [Overall Design 5.4](instance-account-model.md#54-写入顺序).
 
-### 5.4 现状差距
+### 5.4 Current status gap
 
-- 所有实例启动时都会无条件保存一次配置（`App.xaml.cs` 中推理配置规范化后、界面语言迁移时）。子实例刚读入配置，覆盖风险很小，但不符合 5.3 第一条。
-- 子实例运行中由任务自动改动的配置（运行状态混在配置里的字段，见[配置持久化链路](config-persistence.md)第 3 节）同样会整份写回。
+- All instances will unconditionally save the configuration once when they are started (after the inference configuration in `App.xaml.cs` is standardized and the interface language is migrated). The sub-instance has just read the configuration, and the risk of overwriting is very small, but it does not comply with Article 1 of 5.3.
+- The configuration automatically changed by the task during the running of the sub-instance (fields with running status mixed in the configuration, see Section 3 of [Configuration Persistence Link](config-persistence.md)) will also be written back in full.
 
-## 6. 界面
+## 6. Interface
 
-### 6.1 各实例的界面
+### 6.1 Interface of each instance
 
-主实例：
+Master instance:
 
-- 主窗口全部页面和托盘。
-- 实例管理：首页「桌面分身」「云原神网页版」卡片；标题栏在线子实例列表，可打开或关闭子实例，每项还显示子实例的当前账户和正在运行的计划名，当前账户可以在这里修改；桌面分身 RDP 窗口。
-- 跨实例操作入口：有子实例在线时，独立任务按钮弹出多实例窗口；任务计划页和新一条龙页显示“运行于”，可多选，每项显示实例名和当前账户，如“云原神 · 小号A — 乙”，账户可以就地修改。
-- 退出保护：还有云原神实例在线，或桌面分身会话仍存在时，关闭主窗口和托盘退出都会被拦下，提示先关闭子实例。
+- All pages and trays in the main window.
+- Instance management: "Desktop Clone" and "Yun Yuanshen Web Version" cards on the homepage; online sub-instance list in the title bar, which can open or close the sub-instance. Each item also displays the current account and running plan name of the sub-instance. The current account can be modified here; desktop clone RDP window.
+- Cross-instance operation entrance: When there are sub-instances online, the independent task button pops up a multi-instance window; the task schedule page and the new one-stop page display "Run on", multiple selections are available, each item displays the instance name and current account, such as "Yun Yuanshen·Small A - B", the account can be modified on the spot.
+- Exit protection: When there is a Yuanshen instance online, or the desktop clone session still exists, closing the main window and exiting from the tray will be blocked, prompting you to close the child instance first.
 
-桌面分身：
+Desktop clone:
 
-- 在分身桌面里运行完整主窗口，用户通过主实例的桌面分身窗口查看和操作。标题栏显示“桌面分身”徽标。
-- 可从完整导航页面发起本实例任务。隐藏实例管理和跨实例控制入口；独立任务、新一条龙等执行实例固定为本实例，不显示其他实例选择器。
-- 启动时只应用主题，不执行检查更新、版本迁移、推理验证、OCR 预热等维护步骤。
+- Run the complete main window in the clone desktop, and the user can view and operate through the desktop clone window of the main instance. The title bar displays the "Desktop Avatar" logo.
+- This instance task can be initiated from the complete navigation page. The instance management and cross-instance control entrances are hidden; the execution instances of independent tasks, new one-stop services, etc. are fixed to this instance, and other instance selectors are not displayed.
+- Only the theme is applied at startup, and maintenance steps such as checking for updates, version migration, inference verification, and OCR warm-up are not performed.
 
-云原神实例：
+Example of Yun Yuanshen:
 
-- 显示完整 BetterGI 主窗口，标题栏显示“云原神 · {实例名}”徽标；首页通过预览进入客户区固定为 1920×1080 物理像素的云原神宿主窗口。
-- 可从完整导航页面发起本实例任务。隐藏实例管理和跨实例控制入口；执行实例固定为本实例，不显示其他实例选择器。
-- 当前不提供托盘；关闭云原神宿主窗口会退出该实例，遮罩窗口照常显示。
+- Display the complete BetterGI main window, and the title bar displays the "Yun Yuanshen · {实例名}" logo; the home page enters the Yuanyuan Shen host window in the client area through preview, which is fixed at 1920×1080 physical pixels.
+- This instance task can be initiated from the complete navigation page. Hide instance management and cross-instance control entrances; the execution instance is fixed to this instance, and other instance selectors are not displayed.
+- There is currently no tray provided; closing the Yuanyuanshen host window will exit the instance, and the mask window will still be displayed as usual.
 
-所有实例：账户目录有多个账户时，标题栏显示账户徽标“账户：乙 ▾”，点击可以改为其他账户或“管理账户”；只有一个账户时不显示。Pulonia 分组都显示任务计划、新一条龙、执行记录和账户四个页面，见[统筹设计第 9 节](instance-account-model.md#9-界面)。
+All instances: When there are multiple accounts in the account directory, the title bar displays the account logo "Account: B ▾". Click to change it to another account or "Manage Account"; it is not displayed when there is only one account. The Pulonia group displays four pages: task plan, new process, execution record and account, see [Overall Design Section 9](instance-account-model.md#9-界面).
 
-### 6.2 规划规则
+### 6.2 Planning rules
 
-- 所有实例保留完整页面，用于配置、查看状态以及直接执行本实例任务。只有主实例显示实例管理和跨实例控制；子实例页面不得通过 IPC 查询或操作其他实例。
-- 影响程序目录或所有实例的维护操作只放在主实例，例如检查更新、脚本订阅更新和版本迁移。共享配置允许在子实例编辑，但遵守第 5 节的弱一致约束。
-- 同一个子实例在标题栏、独立任务窗口、“运行于”中使用一致的名称和图标。
-- 每个实例都能修改本实例当前账户（标题栏账户徽标、账户页顶部）。修改子实例当前账户的入口只在主实例：标题栏实例列表和“运行于”。修改直接写共享的实例设置文件，不经过 IPC。
-- “运行于”中，指定账户的计划只能选一个实例，默认选中当前账户就是该账户的实例；跟随当前账户的计划可以选多个实例。提交前检查选中实例的当前账户是否重复，或与正在运行的账户重复，并在提示中直接修改。实际做法：提示只说明问题，用户选“否”后展开“运行于”，在那里修改各实例的当前账户（[统筹设计第 15 节](instance-account-model.md#15-实施记录)）。
-- 执行记录页在每个实例都显示全部实例的 Pulonia 运行：已结束的从共享历史目录读取，排队和运行中的读各实例的 `state.json`。
+- All instances retain complete pages for configuration, status viewing, and direct execution of tasks for this instance. Only the master instance displays instance management and cross-instance control; child instance pages must not query or operate other instances via IPC.
+- Maintenance operations that affect the program directory or all instances are placed only on the master instance, such as checking for updates, script subscription updates, and version migrations. Shared configurations are allowed to be edited on sub-instances, subject to the weak consistency constraints of Section 5.
+- The same sub-instance uses a consistent name and icon in the title bar, independent task window, and "Run in".
+- Each instance can modify the current account of this instance (account logo in title bar, top of account page). The entry to modify the current account of the sub-instance is only in the main instance: title bar instance list and "Run on". Modify the instance settings file that is written directly to the share without going through IPC.
+- In "Run in", only one instance can be selected for the plan of the specified account. The current account selected by default is the instance of this account; multiple instances can be selected following the plan of the current account. Before submitting, check whether the current account of the selected instance is duplicated or replicates the running account, and modify it directly in the prompt. Actual approach: The prompt only explains the problem. Section 15](instance-account-model.md#15-实施记录)) of each instance there.
+- The Execution Log page shows all instances of Pulonia runs per instance: `state.json` of completed reads from the shared history directory, queued and running reads for each instance.
 
-### 6.3 现状差距
+### 6.3 Current status gap
 
-- 桌面分身的托盘仍有“检查更新”，而 `UpdateService` 不判断实例类型，可能在主实例运行时更新同一个程序目录。
-- 桌面分身没有 OCR 预热（`MainWindowViewModel.OnLoaded` 对非主实例提前返回），首次识别会慢一些。云原神实例在 `ApplicationHostService` 中做了预热，两者不一致。
-- 名称和图标不一致：标题栏用 Globe 图标和“云原神 · 名 / 桌面分身（Session N）”，独立任务窗口用 Cloud 图标和“云原神（名）/ 桌面分身（会话 N）”。
-- `ChildSessionService` 在子实例中也会构造，并启动 500 ms 轮询，子实例用不到。
-- 子实例页面中仍有“请在主实例运行”或只支持命令行触发的入口，需要逐项改为本实例直接执行；只有跨实例选择和控制继续限制在主实例。
+- The tray of the desktop clone still has "Check for Updates", and `UpdateService` does not determine the instance type and may update the same program directory while the main instance is running.
+- Desktop clones do not have OCR warm-up (`MainWindowViewModel.OnLoaded` returns early to non-master instances), and the first recognition will be slower. The Yuanyuanshen instance was preheated in `ApplicationHostService`, and the two are inconsistent.
+- The name and icon are inconsistent: the title bar uses the Globe icon and "Cloud Genshin Name/Desktop Clone (Session N)", and the independent task window uses the Cloud icon and "Cloud Genshin (Name)/Desktop Clone (Session N)".
+- `ChildSessionService` will also be constructed in the sub-instance and start a 500 ms polling, which is not used by the sub-instance.
+- There are still "please run in the main instance" or entries that only support command line triggering on the sub-instance page, which need to be changed item by item to be executed directly by this instance; only cross-instance selection and control continue to be limited to the main instance.
 
-## 7. Pulonia 定时触发
+## 7. Pulonia timing trigger
 
-### 7.1 现状
+### 7.1 Current situation
 
-- 所有实例都可以编辑并保存计划。计划变化版本号只在本进程内递增，所以其他实例最多 30 秒后才读到。
+- All instances can edit and save plans. The planned change version number is only incremented within this process, so it will take up to 30 seconds for other instances to read it.
 
-### 7.2 规划
+### 7.2 Planning
 
-按[统筹设计 6.4](instance-account-model.md#64-触发器)，已于 2026-11-01 实施：
+Press [Overall Design 6.4](instance-account-model.md#64-触发器), implemented on 2026-11-01:
 
-1. **每个执行实例自己检查定时，共享计划不会重复触发。** 主实例、桌面分身和云原神实例都运行 `PuloniaTaskTriggerHost`，每秒检查一次，只处理执行实例包含本实例实例键的定时触发器；执行实例为空的触发器只由主实例处理。一个（触发器，执行实例）组合只有一个检查者：主实例只有一个，桌面分身同时只有一个，同名云原神实例由实例名互斥体保证只运行一个。计划快捷键不属于定时，只在主实例注册和执行，见 8.2。
-2. **定时触发器指定执行实例，可多选。** 触发器的 `instances` 字段是执行实例键的列表，为空时只在主实例执行，只对定时触发器有效。计划指定了账户时只能选一个执行实例，因为同一账户不能同时运行。选了多个执行实例时，保存前检查这些实例的当前账户是否重复。触发器不再有 `account_id`。
-3. **到点时由执行实例在本地提交。** 运行进入本实例的队列，不经过 IPC。主实例不替子实例检查定时，也不替它下发。一个触发器选了多个执行实例时，每个实例各自检查、各自提交一次，各实例并行运行。
-4. **游标按（计划、触发器）记录在执行实例自己的 `state.json` 中**，入队与游标前移在同一次替换中提交。一个触发器选了多个执行实例时，每个实例各有一份游标，各自前移，互不影响。实例重启后按游标继续，不会重放已处理的时刻。
-   - 执行实例没有运行：没有进程检查它的定时。实例启动后按自己的游标和补触发规则（`catch_up`、`window_minutes`）处理遗漏，仍在允许延迟时间内的最近一次补跑，超过的记为遗漏。不改到其他实例执行，主实例也不替它启动实例。
-   - 执行实例已被删除（例如删掉了云原神实例）：没有实例检查这个组合，触发设置页提示“执行实例不存在”。
-   - 触发状态只在执行实例的内存中。其他实例的触发设置页每 10 秒读取一次它的 `state.json` 游标和 `online.lock`，显示上次触发时间和是否在线，不经过 IPC。
-5. **忙碌策略在执行实例的队列上判断。** “忙碌”指该实例里同一计划已有未结束的请求。同一时刻多个触发器到点时，执行实例不同就各自提交、并行运行；执行实例相同就依次进入该实例的队列，忙碌时按各触发器的忙碌策略处理。
-6. **子实例接受本地 Pulonia 提交。** 子实例从界面、自己的定时触发器或 `--pulonia-run` 提交时，执行实例固定为本实例，由本实例队列协调，不经过 IPC，也不转发给主实例。任何指向其他实例的请求都拒绝，并提示跨实例运行只能从主实例发起。
-7. **计划变更的感知延迟维持现状。** 本实例保存计划后下一轮重读，其他情况每 30 秒比较计划文件修改标记。在另一个实例修改触发器，执行实例最多 30 秒后按新设置检查，属于弱一致范围。需要更快时缩短周期或监听计划目录，不经 IPC。
+1. **Each execution instance checks its own timing, and the shared plan will not be triggered repeatedly. ** The main instance, desktop clone and Yuanshen instance all run `PuloniaTaskTriggerHost`, check once every second, and only process scheduled triggers whose execution instance contains the instance key of this instance; triggers whose execution instance is empty are only processed by the main instance. There is only one checker for a (trigger, execution instance) combination: there is only one main instance, there is only one desktop clone at the same time, and the Yuanyuanshen instance with the same name is guaranteed to run only one by the instance name mutex. Planned shortcut keys do not belong to timing and are only registered and executed on the main instance. See 8.2.
+2. **The scheduled trigger specifies the execution instance, multiple selections are available. ** The `instances` field of the trigger is a list of execution instance keys. If it is empty, it will only be executed on the main instance and is only valid for scheduled triggers. When the plan specifies an account, only one execution instance can be selected because the same account cannot run at the same time. When multiple execution instances are selected, check whether the current accounts of these instances are duplicated before saving. The trigger no longer has `account_id`.
+3. **When the point is reached, it is submitted locally by the execution instance. **Run into the queue of this instance without going through IPC. The master instance does not check the timing for the child instance, nor does it deliver it for it. When a trigger selects multiple execution instances, each instance is checked and submitted once, and each instance runs in parallel.
+4. **The cursor is recorded in the execution instance's own `state.json` by (plan, trigger)**, and the enqueue and cursor advance are submitted in the same replacement. When a trigger selects multiple execution instances, each instance has its own cursor and moves forward independently without affecting each other. After the instance is restarted, pressing the cursor to continue will not replay the processed moment.
+   - The execution instance is not running: no process checks its timing. After the instance is started, omissions are handled according to its own cursor and compensation triggering rules (`catch_up`, `window_minutes`). The latest compensation run within the allowed delay time is still allowed. Anything exceeding it is recorded as an omission. It does not change to other instances for execution, and the main instance does not start instances for it.
+   - The execution instance has been deleted (for example, the Yuanyuanshen instance was deleted): There is no instance to check this combination, and the settings page is triggered to prompt "The execution instance does not exist."
+   - The trigger state is only in the memory of the executing instance. The trigger setting page of other instances reads its `state.json` cursor and `online.lock` every 10 seconds, showing the last trigger time and whether it is online, without going through IPC.
+5. **The busy policy is judged on the queue of the execution instance. ** "Busy" means that there are unfinished requests for the same plan in this instance. When multiple triggers arrive at the same time, if the execution instances are different, they will be submitted and run in parallel; if the execution instances are the same, they will be entered into the queue of the instance in sequence. When busy, they will be processed according to the busy policy of each trigger.
+6. **Sub-instance accepts local Pulonia submissions. ** When a sub-instance is submitted from the interface, its own timed trigger or `--pulonia-run`, the execution instance is fixed to this instance and is coordinated by the queue of this instance. It does not go through IPC and is not forwarded to the main instance. Any requests to other instances are rejected with the message that cross-instance runs can only be initiated from the primary instance.
+7. **Perceived delay in planned changes to maintain status quo. ** In this instance, the plan will be reread in the next round after the plan is saved. In other cases, the plan file modification mark will be compared every 30 seconds. Modify the trigger in another instance and check it according to the new settings up to 30 seconds after executing the instance, which belongs to the weak consistency range. Shorten cycles or listen to scheduled directories without going through IPC when faster is needed.
 
-以上按[统筹设计第 13 节](instance-account-model.md#13-实施顺序)的顺序实施：先移出账户进度（第 2 步），再拆分实例运行状态（第 4 步），之后是一步下发（第 5 步）、账户占用（第 6 步）和触发器的执行实例（第 7 步）。
+The above is implemented in the order of [Overall Design Section 13](instance-account-model.md#13-实施顺序): first move out the account progress (step 2), then split the instance running status (step 4), followed by one-step release (step 5), account occupation (step 6) and trigger execution instance (step 7).
 
-## 8. 快捷键
+## 8. Shortcut keys
 
-### 8.1 现状
+### 8.1 Current situation
 
-| 快捷键 | 主实例 | 桌面分身 | 云原神实例 |
+| Shortcut keys | Master instance | Desktop clone | Yunyuanshen instance |
 | --- | --- | --- | --- |
-| 应用快捷键，全局注册 | 注册在主会话 | 注册在分身会话 | 不注册 |
-| 应用快捷键，键鼠监听 | 截图器运行时生效 | 截图器运行时生效，作用于分身会话 | 不注册 |
-| Pulonia 计划快捷键 | 注册 | 不注册 | 不注册 |
-| 跨实例转发 | 无 | 无 | 无 |
+| Apply shortcut keys, register globally | Register in main session | Register in clone session | Do not register |
+| Application shortcut keys, keyboard and mouse monitoring | Valid when the screenshot is running | Valid when the screenshot is running, and acts on the clone session | No registration |
+| Pulonia plan shortcut key | Register | Do not register | Do not register |
+| Cross-instance forwarding | None | None | None |
 
-- 应用快捷键在创建首页时注册（`HomePage` 注入 `HotKeyPageViewModel`），所以主实例和桌面分身都会注册一整套，键位来自共享的 `HotKeyConfig`。
-- 云原神实例与主实例在同一会话。全局热键只能被一个进程注册，键鼠监听也会和主实例重复响应，所以云原神实例不注册任何快捷键。
-- 全局热键和键鼠钩子只作用于所在会话。桌面分身的快捷键只在分身会话收到键盘输入时触发，也就是用户在主实例的桌面分身窗口里操作时。（按 Win32 行为推断，未实测）
+- The application shortcut keys are registered when creating the home page (`HomePage` injected into `HotKeyPageViewModel`), so both the master instance and the desktop clone will register a complete set of keys from the shared `HotKeyConfig`.
+- The Yuanyuanshin instance is in the same session as the main instance. Global hotkeys can only be registered by one process, and keyboard and mouse monitoring will also respond repeatedly to the main instance, so Yuanyuanshen instances do not register any shortcut keys.
+- Global hotkeys and keyboard and mouse hooks only apply to the current session. The desktop clone's shortcut keys are only triggered when the clone session receives keyboard input, that is, when the user operates in the desktop clone window of the main instance. (Inferred based on Win32 behavior, not tested)
 
-### 8.2 规则
+### 8.2 Rules
 
-- 快捷键只控制所在会话里的那个实例，不做跨实例转发。
-- Pulonia 计划快捷键只在主实例注册，按下后只在主实例执行，不转发给子实例，也没有执行实例选项。子实例不注册计划快捷键，原因见 8.1：云原神实例与主实例在同一会话，全局热键只能被一个进程注册，键鼠监听会重复响应；桌面分身只在焦点位于分身窗口时收到输入。需要在子实例运行计划时，用子实例自己的界面、定时触发器，或主实例的“运行于”，见[统筹设计 6.4.3](instance-account-model.md#643-计划热键)。
-- 用户可以在子实例自己的主界面发起或停止本地任务。要从另一个实例远程控制子实例，只能使用主实例界面中的独立任务多实例窗口或 Pulonia 执行记录页；子实例界面不提供远程控制。
-- 待验证：桌面分身窗口获得焦点、且开启“系统快捷键发送到远端”时，主实例的全局热键和分身里的同名热键哪个先响应。
-- 可选规划：需要“一键停止全部实例的任务”时，在主实例增加一个快捷键，由主实例经 IPC 逐个发送 `task.stop` 和 `pulonia.run.cancel`。`pulonia.run.cancel` 只能停止主实例下发的运行。不做通用的快捷键转发。
+- The shortcut key only controls the instance in the session and does not forward across instances.
+- The Pulonia plan shortcut key is only registered in the main instance. When pressed, it is only executed in the main instance. It is not forwarded to child instances and has no execution instance option. The child instance does not register the scheduled shortcut keys. The reason is shown in 8.1: the Yuanyuanshen instance and the main instance are in the same session. Global hotkeys can only be registered by one process. window. When you need to run the plan on the sub-instance, use the sub-instance's own interface, timed trigger, or the "Run on" of the main instance, see [Overall Design 6.4.3](instance-account-model.md#643-计划热键).
+- Users can initiate or stop local tasks on the sub-instance's own main interface. To remotely control a subinstance from another instance, you can only use the independent task multi-instance window or the Pulonia execution record page in the main instance interface; remote control is not provided by the subinstance interface.
+- To be verified: When the desktop clone window gets focus and "Send system shortcut keys to remote" is turned on, which one responds first, the global hotkey of the main instance or the hotkey of the same name in the clone.
+- Optional planning: When you need to "stop the tasks of all instances with one click", add a shortcut key to the main instance, and the main instance sends `task.stop` and `pulonia.run.cancel` one by one via IPC. `pulonia.run.cancel` You can only stop the running of the master instance. No general shortcut key forwarding is done.
 
-## 9. IPC 能力范围
+## 9. IPC capability scope
 
-### 9.1 边界
+### 9.1 Boundaries
 
-所有子实例只连接主实例的根管道 `BetterGI.v2.user-<用户SID>.root`，只有同一 Windows 用户的本机进程能连接。管道拓扑不等于控制权限：只有主实例能主动访问和控制其他实例，子实例连接管道只是为了登记、接受命令并回报必要状态。
+All child instances only connect to the root pipe `BetterGI.v2.user-<用户SID>.root` of the main instance, and only native processes of the same Windows user can connect. Pipe topology does not equal control permissions: only the master instance can actively access and control other instances, and sub-instances connect to the pipeline only to register, accept commands and report necessary status.
 
-IPC 负责：
+IPC is responsible for:
 
-- 实例登记与发现：子实例连接后登记。主实例从管道句柄取得真实进程号和会话号，不信任子实例自报的身份。
-- 生命周期：主实例唤起子实例窗口、请求子实例退出、转发重复启动的参数。
-- 任务控制与状态回传：主实例发起独立任务启停、Pulonia 运行的一步下发与取消；子实例回报这些由主实例下发的任务状态，重连后补发尚未结束的 Pulonia 运行状态。
-- 输入转发：主实例把用户的真实鼠标位移转发给桌面分身（游戏鼠标模式）。
-- 预留：主实例访问云原神实例的自定义消息通道。
+- Instance registration and discovery: sub-instances are registered after being connected. The main instance obtains the real process number and session number from the pipe handle and does not trust the self-reported identity of the sub-instance.
+- Life cycle: The main instance calls up the sub-instance window, requests the sub-instance to exit, and forwards parameters for repeated startups.
+- Task control and status return: The main instance initiates the start and stop of independent tasks, and one-step delivery and cancellation of Pulonia running; the sub-instance reports the status of these tasks issued by the main instance, and reissues the unfinished Pulonia running status after reconnection.
+- Input forwarding: The master instance forwards the user's real mouse displacement to the desktop clone (game mouse mode).
+- Reserved: The master instance accesses the custom message channel of the Yuanshin instance.
 
-IPC 不负责：
+IPC is not responsible for:
 
-- 配置同步或配置变更通知。
-- 账户目录、实例当前账户、账户占用、在线标记和账户进度。这些都通过 `User/Pulonia` 下的共享文件读写。
-- Pulonia 运行的快照、节点结果和历史。执行实例自己落盘，主实例不经 IPC 代写。
-- Pulonia 定时触发和计划快捷键。定时由执行实例自己检查、在本地提交，计划快捷键只在主实例执行。
-- 日志汇聚。各实例只写共享日志文件（带实例标识），外部访问的日志 WebSocket 只能看到主实例的日志。
-- 截图、文件等数据传输。
-- 快捷键转发。
-- 心跳。
-- 远程重启子实例。子实例自行重启，主实例按 `--restart-from-pid` 接受新进程替换旧登记。
-- 子实例之间通信，子实例向主实例提交任务，以及子实例经主实例中转访问其他子实例。
+- Configuration synchronization or configuration change notification.
+- Account directory, instance current account, account occupancy, online marking and account progress. These are read and written through shared files under `User/Pulonia`.
+- Snapshots, node results and history of Pulonia runs. The execution instance is placed on disk by itself, and the main instance is not written by IPC.
+- Pulonia scheduled trigger and schedule shortcut keys. The timing is checked by the execution instance itself and submitted locally, and the scheduled shortcut keys are only executed on the main instance.
+- Log aggregation. Each instance only writes the shared log file (with instance ID), and externally accessed logs via WebSocket can only see the logs of the master instance.
+- Transfer screenshots, files and other data.
+- Shortcut key forwarding.
+- Heartbeat.
+-Remotely restart child instances. The child instance restarts itself, and the master instance presses `--restart-from-pid` to accept the new process replacing the old registration.
+- Communication between sub-instances, sub-instances submit tasks to the main instance, and sub-instances access other sub-instances through the main instance.
 
-### 9.2 方向规则
+### 9.2 Directional rules
 
-- 业务请求只能由主实例发给子实例，子实例收到后校验来源必须是主实例。子实例不能调用枚举、查询、唤起、关闭、任务启停或消息转发等面向其他实例的操作。
-- 子实例发给主实例的只有：连接登记、主实例所下发任务和 Pulonia 运行的状态回报，以及相对鼠标订阅等协议建立所必需的消息。这些消息不授予子实例控制权。
-- 新增操作必须先归入上面两类之一。不属于“主实例控制子实例”或“子实例回报主实例已下发操作”的需求，不放进 IPC。子实例自己的本地任务既不提交，也不回报给主实例。
+- Business requests can only be sent from the main instance to the sub-instance. After receiving the request, the sub-instance must verify that the source is the main instance. Sub-instances cannot invoke other instance-oriented operations such as enumeration, query, evocation, shutdown, task start and stop, or message forwarding.
+- The only things the child instance sends to the main instance are: connection registration, status reports of tasks issued by the main instance and Pulonia running, as well as messages necessary for establishing protocols such as relative mouse subscriptions. These messages do not grant control to the child instance.
+- New operations must first fall into one of the two categories above. Requirements that do not belong to "the main instance controls the sub-instance" or "the sub-instance reports that the main instance has issued operations" will not be included in the IPC. The child instance's own local tasks are neither submitted nor reported back to the main instance.
 
-### 9.3 操作清单
+### 9.3 Operation list
 
-| 类别 | 操作 | 方向 | 使用情况 |
+| Categories | Operations | Directions | Usage |
 | --- | --- | --- | --- |
-| 登记 | `connection.open` | 子 → 主 | 使用中 |
-| 生命周期 | `activation.dispatch` | 主 → 子 | 使用中：标题栏“打开实例”、转发重复启动参数 |
-| | `application.shutdown` | 主 → 子 | 使用中：标题栏“关闭实例” |
-| 独立任务 | `task.start`、`task.stop`、`task.status.get` | 主 → 子 | 使用中 |
-| | `task.status.changed` | 子 → 主 | 使用中；开放子实例本地任务后仍只回报主实例下发的运行 |
-| Pulonia | `pulonia.run.submit`、`pulonia.run.cancel` | 主 → 子 | 使用中，已取代 `pulonia.node.start`、`pulonia.node.cancel`；任务计划页和新一条龙页的“运行于”选子实例时发送 |
-| | `pulonia.run.changed` | 子 → 主 | 使用中，已取代 `pulonia.node.finished`；只回报主实例下发的运行，重连后补发尚未结束的运行（`pulonia.node.report` 已随通用额度框架删除） |
-| 输入 | `input.relativeMouse.subscribe` | 桌面分身 → 主 | 使用中，连接后自动订阅 |
-| | 相对鼠标二进制批次与回执 | 批次主 → 桌面分身，回执反向 | 使用中 |
-| | `input.relativeMouse.unsubscribe` | 桌面分身 → 主 | 只有处理方，没有发送方 |
-| | `input.relativeMouse.state` | — | 只定义了名称 |
-| 云原神消息 | `webview.list`、`webview.send`、`webview.message` | 主 → 云原神实例；消息回报反向 | 基础设施已有，没有业务调用方；拒绝桌面分身经主实例中转 |
-| 诊断 | `ping` | 主 → 子 | 只有处理方，没有发送方；子实例不主动探测其他实例 |
+| Register | `connection.open` | Sub → Master | In use |
+| Life cycle | `activation.dispatch` | Main → Child | In use: Title bar "Open instance", forward repeated startup parameters |
+| | `application.shutdown` | Main → Sub | In use: Title bar "Close instance" |
+| Independent tasks | `task.start`, `task.stop`, `task.status.get` | Main → Sub | In use |
+| | `task.status.changed` | Child → Master | In use; after opening the local task of the child instance, only the operations issued by the master instance will be reported |
+| Pulonia | `pulonia.run.submit`, `pulonia.run.cancel` | Main → Sub | In use, replaced `pulonia.node.start`, `pulonia.node.cancel`; Sent when "Run on" of task schedule page and new one-stop page selects sub instance |
+| | `pulonia.run.changed` | Child → Master | In use, replaced `pulonia.node.finished`; only the runs issued by the master instance are reported, and the unfinished runs will be reissued after reconnection (`pulonia.node.report` has been deleted with the general quota framework) |
+| Input | `input.relativeMouse.subscribe` | Desktop clone → Main | In use, automatically subscribe after connection |
+| | Relative mouse binary batch and receipt | Batch master → desktop clone, receipt reverse | In use |
+| | `input.relativeMouse.unsubscribe` | Desktop clone → Master | Only processor, no sender |
+| | `input.relativeMouse.state` | — | Only name defined |
+| Yuanyuanshen message | `webview.list`, `webview.send`, `webview.message` | Main → Yuanyuanshen instance; message return reverse direction | Infrastructure already exists, no business caller; Desktop clones are refused to be transferred through the main instance |
+| Diagnosis | `ping` | Master → Child | Only handler, no sender; child instances do not actively detect other instances |
 
-### 9.4 开发约束
+### 9.4 Development Constraints
 
-- 全部是请求-响应，没有单向通知。请求统一超时 5 秒。
-- 同一连接上收到的请求逐个处理。处理器里不要做耗时操作，也不要在同一连接上反向发请求并等待，否则会一直阻塞到超时。长任务一律“立即确认，之后回报状态”，与 `task.start`、`pulonia.run.submit` 一致。
-- 根管道的服务端必须按连接角色校验操作方向。来自子实例的业务控制请求即使协议中存在同名处理器，也必须拒绝，不能把主实例当作子实例之间的代理。
-- 单帧不超过 1 MiB。`pulonia.run.submit` 只传计划 ID、修订号等字段，原来约 900 KB 的派发负载上限已不再需要。
-- 主实例和子实例必须是同一版本：信封版本号严格相等，枚举按整数序列化，不做兼容。
-- 没有心跳。对端卡住但管道没断时，只能靠请求超时发现。
+- All request-response, no one-way notifications. Request a unified timeout of 5 seconds.
+- Requests received on the same connection are processed one by one. Do not perform time-consuming operations in the processor, and do not send requests in reverse on the same connection and wait, otherwise it will be blocked until timeout. Long tasks are always "confirm immediately and report status later", which is consistent with `task.start` and `pulonia.run.submit`.
+- The server of the root pipe must verify the operation direction according to the connection role. Business control requests from sub-instances must be rejected even if there is a processor with the same name in the protocol, and the main instance cannot be used as a proxy between sub-instances.
+- No more than 1 MiB for a single frame. `pulonia.run.submit` Only fields such as plan ID and revision number are transmitted. The original distribution load limit of about 900 KB is no longer needed.
+- The main instance and the sub-instance must be of the same version: the envelope version numbers are strictly equal, the enumeration is serialized as an integer, and there is no compatibility.
+- No heartbeat. When the peer is stuck but the pipe is not broken, it can only be discovered by request timeout.
 
-### 9.5 规划
+### 9.5 Planning
 
-- Pulonia 一步下发（已于 2026-11-01 实施）：新增 `pulonia.run.submit`、`pulonia.run.cancel`、`pulonia.run.changed`，删除 `pulonia.node.start`、`pulonia.node.cancel`、`pulonia.node.finished`，以及 `PuloniaRemoteExecutionBroker` 和 `PuloniaRemoteNodeHost`，见[统筹设计 6.3](instance-account-model.md#63-一步下发)。`pulonia.run.submit` 只用于主实例界面的手动“运行于”；触发器不经过 IPC，不为它新增操作。“运行于”多选和跨实例执行记录也已实施。
-- 可选：主实例在下发前查询子实例的本地占用摘要，让主实例知道目标是否正被本地任务占用。该查询只能由主实例发起，不把子实例本地任务注册到主实例协调器。
-- 可选：日志汇聚。子实例把日志批量回报给主实例，由外部访问的日志 WebSocket 统一输出。只在确实需要远程查看子实例日志时做。
-- 可选：心跳。出现“子实例卡死但不断线”的实际问题后再加，可直接定时发送已有的 `ping`。
-- 清理：`input.relativeMouse.state`、`input.relativeMouse.unsubscribe`、`ping` 和 `webview.*` 目前没有业务调用方。保留时必须收窄为主实例发起；否则在下次协议升级时删除。
-- 明确不做：配置同步、快捷键转发、子实例之间直连或经主实例中转、子实例向主实例提交任务、子实例查询或控制其他实例。
+- Pulonia one-step release (implemented on 2026-11-01): Add `pulonia.run.submit`, `pulonia.run.cancel`, `pulonia.run.changed`, delete `pulonia.node.start`, `pulonia.node.cancel`, `pulonia.node.finished`, and `PuloniaRemoteExecutionBroker` and `PuloniaRemoteNodeHost`, see [Overall Design 6.3](instance-account-model.md#63-一步下发). `pulonia.run.submit` Only used for manual "Run on" of the main instance interface; the trigger does not go through IPC and does not add new operations to it. "Run on" multi-selection and cross-instance execution logging have also been implemented.
+- Optional: The main instance queries the local occupancy summary of the sub-instance before delivering it to let the main instance know whether the target is occupied by local tasks. This query can only be initiated by the main instance, and the local tasks of the sub-instance are not registered with the main instance coordinator.
+- Optional: Log aggregation. The sub-instance returns batches of logs to the main instance, and the externally accessed logs are uniformly output via WebSocket. Only do this if you really need to view the child instance logs remotely.
+- Optional: Heartbeat. If the actual problem of "sub-instance is stuck but never goes offline" occurs and is added later, the existing `ping` can be directly sent regularly.
+- Cleanup: `input.relativeMouse.state`, `input.relativeMouse.unsubscribe`, `ping` and `webview.*` currently have no business callers. When retained, it must be narrowed down to be initiated by the main instance; otherwise, it will be deleted during the next protocol upgrade.
+- Explicitly do not do: configuration synchronization, shortcut key forwarding, direct connection between sub-instances or transfer through the main instance, sub-instance submission of tasks to the main instance, sub-instance query or control of other instances.
 
-## 10. 待办汇总
+## 10. To-do summary
 
-| 优先级 | 问题 | 位置 | 建议 |
+| Priority | Problem | Location | Suggestions |
 | --- | --- | --- | --- |
-| 高 | 桌面分身托盘可以手动检查更新，可能在主实例运行时更新同一目录 | `NotifyIconViewModel.CheckUpdateAsync` | 非主实例隐藏入口，或提示到主实例操作 |
-| 中 | 子实例部分页面仍限制本地执行或只支持命令行启动 | 独立任务、旧一条龙和调度器相关 ViewModel（任务计划和新一条龙已在所有实例本地运行，见[统筹设计第 6 节](instance-account-model.md#6-实例与执行)） | 保留完整页面和本地执行入口，只隐藏跨实例选择与控制 |
-| 中 | `webview.*` 允许桌面分身经主实例中转访问其他子实例 | 多实例 IPC 的 WebView 操作处理器 | 收窄为仅主实例发起，并按连接角色拒绝子实例业务请求 |
-| 低 | 所有实例启动时无条件保存配置 | `App.xaml.cs` | 子实例只在内容变化时保存 |
-| 低 | 桌面分身没有 OCR 预热 | `MainWindowViewModel.OnLoaded` | 与云原神实例一样预热 |
-| 低 | 子实例中也启动桌面分身轮询 | `ChildSessionService` 构造函数 | 非主实例不启动定时器 |
-| 低 | 子实例的显示名称和图标不一致 | `ConnectedInstanceItem`、`SoloTaskInstanceRowViewModel` | 统一 |
-| 低 | 过时的 TODO | `HomePageViewModel.HandleActivation` | 删除，选择面板已由独立任务多实例窗口实现 |
-| 低 | 主实例看不到子实例被本地任务占用 | — | 见 9.5 |
-| 待验证 | 桌面分身窗口获得焦点时，主实例与分身同名热键的响应顺序 | — | 实测后补充到第 8 节 |
+| High | Desktop clone tray can manually check for updates, and may update the same directory while the main instance is running | `NotifyIconViewModel.CheckUpdateAsync` | Non-main instance hides the entrance, or prompts to the main instance for operation |
+| Medium | Some pages of sub-instances still restrict local execution or only support command line startup | Independent tasks, old one-stop and scheduler-related ViewModels (task schedule and new one-stop have been run locally on all instances, see [Overall Design Section 6](instance-account-model.md#6-实例与执行)) | Keep the complete page and local execution entry, and only hide cross-instance selection and control |
+| Medium | `webview.*` Allow desktop clones to access other sub-instances through the main instance transit | WebView operation processor of multi-instance IPC | Narrow to only main instance initiation, and reject sub-instance business requests according to the connection role |
+| Low | Unconditionally save configuration when all instances start | `App.xaml.cs` | Sub-instances only save when content changes |
+| Low | Desktop clone does not have OCR preheating | `MainWindowViewModel.OnLoaded` | Same as Yuanyuanshin instance |
+| Low | Desktop clone polling is also started in child instances | `ChildSessionService` Constructor | Non-main instances do not start the timer |
+| Low | The display name and icon of the child instance are inconsistent | `ConnectedInstanceItem`, `SoloTaskInstanceRowViewModel` | Unified |
+| Low | Obsolete TODO | `HomePageViewModel.HandleActivation` | Removed, selection panel has been implemented by independent task multi-instance window |
+| Low | The master instance does not see child instances occupied by local tasks | — | See 9.5 |
+| To be verified | When the desktop clone window gains focus, the response sequence of hot keys with the same name between the main instance and the clone | — | Supplemented to Section 8 after actual testing |
 
-统筹设计相关的待办已于 2026-11-01 完成并从上表删除：子实例接受本地 Pulonia 提交、实例运行状态拆分与账户进度移到账户目录、`pulonia.run.*` 一步下发与“运行于”多选、定时触发器的执行实例、子实例处理 `--pulonia-run`。见[统筹设计第 15 节](instance-account-model.md#15-实施记录)。
+The to-dos related to the overall design have been completed on 2026-11-01 and deleted from the above table: sub-instances accept local Pulonia submissions, instance running status splitting and account progress moved to the account directory, `pulonia.run.*` one-step delivery and "Run on" multi-selection, execution instances of timed triggers, sub-instance processing `--pulonia-run`. See [Overall Design No. 15 section](instance-account-model.md#15-实施记录).

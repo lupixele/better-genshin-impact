@@ -2,10 +2,10 @@ using OpenCvSharp;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.MapMaskTests;
 
-/// <summary>加载随测试复制的脱敏截图，缺失样本必须失败，不能静默当作测试成功。</summary>
+/// <summary>Load the desensitized screenshot copied with the test. Missing samples must fail and cannot be silently regarded as a test success. </summary>
 internal static class MapMaskTestImages
 {
-    /// <summary>读取指定的无损 WebP 真实截图。</summary>
+    /// <summary>Read the specified lossless WebP real screenshot. </summary>
     public static Mat Load(string name)
     {
         var path = Path.Combine(AppContext.BaseDirectory, "TestData", "MapMask", name + ".webp");

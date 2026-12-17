@@ -20,7 +20,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
         [InlineData(@"202503140845524752.png", @"202503140802528967.png")]
         [InlineData(@"202503140845572301.png", @"202503140802528967.png")]
         /// <summary>
-        /// 测试获取钓鱼拉扯框，结果为运行中
+        /// Test to obtain the fishing pull box, the result is running
         /// </summary>
         public async Task Fishing_ShouldBeRunning(string screenshot1080pGetFishBoxArea, string screenshot1080p)
         {
@@ -67,7 +67,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
         [Theory]
         [InlineData(@"20250306111752769_GetFishBoxArea_Succeeded.png", @"20250314002439020_Fishing_Succeeded.png")]
         /// <summary>
-        /// 测试获取钓鱼拉扯框，由于界面效果，拉扯框无法被识别或消失，结果为成功
+        /// Test to obtain the fishing pull box. Due to the interface effect, the pull box cannot be recognized or disappears. The result is successful.
         /// </summary>
         public async Task Fishing_ShouldSuccess(string screenshot1080pGetFishBoxArea, string screenshot1080p)
         {

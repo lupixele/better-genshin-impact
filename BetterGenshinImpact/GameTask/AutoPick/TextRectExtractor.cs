@@ -8,16 +8,16 @@ using OpenCvSharp;
 public static class TextRectExtractor
 {
     /// <summary>
-    /// 从图片中提取文字范围（假定文字从最左边贴边开始，向右连续）
-    /// 结果矩形固定 x=0,y=0,h=原图高度，只计算连续文字宽度。
+    /// Extract the text range from the image (assuming the text starts from the leftmost edge and continues to the right)
+    /// The resulting rectangle is fixed at x=0, y=0, h=height of the original image, and only the width of the continuous text is calculated.
     /// </summary>
-    /// <param name="textMat">文字图片</param>
-    /// <param name="min">二值化阈值</param>
-    /// <param name="max">二值化阈值</param>
+    /// <param name="textMat">Text picture</param>
+    /// <param name="min">Binarization threshold</param>
+    /// <param name="max">Binarization threshold</param>
     /// <returns></returns>
     public static Rect GetTextBoundingRect(Mat textMat, double min = 160, double max = 255)
     {
-        // 转换为灰度图
+        // Convert to grayscale
         Mat gray;
         if (textMat.Channels() == 3)
         {
@@ -29,11 +29,11 @@ public static class TextRectExtractor
             gray = textMat.Clone();
         }
 
-        // 使用阈值160进行二值化处理
+        // Binarize using threshold 160
         using var bin = new Mat();
         Cv2.Threshold(gray, bin, min, max, ThresholdTypes.Binary);
 
-        // 形态学操作：先腐蚀后膨胀，去除噪点并保持文字完整
+        // Morphological operation: first erode and then expand, remove noise and keep text intact
         Mat kernel = Cv2.GetStructuringElement(MorphShapes.Rect, new Size(3, 3));
         Cv2.Erode(bin, bin, kernel, iterations: 1);
         Cv2.Dilate(bin, bin, kernel, iterations: 2);
@@ -44,7 +44,7 @@ public static class TextRectExtractor
 
     public static Rect GetNumberBoundingRect(Mat textMat, double min = 180, double max = 255)
     {
-        // 转换为灰度图
+        // Convert to grayscale
         Mat gray;
         if (textMat.Channels() == 3)
         {
@@ -56,15 +56,15 @@ public static class TextRectExtractor
             gray = textMat.Clone();
         }
 
-        // 使用阈值160进行二值化处理
+        // Binarize using threshold 160
         using var bin = new Mat();
         Cv2.Threshold(gray, bin, min, max, ThresholdTypes.Binary);
 
-        // 形态学操作：直接膨胀
+        // Morphological operations: direct dilation
         Cv2.Dilate(bin, bin, new Mat(), iterations: 2);
         gray.Dispose();
         var rect = ProjectionRect(textMat, bin);
-        // 数字后面加点宽度
+        // Add dot width after number
         if (rect != new Rect())
         {
             var newWidth = rect.Width + 10;
@@ -75,15 +75,15 @@ public static class TextRectExtractor
     }
 
     /// <summary>
-    /// 投影, 获取连续文字的边界矩形
+    /// Projection, obtains the bounding rectangle of continuous text
     /// </summary>
     /// <param name="textMat"></param>
     /// <param name="bin"></param>
-    /// <param name="maxGap">允许的最大连续空列数</param>
+    /// <param name="maxGap">Maximum number of consecutive empty columns allowed</param>
     /// <returns></returns>
     public static Rect ProjectionRect(Mat textMat, Mat bin, int maxGap = 30)
     {
-        // 投影：对行做 ReduceSum，得到 1 x width 的列和
+        // Projection: do ReduceSum on the rows and get the column sum of 1 x width
         using var projection = new Mat();
         Cv2.Reduce(bin, projection, 0, ReduceTypes.Sum, MatType.CV_32S);
         int width = projection.Cols;
@@ -112,7 +112,7 @@ public static class TextRectExtractor
 
         if (lastNonEmpty == -1)
         {
-            // 没有检测到文字
+            // No text detected
             return new Rect();
         }
 

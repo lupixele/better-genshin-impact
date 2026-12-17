@@ -4,51 +4,51 @@ using BetterGenshinImpact.Helpers;
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 为 Pulonia 持久化实体生成带类型前缀的短稳定 ID；字母表与编码由 <see cref="ShortId"/> 统一提供。
+/// Generate short, type-prefixed, stable IDs for Pulonia persistent entities; alphabet and encoding provided by <see cref="ShortId"/>.
 /// </summary>
 public static class PuloniaId
 {
     /// <summary>
-    /// 运行 ID 末尾随机部分的字符数；同一秒内另由生成它的实例查重（本实例的运行、已加载历史与共享历史目录）。
+    /// The number of characters at the end of the random part of the run ID; it is also checked for plagiarism by the instance that generated it within the same second (this instance's run, loaded history, and shared history directories).
     /// </summary>
     private const int RunRandomLength = 4;
 
     /// <summary>
-    /// 生成任务计划 ID。
+    /// Generate task schedule ID.
     /// </summary>
     public static string NewPlanId() => ShortId.Create("pln");
 
     /// <summary>
-    /// 生成任务节点 ID。
+    /// Generate task node ID.
     /// </summary>
     public static string NewTaskId() => ShortId.Create("tsk");
 
     /// <summary>
-    /// 生成共享设置方案 ID。
+    /// Generate shared settings scheme ID.
     /// </summary>
     public static string NewProfileId() => ShortId.Create("prf");
 
     /// <summary>
-    /// 生成任务触发器 ID。
+    /// Generate task trigger ID.
     /// </summary>
     public static string NewTriggerId() => ShortId.Create("trg");
 
     /// <summary>
-    /// 生成游戏账号资料 ID。
+    /// Generate game account profile ID.
     /// </summary>
     public static string NewAccountId() => ShortId.Create("acc");
 
     /// <summary>
-    /// 生成运行 ID：<c>run_本地时间-4 位随机</c>，便于在历史目录中按文件名辨认先后；排序仍以提交时间为准。
+    /// Generate run ID: <c>run_local time-4 random digits </c>, which makes it easy to identify the order by file name in the history directory; the sorting is still based on the submission time.
     /// </summary>
-    /// <param name="localTime">生成时刻，按本地时间格式化</param>
+    /// <param name="localTime">Generation time, formatted according to local time </param>
     public static string NewRunId(DateTimeOffset localTime)
         => "run_" + localTime.ToLocalTime().ToString("yyyyMMdd-HHmmss") + "-" + ShortId.Create(null, RunRandomLength);
 
     /// <summary>
-    /// 由目录内规范化相对路径派生展开节点 ID；同一路径始终得到同一 ID，与内容、顺序和组名无关。
+    /// The expansion node ID is derived from the normalized relative path within the directory; the same path always gets the same ID, regardless of content, order, and group name.
     /// </summary>
-    /// <param name="relativePath">相对引用目录的资源路径</param>
+    /// <param name="relativePath">The resource path of the relative reference directory</param>
     public static string FromResourcePath(string relativePath)
         => ShortId.FromText("res", relativePath.ToLowerInvariant());
 }

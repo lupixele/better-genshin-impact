@@ -52,65 +52,65 @@ using BetterGenshinImpact.ViewModel.SoloTaskSettings;
 namespace BetterGenshinImpact.GameTask.AutoLeyLineOutcrop;
 
 /// <summary>
-/// 自动地脉花：按冒险之证定位地脉花，沿节点路线前往、战斗并领取奖励。
+/// Automatic Leyline Flower: Locate the Leyline Flower according to the adventure certificate, go along the node route, fight and receive rewards.
 /// </summary>
-[SoloTaskInfo(TaskId, "自动地脉花", Group = "树脂与战斗", Order = 240)]
+[SoloTaskInfo(TaskId, "Auto Ley Line Blossom", Group = "Resin and Fighting", Order = 240)]
 [SoloTaskSettingsView(typeof(AutoLeyLineOutcropSettingsView), typeof(AutoLeyLineOutcropSettingsViewModel))]
 public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinClaimData>
 {
-    /// <summary>本任务支持的树脂使用方式、种类、档位及默认设置。</summary>
+    /// <summary>The resin usage methods, types, gears and default settings supported by this task. </summary>
     public static ResinUsageCapability ResinCapability => ResinCapabilities.LeyLineOutcrop;
 
     /// <summary>
-    /// 独立任务稳定标识。
+    /// Independent task stability flag.
     /// </summary>
     public const string TaskId = "auto_ley_line_outcrop";
 
     /// <summary>
-    /// 本任务专用原因码：树脂已耗尽，未执行地脉花挑战。
+    /// Dedicated reason code for this task: The resin has been exhausted and the Leyline Flower challenge has not been executed.
     /// </summary>
     public const string ResinExhaustedReason = SoloTaskReasons.ResinExhausted;
 
     /// <summary>
-    /// 本任务专用原因码：当前地脉花位置没有匹配的路线策略。
+    /// Special reason code for this task: There is no matching route strategy for the current Leyline Flower location.
     /// </summary>
     public const string RouteStrategyNotFoundReason = "ley_line_route_not_found";
 
     /// <summary>
-    /// 日志与通知中使用的任务名称。
+    /// The task name used in logs and notifications.
     /// </summary>
-    private const string TaskName = "自动地脉花";
+    private const string TaskName = "Auto Ley Line Blossom";
 
     private readonly ILogger<AutoLeyLineOutcropTask> _logger = App.GetLogger<AutoLeyLineOutcropTask>();
 
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根，由创建方传入
+    /// Configuration root, passed in by the creator
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 本次运行的业务参数，在 RunAsync 开头赋值。
+    /// The business parameters of this run are assigned at the beginning of RunAsync.
     /// </summary>
     private AutoLeyLineOutcropParam _taskParam = null!;
 
     /// <summary>
-    /// 是否为一条龙模式（不先传送到七天神像），在 RunAsync 开头从参数赋值。
+    /// Whether it is a dragon mode (without teleporting to the Seven-Heaven Statue first), assign values ​​from parameters at the beginning of RunAsync.
     /// </summary>
     private bool _oneDragonMode;
 
     /// <summary>
-    /// 本次运行中是否出现过“未找到对应的地脉花策略”。
+    /// Did "The corresponding Leyline Flower strategy not found" appear during this run?
     /// </summary>
     private bool _routeStrategyNotFound;
     private ITpTask _tpTask = null!;
 
     /// <summary>
-    /// 背包摩拉扫描器
+    /// Backpack Mora Scanner
     /// </summary>
     private MoraFromInventoryScanner _moraFromInventoryScanner = null!;
     private readonly ReturnMainUiTask _returnMainUiTask;
@@ -120,7 +120,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
     private CancellationToken _ct;
 
     /// <summary>
-    /// 本任务启用的自动拾取，任务结束时撤销
+    /// Automatic pickup enabled for this task will be revoked at the end of the task
     /// </summary>
     private IDisposable? _autoPickLease;
 
@@ -129,25 +129,25 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
 
     private double _leyLineX;
     private double _leyLineY;
-    /// <summary>本次统一领奖目标与消耗记录。</summary>
+    /// <summary>The prize collection target and consumption record are unified this time. </summary>
     private ResinClaimSelector _selector = null!;
-    /// <summary>本批次的内部领奖次数上限，不改写参数。</summary>
+    /// <summary>The internal upper limit of the number of times to receive rewards in this batch, and the parameters will not be rewritten. </summary>
     private int _targetRunTimes;
-    /// <summary>没有可用领奖选项后停止后续路线和挑战。</summary>
+    /// <summary>Subsequent routes and challenges will be stopped after there are no available options to claim the prize. </summary>
     private bool _rewardStopped;
-    /// <summary>本次树脂结束原因。</summary>
+    /// <summary>The reason for the end of this resin. </summary>
     private ResinStopReason _stopReason;
     private int _currentRunTimes;
     private int _recheckCount;
     private int _consecutiveFailureCount;
 
-    /// <summary>材料目标是否已全部达成。</summary>
+    /// <summary>Whether all material targets have been achieved. </summary>
     private bool _itemStopReached;
 
-    /// <summary>启示之花奖励停止的背包基线。</summary>
+    /// <summary>Flower of Revelation reward stopped backpack baseline. </summary>
     private Dictionary<string, int>? _expBaseline;
 
-    /// <summary>藏金之花奖励停止的摩拉基线。</summary>
+    /// <summary>The hidden gold flower reward stops the Mora baseline. </summary>
     private int? _moraBaseline;
     private DateTime _lastRewardNavLog = DateTime.MinValue;
 
@@ -181,10 +181,10 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
     private bool _friendshipTeamSwitched;
 
     /// <summary>
-    /// 创建自动地脉花任务。业务参数通过 <see cref="RunAsync"/> 传入。
+    /// Create automatic Leyline Flower tasks. Business parameters are passed in via <see cref="RunAsync"/>.
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
+    /// <param name="config">Configure root </param>
     public AutoLeyLineOutcropTask(GameRuntime runtime, AllConfig config)
     {
         _runtime = runtime;
@@ -193,13 +193,13 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
     }
 
     /// <summary>
-    /// 运行自动地脉花。
+    /// Run automatic leyline flowers.
     /// </summary>
-    /// <param name="param">本次运行的业务参数</param>
-    /// <param name="ct">取消令牌</param>
+    /// <param name="param">Business parameters for this run</param>
+    /// <param name="ct">Cancel token</param>
     /// <returns>
-    /// 参数无效返回 Failed(invalid_parameter)；树脂耗尽未执行返回 Skipped(resin_exhausted)；
-    /// 出现未匹配的地脉花路线策略返回 Failed(ley_line_route_not_found)；其余正常结束返回 Unverified。
+    /// If the parameter is invalid, it returns Failed(invalid_parameter); if the resin is exhausted and not executed, it returns Skipped(resin_exhausted);
+    /// If an unmatched Leyline route strategy occurs, it returns Failed(ley_line_route_not_found); otherwise, it returns Unverified if it ends normally.
     /// </returns>
     public async Task<SoloTaskResult<ResinClaimData>> RunAsync(AutoLeyLineOutcropParam param, CancellationToken ct)
     {
@@ -211,14 +211,14 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         _recheckCount = 0;
         _rewardStopped = false;
         _stopReason = ResinStopReason.ResinExhausted;
-        // 1. 参数校验：无效参数直接返回失败，不做任何游戏操作
+        // 1. Parameter verification: Invalid parameters will directly return failure without any game operation.
         var invalidReason = ValidateParam(param);
         if (invalidReason != null)
         {
             return SoloTaskResult.Failed(SoloTaskReasons.InvalidParameter, invalidReason);
         }
 
-        // 2. 保存本次运行的参数（原构造函数参数）
+        // 2. Save the parameters of this run (original constructor parameters)
         _taskParam = param;
         _oneDragonMode = param.OneDragonMode;
         _routeStrategyNotFound = false;
@@ -226,7 +226,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         _itemStopReached = false;
         _expBaseline = null;
         _moraBaseline = null;
-        Notify.Event(NotificationEvent.LeyLineStart).Success($"{TaskName}启动");
+        Notify.Event(NotificationEvent.LeyLineStart).Success($"{TaskName}Start");
 
         try
         {
@@ -234,8 +234,8 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
             var runTimesValue = await CalculateTargetRunTimes();
             if (runTimesValue <= 0)
             {
-                // 树脂耗尽：条件不满足，未执行挑战
-                Logger.LogInformation("任务结束：{Msg}", "树脂耗尽，任务结束");
+                // Resin exhausted: conditions not met, challenge not executed
+                Logger.LogInformation("Mission ended: {Msg}", "The resin is exhausted and the mission is over.");
                 return SoloTaskResult.Skipped(SoloTaskReasons.ResinExhausted, ResinUsageText.Skipped);
             }
 
@@ -248,29 +248,29 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
                 await RecheckResinAndContinue();
             }
 
-            // 3. 汇总结果：流程中出现过未匹配的路线策略视为业务失败
+            // 3. Summary results: Unmatched route strategies in the process are considered business failures.
             if (_routeStrategyNotFound)
             {
-                return SoloTaskResult.Failed(RouteStrategyNotFoundReason, "未找到对应的地脉花策略");
+                return SoloTaskResult.Failed(RouteStrategyNotFoundReason, "No corresponding Leyline Flower strategy found");
             }
 
-            // 领奖次数或材料目标任一达成都按目标完成结算并返回成功；树脂不足等提前结束为“已执行，未核验”。
+            // Any achievement of the number of awards or material targets will be settled as target completion and a success will be returned; premature termination due to insufficient resin will be regarded as "executed, not verified".
             return ResinClaimResults.Complete(_selector,
                 _selector.IsTargetReached || _itemStopReached ? ResinStopReason.TargetReached : _stopReason,
-                "地脉花流程已结束", true, targetItemsReached: _itemStopReached);
+                "The Leyline Flower process has ended", true, targetItemsReached: _itemStopReached);
         }
         catch (Exception e) when (e is NormalEndException or OperationCanceledException)
         {
-            // 取消或运行环境停止：记录后继续向上抛出，不再吞掉
-            Logger.LogInformation("任务结束：{Msg}", e.Message);
+            // Cancel or the running environment is stopped: continue to throw upward after recording and no longer swallow it
+            Logger.LogInformation("Mission ended: {Msg}", e.Message);
             throw;
         }
         catch (Exception e)
         {
-            _logger.LogDebug(e, "自动地脉花执行失败");
-            _logger.LogError("自动地脉花执行失败:" + e.Message);
-            Notify.Event(NotificationEvent.LeyLineInfo).Error($"任务失败: {e.Message}");
-            throw new Exception($"自动地脉花执行失败: {e.Message}", e);
+            _logger.LogDebug(e, "Automatic Leyline Flower execution failed");
+            _logger.LogError("Automatic Leyline Flower execution failed:" + e.Message);
+            Notify.Event(NotificationEvent.LeyLineInfo).Error($"Mission failed: {e.Message}");
+            throw new Exception($"Automatic Leyline Flower execution failed: {e.Message}", e);
         }
         finally
         {
@@ -282,7 +282,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogDebug(ex, "地脉花结束后尝试退出奖励界面失败");
+                    _logger.LogDebug(ex, "After the Leyline Flower ended, the attempt to exit the reward interface failed.");
                 }
                 finally
                 {
@@ -293,7 +293,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
             }
             finally
             {
-                Notify.Event(NotificationEvent.LeyLineEnd).Success($"{TaskName}结束");
+                Notify.Event(NotificationEvent.LeyLineEnd).Success($"{TaskName}End");
             }
         }
     }
@@ -309,36 +309,36 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
     }
 
     /// <summary>
-    /// 校验本次运行的业务参数（次数、类型、国家、队伍与材料目标）。
+    /// Verify the business parameters of this run (number of times, type, country, team and material goals).
     /// </summary>
-    /// <param name="param">本次运行的业务参数</param>
-    /// <returns>参数无效时返回中文原因；有效时返回 null</returns>
+    /// <param name="param">Business parameters for this run</param>
+    /// <returns>The Chinese reason is returned when the parameter is invalid; null</returns> is returned when it is valid.
     private static string? ValidateParam(AutoLeyLineOutcropParam param)
     {
-        // 次数与超时必须为正数（与 Pulonia 原执行器的校验一致）
+        // The number of times and timeout must be positive numbers (consistent with the verification of Pulonia’s original executor)
         if (param.Timeout < 1)
         {
-            return "地脉花超时必须为正数。";
+            return "Leyline flower timeout must be a positive number.";
         }
 
         if (string.IsNullOrWhiteSpace(param.LeyLineOutcropType))
         {
-            return "地脉花类型未选择";
+            return "Leyline flower type not selected";
         }
 
-        if (param.LeyLineOutcropType != "启示之花" && param.LeyLineOutcropType != "藏金之花")
+        if (param.LeyLineOutcropType != "flower of revelation" && param.LeyLineOutcropType != "Hidden gold flower")
         {
-            return "地脉花类型无效，请重新选择";
+            return "Leyline flower type is invalid, please choose again";
         }
 
         if (string.IsNullOrWhiteSpace(param.Country))
         {
-            return "国家未配置";
+            return "Country is not configured";
         }
 
         if (!string.IsNullOrWhiteSpace(param.FriendshipTeam) && string.IsNullOrWhiteSpace(param.Team))
         {
-            return "配置好感队时必须配置战斗队伍";
+            return "When configuring a favor team, you must configure a combat team";
         }
 
         if (param.TargetItems.Count > 0)
@@ -357,7 +357,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
     }
 
     /// <summary>
-    /// 规范化本次参数中的战斗配置与超时（参数已通过 <see cref="ValidateParam"/> 校验）。
+    /// Standardize the combat configuration and timeout in this parameter (the parameter has passed <see cref="ValidateParam"/> verification).
     /// </summary>
     private void NormalizeSettings()
     {
@@ -385,12 +385,12 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         var configPath = Path.Combine(workDir, "Assets", "config.json");
         if (!File.Exists(configPath))
         {
-            throw new FileNotFoundException("config.json 未找到", configPath);
+            throw new FileNotFoundException("config.json not found", configPath);
         }
 
         var json = File.ReadAllText(configPath);
         _configData = JsonSerializer.Deserialize<AutoLeyLineConfigData>(json)
-                      ?? throw new Exception("config.json 解析失败");
+                      ?? throw new Exception("config.json parsing failed");
     }
 
     private void LoadRecognitionObjects()
@@ -403,7 +403,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
 
         _ocrRo1 = RecognitionObject.Ocr(ScaleTo1080(800), ScaleTo1080(200), ScaleTo1080(300), ScaleTo1080(100));
         _ocrRo2 = RecognitionObject.Ocr(ScaleTo1080(0), ScaleTo1080(200), ScaleTo1080(300), ScaleTo1080(300));
-        // 其他玩家放置的造物会额外增加“拆除”等选项，将“接触地脉溢口”向上顶出原识别区。
+        // The creations placed by other players will have additional options such as "Demolition" to push the "Contact Leyline Overflow" upwards out of the original identification area.
         _ocrRo3 = RecognitionObject.Ocr(ScaleTo1080(1200), ScaleTo1080(300), ScaleTo1080(300), ScaleTo1080(520));
     }
 
@@ -438,7 +438,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         var fullPath = Path.Combine(workDir, relativePath.Replace("/", Path.DirectorySeparatorChar.ToString()));
         if (!File.Exists(fullPath))
         {
-            throw new FileNotFoundException("模板素材未找到", fullPath);
+            throw new FileNotFoundException("Template material not found", fullPath);
         }
 
         var mat = Mat.FromStream(File.OpenRead(fullPath), ImreadModes.Color);
@@ -448,16 +448,16 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         return scaled;
     }
 
-    /// <summary>仅按本次允许的树脂预计算批次上限，不改写 JS 兼容 Count 或统一参数。</summary>
+    /// <summary>Only precalculate the batch upper limit based on the resin allowed this time, and do not rewrite the JS compatible Count or unified parameters. </summary>
     private async Task<int> CalculateTargetRunTimes()
     {
         var result = await CalCountByResin();
         var remaining = ResinExecutionRules.TargetRunCount(_taskParam.ResinUsage, result.Count, _selector.ClaimCount);
         _targetRunTimes = _currentRunTimes + remaining;
-        var text = "树脂使用统计结果:\n"
-            + $"原粹树脂次数: {result.OriginalResinTimes}\n浓缩树脂次数: {result.CondensedResinTimes}\n"
-            + $"须臾树脂次数: {result.TransientResinTimes}\n脆弱树脂次数: {result.FragileResinTimes}\n"
-            + $"本批次数: {remaining}";
+        var text = "Resin usage statistics results:\n"
+            + $"Original resin times: {result.OriginalResinTimes}\nConcentrated resin times: {result.CondensedResinTimes}\n"
+            + $"The number of instant resins: {result.TransientResinTimes}\nThe number of fragile resins: {result.FragileResinTimes}\n"
+            + $"Number of times in this batch: {remaining}";
         Notify.Event(NotificationEvent.LeyLineInfo).Send(text);
         return remaining;
     }
@@ -499,7 +499,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
     {
         if (_configData?.LeyLinePositions == null)
         {
-            throw new Exception("地脉花策略配置缺失");
+            throw new Exception("Leyline flower strategy configuration is missing");
         }
 
         if (!_configData.LeyLinePositions.TryGetValue(_taskParam.Country, out var positions))
@@ -511,7 +511,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         {
             if (IsNearPosition(_leyLineX, _leyLineY, position.X, position.Y, _configData.ErrorThreshold))
             {
-                _logger.LogInformation("匹配策略: {Strategy} order={Order}", position.Strategy, position.Order);
+                _logger.LogInformation("Matching strategy: {Strategy} order={Order}", position.Strategy, position.Order);
                 await ExecutePathsUsingNodeData(position);
                 return true;
             }
@@ -616,17 +616,17 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         }
         catch (Exception ex)
         {
-            if (ex.Message.Contains("战斗失败", StringComparison.OrdinalIgnoreCase))
+            if (ex.Message.Contains("Battle lost", StringComparison.OrdinalIgnoreCase))
             {
                 _consecutiveFailureCount++;
                 if (_consecutiveFailureCount >= MaxConsecutiveFailures)
                 {
                     await EnsureExitRewardPage();
-                    throw new Exception($"连续战斗失败{MaxConsecutiveFailures}次，任务终止");
+                    throw new Exception($"Failed {MaxConsecutiveFailures} consecutive battles, the mission is terminated");
                 }
 
                 await EnsureExitRewardPage();
-                _logger.LogInformation("战斗失败，重新寻找地脉花");
+                _logger.LogInformation("The battle failed, and we searched for the Leyline Flower again.");
                 return;
             }
 
@@ -787,7 +787,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
     {
         if (paths.Count == 0)
         {
-            throw new Exception("没有可用路径");
+            throw new Exception("No path available");
         }
 
         return paths.OrderBy(p => p.Routes.Count).First();
@@ -809,18 +809,18 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         var rewardSuccess = await AttemptReward();
         if (!rewardSuccess)
         {
-            // 树脂原因正常结束，不当作路线或战斗失败重试；材料目标模式同样按树脂结果结算。
+            // The resin reason ends normally and will not be treated as route or battle failure and retried; the material target mode is also settled based on the resin result.
             if (_rewardStopped)
             {
                 if (_taskParam.TargetItems.Count > 0)
                 {
-                    _logger.LogInformation("地脉花：树脂不足或无可用树脂选项，材料目标未全部达成");
+                    _logger.LogInformation("Leyline Flower: Insufficient resin or no available resin options, not all material goals achieved");
                 }
 
                 return;
             }
 
-            throw new Exception("无法领取奖励");
+            throw new Exception("Unable to claim rewards");
         }
 
         await TryScanDropsAfterReward();
@@ -829,7 +829,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
     }
 
     /// <summary>
-    /// 材料目标模式启动时记录背包基线，后续按增量判断。
+    /// When the material target mode is started, the backpack baseline is recorded, and subsequent judgments are made in increments.
     /// </summary>
     private async Task CaptureLeylineBaselineAsync()
     {
@@ -838,31 +838,31 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
             return;
         }
 
-        if (_taskParam.LeyLineOutcropType == "藏金之花")
+        if (_taskParam.LeyLineOutcropType == "Hidden gold flower")
         {
             _moraBaseline = await ScanMoraWithRetryAsync();
             if (_moraBaseline == null)
             {
-                throw new Exception("摩拉背包扫描失败，无法建立奖励基线");
+                throw new Exception("Mora backpack scan failed, unable to establish reward baseline");
             }
 
-            _logger.LogInformation("地脉花：摩拉基线 {Mora}", _moraBaseline.Value);
+            _logger.LogInformation("Leyline Flower: Mora Baseline {Mora}", _moraBaseline.Value);
         }
-        else if (_taskParam.LeyLineOutcropType == "启示之花")
+        else if (_taskParam.LeyLineOutcropType == "flower of revelation")
         {
             _expBaseline = await ScanExpBooksWithRetryAsync();
             if (_expBaseline == null)
             {
-                throw new Exception("经验书背包扫描失败，无法建立奖励基线");
+                throw new Exception("The experience book backpack scan failed and the reward baseline could not be established.");
             }
 
-            _logger.LogInformation("地脉花：经验书基线 {Baseline}",
+            _logger.LogInformation("Leyline Flower: Experience Book Baseline {Baseline}",
                 string.Join("，", _expBaseline.Select(x => $"{x.Key} {x.Value}")));
         }
     }
 
     /// <summary>
-    /// 每轮领奖后重新扫描背包，按本次任务增量判断材料目标。
+    /// After each round of receiving rewards, the backpack is scanned again, and the material target is determined according to the increment of this task.
     /// </summary>
     private async Task TryEvaluateLeylineTargetItemAsync()
     {
@@ -875,12 +875,12 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         {
             var catalog = TargetItemCatalog.Instance;
             var gains = new Dictionary<string, int>(StringComparer.Ordinal);
-            if (_taskParam.LeyLineOutcropType == "藏金之花")
+            if (_taskParam.LeyLineOutcropType == "Hidden gold flower")
             {
                 var current = await ScanMoraWithRetryAsync();
                 if (current == null)
                 {
-                    _logger.LogWarning("地脉花：本轮摩拉扫描失败，不更新材料目标进度");
+                    _logger.LogWarning("Leyline Flower: Mora scan failed this round and the material target progress is not updated.");
                     return;
                 }
 
@@ -891,7 +891,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
                 var current = await ScanExpBooksWithRetryAsync();
                 if (current == null)
                 {
-                    _logger.LogWarning("地脉花：本轮经验书扫描失败，不更新材料目标进度");
+                    _logger.LogWarning("Leyline Flower: This round of experience book scanning failed, and the material target progress will not be updated.");
                     return;
                 }
 
@@ -905,21 +905,21 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
 
             var progress = catalog.CalculateLeyline(_taskParam.TargetItems, gains);
             _itemStopReached = progress.AllSatisfied;
-            _logger.LogInformation("地脉花：材料目标进度 {Progress}",
+            _logger.LogInformation("Leyline Flower: Material Target Progress {Progress}",
                 string.Join("，", progress.Targets.Select(x => $"{x.ItemName} {x.CountedCount}/{x.TargetCount}")));
             if (_itemStopReached)
             {
-                _logger.LogInformation("地脉花：材料目标已全部达成");
+                _logger.LogInformation("Leyline Flower: All material goals have been achieved");
             }
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            _logger.LogWarning(e, "地脉花：本轮背包扫描失败，继续任务");
+            _logger.LogWarning(e, "Leyline Flower: This round of backpack scan failed, continue the mission");
         }
     }
 
     /// <summary>
-    /// 统计三档经验书的当前背包数量。
+    /// Count the current number of backpacks in the three levels of experience books.
     /// </summary>
     private async Task<Dictionary<string, int>> CountExpBooksAsync()
     {
@@ -934,7 +934,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
     }
 
     /// <summary>
-    /// 扫描摩拉，失败时重试一次，共两次尝试。
+    /// Scan for Mora and try again if failed, for a total of two attempts.
     /// </summary>
     private async Task<int?> ScanMoraWithRetryAsync()
     {
@@ -950,7 +950,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {
-                _logger.LogWarning(e, "地脉花：摩拉扫描失败（第 {Attempt} 次）", attempt);
+                _logger.LogWarning(e, "Leyline Flower: Mora scan failed ({Attempt}th time)", attempt);
             }
 
             _ct.ThrowIfCancellationRequested();
@@ -964,7 +964,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
     }
 
     /// <summary>
-    /// 扫描经验书，失败时重试一次，共两次尝试。
+    /// Scan the experience book and try again if it fails, for a total of two attempts.
     /// </summary>
     private async Task<Dictionary<string, int>?> ScanExpBooksWithRetryAsync()
     {
@@ -973,8 +973,8 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
             try
             {
                 var result = await CountExpBooksAsync();
-                // 背包扫描不会返回 0；未识别到的物品会被省略，空结果无法区分“三档都是 0”
-                // 和“未识别到任何目标”，因此要求至少识别到一本，避免把识别失败当成 0 基线。
+                // Backpack scanning will not return 0; unrecognized items will be omitted, and empty results cannot distinguish "three levels are 0"
+                // and "No target was identified", so it is required to recognize at least one target to avoid taking recognition failure as a 0 baseline.
                 if (result.Count > 0 && result.Values.All(x => x >= 0))
                 {
                     return result;
@@ -982,7 +982,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {
-                _logger.LogWarning(e, "地脉花：经验书扫描失败（第 {Attempt} 次）", attempt);
+                _logger.LogWarning(e, "Leyline Flower: Experience book scan failed ({Attempt}th time)", attempt);
             }
 
             _ct.ThrowIfCancellationRequested();
@@ -1032,16 +1032,16 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         var localPath = routePath.Replace("/", Path.DirectorySeparatorChar.ToString());
         var fullPath = Path.Combine(workDir, localPath);
 
-        var task = PathingTask.BuildFromFilePath(fullPath) ?? throw new Exception("路径文件解析失败");
+        var task = PathingTask.BuildFromFilePath(fullPath) ?? throw new Exception("Path file parsing failed");
         var executor = new PathExecutor(_runtime, _config, _ct);
         executor.PartyConfig = BuildLeyLinePathingPartyConfig();
-        // 地脉流程保留原有后续花朵识别，本次寻路结果不替代业务判断。
+        // The ground vein process retains the original subsequent flower identification, and the pathfinding results do not replace business judgment.
         _ = await executor.Pathing(task);
     }
 
     private static PathingPartyConfig BuildLeyLinePathingPartyConfig()
     {
-        // 地脉路径使用程序化默认配置，不走配置组禁用时的回退逻辑。
+        // The leyline path uses programmed default configuration and does not use the fallback logic when the configuration group is disabled.
         return new PathingPartyConfig
         {
             Enabled = true,
@@ -1061,11 +1061,11 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         var nodePath = Path.Combine(workDir, "Assets", "LeyLineOutcropData.json");
         if (!File.Exists(nodePath))
         {
-            throw new FileNotFoundException("LeyLineOutcropData.json 未找到", nodePath);
+            throw new FileNotFoundException("LeyLineOutcropData.json not found", nodePath);
         }
 
         var raw = JsonSerializer.Deserialize<RawNodeData>(File.ReadAllText(nodePath))
-                  ?? throw new Exception("节点数据解析失败");
+                  ?? throw new Exception("Node data parsing failed");
         _nodeData = AdaptNodeData(raw);
         return _nodeData;
     }
@@ -1129,7 +1129,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         }
         await _tpTask.AdjustMapZoomLevel(currentZoom, 3.0);
 
-        var iconPath = type == "启示之花"
+        var iconPath = type == "flower of revelation"
             ? "Assets/icon/Blossom_of_Revelation.png"
             : "Assets/icon/Blossom_of_Wealth.png";
 
@@ -1156,10 +1156,10 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
 
     private void HandleNoStrategyFound()
     {
-        // 记录业务失败，流程结束后由 RunAsync 返回 Failed（不改变原有的后续流程）
+        // Record business failure, and RunAsync will return Failed after the process ends (the original subsequent process will not be changed)
         _routeStrategyNotFound = true;
-        _logger.LogError("未找到对应的地脉花策略");
-        Notify.Event(NotificationEvent.LeyLineInfo).Error("未找到对应的地脉花策略");
+        _logger.LogError("No corresponding Leyline Flower strategy found");
+        Notify.Event(NotificationEvent.LeyLineInfo).Error("No corresponding Leyline Flower strategy found");
     }
 
     private async Task<bool> ProcessLeyLineOutcrop(int timeoutSeconds, string targetPath, string rerunPath, bool fromTeleportStart, int retries = 0)
@@ -1168,7 +1168,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         if (retries >= maxRetries)
         {
             await EnsureExitRewardPage();
-            throw new Exception("开启地脉花失败，已达最大重试次数");
+            throw new Exception("Failed to open the Leyline Flower. The maximum number of retries has been reached.");
         }
 
         await _runtime.Delay(500, _ct);
@@ -1182,18 +1182,18 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         var result2 = FindSafe(capture, _ocrRo3!);
         result1Text = result1.Text;
         result2Text = result2.Text;
-        _logger.LogDebug("OCR结果: result1='{Text1}', result2='{Text2}'", result1Text, result2Text);
+        _logger.LogDebug("OCR results: result1='{Text1}', result2='{Text2}'", result1Text, result2Text);
 
         if (IsLeyLineRewardReadyState(capture, result1Text, result2Text))
         {
-            _logger.LogDebug("识别到地脉花领奖状态");
+            _logger.LogDebug("Recognition of Leyline Flower award status");
             await SwitchToFriendshipTeamIfNeeded();
             return true;
         }
 
         if (ContainsLeyLineFlowerText(result2Text))
         {
-            _logger.LogDebug("识别到地脉之花入口，尝试接触");
+            _logger.LogDebug("Recognize the entrance to the Flower of the Earth and try to contact it");
             InputHub.Foreground.SimulateAction(GIActions.PickUpOrInteract);
             await _runtime.Delay(800, _ct);
 
@@ -1202,19 +1202,19 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
             result2 = FindSafe(postInteractCapture, _ocrRo3!);
             result1Text = result1.Text;
             result2Text = result2.Text;
-            _logger.LogDebug("接触后OCR结果: result1='{Text1}', result2='{Text2}'", result1Text, result2Text);
+            _logger.LogDebug("OCR results after contact: result1='{Text1}', result2='{Text2}'", result1Text, result2Text);
 
             if (IsLeyLineRewardReadyState(postInteractCapture, result1Text, result2Text))
             {
-                _logger.LogDebug("接触后识别到地脉花领奖状态");
+                _logger.LogDebug("After contact, the status of Leyline Flower for receiving prizes is recognized.");
                 await SwitchToFriendshipTeamIfNeeded();
                 return true;
             }
         }
 
-        if (result2Text.Contains("溢口", StringComparison.Ordinal))
+        if (result2Text.Contains("overflow", StringComparison.Ordinal))
         {
-            _logger.LogDebug("识别到溢口提示，尝试交互");
+            _logger.LogDebug("Overflow prompt recognized, try to interact");
             InputHub.Foreground.SimulateAction(GIActions.PickUpOrInteract);
             await _runtime.Delay(300, _ct);
             InputHub.Foreground.SimulateAction(GIActions.PickUpOrInteract);
@@ -1229,11 +1229,11 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
                     : rerunPath;
             if (!PathingFileExists(recoverPath))
             {
-                _logger.LogWarning("纠偏路径不存在，回退target路径: {Path}", recoverPath);
+                _logger.LogWarning("The correction path does not exist, fallback target path: {Path}", recoverPath);
                 recoverPath = targetPath;
             }
 
-            _logger.LogDebug("未识别到战斗提示，执行纠偏路径: {Path}", recoverPath);
+            _logger.LogDebug("The combat prompt is not recognized, and the corrective path is executed: {Path}", recoverPath);
             await RunPathingFile(recoverPath);
             return await ProcessLeyLineOutcrop(timeoutSeconds, targetPath, rerunPath, fromTeleportStart, retries + 1);
         }
@@ -1247,7 +1247,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
                 return await ProcessLeyLineOutcrop(timeoutSeconds, targetPath, rerunPath, fromTeleportStart, retries + 1);
             }
 
-            throw new Exception("战斗失败");
+            throw new Exception("Battle lost");
         }
 
         await TryCollectDropsAfterFight();
@@ -1268,18 +1268,18 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
             var combatScenes = await RunnerContext.Instance.GetCombatScenes(_runtime, _config, _ct);
             if (combatScenes == null)
             {
-                _logger.LogWarning("战后聚集拾取：队伍识别失败，跳过");
+                _logger.LogWarning("Gathering and picking up after the battle: Team identification failed, skipped");
                 return;
             }
 
-            var kazuha = combatScenes.SelectAvatar("枫原万叶");
+            var kazuha = combatScenes.SelectAvatar("Maplehara Manyo");
             if (kazuha != null)
             {
                 await TryKazuhaCollect(kazuha);
                 return;
             }
 
-            var qin = combatScenes.SelectAvatar("琴");
+            var qin = combatScenes.SelectAvatar("piano");
             if (qin != null)
             {
                 await TryQinCollect(combatScenes, qin);
@@ -1290,7 +1290,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex, "战后聚集拾取异常");
+            _logger.LogDebug(ex, "Abnormal gathering pickup after battle");
         }
         finally
         {
@@ -1299,7 +1299,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
     }
 
     /// <summary>
-    /// 在地脉花奖励领取完成后，短时间扫描周围掉落物光柱并尝试靠近拾取。
+    /// After receiving the Leyline Flower reward, scan the surrounding drop light beams for a short time and try to get closer to pick it up.
     /// </summary>
     private async Task TryScanDropsAfterReward()
     {
@@ -1317,7 +1317,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
 
         try
         {
-            _logger.LogInformation("领取奖励后开始扫描掉落物光柱，时长 {Seconds} 秒", scanSeconds);
+            _logger.LogInformation("After receiving the reward, start scanning the dropped object light beam for {Seconds} seconds", scanSeconds);
             await new ScanPickTask(_runtime, _config).Start(_ct, scanSeconds);
         }
         catch (Exception ex) when (ex is OperationCanceledException or TaskCanceledException)
@@ -1326,7 +1326,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex, "领取奖励后扫描掉落物光柱异常");
+            _logger.LogDebug(ex, "After receiving the reward, the light beam of the dropped object is abnormal when scanning.");
         }
         finally
         {
@@ -1336,59 +1336,59 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
 
     private async Task TryKazuhaCollect(Avatar kazuha)
     {
-        _logger.LogInformation("战后聚集拾取：开始使用枫原万叶执行长E拾取");
+        _logger.LogInformation("After-war gathering pickup: Start using Maplehara Manyo CEO E pickup");
         await _runtime.Delay(200, _ct);
         if (!kazuha.TrySwitch(10))
         {
-            _logger.LogWarning("战后聚集拾取：切换到万叶失败，跳过");
+            _logger.LogWarning("Post-battle gathering pickup: Failed to switch to Manyo, skipped");
             return;
         }
 
-        _logger.LogInformation("战后聚集拾取：万叶已切换，等待元素战技CD");
+        _logger.LogInformation("Gather and pick up after the battle: Manyo has been switched, waiting for the elemental combat skills CD");
         await kazuha.WaitSkillCd(_ct);
         await _runtime.SimulateHoldElementalSkillAsync(1000, _ct);
         await _runtime.Delay(200, _ct);
 
-        // 获取游戏画面，进行 OCR 及视觉状态双重验证，以确认长E技能是否真正释放成功
+        // Obtain the game screen and conduct double verification of OCR and visual status to confirm whether the long E skill is actually released successfully.
         using (var region = _runtime.CaptureToRectArea())
         {
-            // 裁剪技能 CD 区域并做 HSV 颜色过滤，分离出白色的 CD 数字
+            // Crop the skill CD area and do HSV color filtering to isolate the white CD numbers
             using var eRa = region.DeriveCrop(AutoFightAssets.Get(region).ECooldownRect);
             using var eRaWhite = OpenCvCommonHelper.InRangeHsv(eRa.SrcMat, new Scalar(0, 0, 235), new Scalar(0, 25, 255));
             var text = OcrFactory.Paddle.OcrWithoutDetector(eRaWhite);
             
-            // 如果成功读到了大于 0 的 CD 数值，说明技能已释放
+            // If a CD value greater than 0 is successfully read, it means that the skill has been released
             var hasOcrCd = double.TryParse(text, out var ocrCd) && ocrCd > 0;  
-            // 视觉上判断当前技能图标是否高亮就绪，如果不亮（false）也说明技能释放进入了冷却
+            // Visually determine whether the current skill icon is highlighted and ready. If it is not lit (false), it also means that the skill release has entered the cooldown period.
             var isVisualReady = Bv.IsSkillReady(region, kazuha.Index, false);  
             
-            // 当 OCR 没读出 CD（可能网络卡顿技能没放出来），并且视觉上技能图标依然亮着就绪时，判断为释放失败
+            // When OCR does not read the CD (maybe the skill is not released due to network lag), and the skill icon is still visually lit and ready, it is judged that the release failed.
             if (!hasOcrCd && isVisualReady)
             {
-                _logger.LogWarning("战后聚集拾取：万叶长E释放确认失败（OCR：{Text}），跳过后续拾取动作", text);
+                _logger.LogWarning("Gathering and picking up after the battle: Manyo Cho E release confirmation failed (OCR: {Text}), and subsequent pickup actions are skipped", text);
                 return;
             }
 
-            // 更新技能冷却记录，防止干扰后续冷却判断
+            // Updated skill cooling records to prevent interference with subsequent cooling judgments
             kazuha.AfterUseSkill(region);
         }
         await _runtime.SimulateMouseLeftClickLoopAsync(6, _ct);
         await _runtime.Delay(1500, _ct);
-        _logger.LogInformation("战后聚集拾取：万叶长E动作完成，等待拾取动作结束");
+        _logger.LogInformation("Gather and pick up after the battle: Manyo's E action is completed, wait for the end of the pick up action");
         await _runtime.Delay(KazuhaPickupPostSkillWaitMs, _ct);
-        _logger.LogInformation("战后聚集拾取：万叶长E聚集动作执行完成");
+        _logger.LogInformation("Gathering and picking up after the battle: Manyo Cho E’s gathering action is completed");
     }
 
     private async Task TryQinCollect(CombatScenes combatScenes, Avatar qin)
     {
-        _logger.LogInformation("战后聚集拾取：使用琴-长E拾取掉落物");
+        _logger.LogInformation("Gathering and picking up after the battle: Use Qin-Chang E to pick up dropped items");
         var find = _taskParam.FightConfig.QinDoublePickUp;
         await _runtime.Delay(150, _ct);
         if (qin.TrySwitch(10))
         {
             var actionsToUse = PickUpCollectHandler.PickUpActions
-                .Where(action => action.StartsWith("琴-长E ", StringComparison.OrdinalIgnoreCase))
-                .Select(action => action.Replace("琴-长E", "琴", StringComparison.OrdinalIgnoreCase))
+                .Where(action => action.StartsWith("Qin-long E", StringComparison.OrdinalIgnoreCase))
+                .Select(action => action.Replace("Qin-long E", "piano", StringComparison.OrdinalIgnoreCase))
                 .ToArray();
             foreach (var actionStr in actionsToUse)
             {
@@ -1429,7 +1429,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
 
                     if (i == 0)
                     {
-                        _logger.LogInformation("战后聚集拾取：尝试再次执行琴-长E拾取");
+                        _logger.LogInformation("Post-War Gathering Pickup: Try performing the Qin-Long E pickup again");
                         qin.AfterUseSkill();
                     }
                     else
@@ -1443,7 +1443,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         }
         else
         {
-            _logger.LogWarning("战后聚集拾取：切换到琴失败，跳过");
+            _logger.LogWarning("Post-battle gathering pickup: Switching to Qin failed, skipped");
         }
     }
 
@@ -1475,9 +1475,9 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
     {
         var fightCts = CancellationTokenSource.CreateLinkedTokenSource(_ct);
         using var autoFightConfigScope = UseLeyLineAutoFightConfigScope();
-        // 地脉花战斗拆成两条并行链路：
-        // 1. AutoFightTask 持续执行战斗脚本，不负责任何结束判定。
-        // 2. RecognizeTextInRegion 只通过 OCR 判定胜负，并在轮询间隙补一次内部寻敌辅助。
+        // The Leyline Flower battle is split into two parallel links:
+        // 1. AutoFightTask continues to execute the combat script and is not responsible for any end determination.
+        // 2. RecognizeTextInRegion only determines victory or defeat through OCR, and provides an internal enemy search assistance during the polling gap.
         var fightTask = StartAutoFightWithoutFinishDetect(fightCts.Token);
         var fightResult = await RecognizeTextInRegion(timeoutSeconds * 1000);
         fightCts.Cancel();
@@ -1491,7 +1491,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex, "自动战斗任务结束");
+            _logger.LogDebug(ex, "Auto combat mission ends");
         }
         finally
         {
@@ -1517,7 +1517,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
                 PickDropsAfterFightEnabled = false,
                 Timeout = autoFightConfig.Timeout > 0 ? autoFightConfig.Timeout : 600,
             };
-            // 战斗结束由 OCR 判定后取消 ct 控制，子任务结果不参与判断
+            // The end of the battle is determined by OCR and the ct control is canceled. The results of the subtask are not involved in the judgment.
             return new AutoFightEntryTask(_runtime, _config).RunAsync(jsonParam, ct);
         }
         else
@@ -1567,7 +1567,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
     {
         var strategy = CombatStrategyResolver.Resolve(config.StrategyName);
         if (strategy.Kind == CombatStrategyKind.Combo)
-            throw new InvalidOperationException("地脉花不支持自动连招策略");
+            throw new InvalidOperationException("Leyline Flower does not support automatic combo strategy");
         return strategy.Path;
     }
 
@@ -1577,13 +1577,13 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         var noTextCount = 0;
         var fightTextDetectedAt = DateTime.MinValue;
         var lastSeekAssistAt = DateTime.MinValue;
-        // 键鼠宏独占输入和录制视角，外部的寻敌辅助也不能并发操作。
+        // The keyboard and mouse macros have exclusive input and recording perspectives, and external enemy-finding assistance cannot be operated concurrently.
         var seekEnemyEnabled = _taskParam.FightConfig.SeekEnemyEnabled
             && CombatStrategyResolver.Parse(_taskParam.FightConfig.StrategyName).Kind != CombatStrategyKind.KeyMouse;
         var seekEnemyInterval = TimeSpan.FromSeconds(Math.Clamp(_taskParam.FightConfig.SeekEnemyIntervalSeconds, 1, 60));
         var seekEnemyRotaryFactor = Math.Clamp(_taskParam.FightConfig.SeekEnemyRotaryFactor, 1, 13);
-        var successKeywords = new[] { "挑战达成", "战斗胜利", "挑战成功" };
-        var failureKeywords = new[] { "挑战失败" };
+        var successKeywords = new[] { "Challenge accomplished", "battle victory", "Challenge successful" };
+        var failureKeywords = new[] { "Challenge failed" };
 
         while ((DateTime.UtcNow - start).TotalMilliseconds < timeoutMs)
         {
@@ -1669,7 +1669,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogDebug(ex, "地脉花战斗中内部寻敌异常");
+            _logger.LogDebug(ex, "Internal enemy hunting is abnormal during the Leyline Flower battle");
         }
     }
 
@@ -1693,7 +1693,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
     private static bool ContainsFightText(string text)
     {
         text = NormalizeLeyLineOcrText(text);
-        var keywords = new[] { "打倒", "所有", "敌人" };
+        var keywords = new[] { "knock down", "all", "enemy" };
         return keywords.Any(text.Contains);
     }
 
@@ -1709,7 +1709,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
 
             if (await NavigateTowardReward(60000))
             {
-                _logger.LogInformation("已到达领取奖励页面");
+                _logger.LogInformation("Reached the reward claim page");
                 return;
             }
 
@@ -1722,7 +1722,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
             await _runtime.Delay(500, _ct);
         }
 
-        throw new Exception("导航到地脉花失败：超时未检测到奖励或交互文字");
+        throw new Exception("Navigation to Leyline Flower failed: No reward or interactive text detected after timeout");
     }
 
     private async Task<bool> NavigateTowardReward(int timeoutMs)
@@ -1742,20 +1742,20 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
                 using var capture = _runtime.CaptureToRectArea();
                 if (_paimonMenuRo != null && capture.Find(_paimonMenuRo).IsEmpty())
                 {
-                    LogRewardNav("误入其他界面，尝试返回主界面");
+                    LogRewardNav("Entered another interface by mistake, try to return to the main interface");
                     await _returnMainUiTask.Start(_ct);
                 }
 
                 if (!AdjustViewForReward(capture))
                 {
                     // Wait for the icon to re-enter view before moving forward.
-                    LogRewardNav("未对正地脉花图标，等待重新定位");
+                    LogRewardNav("Leyline flower icon misaligned, waiting for repositioning");
                     InputHub.Foreground.SimulateAction(GIActions.MoveForward, KeyType.KeyUp);
                     await _runtime.Delay(1000, _ct);
                     continue;
                 }
 
-                LogRewardNav("地脉花图标已对正，开始前进");
+                LogRewardNav("The Leyline Flower icon has been aligned, let’s start moving forward");
                 InputHub.Foreground.SimulateAction(GIActions.MoveForward, KeyType.KeyDown);
                 await _runtime.Delay(200, _ct);
             }
@@ -1779,7 +1779,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         var iconRes = capture.Find(_boxIconRo);
         if (iconRes.IsEmpty())
         {
-            LogRewardNav("未找到地脉花图标");
+            LogRewardNav("Leyline flower icon not found");
             return false;
         }
 
@@ -1796,14 +1796,14 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
 
         if (isAboveCenter && isWithinAngle)
         {
-            LogRewardNav("地脉花图标已对正，角度: {Angle}", angleInDegrees);
+            LogRewardNav("The Leyline Flower icon has been aligned, angle: {Angle}", angleInDegrees);
             return true;
         }
 
         InputHub.Foreground.SimulateAction(GIActions.MoveForward, KeyType.KeyUp);
 
         var moveX = Math.Clamp(xOffset, -300, 300);
-        LogRewardNav("调整视角，xOffset={XOffset}, yOffset={YOffset}, angle={Angle}", xOffset, yOffset, angleInDegrees);
+        LogRewardNav("Adjust the viewing angle, xOffset={XOffset}, yOffset={YOffset}, angle={Angle}", xOffset, yOffset, angleInDegrees);
         InputHub.Foreground.Mouse.MoveMouseBy(moveX, 0);
 
         if (!isAboveCenter)
@@ -1818,7 +1818,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
     {
         using var capture = _runtime.CaptureToRectArea();
         // Bv.FindF is faster for common keywords and avoids OCR misses.
-        if (Bv.FindF(capture, "接触") || Bv.FindF(capture, "地脉") || Bv.FindF(capture, "之花"))
+        if (Bv.FindF(capture, "touch") || Bv.FindF(capture, "ley lines") || Bv.FindF(capture, "flower"))
         {
             return true;
         }
@@ -1826,14 +1826,14 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         var list = capture.FindMulti(_ocrRoThis);
         foreach (var res in list)
         {
-            if (res.Text.Contains("原粹树脂", StringComparison.Ordinal))
+            if (res.Text.Contains("Original resin", StringComparison.Ordinal))
             {
                 return true;
             }
 
-            if (res.Text.Contains("接触", StringComparison.Ordinal)
-                || res.Text.Contains("地脉", StringComparison.Ordinal)
-                || res.Text.Contains("之花", StringComparison.Ordinal))
+            if (res.Text.Contains("touch", StringComparison.Ordinal)
+                || res.Text.Contains("ley lines", StringComparison.Ordinal)
+                || res.Text.Contains("flower", StringComparison.Ordinal))
             {
                 return true;
             }
@@ -1868,7 +1868,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         var list = capture.FindMulti(_ocrRoThis);
         foreach (var res in list)
         {
-            if (res.Text.Contains("复苏", StringComparison.Ordinal))
+            if (res.Text.Contains("recovery", StringComparison.Ordinal))
             {
                 res.Click();
                 await _runtime.Delay(2000, _ct);
@@ -1893,13 +1893,13 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
             _friendshipTeamSwitched = await TrySwitchPartyAndSync(_taskParam.FriendshipTeam);
             if (!_friendshipTeamSwitched)
             {
-                _logger.LogWarning("切换好感队失败，保持当前队伍");
+                _logger.LogWarning("Failed to switch favored team, keep current team");
             }
         }
         catch (Exception ex)
         {
             _friendshipTeamSwitched = false;
-            _logger.LogWarning(ex, "切换好感队失败！");
+            _logger.LogWarning(ex, "Failed to switch favorability team!");
         }
     }
 
@@ -1937,7 +1937,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         const int maxRetry = 3;
         if (retryCount >= maxRetry)
         {
-            throw new Exception("领取奖励失败");
+            throw new Exception("Failed to claim rewards");
         }
 
         InputHub.Foreground.SimulateAction(GIActions.PickUpOrInteract);
@@ -1962,7 +1962,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         }
         else if (!string.IsNullOrWhiteSpace(_taskParam.FriendshipTeam))
         {
-            _logger.LogDebug("本次未成功切换到好感队，跳过切回战斗队");
+            _logger.LogDebug("This time, the switch to the favored team was not successful. Skip switching back to the combat team.");
         }
 
         await _runtime.Delay(1200, _ct);
@@ -1977,7 +1977,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
     }
 
     /// <summary>
-    /// 在遮罩上标出本次 OCR 的区域。功能提示类分组不受「显示识别结果」开关影响，Dispose 时清除
+    /// Mark the area for this OCR on the mask. Function prompt grouping is not affected by the "Display recognition results" switch and is cleared when Dispose
     /// </summary>
     private IDisposable DrawOcrOverlayScope(ImageRegion capture, string key, params Rect[] rois)
     {
@@ -2000,7 +2000,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
 
     private void ClearOcrOverlayKeys()
     {
-        // 任务结束时截图区域已释放，从本次运行环境取；运行环境已停止时解绑流程已清空遮罩，这里不做任何事
+        // At the end of the task, the screenshot area has been released and is taken from the current running environment; when the running environment has been stopped, the unbinding process has cleared the mask and nothing is done here.
         if (_runtime.IsStopping)
         {
             return;
@@ -2017,7 +2017,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         await Task.Delay(OcrOverlayRenderLeadMs, _ct);
     }
 
-    /// <summary>沿用两次点击核验；只在领奖弹窗确实消失后记录一次成功，避免重试重复记账。</summary>
+    /// <summary>Continue to use two-click verification; only record a success after the prize pop-up window disappears to avoid retrying and duplicating accounting. </summary>
     private async Task<bool> TryUseRewardResin()
     {
         for (var attempt = 0; attempt < 2; attempt++)
@@ -2033,7 +2033,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
                     return true;
                 }
                 _stopReason = ResinStopReason.NoUsableOption;
-                _logger.LogDebug("树脂点击后奖励页面仍存在，第{Attempt}次后准备重试", attempt + 1);
+                _logger.LogDebug("The reward page still exists after clicking on the resin. Be ready to try again after the {Attempt}th time.", attempt + 1);
             }
             await _runtime.Delay(300, _ct);
         }
@@ -2041,7 +2041,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         return false;
     }
 
-    /// <summary>按固定使用顺序尝试界面提供的树脂；档位切换只影响原粹候选。</summary>
+    /// <summary>Try the resins provided by the interface in a fixed order of use; switching gears only affects the original candidates. </summary>
     private async Task<(bool Success, ResinKind Kind, int OriginalSpent)> TryUseRewardResinOnce()
     {
         await ActivateRewardPrompt();
@@ -2061,13 +2061,13 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
             if (kind == ResinKind.Original)
             {
                 var lines = BuildPromptTextLines(regions);
-                var originalLines = lines.Where(text => text.Contains("原粹", StringComparison.Ordinal)).ToArray();
+                var originalLines = lines.Where(text => text.Contains("Original", StringComparison.Ordinal)).ToArray();
                 var has20 = originalLines.Any(text => text.Contains("20", StringComparison.Ordinal));
                 var has40 = originalLines.Any(text => text.Contains("40", StringComparison.Ordinal));
-                var hasDouble = lines.Any(text => text.Contains("双倍", StringComparison.Ordinal)
-                    || text.Contains("2倍", StringComparison.Ordinal));
+                var hasDouble = lines.Any(text => text.Contains("double", StringComparison.Ordinal)
+                    || text.Contains("2 times", StringComparison.Ordinal));
                 var tier = _taskParam.ResinUsage.OriginalTier;
-                // 默认沿用双倍活动切 40，其余保持当前界面；指定档位主动切换。
+                // By default, double active switching 40 is used, and the rest maintain the current interface; the specified gear is automatically switched.
                 var expected = tier == OriginalResinTier.Only20 ? 20
                     : tier == OriginalResinTier.Prefer40 || hasDouble ? 40 : 0;
                 if (expected != 0 && !(expected == 20 ? has20 : has40))
@@ -2093,19 +2093,19 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         var titleRoi = GetRewardPromptTitleRoi(capture);
         var titleRegion = CaptureRewardPromptTitleRegion(capture, titleRoi);
 
-        // 对齐自动秘境的处理，先点一次标题区域激活弹窗，再点树脂使用按钮。
+        // To align the automatic secret realm processing, first click the title area to activate the pop-up window, and then click the resin use button.
         InputHub.Foreground.Mouse.LeftButtonUp();
         await _runtime.Delay(60, _ct);
 
         if (titleRegion != null)
         {
             titleRegion.Click();
-            _logger.LogDebug("奖励页面已点击标题激活弹窗：text={Text}, x={X}, y={Y}", titleRegion.Text, titleRegion.X, titleRegion.Y);
+            _logger.LogDebug("Click on the title of the reward page to activate the pop-up window: text={Text}, x={X}, y={Y}", titleRegion.Text, titleRegion.X, titleRegion.Y);
         }
         else
         {
             capture.Derive(titleRoi).Click();
-            _logger.LogDebug("奖励页面标题 OCR 被拆分，回退点击标题区域中心激活弹窗");
+            _logger.LogDebug("The title OCR of the reward page is split. Go back and click the center of the title area to activate the pop-up window.");
         }
 
         await _runtime.Delay(800, _ct);
@@ -2121,9 +2121,9 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
     private static bool IsRewardPromptTitleText(string text)
     {
         text = NormalizeLeyLineOcrText(text);
-        return text.Contains("激活地脉之花", StringComparison.Ordinal)
-               || text.Contains("选择激活方式", StringComparison.Ordinal)
-               || text.Contains("地脉之花", StringComparison.Ordinal);
+        return text.Contains("Activate Leyline Flower", StringComparison.Ordinal)
+               || text.Contains("Choose activation method", StringComparison.Ordinal)
+               || text.Contains("Flower of the Earth Line", StringComparison.Ordinal);
     }
 
     private List<Region> CaptureRewardPromptRegions()
@@ -2132,16 +2132,16 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         return capture.FindMulti(RecognitionObject.Ocr(GetRewardPromptContentRoi(capture)));
     }
 
-    /// <summary>沿用抬起左键与等待，再调用公共行匹配和双击逻辑。</summary>
+    /// <summary>Always use lifting the left button and waiting, and then call the common line matching and double-click logic. </summary>
     private async Task<(bool Success, int OriginalSpent)> TryPressRewardResin(List<Region> promptRegions, ResinKind kind)
     {
-        // 某些链路会残留左键按下状态，先显式抬起一次再点使用按钮。
+        // Some links will remain in the left-click state, so you need to explicitly lift them once before clicking the use button.
         InputHub.Foreground.Mouse.LeftButtonUp();
         await _runtime.Delay(60, _ct);
         return ResinRewardPrompt.PressUseResin(_runtime, promptRegions, kind, _logger, TaskName, _ct, _taskParam.GameCultureInfo);
     }
 
-    /// <summary>使用地脉花原有切档模板切至 20 或 40，保留点击后 800 ms 识别等待。</summary>
+    /// <summary> Use the original cutting template of Leyma Flower to cut to 20 or 40, and keep the 800 ms recognition wait after clicking. </summary>
     private async Task<bool> TrySwitchOriginalTier(int expectedNum)
     {
         var switchRo = BuildTemplate("Assets/icon/switch_button.png", null, 0.7);
@@ -2157,7 +2157,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
 
         using var check = _runtime.CaptureToRectArea();
         var lineTexts = BuildPromptTextLines(check.FindMulti(_ocrRoThis));
-        return lineTexts.Any(text => text.Contains(expectedNum.ToString(), StringComparison.Ordinal) && text.Contains("原粹", StringComparison.Ordinal));
+        return lineTexts.Any(text => text.Contains(expectedNum.ToString(), StringComparison.Ordinal) && text.Contains("Original", StringComparison.Ordinal));
     }
 
     private static Rect GetRewardPromptTitleRoi(ImageRegion capture)
@@ -2199,11 +2199,11 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         }
 
         return text
-            .Replace("脈", "脉", StringComparison.Ordinal)
-            .Replace("觸", "触", StringComparison.Ordinal)
-            .Replace("樹", "树", StringComparison.Ordinal)
-            .Replace("選", "选", StringComparison.Ordinal)
-            .Replace("擇", "择", StringComparison.Ordinal)
+            .Replace("pulse", "pulse", StringComparison.Ordinal)
+            .Replace("touch", "touch", StringComparison.Ordinal)
+            .Replace("tree", "Tree", StringComparison.Ordinal)
+            .Replace("choose", "select", StringComparison.Ordinal)
+            .Replace("choose", "select", StringComparison.Ordinal)
             .Replace("\r", string.Empty, StringComparison.Ordinal)
             .Trim();
     }
@@ -2211,27 +2211,27 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
     private static bool ContainsLeyLineFlowerText(string text)
     {
         text = NormalizeLeyLineOcrText(text);
-        return text.Contains("地脉之花", StringComparison.Ordinal)
-               || (text.Contains("地脉", StringComparison.Ordinal) && text.Contains("之花", StringComparison.Ordinal));
+        return text.Contains("Flower of the Earth Line", StringComparison.Ordinal)
+               || (text.Contains("ley lines", StringComparison.Ordinal) && text.Contains("flower", StringComparison.Ordinal));
     }
 
     private static bool ContainsRewardPromptActionText(string text)
     {
         text = NormalizeLeyLineOcrText(text);
-        return text.Contains("使用", StringComparison.Ordinal);
+        return text.Contains("use", StringComparison.Ordinal);
     }
 
     private static bool ContainsRewardPromptContentText(string text)
     {
         text = NormalizeLeyLineOcrText(text);
-        return text.Contains("原粹树脂", StringComparison.Ordinal)
-               || text.Contains("浓缩树脂", StringComparison.Ordinal)
-               || text.Contains("须臾树脂", StringComparison.Ordinal)
-               || text.Contains("脆弱树脂", StringComparison.Ordinal)
-               || text.Contains("激活地脉之花", StringComparison.Ordinal)
-               || text.Contains("选择激活方式", StringComparison.Ordinal)
-               || (text.Contains("树脂", StringComparison.Ordinal) && text.Contains("使用", StringComparison.Ordinal))
-               || text.Contains("补充", StringComparison.Ordinal);
+        return text.Contains("Original resin", StringComparison.Ordinal)
+               || text.Contains("Concentrated resin", StringComparison.Ordinal)
+               || text.Contains("Transient Resin", StringComparison.Ordinal)
+               || text.Contains("fragile resin", StringComparison.Ordinal)
+               || text.Contains("Activate Leyline Flower", StringComparison.Ordinal)
+               || text.Contains("Choose activation method", StringComparison.Ordinal)
+               || (text.Contains("Resin", StringComparison.Ordinal) && text.Contains("use", StringComparison.Ordinal))
+               || text.Contains("Replenish", StringComparison.Ordinal);
     }
 
     private static List<Region> MergeTextRegionsByLine(Region owner, IEnumerable<Region> regions)
@@ -2313,12 +2313,12 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
 
             if (retry < 2)
             {
-                _logger.LogDebug("通过冒险之证打开大地图失败，重新打开冒险之证，第{Retry}次", retry + 1);
+                _logger.LogDebug("Failed to open the big map through the Adventure Certificate, reopen the Adventure Certificate, the {Retry}th time", retry + 1);
                 await OpenLeyLineOutcropCountryInHandbook(country, type);
             }
             else
             {
-                throw new Exception("大地图打开失败");
+                throw new Exception("Failed to open big map");
             }
         }
 
@@ -2344,7 +2344,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         _runtime.GameRegion1080PPosClick(500, 500);
         await _runtime.Delay(1000, _ct);
 
-        if (type == "启示之花")
+        if (type == "flower of revelation")
         {
             _runtime.GameRegion1080PPosClick(700, 350);
         }
@@ -2373,7 +2373,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
 
     private async Task FindAndClickCountry(string country)
     {
-        var match = country == "挪德卡莱" ? "挪德卡" : country;
+        var match = country == "nordekale" ? "Nodka" : country;
 
         for (var attempt = 0; attempt <= MaxCountryScrollAttempts; attempt++)
         {
@@ -2389,7 +2389,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
 
             if (matchingTargets.Count > 0)
             {
-                _logger.LogDebug("国家 {Country} 仅在冒险之证下拉列表裁切区域中被识别，继续向下滚动", country);
+                _logger.LogDebug("Country {Country} is only recognized in the Adventure Certificate dropdown crop, continue scrolling down", country);
             }
 
             if (attempt == MaxCountryScrollAttempts)
@@ -2402,8 +2402,8 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
             await _runtime.Delay(CountryScrollDelayMs, _ct);
         }
 
-        _logger.LogWarning("冒险之证向下滚动{ScrollAttempts}次后仍未找到国家: {Country}", MaxCountryScrollAttempts, country);
-        throw new Exception($"冒险之证未找到国家: {country}");
+        _logger.LogWarning("Adventure Certificate No country found after scrolling down {ScrollAttempts} times: {Country}", MaxCountryScrollAttempts, country);
+        throw new Exception($"Adventure Certificate not found country: {country}");
     }
 
     private static bool IsCountryOptionFullyVisible(Region region, ImageRegion capture)
@@ -2425,7 +2425,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
             }
 
             button.Click();
-            _logger.LogDebug("通过图标识别点击冒险之证底部操作按钮，第{Attempt}次", attempt + 1);
+            _logger.LogDebug("Click the operation button at the bottom of the adventure certificate through icon recognition, the {Attempt}th time", attempt + 1);
             await _runtime.Delay(1500, _ct);
             if (await CheckBigMapOpened())
             {
@@ -2434,7 +2434,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         }
 
         _runtime.GameRegion1080PPosClick(1500, 850);
-        _logger.LogDebug("图标未命中或点击后未打开大地图，回退固定坐标点击");
+        _logger.LogDebug("The icon is not hit or the big map is not opened after clicking, and the fixed coordinate click is returned.");
         await _runtime.Delay(2500, _ct);
         return await CheckBigMapOpened();
     }
@@ -2463,14 +2463,14 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
 
         using var capture = _runtime.CaptureToRectArea();
         var list = capture.FindMulti(_ocrRoThis);
-        var stop = list.FirstOrDefault(r => r.Text.Contains("停止", StringComparison.Ordinal));
+        var stop = list.FirstOrDefault(r => r.Text.Contains("Stop", StringComparison.Ordinal));
         if (stop != null)
         {
             stop.Click();
             return;
         }
 
-        var leyLine = list.FirstOrDefault(r => r.Text.Contains("地脉", StringComparison.Ordinal) || r.Text.Contains("衍出", StringComparison.Ordinal));
+        var leyLine = list.FirstOrDefault(r => r.Text.Contains("ley lines", StringComparison.Ordinal) || r.Text.Contains("derived", StringComparison.Ordinal));
         if (leyLine != null)
         {
             leyLine.Click();
@@ -2480,7 +2480,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         }
     }
 
-    /// <summary>耗尽方式在批次结束后复查余量并扩展内部目标，保持原复查上限，不修改参数；材料目标已达成时不再重查。</summary>
+    /// <summary>The depletion method will review the balance after the batch ends and expand the internal target, maintaining the original review upper limit and not modifying the parameters; no recheck will be performed when the material target has been achieved. </summary>
     private async Task RecheckResinAndContinue()
     {
         while (!_rewardStopped && !_itemStopReached && ++_recheckCount <= MaxRecheckCount)
@@ -2491,7 +2491,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         }
     }
 
-    /// <summary>根据本次开关或各类剩余次数，将库存转换为可领奖次数。</summary>
+    /// <summary>According to this switch or the remaining times of various types, the inventory will be converted into the number of times that can be claimed. </summary>
     private async Task<ResinCountResult> CalCountByResin()
     {
         var counts = await CountAllResin();
@@ -2508,7 +2508,7 @@ public class AutoLeyLineOutcropTask : ISoloTask<AutoLeyLineOutcropParam, ResinCl
         };
     }
 
-    /// <summary>只识别本次仍允许的库存；分别指定时已完成的种类不再计入。</summary>
+    /// <summary>Only recognize the inventory that is still allowed this time; the types that have been completed when specifying separately will no longer be counted. </summary>
     private async Task<ResinCounts> CountAllResin()
     {
         await _returnMainUiTask.Start(_ct);

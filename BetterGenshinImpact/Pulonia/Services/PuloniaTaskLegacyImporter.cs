@@ -27,27 +27,27 @@ using JsonSerializer = System.Text.Json.JsonSerializer;
 
 namespace BetterGenshinImpact.Pulonia.Services;
 
-/// <summary>一次性转换旧配置组、一条龙及 d-v3 数据；只产生预览，不调用旧执行引擎。</summary>
+/// <summary>Convert the old configuration group, one-stop and d-v3 data at one time; only generate a preview and do not call the old execution engine. </summary>
 public sealed class PuloniaTaskLegacyImporter
 {
-    /// <summary>新引擎注册的能力及参数约束。</summary>
+    /// <summary>New engine registration capabilities and parameter constraints. </summary>
     private readonly IReadOnlyList<PuloniaTaskDefinition> _definitions;
-    /// <summary>复用运行系统的资源版本范围。</summary>
+    /// <summary>Reuse the resource version range of the running system. </summary>
     private readonly PuloniaTaskResourceVersionService _versions;
-    /// <summary>旧配置使用 System.Text.Json，保留其命名、枚举和忽略约定。</summary>
+    /// <summary>The old configuration uses System.Text.Json, retaining its naming, enumeration, and ignoring conventions. </summary>
     private static readonly JsonSerializerOptions LegacyOptions = new(ConfigService.JsonOptions) { PropertyNameCaseInsensitive = true };
 
-    /// <summary>建立独立导入器，不订阅全局状态。</summary>
+    /// <summary>Create a standalone importer and do not subscribe to global status. </summary>
     public PuloniaTaskLegacyImporter(IReadOnlyList<PuloniaTaskDefinition> definitions, PuloniaTaskResourceCatalog catalog)
     {
         _definitions = definitions;
         _versions = new PuloniaTaskResourceVersionService(catalog);
     }
 
-    /// <summary>有限读取源文件并完整转换，单个文件失败只加入差异报告，不生成半份计划。</summary>
+    /// <summary>Limited reading of source files and complete conversion. If a single file fails, only a difference report will be added, and half of the plan will not be generated. </summary>
     public async Task<PuloniaTaskImportResult> PrepareAsync(IReadOnlyList<string> files, AllConfig config, CancellationToken ct = default)
     {
-        if (files.Count > 100) throw new InvalidOperationException("一次最多导入 100 个文件。");
+        if (files.Count > 100) throw new InvalidOperationException("Import up to 100 files at a time.");
         var result = new PuloniaTaskImportResult();
         foreach (var file in files.Distinct(StringComparer.OrdinalIgnoreCase))
         {
@@ -57,7 +57,7 @@ public sealed class PuloniaTaskLegacyImporter
                 var json = await ReadSourceAsync(file, result, ct).ConfigureAwait(false);
                 var data = PuloniaTaskJson.Read<JObject>(json);
                 var name = Value<string>(data, "name") ?? Path.GetFileNameWithoutExtension(file);
-                var plan = new PuloniaTaskPlan { Name = name, RootTask = new PuloniaTask { Name = name }, Description = "导入自 " + Path.GetFullPath(file) };
+                var plan = new PuloniaTaskPlan { Name = name, RootTask = new PuloniaTask { Name = name }, Description = "Imported from" + Path.GetFullPath(file) };
                 if (Get(data, "root_task") is JObject root)
                 {
                     plan.RootTask = ConvertGear(root, config, result, file + "/root_task", 0, refCount: new int[1]);
@@ -66,14 +66,14 @@ public sealed class PuloniaTaskLegacyImporter
                     plan.RootTask.RepeatCount = null;
                     ApplyGroupConfig(Get(data, "group_config") as JObject, plan.RootTask, config, result, file);
                     if (data.Properties().Any(p => Normalize(p.Name).Contains("trigger") || Normalize(p.Name).Contains("schedule")))
-                        result.Differences.Add(file + "：d-v3 的 Quartz 调度不自动启用，请在触发方式中重建并核对。");
+                        result.Differences.Add(file + ": Quartz scheduling of d-v3 is not automatically enabled, please rebuild and check in trigger mode.");
                 }
                 else if (Get(data, "projects") is JArray)
                     plan.RootTask = ConvertGroup(data, config, result, file);
                 else if (Get(data, "task_enabled_list") is JObject)
                     await ConvertDragonAsync(json, plan, config, result, file, ct).ConfigureAwait(false);
-                else throw new InvalidOperationException("未识别为旧配置组、一条龙或 d-v3 root_task 格式。");
-                // 名称重复可保留，UI 在提交前添加后缀；身份由稳定新 ID 决定。
+                else throw new InvalidOperationException("Not recognized as legacy provisioning group, one-stop or d-v3 root_task format.");
+                // Name duplications are preserved and the UI adds a suffix before submission; identity is determined by the stable new ID.
                 CheckNodeCount(plan.RootTask);
                 await FreezeResourcesAsync(plan.RootTask, result, file, ct).ConfigureAwait(false);
                 PuloniaTaskValidator.ValidatePlan(plan);
@@ -81,33 +81,33 @@ public sealed class PuloniaTaskLegacyImporter
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                result.Differences.Add($"{file}：未导入，{ex.Message}");
+                result.Differences.Add($"{file}: Not imported, {ex.Message}");
             }
         }
         return result;
     }
 
-    /// <summary>限制文件大小并记录内容指纹，以便定位导入依据。</summary>
+    /// <summary>Limit file size and record content fingerprints to locate import basis. </summary>
     private static async Task<string> ReadSourceAsync(string file, PuloniaTaskImportResult result, CancellationToken ct)
     {
-        if (new FileInfo(file).Length > 8 * 1024 * 1024) throw new IOException("旧配置超过 8 MiB 限制。");
+        if (new FileInfo(file).Length > 8 * 1024 * 1024) throw new IOException("The old configuration exceeds the 8 MiB limit.");
         var json = await File.ReadAllTextAsync(file, ct).ConfigureAwait(false);
         result.Sources.Add(Path.GetFullPath(file) + " · SHA256 " + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json))).ToLowerInvariant());
         return json;
     }
 
-    /// <summary>旧配置组转换为可编辑分组，项目顺序沿用旧 Index 排序。</summary>
+    /// <summary>The old configuration group is converted into an editable group, and the order of items follows the old Index sorting. </summary>
     private PuloniaTask ConvertGroup(JObject data, AllConfig config, PuloniaTaskImportResult result, string location)
     {
-        var group = new PuloniaTask { Name = Value<string>(data, "name") ?? "导入配置组" };
+        var group = new PuloniaTask { Name = Value<string>(data, "name") ?? "Import configuration group" };
         ApplyGroupConfig(Get(data, "config") as JObject, group, config, result, location);
-        var projects = Get(data, "projects") as JArray ?? throw new InvalidOperationException("缺少 projects。");
-        if (projects.Count > 10000) throw new InvalidOperationException("配置组超过一万个节点。");
-        if (projects.Any(p => p is not JObject)) throw new InvalidOperationException("projects 含非对象项，不能丢弃部分任务。");
+        var projects = Get(data, "projects") as JArray ?? throw new InvalidOperationException("projects are missing.");
+        if (projects.Count > 10000) throw new InvalidOperationException("Configuration groups exceed 10,000 nodes.");
+        if (projects.Any(p => p is not JObject)) throw new InvalidOperationException("projects contains non-object items and some tasks cannot be discarded.");
         foreach (var project in projects.OfType<JObject>().OrderBy(p => Value<int?>(p, "index") ?? 0))
         {
             var type = (Value<string>(project, "type") ?? "").ToLowerInvariant();
-            var name = Value<string>(project, "name") ?? "导入任务";
+            var name = Value<string>(project, "name") ?? "Import tasks";
             var node = new PuloniaTask { TaskType = type, Name = name, IsEnabled = Value<string>(project, "status") != "Disabled" };
             var folder = Value<string>(project, "folder_name") ?? "";
             switch (type)
@@ -120,33 +120,33 @@ public sealed class PuloniaTaskLegacyImporter
                 case "pathing": node.Path = Path.Combine(folder, name); break;
                 case "keymouse": node.Path = name; break;
                 case "shell": SetShellCommand(node, name); break;
-                default: Unsupported(node, project, result, location + "/" + name, "未知任务类型 " + type); break;
+                default: Unsupported(node, project, result, location + "/" + name, "Unknown task type" + type); break;
             }
             var schedule = Value<string>(project, "schedule");
             if (!string.IsNullOrEmpty(schedule))
             {
-                // 旧周期是项目筛选/完成跳过规则，不能等价转换成主动调度触发器。
+                // Old cycles are project filtering/completion skip rules and cannot be equivalently converted into active scheduling triggers.
                 node.IsEnabled = false;
-                result.Differences.Add(location + "/" + name + "：旧周期 " + schedule + " 已保留在报告，节点暂时禁用；核对运行日程后启用。旧成功记录不计入新 CD。");
+                result.Differences.Add(location + "/" + name + ": old cycle" + schedule + "Already retained in the report, the node is temporarily disabled; enable it after checking the running schedule. Old success records do not count towards the new CD.");
             }
             var count = Value<int?>(project, "run_num") ?? 1;
-            if (count is < 1 or > 10000) throw new InvalidOperationException("执行次数超出 1—10000：" + name);
-            group.Children.Add(count == 1 ? node : new PuloniaTask { Name = name + "（重复）", RepeatCount = count, Children = [node] });
+            if (count is < 1 or > 10000) throw new InvalidOperationException("The number of executions exceeds 1-10000:" + name);
+            group.Children.Add(count == 1 ? node : new PuloniaTask { Name = name + "(repeat)", RepeatCount = count, Children = [node] });
         }
         CheckNodeCount(group);
         return group;
     }
 
-    /// <summary>提取旧分组可表达的设置写入分组共享设置，旧调度字段单独列出。</summary>
+    /// <summary>Extract the expressible settings of the old group and write them into the group sharing settings, and the old scheduling fields are listed separately. </summary>
     private static void ApplyGroupConfig(JObject? data, PuloniaTask group, AllConfig global, PuloniaTaskImportResult result, string location)
     {
         if (data is null) return;
-        var config = JsonSerializer.Deserialize<ScriptGroupConfig>(data.ToString(), LegacyOptions) ?? throw new InvalidOperationException("配置组设置无法解析。");
+        var config = JsonSerializer.Deserialize<ScriptGroupConfig>(data.ToString(), LegacyOptions) ?? throw new InvalidOperationException("Configuration group settings cannot be resolved.");
         MergeSettings(group.Settings, ToSharedSettings(config, global, true, result, location));
-        result.Differences.Add(location + "：行走、战斗、食物与 Shell 设置已转为分组共享设置（只保留与默认值不同的项）；旧任务周期、完成跳过、执行优先级及断点不迁入。");
+        result.Differences.Add(location + ": Walking, combat, food and Shell settings have been converted to group shared settings (only items different from the default values ​​are retained); old task cycles, completion skips, execution priorities and breakpoints will not be migrated.");
     }
 
-    /// <summary>旧配置组设置转为共享设置，转换说明以位置前缀写入差异报告。</summary>
+    /// <summary>The old configuration group settings are converted to shared settings, and the conversion instructions are written in the difference report with the location prefix. </summary>
     private static JObject ToSharedSettings(ScriptGroupConfig source, AllConfig global, bool includeShell,
         PuloniaTaskImportResult result, string location)
     {
@@ -156,23 +156,23 @@ public sealed class PuloniaTaskLegacyImporter
         return settings;
     }
 
-    /// <summary>把共享设置并入节点，已有同名项被覆盖。</summary>
+    /// <summary>Incorporate shared settings into the node, and existing items with the same name will be overwritten. </summary>
     private static void MergeSettings(JObject target, JObject values)
     {
         foreach (var property in values.Properties())
             target[property.Name] = property.Value.DeepClone();
     }
 
-    /// <summary>递归迁移 d-v3 树，保留父子开关和顺序；展开状态属于编辑器界面，不随计划导入。</summary>
+    /// <summary>Recursively migrate the d-v3 tree, retaining the parent-child switch and order; the expanded state belongs to the editor interface and will not be imported as planned. </summary>
     private PuloniaTask ConvertGear(JObject data, AllConfig global, PuloniaTaskImportResult result, string location, int depth, int[] refCount)
     {
-        if (depth > 64 || ++refCount[0] > 10000) throw new InvalidOperationException("d-v3 树超过层级或数量限制。");
+        if (depth > 64 || ++refCount[0] > 10000) throw new InvalidOperationException("The d-v3 tree exceeds the level or number limit.");
         var type = (Value<string>(data, "task_type") ?? "group").ToLowerInvariant();
         var raw = Get(data, "parameters");
         JObject parameters;
         try { parameters = raw is JObject obj ? (JObject)obj.DeepClone() : string.IsNullOrWhiteSpace(raw?.Value<string>()) ? new JObject() : PuloniaTaskJson.Read<JObject>(raw!.Value<string>()!); }
         catch (Exception) { parameters = new JObject { ["raw"] = raw?.DeepClone() }; }
-        var node = new PuloniaTask { Name = Value<string>(data, "name") ?? "导入任务", TaskType = type,
+        var node = new PuloniaTask { Name = Value<string>(data, "name") ?? "Import tasks", TaskType = type,
             IsEnabled = Value<bool?>(data, "is_enabled") ?? true,
             Path = Value<string>(data, "path") };
         if (type is "group" or "root") node.TaskType = "group";
@@ -185,13 +185,13 @@ public sealed class PuloniaTaskLegacyImporter
             node.Path = Value<string>(parameters, "path") ?? Value<string>(parameters, "file_path") ?? Value<string>(parameters, "raw") ?? node.Path;
         else if (type == "shell")
         {
-            if (string.IsNullOrWhiteSpace(node.Path)) Unsupported(node, data, result, location, "旧 Shell 未明确保存命令");
+            if (string.IsNullOrWhiteSpace(node.Path)) Unsupported(node, data, result, location, "Old shell does not save commands explicitly");
             else SetShellCommand(node, node.Path);
         }
-        else Unsupported(node, data, result, location, "反射方法或未知类型没有显式注册映射");
+        else Unsupported(node, data, result, location, "Reflected method or unknown type without explicitly registered mapping");
         if (type is "javascript" or "pathing" && Get(parameters, "pathing_party_config") is JObject party)
         {
-            // 行走设置写成节点共享设置；目录引用转为分组后，设置随节点保留在引用分组上。
+            // Walk settings are written as node shared settings; after the directory reference is converted into a group, the settings remain on the reference group with the node.
             var config = JsonSerializer.Deserialize<PathingPartyConfig>(party.ToString(), LegacyOptions)!;
             MergeSettings(node.Settings, ToSharedSettings(new ScriptGroupConfig { PathingConfig = config }, global, false, result, location));
         }
@@ -204,108 +204,108 @@ public sealed class PuloniaTaskLegacyImporter
         }
         if (Get(data, "children") is JArray children && children.Count > 0)
         {
-            if (children.Any(child => child is not JObject)) throw new InvalidOperationException("children 含非对象项，不能只导入部分树。");
-            if (node.TaskType != "group" || node.Source is not null) Unsupported(node, data, result, location, "叶子或目录引用含可编辑子项");
+            if (children.Any(child => child is not JObject)) throw new InvalidOperationException("children contains non-object items and cannot import only part of the tree.");
+            if (node.TaskType != "group" || node.Source is not null) Unsupported(node, data, result, location, "Leaf or directory reference contains editable children");
             else foreach (var child in children.OfType<JObject>()) node.Children.Add(ConvertGear(child, global, result, location + "/" + node.Name, depth + 1, refCount));
         }
         var known = new HashSet<string>(new[] { "foldername", "context", "pathingpartyconfig", "path", "filepath", "raw" });
         if (parameters.Properties().Any(p => !known.Contains(Normalize(p.Name))))
         {
-            Unsupported(node, data, result, location, "含无法映射的参数：" + string.Join("、", parameters.Properties().Where(p => !known.Contains(Normalize(p.Name))).Select(p => p.Name)));
+            Unsupported(node, data, result, location, "Contains parameters that cannot be mapped:" + string.Join("、", parameters.Properties().Where(p => !known.Contains(Normalize(p.Name))).Select(p => p.Name)));
         }
         return node;
     }
 
-    /// <summary>将旧一条龙转成计划；被隐式借用的功能设置按导入时的值写入任务参数。</summary>
+    /// <summary>Convert the old one-stop service into a plan; the function settings that are implicitly borrowed are written into the task parameters according to the values ​​at the time of import. </summary>
     private async Task ConvertDragonAsync(string json, PuloniaTaskPlan plan, AllConfig config, PuloniaTaskImportResult result, string location, CancellationToken ct)
     {
         var dragon = PuloniaTaskJson.Read<OneDragonFlowConfig>(json);
         var order = dragon.TaskOrder.Count > 0 ? dragon.TaskOrder : dragon.TaskEnabledList.Keys.ToList();
-        if (order.Count > 10000) throw new InvalidOperationException("旧一条龙超过一万个步骤。");
+        if (order.Count > 10000) throw new InvalidOperationException("The old train had more than 10,000 steps.");
         var nodeCount = 1;
         foreach (var key in order)
         {
             if (!dragon.TaskEnabledList.TryGetValue(key, out var enabled)) continue;
             var name = dragon.TaskDefinitions.Count == 0 ? key : dragon.TaskDefinitions.GetValueOrDefault(key) ?? key;
             var node = new PuloniaTask { Name = name, IsEnabled = enabled };
-            // 战斗类任务借用了其他页面的全局配置，按导入时的值固定；一条龙自己的字段同样直接写入节点参数
+            // Combat tasks borrow global configurations from other pages and are fixed according to the values ​​when imported; Yilong's own fields are also directly written into node parameters.
             JObject? values = null;
             switch (name)
             {
-                case "领取邮件": node.TaskType = PuloniaSoloTaskExecutor.ToTaskType(ClaimMailRewardsTask.TaskId); break;
-                case "合成树脂":
+                case "Get mail": node.TaskType = PuloniaSoloTaskExecutor.ToTaskType(ClaimMailRewardsTask.TaskId); break;
+                case "Craft Resin":
                     node.TaskType = PuloniaSoloTaskExecutor.ToTaskType(GoToCraftingBenchTask.TaskId);
                     node.Parameters = ToParameters(new CraftCondensedResinParam { Country = dragon.CraftingBenchCountry, MinResinToKeep = ResinUsageLegacyMapper.NormalizeMinResinToKeep(dragon.MinResinToKeep) });
-                    result.Differences.Add(location + "/" + name + "：保留原粹树脂数取自本次导入的一条龙配置，运行时不再读取当前选中的一条龙配置。");
+                    result.Differences.Add(location + "/" + name + ": Keep the original resin number taken from the one-stop configuration imported this time, and no longer read the currently selected one-stop configuration during runtime.");
                     break;
-                case "领取每日奖励":
+                case "Get daily rewards":
                     node.TaskType = PuloniaSoloTaskExecutor.ToTaskType(ClaimDailyRewardsTask.TaskId);
                     node.Parameters = ToParameters(new DailyRewardsParam { Country = dragon.AdventurersGuildCountry, PartyName = dragon.DailyRewardPartyName });
                     break;
-                case "领取尘歌壶奖励":
+                case "Receive rewards from Dust Song Pot":
                     node.TaskType = PuloniaSoloTaskExecutor.ToTaskType(GoToSereniteaPotTask.TaskId);
                     node.Parameters = ToParameters(new SereniteaPotParam { TeleportType = dragon.SereniteaPotTpType, SecretTreasureObjects = [.. dragon.SecretTreasureObjects] });
-                    result.Differences.Add(location + "/" + name + "：进壶方式与洞天百宝购买清单取自本次导入的一条龙配置，运行时不再读取当前选中的一条龙配置。");
+                    result.Differences.Add(location + "/" + name + ": The method of entering the pot and the purchase list of cave treasures are taken from the one-stop configuration imported this time, and the currently selected one-stop configuration will no longer be read during runtime.");
                     break;
-                case "自动秘境":
+                case "Auto Domain":
                     node.TaskType = PuloniaSoloTaskExecutor.ToTaskType(AutoDomainTask.TaskId);
                     values = ToParameters(CreateDomainParam(config, dragon));
-                    // 新一条龙不支持按星期切换配置，旧的每周秘境配置不导入
+                    // The new one-stop service does not support switching configurations by week, and the old weekly secret realm configurations will not be imported.
                     if (dragon.WeeklyDomainEnabled)
-                        result.Differences.Add(location + "/" + name + "：每周秘境配置未导入，新一条龙每天使用同一套秘境配置。");
+                        result.Differences.Add(location + "/" + name + ": The weekly secret realm configuration is not imported, and the new dragon uses the same set of secret realm configurations every day.");
                     break;
-                case "自动首领讨伐":
+                case "Auto Boss Hunt":
                     node.TaskType = PuloniaSoloTaskExecutor.ToTaskType(AutoBossTask.TaskId);
                     values = ToParameters(CreateBossParam(config, dragon));
                     if (dragon.AutoBossTotalRunCountLimit > 0)
                     {
                         values[PuloniaSoloTaskExecutor.BossTotalRunCountLimitParameter] = dragon.AutoBossTotalRunCountLimit;
                         node.IsEnabled = false;
-                        result.Differences.Add(location + "/" + name + "：累计上限已迁入；旧已完成次数无账户证据，未迁入，节点暂时禁用，请核对后启用。");
+                        result.Differences.Add(location + "/" + name + ": The cumulative upper limit has been moved in; the old completed times have no account evidence and have not been moved in. The node is temporarily disabled. Please check and enable it.");
                     }
                     break;
-                case "自动幽境危战":
+                case "Auto Stygian Onslaught":
                     node.TaskType = PuloniaSoloTaskExecutor.ToTaskType(AutoStygianOnslaughtTask.TaskId);
                     values = ToParameters(CreateStygianParam(config));
                     break;
-                case "自动地脉花":
+                case "Auto Ley Line Blossom":
                     node.TaskType = PuloniaSoloTaskExecutor.ToTaskType(AutoLeyLineOutcropTask.TaskId);
                     values = ToParameters(CreateLeyLineParam(config, dragon));
-                    // 新一条龙不支持按星期运行，旧的运行日期、类型和国家安排不导入
+                    // The new one-stop service does not support running by week, and the old running date, type and country schedule will not be imported.
                     if (HasLeyLineWeekSettings(dragon))
-                        result.Differences.Add(location + "/" + name + "：每周运行安排未导入，新一条龙每天执行并使用同一套地脉花类型与国家。");
+                        result.Differences.Add(location + "/" + name + ": The weekly running schedule is not imported, and a new train is executed every day and uses the same set of leyline flower types and countries.");
                     break;
                 default:
                     var directory = Global.Absolute("User/ScriptGroup");
                     var source = Path.GetFullPath(Path.Combine(directory, name + ".json"));
-                    if (!source.StartsWith(Path.GetFullPath(directory) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) throw new IOException("配置组名称越过来源目录。");
+                    if (!source.StartsWith(Path.GetFullPath(directory) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) throw new IOException("The configuration group name crosses the source directory.");
                     if (File.Exists(source)) { node = ConvertGroup(PuloniaTaskJson.Read<JObject>(await ReadSourceAsync(source, result, ct).ConfigureAwait(false)), config, result, source); node.IsEnabled = enabled; }
-                    else Unsupported(node, new JObject { ["name"] = name }, result, location + "/" + name, "旧配置组不存在");
+                    else Unsupported(node, new JObject { ["name"] = name }, result, location + "/" + name, "The old configuration group does not exist");
                     break;
             }
             if (values is not null)
                 node.Parameters = values;
             plan.RootTask.Children.Add(node);
             nodeCount += CheckNodeCount(node);
-            if (nodeCount > 10000) throw new InvalidOperationException("旧一条龙展开配置组后超过一万个节点。");
+            if (nodeCount > 10000) throw new InvalidOperationException("The old one-stop configuration group expanded to more than 10,000 nodes.");
         }
-        if (!string.IsNullOrEmpty(dragon.NextTaskId)) result.Differences.Add(location + "：旧从此执行标记未当作新历史断点导入。");
-        if (!string.IsNullOrEmpty(dragon.CompletionAction)) result.Differences.Add(location + "：完成后操作“" + dragon.CompletionAction + "”未自动执行，请显式配置后处理步骤。");
-        result.Differences.Add(location + "：秘境、首领、幽境和地脉花的隐式业务配置已按导入时的全局配置写入各任务参数，战斗策略按名称保存并在运行时解析；旧领取流程结果仍需核验。");
+        if (!string.IsNullOrEmpty(dragon.NextTaskId)) result.Differences.Add(location + ": The old execution mark is not imported as a new historical breakpoint.");
+        if (!string.IsNullOrEmpty(dragon.CompletionAction)) result.Differences.Add(location + ": Operation after completion'" + dragon.CompletionAction + "' is not executed automatically, please explicitly configure the post-processing steps.");
+        result.Differences.Add(location + ": The implicit business configuration of Secret Realm, Boss, Netherworld and Leyline Flower has been written into each mission parameter according to the global configuration at the time of import. The combat strategy is saved by name and parsed at runtime; the results of the old collection process still need to be verified.");
     }
 
-    /// <summary>按独立任务参数合同（SoloTaskJson）把强类型参数转换为节点使用的参数 JSON。</summary>
+    /// <summary>Convert the strongly typed parameters into parameter JSON used by the node according to the independent task parameter contract (SoloTaskJson). </summary>
     private static JObject ToParameters<T>(T param) => PuloniaTaskJson.Read<JObject>(SoloTaskJson.Serialize(param));
 
     /// <summary>
-    /// 自动秘境：业务设置来自导入时的秘境配置，队伍、秘境和周日奖励来自一条龙；
-    /// 树脂设置复制迁移后的统一模型，策略保存名称，运行时再解析为路径。
+    /// Automatic secret realm: the business settings come from the secret realm configuration during import, and the team, secret realm, and Sunday rewards come from one dragon;
+    /// Resin settings copy the unified model after migration, the policy saves the name, and then resolves it to a path at runtime.
     /// </summary>
     private static AutoDomainParam CreateDomainParam(AllConfig config, OneDragonFlowConfig dragon)
     {
         var domain = config.AutoDomainConfig;
         var strategy = string.IsNullOrEmpty(config.AutoFightConfig.StrategyName) ? CombatStrategyResolver.AutoSelectName : config.AutoFightConfig.StrategyName;
-        // 内部构造不加载全局业务默认值，全部字段在这里显式填写
+        // The internal structure does not load global business default values, and all fields are filled in explicitly here.
         var param = new AutoDomainParam(strategy)
         {
             PartyName = dragon.PartyName,
@@ -322,14 +322,14 @@ public sealed class PuloniaTaskLegacyImporter
             AutoEat = domain.AutoEat,
             ReviveRetryCount = domain.ReviveRetryCount
         };
-        // 培养计划设置同样来自导入时的秘境配置
+        // The training plan settings also come from the secret realm configuration during import
         param.CopyTrainingGuideSettings(domain);
         return param;
     }
 
     /// <summary>
-    /// 自动首领讨伐：首领设置全部来自一条龙，战斗配置冻结导入时的全局自动战斗配置。
-    /// 策略路径保存策略名，后续修改策略名或路径都由任务按 CombatStrategyResolver 解析。
+    /// Automatic boss crusade: The boss settings are all from one dragon, and the combat configuration is frozen as the global automatic combat configuration when imported.
+    /// The strategy path saves the strategy name. Subsequent modifications to the strategy name or path will be resolved by the task using the CombatStrategyResolver.
     /// </summary>
     private static AutoBossParam CreateBossParam(AllConfig config, OneDragonFlowConfig dragon)
     {
@@ -344,13 +344,13 @@ public sealed class PuloniaTaskLegacyImporter
         param.ReturnToStatueAfterEachRound = dragon.AutoBossReturnToStatueAfterEachRound;
         param.RewardRecognitionEnabled = dragon.AutoBossRewardRecognitionEnabled;
         param.Timeout = dragon.AutoBossTimeout;
-        // 随后立即序列化，引用全局对象不会被保存下来，任务参数里得到的是导入时的副本
+        // It is serialized immediately and the referenced global object will not be saved. What you get in the task parameters is the copy when importing.
         param.FightConfig = config.AutoFightConfig;
         return param;
     }
 
     /// <summary>
-    /// 自动幽境危战：业务设置来自导入时的幽境配置；策略路径留空，运行时按策略名解析，导入的计划可以跨机器使用。
+    /// Automatic Netherland Danger War: Business settings come from the Netherworld configuration during import; the policy path is left blank and is resolved by the policy name at runtime. The imported plan can be used across machines.
     /// </summary>
     private static AutoStygianOnslaughtParam CreateStygianParam(AllConfig config)
     {
@@ -364,13 +364,13 @@ public sealed class PuloniaTaskLegacyImporter
     }
 
     /// <summary>
-    /// 自动地脉花：业务设置来自导入时的地脉花配置，次数、树脂耗尽、取小值和一条龙模式来自一条龙；
-    /// 地脉花战斗配置没有策略时补全为全局自动战斗配置，最后仍为空则按队伍自动选择。
+    /// Automatic Leyline Flower: The business settings come from the Leyline Flower configuration at the time of import, and the times, resin exhaustion, minimum value and one-stop mode come from one-stop;
+    /// If the Leyline Flower battle configuration has no strategy, it will be completed as a global automatic battle configuration. If it is still empty at the end, it will be automatically selected according to the team.
     /// </summary>
     private static AutoLeyLineOutcropParam CreateLeyLineParam(AllConfig config, OneDragonFlowConfig dragon)
     {
         var source = config.AutoLeyLineOutcropConfig;
-        // 先复制战斗配置，补全策略时不能改写全局配置
+        // Copy the combat configuration first, and you cannot overwrite the global configuration when completing the strategy.
         var fight = SoloTaskJson.Deserialize<AutoLeyLineOutcropFightConfig>(
             SoloTaskJson.Serialize(source.FightConfig ?? new AutoLeyLineOutcropFightConfig()));
         if (string.IsNullOrWhiteSpace(fight.StrategyName)) fight.CopyFromAutoFightConfig(config.AutoFightConfig);
@@ -380,14 +380,14 @@ public sealed class PuloniaTaskLegacyImporter
             FightConfig = fight,
             OneDragonMode = dragon.LeyLineOneDragonMode
         };
-        // 一条龙保存模式与次数，补充开关仍来自导入时的地脉花配置。
+        // One-stop saving mode and times, the supplementary switch still comes from the Leyline Flower configuration at the time of import.
         param.ResinUsage = ResinUsageLegacyMapper.FromLeyLine(dragon.LeyLineResinExhaustionMode,
             dragon.LeyLineOpenModeCountMin, dragon.LeyLineRunCount > 0 ? dragon.LeyLineRunCount : param.Count,
             source.EnsureResinUsage().Allowed.Transient, source.EnsureResinUsage().Allowed.Fragile);
         return param;
     }
 
-    /// <summary>旧一条龙是否为地脉花设置了按星期的运行日期、类型或国家；用于提示这些设置未导入。</summary>
+    /// <summary>Whether the old Yilong has set the running date, type or country by week for Leyline Flower; used to prompt that these settings are not imported. </summary>
     private static bool HasLeyLineWeekSettings(OneDragonFlowConfig dragon)
     {
         bool[] runDays =
@@ -405,7 +405,7 @@ public sealed class PuloniaTaskLegacyImporter
         return runDays.Any(run => run) || dayValues.Any(value => !string.IsNullOrWhiteSpace(value));
     }
 
-    /// <summary>读取当前资源指纹，失败时保留节点和参数并禁用。</summary>
+    /// <summary>Read the current resource fingerprint, retain the node and parameters and disable it on failure. </summary>
     private async Task FreezeResourcesAsync(PuloniaTask node, PuloniaTaskImportResult result, string location, CancellationToken ct)
     {
         try
@@ -415,40 +415,40 @@ public sealed class PuloniaTaskLegacyImporter
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            node.IsEnabled = false; result.Differences.Add(location + "/" + node.Name + "：资源不可用，节点暂时禁用，" + ex.Message);
+            node.IsEnabled = false; result.Differences.Add(location + "/" + node.Name + ": The resource is unavailable and the node is temporarily disabled." + ex.Message);
         }
         foreach (var child in node.Children) await FreezeResourcesAsync(child, result, location + "/" + node.Name, ct).ConfigureAwait(false);
     }
 
-    /// <summary>保留无法映射的原始数据，禁止误当作可执行能力。</summary>
+    /// <summary>Retain original data that cannot be mapped and are prohibited from mistaking it for executable capabilities. </summary>
     private static void Unsupported(PuloniaTask node, JObject raw, PuloniaTaskImportResult result, string location, string reason)
     {
         node.TaskType = "legacy.unsupported"; node.IsEnabled = false; node.Source = null; node.Children.Clear();
         node.Settings = new JObject(); node.ProfileId = null;
         node.Parameters = new JObject { ["legacy_data"] = raw.DeepClone() };
-        result.Differences.Add(location + "：" + reason + "；原数据保留为禁用步骤。");
+        result.Differences.Add(location + "：" + reason + ";The original data is retained as a disabled step.");
     }
 
-    /// <summary>旧 Shell 字符串转换为明确的隐藏命令进程参数。</summary>
+    /// <summary>Old shell strings are converted to explicit hidden command process arguments. </summary>
     private static void SetShellCommand(PuloniaTask node, string command) => node.Parameters = new JObject
         { ["file_name"] = "cmd.exe", ["arguments"] = new JArray("/d", "/c", command) };
 
-    /// <summary>导入和展开前限制总节点数，避免先构造巨大计划再交给存储拒绝。</summary>
+    /// <summary>Limit the total number of nodes before importing and expanding to avoid constructing a huge plan and then submitting it to storage for rejection. </summary>
     private static int CheckNodeCount(PuloniaTask root)
     {
         var pending = new Stack<PuloniaTask>(); pending.Push(root); var count = 0;
         while (pending.TryPop(out var node))
         {
-            if (++count > 10000) throw new InvalidOperationException("导入计划超过一万个节点。");
+            if (++count > 10000) throw new InvalidOperationException("The import plan exceeds 10,000 nodes.");
             foreach (var child in node.Children) pending.Push(child);
         }
         return count;
     }
 
-    /// <summary>兼容旧文件的 CamelCase、PascalCase 与 snake_case 字段名。</summary>
+    /// <summary>Compatible with CamelCase, PascalCase and snake_case field names of old files. </summary>
     private static JToken? Get(JObject obj, string name) => obj.Properties().FirstOrDefault(p => Normalize(p.Name) == Normalize(name))?.Value;
-    /// <summary>从旧对象读取可空字段，缺失值保持缺省语义。</summary>
+    /// <summary>Read nullable fields from the old object, missing values ​​retain default semantics. </summary>
     private static T? Value<T>(JObject obj, string name) => Get(obj, name) is { Type: not JTokenType.Null } token ? token.ToObject<T>() : default;
-    /// <summary>字段名标准化仅用于旧格式识别，不改写用户参数名称。</summary>
+    /// <summary>Field name standardization is only used for old format recognition and does not rewrite user parameter names. </summary>
     private static string Normalize(string name) => name.Replace("_", "").ToLowerInvariant();
 }

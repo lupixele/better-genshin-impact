@@ -9,19 +9,19 @@ using System.Text;
 namespace BetterGenshinImpact.GameTask.CharacterDevelopment;
 
 /// <summary>
-/// 武器名称编辑距离匹配结果。
+/// Weapon name edit distance matching results.
 /// </summary>
-/// <param name="Name">物品原型表中的标准武器名称。</param>
-/// <param name="Distance">OCR 文本与标准名称的 Levenshtein 编辑距离。</param>
-/// <param name="IsReliable">匹配是否满足自动纠错的可信度要求。</param>
+/// <param name="Name">The standard weapon name in the item prototype table. </param>
+/// <param name="Distance">OCR Levenshtein edit distance of the text from the standard name. </param>
+/// <param name="IsReliable"> Whether the match meets the reliability requirements of automatic error correction. </param>
 internal sealed record WeaponNameMatch(string Name, int Distance, bool IsReliable);
 
 /// <summary>
-/// 使用物品图标 ONNX 配套表格修正武器名称 OCR。
+/// Corrected weapon name OCR using item icon ONNX companion form.
 /// </summary>
 /// <remarks>
-/// <c>item.csv</c> 同时包含食物、材料和武器；只有 <c>item_class_id</c> 以 <c>weapon:</c>
-/// 开头的记录属于武器。同一武器通常包含 normal/awaken 两条记录，加载时按名称去重。
+/// <c>item.csv</c> contains both food, materials, and weapons; only <c>item_class_id</c> ends with <c>weapon:</c>
+/// The record at the beginning belongs to weapons. The same weapon usually contains two records: normal/awaken, which are deduplicated by name when loading.
 /// </remarks>
 internal static class WeaponNameMatcher
 {
@@ -31,7 +31,7 @@ internal static class WeaponNameMatcher
         new(LoadWeaponNames);
 
     /// <summary>
-    /// 将 OCR 文本匹配为标准武器名称。名称表延迟加载且在进程内复用。
+    /// Match OCR text to standard weapon names. The name table is lazy loaded and reused within the process.
     /// </summary>
     public static WeaponNameMatch Match(string ocrText, string weaponType)
     {
@@ -39,7 +39,7 @@ internal static class WeaponNameMatcher
     }
 
     /// <summary>
-    /// 在给定名称表中选择编辑距离最小的名称，并判断该候选是否足够可信。
+    /// Select the name with the smallest edit distance in the given name list and determine whether the candidate is trustworthy enough.
     /// </summary>
     internal static WeaponNameMatch MatchClosest(
         string ocrText,
@@ -49,18 +49,18 @@ internal static class WeaponNameMatcher
         var normalizedText = NormalizeWeaponName(ocrText.Trim());
         if (string.IsNullOrWhiteSpace(normalizedText))
         {
-            throw new InvalidOperationException("武器名称 OCR 结果为空。");
+            throw new InvalidOperationException("Weapon name OCR result is empty.");
         }
 
         if (string.IsNullOrWhiteSpace(weaponType)
             || !weaponNamesByType.TryGetValue(weaponType, out var weaponNames))
         {
-            throw new InvalidDataException($"武器名称表中没有类型为 {weaponType} 的武器。");
+            throw new InvalidDataException($"There is no weapon of type {weaponType} in the weapon name table.");
         }
 
         if (weaponNames.Count == 0)
         {
-            throw new InvalidDataException($"武器名称表中类型为 {weaponType} 的武器列表为空。");
+            throw new InvalidDataException($"The list of weapons of type {weaponType} in the weapon name table is empty.");
         }
 
         var candidates = weaponNames
@@ -91,7 +91,7 @@ internal static class WeaponNameMatcher
     }
 
     /// <summary>
-    /// 从物品原型表中提取并去重标准武器名称。
+    /// Extract and deduplicate standard weapon names from the item archetype table.
     /// </summary>
     internal static IReadOnlyDictionary<string, IReadOnlyList<string>> ExtractWeaponNames(
         IReadOnlyList<string> headers,
@@ -107,7 +107,7 @@ internal static class WeaponNameMatcher
         {
             if (columns.Length < requiredColumnCount)
             {
-                throw new InvalidDataException("物品原型表存在列数不足的记录。");
+                throw new InvalidDataException("There are records with insufficient number of columns in the item prototype table.");
             }
 
             var itemClassId = columns[itemClassIdIndex].Trim();
@@ -119,7 +119,7 @@ internal static class WeaponNameMatcher
             var weaponType = columns[weaponTypeIndex].Trim();
             if (string.IsNullOrWhiteSpace(weaponType))
             {
-                throw new InvalidDataException("物品原型表中的武器记录缺少 weapon_type。");
+                throw new InvalidDataException("The weapon record in the item prototype table is missing weapon_type.");
             }
 
             var name = columns[itemNameIndex].Trim();
@@ -137,7 +137,7 @@ internal static class WeaponNameMatcher
 
         if (namesByType.Count == 0)
         {
-            throw new InvalidDataException("物品原型表中没有 item_class_id 以 weapon: 开头的武器记录。");
+            throw new InvalidDataException("There is no weapon record in the item prototype table whose item_class_id starts with weapon:.");
         }
 
         return namesByType.ToDictionary(
@@ -147,17 +147,17 @@ internal static class WeaponNameMatcher
     }
 
     /// <summary>
-    /// 将 OCR 中常见的繁体及日文异体字统一为武器表使用的简体字。
+    /// Unify common Traditional Chinese and Japanese variants in OCR into Simplified Chinese characters used in weapon tables.
     /// </summary>
     internal static string NormalizeWeaponName(string text)
     {
         var builder = new StringBuilder(text.Length);
         foreach (var character in text)
         {
-            //对比的前提条件是相同武器类型，武器名称长度相同
+            //The prerequisite for comparison is that the weapon type is the same and the weapon name has the same length.
             builder.Append(character switch
             {
-                // 预防性映射
+                // preventive mapping
                 '鉄' or '鐵' => '铁',
                 '黒' => '黑',
                 '劍' or '剣' => '剑',
@@ -165,9 +165,9 @@ internal static class WeaponNameMatcher
                 '鍾' or '鐘' => '钟',
                 '銀' => '银',
                 '獵' or '猟' => '猎',
-                // 实际会出现
-                '彈' or '弾' => '弹', // 弾弓 -> 弹弓
-                '釘' => '釭',         // 银釘 -> 银釭
+                // will actually appear
+                '彈' or '弾' => '弹', // Slingshot -> Slingshot
+                '釘' => '釭',         // Silver nails -> Silver nails
                 _ => character
             });
         }
@@ -176,9 +176,9 @@ internal static class WeaponNameMatcher
     }
 
     /// <summary>
-    /// 计算两个字符串的 Levenshtein 编辑距离。
+    /// Calculate the Levenshtein edit distance of two strings.
     /// </summary>
-    /// <remarks>仅保留两行动态规划状态，额外空间复杂度为 O(min(m,n))。</remarks>
+    /// <remarks> Only two rows of dynamic programming state are retained, and the additional space complexity is O(min(m,n)). </remarks>
     internal static int LevenshteinDistance(string source, string target)
     {
         if (source.Length == 0)
@@ -225,7 +225,7 @@ internal static class WeaponNameMatcher
         var path = Global.Absolute(WeaponPrototypePath);
         if (!File.Exists(path))
         {
-            throw new FileNotFoundException("未找到物品 ONNX 配套表格。", path);
+            throw new FileNotFoundException("Item ONNX companion table not found.", path);
         }
 
         using var parser = new TextFieldParser(path, Encoding.UTF8)
@@ -236,12 +236,12 @@ internal static class WeaponNameMatcher
         };
         parser.SetDelimiters(",");
         var headers = parser.ReadFields()
-                      ?? throw new InvalidDataException("物品原型表缺少表头。");
+                      ?? throw new InvalidDataException("The item prototype table is missing a header.");
         var rows = new List<string[]>();
         while (!parser.EndOfData)
         {
             rows.Add(parser.ReadFields()
-                     ?? throw new InvalidDataException("物品原型表存在无法读取的记录。"));
+                     ?? throw new InvalidDataException("There is an unreadable record in the item prototype table."));
         }
 
         return ExtractWeaponNames(headers, rows);
@@ -257,6 +257,6 @@ internal static class WeaponNameMatcher
             }
         }
 
-        throw new InvalidDataException($"物品原型表缺少必需列 {columnName}。");
+        throw new InvalidDataException($"Item prototype table is missing required column {columnName}.");
     }
 }

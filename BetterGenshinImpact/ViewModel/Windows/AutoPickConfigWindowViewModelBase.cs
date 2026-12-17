@@ -14,13 +14,13 @@ public abstract partial class AutoPickConfigWindowViewModelBase : ViewModel
         try
         {
             saveAction();
-            // 名单文件已修改，自动拾取在下一次拾取时重读
+            // The list file has been modified and auto-pickup will re-read it the next time it is picked up.
             AutoPickTrigger.ReloadLists();
             CloseRequested?.Invoke(true);
         }
         catch (Exception e)
         {
-            ThemedMessageBox.Error("保存自动拾取名单配置失败：" + e);
+            ThemedMessageBox.Error("Failed to save auto-pickup list configuration:" + e);
         }
     }
 

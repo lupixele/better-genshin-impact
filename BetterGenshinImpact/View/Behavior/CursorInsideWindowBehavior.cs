@@ -9,37 +9,37 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.View.Behavior;
 
 /// <summary>
-/// 鼠标穿透的窗口收不到鼠标事件，启用时轮询光标位置，报告可见的鼠标指针是否位于窗口上。
-/// 游戏隐藏指针（例如原神三维视角）时视为不在窗口上，避免被锁在屏幕中心的指针误触发
+/// Window that the mouse penetrates does not receive mouse events. When enabled, it polls the cursor position and reports whether the visible mouse pointer is on the window.
+/// When the game hides the pointer (such as the 3D perspective of Genshin Impact), it is regarded as not being on the window to avoid being accidentally triggered by the pointer locked in the center of the screen.
 /// </summary>
 public sealed class CursorInsideWindowBehavior : Behavior<Window>
 {
     /// <summary>
-    /// 轮询间隔
+    /// Polling interval
     /// </summary>
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(80);
 
     /// <summary>
-    /// 是否启用轮询
+    /// Whether to enable polling
     /// </summary>
     public static readonly DependencyProperty IsActiveProperty =
         DependencyProperty.Register(nameof(IsActive), typeof(bool), typeof(CursorInsideWindowBehavior),
             new PropertyMetadata(false, OnIsActiveChanged));
 
     /// <summary>
-    /// 可见的鼠标指针是否位于窗口上（输出）
+    /// Whether the visible mouse pointer is over the window (output)
     /// </summary>
     public static readonly DependencyProperty IsCursorInsideProperty =
         DependencyProperty.Register(nameof(IsCursorInside), typeof(bool), typeof(CursorInsideWindowBehavior),
             new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
 
     /// <summary>
-    /// 轮询定时器
+    /// Poll timer
     /// </summary>
     private DispatcherTimer? _timer;
 
     /// <summary>
-    /// 是否启用轮询
+    /// Whether to enable polling
     /// </summary>
     public bool IsActive
     {
@@ -48,7 +48,7 @@ public sealed class CursorInsideWindowBehavior : Behavior<Window>
     }
 
     /// <summary>
-    /// 可见的鼠标指针是否位于窗口上
+    /// Whether the visible mouse pointer is over the window
     /// </summary>
     public bool IsCursorInside
     {
@@ -74,7 +74,7 @@ public sealed class CursorInsideWindowBehavior : Behavior<Window>
     }
 
     /// <summary>
-    /// 启用状态变化时启停轮询
+    /// Enable start-stop polling on status change
     /// </summary>
     private static void OnIsActiveChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -82,7 +82,7 @@ public sealed class CursorInsideWindowBehavior : Behavior<Window>
     }
 
     /// <summary>
-    /// 按启用状态启停轮询，停止时报告不在窗口上
+    /// Start and stop polling according to the enabled status. When stopped, the report is not on the window.
     /// </summary>
     private void UpdateTimer()
     {
@@ -105,7 +105,7 @@ public sealed class CursorInsideWindowBehavior : Behavior<Window>
     }
 
     /// <summary>
-    /// 检查光标是否可见且位于窗口矩形内
+    /// Checks if the cursor is visible and within the window rectangle
     /// </summary>
     private void OnTick(object? sender, EventArgs e)
     {

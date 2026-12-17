@@ -17,18 +17,18 @@ using System.Xml;
 namespace BetterGenshinImpact.View.Controls.CodeEditor;
 
 /// <summary>
-/// 按键宏脚本编辑器：语法高亮、补全、诊断标记，以及响应 ViewModel 的插入和跳转请求。
-/// 高亮规则在代码里定义，不依赖资源文件
+/// Keystroke macro script editor: syntax highlighting, completion, diagnostic markup, and responding to ViewModel insert and jump requests.
+/// Highlighting rules are defined in code and do not rely on resource files.
 /// </summary>
 public class KeyMacroCodeBox : CodeBox
 {
     /// <summary>
-    /// 高亮定义，所有实例共用
+    /// Highlighted definition, shared by all instances
     /// </summary>
     private static readonly Lazy<IHighlightingDefinition> Highlighting = new(CreateHighlighting);
 
     /// <summary>
-    /// 要标出的诊断
+    /// diagnosis to flag
     /// </summary>
     public static readonly DependencyProperty DiagnosticsProperty = DependencyProperty.Register(
         nameof(Diagnostics),
@@ -37,7 +37,7 @@ public class KeyMacroCodeBox : CodeBox
         new PropertyMetadata(null, (d, e) => ((KeyMacroCodeBox)d).OnDiagnosticsChanged(e.NewValue as IReadOnlyList<KeyMacroDiagnostic>)));
 
     /// <summary>
-    /// ViewModel 的最新请求（插入文字、跳转）
+    /// ViewModel’s latest request (insert text, jump)
     /// </summary>
     public static readonly DependencyProperty RequestProperty = DependencyProperty.Register(
         nameof(Request),
@@ -47,22 +47,22 @@ public class KeyMacroCodeBox : CodeBox
             (d, e) => ((KeyMacroCodeBox)d).OnRequest(e.NewValue as KeyMacroEditorRequest)));
 
     /// <summary>
-    /// 诊断标记渲染器
+    /// Diagnostic markup renderer
     /// </summary>
     private readonly KeyMacroDiagnosticRenderer _diagnosticRenderer = new();
 
     /// <summary>
-    /// 当前打开的补全窗口
+    /// Currently open completion window
     /// </summary>
     private CompletionWindow? _completionWindow;
 
     /// <summary>
-    /// 编辑器不可见时收到的跳转请求，显示后再执行
+    /// The jump request received when the editor is invisible will be executed after it is displayed.
     /// </summary>
     private KeyMacroEditorRequest? _pendingJump;
 
     /// <summary>
-    /// 要标出的诊断
+    /// diagnosis to flag
     /// </summary>
     public IReadOnlyList<KeyMacroDiagnostic>? Diagnostics
     {
@@ -71,7 +71,7 @@ public class KeyMacroCodeBox : CodeBox
     }
 
     /// <summary>
-    /// ViewModel 的最新请求
+    /// ViewModel's latest request
     /// </summary>
     public KeyMacroEditorRequest? Request
     {
@@ -80,7 +80,7 @@ public class KeyMacroCodeBox : CodeBox
     }
 
     /// <summary>
-    /// 创建编辑器
+    /// Create editor
     /// </summary>
     public KeyMacroCodeBox()
     {
@@ -90,7 +90,7 @@ public class KeyMacroCodeBox : CodeBox
         TextArea.PreviewKeyDown += OnTextAreaPreviewKeyDown;
         IsVisibleChanged += (_, _) =>
         {
-            // 切换到脚本视图后执行之前收到的跳转
+            // Execute the previously received jump after switching to script view
             if (IsVisible && _pendingJump is { } pending)
             {
                 _pendingJump = null;
@@ -100,12 +100,12 @@ public class KeyMacroCodeBox : CodeBox
         Options.ConvertTabsToSpaces = true;
         Options.EnableHyperlinks = false;
         Options.EnableEmailHyperlinks = false;
-        // 行号与代码之间留出间距
+        // Leave space between line numbers and code
         TextArea.TextView.Margin = new Thickness(8, 2, 0, 0);
     }
 
     /// <summary>
-    /// 诊断变化后重绘标记
+    /// Redraw markers after diagnostic changes
     /// </summary>
     private void OnDiagnosticsChanged(IReadOnlyList<KeyMacroDiagnostic>? diagnostics)
     {
@@ -114,8 +114,8 @@ public class KeyMacroCodeBox : CodeBox
     }
 
     /// <summary>
-    /// 执行 ViewModel 的请求，执行后把请求清空（经双向绑定写回 ViewModel），
-    /// 避免切换到其他宏再切回来时重复执行旧请求
+    /// Execute the request of ViewModel, and clear the request after execution (written back to ViewModel through two-way binding),
+    /// Avoid re-executing old requests when switching to other macros and back again
     /// </summary>
     private void OnRequest(KeyMacroEditorRequest? request)
     {
@@ -141,7 +141,7 @@ public class KeyMacroCodeBox : CodeBox
     }
 
     /// <summary>
-    /// 插入一条指令：光标所在行为空时插在光标处，否则插在本行之后的新行
+    /// Insert an instruction: if the line where the cursor is located is empty, insert it at the cursor, otherwise insert it into a new line after this line.
     /// </summary>
     private void InsertLine(string text)
     {
@@ -164,7 +164,7 @@ public class KeyMacroCodeBox : CodeBox
     }
 
     /// <summary>
-    /// 跳到指定位置并选中
+    /// Jump to the specified location and select it
     /// </summary>
     private void JumpTo(int lineNumber, int column, int length)
     {
@@ -173,7 +173,7 @@ public class KeyMacroCodeBox : CodeBox
             return;
         }
 
-        // 选择脚本视图标签页后控件才会显示，等布局完成再跳转
+        // The control will not be displayed until the script view tab is selected, and then jump after the layout is completed.
         Dispatcher.InvokeAsync(() =>
         {
             var line = Document.GetLineByNumber(Math.Clamp(lineNumber, 1, Document.LineCount));
@@ -186,7 +186,7 @@ public class KeyMacroCodeBox : CodeBox
     }
 
     /// <summary>
-    /// Ctrl+Space 手动打开补全
+    /// Ctrl+Space to manually open completion
     /// </summary>
     private void OnTextAreaPreviewKeyDown(object sender, KeyEventArgs e)
     {
@@ -198,7 +198,7 @@ public class KeyMacroCodeBox : CodeBox
     }
 
     /// <summary>
-    /// 输入字符后按上下文打开补全
+    /// Turn on completion contextually after entering characters
     /// </summary>
     private void OnTextEntered(object sender, TextCompositionEventArgs e)
     {
@@ -215,9 +215,9 @@ public class KeyMacroCodeBox : CodeBox
     }
 
     /// <summary>
-    /// 按光标前的内容决定补全列表：括号内补全按键名或鼠标键名，括号外补全指令名
+    /// The completion list is determined by the content before the cursor: the key name or mouse button name is completed within the brackets, and the command name is completed outside the brackets.
     /// </summary>
-    /// <param name="manual">是否由 Ctrl+Space 手动打开</param>
+    /// <param name="manual"> Whether to manually open </param> by Ctrl+Space
     private void ShowCompletion(bool manual)
     {
         var line = Document.GetLineByOffset(CaretOffset);
@@ -227,7 +227,7 @@ public class KeyMacroCodeBox : CodeBox
             return;
         }
 
-        // 光标前正在输入的词
+        // The word being entered before the cursor
         var wordLength = 0;
         while (wordLength < before.Length && char.IsAsciiLetterOrDigit(before[before.Length - 1 - wordLength]))
         {
@@ -239,7 +239,7 @@ public class KeyMacroCodeBox : CodeBox
         IEnumerable<KeyMacroCompletionData> items;
         if (lastOpen > lastClose)
         {
-            // 括号内：取括号前的指令名
+            // Within parentheses: take the command name before the parentheses
             var command = before[..lastOpen].TrimEnd();
             var nameStart = command.Length;
             while (nameStart > 0 && char.IsAsciiLetter(command[nameStart - 1]))
@@ -252,7 +252,7 @@ public class KeyMacroCodeBox : CodeBox
                 return;
             }
 
-            // 只有第一个参数是按键名或鼠标键名；click(left, x, y) 后面的坐标不补全
+            // Only the first parameter is the key name or mouse button name; the coordinates after click(left, x, y) are not completed
             if (before.AsSpan(lastOpen + 1).IndexOfAny(',', '，') >= 0)
             {
                 return;
@@ -271,7 +271,7 @@ public class KeyMacroCodeBox : CodeBox
         }
         else
         {
-            // 括号外：只在开始输入一个词时补全指令名，避免每个字母都弹出
+            // Outside brackets: Complete the command name only at the beginning of typing a word to avoid popping up every letter
             if (!manual && wordLength != 1)
             {
                 return;
@@ -306,7 +306,7 @@ public class KeyMacroCodeBox : CodeBox
     }
 
     /// <summary>
-    /// 生成高亮定义：指令名、按键与鼠标键名、数字、注释
+    /// Generate highlight definitions: command names, key and mouse button names, numbers, comments
     /// </summary>
     private static IHighlightingDefinition CreateHighlighting()
     {

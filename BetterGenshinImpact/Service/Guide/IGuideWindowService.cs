@@ -3,253 +3,253 @@ using BetterGenshinImpact.Core.Config;
 namespace BetterGenshinImpact.Service.Guide;
 
 /// <summary>
-/// 打开小窗的来源，决定是否续播、是否自动播放
+/// Open the source of the small window and decide whether to continue playing or whether to play automatically.
 /// </summary>
 public enum GuideOpenSource
 {
-    /// <summary>用户通过快捷键、按钮、托盘打开</summary>
+    /// <summary>Users open </summary> through shortcut keys, buttons, and trays
     User,
 
-    /// <summary>进入游戏时自动打开</summary>
+    /// <summary>Open automatically when entering the game</summary>
     AutoOpen,
 
-    /// <summary>从收藏打开</summary>
+    /// <summary>Open </summary> from favorites
     Favorite,
 
-    /// <summary>从观看记录打开</summary>
+    /// <summary>Open </summary> from viewing history
     History,
 
-    /// <summary>从地图点位详情打开</summary>
+    /// <summary>Open </summary> from map point details
     MapPoint,
 
-    /// <summary>从剪贴板打开</summary>
+    /// <summary>Open </summary> from clipboard
     Clipboard,
 
-    /// <summary>从地址框打开</summary>
+    /// <summary>Open </summary> from the address box
     Address,
 }
 
 /// <summary>
-/// 打开小窗的请求
+/// Request to open a small window
 /// </summary>
-/// <param name="Url">要打开的网址；为空时恢复上次页面或打开主页</param>
-/// <param name="Source">来源</param>
+/// <param name="Url">The URL to open; if empty, restore the last page or open the homepage</param>
+/// <param name="Source">Source</param>
 public sealed record GuideOpenRequest(string? Url, GuideOpenSource Source = GuideOpenSource.User);
 
 /// <summary>
-/// 悬浮小窗的唯一入口：快捷键、窗口栏、托盘、地图点位、剪贴板、设置页都调用这里（见设计文档 5.3 节）。
-/// 所有方法都可以在任意线程调用，内部切换到界面线程执行
+/// The only entrance to the floating window: shortcut keys, window bar, tray, map point, clipboard, and settings page are all called here (see section 5.3 of the design document).
+/// All methods can be called in any thread, and are internally switched to the interface thread for execution.
 /// </summary>
 public interface IGuideWindowService
 {
     /// <summary>
-    /// 小窗当前状态，界面绑定用
+    /// The current status of the small window, used for interface binding
     /// </summary>
     GuideWindowState State { get; }
 
     /// <summary>
-    /// 小窗配置
+    /// Small window configuration
     /// </summary>
     GuideWindowConfig Config { get; }
 
     /// <summary>
-    /// 当前实例能否使用小窗（首版只在主实例提供）
+    /// Can the current instance use small windows (the first version is only available in the main instance)
     /// </summary>
     bool IsAvailable { get; }
 
     /// <summary>
-    /// 打开小窗；已打开时显示出来，请求中有网址时打开该网址
+    /// Open a small window; it will be displayed when it is opened, and it will be opened when there is a URL in the request.
     /// </summary>
     void Open(GuideOpenRequest? request = null);
 
     /// <summary>
-    /// 显示或隐藏小窗；未打开时打开
+    /// Show or hide the small window; open it when it is not open
     /// </summary>
     void ToggleVisible();
 
     /// <summary>
-    /// 隐藏小窗，保留网页
+    /// Hide the small window and keep the web page
     /// </summary>
     void Hide();
 
     /// <summary>
-    /// 关闭小窗并释放网页
+    /// Close the small window and release the web page
     /// </summary>
     void Close();
 
     /// <summary>
-    /// 紧急恢复：显示小窗，退出交互与沉浸模式，关闭鼠标穿透，不透明度恢复 100%，移回可见区域
+    /// Emergency recovery: display small window, exit interactive and immersive mode, turn off mouse penetration, restore opacity to 100%, move back to visible area
     /// </summary>
     void RestoreEmergency();
 
     /// <summary>
-    /// 播放或暂停
+    /// Play or pause
     /// </summary>
     void TogglePlay();
 
     /// <summary>
-    /// 快进（1）或快退（-1），步长取设置值
+    /// Fast forward (1) or rewind (-1), the step size takes the set value
     /// </summary>
     void SeekBy(int direction);
 
     /// <summary>
-    /// 倍速增加（1）或降低（-1）
+    /// The speed increases (1) or decreases (-1)
     /// </summary>
     void ChangeRate(int direction);
 
     /// <summary>
-    /// 设置倍速
+    /// Set double speed
     /// </summary>
     void SetRate(double rate);
 
     /// <summary>
-    /// 开始按住临时加速
+    /// Start pressing and holding temporary acceleration
     /// </summary>
     void BeginBoost();
 
     /// <summary>
-    /// 结束按住临时加速，恢复原倍速
+    /// End pressing and holding to temporarily accelerate and return to original speed.
     /// </summary>
     void EndBoost();
 
     /// <summary>
-    /// 音量增加（1）或降低（-1）
+    /// Volume increases (1) or decreases (-1)
     /// </summary>
     void ChangeVolume(int direction);
 
     /// <summary>
-    /// 静音或取消静音
+    /// Mute or unmute
     /// </summary>
     void ToggleMute();
 
     /// <summary>
-    /// 上一集（-1）或下一集（1）
+    /// Previous episode (-1) or next episode (1)
     /// </summary>
     void SwitchEpisode(int offset);
 
     /// <summary>
-    /// 鼠标穿透开关
+    /// Mouse penetration switch
     /// </summary>
     void ToggleClickThrough();
 
     /// <summary>
-    /// 交互模式开关
+    /// Interactive mode switch
     /// </summary>
     void ToggleInteraction();
 
     /// <summary>
-    /// 进入交互模式（编辑地址、网页输入框获得焦点时自动调用）
+    /// Enter interactive mode (automatically called when editing address or web page input box gets focus)
     /// </summary>
     void BeginInteraction();
 
     /// <summary>
-    /// 结束交互模式，进入前游戏在前台时把焦点还给游戏
+    /// End interactive mode and return focus to the game when the previous game is in the foreground.
     /// </summary>
     void EndInteraction();
 
     /// <summary>
-    /// 沉浸模式开关
+    /// Immersion mode switch
     /// </summary>
     void ToggleImmersive();
 
     /// <summary>
-    /// 字幕浮窗开关
+    /// Subtitle floating window switch
     /// </summary>
     void ToggleSubtitle();
 
     /// <summary>
-    /// 不透明度增加（1）或降低（-1），步长 10%
+    /// Opacity increases (1) or decreases (-1) in steps of 10%
     /// </summary>
     void ChangeOpacity(int direction);
 
     /// <summary>
-    /// 始终置顶开关
+    /// Always on top switch
     /// </summary>
     void ToggleTopmost();
 
     /// <summary>
-    /// 弹幕开关（仅 B 站）
+    /// Barrage switch (site B only)
     /// </summary>
     void ToggleDanmaku();
 
     /// <summary>
-    /// 收藏或取消收藏当前视频
+    /// Favorite or unfavorite the current video
     /// </summary>
     void ToggleFavorite();
 
     /// <summary>
-    /// 打开剪贴板中的链接
+    /// Open link from clipboard
     /// </summary>
     void OpenFromClipboard();
 
     /// <summary>
-    /// 打开地址框输入的内容：网址、BV 号或搜索词
+    /// Open the content entered in the address box: URL, BV number or search term
     /// </summary>
     void NavigateFromInput(string input);
 
     /// <summary>
-    /// 网页后退
+    /// Web page back
     /// </summary>
     void GoBack();
 
     /// <summary>
-    /// 网页刷新
+    /// Web page refresh
     /// </summary>
     void Reload();
 
     /// <summary>
-    /// 设置网页缩放比例
+    /// Set web page zoom ratio
     /// </summary>
     void SetZoom(double factor);
 
     /// <summary>
-    /// 切换位置模式，保留小窗当前位置
+    /// Switch position mode and retain the current position of the small window
     /// </summary>
     void SetPositionMode(GuidePositionMode mode);
 
     /// <summary>
-    /// 停靠到游戏画面（跟随模式）或所在显示器（自由模式）的一个角
+    /// Dock to a corner of the game screen (Follow mode) or the current monitor (Free mode)
     /// </summary>
     void Dock(GuideAnchor anchor);
 
     /// <summary>
-    /// 移到指定显示器的右上角，切换为自由模式
+    /// Move to the upper right corner of the specified monitor and switch to free mode
     /// </summary>
-    /// <param name="monitorIndex">显示器序号，与 System.Windows.Forms.Screen.AllScreens 的顺序一致</param>
+    /// <param name="monitorIndex">Monitor serial number, consistent with the order of System.Windows.Forms.Screen.AllScreens </param>
     void MoveToMonitor(int monitorIndex);
 
     /// <summary>
-    /// 小窗报告鼠标是否悬停在窗口上（未穿透时）
+    /// The small window reports whether the mouse is hovering over the window (when not penetrated)
     /// </summary>
     void SetPointerOver(bool over);
 
     /// <summary>
-    /// 小窗报告可见的鼠标指针是否位于窗口上（穿透时，用于智能透明）
+    /// Small windows report whether the visible mouse pointer is over the window (when passthrough, used for smart transparency)
     /// </summary>
     void SetCursorInside(bool inside);
 
     /// <summary>
-    /// 小窗报告用户拖动或缩放结束，保存位置和尺寸
+    /// The widget reports the end of dragging or zooming to the user and saves the position and size.
     /// </summary>
     void CommitBounds();
 
     /// <summary>
-    /// 小窗报告窗口意外获得了焦点（不在交互模式时），鼠标松开后把焦点还给游戏
+    /// The small window reports that the window accidentally gained focus (when not in interactive mode), and returns the focus to the game after the mouse is released.
     /// </summary>
     void OnUnexpectedActivation();
 
     /// <summary>
-    /// 开始调整字幕浮窗位置
+    /// Start adjusting the position of the subtitle floating window
     /// </summary>
     void BeginSubtitleAdjust();
 
     /// <summary>
-    /// 结束调整字幕浮窗位置
+    /// Finish adjusting the subtitle floating window position
     /// </summary>
     void EndSubtitleAdjust();
 
     /// <summary>
-    /// 网页异常后重新加载
+    /// Web page reloads after exception
     /// </summary>
     void ReloadAfterCrash();
 }

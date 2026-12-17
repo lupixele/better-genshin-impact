@@ -6,29 +6,29 @@ using BetterGenshinImpact.GameTask.AutoDomain;
 namespace BetterGenshinImpact.View.Converters;
 
 /// <summary>
-/// 秘境名与“秘境来源”选项互转：秘境名为 <see cref="AutoDomainTask.TrainingGuideOption"/> 时表示跟随培养计划。
-/// 供直接绑定配置的页面（旧一条龙）使用，配置格式不变；切回指定秘境时秘境名为空，不恢复之前的秘境。
+/// The secret realm name and the "Secret realm source" option are interchangeable: when the secret realm name is <see cref="AutoDomainTask.TrainingGuideOption"/>, it means following the training plan.
+/// For use by pages that directly bind configuration (old one-stop), the configuration format remains unchanged; when switching back to the specified secret realm, the secret realm name is empty, and the previous secret realm will not be restored.
 /// </summary>
 [ValueConversion(typeof(string), typeof(bool))]
 public sealed class TrainingGuideDomainSourceConverter : IValueConverter
 {
-    /// <summary>为 true 时对应“指定秘境”选项：跟随培养计划时为 false，选中时写入空秘境名。</summary>
+    /// When <summary> is true, it corresponds to the "Specify Secret Realm" option: when following the training plan, it is false. When selected, an empty secret realm name is written. </summary>
     public bool IsManualOption { get; set; }
 
     /// <summary>
-    /// 取消选中时是否写回空秘境名。复选框使用 true；单选按钮使用 false，
-    /// 同组另一项被选中时单选按钮会写回 false，忽略它以免覆盖另一项写入的秘境名。
+    /// Whether to write back the empty secret realm name when deselected. Use true for checkboxes; false for radio buttons.
+    /// The radio button will write back false when another item in the same group is selected. Ignore it to avoid overwriting the secret name written by another item.
     /// </summary>
     public bool ClearWhenUnchecked { get; set; }
 
-    /// <summary>秘境名转为选项是否选中。</summary>
+    /// <summary> Whether the secret realm name conversion option is selected. </summary>
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         var isTrainingPlan = value as string == AutoDomainTask.TrainingGuideOption;
         return IsManualOption ? !isTrainingPlan : isTrainingPlan;
     }
 
-    /// <summary>选项选中时写入对应的秘境名；取消选中按 <see cref="ClearWhenUnchecked"/> 处理。</summary>
+    /// When the <summary> option is selected, write the corresponding secret realm name; when unchecked, press <see cref="ClearWhenUnchecked"/>. </summary>
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         if (value is not bool isChecked)

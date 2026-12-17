@@ -1,14 +1,14 @@
 namespace BetterGenshinImpact.Core.Input.Backends.WebSdk;
 
 /// <summary>
-/// 云原神网页版 JS SDK（Resources/JavaScript/ys-input-inject.js，编译为嵌入资源）的通用调用接口
+/// Universal calling interface of Yunyuanshen web version JS SDK (Resources/JavaScript/ys-input-inject.js, compiled into embedded resources)
 /// </summary>
 public interface IWebInputBridge
 {
     /// <summary>
-    /// 调用页面 SDK <c>window.__ysInputInject[method](...args)</c>。
-    /// 不等待执行结果，页面侧按到达顺序串行执行；失败由实现类记录日志。
-    /// 可选参数请直接省略，不要传 null：JSON 的 null 不会触发 JS 的参数默认值。
+    /// Call page SDK <c>window.__ysInputInject[method](...args)</c>.
+    /// Without waiting for the execution result, the page side is executed serially in the order of arrival; failure is logged by the implementation class.
+    /// Please omit the optional parameters directly and do not pass null: JSON's null will not trigger the JS parameter default value.
     /// </summary>
     void Invoke(string method, params object[] args);
 }

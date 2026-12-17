@@ -4,31 +4,31 @@ using System.Collections.Generic;
 namespace BetterGenshinImpact.ViewModel.Pages.KeyMacro;
 
 /// <summary>
-/// 新建宏的模板
+/// Create a new macro template
 /// </summary>
-/// <param name="Key">模板标识，作为命令参数</param>
-/// <param name="Title">菜单显示的名称</param>
-/// <param name="Name">新宏的默认名称</param>
-/// <param name="Mode">触发方式</param>
-/// <param name="Script">脚本</param>
+/// <param name="Key">Template identifier, as command parameter </param>
+/// <param name="Title">Menu display name</param>
+/// <param name="Name">Default name for new macro</param>
+/// <param name="Mode">Trigger method</param>
+/// <param name="Script">Script</param>
 public sealed record KeyMacroTemplate(string Key, string Title, string Name, KeyMacroTriggerMode Mode, string Script);
 
 /// <summary>
-/// 内置模板。写在代码里，不新增资源文件
+/// Built-in templates. Written in code, no new resource files are added
 /// </summary>
 public static class KeyMacroTemplates
 {
     /// <summary>
-    /// 全部模板，按菜单顺序排列
+    /// All templates, arranged in menu order
     /// </summary>
     public static IReadOnlyList<KeyMacroTemplate> All { get; } =
     [
-        new("blank", "空白宏", "新建宏", KeyMacroTriggerMode.Once, ""),
-        new("click", "连点左键（切换循环）", "连点左键", KeyMacroTriggerMode.Toggle,
+        new("blank", "blank macro", "Create new macro", KeyMacroTriggerMode.Once, ""),
+        new("click", "Connect left click (switch cycle)", "Connect left click", KeyMacroTriggerMode.Toggle,
             "// 按一下开始连点，再按一下停止\r\nclick(left)\r\nwait(0.05)"),
-        new("hold", "按住一个键 1 秒（单次）", "按住 E", KeyMacroTriggerMode.Once,
+        new("hold", "Press and hold a key for 1 second (single)", "Press and hold E", KeyMacroTriggerMode.Once,
             "keydown(e)\r\nwait(1)\r\nkeyup(e)"),
-        new("charge-jump", "重击接跳跃（按住循环）", "重击跳", KeyMacroTriggerMode.Hold,
+        new("charge-jump", "Heavy hit followed by jump (hold to cycle)", "Jump with a heavy hit", KeyMacroTriggerMode.Hold,
             "// 按住时循环：重击后跳跃取消后摇\r\nmousedown(left)\r\nwait(0.35)\r\nmouseup(left)\r\nkeypress(space)  // 跳跃取消\r\nwait(0.4)")
     ];
 }

@@ -3,8 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
     <UserControl.Resources>
-        <!-- ncnn 单套调优参数：文本检测（Det）/ 文本识别（Rec）/ YOLO 共用同一模板，DataContext 为 NcnnTuningViewModel。
-             并行参数常显，精度 / 卷积 / Vulkan 细节三组高级开关各自折叠，避免一屏铺开 60+ 开关。 -->
+        <!-- A single set of ncnn tuning parameters: text detection (Det) / text recognition (Rec) / YOLO share the same template, and the DataContext is NcnnTuningViewModel.
+             Parallel parameters are always displayed, and the three sets of advanced switches for precision/convolution/Vulkan details are folded separately to avoid spreading 60+ switches on one screen. -->
         <DataTemplate x:Key="NcnnTuningPanelTemplate">
             <ui:CardExpander Margin="0,0,0,8" ContentPadding="0">
                 <ui:CardExpander.Header>
@@ -23,125 +23,125 @@
                     <Separator BorderThickness="0,1,0,0" />
                     <StackPanel Margin="16">
                         <DockPanel>
-                            <ui:Button DockPanel.Dock="Right" Content="恢复本套默认" Command="{Binding ResetToDefaultCommand}"
+                            <ui:Button DockPanel.Dock="Right" Content="Restore this set to default" Command="{Binding ResetToDefaultCommand}"
                                        Appearance="Transparent" Padding="8,2" VerticalAlignment="Top"
                                        IsEnabled="{Binding DataContext.CanInteract, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                       ToolTip="只重置这一套参数（线程、精度、卷积优化、并行），另外两套保持不变。" />
+                                       ToolTip="Only this set of parameters (threads, precision, convolution optimization, parallelism) are reset, while the other two sets remain unchanged." />
                             <TextBlock Text="{Binding ChangeSummary}" FontSize="12" VerticalAlignment="Center"
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                         </DockPanel>
 
-                        <TextBlock Text="并行" FontWeight="SemiBold" FontSize="12" Margin="0,12,0,6" />
+                        <TextBlock Text="parallel" FontWeight="SemiBold" FontSize="12" Margin="0,12,0,6" />
                         <UniformGrid Columns="3">
                             <StackPanel Margin="0,0,12,0">
-                                <TextBlock Text="{Binding Title, StringFormat='{}{0} CPU 模式线程数'}" FontSize="12" Margin="0,0,0,6" />
+                                <TextBlock Text="{Binding Title, StringFormat='{}{0} Number of CPU mode threads'}" FontSize="12" Margin="0,0,0,6" />
                                 <ComboBox ItemsSource="{Binding DataContext.NcnnThreadChoices, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                           DisplayMemberPath="Name" SelectedValuePath="Count" SelectedValue="{Binding Settings.Threads, Mode=TwoWay}"
                                           IsEnabled="{Binding DataContext.CanInteract, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                          AutomationProperties.Name="{Binding Title, StringFormat='{}{0} CPU 模式线程数'}"
-                                          ToolTip="CPU 模式的主推理线程数；Vulkan 模式下不使用。" />
+                                          AutomationProperties.Name="{Binding Title, StringFormat='{}{0} Number of CPU mode threads'}"
+                                          ToolTip="Number of main inference threads in CPU mode; not used in Vulkan mode." />
                             </StackPanel>
                             <StackPanel Margin="12,0,12,0">
-                                <TextBlock Text="{Binding Title, StringFormat='{}{0} Vulkan 模式线程数'}" FontSize="12" Margin="0,0,0,6" />
+                                <TextBlock Text="{Binding Title, StringFormat='{}{0} Number of Vulkan mode threads'}" FontSize="12" Margin="0,0,0,6" />
                                 <ComboBox ItemsSource="{Binding DataContext.NcnnThreadChoices, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                           DisplayMemberPath="Name" SelectedValuePath="Count" SelectedValue="{Binding Settings.GpuThreads, Mode=TwoWay}"
                                           IsEnabled="{Binding DataContext.CanInteract, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                          AutomationProperties.Name="{Binding Title, StringFormat='{}{0} Vulkan 模式线程数'}"
-                                          ToolTip="GPU 并行度由着色器决定，此值仅作用于 Vulkan 模式下仍由 CPU 执行的部分：回落 CPU 的算子、fp16 输出转换、加载期权重预处理。" />
+                                          AutomationProperties.Name="{Binding Title, StringFormat='{}{0} Number of Vulkan mode threads'}"
+                                          ToolTip="GPU parallelism is determined by the shader, this value only affects the parts still executed by the CPU in Vulkan mode: operators that fall back to the CPU, fp16 output transformations, load-time weight preprocessing." />
                             </StackPanel>
                             <StackPanel Margin="12,0,0,0">
-                                <TextBlock Text="并行会话数" FontSize="12" Margin="0,0,0,6" />
+                                <TextBlock Text="Number of parallel sessions" FontSize="12" Margin="0,0,0,6" />
                                 <ComboBox ItemsSource="{Binding DataContext.NcnnParallelChoices, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                           DisplayMemberPath="Name" SelectedValuePath="Count" SelectedValue="{Binding Settings.ParallelSessions, Mode=TwoWay}"
                                           IsEnabled="{Binding DataContext.CanInteract, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                          AutomationProperties.Name="并行会话数" />
+                                          AutomationProperties.Name="Number of parallel sessions" />
                             </StackPanel>
                         </UniformGrid>
-                        <TextBlock Text="并行会话数 &gt; 1 时该用途会同时持有多个会话并并行推理，显存与线程占用同步上升；默认 1 保持顺序执行。"
+                        <TextBlock Text="When the number of parallel sessions is &gt; 1, this application will hold multiple sessions at the same time and perform parallel reasoning, and the memory and thread usage will increase simultaneously; the default value is 1 to maintain sequential execution."
                                    FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
 
-                        <!-- 精度与量化：默认折叠 -->
-                        <Expander Margin="0,10,0,0" IsExpanded="False" AutomationProperties.Name="精度与量化">
+                        <!-- Precision and Quantization: Default Folding -->
+                        <Expander Margin="0,10,0,0" IsExpanded="False" AutomationProperties.Name="Precision and Quantification">
                             <Expander.Header>
                                 <StackPanel>
-                                    <TextBlock Text="精度与量化（8 项）" FontWeight="SemiBold" FontSize="12" />
-                                    <TextBlock Text="FP16 / INT8 / BF16 的存储与算术开关；INT8 需 int8 量化模型" FontSize="11" Margin="0,2,0,0"
+                                    <TextBlock Text="Precision and Quantization (8 items)" FontWeight="SemiBold" FontSize="12" />
+                                    <TextBlock Text="Storage and arithmetic switches for FP16 / INT8 / BF16; INT8 requires int8 quantization model" FontSize="11" Margin="0,2,0,0"
                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                 </StackPanel>
                             </Expander.Header>
                             <StackPanel Margin="0,8,0,0">
                                 <UniformGrid Columns="2">
-                                    <ui:ToggleSwitch Margin="0,0,12,6" Content="FP16 打包" IsChecked="{Binding Settings.UseFp16Packed, Mode=TwoWay}"
+                                    <ui:ToggleSwitch Margin="0,0,12,6" Content="FP16 packaging" IsChecked="{Binding Settings.UseFp16Packed, Mode=TwoWay}"
                                                      IsEnabled="{Binding DataContext.CanInteract, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                     ToolTip="Vulkan 使用 fp16 打包存储权重与中间张量，显存占用减半。" />
-                                    <ui:ToggleSwitch Margin="12,0,0,6" Content="FP16 存储" IsChecked="{Binding Settings.UseFp16Storage, Mode=TwoWay}"
+                                                     ToolTip="Vulkan uses fp16 packaging to store weights and intermediate tensors, halving the memory usage." />
+                                    <ui:ToggleSwitch Margin="12,0,0,6" Content="FP16 storage" IsChecked="{Binding Settings.UseFp16Storage, Mode=TwoWay}"
                                                      IsEnabled="{Binding DataContext.CanInteract, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                     ToolTip="权重的 fp16 存储（不改变计算精度）。" />
-                                    <ui:ToggleSwitch Margin="0,0,12,6" Content="FP16 算术" IsChecked="{Binding Settings.UseFp16Arithmetic, Mode=TwoWay}"
+                                                     ToolTip="fp16 storage of weights (does not change computational accuracy)." />
+                                    <ui:ToggleSwitch Margin="0,0,12,6" Content="FP16 Arithmetic" IsChecked="{Binding Settings.UseFp16Arithmetic, Mode=TwoWay}"
                                                      IsEnabled="{Binding DataContext.CanInteract, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                     ToolTip="fp16 算术指令；个别驱动上会出现数值差异。" />
-                                    <ui:ToggleSwitch Margin="12,0,0,6" Content="BF16 存储" IsChecked="{Binding Settings.UseBf16Storage, Mode=TwoWay}"
+                                                     ToolTip="fp16 arithmetic instructions; numerical differences may occur on individual drivers." />
+                                    <ui:ToggleSwitch Margin="12,0,0,6" Content="BF16 Storage" IsChecked="{Binding Settings.UseBf16Storage, Mode=TwoWay}"
                                                      IsEnabled="{Binding DataContext.CanInteract, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                     ToolTip="bfloat16 权重存储，范围比 fp16 大但需要设备支持。" />
-                                    <ui:ToggleSwitch Margin="0,0,12,6" Content="INT8 推理" IsChecked="{Binding Settings.UseInt8Inference, Mode=TwoWay}"
+                                                     ToolTip="bfloat16 weight storage, the range is larger than fp16 but requires device support." />
+                                    <ui:ToggleSwitch Margin="0,0,12,6" Content="INT8 Reasoning" IsChecked="{Binding Settings.UseInt8Inference, Mode=TwoWay}"
                                                      IsEnabled="{Binding DataContext.CanInteract, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                     ToolTip="允许 int8 量化算子参与推理；未量化模型无收益。" />
-                                    <ui:ToggleSwitch Margin="12,0,0,6" Content="INT8 打包" IsChecked="{Binding Settings.UseInt8Packed, Mode=TwoWay}"
+                                                     ToolTip="Allow int8 quantized operators to participate in reasoning; unquantized models have no benefit." />
+                                    <ui:ToggleSwitch Margin="12,0,0,6" Content="INT8 packaging" IsChecked="{Binding Settings.UseInt8Packed, Mode=TwoWay}"
                                                      IsEnabled="{Binding DataContext.CanInteract, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                     ToolTip="int8 打包布局，需要模型本身为 int8 量化产物。" />
-                                    <ui:ToggleSwitch Margin="0,0,12,6" Content="INT8 存储" IsChecked="{Binding Settings.UseInt8Storage, Mode=TwoWay}"
+                                                     ToolTip="Int8 packaged layout requires the model itself to be an int8 quantized product." />
+                                    <ui:ToggleSwitch Margin="0,0,12,6" Content="INT8 storage" IsChecked="{Binding Settings.UseInt8Storage, Mode=TwoWay}"
                                                      IsEnabled="{Binding DataContext.CanInteract, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                     ToolTip="int8 权重存储，需要 int8 量化模型。" />
-                                    <ui:ToggleSwitch Margin="12,0,0,6" Content="INT8 算术" IsChecked="{Binding Settings.UseInt8Arithmetic, Mode=TwoWay}"
+                                                     ToolTip="int8 weight storage, requires int8 quantization model." />
+                                    <ui:ToggleSwitch Margin="12,0,0,6" Content="INT8 Arithmetic" IsChecked="{Binding Settings.UseInt8Arithmetic, Mode=TwoWay}"
                                                      IsEnabled="{Binding DataContext.CanInteract, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                     ToolTip="int8 算术指令，需要设备支持整数点积。" />
+                                                     ToolTip="int8 arithmetic instruction, requires device to support integer dot product." />
                                 </UniformGrid>
                                 <TextBlock Text="{Binding Int8Hint}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0"
                                            Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                             </StackPanel>
                         </Expander>
 
-                        <!-- 卷积优化：默认折叠 -->
-                        <Expander Margin="0,6,0,0" IsExpanded="False" AutomationProperties.Name="卷积优化">
+                        <!-- Convolution optimization: default folding -->
+                        <Expander Margin="0,6,0,0" IsExpanded="False" AutomationProperties.Name="Convolution optimization">
                             <Expander.Header>
                                 <StackPanel>
-                                    <TextBlock Text="卷积优化（6 项）" FontWeight="SemiBold" FontSize="12" />
-                                    <TextBlock Text="Winograd / SGEMM / 打包布局；个别开关在某些模型形状上会变慢" FontSize="11" Margin="0,2,0,0"
+                                    <TextBlock Text="Convolution optimization (6 items)" FontWeight="SemiBold" FontSize="12" />
+                                    <TextBlock Text="Winograd/SGEMM/Packed layout; individual switches are slower on certain model shapes" FontSize="11" Margin="0,2,0,0"
                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                 </StackPanel>
                             </Expander.Header>
                             <StackPanel Margin="0,8,0,0">
                                 <UniformGrid Columns="2">
-                                    <ui:ToggleSwitch Margin="0,0,12,6" Content="Winograd 卷积" IsChecked="{Binding Settings.UseWinogradConvolution, Mode=TwoWay}"
+                                    <ui:ToggleSwitch Margin="0,0,12,6" Content="Winograd convolution" IsChecked="{Binding Settings.UseWinogradConvolution, Mode=TwoWay}"
                                                      IsEnabled="{Binding DataContext.CanInteract, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                     ToolTip="Winograd 3x3 卷积整体开关。" />
+                                                     ToolTip="Winograd 3x3 convolution ensemble switch." />
                                     <ui:ToggleSwitch Margin="12,0,0,6" Content="Winograd 2×3" IsChecked="{Binding Settings.UseWinograd23, Mode=TwoWay}"
                                                      IsEnabled="{Binding DataContext.CanInteract, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                     ToolTip="2x3 / 3x2 核的 Winograd 实现。" />
+                                                     ToolTip="Winograd implementation for 2x3/3x2 cores." />
                                     <ui:ToggleSwitch Margin="0,0,12,6" Content="Winograd 4×3" IsChecked="{Binding Settings.UseWinograd43, Mode=TwoWay}"
                                                      IsEnabled="{Binding DataContext.CanInteract, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                     ToolTip="4x3 / 3x4 核的 Winograd 实现。" />
+                                                     ToolTip="Winograd implementation for 4x3/3x4 cores." />
                                     <ui:ToggleSwitch Margin="12,0,0,6" Content="Winograd 6×3" IsChecked="{Binding Settings.UseWinograd63, Mode=TwoWay}"
                                                      IsEnabled="{Binding DataContext.CanInteract, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                     ToolTip="6x3 核的 Winograd；收益依赖形状，某些模型会变慢。" />
-                                    <ui:ToggleSwitch Margin="0,0,12,6" Content="SGEMM 卷积" IsChecked="{Binding Settings.UseSgemmConvolution, Mode=TwoWay}"
+                                                     ToolTip="Winograd with 6x3 kernels; gains are shape dependent and can be slow for some models." />
+                                    <ui:ToggleSwitch Margin="0,0,12,6" Content="SGEMM convolution" IsChecked="{Binding Settings.UseSgemmConvolution, Mode=TwoWay}"
                                                      IsEnabled="{Binding DataContext.CanInteract, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                     ToolTip="用 im2col + SGEMM 替代直接卷积，1x1 与大通道更稳。" />
-                                    <ui:ToggleSwitch Margin="12,0,0,6" Content="打包布局（packing）" IsChecked="{Binding Settings.UsePackingLayout, Mode=TwoWay}"
+                                                     ToolTip="Use im2col + SGEMM to replace direct convolution, 1x1 and large channels are more stable." />
+                                    <ui:ToggleSwitch Margin="12,0,0,6" Content="Packing layout (packing)" IsChecked="{Binding Settings.UsePackingLayout, Mode=TwoWay}"
                                                      IsEnabled="{Binding DataContext.CanInteract, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                     ToolTip="ARM 等支持打包的平台上收益明显；x86 显卡通常无变化。" />
+                                                     ToolTip="The gains are obvious on platforms that support packaging, such as ARM; x86 graphics cards usually have no changes." />
                                 </UniformGrid>
                                 <TextBlock Text="{Binding PackingHint}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0"
                                            Foreground="{DynamicResource SystemFillColorCautionBrush}" />
                             </StackPanel>
                         </Expander>
 
-                        <!-- Vulkan 细节：默认折叠 -->
-                        <Expander Margin="0,6,0,0" IsExpanded="False" AutomationProperties.Name="Vulkan 细节">
+                        <!-- Vulkan details: folding by default -->
+                        <Expander Margin="0,6,0,0" IsExpanded="False" AutomationProperties.Name="Vulkan details">
                             <Expander.Header>
                                 <StackPanel>
-                                    <TextBlock Text="Vulkan 细节（6 项）" FontWeight="SemiBold" FontSize="12" />
-                                    <TextBlock Text="Cooperative Matrix / uniform 传递 / 本地内存等高级开关，保持默认即可" FontSize="11" Margin="0,2,0,0"
+                                    <TextBlock Text="Vulkan details (6 items)" FontWeight="SemiBold" FontSize="12" />
+                                    <TextBlock Text="Cooperative Matrix / uniform transfer / local memory and other advanced switches, just keep the default" FontSize="11" Margin="0,2,0,0"
                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                 </StackPanel>
                             </Expander.Header>
@@ -149,20 +149,20 @@
                                 <UniformGrid Columns="2">
                                     <ui:ToggleSwitch Margin="0,0,12,6" Content="Cooperative Matrix" IsChecked="{Binding Settings.UseCooperativeMatrix, Mode=TwoWay}"
                                                      IsEnabled="{Binding DataContext.CanInteract, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                     ToolTip="使用 VK_KHR_cooperative_matrix 加速矩阵乘；仅新驱动与新显卡可用。" />
-                                    <ui:ToggleSwitch Margin="12,0,0,6" Content="FP16 uniform 传递" IsChecked="{Binding Settings.UseFp16Uniform, Mode=TwoWay}"
+                                                     ToolTip="Use VK_KHR_cooperative_matrix to speed up matrix multiplication; only available with new drivers and new graphics cards." />
+                                    <ui:ToggleSwitch Margin="12,0,0,6" Content="FP16 uniform delivery" IsChecked="{Binding Settings.UseFp16Uniform, Mode=TwoWay}"
                                                      IsEnabled="{Binding DataContext.CanInteract, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                     ToolTip="以 fp16 传递 uniform 参数，减少 CPU 侧写入。" />
-                                    <ui:ToggleSwitch Margin="0,0,12,6" Content="INT16 打包" IsChecked="{Binding Settings.UseInt16Packed, Mode=TwoWay}"
+                                                     ToolTip="Pass uniform parameters in fp16 to reduce CPU-side writes." />
+                                    <ui:ToggleSwitch Margin="0,0,12,6" Content="INT16 Packing" IsChecked="{Binding Settings.UseInt16Packed, Mode=TwoWay}"
                                                      IsEnabled="{Binding DataContext.CanInteract, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                     ToolTip="int16 打包存储；需要设备支持 16 位整数存储。" />
-                                    <ui:ToggleSwitch Margin="12,0,0,6" Content="Shader 本地内存" IsChecked="{Binding Settings.UseShaderLocalMemory, Mode=TwoWay}"
+                                                     ToolTip="int16 packed storage; requires device to support 16-bit integer storage." />
+                                    <ui:ToggleSwitch Margin="12,0,0,6" Content="Shader local memory" IsChecked="{Binding Settings.UseShaderLocalMemory, Mode=TwoWay}"
                                                      IsEnabled="{Binding DataContext.CanInteract, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                     ToolTip="优先使用 shader 本地内存缓存权重，显存紧张时反而更慢。" />
-                                    <ui:ToggleSwitch Margin="0,0,12,6" Content="A53 / A55 优化核" IsChecked="{Binding Settings.UseA53A55OptimizedKernel, Mode=TwoWay}"
+                                                     ToolTip="Give priority to using the local memory cache weight of the shader, which will be slower when the video memory is tight." />
+                                    <ui:ToggleSwitch Margin="0,0,12,6" Content="A53 / A55 optimized core" IsChecked="{Binding Settings.UseA53A55OptimizedKernel, Mode=TwoWay}"
                                                      IsEnabled="{Binding DataContext.CanInteract, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                     ToolTip="ARM Cortex-A53 / A55 专用卷积实现；x86 平台无效果。" />
-                                    <ui:ToggleSwitch Margin="12,0,0,6" Content="像素直输" IsChecked="{Binding Settings.UsePixelInput, Mode=TwoWay}"
+                                                     ToolTip="ARM Cortex-A53/A55 dedicated convolution implementation; no effect on x86 platform." />
+                                    <ui:ToggleSwitch Margin="12,0,0,6" Content="Pixel direct input" IsChecked="{Binding Settings.UsePixelInput, Mode=TwoWay}"
                                                      IsEnabled="{Binding DataContext.CanInteract, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                      ToolTip="{Binding PixelInputHint}" />
                                 </UniformGrid>
@@ -173,7 +173,7 @@
             </ui:CardExpander>
         </DataTemplate>
 
-        <!-- 产物分组行：状态点 + 名称 + 汇总 -->
+        <!-- Product grouping row: status point + name + summary -->
         <DataTemplate x:Key="NcnnAssetGroupTemplate">
             <Grid Margin="0,3">
                 <Grid.ColumnDefinitions>
@@ -198,7 +198,7 @@
                 </TextBlock>
                 <Expander Grid.Column="2" IsExpanded="False" Margin="8,0,0,0" AutomationProperties.Name="{Binding Name}">
                     <Expander.Header>
-                        <TextBlock Text="明细" FontSize="11" Foreground="{DynamicResource SystemAccentColorPrimaryBrush}" />
+                        <TextBlock Text="Details" FontSize="11" Foreground="{DynamicResource SystemAccentColorPrimaryBrush}" />
                     </Expander.Header>
                     <ItemsControl ItemsSource="{Binding Items}" Margin="0,6,0,0" MaxWidth="560" HorizontalAlignment="Left">
                         <ItemsControl.ItemTemplate>
@@ -236,27 +236,27 @@
     </UserControl.Resources>
 
     <StackPanel>
-        <!-- 用途开关：顶部后端切换选中 ncnn 时默认全开，可在此单独覆盖回 ONNX -->
-        <TextBlock Text="用途分配" FontSize="16" FontWeight="SemiBold" Margin="4,0,4,2" />
-        <TextBlock Text="决定 OCR 与 YOLO 哪些走 ncnn；关闭的用途由 ONNX Runtime 侧的设置承担。切换只改草稿，点击设置页底部「应用并重启」后生效。"
+        <!-- Purpose switch: When ncnn is selected in the top backend switch, it is fully enabled by default. It can be overridden back to ONNX separately here. -->
+        <TextBlock Text="Usage allocation" FontSize="16" FontWeight="SemiBold" Margin="4,0,4,2" />
+        <TextBlock Text="Determine which OCR and YOLO go to ncnn; the purpose of turning off is borne by the settings on the ONNX Runtime side. To switch to draft changes only, click &quot;Apply and Restart&quot; at the bottom of the settings page to take effect."
                    TextWrapping="Wrap" Margin="4,0,4,10" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
 
-        <!-- 用途覆盖：平铺两行，不折叠 -->
+        <!-- Usage coverage: flat two rows, no folding -->
         <StackPanel IsEnabled="{Binding CanInteract}" Margin="2,6,0,0">
             <DockPanel>
                 <ui:ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding UseNcnnOcr, Mode=TwoWay}"
-                                 Margin="16,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="OCR 使用 ncnn" />
+                                 Margin="16,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="OCR using ncnn" />
                 <StackPanel>
-                    <TextBlock Text="OCR 文本检测与识别（Det + Rec）使用 ncnn" FontWeight="SemiBold" FontSize="12" />
+                    <TextBlock Text="OCR text detection and recognition (Det + Rec) using ncnn" FontWeight="SemiBold" FontSize="12" />
                     <TextBlock Text="{Binding OcrOverrideHint}" TextWrapping="Wrap" Margin="0,2,0,0" FontSize="11"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
             </DockPanel>
             <DockPanel Margin="0,10,0,0">
                 <ui:ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding UseNcnnYolo, Mode=TwoWay}"
-                                 Margin="16,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="YOLO 使用 ncnn" />
+                                 Margin="16,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="YOLO uses ncnn" />
                 <StackPanel>
-                    <TextBlock Text="YOLO 使用 ncnn" FontWeight="SemiBold" FontSize="12" />
+                    <TextBlock Text="YOLO uses ncnn" FontWeight="SemiBold" FontSize="12" />
                     <TextBlock Text="{Binding YoloOverrideHint}" TextWrapping="Wrap" Margin="0,2,0,0" FontSize="11"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
@@ -264,32 +264,32 @@
         </StackPanel>
         <Border Padding="12,8" CornerRadius="8" Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}" Margin="0,10,0,0">
             <DockPanel>
-                <TextBlock Text="草稿生效组合：" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <TextBlock Text="Draft effective combination:" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 <TextBlock Text="{Binding EffectiveCombinationText}" FontSize="12" Margin="12,0,0,0"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
             </DockPanel>
         </Border>
 
-        <!-- 状态行：一行文字（非卡片），运行库 / 模型资产 / 当前设备 -->
-        <TextBlock FontSize="12" TextWrapping="Wrap" Margin="4,2,4,0" AutomationProperties.Name="ncnn 状态摘要">
-            <Run Text="运行库" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+        <!-- Status line: a line of text (not a card), runtime/model assets/current device -->
+        <TextBlock FontSize="12" TextWrapping="Wrap" Margin="4,2,4,0" AutomationProperties.Name="ncnn status summary">
+            <Run Text="Runtime library" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
             <Run Text="{Binding NcnnRuntimeText, Mode=OneWay}" FontWeight="SemiBold" />
-            <Run Text=" · 模型资产 " Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+            <Run Text=" · Model assets " Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
             <Run Text="{Binding NcnnSummary, Mode=OneWay}" FontWeight="SemiBold" />
-            <Run Text=" · 当前设备 " Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+            <Run Text=" · Current device " Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
             <Run Text="{Binding NcnnDeviceText, Mode=OneWay}" FontWeight="SemiBold" />
         </TextBlock>
 
-        <!-- 计算模式与设备：核心设置直接平铺，不包卡片 -->
-        <TextBlock Text="计算模式" FontSize="16" FontWeight="SemiBold" Margin="0,14,0,2" />
-        <TextBlock Text="选择 ncnn 的执行方式；切换只改草稿，点击底部「应用并重启」后生效。"
+        <!-- Computing mode and equipment: core settings are tiled directly without cards. -->
+        <TextBlock Text="Calculation mode" FontSize="16" FontWeight="SemiBold" Margin="0,14,0,2" />
+        <TextBlock Text="Select the execution method of ncnn; switch to change only the draft, and click &quot;Apply and Restart&quot; at the bottom to take effect."
                    FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"
                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         <ListBox ItemsSource="{Binding NcnnComputeModeChoices}" SelectedValuePath="Mode"
                  SelectedValue="{Binding NcnnComputeMode, Mode=TwoWay}" IsEnabled="{Binding CanInteract}"
                  Background="Transparent" BorderThickness="0" Padding="0"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled"
-                 AutomationProperties.Name="ncnn 计算模式">
+                 AutomationProperties.Name="ncnn calculation mode">
             <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
             <ListBox.ItemContainerStyle>
                 <Style TargetType="ListBoxItem">
@@ -335,24 +335,24 @@
                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
 
         <StackPanel Margin="2,10,0,0" Visibility="{Binding IsNcnnVulkan, Converter={StaticResource BooleanToVisibilityConverter}}">
-            <TextBlock Text="推理设备" FontWeight="SemiBold" FontSize="12" Margin="0,0,0,6" />
+            <TextBlock Text="inference device" FontWeight="SemiBold" FontSize="12" Margin="0,0,0,6" />
             <ComboBox ItemsSource="{Binding NcnnDevices}" SelectedItem="{Binding SelectedNcnnDevice, Mode=TwoWay}"
                       DisplayMemberPath="DisplayName" IsEnabled="{Binding CanInteract}" MaxWidth="420" HorizontalAlignment="Left"
-                      AutomationProperties.Name="ncnn Vulkan 推理设备" />
+                      AutomationProperties.Name="ncnn Vulkan inference device" />
             <DockPanel Margin="0,8,0,0">
                 <TextBlock DockPanel.Dock="Right" Text="{Binding NcnnHeapBudgetText}" FontWeight="SemiBold"
                            FontFamily="Consolas" VerticalAlignment="Center" Margin="16,0,0,0" />
-                <TextBlock Text="显存预算来自 ncnn_shim 的 Vulkan 枚举；超出后 ncnn 会重新分配或失败，可据此降低并行会话数。"
+                <TextBlock Text="The memory budget comes from the Vulkan enumeration of ncnn_shim; when exceeded, ncnn will reallocate or fail, and the number of parallel sessions can be reduced accordingly."
                            FontSize="11" TextWrapping="Wrap" VerticalAlignment="Center"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
             </DockPanel>
         </StackPanel>
 
-        <!-- 高级：调优 + 模型资产清单 + 诊断，单张折叠卡收纳全部低频内容 -->
+        <!-- Advanced: Tuning + Model Asset List + Diagnosis, a single foldable card stores all low-frequency content -->
         <ui:CardExpander Margin="0,18,0,0" ContentPadding="0" IsExpanded="False" Icon="{ui:SymbolIcon Options24}">
             <ui:CardExpander.Header>
                 <StackPanel>
-                    <TextBlock Text="高级" FontWeight="SemiBold" />
+                    <TextBlock Text="advanced" FontWeight="SemiBold" />
                     <TextBlock Text="{Binding TuningChangeSummary}" TextWrapping="Wrap" Margin="0,3,24,0" FontSize="12"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
@@ -360,28 +360,28 @@
             <StackPanel>
                 <Separator BorderThickness="0,1,0,0" />
                 <StackPanel Margin="16">
-                    <!-- 模型资产 -->
-                    <TextBlock Text="模型资产" FontWeight="SemiBold" FontSize="12" />
+                    <!-- model assets -->
+                    <TextBlock Text="model assets" FontWeight="SemiBold" FontSize="12" />
                     <ItemsControl ItemsSource="{Binding NcnnAssetGroups}" ItemTemplate="{StaticResource NcnnAssetGroupTemplate}" Margin="0,6,0,0" />
 
                     <Separator Margin="0,14,0,12" BorderThickness="0,1,0,0" />
-                    <!-- 调优 -->
-                    <TextBlock Text="调优参数" FontWeight="SemiBold" FontSize="12" />
-                    <TextBlock Text="文本检测（Det）/ 文本识别（Rec）/ YOLO 三套参数完全独立，全部在加载模型前写入 ncnn::Option；每套内的高精度开关按用途分组折叠。"
+                    <!-- Tuning -->
+                    <TextBlock Text="Tuning parameters" FontWeight="SemiBold" FontSize="12" />
+                    <TextBlock Text="Text detection (Det) / text recognition (Rec) / YOLO three sets of parameters are completely independent, all are written in ncnn::Option before loading the model; the high-precision switches in each set are grouped and folded according to purpose."
                                TextWrapping="Wrap" FontSize="11" Margin="0,2,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     <ItemsControl ItemsSource="{Binding NcnnTunings}" ItemTemplate="{StaticResource NcnnTuningPanelTemplate}" Margin="0,10,0,0" />
 
                     <Separator Margin="0,14,0,12" BorderThickness="0,1,0,0" />
-                    <!-- 诊断 -->
-                    <TextBlock Text="诊断" FontWeight="SemiBold" FontSize="12" />
+                    <!-- diagnosis -->
+                    <TextBlock Text="diagnosis" FontWeight="SemiBold" FontSize="12" />
                     <DockPanel Margin="0,6,0,0">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Top">
                             <ui:ProgressRing Width="14" Height="14" IsIndeterminate="True" VerticalAlignment="Center"
                                              Visibility="{Binding IsProbing, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                            <ui:Button Content="探测 blob 名" Command="{Binding ProbeNcnnBlobsCommand}" IsEnabled="{Binding CanProbe}" Margin="8,0,0,0" />
+                            <ui:Button Content="Detect blob name" Command="{Binding ProbeNcnnBlobsCommand}" IsEnabled="{Binding CanProbe}" Margin="8,0,0,0" />
                         </StackPanel>
                         <StackPanel>
-                            <TextBlock Text="模型输入输出" FontWeight="SemiBold" FontSize="12" />
+                            <TextBlock Text="Model input and output" FontWeight="SemiBold" FontSize="12" />
                             <TextBlock Text="{Binding NcnnBlobText}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"
                                        FontFamily="Consolas" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                         </StackPanel>
@@ -394,10 +394,10 @@
                     <TextBlock FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0"
                                Foreground="{DynamicResource SystemFillColorCautionBrush}"
                                Visibility="{Binding HasDeviceDetailsError, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <Run Text="设备详情读取失败（不影响选择设备）：" />
+                        <Run Text="Failed to read device details (does not affect device selection):" />
                         <Run Text="{Binding DeviceDetailsErrorText, Mode=OneWay}" />
                     </TextBlock>
-                    <TextBlock Text="切换到 Vulkan 计算模式后，这里显示真实设备能力。" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
+                    <TextBlock Text="Real device capabilities are shown here after switching to Vulkan compute mode." FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
@@ -409,8 +409,8 @@
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
-                    <!-- 完整设备能力：20 个字段默认折叠，仅在需要排查驱动 / 能力问题时展开 -->
-                    <Expander Margin="0,8,0,0" IsExpanded="False" AutomationProperties.Name="完整设备能力">
+                    <!-- Complete device capabilities: 20 fields are collapsed by default and expanded only when driver/capability issues need to be troubleshooted. -->
+                    <Expander Margin="0,8,0,0" IsExpanded="False" AutomationProperties.Name="Complete equipment capabilities">
                         <Expander.Style>
                             <Style TargetType="Expander">
                                 <Style.Triggers>
@@ -422,8 +422,8 @@
                         </Expander.Style>
                         <Expander.Header>
                             <StackPanel>
-                                <TextBlock Text="完整设备能力" FontWeight="SemiBold" FontSize="12" />
-                                <TextBlock Text="设备名称、驱动版本、队列、Subgroup、共享内存等来自 Vulkan 枚举的完整字段" FontSize="11"
+                                <TextBlock Text="Complete equipment capabilities" FontWeight="SemiBold" FontSize="12" />
+                                <TextBlock Text="Device name, driver version, queue, subgroup, shared memory, etc. complete fields from Vulkan enumeration" FontSize="11"
                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                             </StackPanel>
                         </Expander.Header>

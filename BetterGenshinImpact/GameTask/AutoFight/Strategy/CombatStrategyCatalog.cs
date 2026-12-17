@@ -8,10 +8,10 @@ using BetterGenshinImpact.Core.Config;
 
 namespace BetterGenshinImpact.GameTask.AutoFight.Strategy;
 
-/// <summary>扫描策略文件名和时间，生成目录树；不读取内容或创建目录。</summary>
+/// <summary>Scan the policy file name and time and generate a directory tree; do not read the content or create the directory. </summary>
 public static class CombatStrategyCatalog
 {
-    /// <summary>在线程池扫描允许的策略类型，自动匹配的范围只统计文本策略。</summary>
+    /// <summary> Scan the allowed policy types in the thread pool, and only text policies are counted in the automatic matching range. </summary>
     public static Task<CombatStrategyCatalogSnapshot> LoadAsync(CombatStrategyKind allowedKinds, CancellationToken ct)
         => Task.Run(() =>
         {
@@ -30,7 +30,7 @@ public static class CombatStrategyCatalog
             return new CombatStrategyCatalogSnapshot(roots, scopes.AsReadOnly());
         }, ct);
 
-    /// <summary>按深度优先顺序平铺策略文件。</summary>
+    /// <summary>Tile policy files in depth-first order. </summary>
     public static IEnumerable<CombatStrategyNode> Flatten(CombatStrategyNode root)
     {
         if (!root.IsFolder) yield return root;
@@ -38,7 +38,7 @@ public static class CombatStrategyCatalog
             foreach (var file in Flatten(child)) yield return file;
     }
 
-    /// <summary>扫描文件信息，忽略无权限目录和重解析点，避免目录联接形成循环。</summary>
+    /// <summary>Scan file information, ignore unprivileged directories and reparse points, and avoid directory connection loops. </summary>
     private static CombatStrategyNode ScanRoot(string path, CombatStrategyKind kind, CancellationToken ct)
     {
         var files = new List<FileInfo>();
@@ -61,7 +61,7 @@ public static class CombatStrategyCatalog
         return BuildDirectory(path, path, files, ct);
     }
 
-    /// <summary>从文件信息构建子树，没有策略的目录自然不会进入快照。</summary>
+    /// <summary>Build a subtree from file information, and directories without policies will naturally not enter the snapshot. </summary>
     private static CombatStrategyNode BuildDirectory(string root, string folder, IReadOnlyList<FileInfo> files, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
@@ -89,7 +89,7 @@ public static class CombatStrategyCatalog
         };
     }
 
-    /// <summary>按树顺序保留根目录和所有含文本策略的子目录。</summary>
+    /// <summary>Keep the root directory and all subdirectories containing text policies in tree order. </summary>
     private static void AddScopes(CombatStrategyNode node, List<CombatStrategyNode> scopes)
     {
         scopes.Add(node);
@@ -97,9 +97,9 @@ public static class CombatStrategyCatalog
     }
 }
 
-/// <summary>一次策略目录扫描的不可变快照。</summary>
-/// <param name="Roots">允许的手动策略类型及其根节点。</param>
-/// <param name="AutoMatchScopes">按队伍匹配的范围，根目录在第一项。</param>
+/// <summary>An immutable snapshot of a policy directory scan. </summary>
+/// <param name="Roots"> Allowed manual policy types and their root nodes. </param>
+/// <param name="AutoMatchScopes">The range of matching by team, the root directory is in the first item. </param>
 public sealed record CombatStrategyCatalogSnapshot(
     IReadOnlyDictionary<CombatStrategyKind, CombatStrategyNode> Roots,
     IReadOnlyList<CombatStrategyNode> AutoMatchScopes);

@@ -5,7 +5,7 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
 {
     /// <summary>
-    /// 不产生任何实际输入的通道，所有操作直接返回自身
+    /// A channel that does not produce any actual input, all operations return directly to themselves
     /// </summary>
     internal class FakeInputChannel : IInputChannel, IKeyboardInput, IMouseInput
     {

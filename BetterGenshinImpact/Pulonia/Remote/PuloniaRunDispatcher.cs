@@ -12,47 +12,47 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace BetterGenshinImpact.Pulonia.Remote;
 
 /// <summary>
-/// 主实例侧的一步下发客户端与跟踪器：经 <c>pulonia.run.submit</c>、<c>pulonia.run.cancel</c> 向子实例整次下发和停止运行，
-/// 并在内存中跟踪本次进程下发的运行（执行实例、计划、状态、消息、连接是否断开），收到 <c>pulonia.run.changed</c> 时更新。
-/// 子实例断开时把未结束的运行标记为“连接断开，状态未知”；子实例重连后补发的状态到达即恢复。
-/// 运行状态与历史由执行它的子实例保存，这里不落盘；主实例重启后由子实例重连时补发的状态重新得知尚未结束的运行。
+/// One-step delivery of the client and tracker on the main instance side: through <c>pulonia.run.submit</c>, <c>pulonia.run.cancel</c> to the sub-instance and stop running.
+/// And track the run issued by this process in memory (execution instance, plan, status, message, whether the connection is disconnected), and update when receiving <c>pulonia.run.changed</c>.
+/// When the sub-instance is disconnected, the unfinished run is marked as "connection disconnected, status unknown"; after the sub-instance is reconnected, the reissued status is restored.
+/// The running status and history are saved by the sub-instance that executes it, and are not deleted here; after the main instance is restarted, the status that is reissued when the sub-instance is reconnected is used to re-learn the unfinished operation.
 /// </summary>
 public sealed class PuloniaRunDispatcher
 {
     /// <summary>
-    /// 延迟取得的通信通道：多实例服务在构造时为收到的请求准备处理器，不能在这里反向注入。
+    /// Delayed communication channel: Multi-instance services prepare handlers for incoming requests when they are constructed and cannot be reverse-injected here.
     /// </summary>
     private readonly Func<IPuloniaRunTransport> _transportFactory;
 
-    /// <summary>保护通道的首次取得与事件订阅。</summary>
+    /// <summary>Protect the first acquisition of the channel and event subscription. </summary>
     private readonly object _transportLock = new();
 
-    /// <summary>已取得的通信通道。</summary>
+    /// <summary>Acquired communication channel. </summary>
     private IPuloniaRunTransport? _transport;
 
-    /// <summary>保护 <see cref="_runs"/>；记录不可变，状态变化时整体替换。</summary>
+    /// <summary>Protection <see cref="_runs"/>; The record is immutable and will be replaced as a whole when the status changes. </summary>
     private readonly object _gate = new();
 
-    /// <summary>跟踪中的下发运行，键为运行 ID。</summary>
+    /// <summary>The issued run in tracking, the key is the run ID. </summary>
     private readonly Dictionary<string, PuloniaDispatchedRun> _runs = new(StringComparer.Ordinal);
 
-    /// <summary>时钟，用于子实例上报前的提交时间。</summary>
+    /// <summary>Clock, used for the submission time before the sub-instance is reported. </summary>
     private readonly TimeProvider _timeProvider;
 
-    /// <summary>日志。</summary>
+    /// <summary>Log. </summary>
     private readonly ILogger<PuloniaRunDispatcher> _logger;
 
     /// <summary>
-    /// 任一下发运行的状态、消息或连接状态变化后触发。可能在管道后台线程触发，界面订阅方需要切回 UI 线程。
+    /// Triggered when any issued running status, message or connection status changes. It may be triggered in the pipeline background thread, and the interface subscriber needs to switch back to the UI thread.
     /// </summary>
     public event EventHandler? Changed;
 
     /// <summary>
-    /// 建立下发客户端；构造时不取得通信通道。
+    /// Create a delivery client; do not obtain the communication channel during construction.
     /// </summary>
-    /// <param name="transportFactory">首次使用时取得通信通道的工厂</param>
-    /// <param name="timeProvider">时钟；为空时使用系统时钟</param>
-    /// <param name="logger">日志；为空时不记录</param>
+    /// <param name="transportFactory">The factory that obtained the communication channel when using it for the first time</param>
+    /// <param name="timeProvider">clock; when empty, use system clock </param>
+    /// <param name="logger">Log; no record if empty </param>
     public PuloniaRunDispatcher(Func<IPuloniaRunTransport> transportFactory, TimeProvider? timeProvider = null,
         ILogger<PuloniaRunDispatcher>? logger = null)
     {
@@ -62,7 +62,7 @@ public sealed class PuloniaRunDispatcher
     }
 
     /// <summary>
-    /// 取得通信通道，并在首次取得时订阅子实例断开通知。
+    /// Obtain the communication channel and subscribe to child instance disconnect notifications when first acquired.
     /// </summary>
     private IPuloniaRunTransport Transport
     {
@@ -81,24 +81,24 @@ public sealed class PuloniaRunDispatcher
     }
 
     /// <summary>
-    /// 实例端点的显示名：主实例、桌面分身或“云原神 · 实例名”。
+    /// The display name of the instance endpoint: master instance, desktop clone, or "Yun Yuanshen · Instance Name".
     /// </summary>
-    /// <param name="endpoint">实例端点</param>
-    /// <returns>界面显示名称</returns>
+    /// <param name="endpoint">Instance endpoint</param>
+    /// <returns>Interface display name</returns>
     public static string Describe(InstanceEndpoint endpoint) => endpoint.InstanceType switch
     {
-        BetterGiInstanceType.Primary => "主实例",
-        BetterGiInstanceType.ChildSession => "桌面分身",
-        BetterGiInstanceType.WebView when !string.IsNullOrWhiteSpace(endpoint.InstanceName) => "云原神 · " + endpoint.InstanceName,
-        BetterGiInstanceType.WebView => $"云原神（进程 {endpoint.ProcessId}）",
-        _ => $"子实例（进程 {endpoint.ProcessId}）"
+        BetterGiInstanceType.Primary => "master instance",
+        BetterGiInstanceType.ChildSession => "Virtual Desktop",
+        BetterGiInstanceType.WebView when !string.IsNullOrWhiteSpace(endpoint.InstanceName) => "Yunyuanshen ·" + endpoint.InstanceName,
+        BetterGiInstanceType.WebView => $"Yunyuanshen (process {endpoint.ProcessId})",
+        _ => $"Child instance (process {endpoint.ProcessId})"
     };
 
     /// <summary>
-    /// 实例端点对应的实例键；云原神实例名无效时为 null。
+    /// The instance key corresponding to the instance endpoint; null when the Yuanyuanshen instance name is invalid.
     /// </summary>
-    /// <param name="endpoint">实例端点</param>
-    /// <returns>实例键或 null</returns>
+    /// <param name="endpoint">Instance endpoint</param>
+    /// <returns>Instance key or null</returns>
     public static string? TryGetInstanceKey(InstanceEndpoint endpoint)
     {
         try
@@ -112,25 +112,25 @@ public sealed class PuloniaRunDispatcher
     }
 
     /// <summary>
-    /// 把一次运行整次下发到子实例：子实例读取共享计划、核对修订号、固定快照并放入它自己的队列后返回运行 ID。
-    /// 之后的状态由子实例上报，主实例只显示。
+    /// Deliver a run in its entirety to a child instance: the child instance reads the shared plan, checks the revision number, pins the snapshot, and returns the run ID after placing it in its own queue.
+    /// Subsequent statuses are reported by the sub-instance and only displayed by the main instance.
     /// </summary>
-    /// <param name="target">在线子实例</param>
-    /// <param name="planId">已保存的计划 ID</param>
-    /// <param name="planRevision">保存后的计划修订号</param>
-    /// <param name="targetTaskId">执行范围；为空表示整个计划</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>子实例生成的运行 ID</returns>
-    /// <exception cref="InvalidOperationException">子实例不在线或拒绝（计划已变更、计划无效等，原因在消息中）</exception>
+    /// <param name="target">Online sub-instance</param>
+    /// <param name="planId">Saved Plan ID</param>
+    /// <param name="planRevision">The saved plan revision number</param>
+    /// <param name="targetTaskId">Execution scope; empty means the entire plan </param>
+    /// <param name="ct">Cancel token</param>
+    /// Run ID </returns> generated by <returns> sub-instance
+    /// <exception cref="InvalidOperationException">The child instance is not online or rejected (the plan has changed, the plan is invalid, etc., the reason is in the message) </exception>
     public async Task<string> SubmitAsync(InstanceEndpoint target, string planId, long planRevision,
         string? targetTaskId = null, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(target);
         if (target.InstanceType == BetterGiInstanceType.Primary)
-            throw new ArgumentException("一步下发只能发给子实例。", nameof(target));
-        var instance = TryGetInstanceKey(target) ?? throw new InvalidOperationException("无法识别执行实例。");
+            throw new ArgumentException("One-step delivery can only be sent to sub-instances.", nameof(target));
+        var instance = TryGetInstanceKey(target) ?? throw new InvalidOperationException("Unable to identify execution instance.");
 
-        // 1. 子实例校验修订号并入队后才响应；准备失败的原因随失败响应返回
+        // 1. The child instance verifies the revision number and merges it into the queue before responding; the reason for the failure of preparation is returned with the failure response.
         var response = await Transport.SubmitRunAsync(target, new PuloniaRunSubmitRequest
         {
             PlanId = planId,
@@ -138,9 +138,9 @@ public sealed class PuloniaRunDispatcher
             TargetTaskId = targetTaskId
         }, ct).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(response.RunId))
-            throw new InvalidOperationException("子实例没有返回运行 ID。");
+            throw new InvalidOperationException("The child instance did not return a run ID.");
 
-        // 2. 开始跟踪；子实例的状态上报可能先于本响应到达，已有记录时保留它
+        // 2. Start tracking; the status report of the sub-instance may arrive before this response. If there is a record, keep it.
         lock (_gate)
         {
             _runs.TryAdd(response.RunId, new PuloniaDispatchedRun
@@ -151,53 +151,53 @@ public sealed class PuloniaRunDispatcher
                 Instance = instance,
                 InstanceName = Describe(target),
                 Status = PuloniaTaskRunStatus.Queued,
-                Message = "已下发，等待子实例执行。",
+                Message = "It has been issued and is waiting for execution by the sub-instance.",
                 SubmittedAt = _timeProvider.GetUtcNow()
             });
         }
-        _logger.LogInformation("已把 Pulonia 计划 {PlanId} 下发到 {Instance}，运行 {RunId}", planId, Describe(target), response.RunId);
+        _logger.LogInformation("Pulonia plan {PlanId} has been distributed to {Instance} and run {RunId}", planId, Describe(target), response.RunId);
         RaiseChanged();
         return response.RunId;
     }
 
     /// <summary>
-    /// 请求子实例停止一个由本实例下发的运行；子实例只发出取消、立即响应，最终状态随后上报。
-    /// 运行已结束时直接返回。
+    /// Request the sub-instance to stop a run issued by this instance; the sub-instance only issues cancellation and immediate response, and the final status is reported subsequently.
+    /// Return directly when the run has ended.
     /// </summary>
-    /// <param name="runId">运行 ID</param>
-    /// <param name="ct">取消令牌</param>
-    /// <exception cref="KeyNotFoundException">不是本实例下发（或得知）的运行</exception>
-    /// <exception cref="InvalidOperationException">连接已断开，或子实例拒绝</exception>
+    /// <param name="runId">Run ID</param>
+    /// <param name="ct">Cancel token</param>
+    /// <exception cref="KeyNotFoundException"> is not a run issued (or learned) by this instance </exception>
+    /// <exception cref="InvalidOperationException">The connection was disconnected, or the child instance refused </exception>
     public async Task CancelAsync(string runId, CancellationToken ct = default)
     {
         PuloniaDispatchedRun? run;
         lock (_gate)
             _runs.TryGetValue(runId, out run);
         if (run is null)
-            throw new KeyNotFoundException($"运行 {runId} 不是本实例下发的运行。");
+            throw new KeyNotFoundException($"Run {runId} is not a run issued by this instance.");
         if (!run.IsActive)
             return;
         if (run.IsDisconnected)
-            throw new InvalidOperationException($"与“{run.InstanceName}”的连接已断开，无法远程停止，请在该实例的界面停止。");
+            throw new InvalidOperationException($"The connection with '{run.InstanceName}' has been disconnected and cannot be stopped remotely. Please stop it on the interface of this instance.");
 
         await Transport.CancelRunAsync(run.Endpoint, new PuloniaRunCancelRequest { RunId = runId }, ct).ConfigureAwait(false);
-        // 先显示“已请求停止”；子实例的结束上报可能已经先到，此时保留上报的状态
+        // "Stop requested" is displayed first; the end report of the sub-instance may have arrived first, and the reported status is retained at this time.
         lock (_gate)
         {
             if (_runs.TryGetValue(runId, out var current) && current.Status is PuloniaTaskRunStatus.Queued or PuloniaTaskRunStatus.Running)
                 _runs[runId] = current with
                 {
                     Status = PuloniaTaskRunStatus.Cancelling,
-                    Message = "已请求停止，等待子实例结束运行。"
+                    Message = "Stop requested, waiting for the child instance to finish running."
                 };
         }
         RaiseChanged();
     }
 
     /// <summary>
-    /// 按提交时间倒序列出跟踪中的下发运行。
+    /// Lists the release runs in the trace in reverse order of submission time.
     /// </summary>
-    /// <returns>运行状态的快照</returns>
+    /// <returns>Snapshot of running status</returns>
     public IReadOnlyList<PuloniaDispatchedRun> ListRuns()
     {
         lock (_gate)
@@ -205,28 +205,28 @@ public sealed class PuloniaRunDispatcher
     }
 
     /// <summary>
-    /// 实例通信层收到子实例的 <c>pulonia.run.changed</c> 时调用：更新状态并清除“连接断开”。
-    /// 主实例重启后由子实例补发得知的运行同样开始跟踪；同一运行 ID 来自其他实例的上报被忽略。
+    /// Called when the instance communication layer receives <c>pulonia.run.changed</c> from the child instance: update the status and clear "Connection Disconnected".
+    /// After the main instance is restarted, the runs that are reissued by the sub-instance will also be tracked; reports from other instances with the same run ID will be ignored.
     /// </summary>
-    /// <param name="source">发送上报的子实例端点</param>
-    /// <param name="report">运行状态</param>
-    /// <exception cref="ArgumentException">上报缺少运行 ID 或计划 ID</exception>
+    /// <param name="source">Send the reported sub-instance endpoint </param>
+    /// <param name="report">Running status</param>
+    /// <exception cref="ArgumentException">Report missing run ID or plan ID</exception>
     public void ReceiveChanged(InstanceEndpoint source, PuloniaRunChangedReport report)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(report);
         if (string.IsNullOrWhiteSpace(report.RunId) || string.IsNullOrWhiteSpace(report.PlanId))
-            throw new ArgumentException("Pulonia 运行状态上报缺少运行 ID 或计划 ID。");
+            throw new ArgumentException("Pulonia run status report is missing run ID or plan ID.");
         var instance = TryGetInstanceKey(source);
         if (instance is null)
             return;
-        // 确保已订阅断开通知：主实例重启后可能还没有下发过就先收到补发
+        // Make sure you have subscribed to the disconnection notification: after the main instance is restarted, it may receive the reissue before it has been issued.
         _ = Transport;
 
         lock (_gate)
         {
             _runs.TryGetValue(report.RunId, out var existing);
-            // 运行 ID 只属于执行它的实例；来自其他实例的同名上报不可能是这个运行
+            // The run ID only belongs to the instance that executes it; reports with the same name from other instances cannot be this run
             if (existing is not null && existing.Instance != instance)
                 return;
             _runs[report.RunId] = new PuloniaDispatchedRun
@@ -249,9 +249,9 @@ public sealed class PuloniaRunDispatcher
     }
 
     /// <summary>
-    /// 子实例断开：它上面未结束的运行改为“连接断开，状态未知”；运行本身不受影响，仍在子实例继续。
+    /// The sub-instance is disconnected: the unfinished run on it is changed to "Connection disconnected, status unknown"; the run itself is not affected and continues on the sub-instance.
     /// </summary>
-    /// <param name="endpoint">断开的子实例端点</param>
+    /// <param name="endpoint">Disconnected child instance endpoint </param>
     private void OnChildInstanceDisconnected(InstanceEndpoint endpoint)
     {
         var changed = false;
@@ -271,7 +271,7 @@ public sealed class PuloniaRunDispatcher
     }
 
     /// <summary>
-    /// 通知订阅方；订阅方异常不影响实例通信与跟踪。
+    /// Notify subscribers; subscriber exceptions do not affect instance communication and tracking.
     /// </summary>
     private void RaiseChanged()
     {
@@ -281,7 +281,7 @@ public sealed class PuloniaRunDispatcher
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "通知 Pulonia 下发运行变化失败");
+            _logger.LogWarning(ex, "Notify Pulonia of failure to deliver running changes");
         }
     }
 }

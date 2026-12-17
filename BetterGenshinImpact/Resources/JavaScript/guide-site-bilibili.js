@@ -1,6 +1,6 @@
-// BetterGI 悬浮小窗：B 站站点适配（见 Docs/design/guide-window.md 7.3 节）。
-// 只登记适配对象，由 guide-bridge.js 调用。选择器与页面结构以 2026-10 的 B 站页面为准，改版时只需改这个文件。
-// 任何一项适配失败都返回 null / false，由播放桥回退到通用控制，不影响页面本身。
+// BetterGI floating window: Bilibili site adaptation (see Docs/design/guide-window.md section 7.3).
+// Only the adaptation object is registered, called by guide-bridge.js. The selector and page structure are based on the 2026-10 B site page. You only need to change this file when revising.
+// If any adaptation fails, null/false will be returned, and the playback bridge will fall back to general control without affecting the page itself.
 (() => {
     'use strict';
     if (window.top !== window) {
@@ -9,12 +9,12 @@
 
     const sites = window.__bgiGuideSites = window.__bgiGuideSites || [];
 
-    /** 查询单个元素 */
+    /** Query a single element */
     const q = (selector, root) => (root || document).querySelector(selector);
-    /** 查询元素列表 */
+    /** Query element list */
     const qa = (selector, root) => Array.from((root || document).querySelectorAll(selector));
 
-    /** 页面初始数据；页内跳转后可能仍是上一个视频的数据，使用前要与网址核对 */
+    /** Initial data of the page; after jumping within the page, it may still be the data of the previous video. Please check with the URL before use. */
     const initialState = () => {
         try {
             return window.__INITIAL_STATE__ || null;
@@ -23,7 +23,7 @@
         }
     };
 
-    /** 从网址解析 BV、av、番剧编号与分 P */
+    /** Parse BV, AV, drama number and score from URL P */
     const parseUrl = () => {
         const url = new URL(location.href);
         const bv = /\/video\/(BV[0-9A-Za-z]{10})/.exec(url.pathname);
@@ -39,7 +39,7 @@
         };
     };
 
-    /** 当前视频的数据（与网址中的 BV 号一致时） */
+    /** Data of the current video (when consistent with the BV number in the URL) */
     const videoData = (u) => {
         const s = initialState();
         const data = s && s.videoData;
@@ -49,14 +49,14 @@
         return data;
     };
 
-    /** 去掉标题中的站点后缀 */
+    /** Remove site suffix from title */
     const cleanTitle = (title) => (title || '')
         .replace(/_哔哩哔哩_bilibili$/, '')
         .replace(/_bilibili$/i, '')
         .replace(/-哔哩哔哩.*$/, '')
         .trim();
 
-    /** 视频标识与标题 */
+    /** Video logo and title */
     const info = () => {
         const u = parseUrl();
         let key = null;
@@ -79,7 +79,7 @@
         return { videoKey: key, title };
     };
 
-    /** 合集列表中的当前项：优先按 data-key 与 BV 号匹配 */
+    /** The current item in the collection list: match the BV number first by data-key */
     const podItems = () => qa('.video-pod__list .video-pod__item');
     const activePodIndex = (items, bv) => {
         let index = items.findIndex((item) => bv && item.getAttribute('data-key') === bv);
@@ -89,7 +89,7 @@
         return index;
     };
 
-    /** 分集信息：分 P、合集、番剧 */
+    /** Episode information: P, collection, drama */
     const episode = () => {
         const u = parseUrl();
         const data = videoData(u);
@@ -112,7 +112,7 @@
         return null;
     };
 
-    /** 切换到相邻的一集，首尾不循环 */
+    /** Switch to an adjacent episode without looping from beginning to end */
     const switchEpisode = (offset) => {
         const u = parseUrl();
         const ep = episode();
@@ -126,7 +126,7 @@
             if (target < 1 || target > ep.count) {
                 return missing;
             }
-            // 设置相邻的 p 参数正常导航，保留其他参数，移除旧的时间定位
+            // Set adjacent p parameters for normal navigation, retain other parameters, and remove old time positioning
             const url = new URL(location.href);
             url.searchParams.set('p', String(target));
             url.searchParams.delete('t');
@@ -161,10 +161,10 @@
         return missing;
     };
 
-    /** 播放器容器 */
+    /** player container */
     const container = () => q('.bpx-player-container');
 
-    /** 是否处于网页全屏或全屏；播放器尚未加载时返回 null */
+    /** Whether the webpage is in full screen or full screen; returns null if the player has not loaded yet */
     const isImmersive = () => {
         const c = container();
         if (!c) {
@@ -174,7 +174,7 @@
         return mode === 'web' || mode === 'full';
     };
 
-    /** 进入或退出网页全屏；播放器尚未加载时返回 false，由播放桥稍后重试 */
+    /** Enter or exit full-screen webpage; return false when the player has not been loaded, and the playback bridge will try again later. */
     const setImmersive = (on) => {
         const button = q('.bpx-player-ctrl-web');
         const current = isImmersive();
@@ -187,7 +187,7 @@
         return true;
     };
 
-    /** 播放器字幕层文本；没有字幕层时返回 null，由播放桥读取 HTML5 字幕轨道 */
+    /** Player subtitle layer text; returns null if there is no subtitle layer, and the HTML5 subtitle track is read by the playback bridge */
     const readSubtitle = () => {
         let nodes = qa('.bili-subtitle-x-subtitle-panel-text');
         if (!nodes.length) {
@@ -199,14 +199,14 @@
         return nodes.map((node) => (node.textContent || '').trim()).filter((text) => text).join('\n');
     };
 
-    /** 开启字幕浮窗时隐藏播放器内的字幕：只改可见性，文本仍可读取 */
+    /** Hide the subtitles in the player when the subtitle floating window is turned on: only the visibility is changed, the text can still be read */
     const subtitleHideCss = '.bili-subtitle-x-subtitle-panel, .bpx-player-subtitle-panel-wrap, .bpx-player-subtitle-wrap { opacity: 0 !important; }';
 
-    /** 已处理过自动开启字幕的视频，本集内用户手动关闭或改语言后不再干预 */
+    /** Videos that automatically turn on subtitles have been processed. In this episode, the user manually turned them off or changed the language and no longer intervened. */
     let subtitleHandledKey = null;
     let subtitleTimer = 0;
 
-    /** 自动开启中文字幕：普通中文优先，其次 AI 中文；最多等待约 30 秒 */
+    /** Automatically turn on Chinese subtitles: Normal Chinese first, followed by AI Chinese; wait for about 30 seconds at most */
     const enableChineseSubtitle = () => {
         const key = info().videoKey;
         if (!key || subtitleHandledKey === key) {
@@ -243,16 +243,16 @@
         }, 1000);
     };
 
-    /** 弹幕开关的复选框 */
+    /** Checkbox for barrage switch */
     const danmakuInput = () => q('.bui-danmaku-switch-input') || q('.bpx-player-dm-switch input');
 
-    /** 弹幕是否开启；没有开关时返回 null */
+    /** Whether the barrage is turned on; returns null if there is no switch */
     const getDanmaku = () => {
         const input = danmakuInput();
         return input ? !!input.checked : null;
     };
 
-    /** 开关弹幕 */
+    /** Switch barrage */
     const setDanmaku = (on) => {
         const input = danmakuInput();
         if (!input) {
@@ -264,7 +264,7 @@
         return on;
     };
 
-    /** 播放器中的视频元素（部分视频使用 bwp-video 自定义元素） */
+    /** Video element in the player (some videos use bwp-video custom element) */
     const findVideo = () => q('.bpx-player-video-wrap video, .bpx-player-video-wrap bwp-video');
 
     sites.push({

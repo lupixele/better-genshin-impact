@@ -3,17 +3,17 @@ using System.Globalization;
 namespace BetterGenshinImpact.Helpers;
 
 /// <summary>
-/// 把字节数格式化为便于阅读的文本，例如 0 B、512 KB、23.4 MB、1.9 GB
+/// Format the byte count into human-readable text, such as 0 B, 512 KB, 23.4 MB, 1.9 GB
 /// </summary>
 public static class ByteSizeFormatter
 {
     /// <summary>
-    /// 依次使用的单位
+    /// units used in sequence
     /// </summary>
     private static readonly string[] Units = ["B", "KB", "MB", "GB", "TB"];
 
     /// <summary>
-    /// 格式化字节数：小于 100 时保留一位小数，否则取整
+    /// Number of formatted bytes: If less than 100, keep one decimal place, otherwise round up
     /// </summary>
     public static string Format(long bytes)
     {

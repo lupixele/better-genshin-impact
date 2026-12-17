@@ -13,15 +13,15 @@ namespace BetterGenshinImpact.GameTask.AutoFight;
 public class AutoFightParam : BaseTaskParam
 {
     /// <summary>
-    /// 配置根。参数类可以被脚本和界面直接 new，没有创建方可以传配置，暂时读配置根（见 task-context-removal.md 第 5 节）
+    /// Configure root. Parameter classes can be directly new by scripts and interfaces. No creator can pass the configuration and temporarily read the configuration root (see section 5 of task-context-removal.md).
     /// </summary>
     private static AllConfig Config => ConfigService.Config!;
 
     /// <summary>
-    /// 自动连招（LLM 行为树）策略的固定名称；该名称不对应任何策略文件，
-    /// 命中时由 ComboCombatTaskFactory 路由到 AutoComboRunTask，并复用此名称作为 CombatStrategyPath
+    /// The fixed name of the automatic combo (LLM behavior tree) strategy; this name does not correspond to any strategy file.
+    /// Routed by ComboCombatTaskFactory to AutoComboRunTask on hit and reuses this name as CombatStrategyPath
     /// </summary>
-    public const string ComboStrategyName = "自动连招（实验）";
+    public const string ComboStrategyName = "Automatic combo (experimental)";
 
     public class FightFinishDetectConfig
     {
@@ -75,13 +75,13 @@ public class AutoFightParam : BaseTaskParam
     public DamageNumberRecognitionMode DamageNumberRecognitionMode { get; set; } = DamageNumberRecognitionMode.Color;
 
     /// <summary>
-    /// 基于经验值判断是否执行战后拾取
+    /// Determine whether to perform post-battle pickup based on experience value
     /// </summary>
     public bool ExpBasedPickupEnabled { get; set; } = false;
 
     /// <summary>
-    /// 公共无参构造：使用全局自动战斗配置中的策略和设置，行为与 <c>AutoFightParam((string?)null)</c> 完全一致。
-    /// 供参数 JSON 反序列化、独立任务合同的 new() 约束，以及脚本和 C# 中的 <c>new AutoFightParam()</c> / 对象初始化器使用。
+    /// Public no-argument construct: uses the strategies and settings in the global auto-fight configuration, and behaves exactly the same as <c>AutoFightParam((string?)null)</c>.
+    /// Used by parameter JSON deserialization, new() constraints of independent task contracts, and <c>new AutoFightParam()</c> / object initializers in scripts and C#.
     /// </summary>
     public AutoFightParam() : this((string?)null)
     {
@@ -94,9 +94,9 @@ public class AutoFightParam : BaseTaskParam
     }
 
     /// <summary>  
-    /// 设置战斗策略路径
+    /// Set combat strategy path
     /// </summary>  
-    /// <param name="strategyName">策略名称</param>  
+    /// <param name="strategyName">Policy Name</param>  
     public void SetCombatStrategyPath(string? strategyName = null)
     {
         if (string.IsNullOrEmpty(strategyName))
@@ -108,10 +108,10 @@ public class AutoFightParam : BaseTaskParam
     }
 
     /// <summary>
-    /// 解析策略文件路径，优先检测 .json，未命中则回退 .txt；同时支持自动选择、连招和键鼠录制。
+    /// Parses the policy file path, detects .json first, and falls back to .txt if it fails; it also supports automatic selection, combos, and keyboard and mouse recording.
     /// </summary>
-    /// <param name="strategyName">策略名称、规范引用值或绝对路径。</param>
-    /// <returns>完整路径及类型标识（json / txt / combo / keymouse）。</returns>
+    /// <param name="strategyName">Policy name, canonical reference value, or absolute path. </param>
+    /// <returns>Full path and type identifier (json/txt/combo/keymouse). </returns>
     public static (string path, string type) ResolveStrategyPath(string strategyName)
     {
         var strategy = CombatStrategyResolver.Parse(strategyName);

@@ -10,34 +10,34 @@ using Microsoft.Extensions.Logging;
 
 namespace BetterGenshinImpact.Service;
 
-/// <summary>把核心事件投影为页面状态快照；只读事件，不参与 OCR、候选接受或音频调度。</summary>
+/// <summary> Projects core events as page state snapshots; read-only events, does not participate in OCR, candidate acceptance, or audio scheduling. </summary>
 public sealed partial class QuestVoiceService
 {
-    /// <summary>最近事件列表最大保留条数。</summary>
+    /// <summary>The maximum number of items retained in the recent event list. </summary>
     private const int MaxRecentEvents = 8;
-    /// <summary>保护显示快照与本轮进度状态。</summary>
+    /// <summary>Protect the display snapshot and progress status of this round. </summary>
     private readonly object _statusGate = new();
-    /// <summary>有限诊断行，避免独立复制日志系统。</summary>
+    /// <summary>Limited diagnostic lines to avoid independent replication of the log system. </summary>
     private readonly Queue<string> _diagnostics = new();
-    /// <summary>与悬浮摘要共用的周期、视觉版本与语音代际判定，区分新旧对白轮次。</summary>
+    /// <summary>The cycle, visual version and voice generation determination shared with the floating summary distinguish the old and new dialogue rounds. </summary>
     private readonly DialogueVersionTracker _versions = new();
-    /// <summary>当前正式接受的候选身份（Epoch, Revision, SourceSequence）。</summary>
+    /// <summary>Current officially accepted candidate status (Epoch, Revision, SourceSequence). </summary>
     private (long Epoch, long Revision, long Source)? _acceptedCandidate;
-    /// <summary>当前正在播放的候选身份（Epoch, Revision, SourceSequence）。</summary>
+    /// <summary>The currently playing candidate identity (Epoch, Revision, SourceSequence). </summary>
     private (long Epoch, long Revision, long Source)? _playingCandidate;
-    /// <summary>当前是否处于对白画面及是否有音频正在输出。</summary>
+    /// <summary>Whether you are currently in the dialogue screen and whether audio is being output. </summary>
     private bool _inDialogue, _isPlayingAudio;
-    /// <summary>最近一次记录的界面事件内容，避免稳定画面重复刷屏。</summary>
+    /// <summary>The latest recorded interface event content to avoid repeated screen refreshes for stable images. </summary>
     private string? _lastEventText;
-    /// <summary>线程间只发布完整快照。</summary>
+    /// <summary>Only complete snapshots are published between threads. </summary>
     private QuestVoiceStatus _status = new();
 
-    /// <summary>读取完整的真实状态快照。</summary>
+    /// <summary>Read a complete snapshot of the true state. </summary>
     public QuestVoiceStatus Status { get { lock (_statusGate) return _status; } }
-    /// <summary>回调可能来自工作线程，订阅方必须异步投递 UI。</summary>
+    /// <summary>The callback may come from a worker thread, and the subscriber must deliver the UI asynchronously. </summary>
     public event Action<QuestVoiceStatus>? Changed;
 
-    /// <summary>新会话开始前清空上一轮的版本与候选标记。</summary>
+    /// <summary>Clear the previous round of versions and candidate tags before starting a new session. </summary>
     private void ResetProjection()
     {
         lock (_statusGate)
@@ -50,7 +50,7 @@ public sealed partial class QuestVoiceService
             _lastEventText = null;
         }
     }
-    /// <summary>OCR 状态来自实际事件，正文只显示正式接受的候选。</summary>
+    /// <summary>OCR status is from actual events, the text only shows officially accepted candidates. </summary>
     private void OnFrameEvent(ContinuousFrameEvent value)
     {
         _overlay.OnFrame(value);
@@ -59,10 +59,10 @@ public sealed partial class QuestVoiceService
             case ContinuousFrameEventKind.Started:
                 Update(s => ResetStages(s) with
                 {
-                    OverallStatus = "等待对白",
+                    OverallStatus = "waiting for dialogue",
                     OverallStatusState = QuestVoiceStageState.InProgress,
-                    DialogueState = "等待对白",
-                    StageSummary = "当前阶段：等待检测到原神对话界面"
+                    DialogueState = "waiting for dialogue",
+                    StageSummary = "Current stage: Waiting for Genshin Impact dialogue interface to be detected"
                 });
                 break;
 
@@ -82,7 +82,7 @@ public sealed partial class QuestVoiceService
                     hasAcceptedCurrent = _acceptedCandidate is { } acc
                         && acc.Epoch == value.Epoch;
                 }
-                if (enteredDialogue) RecordEvent("检测到对话界面");
+                if (enteredDialogue) RecordEvent("Conversation interface detected");
                 Update(s =>
                 {
                     var next = s with { Layout = layoutText };
@@ -90,11 +90,11 @@ public sealed partial class QuestVoiceService
                     {
                         next = next with
                         {
-                            OverallStatus = string.IsNullOrEmpty(next.Error) ? "运行中" : "异常",
+                            OverallStatus = string.IsNullOrEmpty(next.Error) ? "Running" : "abnormal",
                             OverallStatusState = string.IsNullOrEmpty(next.Error) ? QuestVoiceStageState.Completed : QuestVoiceStageState.Failed,
                             SceneStage = QuestVoiceStageState.Completed,
-                            DialogueState = "已检测到对话界面（等待对白稳定）",
-                            StageSummary = "当前阶段：已检测到对话界面，等待对白稳定"
+                            DialogueState = "Dialogue interface detected (wait for dialogue to stabilize)",
+                            StageSummary = "Current stage: The dialogue interface has been detected, waiting for the dialogue to stabilize"
                         };
                     }
                     return next;
@@ -107,7 +107,7 @@ public sealed partial class QuestVoiceService
                 lock (_statusGate)
                 {
                     if (!AdvanceVersion(value.Epoch, value.Revision, value.SemanticGeneration)) return;
-                    // 普通画面变化仅重做观察/OCR，不回退正在合成或播放的语音阶段。
+                    // Ordinary picture changes only redo observation/OCR, and do not roll back the speech stage that is being synthesized or played.
                     if (_acceptedCandidate is not null) break;
                     inDialogueNow = _inDialogue;
                     playingNow = _isPlayingAudio;
@@ -120,8 +120,8 @@ public sealed partial class QuestVoiceService
                     RoutingStage = QuestVoiceStageState.Pending,
                     TtsStage = QuestVoiceStageState.Pending,
                     PlaybackStage = playingNow ? QuestVoiceStageState.InProgress : QuestVoiceStageState.Pending,
-                    DialogueState = inDialogueNow ? "对白更新，等待文字稳定" : "等待对白",
-                    StageSummary = inDialogueNow ? "当前阶段：检测到对白变化，等待文字稳定" : "当前阶段：等待检测到原神对话界面"
+                    DialogueState = inDialogueNow ? "Dialogue updated, waiting for the text to stabilize" : "waiting for dialogue",
+                    StageSummary = inDialogueNow ? "Current stage: Dialogue changes detected, waiting for text to stabilize" : "Current stage: Waiting for Genshin Impact dialogue interface to be detected"
                 });
                 break;
 
@@ -133,7 +133,7 @@ public sealed partial class QuestVoiceService
                     if (!AdvanceVersion(value.Epoch, value.Revision, value.SemanticGeneration)) return;
                     _inDialogue = true;
                     playingDuringOcr = _isPlayingAudio;
-                    // 已接受语音身份跨视觉重检保持有效，不回退流程节点。
+                    // Accepted voice identities remain valid across visual rechecks and do not roll back process nodes.
                     skipRecheck = _acceptedCandidate is { } acc
                         && acc.Epoch == value.Epoch;
                 }
@@ -141,7 +141,7 @@ public sealed partial class QuestVoiceService
                 {
                     Update(s => s with
                     {
-                        OverallStatus = string.IsNullOrEmpty(s.Error) ? "运行中" : "异常",
+                        OverallStatus = string.IsNullOrEmpty(s.Error) ? "Running" : "abnormal",
                         OverallStatusState = string.IsNullOrEmpty(s.Error) ? QuestVoiceStageState.Completed : QuestVoiceStageState.Failed,
                         SceneStage = QuestVoiceStageState.Completed,
                         OcrStage = QuestVoiceStageState.InProgress,
@@ -149,9 +149,9 @@ public sealed partial class QuestVoiceService
                         RoutingStage = QuestVoiceStageState.Pending,
                         TtsStage = QuestVoiceStageState.Pending,
                         PlaybackStage = playingDuringOcr ? QuestVoiceStageState.InProgress : QuestVoiceStageState.Pending,
-                        Ocr = "识别中",
-                        DialogueState = "正在识别对白",
-                        StageSummary = "当前阶段：正在进行 OCR 识别"
+                        Ocr = "Recognizing",
+                        DialogueState = "Recognizing dialogue",
+                        StageSummary = "Current stage: OCR recognition in progress"
                     });
                 }
                 break;
@@ -168,15 +168,15 @@ public sealed partial class QuestVoiceService
                 {
                     Update(s => s with
                     {
-                        Ocr = "识别失败：" + value.Detail,
+                        Ocr = "Recognition failed:" + value.Detail,
                         OcrStage = QuestVoiceStageState.Failed,
-                        DialogueState = "OCR 识别异常",
-                        StageSummary = "当前阶段：OCR 识别失败"
+                        DialogueState = "OCR recognition exception",
+                        StageSummary = "Current stage: OCR recognition failed"
                     });
                 }
                 else if (!isAcceptedRevision)
                 {
-                    Update(s => s with { Ocr = "识别已返回" });
+                    Update(s => s with { Ocr = "Identification has returned" });
                 }
                 break;
 
@@ -192,10 +192,10 @@ public sealed partial class QuestVoiceService
                     _inDialogue = true;
                     playingWhenAccepted = _isPlayingAudio;
                 }
-                var speakerName = string.IsNullOrWhiteSpace(ocr.Speaker) ? "未识别姓名" : ocr.Speaker.Trim();
+                var speakerName = string.IsNullOrWhiteSpace(ocr.Speaker) ? "Unidentified name" : ocr.Speaker.Trim();
                 Update(s => s with
                 {
-                    OverallStatus = "运行中",
+                    OverallStatus = "Running",
                     OverallStatusState = QuestVoiceStageState.Completed,
                     SceneStage = QuestVoiceStageState.Completed,
                     OcrStage = QuestVoiceStageState.Completed,
@@ -203,16 +203,16 @@ public sealed partial class QuestVoiceService
                     RoutingStage = QuestVoiceStageState.InProgress,
                     TtsStage = QuestVoiceStageState.Pending,
                     PlaybackStage = playingWhenAccepted ? QuestVoiceStageState.InProgress : QuestVoiceStageState.Pending,
-                    DialogueState = "已检测到稳定对白",
-                    Ocr = "已接受稳定对白",
+                    DialogueState = "Stable dialogue detected",
+                    Ocr = "Accepted stable dialogue",
                     Character = speakerName,
                     Dialogue = ocr.Dialogue,
-                    Voice = "正在匹配声线...",
-                    StageSummary = "当前阶段：OCR 与角色识别完成，正在匹配声线路由",
+                    Voice = "Matching voices...",
+                    StageSummary = "Current stage: OCR and character recognition completed, voice routing is being matched",
                     Error = ""
                 });
-                RecordEvent("OCR 识别成功");
-                RecordEvent($"识别角色：{speakerName}");
+                RecordEvent("OCR recognition successful");
+                RecordEvent($"Identify role:{speakerName}");
                 break;
 
             case ContinuousFrameEventKind.LeftDialogue:
@@ -222,19 +222,19 @@ public sealed partial class QuestVoiceService
             case ContinuousFrameEventKind.Failed:
                 Update(s => s with
                 {
-                    OverallStatus = "异常",
+                    OverallStatus = "abnormal",
                     OverallStatusState = QuestVoiceStageState.Failed,
                     SceneStage = s.OcrStage == QuestVoiceStageState.InProgress ? s.SceneStage : QuestVoiceStageState.Failed,
                     OcrStage = s.OcrStage == QuestVoiceStageState.InProgress ? QuestVoiceStageState.Failed : s.OcrStage,
-                    DialogueState = "识别异常",
-                    StageSummary = "当前阶段：画面或 OCR 识别失败"
+                    DialogueState = "Identify anomalies",
+                    StageSummary = "Current stage: Screen or OCR recognition failed"
                 });
-                Diagnose(value.Detail ?? "帧处理失败");
+                Diagnose(value.Detail ?? "Frame processing failed");
                 break;
         }
     }
 
-    /// <summary>合成和播放独立显示，合成下一句不会清掉旧句播放状态。</summary>
+    /// <summary>Synthesis and playback are displayed independently. Synthesizing the next sentence will not clear the playback status of the old sentence. </summary>
     private void OnVoiceEvent(ContinuousVoiceEvent value)
     {
         _overlay.OnVoice(value);
@@ -265,29 +265,29 @@ public sealed partial class QuestVoiceService
             {
                 Update(s => s with
                 {
-                    OverallStatus = "异常",
+                    OverallStatus = "abnormal",
                     OverallStatusState = QuestVoiceStageState.Failed,
                     PlaybackStage = QuestVoiceStageState.Failed,
-                    Playback = "播放失败",
-                    StageSummary = "当前阶段：音频播放异常",
-                    Error = value.Detail ?? "播放设备错误"
+                    Playback = "Play failed",
+                    StageSummary = "Current stage: audio playback abnormality",
+                    Error = value.Detail ?? "Playback device error"
                 });
-                Diagnose(value.Detail ?? "播放设备错误");
+                Diagnose(value.Detail ?? "Playback device error");
             }
             else if (isCurrentAccepted)
             {
                 Update(s => s with
                 {
                     PlaybackStage = value.PlaybackSucceeded ? QuestVoiceStageState.Completed : QuestVoiceStageState.Pending,
-                    Playback = value.PlaybackSucceeded ? "播放结束" : "已停止",
-                    StageSummary = value.PlaybackSucceeded ? "当前阶段：本句配音播放完成，等待下一句对白" : s.StageSummary
+                    Playback = value.PlaybackSucceeded ? "End of play" : "Stopped",
+                    StageSummary = value.PlaybackSucceeded ? "Current stage: The dubbing of this sentence has been played, waiting for the next dialogue" : s.StageSummary
                 });
             }
             else
             {
-                // 旧句播放结束时，若新句尚未开始播放，则将播放状态归位为等待播放音频。
+                // When the playback of the old sentence ends, if the new sentence has not yet started playing, the playback status will be returned to waiting for audio playback.
                 Update(s => s.PlaybackStage == QuestVoiceStageState.InProgress
-                    ? s with { PlaybackStage = QuestVoiceStageState.Pending, Playback = "等待播放音频" }
+                    ? s with { PlaybackStage = QuestVoiceStageState.Pending, Playback = "Wait for audio to play" }
                     : s);
             }
             return;
@@ -297,14 +297,14 @@ public sealed partial class QuestVoiceService
         {
             Update(s => s with
             {
-                OverallStatus = "异常",
+                OverallStatus = "abnormal",
                 OverallStatusState = QuestVoiceStageState.Failed,
                 PlaybackStage = QuestVoiceStageState.Failed,
-                Playback = "播放失败",
-                StageSummary = "当前阶段：音频播放停止异常",
-                Error = value.Detail ?? "播放设备错误"
+                Playback = "Play failed",
+                StageSummary = "Current stage: Audio playback stops abnormally",
+                Error = value.Detail ?? "Playback device error"
             });
-            Diagnose(value.Detail ?? "播放设备错误");
+            Diagnose(value.Detail ?? "Playback device error");
             return;
         }
 
@@ -327,13 +327,13 @@ public sealed partial class QuestVoiceService
                 Update(s => s with
                 {
                     RoutingStage = QuestVoiceStageState.InProgress,
-                    StageSummary = "当前阶段：正在解析角色声线路由"
+                    StageSummary = "Current stage: Analyzing character voice routing"
                 });
                 break;
 
             case ContinuousVoiceEventKind.Routed:
                 var routing = value.Work?.Routing;
-                var characterName = routing?.CanonicalName ?? value.Work?.Candidate.AcceptedName ?? "默认 NPC";
+                var characterName = routing?.CanonicalName ?? value.Work?.Candidate.AcceptedName ?? "Default NPC";
                 var voiceDisplay = FormatRoutedVoice(routing);
                 var voiceShortName = routing?.Voice.Name ?? _activeVoiceName;
                 Update(s => s with
@@ -342,9 +342,9 @@ public sealed partial class QuestVoiceService
                     Voice = voiceDisplay,
                     SpeakerStage = QuestVoiceStageState.Completed,
                     RoutingStage = QuestVoiceStageState.Completed,
-                    StageSummary = $"当前阶段：声线路由完成（{voiceDisplay}）"
+                    StageSummary = $"Current stage: Sound line routing completed ({voiceDisplay})"
                 });
-                RecordEvent($"声线路由命中：{voiceShortName}");
+                RecordEvent($"Voice routing hits: {voiceShortName}");
                 break;
 
             case ContinuousVoiceEventKind.Duplicate:
@@ -353,8 +353,8 @@ public sealed partial class QuestVoiceService
                     RoutingStage = QuestVoiceStageState.Completed,
                     TtsStage = QuestVoiceStageState.Completed,
                     PlaybackStage = QuestVoiceStageState.Completed,
-                    Tts = "同句已播，跳过重复合成",
-                    StageSummary = "当前阶段：当前对白已播放，等待下一句对白"
+                    Tts = "The same sentence has been broadcast, skip the repeated synthesis",
+                    StageSummary = "Current stage: The current dialogue has been played, waiting for the next dialogue"
                 });
                 break;
 
@@ -363,21 +363,21 @@ public sealed partial class QuestVoiceService
                 {
                     RoutingStage = QuestVoiceStageState.Completed,
                     TtsStage = QuestVoiceStageState.InProgress,
-                    Tts = streamingMode ? "流式合成中" : "合成中",
-                    Playback = playingAudio ? s.Playback : "等待播放音频",
+                    Tts = streamingMode ? "Streaming synthesis in progress" : "Synthesizing",
+                    Playback = playingAudio ? s.Playback : "Wait for audio to play",
                     StageSummary = streamingMode
-                        ? "当前阶段：正在等待流式音频首段返回"
-                        : $"当前阶段：正在请求 {_activeProviderName} 合成语音"
+                        ? "Current stage: Waiting for the first segment of streaming audio to return"
+                        : $"Current stage: Requesting {_activeProviderName} synthesized speech"
                 });
-                RecordEvent($"开始 {_activeProviderName} 合成");
+                RecordEvent($"Start {_activeProviderName} synthesis");
                 break;
 
             case ContinuousVoiceEventKind.SynthesisDraining:
                 Update(s => s with
                 {
                     TtsStage = QuestVoiceStageState.InProgress,
-                    Tts = "候选已取消，正在排空旧响应",
-                    StageSummary = "当前阶段：正在排空上一条后端合成响应"
+                    Tts = "Candidate canceled, draining old responses",
+                    StageSummary = "Current stage: Draining the previous backend synthetic response"
                 });
                 break;
 
@@ -385,24 +385,24 @@ public sealed partial class QuestVoiceService
                 var isStreamingReady = value.Detail is not null;
                 Update(s => s with
                 {
-                    // 流式首段就绪时后续音频仍在接收，因此保持 TTS 合成进行中，允许与播放重叠。
+                    // Subsequent audio is still being received while the first segment of the stream is ready, thus keeping TTS composition in progress, allowing overlap with playback.
                     TtsStage = isStreamingReady ? QuestVoiceStageState.InProgress : QuestVoiceStageState.Completed,
-                    Tts = value.Detail ?? "完整音频已就绪",
+                    Tts = value.Detail ?? "Full audio is ready",
                     StageSummary = isStreamingReady
-                        ? "当前阶段：流式音频首段已就绪，准备播放并继续接收后续音频"
-                        : "当前阶段：语音合成完成，等待开始播放"
+                        ? "Current stage: The first segment of streaming audio is ready, ready to play and continue to receive subsequent audio"
+                        : "Current stage: speech synthesis completed, waiting to start playing"
                 });
-                if (isStreamingReady) RecordEvent("等待流式音频片段");
+                if (isStreamingReady) RecordEvent("Waiting for streaming audio clip");
                 break;
 
             case ContinuousVoiceEventKind.SynthesisCompleted:
                 Update(s => s with
                 {
                     TtsStage = QuestVoiceStageState.Completed,
-                    Tts = value.Detail ?? "合成完成",
+                    Tts = value.Detail ?? "Synthesis completed",
                     StageSummary = s.PlaybackStage == QuestVoiceStageState.InProgress
-                        ? "当前阶段：语音合成已完成，正在播放音频"
-                        : "当前阶段：语音合成已完成，等待播放音频"
+                        ? "Current stage: Speech synthesis is completed and audio is playing"
+                        : "Current stage: Speech synthesis has been completed, waiting for audio to be played"
                 });
                 break;
 
@@ -415,12 +415,12 @@ public sealed partial class QuestVoiceService
                 Update(s => s with
                 {
                     PlaybackStage = QuestVoiceStageState.InProgress,
-                    Playback = "正在播放",
+                    Playback = "Now playing",
                     StageSummary = s.TtsStage == QuestVoiceStageState.InProgress
-                        ? "当前阶段：流式合成与音频播放同时进行中"
-                        : "当前阶段：正在播放音频"
+                        ? "Current stage: Streaming synthesis and audio playback are in progress at the same time"
+                        : "Current stage: Audio is playing"
                 });
-                RecordEvent("开始播放音频");
+                RecordEvent("Start playing audio");
                 break;
 
             case ContinuousVoiceEventKind.CandidateFailed:
@@ -428,41 +428,41 @@ public sealed partial class QuestVoiceService
                 var failedDuringRouting = value.Work?.Routing is null && routingMode;
                 Update(s => s with
                 {
-                    OverallStatus = "异常",
+                    OverallStatus = "abnormal",
                     OverallStatusState = QuestVoiceStageState.Failed,
                     RoutingStage = failedDuringRouting ? QuestVoiceStageState.Failed : s.RoutingStage,
                     TtsStage = failedDuringRouting ? s.TtsStage : QuestVoiceStageState.Failed,
-                    Tts = unknown ? "后端状态未知；请停止并重启后端" : "本句合成失败，等待下一句",
+                    Tts = unknown ? "Backend status unknown; please stop and restart backend" : "The synthesis of this sentence failed, waiting for the next sentence",
                     BackendUnknown = s.BackendUnknown || unknown,
                     StageSummary = unknown
-                        ? "当前阶段：合成服务状态未知，请停止配音并检查后端"
-                        : "当前阶段：本句语音合成失败，等待下一句",
-                    Error = value.Detail ?? "配音失败"
+                        ? "Current stage: The synthesis service status is unknown, please stop dubbing and check the backend"
+                        : "Current stage: Speech synthesis of this sentence failed, waiting for the next sentence",
+                    Error = value.Detail ?? "dubbing failed"
                 });
-                Diagnose(value.Detail ?? "配音失败");
+                Diagnose(value.Detail ?? "dubbing failed");
                 break;
         }
     }
 
-    /// <summary>单帧错误可恢复，完整异常进入宿主日志。</summary>
+    /// <summary>Single frame errors are recoverable, and complete exceptions are entered into the host log. </summary>
     private void OnObservationFailed(Exception exception)
     {
         _overlay.ObservationFailed(exception);
-        _logger.LogWarning(exception, "QuestVoice 单帧处理失败，继续等待下一帧");
+        _logger.LogWarning(exception, "QuestVoice single frame processing failed, continue to wait for the next frame");
         Update(s => s with
         {
-            OverallStatus = "异常",
+            OverallStatus = "abnormal",
             OverallStatusState = QuestVoiceStageState.Failed,
             OcrStage = QuestVoiceStageState.Failed,
-            DialogueState = "单帧识别异常",
-            StageSummary = "当前阶段：本帧识别异常，继续等待下一帧",
-            Ocr = "本帧失败，等待下一帧",
+            DialogueState = "Single frame recognition exception",
+            StageSummary = "Current stage: This frame recognizes abnormality, continue to wait for the next frame",
+            Ocr = "This frame failed, waiting for the next frame",
             Error = exception.Message
         });
         Diagnose(exception.Message);
     }
 
-    /// <summary>处理确认离开对白界面时的状态复位。</summary>
+    /// <summary>Handle the status reset when confirming leaving the dialogue interface. </summary>
     private void HandleLeftDialogue(long epoch, long? revision, long semanticGeneration)
     {
         var wasInDialogue = false;
@@ -475,24 +475,24 @@ public sealed partial class QuestVoiceService
         }
         Update(s => ResetStages(s) with
         {
-            OverallStatus = s.IsRunning && string.IsNullOrEmpty(s.Error) && !s.BackendUnknown ? "等待对白" : s.OverallStatus,
+            OverallStatus = s.IsRunning && string.IsNullOrEmpty(s.Error) && !s.BackendUnknown ? "waiting for dialogue" : s.OverallStatus,
             OverallStatusState = s.IsRunning && string.IsNullOrEmpty(s.Error) && !s.BackendUnknown
                 ? QuestVoiceStageState.InProgress : s.OverallStatusState,
-            DialogueState = s.IsRunning ? "等待对白" : "未运行",
-            Ocr = "已离开对白",
-            StageSummary = "当前阶段：已离开对话界面，等待下一段对白"
+            DialogueState = s.IsRunning ? "waiting for dialogue" : "Not running",
+            Ocr = "Dialogue left",
+            StageSummary = "Current stage: You have left the dialogue interface and are waiting for the next dialogue."
         });
-        if (wasInDialogue) RecordEvent("已离开对话界面");
+        if (wasInDialogue) RecordEvent("Have left the conversation interface");
     }
 
-    /// <summary>生成实际声线路由展示文本，明确区分映射命中、固定默认声线与兜底原因。</summary>
+    /// <summary>Generate actual voice route display text, clearly distinguishing mapping hits, fixed default voice lines, and reasons for hiding. </summary>
     private string FormatRoutedVoice(VoiceRoutingResult? routing) =>
         QuestVoiceStatus.FormatRoutedVoice(routing, _activeVoiceName);
 
-    /// <summary>检查事件是否早于当前已推进的对白周期和视觉版本。</summary>
+    /// <summary> Checks if the event is earlier than the currently advanced dialogue cycle and visual version. </summary>
     private bool IsStale(long epoch, long revision) => _versions.IsStale(epoch, revision);
 
-    /// <summary>推进周期与视觉版本；若进入新版本则清理上一版本的候选标记。</summary>
+    /// <summary>Promote the cycle and visual version; if you enter a new version, clean up the candidate marks of the previous version. </summary>
     private bool AdvanceVersion(long epoch, long revision, long semanticGeneration)
     {
         if (!_versions.TryAdvance(epoch, revision, semanticGeneration, out var newIdentity)) return false;
@@ -500,7 +500,7 @@ public sealed partial class QuestVoiceService
         return true;
     }
 
-    /// <summary>重置六个阶段节点为尚未开始状态。</summary>
+    /// <summary>Reset the six stage nodes to the state of not yet started. </summary>
     private static QuestVoiceStatus ResetStages(QuestVoiceStatus status) => status with
     {
         SceneStage = QuestVoiceStageState.Pending,
@@ -511,7 +511,7 @@ public sealed partial class QuestVoiceService
         PlaybackStage = QuestVoiceStageState.Pending
     };
 
-    /// <summary>不在核心锁里等待 UI；订阅者只收到不可变快照。</summary>
+    /// <summary>Does not wait for UI in core lock; subscribers only receive immutable snapshots. </summary>
     private void Update(Func<QuestVoiceStatus, QuestVoiceStatus> change)
     {
         QuestVoiceStatus status;
@@ -519,7 +519,7 @@ public sealed partial class QuestVoiceService
         Changed?.Invoke(status);
     }
 
-    /// <summary>记录简短界面反馈事件（最多保留 8 条），不重复写入宿主文件日志。</summary>
+    /// <summary>Record short interface feedback events (up to 8 items are retained), and do not write to the host file log repeatedly. </summary>
     private void RecordEvent(string message)
     {
         string lines;
@@ -536,7 +536,7 @@ public sealed partial class QuestVoiceService
         Update(s => s with { Diagnostics = lines, RecentEvents = snapshot });
     }
 
-    /// <summary>保留最多八条简短诊断，并将重要生命周期或故障同步写入宿主日志。</summary>
+    /// <summary>Retain up to eight short diagnoses and write important life cycles or faults to the host log synchronously. </summary>
     private void Diagnose(string message)
     {
         RecordEvent(message);

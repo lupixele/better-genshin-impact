@@ -3,12 +3,12 @@ using System.Windows.Controls;
 namespace BetterGenshinImpact.View.Controls.Plugins;
 
 /// <summary>
-/// 插件页“已安装”标签：DataContext 继承插件页的 PluginsPageViewModel，自身不持有状态。
+/// The "Installed" label of the plug-in page: DataContext inherits the PluginsPageViewModel of the plug-in page and does not hold state by itself.
 /// </summary>
 public partial class InstalledPluginsView : UserControl
 {
     /// <summary>
-    /// 创建视图。
+    /// Create a view.
     /// </summary>
     public InstalledPluginsView()
     {

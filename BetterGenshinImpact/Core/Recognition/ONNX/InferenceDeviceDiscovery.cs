@@ -13,13 +13,13 @@ public interface IInferenceDeviceDiscovery
     IReadOnlyList<InferenceDeviceInfo> GetDevices(InferenceDeviceType engine, string runtimeDirectory);
 }
 
-/// <summary>PCI 地址查询结果。Absent 是系统明确回复该入口没有 PCI 位置，Unknown 是没问到结果，两者不能混为一谈。</summary>
+/// <summary>PCI address query results. Absent means that the system clearly replies that the entrance does not have a PCI location, and Unknown means that the result was not asked. The two cannot be confused. </summary>
 public enum PciAddressState { Confirmed, Absent, Unknown }
 
-/// <summary>DirectML 候选适配器。</summary>
+/// <summary>DirectML candidate adapter. </summary>
 public sealed record DirectMlAdapterCandidate(string ModelKey, PciAddressState PciAddress, InferenceDeviceInfo Device);
 
-/// <summary>只探测硬件 API，不加载、替换其他引擎的 onnxruntime.dll。</summary>
+/// <summary>Only detects the hardware API and does not load or replace onnxruntime.dll of other engines. </summary>
 public sealed class InferenceDeviceDiscovery : IInferenceDeviceDiscovery
 {
     public IReadOnlyList<InferenceDeviceInfo> GetDevices(InferenceDeviceType engine, string runtimeDirectory) => engine switch
@@ -57,8 +57,8 @@ public sealed class InferenceDeviceDiscovery : IInferenceDeviceDiscovery
         return NormalizeDirectMlDevices(FilterVirtualAdapterDuplicates(candidates));
     }
 
-    // 虚拟显示器的间接显示驱动会为同一块物理显卡多报入口，系统对这些入口明确回复没有 PCI 位置，按身份去重后仍会残留一个。
-    // 只丢弃这种明确回复、且同型号物理卡已经列出的入口；查询失败的条目一律保留，避免误删真显卡。
+    // The indirect display driver of the virtual monitor will report multiple entries for the same physical graphics card. The system will clearly reply to these entries that there is no PCI location. After deduplication based on identity, one will still remain.
+    // Only entries with such clear responses and physical cards of the same model have been listed will be discarded; entries that failed to query will be retained to avoid accidentally deleting real graphics cards.
     public static IReadOnlyList<InferenceDeviceInfo> FilterVirtualAdapterDuplicates(
         IReadOnlyList<DirectMlAdapterCandidate> candidates)
     {
@@ -72,15 +72,15 @@ public sealed class InferenceDeviceDiscovery : IInferenceDeviceDiscovery
 
     public static IReadOnlyList<InferenceDeviceInfo> NormalizeDirectMlDevices(IReadOnlyList<InferenceDeviceInfo> devices)
     {
-        // DXGI 可能暴露同一物理显卡的多个适配器入口。保留原始序号，不重新编号。
+        // DXGI may expose multiple adapter entries for the same physical graphics card. Keep the original serial number and do not renumber it.
         var unique = devices.DistinctBy(device => device.Id).ToArray();
         return unique.Select(device => unique.Count(other => other.Name == device.Name) > 1
-            ? device with { Name = $"{device.Name}（设备 {device.Index + 1}）" } : device).ToArray();
+            ? device with { Name = $"{device.Name}(equipment{device.Index + 1}）" } : device).ToArray();
     }
 
     private static (string Id, PciAddressState PciAddress) GetDirectMlIdentity(AdapterDescription1 description)
     {
-        // LUID 只在一次 Windows 启动期间稳定，持久化时改用显卡的 PCI 位置和型号。
+        // The LUID is only stable during a single Windows boot, and is persisted using the PCI location and model of the graphics card instead.
         var adapter = new KernelAdapter { Luid = description.Luid };
         if (D3DKMTOpenAdapterFromLuid(ref adapter) >= 0)
         {
@@ -92,7 +92,7 @@ public sealed class InferenceDeviceDiscovery : IInferenceDeviceDiscovery
                 {
                     var address = Marshal.PtrToStructure<AdapterAddress>(buffer);
                     var id = $"DXGI:{description.VendorId:X4}:{description.DeviceId:X4}:{address.Bus}:{address.Device}:{address.Function}";
-                    // 全 F 是系统明确回复该入口没有 PCI 位置，与查询失败不同，可以据此判定为虚拟入口。
+                    // All F means that the system clearly replies that the entrance does not have a PCI location, which is different from the query failure. It can be determined as a virtual entrance based on this.
                     return (id, address.Bus == uint.MaxValue ? PciAddressState.Absent : PciAddressState.Confirmed);
                 }
             }
@@ -103,7 +103,7 @@ public sealed class InferenceDeviceDiscovery : IInferenceDeviceDiscovery
                 D3DKMTCloseAdapter(ref handle);
             }
         }
-        // 查询不到 PCI 位置的适配器保留型号与 LUID，避免误合并多张同型号显卡。跨启动标识失效时重新选设备。
+        // Adapters whose PCI location cannot be queried retain the model and LUID to avoid accidentally merging multiple graphics cards of the same model. Re-select the device when the cross-boot ID expires.
         return ($"DXGI:{description.VendorId:X4}:{description.DeviceId:X4}:{description.SubsystemId:X8}:{description.Luid:X16}", PciAddressState.Unknown);
     }
 
@@ -128,7 +128,7 @@ public sealed class InferenceDeviceDiscovery : IInferenceDeviceDiscovery
                 var text = new StringBuilder(256);
                 if (name(text, text.Capacity, device) != 0 || uuid(out var id, device) != 0) continue;
                 if (attribute(out var major, 75, device) != 0 || attribute(out var minor, 76, device) != 0) continue;
-                // TensorRT 10.8 的硬件下限为 Turing (SM 7.5)，不把旧显卡作为可选设备。
+                // The lower hardware limit of TensorRT 10.8 is Turing (SM 7.5), and older graphics cards are not optional.
                 var bytes = MemoryMarshal.AsBytes(MemoryMarshal.CreateReadOnlySpan(ref id, 1));
                 var hex = Convert.ToHexString(bytes).ToLowerInvariant();
                 var key = $"GPU-{hex[..8]}-{hex[8..12]}-{hex[12..16]}-{hex[16..20]}-{hex[20..]}";
@@ -136,7 +136,7 @@ public sealed class InferenceDeviceDiscovery : IInferenceDeviceDiscovery
                 if ((engine != InferenceDeviceType.TensorRT && major >= 5) || (engine == InferenceDeviceType.TensorRT && major * 10 + minor >= 75))
                     compatible.Add(key);
             }
-            // cuInit 已按 CUDA_VISIBLE_DEVICES 过滤并重排设备，ordinal 就是 ORT 需要的 device_id，不能再次映射。
+            // cuInit has filtered and rearranged devices according to CUDA_VISIBLE_DEVICES. Ordinal is the device_id required by ORT and cannot be mapped again.
             return devices.Where(device => compatible.Contains(device.Id)).ToArray();
         }
         finally { NativeLibrary.Free(library); }
@@ -147,7 +147,7 @@ public sealed class InferenceDeviceDiscovery : IInferenceDeviceDiscovery
         var path = Path.Combine(directory, "openvino_c.dll");
         if (!File.Exists(path)) return [];
         var library = LoadLibraryEx(path, IntPtr.Zero, 0x00001100);
-        if (library == IntPtr.Zero) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error(), "OpenVINO 设备探测库加载失败");
+        if (library == IntPtr.Zero) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error(), "OpenVINO device detection library failed to load");
         IntPtr core = IntPtr.Zero;
         var available = new OpenVinoDevices();
         try
@@ -157,7 +157,7 @@ public sealed class InferenceDeviceDiscovery : IInferenceDeviceDiscovery
             var property = Get<OvProperty>(library, "ov_core_get_property");
             var free = Get<OvFree>(library, "ov_free");
             if (create(out core) != 0 || get(core, ref available) != 0)
-                throw new InvalidOperationException("无法枚举 OpenVINO 设备，请检查设备驱动。");
+                throw new InvalidOperationException("Unable to enumerate OpenVINO device, please check the device driver.");
             var devices = new List<InferenceDeviceInfo>();
             for (var i = 0; i < checked((int)available.Size); i++)
             {

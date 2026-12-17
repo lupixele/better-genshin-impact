@@ -9,7 +9,7 @@
              d:DataContext="{d:DesignInstance Type=plugins:PluginsPageViewModel}"
              d:DesignWidth="900"
              mc:Ignorable="d">
-    <!--  插件页“已安装”标签：权限提示、更新汇总、已安装插件卡片。DataContext 为 PluginsPageViewModel。见 Docs/design/plugin-store.md 第 2.2 节  -->
+    <!--  "Installed" label on the plug-in page: permission prompt, update summary, installed plug-in card. DataContext is PluginsPageViewModel. See Docs/design/plugin-store.md section 2.2  -->
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -19,13 +19,13 @@
     </UserControl.Resources>
 
     <StackPanel>
-        <!--  权限提示：关闭后不再显示  -->
+        <!--  Permission prompt: will not be displayed after closing  -->
         <ui:InfoBar Margin="0,0,0,12"
                     IsClosable="True"
                     IsOpen="{Binding ShowPermissionTip, Mode=TwoWay}"
-                    Message="{i18n:T 插件拥有与 BetterGI 相同的系统权限（管理员），请只安装可信来源的插件。}"
+                    Message="{i18n:T 'Plugins have the same system permissions (administrator) as BetterGI, please only install plugins from trusted sources.'}"
                     Severity="Warning"
-                    Title="{i18n:T 注意}">
+                    Title="{i18n:T Notice}">
             <ui:InfoBar.Style>
                 <Style BasedOn="{StaticResource {x:Type ui:InfoBar}}" TargetType="ui:InfoBar">
                     <Style.Triggers>
@@ -37,7 +37,7 @@
             </ui:InfoBar.Style>
         </ui:InfoBar>
 
-        <!--  工具栏：刷新扫描插件目录；有更新时显示数量，“检查更新”重新拉取商店索引  -->
+        <!--  Toolbar: Refresh the scanned plug-in directory; display the number when there are updates, "Check for Updates" to re-pull the store index  -->
         <Grid Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
@@ -46,7 +46,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <ui:Button Command="{Binding RefreshCommand}"
-                       Content="{i18n:T 刷新}"
+                       Content="{i18n:T Refresh}"
                        Icon="{ui:SymbolIcon ArrowSync24}" />
             <TextBlock Grid.Column="2"
                        Margin="0,0,12,0"
@@ -56,18 +56,18 @@
                        Visibility="{Binding HasUpdates, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
             <ui:Button Grid.Column="3"
                        Command="{Binding CheckUpdatesCommand}"
-                       Content="{i18n:T 检查更新}"
+                       Content="{i18n:T Check for Updates}"
                        Icon="{ui:SymbolIcon ArrowDownload24}"
                        Visibility="{Binding CanManagePackages, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
         </Grid>
 
         <TextBlock Margin="0,0,0,8"
                    Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                   Text="{i18n:T 尚未安装插件。可以在“商店”中安装，或从文件安装。}"
+                   Text="{i18n:T 'The plugin is not installed yet. Can be installed in the Store, or from a file.'}"
                    TextWrapping="Wrap"
                    Visibility="{Binding HasNoPlugins, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
-        <!--  已安装插件卡片  -->
+        <!--  Installed plug-in card  -->
         <ItemsControl Margin="0,0,-12,0"
                       ItemsPanel="{StaticResource PluginCardPanel}"
                       ItemsSource="{Binding Plugins, Mode=OneWay}">
@@ -80,7 +80,7 @@
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
-                            <!--  封面、名称、状态：点击打开详情  -->
+                            <!--  Cover, name, status: click to open details  -->
                             <Button AutomationProperties.Name="{Binding Name, Mode=OneWay}"
                                     Command="{Binding DataContext.OpenDetailCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                                     CommandParameter="{Binding Mode=OneWay}"
@@ -128,17 +128,17 @@
                                                    Style="{StaticResource PluginStatusText}"
                                                    Text="{Binding StatusText, Mode=OneWay}" />
                                     </Grid>
-                                    <!--  正在从商店更新时显示进度  -->
+                                    <!--  Show progress while updating from store  -->
                                     <TextBlock Margin="14,6,14,0"
                                                Style="{StaticResource PluginSecondaryText}"
                                                Visibility="{Binding IsUpdating, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                        <Run Text="{i18n:T 正在更新}" />
+                                        <Run Text="{i18n:T Updating}" />
                                         <Run Text="{Binding StoreItem.ProgressText, Mode=OneWay}" />
                                     </TextBlock>
                                 </StackPanel>
                             </Button>
 
-                            <!--  插件设置、更多操作、启用开关  -->
+                            <!--  Plug-in settings, more operations, enable switches  -->
                             <Grid Grid.Row="1" Margin="8,10,14,10">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
@@ -146,35 +146,35 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <ui:Button AutomationProperties.Name="{i18n:T 插件设置}"
+                                <ui:Button AutomationProperties.Name="{i18n:T Plugin settings}"
                                            Command="{Binding OpenSettingsCommand}"
                                            Icon="{ui:SymbolIcon Settings24}"
                                            Style="{StaticResource PluginCardIconButton}"
-                                           ToolTip="{i18n:T 插件设置}"
+                                           ToolTip="{i18n:T Plugin settings}"
                                            Visibility="{Binding HasSettings, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                 <ui:DropDownButton Grid.Column="1"
-                                                   AutomationProperties.Name="{i18n:T 更多操作}"
+                                                   AutomationProperties.Name="{i18n:T More actions}"
                                                    Icon="{ui:SymbolIcon MoreHorizontal24}"
                                                    Style="{StaticResource PluginCardMenuButton}"
-                                                   ToolTip="{i18n:T 更多操作}">
+                                                   ToolTip="{i18n:T More actions}">
                                     <ui:DropDownButton.Flyout>
                                         <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
                                             <MenuItem Command="{Binding UpdateCommand}"
                                                       Header="{Binding StoreItem.ActionText, Mode=OneWay}"
                                                       Visibility="{Binding CanUpdate, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                            <MenuItem Command="{Binding OpenDirectoryCommand}" Header="{i18n:T 打开目录}" />
+                                            <MenuItem Command="{Binding OpenDirectoryCommand}" Header="{i18n:T Open Folder}" />
                                             <MenuItem Command="{Binding OpenHomepageCommand}"
-                                                      Header="{i18n:T 主页}"
+                                                      Header="{i18n:T Home page}"
                                                       Visibility="{Binding HasHomepage, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                             <Separator />
                                             <MenuItem Command="{Binding UninstallCommand}"
-                                                      Header="{i18n:T 卸载}"
+                                                      Header="{i18n:T uninstall}"
                                                       IsEnabled="{Binding CanUninstall, Mode=OneWay}" />
                                         </ContextMenu>
                                     </ui:DropDownButton.Flyout>
                                 </ui:DropDownButton>
                                 <ui:ToggleSwitch Grid.Column="3"
-                                                 AutomationProperties.Name="{i18n:T 启用插件}"
+                                                 AutomationProperties.Name="{i18n:T Enable plugin}"
                                                  IsChecked="{Binding IsEnabled, Mode=TwoWay}"
                                                  IsEnabled="{Binding CanToggle, Mode=OneWay}" />
                             </Grid>

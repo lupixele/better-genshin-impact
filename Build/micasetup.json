@@ -1,7 +1,7 @@
 {
   "Template": "${MicaDir}/template/default.7z",
   "Package": "./publish.7z",
-  "Output": "./${AppName}_Setup.exe",
+  "Output": "./english.exe",
   "AppName": "BetterGI",
   "KeyName": "BetterGI",
   "ExeName": "BetterGI.exe",

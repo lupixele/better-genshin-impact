@@ -26,24 +26,24 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="1" Margin="12">
-            <emoji:TextBlock Text="{i18n:T 🔹 本软件开源且免费，喜欢的可以点🌟Star -&gt; }" Margin="5" FontSize="16">
+            <emoji:TextBlock Text="{i18n:T '🔹 This software is open source and free. If you like it, you can click 🌟Star -&gt; '}" Margin="5" FontSize="16">
                 <Hyperlink NavigateUri="https://github.com/babalae/better-genshin-impact"
                            RequestNavigate="HyperlinkRequestNavigate" Foreground="#1E9BFA">
                             <Run Text="Github" />
                         </Hyperlink>
             </emoji:TextBlock>
-            <emoji:TextBlock Text="{i18n:T 🔹 首次使用请先查看}" Margin="5" FontSize="16">
+            <emoji:TextBlock Text="{i18n:T '🔹 First-time users, please read'}" Margin="5" FontSize="16">
                 <Hyperlink NavigateUri="https://www.bettergi.com/quickstart.html"
                            RequestNavigate="HyperlinkRequestNavigate" Foreground="#1E9BFA">
-                            <Run Text="{i18n:T 《快速上手教程》}" />
+                            <Run Text="{i18n:T Quick Start Tutorial}" />
                         </Hyperlink>
             </emoji:TextBlock>
             <emoji:TextBlock
                 Margin="5"
                 FontSize="16"
                 TextWrapping="Wrap">
-                <Run Text="{i18n:T ❗本软件从未授权任何第三方平台进行}" /><Run Text="{i18n:T 售卖}" Foreground="Red" />
-                <Run Text="{i18n:T 。如果你是付费获取的本软件（闲鱼、淘宝等），请举报商家并发起}" /><Run Text="{i18n:T 退款}" Foreground="Red" /><Run Text="！" />
+                <Run Text="{i18n:T '❗ This software has never authorized any third-party platform to '}" /><Run Text="{i18n:T Sell}" Foreground="Red" />
+                <Run Text="{i18n:T '. If you paid for this software (Xianyu, Taobao, etc.), please report the seller and request a '}" /><Run Text="{i18n:T Refund}" Foreground="Red" /><Run Text="！" />
             </emoji:TextBlock>
             <!--<StackPanel Margin="5"
                         Orientation="Horizontal">
@@ -60,7 +60,7 @@
                            Margin="5"
                            Appearance="Primary"
                            Click="BtnOkClick"
-                           Content="{i18n:T 确定}"
+                           Content="{i18n:T OK}"
                            IsDefault="True" />
             </StackPanel>
         </StackPanel>

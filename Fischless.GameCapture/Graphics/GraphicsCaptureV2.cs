@@ -13,18 +13,18 @@ using SharpDX;
 using SharpDX.D3DCompiler;
 using SharpDX.DXGI;
 
-// 部分设计参考 FFmpeg 的 WGC 捕获实现（libavfilter/vsrc_gfxcapture_winrt.cpp，LGPL-2.1-or-later）
+// Part of the design refers to FFmpeg's WGC capture implementation (libavfilter/vsrc_gfxcapture_winrt.cpp, LGPL-2.1-or-later)
 
 namespace Fischless.GameCapture.Graphics;
 
 public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
 {
-    // BGR Mat 池：有界 ConcurrentQueue，FIFO 回收
+    // BGR Mat Pool: Bounded ConcurrentQueue, FIFO recycling
     private const int MaxPoolSize = 16;
 
-    // 帧池容量：到达即取模式（FrameArrived 内排干留最新 + stash）下池不攒帧，恒为 2 即够——
-    // 1 个 buffer 被 stash 中的最新帧检出占用，1 个始终留给 DWM 写下一帧合成，与刷新率/消费节拍无关
-    // （Sunshine display_wgc.cpp 同款取值）。容量 1 会让 DWM 推帧等消费释放，不可取
+    // Frame pool capacity: In the grab-on-arrival mode (drain the latest + stash in FrameArrived), the pool does not save frames. A constant value of 2 is enough——
+    // 1 buffer is occupied by the latest frame detection in stash, and 1 buffer is always reserved for DWM to write the next frame synthesis, regardless of refresh rate/consumption beat
+    // (Same value as Sunshine display_wgc.cpp). Capacity 1 will cause DWM to push frames and other consumption releases, which is not advisable.
     private const int FramePoolCapacity = 2;
     private readonly ConcurrentQueue<Mat> _bgrQueue = new();
     private bool _bgrPoolClosed = true;
@@ -42,7 +42,7 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
     private ResourceRegion? _region;
     private RECT? _captureRect;
 
-    // HDR 相关
+    // HDR related
     private bool _isHdrEnabled = captureHdr;
     private DirectXPixelFormat _pixelFormat;
     private Texture2D? _hdrOutputTexture;
@@ -51,54 +51,54 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
 
     private readonly object _lock = new();
 
-    // 到达即取（Sunshine on_frame_arrived / 官方 sample BasicCapture 同款）：
-    // FrameArrived 回调内立即排干帧池、只保留最新一帧挂到 _stashedFrame，消费线程 Capture() 时
-    // 取走渲染、读完立即检入归还。回调只做帧检出/检入（WinRT 轻量操作），不触碰 D3D11 设备上下文，
-    // 渲染/回读仍在消费线程——不重开"回调线程持设备锁冻结其他线程"的通路。
-    // _frameLock 仅保护 stash 本身；锁序：消费方 _lock → _frameLock，回调/泵线程只取 _frameLock，无反向路径
+    // Pick up on arrival (Sunshine on_frame_arrived / official sample BasicCapture same style):
+    // Immediately drain the frame pool within the FrameArrived callback, and only retain the latest frame to be hung in _stashedFrame, when the consuming thread Capture()
+    // Take away the rendering, check it in and return it immediately after reading. The callback only does frame checkout/checkin (WinRT lightweight operation) and does not touch the D3D11 device context.
+    // Rendering/readback is still on the consuming thread - does not reopen the "callback thread holds device lock and freezes other threads" path.
+    // _frameLock only protects stash itself; lock sequence: consumer _lock → _frameLock, callback/pump thread only takes _frameLock, no reverse path
     private readonly object _frameLock = new();
-    private Direct3D11CaptureFrame? _stashedFrame; // 到达线程写入的最新帧（已检出）；消费取走后由消费方归还
-    private long _stashedFrameGeneration;          // stash 帧所属帧池代数（与 _stashedFrame 成对读写）
+    private Direct3D11CaptureFrame? _stashedFrame; // The latest frame written by the arriving thread (checked out); returned by the consumer after consumption
+    private long _stashedFrameGeneration;          // The frame pool generation to which the stash frame belongs (read and write in pairs with _stashedFrame)
 
-    // 帧池代数：每次 Recreate 自增。stash 中可能残留 Recreate 前旧尺寸的帧，
-    // 消费时按代数丢弃，避免旧尺寸帧再次触发反向 Recreate（把新池建回旧尺寸）
+    // Frame pool generation: incremented each time Recreate. Frames of the old size before Recreate may remain in stash.
+    // Discard according to the generation when consuming, to avoid old size frames triggering reverse Recreate again (build the new pool back to the old size)
     private long _poolGeneration;
 
-    // FFmpeg gfxcapture 式限流：MinUpdateInterval 把 DWM 推帧率限到消费需求率（26100+，接口 QI 调用，见 TryApplyMinUpdateInterval）
+    // FFmpeg gfxcapture-style current limiting: MinUpdateInterval limits the DWM push frame rate to the consumption demand rate (26100+, interface QI call, see TryApplyMinUpdateInterval)
     private Windows.Graphics.SizeInt32 _capSize;
-    private long _minUpdateIntervalHns;   // 默认 0 = 不启用限流，WinRT TimeSpan（100ns 单位）
+    private long _minUpdateIntervalHns;   // Default 0 = disable throttling, WinRT TimeSpan (100ns units)
 
     // IGraphicsCaptureSession5 {67C0EA62-1F85-5061-925A-239BE0AC09CB}
     private static readonly Guid GraphicsCaptureSession5Iid = new("67C0EA62-1F85-5061-925A-239BE0AC09CB");
 
-    // vtable 布局：IUnknown 0-2 + IInspectable 3-5 + get_MinUpdateInterval 6 + put_MinUpdateInterval 7
+    // vtable layout: IUnknown 0-2 + ​​IInspectable 3-5 + get_MinUpdateInterval 6 + put_MinUpdateInterval 7
     private const int PutMinUpdateIntervalVtableSlot = 7;
 
     [UnmanagedFunctionPointer(CallingConvention.StdCall)]
     private delegate int PutMinUpdateIntervalDelegate(IntPtr pThis, long duration);
 
-    // BGR24 打包四件套见上方字段；消费被 _captureGate 串行化，单块 staging buffer 即安全
+    // BGR24 packaged four-piece set, see the field above; consumption is serialized by _captureGate, and a single staging buffer is safe
 
-    // 单飞闸门：并发消费方逐个进入
+    // Solo gate: concurrent consumers enter one by one
     private readonly object _captureGate = new();
 
-    // 在途捕获数（正持锁外 Map/读回）。Stop 与尺寸 Recreate 销毁 staging 前必须等其归零；仅锁内访问
+    // Number of captures in progress (Mapping/reading out of lock). Stop and size Recreate must wait for it to return to zero before destroying staging; access only within lock
     private int _activeCaptures;
 
-    // 无新帧跳过读回：消费时 stash 为空（到达回调已排干、无更新的帧），克隆缓存直接返回，
-    // 避免对旧内容重复 GPU/PCIe 回读空转。缓存常建：每次消费新帧时写入缓存 + 克隆给消费者
+    // No new frames are skipped and read back: the stash is empty when consuming (the arrival callback has been drained and there are no updated frames), and the clone cache returns directly.
+    // Avoid repeating GPU/PCIe readback spins on old content. The cache is always built: every time a new frame is consumed, it is written to the cache + cloned to the consumer
     private Mat? _cachedBgr;
-    private long _cachedFrameTs;         // 缓存内容对应的帧时间戳
+    private long _cachedFrameTs;         // The frame timestamp corresponding to the cached content
 
-    // BGR24 打包（GPU 完成颜色转换与打包，CPU 免转换；回读量 8.3→6.2MB -25%）
+    // BGR24 packaging (GPU completes color conversion and packaging, CPU does not need conversion; readback volume 8.3→6.2MB -25%)
     private ComputeShader? _packCs;
     private SharpDX.Direct3D11.Buffer? _packCb;           // uint4 dims（W,H,total,0），Dynamic
-    private SharpDX.Direct3D11.Buffer? _packGpuBuf;       // 打包结果（GPU），StructuredBuffer<uint>
+    private SharpDX.Direct3D11.Buffer? _packGpuBuf;       // Packed results (GPU), StructuredBuffer<uint>
     private UnorderedAccessView? _packUav;
-    private SharpDX.Direct3D11.Buffer? _packStagingBuf;   // CPU 可读副本（Staging）
+    private SharpDX.Direct3D11.Buffer? _packStagingBuf;   // CPU readable copy (Staging)
 
-    // 注意：SharpDX Compile(string) 用 StringToHGlobalAnsi + 字符数当字节数，非 ASCII 字符
-    // （如中文注释）会把源码尾部截断导致 FXC 编译失败——此字符串内必须保持纯 ASCII
+    // Note: SharpDX Compile(string) uses StringToHGlobalAnsi + number of characters as the number of bytes, non-ASCII characters
+    // (such as Chinese comments) will truncate the end of the source code, causing FXC compilation to fail - this string must remain pure ASCII
     private const string PackShaderSrc = @"
         cbuffer cb : register(b0) { uint4 dims; }   // x=W y=H z=total
         Texture2D<float4> src : register(t0);
@@ -127,14 +127,14 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
         }
     ";
 
-    // 单 GPU 广播源：FrameArrived（DWM 写完、所有权刚释放的时机）用像素着色器一次 draw 渲染写入
-    // （FFmpeg gfxcapture 同款）。实测：消费时刻直接从跨进程表面回读会固定等待一个 DWM 周期（~20ms/帧），
-    // 到达时写入则无此等待
+    // Single GPU broadcast source: FrameArrived (when the DWM is written and ownership has just been released), use the pixel shader to render and write in one draw
+    // (Same as FFmpeg gfxcapture). Actual measurement: Reading back the consumption time directly from the cross-process surface will wait for a DWM cycle (~20ms/frame).
+    // Writing on arrival means there is no such wait
     private Texture2D? _gpuTexture;
     private RenderTargetView? _gpuTextureRtv;
-    private long _gpuFrameTs;            // _gpuTexture 当前内容对应帧的时间戳（_lock 内写）
+    private long _gpuFrameTs;            // _gpuTexture The timestamp of the frame corresponding to the current content (written in _lock)
 
-    // draw 写入资源（FFmpeg gfxcapture 的全屏三角形 + 采样，客户区裁剪折进 UV 窗口）
+    // draw writes resources (full-screen triangle + sampling of FFmpeg gfxcapture, client area cropped and folded into UV window)
     private VertexShader? _drawVs;
     private PixelShader? _drawPs;
     private SamplerState? _drawSampler;
@@ -154,39 +154,39 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
         float4 main_ps(VSOut i) : SV_Target { return t0.Sample(s0, i.uv); }
     ";
 
-    // A/B 开关：true = FFmpeg 式 draw 写入；false = 旧版 CopySubresourceRegion 拷贝写入
+    // A/B switch: true = FFmpeg-style draw writing; false = legacy CopySubresourceRegion copy writing
     private bool _useDrawWrite = true;
 
-    // A/B 开关（settings 键 UseCpuConvert）：true = 旧 BGRA staging + CPU CvtColor；false = GPU 打包 BGR24
+    // A/B switch (settings key UseCpuConvert): true = old BGRA staging + CPU CvtColor; false = GPU packaging BGR24
     private bool _useCpuConvert;
 
-    // CPU 转换回退路径（_useCpuConvert=true 时启用）：BGRA 整帧 staging，Map 后 CvtColor
+    // CPU conversion fallback path (enabled when _useCpuConvert=true): BGRA whole frame staging, CvtColor after Map
     private Texture2D? _stagingTexture;
 
-    // 诊断计数（仅 _captureGate 内访问）：定位刷新/占用问题时用 DebugView 查看
+    // Diagnostic count (only accessible within _captureGate): Use DebugView to view when locating refresh/occupancy issues
     private long _diagTicks;
     private long _diagFrames;
     private long _diagCacheHits;
     private long _diagRecreates;
 
-    // Recreate 连续失败计数（消费线程 _captureGate 内访问）：失败时用于作废缓存与日志告警
+    // Recreate continuous failure count (accessed within consuming thread _captureGate): used to invalidate cache and log alarms when failure occurs
     private int _recreateFailures;
 
-    // Capture 返回空的节流日志时间点（Environment.TickCount64 毫秒）
+    // Capture returns an empty throttling log time point (Environment.TickCount64 milliseconds)
     private long _lastNullLogMs;
 
-    // 帧到达/排干计数（仅回调线程递增，诊断用）
+    // Frame arrival/drain count (incremented by callback thread only, used for diagnostics)
     private long _arrivalSeq;
 
-    // WGC WinRT 对象（帧池/会话/捕获项）具有线程亲和性：Win10 上跨线程 Recreate 抛
-    // RPC_E_WRONG_THREAD。建池/Recreate/销毁统一路由到本实例专属泵线程执行
-    // （ffmpeg gfxcapture 的 wgc_thread 同款方案）。
-    // 泵线程是会话级资源：CompleteAdding 后下次派发时整个重建（FFmpeg 每次 config_props
-    // stop_wgc_thread + start_wgc_thread 同款语义），绝不退化为在调用线程内联执行
+    // WGC WinRT objects (framepool/session/capture items) have thread affinity: cross-thread Recreate throws on Win10
+    // RPC_E_WRONG_THREAD. Pool creation/Recreate/Destruction is uniformly routed to the dedicated pump thread of this instance for execution.
+    // (The same solution as wgc_thread of ffmpeg gfxcapture).
+    // The pump thread is a session-level resource: it is completely rebuilt the next time it is dispatched after CompleteAdding (FFmpeg each time config_props
+    // stop_wgc_thread + start_wgc_thread have the same semantics) and will never degenerate into inline execution in the calling thread.
     private Thread? _wgcPumpThread;
     private BlockingCollection<Action> _wgcActions = new();
 
-    // 泵线程同步派发的等待上限（FFmpeg run_on_wgc_thread 为 1s，此处略放宽以覆盖冷启动建设备/会话）
+    // The upper limit of waiting for pump thread synchronization dispatch (FFmpeg run_on_wgc_thread is 1s, slightly relaxed here to cover cold start device/session)
     private const int WgcDispatchTimeoutSeconds = 2;
 
     private void EnsureWgcPumpThread()
@@ -196,8 +196,8 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
             return;
         }
 
-        // 旧集合不 Dispose：旧泵线程可能仍在排干最后的动作，对使用中的集合 Dispose
-        // 会让其枚举抛 ObjectDisposedException 击穿泵循环（未处理异常会崩进程）
+        // Old collections are not disposed: the old pump thread may still be draining the last action of disposing the collection in use
+        // Will cause its enumeration to throw ObjectDisposedException to break down the pump loop (unhandled exceptions will crash the process)
         _wgcActions = new BlockingCollection<Action>();
         _wgcPumpThread = new Thread(WgcPumpLoop)
         {
@@ -216,10 +216,10 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
     }
 
     /// <summary>
-    /// 在 WGC 专属泵线程上同步执行动作（FFmpeg run_on_wgc_thread 同款）。
-    /// 仅泵线程重入时内联执行；其余一律排队派发，等待超时则放弃并抛出，
-    /// 绝不退化为在调用线程上执行 WinRT 调用（跨线程抛 RPC_E_WRONG_THREAD）。
-    /// 所有调用方都持 <see cref="_lock"/>，泵动作不取任何锁。
+    /// Execute actions synchronously on the WGC dedicated pump thread (same as FFmpeg run_on_wgc_thread).
+    /// Only the pump thread will be executed inline when it re-enters; the rest will be queued for dispatch. If the wait times out, it will be given up and thrown.
+    /// Never degenerate into executing WinRT calls on the calling thread (throwing RPC_E_WRONG_THREAD across threads).
+    /// All callers hold <see cref="_lock"/>, and the pump action does not take any locks.
     /// </summary>
     private void RunOnWgcThread(Action action)
     {
@@ -230,7 +230,7 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
         }
 
         EnsureWgcPumpThread();
-        // 不能 using：超时放弃后回调仍可能被泵执行并 Set 此事件，交给 GC 回收
+        // Cannot use: After giving up after timeout, the callback may still be executed by the pump and Set this event, handed over to GC for recycling
         var done = new ManualResetEventSlim(false);
         var cancelled = false;
         Exception? error = null;
@@ -255,7 +255,7 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
         if (!done.Wait(TimeSpan.FromSeconds(WgcDispatchTimeoutSeconds)))
         {
             cancelled = true;
-            throw new TimeoutException($"[WGC V2] 泵线程执行超时（{WgcDispatchTimeoutSeconds}s），放弃本次操作");
+            throw new TimeoutException($"[WGC V2] Pump thread execution timeout ({WgcDispatchTimeoutSeconds}s), give up this operation");
         }
 
         if (error != null)
@@ -272,9 +272,9 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
 
     public void Dispose()
     {
-        // CompleteAdding 必须与 RunOnWgcThread 的「IsAddingCompleted 检查 → Add」序列（均在 _lock 内）
-        // 互斥：否则 Closed 回调触发的 Stop 可能在检查通过后 Add 抛 InvalidOperationException，
-        // 异常从 WinRT 回调线程逃出导致进程崩溃
+        // CompleteAdding must be consistent with the "IsAddingCompleted check → Add" sequence of RunOnWgcThread (both within _lock)
+        // Mutually exclusive: Otherwise the Stop triggered by the Closed callback may throw an InvalidOperationException after the check passes.
+        // Exception escapes from WinRT callback thread causing process crash
         lock (_lock)
         {
             Stop();
@@ -286,7 +286,7 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
 
     public void Start(nint hWnd, Dictionary<string, object>? settings = null)
     {
-            // 全程持锁，防并发双 Start 泄漏 framepool/session（Monitor 可重入，内部 Stop 安全）
+            // Hold the lock throughout the process to prevent concurrent double Start from leaking framepool/session (Monitor is reentrant, internal Stop is safe)
         lock (_lock)
         {
             StartCore(hWnd, settings);
@@ -300,13 +300,13 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
         {
             _hWnd = hWnd;
 
-            // 最小化窗口 DWM 不合成内容，WGC 不会推帧；不阻止启动（还原窗口后自动恢复），仅提示便于定位
+            // Minimized window DWM does not synthesize content, WGC does not push frames; does not prevent startup (automatically recovers after restoring the window), only prompts for easy positioning
             if (User32.IsIconic(_hWnd))
             {
-                Debug.WriteLine("[WGC V2] 目标窗口处于最小化状态，恢复窗口后截图才会生效");
+                Debug.WriteLine("[WGC V2] The target window is in a minimized state, and the screenshot will not take effect until the window is restored.");
             }
 
-            // 识别节拍可通过 settings 传入（键 MinUpdateIntervalMs，毫秒）；0 = 不启用限流
+            // Identification beats can be passed in via settings (key MinUpdateIntervalMs, milliseconds); 0 = current limiting is not enabled
             if (settings?.TryGetValue("MinUpdateIntervalMs", out var intervalObj) == true)
             {
                 try
@@ -316,11 +316,11 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
                 }
                 catch
                 {
-                    // 非法值忽略，保持默认
+                    // Illegal values ​​are ignored and kept as default.
                 }
             }
 
-            // 到达侧写入方式开关（A/B 对比用）
+            // Arrival side writing mode switch (for A/B comparison)
             if (settings?.TryGetValue("DisableDrawWrite", out var disableDrawWriteObj) == true)
             {
                 try
@@ -329,11 +329,11 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
                 }
                 catch
                 {
-                    // 非法值忽略
+                    // Illegal values ​​are ignored
                 }
             }
 
-            // 颜色转换开关（A/B 对比/回退用）：true = 旧 BGRA staging + CPU CvtColor；false = GPU 打包 BGR24
+            // Color conversion switch (for A/B comparison/fallback): true = old BGRA staging + CPU CvtColor; false = GPU packaging BGR24
             if (settings?.TryGetValue("UseCpuConvert", out var useCpuConvertObj) == true)
             {
                 try
@@ -342,7 +342,7 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
                 }
                 catch
                 {
-                    // 非法值忽略
+                    // Illegal values ​​are ignored
                 }
             }
 
@@ -350,8 +350,8 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
 
             IsCapturing = true;
 
-            // WGC WinRT 对象具有线程亲和性（Win10 上跨线程 Recreate 抛 RPC_E_WRONG_THREAD），
-            // 建池/Recreate/销毁统一路由到本实例专属泵线程执行（ffmpeg wgc_thread 同款方案）
+            // WGC WinRT objects have thread affinity (cross-thread Recreate throws RPC_E_WRONG_THREAD on Win10),
+            // Pool creation/Recreate/destruction is uniformly routed to the dedicated pump thread of this instance for execution (the same solution as ffmpeg wgc_thread)
             RunOnWgcThread(() =>
             {
                 try
@@ -361,7 +361,7 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
                 catch (Exception e)
                 {
                     throw new InvalidOperationException(
-                        $"创建 WGC 捕获器失败，hWnd=0x{_hWnd.ToInt64():X8}，可能原因：窗口句柄失效、游戏窗口被最小化/未启动、或被其他应用/系统不支持图形捕获", e);
+                        $"Failed to create WGC catcher, hWnd=0x{_hWnd.ToInt64():X8}，可能原因：窗口句柄失效、游戏窗口被最小化/未启动、或被其他应用/系统不支持图形捕获", e);
                 }
 
                 if (_captureItem == null)
@@ -373,9 +373,9 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
 
                 _d3dDevice = Direct3D11Helper.CreateDevice();
 
-                // CreateFreeThreaded 契约：帧池对象可跨线程访问，不依赖 DispatcherQueue/消息泵；
-                // TryGetNextFrame 由到达回调线程调用（Sunshine/官方 sample 同款到达即取模型），
-                // Recreate/销毁则必须回到本泵线程执行
+                // CreateFreeThreaded contract: the frame pool object can be accessed across threads and does not rely on DispatcherQueue/message pump;
+                // TryGetNextFrame is called by the arrival callback thread (Sunshine/official sample has the same arrival and take model),
+                // Recreate/destroy must return to the current pump thread for execution.
                 try
                 {
                     if (!_isHdrEnabled)
@@ -417,12 +417,12 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
                     _captureSession.IsBorderRequired = false;
                 }
 
-                // FFmpeg gfxcapture 同款：StartCapture 前设置最小更新间隔，把推帧率限到消费需求率
+                // Same as FFmpeg gfxcapture: Set the minimum update interval before StartCapture, and limit the push frame rate to the consumption demand rate
                 TryApplyMinUpdateInterval(_captureSession);
 
                 _captureSession.StartCapture();
             });
-            Debug.WriteLine($"[WGC V2] Start 完成: hdr={_isHdrEnabled}, fmt={_pixelFormat}, minUpdateInterval={(_minUpdateIntervalHns > 0 ? $"{_minUpdateIntervalHns / 10000.0:0.##}ms" : "off")}, capSize={_capSize.Width}x{_capSize.Height}");
+            Debug.WriteLine($"[WGC V2] Start done: hdr={_isHdrEnabled}, fmt={_pixelFormat}, minUpdateInterval={(_minUpdateIntervalHns > 0 ? $"{_minUpdateIntervalHns / 10000.0:0.##}ms" : "off")}, capSize={_capSize.Width}x{_capSize.Height}");
             IsCapturing = true;
             lock (_lock)
             {
@@ -474,7 +474,7 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
         var width = hdrTexture.Description.Width;
         var height = hdrTexture.Description.Height;
 
-        // V2 消费侧需要从输出纹理读原始字节打包：UNORM 资源 + 同格式显式视图（浮点往返精确还原字节）
+        // The V2 consumer side needs to read the original byte packaging from the output texture: UNORM resource + explicit view in the same format (floating point round trip to accurately restore bytes)
         _hdrOutputTexture ??= Direct3D11Helper.CreateOutputTexture(device, width, height);
         _hdrOutputUav ??= new UnorderedAccessView(device, _hdrOutputTexture);
         _hdrComputeShader ??= new ComputeShader(device, ShaderBytecode.Compile(HdrToSdrShader.Content, "CS_HDRtoSDR", "cs_5_0"));
@@ -490,7 +490,7 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
 
         context.Dispatch(threadGroupCountX, threadGroupCountY, 1);
 
-        // 解绑，避免后续 CopyResource 触发 read/write hazard
+        // Unbind to avoid subsequent CopyResource triggering read/write hazard
         context.ComputeShader.SetUnorderedAccessView(0, null);
         context.ComputeShader.SetShaderResource(0, null);
         context.ComputeShader.Set(null);
@@ -541,7 +541,7 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
             AddressU = TextureAddressMode.Clamp,
             AddressV = TextureAddressMode.Clamp,
             AddressW = TextureAddressMode.Clamp,
-            // 结构体默认值 0 对 D3D11_COMPARISON_FUNC 是非法枚举，必须显式设置（否则 CreateSamplerState E_INVALIDARG）
+            // The structure default value 0 is an illegal enumeration for D3D11_COMPARISON_FUNC and must be set explicitly (otherwise CreateSamplerState E_INVALIDARG)
             ComparisonFunction = Comparison.Never,
             MinimumLod = 0,
             MaximumLod = float.MaxValue,
@@ -551,7 +551,7 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
 
     private void EnsurePackResourcesLocked(SharpDX.Direct3D11.Device device, int width, int height)
     {
-        var bytes = ((width * height + 3) / 4) * 12; // 每 4 像素由 shader 固定写入 3 个 dword，按组取整避免末组 UAV 越界
+        var bytes = ((width * height + 3) / 4) * 12; // Every 4 pixels are fixedly written with 3 dwords by the shader, rounded by group to avoid the last group of UAVs going out of bounds
         if (_packGpuBuf != null && _packGpuBuf.Description.SizeInBytes == bytes) return;
 
         _packUav?.Dispose();
@@ -561,7 +561,7 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
         _packCs ??= new ComputeShader(device, ShaderBytecode.Compile(PackShaderSrc, "main_cs", "cs_5_0"));
         _packCb ??= new SharpDX.Direct3D11.Buffer(device, 16, ResourceUsage.Dynamic, BindFlags.ConstantBuffer, CpuAccessFlags.Write, ResourceOptionFlags.None, 0);
         _packGpuBuf = new SharpDX.Direct3D11.Buffer(device, bytes, ResourceUsage.Default, BindFlags.UnorderedAccess, CpuAccessFlags.None, ResourceOptionFlags.BufferStructured, 4);
-        // structured buffer 的 UAV 描述必须显式给出（Format=Unknown），否则驱动可能拒绝
+        // The UAV description of the structured buffer must be given explicitly (Format=Unknown), otherwise the driver may reject it.
         _packUav = new UnorderedAccessView(device, _packGpuBuf, new UnorderedAccessViewDescription
         {
             Format = Format.Unknown,
@@ -576,7 +576,7 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
         _packStagingBuf = new SharpDX.Direct3D11.Buffer(device, bytes, ResourceUsage.Staging, BindFlags.None, CpuAccessFlags.Read, ResourceOptionFlags.BufferStructured, 4);
     }
 
-    // CPU 转换回退路径：BGRA 整帧 staging 纹理（尺寸变化重建）
+    // CPU conversion fallback path: BGRA full frame staging texture (size change reconstruction)
     private void EnsureStagingTextureLocked(SharpDX.Direct3D11.Device device, int width, int height)
     {
         if (_stagingTexture == null || _stagingTexture.Description.Width != width ||
@@ -592,7 +592,7 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
         Debug.WriteLine($"SharpDXException: {e.Descriptor}");
         if (e.ResultCode == SharpDX.DXGI.ResultCode.DeviceRemoved || e.ResultCode == SharpDX.DXGI.ResultCode.DeviceReset)
         {
-            Debug.WriteLine($"[WGC] D3D 设备丢失 ({e.ResultCode})，后续捕获可能失效，等待上层重建");
+            Debug.WriteLine($"[WGC] D3D device missing ({e.ResultCode}), subsequent capture may fail, waiting for upper layer reconstruction");
         }
     }
 
@@ -603,20 +603,20 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
             return;
         }
 
-        // 到达即取（Sunshine on_frame_arrived / 官方 sample BasicCapture 同款）：
-        // 立即排干帧池、只保留最新一帧，被替换的旧帧立即检入归还——
-        // DWM 以合成节拍（~60fps）连续推帧且与内容变化无关（实测到达间隔恒定 ~16.7ms），
-        // 攒帧会让小容量池打满、DWM 等空闲 buffer，消费方读到的永远是几帧前的画面
-        // （三方同屏实测：取最旧 p50 122ms/p95 147ms，到达即取 p50 40ms/p95 65ms）。
-        // 此处只做帧检出/检入（WinRT 轻量操作），不触碰 D3D11 设备上下文；
-        // Recreate、绘制、回读仍由消费线程/泵线程完成，不重开"回调线程持设备锁冻结"的通路
+        // Pick up on arrival (Sunshine on_frame_arrived / official sample BasicCapture same style):
+        // Immediately drain the frame pool, retaining only the latest frame, and the replaced old frame is immediately checked in and returned——
+        // DWM continuously pushes frames at a synthetic beat (~60fps) and is independent of content changes (the measured arrival interval is constant ~16.7ms),
+        // Frame saving will fill up the small capacity pool and free buffers such as DWM. What the consumer reads will always be the picture a few frames ago.
+        // (Actual measurement by three parties on the same screen: take the oldest p50 122ms/p95 147ms, and take the p50 40ms/p95 65ms when it reaches the end).
+        // Only frame checkout/checkin is done here (WinRT lightweight operation), and the D3D11 device context is not touched;
+        // Recreate, drawing, and readback are still completed by the consumer thread/pump thread, and the "callback thread holds device lock frozen" path is not reopened.
         Interlocked.Increment(ref _arrivalSeq);
         try
         {
             while (true)
             {
-                // 代数必须在取帧前读：Recreate 与本回调并发时，横跨 Recreate 的取帧
-                // 会盖上旧代数而被消费侧丢弃（至多损失一帧，下一帧即恢复），不会反向 Recreate
+                // The algebra must be read before the frame is fetched: when Recreate is concurrent with this callback, the frame fetching across Recreate
+                // The old generation will be covered and discarded by the consumer side (at most one frame will be lost, and the next frame will be restored), and will not be reversed Recreate
                 var generation = Interlocked.Read(ref _poolGeneration);
                 var next = sender.TryGetNextFrame();
                 if (next == null)
@@ -637,20 +637,20 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
         }
         catch (Exception e)
         {
-            // 会话/池关闭瞬间 TryGetNextFrame 可能抛异常：stash 保留上一帧，消费侧照常工作
-            Debug.WriteLine($"[WGC V2] 到达取帧异常（保留已有 stash）: {e.GetType().Name}: {e.Message}");
+            // TryGetNextFrame may throw an exception the moment the session/pool is closed: stash retains the previous frame, and the consumer side works as usual.
+            Debug.WriteLine($"[WGC V2] Arrival frame fetch exception (keep existing stash):{e.GetType().Name}: {e.Message}");
         }
     }
 
     /// <summary>
-    /// 把 stash 中的最新帧绘制到广播纹理（消费线程调用，必须持 <see cref="_lock"/>）。
-    /// stash 由到达回调排干帧池维持恒为最新（到达即取模型）；帧的检入归还在调用方完成。
-    /// 返回 false 表示无新帧或本帧被跳过（缓存帧仍有效）；true 表示已绘制并更新 <see cref="_gpuFrameTs"/>。
+    /// Draw the latest frame in stash to the broadcast texture (called by the consuming thread, must hold <see cref="_lock"/>).
+    /// stash is kept up-to-date by draining the frame pool through the arrival callback (fetch-on-arrival model); the check-in and return of frames is completed on the caller.
+    /// Returning false means there is no new frame or this frame is skipped (the cached frame is still valid); true means <see cref="_gpuFrameTs"/> has been drawn and updated.
     /// </summary>
     private bool TryRenderNewFrameLocked(Direct3D11CaptureFrame frame, long frameGeneration)
     {
-        // Recreate 竞态守卫：旧帧池（Recreate 前）的遗留帧直接丢弃——
-        // 新生代帧随后续到达补上，避免旧尺寸帧触发反向 Recreate 把新池建回旧尺寸
+        // Recreate race guard: legacy frames in the old frame pool (before Recreate) are directly discarded——
+        // The new generation frames will be supplemented when they arrive later to prevent old size frames from triggering reverse Recreate to build the new pool back to the old size.
         if (frameGeneration != Interlocked.Read(ref _poolGeneration))
         {
             return false;
@@ -658,12 +658,12 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
 
         var frameTs = frame.SystemRelativeTime.Ticks;
 
-        // ContentSize 变化 → Recreate + 刷新客户区（FFmpeg gfxcapture 同款，在消费侧执行）
+        // ContentSize change → Recreate + refresh client area (same as FFmpeg gfxcapture, executed on the consumer side)
         var contentSize = frame.ContentSize;
         if (contentSize.Width != _capSize.Width || contentSize.Height != _capSize.Height)
         {
-            // 最小化窗口的 ContentSize 会缩成图标尺寸，此时不 Recreate（对齐 V1 的 IsIconic 保护）：
-            // 保留现有资源与缓存帧继续供图，窗口还原后尺寸再变化时自然恢复
+            // The ContentSize of the minimized window will be reduced to the icon size, and Recreate will not be performed at this time (aligned with V1's IsIconic protection):
+            // Keep existing resources and cached frames to continue to provide images, and the window will naturally recover when its size changes again after restoration.
             if (User32.IsIconic(_hWnd))
             {
                 return false;
@@ -672,37 +672,37 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
             _diagRecreates++;
             Debug.WriteLine($"[WGC V2] Recreate: {_capSize.Width}x{_capSize.Height} -> {contentSize.Width}x{contentSize.Height}");
 
-            // Recreate 必须在帧池的创建线程上执行（跨线程抛 RPC_E_WRONG_THREAD）；
-            // 失败异常交由 Capture() 的阶段0兜底记录并跳过本帧
-            // 此处池必然存在：本帧即从当前池取出（且与 Stop 持 _lock 互斥）
+            // Recreate must be executed on the creation thread of the frame pool (cross-thread throw RPC_E_WRONG_THREAD);
+            // Failure exceptions are recorded in stage 0 of Capture() and this frame is skipped.
+            // The pool must exist here: this frame is taken out from the current pool (and is mutually exclusive with Stop with _lock)
             var framePool = _captureFramePool!;
             try
             {
                 RunOnWgcThread(() =>
                 {
                     framePool.Recreate(_d3dDevice, _pixelFormat, FramePoolCapacity, contentSize);
-                    // 池代数自增：此后到达的帧属于新池；stash 中旧池遗留帧由消费侧按代数丢弃
+                    // The pool generation increases automatically: frames arriving thereafter belong to the new pool; legacy frames from the old pool in stash are discarded by the consumer side according to the generation.
                     Interlocked.Increment(ref _poolGeneration);
                 });
                 _recreateFailures = 0;
             }
             catch (Exception e)
             {
-                // FFmpeg gfxcapture 同款哲学：Recreate 失败必须响亮。池未建成时 _capSize 保持旧值，
-                // 后续帧继续重试；同时作废广播帧与缓存时间戳，让 Capture 返回空（上层按截图失败处理），
-                // 而不是持续输出变尺寸前的旧画面（静默冻结）
+                // FFmpeg gfxcapture Same philosophy: Recreate failure must be loud. _capSize retains the old value when the pool is not built,
+                // Continue to retry subsequent frames; invalidate broadcast frames and cache timestamps at the same time, allowing Capture to return empty (the upper layer handles screenshot failure),
+                // Instead of continuing to output the old picture before resizing (silent freezing)
                 _recreateFailures++;
                 _gpuFrameTs = 0;
                 _cachedFrameTs = 0;
-                Debug.WriteLine($"[WGC V2] Recreate 失败（连续 {_recreateFailures} 次）: {e.GetType().Name}: {e.Message}");
+                Debug.WriteLine($"[WGC V2] Recreate failed (consecutive{_recreateFailures}Second-rate):{e.GetType().Name}: {e.Message}");
                 return false;
             }
 
             _capSize = contentSize;
             (_region, _captureRect) = GetGameScreenInfo(_hWnd);
 
-            // 单飞闸门保证同一时刻只有一个 Capture 在执行，Recreate 时不存在在途阶段2消费，
-            // 可直接销毁旧尺寸资源（ Ensure* 会按新尺寸惰性重建）
+            // The solo flight gate ensures that only one Capture is executed at the same time, and there is no in-transit phase 2 consumption during Recreate.
+            // Old size resources can be destroyed directly (Ensure* will lazily rebuild them to the new size)
             _packUav?.Dispose();
             _packUav = null;
             _packGpuBuf?.Dispose();
@@ -722,9 +722,9 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
             _hdrOutputUav?.Dispose();
             _hdrOutputUav = null;
 
-            // 本帧 surface 仍是 Recreate 前的旧尺寸，与刚按新窗口几何刷新的 _region 不匹配：
-            // 变大时 CopySubresourceRegion 源越界（E_INVALIDARG）/ draw 采样 UV 越界。
-            // 跳过本帧，待 Recreate 后的新尺寸帧到达再渲染
+            // The surface of this frame is still the old size before Recreate, which does not match the _region just refreshed according to the new window geometry:
+            // CopySubresourceRegion source out of bounds (E_INVALIDARG)/draw sampling UV out of bounds when getting larger.
+            // Skip this frame and wait until the new size frame after Recreate arrives before rendering.
             return false;
         }
 
@@ -738,7 +738,7 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
 
             if (_useDrawWrite)
             {
-                // FFmpeg gfxcapture 式 draw 写入：客户区裁剪折进 UV 窗口，一次 draw 渲染进自有纹理
+                // FFmpeg gfxcapture-style draw writing: the client area is cropped and folded into the UV window, and one draw is rendered into its own texture.
                 var drawStage = "EnsureDrawResources";
                 try
                 {
@@ -753,9 +753,9 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
                     var uvMaxY = region == null ? 1f : region.Value.Bottom / (float)srcH;
 
                     drawStage = "MapConstantBuffer";
-                    // 必须 WriteDiscard：cb 仍绑定在上一帧 draw 的 PS 槽上，普通 Write 会 E_INVALIDARG。
-                    // 注意 WriteDiscard 不能与 DoNotWait 组合（运行时校验直接 E_INVALIDARG）；
-                    // GPU 积压时的阻塞只落在消费线程自身（回调线程不碰设备），无跨线程冻结
+                    // Must WriteDiscard: cb is still bound to the PS slot of the previous frame draw, normal Write will be E_INVALIDARG.
+                    // Note that WriteDiscard cannot be combined with DoNotWait (runtime verification is directly E_INVALIDARG);
+                    // Blocking during GPU backlog only falls on the consuming thread itself (the callback thread does not touch the device), and there is no cross-thread freezing.
                     var cbMap = context.MapSubresource(_drawCb, 0, MapMode.WriteDiscard, SharpDX.Direct3D11.MapFlags.None);
                     Marshal.WriteInt32(cbMap.DataPointer, 0, BitConverter.SingleToInt32Bits(uvMinX));
                     Marshal.WriteInt32(cbMap.DataPointer, 4, BitConverter.SingleToInt32Bits(uvMinY));
@@ -769,7 +769,7 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
                     drawStage = "Bind";
                     context.InputAssembler.PrimitiveTopology = SharpDX.Direct3D.PrimitiveTopology.TriangleList;
                     context.VertexShader.Set(_drawVs);
-                    // VS 里也读 uvWindow（cb 寄存器），必须同样绑定，否则 uv 恒为 (0,0)、整屏变成单色
+                    // uvWindow (cb register) is also read in VS and must be bound in the same way, otherwise uv will always be (0,0) and the entire screen will become monochrome.
                     context.VertexShader.SetConstantBuffer(0, _drawCb);
                     context.PixelShader.Set(_drawPs);
                     context.PixelShader.SetSampler(0, _drawSampler);
@@ -792,13 +792,13 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
                 }
                 catch (Exception e)
                 {
-                    Debug.WriteLine($"[WGC V2][draw] 失败于 {drawStage}: {e.Message}");
+                    Debug.WriteLine($"[WGC V2][draw] failed with{drawStage}: {e.Message}");
                     return false;
                 }
             }
             else
             {
-                // 旧版拷贝路径（A/B 对比用）
+                // Old version copy path (for A/B comparison)
                 if (_region != null)
                 {
                     context.CopySubresourceRegion(source, 0, _region, _gpuTexture, 0);
@@ -820,18 +820,18 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
         }
         catch (Exception e)
         {
-            Debug.WriteLine($"[WGC V2] 渲染新帧失败: {e.Message}");
+            Debug.WriteLine($"[WGC V2] Failed to render new frame:{e.Message}");
             return false;
         }
     }
 
     public GameCaptureFrame? Capture()
     {
-        // 单飞闸门：并发消费方逐个进入
+        // Solo gate: concurrent consumers enter one by one
         lock (_captureGate)
         {
-            // 阶段1（持 _lock）：状态校验、无新到达判定、GPU 打包 BGR24 + 拷入 staging buffer（同 tick）。
-            // 临界区仅命令提交
+            // Phase 1 (with _lock): status verification, no new arrival determination, GPU packaging BGR24 + copy into staging buffer (same as tick).
+            // Critical section only commands commit
             SharpDX.Direct3D11.Device? d3dDevice = null;
             RECT? rect;
             long frameTs;
@@ -842,20 +842,20 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
             {
                 if (!IsCapturing)
                 {
-                    // 按秒级节流输出原因，避免静默返回导致"持续截图失败"无从定位
+                    // Throttle the output reasons by seconds to avoid silent returns that lead to "continuous screenshot failure" that cannot be located.
                     var nowMs = Environment.TickCount64;
                     if (nowMs - _lastNullLogMs >= 1000)
                     {
                         _lastNullLogMs = nowMs;
-                        Debug.WriteLine("[WGC V2] Capture 返回空: 会话未启动或已停止");
+                        Debug.WriteLine("[WGC V2] Capture returns null: session not started or stopped");
                     }
 
                     return null;
                 }
 
-                // 阶段0（到达驱动）：从到达线程的 stash 取最新帧渲染，渲染完立即检入归还池——
-                // buffer 归还与消费节拍解耦，DWM 永远有空闲 buffer 写下一帧合成
-                // 任何异常都不允许逃出 Capture——触发器线程会因此整个停摆
+                // Phase 0 (arrival driver): Get the latest frame from the stash of the arrival thread for rendering, and immediately check it into the return pool after rendering -
+                // Buffer return is decoupled from the consumption rhythm. DWM always has a free buffer to write the next frame for synthesis.
+                // Any exception is not allowed to escape Capture - the trigger thread will stop entirely
                 Direct3D11CaptureFrame? stashedFrame = null;
                 long stashedGeneration = 0;
                 lock (_frameLock)
@@ -883,7 +883,7 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
                 }
                 finally
                 {
-                    stashedFrame?.Dispose(); // 检入归还池（渲染已完成，buffer 交还 DWM）
+                    stashedFrame?.Dispose(); // Check in the return pool (rendering completed, buffer returned to DWM)
                 }
 
                 if (_gpuTexture == null || _gpuFrameTs == 0)
@@ -892,7 +892,7 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
                     if (nowMs - _lastNullLogMs >= 1000)
                     {
                         _lastNullLogMs = nowMs;
-                        Debug.WriteLine("[WGC V2] Capture 返回空: 尚未收到任何帧（DWM 未推帧，目标窗口可能最小化或尚未渲染）");
+                        Debug.WriteLine("[WGC V2] Capture returns null: no frames have been received yet (DWM is not pushing frames, target window may be minimized or not yet rendered)");
                     }
 
                     return null;
@@ -901,7 +901,7 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
                 rect = _captureRect;
                 frameTs = _gpuFrameTs;
 
-                // 无新到达（广播纹理时间戳未变）：克隆缓存——零 GPU/PCIe/CvtColor 路径
+                // No new arrivals (broadcast texture timestamp unchanged): Clone cache - zero GPU/PCIe/CvtColor path
                 isCacheHit = _cachedBgr != null && _cachedFrameTs == frameTs;
                 if (!isCacheHit)
                 {
@@ -913,7 +913,7 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
 
                     if (_useCpuConvert)
                     {
-                        // CPU 转换回退路径：BGRA 整帧拷入 staging 纹理（阶段2 Map + CvtColor）
+                        // CPU conversion fallback path: BGRA whole frame copy into staging texture (stage 2 Map + CvtColor)
                         EnsureStagingTextureLocked(d3dDevice, gpuW, gpuH);
                         var ts1 = Stopwatch.GetTimestamp();
                         context.CopyResource(_gpuTexture, _stagingTexture);
@@ -924,7 +924,7 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
                         EnsurePackResourcesLocked(d3dDevice, gpuW, gpuH);
                         var total = gpuW * gpuH;
 
-                        // dims 常量（WriteDiscard：cb 可能仍绑定在上一帧 compute 槽上）
+                        // dims constant (WriteDiscard: cb may still be bound to the previous frame's compute slot)
                         var ts1 = Stopwatch.GetTimestamp();
                         var cbMap = context.MapSubresource(_packCb, 0, MapMode.WriteDiscard, SharpDX.Direct3D11.MapFlags.None);
                         Marshal.WriteInt32(cbMap.DataPointer, 0, gpuW);
@@ -932,10 +932,10 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
                         Marshal.WriteInt32(cbMap.DataPointer, 8, total);
                         context.UnmapSubresource(_packCb, 0);
 
-                        // GPU 打包 BGR24 → staging buffer（异步入队，阶段2 Map 等待完成）
+                        // GPU packaging BGR24 → staging buffer (asynchronous queue, stage 2 Map waiting for completion)
                         var ts2 = Stopwatch.GetTimestamp();
                         using var srv = new ShaderResourceView(d3dDevice, _gpuTexture);
-                        var pixelGroups = (total + 3) / 4;   // 向上取整，与 EnsurePackResourcesLocked 的缓冲区分配一致
+                        var pixelGroups = (total + 3) / 4;   // Rounded up to be consistent with buffer allocation for EnsurePackResourcesLocked
                         var groups = (pixelGroups + 63) / 64;
                         context.ComputeShader.Set(_packCs);
                         context.ComputeShader.SetShaderResource(0, srv);
@@ -947,14 +947,14 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
                         context.ComputeShader.Set(null);
                         _sumPackMs += (Stopwatch.GetTimestamp() - ts2) * 1000.0 / Stopwatch.Frequency;
 
-                        // 拷入 CPU 可读的 staging buffer
+                        // Copy into CPU-readable staging buffer
                         var ts3 = Stopwatch.GetTimestamp();
                         context.CopyResource(_packGpuBuf, _packStagingBuf);
                         _sumCopyMs += (Stopwatch.GetTimestamp() - ts3) * 1000.0 / Stopwatch.Frequency;
                     }
                 }
 
-                // 两条路径都计为在途：Stop/尺寸变化销毁 staging/_cachedBgr 前必须等其归零
+                // Both paths are counted as in-transit: Stop/size change must wait for staging/_cachedBgr to return to zero before destroying it.
                 _activeCaptures++;
 
                 _diagTicks++;
@@ -973,7 +973,7 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
             {
                 if (isCacheHit)
                 {
-                    // 无新帧：克隆缓存给消费者私有副本（零 GPU 拷贝、零 PCIe 回读、零 CvtColor）
+                    // No new frames: clone cache to consumer private copy (zero GPU copies, zero PCIe readbacks, zero CvtColor)
                     var ts3 = Stopwatch.GetTimestamp();
                     target = AcquireBgrMat(_cachedBgr!.Rows, _cachedBgr.Cols);
                     _cachedBgr.CopyTo(target);
@@ -981,8 +981,8 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
                 }
                 else if (_useCpuConvert)
                 {
-                    // 阶段2（锁外，CPU 转换回退路径）：Map BGRA staging 纹理 → CvtColor 写缓存 → 克隆给消费者。
-                    // 普通阻塞 MAP_READ（ffmpeg hwcontext 同款）：等的是自己刚提交的按序拷贝，只阻塞消费线程自身
+                    // Phase 2 (out-of-lock, CPU conversion fallback path): Map BGRA staging texture → CvtColor write cache → clone to consumer.
+                    // Ordinary blocking MAP_READ (same as ffmpeg hwcontext): Waiting for the sequential copy you just submitted, only blocking the consuming thread itself
                     var context = d3dDevice!.ImmediateContext;
                     var stagingDesc = _stagingTexture!.Description;
                     var ts2 = Stopwatch.GetTimestamp();
@@ -1009,9 +1009,9 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
                 }
                 else
                 {
-                    // 阶段2（锁外）：Map staging buffer——内容已是 GPU 打包好的 BGR24（= CV_8UC3 内存布局），
-                    // 直接包装读取并写入缓存 + 克隆给消费者（CPU 零转换）。
-                    // 普通阻塞 MAP_READ（ffmpeg hwcontext 同款）
+                    // Stage 2 (outside lock): Map staging buffer - the content is already GPU packed BGR24 (= CV_8UC3 memory layout),
+                    // Directly wrap read and write cache + clone to consumer (zero CPU conversion).
+                    // Ordinary blocking MAP_READ (same as ffmpeg hwcontext)
                     var context = d3dDevice!.ImmediateContext;
                     var ts2 = Stopwatch.GetTimestamp();
                     var dataBox = context.MapSubresource(_packStagingBuf, 0, MapMode.Read, SharpDX.Direct3D11.MapFlags.None);
@@ -1053,14 +1053,14 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
                     ReleaseBgrMat(target);
                 }
 
-                // CvtColor/CopyTo 等 OpenCvSharp 异常：池化获取的 Mat 已归还（无泄漏）；
-                // 缓存时间戳作废，避免下一 tick 误用残缺缓存
+                // OpenCvSharp exceptions such as CvtColor/CopyTo: the Mat obtained by pooling has been returned (no leakage);
+                // The cache timestamp is invalidated to avoid misuse of incomplete cache in the next tick.
                 lock (_lock)
                 {
                     _cachedFrameTs = 0;
                 }
 
-                Debug.WriteLine($"[WGC V2] Capture 异常: {e.Message}");
+                Debug.WriteLine($"[WGC V2] Capture exception:{e.Message}");
                 return null;
             }
             finally
@@ -1105,7 +1105,7 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
                 }
                 else
                 {
-                    // 防御分支：队内 Mat 不应同时存在于借出集合（账本错乱才可达）
+                    // Defense branch: Mat in the team should not exist in the lending set at the same time (it can only be reached if the ledger is disordered)
                     var fresh = new Mat(height, width, MatType.CV_8UC3);
                     _bgrBorrowed.Add(fresh);
                     return fresh;
@@ -1164,9 +1164,9 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
             IsCapturing = false;
             _hWnd = 0;
 
-            // WinRT 对象销毁同样必须回到泵线程（与创建同线程）。
-            // 失败/超时也必须继续本地清理（FFmpeg wgc_stop_capture_session 同款：CHECK_HR_LOG 后照常 Reset）；
-            // Stop 可能由 Closed 事件回调线程触发，异常逃出会击穿 WinRT 回调导致进程崩溃
+            // WinRT object destruction must also go back to the pump thread (the same thread as creation).
+            // In case of failure/timeout, local cleanup must also continue (FFmpeg wgc_stop_capture_session is the same as: CHECK_HR_LOG and then Reset as usual);
+            // Stop may be triggered by the Closed event callback thread. Exception escape will penetrate the WinRT callback and cause the process to crash.
             try
             {
                 RunOnWgcThread(() =>
@@ -1185,18 +1185,18 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
             }
             catch (Exception e)
             {
-                Debug.WriteLine($"[WGC V2] Stop 时泵线程清理失败（继续本地清理）: {e.GetType().Name}: {e.Message}");
+                Debug.WriteLine($"[WGC V2] Pump thread cleanup failed on Stop (continue local cleanup):{e.GetType().Name}: {e.Message}");
             }
 
-            // 清空 stash（池已销毁，帧对象只剩 COM 释放；IsCapturing=false 已挡住新 stash 写入）
+            // Clear stash (the pool has been destroyed, and only the COM release of the frame object is left; IsCapturing=false has blocked new stash writing)
             lock (_frameLock)
             {
                 _stashedFrame?.Dispose();
                 _stashedFrame = null;
             }
 
-            // IsCapturing=false 已挡住新的 Capture()；等待在途捕获（正锁外 Map/CvtColor）退出，
-            // 才能销毁其正在使用的 staging/纹理/设备。Monitor.Wait 原子放锁，捕获 finally 归零时唤醒
+            // IsCapturing=false has blocked new Capture(); waiting for capture in progress (Mapping/CvtColor is locked outside) to exit,
+            // To destroy the staging/texture/device it is using. Monitor.Wait releases the lock atomically and wakes up when the capture finally returns to zero.
             while (_activeCaptures > 0)
             {
                 Monitor.Wait(_lock);
@@ -1248,20 +1248,20 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
     }
 
     /// <summary>
-    /// FFmpeg gfxcapture 同款：把 WGC 推帧率限到消费需求率（26100+，IGraphicsCaptureSession5）。
-    /// C# 投影（TFM 22621）不含该接口，走 QI + vtable 直调；不可用/失败仅告警降级，不影响捕获。
+    /// Same as FFmpeg gfxcapture: limit the WGC push frame rate to the consumption demand rate (26100+, IGraphicsCaptureSession5).
+    /// The C# projection (TFM 22621) does not include this interface and uses QI + vtable direct adjustment; unavailability/failure only reduces the alarm and does not affect capture.
     /// </summary>
     private void TryApplyMinUpdateInterval(GraphicsCaptureSession session)
     {
         if (_minUpdateIntervalHns <= 0)
         {
-            Debug.WriteLine("[WGC V2] MinUpdateInterval=0，不启用限流");
+            Debug.WriteLine("[WGC V2] MinUpdateInterval=0, disable current limiting");
             return;
         }
 
         if (!ApiInformation.IsPropertyPresent("Windows.Graphics.Capture.GraphicsCaptureSession", "MinUpdateInterval"))
         {
-            Debug.WriteLine("[WGC V2] MinUpdateInterval 不可用，跳过限流（取帧逻辑不依赖它）");
+            Debug.WriteLine("[WGC V2] MinUpdateInterval is not available, skip the current limit (the frame fetching logic does not depend on it)");
             return;
         }
 
@@ -1274,24 +1274,24 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
             {
                 if (Marshal.QueryInterface(unknown, ref iid, out var session5) != 0)
                 {
-                    Debug.WriteLine("[WGC V2] QueryInterface IGraphicsCaptureSession5 失败，跳过限流");
+                    Debug.WriteLine("[WGC V2] QueryInterface IGraphicsCaptureSession5 failed, skipping current limit");
                     return;
                 }
 
                 try
                 {
-                    // vtable 布局：IUnknown 0-2 + IInspectable 3-5 + get_MinUpdateInterval 6 + put_MinUpdateInterval 7
+                    // vtable layout: IUnknown 0-2 + ​​IInspectable 3-5 + get_MinUpdateInterval 6 + put_MinUpdateInterval 7
                     var vtbl = Marshal.ReadIntPtr(session5);
                     var putPtr = Marshal.ReadIntPtr(vtbl, PutMinUpdateIntervalVtableSlot * IntPtr.Size);
                     var put = Marshal.GetDelegateForFunctionPointer<PutMinUpdateIntervalDelegate>(putPtr);
                     var hr = put(session5, _minUpdateIntervalHns);
                     if (hr < 0)
                     {
-                        Debug.WriteLine($"[WGC V2] put_MinUpdateInterval 失败: 0x{hr:X8}");
+                        Debug.WriteLine($"[WGC V2] put_MinUpdateInterval failed: 0x{hr:X8}");
                     }
                     else
                     {
-                        Debug.WriteLine($"[WGC V2] MinUpdateInterval 已设置: {_minUpdateIntervalHns / 10000.0:0.##}ms");
+                        Debug.WriteLine($"[WGC V2] MinUpdateInterval is set:{_minUpdateIntervalHns / 10000.0:0.##}ms");
                     }
                 }
                 finally
@@ -1306,7 +1306,7 @@ public class GraphicsCaptureV2(bool captureHdr = false) : IGameCapture
         }
         catch (Exception e)
         {
-            Debug.WriteLine($"[WGC V2] 应用 MinUpdateInterval 异常: {e.Message}");
+            Debug.WriteLine($"[WGC V2] Application MinUpdateInterval exception:{e.Message}");
         }
     }
 }

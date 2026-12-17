@@ -4,8 +4,8 @@
              xmlns:controls="clr-namespace:BetterGenshinImpact.View.Controls"
              Foreground="{DynamicResource TextFillColorPrimaryBrush}">
     <!--
-        一条龙执行记录窗口：运行记录与任务计划页、全局执行记录页共用同一个执行记录视图，不再维护单独的一份布局；
-        DataContext 为窗口专属的 PuloniaTaskHistoryViewModel。路线 CD 统一在账户页查看，本窗口不再有“路线 CD”页签。
+        One-stop execution record window: the running record shares the same execution record view with the task planning page and global execution record page, and no longer maintains a separate layout;
+        DataContext is the window-specific PuloniaTaskHistoryViewModel. Route CDs can be viewed on the account page, and there is no longer a "Route CD" tab in this window.
     -->
     <controls:PuloniaTaskHistoryView />
 </UserControl>

@@ -13,14 +13,14 @@ using Microsoft.Extensions.Logging;
 namespace BetterGenshinImpact.Infrastructure.Cache;
 
 /// <summary>
-/// 文件缓存的后台维护（见设计文档 5.3 节），只在主实例运行：启动 2 分钟后执行，每 24 小时最多一次。
-/// 删除过期条目、已不存在的分区目录和残留的临时文件；总量超过上限时按最后写入时间删除最早的条目，降到上限的 80%
+/// Background maintenance of the file cache (see section 5.3 of the design document), only runs on the main instance: 2 minutes after startup, at most once every 24 hours.
+/// Delete expired entries, no longer existing partition directories and residual temporary files; when the total exceeds the upper limit, delete the oldest entries based on the last written time, down to 80% of the upper limit
 /// </summary>
-/// <param name="cache">文件缓存，提供目录和分区信息</param>
-/// <param name="config">存储空间设置，每次维护时读取上限</param>
-/// <param name="isRoot">当前进程是否为主实例</param>
-/// <param name="timeProvider">时间来源</param>
-/// <param name="logger">日志</param>
+/// <param name="cache">File cache, providing directory and partition information</param>
+/// <param name="config">Storage space setting, read upper limit </param> during each maintenance
+/// <param name="isRoot"> Whether the current process is the main instance </param>
+/// <param name="timeProvider">Time source</param>
+/// <param name="logger">Log</param>
 public sealed class CacheMaintenanceService(
     FileCache cache,
     StorageConfig config,
@@ -29,32 +29,32 @@ public sealed class CacheMaintenanceService(
     ILogger<CacheMaintenanceService> logger) : BackgroundService
 {
     /// <summary>
-    /// 上次维护时间的记录文件名，位于缓存根目录；不写进 config.json，避免配置被频繁保存
+    /// The record file name of the last maintenance time is located in the cache root directory; it is not written into config.json to avoid frequent saving of the configuration.
     /// </summary>
     internal const string StateFileName = ".maintenance";
 
     /// <summary>
-    /// 启动后等待多久再执行，避开启动高峰
+    /// How long to wait after startup before executing to avoid startup peak
     /// </summary>
     private static readonly TimeSpan StartupDelay = TimeSpan.FromMinutes(2);
 
     /// <summary>
-    /// 两次维护的最小间隔
+    /// Minimum interval between maintenance
     /// </summary>
     private static readonly TimeSpan Interval = TimeSpan.FromHours(24);
 
     /// <summary>
-    /// 临时文件超过这个时间视为残留（写入中断）
+    /// Temporary files that exceed this time are considered residual (write interruption)
     /// </summary>
     private static readonly TimeSpan TempFileAge = TimeSpan.FromHours(1);
 
     /// <summary>
-    /// 上限的最小值，防止配置异常时删光缓存
+    /// The minimum value of the upper limit to prevent the cache from being deleted when the configuration is abnormal.
     /// </summary>
     private const int MinLimitMb = 64;
 
     /// <summary>
-    /// 维护记录文件
+    /// Maintain log files
     /// </summary>
     private string StateFile => Path.Combine(cache.RootDirectory, StateFileName);
 
@@ -69,14 +69,14 @@ public sealed class CacheMaintenanceService(
         try
         {
             await Task.Delay(StartupDelay, timeProvider, stoppingToken).ConfigureAwait(false);
-            // 本进程最近一次维护时间；记录文件写入失败时也不会立即重复执行
+            // The last maintenance time of this process; if the recording file fails to be written, it will not be repeated immediately.
             DateTimeOffset? lastRunInProcess = null;
             while (!stoppingToken.IsCancellationRequested)
             {
-                // 距上次维护不足 24 小时（含上次运行留下的记录）时，等到期再执行
+                // If it is less than 24 hours since the last maintenance (including the records left by the last operation), wait until it expires before executing it.
                 var lastRun = Max(ReadLastRun(), lastRunInProcess);
                 var wait = lastRun is { } value ? value + Interval - timeProvider.GetUtcNow() : TimeSpan.Zero;
-                // 系统时间被调回时记录可能在未来，最多等一个间隔
+                // When the system time is adjusted back, the record may be in the future, waiting for at most one interval.
                 wait = wait > Interval ? Interval : wait;
                 if (wait > TimeSpan.Zero)
                 {
@@ -90,16 +90,16 @@ public sealed class CacheMaintenanceService(
         }
         catch (OperationCanceledException)
         {
-            // 程序退出
+            // Program exits
         }
         catch (Exception e)
         {
-            logger.LogWarning(e, "文件缓存维护失败");
+            logger.LogWarning(e, "File cache maintenance failed");
         }
     }
 
     /// <summary>
-    /// 执行一次维护，返回释放的字节数
+    /// Perform a maintenance and return the number of bytes released
     /// </summary>
     internal long RunOnce(CancellationToken ct)
     {
@@ -107,14 +107,14 @@ public sealed class CacheMaintenanceService(
         long freed = 0;
         var remaining = new List<FileInfo>();
 
-        // 1. 已不存在的分区目录整体删除
+        // 1. Delete the entire partition directory that no longer exists
         foreach (var path in cache.ListUnusedEntries())
         {
             ct.ThrowIfCancellationRequested();
             freed += StorageFileOperations.DeletePath(path, ct).FreedBytes;
         }
 
-        // 2. 各分区删除过期条目和残留的临时文件，其余条目参与总量统计
+        // 2. Delete expired entries and remaining temporary files in each partition, and the remaining entries participate in total statistics
         foreach (var partition in CachePartitions.All)
         {
             foreach (var file in ListFiles(cache.GetPartitionDirectory(partition)))
@@ -122,13 +122,13 @@ public sealed class CacheMaintenanceService(
                 ct.ThrowIfCancellationRequested();
                 var lastWrite = new DateTimeOffset(file.LastWriteTimeUtc, TimeSpan.Zero);
                 var isEntry = file.Name.EndsWith(".bin", StringComparison.OrdinalIgnoreCase);
-                // 正在写入的临时文件（可能来自其他实例）保留，也不计入总量；其他未知文件直接删除
+                // Temporary files being written (possibly from other instances) are retained and are not included in the total; other unknown files are deleted directly
                 var expired = AtomicFile.IsTempFile(file.Name)
                     ? lastWrite + TempFileAge <= now
                     : !isEntry || lastWrite + partition.Ttl <= now;
                 if (expired)
                 {
-                    // 删除后 FileInfo 会重新读取磁盘状态，长度要在删除前取得
+                    // After deletion, FileInfo will re-read the disk status, and the length must be obtained before deletion.
                     var length = file.Length;
                     if (TryDelete(file))
                     {
@@ -142,7 +142,7 @@ public sealed class CacheMaintenanceService(
             }
         }
 
-        // 3. 总量超过上限时，从最早写入的条目开始删除，直到降到上限的 80%
+        // 3. When the total amount exceeds the upper limit, it will be deleted starting from the earliest written entries until it drops to 80% of the upper limit.
         var limit = Math.Max(config.FileCacheLimitMb, MinLimitMb) * 1024L * 1024;
         var total = remaining.Sum(file => file.Length);
         if (total > limit)
@@ -164,17 +164,17 @@ public sealed class CacheMaintenanceService(
                 }
             }
 
-            // 内存层可能还保存着被删除的条目，一并清空，避免与磁盘不一致太久
+            // The memory layer may still store deleted entries and clear them together to avoid being inconsistent with the disk for too long.
             cache.ClearMemory();
         }
 
-        logger.LogInformation("文件缓存维护完成，释放 {FreedMegabytes:F1} MB，当前 {TotalMegabytes:F1} MB",
+        logger.LogInformation("File cache maintenance completed, {FreedMegabytes:F1} MB released, current {TotalMegabytes:F1} MB",
             freed / 1048576d, total / 1048576d);
         return freed;
     }
 
     /// <summary>
-    /// 列出分区目录中的文件；目录不存在或无法访问时为空
+    /// List files in a partition directory; empty if the directory does not exist or is inaccessible
     /// </summary>
     private static IEnumerable<FileInfo> ListFiles(string directory)
     {
@@ -189,7 +189,7 @@ public sealed class CacheMaintenanceService(
     }
 
     /// <summary>
-    /// 删除文件；被占用（其他实例正在读取）时跳过
+    /// Delete file; skip if occupied (other instance is reading)
     /// </summary>
     private static bool TryDelete(FileInfo file)
     {
@@ -205,13 +205,13 @@ public sealed class CacheMaintenanceService(
     }
 
     /// <summary>
-    /// 两个可能为空的时间中较晚的一个
+    /// The later of two possible null times
     /// </summary>
     private static DateTimeOffset? Max(DateTimeOffset? a, DateTimeOffset? b) =>
         a is null ? b : b is null ? a : a > b ? a : b;
 
     /// <summary>
-    /// 读取上次维护时间；没有记录或记录损坏时为 null
+    /// Read the last maintenance time; null if there is no record or the record is corrupted
     /// </summary>
     private DateTimeOffset? ReadLastRun()
     {
@@ -230,7 +230,7 @@ public sealed class CacheMaintenanceService(
     }
 
     /// <summary>
-    /// 记录本次维护时间；失败时下次启动会再执行一次，不影响使用
+    /// Record the maintenance time; if it fails, it will be executed again at the next startup, which will not affect the use.
     /// </summary>
     private void WriteLastRun()
     {
@@ -240,7 +240,7 @@ public sealed class CacheMaintenanceService(
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            logger.LogDebug(e, "写入文件缓存维护记录失败");
+            logger.LogDebug(e, "Failed to write file cache maintenance record");
         }
     }
 }

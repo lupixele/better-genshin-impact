@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.Core.Config;
+using BetterGenshinImpact.Core.Config;
 using BetterGenshinImpact.Core.Input;
 using System;
 using System.Globalization;
@@ -23,28 +23,28 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.Common.Job;
 
 /// <summary>
-/// 一键领取纪行
+/// Get your itinerary with one click
 /// </summary>
-[SoloTaskInfo(TaskId, "领取纪行", Group = "日常奖励", Order = 150)]
+[SoloTaskInfo(TaskId, "Get itinerary", Group = "daily rewards", Order = 150)]
 public class ClaimBattlePassRewardsTask : ISoloTask<NoParam, NoData>
 {
     /// <summary>
-    /// 任务标识。
+    /// Task ID.
     /// </summary>
     public const string TaskId = "claim_battle_pass";
 
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根
+    /// Configure root
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 返回主界面子任务
+    /// Return to main interface subtask
     /// </summary>
     private readonly ReturnMainUiTask _returnMainUiTask;
 
@@ -53,10 +53,10 @@ public class ClaimBattlePassRewardsTask : ISoloTask<NoParam, NoData>
     private bool _manualSelectionReminderLogged;
 
     /// <summary>
-    /// 创建一键领取纪行任务
+    /// Create a one-click quest to collect travel notes
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
+    /// <param name="config">Configure root </param>
     public ClaimBattlePassRewardsTask(GameRuntime runtime, AllConfig config)
     {
         _runtime = runtime;
@@ -67,28 +67,28 @@ public class ClaimBattlePassRewardsTask : ISoloTask<NoParam, NoData>
     }
 
     /// <summary>
-    /// 打开纪行，先在任务页领取纪行点数，再回到奖励页一键领取奖励，结束后返回主界面。
-    /// 识别或操作异常直接向外抛出，由调用方决定是否吞掉。
+    /// Open the trip, first collect trip points on the task page, then return to the reward page to claim the reward with one click, and return to the main interface after the end.
+    /// Recognition or operation exceptions are thrown out directly, and the caller decides whether to swallow them.
     /// </summary>
-    /// <param name="param">空参数</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>流程正常结束返回 Unverified（无法确认奖励是否真正到账）</returns>
+    /// <param name="param">Empty parameter</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>The process ends normally and returns Unverified (cannot confirm whether the reward has actually arrived) </returns>
     public async Task<SoloTaskResult<NoData>> RunAsync(NoParam param, CancellationToken ct)
     {
         await _returnMainUiTask.Start(ct);
 
         await _runtime.Delay(200, ct);
-        InputHub.Background.SimulateAction(GIActions.OpenBattlePassScreen); // F4 开纪行
+        InputHub.Background.SimulateAction(GIActions.OpenBattlePassScreen); // F4 start trip
 
-        // 先领取纪行点数，避免一进入纪行就因可选奖励弹窗阻塞后续流程
+        // Collect trip points first to avoid blocking subsequent processes due to optional reward pop-ups as soon as you enter the trip.
         await _runtime.Delay(1000, ct);
-        _runtime.GameRegion1080PPosClick(960, 45); // 点中间
+        _runtime.GameRegion1080PPosClick(960, 45); // Click in the middle
         await _runtime.Delay(500, ct);
         var pointsClaimed = await ClaimAll(ct);
 
-        // 最后再回到奖励页领取，若存在手动选择奖励则仅记录日志提醒
-        await _runtime.Delay(2500, ct); // 等待升级动画
-        // 还可能存在领取到原石的情况
+        // Finally, return to the reward page to claim it. If there is a manually selected reward, only a log reminder will be recorded.
+        await _runtime.Delay(2500, ct); // Waiting for upgrade animation
+        // There may also be situations where you can receive rough stones.
         using (var ra = _runtime.CaptureToRectArea())
         {
             using var primogem = ra.Find(ElementRecognition.Get("Primogem", ra));
@@ -101,13 +101,13 @@ public class ClaimBattlePassRewardsTask : ISoloTask<NoParam, NoData>
         await _runtime.Delay(1500, ct);
         var rewardsClaimed = await ClaimAll(ct);
 
-        // 关闭
+        // Close
         await _returnMainUiTask.Start(ct);
-        return SoloTaskResult.Unverified(pointsClaimed || rewardsClaimed ? "已执行纪行一键领取。" : "纪行无需领取。");
+        return SoloTaskResult.Unverified(pointsClaimed || rewardsClaimed ? "One-click collection of the executed trip." : "There is no need to collect the travel notes.");
     }
 
     /// <summary>
-    /// 一键领取
+    /// Get it with one click
     /// </summary>
     /// <returns></returns>
     private async Task<bool> ClaimAll(CancellationToken ct)
@@ -118,7 +118,7 @@ public class ClaimBattlePassRewardsTask : ISoloTask<NoParam, NoData>
         if (wt != null)
         {
             wt.Click();
-            Logger.LogInformation("纪行：{Text}", "一键领取");
+            Logger.LogInformation("Travel history:{Text}", "Get it with one click");
             await _runtime.Delay(1000, ct);
             using var ra2 = _runtime.CaptureToRectArea();
             if (IsManualSelectionDialog(ra2))
@@ -136,7 +136,7 @@ public class ClaimBattlePassRewardsTask : ISoloTask<NoParam, NoData>
         }
         else
         {
-            Logger.LogInformation("纪行：{Text}", "无需领取");
+            Logger.LogInformation("Travel history:{Text}", "No need to collect");
             return false;
         }
     }
@@ -173,6 +173,6 @@ public class ClaimBattlePassRewardsTask : ISoloTask<NoParam, NoData>
         }
 
         _manualSelectionReminderLogged = true;
-        Logger.LogWarning("纪行：检测到需手动选择的奖励，请手动处理");
+        Logger.LogWarning("Log: A reward that needs to be selected manually has been detected, please process it manually.");
     }
 }

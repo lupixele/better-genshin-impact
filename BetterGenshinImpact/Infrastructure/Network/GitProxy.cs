@@ -4,17 +4,17 @@ using LibGit2Sharp;
 namespace BetterGenshinImpact.Infrastructure.Network;
 
 /// <summary>
-/// 把网络设置套用到 LibGit2Sharp 的代理选项。
-/// 只有自定义代理模式且仓库地址不在绕过列表时走代理；跟随系统和不使用代理两种模式都直连，与改造前克隆的行为一致
+/// Apply network settings to LibGit2Sharp's proxy options.
+/// When there is only a custom proxy mode and the warehouse address is not in the bypass list, the proxy is used; both modes of following the system and not using a proxy are directly connected, which is consistent with the behavior of the clone before the transformation.
 /// </summary>
 public static class GitProxy
 {
     /// <summary>
-    /// 按网络设置修改代理选项
+    /// Modify proxy options by network settings
     /// </summary>
-    /// <param name="options">FetchOptions、CloneOptions 等携带的代理选项</param>
-    /// <param name="proxy">程序代理；为 null 时直连</param>
-    /// <param name="repoUrl">仓库地址</param>
+    /// <param name="options">FetchOptions, CloneOptions, etc. carry proxy options</param>
+    /// <param name="proxy">Program proxy; if null, connect directly to </param>
+    /// <param name="repoUrl">Warehouse address</param>
     public static void Apply(ProxyOptions options, AppWebProxy? proxy, string repoUrl)
     {
         options.ProxyType = ProxyType.None;
@@ -32,7 +32,7 @@ public static class GitProxy
     }
 
     /// <summary>
-    /// 生成新的代理选项
+    /// Generate new proxy options
     /// </summary>
     public static ProxyOptions Create(AppWebProxy? proxy, string repoUrl)
     {

@@ -9,31 +9,31 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// 按新增任务表单的输入建立任务节点：合并默认值校验参数、固定资源版本，并生成单资源、目录引用或展开后的任务树。
-/// 资源指纹统一由 <see cref="PuloniaTaskResourceFingerprint"/> 计算；本类与界面无关，可直接单元测试。
+/// Create task nodes according to the input of the new task form: merge default value verification parameters, fixed resource versions, and generate single resources, directory references, or expanded task trees.
+/// Resource fingerprints are uniformly calculated by <see cref="PuloniaTaskResourceFingerprint"/>; this class has nothing to do with the interface and can be directly unit tested.
 /// </summary>
 /// <remarks>
-/// 内部等待不使用 ConfigureAwait(false)：进度回调与延续回到调用方的同步上下文，界面可以直接更新状态文本。
+/// ConfigureAwait(false) is not used for internal waiting: progress callbacks and continuations return to the caller's synchronization context, and the interface can directly update the status text.
 /// </remarks>
 public sealed class PuloniaTaskCreationService
 {
     /// <summary>
-    /// 批量添加目录时只收集 JSON 资源。
+    /// Only JSON resources are collected when adding directories in batches.
     /// </summary>
     private const string DirectoryResourcePattern = "*.json";
 
     /// <summary>
-    /// 目录中没有可添加资源时的提示。
+    /// Prompt when there are no resources to add in the directory.
     /// </summary>
-    private const string EmptyDirectoryMessage = "选中的目录中没有可添加的 JSON 资源。";
+    private const string EmptyDirectoryMessage = "There are no JSON resources to add in the selected directory.";
 
     /// <summary>
-    /// 提供本地目录枚举和仓库读取存储。
+    /// Provides local directory enumeration and warehouse read storage.
     /// </summary>
     private readonly PuloniaTaskResourceCatalog _resourceCatalog;
 
     /// <summary>
-    /// 使用创建弹窗共用的资源目录建立服务。
+    /// Create a service using the resource directory shared by the pop-up window.
     /// </summary>
     public PuloniaTaskCreationService(PuloniaTaskResourceCatalog resourceCatalog)
     {
@@ -41,25 +41,25 @@ public sealed class PuloniaTaskCreationService
     }
 
     /// <summary>
-    /// 选中的资源是否按目录批量添加；只有地图追踪路线目录和录制目录支持，JS 项目目录按单个资源处理。
+    /// Whether the selected resources are added in batches by directory; only the map tracking route directory and recording directory are supported, and the JS project directory is processed as a single resource.
     /// </summary>
     public static bool IsDirectoryImport(string? taskType, PuloniaTaskResourceDescriptor? resource)
         => resource?.IsDirectory == true && taskType is "pathing" or "keymouse";
 
     /// <summary>
-    /// 校验参数并建立最终任务节点；仓库资源先保留所选版本，成功后才生成引用，计划不会保存未保留的资源。
+    /// Verify parameters and establish the final task node; warehouse resources retain the selected version first, and then generate references after success. The plan will not save unreserved resources.
     /// </summary>
-    /// <param name="request">表单收集的名称、能力、资源与显式参数。</param>
-    /// <param name="reportProgress">展开目录时逐项回调（当前序号，总数），在固定该项版本前调用。</param>
-    /// <exception cref="PuloniaTaskValidationException">合并后的参数不符合能力 Schema。</exception>
-    /// <exception cref="FormatException">必填参数为空，或目录中没有可添加的资源。</exception>
+    /// <param name="request">The name, capabilities, resources and explicit parameters collected by the form. </param>
+    /// <param name="reportProgress">Callback item by item (current serial number, total number) when expanding the directory, called before fixing the version of the item. </param>
+    /// <exception cref="PuloniaTaskValidationException">The merged parameters do not comply with the capability schema. </exception>
+    /// <exception cref="FormatException">The required parameter is empty, or there are no resources that can be added in the directory. </exception>
     public async Task<PuloniaTask> BuildAsync(PuloniaTaskCreationRequest request, Action<int, int>? reportProgress = null)
     {
         ArgumentNullException.ThrowIfNull(request);
-        // 1. 节点只保存相对默认值的变化，校验时按运行时的合并方式得到有效参数
+        // 1. The node only saves the changes relative to the default value. During verification, the effective parameters are obtained according to the merging method at runtime.
         ValidateParameters(request.Definition, request.Overrides);
 
-        // 2. Shell、进程内 C# 等无资源任务只保存名称与显式参数
+        // 2. Resource-less tasks such as Shell and in-process C# only save names and explicit parameters.
         if (request.Resource is not { } resource)
         {
             return new PuloniaTask
@@ -71,14 +71,14 @@ public sealed class PuloniaTaskCreationService
             };
         }
 
-        // 3. 地图追踪与 JS 资源均来自仓库索引；其余资源（当前为录制回放）来自本地资源目录
+        // 3. Map tracking and JS resources come from the warehouse index; the remaining resources (currently recording and playback) come from the local resource directory
         return resource.Resource is { } reference
             ? await BuildRepositoryTaskAsync(request, reference, IsDirectoryImport(request.Definition.TaskType, resource), reportProgress)
             : await BuildLocalTaskAsync(request, resource, reportProgress);
     }
 
     /// <summary>
-    /// 合并能力默认值与显式参数后按 Schema 校验，再补充 Schema 子集尚不能表达的非空约束。
+    /// After merging the capability default values ​​and explicit parameters, they are verified according to the Schema, and then non-empty constraints that cannot be expressed by the Schema subset are added.
     /// </summary>
     private static void ValidateParameters(PuloniaTaskDefinition definition, JObject overrides)
     {
@@ -89,11 +89,11 @@ public sealed class PuloniaTaskCreationService
 
         var requiredKey = definition.TaskType switch { "shell" => "file_name", "csharp" => "operation", _ => null };
         if (requiredKey is not null && string.IsNullOrWhiteSpace(effectiveParameters.Value<string>(requiredKey)))
-            throw new FormatException($"“{PuloniaTaskFieldNames.GetDisplayName(requiredKey)}”不能为空。");
+            throw new FormatException($"'{PuloniaTaskFieldNames.GetDisplayName(requiredKey)}' cannot be empty.");
     }
 
     /// <summary>
-    /// 为本地资源建立单文件节点、目录引用或展开的任务树。
+    /// Build single file nodes, directory references, or expanded task trees for local resources.
     /// </summary>
     private async Task<PuloniaTask> BuildLocalTaskAsync(PuloniaTaskCreationRequest request,
         PuloniaTaskResourceDescriptor resource, Action<int, int>? reportProgress)
@@ -101,7 +101,7 @@ public sealed class PuloniaTaskCreationService
         var definition = request.Definition;
         if (!IsDirectoryImport(definition.TaskType, resource))
         {
-            // 本地索引只提供录制回放文件与目录，目录一律批量添加；JS 项目目录只来自仓库，不再走本地目录指纹。
+            // The local index only provides recording and playback files and directories, and directories are all added in batches; JS project directories only come from the warehouse, and local directory fingerprints are no longer used.
             return new PuloniaTask
             {
                 Name = request.Name,
@@ -156,8 +156,8 @@ public sealed class PuloniaTaskCreationService
     }
 
     /// <summary>
-    /// 为仓库资源建立任务节点：先保留所选版本，再在固定快照上计算与运行准备、更新检查一致的指纹。
-    /// 目录清单与顺序和运行准备共用，确认后不会因列举方式不同而判为内容变化。
+    /// Establish task nodes for warehouse resources: first retain the selected version, and then calculate fingerprints consistent with run preparation and update checks on the fixed snapshot.
+    /// The directory list is shared with the sequence and operation preparation. After confirmation, the content will not be judged to be changed due to different enumeration methods.
     /// </summary>
     private async Task<PuloniaTask> BuildRepositoryTaskAsync(PuloniaTaskCreationRequest request,
         ScriptResourceReference reference, bool isDirectoryImport, Action<int, int>? reportProgress)
@@ -228,26 +228,26 @@ public sealed class PuloniaTaskCreationService
     }
 
     /// <summary>
-    /// 建立展开目录使用的根分组：表单中属于共享设置的项写在根分组上，由全部子任务继承；任务参数写在每个子任务上。
+    /// Establish the root group used to expand the directory: items belonging to shared settings in the form are written on the root group and inherited by all subtasks; task parameters are written on each subtask.
     /// </summary>
     private static PuloniaTask CreateExpandedGroup(PuloniaTaskCreationRequest request)
         => new() { Name = request.Name, TaskType = "group", Settings = SharedSettings(request) };
 
     /// <summary>
-    /// 目录引用展开的任务只能继承共享设置，表单中的显式设置写在引用分组上；不能表示的任务参数明确拒绝。
+    /// Tasks expanded by directory references can only inherit shared settings, and explicit settings in the form are written on the reference group; task parameters that cannot be expressed are explicitly rejected.
     /// </summary>
-    /// <exception cref="FormatException">表单中有不属于共享设置的任务参数。</exception>
+    /// <exception cref="FormatException">There are task parameters in the form that are not part of the shared settings. </exception>
     private static void ApplyReferenceSettings(PuloniaTask reference, PuloniaTaskCreationRequest request)
     {
         var parameters = TaskParameters(request);
         if (parameters.Count > 0)
-            throw new FormatException("目录引用不能保存任务参数：" + string.Join("、", parameters.Properties()
-                .Select(property => PuloniaTaskFieldNames.GetDisplayName(property.Name))) + "。请改用展开方式添加。");
+            throw new FormatException("Directory references cannot save task parameters:" + string.Join("、", parameters.Properties()
+                .Select(property => PuloniaTaskFieldNames.GetDisplayName(property.Name))) + ". Please add using expanded method instead.");
         reference.Settings = SharedSettings(request);
     }
 
     /// <summary>
-    /// 表单显式设置中只属于本任务的任务参数（不由共享设置覆盖的顶层参数）。
+    /// Task parameters in the form's explicit settings that belong only to this task (top-level parameters not overridden by shared settings).
     /// </summary>
     private static JObject TaskParameters(PuloniaTaskCreationRequest request)
     {
@@ -257,8 +257,8 @@ public sealed class PuloniaTaskCreationService
     }
 
     /// <summary>
-    /// 表单显式设置中属于共享设置的项，按设置项 ID 写入节点自身的共享设置。
-    /// 只处理参数路径就是顶层参数名的设置项；嵌套对象参数不在创建表单中出现。
+    /// For items belonging to shared settings in the form's explicit settings, the shared settings of the node itself are written according to the setting item ID.
+    /// Only the setting items whose parameter path is the top-level parameter name are processed; nested object parameters do not appear in the creation form.
     /// </summary>
     private static JObject SharedSettings(PuloniaTaskCreationRequest request)
     {
@@ -269,12 +269,12 @@ public sealed class PuloniaTaskCreationService
     }
 
     /// <summary>
-    /// 按添加方式放入展开后的叶子任务：扁平方式直接放入根分组，结构化方式按相对目录建立子分组。
+    /// Put the expanded leaf tasks in the adding method: put them directly into the root group in the flat method, and create subgroups according to relative directories in the structured method.
     /// </summary>
-    /// <param name="rootGroup">选中目录对应的根分组</param>
-    /// <param name="mode">目录添加方式</param>
-    /// <param name="relativeFile">相对选中目录的文件路径，正斜杠或反斜杠均可</param>
-    /// <param name="leaf">要放入的叶子任务</param>
+    /// <param name="rootGroup">Select the root group </param> corresponding to the directory
+    /// <param name="mode">How to add directory</param>
+    /// <param name="relativeFile">The file path relative to the selected directory, either forward slash or backslash can be used</param>
+    /// <param name="leaf">Leaf tasks to be placed</param>
     private static void AddExpandedLeaf(PuloniaTask rootGroup, PuloniaTaskDirectoryImportMode mode,
         string relativeFile, PuloniaTask leaf)
     {
@@ -284,7 +284,7 @@ public sealed class PuloniaTaskCreationService
             return;
         }
 
-        // Path.GetDirectoryName 会把正斜杠统一为当前系统分隔符。
+        // Path.GetDirectoryName will unify forward slashes as the current system delimiter.
         var relativeDirectory = Path.GetDirectoryName(relativeFile);
         var parent = rootGroup;
         if (!string.IsNullOrWhiteSpace(relativeDirectory) && relativeDirectory != ".")

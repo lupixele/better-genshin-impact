@@ -1,4 +1,4 @@
-﻿using System.Threading;
+using System.Threading;
 using System.Threading.Tasks;
 using BetterGenshinImpact.GameTask.AutoPathing.Model;
 using BetterGenshinImpact.GameTask.Common.Job;
@@ -7,19 +7,19 @@ using BetterGenshinImpact.GameTask.Runtime;
 namespace BetterGenshinImpact.GameTask.AutoPathing.Handler;
 
 /// <summary>
-/// 进出千星奇域
+/// In and out of the Thousand Stars Wonderland
 /// </summary>
 public class EnterAndExitWonderlandHandler : IActionHandler
 {
     /// <summary>
-    /// 进出千星奇域任务，绑定本次运行使用的运行环境
+    /// Entering and exiting the Qianxingqiyu mission, binding the operating environment used for this operation
     /// </summary>
     private readonly EnterAndExitWonderlandJob _enterAndExitWonderlandJob;
 
     /// <summary>
-    /// 创建进出千星奇域处理器
+    /// Create and export Qianxingqiyu processor
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
     public EnterAndExitWonderlandHandler(GameRuntime runtime)
     {
         _enterAndExitWonderlandJob = new EnterAndExitWonderlandJob(runtime);

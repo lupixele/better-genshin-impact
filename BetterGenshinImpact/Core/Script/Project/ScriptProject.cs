@@ -19,7 +19,7 @@ namespace BetterGenshinImpact.Core.Script.Project;
 
 public class ScriptProject
 {
-    /// <summary>Pulonia 固定的来源资源上下文；传统脚本入口为空。</summary>
+    /// <summary>Pulonia Fixed source resource context; traditional script entry is empty. </summary>
     private readonly ScriptRepositoryResourceContext? _repositoryResources;
     public string ProjectPath { get; set; }
     public string ManifestFile { get; set; }
@@ -28,12 +28,12 @@ public class ScriptProject
 
     public string FolderName { get; set; }
 
-    /// <summary>使用原有 User/JsScript 根目录建立项目，保留旧调用入口。</summary>
+    /// <summary> Use the original User/JsScript root directory to create the project and retain the old call entry. </summary>
     public ScriptProject(string folderName) : this(folderName, Global.ScriptPath())
     {
     }
 
-    /// <summary>在调用方已经校验的资源或工作目录中建立项目，并继承固定来源上下文。</summary>
+    /// <summary>Create the project in the resource or working directory that has been verified by the caller and inherit the fixed source context. </summary>
     public ScriptProject(string folderName, string baseDirectory, ScriptRepositoryResourceContext? repositoryResources = null)
     {
         FolderName = folderName;
@@ -41,13 +41,13 @@ public class ScriptProject
         _repositoryResources = repositoryResources;
         if (!Directory.Exists(ProjectPath))
         {
-            throw new DirectoryNotFoundException("脚本文件夹不存在:" + ProjectPath);
+            throw new DirectoryNotFoundException("Scripts folder does not exist:" + ProjectPath);
         }
 
         ManifestFile = Path.GetFullPath(Path.Combine(ProjectPath, "manifest.json"));
         if (!File.Exists(ManifestFile))
         {
-            throw new FileNotFoundException("manifest.json文件不存在，请确认此脚本是JS脚本类型。" + ManifestFile);
+            throw new FileNotFoundException("The manifest.json file does not exist. Please confirm that this script is a JS script type." + ManifestFile);
         }
 
         Manifest = Manifest.FromJson(File.ReadAllText(ManifestFile));
@@ -64,7 +64,7 @@ public class ScriptProject
 
         var stackPanel = new StackPanel
         {
-            Margin = new Thickness(0, 0, 20, 0) // 给右侧滚动条留出位置
+            Margin = new Thickness(0, 0, 20, 0) // Make room for the scroll bar on the right
         };
         foreach (var item in settingItems)
         {
@@ -79,33 +79,33 @@ public class ScriptProject
         {
             Content = stackPanel,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            MaxHeight = 350 // 设置最大高度
+            MaxHeight = 350 // Set maximum height
         };
 
         return scrollViewer;
     }
 
     /// <summary>
-    /// 配置根。ScriptProject 由界面和 Pulonia 直接 new，没有创建方可以传入配置，暂时读配置根（见 task-context-removal.md 第 5 节）
+    /// Configure root. ScriptProject is directly new by the interface and Pulonia. No creator can pass in the configuration and temporarily read the configuration root (see section 5 of task-context-removal.md)
     /// </summary>
     private static AllConfig Config => ConfigService.Config!;
 
     /// <summary>
-    /// 为本次脚本执行创建并初始化独立的 V8 引擎。
+    /// Create and initialize a separate V8 engine for this script execution.
     /// </summary>
-    /// <param name="runtime">本次脚本运行使用的运行环境。</param>
-    /// <param name="partyConfig">脚本使用的队伍配置。</param>
-    /// <param name="ct">本次脚本执行的取消令牌。</param>
+    /// <param name="runtime">The running environment used to run this script. </param>
+    /// <param name="partyConfig">The team configuration used by the script. </param>
+    /// <param name="ct">Cancellation token for this script execution. </param>
     private V8ScriptEngine BuildScriptEngine(GameRuntime runtime, PathingPartyConfig? partyConfig, CancellationToken ct)
     {
         V8ScriptEngine engine = new V8ScriptEngine(V8ScriptEngineFlags.UseCaseInsensitiveMemberBinding | V8ScriptEngineFlags.EnableTaskPromiseConversion);
         try
         {
-            // packages 依赖和资源重载
+            // packages dependencies and resource overloading
             var loader = new PackageDocumentLoader(ProjectPath);
             engine.DocumentSettings.Loader = loader;
 
-            // 添加 packages 到搜索路径
+            // Add packages to search path
             var libraries = new HashSet<string>(Manifest.Library ?? Array.Empty<string>())
             {
                 ".",
@@ -119,35 +119,35 @@ public class ScriptProject
         }
         catch
         {
-            // 初始化宿主或包加载器失败时，也必须释放尚未交给执行入口的引擎。
+            // When initializing the host or package loader fails, engines that have not yet been handed over to the execution entry must also be released.
             engine.Dispose();
             throw;
         }
     }
 
     /// <summary>
-    /// 使用调用方提供的运行环境与取消令牌执行当前 JS 项目。
+    /// Execute the current JS project using the runtime environment and cancellation token provided by the caller.
     /// </summary>
-    /// <param name="runtime">本次脚本运行使用的运行环境，所有宿主对象都绑定到它。</param>
-    /// <param name="context">脚本设置对象，作为 settings 暴露给脚本。</param>
-    /// <param name="partyConfig">脚本使用的队伍配置。</param>
-    /// <param name="ct">本次脚本执行的取消令牌。</param>
+    /// <param name="runtime">The running environment used by this script to run, and all host objects are bound to it. </param>
+    /// <param name="context">Script settings object, exposed to scripts as settings. </param>
+    /// <param name="partyConfig">The team configuration used by the script. </param>
+    /// <param name="ct">Cancellation token for this script execution. </param>
     public async Task ExecuteAsync(GameRuntime runtime, dynamic? context, PathingPartyConfig? partyConfig, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        // 游戏尺寸默认值（1920x1080）由每个引擎新建的 GlobalMethod 实例自带，不再需要重置共享的静态状态
-        // 加载代码
+        // The default value of the game size (1920x1080) is provided by the newly created GlobalMethod instance of each engine, and there is no need to reset the shared static state.
+        // Load code
         var code = await LoadCode(ct);
         await ScriptExecution.ExecuteAsync(token => BuildScriptEngine(runtime, partyConfig, token), engine =>
         {
             ct.ThrowIfCancellationRequested();
 
-            // 使用自定义加载器解析脚本文件
+            // Parse script files using custom loader
             var loader = (PackageDocumentLoader)engine.DocumentSettings.Loader;
 
             if (context != null)
             {
-                // 写入配置的内容
+                // Write the content of the configuration
                 engine.AddHostObject("settings", context);
             }
 
@@ -157,7 +157,7 @@ public class ScriptProject
 
             if (useModule)
             {
-                // 清除Document缓存
+                // Clear Document cache
                 DocumentLoader.Default.DiscardCachedDocuments();
 
                 string mainScriptPath = Path.Combine(ProjectPath, Manifest.Main);

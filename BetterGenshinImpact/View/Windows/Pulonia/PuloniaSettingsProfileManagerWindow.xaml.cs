@@ -7,14 +7,14 @@ using Wpf.Ui.Controls;
 namespace BetterGenshinImpact.View.Windows.Pulonia;
 
 /// <summary>
-/// 设置方案管理窗口；有未保存的草稿时关闭前确认。
+/// Set up the project management window; confirm before closing if there are unsaved drafts.
 /// </summary>
 public partial class PuloniaSettingsProfileManagerWindow : FluentWindow
 {
-    /// <summary>窗口视图模型。</summary>
+    /// <summary>Window view model. </summary>
     private readonly PuloniaSettingsProfileManagerViewModel _viewModel;
 
-    /// <summary>使用方案管理视图模型建立窗口。</summary>
+    /// <summary> Use the scheme management view model to build the window. </summary>
     public PuloniaSettingsProfileManagerWindow(PuloniaSettingsProfileManagerViewModel viewModel)
     {
         _viewModel = viewModel;
@@ -24,10 +24,10 @@ public partial class PuloniaSettingsProfileManagerWindow : FluentWindow
         Closing += OnClosing;
     }
 
-    /// <summary>点击关闭按钮。</summary>
+    /// <summary>Click the Close button. </summary>
     private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
 
-    /// <summary>有未保存的修改且用户不放弃时取消关闭。</summary>
+    /// <summary>Cancel the shutdown if there are unsaved modifications and the user does not give up. </summary>
     private void OnClosing(object? sender, CancelEventArgs e)
     {
         if (!_viewModel.ConfirmClose())

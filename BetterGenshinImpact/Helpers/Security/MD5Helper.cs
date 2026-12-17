@@ -6,11 +6,11 @@ namespace BetterGenshinImpact.Helpers.Security;
 public static class MD5Helper
 {
     /// <summary>
-    /// 计算字符串的MD5哈希值
+    /// Calculate the MD5 hash of a string
     /// </summary>
-    /// <param name="input">输入字符串</param>
-    /// <param name="encoding">字符编码，默认为UTF-8</param>
-    /// <returns>32位小写MD5哈希值</returns>
+    /// <param name="input">Input string </param>
+    /// <param name="encoding">Character encoding, default is UTF-8</param>
+    /// <returns>32-bit lowercase MD5 hash value </returns>
     public static string ComputeMD5(string input, Encoding encoding = null)
     {
         if (string.IsNullOrEmpty(input))
@@ -23,7 +23,7 @@ public static class MD5Helper
             byte[] inputBytes = encoding.GetBytes(input);
             byte[] hashBytes = md5.ComputeHash(inputBytes);
             
-            // 将字节数组转换为十六进制字符串
+            // Convert byte array to hex string
             StringBuilder sb = new StringBuilder();
             for (int i = 0; i < hashBytes.Length; i++)
             {

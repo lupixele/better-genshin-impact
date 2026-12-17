@@ -7,72 +7,72 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 单个准备节点一次执行尝试的只读结果。
+/// Read-only results of an execution attempt by a single prepare node.
 /// </summary>
 public sealed class PuloniaTaskNodeResult
 {
     /// <summary>
-    /// 快照中的稳定任务地址，包含引用路径和重复轮次。
+    /// Stable task address in the snapshot, including reference path and repeat round.
     /// </summary>
     public string TaskAddress { get; }
 
     /// <summary>
-    /// 快照固定的节点名称。
+    /// Snapshot pinned node name.
     /// </summary>
     public string TaskName { get; }
 
     /// <summary>
-    /// 节点任务类型。
+    /// Node task type.
     /// </summary>
     public string TaskType { get; }
 
     /// <summary>
-    /// 本节点从 1 开始的尝试次数；禁用节点为 0。
+    /// Number of attempts starting from 1 for this node; 0 for disabled nodes.
     /// </summary>
     public int Attempt { get; }
 
     /// <summary>
-    /// 本次尝试的最终状态。
+    /// The final state of this attempt.
     /// </summary>
     public PuloniaTaskNodeStatus Status { get; }
 
     /// <summary>
-    /// 执行结果、异常、取消或超时原因。
+    /// Execution results, exceptions, cancellation or timeout reasons.
     /// </summary>
     public string Message { get; }
 
     /// <summary>
-    /// 尝试开始时间，使用 UTC。
+    /// Try the start time, using UTC.
     /// </summary>
     public DateTimeOffset StartedAt { get; }
 
     /// <summary>
-    /// 尝试结束时间，使用 UTC。
+    /// Try the end time, using UTC.
     /// </summary>
     public DateTimeOffset FinishedAt { get; }
 
     /// <summary>
-    /// 执行器附带的结构化结果副本。
+    /// A copy of the structured results shipped with the executor.
     /// </summary>
     public JObject Data { get; }
 
     /// <summary>
-    /// 执行器报告的业务完成程度。
+    /// The level of business completion reported by the executor.
     /// </summary>
     public PuloniaTaskOutcomeKind OutcomeKind { get; }
 
     /// <summary>
-    /// 本次尝试保留的结构化证据。
+    /// Structured evidence retained in this attempt.
     /// </summary>
     public IReadOnlyList<PuloniaTaskEvidence> Evidence { get; }
 
     /// <summary>
-    /// 执行器给出的机器可读原因码；没有时为 null。
+    /// The machine-readable reason code given by the executor; null if none.
     /// </summary>
     public string? ReasonCode { get; }
 
     /// <summary>
-    /// 建立不可变节点结果。
+    /// Create immutable node results.
     /// </summary>
     public PuloniaTaskNodeResult(string taskAddress, string taskName, string taskType, int attempt,
         PuloniaTaskNodeStatus status, string message, DateTimeOffset startedAt, DateTimeOffset finishedAt,

@@ -11,10 +11,10 @@ using Xunit;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>移植回归验证：ContinuousFrameLifetimeTests。</summary>
+/// <summary>Ported regression verification: ContinuousFrameLifetimeTests. </summary>
 public sealed class ContinuousFrameLifetimeTests
 {
-    /// <summary>移植回归验证：CompleteDuringStartWaitsForStartAndDoesNotReopenInput。</summary>
+    /// <summary>Ported regression verification: CompleteDuringStartWaitsForStartAndDoesNotReopenInput. </summary>
     [Fact]
     public async Task CompleteDuringStartWaitsForStartAndDoesNotReopenInput()
     {
@@ -31,7 +31,7 @@ public sealed class ContinuousFrameLifetimeTests
         Assert.True(session.Snapshot.Completed);
     }
 
-    /// <summary>移植回归验证：DisposeDuringStartWaitsForTheActualStartExit。</summary>
+    /// <summary>Ported regression verification: DisposeDuringStartWaitsForTheActualStartExit. </summary>
     [Fact]
     public async Task DisposeDuringStartWaitsForTheActualStartExit()
     {
@@ -48,7 +48,7 @@ public sealed class ContinuousFrameLifetimeTests
         Assert.True(session.Snapshot.Stopped);
     }
 
-    /// <summary>移植回归验证：EmptyFirstRecognitionCanAdvanceWhenRecheckConfirmsNewText。</summary>
+    /// <summary>Ported regression validation: EmptyFirstRecognitionCanAdvanceWhenRecheckConfirmsNewText. </summary>
     [Fact]
     public async Task EmptyFirstRecognitionCanAdvanceWhenRecheckConfirmsNewText()
     {
@@ -64,33 +64,33 @@ public sealed class ContinuousFrameLifetimeTests
         Assert.Single(fixture.Events, value => value.Kind == ContinuousFrameEventKind.CandidateAccepted);
     }
 
-    /// <summary>移植回归验证：HeldStart。</summary>
+    /// <summary>Port regression verification: HeldStart. </summary>
     private sealed class HeldStart(IContinuousVoiceSession inner) : IContinuousVoiceSession
     {
-        /// <summary>移植回归验证：Release。</summary>
+        /// <summary>Port regression verification: Release. </summary>
         public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        /// <summary>启动当前单轮管线；重复调用沿用既有启动任务。</summary>
+        /// <summary>Start the current single-round pipeline; repeated calls will use the existing startup task. </summary>
         public async Task StartAsync(CancellationToken token = default) { await Release.Task; }
-        /// <summary>读取当前不可变状态快照。</summary>
+        /// <summary>Read the current immutable state snapshot. </summary>
         public ContinuousVoiceSnapshot Snapshot => inner.Snapshot;
-        /// <summary>按发生顺序发布的业务事件。</summary>
+        /// <summary>Business events published in order of occurrence. </summary>
         public event Action<ContinuousVoiceEvent>? Event { add => inner.Event += value; remove => inner.Event -= value; }
-        /// <summary>递增视觉版本并丢弃尚未播放的旧内容。</summary>
+        /// <summary> Increment the visual version and discard old content that has not been played yet. </summary>
         public void Invalidate(long revision) => inner.Invalidate(revision);
-        /// <summary>只接受当前版本与周期中尚未提交的对白候选。</summary>
+        /// <summary>Only accept dialogue candidates that have not yet been submitted in the current version and cycle. </summary>
         public void Offer(ContinuousDialogueCandidate candidate) => inner.Offer(candidate);
-        /// <summary>转发真实路由预检，测试包装器不能静默跳过同句所有权判断。</summary>
+        /// <summary>Forward real route pre-check, test wrapper cannot silently skip the same sentence ownership judgment. </summary>
         public Task<bool> MatchesCurrentDialogueAsync(ContinuousDialogueCandidate candidate, CancellationToken token = default)
             => inner.MatchesCurrentDialogueAsync(candidate, token);
-        /// <summary>离开对白时切换周期，停止播放并等待其实际退出。</summary>
+        /// <summary> Switch cycles when leaving dialogue, stop playback and wait for it to actually exit. </summary>
         public Task LeaveDialogueAsync(long revision) => inner.LeaveDialogueAsync(revision);
-        /// <summary>取得观察租约，在画面版本判定之前阻止新播放。</summary>
+        /// <summary> Obtain the observation lease and prevent new playback until the screen version is determined. </summary>
         public IDisposable BeginObservation() => inner.BeginObservation();
-        /// <summary>关闭输入后自然排空最新有效候选与播放。</summary>
+        /// <summary>After closing the input, the latest valid candidates will be automatically emptied and played. </summary>
         public Task CompleteAsync(CancellationToken token = default) => inner.CompleteAsync(token);
-        /// <summary>拒绝后续工作、取消未播内容，并等待已拥有的任务排空。</summary>
+        /// <summary>Reject follow-up work, cancel unbroadcast content, and wait for existing tasks to be cleared. </summary>
         public Task StopAsync(CancellationToken token = default) => inner.StopAsync(token);
-        /// <summary>异步排空拥有的任务，再释放本轮资源。</summary>
+        /// <summary>Asynchronously empty all tasks and then release resources in this round. </summary>
         public ValueTask DisposeAsync() => inner.DisposeAsync();
     }
 }

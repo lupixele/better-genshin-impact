@@ -6,22 +6,22 @@ using Wpf.Ui.Violeta.Controls;
 namespace BetterGenshinImpact.Helpers;
 
 /// <summary>
-/// 自动首领讨伐 Boss 级联下拉数据源。
+/// Automatic boss defeating Boss cascading drop-down data source.
 /// </summary>
 public static class AutoBossCascadingItems
 {
     private static IReadOnlyList<ICascadingItem>? _items;
 
     /// <summary>
-    /// 按国家分组的 Boss 级联选项集合。
+    /// Collection of Boss cascading options grouped by country.
     /// </summary>
     public static IReadOnlyList<ICascadingItem> Items =>
         _items ??= BuildItems();
 
     /// <summary>
-    /// 将 AutoBoss 支持数据转换为 Violeta 级联下拉选项，并把 Boss 名称保存到子项 Tag。
+    /// Convert AutoBoss support data to Violeta cascading dropdown options and save Boss name to child Tag.
     /// </summary>
-    /// <returns>级联下拉可绑定的选项集合。</returns>
+    /// <returns>A collection of options that can be bound by the cascading drop-down. </returns>
     private static IReadOnlyList<ICascadingItem> BuildItems()
     {
         return AutoBossData.CountryToBosses

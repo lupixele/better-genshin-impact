@@ -11,10 +11,10 @@ using Xunit;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>移植回归验证：ContinuousVoiceIdentityReviewTests。</summary>
+/// <summary>Port regression verification: ContinuousVoiceIdentityReviewTests. </summary>
 public sealed class ContinuousVoiceIdentityReviewTests
 {
-    /// <summary>移植回归验证：Canonical ID containing unknown name prefix is distinct from unknown speaker。</summary>
+    /// <summary>Port regression verification: Canonical ID containing unknown name prefix is ​​distinct from unknown speaker. </summary>
     [Fact]
     public async Task Canonical_ID_containing_unknown_name_prefix_is_distinct_from_unknown_speaker()
     {
@@ -36,7 +36,7 @@ public sealed class ContinuousVoiceIdentityReviewTests
         await f.Session.CompleteAsync(); Assert.Equal(2, f.Player.All.Count);
     }
 
-    /// <summary>未具名 NPC 的姓名抖动不改变同一 fallback 声线所有权，不能重启同句合成。</summary>
+    /// <summary>The jittering of the name of an unnamed NPC does not change the voice ownership of the same fallback, and the synthesis of the same sentence cannot be restarted. </summary>
     [Fact]
     public async Task Unknown_speaker_name_flicker_does_not_restart_same_line()
     {
@@ -56,7 +56,7 @@ public sealed class ContinuousVoiceIdentityReviewTests
         await f.Session.CompleteAsync();
     }
 
-    /// <summary>移植回归验证：Accepted name identity uses routing case and Unicode semantics。</summary>
+    /// <summary>Port regression verification: Accepted name identity uses routing case and Unicode semantics. </summary>
     [Theory]
     [InlineData(true, "Visitor", " visitor ")]
     [InlineData(false, "Visitor", " visitor ")]
@@ -75,7 +75,7 @@ public sealed class ContinuousVoiceIdentityReviewTests
         else Assert.Empty(f.Routing.All);
     }
 
-    /// <summary>移植回归验证：Canonical ID case only catalog update keeps same identity。</summary>
+    /// <summary>Port regression verification: Canonical ID case only catalog update keeps same identity. </summary>
     [Fact]
     public async Task Canonical_ID_case_only_catalog_update_keeps_same_identity()
     {
@@ -98,7 +98,7 @@ public sealed class ContinuousVoiceIdentityReviewTests
         await f.Session.CompleteAsync(); Assert.Single(f.Engine.All);
     }
 
-    /// <summary>移植回归验证：Identity case insensitivity does not fold dialogue case。</summary>
+    /// <summary>Transplantation regression verification: Identity case insensitivity does not fold dialogue case. </summary>
     [Fact]
     public async Task Identity_case_insensitivity_does_not_fold_dialogue_case()
     {
@@ -110,7 +110,7 @@ public sealed class ContinuousVoiceIdentityReviewTests
         await f.Session.CompleteAsync(); Assert.Equal(new[] { "Hi", "hi" }, f.Engine.All.Select(call => call.Request.Text));
     }
 
-    /// <summary>移植回归验证：DecideAsync。</summary>
+    /// <summary>Port regression verification: DecideAsync. </summary>
     private static async Task<ContinuousVoiceEvent> DecideAsync(ContinuousVoiceFixture f, long revision, string text, string name)
     {
         var decision = ContinuousVoiceFixture.NewCompletion<ContinuousVoiceEvent>();

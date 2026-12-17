@@ -6,15 +6,15 @@ using Newtonsoft.Json.Linq;
 
 namespace BetterGenshinImpact.UnitTest.Pulonia;
 
-/// <summary>验证新一条龙的快照参数和旧数据转换，不创建窗口或启动游戏。</summary>
+/// <summary>Verify the snapshot parameters of the new one-stop and the conversion of old data without creating a window or starting the game. </summary>
 public sealed class PuloniaOneDragonImportTests : IDisposable
 {
-    /// <summary>本测试独占的临时来源目录。</summary>
+    /// <summary>The temporary source directory exclusive to this test. </summary>
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "bgi-" + BetterGenshinImpact.Helpers.ShortId.Create(null, 8));
 
     /// <summary>
-    /// 旧一条龙的顺序、重复名称和关闭状态保留；一条龙自有字段按新参数名写入独立任务节点。
-    /// 战斗类任务的参数基类依赖运行中的应用，预设冻结只能在应用内验证。
+    /// The order, duplicate name and closed status of the old dragon are retained; the dragon's own fields are written to independent task nodes according to the new parameter names.
+    /// The parameter base class of combat tasks depends on the running application, and the preset freeze can only be verified within the application.
     /// </summary>
     [Theory]
     [InlineData(40, 40)]
@@ -54,14 +54,14 @@ public sealed class PuloniaOneDragonImportTests : IDisposable
         Assert.Equal("好感队", nodes[3].Parameters.Value<string>("party_name"));
         Assert.Equal("尘歌壶道具", nodes[4].Parameters.Value<string>("teleport_type"));
         Assert.Equal(new[] { "每天重复", "精锻用魔矿" }, nodes[4].Parameters["secret_treasure_objects"]!.Values<string>());
-        // 一条龙自有字段直接写入节点任务参数
+        // One-stop's own fields are directly written into node task parameters
         Assert.Contains(result.Differences, d => d.Contains("关机"));
         Assert.Contains(result.Differences, d => d.Contains("断点"));
         Assert.Contains(result.Differences, d => d.Contains("保留原粹树脂数"));
         Assert.Equal(json, await File.ReadAllTextAsync(file));
     }
 
-    /// <summary>配置组的周期不能误当成主动触发，重复次数与 JS 布尔设置保持原始类型。</summary>
+    /// <summary>The cycle of the configured group cannot be mistaken for active triggering, and the number of repetitions and JS Boolean settings remain the original type. </summary>
     [Fact]
     public async Task GroupImport_ReportsScheduleAndKeepsTypedSettings()
     {
@@ -86,7 +86,7 @@ public sealed class PuloniaOneDragonImportTests : IDisposable
         Assert.Contains(result.Differences, d => d.Contains("Daily"));
     }
 
-    /// <summary>d-v3 未注册反射方法保留原始参数并禁用，不变成任意反射执行入口。</summary>
+    /// <summary>d-v3 The unregistered reflection method retains the original parameters and is disabled, and does not become an arbitrary reflection execution entry. </summary>
     [Fact]
     public async Task GearImport_PreservesUnsupportedReflectionAsDisabledData()
     {
@@ -105,7 +105,7 @@ public sealed class PuloniaOneDragonImportTests : IDisposable
         Assert.Contains(result.Differences, d => d.Contains("反射"));
     }
 
-    /// <summary>旧配置组设置导入为分组共享设置，只保留与默认值不同的项，运行准备可以直接使用。</summary>
+    /// <summary>The old configuration group settings are imported as group sharing settings, and only the items that are different from the default values ​​are retained, and can be used directly for run preparation. </summary>
     [Fact]
     public async Task GroupImport_ConvertsGroupConfigToSharedSettings()
     {
@@ -124,22 +124,22 @@ public sealed class PuloniaOneDragonImportTests : IDisposable
     }
 
     /// <summary>
-    /// 使用资源类执行器的真实能力定义与测试用独立任务定义转换，资源失败路径也经过正式指纹服务。
-    /// 独立任务没有外部资源，导入时不读取它们的定义。
+    /// Real capability definitions using resource class executors are converted to independent task definitions for testing, and resource failure paths are also formally fingerprinted.
+    /// Standalone tasks have no external resources and their definitions are not read when imported.
     /// </summary>
     private static PuloniaTaskLegacyImporter Importer() => new(
         [.. PuloniaSoloTestDefinitions.OneDragonCandidates(),
             .. new PuloniaJavaScriptTaskExecutor().Definitions, .. new PuloniaPathingTaskExecutor(new AllConfig()).Definitions,
             .. new PuloniaKeyMouseTaskExecutor().Definitions, .. new PuloniaShellTaskExecutor().Definitions], new PuloniaTaskResourceCatalog());
 
-    /// <summary>只写本测试的独占源文件。</summary>
+    /// <summary>Write only the exclusive source files for this test. </summary>
     private async Task<string> WriteAsync(string name, string json)
     {
         Directory.CreateDirectory(_directory); var file = Path.Combine(_directory, name);
         await File.WriteAllTextAsync(file, json); return file;
     }
 
-    /// <summary>验证临时目录的绝对位置后清理测试资源。</summary>
+    /// <summary>Clean up test resources after verifying the absolute location of the temporary directory. </summary>
     public void Dispose()
     {
         var target = Path.GetFullPath(_directory);

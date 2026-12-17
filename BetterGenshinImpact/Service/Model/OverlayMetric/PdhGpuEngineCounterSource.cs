@@ -31,7 +31,7 @@ internal sealed class PdhGpuEngineCounterSource : IDisposable
             status = PdhAddEnglishCounterW(_queryHandle, GpuEngineCounterPath, UIntPtr.Zero, out _counterHandle);
             ThrowIfFailed(status, nameof(PdhAddEnglishCounterW));
 
-            // 百分比计数器需要两个时间点；构造时只采集基线，首轮无有效值时上层会自动隐藏。
+            // The percentage counter requires two time points; only the baseline is collected during construction, and the upper layer will be automatically hidden when there is no valid value in the first round.
             status = PdhCollectQueryData(_queryHandle);
             if (!IsNoData(status))
             {
@@ -95,7 +95,7 @@ internal sealed class PdhGpuEngineCounterSource : IDisposable
 
             if (bufferSize > int.MaxValue)
             {
-                throw new InvalidOperationException($"PDH GPU 计数器缓冲区过大：{bufferSize} 字节");
+                throw new InvalidOperationException($"PDH GPU counter buffer too large: {bufferSize} bytes");
             }
 
             var buffer = Marshal.AllocHGlobal((int)bufferSize);
@@ -121,7 +121,7 @@ internal sealed class PdhGpuEngineCounterSource : IDisposable
                 ThrowIfFailed(status, nameof(PdhGetFormattedCounterArrayW));
                 if (itemCount > int.MaxValue)
                 {
-                    throw new InvalidOperationException($"PDH GPU 计数器实例过多：{itemCount}");
+                    throw new InvalidOperationException($"Too many PDH GPU counter instances: {itemCount}");
                 }
 
                 var itemSize = Marshal.SizeOf<PdhFormattedCounterValueItem>();
@@ -148,7 +148,7 @@ internal sealed class PdhGpuEngineCounterSource : IDisposable
             }
         }
 
-        throw new InvalidOperationException("PDH GPU 计数器实例在读取期间持续变化，无法取得稳定快照");
+        throw new InvalidOperationException("PDH GPU counter instance keeps changing during read, unable to take stable snapshot");
     }
 
     private static bool IsNoData(uint status)
@@ -160,7 +160,7 @@ internal sealed class PdhGpuEngineCounterSource : IDisposable
     {
         if (status != ErrorSuccess)
         {
-            throw new InvalidOperationException($"{operation} 失败，PDH 状态码 0x{status:X8}");
+            throw new InvalidOperationException($"{operation} Failure, PDH status code 0x{status:X8}");
         }
     }
 

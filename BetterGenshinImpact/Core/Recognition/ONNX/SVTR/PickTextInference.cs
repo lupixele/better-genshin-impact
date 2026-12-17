@@ -15,7 +15,7 @@ using Newtonsoft.Json;
 namespace BetterGenshinImpact.Core.Recognition.ONNX.SVTR;
 
 /// <summary>
-///     来自于 Yap 的拾取文字识别
+///     Picked text recognition from Yap
 ///     https://github.com/Alex-Beng/Yap
 /// </summary>
 public class PickTextInference : ITextInference
@@ -28,7 +28,7 @@ public class PickTextInference : ITextInference
         _session = App.ServiceProvider.GetRequiredService<BgiOnnxFactory>().CreateInferenceSession(BgiOnnxModel.YapModelTraining,true);
 
         var wordJsonPath = Global.Absolute(@"Assets\Model\Yap\index_2_word.json");
-        if (!File.Exists(wordJsonPath)) throw new FileNotFoundException("Yap字典文件不存在", wordJsonPath);
+        if (!File.Exists(wordJsonPath)) throw new FileNotFoundException("Yap dictionary file does not exist", wordJsonPath);
 
         var json = File.ReadAllText(wordJsonPath);
         _wordDictionary = JsonConvert.DeserializeObject<Dictionary<int, string>>(json) ??
@@ -38,20 +38,20 @@ public class PickTextInference : ITextInference
     public string Inference(Mat mat)
     {
         long startTime = Stopwatch.GetTimestamp();
-        // 将输入数据调整为 (1, 1, 32, 384) 形状的张量
+        // Resize the input data into a tensor of shape (1, 1, 32, 384)
         var reshapedInputData  = OcrUtils.ToTensorYapDnn(mat, out var owner);
 
         IDisposableReadOnlyCollection<DisposableNamedOnnxValue> results;
 
         using (owner)
         {
-            // 创建输入 NamedOnnxValue, 运行模型推理
+            // Create input NamedOnnxValue, run model inference
             results = _session.Run([NamedOnnxValue.CreateFromTensor("input", reshapedInputData)]);
         }
 
         using (results)
         {
-            // 获取输出数据
+            // Get output data
             var boxes = results[0].AsTensor<float>();
 
             var ans = new StringBuilder();
@@ -81,13 +81,13 @@ public class PickTextInference : ITextInference
 
             TimeSpan time = Stopwatch.GetElapsedTime(startTime);
             string result = ans.ToString();
-            Debug.WriteLine($"Yap模型识别 耗时{time.TotalMilliseconds}ms 结果: {result}");
+            Debug.WriteLine($"Yap model identification takes {time.TotalMilliseconds}ms Result: {result}");
             return result;
         }
     }
 
 
-    [Obsolete("使用CV DNN替代")]
+    [Obsolete("Use CV DNN instead")]
     public static Tensor<float> ToTensorUnsafe(Mat src, out IMemoryOwner<float> tensorMemoryOwnser)
     {
         var channels = src.Channels();

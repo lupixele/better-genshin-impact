@@ -21,38 +21,38 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.Common.Job;
 
 /// <summary>
-/// 领取长效历练点奖励
+/// Receive long-term experience point rewards
 /// </summary>
-[SoloTaskInfo(TaskId, "领取历练点", Group = "日常奖励", Order = 160)]
+[SoloTaskInfo(TaskId, "Get experience points", Group = "daily rewards", Order = 160)]
 public class ClaimEncounterPointsRewardsTask : ISoloTask<NoParam, NoData>
 {
     /// <summary>
-    /// 任务标识。
+    /// Task ID.
     /// </summary>
     public const string TaskId = "claim_encounter_points";
 
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根
+    /// Configure root
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 返回主界面子任务
+    /// Return to main interface subtask
     /// </summary>
     private readonly ReturnMainUiTask _returnMainUiTask;
 
     private readonly string commissionsLocalizedString;
 
     /// <summary>
-    /// 创建领取长效历练点奖励任务
+    /// Create a task to receive long-term experience point rewards
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
+    /// <param name="config">Configure root </param>
     public ClaimEncounterPointsRewardsTask(GameRuntime runtime, AllConfig config)
     {
         _runtime = runtime;
@@ -63,26 +63,26 @@ public class ClaimEncounterPointsRewardsTask : ISoloTask<NoParam, NoData>
     }
 
     /// <summary>
-    /// F1 打开冒险之证进入委托页，领取长效历练点奖励，结束后返回主界面。
-    /// 识别或操作异常直接向外抛出，由调用方决定是否吞掉。
+    /// F1 opens the adventure certificate and enters the commission page, receives long-term experience point rewards, and returns to the main interface after completion.
+    /// Recognition or operation exceptions are thrown out directly, and the caller decides whether to swallow them.
     /// </summary>
-    /// <param name="param">空参数</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>未找到委托按钮返回 Failed(page_not_reached)；流程正常结束返回 Unverified（无法确认奖励是否真正到账）</returns>
+    /// <param name="param">Empty parameter</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>The commission button is not found and returns Failed(page_not_reached); the process ends normally and returns Unverified (cannot confirm whether the reward has actually been received) </returns>
     public async Task<SoloTaskResult<NoData>> RunAsync(NoParam param, CancellationToken ct)
     {
         await _returnMainUiTask.Start(ct);
 
         await _runtime.Delay(200, ct);
 
-        InputHub.Background.SimulateAction(GIActions.OpenAdventurerHandbook); // F1 开书
+        InputHub.Background.SimulateAction(GIActions.OpenAdventurerHandbook); // F1 open book
 
         await _runtime.Delay(1000, ct);
 
         var assetScale = _runtime.SystemInfo.AssetScale;
 
-        var earlyClaim = false; // 无需点击委托直接领取
-        // 找委托按钮
+        var earlyClaim = false; // No need to click on the commission to receive it directly
+        // Find the delegate button
         var f1Success = await NewRetry.WaitForAction(_runtime, () =>
         {
             using var ra = _runtime.CaptureToRectArea();
@@ -109,22 +109,22 @@ public class ClaimEncounterPointsRewardsTask : ISoloTask<NoParam, NoData>
 
         if (!f1Success)
         {
-            Logger.LogError("{F}未找到委托按钮,F1打开冒险之证失败", "历练点：");
-            return SoloTaskResult.Failed(SoloTaskReasons.PageNotReached, "未能进入或处理历练点领取页面。");
+            Logger.LogError("{F}The commission button was not found, and F1 failed to open the adventure certificate.", "Experience points:");
+            return SoloTaskResult.Failed(SoloTaskReasons.PageNotReached, "Unable to enter or process the experience point collection page.");
         }
 
         if (earlyClaim)
         {
-            // 已经领取过
+            // Already received
             await _runtime.Delay(1000, ct);
 
-            // TODO 截图并通知
-            return SoloTaskResult.Unverified("已领取长效历练点奖励。");
+            // TODO screenshot and notify
+            return SoloTaskResult.Unverified("Received long-term experience point rewards.");
         }
 
         await _runtime.Delay(1000, ct);
 
-        // 领取
+        // receive
         var claimed = false;
         using var claimCapture = _runtime.CaptureToRectArea();
         if (ClickClaimBtn(claimCapture))
@@ -132,12 +132,12 @@ public class ClaimEncounterPointsRewardsTask : ISoloTask<NoParam, NoData>
             claimed = true;
             await _runtime.Delay(1000, ct);
 
-            // TODO 截图并通知
+            // TODO screenshot and notify
         }
 
-        // 关闭
+        // Close
         await _returnMainUiTask.Start(ct);
-        return SoloTaskResult.Unverified(claimed ? "已领取长效历练点奖励。" : "没有可领取的长效历练点奖励。");
+        return SoloTaskResult.Unverified(claimed ? "Received long-term experience point rewards." : "There are no long-term experience point rewards to claim.");
     }
 
     private static bool ClickClaimBtn(ImageRegion ra2)
@@ -146,14 +146,14 @@ public class ClaimEncounterPointsRewardsTask : ISoloTask<NoParam, NoData>
         if (claimBtn.IsExist())
         {
             claimBtn.Click();
-            Logger.LogInformation("{F}领取长效历练点奖励", "历练点：");
+            Logger.LogInformation("{F}Receive long-term experience point rewards", "Experience points:");
 
 
             return true;
         }
         else
         {
-            Logger.LogInformation("{F}未找到领取历练点奖励按钮", "历练点：");
+            Logger.LogInformation("{F}No button to receive experience point rewards found", "Experience points:");
             return false;
         }
     }

@@ -16,26 +16,26 @@ using System.Text;
 namespace BetterGenshinImpact.GameTask.I18n;
 
 /// <summary>
-/// 游戏内识别文本服务。
-/// key 见 <see cref="GameTextKeys"/>，value 为对应游戏客户端语言的实际显示文本或匹配模式（可能是正则，由调用方决定如何使用）。
-/// 与界面语言（I18nService）相互独立，不读写任何线程 Culture。
-/// 可选语言由内置语言和插件登记的语言组成，插件语言可以覆盖同代码的内置语言；本服务只认“来源标识 + 文本表”，不依赖插件系统。
-/// 缺少文本属于预期情况（静默回退），不记录日志；只有内置文本文件损坏时才记录错误。
+/// In-game text recognition service.
+/// The key is <see cref="GameTextKeys"/>, and the value is the actual displayed text or matching pattern corresponding to the game client language (it may be regular, and the caller decides how to use it).
+/// It is independent of the interface language (I18nService) and does not read or write any thread Culture.
+/// Optional languages ​​consist of built-in languages ​​and languages ​​registered by plug-ins. Plug-in languages ​​can cover built-in languages ​​of the same code; this service only recognizes "source identification + text table" and does not rely on the plug-in system.
+/// Missing text is expected (silent rollback) and is not logged; errors are logged only if the built-in text file is damaged.
 /// </summary>
 public sealed class GameTextService
 {
     /// <summary>
-    /// 基准语言。代码中用到的每个 key 都必须在该语言表中存在，其他语言缺项时回退到它。
+    /// Base language. Every key used in the code must exist in the language table, and fall back to it when other languages ​​are missing.
     /// </summary>
     public const string BaseLanguage = "zh-Hans";
 
     /// <summary>
-    /// 内置游戏语言，按下拉框中的顺序排列，文本读取 GameTask/I18n/&lt;代码&gt;.json。其他语言由插件提供（如意大利语插件 lang_it）。
+    /// Built-in game language, press the order in the drop-down box, and the text reads GameTask/I18n/&lt;code&gt;.json. Other languages ​​are provided by plugins (like the Italian plugin lang_it).
     /// </summary>
     public static IReadOnlyList<GameLanguageOption> BuiltinLanguages { get; } =
     [
-        new(BaseLanguage, "简体中文"),
-        new("zh-Hant", "繁體中文"),
+        new(BaseLanguage, "Simplified Chinese"),
+        new("zh-Hant", "Traditional Chinese"),
         new("en", "English"),
         new("fr", "Français"),
     ];
@@ -46,34 +46,34 @@ public sealed class GameTextService
     public static GameTextService Instance => LazyInstance.Value;
 
     /// <summary>
-    /// 内置文本文件所在目录。
+    /// The directory where the built-in text files are located.
     /// </summary>
     private readonly string _directory;
 
     /// <summary>
-    /// 内置语言的文本表，首次使用时懒加载，加载后不变。
+    /// The text table of the built-in language is lazy loaded when used for the first time and remains unchanged after loading.
     /// </summary>
     private readonly ConcurrentDictionary<string, Lazy<FrozenDictionary<string, string>>> _builtinTables = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// 保护插件语言列表的锁。取值只读取不可变的 <see cref="_catalog"/> 快照，不加锁。
+    /// A lock that protects the plugin's language list. The value only reads the immutable <see cref="_catalog"/> snapshot without locking.
     /// </summary>
     private readonly object _gate = new();
 
     /// <summary>
-    /// 插件登记的语言，按登记顺序排列；同一语言代码以最后登记的为准。
+    /// The languages ​​registered by the plug-in are arranged in the order of registration; the last registered language code for the same language shall prevail.
     /// </summary>
     private readonly List<(string SourceId, GameTextPack Pack)> _pluginLanguages = [];
 
     /// <summary>
-    /// 当前的语言目录快照，插件语言变化时整体替换。
+    /// A snapshot of the current language directory, which will be replaced entirely when the plug-in language changes.
     /// </summary>
     private volatile Catalog _catalog = new(BuiltinLanguages, FrozenDictionary<string, GameTextPack>.Empty);
 
     private ILogger? _logger;
 
-    /// <param name="directory">存放内置语言 {language}.json 的目录</param>
-    /// <param name="logger">为空时在首次需要记录日志时从容器中解析，解析失败则不记录</param>
+    /// <param name="directory">The directory that stores the built-in language {language}.json </param>
+    /// If <param name="logger"> is empty, it will be parsed from the container when the log needs to be recorded for the first time. If the parsing fails, </param> will not be recorded.
     public GameTextService(string directory, ILogger? logger = null)
     {
         _directory = directory;
@@ -81,24 +81,24 @@ public sealed class GameTextService
     }
 
     /// <summary>
-    /// 可选语言列表变化时触发（插件语言登记或移除）。在调用登记、移除方法的线程上触发，即界面线程。
+    /// Triggered when the list of optional languages ​​changes (plug-in language registration or removal). Triggered on the thread that calls the registration and removal methods, that is, the interface thread.
     /// </summary>
     public event EventHandler? LanguagesChanged;
 
     /// <summary>
-    /// 当前可选的游戏语言：内置语言在前，插件语言按显示名称排序。被插件覆盖的内置语言保持原位置和名称。
+    /// Currently selectable game languages: built-in languages ​​first, plug-in languages ​​sorted by display name. Built-in languages ​​overridden by plugins retain their original locations and names.
     /// </summary>
     public IReadOnlyList<GameLanguageOption> Languages => _catalog.Languages;
 
     /// <summary>
-    /// 配置根中的游戏语言（OtherConfig.GameCultureInfoName）。
-    /// 能拿到配置的调用方应优先使用 <see cref="Get(string, string?)"/> 显式传入语言；
-    /// 配置尚未加载时（例如单元测试）返回基准语言。
+    /// Game language in the configuration root (OtherConfig.GameCultureInfoName).
+    /// Callers that can get the configuration should give priority to using <see cref="Get(string, string?)"/> to explicitly pass in the language;
+    /// Returns the base language when the configuration has not been loaded (e.g. unit tests).
     /// </summary>
     public static string CurrentLanguage => ConfigService.Config?.OtherConfig.GameCultureInfoName ?? BaseLanguage;
 
     /// <summary>
-    /// 某种语言当前是否可选（内置，或由已启用的插件提供）。
+    /// Whether a language is currently optional (either built-in, or provided by an enabled plugin).
     /// </summary>
     public bool IsAvailable(string? language)
     {
@@ -106,7 +106,7 @@ public sealed class GameTextService
     }
 
     /// <summary>
-    /// 实际使用的语言：可选时原样返回，否则沿父区域（如 en-US → en）查找，都不可选时返回基准语言。
+    /// Actual language used: Return as is if optional, otherwise search along the parent region (such as en-US → en), return the base language if neither is optional.
     /// </summary>
     public string GetEffectiveLanguage(string? language)
     {
@@ -114,7 +114,7 @@ public sealed class GameTextService
     }
 
     /// <summary>
-    /// 按配置根中的游戏语言取值，供无法拿到配置的静态调用方使用。
+    /// The value is taken according to the game language in the configuration root, and is used by static callers who cannot get the configuration.
     /// </summary>
     public string Get(string key)
     {
@@ -122,12 +122,12 @@ public sealed class GameTextService
     }
 
     /// <summary>
-    /// 按指定游戏语言取值。不可选的语言先按父区域（如 en-US → en）查找，仍不可选时按基准语言处理；
-    /// 目标语言缺项时回退到基准语言；基准语言也没有时返回 key 本身。
+    /// Get the value according to the specified game language. Languages ​​that are not selectable are first searched according to the parent region (such as en-US → en), and if they are still unselectable, they are processed according to the base language;
+    /// If the target language is missing, it will fall back to the base language; if there is no base language, it will return the key itself.
     /// </summary>
     public string Get(string key, string? language)
     {
-        // 同一次取值只使用一个目录快照，避免插件启用、停用时前后不一致
+        // Only one directory snapshot is used for the same value to avoid inconsistency when the plug-in is activated and deactivated.
         var catalog = _catalog;
         language = NormalizeLanguage(language, catalog);
 
@@ -140,7 +140,7 @@ public sealed class GameTextService
     }
 
     /// <summary>
-    /// 只查指定语言，不回退到其他语言：先查生效插件的文本，再查内置文本。
+    /// Only check the specified language, without falling back to other languages: check the text of the active plug-in first, and then check the built-in text.
     /// </summary>
     public bool TryGet(string key, string language, [NotNullWhen(true)] out string? value)
     {
@@ -148,14 +148,14 @@ public sealed class GameTextService
     }
 
     /// <summary>
-    /// 登记某个插件提供的游戏语言。同一来源重复登记时先移除旧的。
-    /// 已经开始的任务在构造时取过文本，下次启动任务才使用新文本。
+    /// Register the game language provided by a plug-in. When there are duplicate registrations from the same source, remove the old ones first.
+    /// The text that has been started is taken when the task is constructed, and the new text will be used the next time the task is started.
     /// </summary>
-    /// <param name="sourceId">来源标识，即插件标识。</param>
-    /// <param name="packs">插件提供的游戏语言。</param>
+    /// <param name="sourceId">Source identification, that is, plug-in identification. </param>
+    /// <param name="packs">The game language provided by the plug-in. </param>
     public void AddPluginLanguages(string sourceId, IReadOnlyList<GameTextPack> packs)
     {
-        // 大多数插件不提供游戏语言，此时不触发列表变化
+        // Most plugins do not provide game language and do not trigger list changes at this time
         if (packs.Count == 0 && !HasPluginLanguages(sourceId))
         {
             return;
@@ -169,9 +169,9 @@ public sealed class GameTextService
     }
 
     /// <summary>
-    /// 移除某个插件提供的全部游戏语言，同代码的语言回退到内置文本或基准语言。
+    /// Remove all game languages ​​provided by a plug-in and fall back to the built-in text or base language for the same code.
     /// </summary>
-    /// <param name="sourceId">来源标识，即插件标识。</param>
+    /// <param name="sourceId">Source identification, that is, plug-in identification. </param>
     public void RemovePluginLanguages(string sourceId)
     {
         if (!HasPluginLanguages(sourceId))
@@ -183,11 +183,11 @@ public sealed class GameTextService
     }
 
     /// <summary>
-    /// 读取游戏文本文件：Key 为语义标识，值为文本或匹配模式，空值视为缺项丢弃。
+    /// Read the game text file: Key is the semantic identifier, the value is text or matching pattern, and the empty value is regarded as a missing item and discarded.
     /// </summary>
-    /// <param name="filePath">文本文件的绝对路径。</param>
-    /// <returns>按序数比较 Key 的文本表。</returns>
-    /// <exception cref="Exception">文件不存在、无法读取或不是字符串字典。</exception>
+    /// <param name="filePath">The absolute path to the text file. </param>
+    /// <returns>Compares text tables of Keys ordinally. </returns>
+    /// <exception cref="Exception">File does not exist, cannot be read, or is not a string dictionary. </exception>
     public static FrozenDictionary<string, string> ReadTableFile(string filePath)
     {
         var json = File.ReadAllText(filePath, Encoding.UTF8);
@@ -200,7 +200,7 @@ public sealed class GameTextService
     }
 
     /// <summary>
-    /// 在指定目录快照中只查一种语言：生效插件的文本优先，其次是内置文本。
+    /// Only search one language in the specified directory snapshot: the text of the active plug-in takes precedence, followed by the built-in text.
     /// </summary>
     private bool TryGet(string key, string language, Catalog catalog, [NotNullWhen(true)] out string? value)
     {
@@ -219,7 +219,7 @@ public sealed class GameTextService
     }
 
     /// <summary>
-    /// 是否是内置语言。
+    /// Whether it is a built-in language.
     /// </summary>
     private static bool IsBuiltin(string language)
     {
@@ -227,7 +227,7 @@ public sealed class GameTextService
     }
 
     /// <summary>
-    /// 在指定目录快照中某种语言是否可选。
+    /// Whether a certain language is selectable in the specified directory snapshot.
     /// </summary>
     private static bool IsAvailable(string? language, Catalog catalog)
     {
@@ -235,7 +235,7 @@ public sealed class GameTextService
     }
 
     /// <summary>
-    /// 把语言名规范为可选的语言：可选时原样返回，否则沿父区域查找，都不可选时返回基准语言。
+    /// Standardize the language name as an optional language: return it as is if it is optional, otherwise search along the parent region, and return the base language if neither is optional.
     /// </summary>
     private static string NormalizeLanguage(string? language, Catalog catalog)
     {
@@ -258,7 +258,7 @@ public sealed class GameTextService
             }
             catch (CultureNotFoundException)
             {
-                // 无法识别的语言名按基准语言处理
+                // Unrecognized language names are processed according to the base language
             }
         }
 
@@ -266,7 +266,7 @@ public sealed class GameTextService
     }
 
     /// <summary>
-    /// 某个来源是否登记过游戏语言。
+    /// Whether a source has registered game languages.
     /// </summary>
     private bool HasPluginLanguages(string sourceId)
     {
@@ -277,7 +277,7 @@ public sealed class GameTextService
     }
 
     /// <summary>
-    /// 修改插件语言列表并重建目录快照，然后通知列表变化。
+    /// Modify the plugin language list and rebuild the directory snapshot, then notify the list of changes.
     /// </summary>
     private void UpdatePluginLanguages(Action update)
     {
@@ -291,15 +291,15 @@ public sealed class GameTextService
     }
 
     /// <summary>
-    /// 生成目录快照：每个语言代码取最后登记的插件语言；可选语言为内置语言加上不与内置语言重复的插件语言（按显示名称排序）。
-    /// 调用方持有 <see cref="_gate"/>。
+    /// Generate a directory snapshot: each language code takes the last registered plug-in language; the optional languages ​​are built-in languages ​​plus plug-in languages ​​that do not duplicate the built-in languages ​​(sorted by display name).
+    /// The caller holds <see cref="_gate"/>.
     /// </summary>
     private Catalog BuildCatalog()
     {
         var plugins = new Dictionary<string, GameTextPack>(StringComparer.OrdinalIgnoreCase);
         foreach (var (_, pack) in _pluginLanguages)
         {
-            // 按登记顺序覆盖，最后登记的生效
+            // Covered in the order of registration, the last registered one will take effect
             plugins[pack.Code] = pack;
         }
 
@@ -317,7 +317,7 @@ public sealed class GameTextService
     }
 
     /// <summary>
-    /// 读取内置语言的文本表。文件不存在时视为空表；文件损坏时记录错误并视为空表，不抛异常。
+    /// Read a text table for a built-in language. When the file does not exist, it is treated as an empty table; when the file is damaged, an error is logged and treated as an empty table, and no exception is thrown.
     /// </summary>
     private FrozenDictionary<string, string> LoadBuiltinTable(string language)
     {
@@ -333,8 +333,8 @@ public sealed class GameTextService
         }
         catch (Exception e)
         {
-            // 每种语言只加载一次，因此这里最多记录一次
-            Logger.LogError(e, "加载游戏文本文件失败：{FilePath}", filePath);
+            // Each language is only loaded once, so it is recorded here at most once
+            Logger.LogError(e, "Failed to load game text file: {FilePath}", filePath);
             return FrozenDictionary<string, string>.Empty;
         }
     }
@@ -354,7 +354,7 @@ public sealed class GameTextService
             }
             catch
             {
-                // 单元测试等没有 Host 的场景
+                // Unit testing and other scenarios without Host
                 _logger = NullLogger.Instance;
             }
 
@@ -363,9 +363,9 @@ public sealed class GameTextService
     }
 
     /// <summary>
-    /// 语言目录快照，不可变。
+    /// Language directory snapshot, immutable.
     /// </summary>
-    /// <param name="Languages">可选语言。</param>
-    /// <param name="Plugins">每个语言代码当前生效的插件语言，不区分大小写。</param>
+    /// <param name="Languages">Optional language. </param>
+    /// <param name="Plugins">The plug-in language currently in effect for each language code, not case sensitive. </param>
     private sealed record Catalog(IReadOnlyList<GameLanguageOption> Languages, FrozenDictionary<string, GameTextPack> Plugins);
 }

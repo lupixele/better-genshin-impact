@@ -9,10 +9,10 @@ using Microsoft.Xaml.Behaviors;
 
 namespace BetterGenshinImpact.UnitTest.ServiceTests;
 
-/// <summary>在独立 STA 线程验证表格排序，不启动主程序或显示窗口。</summary>
+/// <summary>Verify table sorting in an independent STA thread without starting the main program or displaying the window. </summary>
 public sealed class InventoryPriorSortingTests
 {
-    /// <summary>升序、降序以及切换排序列均保持置顶优先，状态列保留组内有灯优先。</summary>
+    /// <summary>Ascending order, descending order and switching sorting columns all maintain top priority, and the status column retains priority for lights in the group. </summary>
     [Fact]
     public Task Prior_StaysFirstAcrossColumnSorts()
     {
@@ -46,7 +46,7 @@ public sealed class InventoryPriorSortingTests
                 view.Filter = item => ((AccountRecordsInventoryRow)item).Quantity != 2;
                 Assert.Equal(new[] { "置顶多", "普通多", "普通少" }, view.Cast<AccountRecordsInventoryRow>().Select(row => row.Name));
 
-                // 批量重建只刷新一次；既有 DataGrid 排序和筛选仍作用于新行。
+                // Batch rebuilds only refresh once; existing DataGrid sorting and filtering still apply to new rows.
                 var resets = 0;
                 ((INotifyCollectionChanged)view).CollectionChanged += (_, _) => resets++;
                 rows.ReplaceAll(Enumerable.Range(0, 2000).Select(index => new AccountRecordsInventoryRow
@@ -59,7 +59,7 @@ public sealed class InventoryPriorSortingTests
                 Assert.DoesNotContain(view.Cast<AccountRecordsInventoryRow>(), row => row.Quantity == 2);
                 Assert.Equal(1999, grid.Items.Count);
 
-                // 到期排序使用最早批次的绝对时间；反向仍保持无到期项在组内末尾。
+                // Expiration sorting uses the absolute time of the oldest batch; the reverse still keeps unexpired items at the end of the group.
                 var expiry = new DataGridTextColumn { SortMemberPath = nameof(AccountRecordsInventoryRow.EarliestExpiration) };
                 grid.Columns.Add(expiry);
                 rows.ReplaceAll([
@@ -73,7 +73,7 @@ public sealed class InventoryPriorSortingTests
                 grid.Sort(expiry);
                 Assert.Equal(new[] { "置顶", "较晚", "较早", "无日期" }, view.Cast<AccountRecordsInventoryRow>().Select(row => row.Name));
 
-                // 原位编辑数量、时间和状态后，即便筛选触发视图刷新，也使用上次排序键。
+                // After editing quantity, time and status in place, the last sort key is used even if filtering triggers a view refresh.
                 view.Filter = null;
                 var first = new AccountRecordsInventoryRow { Name = "甲", Quantity = 1, RecordedAt = DateTimeOffset.UtcNow };
                 var second = new AccountRecordsInventoryRow { Name = "乙", Quantity = 2 };
@@ -107,10 +107,10 @@ public sealed class InventoryPriorSortingTests
         return completion.Task;
     }
 
-    /// <summary>向测试开放表头排序事件入口。</summary>
+    /// <summary>Open header sorting event entry to testing. </summary>
     private sealed class SortableGrid : DataGrid
     {
-        /// <summary>模拟用户点击指定列的表头。</summary>
+        /// <summary>Simulate the user to click on the header of the specified column. </summary>
         public void Sort(DataGridColumn column) => OnSorting(new DataGridSortingEventArgs(column));
     }
 }

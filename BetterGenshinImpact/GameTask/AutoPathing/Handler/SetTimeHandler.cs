@@ -7,19 +7,19 @@ using BetterGenshinImpact.GameTask.Runtime;
 namespace BetterGenshinImpact.GameTask.AutoPathing.Handler;
 
 /// <summary>
-/// 调整游戏时间
+/// Adjust game time
 /// </summary>
 public class SetTimeHandler : IActionHandler
 {
     /// <summary>
-    /// 调整时间任务，绑定本次运行使用的运行环境
+    /// Adjust the time task and bind the running environment used for this run.
     /// </summary>
     private readonly SetTimeTask _setTimeTask;
 
     /// <summary>
-    /// 创建调整时间处理器
+    /// Create an adjustment time handler
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
     public SetTimeHandler(GameRuntime runtime)
     {
         _setTimeTask = new SetTimeTask(runtime);

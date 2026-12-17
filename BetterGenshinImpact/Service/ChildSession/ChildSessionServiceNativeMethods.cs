@@ -7,10 +7,10 @@ using System.Threading;
 namespace BetterGenshinImpact.Service.ChildSession;
 
 /// <summary>
-/// 服务控制管理器（SCM）的最小封装，只覆盖诊断修复需要的四个动作。
+/// The minimal package of the Service Control Manager (SCM) only covers the four actions required for diagnosis and repair.
 ///
-/// 没有引入 System.ServiceProcess 包：那套 API 改不了启动类型，也等不到状态迁移完成，
-/// 这里直接调 advapi32，行为更可控。
+/// The System.ServiceProcess package is not introduced: that set of APIs cannot change the startup type, and cannot wait for the state migration to be completed.
+/// Adjust advapi32 directly here to make the behavior more controllable.
 /// </summary>
 internal static class ChildSessionServiceNativeMethods
 {
@@ -35,7 +35,7 @@ internal static class ChildSessionServiceNativeMethods
     private static readonly TimeSpan StateTimeout = TimeSpan.FromSeconds(15);
 
     /// <summary>
-    /// 查询服务状态码（SERVICE_STATUS.dwCurrentState）。查询失败返回 false。
+    /// Query the service status code (SERVICE_STATUS.dwCurrentState). If the query fails, false is returned.
     /// </summary>
     internal static bool TryQueryState(string serviceName, out int state)
     {
@@ -57,7 +57,7 @@ internal static class ChildSessionServiceNativeMethods
     }
 
     /// <summary>
-    /// 启动服务并等待它进入运行状态。
+    /// Start the service and wait for it to enter the running state.
     /// </summary>
     internal static bool TryStart(string serviceName, out string error)
     {
@@ -66,7 +66,7 @@ internal static class ChildSessionServiceNativeMethods
         using var handle = ServiceHandle.Open(serviceName, ServiceStart | ServiceQueryStatus);
         if (!handle.IsValid)
         {
-            error = $"无法打开服务 {serviceName}（错误 {Marshal.GetLastWin32Error()}）。";
+            error = $"Unable to open service {serviceName} (error {Marshal.GetLastWin32Error()}).";
             return false;
         }
 
@@ -78,10 +78,10 @@ internal static class ChildSessionServiceNativeMethods
         if (!StartService(handle.Value, 0, IntPtr.Zero))
         {
             var code = Marshal.GetLastWin32Error();
-            // 1056 = 服务已在运行
+            // 1056 = Service is already running
             if (code != 1056)
             {
-                error = $"启动服务 {serviceName} 失败（错误 {code}：{new Win32Exception(code).Message}）。";
+                error = $"Failed to start service {serviceName} (error {code}: {new Win32Exception(code).Message}).";
                 return false;
             }
         }
@@ -91,12 +91,12 @@ internal static class ChildSessionServiceNativeMethods
             return true;
         }
 
-        error = $"服务 {serviceName} 未能在 {StateTimeout.TotalSeconds:0} 秒内进入运行状态。";
+        error = $"Service {serviceName} failed to enter the running state within {StateTimeout.TotalSeconds:0} seconds.";
         return false;
     }
 
     /// <summary>
-    /// 停止服务并等待它停下来。服务本来就没运行时视为成功。
+    /// Stop the service and wait for it to stop. The service is not considered successful when it is not running.
     /// </summary>
     internal static bool TryStop(string serviceName, out string error)
     {
@@ -105,13 +105,13 @@ internal static class ChildSessionServiceNativeMethods
         using var handle = ServiceHandle.Open(serviceName, ServiceStop | ServiceQueryStatus);
         if (!handle.IsValid)
         {
-            error = $"无法打开服务 {serviceName}（错误 {Marshal.GetLastWin32Error()}）。";
+            error = $"Unable to open service {serviceName} (error {Marshal.GetLastWin32Error()}).";
             return false;
         }
 
         if (!QueryServiceStatus(handle.Value, out var status))
         {
-            error = $"无法查询服务 {serviceName} 状态。";
+            error = $"Unable to query service {serviceName} status.";
             return false;
         }
 
@@ -125,7 +125,7 @@ internal static class ChildSessionServiceNativeMethods
             var code = Marshal.GetLastWin32Error();
             if (code != 1062)
             {
-                error = $"停止服务 {serviceName} 失败（错误 {code}：{new Win32Exception(code).Message}）。";
+                error = $"Stopping service {serviceName} failed (error {code}: {new Win32Exception(code).Message}).";
                 return false;
             }
         }
@@ -135,12 +135,12 @@ internal static class ChildSessionServiceNativeMethods
             return true;
         }
 
-        error = $"服务 {serviceName} 未能在 {StateTimeout.TotalSeconds:0} 秒内停止。";
+        error = $"Service {serviceName} failed to stop within {StateTimeout.TotalSeconds:0} seconds.";
         return false;
     }
 
     /// <summary>
-    /// 把启动类型改为「手动」（Windows 对 TermService 的默认值）。
+    /// Change the startup type to "Manual" (Windows default for TermService).
     /// </summary>
     internal static bool TrySetStartTypeToManual(string serviceName, out string error)
     {
@@ -149,7 +149,7 @@ internal static class ChildSessionServiceNativeMethods
         using var handle = ServiceHandle.Open(serviceName, ServiceChangeConfig);
         if (!handle.IsValid)
         {
-            error = $"无法打开服务 {serviceName} 以修改启动类型（错误 {Marshal.GetLastWin32Error()}）。";
+            error = $"Unable to open service {serviceName} to modify startup type (Error {Marshal.GetLastWin32Error()}).";
             return false;
         }
 
@@ -167,7 +167,7 @@ internal static class ChildSessionServiceNativeMethods
                 null))
         {
             var code = Marshal.GetLastWin32Error();
-            error = $"修改 {serviceName} 启动类型失败（错误 {code}：{new Win32Exception(code).Message}）。";
+            error = $"Modification of startup type failed for {serviceName} (error {code}: {new Win32Exception(code).Message}).";
             return false;
         }
 
@@ -175,7 +175,7 @@ internal static class ChildSessionServiceNativeMethods
     }
 
     /// <summary>
-    /// 轮询等待服务进入目标状态。
+    /// Polling waits for the service to enter the target state.
     /// </summary>
     private static bool WaitForState(IntPtr handle, int expected)
     {
@@ -192,7 +192,7 @@ internal static class ChildSessionServiceNativeMethods
                 return true;
             }
 
-            // 状态迁移中需要给服务时间，这里按 200ms 轮询即可。
+            // Service time needs to be given during status migration. Here, polling is 200ms.
             Thread.Sleep(200);
         }
 
@@ -200,11 +200,11 @@ internal static class ChildSessionServiceNativeMethods
     }
 
     /// <summary>
-    /// 列出当前处于运行状态、依赖指定服务的服务名。
+    /// Lists the service names currently running and dependent on the specified service.
     ///
-    /// 停一个还有运行中依赖的服务时，SCM 会直接拒绝（错误 1051），所以重启 TermService
-    /// 之前必须先把这些依赖停下来——`UmRdpService` 就依赖 TermService，而且平时是在跑的。
-    /// 读不到依赖列表时返回空集合：调用方仍会尝试停止，失败时按 1051 给出可执行的提示。
+    /// When stopping a service that still has running dependencies, SCM will directly reject it (error 1051), so restart TermService
+    /// These dependencies must be stopped first - `UmRdpService` depends on TermService, and it is usually running.
+    /// If the dependency list cannot be read, an empty collection is returned: the caller will still try to stop, and press 1051 to give an executable prompt when it fails.
     /// </summary>
     internal static IReadOnlyList<string> GetRunningDependents(string serviceName)
     {
@@ -220,7 +220,7 @@ internal static class ChildSessionServiceNativeMethods
 
         if (EnumDependentServicesW(handle.Value, ServiceActive, IntPtr.Zero, 0, out var needed, out _))
         {
-            // 没有依赖时直接返回 true。
+            // Returns true directly when there are no dependencies.
             return dependents;
         }
 
@@ -263,16 +263,16 @@ internal static class ChildSessionServiceNativeMethods
     }
 
     /// <summary>
-    /// 通过 SCM 更新服务配置。
+    /// Update service configuration via SCM.
     ///
-    /// 直接写注册表时 SCM 内存里仍是旧配置，要重启系统才会重新读取；改完再回读注册表
-    /// 当然是新值，于是「修复成功」但服务照样起不来。走这个 API 才会立刻生效。
+    /// When directly writing to the registry, the old configuration is still in the SCM memory and will not be read again until the system is restarted; read back the registry after the changes are made.
+    /// Of course it is a new value, so "repair successful" but the service still cannot be started. This API will take effect immediately.
     /// </summary>
-    /// <param name="serviceName">服务名。</param>
-    /// <param name="binaryPath">新的可执行映像路径；null 表示不改。</param>
-    /// <param name="startName">新的运行账户；null 表示不改。</param>
-    /// <param name="dependencies">完整的依赖列表；null 表示不改。</param>
-    /// <param name="error">失败原因。</param>
+    /// <param name="serviceName">Service name. </param>
+    /// <param name="binaryPath">New executable image path; null means no change. </param>
+    /// <param name="startName">New running account; null means no change. </param>
+    /// <param name="dependencies">Complete dependency list; null means no change. </param>
+    /// <param name="error">Failure reason. </param>
     internal static bool TryChangeServiceConfig(
         string serviceName,
         string? binaryPath,
@@ -285,11 +285,11 @@ internal static class ChildSessionServiceNativeMethods
         using var handle = ServiceHandle.Open(serviceName, ServiceChangeConfig);
         if (!handle.IsValid)
         {
-            error = $"无法打开服务 {serviceName} 以修改配置（错误 {Marshal.GetLastWin32Error()}）。";
+            error = $"Unable to open service {serviceName} to modify configuration (error {Marshal.GetLastWin32Error()}).";
             return false;
         }
 
-        // 多字符串要以两个 \0 结尾：这里补一个，封送时还会再加一个。
+        // Multiple strings should end with two \0: one is added here, and one will be added when marshaling.
         var dependencyString = dependencies is { Length: > 0 }
             ? string.Join("\0", dependencies) + "\0"
             : null;
@@ -308,7 +308,7 @@ internal static class ChildSessionServiceNativeMethods
                 null))
         {
             var code = Marshal.GetLastWin32Error();
-            error = $"修改 {serviceName} 服务配置失败（错误 {code}：{new Win32Exception(code).Message}）。";
+            error = $"Modification of service configuration for {serviceName} failed (error {code}: {new Win32Exception(code).Message}).";
             return false;
         }
 
@@ -316,7 +316,7 @@ internal static class ChildSessionServiceNativeMethods
     }
 
     /// <summary>
-    /// 打开服务句柄并在 Dispose 时关闭。
+    /// Open a service handle and close it on Dispose.
     /// </summary>
     private sealed class ServiceHandle : IDisposable
     {
@@ -330,7 +330,7 @@ internal static class ChildSessionServiceNativeMethods
         internal bool IsValid => Value != IntPtr.Zero;
 
         /// <summary>
-        /// 打开指定服务，失败时返回无效句柄。
+        /// Open the specified service and return an invalid handle if it fails.
         /// </summary>
         internal static ServiceHandle Open(string serviceName, uint access)
         {
@@ -352,8 +352,8 @@ internal static class ChildSessionServiceNativeMethods
             {
                 _ = CloseServiceHandle(manager);
 
-                // CloseServiceHandle 成功会把 GetLastError 清成 0，调用方随后读到的
-                // 就是「没有错误」。这里把 OpenServiceW 的错误码放回去再返回。
+                // Success of CloseServiceHandle will clear GetLastError to 0, and the caller will then read
+                // It means "no mistakes". Here, put the error code of OpenServiceW back and then return.
                 Marshal.SetLastPInvokeError(error);
             }
 
@@ -381,7 +381,7 @@ internal static class ChildSessionServiceNativeMethods
         internal uint WaitHint;
     }
 
-    /// <summary>EnumDependentServices 返回的数组元素。</summary>
+    /// <summary>The array element returned by EnumDependentServices. </summary>
     [StructLayout(LayoutKind.Sequential)]
     private struct EnumServiceStatus
     {

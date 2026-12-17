@@ -13,24 +13,24 @@ using OpenCvSharp;
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Ocr;
 
 /// <summary>
-/// 自动配音使用的 OCR：直接调用 BetterGI 全局 OCR 服务（<see cref="OcrFactory.PaddleOcr"/>）的无检测逐行识别。
-/// 模型跟随“设置 → OCR 配置 → OCR 模型”，推理设备跟随“硬件加速”与“OCR 使用 CPU”；
-/// 不另建模型实例，全局设置变化后下一次识别即使用新模型。
+/// OCR used by automatic dubbing: Directly call BetterGI global OCR service (<see cref="OcrFactory.PaddleOcr"/>) for non-detection line-by-line recognition.
+/// The model follows "Settings → OCR Configuration → OCR Model", the inference device follows "Hardware Acceleration" and "OCR uses CPU";
+/// Without creating another model instance, the new model will be used for the next recognition after the global settings are changed.
 /// </summary>
 public sealed class QuestVoiceOcrEngine : IOcrEngine, IDisposable
 {
-    /// <summary>串行化本轮识别，并让释放等待在途识别结束。</summary>
+    /// <summary>Serialize this round of identification and let the release wait for the end of identification in transit. </summary>
     private readonly SemaphoreSlim _gate = new(1, 1);
-    /// <summary>全局 OCR 工厂；每次识别都取当前实例，切换模型后自动使用新实例。</summary>
+    /// <summary>Global OCR factory; the current instance is taken for each recognition, and the new instance is automatically used after switching models. </summary>
     private readonly OcrFactory _ocr;
-    /// <summary>全局推理运行时，只用于诊断显示实际设备。</summary>
+    /// <summary>Global inference runtime is only used to diagnose the actual device. </summary>
     private readonly InferenceRuntimeService _runtime;
-    /// <summary>本轮低开销阶段计数。</summary>
+    /// <summary>The low-overhead phase count of this round. </summary>
     private readonly QuestVoiceMetrics _metrics;
-    /// <summary>先标记关闭再排空在途识别。</summary>
+    /// <summary> First mark it as closed and then empty it in transit. </summary>
     private int _disposed;
 
-    /// <summary>注入全局 OCR 工厂和推理运行时；本类不拥有它们的生命周期。</summary>
+    /// <summary>Injects the global OCR factory and inference runtime; this class does not own their lifecycles. </summary>
     public QuestVoiceOcrEngine(OcrFactory ocr, InferenceRuntimeService runtime, QuestVoiceMetrics? metrics = null)
     {
         _ocr = ocr;
@@ -38,7 +38,7 @@ public sealed class QuestVoiceOcrEngine : IOcrEngine, IDisposable
         _metrics = metrics ?? new();
     }
 
-    /// <summary>按输入顺序批量识别同一帧的所有行，一次推理完成；置信度为每个输出字符最大概率的平均值。</summary>
+    /// <summary>Batch identify all lines of the same frame in the input order, and the inference is completed at one time; the confidence is the average of the maximum probability of each output character. </summary>
     public async Task<(IReadOnlyList<OcrText> Texts, OcrModelInfo Model)> RecognizeAsync(
         IReadOnlyList<Mat> lines, CancellationToken cancellationToken)
     {
@@ -58,9 +58,9 @@ public sealed class QuestVoiceOcrEngine : IOcrEngine, IDisposable
                 }
                 catch (Exception exception) when (exception is not (OperationCanceledException or OcrException))
                 {
-                    throw new OcrException(OcrErrorCode.Inference, "全局 OCR 识别失败：" + exception.Message, exception);
+                    throw new OcrException(OcrErrorCode.Inference, "Global OCR recognition failed:" + exception.Message, exception);
                 }
-                // 包含等待全局推理锁的时间：全局 OCR 由多个功能共用。
+                // Includes time waiting for global inference lock: Global OCR is shared by multiple functions.
                 finally { _metrics.Record(QuestVoiceMetric.NativeRun, Stopwatch.GetTimestamp() - start); }
                 cancellationToken.ThrowIfCancellationRequested();
                 return ((IReadOnlyList<OcrText>)texts, Describe());
@@ -71,8 +71,8 @@ public sealed class QuestVoiceOcrEngine : IOcrEngine, IDisposable
     }
 
     /// <summary>
-    /// 用当前全局 OCR 识别。全局 OCR 现为可插拔能力的代理，切换模型不会再抛出 ObjectDisposedException；
-    /// 重试一次只作为兜底保留。
+    /// Use current global OCR recognition. Global OCR is now a pluggable proxy, and switching models will no longer throw ObjectDisposedException;
+    /// Try again only as a guarantee.
     /// </summary>
     private OcrRecognizerResult[] Recognize(Mat[] lines)
     {
@@ -80,25 +80,25 @@ public sealed class QuestVoiceOcrEngine : IOcrEngine, IDisposable
         catch (ObjectDisposedException) { return Service().OcrResultLinesWithoutDetector(lines); }
     }
 
-    /// <summary>取得全局 OCR 实例；首次使用时由全局工厂加载模型，失败时转换为模型初始化错误。</summary>
+    /// <summary>Get the global OCR instance; the model is loaded by the global factory when used for the first time, and when it fails, it is converted into a model initialization error. </summary>
     private IOcrService Service()
     {
         try { return _ocr.PaddleOcr; }
         catch (Exception exception)
         {
-            throw new OcrException(OcrErrorCode.ModelInitialization, "全局 OCR 初始化失败：" + exception.Message, exception);
+            throw new OcrException(OcrErrorCode.ModelInitialization, "Global OCR initialization failed:" + exception.Message, exception);
         }
     }
 
-    /// <summary>诊断显示当前全局 OCR 的识别模型和推理设备。</summary>
+    /// <summary>Diagnostics displays the current global OCR recognition model and inference device. </summary>
     private OcrModelInfo Describe() => new(_ocr.ActiveModelName, _runtime.Current.OcrDescription);
 
-    /// <summary>重复释放无副作用；只等待本轮在途识别结束，不释放全局 OCR。</summary>
+    /// <summary>Repeated release has no side effects; it only waits for the end of this round of in-transit recognition and does not release global OCR. </summary>
     public void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
         _gate.Wait();
         _gate.Release();
-        // 不释放纯托管 SemaphoreSlim：排队的 WaitAsync 必须醒来并观察关闭标记。
+        // Purely managed SemaphoreSlim is not released: Queued WaitAsync must wake up and observe the close flag.
     }
 }

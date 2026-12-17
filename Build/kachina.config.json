@@ -8,7 +8,7 @@
     },
     {
       "id": "dfs-alpha",
-      "name": "测试版",
+      "name": "Beta",
       "uri": "dfs2+packed+https://bgi-ota.cocogoat.cn/resource/bettergi-alpha",
       "hidden": true
     },
@@ -26,13 +26,13 @@
     },
     {
       "id": "mirrorc",
-      "name": "Mirror酱",
+      "name": "Mirror",
       "uri": "mirrorc://BGI?os=win&arch=x64",
       "icon": "<svg viewBox=\"0 0 24 24\"><g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\" color=\"currentColor\"><path d=\"M19.745 13a7 7 0 1 0-12.072-1\"/><path d=\"M12 5.5c.167.815.4 1.667 2 2.556m0 0c1.6-.89 1.833-1.741 2-2.556m-2 2.556V12.5m2-2.667h-4M3 14h2.395c.294 0 .584.066.847.194l2.042.988c.263.127.553.193.848.193h1.042c1.008 0 1.826.791 1.826 1.767 0 .04-.027.074-.066.085l-2.541.703a1.95 1.95 0 0 1-1.368-.124L5.842 16.75M12 16.5l4.593-1.411a1.985 1.985 0 0 1 2.204.753c.369.51.219 1.242-.319 1.552l-7.515 4.337a2 2 0 0 1-1.568.187L3 20.02\"/></g></svg>"
     },
     {
       "id": "mirrorc-alpha",
-      "name": "Mirror酱 Alpha",
+      "name": "Mirror Alpha",
       "uri": "mirrorc://BGI?channel=alpha&os=win&arch=x64",
       "hidden": true
     }
@@ -45,8 +45,8 @@
   "updaterName": "BetterGI.update.exe",
   "programFilesPath": "BetterGI",
   "title": "BetterGI",
-  "description": "更好的原神，免费且开源",
-  "windowTitle": "BetterGI 安装程序",
+  "description": "A better Genshin Impact. Free and open source.",
+  "windowTitle": "BetterGI Installer",
   "ignoreFolderPath": [
     "${INSTALL_PATH}/User"
   ],

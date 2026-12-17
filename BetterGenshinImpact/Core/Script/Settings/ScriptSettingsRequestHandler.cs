@@ -11,39 +11,39 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.Core.Script.Settings;
 
 /// <summary>
-/// 处理 HTML 设置页的请求：/__bgi/ 下的设置接口，以及设置页目录中的文件。
-/// 只接收方法、路径和请求体，不依赖 WebView2；设置窗口在请求拦截中调用。
+/// Handle requests for HTML settings pages: the settings interface under /__bgi/, and the files in the settings page directory.
+/// Only receives methods, paths and request bodies, and does not rely on WebView2; the setting window is called in request interception.
 /// </summary>
-/// <param name="request">本次打开的设置页。</param>
-/// <param name="theme">打开窗口时 BetterGI 的主题，light 或 dark。</param>
-/// <param name="requestClose">页面请求关闭窗口时调用；页面发生过站内跳转后 window.close() 会被浏览器忽略，需要这个接口。</param>
-/// <param name="logger">记录处理失败的原因。</param>
+/// <param name="request">The settings page opened this time. </param>
+/// <param name="theme">BetterGI’s theme when opening the window, light or dark. </param>
+/// <param name="requestClose"> Called when the page requests to close the window; window.close() will be ignored by the browser after the page jumps within the site, so this interface is required. </param>
+/// <param name="logger">Record the reason why the processing failed. </param>
 public sealed class ScriptSettingsRequestHandler(
     ScriptSettingsEditRequest request,
     string theme,
     Action requestClose,
     ILogger logger)
 {
-    /// <summary>保存请求体的大小上限。</summary>
+    /// <summary>The upper limit of the size of the saved request body. </summary>
     public const int MaxBodyBytes = 1024 * 1024;
 
-    /// <summary>设置值的嵌套深度上限。</summary>
+    /// <summary> Sets the upper limit of nesting depth of values. </summary>
     public const int MaxDepth = 32;
 
-    /// <summary>本页主机以外的地址（外网、本机服务等）一律使用的响应。</summary>
-    public static ScriptSettingsResponse Blocked { get; } = Error(403, "设置页不能访问其他地址。");
+    /// <summary>A response that is always used for addresses other than the host of this page (external network, local service, etc.). </summary>
+    public static ScriptSettingsResponse Blocked { get; } = Error(403, "The settings page cannot access other addresses.");
 
     /// <summary>
-    /// 处理一次请求。
+    /// Process a request.
     /// </summary>
-    /// <param name="method">HTTP 方法。</param>
-    /// <param name="path">已解码的地址路径。</param>
-    /// <param name="body">请求体；没有时为空。</param>
+    /// <param name="method">HTTP method. </param>
+    /// <param name="path">Decoded address path. </param>
+    /// <param name="body">Request body; empty if not available. </param>
     public ScriptSettingsResponse Handle(string method, string path, Stream? body)
     {
         try
         {
-            // 1. 保留地址：读取、保存设置，读取上下文，关闭窗口
+            // 1. Reserve address: read, save settings, read context, close window
             if (path.StartsWith("/" + ScriptSettingsHtmlPage.ReservedDirectory + "/", StringComparison.OrdinalIgnoreCase))
             {
                 return (path.ToLowerInvariant(), method) switch
@@ -52,53 +52,53 @@ public sealed class ScriptSettingsRequestHandler(
                     ("/__bgi/settings", "POST") => Save(body),
                     ("/__bgi/context", "GET") => Json(200, CreateContext()),
                     ("/__bgi/close", "POST") => Close(),
-                    ("/__bgi/settings" or "/__bgi/context" or "/__bgi/close", _) => Error(405, "不支持的请求方法。"),
-                    _ => Error(404, "接口不存在。")
+                    ("/__bgi/settings" or "/__bgi/context" or "/__bgi/close", _) => Error(405, "Unsupported request method."),
+                    _ => Error(404, "The interface does not exist.")
                 };
             }
 
-            // 2. 其他地址：设置页目录中的文件
+            // 2. Other addresses: files in the settings page directory
             if (method != "GET")
-                return Error(405, "不支持的请求方法。");
+                return Error(405, "Unsupported request method.");
             var file = request.Page.ResolveFile(path);
             return file is null
-                ? Error(404, "文件不存在。")
+                ? Error(404, "File does not exist.")
                 : new ScriptSettingsResponse(200, ScriptSettingsHtmlPage.ContentTypes[Path.GetExtension(file)],
                     File.ReadAllBytes(file));
         }
         catch (Exception ex)
         {
-            // 日志不记录设置值，设置中可能有账号等信息
-            logger.LogError(ex, "脚本设置页请求失败：{Script} {Method} {Path}",
+            // The log does not record the setting value. There may be account and other information in the setting.
+            logger.LogError(ex, "Script settings page request failed: {Script} {Method} {Path}",
                 request.Page.ScriptName, method, path);
-            return Error(500, "操作失败，详见 BetterGI 日志。");
+            return Error(500, "The operation failed, see BetterGI log for details.");
         }
     }
 
     /// <summary>
-    /// 解析请求体并整体替换设置值。
+    /// Parses the request body and replaces the setting value entirely.
     /// </summary>
     private ScriptSettingsResponse Save(Stream? body)
     {
         if (ReadBody(body) is not { } bytes)
-            return Error(413, "设置内容不能超过 1 MB。");
+            return Error(413, "Setting content cannot exceed 1 MB.");
 
         JObject settings;
         try
         {
-            // 字符串保持原样，不按日期解析；超过深度或 JSON 后还有多余内容时报错
+            // The string remains as it is and is not parsed by date; if the depth is exceeded or there is extra content after JSON, an error will be reported.
             using var reader = new JsonTextReader(new StreamReader(new MemoryStream(bytes), Encoding.UTF8))
             {
                 MaxDepth = MaxDepth,
                 DateParseHandling = DateParseHandling.None
             };
             if (JToken.ReadFrom(reader) is not JObject value || reader.Read())
-                return Error(400, "请求体必须是一个 JSON 对象。");
+                return Error(400, "The request body must be a JSON object.");
             settings = value;
         }
         catch (JsonException ex)
         {
-            return Error(400, "请求体不是合法的 JSON：" + ex.Message);
+            return Error(400, "The request body is not valid JSON:" + ex.Message);
         }
 
         try
@@ -114,7 +114,7 @@ public sealed class ScriptSettingsRequestHandler(
     }
 
     /// <summary>
-    /// 请求关闭窗口；窗口在当前请求返回后关闭。
+    /// Requests that the window be closed; the window is closed after the current request returns.
     /// </summary>
     private ScriptSettingsResponse Close()
     {
@@ -123,7 +123,7 @@ public sealed class ScriptSettingsRequestHandler(
     }
 
     /// <summary>
-    /// 页面可选读取的上下文。
+    /// The context in which the page is optionally read.
     /// </summary>
     private JObject CreateContext() => new()
     {
@@ -137,7 +137,7 @@ public sealed class ScriptSettingsRequestHandler(
     };
 
     /// <summary>
-    /// 读取请求体；超过上限时返回 null。
+    /// Read the request body; return null if the upper limit is exceeded.
     /// </summary>
     private static byte[]? ReadBody(Stream? body)
     {
@@ -156,36 +156,36 @@ public sealed class ScriptSettingsRequestHandler(
         return buffer.ToArray();
     }
 
-    /// <summary>JSON 响应。</summary>
+    /// <summary>JSON response. </summary>
     private static ScriptSettingsResponse Json(int statusCode, JToken value)
         => new(statusCode, "application/json; charset=utf-8", Encoding.UTF8.GetBytes(value.ToString(Formatting.None)));
 
-    /// <summary>错误响应，error 是给用户看的中文说明。</summary>
+    /// <summary>Error response, error is a Chinese description for the user. </summary>
     private static ScriptSettingsResponse Error(int statusCode, string message)
         => Json(statusCode, new JObject { ["ok"] = false, ["error"] = message });
 }
 
 /// <summary>
-/// 一次请求的处理结果。
+/// The processing result of a request.
 /// </summary>
-/// <param name="StatusCode">HTTP 状态码。</param>
+/// <param name="StatusCode">HTTP status code. </param>
 /// <param name="ContentType">Content-Type。</param>
-/// <param name="Body">响应正文。</param>
+/// <param name="Body">Response text. </param>
 public sealed record ScriptSettingsResponse(int StatusCode, string ContentType, byte[] Body)
 {
     /// <summary>
-    /// 页面只能访问自己的主机，禁止联网、子框架和插件；保留内联脚本与 eval，作者可以直接把脚本写在 HTML 中。
+    /// The page can only access its own host, prohibiting networking, subframes and plug-ins; retaining inline scripts and eval, the author can write scripts directly in HTML.
     /// </summary>
     private const string ContentSecurityPolicy =
         "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; " +
         "img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; " +
         "worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'";
 
-    /// <summary>WebView2 自定义响应使用的响应头文本。</summary>
+    /// <summary>WebView2 Customize the response header text used in the response. </summary>
     public string Headers =>
         $"Content-Type: {ContentType}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n" +
         $"Referrer-Policy: no-referrer\r\nContent-Security-Policy: {ContentSecurityPolicy}";
 
-    /// <summary>状态码对应的说明文字。</summary>
+    /// The description text corresponding to the <summary> status code. </summary>
     public string ReasonPhrase => ((HttpStatusCode)StatusCode).ToString();
 }

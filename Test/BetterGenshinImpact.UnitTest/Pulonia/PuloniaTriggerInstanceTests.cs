@@ -8,21 +8,21 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.UnitTest.Pulonia;
 
 /// <summary>
-/// 触发器的执行实例（统筹设计 6.4）：定时由执行实例各自检查并在本地提交，游标存在各自的 state.json；
-/// 计划热键只在主实例生效，不能选择执行实例。另含实例目录名与实例键的转换。不启动应用或游戏。
+/// Execution instance of trigger (Overall Design 6.4): Timing is checked by the execution instance and submitted locally, and the cursor has its own state.json;
+/// The plan hotkey only takes effect on the master instance, and the execution instance cannot be selected. It also includes the conversion of instance directory names and instance keys. Does not launch apps or games.
 /// </summary>
 public sealed class PuloniaTriggerInstanceTests : IDisposable
 {
-    /// <summary>云原神实例 a 的实例键。</summary>
+    /// <summary>The instance key of Yunshen instance a. </summary>
     private const string KeyA = "webview:a";
 
-    /// <summary>等待运行结束的上限。</summary>
+    /// <summary>The upper limit of waiting for the end of the run. </summary>
     private static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(20);
 
-    /// <summary>本测试独占的临时目录。</summary>
+    /// <summary>A temporary directory exclusive to this test. </summary>
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "bgi-" + BetterGenshinImpact.Helpers.ShortId.Create(null, 8));
 
-    /// <summary>执行实例为空时只有主实例负责定时；列出执行实例时只有它们负责；热键触发器不由任何实例按定时处理。</summary>
+    /// <summary>When the execution instance is empty, only the main instance is responsible for timing; when execution instances are listed, only they are responsible; hotkey triggers are not processed by any instance according to timing. </summary>
     [Fact] public void ScheduleIsCheckedByListedInstancesOnly()
     {
         var primaryOnly = new PuloniaTaskTrigger();
@@ -35,13 +35,13 @@ public sealed class PuloniaTriggerInstanceTests : IDisposable
         Assert.True(listed.IsScheduledOn(PuloniaInstanceKey.ChildSession));
 
         Assert.False(new PuloniaTaskTrigger { Kind = PuloniaTaskTriggerKind.Hotkey }.IsScheduledOn(PuloniaInstanceKey.Primary));
-        // 副本保留执行实例，且与原配置互不影响
+        // The copy retains the execution instance and has no influence on the original configuration.
         var clone = listed.Clone();
         clone.Instances.Add(PuloniaInstanceKey.Primary);
         Assert.Equal([KeyA, PuloniaInstanceKey.ChildSession], listed.Instances);
     }
 
-    /// <summary>保存计划时校验执行实例：热键不能选择执行实例，实例键必须有效且不重复。</summary>
+    /// <summary>Verify the execution instance when saving the plan: hot keys cannot select execution instances, and the instance keys must be valid and non-duplicate. </summary>
     [Fact] public void ValidatorRejectsInvalidTriggerInstances()
     {
         ValidateWith(new PuloniaTaskTrigger { Instances = [KeyA, PuloniaInstanceKey.Primary] });
@@ -56,12 +56,12 @@ public sealed class PuloniaTriggerInstanceTests : IDisposable
     }
 
     /// <summary>
-    /// 主实例与云原神 a 检查同一份计划：各自只提交自己负责的定时，游标写入各自的 state.json，运行记为在本实例执行；
-    /// 执行实例去掉 a 后，a 不再处理该触发器并清理游标。
+    /// The main instance and Yunyuanshen a check the same plan: each submits only the timing for which it is responsible, the cursor is written to its own state.json, and the run is recorded as being executed on this instance;
+    /// After the execution instance removes a, a no longer processes the trigger and cleans up the cursor.
     /// </summary>
     [Fact] public async Task ScheduleRunsOnResponsibleInstanceAndPrunesCursor()
     {
-        // 每个实例在自己的进程中有自己的存储对象，这里各建一个指向同一目录
+        // Each instance has its own storage object in its own process. Here, create one pointing to the same directory.
         using var primaryStore = new PuloniaTaskStore(_directory);
         using var otherStore = new PuloniaTaskStore(_directory);
         var clock = new TestClock();
@@ -74,7 +74,7 @@ public sealed class PuloniaTriggerInstanceTests : IDisposable
         await using var primary = Service(primaryStore, clock, PuloniaInstanceKey.Primary);
         await using var other = Service(otherStore, clock, KeyA);
 
-        // 1. 两个实例都检查：各提交一次，触发器与执行实例对应
+        // 1. Both instances are checked: each is submitted once, and the trigger corresponds to the execution instance.
         await primary.CheckTriggersAsync([plan]);
         await other.CheckTriggersAsync([plan]);
         var primaryRun = await SingleRunAsync(primary, PuloniaInstanceKey.Primary);
@@ -86,18 +86,18 @@ public sealed class PuloniaTriggerInstanceTests : IDisposable
         Assert.Equal(primaryOnly.Id, Assert.Single((await primaryStore.LoadStateAsync(PuloniaInstanceKey.Primary)).State.TriggerStates).TriggerId);
         Assert.Equal(onA.Id, Assert.Single((await otherStore.LoadStateAsync(KeyA)).State.TriggerStates).TriggerId);
 
-        // 2. 再次检查同一发生时刻不重复提交
+        // 2. Check again to avoid repeated submissions at the same time of occurrence.
         await other.CheckTriggersAsync([plan]);
         await SingleRunAsync(other, KeyA);
 
-        // 3. 执行实例改为只有主实例：a 清理游标，不再提交
+        // 3. Change the execution instance to only the main instance: a. Clean the cursor and no longer submit it.
         plan.Triggers.Single(trigger => trigger.Id == onA.Id).Instances = [PuloniaInstanceKey.Primary];
         await other.CheckTriggersAsync([plan]);
         Assert.Empty((await otherStore.LoadStateAsync(KeyA)).State.TriggerStates);
         await SingleRunAsync(other, KeyA);
     }
 
-    /// <summary>实例目录名与实例键互相转换；无法识别或不合法的目录名返回 null。</summary>
+    /// <summary>Instance directory name and instance key are converted to each other; unrecognized or illegal directory names return null. </summary>
     [Theory]
     [InlineData("primary", "primary")]
     [InlineData("child_session", "child_session")]
@@ -113,14 +113,14 @@ public sealed class PuloniaTriggerInstanceTests : IDisposable
             Assert.Equal(directoryName, PuloniaInstanceKey.ToDirectoryName(expected));
     }
 
-    /// <summary>仅清理本测试创建的独占目录。</summary>
+    /// <summary>Only clean up the exclusive directory created by this test. </summary>
     public void Dispose()
     {
         if (Directory.Exists(_directory)) Directory.Delete(_directory, true);
     }
 
-    /// <summary>把触发器加入一份可运行的计划并按保存规则校验。</summary>
-    /// <param name="trigger">待校验的触发器</param>
+    /// <summary>Add the trigger to a runnable plan and verify it according to the saving rules. </summary>
+    /// <param name="trigger">Trigger to be verified</param>
     private static void ValidateWith(PuloniaTaskTrigger trigger)
     {
         var plan = Plan();
@@ -128,39 +128,39 @@ public sealed class PuloniaTriggerInstanceTests : IDisposable
         PuloniaTaskValidator.ValidatePlan(plan);
     }
 
-    /// <summary>本实例执行的唯一运行；只看本实例的运行，不受共享历史中其他实例运行的影响。</summary>
-    /// <param name="service">任务服务</param>
-    /// <param name="instanceKey">本实例的实例键</param>
+    /// <summary>The only run performed by this instance; only the run of this instance is viewed and is not affected by the runs of other instances in the shared history. </summary>
+    /// <param name="service">Task Service</param>
+    /// <param name="instanceKey">The instance key of this instance</param>
     private static async Task<PuloniaTaskRunView> SingleRunAsync(PuloniaTaskService service, string instanceKey)
         => Assert.Single((await service.ListRunsAsync()).Where(run => run.Instance == instanceKey));
 
-    /// <summary>建立不依赖游戏的可运行计划。</summary>
+    /// <summary>Build a runnable plan that does not rely on games. </summary>
     private static PuloniaTaskPlan Plan() => new()
     {
         Name = "执行实例测试", RootTask = new PuloniaTask { Name = "根", Children = [new PuloniaTask
         { Name = "计算", TaskType = "csharp", Parameters = new JObject { ["operation"] = "sample.sum", ["values"] = new JArray(1, 2) } }] }
     };
 
-    /// <summary>建立已启用且覆盖当前发生时刻的日程。</summary>
-    /// <param name="clock">测试时钟</param>
+    /// <summary>Create an enabled schedule that covers the current time of occurrence. </summary>
+    /// <param name="clock">Test clock</param>
     private static PuloniaTaskTrigger Trigger(TestClock clock) => new() { Enabled = true, ActivatedAtUtc = clock.GetUtcNow().AddHours(-1) };
 
-    /// <summary>建立某个实例、仅使用受控 C# 执行器的调度服务。</summary>
-    /// <param name="store">该实例的存储对象</param>
-    /// <param name="clock">测试时钟</param>
-    /// <param name="instanceKey">实例键</param>
+    /// <summary>Create an instance of a scheduling service using only controlled C# executors. </summary>
+    /// <param name="store">The storage object of this instance</param>
+    /// <param name="clock">Test clock</param>
+    /// <param name="instanceKey">Instance Key</param>
     private static PuloniaTaskService Service(PuloniaTaskStore store, TestClock clock, string instanceKey)
         => new(store, new PuloniaTaskBuilder(store), [new PuloniaCSharpTaskExecutor(new PuloniaCSharpTaskRegistry())],
             new PuloniaGameTaskCoordinator(null!), new TaskStopService(NullLogger<TaskStopService>.Instance), clock,
             accountService: new PuloniaAccountService(store, new PuloniaInstanceKeyProvider(instanceKey)));
 
-    /// <summary>固定的 UTC 测试时钟，计时器仍使用真实有界等待。</summary>
+    /// <summary> Fixed UTC test clock, timer still uses real bounded wait. </summary>
     private sealed class TestClock : TimeProvider
     {
-        /// <summary>测试时间戳：刚过 UTC+8 的 04:00，默认日程的发生时刻。</summary>
+        /// <summary>Test timestamp: just after 04:00 UTC+8, the occurrence time of the default schedule. </summary>
         private readonly long _ticks = DateTimeOffset.Parse("2026-10-04T04:00:02+08:00").UtcTicks;
 
-        /// <summary>读取当前测试时间。</summary>
+        /// <summary>Read the current test time. </summary>
         public override DateTimeOffset GetUtcNow() => new(_ticks, TimeSpan.Zero);
     }
 }

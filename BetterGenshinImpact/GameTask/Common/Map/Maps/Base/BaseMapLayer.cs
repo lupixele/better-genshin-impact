@@ -14,75 +14,75 @@ using OpenCvSharp;
 namespace BetterGenshinImpact.GameTask.Common.Map.Maps.Base;
 
 /// <summary>
-/// 每层的特征
-/// 整图层和分组分层共用，名称、标识、分组与模板匹配的 <see cref="BaseMapLayerByTemplateMatch"/> 含义一致
+/// Characteristics of each layer
+/// The whole layer and the group layer are shared, and the name, logo, group and template matching <see cref="BaseMapLayerByTemplateMatch"/> have the same meaning.
 /// </summary>
 public class BaseMapLayer(SceneBaseMap baseMap)
 {
     /// <summary>
-    /// 可读名称，主要用于日志和诊断
+    /// Human-readable name, mainly used for logging and diagnostics
     /// </summary>
     public string Name { get; set; } = string.Empty;
 
     /// <summary>
-    /// 稳定唯一标识
+    /// stable unique identifier
     /// </summary>
     public string LayerId { get; set; } = string.Empty;
 
     /// <summary>
-    /// 所属分组的稳定标识
+    /// The stable identifier of the group it belongs to
     /// </summary>
     public string LayerGroupId { get; set; } = string.Empty;
 
     /// <summary>
-    /// 层级
+    /// Hierarchy
     /// </summary>
     public int Floor { get; set; } = 0;
 
     /// <summary>
-    /// 是否为从分组分层清单创建的层。只描述层的组织方式，不限定匹配算法
+    /// Whether the layer is created from the grouped layering list. It only describes the organization of the layers and does not limit the matching algorithm.
     /// </summary>
     public bool IsGroupLayer { get; private init; }
 
     /// <summary>
-    /// 分组分层的裁剪范围，整图坐标。特征只来自此范围
+    /// The cropping range of the group layer and the coordinates of the entire image. Features only come from this range
     /// </summary>
     public Rect CropRect { get; private init; }
 
     /// <summary>
-    /// 分组分层实际高亮的范围，整图坐标。比裁剪范围小，用于判断点位是否在该层附近
+    /// The actual highlighted range of grouping and layering, the coordinates of the entire image. Smaller than the clipping range, used to determine whether the point is near the layer
     /// </summary>
     public Rect HighlightRect { get; private init; }
 
     /// <summary>
-    /// 当前层的所有特征
-    /// 整图层为 32 位浮点；分组分层保持 8 位存储，需先调用 <see cref="EnsureFeatureLoaded"/>
+    /// All features of the current layer
+    /// The entire layer is 32-bit floating point; the grouped layers maintain 8-bit storage and need to be called <see cref="EnsureFeatureLoaded"/> first.
     /// </summary>
     public Mat TrainDescriptors { get; set; } = new();
 
     /// <summary>
-    /// 当前层的所有特征点，整图坐标
+    /// All feature points of the current layer, coordinates of the entire image
     /// </summary>
     public KeyPoint[] TrainKeyPoints { get; set; } = [];
 
     /// <summary>
-    /// 切割后的特征块
+    /// Feature blocks after cutting
     /// </summary>
     public KeyPointFeatureBlock[][] SplitBlocks { get; set; } = [];
 
     /// <summary>
-    /// 最近一次合并的特征块
+    /// The most recently merged feature block
     /// </summary>
     private KeyPointFeatureBlock? _lastMergedBlock = null;
 
     /// <summary>
-    /// 分组分层特征的首次加载，结果为是否成功。失败后不再反复读取，整图层为 null
+    /// The first load of grouped hierarchical features, the result is whether it is successful or not. After failure, it will no longer be read repeatedly, and the entire layer will be null.
     /// </summary>
     private Lazy<bool>? _groupLayerFeature;
 
     /// <summary>
-    /// 从本地文件加载分层地图信息
-    /// 路径 Assets\Map
+    /// Load hierarchical map information from local files
+    /// Path Assets\Map
     /// - Teyvat
     ///     - Teyvat_0_2048_SIFT.kp.bin
     ///     - Teyvat_0_2048_SIFT.mat.png
@@ -104,20 +104,20 @@ public class BaseMapLayer(SceneBaseMap baseMap)
         var validFiles = files.Where(f => (f.EndsWith(".kp.bin") || f.EndsWith(".mat.png"))
                                           && !f.EndsWith("Teyvat_0_256_SIFT.kp.bin")
                                           && !f.EndsWith("Teyvat_0_256_SIFT.mat.png"));
-        // 解析后按 floor 分组，然后按 floor 创建BaseMapLayer
+        // Group by floor after parsing, then create BaseMapLayer by floor
         var groupedFiles = validFiles.GroupBy(file =>
         {
             var fileName = Path.GetFileNameWithoutExtension(file);
             var parts = fileName.Split('_');
             if (parts.Length < 3)
             {
-                throw new Exception($"分层地图数据文件夹中中存在无法解析的文件名: {fileName}");
+                throw new Exception($"There is an unresolved file name in the hierarchical map data folder: {fileName}");
             }
 
-            return int.TryParse(parts[1], out var floor) ? floor : throw new Exception($"分层地图数据文件夹中中存在无法解析的文件名: {fileName}");
+            return int.TryParse(parts[1], out var floor) ? floor : throw new Exception($"There is an unresolved file name in the hierarchical map data folder: {fileName}");
         });
 
-        // 已有分组分层的地图只加载 0 层整图特征，-1、-2 层由分组分层代替
+        // Maps that already have grouping and stratification only load the whole map features of layer 0, and layers -1 and -2 are replaced by grouping and stratification.
         if (baseMap.GroupLayers.Count > 0)
         {
             groupedFiles = groupedFiles.Where(group => group.Key == 0);
@@ -129,27 +129,27 @@ public class BaseMapLayer(SceneBaseMap baseMap)
             var layer = new BaseMapLayer(baseMap)
             {
                 Floor = floor,
-                Name = floor == 0 ? $"{baseMap.Type} 主地图" : $"{baseMap.Type} 楼层 {floor}",
+                Name = floor == 0 ? $"{baseMap.Type} Main map" : $"{baseMap.Type} Floor {floor}",
                 LayerId = $"{baseMap.Type}_{floor}",
                 LayerGroupId = baseMap.Type.ToString()
             };
 
-            // 查找特征文件路径
+            // Find signature file path
             var kpFilePath = group.First(f => f.EndsWith(".kp.bin"));
             var matFilePath = group.First(f => f.EndsWith(".mat.png"));
 
-            SpeedTimer speedTimer = new($"加载 {Path.GetFileNameWithoutExtension(kpFilePath)} 地图特征");
-            // 加载特征数据
-            layer.TrainKeyPoints = FeatureStorageHelper.LoadKeyPointArray(kpFilePath) ?? throw new Exception($"地图数据加载失败，文件: {kpFilePath}");
-            speedTimer.Record("特征点");
-            layer.TrainDescriptors = FeatureStorageHelper.LoadDescriptorMat(matFilePath) ?? throw new Exception($"地图数据加载失败，文件: {matFilePath}");
-            speedTimer.Record("特征描述");
+            SpeedTimer speedTimer = new($"Loading {Path.GetFileNameWithoutExtension(kpFilePath)} map features");
+            // Load feature data
+            layer.TrainKeyPoints = FeatureStorageHelper.LoadKeyPointArray(kpFilePath) ?? throw new Exception($"Failed to load map data, file: {kpFilePath}");
+            speedTimer.Record("Feature points");
+            layer.TrainDescriptors = FeatureStorageHelper.LoadDescriptorMat(matFilePath) ?? throw new Exception($"Failed to load map data, file: {matFilePath}");
+            speedTimer.Record("Feature description");
 
-            // 切割特征数据
+            // Cut feature data
             if (baseMap.SplitRow > 0 || baseMap.SplitCol > 0)
             {
                 layer.SplitBlocks = KeyPointFeatureBlockHelper.SplitFeatures(baseMap.MapSize, baseMap.SplitRow, baseMap.SplitCol, layer.TrainKeyPoints, layer.TrainDescriptors);
-                speedTimer.Record("切割特征点");
+                speedTimer.Record("Cut feature points");
             }
 
             speedTimer.DebugPrint();
@@ -157,7 +157,7 @@ public class BaseMapLayer(SceneBaseMap baseMap)
             layers.Add(layer);
         }
 
-        // 从 0, -1, -2 这样的顺序对这个list排序
+        // Sort this list from 0, -1, -2
         layers.Sort((a, b) =>
         {
             if (a.Floor == b.Floor)
@@ -171,13 +171,13 @@ public class BaseMapLayer(SceneBaseMap baseMap)
     }
 
     /// <summary>
-    /// 从 layers_sift.json 加载分组分层，只读取清单，特征在首次使用时加载
+    /// Load grouped layers from layers_sift.json, only the manifest is read, features are loaded on first use
     /// </summary>
-    /// <param name="baseMap">清单所属的地图</param>
-    /// <returns>分组分层列表。清单不存在或不可用时返回空列表</returns>
+    /// <param name="baseMap">The map to which the list belongs</param>
+    /// <returns>Group hierarchical list. Returns an empty list</returns> when the list does not exist or is unavailable
     public static IReadOnlyList<BaseMapLayer> LoadGroupLayers(SceneBaseMap baseMap)
     {
-        // 目录名属于当前资源格式，加载后统一使用 GroupLayer 命名，不与 SIFT 绑定
+        // The directory name belongs to the current resource format. After loading, it is named using GroupLayer and is not bound to SIFT.
         var directory = Path.Combine(Global.Absolute(@"Assets\Map\"), baseMap.Type.ToString(), "layers_sift");
         var manifestPath = Path.Combine(directory, "layers_sift.json");
         if (!File.Exists(manifestPath))
@@ -188,13 +188,13 @@ public class BaseMapLayer(SceneBaseMap baseMap)
         try
         {
             var manifest = JsonConvert.DeserializeObject<GroupLayerManifest>(File.ReadAllText(manifestPath))
-                           ?? throw new InvalidDataException("清单为空");
+                           ?? throw new InvalidDataException("List is empty");
             if (manifest.FormatVersion != GroupLayerManifest.SupportedFormatVersion ||
                 manifest.MapType != baseMap.Type.ToString() ||
                 manifest.ReferenceWidth != baseMap.MapSize.Width || manifest.ReferenceHeight != baseMap.MapSize.Height)
             {
                 throw new InvalidDataException(
-                    $"清单版本 {manifest.FormatVersion}、地图 {manifest.MapType}、底图 {manifest.ReferenceWidth}x{manifest.ReferenceHeight} 与当前地图不匹配");
+                    $"Manifest version {manifest.FormatVersion}, map {manifest.MapType}, basemap {manifest.ReferenceWidth}x{manifest.ReferenceHeight} does not match the current map");
             }
 
             return manifest.Fragments.Select(fragment => CreateGroupLayer(baseMap, directory, fragment)).ToList();
@@ -207,7 +207,7 @@ public class BaseMapLayer(SceneBaseMap baseMap)
     }
 
     /// <summary>
-    /// 根据清单创建一个分组分层，此时不读取特征文件
+    /// Create a grouping hierarchy based on the manifest without reading the signature file at this time
     /// </summary>
     private static BaseMapLayer CreateGroupLayer(SceneBaseMap baseMap, string directory, GroupLayerFragmentManifest fragment)
     {
@@ -229,30 +229,30 @@ public class BaseMapLayer(SceneBaseMap baseMap)
     }
 
     /// <summary>
-    /// 确保特征已加载。分组分层首次调用时读取文件并一直保留，整图层创建时已加载
+    /// Make sure the feature is loaded. The file is read when the grouping and layering is first called and is always retained. The entire layer is loaded when it is created.
     /// </summary>
-    /// <returns>特征可用时返回 true。文件缺失或损坏时返回 false，只提示一次</returns>
+    /// <returns>Returns true if the feature is available. Returns false when the file is missing or damaged, and only prompts once </returns>
     public bool EnsureFeatureLoaded() => _groupLayerFeature?.Value ?? true;
 
     /// <summary>
-    /// 读取分组分层的特征，并把裁剪图内的坐标转换为整图坐标
+    /// Read the grouped and layered features and convert the coordinates in the cropped image into the coordinates of the whole image
     /// </summary>
     private bool LoadGroupLayerFeature(string keyPointPath, string descriptorPath, int featureCount)
     {
         try
         {
-            var keyPoints = FeatureStorageHelper.LoadKeyPointArray(keyPointPath) ?? throw new FileNotFoundException("缺少特征点文件", keyPointPath);
+            var keyPoints = FeatureStorageHelper.LoadKeyPointArray(keyPointPath) ?? throw new FileNotFoundException("Missing feature point file", keyPointPath);
             for (var i = 0; i < keyPoints.Length; i++)
             {
                 keyPoints[i].Pt.X += CropRect.X;
                 keyPoints[i].Pt.Y += CropRect.Y;
             }
 
-            // 描述子保持 8 位存储，占用为浮点的四分之一，全部分层加载后不到 100 MB
+            // The descriptor maintains 8-bit storage, occupies a quarter of the floating point, and is less than 100 MB after all layers are loaded.
             var descriptors = new Mat(descriptorPath, ImreadModes.Grayscale);
             if (keyPoints.Length != featureCount || descriptors.Rows != featureCount)
             {
-                var message = $"特征数量不一致，清单 {featureCount}，特征点 {keyPoints.Length}，描述子 {descriptors.Rows}";
+                var message = $"The number of features is inconsistent, list {featureCount}, feature points {keyPoints.Length}, descriptor {descriptors.Rows}";
                 descriptors.Dispose();
                 throw new InvalidDataException(message);
             }
@@ -273,17 +273,17 @@ public class BaseMapLayer(SceneBaseMap baseMap)
         var layer = new BaseMapLayer(baseMap)
         {
             Floor = 0,
-            Name = $"{baseMap.Type} 主地图",
+            Name = $"{baseMap.Type} Main map",
             LayerId = $"{baseMap.Type}_0",
             LayerGroupId = baseMap.Type.ToString(),
-            TrainKeyPoints = FeatureStorageHelper.LoadKeyPointArray(kpFilePath) ?? throw new Exception($"地图数据加载失败，文件: {kpFilePath}"),
-            TrainDescriptors = FeatureStorageHelper.LoadDescriptorMat(matFilePath) ?? throw new Exception($"地图数据加载失败，文件: {matFilePath}")
+            TrainKeyPoints = FeatureStorageHelper.LoadKeyPointArray(kpFilePath) ?? throw new Exception($"Failed to load map data, file: {kpFilePath}"),
+            TrainDescriptors = FeatureStorageHelper.LoadDescriptorMat(matFilePath) ?? throw new Exception($"Failed to load map data, file: {matFilePath}")
         };
         return layer;
     }
 
     /// <summary>
-    /// 选择切分后的特征块合并
+    /// Select the segmented feature blocks to merge
     /// </summary>
     /// <param name="prevX"></param>
     /// <param name="prevY"></param>
@@ -296,12 +296,12 @@ public class BaseMapLayer(SceneBaseMap baseMap)
         }
 
         var (cellRow, cellCol) = KeyPointFeatureBlockHelper.GetCellIndex(baseMap.MapSize, baseMap.SplitRow, baseMap.SplitCol, prevX, prevY);
-        Debug.WriteLine($"当前坐标({prevX},{prevY})在特征块({cellRow},{cellCol})中");
-        // 遮罩和寻路会同时使用同一个地图实例，先取到局部变量，避免特征点和描述子来自不同的块
+        Debug.WriteLine($"The current coordinates ({prevX},{prevY}) are in the feature block ({cellRow},{cellCol})");
+        // Masking and pathfinding will use the same map instance at the same time, and local variables will be obtained first to avoid feature points and descriptors coming from different blocks.
         var mergedBlock = _lastMergedBlock;
         if (mergedBlock == null || mergedBlock.MergedCenterCellRow != cellRow || mergedBlock.MergedCenterCellCol != cellCol)
         {
-            Debug.WriteLine($"---------切换到新的特征块({cellRow},{cellCol})，合并特征点--------");
+            Debug.WriteLine($"---------Switch to new feature blocks ({cellRow},{cellCol}) and merge feature points--------");
             mergedBlock = KeyPointFeatureBlockHelper.MergeNeighboringFeatures(SplitBlocks, TrainDescriptors, cellRow, cellCol);
             _lastMergedBlock = mergedBlock;
         }

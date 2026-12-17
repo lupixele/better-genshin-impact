@@ -29,17 +29,17 @@ internal sealed class TrayIcon : IDisposable
     private int _registrationRetriesRemaining;
     private bool _disposed;
 
-    /// <param name="menu">右键托盘图标时打开的菜单</param>
-    /// <param name="onLeftDoubleClick">双击托盘图标时的回调</param>
-    /// <param name="icon">托盘图标，多实例下随实例身份变化，之后通过 <see cref="Update"/> 更新</param>
-    /// <param name="tooltip">托盘提示文本</param>
+    /// <param name="menu">The menu that opens when you right-click the tray icon</param>
+    /// <param name="onLeftDoubleClick">Callback when double-clicking the tray icon</param>
+    /// <param name="icon">The tray icon changes with the instance identity under multiple instances, and then updates </param> through <see cref="Update"/>
+    /// <param name="tooltip">Tray prompt text</param>
     public TrayIcon(ContextMenu menu, Action onLeftDoubleClick, ImageSource icon, string tooltip)
     {
         _menu = menu;
         _onLeftDoubleClick = onLeftDoubleClick;
         _iconHandle = CreateIconHandle(icon);
 
-        // TaskbarCreated 广播给顶层窗口，主窗口收进托盘后仍需接收该消息。
+        // TaskbarCreated is broadcast to the top-level window. The main window still needs to receive this message after it is retracted into the tray.
         _messageWindow = new HwndSource(new HwndSourceParameters("BetterGI Tray Icon")
         {
             WindowStyle = unchecked((int)User32.WindowStyles.WS_POPUP),
@@ -58,11 +58,11 @@ internal sealed class TrayIcon : IDisposable
 
         _taskbarCreatedMessage = User32.RegisterWindowMessage("TaskbarCreated");
         var filter = new User32.CHANGEFILTERSTRUCT { cbSize = (uint)Marshal.SizeOf<User32.CHANGEFILTERSTRUCT>() };
-        // BetterGI 以管理员权限运行，只允许 Explorer 的任务栏重建消息通过此窗口的 UIPI 筛选。
+        // BetterGI runs with administrator privileges, allowing only Explorer's taskbar rebuild messages to pass this window's UIPI filter.
         if (_taskbarCreatedMessage == 0 || !User32.ChangeWindowMessageFilterEx(
                 _messageWindow.Handle, _taskbarCreatedMessage, User32.MessageFilterExAction.MSGFLT_ALLOW, ref filter))
         {
-            _logger.LogWarning("无法为托盘窗口启用 TaskbarCreated 消息，Win32 错误码 {Error}", Marshal.GetLastWin32Error());
+            _logger.LogWarning("Unable to enable TaskbarCreated message for tray window, Win32 error code {Error}", Marshal.GetLastWin32Error());
         }
 
         _registrationTimer = new DispatcherTimer(DispatcherPriority.Background, _messageWindow.Dispatcher)
@@ -78,7 +78,7 @@ internal sealed class TrayIcon : IDisposable
     }
 
     /// <summary>
-    /// 更新托盘图标与提示文本。必须在 UI 线程调用。
+    /// Update tray icon and tooltip text. Must be called on the UI thread.
     /// </summary>
     public void Update(ImageSource icon, string tooltip)
     {
@@ -93,7 +93,7 @@ internal sealed class TrayIcon : IDisposable
         _iconData.Tip = TrimTooltip(tooltip);
         if (!Shell_NotifyIconW(NotifyIconCommand.Modify, in _iconData))
         {
-            // 任务栏尚未就绪时交给重试逻辑重新注册
+            // When the taskbar is not ready, it is handed over to the retry logic to re-register.
             ScheduleRegistration();
         }
 
@@ -104,7 +104,7 @@ internal sealed class TrayIcon : IDisposable
     {
         if (_taskbarCreatedMessage != 0 && message == _taskbarCreatedMessage)
         {
-            // 等任务栏完成初始化后，使用原有窗口和图标 ID 重新注册。
+            // After the taskbar is initialized, re-register using the original window and icon IDs.
             ScheduleRegistration();
         }
         else if (message == CallbackMessage && wParam == IconId)
@@ -135,7 +135,7 @@ internal sealed class TrayIcon : IDisposable
 
     private bool TryRegisterIcon()
     {
-        // 任务栏也可能在 DPI 变化时广播消息，此时更新现有图标即可。
+        // The taskbar may also broadcast messages when the DPI changes, in which case updating existing icons is enough.
         return Shell_NotifyIconW(NotifyIconCommand.Modify, in _iconData)
                || Shell_NotifyIconW(NotifyIconCommand.Add, in _iconData);
     }
@@ -149,7 +149,7 @@ internal sealed class TrayIcon : IDisposable
         else if (--_registrationRetriesRemaining == 0)
         {
             _registrationTimer.Stop();
-            _logger.LogWarning("任务栏未接受托盘图标注册");
+            _logger.LogWarning("Taskbar is not accepting tray icon registration");
         }
     }
 
@@ -172,7 +172,7 @@ internal sealed class TrayIcon : IDisposable
     }
 
     /// <summary>
-    /// 把 WPF 图像渲染为系统小图标尺寸的 HICON，调用方负责用 <see cref="DestroyIconHandle"/> 释放。
+    /// Render WPF images into HICONs with system small icon size. The caller is responsible for releasing with <see cref="DestroyIconHandle"/>.
     /// </summary>
     private static nint CreateIconHandle(ImageSource source)
     {
@@ -205,7 +205,7 @@ internal sealed class TrayIcon : IDisposable
     }
 
     /// <summary>
-    /// NOTIFYICONDATA.szTip 最多 128 个字符（含结尾的 \0）。
+    /// NOTIFYICONDATA.szTip can be up to 128 characters (including the trailing \0).
     /// </summary>
     private static string TrimTooltip(string tooltip)
     {

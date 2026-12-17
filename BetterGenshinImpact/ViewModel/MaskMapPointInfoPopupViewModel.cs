@@ -22,7 +22,7 @@ public partial class MaskMapPointInfoPopupViewModel : ObservableObject
     private readonly ILogger<MaskMapPointInfoPopupViewModel> _logger = App.GetLogger<MaskMapPointInfoPopupViewModel>();
     private CancellationTokenSource? _cts;
     /// <summary>
-    /// 远程图片服务：点位图片经文件缓存下载，跟随网络与代理设置
+    /// Remote picture service: point pictures are downloaded via file cache, following network and proxy settings
     /// </summary>
     private static IRemoteImageService? Remote => App.GetService<IRemoteImageService>();
     private MemoryStream? _imageStream;
@@ -49,17 +49,17 @@ public partial class MaskMapPointInfoPopupViewModel : ObservableObject
     [ObservableProperty] private Stream? _gifSourceStream;
 
     /// <summary>
-    /// 悬浮小窗服务；子实例中不可用
+    /// Floating window service; not available in child instances
     /// </summary>
     private static IGuideWindowService? GuideWindow => App.GetService<IGuideWindowService>();
 
     /// <summary>
-    /// 链接旁是否显示“换一种方式打开”的小按钮（悬浮小窗可用时）
+    /// Whether to display a small "Open in another way" button next to the link (when the floating small window is available)
     /// </summary>
     [ObservableProperty] private bool _isGuideWindowAvailable;
 
     /// <summary>
-    /// 点击视频链接时是否默认在悬浮小窗打开（取自小窗设置“地图点位视频在小窗打开”）
+    /// Whether to open in a floating small window by default when clicking a video link (taken from the small window setting "Map point video opens in small window")
     /// </summary>
     [ObservableProperty] private bool _isGuideWindowPreferred;
 
@@ -85,7 +85,7 @@ public partial class MaskMapPointInfoPopupViewModel : ObservableObject
         CurrentPoint = point;
         SetHiddenState(isHidden);
         Text = string.Empty;
-        // 每次打开时读取小窗设置，设置页修改后立即生效
+        // The small window settings are read every time it is opened, and the settings page will take effect immediately after being modified.
         var guide = GuideWindow;
         IsGuideWindowAvailable = guide is { IsAvailable: true };
         IsGuideWindowPreferred = IsGuideWindowAvailable && guide!.Config.OpenMapVideoInWindow;
@@ -108,14 +108,14 @@ public partial class MaskMapPointInfoPopupViewModel : ObservableObject
             var service = App.GetService<IMaskMapPointService>();
             if (service == null)
             {
-                TextError = "地图服务未就绪";
+                TextError = "Map service is not ready";
                 return;
             }
 
             var info = await service.GetPointInfoAsync(point, ct);
             ct.ThrowIfCancellationRequested();
 
-            Text = string.IsNullOrEmpty(info.Text) ? "暂无描述" : info.Text;
+            Text = string.IsNullOrEmpty(info.Text) ? "No description yet" : info.Text;
             IsTextLoading = false;
             if (info.UrlList is { Count: > 0 })
             {
@@ -140,14 +140,14 @@ public partial class MaskMapPointInfoPopupViewModel : ObservableObject
                     {
                         if (GifSourceUri == null && GifSourceStream == null)
                         {
-                            ImageError = "图片加载失败";
+                            ImageError = "Image loading failed";
                         }
                     }
                     else
                     {
                         if (Image == null)
                         {
-                            ImageError = "图片加载失败";
+                            ImageError = "Image loading failed";
                         }
                     }
                 }
@@ -157,8 +157,8 @@ public partial class MaskMapPointInfoPopupViewModel : ObservableObject
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogDebug(ex, "加载点位图片失败");
-                    ImageError = "图片加载失败";
+                    _logger.LogDebug(ex, "Failed to load point image");
+                    ImageError = "Image loading failed";
                 }
                 finally
                 {
@@ -171,8 +171,8 @@ public partial class MaskMapPointInfoPopupViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex, "查询地图点位详情失败");
-            TextError = "查询失败";
+            _logger.LogDebug(ex, "Failed to query map point details");
+            TextError = "Query failed";
         }
         finally
         {
@@ -208,7 +208,7 @@ public partial class MaskMapPointInfoPopupViewModel : ObservableObject
             if (url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
                 url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
             {
-                // 经文件缓存获取，7 天内再次查看同一点位不重复下载
+                // Obtained through file caching, the same point will not be downloaded again if viewed again within 7 days.
                 var bytes = Remote is null ? null : await Remote.GetBytesAsync(CachePartitions.MapPointImages, url, ct);
                 if (bytes is not { Length: > 0 })
                 {
@@ -331,7 +331,7 @@ public partial class MaskMapPointInfoPopupViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 点击链接：开启“地图点位视频在小窗打开”且是视频链接时在悬浮小窗打开，否则用系统浏览器打开
+    /// Click on the link: Turn on "Open the map point video in a small window" and open it in a floating small window when it is a video link, otherwise use the system browser to open it.
     /// </summary>
     [RelayCommand]
     private void OpenUrl(string? url)
@@ -352,7 +352,7 @@ public partial class MaskMapPointInfoPopupViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 链接旁的小按钮：默认在小窗打开时改用浏览器，默认用浏览器时改在小窗打开
+    /// The small button next to the link: By default, the browser will be used when the small window is opened. By default, the browser will be opened when the browser is used.
     /// </summary>
     [RelayCommand]
     private void OpenUrlAlternate(string? url)
@@ -373,7 +373,7 @@ public partial class MaskMapPointInfoPopupViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 在悬浮小窗中打开链接
+    /// Open link in floating window
     /// </summary>
     private void OpenInGuideWindow(string url)
     {
@@ -387,7 +387,7 @@ public partial class MaskMapPointInfoPopupViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 用系统默认浏览器打开链接
+    /// Open the link using the system default browser
     /// </summary>
     private void OpenInBrowser(string url)
     {
@@ -401,7 +401,7 @@ public partial class MaskMapPointInfoPopupViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex, "打开链接失败: {Url}", url);
+            _logger.LogDebug(ex, "Failed to open link: {Url}", url);
         }
     }
 

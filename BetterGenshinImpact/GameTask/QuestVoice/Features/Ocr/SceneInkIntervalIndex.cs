@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -8,7 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Ocr;
 
-/// <summary>SceneInkTotals：原神自动配音的业务类型。</summary>
+/// <summary>SceneInkTotals: Genshin Impact’s automatic dubbing business type. </summary>
 internal readonly record struct SceneInkTotals(int Count, long Pixels, long TwiceHorizontalMoment)
 {
     public static SceneInkTotals operator +(SceneInkTotals a, SceneInkTotals b) =>
@@ -21,12 +21,12 @@ internal readonly record struct SceneInkTotals(int Count, long Pixels, long Twic
 // it starts before Bottom and has not ended at Top. Prefix totals make each query O(1).
 internal sealed class SceneInkIntervalIndex
 {
-    /// <summary>墨迹区间起点索引。</summary>
+    /// <summary>Ink interval starting point index. </summary>
     private readonly SceneInkTotals[] _starts;
-    /// <summary>墨迹区间终点索引。</summary>
+    /// <summary>Ink interval end index. </summary>
     private readonly SceneInkTotals[] _ends;
 
-    /// <summary>建立 SceneInkIntervalIndex 的业务依赖与初始状态。</summary>
+    /// <summary>Establish the business dependency and initial state of SceneInkIntervalIndex. </summary>
     public SceneInkIntervalIndex(IReadOnlyList<SceneInkComponent> components, int height, CancellationToken token)
     {
         _starts = new SceneInkTotals[height + 1];
@@ -47,6 +47,6 @@ internal sealed class SceneInkIntervalIndex
         }
     }
 
-    /// <summary>Overlapping：执行SceneInkIntervalIndex中的对应校验或计算步骤。</summary>
+    /// <summary>Overlapping: Execute the corresponding verification or calculation steps in SceneInkIntervalIndex. </summary>
     public SceneInkTotals Overlapping(SceneInkComponent component) => _starts[component.Bottom] - _ends[component.Top];
 }

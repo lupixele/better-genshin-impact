@@ -15,16 +15,16 @@ using Xunit;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>移植回归验证：SpeakerInkPreprocessingTests。</summary>
+/// <summary>Ported regression verification: SpeakerInkPreprocessingTests. </summary>
 public sealed class SpeakerInkPreprocessingTests
 {
-    /// <summary>移植回归验证：Policy。</summary>
+    /// <summary>Port regression verification: Policy. </summary>
     private static SpeakerInkPolicy Policy => new("test-configured-ink", 175, 120, 0, 160, 10, 35, 75, 255);
-    /// <summary>移植回归验证：Profile。</summary>
+    /// <summary>Port regression verification: Profile. </summary>
     private static SceneProfile Profile => new(20, 10,
         [new("name", OcrRegionKind.Speaker, 0, new(0, 0, 20, 5)), new("body", OcrRegionKind.Dialogue, 1, new(0, 5, 20, 10))]);
 
-    /// <summary>移植回归验证：ConfiguredMaskChangesOnlySpeakerTensorAndPreservesSourceBoundsAndBody。</summary>
+    /// <summary>Ported regression verification: ConfiguredMaskChangesOnlySpeakerTensorAndPreservesSourceBoundsAndBody. </summary>
     [Fact]
     public async Task ConfiguredMaskChangesOnlySpeakerTensorAndPreservesSourceBoundsAndBody()
     {
@@ -52,7 +52,7 @@ public sealed class SpeakerInkPreprocessingTests
         }
     }
 
-    /// <summary>两张图像尺寸、类型和每个像素都相同。</summary>
+    /// <summary>Both images are the same size, type and every pixel. </summary>
     private static bool SameImage(Mat first, Mat second)
     {
         if (first.Size() != second.Size() || first.Type() != second.Type()) return false;
@@ -62,7 +62,7 @@ public sealed class SpeakerInkPreprocessingTests
         return Cv2.CountNonZero(singleChannel) == 0;
     }
 
-    /// <summary>移植回归验证：RealSelectorAttachesConfiguredPolicyOnlyToSelectedLayout。</summary>
+    /// <summary>Ported regression verification: RealSelectorAttachesConfiguredPolicyOnlyToSelectedLayout. </summary>
     [Fact]
     public async Task RealSelectorAttachesConfiguredPolicyOnlyToSelectedLayout()
     {
@@ -81,7 +81,7 @@ public sealed class SpeakerInkPreprocessingTests
         Assert.Null(rejected.SpeakerInk);
     }
 
-    /// <summary>移植回归验证：Draw。</summary>
+    /// <summary>Port regression verification: Draw. </summary>
     private static SKBitmap Draw()
     {
         var bitmap = new SKBitmap(20, 10); bitmap.Erase(SKColors.DarkSlateBlue);
@@ -89,7 +89,7 @@ public sealed class SpeakerInkPreprocessingTests
         for (var y = 1; y < 4; y++) bitmap.SetPixel(15, y, SKColors.White);
         return bitmap;
     }
-    /// <summary>移植回归验证：Encode。</summary>
+    /// <summary>Port regression verification: Encode. </summary>
     private static byte[] Encode(SKBitmap bitmap)
     { using var image = SKImage.FromBitmap(bitmap); using var data = image.Encode(SKEncodedImageFormat.Png, 100); return data.ToArray(); }
 }

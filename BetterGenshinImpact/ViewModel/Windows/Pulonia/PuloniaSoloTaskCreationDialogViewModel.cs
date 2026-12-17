@@ -9,50 +9,50 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.ViewModel.Windows.Pulonia;
 
 /// <summary>
-/// 新增独立任务弹窗视图模型：填写名称并通过任务设置编辑器配置参数，确认后生成待插入的任务节点。
-/// 确认前不修改任务计划。
+/// Added a new independent task pop-up view model: fill in the name and configure the parameters through the task setting editor, and generate the task node to be inserted after confirmation.
+/// Do not modify the task plan before confirmation.
 /// </summary>
 public partial class PuloniaSoloTaskCreationDialogViewModel : ObservableObject
 {
-    /// <summary>要新增的独立任务能力定义。</summary>
+    /// <summary>New definition of independent task capabilities. </summary>
     private readonly PuloniaTaskDefinition _definition;
 
-    /// <summary>弹窗标题。</summary>
-    public string WindowTitle => $"添加任务：{DisplayName}";
+    /// <summary>Pop-up window title. </summary>
+    public string WindowTitle => $"Add task: {DisplayName}";
 
-    /// <summary>任务显示名称。</summary>
+    /// <summary>Task display name. </summary>
     public string DisplayName => _definition.DisplayName;
 
-    /// <summary>任务说明。</summary>
+    /// <summary>Mission Description. </summary>
     public string Description => _definition.Description;
 
-    /// <summary>是否允许自定义节点名称；一条龙中的独立任务保持内置名称。</summary>
+    /// <summary>Whether to allow custom node names; independent tasks in a train maintain built-in names. </summary>
     public bool CanEditName { get; }
 
-    /// <summary>任务设置编辑器：优先使用独立任务的专属设置界面。</summary>
+    /// <summary>Task setting editor: Give priority to using the exclusive setting interface of independent tasks. </summary>
     public PuloniaTaskSettingsEditorViewModel Settings { get; }
 
-    /// <summary>节点名称草稿。</summary>
+    /// <summary>Node name draft. </summary>
     [ObservableProperty]
     private string _taskName;
 
-    /// <summary>校验失败等提示信息。</summary>
+    /// <summary>Verification failure and other prompt messages. </summary>
     [ObservableProperty]
     private string _statusMessage = string.Empty;
 
-    /// <summary>确认后生成的任务节点；取消时为空。</summary>
+    /// <summary>Task node generated after confirmation; empty when canceled. </summary>
     public PuloniaTask? Result { get; private set; }
 
-    /// <summary>请求宿主窗口按确认（true）或取消（false）关闭。</summary>
+    /// <summary>Requests the host window to be closed by pressing OK (true) or Cancel (false). </summary>
     public event EventHandler<bool>? RequestClose;
 
     /// <summary>
-    /// 建立新增独立任务弹窗视图模型。
+    /// Create a new independent task pop-up window view model.
     /// </summary>
-    /// <param name="definition">独立任务能力定义。</param>
-    /// <param name="registry">独立任务注册表，用于查找专属设置界面。</param>
-    /// <param name="inheritedParameters">插入位置的有效参数（默认值叠加分组覆盖）。</param>
-    /// <param name="canEditName">是否允许修改节点名称。</param>
+    /// <param name="definition">Definition of independent task capabilities. </param>
+    /// <param name="registry">Independent task registry, used to find exclusive setting interface. </param>
+    /// <param name="inheritedParameters">Valid parameters for insertion position (default overlay grouping override). </param>
+    /// <param name="canEditName">Whether the node name is allowed to be modified. </param>
     public PuloniaSoloTaskCreationDialogViewModel(PuloniaTaskDefinition definition, SoloTaskRegistry? registry,
         JObject inheritedParameters, bool canEditName = true)
     {
@@ -63,7 +63,7 @@ public partial class PuloniaSoloTaskCreationDialogViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 校验名称与参数，生成只保存变化字段的任务节点并关闭弹窗。
+    /// Verify the name and parameters, generate a task node that only saves the changed fields and close the pop-up window.
     /// </summary>
     [RelayCommand]
     private void Confirm()
@@ -71,12 +71,12 @@ public partial class PuloniaSoloTaskCreationDialogViewModel : ObservableObject
         var name = CanEditName ? TaskName.Trim() : DisplayName;
         if (string.IsNullOrWhiteSpace(name))
         {
-            StatusMessage = "任务名称不能为空。";
+            StatusMessage = "Task name cannot be empty.";
             return;
         }
         try
         {
-            // 只持久化相对继承值发生变化的字段，其余字段继续跟随默认值和分组设置
+            // Only the fields that have changed relative to the inherited values ​​are persisted, and the remaining fields continue to follow the default values ​​and grouping settings.
             Result = new PuloniaTask
             {
                 Name = name,
@@ -91,7 +91,7 @@ public partial class PuloniaSoloTaskCreationDialogViewModel : ObservableObject
         }
     }
 
-    /// <summary>取消新增，不产生任何任务树变更。</summary>
+    /// <summary>Cancel the new addition without causing any changes to the task tree. </summary>
     [RelayCommand]
     private void Cancel()
     {

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Net.Http;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -10,17 +10,17 @@ using BetterGenshinImpact.Service.Notifier.Interface;
 namespace BetterGenshinImpact.Service.Notifier;
 
 /// <summary>
-/// ServerChan通知器
+/// ServerChan notifier
 /// </summary>
 public class ServerChanNotifier : INotifier
 {
     /// <summary>
-    /// ServerChan Max SendKey 格式匹配规则（严格区分大小写）
+    /// ServerChan Max SendKey format matching rules (strictly case-sensitive)
     /// </summary>
     private static readonly Regex MaxSendKeyRegex = new(@"^scx-([1-9][0-9]{0,19})-(.+)\z", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     /// <summary>
-    /// ServerChan3 (sctp) SendKey 格式匹配规则（严格区分大小写）
+    /// ServerChan3 (sctp) SendKey format matching rules (strictly case-sensitive)
     /// </summary>
     private static readonly Regex Sc3SendKeyRegex = new(@"^sctp([0-9]+)t", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
@@ -41,32 +41,32 @@ public class ServerChanNotifier : INotifier
         var sendKey = _sendKey?.Trim();
         if (string.IsNullOrEmpty(sendKey))
         {
-            throw new NotifierException("ServerChan SendKey为空");
+            throw new NotifierException("ServerChan SendKey is empty");
         }
 
         try
         {
-            // 获取正确的API URL
+            // Get the correct API URL
             string apiUrl = GetServerChanApiUrl(sendKey);
 
-            // 生成通知标题和内容
-            string title = $"BetterGI·更好的原神";
+            // Generate notification title and content
+            string title = $"BetterGI·Better Genshin Impact";
             string desp = GenerateDescription(content);
 
-            // 准备表单数据
+            // Prepare form data
             var postData = $"title={Uri.EscapeDataString(title)}&desp={Uri.EscapeDataString(desp)}";
 
-            // 创建请求
+            // Create request
             using var request = new HttpRequestMessage(HttpMethod.Post, apiUrl);
             request.Content = new StringContent(postData, Encoding.UTF8, "application/x-www-form-urlencoded");
 
-            // 发送请求
+            // Send request
             using var response = await _httpClient.SendAsync(request);
 
-            // 检查响应状态
+            // Check response status
             if (!response.IsSuccessStatusCode)
             {
-                throw new NotifierException($"ServerChan调用失败，状态码: {response.StatusCode}");
+                throw new NotifierException($"ServerChan call failed, status code: {response.StatusCode}");
             }
         }
         catch (NotifierException)
@@ -81,17 +81,17 @@ public class ServerChanNotifier : INotifier
     }
 
     /// <summary>
-    /// 根据sendKey格式获取正确的API URL
+    /// Get the correct API URL based on sendKey format
     /// </summary>
     internal static string GetServerChanApiUrl(string key)
     {
         var sendKey = key?.Trim() ?? string.Empty;
         if (string.IsNullOrEmpty(sendKey))
         {
-            throw new ArgumentException("ServerChan SendKey为空");
+            throw new ArgumentException("ServerChan SendKey is empty");
         }
 
-        // 判断 sendKey 是否为 ServerChan Max (scx-) 格式并提取 UID（严格区分大小写）
+        // Determine whether sendKey is in ServerChan Max (scx-) format and extract UID (strictly case-sensitive)
         if (sendKey.StartsWith("scx-", StringComparison.Ordinal))
         {
             var match = MaxSendKeyRegex.Match(sendKey);
@@ -104,7 +104,7 @@ public class ServerChanNotifier : INotifier
             throw new ArgumentException("Invalid key format for scx-.");
         }
 
-        // 判断sendkey是否以"sctp"开头并提取数字部分
+        // Determine whether sendkey starts with "sctp" and extract the numeric part
         if (sendKey.StartsWith("sctp", StringComparison.Ordinal))
         {
             var match = Sc3SendKeyRegex.Match(sendKey);
@@ -121,20 +121,20 @@ public class ServerChanNotifier : INotifier
     }
 
     /// <summary>
-    /// 生成通知描述内容
+    /// Generate notification description content
     /// </summary>
     private string GenerateDescription(BaseNotificationData data)
     {
         var sb = new StringBuilder();
 
-        // 添加事件时间
-        sb.AppendLine($"**时间**: {data.Timestamp.ToString("yyyy-MM-dd HH:mm:ss")}");
+        // Add event time
+        sb.AppendLine($"**time**:{data.Timestamp.ToString("yyyy-MM-dd HH:mm:ss")}");
 
-        // 添加事件消息
+        // Add event message
         if (!string.IsNullOrEmpty(data.Message))
         {
             sb.AppendLine();
-            sb.AppendLine($"**消息**: {data.Message}");
+            sb.AppendLine($"**information**:{data.Message}");
         }
 
         return sb.ToString();

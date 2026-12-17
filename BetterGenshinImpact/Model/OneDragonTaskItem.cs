@@ -25,18 +25,18 @@ namespace BetterGenshinImpact.Model;
 public partial class OneDragonTaskItem : ObservableObject
 {
     /// <summary>
-    /// 一条龙内置任务名，顺序即新建配置时的默认顺序。不在其中的任务名视为配置组
+    /// One-stop built-in task names, the order is the default order when creating a new configuration. Task names not included in it are considered configuration groups
     /// </summary>
     public static readonly IReadOnlyList<string> BuiltInTaskNames =
     [
-        "领取邮件",
-        "合成树脂",
-        "自动秘境",
-        "自动首领讨伐",
-        "自动幽境危战",
-        "自动地脉花",
-        "领取每日奖励",
-        "领取尘歌壶奖励",
+        "Get mail",
+        "Craft Resin",
+        "Auto Domain",
+        "Auto Boss Hunt",
+        "Auto Stygian Onslaught",
+        "Auto Ley Line Blossom",
+        "Get daily rewards",
+        "Receive rewards from Dust Song Pot",
     ];
 
     [ObservableProperty] private string _name;
@@ -52,8 +52,8 @@ public partial class OneDragonTaskItem : ObservableObject
     [ObservableProperty] private OneDragonBaseViewModel? _viewModel;
 
     /// <summary>
-    /// 使用一条龙顶层任务的运行环境与令牌执行当前项目。
-    /// 任务在拿到运行环境之后才在委托内部构造
+    /// Use the running environment and token of the one-stop top-level task to execute the current project.
+    /// The task is constructed inside the delegate after getting the running environment.
     /// </summary>
     public Func<GameRuntime, CancellationToken, Task>? Action { get; private set; }
 
@@ -68,16 +68,16 @@ public partial class OneDragonTaskItem : ObservableObject
     }
 
     /// <summary>
-    /// 是否为一条龙内置任务；否则为配置组
+    /// Whether it is a one-stop built-in task; otherwise, it is a configuration group
     /// </summary>
     public bool IsBuiltIn => BuiltInTaskNames.Contains(Name);
 
     /// <summary>
-    /// 按配置中的任务顺序、开关与定义还原任务列表，并标记"从此执行"的任务。
-    /// 兼容旧格式：TaskDefinitions 为空时，TaskEnabledList 的键就是任务名
+    /// Restore the task list according to the task order, switches and definitions in the configuration, and mark the tasks as "execute from".
+    /// Compatible with old format: When TaskDefinitions is empty, the key of TaskEnabledList is the task name
     /// </summary>
-    /// <param name="config">一条龙配置</param>
-    /// <returns>按执行顺序排列的任务项</returns>
+    /// <param name="config">One-stop configuration</param>
+    /// <returns>Task items arranged in order of execution</returns>
     public static List<OneDragonTaskItem> CreateListFromConfig(OneDragonFlowConfig config)
     {
         var items = new List<OneDragonTaskItem>();
@@ -88,7 +88,7 @@ public partial class OneDragonTaskItem : ObservableObject
 
         var isOldFormat = config.TaskDefinitions == null || config.TaskDefinitions.Count == 0;
 
-        // 使用 TaskOrder 恢复顺序；若无则回退到 TaskEnabledList 的键顺序
+        // Use TaskOrder to restore order; if none, fall back to the key order of TaskEnabledList
         var orderedKeys = config.TaskOrder?.Count > 0
             ? config.TaskOrder
             : config.TaskEnabledList.Keys.ToList();
@@ -134,10 +134,10 @@ public partial class OneDragonTaskItem : ObservableObject
     // }
 
     /// <summary>
-    /// 按任务名生成执行委托
+    /// Generate execution delegation based on task name
     /// </summary>
-    /// <param name="allConfig">配置根，由创建方（一条龙页面）传入，交给委托内构造的任务</param>
-    /// <param name="config">当前一条龙配置</param>
+    /// <param name="allConfig">Configuration root, passed in by the creator (one-stop page), and handed over to the task </param> constructed in the delegate
+    /// <param name="config">Current one-stop configuration</param>
     public void InitAction(AllConfig allConfig, OneDragonFlowConfig config)
     {
         if (config.TaskEnabledList.ContainsKey(Id))
@@ -152,7 +152,7 @@ public partial class OneDragonTaskItem : ObservableObject
 
         switch (Name)
         {
-            case "领取邮件":
+            case "Get mail":
                 Action = async (runtime, ct) =>
                 {
                     try
@@ -161,11 +161,11 @@ public partial class OneDragonTaskItem : ObservableObject
                     }
                     catch (Exception e) when (!ct.IsCancellationRequested)
                     {
-                        TaskControl.Logger.LogError("领取邮件执行异常：" + e.Message);
+                        TaskControl.Logger.LogError("Exception in receiving mail execution:" + e.Message);
                     }
                 };
                 break;
-            case "合成树脂":
+            case "Craft Resin":
                 Action = async (runtime, ct) =>
                 {
                     try
@@ -179,35 +179,35 @@ public partial class OneDragonTaskItem : ObservableObject
                     }
                     catch (Exception e)
                     {
-                        TaskControl.Logger.LogError("合成树脂执行异常：" + e.Message);
+                        TaskControl.Logger.LogError("Synthetic resin execution exception:" + e.Message);
                     }
                 };
                 break;
-            case "自动秘境":
+            case "Auto Domain":
                 Action = async (runtime, ct) =>
                 {
                     if (string.IsNullOrEmpty(allConfig.AutoFightConfig.StrategyName))
                     {
-                        allConfig.AutoFightConfig.StrategyName = "根据队伍自动选择";
+                        allConfig.AutoFightConfig.StrategyName = "Automatic selection based on team";
                     }
 
-                    // 策略名取本次运行传入的配置根：在子实例中运行时，它是启动时从磁盘读取的最新配置
+                    // The policy name is based on the configuration root passed in this run: when running in a child instance, it is the latest configuration read from disk at startup.
                     var taskSettingsPageViewModel = App.GetService<TaskSettingsPageViewModel>();
                     if (taskSettingsPageViewModel!.GetFightStrategy(allConfig.AutoFightConfig.StrategyName, out var path))
                     {
-                        TaskControl.Logger.LogError("自动秘境战斗策略{Msg}，跳过", "未配置");
+                        TaskControl.Logger.LogError("Automatic secret realm combat strategy {Msg}, skip", "Not configured");
                         return;
                     }
 
                     var (partyName, domainName, sundaySelectedValue) = config.GetDomainConfig();
                     if (string.IsNullOrEmpty(domainName))
                     {
-                        TaskControl.Logger.LogError("一条龙配置内{Msg}需要刷的秘境，跳过", "未选择");
+                        TaskControl.Logger.LogError("There are {Msg}secret realms that need to be cleared in the one-stop configuration, skip it", "Not selected");
                         return;
                     }
                     else
                     {
-                        TaskControl.Logger.LogInformation("自动秘境任务：执行");
+                        TaskControl.Logger.LogInformation("Automatic secret mission: Execute");
                     }
 
                     var autoDomainParam = new AutoDomainParam(0, path)
@@ -215,13 +215,13 @@ public partial class OneDragonTaskItem : ObservableObject
                         PartyName = partyName,
                         DomainName = domainName,
                         SundaySelectedValue = sundaySelectedValue,
-                        // 材料目标是独立任务页的专属设置，一条龙当天的秘境可能不同，不能沿用
+                        // The material target is an exclusive setting for the independent mission page. The secret realm of a dragon on that day may be different and cannot be used.
                         TargetItems = []
                     };
                     LogIfFailed(Name, await new AutoDomainTask(runtime, allConfig).RunAsync(autoDomainParam, ct));
                 };
                 break;
-            case "自动首领讨伐":
+            case "Auto Boss Hunt":
                 Action = async (runtime, ct) =>
                 {
                     var totalRunCountLimited = config.AutoBossSpecifyRunCount && config.AutoBossTotalRunCountLimit > 0;
@@ -229,26 +229,26 @@ public partial class OneDragonTaskItem : ObservableObject
                     if (totalRunCountLimited && remainingTotalRunCount <= 0)
                     {
                         TaskControl.Logger.LogInformation(
-                            "自动首领讨伐：累计成功次数已达到上限 {Limit}，跳过",
+                            "Automatic boss subjugation: The cumulative number of successes has reached the upper limit {Limit}, skip",
                             config.AutoBossTotalRunCountLimit);
                         return;
                     }
 
                     if (string.IsNullOrEmpty(config.AutoBossStrategyName))
                     {
-                        config.AutoBossStrategyName = "根据队伍自动选择";
+                        config.AutoBossStrategyName = "Automatic selection based on team";
                     }
 
                     var taskSettingsPageViewModel = App.GetService<TaskSettingsPageViewModel>();
                     if (taskSettingsPageViewModel!.GetFightStrategy(config.AutoBossStrategyName, out var path))
                     {
-                        TaskControl.Logger.LogError("自动首领讨伐战斗策略{Msg}，跳过", "未配置");
+                        TaskControl.Logger.LogError("Automatic boss subjugation combat strategy {Msg}, skip", "Not configured");
                         return;
                     }
 
                     if (string.IsNullOrWhiteSpace(config.AutoBossName))
                     {
-                        TaskControl.Logger.LogError("一条龙配置内{Msg}需要讨伐的首领，跳过", "未选择");
+                        TaskControl.Logger.LogError("There are {Msg} leaders in the dragon configuration that need to be defeated, skip it", "Not selected");
                         return;
                     }
 
@@ -275,18 +275,18 @@ public partial class OneDragonTaskItem : ObservableObject
                     LogIfFailed(Name, await new AutoBossTask(runtime, allConfig).RunAsync(param, ct));
                 };
                 break;
-            case "自动幽境危战":
+            case "Auto Stygian Onslaught":
                 Action = async (runtime, ct) =>
                 {
                     if (string.IsNullOrEmpty(allConfig.AutoStygianOnslaughtConfig.StrategyName))
                     {
-                        allConfig.AutoStygianOnslaughtConfig.StrategyName = "根据队伍自动选择";
+                        allConfig.AutoStygianOnslaughtConfig.StrategyName = "Automatic selection based on team";
                     }
 
                     var taskSettingsPageViewModel = App.GetService<TaskSettingsPageViewModel>();
                     if (taskSettingsPageViewModel!.GetFightStrategy(allConfig.AutoStygianOnslaughtConfig.StrategyName, out var path))
                     {
-                        TaskControl.Logger.LogError("自动幽境危战战斗策略{Msg}，跳过", "未配置");
+                        TaskControl.Logger.LogError("Automatic Underworld Battle Strategy {Msg}, skip", "Not configured");
                         return;
                     }
 
@@ -296,23 +296,23 @@ public partial class OneDragonTaskItem : ObservableObject
                     LogIfFailed(Name, await new AutoStygianOnslaughtTask(runtime, allConfig).RunAsync(param, ct));
                 };
                 break;
-            case "领取每日奖励":
+            case "Get daily rewards":
                 Action = async (runtime, ct) =>
                 {
                     await new GoToAdventurersGuildTask(runtime, allConfig).Start(config.AdventurersGuildCountry,
                         ct, config.DailyRewardPartyName);
                     try
                     {
-                        LogIfFailed("领取纪行奖励",
+                        LogIfFailed("Receive travel rewards",
                             await new ClaimBattlePassRewardsTask(runtime, allConfig).RunAsync(NoParam.Instance, ct));
                     }
                     catch (Exception e) when (!ct.IsCancellationRequested)
                     {
-                        TaskControl.Logger.LogError("领取纪行奖励执行异常：" + e.Message);
+                        TaskControl.Logger.LogError("Exception in the execution of receiving trip rewards:" + e.Message);
                     }
                 };
                 break;
-            case "领取尘歌壶奖励":
+            case "Receive rewards from Dust Song Pot":
                 Action = async (runtime, ct) =>
                 {
                     try
@@ -320,32 +320,32 @@ public partial class OneDragonTaskItem : ObservableObject
                         var param = new SereniteaPotParam
                         {
                             TeleportType = config.SereniteaPotTpType,
-                            // 复制一份，避免任务运行时与一条龙配置共享同一个列表
+                            // Make a copy to avoid sharing the same list with the one-stop configuration when the task is running
                             SecretTreasureObjects = [.. config.SecretTreasureObjects]
                         };
                         LogIfFailed(Name, await new GoToSereniteaPotTask(runtime, allConfig).RunAsync(param, ct));
                     }
                     catch (Exception e) when (!ct.IsCancellationRequested)
                     {
-                        TaskControl.Logger.LogError("领取尘歌壶奖励执行异常：" + e.Message);
+                        TaskControl.Logger.LogError("Exception in the execution of receiving the Dust Song Pot reward:" + e.Message);
                     }
                 };
                 break;
-            case "自动地脉花":
+            case "Auto Ley Line Blossom":
                 Action = async (runtime, ct) =>
                 {
                     if (!config.ShouldRunLeyLineToday())
                     {
-                        TaskControl.Logger.LogInformation("自动地脉花未在运行日期内，跳过");
+                        TaskControl.Logger.LogInformation("Automatic Leyline Flower is not within the run date, skipped");
                         return;
                     }
 
-                    // 先从全局地脉花配置生成参数，再用一条龙配置覆盖当天的类型、地区等字段；不修改全局配置
+                    // First generate parameters from the global leyline flower configuration, and then use one-stop configuration to cover the type, region and other fields of the day; do not modify the global configuration
                     var taskConfig = allConfig.AutoLeyLineOutcropConfig;
                     var (type, country) = config.GetLeyLineConfigForToday(taskConfig);
                     var param = new AutoLeyLineOutcropParam();
                     param.SetAutoLeyLineOutcropConfig(taskConfig);
-                    // 材料目标是独立任务页的专属设置，一条龙当天的地脉花类型可能不同，不能沿用
+                    // The material target is an exclusive setting for the independent task page. The type of leyline flower on the same day may be different and cannot be used.
                     param.TargetItems = [];
                     param.LeyLineOutcropType = type;
                     param.Country = country;
@@ -367,15 +367,15 @@ public partial class OneDragonTaskItem : ObservableObject
     }
 
     /// <summary>
-    /// 任务返回失败结果时输出错误日志；一条龙遇到单个任务失败时继续执行后续任务
+    /// When a task returns a failure result, an error log is output; when a single task fails, a dragon continues to execute subsequent tasks.
     /// </summary>
-    /// <param name="taskName">日志中显示的任务名</param>
-    /// <param name="result">任务结果</param>
+    /// <param name="taskName">The task name shown in the log</param>
+    /// <param name="result">Task Result</param>
     private static void LogIfFailed(string taskName, ISoloTaskResult result)
     {
         if (result.Kind == SoloTaskResultKind.Failed)
         {
-            TaskControl.Logger.LogError("{Name}失败：{Message}", taskName, result.Message);
+            TaskControl.Logger.LogError("{Name}Failed: {Message}", taskName, result.Message);
         }
     }
 }

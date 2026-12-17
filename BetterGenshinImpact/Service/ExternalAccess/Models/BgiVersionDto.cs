@@ -1,22 +1,22 @@
 namespace BetterGenshinImpact.Service.ExternalAccess.Models;
 
 /// <summary>
-/// BetterGI 产品与外部访问协议版本信息。
+/// BetterGI product and external access protocol version information.
 /// </summary>
 public sealed class BgiVersionDto
 {
     /// <summary>
-    /// 产品名称。
+    /// product name.
     /// </summary>
     public required string Product { get; init; }
 
     /// <summary>
-    /// BetterGI 应用版本。
+    /// BetterGI app version.
     /// </summary>
     public required string Version { get; init; }
 
     /// <summary>
-    /// 外部访问 API 版本。
+    /// External access API version.
     /// </summary>
     public required string ApiVersion { get; init; }
 }

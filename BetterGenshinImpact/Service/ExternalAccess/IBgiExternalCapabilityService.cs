@@ -5,21 +5,21 @@ using System.Threading.Tasks;
 namespace BetterGenshinImpact.Service.ExternalAccess;
 
 /// <summary>
-/// 与 HTTP、MCP 等传输协议无关的 BetterGI 外部访问能力。
+/// BetterGI external access capabilities independent of HTTP, MCP and other transport protocols.
 /// </summary>
 public interface IBgiExternalCapabilityService
 {
     /// <summary>
-    /// 获取当前 BetterGI 主实例的健康状态。
+    /// Get the health status of the current BetterGI master instance.
     /// </summary>
-    /// <param name="cancellationToken">取消操作的令牌。</param>
-    /// <returns>健康状态。</returns>
+    /// <param name="cancellationToken">The token to cancel the operation. </param>
+    /// <returns>Health status. </returns>
     Task<BgiHealthDto> GetHealthAsync(CancellationToken cancellationToken);
 
     /// <summary>
-    /// 获取 BetterGI 与外部访问 API 的版本信息。
+    /// Get version information of BetterGI and external access API.
     /// </summary>
-    /// <param name="cancellationToken">取消操作的令牌。</param>
-    /// <returns>版本信息。</returns>
+    /// <param name="cancellationToken">The token to cancel the operation. </param>
+    /// <returns>Version information. </returns>
     Task<BgiVersionDto> GetVersionAsync(CancellationToken cancellationToken);
 }

@@ -5,17 +5,17 @@ using System.Linq;
 namespace BetterGenshinImpact.GameTask.KeyMacro.Script;
 
 /// <summary>
-/// 把步骤写回脚本文本：一条指令一行，注释写成整行注释，备注写成行尾注释
+/// Write the steps back to the script text: one instruction per line, comments as whole-line comments, and comments as end-of-line comments.
 /// </summary>
 public static class KeyMacroScriptWriter
 {
     /// <summary>
-    /// 脚本换行符。宏文件按 Windows 习惯使用 CRLF
+    /// Script newline character. Macro files use CRLF according to Windows convention
     /// </summary>
     public const string NewLine = "\r\n";
 
     /// <summary>
-    /// 把步骤序列写成脚本
+    /// Script the sequence of steps
     /// </summary>
     public static string Write(IEnumerable<KeyMacroStep> steps)
     {
@@ -23,7 +23,7 @@ public static class KeyMacroScriptWriter
     }
 
     /// <summary>
-    /// 一个步骤对应的脚本行
+    /// The script line corresponding to a step
     /// </summary>
     public static string FormatLine(KeyMacroStep step)
     {
@@ -37,7 +37,7 @@ public static class KeyMacroScriptWriter
     }
 
     /// <summary>
-    /// 一条指令的规范写法，不含备注
+    /// Standard writing of an instruction, without comments
     /// </summary>
     public static string FormatCommand(KeyMacroStep step)
     {
@@ -58,7 +58,7 @@ public static class KeyMacroScriptWriter
     }
 
     /// <summary>
-    /// 毫秒换算为秒，去掉末尾多余的 0（350 → 0.35）
+    /// Convert milliseconds to seconds, remove the extra 0 at the end (350 → 0.35)
     /// </summary>
     public static string FormatSeconds(int milliseconds)
     {

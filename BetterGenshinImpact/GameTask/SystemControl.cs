@@ -30,14 +30,14 @@ public class SystemControl
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     /// <summary>
-    /// 配置根。SystemControl 是静态的 Win32 函数集合，没有创建方可以传参，暂时读静态入口（见 task-context-removal.md 第 5 节）
+    /// Configure root. SystemControl is a static collection of Win32 functions. No creator can pass parameters, and the static entry is temporarily read (see section 5 of task-context-removal.md)
     /// </summary>
     private static AllConfig Config => ConfigService.Config!;
 
     /// <summary>
-    /// 游戏进程名列表：传入已绑定的 Win32 游戏窗口时只返回该窗口的进程名，否则返回候选进程名（含安装路径中的自定义 exe 名）
+    /// Game process name list: When a bound Win32 game window is passed in, only the process name of the window is returned, otherwise the candidate process name (including the custom exe name in the installation path) is returned.
     /// </summary>
-    /// <param name="boundWindow">已绑定的游戏窗口；还没有运行环境（例如找窗）时传 null</param>
+    /// <param name="boundWindow">The bound game window; when there is no running environment (such as window search), null</param> is passed
     public static List<string> GetGenshinGameProcessNameList(IGameWindow? boundWindow)
     {
         if (boundWindow is Win32GameWindow window && boundWindow is not WebPageGameWindow)
@@ -68,7 +68,7 @@ public class SystemControl
 
     public static nint FindGenshinImpactHandle()
     {
-        // 找窗时还没有运行环境，按候选进程名查找
+        // There is no running environment when searching for the window. Search by candidate process name.
         var processNames = GetGenshinGameProcessNameList(null);
         return FindHandleByProcessName(processNames.ToArray());
     }
@@ -77,7 +77,7 @@ public class SystemControl
     {
         if (!File.Exists(path))
         {
-            await ThemedMessageBox.ErrorAsync($"原神启动路径 {path} 不存在，请前往 启动——同时启动原神——原神安装路径 重新进行配置！");
+            await ThemedMessageBox.ErrorAsync($"The Genshin Impact startup path {path} does not exist, please go to Start - Start Genshin Impact at the same time - Genshin Impact installation path to reconfigure!");
             return IntPtr.Zero;
         }
 
@@ -124,7 +124,7 @@ public class SystemControl
     }
 
     /// <summary>
-    /// 本次启动游戏实际使用的启动参数（子会话会强制覆盖分辨率相关参数）
+    /// The startup parameters actually used to start the game this time (sub-session will force override resolution-related parameters)
     /// </summary>
     public static string GetGenshinStartArguments()
     {
@@ -154,10 +154,10 @@ public class SystemControl
     }
 
     /// <summary>
-    /// 游戏是否在前台，用于键鼠钩子类热键的门控。
-    /// 有运行环境时看它的窗口；没有时按前台窗口的进程名判断
+    /// Whether the game is in the foreground, used for gating the keyboard and mouse hook hotkeys.
+    /// When there is a running environment, look at its window; when there is no running environment, judge by the process name of the foreground window.
     /// </summary>
-    /// <param name="window">当前运行环境的游戏窗口，截图器未启动时为 null</param>
+    /// <param name="window">The game window of the current running environment, null when the screenshot maker is not started</param>
     public static bool IsGameForeground(IGameWindow? window)
     {
         if (window is not null)
@@ -189,7 +189,7 @@ public class SystemControl
                 }
                 catch (InvalidOperationException)
                 {
-                    // 进程已退出，跳过
+                    // Process has exited, skipped
                 }
                 finally
                 {
@@ -215,7 +215,7 @@ public class SystemControl
             return handle;
         }
 
-        handle = (nint)User32.FindWindow("Qt5152QWindowIcon", "云·原神");
+        handle = (nint)User32.FindWindow("Qt5152QWindowIcon", "Yun·Yuan Shen");
         if (handle != 0)
         {
             return handle;
@@ -240,7 +240,7 @@ public class SystemControl
     }
 
     /// <summary>
-    /// 用 PROCESS_QUERY_LIMITED_INFORMATION 读取进程的 exe 完整路径，失败返回 null
+    /// Use PROCESS_QUERY_LIMITED_INFORMATION to read the exe full path of the process, and return null if it fails.
     /// </summary>
     public static string? GetProcessImagePath(int pid)
     {
@@ -264,7 +264,7 @@ public class SystemControl
     }
 
     /// <summary>
-    /// 窗口所属进程的 exe 完整路径，失败返回 null
+    /// The full path of the exe of the process to which the window belongs. Returns null on failure.
     /// </summary>
     public static string? GetProcessImagePath(nint hWnd)
     {
@@ -293,7 +293,7 @@ public class SystemControl
     }
 
     /// <summary>
-    /// 获取窗口位置
+    /// Get window position
     /// </summary>
     /// <param name="hWnd"></param>
     /// <returns></returns>
@@ -305,7 +305,7 @@ public class SystemControl
     }
 
     /// <summary>
-    /// 游戏本身分辨率获取
+    /// Game resolution acquisition
     /// </summary>
     /// <param name="hWnd"></param>
     /// <returns></returns>
@@ -339,11 +339,11 @@ public class SystemControl
 
     public static void RestartApplication(string[] newArgs, bool graceful = false)
     {
-        // 获取当前程序路径
+        // Get the current program path
         using var currentProcess = Process.GetCurrentProcess();
         string exePath = currentProcess.MainModule!.FileName;
 
-        // 构建参数字符串
+        // Build parameter string
         var restartArgs = new List<string>(newArgs);
         var instanceType = InstanceBootstrap.Current.Context.InstanceType;
         if (instanceType == BetterGiInstanceType.ChildSession)
@@ -361,10 +361,10 @@ public class SystemControl
         restartArgs.Add(CommandLineOptions.RestartFromProcessIdArgument);
         restartArgs.Add(Environment.ProcessId.ToString());
 
-        // 新进程会立即读取 config.json，先写入防抖窗口内尚未落盘的配置改动
+        // The new process will immediately read config.json and first write the configuration changes that have not yet been placed in the anti-shake window.
         App.GetService<IConfigService>()?.Flush();
 
-        // 启动新进程
+        // Start new process
         var startInfo = new ProcessStartInfo
         {
             FileName = exePath,
@@ -376,9 +376,9 @@ public class SystemControl
             startInfo.ArgumentList.Add(argument);
         }
         using var restartedProcess = Process.Start(startInfo)
-            ?? throw new InvalidOperationException("无法启动重启后的程序。");
+            ?? throw new InvalidOperationException("Unable to start the program after restarting.");
 
-        // 关闭当前程序
+        // Close current program
         if (graceful)
             System.Windows.Application.Current.Dispatcher.BeginInvoke(new Action(() => System.Windows.Application.Current.Shutdown()));
         else
@@ -438,34 +438,34 @@ public class SystemControl
 
     // private static void StartFromLauncher(string path)
     // {
-    //     // 通过launcher启动
+    //     // Start via launcher
     //     var process = Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
     //     Thread.Sleep(1000);
-    //     // 获取launcher窗口句柄
+    //     // Get launcher window handle
     //     var hWnd = FindHandleByProcessName("launcher");
     //     var rect = GetWindowRect(hWnd);
     //     var dpiScale = Helpers.DpiHelper.ScaleY;
-    //     // 对于launcher，启动按钮的位置时固定的，在launcher窗口的右下角
+    //     // For launcher, the position of the launch button is fixed, in the lower right corner of the launcher window
     //     Thread.Sleep(1000);
     //     Simulation.MouseEvent.Click((int)((float)rect.right * dpiScale) - (rect.Width / 5), (int)((float)rect.bottom * dpiScale) - (rect.Height / 8));
     // }
     //
     // private static void StartCloudYaunShen(string path)
     // {
-    //     // 通过launcher启动
+    //     // Start via launcher
     //     var process = Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
     //     Thread.Sleep(10000);
-    //     // 获取launcher窗口句柄
+    //     // Get launcher window handle
     //     var hWnd = FindHandleByProcessName("Genshin Impact Cloud Game");
     //     var rect = GetWindowRect(hWnd);
     //     var dpiScale = Helpers.DpiHelper.ScaleY;
-    //     // 对于launcher，启动按钮的位置时固定的，在launcher窗口的右下角
+    //     // For launcher, the position of the launch button is fixed, in the lower right corner of the launcher window
     //     Simulation.MouseEvent.Click(rect.right - (rect.Width / 6), rect.bottom - (rect.Height / 13 * 3));
-    //     // TODO：点完之后有个15s的倒计时，好像不处理也没什么问题，直接睡个20s吧
+    //     // TODO: There is a 15s countdown after clicking. It seems that there is no problem if you don’t process it. Just sleep for 20s.
     //     Thread.Sleep(20000);
     // }
     /// <summary>
-    /// 关闭当前运行环境的游戏。保留为静态入口：OneDragonFlowViewModel 也会被直接 new，无法构造注入
+    /// Close the game in the current running environment. Retained as a static entry: OneDragonFlowViewModel will also be directly new and cannot be constructed and injected.
     /// </summary>
     public static void CloseGame()
     {
@@ -481,9 +481,9 @@ public class SystemControl
     }
 
     /// <summary>
-    /// 结束同一 Windows Session 中的原神进程，由 Win32RuntimeProvider 调用
+    /// End the Genshin Impact process in the same Windows Session, called by Win32RuntimeProvider
     /// </summary>
-    /// <param name="boundWindow">当前绑定的游戏窗口：有值时只结束该窗口的进程名，否则按候选进程名</param>
+    /// <param name="boundWindow">Currently bound game window: If there is a value, only the process name of the window will be terminated, otherwise the candidate process name </param>
     public static void CloseGameProcesses(IGameWindow? boundWindow)
     {
         try
@@ -516,19 +516,19 @@ public class SystemControl
                 {
                     try
                     {
-                        // 尝试正常关闭进程
+                        // Try to shut down the process gracefully
                         process.CloseMainWindow();
                         
-                        // 给进程一些时间来响应关闭请求
+                        // Give the process some time to respond to the shutdown request
                         if (!process.WaitForExit(5000))
                         {
-                            // 如果进程没有在5秒内关闭，则强制终止它
+                            // If the process does not close within 5 seconds, force terminate it
                             process.Kill();
                         }
                     }
                     catch (Exception ex)
                     {
-                        Debug.WriteLine($"关闭游戏进程时出错: {ex.Message}");
+                        Debug.WriteLine($"Error closing game process: {ex.Message}");
                     }
                     finally
                     {
@@ -539,7 +539,7 @@ public class SystemControl
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"CloseGame方法执行出错: {ex.Message}");
+            Debug.WriteLine($"CloseGame method execution error: {ex.Message}");
         }
     }
 
@@ -547,13 +547,13 @@ public class SystemControl
     {
         try
         {
-            // 使用Windows API安全关闭系统
-            // 这里使用的是标准的Windows关机命令，需要适当的权限
+            // Safely shut down the system using Windows API
+            // The standard Windows shutdown command is used here and requires appropriate permissions
             Process.Start("shutdown", "/s /t 60 /c \"系统将在60秒后关闭，请保存您的工作。\"");
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"Shutdown方法执行出错: {ex.Message}");
+            Debug.WriteLine($"Shutdown method execution error: {ex.Message}");
         }
     }
 }

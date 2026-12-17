@@ -89,13 +89,13 @@ public abstract class KeyInputTransportBase : IKeyInputTransport
             'X' => User32.VK.VK_X,
             'Y' => User32.VK.VK_Y,
             'Z' => User32.VK.VK_Z,
-            _ => throw new ArgumentOutOfRangeException(nameof(key), key, "不支持的原琴按键")
+            _ => throw new ArgumentOutOfRangeException(nameof(key), key, "Unsupported original keyboard keys")
         };
     }
 }
 
 /// <summary>
-/// 后台模式：走 InputHub.Background，每次调用时取通道
+/// Background mode: go to InputHub.Background, take the channel each time it is called
 /// </summary>
 public sealed class PostMessageKeyInputTransport : KeyInputTransportBase
 {
@@ -113,7 +113,7 @@ public sealed class PostMessageKeyInputTransport : KeyInputTransportBase
 }
 
 /// <summary>
-/// 前台模式：走 InputHub.Foreground，每次调用时取通道
+/// Foreground mode: use InputHub.Foreground, take the channel each time it is called
 /// </summary>
 public sealed class SendInputKeyInputTransport : KeyInputTransportBase
 {

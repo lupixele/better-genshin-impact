@@ -7,46 +7,46 @@ using System.Threading;
 namespace BetterGenshinImpact.GameTask.KeyMacro;
 
 /// <summary>
-/// 高精度、可立即中断的等待。
-/// 项目没有调用 timeBeginPeriod，Thread.Sleep 的精度受系统计时器影响（默认约 15.6 ms），
-/// 这里改用高精度可等待计时器（Windows 10 1803 起支持），不支持时退回 WaitHandle.WaitOne
+/// High-precision, immediately interruptible waiting.
+/// The project does not call timeBeginPeriod, and the accuracy of Thread.Sleep is affected by the system timer (default is about 15.6 ms).
+/// Here, a high-precision waitable timer is used (supported from Windows 10 1803), and returns to WaitHandle.WaitOne when it is not supported.
 /// </summary>
 internal static class PreciseDelay
 {
     /// <summary>
-    /// 每段最长等待时间。段间检查停止条件，保证松开热键或切出游戏后能及时停止
+    /// The maximum waiting time for each period. Check the stop condition between segments to ensure that it can be stopped in time after releasing the hotkey or switching out of the game.
     /// </summary>
     private const double SliceMilliseconds = 50;
 
     /// <summary>
-    /// CreateWaitableTimerExW 的高精度标志
+    /// High precision flag for CreateWaitableTimerExW
     /// </summary>
     private const uint CreateWaitableTimerHighResolution = 0x00000002;
 
     /// <summary>
-    /// 计时器的全部访问权限
+    /// Full access to timers
     /// </summary>
     private const uint TimerAllAccess = 0x1F0003;
 
     /// <summary>
-    /// 当前线程复用的计时器。执行线程结束前调用 <see cref="ReleaseThreadTimer"/> 关闭
+    /// The timer for current thread reuse. Call <see cref="ReleaseThreadTimer"/> to close before the execution thread ends.
     /// </summary>
     [ThreadStatic]
     private static TimerWaitHandle? _timer;
 
     /// <summary>
-    /// 当前线程创建计时器是否已失败，失败后不再重试
+    /// Whether the current thread creation timer has failed and will not be retried after failure.
     /// </summary>
     [ThreadStatic]
     private static bool _timerUnavailable;
 
     /// <summary>
-    /// 等待指定毫秒数
+    /// Wait for specified number of milliseconds
     /// </summary>
-    /// <param name="milliseconds">等待时长，小于等于 0 时只检查一次停止条件</param>
-    /// <param name="ct">取消令牌，取消时立即返回</param>
-    /// <param name="shouldContinue">停止条件，返回 false 时立即结束等待</param>
-    /// <returns>等待完整结束返回 true；被取消或停止条件不满足时返回 false</returns>
+    /// <param name="milliseconds">Waiting time, if less than or equal to 0, only check the stop condition once</param>
+    /// <param name="ct">Cancel token, return immediately when canceling </param>
+    /// <param name="shouldContinue">Stop condition, end the wait immediately when false is returned </param>
+    /// <returns> Returns true when waiting for complete completion; returns false when canceled or the stop condition is not met</returns>
     public static bool Wait(int milliseconds, CancellationToken ct, Func<bool> shouldContinue)
     {
         var deadline = Stopwatch.GetTimestamp() + (long)(milliseconds * (double)Stopwatch.Frequency / 1000);
@@ -57,7 +57,7 @@ internal static class PreciseDelay
                 return false;
             }
 
-            // 用截止时间计算剩余时长，分段等待不累积误差
+            // Use the deadline to calculate the remaining time, and wait in stages without accumulating errors.
             var remaining = (deadline - Stopwatch.GetTimestamp()) * 1000.0 / Stopwatch.Frequency;
             if (remaining <= 0)
             {
@@ -72,7 +72,7 @@ internal static class PreciseDelay
     }
 
     /// <summary>
-    /// 关闭当前线程的计时器
+    /// Close the timer for the current thread
     /// </summary>
     public static void ReleaseThreadTimer()
     {
@@ -81,14 +81,14 @@ internal static class PreciseDelay
     }
 
     /// <summary>
-    /// 等待一段时间，被取消时返回 false
+    /// Wait for a period of time and return false if canceled
     /// </summary>
     private static bool WaitSlice(double milliseconds, CancellationToken ct)
     {
         var timer = GetTimer();
         if (timer != null)
         {
-            // 以 100 纳秒为单位，负数表示相对时间
+            // Measured in 100 nanoseconds, negative numbers indicate relative time
             var dueTime = -Math.Max(1L, (long)(milliseconds * 10_000));
             if (SetWaitableTimer(timer.SafeWaitHandle, ref dueTime, 0, IntPtr.Zero, IntPtr.Zero, false))
             {
@@ -100,7 +100,7 @@ internal static class PreciseDelay
     }
 
     /// <summary>
-    /// 取得当前线程的高精度计时器，不支持时返回 null
+    /// Get the high-precision timer of the current thread, return null if not supported
     /// </summary>
     private static TimerWaitHandle? GetTimer()
     {
@@ -131,12 +131,12 @@ internal static class PreciseDelay
         IntPtr lpArgToCompletionRoutine, [MarshalAs(UnmanagedType.Bool)] bool fResume);
 
     /// <summary>
-    /// 包装计时器句柄，便于与取消令牌一起 WaitAny
+    /// Wraps a timer handle for ease of use with cancellation token WaitAny
     /// </summary>
     private sealed class TimerWaitHandle : WaitHandle
     {
         /// <summary>
-        /// 接管计时器句柄
+        /// Take over timer handle
         /// </summary>
         public TimerWaitHandle(SafeWaitHandle handle)
         {

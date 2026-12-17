@@ -34,20 +34,20 @@ public partial class ScriptService : IScriptService
 
     private static bool IsCurrentHourEqual(string input)
     {
-        // 尝试将输入字符串转换为整数
+        // Try converting input string to integer
         if (int.TryParse(input, out int hour))
         {
-            // 验证小时是否在合法范围内（0-23）
+            // Verify that the hour is within the legal range (0-23)
             if (hour is >= 0 and <= 23)
             {
-                // 获取当前小时数
+                // Get the current hour
                 int currentHour = DateTime.Now.Hour;
-                // 判断是否相等
+                // Determine whether they are equal
                 return currentHour == hour;
             }
         }
 
-        // 如果输入非数字或不合法，返回 false
+        // If the input is non-numeric or illegal, return false
         return false;
     }
     public bool ShouldSkipTask(ScriptGroupProject project)
@@ -57,7 +57,7 @@ public partial class ScriptService : IScriptService
         {
             if (IsCurrentHourEqual(project.GroupInfo.Config.PathingConfig.SkipDuring))
             {
-                _logger.LogInformation($"{project.Name}任务已到禁止执行时段，将跳过！");
+                _logger.LogInformation($"{project.Name}The task has reached the prohibited execution period and will be skipped!");
                 return true;
             }
 
@@ -67,11 +67,11 @@ public partial class ScriptService : IScriptService
                 int index = tcc.GetExecutionOrder();
                 if (index == -1)
                 {
-                    _logger.LogInformation($"{project.Name}周期配置参数错误，配置将不生效，任务正常执行！");
+                    _logger.LogInformation($"{project.Name}The cycle configuration parameters are incorrect, the configuration will not take effect, and the task will be executed normally!");
                 }
                 else if (index != tcc.Index)
                 {
-                    _logger.LogInformation($"{project.Name}任务已经不在执行周期（当前值${index}!=配置值${tcc.Index}），将跳过此任务！");
+                    _logger.LogInformation($"{project.Name}The task is no longer in the execution cycle (current value ${index}!=Configuration value${tcc.Index}), this task will be skipped!");
                     return true;
                 }
                
@@ -79,27 +79,27 @@ public partial class ScriptService : IScriptService
             
         }
 
-        return false; // 不跳过
+        return false; // don't skip
     }
     
     
     
     
     /// <summary>
-    /// 使用调用方提供的取消令牌顺序执行配置组项目。
+    /// Configuration group items are executed sequentially using the cancellation token provided by the caller.
     /// </summary>
-    /// <param name="projectList">需要执行的配置组项目。</param>
-    /// <param name="groupName">配置组名称。</param>
-    /// <param name="runtime">所属顶层任务使用的运行环境。</param>
-    /// <param name="ct">所属顶层任务的取消令牌。</param>
+    /// <param name="projectList">Configuration group items that need to be executed. </param>
+    /// <param name="groupName">Configuration group name. </param>
+    /// <param name="runtime">The running environment used by the top-level task to which <param name="runtime"> belongs. </param>
+    /// The cancellation token of the top-level task to which <param name="ct"> belongs. </param>
     public async Task RunMulti(GameRuntime runtime, IEnumerable<ScriptGroupProject> projectList, string? groupName, CancellationToken ct)
     {
-        groupName ??= "默认";
+        groupName ??= "Default";
         ct.ThrowIfCancellationRequested();
 
         var list = ReloadScriptProjects(projectList);
         
-        //恢复临时的跳过标志
+        //Restore temporary skip flag
         foreach (var scriptGroupProject in projectList)
         {
             scriptGroupProject.SkipFlag = false;
@@ -107,7 +107,7 @@ public partial class ScriptService : IScriptService
 
 
 
-        // // 针对JS 脚本，检查是否包含定时器操作
+        // // For JS script, check whether it contains timer operation
         // var jsProjects = ExtractJsProjects(list);
         // if (!hasTimer && jsProjects.Count > 0)
         // {
@@ -119,10 +119,10 @@ public partial class ScriptService : IScriptService
         {
             // if (hasTimer)
             // {
-            //     _logger.LogInformation("配置组 {Name} 包含实时任务操作调用", groupName);
+            //     _logger.LogInformation("Configuration group {Name} contains real-time task operation calls", groupName);
             // }
 
-            _logger.LogInformation("配置组 {Name} 加载完成，共{Cnt}个脚本，开始执行", groupName, list.Count);
+            _logger.LogInformation("Configuration group {Name} is loaded. A total of {Cnt} scripts are started.", groupName, list.Count);
         }
 
         // var timerOperation = hasTimer ? DispatcherTimerOperationEnum.UseCacheImageWithTriggerEmpty : DispatcherTimerOperationEnum.UseSelfCaptureImage;
@@ -130,10 +130,10 @@ public partial class ScriptService : IScriptService
         
         bool fisrt = true;
         var stopwatch = new Stopwatch();
-        // 月卡检测绑定本轮运行环境
+        // Monthly card detection is bound to the running environment of this round
         var blessingOfTheWelkinMoonTask = new BlessingOfTheWelkinMoonTask(runtime);
 
-        // 按配置组顺序执行任务，仍检查临时跳过标志、禁用状态、时段与周期规则。
+        // Execute tasks in the order of configured groups, still checking temporary skip flags, disabled status, period and period rules.
         foreach (var project in list)
         {
             if (project is { SkipFlag: true } || ShouldSkipTask(project))
@@ -141,11 +141,11 @@ public partial class ScriptService : IScriptService
                 continue;
             }
 
-            //月卡检测
+            //Monthly card detection
             await blessingOfTheWelkinMoonTask.Start(ct);
             if (project.Status != "Enabled")
             {
-                _logger.LogInformation("脚本 {Name} 状态为禁用，跳过执行", project.Name);
+                _logger.LogInformation("Script {Name} status is disabled and execution is skipped", project.Name);
                 continue;
             }
 
@@ -154,7 +154,7 @@ public partial class ScriptService : IScriptService
             if (fisrt)
             {
                 fisrt = false;
-                Notify.Event(NotificationEvent.GroupStart).Success($"配置组{groupName}启动");
+                Notify.Event(NotificationEvent.GroupStart).Success($"Configuration group {groupName}start");
             }
 
             for (var i = 0; i < project.RunNum; i++)
@@ -168,7 +168,7 @@ public partial class ScriptService : IScriptService
 
                     await ExecuteProject(runtime, project, ct);
 
-                    //多次执行时及时中断
+                    //Timely interruption when executing multiple times
                     if (project.RunNum > 1 && ShouldSkipTask(project))
                     {
                         continue;
@@ -180,20 +180,20 @@ public partial class ScriptService : IScriptService
                 }
                 catch (OperationCanceledException e)
                 {
-                    _logger.LogInformation("取消执行配置组: {Msg}", e.Message);
+                    _logger.LogInformation("Cancel execution configuration group: {Msg}", e.Message);
                     throw;
                 }
                 catch (Exception e)
                 {
-                    _logger.LogDebug(e, "执行脚本时发生异常");
-                    _logger.LogError("执行脚本时发生异常: {Msg}", e.Message);
+                    _logger.LogDebug(e, "An exception occurred while executing the script");
+                    _logger.LogError("An exception occurred while executing the script: {Msg}", e.Message);
                 }
                 finally
                 {
                     stopwatch.Stop();
                     var elapsedTime = TimeSpan.FromMilliseconds(stopwatch.ElapsedMilliseconds);
-                    // _logger.LogDebug("→ 脚本执行结束: {Name}, 耗时: {ElapsedMilliseconds} 毫秒", project.Name, stopwatch.ElapsedMilliseconds);
-                    _logger.LogInformation("→ 脚本执行结束: {Name}, 耗时: {Minutes}分{Seconds:0.000}秒", project.Name,
+                    // _logger.LogDebug("→ Script execution ended: {Name}, time taken: {ElapsedMilliseconds} milliseconds", project.Name, stopwatch.ElapsedMilliseconds);
+                    _logger.LogInformation("→ Script execution ended: {Name}, time taken: {Minutes}minutes{Seconds:0.000}seconds", project.Name,
                         elapsedTime.Hours * 60 + elapsedTime.Minutes, elapsedTime.TotalSeconds % 60);
                     _logger.LogInformation("------------------------------");
                 }
@@ -202,17 +202,17 @@ public partial class ScriptService : IScriptService
             }
         }
 
-        // 还原定时器
+        // Restore timer
         // TaskTriggerDispatcher.Instance().SetTriggers(GameTaskManager.LoadInitialTriggers());
 
         if (!string.IsNullOrEmpty(groupName))
         {
-            _logger.LogInformation("配置组 {Name} 执行结束", groupName);
+            _logger.LogInformation("Configuration group {Name} Execution ends", groupName);
         }
 
         if (!fisrt && !ct.IsCancellationRequested)
         {
-            Notify.Event(NotificationEvent.GroupEnd).Success($"配置组{groupName}结束");
+            Notify.Event(NotificationEvent.GroupEnd).Success($"Configuration group {groupName} ends");
         }
     }
 
@@ -279,7 +279,7 @@ public partial class ScriptService : IScriptService
     // }
 
     /// <summary>
-    /// 使用配置组所属顶层任务的令牌执行一个项目。
+    /// Execute a project using the token of the top-level task to which the configuration group belongs.
     /// </summary>
     private async Task ExecuteProject(GameRuntime runtime, ScriptGroupProject project, CancellationToken ct)
     {
@@ -288,10 +288,10 @@ public partial class ScriptService : IScriptService
         {
             if (project.Project == null)
             {
-                throw new Exception("Project 为空");
+                throw new Exception("Project is empty");
             }
 
-            _logger.LogInformation("→ 开始执行JS脚本: {Name}", project.Name);
+            _logger.LogInformation("→ Start executing JS script: {Name}", project.Name);
             var hasSettingsBeforeRun = project.JsScriptSettingsObject != null;
             try
             {
@@ -304,17 +304,17 @@ public partial class ScriptService : IScriptService
         }
         else if (project.Type == "KeyMouse")
         {
-            _logger.LogInformation("→ 开始执行键鼠脚本: {Name}", project.Name);
+            _logger.LogInformation("→ Start executing keyboard and mouse script: {Name}", project.Name);
             await project.Run(runtime, ct);
         }
         else if (project.Type == "Pathing")
         {
-            _logger.LogInformation("→ 开始执行地图追踪任务: {Name}", project.Name);
+            _logger.LogInformation("→ Start executing map tracking mission: {Name}", project.Name);
             await project.Run(runtime, ct);
         }
         else if (project.Type == "Shell")
         {
-            _logger.LogInformation("→ 开始执行shell: {Name}", project.Name);
+            _logger.LogInformation("→ Start executing shell: {Name}", project.Name);
             await project.Run(runtime, ct);
         }
     }
@@ -341,7 +341,7 @@ public partial class ScriptService : IScriptService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "保存JS脚本配置组失败: {GroupName}", scriptGroup.Name);
+            _logger.LogError(ex, "Failed to save JS script configuration group: {GroupName}", scriptGroup.Name);
         }
     }
 

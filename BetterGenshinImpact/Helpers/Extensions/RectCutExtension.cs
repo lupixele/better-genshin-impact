@@ -1,9 +1,9 @@
-﻿using OpenCvSharp;
+using OpenCvSharp;
 
 namespace BetterGenshinImpact.Helpers.Extensions;
 
 /// <summary>
-/// 按比列切割出对应比例区域的矩形
+/// Cut out a rectangle corresponding to the proportion area according to the proportion
 /// </summary>
 public static class RectCutExtension
 {

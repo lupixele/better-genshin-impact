@@ -5,7 +5,7 @@ using BetterGenshinImpact.ViewModel.Resin;
 
 namespace BetterGenshinImpact.View.Windows;
 
-/// <summary>树脂编辑弹窗的视图层入口，取消不返回草稿值。</summary>
+/// <summary>The view layer entrance of the resin editing pop-up window. Cancel will not return the draft value. </summary>
 public sealed class ResinSettingsDialogs : IResinSettingsDialogs
 {
     /// <inheritdoc />
@@ -28,7 +28,7 @@ public sealed class ResinSettingsDialogs : IResinSettingsDialogs
         return dialog.ShowDialog() == true ? editor.BuildValue() : null;
     }
 
-    /// <summary>优先使用活动窗口，使二级确认显示在打开入口的弹窗上方。</summary>
+    /// <summary>Prioritize the active window so that the secondary confirmation is displayed above the pop-up window that opens the entrance. </summary>
     private static Window? GetOwner()
         => Application.Current?.Windows.OfType<Window>().FirstOrDefault(window => window.IsActive)
            ?? Application.Current?.MainWindow;

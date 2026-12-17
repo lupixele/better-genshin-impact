@@ -65,7 +65,7 @@ public sealed class InstanceBootstrap : IDisposable
             {
                 initialConnection.Client.Dispose();
                 Environment.Exit(0);
-                throw new InvalidOperationException("当前实例已将启动请求转发给现有 BetterGI。");
+                throw new InvalidOperationException("The current instance has forwarded the launch request to an existing BetterGI.");
             }
 
             Current = new InstanceBootstrap(
@@ -114,10 +114,10 @@ public sealed class InstanceBootstrap : IDisposable
             if (initialConnection is null)
             {
                 Trace.TraceError(
-                    "无法连接当前用户的 BetterGI 根管道：{0}",
+                    "Unable to connect to current user's BetterGI root pipe: {0}",
                     rootPipeName);
                 Environment.Exit(0xFFFF);
-                throw new InvalidOperationException("无法连接当前用户的 BetterGI 根实例。");
+                throw new InvalidOperationException("Unable to connect to the current user's BetterGI root instance.");
             }
 
             if (initialConnection.Response.Disposition
@@ -125,7 +125,7 @@ public sealed class InstanceBootstrap : IDisposable
             {
                 initialConnection.Client.Dispose();
                 Environment.Exit(0);
-                throw new InvalidOperationException("当前实例已将启动请求转发给现有 BetterGI。");
+                throw new InvalidOperationException("The current instance has forwarded the launch request to an existing BetterGI.");
             }
 
             Current = new InstanceBootstrap(
@@ -139,21 +139,21 @@ public sealed class InstanceBootstrap : IDisposable
     }
 
     /// <summary>
-    /// 网页版实例的实例名互斥体，进程存活期间一直持有，进程退出时由系统释放。
-    /// 静态字段防止被 GC 回收；由启动线程（UI 线程）获取，线程一直存活
+    /// The instance name mutex of the web version instance is held while the process is alive and is released by the system when the process exits.
+    /// Static fields are prevented from being recycled by GC; they are obtained by the startup thread (UI thread) and the thread always survives
     /// </summary>
     private static Mutex? _webViewInstanceMutex;
 
     /// <summary>
-    /// 校验网页版实例名并获取实例名互斥体。名称缺失或不合法、同名实例已在运行时提示并退出进程。
-    /// 此时 WPF 尚未启动，提示使用 WinForms MessageBox（与 App 启动失败的兜底方式一致）
+    /// Verify the web version instance name and obtain the instance name mutex. The name is missing or illegal, and the instance with the same name has prompted and exited the process while running.
+    /// At this time, WPF has not been started yet, and it prompts to use WinForms MessageBox (the same as the method of explaining the failure of App startup)
     /// </summary>
     private static string AcquireWebViewInstanceName(CommandLineOptions options)
     {
         if (!WebViewInstanceStore.TryNormalizeName(options.InstanceName, out var name, out var error))
         {
             ShowStartupMessage(
-                $"网页版实例需要通过 {CommandLineOptions.InstanceNameArgument} 指定合法的实例名：{error}",
+                $"The web version instance needs to specify the legal instance name through {CommandLineOptions.InstanceNameArgument}: {error}",
                 System.Windows.Forms.MessageBoxIcon.Error);
             Environment.Exit(0xFFFF);
             throw new InvalidOperationException(error);
@@ -163,21 +163,21 @@ public sealed class InstanceBootstrap : IDisposable
         bool acquired;
         try
         {
-            // 应用内重启时旧进程还没退出，最多等它 15 秒（与 WaitForRestartSource 一致）
+            // When restarting within the application, the old process has not exited yet. Wait for it for up to 15 seconds (consistent with WaitForRestartSource).
             acquired = mutex.WaitOne(options.RestartFromProcessId is null ? 0 : 15_000);
         }
         catch (AbandonedMutexException)
         {
-            // 旧进程未释放就退出了，互斥体已归当前线程所有
+            // The old process exited without releasing it, and the mutex is owned by the current thread.
             acquired = true;
         }
 
         if (!acquired)
         {
             mutex.Dispose();
-            ShowStartupMessage($"网页版实例「{name}」已在运行。", System.Windows.Forms.MessageBoxIcon.Information);
+            ShowStartupMessage($"The web version instance '{name}' is already running.", System.Windows.Forms.MessageBoxIcon.Information);
             Environment.Exit(0);
-            throw new InvalidOperationException($"网页版实例「{name}」已在运行。");
+            throw new InvalidOperationException($"The web version instance '{name}' is already running.");
         }
 
         _webViewInstanceMutex = mutex;
@@ -192,7 +192,7 @@ public sealed class InstanceBootstrap : IDisposable
         }
         catch (Exception exception)
         {
-            Trace.TraceError("显示启动提示失败：{0}，原提示：{1}", exception.Message, message);
+            Trace.TraceError("Display startup prompt failed: {0}, original prompt: {1}", exception.Message, message);
         }
     }
 
@@ -225,12 +225,12 @@ public sealed class InstanceBootstrap : IDisposable
             if (!process.WaitForExit(milliseconds: 15_000))
             {
                 throw new TimeoutException(
-                    $"等待旧 BetterGI 进程 {restartFromProcessId.Value} 退出超时。");
+                    $"Timeout waiting for old BetterGI process {restartFromProcessId.Value} to exit.");
             }
         }
         catch (ArgumentException)
         {
-            // 旧进程已经退出。
+            // The old process has exited.
         }
     }
 
@@ -297,13 +297,13 @@ public sealed class InstanceBootstrap : IDisposable
                     {
                         client.Dispose();
                         throw new InvalidOperationException(
-                            response.ErrorMessage ?? response.ErrorCode ?? "根实例拒绝连接。");
+                            response.ErrorMessage ?? response.ErrorCode ?? "The root instance refused the connection.");
                     }
 
                     var openResponse =
                         response.Data?.ToObject<ConnectionOpenResponse>(
                             InstanceIpcProtocol.Serializer)
-                        ?? throw new InvalidDataException("根实例连接响应缺少数据。");
+                        ?? throw new InvalidDataException("The root instance connection response is missing data.");
                     return new InitialRootConnection(client, openResponse);
                 }
                 catch
@@ -319,7 +319,7 @@ public sealed class InstanceBootstrap : IDisposable
             {
                 Debug.WriteLine(exception);
                 Trace.TraceWarning(
-                    "连接 BetterGI 根管道失败，命名管道：{0}，原因：{1}",
+                    "Failed to connect to BetterGI root pipe, named pipe: {0}, reason: {1}",
                     pipeName,
                     exception.GetBaseException().Message);
             }
@@ -328,7 +328,7 @@ public sealed class InstanceBootstrap : IDisposable
             {
                 Debug.WriteLine(exception);
                 Trace.TraceError(
-                    "初始化 BetterGI 实例连接失败，命名管道：{0}，原因：{1}",
+                    "Failed to initialize BetterGI instance connection, named pipe: {0}, reason: {1}",
                     pipeName,
                     exception.GetBaseException().Message);
                 Environment.Exit(0xFFFF);
@@ -350,7 +350,7 @@ internal static class InstancePipeFactory
     {
         using var identity = WindowsIdentity.GetCurrent();
         var ownerSid = identity.User
-                       ?? throw new InvalidOperationException("无法取得当前 Windows 用户 SID。");
+                       ?? throw new InvalidOperationException("Unable to get current Windows user SID.");
         var networkSid = new SecurityIdentifier(WellKnownSidType.NetworkSid, null);
         var security = new PipeSecurity();
         security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);

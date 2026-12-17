@@ -11,17 +11,17 @@ using CommunityToolkit.Mvvm.Input;
 namespace BetterGenshinImpact.ViewModel.Pages.View;
 
 /// <summary>
-/// 设置页“网络与代理”：代理模式、自定义代理地址与绕过列表、连接测试
+/// Settings page "Network and Proxy": proxy mode, custom proxy address and bypass list, connection test
 /// </summary>
 public partial class NetworkSettingsViewModel : ObservableObject
 {
     /// <summary>
-    /// 网络设置
+    /// Network settings
     /// </summary>
     private readonly NetworkConfig _config;
 
     /// <summary>
-    /// 连接测试
+    /// Connection test
     /// </summary>
     private readonly NetworkDiagnostics _diagnostics;
 
@@ -38,17 +38,17 @@ public partial class NetworkSettingsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 代理模式选项
+    /// Proxy mode options
     /// </summary>
     public IReadOnlyList<KeyValuePair<NetworkProxyMode, string>> ProxyModes { get; } =
     [
-        new(NetworkProxyMode.System, "跟随系统代理"),
-        new(NetworkProxyMode.None, "不使用代理"),
-        new(NetworkProxyMode.Custom, "自定义代理"),
+        new(NetworkProxyMode.System, "Follow system agent"),
+        new(NetworkProxyMode.None, "Not using a proxy"),
+        new(NetworkProxyMode.Custom, "Custom proxy"),
     ];
 
     /// <summary>
-    /// 当前代理模式，修改后立即写入配置
+    /// Current proxy mode, write configuration immediately after modification
     /// </summary>
     public NetworkProxyMode ProxyMode
     {
@@ -74,56 +74,56 @@ public partial class NetworkSettingsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 是否为自定义代理模式，决定是否显示地址和绕过列表
+    /// Whether it is a custom proxy mode, determines whether to display the address and bypass list
     /// </summary>
     public bool IsCustomMode => ProxyMode == NetworkProxyMode.Custom;
 
     /// <summary>
-    /// 当前模式名称，显示在卡片标题右侧
+    /// The name of the current mode, displayed to the right of the card title
     /// </summary>
     public string ModeText => ProxyModes.First(mode => mode.Key == ProxyMode).Value;
 
     /// <summary>
-    /// 当前模式的说明
+    /// Description of the current mode
     /// </summary>
     public string ModeDescription => ProxyMode switch
     {
-        NetworkProxyMode.None => "所有请求直接连接",
-        NetworkProxyMode.Custom => "使用下方填写的代理地址",
-        _ => "使用 Windows 设置中的代理",
+        NetworkProxyMode.None => "All requests connect directly",
+        NetworkProxyMode.Custom => "Use the proxy address entered below",
+        _ => "Use a proxy in Windows settings",
     };
 
     /// <summary>
-    /// 代理地址输入框的文字；校验通过后才写入配置
+    /// The text of the proxy address input box; the configuration will be written only after passing the verification.
     /// </summary>
     [ObservableProperty]
     private string _proxyAddressText;
 
     /// <summary>
-    /// 代理地址的错误提示；为 null 时不显示
+    /// Error message for proxy address; not displayed when null
     /// </summary>
     [ObservableProperty]
     private string? _proxyAddressError;
 
     /// <summary>
-    /// 绕过列表输入框的文字
+    /// Bypass text in list input box
     /// </summary>
     [ObservableProperty]
     private string _bypassListText;
 
     /// <summary>
-    /// 是否正在测试连接
+    /// Is the connection being tested?
     /// </summary>
     [ObservableProperty]
     private bool _isTesting;
 
     /// <summary>
-    /// 连接测试结果
+    /// Connection test results
     /// </summary>
     public ObservableCollection<NetworkTestResult> TestResults { get; } = [];
 
     /// <summary>
-    /// 提交代理地址：合法才写入配置；不合法时显示原因，配置保留上一次的合法值，避免输错一个字符就让所有请求失败
+    /// Submit proxy address: Only write the configuration if it is legal; if it is illegal, the reason will be displayed, and the configuration will retain the last legal value to avoid inputting a wrong character and causing all requests to fail.
     /// </summary>
     [RelayCommand]
     private void CommitProxyAddress()
@@ -136,11 +136,11 @@ public partial class NetworkSettingsViewModel : ObservableObject
             return;
         }
 
-        ProxyAddressError = string.IsNullOrWhiteSpace(ProxyAddressText) ? "请填写代理地址，填写前所有请求直接连接" : error;
+        ProxyAddressError = string.IsNullOrWhiteSpace(ProxyAddressText) ? "Please fill in the proxy address. All requests before filling in will be connected directly." : error;
     }
 
     /// <summary>
-    /// 提交绕过列表
+    /// Submit bypass list
     /// </summary>
     [RelayCommand]
     private void CommitBypassList()
@@ -149,7 +149,7 @@ public partial class NetworkSettingsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 用当前设置测试连接；先提交输入框中尚未提交的修改
+    /// Test the connection with the current settings; commit any uncommitted changes in the input box first
     /// </summary>
     [RelayCommand]
     private async Task TestConnectionAsync()

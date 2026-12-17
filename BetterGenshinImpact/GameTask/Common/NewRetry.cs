@@ -16,11 +16,11 @@ namespace BetterGenshinImpact.GameTask.Common;
 public static class NewRetry
 {
     /// <summary>
-    /// 重试指定操作，若抛出 RetryException 则在指定间隔后重试，最多尝试 maxAttemptCount 次。
+    /// Retry the specified operation. If a RetryException is thrown, it will be retried after the specified interval, up to maxAttemptCount times.
     /// </summary>
-    /// <param name="action">要执行的操作</param>
-    /// <param name="retryInterval">重试间隔</param>
-    /// <param name="maxAttemptCount">最大尝试次数</param>
+    /// <param name="action">Action to be performed</param>
+    /// <param name="retryInterval">Retry interval</param>
+    /// <param name="maxAttemptCount">Maximum number of attempts</param>
     public static void Do(Action action, TimeSpan retryInterval, int maxAttemptCount = 3)
     {
         _ = Do<object?>(() =>
@@ -31,13 +31,13 @@ public static class NewRetry
     }
 
     /// <summary>
-    /// 重试指定操作，若抛出 RetryException 则在指定间隔后重试，最多尝试 maxAttemptCount 次，返回操作结果。
+    /// Retry the specified operation. If a RetryException is thrown, it will be retried after the specified interval. It will try maxAttemptCount times at most and return the operation result.
     /// </summary>
-    /// <typeparam name="T">返回值类型</typeparam>
-    /// <param name="action">要执行的操作</param>
-    /// <param name="retryInterval">重试间隔</param>
-    /// <param name="maxAttemptCount">最大尝试次数</param>
-    /// <returns>操作结果</returns>
+    /// <typeparam name="T">Return value type</typeparam>
+    /// <param name="action">Action to be performed</param>
+    /// <param name="retryInterval">Retry interval</param>
+    /// <param name="maxAttemptCount">Maximum number of attempts</param>
+    /// <returns>Operation result</returns>
     public static T Do<T>(Func<T> action, TimeSpan retryInterval, int maxAttemptCount = 3)
     {
         List<System.Exception> exceptions = [];
@@ -68,14 +68,14 @@ public static class NewRetry
     }
 
     /// <summary>
-    /// 重试执行 action，直到返回 true 或达到最大重试次数。
+    /// Retries executing the action until true is returned or the maximum number of retries is reached.
     /// </summary>
-    /// <param name="runtime">运行环境</param>
-    /// <param name="action">判断条件</param>
-    /// <param name="ct">取消令牌</param>
-    /// <param name="retryTimes">最大重试次数</param>
-    /// <param name="delayMs">每次重试间隔（毫秒）</param>
-    /// <returns>是否成功</returns>
+    /// <param name="runtime">Operating environment</param>
+    /// <param name="action">Judgment condition</param>
+    /// <param name="ct">Cancel token</param>
+    /// <param name="retryTimes">Maximum number of retries</param>
+    /// <param name="delayMs">Each retry interval (milliseconds) </param>
+    /// <returns>Success</returns>
     public static async Task<bool> WaitForAction(GameRuntime runtime, Func<bool> action, CancellationToken ct, int retryTimes = 10, int delayMs = 1000)
     {
         for (var i = 0; i < retryTimes; i++)
@@ -91,14 +91,14 @@ public static class NewRetry
     }
 
     /// <summary>
-    /// 重试执行异步 action，直到返回 true 或达到最大重试次数。
+    /// Retries execution of an asynchronous action until true is returned or the maximum number of retries is reached.
     /// </summary>
-    /// <param name="runtime">运行环境</param>
-    /// <param name="action">判断条件（异步）</param>
-    /// <param name="ct">取消令牌</param>
-    /// <param name="retryTimes">最大重试次数</param>
-    /// <param name="delayMs">每次重试间隔（毫秒）</param>
-    /// <returns>是否成功</returns>
+    /// <param name="runtime">Operating environment</param>
+    /// <param name="action">Judgment condition (asynchronous) </param>
+    /// <param name="ct">Cancel token</param>
+    /// <param name="retryTimes">Maximum number of retries</param>
+    /// <param name="delayMs">Each retry interval (milliseconds) </param>
+    /// <returns>Success</returns>
     public static async Task<bool> WaitForAction(GameRuntime runtime, Func<Task<bool>> action, CancellationToken ct, int retryTimes = 10, int delayMs = 1000)
     {
         for (var i = 0; i < retryTimes; i++)
@@ -114,15 +114,15 @@ public static class NewRetry
     }
 
     /// <summary>
-    /// 重试直到某个元素出现，可执行键盘或鼠标操作。
+    /// Retries until an element appears, performing keyboard or mouse operations.
     /// </summary>
-    /// <param name="runtime">运行环境</param>
-    /// <param name="recognitionObject">要识别的目标对象</param>
-    /// <param name="retryAction">每次重试时执行的操作</param>
-    /// <param name="ct">取消令牌</param>
-    /// <param name="maxAttemptCount">最大尝试次数</param>
-    /// <param name="retryInterval">重试间隔(毫秒)</param>
-    /// <returns>是否成功找到元素</returns>
+    /// <param name="runtime">Operating environment</param>
+    /// <param name="recognitionObject">Target object to be recognized</param>
+    /// <param name="retryAction">Action performed on each retry</param>
+    /// <param name="ct">Cancel token</param>
+    /// <param name="maxAttemptCount">Maximum number of attempts</param>
+    /// <param name="retryInterval">Retry interval (milliseconds)</param>
+    /// <returns> Whether element </returns> was successfully found
     public static async Task<bool> WaitForElementAppear(
         GameRuntime runtime,
         RecognitionObject recognitionObject,
@@ -136,17 +136,17 @@ public static class NewRetry
         {
             if (ct.IsCancellationRequested) return false;
 
-            // 执行重试操作（如按键）
+            // Perform retry operations (such as key presses)
             retryAction?.Invoke();
 
-            // 等待指定时间
+            // Wait for specified time
             await runtime.Delay(retryInterval, ct);
 
-            // 截图并查找元素
+            // Take a screenshot and find elements
             using var screen = runtime.CaptureToRectArea();
             using var result = screen.Find(recognitionObject);
 
-            // 元素已出现
+            // element has appeared
             if (!result.IsEmpty())
             {
                 return true;
@@ -157,15 +157,15 @@ public static class NewRetry
     }
 
     /// <summary>
-    /// 重试直到某个元素消失，可执行键盘或鼠标操作。
+    /// Retry until an element disappears, using keyboard or mouse operations.
     /// </summary>
-    /// <param name="runtime">运行环境</param>
-    /// <param name="recognitionObject">要识别的目标对象</param>
-    /// <param name="retryAction">每次重试时执行的操作</param>
-    /// <param name="ct">取消令牌</param>
-    /// <param name="maxAttemptCount">最大尝试次数</param>
-    /// <param name="retryInterval">重试间隔(毫秒)</param>
-    /// <returns>是否成功等待元素消失</returns>
+    /// <param name="runtime">Operating environment</param>
+    /// <param name="recognitionObject">Target object to be recognized</param>
+    /// <param name="retryAction">Action performed on each retry</param>
+    /// <param name="ct">Cancel token</param>
+    /// <param name="maxAttemptCount">Maximum number of attempts</param>
+    /// <param name="retryInterval">Retry interval (milliseconds)</param>
+    /// <returns>Whether it is successful or not, wait for the element to disappear</returns>
     public static async Task<bool> WaitForElementDisappear(
         GameRuntime runtime,
         RecognitionObject recognitionObject,
@@ -178,17 +178,17 @@ public static class NewRetry
         {
             if (ct.IsCancellationRequested) return false;
 
-            // 执行重试操作（如按键）
+            // Perform retry operations (such as key presses)
             retryAction?.Invoke();
 
-            // 等待指定时间
+            // Wait for specified time
             await runtime.Delay(retryInterval, ct);
 
-            // 截图并查找元素
+            // Take a screenshot and find elements
             using var screen = runtime.CaptureToRectArea();
             using var result = screen.Find(recognitionObject);
 
-            // 元素已消失
+            // Element has disappeared
             if (result.IsEmpty())
             {
                 return true;
@@ -201,7 +201,7 @@ public static class NewRetry
     public static async Task<bool> WaitForElementDisappear(
         GameRuntime runtime,
         RecognitionObject recognitionObject,
-        Action<ImageRegion> retryAction, // 接收截图的回调
+        Action<ImageRegion> retryAction, // Callback for receiving screenshots
         CancellationToken ct,
         int maxAttemptCount = 10,
         int retryInterval = 1000)
@@ -210,17 +210,17 @@ public static class NewRetry
         {
             if (ct.IsCancellationRequested) return false;
 
-            // 截图并查找元素
+            // Take a screenshot and find elements
             using var screen = runtime.CaptureToRectArea();
             using var result = screen.Find(recognitionObject);
 
-            // 元素已消失
+            // Element has disappeared
             if (result.IsEmpty()) return true;
 
-            // 执行重试操作（传入当前截图）
+            // Perform a retry operation (pass in the current screenshot)
             retryAction?.Invoke(screen);
 
-            // 等待指定时间
+            // Wait for specified time
             await runtime.Delay(retryInterval, ct);
         }
 

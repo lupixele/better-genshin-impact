@@ -3,35 +3,35 @@ using System;
 namespace BetterGenshinImpact.GameTask.AutoCombo.ComboBuild;
 
 /// <summary>
-/// 自动连招建树可用的 LLM 服务商。
+/// Automatically recruit available LLM service providers.
 ///
-/// 取值会写入配置 JSON，属于持久化数据，已有取值不可改动，只能新增。
+/// The value will be written to the configuration JSON, which is persistent data. Existing values ​​cannot be changed and can only be added.
 /// </summary>
 public static class AutoComboLlmProvider
 {
     /// <summary>
-    /// OpenAI 兼容端点（/chat/completions）。可指向任意兼容服务，也可指向本机模型。
+    /// OpenAI compatible endpoint (/chat/completions). Can point to any compatible service, or to the native model.
     /// </summary>
     public const string OpenAiCompatible = "openai";
 
     /// <summary>
-    /// Anthropic 官方 Messages API。
+    /// Anthropic official Messages API.
     /// </summary>
     public const string Anthropic = "anthropic";
 
     /// <summary>
-    /// 发鱼站：OpenAI 兼容端点，服务地址与密钥均可留空，提示词与工具由网关按清单重建。
+    /// Fayu Station: OpenAI compatible endpoint, service address and key can be left blank, prompt words and tools are rebuilt by the gateway according to the list.
     /// </summary>
     public const string FishRelief = "fishrelief";
 
     /// <summary>
-    /// 未配置、或配置了当前版本不认识的取值时使用的服务商。
-    /// 用 OpenAI 兼容端点作为默认值，可让升级前只填了服务地址的旧配置继续按原行为工作。
+    /// The service provider used when it is not configured or configured with a value that is not recognized by the current version.
+    /// Using the OpenAI compatible endpoint as the default value allows the old configuration that only filled in the service address before the upgrade to continue to work as expected.
     /// </summary>
     public const string Default = OpenAiCompatible;
 
     /// <summary>
-    /// 把配置中的取值收敛到受支持的集合，未知取值一律按默认服务商处理。
+    /// Convergence the values ​​in the configuration to a supported set, and unknown values ​​​​will be processed by the default service provider.
     /// </summary>
     public static string Normalize(string? provider)
     {

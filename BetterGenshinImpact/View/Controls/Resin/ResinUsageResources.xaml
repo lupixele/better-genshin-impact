@@ -1,7 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
-    <!-- 只共用摘要和校验提示；设置行、卡片、间距及按钮由各宿主页面决定。 -->
+    <!-- Only the summary and validation prompts are shared; setting rows, cards, spacing, and buttons is determined by each host page. -->
     <DataTemplate x:Key="ResinUsageSummaryTemplate">
         <Grid>
             <TextBlock Text="{Binding Summary, Mode=OneWay}" TextWrapping="Wrap">

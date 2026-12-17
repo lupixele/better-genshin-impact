@@ -6,31 +6,31 @@ using BetterGenshinImpact.GameTask.Common.Map.Maps.Base;
 namespace BetterGenshinImpact.Core.Config;
 
 /// <summary>
-/// 脚本配置
+/// Script configuration
 /// </summary>
 [Serializable]
 public partial class DevConfig : ObservableObject
 {
-    // 录制地图名称
+    // Record map name
     [ObservableProperty]
     private string _recordMapName = MapTypes.Teyvat.ToString();
 
-    // Recognition 模板制作工具最近使用的配置文件
+    // Recognition Template Maker recently used configuration files
     [ObservableProperty]
     private string _recognitionJsonPath = "";
 
     /// <summary>
-    /// Recognition 模板制作工具最近使用的配置文件历史，按最近使用顺序保存，最多 10 条。
+    /// Recognition The history of configuration files recently used by the template making tool, saved in order of recent use, up to 10 items.
     /// </summary>
     [ObservableProperty]
     private List<string> _recognitionJsonPathHistory = [];
 
-    // Recognition 模板制作工具最近使用的 Assets 根目录
+    // The Assets root directory recently used by Recognition Template Maker
     [ObservableProperty]
     private string _recognitionAssetsRootPath = "";
 
     /// <summary>
-    /// Recognition 模板制作工具最近使用的输出文件夹历史，按最近使用顺序保存，最多 10 条。
+    /// Recognition The output folder history recently used by the template making tool, saved in order of recent use, up to 10 items.
     /// </summary>
     [ObservableProperty]
     private List<string> _recognitionAssetsRootPathHistory = [];

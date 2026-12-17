@@ -9,7 +9,7 @@ using MessageBoxResult = System.Windows.MessageBoxResult;
 namespace BetterGenshinImpact.View.Windows;
 
 /// <summary>
-/// 背景跟随主题的消息对话框，兼容旧 MessageBox API
+/// Message dialog box with background following theme, compatible with old MessageBox API
 /// </summary>
 public partial class ThemedMessageBox : FluentWindow
 {
@@ -17,7 +17,7 @@ public partial class ThemedMessageBox : FluentWindow
     private MessageBoxButton _buttonType;
 
     /// <summary>
-    /// 消息框图标类型
+    /// Message box icon type
     /// </summary>
     public enum MessageBoxIcon
     {
@@ -30,13 +30,13 @@ public partial class ThemedMessageBox : FluentWindow
     }
 
     /// <summary>
-    /// 初始化主题色消息对话框
+    /// Initialize theme color message dialog box
     /// </summary>
     private ThemedMessageBox()
     {
         InitializeComponent();
 
-        // 注册事件
+        // Register event
         SourceInitialized += OnSourceInitialized;
         Closed += OnClosed;
     }
@@ -48,7 +48,7 @@ public partial class ThemedMessageBox : FluentWindow
 
     private void OnClosed(object? sender, EventArgs e)
     {
-        // 如果没有明确设置结果，根据按钮类型返回默认的关闭结果
+        // If no result is explicitly set, returns the default close result based on the button type.
         if (_result == MessageBoxResult.None)
         {
             _result = _buttonType switch
@@ -63,7 +63,7 @@ public partial class ThemedMessageBox : FluentWindow
     }
 
     /// <summary>
-    /// 显示对话框并返回结果
+    /// Show dialog box and return results
     /// </summary>
     private MessageBoxResult ShowDialogWithResult()
     {
@@ -74,7 +74,7 @@ public partial class ThemedMessageBox : FluentWindow
 
     private void PrimaryButton_Click(object sender, RoutedEventArgs e)
     {
-        // 根据按钮类型返回正确的主按钮结果
+        // Returns the correct primary button result based on the button type
         _result = _buttonType switch
         {
             MessageBoxButton.OK => MessageBoxResult.OK,
@@ -88,7 +88,7 @@ public partial class ThemedMessageBox : FluentWindow
 
     private void SecondaryButton_Click(object sender, RoutedEventArgs e)
     {
-        // 根据按钮类型返回正确的次按钮结果
+        // Returns the correct secondary button result based on the button type
         _result = _buttonType switch
         {
             MessageBoxButton.OKCancel => MessageBoxResult.Cancel,
@@ -101,29 +101,29 @@ public partial class ThemedMessageBox : FluentWindow
 
     private void CloseButton_Click(object sender, RoutedEventArgs e)
     {
-        // 关闭按钮仅在 YesNoCancel 时显示，始终返回 Cancel
+        // Close button only shows when YesNoCancel, always returns Cancel
         _result = MessageBoxResult.Cancel;
         Close();
     }
 
     /// <summary>
-    /// 显示自定义消息框
+    /// Show custom message box
     /// </summary>
-    /// <param name="content">消息内容</param>
-    /// <param name="title">标题</param>
-    /// <param name="button">按钮类型</param>
-    /// <param name="icon">图标类型</param>
-    /// <param name="defaultResult">默认结果</param>
-    /// <param name="owner">父窗口</param>
-    /// <returns>用户选择的结果</returns>
+    /// <param name="content">Message content</param>
+    /// <param name="title">Title</param>
+    /// <param name="button">Button Type</param>
+    /// <param name="icon">Icon Type</param>
+    /// <param name="defaultResult">Default result</param>
+    /// <param name="owner">Parent window</param>
+    /// <returns>Results selected by user</returns>
     /// <remarks>
-    /// 此方法必须在 UI 线程上调用。它会阻塞调用线程直到用户关闭对话框。
-    /// 对话框使用 ShowDialog() 显示，内部会创建嵌套消息循环来处理用户交互。
-    /// 如果需要从非 UI 线程调用，请使用 ShowAsync 方法。
+    /// This method must be called on the UI thread. It blocks the calling thread until the user closes the dialog box.
+    /// Dialogs are displayed using ShowDialog(), which internally creates a nested message loop to handle user interaction.
+    /// If you need to call from a non-UI thread, use the ShowAsync method.
     /// </remarks>
     public static MessageBoxResult Show(
         string content,
-        string title = "提示",
+        string title = "hint",
         MessageBoxButton button = MessageBoxButton.OK,
         MessageBoxIcon icon = MessageBoxIcon.Information,
         MessageBoxResult defaultResult = MessageBoxResult.None,
@@ -134,7 +134,7 @@ public partial class ThemedMessageBox : FluentWindow
             Title = title
         };
 
-        // 设置父窗口，需要防止将自己设置为父窗口，以及处理 MainWindow 未初始化的情况
+        // To set the parent window, you need to prevent yourself from being set as the parent window and handle the situation when MainWindow is not initialized.
         if (owner != null && owner != messageBox)
         {
             messageBox.Owner = owner;
@@ -144,13 +144,13 @@ public partial class ThemedMessageBox : FluentWindow
             messageBox.Owner = Application.Current.MainWindow;
         }
 
-        // 设置消息内容
+        // Set message content
         messageBox.MessageTextBlock.Text = content;
 
-        // 设置图标
+        // settings icon
         SetIcon(messageBox, icon);
 
-        // 设置按钮并保存按钮类型
+        // Set button and save button type
         messageBox._buttonType = button;
         SetButtons(messageBox, button);
         SetDefaultButton(messageBox, defaultResult);
@@ -159,7 +159,7 @@ public partial class ThemedMessageBox : FluentWindow
         return result == MessageBoxResult.None ? defaultResult : result;
     }
 
-    /// <summary>显式默认结果同时决定 Enter 和初始焦点；未指定时保留原有行为。</summary>
+    /// <summary>The explicit default determines both Enter and initial focus; retains the original behavior when not specified. </summary>
     private static void SetDefaultButton(ThemedMessageBox messageBox, MessageBoxResult defaultResult)
     {
         var target = defaultResult switch
@@ -176,23 +176,23 @@ public partial class ThemedMessageBox : FluentWindow
     }
 
     /// <summary>
-    /// 异步显示主题色消息框
+    /// Display theme color message box asynchronously
     /// </summary>
-    /// <param name="content">消息内容</param>
-    /// <param name="title">标题</param>
-    /// <param name="button">按钮类型</param>
-    /// <param name="icon">图标类型</param>
-    /// <param name="defaultResult">默认结果</param>
-    /// <param name="owner">父窗口</param>
-    /// <returns>用户选择结果的 Task</returns>
+    /// <param name="content">Message content</param>
+    /// <param name="title">Title</param>
+    /// <param name="button">Button Type</param>
+    /// <param name="icon">Icon Type</param>
+    /// <param name="defaultResult">Default result</param>
+    /// <param name="owner">Parent window</param>
+    /// <returns>Task</returns> of user selection result
     /// <remarks>
-    /// 此方法可以从任何线程安全调用。它会将对话框的显示调度到 UI 线程，
-    /// 并返回一个 Task 以便调用者可以 await 等待用户响应。
-    /// 推荐在异步上下文中使用此方法以避免阻塞调用线程。
+    /// This method can be called safely from any thread. It schedules the display of the dialog box to the UI thread,
+    /// And returns a Task so that the caller can await a user response.
+    /// It is recommended to use this method in an asynchronous context to avoid blocking the calling thread.
     /// </remarks>
     public static Task<MessageBoxResult> ShowAsync(
         string content,
-        string title = "提示",
+        string title = "hint",
         MessageBoxButton button = MessageBoxButton.OK,
         MessageBoxIcon icon = MessageBoxIcon.Information,
         MessageBoxResult defaultResult = MessageBoxResult.None,
@@ -203,7 +203,7 @@ public partial class ThemedMessageBox : FluentWindow
     }
 
     /// <summary>
-    /// 设置图标
+    /// settings icon
     /// </summary>
     private static void SetIcon(ThemedMessageBox messageBox, MessageBoxIcon icon)
     {
@@ -253,30 +253,30 @@ public partial class ThemedMessageBox : FluentWindow
         switch (button)
         {
             case MessageBoxButton.OK:
-                messageBox.PrimaryButton.Content = "确定";
+                messageBox.PrimaryButton.Content = "OK";
                 messageBox.PrimaryButton.Visibility = Visibility.Visible;
                 break;
 
             case MessageBoxButton.OKCancel:
-                messageBox.PrimaryButton.Content = "确定";
+                messageBox.PrimaryButton.Content = "OK";
                 messageBox.PrimaryButton.Visibility = Visibility.Visible;
-                messageBox.SecondaryButton.Content = "取消";
+                messageBox.SecondaryButton.Content = "Cancel";
                 messageBox.SecondaryButton.Visibility = Visibility.Visible;
                 break;
 
             case MessageBoxButton.YesNo:
-                messageBox.PrimaryButton.Content = "是";
+                messageBox.PrimaryButton.Content = "Yes";
                 messageBox.PrimaryButton.Visibility = Visibility.Visible;
-                messageBox.SecondaryButton.Content = "否";
+                messageBox.SecondaryButton.Content = "No";
                 messageBox.SecondaryButton.Visibility = Visibility.Visible;
                 break;
 
             case MessageBoxButton.YesNoCancel:
-                messageBox.PrimaryButton.Content = "是";
+                messageBox.PrimaryButton.Content = "Yes";
                 messageBox.PrimaryButton.Visibility = Visibility.Visible;
-                messageBox.SecondaryButton.Content = "否";
+                messageBox.SecondaryButton.Content = "No";
                 messageBox.SecondaryButton.Visibility = Visibility.Visible;
-                messageBox.CloseButton.Content = "取消";
+                messageBox.CloseButton.Content = "Cancel";
                 messageBox.CloseButton.Visibility = Visibility.Visible;
                 break;
         }
@@ -285,15 +285,15 @@ public partial class ThemedMessageBox : FluentWindow
     #region Error 方法
 
     /// <summary>
-    /// 显示错误消息框（同步，阻塞调用）
+    /// Show error message box (synchronous, blocking call)
     /// </summary>
-    public static void Error(string message, string title = "错误") =>
+    public static void Error(string message, string title = "mistake") =>
         Show(message, title, MessageBoxButton.OK, MessageBoxIcon.Error);
 
     public static MessageBoxResult Error(string message, string title, MessageBoxButton button, MessageBoxResult defaultResult = MessageBoxResult.None) =>
         Show(message, title, button, MessageBoxIcon.Error, defaultResult);
 
-    public static Task<MessageBoxResult> ErrorAsync(string message, string title = "错误") =>
+    public static Task<MessageBoxResult> ErrorAsync(string message, string title = "mistake") =>
         ShowAsync(message, title, MessageBoxButton.OK, MessageBoxIcon.Error);
 
     public static Task<MessageBoxResult> ErrorAsync(string message, string title, MessageBoxButton button, MessageBoxResult defaultResult = MessageBoxResult.None) =>
@@ -304,15 +304,15 @@ public partial class ThemedMessageBox : FluentWindow
     #region Warning 方法
 
     /// <summary>
-    /// 显示警告消息框（同步，阻塞调用）
+    /// Show warning message box (synchronous, blocking calls)
     /// </summary>
-    public static void Warning(string message, string title = "警告") =>
+    public static void Warning(string message, string title = "warn") =>
         Show(message, title, MessageBoxButton.OK, MessageBoxIcon.Warning);
 
     public static MessageBoxResult Warning(string message, string title, MessageBoxButton button, MessageBoxResult defaultResult = MessageBoxResult.None) =>
         Show(message, title, button, MessageBoxIcon.Warning, defaultResult);
 
-    public static Task<MessageBoxResult> WarningAsync(string message, string title = "警告") =>
+    public static Task<MessageBoxResult> WarningAsync(string message, string title = "warn") =>
         ShowAsync(message, title, MessageBoxButton.OK, MessageBoxIcon.Warning);
 
     public static Task<MessageBoxResult> WarningAsync(string message, string title, MessageBoxButton button, MessageBoxResult defaultResult = MessageBoxResult.None) =>
@@ -323,15 +323,15 @@ public partial class ThemedMessageBox : FluentWindow
     #region Information 方法
 
     /// <summary>
-    /// 显示信息消息框（同步，阻塞调用）
+    /// Show information message box (synchronous, blocking call)
     /// </summary>
-    public static void Information(string message, string title = "信息") =>
+    public static void Information(string message, string title = "information") =>
         Show(message, title, MessageBoxButton.OK, MessageBoxIcon.Information);
 
     public static MessageBoxResult Information(string message, string title, MessageBoxButton button, MessageBoxResult defaultResult = MessageBoxResult.None) =>
         Show(message, title, button, MessageBoxIcon.Information, defaultResult);
 
-    public static Task<MessageBoxResult> InformationAsync(string message, string title = "信息") =>
+    public static Task<MessageBoxResult> InformationAsync(string message, string title = "information") =>
         ShowAsync(message, title, MessageBoxButton.OK, MessageBoxIcon.Information);
 
     public static Task<MessageBoxResult> InformationAsync(string message, string title, MessageBoxButton button, MessageBoxResult defaultResult = MessageBoxResult.None) =>
@@ -342,15 +342,15 @@ public partial class ThemedMessageBox : FluentWindow
     #region Success 方法
 
     /// <summary>
-    /// 显示成功消息框（同步，阻塞调用）
+    /// Show success message box (synchronous, blocking call)
     /// </summary>
-    public static void Success(string message, string title = "成功") =>
+    public static void Success(string message, string title = "success") =>
         Show(message, title, MessageBoxButton.OK, MessageBoxIcon.Success);
 
     public static MessageBoxResult Success(string message, string title, MessageBoxButton button, MessageBoxResult defaultResult = MessageBoxResult.None) =>
         Show(message, title, button, MessageBoxIcon.Success, defaultResult);
 
-    public static Task<MessageBoxResult> SuccessAsync(string message, string title = "成功") =>
+    public static Task<MessageBoxResult> SuccessAsync(string message, string title = "success") =>
         ShowAsync(message, title, MessageBoxButton.OK, MessageBoxIcon.Success);
 
     public static Task<MessageBoxResult> SuccessAsync(string message, string title, MessageBoxButton button, MessageBoxResult defaultResult = MessageBoxResult.None) =>
@@ -363,7 +363,7 @@ public partial class ThemedMessageBox : FluentWindow
     public static MessageBoxResult Question(string message, string title, MessageBoxButton button, MessageBoxResult defaultResult = MessageBoxResult.None) =>
         Show(message, title, button, MessageBoxIcon.Question, defaultResult);
 
-    public static Task<MessageBoxResult> QuestionAsync(string message, string title = "确认") =>
+    public static Task<MessageBoxResult> QuestionAsync(string message, string title = "Confirm") =>
         ShowAsync(message, title, MessageBoxButton.YesNo, MessageBoxIcon.Question);
 
     public static Task<MessageBoxResult> QuestionAsync(string message, string title, MessageBoxButton button, MessageBoxResult defaultResult = MessageBoxResult.None) =>

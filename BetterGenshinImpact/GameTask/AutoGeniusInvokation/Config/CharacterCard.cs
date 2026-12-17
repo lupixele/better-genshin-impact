@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.GameTask.AutoGeniusInvokation.Model;
+using BetterGenshinImpact.GameTask.AutoGeniusInvokation.Model;
 using BetterGenshinImpact.GameTask.Common;
 using Microsoft.Extensions.Logging;
 using System;
@@ -10,23 +10,23 @@ namespace BetterGenshinImpact.GameTask.AutoGeniusInvokation.Config;
 public class CostItem
 {
     /// <summary>
-    /// 唯一id
+    /// unique id
     /// </summary>
     public int Id { get; set; }
 
     /// <summary>
-    /// 类型名
+    /// Type name
     /// </summary>
     public string NameEn { get; set; } = string.Empty;
 
     /// <summary>
-    /// unaligned_element	无色元素
-    /// energy	充能
+    /// unaligned_element colorless element
+    /// energy charge
     /// </summary>
     public string Type { get; set; } = string.Empty;
 
     /// <summary>
-    /// 消耗多少
+    /// How much to consume
     /// </summary>
     public int Count { get; set; }
 }
@@ -40,7 +40,7 @@ public class SkillsItem
     public string NameEn { get; set; } = string.Empty;
 
     /// <summary>
-    /// 流天射术
+    /// Flowing Sky Shooting Technique
     /// </summary>
     public string Name { get; set; } = string.Empty;
 
@@ -59,7 +59,7 @@ public class SkillsItem
 public class CharacterCard
 {
     /// <summary>
-    /// 唯一id
+    /// unique id
     /// </summary>
     public int Id { get; set; }
 
@@ -74,7 +74,7 @@ public class CharacterCard
     public string Type { get; set; } = string.Empty;
 
     /// <summary>
-    /// 甘雨
+    /// Ganyu
     /// </summary>
     public string Name { get; set; } = string.Empty;
 
@@ -89,12 +89,12 @@ public class CharacterCard
     public int Energy { get; set; }
 
     /// <summary>
-    /// 冰元素
+    /// ice element
     /// </summary>
     public string Element { get; set; } = string.Empty;
 
     /// <summary>
-    /// 弓
+    /// bow
     /// </summary>
     public string Weapon { get; set; } = string.Empty;
 
@@ -107,7 +107,7 @@ public class CharacterCard
     {
         try
         {
-            source.Element = characterCard.Element.Replace("元素", "").ChineseToElementalType();
+            source.Element = characterCard.Element.Replace("element", "").ChineseToElementalType();
             source.Hp = characterCard.Hp;
             source.Skills = new Skill[characterCard.Skills.Count + 1];
 
@@ -115,7 +115,7 @@ public class CharacterCard
             for (var i = characterCard.Skills.Count - 1; i >= 0; i--)
             {
                 var skillsItem = characterCard.Skills[i];
-                if (skillsItem.SkillTag.Contains("被动技能"))
+                if (skillsItem.SkillTag.Contains("Passive skills"))
                 {
                     continue;
                 }
@@ -128,8 +128,8 @@ public class CharacterCard
         }
         catch (System.Exception e)
         {
-            TaskControl.Logger.LogError($"角色【{characterCard.Name}】卡牌配置解析失败：{e.Message}");
-            throw new System.Exception($"角色【{characterCard.Name}】卡牌配置解析失败：{e.Message}。请自行进行角色定义", e);
+            TaskControl.Logger.LogError($"Character [{characterCard.Name}] card configuration analysis failed: {e.Message}");
+            throw new System.Exception($"Character [{characterCard.Name}] card configuration analysis failed: {e.Message}. Please define the role yourself", e);
         }
     }
 

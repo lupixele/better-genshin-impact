@@ -7,7 +7,7 @@ namespace BetterGenshinImpact.UnitTest.HttpApi.Tavern;
 public class KongyingTavernApiServiceTests
 {
     /// <summary>
-    /// 这些用例访问空荧酒馆真实网络接口，只在手动调试接口时去掉跳过后执行。
+    /// These use cases access the real network interface of the empty tavern and are only executed after the skip is removed when manually debugging the interface.
     /// </summary>
     private const string SkipReason = "依赖空荧酒馆真实网络接口，仅手动调试时执行。";
 

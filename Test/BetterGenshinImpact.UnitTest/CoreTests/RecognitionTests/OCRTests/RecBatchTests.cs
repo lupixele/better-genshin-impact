@@ -4,10 +4,10 @@ using OpenCvSharp;
 
 namespace BetterGenshinImpact.UnitTest.CoreTests.RecognitionTests.OCRTests;
 
-/// <summary>验证真实预处理和 batch 装配的维度、补边及原输入顺序，不加载 OCR 模型。</summary>
+/// <summary>Verify the dimensions, supplementary edges and original input order of real preprocessing and batch assembly, without loading the OCR model. </summary>
 public class RecBatchTests
 {
-    /// <summary>不同宽度的文字行合并一次运行，右侧补零，输出恢复为调用方顺序。</summary>
+    /// <summary>Text lines of different widths are merged and run once, zeros are padded on the right side, and the output is restored to the caller order. </summary>
     [Fact]
     public void BatchesLinesWithRightPaddingAndPreservesOrder()
     {
@@ -31,7 +31,7 @@ public class RecBatchTests
             }
     }
 
-    /// <summary>单行不会被扩成多行，空输入不会调用原生推理。</summary>
+    /// <summary>A single line will not be expanded into multiple lines, and empty input will not call native inference. </summary>
     [Fact]
     public void SingleAndEmptyInputsKeepTheirOriginalShape()
     {
@@ -46,7 +46,7 @@ public class RecBatchTests
         Assert.Equal(1, session.Calls);
     }
 
-    /// <summary>显式指定每批八行，验证跨批次后文字、顺序和临界置信度仍与逐行一致。</summary>
+    /// <summary>Explicitly specify eight lines per batch, and verify that the text, order, and critical confidence are still consistent line by line across batches. </summary>
     [Theory]
     [InlineData(1)] [InlineData(2)] [InlineData(8)] [InlineData(9)] [InlineData(17)]
     public void MatchesSequentialAcrossBatchBoundaries(int lineCount)
@@ -74,7 +74,7 @@ public class RecBatchTests
         }
     }
 
-    /// <summary>单独验证批量推理的默认分组：九行分为八行和一行，不依赖 CPU 核数。</summary>
+    /// <summary>Separately verify the default grouping of batch inference: nine rows are divided into eight rows and one row, independent of the number of CPU cores. </summary>
     [Fact]
     public void DefaultBatchSizeGroupsNineLinesAsEightAndOne()
     {
@@ -88,7 +88,7 @@ public class RecBatchTests
         Assert.Equal(new[] { 8, 1 }, session.Shapes.Select(shape => shape[0]));
     }
 
-    /// <summary>显式批量大小优先于默认值，支持每批一行或超过默认八行。</summary>
+    /// <summary>Explicit batch size takes precedence over the default, supporting one row per batch or more than the default eight rows. </summary>
     [Theory]
     [InlineData(1, 9)] [InlineData(3, 3)] [InlineData(16, 1)]
     public void HonorsExplicitBatchSize(int batchSize, int expectedCalls)
@@ -104,7 +104,7 @@ public class RecBatchTests
         Assert.All(session.Shapes, shape => Assert.InRange(shape[0], 1, batchSize));
     }
 
-    /// <summary>未声明补零兼容时只合并等宽输入，原始像素和输出顺序仍与逐行一致。</summary>
+    /// <summary>When zero-padding compatibility is not declared, only equal-width inputs are merged, and the original pixel and output order are still consistent with line-by-line. </summary>
     [Fact]
     public void GroupsEqualWidthsWithoutPaddingWhenNotDeclared()
     {
@@ -130,16 +130,16 @@ public class RecBatchTests
         }
     }
 
-    /// <summary>从每行真实输入像素决定输出字符，检测拼接、补边及批次重排是否改变内容。</summary>
+    /// <summary>Determine the output characters from the real input pixels of each line, and detect whether splicing, edge filling and batch rearrangement change the content. </summary>
     private sealed class ContentSession : IOcrInferenceSession
     {
-        /// <summary>固定测试输入名称。</summary>
+        /// <summary>Fixed test input name. </summary>
         public string InputName => "input";
-        /// <summary>本次识别提交的推理次数。</summary>
+        /// <summary>The number of inferences submitted for this recognition. </summary>
         internal int Calls { get; private set; }
-        /// <summary>逐次捕获实际提交的形状，以核对未补边的等宽分组。</summary>
+        /// <summary>Capture the actual submitted shapes one at a time to check for unpadded equal-width groupings. </summary>
         internal List<int[]> Shapes { get; } = [];
-        /// <summary>为每行返回不同字符及过滤阈值附近的概率。</summary>
+        /// <summary> is the probability of returning different characters for each line and near the filtering threshold. </summary>
         public OcrInferenceResult[] Run(Tensor<float> input)
         {
             Calls++;
@@ -156,22 +156,22 @@ public class RecBatchTests
             }
             return [new OcrInferenceResult([batch, 1, 4], output)];
         }
-        /// <summary>测试会话不持有原生资源。</summary>
+        /// <summary>The test session does not hold native resources. </summary>
         public void Dispose() { }
     }
 
-    /// <summary>捕获实际输入并为每个 batch 位置返回不同字符，用于检查排序恢复。</summary>
+    /// <summary>Capture the actual input and return a different character for each batch position, for checking sorting recovery. </summary>
     private sealed class Session : IOcrInferenceSession
     {
-        /// <summary>测试输入名称。</summary>
+        /// <summary>Test input name. </summary>
         public string InputName => "input";
-        /// <summary>累计推理次数。</summary>
+        /// <summary>Cumulative number of inferences. </summary>
         internal int Calls { get; private set; }
-        /// <summary>最后一次实际输入尺寸。</summary>
+        /// <summary>Last actual input size. </summary>
         internal int[] Shape { get; private set; } = [];
-        /// <summary>最后一次实际输入数据快照。</summary>
+        /// <summary>Last actual input data snapshot. </summary>
         internal float[] Input { get; private set; } = [];
-        /// <summary>返回每个 batch 对应的单字符概率，不依赖模型文件。</summary>
+        /// <summary>Returns the single character probability corresponding to each batch, without relying on the model file. </summary>
         public OcrInferenceResult[] Run(Tensor<float> input)
         {
             Calls++;
@@ -181,7 +181,7 @@ public class RecBatchTests
             for (var i = 0; i < Shape[0]; i++) output[i * 4 + i + 1] = 0.9f;
             return [new OcrInferenceResult([Shape[0], 1, 4], output)];
         }
-        /// <summary>没有原生资源需要释放。</summary>
+        /// <summary>No native resources need to be released. </summary>
         public void Dispose() { }
     }
 }

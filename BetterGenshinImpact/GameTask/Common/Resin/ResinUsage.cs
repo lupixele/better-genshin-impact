@@ -3,22 +3,22 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace BetterGenshinImpact.GameTask.Common.Resin;
 
-/// <summary>领奖任务共用的树脂设置；按值对象使用，保存时整体替换，不原地修改共享实例。</summary>
+/// <summary>Resin settings shared by the prize-receiving tasks; used as value objects, replaced as a whole when saving, and the shared instance will not be modified in place. </summary>
 public sealed record ResinUsage
 {
-    /// <summary>允许的树脂；对 JSON null 使用默认开关。</summary>
+    /// <summary>Allowed resins; use default switch for JSON null. </summary>
     private ResinKindValues<bool> _allowed = new() { Condensed = true, Original = true };
 
-    /// <summary>各类目标次数；对 JSON null 使用全 0。</summary>
+    /// <summary> Various target times; use all 0 for JSON null. </summary>
     private ResinKindValues<int> _counts = new();
 
-    /// <summary>使用方式。</summary>
+    /// <summary>How to use. </summary>
     public ResinUsageMode Mode { get; set; } = ResinUsageMode.Exhaust;
 
-    /// <summary>指定领奖次数时的成功领奖次数。</summary>
+    /// <summary>The number of times to successfully claim the prize when specifying the number of times to claim the prize. </summary>
     public int RunCount { get; set; } = 1;
 
-    /// <summary>刷至耗尽、指定次数时允许使用的树脂。</summary>
+    /// <summary>The resin allowed to be used when brushed until exhausted and specified times. </summary>
     [AllowNull]
     public ResinKindValues<bool> Allowed
     {
@@ -26,7 +26,7 @@ public sealed record ResinUsage
         set => _allowed = value ?? new() { Condensed = true, Original = true };
     }
 
-    /// <summary>按树脂分别指定时各类树脂的领奖次数。</summary>
+    /// <summary>The number of awards received for each type of resin when specified separately by resin. </summary>
     [AllowNull]
     public ResinKindValues<int> Counts
     {
@@ -34,47 +34,47 @@ public sealed record ResinUsage
         set => _counts = value ?? new();
     }
 
-    /// <summary>原粹树脂档位。</summary>
+    /// <summary>Original resin level. </summary>
     public OriginalResinTier OriginalTier { get; set; } = OriginalResinTier.Default;
 
-    /// <summary>根据任务能力校验；当前方式不读取的字段保留原值且不参与校验。</summary>
-    /// <param name="capability">任务能力声明。</param>
-    /// <returns>面向用户的错误说明；合法时返回 null。</returns>
+    /// <summary>Verification based on task capabilities; fields that are not read in the current method retain their original values ​​and do not participate in verification. </summary>
+    /// <param name="capability">Mission Capability Statement. </param>
+    /// <returns>User-oriented error description; returns null if valid. </returns>
     public string? Validate(ResinUsageCapability capability)
     {
-        // 所有方式都要检查使用方式和档位的支持范围。
+        // All methods should check the usage method and the supported range of gears.
         if (!capability.Modes.Contains(Mode))
-            return "此任务不支持当前树脂使用方式。";
+            return "This task does not support current resin usage.";
         if (!capability.Tiers.Contains(OriginalTier))
-            return "此任务不支持当前原粹树脂档位。";
+            return "This task does not support the current original resin level.";
 
         if (Mode == ResinUsageMode.PerType)
         {
-            // 分别指定只读取次数，不校验保留下来的开关和总次数。
+            // Specify only the number of reads respectively, and do not verify the retained switches and the total number of times.
             foreach (var kind in ResinKinds.InOrder)
             {
                 if (Counts[kind] is < 0 or > 999)
-                    return $"{ResinUsageText.DisplayName(kind)}领奖次数须为 0–999。";
+                    return $"{ResinUsageText.DisplayName(kind)}The number of times to receive prizes must be 0–999.";
                 if (!capability.IsSupported(kind) && Counts[kind] != 0)
-                    return $"此任务不能使用{ResinUsageText.DisplayName(kind)}，领奖次数须为 0。";
+                    return $"{ResinUsageText.DisplayName(kind)} cannot be used in this task, and the number of times to receive rewards must be 0.";
             }
             return ResinKinds.InOrder.Any(kind => Counts[kind] > 0) ? null : ResinUsageText.MissingCount;
         }
 
-        // 耗尽和指定次数只读取开关；只有一种直接使用树脂时锁定开启。
+        // Depleted and specified times only read switches; only one locks open when using resin directly.
         foreach (var kind in ResinKinds.InOrder)
         {
             if (Allowed[kind] && !capability.IsSupported(kind))
-                return $"此任务不能使用{ResinUsageText.DisplayName(kind)}。";
+                return $"{ResinUsageText.DisplayName(kind)} cannot be used for this task.";
         }
         if (capability.LockedKind is { } locked && !Allowed[locked])
-            return $"此任务必须开启{ResinUsageText.DisplayName(locked)}。";
+            return $"This mission must be enabled {ResinUsageText.DisplayName(locked)}.";
         if (!ResinKinds.InOrder.Any(kind => Allowed[kind]))
             return ResinUsageText.MissingAllowed;
         if (Mode == ResinUsageMode.RunCount && RunCount == 0)
             return ResinUsageText.MissingCount;
         if (Mode == ResinUsageMode.RunCount && RunCount is < 1 or > 999)
-            return "领奖次数须为 1–999。";
+            return "The number of times to claim the prize must be 1–999.";
         return null;
     }
 }

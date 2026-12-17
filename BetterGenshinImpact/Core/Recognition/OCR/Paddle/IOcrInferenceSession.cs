@@ -6,28 +6,28 @@ using Microsoft.ML.OnnxRuntime.Tensors;
 namespace BetterGenshinImpact.Core.Recognition.OCR.Paddle;
 
 /// <summary>
-///     OCR 检测 / 识别模型的推理会话抽象（推理后端插件化的落点之一）：
-///     任意后端只要提供本接口，就能复用 Det / Rec 的全部预处理与后处理，只有会话实现不同。
-///     实现方负责线程安全语义说明：Det / Rec 自带会话锁，Run 内部无需再加锁。
+///     Inference session abstraction of OCR detection/recognition model (one of the points of plug-inization of the inference backend):
+///     As long as any backend provides this interface, it can reuse all pre-processing and post-processing of Det / Rec, only the session implementation is different.
+///     The implementer is responsible for the explanation of thread safety semantics: Det/Rec has its own session lock, and there is no need to lock it inside Run.
 /// </summary>
 internal interface IOcrInferenceSession : IDisposable
 {
-    /// <summary>模型输入节点名。</summary>
+    /// <summary>Model input node name. </summary>
     string InputName { get; }
 
-    /// <summary>运行一次推理，按输出节点顺序返回每个输出的形状与数据副本（DML 释放语义下数据必须在锁内拷出）。</summary>
+    /// <summary>Run an inference and return a copy of the shape and data of each output in the order of the output nodes (data must be copied out within the lock under DML release semantics). </summary>
     OcrInferenceResult[] Run(Tensor<float> input);
 }
 
-/// <summary>单个输出张量的形状与数据副本。</summary>
+/// <summary>A copy of the shape and data of a single output tensor. </summary>
 internal sealed record OcrInferenceResult(int[] Shape, float[] Data);
 
-/// <summary>ONNX Runtime 会话适配器：Det / Rec 原生路径（含 OpenVINO 等执行提供程序）。</summary>
+/// <summary>ONNX Runtime Session Adapter: Det/Rec native path (contains execution providers such as OpenVINO). </summary>
 internal sealed class OrtOcrInferenceSession(InferenceSession session) : IOcrInferenceSession
 {
     public string InputName { get; } = session.InputNames[0];
 
-    /// <summary>使用已创建会话的元数据确认 batch 输入与 CTC 输出，无需额外加载模型。</summary>
+    /// <summary>Confirm batch input and CTC output using the metadata of the created session without additional model loading. </summary>
     internal bool SupportsBatch(int modelHeight)
     {
         var input = session.InputMetadata[InputName];
@@ -36,7 +36,7 @@ internal sealed class OrtOcrInferenceSession(InferenceSession session) : IOcrInf
             && HasBatchContract(input.ElementType, input.Dimensions, output.ElementType, output.Dimensions, modelHeight);
     }
 
-    /// <summary>要求 float32 动态 NCHW 输入及动态 batch 的三维 CTC 概率输出。</summary>
+    /// <summary>Requires float32 dynamic NCHW input and dynamic batch 3D CTC probability output. </summary>
     internal static bool HasBatchContract(Type inputType, int[] inputShape, Type outputType, int[] outputShape, int modelHeight)
         => inputType == typeof(float) && outputType == typeof(float)
             && inputShape is [< 0, 3, var height, < 0] && height == modelHeight

@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.Test.Simple.MiniMap;
+using BetterGenshinImpact.Test.Simple.MiniMap;
 using OxyPlot;
 using OxyPlot.Series;
 
@@ -21,18 +21,18 @@ internal class CameraRecViewModel
 
     public PlotModel BuildModel(int[] data, string name)
     {
-        // 创建折线图
+        // Create a line chart
         var series = new LineSeries();
         for (int i = 0; i < data.Length; i++)
         {
             series.Points.Add(new DataPoint(i, data[i]));
         }
 
-        // 创建绘图模型并添加折线图
+        // Create a drawing model and add a line chart
         var plotModel = new PlotModel();
         plotModel.Series.Add(series);
 
-        // 设置图表标题
+        // Set chart title
         plotModel.Title = name;
         return plotModel;
     }

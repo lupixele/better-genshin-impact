@@ -10,25 +10,25 @@ using BetterGenshinImpact.Pulonia.Models;
 
 namespace BetterGenshinImpact.Pulonia.Services;
 
-/// <summary>复用计划存储的写锁、修订校验与原子替换保存账户目录，并在目录保存成功后提交登录凭据。</summary>
+/// <summary>Reuse the write lock, revision verification and atomic replacement of the plan storage to save the account directory, and submit the login credentials after the directory is successfully saved. </summary>
 public sealed partial class PuloniaTaskStore
 {
-    /// <summary>账户图片目录名，相对于 User/Pulonia。</summary>
+    /// <summary>Account picture directory name, relative to User/Pulonia. </summary>
     private const string AccountImageDirectoryName = "account-images";
-    /// <summary>账户目录文件名，相对于 User/Pulonia。</summary>
+    /// <summary>Account directory file name, relative to User/Pulonia. </summary>
     private const string AccountSettingsFileName = "accounts.json";
-    /// <summary>Windows 凭据目标名前缀，后接账户 ID；同一账户的目标名固定，改密码时覆盖原条目。</summary>
+    /// <summary>Windows credential target name prefix, followed by the account ID; the target name for the same account is fixed, and the original entry is overwritten when the password is changed. </summary>
     private const string CredentialTargetPrefix = "BetterGenshinImpact.Pulonia.Account.";
 
-    /// <summary>登录凭据的保存位置；默认使用 Windows 凭据管理器，测试可替换为内存实现。</summary>
+    /// <summary>The location where login credentials are saved; the Windows Credential Manager is used by default, and testing can be replaced with an in-memory implementation. </summary>
     internal IPuloniaCredentialVault CredentialVault { get; init; } = new PuloniaWindowsCredentialVault();
 
-    /// <summary>账户目录文件的完整路径。</summary>
+    /// <summary>The full path to the account directory file. </summary>
     private string AccountSettingsPath => Path.Combine(RootDirectory, AccountSettingsFileName);
 
     /// <summary>
-    /// 读取账户目录。文件尚不存在时（首次使用）在写锁内建立只含“我的账户”的目录并落盘，
-    /// 保证各实例首次读取当前账户时引用的是同一个已保存的账户。
+    /// Read the account directory. When the file does not exist yet (first use), create a directory containing only "My Account" in the write lock and download it.
+    /// Ensure that each instance references the same saved account when reading the current account for the first time.
     /// </summary>
     public async Task<PuloniaGenshinAccountSettings> LoadAccountSettingsAsync(CancellationToken ct = default)
     {
@@ -43,32 +43,32 @@ public sealed partial class PuloniaTaskStore
         finally { _gate.Release(); }
     }
 
-    /// <summary>校验全部账户后一次耐久保存，不写入新的登录凭据；失败时不替换界面草稿。</summary>
-    /// <param name="settings">要保存的账户目录草稿，调用方对象不会被修改</param>
-    /// <param name="ct">取消令牌</param>
+    /// <summary>Verify all accounts and save them permanently without writing new login credentials; do not replace the interface draft when it fails. </summary>
+    /// <param name="settings">A draft of the account directory to be saved, the caller object will not be modified</param>
+    /// <param name="ct">Cancel token</param>
     public async Task<PuloniaGenshinAccountSettings> SaveAccountSettingsAsync(PuloniaGenshinAccountSettings settings,
         CancellationToken ct = default)
         => (await SaveAccountSettingsAsync(settings, new Dictionary<string, (string UserName, string Password)>(), ct)
             .ConfigureAwait(false)).Settings;
 
     /// <summary>
-    /// 校验后先耐久保存账户目录，成功后再提交登录凭据：写入本次填写的凭据，删除目录不再引用的旧凭据。
-    /// 目录保存失败时不触碰任何凭据，不会留下孤立条目。
+    /// After verification, save the account directory permanently, and then submit the login credentials after success: write the credentials filled in this time, and delete the old credentials that are no longer referenced in the directory.
+    /// Catalog save fails without touching any credentials and leaving no orphan entries.
     /// </summary>
     /// <remarks>
-    /// 运行快照只记录凭据目标名，排队或续跑的运行在登录时读取当前凭据：改密码后旧运行使用新密码；
-    /// 账户被移除或改用不使用密码的登录方式后，旧运行也无法再用密码登录。
-    /// 删除账户前的引用检查（被计划指定、是某实例的当前账户）由账户应用服务负责，存储层只保证目录结构合法。
+    /// The running snapshot only records the credential target name. Queued or continued runs read the current credentials when logging in: after changing the password, the old run uses the new password;
+    /// After the account is removed or switched to a login method that does not use a password, the old operation can no longer be logged in with a password.
+    /// The account application service is responsible for the reference check before deleting the account (specified by the plan and is the current account of an instance), and the storage layer only ensures that the directory structure is legal.
     /// </remarks>
-    /// <param name="settings">要保存的账户目录草稿，调用方对象不会被修改</param>
-    /// <param name="credentials">以账户 ID 为键的新登录凭据；未列出的账户保留已保存凭据</param>
-    /// <param name="ct">取消令牌；目录写入完成后不再响应，确保凭据与目录一致</param>
-    /// <returns>保存后的目录及凭据写入失败说明</returns>
+    /// <param name="settings">A draft of the account directory to be saved, the caller object will not be modified</param>
+    /// <param name="credentials">New login credentials keyed by account ID; accounts not listed retain saved credentials </param>
+    /// <param name="ct">Cancel token; no longer respond after directory writing is completed, make sure the credentials are consistent with the directory </param>
+    /// <returns>Failure to write the directory and credentials after saving</returns>
     public async Task<PuloniaGenshinAccountSaveResult> SaveAccountSettingsAsync(PuloniaGenshinAccountSettings settings,
         IReadOnlyDictionary<string, (string UserName, string Password)> credentials, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(credentials);
-        // 先复制凭据草稿：调用方（如关闭中的窗口）可能在保存期间清空自己的草稿，提交阶段必须与目录使用同一份内容。
+        // Copy the draft credentials first: the caller (such as a closing window) may clear its own draft during save, and the submission phase must use the same content as the directory.
         credentials = new Dictionary<string, (string UserName, string Password)>(credentials, StringComparer.Ordinal);
         var candidate = PuloniaTaskJson.Read<PuloniaGenshinAccountSettings>(PuloniaTaskJson.Write(settings));
         ValidateAccountSettings(candidate);
@@ -79,10 +79,10 @@ public sealed partial class PuloniaTaskStore
             using var writerLock = await AcquireWriterLockAsync(ct).ConfigureAwait(false);
             var current = await ReadAccountSettingsAsync(ct).ConfigureAwait(false);
             if (candidate.Revision != current.Revision)
-                throw new InvalidOperationException("账户目录已被其他编辑修改，请重新读取账户页后再修改。");
+                throw new InvalidOperationException("The account directory has been modified by other editors. Please re-read the account page before modifying it.");
             candidate.Revision = checked(current.Revision + 1);
             await WriteAtomicallyAsync(AccountSettingsPath, PuloniaTaskJson.Write(candidate), ct).ConfigureAwait(false);
-            // 目录已耐久保存，此后才提交凭据并清理被删除账户的图片与账户进度；仍在写锁内，避免与下一次保存交错。
+            // The directory has been saved permanently, and the credentials will be submitted later and the pictures and account progress of the deleted account will be cleared; it is still in the write lock to avoid interleaving with the next save.
             var credentialError = CommitCredentials(current, candidate, credentials);
             DeleteRemovedAccountImages(current, candidate);
             DeleteRemovedAccountProgress(current, candidate);
@@ -92,22 +92,22 @@ public sealed partial class PuloniaTaskStore
     }
 
     /// <summary>
-    /// 按本次凭据草稿和登录方式确定每个账户的凭据引用：填写了凭据的账户指向固定目标名，
-    /// 不使用密码的登录方式（账户图片、列表文字）不保留引用，保存成功后删除其旧凭据。
+    /// Determine the credential reference of each account based on this credential draft and login method: the account with filled in credentials points to the fixed target name,
+    /// Login methods that do not use passwords (account pictures, list text) do not retain references, and their old credentials will be deleted after successful saving.
     /// </summary>
-    /// <param name="candidate">已通过校验的目录副本</param>
-    /// <param name="credentials">以账户 ID 为键的新登录凭据</param>
+    /// <param name="candidate">Verified directory copy </param>
+    /// <param name="credentials">New login credentials keyed by account ID</param>
     private static void ApplyCredentialReferences(PuloniaGenshinAccountSettings candidate,
         IReadOnlyDictionary<string, (string UserName, string Password)> credentials)
     {
         foreach (var (id, credential) in credentials)
         {
             var account = candidate.Accounts.SingleOrDefault(item => item.Id == id)
-                          ?? throw new InvalidOperationException("登录凭据对应的账户不存在。");
+                          ?? throw new InvalidOperationException("The account corresponding to the login credentials does not exist.");
             if (string.IsNullOrWhiteSpace(credential.UserName) || string.IsNullOrEmpty(credential.Password))
-                throw new InvalidOperationException("保存登录凭据时必须同时填写账号和密码；无需更新凭据时请留空。");
+                throw new InvalidOperationException("You must fill in your account number and password when saving your login credentials; please leave them blank if you do not need to update your credentials.");
             if (!UsesPassword(account.LoginMode))
-                throw new InvalidOperationException($"账户“{account.Name}”的登录方式不使用密码，请清空账号和密码，或改用自动或账号密码方式。");
+                throw new InvalidOperationException($"The login method of account '{account.Name}' does not use a password. Please clear the account and password, or use the automatic or account password method instead.");
             account.CredentialReference = GetCredentialTarget(account.Id);
         }
         foreach (var account in candidate.Accounts.Where(item => !UsesPassword(item.LoginMode)))
@@ -115,12 +115,12 @@ public sealed partial class PuloniaTaskStore
     }
 
     /// <summary>
-    /// 目录保存成功后提交凭据：先写入新凭据（同名覆盖），再删除旧目录引用而新目录不再引用的凭据。
+    /// Submit the credentials after successfully saving the directory: first write the new credentials (with the same name overwritten), and then delete the credentials that are referenced by the old directory but are no longer referenced by the new directory.
     /// </summary>
-    /// <param name="previous">保存前的耐久目录</param>
-    /// <param name="saved">刚保存的目录</param>
-    /// <param name="credentials">以账户 ID 为键的新登录凭据</param>
-    /// <returns>写入失败说明；全部成功时为空</returns>
+    /// <param name="previous">Durable directory before saving</param>
+    /// <param name="saved">The directory just saved</param>
+    /// <param name="credentials">New login credentials keyed by account ID</param>
+    /// <returns>Writing failure description; empty when all are successful</returns>
     private string? CommitCredentials(PuloniaGenshinAccountSettings previous, PuloniaGenshinAccountSettings saved,
         IReadOnlyDictionary<string, (string UserName, string Password)> credentials)
     {
@@ -131,34 +131,34 @@ public sealed partial class PuloniaTaskStore
             try { CredentialVault.Write(account.CredentialReference!, credential.UserName, credential.Password); }
             catch (Exception ex) { failures.Add($"“{account.Name}”：{ex.Message}"); }
         }
-        // 账户被移除或改用无密码方式后，旧凭据不再被目录引用；删除是尽力而为，遗留条目不影响登录。
+        // After the account is removed or switched to passwordless mode, the old credentials are no longer referenced in the directory; deletion is a best effort, and the remaining entries do not affect login.
         var referenced = saved.Accounts.Select(item => item.CredentialReference).OfType<string>().ToHashSet(StringComparer.Ordinal);
         foreach (var target in previous.Accounts.Select(item => item.CredentialReference).OfType<string>()
                      .Where(target => !referenced.Contains(target)).Distinct(StringComparer.Ordinal))
             CredentialVault.Delete(target);
         return failures.Count == 0
             ? null
-            : "以下账户的登录凭据未能写入，请重新填写后保存：" + string.Join("；", failures);
+            : "The login credentials for the following accounts could not be written, please fill them in again and save:" + string.Join("；", failures);
     }
 
     /// <summary>
-    /// 目录保存成功后，尽力删除被移除账户不再被引用的账户图片：它当前引用的图片，以及以其账户 ID 为前缀、此前被替换下来的旧图片。
-    /// 只删除 <c>account-images</c> 目录内的文件；仍被目录中其他账户引用的图片保留。删除失败不影响保存结果。
+    /// After the directory is successfully saved, try to delete the account images that are no longer referenced by the removed account: the image it currently references, as well as the old image that was prefixed by its account ID and was previously replaced.
+    /// Only files in the <c>account-images</c> directory will be deleted; images referenced by other accounts in the directory will still be retained. Failure to delete does not affect the saving results.
     /// </summary>
     /// <remarks>
-    /// 排队或待续跑的运行快照可能仍引用被删除账户的图片；账户已从目录删除，这类运行本就不能再正确执行，不额外处理。
-    /// 尚未保存就从界面草稿中移除的新账户所导入的图片不经过这里，暂不清理。
+    /// Run snapshots that are queued or waiting to be continued may still reference the deleted account's image; the account has been deleted from the directory, and such runs can no longer be executed correctly and no additional processing is required.
+    /// Images imported from new accounts that have been removed from the interface draft before being saved do not pass through here and will not be cleared yet.
     /// </remarks>
-    /// <param name="previous">保存前的耐久目录</param>
-    /// <param name="saved">刚保存的目录</param>
+    /// <param name="previous">Durable directory before saving</param>
+    /// <param name="saved">The directory just saved</param>
     private void DeleteRemovedAccountImages(PuloniaGenshinAccountSettings previous, PuloniaGenshinAccountSettings saved)
     {
-        // 1. 找出本次被移除的账户；没有时不访问磁盘
+        // 1. Find the account that was removed this time; do not access the disk if there is no account
         var savedIds = saved.Accounts.Select(account => account.Id).ToHashSet(StringComparer.Ordinal);
         var removed = previous.Accounts.Where(account => !savedIds.Contains(account.Id)).ToArray();
         if (removed.Length == 0)
             return;
-        // 2. 逐个账户删除不再被目录引用的图片
+        // 2. Delete images that are no longer referenced by the directory one by one.
         foreach (var account in removed)
         {
             foreach (var path in ListRemovableAccountImages(account, saved.Accounts))
@@ -171,20 +171,20 @@ public sealed partial class PuloniaTaskStore
     }
 
     /// <summary>
-    /// 删除账户时会一并删除的图片：它当前引用的图片，加上以其账户 ID 为前缀、此前被替换下来的旧图片；
-    /// 仍被 <paramref name="remaining"/> 中其他账户引用的图片不算在内。只读取目录，不删除。
+    /// Pictures that will be deleted when deleting an account: the picture it currently references, plus the old picture that was previously replaced, prefixed by its account ID;
+    /// Images that are still referenced by other accounts in <paramref name="remaining"/> do not count. Only the directory is read, not deleted.
     /// </summary>
-    /// <param name="account">要删除的账户</param>
-    /// <param name="remaining">删除后仍在目录中的账户</param>
-    /// <returns>图片的完整路径</returns>
+    /// <param name="account">Account to be deleted</param>
+    /// <param name="remaining">Accounts </param> still in the directory after deletion
+    /// <returns>Full path to image</returns>
     internal IReadOnlyList<string> ListRemovableAccountImages(PuloniaGenshinAccountProfile account,
         IEnumerable<PuloniaGenshinAccountProfile> remaining)
     {
-        // 1. 目录中仍被引用的图片一律保留
+        // 1. All pictures that are still referenced in the catalog will be retained.
         var referenced = remaining.Where(item => item.Id != account.Id)
             .Select(item => TryResolveAccountImagePath(item.ImagePath)).OfType<string>()
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        // 2. 候选：当前引用的图片，加上按命名规则属于该账户的旧图片（账户 ID 已通过格式校验，不含通配符）
+        // 2. Candidates: the currently referenced image, plus old images belonging to the account according to the naming rules (the account ID has passed format verification and does not contain wildcards)
         var directory = Path.Combine(RootDirectory, AccountImageDirectoryName);
         var candidates = new List<string>();
         if (TryResolveAccountImagePath(account.ImagePath) is { } current && File.Exists(current))
@@ -197,8 +197,8 @@ public sealed partial class PuloniaTaskStore
         return candidates.Distinct(StringComparer.OrdinalIgnoreCase).Where(path => !referenced.Contains(path)).ToArray();
     }
 
-    /// <summary>把账户图片的相对路径解析为完整路径；为空或不在账户图片目录内时返回 null，不抛出异常。</summary>
-    /// <param name="relativePath">相对于 User/Pulonia 的图片路径</param>
+    /// <summary>Resolve the relative path of the account picture into a complete path; if it is empty or not in the account picture directory, it returns null and does not throw an exception. </summary>
+    /// <param name="relativePath">Image path </param> relative to User/Pulonia
     private string? TryResolveAccountImagePath(string? relativePath)
     {
         if (string.IsNullOrWhiteSpace(relativePath))
@@ -210,17 +210,17 @@ public sealed partial class PuloniaTaskStore
         }
     }
 
-    /// <summary>登录方式是否可能使用密码；自动方式把密码作为图片和列表文字之后的备用。</summary>
-    /// <param name="mode">账户的登录方式</param>
+    /// <summary>Is it possible to use a password for the login method? The automatic method uses the password as a backup after the picture and list text. </summary>
+    /// <param name="mode">Account login method</param>
     private static bool UsesPassword(PuloniaGenshinAccountLoginMode mode)
         => mode is PuloniaGenshinAccountLoginMode.Automatic or PuloniaGenshinAccountLoginMode.Password;
 
-    /// <summary>账户固定的 Windows 凭据目标名。</summary>
-    /// <param name="accountId">账户 ID</param>
+    /// <summary>Account pinned Windows credentials target name. </summary>
+    /// <param name="accountId">Account ID</param>
     internal static string GetCredentialTarget(string accountId) => CredentialTargetPrefix + accountId;
 
     /// <summary>
-    /// 读取耐久目录；文件不存在时返回尚未落盘的初始目录（只在保存流程中使用），损坏时明确报错，不能偷偷换成新目录。
+    /// Read the durable directory; if the file does not exist, it will return to the initial directory that has not yet been written to the disk (only used in the save process). If it is damaged, an error will be clearly reported, and it cannot be secretly changed to a new directory.
     /// </summary>
     private async Task<PuloniaGenshinAccountSettings> ReadAccountSettingsAsync(CancellationToken ct)
     {
@@ -233,13 +233,13 @@ public sealed partial class PuloniaTaskStore
     }
 
     /// <summary>
-    /// 账户目录不存在时建立只含“我的账户”的初始目录并落盘，存在时直接读取。调用方必须持有 <see cref="_gate"/> 和写锁。
+    /// If the account directory does not exist, create an initial directory containing only "My Account" and save it to disk. If it exists, read it directly. The caller must hold <see cref="_gate"/> and the write lock.
     /// </summary>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>已保存的账户目录</returns>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Saved Account Directory</returns>
     private async Task<PuloniaGenshinAccountSettings> EnsureAccountSettingsCoreAsync(CancellationToken ct)
     {
-        // 等待写锁期间其他进程可能已经建立目录，拿到写锁后重新检查。
+        // While waiting for the write lock, other processes may have created the directory and recheck after obtaining the write lock.
         if (File.Exists(AccountSettingsPath))
             return await ReadAccountSettingsAsync(ct).ConfigureAwait(false);
         var initial = PuloniaGenshinAccountSettings.CreateInitial(PuloniaServerTime.GetDefaultServerTimeZone());
@@ -249,21 +249,21 @@ public sealed partial class PuloniaTaskStore
     }
 
     /// <summary>
-    /// 按账户目录规则校验结构：格式版本、至少一个账户、ID 不重复、名称必填且不重复、
-    /// UID 为空或完整 9 到 10 位且不重复、最多一个账户没有 UID、服务器时区与登录方式有效。
+    /// Verify the structure according to the account directory rules: format version, at least one account, ID is not repeated, name is required and not repeated,
+    /// The UID should be empty or complete 9 to 10 digits and not repeated. At most one account has no UID. The server time zone and login method are valid.
     /// </summary>
-    /// <param name="settings">待校验的目录</param>
-    /// <exception cref="InvalidOperationException">目录不合法，消息可直接展示给用户</exception>
+    /// <param name="settings">Directory to be verified</param>
+    /// <exception cref="InvalidOperationException">The directory is illegal, the message can be displayed directly to the user</exception>
     internal static void ValidateAccountSettings(PuloniaGenshinAccountSettings settings)
     {
         if (settings.SchemaVersion != PuloniaGenshinAccountSettings.CurrentSchemaVersion)
-            throw new InvalidOperationException($"不支持账户目录格式版本 {settings.SchemaVersion}。");
+            throw new InvalidOperationException($"Account directory format version {settings.SchemaVersion} is not supported.");
         if (settings.Revision < 0 || settings.Accounts is null || settings.Accounts.Any(a => a is null))
-            throw new InvalidOperationException("账户目录格式无效。");
+            throw new InvalidOperationException("The account directory format is invalid.");
         if (settings.Accounts.Count == 0)
-            throw new InvalidOperationException("账户目录至少需要一个账户。");
+            throw new InvalidOperationException("The account directory requires at least one account.");
         if (settings.Accounts.Select(a => a.Id).Distinct(StringComparer.Ordinal).Count() != settings.Accounts.Count)
-            throw new InvalidOperationException("账户身份不能重复。");
+            throw new InvalidOperationException("Account identities cannot be repeated.");
         var names = new HashSet<string>(StringComparer.Ordinal);
         var uids = new HashSet<string>(StringComparer.Ordinal);
         PuloniaGenshinAccountProfile? withoutUid = null;
@@ -271,29 +271,29 @@ public sealed partial class PuloniaTaskStore
         {
             PuloniaTaskValidator.ValidateId(account.Id, "account/id");
             if (string.IsNullOrWhiteSpace(account.Name))
-                throw new InvalidOperationException("账户名称不能为空。");
+                throw new InvalidOperationException("Account name cannot be empty.");
             if (!Enum.IsDefined(account.LoginMode) || account.ListText is null)
-                throw new InvalidOperationException($"账户“{account.Name}”的登录方式无效。");
+                throw new InvalidOperationException($"The login method for account '{account.Name}' is invalid.");
             if (!Enum.IsDefined(account.ServerTimeZone))
-                throw new InvalidOperationException($"账户“{account.Name}”的服务器时区无效。");
+                throw new InvalidOperationException($"The server time zone for account '{account.Name}' is invalid.");
             if (!names.Add(account.Name.Trim()))
-                throw new InvalidOperationException($"账户名称“{account.Name.Trim()}”重复，请为每个账户起不同的名称。");
+                throw new InvalidOperationException($"The account name '{account.Name.Trim()}' is repeated. Please give each account a different name.");
             if (account.Uid is null)
             {
-                // 最多一个账户可以不填 UID（初始的“我的账户”）；之后新增的账户必须填写。
+                // UID can be left blank for at most one account (initial "My Account"); subsequent accounts added must be filled in.
                 if (withoutUid is not null)
                     throw new InvalidOperationException(
-                        $"账户“{withoutUid.Name}”和“{account.Name}”都没有填写 UID；目录中最多一个账户可以不填 UID。");
+                        $"Accounts '{withoutUid.Name}' and '{account.Name}' have no UID filled in; at most one account in the directory can have no UID filled in.");
                 withoutUid = account;
             }
             else if (!Regex.IsMatch(account.Uid, "^[0-9]{9,10}\\z"))
-                throw new InvalidOperationException($"账户“{account.Name}”的 UID 需要是完整的 9 或 10 位数字。");
+                throw new InvalidOperationException($"The UID for account '{account.Name}' needs to be a full 9 or 10 digit number.");
             else if (!uids.Add(account.Uid))
-                throw new InvalidOperationException($"UID {account.Uid} 已用于其他账户，同一个 UID 只能建立一个账户。");
+                throw new InvalidOperationException($"UID {account.Uid} has been used for other accounts, and only one account can be created with the same UID.");
         }
     }
 
-    /// <summary>解析账户图片路径，只允许访问账户图片目录内的文件。</summary>
+    /// <summary>Resolve the account picture path and only allow access to files in the account picture directory. </summary>
     public string GetAccountImagePath(string relativePath)
     {
         var directory = Path.GetFullPath(Path.Combine(RootDirectory, AccountImageDirectoryName)) + Path.DirectorySeparatorChar;
@@ -304,18 +304,18 @@ public sealed partial class PuloniaTaskStore
     }
 
     /// <summary>
-    /// 为账户新建一张图片 <c>account-images\&lt;账户ID&gt;-&lt;yyyyMMdd-HHmmss&gt;.png</c>，返回相对于 User/Pulonia 的路径。
-    /// 同名文件已存在时依次追加 <c>-2</c>、<c>-3</c>……；以排他方式创建，永远不覆盖已有文件。
+    /// Create a new image for the account <c>account-images\&lt;Account ID&gt;-&lt;yyyyMMdd-HHmmss&gt;.png</c>, and return the path relative to User/Pulonia.
+    /// When the file with the same name already exists, append <c>-2</c>, <c>-3</c>...; create it exclusively and never overwrite existing files.
     /// </summary>
     /// <remarks>
-    /// 图片文件每次新建、不覆盖，已有运行快照引用的旧图片内容不会变化，因此运行快照只需记录 ImagePath，
-    /// 不再另存版本副本或在运行前复核内容指纹。账户仍在时被替换的旧图片暂不清理；账户被删除时，
-    /// 保存目录后一并删除它不再被引用的图片（见 <see cref="DeleteRemovedAccountImages"/>）。
-    /// 自动采集与手动导入共用此方法。
+    /// Each time the image file is created and not overwritten, the content of the old image referenced by the existing running snapshot will not change, so the running snapshot only needs to record the ImagePath.
+    /// No more saving copies of versions or reviewing content fingerprints before running. Old pictures that were replaced while the account is still there will not be cleared; when the account is deleted,
+    /// After saving the directory, delete the images that are no longer referenced by it (see <see cref="DeleteRemovedAccountImages"/>).
+    /// Automatic collection and manual import share this method.
     /// </remarks>
-    /// <param name="accountId">图片所属账户 ID，作为文件名前缀</param>
-    /// <param name="png">PNG 编码后的图片内容</param>
-    /// <param name="ct">取消令牌</param>
+    /// <param name="accountId">The account ID to which the picture belongs, as the file name prefix </param>
+    /// <param name="png">PNG encoded image content</param>
+    /// <param name="ct">Cancel token</param>
     public async Task<string> CreateAccountImageAsync(string accountId, byte[] png, CancellationToken ct = default)
     {
         PuloniaTaskValidator.ValidateId(accountId, "account/id");
@@ -325,7 +325,7 @@ public sealed partial class PuloniaTaskStore
         for (var index = 1; ; index++)
         {
             ct.ThrowIfCancellationRequested();
-            // 第一个候选不带序号，同秒重名时从 -2 开始依次尝试。
+            // The first candidate does not have a sequence number. If the candidate has the same name, it will be tried sequentially starting from -2.
             var fileName = (index == 1 ? baseName : baseName + "-" + index.ToString(CultureInfo.InvariantCulture)) + ".png";
             var relative = Path.Combine(AccountImageDirectoryName, fileName);
             var path = GetAccountImagePath(relative);
@@ -342,7 +342,7 @@ public sealed partial class PuloniaTaskStore
             }
             catch
             {
-                // 文件刚由本方法排他创建，尚未被任何账户引用；写入中断时删除残缺文件，删除失败则留待人工清理。
+                // The file has just been created exclusively by this method and has not yet been referenced by any account; incomplete files are deleted when writing is interrupted, and manual cleaning is left until deletion fails.
                 try { File.Delete(path); }
                 catch (IOException) { }
                 catch (UnauthorizedAccessException) { }

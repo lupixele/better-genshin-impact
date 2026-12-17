@@ -10,10 +10,10 @@
              ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
              ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
     <!--
-        任务计划页“执行记录”页签、全局执行记录页与一条龙执行记录窗口共用此视图，DataContext 为 PuloniaTaskHistoryViewModel。
-        布局：左侧记录列表；右侧为所选记录的概要与操作、任务列表，以及“任务详情 / 运行信息”。
-        内部标识、原始 JSON 等排查信息统一收进“技术详情”，默认收起。
-        列表显示所有实例的运行；视图加载期间每 5 秒比较其他实例运行状态与共享历史的修改标记，卸载后停止。
+        The "Execution Record" tab of the task planning page, the global execution record page and the one-stop execution record window share this view, and the DataContext is PuloniaTaskHistoryViewModel.
+        Layout: record list on the left; summary and operations of the selected record, task list, and "task details/running information" on the right.
+        Internal identification, original JSON and other troubleshooting information are unified into "Technical Details", which is closed by default.
+        The list shows the running status of all instances; the running status of other instances is compared with the modification tags of the shared history every 5 seconds while the view is loading, and stops after unloading.
     -->
     <b:Interaction.Triggers>
         <b:EventTrigger EventName="Loaded">
@@ -29,7 +29,7 @@
         <BooleanToVisibilityConverter x:Key="BoolVisibility" />
         <converters:BooleanToVisibilityRevertConverter x:Key="BoolVisibilityRevert" />
 
-        <!-- 详情区卡片。 -->
+        <!-- Detail area card. -->
         <Style x:Key="HistoryCard" TargetType="Border">
             <Setter Property="Padding" Value="14,12" />
             <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
@@ -38,7 +38,7 @@
             <Setter Property="CornerRadius" Value="8" />
         </Style>
 
-        <!-- 记录与任务列表项：透明底，悬停浅底，选中时强调色浅底并显示左侧指示条，深色主题下不出现系统高亮色。 -->
+        <!-- Records and task list items: transparent background, light background when hovering, light background with accent color when selected and display of left indicator bar, system highlight color does not appear under dark theme. -->
         <Style x:Key="HistoryItem" TargetType="ListBoxItem">
             <Setter Property="Margin" Value="0,0,0,2" />
             <Setter Property="Padding" Value="12,8" />
@@ -87,7 +87,7 @@
             </Setter>
         </Style>
 
-        <!-- 状态按语义分类着色：进行中用强调色，成功/失败/需核对分别使用系统语义色，排队、跳过与停止为灰色。 -->
+        <!-- The status is colored according to semantic classification: in-progress uses the accent color, success/failure/requires verification respectively uses the system semantic color, and queuing, skipping and stopping are gray. -->
         <Style x:Key="StatusTextStyle" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
             <Style.Triggers>
@@ -106,7 +106,7 @@
             </Style.Triggers>
         </Style>
 
-        <!-- 状态图标与状态文字使用同一套着色。 -->
+        <!-- Status icons and status text use the same coloring set. -->
         <Style x:Key="StatusIconStyle" TargetType="ui:SymbolIcon">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorTertiaryBrush}" />
             <Style.Triggers>
@@ -125,7 +125,7 @@
             </Style.Triggers>
         </Style>
 
-        <!-- 可选说明文字：内容为空时不占位。 -->
+        <!-- Optional description text: does not occupy space when the content is empty. -->
         <Style x:Key="OptionalText" TargetType="TextBlock">
             <Setter Property="TextWrapping" Value="Wrap" />
             <Style.Triggers>
@@ -138,7 +138,7 @@
             </Style.Triggers>
         </Style>
 
-        <!-- 可选择复制的只读文字：无边框、透明底，内容为空时不占位。 -->
+        <!-- Read-only text that can be copied: no borders, transparent bottom, no space occupied when the content is empty. -->
         <Style x:Key="ReadOnlyText"
                BasedOn="{StaticResource {x:Type TextBox}}"
                TargetType="TextBox">
@@ -157,7 +157,7 @@
             </Style.Triggers>
         </Style>
 
-        <!-- 小标签（重试轮次、账号）。 -->
+        <!-- Small tags (retry rounds, accounts). -->
         <Style x:Key="Badge" TargetType="Border">
             <Setter Property="Margin" Value="0,0,6,0" />
             <Setter Property="Padding" Value="6,1" />
@@ -166,13 +166,13 @@
             <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
         </Style>
 
-        <!-- 分区标题。 -->
+        <!-- Section title. -->
         <Style x:Key="SectionTitle" TargetType="TextBlock">
             <Setter Property="Margin" Value="0,14,0,6" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
 
-        <!-- 详情字段：标题在上，内容可选择复制，长内容在框内滚动。 -->
+        <!-- Detail field: The title is at the top, the content can be copied optionally, and long content is scrolled in the box. -->
         <DataTemplate x:Key="FieldTemplate" DataType="{x:Type pulonia:PuloniaTaskHistoryField}">
             <StackPanel Margin="0,0,0,10">
                 <TextBlock FontSize="12"
@@ -185,7 +185,7 @@
             </StackPanel>
         </DataTemplate>
 
-        <!-- 运行信息：标题与内容同行的紧凑列表。 -->
+        <!-- Running information: A compact list of titles and content. -->
         <DataTemplate x:Key="InfoRowTemplate" DataType="{x:Type pulonia:PuloniaTaskHistoryField}">
             <Grid Margin="0,3">
                 <Grid.ColumnDefinitions>
@@ -202,7 +202,7 @@
             </Grid>
         </DataTemplate>
 
-        <!-- 分割条平时透明，悬停时显色提示可拖动。 -->
+        <!-- The split bar is normally transparent, and appears colored when hovering to indicate that it can be dragged. -->
         <Style x:Key="HistorySplitter" TargetType="GridSplitter">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Focusable" Value="False" />
@@ -226,7 +226,7 @@
                 <ColumnDefinition Width="*" MinWidth="320" />
             </Grid.ColumnDefinitions>
 
-            <!-- 左侧：记录列表，从新到旧；运行状态变化时自动刷新。 -->
+            <!-- Left: Record list, from new to old; automatically refreshed when running status changes. -->
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -243,13 +243,13 @@
                                BorderThickness="0"
                                Command="{Binding RefreshRunsCommand, Mode=OneWay}"
                                Icon="{ui:SymbolIcon ArrowClockwise24}"
-                               ToolTip="刷新；运行状态变化时也会自动更新"
-                               AutomationProperties.Name="刷新执行记录" />
+                               ToolTip="Refresh; it will also be automatically updated when the running status changes."
+                               AutomationProperties.Name="Refresh execution records" />
                     <TextBlock VerticalAlignment="Center"
                                FontSize="12"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                Text="{Binding CountText, Mode=OneWay}"
-                               ToolTip="{Binding StorageDirectory, Mode=OneWay, StringFormat=记录保存在本机：{0}}" />
+                               ToolTip="{Binding StorageDirectory, Mode=OneWay, StringFormat='The record is saved on this machine: {0}'}" />
                 </DockPanel>
                 <ListBox Grid.Row="1"
                          Padding="0"
@@ -262,7 +262,7 @@
                          SelectedItem="{Binding SelectedRun, Mode=TwoWay}"
                          VirtualizingPanel.IsVirtualizing="True"
                          VirtualizingPanel.VirtualizationMode="Recycling"
-                         AutomationProperties.Name="执行记录列表">
+                         AutomationProperties.Name="Execution record list">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <Grid>
@@ -292,7 +292,7 @@
                                                    Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                                                    Text="{Binding TimeText, Mode=OneWay}" />
                                     </Grid>
-                                    <!-- 计划页只看当前计划，计划名与页面标题重复，仅在跨计划展示时显示。 -->
+                                    <!-- The plan page only displays the current plan. The plan name is the same as the page title and is only displayed when displaying across plans. -->
                                     <TextBlock Margin="0,2,0,0"
                                                Text="{Binding PlanName, Mode=OneWay}"
                                                TextTrimming="CharacterEllipsis"
@@ -306,21 +306,21 @@
                                     <WrapPanel Margin="0,4,0,0">
                                         <Border Style="{StaticResource Badge}"
                                                 Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
-                                                ToolTip="部分任务的游戏内结果无法自动确认，请在游戏中核对"
+                                                ToolTip="The in-game results of some tasks cannot be automatically confirmed, please check in the game."
                                                 Visibility="{Binding NeedsVerification, Mode=OneWay, Converter={StaticResource BoolVisibility}}">
                                             <TextBlock FontSize="11"
                                                        Foreground="{DynamicResource SystemFillColorCautionBrush}"
-                                                       Text="需核对" />
+                                                       Text="Need to check" />
                                         </Border>
-                                        <!-- 执行实例：列表中有子实例的运行记录时每条都显示，只有主实例的运行时不显示。 -->
+                                        <!-- Execution instance: When there are running records of sub-instances in the list, each entry is displayed. Only the running records of the main instance are not displayed. -->
                                         <Border Style="{StaticResource Badge}"
-                                                ToolTip="执行这次运行的实例"
+                                                ToolTip="Example of executing this run"
                                                 Visibility="{Binding DataContext.ShowInstanceBadges, Mode=OneWay, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource BoolVisibility}}">
                                             <TextBlock FontSize="11"
                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                        Text="{Binding InstanceText, Mode=OneWay}" />
                                         </Border>
-                                        <!-- 显示运行账户；只有一个账户且按本实例当前账户正常运行时不显示，UID 比对不一致时附上读到的 UID 并用提示色。 -->
+                                        <!-- Display the running account; there is only one account and it is not displayed when the current account of this instance is running normally. When the UID comparison is inconsistent, the read UID is attached and a prompt color is used. -->
                                         <Border ToolTip="{Binding AccountToolTip, Mode=OneWay}">
                                             <Border.Style>
                                                 <Style BasedOn="{StaticResource Badge}" TargetType="Border">
@@ -380,7 +380,7 @@
                           VerticalAlignment="Stretch"
                           Style="{StaticResource HistorySplitter}" />
 
-            <!-- 未选中记录时的唯一提示；与详情互斥显示。 -->
+            <!-- Only prompt when no record is selected; mutually exclusive with details. -->
             <StackPanel Grid.Column="2"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
@@ -392,12 +392,12 @@
                 <TextBlock Margin="0,10,0,0"
                            HorizontalAlignment="Center"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                           Text="选择左侧的一条记录，查看每个任务的执行结果。"
+                           Text="Select a record on the left to view the execution results of each task."
                            TextAlignment="Center"
                            TextWrapping="Wrap" />
             </StackPanel>
 
-            <!-- 右侧：所选记录的概要与操作、任务列表、任务详情与运行信息。 -->
+            <!-- Right side: Summary and operations of the selected record, task list, task details and running information. -->
             <Grid Grid.Column="2" Visibility="{Binding HasSelectedRun, Mode=OneWay, Converter={StaticResource BoolVisibility}}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -406,7 +406,7 @@
                     <RowDefinition Height="3*" MinHeight="140" />
                 </Grid.RowDefinitions>
 
-                <!-- 概要：状态、触发方式与时间、原因、结果摘要；右侧为针对这条记录的操作。 -->
+                <!-- Summary: status, triggering method and time, reason, result summary; the right side is the operation for this record. -->
                 <Border Margin="0,0,0,10" Style="{StaticResource HistoryCard}">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -436,7 +436,7 @@
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                        Text="{Binding SubtitleText, Mode=OneWay}"
                                        TextWrapping="Wrap" />
-                            <!-- 运行中为当前任务，结束后为失败或停止原因；成功结束时不重复显示。 -->
+                            <!-- It is the current task when it is running, and it is the reason for failure or stop after it is completed; it is not displayed repeatedly when it ends successfully. -->
                             <TextBlock Margin="0,6,0,0"
                                        MaxHeight="60"
                                        Style="{StaticResource OptionalText}"
@@ -464,20 +464,20 @@
                                                    Symbol="Warning24" />
                                     <TextBlock Grid.Column="1"
                                                FontSize="12"
-                                               Text="部分任务的游戏内结果无法自动确认（标为“待核对”），请在游戏中核对；续跑或重新开始时这些任务可能重复执行。"
+                                               Text="The in-game results of some tasks cannot be automatically confirmed (marked &quot;to be verified&quot;), please check in the game; these tasks may be repeated when continuing or restarting."
                                                TextWrapping="Wrap" />
                                 </Grid>
                             </Border>
                         </StackPanel>
-                        <!-- 操作只在可用时出现：运行中可停止；结束且未全部成功可续跑；已结束的记录可从选中任务重新开始。 -->
+                        <!-- The operation only appears when available: it can be stopped while running; it can be continued after it is completed and not all successful; the ended record can be restarted from the selected task. -->
                         <StackPanel Grid.Column="1"
                                     Margin="12,0,0,0"
                                     VerticalAlignment="Top">
-                            <!-- 未结束的运行都显示“停止”：其他实例自己的运行或连接已断开的下发运行不可用，悬停说明去哪里停止。 -->
+                            <!-- All unfinished runs display "Stop": the own runs of other instances or the delivered runs with disconnected connections are unavailable. Hover indicates where to stop. -->
                             <ui:Button Margin="0,0,0,6"
                                        HorizontalAlignment="Stretch"
                                        Command="{Binding CancelRunCommand, Mode=OneWay}"
-                                       Content="停止"
+                                       Content="Stop"
                                        Icon="{ui:SymbolIcon Stop24}"
                                        ToolTip="{Binding SelectedRun.StopToolTip, Mode=OneWay}"
                                        ToolTipService.ShowOnDisabled="True"
@@ -486,22 +486,22 @@
                                        HorizontalAlignment="Stretch"
                                        Appearance="Primary"
                                        Command="{Binding ResumeRunCommand, Mode=OneWay}"
-                                       Content="续跑"
+                                       Content="Continue running"
                                        Icon="{ui:SymbolIcon Play24}"
-                                       ToolTip="沿用这次运行当时的设置，跳过已成功的任务，继续剩下的任务"
+                                       ToolTip="Keep the settings from this run, skip the successful tasks, and continue with the remaining tasks."
                                        Visibility="{Binding SelectedRun.CanResume, Mode=OneWay, Converter={StaticResource BoolVisibility}, FallbackValue=Collapsed}" />
                             <ui:Button HorizontalAlignment="Stretch"
                                        Command="{Binding ResumeFromNodeCommand, Mode=OneWay}"
-                                       Content="从选中任务开始"
+                                       Content="Start with selected tasks"
                                        Icon="{ui:SymbolIcon ArrowRedo24}"
-                                       ToolTip="沿用这次运行当时的设置，从下方选中的任务开始重新执行，它和之后的任务都会再执行一次"
+                                       ToolTip="Use the settings at the time of this run and re-execute it starting from the task selected below. It and subsequent tasks will be executed again."
                                        ToolTipService.ShowOnDisabled="True"
                                        Visibility="{Binding SelectedRun.IsHistorical, Mode=OneWay, Converter={StaticResource BoolVisibility}, FallbackValue=Collapsed}" />
                         </StackPanel>
                     </Grid>
                 </Border>
 
-                <!-- 任务列表：按执行顺序，每次尝试一行；未启用的任务不列出。 -->
+                <!-- Task list: In order of execution, one line is tried at a time; unenabled tasks are not listed. -->
                 <Border Grid.Row="1"
                         Padding="6"
                         Style="{StaticResource HistoryCard}">
@@ -522,7 +522,7 @@
                                      SelectedItem="{Binding SelectedRunNodeResult, Mode=TwoWay}"
                                      VirtualizingPanel.IsVirtualizing="True"
                                      VirtualizingPanel.VirtualizationMode="Recycling"
-                                     AutomationProperties.Name="任务结果列表">
+                                     AutomationProperties.Name="Task result list">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
                                         <Grid>
@@ -552,7 +552,7 @@
                                                                FontSize="11"
                                                                Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                                                                Text="{Binding TypeText, Mode=OneWay}" />
-                                                    <!-- 重试时标出第几次尝试，首次尝试不显示。 -->
+                                                    <!-- When retrying, the number of attempts is marked, and the first attempt is not displayed. -->
                                                     <Border Grid.Column="2" Margin="8,0,0,0">
                                                         <Border.Style>
                                                             <Style BasedOn="{StaticResource Badge}" TargetType="Border">
@@ -599,7 +599,7 @@
                                        VerticalAlignment="Center"
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                        IsHitTestVisible="False"
-                                       Text="还没有任务结果；任务完成后会显示在这里。"
+                                       Text="There are no mission results yet; the mission will appear here when completed."
                                        TextAlignment="Center"
                                        TextWrapping="Wrap">
                                 <TextBlock.Style>
@@ -624,24 +624,24 @@
                               ResizeDirection="Rows"
                               Style="{StaticResource HistorySplitter}" />
 
-                <!-- 下方：所选任务的详情与整次运行的信息。 -->
+                <!-- Below: Details of the selected task and information about the entire run. -->
                 <Border Grid.Row="3"
                         Padding="0"
                         Style="{StaticResource HistoryCard}">
                     <TabControl BorderThickness="0">
-                        <TabItem Header="任务详情">
+                        <TabItem Header="Mission details">
                             <Grid>
                                 <TextBlock Margin="12"
                                            HorizontalAlignment="Center"
                                            VerticalAlignment="Center"
                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                           Text="选择上方的任务查看详情。"
+                                           Text="Select a task above to view details."
                                            Visibility="{Binding HasSelectedNode, Mode=OneWay, Converter={StaticResource BoolVisibilityRevert}}" />
                                 <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                                               VerticalScrollBarVisibility="Auto"
                                               Visibility="{Binding HasSelectedNode, Mode=OneWay, Converter={StaticResource BoolVisibility}}">
                                     <StackPanel Margin="14,10,14,12" DataContext="{Binding SelectedRunNodeResult, Mode=OneWay}">
-                                        <!-- 标题：任务名、类型与状态。 -->
+                                        <!-- Title: task name, type and status. -->
                                         <WrapPanel>
                                             <TextBlock Margin="0,0,8,0"
                                                        VerticalAlignment="Center"
@@ -670,12 +670,12 @@
                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                        Text="{Binding TimingText, Mode=OneWay}" />
                                         </WrapPanel>
-                                        <!-- 执行器给出的说明或失败原因，可选择复制。 -->
+                                        <!-- Instructions or reasons for failure given by the executor, optionally copied. -->
                                         <TextBox Margin="0,8,0,0"
                                                  MaxHeight="160"
                                                  Style="{StaticResource ReadOnlyText}"
                                                  Text="{Binding Message, Mode=OneWay}" />
-                                        <!-- 只有结果需要核对时才说明这类任务的核验边界。 -->
+                                        <!-- The verification boundaries for such tasks are stated only when the results need to be verified. -->
                                         <Border Margin="0,8,0,0"
                                                 Padding="10,6"
                                                 Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
@@ -693,7 +693,7 @@
                                                        Text="{Binding VerificationNote, Mode=OneWay}"
                                                        TextWrapping="Wrap" />
                                         </Border>
-                                        <!-- 结果：执行器返回的关键数据；没有返回数据时整段隐藏。 -->
+                                        <!-- Result: Key data returned by the executor; if no data is returned, the entire section is hidden. -->
                                         <StackPanel>
                                             <StackPanel.Style>
                                                 <Style TargetType="StackPanel">
@@ -704,28 +704,28 @@
                                                     </Style.Triggers>
                                                 </Style>
                                             </StackPanel.Style>
-                                            <TextBlock Style="{StaticResource SectionTitle}" Text="结果" />
+                                            <TextBlock Style="{StaticResource SectionTitle}" Text="result" />
                                             <ItemsControl ItemTemplate="{StaticResource FieldTemplate}"
                                                           ItemsSource="{Binding ResultFields, Mode=OneWay}" />
                                         </StackPanel>
-                                        <Expander Margin="0,12,0,0" Header="当次使用的设置">
+                                        <Expander Margin="0,12,0,0" Header="The settings currently being used">
                                             <StackPanel Margin="0,8,0,0">
                                                 <TextBlock Margin="0,0,0,10"
                                                            FontSize="12"
                                                            Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                                                           Text="来自开始执行时保存的快照；之后修改计划不会改变这些内容。"
+                                                           Text="From a snapshot saved at the start of execution; later modifications to the plan will not change these."
                                                            TextWrapping="Wrap" />
                                                 <ItemsControl ItemTemplate="{StaticResource FieldTemplate}"
                                                               ItemsSource="{Binding SettingsFields, Mode=OneWay}" />
                                             </StackPanel>
                                         </Expander>
-                                        <Expander Margin="0,8,0,0" Header="技术详情（排查问题用）">
+                                        <Expander Margin="0,8,0,0" Header="Technical details (for troubleshooting)">
                                             <StackPanel Margin="0,8,0,0">
                                                 <ItemsControl ItemTemplate="{StaticResource FieldTemplate}"
                                                               ItemsSource="{Binding TechnicalFields, Mode=OneWay}" />
                                                 <TextBlock FontSize="12"
                                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                           Text="原始记录（JSON）" />
+                                                           Text="Raw record (JSON)" />
                                                 <TextBox MaxHeight="260"
                                                          FontFamily="Consolas"
                                                          Style="{StaticResource ReadOnlyText}"
@@ -736,18 +736,18 @@
                                 </ScrollViewer>
                             </Grid>
                         </TabItem>
-                        <TabItem Header="运行信息">
+                        <TabItem Header="Operation information">
                             <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                                 <StackPanel Margin="14,10,14,12" DataContext="{Binding SelectedRun, Mode=OneWay}">
                                     <ItemsControl ItemTemplate="{StaticResource InfoRowTemplate}"
                                                   ItemsSource="{Binding InfoFields, Mode=OneWay}" />
-                                    <Expander Margin="0,12,0,0" Header="技术详情（排查问题用）">
+                                    <Expander Margin="0,12,0,0" Header="Technical details (for troubleshooting)">
                                         <StackPanel Margin="0,8,0,0">
                                             <ItemsControl ItemTemplate="{StaticResource FieldTemplate}"
                                                           ItemsSource="{Binding TechnicalFields, Mode=OneWay}" />
                                             <TextBlock FontSize="12"
                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                       Text="完整执行快照（JSON）" />
+                                                       Text="Full execution snapshot (JSON)" />
                                             <TextBox MaxHeight="260"
                                                      FontFamily="Consolas"
                                                      Style="{StaticResource ReadOnlyText}"
@@ -762,7 +762,7 @@
             </Grid>
         </Grid>
 
-        <!-- 操作结果、读取失败或恢复提示；没有内容时不占位。 -->
+        <!-- Operation result, read failure or recovery prompt; no space is occupied when there is no content. -->
         <TextBlock Grid.Row="1"
                    Margin="4,8,0,0"
                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"

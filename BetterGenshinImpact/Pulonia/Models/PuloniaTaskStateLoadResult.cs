@@ -1,22 +1,22 @@
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 状态文件读取结果，显式标记是否发生备份回退。
+/// The status file reads the results and explicitly marks whether a backup rollback has occurred.
 /// </summary>
 public sealed class PuloniaTaskStateLoadResult
 {
     /// <summary>
-    /// 成功读取或首次建立的状态。
+    /// Status of successful read or first creation.
     /// </summary>
     public PuloniaTaskState State { get; }
 
     /// <summary>
-    /// 是否因正式文件损坏而从备份恢复。
+    /// Whether to restore from backup due to official file corruption.
     /// </summary>
     public bool RecoveredFromBackup { get; }
 
     /// <summary>
-    /// 建立状态读取结果。
+    /// Build status reading results.
     /// </summary>
     public PuloniaTaskStateLoadResult(PuloniaTaskState state, bool recoveredFromBackup)
     {

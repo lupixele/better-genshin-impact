@@ -4,24 +4,24 @@ using Microsoft.Web.WebView2.Core;
 namespace BetterGenshinImpact.Infrastructure.WebView;
 
 /// <summary>
-/// WebView2 环境的唯一创建入口（见设计文档 8.3 节）。环境对象只能在界面线程上创建和使用
+/// The only creation entry for the WebView2 environment (see Design Document Section 8.3). Environment objects can only be created and used on the interface thread
 /// </summary>
 public interface IWebViewEnvironmentProvider
 {
     /// <summary>
-    /// 获取普通环境，每个进程每个环境只创建一次
+    /// Get the normal environment. Each environment is only created once for each process.
     /// </summary>
     Task<CoreWebView2Environment> GetAsync(WebViewEnvironmentDefinition environment);
 
     /// <summary>
-    /// 创建云原神实例的环境。只能在同名的网页版实例进程中调用，否则抛出 <see cref="System.InvalidOperationException"/>
+    /// Create the environment for the Yuanshin instance. It can only be called in the web version instance process with the same name, otherwise it will throw <see cref="System.InvalidOperationException"/>
     /// </summary>
     Task<CoreWebView2Environment> CreateCloudGameAsync(string instanceName);
 
     /// <summary>
-    /// 记录网页进程异常退出，供 <see cref="WebViewSetup"/> 和云原神宿主窗口统一写日志
+    /// Record the abnormal exit of the web page process for <see cref="WebViewSetup"/> and Yunyuanshen host window to write logs uniformly
     /// </summary>
-    /// <param name="source">网页的用途，例如“软件内网页 · 网页缓存”或“云原神 · 小号A”</param>
-    /// <param name="e">事件参数</param>
+    /// <param name="source">The purpose of the webpage, such as "Webpage within the software·Webpage cache" or "Yun Yuanshen·Small A"</param>
+    /// <param name="e">Event parameters</param>
     void ReportProcessFailed(string source, CoreWebView2ProcessFailedEventArgs e);
 }

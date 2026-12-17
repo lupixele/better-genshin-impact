@@ -10,14 +10,14 @@
              ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
              ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
     <StackPanel>
-        <ui:TextBlock Text="声线名称（可选）" FontWeight="SemiBold" Margin="0,18,0,8" />
+        <ui:TextBlock Text="Voice name (optional)" FontWeight="SemiBold" Margin="0,18,0,8" />
         <ui:TextBox Text="{Binding VoiceDisplayName, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                    PlaceholderText="留空使用当前声音名称；添加后可在“角色”页分配" />
-        <ui:Button Content="添加为声线" Command="{Binding RegisterVoiceCommand, Mode=OneWay}" Margin="0,8,0,4" />
+                    PlaceholderText="Leave blank to use the current sound name; add it and assign it on the Roles page" />
+        <ui:Button Content="Add as voice line" Command="{Binding RegisterVoiceCommand, Mode=OneWay}" Margin="0,8,0,4" />
         <ui:CardExpander IsExpanded="{Binding IsLibraryExpanded, Mode=TwoWay}" ContentPadding="16" Margin="0,12,0,8">
-            <ui:CardExpander.Header><ui:TextBlock Text="本引擎的声线" /></ui:CardExpander.Header>
+            <ui:CardExpander.Header><ui:TextBlock Text="The sound of this engine" /></ui:CardExpander.Header>
             <StackPanel>
-                <ui:TextBlock Text="选择已有声线可修改名称或声音 ID；仍被角色或默认规则引用的声线需先解除引用才能删除。"
+                <ui:TextBlock Text="Select an existing voice to modify its name or voice ID; voices that are still referenced by roles or default rules must be dereferenced before they can be deleted."
                               TextWrapping="Wrap" Margin="0,0,0,8" />
                 <ComboBox ItemsSource="{Binding RegisteredProfiles, Mode=OneWay}" DisplayMemberPath="Name"
                           SelectedItem="{Binding SelectedRegisteredProfile, Mode=TwoWay}" />
@@ -27,23 +27,23 @@
                     <ContentControl.ContentTemplate>
                         <DataTemplate>
                             <StackPanel>
-                                <ui:TextBlock Text="显示名称" Margin="0,0,0,6" />
+                                <ui:TextBlock Text="display name" Margin="0,0,0,6" />
                                 <ui:TextBox Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <ui:TextBlock Text="声音 ID" Margin="0,10,0,6" />
+                                <ui:TextBlock Text="Voice ID" Margin="0,10,0,6" />
                                 <ui:TextBox Text="{Binding ProviderVoiceId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                             </StackPanel>
                         </DataTemplate>
                     </ContentControl.ContentTemplate>
                 </ContentControl>
-                <ui:Button Content="删除所选声线" Command="{Binding DeleteRegisteredProfileCommand, Mode=OneWay}" Margin="0,8,0,4" />
+                <ui:Button Content="Delete selected voices" Command="{Binding DeleteRegisteredProfileCommand, Mode=OneWay}" Margin="0,8,0,4" />
             </StackPanel>
         </ui:CardExpander>
-        <ui:TextBlock Text="试听文本" FontWeight="SemiBold" Margin="0,18,0,8" />
+        <ui:TextBlock Text="audition text" FontWeight="SemiBold" Margin="0,18,0,8" />
         <ui:TextBox Text="{Binding TestText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                     AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70" />
         <WrapPanel Margin="0,8,0,4">
-            <ui:Button Content="试听当前引擎声音" Command="{Binding TestVoiceCommand, Mode=OneWay}" Margin="0,0,8,4" />
-            <ui:Button Content="停止试听" Command="{Binding CancelTestVoiceCommand, Mode=OneWay}" Margin="0,0,0,4" />
+            <ui:Button Content="Listen to the current engine sound" Command="{Binding TestVoiceCommand, Mode=OneWay}" Margin="0,0,8,4" />
+            <ui:Button Content="Stop listening" Command="{Binding CancelTestVoiceCommand, Mode=OneWay}" Margin="0,0,0,4" />
         </WrapPanel>
         <ui:TextBlock Text="{Binding StatusMessage, Mode=OneWay}" TextWrapping="Wrap" Margin="0,4,0,8" />
     </StackPanel>

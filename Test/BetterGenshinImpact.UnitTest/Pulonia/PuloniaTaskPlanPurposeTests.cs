@@ -6,17 +6,17 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.UnitTest.Pulonia;
 
 /// <summary>
-/// 计划用途元数据的旧版兼容、序列化往返与深拷贝回归，不启动应用或游戏。
+/// Legacy compatibility of planned usage metadata, serialization round-trips and deep copy regressions, without launching apps or games.
 /// </summary>
 public sealed class PuloniaTaskPlanPurposeTests
 {
     /// <summary>
-    /// 缺少 purpose 的旧版计划 JSON 按普通计划读取，格式版本保持不变。
+    /// Legacy plan JSON missing purpose is read as a normal plan and the format version remains unchanged.
     /// </summary>
     [Fact]
     public void ReadPlan_MissingPurposeDefaultsToGeneralAndKeepsSchemaVersion()
     {
-        // 旧版 JSON 就是当前写出结果去掉 purpose 字段，其余内容完全一致。
+        // The old version of JSON is the current written result without the purpose field, and the rest of the content is exactly the same.
         var written = JObject.Parse(PuloniaTaskJson.WritePlan(new PuloniaTaskPlan { Name = "旧版计划" }));
         written.Remove("purpose");
 
@@ -28,7 +28,7 @@ public sealed class PuloniaTaskPlanPurposeTests
     }
 
     /// <summary>
-    /// purpose 显式为 null 违反“可选但不能为 null”的约定，读取必须失败。
+    /// Purpose being explicitly null violates the "optional but not null" contract and the read must fail.
     /// </summary>
     [Fact]
     public void ReadPlan_NullPurposeIsRejected()
@@ -40,7 +40,7 @@ public sealed class PuloniaTaskPlanPurposeTests
     }
 
     /// <summary>
-    /// 两种用途都以整数写出并原样读回，默认普通计划也必须写出 purpose 字段。
+    /// Both purposes are written out as integers and read back unchanged, the default normal plan must also write out the purpose field.
     /// </summary>
     [Fact]
     public void WriteAndReadPlan_RoundTripsBothPurposes()
@@ -57,7 +57,7 @@ public sealed class PuloniaTaskPlanPurposeTests
     }
 
     /// <summary>
-    /// 深拷贝与整份复制都保留用途标记，副本重建身份不影响该元数据。
+    /// Deep copies and full copies retain usage tags, and replica identity reconstruction does not affect this metadata.
     /// </summary>
     [Fact]
     public void CloneAndCopyPlan_PreservePurpose()

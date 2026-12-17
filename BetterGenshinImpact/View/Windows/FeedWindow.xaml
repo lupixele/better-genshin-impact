@@ -34,7 +34,7 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <!-- 标题 -->
+                    <!-- title -->
                     <ui:TextBlock Grid.Row="0"
                                   Margin="0,0,0,8"
                                   FontSize="16"
@@ -42,7 +42,7 @@
                                   Text="{Binding Title}"
                                   TextWrapping="Wrap" />
 
-                    <!-- 时间与有效期 -->
+                    <!-- Time and validity -->
                     <StackPanel Grid.Row="1" Margin="0,0,0,6" Orientation="Horizontal">
                         <ui:TextBlock FontSize="12"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
@@ -66,7 +66,7 @@
                         </ui:TextBlock>
                         <ui:TextBlock FontSize="12"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="{i18n:T 有效期至}">
+                                      Text="{i18n:T Valid Until}">
                             <ui:TextBlock.Style>
                                 <Style TargetType="{x:Type ui:TextBlock}">
                                     <Style.Triggers>
@@ -99,7 +99,7 @@
                         </ui:TextBlock>
                     </StackPanel>
 
-                    <!-- 内容：卡片式展示 -->
+                    <!-- Content: Card display -->
                     <StackPanel Grid.Row="2"
                                 Margin="0,0,0,12"
                                 Visibility="{Binding Content, Converter={StaticResource BooleanToVisibilityRevertConverter}}">
@@ -115,7 +115,7 @@
                         </Border>
                     </StackPanel>
 
-                    <!-- 兑换码列表 -->
+                    <!-- Redemption code list -->
                     <StackPanel Grid.Row="3" Margin="0,0,0,8">
                         <ItemsControl ItemsSource="{Binding Codes}">
                             <ItemsControl.ItemsPanel>
@@ -145,7 +145,7 @@
                         </ItemsControl>
                     </StackPanel>
 
-                    <!-- 标签 -->
+                    <!-- Label -->
                     <StackPanel Grid.Row="4"
                                 Orientation="Horizontal"
                                 Visibility="{Binding HasTag, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -159,7 +159,7 @@
                         </Border>
                     </StackPanel>
 
-                    <!-- 按钮组 -->
+                    <!-- button group -->
                     <StackPanel Grid.Row="5"
                                 Margin="0,0,0,8"
                                 Orientation="Horizontal">
@@ -168,13 +168,13 @@
                                    Appearance="Secondary"
                                    Command="{Binding DataContext.CopyItemCodesCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                    CommandParameter="{Binding}"
-                                   Content="{i18n:T 复制}"
+                                   Content="{i18n:T Copy}"
                                    FontSize="12" />
                         <ui:Button Padding="12,6"
                                    Appearance="Primary"
                                    Command="{Binding DataContext.AutoRedeemItemCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                    CommandParameter="{Binding}"
-                                   Content="{i18n:T 一键兑换}"
+                                   Content="{i18n:T Redeem All}"
                                    FontSize="12" />
                     </StackPanel>
                 </Grid>
@@ -189,14 +189,14 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- 标题栏 -->
-        <ui:TitleBar Name="MyTitleBar" Grid.Row="0" Title="{i18n:T 兑换码}">
+        <!-- title bar -->
+        <ui:TitleBar Name="MyTitleBar" Grid.Row="0" Title="{i18n:T Redemption Code}">
             <ui:TitleBar.Icon>
                 <ui:ImageIcon Source="pack://application:,,,/Resources/Images/logo.png" />
             </ui:TitleBar.Icon>
         </ui:TitleBar>
 
-        <!-- 主要内容区域 -->
+        <!-- main content area -->
         <Grid Grid.Row="1" Margin="20,10,20,10">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -204,19 +204,19 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- 标题和描述 -->
+            <!-- Title and description -->
             <StackPanel Grid.Row="0" Margin="0,0,0,15">
                 <ui:TextBlock Margin="0,0,0,5"
                               FontSize="24"
                               FontWeight="SemiBold"
-                              Text="{i18n:T 最新兑换码动态}" />
+                              Text="{i18n:T Latest Redemption Codes}" />
                 <ui:TextBlock FontSize="14"
                               Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"
-                              Text="{i18n:T 查看最新的原神兑换码，一键自动兑换}"
+                              Text="{i18n:T View the latest Genshin Impact codes and redeem them in one click}"
                               TextWrapping="Wrap" />
             </StackPanel>
 
-            <!-- 加载状态 -->
+            <!-- Loading status -->
             <StackPanel Grid.Row="1"
                         Height="16"
                         Margin="0,0,0,10"
@@ -227,10 +227,10 @@
                                  Height="16"
                                  Margin="0,0,8,0"
                                  IsIndeterminate="True" />
-                <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" Text="{i18n:T 正在加载兑换码...}" />
+                <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" Text="{i18n:T Loading redemption codes...}" />
             </StackPanel>
 
-            <!-- 服务器切页 -->
+            <!-- Server page cut -->
             <Grid Grid.Row="2">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -244,7 +244,7 @@
                                HorizontalAlignment="Stretch"
                                HorizontalContentAlignment="Center"
                                Command="{Binding SelectCnServerCommand}"
-                               Content="{i18n:T 国服}"
+                               Content="{i18n:T China Server}"
                                Icon="{ui:SymbolIcon TicketDiagonal24}">
                         <ui:Button.Style>
                             <Style TargetType="{x:Type ui:Button}" BasedOn="{StaticResource {x:Type ui:Button}}">
@@ -262,7 +262,7 @@
                                HorizontalAlignment="Stretch"
                                HorizontalContentAlignment="Center"
                                Command="{Binding SelectGlobalServerCommand}"
-                               Content="{i18n:T 国际服}"
+                               Content="{i18n:T Global Server}"
                                Icon="{ui:SymbolIcon CloudArrowUp24}">
                         <ui:Button.Style>
                             <Style TargetType="{x:Type ui:Button}" BasedOn="{StaticResource {x:Type ui:Button}}">
@@ -311,10 +311,10 @@
 
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="BodyStrong"
-                                                  Text="{i18n:T 兑换码更新通知}" />
+                                                  Text="{i18n:T Redemption Code Update Notifications}" />
                                     <ui:TextBlock Margin="0,3,0,0"
                                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 开启后有新的国服兑换码时提醒}"
+                                                  Text="{i18n:T Notify when new China server redemption codes are available}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
 
@@ -366,10 +366,10 @@
 
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="BodyStrong"
-                                                  Text="{i18n:T 兑换码更新通知}" />
+                                                  Text="{i18n:T Redemption Code Update Notifications}" />
                                     <ui:TextBlock Margin="0,3,0,0"
                                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                  Text="{i18n:T 开启后有新的国际服兑换码时提醒}"
+                                                  Text="{i18n:T Notify when new Global server redemption codes are available}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
 
@@ -391,7 +391,7 @@
             </Grid>
         </Grid>
 
-        <!-- 底部按钮 -->
+        <!-- bottom button -->
         <Grid Grid.Row="2" Margin="40,10,20,20">
             <StackPanel HorizontalAlignment="Right"
                         Orientation="Horizontal">
@@ -399,7 +399,7 @@
                            Margin="0,0,10,0"
                            Appearance="Secondary"
                            Command="{Binding GetLiveRedeemCodesCommand}"
-                           Content="{i18n:T 实时获取前瞻兑换码}">
+                           Content="{i18n:T Fetch livestream redemption codes in real time}">
                     <ui:Button.Style>
                         <Style TargetType="{x:Type ui:Button}" BasedOn="{StaticResource {x:Type ui:Button}}">
                             <Setter Property="Visibility" Value="Collapsed" />
@@ -417,7 +417,7 @@
                 </ui:Button>
                 <ui:Button Name="BtnClose"
                            Click="BtnCloseClick"
-                           Content="{i18n:T 关闭}" />
+                           Content="{i18n:T Close}" />
             </StackPanel>
         </Grid>
     </Grid>

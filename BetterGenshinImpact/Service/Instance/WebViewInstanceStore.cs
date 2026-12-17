@@ -11,10 +11,10 @@ using System.Threading;
 namespace BetterGenshinImpact.Service.Instance;
 
 /// <summary>
-/// 云原神网页版实例名的校验与存储。
+/// Verification and storage of Yuanshen web version instance names.
 /// <para>
-/// 每个实例对应 <see cref="Root"/> 下的一个同名目录，目录本身就是实例名的唯一存储，同时作为该实例的 WebView2 用户数据目录。
-/// 同名实例同一时刻只能运行一个，由命名互斥体保证（持有方为网页版实例进程，见 InstanceBootstrap）。
+/// Each instance corresponds to a directory with the same name under <see cref="Root"/>. The directory itself is the only storage for the instance name and serves as the WebView2 user data directory for the instance.
+/// Only one instance with the same name can run at a time, guaranteed by a named mutex (the holder is the web version instance process, see InstanceBootstrap).
 /// </para>
 /// </summary>
 public sealed class WebViewInstanceStore
@@ -30,13 +30,13 @@ public sealed class WebViewInstanceStore
         StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// 所有网页版实例的数据根目录 <c>Data/WebView2/CloudGame</c>。
-    /// 与软件内网页的环境目录 <c>Data/WebView2/App</c> 分开，各实例的用户数据互相独立
+    /// The data root directory of all web version instances is <c>Data/WebView2/CloudGame</c>.
+    /// It is separated from the environment directory <c>Data/WebView2/App</c> of the web page in the software, and the user data of each instance is independent of each other.
     /// </summary>
     public static string Root => AppPaths.WebViewCloudGame;
 
     /// <summary>
-    /// 已创建的实例名，按名称排序
+    /// Created instance names, sorted by name
     /// </summary>
     public IReadOnlyList<string> List()
     {
@@ -57,9 +57,9 @@ public sealed class WebViewInstanceStore
         List().Any(existing => string.Equals(existing, name.Trim(), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// 新建实例目录。名称不合法或已存在时抛出 <see cref="ArgumentException"/>，并附带原因
+    /// Create a new instance directory. Throws <see cref="ArgumentException"/> when the name is illegal or already exists, with the reason
     /// </summary>
-    /// <returns>规范化后的实例名</returns>
+    /// <returns>Normalized instance name</returns>
     public string Create(string name)
     {
         if (!TryNormalizeName(name, out var normalized, out var error))
@@ -69,7 +69,7 @@ public sealed class WebViewInstanceStore
 
         if (Exists(normalized))
         {
-            throw new ArgumentException($"实例「{normalized}」已存在", nameof(name));
+            throw new ArgumentException($"Instance '{normalized}' already exists", nameof(name));
         }
 
         Directory.CreateDirectory(GetDataFolder(normalized));
@@ -77,7 +77,7 @@ public sealed class WebViewInstanceStore
     }
 
     /// <summary>
-    /// 删除实例目录（包含登录态等全部 WebView 数据）。实例正在运行时抛出 <see cref="InvalidOperationException"/>
+    /// Delete the instance directory (including all WebView data such as login status). Throws <see cref="InvalidOperationException"/> while the instance is running
     /// </summary>
     public void Delete(string name)
     {
@@ -88,7 +88,7 @@ public sealed class WebViewInstanceStore
 
         if (IsRunning(normalized))
         {
-            throw new InvalidOperationException($"实例「{normalized}」正在运行，无法删除");
+            throw new InvalidOperationException($"Instance '{normalized}' is running and cannot be deleted");
         }
 
         var folder = GetDataFolder(normalized);
@@ -99,9 +99,9 @@ public sealed class WebViewInstanceStore
     }
 
     /// <summary>
-    /// 清理实例的网页缓存，保留 Cookie 和登录状态。实例正在运行时抛出 <see cref="InvalidOperationException"/>
+    /// Clears the instance's web cache, preserving cookies and login status. Throws <see cref="InvalidOperationException"/> while the instance is running
     /// </summary>
-    /// <returns>释放的字节数和因被占用而跳过的文件数</returns>
+    /// <returns>The number of bytes released and the number of files skipped due to being occupied</returns>
     public StorageCleanupResult ClearCache(string name)
     {
         if (!TryNormalizeName(name, out var normalized, out var error))
@@ -111,7 +111,7 @@ public sealed class WebViewInstanceStore
 
         if (IsRunning(normalized))
         {
-            throw new InvalidOperationException($"实例「{normalized}」正在运行，请先关闭该实例");
+            throw new InvalidOperationException($"Instance '{normalized}' is running, please close the instance first");
         }
 
         return GetCacheFolders(normalized).Aggregate(StorageCleanupResult.Empty,
@@ -119,13 +119,13 @@ public sealed class WebViewInstanceStore
     }
 
     /// <summary>
-    /// 实例的网页缓存目录，不含登录状态和网页存储
+    /// The web page cache directory of the instance, excluding login status and web page storage
     /// </summary>
     public static IReadOnlyList<string> GetCacheFolders(string name) =>
         WebViewDataFolders.GetCacheFolders(WebViewDataFolders.GetCloudGameProfileFolder(name));
 
     /// <summary>
-    /// 实例是否正在运行：网页版实例进程启动后一直持有实例名互斥体
+    /// Whether the instance is running: The web version instance process always holds the instance name mutex after it is started.
     /// </summary>
     public static bool IsRunning(string name)
     {
@@ -139,12 +139,12 @@ public sealed class WebViewInstanceStore
     }
 
     /// <summary>
-    /// 该实例的 WebView2 用户数据目录
+    /// WebView2 user data directory for this instance
     /// </summary>
     public static string GetDataFolder(string name) => WebViewDataFolders.GetCloudGameFolder(name);
 
     /// <summary>
-    /// 实例名互斥体。用哈希避开非法字符和大小写差异；Local 命名空间与 Primary 同一 Windows Session
+    /// Instance name mutex. Use hashing to avoid illegal characters and case differences; the Local namespace is the same as the Primary Windows Session
     /// </summary>
     public static string MutexName(string name)
     {
@@ -153,7 +153,7 @@ public sealed class WebViewInstanceStore
     }
 
     /// <summary>
-    /// 校验实例名：去掉首尾空白后 1~32 个字符，不含路径非法字符与控制字符，不以 . 结尾，不是 Windows 保留名
+    /// Verify instance name: 1~32 characters after removing leading and trailing blanks, excluding illegal path characters and control characters, not ending with ., and not a Windows reserved name
     /// </summary>
     public static bool TryNormalizeName(string? name, out string normalized, out string error)
     {
@@ -162,11 +162,11 @@ public sealed class WebViewInstanceStore
 
         if (normalized.Length == 0)
         {
-            error = "实例名不能为空";
+            error = "Instance name cannot be empty";
         }
         else if (normalized.Length > MaxNameLength)
         {
-            error = $"实例名不能超过 {MaxNameLength} 个字符";
+            error = $"Instance name cannot exceed {MaxNameLength} characters";
         }
         else if (normalized.IndexOfAny(InvalidNameChars) >= 0 || normalized.Any(char.IsControl))
         {
@@ -174,11 +174,11 @@ public sealed class WebViewInstanceStore
         }
         else if (normalized.EndsWith('.'))
         {
-            error = "实例名不能以 . 结尾";
+            error = "Instance name cannot end with .";
         }
         else if (ReservedNames.Contains(normalized.Split('.')[0]))
         {
-            error = $"「{normalized}」是 Windows 保留名，不能作为实例名";
+            error = $"'{normalized}' is a Windows reserved name and cannot be used as an instance name.";
         }
 
         return error.Length == 0;

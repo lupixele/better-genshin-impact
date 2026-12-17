@@ -14,87 +14,87 @@ using MessageBoxResult = System.Windows.MessageBoxResult;
 namespace BetterGenshinImpact.ViewModel.Windows;
 
 /// <summary>
-/// 桌面分身「诊断与修复」窗口的视图模型。
+/// View model of the desktop clone Diagnosis and Repair window.
 ///
-/// 面板只负责展示与触发：检查在 <see cref="ChildSessionEnvironmentCheck"/>，
-/// 修复在 <see cref="ChildSessionEnvironmentFixer"/>，这里不直接碰注册表。
+/// The panel is only responsible for display and triggering: check at <see cref="ChildSessionEnvironmentCheck"/>,
+/// Fixed in <see cref="ChildSessionEnvironmentFixer"/>, where the registry is not touched directly.
 /// </summary>
 public partial class ChildSessionDiagnosticsWindowViewModel : ObservableObject
 {
-    /// <summary>等待 termsrv.dll 校验出结论的上限。sfc 单文件校验通常 1~3 秒。</summary>
+    /// <summary>Waiting for termsrv.dll to verify the upper limit of the conclusion. Sfc single file verification usually takes 1~3 seconds. </summary>
     private static readonly TimeSpan TermsrvWaitTimeout = TimeSpan.FromSeconds(20);
 
-    /// <summary>上一次检测是否抛出了异常。失败时不要把空列表当成「一切正常」。</summary>
+    /// <summary> Whether an exception was thrown last time. Don't treat an empty list as "everything is fine" when it fails. </summary>
     private bool _checkFailed;
 
-    /// <summary>是否已经安排了「等后台校验结束再刷一次」，避免重复挂等待。</summary>
+    /// <summary>Whether you have arranged to "wait for the background verification to complete and then refresh again" to avoid repeated waiting. </summary>
     private bool _refreshAfterVerificationPending;
 
     /// <summary>
-    /// 确认框是否开着。
+    /// Check if the confirmation box is open.
     ///
-    /// 模态对话框只是挡住输入，消息照泵：后台补刷会在这期间把列表清空重建，
-    /// 用户点「是」之后修的是一条已经不在列表里的旧项。这里做个闸门，让补刷等一等。
+    /// The modal dialog box only blocks the input, and the message is still pumped: the background refresh will clear and rebuild the list during this period.
+    /// After the user clicks "Yes", what he modifies is an old item that is no longer in the list. Make a gate here and let the brushing wait.
     /// </summary>
     private bool _confirmDialogOpen;
 
     /// <summary>
-    /// 补刷被确认框的超时闸门挡掉了，需要等框关掉后补一次。
+    /// The re-brushing is blocked by the timeout gate of the confirmation box. You need to wait for the box to be closed before re-brushing.
     ///
-    /// 只有这一种情况要补：其余时候补刷要么还在排队（框一关自己就走），
-    /// 要么早就刷完了——无条件补刷会让结果区闪一下并把用户展开的行全折叠。
+    /// There is only one situation where you have to make up for it: the rest of the time you have to make up for it or you are still in the queue (you will leave as soon as the box is closed),
+    /// Or it has been finished a long time ago - unconditional re-flash will make the results area flash and collapse all the rows expanded by the user.
     /// </summary>
     private bool _refreshAbandonedByDialog;
 
     [ObservableProperty]
-    private string _statusText = "正在检测…";
+    private string _statusText = "Detecting…";
 
     [ObservableProperty]
     private bool _isBusy;
 
     /// <summary>
-    /// 最近一次修复的结论。
+    /// Conclusion of the latest restoration.
     ///
-    /// 单独占一行，不和 <see cref="StatusText"/> 抢：修完会立刻重新检测，
-    /// 状态栏马上变成「检查完成：…」，修复失败的原因就再也看不到了。
+    /// Occupy a separate line, discord <see cref="StatusText"/> Grab: Will recheck immediately after repair,
+    /// The status bar immediately changes to "Check completed:...", and the reason for the repair failure is no longer visible.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasLastFixResult))]
     private string _lastFixResult = string.Empty;
 
-    /// <summary>是否有可展示的修复结论。</summary>
+    /// <summary>Is there any demonstrable repair conclusion? </summary>
     public bool HasLastFixResult => !string.IsNullOrWhiteSpace(LastFixResult);
 
     /// <summary>
-    /// 是否还在检测。检测期间不展示任何结论：termsrv.dll 的校验在后台跑，
-    /// 先按旧结论渲染会亮出一条「文件不一致」，等校验完成又撤掉，看起来像假警报。
+    /// Is it still being tested? No conclusion is displayed during the detection: the verification of termsrv.dll is run in the background.
+    /// If you first render according to the old conclusion, a "File Inconsistency" message will appear, and then it will be removed after the verification is completed, which looks like a false alarm.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowResults))]
     private bool _isChecking = true;
 
-    /// <summary>检测结束后才展示结论区域。</summary>
+    /// <summary>The conclusion area will be displayed only after the detection is completed. </summary>
     public bool ShowResults => !IsChecking;
 
-    /// <summary>需要处理的检查项（会阻塞或明显影响启动）。</summary>
+    /// <summary>Check items that need to be processed (will block or significantly affect startup). </summary>
     public ObservableCollection<ChildSessionDiagnosticItem> Warnings { get; } = [];
 
-    /// <summary>建议处理的检查项（不影响启动，但会让修复失效或影响使用）。</summary>
+    /// <summary>Check items recommended for processing (does not affect startup, but will invalidate the repair or affect use). </summary>
     public ObservableCollection<ChildSessionDiagnosticItem> Notices { get; } = [];
 
-    /// <summary>当前没有触发的检查项，附上实际值，便于区分「没问题」和「没检查」。</summary>
+    /// <summary>There are currently no triggered inspection items, and the actual values ​​are attached to facilitate the distinction between "no problem" and "no inspection". </summary>
     public ObservableCollection<ChildSessionDiagnosticItem> NormalItems { get; } = [];
 
-    /// <summary>是否有需要处理的项。</summary>
+    /// <summary> Whether there are any items that need to be processed. </summary>
     public bool HasWarnings => Warnings.Count > 0;
 
-    /// <summary>是否有建议处理的项。</summary>
+    /// <summary>Are there any items that are recommended for processing? </summary>
     public bool HasNotices => Notices.Count > 0;
 
-    /// <summary>是否有未触发的项。</summary>
+    /// <summary> Whether there are any untriggered items. </summary>
     public bool HasNormalItems => NormalItems.Count > 0;
 
-    /// <summary>是否一切正常（检测已结束且成功，没有任何需要处理或建议处理的项）。</summary>
+    /// <summary>Is everything normal (the test has ended and was successful, and there are no items that need to be processed or recommended to be processed). </summary>
     public bool IsAllGood => !IsChecking && !_checkFailed && Warnings.Count == 0 && Notices.Count == 0;
 
     partial void OnIsCheckingChanged(bool value)
@@ -103,30 +103,30 @@ public partial class ChildSessionDiagnosticsWindowViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 构造函数：打开时先跑一次检查。
+    /// Constructor: Run a check first when opening.
     /// </summary>
     public ChildSessionDiagnosticsWindowViewModel()
     {
-        // 打开窗口走缓存路径：五分钟内的结论直接复用，不必每次开面板都重跑一趟 sfc。
+        // Open the window and take the cache path: the conclusions within five minutes are directly reused, without having to run sfc again every time you open the panel.
         _ = RecheckCoreAsync(forceVerify: false);
     }
 
     /// <summary>
-    /// 「重新检测」按钮：用户主动要求重查，缓存一律作废。
+    /// "Recheck" button: The user actively requests recheck, and the cache will be invalidated.
     ///
-    /// 尤其是 termsrv.dll 的完整性结论会缓存 5 分钟——用户如果在别处把文件修好了，
-    /// 不清缓存的话再点一次还是旧警告，还带着一个点了也修不动的「修复」按钮。
+    /// In particular, the integrity conclusion of termsrv.dll will be cached for 5 minutes - if the user repairs the file elsewhere,
+    /// If you don't clear the cache, if you click it again, the old warning will still be there, and there will also be a "Repair" button that cannot be repaired if you click it.
     /// </summary>
     [RelayCommand]
     private Task RecheckAsync() => RecheckCoreAsync(forceVerify: true);
 
     /// <summary>
-    /// 重新检查一次环境。检测全部出结论后才把结果交给界面。
+    /// Check the environment again. After all tests have concluded, the results are handed over to the interface.
     /// </summary>
     /// <param name="forceVerify">
-    /// true 表示用户主动点「重新检测」：先清缓存，强制重新校验 termsrv.dll。
-    /// false 用于内部刷新（修复后、后台校验结束后）：那些时刻缓存刚被校验本身写过，
-    /// 再清一次只会多跑一趟 sfc。
+    /// true means that the user actively clicks "Recheck": first clear the cache and force recheck termsrv.dll.
+    /// false is used for internal refresh (after repair, after background verification is completed): at those times the cache has just been written by the verification itself,
+    /// Clearing it again will only make one more trip to sfc.
     /// </param>
     private async Task RecheckCoreAsync(bool forceVerify)
     {
@@ -135,7 +135,7 @@ public partial class ChildSessionDiagnosticsWindowViewModel : ObservableObject
             return;
         }
 
-        // 这次重检本身就是一次刷新：把「等框关了再补」的意图消费掉，免得它一直挂在那里。
+        // This recheck itself is a refresh: consume the intention of "waiting for the box to be closed before replenishing it", so as not to keep it hanging there.
         _refreshAbandonedByDialog = false;
 
         if (forceVerify)
@@ -146,17 +146,17 @@ public partial class ChildSessionDiagnosticsWindowViewModel : ObservableObject
         IsBusy = true;
         IsChecking = true;
         _checkFailed = false;
-        StatusText = "正在检测…";
+        StatusText = "Detecting…";
 
         try
         {
-            // 检查本身是读注册表 + 扫任务，放到线程池，避免面板卡住。
+            // The check itself is a registry reading + scanning task, which is placed in the thread pool to avoid the panel from getting stuck.
             var issues = await Task.Run(() => ChildSessionEnvironmentCheck.CollectAll());
 
-            // termsrv.dll 只能靠 sfc 校验，几秒钟才出结论。这里等它跑完再渲染：
-            // 否则会先按上一次的结论亮一条「与系统组件库不一致」，等新结论回来又撤掉，
-            // 用户看到的就是一次莫名其妙的假警报。等不到（超时或没提权）就按「未验证」渲染，
-            // 由检查项自己决定不出结论，而不是拿旧值凑数。
+            // termsrv.dll can only be verified by sfc, and it takes a few seconds to reach a conclusion. Here wait for it to finish running before rendering:
+            // Otherwise, a message "Inconsistent with the system component library" will be highlighted according to the last conclusion, and then removed when the new conclusion comes back.
+            // What the user sees is an inexplicable false alarm. If you can't wait (timeout or privileges are not raised), click "Unverified" to render.
+            // It is up to the check item itself to decide whether to draw a conclusion, rather than making up the number using old values.
             if (ChildSessionEnvironmentCheck.IsElevated())
             {
                 if (!ChildSessionEnvironmentCheck.GetTermsrvState().Verified)
@@ -170,15 +170,15 @@ public partial class ChildSessionDiagnosticsWindowViewModel : ObservableObject
                         if (!noticeShown)
                         {
                             noticeShown = true;
-                            StatusText = "正在校验系统组件库（termsrv.dll）…";
+                            StatusText = "Verifying system component library (termsrv.dll)...";
                         }
 
                         await Task.Delay(200);
                     }
                 }
 
-                // 不管有没有等过都重收一次：校验可能恰好在「收集之后、判断之前」完成，
-                // 那份结论里就缺了完整性这一项，而这时界面已经没有机会再刷新了。
+                // Collect again regardless of whether you have waited or not: the verification may be completed just "after collection but before judgment".
+                // The completeness was missing from that conclusion, and at this time the interface had no chance to be refreshed.
                 issues = await Task.Run(() => ChildSessionEnvironmentCheck.CollectAll());
             }
 
@@ -215,22 +215,22 @@ public partial class ChildSessionDiagnosticsWindowViewModel : ObservableObject
             OnPropertyChanged(nameof(IsAllGood));
 
             var status = warningCount == 0 && noticeCount == 0
-                ? "检查完成：没有发现问题。"
-                : $"检查完成：{warningCount} 个需要处理，{noticeCount} 个建议处理。";
+                ? "Check completed: no problems found."
+                : $"Checks completed: {warningCount} required processing, {noticeCount} recommended.";
 
-            // 没验证过 termsrv.dll 时别把话说满：非管理员跑 sfc 只会返回 1，
-            // 这一项按「不下结论」处理——那就得在状态栏说清楚，别让用户以为全查过了。
+            // Don’t say too much without verifying termsrv.dll: running sfc by a non-administrator will only return 1.
+            // This item is treated as "no conclusion" - then it must be clearly stated in the status bar to prevent users from thinking that everything has been checked.
             if (!ChildSessionEnvironmentCheck.GetTermsrvState().Verified)
             {
                 status += ChildSessionEnvironmentCheck.IsElevated()
-                    ? "（termsrv.dll 完整性本次未能校验，可重新检测）"
-                    : "（未以管理员身份运行，termsrv.dll 完整性未校验）";
+                    ? "(The integrity of termsrv.dll failed to be verified this time and can be rechecked)"
+                    : "(Not running as administrator, the integrity of termsrv.dll has not been verified)";
             }
 
             StatusText = status;
 
-            // 等超时了、但后台校验还在跑：先照实渲染「暂时无法验证」，等它出结果再自动刷一次。
-            // 否则那个「未验证」会一直挂着，除非用户自己想起来点「重新检测」。
+            // The wait times out, but the background verification is still running: first render "temporarily unverifiable" as it is, wait for it to produce the result, and then automatically refresh it again.
+            // Otherwise, the "Unverified" will always hang, unless the user wants to click "Recheck".
             if (ChildSessionEnvironmentCheck.IsElevated()
                 && ChildSessionEnvironmentCheck.IsTermsrvVerifying)
             {
@@ -241,7 +241,7 @@ public partial class ChildSessionDiagnosticsWindowViewModel : ObservableObject
         {
             _checkFailed = true;
             OnPropertyChanged(nameof(IsAllGood));
-            StatusText = $"检查失败：{exception.Message}";
+            StatusText = $"Check failed: {exception.Message}";
         }
         finally
         {
@@ -251,11 +251,11 @@ public partial class ChildSessionDiagnosticsWindowViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 后台校验结束后补刷一次结论。
+    /// After the background verification is completed, the conclusion will be refreshed.
     ///
-    /// 面板最多等 <see cref="TermsrvWaitTimeout"/>，sfc 偶尔会超过；那之后校验结果不会再有人
-    /// 渲染，面板上就留着一句「暂时无法验证」。这里等它跑完补一次，只补一次：
-    /// 修复期间（IsBusy）不刷——修复流程结束时会自己重新检查；已经在检测也不重复进。
+    /// The panel can wait up to <see cref="TermsrvWaitTimeout"/>, and sfc will occasionally exceed it; after that, no one will verify the result.
+    /// Rendering, there is a sentence "temporarily unable to verify" on the panel. Here, wait for it to finish running and make up for it once, and only make up for it once:
+    /// No brushing during the repair period (IsBusy) - it will recheck itself at the end of the repair process; it will not be repeated if it is already being checked.
     /// </summary>
     private async Task RefreshAfterVerificationAsync()
     {
@@ -268,16 +268,16 @@ public partial class ChildSessionDiagnosticsWindowViewModel : ObservableObject
 
         try
         {
-            // 上限比单次 sfc 的超时（3 分钟）短一点，卡住就不等了，别在后台一直转。
+            // The upper limit is shorter than the timeout of a single sfc (3 minutes). If it gets stuck, don’t wait. Don’t keep running in the background.
             var deadline = DateTime.UtcNow + TimeSpan.FromMinutes(2);
             while (ChildSessionEnvironmentCheck.IsTermsrvVerifying && DateTime.UtcNow < deadline)
             {
-                // 这里没有 ConfigureAwait(false)：延时后要回到 UI 线程继续，才碰得到界面状态。
+                // There is no ConfigureAwait(false) here: after the delay, you have to return to the UI thread to continue, and then you can get the interface status.
                 await Task.Delay(500);
             }
 
-            // 确认框开着就先别动列表：等它关掉再决定刷不刷。
-            // 这也顺带覆盖了「用户正在确认修复时，补刷把这一项从列表里换掉」的情况。
+            // Don’t touch the list while the confirmation box is open: wait until it closes before deciding whether to swipe or not.
+            // This also covers the situation where "when the user is confirming the repair, the user refreshes and replaces this item from the list."
             var dialogDeadline = DateTime.UtcNow + TimeSpan.FromMinutes(5);
             while (_confirmDialogOpen && DateTime.UtcNow < dialogDeadline)
             {
@@ -286,8 +286,8 @@ public partial class ChildSessionDiagnosticsWindowViewModel : ObservableObject
 
             if (_confirmDialogOpen)
             {
-                // 等超时了框还开着：这次补刷直接放弃。宁可不刷，也不能在用户确认期间把列表换掉。
-                // 关框之后要么走修复流程（它自己会重检），要么由取消分支补这一次。
+                // When the timeout expires and the box is still open: just give up this time. It is better not to refresh, than to change the list during the user confirmation period.
+                // After closing the frame, either go through the repair process (it will recheck itself), or make up for this time by canceling the branch.
                 _refreshAbandonedByDialog = true;
                 return;
             }
@@ -297,7 +297,7 @@ public partial class ChildSessionDiagnosticsWindowViewModel : ObservableObject
                 return;
             }
 
-            // 校验刚写进缓存，这里再清一次只会立刻又跑一遍 sfc。
+            // The verification has just been written into the cache. Clearing it here will only cause sfc to be run again immediately.
             await RecheckCoreAsync(forceVerify: false);
         }
         finally
@@ -307,9 +307,9 @@ public partial class ChildSessionDiagnosticsWindowViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 修复一条检查项，完成后自动重新检查。
+    /// Fix a check item and automatically recheck it after completion.
     /// </summary>
-    /// <param name="item">要修复的项。</param>
+    /// <param name="item">Item to fix. </param>
     [RelayCommand]
     private async Task FixAsync(ChildSessionDiagnosticItem? item)
     {
@@ -323,9 +323,9 @@ public partial class ChildSessionDiagnosticsWindowViewModel : ObservableObject
         try
         {
             confirm = ThemedMessageBox.Question(
-                $"即将修复：{item.Title}{Environment.NewLine}{Environment.NewLine}{item.FixHint}"
-                + $"{Environment.NewLine}{Environment.NewLine}是否继续？",
-                "确认修复",
+                $"Coming soon: {item.Title}{Environment.NewLine}{Environment.NewLine}{item.FixHint}"
+                + $"{Environment.NewLine}{Environment.NewLine}Continue?",
+                "Confirm fix",
                 MessageBoxButton.YesNo,
                 MessageBoxResult.No);
         }
@@ -336,10 +336,10 @@ public partial class ChildSessionDiagnosticsWindowViewModel : ObservableObject
 
         if (confirm != MessageBoxResult.Yes)
         {
-            // 只在补刷确实被框挡掉（超时放弃）时才补。排队中的那轮框一关自己就会继续，
-            // 无条件补反而会让结果区闪一下、把用户展开的行全折叠回默认状态。
-            // 不再要求「校验已经结束」：补刷自己会等 sfc 出结论再渲染。
-            // 否则校验还在跑时会跳过，标志留着没人消费，面板就一直是「未验证」。
+            // Only replenish the brush when it is really blocked by the frame (give up after timeout). The wheel frame in the queue will continue by itself as soon as it is closed,
+            // Unconditional complementation will cause the result area to flash and collapse all rows expanded by the user back to the default state.
+            // It no longer requires "verification has ended": the re-brushing will wait for sfc to come to a conclusion before rendering.
+            // Otherwise, the verification will be skipped while it is still running, the flag will remain unavailable, and the panel will always be "Unverified".
             if (_refreshAbandonedByDialog
                 && ChildSessionEnvironmentCheck.IsElevated()
                 && !IsBusy)
@@ -351,14 +351,14 @@ public partial class ChildSessionDiagnosticsWindowViewModel : ObservableObject
             return;
         }
 
-        // 用户确认修复：结束时会自己重检，别再补一次。
+        // The user confirms the repair: it will be rechecked when it is finished, so don’t fix it again.
         _refreshAbandonedByDialog = false;
 
         item.IsFixing = true;
 
-        // 修复期间禁掉「重新检测」：两者并发会互相覆盖对方的结论。
+        // Disable "re-detection" during the repair period: the two concurrently will overwrite each other's conclusions.
         IsBusy = true;
-        StatusText = $"正在修复：{item.Title}…";
+        StatusText = $"Repairing: {item.Title}…";
 
         try
         {
@@ -366,9 +366,9 @@ public partial class ChildSessionDiagnosticsWindowViewModel : ObservableObject
             StatusText = result.Message;
             LastFixResult = result.Message;
 
-            // 只在成功时作废缓存。失败分支里有一类是「已在新窗口启动 sfc /scannow」：
-            // 那时清缓存会让下面的重检立刻起一个 sfc /verifyfile，两个 sfc 撞在一起，
-            // 而 SfcGate 只管得住我们自己起的进程，管不到那个独立窗口。
+            // Only invalidate cache on success. One category in the failed branch is "sfc /scannow started in a new window":
+            // At that time, clearing the cache will cause the following recheck to immediately start a sfc /verifyfile, and the two sfcs will collide.
+            // SfcGate can only control the process we started, but not the independent window.
             if (result.Success)
             {
                 ChildSessionEnvironmentCheck.InvalidateScanCache();
@@ -376,7 +376,7 @@ public partial class ChildSessionDiagnosticsWindowViewModel : ObservableObject
         }
         catch (Exception exception)
         {
-            StatusText = $"修复失败：{exception.Message}";
+            StatusText = $"Repair failed: {exception.Message}";
             LastFixResult = StatusText;
         }
         finally
@@ -385,40 +385,40 @@ public partial class ChildSessionDiagnosticsWindowViewModel : ObservableObject
             IsBusy = false;
         }
 
-        // 修复结果落在系统里，重新读一遍比「改本地列表」更可信。
-        // 缓存刚才已作废，这里不必再清一次。
+        // The repair result is in the system, and reading it again is more credible than "changing the local list".
+        // The cache has just been invalidated, so there is no need to clear it again here.
         await RecheckCoreAsync(forceVerify: false);
     }
 
     /// <summary>
-    /// 把当前环境结论复制到剪贴板，便于反馈问题时贴给开发者。
+    /// Copy the current environment conclusion to the clipboard so that it can be posted to the developer when reporting problems.
     /// </summary>
     [RelayCommand]
     private void CopyEnvironment()
     {
         var builder = new StringBuilder();
-        builder.AppendLine("桌面分身环境检查");
-        builder.AppendLine($"时间：{DateTime.Now:yyyy-MM-dd HH:mm:ss}");
-        builder.AppendLine($"管理员：{ChildSessionEnvironmentCheck.IsElevated()}");
+        builder.AppendLine("Desktop clone environment check");
+        builder.AppendLine($"Time:{DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        builder.AppendLine($"Administrator:{ChildSessionEnvironmentCheck.IsElevated()}");
         builder.AppendLine();
 
-        AppendSection(builder, "需要处理", Warnings);
-        AppendSection(builder, "建议处理", Notices);
-        AppendSection(builder, "未触发", NormalItems);
+        AppendSection(builder, "Need to be processed", Warnings);
+        AppendSection(builder, "Recommended treatment", Notices);
+        AppendSection(builder, "Not triggered", NormalItems);
 
         try
         {
             Clipboard.SetText(builder.ToString());
-            StatusText = "环境信息已复制到剪贴板。";
+            StatusText = "Environment information has been copied to the clipboard.";
         }
         catch (Exception exception)
         {
-            StatusText = $"复制失败：{exception.Message}";
+            StatusText = $"Copy failed: {exception.Message}";
         }
     }
 
     /// <summary>
-    /// 按分区把结论写进文本。
+    /// Write conclusions into the text by section.
     /// </summary>
     private static void AppendSection(
         StringBuilder builder,
@@ -441,14 +441,14 @@ public partial class ChildSessionDiagnosticsWindowViewModel : ObservableObject
 }
 
 /// <summary>
-/// 面板里的一行检查项。
+/// A row of check items in the panel.
 /// </summary>
 public partial class ChildSessionDiagnosticItem : ObservableObject
 {
     /// <summary>
-    /// 用一条检查结论构造。
+    /// Constructed with a check conclusion.
     /// </summary>
-    /// <param name="issue">检查结论。</param>
+    /// <param name="issue">Check the conclusion. </param>
     internal ChildSessionDiagnosticItem(ChildSessionEnvironmentCheck.Issue issue)
     {
         Id = issue.Id;
@@ -466,45 +466,45 @@ public partial class ChildSessionDiagnosticItem : ObservableObject
         };
     }
 
-    /// <summary>检查项标识。</summary>
+    /// <summary>Check item identifier. </summary>
     public string Id { get; }
 
-    /// <summary>标题。</summary>
+    /// <summary>Title. </summary>
     public string Title { get; }
 
-    /// <summary>一句话结论。</summary>
+    /// <summary>One sentence conclusion. </summary>
     public string Summary { get; }
 
-    /// <summary>展开后的完整说明。</summary>
+    /// <summary>Full description after expansion. </summary>
     public string Detail { get; }
 
-    /// <summary>是否提供一键修复。</summary>
+    /// <summary>Whether one-click repair is provided. </summary>
     public bool CanAutoFix { get; }
 
-    /// <summary>严重程度。</summary>
+    /// <summary>Severity. </summary>
     public ChildSessionIssueSeverity Severity { get; }
 
-    /// <summary>列表左侧的图标。</summary>
+    /// <summary>The icon to the left of the list. </summary>
     public SymbolRegular Icon { get; }
 
-    /// <summary>修复前给用户的提示语（不同项的副作用不同）。</summary>
+    /// <summary>Prompt given to the user before repair (different items have different side effects). </summary>
     public string FixHint => Id switch
     {
-        "rdp-disabled" => "这会打开本机的远程桌面监听并重启远程桌面服务。",
-        "rdp-wrapper" => "这会把 TermService 还原成系统原生的 termsrv.dll，并清理相关开机任务；"
-                         + "还原后多用户并发远程桌面的能力会失效。",
-        "termservice-disabled" => "这会把远程桌面服务的启动类型从「禁用」改回「手动」并启动它。",
-        "termservice-stopped" => "这会启动远程桌面服务。",
-        "termservice-dll-type" => "这会把 ServiceDll 写回原生路径与正确类型，然后重启服务。",
-        "termservice-key-broken" => "这会恢复 TermService 服务键的默认值（依赖只追加），然后重启服务。",
-        "rdp-tool-persistence" => "这会导出备份后删除这些开机任务与自启项。",
-        "termsrv-dll-tampered" => "这会先用工具留下的备份还原 termsrv.dll（还原后会复核，不通过自动回滚）；"
-                                  + "没有可用备份时，在服务停止的状态下用 sfc 只修这一个文件，几秒到几十秒、"
-                                  + "当场生效、不需要重启；连它都修不好才会弹出命令行窗口跑完整扫描（5~15 分钟）。",
-        _ => "这会修改系统设置。"
+        "rdp-disabled" => "This will turn on the local remote desktop monitoring and restart the remote desktop service.",
+        "rdp-wrapper" => "This will restore TermService to the system's native termsrv.dll and clean up related startup tasks;"
+                         + "After restoration, the ability of multi-user concurrent remote desktop will be disabled.",
+        "termservice-disabled" => "This will change the startup type of Remote Desktop Services from 'Disabled' back to 'Manual' and start it.",
+        "termservice-stopped" => "This starts the Remote Desktop service.",
+        "termservice-dll-type" => "This will write the ServiceDll back to its native path and correct type, and then restart the service.",
+        "termservice-key-broken" => "This will restore the TermService service key to its default value (depending on append-only) and then restart the service.",
+        "rdp-tool-persistence" => "This will delete these boot tasks and self-start items after exporting the backup.",
+        "termsrv-dll-tampered" => "This will first use the backup left by the tool to restore termsrv.dll (it will be reviewed after the restoration and will not be automatically rolled back);"
+                                  + "When there is no backup available, use sfc to repair only this file when the service is stopped. It will take a few seconds to tens of seconds."
+                                  + "It takes effect on the spot and does not require a restart; if it cannot be repaired, a command line window will pop up to run a complete scan (5 to 15 minutes).",
+        _ => "This will modify system settings."
     };
 
-    /// <summary>是否正在修复（用于禁用按钮）。</summary>
+    /// <summary>Whether it is being fixed (for disabling the button). </summary>
     [ObservableProperty]
     private bool _isFixing;
 }

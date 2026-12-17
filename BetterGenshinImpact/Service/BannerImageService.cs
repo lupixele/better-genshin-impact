@@ -17,11 +17,11 @@ public sealed class BannerImageService : IBannerImageService
     private const long MaxPixelCount = 40_000_000;
     private static readonly TimeSpan DownloadTimeout = TimeSpan.FromSeconds(30);
 
-    // 下载服务：限制大小、续传与重试；后台下载，不显示在下载中心
+    // Download service: limit size, resume and retry; download in the background, not displayed in the download center
     private readonly IDownloadService _downloads;
     private readonly object _fileCommitLock = new();
 
-    /// <param name="downloads">下载服务</param>
+    /// <param name="downloads">Download Service</param>
     public BannerImageService(IDownloadService downloads)
     {
         _downloads = downloads;
@@ -46,7 +46,7 @@ public sealed class BannerImageService : IBannerImageService
     public void SaveConfiguredUrl(string url)
     {
         var directory = Path.GetDirectoryName(UrlConfigPath)
-                        ?? throw new InvalidOperationException("无法确定网络背景配置目录。");
+                        ?? throw new InvalidOperationException("Unable to determine network background configuration directory.");
         Directory.CreateDirectory(directory);
 
         var tempPath = $"{UrlConfigPath}.{Guid.NewGuid():N}.tmp";
@@ -74,7 +74,7 @@ public sealed class BannerImageService : IBannerImageService
 
         var operationId = Interlocked.Increment(ref _latestOperationId);
         var directory = Path.GetDirectoryName(NetworkImagePath)
-                        ?? throw new InvalidOperationException("无法确定网络背景图片目录。");
+                        ?? throw new InvalidOperationException("Unable to determine network background image directory.");
         Directory.CreateDirectory(directory);
         var tempPath = $"{NetworkImagePath}.{Guid.NewGuid():N}.tmp";
 
@@ -86,8 +86,8 @@ public sealed class BannerImageService : IBannerImageService
 
         try
         {
-            // 下载图片到临时文件，校验通过后再替换正式图片
-            var task = _downloads.Start(new DownloadRequest(uri, "网络背景图片", DownloadCategories.BannerImage)
+            // Download the image to a temporary file and replace it with the official image after passing the verification
+            var task = _downloads.Start(new DownloadRequest(uri, "Network background picture", DownloadCategories.BannerImage)
             {
                 DestinationPath = tempPath,
                 MaxBytes = MaxDownloadBytes,
@@ -99,14 +99,14 @@ public sealed class BannerImageService : IBannerImageService
             }
             catch (Exception ex) when (ex is not OperationCanceledException && ex.InnerException is not null)
             {
-                // 下载服务的错误信息带有下载名称，界面已说明是图片下载，只保留原因
+                // The error message of the download service contains the download name. The interface has stated that it is a picture download and only the reason is retained.
                 ExceptionDispatchInfo.Throw(ex.InnerException);
                 throw;
             }
 
             if (new FileInfo(tempPath).Length == 0)
             {
-                throw new InvalidDataException("下载的图片内容为空。");
+                throw new InvalidDataException("The downloaded image content is empty.");
             }
 
             ValidateImage(tempPath);
@@ -120,7 +120,7 @@ public sealed class BannerImageService : IBannerImageService
                 }
 
                 linkedCancellationToken.ThrowIfCancellationRequested();
-                // 保存图片到本地
+                // Save pictures locally
                 File.Move(tempPath, NetworkImagePath, true);
             }
 
@@ -129,7 +129,7 @@ public sealed class BannerImageService : IBannerImageService
         catch (OperationCanceledException ex) when (
             timeoutCancellationTokenSource.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
-            throw new TimeoutException($"图片下载超时（{DownloadTimeout.TotalSeconds:0} 秒）。", ex);
+            throw new TimeoutException($"Image download timed out ({DownloadTimeout.TotalSeconds:0} seconds).", ex);
         }
         finally
         {
@@ -164,16 +164,16 @@ public sealed class BannerImageService : IBannerImageService
         try
         {
             var imageInfo = Image.Identify(path)
-                            ?? throw new InvalidDataException("下载内容不是有效的图片。");
+                            ?? throw new InvalidDataException("The download content is not a valid image.");
             var pixelCount = checked((long)imageInfo.Width * imageInfo.Height);
             if (pixelCount > MaxPixelCount)
             {
-                throw new InvalidDataException($"图片像素数量超过 {MaxPixelCount:N0} 限制。");
+                throw new InvalidDataException($"The number of image pixels exceeds the {MaxPixelCount:N0} limit.");
             }
         }
         catch (UnknownImageFormatException ex)
         {
-            throw new InvalidDataException("下载内容不是支持的图片格式。", ex);
+            throw new InvalidDataException("The download is not in a supported image format.", ex);
         }
     }
 
@@ -188,11 +188,11 @@ public sealed class BannerImageService : IBannerImageService
         }
         catch (IOException)
         {
-            // 临时文件清理失败不应覆盖原始下载异常。
+            // Temporary file cleanup failures should not overwrite the original download exception.
         }
         catch (UnauthorizedAccessException)
         {
-            // 临时文件清理失败不应覆盖原始下载异常。
+            // Temporary file cleanup failures should not overwrite the original download exception.
         }
     }
 }

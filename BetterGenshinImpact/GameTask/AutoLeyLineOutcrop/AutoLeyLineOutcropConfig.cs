@@ -10,7 +10,7 @@ namespace BetterGenshinImpact.GameTask.AutoLeyLineOutcrop;
 [Serializable]
 public partial class AutoLeyLineOutcropConfig : ObservableObject
 {
-    /// <summary>统一树脂设置；为空时在读取配置后由旧字段迁移。</summary>
+    /// <summary>Unify the resin settings; when empty, it will be migrated from the old field after reading the configuration. </summary>
     [ObservableProperty]
     private ResinUsage? _resinUsage;
 
@@ -20,28 +20,28 @@ public partial class AutoLeyLineOutcropConfig : ObservableObject
     }
 
     [ObservableProperty]
-    private string _leyLineOutcropType = "启示之花";
+    private string _leyLineOutcropType = "flower of revelation";
 
     [ObservableProperty]
-    private string _country = "蒙德";
+    private string _country = "Mond";
 
-    /// <summary>仅用于迁移旧树脂设置；界面与执行层使用 ResinUsage。</summary>
+    /// <summary>Only used to migrate old resin settings; the interface and execution layer use ResinUsage. </summary>
     [ObservableProperty]
     private bool _isResinExhaustionMode = false;
 
-    /// <summary>仅用于迁移旧树脂设置；界面与执行层使用 ResinUsage。</summary>
+    /// <summary>Only used to migrate old resin settings; the interface and execution layer use ResinUsage. </summary>
     [ObservableProperty]
     private bool _openModeCountMin = false;
 
-    /// <summary>仅用于迁移旧树脂设置；界面与执行层使用 ResinUsage。</summary>
+    /// <summary>Only used to migrate old resin settings; the interface and execution layer use ResinUsage. </summary>
     [ObservableProperty]
     private int _count = 6;
 
-    /// <summary>仅用于迁移旧树脂设置；界面与执行层使用 ResinUsage。</summary>
+    /// <summary>Only used to migrate old resin settings; the interface and execution layer use ResinUsage. </summary>
     [ObservableProperty]
     private bool _useTransientResin = false;
 
-    /// <summary>仅用于迁移旧树脂设置；界面与执行层使用 ResinUsage。</summary>
+    /// <summary>Only used to migrate old resin settings; the interface and execution layer use ResinUsage. </summary>
     [ObservableProperty]
     private bool _useFragileResin = false;
 
@@ -54,24 +54,24 @@ public partial class AutoLeyLineOutcropConfig : ObservableObject
     [ObservableProperty]
     private int _timeout = 120;
 
-    /// <summary>仅用于迁移旧树脂设置；界面与执行层使用 ResinUsage。</summary>
+    /// <summary>Only used to migrate old resin settings; the interface and execution layer use ResinUsage. </summary>
     [ObservableProperty]
     private bool _isGoToSynthesizer = false;
 
     /// <summary>
-    /// 是否在领取地脉花奖励后扫描周围掉落物光柱。
+    /// Whether to scan the surrounding drop beams after receiving the Leyline Flower reward.
     /// </summary>
     [ObservableProperty]
     private bool _scanDropsAfterRewardEnabled = false;
 
     /// <summary>
-    /// 领取奖励后扫描掉落物的最长时长，单位为秒。
+    /// The maximum length of time to scan for dropped items after claiming the reward, in seconds.
     /// </summary>
     [ObservableProperty]
     private int _scanDropsAfterRewardSeconds = 12;
 
     /// <summary>
-    /// 材料目标列表：按物品名与数量提前停止。
+    /// Material target list: Stop early by item name and quantity.
     /// </summary>
     [ObservableProperty]
     private ObservableCollection<TargetItem> _targetItems = [];
@@ -103,7 +103,7 @@ public partial class AutoLeyLineOutcropConfig : ObservableObject
         OnPropertyChanged(nameof(FightConfig));
     }
 
-    /// <summary>仅在尚无统一设置时，从旧字段迁移一次；已有新设置始终优先。</summary>
+    /// <summary>Only migrate from the old field once if there is no unified setting yet; existing new settings always take precedence. </summary>
     public void MigrateLegacyResinUsage()
     {
         if (ResinUsage is not null) return;
@@ -111,8 +111,8 @@ public partial class AutoLeyLineOutcropConfig : ObservableObject
             UseTransientResin, UseFragileResin);
     }
 
-    /// <summary>确保完成旧字段迁移并返回配置持有的设置；参数类读取后必须 Clone。</summary>
-    /// <returns>配置持有的非空树脂设置。</returns>
+    /// <summary> Ensure that old field migration is completed and the settings held by the configuration are returned; the parameter class must be cloned after reading. </summary>
+    /// <returns>Configuration holds non-empty resin settings. </returns>
     public ResinUsage EnsureResinUsage()
     {
         MigrateLegacyResinUsage();

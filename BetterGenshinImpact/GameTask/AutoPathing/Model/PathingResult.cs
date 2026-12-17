@@ -7,31 +7,31 @@ using Newtonsoft.Json;
 namespace BetterGenshinImpact.GameTask.AutoPathing.Model;
 
 /// <summary>
-/// 一次地图追踪的不可变执行结果；完成状态和本次统计通过返回值传递，不读取执行器遗留状态。
+/// The immutable execution result of a map trace; the completion status and current statistics are passed through the return value, and the executor legacy status is not read.
 /// </summary>
 public sealed class PathingResult
 {
-    /// <summary>整份路线文件是否成功执行；任一路径段未完成时为 false。</summary>
+    /// <summary>Whether the entire route file was successfully executed; false if any path segment is not completed. </summary>
     [JsonProperty("is_success")]
     public bool IsSuccess { get; }
 
-    /// <summary>本次路线已确认成功的战斗次数，不等同于实际击杀数量。</summary>
+    /// <summary>The number of confirmed successful battles in this route is not equal to the actual number of kills. </summary>
     [JsonProperty("success_fight_count")]
     public int SuccessFightCount { get; }
 
-    /// <summary>已知失败或提前结束原因；成功时为空，未处理异常仍按原有异常通道传播。</summary>
+    /// <summary> Known reason for failure or early termination; empty when successful, unhandled exceptions are still propagated through the original exception channel. </summary>
     [JsonProperty("error_message", NullValueHandling = NullValueHandling.Include)]
     public string? ErrorMessage { get; }
 
-    /// <summary>本次复活次数；未接入完整统计时为 null，已统计且没有复活时才为 0。</summary>
+    /// <summary>The number of resurrections this time; it is null when complete statistics are not connected, and it is 0 when statistics have been collected and there are no resurrections. </summary>
     [JsonProperty("revive_count", NullValueHandling = NullValueHandling.Include)]
     public int? ReviveCount { get; }
 
-    /// <summary>本次已确认拾取的物品名称与数量；null 表示未统计，空集合表示已统计但未拾取。</summary>
+    /// <summary>The names and quantities of items picked up this time have been confirmed; null means that they have not been counted, and an empty set means that they have been counted but not picked up. </summary>
     [JsonProperty("collected_items", NullValueHandling = NullValueHandling.Include)]
     public IReadOnlyDictionary<string, int>? CollectedItems { get; }
 
-    /// <summary>固定一次执行的完成状态及统计副本，后续执行或来源集合变化不会污染已有结果。</summary>
+    /// <summary>Fix the completion status and statistical copy of an execution. Subsequent executions or source set changes will not pollute the existing results. </summary>
     [JsonConstructor]
     public PathingResult(bool isSuccess, int successFightCount = 0, string? errorMessage = null,
         int? reviveCount = null, IReadOnlyDictionary<string, int>? collectedItems = null)
@@ -39,16 +39,16 @@ public sealed class PathingResult
         ArgumentOutOfRangeException.ThrowIfNegative(successFightCount);
         if (reviveCount is < 0) throw new ArgumentOutOfRangeException(nameof(reviveCount));
         if (isSuccess && !string.IsNullOrWhiteSpace(errorMessage))
-            throw new ArgumentException("成功结果不能同时包含失败信息。", nameof(errorMessage));
+            throw new ArgumentException("A successful result cannot also contain failure information.", nameof(errorMessage));
         IsSuccess = isSuccess;
         SuccessFightCount = successFightCount;
         ErrorMessage = errorMessage;
         ReviveCount = reviveCount;
         if (collectedItems is not null)
         {
-            // 接入统计时仍保留未知与空集合的差异，并防止调用方继续修改本次结果。
+            // When accessing statistics, the difference between the unknown and empty sets is still retained, and the caller is prevented from continuing to modify the results.
             if (collectedItems.Any(item => string.IsNullOrWhiteSpace(item.Key) || item.Value < 0))
-                throw new ArgumentException("拾取物品名称不能为空，数量不能为负数。", nameof(collectedItems));
+                throw new ArgumentException("The name of the picked item cannot be empty, and the quantity cannot be negative.", nameof(collectedItems));
             CollectedItems = new ReadOnlyDictionary<string, int>(new Dictionary<string, int>(collectedItems, StringComparer.Ordinal));
         }
     }

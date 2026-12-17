@@ -8,20 +8,20 @@ using Microsoft.Xaml.Behaviors;
 namespace BetterGenshinImpact.View.Behavior;
 
 /// <summary>
-/// 按 <see cref="GuideMenuOption"/> 列表生成菜单项，可用于 ContextMenu 或 MenuItem 的子菜单。
-/// 菜单项直接创建为 MenuItem 元素，沿用主题的隐式样式，不需要 ItemContainerStyle
+/// Generates menu items by <see cref="GuideMenuOption"/> list, usable in submenus of ContextMenu or MenuItem.
+/// Menu items are created directly as MenuItem elements, inheriting the theme's implicit styles and not requiring ItemContainerStyle
 /// </summary>
 public sealed class MenuOptionsBehavior : Behavior<ItemsControl>
 {
     /// <summary>
-    /// 菜单选项列表（实现 INotifyCollectionChanged 时随列表变化重建）
+    /// Menu option list (rebuilt when the list changes when implementing INotifyCollectionChanged)
     /// </summary>
     public static readonly DependencyProperty OptionsProperty =
         DependencyProperty.Register(nameof(Options), typeof(IEnumerable), typeof(MenuOptionsBehavior),
             new PropertyMetadata(null, OnOptionsChanged));
 
     /// <summary>
-    /// 菜单选项列表
+    /// List of menu options
     /// </summary>
     public IEnumerable? Options
     {
@@ -37,7 +37,7 @@ public sealed class MenuOptionsBehavior : Behavior<ItemsControl>
     }
 
     /// <summary>
-    /// 列表对象变化：改为订阅新列表
+    /// List object changes: Subscribe to a new list instead
     /// </summary>
     private static void OnOptionsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -56,7 +56,7 @@ public sealed class MenuOptionsBehavior : Behavior<ItemsControl>
     }
 
     /// <summary>
-    /// 列表内容变化：重建子菜单
+    /// List content changes: Rebuild submenu
     /// </summary>
     private void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
@@ -64,7 +64,7 @@ public sealed class MenuOptionsBehavior : Behavior<ItemsControl>
     }
 
     /// <summary>
-    /// 用当前列表重建子菜单项
+    /// Rebuild submenu items with current list
     /// </summary>
     private void Rebuild()
     {

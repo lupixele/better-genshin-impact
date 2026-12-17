@@ -18,22 +18,22 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.Model;
 
 /// <summary>
-/// 在页面展示快捷键配置的对象
+/// Display the shortcut key configuration object on the page
 /// </summary>
 public partial class HotKeySettingModel : ObservableObject
 {
-    /// <summary>所有入口共用的注册所有权，避免全局热键与键鼠监听绑定同一个键后重复执行。</summary>
+    /// <summary>Registration ownership shared by all portals to prevent global hotkeys and keyboard and mouse listeners from being executed repeatedly after binding the same key. </summary>
     private static readonly HashSet<HotKeySettingModel> _registeredHotkeys = [];
-    /// <summary>共享注册表的同步锁；注册与注销仍须由热键所属 UI 线程调用。</summary>
+    /// <summary>Shared registry synchronization lock; registration and deregistration must still be called by the UI thread to which the hotkey belongs. </summary>
     private static readonly object _registrationLock = new();
-    /// <summary>是否禁止系统按住热键时重复发送全局热键消息，默认保留原功能行为。</summary>
+    /// <summary>Whether to prohibit the system from repeatedly sending global hotkey messages when the hotkey is held down. The original functional behavior will be retained by default. </summary>
     public bool SuppressRepeat { get; set; }
-    /// <summary>最近一次注册失败原因，调用方可展示冲突而不吞掉错误。</summary>
+    /// <summary>The reason for the latest registration failure, the caller can show the conflict without swallowing the error. </summary>
     public string? RegistrationError { get; private set; }
     [ObservableProperty] private HotKey _hotKey;
 
     /// <summary>
-    /// 键鼠监听、全局热键
+    /// Keyboard and mouse monitoring, global hotkeys
     /// </summary>
     [ObservableProperty] private HotKeyTypeEnum _hotKeyType;
 
@@ -49,20 +49,20 @@ public partial class HotKeySettingModel : ObservableObject
     public string LocalizedFunctionName => I18nService.Instance.Translate(FunctionName);
 
     /// <summary>
-    /// 分组是否展开，默认展开。与树节点双向绑定，筛选时会展开含显示项的分组
+    /// Whether the group is expanded or not. It is expanded by default. Two-way binding to the tree node, the group containing the displayed items will be expanded when filtering
     /// </summary>
     [ObservableProperty]
     private bool _isExpanded = true;
 
     /// <summary>
-    /// 当前筛选条件下是否在快捷键页显示，由快捷键页 ViewModel 按筛选关键字设置。
-    /// 只影响快捷键页的行显示，不影响注册，也不影响共用这些对象的其他页面
+    /// Whether to display on the shortcut page under the current filtering conditions is set by the shortcut page ViewModel according to the filter keyword.
+    /// It only affects the row display on the shortcut page, not registration, nor other pages that share these objects.
     /// </summary>
     [ObservableProperty]
     private bool _isFilterVisible = true;
 
     /// <summary>
-    /// 界面上显示是文件夹而不是快捷键
+    /// The interface displays folders instead of shortcut keys
     /// </summary>
     [ObservableProperty]
     private bool _isDirectory;
@@ -78,17 +78,17 @@ public partial class HotKeySettingModel : ObservableObject
     [ObservableProperty] private bool _switchHotkeyTypeEnabled;
 
     /// <summary>
-    /// 全局热键配置
+    /// Global hotkey configuration
     /// </summary>
     public HotkeyHook? GlobalRegisterHook { get; set; }
 
     /// <summary>
-    /// 键盘监听配置
+    /// Keyboard monitoring configuration
     /// </summary>
     public KeyboardHook? KeyboardMonitorHook { get; set; }
 
     /// <summary>
-    /// 鼠标监听配置
+    /// Mouse listening configuration
     /// </summary>
     public MouseHook? MouseMonitorHook { get; set; }
 
@@ -112,7 +112,7 @@ public partial class HotKeySettingModel : ObservableObject
         PropertyChangedEventManager.AddHandler(I18nService.Instance, OnI18nPropertyChanged, nameof(I18nService.Revision));
     }
 
-    /// <summary>使用软件统一注册入口，检查跨类型冲突并保留实际钩子的所有权。</summary>
+    /// <summary>Use the software’s unified registration portal to check for cross-type conflicts and retain ownership of the actual hook. </summary>
     public void RegisterHotKey()
     {
         RegistrationError = null;
@@ -127,7 +127,7 @@ public partial class HotKeySettingModel : ObservableObject
             lock (_registrationLock)
             {
                 if (_registeredHotkeys.Any(model => AreConflicting(model.HotKey, model.HotKeyType, HotKey, HotKeyType)))
-                    throw new InvalidOperationException("此快捷键已由其他功能、任务计划或按键宏使用。");
+                    throw new InvalidOperationException("This shortcut is already used by another function, task scheduler, or key macro.");
                 if (HotKeyType == HotKeyTypeEnum.GlobalRegister)
                 {
                     Hotkey hotkey = new(HotKey.ToString());
@@ -172,7 +172,7 @@ public partial class HotKeySettingModel : ObservableObject
                     }
                     else
                     {
-                        // 如果是组合键，不支持
+                        // If it is a key combination, it is not supported
                         if (HotKey.Modifiers != ModifierKeys.None)
                         {
                             HotKey = HotKey.None;
@@ -208,14 +208,14 @@ public partial class HotKeySettingModel : ObservableObject
         catch (Exception e)
         {
             Debug.WriteLine(e);
-            // 失败的候选钩子不能留在监听表，也不能注销已占用相同键的其他功能。
+            // Failed candidate hooks cannot remain in the listen list, nor can they unregister other functions that already occupy the same key.
             UnRegisterHotKey();
             RegistrationError = e.Message;
             HotKey = HotKey.None;
         }
     }
 
-    /// <summary>按实际监听规则比较冲突；单键监听不检查修饰键，因此也与同主键的全局组合键冲突。</summary>
+    /// <summary>Conflict according to actual monitoring rules; single-key monitoring does not check modifier keys, so it also conflicts with global key combinations with the same primary key. </summary>
     public static bool AreConflicting(HotKey first, HotKeyTypeEnum firstType, HotKey second, HotKeyTypeEnum secondType)
     {
         if (first.IsEmpty || second.IsEmpty) return false;
@@ -226,13 +226,13 @@ public partial class HotKeySettingModel : ObservableObject
     }
 
     /// <summary>
-    /// 按快捷键配置预先检查冲突。应用热键由快捷键页 ViewModel 构造时才注册，
-    /// 动态注册的热键（任务计划、按键宏）可能先于它注册，按共享注册表先到先得会让应用热键注册失败，所以按配置预先检查。
+    /// Press the shortcut key to configure pre-checking for conflicts. Application hotkeys are registered only when they are constructed from the shortcut page ViewModel.
+    /// Dynamically registered hotkeys (task schedules, key macros) may be registered before it. According to the shared registry first-come-first-served basis, application hotkey registration will fail, so check in advance according to configuration.
     /// </summary>
-    /// <param name="hotKey">待注册的快捷键</param>
-    /// <param name="hotKeyType">待注册的快捷键类型</param>
-    /// <param name="config">应用快捷键配置</param>
-    /// <returns>与任意一项应用快捷键冲突时返回 true</returns>
+    /// <param name="hotKey">Shortcut keys to be registered</param>
+    /// <param name="hotKeyType">Shortcut key types to be registered</param>
+    /// <param name="config">App shortcut key configuration</param>
+    /// Returns true</returns> when <returns> conflicts with any application shortcut key
     public static bool ConflictsWithHotKeyConfig(HotKey hotKey, HotKeyTypeEnum hotKeyType, HotKeyConfig config)
     {
         var configType = config.GetType();
@@ -248,7 +248,7 @@ public partial class HotKeySettingModel : ObservableObject
             }
             catch (ArgumentException)
             {
-                // 原设置中的非法键值不是一个可注册热键，不因它阻断其他有效配置。
+                // The illegal key value in the original setting is not a registrable hotkey and does not block other valid configurations.
             }
         }
 
@@ -299,11 +299,11 @@ public partial class HotKeySettingModel : ObservableObject
         }
     }
 
-    /// <summary>释放本模型拥有的注册，重复注销也不会影响其他入口的快捷键。</summary>
+    /// <summary>Release the registration owned by this model, and repeated logout will not affect the shortcut keys of other entrances. </summary>
     public void UnRegisterHotKey()
     {
         lock (_registrationLock) _registeredHotkeys.Remove(this);
-        // 先撤掉所有权引用，再释放各类钩子；即使 NativeWindow 清理失败，也继续清理监听。
+        // Remove the ownership reference first, and then release various hooks; even if the NativeWindow cleanup fails, the monitoring will continue to be cleaned up.
         var global = GlobalRegisterHook;
         var mouse = MouseMonitorHook;
         var keyboard = KeyboardMonitorHook;

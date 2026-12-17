@@ -1,33 +1,33 @@
-# 设计文档 / ADR
+# Design Document / ADR
 
-本目录存放设计文档与架构决策记录（Architecture Decision Record）。
+This directory stores design documents and architecture decision records (Architecture Decision Record).
 
-每份 ADR 建议记录：背景、备选方案、决策结果，以及取舍原因。
+A record of each ADR recommendation: background, alternatives, decision outcomes, and reasons for the decision.
 
-## 文档列表
+## Document list
 
-- [Pulonia 任务系统架构总览](pulonia/README.md)（路线图与验收状态见 [pulonia/roadmap.md](pulonia/roadmap.md)；旧入口 [automation-system.md](automation-system.md) 保留为跳转页）
-- [三种实例的能力边界与 IPC 规划](instance-capability-boundaries.md)（现状核对与后续规划）
-- [实例、账户、配置与路线 CD 统筹设计](instance-account-model.md)（第 3 版，方向已确认；第 13 节的 7 个步骤已于 2026-11-01 实施，待用户验收；账户归入 Pulonia，用户设置实例当前账户，切换时严格核验 UID、跟随当前账户时只比对提示；账本改为按账户存放的完成记录；各实例自己协调运行，主实例一步下发；触发器按执行实例触发）
-- [BetterGI 多实例命名管道协议](multi-instance-ipc.md)
-- [BetterGI 输入层 InputHub 设计](input-hub.md)
-- [键鼠监听与热键重构](input-monitor-hotkey.md)（第 1 版，待确认；全局钩子收归 `GlobalInputMonitor`，热键收归 `HotkeyService`，键鼠监听支持组合键，热键输入控件改造）
-- [遮罩窗口（MaskWindow）统一设计](mask-window.md)
-- [小地图分层 SIFT 与区域分类定位设计](minimap-layered-sift.md)（第 1 版，主程序已实施，待游戏内验收）
-- [配置持久化链路（AllConfig 保存）优化](config-persistence.md)
-- [实时触发器生命周期与启停设计](realtime-trigger.md)
-- [TaskTriggerDispatcher 依赖注入改造设计](task-trigger-dispatcher-di.md)
-- [移除 TaskContext：按生命周期显式传递 GameRuntime](task-context-removal.md)
-- [BetterGI 外部访问服务设计](external-access.md)
-- [独立任务合同重构：ISoloTask 泛型化](task-contract.md)（核心迁移已完成，统一会话租约待实施；2026-10-24 核对）
-- [自动战斗策略统一：策略模型、键鼠录制实现与策略选择控件](auto-fight-strategy.md)（第 3 版，已确认）
-- [树脂使用设置统一：弹窗界面、参数合同与任务适配](resin-usage-settings.md)（第 3 版，已实施，待界面与游戏内验收）
-- [基础设施统一：WebView2、网络与下载、缓存、临时文件](infrastructure-foundation.md)（第 2 版，已确认，待实施）
-- [JS 脚本自定义 HTML 设置页](js-script-html-settings.md)（第 3 版，已在 `feat/js-html-settings` 分支实现，待界面验收）
-- [悬浮小窗（攻略小窗）](guide-window.md)（第 2 版，已确认，实施中；首版代码已完成，待游戏内验证）
-- [自动配音优化](questvoice-simplification.md)（第 4 版，已实施，待游戏内验收；入口并入实时触发页，OCR 直接使用全局 OCR 及其配置）
-- [插件系统与 OCR 模型插件化](plugin-system.md)（第 2 版，部分实施；可插拔机制、插件宿主、插件页、插件设置界面已实现，主程序只保留 PP-OCRv6，其他模型作为 6 个插件在 `bettergi-plugins` 仓库中；传送任务抽出接口 `ITpTask`，经可插拔能力 `ITpTaskFactory` 创建，PR #3697 的实验传送作为插件提供完整实现；待界面与游戏内验收）
-- [插件页改版与插件商店](plugin-store.md)（第 3 版，已实现，插件仓库的索引与 CI 在 bettergi-plugins；插件有图标与封面，卡片网格展示，分“已安装”“商店”两个标签，功能选择放在插件详情页；商店从 JSON 索引拉取，内置 CNB、GitHub 两个官方源并支持自定义源，安装包可来自 Release 或 NuGet；取代 plugin-system.md 中未实现的 NuGet 浏览与检查更新）
-- [界面语言插件化](ui-language-plugin.md)（第 1 版，已实施，待界面验收；插件用程序集特性 `[assembly: UiLanguage]` 声明界面语言并可覆盖内置语言，意大利语迁移为 `bettergi-plugins` 中的 `lang_it` 插件）
-- [按键宏：不识图的键鼠宏](key-macro.md)（第 2 版，已确认，第一期实施中，2026-10-31；每个宏保存为 `User/BgiMacro` 下的一个 txt，单独绑定快捷键，支持单次、按住循环、切换循环；只有基础键鼠指令和 wait，解析与执行独立于战斗策略；提供步骤视图和带高亮、补全、实时校验的脚本视图）
-- [游戏文本多语言（GameText）改造设计](game-text-i18n.md)
+- [Pulonia mission system architecture overview](pulonia/README.md) (See [pulonia/roadmap.md](pulonia/roadmap.md) for roadmap and acceptance status; the old entrance [automation-system.md](automation-system.md) remains as a jump page)
+- [Capability boundaries and IPC planning of three instances](instance-capability-boundaries.md) (Current status check and follow-up planning)
+- [Instance, account, configuration and route CD overall design](instance-account-model.md) (Version 3, the direction has been confirmed; the 7 steps in Section 13 have been implemented on 2026-11-01, pending user acceptance; the account is classified into Pulonia, the user sets the current account of the instance, strictly checks the UID when switching, and only compares the prompts when following the current account; the ledger is changed to the completion record stored by the account; each instance coordinates its own operation, and the main instance is released in one step; the trigger is triggered according to the execution instance)
+- [BetterGI Multi-Instance Named Pipe Protocol](multi-instance-ipc.md)
+- [BetterGI input layer InputHub design](input-hub.md)
+- [Keyboard and mouse monitoring support key combinations, hotkey input control transformation] (input-monitor-hotkey.md) (Version 1, to be confirmed; global hooks restored to `GlobalInputMonitor`, hotkeys restored to `HotkeyService`, keyboard and mouse monitoring support key combinations, hotkey input control transformation)
+- [MaskWindow unified design](mask-window.md)
+- [Minimap layered SIFT and regional classification positioning design](minimap-layered-sift.md) (Version 1, the main program has been implemented, pending in-game acceptance)
+- [Configuration persistence link (AllConfig save) optimization](config-persistence.md)
+- [Real-time trigger life cycle and start-stop design](realtime-trigger.md)
+- [TaskTriggerDispatcher Dependency Injection Transformation Design](task-trigger-dispatcher-di.md)
+- [Remove TaskContext: pass GameRuntime explicitly by lifecycle](task-context-removal.md)
+- [BetterGI external access service design](external-access.md)
+- [Independent task contract reconstruction: ISoloTask generic](task-contract.md) (Core migration completed, unified session lease to be implemented; verified on 2026-10-24)
+- [Unification of automatic combat strategies: strategy model, keyboard and mouse recording implementation and strategy selection control] (auto-fight-strategy.md) (version 3, confirmed)
+- [Unified resin usage settings: pop-up interface, parameter contract and task adaptation] (resin-usage-settings.md) (Version 3, implemented, pending interface and in-game acceptance)
+- [Infrastructure unification: WebView2, network and download, cache, temporary files] (infrastructure-foundation.md) (Version 2, confirmed, pending implementation)
+- [JS script custom HTML settings page](js-script-html-settings.md) (version 3, has been implemented in the `feat/js-html-settings` branch, pending interface acceptance)
+- [Suspended Window (Strategy Window)](guide-window.md) (Version 2, confirmed, under implementation; first version code has been completed, pending in-game verification)
+- [Automatic Dubbing Optimization](questvoice-simplification.md) (Version 4, implemented, pending in-game acceptance; the entrance is integrated into the real-time trigger page, and OCR directly uses the global OCR and its configuration)
+- [Plug-in system and OCR model plug-in](plugin-system.md) (Version 2, partially implemented; the pluggable mechanism, plug-in host, plug-in page, and plug-in setting interface have been implemented, the main program only retains PP-OCRv6, and other models are in the `bettergi-plugins` warehouse as 6 plug-ins; the transfer task extraction interface `ITpTask`, created by pluggable capability `ITpTaskFactory`, PR #3697 A complete implementation of experimental transmission is provided as a plug-in; pending interface and in-game acceptance)
+- [Plug-in page revision and plug-in store](plugin-store.md) (Version 3, implemented, the index and CI of the plug-in warehouse are in bettergi-plugins; the plug-in has an icon and cover, is displayed in a card grid, and is divided into two labels: "Installed" and "Store", and the function selection is placed on the plug-in details page; the store is pulled from the JSON index, built-in CNB, GitHub two official sources and supports custom sources, the installation package can be from Release or NuGet; replaces the NuGet browsing and checking updates that are not implemented in plugin-system.md)
+- [Interface language plug-in](ui-language-plugin.md) (Version 1, implemented, pending interface acceptance; plug-in uses assembly feature `[assembly: UiLanguage]` to declare interface language and can override built-in language, Italian language is migrated to `lang_it` plug-in in `bettergi-plugins`)
+- [Key macro: Keyboard and mouse macro that cannot read images](key-macro.md) (Version 2, confirmed, first phase of implementation, 2026-10-31; each macro is saved as a txt under `User/BgiMacro`, individually bound shortcut keys, supports single, press and hold cycle, switch cycle; only basic keyboard and mouse commands and wait, parsing and execution are independent of combat strategy; provides step view and script view with highlighting, completion, and real-time verification)
+- [Game text multi-language (GameText) transformation design](game-text-i18n.md)

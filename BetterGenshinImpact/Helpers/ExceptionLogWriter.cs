@@ -5,21 +5,21 @@ using Serilog;
 namespace BetterGenshinImpact.Helpers;
 
 /// <summary>
-/// 未处理异常的独立日志入口，不依赖 DI 容器；关闭期间日志设施失败也不能再次抛出异常。
+/// An independent log entry for unhandled exceptions, which does not depend on the DI container; if the log facility fails during shutdown, exceptions cannot be thrown again.
 /// </summary>
 public sealed class ExceptionLogWriter
 {
-    /// <summary>获取仍由应用管理的 Serilog 日志，不从可能已释放的 IServiceProvider 解析服务。</summary>
+    /// <summary>Get Serilog logs that are still managed by the application, without resolving services from an IServiceProvider that may have been released. </summary>
     private readonly Func<ILogger> _getLogger;
 
-    /// <summary>建立独立于服务容器生命周期的异常日志入口。</summary>
+    /// <summary>Establish an exception log entry independent of the service container life cycle. </summary>
     public ExceptionLogWriter(Func<ILogger> getLogger)
     {
         ArgumentNullException.ThrowIfNull(getLogger);
         _getLogger = getLogger;
     }
 
-    /// <summary>记录完整原始异常，日志不可用时保留调试输出，不引发二次未处理异常。</summary>
+    /// <summary>Record the complete original exception, retain debugging output when the log is unavailable, and do not cause secondary unhandled exceptions. </summary>
     public void Error(Exception exception, string message)
     {
         WriteDebug(message, exception);
@@ -29,11 +29,11 @@ public sealed class ExceptionLogWriter
         }
         catch (Exception loggingException)
         {
-            WriteDebug("记录异常日志时发生异常，原始异常已保留在调试输出中。", loggingException);
+            WriteDebug("An exception occurred while logging the exception log, and the original exception has been preserved in the debug output.", loggingException);
         }
     }
 
-    /// <summary>记录异常提示，日志已经关闭或损坏时不再次触发全局异常处理。</summary>
+    /// <summary>Record exception prompts. Global exception handling will not be triggered again when the log has been closed or damaged. </summary>
     public void Warning(string message)
     {
         try
@@ -46,7 +46,7 @@ public sealed class ExceptionLogWriter
         }
     }
 
-    /// <summary>调试输出不借用应用服务；即使自定义监听器失败也不能覆盖原始异常。</summary>
+    /// <summary>Debug output does not borrow application services; even if a custom listener fails, it cannot override the original exception. </summary>
     private static void WriteDebug(string message, Exception exception)
     {
         try
@@ -56,7 +56,7 @@ public sealed class ExceptionLogWriter
         }
         catch
         {
-            // 异常处理的最后兜底不可递归调用日志或服务容器。
+            // The last resort for exception handling cannot be to call the log or service container recursively.
         }
     }
 }

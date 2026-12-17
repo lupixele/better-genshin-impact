@@ -11,15 +11,15 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.UnitTest.Pulonia;
 
 /// <summary>
-/// 不启动游戏的路线 CD 回归：刷新规则与时间计算、路线身份、按运行账户存放的完成记录（写入顺序、幂等、清除、账户隔离、
-/// 日切时区）、运行预览的账户选择，以及失败结算和重启。
+/// Route CD return without starting the game: refresh rules and time calculations, route identities, completion records by running account (write order, idempotent, purge, account isolation,
+/// day time zone), account selection to run the preview, and failed settlements and restarts.
 /// </summary>
 public sealed class PuloniaRouteCooldownTests : IDisposable
 {
-    /// <summary>本测试独占的临时资源和状态目录。</summary>
+    /// <summary>Temporary resources and status directories exclusive to this test. </summary>
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "bgi-" + BetterGenshinImpact.Helpers.ShortId.Create(null, 8));
 
-    /// <summary>材料目录和别名使用明确的规则，不把矿物外形误当作日期刷新。</summary>
+    /// <summary>Use clear rules for material catalogs and aliases so that mineral shapes are not mistaken for date updates. </summary>
     [Theory]
     [InlineData("落落莓", "rolling", 46, 0)]
     [InlineData("蒲公英", "rolling", 46, 0)]
@@ -43,8 +43,8 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
     }
 
     /// <summary>
-    /// 官方脚本仓库的实际目录结构（2026-10-28 提交 d775a4b 抽样）：魔物与锄地路线由类别目录兜底为每日 04:00，
-    /// 材料目录仍优先；仓库目录名的别名与混合类别按规则表识别，不访问网络。
+    /// The actual directory structure of the official script repository (sampled by d775a4b submitted on 2026-10-28): Monsters and hoeing routes are listed by category directory at 04:00 daily,
+    /// The material directory still takes priority; the aliases and mixed categories of the warehouse directory name are identified according to the rule table and do not access the network.
     /// </summary>
     [Theory]
     [InlineData("pathing/敌人与魔物/丘丘人射手/丘丘人射手@曦/01.json", "daily", "敌人与魔物", PuloniaRouteRefreshRuleSource.Directory)]
@@ -63,12 +63,12 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
         Assert.Equal(mode, PuloniaRouteCooldown.FormatMode(rule.Mode));
         Assert.Equal(material, rule.MaterialName);
         Assert.Equal(source, rule.Source);
-        // 从完成记录中的小写路线身份重新识别得到同一规则，目录引用计数与运行时判定一致
+        // Re-identification of lowercase route from completion record to same rule, directory reference count consistent with runtime determination
         Assert.Equal(rule.Description,
             PuloniaRouteCooldown.ResolveFromFileIdentity(rule.FileIdentity, null).Description);
     }
 
-    /// <summary>状态判定：没有记录、CD 中、恰好到期、一次性完成、未识别与关闭限制各自得到不同状态。</summary>
+    /// <summary>Status judgment: No record, CD in progress, exactly due, one-time completion, unrecognized and closed restrictions each get different status. </summary>
     [Fact]
     public void Status_DistinguishesStates()
     {
@@ -92,7 +92,7 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
         Assert.Equal("自动识别", PuloniaRouteCooldown.DescribeSettings(PuloniaRouteCooldown.CreateDefaults()));
     }
 
-    /// <summary>仓库材料从原始路径识别，版本变化和不同缓存位置不改变路线身份。</summary>
+    /// <summary>Warehouse materials are identified from the original path, version changes and different cache locations do not change the route identity. </summary>
     [Fact]
     public void RepositoryIdentity_UsesOriginalPathAndIgnoresRevision()
     {
@@ -101,13 +101,13 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
         var second = PuloniaRouteCooldown.Resolve(Path.Combine(_directory, "other", "A.json"), reference.WithRevision(new string('2', 40)), new JObject());
         Assert.Equal("落落莓", first.MaterialName);
         Assert.Equal(first.FileIdentity, second.FileIdentity);
-        // 路线身份直接写入完成记录，能看出是哪个文件。
+        // The route identity is directly written into the completion record, and you can see which file it is from.
         Assert.Equal("repository:rep_aaaaaaaaaaaaaaaa/pathing/落落莓/蒙德/a.json", first.FileIdentity);
         var other = PuloniaRouteCooldown.Resolve(null, new ScriptResourceReference { RepositoryId = "rep_bbbbbbbbbbbbbbbb", RelativePath = reference.RelativePath }, new JObject());
         Assert.NotEqual(first.FileIdentity, other.FileIdentity);
     }
 
-    /// <summary>以最近匹配的目录为准；非精确材料名不进行包含匹配。</summary>
+    /// <summary>The most recent matching directory shall prevail; non-exact material names will not be included in the matching. </summary>
     [Fact]
     public void NearestDirectory_WinsWithoutFuzzyMatching()
     {
@@ -117,7 +117,7 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
         Assert.Null(Resolve("落落莓备份").MaterialName);
     }
 
-    /// <summary>服务器四点、午夜保守估算及周一边界按 UTC 转换，边界本身属于新周期。</summary>
+    /// <summary>Server four o'clock, midnight conservative estimates and Monday boundaries are converted to UTC, and the boundaries themselves belong to the new cycle. </summary>
     [Fact]
     public void CalendarRules_RespectServerBoundaries()
     {
@@ -134,14 +134,14 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
         Assert.Equal(monday.AddDays(7).ToUniversalTime(), PuloniaRouteCooldown.GetNextEligibleAt(weekly, monday, -300));
     }
 
-    /// <summary>账户服务器时区与分钟偏移的对照：UtcPlus8 480、Europe 60、America -300，日切因此不同。</summary>
+    /// <summary> Comparison of account server time zone and minute offset: UtcPlus8 480, Europe 60, America -300, so the day is different. </summary>
     [Fact]
     public void AccountServerTimeZone_ChangesDailyBoundary()
     {
         Assert.Equal(480, PuloniaServerTime.GetUtcOffsetMinutes(PuloniaTaskServerTimeZone.UtcPlus8));
         Assert.Equal(60, PuloniaServerTime.GetUtcOffsetMinutes(PuloniaTaskServerTimeZone.Europe));
         Assert.Equal(-300, PuloniaServerTime.GetUtcOffsetMinutes(PuloniaTaskServerTimeZone.America));
-        // 同一完成时刻：国服下一次 04:00（UTC+8）与美服下一次 04:00（UTC-5）是不同的时刻
+        // The same completion time: the next time 04:00 (UTC+8) for the Chinese server and the next 04:00 (UTC-5) for the US server are different times
         var success = new DateTimeOffset(2026, 10, 10, 12, 0, 0, TimeSpan.Zero);
         var daily = Resolve("晶核");
         Assert.Equal(new DateTimeOffset(2026, 10, 11, 4, 0, 0, TimeSpan.FromHours(8)).ToUniversalTime(),
@@ -150,7 +150,7 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
             PuloniaRouteCooldown.GetNextEligibleAt(daily, success, -300));
     }
 
-    /// <summary>时间范围、缺失相对时长及不合法重置选项在准备前被拒绝。</summary>
+    /// <summary>Time range, missing relative duration and illegal reset option rejected before preparation. </summary>
     [Theory]
     [InlineData("{\"mode\":\"rolling\",\"hours\":0}")]
     [InlineData("{\"mode\":\"rolling\"}")]
@@ -160,7 +160,7 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
     public void InvalidSettings_AreRejected(string json)
         => Assert.Throws<PuloniaTaskValidationException>(() => PuloniaRouteCooldown.ValidateSettings(JObject.Parse(json), "测试"));
 
-    /// <summary>规则变化只重算执行资格，不改写完成记录；恰好到期允许执行；记录时规则可还原为说明文字。</summary>
+    /// <summary>Rule changes only recalculate execution qualifications and do not rewrite completion records; execution is allowed at the exact expiration date; rules can be restored to explanatory text when recording. </summary>
     [Fact]
     public void Eligibility_RecalculatesRuleAndAllowsExactBoundary()
     {
@@ -175,15 +175,15 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
         Assert.True(PuloniaRouteCooldown.GetStatus(original, completion, success.AddHours(12), 480).IsSkipped);
         var once = Resolve("落落莓", new JObject { ["mode"] = "once" });
         Assert.True(PuloniaRouteCooldown.GetStatus(once, completion, success.AddYears(10), 480).IsSkipped);
-        // 记录时规则只保存当前模式用到的字段，还原后说明文字一致
+        // When recording, the rules only save the fields used in the current mode, and the description text will be consistent after restoration.
         Assert.Equal(original.Description, completion.Rule.ToRefreshRule(completion.Route).Description);
         var json = JObject.Parse(PuloniaTaskJson.Write(completion.Rule));
         Assert.Equal(new[] { "mode", "hours", "material", "source" }, json.Properties().Select(item => item.Name));
     }
 
     /// <summary>
-    /// 完成记录每个账户每份路线只保留最新一条；同一运行、节点、尝试重复写入时幂等；不同账户互不影响；
-    /// 清除只删除指定账户的指定路线，并发布账户进度变化。
+    /// Only the latest record of each route for each account is completed; the same operation, node, and repeated writing attempts are idempotent; different accounts do not affect each other;
+    /// Clear deletes only the specified route for the specified account and publishes the account progress changes.
     /// </summary>
     [Fact]
     public async Task Completions_KeepLatestPerRouteAreIdempotentAndIsolatedByAccount()
@@ -197,33 +197,33 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
         var rule = Resolve("落落莓");
         var t0 = new DateTimeOffset(2026, 10, 10, 0, 0, 0, TimeSpan.Zero);
         var first = Completion(rule, t0);
-        // 1. 首次写入；同一（运行、节点、尝试）再写一次不改变记录
+        // 1. First write; write the same (run, node, try) again without changing the record
         Assert.True(await accounts.RecordRouteCompletionAsync(my, first));
         Assert.False(await accounts.RecordRouteCompletionAsync(my, Completion(rule, t0.AddHours(1), first.RunId)));
         Assert.Equal(t0, Assert.Single(await accounts.ListRouteCompletionsAsync(my)).CompletedAt);
-        // 2. 同一路线的新成功替换旧记录，只保留最新一条
+        // 2. The new record of the same route successfully replaces the old record, and only the latest one is retained.
         var second = Completion(rule, t0.AddDays(2));
         Assert.True(await accounts.RecordRouteCompletionAsync(my, second));
         Assert.Equal(second.RunId, Assert.Single(await accounts.ListRouteCompletionsAsync(my)).RunId);
-        // 3. 另一个账户互不影响
+        // 3. Another account does not affect each other.
         Assert.Empty(await accounts.ListRouteCompletionsAsync(other));
         Assert.True(await accounts.RecordRouteCompletionAsync(other, Completion(Resolve("宝箱"), t0)));
         Assert.Single(await accounts.ListRouteCompletionsAsync(my));
         Assert.Single(await accounts.ListRouteCompletionsAsync(other));
-        // 4. 清除：只删除指定账户的指定路线
+        // 4. Clear: Delete only the specified routes for the specified account
         Assert.Equal(1, await accounts.ClearRouteCompletionsAsync(my, [rule.FileIdentity]));
         Assert.Equal(0, await accounts.ClearRouteCompletionsAsync(my, [rule.FileIdentity]));
         Assert.Empty(await accounts.ListRouteCompletionsAsync(my));
         Assert.Single(await accounts.ListRouteCompletionsAsync(other));
         Assert.Equal(new[] { my, my, other, my }, changes);
-        // 文件格式：schema_version 1 与 completions 列表，每条只有设计中的字段
+        // File format: schema_version 1 and completions list, each only has fields in the design
         var file = JObject.Parse(await File.ReadAllTextAsync(Path.Combine(_directory, "state", "accounts", other, "route-completions.json")));
         Assert.Equal(1, file.Value<int>("schema_version"));
         Assert.Equal(new[] { "route", "completed_at", "run_id", "task_address", "attempt", "instance", "rule" },
             ((JObject)((JArray)file["completions"]!)[0]).Properties().Select(item => item.Name));
     }
 
-    /// <summary>按文件修改时间缓存：其他实例（另一个账户服务与存储对象）写入后，下一次读取发现变化并重新读取。</summary>
+    /// <summary>Cache by file modification time: After other instances (another account service and storage object) write, the next read finds the changes and reads again. </summary>
     [Fact]
     public async Task Completions_AreReloadedWhenAnotherInstanceWrites()
     {
@@ -242,7 +242,7 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
         Assert.Equal(2, (await accountsA.ListRouteCompletionsAsync(my)).Count);
     }
 
-    /// <summary>不同文件独立，同文件跨计划和重复节点共享完成记录，重启后仍跳过；快照字段为 refresh_rule。</summary>
+    /// <summary>Different files are independent, and the same file is shared across plans and duplicate nodes to complete records, and will still be skipped after restarting; the snapshot field is refresh_rule. </summary>
     [Fact]
     public async Task Success_IsSharedAcrossPlansAndSurvivesRestart()
     {
@@ -261,13 +261,13 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
             var snapshot = PuloniaTaskJson.ReadSnapshot(run.SnapshotJson);
             Assert.Equal(PuloniaRouteRefreshMode.Rolling, snapshot.RootTask.Children[0].RefreshRule!.Mode);
             Assert.Equal(46, snapshot.RootTask.Children[0].RefreshRule!.Hours);
-            // 规则对象的模式与来源仍按原有字符串写入快照的 refresh_rule
+            // The mode and source of the rule object are still written to the refresh_rule of the snapshot according to the original string.
             Assert.Contains("\"refresh_rule\": {", run.SnapshotJson);
             Assert.Contains("\"mode\": \"rolling\"", run.SnapshotJson);
             Assert.Contains("\"source\": \"目录自动识别\"", run.SnapshotJson);
             Assert.Contains("\"route_cd\"", run.SnapshotJson);
             Assert.DoesNotContain("collection", run.SnapshotJson);
-            // 同一文件第二次出现时因 CD 跳过，原因码可区分其他跳过，结果数据为 route_*
+            // When the same file appears for the second time, it is skipped due to CD. The reason code can distinguish other skips. The result data is route_*
             Assert.Equal(PuloniaRouteCooldown.ReasonCooldownActive, run.NodeResults[1].ReasonCode);
             Assert.True(PuloniaRouteCooldown.IsCooldownSkip(run.NodeResults[1]));
             Assert.Equal("落落莓", run.NodeResults[1].Data.Value<string>("route_material"));
@@ -281,7 +281,7 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
         }
     }
 
-    /// <summary>失败、提前放弃及旧结束标记不写完成记录，后续完整成功仍可重新执行。</summary>
+    /// <summary>Failure, early abandonment and old end mark will not write the completion record, and subsequent complete success can still be re-executed. </summary>
     [Theory]
     [InlineData(PuloniaTaskOutcomeKind.Failed)]
     [InlineData(PuloniaTaskOutcomeKind.ExecutedUnverified)]
@@ -298,7 +298,7 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
         Assert.Single(await CompletionsAsync(store));
     }
 
-    /// <summary>提前结束的失败对象不能写完成记录；后续成功对象仍可正常结算。</summary>
+    /// <summary>Failed objects that end early cannot write completion records; subsequent successful objects can still be settled normally. </summary>
     [Fact]
     public async Task IncompleteReturn_DoesNotWriteCompletion()
     {
@@ -315,7 +315,7 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
         Assert.Single(await CompletionsAsync(store));
     }
 
-    /// <summary>关闭限制仍写入完成记录（记录时规则为不检查），恢复规则或改变时长时从该记录重算。</summary>
+    /// <summary>When the restriction is turned off, the completion record is still written (the rule is not checked when recording). When the rule is restored or the duration is changed, it will be recalculated from this record. </summary>
     [Fact]
     public async Task RuleChanges_RecalculateExistingSuccess()
     {
@@ -335,7 +335,7 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
         Assert.Equal(2, executor.Executions);
     }
 
-    /// <summary>未知目录不限制运行，但成功后仍写入完成记录，供之后改为手动规则时使用。</summary>
+    /// <summary>Unknown directories are not restricted from running, but completion records will still be written after success for later use when changing to manual rules. </summary>
     [Fact]
     public async Task UnknownMaterial_RecordsSuccessWithoutLimitingExecution()
     {
@@ -350,7 +350,7 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
         Assert.Equal(PuloniaRouteRefreshRuleSource.Unmatched, Assert.Single(await CompletionsAsync(store)).Rule.Source);
     }
 
-    /// <summary>整个文件一次性规则持久保存，重复执行被跳过。</summary>
+    /// <summary>The entire file’s one-time rule is saved persistently and repeated execution is skipped. </summary>
     [Fact]
     public async Task OneTimeFile_IsSkippedAfterSuccess()
     {
@@ -366,8 +366,8 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
     }
 
     /// <summary>
-    /// 运行预览与实际运行一致：同一文件第二次出现预测为本次重复；成功后再次预览为 CD 中，清除记录后恢复可执行。
-    /// 预览不写完成记录，清除经账户服务并发布账户进度变化。
+    /// The running preview is consistent with the actual running: the second occurrence of the same file is predicted to be a repetition; after success, it is previewed again as being in the CD, and the execution resumes after clearing the record.
+    /// Preview does not write completion records, clears account services and publishes account progress changes.
     /// </summary>
     [Fact]
     public async Task Preview_MatchesRunAndClearRestoresExecution()
@@ -404,8 +404,8 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
     }
 
     /// <summary>
-    /// 运行预览的账户（统筹设计 5.6）：跟随当前账户为本实例当前账户，计划指定账户为该账户，调用方可以临时指定其他账户；
-    /// 本实例当前账户未确定时退回账户列表第一个并说明。日切偏移取所选账户的服务器时区。
+    /// Account for running the preview (Coordinated Design 5.6): The current account is the current account of this instance, the account specified in the plan is this account, and the caller can temporarily specify other accounts;
+    /// In this example, when the current account is not determined, return the first one in the account list and explain. The suncut offset takes the server time zone of the selected account.
     /// </summary>
     [Fact]
     public async Task Preview_SelectsAccountBySettings()
@@ -436,7 +436,7 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
     }
 
     /// <summary>
-    /// 完成记录按运行账户存放：本实例当前账户换成另一个账户后，同一路线不受前一个账户的记录影响；换回后仍按原记录跳过。
+    /// Completed records are stored according to the running account: After the current account of this instance is changed to another account, the same route will not be affected by the records of the previous account; after the change, it will still be skipped according to the original record.
     /// </summary>
     [Fact]
     public async Task Runs_UseInstanceCurrentAccountProgress()
@@ -470,8 +470,8 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
     }
 
     /// <summary>
-    /// 日切时区按运行账户：运行开始确定运行账户后，请求的服务器偏移改为该账户的服务器时区，节点结果的下次可执行时间按它计算；
-    /// 不含游戏节点、没有运行账户的运行保留通用配置的偏移。
+    /// The Riqie time zone is based on the running account: After the running account is determined at the start of the run, the requested server offset is changed to the server time zone of the account, and the next executable time of the node result is calculated according to it;
+    /// Runs without game nodes and without a run account retain the offset of the common configuration.
     /// </summary>
     [Fact]
     public async Task ServerOffset_FollowsRunAccount()
@@ -496,7 +496,7 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
         var result = Assert.Single(run.NodeResults);
         Assert.Equal(PuloniaRouteCooldown.GetNextEligibleAt(Resolve("晶核"), result.FinishedAt, -300)!.Value.ToString("O"),
             result.Data.Value<string>("route_next_eligible_at"));
-        // 历史中的请求同样记录账户的偏移，续跑沿用
+        // Requests in history also record the offset of the account, which will be used in continued runs.
         Assert.Equal(-300, (await store.LoadHistoryRecordAsync(plan.Id, run.RunId))!.Request.ServerUtcOffsetMinutes);
         Assert.Equal(-300, (await service.PreviewAsync(new PuloniaTaskRequest { PlanId = plan.Id })).ServerUtcOffsetMinutes);
 
@@ -505,7 +505,7 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
         Assert.Equal(PuloniaServerTime.GetUtcOffsetMinutes(), pureRun.Request.ServerUtcOffsetMinutes);
     }
 
-    /// <summary>完成记录与节点结果在下一节点执行前都已落盘，后续取消不会撤销成功文件。</summary>
+    /// <summary>Complete records and node results have been placed on disk before the next node is executed. Subsequent cancellation will not revoke the successful file. </summary>
     [Fact]
     public async Task SuccessAndCompletion_ArePersistedBeforeAdvancing()
     {
@@ -536,7 +536,7 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
         Assert.Single(await CompletionsAsync(store));
     }
 
-    /// <summary>本次完成的路线随历史归档，重启后仍可查看；历史文件无 BOM；执行记录页显示“本次完成的路线”。</summary>
+    /// <summary>The route completed this time is archived with the history and can still be viewed after restarting; the history file has no BOM; the execution record page displays "Route completed this time". </summary>
     [Fact]
     public async Task RouteCompletion_IsArchivedAndSurvivesRestart()
     {
@@ -568,7 +568,7 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
             field => field.Label.StartsWith("本次完成的路线") && field.Value.Contains("路线：local:"));
     }
 
-    /// <summary>提交后修改计划不会改变已固定的刷新规则，未成功的排队文件也没有提前占用。</summary>
+    /// <summary>Modifying the plan after submission will not change the fixed refresh rules, and the unsuccessful queued files will not be occupied in advance. </summary>
     [Fact]
     public async Task QueuedSnapshot_KeepsOriginalRule()
     {
@@ -596,13 +596,13 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
         Assert.Equal((PuloniaRouteRefreshMode.Rolling, (double?)5), (rule.Mode, rule.Hours));
     }
 
-    /// <summary>每份路线只保留最新一条完成记录，每次成功的明细仍在各自运行历史的“本次完成的路线”中。</summary>
+    /// <summary>Each route only retains the latest completion record, and the details of each success are still in the "This Completed Route" in the respective running history. </summary>
     [Fact]
     public async Task Completions_KeepOnlyLatestSuccessPerRoute()
     {
         using var store = new PuloniaTaskStore(Path.Combine(_directory, "state"));
         var executor = new FileExecutor();
-        // 未知材料不限制执行，同一文件可以连续成功多次。
+        // There is no restriction on execution of unknown materials, and the same file can be successfully executed multiple times in a row.
         var plan = await store.SavePlanAsync(Plan(CreateTask("未知材料", "A.json"), CreateTask("未知材料", "B.json")));
         await using var service = Service(store, executor);
         var runs = new List<PuloniaTaskRunView>();
@@ -617,7 +617,7 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
         Assert.All(await store.ListHistoryAsync(), record => Assert.Equal(2, record.RouteCompletions.Count));
     }
 
-    /// <summary>超时后，即使旧执行器返回完整成功也不能写入完成记录或成功结果。</summary>
+    /// After the <summary> timeout, the old executor cannot write a completion record or success result even if it returns a complete success. </summary>
     [Fact]
     public async Task Timeout_RejectsLateSuccess()
     {
@@ -633,7 +633,7 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
         Assert.Empty(run.RouteCompletions);
     }
 
-    /// <summary>取消不会留下采集占用；整份文件下次可从头重新运行。</summary>
+    /// <summary>Cancellation will not leave acquisition occupation; the entire file can be re-run from the beginning next time. </summary>
     [Fact]
     public async Task Cancellation_DoesNotReserveFile()
     {
@@ -652,8 +652,8 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
     }
 
     /// <summary>
-    /// 写入顺序：先写完成记录、再写节点结果。第 2 步（state.json）写盘失败时熔断、不重试，成功也不出现在内存结果中；
-    /// 但完成记录已经存在，重启后下次运行按 CD 跳过这份路线，不会重复执行。
+    /// Writing order: write completion records first, then write node results. Step 2 (state.json) If the disk writing fails, the circuit will be blown and will not be retried. Success will not appear in the memory result;
+    /// However, the completion record already exists. After restarting, press CD next time to skip this route and it will not be repeated.
     /// </summary>
     [Fact]
     public async Task StateWriteFailure_KeepsCompletionAndNextRunSkips()
@@ -675,12 +675,12 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
             try
             {
                 var run = await Run(service, plan);
-                // state.json 仍不可写，结束时的状态保存同样失败，消息为持久化失败说明
+                // state.json is still not writable, and the state saving at the end also fails, and the message is a persistence failure description.
                 Assert.Equal(PuloniaTaskRunStatus.NeedsAttention, run.Status);
                 Assert.Equal(1, executor.Executions);
                 Assert.DoesNotContain(run.NodeResults, result => result.Status == PuloniaTaskNodeStatus.Succeeded);
                 Assert.Empty(run.RouteCompletions);
-                // 第 1 步已经完成：完成记录在账户目录中
+                // Step 1 Completed: Completed Record in Account Directory
                 Assert.Single(await CompletionsAsync(store));
                 await Assert.ThrowsAsync<InvalidOperationException>(() => service.EnqueueAsync(new PuloniaTaskRequest { PlanId = plan.Id }));
             }
@@ -690,7 +690,7 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
                 File.Move(stateFile + ".saved", stateFile);
             }
         }
-        // 重启：上次活动运行转为中断，下次运行按完成记录跳过
+        // Restart: The last active run will be interrupted, and the next run will be skipped as completed.
         executor.Execute = null;
         await using var restarted = Service(store, executor);
         var next = await Run(restarted, plan);
@@ -700,7 +700,7 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
         Assert.Equal(1, executor.Executions);
     }
 
-    /// <summary>第 1 步（完成记录）写盘失败时熔断，不写节点成功结果，也不重试。</summary>
+    /// <summary>Step 1 (Complete Recording) If the disk writing fails, the circuit fuse will be blown, the node success result will not be written, and the node will not be retried. </summary>
     [Fact]
     public async Task CompletionWriteFailure_StopsAutomationWithoutSuccess()
     {
@@ -710,7 +710,7 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
         var completionsPath = Path.Combine(stateDirectory, "accounts", my, "route-completions.json");
         var executor = new FileExecutor { Execute = (_, _) =>
         {
-            // 完成记录的位置被目录占用，原子替换失败
+            // The location of the completion record is occupied by the directory, and the atomic replacement failed.
             Directory.CreateDirectory(completionsPath);
             return Task.FromResult(Completed());
         } };
@@ -727,7 +727,7 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.EnqueueAsync(new PuloniaTaskRequest { PlanId = plan.Id }));
     }
 
-    /// <summary>生成本测试独占文件，不运行真实地图追踪。</summary>
+    /// <summary>Generate exclusive files for this test and do not run real map tracking. </summary>
     private PuloniaTask CreateTask(string material, string file, JObject? config = null)
     {
         var path = Path.Combine(_directory, "routes", material, file);
@@ -737,12 +737,12 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
             Settings = config is null ? new JObject() : new JObject { [PuloniaSettingCatalog.RouteCooldownKey] = config } };
     }
 
-    /// <summary>建立材料目录解析输入。</summary>
+    /// <summary>Establish material catalog parsing input. </summary>
     private PuloniaRouteRefreshRule Resolve(string material, JObject? settings = null)
         => PuloniaRouteCooldown.Resolve(Path.Combine(_directory, material, "A.json"), null,
             settings is null ? new JObject() : new JObject { [PuloniaRouteCooldown.ParameterName] = settings });
 
-    /// <summary>为一份路线建立完成记录；未给运行 ID 时新建一个。</summary>
+    /// <summary>Create a completion record for a route; create a new one if no run ID is given. </summary>
     private static PuloniaRouteCompletion Completion(PuloniaRouteRefreshRule rule, DateTimeOffset completedAt, string? runId = null) => new()
     {
         Route = rule.FileIdentity, CompletedAt = completedAt.ToUniversalTime(),
@@ -750,11 +750,11 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
         TaskAddress = "plan/task", Attempt = 1, Instance = PuloniaInstanceKey.Primary, Rule = PuloniaRouteCompletionRule.From(rule)
     };
 
-    /// <summary>读取“我的账户”（初始唯一账户）的完成记录。</summary>
+    /// <summary>Read the completion record of "My Account" (the initial only account). </summary>
     private static async Task<IReadOnlyList<PuloniaRouteCompletion>> CompletionsAsync(PuloniaTaskStore store)
         => await store.ReadRouteCompletionsAsync((await store.LoadAccountSettingsAsync()).Accounts[0].Id);
 
-    /// <summary>建立不触碰游戏的串行服务：地图追踪节点需要游戏会话，租约替换为空租约，运行账户为本实例当前账户。</summary>
+    /// <summary>Establish a serial service without touching the game: the map tracking node requires a game session, the lease is replaced with an empty lease, and the running account is the current account of this instance. </summary>
     private static PuloniaTaskService Service(PuloniaTaskStore store, FileExecutor executor, IPuloniaAccountService? accounts = null)
         => new(store, new PuloniaTaskBuilder(store), [executor], new PuloniaGameTaskCoordinator(null!),
             new TaskStopService(NullLogger<TaskStopService>.Instance), accountService: accounts)
@@ -762,31 +762,31 @@ public sealed class PuloniaRouteCooldownTests : IDisposable
             GameLeaseFactory = _ => Task.FromResult(new PuloniaGameTaskLease(null!, () => { }))
         };
 
-    /// <summary>把真实资源引用节点放入标准根分组。</summary>
+    /// <summary>Put the real resource reference nodes into the standard root group. </summary>
     private static PuloniaTaskPlan Plan(params PuloniaTask[] tasks) => new() { Name = "路线 CD 测试", RootTask = new PuloniaTask { Children = tasks.ToList() } };
 
-    /// <summary>等待一次受控运行完成，避免无限等待。</summary>
+    /// <summary>Wait for a controlled run to complete to avoid infinite waiting. </summary>
     private static async Task<PuloniaTaskRunView> Run(PuloniaTaskService service, PuloniaTaskPlan plan)
     {
         var id = await service.EnqueueAsync(new PuloniaTaskRequest { PlanId = plan.Id });
         return await service.WaitForCompletionAsync(id).WaitAsync(TimeSpan.FromSeconds(20));
     }
 
-    /// <summary>使用与实际执行器相同的结果对象转换，成功字段和统计均来自本次返回值。</summary>
+    /// <summary>Use the same result object conversion as the actual executor. The success fields and statistics are all from this return value. </summary>
     private static PuloniaTaskOutcome Completed() => PuloniaPathingTaskExecutor.CreateOutcome(new PathingResult(true), null);
 
-    /// <summary>仅清理本测试生成的临时目录。</summary>
+    /// <summary>Only clean up the temporary directory generated by this test. </summary>
     public void Dispose()
     {
         if (Directory.Exists(_directory)) Directory.Delete(_directory, true);
     }
 
-    /// <summary>受控文件执行器，复用真实构建和结算路径，不访问游戏；与真实地图追踪一样需要游戏会话。</summary>
+    /// <summary>Controlled file executor, reuses real build and settlement paths, does not access the game; requires a game session like real map tracking. </summary>
     private sealed class FileExecutor : IPuloniaTaskExecutor
     {
-        /// <summary>实际执行次数，跳过任务不增加。</summary>
+        /// <summary>The actual number of executions, skipped tasks will not increase. </summary>
         public int Executions { get; private set; }
-        /// <summary>可替换的失败、取消或写盘异常模拟。</summary>
+        /// <summary>Replaceable simulation of failure, cancellation or disk write exception. </summary>
         public Func<PuloniaTaskPreparedTask, CancellationToken, Task<PuloniaTaskOutcome>>? Execute { get; set; }
         /// <inheritdoc />
         public IReadOnlyList<PuloniaTaskDefinition> Definitions { get; } = [new() { TaskType = "pathing", RequiresGameSession = true,

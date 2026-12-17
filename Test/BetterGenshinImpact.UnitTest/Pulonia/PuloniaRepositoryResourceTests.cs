@@ -13,24 +13,24 @@ using System.IO.Compression;
 
 namespace BetterGenshinImpact.UnitTest.Pulonia;
 
-/// <summary>通过真实临时 Git 对象库和离线文件仓库验证资源隔离，不启动游戏。</summary>
+/// <summary>Verify resource isolation through real temporary Git object library and offline file warehouse without starting the game. </summary>
 public sealed class PuloniaRepositoryResourceTests : IDisposable
 {
-    /// <summary>每个测试独立的临时根目录。</summary>
+    /// <summary>Separate temporary root directory for each test. </summary>
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bgi-" + BetterGenshinImpact.Helpers.ShortId.Create(null, 8));
-    /// <summary>测试文件严格使用 UTF-8 无 BOM。</summary>
+    /// <summary>Test files strictly use UTF-8 without BOM. </summary>
     private static readonly UTF8Encoding Utf8 = new(false);
-    /// <summary>生成符合旧脚本协议的项目清单。</summary>
+    /// <summary> Generate a list of projects that comply with the old script protocol. </summary>
     private const string ScriptManifest = "{\"manifest_version\":1,\"name\":\"测试脚本\",\"version\":\"1\",\"main\":\"main.js\",\"saved_files\":[\"progress.json\"]}";
 
-    /// <summary>建立隔离的仓库管理器。</summary>
+    /// <summary>Create an isolated repository manager. </summary>
     private ScriptRepositoryStore CreateStore() => new(Path.Combine(_root, "resources"), Path.Combine(_root, "repos"));
 
-    /// <summary>建立小型来源仓库，包含 JS、公共包及由旧宿主 API 读取的路线。</summary>
+    /// <summary>Build a small source repository containing JS, public packages and routes read by the old host API. </summary>
     private string CreateSource(string name, bool git = true)
     {
         var directory = Path.Combine(_root, "repos", name);
-        // JS 项目在官方索引中是带版本的目录节点，正文不列在 children 中。
+        // JS projects are directory nodes with versions in the official index, and the text is not listed in children.
         Write(directory, "repo.json", new JObject
         {
             ["indexes"] = new JArray
@@ -55,7 +55,7 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
         return directory;
     }
 
-    /// <summary>在临时来源内写入一个普通文件。</summary>
+    /// <summary>Write a regular file within a temporary source. </summary>
     private static void Write(string root, string relative, string content)
     {
         var path = Path.Combine(root, relative);
@@ -63,7 +63,7 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
         File.WriteAllText(path, content, Utf8);
     }
 
-    /// <summary>提交测试变化，以真实提交身份作为来源版本。</summary>
+    /// <summary>Submit the test changes, using the real submission identity as the source version. </summary>
     private static void Commit(string directory)
     {
         using var repository = new Repository(directory);
@@ -72,7 +72,7 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
         repository.Commit("resource version", author, author);
     }
 
-    /// <summary>固定当前来源并建立一个明确的资源引用。</summary>
+    /// <summary> Pin the current source and establish an explicit resource reference. </summary>
     private static async Task<ScriptResourceReference> ReferenceAsync(ScriptRepositoryStore store, string source,
         string relative = "js/示例")
     {
@@ -84,14 +84,14 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
         };
     }
 
-    /// <summary>读取已确认版本中的一个文本文件，不经过任何提取缓存。</summary>
+    /// <summary>Read a text file from the confirmed version without going through any extraction cache. </summary>
     private static async Task<string> ReadApprovedAsync(ScriptRepositoryStore store, ScriptResourceReference reference, string path)
     {
         using var snapshot = await store.OpenApprovedAsync(reference);
         return snapshot.ReadText(path);
     }
 
-    /// <summary>启动清理只删除空闲的可读名锁，保留活跃锁和非锁文件。</summary>
+    /// <summary>Start cleaning only deletes free readable name locks and retains active locks and non-locked files. </summary>
     [Fact]
     public void LockCleanup_RemovesOnlyInactiveLocks()
     {
@@ -112,7 +112,7 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
         Assert.True(File.Exists(foreign));
     }
 
-    /// <summary>新注册使用短仓库 ID，官方固定为 official，引用校验拒绝旧 32 位 GUID。</summary>
+    /// <summary>New registrations use short warehouse IDs, which are fixed to official, and reference verification rejects old 32-bit GUIDs. </summary>
     [Fact]
     public async Task RepositoryIds_AreShortAndReadable()
     {
@@ -124,7 +124,7 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
         Assert.False(ScriptResourceReference.IsValidRepositoryId(new string('a', 32)));
     }
 
-    /// <summary>ZIP 导入前必须识别唯一仓库根，并拒绝缺少 indexes 清单的 repo.json。</summary>
+    /// <summary>ZIP must identify unique repository roots before importing, and reject repo.json that is missing an indexes manifest. </summary>
     [Fact]
     public async Task RepositoryZipValidation_RequiresValidRepoJson()
     {
@@ -140,13 +140,13 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
         ZipFile.CreateFromDirectory(invalidSource, invalidZip);
         var error = await Assert.ThrowsAsync<IOException>(() => store.ValidateRepositoryZipAsync(invalidZip));
         Assert.Contains("indexes", error.Message);
-        // 导入入口也必须先校验，不能调用共享导入器或创建无效仓库注册。
+        // The import entry must also be verified first, and the shared importer cannot be called or invalid warehouse registration created.
         var service = new PuloniaRepositoryManagementService(store);
         await Assert.ThrowsAsync<IOException>(() => service.ImportLocalZipAsync(invalidZip));
         Assert.Empty((await store.GetRepositoriesAsync()).Where(repository => !repository.IsOfficial));
     }
 
-    /// <summary>目录与 ZIP 自动选择正确操作，普通文件、快捷方式、缺失路径及多项拖入被拒绝。</summary>
+    /// <summary>Directory and ZIP automatic selection operates correctly, ordinary files, shortcuts, missing paths and multiple drag-ins are rejected. </summary>
     [Fact]
     public void LocalSource_RecognizesDirectoryAndZip_AndRejectsOtherInputs()
     {
@@ -165,7 +165,7 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
         Assert.Throws<ArgumentException>(() => FileSystemDropBehavior.GetSinglePath([source, zip]));
     }
 
-    /// <summary>统一目录添加入口在索引验证成功前不产生注册，通过后返回真实来源身份。</summary>
+    /// <summary>The unified directory addition entry will not generate registration before the index verification is successful, and the true source identity will be returned after passing the index verification. </summary>
     [Fact]
     public async Task LocalDirectory_InvalidIndexDoesNotRegister()
     {
@@ -181,7 +181,7 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
         Assert.Equal(added.Id, Assert.Single((await store.GetRepositoriesAsync()).Where(repository => !repository.IsOfficial)).Id);
     }
 
-    /// <summary>只有两个版本文件触发更新；其他来源文件改变后旧缓存仍保留原内容。</summary>
+    /// <summary>Only two versions of files trigger updates; after other source files are changed, the old cache still retains the original content. </summary>
     [Theory]
     [InlineData("repo/js/示例/main.js", true)]
     [InlineData("repo/js/示例/manifest.json", true)]
@@ -214,7 +214,7 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
         Assert.Equal("// 旧公共包", await ReadApprovedAsync(store, reference, "packages/shared.js"));
     }
 
-    /// <summary>重新克隆或移除当前来源不破坏旧版本；工作目录从归档重建，旧宿主 API 从确认时版本查询路线。</summary>
+    /// <summary>Re-cloning or removing the current source does not destroy the old version; the working directory is rebuilt from the archive, and the old host API queries the route from the confirmed version. </summary>
     [Fact]
     public async Task ApprovedSnapshot_SurvivesSourceDeletion_AndRebuildsWorkspace()
     {
@@ -227,7 +227,7 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
         DeleteTemporary(source);
         DeleteTemporary(workspacePath);
         using var restored = await store.AcquireWorkspaceAsync(reference);
-        // 工作目录镜像仓库相对路径，便于用户直接找到脚本数据。
+        // The relative path of the working directory mirror warehouse allows users to directly find script data.
         Assert.Equal(Path.Combine(store.RootDirectory, "Workspaces", reference.RepositoryId, "js", "示例"), restored.Path);
         Assert.Equal("// 初始版本", File.ReadAllText(Path.Combine(restored.Path, "main.js")));
         Assert.Equal("// 旧公共包", File.ReadAllText(Path.Combine(restored.Path, "packages", "shared.js")));
@@ -241,7 +241,7 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
         Assert.Throws<FileNotFoundException>(() => host.ReadTextSync("缺失.json"));
     }
 
-    /// <summary>同名资源按仓库分组，索引与计划引用不会混合来源。</summary>
+    /// <summary>Resources with the same name are grouped by warehouse, and index and plan references will not mix sources. </summary>
     [Fact]
     public async Task Catalog_SeparatesSameNamedSources_AndDoesNotUseSubscriptionDirectories()
     {
@@ -250,7 +250,7 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
         var thirdParty = CreateSource("third-party");
         Write(thirdParty, "repo/pathing/路线.json", "{\"third_party\":true}");
         Commit(thirdParty);
-        // 资源目录只列出明确注册的仓库，不自动发现 Repos 下的文件夹。
+        // The resource directory only lists explicitly registered repositories and does not automatically discover folders under Repos.
         await store.RegisterAsync(first);
         await store.RegisterAsync(thirdParty);
         var catalog = new PuloniaTaskResourceCatalog(store);
@@ -266,7 +266,7 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
             await ReadApprovedAsync(store, sameNames[1].Resource!, "repo/pathing/路线.json"));
     }
 
-    /// <summary>确认采用整份新项目，工作目录隔离写入并按脚本共享进度。</summary>
+    /// <summary>Confirm that the entire new project is adopted, the working directory is written in isolation and the progress is shared according to the script. </summary>
     [Fact]
     public async Task ConfirmedUpdate_PreservesSharedSavedFiles_AndWorkspaceLockCancels()
     {
@@ -293,7 +293,7 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
         Assert.Equal("// 旧模块", await ReadApprovedAsync(store, reference, "repo/js/示例/helper.js"));
     }
 
-    /// <summary>目录引用在准备及快照恢复时保持旧清单，来源更新不改变本次执行树。</summary>
+    /// <summary>Directory references maintain the old list during preparation and snapshot restoration, and source updates do not change this execution tree. </summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -323,13 +323,13 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
         Assert.All(restored.RootTask.Children.Single().Children, child =>
         {
             Assert.Equal(reference.ApprovedRevision, child.Resource!.ApprovedRevision);
-            // 快照不记录本机缓存路径，展开节点 ID 是由相对路径派生的短 ID。
+            // Snapshots do not record native cache paths, and expanded node IDs are short IDs derived from relative paths.
             Assert.Null(child.Path);
             Assert.Matches("^res_[0-9a-hjkmnp-tv-z]{16}$", child.TaskId);
         });
     }
 
-    /// <summary>版本不匹配或提取失败不能改变任务已经批准的引用。</summary>
+    /// <summary>Version mismatch or extraction failure cannot change the reference that the task has approved. </summary>
     [Fact]
     public async Task FailedPreparation_DoesNotModifyPlanReference()
     {
@@ -343,7 +343,7 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
         Assert.Throws<ArgumentException>(() => reference.WithPath("../outside.json"));
     }
 
-    /// <summary>实际拉取只检出索引时仍直接浏览 Git 树，不要求磁盘上存在 repo/ 正文。</summary>
+    /// <summary>When actually pulling only the index, the Git tree is still browsed directly, and repo/text is not required to exist on the disk. </summary>
     [Fact]
     public async Task SparseCheckout_BrowsesAndExtractsGitObjects()
     {
@@ -359,7 +359,7 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
         Assert.True(index.Resources.Single().LastWriteTime > DateTime.UnixEpoch);
     }
 
-    /// <summary>损坏的项目或路线无法发布缓存，批准引用和旧内容保持不变。</summary>
+    /// <summary>Corrupted items or routes cannot be published cached, approval references and old content remain unchanged. </summary>
     [Theory]
     [InlineData("javascript", "js/示例", "repo/js/示例/manifest.json")]
     [InlineData("pathing", "pathing/路线.json", "repo/pathing/路线.json")]
@@ -376,7 +376,7 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
         var current = await service.ReadCurrentStateAsync(task, []);
         await Assert.ThrowsAnyAsync<Exception>(() => service.PrepareUpdateAsync(task, current));
         Assert.Same(reference, task.Resource);
-        // 校验失败的新版本不登记任何归档，旧版本仍可读取，资源区不残留临时文件。
+        // The new version that fails the verification will not register any archives, the old version can still be read, and no temporary files will remain in the resource area.
         var index = JObject.Parse(File.ReadAllText(Path.Combine(store.RootDirectory, "Snapshots", reference.RepositoryId, "retained.json")));
         Assert.Single(index.Value<JObject>("revisions")!.Properties());
         Assert.NotEmpty(await ReadApprovedAsync(store, reference, file));
@@ -384,7 +384,7 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
         Assert.False(Directory.Exists(Path.Combine(store.RootDirectory, "Cache")));
     }
 
-    /// <summary>审阅后仅模块发生变化也必须重新核对提交，不能用相同指纹确认未审阅的依赖。</summary>
+    /// <summary>After review, if only the module changes, the submission must be rechecked, and the same fingerprint cannot be used to confirm unreviewed dependencies. </summary>
     [Fact]
     public async Task Confirmation_RejectsUnreviewedRevision_WithSameFingerprint()
     {
@@ -406,8 +406,8 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
     }
 
     /// <summary>
-    /// ZIP 导入重写 repo_updated.json；即使正文替换后大小、时间不变，其他实例也得到新修订并丢弃旧哈希缓存。
-    /// 没有内容变化的通知不改变修订，事件携带确切版本，旧版本仍可读取。
+    /// ZIP import rewrites repo_updated.json; even if the body is replaced with the same size and time, other instances get the new revision and discard the old hash cache.
+    /// Notifications without content changes do not change revisions, events carry the exact version, and old versions can still be read.
     /// </summary>
     [Fact]
     public async Task FileRepository_ImportMarkerInvalidatesOtherInstance()
@@ -422,7 +422,7 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
         using (var unchanged = await reader.OpenCurrentAsync(reference.RepositoryId))
             Assert.Equal(reference.ApprovedRevision, unchanged.Revision);
 
-        // 模拟另一实例导入 ZIP：正文等长替换并恢复时间，导入器随后重写更新标记。
+        // Simulate another instance of importing ZIP: the body is replaced with equal length and the time is restored, the importer then rewrites the update tag.
         var path = Path.Combine(source, "repo/pathing/路线.json");
         var timestamp = File.GetLastWriteTimeUtc(path);
         Write(source, "repo/pathing/路线.json", "{\"route\":3}");
@@ -439,14 +439,14 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
             Assert.NotEqual(reference.ApprovedRevision, latest.Revision);
             Assert.Equal(latest.Revision, notification?.Revision);
             Assert.Equal(reference.RepositoryId, notification?.RepositoryId);
-            // 读取方的旧哈希缓存随导入标记失效，不会把新正文误判为“读取期间来源变化”。
+            // The reader's old hash cache expires with the import tag, and the new text will not be misjudged as "source changed during reading".
             Assert.Equal("{\"route\":3}", latest.ReadText("repo/pathing/路线.json"));
         }
         using var old = await reader.OpenApprovedAsync(reference);
         Assert.Equal("{\"route\":1}", old.ReadText("repo/pathing/路线.json"));
     }
 
-    /// <summary>来源锁按仓库目录区分：一个仓库正在同步时，另一个仓库仍可打开读取。</summary>
+    /// <summary>Source locks are differentiated by warehouse directory: while one warehouse is being synchronized, another warehouse can still be opened for reading. </summary>
     [Fact]
     public async Task SourceLock_IsPerRepository()
     {
@@ -464,14 +464,14 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
         Assert.True(released.FileExists("repo/pathing/路线.json"));
     }
 
-    /// <summary>注册与选择偏好的读取不取锁：另一实例持有 registry 写锁时，浏览仍可继续。</summary>
+    /// <summary>Registration and selection of preferences do not take locks for reading: Browsing can still continue when another instance holds the registry write lock. </summary>
     [Fact]
     public async Task RegistryAndSelectionReads_DoNotWaitForWriterLock()
     {
         var store = CreateStore();
         var registration = await store.RegisterAsync(CreateSource("readers", false));
         await store.SelectRepositoryAsync("pathing", registration.Id);
-        // 官方记录已经补入后，列出仓库只读取注册文件。
+        // After the official records have been added, the listed repository will only read the registration file.
         await store.EnsureOfficialRepositoryAsync();
         var locks = Path.Combine(store.RootDirectory, "Locks");
         Directory.CreateDirectory(locks);
@@ -484,7 +484,7 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
         }
     }
 
-    /// <summary>同一脚本的工作目录被占用时，超过等待时间后明确报错，而不是无限等待。</summary>
+    /// <summary>When the working directory of the same script is occupied, an error will be reported clearly after the waiting time is exceeded, instead of waiting indefinitely. </summary>
     [Fact]
     public async Task WorkspaceLock_TimesOutWithClearMessage()
     {
@@ -502,7 +502,7 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
         Assert.True(File.Exists(Path.Combine(released.Path, "main.js")));
     }
 
-    /// <summary>批量检查按项返回结果：同一仓库的缺失资源只影响自身，其余结果与单项检查一致。</summary>
+    /// <summary>Batch inspection returns results by item: Missing resources in the same warehouse only affect itself, and the other results are consistent with the single item inspection. </summary>
     [Fact]
     public async Task BatchCheck_ReturnsPerTaskResults()
     {
@@ -528,7 +528,7 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
         Assert.Equal(await service.ReadCurrentVersionAsync(tasks[2], []), results[2].State!.CurrentContentVersion);
     }
 
-    /// <summary>来源删除资源后更新检查明确失败，批准的旧资源仍可提取和运行。</summary>
+    /// <summary>The update check explicitly failed after the resource was deleted from the source, and the old approved resource can still be extracted and run. </summary>
     [Fact]
     public async Task RemovedSourceResource_KeepsApprovedContent()
     {
@@ -544,7 +544,7 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
         Assert.Equal("{\"route\":1}", await ReadApprovedAsync(store, reference, "repo/pathing/路线.json"));
     }
 
-    /// <summary>路线只保留选中的正文；删除来源后仍能直接从资源归档读取，不生成提取缓存。</summary>
+    /// <summary>The route only retains the selected text; after deleting the source, it can still be read directly from the resource archive without generating an extraction cache. </summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -565,7 +565,7 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
         Assert.Equal("{\"route\":1}", await ReadApprovedAsync(store, reference, "repo/pathing/路线.json"));
     }
 
-    /// <summary>只清理本测试的绝对临时目录，并先解除 Git 对象的只读属性。</summary>
+    /// <summary>Only clean up the absolute temporary directory of this test, and first remove the read-only attribute of the Git object. </summary>
     private void DeleteTemporary(string path)
     {
         var absolute = Path.GetFullPath(path);
@@ -576,6 +576,6 @@ public sealed class PuloniaRepositoryResourceTests : IDisposable
         Directory.Delete(absolute, true);
     }
 
-    /// <summary>测试结束释放所有临时资源，不接触真实用户目录。</summary>
+    /// <summary>The test ends and all temporary resources are released without touching the real user directory. </summary>
     public void Dispose() => DeleteTemporary(_root);
 }

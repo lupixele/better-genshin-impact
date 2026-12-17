@@ -1,10 +1,10 @@
-# Pulonia：执行、恢复与 API
+# Pulonia: Execution, recovery and API
 
-[返回总览](README.md) · [用户故事](requirements.md) · [路线图](roadmap.md)
+[Back to Overview](README.md) · [User Stories](requirements.md) · [Roadmap](roadmap.md)
 
-说明一次运行如何排队、执行、取消、判定结果和续跑，以及如何从 C# 接入。路线 CD 和落盘语义见[结果、CD 与存储](results-and-storage.md)。2026-10-24 按当前代码核对。实施状态：按[实例、账户与路线 CD 统筹设计](../instance-account-model.md)改写，代码已于 2026-11-01 实施，待用户验收，见[统筹设计第 15 节](../instance-account-model.md#15-实施记录)。
+Explain how a run is queued, executed, canceled, determined, and continued, as well as how to access it from C#. See [Result, CD and Storage](results-and-storage.md) for route CD and placement semantics. 2026-10-24 Check according to current code. Implementation status: Rewritten according to [Instance, Account and Route CD Overall Design](../instance-account-model.md), the code has been implemented on 2026-11-01, pending user acceptance, see [Overall Design Section 15](../instance-account-model.md#15-实施记录).
 
-## 执行结构与资源生命周期
+## Execution structure and resource life cycle
 
 ```mermaid
 flowchart LR
@@ -18,95 +18,95 @@ flowchart LR
     Local --> Executors["IPuloniaTaskExecutor"]
 ```
 
-| 部分 | 职责 |
+| Section | Responsibilities |
 | --- | --- |
-| `PuloniaTaskService` | 统一入口（实现 `IPuloniaTaskService`）、本实例的串行队列、准入复核、确定运行账户、快照树编排、路线 CD 判定、运行预览、重试、最终状态、归档、续跑。每个实例各有一份，都是协调器，都检查本实例负责的定时触发器；主实例另负责计划热键和向子实例一步下发。由 `.Accounts`、`.RouteCooldown`、`.RunState`、`.Scheduling` 等 partial 组成；`RunState` 是其内部的可变运行状态。一步下发的收发在 `Pulonia/Remote/`：主实例的 `PuloniaRunDispatcher`、子实例的 `PuloniaRunDispatchHost` |
-| `PuloniaAccountService` | 实现 `IPuloniaAccountService`，属于应用服务层：账户目录、实例当前账户、账户占用、切换前检查、UID 比对和账户进度（完成记录、首领领奖次数）读写。存储仍由 `PuloniaTaskStore` 负责，账户相关部分拆为 `PuloniaTaskStore.Accounts` 和 `PuloniaTaskStore.AccountProgress` 两个 partial。`PuloniaTaskService` 通过它确定运行账户、判定和写入完成记录，不再直接持有账本 |
-| `PuloniaTaskRunStateStore` | 本实例 `User/Pulonia/instances/<目录名>/state.json` 的内存副本与唯一写入入口，只由本实例写入，写入失败时熔断，见[存储](results-and-storage.md#实例运行状态)。不再包含完成记录 |
-| `PuloniaLocalNodeRunner` | 本进程执行一次节点尝试或一次账户准备；每个实例各持一份，代码相同 |
-| `PuloniaGameTaskCoordinator` | 发放游戏任务租约 `PuloniaGameTaskLease` |
-| `IPuloniaTaskExecutor` | 6 个具体执行器，按 `Definitions` 声明的任务类型注册，类型重复注册时启动报错 |
-| `PuloniaTaskTriggerHost` | 后台托管服务，每个实例都运行：每秒调用定时检查，只处理本实例负责的定时触发器；命令行 `--pulonia-run` 在启动参数所在的实例本地提交；只有主实例的这项服务注册计划热键。见[触发与热键](scheduling.md) |
+| `PuloniaTaskService` | Unified entrance (implementation `IPuloniaTaskService`), serial queue of this instance, admission review, determination of running account, snapshot tree arrangement, route CD determination, run preview, retry, final status, archiving, and continuation. Each instance has a copy, which is the coordinator, and checks the timing triggers that this instance is responsible for; the main instance is also responsible for planning hot keys and one-step delivery to sub-instances. It is composed of partials such as `.Accounts`, `.RouteCooldown`, `.RunState`, `.Scheduling`; `RunState` is its internal variable operating state. The one-step sending and receiving is at `Pulonia/Remote/`: `PuloniaRunDispatcher` for the main instance, `PuloniaRunDispatchHost` for the sub-instance |
+| `PuloniaAccountService` | Implements `IPuloniaAccountService`, which belongs to the application service layer: read and write account directory, instance current account, account occupancy, pre-switch check, UID comparison and account progress (completion record, number of leader awards). Storage is still responsible for `PuloniaTaskStore`, and the account-related part is split into two partials: `PuloniaTaskStore.Accounts` and `PuloniaTaskStore.AccountProgress`. `PuloniaTaskService` It determines the operating account, judgment and writing completion record through it, and no longer directly holds the ledger |
+| `PuloniaTaskRunStateStore` | The memory copy and the only write entry of this instance `User/Pulonia/instances/<目录名>/state.json` are only written by this instance. When the writing fails, the circuit fuse is blown, see [storage](results-and-storage.md#实例运行状态). Completion records no longer included |
+| `PuloniaLocalNodeRunner` | This process performs a node attempt or an account preparation; each instance holds one copy with the same code |
+| `PuloniaGameTaskCoordinator` | Issue game task lease `PuloniaGameTaskLease` |
+| `IPuloniaTaskExecutor` | 6 specific executors, registered according to the task type declared by `Definitions`, and an error will be reported when the type is registered repeatedly |
+| `PuloniaTaskTriggerHost` | Backend hosting service, each instance runs: a scheduled check is called every second, and only the scheduled triggers responsible for this instance are processed; the command line `--pulonia-run` is submitted locally on the instance where the startup parameters are located; only this service of the main instance registers the scheduled hotkey. See[Triggers and Hotkeys](scheduling.md) |
 
-能力是否需要游戏由 `PuloniaTaskDefinition.RequiresGameSession` 声明：路线、JS、键鼠和独立任务需要，Shell 与 C# 不需要。不需要游戏的节点不取租约，也不启动截图器。
+Whether the ability is required by the game is declared by `PuloniaTaskDefinition.RequiresGameSession`: Route, JS, keyboard and mouse, and independent tasks are required, Shell and C# are not required. Nodes that are not needed for the game do not take leases and do not start the screenshotter.
 
-### 游戏任务租约
+### Game mission lease
 
-`PuloniaGameTaskCoordinator.AcquireAsync` 的顺序：
+The order of `PuloniaGameTaskCoordinator.AcquireAsync`:
 
-1. 当前已在任务会话中（`GameTaskSessionScope.IsActive`）时直接报错“当前已在任务会话中，不能再次获取游戏任务租约”，嵌套获取不会死锁。
-2. 等待全局任务锁 `TaskControl.TaskSemaphore`，与独立任务、旧配置组互斥。
-3. `GameRuntimeService.StartAsync` 按需准备运行环境；环境为空或正在停止时报错。
-4. 等待订阅脚本自动更新结束，最长 10 分钟，超时报错且本节点不执行。
-5. 进入任务模式（触发器调度、遮罩、窗口激活）并返回租约。
+1. When you are currently in a task session (`GameTaskSessionScope.IsActive`), an error message "Currently in a task session, you cannot acquire the game task lease again" is reported directly. Nested acquisition will not deadlock.
+2. Waiting for global task lock `TaskControl.TaskSemaphore`, mutually exclusive with independent tasks and old configuration groups.
+3. `GameRuntimeService.StartAsync` Prepare the running environment on demand; an error will be reported if the environment is empty or is stopping.
+4. Wait for the automatic update of the subscription script to end, up to 10 minutes. An error will be reported after timeout and this node will not be executed.
+5. Enter task mode (trigger scheduling, masking, window activation) and return the lease.
 
-释放租约时释放 `InputHub` 全部按键、清理遮罩并归还任务锁，游戏会话保留供下一个节点复用。任一步失败都会先清理再归还锁。`PuloniaGameTaskCoordinator` 与 `TaskRunner` 仍各有一份会话代码，合并为统一的 `GameTaskLease` 见 [task-contract.md](../task-contract.md) 步骤 D，尚未实施。
+When the lease is released, all `InputHub` keys are released, the mask is cleared and the task lock is returned, and the game session is retained for reuse by the next node. If any step fails, the lock will be cleaned up and then returned. `PuloniaGameTaskCoordinator` and `TaskRunner` still have a session code each, merged into a unified `GameTaskLease` See [task-contract.md](../task-contract.md) step D, which has not been implemented yet.
 
-## 队列与执行顺序
+## Queue and execution order
 
-每个实例有自己的串行队列，一次只执行本实例的一个运行。不同实例的队列并行，同一账户由[账户占用](../instance-account-model.md#45-账户占用)保证不会同时运行。队列中的请求来自本实例的页面、命令行、C# 调用和本实例负责的定时触发器；主实例的队列还接收计划热键，子实例的队列还接收主实例一步下发的运行。消费循环由 `SemaphoreSlim` 信号唤醒，每次挑选“停止当前”策略触发的请求优先，其余按提交时间先后。
+Each instance has its own serial queue, and only one run of this instance is executed at a time. The queues of different instances are parallel, and the same account is guaranteed not to run at the same time by [account occupied](../instance-account-model.md#45-账户占用). the main instance in one step. The consumption cycle is awakened by the `SemaphoreSlim` signal. Each time the request triggered by the "Stop Current" policy is selected, priority is given, and the others are in order of submission time.
 
-一次运行的顺序：
+One run sequence:
 
-1. **准入复核**（仅触发器请求，在执行实例出队时）：重新读取计划，触发器已删除、停用、配置版本变化或计划的运行账户设置变化时记为“已取消”；超过截止时间记为“已过期”；读不出计划记为“待处理”。
-2. **确定运行账户**（计划含启用的游戏节点时执行，普通计划和一条龙相同；只有 Shell、C# 节点的计划不确定运行账户）。实例当前账户在这时读取最新设置，而不是在提交时读取：队列中前一个运行切换了账户，后面跟随当前账户的运行就为切换后的账户执行。规则见[统筹设计 4.4](../instance-account-model.md#44-运行开始时确定运行账户)：
-   - **跟随当前账户**（计划 `account_id` 为空）：运行账户就是本实例当前账户；当前账户为“未确定”时进入待处理，提示先设置本实例当前账户。取得账户占用后做 UID 比对：当前账户填写了 UID 且游戏此时停在主界面时读取一次 UID，只截图、不按键，最多约 3 秒。不一致时遮罩日志警告并通知，运行照常进行，进度仍记在实例当前账户名下；读不到或当前账户没有 UID 时记为未比对，不提示。节点执行中不再读取 UID。
-   - **指定账户**（`account_id` 为 `acc_…`）：先取得目标账户的占用，取得失败时直接进入待处理，不切换。然后沿用现有切号器，回到主界面读取 UID，等于目标账户的 UID 时不切换。不等于时，只有本机 PC 官服窗口（主实例或桌面分身）且目标账户有登录资料才切换。切换前做[切换前检查](../instance-account-model.md#46-切换前检查)：另一个在线实例的当前账户就是目标账户时，本实例界面手动运行先提示确认，触发器提交和主实例下发则不切换、进入待处理。切换后读取 UID，必须与目标账户一致。云原神实例或目标账户没有登录资料时不能切换，进入待处理：“游戏中登录的不是乙，本实例不能切换到乙”。核验成功后把实例当前账户改为目标账户，核验结果与“切换账户”节点结果一起落盘后才执行业务节点。切换中途失败（例如已登出、停在登录界面）时，实例当前账户改为“未确定”。切号与核验细节见[多账户](accounts.md)。
-   - 取得账户占用失败时进入待处理，不排队等待。
-   - 运行记录写入 `account_id`、`account_source`（`instance_current` 或 `specified`）、`verified_uid`（只在指定账户时有值）和 `uid_check`（只在跟随当前账户时有值：`matched`、`mismatched` 另记读到的 UID，或 `skipped`）；路线 CD 的服务器偏移按运行账户的 `server_time_zone` 写入。
-   - 运行账户不能确定（当前账户未确定、占用冲突、不能切换、切换或核验失败）时，整次运行进入待处理，不执行业务节点。
-3. **深度优先遍历快照树**，对每个叶子：
-   1. 禁用、或续跑时已确认完成的节点记为跳过；
-   2. 地图追踪节点按运行账户的完成记录判定路线 CD（判定前比较文件修改时间，有变化才重新读取），仍在 CD 内或一次性已完成则跳过（原因码 `pathing.cooldown_active` / `pathing.cooldown_completed`，并更新当前节点消息）并继续后续节点；
-   3. 每次尝试：需要游戏时由 `PuloniaLocalNodeRunner` 取游戏租约；指定账户的运行再核验 UID，然后调用执行器；
-   4. 节点结果落盘。地图追踪成功时按固定顺序写两处：先在 `.writer.lock` 内把完成记录写入运行账户的 `accounts/<账户 ID>/route-completions.json`，写入后触发 `AccountProgressChanged`；再把节点结果和本次完成的路线写入本实例 state.json。两步之间崩溃时完成记录已经存在，运行在重启后转为“已中断”，续跑或下次运行会按 CD 跳过这份路线。完成记录写入失败时按现有规则熔断，停止本实例的自动运行。其他节点只写 state.json。见[统筹设计 5.4](../instance-account-model.md#54-写入顺序)；
-   5. 失败按 `max_retries` 和 `retry_delay_seconds` 重试，耗尽后按 `failure_behavior` 编排。
-4. **最终状态**：执行器全部退出后由 `ResolveFinalStatus` 一次判定。
-5. **归档**：运行先进入本实例 state.json 的 `pending_archives`，写入共享历史目录的不可变历史后移出。
+1. **Admission review** (only trigger requests, when the execution instance is dequeued): re-read the plan. If the trigger is deleted, disabled, the configuration version changes, or the plan's running account settings change, it will be recorded as "cancelled"; if the deadline is exceeded, it will be recorded as "expired"; if the plan cannot be read, it will be recorded as "pending".
+2. **Determine the running account** (executed when the plan contains enabled game nodes, the ordinary plan is the same as one-stop; only the plans for Shell and C# nodes do not determine the running account). The current account of the instance reads the latest settings at this time, rather than at submission: the previous run in the queue switches accounts, and subsequent runs with the current account are executed for the switched account. See [General Design 4.4](../instance-account-model.md#44-运行开始时确定运行账户) for rules:
+   - **Follow current account** (Plan `account_id` is empty): The running account is the current account of this instance; when the current account is "Undetermined", it enters pending processing and is prompted to set the current account of this instance first. After obtaining the account occupation, do UID comparison: the current account has filled in the UID and the UID is read once when the game is stopped on the main interface. Only screenshots are taken, no keys are pressed, and it takes about 3 seconds at most. In case of inconsistency, the mask log will warn and notify, and the operation will proceed as usual, and the progress will still be recorded under the current account name of the instance; if it cannot be read or the current account does not have a UID, it will be recorded as unmatched and no prompt will be given. The UID is no longer read in node execution.
+   - **Specified account** (`account_id` is `acc_…`): Obtain the occupation of the target account first. If the acquisition fails, it will directly enter the pending process without switching. Then use the existing number switcher and return to the main interface to read the UID. If it is equal to the UID of the target account, it will not switch. When not equal, only the local PC official server window (main instance or desktop clone) and the target account has login information will be switched. Do [Check before switching](../instance-account-model.md#46-切换前检查) before switching: When the current account of another online instance is the target account, the interface of this instance will prompt for confirmation when running manually. Trigger submission and main instance delivery will not switch and will be pending. The UID read after switching must be consistent with the target account. If the Yuanyuanshen instance or the target account does not have login information, it cannot be switched, and it will enter pending processing: "The person logged in in the game is not B, and this instance cannot be switched to B." After the verification is successful, change the current account of the instance to the target account. The verification results and the "Switch Account" node results are placed together before the business node is executed. When the switch fails midway (for example, you have logged out or stopped at the login interface), the current account of the instance is changed to "Undetermined". Please see [Multiple Accounts](accounts.md) for number cutting and verification details.
+   - When the account occupation fails, it will be processed and will not be queued to wait.
+   - Run log writes `account_id`, `account_source` (`instance_current` or `specified`), `verified_uid` (only has value when specifying account) and `uid_check` (only has value when following current account: `matched`, `mismatched` Also note the UID read, or `skipped`); route CD The server offset is written as `server_time_zone` for the running account.
+   - When the running account cannot be determined (the current account is not determined, occupancy conflicts, cannot be switched, switching or verification fails), the entire run will be pending and the business node will not be executed.
+3. **Depth-first traversal of the snapshot tree**, for each leaf:
+   1. Nodes that are disabled or confirmed to be completed during continuation are recorded as skipped;
+   2. The map tracking node determines the route CD based on the completion record of the running account (compare the file modification time before determination, and re-read if there is any change). If it is still in the CD or has been completed once, it will be skipped (reason code `pathing.cooldown_active` / `pathing.cooldown_completed`, and the current node message will be updated) and continue with subsequent nodes;
+   3. Each attempt: when the game is needed, get the game lease from `PuloniaLocalNodeRunner`; specify the account to run and then verify the UID, and then call the executor;
+   4. The node results are placed on the disk. When the map tracking is successful, write two places in a fixed order: first write the completion record to `accounts/<账户 ID>/route-completions.json` of the running account within `.writer.lock`, and then trigger `AccountProgressChanged` after writing; then write the node results and the completed route to the state.json of this instance. When the crash occurs between the two steps, the completion record already exists, and the run will become "interrupted" after restarting. If you continue or run the next time, you will press CD to skip this route. When the completion of record writing fails, the fuse will be blown according to the existing rules and the automatic operation of this instance will be stopped. Other nodes only write state.json. See [Overall Design 5.4](../instance-account-model.md#54-写入顺序);
+   5. If failed, press `max_retries` and `retry_delay_seconds` to try again, and when exhausted, press `failure_behavior` to arrange.
+4. **Final state**: After all executors exit, it will be judged by `ResolveFinalStatus` once.
+5. **Archive**: Run `pending_archives` that enters the state.json of this instance first, writes the immutable history of the shared history directory, and then moves it out.
 
-取租约在每次尝试内完成，不跨重试持有：运行环境停止后，下一次尝试会重新准备。取租约失败按普通节点失败进入重试。CD 判定在取租约之前，CD 内的节点不会占用游戏。指定账户的运行，每个需要游戏的节点尝试在取得输入后都会按现有规则再次核验 UID（是否改为只在准备和恢复后核验待定 D7）；核验失败抛 `PuloniaGenshinAccountException`，不进入节点重试，整次运行转为待处理。跟随当前账户的运行不做节点核验。
+Lease retrieval is completed within each attempt and is not held across retries: after the running environment is stopped, it will be prepared again for the next attempt. If the lease fails, it will be retried as a normal node failure. CD determines that the nodes in CD will not occupy the game before taking the lease. For the operation of the specified account, each node that needs the game will verify the UID again according to the existing rules after obtaining the input (whether it will be changed to only verify after preparation and recovery is pending D7); if the verification fails, throw `PuloniaGenshinAccountException`, do not enter the node and try again, and the entire run will be pending. No node verification will be performed following the operation of the current account.
 
-当前执行节点的地址只在内存中更新，不为它单独写盘；续跑和中断恢复只依赖快照与已落盘的节点结果。
+The address of the current execution node is only updated in the memory and is not written to disk separately; continuation and interruption recovery only rely on the results of the snapshot and the node that has been placed on the disk.
 
-### 运行状态与最终判定
+### Running status and final judgment
 
-运行状态 `PuloniaTaskRunStatus`：Queued、Running、Cancelling、Succeeded、Failed、Cancelled、TimedOut、Interrupted、NeedsAttention、Expired。节点状态 `PuloniaTaskNodeStatus`：Skipped、Succeeded、Failed、Cancelled、TimedOut、NeedsAttention。执行器返回的完成程度 `PuloniaTaskOutcomeKind`：Succeeded、ExecutedUnverified、PartiallySucceeded、Failed、Cancelled、Skipped、NeedsAttention（两套节点枚举的合并待定）。
+Running status `PuloniaTaskRunStatus`: Queued, Running, Canceling, Succeeded, Failed, Cancelled, TimedOut, Interrupted, NeedsAttention, Expired. Node status `PuloniaTaskNodeStatus`: Skipped, Succeeded, Failed, Cancelled, TimedOut, NeedsAttention. The degree of completion returned by the executor `PuloniaTaskOutcomeKind`: Succeeded, ExecutedUnverified, PartiallySucceeded, Failed, Cancelled, Skipped, NeedsAttention (the merger of the two sets of node enumerations is pending).
 
-`ResolveFinalStatus` 的判定顺序：
+The judgment order of `ResolveFinalStatus`:
 
-1. 运行令牌已取消且流程以取消结束：总时限到期且没有显式停止时为 TimedOut，否则为 Cancelled。
-2. 运行账户不能确定（含账户占用冲突），或 UID 核验失败：NeedsAttention。
-3. 其他异常：关键状态写入已熔断时为 NeedsAttention，否则为 Failed（执行基础设施失败）。
-4. 计划走完：有节点在重试耗尽后失败时为 Failed，否则为 Succeeded。
+1. The run token is canceled and the process ends with cancellation: TimedOut when the total time limit expires without explicit stop, otherwise Cancelled.
+2. The running account cannot be determined (including account occupation conflicts), or the UID verification fails: NeedsAttention.
+3. Other exceptions: NeedsAttention when the key status write has been blown, otherwise it is Failed (execution infrastructure fails).
+4. The plan is completed: When a node fails after exhausting retries, it is Failed, otherwise it is Succeeded.
 
-判定只看执行结果和异常，不比较进度文字。
+The judgment only looks at the execution results and exceptions, and does not compare the progress text.
 
-## 跨实例执行（一步下发）
+## Cross-instance execution (one-step delivery)
 
-本节替换原“跨实例派发”一节，原锚点 `#跨实例派发` 不再存在，引用处应改指本节。规则见[统筹设计 6.2](../instance-account-model.md#62-每个实例自己协调运行)、[6.3](../instance-account-model.md#63-一步下发)。
+This section replaces the original "Cross-instance dispatch" section. The original anchor point `#跨实例派发` no longer exists, and the reference should be changed to this section. See [Overall Design 6.2](../instance-account-model.md#62-每个实例自己协调运行) and [6.3](../instance-account-model.md#63-一步下发) for rules.
 
-规则：
+rule:
 
-- **每个实例自己协调。** 子实例从自己界面、自己的定时触发器或命令行 `--pulonia-run` 提交的运行都在本实例执行，不经过 IPC，主实例不在线时也能运行。
-- **执行实例**以实例键标识：主实例 `primary`、桌面分身 `child_session`、云原神实例 `webview:<小写实例名>`。桌面分身的实例键不带会话号；原 `PuloniaTaskExecutionTarget` 已删除。
-- **主实例只整次下发。** 一步下发只用于主实例界面上的手动运行（“运行于”选择了子实例），使用以下操作：
+- **Each instance coordinates itself. ** Runs submitted by the sub-instance from its own interface, its own timed trigger or command line `--pulonia-run` are executed in this instance without going through IPC. It can also run when the main instance is not online.
+- **Execution instances** are identified by instance keys: main instance `primary`, desktop clone `child_session`, and Yuanshen instance `webview:<小写实例名>`. The instance key of the desktop clone does not have a session number; the original `PuloniaTaskExecutionTarget` has been deleted.
+- **The main instance is only delivered in one go. ** One-step delivery is only used for manual running on the main instance interface ("Run on" selects the sub-instance), use the following operations:
 
-| 操作 | 方向 | 内容 |
+| Operation | Direction | Content |
 | --- | --- | --- |
-| `pulonia.run.submit` | 主 → 子 | 计划 ID、计划修订号、执行范围（`target_task_id`） |
-| `pulonia.run.cancel` | 主 → 子 | 运行 ID |
-| `pulonia.run.changed` | 子 → 主 | 运行 ID、状态、当前节点消息。只回报主实例下发的运行 |
+| `pulonia.run.submit` | Main → Sub | Plan ID, plan revision number, execution scope (`target_task_id`) |
+| `pulonia.run.cancel` | Main → Sub | Run ID |
+| `pulonia.run.changed` | Child → Master | Run ID, status, current node message. Only the runs issued by the main instance are reported |
 
-- 子实例收到 `pulonia.run.submit` 后读取共享的计划。修订号不一致时拒绝，提示“计划已变更，请重新运行”；一致时生成快照，放入本实例队列，立即回复运行 ID。
-- 之后的确定运行账户、快照树编排、路线 CD 判定、节点结果、运行状态和历史都在子实例完成和落盘。运行账户由子实例按[队列与执行顺序](#队列与执行顺序)第 2 步确定，使用子实例的当前账户。
-- “运行于”可以多选，对每个执行实例各下发一次；指定账户的计划只能选一个执行实例。提交前按[账户占用](../instance-account-model.md#45-账户占用)检查各实例的当前账户是否重复。
-- “运行于”只列出在线的子实例。
-- 主实例崩溃或 IPC 断开时，不取消子实例已接受的运行。断开期间主实例页面把这些运行显示为“连接断开，状态未知”，不能远程停止，需要在子实例界面停止。子实例重新连上主实例后，补发一次主实例所下发、尚未结束的运行状态。主实例的正常退出仍受退出保护限制（统筹设计 A2）。
-- **停止**：每个实例只能停止本实例的运行；主实例还可以用 `pulonia.run.cancel` 停止自己下发的运行。主实例的停止热键只作用于主实例本地的运行。子实例上的运行在子实例本地停止（页面、停止热键、截图器停止、应用关闭）；其中主实例下发的运行也可以在主实例页面停止。
-- **执行记录**：运行记录增加 `instance`。历史目录 `User/Pulonia/history/` 由所有实例共用，每个实例只写自己的运行。任一实例的执行记录页都显示全部实例的运行：已结束的从历史目录读取，排队和运行中的只读各实例的 state.json。
-- 方向规则不变：子实例不能向主实例或其他子实例下发运行。
-- 定时和热键都不经过 IPC：定时触发器由执行实例自己检查，到点时在本实例本地提交，进入本实例的队列，主实例不替子实例检查定时，也不替它下发；计划热键只在主实例注册、只在主实例执行。见[统筹设计 6.4](../instance-account-model.md#64-触发器)和[触发与热键](scheduling.md#运行边界)。
-- `pulonia.node.start`、`pulonia.node.cancel`、`pulonia.node.finished`，以及 `PuloniaRemoteExecutionBroker` 和 `PuloniaRemoteNodeHost` 已删除，约 900 KB 的派发负载上限也不再需要。`pulonia.node.report`、执行通道和 `remote_active_runs` 此前已删除。
+- The child instance reads the shared plan after receiving `pulonia.run.submit`. If the revision numbers are inconsistent, it will be rejected and the prompt "The plan has changed, please rerun" will be prompted; if they are consistent, a snapshot will be generated, placed in the queue of this instance, and the running ID will be restored immediately.
+- Subsequent determination of the running account, snapshot tree arrangement, route CD determination, node results, running status and history are all completed and placed on the sub-instance. The running account is determined by the sub-instance in Step 2 of [queue and execution order](#队列与执行顺序), using the current account of the sub-instance.
+- "Run on" can be multiple-selected, and each execution instance will be issued once; only one execution instance can be selected for the plan of the specified account. Before submitting, press [Account Occupancy](../instance-account-model.md#45-账户占用) to check whether the current account of each instance is duplicated.
+- "Run on" only lists online child instances.
+- Accepted runs by child instances are not canceled when the master instance crashes or loses IPC. During the disconnection period, the main instance page displays these runs as "Connection disconnected, status unknown" and cannot be stopped remotely. It needs to be stopped on the sub-instance interface. After the sub-instance reconnects to the main instance, it will reissue the unfinished running status issued by the main instance. Normal exit of the master instance is still subject to exit protection (Design A2).
+- **Stop**: Each instance can only stop the running of its own instance; the master instance can also use `pulonia.run.cancel` to stop the running of its own. The stop hotkey of the main instance only affects the local running of the main instance. The running on the sub-instance is stopped locally on the sub-instance (page, stop hotkey, screenshot stop, application close); the running delivered by the main instance can also be stopped on the main instance page.
+- **Execution Record**: The running record is increased by `instance`. The history directory `User/Pulonia/history/` is shared by all instances, and each instance only writes its own runs. The execution record page of any instance displays the running of all instances: completed reading from the history directory, queued and running read-only state.json of each instance.
+- The direction rules remain unchanged: sub-instances cannot deliver operations to the main instance or other sub-instances.
+- Neither timing nor hotkeys go through IPC: the timing trigger is checked by the execution instance itself, and is submitted locally to this instance when it reaches the point, and enters the queue of this instance. The main instance does not check the timing for the sub-instance, nor does it issue it for it; the scheduled hotkey is only registered in the main instance, and is only executed in the main instance. See [统筹设计 6.4](../instance-account-model.md#64-触发器) and [触发与热键](scheduling.md#运行边界).
+- `pulonia.node.start`, `pulonia.node.cancel`, `pulonia.node.finished`, as well as `PuloniaRemoteExecutionBroker` and `PuloniaRemoteNodeHost` have been removed, and the ~900 KB dispatch load cap is no longer required. `pulonia.node.report`, execution channel, and `remote_active_runs` were previously deleted.
 
 ```mermaid
 sequenceDiagram
@@ -123,51 +123,51 @@ sequenceDiagram
     Note over P,C: 主实例断开不影响 C 的运行
 ```
 
-协议细节见[多实例命名管道协议](../multi-instance-ipc.md)。子实例会写 `User/Pulonia`（原待定 D15 的结论），`.writer.lock` 和账户目录的修订号保留。
+See [Multi-instance Named Pipe Protocol](../multi-instance-ipc.md) for protocol details. The sub-instance will be written `User/Pulonia` (original pending D15 conclusion), `.writer.lock` and the revision number of the account directory is retained.
 
-## 取消、时限与线程
+## Cancellation, time limits and threads
 
-- 每次运行有独立的 `CancellationTokenSource`，与总时限、应用关闭关联；节点超时另建关联令牌。运行开始时向执行它的实例的 `TaskStopService` 注册取消回调，结束时注销；每个实例只注册本实例执行的运行。
-- 取消请求不等于停止完成：状态先变为 Cancelling，等执行器退出、释放按键与资源后才判定 Cancelled 并放行本实例队列的下一项。
-- 主实例取消自己下发的运行时发送 `pulonia.run.cancel`，由子实例按同样的流程取消，状态经 `pulonia.run.changed` 回报。主实例断开或退出不会取消子实例已接受的运行。
-- 请求的 `TimeoutSeconds` 为 null（默认）时不建立总时限；页面和触发器不提供总时限输入。请求的 `DeadlineUtc` 只控制能否开始，与运行总时限分开。
-- “停止当前”忙碌策略只对触发器请求生效，作用于本实例：在本实例队列中入队写盘成功后，调用本实例的 `TaskStopService.StopAll`，会停止本实例所有已注册的运行，而不只是同一计划；其他实例的运行不受影响（限定范围或删除该策略待定 D8）。
-- Shell 异步读取输出并记录退出码；超时或取消时结束本次拥有的进程树并确认退出。
-- WPF 窗口、钩子和依赖消息循环的对象在 UI 线程建立与释放；执行、扫描、索引在后台，服务层不依赖 `Dispatcher`。
+- Each run has an independent `CancellationTokenSource`, which is associated with the total time limit and application shutdown; when the node times out, a new associated token is created. When the run starts, register a cancellation callback with `TaskStopService` of the instance executing it, and log out when it ends; each instance only registers the run executed by this instance.
+- Canceling the request does not mean that the request is stopped and completed: the status first changes to Canceling. After the executor exits and the keys and resources are released, it is determined to be Canceled and the next item in the queue of this instance is released.
+- When the master instance cancels the runtime issued by itself, it sends `pulonia.run.cancel`. The sub-instance cancels it according to the same process, and the status is reported by `pulonia.run.changed`. Disconnecting or exiting from the master instance does not cancel the run that the child instance has accepted.
+- No total time limit is established when requested `TimeoutSeconds` is null (default); pages and triggers do not provide total time limit input. The requested `DeadlineUtc` only controls whether it can be started, and is separate from the total running time.
+- The "Stop Current" busy policy only takes effect on trigger requests and applies to this instance: after successfully enqueueing disk writing in the queue of this instance, calling `TaskStopService.StopAll` of this instance will stop all registered runs of this instance, not just the same plan; the running of other instances will not be affected (limiting the scope or deleting this policy is pending D8).
+- Shell reads the output asynchronously and records the exit code; when it times out or cancels, it ends the process tree it owns and confirms the exit.
+- WPF windows, hooks, and objects that rely on the message loop are created and released in the UI thread; execution, scanning, and indexing are in the background, and the service layer does not depend on `Dispatcher`.
 
-## 异常恢复
+## Exception recovery
 
-路线图步骤 8（有界恢复）暂缓，以下是设计方向，**尚未实现**。当前实现中，账号准备与核验失败、关键状态写入失败会进入待处理；其余异常按节点失败处理。按统筹设计，“账号准备与核验失败”扩展为运行账户不能确定（含账户占用冲突）和 UID 核验失败。
+Roadmap step 8 (Bounded Recovery) is on hold, the following is the design direction and is **not yet implemented**. In the current implementation, account preparation and verification failures and critical status writing failures will be pending; other exceptions will be handled as node failures. According to the overall design, "account preparation and verification failure" is expanded to include the running account cannot be determined (including account occupation conflicts) and UID verification failure.
 
-| 场景 | 建议行为 |
+| Scenario | Recommended Behavior |
 | --- | --- |
-| 加载中、短暂网络波动 | 在超时预算内等待目标状态，有限次重试，避免连续点击 |
-| 已知日切月卡、已知奖励弹窗 | 由专用处理器处理，确认界面稳定后继续 |
-| 进入已知剧情/菜单 | 按明确识别结果退出；任务重新准备起始状态 |
-| 被顶号、需要验证码、UID 不符 | 停止该账户的自动执行，进入待处理，不无限重登抢号 |
-| 游戏退出、截图失效 | 按配置重建会话，重新核验 UID 和游戏状态 |
-| 背包空间不足、任务所需资源不足 | 返回明确原因并退出该能力，不自动销毁物品 |
-| 版本更新或未知界面 | 保存诊断截图及步骤；有限恢复仍未知则待处理 |
+| Loading, short-term network fluctuations | Wait for the target status within the timeout budget, retry a limited number of times to avoid continuous clicks |
+| Known sun and moon cards and known reward pop-ups | Processed by a dedicated processor, confirm that the interface is stable before continuing |
+| Enter the known plot/menu | Press the clear identification result to exit; the mission is re-prepared to the starting state |
+| The account has been jacked, verification code is required, and the UID does not match | Stop the automatic execution of the account, enter the pending process, and do not log in infinitely to grab the account |
+| The game exits and screenshots are invalid | Rebuild the session according to the configuration and recheck the UID and game status |
+| Insufficient backpack space and insufficient resources required for the task | Return with a clear reason and exit this ability without automatically destroying items |
+| Version update or unknown interface | Save diagnostic screenshots and steps; limited recovery is still unknown and pending |
 
-恢复动作不能与业务动作同时发送输入；任务内部重试与公共恢复共享总时长和总次数预算。游戏输入后必须等待响应再识别，不能用旧帧判断成功。不承诺“未知界面都能自动恢复”，只在明确预算内尝试并给出可续跑的位置。
+Recovery actions cannot send input at the same time as business actions; task internal retries share the total duration and total number of times budget with public recovery. After game input, you must wait for a response before recognizing it, and old frames cannot be used to determine success. We do not promise that "all unknown interfaces will automatically recover", we only try within a clear budget and provide a continuation position.
 
-## 续跑
+## Continue running
 
-`ResumeAsync(runId, startTaskAddress?, allowUncertainReplay)` 沿用历史运行的原快照建立新运行，新运行的 `resumed_from_run_id` 指向原运行：
+`ResumeAsync(runId, startTaskAddress?, allowUncertainReplay)` Create a new run using the original snapshot of the historical run, and the new run `resumed_from_run_id` points to the original run:
 
-- **继续上次**：跳过原运行中已确认成功（节点 Succeeded 且完成程度 Succeeded）的节点地址，执行其余节点；“已执行、未核验”的节点不算完成。
-- **从此节点开始**：显式起点之前的节点视为已完成，起点及之后的节点重新执行（已确认成功的也可能重复，界面会要求确认）。
-- 原运行处于待处理，或任一节点最后一次结果不确定（NeedsAttention 或 ExecutedUnverified）时，必须传 `allowUncertainReplay=true`；界面在用户确认后才传。
-- 续跑前复核快照中的资源：仓库资源从原已确认版本的保留归档重新计算指纹，本地资源重新计算文件或 JS 指纹；不一致或已不可用时拒绝续跑，提示按新版本重新运行。
-- 续跑在发起续跑的实例中执行，沿用原运行的运行账户和路线 CD 服务器偏移，规则见[统筹设计 4.4](../instance-account-model.md#44-运行开始时确定运行账户)：
-  - 原运行是指定账户的，按指定账户的规则核验原 `verified_uid`，登录时使用该账户的当前凭据。
-  - 原运行是跟随当前账户的，要求本实例当前账户与原运行账户相同，不同时提示先修改；相同则照常做 UID 比对。
+- **Continue from last time**: Skip the node address that has been confirmed to be successful (node ​​Succeeded and completion level Succeeded) in the original run, and execute the remaining nodes; "Executed, unverified" nodes are not considered completed.
+- **Start from this node**: The node before the explicit starting point is considered completed, and the nodes after the starting point are re-executed (confirmed success may also be repeated, and the interface will ask for confirmation).
+- When the original run is pending, or the last result of any node is uncertain (NeedsAttention or ExecutedUnverified), `allowUncertainReplay=true` must be passed; the interface will only pass it after user confirmation.
+- Review the resources in the snapshot before continuing: warehouse resources recalculate fingerprints from the retained archive of the original confirmed version, and local resources recalculate file or JS fingerprints; if they are inconsistent or unavailable, refuse to continue and prompt to rerun with a new version.
+- The resumption is executed in the instance that initiated the resumption, and the original running account and route CD server offset are used. See [Design 4.4](../instance-account-model.md#44-运行开始时确定运行账户) for the rules:
+  - The original run is for a specified account. Verify the original `verified_uid` according to the rules of the specified account. Use the current credentials of the account when logging in.
+  - The original running account follows the current account. It is required that the current account of this instance is the same as the original running account. If they are different, you will be prompted to modify them first; if they are the same, do the UID comparison as usual.
 
-只支持节点级续跑，不要求任意 JS、Shell 或 C# 从某一行恢复。
+Only node-level continuation is supported and does not require any JS, Shell or C# to resume from a certain line.
 
-## C# 接口
+## C# interface
 
-进程内接口，每个实例的 DI 中各注册 `IPuloniaTaskService` 和 `IPuloniaAccountService` 一份。外部进程客户端（命名管道或 HTTP）不在当前范围；实例之间只有[一步下发](#跨实例执行一步下发)的 `pulonia.run.*`。
+In-process interface, `IPuloniaTaskService` and `IPuloniaAccountService` are registered in the DI of each instance. External process clients (named pipes or HTTP) are not in the current scope; there are only [One-step delivery](#跨实例执行一步下发) of `pulonia.run.*` between instances.
 
 ```csharp
 namespace BetterGenshinImpact.Pulonia.Services;
@@ -226,7 +226,7 @@ public interface IPuloniaAccountService
 }
 ```
 
-`IPuloniaAccountService` 只列出主要成员。路线 CD 的三个成员按[统筹设计 5.7](../instance-account-model.md#57-命名与代码对照)命名，其余成员以代码 `Pulonia/Services/IPuloniaAccountService.cs` 为准。账户目录保存、首领领奖次数、在线判断和 UID 比对结果等成员这里不列出。
+`IPuloniaAccountService` Only main members are listed. Three members of the route CD are named by [Overall Design 5.7](../instance-account-model.md#57-命名与代码对照), and the remaining members are named by code `Pulonia/Services/IPuloniaAccountService.cs`. Members such as account directory saving, number of leader rewards, online judgment and UID comparison results are not listed here.
 
 ```csharp
 namespace BetterGenshinImpact.Pulonia.Executors;
@@ -240,7 +240,7 @@ public interface IPuloniaTaskExecutor
 }
 ```
 
-调用示意：
+Calling instructions:
 
 ```csharp
 // 返回运行 ID（run_yyyyMMdd-HHmmss-xxxx）；排队时不要求游戏或截图器已启动。
@@ -248,12 +248,12 @@ var runId = await puloniaTasks.EnqueueAsync(new PuloniaTaskRequest { PlanId = pl
 var view = await puloniaTasks.WaitForCompletionAsync(runId, ct);
 ```
 
-- 请求 ID 与运行 ID 合一。调用方的 `ct` 只控制提交或等待本身，不取消已提交的运行；取消必须调用 `CancelAsync`。
-- 每个实例的 `IPuloniaTaskService` 都接受本地提交，运行在本实例执行。
-- 请求的 `ServerUtcOffsetMinutes` 不再在入队时填写，改为运行开始确定运行账户时按运行账户的 `server_time_zone` 填写，续跑沿用原运行。
-- 请求不再带账户 ID。运行账户只由计划的运行账户设置和执行实例的当前账户决定，续跑按原运行确定。
-- 路线 CD 的读取、清除和变化通知从 `IPuloniaTaskService` 移到 `IPuloniaAccountService`：`ListLedgerAsync`、`ClearCollectionCooldownAsync`、`LedgerChanged` 改为按账户的 `ListRouteCompletionsAsync`、`ClearRouteCompletionsAsync`、`AccountProgressChanged`。本进程写入完成记录后立即触发 `AccountProgressChanged`；其他实例的写入靠文件修改时间比较发现，账户进度的读写不经过 IPC。
-- `PuloniaTaskExecutionContext` 向执行器提供 `RunId`、`Snapshot`、`Attempt`、`TaskAddress` 和本次租约的 `Runtime`；执行器用 `TryGetRuntime` 取运行环境，为空或已停止时节点失败。
-- 结果只通过返回的 `PuloniaTaskOutcome` 表达（`Kind`、`Message`、`Data`、`Evidence`、`ReasonCode`）。通用完成事件报告已随额度框架删除。
-- C# 能力由编译后 DI 注册的执行器或 `PuloniaCSharpTaskRegistry` 中的显式委托提供，不做程序集扫描或反射猜测方法；导入旧 `MethodPath` 时报告不支持。
-- 尚未实现的方向：同一运行内的子调用入口（继承取消、输入所有权和记账，不再入全局队列），以及 JS 桥接的结构化结果。
+- The request ID and run ID are combined into one. The caller's `ct` only controls the submission or wait itself and does not cancel the submitted run; cancellation must call `CancelAsync`.
+- Each instance of `IPuloniaTaskService` accepts local submissions and runs on this instance.
+- The requested `ServerUtcOffsetMinutes` is no longer filled in when joining the team. Instead, it is filled in according to the `server_time_zone` of the running account when the running account is determined at the beginning of the run. The original run will be used for continued runs.
+- Requests no longer include account IDs. The running account is only determined by the planned running account settings and the current account of the executing instance. The continued running is determined by the original running.
+- Route CD read, clear and change notifications moved from `IPuloniaTaskService` to `IPuloniaAccountService`: `ListLedgerAsync`, `ClearCollectionCooldownAsync`, `LedgerChanged` to `ListRouteCompletionsAsync`, `ClearRouteCompletionsAsync`, `AccountProgressChanged` by account. `AccountProgressChanged` is triggered immediately after this process writes the completion record; writing of other instances is based on file modification time comparison and it is found that reading and writing of account progress does not go through IPC.
+- `PuloniaTaskExecutionContext` provides `RunId`, `Snapshot`, `Attempt`, `TaskAddress` and `Runtime` of this lease to the executor; the executor uses `TryGetRuntime` to get the running environment. When it is empty or stopped, the node fails.
+- The result is expressed only by the returned `PuloniaTaskOutcome` (`Kind`, `Message`, `Data`, `Evidence`, `ReasonCode`). Generic completion event reporting has been removed with the credit framework.
+- C# capabilities provided by compiled DI-registered executors or explicit delegates in `PuloniaCSharpTaskRegistry` without assembly scanning or reflective guessing methods; reported as unsupported when importing old `MethodPath`.
+- Directions not yet implemented: sub-call entry within the same run (inherited cancellation, input ownership and accounting, no longer entered into the global queue), and structured results of JS bridging.

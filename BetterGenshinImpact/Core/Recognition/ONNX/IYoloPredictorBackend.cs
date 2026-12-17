@@ -6,16 +6,16 @@ using SixLabors.ImageSharp.PixelFormats;
 namespace BetterGenshinImpact.Core.Recognition.ONNX;
 
 /// <summary>
-///     可替换 YoloSharp（ORT）直推路径的图像预测器后端抽象，当前实现为 ncnn（NcnnYoloPredictor）。
-///     实现者须自行串行化 Detect / Classify（调用方可能从多线程进入）。
-///     与 OCR 侧 IOcrDetector / IOcrRecognizer 一致保持 internal：后端选型属于装配细节，不进公共 API。
+///     Image predictor backend abstraction that replaces the YoloSharp (ORT) direct push path, currently implemented as ncnn (NcnnYoloPredictor).
+///     Implementers must serialize Detect / Classify themselves (callers may come in from multiple threads).
+///     Consistent with OCR side IOcrDetector / IOcrRecognizer internal: backend selection is an assembly detail and does not enter the public API.
 /// </summary>
 internal interface IYoloPredictorBackend : IDisposable
 {
-    /// <summary>是否为分类模型（输出类别分数）；否则为检测模型（输出边界框）。</summary>
+    /// <summary> Whether it is a classification model (output category score); otherwise, it is a detection model (output bounding box). </summary>
     bool IsClassifier { get; }
 
-    /// <summary>后端与模型的描述名（日志与诊断展示用）。</summary>
+    /// <summary>The descriptive name of the backend and model (for log and diagnostic display). </summary>
     string ConfigName { get; }
 
     YoloResult<Detection> Detect(Image<Rgb24> image);

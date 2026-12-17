@@ -8,12 +8,12 @@ using BetterGenshinImpact.GameTask.QuestVoice.Core.Tts;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Tts;
 
-/// <summary>只补充普通 Provider 能力，切权、Unknown 和排空仍由原引擎拥有。</summary>
+/// <summary>Only supplements the ordinary Provider capabilities, and the rights to cut, Unknown and emptying are still owned by the original engine. </summary>
 public sealed partial class GptSovitsEngine
 {
-    /// <summary>描述实际支持的完整和流式功能。</summary>
+    /// <summary>Describe actual supported full and streaming features. </summary>
     public TtsProviderInfo Info => TtsProviderRegistry.GetInfo("gpt-sovits");
-    /// <summary>拒绝非 HTTP 地址及带凭据/查询/片段的服务 URL。</summary>
+    /// <summary>Reject non-HTTP addresses and service URLs with credentials/queries/fragments. </summary>
     public void Validate(AppSettings settings)
     {
         var url = settings.TtsServiceUrl;
@@ -24,13 +24,13 @@ public sealed partial class GptSovitsEngine
             || settings.Timeouts.SynthesisSeconds is < 1 or > 600)
             throw new VoiceException(VoiceErrorCode.Configuration, "连接超时应为 1～120 秒，请求/合成超时应为 1～600 秒。");
     }
-    /// <summary>api_v2 没有通用 voice list，返回当前已配置默认声线。</summary>
+    /// <summary>api_v2 does not have a general voice list and returns the currently configured default voice. </summary>
     public Task<IReadOnlyList<TtsVoiceInfo>> GetVoicesAsync(AppSettings settings, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         return Task.FromResult<IReadOnlyList<TtsVoiceInfo>>(new[] { new TtsVoiceInfo("configured", settings.Voice.Name, "zh") });
     }
-    /// <summary>只探测 docs，绝不因探测成功解除 Unknown 或发出切权。</summary>
+    /// <summary>Only detect docs, and will never cancel Unknown or issue a cutoff due to successful detection. </summary>
     public async Task<string> ProbeAsync(AppSettings settings, CancellationToken token)
     {
         Validate(settings);
@@ -39,7 +39,7 @@ public sealed partial class GptSovitsEngine
         using var response = await client.GetAsync(new Uri(settings.TtsServiceUrl, "docs"),
             HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
-            throw new VoiceException(VoiceErrorCode.Unreachable, $"GPT-SoVITS 连接检测失败：HTTP {(int)response.StatusCode}。");
-        return $"HTTP {(int)response.StatusCode} 已响应；实际合成与后端空闲状态待验证。";
+            throw new VoiceException(VoiceErrorCode.Unreachable, $"GPT-SoVITS connection detection failed: HTTP {(int)response.StatusCode}.");
+        return $"HTTP {(int)response.StatusCode} responded; actual composition and backend idle status need to be verified.";
     }
 }

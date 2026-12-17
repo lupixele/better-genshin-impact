@@ -7,59 +7,59 @@ using BetterGenshinImpact.Core.Config;
 namespace BetterGenshinImpact.Infrastructure.Network;
 
 /// <summary>
-/// 按当前网络设置决定每个请求是否走代理。SocketsHttpHandler 每次请求都会询问 IWebProxy，
-/// 所以修改设置后对新请求立即生效，不需要重建 HttpClient
+/// Determine whether each request goes through a proxy according to the current network settings. SocketsHttpHandler will ask IWebProxy on every request,
+/// Therefore, after modifying the settings, it will take effect immediately for new requests, and there is no need to rebuild the HttpClient.
 /// </summary>
 public sealed class AppWebProxy : IWebProxy
 {
     /// <summary>
-    /// 支持的代理协议
+    /// Supported proxy protocols
     /// </summary>
     private static readonly string[] SupportedSchemes = ["http", "https", "socks4", "socks4a", "socks5"];
 
     /// <summary>
-    /// 地址必须形如 协议://主机:端口，主机可以是 [IPv6]
+    /// The address must be of the form protocol://host:port, host can be [IPv6]
     /// </summary>
     private static readonly Regex ExplicitPortPattern =
         new(@"^[A-Za-z0-9]+://(\[[^\]]+\]|[^/:\[\]@]+):\d{1,5}/?$", RegexOptions.CultureInvariant);
 
     /// <summary>
-    /// 网络设置
+    /// Network settings
     /// </summary>
     private readonly NetworkConfig _config;
 
     /// <summary>
-    /// 启动时取得的系统代理，“跟随系统”模式下使用
+    /// System agent obtained at startup, used in "Follow System" mode
     /// </summary>
     private readonly IWebProxy? _systemProxy;
 
     /// <summary>
-    /// 保护解析结果缓存
+    /// Protect parsing result cache
     /// </summary>
     private readonly object _lock = new();
 
     /// <summary>
-    /// 上次解析的代理地址文本，设置未变时复用解析结果
+    /// The last parsed proxy address text, the parsing result will be reused if the setting remains unchanged.
     /// </summary>
     private string? _parsedAddress;
 
     /// <summary>
-    /// 解析后的代理地址；地址无效时为 null，即直连
+    /// The resolved proxy address; null when the address is invalid, that is, direct connection
     /// </summary>
     private Uri? _parsedProxy;
 
     /// <summary>
-    /// 上次解析的绕过列表文本
+    /// Last parsed bypass list text
     /// </summary>
     private string? _parsedBypassList;
 
     /// <summary>
-    /// 绕过列表解析出的主机名匹配规则
+    /// Bypass hostname matching rules parsed from a list
     /// </summary>
     private Regex[] _bypassPatterns = [];
 
-    /// <param name="config">网络设置</param>
-    /// <param name="systemProxy">系统代理，通常为接管前的 HttpClient.DefaultProxy</param>
+    /// <param name="config">Network Settings</param>
+    /// <param name="systemProxy">System proxy, usually HttpClient.DefaultProxy</param> before takeover
     public AppWebProxy(NetworkConfig config, IWebProxy? systemProxy)
     {
         _config = config;
@@ -67,7 +67,7 @@ public sealed class AppWebProxy : IWebProxy
     }
 
     /// <summary>
-    /// 当前代理模式
+    /// Current proxy mode
     /// </summary>
     public NetworkProxyMode Mode => _config.ProxyMode;
 
@@ -92,7 +92,7 @@ public sealed class AppWebProxy : IWebProxy
     public bool IsBypassed(Uri host) => GetProxy(host) is null;
 
     /// <summary>
-    /// 自定义代理模式下目标地址应使用的代理；不在自定义模式、地址无效或命中绕过列表时返回 null
+    /// The proxy that should be used by the destination address in custom proxy mode; returns null when not in custom mode, the address is invalid, or the bypass list is hit
     /// </summary>
     public Uri? GetCustomProxy(Uri destination)
     {
@@ -114,11 +114,11 @@ public sealed class AppWebProxy : IWebProxy
     }
 
     /// <summary>
-    /// 校验代理地址：协议只能是 http、https、socks4、socks4a、socks5，并且必须写明主机和端口
+    /// Verify proxy address: The protocol can only be http, https, socks4, socks4a, socks5, and the host and port must be specified
     /// </summary>
-    /// <param name="text">用户输入的地址</param>
-    /// <param name="proxy">解析结果</param>
-    /// <param name="error">不合法时的原因</param>
+    /// <param name="text">Address entered by user</param>
+    /// <param name="proxy">Analysis result</param>
+    /// Reasons why <param name="error">is illegal</param>
     public static bool TryParseProxyAddress(string? text, out Uri? proxy, out string error)
     {
         proxy = null;
@@ -126,7 +126,7 @@ public sealed class AppWebProxy : IWebProxy
         var trimmed = text?.Trim() ?? string.Empty;
         if (trimmed.Length == 0)
         {
-            error = "请填写代理地址";
+            error = "Please fill in the proxy address";
             return false;
         }
 
@@ -140,7 +140,7 @@ public sealed class AppWebProxy : IWebProxy
 
         if (!string.IsNullOrEmpty(uri.UserInfo))
         {
-            error = "暂不支持需要用户名和密码的代理";
+            error = "Proxies that require username and password are not currently supported.";
             return false;
         }
 
@@ -155,7 +155,7 @@ public sealed class AppWebProxy : IWebProxy
     }
 
     /// <summary>
-    /// 设置变化时重新解析代理地址和绕过列表；地址无效时视为直连
+    /// When the settings change, the proxy address and bypass list are re-parsed; when the address is invalid, it is regarded as a direct connection.
     /// </summary>
     private void RefreshParsedSettings()
     {

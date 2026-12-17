@@ -14,49 +14,49 @@ using CommunityToolkit.Mvvm.Input;
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
 /// <summary>
-/// 一份计划的定时与快捷键触发配置：列表、独立草稿、启用开关和运行反馈。
-/// 任务计划页的“触发方式”页签与一条龙的触发设置窗口共用此视图模型，保存经编辑会话写入同一文档。
+/// A planned schedule and shortcut trigger configuration: list, independent draft, enable switch and run feedback.
+/// The "Trigger Mode" tab of the task schedule page shares this view model with the one-stop trigger setting window, and the edited session is saved and written to the same document.
 /// </summary>
 public partial class PuloniaPlanTriggersViewModel : ObservableObject, IDisposable
 {
-    /// <summary>负责保存计划文档的编辑会话。</summary>
+    /// <summary>Responsible for saving the editing session of the planning document. </summary>
     private readonly PuloniaPlanEditingSession _session;
-    /// <summary>提供运行时状态的唯一调度宿主；测试中可为空。</summary>
+    /// <summary> Provides the only scheduling host for runtime status; can be empty in tests. </summary>
     private readonly PuloniaTaskTriggerHost? _triggerHost;
-    /// <summary>可选为执行实例的实例、在线判断与其他实例的触发游标（统筹设计 9.5）。</summary>
+    /// <summary> can be selected as the instance of the execution instance, online judgment and trigger cursor of other instances (Overall Design 9.5). </summary>
     private readonly PuloniaTriggerInstanceCatalog _instances;
-    /// <summary>其他实例状态的刷新间隔：在线判断要短暂打开在线标记文件，不随每秒的调度通知读取。</summary>
+    /// <summary>Refresh interval of other instance status: Online judgment requires opening the online mark file briefly and not reading it with the scheduling notification every second. </summary>
     private static readonly TimeSpan OtherInstancesRefreshInterval = TimeSpan.FromSeconds(10);
-    /// <summary>最近一次读取的其他实例状态：实例键 → 是否在线与游标。</summary>
+    /// <summary>Other instance status last read: instance key → whether online and cursor. </summary>
     private IReadOnlyDictionary<string, (bool Online, IReadOnlyList<PuloniaTaskTriggerState> Cursors)> _otherInstances =
         new Dictionary<string, (bool, IReadOnlyList<PuloniaTaskTriggerState>)>();
-    /// <summary>上次读取其他实例状态的时间；为空表示尚未读取。</summary>
+    /// <summary>The last time the status of other instances was read; empty means it has not been read yet. </summary>
     private DateTimeOffset? _otherInstancesReadAt;
-    /// <summary>是否正在读取其他实例状态。</summary>
+    /// <summary>Whether other instance status is being read. </summary>
     private bool _isReadingOtherInstances;
-    /// <summary>列表最后显示的配置版本，树编辑不覆盖尚未保存的触发器草稿。</summary>
+    /// <summary>The last configuration version shown in the list, tree editing does not overwrite unsaved trigger drafts. </summary>
     private string _triggerListRevision = "";
-    /// <summary>卡片开关保存期间仅刷新列表，保留编辑器内其他尚未保存的字段。</summary>
+    /// <summary>Only the list is refreshed during card switch saving, and other unsaved fields in the editor are retained. </summary>
     private bool _preserveTriggerDraft;
-    /// <summary>当前编辑的计划；切换后重建列表并放弃旧计划的草稿。</summary>
+    /// <summary>The currently edited plan; rebuilds the list after switching and discards the draft of the old plan. </summary>
     [ObservableProperty] private PuloniaTaskPlanDocumentViewModel? _document;
-    /// <summary>当前计划的触发器列表。</summary>
+    /// <summary>List of currently scheduled triggers. </summary>
     public ObservableCollection<PuloniaTaskTriggerItemViewModel> Triggers { get; } = [];
-    /// <summary>选中的已保存触发器，新增草稿没有对应列表项。</summary>
+    /// <summary>The selected saved trigger does not have a corresponding list item in the new draft. </summary>
     [ObservableProperty] private PuloniaTaskTriggerItemViewModel? _selectedTrigger;
-    /// <summary>当前可修改的独立草稿。</summary>
+    /// <summary>Currently editable independent draft. </summary>
     [ObservableProperty] private PuloniaTaskTriggerEditorViewModel? _triggerEditor;
-    /// <summary>程序内调度、热键注册和错误反馈。</summary>
-    [ObservableProperty] private string _triggerStatus = "定时与快捷键只在 BGI 运行时生效。";
-    /// <summary>最近一次保存、启用或删除的结果。</summary>
+    /// <summary>In-program scheduling, hotkey registration and error feedback. </summary>
+    [ObservableProperty] private string _triggerStatus = "Timing and shortcut keys only take effect when BGI is running.";
+    /// <summary>Last saved, enabled or deleted result. </summary>
     [ObservableProperty] private string _message = "";
-    /// <summary>正在保存触发配置，期间禁用触发器界面。</summary>
+    /// <summary>The trigger configuration is being saved, and the trigger interface is disabled during the process. </summary>
     [ObservableProperty] private bool _isBusy;
 
-    /// <summary>建立触发配置视图模型，订阅文档变化和调度宿主反馈。</summary>
-    /// <param name="session">编辑会话。</param>
-    /// <param name="triggerHost">调度宿主；为空时只显示配置。</param>
-    /// <param name="instances">实例目录；为空时只列出主实例、桌面分身与 Pulonia 实例目录中的实例，不显示其他实例的游标。</param>
+    /// <summary>Establish a trigger configuration view model, subscribe to document changes and schedule host feedback. </summary>
+    /// <param name="session">Edit session. </param>
+    /// <param name="triggerHost">Scheduling host; when empty, only the configuration will be displayed. </param>
+    /// <param name="instances">Instance directory; when empty, only the instances in the main instance, desktop clone, and Pulonia instance directory are listed, and the cursors of other instances are not displayed. </param>
     public PuloniaPlanTriggersViewModel(PuloniaPlanEditingSession session, PuloniaTaskTriggerHost? triggerHost,
         PuloniaTriggerInstanceCatalog? instances = null)
     {
@@ -67,22 +67,22 @@ public partial class PuloniaPlanTriggersViewModel : ObservableObject, IDisposabl
         if (_triggerHost is not null) _triggerHost.Changed += OnTriggerHostChanged;
     }
 
-    /// <summary>切换计划后重建列表。</summary>
+    /// <summary>Rebuild the list after switching plans. </summary>
     partial void OnDocumentChanged(PuloniaTaskPlanDocumentViewModel? value)
     {
         Message = "";
         Refresh(force: true);
     }
 
-    /// <summary>当前计划被编辑、撤销或保存后刷新列表；只在触发配置变化时重建。</summary>
+    /// <summary>Refresh the list after the current plan is edited, canceled or saved; only rebuild when a configuration change is triggered. </summary>
     private void OnDocumentContentOrStateChanged(object? sender, EventArgs e)
     {
         if (ReferenceEquals(sender, Document))
             Refresh();
     }
 
-    /// <summary>切换计划或撤销触发配置后刷新列表，保留仍存在的选择。</summary>
-    /// <param name="force">为 true 时无条件重建并放弃草稿。</param>
+    /// <summary>Refresh the list after switching plans or canceling trigger configuration, retaining the still existing selections. </summary>
+    /// When <param name="force"> is true, unconditionally rebuild and abandon the draft. </param>
     private void Refresh(bool force = false)
     {
         var document = Document;
@@ -112,43 +112,43 @@ public partial class PuloniaPlanTriggersViewModel : ObservableObject, IDisposabl
         UpdateTriggerStatus();
     }
 
-    /// <summary>列表选择建立草稿，不直接回写自动保存文档。</summary>
+    /// <summary>Select from the list to create a draft, and automatically save the document without directly writing back. </summary>
     partial void OnSelectedTriggerChanged(PuloniaTaskTriggerItemViewModel? value)
         => TriggerEditor = value is not null && Document is not null ? CreateEditor(value.Trigger, Document.Plan) : null;
 
-    /// <summary>建立触发器草稿，执行实例选项列出全部已知实例（含已保存的执行实例）。</summary>
-    /// <param name="trigger">要编辑的触发器</param>
-    /// <param name="plan">触发器所属计划</param>
+    /// <summary>Create a trigger draft, and the execution instance option lists all known instances (including saved execution instances). </summary>
+    /// <param name="trigger">Trigger to edit</param>
+    /// <param name="plan">The trigger belongs to the plan</param>
     private PuloniaTaskTriggerEditorViewModel CreateEditor(PuloniaTaskTrigger trigger, PuloniaTaskPlan plan)
         => new(trigger, plan, _instances.ListInstances(trigger.Instances));
 
-    /// <summary>在 UI 线程合并最新的平台状态和当前计划的触发反馈。</summary>
+    /// <summary>Incorporate the latest platform status and currently scheduled trigger feedback in the UI thread. </summary>
     private void UpdateTriggerStatus()
     {
-        TriggerStatus = _triggerHost?.Status ?? "调度服务不可用，定时与快捷键暂不会执行。";
+        TriggerStatus = _triggerHost?.Status ?? "The scheduling service is unavailable, and timing and shortcut keys will not be executed for the time being.";
         var local = _instances.CurrentInstanceKey;
         foreach (var item in Triggers)
         {
             var trigger = item.Trigger;
-            // 本实例负责的部分：本实例负责的定时，或主实例上的热键
+            // The part that this instance is responsible for: the timing that this instance is responsible for, or the hotkeys on the main instance
             var handledHere = trigger.IsScheduledOn(local)
                               || trigger.Kind == PuloniaTaskTriggerKind.Hotkey && local == PuloniaInstanceKey.Primary;
             item.Update(_triggerHost?.Statuses.FirstOrDefault(status => status.PlanId == Document?.Id && status.TriggerId == trigger.Id),
                 handledHere, DescribeOtherInstances(trigger, local));
             if (Document?.LastSaveError is { } error)
-                item.RuntimeText = "配置尚未保存，仍按上次保存的设置执行：" + error;
+                item.RuntimeText = "The configuration has not been saved and will still be executed according to the last saved settings:" + error;
         }
-        // 其他实例的在线状态与游标按较长间隔读取
+        // The online status and cursor of other instances are read at longer intervals.
         if (_otherInstancesReadAt is not { } readAt || DateTimeOffset.UtcNow - readAt >= OtherInstancesRefreshInterval)
             _ = RefreshOtherInstancesAsync();
     }
 
     /// <summary>
-    /// 其他执行实例的状态行（统筹设计 9.5）：例如“云原神 · 小号a：在线，已处理到 04:30”“云原神 · 小号b：未运行”；
-    /// 游标在提交、合并和遗漏时都会前移，是否真的提交了运行要看执行记录。
+    /// Status lines of other execution instances (Overall Design 9.5): For example, "Yun Yuanshen · Trumpet a: online, processed until 04:30" "Yun Yuanshen · Trumpet b: not running";
+    /// The cursor will move forward during submission, merge and omission. Whether the operation is actually submitted depends on the execution record.
     /// </summary>
-    /// <param name="trigger">定时触发器</param>
-    /// <param name="local">本实例的实例键</param>
+    /// <param name="trigger">Timed trigger</param>
+    /// <param name="local">The instance key of this instance</param>
     private IReadOnlyList<string> DescribeOtherInstances(PuloniaTaskTrigger trigger, string local)
     {
         if (trigger.Kind != PuloniaTaskTriggerKind.Schedule || Document is not { } document)
@@ -160,25 +160,25 @@ public partial class PuloniaPlanTriggersViewModel : ObservableObject, IDisposabl
             var name = PuloniaInstanceKey.Describe(key);
             if (!_instances.Exists(key))
             {
-                lines.Add(name + "：执行实例不存在，没有实例会检查这个定时。");
+                lines.Add(name + ": The execution instance does not exist, and no instance will check this timing.");
                 continue;
             }
             if (!_otherInstances.TryGetValue(key, out var info))
             {
-                lines.Add(name + "：正在读取状态…");
+                lines.Add(name + ": Reading status...");
                 continue;
             }
             var cursor = info.Cursors.FirstOrDefault(item => item.PlanId == document.Id && item.TriggerId == trigger.Id
                                                              && item.TriggerActivatedAtUtc == trigger.ActivatedAtUtc);
             var processed = cursor?.LastOccurrenceUtc is { } last
-                ? "已处理到 " + last.ToOffset(PuloniaTaskSchedule.GetUtcOffset(trigger.ServerTimeZone)).ToString("MM-dd HH:mm")
-                : "尚未处理过";
-            lines.Add(info.Online ? $"{name}：在线，{processed}" : $"{name}：未运行（{processed}，启动后按补触发规则处理）");
+                ? "Processed" + last.ToOffset(PuloniaTaskSchedule.GetUtcOffset(trigger.ServerTimeZone)).ToString("MM-dd HH:mm")
+                : "not processed yet";
+            lines.Add(info.Online ? $"{name}: Online, {processed}" : $"{name}: Not running ({processed}, processed according to supplementary triggering rules after startup)");
         }
         return lines;
     }
 
-    /// <summary>读取其他实例的在线状态与触发游标，完成后在 UI 线程刷新列表；读取期间不重复发起。</summary>
+    /// <summary>Read the online status and trigger cursor of other instances, and refresh the list on the UI thread after completion; no repeated initiations are made during reading. </summary>
     private async Task RefreshOtherInstancesAsync()
     {
         if (_isReadingOtherInstances)
@@ -209,7 +209,7 @@ public partial class PuloniaPlanTriggersViewModel : ObservableObject, IDisposabl
         UpdateTriggerStatus();
     }
 
-    /// <summary>后台通知只安排 UI 工作，不从计时器线程修改可观察集合。</summary>
+    /// <summary>Background notifications only schedule UI work and do not modify observable collections from the timer thread. </summary>
     private void OnTriggerHostChanged(object? sender, EventArgs e)
     {
         var dispatcher = Application.Current?.Dispatcher;
@@ -218,7 +218,7 @@ public partial class PuloniaPlanTriggersViewModel : ObservableObject, IDisposabl
     }
 
     /// <summary>
-    /// 新增默认关闭的每日 4 点定时草稿；计划指定了账户时，Cron 的服务器时区默认取该账户的服务器（统筹设计 6.4.2），否则为 UTC+8。
+    /// Added a daily 4 o'clock scheduled draft that is turned off by default; when the plan specifies an account, Cron's server time zone defaults to the account's server (Coordinated Design 6.4.2), otherwise it is UTC+8.
     /// </summary>
     [RelayCommand]
     private async Task AddScheduleTriggerAsync()
@@ -234,7 +234,7 @@ public partial class PuloniaPlanTriggersViewModel : ObservableObject, IDisposabl
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
-                // 账户目录读不出时沿用默认时区，用户可以在编辑区修改
+                // When the account directory cannot be read, the default time zone will be used, and the user can modify it in the editing area.
                 System.Diagnostics.Debug.WriteLine(ex);
             }
         }
@@ -243,7 +243,7 @@ public partial class PuloniaPlanTriggersViewModel : ObservableObject, IDisposabl
         TriggerEditor = CreateEditor(trigger, document.Plan);
     }
 
-    /// <summary>新增默认关闭的快捷键草稿，默认采用软件推荐的键鼠监听模式和 F8；可在编辑区切换为全局热键。</summary>
+    /// <summary>Added a new shortcut key draft that is turned off by default, using the keyboard and mouse listening mode and F8 recommended by the software by default; it can be switched to a global hotkey in the editing area. </summary>
     [RelayCommand]
     private void AddHotkeyTrigger()
     {
@@ -253,8 +253,8 @@ public partial class PuloniaPlanTriggersViewModel : ObservableObject, IDisposabl
         { Kind = PuloniaTaskTriggerKind.Hotkey, HotkeyType = HotKeyTypeEnum.KeyboardMonitor, Hotkey = "F8" }, Document.Plan);
     }
 
-    /// <summary>卡片开关独立修改启用状态并立即保存，不提交右侧尚未保存的配置字段。</summary>
-    /// <param name="item">被切换的触发器卡片。</param>
+    /// <summary>The card switch can independently modify the enabled status and save it immediately, without submitting the unsaved configuration fields on the right. </summary>
+    /// <param name="item">Toggled trigger card. </param>
     [RelayCommand]
     private async Task ToggleTriggerEnabledAsync(PuloniaTaskTriggerItemViewModel? item)
     {
@@ -274,11 +274,11 @@ public partial class PuloniaPlanTriggersViewModel : ObservableObject, IDisposabl
             trigger.ActivatedAtUtc = DateTimeOffset.UtcNow;
             if (trigger.Enabled && trigger.BusyPolicy == PuloniaTaskBusyPolicy.StopCurrent)
             {
-                var answer = await ThemedMessageBox.ShowAsync("该触发器会停止当前任务，并在清理完成后执行新请求。确认启用？",
-                    "停止当前任务策略", MessageBoxButton.YesNo, ThemedMessageBox.MessageBoxIcon.Warning, MessageBoxResult.No);
+                var answer = await ThemedMessageBox.ShowAsync("This trigger stops the current task and executes a new request after cleanup is complete. Confirm to enable?",
+                    "Stop current task strategy", MessageBoxButton.YesNo, ThemedMessageBox.MessageBoxIcon.Warning, MessageBoxResult.No);
                 if (answer != MessageBoxResult.Yes) return;
             }
-            // 使用已保存字段构建候选；即使当前编辑草稿无效，也不会被开关操作带入计划。
+            // Candidates are built using saved fields; even if the current edit draft is invalid, it will not be brought into the plan by the switch operation.
             var candidate = PuloniaTaskJson.ClonePlan(document.Plan);
             candidate.Triggers[candidate.Triggers.FindIndex(value => value.Id == trigger.Id)] = trigger;
             PuloniaTaskValidator.ValidatePlan(candidate);
@@ -287,10 +287,10 @@ public partial class PuloniaPlanTriggersViewModel : ObservableObject, IDisposabl
                 document.Plan.Triggers[document.Plan.Triggers.FindIndex(value => value.Id == trigger.Id)] = trigger,
                 document.SelectedNode);
             if (await _session.SaveDocumentAsync(document))
-                Message = $"触发器“{trigger.DisplayText}”已{(trigger.Enabled ? "启用" : "停用")}。右侧未保存的修改仍保留。";
+                Message = $"Trigger '{trigger.DisplayText}' is now {(trigger.Enabled ? "enabled" : "disabled")}. Unsaved changes on the right are kept.";
             Refresh();
         }
-        catch (Exception ex) { await ThemedMessageBox.ErrorAsync(ex.Message, "无法切换触发器状态"); }
+        catch (Exception ex) { await ThemedMessageBox.ErrorAsync(ex.Message, "Unable to toggle trigger state"); }
         finally
         {
             _preserveTriggerDraft = false;
@@ -299,7 +299,7 @@ public partial class PuloniaPlanTriggersViewModel : ObservableObject, IDisposabl
         }
     }
 
-    /// <summary>校验草稿、纳入撤销并立即保存；只有保存成功后调度宿主才读取新配置。</summary>
+    /// <summary>Verify the draft, include the undo and save it immediately; only after the save is successful, the scheduling host will read the new configuration. </summary>
     [RelayCommand]
     private async Task SaveTriggerAsync()
     {
@@ -311,21 +311,21 @@ public partial class PuloniaPlanTriggersViewModel : ObservableObject, IDisposabl
             var trigger = editor.CreateTrigger();
             if (trigger.BusyPolicy == PuloniaTaskBusyPolicy.StopCurrent && trigger.Enabled)
             {
-                var answer = await ThemedMessageBox.ShowAsync("该触发器到点会停止当前任务，并在清理完成后执行新请求。确认启用此策略？",
-                    "停止当前任务策略", MessageBoxButton.YesNo, ThemedMessageBox.MessageBoxIcon.Warning, MessageBoxResult.No);
+                var answer = await ThemedMessageBox.ShowAsync("When this trigger is reached, the current task will be stopped and a new request will be executed after cleanup is completed. Are you sure you want to enable this policy?",
+                    "Stop current task strategy", MessageBoxButton.YesNo, ThemedMessageBox.MessageBoxIcon.Warning, MessageBoxResult.No);
                 if (answer != MessageBoxResult.Yes) return;
             }
-            // 执行实例的账户检查（统筹设计 4.5、9.5）：有问题时说明，用户可以坚持保存
+            // Execute account check of the instance (Coordinated Design 4.5, 9.5): If there is a problem, explain it and the user can insist on saving.
             if (await FindInstanceAccountProblemsAsync(document.Plan, trigger) is { Count: > 0 } problems)
             {
-                var answer = await ThemedMessageBox.ShowAsync("保存前发现以下情况，到点时相关的运行可能进入待处理：\n\n"
+                var answer = await ThemedMessageBox.ShowAsync("The following situations are found before saving, and the relevant operations may be pending: \n\n"
                         + string.Join("\n", problems.Select(problem => "• " + problem))
-                        + "\n\n仍然保存吗？可以先在标题栏或账户页修改这些实例的当前账户。",
-                    "检查执行实例", MessageBoxButton.YesNo, ThemedMessageBox.MessageBoxIcon.Warning, MessageBoxResult.No);
+                        + "\n\n Still saved? You can first modify the current accounts of these instances in the title bar or account page.",
+                    "Check execution instance", MessageBoxButton.YesNo, ThemedMessageBox.MessageBoxIcon.Warning, MessageBoxResult.No);
                 if (answer != MessageBoxResult.Yes) return;
             }
             IsBusy = true;
-            // 先校验候选整个计划，避免目标被树编辑删除后将无效草稿装入文档。
+            // Verify the entire candidate plan first to avoid loading invalid drafts into the document after the target is deleted by the tree editor.
             var candidate = PuloniaTaskJson.ClonePlan(document.Plan);
             candidate.Triggers.RemoveAll(item => item.Id == trigger.Id);
             candidate.Triggers.Add(trigger);
@@ -339,20 +339,20 @@ public partial class PuloniaPlanTriggersViewModel : ObservableObject, IDisposabl
             {
                 Refresh();
                 SelectedTrigger = Triggers.FirstOrDefault(item => item.Trigger.Id == trigger.Id);
-                Message = trigger.Enabled ? "触发器已保存，稍后开始生效。" : "触发器已保存；使用列表卡片上的开关启用。";
+                Message = trigger.Enabled ? "The trigger is saved and will take effect later." : "The trigger is saved; enable it using the switch on the list card.";
             }
         }
-        catch (Exception ex) { await ThemedMessageBox.ErrorAsync(ex.Message, "触发配置无效"); }
+        catch (Exception ex) { await ThemedMessageBox.ErrorAsync(ex.Message, "Invalid trigger configuration"); }
         finally { IsBusy = false; }
     }
 
     /// <summary>
-    /// 保存定时触发器前检查执行实例的当前账户：选了多个执行实例而它们的当前账户相同；计划指定账户、执行实例是云原神，
-    /// 而该实例的当前账户不是这个账户（云原神实例不能切换账户）。读不出时不阻止保存。
+    /// Check the current account of the execution instance before saving the timed trigger: multiple execution instances are selected and their current accounts are the same; the plan specifies the account and the execution instance is Yuanyuanshen,
+    /// The current account of the instance is not this account (Yun Yuanshen instances cannot switch accounts). Do not prevent saving when it cannot be read.
     /// </summary>
-    /// <param name="plan">触发器所属计划</param>
-    /// <param name="trigger">要保存的触发器</param>
-    /// <returns>问题说明；没有时为空</returns>
+    /// <param name="plan">The trigger belongs to the plan</param>
+    /// <param name="trigger">Trigger to save</param>
+    /// <returns>Problem description; empty if not available</returns>
     private async Task<IReadOnlyList<string>> FindInstanceAccountProblemsAsync(PuloniaTaskPlan plan, PuloniaTaskTrigger trigger)
     {
         if (trigger.Kind != PuloniaTaskTriggerKind.Schedule)
@@ -361,28 +361,28 @@ public partial class PuloniaPlanTriggersViewModel : ObservableObject, IDisposabl
         try
         {
             var accounts = (await _instances.Accounts.LoadAccountsAsync()).Accounts;
-            string Name(string? id) => accounts.FirstOrDefault(account => account.Id == id)?.Name ?? "未确定";
+            string Name(string? id) => accounts.FirstOrDefault(account => account.Id == id)?.Name ?? "Undetermined";
             var currents = new List<(string Key, string? AccountId)>();
             foreach (var key in keys)
                 currents.Add((key, await _instances.Accounts.GetCurrentAccountIdAsync(key)));
             var problems = new List<string>();
-            // 1. 跟随当前账户、选了多个执行实例：当前账户相同的实例到点时不能同时运行
+            // 1. Follow the current account and select multiple execution instances: instances with the same current account cannot run at the same time.
             if (plan.AccountId is null)
             {
                 foreach (var group in currents.Where(item => item.AccountId is not null)
                              .GroupBy(item => item.AccountId!, StringComparer.Ordinal).Where(group => group.Count() > 1))
-                    problems.Add($"{string.Join("、", group.Select(item => PuloniaInstanceKey.Describe(item.Key)))}的当前账户都是“{Name(group.Key)}”，"
-                                 + "同一账户不能同时在两个实例运行，后开始的会进入待处理。请为每个实例设置不同的当前账户。");
+                    problems.Add($"The current accounts of {string.Join('、', group.Select(item => PuloniaInstanceKey.Describe(item.Key)))} are all “{Name(group.Key)}”,"
+                                 + "The same account cannot run on two instances at the same time, and the one started later will be pending. Please set a different current account for each instance.");
                 foreach (var item in currents.Where(item => item.AccountId is null))
-                    problems.Add($"{PuloniaInstanceKey.Describe(item.Key)}的当前账户未确定，到点时会进入待处理。");
+                    problems.Add($"The current account of {PuloniaInstanceKey.Describe(item.Key)} has not been determined and will be pending when the time comes.");
             }
-            // 2. 指定账户、执行实例是云原神：云原神实例不能切换账户，到点时需要该实例登录着这个账户
+            // 2. Specify the account and execution instance as Yuanyuanshen: Yuanyuanshen instance cannot switch accounts, and the instance needs to be logged in with this account when the point is reached.
             else
             {
                 foreach (var item in currents.Where(item => item.Key.StartsWith(PuloniaInstanceKey.WebViewPrefix, StringComparison.Ordinal)
                                                             && item.AccountId != plan.AccountId))
-                    problems.Add($"云原神实例不能切换账户，到点时需要{PuloniaInstanceKey.Describe(item.Key)}登录着“{Name(plan.AccountId)}”"
-                                 + $"（它现在的当前账户是“{Name(item.AccountId)}”）。");
+                    problems.Add($"Yuanyuanshen instances cannot switch accounts. When reaching the point, {PuloniaInstanceKey.Describe(item.Key)} is required to log in with '{Name(plan.AccountId)}'"
+                                 + $"(Its current account is now '{Name(item.AccountId)}').");
             }
             return problems;
         }
@@ -393,32 +393,32 @@ public partial class PuloniaPlanTriggersViewModel : ObservableObject, IDisposabl
         }
     }
 
-    /// <summary>删除需明确确认；右键菜单传入被点击项，底部按钮缺省使用当前选中触发器。</summary>
-    /// <param name="item">要删除的触发器卡片；为空时使用当前选中项。</param>
+    /// <summary>Deletion requires explicit confirmation; the right-click menu imports the clicked item, and the bottom button uses the currently selected trigger by default. </summary>
+    /// <param name="item">The trigger card to be deleted; when empty, the currently selected item is used. </param>
     [RelayCommand]
     private async Task DeleteTriggerAsync(PuloniaTaskTriggerItemViewModel? item = null)
     {
         var document = Document;
-        // 传入项必须仍在当前列表中，避免列表刷新后的过期引用误删其他触发器。
+        // The incoming item must still be in the current list to avoid accidentally deleting other triggers due to expired references after the list is refreshed.
         var target = item is null ? SelectedTrigger : Triggers.Contains(item) ? item : null;
         var trigger = target?.Trigger;
         if (document is null || trigger is null || IsBusy || _session.IsBusy) return;
-        var answer = await ThemedMessageBox.ShowAsync($"删除触发器“{trigger.DisplayText}”？已保存的执行记录不会删除。",
-            "删除触发器", MessageBoxButton.YesNo, ThemedMessageBox.MessageBoxIcon.Warning, MessageBoxResult.No);
+        var answer = await ThemedMessageBox.ShowAsync($"Delete trigger '{trigger.DisplayText}'? Saved execution records will not be deleted.",
+            "delete trigger", MessageBoxButton.YesNo, ThemedMessageBox.MessageBoxIcon.Warning, MessageBoxResult.No);
         if (answer != MessageBoxResult.Yes) return;
         document.ApplyMutation(() => document.Plan.Triggers.RemoveAll(saved => saved.Id == trigger.Id), document.SelectedNode);
         if (await _session.SaveDocumentAsync(document))
-            Message = $"已删除触发器“{trigger.DisplayText}”。";
+            Message = $"Trigger '{trigger.DisplayText}' has been deleted.";
         Refresh();
     }
 
-    /// <summary>放弃当前触发器草稿，恢复已保存配置或关闭新增表单。</summary>
+    /// <summary>Discard the current trigger draft, restore the saved configuration or close the new form. </summary>
     [RelayCommand]
     private void CancelTriggerEdit()
         => TriggerEditor = SelectedTrigger is not null && Document is not null
             ? CreateEditor(SelectedTrigger.Trigger, Document.Plan) : null;
 
-    /// <summary>窗口关闭或页面释放时解除会话与调度宿主的事件订阅。</summary>
+    /// <summary>Unlock the event subscription of the session and scheduling host when the window is closed or the page is released. </summary>
     public void Dispose()
     {
         _session.DocumentChanged -= OnDocumentContentOrStateChanged;

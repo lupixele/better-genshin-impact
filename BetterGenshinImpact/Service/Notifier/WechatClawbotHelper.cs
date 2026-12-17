@@ -13,19 +13,19 @@ using BetterGenshinImpact.Service.Notifier.Exception;
 namespace BetterGenshinImpact.Service.Notifier;
 
 /// <summary>
-/// 微信 Clawbot（iLink 协议）帮助类，BetterGI 内置实现，不依赖 OpenClaw。
+/// WeChat Clawbot (iLink protocol) helper class, built-in implementation of BetterGI, does not depend on OpenClaw.
 ///
-/// 完整流程：
-/// 1. 登录（get_bot_qrcode → 轮询 get_qrcode_status）→ 获取 bot_token、base_url、用户 ID
-/// 2. 绑定（长轮询 getupdates → 用户发送一次性验证码 → 捕获 to_user_id + context_token）
-/// 3. 发送（sendmessage）+ 图片上传（getuploadurl → AES-128-ECB 加密 → CDN POST → sendmessage）
+/// Complete process:
+/// 1. Log in (get_bot_qrcode → poll get_qrcode_status) → get bot_token, base_url, user ID
+/// 2. Binding (long polling getupdates → user sends one-time verification code → capture to_user_id + context_token)
+/// 3. Send (sendmessage) + image upload (getuploadurl → AES-128-ECB encryption → CDN POST → sendmessage)
 ///
-/// 协议参考官方 npm 包 @tencent-weixin/openclaw-weixin（v2.4.6），请求头格式见 AddCommonHeaders。
+/// For the protocol, refer to the official npm package @tencent-weixin/openclaw-weixin (v2.4.6). For the request header format, see AddCommonHeaders.
 /// </summary>
 public static class WechatClawbotHelper
 {
     /// <summary>
-    /// 创建通知客户端并设置超时；客户端跟随网络与代理设置
+    /// Create notification client and set timeout; client follows network and proxy settings
     /// </summary>
     private static HttpClient CreateNotificationClient(TimeSpan timeout)
     {
@@ -47,13 +47,13 @@ public static class WechatClawbotHelper
     private const int DefaultLongPollTimeoutMs = 35000;
 
     /// <summary>
-    /// 扫码登录：获取二维码并轮询扫码状态，确认后返回 bot_token、base_url、用户 ID 等。
+    /// Scan code to log in: Get the QR code and poll the code scanning status. After confirmation, return bot_token, base_url, user ID, etc.
     ///
-    /// 流程：POST get_bot_qrcode → GET get_qrcode_status（长轮询 ~30s/次）→ confirmed。
-    /// 整体超时 300 秒。confirmed 时必须返回 ilink_user_id（扫码用户身份），否则拒绝继续。
+    /// Process: POST get_bot_qrcode → GET get_qrcode_status (long polling ~30s/time) → confirmed.
+    /// Overall timeout is 300 seconds. ilink_user_id (scan QR code user identity) must be returned when confirmed, otherwise it will be refused to continue.
     /// </summary>
-    /// <param name="onQrCodeUrl">获取到二维码链接后的回调，用于 UI 展示/打开浏览器</param>
-    /// <param name="cancellationToken">取消令牌（用户点击取消时触发）</param>
+    /// <param name="onQrCodeUrl">Callback after obtaining the QR code link, used for UI display/opening the browser</param>
+    /// <param name="cancellationToken">Cancel token (triggered when user clicks cancel) </param>
     public static async Task<WechatClawbotLoginResult> LoginAsync(
         Action<string> onQrCodeUrl,
         CancellationToken cancellationToken)
@@ -75,17 +75,17 @@ public static class WechatClawbotHelper
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
-                // 用户主动取消
+                // User actively cancels
                 throw;
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
-                // 内部登录超时（timeoutCts 触发），转成明确错误而不是“已取消”
-                throw new NotifierException("登录超时，请重试");
+                // Internal login timeout (triggered by timeoutCts), converted to clear error instead of "cancelled"
+                throw new NotifierException("Login timeout, please try again");
             }
             catch (OperationCanceledException)
             {
-                // 单次长轮询超时，视为 wait 继续；退避 1 秒再查，避免空转
+                // If a single long poll times out, it is regarded as wait and continues; back off for 1 second and then check again to avoid idling.
                 await Task.Delay(1000, CancellationToken.None);
                 continue;
             }
@@ -94,22 +94,22 @@ public static class WechatClawbotHelper
             {
                 case "confirmed":
                     if (string.IsNullOrWhiteSpace(status.BotToken))
-                        throw new NotifierException("登录确认但未返回 bot_token");
-                    // 身份校验依赖 ilink_user_id；缺失时拒绝继续，避免绑定到错误账号
+                        throw new NotifierException("Login confirmed but bot_token not returned");
+                    // Identity verification relies on ilink_user_id; refuse to continue if missing to avoid binding to the wrong account
                     if (string.IsNullOrWhiteSpace(status.UserId))
-                        throw new NotifierException("登录确认但未返回用户 ID，无法完成身份校验，请重新扫码");
+                        throw new NotifierException("Login confirmation but no user ID returned, identity verification cannot be completed, please scan the code again");
                     return new WechatClawbotLoginResult(
                         status.BotToken!,
                         status.BotId ?? string.Empty,
                         status.UserId!,
                         status.BaseUrl ?? ApiBase);
                 case "expired":
-                    throw new NotifierException("二维码已过期，请重新登录");
+                    throw new NotifierException("The QR code has expired, please log in again");
                 case "need_verifycode":
                 case "verify_code_blocked":
-                    throw new NotifierException("登录需要手机验证码，当前版本暂不支持，请稍后重试");
+                    throw new NotifierException("Login requires a mobile phone verification code, which is not supported by the current version. Please try again later.");
                 case "binded_redirect":
-                    throw new NotifierException("该机器人已绑定过其他实例，请重新扫码");
+                    throw new NotifierException("This robot has been bound to other instances, please scan the code again");
                 case "wait":
                 case "scaned":
                 case "scaned_but_redirect":
@@ -123,29 +123,29 @@ public static class WechatClawbotHelper
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
-                // 用户取消
+                // User cancels
                 throw;
             }
             catch (OperationCanceledException)
             {
-                // 登录超时（timeoutCts 在轮询间隔内触发）→ 转明确错误
-                throw new NotifierException("登录超时，请重试");
+                // Login timeout (timeoutCts fires during polling interval) → Go to clear error
+                throw new NotifierException("Login timeout, please try again");
             }
         }
 
-        throw new NotifierException("登录超时，请重试");
+        throw new NotifierException("Login timeout, please try again");
     }
 
     /// <summary>
-    /// 一次性验证码绑定：长轮询 getupdates，等待扫码用户发送验证码，返回 to_user_id 和 context_token。
-    /// 绑定窗口内仅接受 expectedUserId 发送的消息（安全校验），防止其他用户误绑。
+    /// One-time verification code binding: long polling getupdates, waiting for the user who scanned the code to send the verification code, and returning to_user_id and context_token.
+    /// Only messages sent by expectedUserId are accepted in the binding window (security verification) to prevent other users from binding by mistake.
     /// </summary>
-    /// <param name="botToken">扫码登录获得的 bot_token</param>
-    /// <param name="baseUrl">登录响应返回的 API 基础地址（为空回退默认主机）</param>
-    /// <param name="expectedUserId">扫码登录返回的用户 ID（ilink_user_id）。必须非空，
-    /// 仅接受该用户发送的验证码，防止绑定窗口内其他用户误发导致绑错账号。</param>
-    /// <param name="onVerifyCode">生成验证码后的回调，用于 UI 提示用户发送该验证码</param>
-    /// <param name="cancellationToken">取消令牌（用户点击取消时触发）</param>
+    /// <param name="botToken">Scan the QR code to log in and get the bot_token</param>
+    /// <param name="baseUrl">The API base address returned by the login response (returns to the default host if empty) </param>
+    /// <param name="expectedUserId">The user ID (ilink_user_id) returned by scanning the QR code to log in. Must be non-empty,
+    /// Only accept the verification code sent by this user to prevent other users in the binding window from accidentally sending it and binding the wrong account. </param>
+    /// <param name="onVerifyCode">Callback after generating the verification code, used by the UI to prompt the user to send the verification code</param>
+    /// <param name="cancellationToken">Cancel token (triggered when user clicks cancel) </param>
     public static async Task<WechatClawbotBindResult> BindAsync(
         string botToken,
         string baseUrl,
@@ -154,11 +154,11 @@ public static class WechatClawbotHelper
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(botToken))
-            throw new NotifierException("微信 Clawbot BotToken 为空");
+            throw new NotifierException("WeChat Clawbot BotToken is empty");
 
-        // 必须校验扫码用户身份，否则绑定窗口内其他用户可凭验证码绑定到错误账号
+        // The identity of the user who scanned the code must be verified, otherwise other users in the binding window can be bound to the wrong account with the verification code.
         if (string.IsNullOrWhiteSpace(expectedUserId))
-            throw new NotifierException("登录未返回用户 ID，无法校验绑定身份，请重新扫码登录");
+            throw new NotifierException("Login did not return the user ID, and the bound identity cannot be verified. Please scan the QR code to log in again.");
 
         var normalizeBaseUrl = NormalizeBaseUrl(baseUrl);
         var verifyCode = GenerateVerifyCode();
@@ -184,12 +184,12 @@ public static class WechatClawbotHelper
             }
             catch (OperationCanceledException)
             {
-                // 长轮询超时，继续
+                // Long poll timed out, continue
                 continue;
             }
 
             if (resp.Ret != 0 || resp.ErrCode != 0)
-                throw new NotifierException($"getupdates 失败：ret={resp.Ret} errcode={resp.ErrCode} errmsg={resp.ErrMsg}");
+                throw new NotifierException($"getupdates failed: ret={resp.Ret} errcode={resp.ErrCode} errmsg={resp.ErrMsg}");
 
             if (!string.IsNullOrWhiteSpace(resp.GetUpdatesBuf))
                 buf = resp.GetUpdatesBuf;
@@ -199,7 +199,7 @@ public static class WechatClawbotHelper
             foreach (var msg in resp.Msgs ?? [])
             {
                 var text = ExtractText(msg);
-                // 仅接受扫码用户发来的验证码消息，且必须携带 context_token，防止其他用户误绑
+                // Only verification code messages sent by users who scan the code are accepted, and must carry context_token to prevent other users from mistakenly binding
                 var isExpectedSender = string.Equals(msg.FromUserId, expectedUserId, StringComparison.Ordinal);
                 if (text != null && text.Contains(verifyCode) && isExpectedSender
                     && !string.IsNullOrWhiteSpace(msg.ContextToken))
@@ -209,13 +209,13 @@ public static class WechatClawbotHelper
             }
         }
 
-        throw new NotifierException("绑定超时，请重试");
+        throw new NotifierException("Binding timed out, please try again");
     }
 
     /// <summary>
-    /// 构建所有 POST 请求体附带的 base_info 块（协议要求）。
-    /// channel_version 为 iLink 协议版本；bot_agent 用于后台观测与流量归因。
-    /// 该块随每个请求一起发送，服务端据此识别客户端类型与版本。
+    /// Build the base_info block included with all POST request bodies (required by the protocol).
+    /// channel_version is the iLink protocol version; bot_agent is used for background observation and traffic attribution.
+    /// This block is sent with every request and is used by the server to identify the client type and version.
     /// </summary>
     internal static object BuildBaseInfo() => new
     {
@@ -224,8 +224,8 @@ public static class WechatClawbotHelper
     };
 
     /// <summary>
-    /// X-WECHAT-UIN 请求头：随机 uint32（大端序）→ 十进制字符串 → base64 编码。
-    /// 每次请求随机生成，防止请求重放攻击（服务端以 UIN + 时间戳去重）。
+    /// X-WECHAT-UIN request header: random uint32 (big-endian) → decimal string → base64 encoding.
+    /// Each request is randomly generated to prevent request replay attacks (the server uses UIN + timestamp to deduplicate).
     /// </summary>
     internal static string RandomWechatUin()
     {
@@ -236,8 +236,8 @@ public static class WechatClawbotHelper
     }
 
     /// <summary>
-    /// 生成唯一消息客户端 ID（openclaw-weixin- + 32 位随机 hex）。
-    /// 用于 sendmessage 的 client_id 字段，服务端可借此区分不同发送方。
+    /// Generate a unique message client ID (openclaw-weixin- + 32 bit random hex).
+    /// The client_id field used in sendmessage allows the server to distinguish between different senders.
     /// </summary>
     internal static string GenerateClientId()
     {
@@ -247,8 +247,8 @@ public static class WechatClawbotHelper
     }
 
     /// <summary>
-    /// 规范化 API 基础地址：空值回退默认主机（ilinkai.weixin.qq.com），并去除尾部斜杠。
-    /// 微信 ClawBot 协议的 host 可能因 IDC 重定向而变化，base_url 由登录响应提供。
+    /// Normalized API base address: A null value falls back to the default host (ilinkai.weixin.qq.com) and removes the trailing slash.
+    /// The host of the WeChat ClawBot protocol may change due to IDC redirection, and the base_url is provided by the login response.
     /// </summary>
     internal static string NormalizeBaseUrl(string? baseUrl)
     {
@@ -257,7 +257,7 @@ public static class WechatClawbotHelper
     }
 
     /// <summary>
-    /// 为 POST 请求添加完整请求头（Content-Type / AuthorizationType / X-WECHAT-UIN / iLink 标识 / Authorization）。
+    /// Add full request headers (Content-Type / AuthorizationType / X-WECHAT-UIN / iLink Identity / Authorization) for POST requests.
     /// </summary>
     internal static void AddCommonHeaders(HttpRequestMessage request, string? botToken)
     {
@@ -270,8 +270,8 @@ public static class WechatClawbotHelper
     }
 
     /// <summary>
-    /// 为 GET 请求添加请求头。官方实现中 get_qrcode_status 只携带 iLink 标识头，
-    /// 额外携带 X-WECHAT-UIN / AuthorizationType 会导致服务端立即返回 wait 且二维码快速过期。
+    /// Add request headers to GET requests. In the official implementation, get_qrcode_status only carries the iLink header.
+    /// Carrying additional X-WECHAT-UIN / AuthorizationType will cause the server to return wait immediately and the QR code will expire quickly.
     /// </summary>
     internal static void AddGetHeaders(HttpRequestMessage request)
     {
@@ -280,9 +280,9 @@ public static class WechatClawbotHelper
     }
 
     /// <summary>
-    /// 长轮询 getupdates：服务端 hold 35s，客户端通过 linked CTS 按服务器建议超时取消。
-    /// OperationCanceledException（非用户取消）视为正常轮询超时，调用方可安全 continue。
-    /// 业务失败码 ret/errcode 非零视为协议错误；errcode -14 表示会话过期需重新登录。
+    /// Long polling getupdates: The server holds for 35s, and the client cancels the timeout as recommended by the server through linked CTS.
+    /// OperationCanceledException (non-user cancellation) is treated as a normal poll timeout and the caller can safely continue.
+    /// Business failure code ret/errcode non-zero is considered a protocol error; errcode -14 indicates that the session has expired and requires re-login.
     /// </summary>
     internal static async Task<WechatClawbotGetUpdatesResponse> GetUpdatesAsync(
         HttpClient httpClient,
@@ -303,8 +303,8 @@ public static class WechatClawbotHelper
         };
         AddCommonHeaders(request, botToken);
 
-        // 长轮询超时：服务端 hold 约 35s，客户端按服务端建议值取消本次请求，
-        // 调用方将 OperationCanceledException（非用户取消）视为正常超时并继续轮询。
+        // Long polling timeout: The server holds for about 35s, and the client cancels this request according to the value recommended by the server.
+        // The caller treats OperationCanceledException (not user cancellation) as a normal timeout and continues polling.
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeoutCts.CancelAfter(timeoutMs);
         using var response = await httpClient.SendAsync(request, timeoutCts.Token);
@@ -312,7 +312,7 @@ public static class WechatClawbotHelper
         if (!response.IsSuccessStatusCode)
             throw new NotifierException($"getupdates HTTP {(int)response.StatusCode}: {text}");
         return JsonSerializer.Deserialize<WechatClawbotGetUpdatesResponse>(text)
-               ?? throw new NotifierException("getupdates 响应解析失败");
+               ?? throw new NotifierException("getupdates response parsing failed");
     }
 
     internal static string? ExtractText(WechatClawbotMessage msg)
@@ -348,12 +348,12 @@ public static class WechatClawbotHelper
         using var response = await httpClient.SendAsync(request, ct);
         var text = await response.Content.ReadAsStringAsync(ct);
         if (!response.IsSuccessStatusCode)
-            throw new NotifierException($"获取登录二维码失败 HTTP {(int)response.StatusCode}: {text}");
+            throw new NotifierException($"Failed to obtain login QR code HTTP {(int)response.StatusCode}: {text}");
         using var doc = JsonDocument.Parse(text);
         var root = doc.RootElement;
         var qrcode = root.TryGetProperty("qrcode", out var q) ? q.GetString() : null;
         if (string.IsNullOrWhiteSpace(qrcode))
-            throw new NotifierException("获取登录二维码失败：响应缺少 qrcode");
+            throw new NotifierException("Failed to obtain login QR code: response is missing qrcode");
         var url = root.TryGetProperty("qrcode_img_content", out var u) ? u.GetString() : null;
         if (string.IsNullOrWhiteSpace(url))
             url = $"https://liteapp.weixin.qq.com/q/{qrcode}?bot_type=3";
@@ -367,7 +367,7 @@ public static class WechatClawbotHelper
         using var response = await httpClient.SendAsync(request, ct);
         var text = await response.Content.ReadAsStringAsync(ct);
         if (!response.IsSuccessStatusCode)
-            throw new NotifierException($"查询扫码状态失败 HTTP {(int)response.StatusCode}: {text}");
+            throw new NotifierException($"Failed to query QR code scanning status HTTP {(int)response.StatusCode}: {text}");
         using var doc = JsonDocument.Parse(text);
         var root = doc.RootElement;
         return new WechatClawbotQrStatus(

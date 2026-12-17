@@ -7,18 +7,18 @@ using Wpf.Ui.Appearance;
 namespace BetterGenshinImpact.View.Windows;
 
 /// <summary>
-/// 桌面分身的诊断与修复面板。
+/// Diagnosis and repair panel for desktop clone.
 ///
-/// 入口有两个：控制中心 → 更多 → 诊断与修复…，以及启动失败后的诊断按钮。
-/// 仅在用户主动打开面板后进行环境检查。
-/// 检查与修复都在服务层完成，这里只负责显示。
+/// There are two entrances: Control Center → More → Diagnosis and Repair…, and the Diagnosis button after startup failure.
+/// The environment check is only performed after the user actively opens the panel.
+/// Inspection and repair are completed in the service layer, which is only responsible for display.
 /// </summary>
 public partial class ChildSessionDiagnosticsWindow
 {
     /// <summary>
-    /// 用视图模型构造窗口。
+    /// Construct the window using the view model.
     /// </summary>
-    /// <param name="viewModel">诊断面板的视图模型。</param>
+    /// <param name="viewModel">View model of the diagnostic panel. </param>
     public ChildSessionDiagnosticsWindow(ChildSessionDiagnosticsWindowViewModel viewModel)
     {
         InitializeComponent();
@@ -26,9 +26,9 @@ public partial class ChildSessionDiagnosticsWindow
 
         SourceInitialized += (_, _) => WindowHelper.TryApplySystemBackdrop(this);
 
-        // TryApplySystemBackdrop 会按「当时」的主题把 XAML 里的 DynamicResource 换成固定画刷，
-        // 之后 Background 就不再跟着主题走了。面板可以一直开着（用户去改设置、切主题），
-        // 所以主题一变就按新主题再刷一次，关窗时取消订阅。
+        // TryApplySystemBackdrop will replace the DynamicResource in XAML with a fixed brush according to the "current" theme.
+        // After that, the Background no longer follows the theme. The panel can always be open (for users to change settings and switch themes),
+        // So once the topic changes, click on the new topic and refresh again, and cancel the subscription when closing the window.
         ApplicationThemeManager.Changed += OnApplicationThemeChanged;
         Closed += OnClosed;
     }
@@ -40,7 +40,7 @@ public partial class ChildSessionDiagnosticsWindow
     }
 
     /// <summary>
-    /// 主题变了：重新套一遍背景与背景材质，否则浅色主题下会是深底深字。
+    /// The theme has changed: re-apply the background and background material, otherwise the light theme will have a dark background and dark characters.
     /// </summary>
     private void OnApplicationThemeChanged(
         ApplicationTheme currentApplicationTheme,
@@ -56,7 +56,7 @@ public partial class ChildSessionDiagnosticsWindow
     }
 
     /// <summary>
-    /// 关闭按钮：面板不保存任何状态，关掉即可。
+    /// Close button: The panel does not save any state, just close it.
     /// </summary>
     private void CloseButton_Click(object sender, RoutedEventArgs e)
     {

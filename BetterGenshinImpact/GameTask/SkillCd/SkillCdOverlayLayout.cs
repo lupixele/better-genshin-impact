@@ -4,42 +4,42 @@ using System.Windows;
 namespace BetterGenshinImpact.GameTask.SkillCd;
 
 /// <summary>
-/// 技能 CD 计时器的布局：以侧边栏 4 个角色头像为锚点，按用户偏移和缩放计算计时器位置。
-/// 坐标单位由调用方决定（捕获像素或遮罩窗口单位），只要传入的画面尺寸与之同单位即可。
-/// 运行时绘制和编辑模式下的拖拽预览共用这一份计算，保证两者位置一致
+/// The layout of the skill CD timer: use the 4 character avatars in the sidebar as anchor points, and calculate the timer position according to user offset and scaling.
+/// The coordinate unit is determined by the caller (capture pixel or mask window unit), as long as the incoming screen size is in the same unit.
+/// Drawing at runtime and drag preview in edit mode share this calculation to ensure that the positions of the two are consistent.
 /// </summary>
 public static class SkillCdOverlayLayout
 {
     /// <summary>
-    /// 队伍槽位数量
+    /// Number of team slots
     /// </summary>
     public const int SlotCount = 4;
 
     /// <summary>
-    /// 1080P 下头像中心到画面右边缘的距离。侧边栏靠右对齐，与 AutoFightAssets.AvatarSideIconRectList 一致（155 - 76 / 2）
+    /// The distance from the center of the avatar to the right edge of the screen in 1080P. The sidebar is aligned to the right, consistent with AutoFightAssets.AvatarSideIconRectList (155 - 76 / 2)
     /// </summary>
     private const double AvatarCenterRightOffset = 117;
 
     /// <summary>
-    /// 1080P 下第 1 个槽位的中心纵坐标与槽位间距，取自 AutoFightAssets.AvatarIndexRectList 的序号白块（256 + 24 / 2，间距 96）
+    /// The center ordinate and slot spacing of the first slot under 1080P are taken from the serial number white block of AutoFightAssets.AvatarIndexRectList (256 + 24 / 2, spacing 96)
     /// </summary>
     private const double FirstSlotCenterY = 268;
     private const double SlotSpacing = 96;
 
     /// <summary>
-    /// 1080P、缩放 1 倍时的计时器尺寸
+    /// Timer size at 1080P, 1x zoom
     /// </summary>
     private const double BadgeWidth = 74;
     private const double BadgeHeight = 36;
 
     /// <summary>
-    /// 默认偏移：计时器中心位于头像中心左侧 250 像素，避开角色名与元素爆发就绪图标（与旧版默认横坐标 1520 的位置相当）
+    /// Default offset: The timer center is 250 pixels left of the center of the avatar, away from the character name and elemental burst ready icon (similar to the old default abscissa position of 1520)
     /// </summary>
     public const double DefaultOffsetX = -250;
     public const double DefaultOffsetY = 0;
 
     /// <summary>
-    /// 可调整范围（1080P 像素）：横向从头像中心到其左侧 300 像素，纵向不超过槽位间距的一半，避免与相邻角色混淆
+    /// Adjustable range (1080P pixels): horizontally from the center of the avatar to 300 pixels to its left side, vertically no more than half the slot spacing to avoid confusion with adjacent characters
     /// </summary>
     public const double MinOffsetX = -300;
     public const double MaxOffsetX = 0;
@@ -47,18 +47,18 @@ public static class SkillCdOverlayLayout
     public const double MaxOffsetY = 40;
 
     /// <summary>
-    /// 计时器缩放范围
+    /// Timer zoom range
     /// </summary>
     public const double MinScale = 0.6;
     public const double MaxScale = 2.0;
 
     /// <summary>
-    /// 计算 4 个计时器的范围
+    /// Calculate the range of 4 timers
     /// </summary>
-    /// <param name="area">游戏画面尺寸</param>
-    /// <param name="offsetX">计时器中心相对头像中心的横向偏移（1080P 像素）</param>
-    /// <param name="offsetY">计时器中心相对头像中心的纵向偏移（1080P 像素）</param>
-    /// <param name="scale">计时器缩放</param>
+    /// <param name="area">Game screen size</param>
+    /// <param name="offsetX">Lateral offset of the timer center relative to the avatar center (1080P pixels) </param>
+    /// <param name="offsetY">Vertical offset of the timer center relative to the avatar center (1080P pixels) </param>
+    /// <param name="scale">Timer scaling</param>
     public static Rect[] GetBadgeRects(Size area, double offsetX, double offsetY, double scale)
     {
         var rects = new Rect[SlotCount];
@@ -81,7 +81,7 @@ public static class SkillCdOverlayLayout
     }
 
     /// <summary>
-    /// 4 个计时器整体的外接矩形，编辑模式下作为拖拽区域
+    /// The overall enclosing rectangle of the four timers is used as a drag area in editing mode.
     /// </summary>
     public static Rect GetGroupBounds(Size area, double offsetX, double offsetY, double scale)
     {
@@ -96,7 +96,7 @@ public static class SkillCdOverlayLayout
     }
 
     /// <summary>
-    /// 计时器整体可移动的范围（偏移取到上下限时外接矩形的并集）
+    /// The overall movable range of the timer (the union of the surrounding rectangles when the offset reaches the upper and lower limits)
     /// </summary>
     public static Rect GetDragArea(Size area, double scale)
     {
@@ -106,7 +106,7 @@ public static class SkillCdOverlayLayout
     }
 
     /// <summary>
-    /// 由拖拽后外接矩形的左上角反算偏移，结果限制在可调整范围内并保留一位小数
+    /// The offset is calculated back from the upper left corner of the enclosing rectangle after dragging. The result is limited to the adjustable range and retained to one decimal place.
     /// </summary>
     public static (double OffsetX, double OffsetY) ToOffset(Size area, Point groupTopLeft, double scale)
     {
@@ -123,7 +123,7 @@ public static class SkillCdOverlayLayout
     }
 
     /// <summary>
-    /// 横向偏移限制在可调整范围内，非法值回到默认值
+    /// The lateral offset is limited to the adjustable range, and illegal values ​​return to the default value.
     /// </summary>
     public static double ClampOffsetX(double value)
     {
@@ -131,7 +131,7 @@ public static class SkillCdOverlayLayout
     }
 
     /// <summary>
-    /// 纵向偏移限制在可调整范围内，非法值回到默认值
+    /// The vertical offset is limited to the adjustable range, and illegal values ​​return to the default value.
     /// </summary>
     public static double ClampOffsetY(double value)
     {
@@ -139,7 +139,7 @@ public static class SkillCdOverlayLayout
     }
 
     /// <summary>
-    /// 缩放限制在可调整范围内，非法值回到 1 倍
+    /// Zoom is limited to the adjustable range, illegal values ​​fall back to 1x
     /// </summary>
     public static double ClampScale(double value)
     {
@@ -147,7 +147,7 @@ public static class SkillCdOverlayLayout
     }
 
     /// <summary>
-    /// 画面相对 1080P 的缩放，与 SystemInfo.ScaleTo1080PRatio 一致（取宽高缩放比中的较小值）
+    /// The picture is scaled relative to 1080P, consistent with SystemInfo.ScaleTo1080PRatio (take the smaller value of the aspect ratio)
     /// </summary>
     private static double GetRatio(Size area)
     {

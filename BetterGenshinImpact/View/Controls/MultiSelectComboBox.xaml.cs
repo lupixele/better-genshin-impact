@@ -17,7 +17,7 @@ using System.Windows.Threading;
 namespace BetterGenshinImpact.View.Controls;
 
 /// <summary>
-/// 支持搜索、批量操作及双向集合绑定的下拉多选控件。
+/// A drop-down multi-select control that supports search, batch operations, and two-way collection binding.
 /// </summary>
 public partial class MultiSelectComboBox : UserControl
 {
@@ -104,7 +104,7 @@ public partial class MultiSelectComboBox : UserControl
         nameof(PlaceholderText),
         typeof(string),
         typeof(MultiSelectComboBox),
-        new PropertyMetadata("请选择"));
+        new PropertyMetadata("Please select"));
 
     public string SearchPlaceholderText
     {
@@ -116,7 +116,7 @@ public partial class MultiSelectComboBox : UserControl
         nameof(SearchPlaceholderText),
         typeof(string),
         typeof(MultiSelectComboBox),
-        new PropertyMetadata("搜索选项"));
+        new PropertyMetadata("Search options"));
 
     public string SelectionText
     {
@@ -128,7 +128,7 @@ public partial class MultiSelectComboBox : UserControl
         nameof(SelectionText),
         typeof(string),
         typeof(MultiSelectComboBox),
-        new PropertyMetadata("请选择"));
+        new PropertyMetadata("Please select"));
 
     public static readonly DependencyProperty SelectionTextProperty = SelectionTextPropertyKey.DependencyProperty;
 
@@ -312,7 +312,7 @@ public partial class MultiSelectComboBox : UserControl
 
         if (SelectionCountTextBlock is not null)
         {
-            SelectionCountTextBlock.Text = $"已选 {selectedTexts.Count} 项";
+            SelectionCountTextBlock.Text = $"{selectedTexts.Count} items selected";
         }
     }
 
@@ -419,7 +419,7 @@ public partial class MultiSelectComboBox : UserControl
     }
 
     /// <summary>
-    /// Popup 使用独立窗口承载，祖先 ScrollViewer 滚动时需要主动刷新其位置。
+    /// Popup is hosted in an independent window, and the ancestor ScrollViewer needs to actively refresh its position when scrolling.
     /// </summary>
     private void AttachPopupPositionTracking()
     {
@@ -500,7 +500,7 @@ public partial class MultiSelectComboBox : UserControl
                 return;
             }
 
-            // 轻微改变偏移量会让 WPF 重新计算 Popup 相对于 PlacementTarget 的屏幕坐标。
+            // Changing the offset slightly causes WPF to recalculate the Popup's screen coordinates relative to the PlacementTarget.
             double horizontalOffset = DropDownPopup.HorizontalOffset;
             DropDownPopup.SetCurrentValue(Popup.HorizontalOffsetProperty, horizontalOffset + 0.1d);
             DropDownPopup.SetCurrentValue(Popup.HorizontalOffsetProperty, horizontalOffset);

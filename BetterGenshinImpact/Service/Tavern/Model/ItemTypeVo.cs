@@ -5,7 +5,7 @@ namespace BetterGenshinImpact.Service.Tavern.Model;
 public sealed class ItemTypeVo
 {
     /// <summary>
-    /// 乐观锁
+    /// optimistic locking
     /// </summary>
     public long? Version { get; set; }
 
@@ -15,87 +15,87 @@ public sealed class ItemTypeVo
     public long? Id { get; set; }
 
     /// <summary>
-    /// 创建人
+    /// Creator
     /// </summary>
     public long? CreatorId { get; set; }
 
     /// <summary>
-    /// 创建时间
+    /// Created
     /// </summary>
     public string? CreateTime { get; set; }
 
     /// <summary>
-    /// 更新人
+    /// Updater
     /// </summary>
     public long? UpdaterId { get; set; }
 
     /// <summary>
-    /// 更新时间
+    /// Update time
     /// </summary>
     public string? UpdateTime { get; set; }
 
     /// <summary>
-    /// 物品名称
+    /// Item name
     /// </summary>
     public string? Name { get; set; }
 
     /// <summary>
-    /// 地区ID（须确保是末端地区）
+    /// Region ID (must ensure it is the end region)
     /// </summary>
     public long? AreaId { get; set; }
 
     /// <summary>
-    /// 默认刷新时间;单位:毫秒
+    /// Default refresh time; unit: milliseconds
     /// </summary>
     public long? DefaultRefreshTime { get; set; }
 
     /// <summary>
-    /// 默认描述模板;用于提交新物品点位时的描述模板
+    /// Default description template; description template used when submitting new item locations
     /// </summary>
     public string? DefaultContent { get; set; }
 
     /// <summary>
-    /// 默认数量
+    /// Default quantity
     /// </summary>
     public int? DefaultCount { get; set; }
 
     /// <summary>
-    /// 图标ID
+    /// Icon ID
     /// </summary>
     public long? IconId { get; set; }
 
     /// <summary>
-    /// 图标样式类型
+    /// Icon style type
     /// </summary>
     public int? IconStyleType { get; set; }
 
     /// <summary>
-    /// 隐藏标志
+    /// hidden flag
     /// </summary>
     public int? HiddenFlag { get; set; }
 
     /// <summary>
-    /// 物品排序
+    /// Item sorting
     /// </summary>
     public int? SortIndex { get; set; }
 
     /// <summary>
-    /// 特殊物品标记;二进制表示；低位第一位：前台是否显示
+    /// Special item mark; binary representation; low-order first bit: whether to display in the front desk
     /// </summary>
     public int? SpecialFlag { get; set; }
 
     /// <summary>
-    /// 物品类型ID列表
+    /// List of item type IDs
     /// </summary>
     public List<long>? TypeIdList { get; set; }
 
     /// <summary>
-    /// 查询条件下物品总数
+    /// Total number of items under query conditions
     /// </summary>
     public int? Count { get; set; }
 
     /// <summary>
-    /// 物品总数区分
+    /// Total number of items
     /// </summary>
     public Dictionary<int, int> CountSplit { get; set; } = new();
 }

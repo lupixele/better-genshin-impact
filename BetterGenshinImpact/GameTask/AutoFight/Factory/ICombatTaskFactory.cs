@@ -6,20 +6,20 @@ using BetterGenshinImpact.GameTask.SoloTask;
 namespace BetterGenshinImpact.GameTask.AutoFight.Factory;
 
 /// <summary>
-/// 战斗策略工厂接口
+/// Combat Strategy Factory Interface
 /// </summary>
 public interface ICombatTaskFactory
 {
     /// <summary>
-    /// 创建对应策略类型的战斗任务；战斗参数在调用任务的 RunAsync 时传入
+    /// Create a combat mission corresponding to the strategy type; combat parameters are passed in when calling RunAsync of the task
     /// </summary>
-    /// <param name="runtime">战斗任务所在的运行环境</param>
-    /// <param name="config">配置根</param>
-    /// <returns>以 <see cref="AutoFightParam"/> 为参数的战斗任务</returns>
+    /// <param name="runtime">The operating environment where the combat mission is located</param>
+    /// <param name="config">Configure root </param>
+    /// <returns>Combat mission </returns> with <see cref="AutoFightParam"/> as parameters
     ISoloTask<AutoFightParam, NoData> CreateTask(GameRuntime runtime, AllConfig config);
 
     /// <summary>
-    /// 本工厂支持的策略类型，可按位组合
+    /// The strategy type supported by this factory, which can be combined in bits
     /// </summary>
     CombatStrategyKind Kinds { get; }
 }

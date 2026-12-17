@@ -26,26 +26,26 @@ using Point = OpenCvSharp.Point;
 namespace BetterGenshinImpact.GameTask.AutoGeniusInvokation;
 
 /// <summary>
-/// 用于操控游戏。
-/// 每次运行自动七圣召唤时由 <see cref="AutoGeniusInvokationTask"/> 创建，只操作创建时传入的运行环境；
-/// 素材按画面尺寸缓存在 <see cref="AutoGeniusInvokationAssets"/> 中，不随实例缓存
+/// Used to control games.
+/// Created by <see cref="AutoGeniusInvokationTask"/> each time the automatic Seven Saints Summon is run, only the running environment passed in when created is operated;
+/// The material is cached in <see cref="AutoGeniusInvokationAssets"/> according to the screen size and is not cached with the instance.
 /// </summary>
 public class GeniusInvokationControl
 {
     private readonly ILogger<GeniusInvokationControl> _logger = App.GetLogger<GeniusInvokationControl>();
 
     /// <summary>
-    /// 本次运行使用的运行环境：截图、焦点检查、捕获区域坐标都只使用它
+    /// The running environment used in this run: screenshots, focus checks, and capture area coordinates all use this
     /// </summary>
     private readonly GameRuntime _runtime;
 
     private AutoGeniusInvokationConfig _config;
 
     /// <summary>
-    /// 为一次自动七圣召唤创建游戏操控对象
+    /// Create a game control object for an automatic summon of the Seven Saints
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
+    /// <param name="config">Configure root </param>
     public GeniusInvokationControl(GameRuntime runtime, AllConfig config)
     {
         _runtime = runtime;
@@ -121,38 +121,38 @@ public class GeniusInvokationControl
             if (!_runtime.IsOperable())
             {
                 var name = SystemControl.GetActiveByProcess();
-                _logger.LogWarning($"当前获取焦点的窗口为: {name}，不是原神，暂停");
-                throw new RetryException("当前获取焦点的窗口不是原神");
+                _logger.LogWarning($"The currently focused window is: {name}, not Genshin Impact, paused");
+                throw new RetryException("The currently focused window is not Genshin Impact");
             }
         }, TimeSpan.FromSeconds(1), 100);
 
         if (_ct is { IsCancellationRequested: true })
         {
-            throw new TaskCanceledException("任务取消");
+            throw new TaskCanceledException("Task canceled");
         }
     }
 
     public void CommonDuelPrepare()
     {
-        // 1. 选择初始手牌
+        // 1. Select initial hand
         Sleep(1000);
-        _logger.LogInformation("开始选择初始手牌");
+        _logger.LogInformation("Start choosing your initial hand");
         while (!ClickConfirm())
         {
-            // 循环等待选择卡牌画面
+            // Loop waiting for card selection screen
             Sleep(1000);
         }
 
-        _logger.LogInformation("点击确认");
+        _logger.LogInformation("Click to confirm");
 
-        // 2. 选择出战角色
-        // 此处选择第2个角色 雷神
-        _logger.LogInformation("等待3s对局准备...");
+        // 2. Choose a character to play in the battle
+        // Select the second character here, Thor
+        _logger.LogInformation("Wait 3 seconds for game preparation...");
         Sleep(3000);
 
-        // 是否是再角色出战选择界面
+        // Is it the character selection interface?
         NewRetry.Do(IsInCharacterPickRetryThrowable, TimeSpan.FromSeconds(0.8), 20);
-        _logger.LogInformation("识别到已经在角色出战界面，等待1.5s");
+        _logger.LogInformation("It is recognized that you are already in the character battle interface, wait for 1.5s");
         Sleep(1500);
     }
 
@@ -171,14 +171,14 @@ public class GeniusInvokationControl
                 return -1;
             })
             .ToDictionary(x => x.Key, x => x.Value);
-        // 打印排序后的顺序
+        // Print the sorted order
         var msg = _actionPhaseDiceMats.Aggregate("",
             (current, kvp) => current + $"{kvp.Key.ToElementalType().ToChinese()}| ");
-        _logger.LogDebug("当前骰子排序：{Msg}", msg);
+        _logger.LogDebug("Current dice sorting: {Msg}", msg);
     }
 
     /// <summary>
-    /// 获取我方三个角色卡牌区域
+    /// Get three of our character card areas
     /// </summary>
     /// <returns></returns>
     public List<Rect> GetCharacterRects()
@@ -191,16 +191,16 @@ public class GeniusInvokationControl
         var highPurple = new Scalar(255, 255, 236);
         using var gray = OpenCvCommonHelper.Threshold(bottomMat, lowPurple, highPurple);
 
-        // 水平投影到y轴 正常只有一个连续区域
+        // Horizontally projected onto the y-axis, there is normally only one continuous area
         var h = ArithmeticHelper.HorizontalProjection(gray);
 
-        // y轴 从上到下确认连续区域
+        // y-axis confirms the continuous area from top to bottom
         int y1 = 0, y2 = 0;
         int start = 0;
         var inLine = false;
         for (int i = 0; i < h.Length; i++)
         {
-            // 直方图
+            // Histogram
             if (OutputImageWhenError)
             {
                 Cv2.Line(bottomMat, 0, i, h[i], i, Scalar.Yellow);
@@ -210,14 +210,14 @@ public class GeniusInvokationControl
             {
                 if (!inLine)
                 {
-                    //由空白进入字符区域了，记录标记
+                    //Entering the character area from blank space, record mark
                     inLine = true;
                     start = i;
                 }
             }
             else if (inLine)
             {
-                //由连续区域进入空白区域了
+                //From a continuous area to a blank area
                 inLine = false;
 
                 if (y1 == 0)
@@ -243,33 +243,33 @@ public class GeniusInvokationControl
 
         if (y1 == 0 || y2 == 0)
         {
-            _logger.LogWarning("未识别到角色卡牌区域（Y轴）");
+            _logger.LogWarning("The character card area is not recognized (Y-axis)");
             if (OutputImageWhenError)
             {
                 Cv2.ImWrite("log\\character_card_error.jpg", bottomMat);
             }
 
-            throw new RetryException("未获取到角色区域");
+            throw new RetryException("Character area not obtained");
         }
 
         //if (y1 < windowRect.Height / 2 || y2 < windowRect.Height / 2)
         //{
-        //    MyLogger.Warn("识别的角色卡牌区域（Y轴）错误：y1:{} y2:{}", y1, y2);
+        //    MyLogger.Warn("The recognized character card area (Y-axis) error: y1:{} y2:{}", y1, y2);
         //    if (OutputImageWhenError)
         //    {
         //        Cv2.ImWrite("log\\character_card_error.jpg", bottomMat);
         //    }
 
-        //    throw new RetryException("未获取到角色区域");
+        //    throw new RetryException("Character area not obtained");
         //}
 
-        // 垂直投影
+        // vertical projection
         var v = ArithmeticHelper.VerticalProjection(gray);
 
         inLine = false;
         start = 0;
         var colLines = new List<int>();
-        //开始根据投影值识别分割点
+        //Start identifying segmentation points based on projection values
         for (int i = 0; i < v.Length; ++i)
         {
             if (OutputImageWhenError)
@@ -281,14 +281,14 @@ public class GeniusInvokationControl
             {
                 if (!inLine)
                 {
-                    //由空白进入字符区域了，记录标记
+                    //Entering the character area from blank space, record mark
                     inLine = true;
                     start = i;
                 }
             }
             else if (i - start > 30 && inLine)
             {
-                //由连续区域进入空白区域了
+                //From a continuous area to a blank area
                 inLine = false;
                 if (OutputImageWhenError)
                 {
@@ -301,13 +301,13 @@ public class GeniusInvokationControl
 
         if (colLines.Count != 6)
         {
-            _logger.LogWarning("未识别到角色卡牌区域（X轴识别点{Count}个）", colLines.Count);
+            _logger.LogWarning("The character card area is not recognized (X-axis recognition points{Count})", colLines.Count);
             if (OutputImageWhenError)
             {
                 Cv2.ImWrite("log\\character_card_error.jpg", bottomMat);
             }
 
-            throw new RetryException("未获取到角色区域");
+            throw new RetryException("Character area not obtained");
         }
 
         var rects = new List<Rect>();
@@ -323,17 +323,17 @@ public class GeniusInvokationControl
 
         if (rects == null || rects.Count != 3)
         {
-            throw new RetryException("未获取到角色区域");
+            throw new RetryException("Character area not obtained");
         }
 
-        //_logger.LogInformation("识别到角色卡牌区域:{Rects}", rects);
+        //_logger.LogInformation("Character card area recognized:{Rects}", rects);
 
         //Cv2.ImWrite("log\\character_card_success.jpg", bottomMat);
         return rects;
     }
 
     /// <summary>
-    /// 点击捕获区域的相对位置
+    /// Click to capture the relative position of the area
     /// </summary>
     /// <param name="x"></param>
     /// <param name="y"></param>
@@ -345,7 +345,7 @@ public class GeniusInvokationControl
     }
 
     /// <summary>
-    ///  点击游戏屏幕中心点
+    ///  Click the center point of the game screen
     /// </summary>
     public void ClickGameWindowCenter()
     {
@@ -360,7 +360,7 @@ public class GeniusInvokationControl
         {
             var list = MatchTemplateHelper.MatchTemplateMulti(srcMat, kvp.Value, threshold);
             dictionary.Add(kvp.Key, list);
-            // 把结果给遮掩掉，避免重复识别
+            // Mask the results to avoid repeated recognition
             foreach (var point in list)
             {
                 Cv2.Rectangle(srcMat, point, new Point(point.X + kvp.Value.Width, point.Y + kvp.Value.Height), Scalar.Black, -1);
@@ -376,7 +376,7 @@ public class GeniusInvokationControl
         var allMatches = new List<TemplateDetection>();
         foreach (var kvp in imgSubDictionary)
         {
-            // 先保留每个模板命中的原始候选及分数，后续统一做跨模板去重。
+            // First retain the original candidates and scores of each template hit, and then perform unified deduplication across templates.
             var matches = MatchTemplateHelper.FindMatches(
                 srcMat,
                 kvp.Value,
@@ -395,7 +395,7 @@ public class GeniusInvokationControl
         }
 
         var selectedMatches = new List<TemplateDetection>();
-        // 按分数从高到低保留候选，重叠区域默认取分数最高的那个结果。
+        // Candidates are retained according to their scores from high to low, and the result with the highest score in the overlapping area is taken by default.
         foreach (var candidate in allMatches.OrderByDescending(x => x.Score))
         {
             if (selectedMatches.Any(x => CalculateIou(x.Bounds, candidate.Bounds) >= 0.5))
@@ -412,7 +412,7 @@ public class GeniusInvokationControl
             dictionary.Add(key, []);
         }
 
-        // 去重后的候选再按元素类型回填成原调用方需要的返回结构。
+        // The deduplicated candidates are then backfilled according to element type into the return structure required by the original caller.
         foreach (var match in selectedMatches)
         {
             dictionary[match.Element].Add(match.Bounds.Location);
@@ -436,9 +436,9 @@ public class GeniusInvokationControl
     private readonly record struct TemplateDetection(string Element, Rect Bounds, double Score);
 
     /// <summary>
-    /// 重投骰子
+    /// re-roll dice
     /// </summary>
-    /// <param name="holdElementalTypes">保留的元素类型</param>
+    /// <param name="holdElementalTypes">Reserved element type</param>
     public bool RollPhaseReRoll(params ElementalType[] holdElementalTypes)
     {
         using var gameSnapshot = CaptureGameMat();
@@ -449,12 +449,12 @@ public class GeniusInvokationControl
 
         if (count != 8)
         {
-            _logger.LogDebug("投骰子界面识别到了{Count}个骰子,等待重试", count);
+            _logger.LogDebug("The dice rolling interface has recognized {Count} dice and is waiting to try again.", count);
             return false;
         }
         else
         {
-            _logger.LogInformation("投骰子界面识别到了{Count}个骰子", count);
+            _logger.LogInformation("The dice throwing interface recognized {Count} dice.", count);
         }
 
         int upper = 0, lower = 0;
@@ -475,19 +475,19 @@ public class GeniusInvokationControl
 
         if (upper != 4 || lower != 4)
         {
-            _logger.LogInformation("骰子识别位置错误,重试");
+            _logger.LogInformation("The dice recognition position is wrong, try again");
             return false;
         }
 
         foreach (var kvp in dictionary)
         {
-            // 跳过保留的元素类型
+            // Skip reserved element types
             if (holdElementalTypes.Contains(kvp.Key.ToElementalType()))
             {
                 continue;
             }
 
-            // 选中重投
+            // Select to re-vote
             foreach (var point in kvp.Value)
             {
                 ClickCaptureArea(point.X + _assets.RollPhaseDiceMats[kvp.Key].Width / 2,
@@ -500,7 +500,7 @@ public class GeniusInvokationControl
     }
 
     /// <summary>
-    ///  选择手牌/重投骰子 确认
+    ///  Select hand/re-roll dice Confirm
     /// </summary>
     public bool ClickConfirm()
     {
@@ -518,41 +518,41 @@ public class GeniusInvokationControl
 
     public void ReRollDice(params ElementalType[] holdElementalTypes)
     {
-        // 3.重投骰子
-        _logger.LogInformation("等待5s投骰动画...");
+        // 3. Re-roll the dice
+        _logger.LogInformation("Wait for 5 seconds for the dice rolling animation...");
 
         var msg = holdElementalTypes.Aggregate(" ",
             (current, elementalType) => current + (elementalType.ToChinese() + " "));
 
-        _logger.LogInformation("保留{Msg}骰子", msg);
+        _logger.LogInformation("Keep {Msg} dice", msg);
         Sleep(5000);
         var retryCount = 0;
-        // 保留 x、万能 骰子
+        // Keep x, universal dice
         while (!RollPhaseReRoll(holdElementalTypes))
         {
             retryCount++;
 
             if (IsDuelEnd())
             {
-                throw new SoloTaskAbortException(SoloTaskResult.Success("对战已结束,停止自动打牌！"));
+                throw new SoloTaskAbortException(SoloTaskResult.Success("The battle is over, stop automatically playing cards!"));
             }
 
-            //MyLogger.Debug("识别骰子数量不正确,第{}次重试中...", retryCount);
+            //MyLogger.Debug("The number of identified dice is incorrect, retrying for the {}th time...", retryCount);
             Sleep(500);
             if (retryCount > 35)
             {
-                throw new System.Exception("识别骰子数量不正确,重试超时,停止自动打牌！");
+                throw new System.Exception("The number of identified dice is incorrect, the retry times out, and automatic card play stops!");
             }
         }
 
         ClickConfirm();
-        _logger.LogInformation("选择需要重投的骰子后点击确认完毕");
+        _logger.LogInformation("Select the dice that need to be re-rolled and click to confirm.");
 
         Sleep(1000);
-        // 鼠标移动到中心
+        // Move mouse to center
         ClickGameWindowCenter();
 
-        _logger.LogInformation("等待5s对方重投");
+        _logger.LogInformation("Wait 5 seconds for the opponent to re-roll");
         Sleep(5000);
     }
 
@@ -563,14 +563,14 @@ public class GeniusInvokationControl
     }
 
     /// <summary>
-    /// 计算当前有哪些骰子
+    /// Calculate which dice are currently available
     /// </summary>
     /// <returns></returns>
     public Dictionary<string, int> ActionPhaseDice()
     {
         using var srcMat = CaptureGameMat();
         Cv2.CvtColor(srcMat, srcMat, ColorConversionCodes.BGRA2BGR);
-        // 切割图片后再识别 加快速度 位置没啥用，所以切割后比较方便
+        // Recognize the image after cutting it to speed up. The position is useless, so it is more convenient after cutting.
         using var rightMat = CutRight(srcMat, srcMat.Width / 5);
         var dictionary =
             FindMultiPicFromOneImage2OneByOne(rightMat, _actionPhaseDiceMats, 0.7);
@@ -583,12 +583,12 @@ public class GeniusInvokationControl
             msg += $"{kvp.Key.ToElementalType().ToChinese()} {kvp.Value.Count}| ";
         }
 
-        _logger.LogInformation("当前骰子状态：{Res}", msg);
+        _logger.LogInformation("Current dice status: {Res}", msg);
         return result;
     }
 
     /// <summary>
-    ///  烧牌
+    ///  burn cards
     /// </summary>
     public void ActionPhaseElementalTuning(int currentCardCount)
     {
@@ -598,7 +598,7 @@ public class GeniusInvokationControl
         Sleep(1500);
         if (currentCardCount == 1)
         {
-            // 最后一张牌在右侧，而不是中间
+            // The last card is on the right, not in the middle
             ClickExtension.Move(rect.X + rect.Width / 2d + 120, rect.Y + rect.Height - 50);
         }
 
@@ -610,7 +610,7 @@ public class GeniusInvokationControl
     }
 
     /// <summary>
-    /// 月之五伊涅芙会导致手牌不可调和，根据传入的手牌数量，从左往右尝试
+    /// The fifth of the moon, Ineve, will cause the cards in the hand to be irreconcilable. According to the number of cards in the hand, try from left to right.
     /// </summary>
     private bool ActionPhaseElementalTuningAlternatives(int currentCardCount)
     {
@@ -622,7 +622,7 @@ public class GeniusInvokationControl
         var endX = rect.X + rect.Width - 50;
         var endY = rect.Y + rect.Height / 2d;
 
-        // 手牌数量对应的起点（中心）和间距
+        // The starting point (center) and spacing corresponding to the number of cards in the hand
         var table = new Dictionary<int, (double startX, double spacing)>
         {
             {10, (570.0,    120.0)},
@@ -639,17 +639,17 @@ public class GeniusInvokationControl
 
         if (!table.ContainsKey(currentCardCount))
         {
-            _logger.LogWarning("未找到手牌数量对应的起始位置配置: {Count}", currentCardCount);
+            _logger.LogWarning("The starting position configuration corresponding to the number of cards in hand was not found: {Count}", currentCardCount);
             return false;
         }
 
         var (startX, spacing) = table[currentCardCount];
 
-        // 先点中间位置，确保牌是展开状态
+        // Click on the middle position first to make sure the card is expanded
         ClickExtension.Click(rect.X + rect.Width / 2d, rect.Y + rect.Height - 50);
         Sleep(1500);
 
-        // 从左往右尝试
+        // Try from left to right
         for (int idx = 0; idx < currentCardCount; idx++)
         {
             var x = rect.X + startX * info.AssetScale + idx * spacing * info.AssetScale;
@@ -663,15 +663,15 @@ public class GeniusInvokationControl
             Sleep(100);
             m.LeftButtonUp();
 
-            // 等待动画并确认
+            // Wait for animation and confirm
             Sleep(1200);
             if (ActionPhaseElementalTuningConfirm())
             {
                 return true;
             }
 
-            _logger.LogWarning("烧牌位置尝试失败，手牌数:{Count}，位置索引:{Idx}", currentCardCount, idx);
-            ClickGameWindowCenter(); // 复位
+            _logger.LogWarning("The attempt to burn the card position failed, number of cards in hand: {Count}, position index: {Idx}", currentCardCount, idx);
+            ClickGameWindowCenter(); // reset
             Sleep(1000);
         }
 
@@ -679,7 +679,7 @@ public class GeniusInvokationControl
     }
 
     /// <summary>
-    ///  烧牌确认（元素调和按钮）
+    ///  Burn card confirmation (elemental reconciliation button)
     /// </summary>
     public bool ActionPhaseElementalTuningConfirm()
     {
@@ -696,7 +696,7 @@ public class GeniusInvokationControl
     }
 
     /// <summary>
-    /// 点击切人按钮
+    /// Click the cut button
     /// </summary>
     /// <returns></returns>
     public void ActionPhasePressSwitchButton()
@@ -706,36 +706,36 @@ public class GeniusInvokationControl
         var y = info.CaptureAreaRect.Y + info.CaptureAreaRect.Height - 120 * info.AssetScale;
 
         ClickExtension.Move(x, y).LeftButtonClick();
-        Sleep(800); // 等待动画彻底弹出
+        Sleep(800); // Wait for the animation to pop up completely
 
         ClickExtension.Move(x, y).LeftButtonClick();
     }
 
     /// <summary>
-    /// 使用技能
+    /// Use skills
     /// </summary>
-    /// <param name="skillIndex">技能编号,从右往左数,从1开始</param>
-    /// <returns>元素骰子是否充足</returns>
+    /// <param name="skillIndex">Skill number, counting from right to left, starting from 1</param>
+    /// <returns>Elemental dice are sufficient</returns>
     public bool ActionPhaseUseSkill(int skillIndex)
     {
-        ClickGameWindowCenter(); // 复位
+        ClickGameWindowCenter(); // reset
         Sleep(500);
-        // 技能坐标写死 (w - 100 * n, h - 120)
+        // Skill coordinates are hardcoded (w - 100 * n, h - 120)
         var info = _runtime.SystemInfo;
         var x = info.CaptureAreaRect.X + info.CaptureAreaRect.Width - 100 * info.AssetScale * skillIndex;
         var y = info.CaptureAreaRect.Y + info.CaptureAreaRect.Height - 120 * info.AssetScale;
         ClickExtension.Click(x, y);
-        Sleep(1200); // 等待动画彻底弹出
+        Sleep(1200); // Wait for the animation to pop up completely
 
         using var ra = CaptureGameRectArea();
         var foundRectArea = ra.Find(GetRecognitionObject("ElementalDiceLackWarning", ra));
         if (foundRectArea.IsEmpty())
         {
-            // 多点几次保证点击到
-            _logger.LogInformation("使用技能{SkillIndex}", skillIndex);
+            // Click a few times to ensure you get the click
+            _logger.LogInformation("Use skill{SkillIndex}", skillIndex);
             ClickExtension.Click(x, y);
             Sleep(500);
-            ClickGameWindowCenter(); // 复位
+            ClickGameWindowCenter(); // reset
             return true;
         }
 
@@ -743,13 +743,13 @@ public class GeniusInvokationControl
     }
 
     /// <summary>
-    /// 使用技能（元素骰子不够的情况下，自动烧牌）
+    /// Use skills (if there are not enough elemental dice, cards will be burned automatically)
     /// </summary>
-    /// <param name="skillIndex">技能编号,从右往左数,从1开始</param>
-    /// <param name="diceCost">技能消耗骰子数</param>
-    /// <param name="elementalType">消耗骰子元素类型</param>
-    /// <param name="duel">对局对象</param>
-    /// <returns>手牌或者元素骰子是否充足</returns>
+    /// <param name="skillIndex">Skill number, counting from right to left, starting from 1</param>
+    /// <param name="diceCost">Skill consumption dice count</param>
+    /// <param name="elementalType">Consumption dice element type </param>
+    /// <param name="duel">Play against </param>
+    /// <returns> Whether the hand cards or elemental dice are sufficient </returns>
     public bool ActionPhaseAutoUseSkill(int skillIndex, int diceCost, ElementalType elementalType, Duel duel)
     {
         var dice9RetryCount = 0;
@@ -762,7 +762,7 @@ public class GeniusInvokationControl
             {
                 if (retryCount > 20)
                 {
-                    throw new System.Exception("骰子数量与预期不符，重试次数过多，可能出现了未知错误！");
+                    throw new System.Exception("The number of dice is not as expected. There are too many retries. An unknown error may have occurred!");
                 }
 
                 if (dCount == 9 && duel.CurrentDiceCount == 8 && diceStatus[ElementalType.Omni.ToLowerString()] > 0)
@@ -770,16 +770,16 @@ public class GeniusInvokationControl
                     dice9RetryCount++;
                     if (dice9RetryCount > 5)
                     {
-                        // 支援区存在 鲸井小弟 情况下骰子数量增加导致识别出错的问题 #1
-                        // 5次重试后仍然是9个骰子并且至少有一个万能骰子，出现多识别的情况是很稀少的，此时可以基本认为 支援区存在 鲸井小弟
-                        // TODO : 但是这个方法并不是100%准确，后续需要添加支援区判断
-                        _logger.LogInformation("期望的骰子数量8，应为开局期望，重试多次后累计实际识别9个骰子的情况为5次");
-                        duel.CurrentDiceCount = 9; // 修正当前骰子数量
+                        // The problem of identification errors caused by an increase in the number of dice when there is a Jingjing boy in the support area #1
+                        // After 5 retries, there are still 9 dice and at least one universal dice. It is very rare for multiple recognitions to occur. At this time, it can be basically considered that the support area exists. Brother Jingjing
+                        // TODO: However, this method is not 100% accurate. Support area judgment needs to be added in the future.
+                        _logger.LogInformation("The expected number of dice is 8, which should be the starting expectation. After retrying multiple times, the actual number of 9 dice recognized is 5 times.");
+                        duel.CurrentDiceCount = 9; // Correct the current number of dice
                         break;
                     }
                 }
 
-                _logger.LogInformation("当前骰子数量{Count}与期望的骰子数量{Expect}不相等，重试", dCount, duel.CurrentDiceCount);
+                _logger.LogInformation("The current number of dice{Count} is not equal to the expected number of dice{Expect}. Try again.", dCount, duel.CurrentDiceCount);
                 diceStatus = ActionPhaseDice();
                 retryCount++;
                 Sleep(1000);
@@ -796,34 +796,34 @@ public class GeniusInvokationControl
         {
             if (duel.CurrentCardCount < needSpecifyElementDiceCount)
             {
-                _logger.LogInformation("当前手牌数{Current}小于需要烧牌数量{Expect}，无法释放技能", duel.CurrentCardCount,
+                _logger.LogInformation("The current number of cards in hand {Current} is less than the number of cards required to be burned {Expect}, and the skill cannot be released.", duel.CurrentCardCount,
                     needSpecifyElementDiceCount);
                 return false;
             }
 
-            _logger.LogInformation("当前需要的元素骰子数量不足{Cost}个，还缺{Lack}个，当前手牌数{Current}，烧牌", diceCost,
+            _logger.LogInformation("The number of elemental dice currently required is less than {Cost}, and there is still {Lack}. The current number of cards in hand is {Current}, and cards are burned.", diceCost,
                 needSpecifyElementDiceCount, duel.CurrentCardCount);
 
             for (var i = 0; i < needSpecifyElementDiceCount; i++)
             {
-                _logger.LogInformation("- 烧第{Count}张牌", i + 1);
+                _logger.LogInformation("- Burn the {Count}th card", i + 1);
 
-                // 尝试对当前手牌从左往右依次进行烧牌
+                // Try to burn cards in the current hand from left to right
                 var tuned = ActionPhaseElementalTuningAlternatives(duel.CurrentCardCount);
                 if (!tuned)
                 {
-                    _logger.LogWarning("所有手牌尝试烧牌均失败，取消释放技能");
+                    _logger.LogWarning("All attempts to burn cards in the hand failed, and the release of skills was cancelled.");
                     return false;
                 }
 
-                Sleep(1000); // 烧牌动画
-                ClickGameWindowCenter(); // 复位
+                Sleep(1000); // Burning card animation
+                ClickGameWindowCenter(); // reset
                 Sleep(500);
                 duel.CurrentCardCount--;
-                // 最后一张牌的回正速度较慢，多等一会
+                // The speed of the last card's recovery is slower, please wait a little longer.
                 if (duel.CurrentCardCount <= 1)
                 {
-                    ClickGameWindowCenter(); // 复位
+                    ClickGameWindowCenter(); // reset
                     Sleep(500);
                 }
             }
@@ -833,7 +833,7 @@ public class GeniusInvokationControl
     }
 
     /// <summary>
-    /// 回合结束
+    /// end of round
     /// </summary>
     public void RoundEnd()
     {
@@ -841,28 +841,28 @@ public class GeniusInvokationControl
         ra.Find(GetRecognitionObject("RoundEndButton", ra), foundRectArea =>
         {
             foundRectArea.Click();
-            Sleep(1000); // 有弹出动画
+            Sleep(1000); // There is a pop-up animation
             foundRectArea.Click();
             Sleep(300);
         });
 
-        ClickGameWindowCenter(); // 复位
+        ClickGameWindowCenter(); // reset
     }
 
     /// <summary>
-    /// 是否是再角色出战选择界面
-    /// 可重试方法
+    /// Is it the character selection interface?
+    /// Retryable method
     /// </summary>
     public void IsInCharacterPickRetryThrowable()
     {
         if (!IsInCharacterPick())
         {
-            throw new RetryException("当前不在角色出战选择界面");
+            throw new RetryException("Currently not in the character selection interface");
         }
     }
 
     /// <summary>
-    /// 是否是再角色出战选择界面
+    /// Is it the character selection interface?
     /// </summary>
     /// <returns></returns>
     public bool IsInCharacterPick()
@@ -872,7 +872,7 @@ public class GeniusInvokationControl
     }
 
     /// <summary>
-    /// 是否是我的回合
+    /// is it my turn
     /// </summary>
     /// <returns></returns>
     public bool IsInMyAction()
@@ -882,7 +882,7 @@ public class GeniusInvokationControl
     }
 
     /// <summary>
-    /// 是否是对方的回合
+    /// Is it the opponent's turn?
     /// </summary>
     /// <returns></returns>
     public bool IsInOpponentAction()
@@ -892,7 +892,7 @@ public class GeniusInvokationControl
     }
 
     /// <summary>
-    /// 是否是回合结算阶段
+    /// Is it the round settlement stage?
     /// </summary>
     /// <returns></returns>
     public bool IsEndPhase()
@@ -902,7 +902,7 @@ public class GeniusInvokationControl
     }
 
     /// <summary>
-    /// 出战角色是否被打倒
+    /// Whether the character in battle was defeated
     /// </summary>
     /// <returns></returns>
     public bool IsActiveCharacterTakenOut()
@@ -912,14 +912,14 @@ public class GeniusInvokationControl
     }
 
     /// <summary>
-    /// 哪些出战角色被打倒了
+    /// Which characters in battle were defeated?
     /// </summary>
-    /// <returns>true 是已经被打倒</returns>
+    /// <returns>true means it has been defeated </returns>
     public bool[] WhatCharacterDefeated(List<Rect> rects)
     {
         if (rects == null || rects.Count != 3)
         {
-            throw new System.Exception("未能获取到我方角色卡位置");
+            throw new System.Exception("Failed to obtain the location of our character card");
         }
 
         using var greyMat = CaptureGameGreyMat();
@@ -942,7 +942,7 @@ public class GeniusInvokationControl
     }
 
     /// <summary>
-    /// 判断矩形是否重叠
+    /// Determine whether rectangles overlap
     /// </summary>
     /// <param name="rc1"></param>
     /// <param name="rc2"></param>
@@ -964,7 +964,7 @@ public class GeniusInvokationControl
     }
 
     /// <summary>
-    /// 是否对局完全结束
+    /// Is the game completely over?
     /// </summary>
     /// <returns></returns>
     public bool IsDuelEnd()
@@ -980,18 +980,18 @@ public class GeniusInvokationControl
     }
 
     /// <summary>
-    /// 等待我的回合
-    /// 我方角色可能在此期间阵亡
+    /// waiting for my turn
+    /// Our character may die during this period
     /// </summary>
     public void WaitForMyTurn(Duel duel, int waitTime = 0)
     {
         if (waitTime > 0)
         {
-            _logger.LogInformation("等待对方行动{Time}s", waitTime / 1000);
+            _logger.LogInformation("Wait for the other party to act{Time}s", waitTime / 1000);
             Sleep(waitTime);
         }
 
-        // 判断对方行动是否已经结束
+        // Determine whether the opponent's action has ended
         var retryCount = 0;
         var inMyActionCount = 0;
         while (true)
@@ -1004,7 +1004,7 @@ public class GeniusInvokationControl
                 }
                 else
                 {
-                    // 多延迟2s // 保证被击败提示已经完成显示
+                    // Multi-delay 2s // Ensure that the defeated prompt has been displayed
                     inMyActionCount++;
                     if (inMyActionCount == 3)
                     {
@@ -1014,39 +1014,39 @@ public class GeniusInvokationControl
             }
             else if (IsDuelEnd())
             {
-                throw new SoloTaskAbortException(SoloTaskResult.Success("对战已结束,停止自动打牌！"));
+                throw new SoloTaskAbortException(SoloTaskResult.Success("The battle is over, stop automatically playing cards!"));
             }
 
             retryCount++;
             if (retryCount >= 60)
             {
-                throw new System.Exception("等待对方行动超时,停止自动打牌！");
+                throw new System.Exception("Waiting for the opponent's action to time out and stop automatically playing cards!");
             }
 
-            _logger.LogInformation("对方仍在行动中,继续等待(次数{Count})...", retryCount);
+            _logger.LogInformation("The other party is still in action and continues to wait (number of times{Count})...", retryCount);
             Sleep(1000);
         }
     }
 
     /// <summary>
-    /// 等待对方回合 和 回合结束阶段
-    /// 我方角色可能在此期间阵亡
+    /// Waiting for the opponent's turn and the end of the turn phase
+    /// Our character may die during this period
     /// </summary>
     public void WaitOpponentAction(Duel duel)
     {
         var rd = new Random();
         Sleep(3000 + rd.Next(1, 1000));
-        // 判断对方行动是否已经结束
+        // Determine whether the opponent's action has ended
         var retryCount = 0;
         while (true)
         {
             if (IsInOpponentAction())
             {
-                _logger.LogInformation("对方仍在行动中,继续等待(次数{Count})...", retryCount);
+                _logger.LogInformation("The other party is still in action and continues to wait (number of times{Count})...", retryCount);
             }
             else if (IsEndPhase())
             {
-                _logger.LogInformation("正在回合结束阶段,继续等待(次数{Count})...", retryCount);
+                _logger.LogInformation("At the end of the round, continue to wait (number of times{Count})...", retryCount);
             }
             else if (IsInMyAction())
             {
@@ -1057,25 +1057,25 @@ public class GeniusInvokationControl
             }
             else if (IsDuelEnd())
             {
-                throw new SoloTaskAbortException(SoloTaskResult.Success("对战已结束,停止自动打牌！"));
+                throw new SoloTaskAbortException(SoloTaskResult.Success("The battle is over, stop automatically playing cards!"));
             }
             else
             {
-                // 至少走三次判断才能确定对方行动结束
+                // You must make at least three judgments to determine the end of the opponent's action.
                 if (retryCount > 2)
                 {
                     break;
                 }
                 else
                 {
-                    _logger.LogError("等待对方回合 和 回合结束阶段 时程序未识别到有效内容(次数{Count})...", retryCount);
+                    _logger.LogError("When waiting for the opponent's turn and the end of the turn phase, the program did not recognize valid content (number of times{Count})...", retryCount);
                 }
             }
 
             retryCount++;
             if (retryCount >= 60)
             {
-                throw new System.Exception("等待对方行动超时,停止自动打牌！");
+                throw new System.Exception("Waiting for the opponent's action to time out and stop automatically playing cards!");
             }
 
             Sleep(1000 + rd.Next(1, 500));
@@ -1083,13 +1083,13 @@ public class GeniusInvokationControl
     }
 
     /// <summary>
-    /// 角色被打败后要切换角色
+    /// After the character is defeated, you need to switch characters.
     /// </summary>
     /// <param name="duel"></param>
-    /// <exception cref="SoloTaskAbortException">后续策略中没有可切换且存活的角色时抛出，携带失败结果</exception>
+    /// <exception cref="SoloTaskAbortException">Thrown when there is no switchable and surviving character in the subsequent strategy, carrying the failure result </exception>
     public void DoWhenCharacterDefeated(Duel duel)
     {
-        _logger.LogInformation("当前出战角色被打败，需要选择新的出战角色");
+        _logger.LogInformation("The current combat character is defeated and a new combat character needs to be selected.");
         var defeatedArray = WhatCharacterDefeated(duel.CharacterCardRects);
 
         for (var i = defeatedArray.Length - 1; i >= 0; i--)
@@ -1101,7 +1101,7 @@ public class GeniusInvokationControl
         if (orderList.Count == 0)
         {
             throw new SoloTaskAbortException(SoloTaskResult.Failed("no_available_character",
-                "后续行动策略中,已经没有可切换且存活的角色了,结束自动打牌(建议添加更多行动)"));
+                "In the follow-up action strategy, there are no more switchable and surviving characters, so automatic card play ends (it is recommended to add more actions)"));
         }
 
         foreach (var j in orderList)
@@ -1114,16 +1114,16 @@ public class GeniusInvokationControl
         }
 
         ClickGameWindowCenter();
-        Sleep(2000); // 切人动画
+        Sleep(2000); // Cutting people animation
     }
 
     public void AppendCharacterStatus(Character character, Mat greyMat, int hp = -2)
     {
-        // 截取出战角色区域扩展，钳位到图像边界防止越界
+        // Expand the area of ​​the intercepted combat character and clamp it to the image boundary to prevent crossing the boundary.
         var charRect = new Rect(character.Area.X, character.Area.Y,
             character.Area.Width + 40, character.Area.Height + 10).ClampTo(greyMat);
         using var characterMat = new Mat(greyMat, charRect);
-        // 识别角色异常状态
+        // Identify character abnormal status
         var pCharacterStatusFreeze = MatchTemplateHelper.MatchTemplate(characterMat, _assets.CharacterStatusFreezeMat,
             TemplateMatchModes.CCoeffNormed);
         if (pCharacterStatusFreeze != new Point())
@@ -1138,19 +1138,19 @@ public class GeniusInvokationControl
             character.StatusList.Add(CharacterStatusEnum.Frozen);
         }
 
-        // 识别角色能量
+        // Identify character energy
         var energyPointList =
             MatchTemplateHelper.MatchTemplateMulti(characterMat, _assets.CharacterEnergyOnMat, 0.8);
         character.EnergyByRecognition = energyPointList.Count;
 
         character.Hp = hp;
 
-        _logger.LogInformation("当前出战{Character}", character);
+        _logger.LogInformation("Currently playing {Character}", character);
     }
 
     public Character WhichCharacterActiveWithRetry(Duel duel)
     {
-        // 检查角色是否被击败 // 这里又检查一次是因为最后一个角色存活的情况下，会自动出战
+        // Check if the character is defeated // Check again here because if the last character survives, it will automatically go into battle
         var defeatedArray = WhatCharacterDefeated(duel.CharacterCardRects);
         for (var i = defeatedArray.Length - 1; i >= 0; i--)
         {
@@ -1164,7 +1164,7 @@ public class GeniusInvokationControl
     {
         if (duel.CharacterCardRects == null || duel.CharacterCardRects.Count != 3)
         {
-            throw new System.Exception("未能获取到我方角色卡位置");
+            throw new System.Exception("Failed to obtain the location of our character card");
         }
 
         using var srcMat = CaptureGameMat();
@@ -1178,7 +1178,7 @@ public class GeniusInvokationControl
 
         using var kernel = Cv2.GetStructuringElement(MorphShapes.Rect, new OpenCvSharp.Size(15, 10),
             new OpenCvSharp.Point(-1, -1));
-        Cv2.Dilate(gray, gray, kernel); //膨胀
+        Cv2.Dilate(gray, gray, kernel); //Expansion
 
         Cv2.FindContours(gray, out var contours, out _, RetrievalModes.External,
             ContourApproximationModes.ApproxSimple, null);
@@ -1188,22 +1188,22 @@ public class GeniusInvokationControl
             // .Where(w => w.Width > 1 && w.Height >= 5)
             var rects = contours
                 .Select(Cv2.BoundingRect)
-                // 按照Y轴高度排序
+                // Sort by Y-axis height
                 .OrderBy(r => r.Y)
                 .ToList();
 
-            // 第一个和角色卡重叠的矩形
+            // The first rectangle that overlaps the character card
             foreach (var rect in rects)
             {
                 for (var i = 0; i < duel.CharacterCardRects.Count; i++)
                 {
-                    // 延长高度，确保能够相交
+                    // Extend height to ensure intersection
                     var rect1 = new Rect(rect.X, halfHeight + rect.Y, rect.Width + 20,
                         rect.Height + 20);
                     if (IsOverlap(rect1, duel.CharacterCardRects[i]) &&
                         halfHeight + rect.Y < duel.CharacterCardRects[i].Y)
                     {
-                        // 首个相交矩形就是出战角色
+                        // The first intersecting rectangle is the character in battle
                         duel.CurrentCharacter = duel.Characters[i + 1];
                         using var grayMat = new Mat();
                         Cv2.CvtColor(srcMat, grayMat, ColorConversionCodes.BGR2GRAY);
@@ -1227,44 +1227,44 @@ public class GeniusInvokationControl
             }
         }
 
-        throw new RetryException("未识别到个出战角色");
+        throw new RetryException("No combat characters were identified.");
     }
 
     public Character WhichCharacterActiveByHpOcr(Duel duel)
     {
         if (duel.CharacterCardRects == null || duel.CharacterCardRects.Count != 3)
         {
-            throw new System.Exception("未能获取到我方角色卡位置");
+            throw new System.Exception("Failed to obtain the location of our character card");
         }
 
         using var imageRegion = _runtime.CaptureToRectArea();
 
-        var hpArray = new int[3]; // 1 代表未出战 2 代表出战
+        var hpArray = new int[3]; // 1 means not playing 2 means playing
         for (var i = 0; i < duel.CharacterCardRects.Count; i++)
         {
             if (duel.Characters[i + 1].IsDefeated)
             {
-                // 已经被击败的角色肯定未出战
+                // Characters that have been defeated must not appear in battle
                 hpArray[i] = 1;
                 continue;
             }
 
             var cardRect = duel.CharacterCardRects[i];
-            // 未出战角色的hp区域
+            // The HP area of ​​the character who is not in battle
             using var hpMat = new Mat(imageRegion.SrcMat, new Rect(cardRect.X + _config.CharacterCardExtendHpRect.X,
                 cardRect.Y + _config.CharacterCardExtendHpRect.Y,
                 _config.CharacterCardExtendHpRect.Width, _config.CharacterCardExtendHpRect.Height));
             var text = OcrFactory.Paddle.Ocr(hpMat);
             //Cv2.ImWrite($"log\\hp_n_{i}.jpg", hpMat);
-            Debug.WriteLine($"角色{i}未出战HP位置识别结果{text}");
+            Debug.WriteLine($"Character {i} did not participate in the battle. HP position identification result {text}");
             if (!string.IsNullOrWhiteSpace(text))
             {
-                // 说明这个角色未出战
+                // It means that this character has not played in the battle
                 hpArray[i] = 1;
             }
             else
             {
-                // 出战角色 HP 区域向上偏移，钳位到图像边界防止越界
+                // The HP area of ​​the character in battle is shifted upward and clamped to the image boundary to prevent crossing the boundary.
                 var activeHpRect = new Rect(
                     cardRect.X + _config.CharacterCardExtendHpRect.X,
                     cardRect.Y + _config.CharacterCardExtendHpRect.Y - _config.ActiveCharacterCardSpace,
@@ -1273,7 +1273,7 @@ public class GeniusInvokationControl
                 using var activeHpMat = new Mat(imageRegion.SrcMat, activeHpRect);
                 text = OcrFactory.Paddle.Ocr(activeHpMat);
                 //Cv2.ImWrite($"log\\hp_active_{i}.jpg", hpMat);
-                Debug.WriteLine($"角色{i}出战HP位置识别结果{text}");
+                Debug.WriteLine($"Character {i} appears in battle and HP position identification result {text}");
                 if (!string.IsNullOrWhiteSpace(text))
                 {
                     var hp = -2;
@@ -1292,16 +1292,16 @@ public class GeniusInvokationControl
 
         if (hpArray.Count(x => x == 1) == 2)
         {
-            // 找到并不等1的
+            // Find the ones that are not equal to 1
             var index = hpArray.ToList().FindIndex(x => x != 1);
-            Debug.WriteLine($"通过OCR HP的方式没有识别到出战角色，但是通过排除法确认角色{index + 1}处于出战状态！");
+            Debug.WriteLine($"The character participating in the battle was not identified through the OCR HP method, but the character was confirmed through the elimination method.{index + 1}In a state of war!");
             duel.CurrentCharacter = duel.Characters[index + 1];
             AppendCharacterStatus(duel.CurrentCharacter, imageRegion.CacheGreyMat);
             return duel.CurrentCharacter;
         }
 
-        // 上面判断失效
-        _logger.LogWarning("通过OCR HP的方式未识别到出战角色 {Array}", hpArray);
+        // The above judgment is invalid
+        _logger.LogWarning("The character participating in the battle was not recognized through OCR HP {Array}", hpArray);
         return NewRetry.Do(() => WhichCharacterActiveByHpWord(duel), TimeSpan.FromSeconds(0.3), 2);
     }
 
@@ -1326,7 +1326,7 @@ public class GeniusInvokationControl
     }
 
     /// <summary>
-    /// 通过OCR识别当前骰子数量
+    /// Identify the current number of dice through OCR
     /// </summary>
     /// <returns></returns>
     public int GetDiceCountByOcr()
@@ -1352,7 +1352,7 @@ public class GeniusInvokationControl
             .Replace("⑮", "15");
         if (string.IsNullOrWhiteSpace(text))
         {
-            _logger.LogWarning("通过OCR识别当前骰子数量结果为空,无影响");
+            _logger.LogWarning("The result of identifying the current number of dice through OCR is empty, which has no effect.");
 #if DEBUG
             Cv2.ImWrite($"log\\dice_count_empty{DateTime.Now:yyyy-MM-dd HH：mm：ss：ffff}.jpg", diceCountMap);
 #endif
@@ -1360,12 +1360,12 @@ public class GeniusInvokationControl
         }
         else if (RegexHelper.FullNumberRegex().IsMatch(text))
         {
-            _logger.LogInformation("通过OCR识别当前骰子数量: {Text}", text);
+            _logger.LogInformation("Identify the current number of dice through OCR: {Text}", text);
             return int.Parse(text);
         }
         else
         {
-            _logger.LogWarning("通过OCR识别当前骰子结果: {Text}", text);
+            _logger.LogWarning("Identify the current dice result via OCR: {Text}", text);
 #if DEBUG
             Cv2.ImWrite($"log\\dice_count_error_{DateTime.Now:yyyy-MM-dd HH：mm：ss：ffff}.jpg", diceCountMap);
 #endif

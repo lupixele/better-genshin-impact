@@ -7,9 +7,9 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.GameTask.Runtime.Win32;
 
 /// <summary>
-/// 本机 Win32 游戏窗口。
+/// Native Win32 game window.
 /// <para>
-/// 必须在 UI 线程创建和释放：WinEventHook 需要安装线程的消息循环来投递事件，解除钩子也要在同一线程上进行。
+/// Must be created and released on the UI thread: WinEventHook needs to install the thread's message loop to deliver events, and the hook must also be released on the same thread.
 /// </para>
 /// </summary>
 public class Win32GameWindow : IGameWindow
@@ -19,14 +19,14 @@ public class Win32GameWindow : IGameWindow
     private const uint EventObjectLocationChange = 0x800B;
 
     /// <summary>
-    /// WINEVENT_OUTOFCONTEXT：事件经安装线程的消息循环异步投递，回调不会在 SetWindowPos 等调用中同步重入
+    /// WINEVENT_OUTOFCONTEXT: The event is delivered asynchronously through the message loop of the installation thread, and the callback will not re-enter synchronously in calls such as SetWindowPos.
     /// </summary>
     private const User32.WINEVENT OutOfContext = 0;
 
     private readonly Process _process;
 
     /// <summary>
-    /// 持有委托引用，防止被 GC 回收后钩子回调到已释放的函数指针
+    /// Hold the delegate reference to prevent the hook from calling back to the released function pointer after being recycled by GC
     /// </summary>
     private readonly User32.WinEventProc _winEventProc;
 
@@ -38,16 +38,16 @@ public class Win32GameWindow : IGameWindow
     {
         if (hWnd == IntPtr.Zero)
         {
-            throw new ArgumentException("游戏窗口句柄为空", nameof(hWnd));
+            throw new ArgumentException("Game window handle is empty", nameof(hWnd));
         }
 
         Handle = hWnd;
-        _process = SystemControl.GetProcessByHandle(hWnd) ?? throw new ArgumentException("通过句柄获取游戏进程失败");
+        _process = SystemControl.GetProcessByHandle(hWnd) ?? throw new ArgumentException("Failed to obtain game process through handle");
         ProcessId = _process.Id;
         ProcessName = _process.ProcessName;
 
-        // 只订阅窗口所属进程的事件：不再接收全系统的 LOCATIONCHANGE（光标、插入符移动也会触发），
-        // 也不需要 SKIPOWNPROCESS / SKIPOWNTHREAD，窗口与 BetterGI 同进程时（网页版宿主）同样能收到
+        // Only subscribe to events of the process to which the window belongs: no longer receive system-wide LOCATIONCHANGE (cursor and caret movement will also trigger),
+        // There is no need for SKIPOWNPROCESS / SKIPOWNTHREAD. When the window is in the same process as BetterGI (web version host), it can also be received.
         _winEventProc = OnWinEvent;
         _hookMoveSize = User32.SetWinEventHook(EventSystemMoveSizeStart, EventSystemMoveSizeEnd, default,
             _winEventProc, (uint)ProcessId, 0, OutOfContext);
@@ -60,7 +60,7 @@ public class Win32GameWindow : IGameWindow
     public int ProcessId { get; }
 
     /// <summary>
-    /// 游戏进程名，用于按进程判断前台、查找和关闭游戏
+    /// Game process name, used to determine the foreground, find and close the game by process
     /// </summary>
     public string ProcessName { get; }
 
@@ -80,7 +80,7 @@ public class Win32GameWindow : IGameWindow
             }
             catch (Win32Exception)
             {
-                // 无权查询退出状态时按存活处理，避免误停截图器
+                // If you do not have the right to query the exit status, it will be treated as alive to avoid accidentally stopping the screenshot.
                 return true;
             }
         }
@@ -99,7 +99,7 @@ public class Win32GameWindow : IGameWindow
     private void OnWinEvent(User32.HWINEVENTHOOK hWinEventHook, uint @event, HWND hwnd, int idObject, int idChild,
         uint dwEventThread, uint dwmsEventTime)
     {
-        // idObject == 0 (OBJID_WINDOW)：窗口本身，排除光标、插入符等子对象
+        // idObject == 0 (OBJID_WINDOW): the window itself, excluding sub-objects such as the cursor and caret
         if (idObject != 0 || hwnd.DangerousGetHandle() != Handle)
         {
             return;

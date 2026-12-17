@@ -1,4 +1,4 @@
-﻿using OpenCvSharp;
+using OpenCvSharp;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -9,7 +9,7 @@ namespace BetterGenshinImpact.Core.Recognition.OpenCv;
 public class CommonRecognition
 {
     /// <summary>
-    ///     寻找游戏内按钮
+    ///     Find the in-game button
     /// </summary>
     /// <param name="srcMat"></param>
     /// <returns></returns>
@@ -25,7 +25,7 @@ public class CommonRecognition
             Cv2.Threshold(src, src, 0, 255, ThresholdTypes.Binary);
             //var kernel = Cv2.GetStructuringElement(MorphShapes.Rect, new OpenCvSharp.Size(20, 20),
             //    new OpenCvSharp.Point(-1, -1));
-            //Cv2.Dilate(src, src, kernel); //膨胀
+            //Cv2.Dilate(src, src, kernel); //expansion
 
             Cv2.FindContours(src, out var contours, out _, RetrievalModes.External,
                 ContourApproximationModes.ApproxSimple);

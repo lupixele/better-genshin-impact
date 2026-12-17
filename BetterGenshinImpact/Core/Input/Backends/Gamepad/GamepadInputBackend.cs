@@ -3,7 +3,7 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.Core.Input.Backends.Gamepad;
 
 /// <summary>
-/// 手柄后端（预留，未实现）。前后台返回同一个通道，所有操作都 warn 后忽略。
+/// Handle backend (reserved, not implemented). The front and backends return to the same channel, and all operations are ignored after warning.
 /// </summary>
 public sealed class GamepadInputBackend : IInputBackend
 {
@@ -23,18 +23,18 @@ public sealed class GamepadInputBackend : IInputBackend
 }
 
 /// <summary>
-/// 手柄通道（预留，未实现）。
-/// <para>实现时的约定：</para>
+/// Handle channel (reserved, not implemented).
+/// <para>Convention when implementing: </para>
 /// <list type="bullet">
-/// <item>覆写 SimulateAction，把 GIActions 直接映射成手柄输入；</item>
-/// <item>键盘按键按键位配置反查成 GIActions 再映射；</item>
-/// <item>MoveMouseBy 映射到右摇杆，是阻塞调用；</item>
-/// <item>原始鼠标按键和 MoveMouseTo 都 warn 后忽略。坐标点击由“移动 + 左键”两步组成，只忽略移动的话，左键会被映射成普攻。</item>
+/// <item>Override SimulateAction and map GIActions directly to handle input; </item>
+/// <item>The key position configuration of the keyboard keys is checked into GIActions and then mapped; </item>
+/// <item>MoveMouseBy is mapped to the right joystick and is a blocking call; </item>
+/// <item>The original mouse button and MoveMouseTo are both warned and ignored. Coordinate click consists of two steps: "move + left click". If you only ignore movement, the left click will be mapped to a basic attack. </item>
 /// </list>
 /// </summary>
 internal sealed class GamepadChannel : InputChannelBase
 {
-    private const string NotImplemented = "手柄后端未实现";
+    private const string NotImplemented = "The handle backend is not implemented";
 
     protected override void OnKeyDown(User32.VK key) => WarnUnsupported(NotImplemented);
 
@@ -49,7 +49,7 @@ internal sealed class GamepadChannel : InputChannelBase
     protected override void OnScroll(int clicks) => WarnUnsupported(NotImplemented);
 
     /// <summary>
-    /// 未实现时没有真正按下的键
+    /// When not implemented there is no actual pressed key
     /// </summary>
     public override bool IsKeyDown(User32.VK key) => false;
 

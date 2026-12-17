@@ -13,24 +13,24 @@ using System.Threading;
 namespace BetterGenshinImpact.GameTask.Common.BgiVision;
 
 /// <summary>
-/// 模仿OpenCv的静态类
-/// 用于原神的各类识别与控制操作
+/// Static class that imitates OpenCv
+/// Used for various identification and control operations of Genshin Impact
 ///
-/// 此处主要是对游戏内的一些状态进行识别
+/// This is mainly to identify some states in the game
 /// </summary>
 public static partial class Bv
 {
     /// <summary>
-    /// 配置根。Bv 是静态识别方法集合，没有创建方可以传参，暂时读静态入口（见 task-context-removal.md 第 5 节）
+    /// Configure root. Bv is a collection of static identification methods. No creator can pass parameters and temporarily read the static entry (see section 5 of task-context-removal.md)
     /// </summary>
     private static AllConfig Config => ConfigService.Config!;
 
     /// <summary>
-    /// 通用方法：查找识别对象，如果存在则点击
+    /// General method: Find the identified object and click if it exists
     /// </summary>
-    /// <param name="captureRa">截图区域</param>
-    /// <param name="ro">识别对象</param>
-    /// <returns>是否找到并点击</returns>
+    /// <param name="captureRa">Screenshot area</param>
+    /// <param name="ro">Recognize object</param>
+    /// <returns>Find and click </returns>
     public static bool FindAndClick(ImageRegion captureRa, RecognitionObject ro)
     {
         var ra = captureRa.Find(ro);
@@ -44,24 +44,24 @@ public static partial class Bv
     }
 
     /// <summary>
-    /// 在整个游戏画面中按指定范围查找元素并点击
+    /// Find elements in the entire game screen in a specified range and click on them
     /// </summary>
-    /// <param name="captureRa">整个游戏画面的截图区域</param>
-    /// <param name="objectName">识别对象名称</param>
-    /// <param name="searchRect">可选的局部搜索区域，坐标相对于整个游戏画面</param>
-    /// <returns>是否找到并点击</returns>
+    /// <param name="captureRa">Screenshot area of ​​the entire game screen</param>
+    /// <param name="objectName">Recognition object name</param>
+    /// <param name="searchRect"> Optional local search area, coordinates relative to the entire game screen </param>
+    /// <returns>Find and click </returns>
     private static bool FindElementAndClick(ImageRegion captureRa, string objectName, Rect? searchRect = null)
     {
-        // ------- 这段后续要注释掉 ------------
-        // 整帧尺寸由区域树推导，与绑定时的 ScaleMax1080PCaptureRect 一致
+        // ------- This paragraph needs to be commented out ------------
+        // The entire frame size is derived from the region tree and is consistent with ScaleMax1080PCaptureRect when binding
         var expectedCaptureRect = captureRa.GetScaleMax1080PFrameSize();
         if (captureRa.Width != expectedCaptureRect.Width || captureRa.Height != expectedCaptureRect.Height)
         {
             throw new ArgumentException(
-                $"captureRa 必须是整个游戏画面的截图区域，预期尺寸为 {expectedCaptureRect.Width}x{expectedCaptureRect.Height}，实际尺寸为 {captureRa.Width}x{captureRa.Height}。局部搜索请通过 searchRect 传入。",
+                $"captureRa must be the screenshot area of ​​the entire game screen. The expected size is {expectedCaptureRect.Width}x{expectedCaptureRect.Height} and the actual size is {captureRa.Width}x{captureRa.Height}. For local search, please pass in searchRect.",
                 nameof(captureRa));
         }
-        // ------- 这段后续要注释掉 ------------
+        // ------- This paragraph needs to be commented out ------------
 
         var ro = ElementRecognition.Get(objectName, captureRa);
         if (searchRect is { } rect)
@@ -85,82 +85,82 @@ public static partial class Bv
     }
 
     /// <summary>
-    /// 点击减少按钮
+    /// Click the reduce button
     /// </summary>
-    /// <param name="captureRa">整个游戏画面的截图区域</param>
-    /// <param name="searchRect">可选的局部搜索区域，坐标相对于整个游戏画面</param>
+    /// <param name="captureRa">Screenshot area of ​​the entire game screen</param>
+    /// <param name="searchRect"> Optional local search area, coordinates relative to the entire game screen </param>
     /// <returns></returns>
     public static bool ClickReduceButton(ImageRegion captureRa, Rect? searchRect = null)
         => FindElementAndClick(captureRa, "Keyreduce", searchRect);
 
     /// <summary>
-    /// 点击增加按钮
+    /// Click the add button
     /// </summary>
-    /// <param name="captureRa">整个游戏画面的截图区域</param>
-    /// <param name="searchRect">可选的局部搜索区域，坐标相对于整个游戏画面</param>
+    /// <param name="captureRa">Screenshot area of ​​the entire game screen</param>
+    /// <param name="searchRect"> Optional local search area, coordinates relative to the entire game screen </param>
     /// <returns></returns>
     public static bool ClickAddButton(ImageRegion captureRa, Rect? searchRect = null)
         => FindElementAndClick(captureRa, "Keyincrease", searchRect);
 
     /// <summary>
-    /// 点击白色确认按钮
+    /// Click the white confirm button
     /// </summary>
-    /// <param name="captureRa">整个游戏画面的截图区域</param>
-    /// <param name="searchRect">可选的局部搜索区域，坐标相对于整个游戏画面</param>
+    /// <param name="captureRa">Screenshot area of ​​the entire game screen</param>
+    /// <param name="searchRect"> Optional local search area, coordinates relative to the entire game screen </param>
     /// <returns></returns>
     public static bool ClickWhiteConfirmButton(ImageRegion captureRa, Rect? searchRect = null)
         => FindElementAndClick(captureRa, "BtnWhiteConfirm", searchRect);
 
     /// <summary>
-    /// 点击白色取消按钮
+    /// Click the white cancel button
     /// </summary>
-    /// <param name="captureRa">整个游戏画面的截图区域</param>
-    /// <param name="searchRect">可选的局部搜索区域，坐标相对于整个游戏画面</param>
+    /// <param name="captureRa">Screenshot area of ​​the entire game screen</param>
+    /// <param name="searchRect"> Optional local search area, coordinates relative to the entire game screen </param>
     /// <returns></returns>
     public static bool ClickWhiteCancelButton(ImageRegion captureRa, Rect? searchRect = null)
         => FindElementAndClick(captureRa, "BtnWhiteCancel", searchRect);
 
     /// <summary>
-    /// 点击黑色确认按钮
+    /// Click the black confirm button
     /// </summary>
-    /// <param name="captureRa">整个游戏画面的截图区域</param>
-    /// <param name="searchRect">可选的局部搜索区域，坐标相对于整个游戏画面</param>
+    /// <param name="captureRa">Screenshot area of ​​the entire game screen</param>
+    /// <param name="searchRect"> Optional local search area, coordinates relative to the entire game screen </param>
     /// <returns></returns>
     public static bool ClickBlackConfirmButton(ImageRegion captureRa, Rect? searchRect = null)
         => FindElementAndClick(captureRa, "BtnBlackConfirm", searchRect);
 
     /// <summary>
-    /// 点击黑色取消按钮
+    /// Click the black cancel button
     /// </summary>
-    /// <param name="captureRa">整个游戏画面的截图区域</param>
-    /// <param name="searchRect">可选的局部搜索区域，坐标相对于整个游戏画面</param>
+    /// <param name="captureRa">Screenshot area of ​​the entire game screen</param>
+    /// <param name="searchRect"> Optional local search area, coordinates relative to the entire game screen </param>
     /// <returns></returns>
     public static bool ClickBlackCancelButton(ImageRegion captureRa, Rect? searchRect = null)
         => FindElementAndClick(captureRa, "BtnBlackCancel", searchRect);
 
     /// <summary>
-    /// 点击联机确认按钮
+    /// Click the online confirmation button
     /// </summary>
-    /// <param name="captureRa">整个游戏画面的截图区域</param>
-    /// <param name="searchRect">可选的局部搜索区域，坐标相对于整个游戏画面</param>
+    /// <param name="captureRa">Screenshot area of ​​the entire game screen</param>
+    /// <param name="searchRect"> Optional local search area, coordinates relative to the entire game screen </param>
     /// <returns></returns>
     public static bool ClickOnlineYesButton(ImageRegion captureRa, Rect? searchRect = null)
         => FindElementAndClick(captureRa, "BtnOnlineYes", searchRect);
 
     /// <summary>
-    /// 点击联机取消按钮
+    /// Click the Online Cancel button
     /// </summary>
-    /// <param name="captureRa">整个游戏画面的截图区域</param>
-    /// <param name="searchRect">可选的局部搜索区域，坐标相对于整个游戏画面</param>
+    /// <param name="captureRa">Screenshot area of ​​the entire game screen</param>
+    /// <param name="searchRect"> Optional local search area, coordinates relative to the entire game screen </param>
     /// <returns></returns>
     public static bool ClickOnlineNoButton(ImageRegion captureRa, Rect? searchRect = null)
         => FindElementAndClick(captureRa, "BtnOnlineNo", searchRect);
 
     /// <summary>
-    /// 点击确认按钮（优先点击白色背景的确认按钮）
+    /// Click the confirmation button (first click the confirmation button with a white background)
     /// </summary>
-    /// <param name="captureRa">整个游戏画面的截图区域</param>
-    /// <param name="searchRect">可选的局部搜索区域，坐标相对于整个游戏画面</param>
+    /// <param name="captureRa">Screenshot area of ​​the entire game screen</param>
+    /// <param name="searchRect"> Optional local search area, coordinates relative to the entire game screen </param>
     /// <returns></returns>
     public static bool ClickConfirmButton(ImageRegion captureRa, Rect? searchRect = null)
     {
@@ -168,10 +168,10 @@ public static partial class Bv
     }
 
     /// <summary>
-    /// 点击取消按钮（优先点击白色背景的确认按钮）
+    /// Click the Cancel button (first click the Confirm button with a white background)
     /// </summary>
-    /// <param name="captureRa">整个游戏画面的截图区域</param>
-    /// <param name="searchRect">可选的局部搜索区域，坐标相对于整个游戏画面</param>
+    /// <param name="captureRa">Screenshot area of ​​the entire game screen</param>
+    /// <param name="searchRect"> Optional local search area, coordinates relative to the entire game screen </param>
     /// <returns></returns>
     public static bool ClickCancelButton(ImageRegion captureRa, Rect? searchRect = null)
     {
@@ -179,7 +179,7 @@ public static partial class Bv
     }
 
     /// <summary>
-    /// 找到交互按钮
+    /// Find the interaction button
     /// </summary>
     /// <param name="captureRa"></param>
     /// <param name="text"></param>
@@ -204,7 +204,7 @@ public static partial class Bv
 
             foreach (var item in list)
             {
-                // 所有匹配成功才算成功
+                // All matches are considered successful
                 var success = true;
                 foreach (var t in text)
                 {
@@ -221,7 +221,7 @@ public static partial class Bv
     }
 
     /// <summary>
-    /// 找到交互按钮并点击
+    /// Find the interaction button and click
     /// </summary>
     /// <param name="captureRa"></param>
     /// <param name="text"></param>

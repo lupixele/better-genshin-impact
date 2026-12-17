@@ -21,62 +21,62 @@ using Microsoft.Extensions.Logging;
 namespace BetterGenshinImpact.Core.Plugins.Hosting;
 
 /// <summary>
-/// 插件宿主：发现 Plugins 目录下的插件，加载程序集，启用、停用（不需要重启），安装、卸载。
-/// 启用时把插件程序集中的实现交给 <see cref="PluggableRegistry"/>、界面语言交给 <see cref="I18nService"/>、游戏语言交给 <see cref="GameTextService"/>，停用时移除；不直接调用其他业务代码。
+/// Plug-in host: Discover plug-ins in the Plugins directory, load assemblies, enable, disable (no restart required), install, and uninstall.
+/// When enabled, the implementation of the plug-in assembly is handed over to <see cref="PluggableRegistry"/>, the interface language is handed over to <see cref="I18nService"/>, and the game language is handed over to <see cref="GameTextService"/>, and removed when deactivated; other business codes are not directly called.
 /// </summary>
 /// <remarks>
-/// 宿主内部类型，不承诺兼容，插件不要使用。除标明的方法外只在界面线程调用。
-/// 设计见 Docs/design/plugin-system.md 第 10、11、14 节，界面语言见 Docs/design/ui-language-plugin.md。
+/// Host internal type, no compatibility is promised, plug-ins should not be used. Except for the marked methods, they are only called on the interface thread.
+/// See Sections 10, 11, and 14 of Docs/design/plugin-system.md for design, and Docs/design/ui-language-plugin.md for interface language.
 /// </remarks>
 public sealed class PluginManager
 {
     /// <summary>
-    /// 清单文件名。
+    /// Manifest file name.
     /// </summary>
     private const string ManifestFileName = "plugin.json";
 
     /// <summary>
-    /// 可插拔能力注册表。
+    /// Pluggable capabilities registry.
     /// </summary>
     private readonly PluggableRegistry _registry;
 
     /// <summary>
-    /// 插件配置：启用列表。
+    /// Plugin configuration: enable list.
     /// </summary>
     private readonly PluginConfig _config;
 
     /// <summary>
-    /// 推迟到下次启动的删除，用于卸载已加载的插件。
+    /// Postpone deletion until next startup, used to uninstall loaded plugins.
     /// </summary>
     private readonly PendingCleanupStore _cleanup;
 
     /// <summary>
-    /// 界面多语言服务，登记插件提供的界面语言。
+    /// Interface multi-language service, register the interface language provided by the plug-in.
     /// </summary>
     private readonly I18nService _i18n;
 
     /// <summary>
-    /// 游戏文本服务，登记插件提供的游戏语言。
+    /// Game text service, registers the game language provided by the plug-in.
     /// </summary>
     private readonly GameTextService _gameText;
 
     /// <summary>
-    /// 日志。
+    /// log.
     /// </summary>
     private readonly ILogger<PluginManager> _logger;
 
     /// <summary>
-    /// 判断主程序能否提供某个程序集，所有插件共用。
+    /// Determine whether the main program can provide a certain assembly, which is shared by all plug-ins.
     /// </summary>
     private readonly HostAssemblyResolver _hostAssemblies = new();
 
     /// <summary>
-    /// 是否已执行启动流程。
+    /// Whether the startup process has been executed.
     /// </summary>
     private bool _initialized;
 
     /// <summary>
-    /// 创建插件宿主。
+    /// Create a plug-in host.
     /// </summary>
     public PluginManager(PluggableRegistry registry, AllConfig config, PendingCleanupStore cleanup,
         I18nService i18n, GameTextService gameText, ILogger<PluginManager> logger)
@@ -92,23 +92,23 @@ public sealed class PluginManager
     }
 
     /// <summary>
-    /// 插件目录，即程序目录下的 Plugins。
+    /// Plug-in directory, that is, Plugins under the program directory.
     /// </summary>
     public string PluginsDirectory { get; }
 
     /// <summary>
-    /// 已发现的插件，按名称排列。只在界面线程修改。
+    /// Discovered plugins, sorted by name. Only modified in the interface thread.
     /// </summary>
     public ObservableCollection<PluginEntry> Plugins { get; } = [];
 
     /// <summary>
-    /// 是否可以安装、卸载插件。只有主实例可以：其他实例可能正在使用插件文件。
+    /// Whether it is possible to install and uninstall plug-ins. Only the master instance can: other instances may be using plugin files.
     /// </summary>
     public bool CanManagePackages => InstanceBootstrap.Current?.Context.IsRoot == true;
 
     /// <summary>
-    /// 启动流程：主实例先应用待替换的升级文件，然后扫描插件目录，按配置启用插件。
-    /// 在主窗口创建前、界面线程上调用。单个插件失败只影响它自己。
+    /// Startup process: The master instance first applies the upgrade file to be replaced, then scans the plug-in directory and enables the plug-in according to the configuration.
+    /// Called on the interface thread before the main window is created. Failure of a single plug-in only affects itself.
     /// </summary>
     public void Initialize()
     {
@@ -132,35 +132,35 @@ public sealed class PluginManager
             }
             else
             {
-                // 插件目录可能被临时移走，保留启用记录，放回后自动恢复
-                _logger.LogWarning("已启用的插件 {Id} 不存在，跳过", id);
+                // The plug-in directory may be temporarily moved, and the activation record will be retained and will be automatically restored after being put back.
+                _logger.LogWarning("Enabled plugin {Id} does not exist, skip", id);
             }
         }
 
-        // 所选界面语言来自未启用的插件时只回退为简体中文，不提示
+        // When the selected interface language comes from an unenabled plug-in, it will only fall back to Simplified Chinese without prompting.
         if (_i18n.IsFallback)
         {
-            _logger.LogInformation("界面语言 {Language} 不可用，使用简体中文", _i18n.CurrentLanguage);
+            _logger.LogInformation("Interface language {Language} Not available, use Simplified Chinese", _i18n.CurrentLanguage);
         }
 
-        // 所选游戏语言来自未启用的插件时同样只回退，配置不变，插件启用后自动生效
+        // When the selected game language comes from an unenabled plug-in, it will also only fall back and the configuration will not change. It will automatically take effect after the plug-in is enabled.
         var gameLanguage = GameTextService.CurrentLanguage;
         if (!_gameText.IsAvailable(gameLanguage))
         {
-            _logger.LogWarning("游戏语言 {Language} 不可用，识别使用 {Effective} 的游戏文本，请在设置中确认游戏语言或启用对应的语言插件",
+            _logger.LogWarning("Game language {Language} is not available. To identify the game text using {Effective}, please confirm the game language in the settings or enable the corresponding language plug-in.",
                 gameLanguage, _gameText.GetEffectiveLanguage(gameLanguage));
         }
     }
 
     /// <summary>
-    /// 重新扫描插件目录：发现新插件，刷新未加载插件的清单与兼容性。只读清单，不加载程序集。
-    /// 已加载的插件保留原条目，程序集不会被替换。
+    /// Rescan the plug-in directory: discover new plug-ins, refresh the list and compatibility of unloaded plug-ins. Read only the manifest, do not load the assembly.
+    /// Loaded plug-ins retain their original entries and assemblies are not replaced.
     /// </summary>
     public void Refresh()
     {
         var existing = Plugins.ToDictionary(p => p.Directory, StringComparer.OrdinalIgnoreCase);
         var result = new List<PluginEntry>();
-        // 已加载的插件先占用标识：它们的程序集已在进程中，后发现的同标识插件视为重复
+        // Loaded plug-ins occupy the identity first: their assemblies are already in the process, and plug-ins with the same identity found later are considered duplicates.
         var claimed = new HashSet<string>(Plugins.Where(p => p.IsLoaded).Select(p => p.Manifest.Id), StringComparer.Ordinal);
 
         foreach (var directory in EnumeratePluginDirectories())
@@ -183,7 +183,7 @@ public sealed class PluginManager
             result.Add(entry);
         }
 
-        // 已加载但目录已不存在的插件（例如被手动删除）继续保留，直到进程退出
+        // Plugins that are loaded but whose directory no longer exists (e.g. were manually deleted) remain until the process exits
         result.AddRange(Plugins.Where(p => p.IsLoaded && !result.Contains(p)));
 
         Plugins.Clear();
@@ -194,10 +194,10 @@ public sealed class PluginManager
     }
 
     /// <summary>
-    /// 启用插件：首次启用时加载程序集，然后把其中的实现交给注册表、界面语言交给多语言服务，并写入启用列表。
-    /// 保存的选择指向该插件时，下一次调用即切换过去。
+    /// Enabling the plug-in: Load the assembly when it is enabled for the first time, and then hand over the implementation to the registry and the interface language to the multi-language service, and write it into the enablement list.
+    /// When the saved selection points to this plug-in, the next call will switch to it.
     /// </summary>
-    /// <returns>是否启用成功；失败时 <see cref="PluginEntry.Error"/> 记录原因。</returns>
+    /// <returns> Whether the activation is successful; if it fails, <see cref="PluginEntry.Error"/> record the reason. </returns>
     public bool Enable(PluginEntry entry)
     {
         if (entry.State == PluginState.Enabled)
@@ -220,7 +220,7 @@ public sealed class PluginManager
 
             var runtime = entry.Runtime!;
             entry.Implementations = _registry.AddPluginAssembly(id, entry.Manifest.Name, runtime.Assembly, runtime.Services);
-            // 界面语言、游戏语言在实现登记成功后登记；当前界面语言由该插件提供时界面立即刷新，游戏语言在下次启动任务时生效
+            // The interface language and game language are registered after successful registration; when the current interface language is provided by the plug-in, the interface is refreshed immediately, and the game language takes effect the next time the task is started.
             _i18n.AddPluginLanguages(id, runtime.UiLanguages);
             entry.UiLanguages = runtime.UiLanguages;
             _gameText.AddPluginLanguages(id, runtime.GameLanguages);
@@ -232,7 +232,7 @@ public sealed class PluginManager
                 _config.EnabledPlugins.Add(id);
             }
 
-            _logger.LogInformation("已启用插件 {Id} {Version}，提供 {Count} 个实现、{UiLanguageCount} 种界面语言、{GameLanguageCount} 种游戏语言",
+            _logger.LogInformation("Plugins {Id} {Version} enabled, providing {Count} implementations, {UiLanguageCount} interface languages, {GameLanguageCount} game languages",
                 id, entry.Manifest.Version, entry.Implementations.Count, entry.UiLanguages.Count, entry.GameLanguages.Count);
             return true;
         }
@@ -240,14 +240,14 @@ public sealed class PluginManager
         {
             entry.State = PluginState.LoadFailed;
             entry.Error = e.GetBaseException().Message;
-            _logger.LogError(e, "启用插件 {Id} 失败", id);
+            _logger.LogError(e, "Enabling plugin {Id} failed", id);
             return false;
         }
     }
 
     /// <summary>
-    /// 停用插件：移除它的界面语言和游戏语言；注册表移除它的实现，受影响的可插拔能力回退；等待它的实例上的调用结束并释放，然后从启用列表移除。
-    /// 程序集仍保留在进程中，再次启用时复用。
+    /// Deactivate the plug-in: remove its interface language and game language; remove its implementation from the registry, and roll back the affected pluggability capabilities; wait for the call on its instance to end and be released, and then remove it from the enabled list.
+    /// The assembly remains in the process and can be reused when it is enabled again.
     /// </summary>
     public async Task DisableAsync(PluginEntry entry)
     {
@@ -255,7 +255,7 @@ public sealed class PluginManager
         if (entry.State == PluginState.Enabled)
         {
             entry.State = PluginState.Disabling;
-            // 语言没有进行中的调用，先移除，当前语言随之回退；已经开始的任务在构造时取过游戏文本，不受影响
+            // If the language has no ongoing calls, it will be removed first, and the current language will be rolled back; tasks that have already been started will have the game text taken during construction and will not be affected.
             _i18n.RemovePluginLanguages(id);
             entry.UiLanguages = [];
             _gameText.RemovePluginLanguages(id);
@@ -266,28 +266,28 @@ public sealed class PluginManager
             }
             catch (Exception e)
             {
-                _logger.LogWarning(e, "停用插件 {Id} 时释放实例失败", id);
+                _logger.LogWarning(e, "Failed to release instance when deactivating plugin {Id}", id);
             }
 
             entry.Implementations = [];
             entry.State = PluginState.Disabled;
-            _logger.LogInformation("已停用插件 {Id}", id);
+            _logger.LogInformation("Plugin disabled {Id}", id);
         }
 
         _config.EnabledPlugins.Remove(id);
     }
 
     /// <summary>
-    /// 检查安装包并读取清单，不修改任何文件。
+    /// Check the installation package and read the manifest without modifying any files.
     /// </summary>
-    /// <exception cref="InvalidDataException">不是插件安装包，或包内路径不安全。</exception>
+    /// <exception cref="InvalidDataException"> is not a plug-in installation package, or the path in the package is unsafe. </exception>
     public PluginPackage InspectPackage(string filePath) => PluginPackageReader.Read(filePath);
 
     /// <summary>
-    /// 安装检查过的安装包。同标识的插件已加载时，新文件放到 Plugins/.pending，下次启动时替换；
-    /// 否则直接替换插件目录并重新扫描。新安装的插件默认不启用。
+    /// Install the checked installation package. When the plug-in with the same identification is loaded, the new file is placed in Plugins/.pending and replaced at the next startup;
+    /// Otherwise, directly replace the plug-in directory and rescan. Newly installed plug-ins are not enabled by default.
     /// </summary>
-    /// <exception cref="InvalidOperationException">当前不是主实例，或安装包不兼容。</exception>
+    /// <exception cref="InvalidOperationException">It is not currently the master instance, or the installation package is incompatible. </exception>
     public async Task<PluginInstallResult> InstallAsync(PluginPackage package)
     {
         EnsureCanManagePackages();
@@ -308,11 +308,11 @@ public sealed class PluginManager
                 Directory.CreateDirectory(Path.GetDirectoryName(pending)!);
                 Directory.Move(staging, pending);
                 loaded.PendingVersion = package.Manifest.Version;
-                _logger.LogInformation("插件 {Id} 的新版本 {Version} 将在下次启动时替换", id, package.Manifest.Version);
+                _logger.LogInformation("The new version {Version} of plugin {Id} will be replaced on next launch", id, package.Manifest.Version);
                 return new PluginInstallResult(loaded, RequiresRestart: true);
             }
 
-            // 未加载过的同标识插件直接替换；目录名与标识不同的旧目录一并删除，避免标识重复
+            // Unloaded plug-ins with the same logo are directly replaced; old directories with different directory names and logos are also deleted to avoid duplication of logos.
             var target = Path.Combine(PluginsDirectory, id);
             foreach (var old in Plugins.Where(p => p.Manifest.Id == id).ToList())
             {
@@ -321,7 +321,7 @@ public sealed class PluginManager
 
             DeleteDirectory(target);
             Directory.Move(staging, target);
-            _logger.LogInformation("已安装插件 {Id} {Version}", id, package.Manifest.Version);
+            _logger.LogInformation("Installed plugin {Id} {Version}", id, package.Manifest.Version);
             Refresh();
             var entry = Plugins.First(p => string.Equals(p.Directory, target, StringComparison.OrdinalIgnoreCase));
             return new PluginInstallResult(entry, RequiresRestart: false);
@@ -336,11 +336,11 @@ public sealed class PluginManager
     }
 
     /// <summary>
-    /// 卸载插件：先停用。未加载过的插件直接删除目录；已加载的插件登记到下次启动时删除。
-    /// 插件数据目录 User/PluginData 保留。
+    /// Uninstall the plug-in: Disable it first. Plug-ins that have not been loaded will be deleted directly from the directory; plug-ins that have been loaded will be deleted at the next startup.
+    /// The plug-in data directory User/PluginData is reserved.
     /// </summary>
-    /// <returns>是否需要重启才能删除文件。</returns>
-    /// <exception cref="InvalidOperationException">当前不是主实例。</exception>
+    /// <returns>Whether a reboot is required to delete files. </returns>
+    /// <exception cref="InvalidOperationException"> is not currently the master instance. </exception>
     public async Task<bool> UninstallAsync(PluginEntry entry)
     {
         EnsureCanManagePackages();
@@ -353,24 +353,24 @@ public sealed class PluginManager
         {
             DeleteDirectory(entry.Directory);
             Plugins.Remove(entry);
-            _logger.LogInformation("已卸载插件 {Id}", id);
+            _logger.LogInformation("Plugin uninstalled {Id}", id);
             return false;
         }
 
         _cleanup.Add([entry.Directory]);
         entry.State = PluginState.Uninstalled;
-        _logger.LogInformation("已卸载插件 {Id}，文件将在下次启动时删除", id);
+        _logger.LogInformation("Plugin {Id} has been uninstalled, the file will be deleted on next startup", id);
         return true;
     }
 
     /// <summary>
-    /// 按标识查找插件（不含标识重复的条目）。
+    /// Find plugins by ID (excluding entries with duplicate IDs).
     /// </summary>
     public PluginEntry? Find(string pluginId)
         => Plugins.FirstOrDefault(p => p.Manifest.Id == pluginId && p.State != PluginState.Duplicate);
 
     /// <summary>
-    /// 加载插件程序集，创建插件上下文和服务容器。
+    /// Load the plug-in assembly and create the plug-in context and service container.
     /// </summary>
     private PluginRuntime Load(PluginEntry entry)
     {
@@ -381,22 +381,22 @@ public sealed class PluginManager
         var logger = App.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger($"Plugin.{manifest.Id}");
         var context = new PluginContext(manifest, entry.Directory, logger);
         var services = new PluginServiceProvider(context, App.ServiceProvider);
-        // 先读取语言再注册设置界面：语言声明不合法时插件加载失败，不留下已注册的模板
+        // Read the language first and then register the setting interface: when the language declaration is illegal, the plug-in fails to load and the registered template is not left.
         var uiLanguages = PluginLanguageReader.ReadUiLanguages(assembly, entry.Directory);
         var gameLanguages = PluginLanguageReader.ReadGameLanguages(assembly, entry.Directory);
         var settingsViewModelType = RegisterSettingsView(assembly);
-        _logger.LogInformation("已加载插件 {Id} {Version}：{Path}，SHA256 {Hash}",
+        _logger.LogInformation("Loaded plugin {Id} {Version}: {Path}, SHA256 {Hash}",
             manifest.Id, manifest.Version, entryPath, ComputeSha256(entryPath));
         return new PluginRuntime(loadContext, assembly, context, services, settingsViewModelType, uiLanguages, gameLanguages);
     }
 
     /// <summary>
-    /// 查找插件程序集中带 <see cref="PluginSettingsViewAttribute"/> 的设置 VM，
-    /// 为它在应用资源中注册以 VM 类型为键的隐式 DataTemplate（与独立任务设置界面相同的方式）。
-    /// 模板在插件停用后保留，再次启用时复用。
+    /// Find the provisioning VM with <see cref="PluginSettingsViewAttribute"/> in the plug-in assembly,
+    /// Register an implicit DataTemplate with the VM type as key in the application resource for it (in the same way as the standalone task settings interface).
+    /// The template is retained after the plug-in is deactivated and is reused when it is enabled again.
     /// </summary>
-    /// <returns>设置 VM 类型，没有设置界面时为 null。</returns>
-    /// <exception cref="InvalidOperationException">声明了多个设置界面，或类型不符合要求。</exception>
+    /// <returns> Set the VM type. If there is no setting interface, it will be null. </returns>
+    /// <exception cref="InvalidOperationException"> Multiple setting interfaces are declared, or the type does not meet the requirements. </exception>
     private static Type? RegisterSettingsView(Assembly assembly)
     {
         var declared = assembly.GetTypes()
@@ -410,22 +410,22 @@ public sealed class PluginManager
 
         if (declared.Count > 1)
         {
-            throw new InvalidOperationException($"插件只能声明一个设置界面，当前为 {declared.Count} 个。");
+            throw new InvalidOperationException($"The plug-in can only declare one setting interface, currently {declared.Count}.");
         }
 
         var (vmType, info) = declared[0];
         var viewType = info!.ViewType;
         if (!vmType.IsClass || vmType.IsAbstract)
         {
-            throw new InvalidOperationException($"插件设置 VM 必须是非抽象类：{vmType.FullName}。");
+            throw new InvalidOperationException($"The plugin settings VM must be a non-abstract class: {vmType.FullName}.");
         }
 
         if (!typeof(FrameworkElement).IsAssignableFrom(viewType) || viewType.IsAbstract || viewType.GetConstructor(Type.EmptyTypes) is null)
         {
-            throw new InvalidOperationException($"插件设置视图必须是有无参构造函数的 FrameworkElement：{viewType.FullName}。");
+            throw new InvalidOperationException($"The plug-in settings view must be a FrameworkElement with a parameterless constructor: {viewType.FullName}.");
         }
 
-        // 模板只描述“VM 类型 → 视图类型”，视图的 DataContext 由 ContentControl 设为 VM
+        // The template only describes "VM type → view type", and the view's DataContext is set to VM by ContentControl
         if (Application.Current is { } application)
         {
             var template = new DataTemplate(vmType) { VisualTree = new FrameworkElementFactory(viewType) };
@@ -437,11 +437,11 @@ public sealed class PluginManager
     }
 
     /// <summary>
-    /// 更新未加载插件的不兼容、标识重复状态。
+    /// Update the incompatible and duplicate identity status of unloaded plugins.
     /// </summary>
-    /// <param name="entry">插件条目。</param>
-    /// <param name="error">清单检查的结果。</param>
-    /// <param name="claimed">已被占用的标识。</param>
+    /// <param name="entry">Plugin entry. </param>
+    /// <param name="error">Results of checklist check. </param>
+    /// <param name="claimed">The flag is occupied. </param>
     private static void UpdateStaticState(PluginEntry entry, string? error, HashSet<string> claimed)
     {
         if (entry.State == PluginState.Uninstalled)
@@ -459,7 +459,7 @@ public sealed class PluginManager
         if (!claimed.Add(entry.Manifest.Id))
         {
             entry.State = PluginState.Duplicate;
-            entry.Error = $"与另一个插件的标识 {entry.Manifest.Id} 相同";
+            entry.Error = $"Same as another plugin's ID {entry.Manifest.Id}";
             return;
         }
 
@@ -471,7 +471,7 @@ public sealed class PluginManager
     }
 
     /// <summary>
-    /// 列出插件目录：跳过以 . 开头的目录和没有清单的目录（如 OnnxRuntime）。
+    /// List plugin directories: skip directories starting with . and directories without manifests (like OnnxRuntime).
     /// </summary>
     private IEnumerable<string> EnumeratePluginDirectories()
     {
@@ -488,7 +488,7 @@ public sealed class PluginManager
     }
 
     /// <summary>
-    /// 读取并检查清单；读取失败时返回以目录名为标识的占位清单和失败原因。
+    /// Read and check the list; if the read fails, a placeholder list identified by the directory name and the failure reason are returned.
     /// </summary>
     private static (PluginManifest Manifest, string? Error) ReadManifest(string directory)
     {
@@ -496,18 +496,18 @@ public sealed class PluginManager
         {
             var json = File.ReadAllText(Path.Combine(directory, ManifestFileName));
             var manifest = JsonSerializer.Deserialize<PluginManifest>(json, Global.ManifestJsonOptions)
-                           ?? throw new InvalidDataException("清单为空");
+                           ?? throw new InvalidDataException("List is empty");
             return (manifest, PluginCompatibility.Check(manifest, relative => File.Exists(Path.Combine(directory, relative))));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
         {
             var name = Path.GetFileName(directory);
-            return (new PluginManifest { Id = name, Name = name }, $"无法读取清单：{e.Message}");
+            return (new PluginManifest { Id = name, Name = name }, $"Unable to read manifest: {e.Message}");
         }
     }
 
     /// <summary>
-    /// 主实例启动时应用 Plugins/.pending 中的升级文件；目标目录被占用时保留到下次。并清理残留的解压目录。
+    /// The upgrade file in Plugins/.pending is applied when the main instance starts; when the target directory is occupied, it is retained until the next time. And clean up the remaining decompression directory.
     /// </summary>
     private void ApplyPendingChanges()
     {
@@ -521,16 +521,16 @@ public sealed class PluginManager
                 {
                     if (StorageFileOperations.DeletePath(target).SkippedFiles > 0)
                     {
-                        _logger.LogWarning("插件目录 {Path} 被占用，升级推迟到下次启动", target);
+                        _logger.LogWarning("The plug-in directory {Path} is occupied, and the upgrade is postponed until the next startup.", target);
                         continue;
                     }
 
                     Directory.Move(pending, target);
-                    _logger.LogInformation("已应用插件升级 {Path}", target);
+                    _logger.LogInformation("Plugin upgrade applied {Path}", target);
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                 {
-                    _logger.LogWarning(e, "应用插件升级 {Path} 失败，推迟到下次启动", target);
+                    _logger.LogWarning(e, "Application plug-in upgrade {Path} failed, postponed until next startup", target);
                 }
             }
         }
@@ -539,13 +539,13 @@ public sealed class PluginManager
     }
 
     /// <summary>
-    /// 插件实现出现二进制不兼容：停用该插件并提示。事件可能来自任意线程，切回界面线程处理。
+    /// There is a binary incompatibility in the plug-in implementation: Disable the plug-in and prompt. The event may come from any thread, switch back to the interface thread for processing.
     /// </summary>
     private void OnIncompatible(object? sender, PluggableIncompatibleEventArgs e)
         => _ = Application.Current?.Dispatcher.InvokeAsync(() => HandleIncompatibleAsync(e));
 
     /// <summary>
-    /// 停用不兼容的插件，状态改为加载失败，并提示用户更新插件。
+    /// Incompatible plug-ins are deactivated, the status is changed to failed to load, and the user is prompted to update the plug-in.
     /// </summary>
     private async Task HandleIncompatibleAsync(PluggableIncompatibleEventArgs e)
     {
@@ -558,41 +558,41 @@ public sealed class PluginManager
 
             await DisableAsync(entry);
             entry.State = PluginState.LoadFailed;
-            entry.Error = $"与当前版本的 BetterGI 不兼容：{e.Exception.GetBaseException().Message}";
+            entry.Error = $"Incompatible with current version of BetterGI: {e.Exception.GetBaseException().Message}";
             await ThemedMessageBox.WarningAsync(
-                $"插件“{entry.Manifest.Name}”与当前版本的 BetterGI 不兼容，已自动停用，相关功能改用内置实现。请更新该插件。\n\n{entry.Error}",
-                "插件已停用");
+                $"The plug-in '{entry.Manifest.Name}' is incompatible with the current version of BetterGI and has been automatically deactivated. Related functions are implemented using built-in implementations instead. Please update the plugin. \n\n{entry.Error}",
+                "Plugin disabled");
         }
         catch (Exception exception)
         {
-            _logger.LogError(exception, "停用不兼容的插件 {Id} 失败", e.PluginId);
+            _logger.LogError(exception, "Deactivating incompatible plugins {Id} failed", e.PluginId);
         }
     }
 
     /// <summary>
-    /// 删除目录；有文件被占用时抛出异常。
+    /// Delete the directory; throw an exception when a file is occupied.
     /// </summary>
     private static void DeleteDirectory(string directory)
     {
         if (StorageFileOperations.DeletePath(directory).SkippedFiles > 0)
         {
-            throw new IOException($"无法删除 {directory}，部分文件被占用。");
+            throw new IOException($"Unable to delete {directory}, some files are occupied.");
         }
     }
 
     /// <summary>
-    /// 只有主实例可以安装、卸载插件。
+    /// Only the master instance can install and uninstall plug-ins.
     /// </summary>
     private void EnsureCanManagePackages()
     {
         if (!CanManagePackages)
         {
-            throw new InvalidOperationException("只有主实例可以安装或卸载插件。");
+            throw new InvalidOperationException("Only the master instance can install or uninstall plugins.");
         }
     }
 
     /// <summary>
-    /// 计算入口程序集的 SHA256，写入日志方便排查。
+    /// Calculate the SHA256 of the entry assembly and write it into the log for easy troubleshooting.
     /// </summary>
     private static string ComputeSha256(string path)
     {

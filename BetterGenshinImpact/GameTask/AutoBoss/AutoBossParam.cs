@@ -13,14 +13,14 @@ using BetterGenshinImpact.Service;
 namespace BetterGenshinImpact.GameTask.AutoBoss;
 
 /// <summary>
-/// 自动首领讨伐任务参数，供独立任务、一条龙和 JS 调用统一传递配置。
+/// Automatic boss crusade task parameters are used to uniformly transfer configurations for independent tasks, dragons and JS calls.
 /// </summary>
 public class AutoBossParam : BaseTaskParam
 {
-    /// <summary>参数独立持有的树脂设置，默认值来自任务能力。</summary>
+    /// <summary>Parameters hold independently of resin settings, with default values ​​derived from mission capabilities. </summary>
     private ResinUsage _resinUsage = ResinCapabilities.Boss.Defaults;
 
-    /// <summary>统一树脂设置；JSON null 回退为任务默认值，整体替换会清除待归一化的旧字段。</summary>
+    /// <summary>Unify resin settings; JSON null will fall back to the task default value, and the overall replacement will clear the old fields to be normalized. </summary>
     [AllowNull]
     public ResinUsage ResinUsage
     {
@@ -32,10 +32,10 @@ public class AutoBossParam : BaseTaskParam
     }
 
 
-    private const string AutoStrategyName = "根据队伍自动选择";
+    private const string AutoStrategyName = "Automatic selection based on team";
 
     /// <summary>
-    /// 配置根。参数类由脚本和界面直接 new，没有创建方可以传入配置，暂时读配置根（见 task-context-removal.md 第 5 节）
+    /// Configure root. Parameter classes are directly new by scripts and interfaces. No creator can pass in the configuration and temporarily read the configuration root (see section 5 of task-context-removal.md)
     /// </summary>
     private static AllConfig Config => ConfigService.Config!;
 
@@ -44,12 +44,12 @@ public class AutoBossParam : BaseTaskParam
     private bool _combatStrategyPathCustomized;
 
     /// <summary>
-    /// 需要讨伐的 Boss 名称。
+    /// The name of the boss that needs to be defeated.
     /// </summary>
     public string BossName { get; set; } = string.Empty;
 
     /// <summary>
-    /// UI 中选择的战斗策略名称；当没有自定义策略路径时会同步更新 <see cref="CombatStrategyPath"/>。
+    /// The battle strategy name selected in the UI; updated synchronously when there is no custom strategy path <see cref="CombatStrategyPath"/>.
     /// </summary>
     public string StrategyName
     {
@@ -65,7 +65,7 @@ public class AutoBossParam : BaseTaskParam
     }
 
     /// <summary>
-    /// 实际用于解析自动战斗脚本的路径。JS 可直接设置该路径来覆盖 UI 选择。
+    /// The path actually used to parse the auto-combat script. JS can directly set this path to override UI selections.
     /// </summary>
     public string CombatStrategyPath
     {
@@ -78,14 +78,14 @@ public class AutoBossParam : BaseTaskParam
     }
 
     /// <summary>
-    /// 讨伐前需要切换到的队伍名称；为空时保持当前队伍。
+    /// The name of the team that needs to be switched to before the crusade; if it is empty, the current team will be kept.
     /// </summary>
     public string TeamName { get; set; } = string.Empty;
 
     /// <summary>
-    /// 是否启用“指定讨伐次数”模式；关闭时刷取至原粹树脂耗尽。
+    /// Whether to enable the "specified number of crusade" mode; when turned off, farm until the original resin is exhausted.
     /// </summary>
-    /// <summary>JS 兼容属性，直接读写统一树脂设置，不参与参数 JSON。</summary>
+    /// <summary>JS compatible attributes, directly read and write unified resin settings, does not participate in parameter JSON. </summary>
     [JsonIgnore]
     public bool SpecifyRunCount
     {
@@ -94,9 +94,9 @@ public class AutoBossParam : BaseTaskParam
     }
 
     /// <summary>
-    /// 指定模式下成功领取奖励的目标次数。
+    /// The target number of times to successfully claim rewards in the specified mode.
     /// </summary>
-    /// <summary>JS 兼容属性，直接读写统一树脂设置，不参与参数 JSON。</summary>
+    /// <summary>JS compatible attributes, directly read and write unified resin settings, does not participate in parameter JSON. </summary>
     [JsonIgnore]
     public int RunCount
     {
@@ -105,9 +105,9 @@ public class AutoBossParam : BaseTaskParam
     }
 
     /// <summary>
-    /// 指定讨伐次数模式下，原粹树脂不足时是否允许使用须臾树脂补充。
+    /// In the specified number of expeditions mode, whether the use of temporary resin is allowed to be replenished when the original resin is insufficient.
     /// </summary>
-    /// <summary>JS 兼容属性，直接读写统一树脂设置，不参与参数 JSON。</summary>
+    /// <summary>JS compatible attributes, directly read and write unified resin settings, does not participate in parameter JSON. </summary>
     [JsonIgnore]
     public bool UseTransientResin
     {
@@ -116,9 +116,9 @@ public class AutoBossParam : BaseTaskParam
     }
 
     /// <summary>
-    /// 指定讨伐次数模式下，原粹树脂不足时是否允许使用脆弱树脂补充。
+    /// In the specified number of expeditions mode, whether the use of fragile resin is allowed to be replenished when the original resin is insufficient.
     /// </summary>
-    /// <summary>JS 兼容属性，直接读写统一树脂设置，不参与参数 JSON。</summary>
+    /// <summary>JS compatible attributes, directly read and write unified resin settings, does not participate in parameter JSON. </summary>
     [JsonIgnore]
     public bool UseFragileResin
     {
@@ -127,52 +127,52 @@ public class AutoBossParam : BaseTaskParam
     }
 
     /// <summary>
-    /// 检测到角色死亡后，回神像恢复并重试当前首领讨伐的最大次数。
+    /// After detecting the death of the character, return to the statue to recover and retry the maximum number of times for the current boss crusade.
     /// </summary>
     public int ReviveRetryCount { get; set; } = 3;
 
     /// <summary>
-    /// 每轮领奖后是否先返回七天神像，再重新前往 Boss。
+    /// After receiving the prize in each round, whether to return to the Seven-Heaven Statue first and then go to the boss again.
     /// </summary>
     public bool ReturnToStatueAfterEachRound { get; set; }
 
     /// <summary>
-    /// 是否启用奖励名称识别。默认关闭。
+    /// Whether to enable reward name recognition. Off by default.
     /// </summary>
     public bool RewardRecognitionEnabled { get; set; }
     
     /// <summary>
-    /// 战斗超时
+    /// Combat timeout
     /// </summary>
     public int Timeout { get; set; } = 240;
 
     /// <summary>
-    /// 本次运行使用的自动战斗配置（战斗结束检测等）。为 null 时使用全局 <see cref="AllConfig.AutoFightConfig"/>，
-    /// 用于 Pulonia 等入口避免重新读取全局业务设置。
+    /// The automatic battle configuration used for this run (end of battle detection, etc.). When null, use global <see cref="AllConfig.AutoFightConfig"/>,
+    /// Used for portals such as Pulonia to avoid re-reading global business settings.
     /// </summary>
     public AutoFightConfig? FightConfig { get; set; }
 
     /// <summary>
-    /// 材料目标列表：按物品名与数量提前停止。
+    /// Material target list: Stop early by item name and quantity.
     /// </summary>
     public List<TargetItem> TargetItems { get; set; } = [];
 
     /// <summary>
-    /// 每次成功领取奖励后的回调，仅供一条龙持久化累计成功次数。
+    /// The callback after each successful reward is only for one-stop persistence to accumulate the number of successes.
     /// </summary>
     internal Action? RewardClaimedCallback { get; set; }
 
     /// <summary>
-    /// 使用当前全局 AutoBoss 配置创建参数，主要用于 JS 无参构造和一条龙默认启动。
+    /// Use the current global AutoBoss configuration to create parameters, mainly used for JS parameterless construction and one-stop default startup.
     /// </summary>
     public AutoBossParam() : this(true)
     {
     }
 
     /// <summary>
-    /// 使用当前全局 AutoBoss 配置创建参数，并用传入路径覆盖实际战斗策略路径。
+    /// Create parameters using the current global AutoBoss configuration and overwrite the actual combat strategy path with the incoming path.
     /// </summary>
-    /// <param name="combatStrategyPath">自动战斗策略文件或策略目录路径。</param>
+    /// <param name="combatStrategyPath">Auto combat strategy file or strategy directory path. </param>
     public AutoBossParam(string combatStrategyPath) : this(true)
     {
         CombatStrategyPath = combatStrategyPath;
@@ -195,7 +195,7 @@ public class AutoBossParam : BaseTaskParam
     }
 
     /// <summary>
-    /// 从当前全局 AutoBoss 配置填充默认参数。
+    /// Populate default parameters from the current global AutoBoss configuration.
     /// </summary>
     public void SetDefault()
     {
@@ -203,9 +203,9 @@ public class AutoBossParam : BaseTaskParam
     }
 
     /// <summary>
-    /// 从指定 AutoBoss 配置复制可配置项，不覆盖已经通过构造参数或属性设置的自定义战斗策略路径。
+    /// Copies configurable items from the specified AutoBoss configuration, without overwriting custom combat strategy paths that have been set via construction parameters or properties.
     /// </summary>
-    /// <param name="config">自动首领讨伐配置。</param>
+    /// <param name="config">Automatic boss crusade configuration. </param>
     public void SetAutoBossConfig(AutoBossConfig config)
     {
         BossName = config.BossName;
@@ -220,9 +220,9 @@ public class AutoBossParam : BaseTaskParam
     }
 
     /// <summary>
-    /// 根据战斗策略名称重新计算实际策略路径，并清除“自定义路径”标记。
+    /// Recalculate the actual strategy path based on the combat strategy name and clear the "Custom Path" flag.
     /// </summary>
-    /// <param name="strategyName">战斗策略名称；为空时使用当前全局 AutoBoss 配置的策略名称。</param>
+    /// <param name="strategyName">Combat strategy name; when empty, the strategy name of the current global AutoBoss configuration is used. </param>
     public void SetCombatStrategyPath(string? strategyName = null)
     {
         if (string.IsNullOrWhiteSpace(strategyName))
@@ -236,10 +236,10 @@ public class AutoBossParam : BaseTaskParam
     }
 
     /// <summary>
-    /// 将战斗策略名称转换为自动战斗策略文件或目录的绝对路径。
+    /// Converts the combat strategy name to an absolute path to an automated combat strategy file or directory.
     /// </summary>
-    /// <param name="strategyName">战斗策略名称。</param>
-    /// <returns>策略文件路径；“根据队伍自动选择”返回自动战斗策略目录。</returns>
+    /// <param name="strategyName">Battle strategy name. </param>
+    /// <returns>Strategy file path; "Automatic selection based on team" returns to the automatic combat strategy directory. </returns>
     private static string BuildCombatStrategyPath(string strategyName)
     {
         return CombatStrategyResolver.Parse(strategyName).Path;

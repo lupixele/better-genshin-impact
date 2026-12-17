@@ -4,40 +4,40 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace BetterGenshinImpact.Core.Config;
 
 /// <summary>
-/// 代理模式
+/// proxy mode
 /// </summary>
 public enum NetworkProxyMode
 {
-    /// <summary>跟随系统代理，与改造前行为一致（默认）</summary>
+    /// <summary>Follow the system agent and behave the same as before the transformation (default) </summary>
     System,
 
-    /// <summary>不使用代理，全部直连</summary>
+    /// <summary>No proxy, all direct connections</summary>
     None,
 
-    /// <summary>使用自定义代理地址</summary>
+    /// <summary>Use custom proxy address </summary>
     Custom,
 }
 
 /// <summary>
-/// 网络设置。所有实例共享，各实例启动时读取；修改后对本实例的新请求立即生效
+/// Network settings. Shared by all instances and read when each instance starts; new requests to this instance will take effect immediately after modification
 /// </summary>
 [Serializable]
 public partial class NetworkConfig : ObservableObject
 {
     /// <summary>
-    /// 代理模式
+    /// proxy mode
     /// </summary>
     [ObservableProperty]
     private NetworkProxyMode _proxyMode = NetworkProxyMode.System;
 
     /// <summary>
-    /// 自定义代理地址，支持 http:// 和 socks5://，例如 http://127.0.0.1:7890
+    /// Custom proxy address, supports http:// and socks5://, such as http://127.0.0.1:7890
     /// </summary>
     [ObservableProperty]
     private string _proxyAddress = string.Empty;
 
     /// <summary>
-    /// 不走代理的地址，分号分隔，支持 * 通配；本机地址始终直连
+    /// The address of the proxy is not used, separated by semicolon, supports * wildcard; the local address is always directly connected.
     /// </summary>
     [ObservableProperty]
     private string _proxyBypassList = "localhost;127.*;10.*;192.168.*";

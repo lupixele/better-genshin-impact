@@ -29,18 +29,18 @@ public class KeyboardHook
     public string ConfigPropertyName { get; set; } = string.Empty;
 
     /// <summary>
-    /// 判断游戏是否位于前台：有运行环境时看绑定窗口，没有时按前台进程名判断。
-    /// 键鼠钩子由静态字典分发、由 HotKeySettingModel 直接 new，没有可以注入服务的创建入口，
-    /// 因此从容器获取 <see cref="GameRuntimeService"/>（L5 类，见 task-context-removal.md 第 4.6 节），每次读取 Current，不缓存运行环境
+    /// Determine whether the game is in the foreground: if there is a running environment, look at the binding window; if not, judge by the foreground process name.
+    /// Keyboard and mouse hooks are distributed by static dictionaries and directly new by HotKeySettingModel. There is no creation entry that can be injected into the service.
+    /// Therefore, get <see cref="GameRuntimeService"/> from the container (L5 class, see task-context-removal.md section 4.6), read Current every time, and do not cache the running environment
     /// </summary>
-    /// <returns>游戏位于前台时返回 true</returns>
+    /// <returns>Returns true when the game is in the foreground</returns>
     private static bool IsGameForeground()
     {
         return SystemControl.IsGameForeground(App.GetService<GameRuntimeService>()?.Current?.Window);
     }
 
     /// <summary>
-    /// 注意长按的时候会一直触发KeyDown
+    /// Note that KeyDown will always be triggered when long pressed.
     /// </summary>
     /// <param name="sender"></param>
     /// <param name="e"></param>
@@ -76,7 +76,7 @@ public class KeyboardHook
     }
 
     /// <summary>
-    /// 长按持续执行
+    /// Long press to continue execution
     /// </summary>
     /// <param name="e"></param>
     private void RunAction(KeyEventArgs e)
@@ -118,7 +118,7 @@ public class KeyboardHook
     {
         IsPressed = false;
         IsHold = false;
-        // 重复键注册失败的对象并不拥有该键，不能在清理时移除原有功能的监听。
+        // The object whose duplicate key registration fails does not own the key, and the original function listener cannot be removed during cleanup.
         if (AllKeyboardHooks.TryGetValue(BindKey, out var owner) && ReferenceEquals(owner, this))
             AllKeyboardHooks.Remove(BindKey);
     }

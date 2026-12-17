@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace BetterGenshinImpact.GameTask.AutoGeniusInvokation.Model
 {
@@ -14,9 +14,9 @@ namespace BetterGenshinImpact.GameTask.AutoGeniusInvokation.Model
             type = type.ToLower();
             return type switch
             {
-                "出战" => /* ActionEnum.ChooseFirst, */ throw new ArgumentOutOfRangeException(nameof(type), type, null),
-                "切换" => /* ActionEnum.SwitchLater, */ throw new ArgumentOutOfRangeException(nameof(type), type, null),
-                "使用" => ActionEnum.UseSkill,
+                "go to war" => /* ActionEnum.ChooseFirst, */ throw new ArgumentOutOfRangeException(nameof(type), type, null),
+                "switch" => /* ActionEnum.SwitchLater, */ throw new ArgumentOutOfRangeException(nameof(type), type, null),
+                "use" => ActionEnum.UseSkill,
                 _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
             };
         }
@@ -25,9 +25,9 @@ namespace BetterGenshinImpact.GameTask.AutoGeniusInvokation.Model
         {
             return type switch
             {
-                ActionEnum.ChooseFirst => "出战",
-                ActionEnum.SwitchLater => "切换",
-                ActionEnum.UseSkill => "使用",
+                ActionEnum.ChooseFirst => "go to war",
+                ActionEnum.SwitchLater => "switch",
+                ActionEnum.UseSkill => "use",
                 _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
             };
         }

@@ -4,17 +4,17 @@ using Wpf.Ui.Controls;
 
 namespace BetterGenshinImpact.View.Windows;
 
-/// <summary>蓝色按钮的数据接入占位窗口。</summary>
+/// <summary>The data access holder window of the blue button. </summary>
 public partial class AccountRecordsPlaceholderDialog : FluentWindow
 {
-    /// <summary>初始化占位内容并应用主题背景。</summary>
+    /// <summary>Initialize the placeholder content and apply the theme. </summary>
     public AccountRecordsPlaceholderDialog()
     {
         InitializeComponent();
         SourceInitialized += (_, _) => WindowHelper.TryApplySystemBackdrop(this);
     }
 
-    /// <summary>支持 Esc 关闭，无需底部关闭按钮。</summary>
+    /// <summary>Support Esc to close, no need for bottom close button. </summary>
     private void CloseWindow(object sender, ExecutedRoutedEventArgs e)
     {
         e.Handled = true;

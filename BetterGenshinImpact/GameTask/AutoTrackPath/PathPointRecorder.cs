@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.Core.Config;
+using BetterGenshinImpact.Core.Config;
 using BetterGenshinImpact.Core.Recognition.OpenCv;
 using BetterGenshinImpact.GameTask.AutoGeniusInvokation.Exception;
 using BetterGenshinImpact.GameTask.AutoTrackPath.Model;
@@ -26,7 +26,7 @@ namespace BetterGenshinImpact.GameTask.AutoTrackPath;
 public class PathPointRecorder : Singleton<PathPointRecorder>
 {
     /// <summary>
-    /// 配置根。单例没有创建方可以传参，暂时读配置根（见 task-context-removal.md 第 5 节）
+    /// Configure root. Singletons without a creator can pass parameters and temporarily read the configuration root (see section 5 of task-context-removal.md)
     /// </summary>
     private static AllConfig Config => ConfigService.Config!;
 
@@ -34,16 +34,16 @@ public class PathPointRecorder : Singleton<PathPointRecorder>
     private CancellationTokenSource? _recordTaskCts;
 
     /// <summary>
-    /// 开始或结束路线录制
+    /// Start or end route recording
     /// </summary>
-    /// <param name="runtime">录制所用的运行环境，运行环境停止时录制随之结束</param>
+    /// <param name="runtime">The running environment used for recording. When the running environment stops, the recording will end</param>
     public void Switch(GameRuntime runtime)
     {
         try
         {
             if (_recordTask == null)
             {
-                // 与运行环境的停止信号关联，截图器停止后不再继续录制
+                // Associated with the stop signal of the running environment, the screenshot will not continue to record after it is stopped.
                 _recordTaskCts = CancellationTokenSource.CreateLinkedTokenSource(runtime.Stopping);
                 _recordTask = RecordTask(runtime, _recordTaskCts.Token);
                 _recordTask.Start();
@@ -56,7 +56,7 @@ public class PathPointRecorder : Singleton<PathPointRecorder>
         }
         catch (NormalEndException)
         {
-            Logger.LogInformation("关闭路线录制");
+            Logger.LogInformation("Turn off route recording");
         }
         catch (Exception e)
         {
@@ -65,10 +65,10 @@ public class PathPointRecorder : Singleton<PathPointRecorder>
     }
 
     /// <summary>
-    /// 创建路线录制任务（未启动）
+    /// Create a route recording task (not started)
     /// </summary>
-    /// <param name="runtime">录制所用的运行环境</param>
-    /// <param name="ct">取消令牌</param>
+    /// <param name="runtime">The operating environment used for recording</param>
+    /// <param name="ct">Cancel token</param>
     public Task RecordTask(GameRuntime runtime, CancellationToken ct)
     {
         var matchingMethod = Config.PathingConditionConfig.MapMatchingMethod;
@@ -84,7 +84,7 @@ public class PathPointRecorder : Singleton<PathPointRecorder>
                     runtime.Sleep(10, ct);
                     var ra = runtime.CaptureToRectArea();
 
-                    // 小地图匹配
+                    // Minimap matching
                     var tar = ElementRecognition.Get("PaimonMenu", ra).TemplateImageGreyMat!;
                     var p = MatchTemplateHelper.MatchTemplate(ra.CacheGreyMat, tar, TemplateMatchModes.CCoeffNormed, null, 0.9);
                     if (p.X == 0 || p.Y == 0)
@@ -112,7 +112,7 @@ public class PathPointRecorder : Singleton<PathPointRecorder>
 #if DEBUG
             File.WriteAllText(Global.Absolute($@"log\way\{DateTime.Now:yyyy-MM-dd HH：mm：ss：ffff}.json"), JsonSerializer.Serialize(way, ConfigService.JsonOptions));
 #endif
-            Logger.LogInformation("路线录制结束");
+            Logger.LogInformation("Route recording ends");
         }, ct);
     }
 }

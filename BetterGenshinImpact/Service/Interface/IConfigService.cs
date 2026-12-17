@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.Core.Config;
+using BetterGenshinImpact.Core.Config;
 
 namespace BetterGenshinImpact.Service.Interface
 {
@@ -7,12 +7,12 @@ namespace BetterGenshinImpact.Service.Interface
         AllConfig Get();
 
         /// <summary>
-        /// 立即同步写盘
+        /// Synchronize disk writing immediately
         /// </summary>
         void Save();
 
         /// <summary>
-        /// 有未保存的改动时立即同步写盘（退出、重启、启动其他实例前调用）
+        /// Immediately synchronize disk writing when there are unsaved changes (called before exiting, restarting, or starting other instances)
         /// </summary>
         void Flush();
 

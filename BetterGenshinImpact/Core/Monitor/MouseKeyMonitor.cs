@@ -13,7 +13,7 @@ using System.Windows.Forms;
 using Vanara.PInvoke;
 using Timer = System.Timers.Timer;
 
-// Wine 平台适配
+// Wine platform adaptation
 using BetterGenshinImpact.Platform.Wine;
 namespace BetterGenshinImpact.Core.Monitor;
 
@@ -23,12 +23,12 @@ public partial class MouseKeyMonitor : IDisposable
     private bool _disposed;
 
     /// <summary>
-    ///     配置根。由页面直接 new，没有注入入口，暂时读配置根（见 task-context-removal.md 第 5 节）
+    ///     Configure root. Directly new from the page, no injection entry, temporary reading of the configuration root (see task-context-removal.md Section 5)
     /// </summary>
     private static AllConfig Config => ConfigService.Config!;
 
     /// <summary>
-    ///     长按F变F连发
+    ///     Long press F to change to F burst
     /// </summary>
     private readonly Timer _fTimer = new();
 
@@ -39,7 +39,7 @@ public partial class MouseKeyMonitor : IDisposable
     //private readonly Random _random = new();
 
     /// <summary>
-    ///     长按空格变空格连发
+    ///     Long press the space to change the space burst
     /// </summary>
     private readonly Timer _spaceTimer = new();
 
@@ -50,7 +50,7 @@ public partial class MouseKeyMonitor : IDisposable
     private DateTime _firstFKeyDownTime = DateTime.MaxValue;
 
     /// <summary>
-    ///     DateTime.MaxValue 代表没有按下
+    ///     DateTime.MaxValue means not pressed
     /// </summary>
     private DateTime _firstSpaceKeyDownTime = DateTime.MaxValue;
 
@@ -82,7 +82,7 @@ public partial class MouseKeyMonitor : IDisposable
     public void Subscribe(nint gameHandle)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        // 按键经 InputHub.Background 发往当前运行环境绑定的游戏窗口，gameHandle 与其相同
+        // The keys are sent to the game window bound to the current running environment via InputHub.Background, and gameHandle is the same as it
 
         _pickUpKey = Config.KeyBindingsConfig.PickUpOrInteract.ToWinFormKeys();
         _pickUpKeyCode = Config.KeyBindingsConfig.PickUpOrInteract.ToVK();
@@ -96,7 +96,7 @@ public partial class MouseKeyMonitor : IDisposable
         var fi = Config.MacroConfig.FFireInterval;
         _fTimer.Interval = fi;
 
-        // 开关禁用时不装键鼠监听
+        // No keyboard and mouse monitoring is installed when the switch is disabled
         if (Config.DisableInputMonitor)
         {
             if (_isSubscribed) Unsubscribe();
@@ -138,14 +138,14 @@ public partial class MouseKeyMonitor : IDisposable
         // Debug.WriteLine("KeyDown: \t{0}", e.KeyCode);
         GlobalKeyMouseRecord.Instance.GlobalHookKeyDown(e, DateTime.UtcNow);
 
-        // 由页面直接 new，没有注入入口，只能在钩子回调里取 GameRuntimeService；
-        // 每次按键时读取 Current（不缓存），没有运行环境时按前台进程名判断
+        // Directly new from the page, there is no injection entry, you can only get the GameRuntimeService in the hook callback;
+        // Read Current (not cached) every time a key is pressed, and judge by the foreground process name when there is no running environment.
         if (SystemControl.IsGameForeground(App.GetService<GameRuntimeService>()?.Current?.Window))
         {
             ChatUiHotkeyGuard.PrimeFromChatKey(e.KeyCode);
         }
 
-        // 热键按下事件
+        // hotkey press event
         HotKeyDown(sender, e);
 
         if (e.KeyCode == _releaseControlKey)
@@ -183,7 +183,7 @@ public partial class MouseKeyMonitor : IDisposable
         // Debug.WriteLine("KeyUp: \t{0}", e.KeyCode);
         GlobalKeyMouseRecord.Instance.GlobalHookKeyUp(e, DateTime.UtcNow);
 
-        // 热键松开事件
+        // hotkey release event
         HotKeyUp(sender, e);
 
         if (e.KeyCode == _releaseControlKey)
@@ -191,7 +191,7 @@ public partial class MouseKeyMonitor : IDisposable
             if (_firstSpaceKeyDownTime != DateTime.MaxValue)
             {
                 var timeSpan = DateTime.Now - _firstSpaceKeyDownTime;
-                Debug.WriteLine($"Space按下时间：{timeSpan.TotalMilliseconds}ms");
+                Debug.WriteLine($"Space press time: {timeSpan.TotalMilliseconds}ms");
                 _firstSpaceKeyDownTime = DateTime.MaxValue;
                 _spaceTimer.Stop();
             }
@@ -201,7 +201,7 @@ public partial class MouseKeyMonitor : IDisposable
             if (_firstFKeyDownTime != DateTime.MaxValue)
             {
                 var timeSpan = DateTime.Now - _firstFKeyDownTime;
-                Debug.WriteLine($"F按下时间：{timeSpan.TotalMilliseconds}ms");
+                Debug.WriteLine($"F press time: {timeSpan.TotalMilliseconds}ms");
                 _firstFKeyDownTime = DateTime.MaxValue;
                 _fTimer.Stop();
             }

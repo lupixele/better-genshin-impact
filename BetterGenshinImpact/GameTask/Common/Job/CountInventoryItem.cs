@@ -18,54 +18,54 @@ using BetterGenshinImpact.GameTask.SoloTask;
 namespace BetterGenshinImpact.GameTask.Common.Job
 {
     /// <summary>
-    /// 背包数物品：按背包页扫描目标物品并识别数量
+    /// Backpack items: Scan the target items according to the backpack page and identify the quantity
     /// </summary>
     internal class CountInventoryItem : ISoloTask<CountInventoryItemParam, InventoryCountData>
     {
         private readonly ILogger logger = App.GetLogger<CountInventoryItem>();
 
         /// <summary>
-        /// 本次运行使用的运行环境
+        /// The operating environment used for this run
         /// </summary>
         private readonly GameRuntime _runtime;
         private IInputChannel input => InputHub.Foreground;
         private CancellationToken ct;
 
         /// <summary>
-        /// 指定扫描的背包页，为空时按物品所在页自动分组；在 RunAsync 开头由参数赋值
+        /// Specify the backpack page to be scanned. If it is empty, it will be automatically grouped according to the page where the items are located; assigned by parameters at the beginning of RunAsync
         /// </summary>
         private GridScreenName? gridScreenName;
 
         /// <summary>
-        /// 去重后的目标物品名称；在 RunAsync 开头由参数赋值
+        /// The name of the target item after deduplication; assigned by parameters at the beginning of RunAsync
         /// </summary>
         private IReadOnlyCollection<string> itemNames = [];
 
         /// <summary>
-        /// 物品图标识别方式；在 RunAsync 开头由参数赋值
+        /// Item icon identification method; assigned by parameters at the beginning of RunAsync
         /// </summary>
         private ItemIconRecognitionMode iconRecognitionMode;
 
         /// <summary>
-        /// 是否按物品排序提前结束扫描；在 RunAsync 开头由参数赋值
+        /// Whether to end the scan early by sorting items; assigned by parameters at the beginning of RunAsync
         /// </summary>
         private bool stopByItemSort;
 
         /// <summary>
-        /// 创建背包数物品任务
+        /// Create a backpack item task
         /// </summary>
-        /// <param name="runtime">本次运行使用的运行环境</param>
+        /// <param name="runtime">The operating environment used for this operation</param>
         public CountInventoryItem(GameRuntime runtime)
         {
             _runtime = runtime;
         }
 
         /// <summary>
-        /// 校验参数并读取到字段中。参数无效时保持原来的抛异常行为，供 JS 脚本按原方式感知错误。
+        /// Verify parameters and read them into fields. When the parameters are invalid, the original exception-throwing behavior is maintained, allowing the JS script to detect errors in the original way.
         /// </summary>
-        /// <param name="param">任务参数</param>
-        /// <exception cref="ArgumentNullException">参数为空。</exception>
-        /// <exception cref="ArgumentException">目标物品列表为空或包含空名称。</exception>
+        /// <param name="param">Task parameters</param>
+        /// The <exception cref="ArgumentNullException"> parameter is empty. </exception>
+        /// <exception cref="ArgumentException">The target item list is empty or contains empty names. </exception>
         private void Initialize(CountInventoryItemParam param)
         {
             if (param == null)
@@ -76,11 +76,11 @@ namespace BetterGenshinImpact.GameTask.Common.Job
             param.Validate();
 
             this.gridScreenName = param.GridScreenName;
-            // 目标物品去重，避免重复扫描同一物品
+            // Deduplication of target items to avoid scanning the same item repeatedly
             List<string> distinctItemNames = param.ItemNames.Distinct().ToList();
             if (distinctItemNames.Count != param.ItemNames.Count)
             {
-                logger.LogWarning("目标物品列表存在重复名称，已自动去重：{original} → {distinct}", param.ItemNames.Count, distinctItemNames.Count);
+                logger.LogWarning("There are duplicate names in the target item list, which have been automatically removed: {original} → {distinct}", param.ItemNames.Count, distinctItemNames.Count);
             }
             this.itemNames = distinctItemNames;
             this.iconRecognitionMode = param.IconRecognitionMode;
@@ -88,28 +88,28 @@ namespace BetterGenshinImpact.GameTask.Common.Job
         }
 
         /// <summary>
-        /// 逐页扫描背包，统计目标物品数量。
+        /// Scan the backpack page by page and count the number of target items.
         /// </summary>
-        /// <param name="param">任务参数</param>
-        /// <param name="ct">取消令牌</param>
-        /// <returns>扫描结束返回 Success，数据中包含找到的物品数量；未找到的物品不在结果中。</returns>
+        /// <param name="param">Task parameters</param>
+        /// <param name="ct">Cancel token</param>
+        /// <returns>Success is returned at the end of the scan, and the data contains the number of items found; items not found are not included in the results. </returns>
         public async Task<SoloTaskResult<InventoryCountData>> RunAsync(CountInventoryItemParam param, CancellationToken ct)
         {
             this.ct = ct;
             Initialize(param);
 
-            //构造扫描批次
+            //Construct scan batch
             List<(GridScreenName Page, List<string> PageItemNames)> pageBatches = BuildPageBatches();
             using IItemIconRecognizer iconRecognizer = ItemIconRecognizerFactory.Create(this.iconRecognitionMode);
             Dictionary<string, int> results = new();
             await new ReturnMainUiTask(_runtime).Start(ct);
 
-            //逐页扫描
+            //Scan page by page
             for (int i = 0; i < pageBatches.Count; i++)
             {
                 var (page, pageItemNames) = pageBatches[i];
 
-                logger.LogInformation("在{page}寻找{first}等，共{count}类物品……", page, pageItemNames.First(), pageItemNames.Count);
+                logger.LogInformation("Looking for {first} etc. in {page}, a total of {count} items...", page, pageItemNames.First(), pageItemNames.Count);
 
                 if (i == 0)
                 {
@@ -125,20 +125,20 @@ namespace BetterGenshinImpact.GameTask.Common.Job
                 var pageNotFound = pageItemNames.Except(results.Keys).ToList();
                 if (pageNotFound.Count > 0)
                 {
-                    logger.LogInformation("在{page}没有找到{name}", page, string.Join(", ", pageNotFound));
+                    logger.LogInformation("{name} not found in {page}", page, string.Join(", ", pageNotFound));
                 }
 
             }
 
             await new ReturnMainUiTask(_runtime).Start(ct);
             return SoloTaskResult.Success(new InventoryCountData { Counts = results },
-                $"找到 {results.Count}/{this.itemNames.Count} 类物品");
+                $"turn up{results.Count}/{this.itemNames.Count}class items");
         }
 
         /// <summary>
-        /// 构造扫描批次：传入 gridScreenName 时直接构造单批次；未传入时自动按所在背包页分组。
+        /// Construct a scan batch: When gridScreenName is passed in, a single batch is constructed directly; if gridScreenName is not passed in, it is automatically grouped by the backpack page.
         /// </summary>
-        /// <returns>按背包页顺序排序的批次列表。</returns>
+        /// <returns>Batch list sorted by backpack page order. </returns>
         private List<(GridScreenName Page, List<string> PageItemNames)> BuildPageBatches()
         {
 
@@ -147,7 +147,7 @@ namespace BetterGenshinImpact.GameTask.Common.Job
                 return [(this.gridScreenName.Value, this.itemNames.ToList())];
             }
 
-            // 未传入 gridScreenName 时，自动按所在背包页分组
+            // When gridScreenName is not passed in, it will automatically be grouped by the backpack page.
             var batchesByPage = new Dictionary<GridScreenName, List<string>>();
             List<string> skipped = [];
             foreach (string name in this.itemNames)
@@ -169,7 +169,7 @@ namespace BetterGenshinImpact.GameTask.Common.Job
 
             if (skipped.Count > 0)
             {
-                throw new InvalidOperationException($"以下目标物品无法解析所在的背包页面: {string.Join(", ", skipped)}");
+                throw new InvalidOperationException($"The following target items cannot be parsed from the backpack page: {string.Join(", ", skipped)}");
             }
 
             var pageBatches = new List<(GridScreenName Page, List<string> PageItemNames)>();
@@ -183,32 +183,32 @@ namespace BetterGenshinImpact.GameTask.Common.Job
 
             if (pageBatches.Count == 0)
             {
-                throw new InvalidOperationException("无法解析任何目标物品所在的背包页面");
+                throw new InvalidOperationException("Unable to parse the backpack page for any of the target items");
             }
 
             return pageBatches;
         }
 
         /// <summary>
-        /// 扫描当前页的目标物品
+        /// Scan the target item on the current page
         /// </summary>
-        /// <param name="iconRecognizer">物品图标识别器。</param>
-        /// <param name="page">当前扫描页面。</param>
-        /// <param name="pageItemNames">本页目标物品名列表。</param>
-        /// <param name="results">累积结果字典。</param>
+        /// <param name="iconRecognizer">Item icon recognizer. </param>
+        /// <param name="page">Current scanned page. </param>
+        /// <param name="pageItemNames">List of target item names on this page. </param>
+        /// <param name="results">Cumulative result dictionary. </param>
         private async Task ScanPageForTargets(IItemIconRecognizer iconRecognizer, GridScreenName page, List<string> pageItemNames, Dictionary<string, int> results)
         {
             GridScreen gridScreen = new GridScreen(_runtime, CreateGridParams(page), logger, ct);
             gridScreen.OnAfterTurnToNewPage += GridScreen.DrawItemsAfterTurnToNewPage;
             gridScreen.OnBeforeScroll += () => _runtime.MaskWindowDrawingBoard.ClearAll();
 
-            // 本页尚未找到的目标物品
+            // The target item has not been found on this page
             List<string> notFound = pageItemNames.Where(name => !results.ContainsKey(name)).ToList();
 
             try
             {
-                // 如果包含武器页的武器经验道具，直接翻页到最底部
-                bool hasOre = pageItemNames.Any(name => name.StartsWith("精锻用"));
+                // If the weapon page contains weapon experience props, just turn to the bottom of the page.
+                bool hasOre = pageItemNames.Any(name => name.StartsWith("For precision forging"));
                 if (page == GridScreenName.Weapons && hasOre)
                 {
                     await PreScrollToBottomForWeaponOre();
@@ -225,12 +225,12 @@ namespace BetterGenshinImpact.GameTask.Common.Job
                         continue;
                     }
 
-                    // 背包物品顺序固定；遍历到排序晚于目标的条目仍未找到目标，即可提前退出扫描。
+                    // The order of backpack items is fixed; if the target is not found after traversing the items that are sorted later than the target, you can exit the scan early.
                     if (maxSortOfItem.HasValue
                         && ItemMetadataCache.TryGetSortOrder(predName, out int predSort)
                         && predSort > maxSortOfItem.Value)
                     {
-                        logger.LogInformation("识别到 {name} 页有物品排序 (sort_order={sort}) 超过阈值 {threshold}，提前结束 {page} 扫描", predName, predSort, maxSortOfItem.Value, page);
+                        logger.LogInformation("It was recognized that items in page {name} are sorted (sort_order={sort}) exceeding the threshold {threshold}, and the {page} scan ended early.", predName, predSort, maxSortOfItem.Value, page);
                         break;
                     }
 
@@ -265,7 +265,7 @@ namespace BetterGenshinImpact.GameTask.Common.Job
             {
                 if (!ItemMetadataCache.TryGetSortOrder(pageItemName, out int sort))
                 {
-                    logger.LogWarning("无法获取目标物品 {name} 在 {page} 的排序值，不启用按物品顺序提前结束扫描", pageItemName, page);
+                    logger.LogWarning("Unable to obtain the sort value of target item {name} at {page}, do not enable early end of scan in item order", pageItemName, page);
                     return null;
                 }
                 if (sort > maxSort)
@@ -283,7 +283,7 @@ namespace BetterGenshinImpact.GameTask.Common.Job
 
         private async Task PreScrollToBottomForWeaponOre()
         {
-            // 长按滑动栏底部，快速翻页到底部后，再继续滚动确保在最后一页
+            // Long press the bottom of the sliding bar, quickly turn the page to the bottom, and then continue scrolling to ensure that you are on the last page.
             _runtime.GameRegion1080PPosMove(1289, 936);
             try
             {
@@ -316,7 +316,7 @@ namespace BetterGenshinImpact.GameTask.Common.Job
                 return result.Count;
             }
 
-            logger.LogWarning("无法识别数量，OCR 原文：{Text}，原因：{Reason}", result.RawText, result.Reason);
+            logger.LogWarning("The quantity cannot be recognized, OCR original text: {Text}, reason: {Reason}", result.RawText, result.Reason);
             return -2;
         }
     }

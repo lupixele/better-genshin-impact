@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.Core.Config;
+using BetterGenshinImpact.Core.Config;
 using BetterGenshinImpact.Service;
 using System;
 using System.Collections.Generic;
@@ -11,7 +11,7 @@ public static class SimulateKeyHelper
 {
 
     /// <summary>
-    /// 键位配置。经 SimulateAction 有大量间接调用点，暂时读配置根，随 InputHub 一起收敛（见 task-context-removal.md 第 5 节）
+    /// Key configuration. There are a lot of indirect call points via SimulateAction, temporarily reading the configuration root, and converging with InputHub (see task-context-removal.md section 5)
     /// </summary>
     private static KeyBindingsConfig KeyConfig => ConfigService.Config!.KeyBindingsConfig;
 
@@ -21,7 +21,7 @@ public static class SimulateKeyHelper
     }
 
     /// <summary>
-    /// 通过ActionId取得实际的键盘绑定
+    /// Get the actual keybinding via ActionId
     /// </summary>
     /// <param name="action"></param>
     /// <returns></returns>

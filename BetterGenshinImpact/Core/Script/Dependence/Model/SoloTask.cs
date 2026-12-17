@@ -1,19 +1,19 @@
-﻿using Microsoft.ClearScript;
+using Microsoft.ClearScript;
 
 namespace BetterGenshinImpact.Core.Script.Dependence.Model;
 
 /// <summary>
-/// 独立任务
+/// Independent Tasks
 /// </summary>
 public class SoloTask
 {
     /// <summary>
-    /// 独立任务名称
+    /// Independent task name
     /// </summary>
     public string Name { get; set; }
 
     /// <summary>
-    /// 独立任务配置
+    /// Independent task configuration
     /// </summary>
     public object? Config { get; set; }
 

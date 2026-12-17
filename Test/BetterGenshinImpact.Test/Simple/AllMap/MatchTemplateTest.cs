@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.Core.Recognition.OpenCv;
+using BetterGenshinImpact.Core.Recognition.OpenCv;
 using OpenCvSharp;
 
 namespace BetterGenshinImpact.Test.Simple.AllMap;
@@ -7,7 +7,7 @@ public class MatchTemplateTest
 {
     public static readonly Size TemplateSize = new(240, 135);
 
-    // 对无用部分进行裁剪（左160，上80，下96）
+    // Crop the useless parts (left 160, top 80, bottom 96)
     public static readonly Rect TemplateSizeRoi = new Rect(20, 10, TemplateSize.Width - 20, TemplateSize.Height - 22);
 
     public static void Test()
@@ -42,8 +42,8 @@ public class MatchTemplateTest
         var src2 = src.Clone();
         var p = MatchTemplateHelper.MatchTemplate(src, tar, TemplateMatchModes.CCoeffNormed, null, 0.1);
         Cv2.Rectangle(src2, new Rect(p.X, p.Y, tar.Width, tar.Height), new Scalar(0, 0, 255), 1);
-        // 画出小地图的位置
-        // 此图38x40 小地图210x210 小地图左上角位置 24,-15
+        // Draw the location on the mini map
+        // This picture is 38x40, the minimap is 210x210, the upper left corner of the minimap is located at 24,-15
         Cv2.Rectangle(src2, new Rect(p.X + 24, p.Y - 15, 210, 210), Scalar.Blue, 1);
         Cv2.ImWrite(@"E:\HuiTask\更好的原神\地图匹配\比较\菜单\rec2.png", src2);
     }
@@ -63,7 +63,7 @@ public class MatchTemplateTest
         var src2 = src.Clone();
         var p = MatchTemplateWithGaussianBlur(src, tar, TemplateMatchModes.CCoeffNormed, null, 0.1);
         Cv2.Rectangle(src2, new Rect(p.X, p.Y, tar.Width, tar.Height), new Scalar(0, 0, 255), 1);
-        // Cv2.ImWrite(@"E:\HuiTask\更好的原神\自动秘境\自动战斗\队伍识别\rec_1.png", src2);
+        // Cv2.ImWrite(@"E:\HuiTask\Better Genshin Impact\Automatic Secret Realm\Automatic Combat\Team Identification\rec_1.png", src2);
         Cv2.ImShow("src2", src2);
     }
 

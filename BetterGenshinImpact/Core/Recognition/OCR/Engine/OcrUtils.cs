@@ -13,16 +13,16 @@ namespace BetterGenshinImpact.Core.Recognition.OCR.Engine;
 public static class OcrUtils
 {
     /// <summary>
-    ///     预处理速度比unsafe快5倍以上,且吃的资源还少
+    ///     The preprocessing speed is more than 5 times faster than unsafe and consumes fewer resources.
     /// </summary>
-    /// <param name="inputImage">输入图像，若不是灰度图会转换</param>
-    /// <param name="tensorMemoryOwnser">tensor的Memory，用完需要释放</param>
+    /// <param name="inputImage">Input image, if it is not grayscale, it will be converted to </param>
+    /// The Memory of <param name="tensorMemoryOwnser">tensor needs to be released when used up </param>
     /// <returns></returns>
     public static Tensor<float> ToTensorYapDnn(Mat inputImage, out IMemoryOwner<float> tensorMemoryOwnser)
     {
         using var rt = new ResourcesTracker();
         Mat dst;
-        // 221*32是个什么鬼
+        // What the hell is 221*32?
         if (inputImage.Channels() > 1)
         {
             var resize = rt.T(ResizeHelper.ResizeTo(inputImage, 221, 32));
@@ -34,25 +34,25 @@ public static class OcrUtils
             dst = rt.T(ResizeHelper.ResizeTo(inputImage, 221, 32));
         }
 
-        // 填充到 384x32
+        // Pad to 384x32
         var padded = rt.NewMat(new Size(384, 32), MatType.CV_8UC1, Scalar.Black);
         padded[new Rect(0, 0, 221, 32)] = dst;
-        // 使用向量运算代替循环
+        // Use vector operations instead of loops
         var blob = rt.T(CvDnn.BlobFromImage(padded, 1.0 / 255.0, default, default, false, false));
         var nCols = padded.Cols * padded.Rows;
         tensorMemoryOwnser = MemoryPool<float>.Shared.Rent(nCols);
-        // 内存复制，如果直接传指针构建的话速度还不如多复制一份
+        // Memory copy, if you directly pass the pointer to construct, the speed is not as fast as one more copy.
         blob.AsSpan<float>().CopyTo(tensorMemoryOwnser.Memory.Span);
         return new DenseTensor<float>(tensorMemoryOwnser.Memory[..nCols], [1, 1, 32, 384]);
     }
 
     /// <summary>
-    ///     用于Det模型
-    ///     归一化,标准化并返回Tensor。
+    ///     for Det model
+    ///     Normalize, standardize and return a Tensor.
     ///     <br />
-    ///     归一化:固定范围归一化
+    ///     Normalization: fixed range normalization
     ///     <br />
-    ///     标准化:
+    ///     standardization:
     ///     Z-Score Normalization
     /// </summary>
     public static Tensor<float> NormalizeToTensorDnn(Mat src,
@@ -66,10 +66,10 @@ public static class OcrUtils
         mean ??= [0.485f, 0.456f, 0.406f];
         std ??= [0.229f, 0.224f, 0.225f];
         using var rt = new ResourcesTracker();
-        // 获取图像参数
+        // Get image parameters
         var channels = src.Channels();
         if (channels != 3)
-            throw new ArgumentException($"图像通道数必须为3,当前为{channels}");
+            throw new ArgumentException($"The number of image channels must be 3, currently it is {channels}");
         // var data = rt.T(OcrOperationImpl.NormalizeImageOperation(src, scale, mean, std));
         var stdMat = rt.NewMat();
         Mat[] bgr = [];
@@ -87,7 +87,7 @@ public static class OcrUtils
         }
 
         //stdMat.GetArray<float>(out var data);
-        // 使用DNN模块创建blob
+        // Create blob using DNN module
         var blob = rt.T(CvDnn.BlobFromImage(
             stdMat,
             (double)scale,
@@ -97,11 +97,11 @@ public static class OcrUtils
             crop
         ));
 
-        // 租用内存并复制数据
+        // Rent memory and copy data
         var total = (int)blob.Total();
         tensorMemoryOwner = MemoryPool<float>.Shared.Rent(total);
         blob.AsSpan<float>().CopyTo(tensorMemoryOwner.Memory.Span);
-        // 计算输出形状
+        // Calculate output shape
         return new DenseTensor<float>(
             tensorMemoryOwner.Memory[..total],
             new[] { 1, channels, stdMat.Rows, stdMat.Cols }
@@ -109,9 +109,9 @@ public static class OcrUtils
     }
 
     /// <summary>
-    ///     不支持通道转换
+    ///     Channel conversion is not supported
     ///     <br />
-    ///     用于PP-OCR的Rec模型，调整大小之后再归一化到-1~1，之后转换为Tensor
+    ///     Rec model for PP-OCR, resize and normalize to -1~1, then convert to Tensor
     /// </summary>
     public static Tensor<float> ResizeNormImg(Mat img, OcrShape imageShape,
         out IMemoryOwner<float> tensorMemoryOwner, bool padding = true,
@@ -143,7 +143,7 @@ public static class OcrUtils
     resized_image -= 0.5
     resized_image /= 0.5
          */
-        // 归一化到 +-1
+        // Normalized to +-1
         // resizedImage.ConvertTo(resizedImage, MatType.CV_32F, 2 / 255f, 1);
         var blob = rt.T(CvDnn.BlobFromImage(
             resizedImage,
@@ -193,8 +193,8 @@ public static class OcrUtils
     }
 
     /// <summary>
-    ///     超小图（宽高和不足 64）先补黑边到至少 32x32，与 PaddleOCR Python 的 DetResizeForTest 一致。
-    ///     ONNX 与 ncnn 两条 det 预处理路径共用。
+    ///     Ultra-small images (width and height less than 64) are first filled with black edges to at least 32x32, consistent with PaddleOCR Python's DetResizeForTest.
+    ///     ONNX and ncnn share two det preprocessing paths.
     /// </summary>
     public static Mat PrepareTinyImage(Mat src)
     {
@@ -207,7 +207,7 @@ public static class OcrUtils
         return padded;
     }
 
-    /// <summary>按 limit_type（max / min / resize_long）规则计算缩放比，与 PaddleOCR Python 一致。</summary>
+    /// <summary> Calculate the scaling ratio according to limit_type (max / min / resize_long) rules, consistent with PaddleOCR Python. </summary>
     public static double CalculateResizeRatio(int width, int height, int limitSideLen, string limitType)
         => limitType switch
         {

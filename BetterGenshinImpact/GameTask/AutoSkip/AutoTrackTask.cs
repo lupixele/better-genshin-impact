@@ -27,31 +27,31 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.AutoSkip;
 
 /// <summary>
-/// 遗留的自动追踪任务
+/// Legacy automated tracking tasks
 /// </summary>
-/// <param name="runtime">本次运行使用的运行环境，截图、等待与窗口激活都只使用它</param>
-/// <param name="param">任务参数</param>
+/// <param name="runtime">The running environment used for this run, only use it for screenshots, waiting and window activation</param>
+/// <param name="param">Task parameters</param>
 public class AutoTrackTask(GameRuntime runtime, AutoTrackParam param) : BaseIndependentTask(runtime.SystemInfo)
 {
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime = runtime;
 
     // /// <summary>
-    // /// 准备好前进了
+    // /// Ready to move forward
     // /// </summary>
     // private bool _readyMoveForward = false;
 
     /// <summary>
-    /// 任务距离
+    /// task distance
     /// </summary>
     private Rect _missionDistanceRect = default;
 
     private CancellationToken _ct;
 
     /// <summary>
-    /// 使用调用方令牌启动遗留的自动追踪任务。
+    /// Start legacy automated tracing tasks using the caller token.
     /// </summary>
     public async Task Start(CancellationToken ct)
     {
@@ -61,13 +61,13 @@ public class AutoTrackTask(GameRuntime runtime, AutoTrackParam param) : BaseInde
             hasLock = await TaskSemaphore.WaitAsync(0);
             if (!hasLock)
             {
-                Logger.LogError("启动自动追踪功能失败：当前存在正在运行中的独立任务，请不要重复执行任务！");
+                Logger.LogError("Failed to start the automatic tracking function: There is currently an independent task running, please do not repeat the task!");
                 return;
             }
 
             _runtime.Window.Activate();
 
-            Logger.LogInformation("→ {Text}", "自动追踪，启动！");
+            Logger.LogInformation("→ {Text}", "Automatic tracking, start!");
 
             _ct = ct;
 
@@ -75,7 +75,7 @@ public class AutoTrackTask(GameRuntime runtime, AutoTrackParam param) : BaseInde
         }
         catch (NormalEndException e)
         {
-            Logger.LogInformation("自动追踪中断:" + e.Message);
+            Logger.LogInformation("Automatic tracking interruption:" + e.Message);
         }
         catch (Exception e)
         {
@@ -85,7 +85,7 @@ public class AutoTrackTask(GameRuntime runtime, AutoTrackParam param) : BaseInde
         finally
         {
             _runtime.MaskWindowDrawingBoard.ClearAll();
-            Logger.LogInformation("→ {Text}", "自动追踪结束");
+            Logger.LogInformation("→ {Text}", "Automatic tracking ends");
 
             if (hasLock)
             {
@@ -96,7 +96,7 @@ public class AutoTrackTask(GameRuntime runtime, AutoTrackParam param) : BaseInde
 
     private void TrackMission()
     {
-        // 确认在主界面才会执行跟随任务
+        // Confirm that the following task will be executed only in the main interface.
         using var ra = _runtime.CaptureToRectArea();
         var paimonMenuRa = ra.Find(ElementRecognition.Get("PaimonMenu", ra));
         if (!paimonMenuRa.IsExist())
@@ -105,42 +105,42 @@ public class AutoTrackTask(GameRuntime runtime, AutoTrackParam param) : BaseInde
             return;
         }
 
-        // 任务文字有动效，等待2s重新截图
+        // The task text has animation effects, please wait 2 seconds to take a screenshot again.
         InputHub.Foreground.Mouse.MoveMouseBy(0, 7000);
         _runtime.Sleep(2000, _ct);
 
-        // OCR 任务文字 在小地图下方
+        // OCR mission text below the minimap
         var textRaList = OcrMissionTextRaList(paimonMenuRa);
         if (textRaList.Count == 0)
         {
-            Logger.LogInformation("未找到任务文字");
+            Logger.LogInformation("Task text not found");
             _runtime.Sleep(5000, _ct);
             return;
         }
 
-        // 从任务文字中提取距离
+        // Extract distance from task text
         var distance = GetDistanceFromMissionText(textRaList);
-        Logger.LogInformation("任务追踪：{Text}", "距离" + distance + "m");
+        Logger.LogInformation("Task tracking: {Text}", "distance" + distance + "m");
         if (distance >= 150)
         {
-            // 距离大于150米，先传送到最近的传送点
-            // J 打开任务 切换追踪打开地图 中心点就是任务点
+            // If the distance is greater than 150 meters, teleport to the nearest teleportation point first.
+            // J Open the mission, switch tracking and open the map. The center point is the mission point.
             InputHub.Foreground.SimulateAction(GIActions.OpenQuestMenu);
             _runtime.Sleep(800, _ct);
-            // TODO 识别是否在任务界面
-            // 切换追踪
+            // TODO identifies whether it is in the task interface
+            // Switch tracking
             var btn = ra.Derive(CaptureRect.Width - 250, CaptureRect.Height - 60);
             btn.Click();
             _runtime.Sleep(200, _ct);
             btn.Click();
             _runtime.Sleep(1500, _ct);
 
-            // 寻找所有传送点
+            // Find all teleport points
             using var mapCapture = _runtime.CaptureToRectArea();
             var tpPointList = MatchTemplateHelper.MatchMultiPicForOnePic(mapCapture.CacheGreyMat, QuickTeleportAssets.Get(mapCapture).MapChooseIconGreyMatList);
             if (tpPointList.Count > 0)
             {
-                // 选中离中心点最近的传送点
+                // Select the teleport point closest to the center point
                 var centerX = mapCapture.Width / 2;
                 var centerY = mapCapture.Height / 2;
                 var minDistance = double.MaxValue;
@@ -156,13 +156,13 @@ public class AutoTrackTask(GameRuntime runtime, AutoTrackParam param) : BaseInde
                 }
 
                 mapCapture.Derive(nearestRect).Click();
-                // 等待自动传送完成
+                // Wait for automatic transfer to complete
                 _runtime.Sleep(2000, _ct);
 
                 using var bigMapCapture = _runtime.CaptureToRectArea();
                 if (Bv.IsInBigMapUi(bigMapCapture))
                 {
-                    Logger.LogWarning("仍旧在大地图界面，传送失败");
+                    Logger.LogWarning("Still in the big map interface, the transfer failed.");
                 }
                 else
                 {
@@ -172,8 +172,8 @@ public class AutoTrackTask(GameRuntime runtime, AutoTrackParam param) : BaseInde
                         using var mainUiCapture = _runtime.CaptureToRectArea();
                         if (!Bv.IsInMainUi(mainUiCapture))
                         {
-                            Logger.LogInformation("未进入到主界面，继续等待");
-                            throw new RetryException("未进入到主界面");
+                            Logger.LogInformation("Did not enter the main interface, continue to wait.");
+                            throw new RetryException("Did not enter the main interface");
                         }
                     }, TimeSpan.FromSeconds(1), 100);
                     StartTrackPoint();
@@ -181,7 +181,7 @@ public class AutoTrackTask(GameRuntime runtime, AutoTrackParam param) : BaseInde
             }
             else
             {
-                Logger.LogWarning("未找到传送点");
+                Logger.LogWarning("Teleport not found");
             }
         }
         else
@@ -192,7 +192,7 @@ public class AutoTrackTask(GameRuntime runtime, AutoTrackParam param) : BaseInde
 
     private void StartTrackPoint()
     {
-        // V键直接追踪
+        // V key direct tracking
         InputHub.Foreground.SimulateAction(GIActions.QuestNavigation);
         _runtime.Sleep(3000, _ct);
 
@@ -204,12 +204,12 @@ public class AutoTrackTask(GameRuntime runtime, AutoTrackParam param) : BaseInde
         }
         else
         {
-            Logger.LogWarning("首次未找到追踪点");
+            Logger.LogWarning("Tracking point not found for the first time");
         }
     }
 
     /// <summary>
-    /// 找到追踪点并调整方向
+    /// Find the tracking point and adjust the direction
     /// </summary>
     private void MakeBlueTrackPointDirectlyAbove()
     {
@@ -223,7 +223,7 @@ public class AutoTrackTask(GameRuntime runtime, AutoTrackParam param) : BaseInde
             var blueTrackPointRa = ra.Find(ElementRecognition.Get("BlueTrackPoint", ra));
             if (blueTrackPointRa.IsExist())
             {
-                // 使追踪点位于俯视角上方
+                // Position the tracking point above the bird's eye view
                 var centerY = blueTrackPointRa.Y + blueTrackPointRa.Height / 2;
                 if (centerY > CaptureRect.Height / 2)
                 {
@@ -233,11 +233,11 @@ public class AutoTrackTask(GameRuntime runtime, AutoTrackParam param) : BaseInde
                         InputHub.Foreground.SimulateAction(GIActions.MoveForward, KeyType.KeyUp);
                         wDown = false;
                     }
-                    Debug.WriteLine("使追踪点位于俯视角上方");
+                    Debug.WriteLine("Position the tracking point above the bird's eye view");
                     continue;
                 }
 
-                // 调整方向
+                // Adjust direction
                 var centerX = blueTrackPointRa.X + blueTrackPointRa.Width / 2;
                 var moveX = (centerX - CaptureRect.Width / 2) / 8;
                 moveX = moveX switch
@@ -249,7 +249,7 @@ public class AutoTrackTask(GameRuntime runtime, AutoTrackParam param) : BaseInde
                 if (moveX != 0)
                 {
                     InputHub.Foreground.Mouse.MoveMouseBy(moveX, 0);
-                    Debug.WriteLine("调整方向:" + moveX);
+                    Debug.WriteLine("Adjust direction:" + moveX);
                 }
 
                 if (moveX == 0 || prevMoveX * moveX < 0)
@@ -268,7 +268,7 @@ public class AutoTrackTask(GameRuntime runtime, AutoTrackParam param) : BaseInde
                         InputHub.Foreground.SimulateAction(GIActions.MoveForward, KeyType.KeyUp);
                         wDown = false;
                     }
-                    // 识别距离
+                    // recognition distance
                     using var distanceRegion = ra.CacheGreyMat[_missionDistanceRect];
                     var text = OcrFactory.Paddle.OcrWithoutDetector(distanceRegion);
                     if (StringUtils.TryExtractPositiveInt(text) is > -1 and <= 3)
@@ -276,7 +276,7 @@ public class AutoTrackTask(GameRuntime runtime, AutoTrackParam param) : BaseInde
                         Logger.LogInformation("任务追踪：到达目标,识别结果[{Text}]", text);
                         break;
                     }
-                    Logger.LogInformation("任务追踪：到达目标");
+                    Logger.LogInformation("Mission Tracking: Reaching the Goal");
                     break;
                 }
 
@@ -284,11 +284,11 @@ public class AutoTrackTask(GameRuntime runtime, AutoTrackParam param) : BaseInde
             }
             else
             {
-                // 随机移动
-                Logger.LogInformation("未找到追踪点");
+                // random move
+                Logger.LogInformation("Tracking point not found");
             }
 
-            InputHub.Foreground.Mouse.MoveMouseBy(0, 500); // 保证俯视角
+            InputHub.Foreground.Mouse.MoveMouseBy(0, 500); // Guaranteed bird's-eye view
             _runtime.Sleep(100);
         }
         // });
@@ -296,9 +296,9 @@ public class AutoTrackTask(GameRuntime runtime, AutoTrackParam param) : BaseInde
 
     private int GetDistanceFromMissionText(List<Region> textRaList)
     {
-        // 打印所有任务文字
+        // Print all task text
         var text = textRaList.Aggregate(string.Empty, (current, textRa) => current + textRa.Text.Trim() + "|");
-        Logger.LogInformation("任务追踪：{Text}", text);
+        Logger.LogInformation("Task tracking: {Text}", text);
 
         foreach (var textRa in textRaList)
         {

@@ -6,8 +6,8 @@ using BetterGenshinImpact.Core.Mask;
 namespace BetterGenshinImpact.View.Mask;
 
 /// <summary>
-/// 文字面板预览：在遮罩编辑模式下以示例文本展示面板外观，与运行时绘制层使用同一套绘制实现。
-/// 元素自身的范围即展示区域，面板贴住左上角按内容收缩
+/// Text panel preview: Shows the appearance of the panel with sample text in mask editing mode, using the same drawing implementation as the runtime drawing layer.
+/// The range of the element itself is the display area. The panel is attached to the upper left corner and shrunk according to the content.
 /// </summary>
 public sealed class MaskWindowTextPanelPreview : FrameworkElement
 {
@@ -29,7 +29,7 @@ public sealed class MaskWindowTextPanelPreview : FrameworkElement
     }
 
     /// <summary>
-    /// 标题
+    /// title
     /// </summary>
     public string? Title
     {
@@ -38,7 +38,7 @@ public sealed class MaskWindowTextPanelPreview : FrameworkElement
     }
 
     /// <summary>
-    /// 正文，支持 &lt;b&gt; 强调标记
+    /// Text, supports &lt;b&gt; emphasis mark
     /// </summary>
     public string MarkupText
     {
@@ -47,7 +47,7 @@ public sealed class MaskWindowTextPanelPreview : FrameworkElement
     }
 
     /// <summary>
-    /// 正文颜色
+    /// Text color
     /// </summary>
     public Color PanelForeground
     {
@@ -56,7 +56,7 @@ public sealed class MaskWindowTextPanelPreview : FrameworkElement
     }
 
     /// <summary>
-    /// 底板颜色
+    /// Base plate color
     /// </summary>
     public Color PanelBackground
     {
@@ -65,7 +65,7 @@ public sealed class MaskWindowTextPanelPreview : FrameworkElement
     }
 
     /// <summary>
-    /// 强调色
+    /// accent color
     /// </summary>
     public Color PanelAccent
     {
@@ -74,7 +74,7 @@ public sealed class MaskWindowTextPanelPreview : FrameworkElement
     }
 
     /// <summary>
-    /// 正文字号，单位为 DIP
+    /// Text number, unit is DIP
     /// </summary>
     public double PanelFontSize
     {
@@ -93,7 +93,7 @@ public sealed class MaskWindowTextPanelPreview : FrameworkElement
         var style = new MaskWindowDrawingTextPanelStyle(PanelForeground, PanelBackground, PanelAccent, PanelFontSize);
         var panel = new MaskWindowDrawingTextPanel(Rect.Empty, text, style, Title, highlights);
 
-        // 与绘制层一致：字号与细线按 DIP 换算到本层单位
+        // Consistent with the drawing layer: font size and thin lines are converted to units of this layer according to DIP
         var metrics = MaskWindowLayerMetrics.From(this);
         var pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         MaskWindowTextPanelRenderer.Draw(dc, panel, new Rect(RenderSize), PanelFontSize * metrics.DipToUnit,

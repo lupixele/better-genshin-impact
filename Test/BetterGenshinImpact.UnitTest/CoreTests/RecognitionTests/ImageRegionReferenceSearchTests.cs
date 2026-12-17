@@ -222,7 +222,7 @@ public class ImageRegionReferenceSearchTests
             out _);
 
         Assert.True(success);
-        // 左右分别按 300px 宽计算 30/60px，上下分别按 200px 高计算 20/10px。
+        // The left and right are calculated as 300px wide respectively, and the top and bottom are calculated as 200px high respectively as 20/10px.
         Assert.Equal(new Rect(10, 20, 130, 70), actual);
     }
 

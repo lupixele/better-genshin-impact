@@ -57,7 +57,7 @@ public partial class HomePageViewModel : ViewModel, IDisposable
     private bool _disposed;
 
     /// <summary>
-    /// 首页当前是否在可视树中，用于避免离开首页后继续复制 Banner 预览帧。
+    /// Whether the home page is currently in the visual tree, used to avoid continuing to copy Banner preview frames after leaving the home page.
     /// </summary>
     private bool _isPageVisible;
 
@@ -70,7 +70,7 @@ public partial class HomePageViewModel : ViewModel, IDisposable
     private bool _taskDispatcherEnabled = false;
 
     /// <summary>
-    /// 正在获取运行环境（找窗、关联启动游戏）
+    /// Obtaining the running environment (finding the window, linking to start the game)
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsTriggerButtonChecked))]
@@ -78,32 +78,32 @@ public partial class HomePageViewModel : ViewModel, IDisposable
     private bool _isRuntimeStarting;
 
     /// <summary>
-    /// 启动按钮显示为"停止"：运行中，或正在启动（此时点击提交停止请求，本次启动结束后不再绑定）
+    /// The start button displays "Stop": running, or starting (click to submit the stop request at this time, and it will no longer be bound after this start)
     /// </summary>
     public bool IsTriggerButtonChecked => TaskDispatcherEnabled || IsRuntimeStarting;
 
     /// <summary>
-    /// 当前是否为云原神网页版子实例；该实例用实时页面预览替换首页默认 Banner。
+    /// Whether it is currently a sub-instance of the Yuanyuanshen web version; this instance replaces the default Banner on the homepage with a real-time page preview.
     /// </summary>
     public bool IsWebViewInstance => InstanceBootstrap.Current.Context.IsWebView;
 
     /// <summary>
-    /// 云原神实例在 Banner 中展示的名称。
+    /// The name of the Yuanyuanshen instance displayed in the Banner.
     /// </summary>
     public string CloudWebInstanceDisplayName =>
-        $"云原神 · {InstanceBootstrap.Current.Context.InstanceName}";
+        $"Yunyuan Shen · {InstanceBootstrap.Current.Context.InstanceName}";
 
     /// <summary>
-    /// 云原神连接状态的简短展示文本。
+    /// A short display text of Yun Yuanshen's connection status.
     /// </summary>
     public string CloudWebStatusText => TaskDispatcherEnabled
-        ? "已连接 · 1080P"
+        ? "Connected · 1080P"
         : IsRuntimeStarting
-            ? "登录或排队中 · 1080P"
-            : "等待连接 · 1080P";
+            ? "Login or queue · 1080P"
+            : "Waiting for connection · 1080P";
 
     /// <summary>
-    /// 「云原神网页版」卡片只在 Debug 构建且已附加调试器的 Primary 显示
+    /// The "Yun Yuanshen web version" card is only displayed in the Primary built with Debug and with a debugger attached.
     /// </summary>
     public bool IsCloudWebEntryVisible => RuntimeHelper.IsDebug
                                          && RuntimeHelper.IsDebuggerAttached
@@ -131,7 +131,7 @@ public partial class HomePageViewModel : ViewModel, IDisposable
     private CancellationTokenSource? _bannerDownloadCancellationTokenSource;
 
     /// <summary>
-    /// 云原神 Banner 是否已订阅 WPF 渲染帧，用于保证启停操作幂等。
+    /// Whether the Yuanyuanshen Banner has subscribed to the WPF rendering frame is used to ensure that the start and stop operations are idempotent.
     /// </summary>
     private bool _cloudWebPreviewRenderingSubscribed;
 
@@ -141,7 +141,7 @@ public partial class HomePageViewModel : ViewModel, IDisposable
     [ObservableProperty] private ImageSource _bannerImageSource;
 
     /// <summary>
-    /// 从当前 WGC 运行环境读取的云原神 Banner 预览。
+    /// Yunshen Banner preview read from the current WGC running environment.
     /// </summary>
     [ObservableProperty]
     private ImageSource? _cloudWebPreviewImageSource;
@@ -151,7 +151,7 @@ public partial class HomePageViewModel : ViewModel, IDisposable
     [ObservableProperty]
     private bool _isCustomNetworkBanner = false;
     private readonly ChildSessionService _childSessionService;
-    /// <summary>按需创建云原神管理窗口，首页不再持有实例列表或轮询状态。</summary>
+    /// <summary>Create Yuanshen management window on demand, and the homepage no longer holds the instance list or polling status. </summary>
     private readonly Func<CloudWebInstanceWindow> _cloudWebInstanceWindowFactory;
     private readonly InferenceRuntimeService _inferenceRuntime;
     private readonly HardwareAccelerationViewModelFactory _hardwareAccelerationFactory;
@@ -184,7 +184,7 @@ public partial class HomePageViewModel : ViewModel, IDisposable
         _bannerImageService = bannerImageService;
         Config = configService.Get();
         RefreshGenshinStartArgsSummary();
-        // 本地原神的安装目录与网页版无关，网页版实例不去读注册表，也不写共享配置
+        // The local Genshin Impact installation directory has nothing to do with the web version. The web version instance does not read the registry or write shared configurations.
         if (!InstanceBootstrap.Current.Context.IsWebView)
         {
             ReadGameInstallPath();
@@ -197,18 +197,18 @@ public partial class HomePageViewModel : ViewModel, IDisposable
         }
 
 
-        // WindowsGraphicsCapture 只支持 Win10 18362 及以上的版本 (Windows 10 version 1903 or later)
+        // WindowsGraphicsCapture only supports Win10 version 18362 and above (Windows 10 version 1903 or later)
         // https://github.com/babalae/better-genshin-impact/issues/394
         if (!OsVersionHelper.IsWindows10_1903_OrGreater)
         {
-            // 删除 _modeNames 中的 CaptureModes.WindowsGraphicsCapture / WindowsGraphicsCaptureV2
-            // （V2 帧池用 CreateFreeThreaded，同样要求 1903+）
+            // Remove CaptureModes.WindowsGraphicsCapture / WindowsGraphicsCaptureV2 in _modeNames
+            // (V2 frame pool uses CreateFreeThreaded, which also requires 1903+)
             _modeNames = _modeNames
                 .Where(x => x.EnumName != CaptureModes.WindowsGraphicsCapture.ToString()
                          && x.EnumName != CaptureModes.WindowsGraphicsCaptureV2.ToString())
                 .ToList();
 
-            // DirectML 是在 Windows 10 版本 1903 和 Windows SDK 的相应版本中引入的。
+            // DirectML was introduced in Windows 10 version 1903 and the corresponding version of the Windows SDK.
             // https://learn.microsoft.com/zh-cn/windows/ai/directml/dml
             _inferenceDeviceTypes = _inferenceDeviceTypes
                 .Where(x => x != InferenceDeviceType.DirectML)
@@ -223,7 +223,7 @@ public partial class HomePageViewModel : ViewModel, IDisposable
             }
             else if (msg.PropertyName == "SwitchTriggerStatus")
             {
-                // 启动中也按"停止"处理：本次启动结束后不再绑定
+                // Press "Stop" during startup: no more binding after this startup.
                 if (IsTriggerButtonChecked)
                 {
                     _ = OnStopTrigger();
@@ -245,7 +245,7 @@ public partial class HomePageViewModel : ViewModel, IDisposable
     }
 
     /// <summary>
-    /// 打开保持原始 1920x1080 尺寸的云原神网页宿主，供用户登录和直接操作。
+    /// Open the Yuanyuanshin web host that maintains the original 1920x1080 size for users to log in and operate directly.
     /// </summary>
     [RelayCommand]
     private void OpenCloudWebHost()
@@ -257,7 +257,7 @@ public partial class HomePageViewModel : ViewModel, IDisposable
     }
 
     /// <summary>
-    /// 启动云原神 Banner 预览。与画中画一样跟随 WPF 渲染帧，避免定时器带来的卡顿和帧间隔抖动。
+    /// Start the Yungenshin Banner preview. Like picture-in-picture, follow WPF rendering frames to avoid lag and frame interval jitter caused by timers.
     /// </summary>
     private void StartCloudWebPreview()
     {
@@ -271,7 +271,7 @@ public partial class HomePageViewModel : ViewModel, IDisposable
     }
 
     /// <summary>
-    /// 停止云原神 Banner 预览，避免离开首页后继续复制完整 1080P 帧。
+    /// Stop Yungenshin Banner preview to avoid continuing to copy the full 1080P frame after leaving the homepage.
     /// </summary>
     private void StopCloudWebPreview()
     {
@@ -285,8 +285,8 @@ public partial class HomePageViewModel : ViewModel, IDisposable
     }
 
     /// <summary>
-    /// 复用画中画的 CaptureLoop 链路：每个 WPF 渲染帧读取 WGC 缓存的最新帧并原地更新 WriteableBitmap。
-    /// 这里不创建 PictureInPictureWindow，也不对 WebView2 再做 JPEG 截图。
+    /// Reuse the CaptureLoop link of picture-in-picture: each WPF rendering frame reads the latest frame cached by WGC and updates the WriteableBitmap in place.
+    /// PictureInPictureWindow is not created here, nor is JPEG screenshot taken for WebView2.
     /// </summary>
     private void OnCloudWebPreviewRendering(object? sender, EventArgs e)
     {
@@ -330,9 +330,9 @@ public partial class HomePageViewModel : ViewModel, IDisposable
 
         // OnTest();
 
-        // 实例列表与运行状态由管理窗口负责刷新，首页仅保留入口。
+        // The instance list and running status are refreshed by the management window, and only the entry is reserved on the homepage.
 
-        // 组件首次加载时运行一次。
+        // Run once when the component is first loaded.
         if (!_autoRun)
         {
             return;
@@ -340,13 +340,13 @@ public partial class HomePageViewModel : ViewModel, IDisposable
 
         _autoRun = false;
 
-        // 只对纯 "start" 参数自动启动截图器
-        // startOneDragon、--startGroups 等由各自流程中的 TaskRunner 按需启动
+        // Automatically start the screenshot maker only for pure "start" parameter
+        // startOneDragon, --startGroups, etc. are started on demand by TaskRunner in their respective processes.
         HandleActivation(CommandLineOptions.Instance);
     }
 
     /// <summary>
-    /// 离开首页后停止 Banner 的 UI 帧复制；WGC 本身仍供自动化任务使用。
+    /// Stops Banner's UI frame copying after leaving the homepage; WGC itself remains available for automation tasks.
     /// </summary>
     [RelayCommand]
     private void OnUnloaded()
@@ -357,22 +357,22 @@ public partial class HomePageViewModel : ViewModel, IDisposable
 
     public void HandleActivation(CommandLineOptions commandLineOptions)
     {
-        // 网页版实例启动后总是创建后台 1080P 宿主并等待绑定（见 ApplicationHostService.HandleWebViewActivation）。
+        // After the web version instance is started, a background 1080P host is always created and waits for binding (see ApplicationHostService.HandleWebViewActivation).
         if ((commandLineOptions.Action == CommandLineAction.Start || InstanceBootstrap.Current.Context.IsWebView)
             && !IsTriggerButtonChecked)
         {
             _ = OnStartTriggerAsync();
         }
 
-        // TODO: 多实例独立任务选择面板入口预留。
-        // 后续在此判断可用子实例，并由选择面板决定 task.* 请求的目标实例。
+        // TODO: The entrance to the multi-instance independent task selection panel is reserved.
+        // Subsequently, the available sub-instances are determined here, and the target instance of the task.* request is determined by the selection panel.
     }
 
     private void OnClosed()
     {
         CancelBannerDownload();
         _ = OnStopTrigger();
-        // 等待任务结束
+        // Wait for task to end
         _maskWindowHost.Close();
     }
 
@@ -398,10 +398,10 @@ public partial class HomePageViewModel : ViewModel, IDisposable
     [RelayCommand]
     private async Task OnCaptureModeDropDownChanged()
     {
-        // 启动的情况下重启
+        // Restart when started
         if (TaskDispatcherEnabled)
         {
-            _logger.LogInformation("► 切换捕获模式至[{Mode}]，截图器自动重启...", Config.CaptureMode);
+            _logger.LogInformation("► Switch the capture mode to [{Mode}], and the screenshot maker will automatically restart...", Config.CaptureMode);
             await OnStopTrigger();
             await OnStartTriggerAsync();
         }
@@ -427,7 +427,7 @@ public partial class HomePageViewModel : ViewModel, IDisposable
             }
             else
             {
-                ThemedMessageBox.Error("选择的窗体句柄为空");
+                ThemedMessageBox.Error("The selected form handle is empty");
             }
         }
     }
@@ -440,7 +440,7 @@ public partial class HomePageViewModel : ViewModel, IDisposable
         {
             if (hWnd != IntPtr.Zero)
             {
-                // 已在运行时与改造前一致：不做任何事
+                // Already running at the same time as before the transformation: do nothing
                 if (!_gameRuntimeService.IsRunning)
                 {
                     _gameRuntimeService.Start(_win32RuntimeProvider.AttachTo(hWnd));
@@ -448,7 +448,7 @@ public partial class HomePageViewModel : ViewModel, IDisposable
             }
             else
             {
-                ThemedMessageBox.Error("选择的窗体句柄为空！");
+                ThemedMessageBox.Error("The selected form handle is empty!");
             }
         }
     }
@@ -465,7 +465,7 @@ public partial class HomePageViewModel : ViewModel, IDisposable
     private bool CanStartTrigger() => StartButtonEnabled;
 
     /// <summary>
-    /// 启动截图器。找窗、关联启动、HDR 处理都由运行环境的 Provider 完成
+    /// Start the screenshot maker. Window finding, associated startup, and HDR processing are all completed by the Provider of the running environment.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanStartTrigger))]
     public async Task OnStartTriggerAsync()
@@ -482,7 +482,7 @@ public partial class HomePageViewModel : ViewModel, IDisposable
     }
 
     /// <summary>
-    /// 运行环境绑定完成（UI 线程）：显示遮罩；仅 Win32 实例订阅键鼠监听
+    /// Runtime environment binding completed (UI thread): display mask; only Win32 instances subscribe to keyboard and mouse monitoring
     /// </summary>
     private void OnRuntimeStarted(object? sender, EventArgs e)
     {
@@ -503,31 +503,31 @@ public partial class HomePageViewModel : ViewModel, IDisposable
     }
 
     /// <summary>
-    /// 截图器启动后输出运行环境信息，并检查常见的识别干扰项
+    /// After the screenshot is started, the running environment information is output and common identification interference items are checked.
     /// </summary>
-    /// <param name="runtime">刚绑定的运行环境</param>
+    /// <param name="runtime">The newly bound operating environment</param>
     private void PrintSystemInfo(GameRuntime runtime)
     {
-        _logger.LogInformation("更好的原神 {Version}", Global.Version);
+        _logger.LogInformation("Better Genshin Impact {Version}", Global.Version);
         var systemInfo = runtime.SystemInfo;
         var width = systemInfo.GameScreenSize.Width;
         var height = systemInfo.GameScreenSize.Height;
         var dpiScale = systemInfo.DpiScale;
-        _logger.LogInformation("遮罩窗口已启动，游戏大小{Width}x{Height}，素材缩放{Scale}，DPI缩放{Dpi}",
+        _logger.LogInformation("Mask window has been started, game size{Width}x{Height}, material scaling{Scale}, DPI scaling{Dpi}",
             width, height, systemInfo.AssetScale.ToString("F"), dpiScale);
 
         if (width * 9 != height * 16)
         {
-            _logger.LogError("当前游戏分辨率不是16:9，一条龙、配队识别、地图传送、地图追踪等所有独立任务与全自动任务相关功能，都将会无法正常使用！");
+            _logger.LogError("The current game resolution is not 16:9, and all independent missions and fully automatic mission-related functions such as one-stop, team recognition, map transmission, map tracking, etc. will not work properly!");
         }
 
-        // MSIAfterburner.exe 在左上角会导致识别失败
+        // MSIAfterburner.exe in the upper left corner causes recognition failure
         if (Process.GetProcessesByName("MSIAfterburner").Length > 0)
         {
-            _logger.LogWarning("检测到 MSI Afterburner 正在运行，如果信息位于特定UI上遮盖图像识别要素可能导致识别失败，请关闭MSI Afterburner 或者调整信息位置后重试！");
+            _logger.LogWarning("It is detected that MSI Afterburner is running. If the information is located on a specific UI and covers the image recognition elements, it may cause recognition failure. Please close MSI Afterburner or adjust the position of the information and try again!");
         }
 
-        // 读取游戏注册表配置。网页版的游戏设置保存在云端，本机注册表里的是本地原神的设置，检查结果会误导用户
+        // Read the game registry configuration. The game settings of the web version are saved in the cloud, and the local Genshin Impact settings are in the local registry. The check results will mislead users.
         if (_gameRuntimeService.Kind != GameRuntimeKind.WebPage)
         {
             Genshin.Settings2.GameSettingsChecker.LoadGameSettingsAndCheck();
@@ -535,7 +535,7 @@ public partial class HomePageViewModel : ViewModel, IDisposable
     }
 
     /// <summary>
-    /// 运行环境解绑完成（UI 线程）：隐藏遮罩、取消键鼠监听
+    /// Runtime environment unbinding completed (UI thread): Hide mask, cancel keyboard and mouse monitoring
     /// </summary>
     private void OnRuntimeStopped(object? sender, EventArgs e)
     {
@@ -556,7 +556,7 @@ public partial class HomePageViewModel : ViewModel, IDisposable
     #region 云原神网页版实例（Primary 首页）
 
     /// <summary>
-    /// 打开独立的云原神管理窗口，实例创建、启动与删除统一在窗口中完成。
+    /// Open an independent Yuanshen management window, and instance creation, startup, and deletion are completed in the window.
     /// </summary>
     [RelayCommand]
     private void OpenCloudWebInstanceWindow()
@@ -582,7 +582,7 @@ public partial class HomePageViewModel : ViewModel, IDisposable
     [RelayCommand]
     private void OnTest()
     {
-        // var result = OcrFactory.Paddle.OcrResult(new Mat(@"E:\HuiTask\更好的原神\自动秘境\自动战斗\队伍识别\x2.png", ImreadModes.Grayscale));
+        // var result = OcrFactory.Paddle.OcrResult(new Mat(@"E:\HuiTask\Better Genshin Impact\Automatic Secret Realm\Automatic Combat\Team Identification\x2.png", ImreadModes.Grayscale));
         // foreach (var region in result.Regions)
         // {
         //     Debug.WriteLine($"{region.Text}");
@@ -602,22 +602,22 @@ public partial class HomePageViewModel : ViewModel, IDisposable
         //    ThemedMessageBox.Show(e.StackTrace);
         //}
 
-        // Mat tar = new(@"E:\HuiTask\更好的原神\自动剧情\自动邀约\selected.png", ImreadModes.Grayscale);
+        // Mat tar = new(@"E:\HuiTask\Better Genshin Impact\Automatic Plot\Automatic Invitation\selected.png", ImreadModes.Grayscale);
         //  var mask = OpenCvCommonHelper.CreateMask(tar, new Scalar(0, 0, 0));
-        // var src = new Mat(@"E:\HuiTask\更好的原神\自动剧情\自动邀约\Clip_20240309_135839.png", ImreadModes.Grayscale);
+        // var src = new Mat(@"E:\HuiTask\Better Genshin Impact\Automatic Plot\Automatic Invitation\Clip_20240309_135839.png", ImreadModes.Grayscale);
         // var src2 = src.Clone();
         // var res = MatchTemplateHelper.MatchOnePicForOnePic(src, mask);
-        // // 把结果画到原图上
+        // // Draw the result onto the original image
         // foreach (var t in res)
         // {
         //     Cv2.Rectangle(src2, t, new Scalar(0, 0, 255));
         // }
         //
-        // Cv2.ImWrite(@"E:\HuiTask\更好的原神\自动剧情\自动邀约\x1.png", src2);
+        // Cv2.ImWrite(@"E:\HuiTask\Better Genshin Impact\Automatic Plot\Automatic Invitation\x1.png", src2);
     }
 
     /// <summary>
-    /// 首页展示的启动参数摘要
+    /// Summary of startup parameters displayed on the home page
     /// </summary>
     [ObservableProperty]
     private string _genshinStartArgsSummary = string.Empty;
@@ -661,7 +661,7 @@ public partial class HomePageViewModel : ViewModel, IDisposable
 
     private void ReadGameInstallPath()
     {
-        // 检查用户是否配置了原神安装目录，如果没有，尝试从注册表中读取
+        // Check whether the user has configured the Genshin Impact installation directory. If not, try to read it from the registry.
         if (string.IsNullOrEmpty(Config.GenshinStartConfig.InstallPath))
         {
             Task.Run(async () =>
@@ -689,9 +689,9 @@ public partial class HomePageViewModel : ViewModel, IDisposable
         var viewModel = _hardwareAccelerationFactory.Create();
         var dialogWindow = new FluentWindow
         {
-            Title = "推理引擎设置",
+            Title = "Inference engine settings",
             Content = new HardwareAccelerationView(viewModel),
-            // 引擎卡片一行两张（卡片 300 + 间距 12），额外留出一些横向空间，避免卡片内容显得拥挤。
+            // There are two engine cards in a row (card size 300 + spacing 12), leaving some extra horizontal space to avoid the card content from appearing crowded.
             Width = 1000,
             Height = 800,
             MinWidth = 760,
@@ -720,9 +720,9 @@ public partial class HomePageViewModel : ViewModel, IDisposable
     {
         get
         {
-            var text = _inferenceRuntime.IsReady ? _inferenceRuntime.Current.Description : "推理初始化中";
+            var text = _inferenceRuntime.IsReady ? _inferenceRuntime.Current.Description : "Reasoning initializing";
             return _inferenceRuntime.HasPendingRestart
-                ? text + "（设置已保存，待重启验证）" : text;
+                ? text + "(The settings have been saved and will be verified after restarting)" : text;
         }
     }
 
@@ -739,9 +739,9 @@ public partial class HomePageViewModel : ViewModel, IDisposable
         LoadFallbackBannerImage();
         try
         {
-            // 检查url文件
+            // Check url file
             var url = _bannerImageService.ReadConfiguredUrl();
-            // 判断是否有内容
+            // Determine whether there is content
             if (!string.IsNullOrEmpty(url))
             {
                 _ = DownloadAndApplyBannerImageAsync(url, true);
@@ -749,7 +749,7 @@ public partial class HomePageViewModel : ViewModel, IDisposable
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "初始化背景图片失败，使用现有背景图片");
+            _logger.LogError(ex, "Failed to initialize background image, use existing background image");
         }
     }
 
@@ -758,7 +758,7 @@ public partial class HomePageViewModel : ViewModel, IDisposable
         IsCustomNetworkBanner = false;
         try
         {
-            // 检查是否存在自定义图片
+            // Check if custom image exists
             if (File.Exists(_customBannerImagePath))
             {
                 var bitmap = new BitmapImage();
@@ -767,18 +767,18 @@ public partial class HomePageViewModel : ViewModel, IDisposable
                 bitmap.CacheOption = BitmapCacheOption.OnLoad;
                 bitmap.EndInit();
                 BannerImageSource = bitmap;
-                _logger.LogInformation("已加载自定义背景图片");
+                _logger.LogInformation("Custom background image loaded");
             }
             else
             {
-                // 使用默认图片
+                // Use default image
                 BannerImageSource = new BitmapImage(new Uri(DefaultBannerImagePath, UriKind.Absolute));
-                _logger.LogInformation("已加载默认背景图片");
+                _logger.LogInformation("Default background image loaded");
             }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "初始化背景图片失败，使用默认图片");
+            _logger.LogError(ex, "Failed to initialize background image, use default image");
             BannerImageSource = new BitmapImage(new Uri(DefaultBannerImagePath, UriKind.Absolute));
         }
     }
@@ -801,14 +801,14 @@ public partial class HomePageViewModel : ViewModel, IDisposable
         }
         catch (OperationCanceledException) when (cancellationTokenSource.IsCancellationRequested)
         {
-            // 新操作替代旧下载或恢复默认图片时无需提示。
+            // No prompts are required when new operations replace old downloads or restore default images.
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "下载自定义背景图片url失败，使用现有背景图片");
+            _logger.LogError(ex, "Failed to download custom background image url, use existing background image");
             if (showErrorToast)
             {
-                Toast.Error($"下载自定义背景图片url失败：{ex.Message}");
+                Toast.Error($"Failed to download custom background image url: {ex.Message}");
             }
 
             LoadFallbackBannerImage();
@@ -834,7 +834,7 @@ public partial class HomePageViewModel : ViewModel, IDisposable
         bitmap.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
         bitmap.EndInit();
         BannerImageSource = bitmap;
-        _logger.LogInformation("已加载自定义背景图片url");
+        _logger.LogInformation("Loaded custom background image url");
     }
 
     private void CancelBannerDownload()
@@ -852,7 +852,7 @@ public partial class HomePageViewModel : ViewModel, IDisposable
         {
             var openFileDialog = new OpenFileDialog
             {
-                Title = "选择背景图片",
+                Title = "Select background image",
                 Filter = "图片文件|*.jpg;*.jpeg;*.png;*.bmp;*.gif|所有文件|*.*",
                 Multiselect = false
             };
@@ -863,17 +863,17 @@ public partial class HomePageViewModel : ViewModel, IDisposable
                 
                 var selectedFile = openFileDialog.FileName;
 
-                // 确保目标目录存在
+                // Make sure the target directory exists
                 var directory = Path.GetDirectoryName(_customBannerImagePath);
                 if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
                 {
                     Directory.CreateDirectory(directory);
                 }
 
-                // 复制图片到自定义路径
+                // Copy the image to a custom path
                 File.Copy(selectedFile, _customBannerImagePath, true);
 
-                // 更新UI
+                // Update UI
                 var bitmap = new BitmapImage();
                 bitmap.BeginInit();
                 bitmap.UriSource = new Uri(Path.GetFullPath(_customBannerImagePath));
@@ -881,13 +881,13 @@ public partial class HomePageViewModel : ViewModel, IDisposable
                 bitmap.CreateOptions = BitmapCreateOptions.IgnoreImageCache; 
                 bitmap.EndInit();
                 BannerImageSource = bitmap;
-                Toast.Success("背景图片更换成功！");
+                Toast.Success("The background image was changed successfully!");
             }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "更换背景图片失败");
-            Toast.Error($"更换背景图片失败: {ex.Message}");
+            _logger.LogError(ex, "Failed to change background image");
+            Toast.Error($"Failed to change background image: {ex.Message}");
         }
     }
 
@@ -897,7 +897,7 @@ public partial class HomePageViewModel : ViewModel, IDisposable
         try
         {
             CancelBannerDownload();
-            // 打开窗口
+            // open window
             var vm = App.GetService<WebImageInputViewModel>();
             var webImageInput = new WebImageInput(vm!);
             webImageInput.Owner = Application.Current.MainWindow;
@@ -913,8 +913,8 @@ public partial class HomePageViewModel : ViewModel, IDisposable
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "更换背景图片失败");
-            Toast.Error($"更换背景图片失败: {ex.Message}");
+            _logger.LogError(ex, "Failed to change background image");
+            Toast.Error($"Failed to change background image: {ex.Message}");
         }
     }
 
@@ -923,9 +923,9 @@ public partial class HomePageViewModel : ViewModel, IDisposable
     {
         try
         {
-            // 检查url文件
+            // Check url file
             var url = _bannerImageService.ReadConfiguredUrl();
-            // 判断是否有内容
+            // Determine whether there is content
             if (!string.IsNullOrEmpty(url))
             {
                 await DownloadAndApplyBannerImageAsync(url, true);
@@ -938,8 +938,8 @@ public partial class HomePageViewModel : ViewModel, IDisposable
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "刷新背景图片失败");
-            Toast.Error($"刷新背景图片失败: {ex.Message}");
+            _logger.LogError(ex, "Failed to refresh background image");
+            Toast.Error($"Failed to refresh background image: {ex.Message}");
         }
     }
 
@@ -949,11 +949,11 @@ public partial class HomePageViewModel : ViewModel, IDisposable
         try
         {
             CancelBannerDownload();
-            // 获取自定义图片的完整路径
+            // Get the full path of a custom image
             var customImageFullPath = Path.GetFullPath(_customBannerImagePath);
-            _logger.LogInformation("尝试恢复默认背景图片，自定义图片路径: {CustomPath}", customImageFullPath);
+            _logger.LogInformation("Try to restore the default background image, customize the image path: {CustomPath}", customImageFullPath);
 
-            // 先切换到默认图片，释放自定义图片的文件锁
+            // First switch to the default image and release the file lock of the custom image.
             var defaultBitmap = new BitmapImage();
             defaultBitmap.BeginInit();
             defaultBitmap.UriSource = new Uri(DefaultBannerImagePath, UriKind.Absolute);
@@ -968,12 +968,12 @@ public partial class HomePageViewModel : ViewModel, IDisposable
             }
             _bannerImageService.ResetNetworkImage();
             IsCustomNetworkBanner = false;
-            Toast.Success("已恢复为默认背景图片！");
+            Toast.Success("Restored to default background image!");
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "恢复默认背景图片失败");
-            Toast.Warning("已恢复为默认背景图片！但清除自定义图片失败，请手动删除文件。");
+            _logger.LogError(ex, "Failed to restore default background image");
+            Toast.Warning("Restored to default background image! But clearing the custom picture failed, please delete the file manually.");
         }
     }
 

@@ -27,7 +27,7 @@ public partial class ArtifactOcrDialog
     private readonly string? javaScript;
 
     /// <summary>
-    /// 识别用的圣遗物分解任务参数。任务需要运行环境，在截图时才用当前运行环境创建
+    /// Relic decomposition task parameters for identification. The task requires a running environment and is created using the current running environment when taking screenshots.
     /// </summary>
     private readonly AutoArtifactSalvageTaskParam salvageTaskParam;
 
@@ -40,7 +40,7 @@ public partial class ArtifactOcrDialog
         this.widthRatio = widthRatio;
         this.heightRatio = heightRatio;
         this.javaScript = javaScript;
-        // 对话框由调用方直接 new，没有注入入口，暂时读配置根（见 task-context-removal.md 第 5 节）
+        // The dialog box is directly new by the caller, there is no injection entry, and the configuration root is temporarily read (see task-context-removal.md Section 5)
         this.salvageTaskParam = new AutoArtifactSalvageTaskParam(5, null, null, null, null, new CultureInfo(ConfigService.Config!.OtherConfig.GameCultureInfoName));
 
         InitializeComponent();
@@ -51,7 +51,7 @@ public partial class ArtifactOcrDialog
 
     public async Task<bool> CaptureAsync()
     {
-        // 没启动时候，启动截图器
+        // When it is not started, start the screenshot maker
         var gameRuntimeService = App.GetService<GameRuntimeService>()!;
         if (gameRuntimeService.Current is not { } runtime)
         {
@@ -59,7 +59,7 @@ public partial class ArtifactOcrDialog
             return false;
         }
 
-        // 本次截图与识别使用同一个运行环境；识别所需的语言参数在调用识别方法时传入
+        // This screenshot uses the same running environment as the recognition; the language parameters required for recognition are passed in when calling the recognition method.
         var autoArtifactSalvageTask = new AutoArtifactSalvageTask(runtime);
         using var ra = runtime.CaptureToRectArea();
         using var card = ra.DeriveCrop(new OpenCvSharp.Rect((int)(ra.Width * xRatio), (int)(ra.Height * yRatio), (int)(ra.Width * widthRatio), (int)(ra.Height * heightRatio)));
@@ -71,20 +71,20 @@ public partial class ArtifactOcrDialog
 
         try
         {
-            // 将CPU密集的OCR操作放到后台线程执行
+            // Move CPU-intensive OCR operations to background threads for execution
             var (artifact, allText) = await Task.Run(() =>
             {
                 ArtifactStat art = autoArtifactSalvageTask.GetArtifactStat(card.SrcMat, OcrFactory.Paddle, salvageTaskParam, out string text);
                 return (art, text);
             });
 
-            // 回到UI线程更新界面
+            // Return to the UI thread update interface
             this.TxtRecognized.Text = allText;
             this.ModelStructure.Text = artifact.ToStructuredString();
             if (this.javaScript != null)
             {
                 bool isMatch = await AutoArtifactSalvageTask.IsMatchJavaScript(artifact, this.javaScript);
-                this.RegexResult.Text = isMatch ? "匹配" : "不匹配";
+                this.RegexResult.Text = isMatch ? "match" : "no match";
             }
         }
         catch (Exception e)
@@ -96,10 +96,10 @@ public partial class ArtifactOcrDialog
 
     private static async Task HandleOcrExceptionAsync(Exception e, Mat srcMat)
     {
-        Logger.LogError(e, "自动分解圣遗物-OCR识别异常");
+        Logger.LogError(e, "Automatic decomposition of holy relics - OCR recognition anomaly");
         var result = await ThemedMessageBox.ErrorAsync(
             $"{e.Message}\n是否保存该圣遗物截图？（至log/autoArtifactSalvageException/）",
-            "识别失败",
+            "Recognition failed",
             MessageBoxButton.YesNo,
             MessageBoxResult.No
         );

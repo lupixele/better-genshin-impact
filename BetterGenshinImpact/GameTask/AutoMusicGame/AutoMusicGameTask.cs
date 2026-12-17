@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.Core.Config;
+using BetterGenshinImpact.Core.Config;
 using BetterGenshinImpact.Core.Input;
 using Microsoft.Extensions.Logging;
 using OpenCvSharp;
@@ -17,37 +17,37 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.AutoMusicGame;
 
 /// <summary>
-/// 自动音游：按键位取色自动演奏，直到被取消
+/// Automatic music game: press the key position to pick up the color and play automatically until canceled
 /// </summary>
-[SoloTaskInfo(TaskId, "自动音游", Group = "小游戏", Order = 520, Scopes = SoloTaskScopes.Standalone,
+[SoloTaskInfo(TaskId, "Automatic audio game", Group = "mini games", Order = 520, Scopes = SoloTaskScopes.Standalone,
     WaitForMainUi = false)]
 public class AutoMusicGameTask : ISoloTask<AutoMusicGameParam, NoData>
 {
     /// <summary>
-    /// 稳定任务标识
+    /// Stable task ID
     /// </summary>
     public const string TaskId = "auto_music_game";
 
     /// <summary>
-    /// 本次运行使用的运行环境：截图、窗口句柄与画面信息都只使用它
+    /// The running environment used in this run: only use it for screenshots, window handles and screen information.
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根，由创建方传入
+    /// Configuration root, passed in by the creator
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 本次运行的任务参数，在 <see cref="RunAsync"/> 开头赋值
+    /// The task parameters for this run are assigned at the beginning of <see cref="RunAsync"/>
     /// </summary>
     private AutoMusicGameParam _taskParam = null!;
 
     /// <summary>
-    /// 创建自动音游任务
+    /// Create automatic audio game tasks
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
+    /// <param name="config">Configure root </param>
     public AutoMusicGameTask(GameRuntime runtime, AllConfig config)
     {
         _runtime = runtime;
@@ -82,49 +82,49 @@ public class AutoMusicGameTask : ISoloTask<AutoMusicGameParam, NoData>
     private readonly int _keyY = 921;
 
     /// <summary>
-    /// 游戏窗口句柄，取自本次运行环境，用于 GDI 取色
+    /// Game window handle, taken from this running environment, used for GDI color picking
     /// </summary>
     private readonly IntPtr _hWnd;
 
     /// <summary>
-    /// 运行自动音游：检查分辨率后持续演奏，直到取消。取消时抛出异常
+    /// Run an automatic music game: check the resolution and continue playing until cancelled. Throws exception when canceling
     /// </summary>
-    /// <param name="param">任务参数</param>
-    /// <param name="ct">取消令牌，取消后停止演奏</param>
-    /// <returns>任务结果；演奏没有确认手段，正常结束时返回未确认</returns>
+    /// <param name="param">Task parameters</param>
+    /// <param name="ct">Cancel the token and stop playing after cancellation </param>
+    /// <returns>Task result; there is no confirmation method for the performance, and unconfirmed </returns> will be returned when it ends normally.
     public async Task<SoloTaskResult<NoData>> RunAsync(AutoMusicGameParam param, CancellationToken ct)
     {
         _taskParam = param;
         Init(_runtime);
         await StartWithOutInit(ct);
 
-        // 演奏循环只会因取消结束，取消时向上抛出
+        // The performance loop will only end when canceled, and will be thrown upward when cancelled.
         ct.ThrowIfCancellationRequested();
-        return SoloTaskResult.Unverified("结束自动演奏");
+        return SoloTaskResult.Unverified("End autoplay");
     }
 
     /// <summary>
-    /// 不做分辨率检查，直接开始演奏，直到取消
+    /// No resolution check is performed, just start playing until cancelled.
     /// </summary>
-    /// <param name="ct">取消令牌</param>
+    /// <param name="ct">Cancel token</param>
     private async Task StartWithOutInit(CancellationToken ct)
     {
         try
         {
-            Logger.LogInformation("开始自动演奏");
+            Logger.LogInformation("Start playing automatically");
             var assetScale = _runtime.SystemInfo.AssetScale;
             // var taskFactory = new TaskFactory();
             var taskList = new List<Task>();
 
-            // 计算按键位置
+            // Calculate key position
             using var gameCaptureRegion = _runtime.CaptureToRectArea();
 
             if (_config.AutoMusicGameConfig.UseCapturePipeline)
             {
-                // 截图管线模式：单采集循环驱动全部键位（替代每键独立 GDI 轮询）
-                // 注意：CaptureToRectArea 返回的 SrcMat 在采集宽度大于 1920 时已归一化为 1920x1080，
-                // 坐标必须停留在 assetScale 缩放空间，不能再用 ConvertPositionToGameCaptureRegion
-                // 换算回原始采集分辨率（否则 2K/4K 下全部越界、按键被跳过）
+                // Screenshot pipeline mode: a single acquisition loop drives all keys (replacing independent GDI polling for each key)
+                // Note: The SrcMat returned by CaptureToRectArea has been normalized to 1920x1080 when the capture width is greater than 1920.
+                // The coordinates must stay in the assetScale scaling space, and ConvertPositionToGameCaptureRegion cannot be used anymore.
+                // Convert back to the original capture resolution (otherwise, everything under 2K/4K will be out of bounds and the keys will be skipped)
                 var keys = new List<(User32.VK Key, int X, int Y)>();
                 foreach (var keyValuePair in _keyX)
                 {
@@ -138,7 +138,7 @@ public class AutoMusicGameTask : ISoloTask<AutoMusicGameParam, NoData>
                 foreach (var keyValuePair in _keyX)
                 {
                     var (x, y) = gameCaptureRegion.ConvertPositionToGameCaptureRegion((int)(keyValuePair.Value * assetScale), (int)(_keyY * assetScale));
-                    // 添加任务
+                    // Add task
                     taskList.Add(Task.Run(async () => await DoWhitePressWin32(ct, keyValuePair.Key, new Point(x, y)), ct));
                 }
             }
@@ -148,7 +148,7 @@ public class AutoMusicGameTask : ISoloTask<AutoMusicGameParam, NoData>
         finally
         {
             InputHub.ReleaseAll();
-            Logger.LogInformation("结束自动演奏");
+            Logger.LogInformation("End autoplay");
         }
     }
 
@@ -182,14 +182,14 @@ public class AutoMusicGameTask : ISoloTask<AutoMusicGameParam, NoData>
             }
 
             // sw.Stop();
-            // Debug.WriteLine($"GetPixel 耗时：{sw.ElapsedMilliseconds} （{point.X},{point.Y}）颜色{c.R},{c.G},{c.B}");
+            // Debug.WriteLine($"GetPixel time-consuming: {sw.ElapsedMilliseconds} ({point.X},{point.Y}) color {c.R},{c.G},{c.B}");
         }
     }
 
     /// <summary>
-    ///     截图管线模式：单采集循环驱动全部键位。
-    ///     一个线程按固定节奏截图一次，内联检查所有键位的 B 通道并维护
-    ///     各键的按下状态机（最短按压 minHoldMs，防止连点抖动）。
+    ///     Screenshot pipeline mode: a single acquisition loop drives all keys.
+    ///     A thread takes screenshots once at a fixed rhythm, checks the B channels of all keys inline and maintains them
+    ///     Press state machine of each key (minimum press minHoldMs to prevent connection point jitter).
     /// </summary>
     private async Task DoWhitePressPipeline(CancellationToken ct,
         IReadOnlyList<(User32.VK Key, int X, int Y)> keys)
@@ -204,7 +204,7 @@ public class AutoMusicGameTask : ISoloTask<AutoMusicGameParam, NoData>
             var py = key.Y;
             if ((uint)px >= (uint)mat.Width || (uint)py >= (uint)mat.Height) return;
 
-            var b = mat.At<Vec3b>(py, px).Item0;   // BGR 内存序首字节为 B
+            var b = mat.At<Vec3b>(py, px).Item0;   // BGR The first byte in memory order is B
             if (states[i])
             {
                 if (b >= 220 && Environment.TickCount64 - pressTicks[i] >= minHoldMs)
@@ -253,7 +253,7 @@ public class AutoMusicGameTask : ISoloTask<AutoMusicGameParam, NoData>
     //                 {
     //                     if (point.X == 417)
     //                     {
-    //                         Debug.WriteLine("打断颜色：" + c.R + "," + c.G + "," + c.B);
+    //                         Debug.WriteLine("Interrupt color: " + c.R + "," + c.G + "," + c.B);
     //                     }
     //
     //                     break;
@@ -275,7 +275,7 @@ public class AutoMusicGameTask : ISoloTask<AutoMusicGameParam, NoData>
     //
     //         if (r >= 140 && r <= 255 && g >= 100 && g <= 170 && b >= 230 && b <= 255)
     //         {
-    //             // 按下按键
+    //             // press button
     //             KeyDown(key);
     //
     //             int z1 = 0;
@@ -314,7 +314,7 @@ public class AutoMusicGameTask : ISoloTask<AutoMusicGameParam, NoData>
     //                 z2++;
     //             }
     //
-    //             Console.WriteLine($"{key} purple - 紫键结束 {r} {g} {b}");
+    //             Console.WriteLine($"{key} purple - Purple key ends {r} {g} {b}");
     //             KeyUp(key);
     //         }
     //
@@ -361,23 +361,23 @@ public class AutoMusicGameTask : ISoloTask<AutoMusicGameParam, NoData>
     }
 
     /// <summary>
-    /// 开始演奏前检查分辨率并输出提示
+    /// Check resolution and output prompts before starting to play
     /// </summary>
-    /// <param name="runtime">要检查的运行环境</param>
+    /// <param name="runtime">The operating environment to be checked</param>
     public static void Init(GameRuntime runtime)
     {
         LogScreenResolution(runtime);
     }
 
     /// <summary>
-    /// 检查游戏分辨率并输出自动音游的使用提示
+    /// Check the game resolution and output the usage tips for automatic audio games
     /// </summary>
-    /// <param name="runtime">要检查的运行环境</param>
+    /// <param name="runtime">The operating environment to be checked</param>
     public static void LogScreenResolution(GameRuntime runtime)
     {
-        AssertUtils.CheckGameResolution(runtime, "自动音游");
+        AssertUtils.CheckGameResolution(runtime, "Automatic audio game");
 
-        Logger.LogInformation("{Name}：回到游戏主界面时记得关闭自动音游任务！", "千音雅集");
-        Logger.LogWarning("{Name}：默认的样式“轻漾涟漪”是{No}的！需要手动完成几首曲目获得{Money}千音币后兑换并使用胡桃样式“{Hutao}”！", "千音雅集", "不可用", 600, "疏影引蝶映梅红");
+        Logger.LogInformation("{Name}: Remember to turn off automatic audio game tasks when returning to the main game interface!", "Qianyin Yaji");
+        Logger.LogWarning("{Name}: The default style 'Light Ripple' is {No}! You need to manually complete a few tracks to get {Money}Thousand Sound Coins, then redeem them and use the Walnut style '{Hutao}'!", "Qianyin Yaji", "Not available", 600, "Sparse shadows attract butterflies and reflect plum blossoms");
     }
 }

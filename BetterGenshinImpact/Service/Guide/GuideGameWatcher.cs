@@ -6,54 +6,54 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.Service.Guide;
 
 /// <summary>
-/// 监听游戏窗口的前台、最小化与位置变化，供小窗自动显示隐藏和跟随（见设计文档 5.4 节）。
-/// 用系统事件钩子，不依赖调度器 Tick；必须在界面线程挂接和解除，事件也在界面线程触发
+/// Monitor the foreground, minimization and position changes of the game window, allowing the small window to automatically show, hide and follow (see section 5.4 of the design document).
+/// Use system event hooks and do not rely on the scheduler Tick; it must be mounted and released on the interface thread, and events are also triggered on the interface thread.
 /// </summary>
 public sealed class GuideGameWatcher : IDisposable
 {
     /// <summary>
-    /// 前台窗口变化
+    /// Front window changes
     /// </summary>
     private const uint EventSystemForeground = 0x0003;
 
     /// <summary>
-    /// 窗口开始最小化
+    /// The window starts to minimize
     /// </summary>
     private const uint EventSystemMinimizeStart = 0x0016;
 
     /// <summary>
-    /// 窗口结束最小化
+    /// Window ends minimized
     /// </summary>
     private const uint EventSystemMinimizeEnd = 0x0017;
 
     /// <summary>
-    /// 事件经安装线程的消息循环异步投递
+    /// Events are delivered asynchronously via the message loop of the installation thread
     /// </summary>
     private const User32.WINEVENT OutOfContext = 0;
 
     /// <summary>
-    /// 持有委托引用，防止被回收后钩子回调到已释放的函数指针
+    /// Hold the delegate reference to prevent the hook from calling back to the released function pointer after being recycled
     /// </summary>
     private readonly User32.WinEventProc _winEventProc;
 
     /// <summary>
-    /// 前台变化钩子（全部进程）
+    /// Foreground change hook (all processes)
     /// </summary>
     private User32.HWINEVENTHOOK _foregroundHook;
 
     /// <summary>
-    /// 最小化钩子（只看游戏进程）
+    /// Minimize the hook (only watch the game process)
     /// </summary>
     private User32.HWINEVENTHOOK _minimizeHook;
 
     /// <summary>
-    /// 当前挂接的游戏窗口
+    /// The currently attached game window
     /// </summary>
     private IGameWindow? _window;
 
     /// <summary>
-    /// 最近一次 BetterGI 以外的前台窗口是否是游戏。
-    /// 小窗进入交互模式或意外获得焦点时，据此判断结束后是否把焦点还给游戏
+    /// Whether the most recent foreground window outside of BetterGI was a game.
+    /// When a small window enters interactive mode or accidentally gains focus, it will be used to determine whether to return focus to the game after the end.
     /// </summary>
     public bool LastExternalForegroundWasGame { get; private set; }
 
@@ -63,27 +63,27 @@ public sealed class GuideGameWatcher : IDisposable
     }
 
     /// <summary>
-    /// 是否已挂接游戏窗口
+    /// Whether the game window has been mounted
     /// </summary>
     public bool IsAttached => _window is not null;
 
     /// <summary>
-    /// 游戏窗口句柄，未挂接时为 0
+    /// Game window handle, 0 when not mounted
     /// </summary>
     public nint GameHandle => _window?.Handle ?? 0;
 
     /// <summary>
-    /// 游戏是否在前台
+    /// Is the game in the foreground?
     /// </summary>
     public bool IsGameForeground => _window is { } window && window.IsForeground;
 
     /// <summary>
-    /// 游戏是否最小化
+    /// Is the game minimized?
     /// </summary>
     public bool IsGameMinimized => _window is { } window && window.IsMinimized;
 
     /// <summary>
-    /// 游戏画面区域（物理像素），未挂接或无法获取时返回 false
+    /// Game screen area (physical pixels), returns false when not mounted or cannot be obtained
     /// </summary>
     public bool TryGetGameRect(out RECT rect)
     {
@@ -98,17 +98,17 @@ public sealed class GuideGameWatcher : IDisposable
     }
 
     /// <summary>
-    /// 前台窗口或游戏最小化状态变化
+    /// Foreground window or game minimized state changes
     /// </summary>
     public event EventHandler? StateChanged;
 
     /// <summary>
-    /// 游戏窗口移动或缩放
+    /// Game window moves or zooms
     /// </summary>
     public event EventHandler? GameMoved;
 
     /// <summary>
-    /// 挂接游戏窗口。在界面线程调用
+    /// Mount the game window. Called in the interface thread
     /// </summary>
     public void Attach(IGameWindow window)
     {
@@ -123,7 +123,7 @@ public sealed class GuideGameWatcher : IDisposable
     }
 
     /// <summary>
-    /// 解除挂接。在界面线程调用，重复调用无副作用
+    /// Unhook. Called in the interface thread, repeated calls have no side effects
     /// </summary>
     public void Detach()
     {
@@ -147,7 +147,7 @@ public sealed class GuideGameWatcher : IDisposable
     }
 
     /// <summary>
-    /// 前台窗口是否属于 BetterGI 自身（主窗口、交互模式下的小窗等）
+    /// Whether the foreground window belongs to BetterGI itself (main window, small window in interactive mode, etc.)
     /// </summary>
     public static bool IsForegroundOwnedByBetterGi()
     {
@@ -162,7 +162,7 @@ public sealed class GuideGameWatcher : IDisposable
     }
 
     /// <summary>
-    /// 把焦点还给游戏窗口。游戏已最小化或窗口已不存在时不处理，避免把最小化的游戏强行弹出
+    /// Return focus to the game window. Do not process when the game has been minimized or the window no longer exists, to avoid forcibly popping up the minimized game.
     /// </summary>
     public void FocusGame()
     {
@@ -177,7 +177,7 @@ public sealed class GuideGameWatcher : IDisposable
     }
 
     /// <summary>
-    /// 两个窗口是否在同一显示器上
+    /// Whether the two windows are on the same monitor
     /// </summary>
     public static bool IsOnSameMonitor(nint first, nint second)
     {
@@ -192,7 +192,7 @@ public sealed class GuideGameWatcher : IDisposable
     }
 
     /// <summary>
-    /// 系统事件回调：只关心窗口本身的事件
+    /// System event callback: only care about the events of the window itself
     /// </summary>
     private void OnWinEvent(User32.HWINEVENTHOOK hWinEventHook, uint @event, HWND hwnd, int idObject, int idChild,
         uint dwEventThread, uint dwmsEventTime)
@@ -221,7 +221,7 @@ public sealed class GuideGameWatcher : IDisposable
     }
 
     /// <summary>
-    /// 游戏窗口移动或缩放
+    /// Game window moves or zooms
     /// </summary>
     private void OnViewportChanged(object? sender, EventArgs e)
     {

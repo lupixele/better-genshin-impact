@@ -3,55 +3,55 @@ using BetterGenshinImpact.Pulonia.Services;
 
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
-/// <summary>任务树与一条龙清单上的共享设置标记：本节点覆盖数量与所挂方案。</summary>
+/// <summary>Shared setting marks on the task tree and one-stop list: the number of coverage and attached plans of this node. </summary>
 public partial class PuloniaTaskNodeViewModel
 {
-    /// <summary>本节点自身覆盖的共享设置项数量。</summary>
+    /// <summary>The number of shared setting items covered by this node itself. </summary>
     public int SharedSettingCount => _model.Settings.Count;
 
-    /// <summary>本节点是否有自身的共享设置覆盖。</summary>
+    /// <summary>Whether this node has its own shared settings override. </summary>
     public bool HasSharedSettings => _model.Settings.Count > 0;
 
-    /// <summary>本节点是否挂了设置方案。</summary>
+    /// <summary>Whether the setting plan of this node is down. </summary>
     public bool HasProfile => _model.ProfileId is not null;
 
-    /// <summary>所挂方案已不存在；运行准备会拒绝提交。</summary>
+    /// <summary>The linked plan no longer exists; the run preparation will refuse to submit. </summary>
     public bool IsProfileMissing => _model.ProfileId is { } id && _document.FindProfile(id) is null;
 
-    /// <summary>方案标签文字；缺失时提示。</summary>
+    /// <summary>Proposal label text; prompt when missing. </summary>
     public string ProfileLabel => _model.ProfileId is not { } id
         ? string.Empty
-        : _document.FindProfile(id)?.Name ?? "方案缺失";
+        : _document.FindProfile(id)?.Name ?? "Missing solution";
 
     /// <summary>
-    /// 计划卡片上的方案文字（取计划根节点）：所挂方案名、方案缺失提示或未使用方案。
+    /// The plan text on the plan card (taken from the plan root node): the name of the attached plan, a prompt for a missing plan or an unused plan.
     /// </summary>
     public string ProfileDisplayText => _model.ProfileId is not { } id
-        ? "未使用设置方案"
-        : _document.FindProfile(id) is { } profile ? "方案：" + profile.Name : "⚠ 设置方案已不存在";
+        ? "No setup scheme used"
+        : _document.FindProfile(id) is { } profile ? "plan:" + profile.Name : "⚠ The setting plan no longer exists";
 
-    /// <summary>是否显示任一共享设置标记。</summary>
+    /// <summary>Whether to display any sharing setting flags. </summary>
     public bool HasSharedSettingsBadge => HasSharedSettings || HasProfile;
 
     /// <summary>
-    /// 本节点是否提供共享设置入口：分组、计划根和引用总是提供；叶子只有能力使用共享设置时提供。
+    /// Whether this node provides shared settings entry: Group, plan root and reference are always provided; leaves are only provided when they have the ability to use shared settings.
     /// </summary>
     public bool UsesSharedSettings => !IsLeaf || _document.GetSharedSettingUsage(this).Keys is { Count: > 0 };
 
-    /// <summary>共享设置摘要：所挂方案与本节点修改的项数；非叶子补充向下传播说明。</summary>
+    /// <summary>Shared setting summary: The number of linked plans and items modified by this node; non-leaf supplementary downward propagation instructions. </summary>
     public string SharedSettingsSummary
     {
         get
         {
             var parts = new System.Collections.Generic.List<string>();
             if (_model.ProfileId is { } id)
-                parts.Add(_document.FindProfile(id) is { } profile ? $"方案「{profile.Name}」" : "⚠ 设置方案已不存在");
-            parts.Add(_model.Settings.Count == 0 ? "本节点没有修改，全部沿用上层设置" : $"本节点修改了 {_model.Settings.Count} 项");
-            return string.Join(" · ", parts) + (IsLeaf ? "" : "；修改会传给下面所有任务");
+                parts.Add(_document.FindProfile(id) is { } profile ? $"Plan「{profile.Name}」" : "⚠ The setting plan no longer exists");
+            parts.Add(_model.Settings.Count == 0 ? "This node has not been modified, and all settings from the upper layer are used." : $"This node has modified {_model.Settings.Count} items");
+            return string.Join(" · ", parts) + (IsLeaf ? "" : ";Modifications will be propagated to all following tasks");
         }
     }
 
-    /// <summary>悬停说明：方案与本节点覆盖的设置名和值。</summary>
+    /// <summary>Hover description: The setting name and value covered by the scheme and this node. </summary>
     public string SharedSettingsToolTip
     {
         get
@@ -59,22 +59,22 @@ public partial class PuloniaTaskNodeViewModel
             var lines = new System.Collections.Generic.List<string>();
             if (_model.ProfileId is { } id)
                 lines.Add(_document.FindProfile(id) is { } profile
-                    ? $"设置方案：{profile.Name}（{profile.Settings.Count} 项）"
-                    : $"设置方案 {id} 已不存在，运行前请重新选择。");
+                    ? $"Setting scheme: {profile.Name} ({profile.Settings.Count} item)"
+                    : $"Setting scheme {id} no longer exists, please select again before running.");
             if (_model.Settings.Count > 0)
             {
-                lines.Add($"本节点覆盖 {_model.Settings.Count} 项共享设置：");
+                lines.Add($"This node covers {_model.Settings.Count} shared settings:");
                 lines.AddRange(_model.Settings.Properties().Take(12).Select(property =>
                     "· " + (PuloniaSettingCatalog.TryGet(property.Name, out var definition) ? definition.DisplayName : property.Name)
                          + "：" + PuloniaSharedSettingText.Format(property.Name, property.Value)));
                 if (_model.Settings.Count > 12)
-                    lines.Add($"… 另有 {_model.Settings.Count - 12} 项");
+                    lines.Add($"…and {_model.Settings.Count - 12} items");
             }
             return string.Join("\n", lines);
         }
     }
 
-    /// <summary>共享设置或方案变化后刷新标记。</summary>
+    /// <summary>Refresh mark after sharing settings or scheme changes. </summary>
     internal void NotifySharedSettingsChanged()
     {
         OnPropertyChanged(nameof(SharedSettingCount));

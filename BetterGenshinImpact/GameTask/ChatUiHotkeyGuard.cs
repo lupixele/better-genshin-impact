@@ -64,7 +64,7 @@ public static class ChatUiHotkeyGuard
 
     public static void PrimeFromChatKey(Keys keyCode)
     {
-        // 静态门控没有创建方可以传参，暂时读配置根（见 task-context-removal.md 第 5 节）
+        // There is no creator for static gates that can pass parameters and temporarily read the configuration root (see section 5 of task-context-removal.md)
         if (keyCode != ConfigService.Config!.KeyBindingsConfig.OpenChatScreen.ToWinFormKeys())
         {
             return;

@@ -7,22 +7,22 @@ using System.Windows.Media;
 namespace BetterGenshinImpact.View.Controls.CodeEditor;
 
 /// <summary>
-/// 按键宏编辑器的一个补全项：指令名、按键名或鼠标键名
+/// A completion for the key macro editor: command name, key name, or mouse button name
 /// </summary>
 public sealed class KeyMacroCompletionData : ICompletionData
 {
     /// <summary>
-    /// 插入后光标相对插入文字末尾的偏移，指令补全时把光标放进括号里
+    /// The offset of the cursor relative to the end of the inserted text after insertion. The cursor is placed in parentheses during command completion.
     /// </summary>
     private readonly int _caretOffsetFromEnd;
 
     /// <summary>
-    /// 创建补全项
+    /// Create completions
     /// </summary>
-    /// <param name="text">用于筛选的文字</param>
-    /// <param name="insertText">确认后插入的文字</param>
-    /// <param name="description">说明</param>
-    /// <param name="caretOffsetFromEnd">插入后光标距离插入文字末尾的字符数</param>
+    /// <param name="text">Text for filtering</param>
+    /// <param name="insertText">Text inserted after confirmation</param>
+    /// <param name="description">Description</param>
+    /// <param name="caretOffsetFromEnd">The number of characters from the cursor to the end of the inserted text after insertion </param>
     public KeyMacroCompletionData(string text, string insertText, string description, int caretOffsetFromEnd = 0)
     {
         Text = text;
@@ -33,7 +33,7 @@ public sealed class KeyMacroCompletionData : ICompletionData
     }
 
     /// <summary>
-    /// 确认后插入的文字
+    /// Text inserted after confirmation
     /// </summary>
     public string InsertText { get; }
 

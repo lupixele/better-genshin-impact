@@ -12,34 +12,34 @@ using Microsoft.Extensions.Logging;
 namespace BetterGenshinImpact.ViewModel;
 
 /// <summary>
-/// 主实例标题栏实例列表中各在线子实例正在运行的 Pulonia 计划（统筹设计 9.7）：读取该实例 state.json 的活动运行（只读、按修改标记缓存），
-/// 读不出时退回主实例下发跟踪器中运行中的下发运行。有在线子实例时每 5 秒读取一次，下发运行状态变化时立即读取。
+/// The running Pulonia plan for each online sub-instance in the instance list of the main instance title bar (Coordinated Design 9.7): Read the active run of the instance state.json (read-only, cached by modification tag),
+/// When it cannot be read, it returns to the running delivery run in the delivery tracker of the main instance. It is read every 5 seconds when there are online sub-instances, and is read immediately when the running status changes are issued.
 /// </summary>
 public partial class MainWindowViewModel
 {
-    /// <summary>有在线子实例时读取正在运行的计划的间隔。</summary>
+    /// <summary>There is an interval at which running plans are read when a child instance is online. </summary>
     private static readonly TimeSpan ChildRunRefreshInterval = TimeSpan.FromSeconds(5);
 
-    /// <summary>跨实例运行视图，读取子实例运行状态中的活动运行；未注册时为空，不显示正在运行的计划。</summary>
+    /// <summary>Cross-instance running view, reads active runs in the running status of sub-instances; it is empty when not registered, and does not display running plans. </summary>
     private readonly PuloniaRunOverview? _puloniaRunOverview;
 
-    /// <summary>主实例下发运行的跟踪器；子实例运行状态读不出时据此显示，并在下发运行变化时触发读取。</summary>
+    /// <summary>The main instance delivers a running tracker; when the running status of the sub-instance cannot be read, it is displayed accordingly, and the reading is triggered when running changes are delivered. </summary>
     private readonly PuloniaRunDispatcher? _puloniaRunDispatcher;
 
-    /// <summary>有在线子实例期间定时读取正在运行的计划；没有在线子实例时停止。</summary>
+    /// <summary> There is a scheduled read of the running plan during the online child instance; there is no stop during the online child instance. </summary>
     private DispatcherTimer? _childRunTimer;
 
-    /// <summary>读取版本号；较早发起、较晚完成的读取结果被丢弃。</summary>
+    /// <summary>Read version number; read results initiated earlier and completed later are discarded. </summary>
     private int _childRunRefreshVersion;
 
-    /// <summary>主实例订阅下发运行的变化；在构造函数中、首次读取在线子实例之前调用。</summary>
+    /// <summary>The main instance subscribes to the running changes; it is called in the constructor before the first read line sub-instance. </summary>
     private void InitializeChildInstanceRuns()
     {
         if (_puloniaRunDispatcher is not null)
             _puloniaRunDispatcher.Changed += OnPuloniaDispatchedRunsChanged;
     }
 
-    /// <summary>解除订阅并停止定时读取；在释放时调用。</summary>
+    /// <summary>Unsubscribe and stop scheduled reading; called when released. </summary>
     private void DisposeChildInstanceRuns()
     {
         if (_puloniaRunDispatcher is not null)
@@ -48,9 +48,9 @@ public partial class MainWindowViewModel
     }
 
     /// <summary>
-    /// 在线子实例变化后：有子实例时开始定时读取并立即读取一次，没有时停止。
+    /// After the online sub-instance changes: Start scheduled reading and read once immediately when there is a sub-instance, and stop when there is no sub-instance.
     /// </summary>
-    /// <param name="items">在线子实例展示项</param>
+    /// <param name="items">Online sub-instance display item</param>
     private void UpdateChildInstanceRunWatch(IReadOnlyList<ConnectedInstanceItem> items)
     {
         if (_puloniaRunOverview is null)
@@ -69,18 +69,18 @@ public partial class MainWindowViewModel
         _ = RefreshChildInstanceRunsAsync(items);
     }
 
-    /// <summary>定时读取当前在线子实例正在运行的计划。</summary>
+    /// <summary>Read regularly the plan currently running on the online sub-instance. </summary>
     private void OnChildRunTimerTick(object? sender, EventArgs e) => _ = RefreshChildInstanceRunsAsync(ConnectedChildInstances);
 
-    /// <summary>下发运行的状态或连接变化（来自管道后台线程）后切回 UI 线程读取。</summary>
+    /// <summary>Switch back to the UI thread for reading after issuing the running status or connection changes (from the pipeline background thread). </summary>
     private void OnPuloniaDispatchedRunsChanged(object? sender, EventArgs e)
         => RunOnUi(() => _ = RefreshChildInstanceRunsAsync(ConnectedChildInstances));
 
     /// <summary>
-    /// 读取各在线子实例正在运行的计划名：优先取该实例 state.json 的活动运行；读不出时取下发跟踪器中运行中、连接正常的下发运行。
-    /// 读取失败只记录日志，不显示计划名。
+    /// Read the running plan name of each online sub-instance: take the active run of the instance state.json first; if it cannot be read, take the running run in the launch tracker and the connection is normal.
+    /// If the read fails, only the log will be recorded and the plan name will not be displayed.
     /// </summary>
-    /// <param name="items">在线子实例展示项</param>
+    /// <param name="items">Online sub-instance display item</param>
     private async Task RefreshChildInstanceRunsAsync(IReadOnlyList<ConnectedInstanceItem> items)
     {
         if (_disposed || _puloniaRunOverview is null || items.Count == 0)
@@ -93,7 +93,7 @@ public partial class MainWindowViewModel
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _logger.LogWarning(ex, "读取子实例的 Pulonia 运行状态失败，标题栏暂不显示正在运行的计划");
+            _logger.LogWarning(ex, "Failed to read the Pulonia running status of the sub-instance, and the title bar does not currently display the running plan.");
             active = new Dictionary<string, PuloniaTaskRunView>();
         }
         if (_disposed || version != _childRunRefreshVersion)

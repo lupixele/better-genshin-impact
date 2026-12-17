@@ -6,15 +6,15 @@ using BetterGenshinImpact.GameTask.AutoFight.Strategy;
 namespace BetterGenshinImpact.GameTask.AutoFight.Factory;
 
 /// <summary>
-/// 战斗策略工厂提供者
-/// 根据已解析的策略类型选择工厂，不依赖文件扩展名或注册顺序
+/// Combat Strategy Factory Provider
+/// Factory selection based on resolved policy type, independent of file extension or registration order
 /// </summary>
 public static class CombatTaskFactoryProvider
 {
-    /// <summary>固定注册的战斗任务工厂；类型集合必须互不重叠。</summary>
+    /// <summary> Fixed registered combat mission factory; type sets must not overlap each other. </summary>
     private static readonly IReadOnlyList<ICombatTaskFactory> _factories =
     [
-        // 固定注册全部实现，单一类型只匹配一个工厂。
+        // All fixed registrations are implemented, and a single type only matches one factory.
         new ComboCombatTaskFactory(),
         new JsonCombatTaskFactory(),
         new TxtCombatTaskFactory(),
@@ -22,19 +22,19 @@ public static class CombatTaskFactoryProvider
     ];
 
     /// <summary>
-    /// 根据单一策略类型获取对应的工厂
+    /// Get the corresponding factory based on a single policy type
     /// </summary>
-    /// <param name="kind">解析后的单一策略类型</param>
-    /// <returns>匹配的战斗任务工厂</returns>
-    /// <exception cref="InvalidOperationException">不支持的文件类型</exception>
+    /// <param name="kind">Resolved single strategy type</param>
+    /// <returns>Matched Combat Mission Factory</returns>
+    /// <exception cref="InvalidOperationException">Unsupported file type</exception>
     public static ICombatTaskFactory GetFactory(CombatStrategyKind kind)
     {
         if (kind == CombatStrategyKind.None || ((int)kind & ((int)kind - 1)) != 0)
-            throw new ArgumentOutOfRangeException(nameof(kind), kind, "必须指定单一战斗策略类型");
+            throw new ArgumentOutOfRangeException(nameof(kind), kind, "A single combat strategy type must be specified");
         var factory = _factories.SingleOrDefault(f => (f.Kinds & kind) != 0);
         if (factory == null)
         {
-            throw new InvalidOperationException($"不支持的战斗策略类型：{kind}");
+            throw new InvalidOperationException($"Unsupported combat strategy type: {kind}");
         }
         return factory;
     }

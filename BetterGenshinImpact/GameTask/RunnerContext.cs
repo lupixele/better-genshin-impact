@@ -16,67 +16,67 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask;
 
 /// <summary>
-/// 使用 TaskRunner 运行任务时的上下文
+/// Context when running tasks using TaskRunner
 /// </summary>
 public class RunnerContext : Singleton<RunnerContext>
 {
     /// <summary>
-    /// 当前正在执行的脚本项目，用于 JS 的 HTTP、通知等权限校验。
-    /// 由 ScriptService.ExecuteProject 写入；Clear / Reset 不会重置它，与迁出 TaskContext 前的行为一致
+    /// The script project currently being executed is used for JS HTTP, notification and other permission verification.
+    /// Written by ScriptService.ExecuteProject; Clear / Reset will not reset it, consistent with the behavior before moving out of the TaskContext
     /// </summary>
     public ScriptGroupProject? CurrentScriptProject { get; set; }
 
     /// <summary>
-    /// 是否是连续执行配置组的场景
+    /// Is it a scenario where configuration groups are executed continuously?
     /// </summary>
     public bool IsContinuousRunGroup { get; set; }
     
     /// <summary>
-    /// 暂停逻辑
+    /// pause logic
     /// </summary>
     public bool IsSuspend { get; set; }
 
     /// <summary>
-    /// 暂停实现
+    /// pause implementation
     /// </summary>
     public Dictionary<string, ISuspendable> SuspendableDictionary = new();
     
     /// <summary>
-    /// 是否正在自动领取派遣任务
+    /// Whether you are automatically receiving dispatch tasks
     /// </summary>
     public bool isAutoFetchDispatch { get; set; }
 
     /// <summary>
-    /// 当前使用队伍名称
-    /// 游戏内定义的队伍名称
+    /// Current team name
+    /// Team name defined in the game
     /// </summary>
     public string? PartyName { get; set; }
 
 
     /// <summary>
-    /// 实时触发器暂停计数（沿用"暂停自动拾取"的名称），大于0时全部实时触发器暂停，等于0时不限制。
-    /// 由 TaskTriggerDispatcher 在每帧开始时检查，暂停期间不调用任何触发器的 OnCapture，截图、遮罩跟随等照常。
+    /// Real-time trigger pause count (follows the name of "Pause Automatic Picking"). When it is greater than 0, all real-time triggers are paused. When it is equal to 0, there is no limit.
+    /// Checked by TaskTriggerDispatcher at the beginning of each frame, no trigger's OnCapture is called during the pause, screenshots, mask following, etc. are carried out as usual.
     /// </summary>
     public int AutoPickTriggerStopCount { get; private set; } = 0;
 
 
 
     /// <summary>
-    /// 当前队伍角色信息
+    /// Current team role information
     /// </summary>
     private CombatScenes? _combatScenes;
 
     /// <summary>
-    /// 识别 <see cref="_combatScenes"/> 时所用的运行环境。换了运行环境时缓存作废
+    /// The operating environment used when identifying <see cref="_combatScenes"/>. The cache is invalidated when the operating environment is changed.
     /// </summary>
     private GameRuntime? _combatScenesRuntime;
 
     /// <summary>
-    /// 获取当前队伍角色信息，没有缓存时回到主界面识别一次
+    /// Get the current team character information and return to the main interface to identify it if there is no cache.
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
-    /// <param name="config">配置根</param>
-    /// <param name="ct">取消令牌</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
+    /// <param name="config">Configure root </param>
+    /// <param name="ct">Cancel token</param>
     public async Task<CombatScenes?> GetCombatScenes(GameRuntime runtime, AllConfig config, CancellationToken ct)
     {
         if (!ReferenceEquals(_combatScenesRuntime, runtime))
@@ -86,7 +86,7 @@ public class RunnerContext : Singleton<RunnerContext>
 
         if (_combatScenes == null)
         {
-            // 返回主界面再识别
+            // Return to the main interface and then identify
             var returnMainUiTask = new ReturnMainUiTask(runtime);
             await returnMainUiTask.Start(ct);
 
@@ -96,7 +96,7 @@ public class RunnerContext : Singleton<RunnerContext>
             _combatScenesRuntime = runtime;
             if (!_combatScenes.CheckTeamInitialized())
             {
-                Logger.LogError("队伍角色识别失败");
+                Logger.LogError("Team role recognition failed");
                 _combatScenes = null;
             }
         }
@@ -105,10 +105,10 @@ public class RunnerContext : Singleton<RunnerContext>
     }
 
     /// <summary>
-    /// 尝试静默识别当前队伍信息（无副作用，不出错）
+    /// Try to silently identify the current team information (no side effects, no errors)
     /// </summary>
-    /// <param name="runtime">截图所用的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The running environment used in the screenshot</param>
+    /// <param name="config">Configure root </param>
     public CombatScenes? TrySyncCombatScenesSilent(GameRuntime runtime, AllConfig config)
     {
         try
@@ -123,7 +123,7 @@ public class RunnerContext : Singleton<RunnerContext>
         }
         catch
         {
-            // 静默模式忽略一切异常
+            // Silent mode ignores all exceptions
         }
         return null;
     }
@@ -135,11 +135,11 @@ public class RunnerContext : Singleton<RunnerContext>
     }
 
     /// <summary>
-    /// 任务结束后的清理
+    /// Cleaning up after a mission
     /// </summary>
     public void Clear()
     {
-        // 连续执行配置组的情况下，不清理当前队伍
+        // When the configuration group is executed continuously, the current team will not be cleared.
         if (!IsContinuousRunGroup)
         {
             PartyName = null;
@@ -152,7 +152,7 @@ public class RunnerContext : Singleton<RunnerContext>
     }
 
     /// <summary>
-    /// 彻底恢复到初始状态
+    /// Completely restore to original state
     /// </summary>
     public void Reset()
     {
@@ -166,16 +166,16 @@ public class RunnerContext : Singleton<RunnerContext>
     }
 
     /// <summary>
-    /// 暂停自动拾取，如果传入时间大于0(单位秒)，则在该时间之后自动取消此次暂停（暂停自动拾取计数器-1）,反之暂停拾取（暂停自动拾取计数器+1），此时需要恢复需要手动调用ResumeAutoPick。
+    /// Pause automatic picking. If the incoming time is greater than 0 (unit second), the pause will be automatically canceled after that time (pause automatic picking counter - 1), otherwise the picking will be suspended (pause automatic picking counter + 1). At this time, if you need to resume, you need to manually call ResumeAutoPick.
     /// </summary>
     public void StopAutoPick(int time = -1)
     {
         AutoPickTriggerStopCount++;
-        Logger.LogInformation("暂停自动拾取拾取:"+AutoPickTriggerStopCount);
+        Logger.LogInformation("Pause automatic pickup:"+AutoPickTriggerStopCount);
         ResumeAutoPick(time);
     }
     /// <summary>
-    /// 恢复自动拾取（暂停自动拾取计数器-1）。传入参数决定几秒后恢复
+    /// Resume auto-picking (pause auto-picking counter - 1). The parameters passed in determine how many seconds it will take to resume.
     /// </summary>
     public void ResumeAutoPick(int time=0)
     {
@@ -186,7 +186,7 @@ public class RunnerContext : Singleton<RunnerContext>
 
         if (time>0)
         {
-            Logger.LogInformation(time+"秒后恢复自动拾取:"+AutoPickTriggerStopCount);
+            Logger.LogInformation(time+"Resume automatic pickup after seconds:"+AutoPickTriggerStopCount);
         }
        
         if (time <= 0)
@@ -194,7 +194,7 @@ public class RunnerContext : Singleton<RunnerContext>
             if (AutoPickTriggerStopCount>0)
             {
                 AutoPickTriggerStopCount--;
-                Logger.LogInformation("恢复自动拾取:"+AutoPickTriggerStopCount);
+                Logger.LogInformation("To restore automatic pickup:"+AutoPickTriggerStopCount);
             }
         }
         else
@@ -218,7 +218,7 @@ public class RunnerContext : Singleton<RunnerContext>
 
     }
     /// <summary>
-    /// 在暂停拾取情况下，执行任务
+    /// Execute tasks when picking is paused
     /// </summary>
     public async Task StopAutoPickRunTask(Func<Task> taskFactory,int time=0)
     {

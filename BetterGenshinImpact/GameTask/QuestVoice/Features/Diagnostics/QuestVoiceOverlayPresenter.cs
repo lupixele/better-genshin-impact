@@ -8,29 +8,29 @@ using Serilog.Events;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Diagnostics;
 
-/// <summary>将真实业务事件投影为简短摘要；不参与OCR、候选接受或音频调度。</summary>
+/// <summary>Projects real business events into short summaries; does not participate in OCR, candidate acceptance, or audio scheduling. </summary>
 public sealed class QuestVoiceOverlayPresenter(Action<LogEventLevel, string> publish, QuestVoiceOverlayOptions? options = null)
 {
-    /// <summary>不同业务泵可能并发通知，只保护小型展示状态；发布端必须非阻塞。</summary>
+    /// <summary> Different business pumps may be notified concurrently, and only small display status is protected; the publishing end must be non-blocking. </summary>
     private readonly object _gate = new();
-    /// <summary>集中展示选项，不依赖悬浮窗口或页面生命周期。</summary>
+    /// <summary>Concentrated display of options without relying on floating windows or page life cycles. </summary>
     private readonly QuestVoiceOverlayOptions _options = options ?? new();
-    /// <summary>两个独立事件流各自的最后序号。</summary>
+    /// <summary>The last sequence number of each of the two independent event streams. </summary>
     private long _frameSequence, _voiceSequence;
-    /// <summary>与页面状态共用的周期、视觉版本与语音代际判定；只有语义更新才清理已接受的工作身份。</summary>
+    /// <summary>Shared cycle, visual version, and speech generation determination with page status; only semantic updates clean up accepted work identities. </summary>
     private readonly DialogueVersionTracker _versions = new();
-    /// <summary>单轮展示生命周期，停止意图立即屏蔽迟到事件。</summary>
+    /// <summary>Single-round display life cycle, stop the intention to immediately block late events. </summary>
     private bool _open, _accepting, _started, _inDialogue;
-    /// <summary>当前版本已显示阶段；稳定图像的复查不能使阶段倒退。</summary>
+    /// <summary>The current version has shown the stage; review of the stable image cannot regress the stage. </summary>
     private int _stage;
-    /// <summary>跨视觉版本保持当前可见阶段，版本变化本身不重复相同提示。</summary>
+    /// <summary>Keep the current visible stage across visual versions, and version changes themselves do not repeat the same prompts. </summary>
     private string? _lastStage;
-    /// <summary>只保留业务身份，不额外缓存整段OCR原文。</summary>
+    /// <summary>Only retain the business identity and do not additionally cache the entire OCR original text. </summary>
     private (long Revision, long Epoch, long Source)? _accepted;
-    /// <summary>当前版本最近的简洁错误，重复故障不刷屏。</summary>
+    /// <summary>The latest concise errors in the current version, repeated errors will not refresh the screen. </summary>
     private string? _lastError;
 
-    /// <summary>核心已排空旧会话后准备新一轮；真实Started事件到来才显示已启动。</summary>
+    /// <summary>The core has drained the old session and prepared for a new round; it shows that it has been started only when the real Started event arrives. </summary>
     public void BeginSession()
     {
         lock (_gate)
@@ -43,7 +43,7 @@ public sealed class QuestVoiceOverlayPresenter(Action<LogEventLevel, string> pub
         }
     }
 
-    /// <summary>只正式接受的候选显示正文，Observed/复查/丢弃均不冒充识别成功。</summary>
+    /// <summary>Only the formally accepted candidates display the text, and Observed/Review/Discard will not pretend to be successfully identified. </summary>
     public void OnFrame(ContinuousFrameEvent value)
     {
         lock (_gate)
@@ -56,20 +56,20 @@ public sealed class QuestVoiceOverlayPresenter(Action<LogEventLevel, string> pub
                 case ContinuousFrameEventKind.Started:
                     if (_started) break;
                     _started = true;
-                    publish(LogEventLevel.Information, "自动配音已启动");
-                    Stage(1, "等待对白");
+                    publish(LogEventLevel.Information, "Automatic dubbing is started");
+                    Stage(1, "waiting for dialogue");
                     break;
                 case ContinuousFrameEventKind.Observed when value.Inspection?.Selection.Decision.Kind == SceneDecisionKind.Selected:
                     if (_inDialogue) break;
                     _inDialogue = true;
-                    Stage(2, "已检测到对白画面");
-                    Stage(3, "等待对白稳定");
+                    Stage(2, "Dialogue detected");
+                    Stage(3, "Wait for the dialogue to stabilize");
                     break;
                 case ContinuousFrameEventKind.Invalidated:
-                    if (_inDialogue) Stage(3, "等待对白稳定");
+                    if (_inDialogue) Stage(3, "Wait for the dialogue to stabilize");
                     break;
                 case ContinuousFrameEventKind.OcrStarted:
-                    Stage(4, "正在 OCR 识别");
+                    Stage(4, "OCR recognition in progress");
                     break;
                 case ContinuousFrameEventKind.CandidateAccepted when value.Ocr is { } ocr && value.SourceSequence is { } source:
                     var identity = (value.Revision, value.Epoch, source);
@@ -77,27 +77,27 @@ public sealed class QuestVoiceOverlayPresenter(Action<LogEventLevel, string> pub
                     _accepted = identity;
                     _inDialogue = true;
                     _stage = 5;
-                    _lastStage = "OCR 识别成功";
+                    _lastStage = "OCR recognition successful";
                     if (_options.ShowDialogue)
                     {
                         var name = DisplayText(ocr.Speaker, 64);
                         var text = DisplayText(ocr.Dialogue, 800);
                         publish(LogEventLevel.Information, name.Length == 0 ? $"OCR · {text}" : $"OCR · {name}：{text}");
                     }
-                    else if (_options.ShowStages) publish(LogEventLevel.Information, "OCR 识别成功");
+                    else if (_options.ShowStages) publish(LogEventLevel.Information, "OCR recognition successful");
                     break;
                 case ContinuousFrameEventKind.LeftDialogue:
                     _inDialogue = false;
-                    Stage(1, "等待对白");
+                    Stage(1, "waiting for dialogue");
                     break;
                 case ContinuousFrameEventKind.Failed:
-                    Error("本次识别失败，请查看文件日志");
+                    Error("This recognition failed, please check the file log");
                     break;
             }
         }
     }
 
-    /// <summary>以Work里的原候选版本判断迟到事件，不能用事件投递时的新版本冒充旧工作的版本。</summary>
+    /// <summary> Use the original candidate version in the Work to determine late events. You cannot use the new version when the event is delivered to pretend to be the version of the old work. </summary>
     public void OnVoice(ContinuousVoiceEvent value)
     {
         lock (_gate)
@@ -106,17 +106,17 @@ public sealed class QuestVoiceOverlayPresenter(Action<LogEventLevel, string> pub
             _voiceSequence = value.Sequence;
             if (!_accepting)
             {
-                // 停止中的真实停止故障仍须通知，但旧合成/播放阶段不能恢复运行显示。
-                if (value.Kind == ContinuousVoiceEventKind.PlaybackStopFailed) Error("音频播放失败，请检查输出设备");
+                // True stop failures in stop must still be notified, but old synthesis/playback stages cannot be resumed running for display.
+                if (value.Kind == ContinuousVoiceEventKind.PlaybackStopFailed) Error("Audio playback failed, please check the output device");
                 return;
             }
             var candidate = value.Work?.Candidate;
             if (value.Kind == ContinuousVoiceEventKind.LeftDialogue)
             {
-                // 无Work的Revision属于语音代际，不能拿它推进视觉版本。
+                // Revision without Work belongs to the voice generation and cannot be used to promote the visual version.
                 if (!Advance(_versions.Revision, value.Epoch, value.Revision)) return;
                 _inDialogue = false;
-                Stage(1, "等待对白");
+                Stage(1, "waiting for dialogue");
                 return;
             }
             if (candidate is null || candidate.Epoch != _versions.Epoch
@@ -124,79 +124,79 @@ public sealed class QuestVoiceOverlayPresenter(Action<LogEventLevel, string> pub
                 || candidate.SemanticGeneration is { } generation && generation != _versions.SemanticGeneration) return;
             switch (value.Kind)
             {
-                case ContinuousVoiceEventKind.SynthesisStarted: Stage(6, "正在合成语音"); break;
-                case ContinuousVoiceEventKind.PlaybackStarted: Stage(7, "正在播放语音"); break;
+                case ContinuousVoiceEventKind.SynthesisStarted: Stage(6, "Synthesizing speech"); break;
+                case ContinuousVoiceEventKind.PlaybackStarted: Stage(7, "Voice is playing"); break;
                 case ContinuousVoiceEventKind.PlaybackCompleted when value.Error is not null:
                 case ContinuousVoiceEventKind.PlaybackStopFailed:
-                    Error("音频播放失败，请检查输出设备");
+                    Error("Audio playback failed, please check the output device");
                     break;
                 case ContinuousVoiceEventKind.CandidateFailed when value.Error != VoiceErrorCode.Cancelled:
                     Error(value.Error switch
                     {
-                        VoiceErrorCode.Unreachable => "语音合成服务连接失败，请检查后端",
+                        VoiceErrorCode.Unreachable => "Speech synthesis service connection failed, please check the backend",
                         VoiceErrorCode.Timeout or VoiceErrorCode.InterruptedResponse or VoiceErrorCode.BackendUnknown
-                            => "合成服务状态未知，请停止配音并检查后端",
-                        VoiceErrorCode.PlaybackDevice => "音频播放失败，请检查输出设备",
-                        VoiceErrorCode.SaveFailed => "音频保存失败，请检查磁盘与文件日志",
-                        _ => "语音合成失败，请检查后端与文件日志"
+                            => "The composition service status is unknown, please stop dubbing and check the backend",
+                        VoiceErrorCode.PlaybackDevice => "Audio playback failed, please check the output device",
+                        VoiceErrorCode.SaveFailed => "Audio saving failed, please check disk and file logs",
+                        _ => "Speech synthesis failed, please check the backend and file logs"
                     });
                     break;
             }
         }
     }
 
-    /// <summary>宿主异常只提取责任类别，不向悬浮框复制路径、请求参数或异常堆栈。</summary>
+    /// <summary>The host exception only extracts the responsibility category and does not copy the path, request parameters or exception stack to the floating box. </summary>
     public void ObservationFailed(Exception exception)
     {
         lock (_gate)
         {
             if (!_accepting) return;
             Error(exception is OcrException { Code: OcrErrorCode.ModelMissing or OcrErrorCode.ModelInitialization }
-                ? "OCR 模型加载失败，请检查模型配置" : "本次识别失败，请查看文件日志");
+                ? "OCR model loading failed, please check the model configuration" : "This recognition failed, please check the file log");
         }
     }
 
-    /// <summary>启动失败不制造运行状态，详细异常由原文件日志保存。</summary>
+    /// <summary> Failure to start does not create a running status, and detailed exceptions are saved in the original file log. </summary>
     public void StartupFailed()
     {
         lock (_gate)
         {
             if (!_open) return;
-            Error("自动配音启动失败，请检查配置与文件日志");
+            Error("Automatic dubbing failed to start, please check the configuration and file logs");
             _accepting = _open = false;
         }
     }
 
-    /// <summary>实际运行环境断开才显示，不猜测游戏状态。</summary>
+    /// <summary>It is only displayed when the actual running environment is disconnected, and the game status is not guessed. </summary>
     public void Disconnected()
     {
-        lock (_gate) { if (_open) Error("游戏连接已断开"); }
+        lock (_gate) { if (_open) Error("Game connection has been disconnected"); }
     }
 
-    /// <summary>用户或宿主请求停止时，立即拒绝尚未到达的旧工作消息。</summary>
+    /// <summary>When user or host requests are stopped, old work messages that have not yet arrived are immediately rejected. </summary>
     public void StopRequested()
     {
         lock (_gate) _accepting = false;
     }
 
-    /// <summary>真实资源排空后仅显示一次停止，未启动过的宿主释放不刷通知。</summary>
+    /// <summary>After the real resources are drained, only one stop is displayed, and the host that has not been started will not be notified when it is released. </summary>
     public void Stopped()
     {
         lock (_gate)
         {
             if (!_open) return;
             _accepting = _open = false;
-            publish(LogEventLevel.Information, "自动配音已停止");
+            publish(LogEventLevel.Information, "Automatic dubbing has stopped");
         }
     }
 
-    /// <summary>排空故障保留必要通知，不能恢复已拒绝的旧状态消息。</summary>
+    /// <summary>Draining faults retain necessary notifications and cannot restore rejected old status messages. </summary>
     public void StopFailed()
     {
-        lock (_gate) { if (_open) Error("配音停止失败，请查看文件日志"); }
+        lock (_gate) { if (_open) Error("Dubbing stop failed, please check the file log"); }
     }
 
-    /// <summary>周期和版本单调推进；每个新身份允许相同文本重新显示。</summary>
+    /// <summary>Cycles and versions advance monotonically; each new identity allows the same text to be redisplayed. </summary>
     private bool Advance(long revision, long epoch, long semanticGeneration = 0)
     {
         if (!_versions.TryAdvance(epoch, revision, semanticGeneration, out var newIdentity)) return false;
@@ -204,7 +204,7 @@ public sealed class QuestVoiceOverlayPresenter(Action<LogEventLevel, string> pub
         return true;
     }
 
-    /// <summary>同版本阶段只前进，周期OCR复查不把播放中状态退回识别中。</summary>
+    /// <summary>The same version stage only advances, and the periodic OCR review does not return the playing status to recognition. </summary>
     private void Stage(int stage, string text)
     {
         if (stage <= _stage) return;
@@ -214,7 +214,7 @@ public sealed class QuestVoiceOverlayPresenter(Action<LogEventLevel, string> pub
         if (_options.ShowStages) publish(LogEventLevel.Information, text);
     }
 
-    /// <summary>错误不受开发阶段开关影响，同版本同故障只显示一次。</summary>
+    /// The <summary> error is not affected by the switch in the development stage. The same version and the same fault will only be displayed once. </summary>
     private void Error(string text)
     {
         if (_lastError == text) return;
@@ -222,7 +222,7 @@ public sealed class QuestVoiceOverlayPresenter(Action<LogEventLevel, string> pub
         publish(LogEventLevel.Warning, text);
     }
 
-    /// <summary>仅在需要显示新正文时按Rune限长，清理控制/格式字符并合并换行；原文不变。</summary>
+    /// <summary>Only press Rune to limit the length when new text needs to be displayed, clean up control/format characters and merge newlines; the original text remains unchanged. </summary>
     private static string DisplayText(string? text, int maximum)
     {
         if (string.IsNullOrWhiteSpace(text)) return "";
@@ -232,7 +232,7 @@ public sealed class QuestVoiceOverlayPresenter(Action<LogEventLevel, string> pub
         foreach (var rune in text.EnumerateRunes())
         {
             if (count++ >= maximum) { result.Append('…'); break; }
-            // XML 1.0不能表示这两个BMP非字符；避免一条OCR文本使整批富文本解析失败。
+            // XML 1.0 cannot represent these two BMP non-characters; to prevent one OCR text from causing the entire batch of rich text parsing to fail.
             if (rune.Value is 0xFFFE or 0xFFFF) { result.Append('\uFFFD'); space = false; continue; }
             var category = Rune.GetUnicodeCategory(rune);
             if (Rune.IsWhiteSpace(rune) || category is UnicodeCategory.Control or UnicodeCategory.Format)

@@ -1,14 +1,14 @@
 namespace BetterGenshinImpact.ViewModel.Windows.Pulonia;
 
 /// <summary>
-/// 方案管理窗口列表中的一项。
+/// An item in the list in the Project Management window.
 /// </summary>
-/// <param name="Id">方案 ID。</param>
-/// <param name="Name">方案名称。</param>
-/// <param name="SettingCount">方案包含的设置项数。</param>
-/// <param name="UsageCount">打开中的计划里使用它的节点数。</param>
+/// <param name="Id">Scheme ID. </param>
+/// <param name="Name">Project name. </param>
+/// <param name="SettingCount">The number of setting items included in the scheme. </param>
+/// <param name="UsageCount">The number of nodes using it in the open plan. </param>
 public sealed record PuloniaSettingsProfileListItemViewModel(string Id, string Name, int SettingCount, int UsageCount)
 {
-    /// <summary>列表第二行的说明。</summary>
-    public string Detail => $"{SettingCount} 项设置 · " + (UsageCount == 0 ? "未被使用" : $"被 {UsageCount} 个节点使用");
+    /// <summary> Description of the second line of the list. </summary>
+    public string Detail => $"{SettingCount} settings ·" + (UsageCount == 0 ? "Not used" : $"Used by {UsageCount} nodes");
 }

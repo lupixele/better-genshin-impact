@@ -25,7 +25,7 @@ namespace BetterGenshinImpact.GameTask.AutoPathing;
 public class PathRecorder : Singleton<PathRecorder>
 {
     /// <summary>
-    /// 配置根。单例没有创建方可以传参，暂时读配置根（见 task-context-removal.md 第 5 节）
+    /// Configure root. Singletons without a creator can pass parameters and temporarily read the configuration root (see section 5 of task-context-removal.md)
     /// </summary>
     private static AllConfig Config => ConfigService.Config!;
 
@@ -35,7 +35,7 @@ public class PathRecorder : Singleton<PathRecorder>
     {
         NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals,
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower, // 下划线
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower, // Underline
         AllowTrailingCommas = true,
         ReadCommentHandling = JsonCommentHandling.Skip,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
@@ -56,18 +56,18 @@ public class PathRecorder : Singleton<PathRecorder>
     }
 
     /// <summary>
-    /// 开始记录路径点，以当前位置作为初始传送点
+    /// Start recording waypoints, using the current location as the initial transfer point
     /// </summary>
-    /// <param name="runtime">截图所用的运行环境</param>
+    /// <param name="runtime">The running environment used in the screenshot</param>
     public void Start(GameRuntime runtime)
     {
         var matchingMethod = Config.PathingConditionConfig.MapMatchingMethod;
         Navigation.WarmUp(matchingMethod);
         _pathingTask = new PathingTask();
-        TaskControl.Logger.LogInformation("开始路径点记录");
+        TaskControl.Logger.LogInformation("Start waypoint recording");
         if (GetMapName() == nameof(MapTypes.Teyvat))
         {
-            TaskControl.Logger.LogInformation("如果需要切换其他地图，请在 {Msg} 中切换", "地图追踪——开发者工具");
+            TaskControl.Logger.LogInformation("If you need to switch to other maps, please switch in {Msg}", "Map Tracking - Developer Tools");
         }
 
         var waypoint = new Waypoint();
@@ -76,7 +76,7 @@ public class PathRecorder : Singleton<PathRecorder>
         var nullablePosition = MapManager.GetMap(GetMapName(), matchingMethod).ConvertImageCoordinatesToGenshinMapCoordinates(position);
         if (nullablePosition == null)
         {
-            TaskControl.Logger.LogWarning("未识别到当前位置！");
+            TaskControl.Logger.LogWarning("Current location not recognized!");
             return;
         }
         else
@@ -90,20 +90,20 @@ public class PathRecorder : Singleton<PathRecorder>
         _pathingTask.Positions.Add(waypoint);
         if (_webWindow == null)
         {
-            TaskControl.Logger.LogInformation("已创建初始路径点({x},{y})", waypoint.X, waypoint.Y);
+            TaskControl.Logger.LogInformation("Initial waypoints created ({x},{y})", waypoint.X, waypoint.Y);
         }
         else
         {
-            TaskControl.Logger.LogInformation("已添加途径点({x},{y})", waypoint.X, waypoint.Y);
+            TaskControl.Logger.LogInformation("Way points ({x},{y}) have been added", waypoint.X, waypoint.Y);
             AddPosToEditor(waypoint.X, waypoint.Y);
         }
     }
 
     /// <summary>
-    /// 以当前位置添加一个路径点
+    /// Add a waypoint with the current location
     /// </summary>
-    /// <param name="runtime">截图所用的运行环境</param>
-    /// <param name="waypointType">路径点类型，为空时为途经点</param>
+    /// <param name="runtime">The running environment used in the screenshot</param>
+    /// <param name="waypointType">Waypoint type, if empty, it is passing point</param>
     public void AddWaypoint(GameRuntime runtime, string waypointType = "")
     {
         Waypoint waypoint = new();
@@ -113,7 +113,7 @@ public class PathRecorder : Singleton<PathRecorder>
         var nullablePosition = MapManager.GetMap(GetMapName(), matchingMethod).ConvertImageCoordinatesToGenshinMapCoordinates(position);
         if (nullablePosition == null)
         {
-            TaskControl.Logger.LogWarning("未识别到当前位置！");
+            TaskControl.Logger.LogWarning("Current location not recognized!");
             return;
         }
         else
@@ -125,7 +125,7 @@ public class PathRecorder : Singleton<PathRecorder>
         waypoint.Y = position.Y;
         waypoint.Type = string.IsNullOrEmpty(waypointType) ? WaypointType.Path.Code : waypointType;
         _pathingTask.Positions.Add(waypoint);
-        TaskControl.Logger.LogInformation("已添加途径点({x},{y})", waypoint.X, waypoint.Y);
+        TaskControl.Logger.LogInformation("Way points ({x},{y}) have been added", waypoint.X, waypoint.Y);
         AddPosToEditor(waypoint.X, waypoint.Y);
     }
 
@@ -136,7 +136,7 @@ public class PathRecorder : Singleton<PathRecorder>
             var matchingMethod = Config.PathingConditionConfig.MapMatchingMethod;
             _pathingTask.Info = new PathingTaskInfo
             {
-                Name = "未命名路线",
+                Name = "unnamed route",
                 Type = PathingTaskType.Collect.Code,
                 MapName = GetMapName(),
                 MapMatchMethod = matchingMethod,
@@ -144,13 +144,13 @@ public class PathRecorder : Singleton<PathRecorder>
             };
             var name = $@"{DateTime.Now:yyyyMMdd_HHmmss}.json";
             _pathingTask.SaveToFile(Path.Combine(MapPathingViewModel.PathJsonPath, name));
-            TaskControl.Logger.LogInformation("录制编辑器未打开，直接保存路径点记录:{Name}", name);
+            TaskControl.Logger.LogInformation("The recording editor is not opened and the path point record is saved directly:{Name}", name);
         }
         else
         {
-            TaskControl.Logger.LogInformation("路径点记录结束，请在录制编辑器中查看并编辑结果");
-            TaskControl.Logger.LogInformation("如果要重新录制新的路径，请在录制编辑器中删除已有路径或创建新的路径");
-            TaskControl.Logger.LogInformation("修改完毕后请务必记得导出路径！");
+            TaskControl.Logger.LogInformation("Waypoint recording ends, please view and edit the results in the recording editor");
+            TaskControl.Logger.LogInformation("If you want to re-record a new path, please delete the existing path or create a new path in the recording editor");
+            TaskControl.Logger.LogInformation("After modification, be sure to remember to export the path!");
         }
     }
 
@@ -168,7 +168,7 @@ public class PathRecorder : Singleton<PathRecorder>
         {
             _webWindow = new WebpageWindow
             {
-                Title = "地图路径点编辑器",
+                Title = "Map waypoint editor",
                 Width = 1366,
                 Height = 768,
                 // Owner = Application.Current.MainWindow,
@@ -185,7 +185,7 @@ public class PathRecorder : Singleton<PathRecorder>
             _webWindow.NavigateToFile(uri.ToString());
             _webWindow.Panel!.OnWebViewInitializedAction = () =>
             {
-                // 编辑器窗口的生命周期独立于运行环境（未启动截图器也能打开），桥接对象只接收配置
+                // The life cycle of the editor window is independent of the running environment (the screenshot can be opened without starting the screenshot), and the bridge object only receives configuration
                 _webWindow.Panel!.WebView.CoreWebView2.AddHostObjectToScript("mapEditorWebBridge", new MapEditorWebBridge(Config));
                 _webWindow.Panel!.WebView.CoreWebView2.AddHostObjectToScript("fileAccessBridge", new FileAccessBridge(Global.Absolute("User/AutoPathing")));
             };

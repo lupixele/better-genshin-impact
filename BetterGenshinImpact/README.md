@@ -1,38 +1,38 @@
-## 如何编译并运行整个工程？
+## How to compile and run the entire project?
 
-构建前请安装 .NET 10 SDK 和 `10.0.22621.0` 或更高版本的 Windows SDK。
+Please install the .NET 10 SDK and `10.0.22621.0` or higher Windows SDK before building.
 
-### Rider (推荐)
+### Rider (recommended)
 1. `git clone https://github.com/babalae/better-genshin-impact.git`
-2. 推荐使用 [Rider](https://www.jetbrains.com/zh-cn/rider/) 打开本项目。速度快且免费！
+2. It is recommended to use [Rider](https://www.jetbrains.com/zh-cn/rider/) to open this project. It's fast and free!
 
 ### Visual Studio 2026
 1. `git clone https://github.com/babalae/better-genshin-impact.git`
-2. 需要使用支持 .NET 10 的 [Visual Studio](https://visualstudio.microsoft.com/zh-hans/downloads/) 打开本项目。
+2. You need to use [Visual Studio](https://visualstudio.microsoft.com/zh-hans/downloads/) that supports .NET 10 to open this project.
 
-~~请注意当前 `/Asset` 目录下的部分文件过大，比如地图特征数据（300M+），需要手动从 Release 包中获取并拷贝至对应的编译目录下，软件才能够正常运行对应的功能。（当前仅影响地图追踪、自动传送相关功能）~~  现在已经丢到 nuget 上可以直接编译构建了
+~~Please note that some files in the current `/Asset` directory are too large, such as map feature data (300M+), which need to be manually obtained from the Release package and copied to the corresponding compilation directory so that the software can run the corresponding functions normally. (Currently it only affects map tracking and automatic transmission related functions)~~ Now it has been thrown to nuget and can be directly compiled and built.
 
-## 如何通过 Github Action 直接构建完整包？
+## How to build the complete package directly through Github Action?
 
-首先 fork 这个项目并启用 GitHub Actions。然后提交 `<commit>` 并且推送到 `<branch>` 。
+First fork the project and enable GitHub Actions. Then commit `<commit>` and push to `<branch>` .
 
-最后前往这里 `https://github.com/<your-user-name>/better-genshin-impact/actions/workflows/publish.yml` 并点击 `Run workflow`:
+Finally go here `https://github.com/<your-user-name>/better-genshin-impact/actions/workflows/publish.yml` and click `Run workflow`:
 
-- `Use workflow from` 选择 `<branch>`
-- `BetterGI Version` 填写 `<current-version>+<commit hash>`
-- `Kachina Installer Channel` 选择 `release` （无需修改）
-- 不要勾选 `创建 GitHub Release 草稿`
+- `Use workflow from` Select `<branch>`
+- `BetterGI Version` Fill in `<current-version>+<commit hash>`
+- `Kachina Installer Channel` Select `release` (no modification required)
+- Do not check `创建 GitHub Release 草稿`
 
-点击绿色按钮 `Run workflow`，等待约10分钟。
+Click the green button `Run workflow` and wait for about 10 minutes.
 
-刷新当前页面，点击最新的 Run，`Artifacts` 中的 `BetterGI_7z` 就是构建的完整包。
-
-
-## 运行项目闪退？
-
-可能是 Windows SDK 版本不够。使用 Visual Studio Installer 安装 `10.0.22621.0` 及以上版本的 Windows SDK，或者编辑项目文件的 `TargetFramework` 降低版本。
+Refresh the current page and click the latest Run. `BetterGI_7z` in `Artifacts` is the complete package built.
 
 
-## 识别用的模板资源 Recognition.json 如何编写
+## Crash when running the project?
 
-参考：[RecognitionJson编写说明](../Docs/technical/recognition-json.md)
+It may be that the Windows SDK version is not enough. Use the Visual Studio Installer to install `10.0.22621.0` and above versions of the Windows SDK, or edit a lower version of the `TargetFramework` project file.
+
+
+## How to write the template resource Recognition.json for recognition
+
+Reference:[RecognitionJson writing instructions](../Docs/technical/recognition-json.md)

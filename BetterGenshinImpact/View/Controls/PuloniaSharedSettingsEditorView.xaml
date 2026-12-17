@@ -7,13 +7,13 @@
              ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
              ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
     <!--
-        共享设置编辑器（DataContext 为 PuloniaSharedSettingsEditorViewModel），节点设置窗口与方案管理窗口共用：
-        1. 顶部：说明、方案选择（仅节点）、搜索与筛选
-        2. 左侧类别导航：圆点表示本类别有修改，置灰表示当前位置下没有任务使用
-        3. 右侧逐项显示有效值、来源与恢复继承；修改立即生效
+        Shared settings editor (DataContext is PuloniaSharedSettingsEditorViewModel), the node settings window is shared with the solution management window:
+        1. Top: Description, solution selection (nodes only), search and filtering
+        2. Category navigation on the left: A dot indicates that this category has been modified, and a gray dot indicates that there are no tasks in the current location.
+        3. Valid values, sources and restoration inheritance are displayed item by item on the right; modifications take effect immediately
     -->
     <UserControl.Resources>
-        <!--  单个设置项  -->
+        <!--  Single setting item  -->
         <DataTemplate x:Key="SharedSettingRowTemplate" DataType="{x:Type pulonia:PuloniaSharedSettingRowViewModel}">
             <Border Margin="0,0,0,4"
                     Padding="0,10,8,10"
@@ -22,7 +22,7 @@
                     BorderThickness="1"
                     CornerRadius="6">
                 <Grid>
-                    <!--  来源图标与恢复按钮使用固定列宽：恢复按钮出现或隐藏时，各行的编辑控件仍上下对齐  -->
+                    <!--  Use fixed column widths for source icons and restore buttons: when the restore button appears or is hidden, the edit controls in each row are still aligned top and bottom.  -->
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="4" />
                         <ColumnDefinition Width="*" />
@@ -31,14 +31,14 @@
                         <ColumnDefinition Width="36" />
                     </Grid.ColumnDefinitions>
 
-                    <!--  修改标记：本节点（或方案）设置了这一项  -->
+                    <!--  Modification flag: This node (or plan) sets this item  -->
                     <Border Grid.Column="0"
                             Margin="0,2,0,2"
                             Background="{DynamicResource AccentFillColorDefaultBrush}"
                             CornerRadius="0,2,2,0"
                             Visibility="{Binding IsOverridden, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
-                    <!--  名称、说明与提示  -->
+                    <!--  Name, Description and Tips  -->
                     <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
                         <ui:TextBlock FontTypography="Body" Text="{Binding DisplayName, Mode=OneWay}" TextWrapping="Wrap" />
                         <ui:TextBlock Margin="0,2,0,0"
@@ -58,11 +58,11 @@
                                       Visibility="{Binding HasWarning, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                         <ui:TextBlock Margin="0,2,0,0"
                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                                      Text="与继承值相同，可以恢复继承"
+                                      Text="Same as inherited values, inheritance can be restored"
                                       Visibility="{Binding IsSameAsInherited, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                     </StackPanel>
 
-                    <!--  编辑控件：按编辑提示只显示一种  -->
+                    <!--  Edit control: only one type is displayed according to the editing prompt  -->
                     <StackPanel Grid.Column="2"
                                 VerticalAlignment="Center"
                                 IsEnabled="{Binding IsEditable, Mode=OneWay}"
@@ -94,7 +94,7 @@
                                           VerticalAlignment="Center"
                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                           Text="{Binding ValueText, Mode=OneWay}" />
-                            <ui:Button Command="{Binding EditRouteCooldownCommand, Mode=OneWay}" Content="配置…" />
+                            <ui:Button Command="{Binding EditRouteCooldownCommand, Mode=OneWay}" Content="Configure…" />
                         </StackPanel>
                         <ui:TextBlock Margin="6,0,0,0"
                                       VerticalAlignment="Center"
@@ -104,9 +104,9 @@
                     </StackPanel>
 
                     <!--
-                        来源：只显示图标，悬停查看来源文字和沿设置链的每一层取值。
-                        圆点为默认值（方案中为未设置），转折箭头为上层节点的修改，书架为设置方案，铅笔为本节点（方案中为已设置）。
-                        透明背景让整个方块都能触发悬停说明。
+                        Source: Show only the icon, hover to see the source text and the values ​​at each level along the settings chain.
+                        The dot represents the default value (unset in the plan), the turning arrow represents the modification of the upper node, the bookshelf represents the setting plan, and the pencil represents this node (set in the plan).
+                        A transparent background allows the entire block to trigger the hover instructions.
                     -->
                     <Border Grid.Column="3"
                             Width="28"
@@ -142,7 +142,7 @@
                         </ui:SymbolIcon>
                     </Border>
 
-                    <!--  恢复继承：所在列固定宽度，隐藏时不改变其他列的位置  -->
+                    <!--  Restore inheritance: the column has a fixed width and the position of other columns will not change when hidden  -->
                     <ui:Button Grid.Column="4"
                                Width="32"
                                Height="32"
@@ -158,15 +158,15 @@
             </Border>
         </DataTemplate>
 
-        <!--  左侧类别项：WPF-UI 的滚动条浮在列表内容之上，右侧留出滚动条宽度，选中背景不与滚动条重叠  -->
+        <!--  Category items on the left: The scroll bar of WPF-UI floats above the list content, leaving the width of the scroll bar on the right, and the selected background does not overlap with the scroll bar  -->
         <Style x:Key="SharedSettingCategoryItemStyle" TargetType="ListBoxItem" BasedOn="{StaticResource DefaultListBoxItemStyle}">
             <Setter Property="Margin" Value="0,0,14,0" />
         </Style>
 
-        <!--  左侧类别  -->
+        <!--  Categories on the left  -->
         <DataTemplate x:Key="SharedSettingCategoryTemplate" DataType="{x:Type pulonia:PuloniaSharedSettingCategoryViewModel}">
             <Grid Margin="2,4">
-                <!--  当前位置下没有任务使用的类别置灰，但仍可选择和设置  -->
+                <!--  Categories that are not used by tasks in the current location are grayed out, but can still be selected and set.  -->
                 <Grid.Style>
                     <Style TargetType="Grid">
                         <Style.Triggers>
@@ -197,7 +197,7 @@
                          Margin="6,0,0,0"
                          VerticalAlignment="Center"
                          Fill="{DynamicResource AccentFillColorDefaultBrush}"
-                         ToolTip="{Binding OverrideCount, Mode=OneWay, StringFormat=有 {0} 项修改}"
+                         ToolTip="{Binding OverrideCount, Mode=OneWay, StringFormat='There are {0} edits'}"
                          Visibility="{Binding HasOverrides, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
             </Grid>
         </DataTemplate>
@@ -210,7 +210,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!--  顶部：说明、方案、搜索与筛选  -->
+        <!--  Top: Description, Plans, Search and Filter  -->
         <StackPanel Grid.Row="0">
             <ui:TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                           Text="{Binding Description, Mode=OneWay}"
@@ -221,24 +221,24 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <ui:TextBlock Margin="0,0,10,0" VerticalAlignment="Center" Text="设置方案" />
+                <ui:TextBlock Margin="0,0,10,0" VerticalAlignment="Center" Text="Setup plan" />
                 <ComboBox Grid.Column="1"
                           DisplayMemberPath="DisplayName"
                           IsEnabled="{Binding IsEditable, Mode=OneWay}"
                           ItemsSource="{Binding ProfileOptions, Mode=OneWay}"
                           SelectedItem="{Binding SelectedProfileOption, Mode=TwoWay}"
-                          ToolTip="方案中的设置先于本节点自己的修改生效，可在多个计划中复用" />
+                          ToolTip="The settings in the plan take effect before the node's own modifications and can be reused in multiple plans." />
                 <StackPanel Grid.Column="2" Margin="8,0,0,0" Orientation="Horizontal">
                     <ui:Button Margin="0,0,6,0"
                                Command="{Binding EditProfileCommand, Mode=OneWay}"
-                               Content="编辑方案"
+                               Content="Edit plan"
                                IsEnabled="{Binding CanEditProfile, Mode=OneWay}" />
                     <ui:Button Margin="0,0,6,0"
                                Command="{Binding SaveAsProfileCommand, Mode=OneWay}"
-                               Content="另存为方案…"
+                               Content="Save as plan…"
                                IsEnabled="{Binding IsEditable, Mode=OneWay}"
-                               ToolTip="把本节点当前的设置存成方案，用在其他节点或计划上" />
-                    <ui:Button Command="{Binding ManageProfilesCommand, Mode=OneWay}" Content="管理方案…" />
+                               ToolTip="Save the current settings of this node as a plan and use it on other nodes or plans" />
+                    <ui:Button Command="{Binding ManageProfilesCommand, Mode=OneWay}" Content="Management plan…" />
                 </StackPanel>
             </Grid>
             <ui:TextBlock Margin="0,4,0,0"
@@ -253,7 +253,7 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <ui:TextBox Icon="{ui:SymbolIcon Search24}"
-                            PlaceholderText="搜索设置，例如“万叶”“赶路”"
+                            PlaceholderText="Search settings, such as &quot;Wanyo&quot; and &quot;Hurry&quot;"
                             Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 <CheckBox Grid.Column="1"
                           Margin="12,0,0,0"
@@ -263,12 +263,12 @@
                 <CheckBox Grid.Column="2"
                           Margin="12,0,0,0"
                           VerticalAlignment="Center"
-                          Content="显示高级设置"
+                          Content="Show advanced settings"
                           IsChecked="{Binding ShowAdvanced, Mode=TwoWay}" />
             </Grid>
         </StackPanel>
 
-        <!--  类别导航与设置项  -->
+        <!--  Category navigation and settings  -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="180" />
@@ -281,7 +281,7 @@
                      ItemsSource="{Binding Categories, Mode=OneWay}"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      SelectedItem="{Binding SelectedCategory, Mode=TwoWay}" />
-            <!--  WPF-UI 的滚动条浮在内容之上，用右侧内边距给滚动条留出位置，卡片不被遮住  -->
+            <!--  The scroll bar of WPF-UI floats above the content, and the right padding is used to leave space for the scroll bar, so that the card is not covered.  -->
             <ScrollViewer Grid.Column="1"
                           Padding="0,0,16,0"
                           HorizontalScrollBarVisibility="Disabled"
@@ -306,7 +306,7 @@
             </ScrollViewer>
         </Grid>
 
-        <!--  底部：统计、操作结果与批量操作  -->
+        <!--  Bottom: statistics, operation results and batch operations  -->
         <Grid Grid.Row="2" Margin="0,10,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
@@ -323,7 +323,7 @@
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <ui:Button Margin="0,0,8,0"
                            Command="{Binding RemoveRedundantCommand, Mode=OneWay}"
-                           Content="清除与继承值相同的修改"
+                           Content="Clear modifications with the same inherited value"
                            IsEnabled="{Binding IsEditable, Mode=OneWay}"
                            Visibility="{Binding ShowsInheritance, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                 <ui:Button Command="{Binding ResetAllCommand, Mode=OneWay}"

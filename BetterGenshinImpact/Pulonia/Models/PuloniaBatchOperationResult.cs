@@ -3,20 +3,20 @@ using System.Collections.Generic;
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 仓库同步或任务资源更新的简单批量结果；失败原因按实际处理项保留。
+/// Simple batch results of warehouse synchronization or task resource update; failure reasons are retained according to actual processing items.
 /// </summary>
 public sealed class PuloniaBatchOperationResult
 {
-    /// <summary>成功处理的仓库或任务资源数量。</summary>
+    /// <summary>The number of warehouse or task resources successfully processed. </summary>
     public int Succeeded { get; }
 
-    /// <summary>失败处理的仓库或任务资源数量。</summary>
+    /// <summary>The number of warehouse or task resources that failed to be processed. </summary>
     public int Failed => FailureReasons.Count;
 
-    /// <summary>供最终汇总展示的逐项失败原因。</summary>
+    /// <summary>The reasons for each failure for final summary display. </summary>
     public IReadOnlyList<string> FailureReasons { get; }
 
-    /// <summary>建立一份不可变的批量处理结果。</summary>
+    /// <summary>Create an immutable copy of batch processing results. </summary>
     public PuloniaBatchOperationResult(int succeeded, IReadOnlyList<string> failureReasons)
     {
         Succeeded = succeeded;

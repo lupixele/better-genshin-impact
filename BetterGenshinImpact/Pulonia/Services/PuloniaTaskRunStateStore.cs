@@ -6,46 +6,46 @@ using BetterGenshinImpact.Pulonia.Models;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// 持有本实例的运行状态（<c>instances/&lt;实例目录名&gt;/state.json</c>）并提供唯一写入入口：克隆 → 修改 → 保存 → 提交。
-/// 已提交的状态对象此后不再修改（写时复制），只读查询可以不加锁直接读取 <see cref="Current"/>；
-/// 关键状态写入失败时熔断，任务服务据此停止本实例的自动运行。
+/// Holds the running status of this instance (<c>instances/&lt;Instance directory name&gt;/state.json</c>) and provides the only write entry: Clone → Modify → Save → Submit.
+/// The submitted status object will not be modified thereafter (copy-on-write), and read-only queries can read <see cref="Current"/> directly without locking;
+/// When the key status writing fails, the circuit breaker is broken, and the task service stops the automatic operation of this instance accordingly.
 /// </summary>
 /// <remarks>
-/// 克隆只复制各集合，元素（运行记录、触发游标）由新旧状态共用，因此修改候选状态时只能整项增删替换，
-/// 不能原地修改已有元素；服务内所有写入都遵守这一约定。
+/// Clone only copies each collection, and the elements (running records, trigger cursors) are shared by the old and new states. Therefore, when modifying the candidate state, only the entire item can be added, deleted, or replaced.
+/// Existing elements cannot be modified in place; all writes within the service adhere to this convention.
 /// </remarks>
 internal sealed class PuloniaTaskRunStateStore : IDisposable
 {
     /// <summary>
-    /// state.json 的文件读写。
+    /// Read and write the state.json file.
     /// </summary>
     private readonly PuloniaTaskStore _store;
 
     /// <summary>
-    /// 本实例的实例键，决定读写哪个实例目录下的 state.json；运行状态只由本实例写入。
+    /// The instance key of this instance determines which instance directory state.json is read and written; the running status is only written by this instance.
     /// </summary>
     private readonly string _instanceKey;
 
     /// <summary>
-    /// 串行化候选状态生成、耐久写入和内存提交。
+    /// Serialized candidate state generation, durable writes, and memory commits.
     /// </summary>
     private readonly SemaphoreSlim _stateGate = new(1, 1);
 
     /// <summary>
-    /// 最近一次成功落盘的当前状态；提交后不再修改，替换引用即提交。
+    /// The current status of the latest successful placement; it will not be modified after submission, and the reference will be replaced and submitted.
     /// </summary>
     private PuloniaTaskState _persistentState = new();
 
     /// <summary>
-    /// 关键状态写入失败后阻止后续自动动作，避免在状态不确定时继续执行。
+    /// Prevent subsequent automatic actions after failure to write key status to avoid continuing execution when the status is uncertain.
     /// </summary>
     private Exception? _persistenceFailure;
 
     /// <summary>
-    /// 建立运行状态存储；构造不读写文件。
+    /// Establish running status storage; construct files that do not read or write.
     /// </summary>
-    /// <param name="store">state.json 所在的文件存储。</param>
-    /// <param name="instanceKey">本实例的实例键。</param>
+    /// The file storage where <param name="store">state.json is located. </param>
+    /// <param name="instanceKey">The instance key of this instance. </param>
     public PuloniaTaskRunStateStore(PuloniaTaskStore store, string instanceKey)
     {
         PuloniaInstanceKey.Validate(instanceKey);
@@ -54,20 +54,20 @@ internal sealed class PuloniaTaskRunStateStore : IDisposable
     }
 
     /// <summary>
-    /// 最近一次成功落盘的状态，只读；调用方不能修改其中任何对象。
+    /// The status of the latest successful placement, read-only; the caller cannot modify any of the objects.
     /// </summary>
     public PuloniaTaskState Current => Volatile.Read(ref _persistentState);
 
     /// <summary>
-    /// 首个关键写入失败；为空表示尚未熔断。
+    /// The first key write failed; empty means it has not been blown yet.
     /// </summary>
     public Exception? Failure => Volatile.Read(ref _persistenceFailure);
 
     /// <summary>
-    /// 从文件加载本实例的状态（含备份回退），作为后续写入的起点。只在服务初始化时调用一次。
+    /// Load the status of this instance (including backup rollback) from the file as the starting point for subsequent writes. Only called once when the service is initialized.
     /// </summary>
-    /// <param name="ct">取消令牌。</param>
-    /// <returns>是否因正式文件缺失或损坏而从备份恢复。</returns>
+    /// <param name="ct">Cancel token. </param>
+    /// <returns> Whether to restore from backup due to missing or damaged official files. </returns>
     public async Task<bool> LoadAsync(CancellationToken ct)
     {
         var loaded = await _store.LoadStateAsync(_instanceKey, ct).ConfigureAwait(false);
@@ -76,23 +76,23 @@ internal sealed class PuloniaTaskRunStateStore : IDisposable
     }
 
     /// <summary>
-    /// 唯一写入入口：在状态门内复制当前状态、应用修改、耐久保存，成功后才提交为新的当前状态。
+    /// The only write entry: copy the current state in the state gate, apply modifications, save it permanently, and only submit it as the new current state after success.
     /// </summary>
-    /// <param name="mutate">修改候选状态；抛出时不保存，也不视为写入失败。</param>
-    /// <param name="ct">等待状态门与保存使用的令牌；调用方因此令牌取消而中断不视为写入失败。</param>
-    /// <param name="committed">保存成功、提交后仍在状态门内执行的同步回调，用于让内存对象与已落盘内容同时生效。</param>
-    /// <exception cref="Exception">保存失败时原样抛出，并且（调用方取消除外）记录为熔断原因。</exception>
+    /// <param name="mutate">Modify the candidate state; it is not saved when thrown, nor is it considered a write failure. </param>
+    /// <param name="ct">Waiting status gate and saving the used token; interruption by the caller due to token cancellation is not considered a write failure. </param>
+    /// <param name="committed">A synchronization callback that is still executed in the status gate after being successfully saved and submitted, used to make the memory object and the placed content take effect at the same time. </param>
+    /// <exception cref="Exception">Thrown as is when saving fails, and (except when canceled by the caller) is recorded as the cause of the circuit breaker. </exception>
     public async Task MutateAsync(Action<PuloniaTaskState> mutate, CancellationToken ct, Action? committed = null)
     {
         await _stateGate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            // 1. 克隆：只复制集合，元素与已提交状态共用
+            // 1. Clone: ​​Only the collection is copied, and the elements are shared with the submitted state
             var candidate = Clone(_persistentState);
-            // 2. 修改：候选状态的集合都是新实例，可直接增删
+            // 2. Modification: The set of candidate states are all new instances and can be added or deleted directly.
             mutate(candidate);
             candidate.Sequence = checked(candidate.Sequence + 1);
-            // 3. 保存：失败时内存状态保持上一版本
+            // 3. Save: The memory status remains the previous version when it fails.
             try
             {
                 await _store.SaveStateAsync(_instanceKey, candidate, ct).ConfigureAwait(false);
@@ -103,7 +103,7 @@ internal sealed class PuloniaTaskRunStateStore : IDisposable
                     ReportFailure(ex);
                 throw;
             }
-            // 4. 提交：替换引用后，只读查询立即看到新版本
+            // 4. Commit: After replacing the reference, the read-only query immediately sees the new version
             Volatile.Write(ref _persistentState, candidate);
             committed?.Invoke();
         }
@@ -114,29 +114,29 @@ internal sealed class PuloniaTaskRunStateStore : IDisposable
     }
 
     /// <summary>
-    /// 记录关键写入失败（只保留首个原因）；不在本类内完成的写入（如历史归档）失败时由调用方报告。
+    /// Log critical write failures (only the first reason is retained); failures of writes not completed within this class (such as historical archiving) are reported by the caller.
     /// </summary>
-    /// <param name="failure">失败原因。</param>
+    /// <param name="failure">Failure reason. </param>
     public void ReportFailure(Exception failure)
         => Interlocked.CompareExchange(ref _persistenceFailure, failure, null);
 
     /// <summary>
-    /// 关键状态写入失败后拒绝新增或续跑请求，保留现场等待人工处理。
+    /// After the key status writing fails, new or continued requests will be rejected, and the site will be reserved for manual processing.
     /// </summary>
-    /// <exception cref="InvalidOperationException">已经熔断。</exception>
+    /// <exception cref="InvalidOperationException">has been blown. </exception>
     public void ThrowIfFailed()
     {
         if (Failure is { } failure)
-            throw new InvalidOperationException("Pulonia 关键状态写入失败，已停止自动运行。", failure);
+            throw new InvalidOperationException("Pulonia critical status writing failed and automatic operation has stopped.", failure);
     }
 
     /// <summary>
-    /// 释放状态门。
+    /// Release the status gate.
     /// </summary>
     public void Dispose() => _stateGate.Dispose();
 
     /// <summary>
-    /// 复制状态的各集合，元素沿用同一实例。
+    /// Each collection of states is copied, and the elements are inherited from the same instance.
     /// </summary>
     private static PuloniaTaskState Clone(PuloniaTaskState state) => new()
     {

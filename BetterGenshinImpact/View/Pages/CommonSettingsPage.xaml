@@ -27,7 +27,7 @@
         <TextBlock Margin="0,0,0,12"
                    FontSize="18"
                    FontWeight="SemiBold"
-                   Text="{i18n:T 软件设置}" />
+                   Text="{i18n:T App Settings}" />
 
         <ui:CardControl Margin="0,0,0,12" Icon="{ui:SymbolIcon Globe24}">
             <ui:CardControl.Header>
@@ -43,7 +43,7 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 软件UI语言}"
+                                  Text="{i18n:T App Language}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
@@ -76,7 +76,7 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 原神游戏语言}"
+                                  Text="{i18n:T Genshin Impact Language}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
@@ -107,11 +107,11 @@
                     </Grid.RowDefinitions>
                     <ui:TextBlock Grid.Row="0"
                                   FontTypography="Body"
-                                  Text="本机外部访问服务"
+                                  Text="Native external access service"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="仅监听 loopback；功能开关和端口将在重启 BetterGI 后生效"
+                                  Text="Only listens to loopback; function switches and ports will take effect after restarting BetterGI"
                                   TextWrapping="Wrap" />
                 </Grid>
             </ui:CardExpander.Header>
@@ -128,7 +128,7 @@
                     <ui:TextBlock Grid.Row="0" FontTypography="Body" Text="HTTP API" />
                     <ui:TextBlock Grid.Row="1"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="提供 /api/v1/health 与 /api/v1/version"
+                                  Text="Provide /api/v1/health and /api/v1/version"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -146,10 +146,10 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <ui:TextBlock Grid.Row="0" FontTypography="Body" Text="WebSocket 实时日志" />
+                    <ui:TextBlock Grid.Row="0" FontTypography="Body" Text="WebSocket real-time log" />
                     <ui:TextBlock Grid.Row="1"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="不鉴权并允许任意 Origin，启用后本机网页可读取日志，请注意敏感信息风险"
+                                  Text="Do not authenticate and allow any origin. After enabling, the local web page can read the logs. Please pay attention to the risk of sensitive information."
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -170,7 +170,7 @@
                     <ui:TextBlock Grid.Row="0" FontTypography="Body" Text="MCP Streamable HTTP" />
                     <ui:TextBlock Grid.Row="1"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="在 /mcp 暴露与 HTTP API 相同的共享能力"
+                                  Text="Exposes the same sharing capabilities as the HTTP API in /mcp"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -185,9 +185,9 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <ui:TextBlock FontTypography="Body" Text="监听端口" />
+                        <ui:TextBlock FontTypography="Body" Text="listening port" />
                         <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="有效范围 1024～65535，HTTP、WebSocket 和 MCP 共用"
+                                      Text="Valid range 1024~65535, shared by HTTP, WebSocket and MCP"
                                       TextWrapping="Wrap" />
                     </StackPanel>
                     <ui:TextBox Grid.Column="1"
@@ -203,9 +203,9 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <ui:TextBlock FontTypography="Body" Text="访问令牌" />
+                        <ui:TextBlock FontTypography="Body" Text="access token" />
                         <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="HTTP API 与 MCP 共用；令牌变更立即生效"
+                                      Text="HTTP API is shared with MCP; token changes take effect immediately"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Margin="0,4,0,0"
                                       FontFamily="Consolas"
@@ -217,9 +217,9 @@
                                 Orientation="Horizontal">
                         <ui:Button Margin="0,0,8,0"
                                    Command="{Binding CopyExternalAccessTokenCommand}"
-                                   Content="复制" />
+                                   Content="Copy" />
                         <ui:Button Command="{Binding RegenerateExternalAccessTokenCommand}"
-                                   Content="重新生成" />
+                                   Content="Regenerate" />
                     </StackPanel>
                 </Grid>
                 <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
@@ -233,7 +233,7 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <ui:TextBlock Grid.Row="0" Grid.Column="0" Margin="0,0,12,0" FontTypography="Body" Text="状态" />
+                    <ui:TextBlock Grid.Row="0" Grid.Column="0" Margin="0,0,12,0" FontTypography="Body" Text="Status" />
                     <ui:TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding ExternalAccessState.StatusText}" />
                     <ui:TextBlock Grid.Row="1" Grid.Column="1"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
@@ -242,7 +242,7 @@
                     <ui:TextBlock Grid.Row="2" Grid.Column="0"
                                   Margin="0,0,12,0"
                                   FontTypography="Body"
-                                  Text="访问地址" />
+                                  Text="Access address" />
                     <ui:TextBlock Grid.Row="2" Grid.Column="1"
                                   FontFamily="Consolas"
                                   Text="{Binding ExternalAccessState.Address}"
@@ -251,7 +251,7 @@
             </StackPanel>
         </ui:CardExpander>
 
-        <!-- 网络与代理：卡片标题右侧显示当前模式，内容由 NetworkSettingsView 提供 -->
+        <!-- Networks and Proxies: The current mode is displayed to the right of the card title, content provided by NetworkSettingsView -->
         <ui:CardExpander Margin="0,0,0,12"
                          ContentPadding="0"
                          Icon="{ui:SymbolIcon Router24}">
@@ -268,12 +268,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 网络与代理}"
+                                  Text="{i18n:T Networks and Agents}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 软件联网时使用的代理，修改后对新请求立即生效}"
+                                  Text="{i18n:T 'The proxy used when the software is connected to the Internet. After modification, it will take effect immediately for new requests.'}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="0"
                                   Grid.RowSpan="2"
@@ -287,7 +287,7 @@
             <pageView:NetworkSettingsView DataContext="{Binding NetworkSettings, Mode=OneWay}" />
         </ui:CardExpander>
 
-        <!-- 存储空间：摘要在进入页面时后台统计，管理窗口集中展示和清理各类数据 -->
+        <!-- Storage space: Summary statistics are collected in the background when entering the page, and the management window displays and cleans various data in a centralized manner -->
         <ui:CardControl Margin="0,0,0,12" Icon="{ui:SymbolIcon Storage24}">
             <ui:CardControl.Header>
                 <Grid>
@@ -302,7 +302,7 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 存储空间}"
+                                  Text="{i18n:T storage space}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
@@ -314,7 +314,7 @@
                                Grid.Column="1"
                                Margin="0,0,36,0"
                                Command="{Binding OpenStorageManagementCommand}"
-                               Content="{i18n:T 管理}"
+                               Content="{i18n:T manage}"
                                Icon="{ui:SymbolIcon Broom24}" />
                 </Grid>
             </ui:CardControl.Header>
@@ -337,12 +337,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 主窗口自定义背景}"
+                                  Text="{i18n:T Main Window Custom Background}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 使用本地图片装饰软件主窗口，可调整透明度和填充方式}"
+                                  Text="{i18n:T Decorate the main window with a local image. Adjust opacity and fill mode.}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -366,12 +366,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 背景图片}"
+                                  Text="{i18n:T Background Image}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 支持常见图像格式，选择后可裁剪或旋转}"
+                                  Text="{i18n:T Common image formats are supported. You can crop or rotate after selecting}"
                                   TextWrapping="Wrap" />
                     <StackPanel Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -382,10 +382,10 @@
                         <ui:Button Margin="0,0,8,0"
                                    Appearance="Primary"
                                    Command="{Binding SelectMainBackgroundImageCommand}"
-                                   Content="{i18n:T 选择图片}"
+                                   Content="{i18n:T Select Image}"
                                    Icon="{ui:SymbolIcon FolderOpen24}" />
                         <ui:Button Command="{Binding ClearMainBackgroundImageCommand}"
-                                   Content="{i18n:T 清除}"
+                                   Content="{i18n:T Clear}"
                                    Icon="{ui:SymbolIcon Delete24}" />
                     </StackPanel>
                     <ui:TextBox Grid.Row="2"
@@ -393,7 +393,7 @@
                                 Grid.ColumnSpan="2"
                                 Margin="0,12,36,0"
                                 IsReadOnly="True"
-                                PlaceholderText="{i18n:T 尚未选择背景图片}"
+                                PlaceholderText="{i18n:T No background image selected}"
                                 Text="{Binding Config.CommonConfig.MainBackgroundImagePath, Mode=OneWay}"
                                 ToolTip="{Binding Config.CommonConfig.MainBackgroundImagePath, Mode=OneWay}" />
                 </Grid>
@@ -410,12 +410,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 背景不透明度}"
+                                  Text="{i18n:T Background Opacity}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 数值越低，背景越淡，界面文字越清晰}"
+                                  Text="{i18n:T Lower values make the background fainter and UI text clearer}"
                                   TextWrapping="Wrap" />
                     <StackPanel Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -451,12 +451,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 图片填充方式}"
+                                  Text="{i18n:T Image Fill Mode}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 控制图片在主窗口中的缩放和裁切方式}"
+                                  Text="{i18n:T Control how the image is scaled and cropped in the main window}"
                                   TextWrapping="Wrap" />
                     <ComboBox Grid.Row="0"
                               Grid.RowSpan="2"
@@ -466,12 +466,12 @@
                               VerticalAlignment="Center"
                               SelectedValue="{Binding Config.CommonConfig.MainBackgroundStretch, Mode=TwoWay}"
                               SelectedValuePath="Tag">
-                        <!-- Tag 必须是 Stretch 枚举值本身（而非字符串），SelectedValue 按对象相等匹配，
-                             与上方 CrosshairType 选择器写法保持一致，否则配置无法回显 -->
-                        <ComboBoxItem Content="{i18n:T 填充}" Tag="{x:Static media:Stretch.Fill}" />
-                        <ComboBoxItem Content="{i18n:T 等比填充}" Tag="{x:Static media:Stretch.UniformToFill}" />
-                        <ComboBoxItem Content="{i18n:T 等比适应}" Tag="{x:Static media:Stretch.Uniform}" />
-                        <ComboBoxItem Content="{i18n:T 原始尺寸}" Tag="{x:Static media:Stretch.None}" />
+                        <!-- Tag must be the Stretch enumeration value itself (not a string), SelectedValue matches based on object equality,
+                             Keep the writing method of the CrosshairType selector above, otherwise the configuration cannot be echoed -->
+                        <ComboBoxItem Content="{i18n:T Fill}" Tag="{x:Static media:Stretch.Fill}" />
+                        <ComboBoxItem Content="{i18n:T Uniform Fill}" Tag="{x:Static media:Stretch.UniformToFill}" />
+                        <ComboBoxItem Content="{i18n:T Uniform Fit}" Tag="{x:Static media:Stretch.Uniform}" />
+                        <ComboBoxItem Content="{i18n:T Original Size}" Tag="{x:Static media:Stretch.None}" />
                     </ComboBox>
                 </Grid>
             </StackPanel>
@@ -494,12 +494,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 启用遮罩窗口}"
+                                  Text="{i18n:T Enable Overlay Window}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 在游戏窗口上方显示日志、状态、识别结果等信息。需要重启生效。}"
+                                  Text="{i18n:T 'Show logs, status, and recognition results above the game window. Restart required.'}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -530,12 +530,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 启用拖拽调整位置大小}"
+                                  Text="{i18n:T Enable Drag to Reposition and Resize}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 开启后可以拖拽调整日志、状态栏、剧情简介与技能冷却计时器的位置，并调整大小}"
+                                  Text="{i18n:T 'When enabled, drag to move and resize the log, status bar, story synopsis and skill cooldown timers'}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -556,7 +556,7 @@
                                Grid.Column="2"
                                Margin="0,0,36,0"
                                Command="{Binding ResetMaskOverlayLayoutCommand}"
-                               Content="{i18n:T 重置位置}" />
+                               Content="{i18n:T Reset Position}" />
                 </Grid>
                 <!--<Grid Margin="16">
                     <Grid.RowDefinitions>
@@ -572,13 +572,13 @@
                         Grid.Column="0"
                         FontTypography="Body"
                         TextWrapping="Wrap"
-                        Text="显示遮罩边框" />
+                        Text="Show mask border" />
                     <ui:TextBlock
                         Grid.Row="1"
                         Grid.Column="0"
                         Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                         TextWrapping="Wrap"
-                        Text="围绕游戏窗口紫色的边框线" />
+                        Text="Purple border line around the game window" />
                     <ui:ToggleSwitch
                         Grid.Row="0"
                         Grid.RowSpan="2"
@@ -594,18 +594,18 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
                         <ui:TextBlock FontTypography="BodyStrong"
-                                      Text="{i18n:T 遮罩显示与样式}"
+                                      Text="{i18n:T Overlay Visibility and Style}"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Margin="0,4,0,0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="{i18n:T 调整遮罩文字、颜色和背景。}"
+                                      Text="{i18n:T 'Adjust overlay text, color, and background.'}"
                                       TextWrapping="Wrap" />
                     </StackPanel>
                     <ui:Button Grid.Column="1"
                                Margin="12,0,36,0"
                                VerticalAlignment="Center"
                                Command="{Binding ResetOverlayStyleCommand}"
-                               Content="{i18n:T 重置}" />
+                               Content="{i18n:T Reset}" />
                 </Grid>
 
                 <ItemsControl Margin="16,0,52,8"
@@ -659,12 +659,12 @@
                                         </Grid.RowDefinitions>
                                         <ui:TextBlock Grid.Row="0"
                                                       FontTypography="Body"
-                                                      Text="{i18n:T 显示的指标}"
+                                                      Text="{i18n:T Displayed Metrics}"
                                                       TextWrapping="Wrap" />
                                         <ui:TextBlock Grid.Row="1"
                                                       Margin="0,4,0,8"
                                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                      Text="{i18n:T 勾选需要显示在指标栏里的项目。顺序和遮罩中的显示顺序一致。}"
+                                                      Text="{i18n:T Check items to show in the metrics bar. Order matches the overlay.}"
                                                       TextWrapping="Wrap" />
                                         <ItemsControl Grid.Row="2"
                                                       Margin="32,0,0,0"
@@ -790,12 +790,12 @@
                                         <ui:TextBlock Grid.Row="0"
                                                       Grid.Column="0"
                                                       FontTypography="Body"
-                                                      Text="{i18n:T 展示位置与范围}"
+                                                      Text="{i18n:T Placements and scope}"
                                                       TextWrapping="Wrap" />
                                         <ui:TextBlock Grid.Row="1"
                                                       Grid.Column="0"
                                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                      Text="{i18n:T 进入遮罩编辑模式后，在游戏画面上拖动示例面板调整位置，拖动边缘调整最大宽度和高度；右键示例面板退出编辑。}"
+                                                      Text="{i18n:T 'After entering the mask editing mode, drag the sample panel on the game screen to adjust its position, and drag the edges to adjust the maximum width and height; right-click the sample panel to exit editing.'}"
                                                       TextWrapping="Wrap" />
                                         <ui:Button Grid.Row="0"
                                                    Grid.RowSpan="2"
@@ -803,7 +803,7 @@
                                                    Margin="12,0,36,0"
                                                    VerticalAlignment="Center"
                                                    Command="{Binding DataContext.EnterOverlayLayoutEditCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                   Content="{i18n:T 在游戏中调整}" />
+                                                   Content="{i18n:T Adjust in game}" />
                                     </Grid>
                                     <Grid Margin="16"
                                           Visibility="{Binding IsLogGroup, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -818,12 +818,12 @@
                                         <ui:TextBlock Grid.Row="0"
                                                       Grid.Column="0"
                                                       FontTypography="Body"
-                                                      Text="{i18n:T 日志文件}"
+                                                      Text="{i18n:T Log File}"
                                                       TextWrapping="Wrap" />
                                         <ui:TextBlock Grid.Row="1"
                                                       Grid.Column="0"
                                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                      Text="{i18n:T 需要排查问题时，可以打开日志目录查看完整记录。}"
+                                                      Text="{i18n:T 'When troubleshooting, open the log folder to view the full records.'}"
                                                       TextWrapping="Wrap" />
                                         <ui:Button Grid.Row="0"
                                                    Grid.RowSpan="2"
@@ -832,7 +832,7 @@
                                                    HorizontalAlignment="Right"
                                                    VerticalAlignment="Center"
                                                    Command="{Binding DataContext.GoToLogFolderCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                   Content="{i18n:T 打开日志目录}" />
+                                                   Content="{i18n:T Open Log Folder}" />
                                     </Grid>
                                     <Grid Margin="16"
                                           Visibility="{Binding IsCustomHtmlGroup, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -848,12 +848,12 @@
                                         <ui:TextBlock Grid.Row="0"
                                                       Grid.Column="0"
                                                       FontTypography="Body"
-                                                      Text="{i18n:T 编辑 HTML 遮罩}"
+                                                      Text="{i18n:T Edit HTML Overlay}"
                                                       TextWrapping="Wrap" />
                                         <ui:TextBlock Grid.Row="1"
                                                       Grid.Column="0"
                                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                                      Text="{i18n:T 打开 HTML 编辑器。需要查看文件时使用打开目录。}"
+                                                      Text="{i18n:T Open the HTML editor. Use Open Folder when you need to view files.}"
                                                       TextWrapping="Wrap" />
                                         <ui:Button Grid.Row="0"
                                                    Grid.RowSpan="2"
@@ -861,14 +861,14 @@
                                                    Margin="0,0,8,0"
                                                    VerticalAlignment="Center"
                                                    Command="{Binding DataContext.OpenCustomHtmlMaskEditorCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                   Content="{i18n:T 打开编辑器}" />
+                                                   Content="{i18n:T Open Editor}" />
                                         <ui:Button Grid.Row="0"
                                                    Grid.RowSpan="2"
                                                    Grid.Column="2"
                                                    Margin="0,0,36,0"
                                                    VerticalAlignment="Center"
                                                    Command="{Binding DataContext.OpenCustomHtmlMaskFolderCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                                   Content="{i18n:T 打开目录}" />
+                                                   Content="{i18n:T Open Folder}" />
                                     </Grid>
                                 </StackPanel>
                             </ui:CardExpander>
@@ -876,7 +876,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <!-- 准星配置 -->
+                <!-- Front sight configuration -->
                 <ui:CardExpander Margin="16,0,52,12"
                                  ContentPadding="0"
                                  Icon="{ui:SymbolIcon SquareHintSparkles24}">
@@ -893,12 +893,12 @@
                             <ui:TextBlock Grid.Row="0"
                                           Grid.Column="0"
                                           FontTypography="Body"
-                                          Text="{i18n:T 启用准星}"
+                                          Text="{i18n:T Enable Crosshair}"
                                           TextWrapping="Wrap" />
                             <ui:TextBlock Grid.Row="1"
                                           Grid.Column="0"
                                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                          Text="{i18n:T 在遮罩窗口中心显示准星}"
+                                          Text="{i18n:T Show a crosshair at the center of the overlay}"
                                           TextWrapping="Wrap" />
                             <ui:ToggleSwitch Grid.Row="0"
                                              Grid.RowSpan="2"
@@ -908,7 +908,7 @@
                         </Grid>
                     </ui:CardExpander.Header>
                     <StackPanel>
-                        <!-- 准星类型 -->
+                        <!-- Crosshair Type -->
                         <Grid Margin="16">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -918,23 +918,23 @@
                             <ui:TextBlock Grid.Column="0"
                                           VerticalAlignment="Center"
                                           FontTypography="Body"
-                                          Text="{i18n:T 准星类型}"
+                                          Text="{i18n:T Crosshair Type}"
                                           TextWrapping="Wrap" />
                             <ComboBox Grid.Column="1"
                                       Width="140"
                                       SelectedValue="{Binding Config.MaskWindowConfig.CrosshairType, Mode=TwoWay}"
                                       SelectedValuePath="Tag">
-                                <ComboBoxItem Tag="{x:Static config:CrosshairType.Crosshair}" Content="{i18n:T 十字准星}" />
-                                <ComboBoxItem Tag="{x:Static config:CrosshairType.Diagonal}" Content="{i18n:T 倒V字准星}" />
-                                <ComboBoxItem Tag="{x:Static config:CrosshairType.Dot}" Content="{i18n:T 圆点准星}" />
-                                <ComboBoxItem Tag="{x:Static config:CrosshairType.DotCrosshair}" Content="{i18n:T 中心点十字}" />
-                                <ComboBoxItem Tag="{x:Static config:CrosshairType.Custom}" Content="{i18n:T 自定义准星}" />
+                                <ComboBoxItem Tag="{x:Static config:CrosshairType.Crosshair}" Content="{i18n:T Plus Crosshair}" />
+                                <ComboBoxItem Tag="{x:Static config:CrosshairType.Diagonal}" Content="{i18n:T Inverted-V Crosshair}" />
+                                <ComboBoxItem Tag="{x:Static config:CrosshairType.Dot}" Content="{i18n:T Dot Crosshair}" />
+                                <ComboBoxItem Tag="{x:Static config:CrosshairType.DotCrosshair}" Content="{i18n:T Center Crosshair}" />
+                                <ComboBoxItem Tag="{x:Static config:CrosshairType.Custom}" Content="{i18n:T Custom Crosshair}" />
                             </ComboBox>
-                            <!-- 右对齐占位 -->
+                            <!-- Right aligned placeholder -->
                             <Rectangle Grid.Column="2" Width="36" />
                         </Grid>
 
-                        <!-- 十字/V字/圆点通用配置 -->
+                        <!-- Cross/V-shaped/dot universal configuration -->
                         <Grid Margin="16,0,16,16">
                             <Grid.Style>
                                 <Style TargetType="Grid">
@@ -968,10 +968,10 @@
                                         <ui:TextBlock Grid.Column="0"
                                                       VerticalAlignment="Center"
                                                       FontTypography="Body"
-                                                      Text="{i18n:T 准星颜色}"
+                                                      Text="{i18n:T Crosshair Color}"
                                                       TextWrapping="Wrap" />
                                         <Rectangle Grid.Column="1" />
-                                        <!--  准星颜色配置为 #RRGGBBAA 格式  -->
+                                        <!--  The crosshair color is configured in #RRGGBBAA format  -->
                                         <colorPicker:ColorPickerBox Grid.Column="2"
                                                                     Width="160"
                                                                     VerticalAlignment="Center"
@@ -987,7 +987,7 @@
                                         <ui:TextBlock Grid.Column="0"
                                                       VerticalAlignment="Center"
                                                       FontTypography="Body"
-                                                      Text="{i18n:T 线宽}"
+                                                      Text="{i18n:T Line Width}"
                                                       TextWrapping="Wrap" />
                                         <Rectangle Grid.Column="1" />
                                         <ui:NumberBox Grid.Column="2"
@@ -1011,7 +1011,7 @@
                                         <ui:TextBlock Grid.Column="0"
                                                       VerticalAlignment="Center"
                                                       FontTypography="Body"
-                                                      Text="{i18n:T 大小}"
+                                                      Text="{i18n:T Size}"
                                                       TextWrapping="Wrap" />
                                         <Rectangle Grid.Column="1" />
                                         <ui:NumberBox Grid.Column="2"
@@ -1045,7 +1045,7 @@
                                         <ui:TextBlock Grid.Column="0"
                                                       VerticalAlignment="Center"
                                                       FontTypography="Body"
-                                                      Text="{i18n:T 中心点间隔}"
+                                                      Text="{i18n:T Center Point Interval}"
                                                       TextWrapping="Wrap" />
                                         <Rectangle Grid.Column="1" />
                                         <ui:NumberBox Grid.Column="2"
@@ -1064,7 +1064,7 @@
                             </Border>
                         </Grid>
 
-                        <!-- 自定义准星配置 -->
+                        <!-- Custom crosshair configuration -->
                         <Grid Margin="16,0,16,16">
                             <Grid.Style>
                                 <Style TargetType="Grid">
@@ -1089,7 +1089,7 @@
                                         <ui:TextBlock Grid.Column="0"
                                                       VerticalAlignment="Center"
                                                       FontTypography="Body"
-                                                      Text="{i18n:T 选择图片}"
+                                                      Text="{i18n:T Select Image}"
                                                       TextWrapping="Wrap" />
                                         <Rectangle Grid.Column="1" />
                                         <StackPanel Grid.Column="2"
@@ -1101,7 +1101,7 @@
                                                      IsReadOnly="True" />
                                             <Button Margin="8,0,0,0"
                                                     Command="{Binding SelectCrosshairImageCommand}"
-                                                    Content="{i18n:T 浏览}" />
+                                                    Content="{i18n:T Browse}" />
                                         </StackPanel>
                                     </Grid>
                                     <Grid Margin="0,4">
@@ -1113,7 +1113,7 @@
                                         <ui:TextBlock Grid.Column="0"
                                                       VerticalAlignment="Center"
                                                       FontTypography="Body"
-                                                      Text="{i18n:T 缩放方式}"
+                                                      Text="{i18n:T Scaling Mode}"
                                                       TextWrapping="Wrap" />
                                         <Rectangle Grid.Column="1" />
                                         <ComboBox Grid.Column="2"
@@ -1121,8 +1121,8 @@
                                                   VerticalAlignment="Center"
                                                   SelectedValue="{Binding Config.MaskWindowConfig.CrosshairScaleMode, Mode=TwoWay}"
                                                   SelectedValuePath="Tag">
-                                            <ComboBoxItem Tag="{x:Static config:CrosshairScaleMode.Original}" Content="{i18n:T 原图}" />
-                                            <ComboBoxItem Tag="{x:Static config:CrosshairScaleMode.Fit}" Content="{i18n:T 自适应}" />
+                                            <ComboBoxItem Tag="{x:Static config:CrosshairScaleMode.Original}" Content="{i18n:T Original Image}" />
+                                            <ComboBoxItem Tag="{x:Static config:CrosshairScaleMode.Fit}" Content="{i18n:T Adaptive}" />
                                         </ComboBox>
                                     </Grid>
                                 </StackPanel>
@@ -1142,12 +1142,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 启用UID遮盖}"
+                                  Text="{i18n:T Enable UID Cover}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 遮盖右下角的UID区域}"
+                                  Text="{i18n:T Cover the UID area in the bottom-right}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -1168,7 +1168,7 @@
             </StackPanel>
         </ui:CardExpander>
 
-        <!--  开发者功能  -->
+        <!--  Developer Features  -->
         <ui:CardExpander Margin="0,0,0,12"
                          ContentPadding="0"
                          Icon="{ui:SymbolIcon DeveloperBoard24}">
@@ -1185,12 +1185,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 开发者功能}"
+                                  Text="{i18n:T Developer Features}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 模板素材制作、调试截图等面向开发和素材维护的工具}"
+                                  Text="{i18n:T 'Tools for template assets, debug screenshots, and other development or asset work'}"
                                   TextWrapping="Wrap" />
                 </Grid>
             </ui:CardExpander.Header>
@@ -1207,19 +1207,19 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T Recognition 模板素材制作}"
+                                  Text="{i18n:T Recognition Template Assets}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 选择本地图片后独立打开模板框选与配置工具}"
+                                  Text="{i18n:T 'After selecting a local image, open the template crop and config tool separately'}"
                                   TextWrapping="Wrap" />
                     <ui:Button Grid.Row="0"
                                Grid.RowSpan="2"
                                Grid.Column="1"
                                Margin="0,0,36,0"
                                Command="{Binding OpenRecognitionTemplateEditorFromImageCommand}"
-                               Content="{i18n:T 选择图片}" />
+                               Content="{i18n:T Select Image}" />
                 </Grid>
                 <Grid Margin="16">
                     <Grid.RowDefinitions>
@@ -1233,13 +1233,13 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 启用保存截图功能}"
+                                  Text="{i18n:T Enable Screenshot Saving}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap">
-                        <Run Text="{i18n:T 可以通过快捷键保存截图，文件保存在}" /><Hyperlink Command="{Binding GoToFolderCommand}" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
+                        <Run Text="{i18n:T Save screenshots with a hotkey. Files are saved to}" /><Hyperlink Command="{Binding GoToFolderCommand}" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
                             <Run Text="log/screenshot" />
                         </Hyperlink>
                     </ui:TextBlock>
@@ -1270,19 +1270,19 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 截图快捷键}"
+                                  Text="{i18n:T Screenshot Hotkey}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 截图功能主要用于错误排查，训练素材快速获取等开发相关功能}"
+                                  Text="{i18n:T 'Screenshots are mainly for troubleshooting, quickly gathering training assets, and other developer uses'}"
                                   TextWrapping="Wrap" />
                     <ui:Button Grid.Row="0"
                                Grid.RowSpan="2"
                                Grid.Column="1"
                                Margin="0,0,36,0"
                                Command="{Binding GoToHotKeyPageCommand}"
-                               Content="{i18n:T 绑定快捷键}" />
+                               Content="{i18n:T Bind Hotkey}" />
                 </Grid>
                 <Grid Margin="16">
                     <Grid.RowDefinitions>
@@ -1296,12 +1296,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 截图遮盖UID}"
+                                  Text="{i18n:T Cover UID in Screenshots}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 生成的截图会遮盖右下角的UID区域}"
+                                  Text="{i18n:T Generated screenshots will cover the UID area in the bottom-right}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -1321,13 +1321,13 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 保存奖励识别截图}"
+                                  Text="{i18n:T Save Reward Recognition Screenshots}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap">
-                        <Run Text="{i18n:T 保存奖励识别的调试图片到 }" /><Hyperlink Command="{Binding GoToRewardRecognitionFolderCommand}" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
+                        <Run Text="{i18n:T 'Save reward recognition debug images to '}" /><Hyperlink Command="{Binding GoToRewardRecognitionFolderCommand}" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
                             <Run Text="log/RewardRecognition" />
                         </Hyperlink>
                     </ui:TextBlock>
@@ -1342,7 +1342,7 @@
             </StackPanel>
         </ui:CardExpander>
 
-        <!--  自动更新已订阅脚本  -->
+        <!--  Automatically update subscribed scripts  -->
         <ui:CardExpander Margin="0,0,0,12"
                          ContentPadding="0"
                          Icon="{ui:SymbolIcon ArrowSync24}">
@@ -1359,12 +1359,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 启动时自动更新已订阅的脚本}"
+                                  Text="{i18n:T Update subscribed scripts on startup}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 启动时自动同步脚本仓库并更新所有已订阅的脚本}"
+                                  Text="{i18n:T Sync the script repository and update all subscribed scripts on startup}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -1386,12 +1386,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 命令行启动时也自动更新}"
+                                  Text="{i18n:T Also update automatically when launched from the command line}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 通过命令行参数启动配置组/一条龙时，先等待脚本更新完成再执行}"
+                                  Text="{i18n:T 'When starting a config group or One Dragon from the command line, wait for script updates to finish first'}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -1402,7 +1402,7 @@
             </StackPanel>
         </ui:CardExpander>
 
-        <!--  退出时最小化  -->
+        <!--  Minimize on exit  -->
         <ui:CardControl Margin="0,0,0,12" Icon="{ui:SymbolIcon ArrowMinimize24}">
             <ui:CardControl.Header>
                 <Grid>
@@ -1413,12 +1413,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 退出时最小化到系统托盘}"
+                                  Text="{i18n:T Minimize to the system tray on exit}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 启用后点击右上角退出按钮会最小化到系统托盘继续运行，右键托盘图标退出}"
+                                  Text="{i18n:T 'When enabled, the top-right close button minimizes to the system tray. Right-click the tray icon to exit.'}"
                                   TextWrapping="Wrap" />
                 </Grid>
             </ui:CardControl.Header>
@@ -1428,8 +1428,8 @@
 
         <ui:TextBlock Margin="0,0,0,8"
                       FontTypography="BodyStrong"
-                      Text="{i18n:T 通用功能设置}" />
-        <!--  按键绑定  -->
+                      Text="{i18n:T General Feature Settings}" />
+        <!--  Key Bindings  -->
         <ui:CardExpander Margin="0,0,0,12"
                          ContentPadding="0"
                          Icon="{ui:SymbolIcon KeyboardMouse16}">
@@ -1446,19 +1446,19 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 按键绑定设置}"
+                                  Text="{i18n:T Key Binding Settings}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 如果你有游戏内改键需求，请在此配置对应的改键}"
+                                  Text="{i18n:T 'If you remapped keys in-game, configure the matching remaps here'}"
                                   TextWrapping="Wrap" />
                     <ui:Button Grid.Row="0"
                                Grid.RowSpan="2"
                                Grid.Column="1"
                                Margin="0,0,20,0"
                                Command="{Binding OpenKeyBindingsWindowCommand}"
-                               Content="{i18n:T 配置}" />
+                               Content="{i18n:T Config}" />
                 </Grid>
             </ui:CardExpander.Header>
             <StackPanel>
@@ -1474,12 +1474,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 启用全局按键映射}"
+                                  Text="{i18n:T Enable Global Key Mapping}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 使按键绑定设置对外部脚本生效}"
+                                  Text="{i18n:T Apply keybind settings to external scripts}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -1490,7 +1490,7 @@
             </StackPanel>
         </ui:CardExpander>
 
-        <!--  地图追踪设置  -->
+        <!--  Map Tracking Settings  -->
         <ui:CardControl Margin="0,0,0,12" Icon="{ui:SymbolIcon DataTreemap24}">
             <ui:CardControl.Header>
                 <Grid>
@@ -1505,12 +1505,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 地图追踪优先使用的特征匹配方式}"
+                                  Text="{i18n:T Preferred Feature Matching for Map Tracking}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 影响所有地图追踪功能，重启后生效}"
+                                  Text="{i18n:T Affects all map tracking features. Takes effect after restart.}"
                                   TextWrapping="Wrap" />
                     <ComboBox Grid.Row="0"
                               Grid.RowSpan="2"
@@ -1524,7 +1524,7 @@
             </ui:CardControl.Header>
         </ui:CardControl>
 
-        <!--  大地图传送相关设置  -->
+        <!--  Large map transfer related settings  -->
         <ui:CardExpander Margin="0,0,0,12" ContentPadding="0">
             <ui:CardExpander.Icon>
                 <ui:FontIcon Glyph="&#xf3c5;" Style="{StaticResource FaFontIconStyle}" />
@@ -1542,12 +1542,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 大地图地图传送设置}"
+                                  Text="{i18n:T World Map Teleport Settings}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 用于地图追踪、自动秘境、一条龙等功能中传送功能的配置}"
+                                  Text="{i18n:T 'Teleport settings used by map tracking, Auto Domain, One Dragon, and similar features'}"
                                   TextWrapping="Wrap" />
                 </Grid>
             </ui:CardExpander.Header>
@@ -1564,12 +1564,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 地图移动过程中是否缩放地图}"
+                                  Text="{i18n:T Zoom the map while moving}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 建议开启，关闭该设置可能在运行部分脚本时发生错误}"
+                                  Text="{i18n:T Recommended. Disabling this may cause errors with some scripts.}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -1589,12 +1589,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 地图拖动使用相对鼠标移动}"
+                                  Text="{i18n:T Use relative mouse movement for map dragging}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 用于兼容性测试，关闭时使用绝对坐标移动，通常更稳定}"
+                                  Text="{i18n:T 'For compatibility testing. When off, uses absolute coordinates, which is usually more stable'}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -1614,12 +1614,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 传送操作间隔倍率}"
+                                  Text="{i18n:T Teleport Interval Multiplier}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 如果传送卡顿请调整倍率，倍率越大传送间隔越长，传送越稳定}"
+                                  Text="{i18n:T 'If teleporting stutters, raise the multiplier. A larger value means a longer interval and more stable teleports.'}"
                                   TextWrapping="Wrap" />
                     <StackPanel Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -1653,7 +1653,7 @@
             </StackPanel>
         </ui:CardExpander>
 
-        <!--  回血相关设置  -->
+        <!--  Blood recovery related settings  -->
         <ui:CardExpander Margin="0,0,0,12" ContentPadding="0">
             <ui:CardExpander.Icon>
                 <ui:FontIcon Glyph="&#xf0fa;" Style="{StaticResource FaFontIconStyle}" />
@@ -1671,11 +1671,11 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 七天神像设置}" />
+                                  Text="{i18n:T Statue of The Seven Settings}" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 用于指定回血的七天神像}" />
+                                  Text="{i18n:T Statue of The Seven used for healing}" />
                 </Grid>
             </ui:CardExpander.Header>
             <StackPanel>
@@ -1689,10 +1689,10 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <ui:TextBlock Grid.Row="0" Grid.Column="0"
-                                  Text="是否就近七天神像恢复血量"
+                                  Text="Whether the nearest seven-day statue restores blood volume"
                                   FontTypography="Body" />
                     <ui:TextBlock Grid.Row="1" Grid.Column="0"
-                                  Text="启用后将自动选择最近的七天神像，忽略下方指定位置"
+                                  Text="After enabled, the nearest Seven Heavenly God statue will be automatically selected, ignoring the location specified below"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}" />
                     <ui:ToggleSwitch Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Margin="0,0,36,0"
                                      IsChecked="{Binding Config.TpConfig.IsReviveInNearestStatueOfTheSeven}" />
@@ -1707,15 +1707,15 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <ui:TextBlock Grid.Row="0" Grid.Column="0"
-                                  Text="传送到七天神像之后是否需要移动后回血"
+                                  Text="Do you need to move and recover blood after being teleported to the Seven Heavens Statue?"
                                   FontTypography="Body" />
                     <ui:TextBlock Grid.Row="1" Grid.Column="0"
-                                  Text="启用后将自动向七天神像方向移动"
+                                  Text="After enabled, it will automatically move towards the direction of the Seven Heavenly Gods"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}" />
                     <ui:ToggleSwitch Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Margin="0,0,36,0"
                                      IsChecked="{Binding Config.TpConfig.ShouldMove}" />
                 </Grid>-->
-                <!--  指定国家  -->
+                <!--  Specify country  -->
                 <Grid Margin="16">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -1728,11 +1728,11 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 七天神像国家}" />
+                                  Text="{i18n:T Statue of The Seven Nation}" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 选择七天神像所在国家}" />
+                                  Text="{i18n:T Select the Statue of The Seven nation}" />
                     <ComboBox Grid.Row="0"
                               Grid.RowSpan="2"
                               Grid.Column="1"
@@ -1742,7 +1742,7 @@
                               SelectedItem="{Binding SelectedCountry}" />
                 </Grid>
 
-                <!--  指定区域  -->
+                <!--  designated area  -->
                 <Grid Margin="16">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -1755,11 +1755,11 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 七天神像区域}" />
+                                  Text="{i18n:T Statue of The Seven Area}" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 选择七天神像所在区域}" />
+                                  Text="{i18n:T Select the Statue of The Seven region}" />
                     <ComboBox Grid.Row="0"
                               Grid.RowSpan="2"
                               Grid.Column="1"
@@ -1781,12 +1781,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 回血等待间隔（秒）}"
+                                  Text="{i18n:T HP Recovery Wait Interval (s)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 【1.0-30.0】传送到七天神像之后需要等待多久恢复血量}"
+                                  Text="{i18n:T [1.0–30.0] How long to wait after teleporting to a Statue of The Seven to restore HP}"
                                   TextWrapping="Wrap" />
                     <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -1798,7 +1798,7 @@
             </StackPanel>
         </ui:CardExpander>
         
-        <!--  新增手动导入本地脚本仓库功能  -->
+        <!--  Added the function of manually importing local script repository  -->
         <!--<ui:CardControl Margin="0,0,0,12" Icon="{ui:SymbolIcon Folder24}">
             <ui:CardControl.Header>
                 <Grid>
@@ -1813,26 +1813,26 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="手动导入本地脚本仓库（zip格式）"
+                                  Text="Manually import local script repository (zip format)"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="脚本仓库无法在线更新时使用"
+                                  Text="Use when the script warehouse cannot be updated online"
                                   TextWrapping="Wrap" />
                     <ui:Button Grid.Row="0"
                                Grid.RowSpan="2"
                                Grid.Column="1"
                                Margin="0,0,36,0"
                                Command="{Binding ImportLocalScriptsRepoZipCommand}"
-                               Content="导入" />
+                               Content="import" />
                 </Grid>
         
             </ui:CardControl.Header>
         </ui:CardControl>-->
 
 
-        <!--  其他设置  -->
+        <!--  Other Settings  -->
         <ui:CardExpander Margin="0,0,0,12"
                          ContentPadding="0">
             <ui:CardExpander.Icon>
@@ -1851,12 +1851,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 其他设置}"
+                                  Text="{i18n:T Other Settings}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 设定一些其他功能的配置，失去焦点自动恢复等}"
+                                  Text="{i18n:T 'Settings for other features, such as auto-refocus when unfocused'}"
                                   TextWrapping="Wrap" />
                 </Grid>
             </ui:CardExpander.Header>
@@ -1874,12 +1874,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 游戏失去焦点时候，强制恢复激活游戏窗口}"
+                                  Text="{i18n:T Force-refocus the game window when it loses focus}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 适用于调度器任务和部分独立任务，失去焦点后，将自动激活游戏窗口，开启此项后，如果想切出游戏窗口，可以先暂停任务，之后再切出}"
+                                  Text="{i18n:T 'Applies to Scheduler tasks and some Independent Tasks. After losing focus, the game window is activated automatically. With this on, pause the task first if you want to leave the game window'}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -1899,12 +1899,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 独立任务期间开启 Windows 勿扰}"
+                                  Text="{i18n:T Turn on Windows Do Not Disturb during independent tasks}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 任务实际开始后临时隐藏 Windows 通知横幅，任务结束时恢复原设置；系统不支持或设置失败时不会影响任务执行。}"
+                                  Text="{i18n:T 'Temporarily hide the Windows notification banner after the task actually starts, and restore the original settings when the task ends; if the system does not support it or the setting fails, it will not affect task execution.'}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -1924,12 +1924,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 禁用键鼠监听}"
+                                  Text="{i18n:T Disable Key/Mouse Listener}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 禁用后将暂停一键宏等键鼠触发的任务，需重启生效}"
+                                  Text="{i18n:T 'When disabled, one-click macros and other key/mouse-triggered tasks pause. Restart to apply'}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -1949,12 +1949,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 调度器路径追踪任务大地图传送过程中自动领取委托}"
+                                  Text="{i18n:T Auto-claim Daily Commissions while teleporting on the map during Scheduler path tracking}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 调度器路径追踪任务中，打开大地图准备传送时，会首先检测是否存在需要领取的派遣任务，如果存在，则自动领取委托（调用一条龙领取奖励逻辑），选择领取城市后生效。}"
+                                  Text="{i18n:T 'During Scheduler path tracking, when the world map opens for teleport, Expeditions ready to claim are checked first. If any exist, Daily Commissions are claimed automatically (using the One Dragon claim-reward logic). Takes effect after you select a claim city.'}"
                                   TextWrapping="Wrap" />
                     <ComboBox Grid.Row="0"
                               Grid.RowSpan="2"
@@ -1981,12 +1981,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 服务器时区设置}"
+                                  Text="{i18n:T Server Time Zone}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 设置游戏服务器的时区，用于计算基于服务器时间的每日重置时间等任务调度。JS脚本可手动使用此设置来处理不同区域服务器的时区。}"
+                                  Text="{i18n:T Set the game server time zone for daily reset and Scheduler tasks. JS scripts can also use this for regional servers.}"
                                   TextWrapping="Wrap" />
                     <ComboBox Grid.Row="0"
                               Grid.RowSpan="2"
@@ -2008,10 +2008,10 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <ui:TextBlock Grid.Row="0" Grid.Column="0" FontTypography="Body"
-                                  Text="{i18n:T 图标识别模型}" TextWrapping="Wrap" />
+                                  Text="{i18n:T Item Icon Recognition Model}" TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1" Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 默认ItemV2且推荐，如果出现问题可尝试切换，GridIcon 在合成台与背包计数任务中识别不全}"
+                                  Text="{i18n:T ItemV2 is the default and recommended model. Switch to the other one if you run into problems; GridIcon is recognized incompletely on the synthesis bench and in inventory counting tasks.}"
                                   TextWrapping="Wrap" />
                     <ComboBox Grid.Row="0" Grid.RowSpan="2" Grid.Column="1"
                               MinWidth="120" Margin="0,0,36,0"
@@ -2020,7 +2020,7 @@
                               DisplayMemberPath="Value"
                               SelectedValue="{Binding Config.OtherConfig.ItemIconRecognitionMode, Mode=TwoWay}" />
                 </Grid>
-                <!--  米游社相关  -->
+                <!--  HoYoLAB  -->
                 <ui:CardExpander Margin="16,0,52,12"
                                  ContentPadding="0"
                                  Icon="{ui:SymbolIcon SquareHintSparkles24}">
@@ -2037,12 +2037,12 @@
                             <ui:TextBlock Grid.Row="0"
                                           Grid.Column="0"
                                           FontTypography="Body"
-                                          Text="{i18n:T 米游社相关}"
+                                          Text="{i18n:T HoYoLAB}"
                                           TextWrapping="Wrap" />
                             <ui:TextBlock Grid.Row="1"
                                           Grid.Column="0"
                                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                          Text="{i18n:T 用于配置米游社相关的信息如cookie}"
+                                          Text="{i18n:T Configure HoYoLAB-related info such as cookies}"
                                           TextWrapping="Wrap" />
 
                             <b:Interaction.Triggers>
@@ -2058,21 +2058,21 @@
                     <StackPanel>
                         <Grid Margin="16">
                             <Grid.RowDefinitions>
-                                <!--  第一行高度自适应  -->
+                                <!--  The first row is highly adaptive  -->
                                 <RowDefinition Height="Auto" />
-                                <!--  第二行高度设为2*，使其占比更大  -->
+                                <!--  Set the height of the second row to 2* to make it occupy a larger proportion  -->
                                 <RowDefinition Height="2*" />
                             </Grid.RowDefinitions>
                             <Grid.ColumnDefinitions>
-                                <!--  左侧文本列  -->
+                                <!--  left text column  -->
                                 <ColumnDefinition Width="*" />
-                                <!--  右侧输入框列  -->
+                                <!--  Input box column on the right  -->
                                 <ColumnDefinition Width="Auto" />
-                                <!--  新增按钮列  -->
+                                <!--  Add button column  -->
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
 
-                            <!--  标题文本  -->
+                            <!--  title text  -->
                             <ui:TextBlock Grid.Row="0"
                                           Grid.Column="0"
                                           VerticalAlignment="Center"
@@ -2080,18 +2080,18 @@
                                           Text="cookie"
                                           TextWrapping="Wrap" />
 
-                            <!--  说明文本 - 占据两行  -->
+                            <!--  Description text - takes up two lines  -->
                             <ui:TextBlock Grid.Row="0"
                                           Grid.RowSpan="2"
                                           Grid.Column="0"
                                           Margin="0,24,0,0"
                                           VerticalAlignment="Top"
                                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                          Text="{i18n:T 米游社cookie}"
+                                          Text="{i18n:T HoYoLAB Cookie}"
                                           TextWrapping="Wrap" />
-                            <!--  增加上边距使文本向下偏移  -->
+                            <!--  Increase the top margin to shift text downwards  -->
 
-                            <!--  输入框 - 占据两行  -->
+                            <!--  Input box - takes up two lines  -->
                             <ui:TextBox Grid.Row="0"
                                         Grid.RowSpan="2"
                                         Grid.Column="1"
@@ -2102,7 +2102,7 @@
                                         VerticalAlignment="Stretch"
                                         Text="{Binding Config.OtherConfig.MiyousheConfig.Cookie, Mode=TwoWay, ValidatesOnNotifyDataErrors=True}" />
 
-                            <!--  新增帮助按钮  -->
+                            <!--  Added help button  -->
                             <ui:Button Grid.Row="0"
                                        Grid.Column="2"
                                        Width="50"
@@ -2113,7 +2113,7 @@
                                        Content="?"
                                        FontWeight="Bold" />
 
-                            <!--  绑定点击事件  -->
+                            <!--  Bind click event  -->
                         </Grid>
                         <Grid Margin="16">
                             <Grid.RowDefinitions>
@@ -2127,12 +2127,12 @@
                             <ui:TextBlock Grid.Row="0"
                                           Grid.Column="0"
                                           FontTypography="Body"
-                                          Text="{i18n:T cookie与调度器日志处同步}"
+                                          Text="{i18n:T Sync cookie with Scheduler logs}"
                                           TextWrapping="Wrap" />
                             <ui:TextBlock Grid.Row="1"
                                           Grid.Column="0"
                                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                          Text="{i18n:T 开启后，当调度器日志更改，或此处更改，都会同步其cookie。}"
+                                          Text="{i18n:T 'When enabled, cookie changes in Scheduler logs or here stay in sync.'}"
                                           TextWrapping="Wrap" />
                             <ui:ToggleSwitch Grid.Row="0"
                                              Grid.RowSpan="2"
@@ -2151,7 +2151,7 @@
 
                     </StackPanel>
                 </ui:CardExpander>
-                <!--  OCR 配置：OCR 模型是可插拔能力，可选项为内置的 PP-OCRv6 和已启用的 OCR 插件，见 Docs/design/plugin-system.md 第 13.2 节  -->
+                <!--  OCR configuration: The OCR model is a pluggable capability, the options are the built-in PP-OCRv6 and the enabled OCR plug-in, see Docs/design/plugin-system.md Section 13.2  -->
                 <ui:CardExpander Margin="16,0,52,12"
                                  ContentPadding="0"
                                  Icon="{ui:SymbolIcon SquareHintSparkles24}">
@@ -2168,12 +2168,12 @@
                             <ui:TextBlock Grid.Row="0"
                                           Grid.Column="0"
                                           FontTypography="Body"
-                                          Text="{i18n:T OCR 配置}"
+                                          Text="{i18n:T OCR Settings}"
                                           TextWrapping="Wrap" />
                             <ui:TextBlock Grid.Row="1"
                                           Grid.Column="0"
                                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                          Text="{i18n:T OCR 相关配置，面向进阶用户。}"
+                                          Text="{i18n:T OCR settings for advanced users.}"
                                           TextWrapping="Wrap" />
                         </Grid>
                     </ui:CardExpander.Header>
@@ -2191,14 +2191,14 @@
                             <ui:TextBlock Grid.Row="0"
                                           Grid.Column="0"
                                           FontTypography="Body"
-                                          Text="{i18n:T OCR 模型}"
+                                          Text="{i18n:T OCR model}"
                                           TextWrapping="Wrap" />
                             <ui:TextBlock Grid.Row="1"
                                           Grid.Column="0"
                                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                          Text="{i18n:T 主程序内置 PP-OCRv6。需要其他版本或语言的模型时，请在插件页安装并启用对应的 OCR 插件。}"
+                                          Text="{i18n:T 'The main program has built-in PP-OCRv6. If you need models in other versions or languages, please install and enable the corresponding OCR plug-in on the plug-in page.'}"
                                           TextWrapping="Wrap" />
-                            <!--  保存的模型来自未启用的插件或加载失败时，说明当前实际使用的模型  -->
+                            <!--  When the saved model comes from a plug-in that is not enabled or the loading fails, indicate the model actually used.  -->
                             <ui:TextBlock Grid.Row="2"
                                           Grid.Column="0"
                                           Margin="0,4,0,0"
@@ -2218,14 +2218,14 @@
                                           ItemsSource="{Binding OcrModel.Options, Mode=OneWay}"
                                           SelectedItem="{Binding OcrModel.SelectedOption, Mode=TwoWay}" />
                                 <ui:Button Command="{Binding GoToPluginsPageCommand}"
-                                           Content="{i18n:T 管理插件}"
+                                           Content="{i18n:T Manage plugins}"
                                            Icon="{ui:SymbolIcon PuzzlePiece24}" />
                             </StackPanel>
                         </Grid>
                     </StackPanel>
                 </ui:CardExpander>
 
-                <!--  WGC V2 截图设置  -->
+                <!--  WGC V2 screenshot settings  -->
                 <ui:CardExpander Margin="16,0,52,12"
                                  ContentPadding="0"
                                  Icon="{ui:SymbolIcon Camera24}">
@@ -2242,12 +2242,12 @@
                             <ui:TextBlock Grid.Row="0"
                                           Grid.Column="0"
                                           FontTypography="Body"
-                                          Text="{i18n:T WGC V2 设置}"
+                                          Text="{i18n:T WGC V2 settings}"
                                           TextWrapping="Wrap" />
                             <ui:TextBlock Grid.Row="1"
                                           Grid.Column="0"
                                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                          Text="{i18n:T WGC V2 截图方式的专属配置，面向进阶用户。}"
+                                          Text="{i18n:T 'Exclusive configuration of WGC V2 screenshot mode, for advanced users.'}"
                                           TextWrapping="Wrap" />
                         </Grid>
                     </ui:CardExpander.Header>
@@ -2264,12 +2264,12 @@
                             <ui:TextBlock Grid.Row="0"
                                           Grid.Column="0"
                                           FontTypography="Body"
-                                          Text="{i18n:T 'WGC V2 帧率上限（毫秒）'}"
+                                          Text="{i18n:T WGC V2 frame rate limit (ms)}"
                                           TextWrapping="Wrap" />
                             <ui:TextBlock Grid.Row="1"
                                           Grid.Column="0"
                                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                          Text="{i18n:T '0=不启用限流（默认）；限制 DWM 推帧频率以降低 GPU 占用；仅 Windows 11 24H2 及以上系统生效'}"
+                                          Text="{i18n:T '0=Do not enable current limiting (default); limit DWM push frame frequency to reduce GPU usage; only effective on Windows 11 24H2 and above systems'}"
                                           TextWrapping="Wrap" />
                             <ui:TextBox Grid.Row="0"
                                         Grid.RowSpan="2"
@@ -2291,12 +2291,12 @@
                             <ui:TextBlock Grid.Row="0"
                                           Grid.Column="0"
                                           FontTypography="Body"
-                                          Text="{i18n:T 'WGC V2 使用 CPU 颜色转换'}"
+                                          Text="{i18n:T WGC V2 uses CPU color conversion}"
                                           TextWrapping="Wrap" />
                             <ui:TextBlock Grid.Row="1"
                                           Grid.Column="0"
                                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                          Text="{i18n:T '默认由 GPU 完成 BGRA→BGR 打包；开启后回退为 CPU 转换，用于对比测试；重启捕获后生效'}"
+                                          Text="{i18n:T 'By default, the GPU completes BGRA→BGR packaging; after enabling it, it will fall back to CPU conversion for comparison testing; it will take effect after restarting the capture'}"
                                           TextWrapping="Wrap" />
                             <ui:ToggleSwitch Grid.Row="0"
                                              Grid.RowSpan="2"
@@ -2310,7 +2310,7 @@
 
             </StackPanel>
         </ui:CardExpander>
-        <!--  地图  -->
+        <!--  Map  -->
         <!--<ui:CardControl Margin="0,0,0,12"
                         Icon="{ui:SymbolIcon Cursor24}"
                         Visibility="{markup:Converter Value={x:Static helpers:RuntimeHelper.IsDebuggerAttached},
@@ -2325,23 +2325,23 @@
                                   Grid.Column="0"
                                   FontTypography="Body"
                                   TextWrapping="Wrap"
-                                  Text="查看地图（开发者）" />
+                                  Text="View Map (Developer)" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap"
-                                  Text="查看当前识别到的位置" />
+                                  Text="View currently recognized location" />
                 </Grid>
             </ui:CardControl.Header>
             <ui:Button Margin="0,0,36,0"
                        Command="{Binding OpenMapViewerCommand}"
-                       Content="查看地图" />
+                       Content="View map" />
         </ui:CardControl>-->
 
         <!--  About Option  -->
         <ui:TextBlock Margin="0,0,0,8"
                       FontTypography="BodyStrong"
-                      Text="{i18n:T 帮助}" />
+                      Text="{i18n:T Help}" />
 
         <!--  Update Check Card  -->
 
@@ -2361,19 +2361,19 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 版本更新}"
+                                  Text="{i18n:T Version Update}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 检查软件是否有新版本可用}"
+                                  Text="{i18n:T Check whether a new version is available}"
                                   TextWrapping="Wrap" />
                     <ui:Button Grid.Row="0"
                                Grid.RowSpan="2"
                                Grid.Column="1"
                                Margin="0,0,20,0"
                                Command="{Binding CheckUpdateCommand}"
-                               Content="{i18n:T 检查更新}" />
+                               Content="{i18n:T Check for Updates}" />
                 </Grid>
             </ui:CardExpander.Header>
             <StackPanel>
@@ -2388,12 +2388,12 @@
                     </Grid.ColumnDefinitions>
                     <emoji:TextBlock Grid.Row="0"
                                      Grid.Column="0"
-                                     Text="{i18n:T 检查是否存在最新测试版}"
+                                     Text="{i18n:T Check for Latest Beta}"
                                      TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 【测试版】非常不稳定，请谨慎选择更新！}"
+                                  Text="{i18n:T [Beta] Very unstable. Update with caution!}"
                                   TextWrapping="Wrap" />
 
                     <StackPanel Grid.Row="0"
@@ -2402,7 +2402,7 @@
                                 Orientation="Horizontal">
                         <ui:Button Margin="0,0,36,0"
                                    Command="{Binding CheckUpdateAlphaCommand}"
-                                   Content="{i18n:T 检查更新}" />
+                                   Content="{i18n:T Check for Updates}" />
                     </StackPanel>
                 </Grid>
                 <!--<Grid Margin="16">
@@ -2416,19 +2416,19 @@
                     </Grid.ColumnDefinitions>
                     <emoji:TextBlock Grid.Row="0"
                                      Grid.Column="0"
-                                     Text="直接从 Github 获取最新测试版"
+                                     Text="Get the latest beta version directly from Github"
                                      TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="【测试版】非常不稳定，请谨慎选择更新！"
+                                  Text="[Beta version] is very unstable, please choose to update carefully!"
                                   TextWrapping="Wrap" />
                     <ui:Button Grid.Row="0"
                                Grid.RowSpan="2"
                                Grid.Column="1"
                                Margin="0,0,36,0"
                                Command="{Binding GotoGithubActionCommand}"
-                               Content="访问 Github" />
+                               Content="Visit Github" />
                 </Grid>-->
             </StackPanel>
         </ui:CardExpander>
@@ -2444,18 +2444,18 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 关于 BetterGI}"
+                                  Text="{i18n:T About BetterGI}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 查看项目、文档等信息}"
+                                  Text="{i18n:T 'View project, docs, and other info'}"
                                   TextWrapping="Wrap" />
                 </Grid>
             </ui:CardControl.Header>
             <ui:Button Margin="0,0,36,0"
                        Command="{Binding OpenAboutWindowCommand}"
-                       Content="{i18n:T 查看}" />
+                       Content="{i18n:T View}" />
         </ui:CardControl>
     </StackPanel>
 </Page>

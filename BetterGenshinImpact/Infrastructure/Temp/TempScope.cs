@@ -5,22 +5,22 @@ using BetterGenshinImpact.Infrastructure.Storage;
 namespace BetterGenshinImpact.Infrastructure.Temp;
 
 /// <summary>
-/// 一次性临时目录，由 <see cref="ITempFileService.CreateScope"/> 创建，释放时删除
+/// A one-time temporary directory, created by <see cref="ITempFileService.CreateScope"/> and deleted when released.
 /// </summary>
 public sealed class TempScope : IDisposable
 {
     /// <summary>
-    /// 释放时的回调，由临时文件服务删除目录并解除登记
+    /// Callback when released, the directory is deleted and unregistered by the temporary file service
     /// </summary>
     private readonly Action<TempScope> _onDispose;
 
     /// <summary>
-    /// 是否已释放，保证回调只执行一次
+    /// Whether it has been released, ensuring that the callback is only executed once
     /// </summary>
     private int _disposed;
 
-    /// <param name="directoryPath">已创建的临时目录</param>
-    /// <param name="onDispose">释放时的回调</param>
+    /// <param name="directoryPath">Created temporary directory</param>
+    /// <param name="onDispose">Callback when released </param>
     internal TempScope(string directoryPath, Action<TempScope> onDispose)
     {
         DirectoryPath = directoryPath;
@@ -28,18 +28,18 @@ public sealed class TempScope : IDisposable
     }
 
     /// <summary>
-    /// 临时目录的完整路径，创建时已存在
+    /// The full path to the temporary directory, which already exists when created
     /// </summary>
     public string DirectoryPath { get; }
 
     /// <summary>
-    /// 返回目录内的路径
+    /// Returns the path within the directory
     /// </summary>
-    /// <exception cref="ArgumentException">相对路径是绝对路径或越出了临时目录</exception>
+    /// <exception cref="ArgumentException">The relative path is an absolute path or exceeds the temporary directory</exception>
     public string GetPath(string relativePath) => SafePath.Combine(DirectoryPath, relativePath);
 
     /// <summary>
-    /// 删除目录（含只读文件）。失败只记警告，由进程退出或下次启动回收
+    /// Delete a directory (including read-only files). Failure will only record a warning and be recycled by the process exit or next startup.
     /// </summary>
     public void Dispose()
     {

@@ -1,7 +1,7 @@
 <Window x:Class="BetterGenshinImpact.View.MusicGuidedWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="引导式跟弹"
+        Title="Guided Play"
         Width="1920"
         Height="1080"
         AllowsTransparency="True"
@@ -12,13 +12,13 @@
         WindowStartupLocation="Manual"
         WindowStyle="None">
     <Grid>
-        <!-- 引导圈：每个「本段要按的琴键」的边缘上套一个高饱和亮色的圈（底部留缺口，不压琴键上的
-             唱名与字母块），位置直接照原神演奏界面的真实琴键算（见 MusicKeyLayout），不额外画提示板 -->
+        <!-- Guide circle: Put a highly saturated bright-colored circle on the edge of each "key to be pressed in this section" (leaving a gap at the bottom so as not to press the key)
+             Roll call and letter block), the position is calculated directly according to the real keys on the Genshin Impact performance interface (see MusicKeyLayout), no additional prompt board is required. -->
         <Canvas x:Name="OverlayCanvas"
                 Background="Transparent"
                 IsHitTestVisible="False" />
 
-        <!-- 状态面板：当前第几段、本段键位、进度与提示（放在画面上方，不再压住游戏下方操作区） -->
+        <!-- Status panel: current paragraph, key positions for this paragraph, progress and prompts (placed at the top of the screen, no longer pressing the operating area below the game) -->
         <Border x:Name="StatusPanel"
                 MinWidth="360"
                 Padding="18,12"
@@ -42,7 +42,7 @@
                                FontSize="15"
                                FontWeight="SemiBold"
                                Foreground="#FFFFFFFF"
-                               Text="第 1 / 1 段" />
+                               Text="Paragraph 1 / 1" />
                     <TextBlock x:Name="TrackText"
                                Margin="12,0,0,0"
                                VerticalAlignment="Center"
@@ -56,7 +56,7 @@
                               ItemsSource="{Binding Chips}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <!-- 用 WrapPanel：和弦（一个方块里写 "E + T"）会变宽，本段按键多时自动换行，不会被裁掉 -->
+                            <!-- Use WrapPanel: the chord (write "E + T" in a box) will become wider, and the section will automatically wrap when the keys are pressed for a long time and will not be cut off. -->
                             <WrapPanel Orientation="Horizontal" />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
@@ -86,14 +86,14 @@
                            FontSize="12"
                            Foreground="#99FFFFFF"
                            TextWrapping="Wrap"
-                           Text="照着圈起来的琴键弹，整段弹对后自动显示下一段" />
+                           Text="Play according to the circled keys, and after playing the whole section correctly, the next section will be automatically displayed." />
                 <TextBlock x:Name="CalibrateText"
                            Margin="0,4,0,0"
                            FontSize="11"
                            Foreground="#80FFFFFF"
                            TextWrapping="Wrap"
-                           Text="引导圈没套准琴键？按住 Ctrl 再按方向键移动、[ ] 调键距、, . 调排距、PgUp/PgDn 调圈大小、R 重新识别（Shift 加速，自动保存）" />
-                <!-- 键位来源诊断：自动识别到的分辨率与参数，或回退到配置参数的原因 -->
+                           Text="The guide circle is not aligned with the keys? Hold down Ctrl and press the direction keys to move, [ ] to adjust the key spacing, . to adjust the row spacing, PgUp/PgDn to adjust the circle size, and R to re-recognize (Shift acceleration, automatic saving)" />
+                <!-- Key source diagnosis: automatically recognized resolution and parameters, or reasons for falling back to configuration parameters -->
                 <TextBlock x:Name="DetectionText"
                            Margin="0,4,0,0"
                            FontSize="11"
@@ -109,7 +109,7 @@
             </StackPanel>
         </Border>
 
-        <!-- 退出按钮：窗口本身是点击穿透的，用开关单独恢复这个小区域的交互 -->
+        <!-- Exit button: The window itself is click-through, and the switch is used to restore the interaction in this small area alone. -->
         <Button x:Name="ExitButton"
                 Width="30"
                 Height="30"
@@ -120,7 +120,7 @@
                 BorderBrush="#4DFFFFFF"
                 BorderThickness="1"
                 Cursor="Hand"
-                ToolTip="退出引导式跟弹"
+                ToolTip="Exit guided follow-up"
                 Click="OnExitClick">
             <TextBlock FontSize="15"
                        FontWeight="Bold"

@@ -17,21 +17,21 @@ Output = (hasATK && hasDEF) || (hasHP && hasDEF);";
     [ObservableProperty]
     private string _artifactSetFilter = "";
 
-    // 正则表达式
+    // regular expression
     [Obsolete]
     [ObservableProperty]
     private string _regularExpression = @"(?=[\S\s]*攻击力\+[\d]*\n)(?=[\S\s]*防御力\+[\d]*\n)";
 
-    // 快速分解圣遗物的最大星级
+    // Maximum star rating for quickly decomposing holy relics
     // 1~4
     [ObservableProperty]
     private string _maxArtifactStar = "4";
 
-    // 最多检查多少个圣遗物
+    // How many holy relics can be checked at most?
     [ObservableProperty]
     private int _maxNumToCheck = 100;
 
-    // 单次识别失败策略
+    // Single identification failure strategy
     [ObservableProperty]
     private RecognitionFailurePolicy _recognitionFailurePolicy = RecognitionFailurePolicy.Skip;
 }

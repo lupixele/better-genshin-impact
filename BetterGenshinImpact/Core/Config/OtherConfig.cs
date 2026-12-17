@@ -10,27 +10,27 @@ namespace BetterGenshinImpact.Core.Config;
 [Serializable]
 public partial class OtherConfig : ObservableObject
 {
-    //调度器任务和部分独立任务，失去焦点，自动激活游戏窗口
+    //Scheduler tasks and some independent tasks lose focus and automatically activate the game window
     [ObservableProperty]
     private bool _restoreFocusOnLostEnabled = false;
 
     /// <summary>
-    /// 独立任务运行期间是否临时开启 Windows 勿扰，任务结束后恢复原通知设置。
+    /// Whether to temporarily turn on Windows Do Not Disturb while the independent task is running, and restore the original notification settings after the task is completed.
     /// </summary>
     [ObservableProperty]
     private bool _suppressWindowsNotificationsDuringSoloTask;
-    //自动领取派遣任务城市
+    //Automatically receive dispatch mission cities
     [ObservableProperty]
-    private string _autoFetchDispatchAdventurersGuildCountry = "无";
-    //服务器时区偏移量
+    private string _autoFetchDispatchAdventurersGuildCountry = "none";
+    //Server time zone offset
     [ObservableProperty]
     private TimeSpan _serverTimeZoneOffset = TimeSpan.FromHours(8);
-    //物品图标识别模型
+    //Item icon recognition model
     [ObservableProperty]
     private ItemIconRecognitionMode _itemIconRecognitionMode = ItemIconRecognitionMode.Item;
     [ObservableProperty]
     private Miyoushe _miyousheConfig = new();
-    // OCR 模型改为可插拔能力，选择保存在 PluginConfig.Selections；旧的 ocrConfig 字段不再读取，所有用户使用 PP-OCRv6
+    // The OCR model is changed to pluggable capability, and selections are saved in PluginConfig.Selections; the old ocrConfig field is no longer read, and all users use PP-OCRv6
     
 
     public partial class Miyoushe : ObservableObject
@@ -40,7 +40,7 @@ public partial class OtherConfig : ObservableObject
         [ObservableProperty]
         private string _cookie = "";
         
-        //与调度器日志处相互同步cookie
+        //Synchronize cookies with the scheduler log
         [ObservableProperty]
         private bool _logSyncCookie = true;
         
@@ -49,15 +49,15 @@ public partial class OtherConfig : ObservableObject
     //public partial class OtherConfig : ObservableObject
     
     /// <summary>
-    /// 游戏语言名称
+    /// Game language name
     /// </summary>
     [ObservableProperty]
     private string _gameCultureInfoName = "zh-Hans";
 
     /// <summary>
-    /// BGI界面语言名称
+    /// BGI interface language name
     /// </summary>
     [ObservableProperty]
-    private string _uiCultureInfoName = "zh-Hans";
+    private string _uiCultureInfoName = "en";
 
 }

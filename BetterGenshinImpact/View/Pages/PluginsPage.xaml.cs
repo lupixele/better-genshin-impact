@@ -4,17 +4,17 @@ using BetterGenshinImpact.ViewModel.Pages.Plugins;
 namespace BetterGenshinImpact.View.Pages;
 
 /// <summary>
-/// 插件页：“已安装”“商店”两个标签与插件详情页（功能选择在详情页中）。
+/// Plug-in page: "Installed" and "Store" tabs and the plug-in details page (function selection is in the details page).
 /// </summary>
 public partial class PluginsPage : Page
 {
     /// <summary>
-    /// 页面 ViewModel。
+    /// Page ViewModel.
     /// </summary>
     private PluginsPageViewModel ViewModel { get; }
 
     /// <summary>
-    /// 通过构造函数注入 ViewModel，并设置为 DataContext。
+    /// Inject the ViewModel through the constructor and set it as DataContext.
     /// </summary>
     public PluginsPage(PluginsPageViewModel viewModel)
     {

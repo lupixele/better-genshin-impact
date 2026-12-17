@@ -1,62 +1,62 @@
-# 小地图分层 SIFT 与区域分类定位设计
+# Small map hierarchical SIFT and regional classification positioning design
 
-> 状态：第 1 版，主程序已实施，资源仅在本地 Debug 目录，待更新 NuGet 包和游戏内验收 · 2026-12-16 · 关联：[遮罩窗口](mask-window.md)
+> Status: Version 1, the main program has been implemented, resources are only in the local Debug directory, pending NuGet package update and in-game acceptance · 2026-12-16 · Association: [Mask Window](mask-window.md)
 
-## 1. 目标
+## 1. Goal
 
-1. 用 7.2 素材重新生成分层 SIFT。
-2. SIFT 定位支持分层场景，不再只支持地表。
-3. 没有上一个点位时，先用 YOLO 分类取 top5 区域，再逐个分区匹配，匹配到位置就返回。
-4. 小地图遮罩兼容以上改动。
+1. Regenerate layered SIFT with 7.2 footage.
+2. SIFT positioning supports layered scenarios and no longer only supports the surface.
+3. When there is no previous point, first use YOLO classification to get the top5 areas, and then match them one by one, and return when the position is matched.
+4. The minimap mask is compatible with the above changes.
 
-模型仍在迭代，先接入当前的 `7.2-r3-merged`（212 类）。以后换模型只替换资源文件，不改代码。
+The model is still iterating, first access the current `7.2-r3-merged` (category 212). In the future, when changing models, only the resource files will be replaced and the code will not be changed.
 
-不在本次范围内：模板匹配的算法、大地图匹配、遮罩支持提瓦特以外的地图。
+Not within the scope of this article: template matching algorithm, large map matching, mask support for maps other than Teyvat.
 
-## 2. 现状
+## 2. Current situation
 
-| 位置 | 现状 | 问题 |
+| Location | Current Situation | Problem |
 | --- | --- | --- |
-| `SceneBaseMap.GetMiniMapPosition(Mat)` | 对每层全部特征做 FLANN 匹配 | 提瓦特地表有 73 万个特征，单次耗时数秒 |
-| `SceneBaseMap.GetMiniMapPosition(Mat, prevX, prevY)` | 取上一个点位周围 3×3 块匹配 | 提瓦特只有地表特征，进入分层后匹配不到 |
-| `Feature2DExtensions.KnnMatch` | 匹配点 ≥ 7 且能算出单应矩阵就返回 | 不检查内点和缩放，会返回错误坐标 |
-| `NavigationInstance.GetPositionStable` | SIFT 的 `LayerScale` 固定返回 null | 遮罩按 1 倍视野显示，城区和分层中范围不对 |
-| `BaseMapLayer.LoadLayers` | 只读地图目录下的整图特征 | 不识别 `layers_sift` 目录 |
+| `SceneBaseMap.GetMiniMapPosition(Mat)` | FLANN matching for all features in each layer | There are 730,000 features on the surface of Teyvat, and each time takes several seconds |
+| `SceneBaseMap.GetMiniMapPosition(Mat, prevX, prevY)` | Match the 3×3 blocks around the previous point | Teyvat only has surface features and cannot be matched after entering the layer |
+| `Feature2DExtensions.KnnMatch` | If the matching points are ≥ 7 and the homography matrix can be calculated, it will be returned | If the interior points and scaling are not checked, the wrong coordinates will be returned |
+| `NavigationInstance.GetPositionStable` | SIFT's `LayerScale` fixedly returns null | The mask is displayed according to 1 times the field of view, and the range in urban areas and layers is wrong |
+| `BaseMapLayer.LoadLayers` | Read-only map features in the map directory | Do not recognize `layers_sift` directory |
 
-`bettergi-ops` 仓库中已有的资源：
+`bettergi-ops` Resources already in the warehouse:
 
-- 生成器：`map-tools/BetterGenshinImpact.MapLayerSiftGenerator`。
-- 模型与映射：`map-classifier/转换/20261216_172320` 下的 `map_classify_sim.onnx` 和 `routes.json`。
+- Generator: `map-tools/BetterGenshinImpact.MapLayerSiftGenerator`.
+- Models and mapping: `map_classify_sim.onnx` and `routes.json` under `map-classifier/转换/20261216_172320`.
 
-## 3. 可行性验证
+## 3. Feasibility verification
 
-2026-12-16 在 winhost 上用 Python 和 OpenCV 验证，限 4 线程。当时有训练在运行，耗时偏高，只用于比较量级。
+2026-12-16 Verified with Python and OpenCV on winhost, limited to 4 threads. There was training running at that time, which took a long time and was only used to compare magnitudes.
 
-| 验证项 | 结果 |
+| Verification item | Result |
 | --- | --- |
-| 全局 FLANN 匹配 | 约 5.7 s |
-| 单个地表分类 | 0.2～1.2 s，特征 1 万～13 万个 |
-| 单个分层片段 | 平均约 4 ms |
-| 模型推理（CPU） | 6～26 ms |
-| 模型类名与 `routes.json` 的 `classes` | 212 个逐项一致 |
-| 沙漠截图 | 正确分类排第 1，119～121 个内点，坐标与全局匹配一致 |
-| 新基捷城截图 | 正确分类 `layer_Teyvat_g29` 排第 2，-1 层有 205 个内点，坐标 (24356.4, 4729.9)；单测真值约为 (24356.2, 4730.1) |
-| 错误候选 | 两张截图与 266 个不含真值的片段匹配共 532 次，97 次匹配点 ≥ 7，内点最多 8 个 |
+| Global FLANN matching | ~5.7 s |
+| Single surface classification | 0.2~1.2 s, 10,000~130,000 features |
+|Single layered clip |Average ~4 ms |
+| Model inference (CPU) | 6～26 ms |
+| The model class name is consistent with `classes` of `routes.json` | 212 items |
+| Desert screenshot | Ranked 1st in correct classification, 119-121 interior points, coordinates consistent with global matching |
+| Screenshot of Xinjijie City | Correct classification `layer_Teyvat_g29` Ranked 2nd, there are 205 interior points in -1 layer, coordinates (24356.4, 4729.9); the single true value is about (24356.2, 4730.1) |
+| Wrong candidate | Two screenshots matched 266 fragments without true values ​​for a total of 532 times, with 97 matching points ≥ 7 and up to 8 interior points |
 
-上表使用 `20261216_153057` 模型。换成 `20261216_172320`、并使用生成器输出的正式资源后复测：沙漠正确分类仍排第 1，有 121 个内点；新基捷城正确分类升到第 1，-1 层有 206 个内点，两处坐标均与上表一致。
+The table above uses the `20261216_153057` model. After changing to `20261216_172320` and using the official resources output by the generator, retest: the correct classification of the desert is still ranked first, with 121 interior points; the correct classification of Xinjijie City has risen to first, with 206 interior points in the -1 layer. Both coordinates are consistent with the above table.
 
-验证的局限：
+Limitations of verification:
 
-- 真实小地图只有沙漠和新基捷城两处。
-- 模型准确率来自合成数据。测试集中严格留出的样本 top5 命中率约 94%，没有实机统计。
+- There are only two real mini-maps, the desert and Xinjije City.
+- Model accuracy is derived from synthetic data. The hit rate of the top5 samples strictly reserved in the test set is about 94%, and there are no real machine statistics.
 
-## 4. 资源
+## 4. Resources
 
-### 4.1 分层 SIFT
+### 4.1 Hierarchical SIFT
 
-旧产物是 8 月生成的 313 份，当前模型的路由需要 334 份。缺少的 21 份都在提瓦特。2026-12-16 已全部重新生成，数量与路由一致。
+The old product was 313 copies generated in August, and the current model's routing requires 334 copies. The missing 21 copies are all in Teyvat. 2026-12-16 All have been regenerated, and the number is consistent with the route.
 
-| 地图 | 旧产物 | 需要 |
+| Map | Old Products | Required |
 | --- | ---: | ---: |
 | Teyvat | 266 | 287 |
 | MoonCanon | 17 | 17 |
@@ -64,161 +64,161 @@
 | SeaOfBygoneEras | 11 | 11 |
 | AncientSacredMountain | 3 | 3 |
 
-层岩巨渊和渊下宫没有分层。
+The layered rock giant abyss and the Abyss Palace are not layered.
 
-- 提瓦特底图用 `拼图结果\7.2\map_2048.png`，其他地图沿用 `拼图结果\Last`。
-- 生成器按文件名前缀查找底图，并要求每张地图只有一个候选。`7.2` 目录不满足要求，需要单独准备输入目录，放入 `Teyvat_2048.png` 等文件。
-- 全量重新生成，直接输出到本地 Debug 目录，不覆盖旧的 export 产物。
+- The Teyvat base map uses `拼图结果\7.2\map_2048.png`, and other maps use `拼图结果\Last`.
+- The generator looks for basemaps by filename prefix and requires only one candidate per map. The `7.2` directory does not meet the requirements. You need to prepare the input directory separately and put in files such as `Teyvat_2048.png`.
+- Fully regenerated, output directly to the local Debug directory, without overwriting old export products.
 
-### 4.2 地表分区网格
+### 4.2 Surface partition grid
 
-`routes.json` 的地表类只有区域 ID，没有边界。由 `bettergi-ops` 的 `map-classifier/export_surface_grid.py` 导出：
+The surface class of `routes.json` only has an area ID and no boundaries. Derived from `map-classifier/export_surface_grid.py` of `bettergi-ops`:
 
-1. 读取 `scene3_worldArea.json` 的一级区域多边形，转为底图坐标。
-2. 每类取成员区域的并集，外扩 256 个参考单位。
-3. 输出覆盖到的 1024 px 网格编号，与主程序现有的 38 行 × 44 列特征块一致。
-4. 写入地图尺寸和网格大小，供主程序校验。结果放在 routes 文件的 `surfaceGrid` 字段，原有字段不变。
+1. Read the first-level area polygon of `scene3_worldArea.json` and convert it into base map coordinates.
+2. Each category takes the union of member areas and extends it to 256 reference units.
+3. The 1024 px grid number covered by the output is consistent with the existing 38 rows × 44 columns feature block of the main program.
+4. Write the map size and grid size for verification by the main program. The result is placed in the `surfaceGrid` field of the routes file, and the original fields remain unchanged.
 
-试算中，18 个地表类的网格覆盖 730,092 / 730,553 个特征。
+In the trial calculation, the grids of 18 surface classes covered 730,092 / 730,553 features.
 
-### 4.3 存放位置
+### 4.3 Storage location
 
-开发阶段直接放在 `BetterGenshinImpact/bin/x64/Debug/net10.0-windows10.0.22621.0/` 下，相对路径与下表相同，暂不更新 NuGet 包。发布时由 NuGet 包提供，需人工更新。
+The development stage is placed directly under `BetterGenshinImpact/bin/x64/Debug/net10.0-windows10.0.22621.0/`. The relative path is the same as the following table. The NuGet package will not be updated yet. Provided as a NuGet package at the time of release and requires manual updating.
 
-| 包 | 内容 |
+| Package | Contents |
 | --- | --- |
-| `BetterGI.Assets.Map` | `Assets/Map/<MapType>/layers_sift/`，含 `layers_sift.json`、`.kp.bin`、`.mat.png` |
-| `BetterGI.Assets.Model` | `Assets/Model/Map/minimap_classify.onnx`、`Assets/Model/Map/minimap_routes.json`（含地表网格） |
+| `BetterGI.Assets.Map` | `Assets/Map/<MapType>/layers_sift/`, including `layers_sift.json`, `.kp.bin`, `.mat.png` |
+| `BetterGI.Assets.Model` | `Assets/Model/Map/minimap_classify.onnx`, `Assets/Model/Map/minimap_routes.json` (including surface grid) |
 
-模型和 routes 文件必须成对发布。分层特征按 `groupId + floor` 查找，合并或拆分类别不需要重新生成 SIFT。
+Model and routes files must be published as a pair. Hierarchical features are looked up by `groupId + floor` and merging or splitting categories does not require SIFT regeneration.
 
-## 5. 主程序设计
+## 5. Main program design
 
-### 5.1 职责划分
+### 5.1 Division of responsibilities
 
-| 类 | 职责 |
+| Class | Responsibilities |
 | --- | --- |
-| `MiniMapRegionClassifier`（新增） | 输入彩色小地图和当前 `MapTypes`，输出按概率排序的候选分区。固定使用 CPU，不了解 SIFT |
-| `MiniMapSiftLocator`（新增） | 决定底图和分层的搜索顺序，校验匹配结果。不保存定位状态 |
-| `BaseMapLayer`（扩展） | 整图层和分组分层共用的层类型，包含名称、层 ID、组 ID、楼层、裁剪范围和高亮范围。用 `IsGroupLayer` 区分，分组分层的特征按需加载 |
-| `GroupLayerManifest`（新增） | `layers_sift.json` 的数据结构，命名不绑定 SIFT |
-| `Feature2DExtensions`（扩展） | 拆出查询特征提取，新增带几何校验的匹配方法。现有 `KnnMatch` 保留给大地图 |
-| `SceneBaseMap`（修改） | 持有定位器，整图层 `Layers` 与分组分层 `GroupLayers` 分开存放，`LocateMiniMap` 返回 `MiniMapMatchResult` |
-| `MiniMapMatchResult`（扩展） | 增加所属地图和命中层的 ID、组 ID、名称、楼层。SIFT 和模板匹配共用 |
-| `NavigationInstance`（修改） | 保存上一次的匹配结果。换地图时丢弃，进出分层或切换楼层时记录日志 |
+| `MiniMapRegionClassifier` (new) | Input the color minimap and the current `MapTypes`, and output the candidate partitions sorted by probability. Fixed use of CPU, no understanding of SIFT |
+| `MiniMapSiftLocator` (New) | Determine the search order of basemaps and layers, and verify matching results. Do not save location status |
+| `BaseMapLayer` (Extended) | The layer type shared by the whole layer and grouped layering, including name, layer ID, group ID, floor, crop range and highlight range. Use `IsGroupLayer` to distinguish, grouped and hierarchical features are loaded on demand |
+| `GroupLayerManifest` (new) | `layers_sift.json` data structure, named and not bound to SIFT |
+| `Feature2DExtensions` (Extended) | Removed query feature extraction and added a matching method with geometric check. Existing `KnnMatch` reserved for big map |
+| `SceneBaseMap` (modification) | Hold the locator, the entire layer `Layers` is stored separately from the group layer `GroupLayers`, `LocateMiniMap` returns `MiniMapMatchResult` |
+| `MiniMapMatchResult` (Extended) | Add the ID, group ID, name, and floor of the map and hit layer. Common to SIFT and template matching |
+| `NavigationInstance`(modification) | Save the last matching result. Discard when changing maps, record logs when entering and exiting layers or switching floors |
 
-层的抽象沿用 `feat/group-layer-v1` 分支，字段含义与模板匹配的 `BaseMapLayerByTemplateMatch` 一致。搜索顺序和校验没有沿用：该分支按楼层差排序并在首次命中时返回，而同组楼层共用背景，先命中的不一定正确。
+The abstraction of the layer follows the `feat/group-layer-v1` branch, and the field meaning is consistent with the `BaseMapLayerByTemplateMatch` matched by the template. The search order and verification are not inherited: this branch is sorted by floor difference and returned on the first hit, and floors in the same group share the background, so the first hit may not be correct.
 
-楼层状态放在 `NavigationInstance` 中。地图实例是共享单例，遮罩和寻路会同时使用，不能在其中保存各自的状态。
+The floor status is placed in `NavigationInstance`. The map instance is a shared singleton, masking and pathfinding are used at the same time, and their respective states cannot be saved in it.
 
-### 5.2 分层特征加载
+### 5.2 Hierarchical feature loading
 
-- 启动时只读清单，首次用到某层时再加载特征。描述子按 8 位整数存储，334 份共 55.5 万个特征，全部加载不到 100 MB，因此加载后一直保留，不限制数量。
-- 特征点是裁剪图内的坐标，加载时加上 `cropX`、`cropY`，转为整图坐标。
-- 有 `layers_sift` 的地图只加载 0 层整图特征，不再加载旧的 -1、-2 层文件。
+- Read-only list at startup, and load features when a layer is used for the first time. The descriptor is stored as an 8-bit integer. There are 334 copies of a total of 555,000 features. The entire load is less than 100 MB, so it is retained after loading, and the number is not limited.
+- Feature points are coordinates in the cropped image. When loading, add `cropX` and `cropY` to convert them into coordinates of the entire image.
+- Maps with `layers_sift` only load layer 0 whole map features and no longer load the old -1 and -2 layer files.
 
-### 5.3 有上一个点位
+### 5.3 There is a previous point
 
-按以下顺序匹配，通过校验即返回：
+Match in the following order and return after verification:
 
-1. 上次命中的楼层。
-2. 同组的其他楼层。
-3. 地表的 3×3 邻近块。
-4. 点位在高亮范围外扩 100 游戏单位内的其他分组分层，取内点最多的一层。裁剪范围带有较大的容错边距，用它筛选会多出约一半候选。
+1. The last floor hit.
+2. Other floors in the same group.
+3. 3×3 neighborhood block of the surface.
+4. The points are expanded to other grouping layers within 100 game units outside the highlighted range, and the layer with the most internal points is selected. The cropping range has a larger error-tolerant margin, and using it to filter will yield about half more candidates.
 
-`SetPrevPosition` 只提供坐标，所属地图和层按未知处理。
+`SetPrevPosition` Only coordinates are provided, and the map and layer it belongs to are treated as unknown.
 
-### 5.4 没有上一个点位
+### 5.4 There is no previous point
 
-入口为 `SceneBaseMap.GetMiniMapPosition(Mat)`。寻路、录制、脚本接口和遮罩都会经过这里。
+The entrance is `SceneBaseMap.GetMiniMapPosition(Mat)`. Pathfinding, recording, scripting interfaces, and masks all pass through here.
 
-1. 小地图圆外填黑，用 `INTER_AREA` 缩放到 128×128，转 RGB 后分类。
-2. 按当前地图过滤类别，**再取前 5 个**，避免名额被其他地图占用。
-3. 从原始分辨率的小地图提取一次 SIFT 特征，供所有候选复用。
-4. 按概率从高到低逐类匹配。合并类展开全部成员。
-   - 地表类：合并对应网格的特征后匹配。
-   - 独立底图类：匹配该地图的底图特征。
-   - 分层类：逐层匹配，各层的匹配点不混用。同一类内取内点最多的楼层。
-5. 某一类通过校验后立即返回，不再匹配后面的类。
-6. 全部失败时按 5.6 处理。
+1. Fill the minimap circle with black, use `INTER_AREA` to zoom to 128×128, convert to RGB and then classify.
+2. Filter the category according to the current map, and then take the top 5 to avoid the quota being occupied by other maps.
+3. Extract SIFT features once from the original resolution minimap for reuse by all candidates.
+4. Match by category from high to low probability. The merged class expands all members.
+   - Surface class: Merge the features of the corresponding grid and then match.
+   - Independent basemap class: Match the basemap characteristics of the map.
+   - Hierarchical class: matching layer by layer, matching points of each layer are not mixed. Take the floor with the most interior points in the same category.
+5. A certain class will be returned immediately after passing the verification and will no longer match subsequent classes.
+6. If all fails, handle according to 5.6.
 
-层岩巨渊和渊下宫各只有一个底图类，跳过分类直接匹配。
+There is only one base map category for Strata Rock Abyss and Abyss Palace, so they can skip the classification and match directly.
 
-同组楼层共用背景，可能都能通过校验。此时坐标和缩放仍然正确，楼层只作为下一帧的搜索提示，不对外承诺准确。
+Floors in the same group share the same background and may all pass the verification. At this time, the coordinates and scaling are still correct. The floor is only used as a search prompt for the next frame and is not guaranteed to be accurate.
 
-### 5.5 几何校验
+### 5.5 Geometry Check
 
-全部满足才算匹配成功。下列为初始值，需用更多实机截图校准：
+The match is successful only if all are satisfied. The following are the initial values, which need to be calibrated with more real machine screenshots:
 
-| 条件 | 初始值 |
+| Condition | Initial value |
 | --- | --- |
-| RANSAC 内点数 | 没有上一个点位 ≥ 12，有上一个点位 ≥ 8 |
-| 横向与纵向缩放差 | ≤ 10% |
-| 旋转 | 偏移 ≤ 10%，小地图始终朝北 |
-| 视野倍率 | 1～3 倍，两端各留 10% 余量 |
-| 小地图中心 | 落在候选的搜索范围内 |
+| Number of points within RANSAC | There is no previous point ≥ 12, there is a previous point ≥ 8 |
+| Horizontal and vertical scaling difference | ≤ 10% |
+| Rotation | Offset ≤ 10%, the minimap always faces north |
+| Field of view magnification | 1 to 3 times, leaving 10% margin at both ends |
+| Mini map center | Falling within the candidate search range |
 
-有上一个点位时搜索范围小，误匹配少。在 880 个由底图模拟的视野中，内点 8～11 个且通过其他校验的有 10 个，9 个误差在 12 px 以内，另一个偏 16 px。要求 12 个内点会让这部分低纹理画面定位失败。
+When there is a previous point, the search range is small and there are few false matches. Among the 880 fields of view simulated by the base map, 10 have 8 to 11 interior points and pass other checks, 9 have an error within 12 px, and one is off by 16 px. Requiring 12 inliers would fail localization in this part of the low-texture scene.
 
-特征很少的楼层可能达不到 12 个内点，校准时单独检查。
+Floors with few features may not reach 12 inliers and should be checked individually during calibration.
 
-### 5.6 全部失败时的处理
+### 5.6 Handling when all failures occur
 
-| 调用方 | 处理 |
+| caller | processing |
 | --- | --- |
-| 寻路、录制、脚本 | 再匹配整张底图，仍失败则匹配还没试过的分层，同样经过几何校验 |
-| 小地图遮罩 | 不跑全图匹配，隐藏点位，等下一帧重试 |
+| Pathfinding, recording, scripting | Then match the entire base map, if it still fails, match the layers that have not been tried yet, and also undergo geometric verification |
+| Mini map mask | Do not run full map matching, hide the points, wait for the next frame to try again |
 
-遮罩会持续收到新帧。如果每次失败都跑全图匹配，会长时间占用 CPU。
+The mask continues to receive new frames. If you run full-graph matching every time it fails, it will occupy the CPU for a long time.
 
-### 5.7 资源异常
+### 5.7 Resource exception
 
-- 模型或 routes 文件缺失、类名顺序不一致、地图尺寸不符：记录一次警告，停用分类，所有调用方都直接全图匹配，包括遮罩。
-- 某层特征缺失：记录警告，跳过该层。
+- Missing model or routes files, inconsistent class name order, inconsistent map size: record a warning, deactivate classification, and all callers will directly match the entire map, including masks.
+- Features of a certain layer are missing: a warning is logged and the layer is skipped.
 
-## 6. 小地图遮罩
+## 6. Minimap mask
 
-`MapMaskTrigger` 已通过 `NavigationInstance.GetPositionStable` 定位，匹配流程随之生效。还需修改：
+`MapMaskTrigger` has passed the `NavigationInstance.GetPositionStable` positioning, and the matching process will take effect. Still need to modify:
 
-- SIFT 从匹配结果计算 `LayerScale`，`CreateMiniMapViewport` 不用改：
+- SIFT calculates `LayerScale`, `CreateMiniMapViewport` from the matching results without changing:
 
   ```
   LayerScale = (ExactSize / OriginalSize) × (每块像素数 / 1024) ÷ 匹配缩放
   ```
 
-  其中匹配缩放为小地图每像素对应的底图像素数。验证中沙漠为 3.333，得 1 倍；新基捷城为 1.111，得 3 倍。
-- 遮罩固定使用提瓦特地图。角色在其他地图时，候选过滤后无法通过校验，点位隐藏。
+  The matching scaling is the number of base image pixels corresponding to each pixel of the minimap. In the verification, the desert is 3.333, which is 1 times; the New Kijet City is 1.111, which is 3 times.
+- Mask fixed to use Teyvat map. When the character is on another map, the candidates cannot pass the verification after filtering and the point is hidden.
 
-## 7. 影响范围
+## 7. Scope of influence
 
-- `TemplateMatch` 模式下的提瓦特、层岩巨渊、渊下宫使用独立的实现，不受影响。
-- 远古圣山、旧日之海、空之神殿、霜月在 `TemplateMatch` 模式下也使用 SIFT 地图类，会一起使用新流程。
-- 路线文件、脚本接口和坐标系不变。
+- Teyvat, Strata Abyss, and Abyss Palace in `TemplateMatch` mode use independent implementations and are not affected.
+- The Ancient Holy Mountain, Sea of ​​the Old Sun, Temple of the Sky, and Frost Moon also use the SIFT map class in `TemplateMatch` mode, and will use the new process together.
+- Route files, script interfaces and coordinate systems remain unchanged.
 
-## 8. 实施步骤
+## 8. Implementation steps
 
-1. 生成 334 份分层 SIFT、地表网格和模型文件，核对数量和清单。**已完成**。
-2. 主程序加入带几何校验的匹配方法，返回缩放。**已完成**。
-3. 接入分组分层和有上一个点位时的匹配。**已完成**。
-4. 接入 `MiniMapRegionClassifier` 和 top5 流程。**已完成**。
-5. 接入遮罩，补充单元测试。**已完成**。
-6. 人工更新两个 NuGet 包，游戏内验收。
+1. Generate 334 hierarchical SIFT, surface grid and model files, check quantities and inventories. **Done**.
+2. Add a matching method with geometric check to the main program and return to scaling. **Done**.
+3. Access grouping hierarchies and matching when there is a previous point. **Done**.
+4. Access `MiniMapRegionClassifier` and top5 processes. **Done**.
+5. Access the mask and supplement the unit test. **Done**.
+6. Manually update the two NuGet packages and accept them in the game.
 
-## 9. 测试与验收
+## 9. Testing and Acceptance
 
-- 单元测试：复用 `minimap-city`、`minimap-city-4k` 截图，验证 SIFT 模式的坐标和 3 倍视野；噪声图必须返回失败；模型类名必须与 routes 一致。
-- 需补充的实机截图：各国地表、城区、同组多楼层、区域边界、独立地图、海面等低纹理场景。
-- 统计指标：top5 命中率、最终坐标正确率、错误接受率、首次定位耗时、内存占用。优先降低错误接受率。
+- Unit test: reuse `minimap-city`, `minimap-city-4k` screenshots to verify the coordinates and 3x field of view of SIFT mode; the noise map must return failure; the model class name must be consistent with routes.
+- Actual screenshots that need to be supplemented: low-texture scenes such as the surface of various countries, urban areas, multiple floors in the same group, regional boundaries, independent maps, sea surfaces, etc.
+- Statistical indicators: top5 hit rate, final coordinate accuracy rate, error acceptance rate, first positioning time, memory usage. Prioritize reducing false acceptance rates.
 
-### 实测结果
+### Actual measurement results
 
-2026-12-16 用 C# 实现测试，均关闭全图匹配：
+2026-12-16 Use C# to implement the test, and turn off full image matching:
 
-| 项目 | 结果 |
+| Project | Results |
 | --- | --- |
-| 新基捷城截图 | 坐标 (24356.45, 4729.92)，3 倍视野，命中 29 组 -1 层。没有上一个点位约 55 ms，后续帧约 30 ms |
-| 沙漠截图 | 坐标 (25028.50, 27905.33)，1 倍视野，约 100 ms |
-| 150 个由底图裁剪的提瓦特地表视野，没有上一个点位 | 149 个正确，1 个未命中，没有错误坐标。命中耗时中位数 124～162 ms，最长 762 ms |
-| 同一批视野，有上一个点位 | 149 个正确，1 个未命中，没有错误坐标。耗时中位数 18 ms |
+| Screenshot of Xinjijie City | Coordinates (24356.45, 4729.92), 3x field of view, hit 29 groups -1 layer. There is no previous point for about 55 ms, and subsequent frames are about 30 ms |
+| Desert screenshot | Coordinates (25028.50, 27905.33), 1x field of view, about 100 ms |
+| 150 views of Teyvat surface cropped from basemap, no previous point | 149 correct, 1 miss, no wrong coordinates. The median hit time is 124~162 ms, and the longest is 762 ms |
+| The same batch of views, with the previous point | 149 correct, 1 missed, and no wrong coordinates. Median time taken 18 ms |
 
-裁剪视野按特征点随机取样，偏向纹理丰富的位置，不能代表海面等低纹理区域，也不包含真实的画面干扰。
+The cropped field of view is randomly sampled based on feature points and is biased toward texture-rich locations. It cannot represent low-texture areas such as the sea surface, and does not include real picture interference.

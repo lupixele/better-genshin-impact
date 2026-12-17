@@ -1,17 +1,17 @@
 namespace BetterGenshinImpact.GameTask.SoloTask;
 
 /// <summary>
-/// 奖励汇总中的一项。
+/// An item in the reward summary.
 /// </summary>
 public sealed class RewardSummaryItem
 {
     /// <summary>
-    /// 物品名称。
+    /// Item name.
     /// </summary>
     public string Name { get; set; } = string.Empty;
 
     /// <summary>
-    /// 本次观测到的数量。
+    /// The number observed this time.
     /// </summary>
     public int Count { get; set; }
 }

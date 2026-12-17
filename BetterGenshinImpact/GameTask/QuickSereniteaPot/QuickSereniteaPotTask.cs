@@ -15,9 +15,9 @@ namespace BetterGenshinImpact.GameTask.QuickSereniteaPot;
 public class QuickSereniteaPotTask
 {
     /// <summary>
-    /// 等待背包界面打开
+    /// Wait for the backpack interface to open
     /// </summary>
-    /// <param name="runtime">本次操作使用的运行环境</param>
+    /// <param name="runtime">The operating environment used in this operation</param>
     private static void WaitForBagToOpen(GameRuntime runtime)
     {
         NewRetry.Do(() =>
@@ -27,15 +27,15 @@ public class QuickSereniteaPotTask
             using var ra2 = ra1.Find(RecognitionAssets.Get("QuickTeleport", "MapCloseButton", ra1));
             if (ra2.IsEmpty())
             {
-                throw new RetryException("背包未打开");
+                throw new RetryException("The backpack is not opened");
             }
         }, TimeSpan.FromMilliseconds(500), 5);
     }
 
     /// <summary>
-    /// 在背包中找到尘歌壶图标并点击
+    /// Find the Dustsong Pot icon in your backpack and click on it
     /// </summary>
-    /// <param name="runtime">本次操作使用的运行环境</param>
+    /// <param name="runtime">The operating environment used in this operation</param>
     private static void FindPotIcon(GameRuntime runtime)
     {
         NewRetry.Do(() =>
@@ -45,7 +45,7 @@ public class QuickSereniteaPotTask
             using var ra2 = ra1.Find(RecognitionAssets.Get("QuickSereniteaPot", "SereniteaPotIcon", ra1));
             if (ra2.IsEmpty())
             {
-                throw new RetryException("未检测到壶");
+                throw new RetryException("Pot not detected");
             }
             else
             {
@@ -55,9 +55,9 @@ public class QuickSereniteaPotTask
     }
 
     /// <summary>
-    /// 快速进出尘歌壶。热键与任务都可以调用；运行环境是否存在由调用方判断
+    /// Quickly get in and out of the Dust Song Pot. Both hotkeys and tasks can be called; whether the running environment exists is determined by the caller.
     /// </summary>
-    /// <param name="runtime">本次操作使用的运行环境，截图、等待与点击都只使用它</param>
+    /// <param name="runtime">The running environment used for this operation, only use it for screenshots, waiting and clicking </param>
     public static void Done(GameRuntime runtime)
     {
         if (!runtime.IsOperable())
@@ -67,28 +67,28 @@ public class QuickSereniteaPotTask
 
         try
         {
-            // 打开背包
+            // Open Inventory
             InputHub.Foreground.SimulateAction(GIActions.OpenInventory);
             runtime.CheckAndSleep(500);
             WaitForBagToOpen(runtime);
 
-            // 点击道具页
+            // Click on the props page
             runtime.GameRegion1080PPosClick(1050, 50);
             runtime.CheckAndSleep(200);
 
-            // 尝试放置壶
+            // Try to place the pot
             FindPotIcon(runtime);
             runtime.CheckAndSleep(200);
 
-            // 点击放置 右下225,60
+            // Click to place lower right 225,60
             // GameCaptureRegion.GameRegionClick((size, assetScale) => (size.Width - 225 * assetScale, size.Height - 60 * assetScale));
-            // 也可以使用下面的方法点击放置按钮
+            // You can also click the Place button using the following method
             using (var confirmCapture = runtime.CaptureToRectArea())
             {
                 Bv.ClickWhiteConfirmButton(confirmCapture);
             }
             runtime.CheckAndSleep(800);
-            // 校验是否部署成功
+            // Verify whether deployment is successful
             var seccess = false;
             for (int i = 0; i < 5; i++)
             {
@@ -113,26 +113,26 @@ public class QuickSereniteaPotTask
                     }
                 }
             }
-            // 校验F交互是否是 进入/离开[尘歌壶] 
+            // Verify whether the F interaction is entering/leaving [dust song pot] 
             using var capture = runtime.CaptureToRectArea();
-            bool isEnter = Bv.FindF(capture, "进入", "尘歌壶");
-            bool isLeave = Bv.FindF(capture, "离开", "尘歌壶");
+            bool isEnter = Bv.FindF(capture, "Enter", "Dustsong Pot");
+            bool isLeave = Bv.FindF(capture, "leave", "Dustsong Pot");
 
             if (isEnter || isLeave) {
-                string action = isEnter ? "进入" : "离开";
-                TaskControl.Logger.LogInformation($"快速进出尘歌壶:识别到 {action}尘歌壶");
+                string action = isEnter ? "Enter" : "leave";
+                TaskControl.Logger.LogInformation($"Quickly enter and exit the Chenge Pot: {action}Chenge Pot recognized");
                 
-                // 按F触发交互
+                // Press F to trigger interaction
                 InputHub.Foreground.SimulateAction(GIActions.PickUpOrInteract);
-                TaskControl.Logger.LogInformation($"快速进出尘歌壶:F{action}尘歌壶");
+                TaskControl.Logger.LogInformation($"Quickly enter and exit the Chensong Pot: F{action}Chensong Pot");
                 runtime.CheckAndSleep(200);
-                // 点击进入/离开尘歌壶
-                // 如果不是联机状态，此时玩家应已进入传送界面，本次点击不会影响实际功能
+                // Click to enter/leave Chensong Pot
+                // If not online, the player should have entered the transfer interface at this time, and this click will not affect the actual function.
                 runtime.GameRegion1080PPosClick(1010, 760);
             }
             else
             {
-                TaskControl.Logger.LogInformation("快速进出尘歌壶:未识别到 进入或离开尘歌壶");
+                TaskControl.Logger.LogInformation("Quickly enter and exit the Chenge Kettle: Not recognized Entering or leaving the Chenge Kettle");
             }
         }
         catch (Exception e)

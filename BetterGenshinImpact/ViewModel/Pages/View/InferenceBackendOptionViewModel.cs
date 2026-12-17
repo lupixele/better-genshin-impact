@@ -3,18 +3,18 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace BetterGenshinImpact.ViewModel.Pages.View;
 
-/// <summary>顶部「推理后端」卡片：ONNX Runtime 与 ncnn 同级展示。</summary>
+/// <summary>The "Inference Backend" card at the top: ONNX Runtime and ncnn are displayed at the same level. </summary>
 public partial class InferenceBackendOptionViewModel(InferenceBackend backend) : ObservableObject
 {
     public InferenceBackend Backend { get; } = backend;
 
-    // 引擎显示名统一为「ONNX Runtime」「OpenVINO」「ncnn」（全小写）；
-    // Vulkan / CPU 属于 ncnn 的计算模式，设备选择属于 OpenVINO / ONNX 各自的设置区，不进入引擎名。
+    // The engine display names are unified as "ONNX Runtime", "OpenVINO" and "ncnn" (all lowercase);
+    // Vulkan/CPU belongs to the computing mode of ncnn, and the device selection belongs to the respective setting area of ​​OpenVINO/ONNX without entering the engine name.
     public string Name => Backend == InferenceBackend.Ncnn ? "ncnn" : "ONNX Runtime";
 
     public string Description => Backend == InferenceBackend.Ncnn
-        ? "可用 Vulkan 显卡或原生 CPU 执行转换后的模型，速度稳定，不受 ONNX Runtime 调度影响。"
-        : "按设备选择 CPU、DirectML、OpenVINO 或 CUDA，兼容性最好，可调整线程与缓存。";
+        ? "The converted model can be executed with a Vulkan graphics card or native CPU with stable speed and is not affected by ONNX Runtime scheduling."
+        : "Choose CPU, DirectML, OpenVINO or CUDA by device for best compatibility, adjustable threading and caching.";
 
     public string Tagline => Backend == InferenceBackend.Ncnn
         ? "计算模式：Vulkan 显卡 / CPU"

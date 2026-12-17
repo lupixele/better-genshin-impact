@@ -1,254 +1,254 @@
-# Pulonia：界面
+#Pulonia: Interface
 
-[返回总览](README.md) · [用户故事](requirements.md) · [路线图](roadmap.md)
+[Back to Overview](README.md) · [User Stories](requirements.md) · [Roadmap](roadmap.md)
 
-“任务计划”沿用 d-v3 的树表交互，“新一条龙”沿用旧 `OneDragonFlowPage` 的左右布局。两者是不同界面，共用 `PuloniaPlanEditingSession`、计划模型、[有效参数解析规则](model.md#有效参数解析规则)和执行服务。2026-10-24 按当前代码核对；步骤 2、5 的实现记录原文见[归档](archive/user-interface-step-notes.md)。
+"Task Plan" follows the tree table interaction of d-v3, and "New One-stop" follows the left and right layout of the old `OneDragonFlowPage`. The two have different interfaces and share `PuloniaPlanEditingSession`, planning model, [valid parameter parsing rules](model.md#有效参数解析规则) and execution services. 2026-10-24 Check according to the current code; see [archive](archive/user-interface-step-notes.md) for the original implementation record of steps 2 and 5.
 
-实施状态：按[实例、账户与路线 CD 统筹设计](../instance-account-model.md)改写，代码已于 2026-11-01 实施，界面只做了编译验证，待用户验收，见[统筹设计第 15 节](../instance-account-model.md#15-实施记录)。涉及账户页、标题栏账户徽标、运行账户、运行于、触发设置的执行实例、执行记录和路线 CD 的位置（设计第 9 节）。
+Implementation status: Rewritten according to [Instance, account and route CD overall design](../instance-account-model.md), the code has been implemented on 2026-11-01, the interface has only been compiled and verified, and is pending user acceptance, see [Overall design section 15](../instance-account-model.md#15-实施记录). Covers the account page, title bar account logo, running account, execution instance to run on, trigger settings, execution record, and location of the route CD (Design Section 9).
 
-## 页面与分工
+## Pages and division of labor
 
-Pulonia 导航分组为任务计划、新一条龙、执行记录、账户。所有实例（含桌面分身和云原神实例）都显示这四个页面。
+Pulonia navigation is grouped into task plans, new trains, execution records, and accounts. All instances (including desktop clones and Yuanshen instances) display these four pages.
 
-| 页面 | 内容 |
+| Page | Content |
 | --- | --- |
-| 任务计划（`PuloniaTaskPlanPage`） | 左侧计划列表（只列 `purpose` 为 General 的计划）；右侧“任务、执行记录、触发方式”三个页签，任务树为主要工作区。原“路线 CD”页签改为“查看路线 CD”入口，跳到账户页 |
-| 新一条龙（`PuloniaOneDragonPage`） | 左侧平面任务清单，右侧配置选择与选中任务的设置；执行记录、定时与热键、导入为次级窗口；账户管理跳转到账户页 |
-| 执行记录（`PuloniaTaskHistoryPage`） | 全部计划、全部实例的运行汇总，与计划页“执行记录”页签共用一个 `PuloniaTaskHistoryViewModel` 实例。原“路线 CD”页签删除，路线 CD 统一在账户页查看 |
-| 账户（新增） | 本实例当前账户、账户列表与账户详情（概况、登录资料、路线 CD、首领领奖、狛荷屋），取代 `PuloniaGenshinAccountsWindow`，见[账户页](#账户页) |
-| 托管 | 未实现，见[目标托管提案](proposals/managed-hosting.md) |
+| Task plan (`PuloniaTaskPlanPage`) | The plan list on the left (only `purpose` is listed as the General plan); the three tabs of "Task, Execution Record, and Trigger Method" on the right, and the task tree is the main work area. The original "Route CD" tab is changed to the "View Route CD" entry, jump to the account page |
+| New one-stop service (`PuloniaOneDragonPage`) | Flat task list on the left, configuration selection and settings of selected tasks on the right; execution records, timing and hot keys, and import as secondary windows; account management jumps to the account page |
+| Execution record (`PuloniaTaskHistoryPage`) | The running summary of all plans and all instances, sharing the same instance `PuloniaTaskHistoryViewModel` with the "Execution Record" tab of the plan page. The original "Route CD" tab has been deleted, and the route CD can be viewed on the account page |
+| Account (new) | In this instance, the current account, account list and account details (overview, login information, route CD, leader receiving prizes, Komaga House), replace `PuloniaGenshinAccountsWindow`, see [Account Page](#账户页) |
+| Hosting | Not implemented, see [Target Hosting Proposal](proposals/managed-hosting.md) |
 
-**编辑会话。** `PuloniaPlanEditingSession` 是 DI 单例，两个页面共用：持有全部计划文档（普通计划与一条龙配置分两个集合），负责首次加载（两个入口复用同一次读盘）、自动保存、计划增删复制与导入、资源版本检查和运行提交。页面 VM 只保留选择、菜单和弹窗输入。`PuloniaTaskPlanDocumentViewModel` 代表一份计划：节点树、30 步快照撤销（调用方可传合并键，一条龙设置区据此把同一字段的连续输入合并为一步）、有效参数预览和保存状态。
+**Edit session. ** `PuloniaPlanEditingSession` is a DI single instance, shared by two pages: it holds all plan documents (normal plans and one-stop configuration are divided into two sets), and is responsible for first loading (two entries reuse the same disk read), automatic saving, plan addition, deletion, copy and import, resource version checking and run submission. The page VM only retains selection, menu, and popup input. `PuloniaTaskPlanDocumentViewModel` represents a plan: node tree, 30-step snapshot undo (the caller can pass the merge key, and the one-stop setting area merges the continuous input of the same field into one step), valid parameter preview and save status.
 
-**自动保存。** 一次结构或配置操作后防抖约 350 ms 写盘；每份文档有一把专用的保存门，同一计划串行写入，写入期间的新编辑继续保留，保存成功不重建树、不清空撤销历史。正常保存保持静默；只有失败才显示错误并保留草稿（`LastSaveError`），下一次编辑后重试。界面没有手动保存按钮。
+**Auto-save. ** Anti-shake takes about 350 ms to write to disk after a structure or configuration operation; each document has a dedicated save gate, and the same plan is written serially. New edits during writing will continue to be retained. Successful saving will not rebuild the tree or clear the undo history. Normal saves remain silent; only errors are displayed on failure and the draft (`LastSaveError`) is retained and will be tried again after the next edit. There is no manual save button on the interface.
 
-**坏文件。** 读不出的计划文件被跳过，进入页面时弹出提示，文件保留在磁盘上，修复后重新进入即可加载。
+**Bad files. ** Unreadable plan files are skipped, and a prompt pops up when entering the page. The file remains on the disk, and it can be loaded after repairing and re-entering.
 
-**窗口与分层。** 节点高级设置窗口的状态由 `PuloniaTaskNodeAdvancedSettingsViewModel` 按需计算（任务参数、共享设置、策略、来源的原始 JSON 与共享设置摘要）；共享设置、设置方案管理、路线 CD、运行预览和 JS 脚本设置等窗口由视图层 `PuloniaTaskSettingsDialogs`（接口 `IPuloniaTaskSettingsDialogs`）创建，文档 VM 不创建窗口、不读全局配置（“从全局配置创建”方案只在视图层读取 `AllConfig`）。参数中文名只有 `PuloniaTaskFieldNames` 一份；节点结果的解释在 `PuloniaTaskResultInterpreter`，运行与子树状态归类在 `PuloniaTaskRunClassifier`。仍存在的越界见[总览的已知偏差](README.md#已知偏差)。
+**Window and layering. ** The status of the node advanced settings window is calculated on demand by `PuloniaTaskNodeAdvancedSettingsViewModel` (original JSON of task parameters, shared settings, policies, sources and shared settings summary); windows such as shared settings, setting scheme management, route CD, run preview and JS script settings are created by the view layer `PuloniaTaskSettingsDialogs` (interface `IPuloniaTaskSettingsDialogs`). The document VM does not create windows and does not read the global configuration (the "Create from global configuration" scheme is only read in the view layer `AllConfig`). There is only one Chinese name of the parameter in `PuloniaTaskFieldNames`; the explanation of the node result is in `PuloniaTaskResultInterpreter`, and the running and subtree status is classified in `PuloniaTaskRunClassifier`. The transgression that still exists [known deviation of the overview](README.md#已知偏差).
 
-## 任务计划页
+## Task planning page
 
-### 计划列表
+### Plan list
 
-右键新建、重命名、复制、删除、重新加载，双击或 `F2` 重命名。新建时弹窗填写名称并选择设置方案（默认不使用方案），所选方案挂在计划根节点上，取消不创建计划。拖拽排序的结果写入 `plan-order.json`，不改计划内容和修订号。计划卡片在名称下显示计划根节点的设置方案（未使用、方案名或方案缺失警示），不显示修订号。每张计划卡片有“新执行此计划”按钮（默认不限时，不续跑历史），有待更新资源时显示“更新此计划任务资源”，命令都显式携带该卡片的计划。
+Right-click to create, rename, copy, delete, reload, double-click or `F2` rename. When creating a new plan, a pop-up window will pop up to fill in the name and select the setting plan (the plan is not used by default). The selected plan is hung on the plan root node. If canceled, the plan will not be created. The result of drag-and-drop sorting is written as `plan-order.json` without changing the plan content and revision number. The plan card displays the setting plan of the plan root node under the name (unused, plan name, or plan missing warning), and does not display the revision number. Each plan card has a "newly execute this plan" button (default is not time-limited and does not continue running history). When resources are to be updated, "Update this planned task resource" is displayed. All commands explicitly carry the plan of this card.
 
-### 运行账户与运行于
+### Running account and running on
 
-- 右侧计划标题旁有“运行账户”，规则与新一条龙相同，见[运行账户](#运行账户)。
-- 主实例有子实例在线时显示“运行于”，规则见[运行于](#运行于)。
+- There is "Running Account" next to the plan title on the right, the rules are the same as the new one-stop, see [Running Account](#运行账户).
+- When the main instance has sub-instances online, "Running on" is displayed. See [Running on](#运行于) for the rules.
 
-### 任务树
+### Task tree
 
-- 树直接展示 `RootTask.Children`，不重复显示根节点。空白处右键的新增、粘贴和引用固定追加到当前计划根级；在节点上右键时，分组向组内添加，叶子插在其后。
-- 节点右键菜单：编辑配置（`F2`、双击）、共享设置…、添加分组、添加独立任务、添加地图追踪 / JS 脚本 / 录制回放 / Shell / 进程内 C# 任务、引用已有任务计划…、复制子树（`Ctrl+C`）、粘贴（`Ctrl+V`）、删除（`Delete`）、撤销上次编辑（`Ctrl+Z`）、启用全部子任务、更新此任务资源…。Shell 与进程内 C# 常驻菜单，是否只在开发模式显示待定 D14。
-- 右键先选中鼠标所在节点；`ContextMenu` 通过绑定代理访问页面命令，所有新增、粘贴和引用命令显式携带目标节点，并通过该节点所属文档修改数据。
-- 树空白处右键另有“计划共享设置…”（编辑计划根，传给全部任务）和“设置方案…”；计划卡片右键菜单提供同样两项。
-- 节点行尾的共享设置标记：挂了方案时显示方案名（方案缺失时用警示色并显示“方案缺失”），本节点有覆盖时显示设置图标和覆盖项数；悬停列出方案和覆盖的设置项与值。
-- 拖拽以插入线或分组高亮反馈位置，禁止形成环路。
-- 固定重复不是任务类型：在分组配置中填写 1—10000 的“执行次数”，不改变树结构。
-- 分组关闭时整棵子树不执行，但不改写子节点自己的开关；“启用全部子任务”是独立命令。
+- The tree displays `RootTask.Children` directly without repeating the root node. Add, paste and reference by right-clicking in the blank space are fixed to the root level of the current plan; when right-clicking on a node, the group is added to the group and the leaves are inserted after it.
+- Node right-click menu: Edit configuration (`F2`, double-click), share settings..., add group, add independent task, add map tracking / JS script / recording playback / Shell / in-process C# Task, reference existing task plan..., copy subtree (`Ctrl+C`), paste (`Ctrl+V`), delete (`Delete`), undo last edit (`Ctrl+Z`), enable all subtasks, update this task resource.... Shell and in-process C# resident menu, whether it will only be displayed in development mode is to be determined D14.
+- Right-click to select the node where the mouse is located; `ContextMenu` Access page commands through binding agents. All new, paste and reference commands explicitly carry the target node and modify the data through the document to which the node belongs.
+- Right-click on the blank space of the tree and there are "Plan Sharing Settings..." (edit the plan root and pass it to all tasks) and "Set Plan..."; the right-click menu of the plan card provides the same two items.
+- Shared settings mark at the end of the node line: the program name is displayed when the program is suspended (a warning color is used when the program is missing and "scheme is missing" is displayed). When the node is covered, the setting icon and the number of coverage items are displayed; hovering lists the setting items and values ​​of the program and coverage.
+- Drag to insert lines or group highlighted feedback locations to prevent loops.
+- Fixed repetition is not a task type: fill in the "number of executions" from 1 to 10000 in the group configuration without changing the tree structure.
+- When the group is closed, the entire subtree will not be executed, but the subnode's own switch will not be rewritten; "Enable all subtasks" is an independent command.
 
-### 节点配置
+### Node configuration
 
-双击、`F2` 或“编辑配置…”打开统一的节点设置弹窗，可编辑名称、启用、执行次数、资源版本、任务参数、策略和引用来源。任务参数按能力 Schema 生成表单，共享设置绑定的参数不在表单中出现；JS 的 `settings` 通过“脚本自定义设置”卡片的按钮打开独立窗口（`PuloniaJsScriptSettingsDialog`），按脚本自己的 `settings_ui` 生成表单，确认后立即生效并可撤销。分组、计划根、引用和使用共享设置的叶子显示“共享设置”卡片：摘要为所挂方案和本节点修改的项数，按钮打开共享设置窗口。高级区直接暴露任务参数、共享设置、策略、来源四段 JSON（来源 JSON 能改变节点种类），是否只在开发者模式显示待定 D10。
+Double-click, `F2` or "Edit Configuration..." to open the unified node settings pop-up window, where you can edit the name, activation, execution times, resource version, task parameters, strategy and reference sources. The task parameters are generated according to the capability schema, and the parameters bound to the shared settings do not appear in the form; JS `settings` opens an independent window (`PuloniaJsScriptSettingsDialog`) through the button of the "Script Custom Settings" card, and the form is generated according to the script's own `settings_ui`, which takes effect immediately after confirmation and can be revoked. The leaves of the group, plan root, reference and use shared settings display the "Shared Settings" card: the summary is the number of items modified by the attached plan and this node, and the button opens the Shared Settings window. The advanced area directly exposes four JSON sections of task parameters, sharing settings, policies, and sources (the source JSON can change the node type). Whether it will only be displayed in developer mode is pending D10.
 
-### 共享设置与设置方案
+### Shared settings and settings plan
 
-规则见[有效参数解析规则](model.md#有效参数解析规则)，设计见[共享设置与设置方案](proposals/shared-settings.md)。
+See [Effective Parameter Parsing Rules](model.md#有效参数解析规则) for rules and [Shared Settings and Setting Plans](proposals/shared-settings.md) for design.
 
-- **共享设置窗口**（`PuloniaSharedSettingsWindow`，模态）：左侧类别导航，右侧设置项卡片，每项显示当前有效值、来源（默认、计划、分组「…」、方案「…」（分组「…」）、本节点）和值的来历（悬停）。修改即时写入节点并自动保存，同一节点同一项的连续输入合并为一次撤销。
-- 窗口顶部选择方案、“另存为方案”（带上原方案内容，改用新方案后有效值不变）和“管理方案”；支持搜索、只看本节点修改、显示高级项、单项恢复继承、全部恢复继承、移除与继承值相同的覆盖。依赖条件不满足的项禁用并说明原因。
-- 分组的类别标题下显示受影响的任务数；叶子只列出其能力使用的设置项，能力没有绑定的叶子不提供共享设置入口。
-- **设置方案管理窗口**（`PuloniaSettingsProfileManagerWindow`）：新建、复制、重命名、删除、从全局配置创建（按条件选队，并取当前全局自动战斗与地图追踪条件配置中与默认值不同的项，即旧调度器未启用配置组设置时的行为；之后修改全局配置不影响方案）。方案内容在草稿上编辑，显式保存或放弃；保存被使用的方案前列出受影响的节点并确认。仍被已保存计划使用的方案不能删除，列出使用位置。
+- **Shared settings window** (`PuloniaSharedSettingsWindow`, modal): Category navigation on the left, settings card on the right, each item displays the current valid value, source (default, plan, group "...", plan "..." (group "..."), this node) and the origin of the value (hover). Modifications are written to the node immediately and saved automatically. Continuous inputs of the same item on the same node are merged into one undo.
+- Select the plan at the top of the window, "Save as plan" (bring the original plan content, the effective value will not change after switching to the new plan) and "Manage plan"; support search, see only modifications of this node, display advanced items, restore inheritance of a single item, restore inheritance of all, and remove overrides with the same inherited value. Items whose dependency conditions are not met are disabled and the reasons are explained.
+- The number of affected tasks is displayed under the grouped category heading; leaves only list the setting items used by their capabilities, and leaves with unbound capabilities do not provide access to shared settings.
+- **Set Plan Management Window** (`PuloniaSettingsProfileManagerWindow`): New, copy, rename, delete, create from global configuration (select teams according to conditions, and take the items in the current global automatic battle and map tracking condition configuration that are different from the default values, that is, the behavior when the old scheduler does not enable configuration group settings; subsequent modifications to the global configuration will not affect the plan). The solution content is edited on the draft, explicitly saved or discarded; affected nodes are listed and confirmed before saving the used solution. Schemes that are still used by saved plans cannot be deleted and are listed where they are used.
 
-### 复制、粘贴与引用（US-12）
+### Copy, paste and quote (US-12)
 
-- 跨计划复制子树保留任务参数（数组、布尔、null 与数值类型不变）、每个节点的共享设置和所挂方案，为每个节点生成新 ID；不复制触发器或历史进度。
-- 粘贴位置的外层共享设置可能不同，粘贴前显示有效值差异，并提供“保留当前有效设置”：把与复制来源外层不同的设置项写到粘贴的子树根上（根节点自身或其方案已设置的项不写）。
-- 跨分组拖动后若有任务的有效共享设置改变，页面底部显示非模态提示“移动后 N 个任务的 M 项设置已改变”：“查看”展开逐项明细，“保留原值”把移动前的值写到被移动的子树根上并与移动合为一步撤销，“忽略”接受新位置的继承。移动后已有其他编辑或撤销时，“保留原值”不再写入；切换计划时提示关闭。
-- 删除、拖动、批量添加各为一次可撤销编辑；撤销只作用于配置，不撤销已发生的游戏操作。
-- 引用候选是会话中的其他普通计划，不以是否已保存过滤。目标计划仍在自动保存防抖中时，先完成其保存再建立引用，保存失败则不建立。添加前检查直接和间接依赖，拒绝形成循环。
+- Copying subtrees across plans preserves task parameters (arrays, booleans, null and numeric types unchanged), shared settings and hooked scenarios for each node, and generates new IDs for each node; does not copy triggers or historical progress.
+- The outer shared settings at the pasting location may be different. Valid value differences are displayed before pasting, and "Keep current effective settings" is provided: Setting items that are different from those in the outer layer from which the copy is made are written to the root of the pasted subtree (items already set by the root node itself or its scheme are not written).
+- If the effective shared settings of a task are changed after dragging across groups, a non-modal prompt "M settings of N tasks have been changed after the move" is displayed at the bottom of the page: "View" to expand item-by-item details, "Keep original value" to write the value before the move to the root of the moved subtree and undo it in one step with the move, and "Ignore" to accept the inheritance of the new location. If there are other edits or undoes after the move, "Keep original value" will no longer be written; when switching plans, the prompt will be closed.
+- Deleting, dragging, and batch adding are each one-time undoable edits; undo only affects configuration and does not undo game operations that have occurred.
+- Reference candidates are other normal plans in the session, not filtered by whether they are saved or not. When the target plan is still being automatically saved and stabilized, the save must be completed before the reference is created. If the save fails, the reference will not be created. Check direct and indirect dependencies before adding and reject loops.
 
-### 资源更新
+### Resource update
 
-- 资源名称后显示更新标签：声明版本号不同时显示 `1.1 → 1.2`；版本号相同、缺失或不可读但资源指纹变化时显示“有更新”；读取失败显示“资源不可用”，悬停看原因。JS、路线、录制回放、目录引用和计划引用都参与检查，重复引用只算一次。
-- 进入页面、手动刷新和提交运行前检查一次；页面可见期间每 10 秒复查，仓库同步事件只检查引用该仓库的节点；离开页面停止。检查按仓库批量读取，不增加计划修订。
-- 计划列表头部三个图标按钮：“一键同步并更新”（同步全部计划实际引用的仓库再更新所有可用资源，不同步没有引用的仓库）、“更新所有任务计划”、“检查任务资源更新”。合并为一个入口待定 D13。
-- 确认更新前重新核对候选集合；按计划合并为一次可撤销的修改并保存。单项失败不阻止其他项。保存失败时新版本留在草稿中并显示 `LastSaveError`，可撤销或稍后重试，不自动回滚。
-- 参数、开关和已有执行记录不变；禁用的任务仍可查看和更新。
-- 提交运行时，启用中的本地路径资源若有未确认的更新，拒绝提交。
+- An update label is displayed after the resource name: `1.1 → 1.2` is displayed when the statement version number is different; "Update" is displayed when the version number is the same, missing or unreadable but the resource fingerprint changes; "Resource Unavailable" is displayed when reading fails, hover to see the reason. JS, routes, recording playback, directory references and plan references are all involved in the check, and repeated references are only counted once.
+- Check once before entering the page, manually refreshing and submitting the run; review every 10 seconds while the page is visible, and the warehouse synchronization event only checks the nodes that reference the warehouse; stop when leaving the page. Checks are read in batches by warehouse without adding plan revisions.
+- There are three icon buttons at the head of the plan list: "One-click synchronization and update" (synchronize all warehouses actually referenced by the plan and then update all available resources, and do not synchronize warehouses that are not referenced), "Update all task plans", "Check task resource updates". Merged into one entrance pending D13.
+- Recheck the candidate set before confirming the update; merge it into one reversible modification as planned and save it. Failure of a single item does not prevent other items. When saving fails, the new version remains in the draft and displays `LastSaveError`. It can be undone or retried later without automatic rollback.
+- Parameters, switches and existing execution records remain unchanged; disabled tasks can still be viewed and updated.
+- When submitting a run, if there are unconfirmed updates to the enabled local path resources, the submission will be rejected.
 
-JS 的资源指纹只读取项目根目录的 `manifest.json` 和 `main.js`，其他文件（模块、`packages`、`settings_ui`、README、assets、运行数据）变化都不提示更新（改用项目子树身份待定 D11）。两个必需文件缺失或不可读时显示资源不可用，不能确认部分或空版本。
+The resource fingerprint of JS only reads `manifest.json` and `main.js` in the project root directory. Changes in other files (modules, `packages`, `settings_ui`, README, assets, and running data) will not prompt for updates (the project subtree identity is to be determined D11 instead). Resource Unavailable is displayed when two required files are missing or unreadable, and partial or empty versions cannot be confirmed.
 
-## 新一条龙页
+## New one-stop page
 
-### 布局
+### Layout
 
-- **左列**：上方开始、停止和“更多”按钮，其下是平面任务清单。每行有拖拽图标、状态点、任务名和开关；清单只支持根级排序，分组和引用各占一行，不能拖入分组内部。
-- **右列**：“配置”标题、“运行账户”按钮、配置下拉框（只列 `purpose` 为 OneDragon 的计划）及新增、重命名、删除；下方只展示左侧选中任务的设置，用 `ui:CardControl` / `ui:CardExpander` 呈现，战斗对象为嵌套卡片，树脂优先级为有序下拉框。不提供按星期覆盖参数或跳过的每周安排。
-- 主实例有子实例在线时显示“运行于”，可多选执行实例，见[运行于](#运行于)。
-- 主页面不放页签、计划侧栏、树/卡片切换或按类型划分的大工具栏。
+- **Left Column**: Start, Stop and More buttons above, flat task list below. Each row has a drag icon, status point, task name and switch; the list only supports root-level sorting, groups and references each occupy one line, and cannot be dragged into a group.
+- **Right column**: "Configuration" title, "Run Account" button, configuration drop-down box (only column `purpose` is OneDragon's plan) and adding, renaming, and deleting; below only the settings of the selected task on the left are displayed, presented with `ui:CardControl` / `ui:CardExpander`, the combat object is a nested card, and the resin priority is an ordered drop-down box. There is no provision for overriding parameters by week or skipping weekly schedules.
+- When the main instance has sub-instances online, "Running on" is displayed. Multiple execution instances can be selected, see [Running on](#运行于).
+- The main page does not include tabs, plan sidebars, tree/card switching, or large toolbars divided by type.
 
-“更多”菜单：引用已有任务计划…、添加任务、执行记录、管理账户（跳转到账户页）、定时与热键、撤销最近编辑、配置共享设置…（配置根节点，传给清单中的全部任务）、设置方案…、导入旧配置、查看导入报告。删除“显示账号切换步骤”。任务卡片右键：引用已有任务计划…、添加任务、删除任务。
+"More" menu: Reference existing task schedules..., add tasks, execution records, manage accounts (jump to the account page), timing and hotkeys, undo recent edits, configure shared settings... (configure the root node and pass it to all tasks in the list), set plans..., import old configurations, view import reports. Delete "Show account switching steps". Right-click on the task card: reference existing task plan..., add task, delete task.
 
-清单行在开关前显示与任务树相同的共享设置标记（设置图标与覆盖项数，悬停看明细）。选中分组、引用或使用共享设置的任务时，右侧设置区显示“共享设置”卡片，摘要为方案和本任务修改的项数，点击打开共享设置窗口；没有内嵌编辑器。
+The list row displays the same shared settings mark as the task tree in front of the switch (setting icon and number of overlay items, hover to see details). When a task that is grouped, referenced or uses shared settings is selected, the "Shared Settings" card is displayed in the settings area on the right. The summary is the plan and the number of items modified by this task. Click to open the shared settings window; there is no inline editor.
 
-新建一条龙配置默认按旧顺序包含 8 项：领取邮件、合成树脂、自动秘境、自动首领讨伐、自动幽境危战、自动地脉花、领取每日奖励、领取尘歌壶奖励（由能力说明的 `OneDragonOrder` 生成）。清单可加入所有已注册任务类型和已有普通计划，可重复添加、增删和排序。
+The default configuration of a new dragon contains 8 items in the old order: receiving mail, synthetic resin, automatic secret realm, automatic boss crusade, automatic underworld battle, automatic leyline flower, receiving daily rewards, and receiving Dust Song Pot rewards (generated by `OneDragonOrder` in the ability description). All registered task types and existing common plans can be added to the list, and can be added, deleted, and sorted repeatedly.
 
-### 状态点
+### Status Point
 
-状态由 `PuloniaTaskRunClassifier` 按该行子树最近一次运行的节点结果归类，颜色使用主题语义资源：
+The status is classified by `PuloniaTaskRunClassifier` according to the node result of the latest run of the row subtree, and the color uses the theme semantic resource:
 
-| 状态 | 文字 | 主题资源 |
+| Status | Text | Theme Resources |
 | --- | --- | --- |
-| NotRun | 尚未执行 | `TextFillColorTertiaryBrush` |
-| SkippedOrStopped | 已跳过或停止 | `TextFillColorTertiaryBrush` |
-| Running | 执行中 | `AccentFillColorDefaultBrush` |
-| Failed | 执行失败 | `SystemFillColorCriticalBrush` |
-| NeedsVerification | 待核验 | `SystemFillColorCautionBrush` |
-| Completed | 已完成 | `SystemFillColorSuccessBrush` |
+| NotRun | Not executed yet | `TextFillColorTertiaryBrush` |
+| SkippedOrStopped | Skipped or stopped | `TextFillColorTertiaryBrush` |
+| Running | Executing | `AccentFillColorDefaultBrush` |
+| Failed | Execution failed | `SystemFillColorCriticalBrush` |
+| NeedsVerification | To be verified | `SystemFillColorCautionBrush` |
+| Completed | Completed | `SystemFillColorSuccessBrush` |
 
-### 右侧设置即时生效
+### The settings on the right take effect immediately
 
-- 专属视图与通用卡片的每次输入立即换算为该节点的显式参数并自动保存：修改的字段写入新值，改回原值的字段恢复打开设置区时的显式值或继承状态，其他显式参数不变。对象字段的写回方式见[有效参数解析规则](model.md#合并语义)。
-- 写入前按能力 Schema 校验。无法解析的输入（如逐字输入中的不完整内容）只跳过该字段，并在设置区提示“以下输入未生效，仍使用上次的值”；整体 Schema 校验失败时本次修改都不生效。
-- 同一组字段的连续输入合并为一次撤销，换字段另起一步。没有“应用设置”和“重置草稿”，恢复修改用撤销。
-- 设置区只在选中行变化、撤销或其他入口改写该节点参数时重建，自身提交不重建，不打断输入焦点。
-- 开始运行直接使用已生效的参数；未生效的无效输入不阻止运行。名称和执行次数同样即时生效。
-- 高级设置窗口只保留来源、继承、共享设置入口和原始 JSON，不再重复一套参数表单。
+- Each input of the exclusive view and general card is immediately converted to the explicit parameter of the node and automatically saved: the modified field is written with a new value, and the field changed back to the original value restores the explicit value or inherited state when the setting area is opened, and other explicit parameters remain unchanged. See [Valid parameter parsing rules](model.md#合并语义) for the write-back method of object fields.
+- Verify according to capability Schema before writing. Input that cannot be parsed (such as incomplete content in verbatim input) only skips this field, and prompts "The following input is not valid, and the last value is still used" in the settings area; when the overall Schema verification fails, this modification will not take effect.
+- Continuous inputs in the same group of fields are combined into one undo, and another step is started when changing fields. There is no "Apply Settings" and "Reset Draft", and you can use Undo to restore changes.
+- The settings area is only rebuilt when the selected row is changed, undoed, or other entries rewrite the node parameters. It is not rebuilt when submitted by itself, and the input focus is not interrupted.
+- Start running directly using the parameters that have taken effect; invalid input that has not taken effect does not prevent the operation. The name and execution count also take effect immediately.
+- The advanced settings window only retains the source, inheritance, shared setting entries and original JSON, and no longer repeats a set of parameter forms.
 
-### 运行账户
+### Running account
 
-- 任务计划页和新一条龙页的计划标题旁都有“运行账户”按钮，可选跟随当前账户（默认）或指定账户。指定账户的下拉框只列出填写了 UID 的账户。账户目录只有一个账户、且计划为跟随当前账户时不显示。
-- 指定的账户不在目录中或没有 UID 时，提示重新选择。
-- 指定账户的一条龙，清单首位显示不可拖拽、不可删除的“切换账户”准备项。删除“显示账号切换步骤”，指定账户的计划总是显示这一项。
-- 计划指定了账户，而执行实例是云原神、且其当前账户不是该账户时，提交前提示，例如“云原神 A 的当前账户是乙，云原神实例不能切换到丙。”用户坚持提交时，运行开局读到的 UID 不是目标账户，又不能切换，进入待处理。
-- 规则见[多账户 · 运行账户设置](accounts.md#运行账户设置)。
+- There is a "Run Account" button next to the plan title on the task planning page and the new one-stop page. You can choose to follow the current account (default) or specify the account. The drop-down box for the specified account only lists accounts with UIDs filled in. It is not displayed when the account directory has only one account and is planned to follow the current account.
+- When the specified account is not in the directory or does not have a UID, you will be prompted to reselect it.
+- A one-stop service for specifying accounts, with the "Switch Account" preparation item that cannot be dragged or deleted displayed at the top of the list. Delete "Show account switching steps" and the plan for the specified account will always display this item.
+- When the plan specifies an account, and the execution instance is Yuanyuanshen, and its current account is not that account, a prompt is displayed before submission, for example, "The current account of Yuanyuanshen A is B, and the Yuanyuanshen instance cannot be switched to C." When the user insists on submitting, the UID read during the deployment is not the target account, and cannot be switched, and it enters the pending process.
+- See [Multiple Accounts · Run Account Settings](accounts.md#运行账户设置) for rules.
 
-### 运行于
+### Runs on
 
-主实例在有子实例在线时显示“运行于”，改为多选：
+The main instance displays "Running on" when there are sub-instances online. Change it to multiple selection:
 
-- 每项显示实例名和当前账户，如“云原神 · 小号A — 乙”，账户可以就地修改。
-- 指定账户的计划只能选一个实例，默认选中当前账户就是该账户的实例。
-- 跟随当前账户的计划可以选多个实例，每个实例各提交一次运行。
-- 提交前检查账户重复：目标实例的当前账户与正在运行的账户重复，或几个选中实例的当前账户相同时，弹出提示，列出各实例和它们的账户下拉框，可以直接修改，也可以新增账户。见[多账户 · 账户占用](accounts.md#账户占用)。实际做法：提示只说明问题，用户可以坚持提交；选“否”后展开“运行于”，在每项的账户下拉框里修改各实例的当前账户，没有单独的带账户编辑的对话框（[统筹设计第 15 节](../instance-account-model.md#15-实施记录)）。
-- 选中子实例时，主实例一步下发整次运行（`pulonia.run.submit`），子实例自己准备快照、排队、确定运行账户和执行，见[跨实例执行（一步下发）](execution.md#跨实例执行一步下发)。
+- Each item displays the instance name and current account, such as "Yun Yuanshen·Small A — B", and the account can be modified on the spot.
+- Only one instance can be selected for the plan of a specified account. By default, the current account selected is the instance of this account.
+- You can select multiple instances to follow the plan of the current account, and submit each instance to run once.
+- Check account duplication before submission: When the current account of the target instance is the same as the running account, or the current accounts of several selected instances are the same, a prompt will pop up listing each instance and their account drop-down box, which can be modified directly or a new account can be added. See[多账户 · 账户占用](accounts.md#账户占用). Actual approach: The prompt only explains the problem, and the user can insist on submitting; select "No" and expand "Run on", and modify the current account of each instance in the account drop-down box of each item. There is no separate dialog box with account editing ([统筹设计第 15 节](../instance-account-model.md#15-实施记录)).
+- When the sub-instance is selected, the main instance delivers the entire run (`pulonia.run.submit`) in one step, and the sub-instance prepares snapshots, queues, determines the running account and executes by itself, see [Cross-instance execution (one-step delivery)](execution.md#跨实例执行一步下发).
 
-### 次级窗口
+### Secondary window
 
-- **定时与热键**：与任务计划页共用 `PuloniaTaskTriggerView` 与 `PuloniaPlanTriggersViewModel`，每次打开新建一个触发设置 VM 直接编辑共享文档，关闭时释放，不克隆页面 VM。
-- **执行记录**：使用独立的 `PuloniaTaskHistoryViewModel` 实例，只显示当前配置，不影响全局执行记录页的筛选。
-- **导入旧配置**：见[重构与迁移](migration.md#旧数据导入)。
+- **Scheduling and Hotkeys**: Shared with the task schedule page `PuloniaTaskTriggerView` and `PuloniaPlanTriggersViewModel`, each time you open a new trigger setting VM to directly edit the shared document, it will be released when it is closed, and the page VM will not be cloned.
+- **Execution Record**: Using an independent `PuloniaTaskHistoryViewModel` instance, only the current configuration is displayed and does not affect the filtering of the global execution record page.
+- **Import old configuration**: see [Refactoring and Migration](migration.md#旧数据导入).
 
-## 触发设置
+## Trigger settings
 
-两页共用 `PuloniaTaskTriggerView`：
+Two pages share `PuloniaTaskTriggerView`:
 
-- 卡片上的开关直接启用或停用并保存，不提交右侧尚未保存的草稿；启用“停止当前”策略需要二次确认。
-- 右侧是独立草稿，显式保存或取消。“新增定时触发”与“新增快捷键触发”（默认键鼠监听 `F8`）；列表支持右键删除。
-- “补触发”复选框只对定时触发器显示；热键模式切换时清空原键值，重新捕获后保存。
-- 删除普通计划的“账号参数资料”下拉框和一条龙的“运行账号”说明。触发器使用计划的运行账户设置，不能覆盖。
-- 定时触发器有“执行实例”多选：主实例、桌面分身，以及已建立的各云原神实例（列出全部实例名，不要求在线）。为空时只在主实例执行。计划指定了账户时变为单选。说明文字：“到点时由执行实例自己检查并运行，实例需要开着；没开时，启动后按补触发规则处理。”
-- 热键触发器不显示“执行实例”，说明文字：“计划热键只在主实例生效。”
-- 选了多个执行实例时，保存前检查这些实例的当前账户是否重复，规则同[运行于](#运行于)。有问题时只弹出说明，用户可以坚持保存。
-- 计划指定了账户、执行实例是云原神，且该云原神实例的当前账户不是这个账户时，保存前提示：“云原神实例不能切换账户，到点时需要该实例登录着乙。”
-- 新建触发器时，计划指定了账户就默认取该账户的服务器时区，否则默认 `UtcPlus8`。
-- 触发状态按执行实例分别显示：本实例负责的部分显示实时状态；其他实例负责的部分每 10 秒读取一次，只显示上次触发时间和是否在线，例如“云原神 · 小号A：在线，已处理到 04:30；云原神 · 小号B：未运行”。游标在提交、合并和遗漏时都会前移，所以从其他实例看不出那一次是否真的提交了运行，要看执行记录。执行实例已被删除时显示“执行实例不存在”。
-- 触发规则见[触发与热键](scheduling.md)。
+- The switch on the card can be directly enabled or disabled and saved without submitting unsaved drafts on the right; enabling the "Stop Current" policy requires a second confirmation.
+- On the right is an independent draft, save or cancel explicitly. "Add scheduled trigger" and "Add shortcut key trigger" (default keyboard and mouse monitoring `F8`); the list supports right-click deletion.
+- The "Complement Trigger" checkbox is only displayed for scheduled triggers; the original key value is cleared when the hotkey mode is switched, and is saved after recapture.
+- Delete the "Account Parameter Information" drop-down box and the one-stop "Run Account" description of the ordinary plan. Triggers use the plan's running account settings and cannot be overridden.
+- The scheduled trigger has "execution instance" multiple selection: main instance, desktop clone, and each created Yuanshin instance (all instance names are listed, and online is not required). When empty, it will only be executed on the main instance. Changes to single selection when the plan specifies an account. Description text: "When the point is reached, the execution instance will check and run it by itself. The instance needs to be open; if it is not open, it will be processed according to the supplementary triggering rules after startup."
+- The hotkey trigger does not display "Execution instance", and the description text: "Scheduled hotkeys only take effect in the main instance."
+- When multiple execution instances are selected, check whether the current accounts of these instances are duplicated before saving. The rules are the same as [Run on](#运行于). When there is a problem, only a description will pop up, and the user can insist on saving.
+- When the plan specifies an account, the execution instance is Yuanyuanshen, and the current account of the Yuanyuanshen instance is not this account, it will prompt before saving: "The Yuanyuanshen instance cannot switch accounts, and the instance needs to be logged in to B at the end."
+- When creating a new trigger, if the account is specified in the plan, the server time zone of the account will be taken by default, otherwise it will default to `UtcPlus8`.
+- The trigger status is displayed separately by execution instance: the part responsible for this instance displays the real-time status; the part responsible for other instances is read every 10 seconds, and only the last trigger time and whether it is online are displayed, for example, "Yun Yuanshen · Trumpet A: online, processed until 04:30; Yunyuan Shen · Trumpet B: not running." The cursor will move forward during submission, merge and omission, so it cannot be seen from other instances whether the operation was actually submitted at that time. It depends on the execution record. "Execution instance does not exist" is displayed when the execution instance has been deleted.
+- See [Triggering and Hotkeys](scheduling.md) for triggering rules.
 
-## 执行记录
+## Execution record
 
-列出所有实例的排队、运行中和已归档的运行：已结束的运行从共享的历史目录读取，排队和运行中的运行只读各实例的 `state.json`。其他实例的变化每 5 秒比较一次修改标记，有变化才重新读取。全局执行记录页删除“路线 CD”页签，一条龙执行记录窗口同样不再有这个页签，路线 CD 统一在[账户页](#账户页)查看。
+Lists queued, running, and archived runs for all instances: ended runs are read from the shared history directory, queued and running runs read only `state.json` of each instance. Changes in other instances are compared with modification marks every 5 seconds, and are re-read only if there are any changes. The "Route CD" tab has been deleted from the global execution record page. This tab is no longer available in the one-stop execution record window. Route CD can be viewed in [Account page](#账户页).
 
-- 列表增加“实例”和“账户”两列。只有一个账户时隐藏账户列；没有子实例的运行记录时隐藏实例列。UID 比对不一致的运行用提示色标出。
-- 详情的“运行信息”显示执行实例和运行账户，例如“乙 · 本实例当前账户 · UID 一致”“丙 · 计划指定 · 已核验 UID”“甲 · 本实例当前账户 · 游戏中读到尾号 2222”。另显示来源、触发器与执行范围、节点结果、本次完成的路线（原“已确认事实”）和下次可执行时间。
-- 停止运行：每个实例只能停止本实例的运行；主实例还可以停止自己下发的运行。
-- 续跑只从执行记录发起：“继续上次”或“从选中节点开始”；包含未核验结果或显式起点时要求确认，见[续跑](execution.md#续跑)。续跑在发起续跑的实例中执行，运行账户按[多账户 · 续跑](accounts.md#续跑)确定。
+- Added "Instance" and "Account" columns to the list. Hide the account column when there is only one account; hide the instance column when there are no running records of sub-instances. Runs with inconsistent UID comparisons are highlighted with a prompt color.
+- The "Running Information" of the details displays the execution instance and running account, such as "B · The current account of this instance · The UID is consistent" "C · Plan specified · Verified UID" "A · The current account of this instance · The last number read in the game is 2222". It also displays the source, trigger and execution scope, node results, completed route (original "confirmed fact") and next execution time.
+- Stop running: Each instance can only stop the running of its own instance; the master instance can also stop the running of its own.
+- Resume running is only initiated from the execution record: "continue last time" or "start from the selected node"; confirmation is required when unverified results or explicit starting points are included, see [续跑](execution.md#续跑). The continuation is executed in the instance that initiated the continuation, and the running account is determined by [多账户 · 续跑](accounts.md#续跑).
 
-## 账户页
+## Account page
 
-账户页取代 `PuloniaGenshinAccountsWindow`，所有实例都显示。规则见[多账户](accounts.md)。
+The Account page replaces `PuloniaGenshinAccountsWindow` and is displayed in all instances. See [Multiple Accounts](accounts.md) for rules.
 
-- **顶部：本实例当前账户**，带下拉框，可以直接修改。
-- **左侧：账户列表。** 每行显示：
-  - 名称和 UID 尾号。
-  - 作为哪些实例的当前账户，如“主实例、云原神 · 小号A”。
-  - 是否正在运行，如“运行中 · 云原神 · 小号A”。
-  - 是否可以自动切换（是否有登录资料）。
-- 列表上方是“新增账户”：填写名称、UID 和服务器，UID 可以从当前游戏读取（要求本实例游戏停在主界面）。
-- **右侧：账户详情，分为五页。**
-  - 概况：名称、UID、服务器、作为哪些实例的当前账户、最近一次运行，以及指定了该账户的计划（点击跳转）。
-  - 登录资料：原账号管理窗口的全部内容（采集或导入图片、列表文字、密码），另加“测试切换”。测试切换在本实例取得游戏租约，切换到该账户并核验 UID，成功后把本实例当前账户改为该账户。云原神实例中这个按钮不可用，提示“云原神实例不能切换账户”。
-  - 路线 CD：原“路线 CD”总览，固定为所选账户，可按计划、状态、关键词筛选，可清除记录，见[路线 CD](#路线-cd)。
-  - 首领领奖：各计划节点在本重置周期内的领奖次数。
-  - 狛荷屋：跳转到狛荷屋页面并选中该账户。没有 UID 时提示先填写。
-- **账户操作菜单**：改名、调整顺序、删除账户。删除前列出将一并删除的账户进度、凭据、账户图片和狛荷屋记录并确认；拒绝删除的情况见[多账户 · 账户资料](accounts.md#账户资料)。
-- **保存方式**：账户详情（名称、UID、服务器、登录资料）是草稿，点“保存”后一次保存，沿用原账号管理窗口的修订号检查和“先存目录、后写凭据”的顺序。本实例当前账户的修改立即保存。
-- **只有一个账户时**，列表收起，直接显示“我的账户”的详情，“新增账户”按钮仍在页首。页首说明：“只有一个账号时不需要任何设置。有多个账号时，在这里添加账户，并在标题栏选择每个实例当前运行的账户。”
-- 原新一条龙“更多 → 账号管理”和“切换账号”面板里的“管理账号与登录资料”按钮，都改为跳转到账户页。狛荷屋页的“新增 UID”改为“管理账户”，同样跳转到这里，见[多账户 · 与狛荷屋的关系](accounts.md#与狛荷屋的关系)。
+- **Top: The current account of this instance**, with a drop-down box, which can be modified directly.
+- **Left side: Account list. ** Each line displays:
+  - Name and UID tail number.
+  - As the current account of which instances, such as "main instance, Yunyuanshen·Small A".
+  - Whether it is running, such as "Running·Yun Yuanshen·Small A".
+  - Whether automatic switching is possible (whether there is login information).
+- Above the list is "New Account": fill in the name, UID and server. The UID can be read from the current game (this example game is required to stop on the main interface).
+- **Right side: Account details, divided into five pages. **
+  - Overview: name, UID, server, current account for which instances, last run, and schedule that specified the account (click to jump).
+  - Login information: All contents of the original account management window (collecting or importing pictures, list text, passwords), plus "test switching". Test the switch to obtain the game lease in this instance, switch to the account and verify the UID. After success, change the current account of this instance to this account. This button is unavailable in the Yuanyuanshen instance, and the message "The Yuanyuanshen instance cannot switch accounts."
+  - Route CD: The original "Route CD" overview, fixed to the selected account, can be filtered by plan, status, keywords, and records can be cleared, see [Route CD](#路线-cd).
+  - Leaders receive rewards: the number of times each plan node receives rewards during this reset cycle.
+  - Komahaya: Jump to the Komagaya page and select the account. If there is no UID, you will be prompted to fill it in first.
+- **Account operation menu**: Change name, adjust order, delete account. Before deleting, list and confirm the account progress, credentials, account pictures and Komaha House records that will be deleted together; see [Multiple Accounts·Account Information](accounts.md#账户资料) for refusal of deletion.
+- **Save method**: The account details (name, UID, server, login information) are drafts. Click "Save" and save them once. The revision number check of the original account management window and the order of "save directory first, write credentials later" will be followed. Modifications to the current account in this instance are saved immediately.
+- **When there is only one account**, the list is collapsed and the details of "My Account" are directly displayed, and the "Add Account" button is still at the top of the page. Top page description: "No settings are required when there is only one account. When there are multiple accounts, add the account here and select the account currently running for each instance in the title bar."
+- The "Manage Account and Login Information" buttons in the original one-stop "More → Account Management" and "Switch Account" panels have been changed to jump to the account page. The "New UID" on the Komaga House page is changed to "Manage Account", and you also jump here, see [Multiple Accounts·Relationship with Komaga House](accounts.md#与狛荷屋的关系).
 
-## 标题栏与新建实例
+## Title bar and new instance
 
-### 标题栏账户徽标
+### Title bar account logo
 
-- 账户目录有多个账户时，每个实例的标题栏显示“账户：乙 ▾”，点击可以改为其他账户或“管理账户”。
-- 只有一个账户时不显示。
-- 当前账户为“未确定”，或最近一次 UID 比对不一致时，徽标显示为提示色，悬停显示原因。
-- 主实例标题栏的实例列表中，每个在线子实例除了名称，再显示当前账户和正在运行的计划名。当前账户可以在这里修改。
+- When there are multiple accounts in the account directory, the title bar of each instance displays "Account: B ▾". Click to change to another account or "Manage Account".
+- Not displayed when there is only one account.
+- When the current account is "Undetermined", or the latest UID comparison is inconsistent, the logo will be displayed in a prompt color, and the reason will be displayed on hover.
+- In the instance list in the title bar of the main instance, in addition to the name of each online sub-instance, the current account and running plan name are displayed. The current account can be modified here.
 
-### 新建云原神实例的当前账户
+### Create the current account of the Yuanyuanshen instance
 
-账户目录有多个账户时，新建云原神实例的窗口增加“当前账户”下拉框，默认账户列表的第一个账户。只有一个账户时不显示，新实例的当前账户就是它。
+When there are multiple accounts in the account directory, the "Current Account" drop-down box is added to the window for creating a new Yuanshen instance, and the first account in the account list is defaulted. It is not displayed when there is only one account. The current account of the new instance is it.
 
-## 路线 CD
+## Route CD
 
-2026-10-28 按[路线 CD 提案](proposals/cooldown-visibility.md)实现，主要影响任务计划页；新一条龙的任务清单与状态点不变（用户决定）。规则与判定见[结果、CD 与存储](results-and-storage.md#文件级路线-cd)。按统筹设计，CD 标记改为按账户显示，CD 总览移到账户页。
+2026-10-28 Implemented by [Route CD Proposal](proposals/cooldown-visibility.md), mainly affecting the task planning page; the new one-stop task list and status points remain unchanged (user decision). See [Results, CD and Storage](results-and-storage.md#文件级路线-cd) for rules and judgments. According to the overall design, the CD mark is changed to be displayed by account, and the CD overview is moved to the account page.
 
-**按哪个账户显示。** 任务树 CD 标记、运行预览和路线 CD 表单按下表选择账户，日切时区取该账户的服务器时区：
+**Show according to which account. **For task tree CD marking, run preview and route CD form, select the account according to the table below, and take the server time zone of the account as the daytime zone:
 
-| 计划的运行账户设置 | 显示的账户 |
+| Scheduled running account settings | Displayed accounts |
 | --- | --- |
-| 指定账户 | 该账户 |
-| 跟随当前账户 | 本实例当前账户 |
+| Designated account | This account |
+| Follow the current account | The current account of this instance |
 
-账户目录有多个账户时，任务计划页“任务”页签顶部和运行预览窗口显示“CD 按账户：乙 ▾”，可以临时切换查看其他账户。这个选择只影响该页面的显示，不修改计划和实例设置；任务计划页切换计划或离开页面后恢复按计划设置。新一条龙页没有 CD 标记和运行预览，不放这个选择器，“更多 → 查看路线 CD”按上表选出的账户跳到账户页。
+When there are multiple accounts in the account directory, "CD Press Account: B ▾" is displayed at the top of the "Task" tab on the task schedule page and in the run preview window, and you can temporarily switch to view other accounts. This selection only affects the display of this page and does not modify the plan and instance settings; the task schedule page will restore the settings according to the plan after switching plans or leaving the page. The new one-stop page does not have CD mark and run preview. Without this selector, "More → View Route CD" will jump to the account page according to the account selected in the above table.
 
-| 位置 | 内容 |
+| Location | Content |
 | --- | --- |
-| 任务树叶子行尾 | “CD 中 · 剩 5 小时 12 分”“CD 中 · 明天 04:00”“已完成”；未识别刷新规则时显示“未识别 CD”（提示色）；可执行与不检查不显示。悬停列出规则、上次成功与下次可执行时间 |
-| 分组、计划引用 | 汇总“2/5 CD 中”或“3 项未识别 CD”，悬停给出最早可执行时间；只统计启用的路线 |
-| 目录引用 | “N 项 CD 中”：不展开目录，只按该组规则判定所选账户的完成记录中目录下的记录 |
-| “任务”页签顶部 | 当前计划的摘要“路线 CD：本次 3 项会因 CD 跳过 · 1 项未识别刷新规则”，右侧“预览本次执行”按钮；计划卡片右键也有“预览本次执行…” |
-| 运行预览窗口（`PuloniaTaskRunPreviewWindow`） | 按执行顺序列出每个叶子：执行、已关闭、跳过 · CD 中、跳过 · 已完成、跳过 · 本次重复；可只看跳过项、多选清除记录后刷新，或直接“开始执行” |
-| 账户页“路线 CD”（取代任务计划页、全局执行记录页和一条龙执行记录窗口的“路线 CD”页签） | `PuloniaRouteCooldownOverviewViewModel`：固定为所选账户，按计划（含目录与计划引用）、状态和关键词筛选，按材料分组；显示路线名与目录、记录时规则、上次成功、下次可执行；可清除选中记录或当前列表全部记录。剩余时间按记录时规则，列表说明“计划中的节点按当前规则判定，以任务树标记为准” |
-| 任务计划页“查看路线 CD” | 位于“任务”页签顶部“预览本次执行”旁，跳到账户页的“路线 CD”，选中“CD 按账户”显示的账户，并带上当前计划的筛选 |
-| 共享设置行、路线 CD 表单 | 行内显示规则摘要；表单三选一（自动识别 / 不检查 / 自定义周期），显示识别结果；叶子顶部显示所选账户的状态、上次成功与下次可执行时间和“清除记录”；分组显示下属路线的识别分布；同一文件在别处规则不同时提示 |
-| 地图追踪添加弹窗 | 资源详情上方显示识别结果：文件为“落落莓 · 成功后 46 小时”或“未识别刷新规则”，目录为“120 个路线文件，识别 112 个（…），8 个未识别” |
-| 运行中与运行后 | 跳过时当前消息为“已跳过“…”：仍在 CD，…后可执行”；运行汇总单列“路线 CD 跳过 N”；结果字段中的时间按本机时间显示 |
+| Task tree leaf line end | "CD · 5 hours and 12 minutes left" "CD · tomorrow 04:00" "Completed"; "Unrecognized CD" (prompt color) is displayed when the refresh rule is not recognized; executable and unchecked are not displayed. Hover to list rules, last success and next execution time |
+| Grouping, plan reference | Summarize "2/5 CDs in" or "3 unidentified CDs", hover to give the earliest execution time; only count enabled routes |
+| Directory reference | "N items in CD": Do not expand the directory, only determine the records in the directory in the completion records of the selected account according to this set of rules |
+| Top of the "Task" tab | Summary of the current plan "Route CD: This time 3 items will be skipped due to CD · 1 item does not recognize the refresh rule", "Preview this execution" button on the right; there is also "Preview this execution..." on the right click of the plan card |
+| Run preview window (`PuloniaTaskRunPreviewWindow`) | List each leaf in order of execution: Executed, Closed, Skip · CD, Skip · Completed, Skip · Repeat this time; you can only view skipped items, multi-select to clear records and refresh, or directly "Start execution" |
+| Account page "Route CD" (replacing the "Route CD" tab of the task plan page, global execution record page and one-stop execution record window) | `PuloniaRouteCooldownOverviewViewModel`: fixed to the selected account, filtered by plan (including directory and plan reference), status and keywords, grouped by material; display route name and directory, rules when recording, last successful, executable next time; selected records or all records in the current list can be cleared. The remaining time is based on the rules at the time of recording. The list description "The nodes in the plan are determined according to the current rules and are subject to the task tree mark" |
+| "View Route CD" on the task planning page | Next to "Preview this execution" at the top of the "Task" tab, jump to "Route CD" on the account page, select the account displayed in "CD by Account", and bring the filter of the current plan |
+| Shared settings row, route CD form | Display summary of rules in the row; choose one of three forms (automatic recognition / no check / custom cycle) and display recognition results; the top of the leaf displays the status of the selected account, the last successful and next executable time and "clear record"; grouping displays the recognition distribution of subordinate routes; prompts when the same file has different rules elsewhere |
+| Add a pop-up window for map tracking | The recognition results are displayed above the resource details: the file is "Luoluo Berry · 46 hours after success" or "Unrecognized Refresh Rule", the directory is "120 route files, 112 recognized (...), 8 unrecognized" |
+| During and after running | When skipping, the current message is "Skipped "...": still on CD, executable after..."; running summary single column "Route CD Skip N"; the time in the result field is displayed in local time |
 
-标记由编辑会话计算（`PuloniaPlanEditingSession.Cooldowns`）：任务计划页可见时订阅 `AccountProgressChanged`，编辑后防抖 500 ms 重算，每分钟刷新剩余时间，离开页面停止。账户按上文规则选择。本进程写入完成记录后立即刷新；其他实例的写入靠每分钟比较文件修改时间发现，最多延迟 1 分钟显示。清除记录只作用于所选账户的完成记录，任一实例都可以清除；清除前用 `ThemedMessageBox` 确认，说明不影响运行历史且不能撤销。
+Tags are calculated by the editing session (`PuloniaPlanEditingSession.Cooldowns`): subscribe to `AccountProgressChanged` when the task schedule page is visible, recalculate after 500 ms of anti-shake after editing, refresh the remaining time every minute, stop when leaving the page. Accounts are selected according to the rules above. The record of this process is refreshed immediately after writing; the writing of other instances is discovered by comparing the file modification time every minute, and is displayed with a delay of up to 1 minute. Clearing records only affects the completion records of the selected account, and any instance can be cleared; confirm with `ThemedMessageBox` before clearing, indicating that it will not affect the running history and cannot be undone.
 
-## 新增任务与整个目录
+## Add new tasks and entire directory
 
-- 右键选择具体任务类型后打开对应弹窗（`PuloniaTaskCreationDialog`；独立任务为 `PuloniaSoloTaskCreationDialog`），确认后才一次插入任务树，取消不留占位节点。弹窗只收集输入，任务构建、参数校验、资源保留和目录展开由 `PuloniaTaskCreationService` 完成。
-- 资源索引只在选择对应类型后建立，只读当前类型的目录结构、文件属性和 JS 清单位置，最多一万项，跳过重解析点；搜索只过滤缓存并防抖，详情按需读取，路线和录制在列表阶段不解析正文。
-- 地图追踪用可折叠目录树，搜索命中时保留祖先链；JS 详情用原生 `MarkdownView` 渲染 `README.md`；项目声明了 `manifest.settings_ui` 时，任务计划在点击“添加任务”后弹出脚本设置窗口填写节点 `settings`，取消则不添加（新一条龙的添加弹窗仍内嵌该表单）。
-- 任务计划的添加弹窗不填写地图追踪与 JS 的运行设置（队伍、拾取、战斗、路线 CD 等），新任务沿用所在分组或默认值，添加后在节点“编辑配置”中修改；只保留目录添加方式和录制回放的“按录制延时回放”。地图追踪资源只显示路线 CD 的识别结果。
-- 资源区顶部是仓库下拉框和“管理仓库”按钮；仓库的添加、同步、移除只在仓库管理窗口进行，见[脚本仓库与任务资源](repository-resources.md)。添加任务只读本机内容，不访问远端。
+- Right-click to select the specific task type and open the corresponding pop-up window (`PuloniaTaskCreationDialog`; independent task is `PuloniaSoloTaskCreationDialog`). After confirmation, insert the task tree once, and cancel without leaving placeholder nodes. The pop-up window only collects input, and task construction, parameter verification, resource retention and directory expansion are completed by `PuloniaTaskCreationService`.
+- The resource index is only established after selecting the corresponding type. It only reads the directory structure, file attributes and JS manifest location of the current type, up to 10,000 items, and skips the re-parsing point; the search only filters the cache and anti-shakes, and the details are read on demand. The text of routes and recordings is not parsed in the list stage.
+- Use a collapsible directory tree for map tracking, and retain the ancestor chain when searching for hits; use native `MarkdownView` to render `README.md` for JS details; when the project declares `manifest.settings_ui`, the task plan will pop up a script setting window after clicking "Add Task" to fill in the node `settings`. If canceled, it will not be added (the form will still be embedded in the new one-stop adding pop-up window).
+- The pop-up window for adding a task plan does not fill in the map tracking and JS running settings (team, pickup, battle, route CD, etc.). The new task will inherit the group or default value, and modify it in the node "Edit Configuration" after adding; only the directory addition method and "Press Recording Delay Playback" of recording playback will be retained. The map tracking resource only shows identification results for route CD.
+- At the top of the resource area is the warehouse drop-down box and the "Manage Warehouse" button; adding, synchronizing, and removing warehouses are only performed in the warehouse management window, see [Script Warehouse and Task Resources](repository-resources.md). The added task only reads local content and does not access the remote end.
 
-目录添加有三种方式（`PuloniaTaskDirectoryImportMode`），只对路线与键鼠录制目录可用：
+There are three ways to add directories (`PuloniaTaskDirectoryImportMode`), which are only available for route and keyboard and mouse recording directories:
 
-| 方式 | 保存与编辑方式 |
+| Method | Saving and Editing Method |
 | --- | --- |
-| 引用目录（默认） | 分组的 `source` 保存目录定位与目录指纹；运行前在固定版本上列出 JSON 清单，展开节点 ID 按相对路径稳定生成 |
-| 保留结构展开 | 一次批量写成保留目录层级的普通任务节点 |
-| 扁平展开 | 一次批量写成同一层的普通任务节点（去掉此方式待定 D12） |
+| Reference directory (default) | Grouped `source` saves the directory location and directory fingerprint; lists the JSON list on the fixed version before running, expands the node ID and stably generates it according to the relative path |
+| Preserve structure expansion | Write in batches at one time ordinary task nodes that preserve the directory hierarchy |
+| Flat expansion | Write ordinary task nodes of the same layer in batches at one time (remove this method to be determined D12) |
 
-引用目录不是“永远运行最新内容”：默认固定版本，内容变化后提示更新，由用户确认。展开时先完成有限的完整枚举，超过上限整体拒绝，不静默只添加部分文件。批量添加是一次模型变更、一次保存。
+The reference directory is not "always run the latest content": the default is a fixed version, and an update prompt will be issued after the content changes, and the user will confirm. When expanding, a limited complete enumeration will be completed first. If the upper limit is exceeded, the entire enumeration will be rejected. Only some files will be added without silence. Batch addition is one model change and one save.
 
-## 技术约定
+## Technical Agreement
 
-- ViewModel 继承 `ObservableObject` 或项目 `ViewModel`，使用 `[ObservableProperty]`、`[RelayCommand]`、Behaviors 和 gong-wpf-dragdrop；简单提示用 `ThemedMessageBox`。
-- 树和列表启用虚拟化与容器回收；不新增第三方树组件。
-- 体力计划的界面设计见[提案](proposals/resin-plan.md#4-ui--ux-设计)，未实现。
+- ViewModel inherits `ObservableObject` or project `ViewModel`, uses `[ObservableProperty]`, `[RelayCommand]`, Behaviors and gong-wpf-dragdrop; simple prompt uses `ThemedMessageBox`.
+- Trees and lists enable virtualization and container recycling; no third-party tree components are added.
+- The interface design of the physical strength plan is shown in [Proposal](proposals/resin-plan.md#4-ui--ux-设计), which has not been implemented.

@@ -4,18 +4,18 @@ using BetterGenshinImpact.Infrastructure.Storage;
 namespace BetterGenshinImpact.Core.Script;
 
 /// <summary>
-/// 把订阅脚本更新的数据备份目录登记为存储区域。备份是用户数据，只在用户确认后清除，不参与一键清理
+/// Register the data backup directory updated by the subscription script as a storage area. The backup is user data, which is only cleared after user confirmation and does not participate in one-click cleanup.
 /// </summary>
 public sealed class ScriptUpdateBackupStorageAreaProvider : IStorageAreaProvider
 {
     /// <inheritdoc />
     public IEnumerable<StorageArea> GetAreas()
     {
-        yield return new StorageArea("user:script-update-backup", "脚本更新备份", StorageGroup.UserData,
+        yield return new StorageArea("user:script-update-backup", "Script update backup", StorageGroup.UserData,
             [ScriptRepoUpdater.ScriptUpdateBackupPath])
         {
-            Description = "订阅脚本更新中断或未能恢复时保留的脚本数据",
-            CleanupEffect = "删除后无法再从备份中找回这些文件",
+            Description = "Script data retained when subscription script updates are interrupted or fail to resume",
+            CleanupEffect = "Once deleted, these files can no longer be retrieved from backup",
             RequiresConfirmation = true,
             IncludedInQuickCleanup = false,
         };

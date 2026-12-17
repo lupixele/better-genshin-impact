@@ -19,7 +19,7 @@ function getCellValue(row, columnIndex, sortType) {
         const cell = row.cells[columnIndex];
         if (!cell) return sortType === 'number' || sortType === 'date' ? 0 : '';
 
-        // 优先使用data-sort属性值
+        // Use the data-sort attribute value first
         const sortValue = cell.getAttribute('data-sort');
         if (sortValue !== null) {
             return sortType === 'number' || sortType === 'date' ? parseFloat(sortValue) : sortValue;
@@ -27,29 +27,29 @@ function getCellValue(row, columnIndex, sortType) {
 
         const value = cell.textContent ? cell.textContent.trim() : '';
 
-        // 根据排序类型转换值
+        // Convert values ​​based on sort type
         if (sortType === 'number') {
-            // 提取数字部分
+            // Extract numeric part
             const numMatch = value.match(/[\d\.]+/);
             return numMatch ? parseFloat(numMatch[0]) : 0;
         } else if (sortType === 'date') {
-            // 修改日期解析逻辑，优先处理 yyyy-MM-dd 格式
+            // Modify date parsing logic, giving priority to yyyy-MM-dd format
             if (!value) return 0;
 
-            // 尝试解析 yyyy-MM-dd 格式
+            // Try parsing yyyy-MM-dd format
             const dateOnlyMatch = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
             if (dateOnlyMatch) {
                 const year = parseInt(dateOnlyMatch[1]);
-                const month = parseInt(dateOnlyMatch[2]) - 1; // 月份从0开始
+                const month = parseInt(dateOnlyMatch[2]) - 1; // Month starts from 0
                 const day = parseInt(dateOnlyMatch[3]);
                 return new Date(year, month, day).getTime();
             }
 
-            // 尝试解析标准日期时间格式 yyyy-MM-dd HH:mm:ss
+            // Try parsing the standard datetime format yyyy-MM-dd HH:mm:ss
             const dateTimeMatch = value.match(/(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})/);
             if (dateTimeMatch) {
                 const year = parseInt(dateTimeMatch[1]);
-                const month = parseInt(dateTimeMatch[2]) - 1; // 月份从0开始
+                const month = parseInt(dateTimeMatch[2]) - 1; // Month starts from 0
                 const day = parseInt(dateTimeMatch[3]);
                 const hour = parseInt(dateTimeMatch[4]);
                 const minute = parseInt(dateTimeMatch[5]);
@@ -57,10 +57,10 @@ function getCellValue(row, columnIndex, sortType) {
                 return new Date(year, month, day, hour, minute, second).getTime();
             }
 
-            // 如果无法解析，尝试直接使用Date构造函数
+            // If it cannot be parsed, try using the Date constructor directly
             return new Date(value).getTime() || 0;
         } else if (sortType === 'time') {
-            // 处理时间格式（小时、分钟、秒）
+            // Handle time format (hours, minutes, seconds)
             let seconds = 0;
             if (value.includes('小时')) {
                 const hoursMatch = value.match(/(\d+)小时/);
@@ -98,7 +98,7 @@ function sortTable(table, columnIndex, sortType) {
         const tbody = table.querySelector('tbody');
         if (!tbody) return;
 
-        // 创建排序中的提示，但不立即显示
+        // Create prompt in sort, but don't show it immediately
         loadingDiv = document.createElement('div');
         loadingDiv.style.position = 'fixed';
         loadingDiv.style.top = '50%';
@@ -111,18 +111,18 @@ function sortTable(table, columnIndex, sortType) {
         loadingDiv.style.zIndex = '1000';
         loadingDiv.textContent = '排序中，请稍候...';
 
-        // 设置延迟显示提示，只有排序超过500毫秒才显示
+        // Set a delayed display prompt, which will only be displayed if the sorting exceeds 500 milliseconds.
         loadingTimer = setTimeout(function() {
             document.body.appendChild(loadingDiv);
         }, 1000);
 
-        // 使用setTimeout让UI有机会更新
+        // Use setTimeout to give the UI a chance to update
         setTimeout(function() {
             try {
-                // 保存汇总行
+                // Save summary row
                 const summaryRows = Array.from(tbody.querySelectorAll('tr.ignore-sort') || []);
 
-                // 获取所有行并创建映射
+                // Get all rows and create mapping
                 const allRows = Array.from(tbody.querySelectorAll('tr') || []);
                 if (!allRows.length) {
                     clearTimeout(loadingTimer);
@@ -132,14 +132,14 @@ function sortTable(table, columnIndex, sortType) {
                     return;
                 }
 
-                // 首先标记所有行
+                // First mark all lines
                 for (let i = 0; i < allRows.length; i++) {
                     if (allRows[i]) {
                         allRows[i].setAttribute('data-original-index', i.toString());
                     }
                 }
 
-                // 获取需要排序的行（排除汇总行和子行）
+                // Get the rows that need to be sorted (exclude summary rows and sub-rows)
                 const rows = [];
                 for (let i = 0; i < allRows.length; i++) {
                     const row = allRows[i];
@@ -150,7 +150,7 @@ function sortTable(table, columnIndex, sortType) {
                     }
                 }
 
-                // 创建行和其对应的附属行的映射
+                // Create a mapping of rows and their corresponding subordinate rows
                 const rowPairs = [];
                 for (let i = 0; i < rows.length; i++) {
                     try {
@@ -163,13 +163,13 @@ function sortTable(table, columnIndex, sortType) {
                         const originalIndex = parseInt(originalIndexStr);
                         if (isNaN(originalIndex)) continue;
 
-                        // 安全地获取下一行，确保它存在
+                        // Safely get the next line, ensuring it exists
                         let nextRow = null;
                         if (originalIndex + 1 < allRows.length) {
                             nextRow = allRows[originalIndex + 1];
                         }
 
-                        // 安全地检查nextRow是否存在且是否有classList属性
+                        // Safely check if nextRow exists and has a classList attribute
                         if (nextRow && nextRow.classList &&
                             typeof nextRow.classList.contains === 'function' &&
                             nextRow.classList.contains('sub-row')) {
@@ -183,7 +183,7 @@ function sortTable(table, columnIndex, sortType) {
                     }
                 }
 
-                // 确定排序方向
+                // Determine sorting direction
                 let sortDirection = 'asc';
                 const headerCells = table.querySelectorAll('th');
                 if (!headerCells || columnIndex >= headerCells.length) {
@@ -201,14 +201,14 @@ function sortTable(table, columnIndex, sortType) {
                     return;
                 }
 
-                // 如果已经按这列排序，则切换方向
+                // If already sorted by this column, switch direction
                 if (headerCell.classList.contains('sort-asc')) {
                     sortDirection = 'desc';
                 } else if (headerCell.classList.contains('sort-desc')) {
                     sortDirection = 'asc';
                 }
 
-                // 清除所有表头的排序指示器
+                // Clear sort indicators for all headers
                 for (let i = 0; i < headerCells.length; i++) {
                     const th = headerCells[i];
                     if (th && th.classList) {
@@ -216,17 +216,17 @@ function sortTable(table, columnIndex, sortType) {
                     }
                 }
 
-                // 添加新的排序指示器
+                // Add new sort indicator
                 headerCell.classList.add('sort-' + sortDirection);
 
-                // 特殊处理耗时列
+                // Special processing time-consuming column
                 const isTimeColumn = headerCell.textContent && headerCell.textContent.trim() === '任务耗时';
                 const actualSortType = isTimeColumn ? 'time' : sortType;
 
-                // 排序行对 - 使用稳定的排序算法
+                // Sort row pairs - using a stable sorting algorithm
                 rowPairs.sort((pairA, pairB) => {
                     try {
-                        // 确保main对象存在
+                        // Make sure the main object exists
                         if (!pairA || !pairA.main || !pairB || !pairB.main) {
                             return 0;
                         }
@@ -243,7 +243,7 @@ function sortTable(table, columnIndex, sortType) {
                                 : String(valueB).localeCompare(String(valueA), 'zh-CN');
                         }
 
-                        // 如果值相等，保持原始顺序（稳定排序）
+                        // If the values ​​are equal, keep the original order (stable sorting)
                         if (result === 0) {
                             const indexA = parseInt(pairA.main.getAttribute('data-original-index') || '0');
                             const indexB = parseInt(pairB.main.getAttribute('data-original-index') || '0');
@@ -257,23 +257,23 @@ function sortTable(table, columnIndex, sortType) {
                     }
                 });
 
-                // 创建文档片段以提高性能
+                // Create document fragments to improve performance
                 const fragment = document.createDocumentFragment();
 
-                // 先添加排序后的数据行和附属行
+                // First add the sorted data rows and subsidiary rows
                 for (let i = 0; i < rowPairs.length; i++) {
                     const pair = rowPairs[i];
-                    // 确保main对象存在
+                    // Make sure the main object exists
                     if (pair && pair.main) {
                         fragment.appendChild(pair.main);
-                        // 确保sub对象存在
+                        // Make sure the sub object exists
                         if (pair.sub) {
                             fragment.appendChild(pair.sub);
                         }
                     }
                 }
 
-                // 最后添加汇总行
+                // Finally add summary row
                 for (let i = 0; i < summaryRows.length; i++) {
                     const row = summaryRows[i];
                     if (row) {
@@ -281,27 +281,27 @@ function sortTable(table, columnIndex, sortType) {
                     }
                 }
 
-                // 清空tbody
+                // Clear tbody
                 while (tbody.firstChild) {
                     tbody.removeChild(tbody.firstChild);
                 }
 
-                // 一次性添加所有行
+                // Add all rows at once
                 tbody.appendChild(fragment);
             } catch (error) {
                 console.error('排序过程中发生错误:', error);
                 alert('排序过程中发生错误: ' + error.message);
             } finally {
-                // 清除定时器并移除加载提示
+                // Clear timer and remove loading prompt
                 clearTimeout(loadingTimer);
                 if (loadingDiv && loadingDiv.parentNode) {
                     document.body.removeChild(loadingDiv);
                 }
             }
-        }, 50); // 短暂延迟让UI更新
+        }, 50); // Short delay for UI to update
     } catch (error) {
         console.error('排序初始化时发生错误:', error);
-        // 清除定时器并确保加载提示被移除
+        // Clear the timer and ensure the loading prompt is removed
         clearTimeout(loadingTimer);
         if (loadingDiv && loadingDiv.parentNode) {
             document.body.removeChild(loadingDiv);

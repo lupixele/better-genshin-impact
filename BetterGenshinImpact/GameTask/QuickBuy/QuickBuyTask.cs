@@ -13,9 +13,9 @@ public class QuickBuyTask
     private static readonly ILogger<QuickBuyTask> _logger = App.GetLogger<QuickBuyTask>();
 
     /// <summary>
-    /// 快速购买热键入口。运行环境是否存在由热键调用方判断
+    /// Quick purchase hotkey entry. Whether the running environment exists is determined by the hotkey caller
     /// </summary>
-    /// <param name="runtime">热键触发时的运行环境，截图、等待与点击都只使用它</param>
+    /// <param name="runtime">The running environment when the hotkey is triggered, only use it for screenshots, waiting and clicking </param>
     public static void Done(GameRuntime runtime)
     {
         if (!runtime.IsOperable())
@@ -28,48 +28,48 @@ public class QuickBuyTask
             using ImageRegion ra = runtime.CaptureToRectArea();
             if (ra.Find(RecognitionAssets.Get("QuickBuy", "SereniteaPotCoin", ra)).IsExist())
             {
-                // _logger.LogInformation("触发尘歌壶快速购买逻辑");
-                // 尘歌壶购买逻辑
+                // _logger.LogInformation("Trigger the quick purchase logic of Chenge Pot");
+                // Dust Song Pot purchase logic
                 // GameCaptureRegion.GameRegionClick((size, scale) => (200 * scale, 200 * scale));
                 // TaskControl.CheckAndSleep(100);
-                // 选中左边点 
+                // Select left point 
                 runtime.GameRegion1080PPosMove(1450, 690);
                 runtime.CheckAndSleep(100);
                 InputHub.Foreground.Mouse.LeftButtonDown();
                 runtime.CheckAndSleep(50);
 
-                // 向右滑动
+                // swipe right
                 InputHub.Foreground.Mouse.MoveMouseBy(1000, 0);
                 runtime.CheckAndSleep(200);
                 InputHub.Foreground.Mouse.LeftButtonUp();
                 runtime.CheckAndSleep(200);
 
                 runtime.GameRegion1080PPosClick(1600, 1020);
-                runtime.CheckAndSleep(200); // 等待窗口消失
+                runtime.CheckAndSleep(200); // Wait for the window to disappear
                 runtime.GameRegion1080PPosClick(960, 850);
 
                 return;
             }
 
-            // 点击购买/兑换 右下225x60
+            // Click to buy/redeem lower right 225x60
             runtime.GameRegionClick((size, scale) => (size.Width - 225 * scale, size.Height - 60 * scale));
-            runtime.CheckAndSleep(100); // 等待窗口弹出
+            runtime.CheckAndSleep(100); // Wait for the window to pop up
 
-            // 选中左边点 742x601
+            // Select the left point 742x601
             runtime.GameRegion1080PPosMove(742, 601);
             runtime.CheckAndSleep(100);
             InputHub.Foreground.Mouse.LeftButtonDown();
             runtime.CheckAndSleep(50);
 
-            // 向右滑动
+            // swipe right
             InputHub.Foreground.Mouse.MoveMouseBy(1000, 0);
             runtime.CheckAndSleep(200);
             InputHub.Foreground.Mouse.LeftButtonUp();
             runtime.CheckAndSleep(100);
 
-            // 点击弹出页的购买/兑换 1100x780
+            // Click the purchase/redemption pop-up page 1100x780
             runtime.GameRegion1080PPosClick(1100, 780);
-            runtime.CheckAndSleep(200); // 等待窗口消失
+            runtime.CheckAndSleep(200); // Wait for the window to disappear
             runtime.GameRegionClick((size, scale) => (size.Width - 225 * scale, size.Height - 60 * scale));
             runtime.CheckAndSleep(200);
         }

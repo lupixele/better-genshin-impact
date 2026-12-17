@@ -4,65 +4,65 @@ using BetterGenshinImpact.Core.Script.Repositories;
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 任务创建资源索引中的一项本地能力资源，不包含路线正文或脚本运行时对象。
+/// The task creates a local capability resource in the resource index that does not contain a route body or script runtime object.
 /// </summary>
 public sealed class PuloniaTaskResourceDescriptor
 {
     /// <summary>
-    /// 列表中展示的简短名称。
+    /// The short name displayed in the list.
     /// </summary>
     public string DisplayName { get; }
 
     /// <summary>
-    /// 相对能力资源根目录的持久化路径。
+    /// The persistence path relative to the root directory of the capability resource.
     /// </summary>
     public string RelativePath { get; }
 
     /// <summary>
-    /// 仅用于读取预览和建立目录引用的完整本地路径。
+    /// Full local path used only for reading previews and establishing directory references.
     /// </summary>
     public string FullPath { get; }
 
-    /// <summary>仓库索引资源的固定来源；预览和创建时按需提取。</summary>
+    /// <summary>Fixed source of warehouse index resources; extracted on demand during preview and creation. </summary>
     public ScriptResourceReference? Resource { get; }
 
     /// <summary>
-    /// 列表中展示的目录或相对位置。
+    /// The directory or relative position displayed in the list.
     /// </summary>
     public string Location { get; }
 
     /// <summary>
-    /// 资源是目录还是单个文件。
+    /// Whether the resource is a directory or a single file.
     /// </summary>
     public bool IsDirectory { get; }
 
     /// <summary>
-    /// 当前目录是不是能力资源根目录。
+    /// Is the current directory the capability resource root directory?
     /// </summary>
     public bool IsRootDirectory { get; }
 
     /// <summary>
-    /// 文件大小；目录使用零。
+    /// File size; use zero for directories.
     /// </summary>
     public long Size { get; }
 
     /// <summary>
-    /// 资源最后修改时间。
+    /// The time the resource was last modified.
     /// </summary>
     public DateTime LastWriteTime { get; }
 
     /// <summary>
-    /// 目录下可添加的资源文件数量；普通文件和 JS 项目使用零。
+    /// The number of resource files that can be added to the directory; use zero for normal files and JS projects.
     /// </summary>
     public int ChildResourceCount { get; }
 
     /// <summary>
-    /// 搜索使用的组合文本。
+    /// Search using combined text.
     /// </summary>
     public string SearchText => DisplayName + "\n" + RelativePath + "\n" + Location;
 
     /// <summary>
-    /// 建立一项不可变资源描述。
+    /// Create an immutable resource description.
     /// </summary>
     public PuloniaTaskResourceDescriptor(string displayName, string relativePath, string fullPath,
         string location, bool isDirectory, bool isRootDirectory, long size, DateTime lastWriteTime,
@@ -80,7 +80,7 @@ public sealed class PuloniaTaskResourceDescriptor
         ChildResourceCount = childResourceCount;
     }
 
-    /// <summary>保留资源身份，为已经提取的内容提供本地预览路径。</summary>
+    /// <summary>Preserve resource identity and provide local preview paths for extracted content. </summary>
     public PuloniaTaskResourceDescriptor WithFullPath(string path) => new(DisplayName, RelativePath, path,
         Location, IsDirectory, IsRootDirectory, Size, LastWriteTime, ChildResourceCount, Resource);
 }

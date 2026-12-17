@@ -28,7 +28,7 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="1" Margin="12">
-            <emoji:TextBlock Text="{i18n:T 请在下方输入网络图片地址 }" FontSize="16">
+            <emoji:TextBlock Text="{i18n:T 'Enter an image URL below '}" FontSize="16">
             </emoji:TextBlock>
              <Grid Grid.Row="1" Margin="0,10,0,12">
                                         <Grid.ColumnDefinitions>
@@ -39,8 +39,8 @@
                                                       Margin="0,0,8,0"
                                                       VerticalAlignment="Center"
                                                       Foreground="{ui:ThemeResource TextFillColorPrimaryBrush}"
-                                                      Text="{i18n:T 图片直链地址：}" />
-                                        <!-- 编辑模式：可输入 -->
+                                                      Text="{i18n:T Direct Image URL:}" />
+                                        <!-- Edit mode: inputable -->
                                         <TextBox Grid.Column="1"
                                                  MinWidth="160"
                                                  VerticalAlignment="Center"
@@ -59,7 +59,7 @@
             </StackPanel>
         </StackPanel>
 
-        <ui:TitleBar Title="{i18n:T 请输入网络图片地址}" Grid.Row="0">
+        <ui:TitleBar Title="{i18n:T Enter an image URL}" Grid.Row="0">
             <ui:TitleBar.Icon>
                 <ui:ImageIcon Source="pack://application:,,,/Resources/Images/logo.png" />
             </ui:TitleBar.Icon>

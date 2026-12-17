@@ -6,7 +6,7 @@ using System.Linq;
 namespace BetterGenshinImpact.GameTask.AutoFight.Model
 {
     /// <summary>
-    /// 导出数据格式。
+    /// Export data format.
     /// </summary>
     public class FeatureScorerExportData
     {
@@ -19,12 +19,12 @@ namespace BetterGenshinImpact.GameTask.AutoFight.Model
         public int Y { get; set; }
         public int W { get; set; }
         public int H { get; set; }
-        public string Type { get; set; } = "";  // "F1" 或 "F2"
+        public string Type { get; set; } = "";  // "F1" or "F2"
         public string Channel { get; set; } = "";  // "H", "S", "V"
         public bool IsCircular { get; set; }
         public double Range { get; set; }
         public double RefVal { get; set; }
-        public List<double>? RefHist { get; set; }  // F2 8-bin 参考直方图
+        public List<double>? RefHist { get; set; }  // F2 8-bin reference histogram
         public double Weight { get; set; }
         public List<double> ProbTable { get; set; } = new();
     }
@@ -32,10 +32,10 @@ namespace BetterGenshinImpact.GameTask.AutoFight.Model
     public static class ImageFeatureScorer
     {
         /// <summary>
-        /// 对截图进行评估，返回属于目标分组的概率 [0, 1]。
+        /// Evaluate the screenshot and return the probability [0, 1] of belonging to the target group.
         /// </summary>
-        /// <param name="data">特征模型数据</param>
-        /// <param name="capture">截图图像（BGR 格式 Mat，1080p 基准）</param>
+        /// <param name="data">Feature model data</param>
+        /// <param name="capture">Screenshot image (BGR format Mat, 1080p benchmark) </param>
         public static double Score(FeatureScorerExportData data, Mat capture)
         {
             if (data.Features == null || data.Features.Count == 0)
@@ -57,8 +57,8 @@ namespace BetterGenshinImpact.GameTask.AutoFight.Model
         }
 
         /// <summary>
-        /// 对单个特征计算概率 [0, 1]。
-        /// F1 裁剪 BGR→HSV 提取通道均值；F2 裁剪 BGR→HSV→单通道 Sobel 梯度直方图。
+        /// Calculate the probability [0, 1] for a single feature.
+        /// F1 clips BGR→HSV to extract the channel mean; F2 clips BGR→HSV→single-channel Sobel gradient histogram.
         /// </summary>
         private static double ScoreOneFeature(Mat capture, FeatureScorerItem feature)
         {
@@ -74,7 +74,7 @@ namespace BetterGenshinImpact.GameTask.AutoFight.Model
 
             if (feature.Type == "F1")
             {
-                // F1: 裁剪特征块 → HSV → 提取通道均值
+                // F1: Crop feature block → HSV → Extract channel mean
                 using var bgrPatch = new Mat(capture, new OpenCvSharp.Rect(fx, fy, fw, fh));
                 using var hsvPatch = new Mat();
                 Cv2.CvtColor(bgrPatch, hsvPatch, ColorConversionCodes.BGR2HSV);
@@ -100,7 +100,7 @@ namespace BetterGenshinImpact.GameTask.AutoFight.Model
             }
             else if (feature.Type == "F2")
             {
-                // F2: 裁剪特征块 → HSV → 提取单通道 → Sobel 梯度
+                // F2: Crop feature block → HSV → Extract single channel → Sobel gradient
                 if (feature.RefHist == null || feature.RefHist.Count != 8) return 0.5;
 
                 int chanIdx = feature.Channel switch { "H" => 0, "S" => 1, "V" => 2, _ => -1 };
@@ -156,7 +156,7 @@ namespace BetterGenshinImpact.GameTask.AutoFight.Model
 
         #region ======== 内部方法 ========
 
-        /// <summary>提取 Mat 指定通道的全部像素值（byte）</summary>
+        /// <summary>Extract all pixel values ​​(byte) of the specified channel of Mat </summary>
         private static byte[] GetChannelPixels(Mat mat, int channelIndex)
         {
             using var single = new Mat();
@@ -167,7 +167,7 @@ namespace BetterGenshinImpact.GameTask.AutoFight.Model
             return result;
         }
 
-        /// <summary>环形均值（角度制）</summary>
+        /// <summary>Annular mean (angle system) </summary>
         private static double CircularMean(double[] anglesDeg)
         {
             double sumSin = 0, sumCos = 0;
@@ -184,7 +184,7 @@ namespace BetterGenshinImpact.GameTask.AutoFight.Model
             return (Math.Atan2(sumSin / n, sumCos / n) * 180.0 / Math.PI + 360) % 360;
         }
 
-        /// <summary>计算相似度 [0, 1]</summary>
+        /// <summary>Calculate similarity [0, 1]</summary>
         private static double IsCircularSimilarity(double a, double b, bool isCircular, double range)
         {
             if (isCircular)
@@ -200,7 +200,7 @@ namespace BetterGenshinImpact.GameTask.AutoFight.Model
             }
         }
 
-        /// <summary>从 probTable 线性插值（步长 0.05，共 21 点）</summary>
+        /// <summary>Linear interpolation from probTable (step 0.05, 21 points total) </summary>
         private static double LookupProbability(double match, List<double> probTable)
         {
             if (probTable == null || probTable.Count == 0) return 0.5;
@@ -212,7 +212,7 @@ namespace BetterGenshinImpact.GameTask.AutoFight.Model
             return probTable[low] * (1 - frac) + probTable[high] * frac;
         }
 
-        /// <summary>8-bin 幅值加权梯度直方图（每 bin 角度范围 22.5°）</summary>
+        /// <summary>8-bin magnitude weighted gradient histogram (angle range per bin 22.5°) </summary>
         private static double[] Compute8BinHistogram(double[] anglesDeg, double[] magnitudes)
         {
             var hist = new double[8];
@@ -230,7 +230,7 @@ namespace BetterGenshinImpact.GameTask.AutoFight.Model
             return hist;
         }
 
-        /// <summary>余弦相似度 [0, 1]</summary>
+        /// <summary>Cosine similarity [0, 1]</summary>
         private static double CosineSimilarity(double[] a, double[] b)
         {
             if (a.Length != b.Length || a.Length == 0) return 0;

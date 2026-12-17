@@ -3,7 +3,7 @@ namespace BetterGenshinImpact.Service.Tavern.Model;
 public sealed class MarkerItemLinkVo
 {
     /// <summary>
-    /// 关联物品ID
+    /// Associated item ID
     /// BetterGenshinImpact.Service.Tavern.Model.ItemTypeVo.Id
     /// </summary>
     public long? ItemId { get; set; }

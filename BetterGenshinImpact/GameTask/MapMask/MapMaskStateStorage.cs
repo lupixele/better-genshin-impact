@@ -12,12 +12,12 @@ namespace BetterGenshinImpact.GameTask.MapMask;
 public sealed class MapMaskDataSourceState
 {
     /// <summary>
-    /// 当前数据源下用户勾选的点位标签。
+    /// The point label selected by the user under the current data source.
     /// </summary>
     public List<MapMaskSelectedLabelState> SelectedLabelItems { get; set; } = [];
 
     /// <summary>
-    /// 当前数据源下被用户隐藏的点位唯一标识。
+    /// The unique identifier of the point hidden by the user under the current data source.
     /// </summary>
     public List<string> HiddenMapPointKeys { get; set; } = [];
 }
@@ -26,83 +26,83 @@ public sealed class MapMaskDataSourceState
 public sealed class MapMaskSelectedLabelState
 {
     /// <summary>
-    /// 标签主标识。
+    /// The main identifier of the label.
     /// </summary>
     public string Id { get; set; } = string.Empty;
 
     /// <summary>
-    /// 标签合并项包含的全部标签标识。
+    /// All tag IDs contained in the tag merge item.
     /// </summary>
     public List<string> LabelIds { get; set; } = [];
 
     /// <summary>
-    /// 标签所属分类标识。
+    /// The category identifier to which the label belongs.
     /// </summary>
     public string ParentId { get; set; } = string.Empty;
 
     /// <summary>
-    /// 用于离线恢复选中项时展示的标签名称。
+    /// The label name displayed when restoring selected items offline.
     /// </summary>
     public string Name { get; set; } = string.Empty;
 
     /// <summary>
-    /// 标签图标地址。
+    /// Label icon address.
     /// </summary>
     public string IconUrl { get; set; } = string.Empty;
 
     /// <summary>
-    /// 数据源提供的点位数量，用于界面展示。
+    /// The number of points provided by the data source is used for interface display.
     /// </summary>
     public int PointCount { get; set; }
 }
 
 /// <summary>
-/// 地图遮罩状态的本地存储。
-/// 每个点位数据源使用一个独立 JSON 文件，避免切换数据源时相互覆盖。
+/// Local storage of map mask state.
+/// Each point data source uses an independent JSON file to avoid overwriting each other when switching data sources.
 /// </summary>
 public static class MapMaskStateStorage
 {
     /// <summary>
-    /// 所有地图遮罩状态文件的相对目录。
+    /// Relative directory for all map mask state files.
     /// </summary>
     private const string StateDirectoryRelativePath = @"User/MapMask";
 
     /// <summary>
-    /// 保护内存缓存和文件读写，确保同一时刻只有一个状态更新操作。
+    /// Protect the memory cache and file reading and writing to ensure that there is only one status update operation at the same time.
     /// </summary>
     private static readonly object Locker = new();
 
     /// <summary>
-    /// 已读取的数据源状态缓存，键与对应 JSON 文件名一致。
+    /// The read data source status cache, the key is consistent with the corresponding JSON file name.
     /// </summary>
     private static readonly Dictionary<string, MapMaskDataSourceState> StateByDataSource = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// 读取指定数据源的地图遮罩状态。
+    /// Read the map mask status of the specified data source.
     /// </summary>
-    /// <param name="dataSourceKey">数据源标识，同时决定状态文件名。</param>
-    /// <returns>状态副本；调用方修改副本不会直接影响缓存。</returns>
+    /// <param name="dataSourceKey">Data source identifier and determines the status file name. </param>
+    /// <returns>State copy; caller modifications to the copy will not directly affect the cache. </returns>
     public static MapMaskDataSourceState Read(string dataSourceKey)
     {
         lock (Locker)
         {
             if (!StateByDataSource.TryGetValue(dataSourceKey, out var state))
             {
-                // 首次访问该数据源时才读取磁盘，后续读操作直接使用内存缓存。
+                // The disk is read only when the data source is accessed for the first time, and subsequent read operations directly use the memory cache.
                 state = ReadFromFile(dataSourceKey);
                 StateByDataSource[dataSourceKey] = state;
             }
 
-            // 避免调用方绕过 Update 修改缓存，导致修改未持久化到文件。
+            // This prevents the caller from bypassing the Update modification cache, causing modifications not to be persisted to the file.
             return Clone(state);
         }
     }
 
     /// <summary>
-    /// 原子地更新并保存指定数据源的地图遮罩状态。
+    /// Atomically updates and saves the map mask state of the specified data source.
     /// </summary>
-    /// <param name="dataSourceKey">数据源标识，同时决定状态文件名。</param>
-    /// <param name="update">对缓存状态执行的更新操作。</param>
+    /// <param name="dataSourceKey">Data source identifier and determines the status file name. </param>
+    /// <param name="update">The update operation performed on the cache state. </param>
     public static void Update(string dataSourceKey, Action<MapMaskDataSourceState> update)
     {
         ArgumentNullException.ThrowIfNull(update);
@@ -111,20 +111,20 @@ public static class MapMaskStateStorage
         {
             if (!StateByDataSource.TryGetValue(dataSourceKey, out var state))
             {
-                // 写入前同样需先加载，防止只更新其中一个字段时覆盖另一字段的已有数据。
+                // It also needs to be loaded before writing to prevent overwriting the existing data in another field when only one of the fields is updated.
                 state = ReadFromFile(dataSourceKey);
                 StateByDataSource[dataSourceKey] = state;
             }
 
             update(state);
-            // 将反序列化或调用方写入的空值、重复项收敛为可安全持久化的状态。
+            // Converg nulls and duplicates deserialized or written by the caller into a state that is safe to persist.
             Normalize(state);
             WriteToFile(dataSourceKey, state);
         }
     }
 
     /// <summary>
-    /// 从指定数据源的 JSON 文件读取状态；文件不存在或读取失败时返回空状态。
+    /// Read status from the JSON file of the specified data source; returns an empty status if the file does not exist or the read fails.
     /// </summary>
     private static MapMaskDataSourceState ReadFromFile(string dataSourceKey)
     {
@@ -137,7 +137,7 @@ public static class MapMaskStateStorage
             }
 
             var json = File.ReadAllText(filePath);
-            // 统一使用项目配置的 JSON 选项，兼容现有序列化命名策略。
+            // Uniformly use the JSON options of project configuration and be compatible with existing serialization naming strategies.
             return Normalize(JsonSerializer.Deserialize<MapMaskDataSourceState>(json, ConfigService.JsonOptions));
         }
         catch (Exception e)
@@ -149,7 +149,7 @@ public static class MapMaskStateStorage
     }
 
     /// <summary>
-    /// 规范化状态，保证后续 UI 恢复和序列化无需处理空集合、空字段或重复隐藏项。
+    /// Normalize state so that subsequent UI restoration and serialization do not need to deal with empty collections, empty fields, or duplicate hidden items.
     /// </summary>
     private static MapMaskDataSourceState Normalize(MapMaskDataSourceState? state)
     {
@@ -175,7 +175,7 @@ public static class MapMaskStateStorage
     }
 
     /// <summary>
-    /// 创建状态深拷贝，隔离存储缓存与调用方持有的数据。
+    /// Create a deep copy of the state to isolate the storage cache from the data held by the caller.
     /// </summary>
     private static MapMaskDataSourceState Clone(MapMaskDataSourceState state)
     {
@@ -195,7 +195,7 @@ public static class MapMaskStateStorage
     }
 
     /// <summary>
-    /// 将指定数据源状态写入其独立 JSON 文件。
+    /// Writes the specified data source status to its standalone JSON file.
     /// </summary>
     private static void WriteToFile(string dataSourceKey, MapMaskDataSourceState state)
     {
@@ -205,7 +205,7 @@ public static class MapMaskStateStorage
             var directoryPath = Path.GetDirectoryName(filePath);
             if (!string.IsNullOrWhiteSpace(directoryPath) && !Directory.Exists(directoryPath))
             {
-                // 首次保存时创建 User/MapMask 目录。
+                // The User/MapMask directory is created on first save.
                 Directory.CreateDirectory(directoryPath);
             }
 
@@ -219,13 +219,13 @@ public static class MapMaskStateStorage
     }
 
     /// <summary>
-    /// 根据数据源标识生成状态文件绝对路径，并阻止非法文件名写入目录外。
+    /// Generate the absolute path of the state file based on the data source identifier and prevent illegal file names from being written outside the directory.
     /// </summary>
     private static string GetFilePath(string dataSourceKey)
     {
         if (string.IsNullOrWhiteSpace(dataSourceKey) || dataSourceKey.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
         {
-            throw new ArgumentException("数据源标识不能作为文件名。", nameof(dataSourceKey));
+            throw new ArgumentException("The data source ID cannot be used as a file name.", nameof(dataSourceKey));
         }
 
         return Global.Absolute(Path.Combine(StateDirectoryRelativePath, $"{dataSourceKey}.json"));

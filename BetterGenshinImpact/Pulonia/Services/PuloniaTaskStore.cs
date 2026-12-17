@@ -12,56 +12,56 @@ using BetterGenshinImpact.Pulonia.Models;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// 计划与预设的最小文件存储；不引用页面，不负责执行或运行状态。
+/// Minimal file storage of plans and presets; does not reference pages and is not responsible for execution or running status.
 /// </summary>
 public sealed partial class PuloniaTaskStore : IDisposable
 {
-    /// <summary>本进程成功保存或删除计划的版本，用于让调度宿主及时刷新配置。</summary>
+    /// <summary>This process successfully saves or deletes the planned version, which is used to allow the scheduling host to refresh the configuration in time. </summary>
     private long _planChangeVersion;
-    /// <summary>只读配置变更序号，不因读取或失败的保存、删除而递增。</summary>
+    /// <summary>The read-only configuration change sequence number will not be incremented by reading or failed save or delete. </summary>
     public long PlanChangeVersion => Interlocked.Read(ref _planChangeVersion);
     /// <summary>
-    /// UTF-8 无 BOM，遇到无效字节时明确报错。
+    /// UTF-8 has no BOM and will explicitly report an error when invalid bytes are encountered.
     /// </summary>
     private static readonly UTF8Encoding Utf8WithoutBom = new(false, true);
 
     /// <summary>
-    /// 串行化当前存储实例的写入（以及预设、账号等仍按旧方式读取的数据）。
-    /// 计划、运行历史的读取不等待它：写入都是同目录临时文件加 <see cref="File.Replace(string, string, string?)"/> 的原子替换，
-    /// 读取以 <see cref="FileShare.Read"/> | <see cref="FileShare.Delete"/> 打开，替换不会因读者句柄失败，读者也只会看到完整的旧版或新版。
+    /// Serialize writes to the current storage instance (as well as presets, accounts, etc. that are still read the old way).
+    /// Reading of plans and running history does not wait for it: writing is atomic replacement of temporary files in the same directory plus <see cref="File.Replace(string, string, string?)"/>.
+    /// Reading is opened with <see cref="FileShare.Read"/> | <see cref="FileShare.Delete"/>, replacement will not fail due to the reader handle, and the reader will only see the complete old or new version.
     /// </summary>
     private readonly SemaphoreSlim _gate = new(1, 1);
 
     /// <summary>
-    /// 加载时正式文件已损坏、状态取自备份的实例运行状态文件（完整路径）；这些文件下一次保存不能把损坏的正式文件挪成备份覆盖有效备份。
-    /// 各实例的 state.json 按路径分别记录；只在 <see cref="_gate"/> 内读写，对应文件保存成功后移除。
+    /// The official file is damaged during loading, and the status is taken from the backup instance running status file (full path); the next time these files are saved, the damaged official file cannot be moved to the backup to overwrite the valid backup.
+    /// The state.json of each instance is recorded separately according to the path; it is only read and written within <see cref="_gate"/>, and the corresponding file is removed after being successfully saved.
     /// </summary>
     private readonly HashSet<string> _preserveStateBackups = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// 跨进程写锁 <c>.writer.lock</c> 被占用时的重试间隔（毫秒），依次使用，用完后重复最后一项。
+    /// Cross-process write lock <c>.writer.lock</c> Retry interval (milliseconds) when occupied, used in sequence, repeat the last item after use.
     /// </summary>
     private static readonly int[] WriterLockRetryDelaysMilliseconds = [10, 20, 50, 100, 200, 400, 500];
 
     /// <summary>
-    /// 等待跨进程写锁的总时长上限；超过后放弃本次写入并抛出 <see cref="IOException"/>。
+    /// The upper limit of the total time waiting for the cross-process write lock; if it exceeds, the write will be abandoned and <see cref="IOException"/> will be thrown.
     /// </summary>
     private static readonly TimeSpan WriterLockTimeout = TimeSpan.FromSeconds(10);
 
     /// <summary>
-    /// 存储根目录，默认位于程序的 User/Pulonia。
+    /// The storage root directory, which is located in User/Pulonia of the program by default.
     /// </summary>
     public string RootDirectory { get; }
 
     /// <summary>
-    /// 建立默认存储对象；构造过程不创建文件或启动游戏。
+    /// Creates the default storage object; the construction process does not create files or start the game.
     /// </summary>
     public PuloniaTaskStore() : this(Global.Absolute("User/Pulonia"))
     {
     }
 
     /// <summary>
-    /// 使用显式目录，便于导入工具和验收样例调用。
+    /// Use explicit directories to facilitate import tools and acceptance sample calls.
     /// </summary>
     public PuloniaTaskStore(string rootDirectory)
     {
@@ -69,13 +69,13 @@ public sealed partial class PuloniaTaskStore : IDisposable
     }
 
     /// <summary>
-    /// 按稳定 ID 读取计划；文件缺失返回 null，损坏直接报错。不等待写入门，原子替换保证读到完整版本。
+    /// Read the plan according to the stable ID; if the file is missing, null will be returned, and if the file is damaged, an error will be reported directly. Without waiting for the write gate, atomic replacement guarantees a complete version is read.
     /// </summary>
     public async Task<PuloniaTaskPlan?> LoadPlanAsync(string id, CancellationToken ct = default)
         => await ReadPlanAsync(GetPath("plans", id), id, ct).ConfigureAwait(false);
 
     /// <summary>
-    /// 读取设置方案；缺失返回 null，不替换为空方案。
+    /// Read the setting scheme; if missing, return null, do not replace it with an empty scheme.
     /// </summary>
     public async Task<PuloniaSettingsProfile?> LoadProfileAsync(string id, CancellationToken ct = default)
     {
@@ -92,7 +92,7 @@ public sealed partial class PuloniaTaskStore : IDisposable
     }
 
     /// <summary>
-    /// 保存独立副本并返回新修订；调用者仅在成功后替换编辑模型。
+    /// Saves an independent copy and returns a new revision; the caller only replaces the edited model on success.
     /// </summary>
     public async Task<PuloniaTaskPlan> SavePlanAsync(PuloniaTaskPlan plan, CancellationToken ct = default)
     {
@@ -104,7 +104,7 @@ public sealed partial class PuloniaTaskStore : IDisposable
             using var writerLock = await AcquireWriterLockAsync(ct).ConfigureAwait(false);
             var current = await ReadPlanAsync(path, candidate.Id, ct).ConfigureAwait(false);
             CheckRevision(candidate.Revision, current?.Revision, candidate.Id);
-            // 已持有存储门和文件写锁，直接读文件，不能再调用会重入 _gate 的公开读取方法。
+            // The storage gate and file write lock have been held, the file is read directly, and the public read method that will re-enter _gate can no longer be called.
             await PuloniaTaskValidator.ValidatePlanReferencesAsync(candidate,
                 (id, token) => ReadPlanAsync(GetPath("plans", id), id, token), ct).ConfigureAwait(false);
             candidate.Revision = checked(candidate.Revision + 1);
@@ -119,7 +119,7 @@ public sealed partial class PuloniaTaskStore : IDisposable
     }
 
     /// <summary>
-    /// 删除指定修订的计划和备份，拒绝破坏其他已保存计划的引用，保留运行状态与历史。
+    /// Delete the plan and backup of the specified revision, refuse to destroy references to other saved plans, and retain the running status and history.
     /// </summary>
     public async Task DeletePlanAsync(string id, long expectedRevision, CancellationToken ct = default)
     {
@@ -131,7 +131,7 @@ public sealed partial class PuloniaTaskStore : IDisposable
             var current = await ReadPlanAsync(path, id, ct).ConfigureAwait(false);
             CheckRevision(expectedRevision, current?.Revision, id);
 
-            // 检查和删除共用写锁，避免其他存储实例在检查后新增引用。
+            // Check and delete shared write locks to prevent other storage instances from adding new references after checking.
             var directory = Path.GetDirectoryName(path)!;
             if (Directory.Exists(directory))
                 foreach (var otherPath in Directory.EnumerateFiles(directory, "*.json"))
@@ -142,11 +142,11 @@ public sealed partial class PuloniaTaskStore : IDisposable
                     var other = await ReadPlanAsync(otherPath, otherId, ct).ConfigureAwait(false);
                     if (other is not null && ReferencesPlan(other.RootTask, id))
                         throw new PuloniaTaskValidationException(id,
-                            $"计划“{other.Name}”仍引用此计划，请先移除引用后再删除。");
+                            $"Plan '{other.Name}' still references this plan. Please remove the reference before deleting it.");
                 }
 
             ct.ThrowIfCancellationRequested();
-            // 先清理备份；清理失败时正式计划仍在，界面可以保留原编辑会话。
+            // Clean the backup first; if the cleanup fails, the official plan is still there, and the interface can retain the original editing session.
             File.Delete(path + ".bak");
             File.Delete(path);
             Interlocked.Increment(ref _planChangeVersion);
@@ -158,14 +158,14 @@ public sealed partial class PuloniaTaskStore : IDisposable
     }
 
     /// <summary>
-    /// 检查全部节点的计划引用，包括禁用分组，防止之后启用时出现失效引用。
+    /// Check the plan references of all nodes, including disabling grouping to prevent invalid references when enabled later.
     /// </summary>
     private static bool ReferencesPlan(PuloniaTask task, string planId)
         => task.Source is { Kind: "plan" } source && source.PlanId == planId
            || task.Children.Any(child => ReferencesPlan(child, planId));
 
     /// <summary>
-    /// 保存设置方案，使用与计划相同的修订检查和完整文件替换；返回保存后的新修订副本。
+    /// Saves the setup scenario, using the same revision checking and full file replacement as planned; returns a copy of the new revision after saving.
     /// </summary>
     public async Task<PuloniaSettingsProfile> SaveProfileAsync(PuloniaSettingsProfile profile, CancellationToken ct = default)
     {
@@ -188,7 +188,7 @@ public sealed partial class PuloniaTaskStore : IDisposable
     }
 
     /// <summary>
-    /// 删除指定修订的设置方案；仍被已保存计划引用时拒绝删除，并列出引用的计划。
+    /// Deletes the setup plan for the specified revision; rejects deletion if still referenced by a saved plan, and lists the referenced plans.
     /// </summary>
     public async Task DeleteProfileAsync(string id, long expectedRevision, CancellationToken ct = default)
     {
@@ -200,7 +200,7 @@ public sealed partial class PuloniaTaskStore : IDisposable
             var current = await ReadProfileAsync(path, id, ct).ConfigureAwait(false);
             CheckRevision(expectedRevision, current?.Revision, id);
 
-            // 检查和删除共用写锁；读不出的计划无法确认引用，按“明确报错即可”拒绝删除。
+            // Check and delete the shared write lock; if the plan cannot be read, the reference cannot be confirmed. Click "Clearly report an error" to refuse deletion.
             var directory = Path.Combine(RootDirectory, "plans");
             if (Directory.Exists(directory))
             {
@@ -214,7 +214,7 @@ public sealed partial class PuloniaTaskStore : IDisposable
                 }
                 if (users.Count > 0)
                     throw new PuloniaTaskValidationException(id,
-                        $"计划 {string.Join("、", users)} 仍在使用此方案，请先改掉这些引用后再删除。");
+                        $"Plan {string.Join('、', users)} is still using this plan, please change these references before deleting them.");
             }
 
             ct.ThrowIfCancellationRequested();
@@ -227,14 +227,14 @@ public sealed partial class PuloniaTaskStore : IDisposable
     }
 
     /// <summary>
-    /// 检查全部节点（包括禁用节点）是否使用了指定方案。
+    /// Check whether all nodes (including disabled nodes) use the specified scheme.
     /// </summary>
     private static bool UsesProfile(PuloniaTask task, string profileId)
         => task.ProfileId == profileId || task.Children.Any(child => UsesProfile(child, profileId));
 
     /// <summary>
-    /// 计划目录的修改标记，由各计划文件的名称、长度和最后写入时间组成；新增、删除或替换计划后都会变化。
-    /// 只读取目录元数据，供调度宿主判断是否需要重读计划（包括子实例保存的计划）。
+    /// The modification mark of the plan directory consists of the name, length and last writing time of each plan file; it will change after adding, deleting or replacing a plan.
+    /// Only directory metadata is read for the scheduling host to determine whether the plan needs to be reread (including the plan saved by the child instance).
     /// </summary>
     public string GetPlanFilesStamp()
     {
@@ -247,17 +247,17 @@ public sealed partial class PuloniaTaskStore : IDisposable
     }
 
     /// <summary>
-    /// 列出可读取计划的独立编辑副本；损坏的计划文件被跳过（不删除），需要提示用户时改用 <see cref="ListPlansWithFailuresAsync"/>。
+    /// Lists independently edited copies of readable plans; corrupted plan files are skipped (not deleted), use <see cref="ListPlansWithFailuresAsync"/> instead when prompting the user is required.
     /// </summary>
     public async Task<IReadOnlyList<PuloniaTaskPlan>> ListPlansAsync(CancellationToken ct = default)
         => (await ListPlansWithFailuresAsync(ct).ConfigureAwait(false)).Items;
 
     /// <summary>
-    /// 列出可读取计划的独立编辑副本，并给出被跳过的损坏文件：一份坏计划不再阻断其余计划的显示和调度。
-    /// 计划顺序文件 plan-order.json 损坏时同样记入失败并按 ID 排序。不等待写入门。
+    /// Lists independently edited copies of readable plans and gives skipped corrupt files: a bad plan no longer blocks the display and scheduling of the rest of the plans.
+    /// Corruption of the plan order file plan-order.json is also logged as a failure and sorted by ID. Does not wait for the write gate.
     /// </summary>
-    /// <param name="ct">取消令牌。</param>
-    /// <returns>按显示顺序排列的计划与读取失败的文件；失败项的 <see cref="PuloniaTaskFileLoadFailure.Id"/> 为文件名对应的计划 ID。</returns>
+    /// <param name="ct">Cancel token. </param>
+    /// <returns>The plans and files that failed to read are arranged in the display order; <see cref="PuloniaTaskFileLoadFailure.Id"/> of the failed item is the plan ID corresponding to the file name. </returns>
     public async Task<PuloniaTaskFileListResult<PuloniaTaskPlan>> ListPlansWithFailuresAsync(CancellationToken ct = default)
     {
         var directory = Path.Combine(RootDirectory, "plans");
@@ -265,7 +265,7 @@ public sealed partial class PuloniaTaskStore : IDisposable
             return PuloniaTaskFileListResult<PuloniaTaskPlan>.Empty;
         var result = new List<PuloniaTaskPlan>();
         var failures = new List<PuloniaTaskFileLoadFailure>();
-        // 1. 逐个读取计划文件，任一文件失败只记录原因
+        // 1. Read the plan files one by one. If any file fails, only the reason will be recorded.
         foreach (var path in Directory.EnumerateFiles(directory, "*.json"))
         {
             ct.ThrowIfCancellationRequested();
@@ -273,7 +273,7 @@ public sealed partial class PuloniaTaskStore : IDisposable
             try
             {
                 PuloniaTaskValidator.ValidateId(id, path);
-                // 枚举后被删除的文件返回 null，直接略过。
+                // Files deleted after enumeration return null and are skipped directly.
                 if (await ReadPlanAsync(path, id, ct).ConfigureAwait(false) is { } plan)
                     result.Add(plan);
             }
@@ -282,7 +282,7 @@ public sealed partial class PuloniaTaskStore : IDisposable
                 failures.Add(new PuloniaTaskFileLoadFailure(path, AsValidId(id), ex.Message));
             }
         }
-        // 2. 列表顺序是编辑器布局元数据，不写入任何单个计划，也不影响执行修订；损坏时退回按 ID 排序。
+        // 2. The list order is editor layout metadata and does not write to any single plan and does not affect the execution of revisions; it falls back to sorting by ID when damaged.
         var catalogPath = Path.Combine(RootDirectory, "plan-order.json");
         PuloniaTaskPlanCatalog catalog;
         try { catalog = await ReadPlanCatalogAsync(ct).ConfigureAwait(false); }
@@ -299,7 +299,7 @@ public sealed partial class PuloniaTaskStore : IDisposable
     }
 
     /// <summary>
-    /// 保存计划列表的显示顺序；未知或尚未保存的计划 ID 可以暂存，读取列表时会自动忽略。
+    /// Saves the display order of the plan list; unknown or unsaved plan IDs can be staged and automatically ignored when reading the list.
     /// </summary>
     public async Task SavePlanOrderAsync(IReadOnlyList<string> planIds, CancellationToken ct = default)
     {
@@ -321,7 +321,7 @@ public sealed partial class PuloniaTaskStore : IDisposable
     }
 
     /// <summary>
-    /// 列出设置方案的独立编辑副本（按名称排序）；损坏的方案文件被跳过并记入失败，文件保留在磁盘上。
+    /// Lists independently edited copies of setup scenarios (sorted by name); corrupted scenario files are skipped and logged as failures, and the files remain on disk.
     /// </summary>
     public async Task<PuloniaTaskFileListResult<PuloniaSettingsProfile>> ListProfilesAsync(CancellationToken ct = default)
     {
@@ -360,11 +360,11 @@ public sealed partial class PuloniaTaskStore : IDisposable
     }
 
     /// <summary>
-    /// 读取一个实例的运行状态 <c>instances/&lt;实例目录名&gt;/state.json</c>；正式文件损坏时仅允许从有效备份显式恢复，
-    /// 并记住该文件下一次保存要保留这份备份。
+    /// Read the running status of an instance <c>instances/&lt;Instance directory name&gt;/state.json</c>; only explicit recovery from valid backup is allowed when the official file is damaged.
+    /// And remember to keep this backup the next time you save the file.
     /// </summary>
-    /// <param name="instanceKey">实例键；每个实例只读写自己的运行状态</param>
-    /// <param name="ct">取消令牌</param>
+    /// <param name="instanceKey">Instance key; each instance only reads and writes its own running status </param>
+    /// <param name="ct">Cancel token</param>
     public async Task<PuloniaTaskStateLoadResult> LoadStateAsync(string instanceKey, CancellationToken ct = default)
     {
         var path = GetStatePath(instanceKey);
@@ -375,7 +375,7 @@ public sealed partial class PuloniaTaskStore : IDisposable
             var json = await ReadIfExistsAsync(path, ct).ConfigureAwait(false);
             if (json is null)
             {
-                // 正式文件缺失时保存直接新建正式文件，备份保持不变，不需要标记。
+                // When the official file is missing, save it and create a new official file directly. The backup remains unchanged and does not require marking.
                 var backupOnlyJson = await ReadIfExistsAsync(path + ".bak", ct).ConfigureAwait(false);
                 return backupOnlyJson is null
                     ? new PuloniaTaskStateLoadResult(new PuloniaTaskState(), false)
@@ -392,11 +392,11 @@ public sealed partial class PuloniaTaskStore : IDisposable
                 var backupJson = await ReadIfExistsAsync(path + ".bak", ct).ConfigureAwait(false);
                 if (backupJson is null)
                     throw new PuloniaTaskValidationException(path,
-                        "正式运行状态已损坏且没有可用备份，已停止自动运行。", primaryError);
+                        "The official running state is corrupted and no backup is available, and automatic running has stopped.", primaryError);
                 try
                 {
                     var recovered = new PuloniaTaskStateLoadResult(PuloniaTaskJson.ReadState(backupJson), true);
-                    // 正式文件已损坏：下一次保存直接替换正式文件，不能把它挪成备份覆盖这份有效备份。
+                    // The official file is damaged: the next save will directly replace the official file. You cannot move it into a backup to overwrite this valid backup.
                     _preserveStateBackups.Add(path);
                     return recovered;
                 }
@@ -404,7 +404,7 @@ public sealed partial class PuloniaTaskStore : IDisposable
                                                      or PuloniaTaskValidationException)
                 {
                     throw new PuloniaTaskValidationException(path,
-                        $"正式运行状态和备份都无法读取，已停止自动运行。备份错误：{backupError.Message}",
+                        $"Neither the official running status nor the backup can be read, and automatic operation has stopped. Backup error: {backupError.Message}",
                         primaryError);
                 }
             }
@@ -416,29 +416,29 @@ public sealed partial class PuloniaTaskStore : IDisposable
     }
 
     /// <summary>
-    /// 用刷新到底层存储的完整文件替换保存一个实例的运行状态。
-    /// 是否保留现有备份由 <see cref="LoadStateAsync"/> 记录的标志决定，不再回读旧文件；
-    /// 因此正式文件损坏时必须先经本存储加载（任务服务启动时总是如此），再保存。
+    /// Replace saving the running state of an instance with a complete file flushed to the underlying storage.
+    /// Whether to keep existing backups is determined by the flag recorded in <see cref="LoadStateAsync"/>, and old files will no longer be read back;
+    /// Therefore, when the official file is damaged, it must be loaded from this storage first (this is always the case when the task service is started), and then saved.
     /// </summary>
     /// <remarks>
-    /// 实例运行状态只由本实例写入，实例键在同一 Windows 用户下同时只有一个进程，因此不取跨进程的 <c>.writer.lock</c>，
-    /// 只用进程内存储门串行化；其他实例不会因为本实例频繁保存状态而等待写锁。
+    /// The instance running status is only written by this instance. The instance key has only one process under the same Windows user at the same time, so the cross-process <c>.writer.lock</c> is not taken.
+    /// Only use in-process memory gate serialization; other instances will not wait for write locks because this instance frequently saves state.
     /// </remarks>
-    /// <param name="instanceKey">实例键；只能是本实例</param>
-    /// <param name="state">要保存的完整状态</param>
-    /// <param name="ct">取消令牌</param>
+    /// <param name="instanceKey">Instance key; can only be this instance </param>
+    /// <param name="state">Full state to save</param>
+    /// <param name="ct">Cancel token</param>
     public async Task SaveStateAsync(string instanceKey, PuloniaTaskState state, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(state);
         var path = GetStatePath(instanceKey);
-        // 只序列化一次，并按读取规则校验这份文本，保证写下的文件下次一定能加载。
+        // Only serialize once and verify the text according to the reading rules to ensure that the written file can be loaded next time.
         var json = PuloniaTaskJson.WriteState(state);
         _ = PuloniaTaskJson.ReadState(json);
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
             await WriteAtomicallyAsync(path, json, ct, _preserveStateBackups.Contains(path)).ConfigureAwait(false);
-            // 正式文件已是有效版本，此后恢复正常的“上一版作为备份”替换。
+            // The official document is now a valid version, and normal "previous version as backup" replacement will resume thereafter.
             _preserveStateBackups.Remove(path);
         }
         finally
@@ -448,8 +448,8 @@ public sealed partial class PuloniaTaskStore : IDisposable
     }
 
     /// <summary>
-    /// 幂等写入一份运行历史；已经存在的同一运行不会被覆盖。历史目录由所有实例共用，检查与写入在 <c>.writer.lock</c> 内完成，
-    /// 万一两个实例生成了同一运行 ID，后写者因内容不同被拒绝，不会覆盖前者。
+    /// Writes a run history idempotently; existing runs for the same run will not be overwritten. The history directory is shared by all instances, and checking and writing are completed within <c>.writer.lock</c>.
+    /// In case two instances generate the same run ID, the later writer will be rejected due to different content and the former will not be overwritten.
     /// </summary>
     public async Task ArchiveRunAsync(PuloniaTaskRunRecord record, CancellationToken ct = default)
     {
@@ -468,10 +468,10 @@ public sealed partial class PuloniaTaskStore : IDisposable
             {
                 var existing = PuloniaTaskJson.ReadRunRecord(existingJson);
                 if (existing.RunId != record.RunId)
-                    throw new PuloniaTaskValidationException(path, "历史文件身份与待归档运行不一致。");
+                    throw new PuloniaTaskValidationException(path, "The history file identity is inconsistent with the run to be archived.");
                 if (!string.Equals(PuloniaTaskJson.WriteRunRecord(existing), candidateJson,
                         StringComparison.Ordinal))
-                    throw new PuloniaTaskValidationException(path, "同一运行 ID 的历史内容不一致，拒绝静默覆盖。");
+                    throw new PuloniaTaskValidationException(path, "The historical content of the same run ID is inconsistent and silent overwriting is refused.");
                 return;
             }
             await WriteAtomicallyAsync(path, candidateJson, ct).ConfigureAwait(false);
@@ -483,17 +483,17 @@ public sealed partial class PuloniaTaskStore : IDisposable
     }
 
     /// <summary>
-    /// 列出可读取的全部不可变运行历史（按提交时间倒序）；损坏文件被跳过，需要提示时改用 <see cref="ListHistoryWithFailuresAsync"/>。
+    /// Lists all immutable run history that can be read (in reverse order by submission time); corrupt files are skipped, use <see cref="ListHistoryWithFailuresAsync"/> instead when prompting is needed.
     /// </summary>
     public async Task<IReadOnlyList<PuloniaTaskRunRecord>> ListHistoryAsync(CancellationToken ct = default)
         => (await ListHistoryWithFailuresAsync(ct).ConfigureAwait(false)).Items;
 
     /// <summary>
-    /// 列出可读取的全部不可变运行历史（按提交时间倒序），并给出被跳过的损坏文件。
-    /// 历史不参与 CD 判定，一份坏文件不能让其余历史无法查看；坏文件保留在磁盘上，不删除也不改写。不等待写入门。
+    /// Lists the entire immutable run history that can be read (in reverse order by commit time), and gives the corrupted files that were skipped.
+    /// History does not participate in CD judgment. A bad file cannot make the rest of the history unviewable; bad files remain on the disk and are neither deleted nor overwritten. Does not wait for the write gate.
     /// </summary>
-    /// <param name="ct">取消令牌。</param>
-    /// <returns>完整历史记录（含快照）与读取失败的文件。</returns>
+    /// <param name="ct">Cancel token. </param>
+    /// <returns>Full history (including snapshots) and files that failed to read. </returns>
     public async Task<PuloniaTaskFileListResult<PuloniaTaskRunRecord>> ListHistoryWithFailuresAsync(CancellationToken ct = default)
     {
         var root = Path.Combine(RootDirectory, "history");
@@ -506,7 +506,7 @@ public sealed partial class PuloniaTaskStore : IDisposable
             ct.ThrowIfCancellationRequested();
             try
             {
-                // 枚举后消失的文件不是损坏，直接略过。
+                // Files that disappear after enumeration are not damaged and can be skipped directly.
                 if (await ReadIfExistsAsync(path, ct).ConfigureAwait(false) is { } json)
                     records.Add(ReadHistoryJson(path, json));
             }
@@ -520,12 +520,12 @@ public sealed partial class PuloniaTaskStore : IDisposable
     }
 
     /// <summary>
-    /// 按计划与运行 ID 读取一份完整历史（含快照），供续跑等按需读取。不等待写入门。
+    /// Read a complete history (including snapshots) according to the plan and run ID for on-demand reading such as continued running. Does not wait for the write gate.
     /// </summary>
-    /// <param name="planId">历史所属计划 ID。</param>
-    /// <param name="runId">运行 ID。</param>
-    /// <param name="ct">取消令牌。</param>
-    /// <returns>历史记录；文件不存在时为 null，损坏时抛出。</returns>
+    /// <param name="planId">Historical plan ID. </param>
+    /// <param name="runId">Run ID. </param>
+    /// <param name="ct">Cancel token. </param>
+    /// <returns>History record; null if the file does not exist, thrown if it is damaged. </returns>
     public async Task<PuloniaTaskRunRecord?> LoadHistoryRecordAsync(string planId, string runId, CancellationToken ct = default)
     {
         var path = GetHistoryPath(planId, runId);
@@ -533,20 +533,20 @@ public sealed partial class PuloniaTaskStore : IDisposable
     }
 
     /// <summary>
-    /// 共享历史目录中是否已有这份历史文件 <c>history/&lt;计划ID&gt;/&lt;运行ID&gt;.json</c>；只检查文件是否存在，不读取内容、不等待写入门。
-    /// 各实例生成运行 ID 时据此避开其他实例已经写入的运行。
+    /// Check whether this historical file <c>history/&lt;plan ID&gt;/&lt;run ID&gt;.json</c> already exists in the shared history directory; only checks whether the file exists, does not read the content, and does not wait for the write gate.
+    /// When each instance generates a run ID, it uses this to avoid runs that have been written by other instances.
     /// </summary>
-    /// <param name="planId">历史所属计划 ID。</param>
-    /// <param name="runId">运行 ID。</param>
-    /// <returns>文件存在时为 true。</returns>
+    /// <param name="planId">Historical plan ID. </param>
+    /// <param name="runId">Run ID. </param>
+    /// <returns>True if the file exists. </returns>
     public bool HistoryExists(string planId, string runId) => File.Exists(GetHistoryPath(planId, runId));
 
     /// <summary>
-    /// 同步读取一份完整历史，供运行视图首次访问快照时按需加载；与 <see cref="LoadHistoryRecordAsync"/> 读取同一文件。
+    /// Synchronously read a complete history for loading on demand when the running view first accesses the snapshot; reads the same file as <see cref="LoadHistoryRecordAsync"/>.
     /// </summary>
-    /// <param name="planId">历史所属计划 ID。</param>
-    /// <param name="runId">运行 ID。</param>
-    /// <returns>历史记录；文件不存在时为 null，损坏时抛出。</returns>
+    /// <param name="planId">Historical plan ID. </param>
+    /// <param name="runId">Run ID. </param>
+    /// <returns>History record; null if the file does not exist, thrown if it is damaged. </returns>
     internal PuloniaTaskRunRecord? ReadHistoryRecord(string planId, string runId)
     {
         var path = GetHistoryPath(planId, runId);
@@ -563,18 +563,18 @@ public sealed partial class PuloniaTaskStore : IDisposable
     }
 
     /// <summary>
-    /// 解析一份历史文件并检查文件名与运行 ID 一致。
+    /// Parse a history file and check that the file name matches the run ID.
     /// </summary>
     private static PuloniaTaskRunRecord ReadHistoryJson(string path, string json)
     {
         var record = PuloniaTaskJson.ReadRunRecord(json);
         if (!string.Equals(Path.GetFileNameWithoutExtension(path), record.RunId, StringComparison.Ordinal))
-            throw new PuloniaTaskValidationException(path, "历史文件名与运行 ID 不一致。");
+            throw new PuloniaTaskValidationException(path, "The history file name does not match the run ID.");
         return record;
     }
 
     /// <summary>
-    /// 历史文件路径：文件名直接使用可读运行 ID，<c>history\&lt;计划ID&gt;\run_yyyyMMdd-HHmmss-xxxx.json</c>。
+    /// Historical file path: The file name directly uses the readable run ID, <c>history\&lt;Plan ID&gt;\run_yyyyMMdd-HHmmss-xxxx.json</c>.
     /// </summary>
     private string GetHistoryPath(string planId, string runId)
     {
@@ -584,7 +584,7 @@ public sealed partial class PuloniaTaskStore : IDisposable
     }
 
     /// <summary>
-    /// 文件名是合法稳定 ID 时原样返回，否则返回 null；用于在读取失败说明中标出对应的计划或运行。
+    /// If the file name is a legal stable ID, it is returned as is, otherwise it returns null; used to mark the corresponding plan or run in the read failure description.
     /// </summary>
     private static string? AsValidId(string id)
     {
@@ -600,7 +600,7 @@ public sealed partial class PuloniaTaskStore : IDisposable
     }
 
     /// <summary>
-    /// 生成文件路径；名称不能参与路径计算。
+    /// Generate file path; name cannot participate in path calculation.
     /// </summary>
     private string GetPath(string folder, string id)
     {
@@ -609,16 +609,16 @@ public sealed partial class PuloniaTaskStore : IDisposable
     }
 
     /// <summary>
-    /// 跨存储对象或进程排斥同时写入共享文件（计划、设置方案、账户目录与账户进度、实例设置、运行历史、迁移）。
-    /// 多个实例可能同时写入，锁被其他存储对象或进程占用时按递增间隔短时重试，总等待不超过 <see cref="WriterLockTimeout"/>；
-    /// 超时仍占用时抛出 <see cref="IOException"/>，其他打开失败（权限、磁盘错误等）立即抛出。
+    /// Exclude simultaneous writing to shared files (plans, setup plans, account directories and account progress, instance settings, run history, migrations) across storage objects or processes.
+    /// Multiple instances may write at the same time. When the lock is occupied by other storage objects or processes, retries will be made in a short time at increasing intervals, and the total wait will not exceed <see cref="WriterLockTimeout"/>;
+    /// <see cref="IOException"/> is thrown when the timeout is still occupied, and other open failures (permissions, disk errors, etc.) are thrown immediately.
     /// </summary>
     /// <remarks>
-    /// 锁以 <see cref="FileShare.None"/> 打开，同一进程内也不可重入：调用方持有锁期间不能再调用会取锁的方法，
-    /// 否则会等满时限后失败。等待期间调用方通常仍持有 <see cref="_gate"/>，本进程的其他写入随之排队。
+    /// The lock is opened with <see cref="FileShare.None"/> and cannot be reentrant within the same process: the caller cannot call a method that acquires the lock while holding the lock.
+    /// Otherwise, it will fail after the time limit expires. While waiting, the caller usually still holds <see cref="_gate"/>, and other writes for this process are queued.
     /// </remarks>
-    /// <param name="ct">取消令牌；取消时停止等待</param>
-    /// <returns>持有写锁的文件流，释放即解锁</returns>
+    /// <param name="ct">Cancel token; stop waiting when canceling </param>
+    /// <returns>The file stream holding the write lock will be unlocked when released</returns>
     internal async Task<FileStream> AcquireWriterLockAsync(CancellationToken ct = default)
     {
         Directory.CreateDirectory(RootDirectory);
@@ -626,7 +626,7 @@ public sealed partial class PuloniaTaskStore : IDisposable
         var startedAt = Environment.TickCount64;
         for (var attempt = 0; ; attempt++)
         {
-            // 1. 尝试独占打开；成功即取得写锁
+            // 1. Try to open exclusively; if successful, the write lock will be obtained
             IOException busy;
             try
             {
@@ -637,39 +637,39 @@ public sealed partial class PuloniaTaskStore : IDisposable
                 busy = ex;
             }
 
-            // 2. 被占用：按递增间隔等待后重试，剩余时间不够下一次等待时按超时报告
+            // 2. Occupied: wait according to the increasing interval and then try again. If the remaining time is not enough, report the timeout when waiting next time.
             var delay = WriterLockRetryDelaysMilliseconds[Math.Min(attempt, WriterLockRetryDelaysMilliseconds.Length - 1)];
             if (Environment.TickCount64 - startedAt + delay > WriterLockTimeout.TotalMilliseconds)
                 throw new IOException(
-                    $"Pulonia 存储写锁被其他实例或程序占用超过 {WriterLockTimeout.TotalSeconds:0} 秒，本次写入未执行，请稍后重试。", busy);
+                    $"The Pulonia storage write lock has been occupied by other instances or programs for more than {WriterLockTimeout.TotalSeconds:0} seconds. This write was not executed. Please try again later.", busy);
             await Task.Delay(delay, ct).ConfigureAwait(false);
         }
     }
 
     /// <summary>
-    /// 判断打开文件失败是否因为文件正被其他句柄独占（共享冲突或锁冲突），只有这类失败值得重试。
+    /// Determine whether the failure to open the file is because the file is being exclusively occupied by other handles (sharing conflict or lock conflict). Only such failures are worth retrying.
     /// </summary>
-    /// <param name="exception">打开文件时的异常</param>
+    /// <param name="exception">Exception when opening file</param>
     private static bool IsSharingViolation(IOException exception)
         => (exception.HResult & 0xFFFF) is ErrorSharingViolation or ErrorLockViolation;
 
-    /// <summary>Win32 错误码 ERROR_SHARING_VIOLATION：文件正被其他进程使用。</summary>
+    /// <summary>Win32 error code ERROR_SHARING_VIOLATION: The file is being used by another process. </summary>
     private const int ErrorSharingViolation = 32;
 
-    /// <summary>Win32 错误码 ERROR_LOCK_VIOLATION：文件的一部分已被其他进程锁定。</summary>
+    /// <summary>Win32 Error Code ERROR_LOCK_VIOLATION: Part of the file has been locked by another process. </summary>
     private const int ErrorLockViolation = 33;
 
     /// <summary>
-    /// 拒绝旧修订覆盖及误把已保存对象当作新文件。
+    /// Refuse to overwrite old revisions and mistake saved objects as new files.
     /// </summary>
     private static void CheckRevision(long expected, long? actual, string id)
     {
         if (expected != (actual ?? 0))
-            throw new PuloniaTaskValidationException(id, $"保存冲突：编辑修订为 {expected}，文件修订为 {actual?.ToString() ?? "不存在"}。请重新读取并保留当前编辑内容。");
+            throw new PuloniaTaskValidationException(id, $"Save conflict: Edit revision as{expected}, the document was revised to{actual?.ToString() ?? "does not exist"}. Please re-read and keep the current edits.");
     }
 
     /// <summary>
-    /// 读取并检查计划文件内部 ID 与文件名是否一致。
+    /// Read and check whether the internal ID of the plan file is consistent with the file name.
     /// </summary>
     private static async Task<PuloniaTaskPlan?> ReadPlanAsync(string path, string id, CancellationToken ct)
     {
@@ -678,12 +678,12 @@ public sealed partial class PuloniaTaskStore : IDisposable
             return null;
         var plan = PuloniaTaskJson.ReadPlan(json);
         if (plan.Id != id)
-            throw new PuloniaTaskValidationException(path, "文件名与计划 ID 不一致。");
+            throw new PuloniaTaskValidationException(path, "File name does not match plan ID.");
         return plan;
     }
 
     /// <summary>
-    /// 读取并检查设置方案文件的身份。
+    /// Read and check the identity of the setup scheme file.
     /// </summary>
     private static async Task<PuloniaSettingsProfile?> ReadProfileAsync(string path, string id, CancellationToken ct)
     {
@@ -692,12 +692,12 @@ public sealed partial class PuloniaTaskStore : IDisposable
             return null;
         var profile = PuloniaTaskJson.ReadProfile(json);
         if (profile.Id != id)
-            throw new PuloniaTaskValidationException(path, "文件名与方案 ID 不一致。");
+            throw new PuloniaTaskValidationException(path, "File name does not match scheme ID.");
         return profile;
     }
 
     /// <summary>
-    /// 读取计划列表顺序；文件尚未建立时返回空目录，已有文件损坏时明确报错。
+    /// Read the plan list sequence; return an empty directory when the file has not been created, and explicitly report an error when an existing file is damaged.
     /// </summary>
     private async Task<PuloniaTaskPlanCatalog> ReadPlanCatalogAsync(CancellationToken ct)
     {
@@ -710,26 +710,26 @@ public sealed partial class PuloniaTaskStore : IDisposable
     }
 
     /// <summary>
-    /// 校验计划目录版本、数量、ID 格式和重复项，避免损坏元数据产生不稳定排序。
+    /// Verify plan directory version, quantity, ID format, and duplicates to avoid damaging metadata and causing unstable sorting.
     /// </summary>
     private static void ValidatePlanCatalog(PuloniaTaskPlanCatalog catalog)
     {
         if (catalog.SchemaVersion != PuloniaTaskPlanCatalog.CurrentSchemaVersion)
-            throw new PuloniaTaskValidationException("plan-order.json", $"不支持计划目录格式版本 {catalog.SchemaVersion}。");
+            throw new PuloniaTaskValidationException("plan-order.json", $"Plan directory format version {catalog.SchemaVersion} is not supported.");
         if (catalog.PlanOrder.Count > 10000)
-            throw new PuloniaTaskValidationException("plan-order.json", "计划目录超过数量上限。");
+            throw new PuloniaTaskValidationException("plan-order.json", "The number of planned directories exceeds the maximum number.");
 
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var id in catalog.PlanOrder)
         {
             PuloniaTaskValidator.ValidateId(id, "plan-order.json");
             if (!ids.Add(id))
-                throw new PuloniaTaskValidationException("plan-order.json", $"计划 ID {id} 在显示顺序中重复。");
+                throw new PuloniaTaskValidationException("plan-order.json", $"Plan ID {id} is repeated in the display order.");
         }
     }
 
     /// <summary>
-    /// 优先按目录位置排序，目录未记录的计划按稳定 ID 排在末尾。
+    /// Sort by directory position first, with undocumented plans sorted last by stable ID.
     /// </summary>
     private static int ComparePlanOrder(PuloniaTaskPlan left, PuloniaTaskPlan right,
         IReadOnlyDictionary<string, int> positions)
@@ -746,16 +746,16 @@ public sealed partial class PuloniaTaskStore : IDisposable
     }
 
     /// <summary>
-    /// 常规文件缺失直接返回 null；检查后文件恰好消失时同样返回 null，已有文件的权限或编码错误必须保留。
+    /// If a regular file is missing, null will be returned directly; if the file disappears after checking, null will also be returned. The permissions or coding errors of the existing file must be retained.
     /// </summary>
     internal static async Task<string?> ReadIfExistsAsync(string path, CancellationToken ct)
     {
-        // 文件允许尚未创建，先做无异常检查，避免正常流程触发调试器的 first-chance 异常断点。
+        // The file is allowed not to be created yet, and no exception check is performed first to avoid the normal process from triggering the debugger's first-chance exception breakpoint.
         if (!File.Exists(path))
             return null;
         try
         {
-            // 允许正式文件被完整替换；已打开的句柄仍读取原版本。
+            // Allows official files to be completely replaced; open handles still read the original version.
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 4096, FileOptions.Asynchronous);
             using var reader = new StreamReader(stream, Utf8WithoutBom, detectEncodingFromByteOrderMarks: true);
             return await reader.ReadToEndAsync(ct).ConfigureAwait(false);
@@ -771,14 +771,14 @@ public sealed partial class PuloniaTaskStore : IDisposable
     }
 
     /// <summary>
-    /// 写同目录临时文件、刷新到底层存储，再替换并保留上一版。
+    /// Write temporary files in the same directory, refresh them to the underlying storage, then replace and retain the previous version.
     /// </summary>
     internal static async Task WriteAtomicallyAsync(string path, string json, CancellationToken ct,
         bool preserveExistingBackup = false)
     {
         var directory = Path.GetDirectoryName(path)!;
         Directory.CreateDirectory(directory);
-        // 临时名与目标名无关，避免长文件名再叠加一段 GUID。
+        // The temporary name has nothing to do with the target name to avoid superimposing a GUID on a long file name.
         var temporaryPath = Path.Combine(directory, ShortId.NewTemporaryName());
         try
         {
@@ -791,8 +791,8 @@ public sealed partial class PuloniaTaskStore : IDisposable
             }
             ct.ThrowIfCancellationRequested();
 
-            // 替换是提交点；提交后即使令牌刚好取消，也应返回保存成功。
-            // 目标已存在时一律用 File.Replace：读取方以 FileShare.Delete 打开时也能完成替换（覆盖式 Move 会因读者句柄失败）。
+            // Replacement is the submission point; after submission, even if the token happens to be canceled, it should return a save success.
+            // File.Replace is always used when the target already exists: the replacement can also be completed when the reader is opened with FileShare.Delete (the overwriting Move will fail due to the reader handle).
             if (File.Exists(path) && preserveExistingBackup)
                 File.Replace(temporaryPath, path, null);
             else if (File.Exists(path))
@@ -802,7 +802,7 @@ public sealed partial class PuloniaTaskStore : IDisposable
         }
         finally
         {
-            // 仅清理本次创建的临时文件，失败时不覆盖原始保存异常。
+            // Only the temporary files created this time will be cleaned up, and the original save exception will not be overwritten in case of failure.
             try
             {
                 File.Delete(temporaryPath);
@@ -813,7 +813,7 @@ public sealed partial class PuloniaTaskStore : IDisposable
     }
 
     /// <summary>
-    /// 宿主停止使用存储后释放同步资源。
+    /// The synchronization resources are released after the host stops using the storage.
     /// </summary>
     public void Dispose() => _gate.Dispose();
 }

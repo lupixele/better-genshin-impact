@@ -9,7 +9,7 @@
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
         xmlns:vm="clr-namespace:BetterGenshinImpact.ViewModel.Windows"
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
-        Title="{i18n:T 悬浮小窗}"
+        Title="{i18n:T floating window}"
         Width="480"
         Height="270"
         d:DataContext="{d:DesignInstance Type=vm:GuideWindowViewModel}"
@@ -28,7 +28,7 @@
         ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
         ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
 
-    <!--  小窗：透明置顶、默认不获得焦点。鼠标穿透、焦点、不透明度都由 GuideWindowService 计算后绑定到这里  -->
+    <!--  Small window: transparent on top, does not get focus by default. Mouse penetration, focus, and opacity are all calculated by GuideWindowService and then bound here.  -->
     <b:Interaction.Behaviors>
         <behavior:WindowInputStyleBehavior HideFromAltTab="True"
                                            IsActivatable="{Binding State.IsActivatable, Mode=OneWay}"
@@ -49,12 +49,12 @@
     </b:Interaction.Triggers>
 
     <Window.Resources>
-        <!--  窗口栏图标统一字号  -->
+        <!--  Uniform font size for window bar icons  -->
         <Style TargetType="ui:SymbolIcon">
             <Setter Property="FontSize" Value="15" />
         </Style>
 
-        <!--  窗口栏按钮：24 DIP 高的透明图标按钮，不抢键盘焦点  -->
+        <!--  Window bar button: 24 DIP high transparent icon button that does not steal keyboard focus  -->
         <Style x:Key="GuideBarButton"
                BasedOn="{StaticResource {x:Type ui:Button}}"
                TargetType="ui:Button">
@@ -71,7 +71,7 @@
             <Setter Property="ToolTipService.InitialShowDelay" Value="500" />
         </Style>
 
-        <!--  分组之间的细分隔线  -->
+        <!--  Subdivision divider between groups  -->
         <Style x:Key="GuideBarSeparator" TargetType="Rectangle">
             <Setter Property="Width" Value="1" />
             <Setter Property="Height" Value="14" />
@@ -80,7 +80,7 @@
             <Setter Property="Fill" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
         </Style>
 
-        <!--  缩放区：透明，只改变光标  -->
+        <!--  Zoom area: transparent, only changes cursor  -->
         <Style x:Key="GuideResizeThumb" TargetType="Thumb">
             <Setter Property="Template">
                 <Setter.Value>
@@ -91,7 +91,7 @@
             </Setter>
         </Style>
 
-        <!--  开关类按钮处于开启状态时，图标使用强调色  -->
+        <!--  When the switch button is on, the icon uses an accent color  -->
         <Style x:Key="ActiveIconBase"
                BasedOn="{StaticResource {x:Type ui:SymbolIcon}}"
                TargetType="ui:SymbolIcon">
@@ -100,23 +100,23 @@
     </Window.Resources>
 
     <Grid x:Name="RootGrid" Background="Black">
-        <!--  网页  -->
+        <!--  Web page  -->
         <wv2:WebView2CompositionControl x:Name="WebView" DefaultBackgroundColor="Black" />
 
-        <!--  交互模式：强调色边框，提示键盘输入会进入小窗  -->
+        <!--  Interactive mode: accent color border, prompting keyboard input to enter a small window  -->
         <Border BorderBrush="{DynamicResource AccentTextFillColorPrimaryBrush}"
                 BorderThickness="2"
                 CornerRadius="8"
                 IsHitTestVisible="False"
                 Visibility="{Binding State.IsInteraction, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
-        <!--  外框细线，让小窗在明亮的游戏画面上也有边界  -->
+        <!--  The thin lines of the outer frame allow the small window to have a border even on the bright game screen.  -->
         <Border BorderBrush="#40FFFFFF"
                 BorderThickness="1"
                 CornerRadius="8"
                 IsHitTestVisible="False" />
 
-        <!--  底部进度线：窗口栏隐藏时显示  -->
+        <!--  Bottom progress line: displayed when the window bar is hidden  -->
         <Grid Height="3"
               VerticalAlignment="Bottom"
               IsHitTestVisible="False">
@@ -145,7 +145,7 @@
             </Rectangle>
         </Grid>
 
-        <!--  网页异常说明：替换网页显示，提供重新加载  -->
+        <!--  Web page exception description: replace web page display and provide reloading  -->
         <Grid Background="#E6101010" Visibility="{Binding State.HasNotice, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                 <TextBlock Margin="16,0,16,12"
@@ -156,13 +156,13 @@
                            TextWrapping="Wrap" />
                 <ui:Button HorizontalAlignment="Center"
                            Command="{Binding ReloadAfterCrashCommand}"
-                           Content="{i18n:T 重新加载}"
+                           Content="{i18n:T reload}"
                            Icon="{ui:SymbolIcon ArrowClockwise24}"
                            Visibility="{Binding State.CanReloadNotice, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
             </StackPanel>
         </Grid>
 
-        <!--  热键反馈：叠在网页和异常说明之上  -->
+        <!--  Hotkey feedback: overlaid on the web page and exception description  -->
         <Border Margin="10,34,10,0"
                 Padding="10,4"
                 HorizontalAlignment="Left"
@@ -203,7 +203,7 @@
                        TextWrapping="Wrap" />
         </Border>
 
-        <!--  窗口栏：悬停或交互模式时显示，叠在网页顶部  -->
+        <!--  Window bar: displayed when hovering or in interactive mode, stacked on top of the web page  -->
         <Grid x:Name="BarRoot"
               Height="28"
               VerticalAlignment="Top"
@@ -261,13 +261,13 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <!--  拖动把手  -->
+                <!--  drag handle  -->
                 <Border Grid.Column="0"
                         Width="18"
                         Background="Transparent"
                         Cursor="SizeAll"
                         MouseLeftButtonDown="OnDragHandleMouseLeftButtonDown"
-                        ToolTip="{i18n:T 按住拖动小窗}">
+                        ToolTip="{i18n:T Press and hold to drag the small window}">
                     <ui:SymbolIcon HorizontalAlignment="Center"
                                    VerticalAlignment="Center"
                                    FontSize="14"
@@ -275,13 +275,13 @@
                                    Symbol="ReOrderDotsVertical24" />
                 </Border>
 
-                <!--  标题：点击输入网址、BV 号或搜索词，按住拖动小窗  -->
+                <!--  Title: Click to enter the URL, BV number or search term, press and hold to drag the small window  -->
                 <Grid Grid.Column="1" Margin="2,0,2,0">
                     <Border x:Name="TitleArea"
                             Background="Transparent"
                             Cursor="Hand"
                             MouseLeftButtonDown="OnTitleMouseLeftButtonDown"
-                            ToolTip="{i18n:T 点击输入网址、BV 号或搜索词；按住可拖动小窗}"
+                            ToolTip="{i18n:T 'Click to enter a URL, BV number or search term; press and hold to drag the small window'}"
                             Visibility="{Binding IsEditingAddress, Mode=OneWay, Converter={StaticResource BooleanToVisibilityRevertConverter}}">
                         <TextBlock VerticalAlignment="Center"
                                    FontSize="12"
@@ -291,7 +291,7 @@
                                     <Setter Property="Text" Value="{Binding State.Title, Mode=OneWay}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding State.Title, Mode=OneWay}" Value="">
-                                            <Setter Property="Text" Value="{i18n:T 点击输入网址或搜索 B 站}" />
+                                            <Setter Property="Text" Value="{i18n:T Click to enter the URL or search for Bilibili}" />
                                             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
@@ -309,7 +309,7 @@
                                 FontSize="12"
                                 IsVisibleChanged="OnAddressBoxIsVisibleChanged"
                                 LostKeyboardFocus="OnAddressBoxLostKeyboardFocus"
-                                PlaceholderText="{i18n:T 输入网址、BV 号或搜索词，回车打开}"
+                                PlaceholderText="{i18n:T 'Enter the website address, BV number or search term and press Enter to open'}"
                                 Text="{Binding AddressText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                 Visibility="{Binding IsEditingAddress, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <ui:TextBox.InputBindings>
@@ -319,7 +319,7 @@
                     </ui:TextBox>
                 </Grid>
 
-                <!--  分集与链接菜单；编辑地址时收起，把整条窗口栏留给地址框  -->
+                <!--  Episode and link menus; collapse when editing addresses, leaving the entire window bar for the address box  -->
                 <StackPanel Grid.Column="2"
                             Orientation="Horizontal"
                             Visibility="{Binding IsEditingAddress, Mode=OneWay, Converter={StaticResource BooleanToVisibilityRevertConverter}}">
@@ -330,7 +330,7 @@
                                Text="{Binding State.EpisodeText, Mode=OneWay}" />
                     <ui:Button Width="18"
                                Style="{StaticResource GuideBarButton}"
-                               ToolTip="{i18n:T 粘贴并打开、复制链接、在浏览器中打开}">
+                               ToolTip="{i18n:T 'Paste and open, copy link, open in browser'}">
                         <ui:SymbolIcon FontSize="12" Symbol="ChevronDown16" />
                         <b:Interaction.Behaviors>
                             <behavior:ButtonContextMenuBehavior ClosedCommand="{Binding MenuClosedCommand}" OpeningCommand="{Binding MenuOpenedCommand}" />
@@ -338,40 +338,40 @@
                         <ui:Button.ContextMenu>
                             <ContextMenu>
                                 <ui:MenuItem Command="{Binding PasteAndOpenCommand}"
-                                             Header="{i18n:T 粘贴并打开剪贴板中的链接}"
+                                             Header="{i18n:T Paste and open a link from your clipboard}"
                                              Icon="{ui:SymbolIcon ClipboardPaste24}" />
                                 <ui:MenuItem Command="{Binding CopyLinkCommand}"
-                                             Header="{i18n:T 复制当前链接}"
+                                             Header="{i18n:T Copy current link}"
                                              Icon="{ui:SymbolIcon Copy24}" />
                                 <ui:MenuItem Command="{Binding OpenInBrowserCommand}"
-                                             Header="{i18n:T 在浏览器中打开}"
+                                             Header="{i18n:T Open in browser}"
                                              Icon="{ui:SymbolIcon Open24}" />
                             </ContextMenu>
                         </ui:Button.ContextMenu>
                     </ui:Button>
                 </StackPanel>
 
-                <!--  按钮区；编辑地址时收起（回车打开，Esc 取消）  -->
+                <!--  Button area; collapse when editing address (Enter to open, Esc to cancel)  -->
                 <StackPanel Grid.Column="3"
                             Orientation="Horizontal"
                             Visibility="{Binding IsEditingAddress, Mode=OneWay, Converter={StaticResource BooleanToVisibilityRevertConverter}}">
-                    <!--  网页：后退、刷新  -->
+                    <!--  Web page: back, refresh  -->
                     <StackPanel Orientation="Horizontal" Visibility="{Binding ShowNavigationGroup, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <Rectangle Style="{StaticResource GuideBarSeparator}" />
                         <ui:Button Command="{Binding GoBackCommand}"
                                    IsEnabled="{Binding State.CanGoBack, Mode=OneWay}"
                                    Style="{StaticResource GuideBarButton}"
-                                   ToolTip="{i18n:T 后退}">
+                                   ToolTip="{i18n:T Back}">
                             <ui:SymbolIcon Symbol="ArrowLeft24" />
                         </ui:Button>
                         <ui:Button Command="{Binding ReloadCommand}"
                                    Style="{StaticResource GuideBarButton}"
-                                   ToolTip="{i18n:T 刷新}">
+                                   ToolTip="{i18n:T Refresh}">
                             <ui:SymbolIcon Symbol="ArrowClockwise24" />
                         </ui:Button>
                     </StackPanel>
 
-                    <!--  播放  -->
+                    <!--  play  -->
                     <Rectangle Style="{StaticResource GuideBarSeparator}" />
                     <ui:Button Command="{Binding TogglePlayCommand}"
                                Style="{StaticResource GuideBarButton}"
@@ -460,12 +460,12 @@
                         </ui:Button>
                     </StackPanel>
 
-                    <!--  收藏  -->
+                    <!--  collect  -->
                     <StackPanel Orientation="Horizontal" Visibility="{Binding ShowLibraryGroup, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <Rectangle Style="{StaticResource GuideBarSeparator}" />
                         <ui:Button Command="{Binding ToggleFavoriteCommand}"
                                    Style="{StaticResource GuideBarButton}"
-                                   ToolTip="{i18n:T 收藏当前视频}">
+                                   ToolTip="{i18n:T Save current video to favorites}">
                             <ui:SymbolIcon Symbol="Star24">
                                 <ui:SymbolIcon.Style>
                                     <Style BasedOn="{StaticResource ActiveIconBase}" TargetType="ui:SymbolIcon">
@@ -479,33 +479,33 @@
                                 </ui:SymbolIcon.Style>
                             </ui:SymbolIcon>
                         </ui:Button>
-                        <ui:Button Style="{StaticResource GuideBarButton}" ToolTip="{i18n:T 收藏与最近观看}">
+                        <ui:Button Style="{StaticResource GuideBarButton}" ToolTip="{i18n:T Favorites and recently viewed}">
                             <ui:SymbolIcon Symbol="TextBulletListLtr24" />
                             <b:Interaction.Behaviors>
                                 <behavior:ButtonContextMenuBehavior ClosedCommand="{Binding MenuClosedCommand}" OpeningCommand="{Binding PrepareLibraryMenuCommand}" />
                             </b:Interaction.Behaviors>
                             <ui:Button.ContextMenu>
                                 <ContextMenu>
-                                    <ui:MenuItem Header="{i18n:T 收藏}" Icon="{ui:SymbolIcon Star24}">
+                                    <ui:MenuItem Header="{i18n:T collect}" Icon="{ui:SymbolIcon Star24}">
                                         <b:Interaction.Behaviors>
                                             <behavior:MenuOptionsBehavior Options="{Binding FavoriteOptions}" />
                                         </b:Interaction.Behaviors>
                                     </ui:MenuItem>
-                                    <ui:MenuItem Header="{i18n:T 最近观看}" Icon="{ui:SymbolIcon History24}">
+                                    <ui:MenuItem Header="{i18n:T Recently viewed}" Icon="{ui:SymbolIcon History24}">
                                         <b:Interaction.Behaviors>
                                             <behavior:MenuOptionsBehavior Options="{Binding HistoryOptions}" />
                                         </b:Interaction.Behaviors>
                                     </ui:MenuItem>
                                     <Separator />
                                     <ui:MenuItem Command="{Binding OpenSettingsCommand}"
-                                                 Header="{i18n:T 管理收藏与观看记录…}"
+                                                 Header="{i18n:T Manage collections and viewing history…}"
                                                  Icon="{ui:SymbolIcon Library24}" />
                                 </ContextMenu>
                             </ui:Button.ContextMenu>
                         </ui:Button>
                     </StackPanel>
 
-                    <!--  窗口：交互模式、鼠标穿透；始终置顶在设置菜单中  -->
+                    <!--  Window: interactive mode, mouse penetration; always on top in settings menu  -->
                     <Rectangle Style="{StaticResource GuideBarSeparator}" />
                     <StackPanel Orientation="Horizontal" Visibility="{Binding ShowWindowGroup, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <ui:Button Command="{Binding ToggleInteractionCommand}"
@@ -532,8 +532,8 @@
                         </ui:Button>
                     </StackPanel>
 
-                    <!--  设置菜单  -->
-                    <ui:Button Style="{StaticResource GuideBarButton}" ToolTip="{i18n:T 小窗设置}">
+                    <!--  Settings menu  -->
+                    <ui:Button Style="{StaticResource GuideBarButton}" ToolTip="{i18n:T Small window settings}">
                         <ui:SymbolIcon Symbol="Settings24" />
                         <b:Interaction.Behaviors>
                             <behavior:ButtonContextMenuBehavior ClosedCommand="{Binding MenuClosedCommand}" OpeningCommand="{Binding PrepareSettingsMenuCommand}" />
@@ -545,7 +545,7 @@
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Width="64"
                                                        VerticalAlignment="Center"
-                                                       Text="{i18n:T 不透明度}" />
+                                                       Text="{i18n:T opacity}" />
                                             <Slider Width="140"
                                                     VerticalAlignment="Center"
                                                     IsSnapToTickEnabled="True"
@@ -562,74 +562,74 @@
                                 </MenuItem>
                                 <Separator />
                                 <ui:MenuItem Command="{Binding ToggleClickThroughCommand}"
-                                             Header="{i18n:T 鼠标穿透}"
+                                             Header="{i18n:T mouse penetration}"
                                              IsChecked="{Binding Config.IsClickThrough, Mode=OneWay}" />
                                 <ui:MenuItem Command="{Binding ToggleTopmostCommand}"
-                                             Header="{i18n:T 始终置顶}"
+                                             Header="{i18n:T Always on top}"
                                              IsChecked="{Binding Config.Topmost, Mode=OneWay}" />
                                 <ui:MenuItem Command="{Binding ToggleSmartFadeCommand}"
-                                             Header="{i18n:T 智能透明（穿透时鼠标经过自动淡化）}"
+                                             Header="{i18n:T Intelligent transparency (automatically fades when the mouse passes through)}"
                                              IsChecked="{Binding Config.SmartFadeEnabled, Mode=OneWay}" />
-                                <ui:MenuItem Header="{i18n:T 位置}" Icon="{ui:SymbolIcon Window24}">
+                                <ui:MenuItem Header="{i18n:T Location}" Icon="{ui:SymbolIcon Window24}">
                                     <ui:MenuItem Command="{Binding SetPositionModeCommand}"
                                                  CommandParameter="FollowGame"
-                                                 Header="{i18n:T 跟随游戏窗口}"
+                                                 Header="{i18n:T follow game window}"
                                                  IsChecked="{Binding IsFollowGameMode, Mode=OneWay}" />
                                     <ui:MenuItem Command="{Binding SetPositionModeCommand}"
                                                  CommandParameter="Free"
-                                                 Header="{i18n:T 自由放置}"
+                                                 Header="{i18n:T free placement}"
                                                  IsChecked="{Binding IsFreeMode, Mode=OneWay}" />
                                     <Separator />
                                     <ui:MenuItem Command="{Binding DockCommand}"
                                                  CommandParameter="TopRight"
-                                                 Header="{i18n:T 停靠到右上角}" />
+                                                 Header="{i18n:T dock to upper right corner}" />
                                     <ui:MenuItem Command="{Binding DockCommand}"
                                                  CommandParameter="BottomRight"
-                                                 Header="{i18n:T 停靠到右下角}" />
+                                                 Header="{i18n:T dock to lower right corner}" />
                                     <ui:MenuItem Command="{Binding DockCommand}"
                                                  CommandParameter="TopLeft"
-                                                 Header="{i18n:T 停靠到左上角}" />
+                                                 Header="{i18n:T dock to upper left corner}" />
                                     <ui:MenuItem Command="{Binding DockCommand}"
                                                  CommandParameter="BottomLeft"
-                                                 Header="{i18n:T 停靠到左下角}" />
+                                                 Header="{i18n:T dock to lower left corner}" />
                                 </ui:MenuItem>
-                                <ui:MenuItem Header="{i18n:T 移到显示器}" Icon="{ui:SymbolIcon DesktopCursor24}">
+                                <ui:MenuItem Header="{i18n:T Move to monitor}" Icon="{ui:SymbolIcon DesktopCursor24}">
                                     <b:Interaction.Behaviors>
                                         <behavior:MenuOptionsBehavior Options="{Binding MonitorOptions}" />
                                     </b:Interaction.Behaviors>
                                 </ui:MenuItem>
                                 <Separator />
                                 <ui:MenuItem Command="{Binding ToggleSubtitleCommand}"
-                                             Header="{i18n:T 字幕浮窗}"
+                                             Header="{i18n:T Subtitle floating window}"
                                              IsChecked="{Binding Config.SubtitleWindowEnabled, Mode=OneWay}" />
-                                <ui:MenuItem Command="{Binding AdjustSubtitleCommand}" Header="{i18n:T 调整字幕位置…}" />
+                                <ui:MenuItem Command="{Binding AdjustSubtitleCommand}" Header="{i18n:T Adjust subtitle position…}" />
                                 <ui:MenuItem Command="{Binding ToggleDanmakuCommand}"
-                                             Header="{i18n:T 弹幕（B 站）}"
+                                             Header="{i18n:T Danmaku (site B)}"
                                              IsChecked="{Binding State.Danmaku, Mode=OneWay, TargetNullValue=False}" />
-                                <ui:MenuItem Header="{i18n:T 网页缩放}" Icon="{ui:SymbolIcon Search24}">
+                                <ui:MenuItem Header="{i18n:T Web page zoom}" Icon="{ui:SymbolIcon Search24}">
                                     <b:Interaction.Behaviors>
                                         <behavior:MenuOptionsBehavior Options="{Binding ZoomOptions}" />
                                     </b:Interaction.Behaviors>
                                 </ui:MenuItem>
                                 <ui:MenuItem Command="{Binding PrevEpisodeCommand}"
-                                             Header="{i18n:T 上一集}"
+                                             Header="{i18n:T Previous episode}"
                                              Icon="{ui:SymbolIcon Previous24}"
                                              IsEnabled="{Binding State.HasPrevEpisode, Mode=OneWay}" />
                                 <ui:MenuItem Command="{Binding NextEpisodeCommand}"
-                                             Header="{i18n:T 下一集}"
+                                             Header="{i18n:T next episode}"
                                              Icon="{ui:SymbolIcon Next24}"
                                              IsEnabled="{Binding State.HasNextEpisode, Mode=OneWay}" />
                                 <Separator />
                                 <ui:MenuItem Command="{Binding OpenSettingsCommand}"
-                                             Header="{i18n:T 全部设置…}"
+                                             Header="{i18n:T All settings…}"
                                              Icon="{ui:SymbolIcon Settings24}" />
                             </ContextMenu>
                         </ui:Button.ContextMenu>
                     </ui:Button>
 
-                    <!--  更多：被收起的按钮  -->
+                    <!--  More: Tucked Buttons  -->
                     <ui:Button Style="{StaticResource GuideBarButton}"
-                               ToolTip="{i18n:T 更多}"
+                               ToolTip="{i18n:T More}"
                                Visibility="{Binding ShowOverflow, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <ui:SymbolIcon Symbol="MoreHorizontal24" />
                         <b:Interaction.Behaviors>
@@ -637,13 +637,13 @@
                         </b:Interaction.Behaviors>
                         <ui:Button.ContextMenu>
                             <ContextMenu>
-                                <!--  只列出窗口栏上被收起的按钮  -->
+                                <!--  List only the collapsed buttons on the window bar  -->
                                 <ui:MenuItem Command="{Binding ToggleImmersiveCommand}"
-                                             Header="{i18n:T 沉浸模式}"
+                                             Header="{i18n:T immersive mode}"
                                              Icon="{ui:SymbolIcon FullScreenMaximize24}"
                                              IsChecked="{Binding State.IsImmersive, Mode=OneWay}"
                                              Visibility="{Binding ShowPlayExtras, Mode=OneWay, Converter={StaticResource BooleanToVisibilityRevertConverter}}" />
-                                <ui:MenuItem Header="{i18n:T 倍速}"
+                                <ui:MenuItem Header="{i18n:T Double speed}"
                                              Icon="{ui:SymbolIcon TopSpeed24}"
                                              Visibility="{Binding ShowPlayExtras, Mode=OneWay, Converter={StaticResource BooleanToVisibilityRevertConverter}}">
                                     <b:Interaction.Behaviors>
@@ -651,42 +651,42 @@
                                     </b:Interaction.Behaviors>
                                 </ui:MenuItem>
                                 <ui:MenuItem Command="{Binding ToggleMuteCommand}"
-                                             Header="{i18n:T 静音}"
+                                             Header="{i18n:T mute}"
                                              Icon="{ui:SymbolIcon SpeakerMute24}"
                                              IsChecked="{Binding State.IsMuted, Mode=OneWay}"
                                              Visibility="{Binding ShowPlayExtras, Mode=OneWay, Converter={StaticResource BooleanToVisibilityRevertConverter}}" />
                                 <ui:MenuItem Command="{Binding ToggleSubtitleCommand}"
-                                             Header="{i18n:T 字幕浮窗}"
+                                             Header="{i18n:T Subtitle floating window}"
                                              Icon="{ui:SymbolIcon ClosedCaption24}"
                                              IsChecked="{Binding Config.SubtitleWindowEnabled, Mode=OneWay}"
                                              Visibility="{Binding ShowPlayExtras, Mode=OneWay, Converter={StaticResource BooleanToVisibilityRevertConverter}}" />
                                 <ui:MenuItem Command="{Binding ToggleInteractionCommand}"
-                                             Header="{i18n:T 交互模式（在网页中输入文字）}"
+                                             Header="{i18n:T Interactive mode (enter text in web pages)}"
                                              Icon="{ui:SymbolIcon Keyboard24}"
                                              IsChecked="{Binding State.IsInteraction, Mode=OneWay}"
                                              Visibility="{Binding ShowWindowGroup, Mode=OneWay, Converter={StaticResource BooleanToVisibilityRevertConverter}}" />
                                 <ui:MenuItem Command="{Binding GoBackCommand}"
-                                             Header="{i18n:T 后退}"
+                                             Header="{i18n:T Back}"
                                              Icon="{ui:SymbolIcon ArrowLeft24}"
                                              IsEnabled="{Binding State.CanGoBack, Mode=OneWay}"
                                              Visibility="{Binding ShowNavigationGroup, Mode=OneWay, Converter={StaticResource BooleanToVisibilityRevertConverter}}" />
                                 <ui:MenuItem Command="{Binding ReloadCommand}"
-                                             Header="{i18n:T 刷新}"
+                                             Header="{i18n:T Refresh}"
                                              Icon="{ui:SymbolIcon ArrowClockwise24}"
                                              Visibility="{Binding ShowNavigationGroup, Mode=OneWay, Converter={StaticResource BooleanToVisibilityRevertConverter}}" />
                                 <Separator Visibility="{Binding ShowLibraryGroup, Mode=OneWay, Converter={StaticResource BooleanToVisibilityRevertConverter}}" />
                                 <ui:MenuItem Command="{Binding ToggleFavoriteCommand}"
-                                             Header="{i18n:T 收藏当前视频}"
+                                             Header="{i18n:T Save current video to favorites}"
                                              IsChecked="{Binding State.IsFavorite, Mode=OneWay}"
                                              Visibility="{Binding ShowLibraryGroup, Mode=OneWay, Converter={StaticResource BooleanToVisibilityRevertConverter}}" />
-                                <ui:MenuItem Header="{i18n:T 收藏}"
+                                <ui:MenuItem Header="{i18n:T collect}"
                                              Icon="{ui:SymbolIcon Star24}"
                                              Visibility="{Binding ShowLibraryGroup, Mode=OneWay, Converter={StaticResource BooleanToVisibilityRevertConverter}}">
                                     <b:Interaction.Behaviors>
                                         <behavior:MenuOptionsBehavior Options="{Binding FavoriteOptions}" />
                                     </b:Interaction.Behaviors>
                                 </ui:MenuItem>
-                                <ui:MenuItem Header="{i18n:T 最近观看}"
+                                <ui:MenuItem Header="{i18n:T Recently viewed}"
                                              Icon="{ui:SymbolIcon History24}"
                                              Visibility="{Binding ShowLibraryGroup, Mode=OneWay, Converter={StaticResource BooleanToVisibilityRevertConverter}}">
                                     <b:Interaction.Behaviors>
@@ -697,7 +697,7 @@
                         </ui:Button.ContextMenu>
                     </ui:Button>
 
-                    <!--  隐藏、关闭  -->
+                    <!--  hide, close  -->
                     <Rectangle Style="{StaticResource GuideBarSeparator}" />
                     <ui:Button Command="{Binding HideWindowCommand}"
                                Style="{StaticResource GuideBarButton}"
@@ -706,14 +706,14 @@
                     </ui:Button>
                     <ui:Button Command="{Binding CloseWindowCommand}"
                                Style="{StaticResource GuideBarButton}"
-                               ToolTip="{i18n:T 关闭小窗（停止播放）}">
+                               ToolTip="{i18n:T Close the small window (stop playing)}">
                         <ui:SymbolIcon Symbol="Dismiss24" />
                     </ui:Button>
                 </StackPanel>
             </Grid>
         </Grid>
 
-        <!--  缩放区：四边 6 DIP、四角 12 DIP，只在悬停或交互模式下可用  -->
+        <!--  Zoom area: 6 DIP on sides, 12 DIP on corners, only available in hover or interactive mode  -->
         <Grid IsHitTestVisible="{Binding State.IsBarAllowed, Mode=OneWay}">
             <Thumb Width="6" HorizontalAlignment="Left" Cursor="SizeWE" Margin="0,28,0,12" Style="{StaticResource GuideResizeThumb}" Tag="L"
                    DragCompleted="OnResizeCompleted" DragDelta="OnResizeDelta" DragStarted="OnResizeStarted" />

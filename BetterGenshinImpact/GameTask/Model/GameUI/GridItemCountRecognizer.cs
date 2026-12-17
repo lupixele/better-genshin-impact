@@ -8,18 +8,18 @@ using System.Linq;
 namespace BetterGenshinImpact.GameTask.Model.GameUI;
 
 /// <summary>
-/// 背包物品数量裁剪识别的图像处理参数。
+/// Image processing parameters for backpack item quantity cropping recognition.
 /// </summary>
-/// <param name="Scale">数量区域进入预处理流程前的放大倍数。</param>
-/// <param name="MaxSaturation">HSV 掩码允许的最大饱和度，用于保留灰色数字并排除彩色图案。</param>
-/// <param name="MaxValue">HSV 掩码允许的最大明度，用于提取深色数字前景。</param>
-/// <param name="MinComponentArea">有效前景连通域的最小外接矩形面积。</param>
-/// <param name="MinComponentHeight">有效前景连通域的最小高度。</param>
-/// <param name="MinComponentBottomRatio">连通域底边相对数量区域高度的最小比例，用于排除上方噪点。</param>
-/// <param name="NarrowOneMaxAspectRatio">单个窄连通域判定为数字 1 候选的最大宽高比。</param>
-/// <param name="SevenMinAspectRatio">OCR 将数字 7 误读为 1 时，结构修正要求的最小宽高比。</param>
-/// <param name="NormalizedHeight">送入无检测器 OCR 前的标准化数字高度。</param>
-/// <param name="VerticalPadding">标准化画布在数字上下两侧保留的像素数。</param>
+/// The magnification factor of the <param name="Scale"> quantity area before entering the preprocessing process. </param>
+/// <param name="MaxSaturation">Maximum saturation allowed by the HSV mask, used to preserve gray numbers and exclude colored patterns. </param>
+/// <param name="MaxValue">HSV The maximum brightness allowed by the mask, used to extract dark digital foregrounds. </param>
+/// <param name="MinComponentArea">The minimum circumscribed rectangular area of ​​the effective foreground connected domain. </param>
+/// <param name="MinComponentHeight">The minimum height of the effective foreground connected domain. </param>
+/// <param name="MinComponentBottomRatio">The minimum ratio of the height of the relative quantity area to the bottom edge of the connected domain, used to exclude upper noise. </param>
+/// <param name="NarrowOneMaxAspectRatio">A single narrow connected domain is determined to be the maximum aspect ratio of the number 1 candidate. </param>
+/// <param name="SevenMinAspectRatio"> Minimum aspect ratio required for structure correction when OCR misreads the number 7 as 1. </param>
+/// <param name="NormalizedHeight">Normalized digital height before being fed into detectorless OCR. </param>
+/// <param name="VerticalPadding">Normalizes the number of pixels the canvas retains above and below the number. </param>
 internal sealed record GridItemCountRecognizerOptions(
     int Scale = 3,
     int MaxSaturation = 140,
@@ -33,42 +33,42 @@ internal sealed record GridItemCountRecognizerOptions(
     int VerticalPadding = 6);
 
 /// <summary>
-/// 背包物品数量裁剪识别的结果及诊断信息。
+/// The results and diagnostic information of backpack item quantity cropping identification.
 /// </summary>
 internal sealed class GridItemCountRecognitionResult : IDisposable
 {
     /// <summary>
-    /// 无检测器 OCR 返回的原始文本。
+    /// Raw text returned by detectorless OCR.
     /// </summary>
     public string RawText { get; init; } = string.Empty;
 
     /// <summary>
-    /// 严格解析或结构修正后的数量；识别失败时为 -2。
+    /// Strictly parsed or structurally corrected quantity; -2 if recognition fails.
     /// </summary>
     public int Count { get; init; } = -2;
 
     /// <summary>
-    /// 通过过滤并参与整体前景计算的连通域数量。
+    /// The number of connected domains that pass through the filter and participate in the overall outlook calculation.
     /// </summary>
     public int ComponentCount { get; init; }
 
     /// <summary>
-    /// 所有有效数字前景合并后的外接矩形。
+    /// The bounding rectangle of all significant digital foregrounds merged.
     /// </summary>
     public Rect ForegroundBounds { get; init; }
 
     /// <summary>
-    /// 失败或结构修正原因；普通识别成功时为空。
+    /// Reason for failure or structure correction; empty when normal recognition is successful.
     /// </summary>
     public string? Reason { get; init; }
 
     /// <summary>
-    /// 送入 OCR 的标准化数字图，由当前结果负责释放。
+    /// The normalized digital image fed into OCR is released by the current result.
     /// </summary>
     public Mat? NormalizedImage { get; init; }
 
     /// <summary>
-    /// 释放结果持有的标准化数字图。
+    /// Release the normalized number map held by the result.
     /// </summary>
     public void Dispose()
     {
@@ -77,22 +77,22 @@ internal sealed class GridItemCountRecognitionResult : IDisposable
 }
 
 /// <summary>
-/// 针对固定背包格子数量区域的裁剪 OCR 识别器。
+/// Cropped OCR recognizer for fixed backpack grid area.
 /// </summary>
 internal static class GridItemCountRecognizer
 {
     /// <summary>
-    /// 经实测使用的默认预处理参数。
+    /// Default preprocessing parameters used in actual testing.
     /// </summary>
     internal static readonly GridItemCountRecognizerOptions DefaultOptions = new();
 
     /// <summary>
-    /// 提取并标准化物品格子底部的数字前景，再使用无检测器 OCR 识别数量。
+    /// Extract and normalize the numeric foreground at the bottom of the item grid, and then use detectorless OCR to identify the quantity.
     /// </summary>
-    /// <param name="item">完整物品格子图像。</param>
-    /// <param name="ocrService">提供无检测器识别能力的 OCR 服务。</param>
-    /// <param name="options">可选的图像处理参数；为空时使用默认参数。</param>
-    /// <returns>包含数量、OCR 原文、结构信息和标准化图片的识别结果。</returns>
+    /// <param name="item">Complete item grid image. </param>
+    /// <param name="ocrService">Provides OCR service without detector recognition capability. </param>
+    /// <param name="options"> Optional image processing parameters; use default parameters when empty. </param>
+    /// <returns>Contains quantity, OCR original text, structural information and recognition results of standardized images. </returns>
     public static GridItemCountRecognitionResult RecognizeCropped(
         Mat item,
         IOcrService ocrService,
@@ -100,11 +100,11 @@ internal static class GridItemCountRecognizer
     {
         options ??= DefaultOptions;
 
-        // 固定裁剪格子底部的数量区域并放大，避免图标和星级区域干扰数字提取。
+        // Fixed cropping the quantity area at the bottom of the grid and enlarging it to avoid icons and star areas interfering with number extraction.
         using Mat resized = CropCountArea(item, options.Scale);
         using Mat hsv = resized.CvtColor(ColorConversionCodes.BGR2HSV);
 
-        // 通过低饱和度、低明度条件提取深灰色数字；不做闭运算，避免相邻笔画粘连。
+        // Extract dark gray numbers through low saturation and low brightness conditions; no closing operations are performed to avoid adhesion of adjacent strokes.
         using Mat mask = hsv.InRange(
             new Scalar(0, 0, 0),
             new Scalar(180, options.MaxSaturation, options.MaxValue));
@@ -112,7 +112,7 @@ internal static class GridItemCountRecognizer
         Point[][] contours = mask.FindContoursAsArray(
             RetrievalModes.External, ContourApproximationModes.ApproxSimple);
 
-        // 过滤过小、过矮或远离数量区域底部的轮廓，排除顶部标记和零散噪点。
+        // Filter outlines that are too small, too short, or far away from the bottom of the quantity area to exclude top marks and scattered noise.
         List<Rect> components = contours
             .Select(Cv2.BoundingRect)
             .Where(rect => rect.Width > 1
@@ -127,7 +127,7 @@ internal static class GridItemCountRecognizer
             return new GridItemCountRecognitionResult { Reason = "EMPTY" };
         }
 
-        // 合并数字前景并紧裁，随后反色、等比例缩放到固定高度。
+        // Combine the digital foreground and crop it tightly, then invert the color and scale it proportionally to a fixed height.
         Rect bounds = Union(components);
         using Mat foreground = mask.SubMat(bounds);
         using Mat inverted = new();
@@ -137,7 +137,7 @@ internal static class GridItemCountRecognizer
         using Mat scaled = inverted.Resize(
             new Size(scaledWidth, options.NormalizedHeight), interpolation: InterpolationFlags.Nearest);
         int horizontalPadding = options.NormalizedHeight / 2;
-        // 在白色画布中增加稳定留白，避免窄字符紧贴 OCR 输入边缘。
+        // Add stable white space to the white canvas to prevent narrow characters from clinging to the edges of OCR input.
         Mat normalized = new(
             options.NormalizedHeight + options.VerticalPadding * 2,
             scaledWidth + horizontalPadding * 2,
@@ -154,7 +154,7 @@ internal static class GridItemCountRecognizer
 
         try
         {
-            // 固定区域已经完成前景定位，直接调用无检测器 OCR，避免单字符 1 被检测阶段漏掉。
+            // The fixed area has completed foreground positioning, and detector-less OCR is directly called to avoid single character 1 being missed in the detection stage.
             string rawText = ocrService.OcrWithoutDetector(normalized);
             string normalizedText = NormalizeNumberText(rawText);
             bool isNarrowOne = components.Count == 1
@@ -163,7 +163,7 @@ internal static class GridItemCountRecognizer
                                && normalizedText == "1"
                                && (double)bounds.Width / bounds.Height >= options.SevenMinAspectRatio;
 
-            // 单个窄竖形前景可确定为 1，用于纠正 OCR 补零或无法解析的结果。
+            // A single narrow vertical foreground can be determined as 1, which is used to correct for OCR zero-padding or unresolvable results.
             if (isNarrowOne && (!TryParseStrict(normalizedText, out int narrowCount)
                                 || narrowCount != 1))
             {
@@ -190,7 +190,7 @@ internal static class GridItemCountRecognizer
                 };
             }
 
-            // 单连通域明显较宽却被 OCR 识别为 1 时，按数字 7 的结构特征修正。
+            // When the simply connected domain is obviously wider but is recognized as 1 by OCR, it is corrected according to the structural characteristics of number 7.
             if (isWideSeven)
             {
                 return new GridItemCountRecognitionResult
@@ -215,18 +215,18 @@ internal static class GridItemCountRecognizer
         }
         catch
         {
-            // 结果尚未取得所有权时由当前方法负责清理异常路径。
+            // The current method is responsible for cleaning up the exception path when the result has not yet taken ownership.
             normalized.Dispose();
             throw;
         }
     }
 
     /// <summary>
-    /// 按背包格子固定比例裁剪底部数量区域并放大。
+    /// Crop the bottom quantity area according to the fixed proportion of the backpack grid and enlarge it.
     /// </summary>
-    /// <param name="item">完整物品格子图像。</param>
-    /// <param name="scale">输出图像的放大倍数。</param>
-    /// <returns>由调用方负责释放的数量区域图像。</returns>
+    /// <param name="item">Complete item grid image. </param>
+    /// <param name="scale">The magnification of the output image. </param>
+    /// <returns>The caller is responsible for freeing the number of area images. </returns>
     internal static Mat CropCountArea(Mat item, int scale)
     {
         using Mat countArea = item.SubMat(
@@ -238,11 +238,11 @@ internal static class GridItemCountRecognizer
     }
 
     /// <summary>
-    /// 将全角数字转换为半角后，严格解析完整的纯数字文本。
+    /// Strictly parse complete numeric text after converting full-width numbers to half-width.
     /// </summary>
-    /// <param name="text">待解析的 OCR 文本。</param>
-    /// <param name="count">解析成功时得到的数量。</param>
-    /// <returns>文本全部由数字组成且可转换为 <see cref="int"/> 时返回 true。</returns>
+    /// <param name="text">The OCR text to be parsed. </param>
+    /// <param name="count">The number obtained when parsing is successful. </param>
+    /// Returns true if the <returns> text consists entirely of numbers and can be converted to <see cref="int"/>. </returns>
     internal static bool TryParseStrict(string text, out int count)
     {
         string normalized = NormalizeNumberText(text);

@@ -1,27 +1,27 @@
 namespace BetterGenshinImpact.GameTask.Common.Reward;
 
 /// <summary>
-/// 奖励物品
+/// Bonus items
 /// </summary>
 public class RewardItem
 {
     /// <summary>
-    /// 物品名称
+    /// Item name
     /// </summary>
     public string Name { get; set; } = string.Empty;
 
     /// <summary>
-    /// 稀有度等级（-1 表示未知或不支持）
+    /// Rarity level (-1 means unknown or unsupported)
     /// </summary>
     public int QualityLevel { get; set; } = -1;
 
     /// <summary>
-    /// 数量（-1表示未识别到数量）
+    /// Quantity (-1 means the quantity is not recognized)
     /// </summary>
     public int Quantity { get; set; }
 
     /// <summary>
-    /// 卡片在识别时的位置索引（用于调试和去重）
+    /// The position index of the card when it is recognized (used for debugging and deduplication)
     /// </summary>
     public int PositionIndex { get; set; }
 

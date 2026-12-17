@@ -15,39 +15,39 @@ using Newtonsoft.Json.Linq;
 
 namespace BetterGenshinImpact.Service.AccountRecords;
 
-/// <summary>库存统一读写入口；跨进程串行化、局部合并、原子保存和有界日期快照。</summary>
+/// <summary>Unified read and write entry for inventory; cross-process serialization, local merging, atomic saves and bounded date snapshots. </summary>
 public sealed partial class InventoryStore
 {
-    /// <summary>人工修改来源与实际写入方法对应，显示名称独立维护。</summary>
+    /// <summary>The manual modification source corresponds to the actual writing method, and the display name is maintained independently. </summary>
     private const string LocalQuantitySource = "AccountRecords." + nameof(SetLocalQuantityAsync);
 
-    /// <summary>兼容早期人工编辑来源，避免同一来源在队列中重复。</summary>
+    /// <summary>Compatible with early manual editing sources to avoid duplication of the same source in the queue. </summary>
     private static string NormalizeSource(string source) => source is "Local/AccountRecords" or "AccountRecords.LocalEdit"
         ? LocalQuantitySource : source;
-    /// <summary>统一所有上报入口的来源约束，空显示名回退到实际来源。</summary>
+    /// <summary>Unify the source constraints of all reporting entries, and empty display names fall back to the actual source. </summary>
     private static AccountRecordSource ValidateSource(AccountRecordSource source)
     {
         var reference = NormalizeSource(source.Reference?.Trim() ?? "");
         var displayName = string.IsNullOrWhiteSpace(source.DisplayName) ? reference : source.DisplayName.Trim();
         if (reference.Length is 0 or > 1024 || displayName.Length > 1024)
-            throw new ArgumentException("来源信息不符合要求：来源标识不能为空，标识和显示名称均不能超过 1024 字符。");
-        return new AccountRecordSource { Reference = reference, DisplayName = reference == LocalQuantitySource ? "狛荷屋-人工编辑" : displayName };
+            throw new ArgumentException("The source information does not meet the requirements: the source ID cannot be empty, and neither the ID nor the display name can exceed 1024 characters.");
+        return new AccountRecordSource { Reference = reference, DisplayName = reference == LocalQuantitySource ? "Komagaya - human editor" : displayName };
     }
-    /// <summary>账号数据根目录。</summary>
+    /// <summary>Account data root directory. </summary>
     private readonly string _root;
-    /// <summary>共享模型字典。</summary>
+    /// <summary>Shared model dictionary. </summary>
     private readonly InventoryCatalog _catalog;
-    /// <summary>同一数据根的进程间互斥量名称。</summary>
+    /// <summary>Inter-process mutex name for the same data root. </summary>
     private readonly string _mutexName;
-    /// <summary>当前读取事务中的来源字典，页面不需要逐行读取资源清单。</summary>
+    /// <summary>The source dictionary in the current reading transaction, the page does not need to read the resource list line by line. </summary>
     private Dictionary<string, AccountRecordSource> _sources = [];
-    /// <summary>来源文件版本，用于检测其他进程的更新。</summary>
+    /// <summary>Source file version, used to detect updates from other processes. </summary>
     private DateTime _sourceStamp;
 
-    /// <summary>使用当前运行目录下的用户数据。</summary>
+    /// <summary>Use user data in the current running directory. </summary>
     public InventoryStore(InventoryCatalog catalog) : this(catalog, Global.Absolute(@"User\AccountRecords")) { }
 
-    /// <summary>允许测试使用独立数据根。</summary>
+    /// <summary>Allows tests to use independent data roots. </summary>
     public InventoryStore(InventoryCatalog catalog, string root)
     {
         _catalog = catalog;
@@ -55,7 +55,7 @@ public sealed partial class InventoryStore
         _mutexName = "Local\\BetterGI.AccountRecords." + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(_root.ToUpperInvariant())));
     }
 
-    /// <summary>后台串行执行读改写操作；互斥量在同一线程取得并释放，不提供跨文件回滚。</summary>
+    /// <summary>The read, modify, and write operations are executed serially in the background; the mutex is acquired and released in the same thread, and cross-file rollback is not provided. </summary>
     private Task<T> Locked<T>(Func<T> action, bool initialize = true) => Task.Run(() =>
     {
         using var mutex = new Mutex(false, _mutexName);
@@ -64,14 +64,14 @@ public sealed partial class InventoryStore
         {
             try { acquired = mutex.WaitOne(TimeSpan.FromSeconds(10)); }
             catch (AbandonedMutexException) { acquired = true; }
-            if (!acquired) throw new IOException("狛荷屋记录正在被其他操作占用，等待十秒仍未取得访问权限。");
+            if (!acquired) throw new IOException("The Koga House record is being used by other operations, and the access permission has not been obtained after waiting for ten seconds.");
             if (initialize) EnsureSupplementaryDictionary();
             return action();
         }
         finally { if (acquired) mutex.ReleaseMutex(); }
     });
 
-    /// <summary>首次使用时建立补充字典；已有文件（包括空文件）不覆盖，不补回用户删除的条目。</summary>
+    /// <summary> Create a supplementary dictionary when used for the first time; existing files (including empty files) will not be overwritten, and entries deleted by the user will not be replaced. </summary>
     private void EnsureSupplementaryDictionary()
     {
         var path = Path.Combine(_root, "item-overrides.json");
@@ -79,20 +79,20 @@ public sealed partial class InventoryStore
         Write(path, CreatePresetCategories());
     }
 
-    /// <summary>首次初始化和手动恢复共用的预置分类，仅包含明确的标准名称，不含赝作。</summary>
+    /// <summary>The preset categories shared by first initialization and manual recovery only contain clear standard names and do not contain fake ones. </summary>
     private static Dictionary<string, InventoryItemOverride> CreatePresetCategories() =>
         new(StringComparer.Ordinal)
         {
-            ["原石"] = new() { Category = "珍稀货币" },
-            ["摩拉"] = new() { Category = "通用货币" },
-            ["创世结晶"] = new() { Category = "珍稀货币" },
-            ["原粹树脂"] = new() { Category = "树脂" },
-            ["浓缩树脂"] = new() { Category = "树脂" },
-            ["脆弱树脂"] = new() { Category = "树脂" },
-            ["须臾树脂"] = new() { Category = "树脂" }
+            ["rough stone"] = new() { Category = "rare currency" },
+            ["Mora"] = new() { Category = "common currency" },
+            ["Crystal of Creation"] = new() { Category = "rare currency" },
+            ["Original resin"] = new() { Category = "Resin" },
+            ["Concentrated resin"] = new() { Category = "Resin" },
+            ["fragile resin"] = new() { Category = "Resin" },
+            ["Transient Resin"] = new() { Category = "Resin" }
         };
 
-    /// <summary>恢复预置分类并保留其他条目；在存储锁内校验、合并和保存，已有文件通过 Write 保留备份。</summary>
+    /// <summary>Restore the preset classification and retain other entries; verify, merge and save in the storage lock, and retain the backup of existing files through Write. </summary>
     public Task RestorePresetCategoriesAsync() => Locked(() =>
     {
         var path = Path.Combine(_root, "item-overrides.json");
@@ -102,12 +102,12 @@ public sealed partial class InventoryStore
         return true;
     });
 
-    /// <summary>用初始预设替换全部账号记录；先准备新目录，替换失败时恢复原目录。</summary>
+    /// <summary>Replace all account records with the initial default; prepare a new directory first, and restore the original directory if the replacement fails. </summary>
     public Task ResetToDefaultsAsync() => Locked(() =>
     {
         var replacement = _root + ".reset-" + Guid.NewGuid().ToString("N");
         var backup = _root + ".backup-" + Guid.NewGuid().ToString("N");
-        // 预设不包含 UID 或库存；模型字典由资源包提供，补充字典恢复内置条目。
+        // Presets do not contain UIDs or inventories; the model dictionary is provided by the resource pack, and the supplementary dictionary restores built-in entries.
         try
         {
             Write(Path.Combine(replacement, "settings.json"), new AccountRecordsSettings());
@@ -121,7 +121,7 @@ public sealed partial class InventoryStore
                 Directory.Move(backup, _root);
                 throw;
             }
-            // 原数据保留在独立备份目录，不再被账号列表、快照或字典读取。
+            // The original data is retained in a separate backup directory and is no longer read by account lists, snapshots or dictionaries.
             _sources = [];
             _sourceStamp = default;
             _thresholdRuleError = null;
@@ -133,27 +133,27 @@ public sealed partial class InventoryStore
         }
     });
 
-    /// <summary>游戏 UID 使用九至十位 ASCII 数字，首位不得为零。</summary>
+    /// <summary>The game UID uses nine to ten ASCII digits, and the first digit cannot be zero. </summary>
     public static bool IsValidUid(string uid) => Regex.IsMatch(uid, @"\A[1-9][0-9]{8,9}\z");
-    /// <summary>先排除非数字路径，再校验 9～10 位 UID，返回账号目录。</summary>
+    /// <summary>First exclude non-numeric paths, then verify the 9-10 digit UID and return to the account directory. </summary>
     private string AccountDirectory(string uid)
     {
-        if (!Regex.IsMatch(uid, @"\A[0-9]{1,20}\z")) throw new ArgumentException("UID 必须为 9～10 位数字且首位非零。");
+        if (!Regex.IsMatch(uid, @"\A[0-9]{1,20}\z")) throw new ArgumentException("UID must be 9 to 10 digits and the first digit is non-zero.");
         if (!IsValidUid(uid))
-            throw new ArgumentException("UID 必须为 9～10 位数字且首位非零。");
+            throw new ArgumentException("UID must be 9 to 10 digits and the first digit is non-zero.");
         return Path.Combine(_root, uid);
     }
 
     /// <summary>
-    /// 按最近记录变动列出已有数据目录的 UID；空账号排在后面。页面的 UID 列表改由 Pulonia 账户目录提供，
-    /// 这里只列出磁盘上的数据目录（如重置与测试）。
+    /// List UIDs of existing data directories according to recent record changes; empty accounts are listed next. The page's UID list is instead provided by the Pulonia account directory.
+    /// Only the data directories on disk (such as reset and test) are listed here.
     /// </summary>
     public Task<string[]> ListUidsAsync() => Task.Run(() => !Directory.Exists(_root) ? [] :
         Directory.EnumerateDirectories(_root).Select(Path.GetFileName)
             .Where(name => name != null && IsValidUid(name)).Cast<string>()
             .OrderByDescending(LastModified).ThenBy(name => name, StringComparer.Ordinal).ToArray());
 
-    /// <summary>仅读取总表文件修改时间排序账号，不反序列化各账号库存。</summary>
+    /// <summary>Only read the summary file modification time to sort the accounts, and do not deserialize the inventory of each account. </summary>
     private DateTimeOffset LastModified(string uid)
     {
         var path = Path.Combine(AccountDirectory(uid), "inventory.json");
@@ -169,55 +169,55 @@ public sealed partial class InventoryStore
         }
     }
 
-    /// <summary>返回页面时只检查总表修改时间，不读取内容、不进入维护或存储写锁。</summary>
+    /// <summary>When returning to the page, only the total table modification time is checked, the content is not read, and maintenance or storage write locks are not entered. </summary>
     public Task<DateTime> GetInventoryUpdatedAtAsync(string uid) =>
         Task.Run(() => File.GetLastWriteTimeUtc(Path.Combine(AccountDirectory(uid), "inventory.json")));
 
-    /// <summary>显式创建空账号，不生成虚构库存；页面不再手动新增 UID，导入空库存时仍用它建立数据目录。</summary>
+    /// <summary>Explicitly create an empty account and do not generate fictitious inventory; the page no longer adds a UID manually, and it is still used to create a data directory when importing empty inventory. </summary>
     public Task AddUidAsync(string uid) => Locked(() =>
     {
-        if (!IsValidUid(uid)) throw new ArgumentException("UID 必须为 9～10 位数字且首位非零。");
+        if (!IsValidUid(uid)) throw new ArgumentException("UID must be 9 to 10 digits and the first digit is non-zero.");
         var path = Path.Combine(AccountDirectory(uid), "inventory.json");
         if (!File.Exists(path)) Write(path, new InventoryDocument { Uid = uid });
         return true;
     });
 
-    /// <summary>该 UID 是否已有狛荷屋数据目录；不能用于狛荷屋的 UID（如首位为 0）不可能有数据，直接返回 false。</summary>
+    /// <summary>Whether the UID already has the Kogaya data directory; UIDs that cannot be used for Kogaya (such as the first digit is 0) are unlikely to have data and will directly return false. </summary>
     public Task<bool> HasUidDataAsync(string uid) => !IsValidUid(uid)
         ? Task.FromResult(false)
         : Task.Run(() => Directory.Exists(AccountDirectory(uid)));
 
     /// <summary>
-    /// 账户 UID 修改后，把数据目录从旧 UID 改名为新 UID，并改写库存文件中记录的 UID（读取时会校验）。
-    /// 在跨进程存储锁内执行；旧 UID 没有数据时不做任何事，新 UID 已有数据时拒绝，不合并两份记录。
+    /// After the account UID is modified, rename the data directory from the old UID to the new UID, and rewrite the UID recorded in the inventory file (verified when reading).
+    /// Executed within a cross-process storage lock; do nothing if the old UID has no data, reject if the new UID already has data, and do not merge the two records.
     /// </summary>
     /// <remarks>
-    /// 日期快照中的 UID 只作记录、读取时不校验，保持原样。目录移动后改写文件失败时不回滚，异常交由调用方提示。
+    /// The UID in the date snapshot is only recorded and is not verified when read, leaving it unchanged. If the file fails to be rewritten after the directory is moved, it will not be rolled back, and the exception will be prompted by the caller.
     /// </remarks>
-    /// <param name="oldUid">修改前的 UID</param>
-    /// <param name="newUid">修改后的 UID</param>
-    /// <exception cref="InvalidOperationException">新 UID 已有狛荷屋数据</exception>
+    /// <param name="oldUid">UID</param> before modification
+    /// <param name="newUid">Modified UID</param>
+    /// <exception cref="InvalidOperationException">New UID Already has Komaharaya data</exception>
     public Task RenameUidAsync(string oldUid, string newUid) => Locked(() =>
     {
         var source = AccountDirectory(oldUid);
         var target = AccountDirectory(newUid);
         if (!Directory.Exists(source) || source == target) return false;
         if (Directory.Exists(target))
-            throw new InvalidOperationException($"UID {newUid} 已有狛荷屋记录，不能把 UID {oldUid} 的记录移到这里。");
-        // 1. 同一数据根内整体改名目录，事件归档与快照随之移动
+            throw new InvalidOperationException($"UID {newUid} already has a record of Kogaya, and the record of UID {oldUid} cannot be moved here.");
+        // 1. Rename the entire directory within the same data root, and move event archives and snapshots accordingly
         Directory.Move(source, target);
-        // 2. 主库存文件及其备份记录了所属 UID，改写为新 UID，备份恢复时同样能通过校验
+        // 2. The main inventory file and its backup record the corresponding UID, which is rewritten to the new UID. The backup can also pass the verification when restoring.
         foreach (var name in new[] { "inventory.json", "inventory.json.bak" })
             RewriteDocumentUid(Path.Combine(target, name), newUid);
         return true;
     }, initialize: false);
 
     /// <summary>
-    /// 只改写库存文件的 UID 字段，其他内容按原文保留（时间文本不做解析）；文件不存在或无法解析时不改，
-    /// 损坏的主文件仍按现有规则在读取时从备份恢复。
+    /// Only the UID field of the inventory file is rewritten, and other contents are retained as the original text (the time text is not parsed); it will not be changed if the file does not exist or cannot be parsed.
+    /// Corrupted master files are still restored from backup on read according to existing rules.
     /// </summary>
-    /// <param name="path">库存文件路径</param>
-    /// <param name="uid">新 UID</param>
+    /// <param name="path">Inventory file path</param>
+    /// <param name="uid">New UID</param>
     private static void RewriteDocumentUid(string path, string uid)
     {
         if (!File.Exists(path)) return;
@@ -229,7 +229,7 @@ public sealed partial class InventoryStore
         }
         catch (JsonException) { return; }
         document[nameof(InventoryDocument.Uid)] = uid;
-        // 临时文件写完后整体替换，不另留备份：备份文件本身也在这里改写
+        // After the temporary file is written, it is replaced as a whole without leaving a backup: the backup file itself is also rewritten here.
         var temporary = path + ".tmp";
         try
         {
@@ -239,17 +239,17 @@ public sealed partial class InventoryStore
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
 
-    /// <summary>没有账号时也能读取共享显示和保存偏好。</summary>
+    /// <summary>You can also read shared display and save preferences without an account. </summary>
     public Task<AccountRecordsSettings> GetSettingsAsync() => Locked(() => Settings());
 
-    /// <summary>兼容已有调用者：先执行维护，再读取账号；新展示代码显式选择读取或维护。</summary>
+    /// <summary>Compatible with existing callers: perform maintenance first, then read the account; the new display code explicitly selects reading or maintenance. </summary>
     public async Task<InventoryWorkspace> LoadAsync(string uid, bool includeHistory = true)
     {
         await MaintainAsync(uid);
         return await ReadAsync(uid, includeHistory);
     }
 
-    /// <summary>维护日期快照、旧来源迁移和时间提醒；页面进入、主动刷新及分钟检查时显式调用。</summary>
+    /// <summary>Maintain date snapshot, old source migration and time reminder; explicitly called when page entry, active refresh and minute check. </summary>
     public Task MaintainAsync(string uid) => Locked(() =>
     {
         Sources();
@@ -260,7 +260,7 @@ public sealed partial class InventoryStore
         return true;
     });
 
-    /// <summary>只读取展示所需快照，不初始化文件、不迁移来源、不创建提醒或日期快照。</summary>
+    /// <summary>Only reads the snapshot required for display, does not initialize files, migrate sources, create reminders or date snapshots. </summary>
     public Task<InventoryWorkspace> ReadAsync(string uid, bool includeHistory = true) => Locked(() =>
     {
         var sources = Sources(migrate: false);
@@ -276,23 +276,23 @@ public sealed partial class InventoryStore
         return workspace;
     }, initialize: false);
 
-    /// <summary>批量局部上报；失败项保留原库存，成功项一起保存。</summary>
+    /// <summary>Batch partial reporting; failed items retain the original inventory, and successful items are saved together. </summary>
     /// <remarks>
-    /// 来源由调用方显式提供，不自动追踪调用栈。内置自动判断或修正方法应传入自己的方法标识和可读名称；
-    /// 脚本保留实际目录标识，文件导入保留原始来源，不能统一标成人工编辑。
+    /// The source is provided explicitly by the caller, and the call stack is not automatically traced. The built-in automatic judgment or correction method should pass in its own method identifier and human-readable name;
+    /// The script retains the actual directory identification, and the file import retains the original source, and cannot be uniformly marked as manually edited.
     /// </remarks>
     public Task<InventoryReportResult> ReportAsync(string uid, AccountRecordSource source, IEnumerable<InventoryReport> reports, bool preserveSourceName = false)
     {
-        // 复制调用方数据，避免等待锁期间外部继续修改上报集合。
+        // Copy the caller's data to avoid external modification of the reported collection while waiting for the lock.
         var batch = reports.Select(report => new InventoryReport { Name = report.Name, Category = report.Category, Quantity = report.Quantity, RecordedAt = report.RecordedAt,
             Expirations = report.Expirations?.Select(item => item == null ? null! : new InventoryExpiration { Quantity = item.Quantity, ExpiresAt = item.ExpiresAt }).ToList() }).ToArray();
         var origin = ValidateSource(source);
-        // 空名称无法标识物品，在写入任何库存或事件之前拒绝整批上报。
+        // Empty names do not identify the item and reject the entire batch before writing any inventory or events.
         if (batch.Any(report => string.IsNullOrWhiteSpace(report.Name)))
-            throw new ArgumentException("物品名称不能为空或仅包含空白字符，本批上报未保存。");
+            throw new ArgumentException("The item name cannot be empty or contain only blank characters. This batch of reports has not been saved.");
         return Locked(() =>
         {
-            if (origin.Reference.Length == 0 || origin.Reference.Length > 1024) throw new ArgumentException("来源标识为空或超过 1024 字符，无法接收上报。");
+            if (origin.Reference.Length == 0 || origin.Reference.Length > 1024) throw new ArgumentException("The source ID is empty or exceeds 1024 characters, and the report cannot be received.");
             var sources = Sources();
             var data = Load(uid);
             var settings = Settings();
@@ -311,26 +311,26 @@ public sealed partial class InventoryStore
             {
                 var report = group.First();
                 report.Name = group.Key;
-                // 分类提醒与数量校验独立；重复数量上报仍需核对分类，不改写本地字典。
+                // Classification reminders are independent of quantity verification; duplicate quantity reports still need to be checked for classification and the local dictionary will not be rewritten.
                 if (definitions.TryGetValue(group.Key, out var localCategory) && !string.IsNullOrEmpty(localCategory))
                     CheckReportedCategories(data, group.Key, origin.Reference, group.Select(item => item.Category), localCategory, now, result);
                 data.Items.TryGetValue(group.Key, out var records);
                 var current = records?.FirstOrDefault();
                 var candidate = Parse(report, origin.Reference, now, out var reason);
                 if (group.Skip(1).Any(other => other.Quantity != report.Quantity || other.RecordedAt != report.RecordedAt || !SameExpirations(other.Expirations, report.Expirations)))
-                    reason = "本次上报中，同一物品有多条数量、记录时间或到期信息不一致的记录。请来源合并为一条正确记录后重新上报，或查看游戏后手动填写当前实际库存总数。";
-                // 已接收的同来源、同时间、同数量及同到期信息记录不参与本轮冲突或增量核实。
-                // 先保留解析与同批冲突检查，避免把不同数量误当作重复丢弃。
+                    reason = "In this report, there are multiple records for the same item with inconsistent quantity, recording time or expiration information. Please merge the sources into one correct record and re-submit it, or check the game and manually fill in the current actual inventory total.";
+                // Received information records from the same source, same time, same quantity and same expiry will not participate in this round of conflict or incremental verification.
+                // Keep parsing and batch conflict checking first to avoid mistakenly discarding different quantities as duplicates.
                 if (reason == null && candidate != null && records?.Any(record =>
                     record.Source == candidate.Source && record.RecordedAt == candidate.RecordedAt && record.Quantity == candidate.Quantity && SameExpirations(record.Expirations, candidate.Expirations)) == true)
                 {
                     result.DuplicateCount++;
                     continue;
                 }
-                if (!definitions.ContainsKey(group.Key)) reason = "物品名称未收录，本次记录未采纳。请改为标准名称，或确认添加到补充字典，再填写游戏中当前实际库存总数。";
+                if (!definitions.ContainsKey(group.Key)) reason = "The name of the item is not included and is not adopted in this record. Please change it to a standard name, or confirm adding it to the supplementary dictionary, and then fill in the current actual inventory total in the game.";
                 var conflict = reason == null && current != null && candidate != null &&
                     (candidate.RecordedAt < current.RecordedAt || candidate.RecordedAt == current.RecordedAt && (candidate.Quantity != current.Quantity || !SameExpirations(candidate.Expirations, current.Expirations)));
-                if (conflict) reason = "本次上报比当前库存记录更早，或同一时间的数量、到期信息不一致，未覆盖当前库存。可舍弃本次异常上报；也可查看游戏后手动填写当前实际库存总数；保存后将归档该物品已有异常。";
+                if (conflict) reason = "This report is earlier than the current inventory record, or the quantity and expiration information at the same time are inconsistent, and the current inventory is not covered. You can discard this abnormality report; you can also check the game and manually fill in the current actual inventory total; after saving, the abnormality of the item will be archived.";
                 var verificationError = VerificationError(data, report.Name, candidate);
                 if (verificationError != null) { reason = verificationError; conflict = false; }
                 if (reason != null)
@@ -355,7 +355,7 @@ public sealed partial class InventoryStore
                         continue;
                     }
                     if (data.Errors.Count >= 5000 && !data.Errors.ContainsKey(group.Key))
-                        throw new InvalidDataException("待处理库存异常已达 5000 项，暂不能新增异常。请先舍弃异常上报或人工确认当前库存，再重试。");
+                        throw new InvalidDataException("The number of pending inventory exceptions has reached 5,000, and no new exceptions can be added at the moment. Please abandon the exception report or manually confirm the current inventory before trying again.");
                     data.Errors[group.Key] = new InventoryError
                     {
                         Code = conflict ? "RecordConflict" : !definitions.ContainsKey(group.Key) ? "UnknownName" : "Validation",
@@ -378,30 +378,30 @@ public sealed partial class InventoryStore
                 Accept(data, group.Key, candidate!, settings.RecentLimit);
                 ConfirmPreviousErrors(data, group.Key, candidate);
                 var accepted = AddEvent(data, group.Key, origin.Reference, "Report", "Completed", candidate.Quantity,
-                    candidate.RecordedAt, "库存上报已接收。", current?.Quantity);
+                    candidate.RecordedAt, "Inventory report received.", current?.Quantity);
                 accepted.AttemptId = attemptId;
                 accepted.Expirations = candidate.Expirations;
                 accepted.Archived = true;
                 accepted.EndedAt = now;
                 accepted.History.Add("Incoming=" + JsonConvert.SerializeObject(report));
                 result.Accepted.Add(group.Key);
-                // 原错误已转为历史橘灯，保留用户确认入口，不将旧错误判为正确。
+                // The original error has been turned into a historical orange light, the user confirmation entrance is retained, and the old error will not be judged as correct.
             }
             Save(data); SaveSources();
             return result;
         });
     }
 
-    /// <summary>采集方主动报告识别失败，不制造零库存，也不刷新有效记录时间。</summary>
+    /// <summary>The collector proactively reports identification failure, does not create zero inventory, and does not refresh the effective record time. </summary>
     public Task ReportFailureAsync(string uid, AccountRecordSource source, string name, string message) => Locked(() =>
     {
         source = ValidateSource(source);
         if (string.IsNullOrWhiteSpace(source.Reference) || source.Reference.Length > 1024 || string.IsNullOrWhiteSpace(name) || name.Length > 128 || message.Length > 4096)
-            throw new ArgumentException("无法记录采集失败：来源标识须为 1～1024 字符，物品名称须为 1～128 字符，失败说明不能超过 4096 字符。");
+            throw new ArgumentException("Collection failure cannot be recorded: the source identifier must be 1 to 1024 characters, the item name must be 1 to 128 characters, and the failure description cannot exceed 4096 characters.");
         name = name.Trim();
         var sources = Sources();
         var data = Load(uid);
-        if (data.Errors.Count >= 5000 && !data.Errors.ContainsKey(name)) throw new InvalidDataException("待处理库存异常已达 5000 项，暂不能记录新的采集失败。请先处理已有异常后重试。");
+        if (data.Errors.Count >= 5000 && !data.Errors.ContainsKey(name)) throw new InvalidDataException("The number of pending inventory exceptions has reached 5,000, and new collection failures cannot be recorded yet. Please handle the existing exception first and try again.");
         if (!sources.ContainsKey(source.Reference)) sources[source.Reference] = new AccountRecordSource { Reference = source.Reference, DisplayName = source.DisplayName };
         var attemptId = Guid.NewGuid().ToString("N");
         Write(Path.Combine(_root, "sources.json"), sources);
@@ -412,10 +412,10 @@ public sealed partial class InventoryStore
         {
             Code = "ReadFailed", Source = source.Reference, Current = records?.FirstOrDefault(),
             Incoming = new InventoryReport { Name = name },
-            Message = $"采集失败：{message}。{(records?.Count > 0 ? "已有确认库存保持不变。" : "当前尚无确认库存，未将失败结果记为零。")}" +
-                "请重新采集，或查看游戏后手动填写当前实际库存总数；人工确认后将归档该物品已有异常。"
+            Message = $"Collection failed:{message}。{(records?.Count > 0 ? "It has been confirmed that inventory remains unchanged." : "There is currently no confirmed inventory and failure results are not recorded as zero.")}" +
+                "Please collect it again, or check the game and manually fill in the current actual inventory total; after manual confirmation, the item will be archived as abnormal."
         };
-        // 相同来源和说明的未处理采集失败合并，保留错误关联，避免反复失败耗尽活动事件额度。
+        // Unprocessed collection failures with the same source and description are merged to retain error correlations to avoid repeated failures from depleting the active event quota.
         var repeated = data.Events.FirstOrDefault(item => item.Name == name && item.Source == source.Reference &&
             item.Kind == "Report" && item.State == "Error" && !item.Archived && !item.ItemDeleted &&
             item.Message == failure.Message);
@@ -441,47 +441,47 @@ public sealed partial class InventoryStore
         return true;
     });
 
-    /// <summary>严格解释必填的实际记录时间，不以接收时间代替缺失时间。</summary>
+    /// <summary>Strictly interpret the required actual recording time and do not replace missing time with receiving time. </summary>
     private static InventoryRecord? Parse(InventoryReport report, string source, DateTimeOffset now, out string? error)
     {
         error = null;
         var time = now;
-        if (report.Quantity < 0) error = "上报的库存数量为负数，本次记录未采纳。请重新采集，或查看游戏后手动填写当前实际库存总数（不是增减数量）。";
+        if (report.Quantity < 0) error = "The reported inventory quantity is a negative number and is not adopted for this record. Please collect it again, or check the game and manually fill in the current actual inventory total (not the increased or decreased quantity).";
         else if (string.IsNullOrWhiteSpace(report.RecordedAt))
-            error = "本次上报缺少记录时间，未更新库存。请重新采集并上报，或查看游戏后手动填写当前实际库存总数。";
+            error = "This report lacks recording time and the inventory has not been updated. Please collect and report again, or manually fill in the current actual inventory total after checking the game.";
         else if (
                  (!Regex.IsMatch(report.RecordedAt.Trim(), @"(?:[zZ]|[+-]\d{2}:?\d{2})$") ||
                   !DateTimeOffset.TryParse(report.RecordedAt, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out time)))
-            error = "上报的记录时间无法解析或未注明时区。请修正来源或导入文件中的时间后重新上报；也可查看游戏后手动填写当前实际库存总数。";
-        else if (time > now.AddMinutes(5)) error = "上报的记录时间比本机时间晚超过五分钟。请核对来源和本机时钟后重新上报，或查看游戏后手动填写当前实际库存总数。";
+            error = "The reported recording time cannot be parsed or the time zone is not indicated. Please correct the time in the source or import file and resubmit it; you can also check the game and manually fill in the current actual inventory total.";
+        else if (time > now.AddMinutes(5)) error = "The reported recording time is more than five minutes later than the local time. Please check the source and local clock before submitting again, or check the game and manually fill in the current actual inventory total.";
         if (error == null) error = ValidateExpirations(report.Expirations, report.Quantity);
         return error == null ? new InventoryRecord { Quantity = report.Quantity, RecordedAt = time.ToUniversalTime(), Source = source,
             Expirations = report.Expirations?.Select(item => new InventoryExpiration { Quantity = item.Quantity, ExpiresAt = item.Time.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture) }).OrderBy(item => item.Time).ThenBy(item => item.Quantity).ToList() } : null;
     }
 
-    /// <summary>分批数量不超过总库存，时间必须显式带时区；允许已过期记录用于追溯。</summary>
+    /// <summary>The batch quantity does not exceed the total inventory, and the time must have an explicit time zone; expired records are allowed for traceability. </summary>
     internal static string? ValidateExpirations(List<InventoryExpiration>? entries, long quantity)
     {
         if (entries == null) return null;
-        if (entries.Count > 100) return "单次上报的到期批次超过 100 条。请来源合并相同到期时间的批次，确保不超过 100 条后重新上报。";
+        if (entries.Count > 100) return "The number of expired batches reported at a time exceeds 100. Please merge the batches with the same expiration date to ensure that the number does not exceed 100 and then resubmit.";
         decimal total = 0;
         foreach (var entry in entries)
         {
             if (entry == null || entry.Quantity <= 0 || string.IsNullOrWhiteSpace(entry.ExpiresAt) ||
                 !Regex.IsMatch(entry.ExpiresAt.Trim(), @"(?:[zZ]|[+-]\d{2}:?\d{2})$") ||
                 !DateTimeOffset.TryParse(entry.ExpiresAt, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out _))
-                return "到期批次缺少有效数据：每批数量须大于 0，到期时间须可解析并注明时区。请来源修正批次信息后重新上报。";
+                return "The expiration batch lacks valid data: the quantity of each batch must be greater than 0, and the expiration time must be parsable and the time zone must be indicated. Please correct the batch information and resubmit it.";
             total += entry.Quantity;
         }
-        return total > quantity ? "到期批次的数量合计大于本次上报的库存总数。请核对总数及各批数量后重新上报。" : null;
+        return total > quantity ? "The total quantity of expired batches is greater than the total inventory reported this time. Please check the total number and quantity of each batch before submitting again." : null;
     }
 
-    /// <summary>比较分批到期内容，忽略批次排列及等价时区写法。</summary>
+    /// <summary>Compare batch expiration content, ignoring batch arrangement and equivalent time zone writing. </summary>
     private static bool SameExpirations(List<InventoryExpiration>? left, List<InventoryExpiration>? right) =>
         JsonConvert.SerializeObject(left?.Select(item => item == null ? "null" : $"{item.Quantity}:{NormalizeReportTime(item.ExpiresAt)}").OrderBy(value => value, StringComparer.Ordinal)) ==
         JsonConvert.SerializeObject(right?.Select(item => item == null ? "null" : $"{item.Quantity}:{NormalizeReportTime(item.ExpiresAt)}").OrderBy(value => value, StringComparer.Ordinal));
 
-    /// <summary>同一来源替换并移至队首；不按数量变化推断获得量。</summary>
+    /// <summary>The same source is replaced and moved to the front of the team; the amount obtained is not inferred based on the change in quantity. </summary>
     private static void Accept(InventoryDocument data, string name, InventoryRecord record, int limit)
     {
         if (!data.Items.TryGetValue(name, out var records)) data.Items[name] = records = [];
@@ -490,57 +490,57 @@ public sealed partial class InventoryStore
         if (records.Count > limit) records.RemoveRange(limit, records.Count - limit);
     }
 
-    /// <summary>舍弃异常并保留证据；接受请求一律拒绝，库存只能通过有效上报或人工确认更新。</summary>
+    /// <summary>Discard exceptions and retain evidence; accept requests and reject them. Inventory can only be updated through effective reporting or manual confirmation. </summary>
     public Task ResolveAsync(string uid, string name, string errorId, bool accept,
         IReadOnlyDictionary<string, string>? eventVersions = null)
     {
-        // 无效接受请求无需等待存储锁或初始化，仍通过返回的 Task 传递异常。
-        if (accept) return Task.FromException(new InvalidOperationException("异常记录不能直接接受。请舍弃异常上报，或手动确认当前实际库存总数。"));
+        // Invalid accept requests do not wait for storage locks or initialization, and still pass exceptions through the returned Task.
+        if (accept) return Task.FromException(new InvalidOperationException("Exception records cannot be accepted directly. Please discard the exception report, or manually confirm the current actual inventory total."));
         var versions = eventVersions?.ToDictionary(pair => pair.Key, pair => pair.Value);
         return Locked(() =>
         {
             var data = Load(uid);
             if (!data.Errors.TryGetValue(name, out var error) || error.Id != errorId)
-                throw new InvalidOperationException("此异常已被其他操作更新，当前操作未执行。请刷新后重新选择要处理的异常。");
-            // 卡片只处理展示时捕获的范围；旧调用没有快照时只处理关联的库存错误。
+                throw new InvalidOperationException("This exception has been updated by another operation and the current operation is not executed. Please refresh and reselect the exception to be handled.");
+            // Cards only handle the scope captured when presented; old calls without snapshots only handle associated inventory errors.
             var selected = versions != null ? GetUnchangedNoticeEvents(data, name, versions) :
                 data.Events.Where(item => item.Name == name && item.ErrorId == errorId && !item.Archived).ToArray();
             if (!selected.Any(item => item.ErrorId == errorId) || selected.Any(item => item.State != "Error"))
-                throw new InvalidOperationException("提示中的异常已变化，请刷新后重新选择。");
+                throw new InvalidOperationException("The exception in the prompt has changed, please refresh and select again.");
             var settings = Settings();
             Snapshot(data, settings);
             data.Errors.Remove(name);
-            foreach (var item in selected) Transition(item, "Error", "用户舍弃异常上报。", true);
+            foreach (var item in selected) Transition(item, "Error", "The user abandons the exception report.", true);
             Save(data);
             return true;
         });
     }
 
-    /// <summary>用户提交当前实际库存，结束此前的待核实事项并归档积压错误；保留已完成核实的证据。</summary>
+    /// <summary>The user submits the current actual inventory, ends the previous items to be verified and archives the backlog errors; retains evidence of completed verification. </summary>
     /// <remarks>
-    /// 仅供界面人工编辑使用，来源固定为 AccountRecords.SetLocalQuantityAsync，显示“狛荷屋-人工编辑”。
-    /// 后续自动计算、推断、修正库存不得复用此入口，应通过 ReportAsync 显式传入各自来源，避免误标为人工核实。
+    /// It is only used for manual editing of the interface. The source is fixed to AccountRecords.SetLocalQuantityAsync and displays "Komakariya-Manual Editing".
+    /// This entry must not be reused for subsequent automatic calculations, inferences, and inventory corrections. The respective sources should be explicitly passed in through ReportAsync to avoid being mistakenly marked as manual verification.
     /// </remarks>
-    /// <param name="originalName">本次明确修正的未知名称；只结束已有事项，不建立名称映射。</param>
+    /// <param name="originalName">The unknown name is explicitly corrected this time; it only ends existing matters and does not establish name mapping. </param>
     public Task SetLocalQuantityAsync(string uid, string name, long quantity, string? incorrectAttemptId = null, string? originalName = null,
         List<InventoryExpiration>? expirations = null)
     {
-        // 等待存储锁期间不得引用界面仍可修改的批次对象。
+        // Batch objects that are still modifiable by the interface must not be referenced while waiting for a storage lock.
         var batches = expirations?.Select(item => item == null ? null! : new InventoryExpiration { Quantity = item.Quantity, ExpiresAt = item.ExpiresAt }).ToList();
         return Locked(() =>
         {
-            if (quantity < 0 || !Definitions().ContainsKey(name)) throw new ArgumentException("无法提交人工核实：物品名称须已收录，当前实际库存总数须为非负整数。");
+            if (quantity < 0 || !Definitions().ContainsKey(name)) throw new ArgumentException("Unable to submit for manual verification: the item name must have been included, and the current actual inventory total must be a non-negative integer.");
             var sources = Sources();
             var data = Load(uid);
             var expirationError = ValidateExpirations(batches, quantity);
             if (expirationError != null) throw new ArgumentException(expirationError);
             if (quantity > 0 && batches == null && (data.Items.GetValueOrDefault(name)?.FirstOrDefault()?.Expirations != null ||
                 Pending(data, name).Any(item => item.Expirations != null)))
-                throw new ArgumentException("该物品已有到期信息，请同时核对并提交到期批次；没有剩余已知批次时请明确提交空批次列表。");
-            // 已收录名称不能借人工修订合并；编辑期间原名称被收录时也必须重新确认。
+                throw new ArgumentException("This item already has expiration information, please check and submit the expiration batch at the same time; if there are no remaining known batches, please clearly submit an empty batch list.");
+            // Already included names cannot be merged through manual revision; the original names must be re-confirmed during editing when they are included.
             var renamed = originalName != null && originalName != name;
             if (renamed && Definitions().ContainsKey(originalName!))
-                throw new InvalidOperationException("原物品名称已收录，不能按未知名称合并，当前操作未执行。");
+                throw new InvalidOperationException("The original item name has been included and cannot be merged with unknown names. The current operation has not been performed.");
             var settings = Settings();
             Snapshot(data, settings);
             if (incorrectAttemptId != null)
@@ -550,49 +550,49 @@ public sealed partial class InventoryStore
                 var original = previousRecords?.FirstOrDefault(record => record.AttemptId == incorrectAttemptId);
                 var originalEvent = data.Events.LastOrDefault(item => item.Name == feedbackName && item.AttemptId == incorrectAttemptId);
                 var originalSource = original?.Source ?? originalEvent?.Source;
-                if (originalSource == null) throw new InvalidOperationException("要标记错误的原上报记录已不存在或超出保留范围。请刷新后重试；也可取消“标记上次上报有错误”，再提交当前实际库存总数。");
-                var feedback = AddEvent(data, feedbackName, originalSource, "Report", "Error", quantity, DateTimeOffset.UtcNow, "用户标记上次上报有错误。");
+                if (originalSource == null) throw new InvalidOperationException("The original reported record to be marked as an error no longer exists or exceeds the retention range. Please refresh and try again; you can also cancel 'Mark last report with errors' and then submit the current actual inventory total.");
+                var feedback = AddEvent(data, feedbackName, originalSource, "Report", "Error", quantity, DateTimeOffset.UtcNow, "The user marked the last report with an error.");
                 feedback.History.Add("AttemptId=" + incorrectAttemptId);
                 feedback.AttemptId = incorrectAttemptId;
                 feedback.History.Add("Current=" + JsonConvert.SerializeObject(previousRecords?.FirstOrDefault()));
             }
-            sources[LocalQuantitySource] = new AccountRecordSource { Reference = LocalQuantitySource, DisplayName = "狛荷屋-人工编辑" };
+            sources[LocalQuantitySource] = new AccountRecordSource { Reference = LocalQuantitySource, DisplayName = "Komagaya - human editor" };
             Write(Path.Combine(_root, "sources.json"), sources);
             _sourceStamp = File.GetLastWriteTimeUtc(Path.Combine(_root, "sources.json"));
             var manual = new InventoryRecord { Quantity = quantity, RecordedAt = DateTimeOffset.UtcNow, Source = LocalQuantitySource,
                 Expirations = batches?.Select(item => new InventoryExpiration { Quantity = item.Quantity,
                     ExpiresAt = item.Time.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture) }).OrderBy(item => item.Time).ToList() };
             Accept(data, name, manual, settings.RecentLimit);
-            // 人工总数替代旧推算，不将尚未完成的核实判为成功或失败；同锁内只结束本次提交前的事件。
+            // The manual total replaces the old calculation, and uncompleted verifications are not judged as success or failure; only events before this submission are ended within the same lock.
             foreach (var pending in data.Events.Where(item => (item.Name == name || renamed && item.Name == originalName) && !item.Archived &&
                          item.State == "Pending" && (item.Kind == "Delta" || item.Kind == "ExpirationCheck")))
             {
-                Transition(pending, "Aborted", "用户已提交当前实际库存，原待核实事项已终止。", true);
+                Transition(pending, "Aborted", "The user has submitted the current actual inventory, and the original matters to be verified have been terminated.", true);
                 pending.History.Add($"ManualConfirmation Name={name}; Source={manual.Source}; Quantity={manual.Quantity}; RecordedAt={manual.RecordedAt:O}");
             }
             data.Errors.Remove(name);
-            ArchiveErrors(data, name, "用户已提交当前实际库存，历史异常已归档；不代表原上报正确。");
+            ArchiveErrors(data, name, "The user has submitted the current actual inventory and historical exceptions have been archived; this does not mean that the original report is correct.");
             if (renamed)
             {
-                // 原始名称和输入保持不变；同一次库存保存结束原名称下全部积压错误。
+                // The original name and input remain unchanged; the same inventory save ends with all backlog errors under the original name.
                 data.Errors.Remove(originalName!);
-                // 修正目标与人工确认值独立留证，不经文案转换，也不追加到此前已归档的事件。
+                // The correction target and manual confirmation value are retained independently and are not converted into files or appended to previously archived events.
                 foreach (var error in data.Events.Where(item => item.Name == originalName && item.State == "Error" && !item.Archived))
                     error.History.Add(FormattableString.Invariant($"ManualCorrection OriginalName={originalName}; Name={name}; Source={manual.Source}; Quantity={manual.Quantity}; RecordedAt={manual.RecordedAt:O}"));
-                ArchiveErrors(data, originalName!, $"用户已将未知名称修正为“{name}”并确认当前库存 {quantity}，历史异常已归档。");
+                ArchiveErrors(data, originalName!, $"The user has corrected the unknown name to '{name}' and confirmed the current inventory of {quantity}, and the historical exception has been archived.");
             }
             Save(data);
             return true;
         });
     }
 
-    /// <summary>单独保存用户确认的名称或缺失分类，不覆盖模型已有分类。</summary>
+    /// <summary>Save the name or missing category confirmed by the user separately, without overwriting the existing categories of the model. </summary>
     public Task DefineAsync(string name, string category) => Locked(() =>
     {
         name = name.Trim(); category = category.Trim();
-        if (name.Length is 0 or > 128 || category.Length is 0 or > 128) throw new ArgumentException("物品名称和分类均不能为空，且各自不能超过 128 字符。");
+        if (name.Length is 0 or > 128 || category.Length is 0 or > 128) throw new ArgumentException("Neither item name nor category can be empty, and each can't exceed 128 characters.");
         if (_catalog.Items.TryGetValue(name, out var builtIn) && builtIn.Length != 0)
-            throw new InvalidOperationException("该物品的分类由内置字典提供，不能在这里覆盖。");
+            throw new InvalidOperationException("The item's classification is provided by the built-in dictionary and cannot be overridden here.");
         var path = Path.Combine(_root, "item-overrides.json");
         var overrides = Read<Dictionary<string, InventoryItemOverride>>(path);
         overrides[name] = new InventoryItemOverride { Category = category };
@@ -600,40 +600,40 @@ public sealed partial class InventoryStore
         return true;
     });
 
-    /// <summary>保存共享配置，并对所有合法 UID 应用来源记录、归档事件和快照保留上限。</summary>
+    /// <summary>Save the shared configuration and apply provenance record, archive event, and snapshot retention caps to all legal UIDs. </summary>
     public Task ConfigureAsync(AccountRecordsSettings settings) => Locked(() =>
     {
         Configure(settings);
         return true;
     });
 
-    /// <summary>锁内修改最新偏好；保留上限只能通过带确认依据的专用入口修改。</summary>
+    /// <summary>Modify the latest preferences within the lock; the retention limit can only be modified through a dedicated entrance with confirmation basis. </summary>
     public Task<AccountRecordsSettings> UpdateSettingsAsync(Action<AccountRecordsSettings> update) => Locked(() =>
     {
         var settings = Settings();
         var limits = (settings.RecentLimit, settings.SnapshotLimit, settings.EventLimit);
         update(settings);
         if (limits != (settings.RecentLimit, settings.SnapshotLimit, settings.EventLimit))
-            throw new InvalidOperationException("修改保留上限须重新确认当前设置。");
+            throw new InvalidOperationException("Modifying the retention limit requires reconfirming the current settings.");
         Configure(settings);
         return settings;
     });
 
-    /// <summary>界面确认和锁内比较共用的保留上限映射。</summary>
+    /// <summary>The retention upper limit mapping shared by interface confirmation and internal lock comparison. </summary>
     internal static int GetRetentionLimit(AccountRecordsSettings settings, string kind) => kind switch
     {
         "recent" => settings.RecentLimit, "snapshots" => settings.SnapshotLimit, "events" => settings.EventLimit,
-        _ => throw new ArgumentException("未知的保留设置。", nameof(kind))
+        _ => throw new ArgumentException("Unknown retention setting.", nameof(kind))
     };
 
-    /// <summary>确认期间上限若有变化则拒绝写入；比较、保存和裁剪在同一个锁内执行。</summary>
+    /// <summary>Reject writing if the upper limit changes during the confirmation period; comparison, saving and cropping are performed within the same lock. </summary>
     public Task<AccountRecordsSettings> SetRetentionAsync(string kind, int count, int expectedLimit) => Locked(() =>
     {
         var settings = Settings();
         if (GetRetentionLimit(settings, kind) != expectedLimit)
-            throw new InvalidOperationException("保留上限已被其他操作修改，本次未保存或清理历史。请重新打开设置确认。");
+            throw new InvalidOperationException("The retention upper limit has been modified by other operations, and the history is not saved or cleared this time. Please reopen settings to confirm.");
         if (count < (kind == "events" ? 1000 : 1) || count > (kind == "events" ? 50000 : kind == "snapshots" ? 30 : 10))
-            throw new ArgumentOutOfRangeException(nameof(count), "保留数量超出允许范围。");
+            throw new ArgumentOutOfRangeException(nameof(count), "The reserved quantity exceeds the allowed range.");
         if (kind == "events") settings.EventLimit = count;
         else if (kind == "snapshots") settings.SnapshotLimit = count;
         else settings.RecentLimit = count;
@@ -641,7 +641,7 @@ public sealed partial class InventoryStore
         return settings;
     });
 
-    /// <summary>仅由持有存储锁的入口调用，统一配置保存和必要的历史裁剪。</summary>
+    /// <summary>Only called by the entry holding the storage lock, unified configuration saving and necessary history trimming. </summary>
     private void Configure(AccountRecordsSettings settings)
     {
         var previous = Settings();
@@ -649,7 +649,7 @@ public sealed partial class InventoryStore
         settings.SnapshotLimit = Math.Clamp(settings.SnapshotLimit, 1, 30);
         settings.EventLimit = Math.Clamp(settings.EventLimit, 1000, 50000);
         Write(Path.Combine(_root, "settings.json"), settings);
-        // 显示偏好只保存设置；只有降低保留上限才需要维护各账号历史。
+        // Display preferences only save settings; only lowering the retention limit requires maintaining the history of each account.
         if (previous.RecentLimit <= settings.RecentLimit && previous.SnapshotLimit <= settings.SnapshotLimit &&
             previous.EventLimit <= settings.EventLimit) return;
         if (Directory.Exists(_root))
@@ -663,19 +663,19 @@ public sealed partial class InventoryStore
             }
     }
 
-    /// <summary>设置当前账号物品的置顶标记，不修改数量、来源或记录时间。</summary>
+    /// <summary> Set the top mark of the current account item without modifying the quantity, source or recording time. </summary>
     public Task SetPriorAsync(string uid, string name, bool prior) => Locked(() =>
     {
         var data = Load(uid);
         if (!data.Items.ContainsKey(name) && !data.Errors.ContainsKey(name) &&
             !data.Events.Any(item => item.Name == name && !item.Archived))
-            throw new InvalidOperationException("该物品记录已被删除或不再存在，当前操作未执行。");
+            throw new InvalidOperationException("The item record has been deleted or no longer exists, and the current operation is not performed.");
         if (prior) data.Prior.Add(name); else data.Prior.Remove(name);
         PersistInventory(data);
         return true;
     });
 
-    /// <summary>删除物品及其异常、日期快照中的副本。</summary>
+    /// <summary>Delete items and their exceptions, copies in date snapshots. </summary>
     public Task DeleteItemAsync(string uid, string name) => Locked(() =>
     {
         var data = Load(uid);
@@ -687,7 +687,7 @@ public sealed partial class InventoryStore
         foreach (var item in data.Events.Where(item => item.Name == name && !item.ItemDeleted))
         {
             item.ItemDeleted = true;
-            Transition(item, item.State, "用户删除物品记录。", true);
+            Transition(item, item.State, "User deletes item record.", true);
         }
         var directory = Path.Combine(AccountDirectory(uid), "snapshots");
         if (Directory.Exists(directory))
@@ -702,7 +702,7 @@ public sealed partial class InventoryStore
         return true;
     });
 
-    /// <summary>清空账号库存或全部数据；删除 UID 时一并移除账号目录。</summary>
+    /// <summary>Clear the account inventory or all data; remove the account directory when deleting the UID. </summary>
     public Task ClearAsync(string uid, bool allData, bool deleteUid) => Locked(() =>
     {
         var directory = AccountDirectory(uid);
@@ -722,7 +722,7 @@ public sealed partial class InventoryStore
         return true;
     });
 
-    /// <summary>读取并验证文件；可编辑字典错误时保留原文，其他文件语法损坏时尝试备份恢复。</summary>
+    /// <summary>Read and verify the file; retain the original text when the editable dictionary is wrong, and try to backup and restore other files when the syntax is damaged. </summary>
     private static T Read<T>(string path, bool restoreBackup = true) where T : new()
     {
         if (!File.Exists(path)) return new T();
@@ -730,16 +730,16 @@ public sealed partial class InventoryStore
         {
             var text = NormalizeUserDictionary(path, File.ReadAllText(path));
             ValidateDictionaryFile(path, text);
-            return JsonConvert.DeserializeObject<T>(text) ?? throw new JsonSerializationException("文件未包含可读取的数据对象。");
+            return JsonConvert.DeserializeObject<T>(text) ?? throw new JsonSerializationException("File contains no readable data objects.");
         }
         catch (JsonException)
         {
             if (Path.GetFileName(path) is "sources.json" or "item-overrides.json")
-                throw new InvalidDataException($"字典 JSON 无法解析，未自动恢复备份：{path}");
-            if (!File.Exists(path + ".bak")) throw new InvalidDataException($"记录文件无法解析，且没有 .bak 备份可供自动恢复：{path}");
+                throw new InvalidDataException($"Dictionary JSON cannot be parsed, backup not restored automatically: {path}");
+            if (!File.Exists(path + ".bak")) throw new InvalidDataException($"The log file cannot be parsed and there is no .bak backup for automatic recovery: {path}");
             var backupText = NormalizeUserDictionary(path, File.ReadAllText(path + ".bak"));
             ValidateDictionaryFile(path, backupText);
-            var backup = JsonConvert.DeserializeObject<T>(backupText) ?? throw new InvalidDataException($"正式记录与备份均无法读取：{path}");
+            var backup = JsonConvert.DeserializeObject<T>(backupText) ?? throw new InvalidDataException($"Official records and backups cannot be read: {path}");
             if (restoreBackup)
             {
                 File.Copy(path, path + ".corrupt", true);
@@ -749,7 +749,7 @@ public sealed partial class InventoryStore
         }
     }
 
-    /// <summary>同目录临时文件完成后原子替换，保留一份故障恢复备份。</summary>
+    /// <summary>Atomic replacement of temporary files in the same directory after completion, keeping a backup for failure recovery. </summary>
     private static void Write<T>(string path, T data)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -763,26 +763,26 @@ public sealed partial class InventoryStore
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
 
-    /// <summary>读取账号内容，未知结构不静默覆盖。</summary>
+    /// <summary>Read account content, unknown structures are not covered silently. </summary>
     private InventoryDocument Load(string uid, bool includeHistory = true, bool restoreBackup = true)
     {
         var data = Read<InventoryDocument>(Path.Combine(AccountDirectory(uid), "inventory.json"), restoreBackup);
         if (data.SchemaVersion != 1 || data.Items == null || data.Errors == null || data.Uid == null || data.Uid.Length > 0 && data.Uid != uid ||
             data.Items.Values.Any(records => records == null || records.Any(record => record == null || record.Quantity < 0 || string.IsNullOrEmpty(record.Source))) ||
             data.Errors.Values.Any(error => error == null || error.Incoming == null))
-            throw new InvalidDataException("库存文件的版本、UID 或记录结构不符合要求：schemaVersion 须为 1，UID 须与所选账户一致，数量、来源等字段须有效。");
+            throw new InvalidDataException("The version, UID or record structure of the inventory file does not meet the requirements: schemaVersion must be 1, UID must be consistent with the selected account, and fields such as quantity and source must be valid.");
         data.Uid = uid;
         if (data.Prior == null || data.Prior.Any(string.IsNullOrWhiteSpace))
-            throw new InvalidDataException("库存文件的 Prior 置顶列表为 null 或包含空物品名，无法载入。");
+            throw new InvalidDataException("The inventory file's Prior list is null or contains empty item names and cannot be loaded.");
         if (data.ThresholdStates == null || data.ThresholdStates.Values.Any(state => state == null || state.Name == null || state.Signature == null || state.EventId == null))
-            throw new InvalidDataException("库存文件的 ThresholdStates 提醒状态缺少物品名、规则签名或事件标识等必要字段，无法载入。");
+            throw new InvalidDataException("The ThresholdStates alert state of the inventory file is missing required fields such as item name, rule signature, or event ID and cannot be loaded.");
         if (data.Items.Values.SelectMany(records => records).Any(record => ValidateExpirations(record.Expirations, record.Quantity) != null))
-            throw new InvalidDataException("库存文件中的到期批次不符合数量或时间要求，无法载入。");
-        if (data.Events == null || data.Events.Any(item => item == null || item.History == null)) throw new InvalidDataException("库存文件的 Events 列表、事件或 History 历史字段为空，无法载入。");
-        if (data.EventReceipts == null || data.EventReceipts.Values.Any(value => value == null)) throw new InvalidDataException("库存文件的 EventReceipts 去重信息为空或包含空条目，无法载入。");
+            throw new InvalidDataException("The expiration batch in the inventory file does not meet the quantity or time requirements and cannot be loaded.");
+        if (data.Events == null || data.Events.Any(item => item == null || item.History == null)) throw new InvalidDataException("The inventory file's Events list, events, or History fields are empty and cannot be loaded.");
+        if (data.EventReceipts == null || data.EventReceipts.Values.Any(value => value == null)) throw new InvalidDataException("The EventReceipts deduplication information of the inventory file is empty or contains empty entries and cannot be loaded.");
         if (data.PendingArchiveCleanupDates == null || data.PendingArchiveCleanupDates.Any(date =>
             !DateTime.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _)))
-            throw new InvalidDataException("库存文件的待清理归档日期无效。");
+            throw new InvalidDataException("The inventory file's pending cleanup archive date is invalid.");
         if (includeHistory) LoadEventArchive(data, restoreBackup);
         foreach (var item in data.Events)
         {
@@ -791,9 +791,9 @@ public sealed partial class InventoryStore
             InventoryEventCompatibility.RestoreErrorId(item);
             if (previous != (item.State, item.ErrorId)) item.ArchiveDirty = true;
         }
-        // 来源错误提醒已移除，旧事件归档保留证据，不再参与物品状态展示。
+        // The source error reminder has been removed. Old event archives retain evidence and are no longer involved in item status display.
         foreach (var warning in data.Events.Where(item => item.Kind == "SourceWarning" && !item.Archived))
-            Transition(warning, "Completed", "来源错误提醒功能已移除。", true);
+            Transition(warning, "Completed", "The source error reminder feature has been removed.", true);
         foreach (var pair in data.Errors)
             if (!data.Events.Any(item => item.ErrorId == pair.Value.Id))
             {
@@ -816,7 +816,7 @@ public sealed partial class InventoryStore
         return data;
     }
 
-    /// <summary>保存本地变更时间。</summary>
+    /// <summary>Save local change time. </summary>
     private void Save(InventoryDocument data)
     {
         RefreshThresholdWarnings(data);
@@ -824,7 +824,7 @@ public sealed partial class InventoryStore
         PersistInventory(data);
     }
 
-    /// <summary>读取共享设置，并防止手改文件突破容量上限。</summary>
+    /// <summary>Read sharing settings and prevent manually modified files from exceeding the capacity limit. </summary>
     private AccountRecordsSettings Settings(bool restoreBackup = true)
     {
         var settings = Read<AccountRecordsSettings>(Path.Combine(_root, "settings.json"), restoreBackup);
@@ -834,7 +834,7 @@ public sealed partial class InventoryStore
         return settings;
     }
 
-    /// <summary>文件未变时复用来源字典，跨实例更新后重新读取一次。</summary>
+    /// <summary>Reuse the source dictionary when the file remains unchanged, and re-read it after updating across instances. </summary>
     private Dictionary<string, AccountRecordSource> Sources(bool migrate = true)
     {
         var path = Path.Combine(_root, "sources.json");
@@ -851,15 +851,15 @@ public sealed partial class InventoryStore
         }
         _sources.Remove("Local/AccountRecords");
         _sources.Remove("AccountRecords.LocalEdit");
-        _sources[LocalQuantitySource] = new AccountRecordSource { Reference = LocalQuantitySource, DisplayName = "狛荷屋-人工编辑" };
+        _sources[LocalQuantitySource] = new AccountRecordSource { Reference = LocalQuantitySource, DisplayName = "Komagaya - human editor" };
         return _sources;
     }
 
-    /// <summary>原始字典优先，用户补充只填充名称或分类空缺。</summary>
+    /// <summary>The original dictionary takes precedence, and user additions only fill in name or category gaps. </summary>
     private Dictionary<string, string> Definitions(bool restoreBackup = true)
     {
         var definitions = _catalog.Items.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
-        // 用户补充字典优先于内置分类；删除补充条目后自然回退到模型字典。
+        // User-supplied dictionaries take precedence over built-in categories; after deleting supplementary entries, they naturally fall back to the model dictionary.
         var path = Path.Combine(_root, "item-overrides.json");
         var overrides = File.Exists(path) ? Read<Dictionary<string, InventoryItemOverride>>(path, restoreBackup) : CreatePresetCategories();
         foreach (var pair in overrides)
@@ -867,10 +867,10 @@ public sealed partial class InventoryStore
         return definitions;
     }
 
-    /// <summary>北京时间凌晨四点对应 UTC 前一天二十点，固定偏移不受本机夏令时影响。</summary>
+    /// <summary>Four o'clock in the morning Beijing time corresponds to 20 o'clock UTC the day before. The fixed offset is not affected by the local daylight saving time. </summary>
     public static DateOnly RecordDay(DateTimeOffset time) => DateOnly.FromDateTime(time.UtcDateTime.AddHours(4));
 
-    /// <summary>跨日首次读取或写入前保存旧周期的最后库存，每日期仅一份。</summary>
+    /// <summary>Save the last inventory of the old period before the first read or write across days, with only one copy per date. </summary>
     private void Snapshot(InventoryDocument data, AccountRecordsSettings settings)
     {
         if (!settings.SnapshotsEnabled || data.ModifiedAt == null || data.Items.Count == 0) return;
@@ -886,7 +886,7 @@ public sealed partial class InventoryStore
         PruneSnapshots(directory, settings.SnapshotLimit);
     }
 
-    /// <summary>按有记录日期计数，不按距今天的天数删除最后有效快照。</summary>
+    /// <summary> Count according to the date of recording, and do not delete the last valid snapshot according to the number of days from today. </summary>
     private static void PruneSnapshots(string accountDirectory, int limit)
     {
         var directory = Path.Combine(accountDirectory, "snapshots");

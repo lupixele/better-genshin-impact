@@ -4,60 +4,60 @@ using System.Collections.ObjectModel;
 namespace BetterGenshinImpact.GameTask.AutoCombo.ComboBuild;
 
 /// <summary>
-/// 自动连招配置
+/// Automatic combo configuration
 /// </summary>
 public partial class AutoComboBuildConfig : ObservableObject
 {
     /// <summary>
-    /// 建树使用的 LLM 服务商，取值见 <see cref="AutoComboLlmProvider"/>。
-    /// 旧配置没有这个字段，反序列化后保持默认值，仍按 OpenAI 兼容端点处理。
+    /// Set up the LLM service provider used. See <see cref="AutoComboLlmProvider"/> for the value.
+    /// The old configuration does not have this field, and keeps the default value after deserialization, and is still processed as an OpenAI compatible endpoint.
     /// </summary>
     [ObservableProperty]
     private string _provider = AutoComboLlmProvider.Default;
 
     /// <summary>
-    /// 决策模型的服务地址。
-    /// OpenAI 兼容端点必填；Anthropic 可留空，留空时使用官方地址（不含 /v1）。
+    /// The service address of the decision model.
+    /// OpenAI compatible endpoint is required; Anthropic can be left blank, in which case the official address (excluding /v1) will be used.
     /// </summary>
     [ObservableProperty]
     private string _planningLlmEndpoint = "";
 
     /// <summary>
-    /// 向服务请求的模型名
+    /// The model name requested from the service
     /// To learn more about the available models, see https://platform.openai.com/docs/models.
     /// </summary>
     [ObservableProperty]
     private string _modelName = "";
 
     /// <summary>
-    /// llm服务密钥
+    /// llm service key
     /// </summary>
     [ObservableProperty]
     private string _apiKey = "";
 
     /// <summary>
-    /// 注入给建树 LLM 的额外提示词（追加在系统指令末尾），留空则不注入
+    /// Additional prompt words injected into the tree-building LLM (appended at the end of the system command). Leave blank to not inject.
     /// </summary>
     [ObservableProperty]
     private string _extraPrompt = "";
 
     /// <summary>
-    /// 主建树系统指令的正文，留空使用内置默认正文
-    /// “当前队伍”“元素反应”“用户自定义要求”小节由程序固定拼接在正文之后，无需填写
+    /// The text of the main tree system command. Leave it blank to use the built-in default text.
+    /// The sections "Current Team", "Element Response" and "User-defined Requirements" are fixed and spliced ​​after the main text by the program and do not need to be filled in.
     /// </summary>
     [ObservableProperty]
     private string _mainPrompt = "";
 
     /// <summary>
-    /// 兜底建树系统指令的正文，留空使用内置默认正文
-    /// “当前队伍”小节由程序固定拼接在正文之后，无需填写
+    /// Set the text of the system command. Leave it blank to use the built-in default text.
+    /// The "Current Team" section is fixed and spliced ​​after the main text by the program and does not need to be filled in.
     /// </summary>
     [ObservableProperty]
     private string _fallbackPrompt = "";
 
     /// <summary>
-    /// 角色战术描述覆盖：只使用 Name/Description 字段，Tags 由内置档案决定（忽略）
-    /// 未覆盖的角色使用内置描述，删除行即恢复内置描述
+    /// Role tactical description override: only use the Name/Description field, Tags are determined by the built-in profile (ignored)
+    /// Uncovered roles use built-in descriptions. Delete the row to restore the built-in descriptions.
     /// </summary>
     [ObservableProperty]
     private ObservableCollection<AvatarProfile> _avatarDescriptionOverrides = [];

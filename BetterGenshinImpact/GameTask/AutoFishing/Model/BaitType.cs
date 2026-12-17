@@ -4,28 +4,28 @@ namespace BetterGenshinImpact.GameTask.AutoFishing.Model;
 
 public enum BaitType
 {
-    [Description("果酿饵")]
+    [Description("Fruit stuffed bait")]
     FruitPasteBait,
-    [Description("赤糜饵")]
+    [Description("red rice bait")]
     RedrotBait,
-    [Description("蠕虫假饵")]
+    [Description("worm bait")]
     FalseWormBait,
-    [Description("飞蝇假饵")]
+    [Description("fly bait")]
     FakeFlyBait,
-    [Description("甘露饵")]
+    [Description("manna bait")]
     SugardewBait,
-    [Description("酸桔饵")]
+    [Description("Sour orange bait")]
     SourBait,
-    [Description("维护机关频闪诱饵")]
+    [Description("Maintenance mechanism strobe bait")]
     FlashingMaintenanceMekBait,
-    [Description("澄晶果粒饵")]
+    [Description("Clear crystal fruit bait")]
     SpinelgrainBait,
-    [Description("温火饵")]
+    [Description("warm fire bait")]
     EmberglowBait,
-    [Description("槲梭饵")]
+    [Description("Mosquito bait")]
     BerryBait,
-    [Description("清白饵")]
+    [Description("innocent bait")]
     RefreshingLakkaBait,
-    [Description("闪烁饵")]
+    [Description("flashbait")]
     GlimmeringBait
 }

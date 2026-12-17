@@ -12,23 +12,23 @@ namespace BetterGenshinImpact.GameTask.AutoSkip.Assets;
 public class HangoutConfig : Singleton<HangoutConfig>
 {
     /// <summary>
-    /// 角色 -> 结局 -> 该结局的选项关键词
+    /// Character -> Ending -> Option keywords for this ending
     /// </summary>
     public Dictionary<string, Dictionary<string, List<string>>> HangoutOptions;
 
     /// <summary>
-    /// 全部角色名
+    /// All character names
     /// </summary>
     public List<string> HangoutCharacters;
 
     /// <summary>
-    /// 角色 -> 该角色的结局名列表
+    /// Character -> List of ending names for this character
     /// </summary>
     public Dictionary<string, List<string>> HangoutEndings;
 
     private HangoutConfig()
     {
-        // 邀约分支选项
+        // Invite branch options
         string hangoutJson = File.ReadAllText(Global.Absolute(@"GameTask\AutoSkip\Assets\hangout.json"));
         HangoutOptions = JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, List<string>>>>(hangoutJson,
             ConfigService.JsonOptions) ?? throw new Exception("hangout.json deserialize failed");

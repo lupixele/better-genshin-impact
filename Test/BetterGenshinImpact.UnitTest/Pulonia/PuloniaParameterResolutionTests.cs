@@ -6,28 +6,28 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.UnitTest.Pulonia;
 
 /// <summary>
-/// 固定共享设置的设置链顺序、深写入与来源，计划引用的传播顺序，运行准备的报错，以及界面预览与运行准备一致。
+/// Fixed the setting chain order, deep writing and source of shared settings, the propagation order of plan references, the error reporting of run preparation, and the interface preview is consistent with the run preparation.
 /// </summary>
 public sealed class PuloniaParameterResolutionTests : IDisposable
 {
-    /// <summary>测试使用的纯数据能力类型，不需要资源文件或执行器。</summary>
+    /// <summary>Pure data capability type used for testing, no resource files or executors required. </summary>
     private const string EchoType = "sample.echo";
 
-    /// <summary>入口计划中有自身覆盖的叶子的运行地址。</summary>
+    /// <summary>The running address of the leaf covered by itself in the entry plan. </summary>
     private const string LeafAAddress = "pln-main/tsk-root/tsk-outer/tsk-inner/tsk-leaf-a";
 
-    /// <summary>入口计划中没有自身覆盖的叶子的运行地址。</summary>
+    /// <summary>The running address of a leaf in the entry plan that does not have its own coverage. </summary>
     private const string LeafBAddress = "pln-main/tsk-root/tsk-outer/tsk-inner/tsk-leaf-b";
 
-    /// <summary>被引用计划中叶子的运行地址。</summary>
+    /// <summary>The running address of the leaf in the referenced plan. </summary>
     private const string ChildLeafAddress = "pln-main/tsk-root/tsk-ref/@pln-child/tsk-child-root/tsk-child-group/tsk-child-leaf";
 
-    /// <summary>当前测试独占的存储目录。</summary>
+    /// <summary>Exclusive storage directory for the current test. </summary>
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "bgi-" + BetterGenshinImpact.Helpers.ShortId.Create(null, 8));
 
     /// <summary>
-    /// 能力默认值 → 共享设置（由外到内，每层先方案后自身，写入参数路径末端）→ 任务参数 → 调用覆盖；
-    /// 同一对象参数的不同子项来自不同层，每项来源都按设置链记录。
+    /// Capability default value → Shared settings (from outside to inside, each layer first plans and then itself, written at the end of the parameter path) → Task parameters → Call override;
+    /// Different children of the same object parameter come from different layers, and each source is recorded according to the settings chain.
     /// </summary>
     [Fact]
     public async Task Builder_AppliesSettingChainInFixedOrder()
@@ -39,7 +39,7 @@ public sealed class PuloniaParameterResolutionTests : IDisposable
             ParameterOverrides = new Dictionary<string, JObject> { [LeafAAddress] = new() { ["note"] = "call" } }
         });
 
-        // 1. 有自身覆盖的叶子：方案在外层分组生效，内层分组和叶子自身覆盖更近，调用覆盖只改任务参数
+        // 1. Leaves with self-coverage: The scheme takes effect in the outer group, and the inner group is closer to the leaf itself. Calling override only changes the task parameters.
         var leafA = Find(snapshot.RootTask, LeafAAddress);
         AssertParameters(leafA, new JObject
         {
@@ -58,7 +58,7 @@ public sealed class PuloniaParameterResolutionTests : IDisposable
             ["fight.timeout"] = "node/pln-main/tsk-root/tsk-outer/tsk-inner"
         });
 
-        // 2. 没有自身覆盖的叶子：全部继承上层，未设置的项为默认值
+        // 2. Leaves that do not cover themselves: all inherit from the upper layer, and unset items have default values.
         var leafB = Find(snapshot.RootTask, LeafBAddress);
         AssertParameters(leafB, new JObject
         {
@@ -67,7 +67,7 @@ public sealed class PuloniaParameterResolutionTests : IDisposable
         });
         Assert.Equal("default/" + EchoType, leafB.ParameterSources["note"]);
 
-        // 3. 引用计划叶子：外部祖先 → 被引用计划根 → 引用节点 → 内部节点；引用节点替换被引用计划的计划级设置，内部设置仍优先
+        // 3. Reference plan leaves: external ancestor → referenced plan root → reference node → internal node; the reference node replaces the plan-level settings of the referenced plan, and the internal settings still take precedence
         var child = Find(snapshot.RootTask, ChildLeafAddress);
         AssertParameters(child, new JObject
         {
@@ -82,7 +82,7 @@ public sealed class PuloniaParameterResolutionTests : IDisposable
             ["fight.timeout"] = "node/pln-main/tsk-root/tsk-ref/@pln-child/tsk-child-root"
         });
 
-        // 4. 禁用节点不解析设置链，只保留自身参数；快照固定实际使用的方案
+        // 4. Disable nodes do not parse the setting chain and only retain their own parameters; snapshots fix the actual solution used
         var off = Find(snapshot.RootTask, "pln-main/tsk-root/tsk-off");
         AssertParameters(off, new JObject { ["note"] = "off" });
         Assert.Empty(off.SettingSources);
@@ -91,7 +91,7 @@ public sealed class PuloniaParameterResolutionTests : IDisposable
     }
 
     /// <summary>
-    /// 没有调用覆盖时，界面预览与运行准备对同一节点得到完全相同的有效参数。
+    /// When no override is called, the interface preview and run preparation get exactly the same effective parameters for the same node.
     /// </summary>
     [Fact]
     public async Task Preview_MatchesBuilder()
@@ -110,7 +110,7 @@ public sealed class PuloniaParameterResolutionTests : IDisposable
     }
 
     /// <summary>
-    /// 方案保存后修订递增；仍被已保存计划使用时拒绝删除，不再使用后可以删除。
+    /// The revision is incremented after the plan is saved; it is refused to be deleted when it is still used by the saved plan, and it can be deleted when it is no longer used.
     /// </summary>
     [Fact]
     public async Task Store_SavesAndGuardsProfiles()
@@ -133,7 +133,7 @@ public sealed class PuloniaParameterResolutionTests : IDisposable
     }
 
     /// <summary>
-    /// 能力绑定的默认值必须与设置项默认值一致，否则注册时拒绝。
+    /// The default value of the capability binding must be consistent with the default value of the setting item, otherwise the registration will be rejected.
     /// </summary>
     [Fact]
     public void Validator_RejectsBindingWithDifferentDefault()
@@ -149,7 +149,7 @@ public sealed class PuloniaParameterResolutionTests : IDisposable
         PuloniaTaskValidator.ValidateDefinitions(CreateDefinitions());
     }
 
-    /// <summary>建立已加载测试方案与能力说明的文档。</summary>
+    /// <summary>Create a document with loaded test plans and capability descriptions. </summary>
     private static PuloniaTaskPlanDocumentViewModel CreateDocument(PuloniaTaskPlan plan)
     {
         var document = new PuloniaTaskPlanDocumentViewModel(plan, CreateProfiles(), new PuloniaTaskClipboardService(), false);
@@ -158,7 +158,7 @@ public sealed class PuloniaParameterResolutionTests : IDisposable
     }
 
     /// <summary>
-    /// 建立保存了方案和被引用计划的独立存储。
+    /// Create a separate store that holds scenarios and referenced plans.
     /// </summary>
     private async Task<PuloniaTaskStore> CreateStoreAsync()
     {
@@ -170,8 +170,8 @@ public sealed class PuloniaParameterResolutionTests : IDisposable
     }
 
     /// <summary>
-    /// 测试能力：一个任务参数 note，加四个绑定的共享设置；其中两个写入同一对象参数 fight 的不同子项。
-    /// 默认值与设置目录默认值一致。
+    /// Test capability: one task parameter note, plus four bound shared settings; two of which are written to different sub-items of the same object parameter fight.
+    /// The default value is the same as the settings directory default value.
     /// </summary>
     private static List<PuloniaTaskDefinition> CreateDefinitions() =>
     [
@@ -193,7 +193,7 @@ public sealed class PuloniaParameterResolutionTests : IDisposable
         }
     ];
 
-    /// <summary>外层分组使用的设置方案。</summary>
+    /// <summary>The setting scheme used by the outer group. </summary>
     private static List<PuloniaSettingsProfile> CreateProfiles() =>
     [
         new()
@@ -204,7 +204,7 @@ public sealed class PuloniaParameterResolutionTests : IDisposable
     ];
 
     /// <summary>
-    /// 入口计划：根、外层（挂方案）、内层三层设置，两个叶子、一个计划引用和一个禁用叶子。
+    /// Entrance plan: three-layer settings of root, outer layer (hanging scheme), inner layer, two leaves, one plan reference and one disabled leaf.
     /// </summary>
     private static PuloniaTaskPlan CreateMainPlan()
     {
@@ -244,7 +244,7 @@ public sealed class PuloniaParameterResolutionTests : IDisposable
     }
 
     /// <summary>
-    /// 被引用计划：根提供计划级设置，内部分组覆盖战斗策略，叶子带任务参数。
+    /// Referenced plan: The root provides plan-level settings, internal groups cover combat strategies, and leaves carry task parameters.
     /// </summary>
     private static PuloniaTaskPlan CreateChildPlan()
     {
@@ -262,33 +262,33 @@ public sealed class PuloniaParameterResolutionTests : IDisposable
         return plan;
     }
 
-    /// <summary>按运行地址查找展开节点。</summary>
+    /// <summary>Find and expand nodes by running address. </summary>
     private static PuloniaTaskPreparedTask Find(PuloniaTaskPreparedTask task, string address)
         => TryFind(task, address) ?? throw new InvalidOperationException("未找到节点 " + address);
 
-    /// <summary>按运行地址查找展开节点，未找到时返回 null。</summary>
+    /// <summary> Search the expanded node according to the running address, and return null if not found. </summary>
     private static PuloniaTaskPreparedTask? TryFind(PuloniaTaskPreparedTask task, string address)
         => task.TaskAddress == address
             ? task
             : task.Children.Select(child => TryFind(child, address)).FirstOrDefault(found => found is not null);
 
-    /// <summary>按节点 ID 查找编辑树节点。</summary>
+    /// <summary>Find edit tree nodes by node ID. </summary>
     private static PuloniaTask FindTask(PuloniaTask task, string id)
         => FindTaskOrNull(task, id) ?? throw new InvalidOperationException("未找到节点 " + id);
 
-    /// <summary>按节点 ID 查找编辑树节点，未找到时返回 null。</summary>
+    /// <summary> Search the edit tree node by node ID, and return null if not found. </summary>
     private static PuloniaTask? FindTaskOrNull(PuloniaTask task, string id)
         => task.Id == id ? task : task.Children.Select(child => FindTaskOrNull(child, id)).FirstOrDefault(found => found is not null);
 
-    /// <summary>比较有效参数（含字段顺序）。</summary>
+    /// <summary>Compare valid parameters (including field order). </summary>
     private static void AssertParameters(PuloniaTaskPreparedTask task, JObject parameters)
         => Assert.Equal(parameters.ToString(Newtonsoft.Json.Formatting.None), task.Parameters.ToString(Newtonsoft.Json.Formatting.None));
 
-    /// <summary>比较来源字典。</summary>
+    /// <summary>Compare source dictionaries. </summary>
     private static void AssertSources(IReadOnlyDictionary<string, string> actual, Dictionary<string, string> expected)
         => Assert.Equal(expected.OrderBy(item => item.Key, StringComparer.Ordinal), actual.OrderBy(item => item.Key, StringComparer.Ordinal));
 
-    /// <summary>删除当前测试创建的独占临时目录。</summary>
+    /// <summary>Delete the exclusive temporary directory created by the current test. </summary>
     public void Dispose()
     {
         if (Directory.Exists(_directory))

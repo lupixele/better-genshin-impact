@@ -1,4 +1,4 @@
-﻿// using System;
+// using System;
 // using System.Diagnostics;
 // using System.Threading.Tasks;
 // using BetterGenshinImpact.Core.Monitor;
@@ -19,12 +19,12 @@
 // namespace BetterGenshinImpact.Core.Recorder;
 //
 // /// <summary>
-// /// DirectInput、鼠标移动距离、视角度数之间的校准
+// /// Calibration between DirectInput, mouse movement distance, and viewing angle
 // /// </summary>
 // [Obsolete]
 // public class DirectInputCalibration
 // {
-//     // 视角偏移移动单位
+//     //View offset movement unit
 //     private const int CharMovingUnit = 500;
 //
 //     public async void Start()
@@ -35,7 +35,7 @@
 //             hasLock = await TaskSemaphore.WaitAsync(0);
 //             if (!hasLock)
 //             {
-//                 Logger.LogError("启动视角校准功能失败：当前存在正在运行中的独立任务，请不要重复执行任务！");
+//                 Logger.LogError("Failed to start the viewing angle calibration function: There is currently an independent task running, please do not repeat the task!");
 //                 return;
 //             }
 //
@@ -56,7 +56,7 @@
 //             VisionContext.Instance().DrawContent.ClearAll();
 //             TaskTriggerDispatcher.Instance().SetCacheCaptureMode(DispatcherCaptureModeEnum.NormalTrigger);
 //             TaskSettingsPageViewModel.SetSwitchAutoFightButtonText(false);
-//             Logger.LogInformation("→ {Text}", "视角校准结束");
+//             Logger.LogInformation("→ {Text}", "View calibration completed");
 //
 //             if (hasLock)
 //             {
@@ -68,16 +68,16 @@
 //     private void Init()
 //     {
 //         _runtime.Window.Activate();
-//         Logger.LogInformation("→ {Text}", "视角校准，启动！");
+//         Logger.LogInformation("→ {Text}", "View calibration, start!");
 //         TaskTriggerDispatcher.Instance().SetCacheCaptureMode(DispatcherCaptureModeEnum.OnlyCacheCapture);
-//         _runtime.Sleep(_config.TriggerInterval * 5); // 等待缓存图像
+//         _runtime.Sleep(_config.TriggerInterval * 5); // Wait for cached image
 //     }
 //
 //     public int GetOffsetAngle()
 //     {
 //         var directInputMonitor = new DirectInputMonitor();
 //         var ms1 = directInputMonitor.GetMouseState();
-//         Logger.LogInformation("当前鼠标状态：{X} {Y}", ms1.X, ms1.Y);
+//         Logger.LogInformation("Current mouse status: {X} {Y}", ms1.X, ms1.Y);
 //         var angle1 = GetCharacterOrientationAngle();
 //         Simulation.SendInput.Mouse.MoveMouseBy(CharMovingUnit, 0);
 //         Sleep(500);
@@ -86,16 +86,16 @@
 //         Sleep(1000);
 //
 //         var ms2 = directInputMonitor.GetMouseState();
-//         Logger.LogInformation("当前鼠标状态：{X} {Y}", ms2.X, ms2.Y);
+//         Logger.LogInformation("Current mouse status: {X} {Y}", ms2.X, ms2.Y);
 //         var angle2 = GetCharacterOrientationAngle();
 //         var angleOffset = angle2 - angle1;
 //         var directInputXOffset = ms2.X - ms1.X;
-//         Logger.LogInformation("横向移动偏移量校准：鼠标平移{CharMovingUnit}单位，角度转动{AngleOffset}，DirectInput移动{DirectInputXOffset}",
+//         Logger.LogInformation("Lateral movement offset calibration: mouse translation {CharMovingUnit} unit, angle rotation {AngleOffset}, DirectInput movement {DirectInputXOffset}",
 //             CharMovingUnit, angleOffset, directInputXOffset);
 //
 //         var angle2MouseMoveByX = CharMovingUnit * 1d / angleOffset;
 //         var angle2DirectInputX = directInputXOffset * 1d / angleOffset;
-//         Logger.LogInformation("校准结果：视角每移动1度，需要MouseMoveBy的距离{Angle2MouseMoveByX}，需要DirectInput移动的单位{Angle2DirectInputX}",
+//         Logger.LogInformation("Calibration result: For every 1 degree movement of the viewing angle, the distance required for MouseMoveBy is {Angle2MouseMoveByX}, and the unit of DirectInput movement required is {Angle2DirectInputX}",
 //                        angle2MouseMoveByX, angle2DirectInputX);
 //
 //         return angleOffset;
@@ -118,11 +118,11 @@
 //         var miniMapMat = GetMiniMapMat(ra);
 //         if (miniMapMat == null)
 //         {
-//             throw new InvalidOperationException("当前不在主界面");
+//             throw new InvalidOperationException("Currently not in the main interface");
 //         }
 //
 //         var angle = CharacterOrientation.Compute(miniMapMat);
-//         Logger.LogInformation("当前角度：{Angle}", angle);
+//         Logger.LogInformation("Current angle:{Angle}", angle);
 //         // CameraOrientation.DrawDirection(ra, angle);
 //         return angle;
 //     }

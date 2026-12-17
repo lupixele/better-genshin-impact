@@ -33,14 +33,14 @@
                      Icon="{ui:SymbolIcon Settings24}"
                      ShowMinimize="False" />
 
-        <!--  页面加载失败或网页进程退出时显示；放在页面上方的独立行，避免被原生 WebView 遮住  -->
+        <!--  Displayed when the page fails to load or the web page process exits; placed in a separate row at the top of the page to avoid being obscured by the native WebView  -->
         <ui:InfoBar Grid.Row="1"
                     Margin="12,0,12,8"
                     IsClosable="False"
                     IsOpen="{Binding HasError, Mode=OneWay}"
                     Message="{Binding ErrorMessage, Mode=OneWay}"
                     Severity="Error"
-                    Title="设置页无法正常显示">
+                    Title="The settings page cannot be displayed properly">
             <ui:InfoBar.Style>
                 <Style TargetType="ui:InfoBar" BasedOn="{StaticResource {x:Type ui:InfoBar}}">
                     <Style.Triggers>
@@ -52,7 +52,7 @@
             </ui:InfoBar.Style>
         </ui:InfoBar>
 
-        <!--  脚本作者实现的设置页，占满其余区域  -->
+        <!--  The settings page implemented by the script author takes up the rest of the area.  -->
         <wv2:WebView2 x:Name="WebView" Grid.Row="2" />
     </Grid>
 </ui:FluentWindow>

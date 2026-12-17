@@ -6,10 +6,10 @@ using BetterGenshinImpact.Service.ChildSession;
 namespace BetterGenshinImpact.UnitTest.CoreTests.ChildSessionTests;
 
 /// <summary>
-/// 桌面分身环境预检的结构性测试。
+/// Structural testing of desktop clone environment preflight.
 ///
-/// 这些结论依机器而异，所以只断言「结构与判定规则」，不断言某台机器一定会检出什么：
-/// 换一台干净的机器照样能跑过，检出问题时也不会失败。
+/// These conclusions vary from machine to machine, so we only assert the "structure and decision rules" and do not assert what a certain machine will definitely detect:
+/// It can still run with a clean machine, and it will not fail when detecting problems.
 /// </summary>
 public class ChildSessionEnvironmentCheckTests
 {
@@ -21,7 +21,7 @@ public class ChildSessionEnvironmentCheckTests
         Assert.NotEmpty(all);
         Assert.Equal(all.Count, all.Select(issue => issue.Id).Distinct().Count());
 
-        // 新增/删除检查项时这里会直接红，比只对个数更容易看出漏了谁。
+        // When adding/deleting check items, the area will be directly red, making it easier to see who is missing than just checking the number.
         string[] expectedIds =
         [
             "child-session-api-missing",
@@ -57,7 +57,7 @@ public class ChildSessionEnvironmentCheckTests
         var triggered = ChildSessionEnvironmentCheck.Collect();
         var all = ChildSessionEnvironmentCheck.CollectAll();
 
-        // 触发项必须是全部检查项的子集，且不能带 Normal 严重度。
+        // Trigger items must be a subset of all check items and cannot have Normal severity.
         foreach (var issue in triggered)
         {
             Assert.NotEqual(ChildSessionIssueSeverity.Normal, issue.Severity);
@@ -72,7 +72,7 @@ public class ChildSessionEnvironmentCheckTests
 
         foreach (var issue in all.Where(issue => issue.Severity == ChildSessionIssueSeverity.Normal))
         {
-            // 未触发就没有可修的东西，给按钮会被误读成「这里有毛病」。
+            // If it's not triggered, there's nothing to fix, and giving the button will be misread as "something's wrong here."
             Assert.False(issue.CanAutoFix);
             Assert.Contains("未触发", issue.Summary);
         }
@@ -81,7 +81,7 @@ public class ChildSessionEnvironmentCheckTests
     [Fact]
     public void Collect_ShouldNotThrowWhenEnvironmentIsUnusual()
     {
-        // 预检出现在启动失败路径上，它自己抛异常会把用户引向更糟的方向。
+        // Preflight appears on the path to startup failure, and throwing exceptions by itself will lead users in a worse direction.
         var exception = Record.Exception(() => ChildSessionEnvironmentCheck.Collect());
         Assert.Null(exception);
     }
@@ -92,7 +92,7 @@ public class ChildSessionEnvironmentCheckTests
     [InlineData("   ", false)]
     public void IsServiceDllHijacked_ShouldIgnoreEmptyValues(string? serviceDll, bool expected)
     {
-        // 空值交给「ServiceDll 缺失」那条结论，这里不算劫持。
+        // Leave the null value to the conclusion "ServiceDll is missing", which is not considered a hijacking.
         Assert.Equal(expected, ChildSessionEnvironmentCheck.IsServiceDllHijacked(serviceDll));
     }
 
@@ -109,14 +109,14 @@ public class ChildSessionEnvironmentCheckTests
     [InlineData(@"%SystemRoot%\System32\RDPWrappers.dll")]
     public void IsServiceDllHijacked_ShouldReportForeignDllByName(string serviceDll)
     {
-        // 判定按「是否等于原生路径」，所以改名版本（superrdp 等）同样能被抓到。
+        // The judgment is based on "whether it is equal to the native path", so the renamed version (superrdp, etc.) can also be caught.
         Assert.True(ChildSessionEnvironmentCheck.IsServiceDllHijacked(serviceDll));
     }
 
     [Fact]
     public void IsServiceDllHijacked_ShouldTreatMalformedPathAsSuspicious()
     {
-        // 路径畸形时不能静默放行。
+        // When the path is abnormal, it cannot be released silently.
         Assert.True(ChildSessionEnvironmentCheck.IsServiceDllHijacked("::not-a-path::"));
     }
 

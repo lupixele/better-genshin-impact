@@ -29,7 +29,7 @@ using static Vanara.PInvoke.User32;
 namespace BetterGenshinImpact.GameTask.AutoFishing
 {
     /// <summary>
-    /// 如果超时就发布Abort
+    /// Issue Abort if timeout occurs
     /// </summary>
     public partial class WholeProcessTimeout : Behaviour
     {
@@ -39,7 +39,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         private readonly int _seconds;
 
         /// <summary>
-        /// 不钓啦
+        /// No more fishing
         /// </summary>
         [BlackboardKey(Access = Access.Write)]
         public BehaviourKeyAccess<bool> Abort { get; private set; } = null!;
@@ -53,7 +53,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
 
         protected override void Initialize()
         {
-            _logger.LogInformation($"钓鱼任务将在{_seconds}秒后超时");
+            _logger.LogInformation($"The fishing task will time out in {_seconds} seconds");
             _timeout = _timeProvider.GetLocalNow().AddSeconds(_seconds);
         }
 
@@ -62,14 +62,14 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
             if ((!Abort.Exists() || !Abort.Get()) && _timeProvider.GetLocalNow() >= _timeout)
             {
                 Abort.Set(true);
-                _logger.LogInformation($"{_seconds}秒超时已到，结束任务");
+                _logger.LogInformation($"{_seconds} second timeout has expired, end the task");
             }
             return Status.Running;
         }
     }
 
     /// <summary>
-    /// 如果未超时返回运行中，超时返回失败
+    /// If it does not time out, it returns to running, if it times out, it returns to failure.
     /// </summary>
     public partial class FindFishTimeout : Behaviour
     {
@@ -79,7 +79,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         private readonly int _seconds;
 
         /// <summary>
-        /// 不钓啦
+        /// No more fishing
         /// </summary>
         [BlackboardKey(Access = Access.Write)]
         public BehaviourKeyAccess<bool> Abort { get; private set; } = null!;
@@ -101,7 +101,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
             if (_timeProvider.GetLocalNow() >= _timeout)
             {
                 Abort.Set(true);
-                _logger.LogInformation($"{_seconds}秒没有{Name}，结束任务");
+                _logger.LogInformation($"There is no {Name} in {_seconds} seconds, end the task");
                 return Status.Failure;
             }
             else
@@ -112,7 +112,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
     }
 
     /// <summary>
-    /// 转圈圈调整视角
+    /// Turn in circles to adjust the angle of view
     /// </summary>
     public partial class TurnAround : Behaviour, IScreenshotBehaviour
     {
@@ -141,8 +141,8 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
             if (result.Any())
             {
                 Fishpond fishpond = new Fishpond(result);
-                _logger.LogInformation("定位到鱼塘：" + string.Join('、',
-                    fishpond.Fishes.GroupBy(f => f.FishType).Select(g => $"{g.Key.ChineseName}{g.Count()}条")));
+                _logger.LogInformation("Locate the fish pond:" + string.Join('、',
+                    fishpond.Fishes.GroupBy(f => f.FishType).Select(g => $"{g.Key.ChineseName}{g.Count()}")));
                 int i = 0;
                 foreach (var fish in fishpond.Fishes)
                 {
@@ -169,9 +169,9 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
 
                 #region 1、使人物朝向和镜头方向一致；2、打断角色待机动作，避免钓鱼F交互键被吞
 
-                // 加入昼夜切换后，使用KeyPress按S键被莫名吞掉了
-                // 并且发现如果原地空格跳跃后紧跟按一下S键，角色会向侧后方走去
-                // 于是使用"按一段时间"来代替KeyPress的"按一瞬间"，以求稳定的表现
+                // After adding day and night switching, I was inexplicably swallowed when I pressed the S key using KeyPress.
+                // And I found that if I jump in place and then press the S key, the character will walk to the side and back.
+                // So "press for a period of time" is used instead of KeyPress's "press for a moment" in order to achieve stable performance.
                 InputHub.Foreground.Keyboard.KeyDown(User32.VK.VK_S);
                 sleep(100);
                 InputHub.Foreground.Keyboard.KeyUp(User32.VK.VK_S);
@@ -183,7 +183,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
 
                 #endregion
 
-                _logger.LogInformation("视角调整完毕");
+                _logger.LogInformation("Viewing angle adjustment completed");
                 return Status.Success;
             }
 
@@ -195,7 +195,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
     }
 
     /// <summary>
-    /// 进入钓鱼模式
+    /// Enter fishing mode
     /// </summary>
     public partial class EnterFishingMode : Behaviour, IScreenshotBehaviour
     {
@@ -212,14 +212,14 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
         public BehaviourKeyAccess<ImageRegion> Screenshot { get; private set; } = null!;
 
         /// <summary>
-        /// 已选择的鱼饵类型
+        /// Selected bait type
         /// </summary>
         [BlackboardKey(Access = Access.Write)]
         public BehaviourKeyAccess<BaitType?> SelectedBait { get; private set; } = null!;
 
         /// <summary>
-        /// 镜头俯仰是否被行为重置
-        /// 进入钓鱼模式后、以及提竿后，镜头的俯仰会被重置。进行相关动作前须优化俯仰角，避免鱼塘被脚下的悬崖遮挡。
+        /// Whether camera pitch is reset by behavior
+        /// After entering fishing mode and after lifting the rod, the pitch of the lens will be reset. The pitch angle must be optimized before performing relevant actions to prevent the fish pond from being blocked by the cliff below.
         /// </summary>
         [BlackboardKey(Access = Access.Write)]
         public BehaviourKeyAccess<bool> PitchReset { get; private set; } = null!;
@@ -246,7 +246,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
             if ((_pressFWaitEndTime == null || _pressFWaitEndTime < _timeProvider.GetLocalNow()) &&
                 Bv.FindFAndPress(imageRegion, _input.Keyboard, _fishingLocalizedString))
             {
-                _logger.LogInformation("按下钓鱼键");
+                _logger.LogInformation("Press the fishing button");
                 _pressFWaitEndTime = _timeProvider.GetLocalNow().AddSeconds(3);
                 return Status.Running;
             }
@@ -254,21 +254,21 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
                       _clickWhiteConfirmButtonWaitEndTime < _timeProvider.GetLocalNow()) &&
                      Bv.ClickWhiteConfirmButton(imageRegion))
             {
-                // 截取鱼饵图标区域（正方形，宽高均取 6.5% 的屏幕宽度）
-                // 最后一个参数有意用 Width 而非 Height，目的是保持正方形裁剪
-                // 经验算在 16:9 常见分辨率（720p/1080p/1440p）下 Y+H 不会超出图像高度，暂不加钳位
+                // Capture the fishing bait icon area (square, width and height are both 6.5% of the screen width)
+                // The last parameter is intentionally Width instead of Height to maintain square cropping
+                // Based on experience, Y+H will not exceed the image height at 16:9 common resolutions (720p/1080p/1440p), and no clamping is required for the time being.
                 using Mat subMat = imageRegion.SrcMat.SubMat(new Rect((int)(0.824 * imageRegion.Width), (int)(0.669 * imageRegion.Height), (int)(0.065 * imageRegion.Width), (int)(0.065 * imageRegion.Width)));
                 using Mat resized = subMat.Resize(new Size(125, 125));
                 string? predName = _itemRecognizer.Recognize(resized);
                 if (predName!.TryGetEnumValueFromDescription(out BaitType? parsedBait))
                 {
                     SelectedBait.Set(parsedBait);
-                    _logger.LogInformation("点击开始钓鱼，当前鱼饵为{bait}", parsedBait.Value.GetDescription());
+                    _logger.LogInformation("Click to start fishing, the current bait is {bait}", parsedBait.Value.GetDescription());
                 }
                 else
                 {
                     SelectedBait.Set(null);
-                    _logger.LogInformation("点击开始钓鱼，当前鱼饵未识别");
+                    _logger.LogInformation("Click to start fishing, the current bait is not recognized");
                 }
 
                 PitchReset.Set(true);
@@ -282,7 +282,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
             {
                 if (_overallWaitEndTime < _timeProvider.GetLocalNow())
                 {
-                    _logger.LogInformation("进入钓鱼模式失败");
+                    _logger.LogInformation("Failed to enter fishing mode");
                     return Status.Failure;
                 }
                 else
@@ -292,14 +292,14 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
             }
             else
             {
-                _logger.LogInformation("进入钓鱼模式");
+                _logger.LogInformation("Enter fishing mode");
                 return Status.Success;
             }
         }
     }
 
     /// <summary>
-    /// 退出钓鱼模式
+    /// Exit fishing mode
     /// </summary>
     public partial class QuitFishingMode : Behaviour, IScreenshotBehaviour
     {
@@ -323,7 +323,7 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
 
         protected async override Task<Status> Update()
         {
-            if (HandoffTimeSeconds.TryGet(out int handoffTimeSeconds) && handoffTimeSeconds <= 10)   // Handoff空当超过10秒才退出钓鱼模式
+            if (HandoffTimeSeconds.TryGet(out int handoffTimeSeconds) && handoffTimeSeconds <= 10)   // Handoff will exit fishing mode when idle for more than 10 seconds
             {
                 return Status.Success;
             }
@@ -337,14 +337,14 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
 
             if (Bv.IsInMainUi(imageRegion))
             {
-                _logger.LogInformation("已在主界面，退出完成");
+                _logger.LogInformation("Already in the main interface, exit is complete");
                 return Status.Success;
             }
 
             Action<int> sleep = Sleep.Get();
             if (Bv.ClickBlackConfirmButton(imageRegion))
             {
-                _logger.LogInformation("在“是否退出钓鱼？”界面点击确认");
+                _logger.LogInformation("Click Confirm on the 'Do you want to exit fishing?' interface");
                 sleep(1000);
             }
             else
@@ -358,13 +358,13 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
     }
 
     /// <summary>
-    /// 冒泡-终止检查
-    /// 检查 abort 标志，为真则失败，否则成功
+    /// bubbling-termination check
+    /// Check the abort flag, fail if true, succeed otherwise
     /// </summary>
     public partial class BubbleAbortCheck : Behaviour
     {
         /// <summary>
-        /// 不钓啦
+        /// No more fishing
         /// </summary>
         [BlackboardKey(Access = Access.Read)]
         public BehaviourKeyAccess<bool> Abort { get; private set; } = null!;
@@ -380,25 +380,25 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
     }
 
     /// <summary>
-    /// 抛竿检查
-    /// 检查抛竿阶段是否应该终止（abort/无落点/无适用鱼），任一条件为真则失败
+    /// Casting rod inspection
+    /// Check whether the throwing phase should be terminated (abort/no landing point/no applicable fish), if any condition is true, it will fail.
     /// </summary>
     public partial class CheckThrowRodResult : Behaviour
     {
         /// <summary>
-        /// 不钓啦
+        /// No more fishing
         /// </summary>
         [BlackboardKey(Access = Access.Read)]
         public BehaviourKeyAccess<bool> Abort { get; private set; } = null!;
 
         /// <summary>
-        /// 是否没有抛竿落点
+        /// Is there no landing point for throwing the pole?
         /// </summary>
         [BlackboardKey(Access = Access.Read)]
         public BehaviourKeyAccess<bool> ThrowRodNoTarget { get; private set; } = null!;
 
         /// <summary>
-        /// 是否没有鱼饵适用的鱼
+        /// Is there no bait suitable for the fish?
         /// </summary>
         [BlackboardKey(Access = Access.Read)]
         public BehaviourKeyAccess<bool> ThrowRodNoBaitFish { get; private set; } = null!;
@@ -421,14 +421,14 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
     }
 
     /// <summary>
-    /// 截图
+    /// screenshot
     /// </summary>
     public partial class TakeScreenshot : Behaviour
     {
         private readonly ILogger _logger;
 
         /// <summary>
-        /// 截图来源的运行环境，只从它的截图器取帧
+        /// The running environment of the screenshot source, only takes frames from its screenshotr
         /// </summary>
         private readonly GameRuntime _runtime;
 
@@ -450,8 +450,8 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
             _bitmap = null;
             if (_runtime.IsStopping)
             {
-                // 运行环境已解绑（如停止截图器），按取消处理
-                throw new OperationCanceledException("截图器已停止");
+                // The running environment has been unbound (such as stopping the screenshot maker), press Cancel to process
+                throw new OperationCanceledException("Screenshotter has stopped");
             }
 
             var gameCapture = _runtime.Capture;
@@ -461,19 +461,19 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
             }
             catch (Exception) when (_runtime.IsStopping)
             {
-                // 截图期间运行环境被停止并释放截图器：与上面的检查一致，按取消处理
-                throw new OperationCanceledException("截图器已停止");
+                // During the screenshot, the running environment is stopped and the screenshotter is released: consistent with the above check, press Cancel.
+                throw new OperationCanceledException("Screenshotter has stopped");
             }
 
             if (_bitmap == null)
             {
                 if (_runtime.IsStopping || !gameCapture.IsCapturing)
                 {
-                    // 截图器被停止后（如启动停止 BetterGI），按取消处理
-                    throw new OperationCanceledException("截图器已停止");
+                    // After the screenshot is stopped (such as starting and stopping BetterGI), press Cancel.
+                    throw new OperationCanceledException("Screenshotter has stopped");
                 }
 
-                _logger.LogWarning("截图失败");
+                _logger.LogWarning("Screenshot failed");
                 return Status.Failure;
             }
 
@@ -487,8 +487,8 @@ namespace BetterGenshinImpact.GameTask.AutoFishing
     }
 
     /// <summary>
-    /// 设置Sleep
-    /// TaskControl.Sleep没有和配置解耦，所以先这样糊
+    /// SetupSleep
+    /// TaskControl.Sleep is not decoupled from the configuration, so first use it like this
     /// </summary>
     public partial class SetSleep : Behaviour
     {

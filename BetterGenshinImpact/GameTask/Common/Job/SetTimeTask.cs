@@ -15,24 +15,24 @@ namespace BetterGenshinImpact.GameTask.Common.Job;
 
 public class SetTimeTask
 {
-    // 圆心坐标
+    // Circle center coordinates
     private const double CenterX = 1441;
     private const double CenterY = 501.6;
 
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 返回主界面子任务
+    /// Return to main interface subtask
     /// </summary>
     private readonly ReturnMainUiTask _returnMainUiTask;
 
     /// <summary>
-    /// 创建设置时间任务
+    /// Create a set time task
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
     public SetTimeTask(GameRuntime runtime)
     {
         _runtime = runtime;
@@ -48,8 +48,8 @@ public class SetTimeTask
         }
         catch (Exception e)
         {
-            Logger.LogDebug(e, "设置时间异常");
-            Logger.LogError("设置时间异常: {Msg}", e.Message);
+            Logger.LogDebug(e, "Set time exception");
+            Logger.LogError("Set time exception: {Msg}", e.Message);
         }
         finally
         {
@@ -59,7 +59,7 @@ public class SetTimeTask
 
     public async Task DoOnce(int hour, int minute, CancellationToken ct, bool skipTimeAdjustmentAnimation = false)
     {
-        // 半径
+        // radius
         const int r1 = 30;
         const int r2 = 150;
         const int r3 = 300;
@@ -67,7 +67,7 @@ public class SetTimeTask
         int h = (int)Math.Floor(hour + minute / 60.0);
         int m = hour * 60 + minute - h * 60;
         h = ((h % 24) + 24) % 24;
-        Logger.LogInformation($"设置时间到 {h} 点 {m} 分");
+        Logger.LogInformation($"Set time to {h} hour {m} minute");
         InputHub.Foreground.Keyboard.KeyPress(User32.VK.VK_ESCAPE);
         await _runtime.Delay(800, ct);
         _runtime.GameRegion1080PPosClick(50, 700);
@@ -81,7 +81,7 @@ public class SetTimeTask
         
         if (skipTimeAdjustmentAnimation)
         {
-            // 跳过调整动画
+            // Skip adjustment animation
             await _runtime.Delay(10, ct);
             await CancelAnimation(ct);
             await _runtime.Delay(1010, ct);
@@ -90,7 +90,7 @@ public class SetTimeTask
             _runtime.GameRegion1080PPosClick(45, 715);
             await _runtime.Delay(200, ct);
             await _returnMainUiTask.Start(ct);
-            // 跳过动画不总能成功
+            // Skipping animation doesn't always work
             using var capture = _runtime.CaptureToRectArea();
             if (Bv.IsInMainUi(capture))
             {
@@ -98,7 +98,7 @@ public class SetTimeTask
             }
         }
         await _runtime.Delay(3000, ct);
-        // 出现X的时候代表时间切换成功
+        // When an X appears, it means the time switch is successful.
         await NewRetry.WaitForAction(_runtime, () =>
         {
             using var ra = _runtime.CaptureToRectArea();
@@ -108,7 +108,7 @@ public class SetTimeTask
         await _returnMainUiTask.Start(ct);
     }
 
-    // 取消动画函数
+    // Cancel animation function
     private async Task CancelAnimation(CancellationToken ct)
     {
         _runtime.GameRegion1080PPosMove(200, 200);

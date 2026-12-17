@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.GameTask.AutoPathing.Model;
+using BetterGenshinImpact.GameTask.AutoPathing.Model;
 using BetterGenshinImpact.GameTask.Model.Area;
 using OpenCvSharp;
 using System;
@@ -43,12 +43,12 @@ public class Navigation
     }
 
     /// <summary>
-    /// 稳定获取当前位置坐标，优先使用全地图匹配，适用于不需要高效率但需要高稳定性的场景
+    /// Stable acquisition of current location coordinates, giving priority to full map matching, suitable for scenarios that do not require high efficiency but require high stability
     /// </summary>
-    /// <param name="imageRegion">图像区域</param>
+    /// <param name="imageRegion">Image area</param>
     /// <param name="mapName"></param>
     /// <param name="mapMatchMethod"></param>
-    /// <returns>当前位置坐标</returns>
+    /// <returns>Current location coordinates</returns>
     public static Point2f GetPositionStable(ImageRegion imageRegion, string mapName, string mapMatchMethod)
     {
         return _instance.GetPositionStable(imageRegion, mapName, mapMatchMethod);
@@ -64,9 +64,9 @@ public class Navigation
             return 0;
         }
 
-        // 计算向量与x轴之间的夹角（逆时针方向）
+        // Calculate the angle between a vector and the x-axis (counterclockwise)
         double angle = Math.Acos(deltaX / vectorLength);
-        // 如果向量在x轴下方，角度需要调整
+        // If the vector is below the x-axis, the angle needs to be adjusted
         if (deltaY < 0)
         {
             angle = 2 * Math.PI - angle;

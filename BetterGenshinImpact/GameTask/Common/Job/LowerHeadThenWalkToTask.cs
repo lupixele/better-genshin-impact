@@ -18,12 +18,12 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.Common.Job;
 
 /// <summary>
-/// 低头找指定图标
+/// Look down to find the designated icon
 /// </summary>
 public class LowerHeadThenWalkToTask
 {
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
 
@@ -37,11 +37,11 @@ public class LowerHeadThenWalkToTask
 
 
     /// <summary>
-    /// 创建低头找指定图标任务
+    /// Create the task of looking down to find the specified icon
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
-    /// <param name="targetMatName">目标图标素材名</param>
-    /// <param name="timeoutMilliseconds">追踪超时时间（毫秒）</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
+    /// <param name="targetMatName">Target icon material name</param>
+    /// <param name="timeoutMilliseconds">Trace timeout (milliseconds) </param>
     public LowerHeadThenWalkToTask(GameRuntime runtime, string targetMatName, int timeoutMilliseconds = 30000)
     {
         _runtime = runtime;
@@ -62,17 +62,17 @@ public class LowerHeadThenWalkToTask
         using var initialCapture = _runtime.CaptureToRectArea();
         if (initialCapture.Find(_trackPoint).IsEmpty())
         {
-            // 第一次未识别到：低头转动一次视角后重试。
-            // 被遮挡（如战斗准备交互框）的追踪点图标在视角变动后可能露出，主动低头转动比等待自动缩放更省时
-            Logger.LogInformation("未找到追踪点，低头转动视角后重试");
-            InputHub.Foreground.Mouse.MoveMouseBy(0, 800); // 低头（保证俯视角）
+            // Not recognized for the first time: lower your head and rotate the view once and try again.
+            // Tracking point icons that are occluded (such as the battle preparation interaction box) may be exposed after the perspective changes. Actively lowering your head and turning is more time-saving than waiting for automatic zooming.
+            Logger.LogInformation("Tracking point not found, lower your head and rotate the camera angle and try again");
+            InputHub.Foreground.Mouse.MoveMouseBy(0, 800); // Lower your head (guarantee a bird’s-eye view)
             await _runtime.Delay(500, ct);
 
             using var retryCapture = _runtime.CaptureToRectArea();
             if (retryCapture.Find(_trackPoint).IsEmpty())
             {
-                Logger.LogInformation("未找到追踪点，停止任务");
-                throw new Exception("未找到追踪点");
+                Logger.LogInformation("Tracking point not found, mission stopped");
+                throw new Exception("Tracking point not found");
             }
 
             return await MakeTrackPointDirectlyAbove(ct);
@@ -94,18 +94,18 @@ public class LowerHeadThenWalkToTask
                 var trackPointRa = ra.Find(_trackPoint);
                 if (trackPointRa.IsExist())
                 {
-                    // 使追踪点位于俯视角上方
+                    // Position the tracking point above the bird's eye view
                     var centerY = trackPointRa.Y + trackPointRa.Height / 2;
                     if (centerY > CaptureRect.Height / 2)
                     {
                         InputHub.Foreground.Mouse.MoveMouseBy(-50, 0);
                         InputHub.Foreground.SimulateAction(GIActions.MoveForward, KeyType.KeyUp);
 
-                        Debug.WriteLine("使追踪点位于俯视角上方");
+                        Debug.WriteLine("Position the tracking point above the bird's eye view");
                         continue;
                     }
 
-                    // 调整方向
+                    // Adjust direction
                     var centerX = trackPointRa.X + trackPointRa.Width / 2;
                     var moveX = (int)((centerX - CaptureRect.Width / 2.0) / 8 / dpi);
                     moveX = moveX switch
@@ -119,7 +119,7 @@ public class LowerHeadThenWalkToTask
                     if (moveX != 0)
                     {
                         InputHub.Foreground.Mouse.MoveMouseBy(moveX, 0);
-                        Debug.WriteLine("调整方向:" + moveX);
+                        Debug.WriteLine("Adjust direction:" + moveX);
                     }
 
                     if (moveX == 0 || prevMoveX * moveX < 0)
@@ -131,9 +131,9 @@ public class LowerHeadThenWalkToTask
                         InputHub.Foreground.SimulateAction(GIActions.MoveForward, KeyType.KeyUp);
                     }
 
-                    // 识别F
+                    // Identify F
                     var text = Bv.FindFKeyText(ra);
-                    if (!string.IsNullOrEmpty(text) && text.Contains("激活"))
+                    if (!string.IsNullOrEmpty(text) && text.Contains("activation"))
                     {
                         Logger.LogInformation("追踪：识别到[{Msg}]", text);
                         InputHub.Foreground.SimulateAction(GIActions.MoveForward, KeyType.KeyUp);
@@ -144,17 +144,17 @@ public class LowerHeadThenWalkToTask
                 }
                 else
                 {
-                    // 随机移动
-                    Logger.LogInformation("未找到追踪目标");
+                    // random move
+                    Logger.LogInformation("Tracking target not found");
                 }
 
                 if (DateTime.Now - startTime > TimeSpan.FromMilliseconds(_timeoutMilliseconds))
                 {
-                    Logger.LogInformation("追踪超时");
+                    Logger.LogInformation("Trace timeout");
                     return false;
                 }
 
-                InputHub.Foreground.Mouse.MoveMouseBy(0, 800); // 保证俯视角（低头）
+                InputHub.Foreground.Mouse.MoveMouseBy(0, 800); // Guaranteed bird's-eye view (head down)
                 await _runtime.Delay(100, ct);
             }
 

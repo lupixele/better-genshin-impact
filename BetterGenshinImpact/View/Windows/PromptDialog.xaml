@@ -18,9 +18,9 @@
                  WindowStartupLocation="CenterScreen"
                  WindowStyle="SingleBorderWindow"
                  mc:Ignorable="d">
-    <!--移除了ResizeMode="CanMinimize"属性。ui:FluentWindow即使设置了这个属性，也无法简单地禁止用户调整窗口大小QAQ-->
+    <!--Removed ResizeMode="CanMinimize" attribute. ui:FluentWindow Even if this attribute is set, the user cannot simply prohibit the user from resizing the window QAQ-->
 
-    <!--将内容部分和按钮部分分开。用户自由调整窗口大小时，按钮部分固定在底部，内容部分可以自适应滚动条-->
+    <!--Separate content part and button part. When the user freely resizes the window, the button part is fixed at the bottom and the content part can adapt to the scroll bar.-->
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -34,7 +34,7 @@
             <ContentControl Name="DynamicContent" Margin="5" />
         </StackPanel>-->
 
-        <!--内容部分-->
+        <!--content part-->
 
         <Grid Grid.Row="1" Margin="12,12,12,0">
             <Grid.RowDefinitions>
@@ -48,34 +48,34 @@
 
 
 
-        <!--按钮部分-->
+        <!--button part-->
         <Grid Grid.Row="2" Margin="12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <!-- 左下角按钮 -->
+            <!-- Bottom-Left Button -->
             <ui:Button Name="BtnLeftBottom"
                            Margin="5"
                            HorizontalAlignment="Left"
                            Appearance="Success"
-                           Content="{i18n:T 左下角按钮}" 
+                           Content="{i18n:T Bottom-Left Button}" 
                            Grid.Column="0" />
 
-            <!-- 原有的右侧按钮 -->
+            <!-- Original right button -->
             <StackPanel Grid.Column="1"
                             Orientation="Horizontal">
                 <ui:Button Name="BtnOk"
                                Margin="5"
                                Appearance="Primary"
                                Click="BtnOkClick"
-                               Content="{i18n:T 确定}"
+                               Content="{i18n:T OK}"
                                IsDefault="True" />
                 <ui:Button Name="BtnCancel"
                                Margin="5"
                                Click="BtnCancelClick"
-                               Content="{i18n:T 取消}"
+                               Content="{i18n:T Cancel}"
                                IsCancel="True" />
             </StackPanel>
         </Grid>

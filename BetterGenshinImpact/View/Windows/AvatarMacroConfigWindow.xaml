@@ -10,7 +10,7 @@
                  Height="640"
                  MinWidth="700"
                  MinHeight="500"
-                 Title="{i18n:T 一键宏配置}"
+                 Title="{i18n:T One-click macro configuration}"
                  d:DataContext="{d:DesignInstance Type=windows:AvatarMacroConfigViewModel}"
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="Auto"
@@ -22,7 +22,7 @@
     <ui:FluentWindow.Resources>
         <BooleanToVisibilityConverter x:Key="BoolVisibility" />
 
-        <!--  单个宏脚本编辑框，DataContext 为当前角色  -->
+        <!--  Single macro script editing box, DataContext is the current role  -->
         <Style x:Key="MacroScriptTextBoxStyle"
                TargetType="ui:TextBox"
                BasedOn="{StaticResource {x:Type ui:TextBox}}">
@@ -32,7 +32,7 @@
             <Setter Property="VerticalContentAlignment" Value="Top" />
             <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
             <Setter Property="FontFamily" Value="Consolas, Microsoft YaHei UI" />
-            <Setter Property="PlaceholderText" Value="{i18n:T '例如：attack,charge(0.3),jump（指令之间用英文逗号分隔）'}" />
+            <Setter Property="PlaceholderText" Value="{i18n:T 'For example: attack, charge (0.3), jump (separate the instructions with English commas)'}" />
         </Style>
     </ui:FluentWindow.Resources>
 
@@ -44,22 +44,22 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Grid.Row="0" Title="{i18n:T 一键宏配置}">
+        <ui:TitleBar Grid.Row="0" Title="{i18n:T One-click macro configuration}">
             <ui:TitleBar.Icon>
                 <ui:SymbolIcon Symbol="Script16" />
             </ui:TitleBar.Icon>
         </ui:TitleBar>
 
-        <!--  说明  -->
+        <!--  illustrate  -->
         <Border Grid.Row="1"
                 Margin="20,12,20,12"
                 Padding="14"
                 Background="{ui:ThemeResource CardBackgroundFillColorDefaultBrush}"
                 CornerRadius="8">
             <TextBlock Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap">
-                <Run Text="{i18n:T 触发一键宏时识别当前出战角色，执行该角色选用的宏。每个角色可写 5 套宏，使用与战斗策略相同的指令，例如 attack、charge(0.3)、jump、keypress(f)。}" />
+                <Run Text="{i18n:T 'When a one-click macro is triggered, the character currently in battle is identified and the macro selected by that character is executed. Each character can write 5 sets of macros, using the same commands as combat strategies, such as attack, charge(0.3), jump, keypress(f).'}" />
                 <Hyperlink Command="{Binding GoToOneKeyMacroUrlCommand}" Foreground="{ui:ThemeResource TextFillColorPrimaryBrush}">
-                    <Run Text="{i18n:T 查看指令说明}" />
+                    <Run Text="{i18n:T View instruction description}" />
                 </Hyperlink>
             </TextBlock>
         </Border>
@@ -71,7 +71,7 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <!--  角色列表  -->
+            <!--  role list  -->
             <Grid Grid.Column="0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -80,7 +80,7 @@
                 <ui:TextBox Grid.Row="0"
                             Margin="0,0,0,8"
                             Icon="{ui:SymbolIcon Search24}"
-                            PlaceholderText="{i18n:T 搜索角色}"
+                            PlaceholderText="{i18n:T Search roles}"
                             Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 <ui:ListView Grid.Row="1"
                              ItemsSource="{Binding FilteredAvatars, Mode=OneWay}"
@@ -101,7 +101,7 @@
                                            VerticalAlignment="Center"
                                            FontSize="12"
                                            Foreground="{ui:ThemeResource AccentTextFillColorPrimaryBrush}"
-                                           Text="{i18n:T 已配置}"
+                                           Text="{i18n:T configured}"
                                            Visibility="{Binding IsConfigured, Mode=OneWay, Converter={StaticResource BoolVisibility}}" />
                             </Grid>
                         </DataTemplate>
@@ -109,7 +109,7 @@
                 </ui:ListView>
             </Grid>
 
-            <!--  当前角色的宏编辑区  -->
+            <!--  Macro editing area of ​​the current role  -->
             <Grid Grid.Column="2"
                   DataContext="{Binding SelectedAvatar, Mode=OneWay}"
                   Visibility="{Binding DataContext.HasSelectedAvatar, Mode=OneWay, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVisibility}}">
@@ -129,10 +129,10 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{i18n:T 使用的宏}" />
+                        <TextBlock Text="{i18n:T Macros used}" />
                         <TextBlock Margin="0,2,12,0"
                                    Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                   Text="{i18n:T 选择默认时跟随设置页中的默认战斗宏编号}"
+                                   Text="{i18n:T Follow the default battle macro number in the settings page when selecting Default}"
                                    TextWrapping="Wrap" />
                     </StackPanel>
                     <ComboBox Grid.Column="1"
@@ -144,19 +144,19 @@
                 </Grid>
 
                 <TabControl Grid.Row="2" SelectedIndex="{Binding DataContext.SelectedMacroIndex, Mode=TwoWay, RelativeSource={RelativeSource AncestorType=Window}}">
-                    <TabItem Header="{i18n:T 宏 1}">
+                    <TabItem Header="{i18n:T Macro 1}">
                         <ui:TextBox Style="{StaticResource MacroScriptTextBoxStyle}" Text="{Binding ScriptContent1, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                     </TabItem>
-                    <TabItem Header="{i18n:T 宏 2}">
+                    <TabItem Header="{i18n:T Macro 2}">
                         <ui:TextBox Style="{StaticResource MacroScriptTextBoxStyle}" Text="{Binding ScriptContent2, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                     </TabItem>
-                    <TabItem Header="{i18n:T 宏 3}">
+                    <TabItem Header="{i18n:T Macro 3}">
                         <ui:TextBox Style="{StaticResource MacroScriptTextBoxStyle}" Text="{Binding ScriptContent3, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                     </TabItem>
-                    <TabItem Header="{i18n:T 宏 4}">
+                    <TabItem Header="{i18n:T Macro 4}">
                         <ui:TextBox Style="{StaticResource MacroScriptTextBoxStyle}" Text="{Binding ScriptContent4, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                     </TabItem>
-                    <TabItem Header="{i18n:T 宏 5}">
+                    <TabItem Header="{i18n:T Macro 5}">
                         <ui:TextBox Style="{StaticResource MacroScriptTextBoxStyle}" Text="{Binding ScriptContent5, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                     </TabItem>
                 </TabControl>
@@ -170,17 +170,17 @@
             </Grid.ColumnDefinitions>
             <TextBlock VerticalAlignment="Center"
                        Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                       Text="{i18n:T 保存后下次触发一键宏时生效。}" />
+                       Text="{i18n:T 'After saving, it will take effect the next time the one-click macro is triggered.'}" />
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <ui:Button MinWidth="88"
                            Margin="0,0,10,0"
                            Command="{Binding CancelCommand}"
-                           Content="{i18n:T 取消}"
+                           Content="{i18n:T Cancel}"
                            IsCancel="True" />
                 <ui:Button MinWidth="88"
                            Appearance="Primary"
                            Command="{Binding SaveCommand}"
-                           Content="{i18n:T 保存}" />
+                           Content="{i18n:T Save}" />
             </StackPanel>
         </Grid>
     </Grid>

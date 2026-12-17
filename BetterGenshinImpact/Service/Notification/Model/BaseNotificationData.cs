@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using BetterGenshinImpact.Service.Notification.Model.Enum;
 using System.Text.Json.Serialization;
 using BetterGenshinImpact.GameTask.Common;
@@ -13,35 +13,35 @@ public class BaseNotificationData
 {
     /// <summary>
     /// NotificationEvent
-    /// 事件名称
+    /// event name
     /// </summary>
     public string Event { get; set; } = string.Empty;
 
     /// <summary>
-    /// 事件结果
+    /// event result
     /// </summary>
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public NotificationEventResult Result { get; set; }
 
     /// <summary>
-    /// 事件触发时间
+    /// Event trigger time
     /// </summary>
     [JsonConverter(typeof(DateTimeJsonConverter))]
     public DateTime Timestamp { get; set; } = DateTime.Now;
 
     /// <summary>
-    /// 事件触发时的截图
+    /// Screenshot when the event is triggered
     /// </summary>
     [JsonConverter(typeof(ImageToBase64Converter))]
     public Image<Rgb24>? Screenshot { get; set; }
 
     /// <summary>
-    /// 事件消息
+    /// event message
     /// </summary>
     public string? Message { get; set; }
 
     /// <summary>
-    /// 额外的事件数据
+    /// additional event data
     /// </summary>
     public object? Data { get; set; }
 
@@ -53,7 +53,7 @@ public class BaseNotificationData
         }
         catch (Exception e)
         {
-            TaskControl.Logger.LogDebug(e, "发送通知失败");
+            TaskControl.Logger.LogDebug(e, "Failed to send notification");
         }
     }
 

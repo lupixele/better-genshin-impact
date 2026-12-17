@@ -1,4 +1,4 @@
-﻿using OpenCvSharp;
+using OpenCvSharp;
 using System;
 
 namespace BetterGenshinImpact.Core.Recognition.OpenCv;
@@ -6,7 +6,7 @@ namespace BetterGenshinImpact.Core.Recognition.OpenCv;
 public class ResizeHelper
 {
     /// <summary>
-    ///     等比放大的
+    ///     Magnified
     /// </summary>
     /// <param name="src"></param>
     /// <param name="scale"></param>

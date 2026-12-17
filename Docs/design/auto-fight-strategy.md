@@ -1,36 +1,36 @@
-# 自动战斗策略统一：策略模型、键鼠录制实现与策略选择控件
+# Unification of automatic combat strategies: strategy model, keyboard and mouse recording implementation and strategy selection control
 
-状态：第 3 版（2026-10-23），评审问题已全部确认（第 12 节），可以开始实施。
+Status: Version 3 (2026-10-23), all review issues have been confirmed (Section 12), and implementation can begin.
 
-版本记录：
+Version record:
 
-- 第 1 版：选择控件是单层分组列表，加类型筛选。
-- 第 2 版按评审意见修改：
-  - 选择控件改为两级菜单。第一级区分"自动选择"和"手动指定"，第二级按类别定制内容。
-  - 不复用 `CascadeSelector`，新建专用控件，UI 层允许复杂一些。第 8 节整节重写。
-  - 策略目录改为树形，补充元数据的后台加载（5.5 节）。
-  - 按队伍匹配新增"限定子目录"（5.2 节）。
-- 第 3 版（本版）：第 12 节的 7 个问题全部确认，正文按结论定稿；界面示意图存入 `images/` 并在 8.3 节引用。
+- Version 1: The selection control is a single-layer grouped list with type filtering.
+- The second version is modified according to the review comments:
+  - The selection control is changed to a two-level menu. The first level distinguishes between "automatic selection" and "manual specification", and the second level customizes content by category.
+  - Do not reuse `CascadeSelector`, create a new dedicated control, and the UI layer is allowed to be more complicated. Section 8 was rewritten in its entirety.
+  - The policy directory is changed to a tree shape to supplement the background loading of metadata (Section 5.5).
+  - Added "limited subdirectory" for matching by team (section 5.2).
+- 3rd edition (this edition): All 7 questions in Section 12 are confirmed, and the text is finalized according to the conclusions; the interface diagram is stored in `images/` and quoted in Section 8.3.
 
-## 1. 结论
+## 1. Conclusion
 
-- **策略仍然只用一个字符串表示**。配置、调度器、Pulonia 参数、JS 都不改字段，只统一字符串的解析：
-  - 新增 `CombatStrategyKind` 和 `CombatStrategyResolver.Parse(string) → CombatStrategyRef`，替代现有 6 份名称/路径换算；
-  - 键鼠录制用前缀 `keymouse:` 表示。
-- **按类型路由，不再按扩展名**。`ICombatTaskFactory.CanHandle(string)` 改为 `Kinds` 属性。键鼠录制也是 `.json`，只有这样才能和 JSON 策略共存。
-- **一个入口**。`AutoFightEntryTask` 是唯一的"解析 → 路由 → 运行"入口。地图追踪、JS `dispatcher.runAutoFightTask`、秘境等任务的内嵌战斗都调用它，不再直接 new 具体实现。
-- **第四个实现**。新增 `AutoFightKeyMouseTask`：循环回放录制宏，每轮之间做阵亡检测和战斗结束检测，战后拾取复用从 txt/JSON 抽出的公共逻辑。
-- **一个专用选择控件**。新增 `CombatStrategyPicker`，点击后在原位弹出两级菜单：
-  - 第一级分两组："自动选择"（按队伍匹配、自动连招）和"手动指定"（文本、JSON、键鼠录制），点击切换。按队伍匹配可以限定在某个子目录内（`auto:子目录`）。
-  - 第二级：自动类别显示匹配方式说明、匹配范围和状态；手动类别是策略浏览器，支持搜索、文件夹逐级进入、虚拟化列表，每行带副标题（涉及角色、录制时长）。
-  - 触发区用"自动"标签或类型标签区分两种模式。
-  - 它替换现有 11 处"脚本仓库 + 打开目录 + ComboBox"。
-- **录制服务化**。录制保存逻辑从 `KeyMouseRecordPageViewModel` 抽到 `KeyMouseRecordService`，录制页、热键、选择控件共用。从控件发起的录制，停止后自动选中新文件。
-- **JS 兼容**。`AutoFightParam` 的构造函数和 `CombatStrategyPath` 属性、`dispatcher.runAutoFightTask`、`keyMouseScript.run/runFile` 签名都不变。变化只有两处：名称解析修正（只有 json 的策略名不再被拼成 `.txt`），以及新增 `keymouse:` 前缀。
+- **Strategy is still only represented by a string**. The configuration, scheduler, Pulonia parameters, and JS do not change the fields, but only unify the parsing of strings:
+  - Added `CombatStrategyKind` and `CombatStrategyResolver.Parse(string) → CombatStrategyRef` to replace the existing 6 name/path conversions;
+  - Keyboard and mouse recording are represented by the prefix `keymouse:`.
+- **Route by type, no longer by extension**. `ICombatTaskFactory.CanHandle(string)` changed to `Kinds` attribute. Keyboard and mouse recording is also `.json`. Only in this way can it coexist with the JSON strategy.
+- **One entrance**. `AutoFightEntryTask` is the only "Parse → Routing → Run" entry. Map tracking, JS `dispatcher.runAutoFightTask`, embedded battles in secret realms and other tasks all call it, and new is no longer directly implemented.
+- **Fourth Implementation**. New `AutoFightKeyMouseTask`: Loop playback of recorded macros, detection of death and end of battle between each round, and post-war pickup and reuse of common logic extracted from txt/JSON.
+- **A dedicated selection control**. Added `CombatStrategyPicker`, a two-level menu will pop up in the original position after clicking:
+  - The first level is divided into two groups: "Automatic selection" (matching by team, automatic combo) and "Manual specification" (text, JSON, keyboard and mouse recording), click to switch. Matching by team can be limited to a certain subdirectory (`auto:子目录`).
+  - Second level: The automatic category displays the matching method description, matching scope and status; the manual category is a policy browser that supports search, folder entry step by step, virtualization list, and each line has a subtitle (involving roles, recording duration).
+  - The trigger area uses an "auto" label or a type label to differentiate between the two modes.
+  - It replaces the existing 11 "Script Repository + Open Directory + ComboBox".
+- **Recording as a service**. The recording and saving logic is drawn from `KeyMouseRecordPageViewModel` to `KeyMouseRecordService`, and the recording page, hotkeys, and selection controls are shared. Recording initiated from the control will automatically select a new file after stopping.
+- **JS Compatible**. The constructor of `AutoFightParam` and the signatures of `CombatStrategyPath` properties, `dispatcher.runAutoFightTask`, and `keyMouseScript.run/runFile` remain unchanged. There are only two changes: name parsing correction (only json policy names are no longer spelled `.txt`), and a new `keymouse:` prefix.
 
-## 2. 现状与问题
+## 2. Current situation and problems
 
-现有骨架：
+Existing skeleton:
 
 ```
 AutoFightEntryTask（auto_fight）
@@ -39,54 +39,54 @@ AutoFightEntryTask（auto_fight）
           → AutoComboRunTask / AutoFightJsonTask / AutoFightTask
 ```
 
-三个实现都实现 `ISoloTask<AutoFightParam, NoData>`。方向是对的，问题在于没有收口：
+All three implementations implement `ISoloTask<AutoFightParam, NoData>`. The direction is right, the problem is that there is no closure:
 
-| # | 问题 | 位置 |
+| # | Question | Location |
 | --- | --- | --- |
-| P1 | 按扩展名路由，所有 `.json` 都交给 JSON 策略。键鼠录制也是 `.json`，无法接入 | `JsonCombatTaskFactory.CanHandle` |
-| P2 | 名称到路径的换算有 6 份，规则不一致 | 见下表 |
-| P3 | 地图追踪和 JS 不经过 `CombatStrategyResolver`，直接 `GetFactory(path)` | `AutoFightHandler.StartFight`、`Dispatcher.RunAutoFightTask` |
-| P4 | 秘境、首领、幽境、地脉花各自用 `EndsWith(".json")` 分流，直接 new 实现 | `AutoDomainTask` 约 258 行、`AutoBossTask` 约 253 行、`AutoStygianOnslaughtTask` 约 175 行、`AutoLeyLineOutcropTask` 约 1297 行 |
-| P5 | 策略列表有两套：一套递归读 txt+json，同名时出现两个分不清的项；另一套只读顶层 txt | `AutoFightViewModel.LoadCustomScript`、`PuloniaOneDragonSettingChoices.GetStrategies` |
-| P6 | 下拉框平铺所有策略，策略多了很难找；看不出类型，也分不清自动和手动；每处都重复"脚本仓库 + 打开目录 + ComboBox + DropDownOpened 刷新" | 11 处，见 8.11 节 |
-| P7 | 录制保存写在页面 VM 里（固定根目录、固定文件名），别处无法复用，也拿不到"保存完成"的结果 | `KeyMouseRecordPageViewModel.OnStopRecord` |
-| P8 | 回放做视角修正时原地改写 `e.MouseX`。同一份事件列表回放多次，偏差会累积 | `KeyMouseMacroPlayer.PlayMacro` 的 MouseMoveBy 分支 |
+| P1 | Routing by extension, all `.json` are given to the JSON policy. Keyboard and mouse recording is also `.json` and cannot be accessed | `JsonCombatTaskFactory.CanHandle` |
+| P2 | There are 6 conversions from name to path, and the rules are inconsistent | See the table below |
+| P3 | Map tracking and JS do not go through `CombatStrategyResolver`, but directly `GetFactory(path)` | `AutoFightHandler.StartFight`, `Dispatcher.RunAutoFightTask` |
+| P4 | Secret realm, leader, secluded realm, and earth-line flower each use `EndsWith(".json")` shunt and directly implement new | `AutoDomainTask` about 258 lines, `AutoBossTask` about 253 lines, `AutoStygianOnslaughtTask` about 175 lines, `AutoLeyLineOutcropTask` about 1297 lines |
+| P5 | There are two sets of policy lists: one set recursively reads txt+json, and two indistinguishable items appear with the same name; the other set only reads top-level txt | `AutoFightViewModel.LoadCustomScript`, `PuloniaOneDragonSettingChoices.GetStrategies` |
+| P6 | The drop-down box tiles all strategies, and it is difficult to find if there are too many strategies; the type cannot be seen, and it is difficult to distinguish between automatic and manual; "Script Warehouse + Open Directory + ComboBox + DropDownOpened Refresh" is repeated everywhere | 11 places, see Section 8.11 |
+| P7 | The recording and saving are written in the page VM (fixed root directory, fixed file name) and cannot be reused elsewhere, and the result of "save completed" cannot be obtained | `KeyMouseRecordPageViewModel.OnStopRecord` |
+| P8 | Rewrite in place `e.MouseX` when correcting the angle of view during playback. If the same event list is played back multiple times, deviations will accumulate | MouseMoveBy branch of `KeyMouseMacroPlayer.PlayMacro` |
 
-P2 明细：
+P2 details:
 
-| 位置 | 普通名称怎么处理 | 文件不存在时 |
+| Location | How to deal with common names | When the file does not exist |
 | --- | --- | --- |
-| `AutoFightParam.SetCombatStrategyPath`（构造函数调用，JS 走这里） | 固定拼 `.txt` | 不检查 |
-| `AutoDomainParam.SetCombatStrategyPath` | 固定拼 `.txt` | 不检查 |
-| `AutoFightParam.ResolveStrategyPath` | 先找 `.json`，再找 `.txt` | 不检查 |
-| `CombatStrategyResolver.TryResolve` | 同上；绝对路径直接用 | 返回 false |
-| `TaskSettingsPageViewModel.GetFightStrategy` | 同上 | 弹 Toast，返回 true 表示失败 |
-| `AutoFightHandler.GetFightStrategy` | 同上 | 抛异常 |
+| `AutoFightParam.SetCombatStrategyPath` (Constructor call, JS goes here) | Fixed spelling `.txt` | No check |
+| `AutoDomainParam.SetCombatStrategyPath` | Fixed spell `.txt` | No check |
+| `AutoFightParam.ResolveStrategyPath` | Find `.json` first, then `.txt` | No check |
+| `CombatStrategyResolver.TryResolve` | Same as above; use absolute path directly | Return false |
+| `TaskSettingsPageViewModel.GetFightStrategy` | Same as above | Play Toast and return true to indicate failure |
+| `AutoFightHandler.GetFightStrategy` | Same as above | Throw exception |
 
-六处对"根据队伍自动选择"（返回目录）和连招名（原样返回）的处理一致。
+The sixth office handles "automatic selection based on team" (returning to the directory) and combo names (returning unchanged) in the same way.
 
-后果：JS 里写 `new AutoFightParam("某个只有 json 的策略")`，得到的是 `...\某个.txt`，运行时报"战斗脚本文件不存在"。
+Consequences: If you write `new AutoFightParam("某个只有 json 的策略")` in JS, you get `...\某个.txt`. When running, it will report "The battle script file does not exist".
 
-## 3. 目标与非目标
+## 3. Goals and non-goals
 
-目标：
+Target:
 
-1. 策略的引用、解析、路由统一。以后新增一种实现，只需加一个 Kind 和一个工厂。
-2. 键鼠录制成为第四种战斗实现，独立自动战斗、地图追踪、调度器、JS 都能用。
-3. 一个可复用的选择控件：区分自动和手动，策略多时依然好找，自带录制入口和录制页跳转。
-4. JS 现有的调用方式全部可用。
+1. Unify the reference, parsing and routing of policies. In the future, if you add a new implementation, you only need to add a Kind and a factory.
+2. Keyboard and mouse recording becomes the fourth combat implementation, and independent automatic combat, map tracking, scheduler, and JS can all be used.
+3. A reusable selection control: distinguishes automatic and manual, makes it easy to find even when there are many strategies, and comes with a recording entry and recording page jump.
+4. All existing JS calling methods are available.
 
-非目标（本期不做）：
+Non-target (not included in this issue):
 
-- 不改 txt、JSON、连招的战斗算法。
-- 不迁移秘境、幽境自带的 txt 战斗循环（`StartFight`、`FindCombatScriptAndSwitchAvatar`），只把它们的分流改成按 Kind。
-- "根据队伍自动选择"仍然只匹配 txt；JSON 和键鼠不参与按队伍匹配。
-- 不改键鼠录制的文件格式。
-- 控件不做拼音首字母搜索、不预览或编辑策略内容、不预测当前队伍会匹配到哪个策略（需要运行环境识别队伍）。
-- JS 不按脚本工作目录解析录制文件的相对路径，只接受 `keymouse:` 相对路径（相对 `User\KeyMouseScript`）或绝对路径。
-- 不处理战斗静态共享状态在多实例下的问题，例如 `FightStatusFlag`、`AutoFightSeek.RotationCount`、`KeyMouseMacroPlayer.WorkingArea`。这些另行设计。
+- Do not change the combat algorithm of txt, JSON, and combos.
+- The txt battle loops (`StartFight`, `FindCombatScriptAndSwitchAvatar`) that come with Secret Realm and Nether Realm will not be migrated, and their distribution will only be changed to Kind.
+- "Automatic selection based on team" still only matches txt; JSON and keyboard and mouse do not participate in matching by team.
+-Does not change the file format of keyboard and mouse recording.
+- The control does not search for pinyin first letters, does not preview or edit strategy content, and does not predict which strategy the current team will match (the running environment needs to identify the team).
+- JS does not parse the relative path of the recording file according to the script working directory, and only accepts `keymouse:` relative paths (relative to `User\KeyMouseScript`) or absolute paths.
+- Does not handle the problem of static shared state of combat in multiple instances, such as `FightStatusFlag`, `AutoFightSeek.RotationCount`, `KeyMouseMacroPlayer.WorkingArea`. These are designed separately.
 
-## 4. 分层
+## 4. Layering
 
 ```mermaid
 flowchart TB
@@ -138,34 +138,34 @@ flowchart TB
     T4 --> KP
 ```
 
-| 层 | 职责 | 不做的事 |
+| Layers | Responsibilities | What not to do |
 | --- | --- | --- |
-| UI 层 | 展示、浏览、选择、发起录制和跳转，结果写回绑定的字符串 | 不直接读目录、不解析文件，不直接调用 `GlobalKeyMouseRecord` |
-| 策略层 | 把字符串解析成类型和路径；扫描目录得到策略树；读取元数据；生成要保存的规范值 | 不依赖 UI，也不依赖 `GameRuntime` |
-| 录制服务 | 开始/停止录制，保存文件，广播状态和保存结果 | 不关心谁在用录制结果 |
-| 入口层 | 构造 `AutoFightParam`，调用 `AutoFightEntryTask` | 不按扩展名分流，不直接 new 具体实现 |
-| 执行层 | 按 Kind 创建实现并运行战斗 | 不认识策略名，只接收已解析的路径 |
+| UI layer | Display, browse, select, initiate recording and jump, write the result back to the bound string | Do not read directories directly, do not parse files, do not directly call `GlobalKeyMouseRecord` |
+| Policy layer | Parse strings into types and paths; scan directories to get policy trees; read metadata; generate specification values ​​to be saved | Does not rely on UI or `GameRuntime` |
+| Recording service | Start/stop recording, save files, broadcast status and save results | Don’t care who is using the recording results |
+| Entry layer | Construct `AutoFightParam`, call `AutoFightEntryTask` | Do not branch by extension, do not directly implement new |
+| Execution layer | Press Kind to create implementation and run battle | Does not recognize policy name, only receives resolved path |
 
-新增文件（UI 层的文件见 8.7 节）：
+New files (see Section 8.7 for UI layer files):
 
-| 文件 | 层 |
+| File | Layer |
 | --- | --- |
-| `GameTask/AutoFight/Strategy/CombatStrategyKind.cs` | 策略层 |
-| `GameTask/AutoFight/Strategy/CombatStrategyRef.cs` | 策略层 |
-| `GameTask/AutoFight/Strategy/CombatStrategyResolver.cs`（由现有同名文件迁入并改写） | 策略层 |
-| `GameTask/AutoFight/Strategy/CombatStrategyNode.cs` | 策略层 |
-| `GameTask/AutoFight/Strategy/CombatStrategyCatalog.cs`（含 `CombatStrategyCatalogSnapshot`） | 策略层 |
-| `GameTask/AutoFight/Strategy/CombatStrategyMetadataProvider.cs`（含 `CombatStrategyMetadata`） | 策略层 |
-| `GameTask/AutoFight/AutoFightKeyMouseTask.cs` | 执行层 |
-| `GameTask/AutoFight/Factory/KeyMouseCombatTaskFactory.cs` | 执行层 |
-| `GameTask/AutoFight/FightPickupHelper.cs` | 公共能力 |
-| `Core/Recorder/KeyMouseRecordService.cs`、`ViewModel/Message/KeyMouseRecordMessages.cs` | 录制服务 |
+| `GameTask/AutoFight/Strategy/CombatStrategyKind.cs` | Strategy layer |
+| `GameTask/AutoFight/Strategy/CombatStrategyRef.cs` | Strategy layer |
+| `GameTask/AutoFight/Strategy/CombatStrategyResolver.cs` (imported and rewritten from the existing file with the same name) | Strategy layer |
+| `GameTask/AutoFight/Strategy/CombatStrategyNode.cs` | Strategy layer |
+| `GameTask/AutoFight/Strategy/CombatStrategyCatalog.cs` (including `CombatStrategyCatalogSnapshot`) | Strategy layer |
+| `GameTask/AutoFight/Strategy/CombatStrategyMetadataProvider.cs` (including `CombatStrategyMetadata`) | Strategy layer |
+| `GameTask/AutoFight/AutoFightKeyMouseTask.cs` | Execution layer |
+| `GameTask/AutoFight/Factory/KeyMouseCombatTaskFactory.cs` | Execution layer |
+| `GameTask/AutoFight/FightPickupHelper.cs` | Public capabilities |
+| `Core/Recorder/KeyMouseRecordService.cs`, `ViewModel/Message/KeyMouseRecordMessages.cs` | Recording Service |
 
-## 5. 策略模型
+## 5. Strategy model
 
-### 5.1 类型
+### 5.1 Type
 
-`CombatStrategyKind` 是位标志枚举：单个值表示一种类型，组合值表示"允许哪些类型"，在 XAML 里可以直接写 `AllowedKinds="Txt, Json"`。
+`CombatStrategyKind` is a bit flag enumeration: a single value represents a type, and a combined value represents "which types are allowed". You can write `AllowedKinds="Txt, Json"` directly in XAML.
 
 ```csharp
 /// <summary>战斗策略类型，决定由哪个战斗实现执行；可按位组合表示允许的类型集合</summary>
@@ -191,46 +191,46 @@ public enum CombatStrategyKind
 }
 ```
 
-AutoSelect 和 Combo 属于"自动选择"，Txt、Json、KeyMouse 属于"手动指定"。控件第一级的分组就按这个划分。
+AutoSelect and Combo belong to "automatic selection", while Txt, Json, and KeyMouse belong to "manual specification". The first-level grouping of controls is divided according to this.
 
-### 5.2 引用字符串
+### 5.2 Quoting strings
 
-| 写法 | 解析为 | 执行用路径 | 说明 |
+| Writing method | Parsed as | Execution path | Description |
 | --- | --- | --- | --- |
-| 空、`根据队伍自动选择` | AutoSelect | `User\AutoFight\` | 现有 |
-| `auto:子目录` | AutoSelect | `User\AutoFight\子目录\` | 新增。只在该子目录（含下级目录）内按队伍匹配 |
-| `自动连招（实验）` | Combo | 原样 | 现有 |
-| `名称`、`子目录\名称` | Json 或 Txt | 先找 `.json`，再找 `.txt` | 现有，优先级不变 |
-| `名称.txt`、`名称.json` | Txt / Json | 对应文件 | 新增，同名并存时用来指定 txt |
-| `keymouse:相对路径` | KeyMouse | `User\KeyMouseScript\相对路径`，`.json` 可省略 | 新增 |
-| 绝对路径：目录 | AutoSelect | 原样 | 现有，JS 在用 |
-| 绝对路径：`.txt` | Txt | 原样 | 现有 |
-| 绝对路径：`.json` | KeyMouse 或 Json | 原样 | 见下方规则 |
+| Empty, `根据队伍自动选择` | AutoSelect | `User\AutoFight\` | Existing |
+| `auto:子目录` | AutoSelect | `User\AutoFight\子目录\` | New. Only match by team in this subdirectory (including lower-level directories) |
+| `自动连招（实验）` | Combo | As is | Existing |
+| `名称`, `子目录\名称` | Json or Txt | Find `.json` first, then `.txt` | Existing, the priority remains unchanged |
+| `名称.txt`, `名称.json` | Txt / Json | Corresponding file | Newly added, used to specify txt when the same name coexists |
+| `keymouse:相对路径` | KeyMouse | `User\KeyMouseScript\相对路径`, `.json` can be omitted | New |
+| Absolute path: directory | AutoSelect | As is | Existing, JS in use |
+| Absolute path: `.txt` | Txt | As is | Existing |
+| Absolute path: `.json` | KeyMouse or Json | As-is | See rules below |
 
-`auto:子目录` 的执行端几乎不用改：`TxtCombatTaskFactory` 本来就接受目录，`CombatScriptParser.ReadAndParse` 对目录递归读取 txt。
+The execution side of `auto:子目录` hardly needs to be modified: `TxtCombatTaskFactory` already accepts directories, and `CombatScriptParser.ReadAndParse` recursively reads txt from directories.
 
-绝对 `.json` 路径按以下规则判定：
+Absolute `.json` paths are determined according to the following rules:
 
-1. 位于 `User\KeyMouseScript\` 下，判为 KeyMouse。
-2. 位于 `User\AutoFight\` 下，判为 Json。
-3. 都不是时，流式读取顶层属性名，有 `macroEvents` 的判为 KeyMouse，否则判为 Json。这是给 JS 传脚本目录里的文件用的。
+1. If it is under `User\KeyMouseScript\`, it is judged as KeyMouse.
+2. If it is located under `User\AutoFight\`, it is judged as Json.
+3. When neither is true, read the top-level attribute name through streaming, and if there is `macroEvents`, it will be judged as KeyMouse, otherwise it will be judged as Json. This is used to transfer files in the script directory to JS.
 
-`keymouse:` 和 `auto:` 都不会和策略名冲突，原因有两个：Windows 文件名不能包含 `:`；`Path.IsPathRooted("keymouse:...")` 为 false，不会被误当成盘符路径。相对路径经 `Path.GetFullPath` 归一化后必须仍位于对应根目录下，含 `..` 越界的视为不存在。
+Neither `keymouse:` nor `auto:` will conflict with the policy name for two reasons: Windows file names cannot contain `:`; `Path.IsPathRooted("keymouse:...")` is false and will not be mistaken for a drive letter path. The relative path must still be located in the corresponding root directory after being normalized by `Path.GetFullPath`. Those containing `..` that are out of bounds will be deemed not to exist.
 
-**规范值**是解析器能唯一还原到某个文件的最短写法。控件选中某项后写回的就是规范值：
+The **canonical value** is the shortest way of writing that the parser can uniquely restore to a file. What is written back after the control selects an item is the standard value:
 
-| 选中项 | 写入 | 原因 |
+| Selected | Write | Reason |
 | --- | --- | --- |
-| 按队伍匹配·全部 | `根据队伍自动选择` | 与现在一致 |
-| 按队伍匹配·子目录 | `auto:深渊` | 多级子目录写作 `auto:深渊\12层` |
-| txt 或 json，且没有同名的另一种 | `名称` | 与现在一致，旧版本也能读 |
-| txt，存在同名 json | `名称.txt` | 不带扩展名时会解析到 json |
-| json，存在同名 txt | `名称` | json 本来就优先；若写 `名称.json`，旧版本会拼成 `名称.json.json` |
-| 键鼠 | `keymouse:AutoFight\BetterGI_GCM_…`（去掉 `.json`） | |
+| Match by team·All | `根据队伍自动选择` | Same as now |
+| Match by team·Subdirectory | `auto:深渊` | Multi-level subdirectory writing `auto:深渊\12层` |
+| txt or json, and there is no other one with the same name | `名称` | Consistent with now, older versions can also read |
+| txt, json with the same name exists | `名称.txt` | Without extension, it will be parsed to json |
+| json, there is a txt with the same name | `名称` | json has priority; if you write `名称.json`, the old version will be spelled `名称.json.json` |
+| Keyboard and mouse | `keymouse:AutoFight\BetterGI_GCM_…` (remove `.json`) | |
 
-`auto:`、`keymouse:` 和 `名称.txt` 是新写法，旧版本读不了，会报策略不存在。这只影响降级使用，不影响升级。
+`auto:`, `keymouse:` and `名称.txt` are new writing methods. Old versions cannot read them and will report that the policy does not exist. This only affects downgrade use, not upgrades.
 
-**幂等**：`Parse(Parse(v).Path)` 与 `Parse(v)` 的 Kind 和 Path 相同。入口会把解析结果写回 `param.CombatStrategyPath`，Dispatcher 和 Handler 可能再解析一次，结果不能变。
+**Impotent**: `Parse(Parse(v).Path)` has the same Kind and Path as `Parse(v)`. The entry will write the parsing result back to `param.CombatStrategyPath`, and the Dispatcher and Handler may parse it again, but the result cannot be changed.
 
 ### 5.3 CombatStrategyRef
 
@@ -268,21 +268,21 @@ public static class CombatStrategyResolver
 }
 ```
 
-现有换算全部改为调用 `Parse` 或 `Resolve`：
+All existing conversions are changed to call `Parse` or `Resolve`:
 
-| 现有 | 处理 |
+| Existing | Processing |
 | --- | --- |
-| `AutoFightParam.SetCombatStrategyPath` | 方法签名不变，内部改为 `CombatStrategyPath = Parse(name).Path`。修复 P2 中"只有 json 的策略名被拼成 `.txt`"的问题 |
-| `AutoDomainParam.SetCombatStrategyPath` | 同上 |
-| `AutoFightParam.ResolveStrategyPath` | JS 能访问，保留为转发方法。返回的 type 取值多一个 `"keymouse"` |
-| `CombatStrategyResolver.TryResolve` | 删除，调用方改用 `Parse(...).Exists` |
-| `TaskSettingsPageViewModel.GetFightStrategy` | 保留 Toast 提示，内部改为 `Parse` |
-| `AutoFightHandler.GetFightStrategy` | 删除，改走统一入口（6.3 节） |
-| `SoloTaskSettingsViewModel.ToStrategyName` | 改为 `Parse(v).Value` |
+| `AutoFightParam.SetCombatStrategyPath` | The method signature remains unchanged and is changed internally to `CombatStrategyPath = Parse(name).Path`. Fix the problem in P2 that "only json policy names are spelled `.txt`" |
+| `AutoDomainParam.SetCombatStrategyPath` | Same as above |
+| `AutoFightParam.ResolveStrategyPath` | JS can be accessed and is reserved as a forwarding method. The returned type has one more value `"keymouse"` |
+| `CombatStrategyResolver.TryResolve` | Delete, the caller uses `Parse(...).Exists` |
+| `TaskSettingsPageViewModel.GetFightStrategy` | Keep the Toast prompt and change it internally to `Parse` |
+| `AutoFightHandler.GetFightStrategy` | Delete and change to the unified entrance (section 6.3) |
+| `SoloTaskSettingsViewModel.ToStrategyName` | changed to `Parse(v).Value` |
 
-### 5.5 策略目录与元数据
+### 5.5 Policy Directory and Metadata
 
-**策略树**。控件的第二级要按文件夹浏览，目录扫描的结果因此是树，不是平铺列表。
+**Strategy Tree**. The second level of the control is to browse by folder, so the result of the directory scan is a tree, not a tiled list.
 
 ```csharp
 /// <summary>策略目录树中的一个节点：文件夹或策略文件；构建后不再修改，可跨线程传递</summary>
@@ -333,12 +333,12 @@ public static class CombatStrategyCatalog
 }
 ```
 
-- txt 和 json 来自 `User\AutoFight`，键鼠录制来自 `User\KeyMouseScript`，都递归子目录。
-- 用 `Directory.EnumerateFileSystemEntries` 配合 `EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true }`。
-- 没有任何策略文件的子目录不出现在树里。
-- 替代 `AutoFightViewModel.LoadCustomScript`（战斗部分）和 `PuloniaOneDragonSettingChoices.GetStrategies`，也就修掉了 P5。
+- txt and json come from `User\AutoFight`, keyboard and mouse recording come from `User\KeyMouseScript`, both are recursive subdirectories.
+- Use `Directory.EnumerateFileSystemEntries` with `EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true }`.
+- Subdirectories without any policy files do not appear in the tree.
+- Replaced `AutoFightViewModel.LoadCustomScript` (combat part) and `PuloniaOneDragonSettingChoices.GetStrategies`, thus fixing P5.
 
-**元数据**。列表每行的副标题需要读取文件内容，单独放在后台加载，不阻塞列表显示。
+**Metadata**. The subtitle of each line of the list needs to read the file content and load it separately in the background without blocking the list display.
 
 ```csharp
 /// <summary>策略文件的附加信息，用于列表副标题和提示</summary>
@@ -355,27 +355,27 @@ public static class CombatStrategyMetadataProvider
 }
 ```
 
-| 类型 | 副标题 | 读取方式 |
+| Type | Subtitle | Reading method |
 | --- | --- | --- |
-| txt | 涉及角色，如"钟离 · 万叶 · 班尼特 · 香菱" | `CombatScriptParser.Parse(path).AvatarNames`；失败时 `Error` 为异常信息 |
-| json | 作者和涉及角色，如"作者 某某 · 那维莱特 · 芙宁娜" | `JsonCombatStrategyParser.ParseFile(path)` 的 `Info.Author` 和 `GetCharacterNames()` |
-| 键鼠 | "时长 1:23 · 412 个事件" | `Utf8JsonReader` 流式读取 `macroEvents`，取最后一个 `time`；文件超过 5 MB 只显示文件大小 |
+| txt | Involving characters, such as "Zhongli·Manye·Bennett·Xiangling" | `CombatScriptParser.Parse(path).AvatarNames`; in case of failure, `Error` is abnormal information |
+| json | Author and involved roles, such as "Author XX·Navilet·Funina" | `Info.Author` and `GetCharacterNames()` of `JsonCombatStrategyParser.ParseFile(path)` |
+| Keyboard and mouse | "Duration 1:23 · 412 events" | `Utf8JsonReader` Streaming reading `macroEvents`, take the last `time`; if the file exceeds 5 MB, only the file size will be displayed |
 
-并行度限制为 2，是因为打开控件时游戏可能正在运行，不宜占满 CPU。txt 解析失败在现在的"根据队伍自动选择"里只会打一条警告日志，用户很难发现；副标题直接显示错误，问题能提前暴露。
+The parallelism limit is 2 because the game may be running when the control is opened and should not occupy the CPU. txt parsing failure will only print a warning log in the current "Automatic selection based on team", which is difficult for users to find; the subtitle directly displays the error, and the problem can be exposed in advance.
 
-## 6. 统一执行接口
+## 6. Unified execution interface
 
-### 6.1 合同不变
+### 6.1 The contract remains unchanged
 
-所有实现继续实现 `ISoloTask<AutoFightParam, NoData>`，结果约定沿用现状：
+All implementations continue to implement `ISoloTask<AutoFightParam, NoData>`, and the results are agreed to follow the status quo:
 
-- 正常结束返回 `Unverified`；
-- 队伍与策略不匹配时返回 `Skipped`；
-- 策略不存在时，由入口返回 `Failed(StrategyNotFound)`；
-- 取消时抛 `OperationCanceledException`；
-- `RetryException` 原样上抛，由 PathExecutor 重跑当前路径段。
+- Normal completion returns `Unverified`;
+- Return `Skipped` when the team does not match the strategy;
+- When the strategy does not exist, `Failed(StrategyNotFound)` is returned from the entrance;
+- Throw `OperationCanceledException` when canceling;
+- `RetryException` Throw it up as it is, and PathExecutor will rerun the current path segment.
 
-### 6.2 工厂
+### 6.2 Factory
 
 ```csharp
 /// <summary>战斗策略工厂接口</summary>
@@ -389,54 +389,54 @@ public interface ICombatTaskFactory
 }
 ```
 
-| 工厂 | Kinds | 实现 |
+| Factory | Kinds | Implementation |
 | --- | --- | --- |
 | `TxtCombatTaskFactory` | `AutoSelect \| Txt` | `AutoFightTask` |
 | `JsonCombatTaskFactory` | `Json` | `AutoFightJsonTask` |
 | `ComboCombatTaskFactory` | `Combo` | `AutoComboRunTask` |
-| `KeyMouseCombatTaskFactory`（新） | `KeyMouse` | `AutoFightKeyMouseTask` |
+| `KeyMouseCombatTaskFactory`(New) | `KeyMouse` | `AutoFightKeyMouseTask` |
 
-`CombatTaskFactoryProvider` 的变化：
+Changes in `CombatTaskFactoryProvider`:
 
-- 改为 `GetFactory(CombatStrategyKind kind)`，注册顺序不再影响结果。
-- 删除公开的 `RegisterFactory`。仓内没有外部调用，而且底层的 `List` 不是线程安全的；改为在静态构造里固定注册。
+- Changed to `GetFactory(CombatStrategyKind kind)`, the registration order no longer affects the results.
+- Remove public `RegisterFactory`. There are no external calls in the warehouse, and the underlying `List` is not thread-safe; instead it is fixedly registered in the static structure.
 
-### 6.3 统一入口
+### 6.3 Unified entrance
 
-`AutoFightEntryTask.RunAsync` 的流程：
+`AutoFightEntryTask.RunAsync` Process:
 
-1. `var s = CombatStrategyResolver.Parse(param.CombatStrategyPath)`；`!s.Exists` 时返回 `Failed(StrategyNotFound)`。
+1. `var s = CombatStrategyResolver.Parse(param.CombatStrategyPath)`; `!s.Exists` returns `Failed(StrategyNotFound)`.
 2. `param.CombatStrategyPath = s.Path`。
 3. `CombatTaskFactoryProvider.GetFactory(s.Kind).CreateTask(_runtime, _config).RunAsync(param, ct)`。
 
-调用方改造：
+Caller transformation:
 
-| 调用方 | 现在 | 改为 |
+| caller | now | changed to |
 | --- | --- | --- |
-| 独立任务页、热键、Pulonia | `AutoFightEntryTask` | 不变 |
-| `AutoFightHandler.StartFight`（地图追踪 fight） | 自己解析路径，再 `GetFactory(path)` | 调用 `new AutoFightEntryTask(...).RunAsync`。结果为 `Failed` 时抛异常，保持"策略不存在就抛异常"的原语义 |
-| `Dispatcher.RunAutoFightTask`（JS） | `GetFactory(path)` | 同上；`StrategyNotFound` 抛异常，其他失败记日志（`LogIfFailed`） |
-| 秘境、首领、幽境、地脉花 | `EndsWith(".json")` 分流 | 改为按 `Parse(...).Kind` 分流：Txt 和 AutoSelect 保持原逻辑；其余类型走 `AutoFightEntryTask`，参数沿用现有 JSON 分支（关闭自带结束检测和拾取，由外部取消结束战斗）。秘境的连招分支不变 |
+| Independent task page, hotkeys, Pulonia | `AutoFightEntryTask` | Unchanged |
+| `AutoFightHandler.StartFight` (map tracking fight) | Parse the path yourself, and then `GetFactory(path)` | call `new AutoFightEntryTask(...).RunAsync`. An exception is thrown when the result is `Failed`, maintaining the original semantics of "throwing an exception if the strategy does not exist" |
+| `Dispatcher.RunAutoFightTask`（JS） | `GetFactory(path)` | Same as above; `StrategyNotFound` throw exception, other failures will be logged (`LogIfFailed`) |
+| Secret Realm, Boss, Netherworld, Leyline Flower | `EndsWith(".json")` Diversion | Change to `Parse(...).Kind` Diversion: Txt and AutoSelect keep the original logic; other types go to `AutoFightEntryTask`, and the parameters follow the existing JSON branch (turn off the built-in end detection and pickup, and end the battle by external cancellation). The secret realm’s combo branches remain unchanged |
 
-### 6.4 各入口可用的类型
+### 6.4 Types available for each entrance
 
-| 入口 | 自动选择 | txt | JSON | 连招 | 键鼠 |
+| Entrance | Automatic selection | txt | JSON | Combo moves | Keyboard and mouse |
 | --- | --- | --- | --- | --- | --- |
-| 独立自动战斗、地图追踪、调度器、JS | ✓ | ✓ | ✓ | ✓ | ✓（新） |
-| 自动秘境 | ✓ | ✓ | ✓ | ✓ | ✓（新） |
-| 首领、幽境、地脉花 | ✓ | ✓ | ✓ | ✗ | ✓（新） |
+| Independent automatic battle, map tracking, scheduler, JS | ✓ | ✓ | ✓ | ✓ | ✓ (new) |
+| Auto Secret Realm | ✓ | ✓ | ✓ | ✓ | ✓ (New) |
+| Boss, Netherworld, Leyline Flower | ✓ | ✓ | ✓ | ✗ | ✓(New) |
 
-选择控件的 `AllowedKinds` 按这张表设置。
+Select the `AllowedKinds` of the control and set it according to this table.
 
-## 7. 键鼠录制战斗实现
+## 7. Implementation of keyboard and mouse recording battles
 
-### 7.1 文件
+### 7.1 Documentation
 
-- 格式不变，仍是 `KeyMouseScript`。这个模型已经用 System.Text.Json 序列化过，读写继续用 STJ 和 `KeyMouseRecorder.JsonOptions`。
-- 整个 `User\KeyMouseScript\` 目录下的录制都可以选。
-- 从控件发起的录制保存到 `User\KeyMouseScript\AutoFight\`，文件命名规则不变。保存后的引用值形如 `keymouse:AutoFight\BetterGI_GCM_202610231530001234`。
+- The format remains unchanged, still `KeyMouseScript`. This model has been serialized using System.Text.Json, and reading and writing continue to use STJ and `KeyMouseRecorder.JsonOptions`.
+- Recordings in the entire `User\KeyMouseScript\` directory can be selected.
+- The recording initiated from the control is saved to `User\KeyMouseScript\AutoFight\`, and the file naming rules remain unchanged. The saved reference value is in the shape of `keymouse:AutoFight\BetterGI_GCM_202610231530001234`.
 
-### 7.2 执行流程
+### 7.2 Execution process
 
 ```
 AutoFightKeyMouseTask.RunAsync(param, ct)
@@ -467,57 +467,57 @@ AutoFightKeyMouseTask.RunAsync(param, ct)
  7. 返回 Unverified("战斗结束")
 ```
 
-- 第 4d 步满足 AGENTS 的要求：键鼠操作之后、识图之前必须延时。
-- 超时用 `CancelAfter` 实现，长宏回放到一半也能停下。
-- 外部取消和超时的区分方法：外部 `ct` 是否已经取消。
+- Step 4d meets the requirements of AGENTS: there must be a delay after keyboard and mouse operations and before image recognition.
+- Timeout is implemented using `CancelAfter`, and long macro playback can be stopped in the middle.
+- How to distinguish external cancellation and timeout: whether external `ct` has been cancelled.
 
-### 7.3 参数适用
+### 7.3 Parameters applicable
 
-| `AutoFightParam` 字段 | 键鼠实现中的处理 |
+| `AutoFightParam` field | Processing in keyboard and mouse implementation |
 | --- | --- |
-| `Timeout` | 生效，作为总时长上限 |
-| `FightFinishDetectEnabled`、`FinishDetectConfig` | 生效，每轮回放后检测一次。快速检测参数（`FastCheck*`、`CheckAfterSwitchAvatar`）依赖"换人"，不适用 |
-| `FinishDetectConfig.RotateFindEnemyEnabled` | 强制关闭。旋转寻敌会改变视角，录制宏只能修正 ±8° 以内的偏差 |
-| `EnableCombatTargeting` | 强制关闭。索敌循环会并发点击鼠标中键，和录制的输入冲突 |
-| 万叶/琴拾取、`ExpBasedPickupEnabled`、`PickDropsAfterFight*` | 生效，走 `FightPickupHelper` |
-| `BattleThresholdForLoot` | 不适用（没有"战斗人次"），视为已满足 |
-| `ActionSchedulerByCd`、`Guardian*`、`BurstEnabled`、`CheckBeforeBurst`、`IsFirstCheck` | 不适用，忽略 |
+| `Timeout` | takes effect as the upper limit of the total duration |
+| `FightFinishDetectEnabled`, `FinishDetectConfig` | Valid, detected once after each round of playback. Quick detection parameters (`FastCheck*`, `CheckAfterSwitchAvatar`) rely on "substitution" and are not applicable |
+| `FinishDetectConfig.RotateFindEnemyEnabled` | Forced close. Rotating enemy hunting will change the viewing angle, and recording macros can only correct deviations within ±8° |
+| `EnableCombatTargeting` | Forced close. The enemy tracking loop will click the middle mouse button concurrently, which conflicts with the recorded input |
+| Manyo/Qin pickup, `ExpBasedPickupEnabled`, `PickDropsAfterFight*` | Valid, go `FightPickupHelper` |
+| `BattleThresholdForLoot` | Not applicable (no "battle times"), deemed to be satisfied |
+| `ActionSchedulerByCd`, `Guardian*`, `BurstEnabled`, `CheckBeforeBurst`, `IsFirstCheck` | Not applicable, ignore |
 
-`FightFinishDetectEnabled` 为 false 时一直循环，直到超时或外部取消。这和 txt 的行为一致，秘境等由外部结束战斗的入口也依赖这个语义。只想单次回放，可以用调度器的键鼠脚本项或 `keyMouseScript.run`。
+When `FightFinishDetectEnabled` is false, it loops until timeout or external cancellation. This is consistent with the behavior of txt. Entrances to external battles such as secret realms also rely on this semantics. If you want to play back only once, you can use the keyboard and mouse script item of the scheduler or `keyMouseScript.run`.
 
-### 7.4 对现有代码的修改
+### 7.4 Modifications to existing code
 
-- `KeyMouseMacroPlayer.PlayMacro`：视角修正改用局部变量，不再写回 `e.MouseX`（修 P8）。
-- `FightPickupHelper`：txt（`AutoFightTask` 约 628-870 行）和 JSON（`AutoFightJsonTask.PostFightPickup`）的战后拾取基本相同，逐行比对后合并成一份，三种实现共用。这一步只抽取、不改行为，可以单独提交。
+- `KeyMouseMacroPlayer.PlayMacro`: Use local variables for perspective correction instead of writing back `e.MouseX` (Fix P8).
+- `FightPickupHelper`: The post-war picking of txt (`AutoFightTask` about 628-870 lines) and JSON (`AutoFightJsonTask.PostFightPickup`) is basically the same. After line-by-line comparison, they are merged into one file and are shared by the three implementations. This step only extracts, does not change the behavior, and can be submitted separately.
 
-### 7.5 风险
+### 7.5 Risks
 
-- 录制宏依赖起始站位和视角，而地图追踪战斗点的朝向不固定，效果取决于录制质量。界面提示"适合站位固定的场景，例如秘境、首领"。
-- 只在两轮之间检测阵亡。界面提示单段宏建议不超过 20 秒。
-- 多实例并发回放时，`KeyMouseMacroPlayer.WorkingArea` 是共享的静态状态。这属于非目标，这里只记录。
+- The recording macro depends on the starting position and perspective, while the direction of the map tracking battle point is not fixed, and the effect depends on the recording quality. The interface prompts "Suitable for scenes with fixed positions, such as secret realms and bosses."
+- Only detect deaths between rounds. The interface prompts that it is recommended that a single-segment macro should not exceed 20 seconds.
+- During concurrent playback of multiple instances, `KeyMouseMacroPlayer.WorkingArea` is a shared static state. This is a non-target and is only recorded here.
 
-## 8. 策略选择控件 CombatStrategyPicker
+## 8. Strategy selection control CombatStrategyPicker
 
-### 8.1 选型
+### 8.1 Selection
 
-| 方案 | 结论 | 原因 |
+| Plan | Conclusion | Reasons |
 | --- | --- | --- |
-| 分组 ComboBox | 否 | 仍是单层平铺，策略多时列表很长；放不下搜索框和操作按钮 |
-| 复用 `CascadeSelector` | 否 | 见下 |
-| **新建专用控件：原位弹出的两级菜单** | 采用 | 第一级区分自动/手动和类型，第二级按类别定制内容；关闭时占位和 ComboBox 一样 |
-| 模态选择窗口 | 否 | 太重；调度器配置组、Pulonia 设置本身就是模态窗口，会再套一层 |
+| Group ComboBox | No | Still single-layer tile, the list will be very long when there are many strategies; the search box and operation button cannot be placed |
+| Reuse `CascadeSelector` | No | See below |
+| **New special control: two-level menu that pops up in situ** | Adopt | The first level distinguishes automatic/manual and type, and the second level customizes content by category; when closed, the placeholder is the same as ComboBox |
+| Modal selection window | No | Too heavy; the scheduler configuration group and Pulonia settings themselves are modal windows and will be covered with another layer |
 
-不复用 `CascadeSelector` 的原因（读过 `View/Controls/CascadeSelector.xaml(.cs)`）：
+Reasons for not reusing `CascadeSelector` (read `View/Controls/CascadeSelector.xaml(.cs)`):
 
-- 数据是 `Dictionary<string, List<string>>`，条目只能是字符串，放不下类型标签、副标题、警告状态。
-- 固定两列，第二级没有文件夹层级，也没有搜索、排序、空状态和底栏操作。
-- 选择逻辑写在 `SelectionChanged` 事件里，选中即关闭；第一级没法承载"自动方式的说明和范围"。
-- 两个列表都设置了 `ScrollViewer.CanContentScroll="False"`，这会关掉虚拟化，条目多时会卡。
-- Pulonia 的两个参数模板在用它，大改会影响它们。
+- The data is `Dictionary<string, List<string>>`, the entry can only be a string, and the type label, subtitle, and warning status cannot be placed.
+- Fixed two columns, the second level has no folder hierarchy, and no search, sort, empty status and bottom column operations.
+- The selection logic is written in the `SelectionChanged` event, and it is closed when selected; the first level cannot carry the "automatic mode description and scope".
+- Both lists are set to `ScrollViewer.CanContentScroll="False"`, which will turn off virtualization and will get stuck if there are too many entries.
+- Pulonia's two parameter templates use it, and major changes will affect them.
 
-可以沿用的部分：Popup（`StaysOpen=False`）加圆角边框和阴影的视觉样式；Popup 打开期间拦截窗口滚轮、防止滚动穿透的做法。滚轮拦截改写成 Behavior。
+Parts that can be used: the visual style of Popup (`StaysOpen=False`) with rounded borders and shadows; the method of intercepting the window wheel during Popup opening to prevent scroll penetration. Wheel interception is rewritten as Behavior.
 
-### 8.2 两级结构
+### 8.2 Two-level structure
 
 ```
 第一级：类别                 第二级：内容
@@ -530,33 +530,33 @@ AutoFightKeyMouseTask.RunAsync(param, ct)
   键鼠录制      23     →  策略浏览器，底栏带录制入口
 ```
 
-规则：
+rule:
 
-1. **第一级只切换，不选择**。选择只发生在第二级。这样自动和手动的边界清楚，切换类别也不会误改配置。
-2. **点击切换，不做悬停切换**。第二级里有搜索框和滚动列表，鼠标斜着移过去时，悬停切换很容易误触。
-3. 只显示 `AllowedKinds` 包含的类别。类别为空也显示（计数 0），第二级给出引导。
-4. 同名的 txt 和 json 分属不同类别，自然就分开了，不需要在一个列表里靠标签区分。
-5. 第二级可以逐级进入文件夹，当前位置用面包屑表示。菜单本身始终只有两级，弹出层尺寸固定，不会随层级变宽。
-6. 界面上叫"按队伍匹配"。存储值仍是 `根据队伍自动选择`，不改。
+1. **The first level only switches, not selects**. Selection only occurs at the second level. In this way, the boundary between automatic and manual is clear, and the configuration will not be changed by mistake when switching categories.
+2. **Click to switch, no hover switching**. There is a search box and scrolling list in the second level. When the mouse is moved diagonally, it is easy to accidentally touch the hover switch.
+3. Only show categories included in `AllowedKinds`. Empty categories are also displayed (count 0), and guidance is given for the second level.
+4. txt and json with the same name belong to different categories and are naturally separated. There is no need to distinguish them by labels in a list.
+5. At the second level, you can enter the folder step by step, and the current location is represented by breadcrumbs. The menu itself always has only two levels, and the size of the pop-up layer is fixed and will not become wider with the levels.
+6. The interface calls "Match by Team". The stored value is still `根据队伍自动选择` and will not be changed.
 
-### 8.3 外观
+### 8.3 Appearance
 
-![两级菜单示意](images/auto-fight-strategy-picker.svg)
+![Two-level menu indication](images/auto-fight-strategy-picker.svg)
 
-**触发区**：宽 240、高 32，与现有 ComboBox 对齐。左侧标签区分模式：
+**Trigger Area**: Width 240, Height 32, aligned with existing ComboBox. Left label distinction mode:
 
-| 状态 | 显示 |
+| Status | Display |
 | --- | --- |
-| 按队伍匹配，全部 | `[自动] 按队伍匹配` |
-| 按队伍匹配，子目录 | `[自动] 按队伍匹配 · 深渊` |
-| 自动连招 | `[自动] 自动连招（实验）`。未建树时右侧加警告图标，提示文字说明原因 |
-| 手动 | `[txt] 深渊 / 12-3上`。类型标签为实底；目录部分用次要文字色，名称过长时从中间省略 |
-| 当前值失效 | `[!] 旧策略名（不存在）`，警告色，保留原值 |
-| 录制中（本控件发起） | `[●] 录制中… 点击停止` |
+| Match by team, all | `[自动] 按队伍匹配` |
+| Match by team, subdirectory | `[自动] 按队伍匹配 · 深渊` |
+| Automatic combo | `[自动] 自动连招（实验）`. When the tree is not established, a warning icon is added to the right, and the prompt text explains the reason |
+| Manual | `[txt] 深渊 / 12-3上`. The type label has a solid background; the directory part uses a secondary text color, and the name is omitted from the middle if it is too long |
+| The current value is invalid | `[!] 旧策略名（不存在）`, warning color, retain the original value |
+| Recording (initiated by this control) | `[●] 录制中… 点击停止` |
 
-"自动"标签是描边样式，类型标签是实底样式，两者同时有文字，不只靠颜色区分。悬停提示显示规范值、完整路径和副标题。
+The "Auto" label is a stroke style, and the type label is a solid style. Both have text at the same time and are not distinguished by color alone. Hover tooltips display the canonical value, full path, and subtitle.
 
-**弹出层**：600 × 460，左栏 160，右栏 440。默认显示在触发区下方，空间不够时由 Popup 自动翻到上方；最大高度不超过所在屏幕的工作区。
+**Pop-up layer**: 600 × 460, left column 160, right column 440. By default, it is displayed below the trigger area, and Popup automatically flips it to the top when there is not enough space; the maximum height does not exceed the work area of ​​the screen where it is located.
 
 ```
 ┌──────────────┬──────────────────────────────────────────┐
@@ -576,83 +576,83 @@ AutoFightKeyMouseTask.RunAsync(param, ct)
 └─────────────────────────────────────────────────────────┘
 ```
 
-### 8.4 第二级：策略浏览器（手动类别）
+### 8.4 Level 2: Policy Browser (Manual Category)
 
-**顶部**：搜索框和排序切换。
+**Top**: Search box and sorting toggle.
 
-- 排序有"名称"和"最近修改"两种。txt、json 默认按名称；键鼠录制默认按创建时间倒序，与录制页一致。
+- There are two kinds of sorting: "Name" and "Recently Modified". txt and json are sorted by name by default; keyboard and mouse recording are sorted by creation time in reverse order by default, consistent with the recording page.
 
-**面包屑**：`文本策略 › 深渊 › 12层`，每一段都可点击。
+**Breadcrumbs**: `文本策略 › 深渊 › 12层`, each paragraph is clickable.
 
-**列表**：
+**List**:
 
-- 文件夹在前。每行显示文件夹名、子树策略数和 `›`，点击进入。
-- 策略在后，两行：名称加类型标签，副标题来自元数据。解析失败的行显示"解析失败"标签，副标题是错误原因，但仍然可以选（与现在的行为一致，运行时报错）。
-- 当前选中的策略打 ✓ 并高亮。
-- 使用 `ListBox` 加 `VirtualizingStackPanel`（`VirtualizationMode=Recycling`），并设置 `ScrollViewer.CanContentScroll="True"`。这个属性为 False 会让虚拟化失效。
+- Folders first. Each line displays the folder name, subtree policy number and `›`, click to enter.
+- Strategy at the end, two lines: name plus type tag, subtitle from metadata. Lines that failed to parse will display a "Parse Failed" label, with a subtitle indicating the reason for the error, but can still be selected (consistent with the current behavior, an error will be reported at runtime).
+- The currently selected strategy is marked ✓ and highlighted.
+- Use `ListBox` plus `VirtualizingStackPanel` (`VirtualizationMode=Recycling`), and set `ScrollViewer.CanContentScroll="True"`. Setting this property to False disables virtualization.
 
-**打开时定位**：根据当前值进入它所在的文件夹，选中该项并滚动到可见区域。当前值失效时停在根目录，顶部固定一行警告"当前值不存在：xxx"。
+**Locate when opening**: Enter the folder where it is located based on the current value, select the item and scroll to the visible area. When the current value expires, it stops in the root directory, and a line of warning "Current value does not exist: xxx" is fixed at the top.
 
-**搜索**：
+**search**:
 
-- 输入后 150ms 防抖。在当前类别的整棵子树里按名称和相对路径不区分大小写匹配，结果平铺显示，副标题换成相对路径。
-- 搜索期间面包屑换成"搜索结果 · N 项"；清空后回到搜索前的文件夹。
-- 第一级各类别的计数同步变成匹配数。当前类别没有结果时，显示"在 JSON 策略中找到 2 项"，点击直接跳过去。
-- 搜索在内存快照上做，不访问磁盘。
-- 另有"只看解析失败"过滤，从按队伍匹配页的警告进入（8.5 节），结果显示方式与搜索相同，清空后退出。
+- 150ms anti-shake after input. Case-insensitive matching is performed by name and relative path in the entire subtree of the current category. The results are displayed in tiles and the subtitle is replaced with a relative path.
+- During the search, the breadcrumbs are changed to "Search results · N items"; after clearing, return to the folder before the search.
+- The counts of each category at the first level are synchronized to the number of matches. When there are no results in the current category, "2 items found in JSON policy" will be displayed. Click to jump directly.
+- The search is done on a memory snapshot, without accessing disk.
+- There is also a "see only parsing failure" filter. Enter from the warning on the team matching page (section 8.5). The results are displayed in the same way as the search. Clear and exit.
 
-**空状态**：
+**Empty state**:
 
-- 文本/JSON：显示"还没有策略。把文件放进目录，或从脚本仓库订阅"，以及两个按钮。
-- 键鼠录制：显示"还没有录制"，以及录制按钮。
+- Text/JSON: Displays "No policy yet. Put file into directory, or subscribe from script repository", and two buttons.
+- Keyboard and mouse recording: "Not recorded yet" is displayed, as well as the recording button.
 
-**底栏**：
+**Bottom Bar**:
 
-| 类别 | 按钮 |
+| Category | Button |
 | --- | --- |
-| 文本、JSON | 打开目录（打开当前浏览的文件夹）、脚本仓库 |
-| 键鼠录制 | 打开目录、⏺ 录制新的、录制管理 → |
+| Text, JSON | Open directory (open the currently browsed folder), script warehouse |
+| Keyboard and mouse recording | Open directory, ⏺ record new, recording management → |
 
-"录制管理"跳转到 `KeyMouseRecordPage`。宿主窗口不是主窗口时（调度器配置组、Pulonia 设置都是模态窗口，主窗口这时无法操作）隐藏这个按钮，录制按钮保留。
+"Recording Management" jumps to `KeyMouseRecordPage`. When the host window is not the main window (the scheduler configuration group and Pulonia settings are both modal windows, and the main window cannot be operated at this time) this button is hidden and the recording button is retained.
 
-### 8.5 第二级：自动类别
+### 8.5 Level 2: Automatic Category
 
-**按队伍匹配**：
+**Match by Team**:
 
-- 说明：开始战斗时识别当前队伍，从下方范围内的文本策略中，选匹配角色最多的一个；JSON 策略和键鼠录制不参与。
-- 匹配范围列表，点击一行即选中并关闭：
+- Description: Identify the current team when starting a battle, and select the one with the most matching characters from the text strategies in the range below; JSON strategies and keyboard and mouse recording are not involved.
+- Matching range list, click on a row to select and close:
   - `全部文本策略 · 128`
-  - 各个含 txt 的子目录，例如 `📁 深渊 · 24`，选中后写入 `auto:深渊`。多级子目录按树形缩进展示，数量是该子树内的 txt 总数
-- 范围内有解析失败的文件时，显示"3 个文本策略解析失败，匹配时会被跳过"，点击跳到文本策略类别并打开"只看解析失败"过滤。
-- 这一页会触发范围内 txt 的元数据加载，单次上限 200 个，超出部分的解析失败数不统计并注明。
+  - Each subdirectory containing txt, such as `📁 深渊 · 24`, select it and write `auto:深渊`. Multi-level subdirectories are displayed in tree-like indentation, and the number is the total number of txt files in the subtree.
+- When there are files within the scope that failed to parse, "3 text policies failed to parse and will be skipped when matching" is displayed. Click to jump to the text policy category and turn on the "See only parsing failures" filter.
+- This page will trigger metadata loading of txt files within the range, with a single upper limit of 200. The number of parsing failures beyond the limit will not be counted and noted.
 
-**自动连招（实验）**：
+**Auto combo (experimental)**:
 
-- 说明：使用 LLM 行为树自动出招，需要先运行一次"自动连招建树"。
-- 状态读取 `AutoComboRuntime.Session`：已建树时显示队伍成员；未建树时显示警告。
-- "使用自动连招"按钮。未建树也允许选，运行时由 `ComboCombatTaskFactory` 提示，与现在的行为一致。
+- Note: To use the LLM behavior tree to automatically perform moves, you need to run "Automatic combo tree building" first.
+- Status reading `AutoComboRuntime.Session`: Display team members when a tree has been established; display a warning when a tree has not been established.
+- "Use auto combo" button. The selection is also allowed before the tree is established, and will be prompted by `ComboCombatTaskFactory` when running, which is consistent with the current behavior.
 
-### 8.6 键盘、焦点与无障碍
+### 8.6 Keyboard, focus and accessibility
 
-| 按键 | 行为 |
+| Keys | Behavior |
 | --- | --- |
-| 触发区 Enter / Space / Alt+↓ | 打开 |
-| ↑ ↓ | 在当前栏内移动 |
-| → | 左栏：焦点移到右栏。右栏文件夹：进入 |
-| ← / Backspace | 右栏：返回上一级；已在根目录时焦点回到左栏 |
-| Enter | 右栏：文件夹进入，策略或范围行选中并关闭 |
-| 在列表上直接输入字符 | 焦点跳到搜索框并带上这个字符 |
-| Esc | 搜索框非空时清空，否则关闭 |
-| Tab | 左栏 → 搜索框 → 列表 → 底栏，循环 |
+| Trigger area Enter / Space / Alt+↓ | Open |
+| ↑ ↓ | Move within the current column |
+| → | Left column: The focus moves to the right column. Right column folder: enter |
+| ← / Backspace | Right column: Return to the previous level; when the root directory is already in the root directory, the focus returns to the left column |
+| Enter | Right column: Folder entry, policy or range row selected and closed |
+| Enter characters directly on the list | Jump focus to the search box with this character |
+| Esc | Clear the search box if it is not empty, otherwise close |
+| Tab | Left column → Search box → List → Bottom column, loop |
 
-- 打开时，手动类别的焦点在搜索框，自动类别的焦点在第一行。
-- 关闭后焦点回到触发区。
+- When opened, the focus for manual categories is in the search box and the focus for automatic categories is on the first row.
+- After closing, the focus returns to the trigger area.
 - `AutomationProperties.Name`：
-  - 触发区："战斗策略：{模式} {名称}"；
-  - 左栏："策略类别"；右栏列表："{类别}，{当前文件夹}"。
-- 类型标签、"自动"标签、警告都有文字，不只依赖颜色。
+  - Trigger zone: "Combat strategy: {模式} {名称}";
+  - Left column: "Strategy category"; right column list: "{类别}, {当前文件夹}".
+- Type labels, "auto" labels, and warnings all have text and don't just rely on color.
 
-### 8.7 组件结构
+### 8.7 Component structure
 
 ```mermaid
 classDiagram
@@ -712,51 +712,51 @@ classDiagram
     StrategyBrowserViewModel o-- StrategyEntryViewModel
 ```
 
-文件（View 放在 `View/Controls/CombatStrategy/`，ViewModel 放在新目录 `ViewModel/Controls/CombatStrategy/`）：
+File (View is placed in `View/Controls/CombatStrategy/`, ViewModel is placed in the new directory `ViewModel/Controls/CombatStrategy/`):
 
-| 文件 | 职责 |
+| Documentation | Responsibilities |
 | --- | --- |
-| `CombatStrategyPicker.xaml(.cs)` | 触发区和 Popup 宿主；依赖属性 `Strategy`（默认双向绑定）、`AllowedKinds`（默认 `All`） |
-| `CombatStrategyPickerPanel.xaml(.cs)` | 弹出层：左栏按 `IsAuto` 分组的类别列表，右栏 `ContentControl` 和底栏 |
-| `StrategyBrowserView.xaml(.cs)` | 右栏：策略浏览器 |
-| `AutoMatchView.xaml(.cs)`、`ComboView.xaml(.cs)` | 右栏：两个自动类别 |
-| `CombatStrategyPickerResources.xaml` | 行模板、类型标签和"自动"标签样式、按类别 VM 类型匹配的隐式 DataTemplate |
-| `PopupScrollIsolationBehavior.cs` | Popup 打开期间拦截窗口滚轮，只滚动鼠标下方的列表 |
-| `TypeToSearchBehavior.cs` | 列表上输入字符时，把焦点和字符转给搜索框 |
-| `CombatStrategyPickerViewModel.cs` | 根 VM：当前值、开关、类别集合、搜索词、录制状态、跳转 |
-| `StrategyCategoryViewModel.cs` | 类别基类 |
-| `AutoMatchCategoryViewModel.cs`（含小类 `AutoMatchScopeViewModel`） | 按队伍匹配 |
-| `ComboCategoryViewModel.cs` | 自动连招 |
-| `StrategyBrowserViewModel.cs`（含枚举 `StrategySortMode`） | 浏览器：当前文件夹、面包屑、排序、搜索、元数据请求 |
-| `StrategyEntryViewModel.cs` | 浏览器中的一行 |
+| `CombatStrategyPicker.xaml(.cs)` | Trigger area and Popup host; dependency properties `Strategy` (default two-way binding), `AllowedKinds` (default `All`) |
+| `CombatStrategyPickerPanel.xaml(.cs)` | Pop-up layer: left column with category list grouped by `IsAuto`, right column `ContentControl` and bottom column |
+| `StrategyBrowserView.xaml(.cs)` | Right column: Strategy Browser |
+| `AutoMatchView.xaml(.cs)`, `ComboView.xaml(.cs)` | Right column: two automatic categories |
+| `CombatStrategyPickerResources.xaml` | Row templates, type labels and "auto" label styles, implicit DataTemplate by category VM type matching |
+| `PopupScrollIsolationBehavior.cs` | Intercept the window scroll wheel during Popup opening and only scroll the list under the mouse |
+| `TypeToSearchBehavior.cs` | When entering characters in the list, transfer the focus and characters to the search box |
+| `CombatStrategyPickerViewModel.cs` | Root VM: current value, switch, category set, search term, recording status, jump |
+| `StrategyCategoryViewModel.cs` | Category base class |
+| `AutoMatchCategoryViewModel.cs` (including subcategory `AutoMatchScopeViewModel`) | Match by team |
+| `ComboCategoryViewModel.cs` | Automatic combo |
+| `StrategyBrowserViewModel.cs` (with enum `StrategySortMode`) | Browser: current folder, breadcrumbs, sorting, search, metadata requests |
+| `StrategyEntryViewModel.cs` | A line in the browser |
 
-约定：
+Agreement:
 
-- 右栏按 `SelectedCategory` 的运行时类型选择 DataTemplate，加一种类别只需要加一个 VM 和一个 View。
-- 类别 VM 不直接修改当前值。构造时传入一个回调，选中后由根 VM 统一设置 `Current`、写回依赖属性、关闭 Popup。
-- 代码后置只做两件事：依赖属性和 VM 之间的同步（`Strategy` 变化时调用 `SetCurrent`，VM 选中后写回 `Strategy`）；在 `Loaded`/`Unloaded` 中通知 VM 挂接和释放。
-- 其他交互都用 Behaviors 和绑定实现：
-  - Popup 的 `Opened`/`Closed` 通过 `EventTrigger` + `InvokeCommandAction` 调用 VM 命令；
-  - 按键用 `KeyBinding`；
-  - ToggleButton 的 `IsChecked` 与 `IsOpen` 双向绑定。
-- 控件写在 XAML 里，需要无参构造。VM 由控件自己创建，每个实例一个，不注册为 DI 单例。`KeyMouseRecordService` 和 `INavigationService` 通过 `App.GetService` 获取。
+- In the right column, select DataTemplate according to the runtime type of `SelectedCategory`. To add a category, you only need to add a VM and a View.
+- Category VM does not directly modify the current value. A callback is passed in during construction. After selection, the root VM will uniformly set `Current`, write back the dependency properties, and close the Popup.
+- The code post only does two things: synchronization between dependency properties and VM (call `SetCurrent` when `Strategy` changes, write back to `Strategy` after VM is selected); notify VM to mount and release in `Loaded`/`Unloaded`.
+- Other interactions are implemented using Behaviors and bindings:
+  - Popup's `Opened`/`Closed` calls VM commands through `EventTrigger` + `InvokeCommandAction`;
+  - Use `KeyBinding` for keys;
+  - ToggleButton's `IsChecked` and `IsOpen` are bidirectionally bound.
+- The control is written in XAML and requires no-parameter construction. VM is created by the control itself, one for each instance, and is not registered as a DI singleton. `KeyMouseRecordService` and `INavigationService` are obtained through `App.GetService`.
 
-### 8.8 数据加载与线程
+### 8.8 Data loading and threads
 
-1. **打开**：
-   - 根 VM 取消上一次加载（Cancel 后 Dispose 旧的 CTS），新建 CTS，然后调用 `CombatStrategyCatalog.LoadAsync`。
-   - 已有上次的快照时先直接显示，加载完成后再替换；第一次打开时右栏显示加载中。
-2. **应用快照**：在 UI 线程更新类别计数；浏览器按之前的 `RelativePath` 重新定位文件夹，文件夹已不存在时退回根目录。
-3. **元数据**：
-   - 浏览器的条目变化后（进入文件夹、搜索、排序），为其中的策略文件请求元数据，单次最多 200 个，回到 UI 线程后按路径填入副标题。
-   - 每次请求使用独立的 CTS，下一次请求或 Popup 关闭时取消上一次。
-4. **关闭**：取消所有未完成的加载，保留快照供下次打开时立即显示。
-5. **卸载**：控件 `Unloaded` 时取消并释放所有 CTS，注销消息订阅。设置页里的控件可能随 CardExpander 或页面切换反复 Loaded/Unloaded，订阅必须成对挂接和释放。
-6. **异常**：后台加载失败时记 Warning 日志，右栏显示"读取目录失败：原因"和重试按钮，不抛到 UI 线程。
+1. **Open**:
+   - The root VM cancels the last load (Cancel and Dispose the old CTS), creates a new CTS, and calls `CombatStrategyCatalog.LoadAsync`.
+   - If the last snapshot already exists, it will be displayed directly first, and then replaced after loading is completed; when it is opened for the first time, the right column will display Loading.
+2. **Application Snapshot**: Update the category count in the UI thread; the browser relocates the folder according to the previous `RelativePath`, and returns to the root directory when the folder no longer exists.
+3. **Metadata**:
+   - After the browser entry changes (entering the folder, searching, sorting), request metadata for the policy files in it, up to 200 at a time, and fill in the subtitles according to the path after returning to the UI thread.
+   - Use a separate CTS for each request, canceling the previous one on the next request or when the Popup is closed.
+4. **Close**: Cancel all unfinished loads and retain the snapshot for immediate display the next time you open it.
+5. **Uninstall**: Cancel and release all CTS when the control is `Unloaded`, and cancel the message subscription. The controls in the settings page may be repeatedly Loaded/Unloaded with CardExpander or page switching, and subscriptions must be mounted and released in pairs.
+6. **Exception**: When background loading fails, a Warning log is recorded. The right column displays "Failed to read directory: Reason" and a retry button, and is not thrown to the UI thread.
 
-规模估计：扫描几千个文件名在百毫秒以内；搜索在内存上做线性匹配，有防抖；列表虚拟化；元数据分批、限并发并缓存。策略很多时，主要成本是元数据，而它只针对当前看到的那一批文件。
+Scale estimation: Scan thousands of file names within 100 milliseconds; search linearly in memory with anti-shake; list virtualization; metadata batched, concurrency limited, and cached. With many policies, the main cost is metadata, which is only for the batch of files currently being seen.
 
-### 8.9 录制流程
+### 8.9 Recording process
 
 ```mermaid
 sequenceDiagram
@@ -781,11 +781,11 @@ sequenceDiagram
     P->>U: Snackbar：已保存并选用，可在录制管理中重命名
 ```
 
-- 停止后不弹出命名对话框，避免模态窗口盖在游戏上抢焦点。
-- 再次打开弹出层时，自动停在"键鼠录制 › AutoFight"，新文件高亮。
-- 发起录制的控件已卸载（例如配置窗口已关闭）时，文件照常保存，但不会被自动选中。
-- 录制进行中，所有控件的录制按钮都禁用。
-- 没有配置录制热键时，录制按钮旁提示"可在热键设置中配置键鼠录制热键"。
+- The naming dialog box will not pop up after stopping to prevent the modal window from occupying the focus of the game.
+- When the pop-up layer is opened again, it will automatically stop at "Keyboard and Mouse Recording › AutoFight" and the new file will be highlighted.
+- When the control that initiated the recording is unloaded (for example, the configuration window is closed), the file is saved as usual, but will not be automatically selected.
+- While recording is in progress, the record buttons of all controls are disabled.
+- When the recording hotkey is not configured, the prompt next to the recording button is "Keyboard and mouse recording hotkeys can be configured in the hotkey settings."
 
 ### 8.10 KeyMouseRecordService
 
@@ -806,61 +806,61 @@ public sealed class KeyMouseRecordService
 }
 ```
 
-- 内部封装 `GlobalKeyMouseRecord.Instance` 和 `GameRuntimeService`，文件命名规则不变。
-- 通过 `WeakReferenceMessenger` 广播两种消息：`KeyMouseRecordStateChangedMessage(bool IsRecording)` 和 `KeyMouseRecordSavedMessage(string Path, object? Requester)`。服务是单例，用弱引用消息是为了不让它持有控件实例，避免泄漏。
-- 热键回调可能不在 UI 线程上，服务统一通过 `UIDispatcherHelper.Invoke` 发送消息。
-- `KeyMouseRecordPageViewModel` 和 `HotKeyPageViewModel` 的录制热键改为调用服务，页面通过消息刷新列表和 `IsRecording`。
+- Internally encapsulated `GlobalKeyMouseRecord.Instance` and `GameRuntimeService`, the file naming rules remain unchanged.
+- Two messages are broadcast via `WeakReferenceMessenger`: `KeyMouseRecordStateChangedMessage(bool IsRecording)` and `KeyMouseRecordSavedMessage(string Path, object? Requester)`. The service is a singleton, and weak reference messages are used to prevent it from holding control instances and avoid leaks.
+- The hotkey callback may not be on the UI thread, and the service uniformly sends messages through `UIDispatcherHelper.Invoke`.
+- The recording hotkeys for `KeyMouseRecordPageViewModel` and `HotKeyPageViewModel` are changed to call services, and the page refreshes the list and `IsRecording` through messages.
 
-### 8.11 替换清单
+### 8.11 Replacement List
 
-| # | 位置 | 绑定 | AllowedKinds |
+| # | Position | Binding | AllowedKinds |
 | --- | --- | --- | --- |
-| 1 | `TaskSettingsPage.xaml` 自动战斗（约 446 行） | `Config.AutoFightConfig.StrategyName` | `All` |
-| 2 | `TaskSettingsPage.xaml` 自动秘境（约 1409 行） | `Config.AutoFightConfig.StrategyName` | `All` |
-| 3 | `TaskSettingsPage.xaml` 首领讨伐（约 1879 行） | `Config.AutoBossConfig.StrategyName` | `WithoutCombo` |
-| 4 | `TaskSettingsPage.xaml` 幽境危战（约 2211 行） | `Config.AutoStygianOnslaughtConfig.StrategyName` | `WithoutCombo` |
-| 5 | `TaskSettingsPage.xaml` 地脉花（约 2835 行） | `Config.AutoLeyLineOutcropConfig.FightConfig.StrategyName` | `WithoutCombo` |
-| 6 | `ScriptGroupConfigView.xaml`（约 978 行） | `PathingConfig.AutoFightConfig.StrategyName` | `All` |
-| 7 | `OneDragonFlowPage.xaml`（约 1203 行） | `SelectedConfig.AutoBossStrategyName` | `WithoutCombo` |
+| 1 | `TaskSettingsPage.xaml` Auto-battle (about 446 lines) | `Config.AutoFightConfig.StrategyName` | `All` |
+| 2 | `TaskSettingsPage.xaml` Automatic secret realm (about 1409 lines) | `Config.AutoFightConfig.StrategyName` | `All` |
+| 3 | `TaskSettingsPage.xaml` Chief’s expedition (about line 1879) | `Config.AutoBossConfig.StrategyName` | `WithoutCombo` |
+| 4 | `TaskSettingsPage.xaml` War in the Netherworld (about line 2211) | `Config.AutoStygianOnslaughtConfig.StrategyName` | `WithoutCombo` |
+| 5 | `TaskSettingsPage.xaml` Leyline Flower (about 2835 lines) | `Config.AutoLeyLineOutcropConfig.FightConfig.StrategyName` | `WithoutCombo` |
+| 6 | `ScriptGroupConfigView.xaml` (about 978 lines) | `PathingConfig.AutoFightConfig.StrategyName` | `All` |
+| 7 | `OneDragonFlowPage.xaml` (about 1203 lines) | `SelectedConfig.AutoBossStrategyName` | `WithoutCombo` |
 | 8 | `AutoDomainSettingsView.xaml` | `StrategyName` | `All` |
 | 9 | `AutoBossSettingsView.xaml` | `StrategyName` | `WithoutCombo` |
 | 10 | `AutoStygianOnslaughtSettingsView.xaml` | `StrategyName` | `WithoutCombo` |
-| 11 | Pulonia 参数字段 `strategy_name` / `combat_strategy_path` | 字段值 | 秘境和自动战斗为 `All`，其余 `WithoutCombo` |
+| 11 | Pulonia parameter field `strategy_name` / `combat_strategy_path` | Field value | Secret realm and auto-battle are `All`, the rest are `WithoutCombo` |
 
-第 11 项涉及两处编辑器，都改为新增一种"战斗策略"字段形态，不再走通用下拉：
+Item 11 involves two editors, both of which have been changed to a new "combat strategy" field form, instead of using a general drop-down:
 
-- 任务参数编辑：`PuloniaTaskParameterFieldViewModel` 的 `PuloniaTaskParameterEditorKind` 新增 `CombatStrategy`，与现有的 `Choice` 并列。
-- 一条龙参数字段：`PuloniaOneDragonParameterResources.xaml` 约 57 行的 `IsChoice` 模板旁，新增一个 `IsCombatStrategy` 形态。
+- Mission parameter editing: `CombatStrategy` is added to `PuloniaTaskParameterEditorKind` of `PuloniaTaskParameterFieldViewModel`, parallel to the existing `Choice`.
+- One-stop parameter field: `PuloniaOneDragonParameterResources.xaml` Next to the `IsChoice` template in about 57 lines, a new `IsCombatStrategy` form is added.
 
-替换后删除：
+Remove after replacement:
 
-- `AutoFightViewModel` 中的 `CombatStrategyList`、`CombatStrategyListWithoutCombo`、`BuildCombatStrategyList*`，以及 `OnStrategyDropDownOpened` 的 `"Combat"` 分支。七圣召唤的 `StrategyList` 保留。
-- 这些行上的"脚本仓库""打开目录"按钮，它们已经在弹出层底栏里。
-- `PuloniaOneDragonSettingChoices.GetStrategies`，以及它对 `strategy_name`、`combat_strategy_path` 的选项映射。
+- `CombatStrategyList`, `CombatStrategyListWithoutCombo`, `BuildCombatStrategyList*` in `AutoFightViewModel`, and the `"Combat"` branch of `OnStrategyDropDownOpened`. The `StrategyList` summoned by the Seven Saints is reserved.
+- The "Script Repository" and "Open Directory" buttons on these lines are already in the bottom bar of the popup layer.
+- `PuloniaOneDragonSettingChoices.GetStrategies`, and its option mapping to `strategy_name`, `combat_strategy_path`.
 
-### 8.12 风险
+### 8.12 Risk
 
-- **Popup 内的中文输入**：`StaysOpen=False` 的 Popup 不是激活窗口，里面的 TextBox 在部分输入法下可能无法输入中文。实现第一步就要验证。不行就把宿主从 Popup 换成无边框的从属窗口（`WindowStyle=None`、`ShowActivated=True`、`Deactivated` 时关闭），面板和 VM 不用改。这也是面板单独做成 `CombatStrategyPickerPanel` 的原因之一。
-- **跳转录制页**：`KeyMouseRecordPage` 是嵌套的子菜单项，`INavigationService.Navigate(typeof(KeyMouseRecordPage))` 能否命中尚未验证；命中不了就改用 `INavigationWindow.Navigate`。
-- **页面上的实例数**：独立任务页有 5 个控件。它们只在打开弹出层时加载目录，关闭状态下只做一次 `Parse`（检查单个文件是否存在），开销可以忽略。
+- **Chinese input in Popup**: The Popup of `StaysOpen=False` is not the active window, and the TextBox inside may not be able to input Chinese in some input methods. The first step in implementation is verification. If that doesn't work, change the host from Popup to a borderless slave window (closed at `WindowStyle=None`, `ShowActivated=True`, `Deactivated`). The panel and VM do not need to be changed. This is one of the reasons why the panels are made individually `CombatStrategyPickerPanel`.
+- **Jump to recording page**: `KeyMouseRecordPage` is a nested submenu item. Whether `INavigationService.Navigate(typeof(KeyMouseRecordPage))` can hit it has not yet been verified; if it cannot hit it, use `INavigationWindow.Navigate` instead.
+- **Number of instances on page**: The standalone task page has 5 controls. They only load the directory when the popup layer is open, and only do `Parse` once when it is closed (checking whether a single file exists), and the overhead is negligible.
 
-## 9. JS 兼容
+## 9. JS compatible
 
-| JS 用法 | 现在 | 之后 |
+| JS Usage | Now | After |
 | --- | --- | --- |
-| `new AutoFightParam()` | 用全局策略 | 不变 |
-| `new AutoFightParam("名称")` | 固定拼 `.txt`，只有 json 时失败 | 先找 json 再找 txt（修复） |
-| `new AutoFightParam("名称.txt")` | 拼成 `名称.txt.txt`，失败 | 支持 |
-| `new AutoFightParam("keymouse:xxx")` | 不支持 | 新增 |
-| `new AutoFightParam("auto:子目录")` | 不支持 | 新增 |
-| `new AutoFightParam(绝对路径, config)` | 按扩展名路由 | 按 Kind 路由；键鼠文件可以直接传绝对路径，通过内容判定 |
-| `param.CombatStrategyPath = "..."` | 直接作为路径使用 | 运行时由入口解析，5.2 节的写法都接受 |
-| `AutoFightParam.ResolveStrategyPath(name)` | 返回 `(path, "json"/"txt"/"combo")` | 保留为转发，type 多一个 `"keymouse"` |
-| `dispatcher.runAutoFightTask(param)` | 策略不存在时抛异常 | 仍抛异常；其他失败记日志 |
-| `dispatcher.runCombatScript(...)` | | 不变 |
-| `keyMouseScript.run(json)` / `runFile(path)` | 单次回放 | 不变 |
+| `new AutoFightParam()` | Use global strategy | Unchanged |
+| `new AutoFightParam("名称")` | Fixed spelling `.txt`, failed when there is only json | Find json first and then txt (fixed) |
+| `new AutoFightParam("名称.txt")` | spelled as `名称.txt.txt`, failed | Support |
+| `new AutoFightParam("keymouse:xxx")` | Not supported | New |
+| `new AutoFightParam("auto:子目录")` | Not supported | New |
+| `new AutoFightParam(绝对路径, config)` | Routing by extension | Routing by Kind; keyboard and mouse files can be directly transferred to the absolute path and determined by content |
+| `param.CombatStrategyPath = "..."` | used directly as a path | parsed by the entry during runtime, all writing methods in Section 5.2 are accepted |
+| `AutoFightParam.ResolveStrategyPath(name)` | Return `(path, "json"/"txt"/"combo")` | Reserved for forwarding, one more type `"keymouse"` |
+| `dispatcher.runAutoFightTask(param)` | Throw an exception when the strategy does not exist | Still throw an exception; log other failures |
+| `dispatcher.runCombatScript(...)` | | unchanged |
+| `keyMouseScript.run(json)` / `runFile(path)` | Single playback | Unchanged |
 
-示例：
+Example:
 
 ```js
 // 用录制的键鼠宏打一场，开启战斗结束检测
@@ -869,44 +869,44 @@ param.FightFinishDetectEnabled = true;
 await dispatcher.runAutoFightTask(param);
 ```
 
-## 10. 实施步骤
+## 10. Implementation steps
 
-每一步都能单独编译、单独提交。
+Each step can be compiled and submitted separately.
 
-| 步骤 | 内容 | 主要文件 | 行为变化 |
+| Steps | Content | Main Documents | Behavioral Changes |
 | --- | --- | --- | --- |
-| 1. 策略解析 | 新增 Kind、Ref、Resolver；`AutoFightParam`、`AutoDomainParam`、`GetFightStrategy`、`ToStrategyName` 改用 Resolver | `GameTask/AutoFight/Strategy/*`、`AutoFightParam.cs`、`AutoDomainParam.cs`、`TaskSettingsPageViewModel.cs`、`SoloTaskSettingsViewModel.cs` | 修复 json 策略名解析；支持显式扩展名 |
-| 2. 路由收口 | 工厂改为 `Kinds`；Provider 按 Kind 取工厂；Handler 和 Dispatcher 走入口；秘境等四个任务按 Kind 分流 | `Factory/*`、`AutoFightEntryTask.cs`、`AutoFightHandler.cs`、`Dispatcher.cs`、四个任务类 | 无 |
-| 3. 拾取抽取 | 新增 `FightPickupHelper`，txt 和 JSON 改为调用它 | `AutoFightTask.cs`、`AutoFightJsonTask.cs`、`FightPickupHelper.cs` | 无 |
-| 4. 键鼠实现 | `AutoFightKeyMouseTask`、`KeyMouseCombatTaskFactory`；修复 `PlayMacro` 改写事件的问题 | 见第 7 节 | 新功能 |
-| 5. 录制服务 | `KeyMouseRecordService` 和消息；录制页、热键改用服务 | `Core/Recorder/*`、`KeyMouseRecordPageViewModel.cs`、`HotKeyPageViewModel.cs`、`App.xaml.cs` | 无 |
-| 6. 策略目录 | `CombatStrategyNode`、`CombatStrategyCatalog`、`CombatStrategyMetadataProvider` | `GameTask/AutoFight/Strategy/*` | 无 |
-| 7. 选择控件 | 第 8.7 节的 View、VM、Behavior；先在独立任务页的自动战斗一处接入，验证中文输入、键盘操作和录制流程 | `View/Controls/CombatStrategy/*`、`ViewModel/Controls/CombatStrategy/*` | 新界面（一处） |
-| 8. 全面替换 | 替换其余 10 处；Pulonia 新增战斗策略字段形态；删除旧列表代码 | 第 8.11 节所列文件 | 新界面 |
+| 1. Policy analysis | Added Kind, Ref, Resolver; `AutoFightParam`, `AutoDomainParam`, `GetFightStrategy`, `ToStrategyName` Use Resolver instead | `GameTask/AutoFight/Strategy/*`, `AutoFightParam.cs`, `AutoDomainParam.cs`, `TaskSettingsPageViewModel.cs`, `SoloTaskSettingsViewModel.cs` | Fix json policy name resolution; support explicit extension |
+| 2. Route closing | The factory is changed to `Kinds`; Provider presses Kind to get the factory; Handler and Dispatcher enter the entrance; four tasks such as the secret realm are divided according to Kind | `Factory/*`, `AutoFightEntryTask.cs`, `AutoFightHandler.cs`, `Dispatcher.cs`, four task categories | None |
+| 3. Picking and extraction | Added `FightPickupHelper`, txt and JSON call it instead | `AutoFightTask.cs`, `AutoFightJsonTask.cs`, `FightPickupHelper.cs` | None |
+| 4. Keyboard and mouse implementation | `AutoFightKeyMouseTask`, `KeyMouseCombatTaskFactory`; fix the problem of `PlayMacro` rewriting events | See Section 7 | New features |
+| 5. Recording service | `KeyMouseRecordService` and messages; recording page, hotkey switch to service | `Core/Recorder/*`, `KeyMouseRecordPageViewModel.cs`, `HotKeyPageViewModel.cs`, `App.xaml.cs` | None |
+| 6. Policy Directory | `CombatStrategyNode`, `CombatStrategyCatalog`, `CombatStrategyMetadataProvider` | `GameTask/AutoFight/Strategy/*` | None |
+| 7. Select controls | View, VM, and Behavior in Section 8.7; first access the automatic battle on the independent task page to verify Chinese input, keyboard operation and recording process | `View/Controls/CombatStrategy/*`, `ViewModel/Controls/CombatStrategy/*` | New interface (one place) |
+| 8. Comprehensive replacement | Replace the remaining 10 places; Pulonia adds combat strategy field form; delete old list code | Files listed in Section 8.11 | New interface |
 
-## 11. 验证
+## 11. Verification
 
-- 单元测试（`Test/BetterGenshinImpact.UnitTest/GameTaskTests/AutoFightTests/`）：
-  - `CombatStrategyResolverTests`：覆盖 5.2 节表格的每一行，以及幂等、`..` 越界、同名优先级、内容判定。
-  - `CombatStrategyCatalogTests`：在临时目录下验证树结构、空目录剪除、规范值、计数和排序。
-  - `CombatStrategyMetadataProviderTests`：txt/json 角色提取、解析失败、键鼠时长、缓存按修改时间失效。
-  - 浏览器 VM 的搜索、进入、返回、重新定位不依赖 WPF，也写成单测。
-- 编译：`dotnet build BetterGenshinImpact.sln -c Debug`。
-- 手动验证：
-  - 控件：在临时目录造 1000 个 txt（5 层子目录）和 300 个键鼠录制，检查打开速度、滚动、搜索、元数据加载；第 8.6 节的全部按键；中文输入法搜索；模态窗口中隐藏"录制管理"；当前值失效的显示。
-  - 11 处控件的选择和保存，保存值符合 5.2 节的规范值。
-  - 从控件录制后自动选中。
-  - 键鼠战斗在开启和关闭结束检测时的表现；地图追踪中使用键鼠战斗。
-  - 第 9 节的 JS 示例。
+- Unit tests (`Test/BetterGenshinImpact.UnitTest/GameTaskTests/AutoFightTests/`):
+  - `CombatStrategyResolverTests`: Covers every row of the table in Section 5.2, as well as idempotent, `..` out-of-bounds, same-name priority, and content determination.
+  - `CombatStrategyCatalogTests`: Verify tree structure, empty directory pruning, canonical values, counting and sorting in temporary directory.
+  - `CombatStrategyMetadataProviderTests`: txt/json role extraction, parsing failure, keyboard and mouse duration, cache invalidation based on modification time.
+  - The search, entry, return, and relocation of the browser VM do not depend on WPF and are also written as single tests.
+- Compile: `dotnet build BetterGenshinImpact.sln -c Debug`.
+- Manual verification:
+  - Controls: Create 1000 txt (5 layers of subdirectories) and 300 keyboard and mouse recordings in the temporary directory, check opening speed, scrolling, search, metadata loading; all keystrokes in Section 8.6; Chinese input method search; hide "Recording Management" in the modal window; display of invalid current values.
+  - Selection and saving of 11 controls, the saved values ​​comply with the specification values ​​in Section 5.2.
+  - Automatically selected after recording from the control.
+  - Performance of keyboard and mouse combat when end detection is turned on and off; keyboard and mouse combat is used during map tracking.
+  - JS examples for Section 9.
 
-## 12. 决策记录
+## 12. Decision Record
 
-| # | 问题 | 结论 | 正文位置 |
+| # | Question | Conclusion | Text position |
 | --- | --- | --- | --- |
-| 1 | 键鼠战斗关闭结束检测时怎么结束 | 循环回放直到超时或外部取消，与 txt 一致 | 7.3 节 |
-| 2 | 键鼠录制类别展示范围 | 展示整个 `User\KeyMouseScript`，递归子目录 | 7.1 节、5.5 节 |
-| 3 | 键鼠录制前缀 | `keymouse:` | 5.2 节 |
-| 4 | 首领、幽境、地脉花是否开放键鼠 | 全部开放，由各任务的外部取消结束战斗。连招仍不开放，这三个任务没有接入连招 | 6.4 节 |
-| 5 | JS 是否按脚本工作目录解析录制文件 | 不需要。JS 传 `keymouse:` 相对路径或绝对路径 | 第 9 节 |
-| 6 | 按队伍匹配是否支持限定子目录 | 支持，写作 `auto:子目录`，可多级 | 5.2 节、8.5 节 |
-| 7 | 第一级切换方式 | 点击切换，不做悬停切换 | 8.2 节 |
+| 1 | How to end the keyboard and mouse battle when the end detection is turned off | Loop playback until timeout or external cancellation, consistent with txt | Section 7.3 |
+| 2 | Keyboard and mouse recording category display range | Display the entire `User\KeyMouseScript`, recursive subdirectory | Section 7.1, Section 5.5 |
+| 3 | Keyboard and mouse recording prefix | `keymouse:` | Section 5.2 |
+| 4 | Whether the boss, Netherworld, and Leyline Flower are open for keyboard and mouse | All are open, and the battle is ended by canceling each task externally. The combo is still not open, these three tasks are not connected to the combo | Section 6.4 |
+| 5 | Whether JS parses the recording file according to the script working directory | Not required. JS Pass `keymouse:` Relative or absolute path | Section 9 |
+| 6 | Whether matching by team supports limited subdirectories | Supported, written as `auto:子目录`, multi-level possible | Section 5.2, Section 8.5 |
+| 7 | First-level switching method | Click to switch, no hover switching | Section 8.2 |

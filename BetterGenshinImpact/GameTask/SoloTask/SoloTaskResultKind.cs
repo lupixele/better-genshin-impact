@@ -1,32 +1,32 @@
 namespace BetterGenshinImpact.GameTask.SoloTask;
 
 /// <summary>
-/// 任务结果种类。取消不属于结果，以 OperationCanceledException 表示。
+/// Task result type. Cancellation is not a result and is represented by OperationCanceledException.
 /// </summary>
 public enum SoloTaskResultKind
 {
     /// <summary>
-    /// 完成，且完成情况已确认。
+    /// Completed, and completion confirmed.
     /// </summary>
     Succeeded,
 
     /// <summary>
-    /// 流程正常结束，但没有确认副作用。
+    /// The procedure ended normally, but no side effects were confirmed.
     /// </summary>
     Unverified,
 
     /// <summary>
-    /// 只确认了部分副作用。
+    /// Only some side effects have been confirmed.
     /// </summary>
     Partial,
 
     /// <summary>
-    /// 业务失败，必须带原因码。
+    /// If the business fails, a reason code must be included.
     /// </summary>
     Failed,
 
     /// <summary>
-    /// 条件不满足，没有执行。
+    /// If the condition is not met, it is not executed.
     /// </summary>
     Skipped
 }

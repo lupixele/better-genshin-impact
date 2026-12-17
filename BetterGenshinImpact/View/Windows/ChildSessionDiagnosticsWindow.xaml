@@ -5,7 +5,7 @@
                  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:i18n="clr-namespace:BetterGenshinImpact.Service.I18n"
-                 Title="{i18n:T 诊断与修复}"
+                 Title="{i18n:T Diagnosis and repair}"
                  Width="760"
                  Height="640"
                  MinWidth="620"
@@ -17,7 +17,7 @@
                  WindowStartupLocation="CenterOwner"
                  mc:Ignorable="d">
     <ui:FluentWindow.Resources>
-        <!-- 一行检查项：标题与结论常显，展开后是完整说明与修复按钮 -->
+        <!-- A row of check items: the title and conclusion are always displayed, and when expanded are the complete description and repair button -->
         <DataTemplate x:Key="IssueTemplate">
             <Expander Margin="0,0,0,6"
                       HorizontalAlignment="Stretch">
@@ -45,7 +45,7 @@
                                Appearance="Primary"
                                Command="{Binding DataContext.FixCommand, RelativeSource={RelativeSource AncestorType=ui:FluentWindow}}"
                                CommandParameter="{Binding}"
-                               Content="{i18n:T 修复}"
+                               Content="{i18n:T repair}"
                                IsEnabled="{Binding IsFixing, Mode=OneWay, Converter={StaticResource InverseBooleanConverter}}"
                                Visibility="{Binding CanAutoFix, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                 </StackPanel>
@@ -58,7 +58,7 @@
             <ui:TextBlock Grid.Row="0"
                           Margin="16,0,16,8"
                           Opacity="0.8"
-                          Text="{i18n:T 桌面分身依赖 Windows 的远程桌面与子会话能力。下面列出当前环境中可能影响启动的问题，能自动修复的可以直接点「修复」。}"
+                          Text="{i18n:T 'Desktop clones rely on Windows’ remote desktop and child session capabilities. The following is a list of problems that may affect startup in the current environment. If they can be automatically repaired, you can click &quot;Repair&quot; directly.'}"
                           TextWrapping="Wrap" />
             <ScrollViewer Grid.Row="1"
                           Padding="12,0,12,0"
@@ -69,7 +69,7 @@
                         <ui:TextBlock Margin="4,8,0,4"
                                       FontSize="14"
                                       FontWeight="Bold"
-                                      Text="{i18n:T 需要处理}" />
+                                      Text="{i18n:T Need to be processed}" />
                         <ItemsControl ItemTemplate="{StaticResource IssueTemplate}"
                                       ItemsSource="{Binding Warnings}" />
                     </StackPanel>
@@ -77,13 +77,13 @@
                         <ui:TextBlock Margin="4,12,0,4"
                                       FontSize="14"
                                       FontWeight="Bold"
-                                      Text="{i18n:T 建议处理}" />
+                                      Text="{i18n:T Recommended treatment}" />
                         <ItemsControl ItemTemplate="{StaticResource IssueTemplate}"
                                       ItemsSource="{Binding Notices}" />
                     </StackPanel>
                     <ui:TextBlock Margin="4,16,0,0"
                                   Opacity="0.8"
-                                  Text="{i18n:T 检查完成：没有发现问题。}"
+                                  Text="{i18n:T Check completed: no problems found.}"
                                   TextWrapping="Wrap"
                                   Visibility="{Binding IsAllGood, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                     <Expander Margin="0,16,0,0"
@@ -92,7 +92,7 @@
                         <Expander.Header>
                             <ui:TextBlock FontSize="14"
                                           FontWeight="Bold"
-                                          Text="{i18n:T 未触发（全部检查项）}" />
+                                          Text="{i18n:T Not triggered (all check items)}" />
                         </Expander.Header>
                         <ItemsControl Margin="0,4,0,0"
                                       ItemTemplate="{StaticResource IssueTemplate}"
@@ -100,7 +100,7 @@
                     </Expander>
                 </StackPanel>
             </ScrollViewer>
-            <!-- 检测期间只显示这一块：结论要等 termsrv.dll 的 sfc 校验也出结果后才渲染 -->
+            <!-- Only this block is displayed during the detection: the conclusion will not be rendered until the sfc check of termsrv.dll also produces results. -->
             <StackPanel Grid.Row="1"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
@@ -112,7 +112,7 @@
                                  IsIndeterminate="True" />
                 <ui:TextBlock VerticalAlignment="Center"
                               Opacity="0.8"
-                              Text="{i18n:T 正在检测系统环境…}" />
+                              Text="{i18n:T Detecting system environment...}" />
             </StackPanel>
             <ui:Grid Grid.Row="2"
                      Margin="16,8,16,12"
@@ -121,7 +121,7 @@
                             VerticalAlignment="Center">
                     <ui:TextBlock Text="{Binding StatusText, Mode=OneWay}"
                                   TextWrapping="Wrap" />
-                    <!-- 修复结论单独留一行：重新检测会立刻改写上面那行状态，失败原因不能就这么没了 -->
+                    <!-- Leave a separate line for the repair conclusion: retesting will immediately overwrite the status of the above line, and the reason for the failure cannot just disappear. -->
                     <ui:TextBlock Margin="0,4,0,0"
                                   Opacity="0.75"
                                   TextWrapping="Wrap"
@@ -130,18 +130,18 @@
                 </StackPanel>                <StackPanel Grid.Column="1"
                             Orientation="Horizontal">
                     <ui:Button Command="{Binding CopyEnvironmentCommand}"
-                               Content="{i18n:T 复制环境信息}" />
+                               Content="{i18n:T Copy environment information}" />
                     <ui:Button Margin="8,0,0,0"
                                Command="{Binding RecheckCommand}"
                                IsEnabled="{Binding IsBusy, Mode=OneWay, Converter={StaticResource InverseBooleanConverter}}"
-                               Content="{i18n:T 重新检测}" />
+                               Content="{i18n:T Retest}" />
                     <ui:Button Margin="8,0,0,0"
                                Appearance="Primary"
                                Click="CloseButton_Click"
-                               Content="{i18n:T 关闭}" />
+                               Content="{i18n:T Close}" />
                 </StackPanel>
             </ui:Grid>
         </ui:Grid>
-        <ui:TitleBar Title="{i18n:T 诊断与修复}" />
+        <ui:TitleBar Title="{i18n:T Diagnosis and repair}" />
     </Grid>
 </ui:FluentWindow>

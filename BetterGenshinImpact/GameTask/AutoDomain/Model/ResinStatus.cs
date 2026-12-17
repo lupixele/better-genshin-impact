@@ -13,12 +13,12 @@ namespace BetterGenshinImpact.GameTask.AutoDomain.Model;
 public class ResinStatus
 {
     /// <summary>
-    /// 原粹树脂（1自回体）
+    /// Original resin (1 self-returning body)
     /// </summary>
     public int OriginalResinCount { get; set; } = 0;
 
     /// <summary>
-    /// 浓缩树脂（60）
+    /// Concentrated Resin (60)
     /// </summary>
     public int CondensedResinCount { get; set; } = 0;
 
@@ -26,7 +26,7 @@ public class ResinStatus
     {
         var status = new ResinStatus();
 
-        // 1. 原粹树脂
+        // 1. Original resin
         var assetScale = systemInfo.AssetScale;
         var originalResinTopIconRa = new RecognitionObject
         {
@@ -35,16 +35,16 @@ public class ResinStatus
             TemplateImageMat = GameTaskManager.LoadAssetImage("AutoFight", "original_resin_top_icon.png", systemInfo),
             DrawOnWindow = false
         }.InitTemplate();
-        using ImageRegion crop1 = region.DeriveCrop(new Rect((int)(1300 * assetScale), (int)(25 * assetScale), (int)(160 * assetScale), (int)(50 * assetScale)));   // 数字位数的不同导致了水平方向上宽泛的区域
+        using ImageRegion crop1 = region.DeriveCrop(new Rect((int)(1300 * assetScale), (int)(25 * assetScale), (int)(160 * assetScale), (int)(50 * assetScale)));   // The difference in the number of digits results in a wide horizontal area
         //Cv2.ImShow("test", crop1.SrcMat);
         //Cv2.WaitKey();
         var originalResinRes = crop1.Find(originalResinTopIconRa);
         if (originalResinRes.IsEmpty())
         {
-            throw new Exception("未找到原粹树脂图标");
+            throw new Exception("Original resin icon not found");
         }
 
-        var originalResinCountRect = new Rect(crop1.X + originalResinRes.Right + (int)(25 * assetScale), (int)(37 * assetScale), (int)(110 * assetScale)/* 考虑最长的“200/200” */, (int)(24 * assetScale));
+        var originalResinCountRect = new Rect(crop1.X + originalResinRes.Right + (int)(25 * assetScale), (int)(37 * assetScale), (int)(110 * assetScale)/* Consider the longest "200/200" */, (int)(24 * assetScale));
         using ImageRegion originalResinCountRegion = region.DeriveCrop(originalResinCountRect);
         string cnt1 = ocrService.OcrWithoutDetector(originalResinCountRegion.SrcMat);
         var match = System.Text.RegularExpressions.Regex.Match(cnt1, @"(\d+)\s*[/17]\s*(2|20|200)");
@@ -54,8 +54,8 @@ public class ResinStatus
             status.OriginalResinCount = StringUtils.TryExtractPositiveInt(numericPart, 0);
         }
 
-        // 2. 浓缩树脂
-        int startX = crop1.X + originalResinRes.Left - (int)(180 * assetScale); // 从原粹树脂图标位置起算
+        // 2. Concentrated resin
+        int startX = crop1.X + originalResinRes.Left - (int)(180 * assetScale); // Counting from the position of the original resin icon
         var condensedResinTopIconRa = new RecognitionObject
         {
             Name = "CondensedResinTopIcon",
@@ -67,7 +67,7 @@ public class ResinStatus
         var condensedResinRes = crop2.Find(condensedResinTopIconRa);
         if (condensedResinRes.IsExist())
         {
-            // 找出 icon 的位置 + 25 ~ icon 的位置+45 就是浓缩树脂的数字，数字宽20
+            // Find the position of icon + 25 ~ the position of icon + 45 is the number of concentrated resin, the number is 20 wide
             var condensedResinCountRect = new Rect(crop2.X + condensedResinRes.Right + (int)(20 * assetScale), crop2.Y + condensedResinRes.Y, (int)(30 * assetScale), condensedResinRes.Height);
             using ImageRegion countRegion = region.DeriveCrop(condensedResinCountRect);
             using Mat threshold = countRegion.CacheGreyMat.Threshold(180, 255, ThresholdTypes.Binary);
@@ -84,8 +84,8 @@ public class ResinStatus
 
     public void Print(ILogger logger)
     {
-        // 顶栏只识别原粹、浓缩；须臾和脆弱没有可在这里读取的库存。
-        logger.LogInformation("原粹树脂：{Cnt1}，浓缩树脂：{Cnt2}",
+        // The top bar only identifies raw and condensed items; Moment and Fragile have no inventory that can be read here.
+        logger.LogInformation("Original resin: {Cnt1}, concentrated resin: {Cnt2}",
             OriginalResinCount, CondensedResinCount);
     }
 }

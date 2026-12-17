@@ -1,55 +1,55 @@
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// Pulonia 请求从排队到完成的运行状态。
+/// Pulonia request run status from queued to completed.
 /// </summary>
 public enum PuloniaTaskRunStatus
 {
     /// <summary>
-    /// 已固定运行快照，正在等待串行协调器执行。
+    /// Fixed running snapshot, waiting for serial coordinator execution.
     /// </summary>
     Queued,
 
     /// <summary>
-    /// 正在执行快照中的任务节点。
+    /// The task node in the snapshot is being executed.
     /// </summary>
     Running,
 
     /// <summary>
-    /// 已收到取消请求，正在等待当前执行器释放资源。
+    /// A cancellation request has been received and is waiting for the current executor to release resources.
     /// </summary>
     Cancelling,
 
     /// <summary>
-    /// 全部应执行节点均已成功或按策略继续。
+    /// All nodes that should be executed have succeeded or continued according to the policy.
     /// </summary>
     Succeeded,
 
     /// <summary>
-    /// 节点失败或执行基础设施发生错误。
+    /// The node failed or an error occurred in the execution infrastructure.
     /// </summary>
     Failed,
 
     /// <summary>
-    /// 已确认当前执行器退出并完成取消。
+    /// Exit of the current executor and completion of cancellation has been confirmed.
     /// </summary>
     Cancelled,
 
     /// <summary>
-    /// 计划总运行时限耗尽，并已确认当前执行器退出。
+    /// The total planned run time has been exhausted and the current executor exit has been confirmed.
     /// </summary>
     TimedOut,
 
     /// <summary>
-    /// 应用退出或崩溃时仍在执行，不能推断副作用是否发生。
+    /// The application is still executing when it exits or crashes, and it cannot be inferred whether side effects occurred.
     /// </summary>
     Interrupted,
 
     /// <summary>
-    /// 存在未决副作用，需要人工或能力核验后才能安全继续。
+    /// There are pending side effects that require manual or competency verification before safe continuation.
     /// </summary>
     NeedsAttention,
 
-    /// <summary>自动请求超过最晚开始时间，没有启动执行器。</summary>
+    /// <summary>The automatic request exceeded the latest start time and the executor was not started. </summary>
     Expired
 }

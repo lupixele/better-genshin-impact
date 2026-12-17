@@ -54,10 +54,10 @@ public sealed class QuickTeleportAssets
     }
 
     /// <summary>
-    /// 宽泛的识别区域
+    /// Broad recognition area
     /// RegionOfInterest = new Rect(CaptureRect.Width / 2, CaptureRect.Height / 3,  CaptureRect.Width / 4, CaptureRect.Height - CaptureRect.Height / 3),
     ///
-    /// 限制小区域，防止误识别
+    /// Limit small areas to prevent misidentification
     /// </summary>
     /// <param name="name"></param>
     /// <returns></returns>

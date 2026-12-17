@@ -10,22 +10,22 @@ using Wpf.Ui.Controls;
 namespace BetterGenshinImpact.View.Windows;
 
 /// <summary>
-/// 多实例独立任务启动与停止窗口。
+/// Multi-instance independent task start and stop windows.
 /// </summary>
 public partial class SoloTaskInstanceWindow : FluentWindow
 {
     /// <summary>
-    /// 窗口使用的实例管理 ViewModel。
+    /// The instance management ViewModel used by the window.
     /// </summary>
     public SoloTaskInstanceWindowViewModel ViewModel { get; }
 
     /// <summary>
-    /// 创建模态实例管理窗口。
+    /// Create a modal instance management window.
     /// </summary>
-    /// <param name="instanceService">多实例连接与独立任务操作服务</param>
-    /// <param name="registry">独立任务注册表</param>
-    /// <param name="taskId">要管理的任务标识</param>
-    /// <param name="definitionFactory">第一次启动时收集任务参数的回调</param>
+    /// <param name="instanceService">Multi-instance connection and independent task operation service</param>
+    /// <param name="registry">Independent task registry</param>
+    /// <param name="taskId">Task ID to be managed</param>
+    /// <param name="definitionFactory">Callback for collecting task parameters when starting for the first time</param>
     public SoloTaskInstanceWindow(
         InstanceService instanceService,
         SoloTaskRegistry registry,
@@ -36,13 +36,13 @@ public partial class SoloTaskInstanceWindow : FluentWindow
         DataContext = ViewModel;
         InitializeComponent();
         SourceInitialized += (_, _) => WindowHelper.TryApplySystemBackdrop(this);
-        // 按实例数量收紧默认高度；实例较多时由列表滚动承载，避免窗口占用过大。
+        // Tighten the default height according to the number of instances; when there are many instances, the list will be scrolled to avoid occupying an excessively large window.
         Height = Math.Clamp(218 + ViewModel.Instances.Count * 58, MinHeight, MaxHeight);
         ViewModel.CloseRequested += OnCloseRequested;
     }
 
     /// <summary>
-    /// 接收 ViewModel 的关闭请求。
+    /// Receive the ViewModel's close request.
     /// </summary>
     private void OnCloseRequested(object? sender, EventArgs e)
     {
@@ -50,7 +50,7 @@ public partial class SoloTaskInstanceWindow : FluentWindow
     }
 
     /// <summary>
-    /// 关闭窗口时解除事件订阅并释放 ViewModel。
+    /// Unsubscribe from the event and release the ViewModel when the window is closed.
     /// </summary>
     protected override void OnClosed(EventArgs e)
     {

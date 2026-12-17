@@ -17,20 +17,20 @@ namespace BetterGenshinImpact.Core.Recorder;
 public class KeyMouseRecorder
 {
     /// <summary>
-    /// 录制所作用的运行环境，用于记录截图区域、DPI 与视角截图
+    /// The running environment used for recording, used to record screenshot area, DPI and perspective screenshots
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根，用于读取录制配置
+    /// Configuration root, used to read recording configuration
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 创建绑定到指定运行环境的键鼠录制器
+    /// Create a keyboard and mouse recorder bound to the specified running environment
     /// </summary>
-    /// <param name="runtime">录制所作用的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The operating environment used for recording</param>
+    /// <param name="config">Configure root </param>
     public KeyMouseRecorder(GameRuntime runtime, AllConfig config)
     {
         _runtime = runtime;
@@ -57,13 +57,13 @@ public class KeyMouseRecorder
 
     public string ToJsonMacro()
     {
-        // MacroEvents 需要以实际时间进行排序
+        // MacroEvents need to be sorted by actual time
         MacroEvents.Sort((a, b) => a.Time.CompareTo(b.Time));
-        // 删除为负数的时间
+        // Delete negative times
         MacroEvents.RemoveAll(m => m.Time < 0);
         
         var rect = _runtime.SystemInfo.CaptureAreaRect;
-        // 合并鼠标移动事件
+        // Merge mouse movement events
         var mergedMacroEvents = new List<MacroEvent>();
         MacroEvent? currentMerge = null;
         foreach (var macroEvent in MacroEvents)
@@ -82,14 +82,14 @@ public class KeyMouseRecorder
             switch (macroEvent.Type)
             {
                 case MacroEventType.MouseMoveTo:
-                    // 控制合并时间片段长度
+                    // Control merge time segment length
                     if (macroEvent.Time - currentMerge.Time > MergedEventTimeMax)
                     {
                         mergedMacroEvents.Add(currentMerge);
                         currentMerge = macroEvent;
                         break;
                     }
-                    // 合并为最后一个事件的位置，避免丢步
+                    // Merge into the position of the last event to avoid missing steps
                     currentMerge.MouseX = macroEvent.MouseX;
                     currentMerge.MouseY = macroEvent.MouseY;
                     break;
@@ -101,7 +101,7 @@ public class KeyMouseRecorder
                         currentMerge = macroEvent;
                         break;
                     }
-                    // 相对位移量相加
+                    // Addition of relative displacements
                     currentMerge.MouseX += macroEvent.MouseX;
                     currentMerge.MouseY += macroEvent.MouseY;
                     if (macroEvent.CameraOrientation != null)
@@ -196,7 +196,7 @@ public class KeyMouseRecorder
         MacroEvents.Add(new MacroEvent
         {
             Type = MacroEventType.MouseWheel,
-            MouseY = e.Delta, // 120 的倍率
+            MouseY = e.Delta, // 120 magnification
             Time = (time - StartTime).TotalMilliseconds
         });
     }

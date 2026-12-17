@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Security.AccessControl;
 using BetterGenshinImpact.GameTask.Common;
@@ -30,8 +30,8 @@ public static class SecurityControlHelper
         }
         catch (Exception e)
         {
-            TaskControl.Logger.LogError("首次运行自动初始化按键绑定异常：" + e.Source + "\r\n--" + Environment.NewLine + e.StackTrace + "\r\n---" + Environment.NewLine + e.Message);
-            ThemedMessageBox.Warning("检测到当前 BetterGI 位于C盘，尝试修改目录权限失败，可能会导致WebView2相关的功能无法使用！" + e.Message);
+            TaskControl.Logger.LogError("Automatic initialization key binding exception when running for the first time:" + e.Source + "\r\n--" + Environment.NewLine + e.StackTrace + "\r\n---" + Environment.NewLine + e.Message);
+            ThemedMessageBox.Warning("It is detected that BetterGI is currently located on the C drive, and the attempt to modify the directory permissions fails, which may cause WebView2 related functions to become unusable!" + e.Message);
         }
     }
 }

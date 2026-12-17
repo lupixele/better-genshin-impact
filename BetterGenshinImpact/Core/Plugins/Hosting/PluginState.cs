@@ -1,42 +1,42 @@
 namespace BetterGenshinImpact.Core.Plugins.Hosting;
 
 /// <summary>
-/// 插件状态，见 Docs/design/plugin-system.md 第 11.1 节。
+/// Plug-in status, see Docs/design/plugin-system.md section 11.1.
 /// </summary>
 public enum PluginState
 {
     /// <summary>
-    /// 已发现，未启用（可能已加载过）。
+    /// Found, not enabled (may have been loaded).
     /// </summary>
     Disabled,
 
     /// <summary>
-    /// 已启用，实现已交给注册表。
+    /// Enabled, implementation has been handed over to the registry.
     /// </summary>
     Enabled,
 
     /// <summary>
-    /// 正在停用，等待该插件实现上进行中的调用结束。
+    /// Deactivating, waiting for in-progress calls on this plug-in implementation to end.
     /// </summary>
     Disabling,
 
     /// <summary>
-    /// 清单或版本检查未通过，不加载。
+    /// Manifest or version check failed and will not be loaded.
     /// </summary>
     Incompatible,
 
     /// <summary>
-    /// 加载、校验失败，或运行时出现二进制不兼容。可以再次尝试启用。
+    /// Loading and verification failed, or binary incompatibility occurred during runtime. You can try enabling again.
     /// </summary>
     LoadFailed,
 
     /// <summary>
-    /// 与先扫描到的插件标识相同，不加载。
+    /// It is the same as the plug-in ID scanned first and will not be loaded.
     /// </summary>
     Duplicate,
 
     /// <summary>
-    /// 已卸载，文件在下次启动时删除。
+    /// Uninstalled, the file will be deleted on next startup.
     /// </summary>
     Uninstalled,
 }

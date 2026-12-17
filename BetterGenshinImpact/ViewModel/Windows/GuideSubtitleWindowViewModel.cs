@@ -7,24 +7,24 @@ using CommunityToolkit.Mvvm.Input;
 namespace BetterGenshinImpact.ViewModel.Windows;
 
 /// <summary>
-/// 字幕浮窗的 ViewModel：显示文本、样式和调整位置模式（见设计文档第 11 节）
+/// ViewModel for subtitle floating window: display text, style and adjust position mode (see Design Document Section 11)
 /// </summary>
 public partial class GuideSubtitleWindowViewModel : ObservableObject, IViewModel
 {
     /// <summary>
-    /// 调整模式下没有字幕时显示的示例文本
+    /// Sample text shown when there are no subtitles in adjustment mode
     /// </summary>
-    private const string PreviewText = "字幕位置预览：拖动移动位置，拖右侧边缘调整宽度，Ctrl+滚轮调整字号";
+    private const string PreviewText = "Subtitle position preview: drag to move the position, drag the right edge to adjust the width, Ctrl+scroll wheel to adjust the font size";
 
     private readonly IGuideWindowService _service;
 
     /// <summary>
-    /// 字幕最大宽度（界面单位），由窗口按游戏画面宽度计算
+    /// The maximum width of subtitles (interface unit), calculated by the window according to the width of the game screen
     /// </summary>
     [ObservableProperty]
     private double _maxTextWidth = 900;
 
-    /// <param name="service">小窗服务</param>
+    /// <param name="service">Small window service</param>
     public GuideSubtitleWindowViewModel(IGuideWindowService service)
     {
         _service = service;
@@ -32,32 +32,32 @@ public partial class GuideSubtitleWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 小窗状态
+    /// small window status
     /// </summary>
     public GuideWindowState State => _service.State;
 
     /// <summary>
-    /// 小窗配置
+    /// Small window configuration
     /// </summary>
     public GuideWindowConfig Config => _service.Config;
 
     /// <summary>
-    /// 是否处于调整位置模式
+    /// Whether in adjust position mode
     /// </summary>
     public bool IsAdjusting => State.IsSubtitleAdjusting;
 
     /// <summary>
-    /// 是否鼠标穿透：调整位置时可以操作，其他时候不挡住游戏
+    /// Mouse penetration or not: It can be operated when adjusting the position, and does not block the game at other times.
     /// </summary>
     public bool IsClickThrough => !State.IsSubtitleAdjusting;
 
     /// <summary>
-    /// 显示的文本：调整模式下没有字幕时显示示例
+    /// Displayed text: Example of display without subtitles in adjustment mode
     /// </summary>
     public string DisplayText => State.IsSubtitleAdjusting && !State.HasSubtitle ? PreviewText : State.SubtitleText;
 
     /// <summary>
-    /// 结束调整位置
+    /// End adjusting position
     /// </summary>
     [RelayCommand]
     private void FinishAdjust()
@@ -66,7 +66,7 @@ public partial class GuideSubtitleWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 窗口关闭时取消订阅
+    /// Unsubscribe when window closes
     /// </summary>
     public void Detach()
     {
@@ -74,7 +74,7 @@ public partial class GuideSubtitleWindowViewModel : ObservableObject, IViewModel
     }
 
     /// <summary>
-    /// 字幕或调整模式变化时刷新展示属性
+    /// Refresh display properties when subtitles or adjustment mode changes
     /// </summary>
     private void OnStatePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {

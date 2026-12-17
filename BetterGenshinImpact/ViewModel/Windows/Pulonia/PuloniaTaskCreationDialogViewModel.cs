@@ -17,308 +17,308 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.ViewModel.Windows.Pulonia;
 
 /// <summary>
-/// 任务创建弹窗视图模型，按能力定义展示资源选择与参数表单，并在确认后一次性生成节点数据。
+/// The task creates a pop-up view model, displays resource selection and parameter forms based on capability definitions, and generates node data in one go after confirmation.
 /// </summary>
 public partial class PuloniaTaskCreationDialogViewModel : ViewModel
 {
     /// <summary>
-    /// 本次创建入口请求的具体任务类型；独立任务使用 PuloniaSoloTaskCreationDialog，不经过此弹窗。
+    /// The specific task type of this creation entry request; independent tasks use PuloniaSoloTaskCreationDialog and do not go through this pop-up window.
     /// </summary>
     private readonly string _creationTaskType;
 
     /// <summary>
-    /// 创建弹窗按当前任务类型使用的轻量资源索引。
+    /// Create a lightweight resource index used by the pop-up window according to the current task type.
     /// </summary>
     private readonly PuloniaTaskResourceCatalog _resourceCatalog;
 
     /// <summary>
-    /// 校验参数、固定资源版本并建立任务树的服务；弹窗只负责收集输入。
+    /// Services that verify parameters, fix resource versions, and build task trees; pop-up windows are only responsible for collecting input.
     /// </summary>
     private readonly PuloniaTaskCreationService _creationService;
 
     /// <summary>
-    /// 尚未过滤的本地资源索引。
+    /// An index of local resources that has not yet been filtered.
     /// </summary>
     private IReadOnlyList<PuloniaTaskResourceDescriptor> _allResources = [];
 
     /// <summary>
-    /// 防止较早的异步预览覆盖用户后来选择的资源。
+    /// Prevents an earlier asynchronous preview from overwriting resources later selected by the user.
     /// </summary>
     private int _previewGeneration;
 
     /// <summary>
-    /// 取消已经失去选择的预览，及时释放来源读取锁，避免连续切换时排队。
+    /// Cancel the preview that has lost its selection and release the source read lock in time to avoid queuing during continuous switching.
     /// </summary>
     private CancellationTokenSource? _previewCancellationTokenSource;
 
     /// <summary>
-    /// 取消尚未执行的旧资源搜索，避免大索引在连续输入时反复刷新。
+    /// Cancel old resource searches that have not yet been performed to avoid repeated refreshes of large indexes on continuous input.
     /// </summary>
     private CancellationTokenSource? _filterCancellationTokenSource;
 
     /// <summary>
-    /// 设置推荐名称时阻止其被误判为用户自定义。
+    /// Prevent recommended names from being misjudged as user-defined when setting them.
     /// </summary>
     private bool _isSettingSuggestedName;
 
     /// <summary>
-    /// 用户是否已经主动修改任务名称。
+    /// Whether the user has actively modified the task name.
     /// </summary>
     private bool _isTaskNameCustomized;
 
     /// <summary>
-    /// 当前 JS 项目声明的设置文件是否解析失败；失败时不能静默创建缺少设置的任务。
+    /// Whether the settings file declared by the current JS project fails to parse; upon failure, tasks lacking settings cannot be silently created.
     /// </summary>
     private bool _javaScriptSettingsLoadFailed;
 
     /// <summary>
-    /// 与本次创建入口任务类型一致的能力定义，通常只有一项。
+    /// There is usually only one capability definition that is consistent with the type of entry task created this time.
     /// </summary>
     public IReadOnlyList<PuloniaTaskDefinition> AvailableDefinitions { get; }
 
     /// <summary>
-    /// 目录资源支持的引用与展开方式。
+    /// Reference and expansion methods supported by directory resources.
     /// </summary>
     public IReadOnlyList<PuloniaDirectoryImportModeOption> DirectoryImportModes { get; } =
     [
-        new(PuloniaTaskDirectoryImportMode.Reference, "引用目录（推荐）", "保存固定目录版本，资源清单在运行准备时展开；计划树保持简洁。"),
-        new(PuloniaTaskDirectoryImportMode.Structured, "展开为任务并保留目录", "把当前文件清单写成可逐项编辑的任务树，并保留子目录结构。"),
-        new(PuloniaTaskDirectoryImportMode.Flat, "展开为扁平任务", "把当前文件清单写入一个分组，不保留子目录层级。")
+        new(PuloniaTaskDirectoryImportMode.Reference, "Reference list (recommended)", "Fixed directory versions are saved and the resource list is expanded during run preparation; the plan tree is kept simple."),
+        new(PuloniaTaskDirectoryImportMode.Structured, "Expand as task and keep directory", "Write the current file list into a task tree that can be edited item by item, and retain the subdirectory structure."),
+        new(PuloniaTaskDirectoryImportMode.Flat, "Expand into flat tasks", "Writes the current file list into a group, without preserving subdirectory hierarchy.")
     ];
 
     /// <summary>
-    /// 当前能力的参数编辑字段。
+    /// Parameter editing field for the current capability.
     /// </summary>
     public ObservableCollection<PuloniaTaskParameterFieldViewModel> ParameterFields { get; } = [];
 
     /// <summary>
-    /// 选中地图追踪资源的路线 CD 识别结果：文件显示刷新规则，目录显示识别与未识别的数量；其他类型为空。
-    /// 添加时不填写路线 CD，规则沿用所在分组，添加后在共享设置中修改。
+    /// Select the route of the map tracking resource CD recognition results: the file displays the refresh rules, the directory displays the number of recognized and unrecognized; other types are empty.
+    /// If you do not fill in the route CD when adding, the rules will be inherited from the group you are in. Modify them in the sharing settings after adding.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasCooldownHint))]
     private string? _cooldownHint;
 
-    /// <summary>是否显示路线 CD 识别结果。</summary>
+    /// <summary>Whether to display the route CD recognition results. </summary>
     public bool HasCooldownHint => !string.IsNullOrEmpty(CooldownHint);
 
     /// <summary>
-    /// 当前 JS 项目从 manifest.settings_ui 解析出的自定义设置字段。
+    /// Custom setting fields parsed from manifest.settings_ui by the current JS project.
     /// </summary>
     public ObservableCollection<PuloniaJsScriptSettingFieldViewModel> JavaScriptSettingFields { get; } = [];
 
     /// <summary>
-    /// 用户确认后的创建结果；取消或校验失败时为空。
+    /// The creation result after user confirmation; empty when canceled or verification fails.
     /// </summary>
     public PuloniaTaskCreationResult? Result { get; private set; }
 
     /// <summary>
-    /// 请求宿主窗口按确认或取消结果关闭。
+    /// Requests the host window to be closed by confirming or canceling the result.
     /// </summary>
     public event EventHandler<bool>? RequestClose;
 
     /// <summary>
-    /// 弹窗标题。
+    /// Pop-up window title.
     /// </summary>
     public string WindowTitle => _creationTaskType switch
     {
-        "pathing" => "添加地图追踪任务",
-        "javascript" => "添加 JS 脚本任务",
-        "keymouse" => "添加录制回放任务",
-        "shell" => "添加 Shell 任务",
-        "csharp" => "添加进程内 C# 任务",
-        _ => "添加任务"
+        "pathing" => "Add Map Tracking Task",
+        "javascript" => "Add JS script task",
+        "keymouse" => "Add recording and playback tasks",
+        "shell" => "Add shell task",
+        "csharp" => "Add an in-process C# task",
+        _ => "Add task"
     };
 
     /// <summary>
-    /// 当前能力是否必须选择本地资源。
+    /// Whether the current capability must select local resources.
     /// </summary>
     public bool RequiresResource => SelectedDefinition?.TaskType is "pathing" or "javascript" or "keymouse";
 
     /// <summary>
-    /// 当前能力是否声明了可编辑参数。
+    /// Whether the current capability declares editable parameters.
     /// </summary>
     public bool HasParameters => ParameterFields.Count > 0 || JavaScriptSettingFields.Count > 0;
 
     /// <summary>
-    /// 当前能力是否使用地图追踪树形资源选择器。
+    /// Whether the current ability uses the map tracking tree resource selector.
     /// </summary>
     public bool IsPathingResourceSelector => SelectedDefinition?.TaskType == "pathing";
 
     /// <summary>
-    /// 当前能力是否为 JS 脚本。
+    /// Whether the current capability is a JS script.
     /// </summary>
     public bool IsJavaScriptTask => SelectedDefinition?.TaskType == "javascript";
 
     /// <summary>
-    /// 当前 JS 项目是否声明了可展示的自定义设置项。
+    /// Whether the current JS project declares displayable custom settings.
     /// </summary>
     public bool HasJavaScriptSettings => JavaScriptSettingFields.Count > 0;
 
     /// <summary>
-    /// 任务计划新增弹窗是否展示能力参数：地图追踪与 JS 的运行设置添加后在“编辑配置”中修改；
-    /// 录制回放的“按录制延时回放”暂无其他可视化入口，仍在添加时设置。新一条龙弹窗不使用此属性，照常展示全部字段。
+    /// Whether the new pop-up window of the mission plan displays the capability parameters: after the map tracking and JS running settings are added, they can be modified in "Edit Configuration";
+    /// There is currently no other visual entrance to the "Press Recording Delay Playback" for recording and playback, and it is still being set when it is added. The new one-stop pop-up window does not use this attribute and displays all fields as usual.
     /// </summary>
     public bool ShowCreationParameters => SelectedDefinition?.TaskType == "keymouse";
 
     /// <summary>
-    /// 任务计划新增弹窗的运行设置提示：说明地图追踪与 JS 的运行设置去向，以及 JS 自定义设置会在添加后弹窗填写。
-    /// 录制回放没有需要说明的设置，返回空字符串。
+    /// The run setting prompt of the new pop-up window of the task plan: explains where the run settings of map tracking and JS go, and the JS custom settings will be filled in the pop-up window after adding.
+    /// There are no settings that need to be explained for recording and playback, and an empty string is returned.
     /// </summary>
     public string RunSettingsHint => SelectedDefinition?.TaskType switch
     {
-        "pathing" => "队伍、拾取、战斗与路线 CD 等共享设置沿用所在分组或计划的设置，添加后可在“编辑配置 → 共享设置”中单独修改。",
+        "pathing" => "Shared settings such as team, pickup, battle and route CD inherit the settings of the group or plan, and can be modified individually in 'Edit Configuration → Shared Settings' after being added.",
         "javascript" => (HasJavaScriptSettings
-                            ? "此脚本提供自定义设置，点击“添加任务”后会弹出设置窗口。"
+                            ? "This script provides customized settings. After clicking 'Add Task', the settings window will pop up."
                             : JavaScriptSettingsMessage)
-                        + "\n队伍、拾取与战斗等共享设置沿用所在分组或计划的设置，添加后可在“编辑配置 → 共享设置”中单独修改。",
+                        + "\nShared settings such as team, pickup and battle inherit the settings of the group or plan. After adding, they can be modified individually in 'Edit Configuration → Shared Settings'.",
         _ => string.Empty
     };
 
     /// <summary>
-    /// 当前资源详情区标题；JS 详情只展示 README.md。
+    /// The title of the current resource details area; JS details only display README.md.
     /// </summary>
-    public string ResourcePreviewTitle => IsJavaScriptTask ? "README.md" : "资源详情";
+    public string ResourcePreviewTitle => IsJavaScriptTask ? "README.md" : "Resource details";
 
     /// <summary>
-    /// 当前资源是否可以使用原生 Markdown 控件展示 README.md。
+    /// Whether the current resource can display README.md using native Markdown controls.
     /// </summary>
     public bool ShowMarkdownPreview => IsJavaScriptTask && !string.IsNullOrWhiteSpace(ReadmeFilePath);
 
     /// <summary>
-    /// 当前资源是否使用普通文本详情或 README 空状态。
+    /// Whether the current resource uses plain text details or an empty README state.
     /// </summary>
     public bool ShowTextResourcePreview => !ShowMarkdownPreview;
 
     /// <summary>
-    /// 资源索引或当前选中资源详情是否仍在加载。
+    /// Whether the resource index or currently selected resource details are still loading.
     /// </summary>
     public bool IsLoading => !IsRepositoryManagerOpen && (IsBusy || IsResourceDetailsLoading);
 
     /// <summary>
-    /// 当前能力说明。
+    /// Description of current capabilities.
     /// </summary>
     public string DefinitionDescription => SelectedDefinition?.Description ?? string.Empty;
 
     /// <summary>
-    /// 资源搜索框提示文本。
+    /// Resource search box prompt text.
     /// </summary>
     public string ResourceSearchPlaceholder => SelectedDefinition?.TaskType switch
     {
-        "pathing" => "搜索路线名称或相对路径",
-        "javascript" => "搜索脚本名称或目录",
-        "keymouse" => "搜索录制名称或相对路径",
-        _ => "搜索资源"
+        "pathing" => "Search route name or relative path",
+        "javascript" => "Search script name or directory",
+        "keymouse" => "Search for recording name or relative path",
+        _ => "Search resources"
     };
 
     /// <summary>
-    /// 当前选择是否是支持批量导入的路线或录制目录。
+    /// Whether the current selection is a route or recording directory that supports batch import.
     /// </summary>
     public bool IsDirectoryImport => PuloniaTaskCreationService.IsDirectoryImport(SelectedDefinition?.TaskType, SelectedResource);
 
     /// <summary>
-    /// 当前目录添加方式的说明。
+    /// Description of how to add the current directory.
     /// </summary>
     public string DirectoryImportModeDescription => SelectedDirectoryImportMode?.Description ?? string.Empty;
 
     /// <summary>
-    /// 当前选中的能力定义。
+    /// The currently selected capability definition.
     /// </summary>
     [ObservableProperty]
     private PuloniaTaskDefinition? _selectedDefinition;
 
     /// <summary>
-    /// 用户确认的任务名称。
+    /// The task name confirmed by the user.
     /// </summary>
     [ObservableProperty]
     private string _taskName = string.Empty;
 
     /// <summary>
-    /// 资源搜索关键字。
+    /// Resource search keywords.
     /// </summary>
     [ObservableProperty]
     private string _searchText = string.Empty;
 
     /// <summary>
-    /// 过滤后展示的资源列表。
+    /// List of resources displayed after filtering.
     /// </summary>
     [ObservableProperty]
     private ObservableCollection<PuloniaTaskResourceDescriptor> _filteredResources = [];
 
     /// <summary>
-    /// 过滤后展示的地图追踪目录树。
+    /// Filtered display of the map trace directory tree.
     /// </summary>
     [ObservableProperty]
     private ObservableCollection<PuloniaTaskResourceTreeNodeViewModel> _filteredResourceTree = [];
 
     /// <summary>
-    /// 地图追踪目录树中当前选中的节点。
+    /// The map tracks the currently selected node in the directory tree.
     /// </summary>
     [ObservableProperty]
     private PuloniaTaskResourceTreeNodeViewModel? _selectedResourceTreeNode;
 
     /// <summary>
-    /// 当前选中的资源。
+    /// The currently selected resource.
     /// </summary>
     [ObservableProperty]
     private PuloniaTaskResourceDescriptor? _selectedResource;
 
     /// <summary>
-    /// 当前资源的按需预览。
+    /// On-demand preview of current resources.
     /// </summary>
     [ObservableProperty]
-    private string _resourcePreview = "请选择一项资源查看详情。";
+    private string _resourcePreview = "Please select a resource to view details.";
 
     /// <summary>
-    /// 当前 JS 项目的 README.md 完整路径。
+    /// The full path to README.md of the current JS project.
     /// </summary>
     [ObservableProperty]
     private string? _readmeFilePath;
 
     /// <summary>
-    /// 当前显示的资源预览；仓库 JS 预览持有一次性预览目录，切换或关闭时释放。
+    /// The currently displayed resource preview; the warehouse JS preview holds a one-time preview directory, which is released when switching or closing.
     /// </summary>
     private PuloniaTaskResourcePreview? _currentPreview;
 
     /// <summary>
-    /// 当前 JS 项目自定义设置的加载状态或空状态说明。
+    /// Loading or empty status description of the current JS project customization settings.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(RunSettingsHint))]
-    private string _javaScriptSettingsMessage = "请选择一个 JS 项目。";
+    private string _javaScriptSettingsMessage = "Please select a JS project.";
 
     /// <summary>
-    /// 弹窗底部的加载或校验状态。
+    /// The loading or verification status at the bottom of the pop-up window.
     /// </summary>
     [ObservableProperty]
     private string _statusMessage = string.Empty;
 
     /// <summary>
-    /// 是否正在后台建立轻量资源索引。
+    /// Whether lightweight resource indexing is being established in the background.
     /// </summary>
     [ObservableProperty]
     private bool _isBusy;
 
     /// <summary>
-    /// 是否正在读取当前资源的 README、清单和脚本设置定义。
+    /// Whether the current resource's README, manifest, and script settings definitions are being read.
     /// </summary>
     [ObservableProperty]
     private bool _isResourceDetailsLoading;
 
     /// <summary>
-    /// 当前选择的目录添加方式。
+    /// The currently selected directory addition method.
     /// </summary>
     [ObservableProperty]
     private PuloniaDirectoryImportModeOption? _selectedDirectoryImportMode;
 
     /// <summary>
-    /// 批量添加目录时是否包含全部子目录。
+    /// Whether to include all subdirectories when adding directories in batches.
     /// </summary>
     [ObservableProperty]
     private bool _includeSubdirectories = true;
 
     /// <summary>
-    /// 使用当前已注册能力建立任务创建视图模型。
+    /// Create a view model using the currently registered capabilities to create a task.
     /// </summary>
     public PuloniaTaskCreationDialogViewModel(IReadOnlyList<PuloniaTaskDefinition> definitions,
         PuloniaTaskResourceCatalog resourceCatalog, string creationTaskType)
@@ -326,19 +326,19 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
         _creationTaskType = creationTaskType;
         _resourceCatalog = resourceCatalog;
         _creationService = new PuloniaTaskCreationService(resourceCatalog);
-        // 菜单直接传入具体任务类型，这里只按类型精确匹配
+        // The menu directly passes in the specific task type, and here we only match it exactly by type.
         AvailableDefinitions = definitions
             .Where(definition => definition.TaskType == creationTaskType)
             .ToList();
         if (AvailableDefinitions.Count == 0)
-            throw new InvalidOperationException($"没有注册 Pulonia 任务类型 {creationTaskType}。");
+            throw new InvalidOperationException($"Pulonia task type {creationTaskType} is not registered.");
 
         SelectedDirectoryImportMode = DirectoryImportModes[0];
         SelectedDefinition = AvailableDefinitions[0];
     }
 
     /// <summary>
-    /// 弹窗显示后在后台建立当前类型的轻量资源索引。
+    /// After the pop-up window is displayed, a lightweight resource index of the current type is established in the background.
     /// </summary>
     public async Task InitializeAsync(bool forceRefresh = false)
     {
@@ -349,7 +349,7 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
         _resourceLoadCancellationTokenSource = cancellationTokenSource;
         var ct = cancellationTokenSource.Token;
         IsBusy = true;
-        StatusMessage = "正在读取已拉取的资源清单…";
+        StatusMessage = "Reading the pulled resource list...";
         try
         {
             if (SupportsRepositories)
@@ -358,14 +358,14 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
                 if (SelectedRepository is null)
                 {
                     ClearResourceSelection();
-                    StatusMessage = "尚未添加仓库，请添加远程仓库或已拉取的本地仓库。";
+                    StatusMessage = "No warehouse has been added yet. Please add a remote warehouse or a pulled local warehouse.";
                     return;
                 }
                 await _resourceCatalog.Repositories.SelectRepositoryAsync(definition.TaskType, SelectedRepository.Id, ct);
                 if (SelectedRepository.IsRemote && !Directory.Exists(SelectedRepository.Directory))
                 {
                     ClearResourceSelection();
-                    StatusMessage = "所选仓库尚未下载，请打开仓库管理进行下载。";
+                    StatusMessage = "The selected warehouse has not been downloaded yet, please open warehouse management to download.";
                     return;
                 }
             }
@@ -375,21 +375,21 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
             _allResources = index.Resources;
             ApplyResourceFilter();
             StatusMessage = index.IsTruncated
-                ? $"资源超过安全扫描上限，仅显示已建立索引的 {_allResources.Count} 项。"
-                : $"已找到 {_allResources.Count} 项可用资源。";
+                ? $"Resource exceeds security scan limit, only indexed {_allResources.Count} items are shown."
+                : $"Found {_allResources.Count} available resources.";
             if (index.SkippedDirectoryCount > 0)
-                StatusMessage += $" 已跳过 {index.SkippedDirectoryCount} 个不可访问目录。";
+                StatusMessage += $"{index.SkippedDirectoryCount} inaccessible directories skipped.";
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            // 关闭弹窗后取消索引请求，不回写已经关闭页面的资源状态。
+            // Cancel the index request after closing the pop-up window, and do not write back the resource status of the closed page.
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException
                                    or Newtonsoft.Json.JsonException or LibGit2Sharp.LibGit2SharpException)
         {
             _allResources = [];
             ApplyResourceFilter();
-            StatusMessage = "读取资源失败：" + ex.Message;
+            StatusMessage = "Failed to read resource:" + ex.Message;
         }
         finally
         {
@@ -401,7 +401,7 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
     }
 
     /// <summary>
-    /// 丢弃当前类型的界面筛选结果并显式刷新共享资源索引。
+    /// Discard the current type of interface filter results and explicitly refresh the shared resource index.
     /// </summary>
     [RelayCommand]
     private async Task RefreshResourcesAsync()
@@ -410,7 +410,7 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
     }
 
     /// <summary>
-    /// 打开现有脚本仓库获取更多资源，并在仓库关闭后刷新当前类型清单。
+    /// Open an existing script repository for more resources and refresh the current type list after the repository is closed.
     /// </summary>
     [RelayCommand]
     private async Task OpenResourceRepositoryAsync()
@@ -424,7 +424,7 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
     }
 
     /// <summary>
-    /// 能力选择变化后重建 Schema 表单并更新推荐名称。
+    /// Rebuild Schema form and update recommended names after capability selection changes.
     /// </summary>
     partial void OnSelectedDefinitionChanged(PuloniaTaskDefinition? value)
     {
@@ -444,11 +444,11 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
                     continue;
                 if (value.TaskType == "pathing" && property.Name == PuloniaRouteCooldown.ParameterName)
                     continue;
-                // JS 的 settings 对象由所选项目自己的 settings_ui 表单生成，不显示通用 JSON 编辑框。
+                // The settings object of JS is generated by the selected project's own settings_ui form, and does not display the general JSON edit box.
                 if (value.TaskType == "javascript" && property.Name == "settings")
                     continue;
-                // 共享设置覆盖的参数默认沿用插入位置的继承值，创建后在共享设置中修改；
-                // 只保留少数常用项，填写后写成新任务自身的共享设置。
+                // Parameters overwritten by shared settings default to the inherited value at the insertion position, and can be modified in shared settings after creation;
+                // Only keep a few common items, fill them in and write them as the shared settings of the new task itself.
                 if (sharedRoots.Contains(property.Name)
                     && property.Name is not ("party_name" or "skip_party_switch" or "auto_pick_enabled" or "auto_skip_enabled" or "with_delay"))
                     continue;
@@ -478,7 +478,7 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
     }
 
     /// <summary>
-    /// 记录用户对推荐名称的主动修改。
+    /// Record the user's active modification of the recommended name.
     /// </summary>
     partial void OnTaskNameChanged(string value)
     {
@@ -487,7 +487,7 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
     }
 
     /// <summary>
-    /// 搜索文字变化后仅过滤缓存索引，不重新扫描磁盘。
+    /// After the search text changes, only the cache index is filtered and the disk is not rescanned.
     /// </summary>
     partial void OnSearchTextChanged(string value)
     {
@@ -498,7 +498,7 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
     }
 
     /// <summary>
-    /// 资源选择变化后异步加载该项详情，并在名称未自定义时使用资源名称。
+    /// The item details are loaded asynchronously after the resource selection changes, and the resource name is used when the name is not customized.
     /// </summary>
     partial void OnSelectedResourceChanged(PuloniaTaskResourceDescriptor? value)
     {
@@ -509,16 +509,16 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
         ReleasePreview();
         JavaScriptSettingFields.Clear();
         _javaScriptSettingsLoadFailed = false;
-        JavaScriptSettingsMessage = IsJavaScriptTask ? "正在读取脚本设置…" : string.Empty;
+        JavaScriptSettingsMessage = IsJavaScriptTask ? "Reading script settings..." : string.Empty;
         OnPropertyChanged(nameof(HasParameters));
         OnPropertyChanged(nameof(HasJavaScriptSettings));
         OnPropertyChanged(nameof(RunSettingsHint));
         if (value is null)
         {
             IsResourceDetailsLoading = false;
-            ResourcePreview = _allResources.Count == 0 ? "没有可预览的资源。" : "请选择一项资源查看详情。";
+            ResourcePreview = _allResources.Count == 0 ? "There are no assets to preview." : "Please select a resource to view details.";
             if (IsJavaScriptTask)
-                JavaScriptSettingsMessage = "请选择一个 JS 项目。";
+                JavaScriptSettingsMessage = "Please select a JS project.";
             return;
         }
 
@@ -529,10 +529,10 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
     }
 
     /// <summary>
-    /// 按目录自动识别选中地图追踪资源的刷新规则，只读取索引中的路径，不读取路线正文。
+    /// Automatically identify the refresh rules of selected map tracking resources by directory, and only read the path in the index, not the route text.
     /// </summary>
-    /// <param name="resource">选中的资源。</param>
-    /// <returns>识别说明；不是地图追踪资源时为空。</returns>
+    /// <param name="resource">The selected resource. </param>
+    /// <returns>Identification description; empty when it is not a map tracking resource. </returns>
     private string? DescribeCooldownRule(PuloniaTaskResourceDescriptor? resource)
     {
         if (resource is null || SelectedDefinition?.TaskType != "pathing")
@@ -543,22 +543,22 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
         {
-            // 路径无法规范化时不显示识别结果，不影响添加。
+            // When the path cannot be normalized, the recognition result will not be displayed and the addition will not be affected.
             return null;
         }
     }
 
-    /// <summary>按文件或目录生成识别说明。</summary>
+    /// <summary>Generate identification instructions by file or directory. </summary>
     private string? DescribeCooldownRuleCore(PuloniaTaskResourceDescriptor resource)
     {
         if (!resource.IsDirectory)
         {
             var policy = PuloniaRouteCooldown.Resolve(resource.FullPath, resource.Resource, new JObject());
             return policy.Source == PuloniaRouteRefreshRuleSource.Unmatched
-                ? "路线 CD：未识别刷新规则，成功后不会跳过；添加后可在“共享设置 → 路线 CD”中选择自定义周期。"
-                : $"路线 CD：{policy.MaterialName} · {policy.Description}";
+                ? "Route CD: The refresh rule is not recognized and will not be skipped after success; after adding, you can select a custom cycle in 'Sharing Settings → Route CD'."
+                : $"Route CD: {policy.MaterialName} · {policy.Description}";
         }
-        // 目录：统计索引中目录下的路线文件按自动识别的结果
+        // Directory: The route files in the directory in the statistical index are automatically recognized according to the results
         var prefix = resource.RelativePath.TrimEnd('/', '\\') + "/";
         var files = _allResources.Where(item => !item.IsDirectory
             && item.RelativePath.Replace('\\', '/').StartsWith(prefix.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase)).ToArray();
@@ -568,14 +568,14 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
         var unmatched = policies.Count(policy => policy.Source == PuloniaRouteRefreshRuleSource.Unmatched);
         var groups = policies.Where(policy => policy.MaterialName is not null).GroupBy(policy => policy.MaterialName!)
             .OrderByDescending(group => group.Count()).ToArray();
-        var recognized = string.Join("、", groups.Take(4).Select(group => $"{group.Key} {group.Count()}")) + (groups.Length > 4 ? " 等" : "");
-        return $"路线 CD：{files.Length} 个路线文件，识别 {files.Length - unmatched} 个"
+        var recognized = string.Join("、", groups.Take(4).Select(group => $"{group.Key} {group.Count()}")) + (groups.Length > 4 ? "wait" : "");
+        return $"Route CD: {files.Length} route files, {files.Length - unmatched} identified"
                + (recognized.Length > 0 ? $"（{recognized}）" : string.Empty)
-               + (unmatched > 0 ? $"，{unmatched} 个未识别刷新规则（成功后不会跳过）" : string.Empty) + "。";
+               + (unmatched > 0 ? $", {unmatched} unrecognized refresh rules (will not be skipped after success)" : string.Empty) + "。";
     }
 
     /// <summary>
-    /// 树中选择变化后同步当前资源，后续预览和创建逻辑仍只处理统一资源描述。
+    /// After selecting changes in the tree, the current resource is synchronized, and subsequent preview and creation logic still only processes the unified resource description.
     /// </summary>
     partial void OnSelectedResourceTreeNodeChanged(PuloniaTaskResourceTreeNodeViewModel? value)
     {
@@ -584,7 +584,7 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
     }
 
     /// <summary>
-    /// 资源索引加载状态变化后刷新统一加载状态。
+    /// Refresh the unified loading status after the resource index loading status changes.
     /// </summary>
     partial void OnIsBusyChanged(bool value)
     {
@@ -593,12 +593,12 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
     }
 
     /// <summary>
-    /// 资源详情加载状态变化后刷新统一加载状态。
+    /// Refresh the unified loading status after the resource details loading status changes.
     /// </summary>
     partial void OnIsResourceDetailsLoadingChanged(bool value) => OnPropertyChanged(nameof(IsLoading));
 
     /// <summary>
-    /// 先清除 README 路径让 Markdown 控件停止读取，再释放当前预览，删除其一次性预览目录。
+    /// First clear the README path to stop the Markdown control from reading, then release the current preview and delete its one-time preview directory.
     /// </summary>
     private void ReleasePreview()
     {
@@ -608,7 +608,7 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
     }
 
     /// <summary>
-    /// README 文件变化后切换原生 Markdown 预览和普通文本空状态。
+    /// Switch between native Markdown preview and normal text empty state after README file changes.
     /// </summary>
     partial void OnReadmeFilePathChanged(string? value)
     {
@@ -617,13 +617,13 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
     }
 
     /// <summary>
-    /// 目录添加方式变化后更新说明文本。
+    /// Update the description text after the directory adding method changes.
     /// </summary>
     partial void OnSelectedDirectoryImportModeChanged(PuloniaDirectoryImportModeOption? value)
         => OnPropertyChanged(nameof(DirectoryImportModeDescription));
 
     /// <summary>
-    /// 确认名称、资源和参数均有效后生成一次性结果并关闭弹窗。
+    /// After confirming that the name, resources and parameters are all valid, a one-time result is generated and the pop-up window is closed.
     /// </summary>
     [RelayCommand]
     private async Task ConfirmAsync()
@@ -631,51 +631,51 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
         Result = null;
         if (IsRepositoryManagerOpen)
         {
-            StatusMessage = "请先关闭仓库管理窗口。";
+            StatusMessage = "Please close the warehouse management window first.";
             return;
         }
         if (IsLoading)
         {
-            StatusMessage = "资源仍在加载，请稍候。";
+            StatusMessage = "Resources are still loading, please wait.";
             return;
         }
         if (SelectedDefinition is null)
         {
-            StatusMessage = "请选择任务类型。";
+            StatusMessage = "Please select a task type.";
             return;
         }
         var name = TaskName.Trim();
         if (string.IsNullOrWhiteSpace(name))
         {
-            StatusMessage = "任务名称不能为空。";
+            StatusMessage = "Task name cannot be empty.";
             return;
         }
         if (RequiresResource && SelectedResource is null)
         {
-            StatusMessage = "请先选择要执行的资源。";
+            StatusMessage = "Please select the resource to execute first.";
             return;
         }
         if (SelectedDefinition.TaskType == "javascript" && _javaScriptSettingsLoadFailed)
         {
-            StatusMessage = "脚本设置文件解析失败，请修复脚本配置或选择其他脚本。";
+            StatusMessage = "The script settings file parsing failed. Please repair the script configuration or choose another script.";
             return;
         }
-        // 仓库资源尚未提取到本地目录，由固定版本读取和提取校验确认存在性；传统资源仍检查磁盘。
+        // The warehouse resources have not yet been extracted to the local directory, and the fixed version is read and extracted to verify the existence; traditional resources still check the disk.
         if (SelectedResource is { Resource: null } resource
             && resource.IsDirectory != Directory.Exists(resource.FullPath))
         {
-            StatusMessage = "选中的资源已经不存在，请刷新后重新选择。";
+            StatusMessage = "The selected resource no longer exists, please refresh and select again.";
             return;
         }
         if (SelectedResource is { Resource: null, IsDirectory: false } fileResource && !File.Exists(fileResource.FullPath))
         {
-            StatusMessage = "选中的资源已经不存在，请刷新后重新选择。";
+            StatusMessage = "The selected resource no longer exists, please refresh and select again.";
             return;
         }
 
         try
         {
-            // 节点只保存相对能力默认值发生变化的字段，来源预览仍能区分默认值与显式设置。
+            // Nodes only save fields that have changed relative to capability default values, and the source preview can still differentiate between default values ​​and explicit settings.
             var overrides = new JObject();
             foreach (var field in ParameterFields)
             {
@@ -690,9 +690,9 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
                     overrides["settings"] = scriptSettings;
             }
 
-            // 参数合并校验、资源版本固定和任务树建立由服务完成；服务先校验参数，失败时不会读取资源。
+            // Parameter merging and verification, resource version fixing and task tree establishment are completed by the service; the service first verifies the parameters and will not read the resources if it fails.
             IsBusy = true;
-            StatusMessage = RequiresResource ? "正在固定资源版本…" : "正在创建任务…";
+            StatusMessage = RequiresResource ? "Fixing resource version..." : "Creating task...";
             var task = await _creationService.BuildAsync(new PuloniaTaskCreationRequest
                 {
                     Name = name,
@@ -702,9 +702,9 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
                     DirectoryImportMode = SelectedDirectoryImportMode?.Mode ?? PuloniaTaskDirectoryImportMode.Reference,
                     IncludeSubdirectories = IncludeSubdirectories
                 },
-                (current, total) => StatusMessage = $"正在固定资源版本（{current}/{total}）…");
+                (current, total) => StatusMessage = $"Pinning resource version ({current}/{total}）…");
             if (_isClosed) return;
-            // 设置定义只是内存对象，不依赖随弹窗释放的预览目录；任务计划据此在添加后弹出脚本设置窗口。
+            // The setting definition is just a memory object and does not rely on the preview directory released with the pop-up window; the task plan pops up the script setting window after adding it accordingly.
             var isJavaScript = SelectedDefinition.TaskType == "javascript";
             Result = new PuloniaTaskCreationResult(task, isJavaScript ? _currentPreview?.JavaScriptSettingItems : null,
                 isJavaScript && _currentPreview?.HasSettingsHtml == true);
@@ -722,18 +722,18 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
     }
 
     /// <summary>
-    /// 取消创建，不产生任何任务树变更。
+    /// Cancel the creation without any changes to the task tree.
     /// </summary>
     [RelayCommand]
     private void Cancel()
     {
-        // 关闭弹窗后不再继续读取、刷新预览或执行尚未完成的搜索。
+        // After closing the pop-up window, it will no longer continue to read, refresh the preview, or perform unfinished searches.
         Close();
         RequestClose?.Invoke(this, false);
     }
 
     /// <summary>
-    /// 使用推荐名称，但不覆盖用户已经输入的自定义名称。
+    /// Use the recommended name, but do not overwrite a custom name the user has already entered.
     /// </summary>
     private void SetSuggestedName(string suggestedName)
     {
@@ -751,7 +751,7 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
     }
 
     /// <summary>
-    /// 使用缓存索引完成不区分大小写的名称和路径过滤。
+    /// Case-insensitive name and path filtering is done using cached indexes.
     /// </summary>
     private void ApplyResourceFilter()
     {
@@ -779,7 +779,7 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
     }
 
     /// <summary>
-    /// 资源搜索输入短暂停顿后再过滤缓存，并丢弃已经过时的查询。
+    /// Resource search input is briefly paused before filtering the cache, and stale queries are discarded.
     /// </summary>
     private async Task ApplyResourceFilterDebouncedAsync(CancellationTokenSource cancellationTokenSource)
     {
@@ -790,7 +790,7 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
         }
         catch (OperationCanceledException)
         {
-            // 连续输入会主动替换旧查询，这是预期控制流。
+            // Continuous input actively replaces old queries, which is the expected control flow.
         }
         finally
         {
@@ -801,13 +801,13 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
     }
 
     /// <summary>
-    /// 加载当前选择的轻量详情；JS 只读取清单、设置定义和 README 路径。
+    /// Loads lightweight details of the current selection; JS only reads the manifest, settings definition, and README path.
     /// </summary>
     private async Task LoadResourcePreviewAsync(PuloniaTaskResourceDescriptor resource, int generation,
         CancellationTokenSource cancellationTokenSource)
     {
         IsResourceDetailsLoading = true;
-        ResourcePreview = "正在读取资源详情…";
+        ResourcePreview = "Reading resource details...";
         var taskType = SelectedDefinition?.TaskType;
         try
         {
@@ -815,7 +815,7 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
                 cancellationTokenSource.Token, _resourceCatalog.Repositories);
             if (generation != _previewGeneration)
             {
-                // 已切换选择或关闭弹窗，这份预览不会显示，立即删除其预览目录。
+                // The pop-up window has been switched or closed, this preview will not be displayed, and its preview directory will be deleted immediately.
                 preview.Dispose();
                 return;
             }
@@ -823,7 +823,7 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
             _currentPreview = preview;
             ResourcePreview = preview.Text;
             ReadmeFilePath = preview.MarkdownFilePath;
-            // 声明了 HTML 设置页时不显示基础表单，点击“添加任务”后打开设置页面
+            // When the HTML settings page is declared, the basic form is not displayed. Click "Add Task" to open the settings page.
             if (!preview.HasSettingsHtml)
             {
                 foreach (var item in preview.JavaScriptSettingItems)
@@ -831,9 +831,9 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
             }
             JavaScriptSettingsMessage = preview.JavaScriptSettingsError
                                         ?? (preview.HasSettingsHtml
-                                            ? "此脚本提供设置页面，点击“添加任务”后会打开。"
+                                            ? "This script provides a settings page that opens after clicking 'Add Task'."
                                             : JavaScriptSettingFields.Count == 0
-                                                ? "此脚本未提供自定义设置。"
+                                                ? "This script provides no custom settings."
                                                 : string.Empty);
             _javaScriptSettingsLoadFailed = !string.IsNullOrWhiteSpace(preview.JavaScriptSettingsError);
             OnPropertyChanged(nameof(HasParameters));
@@ -844,14 +844,14 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
         }
         catch (OperationCanceledException) when (cancellationTokenSource.IsCancellationRequested)
         {
-            // 切换选择或关闭弹窗属于预期取消，不显示资源读取失败。
+            // Switching the selection or closing the pop-up window is an expected cancellation and does not display resource reading failure.
         }
         catch (Exception ex)
         {
             if (generation == _previewGeneration)
             {
-                ResourcePreview = "无法读取资源详情：" + ex.Message;
-                JavaScriptSettingsMessage = IsJavaScriptTask ? "无法读取脚本设置。" : string.Empty;
+                ResourcePreview = "Unable to read resource details:" + ex.Message;
+                JavaScriptSettingsMessage = IsJavaScriptTask ? "Unable to read script settings." : string.Empty;
                 _javaScriptSettingsLoadFailed = IsJavaScriptTask;
             }
         }
@@ -866,7 +866,7 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
     }
 
     /// <summary>
-    /// 将脚本专用表单汇总为执行器读取的 settings JSON 对象。
+    /// Summarize script-specific forms into settings JSON objects read by the executor.
     /// </summary>
     private JObject BuildJavaScriptSettings()
     {
@@ -874,7 +874,7 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
         foreach (var field in JavaScriptSettingFields)
         {
             if (!field.IsSupported)
-                throw new FormatException($"脚本设置“{field.Label}”使用了不支持的类型：{field.Type}。");
+                throw new FormatException($"Script setting '{field.Label}' uses an unsupported type: {field.Type}.");
             var value = field.BuildValue();
             if (value is not null)
                 settings[field.Name] = value;
@@ -883,7 +883,7 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
     }
 
     /// <summary>
-    /// 从轻量资源索引建立地图追踪目录树，并在搜索时保留命中项的祖先链。
+    /// Build a map tracking directory tree from a lightweight resource index and preserve the ancestor chain of hits when searching.
     /// </summary>
     private ObservableCollection<PuloniaTaskResourceTreeNodeViewModel> BuildPathingResourceTree(string keyword)
     {
@@ -920,7 +920,7 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
     }
 
     /// <summary>
-    /// 递归建立一个筛选后的树节点；目录自身命中时展示其完整子树。
+    /// Recursively builds a filtered tree node; when the directory itself is hit, its complete subtree is displayed.
     /// </summary>
     private static PuloniaTaskResourceTreeNodeViewModel? BuildFilteredTreeNode(
         PuloniaTaskResourceDescriptor resource,
@@ -953,7 +953,7 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
     }
 
     /// <summary>
-    /// 在当前筛选树中按相对路径恢复选择。
+    /// Restore selection by relative path in the current filter tree.
     /// </summary>
     private static PuloniaTaskResourceTreeNodeViewModel? FindTreeNode(
         IEnumerable<PuloniaTaskResourceTreeNodeViewModel> nodes, string? relativePath)
@@ -972,7 +972,7 @@ public partial class PuloniaTaskCreationDialogViewModel : ViewModel
     }
 
     /// <summary>
-    /// 将资源相对路径统一为树索引使用的正斜杠形式。
+    /// Unify resource relative paths to the forward slash form used by tree indexes.
     /// </summary>
     private static string NormalizeRelativePath(string path)
     {

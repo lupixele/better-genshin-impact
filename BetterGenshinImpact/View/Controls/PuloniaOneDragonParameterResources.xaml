@@ -10,44 +10,44 @@
     </ResourceDictionary.MergedDictionaries>
 
     <!--
-        一条龙参数字段资源字典（Pulonia 一条龙专用）。
-        参考旧一条龙 View/Pages/OneDragonFlowPage.xaml 的 ui:CardControl / ui:CardExpander 卡片视觉：
-        - 标量字段：一个 ui:CardControl，左侧标题+小号说明，右侧仅显示对应类型的编辑器
-        - 对象字段：一个 ui:CardExpander，展开后通过 ItemsControl 递归渲染 Children 子字段
-        - 高级 JSON 字段（如命令参数或脚本设置 JSON）：默认折叠的 ui:CardExpander，内含等宽字体多行文本框
-        使用方通过 ItemTemplate="{StaticResource OneDragonParameterFieldTemplate}" 应用于根字段集合。
+        One-stop parameter field resource dictionary (Pulonia one-stop only).
+        Refer to the ui:CardControl / ui:CardExpander card vision of the old one-stop View/Pages/OneDragonFlowPage.xaml:
+        - Scalar field: a ui:CardControl, title + trumpet description on the left, only the editor of the corresponding type is displayed on the right
+        - Object field: a ui:CardExpander, which after expansion renders the Children subfield recursively through ItemsControl
+        - Advanced JSON fields (such as command parameters or script settings JSON): default collapsed ui:CardExpander, containing multi-line text boxes in monospaced fonts
+        The consumer applies to the root field collection via ItemTemplate="{StaticResource OneDragonParameterFieldTemplate}".
     -->
 
-    <!--  布尔→可见性转换器：保证每个字段只渲染与其类型匹配的编辑器（键名按契约固定）  -->
+    <!--  boolean → visibility converter: guarantees that each field only renders editors that match its type (key names are fixed by contract)  -->
     <BooleanToVisibilityConverter x:Key="FieldVisibility" />
 
     <!--
-        参数字段递归模板。
-        说明：子字段 ItemsControl 的 ItemTemplate 通过 DynamicResource 引用本模板自身，
-        延迟到运行期解析，避免资源字典解析阶段出现静态资源前向自引用失败的问题。
+        Parameter field recursive template.
+        Note: The ItemTemplate of the subfield ItemsControl refers to the template itself through DynamicResource.
+        Delay parsing until runtime to avoid the problem of forward self-reference failure of static resources during the resource dictionary parsing stage.
     -->
     <DataTemplate x:Key="OneDragonParameterFieldTemplate">
 
         <!--
-            根容器同时承载十种字段形态，由各形态的 Visibility 保证同一时刻只显示一种：
-            IsBoolean / IsChoice / IsCombatStrategy / IsPlainDomain / IsSourcedDomain / IsResinUsage / IsText / IsNumber / IsObject / IsAdvancedJson 互斥为 True。
+            The root container carries ten field forms at the same time, and the visibility of each form ensures that only one type is displayed at the same time:
+            IsBoolean / IsChoice / IsCombatStrategy / IsPlainDomain / IsSourcedDomain / IsResinUsage / IsText / IsNumber / IsObject / IsAdvancedJson are mutually exclusive to True.
         -->
         <Grid>
-            <!-- 树脂使用保持嵌套对象合同，只通过公共弹窗整体编辑。 -->
+            <!-- Resin usage keeps nested object contracts and is only edited overall via a public popup. -->
             <ui:CardControl Margin="0,0,0,8" Visibility="{Binding IsResinUsage, Converter={StaticResource FieldVisibility}, Mode=OneWay}">
                 <ui:CardControl.Header>
                     <StackPanel Margin="0,0,16,0">
-                        <ui:TextBlock FontTypography="Body" Text="树脂使用" TextWrapping="Wrap" />
+                        <ui:TextBlock FontTypography="Body" Text="Resin usage" TextWrapping="Wrap" />
                         <ContentControl Content="{Binding Resin, Mode=OneWay}" ContentTemplate="{StaticResource ResinUsageSummaryTemplate}"
                                         Margin="0,4,0,0" FontSize="14" Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                                         HorizontalContentAlignment="Stretch" Focusable="False" />
                     </StackPanel>
                 </ui:CardControl.Header>
-                <ui:Button Content="设置" MinWidth="88"  Command="{Binding Resin.EditCommand, Mode=OneWay}"
-                           AutomationProperties.Name="设置树脂使用" ToolTip="{Binding Resin.Summary, Mode=OneWay}" />
+                <ui:Button Content="Settings" MinWidth="88"  Command="{Binding Resin.EditCommand, Mode=OneWay}"
+                           AutomationProperties.Name="Set up resin to use" ToolTip="{Binding Resin.Summary, Mode=OneWay}" />
             </ui:CardControl>
 
-            <!--  布尔字段：右侧开关  -->
+            <!--  Boolean field: right switch  -->
             <ui:CardControl Margin="0,0,0,8"
                             Visibility="{Binding IsBoolean, Converter={StaticResource FieldVisibility}, Mode=OneWay}">
                 <ui:CardControl.Header>
@@ -56,12 +56,12 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <!--  字段标题  -->
+                        <!--  Field title  -->
                         <ui:TextBlock Grid.Row="0"
                                       FontTypography="Body"
                                       Text="{Binding DisplayName, Mode=OneWay}"
                                       TextWrapping="Wrap" />
-                        <!--  字段说明（小号次要文字）  -->
+                        <!--  Field description (small secondary text)  -->
                         <ui:TextBlock Grid.Row="1"
                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                                       Text="{Binding Description, Mode=OneWay}"
@@ -73,7 +73,7 @@
                                  IsChecked="{Binding BooleanValue, Mode=TwoWay}" />
             </ui:CardControl>
 
-            <!--  选项字段：右侧下拉框  -->
+            <!--  Option field: drop-down box on the right  -->
             <ui:CardControl Margin="0,0,0,8"
                             Visibility="{Binding IsChoice, Converter={StaticResource FieldVisibility}, Mode=OneWay}">
                 <ui:CardControl.Header>
@@ -100,7 +100,7 @@
                           SelectedItem="{Binding SelectedChoice, Mode=TwoWay}" />
             </ui:CardControl>
 
-        <!-- 战斗策略字段：使用统一的两级选择器。 -->
+        <!-- Combat strategy fields: Use unified two-level selector. -->
         <ui:CardControl Margin="0,0,0,8"
                             Visibility="{Binding IsCombatStrategy, Converter={StaticResource FieldVisibility}, Mode=OneWay}">
                 <ui:CardControl.Header>
@@ -123,8 +123,8 @@
             </ui:CardControl>
 
             <!--
-                秘境字段：与自动秘境设置一致的按国家分组选择框，只列出可手动刷取的秘境；清空按钮写回空字符串。
-                普通秘境字段（备选秘境）直接显示选择框；体力计划的移涌活动秘境使用下方带秘境来源的卡片。
+                Secret realm field: The grouping by country selection box is consistent with the automatic secret realm setting. Only the secret realms that can be manually brushed are listed; the clear button writes back an empty string.
+                The ordinary secret realm field (alternative secret realm) directly displays the selection box; the physical secret realm of the migration activity uses the card with the secret realm source below.
             -->
             <ui:CardControl Margin="0,0,0,8"
                             Visibility="{Binding IsPlainDomain, Converter={StaticResource FieldVisibility}, Mode=OneWay}">
@@ -154,8 +154,8 @@
             </ui:CardControl>
 
             <!--
-                带秘境来源的秘境字段（体力计划的移涌活动秘境）：先选“跟随培养计划”或“指定秘境”，选指定秘境后才显示选择框。
-                跟随培养计划保存为空字符串；选择框只列出活动对应类型的秘境。单选项不设 GroupName，按所在面板分组，避免不同卡片互相影响。
+                Secret realm field with secret realm source (the secret realm of migration activity of physical strength plan): first select "Follow the training plan" or "Specify secret realm", and then the selection box will be displayed after selecting the designated secret realm.
+                The follow-up training plan is saved as an empty string; the selection box only lists the secret realms corresponding to the activity type. Single options do not have a GroupName and are grouped according to the panel they are in to avoid different cards affecting each other.
             -->
             <ui:CardControl Margin="0,0,0,8"
                             Visibility="{Binding IsSourcedDomain, Converter={StaticResource FieldVisibility}, Mode=OneWay}">
@@ -177,15 +177,15 @@
                         <RadioButton MinWidth="0"
                                      Margin="0"
                                      VerticalAlignment="Center"
-                                     Content="跟随培养计划"
+                                     Content="Follow the training plan"
                                      IsChecked="{Binding IsFollowTrainingPlan, Mode=TwoWay}"
-                                     AutomationProperties.Name="{Binding DisplayName, Mode=OneWay, StringFormat={}{0}：跟随培养计划}" />
+                                     AutomationProperties.Name="{Binding DisplayName, Mode=OneWay, StringFormat='{}{0}: Follow the training plan'}" />
                         <RadioButton MinWidth="0"
                                      Margin="16,0,0,0"
                                      VerticalAlignment="Center"
-                                     Content="指定秘境"
+                                     Content="designated secret realm"
                                      IsChecked="{Binding IsManualDomain, Mode=TwoWay}"
-                                     AutomationProperties.Name="{Binding DisplayName, Mode=OneWay, StringFormat={}{0}：指定秘境}" />
+                                     AutomationProperties.Name="{Binding DisplayName, Mode=OneWay, StringFormat='{}{0}: Designated secret realm'}" />
                     </StackPanel>
                     <vio:CascadingComboBox Width="210"
                                            Margin="0,8,0,0"
@@ -198,7 +198,7 @@
                 </StackPanel>
             </ui:CardControl>
 
-            <!--  文本字段：右侧文本框  -->
+            <!--  Text field: right text box  -->
             <ui:CardControl Margin="0,0,0,8"
                             Visibility="{Binding IsText, Converter={StaticResource FieldVisibility}, Mode=OneWay}">
                 <ui:CardControl.Header>
@@ -225,7 +225,7 @@
                             TextWrapping="Wrap" />
             </ui:CardControl>
 
-            <!--  数字字段：右侧数字框，上下限由 VM 的 Minimum / Maximum 提供  -->
+            <!--  Numeric field: The number box on the right, the upper and lower limits are provided by the VM's Minimum / Maximum  -->
             <ui:CardControl Margin="0,0,0,8"
                             Visibility="{Binding IsNumber, Converter={StaticResource FieldVisibility}, Mode=OneWay}">
                 <ui:CardControl.Header>
@@ -256,8 +256,8 @@
             </ui:CardControl>
 
             <!--
-                对象字段：可展开卡片，展开后递归渲染子字段。
-                子字段集合 Children 内每个元素仍是参数字段 VM，因此再次套用本模板形成树状表单。
+                Object field: The card can be expanded, and the subfields will be rendered recursively after expansion.
+                Each element in the subfield collection Children is still a parameter field VM, so this template is applied again to form a tree form.
             -->
             <ui:CardExpander Margin="0,0,0,8"
                              ContentPadding="0"
@@ -278,7 +278,7 @@
                                       TextWrapping="Wrap" />
                     </Grid>
                 </ui:CardExpander.Header>
-                <!--  子字段列表：缩进展示并通过 DynamicResource 递归引用本模板  -->
+                <!--  Subfield list: indented display and recursively reference this template through DynamicResource  -->
                 <StackPanel Margin="16,6,16,10">
                     <ItemsControl ItemTemplate="{DynamicResource OneDragonParameterFieldTemplate}"
                                   ItemsSource="{Binding Children, Mode=OneWay}" />
@@ -286,8 +286,8 @@
             </ui:CardExpander>
 
             <!--
-                高级 JSON 字段（如命令参数或脚本设置 JSON）：默认折叠的卡片展开器，
-                展开后为等宽字体多行文本框，直接编辑原始 JSON 文本，而不是通用表单卡片。
+                Advanced JSON fields (such as command parameters or script settings JSON): default collapsed card expander,
+                After expansion, it is a multi-line text box with a fixed-width font, and the original JSON text can be edited directly instead of a general form card.
             -->
             <ui:CardExpander Margin="0,0,0,8"
                              ContentPadding="0"
@@ -308,7 +308,7 @@
                                       TextWrapping="Wrap" />
                     </Grid>
                 </ui:CardExpander.Header>
-                <!--  多行 JSON 编辑框：随输入实时同步回 VM 的 TextValue  -->
+                <!--  Multi-line JSON edit box: TextValue synchronized back to VM in real time as input  -->
                 <TextBox Margin="16,8,16,12"
                          MinHeight="110"
                          AcceptsReturn="True"

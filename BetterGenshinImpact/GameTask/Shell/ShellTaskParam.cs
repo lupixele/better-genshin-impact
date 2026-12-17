@@ -4,48 +4,48 @@ using BetterGenshinImpact.GameTask.Model;
 namespace BetterGenshinImpact.GameTask.Shell;
 
 /// <summary>
-/// Shell 任务参数
+/// Shell task parameters
 /// </summary>
 public class ShellTaskParam : BaseTaskParam
 {
     /// <summary>
-    /// 创建默认参数，默认值与 <see cref="ShellConfig"/> 的默认值一致
+    /// Create default parameters, the default value is consistent with the default value of <see cref="ShellConfig"/>
     /// </summary>
     public ShellTaskParam() : base(null)
     {
     }
 
     /// <summary>
-    /// 是否禁用 Shell 任务，禁用时任务直接跳过
+    /// Whether to disable the Shell task. When disabled, the task will be skipped directly.
     /// </summary>
     public bool Disable { get; set; }
 
     /// <summary>
-    /// 要执行的命令
+    /// command to execute
     /// </summary>
     public string Command { get; set; } = string.Empty;
 
     /// <summary>
-    /// 最长等待命令返回的时间，单位秒；小于等于 0 时只启动命令，不等待也不获取输出
+    /// The longest time to wait for the command to return, in seconds; if it is less than or equal to 0, only the command will be started, without waiting or obtaining output.
     /// </summary>
     public int TimeoutSeconds { get; set; } = 60;
 
     /// <summary>
-    /// 是否隐藏命令执行窗口
+    /// Whether to hide the command execution window
     /// </summary>
     public bool NoWindow { get; set; } = true;
 
     /// <summary>
-    /// 是否向日志打印命令执行输出
+    /// Whether to print command execution output to log
     /// </summary>
     public bool Output { get; set; } = true;
 
     /// <summary>
-    /// 按 Shell 执行配置创建参数
+    /// Create parameters by shell execution configuration
     /// </summary>
-    /// <param name="command">要执行的命令</param>
-    /// <param name="config">Shell 执行配置</param>
-    /// <returns>任务参数</returns>
+    /// <param name="command">Command to be executed</param>
+    /// <param name="config">Shell execution configuration</param>
+    /// <returns>Task parameters</returns>
     public static ShellTaskParam BuildFromConfig(string command, ShellConfig config)
     {
         return new ShellTaskParam

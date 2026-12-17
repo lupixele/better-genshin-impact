@@ -11,7 +11,7 @@ namespace BetterGenshinImpact.GameTask.Common.Map.Maps.Layer;
 
 public class BigMapTeyvat256Layer : BaseMapLayer
 {
-    // 大地图使用256  相对 2048 区块的缩放比例  2048/256=8
+    // The large map uses a scaling ratio of 256 relative to 2048 blocks 2048/256=8
     public const int BigMap256ScaleTo2048 = 8;
 
     private static BigMapTeyvat256Layer? _instance;
@@ -26,8 +26,8 @@ public class BigMapTeyvat256Layer : BaseMapLayer
         var layerDir = Path.Combine(Global.Absolute(@"Assets\Map\"), baseMap.Type.ToString());
         var kpFilePath = Path.Combine(layerDir, "Teyvat_0_256_SIFT.kp.bin");
         var matFilePath = Path.Combine(layerDir, "Teyvat_0_256_SIFT.mat.png");
-        TrainKeyPoints = FeatureStorageHelper.LoadKeyPointArray(kpFilePath) ?? throw new Exception($"地图数据加载失败，文件: {kpFilePath}");
-        TrainDescriptors = FeatureStorageHelper.LoadDescriptorMat(matFilePath) ?? throw new Exception($"地图数据加载失败，文件: {matFilePath}");
+        TrainKeyPoints = FeatureStorageHelper.LoadKeyPointArray(kpFilePath) ?? throw new Exception($"Failed to load map data, file: {kpFilePath}");
+        TrainDescriptors = FeatureStorageHelper.LoadDescriptorMat(matFilePath) ?? throw new Exception($"Failed to load map data, file: {matFilePath}");
 
         _mapSize256 = new Size(baseMap.MapSize.Width / BigMap256ScaleTo2048, baseMap.MapSize.Height / BigMap256ScaleTo2048);
         SplitBlocks = KeyPointFeatureBlockHelper.SplitFeatures(_mapSize256, TeyvatMap.GameMapRows * 4, TeyvatMap.GameMapCols * 4, TrainKeyPoints, TrainDescriptors);
@@ -80,14 +80,14 @@ public class BigMapTeyvat256Layer : BaseMapLayer
     }
 
     /// <summary>
-    /// 根据上一个矩形位置，自适应地扩大搜索范围
-    /// 自适应扩展：
-    /// - blockWidth = colEnd - colStart + 1 ， blockHeight 类似，得到该矩形覆盖了多少个块。
-    /// - maxBlock = max(blockWidth, blockHeight) 作为尺度。
+    /// Adaptively expand the search range based on the previous rectangular position
+    /// Adaptive expansion:
+    /// - blockWidth = colEnd - colStart + 1, similar to blockHeight, get how many blocks the rectangle covers.
+    /// - maxBlock = max(blockWidth, blockHeight) as scale.
     /// - expand = Max(1, Min(4, maxBlock / 2)) ：
-    /// - 小矩形（块数少）至少扩展 1 个块；
-    /// - 大矩形（块数多）根据块数扩展，但最多扩展到 4 个块，避免一下子把全图拉进来。
-    /// - 在块索引上做扩展，而不是继续固定 3×3，也就实现了“根据块多少决定扩展大小”。
+    /// - Small rectangles (low number of blocks) extend by at least 1 block;
+    /// - Large rectangles (with a large number of blocks) expand according to the number of blocks, but up to 4 blocks to avoid pulling in the entire image at once.
+    /// - Expand on the block index instead of continuing to fix 3×3, thus realizing "the expansion size is determined based on the number of blocks".
     /// </summary>
     /// <param name="greyBigMapMat"></param>
     /// <param name="prevRect"></param>
@@ -110,7 +110,7 @@ public class BigMapTeyvat256Layer : BaseMapLayer
 
         var expand = 1;
         // var expand = Math.Max(1, Math.Min(2, maxBlock / 2));
-        // Debug.WriteLine($"[提瓦特大地图]自适应扩展搜索，块范围扩展: {expand}，原范围行({rowStart},{rowEnd})列({colStart},{colEnd})");
+        // Debug.WriteLine($"[Big Map of Teyvat] Adaptive expansion search, block range expansion: {expand}, original range rows ({rowStart}, {rowEnd}) columns ({colStart}, {colEnd})");
 
         rowStart -= expand;
         rowEnd += expand;

@@ -12,34 +12,34 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.ViewModel.Pages;
 
 /// <summary>
-/// 一条龙右侧设置区：专属视图和通用卡片的每次输入都立即写入计划节点，由文档负责撤销和自动保存。
-/// 连续修改同一组字段只占用一次撤销；无效输入不生效，保留上次生效的值并在设置区提示。
+/// One-stop setting area on the right side: Every input of the exclusive view and general card is immediately written to the plan node, and the document is responsible for undoing and automatic saving.
+/// Continuous modification of the same group of fields only takes up one undo; invalid input will not take effect, and the last effective value will be retained and prompted in the setting area.
 /// </summary>
 public partial class PuloniaOneDragonViewModel
 {
-    /// <summary>右侧当前任务的老样式设置卡片。</summary>
+    /// <summary>The old style setting card of the current task on the right. </summary>
     [ObservableProperty] private IReadOnlyList<PuloniaOneDragonParameterFieldViewModel> _settingsFields = [];
-    /// <summary>右侧当前任务的专属设置视图；为空时使用通用参数卡片。</summary>
+    /// <summary>The exclusive settings view for the current task on the right; when empty, use the general parameter card. </summary>
     [ObservableProperty] private SoloTaskSettingsViewModel? _fixedSettings;
-    /// <summary>最近一次即时提交的问题提示；全部生效时为空。</summary>
+    /// <summary>The last question prompt submitted immediately; empty when all are in effect. </summary>
     [ObservableProperty] private string _settingsMessage = "";
 
-    /// <summary>当前设置区所属的清单节点。</summary>
+    /// <summary>The inventory node to which the current setting area belongs. </summary>
     private PuloniaTaskNodeViewModel? _settingsNode;
-    /// <summary>建立设置区时节点的显式参数；未修改的字段据此恢复原来的显式值或继承状态。</summary>
+    /// <summary>Explicit parameters of the node when creating the settings area; unmodified fields are restored to their original explicit values ​​or inherited states accordingly. </summary>
     private JObject? _settingsBaseline;
-    /// <summary>建立设置区或最近一次提交后的参数签名（显式参数与有效参数），用于识别其他入口改写了参数。</summary>
+    /// <summary>Establish the setting area or the parameter signature (explicit parameters and valid parameters) after the latest submission, which is used to identify parameters that have been rewritten by other entries. </summary>
     private string? _settingsSignature;
-    /// <summary>设置区版本；重建后旧视图模型的迟到事件不能再提交到当前节点。</summary>
+    /// <summary> Set area version; late events for the old view model after rebuilding can no longer be submitted to the current node. </summary>
     private int _settingsGeneration;
-    /// <summary>正在提交设置；期间文档的内容变化事件不触发重建，避免打断输入焦点。</summary>
+    /// <summary>Submitting settings; during this period, document content change events do not trigger reconstruction to avoid interrupting input focus. </summary>
     private bool _isApplyingSettings;
 
-    /// <summary>按节点当前有效参数重建设置区：固定任务使用专属视图，其余参数走通用卡片。</summary>
-    /// <param name="node">要展示设置的清单节点。</param>
+    /// <summary>Rebuild the setting area according to the current effective parameters of the node: fixed tasks use exclusive views, and other parameters use general cards. </summary>
+    /// <param name="node">The manifest node to display the settings. </param>
     private void RefreshSettingsSurfaces(PuloniaTaskNodeViewModel node)
     {
-        // 1. 先让旧视图模型失效，再按最新有效参数创建新的输入
+        // 1. Invalidate the old view model first, and then create a new input based on the latest valid parameters.
         var generation = ++_settingsGeneration;
         var values = node.Document.GetOneDragonParameters(node);
         var fixedSettings = SoloTaskSettingsFactory.Create(_registry, PuloniaSoloTaskExecutor.ToTaskId(node.TaskType), values);
@@ -48,29 +48,29 @@ public partial class PuloniaOneDragonViewModel
         var fields = PuloniaTaskSettingsEditorViewModel.CreateFields(definition, values);
         if (fixedSettings is not null)
         {
-            // 专属界面已提供的参数不再重复显示为卡片
+            // Parameters already provided by the exclusive interface will no longer be repeatedly displayed as cards.
             var edited = fixedSettings.EditedParameterNames.ToHashSet(StringComparer.Ordinal);
             fields = fields.Where(field => !edited.Contains(field.Name)).ToArray();
         }
 
-        // 2. 记录基线后再切换视图，提交时据此判断字段是否被修改
+        // 2. Record the baseline and then switch the view. Use this to determine whether the field has been modified when submitting.
         _settingsNode = node;
         _settingsBaseline = (JObject)node.Model.Parameters.DeepClone();
         _settingsSignature = BuildSettingsSignature(node);
         FixedSettings = fixedSettings;
         SettingsFields = fields;
 
-        // 3. 订阅输入变化；事件携带建立时的版本，过期视图的回写直接忽略
+        // 3. Subscribe to input changes; the event carries the version when it was created, and the write-back of the expired view is directly ignored.
         if (fixedSettings is not null)
             fixedSettings.Edited += (_, _) => OnSettingsEdited(generation);
         foreach (var field in fields)
             TrackSettingsField(field, generation);
-        // 累计次数以按 5.6 选出的账户为主；本页没有“CD 按账户”选择器，因此不考虑任务计划页的临时选择
+        // The accumulated times are mainly based on the accounts selected according to 5.6; there is no "CD by account" selector on this page, so the temporary selection on the task planning page is not considered
         if (fixedSettings is AutoBossSettingsViewModel boss)
             _ = boss.SetProgressScopeAsync(node.Document.Id, node.Id, Session.GetDefaultCooldownAccount(node.Document)?.Id);
     }
 
-    /// <summary>清空设置区，未选择任务时不保留任何输入。</summary>
+    /// <summary>Clear the setting area and do not retain any input when no task is selected. </summary>
     private void ClearSettingsSurfaces()
     {
         _settingsGeneration++;
@@ -81,9 +81,9 @@ public partial class PuloniaOneDragonViewModel
         SettingsFields = [];
     }
 
-    /// <summary>递归订阅通用卡片及其子字段的输入变化。</summary>
-    /// <param name="field">设置字段。</param>
-    /// <param name="generation">建立设置区时的版本。</param>
+    /// <summary>Recursively subscribe to input changes for a generic card and its subfields. </summary>
+    /// <param name="field">Set fields. </param>
+    /// <param name="generation">The version when the setting area was created. </param>
     private void TrackSettingsField(PuloniaOneDragonParameterFieldViewModel field, int generation)
     {
         field.PropertyChanged += (_, _) => OnSettingsEdited(generation);
@@ -91,8 +91,8 @@ public partial class PuloniaOneDragonViewModel
             TrackSettingsField(child, generation);
     }
 
-    /// <summary>只有当前版本的设置区输入才会提交；提交引起的通知不重复进入。</summary>
-    /// <param name="generation">事件来源设置区的版本。</param>
+    /// <summary>Only inputs in the settings area of ​​the current version will be submitted; notifications caused by submission will not be entered repeatedly. </summary>
+    /// <param name="generation">The version of the event source setting area. </param>
     private void OnSettingsEdited(int generation)
     {
         if (generation != _settingsGeneration || _isApplyingSettings) return;
@@ -100,9 +100,9 @@ public partial class PuloniaOneDragonViewModel
     }
 
     /// <summary>
-    /// 把设置区输入换算为节点的显式参数并立即提交。
-    /// 受控字段（专属视图字段与通用卡片字段）中：已修改的写入新值，未修改的恢复建立设置区时的显式值或继承状态，
-    /// 输入无效的保留上次生效的值；其他显式参数原样保留。
+    /// Convert settings area input to explicit parameters of the node and submit immediately.
+    /// In controlled fields (exclusive view fields and general card fields): modified ones are written with new values, unmodified ones are restored to the explicit values ​​or inherited status when the setting area was created,
+    /// An invalid input retains the last valid value; other explicit parameters remain unchanged.
     /// </summary>
     private void ApplySettingsEdits()
     {
@@ -112,7 +112,7 @@ public partial class PuloniaOneDragonViewModel
         var skipped = new HashSet<string>(StringComparer.Ordinal);
         var errors = new List<string>();
 
-        // 1. 专属视图按载入快照收集真实变化
+        // 1. Exclusive view collects real changes based on loading snapshots
         if (FixedSettings is { } fixedSettings)
         {
             controlled.UnionWith(fixedSettings.EditedParameterNames);
@@ -133,7 +133,7 @@ public partial class PuloniaOneDragonViewModel
             }
         }
 
-        // 2. 通用卡片逐字段生成值，单个字段无效只跳过该字段
+        // 2. The general card generates values ​​field by field. If a single field is invalid, only this field will be skipped.
         foreach (var field in SettingsFields)
         {
             controlled.Add(field.Name);
@@ -149,7 +149,7 @@ public partial class PuloniaOneDragonViewModel
             }
         }
 
-        // 3. 以节点当前显式参数为底，只改写受控字段
+        // 3. Based on the current explicit parameters of the node, only the controlled fields are rewritten.
         var target = (JObject)node.Model.Parameters.DeepClone();
         foreach (var name in controlled)
         {
@@ -159,35 +159,35 @@ public partial class PuloniaOneDragonViewModel
             else target.Remove(name);
         }
 
-        // 4. 提交并刷新签名；Schema 校验失败时整次不生效
+        // 4. Submit and refresh the signature; if the Schema verification fails, it will not take effect.
         _isApplyingSettings = true;
         try
         {
             if (node.Document.ReplaceOneDragonParameters(node, target))
                 _settingsSignature = BuildSettingsSignature(node);
-            SettingsMessage = errors.Count == 0 ? "" : "以下输入未生效，仍使用上次的值：" + string.Join("；", errors);
+            SettingsMessage = errors.Count == 0 ? "" : "The following input does not take effect and the last value is still used:" + string.Join("；", errors);
         }
         catch (Exception ex) when (ex is PuloniaTaskValidationException or InvalidOperationException)
         {
-            SettingsMessage = "设置未生效：" + ex.Message;
+            SettingsMessage = "Settings not taking effect:" + ex.Message;
         }
         finally { _isApplyingSettings = false; }
     }
 
-    /// <summary>高级设置、公共设置、预设或撤销改写了当前节点参数时，按最新值重建设置区。</summary>
+    /// <summary>When the current node parameters are overwritten by advanced settings, public settings, presets or undo, the setting area will be rebuilt according to the latest values. </summary>
     private void OnConfigurationContentChanged(object? sender, EventArgs e)
     {
         if (_isApplyingSettings || _settingsNode is not { } node || !ReferenceEquals(sender, node.Document)
             || !TaskList.Contains(node)) return;
-        // 节点包装被撤销或重新加载替换时，由选择变化负责重建
+        // When a node wrapper is removed or replaced by a reload, the selection changes are responsible for rebuilding it.
         if (BuildSettingsSignature(node) == _settingsSignature) return;
         RefreshSettingsSurfaces(node);
         SettingsMessage = "";
     }
 
-    /// <summary>生成显式参数与有效参数的组合签名；任一变化都说明设置区的基线已经过期。</summary>
-    /// <param name="node">清单节点。</param>
-    /// <returns>参数签名。</returns>
+    /// <summary> Generate a combined signature of explicit parameters and valid parameters; any change indicates that the baseline of the settings area has expired. </summary>
+    /// <param name="node">Manifest node. </param>
+    /// <returns>Parameter signature. </returns>
     private static string BuildSettingsSignature(PuloniaTaskNodeViewModel node)
         => node.Model.Parameters.ToString(Formatting.None) + "\n"
            + node.Document.GetOneDragonParameters(node).ToString(Formatting.None);

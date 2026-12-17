@@ -12,10 +12,10 @@ using Xunit;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>移植回归验证：WavAndReferenceTests。</summary>
+/// <summary>Ported regression verification: WavAndReferenceTests. </summary>
 public sealed class WavAndReferenceTests
 {
-    /// <summary>移植回归验证：Real stream header is repaired using observed rate and frames。</summary>
+    /// <summary>Porting regression verification: Real stream header is repaired using observed rate and frames. </summary>
     [Fact]
     public void Real_stream_header_is_repaired_using_observed_rate_and_frames()
     {
@@ -28,7 +28,7 @@ public sealed class WavAndReferenceTests
         Assert.Equal(8u, BinaryPrimitives.ReadUInt32LittleEndian(result.Bytes.AsSpan(40)));
     }
 
-    /// <summary>移植回归验证：Invalid audio never becomes a success。</summary>
+    /// <summary>Port regression verification: Invalid audio never becomes a success. </summary>
     [Theory]
     [InlineData("silent")]
     [InlineData("empty")]
@@ -54,7 +54,7 @@ public sealed class WavAndReferenceTests
         Assert.Equal(VoiceErrorCode.InvalidAudio, error.Code);
     }
 
-    /// <summary>移植回归验证：Flat reference works and emotion fallbacks remain distinct。</summary>
+    /// <summary>Transplanted regression verification: Flat reference works and emotion fallbacks remain distinct. </summary>
     [Fact]
     public void Flat_reference_works_and_emotion_fallbacks_remain_distinct()
     {
@@ -69,7 +69,7 @@ public sealed class WavAndReferenceTests
         Assert.Same(tagged, selector.Select(voice, "happy").Audio);
     }
 
-    /// <summary>移植回归验证：Wave。</summary>
+    /// <summary>Port regression verification: Wave. </summary>
     internal static byte[] Wave(int rate, short[] samples)
     {
         using var memory = new MemoryStream();

@@ -7,110 +7,110 @@ using BetterGenshinImpact.Pulonia.Models;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// Pulonia 计划提交、状态查询、等待和取消的进程内统一入口。
+/// Pulonia provides a unified in-process portal for plan submission, status query, waiting, and cancellation.
 /// </summary>
 public interface IPuloniaTaskService
 {
     /// <summary>
-    /// 当前进程已经注册的任务能力说明，供任务创建和参数编辑界面复用。
+    /// Description of task capabilities that have been registered for the current process, for reuse in task creation and parameter editing interfaces.
     /// </summary>
     IReadOnlyList<PuloniaTaskDefinition> Definitions { get; }
 
     /// <summary>
-    /// 启动恢复提示：备份回退、上次未正常结束的运行、被跳过的损坏历史文件、无法写入历史的运行；没有这些事件时为空。
+    /// Startup recovery prompts: backup rollback, last run that did not end normally, skipped damaged history files, runs that cannot write history; empty if there are no these events.
     /// </summary>
     string? RecoveryNotice { get; }
 
     /// <summary>
-    /// 任一运行状态变化后触发；订阅方应再读取不可变状态视图。
+    /// Triggered after any running state changes; the subscriber should then read the immutable state view.
     /// </summary>
     event EventHandler<PuloniaTaskRunChangedEventArgs>? RunChanged;
 
     /// <summary>
-    /// 固定已保存计划的运行快照并加入串行队列，返回运行 ID（形如 <c>run_yyyyMMdd-HHmmss-xxxx</c>）。
+    /// Pins the saved scheduled run snapshot and adds it to the serial queue, returning the run ID (in the form <c>run_yyyyMMdd-HHmmss-xxxx</c>).
     /// </summary>
     Task<string> EnqueueAsync(PuloniaTaskRequest request, CancellationToken ct = default);
 
     /// <summary>
-    /// 接受主实例一步下发（<c>pulonia.run.submit</c>）的运行：读取共享计划，修订号与 <paramref name="planRevision"/> 不一致时拒绝；
-    /// 一致时与本地提交相同地固定快照、放入本实例队列，来源记为 <see cref="PuloniaTaskRequest.DispatchSource"/>。
-    /// 运行账户在运行开始时按本实例的当前账户或计划指定账户确定。
+    /// Accept the operation of one-step delivery (<c>pulonia.run.submit</c>) from the master instance: read the shared plan, and reject if the revision number is inconsistent with <paramref name="planRevision"/>;
+    /// When consistent, the snapshot is fixed and put into the queue of this instance in the same way as local submission. The source is recorded as <see cref="PuloniaTaskRequest.DispatchSource"/>.
+    /// The running account is determined according to the current account of this instance or the account specified in the plan when the operation starts.
     /// </summary>
-    /// <param name="planId">计划 ID。</param>
-    /// <param name="planRevision">主实例保存后的计划修订号。</param>
-    /// <param name="targetTaskId">执行范围；为空表示整个计划。</param>
-    /// <param name="ct">取消令牌。</param>
-    /// <returns>新运行 ID。</returns>
-    /// <exception cref="InvalidOperationException">计划已变更（“计划已变更，请重新运行。”）。</exception>
+    /// <param name="planId">Plan ID. </param>
+    /// <param name="planRevision">The plan revision number after the master instance is saved. </param>
+    /// <param name="targetTaskId">Execution scope; empty means the entire plan. </param>
+    /// <param name="ct">Cancel token. </param>
+    /// <returns>New run ID. </returns>
+    /// <exception cref="InvalidOperationException">The plan has changed ("The plan has changed, please run again."). </exception>
     Task<string> EnqueueDispatchedAsync(string planId, long planRevision, string? targetTaskId, CancellationToken ct = default);
 
     /// <summary>
-    /// 查询指定运行的最新不可变状态。
+    /// Query the latest immutable state of the specified run.
     /// </summary>
     Task<PuloniaTaskRunView> GetRunAsync(string runId, CancellationToken ct = default);
 
     /// <summary>
-    /// 按提交时间倒序列出当前状态与已经落盘的不可变历史；历史视图的 <see cref="PuloniaTaskRunView.SnapshotJson"/> 在首次读取时才从历史文件加载。
+    /// Lists the current status and the immutable history that has been placed in reverse order by submission time; <see cref="PuloniaTaskRunView.SnapshotJson"/> of the history view is only loaded from the history file when it is read for the first time.
     /// </summary>
     Task<IReadOnlyList<PuloniaTaskRunView>> ListRunsAsync(CancellationToken ct = default);
 
     /// <summary>
-    /// 等待运行进入最终状态；调用方令牌只取消本次等待，不取消运行。
+    /// Waiting for the run to enter the final state; the caller's token only cancels this wait and does not cancel the run.
     /// </summary>
     Task<PuloniaTaskRunView> WaitForCompletionAsync(string runId, CancellationToken ct = default);
 
     /// <summary>
-    /// 显式取消排队或正在执行的运行，并等待当前执行器确认退出。
+    /// Explicitly cancels a queued or executing run and waits for the current executor to confirm exit.
     /// </summary>
     Task CancelAsync(string runId, CancellationToken ct = default);
 
     /// <summary>
-    /// 只发出取消、不等待执行器退出：排队请求直接转为已取消并归档，执行中的运行转为停止中；已结束的运行忽略。
-    /// 供跨实例取消（<c>pulonia.run.cancel</c>）使用，避免实例通信的响应等待运行结束。
+    /// Only issue cancellations and do not wait for the executor to exit: Queued requests are directly converted to canceled and archived, and running operations are converted to stopped; completed runs are ignored.
+    /// Used for cross-instance cancellation (<c>pulonia.run.cancel</c>) to avoid instance communication responses waiting for the end of the run.
     /// </summary>
-    /// <param name="runId">运行 ID。</param>
-    /// <param name="ct">取消令牌。</param>
-    /// <exception cref="KeyNotFoundException">运行不存在。</exception>
+    /// <param name="runId">Run ID. </param>
+    /// <param name="ct">Cancel token. </param>
+    /// <exception cref="KeyNotFoundException">Run does not exist. </exception>
     Task RequestCancelAsync(string runId, CancellationToken ct = default);
 
     /// <summary>
-    /// 沿用历史运行的固定快照继续未完成节点，或明确从指定节点开始；返回新运行 ID。
+    /// Continue to unfinished nodes using a fixed snapshot of the historical run, or start from a specified node explicitly; returns the new run ID.
     /// </summary>
     Task<string> ResumeAsync(string runId, string? startTaskAddress = null,
         bool allowUncertainReplay = false, CancellationToken ct = default);
 
-    // 完成记录属于账户进度：读取、清除与变化通知见 IPuloniaAccountService。
+    // Completion records belong to account progress: read, clear and change notifications see IPuloniaAccountService.
 
     /// <summary>
-    /// 按已保存计划的当前配置预测一次运行：与提交相同地准备快照，但不入队、不写运行状态。
-    /// 每个叶子给出执行、禁用、因路线 CD 跳过或本次重复的预测，运行到节点时仍会重新判定。
-    /// 读取哪个账户的完成记录：<paramref name="accountId"/> 不为空时为该账户；否则计划指定账户时为该账户，
-    /// 跟随当前账户时为本实例的当前账户，未确定时退回账户列表第一个并在结果中说明。日切按该账户的服务器时区。
+    /// Predict a run with the current configuration of the saved plan: prepare the snapshot as for commit, but without enqueueing or writing run status.
+    /// Each leaf gives predictions of execution, disablement, skipping due to route CD, or repetition this time, and will still be re-determined when running to the node.
+    /// Read the completion record of which account: <paramref name="accountId"/> If it is not empty, it will be this account; otherwise, if you plan to specify an account, this account will be
+    /// When following the current account, it is the current account of this instance. If it is not determined, it returns to the first account in the list and explains it in the result. The day is cut according to the server time zone of the account.
     /// </summary>
-    /// <param name="request">运行请求。</param>
-    /// <param name="accountId">界面临时切换查看的账户 ID；为空时按计划的运行账户设置选择。</param>
-    /// <param name="ct">取消令牌。</param>
+    /// <param name="request">Run the request. </param>
+    /// <param name="accountId">The interface temporarily switches the account ID to be viewed; when it is empty, it is selected according to the planned running account settings. </param>
+    /// <param name="ct">Cancel token. </param>
     Task<PuloniaTaskRunPreview> PreviewAsync(PuloniaTaskRequest request, string? accountId = null, CancellationToken ct = default);
 
     /// <summary>
-    /// 按当前计划检查定时触发器并提交到点的请求；每次恢复只合并仍可延迟启动的最新一次，不补跑整段离线历史。
+    /// Check the timing trigger according to the current plan and submit the request to the point; each recovery only merges the latest one that can still be delayed, and does not make up for the entire offline history.
     /// </summary>
-    /// <param name="plans">当前全部可读取的计划；不在其中的计划或定时触发器的游标会被剔除，调用方不能只传部分计划。</param>
-    /// <param name="unreadablePlanIds">本轮读取失败的计划 ID，其游标与反馈保留不动；为空表示没有读取失败的计划。</param>
-    /// <param name="ct">取消信号。</param>
+    /// <param name="plans">All currently readable plans; cursors of plans or timed triggers that are not among them will be removed, and the caller cannot pass only part of the plan. </param>
+    /// <param name="unreadablePlanIds">The plan ID that failed to read in this round, its cursor and feedback remain unchanged; empty means there is no plan that failed to read. </param>
+    /// <param name="ct">Cancel signal. </param>
     Task CheckTriggersAsync(IReadOnlyList<PuloniaTaskPlan> plans, IReadOnlyCollection<string>? unreadablePlanIds = null,
         CancellationToken ct = default);
 
     /// <summary>
-    /// 处理一次热键触发：与定时触发使用相同准入和忙碌策略，1 秒内重复按下只算一次，不写调度游标。
+    /// Handle hotkey trigger once: use the same admission and busy policy as timed trigger. Repeated pressing within 1 second will only be counted once, and the scheduling cursor will not be written.
     /// </summary>
-    /// <param name="planId">热键所属计划 ID。</param>
-    /// <param name="triggerId">热键触发器 ID。</param>
-    /// <param name="ct">取消信号。</param>
+    /// <param name="planId">The plan ID to which the hotkey belongs. </param>
+    /// <param name="triggerId">Hotkey trigger ID. </param>
+    /// <param name="ct">Cancel signal. </param>
     Task FireHotkeyAsync(string planId, string triggerId, CancellationToken ct = default);
 
     /// <summary>
-    /// 取得各启用触发器最近一次处理结果的独立副本；关联运行的状态与消息按当前运行记录读取。
+    /// Obtain an independent copy of the latest processing results of each enabled trigger; the status and messages of the associated runs are read according to the current run record.
     /// </summary>
     IReadOnlyList<PuloniaTaskTriggerStatus> GetTriggerStatuses();
 }

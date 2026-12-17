@@ -12,39 +12,39 @@ namespace BetterGenshinImpact.GameTask.Model
     public class SystemInfo : ISystemInfo
     {
         /// <summary>
-        /// 当前捕获窗口区域；设置新区域时同步刷新所有分辨率派生数据
+        /// Current capture window area; all resolution-derived data is refreshed synchronously when setting a new area
         /// </summary>
         private RECT _captureAreaRect;
 
         /// <summary>
-        /// 显示器分辨率 无缩放
+        /// Monitor resolution No scaling
         /// </summary>
         public Size DisplaySize { get; }
 
         /// <summary>
-        /// 游戏窗口内分辨率
+        /// In-game window resolution
         /// </summary>
         public RECT GameScreenSize { get; private set; }
 
         /// <summary>
-        /// 以1080P为标准的素材缩放比例,不会大于1
-        /// 与 ZoomOutMax1080PRatio 相等
+        /// The material scaling ratio based on 1080P as the standard will not be greater than 1
+        /// Equivalent to ZoomOutMax1080PRatio
         /// </summary>
         public double AssetScale { get; private set; } = 1;
 
         /// <summary>
-        /// 游戏区域比1080P缩小的比例
-        /// 最大值为1
+        /// The game area is reduced compared to 1080P
+        /// The maximum value is 1
         /// </summary>
         public double ZoomOutMax1080PRatio { get; private set; } = 1;
 
         /// <summary>
-        /// 捕获游戏区域缩放至1080P的比例
+        /// Capture game area scaled to 1080P
         /// </summary>
         public double ScaleTo1080PRatio { get; private set; }
 
         /// <summary>
-        /// 捕获窗口区域 和实际游戏画面一致
+        /// The capture window area is consistent with the actual game screen
         /// CaptureAreaRect = GameScreenSize or GameWindowRect
         /// </summary>
         public RECT CaptureAreaRect
@@ -58,44 +58,44 @@ namespace BetterGenshinImpact.GameTask.Model
         }
 
         /// <summary>
-        /// 捕获窗口区域 大于1080P则为1920x1080
+        /// Capture window area is 1920x1080 if it is larger than 1080P
         /// </summary>
         public Rect ScaleMax1080PCaptureRect { get; set; }
 
         public DesktopRegion DesktopRectArea { get; }
 
         /// <summary>
-        /// 输入坐标缩放比例，绑定时由画面区域记录的快照
+        /// Enter the coordinate scaling ratio, the snapshot recorded by the screen area when binding
         /// </summary>
         public float DpiScale { get; }
 
-        /// <param name="viewport">游戏画面区域，由运行环境提供。最小化检查已在附着窗口时完成</param>
-        /// <param name="drawingBoard">运行环境借用的遮罩窗口绘制入口，截图区域树从根开始继承；为空时区域上的绘制不生效</param>
+        /// <param name="viewport">The game screen area is provided by the running environment. Minimization check is done when attaching window </param>
+        /// <param name="drawingBoard">The mask window drawing entry borrowed from the running environment, the screenshot area tree is inherited from the root; when it is empty, the drawing on the area will not take effect</param>
         public SystemInfo(GameViewport viewport, IMaskWindowDrawingBoard? drawingBoard = null)
         {
             DisplaySize = PrimaryScreen.WorkingArea;
             DesktopRectArea = new DesktopRegion(drawingBoard);
             DpiScale = viewport.DpiScale;
 
-            // 注意截图区域要和游戏窗口实际区域一致
+            // Note that the screenshot area must be consistent with the actual area of ​​the game window.
             CaptureAreaRect = viewport.ScreenRect;
             if (GameScreenSize.Width < 800 || GameScreenSize.Height < 600)
             {
-                throw new ArgumentException("游戏窗口分辨率不得小于 800x600 ！");
+                throw new ArgumentException("The game window resolution must be no less than 800x600!");
             }
         }
 
         /// <summary>
-        /// 根据当前捕获区域统一刷新游戏分辨率、素材缩放比例和归一化捕获区域
+        /// Unified refresh of game resolution, material scaling and normalized capture area based on current capture area
         /// </summary>
-        /// <param name="captureAreaRect">当前捕获窗口区域</param>
+        /// <param name="captureAreaRect">Current capture window area</param>
         private void RefreshResolutionData(RECT captureAreaRect)
         {
             GameScreenSize = new RECT(0, 0, captureAreaRect.Width, captureAreaRect.Height);
 
-            // 0.28 改动，素材缩放比例不可以超过 1，也就是图像识别时分辨率大于 1920x1080 的情况下直接进行缩放
-            // 取宽高相对于 1920x1080 的缩放比中的较小值，保持非 16:9 分辨率下的宽高比不失真
-            ScaleTo1080PRatio = Math.Min(GameScreenSize.Width / 1920d, GameScreenSize.Height / 1080d); // 1080P 为标准
+            // 0.28 changes, the material scaling ratio cannot exceed 1, that is, when the resolution of image recognition is greater than 1920x1080, it is scaled directly.
+            // Take the smaller value of the width and height relative to the scaling ratio of 1920x1080 to maintain the aspect ratio at non-16:9 resolutions without distortion.
+            ScaleTo1080PRatio = Math.Min(GameScreenSize.Width / 1920d, GameScreenSize.Height / 1080d); // 1080P as standard
             ZoomOutMax1080PRatio = Math.Min(ScaleTo1080PRatio, 1d);
             AssetScale = ZoomOutMax1080PRatio;
 

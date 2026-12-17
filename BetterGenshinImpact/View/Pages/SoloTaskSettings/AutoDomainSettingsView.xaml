@@ -5,22 +5,22 @@
                 <ResourceDictionary Source="SoloTaskSettingsResources.xaml"/>
                 <ResourceDictionary Source="/BetterGI;component/View/Controls/DomainSourceResources.xaml"/>
             </ResourceDictionary.MergedDictionaries>
-            <!-- 来源分组内的设置行：比外层设置行略紧凑。 -->
+            <!-- Settings rows within a source group: slightly more compact than outer settings rows. -->
             <Style x:Key="SourceRow" TargetType="Grid" BasedOn="{StaticResource SoloRow}">
                 <Setter Property="Margin" Value="16,8"/>
             </Style>
         </ResourceDictionary>
     </UserControl.Resources>
-    <!-- 自动秘境：沿用旧一条龙的秘境/树脂/分解卡片，字段绑定 auto_domain 参数；新一条龙不提供每周安排。 -->
-    <!-- 树脂设置已归入 resin_usage，入口卡片在第四层接入。 -->
-    <!-- Fluent 设置布局：单项设置独立成卡，强关联设置使用展开卡片及带分隔线的设置行。 -->
-    <!-- 秘境来源分为“跟随培养计划”和“指定秘境”，下方只显示所选来源下生效的设置。 -->
+    <!-- Automatic secret realm: The secret realm/resin/decomposition card of the old dragon is used, and the fields are bound to the auto_domain parameter; the new dragon does not provide weekly arrangements. -->
+    <!-- Resin settings have been classified into resin_usage, and the entry card is accessed on the fourth level. -->
+    <!-- Fluent settings layout: single settings are separated into independent cards, and strongly associated settings use expanded cards and setting rows with separators. -->
+    <!-- Secret realm sources are divided into "Following Training Plan" and "Specified Secret Realm". Only the settings that are effective under the selected source are displayed below. -->
     <StackPanel>
         <ui:CardControl Style="{StaticResource SoloCard}">
             <ui:CardControl.Header>
                 <StackPanel Margin="0,0,16,0">
-                    <ui:TextBlock FontTypography="Body" Text="战斗策略" TextWrapping="Wrap"/>
-                    <TextBlock Style="{StaticResource SoloDescription}" Text="选择此任务使用的秘境战斗策略。"/>
+                    <ui:TextBlock FontTypography="Body" Text="battle strategy" TextWrapping="Wrap"/>
+                    <TextBlock Style="{StaticResource SoloDescription}" Text="Select the rift combat strategy to use for this mission."/>
                 </StackPanel>
             </ui:CardControl.Header>
             <combat:CombatStrategyPicker Width="288" AllowedKinds="All" Strategy="{Binding StrategyName, Mode=TwoWay}"/>
@@ -28,8 +28,8 @@
         <ui:CardExpander Style="{StaticResource SoloExpander}" IsExpanded="True">
             <ui:CardExpander.Header>
                 <StackPanel Margin="0,0,16,0">
-                    <ui:TextBlock FontTypography="Body" Text="秘境配置" TextWrapping="Wrap"/>
-                    <TextBlock Style="{StaticResource SoloDescription}" Text="设置每次执行使用的队伍、秘境和奖励。"/>
+                    <ui:TextBlock FontTypography="Body" Text="Secret realm configuration" TextWrapping="Wrap"/>
+                    <TextBlock Style="{StaticResource SoloDescription}" Text="Set the teams, crypts and rewards used for each execution."/>
                 </StackPanel>
             </ui:CardExpander.Header>
             <StackPanel>
@@ -39,36 +39,36 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Margin="0,0,16,0">
-                        <ui:TextBlock FontTypography="Body" Text="队伍名称" TextWrapping="Wrap"/>
-                        <TextBlock Style="{StaticResource SoloDescription}" Text="填写游戏内的队伍名称；留空则不切换。"/>
+                        <ui:TextBlock FontTypography="Body" Text="Team name" TextWrapping="Wrap"/>
+                        <TextBlock Style="{StaticResource SoloDescription}" Text="Fill in the team name in the game; leave it blank to not switch."/>
                     </StackPanel>
                     <ContentControl Grid.Column="1" VerticalAlignment="Center" HorizontalContentAlignment="Right">
-                        <ui:TextBox Width="210" Text="{Binding PartyName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="留空则不切换队伍"/>
+                        <ui:TextBox Width="210" Text="{Binding PartyName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Leave empty to keep the current party"/>
                     </ContentControl>
                 </Grid>
                 <Separator Margin="20,0"/>
-                <!-- 秘境来源：跟随培养计划仍保存为 domain_name 的提升指南选项值 -->
+                <!-- Secret source: following the training plan is still saved as the promotion guide option value of domain_name -->
                 <Grid Style="{StaticResource SoloRow}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Margin="0,0,16,0">
-                        <ui:TextBlock FontTypography="Body" Text="秘境来源" TextWrapping="Wrap"/>
-                        <TextBlock Style="{StaticResource SoloDescription}" Text="按游戏内养成计划，从提升指南中选择秘境。"
+                        <ui:TextBlock FontTypography="Body" Text="Source of secret realm" TextWrapping="Wrap"/>
+                        <TextBlock Style="{StaticResource SoloDescription}" Text="According to the in-game development plan, select the secret realm from the improvement guide."
                                    Visibility="{Binding DomainSource.IsTrainingPlan, Mode=OneWay, Converter={StaticResource SoloVisibility}}"/>
-                        <TextBlock Style="{StaticResource SoloDescription}" Text="传送到选定的秘境刷取。"
+                        <TextBlock Style="{StaticResource SoloDescription}" Text="Teleport to the selected secret realm to collect."
                                    Visibility="{Binding DomainSource.IsManualDomain, Mode=OneWay, Converter={StaticResource SoloVisibility}}"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <RadioButton Style="{StaticResource DomainSourceRadio}" Margin="0" Content="跟随培养计划"
-                                     IsChecked="{Binding DomainSource.IsTrainingPlan, Mode=TwoWay}" AutomationProperties.Name="秘境来源：跟随培养计划"/>
-                        <RadioButton Style="{StaticResource DomainSourceRadio}" Content="指定秘境"
-                                     IsChecked="{Binding DomainSource.IsManualDomain, Mode=TwoWay}" AutomationProperties.Name="秘境来源：指定秘境"/>
+                        <RadioButton Style="{StaticResource DomainSourceRadio}" Margin="0" Content="Follow the training plan"
+                                     IsChecked="{Binding DomainSource.IsTrainingPlan, Mode=TwoWay}" AutomationProperties.Name="Source of secret realm: follow the training plan"/>
+                        <RadioButton Style="{StaticResource DomainSourceRadio}" Content="designated secret realm"
+                                     IsChecked="{Binding DomainSource.IsManualDomain, Mode=TwoWay}" AutomationProperties.Name="Source of secret realm: designated secret realm"/>
                     </StackPanel>
                 </Grid>
 
-                <!-- 指定秘境：只列出秘境的选择框与周日奖励序号 -->
+                <!-- Specified Secret Realm: Only the selection box and Sunday reward serial number of the Secret Realm are listed -->
                 <Border Margin="20,0,20,12" Style="{StaticResource DomainSourceGroup}"
                         Visibility="{Binding DomainSource.IsManualDomain, Mode=OneWay, Converter={StaticResource SoloVisibility}}">
                     <StackPanel>
@@ -78,8 +78,8 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Margin="0,0,16,0">
-                                <ui:TextBlock FontTypography="Body" Text="秘境" TextWrapping="Wrap"/>
-                                <TextBlock Style="{StaticResource SoloDescription}" Text="选择要刷取的秘境。"/>
+                                <ui:TextBlock FontTypography="Body" Text="Domain" TextWrapping="Wrap"/>
+                                <TextBlock Style="{StaticResource SoloDescription}" Text="Select the secret realm you want to farm."/>
                             </StackPanel>
                             <ContentControl Grid.Column="1" VerticalAlignment="Center" HorizontalContentAlignment="Right">
                                 <vio:CascadingComboBox Width="210" behavior:DomainCascadingComboBoxBehavior.ClearValue="{Binding DomainName, Mode=TwoWay}" behavior:DomainCascadingComboBoxBehavior.UseFullLabelsWhenOpen="True" ItemsSource="{x:Static helpers:DomainCascadingItems.Items}" SelectedCascadingItem="{Binding DomainName, Mode=TwoWay, Converter={StaticResource DomainNameConverter}}"/>
@@ -92,8 +92,8 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Margin="0,0,16,0">
-                                <ui:TextBlock FontTypography="Body" Text="周日或限时奖励" TextWrapping="Wrap"/>
-                                <TextBlock Style="{StaticResource SoloDescription}" Text="按游戏内从左到右的顺序选择奖励。"/>
+                                <ui:TextBlock FontTypography="Body" Text="Sunday or limited time rewards" TextWrapping="Wrap"/>
+                                <TextBlock Style="{StaticResource SoloDescription}" Text="Select rewards in the order from left to right within the game."/>
                             </StackPanel>
                             <ContentControl Grid.Column="1" VerticalAlignment="Center" HorizontalContentAlignment="Right">
                                 <ComboBox Width="100" ItemsSource="{x:Static tasksVm:AutoDomainSettingsViewModel.SundayChoices}" SelectedItem="{Binding SundayValue, Mode=TwoWay}"/>
@@ -102,13 +102,13 @@
                     </StackPanel>
                 </Border>
 
-                <!-- 跟随培养计划：培养计划设置；缩进的设置只在按培养计划规划次数时生效 -->
+                <!-- Follow the training plan: training plan settings; the indentation setting only takes effect when planning the number of times according to the training plan -->
                 <Border Margin="20,0,20,12" Style="{StaticResource DomainSourceGroup}"
                         Visibility="{Binding DomainSource.IsTrainingPlan, Mode=OneWay, Converter={StaticResource SoloVisibility}}">
                     <StackPanel>
                         <StackPanel Margin="16,12,16,0">
-                            <ui:TextBlock FontTypography="BodyStrong" Text="培养计划设置" TextWrapping="Wrap"/>
-                            <TextBlock Style="{StaticResource SoloDescription}" Text="需求以游戏内养成计划为准，请先把要培养的角色加入养成计划。"/>
+                            <ui:TextBlock FontTypography="BodyStrong" Text="Training plan settings" TextWrapping="Wrap"/>
+                            <TextBlock Style="{StaticResource SoloDescription}" Text="The requirements are based on the in-game development plan. Please add the character you want to develop to the development plan first."/>
                         </StackPanel>
                         <Grid Style="{StaticResource SourceRow}">
                             <Grid.ColumnDefinitions>
@@ -116,14 +116,14 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Margin="0,0,16,0">
-                                <ui:TextBlock FontTypography="Body" Text="自动计算今日刷取次数" TextWrapping="Wrap"/>
-                                <TextBlock Style="{StaticResource SoloDescription}" Text="在秘境入口读取培养材料并计算次数，可连续刷多个秘境；关闭时只刷提升指南中的第一个秘境，下方缩进的设置不生效。"/>
+                                <ui:TextBlock FontTypography="Body" Text="Automatically calculate the number of withdrawals today" TextWrapping="Wrap"/>
+                                <TextBlock Style="{StaticResource SoloDescription}" Text="Read the cultivation materials at the entrance of the secret realm and calculate the number of times. Multiple secret realms can be refreshed continuously. When closed, only the first secret realm in the improvement guide will be refreshed, and the indented settings below will not take effect."/>
                             </StackPanel>
                             <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding TrainingGuideCalculateRunsEnabled, Mode=TwoWay}"
-                                             AutomationProperties.Name="自动计算今日刷取次数"/>
+                                             AutomationProperties.Name="Automatically calculate the number of withdrawals today"/>
                         </Grid>
 
-                        <!-- 只在按培养计划规划次数时使用的设置 -->
+                        <!-- Settings used only when planning times according to training plan -->
                         <Border Style="{StaticResource DomainSourceDependent}" IsEnabled="{Binding IsTrainingGuidePlanning, Mode=OneWay}">
                             <StackPanel>
                                 <Grid Style="{StaticResource SourceRow}">
@@ -132,31 +132,31 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Margin="0,0,16,0">
-                                        <ui:TextBlock FontTypography="Body" Text="刷取偏好" TextWrapping="Wrap"/>
-                                        <TextBlock Style="{StaticResource SoloDescription}" Text="适量刷取依靠合成天赋收益补足材料；充分刷取直到满足养成计划需求。"/>
+                                        <ui:TextBlock FontTypography="Body" Text="Swipe preferences" TextWrapping="Wrap"/>
+                                        <TextBlock Style="{StaticResource SoloDescription}" Text="Use an appropriate amount of brushing to replenish materials by relying on synthetic talent income; fully brush until the needs of the development plan are met."/>
                                     </StackPanel>
                                     <ComboBox Grid.Column="1" Width="210" VerticalAlignment="Center" SelectedIndex="{Binding TrainingGuideRunPreference, Mode=TwoWay}"
-                                              AutomationProperties.Name="刷取偏好">
-                                        <ComboBoxItem Content="适量刷取"/>
-                                        <ComboBoxItem Content="充分刷取"/>
+                                              AutomationProperties.Name="Swipe preferences">
+                                        <ComboBoxItem Content="Apply appropriate amount"/>
+                                        <ComboBoxItem Content="Fully brushed"/>
                                     </ComboBox>
                                 </Grid>
                                 <Separator Margin="16,0"/>
-                                <!-- 充分刷取时任务固定按 0% 预留，此项不生效 -->
+                                <!-- When fully brushed, the task will be reserved at 0%, and this will not take effect. -->
                                 <Grid Style="{StaticResource SourceRow}" IsEnabled="{Binding IsTrainingGuideReservePercentEditable, Mode=OneWay}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Margin="0,0,16,0">
-                                        <ui:TextBlock FontTypography="Body" Text="合成收益预留率" TextWrapping="Wrap"/>
-                                        <TextBlock Style="{StaticResource SoloDescription}" Text="适量刷取时为合成额外收益预留的比例，默认 7%，范围 0%～20%；数值越高刷取次数越少，也更可能需要补刷。"/>
+                                        <ui:TextBlock FontTypography="Body" Text="Synthetic revenue retention rate" TextWrapping="Wrap"/>
+                                        <TextBlock Style="{StaticResource SoloDescription}" Text="The proportion reserved for the synthesis of additional income when brushing appropriately, the default is 7%, the range is 0% to 20%; the higher the value, the fewer the number of brushes, and the more likely it is that additional brushes will be needed."/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                         <ui:NumberBox Width="130" Minimum="0" Maximum="20" MaxDecimalPlaces="0" SmallChange="1" LargeChange="5"
                                                       ClearButtonEnabled="False" SpinButtonPlacementMode="Inline" ValidationMode="InvalidInputOverwritten"
                                                       Value="{Binding TrainingGuideCraftingBonusReservePercent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                      AutomationProperties.Name="合成收益预留率"/>
+                                                      AutomationProperties.Name="Synthetic revenue retention rate"/>
                                         <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Text="%"/>
                                     </StackPanel>
                                 </Grid>
@@ -167,11 +167,11 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Margin="0,0,16,0">
-                                        <ui:TextBlock FontTypography="Body" Text="按领奖结果更新养成库存" TextWrapping="Wrap"/>
-                                        <TextBlock Style="{StaticResource SoloDescription}" Text="每轮领奖后识别奖励并更新库存，动态调整刷取次数；需要 1920×1080 分辨率。"/>
+                                        <ui:TextBlock FontTypography="Body" Text="Update the development inventory according to the award results" TextWrapping="Wrap"/>
+                                        <TextBlock Style="{StaticResource SoloDescription}" Text="Identify rewards and update inventory after each round of rewards, and dynamically adjust the number of draws; requires 1920×1080 resolution."/>
                                     </StackPanel>
                                     <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding TrainingGuideRewardRecognitionEnabled, Mode=TwoWay}"
-                                                     AutomationProperties.Name="按领奖结果更新养成库存"/>
+                                                     AutomationProperties.Name="Update the development inventory according to the award results"/>
                                 </Grid>
                                 <Grid Style="{StaticResource SourceRow}" Margin="32,0,16,8" IsEnabled="{Binding TrainingGuideRewardRecognitionEnabled, Mode=OneWay}">
                                     <Grid.ColumnDefinitions>
@@ -179,11 +179,11 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Margin="0,0,16,0">
-                                        <ui:TextBlock FontTypography="Body" Text="识别失败时按固定预算继续" TextWrapping="Wrap"/>
-                                        <TextBlock Style="{StaticResource SoloDescription}" Text="关闭时奖励识别失败即结束任务；开启后当前材料按首次估算的树脂预算继续。"/>
+                                        <ui:TextBlock FontTypography="Body" Text="Continue with a fixed budget if recognition fails" TextWrapping="Wrap"/>
+                                        <TextBlock Style="{StaticResource SoloDescription}" Text="When it is turned off, the task will end if the reward recognition fails; when it is turned on, the current material will continue according to the first estimated resin budget."/>
                                     </StackPanel>
                                     <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding TrainingGuideRewardFailureBudgetEnabled, Mode=TwoWay}"
-                                                     AutomationProperties.Name="识别失败时按固定预算继续"/>
+                                                     AutomationProperties.Name="Continue with a fixed budget if recognition fails"/>
                                 </Grid>
                                 <Separator Margin="16,0"/>
                                 <Grid Style="{StaticResource SourceRow}">
@@ -192,8 +192,8 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Margin="0,0,16,0">
-                                        <ui:TextBlock FontTypography="Body" Text="备选秘境" TextWrapping="Wrap"/>
-                                        <TextBlock Style="{StaticResource SoloDescription}" Text="养成需求全部完成或没有可刷秘境时，用剩余树脂刷取；留空则保留剩余树脂。"/>
+                                        <ui:TextBlock FontTypography="Body" Text="Alternative secret realm" TextWrapping="Wrap"/>
+                                        <TextBlock Style="{StaticResource SoloDescription}" Text="When all development requirements are completed or there are no secret realms to be brushed, the remaining resin will be used to brush it; if left blank, the remaining resin will be retained."/>
                                     </StackPanel>
                                     <ContentControl Grid.Column="1" VerticalAlignment="Center" HorizontalContentAlignment="Right">
                                         <vio:CascadingComboBox Width="210" behavior:DomainCascadingComboBoxBehavior.ClearValue="{Binding TrainingGuideFallbackDomainName, Mode=TwoWay}" behavior:DomainCascadingComboBoxBehavior.UseFullLabelsWhenOpen="True" ItemsSource="{x:Static training:TrainingGuideDomainOptions.Items}" SelectedCascadingItem="{Binding TrainingGuideFallbackDomainName, Mode=TwoWay, Converter={StaticResource DomainNameConverter}}"/>
@@ -205,8 +205,8 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Margin="0,0,16,0">
-                                        <ui:TextBlock FontTypography="Body" Text="备选秘境的周日或限时奖励" TextWrapping="Wrap"/>
-                                        <TextBlock Style="{StaticResource SoloDescription}" Text="备选秘境在周日或限时全开时领取的奖励序号。"/>
+                                        <ui:TextBlock FontTypography="Body" Text="Sunday or limited-time rewards for alternative secrets" TextWrapping="Wrap"/>
+                                        <TextBlock Style="{StaticResource SoloDescription}" Text="The reward serial number for the optional secret realm to be collected on Sunday or when it is fully opened for a limited time."/>
                                     </StackPanel>
                                     <ContentControl Grid.Column="1" VerticalAlignment="Center" HorizontalContentAlignment="Right">
                                         <ComboBox Width="100" ItemsSource="{x:Static tasksVm:AutoDomainSettingsViewModel.SundayChoices}" SelectedItem="{Binding TrainingGuideFallbackSundayValue, Mode=TwoWay}"/>
@@ -222,34 +222,34 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Margin="0,0,16,0">
-                                <ui:TextBlock FontTypography="Body" Text="低冒险等阶适配" TextWrapping="Wrap"/>
-                                <TextBlock Style="{StaticResource SoloDescription}" Text="冒险等阶较低时检查入口是否解锁，并自动降低难度。"/>
+                                <ui:TextBlock FontTypography="Body" Text="Low adventure level adaptation" TextWrapping="Wrap"/>
+                                <TextBlock Style="{StaticResource SoloDescription}" Text="When the adventure level is low, check whether the entrance is unlocked and automatically reduce the difficulty."/>
                             </StackPanel>
                             <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding TrainingGuideLowArAdaptationEnabled, Mode=TwoWay}"
-                                             AutomationProperties.Name="低冒险等阶适配"/>
+                                             AutomationProperties.Name="Low adventure level adaptation"/>
                         </Grid>
 
-                        <!-- 开发者工具：诊断记录与供脚本调试的自定义培养目标 -->
+                        <!-- Developer Tools: Diagnostic logging and custom training targets for script debugging -->
                         <Separator Margin="16,0"/>
-                        <ui:TextBlock Margin="16,12,16,0" FontTypography="BodyStrong" Text="开发者工具"/>
+                        <ui:TextBlock Margin="16,12,16,0" FontTypography="BodyStrong" Text="Developer Tools"/>
                         <Grid Style="{StaticResource SourceRow}" IsEnabled="{Binding IsTrainingGuidePlanning, Mode=OneWay}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Margin="0,0,16,0">
-                                <ui:TextBlock FontTypography="Body" Text="培养计划详细诊断" TextWrapping="Wrap"/>
-                                <TextBlock Style="{StaticResource SoloDescription}" Text="排查问题时开启，下次任务生效；保存 OCR 原文、匹配分数、判断过程及诊断截图至 User/Diagnostics。"/>
+                                <ui:TextBlock FontTypography="Body" Text="Detailed diagnosis of culture plan" TextWrapping="Wrap"/>
+                                <TextBlock Style="{StaticResource SoloDescription}" Text="Turn it on when troubleshooting and it will take effect for the next task; save the original OCR text, matching score, judgment process and diagnosis screenshots to User/Diagnostics."/>
                             </StackPanel>
                             <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding TrainingGuideDiagnosticsEnabled, Mode=TwoWay}"
-                                             AutomationProperties.Name="培养计划详细诊断"/>
+                                             AutomationProperties.Name="Detailed diagnosis of culture plan"/>
                         </Grid>
                         <StackPanel Margin="16,8,16,16">
-                            <ui:TextBlock FontTypography="Body" Text="自定义培养目标" TextWrapping="Wrap"/>
+                            <ui:TextBlock FontTypography="Body" Text="Custom training goals" TextWrapping="Wrap"/>
                             <TextBlock Style="{StaticResource SoloDescription}"
-                                       Text="填写后按这里的目标库存刷取，不读取游戏内养成计划；留空则跟随养成计划。格式：[{&quot;material&quot;:&quot;材料完整名称&quot;,&quot;target&quot;:28}]"/>
-                            <ui:TextBox Margin="0,8,0,0" MinHeight="60" AcceptsReturn="True" TextWrapping="Wrap" PlaceholderText="留空则跟随养成计划"
-                                        Text="{Binding TrainingTargetsJson, Mode=TwoWay}" AutomationProperties.Name="自定义培养目标"/>
+                                       Text="After filling in, press the target inventory here to swipe, and the in-game development plan will not be read; leaving it blank will follow the development plan. Format: [{&quot;material&quot;:&quot;材料完整名称&quot;,&quot;target&quot;:28}]"/>
+                            <ui:TextBox Margin="0,8,0,0" MinHeight="60" AcceptsReturn="True" TextWrapping="Wrap" PlaceholderText="Leave blank to follow the development plan"
+                                        Text="{Binding TrainingTargetsJson, Mode=TwoWay}" AutomationProperties.Name="Custom training goals"/>
                         </StackPanel>
                     </StackPanel>
                 </Border>
@@ -258,14 +258,14 @@
         <ui:CardControl Style="{StaticResource SoloCard}">
             <ui:CardControl.Header>
                 <StackPanel Margin="0,0,16,0">
-                    <ui:TextBlock FontTypography="Body" Text="树脂使用" TextWrapping="Wrap" />
+                    <ui:TextBlock FontTypography="Body" Text="Resin usage" TextWrapping="Wrap" />
                     <ContentControl Content="{Binding Resin, Mode=OneWay}" ContentTemplate="{StaticResource ResinUsageSummaryTemplate}"
                                     Margin="0,4,0,0" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                     HorizontalContentAlignment="Stretch" Focusable="False" />
                 </StackPanel>
             </ui:CardControl.Header>
-            <ui:Button Content="设置" MinWidth="88" Command="{Binding Resin.EditCommand, Mode=OneWay}"
-                       AutomationProperties.Name="设置树脂使用" ToolTip="{Binding Resin.Summary, Mode=OneWay}" />
+            <ui:Button Content="Settings" MinWidth="88" Command="{Binding Resin.EditCommand, Mode=OneWay}"
+                       AutomationProperties.Name="Set up resin to use" ToolTip="{Binding Resin.Summary, Mode=OneWay}" />
         </ui:CardControl>
         <ui:CardExpander Style="{StaticResource SoloExpander}">
             <ui:CardExpander.Header>
@@ -275,8 +275,8 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Margin="0,0,16,0">
-                        <ui:TextBlock FontTypography="Body" Text="结束后分解圣遗物" TextWrapping="Wrap"/>
-                        <TextBlock Style="{StaticResource SoloDescription}" Text="开启后按指定最高星级分解，避免背包占满。"/>
+                        <ui:TextBlock FontTypography="Body" Text="Decompose the holy relic after the end" TextWrapping="Wrap"/>
+                        <TextBlock Style="{StaticResource SoloDescription}" Text="After opening, it will be decomposed according to the specified highest star rating to avoid filling up the backpack."/>
                     </StackPanel>
                     <ui:ToggleSwitch Grid.Column="1" Margin="12,0,16,0" IsChecked="{Binding AutoArtifactSalvage, Mode=TwoWay}"/>
                 </Grid>
@@ -288,8 +288,8 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Margin="0,0,16,0">
-                        <ui:TextBlock FontTypography="Body" Text="最高星级" TextWrapping="Wrap"/>
-                        <TextBlock Style="{StaticResource SoloDescription}" Text="只分解不高于此星级的圣遗物。"/>
+                        <ui:TextBlock FontTypography="Body" Text="highest star rating" TextWrapping="Wrap"/>
+                        <TextBlock Style="{StaticResource SoloDescription}" Text="Only relics that are not higher than this star level will be decomposed."/>
                     </StackPanel>
                     <ContentControl Grid.Column="1" VerticalAlignment="Center" HorizontalContentAlignment="Right">
                         <ComboBox Width="100" ItemsSource="{x:Static tasksVm:AutoDomainSettingsViewModel.ArtifactStarChoices}" SelectedItem="{Binding MaxArtifactStar, Mode=TwoWay}"/>
@@ -300,8 +300,8 @@
         <ui:CardControl Style="{StaticResource SoloCard}">
             <ui:CardControl.Header>
                 <StackPanel Margin="0,0,16,0">
-                    <ui:TextBlock FontTypography="Body" Text="奖励识别" TextWrapping="Wrap"/>
-                    <TextBlock Style="{StaticResource SoloDescription}" Text="每轮领奖后识别奖励名称与数量，测试功能，如有问题请提交截图反馈。"/>
+                    <ui:TextBlock FontTypography="Body" Text="reward recognition" TextWrapping="Wrap"/>
+                    <TextBlock Style="{StaticResource SoloDescription}" Text="After receiving the prize in each round, identify the name and quantity of the reward, test the function, and submit screenshots for feedback if you have any questions."/>
                 </StackPanel>
             </ui:CardControl.Header>
             <ui:ToggleSwitch IsChecked="{Binding RewardRecognitionEnabled, Mode=TwoWay}"/>

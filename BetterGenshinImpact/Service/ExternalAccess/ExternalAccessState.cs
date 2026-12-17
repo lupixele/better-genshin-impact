@@ -3,48 +3,48 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace BetterGenshinImpact.Service.ExternalAccess;
 
 /// <summary>
-/// 外部访问服务生命周期状态。
+/// External access service life cycle status.
 /// </summary>
 public enum ExternalAccessServiceStatus
 {
-    /// <summary>全部外部访问能力均未启用。</summary>
+    /// <summary>All external access capabilities are not enabled. </summary>
     Disabled,
 
-    /// <summary>服务正在启动。</summary>
+    /// <summary>Service is starting. </summary>
     Starting,
 
-    /// <summary>服务正在运行。</summary>
+    /// The <summary> service is running. </summary>
     Running,
 
-    /// <summary>服务启动或运行失败。</summary>
+    /// <summary>The service failed to start or run. </summary>
     Failed,
 
-    /// <summary>服务已停止。</summary>
+    /// <summary>Service has stopped. </summary>
     Stopped
 }
 
 /// <summary>
-/// 向设置页面公开外部访问服务的只读运行状态。
+/// Exposes the read-only running state of the externally accessible service to the settings page.
 /// </summary>
 public sealed class ExternalAccessState : ObservableObject
 {
     /// <summary>
-    /// 当前生命周期状态。
+    /// Current life cycle status.
     /// </summary>
     private ExternalAccessServiceStatus _status = ExternalAccessServiceStatus.Disabled;
 
     /// <summary>
-    /// 当前状态的补充说明。
+    /// Additional description of current status.
     /// </summary>
-    private string _message = "外部访问服务未启用";
+    private string _message = "External access service is not enabled";
 
     /// <summary>
-    /// 当前服务监听地址。
+    /// Current service listening address.
     /// </summary>
-    private string _address = "未启动";
+    private string _address = "Not started";
 
     /// <summary>
-    /// 当前生命周期状态。
+    /// Current life cycle status.
     /// </summary>
     public ExternalAccessServiceStatus Status
     {
@@ -59,20 +59,20 @@ public sealed class ExternalAccessState : ObservableObject
     }
 
     /// <summary>
-    /// 当前状态的本地化展示文本。
+    /// Localized display text for the current state.
     /// </summary>
     public string StatusText => Status switch
     {
-        ExternalAccessServiceStatus.Disabled => "未启用",
-        ExternalAccessServiceStatus.Starting => "正在启动",
-        ExternalAccessServiceStatus.Running => "运行中",
-        ExternalAccessServiceStatus.Failed => "启动失败",
-        ExternalAccessServiceStatus.Stopped => "已停止",
-        _ => "未知"
+        ExternalAccessServiceStatus.Disabled => "Not enabled",
+        ExternalAccessServiceStatus.Starting => "Starting",
+        ExternalAccessServiceStatus.Running => "Running",
+        ExternalAccessServiceStatus.Failed => "Startup failed",
+        ExternalAccessServiceStatus.Stopped => "Stopped",
+        _ => "unknown"
     };
 
     /// <summary>
-    /// 当前状态的补充说明。
+    /// Additional description of current status.
     /// </summary>
     public string Message
     {
@@ -81,7 +81,7 @@ public sealed class ExternalAccessState : ObservableObject
     }
 
     /// <summary>
-    /// 当前服务监听地址。
+    /// Current service listening address.
     /// </summary>
     public string Address
     {
@@ -90,11 +90,11 @@ public sealed class ExternalAccessState : ObservableObject
     }
 
     /// <summary>
-    /// 原子更新设置页面展示的服务状态。
+    /// The service status displayed on the atomic update settings page.
     /// </summary>
-    /// <param name="status">新的生命周期状态。</param>
-    /// <param name="message">状态补充说明。</param>
-    /// <param name="address">当前监听地址。</param>
+    /// <param name="status">New lifecycle state. </param>
+    /// <param name="message">Additional description of status. </param>
+    /// <param name="address">Current listening address. </param>
     public void Update(ExternalAccessServiceStatus status, string message, string address)
     {
         Status = status;

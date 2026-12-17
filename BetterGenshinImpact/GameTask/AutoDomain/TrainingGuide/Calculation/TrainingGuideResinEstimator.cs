@@ -1,10 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
 namespace BetterGenshinImpact.GameTask.AutoDomain.TrainingGuide;
 
-/// <summary>按入口实际读取的材料估算树脂；可传入该难度的每20体期望，不推算未读取的高级需求。</summary>
+/// <summary>The resin is estimated based on the material actually read at the entrance; every 20 body expectations of this difficulty can be passed in, and unread high-level requirements will not be calculated. </summary>
 public static class TrainingGuideResinEstimator
 {
     public static int? Estimate(IReadOnlyList<TrainingGuideMaterialReading> readings, int reservePercent,
@@ -27,7 +27,7 @@ public static class TrainingGuideResinEstimator
         if (expectedDropsPer20 != null)
         {
             if (expectedDropsPer20.Count != drops.Length || expectedDropsPer20.Any(value => value < 0))
-                throw new ArgumentException("掉落期望与材料等级不匹配", nameof(expectedDropsPer20));
+                throw new ArgumentException("Drop expectation does not match material level", nameof(expectedDropsPer20));
             drops = expectedDropsPer20.ToArray();
         }
         var calculationLevels = levels.Select((level, tier) => new TrainingGuideMaterialLevel(

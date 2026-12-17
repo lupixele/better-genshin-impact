@@ -18,43 +18,43 @@ using Microsoft.Win32;
 namespace BetterGenshinImpact.ViewModel.Pages;
 
 /// <summary>
-/// 自动配音设置窗口的宿主模型，“引擎与声线”“角色”“识别”“高级”四页共用同一实例。
-/// 应用级单例：关闭窗口后保留未保存草稿，退出守卫也通过它排空草稿；不拥有配音生命周期。
+/// The host model of the automatic dubbing settings window, "Engine and Voice", "Character", "Recognition" and "Advanced" pages share the same instance.
+/// Application-level singleton: retains unsaved drafts after closing the window, and also empties drafts through exit guard; does not have a dubbing life cycle.
 /// </summary>
 public partial class QuestVoiceSettingsViewModel : ViewModel
 {
-    /// <summary>应用级单例，设置窗口不拥有配音生命周期。</summary>
+    /// <summary>Application-level singleton, the settings window does not have a dubbing life cycle. </summary>
     private readonly QuestVoiceService _service;
-    /// <summary>资源与路径配置服务。</summary>
+    /// <summary>Resource and path configuration service. </summary>
     private readonly QuestVoiceSessionFactory _factory;
-    /// <summary>WPF 调度器只异步投递，避免与核心同步通知互锁。</summary>
+    /// <summary>The WPF scheduler only delivers asynchronously to avoid interlocking with core synchronous notifications. </summary>
     private readonly Dispatcher _dispatcher;
-    /// <summary>合并高频采样状态，UI 最多一个待处理通知。</summary>
+    /// <summary>Merge high-frequency sampling status, and the UI can have at most one pending notification. </summary>
     private int _updateQueued;
-    /// <summary>统一持久化配置，不另建保存按钮。</summary>
+    /// <summary>Unify the persistence configuration and do not create a separate save button. </summary>
     public QuestVoiceConfig Config { get; }
-    /// <summary>不可变状态快照，绑定全部使用 OneWay。</summary>
+    /// <summary>Immutable state snapshot, all bound using OneWay. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsConfigEditable))]
     private QuestVoiceStatus _status;
-    /// <summary>命令失败的具体诊断。</summary>
+    /// <summary>Specific diagnosis of command failure. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasCommandError))]
     private string _commandError = "";
-    /// <summary>试听或停止排空期间暂时冻结编辑；设置窗口打开时配音已暂停。</summary>
+    /// <summary> Temporarily freeze editing during audition or stop draining; dubbing is paused when the settings window is open. </summary>
     public bool IsConfigEditable => !Status.IsRunning && !Status.IsBusy;
-    /// <summary>是否存在需要显示的命令错误。</summary>
+    /// <summary>Whether there are any command errors that need to be displayed. </summary>
     public bool HasCommandError => !string.IsNullOrWhiteSpace(CommandError);
-    /// <summary>GPT-SoVITS 的连接与声线库设置。</summary>
+    /// <summary>GPT-SoVITS connection and voice library settings. </summary>
     public GptSovitsSettingsViewModel Gpt { get; }
-    /// <summary>4 个引擎：GPT-SoVITS 在前，其余引擎随后；★ 表示默认引擎。</summary>
+    /// <summary>4 engines: GPT-SoVITS first, followed by the rest; ★ indicates the default engine. </summary>
     public IReadOnlyList<QuestVoiceEngineEntry> Engines { get; }
-    /// <summary>正在编辑的引擎；与默认引擎在同一页可见。</summary>
+    /// <summary>The engine being edited; visible on the same page as the default engine. </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SetDefaultEngineCommand))]
     private QuestVoiceEngineEntry? _selectedEngine;
 
-    /// <summary>按现有约定构造注入；子模型由本模型创建并共享配置与服务。</summary>
+    /// <summary>Construct injection according to existing conventions; submodels are created by this model and share configuration and services. </summary>
     public QuestVoiceSettingsViewModel(AllConfig config, QuestVoiceService service, QuestVoiceSessionFactory factory,
         RoutingCatalogStore store)
     {
@@ -72,7 +72,7 @@ public partial class QuestVoiceSettingsViewModel : ViewModel
         ];
         Engines = new[] { new QuestVoiceEngineEntry(TtsProviderRegistry.GetInfo("gpt-sovits"), Gpt) }
             .Concat(others.Select(x => new QuestVoiceEngineEntry(x.Provider, x))).ToArray();
-        // 旧配置可能仍选中已移除的引擎；打开设置时持久化为安全默认值。
+        // Old configurations may still have the removed engine selected; persist to safe defaults when settings are opened.
         if (!TtsProviderRegistry.IsRegistered(Config.ProviderId)) Config.ProviderId = "gpt-sovits";
         Config.PropertyChanged += (_, e) =>
         {
@@ -82,7 +82,7 @@ public partial class QuestVoiceSettingsViewModel : ViewModel
         SelectedEngine = Engines.FirstOrDefault(x => x.IsDefault) ?? Engines[0];
     }
 
-    /// <summary>读取最新快照而不是排队时的旧快照，避免多线程事件倒序覆盖。</summary>
+    /// <summary>Read the latest snapshot instead of the old snapshot when queued to avoid reverse overwriting of multi-threaded events. </summary>
     private void OnServiceChanged(QuestVoiceStatus value)
     {
         if (_dispatcher.HasShutdownStarted || Interlocked.Exchange(ref _updateQueued, 1) != 0) return;
@@ -93,7 +93,7 @@ public partial class QuestVoiceSettingsViewModel : ViewModel
         }));
     }
 
-    /// <summary>切换编辑对象只使旧请求失效；进入 GPT-SoVITS 时选中第一条声线。</summary>
+    /// <summary>Switching the editing object only invalidates the old request; select the first voice line when entering GPT-SoVITS. </summary>
     partial void OnSelectedEngineChanged(QuestVoiceEngineEntry? oldValue, QuestVoiceEngineEntry? newValue)
     {
         (oldValue?.Settings as EngineSettingsViewModel)?.SetActive(false);
@@ -101,34 +101,34 @@ public partial class QuestVoiceSettingsViewModel : ViewModel
         if (newValue?.Settings is GptSovitsSettingsViewModel) _ = Gpt.SelectFirstProfileAsync();
     }
 
-    /// <summary>把正在编辑的引擎设为正式配音使用的默认引擎。</summary>
+    /// <summary>Set the engine you are editing as the default engine used for official dubbing. </summary>
     [RelayCommand(CanExecute = nameof(CanSetDefaultEngine))]
     private void SetDefaultEngine()
     {
         if (SelectedEngine is { } entry && IsConfigEditable) Config.ProviderId = entry.Provider.Id;
     }
 
-    /// <summary>当前引擎已是默认时不需要再设置。</summary>
+    /// <summary>When the current engine is already the default, no further settings are required. </summary>
     private bool CanSetDefaultEngine() => SelectedEngine is { IsDefault: false };
 
-    /// <summary>默认引擎变化时同步列表中的 ★ 标记。</summary>
+    /// <summary>The ★ mark in the synchronization list when the default engine changes. </summary>
     private void RefreshDefaultEngine()
     {
         foreach (var entry in Engines) entry.IsDefault = entry.Provider.Id == Config.ProviderId;
         SetDefaultEngineCommand.NotifyCanExecuteChanged();
     }
 
-    /// <summary>选择角色目录 JSON 文件。</summary>
+    /// <summary>Select the role directory JSON file. </summary>
     [RelayCommand]
     private void BrowseRoutingCatalog()
     {
-        if (PickFile("选择角色目录 JSON 文件", "JSON 配置文件 (*.json)|*.json|所有文件 (*.*)|*.*", Config.RoutingCatalogPath, useRelativeIfUnderStartup: true) is { } selected)
+        if (PickFile("Select role catalog JSON file", "JSON 配置文件 (*.json)|*.json|所有文件 (*.*)|*.*", Config.RoutingCatalogPath, useRelativeIfUnderStartup: true) is { } selected)
         {
             Config.RoutingCatalogPath = selected;
         }
     }
 
-    /// <summary>打开文件选择对话框；支持程序目录内路径规范化。</summary>
+    /// <summary>Open the file selection dialog box; supports path normalization within the program directory. </summary>
     internal static string? PickFile(string title, string filter, string? currentPath, bool useRelativeIfUnderStartup)
     {
         var dialog = new OpenFileDialog
@@ -151,7 +151,7 @@ public partial class QuestVoiceSettingsViewModel : ViewModel
         }
         catch
         {
-            // 忽略无效初始路径，使用系统默认目录打开对话框。
+            // Ignore invalid initial paths and use the system default directory to open the dialog box.
         }
 
         if (dialog.ShowDialog() != true) return null;
@@ -168,7 +168,7 @@ public partial class QuestVoiceSettingsViewModel : ViewModel
             }
             catch
             {
-                // 转换相对路径失败时直接保留完整路径。
+                // If the relative path conversion fails, the full path will be retained directly.
             }
         }
         return dialog.FileName;

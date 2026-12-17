@@ -8,16 +8,16 @@ using Xunit;
 namespace BetterGenshinImpact.UnitTest.CoreTests.RecognitionTests;
 
 /// <summary>
-///     ncnn 模型资源插件（id=ncnn_models）的验证：
-///     1) 打出的 zip 能被主程序插件宿主识别为兼容插件（空壳 entry dll 方案）；
-///     2) NcnnModelPaths 的类别提取与插件优先/回退路径解析正确。
-///     插件包不在仓库内时相关用例跳过，不阻塞常规测试。
+///     Verification of ncnn model resource plug-in (id=ncnn_models):
+///     1) The typed zip can be recognized as a compatible plug-in by the main program plug-in host (empty shell entry dll solution);
+///     2) The category extraction and plug-in priority/fallback path parsing of NcnnModelPaths are correct.
+///     When the plug-in package is not in the warehouse, the relevant use cases are skipped and regular tests are not blocked.
 /// </summary>
 [Collection("Sequential")]
 public class NcnnModelPluginTests
 {
-    /// <summary>插件包在工作区的固定产出位置；CI/其他机器没有时跳过。</summary>
-    /// <remarks>从测试 bin 目录（…/better-genshin-impact/Test/…/bin/x64/Debug/net10.0…）上溯 7 级到工作区根。</remarks>
+    /// <summary>The plug-in package has a fixed output position in the workspace; it will be skipped if there is no CI/other machine. </summary>
+    /// <remarks>Trace up 7 levels from the test bin directory (…/better-genshin-impact/Test/…/bin/x64/Debug/net10.0…) to the workspace root. </remarks>
     private static string PluginZip =>
         Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "..", "..",
             "bettergi-plugins", "artifacts", "ncnn_models-1.0.0.zip"));
@@ -26,7 +26,7 @@ public class NcnnModelPluginTests
     public void NcnnModelZip_IsRecognizedAsCompatiblePlugin()
     {
         var zip = PluginZip;
-        if (!File.Exists(zip)) return; // 插件包未构建，跳过
+        if (!File.Exists(zip)) return; // Plugin package not built, skipped
 
         var package = PluginPackageReader.Read(zip);
         Assert.Null(package.CompatibilityError);
@@ -39,7 +39,7 @@ public class NcnnModelPluginTests
     [Fact]
     public void YoloModelDirectory_MapsCategoryFromOnnxRelativePath()
     {
-        // 未安装插件时回退到 ONNX 同目录的 Ncnn 子目录
+        // When the plug-in is not installed, fall back to the Ncnn subdirectory in the same directory as ONNX.
         var world = NcnnModelPaths.YoloModelDirectory(BgiOnnxModel.BgiWorld);
         var expectedFallback = Path.Combine(Path.GetDirectoryName(BgiOnnxModel.BgiWorld.ModalPath) ?? ".", "Ncnn");
         Assert.Equal(Path.GetFullPath(expectedFallback), Path.GetFullPath(world));

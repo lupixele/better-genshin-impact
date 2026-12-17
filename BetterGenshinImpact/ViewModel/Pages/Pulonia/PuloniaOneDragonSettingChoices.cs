@@ -16,25 +16,25 @@ using Newtonsoft.Json.Linq;
 
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
-/// <summary>一条龙设置卡片的展示选项；只修饰界面副本，不改变执行器 Schema。</summary>
+/// <summary>Set card display options in one go; only modify the interface copy and do not change the executor Schema. </summary>
 internal static class PuloniaOneDragonSettingChoices
 {
     /// <summary>
-    /// 自动秘境的任务类型；与独立自动战斗一样允许选择自动连招。
+    /// The mission type of the automatic secret realm; it allows the selection of automatic combos just like independent automatic battles.
     /// </summary>
     private static readonly string DomainTaskType = PuloniaSoloTaskExecutor.ToTaskType(AutoDomainTask.TaskId);
 
     /// <summary>
-    /// 自动地脉花的任务类型；只有自动地脉花的国家使用地脉花国家列表。
+    /// Auto-Leyline quest type; only Auto-Leyline countries use the Leyline country list.
     /// </summary>
     private static readonly string LeyLineTaskType = PuloniaSoloTaskExecutor.ToTaskType(AutoLeyLineOutcropTask.TaskId);
 
-    /// <summary>为秘境、首领补充展示选项，为战斗策略与备选秘境标记专用选择器，并展开战斗对象。</summary>
+    /// <summary>Add display options for secret realms and bosses, mark special selectors for battle strategies and alternative secret realms, and expand combat objects. </summary>
     internal static JObject Decorate(string name, JObject schema, JToken? value, string taskType)
     {
         var result = (JObject)schema.DeepClone();
         var key = System.Text.Json.JsonNamingPolicy.SnakeCaseLower.ConvertName(name);
-        // 仅装饰界面 Schema，执行合同仍为封闭的嵌套 resin_usage 对象。
+        // Only the interface Schema is decorated, the execution contract remains a closed, nested resin_usage object.
         if (key == "resin_usage" && ResinUsageViewModelSupport.GetTask(taskType) is not null)
         {
             result["x-resin-usage"] = taskType;
@@ -47,8 +47,8 @@ internal static class PuloniaOneDragonSettingChoices
                 || taskType == PuloniaSoloTaskExecutor.ToTaskType(AutoFightEntryTask.TaskId)
                 ? CombatStrategyKind.All : CombatStrategyKind.WithoutCombo);
         }
-        // 备选秘境与自动秘境设置页一致，使用按国家分组的秘境选择框，只列出真实秘境。
-        // 体力计划的移涌活动秘境同样使用秘境选择框，只列出对应类型，并带“跟随培养计划 / 指定秘境”来源单选项；标记值为选项列表类型。
+        // The alternative secrets are consistent with the automatic secrets settings page, using the secrets selection box grouped by country, and only real secrets are listed.
+        // The migration activity secret realm of the physical strength plan also uses the secret realm selection box, only the corresponding types are listed, and there is a source single option of "Follow the training plan / designated secret realm"; the tag value is an option list type.
         var domainPicker = key switch
         {
             "training_guide_fallback_domain_name" => TrainingGuideDomainOptions.FallbackPicker,
@@ -67,37 +67,37 @@ internal static class PuloniaOneDragonSettingChoices
             "training_guide_fallback_sunday_selected_value" => ["", "1", "2", "3"],
             "boss_name" => ["", .. AutoBossData.SupportedBossNames],
             "country" when taskType == LeyLineTaskType => [.. TaskSettingsPageViewModel.LeyLineOutcropCountryList],
-            "ley_line_outcrop_type" => ["启示之花", "藏金之花"],
-            // 战斗策略使用独立字段形态，由选择控件扫描目录。
+            "ley_line_outcrop_type" => ["flower of revelation", "Hidden gold flower"],
+            // The combat strategy uses independent field form, and the directory is scanned by the selection control.
             "sunday_selected_value" => ["", "1", "2", "3"],
             "max_artifact_star" => ["1", "2", "3", "4"],
             _ => null
         };
         if (choices is not null)
         {
-            // 外部导入的暂不可用选项仍显示，用户可以主动选择替代项。
+            // Temporarily unavailable options for external imports are still displayed, and users can proactively select alternatives.
             result["enum"] = new JArray(choices.Concat(value?.Type == JTokenType.String ? [value.Value<string>()!] : Array.Empty<string>()).Distinct());
         }
         result["description"] = key switch
         {
-            "domain_name" => "选择要刷取的秘境。",
-            "boss_name" => "选择要讨伐的首领。",
-            "country" => "选择任务前往的国家。",
-            "party_name" or "team_name" or "team" or "fight_team_name" => "填写游戏内队伍名称，留空时使用当前队伍。",
-            "strategy_name" or "combat_strategy_path" => "选择当前任务使用的战斗策略。",
-            "boss_num" => "选择幽境危战中的首领序号（1—3）。",
-            "fight_config" or "finish_detect_config" => "展开设置当前任务的战斗与结束检测方式。",
-            "training_guide_run_preference" => "0：适量刷取，依靠合成天赋收益补足材料；1：充分刷取，直到满足养成计划需求。",
-            "training_guide_crafting_bonus_reserve_percent" => "适量刷取时为合成额外收益预留的比例，范围 0–20。",
-            "training_guide_reward_recognition_enabled" => "每轮领奖后识别奖励并更新库存，减少多刷；需要 1920×1080 分辨率。",
-            "training_guide_reward_failure_budget_enabled" => "奖励识别失败时按首次估算的预算继续，关闭时识别失败即结束。",
-            "training_guide_low_ar_adaptation_enabled" => "冒险等阶较低时检查入口是否解锁，并自动降低难度。",
-            "training_guide_fallback_domain_name" => "养成需求全部满足后，用剩余树脂刷取的秘境；留空则保留剩余树脂。",
-            "training_guide_fallback_sunday_selected_value" => "备选秘境在周日或限时全开时领取的奖励序号。",
-            // 移涌活动秘境的来源说明随单选项变化，见 PuloniaOneDragonParameterFieldViewModel.DomainSourceDescription
-            "material_overflow_domain_name" => "盛材移涌期间用原粹领取当天的双倍。",
-            "blessing_overflow_domain_name" => "祝圣移涌期间用原粹领取当天的双倍。",
-            _ => result.Value<string>("description") ?? "未修改的设置继续使用参数来源中的值。"
+            "domain_name" => "Select the secret realm you want to farm.",
+            "boss_name" => "Choose a leader to defeat.",
+            "country" => "Select the country to which the mission will go.",
+            "party_name" or "team_name" or "team" or "fight_team_name" => "Fill in the name of the team in the game. If left blank, use the current team.",
+            "strategy_name" or "combat_strategy_path" => "Select the combat strategy to use for the current mission.",
+            "boss_num" => "Select the boss number (1-3) in the Netherworld battle.",
+            "fight_config" or "finish_detect_config" => "Expand and set the combat and end detection methods of the current mission.",
+            "training_guide_run_preference" => "0: Draw an appropriate amount and rely on synthetic talent income to replenish materials; 1: Fully draw until the needs of the development plan are met.",
+            "training_guide_crafting_bonus_reserve_percent" => "The proportion reserved for synthesizing additional income when brushing appropriately, ranging from 0–20.",
+            "training_guide_reward_recognition_enabled" => "Identify rewards and update inventory after each round to reduce multiple brushing; requires 1920×1080 resolution.",
+            "training_guide_reward_failure_budget_enabled" => "If the reward recognition fails, it will continue based on the first estimated budget, and if the recognition fails when it is closed, it will end.",
+            "training_guide_low_ar_adaptation_enabled" => "When the adventure level is low, check whether the entrance is unlocked and automatically reduce the difficulty.",
+            "training_guide_fallback_domain_name" => "After all development requirements are met, use the remaining resin to obtain the secret realm; leave it blank to keep the remaining resin.",
+            "training_guide_fallback_sunday_selected_value" => "The reward serial number for the optional secret realm to be collected on Sunday or when it is fully opened for a limited time.",
+            // The source description of the moving secret realm changes with the single option, see PuloniaOneDragonParameterFieldViewModel.DomainSourceDescription
+            "material_overflow_domain_name" => "During the transfer period, you can use the essence to receive double the amount of the day.",
+            "blessing_overflow_domain_name" => "During the consecration period, use the essence to receive double the amount of the day.",
+            _ => result.Value<string>("description") ?? "Unmodified settings continue to use the values ​​from the parameter source."
         };
         if (value is JObject values && key != "settings")
         {
@@ -109,7 +109,7 @@ internal static class PuloniaOneDragonSettingChoices
         return result;
     }
 
-    /// <summary>只有值没有对象子 Schema 的额外参数，按现有 JSON 类型建立展示字段。</summary>
+    /// <summary>Only values ​​and no additional parameters of object sub-Schema, create display fields based on existing JSON types. </summary>
     private static JObject InferSchema(JToken value) => new()
     {
         ["type"] = value.Type switch
@@ -119,5 +119,5 @@ internal static class PuloniaOneDragonSettingChoices
         }
     };
 
-    // 策略目录统一由 CombatStrategyCatalog / CombatStrategyPicker 按需加载。
+    // The strategy catalog is loaded on demand by CombatStrategyCatalog / CombatStrategyPicker.
 }

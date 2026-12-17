@@ -10,22 +10,22 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.View.Windows.Pulonia;
 
 /// <summary>
-/// 新建 JS 任务后、插入任务树前编辑脚本设置：声明了 HTML 设置页时打开设置页面，否则按 settings_ui 打开基础表单。
-/// 任务计划和新一条龙的添加流程共用。
+/// After creating a new JS task and before inserting the task tree, edit the script settings: open the settings page when the HTML settings page is declared, otherwise press settings_ui to open the basic form.
+/// The task planning and new one-stop adding processes are the same.
 /// </summary>
 public static class PuloniaJavaScriptTaskCreationSettings
 {
-    /// <summary>提示框标题。</summary>
-    private const string DialogTitle = "脚本自定义设置";
+    /// <summary>Prompt box title. </summary>
+    private const string DialogTitle = "Script custom settings";
 
     /// <summary>
-    /// 编辑新任务的脚本设置，结果写入任务参数 settings。
+    /// Edit the script settings for a new task and write the results to the task parameter settings.
     /// </summary>
-    /// <param name="creation">创建弹窗的结果。</param>
-    /// <param name="resourceBaseDirectory">本地相对路径的能力资源根目录。</param>
-    /// <param name="basicFormEdited">创建弹窗是否已内嵌基础表单（新一条龙）；为 true 时没有 HTML 设置页就不再弹出基础表单。</param>
-    /// <param name="owner">所属窗口。</param>
-    /// <returns>是否继续添加任务；用户取消时为 false。</returns>
+    /// <param name="creation">The result of creating a pop-up window. </param>
+    /// <param name="resourceBaseDirectory">The local relative path to the capability resource root directory. </param>
+    /// <param name="basicFormEdited">Whether the basic form is embedded in the created pop-up window (new one-stop service); when it is true, the basic form will no longer pop up if there is no HTML settings page. </param>
+    /// The window to which <param name="owner"> belongs. </param>
+    /// <returns>Whether to continue adding tasks; false when the user cancels. </returns>
     public static async Task<bool> EditAsync(PuloniaTaskCreationResult creation, string? resourceBaseDirectory,
         bool basicFormEdited, Window owner)
     {
@@ -33,7 +33,7 @@ public static class PuloniaJavaScriptTaskCreationSettings
         var items = creation.JavaScriptSettingItems;
         if (creation.HasSettingsHtml)
         {
-            // 1. HTML 设置页：页面每次保存只写入草稿，关闭窗口后用最后一次保存的值添加任务
+            // 1. HTML settings page: Each time the page is saved, only a draft is written. After closing the window, the last saved value is used to add tasks.
             JObject? saved = null;
             string? reason;
             try
@@ -54,24 +54,24 @@ public static class PuloniaJavaScriptTaskCreationSettings
             if (reason is null)
             {
                 if (saved is null)
-                    return ThemedMessageBox.Question("设置页没有保存设置，仍然添加任务吗？", DialogTitle,
+                    return ThemedMessageBox.Question("The setting page does not save the settings. Do you still want to add the task?", DialogTitle,
                         MessageBoxButton.YesNo) == MessageBoxResult.Yes;
                 SetSettings(task, saved);
                 return true;
             }
 
-            // 2. 设置页打不开：没有基础表单时由用户决定是否添加，否则改用基础表单
+            // 2. The settings page cannot be opened: if there is no basic form, it is up to the user to decide whether to add it, otherwise the basic form will be used instead.
             if (items.Count == 0)
-                return ThemedMessageBox.Warning($"无法打开脚本设置页面：{reason}\n仍然添加任务吗？", DialogTitle,
+                return ThemedMessageBox.Warning($"Unable to open script settings page: {reason}\nAdd task anyway?", DialogTitle,
                     MessageBoxButton.YesNo) == MessageBoxResult.Yes;
-            ThemedMessageBox.Warning($"无法打开脚本设置页面：{reason}\n将改用基础设置表单。", DialogTitle);
+            ThemedMessageBox.Warning($"Unable to open the script settings page: {reason}\nThe basic settings form will be used instead.", DialogTitle);
         }
         else if (basicFormEdited || items.Count == 0)
         {
             return true;
         }
 
-        // 3. 基础表单：取消则不添加
+        // 3. Basic form: No addition if canceled
         var viewModel = new PuloniaJsScriptSettingsDialogViewModel(task.Name, items,
             task.Parameters["settings"] as JObject, isCreation: true);
         if (PuloniaJsScriptSettingsDialog.Show(viewModel, owner) is not { } basicSettings)
@@ -81,7 +81,7 @@ public static class PuloniaJavaScriptTaskCreationSettings
     }
 
     /// <summary>
-    /// 写入任务参数 settings；空对象时移除参数，与基础表单一致。
+    /// Write task parameter settings; remove parameters when the object is empty, consistent with the basic form.
     /// </summary>
     private static void SetSettings(PuloniaTask task, JObject settings)
     {

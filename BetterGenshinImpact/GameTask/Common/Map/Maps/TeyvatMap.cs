@@ -10,16 +10,16 @@ using OpenCvSharp;
 namespace BetterGenshinImpact.GameTask.Common.Map.Maps;
 
 /// <summary>
-/// 提瓦特大陆
+/// Teyvat Continent
 /// </summary>
 public class TeyvatMap : SceneBaseMap
 {
     #region 每次地图扩大都要更新的参数
 
-    public static readonly int GameMapRows = 19; // 游戏坐标下地图块的行数
-    public static readonly int GameMapCols = 22; // 游戏坐标下地图块的列数
-    public static readonly int GameMapUpRows = 11; // 游戏坐标下 左上角离地图原点的行数(注意原点在块的右下角)
-    public static readonly int GameMapLeftCols = 15; // 游戏坐标下 左上角离地图原点的列数(注意原点在块的右下角)
+    public static readonly int GameMapRows = 19; // The number of rows of map tiles in game coordinates
+    public static readonly int GameMapCols = 22; // The number of columns of map tiles in game coordinates
+    public static readonly int GameMapUpRows = 11; // The number of rows from the upper left corner to the origin of the map in game coordinates (note that the origin is in the lower right corner of the block)
+    public static readonly int GameMapLeftCols = 15; // The number of columns from the upper left corner to the origin of the map in game coordinates (note that the origin is in the lower right corner of the block)
 
     #endregion 每次地图扩大都要更新的参数
 
@@ -36,7 +36,7 @@ public class TeyvatMap : SceneBaseMap
     }
     
 
-    // 大地图使用256  相对 2048 区块的缩放比例  2048/256=8
+    // The large map uses a scaling ratio of 256 relative to 2048 blocks 2048/256=8
     public const int BigMap256ScaleTo2048 = 8;
 
     public override Point2f GetBigMapPosition(Mat greyBigMapMat)

@@ -3,21 +3,21 @@ using System;
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 占用文件中写入的持有者：账户占用 <c>accounts/&lt;账户 ID&gt;/run.lock</c> 记录正在使用该账户的运行，
-/// 在线标记 <c>instances/&lt;目录名&gt;/online.lock</c> 记录正在运行的实例进程。
-/// 文件内容只用于提示“谁在占用”；是否占用以句柄是否仍被持有为准，进程退出后由系统释放，文件内容随之失效。
+/// The holder written in the occupation file: Account occupation <c>accounts/&lt;Account ID&gt;/run.lock</c> records the run using this account,
+/// Online tag <c>instances/&lt;Directory name&gt;/online.lock</c> records the running instance process.
+/// The content of the file is only used to prompt "who is occupying it"; whether it is occupied depends on whether the handle is still held. After the process exits, it will be released by the system, and the file content will become invalid.
 /// </summary>
 public sealed class PuloniaLockOwner
 {
-    /// <summary>持有者所在实例的实例键。</summary>
+    /// <summary>The instance key of the instance where the holder is located. </summary>
     public string InstanceKey { get; init; } = string.Empty;
 
-    /// <summary>占用账户的运行 ID；在线标记与账户页“测试切换”的占用没有运行 ID，为 null。</summary>
+    /// <summary>The running ID of the occupied account; the occupation of online markup and account page "Test Switch" does not have a running ID and is null. </summary>
     public string? RunId { get; init; }
 
-    /// <summary>持有者进程 ID，便于排查。</summary>
+    /// <summary>The holder process ID for easy troubleshooting. </summary>
     public int ProcessId { get; init; }
 
-    /// <summary>取得占用的时间（UTC）。</summary>
+    /// <summary>Get the occupied time (UTC). </summary>
     public DateTimeOffset StartedAt { get; init; }
 }

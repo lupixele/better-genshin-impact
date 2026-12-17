@@ -11,78 +11,78 @@ using Newtonsoft.Json;
 namespace BetterGenshinImpact.Service.Guide;
 
 /// <summary>
-/// 悬浮小窗的收藏、观看记录与上次页面。
-/// 保存在 User/GuideWindow 下：收藏只在增删改时写入，观看记录节流写入（见设计文档 10.2 节）。
-/// 所有成员都可以在任意线程调用
+/// The collection, viewing history and last page of the floating window.
+/// Saved under User/GuideWindow: Collections are only written when additions, deletions and modifications are made, and viewing records are written at a reduced rate (see section 10.2 of the design document).
+/// All members can be called from any thread
 /// </summary>
 public sealed class GuideLibraryStore
 {
     /// <summary>
-    /// 观看记录上限，超出时淘汰最久未更新的
+    /// Viewing record upper limit, when exceeded, the ones that have not been updated for the longest time will be eliminated.
     /// </summary>
     private const int MaxHistory = 200;
 
     /// <summary>
-    /// 少于这个秒数的观看位置不记录
+    /// Viewing positions less than this number of seconds are not recorded
     /// </summary>
     private const double MinRecordPosition = 10;
 
     /// <summary>
-    /// 距结尾少于这个秒数视为看完
+    /// Less than this number of seconds until the end is considered finished
     /// </summary>
     private const double FinishedTailSeconds = 15;
 
     /// <summary>
-    /// 日志
+    /// log
     /// </summary>
     private readonly ILogger<GuideLibraryStore> _logger;
 
     /// <summary>
-    /// 保护全部数据
+    /// Protect all data
     /// </summary>
     private readonly object _lock = new();
 
     /// <summary>
-    /// 串行化文件写入
+    /// Serialized file writing
     /// </summary>
     private readonly object _saveLock = new();
 
     /// <summary>
-    /// 收藏文件路径
+    /// Collection file path
     /// </summary>
     private readonly string _favoritesPath;
 
     /// <summary>
-    /// 观看记录文件路径
+    /// View record file path
     /// </summary>
     private readonly string _historyPath;
 
     /// <summary>
-    /// 收藏，最近添加的在前
+    /// Favorites, most recently added first
     /// </summary>
     private readonly List<GuideFavorite> _favorites;
 
     /// <summary>
-    /// 观看记录，最近更新的在前
+    /// Viewing history, most recently updated first
     /// </summary>
     private readonly List<GuideWatchRecord> _history;
 
     /// <summary>
-    /// 上次打开的页面
+    /// Last opened page
     /// </summary>
     private string? _lastUrl;
 
     /// <summary>
-    /// 观看记录有未写入的修改
+    /// There are unwritten changes to the watch history
     /// </summary>
     private bool _historyDirty;
 
     /// <summary>
-    /// 收藏或观看记录发生变化（可能在任意线程触发），界面据此刷新列表
+    /// When collection or viewing records change (may be triggered in any thread), the interface refreshes the list accordingly.
     /// </summary>
     public event EventHandler? Changed;
 
-    /// <param name="logger">日志</param>
+    /// <param name="logger">Log</param>
     public GuideLibraryStore(ILogger<GuideLibraryStore> logger)
     {
         _logger = logger;
@@ -96,7 +96,7 @@ public sealed class GuideLibraryStore
     }
 
     /// <summary>
-    /// 上次打开的页面，没有时为 null
+    /// The last page opened, or null if there is none
     /// </summary>
     public string? LastUrl
     {
@@ -110,7 +110,7 @@ public sealed class GuideLibraryStore
     }
 
     /// <summary>
-    /// 记录上次打开的页面；只更新内存，随观看记录一起写入
+    /// Record the last page opened; only update the memory and write it together with the viewing history
     /// </summary>
     public void SetLastUrl(string url)
     {
@@ -127,7 +127,7 @@ public sealed class GuideLibraryStore
     }
 
     /// <summary>
-    /// 收藏列表快照，最近打开或添加的在前
+    /// Snapshot of favorites list, most recently opened or added first
     /// </summary>
     public IReadOnlyList<GuideFavorite> GetFavorites()
     {
@@ -145,7 +145,7 @@ public sealed class GuideLibraryStore
     }
 
     /// <summary>
-    /// 观看记录快照，最近的在前
+    /// View record snapshots, most recent first
     /// </summary>
     public IReadOnlyList<GuideWatchRecord> GetHistory()
     {
@@ -156,7 +156,7 @@ public sealed class GuideLibraryStore
     }
 
     /// <summary>
-    /// 收藏数量
+    /// Collection quantity
     /// </summary>
     public int FavoriteCount
     {
@@ -170,7 +170,7 @@ public sealed class GuideLibraryStore
     }
 
     /// <summary>
-    /// 观看记录数量
+    /// Number of viewing records
     /// </summary>
     public int HistoryCount
     {
@@ -184,7 +184,7 @@ public sealed class GuideLibraryStore
     }
 
     /// <summary>
-    /// 视频是否已收藏
+    /// Whether the video has been collected
     /// </summary>
     public bool IsFavorite(string? videoKey)
     {
@@ -200,9 +200,9 @@ public sealed class GuideLibraryStore
     }
 
     /// <summary>
-    /// 收藏或取消收藏，立即在后台写入
+    /// Collect or cancel collection, write immediately in the background
     /// </summary>
-    /// <returns>操作后是否处于已收藏状态</returns>
+    /// <returns>Whether it is in the collection status after the operation</returns>
     public bool ToggleFavorite(string videoKey, string title, string url)
     {
         bool favorite;
@@ -231,7 +231,7 @@ public sealed class GuideLibraryStore
     }
 
     /// <summary>
-    /// 重命名收藏
+    /// Rename collection
     /// </summary>
     public void RenameFavorite(string id, string title)
     {
@@ -255,7 +255,7 @@ public sealed class GuideLibraryStore
     }
 
     /// <summary>
-    /// 删除收藏
+    /// Delete favorite
     /// </summary>
     public void RemoveFavorite(string id)
     {
@@ -271,7 +271,7 @@ public sealed class GuideLibraryStore
     }
 
     /// <summary>
-    /// 记录收藏最近一次被打开的时间，用于排序
+    /// Record the last time the collection was opened for sorting
     /// </summary>
     public void MarkFavoriteOpened(string id)
     {
@@ -290,7 +290,7 @@ public sealed class GuideLibraryStore
     }
 
     /// <summary>
-    /// 查找视频记录，返回副本；没有时返回 null
+    /// Find the video record and return a copy; return null if none
     /// </summary>
     public GuideWatchRecord? FindRecord(string? videoKey)
     {
@@ -306,15 +306,15 @@ public sealed class GuideLibraryStore
     }
 
     /// <summary>
-    /// 更新观看进度：位置太靠前时不记录，接近结尾时记为看完。只更新内存，由 <see cref="FlushInBackground"/> 写入
+    /// Update viewing progress: if the position is too far forward, it will not be recorded; if it is near the end, it will be recorded as finished. Only update memory, written by <see cref="FlushInBackground"/>
     /// </summary>
-    /// <param name="videoKey">视频标识</param>
-    /// <param name="title">标题</param>
-    /// <param name="url">网址</param>
-    /// <param name="position">当前位置（秒）</param>
-    /// <param name="duration">时长（秒）</param>
-    /// <param name="playbackRate">倍速（不含临时加速）</param>
-    /// <param name="ended">是否已播放结束</param>
+    /// <param name="videoKey">Video Logo</param>
+    /// <param name="title">Title</param>
+    /// <param name="url">Website</param>
+    /// <param name="position">Current location (seconds) </param>
+    /// <param name="duration">Duration (seconds) </param>
+    /// <param name="playbackRate">X speed (excluding temporary acceleration) </param>
+    /// <param name="ended">Has the playback ended</param>
     public void UpdateProgress(string videoKey, string title, string url, double position, double duration,
         double playbackRate, bool ended = false)
     {
@@ -360,7 +360,7 @@ public sealed class GuideLibraryStore
     }
 
     /// <summary>
-    /// 删除一条观看记录
+    /// Delete a viewing history
     /// </summary>
     public void RemoveRecord(string videoKey)
     {
@@ -378,7 +378,7 @@ public sealed class GuideLibraryStore
     }
 
     /// <summary>
-    /// 清空观看记录
+    /// Clear viewing history
     /// </summary>
     public void ClearHistory()
     {
@@ -397,7 +397,7 @@ public sealed class GuideLibraryStore
     }
 
     /// <summary>
-    /// 在线程池中写入未保存的观看记录
+    /// Write unsaved viewing history in thread pool
     /// </summary>
     public void FlushInBackground()
     {
@@ -405,12 +405,12 @@ public sealed class GuideLibraryStore
     }
 
     /// <summary>
-    /// 写入未保存的观看记录（同步），退出时调用
+    /// Write unsaved viewing history (synchronized), called when exiting
     /// </summary>
     public void Flush()
     {
         bool saved;
-        // 取快照与写入在同一把写入锁内完成，并发保存时后写入的总是更新的快照
+        // Snapshot taking and writing are completed within the same write lock. During concurrent saving, the updated snapshot is always written.
         lock (_saveLock)
         {
             GuideHistoryFile file;
@@ -442,7 +442,7 @@ public sealed class GuideLibraryStore
     }
 
     /// <summary>
-    /// 通知界面，并在线程池中写入收藏
+    /// Notify the interface and write collections in the thread pool
     /// </summary>
     private void SaveFavoritesInBackground()
     {
@@ -470,9 +470,9 @@ public sealed class GuideLibraryStore
     }
 
     /// <summary>
-    /// 原子写入 JSON，失败时记录日志。调用方持有写入锁
+    /// Atomic writing to JSON, logging on failure. The caller holds the write lock
     /// </summary>
-    /// <returns>写入成功时返回 true</returns>
+    /// <returns>returns true</returns> when writing is successful
     private bool Save<T>(string path, T content)
     {
         try
@@ -482,13 +482,13 @@ public sealed class GuideLibraryStore
         }
         catch (Exception e)
         {
-            _logger.LogWarning(e, "保存悬浮小窗数据失败：{Path}", path);
+            _logger.LogWarning(e, "Failed to save floating window data: {Path}", path);
             return false;
         }
     }
 
     /// <summary>
-    /// 读取 JSON。文件损坏时改名保留为 .invalid-时间，返回 null 使用空数据，不覆盖原内容
+    /// Read JSON. When the file is damaged, the name will be changed to .invalid-time, and null will be returned. Use empty data and do not overwrite the original content.
     /// </summary>
     private T? Load<T>(string path) where T : class
     {
@@ -503,14 +503,14 @@ public sealed class GuideLibraryStore
         }
         catch (Exception e)
         {
-            _logger.LogWarning(e, "读取悬浮小窗数据失败，已保留原文件：{Path}", path);
+            _logger.LogWarning(e, "Failed to read floating window data, the original file has been retained: {Path}", path);
             try
             {
                 File.Move(path, $"{path}.invalid-{DateTime.Now:yyyyMMddHHmmss}", overwrite: true);
             }
             catch (Exception moveError) when (moveError is IOException or UnauthorizedAccessException)
             {
-                _logger.LogDebug(moveError, "保留损坏的悬浮小窗数据文件失败");
+                _logger.LogDebug(moveError, "Failed to retain damaged floating window data file");
             }
 
             return null;

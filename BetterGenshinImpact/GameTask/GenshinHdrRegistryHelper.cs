@@ -64,7 +64,7 @@ public static class GenshinHdrRegistryHelper
             }
             catch
             {
-                // 忽略写入失败，避免影响启动流程
+                // Ignore write failures to avoid affecting the startup process
             }
         }
 

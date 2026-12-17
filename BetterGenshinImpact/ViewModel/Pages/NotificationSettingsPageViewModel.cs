@@ -32,7 +32,7 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
     [ObservableProperty] private string _barkStatus = string.Empty;
 
     /// <summary>
-    ///     钉钉通知测试状态
+    ///     DingTalk notification test status
     /// </summary>
     [ObservableProperty] private string _dingDingStatus = string.Empty;
 
@@ -63,7 +63,7 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
     [ObservableProperty] private string _discordStatus = string.Empty;
 
     /// <summary>
-    ///     Discord Bot 推送目标摘要，显示在设置页
+    ///     Discord Bot push target summary, displayed on the settings page
     /// </summary>
     [ObservableProperty] private string _discordBotTargetSummary = string.Empty;
 
@@ -85,38 +85,38 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
     [ObservableProperty] private string _wechatClawbotStatus = string.Empty;
 
     /// <summary>
-    /// 是否正在执行绑定流程（控制按钮显示为"绑定"或"取消"）
+    /// Whether the binding process is being executed (the control button displays "Bind" or "Cancel")
     /// </summary>
     [ObservableProperty] private bool _isBinding;
 
     /// <summary>
-    /// 是否正在执行微信 Clawbot 登录/绑定流程
+    /// Whether the WeChat Clawbot login/binding process is being executed
     /// </summary>
     [ObservableProperty] private bool _isWechatClawbotBinding;
 
     /// <summary>
-    /// 是否正在执行群 QQ 绑定流程
+    /// Whether the group QQ binding process is being executed
     /// </summary>
     [ObservableProperty] private bool _isBindingGroup;
 
     /// <summary>
-    /// 绑定流程的取消令牌源，用于用户点击取消时中断 WebSocket 连接
+    /// Cancellation token source of the binding process, used to interrupt the WebSocket connection when the user clicks Cancel
     /// </summary>
     private CancellationTokenSource? _bindCts;
 
     /// <summary>
-    /// 微信 Clawbot 登录/绑定流程的取消令牌源
+    /// Cancellation token source for WeChat Clawbot login/binding process
     /// </summary>
     private CancellationTokenSource? _wechatClawbotBindCts;
 
     /// <summary>
-    /// 群 QQ 绑定流程的取消令牌源
+    /// Cancellation token source of group QQ binding process
     /// </summary>
     private CancellationTokenSource? _groupBindCts;
 
     /// <summary>
-    /// 构造通知设置页 ViewModel，并订阅微信 Clawbot 推送会话过期事件，
-    /// 使普通发送失败时也能在设置页状态文本上提示用户如何重新激活推送端口。
+    /// Construct a notification settings page ViewModel and subscribe to the WeChat Clawbot push session expiration event.
+    /// When ordinary sending fails, the user can be prompted on the settings page status text on how to reactivate the push port.
     /// </summary>
     public NotificationSettingsPageViewModel(IConfigService configService, NotificationService notificationService)
     {
@@ -142,13 +142,13 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
         ApplyNotificationEventSelectionFromConfig();
         UpdateDiscordBotTargetSummary();
 
-        // 订阅微信 Clawbot 推送会话过期事件：普通发送（非测试按钮）失败时，
-        // 也能及时在设置页状态文本上提示用户如何重新激活推送端口。
+        // Subscribe to the WeChat Clawbot push session expiration event: when ordinary sending (non-test button) fails,
+        // It can also promptly prompt users on how to reactivate the push port in the status text on the settings page.
         WechatClawbotNotifier.SessionExpired += OnWechatClawbotSessionExpired;
     }
 
     /// <summary>
-    /// 微信 Clawbot 推送会话过期回调（后台线程触发），编组回 UI 线程更新状态提示。
+    /// WeChat Clawbot pushes the session expiration callback (triggered by the background thread) and groups it back to the UI thread to update the status prompt.
     /// </summary>
     private void OnWechatClawbotSessionExpired(string hint)
     {
@@ -158,13 +158,13 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
     public AllConfig Config { get; set; }
 
     /// <summary>
-    ///     当前 Discord 通知方式是否为 Webhook，用于设置页切换两组配置项的显示。
+    ///     Whether the current Discord notification method is Webhook is used to switch the display of two sets of configuration items on the settings page.
     /// </summary>
     public bool IsDiscordWebhookMode =>
         !DiscordNotificationModes.IsBot(Config.NotificationConfig.DiscordNotificationMode);
 
     /// <summary>
-    ///     当前 Discord 通知方式是否为机器人（Bot API）。
+    ///     Whether the current Discord notification method is bot (Bot API).
     /// </summary>
     public bool IsDiscordBotMode =>
         DiscordNotificationModes.IsBot(Config.NotificationConfig.DiscordNotificationMode);
@@ -200,12 +200,12 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
     }
 
     /// <summary>
-    /// 通知配置属性变更回调：Discord 通知方式或推送目标清单变化时刷新界面显示，
-    /// 其余属性只在通知事件订阅变化时重新应用勾选状态。
+    /// Notification configuration property change callback: Refresh the interface display when the Discord notification method or push target list changes.
+    /// The remaining properties only reapply the check state when the notification event subscription changes.
     /// </summary>
     private void OnNotificationConfigPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        // 切换 Discord 通知方式时，刷新两组配置项的显示状态
+        // When switching Discord notification mode, refresh the display status of two sets of configuration items
         if (e.PropertyName == nameof(NotificationConfig.DiscordNotificationMode))
         {
             OnPropertyChanged(nameof(IsDiscordWebhookMode));
@@ -213,7 +213,7 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
             return;
         }
 
-        // 推送目标清单变化时刷新摘要文字
+        // Refresh summary text when push target list changes
         if (e.PropertyName == nameof(NotificationConfig.DiscordBotTargets))
         {
             UpdateDiscordBotTargetSummary();
@@ -297,7 +297,7 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
     {
         if (NotificationEventOptions.Count == 0)
         {
-            NotificationEventSelectionSummary = "当前版本没有可配置的通知事件";
+            NotificationEventSelectionSummary = "There are no configurable notification events in the current version";
             return;
         }
 
@@ -305,14 +305,14 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
         if (unknownEventCodeCount > 0)
         {
             NotificationEventSelectionSummary = selectedCount == 0
-                ? $"检测到 {unknownEventCodeCount} 个未知事件代码，当前未显示；修改后会自动清理。未勾选任何事件时按“全部通知”处理"
-                : $"已选择 {selectedCount} / {NotificationEventOptions.Count} 个事件；另有 {unknownEventCodeCount} 个未知事件代码，修改后会自动清理";
+                ? $"{unknownEventCodeCount} unknown event codes were detected and are not currently displayed; they will be automatically cleared after modification. When no event is checked, press 'All Notifications'"
+                : $"Selected{selectedCount} / {NotificationEventOptions.Count}events; another{unknownEventCodeCount}unknown event code, it will be automatically cleared after modification";
             return;
         }
 
         NotificationEventSelectionSummary = selectedCount == 0
-            ? "当前未勾选任何事件，将按“全部通知”处理"
-            : $"已选择 {selectedCount} / {NotificationEventOptions.Count} 个事件";
+            ? "No events are currently checked and will be processed as 'All Notifications'"
+            : $"Selected{selectedCount} / {NotificationEventOptions.Count}events";
     }
 
     [RelayCommand]
@@ -325,7 +325,7 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
 
         WebhookStatus = res.Message;
 
-        // 添加Toast提示
+        // Add Toast prompt
         if (res.IsSuccess)
             Toast.Success(res.Message);
         else
@@ -344,7 +344,7 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
 
         WindowsUwpStatus = res.Message;
 
-        // 添加Toast提示
+        // Add Toast prompt
         if (res.IsSuccess)
             Toast.Success(res.Message);
         else
@@ -363,7 +363,7 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
 
         FeishuStatus = res.Message;
 
-        // 添加Toast提示
+        // Add Toast prompt
         if (res.IsSuccess)
             Toast.Success(res.Message);
         else
@@ -382,7 +382,7 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
 
         OneBotStatus = res.Message;
 
-        // 添加Toast提示
+        // Add Toast prompt
         if (res.IsSuccess)
             Toast.Success(res.Message);
         else
@@ -401,7 +401,7 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
 
         WorkWeixinStatus = res.Message;
 
-        // 添加Toast提示
+        // Add Toast prompt
         if (res.IsSuccess)
             Toast.Success(res.Message);
         else
@@ -420,7 +420,7 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
 
         WebSocketStatus = res.Message;
 
-        // 添加Toast提示
+        // Add Toast prompt
         if (res.IsSuccess)
             Toast.Success(res.Message);
         else
@@ -439,7 +439,7 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
 
         EmailStatus = res.Message;
 
-        // 添加Toast提示
+        // Add Toast prompt
         if (res.IsSuccess)
             Toast.Success(res.Message);
         else
@@ -458,7 +458,7 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
 
         BarkStatus = res.Message;
 
-        // 添加Toast提示
+        // Add Toast prompt
         if (res.IsSuccess)
             Toast.Success(res.Message);
         else
@@ -477,7 +477,7 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
 
         TelegramStatus = res.Message;
 
-        // 添加Toast提示
+        // Add Toast prompt
         if (res.IsSuccess)
             Toast.Success(res.Message);
         else
@@ -496,7 +496,7 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
 
         XxtuiStatus = res.Message;
 
-        // 添加Toast提示
+        // Add Toast prompt
         if (res.IsSuccess)
             Toast.Success(res.Message);
         else
@@ -509,13 +509,13 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
     private async Task OnTestDingDingWebhookNotification()
     {
         IsLoading = true;
-        DingDingStatus = string.Empty; // 使用专门的状态变量，与xxtui保持一致
+        DingDingStatus = string.Empty; // Use specialized state variables, consistent with xxtui
 
         var res = await _notificationService.TestNotifierAsync<DingDingWebhook>();
 
         DingDingStatus = res.Message;
 
-        // 添加Toast提示
+        // Add Toast prompt
         if (res.IsSuccess)
             Toast.Success(res.Message);
         else
@@ -525,8 +525,8 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
     }
 
     /// <summary>
-    ///     测试 Discord 通知：按当前选择的通知方式测试对应的通知器。
-    ///     未启用时对应通知器不会注册，测试会返回未找到通知器的提示。
+    ///     Test Discord notifications: Test the corresponding notifier according to the currently selected notification method.
+    ///     When not enabled, the corresponding notifier will not be registered, and the test will return a prompt that the notifier was not found.
     /// </summary>
     [RelayCommand]
     private async Task OnTestDiscordNotification()
@@ -540,7 +540,7 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
 
         DiscordStatus = res.Message;
 
-        // 添加Toast提示
+        // Add Toast prompt
         if (res.IsSuccess)
             Toast.Success(res.Message);
         else
@@ -550,15 +550,15 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
     }
 
     /// <summary>
-    ///     打开 Discord 推送目标挑选对话框。
-    ///     确认后整体替换目标清单，让 NotificationConfig 触发属性变更、通知器按新目标重建。
+    ///     Opens the Discord push target selection dialog.
+    ///     After confirmation, replace the target list as a whole, let NotificationConfig trigger attribute changes, and the notifier is rebuilt according to the new target.
     /// </summary>
     [RelayCommand]
     private void OnManageDiscordTargets()
     {
         if (string.IsNullOrWhiteSpace(Config.NotificationConfig.DiscordBotToken))
         {
-            Toast.Error(I18nService.Instance.Translate("请先填写机器人 Token"));
+            Toast.Error(I18nService.Instance.Translate("Please fill in the bot token first"));
             return;
         }
 
@@ -577,23 +577,23 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
     }
 
     /// <summary>
-    ///     刷新 Discord Bot 推送目标摘要。
-    ///     只显示数量与类型分布：目标名称可能很长（频道名 + 服务器名），逐个列出来会把设置页撑乱，
-    ///     具体清单在「管理目标」对话框里查看。
+    ///     Refresh the Discord Bot push target summary.
+    ///     Only the quantity and type distribution are displayed: the target name may be very long (channel name + server name), and listing them one by one will clutter the settings page.
+    ///     The specific list can be viewed in the "Manage Targets" dialog box.
     /// </summary>
     private void UpdateDiscordBotTargetSummary()
     {
         var targets = Config.NotificationConfig.DiscordBotTargets;
         if (targets == null || targets.Count == 0)
         {
-            DiscordBotTargetSummary = I18nService.Instance.Translate("尚未设置推送目标，点击右侧按钮添加");
+            DiscordBotTargetSummary = I18nService.Instance.Translate("No push target yet; use the button on the right to add one");
             return;
         }
 
         var directMessages = targets.Count(target => DiscordBotTargetTypes.IsDirectMessage(target.Type));
 
         DiscordBotTargetSummary = string.Format(
-            I18nService.Instance.Translate("共 {0} 个目标：{1} 个频道、{2} 个私信"),
+            I18nService.Instance.Translate("{0} target(s): {1} channel(s), {2} DM(s)"),
             targets.Count,
             targets.Count - directMessages,
             directMessages);
@@ -609,7 +609,7 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
 
         ServerChanStatus = res.Message;
 
-        // 添加Toast提示
+        // Add Toast prompt
         if (res.IsSuccess)
             Toast.Success(res.Message);
         else
@@ -688,27 +688,27 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
     }
 
     /// <summary>
-    /// 绑定 QQ 按钮。连接 QQ 网关，等待用户发送验证码，自动回填 OpenID。
-    /// 支持取消（用户点击取消时中断 WebSocket 连接）。
-    /// 超时（60 秒未收到消息）时提示用户重试。
+    /// Bind QQ button. Connect to the QQ gateway, wait for the user to send the verification code, and automatically backfill the OpenID.
+    /// Supports cancellation (disrupts WebSocket connection when user clicks cancel).
+    /// Prompts the user to try again when timeout occurs (no message received for 60 seconds).
     /// </summary>
     [RelayCommand]
     private async Task OnBindQq()
     {
         if (string.IsNullOrWhiteSpace(Config.NotificationConfig.QqAppId))
         {
-            Toast.Error("请先填写 QQ AppID");
+            Toast.Error("Please fill in the QQ AppID first");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(Config.NotificationConfig.QqClientSecret))
         {
-            Toast.Error("请先填写 QQ AppSecret");
+            Toast.Error("Please fill in QQ AppSecret first");
             return;
         }
 
         IsBinding = true;
-        QqStatus = "正在连接 QQ 网关…";
+        QqStatus = "Connecting to QQ gateway...";
         _bindCts = new CancellationTokenSource();
 
         try
@@ -718,29 +718,29 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
                 Config.NotificationConfig.QqClientSecret,
                 code =>
                 {
-                    // 回调在后台线程执行，需要编组回 UI 线程才能更新 ObservableProperty
+                    // The callback is executed on the background thread and needs to be marshaled back to the UI thread to update the ObservableProperty
                     System.Windows.Application.Current.Dispatcher.Invoke(() =>
                     {
-                        QqStatus = $"请用手机 QQ 私聊机器人，发送验证码 [{code}]";
+                        QqStatus = $"Please use the QQ private chat robot on your mobile phone to send the verification code [{code}]";
                     });
                 },
                 _bindCts.Token);
 
-            // 绑定成功，自动回填 OpenID（配置自动保存 + 刷新通知器）
+            // Binding is successful and OpenID is automatically backfilled (configuration auto-save + refresh notifier)
             Config.NotificationConfig.QqOpenId = openId;
-            QqStatus = "绑定成功";
-            Toast.Success("QQ 绑定成功");
+            QqStatus = "Binding successful";
+            Toast.Success("QQ binding successful");
         }
         catch (OperationCanceledException)
         {
-            // 用户主动点击取消
-            QqStatus = "已取消绑定";
+            // The user actively clicks Cancel
+            QqStatus = "Unbound";
         }
         catch (System.Exception ex)
         {
-            // 超时或其他错误（超时已被 BindAsync 转为 NotifierException）
-            QqStatus = $"绑定失败：{ex.Message}";
-            Toast.Error($"绑定失败：{ex.Message}");
+            // Timeout or other error (timeout has been converted to NotifierException by BindAsync)
+            QqStatus = $"Binding failed: {ex.Message}";
+            Toast.Error($"Binding failed: {ex.Message}");
         }
         finally
         {
@@ -751,7 +751,7 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
     }
 
     /// <summary>
-    /// 取消绑定按钮：取消 WebSocket 连接，中断绑定流程。
+    /// Cancel binding button: Cancel the WebSocket connection and interrupt the binding process.
     /// </summary>
     [RelayCommand]
     private void OnCancelBindQq()
@@ -760,40 +760,40 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
     }
 
     /// <summary>
-    /// 微信 Clawbot 登录并绑定按钮。扫码登录获取 bot_token，再等待用户发送一次性验证码，
-    /// 自动回填 to_user_id 和 context_token。支持取消。
+    /// Log in to WeChat Clawbot and bind the button. Scan the QR code to log in to obtain the bot_token, and then wait for the user to send a one-time verification code.
+    /// Automatically backfill to_user_id and context_token. Cancellation is supported.
     /// </summary>
     [RelayCommand]
     private async Task OnBindWechatClawbot()
     {
         IsWechatClawbotBinding = true;
-        WechatClawbotStatus = "正在获取登录二维码…";
+        WechatClawbotStatus = "Obtaining login QR code...";
         _wechatClawbotBindCts = new CancellationTokenSource();
 
         try
         {
-            // 先完成整个登录 + 绑定流程，成功后一次性提交全部凭证，
-            // 避免中途取消/失败时遗留“新 BotToken + 旧 ToUserId”的混合状态。
+            // Complete the entire login + binding process first, and then submit all the credentials at once.
+            // Avoid leaving the mixed state of "new BotToken + old ToUserId" when canceled/failed midway.
             var login = await WechatClawbotHelper.LoginAsync(
                 qrCodeUrl =>
                 {
                     System.Windows.Application.Current.Dispatcher.Invoke(() =>
                     {
-                        WechatClawbotStatus = "请用手机微信扫码登录 Clawbot";
+                        WechatClawbotStatus = "Please use your mobile phone WeChat to scan the QR code to log in to Clawbot";
                         try
                         {
                             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(qrCodeUrl) { UseShellExecute = true });
                         }
                         catch (System.Exception ex)
                         {
-                            WechatClawbotStatus = $"请用手机微信扫码登录 Clawbot（二维码链接：{qrCodeUrl}）";
-                            Logger.LogWarning("打开微信 Clawbot 二维码链接失败: {Ex}", ex.Message);
+                            WechatClawbotStatus = $"Please use your mobile phone WeChat to scan the code to log in to Clawbot (QR code link: {qrCodeUrl})";
+                            Logger.LogWarning("Failed to open WeChat Clawbot QR code link: {Ex}", ex.Message);
                         }
                     });
                 },
                 _wechatClawbotBindCts.Token);
 
-            WechatClawbotStatus = "登录成功，正在等待绑定消息…";
+            WechatClawbotStatus = "Login successful, waiting for binding message...";
 
             var bind = await WechatClawbotHelper.BindAsync(
                 login.BotToken,
@@ -803,15 +803,15 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
                 {
                     System.Windows.Application.Current.Dispatcher.Invoke(() =>
                     {
-                        WechatClawbotStatus = $"请给 Clawbot 发送验证码 [{code}] 完成绑定";
+                        WechatClawbotStatus = $"Please send Clawbot a verification code [{code}] Complete binding";
                     });
                 },
                 _wechatClawbotBindCts.Token);
 
-            // 把会话令牌/游标存入独立存储（不触发全局配置刷新）
+            // Store session token/cursor in independent storage (does not trigger global configuration refresh)
             await WechatClawbotSessionStore.SaveAsync(login.BotToken, bind.ContextToken, bind.GetUpdatesBuf);
 
-            // 全部成功后在抑制刷新的作用域内一次性提交绑定凭证
+            // After all successes, submit the binding credentials once within the scope that suppresses refresh.
             using (_notificationService.SuppressRefreshNotifiers())
             {
                 Config.NotificationConfig.WechatClawbotBotToken = login.BotToken;
@@ -819,12 +819,12 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
                 Config.NotificationConfig.WechatClawbotToUserId = bind.ToUserId;
             }
 
-            // 无需再显式刷新——SuppressRefreshNotifiers() 退出时已无条件调用 RefreshNotifiers()，
-            // 确保通知器从独立存储重新加载最新 context_token。
-            // 此处不再重复调用，避免第二次刷新销毁刚创建的会话导致 UI 卡死。
+            // No need to explicitly refresh - SuppressRefreshNotifiers() already calls RefreshNotifiers() unconditionally on exit,
+            // Make sure the notifier reloads the latest context_token from independent storage.
+            // There is no need to call it repeatedly here to avoid the second refresh destroying the newly created session and causing the UI to freeze.
 
-            WechatClawbotStatus = "绑定成功";
-            Toast.Success("微信 Clawbot 绑定成功");
+            WechatClawbotStatus = "Binding successful";
+            Toast.Success("WeChat Clawbot binding successfully");
         }
         catch (OperationCanceledException)
         {
@@ -844,7 +844,7 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
     }
 
     /// <summary>
-    /// 取消微信 Clawbot 登录/绑定按钮。
+    /// Cancel the WeChat Clawbot login/bind button.
     /// </summary>
     [RelayCommand]
     private void OnCancelBindWechatClawbot()
@@ -853,27 +853,27 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
     }
 
     /// <summary>
-    /// 绑定 QQ 群按钮。连接 QQ 网关，等待用户将机器人加入群聊或发送验证码，自动回填群 OpenID。
-    /// 支持取消（用户点击取消时中断 WebSocket 连接）。
-    /// 超时（60 秒）时提示用户重试。
+    /// Bind QQ group button. Connect to the QQ gateway, wait for the user to add the robot to the group chat or send a verification code, and automatically backfill the group OpenID.
+    /// Supports cancellation (disrupts WebSocket connection when user clicks cancel).
+    /// Prompts user to try again upon timeout (60 seconds).
     /// </summary>
     [RelayCommand]
     private async Task OnBindGroupQq()
     {
         if (string.IsNullOrWhiteSpace(Config.NotificationConfig.QqAppId))
         {
-            Toast.Error("请先填写 QQ AppID");
+            Toast.Error("Please fill in the QQ AppID first");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(Config.NotificationConfig.QqClientSecret))
         {
-            Toast.Error("请先填写 QQ AppSecret");
+            Toast.Error("Please fill in QQ AppSecret first");
             return;
         }
 
         IsBindingGroup = true;
-        QqStatus = "正在连接 QQ 网关…";
+        QqStatus = "Connecting to QQ gateway...";
         _groupBindCts = new CancellationTokenSource();
 
         try
@@ -883,10 +883,10 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
                 Config.NotificationConfig.QqClientSecret,
                 code =>
                 {
-                    // 回调在后台线程执行，需要编组回 UI 线程才能更新 ObservableProperty
+                    // The callback is executed on the background thread and needs to be marshaled back to the UI thread to update the ObservableProperty
                     System.Windows.Application.Current.Dispatcher.Invoke(() =>
                     {
-                        QqStatus = $"请将机器人加入群聊，或在群里 @机器人 发送验证码 [{code}]";
+                        QqStatus = $"Please add the robot to the group chat, or send the verification code @robot in the group [{code}]";
                     });
                 },
                 status =>
@@ -898,21 +898,21 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
                 },
                 _groupBindCts.Token);
 
-            // 绑定成功，自动回填群 OpenID（配置自动保存 + 刷新通知器）
+            // Binding is successful and the group OpenID is automatically backfilled (configuration auto-save + refresh notifier)
             Config.NotificationConfig.QqGroupOpenId = groupOpenId;
-            QqStatus = "群绑定成功";
-            Toast.Success("QQ 群绑定成功");
+            QqStatus = "Group binding successful";
+            Toast.Success("QQ group binding successful");
         }
         catch (OperationCanceledException)
         {
-            // 用户主动点击取消
-            QqStatus = "已取消群绑定";
+            // The user actively clicks Cancel
+            QqStatus = "Group binding canceled";
         }
         catch (System.Exception ex)
         {
-            // 超时或其他错误（超时已被 BindGroupAsync 转为 NotifierException）
-            QqStatus = $"群绑定失败：{ex.Message}";
-            Toast.Error($"群绑定失败：{ex.Message}");
+            // Timeout or other error (timeout has been converted to NotifierException by BindGroupAsync)
+            QqStatus = $"Group binding failed: {ex.Message}";
+            Toast.Error($"Group binding failed: {ex.Message}");
         }
         finally
         {
@@ -923,7 +923,7 @@ public partial class NotificationSettingsPageViewModel : ObservableObject, IView
     }
 
     /// <summary>
-    /// 取消群 QQ 绑定按钮：取消 WebSocket 连接，中断绑定流程。
+    /// Cancel group QQ binding button: Cancel the WebSocket connection and interrupt the binding process.
     /// </summary>
     [RelayCommand]
     private void OnCancelBindGroupQq()

@@ -2,10 +2,10 @@ using BetterGenshinImpact.GameTask.Common.Resin;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.ResinTests;
 
-/// <summary>逐行验证旧字段映射及用于兼容 getter 的反向投影。</summary>
+/// <summary>Verify old field mappings line by line and backprojection for getter compatibility. </summary>
 public sealed class ResinUsageLegacyMapperTests
 {
-    /// <summary>秘境、幽境旧开关分别映射为耗尽或分别指定，次数和默认开关保留。</summary>
+    /// <summary>The old switches of Secret Realm and Secret Realm are respectively mapped to exhaustion or specified separately, and the times and default switches are retained. </summary>
     [Theory]
     [InlineData(false, ResinUsageMode.Exhaust)]
     [InlineData(true, ResinUsageMode.PerType)]
@@ -22,7 +22,7 @@ public sealed class ResinUsageLegacyMapperTests
         Assert.Equal(specify, ResinUsageLegacyMapper.ToSpecifyResinUse(domain));
     }
 
-    /// <summary>秘境的单独 20、单独 40、彼此混用和与不分档位混用分别按设计归一化。</summary>
+    /// <summary>The secret realm’s single 20, single 40, mixed with each other and mixed with no gears are normalized according to the design. </summary>
     [Theory]
     [InlineData(0, 0, 3, 3, OriginalResinTier.Prefer40, false)]
     [InlineData(0, 2, 0, 2, OriginalResinTier.Only20, false)]
@@ -41,7 +41,7 @@ public sealed class ResinUsageLegacyMapperTests
             Assert.Contains("合并领奖次数", warning);
     }
 
-    /// <summary>旧档位字段即使隐藏也保留映射，但不会把耗尽方式改成分别指定。</summary>
+    /// <summary>The old gear field will retain its mapping even if it is hidden, but the depletion method will not be changed to separately specified. </summary>
     [Fact]
     public void Domain_InactiveTierCountsDoNotChangeMode()
     {
@@ -52,7 +52,7 @@ public sealed class ResinUsageLegacyMapperTests
         Assert.Null(warning);
     }
 
-    /// <summary>首领的两种方式都保留须臾、脆弱补充开关，并且只允许原粹直接领奖。</summary>
+    /// <summary>Both methods of the boss retain the Moment and Fragile Replenishment switches, and only allow the original to receive the reward directly. </summary>
     [Theory]
     [InlineData(false, false, false)]
     [InlineData(false, true, true)]
@@ -68,7 +68,7 @@ public sealed class ResinUsageLegacyMapperTests
         Assert.Null(usage.Validate(ResinCapabilities.Boss));
     }
 
-    /// <summary>地脉花手动、耗尽取小值、纯耗尽三行映射完整，旧开关的任意组合都确定。</summary>
+    /// <summary>The three lines of Leyline Flower manual, depletion taking the smallest value, and pure depletion are completely mapped, and any combination of old switches is determined. </summary>
     [Theory]
     [InlineData(false, false, ResinUsageMode.RunCount)]
     [InlineData(false, true, ResinUsageMode.RunCount)]
@@ -81,7 +81,7 @@ public sealed class ResinUsageLegacyMapperTests
         Assert.Equal(6, usage.RunCount);
         Assert.Equal(new ResinKindValues<bool> { Condensed = true, Original = true, Transient = true }, usage.Allowed);
 
-        // 反向投影使用一个规范组合，无法恢复旧“耗尽且取小值”的原始开关组合。
+        // Backprojection uses a canonical combination and cannot recover the old "exhausted and small" original switch combination.
         var projected = ResinUsageLegacyMapper.FromLeyLine(
             ResinUsageLegacyMapper.ToLeyLineIsResinExhaustionMode(usage),
             ResinUsageLegacyMapper.ToLeyLineOpenModeCountMin(usage), usage.RunCount,
@@ -89,7 +89,7 @@ public sealed class ResinUsageLegacyMapperTests
         Assert.Equal(usage, projected);
     }
 
-    /// <summary>非正保留量均归一化为默认合成，正数不变。</summary>
+    /// <summary>Non-positive retention quantities are normalized to the default synthesis, and positive numbers remain unchanged. </summary>
     [Theory]
     [InlineData(int.MinValue, 0)]
     [InlineData(-1, 0)]

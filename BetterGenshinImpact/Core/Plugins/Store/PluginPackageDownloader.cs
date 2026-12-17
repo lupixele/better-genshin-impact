@@ -9,33 +9,33 @@ using Microsoft.Extensions.Logging;
 namespace BetterGenshinImpact.Core.Plugins.Store;
 
 /// <summary>
-/// 下载商店插件的安装包：按版本条目中 packages 的顺序尝试，一个来源失败（解析失败、网络错误、校验不一致）就换下一个。
-/// 每个来源都校验大小和哈希。见 Docs/design/plugin-store.md 第 5.3 节。
+/// Download the installation package of the store plug-in: try in the order of packages in the version entry. If one source fails (parsing failure, network error, verification inconsistency), replace it with the next one.
+/// Each source verifies the size and hash. See Docs/design/plugin-store.md section 5.3.
 /// </summary>
 internal sealed class PluginPackageDownloader
 {
     /// <summary>
-    /// 单个安装包的大小上限，与安装器的解压上限一致。
+    /// The maximum size of a single installation package is consistent with the maximum decompression limit of the installer.
     /// </summary>
     private const long MaxPackageBytes = 1L << 30;
 
     /// <summary>
-    /// 下载服务。
+    /// Download Services.
     /// </summary>
     private readonly IDownloadService _downloads;
 
     /// <summary>
-    /// NuGet 来源的地址解析。
+    /// Geocoding of NuGet sources.
     /// </summary>
     private readonly NuGetPackageResolver _nuget;
 
     /// <summary>
-    /// 日志。
+    /// log.
     /// </summary>
     private readonly ILogger _logger;
 
     /// <summary>
-    /// 创建下载器。
+    /// Create a downloader.
     /// </summary>
     public PluginPackageDownloader(IDownloadService downloads, NuGetPackageResolver nuget, ILogger logger)
     {
@@ -45,15 +45,15 @@ internal sealed class PluginPackageDownloader
     }
 
     /// <summary>
-    /// 下载安装包。
+    /// Download the installation package.
     /// </summary>
-    /// <param name="plugin">商店插件。</param>
-    /// <param name="version">要安装的版本。</param>
-    /// <param name="progress">下载进度，在后台线程报告，可为空。</param>
-    /// <param name="ct">取消下载。</param>
-    /// <returns>下载到的文件和实际使用的来源。</returns>
-    /// <exception cref="PluginStoreException">所有来源都失败，消息中列出每个来源的原因。</exception>
-    /// <exception cref="OperationCanceledException">已取消。</exception>
+    /// <param name="plugin">Store plugin. </param>
+    /// <param name="version">The version to install. </param>
+    /// <param name="progress">Download progress, reported in the background thread, can be empty. </param>
+    /// <param name="ct">Cancel download. </param>
+    /// <returns>Downloaded files and actual sources used. </returns>
+    /// <exception cref="PluginStoreException">All sources failed, the reason for each source is listed in the message. </exception>
+    /// <exception cref="OperationCanceledException">Cancelled. </exception>
     public async Task<PluginDownloadResult> DownloadAsync(StorePlugin plugin, StorePluginVersion version,
         IProgress<DownloadProgress>? progress, CancellationToken ct)
     {
@@ -64,7 +64,7 @@ internal sealed class PluginPackageDownloader
             var label = Describe(source);
             try
             {
-                // 1. 得到下载地址：NuGet 来源先经服务索引解析
+                // 1. Get the download address: NuGet source is first parsed by the service index
                 Uri url;
                 IReadOnlyList<Uri> mirrors;
                 if (source.Nuget is { } nuget)
@@ -78,7 +78,7 @@ internal sealed class PluginPackageDownloader
                     mirrors = source.Mirrors.Select(m => new Uri(m)).ToList();
                 }
 
-                // 2. 下载并校验；进度转给调用方
+                // 2. Download and verify; transfer progress to the caller
                 var request = new DownloadRequest(url, $"{plugin.Name} {version.Version}", DownloadCategories.Plugins)
                 {
                     ExpectedSize = source.Size,
@@ -87,7 +87,7 @@ internal sealed class PluginPackageDownloader
                         : new DownloadHash("SHA256", source.Sha256.Trim()),
                     Mirrors = mirrors,
                     MaxBytes = MaxPackageBytes,
-                    Origin = "插件商店",
+                    Origin = "plugin store",
                 };
                 var task = _downloads.Start(request, ct);
                 EventHandler<DownloadProgress> onProgress = (_, p) => progress?.Report(p);
@@ -108,17 +108,17 @@ internal sealed class PluginPackageDownloader
             }
             catch (Exception e)
             {
-                // 3. 换下一个来源
-                _logger.LogWarning(e, "从 {Source} 下载插件 {Id} {Version} 失败", label, plugin.Id, version.Version);
+                // 3. Change to the next source
+                _logger.LogWarning(e, "Downloading plugin {Id} {Version} from {Source} failed", label, plugin.Id, version.Version);
                 errors.Add($"{label}：{e.GetBaseException().Message}");
             }
         }
 
-        throw new PluginStoreException($"所有安装包来源都下载失败：\n{string.Join("\n", errors)}");
+        throw new PluginStoreException($"All installation package sources failed to download: \n{string.Join('\n', errors)}");
     }
 
     /// <summary>
-    /// 来源的简短说明，用于日志和错误信息。
+    /// A short description of the source, used for log and error messages.
     /// </summary>
     private static string Describe(StorePackageSource source)
         => source.Nuget is { } nuget
@@ -127,8 +127,8 @@ internal sealed class PluginPackageDownloader
 }
 
 /// <summary>
-/// 下载结果。
+/// Download the results.
 /// </summary>
-/// <param name="FilePath">下载到的安装包。安装后由调用方删除。</param>
-/// <param name="Source">实际使用的来源。</param>
+/// <param name="FilePath">Downloaded installation package. Removed by the caller after installation. </param>
+/// <param name="Source">Actual source of use. </param>
 public sealed record PluginDownloadResult(string FilePath, StorePackageSource Source);

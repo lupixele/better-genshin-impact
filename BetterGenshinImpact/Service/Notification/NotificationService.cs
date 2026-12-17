@@ -23,7 +23,7 @@ using SixLabors.ImageSharp.PixelFormats;
 namespace BetterGenshinImpact.Service.Notification;
 
 /// <summary>
-///     通知服务类，管理和分发各种通知
+///     Notification service class, manages and distributes various notifications
 /// </summary>
 public class NotificationService : IHostedService, IDisposable
 {
@@ -31,7 +31,7 @@ public class NotificationService : IHostedService, IDisposable
     private readonly GameRuntimeService _gameRuntimeService;
 
     /// <summary>
-    ///     注入的配置根，通知配置从这里读取
+    ///     Injected configuration root, notification configuration is read from here
     /// </summary>
     private readonly AllConfig _config;
 
@@ -39,20 +39,20 @@ public class NotificationService : IHostedService, IDisposable
     private readonly CancellationTokenSource? _webSocketCts;
 
     /// <summary>
-    ///     临时文件服务，Windows 通知的配图写入其中
+    ///     Temporary file service, into which images for Windows notifications are written.
     /// </summary>
     private readonly ITempFileService _tempFileService;
 
     /// <summary>
-    ///     命名 HttpClient 工厂，各通知渠道的客户端跟随全局网络设置
+    ///     Name the HttpClient factory, and the clients of each notification channel follow the global network settings
     /// </summary>
     private readonly IHttpClientFactory _httpClientFactory;
 
-    // 缓存配置对象引用
+    // Cache configuration object reference
     private NotificationConfig? _notificationConfig;
 
     /// <summary>
-    ///     构造函数
+    ///     Constructor
     /// </summary>
     public NotificationService(NotifierManager notifierManager, GameRuntimeService gameRuntimeService, AllConfig config,
         ITempFileService tempFileService, IHttpClientFactory httpClientFactory)
@@ -67,11 +67,11 @@ public class NotificationService : IHostedService, IDisposable
     }
 
     /// <summary>
-    ///     释放资源
+    ///     Release resources
     /// </summary>
     public void Dispose()
     {
-        // 先释放所有通知器（含微信 Clawbot 后台长轮询会话），再释放共享 HttpClient
+        // First release all notifiers (including WeChat Clawbot background long polling session), and then release the shared HttpClient
         _notifierManager.RemoveAllNotifiers();
         // _webSocketCts?.Cancel();
         _webSocketCts?.Dispose();
@@ -80,7 +80,7 @@ public class NotificationService : IHostedService, IDisposable
     }
 
     /// <summary>
-    ///     服务启动时初始化所有通知器
+    ///     Initialize all notifiers when the service starts
     /// </summary>
     public Task StartAsync(CancellationToken cancellationToken)
     {
@@ -90,7 +90,7 @@ public class NotificationService : IHostedService, IDisposable
     }
 
     /// <summary>
-    ///     服务停止时取消WebSocket连接
+    ///     Cancel WebSocket connection when service is stopped
     /// </summary>
     public Task StopAsync(CancellationToken cancellationToken)
     {
@@ -99,23 +99,23 @@ public class NotificationService : IHostedService, IDisposable
     }
 
     /// <summary>
-    ///     获取 NotificationService 单例实例（通过 DI 容器解析，保留为静态转发入口）
+    ///     Obtain the NotificationService singleton instance (resolved through the DI container and retained as a static forwarding entry)
     /// </summary>
     public static NotificationService Instance()
     {
         return App.GetService<NotificationService>()
-               ?? throw new InvalidOperationException("NotificationService 未在容器中初始化");
+               ?? throw new InvalidOperationException("NotificationService not initialized in container");
     }
 
     /// <summary>
-    ///     初始化所有通知器
-    ///     注意：添加新的通知渠道时，需在此处添加相应的初始化方法调用
+    ///     Initialize all notifiers
+    ///     Note: When adding a new notification channel, you need to add the corresponding initialization method call here
     /// </summary>
     private void InitializeNotifiers()
     {
         if (_notificationConfig == null) _notificationConfig = _config.NotificationConfig;
 
-        // 初始化各类通知器
+        // Initialize various notifiers
         InitializeWebhookNotifier();
         InitializeWindowsUwpNotifier();
         InitializeFeishuNotifier();
@@ -134,14 +134,14 @@ public class NotificationService : IHostedService, IDisposable
         InitializeQqNotifier();
         InitializeWechatClawbotNotifier();
 
-        // 添加新通知渠道时，在此处添加对应的初始化方法调用
+        // When adding a new notification channel, add the corresponding initialization method call here
     }
 
-    // =================== 各类通知器初始化方法 ===================
-    // 添加新的通知渠道时，参考以下模板创建新的初始化方法
+    // =================== Various notifier initialization methods ===================
+    // When adding a new notification channel, refer to the following template to create a new initialization method
 
     /// <summary>
-    ///     初始化Webhook通知器
+    ///     Initialize Webhook Notifier
     /// </summary>
     private void InitializeWebhookNotifier()
     {
@@ -150,7 +150,7 @@ public class NotificationService : IHostedService, IDisposable
     }
 
     /// <summary>
-    ///     初始化Windows UWP通知器
+    ///     Initialize Windows UWP Notifier
     /// </summary>
     private void InitializeWindowsUwpNotifier()
     {
@@ -161,7 +161,7 @@ public class NotificationService : IHostedService, IDisposable
     }
 
     /// <summary>
-    ///     初始化飞书通知器
+    ///     Initialize Feishu Notifier
     /// </summary>
     private void InitializeFeishuNotifier()
     {
@@ -175,7 +175,7 @@ public class NotificationService : IHostedService, IDisposable
     }
 
     /// <summary>
-    ///     初始化OneBot通知器
+    ///     Initialize the OneBot notifier
     /// </summary>
     private void InitializeOneBotNotifier()
     {
@@ -190,7 +190,7 @@ public class NotificationService : IHostedService, IDisposable
     }
 
     /// <summary>
-    ///     初始化企业微信通知器
+    ///     Initialize the enterprise WeChat notifier
     /// </summary>
     private void InitializeWorkWeixinNotifier()
     {
@@ -204,7 +204,7 @@ public class NotificationService : IHostedService, IDisposable
     }
 
     /// <summary>
-    ///     初始化WebSocket通知器
+    ///     Initialize WebSocket notifier
     /// </summary>
     private void InitializeWebSocketNotifier()
     {
@@ -224,7 +224,7 @@ public class NotificationService : IHostedService, IDisposable
     }
 
     /// <summary>
-    ///     初始化Bark通知器
+    ///     Initialize Bark notifier
     /// </summary>
     private void InitializeBarkNotifier()
     {
@@ -242,7 +242,7 @@ public class NotificationService : IHostedService, IDisposable
     }
 
     /// <summary>
-    ///     初始化邮件通知器
+    ///     Initialize email notifier
     /// </summary>
     private void InitializeEmailNotifier()
     {
@@ -261,7 +261,7 @@ public class NotificationService : IHostedService, IDisposable
     }
 
     /// <summary>
-    ///     初始化钉钉通知器
+    ///     Initialize DingTalk Notifier
     /// </summary>
     private void InitializeDingDingNotifier()
     {
@@ -278,13 +278,13 @@ public class NotificationService : IHostedService, IDisposable
     }
 
     /// <summary>
-    ///     初始化Telegram通知器
+    ///     Initialize Telegram notifier
     /// </summary>
     private void InitializeTelegramNotifier()
     {
         if (_notificationConfig?.TelegramNotificationEnabled == true)
         {
-            // 启用 Telegram 独立代理时由通知器自建带代理的客户端，否则使用跟随全局网络设置的共享客户端
+            // When the Telegram independent proxy is enabled, the notifier builds its own client with a proxy, otherwise a shared client that follows the global network settings is used.
             _notifierManager.RegisterNotifier(new TelegramNotifier(
                 _notificationConfig.TelegramProxyEnabled ? null : _notifyHttpClient,
                 _notificationConfig.TelegramBotToken,
@@ -297,7 +297,7 @@ public class NotificationService : IHostedService, IDisposable
     }
 
     /// <summary>
-    ///     初始化信息推送通知器
+    ///     Initialize information push notifier
     /// </summary>
     private void InitializeXxtuiNotifier()
     {
@@ -314,9 +314,9 @@ public class NotificationService : IHostedService, IDisposable
     }
 
     /// <summary>
-    ///     初始化 Discord 通知器。
-    ///     按配置的 Discord 通知方式二选一注册：Webhook 方式走频道 Webhook 地址，
-    ///     Bot 方式走机器人 Token + 推送目标清单。两者互斥，避免同一条通知被推送两次。
+    ///     Initialize the Discord notifier.
+    ///     Select one of the two configured Discord notification methods to register: Webhook method to use channel Webhook address,
+    ///     Bot way to use robot Token + push target list. The two are mutually exclusive to prevent the same notification from being pushed twice.
     /// </summary>
     private void InitializeDiscordNotifier()
     {
@@ -344,7 +344,7 @@ public class NotificationService : IHostedService, IDisposable
     }
 
     /// <summary>
-    /// 初始化 ServerChan 通知器
+    /// Initialize ServerChan notifier
     /// </summary>
     private void InitializeServerChanNotifier()
     {
@@ -357,7 +357,7 @@ public class NotificationService : IHostedService, IDisposable
     }
 
     /// <summary>
-    /// 初始化 MeoW 通知器
+    /// Initialize the MeoW notifier
     /// </summary>
     private void InitializeMeowNotifier()
     {
@@ -371,7 +371,7 @@ public class NotificationService : IHostedService, IDisposable
     }
 
     /// <summary>
-    /// 初始化 Gotify 通知器。
+    /// Initialize the Gotify notifier.
     /// </summary>
     private void InitializeGotifyNotifier()
     {
@@ -386,7 +386,7 @@ public class NotificationService : IHostedService, IDisposable
     }
 
     /// <summary>
-    ///     初始化QQ通知器
+    ///     Initialize QQ notifier
     /// </summary>
     private void InitializeQqNotifier()
     {
@@ -403,15 +403,15 @@ public class NotificationService : IHostedService, IDisposable
     }
 
     /// <summary>
-    ///     初始化微信 Clawbot 通知器
+    ///     Initialize WeChat Clawbot Notifier
     /// </summary>
     private void InitializeWechatClawbotNotifier()
     {
         if (_notificationConfig?.WechatClawbotNotificationEnabled != true) return;
 
-        // 微信会话状态（context_token / get_updates_buf）跨进程共享同一份 User/WechatClawbot 文件，
-        // 仅主实例（Primary）启动长轮询会话，避免桌面分身等多实例用旧游标并发推进导致令牌互相覆盖。
-        // 子实例仍注册通知器保留发送能力（从共享存储读取最新 context_token）。
+        // WeChat session status (context_token / get_updates_buf) shares the same User/WechatClawbot file across processes.
+        // Only the primary instance (Primary) starts the long polling session to prevent multiple instances such as desktop clones from concurrently advancing old cursors and causing tokens to overwrite each other.
+        // The child instance still registers the notifier and retains the ability to send (read the latest context_token from shared storage).
         _notifierManager.RegisterNotifier(new WechatClawbotNotifier(
             _notifyHttpClient,
             _notificationConfig,
@@ -420,7 +420,7 @@ public class NotificationService : IHostedService, IDisposable
     }
 
     /// <summary>
-    ///     是否为 BetterGI 主实例（Primary）。桌面分身 / WebView 等子实例不维护微信长轮询会话。
+    ///     Whether it is the BetterGI primary instance (Primary). Desktop clones/WebView and other sub-instances do not maintain WeChat long polling sessions.
     /// </summary>
     private static bool IsPrimaryInstance()
     {
@@ -431,13 +431,13 @@ public class NotificationService : IHostedService, IDisposable
         }
         catch (System.Exception)
         {
-            // 无法判断时默认主实例行为，避免在单实例场景误禁用
+            // Defaults to the main instance behavior when unable to determine, to avoid accidental disabling in single instance scenarios.
             return true;
         }
     }
 
     /// <summary>
-    ///     解析信息推送通知渠道配置
+    ///     Parse information push notification channel configuration
     /// </summary>
     private static XxtuiChannel[] ParseXxtuiChannels(string channelsStr)
     {
@@ -457,12 +457,12 @@ public class NotificationService : IHostedService, IDisposable
     }
 
     /// <summary>
-    ///     刷新所有通知器
-    ///     配置更改后调用此方法应用新配置
+    ///     Refresh all notifiers
+    ///     After the configuration is changed, call this method to apply the new configuration.
     /// </summary>
     public void RefreshNotifiers()
     {
-        // 批量提交期间抑制刷新，待提交完成后统一刷新一次，避免逐字段触发多次通知器重建
+        // Suppress refresh during batch submission, and refresh once after submission is completed to avoid triggering multiple notifier rebuilds on a field-by-field basis.
         if (_suppressRefresh)
         {
             _refreshPending = true;
@@ -475,18 +475,18 @@ public class NotificationService : IHostedService, IDisposable
     }
 
     /// <summary>
-    ///     是否处于批量提交抑制刷新状态
+    ///     Whether it is in the batch submission suppressed refresh state
     /// </summary>
     private bool _suppressRefresh;
 
     /// <summary>
-    ///     抑制期间是否有待刷新的标记
+    ///     Whether there are any markers to be refreshed during suppression
     /// </summary>
     private bool _refreshPending;
 
     /// <summary>
-    ///     批量更新通知配置（如微信 Clawbot 绑定凭证）时抑制逐字段刷新，
-    ///     提交完成后统一刷新一次，保证通知器读到完整的配置集合。
+    ///     Suppress field-by-field refresh when updating notification configurations in batches (such as WeChat Clawbot binding credentials).
+    ///     After the submission is completed, it is refreshed uniformly to ensure that the notifier reads the complete configuration set.
     /// </summary>
     public IDisposable SuppressRefreshNotifiers()
     {
@@ -500,21 +500,21 @@ public class NotificationService : IHostedService, IDisposable
         {
             service._suppressRefresh = false;
             service._refreshPending = false;
-            // 绑定是用户主动操作，即使凭证未变化也必须刷新通知器，
-            // 以确保会话从独立存储加载最新的 context_token / get_updates_buf。
+            // Binding is an active user operation, and the notifier must be refreshed even if the credentials have not changed.
+            // To ensure the session loads the latest context_token/get_updates_buf from independent storage.
             service.RefreshNotifiers();
         }
     }
 
     /// <summary>
-    ///     测试指定类型的通知器
+    ///     Test a specified type of notifier
     /// </summary>
     public async Task<NotificationTestResult> TestNotifierAsync<T>() where T : INotifier
     {
         var testData = CreateTestNotificationData();
         try
         {
-            // 测试发送走管理器入口，纳入在途租约计数，避免发送期间释放通知器资源
+            // The test is sent through the manager entrance and included in the in-transit lease count to avoid releasing notifier resources during sending.
             var error = await _notifierManager.SendTestAsync<T>(testData);
             return error == null ? NotificationTestResult.Success() : NotificationTestResult.Error(error);
         }
@@ -524,7 +524,7 @@ public class NotificationService : IHostedService, IDisposable
         }
         catch (Exception ex)
         {
-            return NotificationTestResult.Error($"测试通知时发生未知错误: {ex.Message}");
+            return NotificationTestResult.Error($"An unknown error occurred while testing notifications: {ex.Message}");
         }
         finally
         {
@@ -534,7 +534,7 @@ public class NotificationService : IHostedService, IDisposable
     }
 
     /// <summary>
-    ///     创建测试用的通知数据
+    ///     Create notification data for testing
     /// </summary>
     private BaseNotificationData CreateTestNotificationData()
     {
@@ -542,10 +542,10 @@ public class NotificationService : IHostedService, IDisposable
         {
             Event = NotificationEvent.Test.Code,
             Result = NotificationEventResult.Success,
-            Message = "这是一条测试通知信息"
+            Message = "This is a test notification message"
         };
 
-        // 只在截图器已启动时附带截图；运行环境只在这里读取一次，不缓存
+        // The screenshot is only attached when the screenshot is started; the running environment is only read here once and is not cached.
         if (_gameRuntimeService.Current is { } runtime)
         {
             try
@@ -555,7 +555,7 @@ public class NotificationService : IHostedService, IDisposable
             }
             catch (Exception ex)
             {
-                TaskControl.Logger.LogWarning(ex, "获取测试通知截图失败");
+                TaskControl.Logger.LogWarning(ex, "Failed to obtain test notification screenshot");
             }
         }
 
@@ -563,7 +563,7 @@ public class NotificationService : IHostedService, IDisposable
     }
 
     /// <summary>
-    ///     向所有通知器发送通知（异步方法）
+    ///     Send notification to all notifiers (asynchronous method)
     /// </summary>
     public async Task NotifyAllNotifiersAsync(BaseNotificationData notificationData)
     {
@@ -571,7 +571,7 @@ public class NotificationService : IHostedService, IDisposable
 
         if (!ShouldSendNotification(notificationData.Event))
         {
-            // 订阅关闭时同样需要释放调用方传入的截图，避免长期泄漏
+            // When the subscription is closed, the screenshot passed in by the caller also needs to be released to avoid long-term leakage.
             notificationData.Screenshot?.Dispose();
             notificationData.Screenshot = null;
             return;
@@ -584,18 +584,18 @@ public class NotificationService : IHostedService, IDisposable
         }
         catch (Exception ex)
         {
-            TaskControl.Logger.LogError(ex, "发送通知时发生错误");
+            TaskControl.Logger.LogError(ex, "An error occurred while sending notification");
         }
         finally
         {
-            // 无论截图由调用方传入还是此处补充，发送完成后统一释放并清空引用
+            // Regardless of whether the screenshot is passed in by the caller or added here, it will be released and the reference will be cleared after the sending is completed.
             notificationData.Screenshot?.Dispose();
             notificationData.Screenshot = null;
         }
     }
 
     /// <summary>
-    ///     判断是否应该发送此类型的通知
+    ///     Determine whether this type of notification should be sent
     /// </summary>
     private bool ShouldSendNotification(string eventCode)
     {
@@ -605,7 +605,7 @@ public class NotificationService : IHostedService, IDisposable
     }
 
     /// <summary>
-    ///     如果需要，为通知添加截图
+    ///     Add screenshots to notifications if needed
     /// </summary>
     private void AddScreenshotIfNeeded(BaseNotificationData notificationData)
     {
@@ -625,12 +625,12 @@ public class NotificationService : IHostedService, IDisposable
         }
         catch (Exception ex)
         {
-            TaskControl.Logger.LogDebug(ex, "补充通知截图失败");
+            TaskControl.Logger.LogDebug(ex, "Supplementary notification screenshot failed");
         }
     }
 
     /// <summary>
-    ///     向所有通知器发送通知（非阻塞方法）
+    ///     Send notification to all notifiers (non-blocking method)
     /// </summary>
     public void NotifyAllNotifiers(BaseNotificationData notificationData)
     {
@@ -644,7 +644,7 @@ public class NotificationService : IHostedService, IDisposable
             }
             catch (Exception ex)
             {
-                TaskControl.Logger.LogError(ex, "后台发送通知时发生错误");
+                TaskControl.Logger.LogError(ex, "An error occurred while sending notification in the background");
             }
         });
     }

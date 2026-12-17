@@ -12,22 +12,22 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.Common.Job;
 
 /// <summary>
-/// 进入千星奇域大厅后返回提瓦特
+/// After entering the Thousand Stars Wonderland Hall, return to Teyvat
 /// </summary>
-/// <param name="runtime">本次运行使用的运行环境</param>
+/// <param name="runtime">The operating environment used for this operation</param>
 public class EnterAndExitWonderlandJob(GameRuntime runtime)
 {
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime = runtime;
 
     public async Task Start(CancellationToken ct)
     {
-        Logger.LogInformation("进入千星奇域");
+        Logger.LogInformation("Entering the Wonderful Land of Thousand Stars");
         SystemControl.FocusWindow(_runtime.Window.Handle);
 
-        // 等待千星奇域界面出现
+        // Wait for the Qianxingqiyu interface to appear
         await NewRetry.WaitForElementAppear(
             _runtime,
             ElementRecognition.Get("WonderlandClose", _runtime.SystemInfo),
@@ -37,7 +37,7 @@ public class EnterAndExitWonderlandJob(GameRuntime runtime)
             1000
         );
 
-        // 点击一个奇域并等待大厅按钮出现
+        // Click on a wonderland and wait for the lobby button to appear
         await NewRetry.WaitForElementAppear(
             _runtime,
             ElementRecognition.Get("BtnBlackConfirm", _runtime.SystemInfo),
@@ -47,7 +47,7 @@ public class EnterAndExitWonderlandJob(GameRuntime runtime)
             800
         );
         
-        // // 点击大厅按钮并等待公共大厅按钮出现
+        // // Click the lobby button and wait for the public lobby button to appear
         // await NewRetry.WaitForElementAppear(
         //     _assets.WonderlandEnter,
         //     () =>
@@ -60,7 +60,7 @@ public class EnterAndExitWonderlandJob(GameRuntime runtime)
         //     1000
         // );
         //
-        // // 点击公共大厅按钮并等待确认弹窗出现
+        // // Click the public lobby button and wait for the confirmation pop-up to appear
         // await NewRetry.WaitForElementAppear(
         //     _assets.BtnBlackConfirm,
         //     () => 
@@ -73,13 +73,13 @@ public class EnterAndExitWonderlandJob(GameRuntime runtime)
         //     800
         // );
         
-        // 点击前往大厅并等待弹窗消失
+        // Click to go to the lobby and wait for the pop-up window to disappear
         await NewRetry.WaitForElementDisappear(
             _runtime,
             ElementRecognition.Get("BtnBlackConfirm", _runtime.SystemInfo),
             screen =>
             {
-                // 接收当前截图作为参数
+                // Receives the current screenshot as parameter
                 screen.Find(ElementRecognition.Get("BtnBlackConfirm", screen), ra =>
                 {
                     ra.Click();
@@ -92,7 +92,7 @@ public class EnterAndExitWonderlandJob(GameRuntime runtime)
         );
         await _runtime.Delay(1000, ct);
 
-        // 等待主界面出现
+        // Wait for the main interface to appear
         var mainUiFound1 = await NewRetry.WaitForElementAppear(
             _runtime,
             ElementRecognition.Get("PaimonMenu", _runtime.SystemInfo),
@@ -104,16 +104,16 @@ public class EnterAndExitWonderlandJob(GameRuntime runtime)
 
         if (mainUiFound1)
         {
-            Logger.LogInformation("已进入千星奇域大厅，准备返回提瓦特");
+            Logger.LogInformation("Have entered the Thousand Stars Wonderland Hall and are ready to return to Teyvat");
         }
         else
         {
-            Logger.LogWarning("未检测到主界面，可能未处于千星奇域");
+            Logger.LogWarning("The main interface has not been detected, and may not be in the Qianxingqiyu.");
         }
 
         await _runtime.Delay(500, ct);
         
-        // 等待菜单界面出现
+        // Wait for the menu interface to appear
         await NewRetry.WaitForElementAppear(
             _runtime,
             ElementRecognition.Get("BtnBackTeyvat", _runtime.SystemInfo),
@@ -123,7 +123,7 @@ public class EnterAndExitWonderlandJob(GameRuntime runtime)
             800
         );
         
-        // 点击返回提瓦特按钮并等待确认弹窗出现
+        // Click the Return to Teyvat button and wait for the confirmation pop-up to appear
         await NewRetry.WaitForElementAppear(
             _runtime,
             ElementRecognition.Get("BtnBlackConfirm", _runtime.SystemInfo),
@@ -137,13 +137,13 @@ public class EnterAndExitWonderlandJob(GameRuntime runtime)
             800
         );
         
-        // 点击确认并等待确认弹窗消失
+        // Click Confirm and wait for the confirmation pop-up to disappear.
         await NewRetry.WaitForElementDisappear(
             _runtime,
             ElementRecognition.Get("BtnBlackConfirm", _runtime.SystemInfo),
             screen =>
             {
-                // 接收当前截图作为参数
+                // Receives the current screenshot as parameter
                 screen.Find(ElementRecognition.Get("BtnBlackConfirm", screen), ra =>
                 {
                     ra.Click();
@@ -156,7 +156,7 @@ public class EnterAndExitWonderlandJob(GameRuntime runtime)
         );
         await _runtime.Delay(1000, ct);
         
-        // 等待主界面出现
+        // Wait for the main interface to appear
         var mainUiFound2 = await NewRetry.WaitForElementAppear(
             _runtime,
             ElementRecognition.Get("PaimonMenu", _runtime.SystemInfo),
@@ -168,11 +168,11 @@ public class EnterAndExitWonderlandJob(GameRuntime runtime)
 
         if (mainUiFound2)
         {
-            Logger.LogInformation("已返回提瓦特");
+            Logger.LogInformation("Returned to Teyvat");
         }
         else
         {
-            Logger.LogWarning("未检测到主界面，可能未处于提瓦特");
+            Logger.LogWarning("Home screen not detected, may not be in Teyvat");
         }
 
         await _runtime.Delay(500, ct);

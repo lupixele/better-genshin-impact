@@ -1,8 +1,8 @@
 namespace BetterGenshinImpact.ViewModel.Windows.Pulonia;
 
 /// <summary>
-/// 设置方案下拉框中的一项；ID 为空表示不使用方案。
+/// Set an item in the scheme drop-down box; an empty ID means no scheme is used.
 /// </summary>
-/// <param name="Id">方案 ID。</param>
-/// <param name="DisplayName">显示文字。</param>
+/// <param name="Id">Scheme ID. </param>
+/// <param name="DisplayName">Display text. </param>
 public sealed record PuloniaSettingsProfileOptionViewModel(string? Id, string DisplayName);

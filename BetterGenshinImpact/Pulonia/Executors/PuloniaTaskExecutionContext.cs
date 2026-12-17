@@ -5,43 +5,43 @@ using BetterGenshinImpact.Pulonia.Models;
 namespace BetterGenshinImpact.Pulonia.Executors;
 
 /// <summary>
-/// 传给具体执行器的一次运行上下文。游戏节点附带本节点租约记录的运行环境，纯任务节点为 null。
+/// A runtime context passed to a specific executor. The game node comes with the running environment of the lease record of this node, and the pure task node is null.
 /// </summary>
 public sealed class PuloniaTaskExecutionContext
 {
     /// <summary>
-    /// 本次运行 ID，形如 <c>run_yyyyMMdd-HHmmss-xxxx</c>。
+    /// This run ID is in the form of <c>run_yyyyMMdd-HHmmss-xxxx</c>.
     /// </summary>
     public string RunId { get; }
 
     /// <summary>
-    /// 提交时固定的完整运行快照。
+    /// Full running snapshot fixed at commit time.
     /// </summary>
     public PuloniaTaskSnapshot Snapshot { get; }
 
     /// <summary>
-    /// 当前节点从 1 开始的尝试次数。
+    /// The number of attempts starting from 1 for the current node.
     /// </summary>
     public int Attempt { get; }
 
     /// <summary>
-    /// 当前快照节点地址。
+    /// Current snapshot node address.
     /// </summary>
     public string TaskAddress { get; }
 
     /// <summary>
-    /// 本节点租约记录的运行环境；不需要游戏会话的节点为 null。节点内的任务只使用它
+    /// The running environment of this node's lease record; null for nodes that do not require a game session. Tasks within the node only use it
     /// </summary>
     public GameRuntime? Runtime { get; }
 
     /// <summary>
-    /// 本次运行的运行账户 ID（运行记录的 <c>account_id</c>），运行开始时确定；不含游戏节点或尚未确定时为 null。
-    /// 首领领奖次数等按账户区分的统计使用此 ID。
+    /// The running account ID of this run (<c>account_id</c> of the run record) is determined when the run starts; it is null if it does not contain game nodes or has not yet been determined.
+    /// Account-specific statistics such as the number of times a leader has received rewards use this ID.
     /// </summary>
     public string? AccountId { get; }
 
     /// <summary>
-    /// 建立一个节点执行上下文。
+    /// Establish a node execution context.
     /// </summary>
     internal PuloniaTaskExecutionContext(string runId, PuloniaTaskSnapshot snapshot, int attempt,
         string taskAddress, GameRuntime? runtime, string? accountId = null)
@@ -55,25 +55,25 @@ public sealed class PuloniaTaskExecutionContext
     }
 
     /// <summary>
-    /// 取得本节点的运行环境，供执行器构造任务。
-    /// 没有运行环境，或它已经停止（截图器被停止或重新绑定）时返回 false：节点据此失败，
-    /// 下一节点重新获取租约，不会悄悄换到新的运行环境
+    /// Obtain the running environment of this node for the executor to construct tasks.
+    /// Returns false if there is no running environment, or it has been stopped (the screenshotter was stopped or rebind): the node fails accordingly,
+    /// The next node reacquires the lease and will not quietly switch to a new operating environment.
     /// </summary>
-    /// <param name="runtime">本节点的运行环境；返回 false 时为 null</param>
-    /// <param name="failureMessage">不能使用时的失败原因；返回 true 时为 null</param>
+    /// <param name="runtime">The running environment of this node; when false is returned, it is null</param>
+    /// Failure reason when <param name="failureMessage"> cannot be used; null when true is returned</param>
     public bool TryGetRuntime([NotNullWhen(true)] out GameRuntime? runtime, [NotNullWhen(false)] out string? failureMessage)
     {
         if (Runtime is null)
         {
             runtime = null;
-            failureMessage = "当前节点没有持有游戏输入租约，无法执行游戏任务。";
+            failureMessage = "The current node does not hold a game input lease and cannot perform game tasks.";
             return false;
         }
 
         if (Runtime.IsStopping)
         {
             runtime = null;
-            failureMessage = "本节点使用的游戏运行环境已停止，当前节点失败；下一节点会重新准备运行环境。";
+            failureMessage = "The game running environment used by this node has been stopped and the current node failed; the next node will prepare the running environment again.";
             return false;
         }
 

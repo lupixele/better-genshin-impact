@@ -31,7 +31,7 @@ public class SettingsContainer
         }
         catch (Exception e)
         {
-            TaskControl.Logger.LogDebug(e, "读取原神注册表信息出错");
+            TaskControl.Logger.LogDebug(e, "Error reading Genshin Impact registry information");
         }
     }
 
@@ -50,7 +50,7 @@ public class SettingsContainer
                 return;
             }
 
-            // 在托管数组范围内查找字符串结束位置，避免注册表数据缺少空终止符时越界读取
+            // Find the end position of the string within the scope of the managed array to avoid out-of-bounds reading when the registry data lacks a null terminator
             ReadOnlySpan<byte> rawCfg = rawBytes;
             int nullTerminatorIndex = rawCfg.IndexOf((byte)0);
             if (nullTerminatorIndex >= 0)

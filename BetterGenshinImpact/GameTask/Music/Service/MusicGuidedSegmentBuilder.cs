@@ -6,33 +6,33 @@ using BetterGenshinImpact.GameTask.Music.Model;
 namespace BetterGenshinImpact.GameTask.Music.Service;
 
 /// <summary>
-/// 引导式跟弹里「一次按键」：同一时刻按下的所有键（和弦）合并成一次。
+/// "One key press" in guided follow-up: All keys (chords) pressed at the same time are combined into one.
 /// </summary>
 public sealed record MusicGuidedPress
 {
-    /// <summary>它在原谱里的时间点（引导模式本身不限节奏，只用于让界面按原谱顺序排列）</summary>
+    /// <summary> Its time point in the original score (the guide mode itself does not limit the rhythm, it is only used to arrange the interface in the order of the original score) </summary>
     public TimeSpan Time { get; init; }
 
-    /// <summary>这一次需要按下的键（和弦时多于一个）</summary>
+    /// <summary>The keys that need to be pressed this time (more than one for chords) </summary>
     public char[] Keys { get; init; } = [];
 
-    /// <summary>用于界面显示的键位文本，例如 "A" 或 "A + G"</summary>
+    /// <summary>Key text used for interface display, such as "A" or "A + G" </summary>
     public string Display => string.Join(" + ", Keys);
 }
 
 /// <summary>
-/// 把演奏时间轴切成「一次按键」的序列。
+/// Cut the performance timeline into "one-keystroke" sequences.
 ///
-/// 依据 <see cref="MusicTimelineBuilder"/> 的输出约定：同一个时间点上的 KeyDown 就是一次和弦，
-/// 而重触发补的 KeyUp 会提前 30ms，所以按时间聚在一起不会误合并。
+/// According to the output convention of <see cref="MusicTimelineBuilder"/>: KeyDown at the same time point is a chord.
+/// The retriggered KeyUp will be advanced by 30ms, so it will not be merged by mistake if they are gathered together according to time.
 /// </summary>
 public static class MusicGuidedSegmentBuilder
 {
     /// <summary>
-    /// 允许出现在同一次按键里的时间误差。
-    /// 取 25ms：MIDI 里同一个和弦的音符常常有 0～20ms 的先后（分轨导出、量化误差），
-    /// 误差太小会把一个和弦拆成好几次按键，玩家就得一根一根手指慢慢按，跟弹体验很差；
-    /// 而 25ms 远小于任何真实节奏间隔（120BPM 的十六分音符也有 125ms），不会把连续音误合并。
+    /// The time error allowed to appear in the same keystroke.
+    /// Take 25ms: the notes of the same chord in MIDI often have a sequence of 0 to 20ms (track derivation, quantization error).
+    /// If the error is too small, a chord will be broken into several keystrokes, and the player will have to press slowly one finger at a time, resulting in a poor playing experience;
+    /// And 25ms is far smaller than any real rhythmic interval (a sixteenth note at 120BPM also has 125ms), so consecutive notes will not be mistakenly merged.
     /// </summary>
     private static readonly TimeSpan ChordTolerance = TimeSpan.FromMilliseconds(25);
 
@@ -43,7 +43,7 @@ public static class MusicGuidedSegmentBuilder
         var currentTime = TimeSpan.Zero;
         var hasCurrent = false;
 
-        // 稳定排序（与 MusicTimelineBuilder.Normalize 一致：同时间的 KeyDown 在前，方便合并和弦）
+        // Stable sorting (consistent with MusicTimelineBuilder.Normalize: KeyDown at the same time comes first to facilitate merging chords)
         var events = timeline.Events
             .OrderBy(x => x.Time)
             .ThenBy(x => x.Type == PerformanceEventType.KeyDown ? 0 : 1);

@@ -18,7 +18,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
     {
         [Fact]
         /// <summary>
-        /// 即使抛竿的瞬间、开始检测咬杆时遇到了假阳性，CheckRaiseHook也能驳回这种情况，返回失败
+        /// Even if a false positive is encountered when the rod bite is detected at the moment of throwing the rod, CheckRaiseHook can reject this situation and return failure.
         /// </summary>
         public async Task CheckRaiseHook_BreakThrough_When_ThrowRod_ShouldFail()
         {
@@ -41,7 +41,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
                     .Sequence("用例", false)
                         .LeafWithBlackboard(bb => new ScreenshotQueue("用例", [imageRegion1], bb!))
                         .Parallel("下杆中", new ParallelPolicy.SuccessOnOne())
-                            .CheckThrowRod("检查抛竿结果", logger, timeProvider)    // todo 后面串联一个召回率高的下杆中检测方法
+                            .CheckThrowRod("检查抛竿结果", logger, timeProvider)    // Todo is followed by a downswing detection method with high recall rate.
                             .CheckFishBite("自动提竿", logger, OcrService)
                             .FishBiteTimeout("下杆超时检查", 15, logger, input, timeProvider)
                         .End()
@@ -53,10 +53,10 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
             Status actual = sut.Status;
 
             //
-            Assert.Equal(Status.Success, actual);    // 此时下杆中状态瞬间完成，进入拉条
+            Assert.Equal(Status.Success, actual);    // At this time, the middle state of the downswing is completed instantly and the pull bar is entered.
 
             //
-            mat = new Mat(@$"..\..\..\Assets\AutoFishing\20250306111749714_CheckThrowRod_Succeeded.png");   // 一张正常下杆的图片
+            mat = new Mat(@$"..\..\..\Assets\AutoFishing\20250306111749714_CheckThrowRod_Succeeded.png");   // A picture of a normal downswing
             var imageRegion2 = new GameCaptureRegion(mat, 0, 0, new DesktopRegion(), converter: new ScaleConverter(1d), drawingBoard);
 
             blackboard = new CsTrees.Blackboard.Blackboard();
@@ -84,7 +84,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
             Assert.Equal(Status.Running, actual);
 
             //
-            timeProvider.Advance(TimeSpan.FromSeconds(1));  // 1秒后浮漂落入水面
+            timeProvider.Advance(TimeSpan.FromSeconds(1));  // The float falls into the water after 1 second
 
             //
             await sut.TickOnce();

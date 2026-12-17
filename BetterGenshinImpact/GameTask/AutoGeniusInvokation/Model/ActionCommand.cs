@@ -5,19 +5,19 @@ namespace BetterGenshinImpact.GameTask.AutoGeniusInvokation.Model
     public class ActionCommand
     {
         /// <summary>
-        ///  角色
+        ///  Role
         /// </summary>
         public Character Character { get; set; } = default!;
 
         public ActionEnum Action { get; set; }
 
         /// <summary>
-        /// 目标编号（技能编号，从右往左）
+        /// Target number (skill number, from right to left)
         /// </summary>
         public int TargetIndex { get; set; }
         
         /// <summary>
-        /// 灵活改变骰子的数量（因为在不同的牌局中或者角色技能中会发生骰子实际需要的数量增加或减少）
+        /// Flexibly change the number of dice (because the actual number of dice required increases or decreases in different card games or character skills)
         /// </summary>
         public int DiceDelta { get; set; } = 0;
 
@@ -27,16 +27,16 @@ namespace BetterGenshinImpact.GameTask.AutoGeniusInvokation.Model
             {
                 if (string.IsNullOrEmpty(Character.Skills[TargetIndex].Name))
                 {
-                    return $"【{Character.Name}】使用【技能{TargetIndex}】{(DiceDelta != 0 ? $"(骰子{(DiceDelta > 0 ? "增加" : "减少")}{Math.Abs(DiceDelta)})" : "")}";
+                    return $"【{Character.Name}】Use【Skill{TargetIndex}】{(DiceDelta != 0 ? $"(dice{(DiceDelta > 0 ? "Increase" : "reduce")}{Math.Abs(DiceDelta)})" : "")}";
                 }
                 else
                 {
-                    return $"【{Character.Name}】使用【{Character.Skills[TargetIndex].Name}】{(DiceDelta != 0 ? $"(骰子{(DiceDelta > 0 ? "增加" : "减少")}{Math.Abs(DiceDelta)})" : "")}";
+                    return $"【{Character.Name}】use【{Character.Skills[TargetIndex].Name}】{(DiceDelta != 0 ? $"(dice{(DiceDelta > 0 ? "Increase" : "reduce")}{Math.Abs(DiceDelta)})" : "")}";
                 }
             }
             else if (Action == ActionEnum.SwitchLater)
             {
-                return $"【{Character.Name}】切换至【角色{TargetIndex}】";
+                return $"【{Character.Name}】switch to【Character{TargetIndex}】";
             }
             else
             {
@@ -53,7 +53,7 @@ namespace BetterGenshinImpact.GameTask.AutoGeniusInvokation.Model
             }
             else
             {
-                throw new ArgumentException("未知行动");
+                throw new ArgumentException("unknown action");
             }
         }
 
@@ -65,7 +65,7 @@ namespace BetterGenshinImpact.GameTask.AutoGeniusInvokation.Model
             }
             else
             {
-                throw new ArgumentException("未知行动");
+                throw new ArgumentException("unknown action");
             }
         }
 
@@ -77,24 +77,24 @@ namespace BetterGenshinImpact.GameTask.AutoGeniusInvokation.Model
             }
             else
             {
-                throw new ArgumentException("未知行动");
+                throw new ArgumentException("unknown action");
             }
         }
 
         /// <summary>
-        /// 切换到指令中的角色
+        /// Switch to the character in the command
         /// </summary>
-        /// <param name="control">本次对局的游戏操控对象</param>
+        /// <param name="control">The game controlled object in this game</param>
         public bool SwitchLater(GeniusInvokationControl control)
         {
             return Character.SwitchLater(control);
         }
 
         /// <summary>
-        /// 使用指令中的技能
+        /// Use the skills in the command
         /// </summary>
-        /// <param name="control">本次对局的游戏操控对象</param>
-        /// <param name="duel">对局对象</param>
+        /// <param name="control">The game controlled object in this game</param>
+        /// <param name="duel">Play against </param>
         public bool UseSkill(GeniusInvokationControl control, Duel duel)
         {
             return Character.UseSkill(control, TargetIndex, duel);

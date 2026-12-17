@@ -5,7 +5,7 @@ using BetterGenshinImpact.ViewModel.Pages.Plugins;
 namespace BetterGenshinImpact.View.Windows;
 
 /// <summary>
-/// 商店源管理对话框的视图层入口：创建 <see cref="PluginStoreSourcesWindow"/> 并以模态方式显示。
+/// View layer entry of the store source management dialog: Create <see cref="PluginStoreSourcesWindow"/> and display it modally.
 /// </summary>
 public sealed class PluginStoreSourcesDialog : IPluginStoreSourcesDialog
 {
@@ -24,7 +24,7 @@ public sealed class PluginStoreSourcesDialog : IPluginStoreSourcesDialog
     }
 
     /// <summary>
-    /// 优先使用活动窗口，使弹窗显示在打开入口的窗口上方。
+    /// Prioritize the active window so that the pop-up window is displayed above the window that opens the entrance.
     /// </summary>
     private static Window? GetOwner()
         => Application.Current?.Windows.OfType<Window>().FirstOrDefault(window => window.IsActive)

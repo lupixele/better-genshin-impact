@@ -8,63 +8,63 @@ using CommunityToolkit.Mvvm.Input;
 namespace BetterGenshinImpact.ViewModel.Windows.Pulonia;
 
 /// <summary>
-/// 新建任务计划弹窗的确认结果。
+/// Confirmation result of the new task plan pop-up window.
 /// </summary>
-/// <param name="Name">计划名称。</param>
-/// <param name="ProfileId">挂在计划根节点上的设置方案 ID；为空表示不使用方案。</param>
+/// <param name="Name">Plan name. </param>
+/// <param name="ProfileId">The setting plan ID hanging on the plan root node; empty means no plan is used. </param>
 public sealed record PuloniaPlanCreationResult(string Name, string? ProfileId);
 
 /// <summary>
-/// 新建任务计划弹窗视图模型：填写计划名称并选择计划级设置方案，确认前不创建计划。
+/// Create a new task plan pop-up window view model: fill in the plan name and select the plan-level setting scheme, and do not create a plan before confirming.
 /// </summary>
 public partial class PuloniaPlanCreationDialogViewModel : ObservableObject
 {
-    /// <summary>可选择的设置方案，首项为“不使用方案”。</summary>
+    /// <summary>Selectable setting plans, the first item is "Do not use plan". </summary>
     public IReadOnlyList<PuloniaSettingsProfileOptionViewModel> ProfileOptions { get; }
 
-    /// <summary>方案下拉框下方的说明；没有方案时提示新建入口。</summary>
+    /// <summary>Instructions below the plan drop-down box; if there is no plan, it will prompt you to create a new entrance. </summary>
     public string ProfileHint => ProfileOptions.Count > 1
-        ? "方案中的设置会传给计划中的全部任务；之后可在“计划共享设置…”中更换。"
-        : "还没有设置方案。可在计划列表右键“设置方案…”中新建，再到“计划共享设置…”中选用。";
+        ? "The settings in the plan will be passed to all tasks in the plan; they can be changed later in 'Plan Sharing Settings...'."
+        : "No setup plan yet. You can right-click on the plan list and select 'Set Plan...' to create a new plan, and then select 'Plan Sharing Settings...' to select it.";
 
-    /// <summary>计划名称草稿。</summary>
+    /// <summary>Draft plan name. </summary>
     [ObservableProperty]
     private string _planName;
 
-    /// <summary>当前选择的方案；下拉框清空选择时按不使用方案处理。</summary>
+    /// <summary>The currently selected plan; when the drop-down box is cleared and the selection is made, it will be treated as not using the plan. </summary>
     [ObservableProperty]
     private PuloniaSettingsProfileOptionViewModel? _selectedProfileOption;
 
-    /// <summary>校验失败等提示信息。</summary>
+    /// <summary>Verification failure and other prompt messages. </summary>
     [ObservableProperty]
     private string _statusMessage = string.Empty;
 
-    /// <summary>确认后的名称与方案；取消时为空。</summary>
+    /// <summary>Name and plan after confirmation; empty when cancelled. </summary>
     public PuloniaPlanCreationResult? Result { get; private set; }
 
-    /// <summary>请求宿主窗口按确认（true）或取消（false）关闭。</summary>
+    /// <summary>Requests the host window to be closed by pressing OK (true) or Cancel (false). </summary>
     public event EventHandler<bool>? RequestClose;
 
     /// <summary>
-    /// 建立新建任务计划弹窗视图模型。
+    /// Create a new task plan pop-up window view model.
     /// </summary>
-    /// <param name="defaultName">预填的计划名称。</param>
-    /// <param name="profiles">当前已加载的设置方案。</param>
+    /// <param name="defaultName">Pre-populated plan name. </param>
+    /// <param name="profiles">The currently loaded setting plan. </param>
     public PuloniaPlanCreationDialogViewModel(string defaultName, IEnumerable<PuloniaSettingsProfile> profiles)
     {
         _planName = defaultName;
-        // 选项文字与共享设置窗口的方案下拉框一致，默认不使用方案
+        // The option text is consistent with the scheme drop-down box in the sharing settings window. The scheme is not used by default.
         ProfileOptions =
         [
-            new PuloniaSettingsProfileOptionViewModel(null, "不使用方案"),
+            new PuloniaSettingsProfileOptionViewModel(null, "Not using a scheme"),
             .. profiles.Select(profile => new PuloniaSettingsProfileOptionViewModel(profile.Id,
-                $"{profile.Name}（{profile.Settings.Count} 项）"))
+                $"{profile.Name}({profile.Settings.Count} items)"))
         ];
         _selectedProfileOption = ProfileOptions[0];
     }
 
     /// <summary>
-    /// 校验名称后记录结果并关闭弹窗。
+    /// After verifying the name, record the result and close the pop-up window.
     /// </summary>
     [RelayCommand]
     private void Confirm()
@@ -72,14 +72,14 @@ public partial class PuloniaPlanCreationDialogViewModel : ObservableObject
         var name = PlanName.Trim();
         if (string.IsNullOrWhiteSpace(name))
         {
-            StatusMessage = "计划名称不能为空。";
+            StatusMessage = "Plan name cannot be empty.";
             return;
         }
         Result = new PuloniaPlanCreationResult(name, SelectedProfileOption?.Id);
         RequestClose?.Invoke(this, true);
     }
 
-    /// <summary>取消新建，不创建计划。</summary>
+    /// <summary>Cancel the new creation and do not create a plan. </summary>
     [RelayCommand]
     private void Cancel()
     {

@@ -15,13 +15,13 @@ using BetterGenshinImpact.GameTask.Runtime;
 namespace BetterGenshinImpact.GameTask.AutoPathing.Handler;
 
 /// <summary>
-/// 采集任务到达点位后执行拾取操作
+/// After the collection task reaches the point, the picking operation is performed.
 /// </summary>
-/// <param name="runtime">本次运行使用的运行环境</param>
+/// <param name="runtime">The operating environment used for this operation</param>
 public class PickAroundHandler(GameRuntime runtime) : IActionHandler
 {
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime = runtime;
 
@@ -30,7 +30,7 @@ public class PickAroundHandler(GameRuntime runtime) : IActionHandler
     public async Task RunAsync(CancellationToken ct, WaypointForTrack? waypointForTrack = null, object? config = null)
     {
         this._ct = ct;
-        Logger.LogInformation("执行 {Text}", "小范围内自动拾取");
+        Logger.LogInformation("Execute {Text}", "Automatically pick up within a small area");
 
         double speed = 1.1;
         int turns = 1;
@@ -39,7 +39,7 @@ public class PickAroundHandler(GameRuntime runtime) : IActionHandler
             turns = StringUtils.TryParseInt(waypointForTrack.ActionParams, 1);
         }
 
-        // 无加成幼年为 1, 少年为 1.1, 成年为 1.2, 若有移速加成, 再乘以加成倍率.
+        // If there is no bonus, the juvenile value is 1, the juvenile value is 1.1, and the adult value is 1.2. If there is a movement speed bonus, multiply it by the bonus multiplier.
         CircularMotionCalculator calculator = new CircularMotionCalculator(speed);
         double oldRadiusT = 0;
         double angle = 0;

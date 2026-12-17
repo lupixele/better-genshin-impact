@@ -4,30 +4,30 @@ using System;
 namespace BetterGenshinImpact.GameTask.AutoCombo.ComboBuild;
 
 /// <summary>
-/// 自动连招所用服务地址的解析与校验。
+/// Parsing and verification of service addresses used for automatic combos.
 ///
-/// 建树客户端与模型列表拉取共用同一份判定，避免两处对「地址能不能用」给出不同结论。
+/// Building the client and pulling the model list share the same judgment, preventing the two places from giving different conclusions on "whether the address can be used."
 /// </summary>
 public static class AutoComboLlmEndpoint
 {
     /// <summary>
-    /// Anthropic 官方生产环境地址。
-    /// 这里不沿用 SDK 的 ANTHROPIC_BASE_URL 环境变量回退：否则用户机器上的环境变量会在界面上看不出来的情况下
-    /// 决定密钥发往哪个地址。
+    /// Anthropic official production environment address.
+    /// The SDK's ANTHROPIC_BASE_URL environment variable fallback is not used here: otherwise the environment variables on the user's machine will not be visible on the interface.
+    /// Decide which address the key should be sent to.
     /// </summary>
     public const string AnthropicDefaultBaseUrl = "https://api.anthropic.com";
 
     /// <summary>
-    /// 解析并校验服务地址。
-    /// 发鱼站始终使用内置网关地址（忽略配置中可能残留的地址，含历史本机联调地址）；
-    /// OpenAI 兼容端点必填；Anthropic 允许留空（返回 null，表示使用官方地址）。
-    /// 地址非 HTTPS 且不是本机回环时直接报错：密钥会随每个请求明文发出；发鱼站不携带客户端密钥，因此内置地址不受此限制。
+    /// Parse and verify the service address.
+    /// Fayu Station always uses the built-in gateway address (ignoring possible remaining addresses in the configuration, including historical local joint debugging addresses);
+    /// Required for OpenAI compatible endpoints; allowed to be left blank for Anthropic (returns null to use the official address).
+    /// If the address is not HTTPS and is not a local loopback, an error will be reported directly: the key will be sent in clear text with each request; Fayu Station does not carry the client key, so the built-in address is not subject to this restriction.
     /// </summary>
     public static Uri? Resolve(string endpointText, string provider, out bool isLoopback)
     {
         if (provider == AutoComboLlmProvider.FishRelief)
         {
-            // 发鱼站由客户端内置地址，用户无需填写；配置里的旧值保留但不再生效
+            // Fayu Station has a built-in address on the client side, and users do not need to fill it in; the old value in the configuration is retained but no longer takes effect.
             return ValidateUri(FishReliefGateway.DefaultEndpoint, out isLoopback, allowInsecure: true);
         }
 
@@ -35,7 +35,7 @@ public static class AutoComboLlmEndpoint
         {
             if (provider == AutoComboLlmProvider.OpenAiCompatible)
             {
-                throw new Exception("请先在任务设置页的“自动连招”卡片中配置 LLM 服务地址");
+                throw new Exception("Please configure the LLM service address in the 'Auto Combo' card on the task settings page first.");
             }
 
             isLoopback = false;
@@ -46,7 +46,7 @@ public static class AutoComboLlmEndpoint
     }
 
     /// <summary>
-    /// 是否需要配置密钥：发鱼站由网关统一鉴权，客户端密钥可留空；本机回环地址同样豁免（本地中转/本地模型）。
+    /// Whether a key needs to be configured: Fayu Station is authenticated by the gateway, and the client key can be left blank; the local loopback address is also exempt (local transit/local model).
     /// </summary>
     public static bool RequiresApiKey(string provider, bool isLoopback)
     {
@@ -63,21 +63,21 @@ public static class AutoComboLlmEndpoint
         }
         catch (UriFormatException e)
         {
-            throw new Exception($"LLM 服务地址无效：{endpointText}", e);
+            throw new Exception($"Invalid LLM service address: {endpointText}", e);
         }
 
         isLoopback = endpoint.Host is "localhost" or "127.0.0.1" or "::1" || endpoint.Host.StartsWith("[::1]");
         if (!allowInsecure && endpoint.Scheme != Uri.UriSchemeHttps && !isLoopback)
         {
-            throw new Exception($"LLM 服务地址必须使用 HTTPS（否则密钥将明文传输），本机回环地址除外：{endpointText}");
+            throw new Exception($"LLM service addresses must use HTTPS (otherwise keys will be transmitted in the clear), except for the local loopback address: {endpointText}");
         }
 
         return endpoint;
     }
 
     /// <summary>
-    /// 取 Anthropic 的服务根地址：留空时用官方地址，填写时去掉结尾斜杠，
-    /// 避免与 /v1/... 路径自行拼接时组成双斜杠。
+    /// Get the service root address of Anthropic: use the official address when leaving it blank, and remove the trailing slash when filling it in.
+    /// Avoid double slashes when concatenated with the /v1/... path.
     /// </summary>
     public static string ResolveAnthropicBaseUrl(Uri? endpoint)
     {

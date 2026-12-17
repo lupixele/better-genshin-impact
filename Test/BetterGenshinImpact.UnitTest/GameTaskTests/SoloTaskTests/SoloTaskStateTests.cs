@@ -7,12 +7,12 @@ using System.Threading.Tasks;
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.SoloTaskTests;
 
 /// <summary>
-/// 独立任务执行状态机测试。
+/// Independent tasks perform state machine testing.
 /// </summary>
 public sealed class SoloTaskStateTests
 {
     /// <summary>
-    /// 验证重复启动、精确停止和停止期间继续占用实例的状态机约束。
+    /// Verify state machine constraints that continue to occupy instances during repeated starts, precise stops, and stops.
     /// </summary>
     [Fact]
     public async Task ExecutionService_ShouldSerializeStartAndStopByRunId()
@@ -78,7 +78,7 @@ public sealed class SoloTaskStateTests
     }
 
     /// <summary>
-    /// 验证任务异常后会释放实例占用、保留错误信息，并允许下一次运行重新占用。
+    /// After the verification task is abnormal, the instance occupation will be released, the error information will be retained, and the instance will be re-occupied in the next run.
     /// </summary>
     [Fact]
     public async Task ExecutionService_ShouldReleaseSlotAfterFailure()
@@ -117,7 +117,7 @@ public sealed class SoloTaskStateTests
     }
 
     /// <summary>
-    /// 等待后台状态机完成一次异步清理。
+    /// Wait for the background state machine to complete an asynchronous cleanup.
     /// </summary>
     private static async Task WaitUntilAsync(Func<bool> predicate)
     {

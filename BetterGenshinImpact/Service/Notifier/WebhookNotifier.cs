@@ -21,7 +21,7 @@ public class WebhookNotifier : INotifier
 
     public string Endpoint { get; set; }
 
-    // 添加 send_to 属性
+    // Add send_to attribute
     private string SendTo { get; set; }
 
     private readonly HttpClient _httpClient;
@@ -35,14 +35,14 @@ public class WebhookNotifier : INotifier
     {
         _httpClient = httpClient;
         Endpoint = config.WebhookEndpoint;
-        SendTo = config.WebhookSendTo; // 初始化 send_to 属性
+        SendTo = config.WebhookSendTo; // Initialize send_to attribute
     }
 
     public async Task SendAsync(BaseNotificationData content)
     {
         if (string.IsNullOrEmpty(Endpoint))
         {
-            throw new NotifierException("Webhook 地址为空");
+            throw new NotifierException("Webhook address is empty");
         }
 
         try
@@ -66,14 +66,14 @@ public class WebhookNotifier : INotifier
 
     private StringContent TransformData(BaseNotificationData notificationData)
     {
-        // 使用 SendTo 属性来设置 send_to 字段，并将 notification_data 的内容合并到外层字典
+        // Use the SendTo attribute to set the send_to field and merge the contents of notification_data into the outer dictionary
         var dataToSend = new Dictionary<string, object?>
         {
             { "send_to", SendTo },
             { "event", notificationData.Event },
             { "result", notificationData.Result },
             { "timestamp", notificationData.Timestamp },
-            // 修改截图数据的处理方式，先转换为字节数组再进行 Base64 编码
+            // Modify the processing method of screenshot data, first convert it to a byte array and then encode it in Base64
             { "screenshot", ConvertToBase64(notificationData.Screenshot) },
             { "message", notificationData.Message },
             { "data", notificationData.Data }
@@ -84,7 +84,7 @@ public class WebhookNotifier : INotifier
         return new StringContent(serializedData, Encoding.UTF8, "application/json");
     }
 
-    // 添加新的辅助方法，用于将图像转换为 Base64 字符串
+    // Added new helper method for converting images to Base64 strings
     private static string? ConvertToBase64(Image<Rgb24>? imageObj)
     {
         if (imageObj == null)

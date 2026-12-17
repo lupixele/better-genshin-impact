@@ -4,95 +4,95 @@ using System.Linq;
 namespace BetterGenshinImpact.GameTask.AutoBoss;
 
 /// <summary>
-/// 自动首领讨伐支持的 Boss 数据和路线类型分类。
+/// Boss data and route type classification supported by automatic boss crusade.
 /// </summary>
 public static class AutoBossData
 {
     private static IReadOnlyList<string>? _supportedBossNames;
 
     /// <summary>
-    /// 按国家分组的可选 Boss 列表，UI 级联下拉只展示这里配置的目标。
+    /// List of optional bosses grouped by country, UI cascading dropdown showing only targets configured here.
     /// </summary>
     public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> CountryToBosses =
         new Dictionary<string, IReadOnlyList<string>>
         {
-            ["蒙德"] = ["急冻树", "无相之雷", "守望者·堕天"],
-            ["璃月"] = ["爆炎树", "纯水精灵", "古岩龙蜥", "无相之岩", "遗迹巨蛇", "隐山猊兽"],
-            ["稻妻"] = ["无相之火", "恒常机关阵列", "雷音权现", "魔偶剑鬼", "无相之水"],
-            ["须弥"] = ["掣电树", "半永恒统辖矩阵", "翠翎恐蕈", "风蚀沙虫", "无相之草", "深罪浸礼者", "兆载永劫龙兽"],
-            ["枫丹"] = ["歌裴莉娅的葬送", "科培琉司的劫罚", "实验性场力发生装置", "魔像督军", "千年珍珠骏麟", "水形幻人", "铁甲熔火帝皇"],
-            ["纳塔"] = ["金焰绒翼龙暴君", "灵觉隐修的迷者", "秘源机兵·构型械", "秘源机兵·统御械", "熔岩辉龙像", "深邃摹结株", "贪食匿叶龙山王"],
-            ["挪德卡莱"] = ["蕴光月守宫", "深黯魇语之主", "超重型陆巡舰·机动战垒", "霜夜巡天灵主", "蕴光月幻蝶", "重拳出击鸭"],
-            ["至冬"] = ["不灭衍生造物", "嵌合翼骏狮", "游雪的护刃", "浪涛锚定者"]
+            ["Mond"] = ["frozen tree", "Formless Thunder", "Watcher·Falling Heaven"],
+            ["Liyue"] = ["Explosive Tree", "pure water elf", "Ancient rock dragon lizard", "formless rock", "Ruin Serpent", "Hidden Mountain Elephant"],
+            ["rice wife"] = ["formless fire", "constant mechanism array", "Lei Yinquan now", "Demon Sword Demon", "formless water"],
+            ["Sumeru"] = ["Electrical switch tree", "semi-eternal domination matrix", "Green feather mushroom", "Wind-eroded sandworm", "Grass without form", "Sin Baptizer", "Trillion Eternal Tribulation Dragon Beast"],
+            ["Fontaine"] = ["Coppelia's funeral", "The Robbery of Copelius", "Experimental field force generating device", "Golem Warlord", "Millennium Pearl Junlin", "water-shaped phantom", "Ironclad Molten Emperor"],
+            ["Nata"] = ["Golden Flame Velvet Winged Dragon Tyrant", "The addict of spiritual hermitage", "Secret Source Mecha·Configuration Machine", "Secret Source Mecha·Controller Weapon", "Lava dragon statue", "Profound imitation of knotted plants", "Gluttonous and Hidden Leaf Dragon Mountain King"],
+            ["nordekale"] = ["Yun Guangyue Guards the Palace", "Lord of Dark Nightmare", "Super heavy land cruiser·Mobile battle fortress", "Frost Night Patrolling Spirit Lord", "Yunguang Moon Phantom Butterfly", "punch duck"],
+            ["winter"] = ["Immortal derivative creation", "Chimeric Winged Lion", "Yuxue's Blade Guard", "wave anchor"]
         };
 
     /// <summary>
-    /// 所有支持的 Boss 名称扁平列表。
+    /// Flat list of all supported boss names.
     /// </summary>
     public static IReadOnlyList<string> SupportedBossNames =>
         _supportedBossNames ??= CountryToBosses.Values.SelectMany(x => x).ToList();
 
     /// <summary>
-    /// 战斗后需要重新交互才能再次讨伐的 Boss。
+    /// A boss that requires re-interaction after the battle before you can defeat it again.
     /// </summary>
     public static readonly HashSet<string> TalkToStartBosses =
     [
-        "歌裴莉娅的葬送",
-        "科培琉司的劫罚",
-        "纯水精灵",
-        "重拳出击鸭"
+        "Coppelia's funeral",
+        "The Robbery of Copelius",
+        "pure water elf",
+        "punch duck"
     ];
 
     /// <summary>
-    /// 所在分层地图还不支持路径追踪的Boss
-    /// 暂时使用强制传送和键鼠宏寻路。
+    /// The boss in the layered map does not support path tracing.
+    /// Temporarily use forced teleportation and keyboard and mouse macro pathfinding.
     /// </summary>
     public static readonly HashSet<string> NoPathingSupportBosses =
     [
-        "蕴光月守宫",
-        "超重型陆巡舰·机动战垒"
+        "Yun Guangyue Guards the Palace",
+        "Super heavy land cruiser·Mobile battle fortress"
     ];
 
     /// <summary>
-    /// 战斗后需要重新执行完整前往路线的 Boss。
+    /// A boss that requires re-executing the entire route after the battle.
     /// </summary>
     public static readonly HashSet<string> RerunRouteBosses =
     [
-        "不灭衍生造物"
+        "Immortal derivative creation"
     ];
 
     /// <summary>
-    /// 判断 Boss 是否在支持列表中。
+    /// Determine whether the boss is in the support list.
     /// </summary>
-    /// <param name="bossName">Boss 名称。</param>
-    /// <returns>支持该 Boss 时返回 true。</returns>
+    /// <param name="bossName">Boss name. </param>
+    /// <returns>Returns true if this Boss is supported. </returns>
     public static bool IsSupportedBoss(string bossName)
     {
         return SupportedBossNames.Contains(bossName);
     }
 
     /// <summary>
-    /// 判断 Boss 是否需要重新交互。
+    /// Determine whether the boss needs to be re-interacted.
     /// </summary>
-    /// <param name="bossName">Boss 名称。</param>
-    /// <returns>需要执行战后快速前往路线时返回 true。</returns>
+    /// <param name="bossName">Boss name. </param>
+    /// <returns>Returns true when a quick travel route after the battle needs to be executed. </returns>
     public static bool IsTalkToStartBoss(string bossName)
     {
         return TalkToStartBosses.Contains(bossName);
     }
 
     /// <summary>
-    /// 判断 Boss 是否不支持地图追踪。
+    /// Determine whether the boss does not support map tracking.
     /// </summary>
-    /// <param name="bossName">Boss 名称。</param>
-    /// <returns>需要强制传送加键鼠宏路线时返回 true。</returns>
+    /// <param name="bossName">Boss name. </param>
+    /// <returns>Return true when forced transmission plus keyboard and mouse macro route is required. </returns>
     public static bool IsNoPathingSupportBoss(string bossName)
     {
         return NoPathingSupportBosses.Contains(bossName);
     }
 
     /// <summary>
-    /// 判断 Boss 战斗后是否需要重新执行完整前往路线。
+    /// Determine whether the complete route needs to be re-executed after the boss battle.
     /// </summary>
     public static bool ShouldRerunRoute(string bossName)
     {

@@ -19,7 +19,7 @@ public class HotKeyTextBox : TextBox
     );
 
     /// <summary>
-    /// 热键类型 (中文)
+    /// Hotkey Type (Chinese)
     /// </summary>
     public string HotKeyTypeName
     {
@@ -53,7 +53,7 @@ public class HotKeyTextBox : TextBox
         IsReadOnly = true;
         IsReadOnlyCaretVisible = false;
         IsUndoEnabled = false;
-        // 此输入框用于录制快捷键，避免输入法启动文字组合。
+        // This input box is used to record shortcut keys to prevent the input method from starting text combinations.
         InputMethod.SetIsInputMethodEnabled(this, false);
 
         if (ContextMenu is not null)
@@ -103,7 +103,7 @@ public class HotKeyTextBox : TextBox
 
         // Get modifiers and key data
         var modifiers = Keyboard.Modifiers;
-        // WPF 会用特殊键值标记 Alt、输入法和死键事件，录制时要取出实际按键。
+        // WPF will mark Alt, input method and dead key events with special key values, and the actual keys must be taken out when recording.
         var key = args.Key switch
         {
             Key.System => args.SystemKey,
@@ -156,7 +156,7 @@ public class HotKeyTextBox : TextBox
     }
 
     /// <summary>
-    /// 支持鼠标侧键配置
+    /// Support mouse side button configuration
     /// </summary>
     /// <param name="args"></param>
     protected override void OnPreviewMouseDown(MouseButtonEventArgs args)

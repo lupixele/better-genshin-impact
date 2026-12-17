@@ -5,13 +5,13 @@ using System.Windows.Data;
 namespace BetterGenshinImpact.View.Converters;
 
 /// <summary>
-/// 按给定宽度和宽高比计算高度，用于让内容区域在响应式布局中保持固定比例。
+/// Calculates the height given the width and aspect ratio, used to keep the content area at a fixed proportion in a responsive layout.
 /// </summary>
 [ValueConversion(typeof(double), typeof(double))]
 public sealed class AspectRatioHeightConverter : IValueConverter
 {
     /// <summary>
-    /// 将宽度换算为高度；参数为宽高比，默认使用 16:9。
+    /// Converts width to height; the parameter is the aspect ratio, which defaults to 16:9.
     /// </summary>
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
@@ -33,7 +33,7 @@ public sealed class AspectRatioHeightConverter : IValueConverter
     }
 
     /// <summary>
-    /// 布局比例只用于单向显示，不支持反向换算。
+    /// The layout scale is only used for one-way display and does not support reverse scaling.
     /// </summary>
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
     {

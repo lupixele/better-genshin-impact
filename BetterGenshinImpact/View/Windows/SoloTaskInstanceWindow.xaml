@@ -38,7 +38,7 @@
             <TextBlock VerticalAlignment="Center"
                        FontSize="12"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                       Text="每个实例只能运行一个独立任务，可逐个启动或停止。"
+                       Text="Each instance can run only one independent task and can be started or stopped one by one."
                        TextWrapping="Wrap" />
             <StackPanel Grid.Column="1"
                         Margin="12,0,0,0"
@@ -52,7 +52,7 @@
                            VerticalAlignment="Center"
                            FontSize="12"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                           Text="处理中" />
+                           Text="Processing" />
             </StackPanel>
         </Grid>
 
@@ -135,7 +135,7 @@
                                     <ui:Button.Style>
                                         <Style TargetType="{x:Type ui:Button}" BasedOn="{StaticResource {x:Type ui:Button}}">
                                             <Style.Triggers>
-                                                <DataTrigger Binding="{Binding ActionText}" Value="停止">
+                                                <DataTrigger Binding="{Binding ActionText}" Value="Stop">
                                                     <Setter Property="Appearance" Value="Secondary" />
                                                 </DataTrigger>
                                             </Style.Triggers>
@@ -156,7 +156,7 @@
             <ui:Button HorizontalAlignment="Right"
                        MinWidth="72"
                        Height="32"
-                       Content="关闭"
+                       Content="Close"
                        IsCancel="True"
                        Command="{Binding CloseCommand}" />
         </Border>

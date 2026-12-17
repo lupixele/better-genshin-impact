@@ -4,19 +4,19 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace BetterGenshinImpact.ViewModel.Resin;
 
-/// <summary>树脂设置入口，只在弹窗确定或外部 Reset 时整体替换值。</summary>
+/// <summary>Resin setting entrance, only replaces the entire value when the pop-up window is confirmed or external Reset is performed. </summary>
 public partial class ResinUsageEntryViewModel : ObservableObject
 {
-    /// <summary>标题中的任务名。</summary>
+    /// <summary>The task name in the title. </summary>
     private readonly string _taskName;
-    /// <summary>任务能力。</summary>
+    /// <summary>Mission capabilities. </summary>
     private readonly ResinUsageCapability _capability;
-    /// <summary>弹窗服务，离线展示时允许为空。</summary>
+    /// <summary>Pop-up service, allowed to be empty when displayed offline. </summary>
     private readonly IResinSettingsDialogs? _dialogs;
-    /// <summary>入口持有的独立值，不对外暴露可变引用。</summary>
+    /// The independent value held by the <summary>entry does not expose variable references to the outside world. </summary>
     private ResinUsage _value;
 
-    /// <summary>建立入口并复制当前值。</summary>
+    /// <summary>Create an entry and copy the current value. </summary>
     public ResinUsageEntryViewModel(string taskName, ResinUsageCapability capability, ResinUsage value, IResinSettingsDialogs? dialogs)
     {
         _taskName = taskName;
@@ -25,18 +25,18 @@ public partial class ResinUsageEntryViewModel : ObservableObject
         _dialogs = dialogs;
     }
 
-    /// <summary>当前设置的独立副本，调用方通过 Reset 或弹窗整体更新。</summary>
+    /// <summary>An independent copy of the current settings, the caller updates it as a whole through Reset or a pop-up window. </summary>
     public ResinUsage Value => _value.Clone();
-    /// <summary>卡片摘要。</summary>
+    /// <summary>Card summary. </summary>
     public string Summary => ResinUsageText.Summary(_value, _capability);
-    /// <summary>无效原因，合法时为 null。</summary>
+    /// <summary>Invalid reason, null when legal. </summary>
     public string? Problem => _value.Validate(_capability);
-    /// <summary>是否显示警告。</summary>
+    /// <summary>Whether to display a warning. </summary>
     public bool HasProblem => Problem is not null;
-    /// <summary>是否注入了可打开弹窗的服务。</summary>
+    /// <summary>Whether a service that can open pop-up windows has been injected. </summary>
     public bool CanEdit => _dialogs is not null;
 
-    /// <summary>打开草稿弹窗，取消和相等的值均不通知宿主回写。</summary>
+    /// <summary>Open the draft pop-up window, and neither cancellation nor equal values ​​will notify the host to write back. </summary>
     [RelayCommand(CanExecute = nameof(CanEdit))]
     private void Edit()
     {
@@ -44,7 +44,7 @@ public partial class ResinUsageEntryViewModel : ObservableObject
             Reset(value);
     }
 
-    /// <summary>接收外部的新值，复制后仅在结构不同的情况下通知绑定。</summary>
+    /// <summary>Receive new external values, and only notify the binding if the structures are different after copying. </summary>
     public void Reset(ResinUsage value)
     {
         if (_value == value) return;

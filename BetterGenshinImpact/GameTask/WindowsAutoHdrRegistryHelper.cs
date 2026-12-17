@@ -8,14 +8,14 @@ using System.IO;
 namespace BetterGenshinImpact.GameTask;
 
 /// <summary>
-/// Windows 的“自动 HDR”（系统设置 → 显示 → 图形 → 应用的自动 HDR）。
+/// "Auto HDR" for Windows (System Settings → Display → Graphics → Auto HDR for apps).
 /// <para>
-/// 设置存放在 <see cref="UserGpuPreferencesRegistry"/> 说明的注册表值里，字段名 AutoHDREnable，
-/// 最低位是开关（2097/2096、6193/6192、4147/4146 …），其他位由系统维护，修改时保留。
+/// The setting is stored in the registry value specified by <see cref="UserGpuPreferencesRegistry"/>, with the field name AutoHDREnable,
+/// The lowest bit is the switch (2097/2096, 6193/6192, 4147/4146...), the other bits are maintained by the system and are retained when modified.
 /// </para>
 /// <para>
-/// 系统只在游戏启动时读取这个设置，所以只在 BetterGI 启动游戏前临时关闭，游戏退出后再写回原值。
-/// 为了在 BetterGI 异常退出后也能写回，原值会落盘，下次启动游戏前先恢复。
+/// The system only reads this setting when the game starts, so it is only temporarily closed before BetterGI starts the game, and then written back to the original value after the game exits.
+/// In order to be able to write back even after BetterGI exits abnormally, the original value will be saved and restored before starting the game next time.
 /// </para>
 /// </summary>
 public static class WindowsAutoHdrRegistryHelper
@@ -23,7 +23,7 @@ public static class WindowsAutoHdrRegistryHelper
     private const string AutoHdrSettingName = UserGpuPreferencesRegistry.AutoHdrSettingName;
 
     /// <summary>
-    /// 单应用自动 HDR 处于“关”时系统写入的值
+    /// Value written by the system when Single App Auto HDR is Off
     /// </summary>
     private const int DisabledAutoHdrValue = 2096;
 
@@ -32,17 +32,17 @@ public static class WindowsAutoHdrRegistryHelper
     private static AutoHdrBackup? _pendingBackup;
 
     /// <summary>
-    /// 启动游戏前调用：若 Windows 会对该 exe 应用自动 HDR，就临时关闭并记录原值
+    /// Called before starting the game: If Windows will apply automatic HDR to the exe, temporarily close it and record the original value
     /// </summary>
-    /// <param name="exePath">游戏 exe 路径</param>
-    /// <param name="message">实际修改时的说明，未修改时为 null</param>
-    /// <returns>是否修改了注册表</returns>
+    /// <param name="exePath">Game exe path</param>
+    /// <param name="message">Instructions when actually modified, null when not modified</param>
+    /// <returns>Have the registry been modified</returns>
     public static bool TryDisableForLaunch(string exePath, out string? message)
     {
         message = null;
         lock (UserGpuPreferencesRegistry.SyncRoot)
         {
-            // 走到这里说明游戏没在运行，上一次的备份已经可以写回了
+            // Coming here means that the game is not running and the last backup can be written back.
             RestoreCore();
 
             var valueName = UserGpuPreferencesRegistry.NormalizeExePath(exePath);
@@ -58,7 +58,7 @@ public static class WindowsAutoHdrRegistryHelper
 
             if (originalToken != null)
             {
-                // 单应用设置里有自动 HDR：最低位为 0 就是关
+                // There is automatic HDR in single application settings: the lowest bit is 0, which is off.
                 if (!int.TryParse(originalToken, out var flags) || (flags & 1) == 0)
                 {
                     return false;
@@ -68,7 +68,7 @@ public static class WindowsAutoHdrRegistryHelper
             }
             else
             {
-                // 没有单应用设置时跟随全局默认值
+                // Follow global defaults when there are no per-app settings
                 if (!IsGlobalAutoHdrEnabled(key))
                 {
                     return false;
@@ -83,18 +83,18 @@ public static class WindowsAutoHdrRegistryHelper
                 OriginalValue = originalValue,
                 OriginalAutoHdrToken = originalToken,
             };
-            // 先落盘再写注册表，避免写完注册表后崩溃导致原值丢失
+            // Download the disk first and then write the registry to avoid crashing after writing the registry and causing the original value to be lost.
             SaveBackupFile(backup);
             key.SetValue(valueName, UserGpuPreferencesRegistry.FormatSettings(settings), RegistryValueKind.String);
             _pendingBackup = backup;
 
-            message = $"{AutoHdrSettingName}: {originalToken ?? "跟随全局"} -> {UserGpuPreferencesRegistry.GetSetting(settings, AutoHdrSettingName)}";
+            message = $"{AutoHdrSettingName}: {originalToken ?? "Follow the big picture"} -> {UserGpuPreferencesRegistry.GetSetting(settings, AutoHdrSettingName)}";
             return true;
         }
     }
 
     /// <summary>
-    /// 写回启动前记录的自动 HDR 设置；没有待恢复的记录时什么都不做
+    /// Writes back the automatic HDR settings recorded before startup; does nothing if there are no records to restore
     /// </summary>
     public static bool Restore()
     {
@@ -116,7 +116,7 @@ public static class WindowsAutoHdrRegistryHelper
         try
         {
             using var key = Registry.CurrentUser.CreateSubKey(UserGpuPreferencesRegistry.KeyPath, writable: true);
-            // 游戏运行期间系统或窗口化优化可能改写了同一个值的其他字段，只把 AutoHDREnable 还原
+            // During the running of the game, the system or windowing optimization may have rewritten other fields with the same value. Only restore AutoHDREnable.
             var settings = UserGpuPreferencesRegistry.ParseSettings(key.GetValue(backup.ValueName) as string);
             if (backup.OriginalAutoHdrToken != null)
             {
@@ -191,17 +191,17 @@ public static class WindowsAutoHdrRegistryHelper
     private sealed class AutoHdrBackup
     {
         /// <summary>
-        /// UserGpuPreferences 下的值名，即游戏 exe 完整路径
+        /// The value name under UserGpuPreferences, that is, the full path of the game exe
         /// </summary>
         public string ValueName { get; set; } = string.Empty;
 
         /// <summary>
-        /// 修改前的整个值，null 表示原本没有这个值
+        /// The entire value before modification, null means there was no such value originally
         /// </summary>
         public string? OriginalValue { get; set; }
 
         /// <summary>
-        /// 修改前的 AutoHDREnable，null 表示原本没有这个字段（跟随全局）
+        /// AutoHDREnable before modification, null means that this field did not originally exist (follow the global)
         /// </summary>
         public string? OriginalAutoHdrToken { get; set; }
     }

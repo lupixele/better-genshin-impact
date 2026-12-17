@@ -20,7 +20,7 @@ namespace BetterGenshinImpact.GameTask.LogParse
         private static readonly Regex LogHeaderRegex = new(
             @"^\[\d{2}:\d{2}:\d{2}\.\d+\] \[[^\]]+\](?: \[(?<Instance>[A-Za-z][A-Za-z0-9]*:S\d+:P\d+:T\d+)\])?",
             RegexOptions.Compiled | RegexOptions.CultureInvariant);
-        // 添加一个静态事件用于通知日志的生成状态
+        // Add a static event to notify the log generation status
         public static event Action<string> HtmlGenerationStatusChanged = delegate { };
         private static void NotifyHtmlGenerationStatus(string status)
         {
@@ -32,7 +32,7 @@ namespace BetterGenshinImpact.GameTask.LogParse
             var lines = new List<string>();
             try
             {
-                // 使用 FileStream 和 StreamReader，允许共享读取
+                // Use FileStream and StreamReader to allow shared reading
                 using var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
                 using var reader = new StreamReader(fileStream);
                 while (reader.ReadLine() is { } line)
@@ -42,7 +42,7 @@ namespace BetterGenshinImpact.GameTask.LogParse
             }
             catch (IOException ex)
             {
-                Console.WriteLine($"无法读取文件 {filePath}: {ex.Message}");
+                Console.WriteLine($"Unable to read file {filePath}: {ex.Message}");
             }
 
             return lines;
@@ -60,7 +60,7 @@ namespace BetterGenshinImpact.GameTask.LogParse
                     if (headerMatch.Success)
                     {
                         var instanceGroup = headerMatch.Groups["Instance"];
-                        // 空 Instance 视为旧格式日志/伪造行（无 [BgiInstance] 字段），延续上一实例，不重置 currentInstance
+                        // Empty Instance is treated as old format log/fake line (no [BgiInstance] field), continues the previous instance, does not reset currentInstance
                         if (instanceGroup.Success)
                         {
                             currentInstance = instanceGroup.Value;
@@ -93,10 +93,10 @@ namespace BetterGenshinImpact.GameTask.LogParse
             {
                 var logstr = logLines[i].Item1;
                 var logrq = logLines[i].Item2;
-                //if("配置组 \"${}\" 加载完成，共25个脚本，开始执行")
+                //if("Configuration group \"${}\" is loaded, a total of 25 scripts, start execution")
 
 
-                // 定义正则表达式
+                // Define regular expression
 
                 var result = ParseBgiLine(@"配置组 ""(.+?)"" 加载完成，共(\d+)个脚本", logstr);
                 if (result.Item1)
@@ -111,8 +111,8 @@ namespace BetterGenshinImpact.GameTask.LogParse
 
                 if (configGroupEntity != null)
                 {
-                    //配置组 "战斗" 执行结束
-                    result = ParseBgiLine($"配置组 \"{configGroupEntity.Name}\" 执行结束", logstr);
+                    //Execution of configuration group "battle" ends
+                    result = ParseBgiLine($"Configuration group \'{configGroupEntity.Name}\' Execution completed", logstr);
                     if (result.Item1)
                     {
                         configGroupEntity.EndDate = ParsePreDataTime(logLines, i - 1, logrq);
@@ -135,18 +135,18 @@ namespace BetterGenshinImpact.GameTask.LogParse
                     if (configTask != null)
                     {
                         
-                        if (logstr.Contains("此追踪脚本未正常走完！"))
+                        if (logstr.Contains("This tracking script did not complete normally!"))
                         {
                             configTask.Fault.PathingSuccessEnd = false;
                         }
                         
-                        //前往七天神像复活
-                        if (logstr.EndsWith("前往七天神像复活"))
+                        //Go to the Seven Heavens Statue to Resurrection
+                        if (logstr.EndsWith("Go to the Seven Heavens Statue to Resurrection"))
                         {
                             configTask.Fault.ReviveCount++;
                         }
 
-                        //传送失败，重试 n 次
+                        //Transmission failed, retry n times
                         result = ParseBgiLine(@"传送失败，重试 (\d+) 次", logstr);
                         if (result.Item1)
                         {
@@ -154,20 +154,20 @@ namespace BetterGenshinImpact.GameTask.LogParse
 
                         }
 
-                        //战斗超时结束
-                        if (logstr == "战斗超时结束")
+                        //The battle ends after timeout
+                        if (logstr == "The battle ends after timeout")
                         {
                             configTask.Fault.BattleTimeoutCount++;
                         }
 
-                        //重试一次路线或放弃此路线！
-                        if (logstr.EndsWith("重试一次路线或放弃此路线！"))
+                        //Try the route again or abandon the route!
+                        if (logstr.EndsWith("Try the route again or abandon the route!"))
                         {
                             configTask.Fault.RetryCount++;
                         }
 
-                        //疑似卡死，尝试脱离...
-                        if (logstr == "疑似卡死，尝试脱离...")
+                        //Suspected to be stuck, try to get out...
+                        if (logstr == "Suspected to be stuck, try to get out...")
                         {
                             configTask.Fault.StuckCount++;
                         }
@@ -179,7 +179,7 @@ namespace BetterGenshinImpact.GameTask.LogParse
                             configTask.Fault.ErrCount++;
                         }
 
-                        if (logstr.StartsWith("→ 脚本执行结束: \"" + configTask.Name + "\""))
+                        if (logstr.StartsWith("→ Script execution ends: \'" + configTask.Name + "\""))
                         {
                             configTask.EndDate = ParsePreDataTime(logLines, i - 1, logrq);
                             configTask = null;
@@ -198,7 +198,7 @@ namespace BetterGenshinImpact.GameTask.LogParse
             }
             foreach (var groupEntity in configGroupEntities)
             {
-                //无论如何给个结束时间
+                //No matter what, give an end time
                 if (groupEntity is { EndDate: null })
                 {
                     if (groupEntity.ConfigTaskList.Count > 0)
@@ -247,16 +247,16 @@ namespace BetterGenshinImpact.GameTask.LogParse
 
         public class ConfigGroupEntity
         {
-            //配置组名字
+            //Configuration group name
             public string Name { get; set; }
 
-            //开始日期
+            //start date
             public DateTime? StartDate { get; set; }
 
-            //结束日期
+            //end date
             public DateTime? EndDate { get; set; }
 
-            //配置人物列表xxx.json
+            //Configure character list xxx.json
             public List<ConfigTask> ConfigTaskList { get; set; } = new();
             
             public class ConfigTask
@@ -264,13 +264,13 @@ namespace BetterGenshinImpact.GameTask.LogParse
                 public bool IsMerger { get; set; } = false;
                 public string Name { get; set; }
 
-                //开始日期
+                //start date
                 public DateTime? StartDate { get; set; }
 
-                //结束日期
+                //end date
                 public DateTime? EndDate { get; set; }
 
-                //拾取字典
+                //pick up dictionary
                 public Dictionary<string, int> Picks { get; set; } = new();
 
                 
@@ -290,22 +290,22 @@ namespace BetterGenshinImpact.GameTask.LogParse
                 public class FaultScenario
                 {
                     public bool PathingSuccessEnd { get; set; } = true;
-                    //复活次数
+                    //Number of resurrections
                     public int ReviveCount { get; set; } = 0;
 
-                    //传送失败次数
+                    //Number of failed transmissions
                     public int TeleportFailCount { get; set; } = 0;
 
-                    //疑似卡死次数
+                    //Number of suspected stucks
                     public int StuckCount { get; set; } = 0;
 
-                    //重试次数
+                    //Number of retries
                     public int RetryCount { get; set; } = 0;
 
-                    //战斗超时
+                    //Combat timeout
                     public int BattleTimeoutCount { get; set; } = 0;
 
-                    //异常发生次数
+                    //Number of exception occurrences
                     public int ErrCount { get; set; } = 0;
                 }
 
@@ -314,33 +314,33 @@ namespace BetterGenshinImpact.GameTask.LogParse
 
         public static List<(string FileName, string Date)> GetLogFiles(string folderPath)
         {
-            // 定义返回的元组列表
+            // Define the returned list of tuples
             var result = new List<(string FileName, string Date)>();
 
-            // 确认文件夹是否存在
+            // Check if the folder exists
             if (!Directory.Exists(folderPath))
             {
-                Console.WriteLine("指定的文件夹不存在。");
+                Console.WriteLine("The specified folder does not exist.");
                 return result;
             }
 
-            // 定义文件名匹配的正则表达式
+            // Define regular expressions for file name matching
             string pattern = @"^better-genshin-impact(\d{8})(_\d{3})*\.log$";
             Regex regex = new Regex(pattern);
 
-            // 遍历文件夹中的所有文件
+            // Iterate through all files in a folder
             var files = Directory.GetFiles(folderPath);
             foreach (var file in files)
             {
                 string fileName = Path.GetFileName(file);
 
-                // 检查文件名是否匹配模式
+                // Check if filename matches pattern
                 var match = regex.Match(fileName);
                 if (match.Success)
                 {
                     string dateString = match.Groups[1].Value;
 
-                    // 尝试将日期字符串格式化为 yyyy-MM-dd
+                    // Try formatting the date string as yyyy-MM-dd
                     if (DateTime.TryParseExact(dateString, "yyyyMMdd", null, DateTimeStyles.None,
                             out DateTime parsedDate))
                     {
@@ -349,7 +349,7 @@ namespace BetterGenshinImpact.GameTask.LogParse
                 }
             }
 
-            // 按日期排序
+            // Sort by date
             result = result.OrderBy(r => r.Date).ToList();
 
             return result;
@@ -376,43 +376,43 @@ namespace BetterGenshinImpact.GameTask.LogParse
             string result = "";
             if (hours > 0)
             {
-                result += $"{hours}小时";
+                result += $"{hours}Hours";
             }
 
             if (minutes > 0 || hours > 0)
             {
-                result += $"{minutes}分钟";
+                result += $"{minutes}min";
             }
 
             if (seconds > 0 || (hours == 0 && minutes == 0))
             {
-                // 根据小数点后是否为0决定是否保留小数
+                // Determine whether to retain decimals based on whether there is 0 after the decimal point
                 if (seconds % 1 == 0)
                 {
-                    result += $"{(int)seconds}秒";
+                    result += $"{(int)seconds} seconds";
                 }
                 else
                 {
-                    result += $"{seconds:F2}秒"; // 保留两位小数
+                    result += $"{seconds:F2} seconds"; // Keep to two decimal places
                 }
             }
 
             return result;
         }
 
-        // 根据时间获取对应的“自定义天”，即以凌晨 4 点为分组的开始
+        // Get the corresponding "custom day" based on the time, that is, starting at 4 a.m.
         static DateTime GetCustomDay(string timeStr)
         {
-            // 解析字符串为 DateTime 对象
+            // Parse string into DateTime object
             DateTime time = DateTime.ParseExact(timeStr, "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
 
-            // 获取当天的午夜 00:00 时间
+            // Get the midnight 00:00 time of the current day
             DateTime midnight = time.Date;
 
-            // 计算自定义“天”的起始时间（午夜时间 + 4小时）
+            // Calculate the starting time of a custom "day" (midnight time + 4 hours)
             DateTime customDayStart = midnight.AddHours(4);
 
-            // 如果当前时间早于自定义天的起始时间，则属于前一天
+            // If the current time is earlier than the start time of the custom day, it belongs to the previous day
             if (time < customDayStart)
             {
                 customDayStart = customDayStart.AddDays(-1);
@@ -437,7 +437,7 @@ namespace BetterGenshinImpact.GameTask.LogParse
 
         public static string GetNumberOrEmptyString(int number)
         {
-            // 如果数字为0，返回空字符串，否则返回数字的字符串形式
+            // If the number is 0, returns an empty string, otherwise returns the string form of the number
             return number == 0 ? string.Empty : number.ToString();
         }
 
@@ -445,13 +445,13 @@ namespace BetterGenshinImpact.GameTask.LogParse
         {
             try
             {
-                // 将输入的字符串解析为 DateTime
+                // Parse the input string into a DateTime
                 DateTime parsedTime = DateTime.ParseExact(inputTime, "yyyy-MM-dd HH:mm:ss", null);
 
-                // 减去 5 秒
+                // subtract 5 seconds
                 DateTime resultTime = parsedTime.AddSeconds(-seconds);
 
-                // 转换回指定格式的字符串并返回
+                // Convert back to a string in the specified format and return
                 return resultTime.ToString("yyyy-MM-dd HH:mm:ss");
             }
             catch (FormatException)
@@ -465,7 +465,7 @@ namespace BetterGenshinImpact.GameTask.LogParse
             GameInfo? gameInfo,
             LogParseConfig.ScriptGroupLogParseConfig scriptGroupLogParseConfig)
         {
-            //移除空的记录
+            //Remove empty records
             configGroups.RemoveAll(group => group.ConfigTaskList == null || group.ConfigTaskList.Count == 0);
             if (scriptGroupLogParseConfig.MergerStatsSwitch)
             {
@@ -475,10 +475,10 @@ namespace BetterGenshinImpact.GameTask.LogParse
             
             (string name, Func<ConfigTask, string> value, string sortType)[] colConfigs =
             [
-                (name: "任务名称", value: task => TaskNameRender(Path.GetFileNameWithoutExtension(task.Name),scriptGroupLogParseConfig.FaultStatsSwitch,task.Fault.PathingSuccessEnd), sortType: "string"),
-                (name: "开始时间", value: task => (task.IsMerger?"<span style='color:blue'>":"")+ (task.StartDate?.ToString("yyyy-MM-dd HH:mm:ss") ?? "")+(task.IsMerger?"</span>":""), sortType: "date"),
-                (name: "结束时间", value: task => task.EndDate?.ToString("yyyy-MM-dd HH:mm:ss") ?? "", sortType: "date"),
-                (name: "任务耗时", value: task => ConvertSecondsToTime((task.EndDate - task.StartDate)?.TotalSeconds ?? 0),
+                (name: "Task name", value: task => TaskNameRender(Path.GetFileNameWithoutExtension(task.Name),scriptGroupLogParseConfig.FaultStatsSwitch,task.Fault.PathingSuccessEnd), sortType: "string"),
+                (name: "start time", value: task => (task.IsMerger?"<span style='color:blue'>":"")+ (task.StartDate?.ToString("yyyy-MM-dd HH:mm:ss") ?? "")+(task.IsMerger?"</span>":""), sortType: "date"),
+                (name: "end time", value: task => task.EndDate?.ToString("yyyy-MM-dd HH:mm:ss") ?? "", sortType: "date"),
+                (name: "Task time", value: task => ConvertSecondsToTime((task.EndDate - task.StartDate)?.TotalSeconds ?? 0),
                     sortType: "number")
             ];
             List<(string name, Func<ConfigTask, string> value, string sortType)>
@@ -486,45 +486,45 @@ namespace BetterGenshinImpact.GameTask.LogParse
             colConfigList.AddRange(colConfigs);
             if (scriptGroupLogParseConfig.FaultStatsSwitch)
             {
-                colConfigList.Add((name: "复活次数", value: task => FormatNumberWithStyle(task.Fault.ReviveCount),
+                colConfigList.Add((name: "Number of resurrections", value: task => FormatNumberWithStyle(task.Fault.ReviveCount),
                     sortType: "number"));
-                colConfigList.Add((name: "重试次数", value: task => FormatNumberWithStyle(task.Fault.RetryCount),
+                colConfigList.Add((name: "Number of retries", value: task => FormatNumberWithStyle(task.Fault.RetryCount),
                     sortType: "number"));
-                colConfigList.Add((name: "疑似卡死次数", value: task => FormatNumberWithStyle(task.Fault.StuckCount),
+                colConfigList.Add((name: "Number of suspected stucks", value: task => FormatNumberWithStyle(task.Fault.StuckCount),
                     sortType: "number"));
-                colConfigList.Add((name: "战斗超时次数", value: task => FormatNumberWithStyle(task.Fault.BattleTimeoutCount),
+                colConfigList.Add((name: "Number of combat timeouts", value: task => FormatNumberWithStyle(task.Fault.BattleTimeoutCount),
                     sortType: "number"));
-                colConfigList.Add((name: "传送失败次数", value: task => FormatNumberWithStyle(task.Fault.TeleportFailCount),
+                colConfigList.Add((name: "Number of failed transmissions", value: task => FormatNumberWithStyle(task.Fault.TeleportFailCount),
                     sortType: "number"));
-                colConfigList.Add((name: "异常发生次数", value: task => FormatNumberWithStyle(task.Fault.ErrCount),
+                colConfigList.Add((name: "Number of exception occurrences", value: task => FormatNumberWithStyle(task.Fault.ErrCount),
                     sortType: "number"));
             }
 
 
             var msColConfigs = new (string name, Func<MoraStatistics, string> value, string sortType)[]
             {
-                ("日期", ms => ms.Name, "date"),
-                ("小怪数量", ms => GetNumberOrEmptyString(ms.SmallMonsterStatistics), "number"),
+                ("Date", ms => ms.Name, "date"),
+                ("Number of mobs", ms => GetNumberOrEmptyString(ms.SmallMonsterStatistics), "number"),
                 ("小怪详细(摩拉/10)", ms => ms.SmallMonsterDetails, "string"),
-                ("最后小怪时间", ms => ms.LastSmallTime, "date"),
-                ("精英数量", ms => GetNumberOrEmptyString(ms.EliteGameStatistics), "number"),
-                ("精英详细", ms => ms.EliteDetails, "string"),
-                ("最后精英时间", ms => ms.LastEliteTime, "date"),
-                ("总计锄地摩拉", ms => ms.TotalMoraKillingMonstersMora.ToString(), "number"),
-                ("突发事件获取摩拉", ms => ms.EmergencyBonus, "number"),
-                ("宝箱奖励（狗粮附带）", ms => ms.ChestReward, "number")
+                ("Last mob time", ms => ms.LastSmallTime, "date"),
+                ("Number of elites", ms => GetNumberOrEmptyString(ms.EliteGameStatistics), "number"),
+                ("Elite details", ms => ms.EliteDetails, "string"),
+                ("Last elite time", ms => ms.LastEliteTime, "date"),
+                ("Total Hoedemora", ms => ms.TotalMoraKillingMonstersMora.ToString(), "number"),
+                ("Emergency Get Mora", ms => ms.EmergencyBonus, "number"),
+                ("Treasure chest reward (included with dog food)", ms => ms.ChestReward, "number")
             };
 
-            //锄地部分新曾字段
+            //Hoeing part of new Zeng field
             var col2Configs = new (string name, Func<MoraStatistics, string> value, string sortType)[]
             {
-                ("小怪", ms => GetNumberOrEmptyString(ms.SmallMonsterStatistics), "number"),
+                ("mobs", ms => GetNumberOrEmptyString(ms.SmallMonsterStatistics), "number"),
                 ("小怪详细(摩拉/10)", ms => ms.SmallMonsterDetails, "string"),
-                ("精英", ms => GetNumberOrEmptyString(ms.EliteGameStatistics), "number"),
-                ("精英详细", ms => ms.EliteDetails, "string"),
-                ("锄地摩拉", ms => ms.TotalMoraKillingMonstersMora.ToString(), "number"),
+                ("Elite", ms => GetNumberOrEmptyString(ms.EliteGameStatistics), "number"),
+                ("Elite details", ms => ms.EliteDetails, "string"),
+                ("hoe demora", ms => ms.TotalMoraKillingMonstersMora.ToString(), "number"),
                 (
-                    name: "摩拉（每秒）",
+                    name: "Moras (per second)",
                     value: ms => (ms.TotalMoraKillingMonstersMora /
                             (ms.StatisticsEnd - ms.StatisticsStart)?.TotalSeconds ?? 0)
                         .ToString("F2"),
@@ -535,8 +535,8 @@ namespace BetterGenshinImpact.GameTask.LogParse
             
             
             StringBuilder html = new StringBuilder();
-            //从文件解析札记数据
-            NotifyHtmlGenerationStatus("正在解析札记数据...");
+            //Parse note data from file
+            NotifyHtmlGenerationStatus("Parsing note data...");
             List<ActionItem> actionItems = new();
             if (gameInfo != null)
             {
@@ -552,19 +552,19 @@ namespace BetterGenshinImpact.GameTask.LogParse
                 
                 
             }
-            NotifyHtmlGenerationStatus("正在生成日志分析内容...");
-            string htmlContent = GenerHtmlByConfigGroupEntity(configGroups, "日志分析", colConfigList.ToArray(),
+            NotifyHtmlGenerationStatus("Generating log analysis content...");
+            string htmlContent = GenerHtmlByConfigGroupEntity(configGroups, "Log Analysis", colConfigList.ToArray(),
                 col2Configs, actionItems,
                 msColConfigs,scriptGroupLogParseConfig);
 
-            // 检查HTML内容大小，如果超过阈值则保存为文件
-            const int maxHtmlSize = 1 * 1024 * 1024; // 1MB 阈值，可以根据实际情况调整
+            // Check HTML content size and save to file if exceeds threshold
+            const int maxHtmlSize = 1 * 1024 * 1024; // 1MB threshold, can be adjusted according to actual situation
             if (htmlContent.Length > maxHtmlSize)
             {
-                NotifyHtmlGenerationStatus($"日志分析较大({htmlContent.Length / 1024}KB)，正在保存为文件...");
+                NotifyHtmlGenerationStatus($"Log analysis is larger ({htmlContent.Length / 1024}KB), saving as file...");
                 return SaveHtmlToTempFile(htmlContent);
             }
-            NotifyHtmlGenerationStatus("日志分析生成完成！");
+            NotifyHtmlGenerationStatus("Log analysis generation is completed!");
             return htmlContent;
         }
 
@@ -572,28 +572,28 @@ namespace BetterGenshinImpact.GameTask.LogParse
         {
             try
             {
-                // 创建临时文件夹（如果不存在）
+                // Create temporary folder if it does not exist
                 string tempFolder = Global.Absolute(@"log\logparse\");
                 if (!Directory.Exists(tempFolder))
                 {
                     Directory.CreateDirectory(tempFolder);
                 }
 
-                // 创建唯一的文件名
+                // Create unique filename
                 string fileName = $"LogAnalysis_{DateTime.Now:yyyyMMdd_HHmmss}.html";
                 string filePath = Path.Combine(tempFolder, fileName);
 
-                // 写入HTML内容
+                // Write HTML content
                 File.WriteAllText(filePath, htmlContent, Encoding.UTF8);
-                NotifyHtmlGenerationStatus($"日志分析文件已保存至: .\\log\\logparse\\{fileName}");
-                // 返回文件的URI
+                NotifyHtmlGenerationStatus($"The log analysis file has been saved to: .\\log\\logparse\\{fileName}");
+                // Returns the URI of the file
                 return new Uri(filePath).AbsoluteUri;
             }
             catch (Exception ex)
             {
-                NotifyHtmlGenerationStatus($"保存日志分析到临时文件时出错: {ex.Message}");
-                Console.WriteLine($"保存日志分析到临时文件时出错: {ex.Message}");
-                return htmlContent; // 如果保存失败，返回原始HTML内容
+                NotifyHtmlGenerationStatus($"Error while saving log analysis to temporary file: {ex.Message}");
+                Console.WriteLine($"Error while saving log analysis to temporary file: {ex.Message}");
+                return htmlContent; // If saving fails, return the original HTML content
             }
         }
 
@@ -625,7 +625,7 @@ namespace BetterGenshinImpact.GameTask.LogParse
         {
             StringBuilder html = new StringBuilder();
 
-            // HTML头部
+            // HTML header
             html.AppendLine("<!DOCTYPE html>");
             html.AppendLine("<html lang=\"en\">");
             html.AppendLine("<head>");
@@ -640,13 +640,13 @@ namespace BetterGenshinImpact.GameTask.LogParse
             html.AppendLine("    </script>");
             html.AppendLine("</head>");
             html.AppendLine("<body>");
-            // 修改 colspan 计算逻辑
+            // Modify colspan calculation logic
             int colspan = colConfigs.Length;
 
             if (actionItems.Count > 0)
             {
                 colspan = colspan + col2Configs.Length;
-                // 按时间分组，考虑每天凌晨4点为新的一天
+                // Group by time, consider 4am every day as the new day
                 var groupedByCustomDay = actionItems.GroupBy(item => GetCustomDay(item.Time))
                     .OrderBy(group => group.Key)
                     .Reverse().ToList();
@@ -667,7 +667,7 @@ namespace BetterGenshinImpact.GameTask.LogParse
 
                 foreach (var group in groupedByCustomDay)
                 {
-                    //按天统计
+                    //Statistics by day
                     MoraStatistics ms = new MoraStatistics();
                     ms.Name = group.Key.ToString("yyyy-MM-dd");
                     ms.ActionItems.AddRange(group.ToList());
@@ -689,7 +689,7 @@ namespace BetterGenshinImpact.GameTask.LogParse
             allms.ActionItems.AddRange(actionItems);
 
             
-            // 遍历每个配置组生成表格
+            // Traverse each configuration group to generate a table
             foreach (var group in configGroups)
             {
                 TimeSpan? timeDiff = group.EndDate - group.StartDate;
@@ -707,10 +707,10 @@ namespace BetterGenshinImpact.GameTask.LogParse
                 );
                 groupms.StatisticsStart = group.StartDate;
                 groupms.StatisticsEnd = group.EndDate;
-                html.AppendLine($"<h2>配置组：{group.Name}</h2>");
+                html.AppendLine($"<h2>Configuration group:{group.Name}</h2>");
                 html.AppendLine(
                     $"<h3>{group.StartDate?.ToString("yyyy-MM-dd HH:mm:ss")}-{group.EndDate?.ToString("yyyy-MM-dd HH:mm:ss")}</h3>");
-                html.AppendLine($"<h3>耗时{ConvertSecondsToTime(totalSeconds)}</h3>");
+                html.AppendLine($"<h3>Time consuming{ConvertSecondsToTime(totalSeconds)}</h3>");
                 html.AppendLine("<div class=\"sticky-table\">");
                 html.AppendLine("<table>");
                 html.AppendLine("    <thead>");
@@ -730,7 +730,7 @@ namespace BetterGenshinImpact.GameTask.LogParse
                 html.AppendLine("    </thead>");
                 html.AppendLine("    <tbody>");
 
-                // 合并所有任务的 Picks
+                // Merge Picks from all tasks
                 Dictionary<string, int> mergedPicks = new Dictionary<string, int>();
                 foreach (var task in group.ConfigTaskList)
                 {
@@ -744,16 +744,16 @@ namespace BetterGenshinImpact.GameTask.LogParse
                         mergedPicks[pick.Key] += pick.Value;
                     }
 
-                    // 任务行
+                    // task line
                     timeDiff = task.EndDate - task.StartDate;
                     totalSeconds = timeDiff?.TotalSeconds ?? 0;
                     html.AppendLine("    <tr>");
 
-                    // 修改第一列（名称列）的样式
+                    // Modify the style of the first column (name column)
                     for (int i = 0; i < colConfigs.Length; i++)
                     {
                         var item = colConfigs[i];
-                        if (i == 0) // 名称列
+                        if (i == 0) // name column
                         {
                             html.AppendLine(
                                 $"        <td class=\"main-row-name\" rowspan=\"2\">{item.value.Invoke(task)}</td>");
@@ -788,13 +788,13 @@ namespace BetterGenshinImpact.GameTask.LogParse
 
                     html.AppendLine("    </tr>");
 
-                    // 添加附属行显示该任务的拾取物
+                    // Add a subsidiary row to display the pickups for this quest
                     var taskSortedPicks = task.Picks.OrderByDescending(p => p.Value)
                         .Select(p => $"{p.Key} ({p.Value})");
 
                     html.AppendLine("    <tr class=\"sub-row\">");
-                    // 跳过第一列，因为已经在主行中使用了rowspan="2"
-                    // 计算实际的 colspan 值
+                    // The first column is skipped because rowspan="2" is already used in the main row
+                    // Calculate the actual colspan value
                     int actualColspan = colConfigs.Length - 1;
                     if (actionItems.Count > 0)
                     {
@@ -802,38 +802,38 @@ namespace BetterGenshinImpact.GameTask.LogParse
                     }
 
                     html.AppendLine(
-                        $"        <td colspan=\"{actualColspan}\">拾取物: {string.Join(", ", taskSortedPicks)}</td>");
+                        $"        <td colspan=\"{actualColspan}\">Pick-ups:{string.Join(", ", taskSortedPicks)}</td>");
                     html.AppendLine("    </tr>");
                 }
 
-                // 按 Value 倒序排列 Picks
+                // Sort Picks in descending order by Value
                 var sortedPicks = mergedPicks.OrderByDescending(p => p.Value)
                     .Select(p => $"{p.Key} ({p.Value})");
 
-                // 修改拾取物行添加 ignore-sort 类
+                // Modify the pickup line to add the ignore-sort class
                 html.AppendLine("    <tr class=\"ignore-sort\">");
-                html.AppendLine($"        <td colspan=\"{colspan}\">拾取物: {string.Join(", ", sortedPicks)}</td>");
+                html.AppendLine($"        <td colspan=\"{colspan}\">Pick-ups:{string.Join(", ", sortedPicks)}</td>");
                 html.AppendLine("    </tr>");
 
                 if (actionItems.Count > 0)
                 {
                     html.AppendLine("    <tr class=\"ignore-sort\">");
                     html.AppendLine(
-                        $"        <td colspan=\"{colspan}\">锄地总计:{ConcatenateStrings("小怪：", groupms.SmallMonsterStatistics.ToString()) +
-                                                                  /*ConcatenateStrings(",最后一只小怪挂于", groupms.LastSmallTime) +*/
-                                                                  ConcatenateStrings(",精英怪数量：", groupms.EliteGameStatistics.ToString()) +
-                                                                  ConcatenateStrings(",精英详细:", groupms.EliteDetails) +
-                                                                  /*ConcatenateStrings(",最后一只精英挂于", groupms.LastEliteTime) +*/
-                                                                  ConcatenateStrings(",合计锄地摩拉：", groupms.TotalMoraKillingMonstersMora.ToString()) +
-                                                                  ConcatenateStrings("，每秒摩拉", (groupms.TotalMoraKillingMonstersMora / (groupms.StatisticsEnd - groupms.StatisticsStart)?.TotalSeconds ?? 0).ToString("F2"))}");
+                        $"        <td colspan=\"{colspan}\">Total hoeing:{ConcatenateStrings("Monster:", groupms.SmallMonsterStatistics.ToString()) +
+                                                                  /*ConcatenateStrings(",The last mob hangs on ", groupms.LastSmallTime) +*/
+                                                                  ConcatenateStrings(",The number of elite monsters:", groupms.EliteGameStatistics.ToString()) +
+                                                                  ConcatenateStrings(", elite details:", groupms.EliteDetails) +
+                                                                  /*ConcatenateStrings(",The last elite hangs on", groupms.LastEliteTime) +*/
+                                                                  ConcatenateStrings(",Total hoe demoras:", groupms.TotalMoraKillingMonstersMora.ToString()) +
+                                                                  ConcatenateStrings(", molas per second", (groupms.TotalMoraKillingMonstersMora / (groupms.StatisticsEnd - groupms.StatisticsStart)?.TotalSeconds ?? 0).ToString("F2"))}");
                     html.AppendLine("    </tr>");
 
                 }
                 html.AppendLine("</table>");
-                html.AppendLine("</div>"); // 关闭 sticky-table div
+                html.AppendLine("</div>"); // Close sticky-table div
             }
 
-            // HTML尾部
+            // HTML tail
             html.AppendLine("</body>");
             html.AppendLine("</html>");
 
@@ -846,14 +846,14 @@ namespace BetterGenshinImpact.GameTask.LogParse
         {
             var options = new JsonSerializerOptions
             {
-                WriteIndented = true // 启用格式化（缩进）
+                WriteIndented = true // Enable formatting (indentation)
             };
             var content = JsonSerializer.Serialize(config, options);
             string directoryPath = Path.GetDirectoryName(_configPath);
 
             if (!Directory.Exists(directoryPath))
             {
-                // 如果文件夹不存在，创建文件夹
+                // If the folder does not exist, create the folder
                 Directory.CreateDirectory(directoryPath);
             }
 
@@ -872,7 +872,7 @@ namespace BetterGenshinImpact.GameTask.LogParse
                 }
                 catch (NullReferenceException)
                 {
-                    Toast.Warning("读取日志分析配置文件失败！");
+                    Toast.Warning("Failed to read log analysis configuration file!");
                     config = new LogParseConfig();
                 }
             }

@@ -3,50 +3,50 @@ using System;
 namespace BetterGenshinImpact.GameTask.Runtime;
 
 /// <summary>
-/// 游戏画面所在的顶层窗口，网页版为宿主窗口。
+/// The top-level window where the game screen is located, and the web version is the host window.
 /// <para>
-/// 成员都是实时查询，会在截图调度的线程池线程上调用，实现不能访问 WPF 对象。
+/// Members are all real-time queries and will be called on the thread pool thread of the screenshot schedule. The implementation cannot access WPF objects.
 /// </para>
 /// </summary>
 public interface IGameWindow : IDisposable
 {
     /// <summary>
-    /// 顶层窗口句柄。用于截图、遮罩定位与焦点恢复
+    /// Top-level window handle. Used for screenshots, mask positioning and focus recovery
     /// </summary>
     nint Handle { get; }
 
     /// <summary>
-    /// 窗口所属进程。网页版为当前 BetterGI 进程
+    /// The process to which the window belongs. The web version is the current BetterGI process
     /// </summary>
     int ProcessId { get; }
 
     GameViewport Viewport { get; }
 
     /// <summary>
-    /// 游戏是否仍在运行。Win32：游戏进程未退出；网页版：宿主窗口未关闭且 RTC 通道为 open
+    /// Whether the game is still running. Win32: The game process does not exit; Web version: The host window is not closed and the RTC channel is open
     /// </summary>
     bool IsAlive { get; }
 
     /// <summary>
-    /// 前台窗口就是 <see cref="Handle"/>
+    /// The front window is <see cref="Handle"/>
     /// </summary>
     bool IsForeground { get; }
 
     bool IsMinimized { get; }
 
     /// <summary>
-    /// 操作游戏是否依赖前台。
-    /// Win32 为 true（SendInput 只发往前台窗口）；网页版为 false（输入经 RTC 发往云端），失焦后任务继续运行
+    /// Whether to operate the game depends on the front desk.
+    /// Win32 is true (SendInput is only sent to the front window); web version is false (input is sent to the cloud via RTC), and the task continues to run after defocusing.
     /// </summary>
     bool RequiresForeground { get; }
 
     /// <summary>
-    /// 让窗口进入可操作状态。Win32：还原并置前；网页版：只从最小化还原，不抢前台
+    /// Make the window operational. Win32: Restore before juxtaposition; Web version: Only restore from minimized, do not grab the front desk
     /// </summary>
     void Activate();
 
     /// <summary>
-    /// 窗口移动或缩放。只做通知，最新值以 <see cref="Viewport"/> 为准
+    /// Window moves or scales. For notification only, the latest value is subject to <see cref="Viewport"/>
     /// </summary>
     event EventHandler? ViewportChanged;
 }

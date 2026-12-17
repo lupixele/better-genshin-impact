@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using BetterGenshinImpact.Core.Script.Dependence.Model.TimerConfig;
 using BetterGenshinImpact.GameTask.AutoSkip;
 using BetterGenshinImpact.Helpers;
@@ -6,23 +6,23 @@ using BetterGenshinImpact.Helpers;
 namespace BetterGenshinImpact.Core.Script.Dependence.Model;
 
 /// <summary>
-/// 实时任务触发器
+/// Real-time task trigger
 /// </summary>
 public class RealtimeTimer
 {
     /// <summary>
-    /// 实时任务触发器名称
+    /// Real-time task trigger name
     /// </summary>
     public string? Name { get; set; }
 
     /// <summary>
-    /// 实时任务触发器时间间隔
-    /// 默认50ms
+    /// Real-time task trigger interval
+    /// Default 50ms
     /// </summary>
     public int Interval { get; set; } = 50;
 
     /// <summary>
-    /// 实时任务配置
+    /// Real-time task configuration
     /// </summary>
     public object? Config;
 
@@ -50,7 +50,7 @@ public class RealtimeTimer
             }
             else 
             {
-                throw new ArgumentException("AutoSkip的配置参数需要为AutoSkipConfig类型");
+                throw new ArgumentException("The configuration parameters of AutoSkip need to be of AutoSkipConfig type");
             }
         }
     }

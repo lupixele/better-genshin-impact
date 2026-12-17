@@ -10,17 +10,17 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.UnitTest.Pulonia;
 
 /// <summary>
-/// 校验地图追踪、JS 与 Shell 宿主参数的类型、共享设置绑定、继承、持久化与恢复继承，不启动游戏或 WPF 窗口。
+/// Verify map tracking, JS and Shell host parameter types, shared settings binding, inheritance, persistence and restoration of inheritance without launching the game or WPF window.
 /// </summary>
 public sealed class PuloniaTaskCommonSettingsTests : IDisposable
 {
     /// <summary>
-    /// 当前测试独占的资源与存储目录。
+    /// The resources and storage directories exclusive to the current test.
     /// </summary>
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "bgi-" + BetterGenshinImpact.Helpers.ShortId.Create(null, 8));
 
     /// <summary>
-    /// 战斗嵌套配置、显式 false、枚举、空食物名称、运行跳队开关与条件选队均需无损往返；总开关固定开启。
+    /// Combat nested configuration, explicit false, enumeration, empty food name, running team skip switch and conditional team selection all require lossless round-trip; the main switch is always turned on.
     /// </summary>
     [Fact]
     public void ConfigurationRoundTrip_PreservesNestedValuesAndNulls()
@@ -58,7 +58,7 @@ public sealed class PuloniaTaskCommonSettingsTests : IDisposable
     }
 
     /// <summary>
-    /// 共享设置只接受目录中的设置项和符合值类型的值。
+    /// Shared settings only accept settings items in the directory and values ​​that match the value type.
     /// </summary>
     [Fact]
     public void SharedSettings_RejectUnknownOrInvalidValues()
@@ -76,7 +76,7 @@ public sealed class PuloniaTaskCommonSettingsTests : IDisposable
     }
 
     /// <summary>
-    /// 分组共享设置经过保存与运行构建仍按祖先到叶子的顺序继承，空值和 false 能覆盖父组。
+    /// Group sharing settings are still inherited from ancestor to leaf after saving and running the build. Null values ​​and false can override the parent group.
     /// </summary>
     [Theory]
     [InlineData("pathing")]
@@ -119,7 +119,7 @@ public sealed class PuloniaTaskCommonSettingsTests : IDisposable
     }
 
     /// <summary>
-    /// 分组禁用 Shell 后不启动进程、不重试，也不阻止后续纯 C# 节点执行。
+    /// Disabling the shell in groups does not start the process, does not retry, and does not prevent subsequent pure C# node execution.
     /// </summary>
     [Fact]
     public async Task DisabledShell_IsSkippedAndFollowingTaskContinues()
@@ -150,7 +150,7 @@ public sealed class PuloniaTaskCommonSettingsTests : IDisposable
     }
 
     /// <summary>
-    /// 旧配置组设置转为共享设置时只保留与默认值不同的项；行走总开关关闭时改为条件选队并固定当时的全局战斗配置。
+    /// When the old configuration group settings are converted to shared settings, only items different from the default values ​​are retained; when the walking master switch is turned off, it is changed to conditional team selection and the global combat configuration at that time is fixed.
     /// </summary>
     [Fact]
     public void LegacyGroupConfig_ConvertsOnlyChangedValues()
@@ -177,7 +177,7 @@ public sealed class PuloniaTaskCommonSettingsTests : IDisposable
     }
 
     /// <summary>
-    /// 删除当前测试创建的独占临时目录。
+    /// Delete the exclusive temporary directory created by the current test.
     /// </summary>
     public void Dispose()
     {

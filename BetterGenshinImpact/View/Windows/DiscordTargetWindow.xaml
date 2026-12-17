@@ -25,26 +25,26 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Grid.Row="0" Title="{i18n:T Discord 推送目标}">
+        <ui:TitleBar Grid.Row="0" Title="{i18n:T Discord Push Targets}">
             <ui:TitleBar.Icon>
                 <ui:ImageIcon Source="pack://application:,,,/Resources/Images/logo.png" />
             </ui:TitleBar.Icon>
         </ui:TitleBar>
 
-        <!--  工具列  -->
+        <!--  Toolbar  -->
         <StackPanel Grid.Row="1"
                     Margin="12,8,12,0"
                     Orientation="Horizontal">
-            <ui:Button Click="OnRefreshClick" Content="{i18n:T 刷新}" />
+            <ui:Button Click="OnRefreshClick" Content="{i18n:T Refresh}" />
             <ui:TextBlock x:Name="StatusText"
                           Margin="12,0,0,0"
                           VerticalAlignment="Center"
                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                          Text="{i18n:T 展开服务器可加载频道与成员}"
+                          Text="{i18n:T Expand a server to load its channels and members}"
                           TextWrapping="Wrap" />
         </StackPanel>
 
-        <!--  左：树状分类　右：已选目标  -->
+        <!--  Left: tree classification Right: selected target  -->
         <Grid Grid.Row="2" Margin="12,8,12,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
@@ -68,11 +68,11 @@
                 <ui:Button Width="96"
                            Margin="0,4"
                            Click="OnAddSelectedClick"
-                           Content="{i18n:T 加入 →}" />
+                           Content="{i18n:T Add →}" />
                 <ui:Button Width="96"
                            Margin="0,4"
                            Click="OnRemoveSelectedClick"
-                           Content="{i18n:T ← 移除}" />
+                           Content="{i18n:T ← Remove}" />
             </StackPanel>
 
             <ListBox x:Name="TargetList"
@@ -81,7 +81,7 @@
                      ItemsSource="{Binding EditingTargets}" />
         </Grid>
 
-        <!--  底部按钮  -->
+        <!--  bottom button  -->
         <Grid Grid.Row="3" Margin="12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
@@ -91,19 +91,19 @@
             <StackPanel Grid.Column="0" Orientation="Horizontal">
                 <ui:Button Margin="0,0,8,0"
                            Click="OnManualChannelClick"
-                           Content="{i18n:T 手动输入频道 ID}" />
-                <ui:Button Click="OnManualUserClick" Content="{i18n:T 手动输入用户 ID}" />
+                           Content="{i18n:T Enter Channel ID Manually}" />
+                <ui:Button Click="OnManualUserClick" Content="{i18n:T Enter User ID Manually}" />
             </StackPanel>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <ui:Button Margin="8,0,0,0"
                            Appearance="Primary"
                            Click="OnOkClick"
-                           Content="{i18n:T 确定}"
+                           Content="{i18n:T OK}"
                            IsDefault="True" />
                 <ui:Button Margin="8,0,0,0"
                            Click="OnCancelClick"
-                           Content="{i18n:T 取消}"
+                           Content="{i18n:T Cancel}"
                            IsCancel="True" />
             </StackPanel>
         </Grid>

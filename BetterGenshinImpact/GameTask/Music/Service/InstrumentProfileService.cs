@@ -26,15 +26,15 @@ public sealed class InstrumentProfileService : IInstrumentProfileService
 
     private static readonly string[] BuiltInProfileNames =
     [
-        "风物之诗琴", "老旧的诗琴", "镜花之琴", "谐律键琴", "跃律琴",
-        "悠可琴", "晚风圆号", "余音", "绮筵之鼓", "聚聚鼓"
+        "The Poetry of Scenery", "old lute", "Mirror Flower Piano", "Harmonic Harpsichord", "Yueluqin",
+        "Yukoqin", "Evening French Horn", "lingering sound", "The drum of the feast", "jujugu"
     ];
 
     public InstrumentProfileService()
     {
         Profiles = Load();
         EnsureBuiltInProfiles();
-        StandardProfile = Profiles.First(x => x.Name == "风物之诗琴");
+        StandardProfile = Profiles.First(x => x.Name == "The Poetry of Scenery");
     }
 
     public ObservableCollection<InstrumentProfile> Profiles { get; }
@@ -68,7 +68,7 @@ public sealed class InstrumentProfileService : IInstrumentProfileService
         }
         catch (Exception e)
         {
-            _logger.LogWarning(e, "保存乐器档案失败");
+            _logger.LogWarning(e, "Failed to save instrument file");
         }
     }
 
@@ -94,7 +94,7 @@ public sealed class InstrumentProfileService : IInstrumentProfileService
         }
         catch (Exception e)
         {
-            _logger.LogWarning(e, "读取乐器档案失败，将使用默认档案");
+            _logger.LogWarning(e, "Failed to read instrument file, default file will be used");
         }
 
         return [];
@@ -110,7 +110,7 @@ public sealed class InstrumentProfileService : IInstrumentProfileService
                 continue;
             }
 
-            var mode = name is "绮筵之鼓" or "聚聚鼓"
+            var mode = name is "The drum of the feast" or "jujugu"
                 ? InstrumentMappingMode.Exact
                 : InstrumentMappingMode.MelodicOctaveFold;
             Profiles.Add(CreateProfile(name, mode));

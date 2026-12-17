@@ -1,27 +1,27 @@
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
 /// <summary>
-/// 展示一个有效参数的最终 JSON 值及其最近来源。
+/// Displays the final JSON value of a valid parameter and its nearest source.
 /// </summary>
 public sealed class PuloniaTaskEffectiveParameterViewModel
 {
     /// <summary>
-    /// 参数名称。
+    /// Parameter name.
     /// </summary>
     public string Name { get; }
 
     /// <summary>
-    /// 不丢失 JSON 类型的紧凑值文本。
+    /// Compact value text of JSON type without losing it.
     /// </summary>
     public string Value { get; }
 
     /// <summary>
-    /// 最后覆盖该参数的位置说明。
+    /// Finally override the position description of this parameter.
     /// </summary>
     public string Source { get; }
 
     /// <summary>
-    /// 建立一行有效参数预览。
+    /// Create a row of valid parameter previews.
     /// </summary>
     public PuloniaTaskEffectiveParameterViewModel(string name, string value, string source)
     {

@@ -2,24 +2,24 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace BetterGenshinImpact.ViewModel.Controls;
 
-/// <summary>狛荷屋 UID 下拉框的一项：Pulonia 账户目录中填写了 UID 的账户，显示为“名称（UID）”，选中值是 UID。</summary>
+/// <summary>An item in the UID drop-down box of Kogaya: The account with UID filled in in the Pulonia account directory is displayed as "Name (UID)", and the selected value is UID. </summary>
 public sealed partial class AccountRecordsAccountOption : ObservableObject
 {
-    /// <summary>账户 ID；账户的 UID 修改后据此继续选中同一账户。</summary>
+    /// <summary>Account ID; after the UID of the account is modified, continue to select the same account accordingly. </summary>
     public string AccountId { get; }
 
-    /// <summary>完整 UID，也是狛荷屋数据目录名。</summary>
+    /// <summary>The complete UID, which is also the name of the Komaugaya data directory. </summary>
     public string Uid { get; }
 
-    /// <summary>账户名称；在账户页改名后原位更新，不重建选项。</summary>
+    /// <summary>Account name; update in place after renaming on the account page, no rebuild option. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DisplayText))]
     private string _name;
 
-    /// <summary>建立一个账户选项。</summary>
-    /// <param name="accountId">账户 ID</param>
-    /// <param name="name">账户名称</param>
-    /// <param name="uid">完整 UID</param>
+    /// <summary>Create an account option. </summary>
+    /// <param name="accountId">Account ID</param>
+    /// <param name="name">Account Name</param>
+    /// <param name="uid">Full UID</param>
     public AccountRecordsAccountOption(string accountId, string name, string uid)
     {
         AccountId = accountId;
@@ -27,9 +27,9 @@ public sealed partial class AccountRecordsAccountOption : ObservableObject
         _name = name;
     }
 
-    /// <summary>下拉框中显示的文字。</summary>
+    /// <summary>The text displayed in the drop-down box. </summary>
     public string DisplayText => $"{Name}（{Uid}）";
 
-    /// <summary>无模板展示时同样显示“名称（UID）”。</summary>
+    /// <summary>The "Name (UID)" is also displayed when no template is displayed. </summary>
     public override string ToString() => DisplayText;
 }

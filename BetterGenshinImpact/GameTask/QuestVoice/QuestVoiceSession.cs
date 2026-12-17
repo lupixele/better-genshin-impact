@@ -13,24 +13,24 @@ using BetterGenshinImpact.GameTask.QuestVoice.Features.Diagnostics;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice;
 
-/// <summary>一轮管线资源的所有者，先排空核心，再释放 OCR/音频和本轮临时文件。</summary>
+/// <summary>The owner of a round pipeline resource, first drains the core, and then releases OCR/audio and temporary files for this round. </summary>
 public sealed class QuestVoiceSession(ContinuousFrameSession frames, ContinuousVoiceSession voice,
     ITtsProvider engine, QuestVoiceOcrEngine ocr, WasapiAudioPlayer player, string scratch) : IQuestVoiceSession
 {
-    /// <summary>订阅已经排好序的识别事件。</summary>
+    /// <summary>Subscribe to sequenced recognition events. </summary>
     public event Action<ContinuousFrameEvent>? FrameEvent { add => frames.Event += value; remove => frames.Event -= value; }
-    /// <summary>订阅配音与播放事件。</summary>
+    /// <summary>Subscribe to dubbing and playback events. </summary>
     public event Action<ContinuousVoiceEvent>? VoiceEvent { add => voice.Event += value; remove => voice.Event -= value; }
-    /// <summary>启动两个有界泵。</summary>
+    /// <summary>Start two bounded pumps. </summary>
     public Task StartAsync(CancellationToken token) => frames.StartAsync(token);
-    /// <summary>原帧稳定判定、OCR 与候选发布沿用来源项目。</summary>
+    /// <summary>The original frame stability determination, OCR and candidate release follow the source project. </summary>
     public Task ObserveAsync(long sequence, TimeSpan at, ReadOnlyMemory<byte> bytes, CancellationToken token, bool dialogueExitConfirmed = false)
         => frames.ObserveAsync(sequence, at, bytes, token, dialogueExitConfirmed);
-    /// <summary>停止会立即取消播放，并排空已发出的 HTTP 响应。</summary>
+    /// <summary>Stop immediately cancels playback and drains the HTTP response that was sent. </summary>
     public Task StopAsync() => frames.StopAsync();
-    /// <summary>应用退出时关闭在途 HTTP，正常停止不使用。</summary>
+    /// <summary>Close HTTP in transit when the application exits, and stop it normally without using it. </summary>
     public void AbortBackend() => engine.Shutdown();
-    /// <summary>所有依赖均在它们的最后一个使用者完成后释放。</summary>
+    /// <summary>All dependencies are released after their last consumer completes. </summary>
     public async ValueTask DisposeAsync()
     {
         try { await frames.DisposeAsync().ConfigureAwait(false); }
@@ -42,10 +42,10 @@ public sealed class QuestVoiceSession(ContinuousFrameSession frames, ContinuousV
                 player.Dispose();
                 ocr.Dispose();
                 engine.Dispose();
-                // scratch 仅由工厂以固定 cache 根和随机 GUID 创建，不能来自外部配置。
+                // Scratch is only created by the factory with a fixed cache root and a random GUID, and cannot come from external configuration.
                 try { if (Directory.Exists(scratch)) Directory.Delete(scratch, recursive: true); }
                 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-                { QuestVoiceLog.Diagnostic.Warning(exception, "QuestVoice 会话缓存清理失败：{Directory}", scratch); }
+                { QuestVoiceLog.Diagnostic.Warning(exception, "QuestVoice session cache cleanup failed: {Directory}", scratch); }
             }
         }
     }

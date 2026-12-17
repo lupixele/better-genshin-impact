@@ -12,14 +12,14 @@ using BetterGenshinImpact.GameTask.QuestVoice.Features.Routing;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>移植回归验证：RoutingFixture。</summary>
+/// <summary>Port regression verification: RoutingFixture. </summary>
 internal sealed class RoutingFixture : IDisposable
 {
-    /// <summary>移植回归验证：Root。</summary>
+    /// <summary>Port regression verification: Root. </summary>
     public string Root { get; } = Path.Combine(Path.GetTempPath(), "QuestVoiceRoutingTests", Guid.NewGuid().ToString("N"));
-    /// <summary>移植回归验证：CatalogPath。</summary>
+    /// <summary>Port regression verification: CatalogPath. </summary>
     public string CatalogPath => Path.Combine(Root, "catalog", "speakers.json");
-    /// <summary>移植回归验证：Json。</summary>
+    /// <summary>Ported regression verification: Json. </summary>
     public JsonObject Json { get; } = JsonNode.Parse("""
         {
           "Version": 1, "Game": "genshin", "ProtagonistId": "genshin.aether", "PlayerNames": ["旅行者"],
@@ -36,11 +36,11 @@ internal sealed class RoutingFixture : IDisposable
           ]
         }
         """)!.AsObject();
-    /// <summary>移植回归验证：LegacyVoice。</summary>
+    /// <summary>Port regression verification: LegacyVoice. </summary>
     public VoiceSettings LegacyVoice => new("历史声线", Asset("legacy.ckpt"), Asset("legacy.pth"),
         Asset("legacy.wav"), "历史参考。", "轻松", "轻松");
 
-    /// <summary>移植回归验证：RoutingFixture。</summary>
+    /// <summary>Port regression verification: RoutingFixture. </summary>
     public RoutingFixture()
     {
         Directory.CreateDirectory(Path.GetDirectoryName(CatalogPath)!);
@@ -50,23 +50,23 @@ internal sealed class RoutingFixture : IDisposable
                 File.WriteAllBytes(Asset(name + suffix), [1, 2, 3]);
     }
 
-    /// <summary>移植回归验证：Asset。</summary>
+    /// <summary>Port regression verification: Asset. </summary>
     public string Asset(string name) => Path.Combine(Root, "assets", name);
-    /// <summary>移植回归验证：WriteAsync。</summary>
+    /// <summary>Ported regression verification: WriteAsync. </summary>
     public Task WriteAsync() => File.WriteAllTextAsync(CatalogPath, Json.ToJsonString());
-    /// <summary>移植回归验证：CatalogAsync。</summary>
+    /// <summary>Port regression verification: CatalogAsync. </summary>
     public async Task<RoutingCatalog> CatalogAsync()
     {
         await WriteAsync();
         return (await new SpeakerCatalogLoader().LoadAsync(CatalogPath)).Catalog;
     }
-    /// <summary>按接受姓名解析角色和实际声线，保留兜底原因。</summary>
+    /// <summary>Click to accept the name to analyze the character and actual voice, and keep the reason behind it. </summary>
     public async Task<VoiceRoutingResult> ResolveAsync(SpeakerRoutingInput? input = null, CancellationToken token = default)
     {
         await WriteAsync();
         return await new VoiceRoutingService(new SpeakerCatalogLoader(), new SpeakerRouter()).ResolveAsync(
             new(new(CatalogPath), input ?? new("甘雨", SpeakerNameStatus.Accepted), LegacyVoice), token);
     }
-    /// <summary>释放本实例拥有的本地资源。</summary>
+    /// <summary>Release local resources owned by this instance. </summary>
     public void Dispose() => Directory.Delete(Root, recursive: true);
 }

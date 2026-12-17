@@ -7,214 +7,214 @@ using BetterGenshinImpact.Pulonia.Models;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// Pulonia 账户的应用服务：账户目录、各实例的当前账户与账户进度（完成记录、首领领奖次数）。存储由 <see cref="PuloniaTaskStore"/> 负责，
-/// 这里负责跨文件的规则（删除账户前的引用检查）、变化通知、完成记录的按修改时间缓存和本实例最近一次 UID 比对结果（只在内存中）。
+/// Pulonia account application services: account directory, current account of each instance and account progress (completion record, number of times the leader has received rewards). Storage is handled by <see cref="PuloniaTaskStore"/>,
+/// This is responsible for cross-file rules (reference checking before deleting an account), change notifications, caching of completion records by modification time, and the latest UID comparison result of this instance (only in memory).
 /// </summary>
 /// <remarks>
-/// 账户占用（<c>run.lock</c>）与在线标记（<c>online.lock</c>）通过共享文件判断，账户进度的读写同样不经过 IPC。
+/// Account occupancy (<c>run.lock</c>) and online marking (<c>online.lock</c>) are judged through shared files, and account progress reading and writing also does not go through IPC.
 /// </remarks>
 public interface IPuloniaAccountService
 {
     /// <summary>
-    /// 本进程写入或清除了某个账户的账户进度后立即触发；在写入线程上触发，订阅方负责切换到自己的 UI 线程。
-    /// 其他实例的写入不触发，靠 <see cref="ListRouteCompletionsAsync"/> 比较修改时间发现。
+    /// This process is triggered immediately after writing or clearing the account progress of an account; it is triggered on the writing thread, and the subscriber is responsible for switching to its own UI thread.
+    /// Writing of other instances is not triggered and can be found by comparing the modification time with <see cref="ListRouteCompletionsAsync"/>.
     /// </summary>
     event EventHandler<PuloniaAccountProgressChangedEventArgs>? AccountProgressChanged;
 
     /// <summary>
-    /// 读取一个账户的完成记录（每份路线一条）。按文件修改时间缓存，文件变化才重新读取。
+    /// Read completion records for an account (one per route). Cache according to the file modification time, and re-read only when the file changes.
     /// </summary>
-    /// <param name="accountId">账户 ID</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>只读列表；记录对象不可修改</returns>
+    /// <param name="accountId">Account ID</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Read-only list; record object cannot be modified</returns>
     Task<IReadOnlyList<PuloniaRouteCompletion>> ListRouteCompletionsAsync(string accountId, CancellationToken ct = default);
 
     /// <summary>
-    /// 读取一个账户按路线身份索引的完成记录，与 <see cref="ListRouteCompletionsAsync"/> 共用同一缓存；
-    /// 运行判定、任务树标记和运行预览按路线查找时使用。
+    /// Read the completion record of an account indexed by route identity, sharing the same cache with <see cref="ListRouteCompletionsAsync"/>;
+    /// Used for run determination, task tree marking and run preview search by route.
     /// </summary>
-    /// <param name="accountId">账户 ID</param>
-    /// <param name="ct">取消令牌</param>
+    /// <param name="accountId">Account ID</param>
+    /// <param name="ct">Cancel token</param>
     Task<PuloniaRouteCompletionIndex> GetRouteCompletionIndexAsync(string accountId, CancellationToken ct = default);
 
     /// <summary>
-    /// 写入一条完成记录（同一路线只保留最新；同一运行、节点、尝试重复写入时幂等），落盘后触发 <see cref="AccountProgressChanged"/>。
+    /// Write a completion record (only the latest is retained for the same route; the same run, node, and repeated writing attempts are idempotent), and trigger <see cref="AccountProgressChanged"/> after placing the order.
     /// </summary>
-    /// <param name="accountId">运行账户 ID</param>
-    /// <param name="completion">本次完成的路线</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>是否写入了新记录；幂等重复时为 false</returns>
+    /// <param name="accountId">Run Account ID</param>
+    /// <param name="completion">The route completed this time</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Whether a new record is written; false for idempotent repetition</returns>
     Task<bool> RecordRouteCompletionAsync(string accountId, PuloniaRouteCompletion completion, CancellationToken ct = default);
 
     /// <summary>
-    /// 清除一个账户中指定路线的完成记录，让这些路线下次照常执行；运行历史不受影响，不能撤销。
-    /// 有记录被删除时触发 <see cref="AccountProgressChanged"/>。
+    /// Clear the completion records of specified routes in an account so that these routes can be executed as usual next time; the running history is not affected and cannot be undone.
+    /// Triggered when a record is deleted <see cref="AccountProgressChanged"/>.
     /// </summary>
-    /// <param name="accountId">账户 ID</param>
-    /// <param name="routes">要清除的路线身份</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>删除的条数</returns>
+    /// <param name="accountId">Account ID</param>
+    /// <param name="routes">Route identity to clear</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Number of items deleted</returns>
     Task<int> ClearRouteCompletionsAsync(string accountId, IReadOnlyCollection<string> routes, CancellationToken ct = default);
 
     /// <summary>
-    /// 读取一个账户在一个首领讨伐节点当前重置批次内的累计成功领奖次数。
+    /// Read the cumulative number of successful reward claims for an account in the current reset batch of a boss crusade node.
     /// </summary>
-    /// <param name="accountId">账户 ID</param>
-    /// <param name="planId">计划 ID</param>
-    /// <param name="taskId">节点 ID</param>
-    /// <param name="resetId">重置批次</param>
-    /// <param name="ct">取消令牌</param>
+    /// <param name="accountId">Account ID</param>
+    /// <param name="planId">Plan ID</param>
+    /// <param name="taskId">Node ID</param>
+    /// <param name="resetId">Reset batch </param>
+    /// <param name="ct">Cancel token</param>
     Task<int> GetBossRewardCountAsync(string accountId, string planId, string taskId, string resetId, CancellationToken ct = default);
 
     /// <summary>
-    /// 确认一次领奖成功后把运行账户的累计次数加 1 并立即落盘，之后触发 <see cref="AccountProgressChanged"/>。
+    /// After confirming a successful prize claim, add 1 to the cumulative number of times the account has been run and place the order immediately, and then trigger <see cref="AccountProgressChanged"/>.
     /// </summary>
-    /// <param name="accountId">运行账户 ID</param>
-    /// <param name="planId">计划 ID</param>
-    /// <param name="taskId">节点 ID</param>
-    /// <param name="resetId">重置批次</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>加 1 后的累计次数</returns>
+    /// <param name="accountId">Run Account ID</param>
+    /// <param name="planId">Plan ID</param>
+    /// <param name="taskId">Node ID</param>
+    /// <param name="resetId">Reset batch </param>
+    /// <param name="ct">Cancel token</param>
+    /// The cumulative number of times after adding 1 to <returns></returns>
     Task<int> IncrementBossRewardCountAsync(string accountId, string planId, string taskId, string resetId, CancellationToken ct = default);
 
-    /// <summary>本实例的实例键。</summary>
+    /// <summary>The instance key of this instance. </summary>
     string CurrentInstanceKey { get; }
 
-    /// <summary>本进程成功保存账户目录后触发；在保存线程上触发，订阅方负责切换到自己的 UI 线程。</summary>
+    /// <summary>Triggered after this process successfully saves the account directory; triggered on the saving thread, the subscriber is responsible for switching to its own UI thread. </summary>
     event EventHandler? AccountsChanged;
 
-    /// <summary>本进程修改了任一实例的当前账户后触发；在修改线程上触发，订阅方负责切换到自己的 UI 线程。</summary>
+    /// <summary>Triggered after this process modifies the current account of any instance; triggered on the modification thread, the subscriber is responsible for switching to its own UI thread. </summary>
     event EventHandler<PuloniaCurrentAccountChangedEventArgs>? CurrentAccountChanged;
 
     /// <summary>
-    /// 本实例最近一次 UID 比对的结果，只在内存中；尚未比对或本实例当前账户被修改后为 null。
+    /// The result of the latest UID comparison of this instance is only in memory; it is null after it has not been compared or the current account of this instance has been modified.
     /// </summary>
     PuloniaUidCheckReport? LastUidCheck { get; }
 
     /// <summary>
-    /// 本实例尚未解除的 UID 不一致：最近一次比对不一致之后，既没有比对一致，也没有修改本实例当前账户；没有时为 null。
-    /// “未比对”的结果不解除不一致。
+    /// The UID inconsistency that has not been resolved in this instance: After the latest inconsistency, there has been no consistency in the comparison, nor has the current account of this instance been modified; if not, it is null.
+    /// The "unmatched" result does not resolve the inconsistency.
     /// </summary>
     PuloniaUidCheckReport? UidMismatch { get; }
 
     /// <summary>
-    /// 报告了新的 UID 比对结果，或本实例当前账户被修改而清除结果后触发；在报告或修改线程上触发，订阅方负责切换到自己的 UI 线程。
+    /// Triggered after a new UID comparison result is reported, or the current account of this instance is modified and the result is cleared; triggered on the report or modification thread, the subscriber is responsible for switching to its own UI thread.
     /// </summary>
     event EventHandler? UidCheckChanged;
 
     /// <summary>
-    /// 读取账户目录；首次使用时建立只含“我的账户”的目录。
+    /// Read the account directory; create a directory containing only "My Account" when using it for the first time.
     /// </summary>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>账户目录的独立副本</returns>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>A separate copy of the account directory</returns>
     Task<PuloniaGenshinAccountSettings> LoadAccountsAsync(CancellationToken ct = default);
 
     /// <summary>
-    /// 保存账户目录及本次填写的登录凭据（先保存目录、后写凭据）。被删除或清空 UID 的账户仍被计划指定、
-    /// 或被删除的账户是某个实例的当前账户时拒绝保存。
-    /// 已注册 <see cref="IPuloniaAccountDataHandler"/> 时，UID 修改先经各模块检查（如新 UID 已有狛荷屋记录时拒绝）；
-    /// 目录保存后关联数据随 UID 改名、随账户删除，失败时由结果的 <see cref="PuloniaGenshinAccountSaveResult.DataWarning"/> 说明。
-    /// 关联数据处理完成后才触发 <see cref="AccountsChanged"/>。
+    /// Save the account directory and the login credentials filled in this time (save the directory first, then write the credentials). Accounts whose UIDs have been deleted or cleared are still assigned by the plan,
+    /// Or refuse to save when the deleted account is the current account of an instance.
+    /// When <see cref="IPuloniaAccountDataHandler"/> has been registered, the UID modification will be checked by each module first (if the new UID already has a record of Komaga House, it will be rejected);
+    /// After the directory is saved, the associated data will be renamed along with the UID and deleted along with the account. Failure will be indicated by <see cref="PuloniaGenshinAccountSaveResult.DataWarning"/> in the result.
+    /// <see cref="AccountsChanged"/> is triggered only after the associated data processing is completed.
     /// </summary>
-    /// <param name="settings">要保存的目录草稿，调用方对象不会被修改</param>
-    /// <param name="credentials">以账户 ID 为键的新登录凭据</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>保存后的目录、凭据写入失败说明与关联数据警告</returns>
-    /// <exception cref="InvalidOperationException">目录不合法、修订冲突、删除被拒绝或 UID 修改被关联数据模块拒绝</exception>
+    /// <param name="settings">Draft directory to be saved, caller object will not be modified</param>
+    /// <param name="credentials">New login credentials keyed by account ID</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Failed description of directory and credential writing after saving and associated data warning</returns>
+    /// <exception cref="InvalidOperationException">The directory is illegal, revision conflicts, deletion is rejected, or UID modification is rejected by the associated data module</exception>
     Task<PuloniaGenshinAccountSaveResult> SaveAccountsAsync(PuloniaGenshinAccountSettings settings,
         IReadOnlyDictionary<string, (string UserName, string Password)> credentials, CancellationToken ct = default);
 
     /// <summary>
-    /// 检查一个账户现在能否删除：仍被计划指定、是某个实例的当前账户，或引用无法确认时返回原因。
+    /// Checks if an account can now be deleted: is still designated by the plan, is the current account for an instance, or returns a reason if the reference cannot be confirmed.
     /// </summary>
-    /// <param name="accountId">要删除的账户 ID</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>拒绝删除的原因；可以删除时为 null</returns>
+    /// <param name="accountId">Account ID to be deleted</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Reason for refusing deletion; null if deletion is allowed</returns>
     Task<string?> CheckAccountRemovalAsync(string accountId, CancellationToken ct = default);
 
     /// <summary>
-    /// 读取实例当前账户 ID；实例首次使用时初始化为账户列表第一个账户。
+    /// Read the current account ID of the instance; it is initialized to the first account in the account list when the instance is used for the first time.
     /// </summary>
-    /// <param name="instanceKey">实例键</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>当前账户 ID；“未确定”时为 null</returns>
+    /// <param name="instanceKey">Instance Key</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Current account ID; null if "undetermined"</returns>
     Task<string?> GetCurrentAccountIdAsync(string instanceKey, CancellationToken ct = default);
 
     /// <summary>
-    /// 读取实例当前账户的资料。
+    /// Read the information of the current account of the instance.
     /// </summary>
-    /// <param name="instanceKey">实例键</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>当前账户的独立副本；“未确定”或账户已不在目录中时为 null</returns>
+    /// <param name="instanceKey">Instance Key</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>A separate copy of the current account; null if "undetermined" or the account is no longer in the directory</returns>
     Task<PuloniaGenshinAccountProfile?> GetCurrentAccountAsync(string instanceKey, CancellationToken ct = default);
 
     /// <summary>
-    /// 修改实例当前账户并立即保存；正在运行的任务不受影响，下一次运行开始时生效。
+    /// Modify the current account of the instance and save it immediately; running tasks will not be affected and will take effect when the next run starts.
     /// </summary>
-    /// <param name="instanceKey">实例键</param>
-    /// <param name="accountId">新的当前账户 ID；为空表示“未确定”</param>
-    /// <param name="ct">取消令牌</param>
-    /// <exception cref="InvalidOperationException">账户不存在</exception>
+    /// <param name="instanceKey">Instance Key</param>
+    /// <param name="accountId">New current account ID; empty means "undetermined" </param>
+    /// <param name="ct">Cancel token</param>
+    /// <exception cref="InvalidOperationException">Account does not exist</exception>
     Task SetCurrentAccountAsync(string instanceKey, string? accountId, CancellationToken ct = default);
 
     /// <summary>
-    /// 列出已建立设置文件的各实例及其当前账户；读不出的设置文件记入失败。供账户页显示“作为哪些实例的当前账户”。
+    /// Lists each instance of the created setting file and its current account; the setting file that cannot be read fails to be recorded. The account page displays "as the current account for which instances".
     /// </summary>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>各实例目录的设置与读取失败的文件</returns>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Settings of each instance directory and files that failed to read</returns>
     Task<PuloniaTaskFileListResult<PuloniaInstanceSettingsEntry>> ListInstanceSettingsAsync(CancellationToken ct = default);
 
     /// <summary>
-    /// 报告本实例一次 UID 比对的结果（一致、不一致或未比对），只在内存中保存并触发 <see cref="UidCheckChanged"/>。
+    /// Reports the result of a UID comparison for this instance (consistent, inconsistent or unmatched), only saves it in memory and triggers <see cref="UidCheckChanged"/>.
     /// </summary>
-    /// <param name="accountId">比对时的实例当前账户 ID</param>
-    /// <param name="result">比对结果</param>
-    /// <param name="observedUid">不一致时游戏中读到的完整 UID；其他结果忽略</param>
+    /// <param name="accountId">The instance’s current account ID at the time of comparison</param>
+    /// <param name="result">Comparison result</param>
+    /// <param name="observedUid">The complete UID read in the game when inconsistent; other results are ignored</param>
     void ReportUidCheck(string accountId, PuloniaTaskUidCheck result, string? observedUid);
 
     /// <summary>
-    /// 尝试取得账户占用（统筹设计 4.5）：同一账户同一时刻只能被一个运行占用，不论在哪个实例；不等待、不排队。
-    /// 占用者为本实例；运行结束或测试切换结束时释放返回的句柄。
+    /// Try to obtain account occupation (Overall Design 4.5): The same account can only be occupied by one run at the same time, no matter which instance it is in; no waiting or queuing.
+    /// The occupier is this instance; the returned handle is released when the run ends or the test switch ends.
     /// </summary>
-    /// <param name="accountId">账户 ID</param>
-    /// <param name="runId">占用账户的运行 ID；账户页测试切换等非运行操作为 null</param>
-    /// <param name="occupant">取得失败时的当前占用者；读不出时为 null</param>
-    /// <returns>持有占用的句柄；账户已被占用时为 null</returns>
+    /// <param name="accountId">Account ID</param>
+    /// <param name="runId">Occupies the running ID of the account; non-running operations such as account page test switching are null</param>
+    /// <param name="occupant">The current occupier when the acquisition fails; if it cannot be read, it is null</param>
+    /// <returns> holds the occupied handle; when the account is occupied, it is null</returns>
     IDisposable? TryAcquireAccountOccupancy(string accountId, string? runId, out PuloniaLockOwner? occupant);
 
     /// <summary>
-    /// 账户当前的占用者（任一实例中正在使用该账户的运行或测试切换）；没有被占用时为 null。
+    /// The account's current occupier (any running or test switch using this account in any instance); null if not occupied.
     /// </summary>
-    /// <param name="accountId">账户 ID</param>
+    /// <param name="accountId">Account ID</param>
     PuloniaLockOwner? GetAccountOccupant(string accountId);
 
     /// <summary>
-    /// 实例是否在线：本实例总是在线，其他实例按它的在线标记判断。
+    /// Whether the instance is online: This instance is always online, and other instances are judged by its online mark.
     /// </summary>
-    /// <param name="instanceKey">实例键</param>
+    /// <param name="instanceKey">Instance Key</param>
     bool IsInstanceOnline(string instanceKey);
 
     /// <summary>
-    /// 列出当前账户是指定账户、且正在线的其他实例（不含本实例），供切换前检查（统筹设计 4.6）：切换到该账户会把这些实例挤下线。
-    /// 读不出的实例设置跳过。
+    /// List other instances (excluding this instance) in which the current account is the specified account and are online for checking before switching (Overall Design 4.6): switching to this account will push these instances offline.
+    /// Unreadable instance settings are skipped.
     /// </summary>
-    /// <param name="accountId">账户 ID</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>这些实例的实例键</returns>
+    /// <param name="accountId">Account ID</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Instance key </returns> for these instances
     Task<IReadOnlyList<string>> ListOtherOnlineInstancesUsingAccountAsync(string accountId, CancellationToken ct = default);
 
     /// <summary>
-    /// 指定了该账户作为运行账户的计划（普通计划与一条龙配置），按计划名称排序；读不出的计划文件跳过。
+    /// Plans that specify this account as the running account (normal plans and one-stop configuration) are sorted by plan name; unreadable plan files are skipped.
     /// </summary>
-    /// <param name="accountId">账户 ID</param>
-    /// <param name="ct">取消令牌</param>
+    /// <param name="accountId">Account ID</param>
+    /// <param name="ct">Cancel token</param>
     Task<IReadOnlyList<PuloniaAccountPlanUsage>> ListPlansSpecifyingAccountAsync(string accountId, CancellationToken ct = default);
 
     /// <summary>
-    /// 删除该账户时会一并删除的数据：登录凭据、不再被引用的账户图片、完成记录、首领领奖次数，以及其他模块按 UID 存放的数据。
-    /// 只读取，不删除；账户不在目录中时各项为空。
+    /// Data that will be deleted when the account is deleted: login credentials, account pictures that are no longer referenced, completion records, number of times the leader has received rewards, and data stored by UID in other modules.
+    /// Only read, not deleted; when the account is not in the directory, each item will be empty.
     /// </summary>
-    /// <param name="accountId">账户 ID</param>
-    /// <param name="ct">取消令牌</param>
+    /// <param name="accountId">Account ID</param>
+    /// <param name="ct">Cancel token</param>
     Task<PuloniaAccountRemovalImpact> DescribeAccountRemovalAsync(string accountId, CancellationToken ct = default);
 }

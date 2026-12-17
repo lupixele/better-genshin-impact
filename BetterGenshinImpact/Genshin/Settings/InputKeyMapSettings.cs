@@ -5,7 +5,7 @@ using System.Globalization;
 namespace BetterGenshinImpact.Genshin.Settings;
 
 /// <summary>
-/// 原神新版键鼠映射配置。
+/// Keyboard and mouse mapping configuration for the new version of Genshin Impact.
 /// </summary>
 public sealed class InputKeyMapSettings
 {
@@ -42,7 +42,7 @@ public sealed class InputKeyMapSettings
 }
 
 /// <summary>
-/// 单个键鼠映射预设。当前已知格式示例：1.0|100:70001,211 70003,476。
+/// Single keyboard and mouse mapping preset. Examples of currently known formats: 1.0|100:70001,211 70003,476.
 /// </summary>
 public sealed class InputKeyMapProfile
 {
@@ -127,7 +127,7 @@ public readonly record struct InputKeyBinding(int BindingId, int InputCode)
 }
 
 /// <summary>
-/// 至冬第三人称射击玩法中已确认的键位绑定项。
+/// Confirmed keybindings for Winter's third-person shooter gameplay.
 /// </summary>
 public enum TpsInputBindingId
 {
@@ -145,7 +145,7 @@ public enum TpsInputBindingId
 }
 
 /// <summary>
-/// 新版键鼠配置中已确认的输入码。
+/// Confirmed input code in the new version of keyboard and mouse configuration.
 /// </summary>
 public enum GenshinInputCode
 {
@@ -163,7 +163,7 @@ public enum GenshinInputCode
 }
 
 /// <summary>
-/// 至冬第三人称射击操作预设。
+/// Winter third-person shooting operation presets.
 /// </summary>
 public enum TpsAimControlType
 {

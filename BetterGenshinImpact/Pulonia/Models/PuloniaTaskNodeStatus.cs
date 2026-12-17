@@ -1,37 +1,37 @@
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 单个准备节点一次执行尝试的结果状态。
+/// The resulting status of an execution attempt by a single prepare node.
 /// </summary>
 public enum PuloniaTaskNodeStatus
 {
     /// <summary>
-    /// 节点因自身或祖先关闭而未执行。
+    /// The node is not executing because it or an ancestor is down.
     /// </summary>
     Skipped,
 
     /// <summary>
-    /// 执行器返回成功结果。
+    /// The executor returns a successful result.
     /// </summary>
     Succeeded,
 
     /// <summary>
-    /// 执行器返回失败结果或抛出异常。
+    /// The executor returns a failure result or throws an exception.
     /// </summary>
     Failed,
 
     /// <summary>
-    /// 节点随运行取消，并已完成资源清理。
+    /// The node is canceled along with the run, and resource cleanup has been completed.
     /// </summary>
     Cancelled,
 
     /// <summary>
-    /// 节点执行超过自身时限，并已完成资源清理。
+    /// The node execution has exceeded its own time limit and has completed resource cleanup.
     /// </summary>
     TimedOut,
 
     /// <summary>
-    /// 节点可能已产生副作用，但状态文件中没有可确认的结果。
+    /// The node may have produced side effects, but there are no confirmable results in the status file.
     /// </summary>
     NeedsAttention
 }

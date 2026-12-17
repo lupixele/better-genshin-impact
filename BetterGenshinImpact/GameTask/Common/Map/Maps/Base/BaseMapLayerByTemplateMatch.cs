@@ -25,22 +25,22 @@ public class BaseMapLayerByTemplateMatch
     public float Left { get; set; } = 0;
     public bool IsOverSize  { get; set; } = false;
     [JsonIgnore]
-    public required FastSqDiffMatcher CoarseColorMatcher; // 小尺寸彩图
+    public required FastSqDiffMatcher CoarseColorMatcher; // Small size color pictures
     [JsonIgnore]
-    public Mat FineGrayMap = new Mat(); // 大尺寸灰度图
+    public Mat FineGrayMap = new Mat(); // Large grayscale image
     
     public void LoadLayer(string layerDir)
     {
-        SpeedTimer speedTimer = new($"加载 {LayerId} 地图图片");
+        SpeedTimer speedTimer = new($"Loading {LayerId} map image");
         var colorMapFileName = LayerId + "_color" + ".webp";
         var colorMapPath = Path.Combine(layerDir, colorMapFileName);
-        var coarseColorMap = Bv.ImRead(colorMapPath)?? throw new Exception($"彩色分层地图 {LayerId} 读取失败");
-        speedTimer.Record("精确匹配用彩图");
+        var coarseColorMap = Bv.ImRead(colorMapPath)?? throw new Exception($"Color layered map {LayerId} Failed to read");
+        speedTimer.Record("Color image for exact matching");
         CoarseColorMatcher = new FastSqDiffMatcher(coarseColorMap, new Size(52, 52));
         var grayMapFileName = LayerId + "_gray" + (IsOverSize ? ".png" : ".webp");
         var grayMapPath = Path.Combine(layerDir, grayMapFileName);
-        FineGrayMap = Bv.ImRead(grayMapPath, ImreadModes.Grayscale)?? throw new Exception($"灰度分层地图 {LayerId} 读取失败");
-        speedTimer.Record("粗匹配用灰度图");
+        FineGrayMap = Bv.ImRead(grayMapPath, ImreadModes.Grayscale)?? throw new Exception($"Grayscale layered map {LayerId} Failed to read");
+        speedTimer.Record("Grayscale image for coarse matching");
         speedTimer.DebugPrint();
     }
 
@@ -52,7 +52,7 @@ public class BaseMapLayerByTemplateMatch
         {
             return layers;
         }
-        // TemplateMatch 描述文件统一放在场景目录顶层；子目录可能包含 SIFT 等其他格式的 JSON 清单。
+        // TemplateMatch description files are placed at the top level of the scene directory; subdirectories may contain JSON lists in other formats such as SIFT.
         var jsonFiles = Directory.GetFiles(layerDir, "*.json", SearchOption.TopDirectoryOnly);
         foreach (var jsonFile in jsonFiles)
         {
@@ -85,7 +85,7 @@ public class BaseMapLayerByTemplateMatch
         return (MapToWorld(rect.TopLeft + pos, RoughZoom, RoughSize), val);
     }
     
-    // 精确匹配直接返回世界坐标
+    // Exact matching directly returns world coordinates
     public (Point2f, double) ExactMatch(Mat miniMap, Mat mask, Point2f preLoc, TemplateMatchModes mode = TemplateMatchModes.SqDiff)
     {
         var exactPos = WorldToMap(preLoc, ExactZoom);

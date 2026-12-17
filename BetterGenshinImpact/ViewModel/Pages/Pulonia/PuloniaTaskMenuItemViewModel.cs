@@ -3,48 +3,48 @@ using System.Collections.Generic;
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
 /// <summary>
-/// “添加任务”菜单中的一项：叶子项携带要创建的任务类型，子菜单项携带下一层菜单，分隔项只用于显示分隔线。
-/// 菜单在页面建立时一次生成，之后不再变化，因此是不可变对象。
+/// An item in the "Add Task" menu: the leaf item carries the task type to be created, the submenu item carries the next level menu, and the separator item is only used to display the separator line.
+/// The menu is generated once when the page is created and does not change after that, so it is an immutable object.
 /// </summary>
 public sealed class PuloniaTaskMenuItemViewModel
 {
     /// <summary>
-    /// 分隔项和叶子项共用的空子菜单。
+    /// Empty submenu shared by divider and leaf items.
     /// </summary>
     private static readonly IReadOnlyList<PuloniaTaskMenuItemViewModel> NoChildren = [];
 
     /// <summary>
-    /// 菜单显示文字；分隔项为空字符串。
+    /// The menu displays text; the delimited item is an empty string.
     /// </summary>
     public string Header { get; }
 
     /// <summary>
-    /// 点击后要创建的任务类型；子菜单项和分隔项为 null。
+    /// The type of task to create when clicked; submenu items and separator items are null.
     /// </summary>
     public string? TaskType { get; }
 
     /// <summary>
-    /// 下一层菜单；叶子项和分隔项为空列表。
+    /// Next level menu; leaf items and separator items are empty lists.
     /// </summary>
     public IReadOnlyList<PuloniaTaskMenuItemViewModel> Children { get; }
 
     /// <summary>
-    /// 是否为分隔项。
+    /// Whether it is a separator item.
     /// </summary>
     public bool IsSeparator { get; }
 
     /// <summary>
-    /// 是否为可点击创建任务的叶子项。
+    /// Whether it is a clickable leaf item to create a task.
     /// </summary>
     public bool IsLeaf => TaskType is not null;
 
     /// <summary>
-    /// 建立菜单项，只供静态工厂使用。
+    /// Create menu items for use by static factories only.
     /// </summary>
-    /// <param name="header">显示文字。</param>
-    /// <param name="taskType">任务类型。</param>
-    /// <param name="children">下一层菜单。</param>
-    /// <param name="isSeparator">是否为分隔项。</param>
+    /// <param name="header">Display text. </param>
+    /// <param name="taskType">Task type. </param>
+    /// <param name="children">Next level menu. </param>
+    /// <param name="isSeparator"> Whether it is a separator item. </param>
     private PuloniaTaskMenuItemViewModel(string header, string? taskType,
         IReadOnlyList<PuloniaTaskMenuItemViewModel> children, bool isSeparator)
     {
@@ -55,33 +55,33 @@ public sealed class PuloniaTaskMenuItemViewModel
     }
 
     /// <summary>
-    /// 建立点击后创建指定类型任务的叶子项。
+    /// Create a leaf item that creates a task of the specified type when clicked.
     /// </summary>
-    /// <param name="header">显示文字。</param>
-    /// <param name="taskType">要创建的任务类型。</param>
-    /// <returns>叶子菜单项。</returns>
+    /// <param name="header">Display text. </param>
+    /// <param name="taskType">The task type to create. </param>
+    /// <returns>Leaf menu item. </returns>
     public static PuloniaTaskMenuItemViewModel Leaf(string header, string taskType)
         => new(header, taskType, NoChildren, false);
 
     /// <summary>
-    /// 建立包含下一层菜单的子菜单项。
+    /// Creates a submenu item that contains the next level menu.
     /// </summary>
-    /// <param name="header">显示文字。</param>
-    /// <param name="children">下一层菜单，调用方传入后不应再修改。</param>
-    /// <returns>子菜单项。</returns>
+    /// <param name="header">Display text. </param>
+    /// <param name="children">The next level menu should not be modified after the caller passes it in. </param>
+    /// <returns>Submenu item. </returns>
     public static PuloniaTaskMenuItemViewModel Submenu(string header, IReadOnlyList<PuloniaTaskMenuItemViewModel> children)
         => new(header, null, children, false);
 
     /// <summary>
-    /// 建立分隔项。
+    /// Create separators.
     /// </summary>
-    /// <returns>分隔项。</returns>
+    /// <returns>separates items. </returns>
     public static PuloniaTaskMenuItemViewModel Separator()
         => new(string.Empty, null, NoChildren, true);
 
     /// <summary>
-    /// 调试与无障碍读屏时显示菜单文字。
+    /// Display menu text during debugging and accessible screen reading.
     /// </summary>
-    /// <returns>菜单文字；分隔项返回“分隔线”。</returns>
-    public override string ToString() => IsSeparator ? "分隔线" : Header;
+    /// <returns>Menu text; separator item returns "separator line". </returns>
+    public override string ToString() => IsSeparator ? "divider" : Header;
 }

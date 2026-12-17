@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -12,17 +12,17 @@ using BetterGenshinImpact.GameTask.QuestVoice.Core.Tts;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Routing;
 
-/// <summary>RoutingVoiceAssets：原神自动配音的业务类型。</summary>
+/// <summary>RoutingVoiceAssets: Genshin Impact’s automatic dubbing business type. </summary>
 internal static class RoutingVoiceAssets
 {
-    /// <summary>把固定声线设置转换为路由兜底声线。</summary>
+    /// <summary>Convert fixed sound line settings to routed sound lines. </summary>
     public static RoutingVoice Legacy(VoiceSettings voice) => new(RoutingCatalog.ConfiguredVoiceId, voice.Name,
         voice.GptWeightsPath, voice.SovitsWeightsPath, voice.ReferenceAudioPath, voice.PromptText,
         voice.RequestedEmotion, voice.ReferenceEmotion, voice.Provider?.ProviderId ?? "gpt-sovits",
         voice.Provider?.InstanceId, voice.Provider?.VoiceId);
 
-    /// <summary>读取当前不可变状态快照。</summary>
-    /// <summary>本机 GPT 资源是否有缺失文件，只用于界面诊断，不代替启动时的完整校验。</summary>
+    /// <summary>Read the current immutable state snapshot. </summary>
+    /// <summary> Check whether there are missing files in the local GPT resources. This is only used for interface diagnosis and does not replace the complete verification at startup. </summary>
     public static bool HasMissingLocalFiles(RoutingVoice voice) =>
         new[] { voice.GptWeightsPath, voice.SovitsWeightsPath, voice.ReferenceAudioPath }.Any(path => !File.Exists(path));
 
@@ -30,7 +30,7 @@ internal static class RoutingVoiceAssets
         Array.AsReadOnly(new[] { new ReferenceAudio(voice.ReferenceAudioPath, voice.PromptText, voice.ReferenceEmotion) }),
         new(voice.ProviderId, voice.InstanceId ?? "", voice.ProviderVoiceId ?? ""));
 
-    /// <summary>校验声线资产可读且非空，并返回具体不可用原因。</summary>
+    /// <summary>Verify that the voice asset is readable and not empty, and returns the specific reason for unavailability. </summary>
     public static async Task<string?> UnavailableAsync(RoutingVoice voice, CancellationToken cancellationToken,
         bool serverSidePaths = false)
     {

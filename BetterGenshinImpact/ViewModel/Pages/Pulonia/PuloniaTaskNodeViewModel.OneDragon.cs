@@ -5,36 +5,36 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
-/// <summary>一条龙平面清单的运行状态展示；不持久化、不参与执行判断。</summary>
+/// <summary>A one-stop flat list display of running status; it is not persistent and does not participate in execution judgment. </summary>
 public partial class PuloniaTaskNodeViewModel
 {
-    /// <summary>本行最近运行的状态说明，与当前编辑开关相互独立。</summary>
-    [ObservableProperty] private string _oneDragonStatusText = "尚未执行";
-    /// <summary>本行状态指示的语义分类；颜色由视图按主题资源决定。</summary>
+    /// <summary>The most recent status description of this row is independent of the current editing switch. </summary>
+    [ObservableProperty] private string _oneDragonStatusText = "Not yet executed";
+    /// <summary>Semantic classification of status indications for this row; color determined by view resource by theme. </summary>
     [ObservableProperty] private PuloniaTaskSubtreeStatus _oneDragonStatusKind = PuloniaTaskSubtreeStatus.NotRun;
 
-    /// <summary>一条龙清单直接展示本节点的有效队伍、策略、次数和参数来源。</summary>
+    /// <summary>The one-stop list directly displays the effective teams, strategies, times and parameter sources of this node. </summary>
     public string ConfigurationSummary => Document.GetOneDragonConfigurationSummary(this);
 
-    /// <summary>一条龙设置中仅允许非内置任务编辑显示名称，内置独立任务保留只读名称。</summary>
+    /// <summary>In the one-stop setting, only non-built-in tasks are allowed to edit their display names, and built-in independent tasks retain read-only names. </summary>
     public bool CanEditOneDragonName => !PuloniaSoloTaskExecutor.IsSoloTaskType(TaskType);
 
-    /// <summary>父组、参数或预设发生变化时刷新清单摘要绑定。</summary>
+    /// <summary>Refresh manifest summary bindings when parent group, parameters or presets change. </summary>
     internal void NotifyConfigurationSummaryChanged() => OnPropertyChanged(nameof(ConfigurationSummary));
 
-    /// <summary>按地址中的稳定节点 ID 聚合行内子任务结果，避免重复名称互相串状态。</summary>
+    /// <summary>Aggregate the inline subtask results by the stable node ID in the address to avoid duplicate names from interoperating with each other. </summary>
     internal void UpdateOneDragonStatus(PuloniaTaskRunView? run)
     {
-        // 使用完整行地址，引用计划内部允许与其他计划使用相同的节点 ID；归类规则见 PuloniaTaskRunClassifier。
+        // Use the full row address, and the same node ID as other plans is allowed within the reference plan; see PuloniaTaskRunClassifier for classification rules.
         OneDragonStatusKind = PuloniaTaskRunClassifier.ClassifySubtree(run, Document.RootNode.Id, Id);
         OneDragonStatusText = OneDragonStatusKind switch
         {
-            PuloniaTaskSubtreeStatus.Running => "执行中",
-            PuloniaTaskSubtreeStatus.Failed => "执行失败",
-            PuloniaTaskSubtreeStatus.NeedsVerification => "待核验",
-            PuloniaTaskSubtreeStatus.Completed => "已完成",
-            PuloniaTaskSubtreeStatus.SkippedOrStopped => "已跳过或停止",
-            _ => "尚未执行"
+            PuloniaTaskSubtreeStatus.Running => "Executing",
+            PuloniaTaskSubtreeStatus.Failed => "Execution failed",
+            PuloniaTaskSubtreeStatus.NeedsVerification => "To be verified",
+            PuloniaTaskSubtreeStatus.Completed => "Completed",
+            PuloniaTaskSubtreeStatus.SkippedOrStopped => "Skipped or stopped",
+            _ => "Not yet executed"
         };
     }
 }

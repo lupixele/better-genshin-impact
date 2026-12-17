@@ -1,269 +1,269 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
 namespace BetterGenshinImpact.Core.Simulator.Extensions;
 
 /// <summary>
-/// 模拟按键类型
+/// Analog key type
 /// </summary>
 public enum KeyType
 {
 
     /// <summary>
-    /// 单击按键（KeyPress）
+    /// Click key (KeyPress)
     /// </summary>
     KeyPress,
 
     /// <summary>
-    /// 按住按键（KeyDown）
+    /// Hold down the key (KeyDown)
     /// </summary>
     KeyDown,
 
     /// <summary>
-    /// 释放按键（KeyUp）
+    /// Release the key (KeyUp)
     /// </summary>
     KeyUp,
 
     /// <summary>
-    /// 长按1s
+    /// Press and hold for 1s
     /// </summary>
     Hold,
 
 }
 
 /// <summary>
-/// 原神按键动作
+/// Genshin Impact button actions
 /// </summary>
 public enum GIActions
 {
     /// <summary>
-    /// 向前移动
+    /// Move Forward
     /// </summary>
     MoveForward,
 
     /// <summary>
-    /// 向后移动
+    /// Move Backward
     /// </summary>
     MoveBackward,
 
     /// <summary>
-    /// 向左移动
+    /// Move Left
     /// </summary>
     MoveLeft,
 
     /// <summary>
-    /// 向右移动
+    /// Move Right
     /// </summary>
     MoveRight,
 
     /// <summary>
-    /// 切换走/跑；特定操作模式下向下移动
+    /// Switch Walk/Run; Move Down in Certain Modes
     /// </summary>
     SwitchToWalkOrRun,
 
     /// <summary>
-    /// 普通攻击
+    /// Normal Attack
     /// </summary>
     NormalAttack,
 
     /// <summary>
-    /// 元素战技
+    /// Elemental Skill
     /// </summary>
     ElementalSkill,
 
     /// <summary>
-    /// 元素爆发
+    /// Elemental Burst
     /// </summary>
     ElementalBurst,
 
     /// <summary>
-    /// 冲刺（键盘）
+    /// Sprint (Keyboard)
     /// </summary>
     SprintKeyboard,
 
     /// <summary>
-    /// 冲刺（鼠标）
+    /// Sprint (Mouse)
     /// </summary>
     SprintMouse,
 
     /// <summary>
-    /// 切换瞄准模式
+    /// Switch Aiming Mode
     /// </summary>
     SwitchAimingMode,
 
     /// <summary>
-    /// 跳跃；特定操作模式下向上移动
+    /// Jump; Move Up in Certain Modes
     /// </summary>
     Jump,
 
     /// <summary>
-    /// 落下
+    /// Drop
     /// </summary>
     Drop,
 
     /// <summary>
-    /// 拾取/交互（自动拾取由AutoPick模块管理）
+    /// Pick Up/Interact (Auto Pickup is managed by the AutoPick module)
     /// </summary>
     PickUpOrInteract,
 
     /// <summary>
-    /// 快捷使用小道具
+    /// Quick-use Gadget
     /// </summary>
     QuickUseGadget,
 
     /// <summary>
-    /// 特定玩法内交互操作
+    /// Interaction in Certain Modes
     /// </summary>
     InteractionInSomeMode,
 
     /// <summary>
-    /// 开启任务追踪
+    /// Start Quest Tracking
     /// </summary>
     QuestNavigation,
 
     /// <summary>
-    /// 中断挑战
+    /// Abandon Challenge
     /// </summary>
     AbandonChallenge,
 
     /// <summary>
-    /// 切换小队角色1
+    /// Switch Party Member 1
     /// </summary>
     SwitchMember1,
 
     /// <summary>
-    /// 切换小队角色2
+    /// Switch Party Member 2
     /// </summary>
     SwitchMember2,
 
     /// <summary>
-    /// 切换小队角色3
+    /// Switch Party Member 3
     /// </summary>
     SwitchMember3,
 
     /// <summary>
-    /// 切换小队角色4
+    /// Switch Party Member 4
     /// </summary>
     SwitchMember4,
 
     /// <summary>
-    /// 切换小队角色5
+    /// Switch Party Member 5
     /// </summary>
     SwitchMember5,
 
     /// <summary>
-    /// 呼出快捷轮盘
+    /// Open Shortcut Wheel
     /// </summary>
     ShortcutWheel,
 
     /// <summary>
-    /// 打开背包
+    /// Open Inventory
     /// </summary>
     OpenInventory,
 
     /// <summary>
-    /// 打开角色界面
+    /// Open Character Screen
     /// </summary>
     OpenCharacterScreen,
 
     /// <summary>
-    /// 打开地图
+    /// Open Map
     /// </summary>
     OpenMap,
 
     /// <summary>
-    /// 打开派蒙界面
+    /// Open Paimon Menu
     /// </summary>
     OpenPaimonMenu,
 
     /// <summary>
-    /// 打开冒险之证界面
+    /// Open Adventurer's Handbook
     /// </summary>
     OpenAdventurerHandbook,
 
     /// <summary>
-    /// 打开多人游戏界面
+    /// Open Co-Op Screen
     /// </summary>
     OpenCoOpScreen,
 
     /// <summary>
-    /// 打开祈愿界面
+    /// Open Wish Screen
     /// </summary>
     OpenWishScreen,
 
     /// <summary>
-    /// 打开纪行界面
+    /// Open Battle Pass Screen
     /// </summary>
     OpenBattlePassScreen,
 
     /// <summary>
-    /// 打开活动面板
+    /// Open Events Menu
     /// </summary>
     OpenTheEventsMenu,
 
     /// <summary>
-    /// 打开玩法系统界面（尘歌壶内猫尾酒馆内）
+    /// Open Gameplay Systems (Cat's Tail Tavern in the Serenitea Pot)
     /// </summary>
     OpenTheSettingsMenu,
 
     /// <summary>
-    /// 打开摆设界面（尘歌壶内）
+    /// Open Furnishing Screen (Serenitea Pot)
     /// </summary>
     OpenTheFurnishingScreen,
 
     /// <summary>
-    /// 打开星之归还（条件符合期间生效）
+    /// Open Stellar Reunion (While Eligible)
     /// </summary>
     OpenStellarReunion,
 
     /// <summary>
-    /// 开关任务菜单
+    /// Toggle Quest Menu
     /// </summary>
     OpenQuestMenu,
 
     /// <summary>
-    /// 打开通知详情
+    /// Open Notification Details
     /// </summary>
     OpenNotificationDetails,
 
     /// <summary>
-    /// 打开聊天界面
+    /// Open Chat Screen
     /// </summary>
     OpenChatScreen,
 
     /// <summary>
-    /// 打开特殊环境说明
+    /// Open Special Environment Information
     /// </summary>
     OpenSpecialEnvironmentInformation,
 
     /// <summary>
-    /// 查看教程详情
+    /// View Tutorial Details
     /// </summary>
     CheckTutorialDetails,
 
     /// <summary>
-    /// 长按打开元素视野
+    /// Hold to Open Elemental Sight
     /// </summary>
     ElementalSight,
 
     /// <summary>
-    /// 呼出鼠标
+    /// Show Cursor
     /// </summary>
     ShowCursor,
 
     /// <summary>
-    /// 打开队伍配置界面
+    /// Open Party Setup Screen
     /// </summary>
     OpenPartySetupScreen,
 
     /// <summary>
-    /// 打开好友界面
+    /// Open Friends Screen
     /// </summary>
     OpenFriendsScreen,
 
     /// <summary>
-    /// 隐藏主界面
+    /// Hide Main UI
     /// </summary>
     HideUI,
 

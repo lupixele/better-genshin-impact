@@ -8,33 +8,33 @@ using System.Diagnostics;
 namespace BetterGenshinImpact.GameTask.AutoCombo;
 
 /// <summary>
-/// 起手技 + 站场窗口的组合基类：先检查并释放一次起手技能（未就绪整体返回 Failure），
-/// 就绪则释放后站场轮转执行子动作，直到站场时长或轮数满足
+/// Combination base class of starting skill + station window: first check and release the starting skill once (if it is not ready, the overall return is Failure),
+/// When ready, the station will execute sub-actions in turn after release until the station duration or number of rounds is satisfied.
 /// </summary>
 public abstract class UseEQThenDoActions : Composite
 {
     protected readonly Avatar _avatar;
 
-    /// <summary>站场时长（秒）；轮数模式下为 0</summary>
+    /// <summary>Station duration (seconds); 0</summary> in round mode
     private readonly double _seconds;
 
-    /// <summary>站场轮数；时长模式下为 0</summary>
+    /// <summary>The number of station rounds; in duration mode, it is 0</summary>
     private readonly int _times;
 
-    /// <summary>已完整跑完的轮数（轮数模式）</summary>
+    /// <summary>The number of completed rounds (round mode) </summary>
     private int _completedLoops;
 
-    /// <summary>窗口起始时间戳（Stopwatch）；整体重启时重置（时长模式）</summary>
+    /// <summary>Window start timestamp (Stopwatch); reset on overall restart (duration mode) </summary>
     private long _startTicks;
 
-    /// <summary>当前轮转到的子动作下标；跨 Tick 保留以支持非阻塞子动作的续跑</summary>
+    /// <summary>The sub-action index of the current rotation; reserved across Ticks to support the continuation of non-blocking sub-actions </summary>
     private int _index;
 
-    /// <summary>起手技是否已释放；窗口被打断重进时不重复释放，整体重启时重置</summary>
+    /// <summary>Whether the starting skill has been released; it will not be released repeatedly when the window is interrupted and re-entered, and will be reset when the whole restarts</summary>
     private bool _leadDone;
 
     /// <summary>
-    /// 黑板键：标记"该角色正在 UseEQ 流程中"。
+    /// Blackboard key: Mark "This role is in the UseEQ process".
     /// </summary>
     public abstract BehaviourKeyAccess<Avatar> LeadCastingAvatar { get; set; }
 
@@ -44,20 +44,20 @@ public abstract class UseEQThenDoActions : Composite
         _seconds = seconds;
         _times = times;
 
-        FeedbackMessage = times > 0 ? $"站场{times}轮" : $"站场{seconds}秒";
+        FeedbackMessage = times > 0 ? $"Station{times} round" : $"Station{seconds} seconds";
     }
 
-    /// <summary>检查并释放一次起手技能；未就绪返回 false（整体 Failure，不切人、不按键）</summary>
+    /// <summary> Check and release the starting skill once; return false if not ready (overall Failure, no cutting, no button pressing) </summary>
     protected abstract bool CastUseEQ();
 
     protected override void Initialize()
     {
-        // 整体重启（首跑或完全结束后再跑）：重置起手技阶段与子动作状态，下次 Tick 重新检查并释放起手技
+        // Overall restart (first run or run after complete completion): reset the starting skill stage and sub-action status, recheck and release the starting skill next time Tick
         _leadDone = false;
         _index = 0;
         _completedLoops = 0;
         _startTicks = Stopwatch.GetTimestamp();
-        // 标记"该角色正在 UseEQ 流程中"，子节点链读到匹配将判 02/03 就绪
+        // Mark "This role is in the UseEQ process", and the child node chain reads a match and it will be judged as ready 02/03
         LeadCastingAvatar.Set(_avatar);
     }
 
@@ -68,7 +68,7 @@ public abstract class UseEQThenDoActions : Composite
 
     public override async IAsyncEnumerable<Behaviour> Tick()
     {
-        // 是否为上个 Tick 未完成的子动作续跑（当前叶子均阻塞式完成，此路径为叶子非阻塞化预留）
+        // Whether to continue the unfinished sub-action of the previous Tick (the current leaves are all completed in a blocking manner, and this path is reserved for non-blocking leaves)
         var resuming = false;
         if (Status != Status.Running)
         {
@@ -99,11 +99,11 @@ public abstract class UseEQThenDoActions : Composite
 
             if (_times > 0)
             {
-                FeedbackMessage = $"第 {Math.Min(_completedLoops + 1, _times)}/{_times} 轮";
+                FeedbackMessage = $"No.{Math.Min(_completedLoops + 1, _times)}/{_times}wheel";
             }
             else
             {
-                // 时间到：窗口的正常结束出口；超时判定在子动作边界，最后一个动作完整跑完后结束
+                // Time is up: the normal end exit of the window; the timeout is determined at the sub-action boundary and ends after the last action is completed.
                 if (Stopwatch.GetTimestamp() - _startTicks > _seconds * Stopwatch.Frequency)
                 {
                     Stop(Status.Success);
@@ -111,11 +111,11 @@ public abstract class UseEQThenDoActions : Composite
                     yield break;
                 }
 
-                FeedbackMessage = $"剩余 {Math.Max(0, _seconds - (Stopwatch.GetTimestamp() - _startTicks) / (double)Stopwatch.Frequency):F1}s";
+                FeedbackMessage = $"Remaining{Math.Max(0, _seconds - (Stopwatch.GetTimestamp() - _startTicks) / (double)Stopwatch.Frequency):F1}s";
             }
         }
 
-        // 执行当前子动作；阻塞式叶子在此处同步跑完，非阻塞叶子可能返回 Running 待续跑
+        // Execute the current sub-action; blocking leaves run synchronously here, and non-blocking leaves may return to Running to continue running.
         var current = Children[_index];
         CurrentChild = current;
         await foreach (var node in current.Tick())
@@ -130,12 +130,12 @@ public abstract class UseEQThenDoActions : Composite
             yield break;
         }
 
-        // 子动作 Failure 视为跳过，窗口继续轮转，不会因此中止
-        // 轮转推进；Running 让外层记忆 Selector 下个 Tick 续跑窗口
+        // Sub-action Failure is considered skipped, and the window continues to rotate without being terminated.
+        // Advance in rotation; Running allows the outer layer to remember the Selector next Tick continuation window.
         _index = (_index + 1) % Children.Count;
         if (_times > 0 && _index == 0)
         {
-            // 一轮完整跑完；达到目标轮数即正常结束
+            // A complete round is completed; when the target number of rounds is reached, it ends normally.
             _completedLoops++;
             if (_completedLoops >= _times)
             {
@@ -149,8 +149,8 @@ public abstract class UseEQThenDoActions : Composite
     }
 
     /// <summary>
-    /// 解除当前正在运行的子树，取 <see cref="Composite.CurrentChild"/> 为目标，完成后置为 Invalid。
-    /// 打断重进时整体重启（计时/轮数重置），起手技因 _leadDone 保留不会重复释放。
+    /// Unlock the currently running subtree, take <see cref="Composite.CurrentChild"/> as the target, and set it to Invalid after completion.
+    /// When interrupting and re-entering, the entire game will be restarted (timer/round reset), and the starting skill will not be released repeatedly due to _leadDone.
     /// </summary>
     public async override IAsyncEnumerable<Behaviour> Handoff()
     {
@@ -163,7 +163,7 @@ public abstract class UseEQThenDoActions : Composite
                 yield return node;
             if (runner.Status == Status.Running)
             {
-                // 子树仍在 Handoff 中 → 挂起陪跑
+                // The subtree is still in Handoff → hang up and run
                 yield return this;
                 yield break;
             }
@@ -175,8 +175,8 @@ public abstract class UseEQThenDoActions : Composite
 }
 
 /// <summary>
-/// 战技就绪则起手后按时长站场：E 就绪则释放一次并站场循环子动作指定秒数，冷却中整体返回 Failure
-/// 期间返回 Running，时间到返回 Success
+/// If the combat skill is ready, press and hold the position for a long time after starting the hand: E is released once and the sub-action will be looped for the specified seconds when the E is ready, and the overall return will be Failure during the cooling period.
+/// Returns Running during the period, returns Success when the time is up.
 /// </summary>
 public partial class UseSkillIfReadyThenDoActionsByDuration : UseEQThenDoActions
 {
@@ -196,12 +196,12 @@ public partial class UseSkillIfReadyThenDoActionsByDuration : UseEQThenDoActions
         var state = _avatar.GetSkillCdState();
         if (state == SkillCdState.Unknown)
         {
-            // E 冷却图标只显示当前场上角色，切人后让视觉判定生效（GetSkillCdState 内部已含 OCR 兜底）
+            // E The cooldown icon only displays the current character on the field, and the visual judgment takes effect after killing someone (GetSkillCdState already contains OCR functions)
             _avatar.Switch();
             state = _avatar.GetSkillCdState();
         }
 
-        // 只有 Ready 才释放，Unknown/Cooldown 都视为未就绪
+        // Only Ready is released, Unknown/Cooldown are considered not ready.
         if (state != SkillCdState.Ready)
         {
             return false;
@@ -214,8 +214,8 @@ public partial class UseSkillIfReadyThenDoActionsByDuration : UseEQThenDoActions
 }
 
 /// <summary>
-/// 战技就绪则起手后按次数站场：E 就绪则释放一次并站场循环子动作指定轮数，冷却中整体返回 Failure
-/// 期间返回 Running，轮数完成返回 Success
+/// If the combat skill is ready, it will be released according to the number of times after starting: E ​​is released once and the station will be cycled for the specified number of rounds of sub-actions, and the overall return will be Failure during cooling.
+/// During the period, it returns Running, and when the round is completed, it returns Success.
 /// </summary>
 public partial class UseSkillIfReadyThenDoActionsByCount : UseEQThenDoActions
 {
@@ -235,12 +235,12 @@ public partial class UseSkillIfReadyThenDoActionsByCount : UseEQThenDoActions
         var state = _avatar.GetSkillCdState();
         if (state == SkillCdState.Unknown)
         {
-            // E 冷却图标只显示当前场上角色，切人后让视觉判定生效（GetSkillCdState 内部已含 OCR 兜底）
+            // E The cooldown icon only displays the current character on the field, and the visual judgment takes effect after killing someone (GetSkillCdState already contains OCR functions)
             _avatar.Switch();
             state = _avatar.GetSkillCdState();
         }
 
-        // 只有 Ready 才释放，Unknown/Cooldown 都视为未就绪
+        // Only Ready is released, Unknown/Cooldown are considered not ready.
         if (state != SkillCdState.Ready)
         {
             return false;
@@ -253,8 +253,8 @@ public partial class UseSkillIfReadyThenDoActionsByCount : UseEQThenDoActions
 }
 
 /// <summary>
-/// 爆发就绪则起手后按时长站场：Q 就绪则释放一次并站场循环子动作指定秒数，未就绪整体返回 Failure
-/// 期间返回 Running，时间到返回 Success
+/// If the burst is ready, press and hold the field for a long time after taking action: If the Q is ready, release it once and stand on the field for the specified number of seconds. If it is not ready, the overall return will be Failure.
+/// Returns Running during the period, returns Success when the time is up.
 /// </summary>
 public partial class UseBurstIfReadyThenDoActionsByDuration : UseEQThenDoActions
 {
@@ -268,17 +268,17 @@ public partial class UseBurstIfReadyThenDoActionsByDuration : UseEQThenDoActions
 
     protected override bool CastUseEQ()
     {
-        // 未就绪直接 Failure，不切人、不产生无效按键
+        // If not ready, it will directly fail. No interruption or invalid keystrokes will be generated.
         if (!BehaviourHelper.CheckBurstReady(_avatar.Runtime, _avatar, out _))
         {
             return false;
         }
 
-        // 先复位该角色的就绪缓存，后续 IsBurstReady 将重新检测
+        // First reset the role's readiness cache, and then IsBurstReady will be re-detected.
         _avatar.IsBurstReady = false;
 
-        // TODO: Avatar.UseBurst 内部仍会自行检测就绪状态；待其支持信任外部就绪状态后，
-        // 可信任 CheckBurstReady 的就绪结果跳过这次复检
+        // TODO: Avatar.UseBurst will still detect the readiness status internally; after it supports trusting the external readiness status,
+        // The readiness result of CheckBurstReady can be trusted to skip this recheck.
         _avatar.Switch();
         _avatar.UseBurst();
         return true;
@@ -286,8 +286,8 @@ public partial class UseBurstIfReadyThenDoActionsByDuration : UseEQThenDoActions
 }
 
 /// <summary>
-/// 爆发就绪则起手后按次数站场：Q 就绪则释放一次并站场循环子动作指定轮数，未就绪整体返回 Failure
-/// 期间返回 Running，轮数完成返回 Success
+/// If the burst is ready, the player will start and stand for the specified number of times: if Q is ready, release it once and stand for the specified number of sub-action loops. If it is not ready, the overall return will be Failure.
+/// During the period, it returns Running, and when the round is completed, it returns Success.
 /// </summary>
 public partial class UseBurstIfReadyThenDoActionsByCount : UseEQThenDoActions
 {
@@ -301,17 +301,17 @@ public partial class UseBurstIfReadyThenDoActionsByCount : UseEQThenDoActions
 
     protected override bool CastUseEQ()
     {
-        // 未就绪直接 Failure，不切人、不产生无效按键
+        // If not ready, it will directly fail. No interruption or invalid keystrokes will be generated.
         if (!BehaviourHelper.CheckBurstReady(_avatar.Runtime, _avatar, out _))
         {
             return false;
         }
 
-        // 先复位该角色的就绪缓存，后续 IsBurstReady 将重新检测
+        // First reset the role's readiness cache, and then IsBurstReady will be re-detected.
         _avatar.IsBurstReady = false;
 
-        // TODO: Avatar.UseBurst 内部仍会自行检测就绪状态；待其支持信任外部就绪状态后，
-        // 可信任 CheckBurstReady 的就绪结果跳过这次复检
+        // TODO: Avatar.UseBurst will still detect the readiness status internally; after it supports trusting the external readiness status,
+        // The readiness result of CheckBurstReady can be trusted to skip this recheck.
         _avatar.Switch();
         _avatar.UseBurst();
         return true;

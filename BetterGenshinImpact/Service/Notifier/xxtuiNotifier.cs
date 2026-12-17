@@ -9,53 +9,53 @@ using BetterGenshinImpact.Service.Notifier.Interface;
 namespace BetterGenshinImpact.Service.Notifier;
 
 /// <summary>
-///     推送渠道枚举
+///     Push channel enumeration
 /// </summary>
 public enum XxtuiChannel
 {
     /// <summary>
-    ///     微信公众号
+    ///     WeChat public account
     /// </summary>
     WX_MP,
 
     /// <summary>
-    ///     企业微信群机器人
+    ///     Enterprise WeChat group robot
     /// </summary>
     WX_QY_ROBOT,
 
     /// <summary>
-    ///     钉钉群机器人
+    ///     DingTalk Group Robot
     /// </summary>
     DING_ROBOT,
 
     /// <summary>
-    ///     Bark推送
+    ///     Bark push
     /// </summary>
     BARK,
 
     /// <summary>
-    ///     短信或语音电话
+    ///     SMS or voice call
     /// </summary>
     SMS_VOICE,
 
     /// <summary>
-    ///     电子邮箱
+    ///     Email
     /// </summary>
     EMAIL,
 
     /// <summary>
-    ///     飞书群机器人
+    ///     Feishuqun Robot
     /// </summary>
     FEI_SHU_ROBOT,
 
     /// <summary>
-    ///     自定义 HTTP 接口
+    ///     Custom HTTP interface
     /// </summary>
     CUSTOM_HTTP
 }
 
 /// <summary>
-///     使用xxtui.com API的推送通知实现
+///     Push notification implementation using xxtui.com API
 /// </summary>
 public class XxtuiNotifier : INotifier
 {
@@ -64,16 +64,16 @@ public class XxtuiNotifier : INotifier
     private readonly HttpClient _httpClient;
 
     /// <summary>
-    ///     初始化XxtuiNotifier实例
+    ///     Initialize XxtuiNotifier instance
     /// </summary>
-    /// <param name="httpClient">通知客户端，由调用方创建</param>
-    /// <param name="apiKey">xxtui.com的API密钥，必填</param>
-    /// <param name="from">消息来源，默认为"Better原神"</param>
-    /// <param name="channels">推送渠道，默认为微信公众号</param>
+    /// <param name="httpClient"> Notifies the client that </param> is created by the caller
+    /// <param name="apiKey">API key of xxtui.com, required </param>
+    /// <param name="from">Source, default is "Better Genshin Impact" </param>
+    /// <param name="channels">Push channel, the default is WeChat official account </param>
     public XxtuiNotifier(
         HttpClient httpClient,
         string apiKey,
-        string from = "Better原神",
+        string from = "BetterGI",
         params XxtuiChannel[] channels)
     {
         _httpClient = httpClient;
@@ -84,69 +84,69 @@ public class XxtuiNotifier : INotifier
     }
 
     /// <summary>
-    ///     消息来源
+    ///     Source
     /// </summary>
     public string From { get; set; }
 
     /// <summary>
-    ///     推送渠道
+    ///     push channel
     /// </summary>
     public XxtuiChannel[] Channels { get; set; }
 
     /// <summary>
-    ///     通知名称
+    ///     Notification name
     /// </summary>
-    public string Name => "信息推送";
+    public string Name => "Information push";
 
     /// <summary>
-    ///     发送通知
+    ///     Send Notification
     /// </summary>
-    /// <param name="data">通知数据</param>
-    /// <returns>任务</returns>
+    /// <param name="data">Notification data</param>
+    /// <returns>Task</returns>
     public async Task SendAsync(BaseNotificationData data)
     {
         try
         {
             var message = data.Message ?? "";
 
-            // 格式化消息，添加事件类型
+            // Format messages, add event types
             message = string.Format("[{0}] {1}", data.Event, message);
 
-            // 检查消息长度限制
+            // Check message length limit
             if (message.Length > 2000) message = message.Substring(0, 1997) + "...";
 
-            // 准备POST请求参数
+            // Prepare POST request parameters
             var parameters = new Dictionary<string, string>
             {
                 ["content"] = message,
                 ["from"] = From
             };
 
-            // 添加渠道参数
+            // Add channel parameters
             if (Channels.Length > 0)
             {
-                // 使用LINQ简化渠道列表生成，避免可能的字符串插值问题
+                // Use LINQ to simplify channel list generation and avoid possible string interpolation issues
                 var channels = string.Join(",", Channels.Select(c => c.ToString()));
                 parameters["channel"] = channels;
             }
 
-            // 准备POST请求内容
+            // Prepare POST request content
             var content = new FormUrlEncodedContent(parameters);
 
-            // 发送POST请求
+            // Send POST request
             var response = await _httpClient.PostAsync(_baseUrl, content);
 
-            // 确保请求成功
+            // Make sure the request is successful
             response.EnsureSuccessStatusCode();
 
-            // 记录结果（可选）
+            // Record results (optional)
             var responseContent = await response.Content.ReadAsStringAsync();
-            Console.WriteLine("Xxtui推送结果: " + responseContent);
+            Console.WriteLine("Xxtui push results:" + responseContent);
         }
         catch (System.Exception ex)
         {
-            // 记录错误
-            Console.WriteLine("通过Xxtui发送通知失败: " + ex.Message);
+            // Log errors
+            Console.WriteLine("Failed to send notification via Xxtui:" + ex.Message);
         }
     }
 }

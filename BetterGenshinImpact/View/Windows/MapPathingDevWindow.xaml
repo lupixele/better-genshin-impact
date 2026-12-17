@@ -16,15 +16,15 @@
                  WindowBackdropType="Auto"
                  mc:Ignorable="d">
     <StackPanel>
-        <ui:TitleBar Title="{i18n:T 地图追踪开发者工具}">
+        <ui:TitleBar Title="{i18n:T Map Tracking Developer Tools}">
             <ui:TitleBar.Icon>
                 <ui:ImageIcon Source="pack://application:,,,/Resources/Images/logo.png" />
             </ui:TitleBar.Icon>
         </ui:TitleBar>
 
         <StackPanel Margin="12">
-            <ui:TextBlock Margin="5" Text="{i18n:T (下方地图选择会影响路径录制所在的独立地图)}" />
-            <ui:TextBlock Margin="5" Text="{i18n:T 请选择地图：}" />
+            <ui:TextBlock Margin="5" Text="{i18n:T (The map selected below determines the independent map used for path recording)}" />
+            <ui:TextBlock Margin="5" Text="{i18n:T Select a map:}" />
             <ComboBox ItemsSource="{Binding MapTypeItems}"
                       DisplayMemberPath="DisplayName"
                       SelectedValuePath="EnumName"
@@ -39,11 +39,11 @@
             </ComboBox>
             <ui:Button Margin="5"
                        Command="{Binding OpenMapViewerCommand}"
-                       Content="{i18n:T 查看实时追踪地图}" />
+                       Content="{i18n:T View Live Tracking Map}" />
 
             <ui:Button Margin="5"
                        Command="{Binding OpenMapEditorCommand}"
-                       Content="{i18n:T 录制编辑器}" />
+                       Content="{i18n:T Recording Editor}" />
         </StackPanel>
     </StackPanel>
 </ui:FluentWindow>

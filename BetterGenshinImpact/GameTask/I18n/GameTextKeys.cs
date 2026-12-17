@@ -1,168 +1,168 @@
 namespace BetterGenshinImpact.GameTask.I18n;
 
 /// <summary>
-/// 游戏内识别文本的 key，取值见 <see cref="GameTextService"/>，文本表位于 GameTask/I18n/{language}.json。
-/// key 为英文语义标识，格式为 &lt;模块&gt;.&lt;名称&gt;；注释为 zh-Hans 的值。
-/// 新增 key 时必须同时在 zh-Hans.json 中登记。
+/// The key to identify text in the game. The value is shown in <see cref="GameTextService"/>. The text table is located in GameTask/I18n/{language}.json.
+/// The key is an English semantic identifier in the format of &lt;Module&gt;.&lt;Name&gt;; the annotation is the value of zh-Hans.
+/// When adding a new key, it must be registered in zh-Hans.json at the same time.
 /// </summary>
 public static class GameTextKeys
 {
     public static class Common
     {
-        /// <summary>复苏</summary>
+        /// <summary>Recovery</summary>
         public const string Revive = "Common.Revive";
 
-        /// <summary>委托</summary>
+        /// <summary>Delegated to </summary>
         public const string Commissions = "Common.Commissions";
 
-        /// <summary>跳过</summary>
+        /// <summary>Skip </summary>
         public const string Skip = "Common.Skip";
 
-        /// <summary>点击任意位置关闭</summary>
+        /// <summary>Click anywhere to close</summary>
         public const string ClickAnywhereToClose = "Common.ClickAnywhereToClose";
 
-        /// <summary>使用</summary>
+        /// <summary> uses </summary>
         public const string Use = "Common.Use";
 
-        /// <summary>取消</summary>
+        /// <summary>Cancel</summary>
         public const string Cancel = "Common.Cancel";
     }
 
     public static class Resin
     {
-        /// <summary>原粹树脂</summary>
+        /// <summary>Original Resin</summary>
         public const string Original = "Resin.Original";
 
-        /// <summary>浓缩树脂</summary>
+        /// <summary>Concentrated resin</summary>
         public const string Condensed = "Resin.Condensed";
 
-        /// <summary>须臾树脂</summary>
+        /// <summary>Resin</summary>
         public const string Transient = "Resin.Transient";
 
-        /// <summary>脆弱树脂</summary>
+        /// <summary>Fragile resin</summary>
         public const string Fragile = "Resin.Fragile";
 
-        /// <summary>补充原粹树脂</summary>
+        /// <summary>Supplement original resin</summary>
         public const string ReplenishOriginal = "Resin.ReplenishOriginal";
 
-        /// <summary>数量不足</summary>
+        /// <summary>The quantity is insufficient for </summary>
         public const string Insufficient = "Resin.Insufficient";
     }
 
     public static class Domain
     {
-        /// <summary>(挑战|达成)</summary>
+        /// <summary>(Challenge|Achieve)</summary>
         public const string ChallengeCompleted = "Domain.ChallengeCompleted";
 
-        /// <summary>(自动|退出)</summary>
+        /// <summary>(Auto|Exit)</summary>
         public const string AutoLeaving = "Domain.AutoLeaving";
 
-        /// <summary>地脉异常</summary>
+        /// <summary>Abnormal ground veins</summary>
         public const string LeyLineDisorder = "Domain.LeyLineDisorder";
 
-        /// <summary>匹配挑战</summary>
+        /// <summary>Match Challenge</summary>
         public const string MatchingChallenge = "Domain.MatchingChallenge";
 
-        /// <summary>快速编队</summary>
+        /// <summary>Quick Formation</summary>
         public const string QuickSetup = "Domain.QuickSetup";
 
-        /// <summary>限时全部开放</summary>
+        /// <summary>All open for a limited time</summary>
         public const string LimitedTimeFullyOpen = "Domain.LimitedTimeFullyOpen";
 
-        /// <summary>限时开放</summary>
+        /// <summary>Open for a limited time</summary>
         public const string LimitedTimeOpen = "Domain.LimitedTimeOpen";
 
-        /// <summary>单人挑战</summary>
+        /// <summary>Solo challenge</summary>
         public const string SinglePlayerChallenge = "Domain.SinglePlayerChallenge";
 
-        /// <summary>开始挑战</summary>
+        /// <summary>Start the challenge</summary>
         public const string StartChallenge = "Domain.StartChallenge";
 
-        /// <summary>是否仍要.*挑战.*秘境</summary>
+        /// <summary>Do you still want to.*Challenge.*Secret Realm</summary>
         public const string RetryPrompt = "Domain.RetryPrompt";
 
-        /// <summary>石化古树</summary>
+        /// <summary>Petrified Ancient Tree</summary>
         public const string PetrifiedTree = "Domain.PetrifiedTree";
     }
 
     public static class Artifact
     {
-        /// <summary>快速选择</summary>
+        /// <summary>Quick selection</summary>
         public const string QuickSelect = "Artifact.QuickSelect";
 
-        /// <summary>1星圣遗物</summary>
+        /// <summary>1 Star Holy Relic</summary>
         public const string Star1 = "Artifact.Star1";
 
-        /// <summary>2星圣遗物</summary>
+        /// <summary>2 Star Saint Relic</summary>
         public const string Star2 = "Artifact.Star2";
 
-        /// <summary>3星圣遗物</summary>
+        /// <summary>3 Star Holy Relic</summary>
         public const string Star3 = "Artifact.Star3";
 
-        /// <summary>4星圣遗物</summary>
+        /// <summary>4 Star Holy Relic</summary>
         public const string Star4 = "Artifact.Star4";
 
-        /// <summary>待激活</summary>
+        /// <summary>To be activated</summary>
         public const string AffixUnactivated = "Artifact.AffixUnactivated";
 
         public static class Affix
         {
-            /// <summary>攻击力</summary>
+            /// <summary>Attack power</summary>
             public const string ATK = "Artifact.Affix.ATK";
 
-            /// <summary>防御力</summary>
+            /// <summary>Defense</summary>
             public const string DEF = "Artifact.Affix.DEF";
 
-            /// <summary>生命值</summary>
+            /// <summary>Health </summary>
             public const string HP = "Artifact.Affix.HP";
 
-            /// <summary>暴击率</summary>
+            /// <summary>Crit rate</summary>
             public const string CRITRate = "Artifact.Affix.CRITRate";
 
-            /// <summary>暴击伤害</summary>
+            /// <summary>Crit Damage</summary>
             public const string CRITDMG = "Artifact.Affix.CRITDMG";
 
-            /// <summary>元素精通</summary>
+            /// <summary>Elemental Mastery</summary>
             public const string ElementalMastery = "Artifact.Affix.ElementalMastery";
 
-            /// <summary>元素充能效率</summary>
+            /// <summary>Elemental charging efficiency</summary>
             public const string EnergyRecharge = "Artifact.Affix.EnergyRecharge";
 
-            /// <summary>治疗加成</summary>
+            /// <summary>Healing Bonus</summary>
             public const string HealingBonus = "Artifact.Affix.HealingBonus";
 
-            /// <summary>物理伤害加成</summary>
+            /// <summary>Physical damage bonus</summary>
             public const string PhysicalDMGBonus = "Artifact.Affix.PhysicalDMGBonus";
 
-            /// <summary>火元素伤害加成</summary>
+            /// <summary>Fire element damage bonus</summary>
             public const string PyroDMGBonus = "Artifact.Affix.PyroDMGBonus";
 
-            /// <summary>水元素伤害加成</summary>
+            /// <summary>Water element damage bonus</summary>
             public const string HydroDMGBonus = "Artifact.Affix.HydroDMGBonus";
 
-            /// <summary>草元素伤害加成</summary>
+            /// <summary>Grass elemental damage bonus</summary>
             public const string DendroDMGBonus = "Artifact.Affix.DendroDMGBonus";
 
-            /// <summary>雷元素伤害加成</summary>
+            /// <summary>Thunder element damage bonus</summary>
             public const string ElectroDMGBonus = "Artifact.Affix.ElectroDMGBonus";
 
-            /// <summary>风元素伤害加成</summary>
+            /// <summary>Wind element damage bonus</summary>
             public const string AnemoDMGBonus = "Artifact.Affix.AnemoDMGBonus";
 
-            /// <summary>冰元素伤害加成</summary>
+            /// <summary>Ice element damage bonus</summary>
             public const string CryoDMGBonus = "Artifact.Affix.CryoDMGBonus";
 
-            /// <summary>岩元素伤害加成</summary>
+            /// <summary>Rock elemental damage bonus</summary>
             public const string GeoDMGBonus = "Artifact.Affix.GeoDMGBonus";
         }
     }
 
     public static class Fishing
     {
-        /// <summary>钓鱼</summary>
+        /// <summary>Fishing</summary>
         public const string Fish = "Fishing.Fish";
 
-        /// <summary>上钩</summary>
+        /// <summary>Take the bait</summary>
         public const string Bite = "Fishing.Bite";
     }
 
@@ -170,86 +170,86 @@ public static class GameTextKeys
     {
         public static class Area
         {
-            /// <summary>蒙德</summary>
+            /// <summary>Mond</summary>
             public const string Mondstadt = "Map.Area.Mondstadt";
 
-            /// <summary>璃月</summary>
+            /// <summary>Liyue</summary>
             public const string Liyue = "Map.Area.Liyue";
 
-            /// <summary>稻妻</summary>
+            /// <summary>Ina Wife</summary>
             public const string Inazuma = "Map.Area.Inazuma";
 
-            /// <summary>须弥</summary>
+            /// <summary>Xumi</summary>
             public const string Sumeru = "Map.Area.Sumeru";
 
-            /// <summary>枫丹</summary>
+            /// <summary>Fontaine</summary>
             public const string Fontaine = "Map.Area.Fontaine";
 
-            /// <summary>纳塔</summary>
+            /// <summary>Natta</summary>
             public const string Natlan = "Map.Area.Natlan";
 
-            /// <summary>挪德卡莱</summary>
+            /// <summary>Nordkalai</summary>
             public const string NodKrai = "Map.Area.NodKrai";
 
-            /// <summary>至冬</summary>
+            /// <summary> to winter </summary>
             public const string Snezhnaya = "Map.Area.Snezhnaya";
 
-            /// <summary>尘歌壶</summary>
+            /// <summary>Chensong Pot</summary>
             public const string SereniteaPot = "Map.Area.SereniteaPot";
         }
     }
 
     public static class Rewards
     {
-        /// <summary>今日奖励已领取</summary>
+        /// <summary>Today’s reward has been collected</summary>
         public const string DailyClaimed = "Rewards.DailyClaimed";
 
-        /// <summary>每日委托奖励</summary>
+        /// <summary>Daily commission reward</summary>
         public const string DailyCommissionRewards = "Rewards.DailyCommissionRewards";
     }
 
     public static class BattlePass
     {
-        /// <summary>一键</summary>
+        /// <summary>One click</summary>
         public const string OneClick = "BattlePass.OneClick";
 
-        /// <summary>领取</summary>
+        /// <summary>Receive </summary>
         public const string Claim = "BattlePass.Claim";
     }
 
     public static class Guild
     {
-        /// <summary>凯瑟琳</summary>
+        /// <summary>Catherine</summary>
         public const string Katheryne = "Guild.Katheryne";
 
-        /// <summary>每日</summary>
+        /// <summary>Daily</summary>
         public const string Daily = "Guild.Daily";
 
-        /// <summary>探索</summary>
+        /// <summary>Explore</summary>
         public const string Expedition = "Guild.Expedition";
     }
 
     public static class Crafting
     {
-        /// <summary>合成</summary>
+        /// <summary>Synthesis of </summary>
         public const string Craft = "Crafting.Craft";
     }
 
     public static class SereniteaPot
     {
-        /// <summary>阿圆</summary>
+        /// <summary>A Yuan</summary>
         public const string Ayuan = "SereniteaPot.Ayuan";
 
-        /// <summary>壶灵</summary>
+        /// <summary>Pot Spirit</summary>
         public const string Tubby = "SereniteaPot.Tubby";
 
-        /// <summary>&lt;壶灵&gt;</summary>
+        /// <summary>&lt;Pot Spirit&gt;</summary>
         public const string TubbyTitle = "SereniteaPot.TubbyTitle";
 
-        /// <summary>信任</summary>
+        /// <summary>Trust</summary>
         public const string Trust = "SereniteaPot.Trust";
 
-        /// <summary>洞天百宝</summary>
+        /// <summary>Hundred Treasures in the Cave</summary>
         public const string RealmDepot = "SereniteaPot.RealmDepot";
     }
 }

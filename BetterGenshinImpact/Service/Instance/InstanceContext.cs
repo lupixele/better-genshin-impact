@@ -31,7 +31,7 @@ public sealed class InstanceContext
     public BetterGiInstanceType InstanceType { get; }
 
     /// <summary>
-    /// 网页版实例的实例名（已校验、已去除首尾空白），其他实例为 null
+    /// The instance name of the web version instance (verified, leading and trailing blanks removed), other instances are null
     /// </summary>
     public string? InstanceName { get; }
 
@@ -78,7 +78,7 @@ public sealed class InstanceEndpoint
     public DateTimeOffset StartedAt { get; init; }
 
     /// <summary>
-    /// 网页版实例的实例名，其他实例为 null。只用于识别和展示，同名互斥由实例名互斥体保证
+    /// The instance name of the web version instance, null for other instances. Only used for identification and display. Mutex with the same name is guaranteed by the instance name mutex.
     /// </summary>
     public string? InstanceName { get; init; }
 }
@@ -91,7 +91,7 @@ internal static class InstancePipeNames
     {
         using var identity = WindowsIdentity.GetCurrent();
         var userSid = identity.User
-                      ?? throw new InvalidOperationException("无法取得当前 Windows 用户 SID。");
+                      ?? throw new InvalidOperationException("Unable to get current Windows user SID.");
         return ForUserSid(userSid.Value);
     }
 

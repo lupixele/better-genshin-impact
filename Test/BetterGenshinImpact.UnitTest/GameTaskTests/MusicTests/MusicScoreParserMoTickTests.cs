@@ -10,14 +10,14 @@ using System.Threading.Tasks;
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.MusicTests;
 
 /// <summary>
-/// mo-Tick 谱面（<see cref="MusicScoreFormat.MoTick"/>）解析行为测试。
-/// 期望值取自 YQ_moTools 参考实现（yqrec.recording.parse_tick_text）对同一文本的计算结果。
-/// 只依赖临时文件，不需要 Assets 子模块与游戏环境。
+/// mo-Tick chart (<see cref="MusicScoreFormat.MoTick"/>) analysis behavior test.
+/// The expected value is taken from the calculation of the same text by the YQ_moTools reference implementation (yqrec.recording.parse_tick_text).
+/// It only relies on temporary files and does not require the Assets submodule and game environment.
 /// </summary>
 public class MusicScoreParserMoTickTests
 {
     /// <summary>
-    /// 真实录制文件（v2，unit=frame）：应按 capture 换算成毫秒，和弦展开成同刻多键。
+    /// Real recording file (v2, unit=frame): It should be converted into milliseconds by pressing capture, and the chords should be expanded into multiple keys at the same time.
     /// </summary>
     [Fact]
     public async Task ParseAsync_FrameUnitRecording_ConvertsFramesToMilliseconds()
@@ -42,7 +42,7 @@ public class MusicScoreParserMoTickTests
         Assert.Equal("谱面_tick_20261020_174428", score.Name);
         Assert.Equal("风物之诗", score.Instrument);
 
-        // 83 个和弦、107 个按键（和弦内不重复计数）
+        // 83 chords, 107 keys (no repeated counting within chords)
         Assert.Equal(107, score.NoteCount);
 
         var downs = Downs(score);
@@ -53,18 +53,18 @@ public class MusicScoreParserMoTickTests
         AssertTime(857.390, downs[2]);
         AssertTime(1270.207, downs[3]);
 
-        // 第 13 个和弦 WV：两个键同刻按下
+        // Chord 13 WV: both keys pressed simultaneously
         var chord = downs.Where(x => Math.Abs(x.Time.TotalMilliseconds - 3366.049) < 1).ToList();
         Assert.Equal(2, chord.Count);
         Assert.Equal(['V', 'W'], chord.Select(x => x.Key).OrderBy(x => x).ToArray());
 
-        // 末音 29659.337ms，按下即抬起时补最小可识别时长 30ms
+        // The final sound is 29659.337ms, and the minimum identifiable duration when pressing and lifting is 30ms.
         AssertTime(29659.337, downs[^1]);
         Assert.InRange(score.Duration.TotalMilliseconds - 29689.337, -1, 1);
     }
 
     /// <summary>
-    /// v3/v4 的毫秒单位：延音只决定抬起时刻，不推进下一个和弦的起点。
+    /// Millisecond units for v3/v4: Sustain only determines the lift moment, not advancing the starting point of the next chord.
     /// </summary>
     [Fact]
     public async Task ParseAsync_MillisecondUnit_SustainDoesNotDelayNextChord()
@@ -86,7 +86,7 @@ public class MusicScoreParserMoTickTests
         AssertTime(1000, downs[2]);
         Assert.Equal(['D', 'F'], downs.Skip(1).Select(x => x.Key).OrderBy(x => x).ToArray());
 
-        // A 按住到 800ms；D/F 没有延音，按下即抬起仍保留 30ms
+        // A is pressed and held for 800ms; D/F has no sustain, and it will remain for 30ms after pressing and lifting.
         var ups = score.SourceTimeline.Events
             .Where(x => x.Type == PerformanceEventType.KeyUp)
             .OrderBy(x => x.Time)
@@ -98,7 +98,7 @@ public class MusicScoreParserMoTickTests
     }
 
     /// <summary>
-    /// 语法边界：对齐 YQ_moTools 规则文档 §5 的实测解析表。
+    /// Syntax Bounds: Align the measured parsing table of YQ_moTools rules document §5.
     /// </summary>
     [Theory]
     [MemberData(nameof(SyntaxCases))]
@@ -123,34 +123,34 @@ public class MusicScoreParserMoTickTests
     }
 
     /// <summary>
-    /// 语法边界用例表：文本 → 期望的按下时刻（毫秒）。
+    /// Syntax Boundary Use Case Table: Text → Desired Press Time (milliseconds).
     /// </summary>
     public static TheoryData<string, double[]> SyntaxCases => new()
     {
-        // 基本形：数字是相对上一个和弦的间隔
+        // Basic form: the number is the interval relative to the previous chord
         { "A1000F", [0, 1000] },
-        // 首数字是前导静默，和弦内多键同刻
+        // The first number is the leading silence, and multiple keys within the chord are simultaneously inscribed.
         { "1000AB200C", [1000, 1000, 1200] },
-        // 大小写不敏感
+        // Case insensitive
         { "a100f", [0, 100] },
-        // 和弦内重复键去重
+        // De-emphasis on repeated keys within a chord
         { "AA100F", [0, 100] },
-        // 杂字符被忽略，800 变成间隔（. 不是延音）
+        // Miscellaneous characters are ignored and 800 becomes a space (. not a tenor)
         { "A.800F", [0, 800] },
-        // 括号内非数字：延音记为 0，但整段被吃掉
+        // Non-numbers in brackets: the tenor is recorded as 0, but the entire paragraph is eaten
         { "A[abc]F", [0, 0] },
-        // 一个和弦只认第一个方括号，第二个 900 变成间隔
+        // A chord only recognizes the first square bracket, and the second 900 becomes the interval
         { "A[800][900]F", [0, 900] },
-        // 未闭合方括号：不当作延音，也不吞掉后面的内容
+        // Unclosed square brackets: are not treated as sustains and do not swallow up the following content.
         { "A[800", [0] },
-        // 空白保留延音挂接，方括号内允许首尾空白
+        // Blanks retain sustain hooks, leading and trailing blanks are allowed within square brackets
         { "A [ 800 ]F", [0, 0] },
-        // 竖线与空格只是可读性：AB 一个和弦、C 一个和弦、DE 一个和弦
+        // Pipes and spaces are just for readability: AB is a chord, C is a chord, DE is a chord
         { "AB|C 200 DE", [0, 0, 0, 200, 200] }
     };
 
     /// <summary>
-    /// 缺少 tick 节点应给出可读的解析错误，而不是让整个目录扫描中断。
+    /// Missing tick nodes should give a readable parsing error rather than breaking the entire directory scan.
     /// </summary>
     [Fact]
     public async Task ParseAsync_MissingTick_ReturnsInvalidScore()
@@ -164,7 +164,7 @@ public class MusicScoreParserMoTickTests
     }
 
     /// <summary>
-    /// frame 单位缺少 capture 换算数据时应报错，而不是按毫秒静默播放错乱的时间轴。
+    /// When the frame unit lacks capture conversion data, an error should be reported instead of silently playing a messed up timeline in milliseconds.
     /// </summary>
     [Fact]
     public async Task ParseAsync_FrameUnitWithoutCapture_ReturnsInvalidScore()
@@ -178,7 +178,7 @@ public class MusicScoreParserMoTickTests
     }
 
     /// <summary>
-    /// v1 兼容写法：tick 直接是字符串时按毫秒解析。
+    /// v1 compatible writing method: when tick is directly a string, it is parsed in milliseconds.
     /// </summary>
     [Fact]
     public async Task ParseAsync_TickAsPlainString_IsTreatedAsMilliseconds()
@@ -193,7 +193,7 @@ public class MusicScoreParserMoTickTests
     }
 
     /// <summary>
-    /// 回归保护：没有 type 的原琴 JSON 仍然按 AutoYuanQin 解析，不受结构嗅探影响。
+    /// Regression protection: YuanQin JSON without type is still parsed by AutoYuanQin and is not affected by structure sniffing.
     /// </summary>
     [Fact]
     public async Task ParseAsync_YuanQinWithoutType_StillParsesAsYuanQin()
@@ -208,7 +208,7 @@ public class MusicScoreParserMoTickTests
     }
 
     /// <summary>
-    /// 新增与演奏无关的键值对（任意层级、任意类型）不应影响解析结果。
+    /// Adding new key-value pairs (any level, any type) unrelated to performance should not affect the parsing results.
     /// </summary>
     [Fact]
     public async Task ParseAsync_UnrelatedKeys_AreIgnored()
@@ -243,7 +243,7 @@ public class MusicScoreParserMoTickTests
         Assert.Equal("带扩展字段的谱面", score.Name);
         Assert.Equal("风物之诗", score.Instrument);
 
-        // 与不带扩展字段时的基准完全一致
+        // Exactly the same as the baseline without extension fields
         var downs = Downs(score);
         Assert.Equal([0d, 1000, 1000], downs.Select(x => x.Time.TotalMilliseconds).ToArray());
         var aUp = score.SourceTimeline.Events.Single(x => x.Key == 'A' && x.Type == PerformanceEventType.KeyUp);
@@ -251,7 +251,7 @@ public class MusicScoreParserMoTickTests
     }
 
     /// <summary>
-    /// 未来版本若给 mo-Tick 谱面补上 type 字段（哪怕是不认识的值），仍按结构标记识别，不判为不支持。
+    /// If future versions add a type field to mo-Tick charts (even if it is an unknown value), it will still be identified based on the structure tag and will not be considered unsupported.
     /// </summary>
     [Theory]
     [InlineData("tick")]
@@ -274,7 +274,7 @@ public class MusicScoreParserMoTickTests
     }
 
     /// <summary>
-    /// 未知时间单位必须报错：否则按帧/按拍写的谱面会被当成毫秒静默播放错乱的时间轴。
+    /// An error must be reported for unknown time units: otherwise, beats written by frame/beat will be treated as milliseconds of silent playback and a confusing timeline.
     /// </summary>
     [Fact]
     public async Task ParseAsync_UnknownTickUnit_ReturnsInvalidScore()
@@ -288,7 +288,7 @@ public class MusicScoreParserMoTickTests
     }
 
     /// <summary>
-    /// rootFolder 为空时解析失败也只应返回无效谱面，不能抛出异常（否则调用方会直接崩溃）。
+    /// When rootFolder is empty and parsing fails, only invalid beats should be returned and no exceptions can be thrown (otherwise the caller will crash directly).
     /// </summary>
     [Fact]
     public async Task ParseAsync_InvalidSheetWithEmptyRootFolder_ReturnsInvalidScore()
@@ -312,8 +312,8 @@ public class MusicScoreParserMoTickTests
     }
 
     /// <summary>
-    /// 超长数字不能因为 long 溢出回绕成小数值而绕过上限检查：
-    /// 18446744073709556616 = 2^64 + 5000，回绕后正好是 5000ms，曾经被静默接受。
+    /// Very long numbers cannot bypass the upper limit check because long overflow wraps into a decimal value:
+    /// 18446744073709556616 = 2^64 + 5000, which is exactly 5000ms after wrapping, and was once silently accepted.
     /// </summary>
     [Theory]
     [InlineData("18446744073709556616A", "间隔")]
@@ -332,7 +332,7 @@ public class MusicScoreParserMoTickTests
     }
 
     /// <summary>
-    /// 上限边界值本身合法：正好 24 小时可以通过，不会被误杀。
+    /// The upper limit value itself is legal: it can be passed in exactly 24 hours without being accidentally killed.
     /// </summary>
     [Fact]
     public async Task ParseAsync_GapAtUpperBound_IsAccepted()
@@ -346,10 +346,10 @@ public class MusicScoreParserMoTickTests
     }
 
     /// <summary>
-    /// 取出按时间排序的按下事件。
+    /// Get the pressed events sorted by time.
     /// </summary>
-    /// <param name="score">解析结果</param>
-    /// <returns>按下事件列表</returns>
+    /// <param name="score">Analysis result</param>
+    /// <returns>Press event list</returns>
     private static List<PerformanceEvent> Downs(PerformanceScore score)
     {
         return score.SourceTimeline.Events
@@ -360,20 +360,20 @@ public class MusicScoreParserMoTickTests
     }
 
     /// <summary>
-    /// 断言按下时刻（毫秒，容差 0.01ms）。
+    /// Assert press time (milliseconds, tolerance 0.01ms).
     /// </summary>
-    /// <param name="expectedMilliseconds">期望毫秒</param>
-    /// <param name="evt">实际事件</param>
+    /// <param name="expectedMilliseconds">Expected milliseconds </param>
+    /// <param name="evt">Actual event</param>
     private static void AssertTime(double expectedMilliseconds, PerformanceEvent evt)
     {
         Assert.InRange(evt.Time.TotalMilliseconds - expectedMilliseconds, -0.01, 0.01);
     }
 
     /// <summary>
-    /// 把 JSON 文本写入临时文件后调用解析器。
+    /// Call the parser after writing the JSON text to a temporary file.
     /// </summary>
-    /// <param name="json">曲谱 JSON 文本</param>
-    /// <returns>解析结果</returns>
+    /// <param name="json">Music score JSON text</param>
+    /// <returns>Analysis result</returns>
     private static async Task<PerformanceScore> ParseAsync(string json)
     {
         var folder = Path.Combine(Path.GetTempPath(), "bgi-music-tests");

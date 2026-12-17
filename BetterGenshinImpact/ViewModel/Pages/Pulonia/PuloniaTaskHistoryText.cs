@@ -6,60 +6,60 @@ using Wpf.Ui.Controls;
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
 /// <summary>
-/// 历史列表和详情共用的中文状态与时间格式，不把调度状态等同于业务核验结果。
+/// The Chinese status and time formats shared by history lists and details do not equate scheduling status with business verification results.
 /// </summary>
 public static class PuloniaTaskHistoryText
 {
     /// <summary>
-    /// 把一次节点尝试的调度状态与业务完成程度合并为一个展示状态，界面不再并列显示两套状态。
+    /// The scheduling status and business completion level of a node attempt are combined into one display status, and the interface no longer displays two sets of status side by side.
     /// </summary>
-    /// <param name="result">节点尝试结果。</param>
+    /// <param name="result">Node attempt result. </param>
     /// <returns>
-    /// Text：节点行显示的状态；Bucket：运行摘要中归入的类别；Category：着色分类。
-    /// 执行结束但无法确认游戏结果、部分完成和待处理都归入“待核对”。
+    /// Text: the status displayed in the node row; Bucket: the category classified in the running summary; Category: coloring classification.
+    /// The execution is completed but the game result cannot be confirmed, partially completed and pending are all classified as "to be verified".
     /// </returns>
     public static (string Text, string Bucket, PuloniaTaskRunStatusCategory Category) AttemptStatus(PuloniaTaskNodeResult result)
     {
-        // 1. 编排层直接给出的跳过：未启用、续跑沿用、路线 CD
+        // 1. Skip given directly by the orchestration layer: not enabled, continued running, route CD
         if (result.ReasonCode == PuloniaTaskRunClassifier.DisabledReason)
-            return ("未启用", "未启用", PuloniaTaskRunStatusCategory.Neutral);
+            return ("Not enabled", "Not enabled", PuloniaTaskRunStatusCategory.Neutral);
         if (result.ReasonCode == PuloniaTaskRunClassifier.ResumeSkippedReason)
-            return ("之前已完成", "之前已完成", PuloniaTaskRunStatusCategory.Neutral);
+            return ("Completed before", "Completed before", PuloniaTaskRunStatusCategory.Neutral);
         if (PuloniaRouteCooldown.IsCooldownSkip(result))
-            return ("路线 CD 中", "路线 CD 跳过", PuloniaTaskRunStatusCategory.Neutral);
+            return ("Route CD", "Route CD Skip", PuloniaTaskRunStatusCategory.Neutral);
 
-        // 2. 调度状态本身已说明结果的情况
+        // 2. The scheduling status itself explains the result
         switch (result.Status)
         {
             case PuloniaTaskNodeStatus.Skipped:
-                return ("已跳过", "已跳过", PuloniaTaskRunStatusCategory.Neutral);
+                return ("skipped", "skipped", PuloniaTaskRunStatusCategory.Neutral);
             case PuloniaTaskNodeStatus.Cancelled:
-                return ("已停止", "已停止", PuloniaTaskRunStatusCategory.Neutral);
+                return ("Stopped", "Stopped", PuloniaTaskRunStatusCategory.Neutral);
             case PuloniaTaskNodeStatus.TimedOut:
-                return ("超时", "失败", PuloniaTaskRunStatusCategory.Failed);
+                return ("time out", "fail", PuloniaTaskRunStatusCategory.Failed);
             case PuloniaTaskNodeStatus.NeedsAttention:
-                return ("待核对", "待核对", PuloniaTaskRunStatusCategory.Attention);
+                return ("To be verified", "To be verified", PuloniaTaskRunStatusCategory.Attention);
         }
 
-        // 3. 执行完成或失败时，再按执行器报告的业务完成程度细分
+        // 3. When the execution is completed or fails, it is broken down according to the degree of business completion reported by the executor.
         return result.OutcomeKind switch
         {
-            PuloniaTaskOutcomeKind.ExecutedUnverified => ("已执行，待核对", "待核对", PuloniaTaskRunStatusCategory.Attention),
-            PuloniaTaskOutcomeKind.PartiallySucceeded => ("部分完成", "待核对", PuloniaTaskRunStatusCategory.Attention),
-            PuloniaTaskOutcomeKind.NeedsAttention => ("待核对", "待核对", PuloniaTaskRunStatusCategory.Attention),
-            PuloniaTaskOutcomeKind.Cancelled => ("已停止", "已停止", PuloniaTaskRunStatusCategory.Neutral),
-            _ when result.Status == PuloniaTaskNodeStatus.Succeeded => ("成功", "成功", PuloniaTaskRunStatusCategory.Success),
-            _ => ("失败", "失败", PuloniaTaskRunStatusCategory.Failed)
+            PuloniaTaskOutcomeKind.ExecutedUnverified => ("Executed, pending verification", "To be verified", PuloniaTaskRunStatusCategory.Attention),
+            PuloniaTaskOutcomeKind.PartiallySucceeded => ("partially completed", "To be verified", PuloniaTaskRunStatusCategory.Attention),
+            PuloniaTaskOutcomeKind.NeedsAttention => ("To be verified", "To be verified", PuloniaTaskRunStatusCategory.Attention),
+            PuloniaTaskOutcomeKind.Cancelled => ("Stopped", "Stopped", PuloniaTaskRunStatusCategory.Neutral),
+            _ when result.Status == PuloniaTaskNodeStatus.Succeeded => ("success", "success", PuloniaTaskRunStatusCategory.Success),
+            _ => ("fail", "fail", PuloniaTaskRunStatusCategory.Failed)
         };
     }
 
     /// <summary>
-    /// 运行摘要中各类别的显示顺序，未列出的类别排在最后。
+    /// The order in which categories appear in the run summary, with unlisted categories last.
     /// </summary>
-    public static readonly string[] BucketOrder = ["成功", "待核对", "失败", "已停止", "路线 CD 跳过", "已跳过", "之前已完成"];
+    public static readonly string[] BucketOrder = ["success", "To be verified", "fail", "Stopped", "Route CD Skip", "skipped", "Completed before"];
 
     /// <summary>
-    /// 着色分类对应的视图触发器键：running、success、failed、attention，其余为 neutral。
+    /// The view trigger keys corresponding to the coloring classification are: running, success, failed, attention, and the rest are neutral.
     /// </summary>
     public static string CategoryKey(PuloniaTaskRunStatusCategory category) => category switch
     {
@@ -71,10 +71,10 @@ public static class PuloniaTaskHistoryText
     };
 
     /// <summary>
-    /// 着色分类对应的状态图标；中性状态由调用方区分排队与跳过。
+    /// Status icons corresponding to colored categories; neutral status is distinguished by the caller from queued to skipped.
     /// </summary>
-    /// <param name="category">着色分类。</param>
-    /// <param name="neutral">中性状态使用的图标。</param>
+    /// <param name="category">Coloring classification. </param>
+    /// <param name="neutral">The icon used in the neutral state. </param>
     public static SymbolRegular CategoryIcon(PuloniaTaskRunStatusCategory category, SymbolRegular neutral) => category switch
     {
         PuloniaTaskRunStatusCategory.Running => SymbolRegular.ArrowSync24,
@@ -85,93 +85,93 @@ public static class PuloniaTaskHistoryText
     };
 
     /// <summary>
-    /// 调用来源的中文说明；未知来源原样显示。
+    /// Chinese description of the calling source; unknown sources are displayed as is.
     /// </summary>
     public static string Source(string source) => source switch
     {
-        "ui" => "手动执行",
-        "schedule" => "定时触发",
-        "hotkey" => "快捷键触发",
-        "resume" => "续跑",
-        "cli" => "命令行启动",
-        "csharp" => "程序调用",
-        PuloniaTaskRequest.DispatchSource => "主实例下发",
+        "ui" => "Manual execution",
+        "schedule" => "Timing trigger",
+        "hotkey" => "Shortcut key trigger",
+        "resume" => "Continue running",
+        "cli" => "Command line startup",
+        "csharp" => "program call",
+        PuloniaTaskRequest.DispatchSource => "Delivery to master instance",
         _ => source
     };
 
     /// <summary>
-    /// 运行状态的中文显示文本；运行列表与主实例显示下发运行时共用。
+    /// The Chinese display text of the running status; the running list is shared with the main instance display and delivery runtime.
     /// </summary>
-    /// <param name="status">运行状态</param>
+    /// <param name="status">Running status</param>
     public static string Status(PuloniaTaskRunStatus status) => status switch
     {
-        PuloniaTaskRunStatus.Queued => "排队中",
-        PuloniaTaskRunStatus.Running => "运行中",
-        PuloniaTaskRunStatus.Cancelling => "停止中",
-        PuloniaTaskRunStatus.Succeeded => "已完成",
-        PuloniaTaskRunStatus.Failed => "已失败",
-        PuloniaTaskRunStatus.Cancelled => "已停止",
-        PuloniaTaskRunStatus.TimedOut => "已超时",
-        PuloniaTaskRunStatus.Interrupted => "已中断",
-        PuloniaTaskRunStatus.NeedsAttention => "待处理",
-        PuloniaTaskRunStatus.Expired => "已过期（未执行）",
+        PuloniaTaskRunStatus.Queued => "Queuing",
+        PuloniaTaskRunStatus.Running => "Running",
+        PuloniaTaskRunStatus.Cancelling => "Stopping",
+        PuloniaTaskRunStatus.Succeeded => "Completed",
+        PuloniaTaskRunStatus.Failed => "failed",
+        PuloniaTaskRunStatus.Cancelled => "Stopped",
+        PuloniaTaskRunStatus.TimedOut => "Timed out",
+        PuloniaTaskRunStatus.Interrupted => "Interrupted",
+        PuloniaTaskRunStatus.NeedsAttention => "Pending",
+        PuloniaTaskRunStatus.Expired => "Expired (not executed)",
         _ => status.ToString()
     };
 
     /// <summary>
-    /// 失败后行为的中文说明，与执行时的取值一一对应；未设置按停止整个计划。
+    /// The Chinese description of the behavior after failure corresponds one-to-one with the value during execution; if it is not set, press to stop the entire plan.
     /// </summary>
     public static string FailureBehavior(string? behavior) => behavior switch
     {
-        "continue" => "继续执行后续任务",
-        "skip_group" => "跳过所在分组",
-        _ => "停止整个计划"
+        "continue" => "Continue with follow-up tasks",
+        "skip_group" => "skip group",
+        _ => "stop the whole plan"
     };
 
     /// <summary>
-    /// 按本地时区显示时间，缺失时间不推算。
+    /// The time is displayed according to the local time zone, and missing times are not calculated.
     /// </summary>
     public static string Time(DateTimeOffset? value) => value?.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss") ?? "—";
 
     /// <summary>
-    /// 列表中使用的短时间：今天只显示时刻，今年省略年份。
+    /// The short time used in the list: today only shows the moment, this year omits the year.
     /// </summary>
     public static string ShortTime(DateTimeOffset value)
     {
         var local = value.ToLocalTime();
         var today = DateTimeOffset.Now.Date;
         if (local.Date == today)
-            return "今天 " + local.ToString("HH:mm");
+            return "today" + local.ToString("HH:mm");
         if (local.Date == today.AddDays(-1))
-            return "昨天 " + local.ToString("HH:mm");
+            return "yesterday" + local.ToString("HH:mm");
         return local.Year == today.Year ? local.ToString("MM-dd HH:mm") : local.ToString("yyyy-MM-dd HH:mm");
     }
 
     /// <summary>
-    /// 显示已经结束的执行耗时，尚未结束不使用随读取时刻变化的伪固定耗时。
+    /// Displays the execution time that has ended. The pseudo-fixed time that changes with the reading time is not used.
     /// </summary>
     public static string Duration(DateTimeOffset? start, DateTimeOffset? end)
     {
         if (start is null)
-            return "尚未开始";
+            return "Not started yet";
         if (end is null)
-            return "执行中";
+            return "Executing";
         return Duration(end.Value - start.Value);
     }
 
     /// <summary>
-    /// 把时长格式化为秒、分或小时级别的短文字，小时级别省略秒。
+    /// Format the duration as a short text in seconds, minutes, or hours. Seconds are omitted for hours.
     /// </summary>
     public static string Duration(TimeSpan elapsed)
     {
         if (elapsed < TimeSpan.Zero)
             elapsed = TimeSpan.Zero;
         if (elapsed.TotalSeconds < 1)
-            return "不到 1 秒";
+            return "less than 1 second";
         if (elapsed.TotalMinutes < 1)
-            return $"{(int)elapsed.TotalSeconds} 秒";
+            return $"{(int)elapsed.TotalSeconds} seconds";
         if (elapsed.TotalHours < 1)
-            return $"{elapsed.Minutes} 分 {elapsed.Seconds} 秒";
-        return $"{(int)elapsed.TotalHours} 小时 {elapsed.Minutes} 分";
+            return $"{elapsed.Minutes} minutes {elapsed.Seconds} seconds";
+        return $"{(int)elapsed.TotalHours} hours {elapsed.Minutes} minutes";
     }
 }

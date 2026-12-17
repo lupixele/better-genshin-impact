@@ -10,32 +10,32 @@ using System.Threading.Tasks;
 namespace BetterGenshinImpact.Service.ExternalAccess;
 
 /// <summary>
-/// 处理实时日志 WebSocket 连接、历史回放和连接清理。
+/// Handles real-time logging WebSocket connections, history replay, and connection cleanup.
 /// </summary>
 public sealed class ExternalLogWebSocketHandler(ExternalLogHub logHub)
 {
     /// <summary>
-    /// WebSocket 消息使用的 camelCase JSON 配置。
+    /// camelCase JSON configuration used by WebSocket messages.
     /// </summary>
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     /// <summary>
-    /// 接受并维护一个实时日志 WebSocket 连接。
+    /// Accepts and maintains a live logging WebSocket connection.
     /// </summary>
-    /// <param name="context">当前 HTTP 请求上下文。</param>
+    /// <param name="context">Current HTTP request context. </param>
     public async Task HandleAsync(HttpContext context)
     {
         if (!context.WebSockets.IsWebSocketRequest)
         {
             context.Response.StatusCode = StatusCodes.Status400BadRequest;
-            await context.Response.WriteAsync("该端点仅接受 WebSocket 连接。", context.RequestAborted);
+            await context.Response.WriteAsync("This endpoint only accepts WebSocket connections.", context.RequestAborted);
             return;
         }
 
         if (!TryParseMinimumLevel(context.Request.Query["minimumLevel"], out var minimumLevel))
         {
             context.Response.StatusCode = StatusCodes.Status400BadRequest;
-            await context.Response.WriteAsync("minimumLevel 不是有效的 Serilog 日志级别。", context.RequestAborted);
+            await context.Response.WriteAsync("minimumLevel is not a valid Serilog log level.", context.RequestAborted);
             return;
         }
 
@@ -45,7 +45,7 @@ public sealed class ExternalLogWebSocketHandler(ExternalLogHub logHub)
 
         try
         {
-            // WebSocket 允许一收一发并行：接收任务负责及时感知客户端关闭，发送任务负责日志推送。
+            // WebSocket allows one receive and one send in parallel: the receiving task is responsible for detecting the client shutdown in time, and the sending task is responsible for log push.
             var sendTask = SendLogsAsync(socket, subscription, connectionCancellation.Token);
             var receiveTask = ReceiveUntilCloseAsync(socket, connectionCancellation.Token);
             await Task.WhenAny(sendTask, receiveTask).ConfigureAwait(false);
@@ -62,23 +62,23 @@ public sealed class ExternalLogWebSocketHandler(ExternalLogHub logHub)
                 {
                     await socket.CloseOutputAsync(
                         WebSocketCloseStatus.NormalClosure,
-                        "BetterGI 日志流已关闭。",
+                        "BetterGI log stream is closed.",
                         CancellationToken.None).ConfigureAwait(false);
                 }
                 catch (WebSocketException)
                 {
-                    // 对端已经断开，不需要让清理异常影响服务。
+                    // The peer has been disconnected, and there is no need to let cleanup exceptions affect the service.
                 }
             }
         }
     }
 
     /// <summary>
-    /// 解析客户端要求的最低日志级别。
+    /// The minimum log level required by the parsing client.
     /// </summary>
-    /// <param name="value">查询参数值。</param>
-    /// <param name="minimumLevel">解析后的最低日志级别。</param>
-    /// <returns>参数是否合法。</returns>
+    /// <param name="value">Query parameter value. </param>
+    /// <param name="minimumLevel">The lowest log level after parsing. </param>
+    /// <returns>Whether the parameter is legal. </returns>
     private static bool TryParseMinimumLevel(string? value, out LogEventLevel minimumLevel)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -92,11 +92,11 @@ public sealed class ExternalLogWebSocketHandler(ExternalLogHub logHub)
     }
 
     /// <summary>
-    /// 先发送历史快照，再持续发送实时日志和丢弃通知。
+    /// Send historical snapshots first, and then continuously send real-time logs and discard notifications.
     /// </summary>
-    /// <param name="socket">客户端 WebSocket。</param>
-    /// <param name="subscription">日志订阅。</param>
-    /// <param name="cancellationToken">连接取消令牌。</param>
+    /// <param name="socket">Client WebSocket. </param>
+    /// <param name="subscription">Log subscription. </param>
+    /// <param name="cancellationToken">Connection cancellation token. </param>
     private static async Task SendLogsAsync(
         WebSocket socket,
         ExternalLogSubscription subscription,
@@ -123,10 +123,10 @@ public sealed class ExternalLogWebSocketHandler(ExternalLogHub logHub)
     }
 
     /// <summary>
-    /// 持续接收并忽略客户端数据，只处理关闭帧和断开状态。
+    /// Continuously receive and ignore client data, only handle closing frames and disconnected status.
     /// </summary>
-    /// <param name="socket">客户端 WebSocket。</param>
-    /// <param name="cancellationToken">连接取消令牌。</param>
+    /// <param name="socket">Client WebSocket. </param>
+    /// <param name="cancellationToken">Connection cancellation token. </param>
     private static async Task ReceiveUntilCloseAsync(WebSocket socket, CancellationToken cancellationToken)
     {
         var buffer = new byte[1024];
@@ -141,11 +141,11 @@ public sealed class ExternalLogWebSocketHandler(ExternalLogHub logHub)
     }
 
     /// <summary>
-    /// 将对象序列化为一条完整的 UTF-8 WebSocket 文本消息。
+    /// Serializes the object into a complete UTF-8 WebSocket text message.
     /// </summary>
-    /// <param name="socket">客户端 WebSocket。</param>
-    /// <param name="value">待发送对象。</param>
-    /// <param name="cancellationToken">连接取消令牌。</param>
+    /// <param name="socket">Client WebSocket. </param>
+    /// <param name="value">Object to be sent. </param>
+    /// <param name="cancellationToken">Connection cancellation token. </param>
     private static Task SendJsonAsync<T>(WebSocket socket, T value, CancellationToken cancellationToken)
     {
         var payload = JsonSerializer.SerializeToUtf8Bytes(value, JsonOptions);
@@ -153,9 +153,9 @@ public sealed class ExternalLogWebSocketHandler(ExternalLogHub logHub)
     }
 
     /// <summary>
-    /// 忽略连接结束时预期出现的取消和 WebSocket 断开异常。
+    /// Ignore expected cancellation and WebSocket disconnect exceptions at the end of the connection.
     /// </summary>
-    /// <param name="task">连接收发任务。</param>
+    /// <param name="task">Connect the sending and receiving tasks. </param>
     private static async Task AwaitConnectionTaskAsync(Task task)
     {
         try
@@ -164,7 +164,7 @@ public sealed class ExternalLogWebSocketHandler(ExternalLogHub logHub)
         }
         catch (Exception exception) when (exception is OperationCanceledException or WebSocketException)
         {
-            // 客户端断开或应用停止均属于正常连接结束。
+            // The disconnection of the client or the stop of the application is considered a normal end of the connection.
         }
     }
 }

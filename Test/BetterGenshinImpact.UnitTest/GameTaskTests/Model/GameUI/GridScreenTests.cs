@@ -24,7 +24,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.Model.GameUI
         [InlineData(@"GetGridIcons\WeaponGrid.png", 4, 2)]
         [InlineData(@"GetGridIcons\WeaponGrid3.png", 32, 8)]
         /// <summary>
-        /// 测试获取各种界面中的物品图标，经过算法的后处理，结果应正确
+        /// Test to obtain item icons in various interfaces. After post-processing by the algorithm, the results should be correct.
         /// </summary>
         public void GetGridIcons_ShouldBeRight(string screenshot, int count, int columns)
         {
@@ -45,7 +45,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.Model.GameUI
         [InlineData(@"GetGridIcons\WeaponGrid.png", 4, 2)]
         [InlineData(@"GetGridIcons\WeaponGrid3.png", 32, 8)]
         /// <summary>
-        /// 测试获取各种界面中的物品图标，使用复杂的cv算法，经过算法的后处理，结果应正确
+        /// Test to obtain item icons in various interfaces, using complex cv algorithms. After post-processing of the algorithm, the results should be correct.
         /// </summary>
         public void GetGridIconsAlpha_ShouldBeRight(string screenshot, int count, int columns)
         {
@@ -62,7 +62,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.Model.GameUI
 
         [Fact]
         /// <summary>
-        /// 测试判断前后两张图是否属于滚动，结果应正确
+        /// Test to determine whether the two pictures before and after are scrolling. The results should be correct.
         /// </summary>
         public void IsScrolling_ResultShouldBeRight()
         {
@@ -70,7 +70,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.Model.GameUI
             using Mat mat = new Mat(@$"..\..\..\Assets\AutoArtifactSalvage\ArtifactGrid.png", flags: ImreadModes.Grayscale);
             using Mat cropped = mat[new Rect(0, 0, mat.Width, mat.Height - 10)];
             using Mat black = new Mat(mat.Size(), mat.Type(), Scalar.Black);
-            using Mat scrolled = black.Clone();    // 一个向下平移了10像素的图
+            using Mat scrolled = black.Clone();    // An image shifted down by 10 pixels
             using Mat pos = scrolled[new Rect(0, 10, mat.Width, mat.Height - 10)];
             cropped.CopyTo(pos);
 
@@ -97,7 +97,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.Model.GameUI
         [Theory(Skip = "已知识别结果不稳定，暂不执行。")]
         [MemberData(nameof(GetGridItemIconTextTestData))]
         /// <summary>
-        /// 测试获取各种界面中的物品图标文字，全部转数字，结果应正确
+        /// Test to obtain the text of item icons in various interfaces and convert them all into numbers. The results should be correct.
         /// </summary>
         public void GetGridItemIconText_Number_ShouldBeRight(string screenshot, int columns, int[] numbers)
         {

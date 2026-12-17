@@ -11,15 +11,15 @@ using Microsoft.Extensions.Logging;
 namespace BetterGenshinImpact.Core.Plugins.Hosting;
 
 /// <summary>
-/// 插件加载后的运行时信息：加载上下文、入口程序集、上下文和服务容器。程序集保留到进程退出。
+/// Runtime information after the plug-in is loaded: loading context, entry assembly, context and service container. The assembly is retained until the process exits.
 /// </summary>
-/// <param name="LoadContext">插件的程序集加载上下文。</param>
-/// <param name="Assembly">入口程序集。</param>
-/// <param name="Context">提供给插件的上下文。</param>
-/// <param name="Services">插件实现解析构造参数使用的服务容器。</param>
-/// <param name="SettingsViewModelType">带 <see cref="PluginSettingsViewAttribute"/> 的设置 VM 类型，没有设置界面时为 null。</param>
-/// <param name="UiLanguages">插件用 <see cref="UiLanguageAttribute"/> 声明的界面语言，翻译已读入内存。</param>
-/// <param name="GameLanguages">插件用 <see cref="GameLanguageAttribute"/> 声明的游戏语言，文本已读入内存。</param>
+/// <param name="LoadContext">The assembly loading context of the plug-in. </param>
+/// <param name="Assembly">Entry assembly. </param>
+/// <param name="Context">The context provided to the plugin. </param>
+/// <param name="Services">The plug-in implements the service container used to parse the construction parameters. </param>
+/// <param name="SettingsViewModelType">The setting VM type with <see cref="PluginSettingsViewAttribute"/> is null when there is no setting interface. </param>
+/// The interface language declared by the <param name="UiLanguages"> plug-in with <see cref="UiLanguageAttribute"/> has been read into memory. </param>
+/// <param name="GameLanguages">The game language declared by the plugin with <see cref="GameLanguageAttribute"/>, the text has been read into memory. </param>
 internal sealed record PluginRuntime(
     PluginLoadContext LoadContext,
     Assembly Assembly,
@@ -30,16 +30,16 @@ internal sealed record PluginRuntime(
     IReadOnlyList<GameTextPack> GameLanguages);
 
 /// <summary>
-/// <see cref="IPluginContext"/> 的实现。
+/// Implementation of <see cref="IPluginContext"/>.
 /// </summary>
 internal sealed class PluginContext : IPluginContext
 {
     /// <summary>
-    /// 创建插件上下文。
+    /// Create a plugin context.
     /// </summary>
-    /// <param name="manifest">插件清单。</param>
-    /// <param name="pluginDirectory">插件安装目录。</param>
-    /// <param name="logger">插件的日志。</param>
+    /// <param name="manifest">Plug-in list. </param>
+    /// <param name="pluginDirectory">Plug-in installation directory. </param>
+    /// <param name="logger">Plug-in log. </param>
     public PluginContext(PluginManifest manifest, string pluginDirectory, ILogger logger)
     {
         Manifest = manifest;
@@ -73,8 +73,8 @@ internal sealed class PluginContext : IPluginContext
 }
 
 /// <summary>
-/// 插件的服务容器：先提供该插件自己的上下文、设置和日志，其余转到主程序的服务容器。
-/// 主程序的内部服务没有兼容性承诺，插件注入的主程序类型在版本间可能变化。
+/// Plug-in's service container: First provide the plug-in's own context, settings and logs, and the rest go to the service container of the main program.
+/// There is no compatibility commitment for the main program's internal services, and the main program type injected by the plug-in may change between versions.
 /// </summary>
 internal sealed class PluginServiceProvider(PluginContext context, IServiceProvider host)
     : IServiceProvider, IServiceProviderIsService

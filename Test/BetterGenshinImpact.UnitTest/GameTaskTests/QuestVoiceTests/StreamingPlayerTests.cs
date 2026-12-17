@@ -9,13 +9,13 @@ using NAudio.Wave;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>替代设备验证真实播放器生命周期，不打开用户声卡。</summary>
+/// <summary>The alternative device verifies the real player life cycle and does not open the user's sound card. </summary>
 public sealed class StreamingPlayerTests : IDisposable
 {
-    /// <summary>本例独立的PCM临时目录。</summary>
+    /// <summary>This example is an independent PCM temporary directory. </summary>
     private readonly string _root = Path.Combine(Path.GetTempPath(), "QuestVoiceStreamingPlayer", Guid.NewGuid().ToString("N"));
 
-    /// <summary>预先取消不能打开音频设备。</summary>
+    /// <summary>Unable to open the audio device if canceled in advance. </summary>
     [Fact]
     public async Task AlreadyCancelledNeverCreatesDevice()
     {
@@ -26,7 +26,7 @@ public sealed class StreamingPlayerTests : IDisposable
         Assert.Equal(0, created);
     }
 
-    /// <summary>后续PCM持续送入同一设备，不重复创建/初始化/播放。</summary>
+    /// <summary> Subsequent PCMs are continuously sent to the same device without repeated creation/initialization/playback. </summary>
     [Fact]
     public async Task IncrementalAppendsUseOneDeviceAndPreserveExactPcm()
     {
@@ -45,7 +45,7 @@ public sealed class StreamingPlayerTests : IDisposable
         player.Stop();
     }
 
-    /// <summary>本地取消释放设备，但不把源当成后端已完成。</summary>
+    /// <summary>Locally unreleases the device, but does not treat the source as if the backend has completed. </summary>
     [Fact]
     public async Task CancellationStopsAndDisposesDeviceWhileProducerRemainsUsable()
     {
@@ -60,39 +60,39 @@ public sealed class StreamingPlayerTests : IDisposable
         Assert.Equal(12802, source.PcmBytes);
     }
 
-    /// <summary>仅清理自己创建的测试目录。</summary>
+    /// <summary>Only clean the test directory you created. </summary>
     public void Dispose() { if (Directory.Exists(_root)) Directory.Delete(_root, true); }
 
-    /// <summary>顺序读取真实provider，首读后暂停让测试追加后续PCM。</summary>
+    /// <summary>Read the real provider sequentially, pausing after the first read to allow the test to append subsequent PCMs. </summary>
     private sealed class Device : IWavePlayer
     {
-        /// <summary>第一次消费输入PCM的信号。</summary>
+        /// <summary>Consumption of the signal input to PCM for the first time. </summary>
         public TaskCompletionSource<bool> FirstRead { get; } = ContinuousVoiceFixture.NewCompletion<bool>();
-        /// <summary>继续消费或停止等待。</summary>
+        /// <summary>Continue consuming or stop waiting. </summary>
         public TaskCompletionSource<bool> Continue { get; } = ContinuousVoiceFixture.NewCompletion<bool>();
-        /// <summary>保存设备实际读入数据以校验不丢不重。</summary>
+        /// <summary>Save the data actually read by the device to verify that it is not lost or duplicated. </summary>
         public MemoryStream Submitted { get; } = new();
-        /// <summary>本次设备初始化次数。</summary>
+        /// <summary>The number of times this device has been initialized. </summary>
         public int Initializations { get; private set; }
-        /// <summary>开始播放次数。</summary>
+        /// <summary>Start play times. </summary>
         public int Plays { get; private set; }
-        /// <summary>收到停止次数。</summary>
+        /// <summary>The number of stops received. </summary>
         public int Stops { get; private set; }
-        /// <summary>已释放标记。</summary>
+        /// <summary>The tag has been released. </summary>
         public bool Disposed { get; private set; }
-        /// <summary>仅测试NAudio契约，不调整系统音量。</summary>
+        /// <summary>Only tests the NAudio contract and does not adjust the system volume. </summary>
         public float Volume { get; set; }
-        /// <summary>设备读入PCM的播放状态。</summary>
+        /// <summary>The device reads the PCM playback status. </summary>
         public PlaybackState PlaybackState { get; private set; }
-        /// <summary>设备输出格式沿用源格式。</summary>
+        /// <summary>The device output format follows the source format. </summary>
         public WaveFormat OutputWaveFormat => _provider!.WaveFormat;
-        /// <summary>设备的真实结束信号。</summary>
+        /// <summary>The real end signal of the device. </summary>
         public event EventHandler<StoppedEventArgs>? PlaybackStopped;
-        /// <summary>本次唯一输入源。</summary>
+        /// <summary>The only input source this time. </summary>
         private IWaveProvider? _provider;
-        /// <summary>初始化唯一provider。</summary>
+        /// <summary>Initialize the only provider. </summary>
         public void Init(IWaveProvider provider) { Initializations++; _provider = provider; }
-        /// <summary>异步顺序读取，错误通过PlaybackStopped返回。</summary>
+        /// <summary>Asynchronous sequential reading, error returned through PlaybackStopped. </summary>
         public void Play()
         {
             Plays++; PlaybackState = PlaybackState.Playing;
@@ -110,11 +110,11 @@ public sealed class StreamingPlayerTests : IDisposable
                 finally { PlaybackState = PlaybackState.Stopped; PlaybackStopped?.Invoke(this, new(failure)); }
             });
         }
-        /// <summary>停止后唤醒输出任务，由任务发出真正的结束事件。</summary>
+        /// <summary> wakes up the output task after stopping, and the task issues the real end event. </summary>
         public void Stop() { Stops++; PlaybackState = PlaybackState.Stopped; Continue.TrySetResult(false); }
-        /// <summary>本测试不使用暂停。</summary>
+        /// <summary>This test does not use pauses. </summary>
         public void Pause() => throw new NotSupportedException();
-        /// <summary>释放标记用于检查退出后不留悬空输出。</summary>
+        /// The <summary>release flag is used to check that no dangling output is left after exit. </summary>
         public void Dispose() => Disposed = true;
     }
 }

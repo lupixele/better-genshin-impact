@@ -7,55 +7,55 @@ namespace BetterGenshinImpact.Core.Config;
 public partial class ChildSessionConfig : ObservableObject
 {
     /// <summary>
-    /// 桌面分身普通窗口模式的位置（物理像素坐标）。
+    /// The position (physical pixel coordinates) of the desktop clone in normal window mode.
     /// </summary>
     [ObservableProperty]
     private WindowPositionConfig? _normalWindowPosition;
 
     /// <summary>
-    /// 桌面分身小窗模式的位置（物理像素坐标）。
+    /// The position (physical pixel coordinates) of the desktop clone small window mode.
     /// </summary>
     [ObservableProperty]
     private WindowPositionConfig? _smallWindowPosition;
 
     /// <summary>
-    /// 桌面分身窗口是否置顶。
+    /// Whether the desktop clone window is on top.
     /// </summary>
     [ObservableProperty]
     private bool _topmostEnabled = false;
 
     /// <summary>
-    /// RDP 画面是否自适应窗口。关闭时使用 1:1 显示。
+    /// Whether the RDP screen adapts to the window. Uses 1:1 display when off.
     /// </summary>
     [ObservableProperty]
     private bool _smartSizingEnabled = true;
 
     /// <summary>
-    /// 桌面分身窗口是否保持 16:9 宽高比。
+    /// Whether the desktop clone window maintains the 16:9 aspect ratio.
     /// </summary>
     [ObservableProperty]
     private bool _keepAspectRatio = true;
 
     /// <summary>
-    /// Alt+Tab、Windows 键等系统组合键是否发送到桌面分身。
+    /// Whether system key combinations such as Alt+Tab and Windows key are sent to the desktop clone.
     /// </summary>
     [ObservableProperty]
     private bool _sendSystemShortcutsToRemote = true;
 
     /// <summary>
-    /// 桌面分身是否启用游戏鼠标模式。默认使用普通鼠标模式。
+    /// Whether the desktop clone enables gaming mouse mode. Normal mouse mode is used by default.
     /// </summary>
     [ObservableProperty]
     private bool _gameMouseModeEnabled = false;
 
     /// <summary>
-    /// 桌面分身的 RDP 音频是否静音，不影响主桌面的其他程序。
+    /// Whether the RDP audio of the desktop clone is muted will not affect other programs on the main desktop.
     /// </summary>
     [ObservableProperty]
     private bool _audioMuted = false;
 
     /// <summary>
-    /// 桌面分身是否处于观看模式。开启后键鼠不会在桌面分身内生效，仅显示画面。
+    /// Whether the desktop clone is in viewing mode. After turning it on, the keyboard and mouse will not take effect in the desktop clone, only the screen will be displayed.
     /// </summary>
     [ObservableProperty]
     private bool _watchModeEnabled = false;

@@ -11,61 +11,61 @@ using CommunityToolkit.Mvvm.Input;
 namespace BetterGenshinImpact.ViewModel.Pages.View;
 
 /// <summary>
-/// 独立任务页的“材料目标”列表编辑器：直接读写配置中的目标集合，空集合等同于关闭。
+/// "Material Target" list editor on the independent task page: directly read and write the target collection in the configuration. An empty collection is equivalent to closing.
 /// </summary>
 public partial class TargetItemListEditorViewModel : ObservableObject
 {
     /// <summary>
-    /// 当前任务配置中的材料目标集合。
+    /// A collection of material targets in the current mission configuration.
     /// </summary>
     public ObservableCollection<TargetItem> Items { get; }
 
     /// <summary>
-    /// 当前首领、秘境或地脉花类型可选的奖励物品。
+    /// An optional bonus item for the current boss, Rift, or Leyline Flower type.
     /// </summary>
     public ObservableCollection<TargetItemOption> Choices { get; } = [];
 
     /// <summary>
-    /// 当前已订阅属性变化的材料目标行。
+    /// Material target rows currently subscribed to property changes.
     /// </summary>
     private readonly HashSet<TargetItem> _trackedItems = [];
 
     /// <summary>
-    /// 每个材料目标最近一次有效的物品名，用于拦截重复选择。
+    /// The last valid item name of each material target, used to intercept repeated selections.
     /// </summary>
     private readonly Dictionary<TargetItem, string> _lastValidNames = [];
 
     /// <summary>
-    /// 正在回退重复选择，避免属性变化再次进入。
+    /// Reverting to repeated selections to prevent attribute changes from entering again.
     /// </summary>
     private bool _revertingDuplicate;
 
     /// <summary>
-    /// 是否启用材料目标；关闭时清空目标集合，开启时至少保留一行。
+    /// Whether to enable material targets; clear the target collection when turned off, and retain at least one row when turned on.
     /// </summary>
     [ObservableProperty]
     private bool _isTargetModeEnabled;
 
     /// <summary>
-    /// 是否刚刚尝试选择了重复材料，供界面显示提示。
+    /// If you have just tried to select duplicate materials, the interface will display a prompt.
     /// </summary>
     [ObservableProperty]
     private bool _hasDuplicateAttempt;
 
     /// <summary>
-    /// 是否存在可选的奖励物品。
+    /// Are there optional bonus items?
     /// </summary>
     public bool HasChoices => Choices.Count > 0;
 
     /// <summary>
-    /// 是否没有可选的奖励物品，供页面显示不可用提示。
+    /// If there are no optional reward items, the page will display an unavailable prompt.
     /// </summary>
     public bool IsUnavailable => !HasChoices;
 
     /// <summary>
-    /// 绑定配置中的目标集合；集合非空时视为已开启。
+    /// The target collection in the binding configuration; when the collection is not empty, it is considered to be enabled.
     /// </summary>
-    /// <param name="items">任务配置里的材料目标集合。</param>
+    /// <param name="items">A collection of material targets in the task configuration. </param>
     public TargetItemListEditorViewModel(ObservableCollection<TargetItem> items)
     {
         Items = items;
@@ -76,16 +76,16 @@ public partial class TargetItemListEditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 按当前首领、秘境或地脉花类型更新候选物品，并移除已不属于候选的目标。
+    /// Update candidate items based on current boss, Rift, or Leyline Flower type, and remove targets that are no longer candidates.
     /// </summary>
-    /// <param name="choices">新的候选物品。</param>
+    /// <param name="choices">New candidate items. </param>
     public void ApplyChoices(IReadOnlyList<TargetItemOption> choices)
     {
         ArgumentNullException.ThrowIfNull(choices);
         HasDuplicateAttempt = false;
         var allowed = choices.Select(x => x.Name).ToHashSet(StringComparer.Ordinal);
 
-        // 先移除不在候选中的目标，避免替换下拉选项时把无效目标回写成空名称
+        // Remove targets that are not among the candidates first to avoid writing invalid targets back to empty names when replacing drop-down options.
         for (var i = Items.Count - 1; i >= 0; i--)
         {
             if (!allowed.Contains(Items[i].ItemName))
@@ -94,7 +94,7 @@ public partial class TargetItemListEditorViewModel : ObservableObject
             }
         }
 
-        // 差量更新选项并保留仍有效的选项实例，避免 ComboBox 在重置选项时清空已选值
+        // Delta updates options and retains option instances that are still valid to prevent the ComboBox from clearing the selected value when resetting the options.
         for (var i = Choices.Count - 1; i >= 0; i--)
         {
             if (!allowed.Contains(Choices[i].Name))
@@ -116,7 +116,7 @@ public partial class TargetItemListEditorViewModel : ObservableObject
         OnPropertyChanged(nameof(IsUnavailable));
         AddCommand.NotifyCanExecuteChanged();
 
-        // 目标被候选裁剪干净时同步关闭开关，保持“空集合即关闭”的语义
+        // When the target is completely clipped by the candidate, the switch is turned off synchronously, maintaining the semantics of "turning off when the empty set is empty"
         if (Items.Count == 0 && IsTargetModeEnabled)
         {
             IsTargetModeEnabled = false;
@@ -124,9 +124,9 @@ public partial class TargetItemListEditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 打开或关闭材料目标；关闭时清空目标集合。
+    /// Turns the material target on or off; clears the target collection when closed.
     /// </summary>
-    /// <param name="value">是否启用材料目标。</param>
+    /// <param name="value"> Whether to enable material targets. </param>
     partial void OnIsTargetModeEnabledChanged(bool value)
     {
         if (!value)
@@ -148,7 +148,7 @@ public partial class TargetItemListEditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 添加一个尚未使用的材料目标，数量默认为 1。
+    /// Adds an unused material target with quantity defaulting to 1.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanAdd))]
     private void Add()
@@ -157,9 +157,9 @@ public partial class TargetItemListEditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 删除指定的材料目标；删除最后一行后关闭材料目标。
+    /// Deletes the specified material target; closes the material target after deleting the last row.
     /// </summary>
-    /// <param name="item">要删除的目标。</param>
+    /// <param name="item">The target to delete. </param>
     [RelayCommand]
     private void Remove(TargetItem? item)
     {
@@ -178,7 +178,7 @@ public partial class TargetItemListEditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 是否还有未被使用的候选物品。
+    /// Are there any unused candidate items?
     /// </summary>
     private bool CanAdd()
     {
@@ -187,7 +187,7 @@ public partial class TargetItemListEditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 添加第一个未使用的候选物品。
+    /// Add the first unused candidate item.
     /// </summary>
     private void AddFirstAvailable()
     {
@@ -204,7 +204,7 @@ public partial class TargetItemListEditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 目标集合变化后同步行属性订阅，覆盖新增、删除与 Items.Clear() 的重置。
+    /// Synchronize row attribute subscription after the target collection changes, covering addition, deletion and reset of Items.Clear().
     /// </summary>
     private void OnItemsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
@@ -212,7 +212,7 @@ public partial class TargetItemListEditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 为当前目标行订阅物品名变化，并清理已移除行的订阅和快照。
+    /// Subscribes the current target row to item name changes and cleans up subscriptions and snapshots for removed rows.
     /// </summary>
     private void SyncTrackedItems()
     {
@@ -236,7 +236,7 @@ public partial class TargetItemListEditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 保留每个物品名的第一行，移除历史配置中的重复项。
+    /// Keep the first line of each item name and remove duplicates from historical configurations.
     /// </summary>
     private void RemoveDuplicateItems()
     {
@@ -249,7 +249,7 @@ public partial class TargetItemListEditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 拦截重复或空物品名：回退到上一次有效名称，并提示用户。
+    /// Intercept duplicate or empty item names: fall back to the last valid name and prompt the user.
     /// </summary>
     private void OnItemPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -284,7 +284,7 @@ public partial class TargetItemListEditorViewModel : ObservableObject
             HasDuplicateAttempt = false;
         }
 
-        // 行内物品名变化会影响可选候选，刷新“添加材料”的可用状态
+        // Changes in the item names in the row will affect the available candidates, and refresh the available status of "Add Materials"
         AddCommand.NotifyCanExecuteChanged();
     }
 }

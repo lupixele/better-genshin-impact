@@ -6,45 +6,45 @@ using BetterGenshinImpact.Pulonia.Models;
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
 /// <summary>
-/// 由已注册的能力定义生成“添加任务”菜单。一条龙页使用完整菜单，任务计划页只使用其中的“独立任务”一层。
+/// The "Add Task" menu is generated from the registered capability definition. The one-stop page uses the complete menu, and the task planning page only uses the "independent task" layer.
 /// </summary>
 public static class PuloniaTaskMenuBuilder
 {
     /// <summary>
-    /// 独立任务子菜单的标题。
+    /// The title of the independent task submenu.
     /// </summary>
-    public const string SoloTaskMenuHeader = "独立任务";
+    public const string SoloTaskMenuHeader = "Independent Tasks";
 
     /// <summary>
-    /// 资源类与通用任务类型的固定顺序和菜单文字；带省略号表示点击后会打开创建对话框。
+    /// Fixed order and menu text for resource classes and common task types; an ellipsis indicates that the creation dialog box will open after clicking.
     /// </summary>
     private static readonly (string TaskType, string Header)[] KnownTaskTypes =
     [
-        ("pathing", "地图追踪任务…"),
-        ("javascript", "JS 脚本任务…"),
-        ("keymouse", "录制回放任务…"),
-        ("shell", "Shell 任务…"),
-        ("csharp", "进程内 C# 任务…")
+        ("pathing", "Map tracking mission…"),
+        ("javascript", "JS script task…"),
+        ("keymouse", "Record playback task…"),
+        ("shell", "Shell tasks…"),
+        ("csharp", "In-process C# tasks…")
     ];
 
     /// <summary>
-    /// 生成完整的添加任务菜单：先放“独立任务”子菜单，再放资源类与其他非独立任务。
+    /// Generate a complete add task menu: put the "Independent Tasks" submenu first, then put resource classes and other non-independent tasks.
     /// </summary>
-    /// <param name="definitions">已注册的全部能力定义。</param>
-    /// <returns>菜单第一层的项目。</returns>
+    /// <param name="definitions">All registered capability definitions. </param>
+    /// <returns> Items on the first level of the menu. </returns>
     public static IReadOnlyList<PuloniaTaskMenuItemViewModel> Build(IEnumerable<PuloniaTaskDefinition> definitions)
     {
         var all = definitions.ToList();
         var menu = new List<PuloniaTaskMenuItemViewModel>();
 
-        // 1. 独立任务收拢到一个子菜单；一个独立任务都没有时不显示空子菜单
+        // 1. Collapse independent tasks into a submenu; do not display an empty submenu when there is no independent task.
         var soloMenu = BuildSoloTaskMenu(all);
         if (soloMenu.Count > 0)
         {
             menu.Add(PuloniaTaskMenuItemViewModel.Submenu(SoloTaskMenuHeader, soloMenu));
         }
 
-        // 2. 非独立任务按任务类型去重：已知类型按固定顺序和固定文字，未知类型排在后面并使用显示名
+        // 2. Deduplication of non-independent tasks by task type: known types are arranged in a fixed order and with fixed text, and unknown types are arranged later and use display names.
         var others = all
             .Where(definition => !definition.IsSoloTask && !string.IsNullOrWhiteSpace(definition.TaskType))
             .GroupBy(definition => definition.TaskType, StringComparer.Ordinal)
@@ -67,13 +67,13 @@ public static class PuloniaTaskMenuBuilder
     }
 
     /// <summary>
-    /// 只生成“独立任务”子菜单里的内容：独立任务按 Order 排序，Group 变化处插入分隔项。
+    /// Only the content in the "Independent Tasks" submenu is generated: independent tasks are sorted by Order, and separators are inserted where Group changes.
     /// </summary>
-    /// <param name="definitions">已注册的全部能力定义，非独立任务会被忽略。</param>
-    /// <returns>子菜单项目；没有独立任务时为空列表。</returns>
+    /// <param name="definitions">All registered capability definitions, dependent tasks will be ignored. </param>
+    /// <returns>Submenu item; empty list when there is no independent task. </returns>
     public static IReadOnlyList<PuloniaTaskMenuItemViewModel> BuildSoloTaskMenu(IEnumerable<PuloniaTaskDefinition> definitions)
     {
-        // 注册表已按 Order 排列，这里再排序一次，保证调用方传入任意顺序时结果稳定
+        // The registry has been sorted by Order. Here it is sorted again to ensure that the result is stable when the caller passes in any order.
         var solo = definitions
             .Where(definition => definition.IsSoloTask && !string.IsNullOrWhiteSpace(definition.TaskType))
             .GroupBy(definition => definition.TaskType, StringComparer.Ordinal)
@@ -86,7 +86,7 @@ public static class PuloniaTaskMenuBuilder
         string? previousGroup = null;
         foreach (var definition in solo)
         {
-            // 分组变化处插入分隔线；第一项前不插
+            // Insert a dividing line at the grouping change; do not insert it before the first item
             if (menu.Count > 0 && !string.Equals(previousGroup, definition.Group, StringComparison.Ordinal))
             {
                 menu.Add(PuloniaTaskMenuItemViewModel.Separator());
@@ -100,10 +100,10 @@ public static class PuloniaTaskMenuBuilder
     }
 
     /// <summary>
-    /// 取菜单显示名；能力没有显示名时退回任务类型。
+    /// Get the menu display name; return to the task type when the ability does not have a display name.
     /// </summary>
-    /// <param name="definition">能力定义。</param>
-    /// <returns>显示名。</returns>
+    /// <param name="definition">Capability definition. </param>
+    /// <returns>Display name. </returns>
     private static string DisplayNameOf(PuloniaTaskDefinition definition)
         => string.IsNullOrWhiteSpace(definition.DisplayName) ? definition.TaskType : definition.DisplayName;
 }

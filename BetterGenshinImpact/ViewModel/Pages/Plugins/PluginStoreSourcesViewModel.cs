@@ -10,52 +10,52 @@ using static BetterGenshinImpact.ViewModel.Pages.Plugins.PluginText;
 namespace BetterGenshinImpact.ViewModel.Pages.Plugins;
 
 /// <summary>
-/// 商店源管理对话框：列出内置源和自定义源，添加（先校验索引）、删除自定义源。见 Docs/design/plugin-store.md 第 2.4 节。
+/// Store source management dialog box: List built-in sources and custom sources, add (verify index first), and delete custom sources. See Docs/design/plugin-store.md section 2.4.
 /// </summary>
 public sealed partial class PluginStoreSourcesViewModel : ObservableObject, IDisposable
 {
     /// <summary>
-    /// 插件商店。
+    /// Plugin store.
     /// </summary>
     private readonly PluginStoreService _store;
 
     /// <summary>
-    /// 是否有进行中的下载；期间不能删除当前源。
+    /// Is there a download in progress; the current source cannot be deleted during this period.
     /// </summary>
     private readonly Func<bool> _isBusy;
 
     /// <summary>
-    /// 新源的名称。
+    /// The name of the new source.
     /// </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddCommand))]
     private string _newName = string.Empty;
 
     /// <summary>
-    /// 新源的索引地址。
+    /// The index address of the new source.
     /// </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddCommand))]
     private string _newUrl = string.Empty;
 
     /// <summary>
-    /// 添加失败的原因。
+    /// Add the reason for the failure.
     /// </summary>
     [ObservableProperty]
     private string? _errorText;
 
     /// <summary>
-    /// 是否正在校验新源。
+    /// Whether the new source is being verified.
     /// </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddCommand))]
     private bool _isAdding;
 
     /// <summary>
-    /// 创建商店源管理。
+    /// Create store source management.
     /// </summary>
-    /// <param name="store">插件商店。</param>
-    /// <param name="isBusy">是否有进行中的下载。</param>
+    /// <param name="store">Plug-in store. </param>
+    /// <param name="isBusy">Is there any download in progress? </param>
     internal PluginStoreSourcesViewModel(PluginStoreService store, Func<bool> isBusy)
     {
         _store = store;
@@ -65,17 +65,17 @@ public sealed partial class PluginStoreSourcesViewModel : ObservableObject, IDis
     }
 
     /// <summary>
-    /// 源列表。
+    /// Source list.
     /// </summary>
     public ObservableCollection<PluginStoreSourceRow> Rows { get; } = [];
 
     /// <summary>
-    /// 停止跟踪源列表。对话框关闭时调用。
+    /// Stop tracking the source list. Called when the dialog box is closed.
     /// </summary>
     public void Dispose() => _store.Sources.CollectionChanged -= OnSourcesChanged;
 
     /// <summary>
-    /// 校验并添加新源，成功后清空输入并切换过去。
+    /// Verify and add the new source. After success, clear the input and switch to it.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanAdd))]
     private async Task AddAsync()
@@ -100,7 +100,7 @@ public sealed partial class PluginStoreSourcesViewModel : ObservableObject, IDis
         }
         catch (OperationCanceledException)
         {
-            ErrorText = T("连接超时，请检查地址和网络。");
+            ErrorText = T("Connection timed out, please check address and network.");
         }
         finally
         {
@@ -109,7 +109,7 @@ public sealed partial class PluginStoreSourcesViewModel : ObservableObject, IDis
     }
 
     /// <summary>
-    /// 删除自定义源。
+    /// Delete custom source.
     /// </summary>
     [RelayCommand]
     private void Remove(PluginStoreSourceRow? row)
@@ -124,17 +124,17 @@ public sealed partial class PluginStoreSourcesViewModel : ObservableObject, IDis
     }
 
     /// <summary>
-    /// 是否可以添加：已填写地址且没有正在校验。
+    /// Can it be added: The address has been filled in and is not being verified.
     /// </summary>
     private bool CanAdd() => !IsAdding && !string.IsNullOrWhiteSpace(NewUrl);
 
     /// <summary>
-    /// 源列表变化时重建。
+    /// Rebuild when source list changes.
     /// </summary>
     private void OnSourcesChanged(object? sender, NotifyCollectionChangedEventArgs e) => RebuildRows();
 
     /// <summary>
-    /// 按商店的源列表重建行。
+    /// Rebuild rows by store's source list.
     /// </summary>
     private void RebuildRows()
     {
@@ -147,29 +147,29 @@ public sealed partial class PluginStoreSourcesViewModel : ObservableObject, IDis
 }
 
 /// <summary>
-/// 商店源管理中的一行。
+/// A line in store source management.
 /// </summary>
-/// <param name="Source">商店源。</param>
-/// <param name="IsCurrent">是否为当前使用的源。</param>
+/// <param name="Source">Store source. </param>
+/// <param name="IsCurrent"> Whether it is the currently used source. </param>
 public sealed record PluginStoreSourceRow(PluginStoreSource Source, bool IsCurrent)
 {
     /// <summary>
-    /// 显示名称。
+    /// display name.
     /// </summary>
     public string Name => Source.Name;
 
     /// <summary>
-    /// 索引地址。
+    /// Index address.
     /// </summary>
     public string Url => Source.IndexUrl.AbsoluteUri;
 
     /// <summary>
-    /// 类别文字：内置或自定义。
+    /// Category text: built-in or custom.
     /// </summary>
-    public string KindText => Source.IsBuiltin ? T("内置") : T("自定义");
+    public string KindText => Source.IsBuiltin ? T("built-in") : T("Custom");
 
     /// <summary>
-    /// 是否可以删除：只有自定义源可以。
+    /// Whether it can be deleted: only custom sources can.
     /// </summary>
     public bool CanRemove => !Source.IsBuiltin;
 }

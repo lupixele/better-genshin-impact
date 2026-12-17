@@ -1,20 +1,20 @@
-﻿using OpenCvSharp;
+using OpenCvSharp;
 
 namespace BetterGenshinImpact.Core.Recognition.OpenCv;
 
 public class ArithmeticHelper
 {
     /// <summary>
-    ///     水平投影
+    ///     horizontal projection
     /// </summary>
     /// <param name="gray"></param>
     /// <returns></returns>
     public static int[] HorizontalProjection(Mat gray)
     {
         var projection = new int[gray.Height];
-        //对每一行计算投影值
+        //Calculate the projection value for each row
         for (var y = 0; y < gray.Height; ++y)
-            //遍历这一行的每一个像素，如果是有效的，累加投影值
+            //Iterate over each pixel in this row and, if valid, accumulate the projection value
             for (var x = 0; x < gray.Width; ++x)
             {
                 var s = gray.Get<Vec2b>(y, x);
@@ -25,14 +25,14 @@ public class ArithmeticHelper
     }
 
     /// <summary>
-    ///     垂直投影
+    ///     vertical projection
     /// </summary>
     /// <param name="gray"></param>
     /// <returns></returns>
     public static int[] VerticalProjection(Mat gray)
     {
         var projection = new int[gray.Width];
-        //遍历每一列计算投影值
+        //Iterate through each column to calculate the projection value
         for (var x = 0; x < gray.Width; ++x)
             for (var y = 0; y < gray.Height; ++y)
             {

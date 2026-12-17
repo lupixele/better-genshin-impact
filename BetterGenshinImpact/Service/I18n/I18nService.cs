@@ -1,6 +1,5 @@
 using BetterGenshinImpact.Core.Config;
 using Newtonsoft.Json;
-using OpenccNetLib;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -15,52 +14,44 @@ using System.Threading;
 namespace BetterGenshinImpact.Service.I18n;
 
 /// <summary>
-/// 界面多语言服务。简体中文原文同时作为资源键和缺省文案，因此不需要 zh-Hans.json；
-/// 繁体中文在运行时通过 OpenCC 动态转换，因此也不需要 zh-Hant.json。
-/// 可选语言由内置语言和插件登记的语言组成，插件语言可以覆盖同代码的内置语言，见 Docs/design/ui-language-plugin.md。
+/// Interface language service. English text serves as both the resource key and the default copy.
+/// The app is English-only; optional languages can only be added by plug-ins. See Docs/design/ui-language-plugin.md.
 /// </summary>
 public sealed class I18nService : INotifyPropertyChanged
 {
-    public const string DefaultLanguage = "zh-Hans";
-    private const string TraditionalLanguage = "zh-Hant";
+    public const string DefaultLanguage = "en";
 
     /// <summary>
-    /// 内置语言，按下拉框中的顺序排列。zh-Hans、zh-Hant 没有语言文件，其余读取 User/I18n/&lt;代码&gt;.json。
+    /// Built-in languages, arranged in the order in the drop-down box. Translations are read from User/I18n/&lt;code&gt;.json.
     /// </summary>
     private static readonly UiLanguageOption[] BuiltinLanguages =
     [
-        new(DefaultLanguage, "简体中文"),
-        new(TraditionalLanguage, "繁體中文"),
-        new("en", "English"),
-        new("ja", "日本語"),
-        new("ru", "Русский"),
+        new(DefaultLanguage, "English"),
     ];
 
     /// <summary>
-    /// 空的翻译表。
+    /// Empty translation table.
     /// </summary>
     private static readonly IReadOnlyDictionary<string, string> EmptyTranslations = new Dictionary<string, string>();
-
-    private static readonly Opencc TraditionalChineseConverter = new(OpenccConfig.S2Twp);
     private readonly string _i18nDirectory = Global.Absolute(Path.Combine("User", "I18n"));
 
     /// <summary>
-    /// 保护插件语言列表和当前语言状态的锁。<see cref="Translate"/> 只读取不可变快照，不加锁。
+    /// A lock that protects the plugin's language list and current language status. <see cref="Translate"/> Only reads immutable snapshots without locking.
     /// </summary>
     private readonly object _gate = new();
 
     /// <summary>
-    /// 插件登记的语言，按登记顺序排列；同一语言代码以最后登记的为准。
+    /// The languages ​​registered by the plug-in are arranged in the order of registration; the last registered language code for the same language shall prevail.
     /// </summary>
     private readonly List<(string SourceId, UiLanguagePack Pack)> _pluginLanguages = [];
 
     /// <summary>
-    /// 当前使用的翻译表，语言或插件语言变化时整体替换。
+    /// The currently used translation table, language or plug-in language is completely replaced when the language changes.
     /// </summary>
-    private volatile TranslationTable _table = new(null, EmptyTranslations, false);
+    private volatile TranslationTable _table = new(null, EmptyTranslations);
 
     /// <summary>
-    /// 当前可选的语言列表快照。
+    /// A snapshot of the list of currently selectable languages.
     /// </summary>
     private volatile IReadOnlyList<UiLanguageOption> _languages = BuiltinLanguages;
 
@@ -77,39 +68,39 @@ public sealed class I18nService : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
 
     /// <summary>
-    /// 可选语言列表变化时触发（插件语言登记或移除）。在调用登记、移除方法的线程上触发，即界面线程。
+    /// Triggered when the list of optional languages ​​changes (plug-in language registration or removal). Triggered on the thread that calls the registration and removal methods, that is, the interface thread.
     /// </summary>
     public event EventHandler? LanguagesChanged;
 
     /// <summary>
-    /// 供 TExtension 创建的 Binding 监听。语言改变时递增，触发转换器重新取值。
+    /// For Binding created by TExtension to listen for. Increments when the language changes, triggering the converter to revalue.
     /// </summary>
     public long Revision => Interlocked.Read(ref _revision);
 
     /// <summary>
-    /// 当前可选的语言：内置语言在前，插件语言按显示名称排序。被插件覆盖的内置语言保持原位置和名称。
+    /// Currently selectable languages: built-in languages ​​first, plug-in languages ​​sorted by display name. Built-in languages ​​overridden by plugins retain their original locations and names.
     /// </summary>
     public IReadOnlyList<UiLanguageOption> Languages => _languages;
 
     /// <summary>
-    /// 保存的语言选择，不因回退而改变。
+    /// The saved language selection is not changed by reverting.
     /// </summary>
     public string CurrentLanguage => _currentLanguage;
 
     /// <summary>
-    /// 实际使用的语言；保存的选择不可用（例如提供它的插件未启用）时为 zh-Hans。
+    /// The actual language used; en when the saved selection is not available (e.g. the plugin that provides it is not enabled).
     /// </summary>
     public string EffectiveLanguage => _effectiveLanguage;
 
     /// <summary>
-    /// 保存的语言选择是否不可用，已回退为简体中文。
+    /// Is the saved language selection unavailable and has fallen back to Simplified Chinese.
     /// </summary>
     public bool IsFallback => !string.Equals(_currentLanguage, _effectiveLanguage, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// 切换界面语言。语言不可用时回退为简体中文，保存的选择不变，插件登记该语言后自动生效。
+    /// Switch interface language. When the language is unavailable, it will fall back to Simplified Chinese, and the saved selection will not change. It will automatically take effect after the plug-in registers the language.
     /// </summary>
-    /// <param name="language">语言代码，为空时为简体中文。</param>
+    /// <param name="language">Language code, when empty, it is Simplified Chinese. </param>
     public void ChangeLanguage(string? language)
     {
         lock (_gate)
@@ -122,14 +113,14 @@ public sealed class I18nService : INotifyPropertyChanged
     }
 
     /// <summary>
-    /// 登记某个插件提供的语言。同一来源重复登记时先移除旧的。
-    /// 影响当前语言时立即重新应用，界面随之刷新。
+    /// Register the languages ​​provided by a plug-in. When there are duplicate registrations from the same source, remove the old ones first.
+    /// Reapply immediately when affecting the current language, and the interface will refresh.
     /// </summary>
-    /// <param name="sourceId">来源标识，即插件标识。</param>
-    /// <param name="packs">插件提供的语言。</param>
+    /// <param name="sourceId">Source identification, that is, plug-in identification. </param>
+    /// <param name="packs">The languages ​​provided by the plugin. </param>
     public void AddPluginLanguages(string sourceId, IReadOnlyList<UiLanguagePack> packs)
     {
-        // 大多数插件不提供语言，此时不触发列表变化
+        // Most plugins do not provide languages ​​and do not trigger list changes at this time
         if (packs.Count == 0 && !HasPluginLanguages(sourceId))
         {
             return;
@@ -143,9 +134,9 @@ public sealed class I18nService : INotifyPropertyChanged
     }
 
     /// <summary>
-    /// 移除某个插件提供的全部语言。影响当前语言时立即重新应用（回退到内置翻译或简体中文）。
+    /// Remove all languages ​​provided by a plugin. Immediately reapply when affecting the current language (fallback to built-in translation or Simplified Chinese).
     /// </summary>
-    /// <param name="sourceId">来源标识，即插件标识。</param>
+    /// <param name="sourceId">Source identification, that is, plug-in identification. </param>
     public void RemovePluginLanguages(string sourceId)
     {
         if (!HasPluginLanguages(sourceId))
@@ -157,7 +148,7 @@ public sealed class I18nService : INotifyPropertyChanged
     }
 
     /// <summary>
-    /// 某个来源是否登记过语言。
+    /// Whether a source has registered languages.
     /// </summary>
     private bool HasPluginLanguages(string sourceId)
     {
@@ -170,7 +161,7 @@ public sealed class I18nService : INotifyPropertyChanged
     public string Translate(string key)
     {
         var table = _table;
-        // 1. 生效插件的翻译；2. 内置语言文件的翻译；3. 繁体中文用 OpenCC 转换，其他返回中文 Key
+        // 1. Translation of effective plug-ins; 2. Translation of built-in language files; 3. Traditional Chinese is converted using OpenCC, and other keys are returned to Chinese Key
         if (table.Plugin is not null && table.Plugin.TryGetValue(key, out var translation) && !string.IsNullOrWhiteSpace(translation))
         {
             return translation;
@@ -181,15 +172,15 @@ public sealed class I18nService : INotifyPropertyChanged
             return translation;
         }
 
-        return table.UseTraditionalChinese ? TraditionalChineseConverter.Convert(key) : key;
+        return key;
     }
 
     /// <summary>
-    /// 读取语言文件：Key 为简体中文原文，值为译文。
+    /// Read the language file: Key is the original Simplified Chinese text, and the value is the translation.
     /// </summary>
-    /// <param name="filePath">语言文件的绝对路径。</param>
-    /// <returns>按序数比较 Key 的翻译表。</returns>
-    /// <exception cref="Exception">文件不存在、无法读取或不是字符串字典。</exception>
+    /// <param name="filePath">The absolute path to the language file. </param>
+    /// <returns>Compare Key’s translation table ordinally. </returns>
+    /// <exception cref="Exception">File does not exist, cannot be read, or is not a string dictionary. </exception>
     public static IReadOnlyDictionary<string, string> ReadTranslationFile(string filePath)
     {
         var json = File.ReadAllText(filePath, Encoding.UTF8);
@@ -200,7 +191,7 @@ public sealed class I18nService : INotifyPropertyChanged
     }
 
     /// <summary>
-    /// 修改插件语言列表，重建可选语言；当前语言的翻译来源因此变化时重新应用。
+    /// Modify the plug-in language list and rebuild the optional languages; re-apply when the translation source of the current language changes.
     /// </summary>
     private void UpdatePluginLanguages(Action update)
     {
@@ -225,19 +216,18 @@ public sealed class I18nService : INotifyPropertyChanged
     }
 
     /// <summary>
-    /// 按保存的选择确定实际语言，生成新的翻译表并设置 .NET 的 CurrentUICulture。调用方持有 <see cref="_gate"/>。
+    /// Determines the actual language according to the saved selection, generates a new translation table and sets the CurrentUICulture for .NET. The caller holds <see cref="_gate"/>.
     /// </summary>
     private void ApplyCurrentLanguage()
     {
         var builtin = BuiltinLanguages.FirstOrDefault(l => string.Equals(l.Code, _currentLanguage, StringComparison.OrdinalIgnoreCase));
         var plugin = FindPluginPack(_currentLanguage);
-        // 内置和插件都没有时回退为简体中文
+        // Fallback to English when neither built-in nor plug-in is available
         var effective = builtin?.Code ?? plugin?.Code ?? DefaultLanguage;
         _effectiveLanguage = effective;
         _table = new TranslationTable(
             plugin?.Translations,
-            builtin is null ? EmptyTranslations : LoadBuiltinTranslations(builtin.Code),
-            string.Equals(effective, TraditionalLanguage, StringComparison.OrdinalIgnoreCase));
+            builtin is null ? EmptyTranslations : LoadBuiltinTranslations(builtin.Code));
 
         try
         {
@@ -247,12 +237,12 @@ public sealed class I18nService : INotifyPropertyChanged
         }
         catch (CultureNotFoundException)
         {
-            // 插件语言代码不一定是 .NET 认识的文化名；此时只是不修改 .NET 的 CurrentUICulture。
+            // The plug-in language code does not have to be a cultural name that .NET recognizes; at this time, it just does not modify .NET's CurrentUICulture.
         }
     }
 
     /// <summary>
-    /// 某个语言代码当前生效的插件语言（最后登记的），没有时为 null。调用方持有 <see cref="_gate"/>。
+    /// The plug-in language currently in effect for a certain language code (the last one registered), or null if there is none. The caller holds <see cref="_gate"/>.
     /// </summary>
     private UiLanguagePack? FindPluginPack(string code)
     {
@@ -268,7 +258,7 @@ public sealed class I18nService : INotifyPropertyChanged
     }
 
     /// <summary>
-    /// 生成可选语言列表：内置语言在前，其后是不与内置语言重复的插件语言，按显示名称排序。调用方持有 <see cref="_gate"/>。
+    /// Generate a list of optional languages: built-in languages ​​first, followed by plug-in languages ​​that do not duplicate the built-in languages, sorted by display name. The caller holds <see cref="_gate"/>.
     /// </summary>
     private List<UiLanguageOption> BuildLanguages()
     {
@@ -285,16 +275,10 @@ public sealed class I18nService : INotifyPropertyChanged
     }
 
     /// <summary>
-    /// 读取内置语言的翻译。简体中文、繁体中文没有语言文件；读取失败时返回空表，界面显示中文。
+    /// Read translations for built-in languages. When the read fails, an empty table is returned and the interface displays English keys.
     /// </summary>
     private IReadOnlyDictionary<string, string> LoadBuiltinTranslations(string language)
     {
-        if (string.Equals(language, DefaultLanguage, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(language, TraditionalLanguage, StringComparison.OrdinalIgnoreCase))
-        {
-            return EmptyTranslations;
-        }
-
         try
         {
             var filePath = Path.Combine(_i18nDirectory, $"{language}.json");
@@ -302,13 +286,13 @@ public sealed class I18nService : INotifyPropertyChanged
         }
         catch (Exception exception)
         {
-            Debug.WriteLine($"加载语言文件 {language}.json 失败：{exception}");
+            Debug.WriteLine($"Failed to load language file {language}.json: {exception}");
             return EmptyTranslations;
         }
     }
 
     /// <summary>
-    /// 递增 <see cref="Revision"/>，让界面上的翻译绑定重新取值。
+    /// Increment it by <see cref="Revision"/> to revalue the translation binding on the interface.
     /// </summary>
     private void RaiseRevisionChanged()
     {
@@ -322,13 +306,11 @@ public sealed class I18nService : INotifyPropertyChanged
     }
 
     /// <summary>
-    /// 当前语言的翻译表，不可变。
+    /// Translation table for the current language, immutable.
     /// </summary>
-    /// <param name="Plugin">生效插件的翻译，没有插件提供当前语言时为 null。</param>
-    /// <param name="Builtin">内置语言文件的翻译。</param>
-    /// <param name="UseTraditionalChinese">未翻译的条目是否转换为繁体中文。</param>
+    /// <param name="Plugin">The translation of the effective plug-in, which is null when no plug-in provides the current language. </param>
+    /// <param name="Builtin">Built-in translation of language files. </param>
     private sealed record TranslationTable(
         IReadOnlyDictionary<string, string>? Plugin,
-        IReadOnlyDictionary<string, string> Builtin,
-        bool UseTraditionalChinese);
+        IReadOnlyDictionary<string, string> Builtin);
 }

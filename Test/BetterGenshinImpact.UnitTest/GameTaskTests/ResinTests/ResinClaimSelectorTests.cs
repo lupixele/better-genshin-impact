@@ -2,10 +2,10 @@ using BetterGenshinImpact.GameTask.Common.Resin;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.ResinTests;
 
-/// <summary>验证公共选择规则、领奖与补充计数及报告快照。</summary>
+/// <summary>Verify public selection rules, claim and replenishment counts, and reporting snapshots. </summary>
 public sealed class ResinClaimSelectorTests
 {
-    /// <summary>耗尽方式支持须臾和脆弱，顺序固定，界面未提供或本次关闭的种类被过滤。</summary>
+    /// <summary>Exhaustion mode supports transient and fragile, the order is fixed, and the categories that are not provided by the interface or are closed this time are filtered. </summary>
     [Fact]
     public void Exhaust_CandidatesFollowOrderAndFilterOfferedAndAllowed()
     {
@@ -24,7 +24,7 @@ public sealed class ResinClaimSelectorTests
         Assert.Equal(new[] { ResinKind.Condensed, ResinKind.Transient }, filtered.Candidates(offered));
     }
 
-    /// <summary>指定次数只在成功领奖后增加，达标时没有候选，报告包含实际点数和个数。</summary>
+    /// <summary>The specified number of times will only increase after successfully claiming the prize. There are no candidates when the standard is reached. The report contains the actual points and number. </summary>
     [Fact]
     public void RunCount_ReachesTargetAndBuildsAccurateReport()
     {
@@ -49,7 +49,7 @@ public sealed class ResinClaimSelectorTests
         Assert.Equal(ResinStopReason.TargetReached, report.StopReason);
     }
 
-    /// <summary>树脂不足或没有界面选项时可提前结束，报告保留未完成的目标。</summary>
+    /// <summary>When there is insufficient resin or there are no interface options, it can end early and the report will retain unfinished goals. </summary>
     [Theory]
     [InlineData(ResinStopReason.ResinExhausted)]
     [InlineData(ResinStopReason.NoUsableOption)]
@@ -65,7 +65,7 @@ public sealed class ResinClaimSelectorTests
         Assert.Equal(reason, report.StopReason);
     }
 
-    /// <summary>分别指定时完成的种类不再候选，前一类不在界面时仍可跳到下一类。</summary>
+    /// When <summary> is specified separately, the completed categories are no longer candidates. You can still jump to the next category when the previous category is not in the interface. </summary>
     [Fact]
     public void PerType_SkipsCompletedAndUnavailableKinds()
     {
@@ -92,7 +92,7 @@ public sealed class ResinClaimSelectorTests
         Assert.Equal(new ResinKindValues<int> { Condensed = 1, Original = 60, Transient = 1 }, report.Consumed);
     }
 
-    /// <summary>首领补充按须臾、脆弱排序，补充消耗不计入领奖次数，也不能进入直接候选。</summary>
+    /// <summary>The leader replenishment is sorted by moment and fragility. The replenishment consumption is not counted in the number of times to receive rewards, and cannot be directly selected. </summary>
     [Theory]
     [InlineData(ResinUsageMode.Exhaust)]
     [InlineData(ResinUsageMode.RunCount)]
@@ -120,7 +120,7 @@ public sealed class ResinClaimSelectorTests
         Assert.Empty(new ResinClaimSelector(usage, ResinCapabilities.Boss).ReplenishKinds);
     }
 
-    /// <summary>耗尽方式永远不自行达标，非原粹直接使用按个数记账。</summary>
+    /// <summary>The depletion method will never meet the standard on its own, and it is not the original method to directly use accounting by number. </summary>
     [Fact]
     public void Exhaust_HasNoTargetAndRecordsEveryDirectKind()
     {

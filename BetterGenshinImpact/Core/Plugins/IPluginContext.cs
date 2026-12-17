@@ -3,32 +3,32 @@ using Microsoft.Extensions.Logging;
 namespace BetterGenshinImpact.Core.Plugins;
 
 /// <summary>
-/// 主程序提供给插件的上下文，每个插件一个。插件中的实现可以在构造函数中注入它。
+/// The context provided by the main program to the plug-in, one for each plug-in. The implementation in the plugin can inject it in the constructor.
 /// </summary>
 public interface IPluginContext
 {
     /// <summary>
-    /// 插件清单。
+    /// Plugin list.
     /// </summary>
     PluginManifest Manifest { get; }
 
     /// <summary>
-    /// 插件安装目录，即 Plugins/&lt;插件标识&gt;。插件资源（如模型文件）从这里读取。
+    /// Plug-in installation directory, namely Plugins/&lt;Plug-in ID&gt;. Plugin resources (such as model files) are read from here.
     /// </summary>
     string PluginDirectory { get; }
 
     /// <summary>
-    /// 插件数据目录，即 User/PluginData/&lt;插件标识&gt;，首次访问时创建。卸载插件时保留。
+    /// The plug-in data directory, i.e. User/PluginData/&lt;Plugin ID&gt;, is created when accessed for the first time. Retained when uninstalling the plugin.
     /// </summary>
     string DataDirectory { get; }
 
     /// <summary>
-    /// 分类名为 Plugin.&lt;插件标识&gt; 的日志，写入主程序的日志文件。
+    /// The log with the category name Plugin.&lt;plugin identification&gt; is written to the log file of the main program.
     /// </summary>
     ILogger Logger { get; }
 
     /// <summary>
-    /// 插件设置的读写，文件为 User/PluginData/&lt;插件标识&gt;/settings.json。
+    /// To read and write plug-in settings, the file is User/PluginData/&lt;Plug-in ID&gt;/settings.json.
     /// </summary>
     IPluginSettingsStore Settings { get; }
 }

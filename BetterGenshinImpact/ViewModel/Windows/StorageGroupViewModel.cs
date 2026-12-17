@@ -6,14 +6,14 @@ using BetterGenshinImpact.Infrastructure.Storage;
 namespace BetterGenshinImpact.ViewModel.Windows;
 
 /// <summary>
-/// 存储空间窗口中的一个分组，例如“缓存”“下载”
+/// A group in the storage window, such as "Cache" "Download"
 /// </summary>
 public sealed class StorageGroupViewModel
 {
-    /// <param name="group">分组</param>
-    /// <param name="name">分组名称</param>
-    /// <param name="description">分组说明</param>
-    /// <param name="color">比例条颜色</param>
+    /// <param name="group">Group</param>
+    /// <param name="name">Group name</param>
+    /// <param name="description">Group description</param>
+    /// <param name="color">Scale bar color</param>
     private StorageGroupViewModel(StorageGroup group, string name, string description, string color)
     {
         Group = group;
@@ -23,37 +23,37 @@ public sealed class StorageGroupViewModel
     }
 
     /// <summary>
-    /// 分组
+    /// Group
     /// </summary>
     public StorageGroup Group { get; }
 
     /// <summary>
-    /// 分组名称
+    /// Group name
     /// </summary>
     public string Name { get; }
 
     /// <summary>
-    /// 分组说明，告诉用户这组内容清理后会怎样
+    /// Group description, tell users what will happen after this group of content is cleaned
     /// </summary>
     public string Description { get; }
 
     /// <summary>
-    /// 分组在占用比例条中的颜色（#RRGGBB）
+    /// Color of grouping in occupancy bar (#RRGGBB)
     /// </summary>
     public string Color { get; }
 
     /// <summary>
-    /// 分组内的区域
+    /// area within group
     /// </summary>
     public ObservableCollection<StorageAreaItemViewModel> Items { get; } = [];
 
     /// <summary>
-    /// 分组已统计的总占用
+    /// The total occupancy statistics of the group
     /// </summary>
     public long SizeBytes => Items.Sum(item => item.SizeBytes ?? 0);
 
     /// <summary>
-    /// 按占用从大到小排序，并更新分隔线
+    /// Sort by occupancy from largest to smallest and update the separator line
     /// </summary>
     public void SortBySize()
     {
@@ -71,29 +71,29 @@ public sealed class StorageGroupViewModel
     }
 
     /// <summary>
-    /// 创建分组；名称、说明和颜色在这里统一定义
+    /// Create groups; names, descriptions and colors are defined here
     /// </summary>
     public static StorageGroupViewModel Create(StorageGroup group) => group switch
     {
-        StorageGroup.Cache => new(group, "缓存", "删除后会在需要时重新下载或生成", "#4F7EDB"),
-        StorageGroup.Download => new(group, "下载", "安装包和未完成的下载", "#E8A33D"),
-        StorageGroup.WebData => new(group, "网页数据", "软件内网页和云原神网页版的数据", "#3BB273"),
-        StorageGroup.Temp => new(group, "临时文件", "程序运行中产生，退出时自动删除", "#9B6BD6"),
-        StorageGroup.Diagnostics => new(group, "日志与诊断", "排查问题用的日志和截图", "#8A8F98"),
-        _ => new(group, "用户数据", "不会被一键清理删除", "#D9644A"),
+        StorageGroup.Cache => new(group, "cache", "After deletion, it will be re-downloaded or generated when needed.", "#4F7EDB"),
+        StorageGroup.Download => new(group, "download", "Installation packages and incomplete downloads", "#E8A33D"),
+        StorageGroup.WebData => new(group, "Web page data", "Data on the web pages within the software and the web version of Yuanshen", "#3BB273"),
+        StorageGroup.Temp => new(group, "temporary files", "Generated while the program is running and automatically deleted when exiting", "#9B6BD6"),
+        StorageGroup.Diagnostics => new(group, "Logging and Diagnostics", "Logs and screenshots for troubleshooting", "#8A8F98"),
+        _ => new(group, "User data", "It will not be deleted by one-click cleanup", "#D9644A"),
     };
 }
 
 /// <summary>
-/// 占用比例条中的一段
+/// Occupies a section of the scale bar
 /// </summary>
-/// <param name="Label">图例文字，例如“缓存 1.2 GB”</param>
-/// <param name="Color">颜色（#RRGGBB）</param>
-/// <param name="Weight">占用字节数，决定宽度比例</param>
+/// <param name="Label">Legend text, such as “Cache 1.2 GB” </param>
+/// <param name="Color">Color (#RRGGBB) </param>
+/// <param name="Weight">occupies the number of bytes and determines the width ratio </param>
 public sealed record StorageOverviewSegment(string Label, string Color, double Weight)
 {
     /// <summary>
-    /// 由分组生成比例条分段
+    /// Generate scale bar segments from groups
     /// </summary>
     public static StorageOverviewSegment From(StorageGroupViewModel group) =>
         new($"{group.Name} {ByteSizeFormatter.Format(group.SizeBytes)}", group.Color, group.SizeBytes);

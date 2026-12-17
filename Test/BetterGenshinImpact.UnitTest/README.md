@@ -1,13 +1,13 @@
-﻿## 使用单元测试前准备
+﻿## Preparation before using unit testing
 
-### 准备Assets
+### Prepare Assets
 
-Assets目录下面是一个子模块（submodule）  
-为了避免不关注测试的用户下载不必要的数据，子模块没有保持最新，因此为了进行测试，要手动下载Assets目录下的最新数据资源：  
+Below the Assets directory is a submodule (submodule)
+In order to prevent users who do not pay attention to the test from downloading unnecessary data, the submodule is not kept up to date, so for testing, the latest data resources in the Assets directory must be manually downloaded:
 `git submodule update --remote`  
-可能需要先init：  
+You may need to init first:
 `git submodule init`
 
-子模块被定义在 [.gitmodules](../../.gitmodules) 文件中，因此上述git命令也应在该文件所在目录执行
+The submodule is defined in the [.gitmodules](../../.gitmodules) file, so the above git command should also be executed in the directory where the file is located.
 
-Assets项目地址：[https://github.com/huiyadanli/BetterGI.UnitTest.Assets](https://github.com/huiyadanli/BetterGI.UnitTest.Assets)
+Assets project address:[https://github.com/huiyadanli/BetterGI.UnitTest.Assets](https://github.com/huiyadanli/BetterGI.UnitTest.Assets)

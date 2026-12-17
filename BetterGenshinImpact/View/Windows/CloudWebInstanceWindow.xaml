@@ -5,7 +5,7 @@
                  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:vm="clr-namespace:BetterGenshinImpact.ViewModel.Windows"
-                 Title="云原神网页版"
+                 Title="Yunyuanshen web version"
                  Width="600"
                  MinHeight="230"
                  MaxHeight="600"
@@ -56,10 +56,10 @@
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <ui:TitleBar Grid.Row="0" Title="云原神网页版" Icon="{ui:SymbolIcon Cloud24}"
+        <ui:TitleBar Grid.Row="0" Title="Yunyuanshen web version" Icon="{ui:SymbolIcon Cloud24}"
                      ShowMinimize="False" ShowMaximize="False" />
 
-        <!-- 首页只保留入口；实例汇总、创建和状态反馈集中在这个窗口。 -->
+        <!-- The homepage only retains the entrance; instance summary, creation and status feedback are concentrated in this window. -->
         <Grid Grid.Row="1" Margin="18,4,18,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
@@ -67,21 +67,21 @@
             </Grid.ColumnDefinitions>
             <StackPanel VerticalAlignment="Center">
                 <TextBlock Text="{Binding SummaryText, Mode=OneWay}" FontSize="13" />
-                <TextBlock Text="状态自动更新 · 每个实例独立保存登录状态" FontSize="12" Margin="0,3,0,0"
+                <TextBlock Text="Automatic status update · Each instance saves login status independently" FontSize="12" Margin="0,3,0,0"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
             </StackPanel>
-            <ui:Button Grid.Column="1" Content="新建实例" Icon="{ui:SymbolIcon Add24}"
+            <ui:Button Grid.Column="1" Content="Create a new instance" Icon="{ui:SymbolIcon Add24}"
                        Command="{Binding BeginCreateCommand, Mode=OneWay}"
-                       Style="{StaticResource CloudActionButtonStyle}" ToolTip="新建实例（Ctrl+N）" />
+                       Style="{StaticResource CloudActionButtonStyle}" ToolTip="Create a new instance (Ctrl+N)" />
         </Grid>
 
-        <!-- 内联创建减少弹窗层级；名称限制仍以存储层校验为准。 -->
+        <!-- Inline creation reduces pop-up window levels; name restrictions are still subject to storage layer verification. -->
         <Border Grid.Row="2" Margin="18,0,18,12" Padding="12" CornerRadius="6"
                 Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1"
                 Visibility="{Binding IsCreating, Mode=OneWay, Converter={StaticResource CloudBooleanToVisibilityConverter}}">
             <StackPanel>
-                <TextBlock Text="实例名称" FontSize="12" Margin="0,0,0,7" />
+                <TextBlock Text="Instance name" FontSize="12" Margin="0,0,0,7" />
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -89,32 +89,32 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <ui:TextBox Text="{Binding NewInstanceName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                PlaceholderText="例如：小号A、日常号" MaxLength="32" MinHeight="32"
-                                AutomationProperties.Name="实例名称">
+                                PlaceholderText="For example: small number A, daily number" MaxLength="32" MinHeight="32"
+                                AutomationProperties.Name="Instance name">
                         <ui:TextBox.InputBindings>
                             <KeyBinding Key="Enter" Command="{Binding CreateAndLaunchCommand, Mode=OneWay}" />
                         </ui:TextBox.InputBindings>
                     </ui:TextBox>
-                    <ui:Button Grid.Column="1" Content="新建并打开" Margin="8,0,0,0" Appearance="Primary"
+                    <ui:Button Grid.Column="1" Content="Create new and open" Margin="8,0,0,0" Appearance="Primary"
                                Style="{StaticResource CloudActionButtonStyle}"
                                Command="{Binding CreateAndLaunchCommand, Mode=OneWay}" />
                     <ui:Button Grid.Column="2" Icon="{ui:SymbolIcon Dismiss24}" Width="32" Height="32"
                                Padding="6" Margin="4,0,0,0" Appearance="Transparent"
                                Command="{Binding CancelCreateCommand, Mode=OneWay}"
-                               ToolTip="取消新建" AutomationProperties.Name="取消新建" />
+                               ToolTip="Cancel new" AutomationProperties.Name="Cancel new" />
                 </Grid>
-                <!-- 账户目录有多个账户时选择新实例的 Pulonia 当前账户，默认第一个；只有一个账户时不显示。 -->
+                <!-- When there are multiple accounts in the account directory, select the current Pulonia account of the new instance, the first one by default; it will not be displayed when there is only one account. -->
                 <StackPanel Margin="0,10,0,0"
                             Visibility="{Binding ShowAccountChoice, Mode=OneWay, Converter={StaticResource CloudBooleanToVisibilityConverter}}">
-                    <TextBlock Text="当前账户" FontSize="12" Margin="0,0,0,7" />
+                    <TextBlock Text="current account" FontSize="12" Margin="0,0,0,7" />
                     <ComboBox MinHeight="32"
                               HorizontalAlignment="Stretch"
-                              AutomationProperties.Name="新实例的当前账户"
+                              AutomationProperties.Name="The current account for the new instance"
                               DisplayMemberPath="DisplayText"
                               ItemsSource="{Binding AccountOptions, Mode=OneWay}"
                               SelectedValue="{Binding NewInstanceAccountId, Mode=TwoWay}"
                               SelectedValuePath="Id"
-                              ToolTip="这个云原神实例的游戏将登录的账户；云原神实例不能自动切换账户" />
+                              ToolTip="The game of this Yuanyuanshen instance will log in to the account; the Yuanyuanshen instance cannot automatically switch accounts." />
                 </StackPanel>
                 <TextBlock Text="{Binding CreationError, Mode=OneWay}" Style="{StaticResource CloudErrorTextStyle}" />
             </StackPanel>
@@ -187,26 +187,26 @@
                                             </Style>
                                         </ui:Button.Style>
                                     </ui:Button>
-                                    <!-- Flyout 不属于窗口的可视树，通过 PlacementTarget 和 Tag 取得命令与实例行。 -->
+                                    <!-- Flyout does not belong to the visual tree of the window, and obtains command and instance lines through PlacementTarget and Tag. -->
                                     <ui:DropDownButton Grid.Column="4" Icon="{ui:SymbolIcon MoreHorizontal24}" Width="36"
-                                                       Height="32" Padding="4" Appearance="Transparent" ToolTip="更多操作"
-                                                       AutomationProperties.Name="更多操作"
+                                                       Height="32" Padding="4" Appearance="Transparent" ToolTip="More actions"
+                                                       AutomationProperties.Name="More actions"
                                                        Tag="{Binding DataContext, Mode=OneWay, RelativeSource={RelativeSource AncestorType={x:Type Window}}}">
                                         <ui:DropDownButton.Flyout>
                                             <ContextMenu DataContext="{Binding PlacementTarget, Mode=OneWay, RelativeSource={RelativeSource Self}}">
-                                                <ui:MenuItem Header="关闭游戏" Icon="{ui:SymbolIcon Power24}"
+                                                <ui:MenuItem Header="Close game" Icon="{ui:SymbolIcon Power24}"
                                                              Command="{Binding Tag.CloseInstanceCommand, Mode=OneWay}"
                                                              CommandParameter="{Binding DataContext, Mode=OneWay}" />
-                                                <ui:MenuItem Header="清理缓存（保留登录）" Icon="{ui:SymbolIcon Broom24}"
+                                                <ui:MenuItem Header="Clear cache (keep login)" Icon="{ui:SymbolIcon Broom24}"
                                                              Command="{Binding Tag.ClearCacheCommand, Mode=OneWay}"
                                                              CommandParameter="{Binding DataContext, Mode=OneWay}"
-                                                             ToolTip="仅可清理未运行的实例，登录状态会保留。"
+                                                             ToolTip="Only non-running instances can be cleaned up, and the login status will be retained."
                                                              ToolTipService.ShowOnDisabled="True" />
                                                 <Separator />
-                                                <ui:MenuItem Header="删除实例…" Icon="{ui:SymbolIcon Delete24}"
+                                                <ui:MenuItem Header="Delete instance…" Icon="{ui:SymbolIcon Delete24}"
                                                              Command="{Binding Tag.DeleteInstanceCommand, Mode=OneWay}"
                                                              CommandParameter="{Binding DataContext, Mode=OneWay}"
-                                                             ToolTip="仅可删除未运行的实例，删除时会清除登录状态。"
+                                                             ToolTip="Only non-running instances can be deleted, and the login status will be cleared when deleted."
                                                              ToolTipService.ShowOnDisabled="True" />
                                             </ContextMenu>
                                         </ui:DropDownButton.Flyout>
@@ -230,8 +230,8 @@
                 </StackPanel.Style>
                 <ui:SymbolIcon Symbol="CloudAdd24" FontSize="28" HorizontalAlignment="Center"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                <TextBlock Text="添加第一个云原神实例" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,4" />
-                <TextBlock Text="点击「新建实例」，取个名字即可打开游戏。" FontSize="12" HorizontalAlignment="Center"
+                <TextBlock Text="Add the first Yuanyuanshen instance" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,4" />
+                <TextBlock Text="Click &quot;New Instance&quot; and give it a name to open the game." FontSize="12" HorizontalAlignment="Center"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
             </StackPanel>
         </Grid>
@@ -243,12 +243,12 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="登录、排队请在游戏窗口完成。" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Text="Please log in and queue in the game window." FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     <TextBlock FontSize="12" Margin="0,3,0,0">
-                        <Hyperlink Command="{Binding OpenTasksCommand, Mode=OneWay}" TextDecorations="None">前往独立任务，选择实例运行</Hyperlink>
+                        <Hyperlink Command="{Binding OpenTasksCommand, Mode=OneWay}" TextDecorations="None">Go to the independent task and select the instance to run</Hyperlink>
                     </TextBlock>
                 </StackPanel>
-                <ui:Button Grid.Column="1" Content="关闭" IsCancel="True" MinWidth="72" Height="32" Padding="12,4"
+                <ui:Button Grid.Column="1" Content="Close" IsCancel="True" MinWidth="72" Height="32" Padding="12,4"
                            Command="{Binding CloseCommand, Mode=OneWay}" />
             </Grid>
         </Border>

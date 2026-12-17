@@ -1,46 +1,46 @@
-# 移除 TaskContext：按生命周期显式传递 GameRuntime
+# Remove TaskContext: explicitly pass GameRuntime according to life cycle
 
-> 状态：P0~P4 已实施；第 14 节的第 1、2 项及第 4 项的实例一致性问题已完成，第 3 项决定保留现状。通知配置订阅的后续方案见 14.8。解决方案编译通过，尚未手动回归（见第 15 节） · 2026-10-18 · 关联：[GameRuntime 设计](game-runtime.md)、[TaskTriggerDispatcher DI 改造](task-trigger-dispatcher-di.md)、[InputHub 设计](input-hub.md)、[实时触发器生命周期](realtime-trigger.md)
+> Status: P0~P4 has been implemented; the instance consistency issues of items 1, 2 and 4 of Section 14 have been completed, and item 3 decided to retain the status quo. For subsequent solutions to notification configuration subscriptions, see 14.8. The solution has been compiled and has not been manually regressed (see Section 15) · 2026-10-18 · Associations: [GameRuntime Design](game-runtime.md), [TaskTriggerDispatcher DI Transformation](task-trigger-dispatcher-di.md), [InputHub Design](input-hub.md), [Real-time Trigger Lifecycle](realtime-trigger.md)
 
-第 2 版变更：
+Version 2 changes:
 
-- 新增第 7 节：把调度器中的保存截图拆为 `GameScreenshotService`，并合并 AutoFishing 中重复的一份实现。
-- 新增第 14 节：整套 DI 的改进讨论，不纳入 P0~P4；后续实施进度和审查结果在该节更新。
-- 原第 7~12 节顺延为第 8~13 节。
+- Added Section 7: Split the saved screenshots in the scheduler into `GameScreenshotService` and merge the duplicate implementation in AutoFishing.
+- Added Section 14: Discussion of improvements to the entire set of DI, excluding P0~P4; subsequent implementation progress and review results will be updated in this section.
+- The original sections 7~12 are postponed to sections 8~13.
 
-## 1. 结论
+## 1. Conclusion
 
-`TaskContext` 里放了两种生命周期的东西：进程级的配置转发，以及一次绑定派生出的运行环境信息。按生命周期拆开后，它没有剩下任何职责，可以整体删除。
+`TaskContext` contains two life cycle things: process-level configuration forwarding, and running environment information derived from a binding. After being disassembled according to the life cycle, it has no remaining responsibilities and can be deleted as a whole.
 
-| 成员 | 引用 | 去向 |
+| Members | Quotes | Destinations |
 | --- | --- | --- |
-| `Config` | ~283 | **不进入 GameRuntime**。DI 创建的类注入 `AllConfig`，new 出来的实例由创建方传入，静态代码暂时读 `ConfigService.Config`（第 5 节） |
-| `SystemInfo` | ~116 | `GameRuntime.SystemInfo`：由 Provider 构建，随 runtime 一起创建和结束 |
-| `Runtime` | 49 | 运行期对象通过构造函数参数拿到；进程级对象读 `GameRuntimeService.Current` |
+| `Config` | ~283 | **Do not enter GameRuntime**. The class created by DI is injected `AllConfig`, the new instance is passed in by the creator, and the static code is temporarily read `ConfigService.Config` (Section 5) |
+| `SystemInfo` | ~116 | `GameRuntime.SystemInfo`: Built by Provider, created and ended with runtime |
+| `Runtime` | 49 | The runtime object is obtained through the constructor parameter; the process-level object is read `GameRuntimeService.Current` |
 | `GameHandle` | 31 | `runtime.Window.Handle` |
-| `DpiScale` | 21 | `runtime.SystemInfo.DpiScale`，仍是绑定时的快照，语义不变 |
-| `IsInitialized` | 15 | 运行期对象里恒为真，直接删除；进程级对象用 `GameRuntimeService.IsRunning` |
+| `DpiScale` | 21 | `runtime.SystemInfo.DpiScale`, still a snapshot at the time of binding, the semantics remain unchanged |
+| `IsInitialized` | 15 | Runtime objects are always true and are deleted directly; process-level objects use `GameRuntimeService.IsRunning` |
 
-**核心不变量**
+**Core Invariants**
 
-- **运行期对象**（任务、触发器、脚本宿主）只使用构造时拿到的那个 `GameRuntime`，从不查询"当前运行环境"。
-- **进程级对象**（ViewModel、服务、遮罩）在每次使用时向 `GameRuntimeService` 查询，不缓存结果。
+- **Runtime objects** (tasks, triggers, script hosts) only use the `GameRuntime` obtained during construction, and never query the "current running environment".
+- **Process-level objects** (ViewModels, Services, Masks) are queried to `GameRuntimeService` on each use, and the results are not cached.
 
-这条规则取代了 `TaskControl.CreateWait` 里 `ReferenceEquals(TaskContext.Instance().Runtime, runtime)` 的全局比对：
-- 运行期对象手里只有自己的 runtime，不可能误操作新绑定的环境；
-- 自己的 runtime 结束时，由 `GameRuntime.Stopping` 通知。
+This rule replaces the global comparison of `ReferenceEquals(TaskContext.Instance().Runtime, runtime)` in `TaskControl.CreateWait`:
+- The runtime object only has its own runtime in hand, and it is impossible to accidentally operate the newly bound environment;
+- Notified by `GameRuntime.Stopping` when its own runtime ends.
 
-**截图服务**：调度器中的 `TakeScreenshot()`（截图热键）拆为 `GameScreenshotService`，AutoFishing 中重复的保存逻辑一并合入。调度器从此不做文件 IO（第 7 节）。
+**Screenshot Service**: `TakeScreenshot()` (Screenshot hotkey) in the scheduler is split into `GameScreenshotService`, and the repeated saving logic in AutoFishing is merged. The scheduler never does file IO (section 7).
 
-**规模**
+**scale**
 
-- 直接引用 523 处，分布在 180 个文件。
-- 依赖 TaskControl 运行期静态方法的有 116 个文件。两者合计约 213 个文件。
-- 类型变化：新增 2 个（`GameRuntimeExtensions`、`GameScreenshotService`），删除 2 个（`TaskContext`，以及没有子类的 `BaseAssets<T>`）。
+- 523 direct citations, spread over 180 documents.
+- There are 116 files that rely on TaskControl runtime static methods. The two total about 213 files.
+- Type changes: 2 new ones (`GameRuntimeExtensions`, `GameScreenshotService`), 2 deleted (`TaskContext`, and `BaseAssets<T>` without subclasses).
 
-第 14 节另外梳理了整套 DI 的改进点，不在 P0~P4 范围内；后续已完成容器校验、导航服务去重，以及一条龙 ViewModel 和通知服务的实例来源收敛。
+Section 14 also sorts out the improvement points of the entire set of DI, which are not within the scope of P0~P4; subsequently, container verification, navigation service deduplication, and instance source convergence of one-stop ViewModel and notification services have been completed.
 
-## 2. 分层结构
+## 2. Hierarchical structure
 
 ```mermaid
 flowchart TB
@@ -86,45 +86,45 @@ flowchart TB
     CFG -.->|创建方传入| TASK
 ```
 
-| 层 | 成员 | 生命周期 | 如何拿到 GameRuntime |
+| Layers | Members | Lifecycle | How to get GameRuntime |
 | --- | --- | --- | --- |
-| L5 入口层 | App（DI 注册）、ViewModel / View、热键、命令行、Pulonia 执行器 | 进程 | 注入 `GameRuntimeService`，用时取 `Current` |
-| L4 编排层 | `GameRuntimeService`、`TaskRunner`、`TaskTriggerDispatcher`、`EngineExtend` | 进程 / 一次运行 | 产生或接收 runtime，交付给 L3 |
-| L3 运行期业务层 | `ISoloTask`、Job、`ITaskTrigger`、脚本宿主对象、`CombatScenes` / `PathExecutor` / `TpTask` 等子组件、`GameRuntimeExtensions`、`GameScreenshotService`（DI 单例，不持有 runtime） | 一次运行 / 一次会话 | 构造函数参数（扩展方法通过 `this` 参数，截图服务通过方法参数） |
-| L2 运行环境层 | `GameRuntime`、`IGameWindow`、`ISystemInfo`、`GameViewport`、`IGameRuntimeProvider` | 一次绑定 | — |
-| L1 实现层 | `Win32GameWindow` / `Win32RuntimeProvider`、`WebPageGameWindow` / `WebPageRuntimeProvider` | 进程（Provider）/ 一次绑定（Window） | 由它创建 runtime |
-| L0 基础层 | `Region` / `ImageRegion` / `CaptureContent`、`Bv` / `RecognitionObject`、`SystemControl` 的 Win32 函数、`TaskControl` 纯函数、`InputHub` 及后端 | 无状态 / 一帧 | 不接触 runtime，只接收参数 |
+| L5 entry layer | App (DI registration), ViewModel/View, hotkey, command line, Pulonia executor | Process | Inject `GameRuntimeService`, take `Current` when used |
+| L4 orchestration layer | `GameRuntimeService`, `TaskRunner`, `TaskTriggerDispatcher`, `EngineExtend` | Process / one run | Generate or receive runtime, delivered to L3 |
+| L3 runtime business layer | `ISoloTask`, Job, `ITaskTrigger`, script host object, `CombatScenes` / `PathExecutor` / `TpTask` and other sub-components, `GameRuntimeExtensions`, `GameScreenshotService` (DI singleton, does not hold runtime) | One run / one session | Constructor parameters (extension method through `this` Parameters, screenshot service passes method parameters) |
+| L2 operating environment layer | `GameRuntime`, `IGameWindow`, `ISystemInfo`, `GameViewport`, `IGameRuntimeProvider` | One-time binding | — |
+| L1 implementation layer | `Win32GameWindow` / `Win32RuntimeProvider`, `WebPageGameWindow` / `WebPageRuntimeProvider` | Process (Provider) / One-time binding (Window) | Created by runtime |
+| L0 base layer | `Region` / `ImageRegion` / `CaptureContent`, `Bv` / `RecognitionObject`, `SystemControl` Win32 functions, `TaskControl` pure functions, `InputHub` and backend | Stateless / one frame | Does not touch runtime, only receives parameters |
 
-依赖规则：
+Dependency rules:
 
-1. 只允许向下依赖。
-2. runtime 只通过 4 个交付点从 L4/L5 进入 L3：
-   - `TaskRunner` → 任务；
-   - `TaskTriggerDispatcher.Start` → 触发器；
-   - `EngineExtend.InitHost` → 脚本宿主；
-   - 热键入口 → 宏和快捷任务。
+1. Only downward dependencies are allowed.
+2. The runtime only enters L3 from L4/L5 through 4 delivery points:
+   - `TaskRunner` → task;
+   - `TaskTriggerDispatcher.Start` → trigger;
+   - `EngineExtend.InitHost` → script host;
+   - Hotkey entry → Macros and shortcut tasks.
 
-   进入 L3 之后，再沿构造函数继续向下传。
-3. L3 不依赖 `GameRuntimeService`。
-4. L0 不读取任何运行状态。尺度从入参截图推导，或者显式接收 `ISystemInfo`。
-5. 本次改造不在 L3 或 L0 中新增 `App.GetService`。
+   After entering L3, continue passing down along the constructor.
+3. L3 does not depend on `GameRuntimeService`.
+4. L0 does not read any running status. The scale is derived from the input parameter screenshot, or `ISystemInfo` is received explicitly.
+5. This transformation does not add `App.GetService` to L3 or L0.
 
-## 3. 每个对象持有什么
+## 3. What does each object hold?
 
-| 对象 | 生命周期 | 持有 | 不持有 |
+| Object | Lifecycle | Held | Not Held |
 | --- | --- | --- | --- |
-| `GameRuntimeService` | 进程 | Provider、`Current`、启动 / 停止编排、`Started` / `Stopped` | 任务、触发器（生命周期不同） |
-| `GameRuntime` | 一次绑定 | `Kind`、`Window`、`Capture`、`Input`、`SystemInfo`、借用的 `DrawingBoard` / `MapState`、`Stopping` | `AllConfig`（用户设置属于进程）；"当前是哪个"（这是 Service 的概念） |
-| `ISystemInfo` | 一次绑定 | 画面几何、各缩放比、`DpiScale` 快照、区域树根 `DesktopRectArea` | 句柄和进程（属于 Window） |
-| `IGameWindow` | 一次绑定 | `Handle`、`ProcessId`、实时 `Viewport`、存活 / 前台 / 最小化状态 | 截图、输入 |
-| `TaskTriggerDispatcher` | 进程 | 定时器、本次会话的触发器槽位；`_runtime`（只在 Start 到 Stop 之间） | 截图保存与写盘（第 7 节） |
-| `GameScreenshotService` | 进程 | `AllConfig`、`ILogger` | `GameRuntime` / `GameRuntimeService`：截哪个运行环境、保存哪一帧都由调用方传入 |
-| `ITaskTrigger` | 一次会话 | `_runtime`、`AllConfig` | `GameRuntimeService` |
-| `TaskRunner` | 一次运行 | 锁、停止注册；负责把 runtime 交给 action | 任务内部状态 |
-| `ISoloTask` / Job / 子组件 | 一次运行 | `_runtime`，以及需要的配置或 Param | `GameRuntimeService` |
-| 脚本宿主对象 | 一次脚本执行 | `_runtime`、`ct` | — |
-| `CaptureContent` / `ImageRegion` | 一帧 | Mat、坐标转换链、继承来的 `DrawingBoard` | `GameRuntime`（帧只是数据） |
-| `AllConfig` | 进程 | 用户设置 | 运行环境（`OnConfigChanged` 不再访问 Runtime） |
+| `GameRuntimeService` | Process | Provider, `Current`, Start/Stop Orchestration, `Started` / `Stopped` | Task, Trigger (different life cycle) |
+| `GameRuntime` | One-time binding | `Kind`, `Window`, `Capture`, `Input`, `SystemInfo`, borrowed `DrawingBoard` / `MapState`, `Stopping` | `AllConfig` (user settings belong to the process); "which one is currently" (this is the concept of Service) |
+| `ISystemInfo` | One-time binding | Screen geometry, each zoom ratio, `DpiScale` snapshot, regional tree root `DesktopRectArea` | Handle and process (belonging to Window) |
+| `IGameWindow` | One-time binding | `Handle`, `ProcessId`, real-time `Viewport`, alive/foreground/minimized state | screenshot, input |
+| `TaskTriggerDispatcher` | Process | Timer, trigger slot of this session; `_runtime` (only between Start and Stop) | Screenshot saving and writing to disk (Section 7) |
+| `GameScreenshotService` | Process | `AllConfig`, `ILogger` | `GameRuntime` / `GameRuntimeService`: Which running environment to capture and which frame to save are passed in by the caller |
+| `ITaskTrigger` | One session | `_runtime`, `AllConfig` | `GameRuntimeService` |
+| `TaskRunner` | One run | Lock, stop registration; responsible for handing runtime to action | Task internal status |
+| `ISoloTask`/Job/Subcomponent | One run | `_runtime`, and required configuration or Param | `GameRuntimeService` |
+| Script host object | One script execution | `_runtime`, `ct` | — |
+| `CaptureContent` / `ImageRegion` | One frame | Mat, coordinate conversion chain, inherited `DrawingBoard` | `GameRuntime` (frame is just data) |
+| `AllConfig` | Process | User Settings | Runtime Environment (`OnConfigChanged` no longer accesses Runtime) |
 
 ### 3.1 GameRuntime
 
@@ -165,24 +165,24 @@ public sealed class GameRuntime(
 }
 ```
 
-> 注意：`_stopping.Token` 在 CTS 未释放时始终可以读取，所以选择不释放这个 CTS。`Cancel()` 会在 UI 线程上同步执行已注册的回调，注册者只能做轻量操作。
+> Note: `_stopping.Token` can always be read when the CTS is not released, so choose not to release this CTS. `Cancel()` will execute the registered callback synchronously on the UI thread, and the registrant can only perform light operations.
 
 ### 3.2 ISystemInfo
 
-- 新增 `float DpiScale { get; }`，取 `viewport.DpiScale`，在绑定时记录快照，与原来的 `TaskContext.DpiScale` 一致。
-- 改由 Provider 在启动截图器**之前**构建（`new SystemInfo(window.Viewport, drawingBoard)`）。分辨率小于 800×600 时可以尽早失败，不必启动截图器后再回滚。
-- `CaptureAreaRect` 的 setter 保留，仍然只由调度器在窗口移动时同步。写入对象从 `TaskContext.SystemInfo` 换成 `runtime.SystemInfo`。
-- 不给 `GameRuntime` 增加 `GameHandle` / `DpiScale` 之类的便捷属性：同一个事实只保留一个入口。
+- Add `float DpiScale { get; }`, take `viewport.DpiScale`, and record a snapshot when binding, which is consistent with the original `TaskContext.DpiScale`.
+- Changed to having the Provider build before launching the screenshotter (`new SystemInfo(window.Viewport, drawingBoard)`). When the resolution is less than 800×600, you can fail as early as possible without having to start the screenshot and then roll back.
+- The setter for `CaptureAreaRect` is retained and is still only synchronized by the scheduler when the window is moved. The writing object is changed from `TaskContext.SystemInfo` to `runtime.SystemInfo`.
+- Do not add convenience attributes such as `GameHandle` / `DpiScale` to `GameRuntime`: only one entry is reserved for the same fact.
 
 ### 3.3 GameRuntimeService
 
-- `StartAsync` 改为返回 `Task<GameRuntime?>`：成功时返回绑定的那个 runtime，失败时返回 null。调用方不必启动后再去查 `Current`。
-- `StopCurrent` 在 `Current = null` 之后立刻调用 `runtime.SignalStopping()`，然后按原顺序执行：StopAll → `dispatcher.Stop` → 释放输入 → 清空遮罩 → Dispose。同时删除两处 `TaskContext.Bind`。
-- `Current` 改由 volatile 字段支撑，因为任务线程和 Tick 线程都会读它。
+- `StartAsync` is changed to return `Task<GameRuntime?>`: the bound runtime is returned on success, and null is returned on failure. The caller does not need to check `Current` after startup.
+- `StopCurrent` calls `runtime.SignalStopping()` immediately after `Current = null`, and then executes it in the original order: StopAll → `dispatcher.Stop` → Release input → Clear mask → Dispose. Delete two `TaskContext.Bind` at the same time.
+- `Current` is supported by the volatile field instead, because both the task thread and the Tick thread will read it.
 
-## 4. GameRuntime 的交付
+## 4. Delivery of GameRuntime
 
-### 4.1 独立任务：TaskRunner 把 runtime 交给 action
+### 4.1 Independent tasks: TaskRunner hands runtime to action
 
 ```csharp
 public async Task RunCurrentAsync(Func<GameRuntime, CancellationToken, Task> action,
@@ -210,80 +210,80 @@ await new TaskRunner().RunSoloTaskAsync(new AutoDomainTask(new AutoDomainParam(r
 await new TaskRunner().RunSoloTaskAsync(rt => new AutoDomainTask(rt, _config, new AutoDomainParam(round, path)));
 ```
 
-- `ISoloTask` 接口不变。
+- `ISoloTask` The interface remains unchanged.
 - `RunSoloTaskAsync` 不再按任务名（"自动七圣召唤"、"自动音游"、"幽境危战"）推断 `waitForMainUi`，改由这 3 个任务的调用方传 `false`。
-- 任务里在构造时取的快照字段（`_assetScale`、`_dpi`、`_captureRect` 等）可以原样保留。实例的生命周期在 runtime 之内，快照不会过期。
-- 任务内部 new 子组件时传入 `_runtime`，例如 `new CombatScenes(_runtime)`、`new PathExecutor(_runtime, ct)`、`new TpTask(_runtime, ct)`、`new ReturnMainUiTask(_runtime)`。原来的字段初始化器 `= new ReturnMainUiTask()` 要挪到构造函数里。
+- The snapshot fields (`_assetScale`, `_dpi`, `_captureRect`, etc.) taken during construction in the task can be retained as they are. The life cycle of the instance is within the runtime, and the snapshot will not expire.
+- Pass in `_runtime` when new subcomponent inside the task, such as `new CombatScenes(_runtime)`, `new PathExecutor(_runtime, ct)`, `new TpTask(_runtime, ct)`, `new ReturnMainUiTask(_runtime)`. The original field initializer `= new ReturnMainUiTask()` should be moved to the constructor.
 
-### 4.2 触发器
+### 4.2 Trigger
 
-- `GameTaskManager.CreateTriggers(GameRuntime runtime, AllConfig config)`，每个触发器通过构造函数接收这两个参数。`ITaskTrigger` 接口不变。
-- 退役的触发器（上一会话留下的槽位）会在下一会话的第一帧收到 `OnDisabled`，这时它持有的是**旧** runtime。
-  - 约束：`OnDisabled` 只能清理借用的进程单例（`DrawingBoard`、`MapState`），不能使用 `Capture`、`Input` 或 `Window`。
-  - 现有实现（SkillCd、MapMask）已经满足这个约束。
-- `MapMaskTrigger` 的后台定位线程改为用 `_runtime.Stopping` 判断结果是否作废，不再依赖 `Runtime?` 为 null。
-- `CaptureContent` 的构造函数增加 `ISystemInfo` 参数，Tick 传入 `runtime.SystemInfo`。
+- `GameTaskManager.CreateTriggers(GameRuntime runtime, AllConfig config)`, each trigger receives these two parameters through the constructor. `ITaskTrigger` The interface remains unchanged.
+- The retired trigger (the slot left by the previous session) will receive `OnDisabled` in the first frame of the next session, when it holds the **old** runtime.
+  - Constraints: `OnDisabled` can only clean up borrowed process singletons (`DrawingBoard`, `MapState`), and cannot use `Capture`, `Input` or `Window`.
+  - Existing implementations (SkillCd, MapMask) already satisfy this constraint.
+- The background positioning thread of `MapMaskTrigger` is changed to use `_runtime.Stopping` to determine whether the result is invalid, and no longer relies on `Runtime?` being null.
+- The constructor of `CaptureContent` adds `ISystemInfo` parameters, and Tick passes in `runtime.SystemInfo`.
 
-### 4.3 脚本
+### 4.3 Script
 
-- `ScriptProject.ExecuteAsync` 和 `EngineExtend.InitHost` 增加 `GameRuntime runtime` 参数。宿主对象（`genshin`、`dispatcher`、`keyMouseScript`、`pathingScript`、`characterDevelopmentTask`）在构造时接收它。
-- 宿主对象需要的进程级服务（`AllConfig`、`GameScreenshotService`）同样经 `InitHost` 传入。参数继续增多时的做法见 14.4 第 10 项。
-- `GlobalMethod` 由静态类改为每个引擎一个实例，再把实例方法注册为全局函数。这样也顺带去掉了 `_gameWidth` / `_gameHeight` / `_dpi` 在多个脚本之间共享的静态状态。
-- 脚本自己 `new` 的宿主类型（`BvPage`、`BvLocator`、`KeyMouseHook`、`CombatScenes`）无法做构造注入。处理方式：
-  - 注册一个绑定了 runtime 的工厂对象；
-  - 在引擎里定义同名的 JS 构造函数来包装它，脚本的写法不变。
+- Added `GameRuntime runtime` parameters to `ScriptProject.ExecuteAsync` and `EngineExtend.InitHost`. Host objects (`genshin`, `dispatcher`, `keyMouseScript`, `pathingScript`, `characterDevelopmentTask`) receive it during construction.
+- The process-level services (`AllConfig`, `GameScreenshotService`) required by the host object are also passed in via `InitHost`. For the method when the parameters continue to increase, see 14.4 Item 10.
+- `GlobalMethod` Change from static class to one instance per engine, and then register the instance method as a global function. This also removes the static state of `_gameWidth` / `_gameHeight` / `_dpi` shared between multiple scripts.
+- The host type of the script itself `new` (`BvPage`, `BvLocator`, `KeyMouseHook`, `CombatScenes`) cannot be injected into the constructor. Processing method:
+  - Register a factory object bound to runtime;
+  - Define a JS constructor with the same name in the engine to wrap it, and the script writing method remains unchanged.
 
 ```csharp
 engine.AddHostObject("__bvFactory", new BvFactory(runtime));
 engine.Execute("globalThis.BvPage = function (...a) { return __bvFactory.CreatePage(...a); };");
 ```
 
-### 4.4 热键与其他直接入口
+### 4.4 Hotkeys and other direct entries
 
-- `HotKeyPageViewModel` 注入 `GameRuntimeService`。热键触发时先取 runtime：`if (_runtimeService.Current is not { } runtime) { 提示; return; }`，然后把 `runtime` 传给下游，并用 `runtime.Stopping` 代替原来的 `CancellationToken.None`。
-  - 涉及：`TurnAroundMacro`、`QuickEnhanceArtifactMacro`、`QuickBuyTask`、`QuickSereniteaPotTask`、`OneKeyClaimRewardTask`、`OneKeyFightTask`、`TpTask`、`ChooseFOptionTask`、`PathRecorder`。
-- 截图热键改为调用 `_screenshots.SaveCurrentFrame(runtime)`，不再经过调度器（第 7 节）。
-- `KeyMouseMacroPlayer.PlayMacro`、`GlobalKeyMouseRecord.StartRecord` 增加 runtime 参数，`IsInitialized` 检查移到调用方。
-- `GeniusInvokationControl` 不再是缓存素材的单例，改为由 `AutoGeniusInvokationTask` 在每次运行时创建。
+- `HotKeyPageViewModel` Inject `GameRuntimeService`. When the hotkey is triggered, first take the runtime: `if (_runtimeService.Current is not { } runtime) { 提示; return; }`, then pass `runtime` to the downstream, and replace the original `CancellationToken.None` with `runtime.Stopping`.
+  - Involving: `TurnAroundMacro`, `QuickEnhanceArtifactMacro`, `QuickBuyTask`, `QuickSereniteaPotTask`, `OneKeyClaimRewardTask`, `OneKeyFightTask`, `TpTask`, `ChooseFOptionTask`, `PathRecorder`.
+- The screenshot hotkey is changed to call `_screenshots.SaveCurrentFrame(runtime)` and no longer goes through the scheduler (section 7).
+- `KeyMouseMacroPlayer.PlayMacro`, `GlobalKeyMouseRecord.StartRecord` Add runtime parameters, `IsInitialized` move the check to the caller.
+- `GeniusInvokationControl` is no longer a singleton for caching assets, instead it is created by `AutoGeniusInvokationTask` at each run.
 
 ### 4.5 Pulonia
 
-- `PuloniaGameTaskCoordinator` 的租约记录 `StartAsync` 返回的 runtime，各执行器把 `lease.Runtime` 传给任务。
-- 如果 `lease.Runtime.Stopping` 已经取消，当前节点失败，下一个节点重新获取。这样跨节点复用会话时，不会悄悄换到新的 runtime。
-- `BeginTaskState` / `CleanupTaskState` 增加 runtime 参数。
+- The lease record `StartAsync` of `PuloniaGameTaskCoordinator` returns the runtime, and each executor passes `lease.Runtime` to the task.
+- If `lease.Runtime.Stopping` has been canceled, the current node fails and the next node is reacquired. In this way, when sessions are reused across nodes, they will not be quietly switched to a new runtime.
+- `BeginTaskState` / `CleanupTaskState` Add runtime parameters.
 
-### 4.6 进程级对象
+### 4.6 Process-level objects
 
-- 注入 `GameRuntimeService`，用的时候取 `Current`。需要跟随绑定变化的（遮罩定位、FPS 进程号）订阅 `Started` / `Stopped`。
-- **DI 环**：`GameRuntimeService` 依赖 `TaskTriggerDispatcher`，而 `TaskTriggerDispatcher` 的构造参数里有 `OverlayMetricsService`。因此 `OverlayMetricsService` 不能注入 `GameRuntimeService`。
-  - 改为由调度器在 Start / Stop 时调用 `_metricsService.SetGameWindow(runtime.Window / null)` 上报。
-  - 这与现有的 `ReportGameWindow`"由调度器上报事实"的做法一致。
-  - 推广为规则：`TaskTriggerDispatcher` 和 Provider 的构造参数都不能依赖 `GameRuntimeService`。
+- Inject `GameRuntimeService`, take `Current` when using. It is necessary to subscribe to `Started` / `Stopped` following binding changes (mask positioning, FPS process number).
+- **DI Ring**: `GameRuntimeService` depends on `TaskTriggerDispatcher`, and `TaskTriggerDispatcher` has `OverlayMetricsService` in its construction parameters. Therefore `OverlayMetricsService` cannot inject `GameRuntimeService`.
+  - Instead, the scheduler calls `_metricsService.SetGameWindow(runtime.Window / null)` to report at Start/Stop.
+  - This is consistent with the existing `ReportGameWindow`"report facts by scheduler" approach.
+  - Generalized as a rule: Neither `TaskTriggerDispatcher` nor Provider's construction parameters can depend on `GameRuntimeService`.
 
-## 5. 配置
+## 5. Configuration
 
-配置不是运行环境的一部分。如果放进 `GameRuntime`，它就变成了一个服务袋，"运行环境"的含义也被稀释。配置的来源按类的形态区分：
+Configuration is not part of the runtime environment. If you put `GameRuntime`, it becomes a service bag, and the meaning of "running environment" is also diluted. The source of configuration is distinguished by class form:
 
-| 形态 | 配置来源 |
+| Shape | Configuration Source |
 | --- | --- |
-| DI 创建的类（ViewModel、Service、Dispatcher） | 只读的注入 `AllConfig`；需要保存的继续用已注入的 `IConfigService` |
-| 由调用方 new 的实例（任务、Job、触发器、脚本宿主、子组件） | 构造函数接收 `AllConfig`，或更窄的配置段 / Param，由创建方传入 |
-| 没有创建方可以传参的代码：静态方法、`Singleton<T>`、脚本可直接 new 的 Param（`BaseTaskParam` 的语言回退） | 暂时读 `ConfigService.Config`（配置根），不新增调用点；等所属模块改为实例后再注入 |
+| Classes created by DI (ViewModel, Service, Dispatcher) | Read-only injection `AllConfig`; those that need to be saved continue to use the injected `IConfigService` |
+| Instance of new by the caller (Task, Job, Trigger, Script Host, Subcomponent) | The constructor receives `AllConfig`, or a narrower configuration section / Param, passed in by the creator |
+| There is no code that the creator can pass parameters: static methods, `Singleton<T>`, scripts can directly new Param (language fallback for `BaseTaskParam`) | Temporarily read `ConfigService.Config` (configuration root), do not add a new call point; wait until the module to which it belongs is changed to an instance before injecting |
 
 ```csharp
 // App.xaml.cs：与 IConfigService.Get() 是同一个实例
 services.AddSingleton(sp => sp.GetRequiredService<IConfigService>().Get());
 ```
 
-- 前提：`ConfigService.Read()` 中给静态 `Config` 赋值的副作用要删掉，只保留 `Get()` 里那一次赋值，保证 DI 中的实例和静态根始终是同一个对象。目前 `Read()` 只被 `Get()` 调用。
-- 第三行属于配置 DI 化的后续工作，约 40 处，主要在 `Bv`、`SimulateKeyHelper`、`MapManager`、`ItemIconRecognizerFactory`、`SystemControl`、`PictureInPictureService`、`ChatUiHotkeyGuard`、`ScriptRepoUpdater`、`GameRuntimeExtensions` 的焦点恢复开关。
-  - 其中 `SimulateKeyHelper` 经 `SimulateAction` 有 343 个间接调用点，适合和 InputHub 一起收敛。
+- Prerequisite: The side effects of the assignment to static `Config` in `ConfigService.Read()` should be deleted, and only the assignment in `Get()` should be retained to ensure that the instance and static root in DI are always the same object. Currently `Read()` is only called by `Get()`.
+- The third line belongs to the follow-up work of configuring DI, about 40 places, mainly the focus recovery switch at `Bv`, `SimulateKeyHelper`, `MapManager`, `ItemIconRecognizerFactory`, `SystemControl`, `PictureInPictureService`, `ChatUiHotkeyGuard`, `ScriptRepoUpdater`, `GameRuntimeExtensions`.
+  - Among them, `SimulateKeyHelper` has 343 indirect call points via `SimulateAction`, which is suitable for convergence with InputHub.
 
-## 6. TaskControl 与 L0 静态方法
+## 6. TaskControl and L0 static methods
 
-### 6.1 拆分 TaskControl
+### 6.1 Split TaskControl
 
-| 留在 `TaskControl`（与运行环境无关） | 迁到 `GameRuntimeExtensions`（`this GameRuntime`） |
+| Stay in `TaskControl` (regardless of operating environment) | Move to `GameRuntimeExtensions` (`this GameRuntime`) |
 | --- | --- |
 | `Logger`、`TaskSemaphore`、`CaptureGameImage(IGameCapture)`（重试间隔改用 `Thread.Sleep`）、`CaptureGameImageNoRetry` | `CaptureToRectArea`、`Sleep`、`CheckAndSleep`、`Delay`、`TrySuspend`、`SimulateHold*`、`SimulateMouseLeftClickLoopAsync`；原 `GameCaptureRegion` 的 `GameRegionClick` / `Move` / `MoveBy` / `1080PPosClick` / `1080PPosMove`；原 `SystemControl.IsGenshinImpactActiveByProcess`（改名 `IsOperable`） |
 
@@ -314,9 +314,9 @@ public static class GameRuntimeExtensions
 }
 ```
 
-调用点的替换是机械的，只需要加上 `_runtime.` 前缀：
+The replacement of the call site is mechanical and only requires the `_runtime.` prefix:
 
-| 改造前 | 改造后 |
+| Before renovation | After renovation |
 | --- | --- |
 | `CaptureToRectArea()` | `_runtime.CaptureToRectArea()` |
 | `await Delay(300, ct)` / `Sleep(500)` | `await _runtime.Delay(300, ct)` / `_runtime.Sleep(500)` |
@@ -324,33 +324,33 @@ public static class GameRuntimeExtensions
 | `SystemControl.ActivateWindow()` | `_runtime.Window.Activate()` |
 | `SystemControl.IsGenshinImpactActive()` / `IsGenshinImpactMinimized()` | `_runtime.Window.IsForeground` / `_runtime.Window.IsMinimized` |
 
-### 6.2 其他 L0 静态方法
+### 6.2 Other L0 static methods
 
-| 位置 | 改法 |
+| Location | Change of law |
 | --- | --- |
-| `Bv.*`、`ResinRecognition`、`ElementRecognition`、`CameraOrientation(.FromGia).DrawDirection`、`BvFlow` | 尺度从入参的整帧截图（已归一到 1080P）推导，与 `CaptureAssetsCache` 一致；入参不是整帧时显式接收 `ISystemInfo` |
-| `BvLocator.WithRoi` | 由 `BvPage`（持有 runtime）创建时传入 `ISystemInfo` |
-| `GridParams.Templates` | 只保存 1080P 下的 ROI，在使用处按 `runtime.SystemInfo.AssetScale` 缩放。现在的类型初始化器会把首次的 AssetScale 永久固化，首次绑定前访问还会抛 `TypeInitializationException` |
-| `GameTaskManager.LoadAssetImage(feat, name)`、`RecognitionAssets` 中读 TaskContext 的重载 | 删除，调用方改用 `ISystemInfo` 或宽高重载 |
-| `AvatarRecognition` / `AvatarSpecialActions` 的静态 `AssetScale`、`AutoBossTask.LoadRecognitionObject` | 改为实例成员，或者接收 `ISystemInfo` |
-| `SystemControl.GetGenshinGameProcessNameList` | 接收 `IGameWindow?` 参数 |
-| 键鼠钩子门控（`KeyboardHook`、`MouseHook`、`MouseKeyMonitor`） | 新增 `SystemControl.IsGameForeground(IGameWindow? window)`：有窗口时看 `IsForeground`，没有时按前台进程名判断 |
-| `DpiHelper.ScaleY`、`AssertUtils`、`MaskButton`（已无调用方） | 前两者接收窗口句柄或 runtime 参数；`MaskButton` 直接删除 |
-| `Region.DoubleClick` | 两次点击之间改用 `Thread.Sleep(60)`。`Region` 属于 L0，不持有 runtime |
-| `AllConfig.OnConfigChanged` | 删除对 Runtime 的访问。改由 `MaskWindowViewModel` 订阅 `MaskWindowConfig` 的变化，并调用 `IMaskWindowDrawingBoard.ClearAll()` |
+| `Bv.*`, `ResinRecognition`, `ElementRecognition`, `CameraOrientation(.FromGia).DrawDirection`, `BvFlow` | The scale is derived from the full frame screenshot of the input parameter (normalized to 1080P), consistent with `CaptureAssetsCache`; explicitly received when the input parameter is not the entire frame `ISystemInfo` |
+| `BvLocator.WithRoi` | Passed in `ISystemInfo` when created by `BvPage` (holding runtime) |
+| `GridParams.Templates` | Only save the ROI under 1080P, and press `runtime.SystemInfo.AssetScale` to zoom where used. The current type initializer will permanently solidify the first AssetScale, and access before the first binding will throw `TypeInitializationException` |
+| Overloads of `GameTaskManager.LoadAssetImage(feat, name)`, `RecognitionAssets` that read TaskContext | Delete, the caller uses `ISystemInfo` or width and height overloads instead |
+| Static `AssetScale`, `AutoBossTask.LoadRecognitionObject` of `AvatarRecognition` / `AvatarSpecialActions` | Change to instance members, or receive `ISystemInfo` |
+| `SystemControl.GetGenshinGameProcessNameList` | Receive `IGameWindow?` parameter |
+| Keyboard and mouse hook gate control (`KeyboardHook`, `MouseHook`, `MouseKeyMonitor`) | Added `SystemControl.IsGameForeground(IGameWindow? window)`: Look at `IsForeground` when there is a window, and judge by the foreground process name when there is no window |
+| `DpiHelper.ScaleY`, `AssertUtils`, `MaskButton` (no caller) | The first two receive window handles or runtime parameters; `MaskButton` are deleted directly |
+| `Region.DoubleClick` | Use `Thread.Sleep(60)` between clicks instead. `Region` belongs to L0 and does not hold runtime |
+| `AllConfig.OnConfigChanged` | Remove access to Runtime. Instead, `MaskWindowViewModel` subscribes to the changes in `MaskWindowConfig` and calls `IMaskWindowDrawingBoard.ClearAll()` |
 
-## 7. 截图服务：从调度器拆出
+## 7. Screenshot service: removed from the scheduler
 
-### 7.1 现状
+### 7.1 Current situation
 
-- `TaskTriggerDispatcher.TakeScreenshot()` 是截图热键的唯一实现。取帧、建目录、UID 遮挡、写 PNG 都由它自己完成。
-  - 为此调度器保留了一个只给它用的私有 `GameCapture` 属性，还要读 `TaskContext` 的配置和 `SystemInfo`。
-  - 这些都和"每帧调度触发器"无关。
-- AutoFishing 的 `ScreenshotVisitor.SaveScreenshot` 复制了同一段遮挡和写盘逻辑，被关键帧截图和出错截图使用。这份副本有两个问题：
-  - **遮挡位置偏移**：输入是已归一到 1080P 的区域，比例却用 `SystemInfo.ScaleTo1080PRatio` 计算。游戏分辨率高于 1080P 时遮挡矩形偏左上，UID 会露出一部分。
-  - **读到已释放的帧**：`Clone` 和写盘都放在 `new Task(...).Start()` 里执行。`TakeScreenshot` 行为节点在下一轮会 Dispose 上一帧，后台任务可能读到已释放的 Mat；写盘异常也没有人观察。
+- `TaskTriggerDispatcher.TakeScreenshot()` is the only implementation of the screenshot hotkey. Fetching frames, creating directories, UID masking, and writing PNGs are all done by itself.
+  - For this purpose the scheduler reserves a private `GameCapture` property only for its use, and also reads the configuration of `TaskContext` and `SystemInfo`.
+  - These have nothing to do with "scheduling triggers per frame".
+- AutoFishing's `ScreenshotVisitor.SaveScreenshot` copies the same section of occlusion and disk writing logic, and is used by keyframe screenshots and error screenshots. There are two problems with this copy:
+  - **Occlusion position offset**: The input is an area that has been normalized to 1080P, but the scale is calculated using `SystemInfo.ScaleTo1080PRatio`. When the game resolution is higher than 1080P, the occlusion rectangle is tilted to the upper left and part of the UID will be exposed.
+  - **Reading the released frame**: `Clone` and writing to disk are both executed in `new Task(...).Start()`. `TakeScreenshot` The behavior node will Dispose the previous frame in the next round, and the background task may read the released Mat; no one will observe the disk writing exception.
 
-### 7.2 设计
+### 7.2 Design
 
 ```csharp
 /// <summary>
@@ -370,24 +370,24 @@ public sealed class GameScreenshotService(AllConfig config, ILogger<GameScreensh
 }
 ```
 
-- UID 遮挡沿用现有的遮挡矩形，只把比例改为按帧自身尺寸计算：`Math.Min(frame.Width / 1920d, frame.Height / 1080d)`。
-  - 原始分辨率帧和归一到 1080P 的帧都适用，不再依赖 `SystemInfo`。
-- 复制在调用线程上同步完成，后台任务只负责写盘，并在任务内捕获异常、记录日志。
-- 目录 `log\screenshot\`、文件名规则、遮挡开关 `CommonConfig.ScreenshotUidCoverEnabled` 都只在这里出现一次。
-- 注册为 DI 单例：`services.AddSingleton<GameScreenshotService>()`。
+- UID occlusion uses the existing occlusion rectangle, but changes the proportion to be calculated based on the size of the frame itself: `Math.Min(frame.Width / 1920d, frame.Height / 1080d)`.
+  - Applies to both native resolution frames and frames normalized to 1080P, no longer dependent on `SystemInfo`.
+- Copying is completed synchronously on the calling thread. The background task is only responsible for writing to disk, catching exceptions and recording logs within the task.
+- Directory `log\screenshot\`, file name rule, occlusion switch `CommonConfig.ScreenshotUidCoverEnabled` all appear here only once.
+- Registered as DI singleton: `services.AddSingleton<GameScreenshotService>()`.
 
-| 调用方 | 改造前 | 改造后 |
+| Caller | Before transformation | After transformation |
 | --- | --- | --- |
-| 截图热键（`HotKeyPageViewModel`） | `_taskTriggerDispatcher.TakeScreenshot()` | `if (_runtimeService.Current is { } runtime) _screenshots.SaveCurrentFrame(runtime);`，截图器未启动时提示 |
-| AutoFishing 关键帧截图（`ScreenshotVisitor`） | 静态 `ScreenshotVisitor.SaveScreenshot(region, name)` | 构造函数接收 `GameScreenshotService`，调用 `Save(region.SrcMat, name)` |
-| AutoFishing 出错截图（`GetFishBoxArea`、`Fishing` 等行为节点） | 同上 | 同上。服务随 `AutoFishingTask` 的构造函数传入，与 runtime 一样由创建方提供 |
+| Screenshot hotkey (`HotKeyPageViewModel`) | `_taskTriggerDispatcher.TakeScreenshot()` | `if (_runtimeService.Current is { } runtime) _screenshots.SaveCurrentFrame(runtime);`, prompt when the screenshot maker is not started |
+| AutoFishing keyframe screenshot (`ScreenshotVisitor`) | Static `ScreenshotVisitor.SaveScreenshot(region, name)` | Constructor receives `GameScreenshotService`, calls `Save(region.SrcMat, name)` |
+| AutoFishing error screenshots (behavior nodes such as `GetFishBoxArea`, `Fishing`, etc.) | Same as above | Same as above. The service is passed in with the constructor of `AutoFishingTask` and is provided by the creator like runtime |
 
-- `TaskTriggerDispatcher` 删除 `TakeScreenshot()` 和私有的 `GameCapture` 属性，不再依赖截图相关的配置。
-- 每帧采集（Tick 中的 `runtime.Capture.Capture()`）是调度器的本职工作，保留在调度器中。
-- 触发器不保存截图：`AutoFishingTrigger` 的参数里 `SaveScreenshotOnKeyTick` 恒为 false。所以调度器和 `CreateTriggers` 都不需要这个服务。
-- 层次：服务只依赖 `AllConfig`、日志和 L2 的 `GameRuntime` 参数，归入 L3。L5 的热键和 L3 的任务都可以使用它，依赖方向不变。
+- `TaskTriggerDispatcher` Delete `TakeScreenshot()` and private `GameCapture` properties and no longer rely on screenshot-related configurations.
+- Each frame acquisition (`runtime.Capture.Capture()` in Tick) is the job of the scheduler and is retained in the scheduler.
+- The trigger does not save screenshots: `SaveScreenshotOnKeyTick` in the parameter of `AutoFishingTrigger` is always false. So neither the scheduler nor `CreateTriggers` need this service.
+- Level: The service only relies on `AllConfig`, logs and `GameRuntime` parameters of L2, and is classified into L3. It can be used by L5 hotkeys and L3 tasks, and the dependency direction remains unchanged.
 
-## 8. 生命周期
+## 8. Life cycle
 
 ```text
 绑定  Provider：new SystemInfo(viewport)（分辨率不合规时在这里失败）→ 启动截图器 → new GameRuntime
@@ -396,222 +396,222 @@ public sealed class GameScreenshotService(AllConfig config, ILogger<GameScreensh
               → 释放输入 → 清空遮罩 → runtime.Dispose() → Stopped
 ```
 
-- 运行期对象在 runtime 结束后的下一次截图或等待时抛 `NormalEndException("游戏运行环境已停止")`，由 TaskRunner 按正常中断收尾。
-- "取消信号发出后立即释放截图器"这个既有的释放竞态保持不变，本次不处理，与 task-trigger-dispatcher-di.md 第 5 节的结论一致。
+- The runtime object throws `NormalEndException("游戏运行环境已停止")` during the next screenshot or wait after the runtime ends, and the TaskRunner ends it with a normal interrupt.
+- The existing release race condition of "release the screenshotter immediately after the cancellation signal is sent" remains unchanged and will not be handled this time, which is consistent with the conclusion in section 5 of task-trigger-dispatcher-di.md.
 
-## 9. 迁移步骤
+## 9. Migration steps
 
-每一步结束时都能通过编译。旧 API 一直保留到 P4 才删除。
+Compilation passes at the end of each step. The old API was retained until P4 when it was removed.
 
-**P0 基础（行为不变，可以单独合入）**
+**P0 base (behavior unchanged, can be merged separately)**
 
-1. `ISystemInfo` / `SystemInfo` 增加 `DpiScale`，同步 `FakeSystemInfo`。
-2. `GameRuntime` 增加 `SystemInfo` 和 `Stopping`；两个 Provider 改为先构建 `SystemInfo`。
-3. `GameRuntimeService`：`StartAsync` 返回 runtime；`StopCurrent` 先调用 `SignalStopping`。过渡期 `TaskContext.Bind` 改为直接引用 `runtime.SystemInfo`，避免同时存在两份。
-4. 注册 `AllConfig`；删除 `ConfigService.Read` 中的静态赋值。
-5. 新增 `GameRuntimeExtensions`。过渡期 TaskControl 的旧静态方法转发到 `TaskContext.Instance().Runtime!` 上的扩展方法。
-6. 给 `TaskContext` 标上 `[Obsolete]`，剩余调用点会以 CS0618 警告的形式全部列出。
+1. `ISystemInfo` / `SystemInfo` increases by `DpiScale` and synchronizes with `FakeSystemInfo`.
+2. `GameRuntime` adds `SystemInfo` and `Stopping`; the two Providers are changed to build `SystemInfo` first.
+3. `GameRuntimeService`: `StartAsync` returns to runtime; `StopCurrent` calls `SignalStopping` first. During the transition period, `TaskContext.Bind` is changed to directly quote `runtime.SystemInfo` to avoid having two copies at the same time.
+4. Register `AllConfig`; delete the static assignment in `ConfigService.Read`.
+5. Added `GameRuntimeExtensions`. The old static methods of the transitional TaskControl are forwarded to the extension methods on `TaskContext.Instance().Runtime!`.
+6. Mark `TaskContext` with `[Obsolete]`, and the remaining call points will be listed in the form of CS0618 warning.
 
-**P1 交付点**：
-- `TaskRunner` / `StartGameTask` / `RunSoloTaskAsync` 及其调用方（29 处，11 个文件）；
+**P1 Delivery Point**:
+- `TaskRunner` / `StartGameTask` / `RunSoloTaskAsync` and their callers (29 places, 11 files);
 - `TaskTriggerDispatcher` / `CreateTriggers` / `CaptureContent`；
 - `ScriptProject` / `EngineExtend` / `ScriptGroupProject`；
-- 热键入口；Pulonia 租约；
-- 截图服务（第 7 节）：注册 `GameScreenshotService`，截图热键改为调用它，删除调度器的 `TakeScreenshot()`。
+- Hotkey entry; Pulonia lease;
+- Screenshot service (Section 7): Registered `GameScreenshotService`, screenshot hotkey changed to invoke it, removed scheduler's `TakeScreenshot()`.
 
-**P2 运行期业务**：按目录分批，每批都要编译通过。
-- 顺序为 `Common/Job` → `AutoFight` → `AutoPathing` / `AutoTrackPath` → `AutoDomain` / `AutoBoss` / `AutoLeyLineOutcrop` / `AutoStygianOnslaught` → 各触发器 → 其余任务 → 脚本宿主。
-- 处理 `AutoFishing` 时，把 `ScreenshotVisitor` 和出错截图一并改用 `GameScreenshotService`，并删除 `ScreenshotVisitor.SaveScreenshot`。
+**P2 runtime business**: divided into batches according to directory, and each batch must be compiled and passed.
+- The order is `Common/Job` → `AutoFight` → `AutoPathing` / `AutoTrackPath` → `AutoDomain` / `AutoBoss` / `AutoLeyLineOutcrop` / `AutoStygianOnslaught` → each trigger → remaining tasks → script host.
+- When processing `AutoFishing`, replace `ScreenshotVisitor` and the error screenshot with `GameScreenshotService`, and delete `ScreenshotVisitor.SaveScreenshot`.
 
-**P3 进程级**：ViewModel、View、Service、Recorder、遮罩。
+**P3 process level**: ViewModel, View, Service, Recorder, Mask.
 
-**P4 收尾**：
-- 按 6.2 节处理 L0 静态方法。
-- 删除 TaskControl 的旧运行期静态方法、`GameCaptureRegion` 的静态点击方法、`TaskContext`、`BaseAssets<T>`。
-- 运行 `dotnet build BetterGenshinImpact.sln -c Debug`。
+**P4 Ending**:
+- Handle L0 static methods as per Section 6.2.
+- Removed old runtime static methods of TaskControl, static click methods of `GameCaptureRegion`, `TaskContext`, `BaseAssets<T>`.
+- Run `dotnet build BetterGenshinImpact.sln -c Debug`.
 
-替换对照：
+Replacement control:
 
-| 旧写法 | 运行期对象（L3） | 进程级对象（L4/L5） |
+| Old way of writing | Runtime objects (L3) | Process level objects (L4/L5) |
 | --- | --- | --- |
-| `TaskContext.Instance().Runtime` | `_runtime` | `_runtimeService.Current`（需判空） |
-| `.IsInitialized` | 删除；收尾代码改用 `!_runtime.Stopping.IsCancellationRequested` | `_runtimeService.IsRunning` |
+| `TaskContext.Instance().Runtime` | `_runtime` | `_runtimeService.Current` (Need to call short) |
+| `.IsInitialized` | Delete; use the closing code instead `!_runtime.Stopping.IsCancellationRequested` | `_runtimeService.IsRunning` |
 | `.GameHandle` | `_runtime.Window.Handle` | `_runtimeService.Current?.Window.Handle` |
 | `.DpiScale` / `.SystemInfo.X` | `_runtime.SystemInfo.DpiScale` / `.X` | `Current?.SystemInfo…` |
-| `.Config.X` | `_config.X`（由创建方传入） | `_config.X`（注入） |
+| `.Config.X` | `_config.X` (passed in by the creator) | `_config.X` (injected) |
 
-## 10. 行为变化
+## 10. Behavioral changes
 
-1. **进程级对象中"未绑定"就等于"没有游戏"**，不再沿用上一次的句柄、DPI 和 SystemInfo。
-   - 受影响的地方：HtmlMaskWindow 的定位与还焦点、MaskWindowViewModel 的 1080P 比例和 FPS 进程号、CustomHtmlMaskService。
-   - 停止截图器后遮罩本来就会隐藏，用户基本感觉不到。
-2. **键鼠钩子类热键**的"游戏在前台"判断：有运行环境时看 `Window.IsForeground`，没有时按前台进程名判断。
-   - 原来的行为：首次启动截图器之前恒为 false，停止之后沿用旧句柄。
-3. **热键直接触发的 TpTask / ChooseFOptionTask / PathRecorder**：
-   - 截图器未启动时给出提示并返回。原来会在字段初始化时抛 NRE。
-   - 运行中会随截图器停止而取消。原来用的是 `CancellationToken.None`。
-4. **截图器停止后**，任务的下一次截图按正常中断结束。原来抛 `InvalidOperationException("截图器未初始化!")`，被记为任务执行异常。
-5. **`StartGameTask` 启动失败**时直接结束任务。原来在 `waitForMainUi` 的循环里一直空转，直到被取消。
-6. **`waitForMainUi`** 由调用方显式传入；`Region.DoubleClick` 两次点击之间不再检查暂停和焦点。
-7. **AutoFishing 截图的 UID 遮挡**：游戏分辨率高于 1080P 时位置恢复正确。原来遮挡矩形偏移，会露出部分 UID。
-8. **截图写盘**：
-   - 热键截图改为后台写盘，热键回调不再等待 PNG 编码。
-   - 所有截图都在返回前完成复制，不会再读到已释放的帧。
-   - 写盘失败会记录日志。
+1. **"Unbound" in process-level objects means "no game"**, and the last handle, DPI and SystemInfo will no longer be used.
+   - Affected areas: HtmlMaskWindow's positioning and focus, MaskWindowViewModel's 1080P ratio and FPS process number, CustomHtmlMaskService.
+   - After stopping the screenshot maker, the mask will be hidden, and the user will basically not feel it.
+2. "Game in the foreground" judgment for **Keyboard and Mouse Hook Hotkeys**: Look at `Window.IsForeground` when there is a running environment, and judge by the foreground process name when there is not.
+   - Original behavior: Always false before starting the screenshotter for the first time, and using the old handle after stopping it.
+3. **TpTask/ChooseFOptionTask/PathRecorder triggered directly by hotkeys**:
+   - Prompt and return when screenshotter is not started. Originally an NRE would be thrown during field initialization.
+   - It will be canceled when the screenshot maker stops while running. Originally, `CancellationToken.None` was used.
+4. **After the screenshot maker is stopped**, the next screenshot of the task ends with a normal interruption. It turns out that `InvalidOperationException("截图器未初始化!")` is thrown and is recorded as a task execution exception.
+5. If **`StartGameTask` fails to start**, the task will be ended directly. It turns out that it keeps idling in the `waitForMainUi` loop until it is cancelled.
+6. **`waitForMainUi`** is passed in explicitly by the caller; `Region.DoubleClick` Pause and focus are no longer checked between two clicks.
+7. **UID occlusion in AutoFishing screenshots**: The position is restored correctly when the game resolution is higher than 1080P. It turns out that the offset of the blocking rectangle will expose part of the UID.
+8. **Screenshot and write to disk**:
+   - Hotkey screenshots are changed to background writing to disk, and hotkey callbacks no longer wait for PNG encoding.
+   - All screenshots are copied before returning, and released frames will no longer be read.
+   - A log will be recorded if disk writing fails.
 
-## 11. 风险
+## 11. Risks
 
-| 风险 | 对策 |
+| Risks | Countermeasures |
 | --- | --- |
-| 脚本 API 兼容：JS 直接 new 的宿主类型，以及可能被脚本调用的 `GameCaptureRegion.GameRegion*` 静态方法 | 用工厂对象 + 同名 JS 构造函数保持写法不变（4.3）。实施前需要对照脚本仓库，核对这些静态方法的实际用法 |
-| 跨运行或跨绑定的静态缓存 | 6.2 节逐项列出。全部改为实例成员或参数之后，才能删除 `TaskContext` |
-| 退役触发器持有旧 runtime | 约束 `OnDisabled` 只做清理（4.2）。代码评审时重点检查 |
-| DI 环 | 由调度器上报，规则见 4.6。实施时以容器构建是否通过为准 |
-| 手动选窗：分辨率校验提前到 `AttachTo` | 需要核对 HomePageViewModel 是否在这里捕获异常并给出提示 |
+| Script API compatibility: JS direct new host type, and `GameCaptureRegion.GameRegion*` static methods that may be called by scripts | Use factory objects + JS constructors with the same name to keep the writing method unchanged (4.3). Before implementation, you need to check the actual usage of these static methods against the script warehouse |
+| Static caching across runs or across bindings | Itemized in Section 6.2. Only after changing all to instance members or parameters can you delete `TaskContext` |
+| Retirement trigger holds old runtime | Constraint `OnDisabled` Do cleanup only (4.2). Key checks during code review |
+| DI ring | Reported by the scheduler, see 4.6 for rules. The implementation is based on whether the container build passes |
+| Manual window selection: Resolution verification reaches `AttachTo` in advance | Need to check whether HomePageViewModel catches the exception here and gives a prompt |
 
-## 12. 不在本次范围
+## 12. Not within this scope
 
-- **InputHub（642 处）**：运行期代码已经可以直接使用 `_runtime.Input`，但 InputHub 静态入口的收敛另行安排。`SimulateKeyHelper` 的键位读取跟着一起处理。
-- **`RunnerContext` 单例**：包括暂停状态、拾取计数、`CombatScenes` 缓存。
-- **DI 化**：`TaskRunner` / `TaskSemaphore` 进入 DI，以及配置静态根 `ConfigService.Config` 的最终下线。
-- **停止协调**：停止时等待在途任务和 Tick 退出后再释放资源。
-- **第 14 节的 DI 改进项**：不排入 P0~P4；后续独立实施，进度见第 14 节。
+- **InputHub (at 642)**: Runtime code can already use `_runtime.Input` directly, but the convergence of the InputHub static entry will be arranged separately. The key reading of `SimulateKeyHelper` will be processed together.
+- **`RunnerContext` Singleton**: includes pause status, pickup count, `CombatScenes` cache.
+- **DI-ization**: `TaskRunner` / `TaskSemaphore` entering DI, and final offline configuration of static root `ConfigService.Config`.
+- **Stop Coordination**: When stopping, wait for in-progress tasks and Ticks to exit before releasing resources.
+- **DI improvement items in Section 14**: Not ranked in P0~P4; will be implemented independently in the future, see Section 14 for progress.
 
-## 13. 决策记录
+## 13. Decision Record
 
-| 议题 | 决定 | 原因 |
+| Issue | Decision | Reason |
 | --- | --- | --- |
-| GameRuntime 是否持有配置 | 不持有 | 两者生命周期不同；放进去会让 runtime 变成服务袋 |
-| 运行期对象如何拿到运行环境 | 构造函数参数 | 依赖可见；单元测试可以用假的 Window / Capture 构造 runtime |
-| 如何判断"我的环境已结束" | `GameRuntime.Stopping` | 只看自己持有的 runtime，取代与全局"当前"做比对 |
-| 绑定到 runtime 的操作放在哪里 | 定义为 `GameRuntime` 的扩展方法 | 调用点只需机械替换；`GameRuntime` 本身保持纯组合 |
-| DpiScale 放在哪里 | `ISystemInfo` | SystemInfo 本来就是 Viewport 的绑定快照，语义与原来一致 |
-| SystemInfo 由谁构建 | Provider，在启动截图器之前 | 分辨率不合规时尽早失败，不需要回滚 |
-| 任务何时构造 | 拿到 runtime 之后，通过工厂委托 | 构造期不会再读到上一次绑定的旧值 |
-| 是否用 AsyncLocal 等环境上下文 | 不采用 | 本质是隐式单例，依赖仍然看不见 |
-| 是否引入 DI Scope / 任务工厂服务 | 不采用 | 任务一直是 new 出来的，显式传参最简单 |
-| 截图服务是否依赖 GameRuntimeService | 不依赖，运行环境或帧由调用方传入 | 可以被任何层注入，不会形成 DI 环；也符合"运行期对象不查询当前环境"的不变量 |
-| UID 遮挡比例怎么算 | 按帧自身尺寸计算 | 原始帧和 1080P 归一帧都适用，不依赖 `SystemInfo`；顺带修正 AutoFishing 在高分辨率下的偏移 |
-| 每帧采集是否一并拆出 | 不拆，留在调度器 | 这是调度器的本职工作；拆出去只会多一层转发 |
+| Whether GameRuntime holds the configuration | No | The life cycles of the two are different; putting it in will turn the runtime into a service bag |
+| How runtime objects get the running environment | Constructor parameters | Dependencies are visible; unit tests can use fake Window / Capture to construct runtime |
+| How to judge "My environment has ended" | `GameRuntime.Stopping` | Only look at the runtime you hold, instead of comparing it with the global "current" |
+| Where to put the operations bound to the runtime | Extension method defined as `GameRuntime` | The call point only needs to be mechanically replaced; `GameRuntime` itself remains pure composition |
+| Where to place DpiScale | `ISystemInfo` | SystemInfo is originally the binding snapshot of Viewport, and its semantics are consistent with the original |
+| SystemInfo built by | Provider, before starting the screenshotter | Fail early on resolution non-compliance, no rollback required |
+| When the task is constructed | After getting the runtime, through the factory delegate | The old value bound last time will not be read during the construction period |
+| Whether to use environmental context such as AsyncLocal | Not used | Essentially an implicit singleton, dependencies are still invisible |
+| Whether to introduce DI Scope / task factory service | Not used | Tasks are always new, and explicit parameter passing is the easiest |
+| Whether the screenshot service depends on GameRuntimeService | No dependence, the running environment or frame is passed in by the caller | Can be injected by any layer and will not form a DI loop; it also conforms to the invariant of "runtime objects do not query the current environment" |
+| How to calculate UID occlusion ratio | Calculated based on frame size | Applicable to both original frame and 1080P normalized frame, does not depend on `SystemInfo`; incidentally corrects the offset of AutoFishing at high resolution |
+| Whether to remove each frame collected together | Do not remove it, keep it in the scheduler | This is the scheduler's job; removing it will only add one more layer of forwarding |
 
-## 14. DI 体系改进与实施进度（P0~P4 之外）
+## 14. DI system improvement and implementation progress (except P0~P4)
 
-这一节记录梳理整套 DI 时发现的问题，以及 P0~P4 之后的独立改造进度。编号在各小节之间连续。2026-10-18 已完成第 1、2 项，以及第 4 项的实例一致性改造；第 3 项按决定保留现状。`I18nService` 原本就只有一个实例，允许在启动阶段创建后把同一个对象注册进 DI，不再要求迁移创建入口。通知服务对配置的订阅方向仍属于第 11 项，后续方案见 14.8。
+This section records the problems discovered when sorting out the entire set of DI, as well as the independent transformation progress after P0~P4. Numbering continues between sections. 2026-10-18 Items 1, 2, and the instance consistency transformation of item 4 have been completed; item 3 will retain the status quo as decided. `I18nService` Originally there was only one instance, allowing the same object to be registered into DI after creation during the startup phase, without requiring migration to create an entry. The subscription direction of the notification service to the configuration still belongs to item 11. See 14.8 for subsequent solutions.
 
-### 14.1 容器配置
+### 14.1 Container configuration
 
-| # | 问题 | 状态 | 当前实现 | 后续建议 |
+| # | Issues | Status | Current Implementation | Follow-up Suggestions |
 | --- | --- | --- | --- | --- |
-| 1 | 构建时不做校验 | 已完成 | `App` 调用 `UseDefaultServiceProvider`，在 `#if DEBUG` 中开启 `ValidateOnBuild` / `ValidateScopes`，不再依赖环境名是否为 Development | 校验只检查容器可见的构造函数依赖，不执行服务构造函数，也不进入 lambda 工厂或 `App.GetService` 调用。非 Debug 构建中的回调为空，不开启这两个选项 |
-| 2 | 重复注册导航服务 | 已完成 | `INavigationService` 只保留一处 `AddSingleton<INavigationService, NavigationService>()` | 此项已关闭 |
-| 3 | 注册阶段带有副作用 | 保留现状，不排期 | `ConfigureServices` 里会读写配置、准备推理运行库、切换界面语言，而 `_host` 是静态字段，类型初始化时就会执行这些操作 | 保留当前初始化位置和顺序；其他 DI 改造不以拆分这一阶段为前提 |
-| 4 | 同一类型的实例不一致 | 已完成 | `TaskSettingsPageViewModel` 改为构造注入 `OneDragonFlowViewModel`，与一条龙页面共享 `AddView` 注册的单例；`NotificationService` 删除静态缓存和构造函数赋值，`Instance()` 只转发到容器，托管服务注册也复用该单例。`I18nService` 的私有构造函数和静态 `Instance` 保证唯一创建，`AddSingleton(i18nService)` 注册的就是这个对象 | 以实例一致、所有权明确为准，不要求所有对象都必须由容器构造。`NotificationService` 由容器创建和管理；`I18nService` 保留为启动阶段创建的进程单例，容器提供同一实例。具体边界见 14.8 |
+| 1 | No verification when building | Completed | `App` calls `UseDefaultServiceProvider`, opens `ValidateOnBuild` / `ValidateScopes` in `#if DEBUG`, and no longer relies on whether the environment name is Development | The verification only checks the constructor dependencies visible to the container, does not execute the service constructor, and does not enter the lambda factory or call `App.GetService`. The callback in non-Debug builds is empty and these two options are not enabled |
+| 2 | Repeated registration for navigation service | Completed | `INavigationService` Only one place reserved `AddSingleton<INavigationService, NavigationService>()` | This item has been closed |
+| 3 | The registration phase has side effects | Keep the status quo and do not schedule | `ConfigureServices` will read and write configurations, prepare the inference runtime, and switch the interface language, while `_host` is a static field, and these operations will be performed when the type is initialized | Retain the current initialization position and order; other DI transformations are not based on splitting this stage |
+| 4 | Instances of the same type are inconsistent | Completed | `TaskSettingsPageViewModel` Change to constructor injection `OneDragonFlowViewModel`, share the registered singleton of `AddView` with the one-stop page; `NotificationService` Delete the static cache and constructor assignment, `Instance()` only forward to the container, and the managed service registration also reuses the singleton. `I18nService`’s private constructor and static `Instance` guarantee unique creation, and `AddSingleton(i18nService)` registers this object | Subject to consistent instances and clear ownership, it is not required that all objects must be constructed by the container. `NotificationService` Created and managed by the container; `I18nService` The process singleton created for the startup phase is retained and the container provides the same instance. For specific boundaries, see 14.8 |
 
-### 14.2 服务定位
+### 14.2 Service positioning
 
-当前 `App.GetService` 调用共 58 处，分布在 45 个 C# 文件中（2026-10-18，统计 `BetterGenshinImpact` 目录，排除整行注释，包含本次新增的通知服务静态转发入口）。
+There are currently 58 `App.GetService` calls, distributed in 45 C# files (2026-10-18, statistics `BetterGenshinImpact` directory, excluding the entire line of comments, including this new notification service static forwarding entry).
 
-| # | 问题 | 现状 | 建议 |
+| # | Problem | Current Situation | Suggestions |
 | --- | --- | --- | --- |
-| 5 | 业务代码向 ViewModel 取数据 | JS `Dispatcher`、`Genshin`、`OneDragonTaskItem` 共 5 处通过 `App.GetService<TaskSettingsPageViewModel>()` 调用 `GetFightStrategy` 等业务判断；`FishingHandler` 原有的无效判空已随 TaskContext 迁移移除。另外，`InstanceService` 会调用 `HomePageViewModel.HandleActivation`，`ApplicationHostService` 会调用 `ScriptControlViewModel`，都是服务反向依赖 ViewModel | 把这些业务逻辑抽成服务（例如战斗策略解析、命令行激活），ViewModel 和业务代码都依赖这个服务，依赖方向回到 View → ViewModel → Service。ViewModel 之间互相获取属于同一层内部，优先级低；第 4 项的一条龙实例收敛没有消除这些业务依赖 |
-| 6 | 为了延迟解析而注入 `IServiceProvider` | `ChildSessionService` 用它获取 transient 的 `ChildSessionWindow`；`RelativeMouseMessageHandler` 用它获取 `ChildSessionService` | 分别改为 `Func<ChildSessionWindow>`（与 `MaskWindow`、`CloudWebHostWindow` 的做法一致）和 `Lazy<ChildSessionService>`，依赖关系在构造函数上一目了然 |
-| 7 | 打破循环依赖的方式不统一 | 目前有四种：可写的委托属性（`WebPageRuntimeProvider.StopCaptureBeforeCloseAsync = StopAsync`）、事件（`UiTaskStopTickEvent`）、lambda 延迟解析（`InferenceBenchmarkCoordinator`）、注入 `IServiceProvider` | 统一为"下层发事件，上层订阅"。例如 Provider 暴露宿主关闭事件，由 `GameRuntimeService` 订阅，做法与 `UiTaskStopTickEvent` 一致，同时去掉可写的委托属性 |
+| 5 | The business code fetches data from the ViewModel | JS `Dispatcher`, `Genshin`, `OneDragonTaskItem`. A total of 5 business judgments are passed through `App.GetService<TaskSettingsPageViewModel>()` calling `GetFightStrategy`; `FishingHandler` The original invalid judgment has been removed with the migration of TaskContext. In addition, `InstanceService` will call `HomePageViewModel.HandleActivation`, and `ApplicationHostService` will call `ScriptControlViewModel`, all services are reversely dependent on ViewModel | Extract these business logic into services (such as combat strategy analysis, command line activation). Both ViewModel and business code depend on this service, and the dependence direction goes back to View → ViewModel → Service. The mutual acquisition between ViewModels belongs to the same layer and has low priority; the one-stop instance convergence of item 4 does not eliminate these business dependencies |
+| 6 | Inject `IServiceProvider` in order to delay parsing | `ChildSessionService` use it to obtain transient `ChildSessionWindow`; `RelativeMouseMessageHandler` use it to obtain `ChildSessionService` | Change to `Func<ChildSessionWindow>` (consistent with `MaskWindow` and `CloudWebHostWindow`) and `Lazy<ChildSessionService>` respectively. The dependency relationship is clear at a glance on the constructor |
+| 7 | The ways to break circular dependencies are not uniform | There are currently four types: writable delegate attributes (`WebPageRuntimeProvider.StopCaptureBeforeCloseAsync = StopAsync`), events (`UiTaskStopTickEvent`), lambda delayed parsing (`InferenceBenchmarkCoordinator`), injection `IServiceProvider` | unified as "the lower layer sends events and the upper layer subscribes". For example, Provider exposes the host shutdown event, which is subscribed by `GameRuntimeService`. The method is consistent with `UiTaskStopTickEvent`, and the writable delegate attribute is removed at the same time |
 
-### 14.3 静态入口分级
+### 14.3 Static entry classification
 
-静态入口不必一律消除，按状态的性质分三类处理。本设计处理的 `TaskContext` 属于第三类。
+Static entries do not have to be eliminated all, and they are divided into three categories according to the nature of the state. The `TaskContext` dealt with in this design belongs to the third category.
 
-| 类别 | 例子（引用数） | 建议 |
+| Categories | Examples (number of citations) | Suggestions |
 | --- | --- | --- |
-| 环境性横切：没有业务状态，调用方不关心具体实例 | `App.GetLogger`（84）、`Notify.Event`（33）、`I18nService.Instance`、获取 `IStringLocalizer`、`WeakReferenceMessenger` | 可以继续作为静态入口。DI 创建的类改为构造注入，new 出来的类继续用静态入口；I18n 的唯一实例由启动阶段创建并注册，见 14.8 |
-| 重资源单例：状态是模型或缓存，与某一次运行无关 | `OcrFactory.Paddle` 等（67）、`YoloManager`、`ScriptRepoUpdater` | 静态入口可以保留；新代码注入接口，方便测试时替换 |
-| 生命周期敏感：状态属于某一次绑定或某一次运行 | `InputHub`（642）、`RunnerContext`（66）、`TaskControl.TaskSemaphore`、`ChatUiHotkeyGuard`、`HtmlMaskWindow.CloseAll`、`PictureInPictureService`、`TaskTriggerDispatcher.Instance()` | 需要收敛：要么随 runtime 或运行显式传递，要么收进 DI 单例、由编排层驱动 |
+| Environmental cross-cutting: there is no business state, the caller does not care about the specific instance | `App.GetLogger`(84), `Notify.Event`(33), `I18nService.Instance`, get `IStringLocalizer`, `WeakReferenceMessenger` | can continue to be used as a static entry. Classes created by DI are changed to constructor injection, and classes created by new continue to use static entries; the only instance of I18n is created and registered during the startup phase, see 14.8 |
+| Resource-heavy singleton: the state is the model or cache, which has nothing to do with a certain run | `OcrFactory.Paddle`, etc. (67), `YoloManager`, `ScriptRepoUpdater` | Static entries can be retained; new code injection interface is convenient for replacement during testing |
+| Life cycle sensitive: the state belongs to a certain binding or a certain run | `InputHub` (642), `RunnerContext` (66), `TaskControl.TaskSemaphore`, `ChatUiHotkeyGuard`, `HtmlMaskWindow.CloseAll`, `PictureInPictureService`, `TaskTriggerDispatcher.Instance()` | Needs convergence: either passed explicitly with the runtime or operation, or included in the DI singleton and driven by the orchestration layer |
 
-### 14.4 生命周期建模
+### 14.4 Life cycle modeling
 
-| # | 问题 | 现状 | 建议 |
+| # | Problem | Current Situation | Suggestions |
 | --- | --- | --- | --- |
-| 8 | "一次运行"没有对应的对象 | `RunnerContext` 保存暂停状态、拾取暂停计数、`CombatScenes` 缓存、`IsContinuousRunGroup`、当前脚本项目，却是一个进程单例，靠每次运行前后调用 `Clear()` 重置 | `TaskRunner` 每次运行时创建一个运行对象，和 runtime 一起交给 action。做法与本设计显式传递 runtime 一致，适合在本设计落地后进行 |
-| 9 | `TaskRunner` 不在 DI 中 | 共 29 处 `new TaskRunner()`。它内部用 `App.GetService` 获取 `TaskStopService` 和 `GameRuntimeService`。全局任务锁是静态字段 `TaskControl.TaskSemaphore`，被调度器、Pulonia、推理基准直接引用 | 把 `TaskRunner` 注册为 DI 单例，持有任务锁、`TaskStopService` 和 `GameRuntimeService`，调用方改为注入。任务锁不再是静态字段 |
-| 10 | 脚本宿主的创建不在 DI 中 | `EngineExtend.InitHost` 是静态方法，宿主需要的进程级服务（调度器、配置、截图服务）只能靠参数层层传入或服务定位获得 | 改为 DI 单例的宿主工厂：进程级服务通过构造函数注入，`Create(engine, runtime, ct)` 只接收每次执行时才有的参数。"进程级依赖注入、运行期对象传参"这个模式同样适用于 `CreateTriggers`，触发器的依赖继续增多时改为工厂服务 |
+| 8 | "One run" has no corresponding object | `RunnerContext` Save pause status, pick up pause count, `CombatScenes` cache, `IsContinuousRunGroup`, and the current script project, but it is a process singleton, relying on calling `Clear()` reset before and after each run | `TaskRunner` Create a running object each time it runs, and hand it to the action together with the runtime. The approach is consistent with this design of explicitly passing runtime, and is suitable for implementation after this design is implemented |
+| 9 | `TaskRunner` not in DI | 29 `new TaskRunner()` in total. It uses `App.GetService` internally to get `TaskStopService` and `GameRuntimeService`. The global task lock is a static field `TaskControl.TaskSemaphore`, which is directly referenced by the scheduler, Pulonia, and inference benchmark | Register `TaskRunner` as a DI singleton, holding task locks, `TaskStopService` and `GameRuntimeService`, and the caller injects it instead. Task locks are no longer static fields |
+| 10 | The creation of the script host is not in DI | `EngineExtend.InitHost` is a static method. The process-level services (scheduler, configuration, screenshot service) required by the host can only be obtained by passing parameters layer by layer or service location | Change to DI singleton host factory: process-level services are injected through the constructor, `Create(engine, runtime, ct)` only receives parameters that are available for each execution. The "process-level dependency injection, runtime object parameter passing" model is also applicable to `CreateTriggers`. When the dependency of the trigger continues to increase, it will be changed to a factory service |
 
-不建议用 DI Scope 来表示"一次绑定"或"一次运行"：
-- 任务一直是 new 出来的，Scope 不会给它们注入依赖；
-- 要用 Scope，就得把任务注册进容器，与现状差距太大。
+It is not recommended to use DI Scope to mean "bind once" or "run once":
+- Tasks are always new, and Scope will not inject dependencies into them;
+- To use Scope, you have to register the task into the container, which is very different from the current situation.
 
-### 14.5 配置
+### 14.5 Configuration
 
-| # | 问题 | 现状 | 建议 |
+| # | Problem | Current Situation | Suggestions |
 | --- | --- | --- | --- |
-| 11 | 配置对象反过来调用服务 | `AllConfig.OnNotificationPropertyChanged` 仍调用 `NotificationService.Instance().RefreshNotifiers()`；第 4 项只是把静态入口改为容器转发，没有移除配置对服务的反向调用。`OnConfigChanged` 清空遮罩的逻辑已移出（见 6.2） | 由服务订阅自己关心的配置段，`AllConfig` 只负责"有变更就保存"；订阅放在服务启动阶段，停止或释放时解除 |
-| 12 | 多账号拆分配置的前提 | 所有实例共用一份 `User/config.json`（game-runtime.md 第 15 节） | 等所有配置读取都改为通过 DI 获取 `AllConfig` 后，按实例拆分配置只需要改注册的地方。这也是第 5 节第三行（静态代码读取配置）值得继续收敛的原因。注：[实例、账户与路线 CD 统筹设计第 7 节](instance-account-model.md#7-配置)已决定不按实例或账户拆分 `config.json`，按账户区分的设置改用 Pulonia 计划和设置方案 |
+| 11 | The configuration object in turn calls the service | `AllConfig.OnNotificationPropertyChanged` still calls `NotificationService.Instance().RefreshNotifiers()`; item 4 only changes the static entry to container forwarding, but does not remove the configuration's reverse call to the service. `OnConfigChanged` The logic of clearing the mask has been moved out (see 6.2) | The service subscribes to the configuration segment it cares about, `AllConfig` is only responsible for "saving any changes"; the subscription is placed in the service startup phase and is released when it is stopped or released |
+| 12 | Prerequisites for multi-account split configuration | All instances share a copy of `User/config.json` (game-runtime.md Section 15) | After all configuration reads are changed to obtain `AllConfig` through DI, splitting the configuration by instance only requires changing the registration location. This is also why the third line of Section 5 (static code reading configuration) is worth continuing to converge on. Note: [Instance, Account and Route CD Overall Design Section 7 section](instance-account-model.md#7-配置) has decided not to split by instance or account `config.json`, and instead uses the Pulonia plan and setup scheme for per-account setup |
 
-### 14.6 建议顺序
+### 14.6 Suggested order
 
-- 第 1、2 项已完成；Debug Host 构建时会校验容器可见的依赖图。
-- 第 3 项保留现状，不再排期；第 4 项的实例一致性已完成，`I18nService` 保留唯一静态实例并注册同一对象。
-- 第 7、11 项和本设计的边界相邻，适合在 P4 之后接着做。
-- 第 8、9、10 项是下一轮"运行对象"建模的主体，三者最好一起设计。
-- 第 5、6 项继续单独评估，分别梳理 ViewModel 中的业务逻辑和延迟解析的依赖关系。
+- Items 1 and 2 have been completed; Debug Host will verify the dependency graph visible to the container when building.
+- Item 3 retains the status quo and is no longer scheduled; instance consistency for item 4 has been completed, `I18nService` retains a unique static instance and registers the same object.
+- Items 7 and 11 are adjacent to the boundary of this design and are suitable to be done after P4.
+- Items 8, 9, and 10 are the main bodies of the next round of "running object" modeling. It is best to design the three together.
+- Items 5 and 6 continue to be evaluated separately to sort out the business logic and delayed resolution dependencies in ViewModel respectively.
 
-### 14.7 本轮代码审查与验证（2026-10-18）
+### 14.7 This round of code review and verification (2026-10-18)
 
-- **范围**：`App.xaml.cs`、`NotificationService.cs`、`OneDragonFlowViewModel.cs`、`TaskSettingsPageViewModel.cs` 的本轮未提交改动，重点核对注册、实例复用和初始化时序。未发现本轮改动引入的需修复问题。
-- **实例复用**：`AddView` 将一条龙页面和 ViewModel 注册为单例；任务设置页改为注入后，共享同一份配置选择和任务列表。`NotificationService` 的具体类型注册与 `IHostedService` 工厂注册指向同一实例，静态入口不再保存另一份实例引用。
-- **编译**：`dotnet build BetterGenshinImpact.sln -c Debug` 通过，0 错误；仍有现有的包与代码分析警告。
-- **依赖图校验**：在仓库外的临时校验程序中复用当前服务注册，预先创建的实例用不执行的工厂占位，开启 `ValidateOnBuild` / `ValidateScopes` 后构建 Host 通过。没有启动 Host、BetterGI 或游戏，也没有执行应用服务构造函数。此验证不覆盖注册阶段的副作用、工厂内部解析和运行时服务定位。
-- **后续项**：配置订阅方向（第 11 项）仍未实施；一条龙页面与热键共享状态的实际交互尚未手动回归。I18n 原先被列为必须迁移创建入口，现按 14.8 的实例一致性原则修正为保留现状。
+- **Scope**: Uncommitted changes in this round of `App.xaml.cs`, `NotificationService.cs`, `OneDragonFlowViewModel.cs`, `TaskSettingsPageViewModel.cs`, focusing on checking registration, instance reuse and initialization timing. No issues introduced in this round of changes that need to be fixed were found.
+- **Instance reuse**: `AddView` Register the one-stop page and ViewModel as singletons; after the task setting page is changed to injection, it shares the same configuration selection and task list. The concrete type registration of `NotificationService` and the factory registration of `IHostedService` point to the same instance, and the static entry no longer saves another instance reference.
+- **Compile**: `dotnet build BetterGenshinImpact.sln -c Debug` passed, 0 errors; still existing package and code analysis warnings.
+- **Dependency graph verification**: Reuse the current service registration in the temporary verification program outside the warehouse. The pre-created instance uses a non-executable factory placeholder. After turning on `ValidateOnBuild` / `ValidateScopes`, the Host is built and passed. No Host, BetterGI, or game is started, and no application service constructor is executed. This validation does not cover registration phase side effects, factory internal resolution, and runtime service location.
+- **Follow-up item**: Configure subscription direction (item 11) is still not implemented; the actual interaction of the one-stop page with the hotkey sharing state has not been manually returned. I18n was originally listed as a must-migrate creation entry, but is now revised to retain the status quo in accordance with the instance consistency principle of 14.8.
 
-### 14.8 NotificationService 与 I18nService 的收口方案
+### 14.8 NotificationService and I18nService closing solutions
 
-约束：保留第 3 项的注册阶段初始化，不重排配置、日志、推理运行库和语言初始化。这不妨碍明确下面两个服务的实例来源和生命周期。通知服务的以下调整仍是后续方案，尚未修改实现。
+Constraints: Keep the registration phase initialization of item 3 and do not rearrange configuration, logging, inference runtime, and language initialization. This does not prevent the clarity of the instance sources and life cycles of the following two services. The following adjustments to the notification service are still follow-up plans and have not yet been modified and implemented.
 
-**NotificationService：容器拥有实例，服务自己管理配置订阅。**
+**NotificationService: The container owns the instance, and the service manages the configuration subscription by itself. **
 
-1. 保留当前 `AddSingleton<NotificationService>()`，以及通过 `GetRequiredService<NotificationService>()` 复用实例的托管服务注册。DI 创建的调用方直接注入；`Instance()` 可以继续作为兼容转发入口，不恢复静态缓存。`Notify.Event(...)` 也可以保留，不要求为消除静态调用而改写所有任务。
-2. 从 `AllConfig.InitEvent()` 移出通知配置的事件订阅，移除 `OnNotificationPropertyChanged` 对通知服务的调用。`AllConfig` 继续让 `ConfigChangeTracker` 追踪通知配置并请求保存；通知器刷新由服务独立订阅 `NotificationConfig.PropertyChanged` 驱动，配置对象不再引用通知服务。
-3. `StartAsync` 负责建立一次订阅，并应用当时最新的配置。将通知服务的托管服务注册放在 `ApplicationHostService` 之前，使通知器先就绪，再激活页面或命令行任务；其依赖的普通服务仍可在后面登记，无需提前构造。这样也能让正常的逆序停止流程先停止任务入口，再停止通知服务。
-4. 配置事件只登记刷新请求，刷新过程串行执行并合并连续变更，避免在配置 setter 或 UI 线程中同步等待旧通知器的发送租约。保留 `SuppressRefreshNotifiers()` 的批量更新语义，最外层结束后统一刷新；微信 Clawbot 即使凭证未变也需要强制刷新，不能只依赖属性事件判断。
-5. 停止时先解除订阅、拒绝新刷新和新发送，再取消服务拥有的令牌，等待已接收的刷新与发送收尾，最后释放通知器、`HttpClient` 和 CTS。清理需要幂等，直接 `Dispose`、启动中途失败和正常停止都要覆盖；清理期间不能再次注册通知器。发送仍复用 `NotifierManager` 的租约保护，刷新、停止与在途发送的协调应一起验证。
-6. 当前 `AllConfig.NotificationConfig` 是无变更通知的自动属性，方案沿用运行期间修改同一个配置段的约定。以后若支持整体替换或热重载，必须增加可观察的替换入口，并让服务退订旧配置、订阅新配置，不能假定订阅根对象就能捕获替换。
+1. Keep the current `AddSingleton<NotificationService>()` and the managed service registration of the reused instance through `GetRequiredService<NotificationService>()`. The caller created by DI is injected directly; `Instance()` can continue to be used as a compatible forwarding entry without restoring the static cache. `Notify.Event(...)` can also be retained without requiring all tasks to be rewritten to eliminate static calls.
+2. Remove the event subscription of the notification configuration from `AllConfig.InitEvent()` and remove the call to the notification service from `OnNotificationPropertyChanged`. `AllConfig` Continue to let `ConfigChangeTracker` track the notification configuration and request to save; the notifier refresh is driven by the service independent subscription `NotificationConfig.PropertyChanged`, and the configuration object no longer references the notification service.
+3. `StartAsync` is responsible for establishing a subscription and applying the latest configuration at that time. Place the hosting service registration of the notification service before `ApplicationHostService` so that the notifier is ready before activating the page or command line task; the ordinary services it depends on can still be registered later without the need to construct it in advance. This also allows the normal reverse order stop process to stop the task entry first and then stop the notification service.
+4. The configuration event only registers refresh requests. The refresh process is executed serially and merges continuous changes to avoid synchronously waiting for the sending lease of the old notifier in the configuration setter or UI thread. Keep the batch update semantics of `SuppressRefreshNotifiers()`, and refresh them uniformly after the outermost layer is completed; WeChat Clawbot needs to be forced to refresh even if the credentials have not changed, and cannot only rely on attribute event judgment.
+5. When stopping, first unsubscribe, reject new refreshes and new sends, then cancel the token owned by the service, wait for the completion of received refreshes and sends, and finally release the notifier, `HttpClient` and CTS. Cleanup needs to be idempotent, direct `Dispose`, failed startup and normal stop must all be covered; the notifier cannot be registered again during cleanup. Lease protection for send multiplexing `NotifierManager`, coordination of refresh, stop, and in-flight sends should be verified together.
+6. Currently `AllConfig.NotificationConfig` is an automatic attribute without change notification, and the solution follows the convention of modifying the same configuration segment during runtime. If you support overall replacement or hot reloading in the future, you must add an observable replacement entry and allow the service to unsubscribe from the old configuration and subscribe to the new configuration. You cannot assume that subscribing to the root object can capture the replacement.
 
-完成第 2~6 步后，第 11 项才算关闭。验证应覆盖启动前改配置、启动后修改、批量提交、停止后修改，以及刷新与发送并发时的资源释放。
+After completing steps 2~6, item 11 is closed. Verification should cover configuration changes before starting, modifications after starting, batch submission, modifications after stopping, and resource release when refreshing and sending are concurrent.
 
-**I18nService：保留现有唯一实例，DI 注册同一个对象。**
+**I18nService: Keep the existing unique instance, DI registers the same object. **
 
-- 当前 `private I18nService()` 加 `Instance { get; } = new()` 已保证唯一创建；`App` 取得该对象、调用 `ChangeLanguage`，再执行 `services.AddSingleton(i18nService)`。静态调用和构造注入拿到的是同一对象，这部分不存在状态分裂，也不需要为了 DI 再创建一个实例。
-- 保留这条初始化链，明确它是进程级基础设施。它不依赖其他 DI 服务，也没有需要容器释放的实例资源；注册已创建的实例符合当前生命周期。
-- DI 创建的 ViewModel 优先注入 `I18nService`，如现有 `CommonSettingsPageViewModel`。`TExtension`、枚举转换和直接创建的展示模型可以继续使用 `Instance`；绑定 `Revision` 和执行 `Translate` 必须来自同一个实例，切换语言继续在 UI 线程执行。
-- 不把 `Instance` 改成 `App.GetService<I18nService>()`：目前 `ConfigureServices` 在 `_host` 构建完成前就使用它，这样改会反过来读取尚未赋值的 `_host`。这里通过显式登记同一对象解决实例一致性，不需要引入第二个静态缓存、临时容器或初始化回调。
+- Currently `private I18nService()` plus `Instance { get; } = new()` is guaranteed to be uniquely created; `App` obtains the object, calls `ChangeLanguage`, and then executes `services.AddSingleton(i18nService)`. Static calling and construction injection get the same object. There is no state split in this part, and there is no need to create another instance for DI.
+- Keep this initialization chain and make it clear that it is process-level infrastructure. It does not rely on other DI services and does not require instance resources to be released by the container; registering the created instance complies with the current life cycle.
+- The ViewModel created by DI is injected first into `I18nService`, such as the existing `CommonSettingsPageViewModel`. `TExtension`, enumeration conversion and directly created display models can continue to be used `Instance`; binding `Revision` and execution `Translate` must come from the same instance, and switching languages ​​continues to execute on the UI thread.
+- Do not change `Instance` to `App.GetService<I18nService>()`: currently `ConfigureServices` is used before `_host` is built, which will in turn read the unassigned `_host`. Instance consistency is solved here by explicitly registering the same object, without introducing a second static cache, temporary container or initialization callback.
 
-第 4 项的验收依据是页面、静态兼容入口和容器解析使用同一个实例；I18n 当前已满足。第 11 项则以配置对象不再反向调用通知服务为准，两者分别跟踪。
+The acceptance basis for item 4 is that the page, static compatible entry and container resolution use the same instance; I18n currently meets this requirement. Item 11 is subject to the configuration object no longer calling the notification service in reverse, and the two are tracked separately.
 
-## 15. 实施说明
+## 15. Implementation instructions
 
-已完成：`TaskContext`、`BaseAssets<T>`、`MaskButton`、`AutoFightContext`（全是注释代码）已删除，代码中不再引用 `TaskContext`。`dotnet build BetterGenshinImpact.sln -c Debug` 通过；单元测试的失败集合与改造前相同，失败的都是依赖环境的用例（键鼠权限、torch、OCR 素材等）。尚未做手动回归。
+Completed: `TaskContext`, `BaseAssets<T>`, `MaskButton`, `AutoFightContext` (all commented code) have been deleted, and `TaskContext` is no longer referenced in the code. `dotnet build BetterGenshinImpact.sln -c Debug` Passed; the failure set of the unit test is the same as before the transformation, and the failures are all environment-dependent use cases (keyboard and mouse permissions, torch, OCR materials, etc.). No manual regression has been done yet.
 
-与设计的出入：
+Differences from design:
 
-- **Pulonia**：运行环境经 `PuloniaTaskExecutionContext.Runtime` 交给执行器，由 `PuloniaTaskService` 填入节点租约的运行环境。执行器调用 `context.TryGetRuntime(...)`，运行环境为空或已停止时节点失败。
-- **战斗指令与连招行为树节点**：解析结果会被跨运行复用，所以不持有运行环境，执行时从 `avatar.Runtime` 取。`CombatScenes.FromAvatars` 接管角色时会重新绑定运行环境。
-- **`GlobalMethod`**：只有需要运行环境或游戏尺寸的方法改为实例方法，纯输入方法仍是静态的。
-- **`ActionFactory`**：由静态缓存改为 `PathExecutor` 持有的实例，Handler 不再跨运行复用。
-- **L5 中的 `App.GetService<GameRuntimeService>()`**：`KeyboardHook`、`MouseHook`、`MouseKeyMonitor` 以及几个由静态服务直接 new 的窗口（`HtmlMaskWindow`、`PictureInPictureWindow`、`AutoComboTreeWindow`、`ArtifactOcrDialog`）没有注入入口，暂时这样获取，代码里加了注释。
-- **配置根**：静态方法、参数类、页面直接 new 的 ViewModel 共约 55 处读 `ConfigService.Config!`，代码里加了注释（第 5 节第三行）。
-- **`GameTaskWait`**：不需要运行环境，没有改动。
+- **Pulonia**: The operating environment is handed over to the executor via `PuloniaTaskExecutionContext.Runtime`, and the operating environment of the node lease is filled in by `PuloniaTaskService`. The executor calls `context.TryGetRuntime(...)` and the node fails when the running environment is empty or stopped.
+- **Combat command and combo behavior tree nodes**: The parsing results will be reused across runs, so the running environment is not held and is taken from `avatar.Runtime` during execution. `CombatScenes.FromAvatars` When taking over a role, the running environment will be re-binded.
+- **`GlobalMethod`**: Only methods that require the running environment or game size are changed to instance methods, and pure input methods are still static.
+- **`ActionFactory`**: Changed from static cache to instance held by `PathExecutor`, Handler is no longer reused across runs.
+- `App.GetService<GameRuntimeService>()`** in **L5: `KeyboardHook`, `MouseHook`, `MouseKeyMonitor` and several windows (`HtmlMaskWindow`, `PictureInPictureWindow`, `AutoComboTreeWindow`, `ArtifactOcrDialog`) that are directly newed by static services do not have injection entries. They are obtained in this way for the time being, and comments are added to the code.
+- **Configuration Root**: There are about 55 readings in static methods, parameter classes, and ViewModels directly new on the page `ConfigService.Config!`, and comments are added to the code (the third line of Section 5).
+- **`GameTaskWait`**: No running environment required, no changes.
 
-待跟进：
+To be followed up:
 
-1. 手动回归：截图器启停、任务中停止截图器、热键（截图、一键战斗、快速传送）、JS 脚本（`new BvPage()`、`CombatScenes`、`GameCaptureRegion.GameRegion1080PPosClick`、`setGameMetrics`）、Pulonia 账号切换。
-2. JS 包装用 `Proxy` 实现。`new`、静态成员和全局函数已兼容；脚本里对这些类型用 `instanceof` 的写法没有验证。
-3. 行为变化：
-   - `Avatar.MoveBy` 和自动秘境的点击不再经过 `GlobalMethod`，因此不受脚本 `setGameMetrics` 影响。
-   - 地图追踪中的钓鱼没有截图服务，开启关键帧截图时只记一条警告，不再保存截图。
-4. `WalkToFTask` 的 finally 中 `_runtime.Sleep(50)` 会在运行环境停止时抛异常，跳过冲刺键的 KeyUp。解绑流程已经释放过全部按键，影响有限，可改为 `Thread.Sleep`。
-5. 改造前就存在的泄漏：`CombatScenes.GetCombatScenesWithRetry` 识别失败时创建的场景没有释放；`OneKeyFightTask` 被替换掉的场景也没有释放。
-6. 脚本 `Dispatcher` 仍从容器获取 `TaskSettingsPageViewModel`（14.2 第 5 项）。
+1. Manual return: start and stop screenshotter, stop screenshotter during mission, hotkeys (screenshot, one-click battle, quick teleport), JS scripts (`new BvPage()`, `CombatScenes`, `GameCaptureRegion.GameRegion1080PPosClick`, `setGameMetrics`), Pulonia account switching.
+2. JS packaging is implemented with `Proxy`. `new`, static members and global functions are compatible; the writing method of `instanceof` for these types in the script has not been verified.
+3. Behavioral changes:
+   - Clicks on `Avatar.MoveBy` and automatic secrets no longer go through `GlobalMethod`, so they are not affected by script `setGameMetrics`.
+   - There is no screenshot service for fishing in map tracking. When keyframe screenshots are enabled, only a warning will be recorded and the screenshot will no longer be saved.
+4. In finally of `WalkToFTask`, `_runtime.Sleep(50)` will throw an exception when the running environment stops and skip the KeyUp of the sprint key. The unbinding process has released all the keys, and the impact is limited. It can be changed to `Thread.Sleep`.
+5. Leakage that existed before the transformation: `CombatScenes.GetCombatScenesWithRetry` The scene created when the recognition failed was not released; `OneKeyFightTask` The scene that was replaced was not released either.
+6. Script `Dispatcher` still gets `TaskSettingsPageViewModel` from the container (14.2 item 5).
 
-### 15.1 代码审查后的修复
+### 15.1 Fixes after code review
 
-- **JS 静态 API 兼容**：在 `ScriptHostTypeFactory` 和 Proxy 中补齐 `GameRegionClick`、`GameRegionMove`、`GameRegionMoveBy`，保留五个旧坐标入口及大小写兼容；使用真实 V8、无输入副作用的工厂替身验证入口与参数转发。
-- **验证**：解决方案 Debug 编译通过（0 错误）；`RuntimeBoundHostTypesTests` 的 5 个用例通过。未启动 BetterGI 或操作游戏。
+- **JS static API compatibility**: Complete `GameRegionClick`, `GameRegionMove`, `GameRegionMoveBy` in `ScriptHostTypeFactory` and Proxy, retain the five old coordinate entries and be case compatible; use real V8, factory surrogate verification entries and parameter forwarding without input side effects.
+- **Validation**: Solution Debug compilation passed (0 errors); `RuntimeBoundHostTypesTests` of 5 use cases passed. BetterGI or action game not started.

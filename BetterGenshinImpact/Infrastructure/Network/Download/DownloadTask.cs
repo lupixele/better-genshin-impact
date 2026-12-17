@@ -5,27 +5,27 @@ using System.Threading.Tasks;
 namespace BetterGenshinImpact.Infrastructure.Network.Download;
 
 /// <summary>
-/// 一个下载任务。由 <see cref="IDownloadService.Start"/> 创建，进度和结果在后台线程更新
+/// A download task. Created by <see cref="IDownloadService.Start"/>, progress and results are updated in the background thread
 /// </summary>
 public sealed class DownloadTask
 {
     /// <summary>
-    /// 取消下载；与调用方传入的取消令牌联动
+    /// Cancel download; linked with the cancellation token passed in by the caller
     /// </summary>
     private readonly CancellationTokenSource _cts;
 
     /// <summary>
-    /// 下载结果
+    /// Download results
     /// </summary>
     private readonly TaskCompletionSource<string> _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>
-    /// 最新进度
+    /// latest progress
     /// </summary>
     private DownloadProgress _progress = DownloadProgress.Queued;
 
-    /// <param name="request">下载请求</param>
-    /// <param name="ct">调用方的取消令牌</param>
+    /// <param name="request">Download Request</param>
+    /// <param name="ct">Caller’s cancellation token </param>
     internal DownloadTask(DownloadRequest request, CancellationToken ct)
     {
         Request = request;
@@ -33,42 +33,42 @@ public sealed class DownloadTask
     }
 
     /// <summary>
-    /// 任务标识
+    /// Task ID
     /// </summary>
     public Guid Id { get; } = Guid.NewGuid();
 
     /// <summary>
-    /// 下载请求
+    /// Download request
     /// </summary>
     public DownloadRequest Request { get; }
 
     /// <summary>
-    /// 最新进度
+    /// latest progress
     /// </summary>
     public DownloadProgress Progress => Volatile.Read(ref _progress);
 
     /// <summary>
-    /// 进度变化，约每 150 毫秒一次，在后台线程触发
+    /// Progress changes, approximately every 150 milliseconds, triggered on a background thread
     /// </summary>
     public event EventHandler<DownloadProgress>? ProgressChanged;
 
     /// <summary>
-    /// 完成后返回文件路径；失败或取消时抛出异常
+    /// Returns the file path on completion; throws an exception on failure or cancellation
     /// </summary>
     public Task<string> Completion => _completion.Task;
 
     /// <summary>
-    /// 完成后的文件路径，未完成时为 null
+    /// Completed file path, null if not completed
     /// </summary>
     public string? ResultPath => _completion.Task.IsCompletedSuccessfully ? _completion.Task.Result : null;
 
     /// <summary>
-    /// 下载使用的取消令牌
+    /// Download the cancellation token used
     /// </summary>
     internal CancellationToken Token => _cts.Token;
 
     /// <summary>
-    /// 取消下载，已下载部分保留，可续传
+    /// Cancel the download, keep the downloaded part and can resume the download
     /// </summary>
     public void Cancel()
     {
@@ -83,12 +83,12 @@ public sealed class DownloadTask
         }
         catch (ObjectDisposedException)
         {
-            // 任务刚好结束
+            // The mission just ended
         }
     }
 
     /// <summary>
-    /// 更新进度并通知订阅者
+    /// Update progress and notify subscribers
     /// </summary>
     internal void Report(DownloadProgress progress)
     {
@@ -97,7 +97,7 @@ public sealed class DownloadTask
     }
 
     /// <summary>
-    /// 以成功结束
+    /// end with success
     /// </summary>
     internal void Complete(string path, DownloadProgress progress)
     {
@@ -107,7 +107,7 @@ public sealed class DownloadTask
     }
 
     /// <summary>
-    /// 以失败或取消结束
+    /// End with failure or cancellation
     /// </summary>
     internal void Fail(Exception exception, DownloadProgress progress)
     {

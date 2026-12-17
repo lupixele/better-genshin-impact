@@ -1,27 +1,27 @@
 namespace BetterGenshinImpact.GameTask.SoloTask;
 
 /// <summary>
-/// 按任务标识动态调用时使用的无类型结果视图。
+/// Untyped results view used when dynamically calling by task ID.
 /// </summary>
 public interface ISoloTaskResult
 {
     /// <summary>
-    /// 结果种类。
+    /// Result type.
     /// </summary>
     SoloTaskResultKind Kind { get; }
 
     /// <summary>
-    /// 面向用户的原因或摘要。
+    /// User-facing reason or summary.
     /// </summary>
     string Message { get; }
 
     /// <summary>
-    /// 机器可读的原因码，成功时通常为空。
+    /// Machine-readable reason code, usually empty on success.
     /// </summary>
     string? ReasonCode { get; }
 
     /// <summary>
-    /// 附加数据；没有时为 null 或 <see cref="NoData"/>。
+    /// Additional data; null or <see cref="NoData"/> if none.
     /// </summary>
     object? Data { get; }
 }

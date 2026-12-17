@@ -5,7 +5,7 @@ using System.Text.Json.Serialization;
 namespace BetterGenshinImpact.GameTask.MapMask;
 
 /// <summary>
-/// 自动吃药配置
+/// Automatic medication configuration
 /// </summary>
 [Serializable]
 public partial class MapMaskConfig : ObservableObject
@@ -15,19 +15,19 @@ public partial class MapMaskConfig : ObservableObject
     public const string HoYoLabLanguageEsEs = "es-es";
 
     /// <summary>
-    /// 是否启用
+    /// Whether to enable
     /// </summary>
     [ObservableProperty]
     private bool _enabled = false;
     
     /// <summary>
-    /// 小地图遮罩是否启用
+    /// Whether the minimap mask is enabled
     /// </summary>
     [ObservableProperty]
     private bool _miniMapMaskEnabled = false;
     
     /// <summary>
-    /// 自动记录路径功能是否启用
+    /// Whether the automatic path recording function is enabled
     /// </summary>
     [ObservableProperty]
     private bool _pathAutoRecordEnabled = false;

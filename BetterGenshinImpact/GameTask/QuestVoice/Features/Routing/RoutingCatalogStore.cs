@@ -11,24 +11,24 @@ using BetterGenshinImpact.GameTask.QuestVoice.Core.Tts;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Routing;
 
-/// <summary>角色目录的读取、校验及带并发保护的持久化边界。</summary>
+/// <summary>Reading, verification and persistence boundaries with concurrency protection for role directories. </summary>
 public sealed class RoutingCatalogStore
 {
-    /// <summary>读取真实目录，保留其内容散列用于后续冲突检测。</summary>
+    /// <summary>Read the real directory, retaining a hash of its contents for subsequent conflict detection. </summary>
     public Task<RoutingCatalogSnapshot> LoadAsync(string path, CancellationToken token = default, bool serverSidePaths = false)
         => new SpeakerCatalogLoader().LoadAsync(path, token, serverSidePaths);
 
-    /// <summary>只验证结构和引用，资源可用性由运行与试听入口检查。</summary>
+    /// <summary> Only structures and references are verified, resource availability is checked by the run and audition portal. </summary>
     public void Validate(RoutingCatalog catalog) => RoutingCatalogValidation.Validate(catalog);
 
-    /// <summary>目标目录文件是否已经存在。</summary>
+    /// <summary>Whether the target directory file already exists. </summary>
     public bool Exists(string path) => File.Exists(path);
 
-    /// <summary>读取现有文件摘要，供保存时检测外部修改；文件不存在时返回空。</summary>
+    /// <summary>Read the summary of the existing file to detect external modifications when saving; return empty if the file does not exist. </summary>
     public async Task<string?> ReadSha256Async(string path) => File.Exists(path)
         ? Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(path).ConfigureAwait(false))) : null;
 
-    /// <summary>仅在原内容仍匹配时保存，原文件作为备份保留。</summary>
+    /// <summary>Only save if the original content still matches, the original file is retained as a backup. </summary>
     public async Task<RoutingCatalogSnapshot> SaveAsync(string path, RoutingCatalog catalog, string? expectedSha256,
         CancellationToken token = default, bool serverSidePaths = false)
     {
@@ -37,7 +37,7 @@ public sealed class RoutingCatalogStore
         path = Path.GetFullPath(path);
         var directory = Path.GetDirectoryName(path)!;
         var bytes = Serialize(catalog, directory, serverSidePaths);
-        // 在触碰目标文件前，用同一生产解析器验证序列化结果。
+        // Before touching the target file, verify the serialization results with the same production parser.
         using (var document = JsonDocument.Parse(bytes))
             RoutingCatalogValidation.Validate(RoutingCatalogJson.Parse(document.RootElement, directory, serverSidePaths));
         Directory.CreateDirectory(directory);
@@ -45,12 +45,12 @@ public sealed class RoutingCatalogStore
         try
         {
             await using var saveLock = new FileStream(path + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-            // 打开的原文件禁止外部写入，同时允许本次原子替换；摘要拒绝陈旧草稿。
+            // The original file opened prohibits external writing and allows this atomic replacement; the summary rejects stale drafts.
             await using var original = File.Exists(path)
                 ? new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete) : null;
             var actual = original is null ? null : Convert.ToHexString(await SHA256.HashDataAsync(original, token).ConfigureAwait(false));
             if (!string.Equals(actual, expectedSha256, StringComparison.OrdinalIgnoreCase))
-                throw RoutingPath.Invalid("Catalog", "文件已被其他操作修改，或导出目标已存在。请重新加载并核对后保存。");
+                throw RoutingPath.Invalid("Catalog", "The file has been modified by other operations, or the export target already exists. Please reload and verify before saving.");
             await using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None,
                 4096, FileOptions.Asynchronous | FileOptions.WriteThrough))
             {
@@ -60,18 +60,18 @@ public sealed class RoutingCatalogStore
             token.ThrowIfCancellationRequested();
             if (original is null) File.Move(temporary, path, overwrite: false);
             else File.Replace(temporary, path, path + ".bak", ignoreMetadataErrors: true);
-            // 已提交后不再报告取消，调用方必须获得刚保存的有效版本。
+            // Cancellations are no longer reported after submission, the caller must get the valid version just saved.
             return await LoadAsync(path, CancellationToken.None, serverSidePaths).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            throw new VoiceException(VoiceErrorCode.Configuration, "角色目录保存失败（文件占用或权限不足）：" + exception.Message,
+            throw new VoiceException(VoiceErrorCode.Configuration, "Failed to save role directory (file occupied or insufficient permissions):" + exception.Message,
                 innerException: exception);
         }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
 
-    /// <summary>升级为版本二；本地资产随导出目录重定位，服务器资产不作本机路径转换。</summary>
+    /// <summary>Upgraded to version 2; local assets are relocated along with the export directory, and server assets are not converted to local paths. </summary>
     private static byte[] Serialize(RoutingCatalog catalog, string directory, bool serverSidePaths)
     {
         var voices = catalog.Voices.Select(voice =>

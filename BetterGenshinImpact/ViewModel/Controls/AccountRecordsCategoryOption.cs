@@ -3,17 +3,17 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace BetterGenshinImpact.ViewModel.Controls;
 
-/// <summary>一个可勾选的物品分类。</summary>
+/// <summary>A checkable item category. </summary>
 public partial class AccountRecordsCategoryOption : ObservableObject
 {
-    /// <summary>分类显示名称。</summary>
+    /// <summary>Category display name. </summary>
     public string Name { get; }
-    /// <summary>通知所属表格重新筛选。</summary>
+    /// <summary>Notify the corresponding table to re-screen. </summary>
     private readonly Action _changed;
-    /// <summary>默认包含该分类。</summary>
+    /// <summary>Contains this category by default. </summary>
     [ObservableProperty] private bool _isSelected = true;
-    /// <summary>创建分类项。</summary>
+    /// <summary>Create classification items. </summary>
     public AccountRecordsCategoryOption(string name, Action changed) { Name = name; _changed = changed; }
-    /// <summary>勾选改变后立即更新结果。</summary>
+    /// <summary> Check to update the results immediately after making changes. </summary>
     partial void OnIsSelectedChanged(bool value) => _changed();
 }

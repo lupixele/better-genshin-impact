@@ -16,101 +16,101 @@ using static BetterGenshinImpact.ViewModel.Pages.Plugins.PluginText;
 namespace BetterGenshinImpact.ViewModel.Pages.Plugins;
 
 /// <summary>
-/// 已安装插件卡片的状态类别，决定状态圆点和文字的颜色。
+/// The status category of the installed plug-in card determines the color of the status dots and text.
 /// </summary>
 public enum PluginStatusKind
 {
     /// <summary>
-    /// 未启用，或已启用但没有被使用。
+    /// Not enabled, or enabled but not used.
     /// </summary>
     Neutral,
 
     /// <summary>
-    /// 已启用且正在被使用。
+    /// Enabled and in use.
     /// </summary>
     Active,
 
     /// <summary>
-    /// 不兼容、加载失败、标识重复。
+    /// Incompatibility, loading failure, duplicate identifier.
     /// </summary>
     Warning,
 }
 
 /// <summary>
-/// 插件页“已安装”中的一项：显示插件信息与状态（含是否正被使用），启用开关直接启用或停用插件；
-/// 当前商店源中有更新时经 <see cref="StoreItem"/> 更新。
+/// One item in "Installed" on the plug-in page: displays the plug-in information and status (including whether it is being used), and enables the switch to directly enable or disable the plug-in;
+/// There are updates in the current store feed <see cref="StoreItem"/> updated.
 /// </summary>
 public sealed partial class InstalledPluginItemViewModel : ObservableObject
 {
     /// <summary>
-    /// 插件宿主。
+    /// Plug-in host.
     /// </summary>
     private readonly PluginManager _manager;
 
     /// <summary>
-    /// 可插拔能力注册表，用于显示插件提供的功能和是否正被使用。
+    /// Pluggable capabilities registry, used to display the functions provided by the plug-in and whether it is being used.
     /// </summary>
     private readonly PluggableRegistry _registry;
 
     /// <summary>
-    /// 安装流程，启用后询问是否使用插件提供的实现。
+    /// During the installation process, after enabling it, it will ask whether to use the implementation provided by the plug-in.
     /// </summary>
     private readonly PluginInstallFlow _installFlow;
 
     /// <summary>
-    /// 远程图片服务，没有本地封面时使用商店封面。
+    /// Remote picture service, use store cover when local cover is not available.
     /// </summary>
     private readonly IRemoteImageService _images;
 
     /// <summary>
-    /// 卸载插件，由插件页执行（确认、提示）。
+    /// Uninstall the plug-in, executed by the plug-in page (confirmation, prompt).
     /// </summary>
     private readonly Func<InstalledPluginItemViewModel, Task> _uninstall;
 
     /// <summary>
-    /// 正在按插件状态刷新开关，期间的开关变化不触发启用或停用。
+    /// The switch is being refreshed according to the plug-in status. Switch changes during the period do not trigger activation or deactivation.
     /// </summary>
     private bool _syncing;
 
     /// <summary>
-    /// 启用开关。
+    /// Enable switch.
     /// </summary>
     [ObservableProperty]
     private bool _isEnabled;
 
     /// <summary>
-    /// 是否正在启用或停用。
+    /// Whether it is being enabled or disabled.
     /// </summary>
     [ObservableProperty]
     private bool _isBusy;
 
     /// <summary>
-    /// 当前商店源中的同一插件，没有时为 null。由插件页在索引变化时设置。
+    /// The same plugin in the current store feed, or null if none exists. Set by the plugin page when the index changes.
     /// </summary>
     [ObservableProperty]
     private StorePluginItemViewModel? _storeItem;
 
     /// <summary>
-    /// 正在使用该插件实现的可插拔能力名称，用“、”连接；没有时为空。
+    /// The name of the pluggable capability being implemented using this plug-in, connected with ","; if not, it will be empty.
     /// </summary>
     [ObservableProperty]
     private string _usageText = string.Empty;
 
     /// <summary>
-    /// 插件设置弹窗。
+    /// Plug-in settings pop-up window.
     /// </summary>
     private readonly IPluginSettingsDialogs _settingsDialogs;
 
     /// <summary>
-    /// 创建插件项。
+    /// Create a plug-in item.
     /// </summary>
-    /// <param name="entry">插件条目。</param>
-    /// <param name="manager">插件宿主。</param>
-    /// <param name="registry">可插拔能力注册表。</param>
-    /// <param name="installFlow">安装流程。</param>
-    /// <param name="settingsDialogs">插件设置弹窗。</param>
-    /// <param name="images">远程图片服务。</param>
-    /// <param name="uninstall">卸载插件。</param>
+    /// <param name="entry">Plugin entry. </param>
+    /// <param name="manager">Plug-in host. </param>
+    /// <param name="registry">Pluggable capability registry. </param>
+    /// <param name="installFlow">Installation process. </param>
+    /// <param name="settingsDialogs">Plug-in settings pop-up window. </param>
+    /// <param name="images">Remote picture service. </param>
+    /// <param name="uninstall">Uninstall the plugin. </param>
     public InstalledPluginItemViewModel(PluginEntry entry, PluginManager manager, PluggableRegistry registry,
         PluginInstallFlow installFlow, IPluginSettingsDialogs settingsDialogs, IRemoteImageService images,
         Func<InstalledPluginItemViewModel, Task> uninstall)
@@ -129,39 +129,39 @@ public sealed partial class InstalledPluginItemViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 插件条目。
+    /// Plugin entry.
     /// </summary>
     public PluginEntry Entry { get; }
 
     /// <summary>
-    /// 封面与图标。
+    /// Cover and icon.
     /// </summary>
     public PluginArtwork Artwork { get; }
 
     /// <summary>
-    /// 插件名称。
+    /// Plugin name.
     /// </summary>
     public string Name => Entry.Manifest.Name;
 
     /// <summary>
-    /// 插件标识。
+    /// Plugin ID.
     /// </summary>
     public string Id => Entry.Manifest.Id;
 
     /// <summary>
-    /// 版本与作者。
+    /// Edition and author.
     /// </summary>
     public string VersionText => Entry.Manifest.Authors.Count == 0
         ? Entry.Manifest.Version
         : $"{Entry.Manifest.Version} · {string.Join("、", Entry.Manifest.Authors)}";
 
     /// <summary>
-    /// 插件说明。
+    /// Plugin description.
     /// </summary>
     public string Description => Entry.Manifest.Description;
 
     /// <summary>
-    /// 状态文字。已启用时说明是否正被使用。
+    /// Status text. When enabled, indicates whether it is being used.
     /// </summary>
     public string StatusText
     {
@@ -169,54 +169,54 @@ public sealed partial class InstalledPluginItemViewModel : ObservableObject
         {
             var text = Entry.State switch
             {
-                PluginState.Enabled when UsageText.Length > 0 => F("已启用 · 用于 {0}", UsageText),
-                PluginState.Enabled when Entry.Implementations.Count > 0 => T("已启用 · 未被使用"),
-                PluginState.Enabled => T("已启用"),
-                PluginState.Disabling => T("正在停用，等待进行中的调用结束"),
-                PluginState.Incompatible => F("不兼容：{0}", Entry.Error),
-                PluginState.LoadFailed => F("加载失败：{0}", Entry.Error),
-                PluginState.Duplicate => F("标识重复：{0}", Entry.Error),
-                PluginState.Uninstalled => T("已卸载，文件将在下次启动时删除"),
-                _ => T("未启用"),
+                PluginState.Enabled when UsageText.Length > 0 => F("Enabled · for {0}", UsageText),
+                PluginState.Enabled when Entry.Implementations.Count > 0 => T("Enabled · Not used"),
+                PluginState.Enabled => T("Enabled"),
+                PluginState.Disabling => T("Deactivating, waiting for ongoing calls to end"),
+                PluginState.Incompatible => F("Incompatible: {0}", Entry.Error),
+                PluginState.LoadFailed => F("Loading failed: {0}", Entry.Error),
+                PluginState.Duplicate => F("Duplicate identifier: {0}", Entry.Error),
+                PluginState.Uninstalled => T("Uninstalled, files will be deleted on next startup"),
+                _ => T("Not enabled"),
             };
-            return Entry.PendingVersion is { } pending ? F("{0} · 重启后更新到 {1}", text, pending) : text;
+            return Entry.PendingVersion is { } pending ? F("{0}·Updated to {1} after restarting", text, pending) : text;
         }
     }
 
     /// <summary>
-    /// 状态类别，决定颜色。
+    /// Status category, determines color.
     /// </summary>
     public PluginStatusKind StatusKind => IsProblem ? PluginStatusKind.Warning
         : Entry.State == PluginState.Enabled && UsageText.Length > 0 ? PluginStatusKind.Active
         : PluginStatusKind.Neutral;
 
     /// <summary>
-    /// 状态是否表示有问题，界面用醒目颜色显示。
+    /// Whether the status indicates a problem is displayed on the interface in eye-catching colors.
     /// </summary>
     public bool IsProblem => Entry.State is PluginState.Incompatible or PluginState.LoadFailed or PluginState.Duplicate;
 
     /// <summary>
-    /// 开关是否可用。
+    /// switch is available.
     /// </summary>
     public bool CanToggle => !IsBusy && Entry.State is PluginState.Disabled or PluginState.Enabled or PluginState.LoadFailed;
 
     /// <summary>
-    /// 是否可以卸载。
+    /// Can it be uninstalled?
     /// </summary>
     public bool CanUninstall => _manager.CanManagePackages && !IsBusy && Entry.State is not (PluginState.Disabling or PluginState.Uninstalled);
 
     /// <summary>
-    /// 插件提供实现的可插拔能力标识，按首次出现的顺序排列。插件启用过才知道。
+    /// Plug-ins provide implementations with pluggable capability identifiers, listed in order of first appearance. You won’t know until the plug-in is enabled.
     /// </summary>
     public IReadOnlyList<string> PluggableIds => Entry.Implementations.Select(i => i.PluggableId).Distinct().ToList();
 
     /// <summary>
-    /// 插件是否只提供界面语言或游戏语言：语言在设置页选择。
+    /// Whether the plug-in only provides interface language or game language: The language is selected on the settings page.
     /// </summary>
     public bool IsLanguageOnly => Entry.Implementations.Count == 0 && (Entry.UiLanguages.Count > 0 || Entry.GameLanguages.Count > 0);
 
     /// <summary>
-    /// 插件提供的功能，按可插拔能力列出实现名称，界面语言、游戏语言各单独列为一项。
+    /// The functions provided by the plug-in are listed according to their pluggable capabilities, and the interface language and game language are listed as separate items.
     /// </summary>
     public string ImplementationsText
     {
@@ -228,50 +228,50 @@ public sealed partial class InstalledPluginItemViewModel : ObservableObject
                 .ToList();
             if (Entry.UiLanguages.Count > 0)
             {
-                parts.Add(F("界面语言（{0}）", string.Join("、", Entry.UiLanguages.Select(l => l.DisplayName))));
+                parts.Add(F("Interface language ({0})", string.Join("、", Entry.UiLanguages.Select(l => l.DisplayName))));
             }
 
             if (Entry.GameLanguages.Count > 0)
             {
-                parts.Add(F("游戏语言（{0}）", string.Join("、", Entry.GameLanguages.Select(l => l.DisplayName))));
+                parts.Add(F("Game language ({0})", string.Join("、", Entry.GameLanguages.Select(l => l.DisplayName))));
             }
 
-            return parts.Count == 0 ? T("启用后显示") : string.Join("；", parts);
+            return parts.Count == 0 ? T("Show when enabled") : string.Join("；", parts);
         }
     }
 
     /// <summary>
-    /// 是否有可打开的主页。
+    /// Is there a home page that can be opened?
     /// </summary>
     public bool HasHomepage => TryGetHomepage(out _);
 
     /// <summary>
-    /// 是否显示“设置”按钮：插件声明了设置界面且未被卸载。插件程序集加载（第一次启用）之后才能知道有没有设置界面。
+    /// Whether to display the "Settings" button: The plug-in declares the settings interface and has not been uninstalled. You will not know whether there is a setting interface until the plug-in assembly is loaded (first enabled).
     /// </summary>
     public bool HasSettings => Entry.Runtime?.SettingsViewModelType is not null && Entry.State != PluginState.Uninstalled;
 
     /// <summary>
-    /// 当前商店源中是否有更新。
+    /// Whether there are updates in the current store feed.
     /// </summary>
     public bool HasUpdate => StoreItem is { State: StorePluginState.Update };
 
     /// <summary>
-    /// 封面右上角的角标，如“可更新 1.2.0”；没有更新时为空。
+    /// The corner mark in the upper right corner of the cover, such as "Updatable 1.2.0"; it will be empty if there is no update.
     /// </summary>
-    public string UpdateBadgeText => HasUpdate ? F("可更新 {0}", StoreItem!.InstallableVersion?.Version) : string.Empty;
+    public string UpdateBadgeText => HasUpdate ? F("Updatable {0}", StoreItem!.InstallableVersion?.Version) : string.Empty;
 
     /// <summary>
-    /// 是否可以从这里更新：有更新、主实例、没有在更新中。
+    /// Is it possible to update from here: updated, master instance, not updating.
     /// </summary>
     public bool CanUpdate => HasUpdate && StoreItem!.CanInstall;
 
     /// <summary>
-    /// 是否正在更新（下载或安装）。
+    /// Whether the update is in progress (download or installation).
     /// </summary>
     public bool IsUpdating => StoreItem is { IsBusy: true };
 
     /// <summary>
-    /// 停止跟踪插件条目的变化。插件项被移除时调用。
+    /// Stop tracking changes to plugin entries. Called when the plugin item is removed.
     /// </summary>
     public void Detach()
     {
@@ -280,7 +280,7 @@ public sealed partial class InstalledPluginItemViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 按注册表重新计算插件是否正被使用。注册表变化时由插件页在界面线程调用。
+    /// Recalculate by registry whether the plugin is being used. When the registry changes, it is called by the plug-in page in the interface thread.
     /// </summary>
     public void RefreshUsage()
     {
@@ -292,14 +292,14 @@ public sealed partial class InstalledPluginItemViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 加载封面和图标：插件目录内的文件优先，其次是当前商店源中的图片。
+    /// Loading covers and icons: files in the plug-in directory take precedence, followed by images in the current store source.
     /// </summary>
     public Task LoadArtworkAsync()
         => Artwork.LoadAsync(_images, Entry.Directory, Entry.Manifest.Cover, Entry.Manifest.Icon,
             StoreItem?.Plugin.Cover, StoreItem?.Plugin.Icon);
 
     /// <summary>
-    /// 打开插件目录。
+    /// Open the plugin directory.
     /// </summary>
     [RelayCommand]
     private void OpenDirectory()
@@ -310,13 +310,13 @@ public sealed partial class InstalledPluginItemViewModel : ObservableObject
         }
         catch (Exception e)
         {
-            _ = ThemedMessageBox.ErrorAsync(F("无法打开目录：{0}", e.Message), T("插件"));
+            _ = ThemedMessageBox.ErrorAsync(F("Unable to open directory: {0}", e.Message), T("plug-in"));
         }
     }
 
     /// <summary>
-    /// 在弹窗中打开插件设置。每次打开用插件服务容器新建设置 VM（构造函数可以注入插件上下文），读到的是已保存的设置；
-    /// 窗口关闭后释放实现了 IDisposable 的 VM。
+    /// Open the plugin settings in the pop-up window. Every time you open a new settings VM using the plug-in service container (the constructor can inject the plug-in context), you will read the saved settings;
+    /// Release the VM that implements IDisposable after the window is closed.
     /// </summary>
     [RelayCommand]
     private void OpenSettings()
@@ -333,7 +333,7 @@ public sealed partial class InstalledPluginItemViewModel : ObservableObject
         }
         catch (Exception e)
         {
-            _ = ThemedMessageBox.ErrorAsync(F("无法打开插件“{0}”的设置：{1}", Name, e.GetBaseException().Message), T("插件设置"));
+            _ = ThemedMessageBox.ErrorAsync(F("Unable to open settings for plugin '{0}': {1}", Name, e.GetBaseException().Message), T("Plugin settings"));
             return;
         }
 
@@ -348,7 +348,7 @@ public sealed partial class InstalledPluginItemViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 在浏览器中打开插件主页。
+    /// Open the plug-in home page in your browser.
     /// </summary>
     [RelayCommand]
     private void OpenHomepage()
@@ -364,24 +364,24 @@ public sealed partial class InstalledPluginItemViewModel : ObservableObject
         }
         catch (Exception e)
         {
-            _ = ThemedMessageBox.ErrorAsync(F("无法打开主页：{0}", e.Message), T("插件"));
+            _ = ThemedMessageBox.ErrorAsync(F("Unable to open home page: {0}", e.Message), T("plug-in"));
         }
     }
 
     /// <summary>
-    /// 卸载插件，确认和提示由插件页处理。
+    /// To uninstall a plug-in, confirmation and prompts are handled by the plug-in page.
     /// </summary>
     [RelayCommand]
     private Task UninstallAsync() => CanUninstall ? _uninstall(this) : Task.CompletedTask;
 
     /// <summary>
-    /// 更新到当前商店源中的可安装版本，进度显示在商店卡片和这里。
+    /// Updates to the installable version currently in the store feed, progress shown on the store card and here.
     /// </summary>
     [RelayCommand]
     private Task UpdateAsync() => CanUpdate ? StoreItem!.InstallCommand.ExecuteAsync(null) : Task.CompletedTask;
 
     /// <summary>
-    /// 开关被用户切换时启用或停用插件。
+    /// Enables or disables the plugin when the switch is toggled by the user.
     /// </summary>
     partial void OnIsEnabledChanged(bool value)
     {
@@ -392,7 +392,7 @@ public sealed partial class InstalledPluginItemViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 是否正在启用或停用变化时，刷新依赖它的按钮状态。
+    /// Whether the button state that depends on it is refreshed when enabling or disabling changes.
     /// </summary>
     partial void OnIsBusyChanged(bool value)
     {
@@ -401,7 +401,7 @@ public sealed partial class InstalledPluginItemViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 使用情况变化时刷新状态文字。
+    /// Refresh status text when usage changes.
     /// </summary>
     partial void OnUsageTextChanged(string value)
     {
@@ -410,7 +410,7 @@ public sealed partial class InstalledPluginItemViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 换了商店条目时改为跟踪新条目的状态，并重新加载图片（本地没有封面时使用商店封面）。
+    /// When a store entry is changed, the status of the new entry is tracked and the image is reloaded (the store cover is used when there is no local cover).
     /// </summary>
     partial void OnStoreItemChanged(StorePluginItemViewModel? oldValue, StorePluginItemViewModel? newValue)
     {
@@ -429,7 +429,7 @@ public sealed partial class InstalledPluginItemViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 商店条目的状态或进行状态变化时刷新更新相关的显示。
+    /// Refresh updates the display when a store item's status or status changes.
     /// </summary>
     private void OnStoreItemPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -441,7 +441,7 @@ public sealed partial class InstalledPluginItemViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 通知更新相关的属性。
+    /// Notification updates related properties.
     /// </summary>
     private void NotifyUpdateState()
     {
@@ -452,7 +452,7 @@ public sealed partial class InstalledPluginItemViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 启用或停用插件；失败时提示原因，开关恢复为插件的实际状态。启用成功后询问是否使用插件提供的实现。
+    /// Enable or disable the plug-in; when failure occurs, the reason is prompted and the switch returns to the actual status of the plug-in. After successful activation, ask whether to use the implementation provided by the plug-in.
     /// </summary>
     private async Task ApplyEnabledAsync(bool enable)
     {
@@ -465,7 +465,7 @@ public sealed partial class InstalledPluginItemViewModel : ObservableObject
                 enabled = _manager.Enable(Entry);
                 if (!enabled)
                 {
-                    await ThemedMessageBox.ErrorAsync(F("启用插件“{0}”失败：{1}", Name, Entry.Error), T("启用插件"));
+                    await ThemedMessageBox.ErrorAsync(F("Failed to enable plugin '{0}': {1}", Name, Entry.Error), T("Enable plugin"));
                 }
             }
             else
@@ -486,12 +486,12 @@ public sealed partial class InstalledPluginItemViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 插件条目变化时刷新显示。
+    /// Refresh the display when plug-in entries change.
     /// </summary>
     private void OnEntryPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         SyncFromEntry();
-        // 刷新时未加载的插件可能换了清单（例如手动替换了文件），图片随之重新加载
+        // Plug-ins that are not loaded during refresh may have their lists changed (for example, files are manually replaced), and the images will be reloaded accordingly.
         if (e.PropertyName == nameof(PluginEntry.Manifest))
         {
             _ = LoadArtworkAsync();
@@ -499,7 +499,7 @@ public sealed partial class InstalledPluginItemViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 按插件状态刷新开关和全部显示属性。
+    /// Refresh switch and all display properties by plugin status.
     /// </summary>
     private void SyncFromEntry()
     {
@@ -531,13 +531,13 @@ public sealed partial class InstalledPluginItemViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 按可插拔能力标识取显示名称。
+    /// Take the display name according to the pluggability identification.
     /// </summary>
     private string GetPluggableName(string pluggableId)
         => _registry.All.FirstOrDefault(d => d.Id == pluggableId)?.DisplayName ?? pluggableId;
 
     /// <summary>
-    /// 只接受 http、https 主页。
+    /// Only http, https homepages are accepted.
     /// </summary>
     private bool TryGetHomepage(out Uri uri)
     {

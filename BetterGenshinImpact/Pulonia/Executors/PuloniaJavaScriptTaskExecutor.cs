@@ -17,7 +17,7 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.Pulonia.Executors;
 
 /// <summary>
-/// 在统一取消上下文中执行现有 JS 项目，并让脚本内路线、宏和内置任务继承同一令牌。
+/// Execute existing JS projects in a unified cancellation context and have in-script routes, macros, and built-in tasks inherit the same token.
 /// </summary>
 public sealed class PuloniaJavaScriptTaskExecutor : IPuloniaTaskExecutor
 {
@@ -26,8 +26,8 @@ public sealed class PuloniaJavaScriptTaskExecutor : IPuloniaTaskExecutor
     public IReadOnlyList<PuloniaTaskDefinition> Definitions { get; } = [new()
     {
         TaskType = "javascript",
-        DisplayName = "JS 脚本",
-        Description = "从已拉取的脚本仓库选择 JS 项目，并配置脚本设置与队伍选项。",
+        DisplayName = "JS Script",
+        Description = "Select the JS project from the pulled script repository and configure script settings and team options.",
         RequiresGameSession = true,
         ResourceBaseDirectory = Global.ScriptPath(),
         DefaultParameters = new(PuloniaTaskCommonSettings.CreateDefaults("javascript"))
@@ -43,7 +43,7 @@ public sealed class PuloniaJavaScriptTaskExecutor : IPuloniaTaskExecutor
             },
             ["additionalProperties"] = false
         },
-        // JS 使用地图追踪共用的宿主共享设置；脚本自定义 settings 是只属于本任务的任务参数。
+        // JS uses a map to track shared host sharing settings; script custom settings are task parameters that belong only to this task.
         SettingBindings = PuloniaSettingCatalog.CreateBindings(PuloniaSettingCatalog.HostCategories)
     }];
 
@@ -52,8 +52,8 @@ public sealed class PuloniaJavaScriptTaskExecutor : IPuloniaTaskExecutor
         PuloniaTaskExecutionContext context, CancellationToken ct)
     {
         if (task.Resource is null && string.IsNullOrWhiteSpace(task.Path))
-            return PuloniaTaskOutcome.Failure("JS 节点没有固定项目。");
-        // 脚本只使用本节点租约记录的运行环境；它已停止时当前节点失败
+            return PuloniaTaskOutcome.Failure("JS Node has no fixed items.");
+        // The script only uses the running environment of this node's lease record; it is stopped when the current node fails
         if (!context.TryGetRuntime(out var runtime, out var runtimeError))
             return PuloniaTaskOutcome.Failure(runtimeError);
 
@@ -66,12 +66,12 @@ public sealed class PuloniaJavaScriptTaskExecutor : IPuloniaTaskExecutor
         var relativeProjectPath = Path.GetRelativePath(scriptRoot, projectPath);
         if (relativeProjectPath == ".." || relativeProjectPath.StartsWith(".." + Path.DirectorySeparatorChar,
                 StringComparison.Ordinal) || Path.IsPathRooted(relativeProjectPath))
-            return PuloniaTaskOutcome.Failure("JS 项目必须位于 BetterGI 的 User\\JsScript 目录内。");
+            return PuloniaTaskOutcome.Failure("The JS project must be located in the User\\JsScript directory of BetterGI.");
 
         var parameters = task.Parameters;
         var settings = parameters["settings"]?.ToObject<ExpandoObject>() ?? new ExpandoObject();
         var partyConfig = PuloniaTaskCommonSettings.FromParameters("javascript", parameters).PathingConfig;
-        // 脚本调用的路线和战斗使用同一份配置，辅助触发器在节点退出时统一撤销。
+        // The routes and battles called by the script use the same configuration, and the auxiliary triggers are canceled uniformly when the node exits.
         using var autoPick = partyConfig.AutoPickEnabled
             ? TaskTriggerDispatcher.Instance().AddTrigger("AutoPick", null) : null;
         using var autoEat = partyConfig.AutoEatEnabled
@@ -80,7 +80,7 @@ public sealed class PuloniaJavaScriptTaskExecutor : IPuloniaTaskExecutor
         var project = new ScriptProject(relativeProjectPath, scriptRoot, repositoryResources);
         await project.ExecuteAsync(runtime, settings, partyConfig, ct).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
-        return PuloniaTaskOutcome.ExecutedUnverified("JS 项目已执行完成，但旧脚本没有结构化副作用证据。",
+        return PuloniaTaskOutcome.ExecutedUnverified("The JS project has been executed, but the old script has no evidence of structured side effects.",
             new JObject { ["resource_version"] = task.ResourceVersion });
     }
 }

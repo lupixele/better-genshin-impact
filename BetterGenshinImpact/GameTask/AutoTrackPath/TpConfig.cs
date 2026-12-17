@@ -13,18 +13,18 @@ public partial class TpConfig : ObservableValidator
     public const int DefaultTeleportOperationDelayMilliseconds = 20;
 
     [ObservableProperty]
-    private bool _mapZoomEnabled = true; // 地图缩放开关
+    private bool _mapZoomEnabled = true; // Map zoom switch
 
     [ObservableProperty]
-    private bool _mapDragUseRelativeMove = false; // 大地图拖动使用相对鼠标移动
+    private bool _mapDragUseRelativeMove = false; // Large map dragging using relative mouse movement
 
     [ObservableProperty]
     [NotifyDataErrorInfo] 
-    [Range(600, Int32.MaxValue, ErrorMessage = "恰当的地图缩小的最小距离：>= 600")]
-    private int _mapZoomOutDistance = 1000; // 地图缩小的最小距离，单位：像素
+    [Range(600, Int32.MaxValue, ErrorMessage = "Minimum distance for proper map zooming: >= 600")]
+    private int _mapZoomOutDistance = 1000; // Minimum distance for map reduction, unit: pixel
     partial void OnMapZoomOutDistanceChanged(int value)
     {
-        // 如果验证失败且当前值不是默认值
+        // If validation fails and the current value is not the default
         if (value < 600)
         {
             MapZoomOutDistance = 1000;
@@ -33,8 +33,8 @@ public partial class TpConfig : ObservableValidator
     
     [ObservableProperty]
     [NotifyDataErrorInfo] 
-    [Range(200, 600, ErrorMessage = "恰当的地图缩小的最小距离:200-600")]
-    private int _mapZoomInDistance = 400; // 地图放大的最大距离，单位：像素
+    [Range(200, 600, ErrorMessage = "Minimum distance for proper map zoom: 200-600")]
+    private int _mapZoomInDistance = 400; // The maximum distance the map can be zoomed into, unit: pixels
     partial void OnMapZoomInDistanceChanged(int value)
     {
         if (value is < 200 or > 600)
@@ -45,8 +45,8 @@ public partial class TpConfig : ObservableValidator
     
     [ObservableProperty]
     [NotifyDataErrorInfo] 
-    [Range(MinTeleportOperationDelayMilliseconds, MaxTeleportOperationDelayMilliseconds, ErrorMessage = "恰当的传送操作间隔:2-100")]
-    private int _teleportOperationDelayMilliseconds = DefaultTeleportOperationDelayMilliseconds; // 传送操作速度基准间隔，单位：ms
+    [Range(MinTeleportOperationDelayMilliseconds, MaxTeleportOperationDelayMilliseconds, ErrorMessage = "Proper transmission operation interval: 2-100")]
+    private int _teleportOperationDelayMilliseconds = DefaultTeleportOperationDelayMilliseconds; // Transmission operation speed reference interval, unit: ms
 
     [JsonIgnore]
     public int TeleportOperationDelayPercentage =>
@@ -63,7 +63,7 @@ public partial class TpConfig : ObservableValidator
     }
 
     /// <summary>
-    /// 旧配置迁移字段：原先只控制鼠标拖图步进间隔，现在迁移到统一的传送操作间隔。
+    /// Old configuration migration field: It originally only controlled the mouse drag step interval, but now it has been migrated to a unified transmission operation interval.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int StepIntervalMilliseconds
@@ -84,35 +84,35 @@ public partial class TpConfig : ObservableValidator
     [ObservableProperty]
     [NotifyDataErrorInfo] 
     [Range(1.0, 6.0)]
-    private double _maxZoomLevel = 5.0; // 最大缩放等级
+    private double _maxZoomLevel = 5.0; // Maximum zoom level
 
     [ObservableProperty]
-    private double _reviveStatueOfTheSevenPointX = 2296.4; // 七天神像点位X坐标
+    private double _reviveStatueOfTheSevenPointX = 2296.4; // The X coordinate of the seven-day statue point
 
     [ObservableProperty]
-    private double _reviveStatueOfTheSevenPointY = -824.4; // 七天神像点位Y坐标
+    private double _reviveStatueOfTheSevenPointY = -824.4; // Y coordinate of the seven-day statue point
     
     [ObservableProperty] 
-    private string _reviveStatueOfTheSevenArea = "道成林";  // 七天神像所在区域
+    private string _reviveStatueOfTheSevenArea = "Dao Chenglin";  // The area where the Seven Heavenly Gods Statue is located
 
     [ObservableProperty] 
-    private string _reviveStatueOfTheSevenCountry = "须弥";  // 七天神像所在国家
+    private string _reviveStatueOfTheSevenCountry = "Sumeru";  // The country where the Seven Heavenly Gods Statue is located
     
     [ObservableProperty]
     [property: JsonIgnore]
-    private bool _isReviveInNearestStatueOfTheSeven = false; // 是否就近回复
+    private bool _isReviveInNearestStatueOfTheSeven = false; // Whether to reply nearby
 
     [ObservableProperty] 
     private GiTpPosition? _reviveStatueOfTheSeven;
     
     [ObservableProperty]
     [property: JsonIgnore]
-    private bool _shouldMove = false;  // 回血前是否需要移动
+    private bool _shouldMove = false;  // Do you need to move before returning blood?
 
     [ObservableProperty]
     [NotifyDataErrorInfo] 
-    [Range(1.0, 30.0, ErrorMessage = "恰当的回血等待时间：1.0-30.0")]
-    private double _hpRestoreDuration = 5.0;  // 回血等待时间
+    [Range(1.0, 30.0, ErrorMessage = "Proper blood recovery waiting time: 1.0-30.0")]
+    private double _hpRestoreDuration = 5.0;  // Waiting time for blood return
 
     partial void OnHpRestoreDurationChanged(double value)
     {
@@ -121,17 +121,17 @@ public partial class TpConfig : ObservableValidator
             HpRestoreDuration = 5.0;
         }
     }
-    // 地图缩放程度的按钮 间隔 35 和截图有关的，按钮高2
+    // Map zoom level button interval 35 related to screenshots, button height 2
     
     /// <summary>
-    /// 缩放比例按钮的最上 y 坐标（地图最大化时、且坐标是按钮中心）
+    /// The top y coordinate of the zoom button (when the map is maximized, and the coordinate is the center of the button)
     /// </summary>
     [ObservableProperty]
     [property: JsonIgnore]
     private int _zoomStartY = 468; // y-coordinate for zoom start
 
     /// <summary>
-    /// 缩放比例按钮的最下 y 坐标（地图最小化时、且坐标是按钮中心）
+    /// The bottom y coordinate of the zoom button (when the map is minimized and the coordinate is the center of the button)
     /// </summary>
     [ObservableProperty]
     [property: JsonIgnore]
@@ -140,15 +140,15 @@ public partial class TpConfig : ObservableValidator
     [ObservableProperty]
     [NotifyDataErrorInfo] 
     [Range(50, 500)]
-    private double _tolerance = 200; // 允许的移动误差
+    private double _tolerance = 200; // Allowable movement error
 
     [ObservableProperty]
     [NotifyDataErrorInfo] 
     [Range(10, 500)]
-    private int _maxIterations = 30; // 移动最大次数
+    private int _maxIterations = 30; // Maximum number of moves
 
     [ObservableProperty]
-    private double _mapScaleFactor = 2.361;  // 游戏坐标和 mapZoomLevel=1 时的像素比例因子。
+    private double _mapScaleFactor = 2.361;  // Game coordinates and pixel scale factor when mapZoomLevel=1.
     
     [ObservableProperty]
     [property: JsonIgnore]

@@ -6,31 +6,31 @@ using BetterGenshinImpact.Infrastructure.Storage;
 namespace BetterGenshinImpact.Infrastructure.WebView;
 
 /// <summary>
-/// WebView2 数据目录的布局：云原神实例目录，以及 Profile 目录下可以安全删除的缓存子目录。
-/// 登录状态（Network/Cookies）和网页存储（Local Storage、IndexedDB）不在其中
+/// The layout of the WebView2 data directory: Yuanshen instance directory, and the cache subdirectory under the Profile directory that can be safely deleted.
+/// Login status (Network/Cookies) and web page storage (Local Storage, IndexedDB) are not included
 /// </summary>
 public static class WebViewDataFolders
 {
     /// <summary>
-    /// Profile 目录下的缓存子目录：网页缓存、脚本编译缓存和 GPU 着色器缓存（按实际目录结构确认）
+    /// Cache subdirectories under the Profile directory: web page cache, script compilation cache and GPU shader cache (confirm according to the actual directory structure)
     /// </summary>
     private static readonly string[] ProfileCacheFolderNames =
         ["Cache", "Code Cache", "GPUCache", "DawnGraphiteCache", "DawnWebGPUCache"];
 
     /// <summary>
-    /// Profile 目录下的缓存子目录完整路径
+    /// The full path to the cache subdirectory under the Profile directory
     /// </summary>
     public static IReadOnlyList<string> GetCacheFolders(string profileFolder) =>
         ProfileCacheFolderNames.Select(name => Path.Combine(profileFolder, name)).ToList();
 
     /// <summary>
-    /// 云原神实例的用户数据目录
+    /// User data directory of Yuanshen instance
     /// </summary>
     public static string GetCloudGameFolder(string instanceName) =>
         Path.Combine(AppPaths.WebViewCloudGame, instanceName.Trim());
 
     /// <summary>
-    /// 云原神实例的默认 Profile 目录，缓存和登录状态都在这里
+    /// The default Profile directory, cache and login status of Yuanyuanshin instances are all here.
     /// </summary>
     public static string GetCloudGameProfileFolder(string instanceName) =>
         Path.Combine(GetCloudGameFolder(instanceName), "EBWebView", WebViewProfile.DefaultProfileName);

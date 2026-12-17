@@ -26,49 +26,49 @@ public class ThresholdWindow
     }
     
     /// <summary>
-    /// 对指定图片进行二值化阈值拉条调整
+    /// Adjust the binarization threshold of the specified image
     /// </summary>
-    /// <param name="imagePath">图片路径</param>
+    /// <param name="imagePath">Picture path</param>
     public void ShowThresholdAdjuster(string imagePath)
     {
-        // 加载原始图像
+        // Load original image
         _originalImage = Cv2.ImRead(imagePath);
         if (_originalImage.Empty())
         {
             throw new ArgumentException("无法加载图像文件");
         }
         
-        // 转换为灰度图像
+        // Convert to grayscale image
         _grayImage = new Mat();
         Cv2.CvtColor(_originalImage, _grayImage, ColorConversionCodes.BGR2GRAY);
         
-        // 创建窗口
+        // Create window
         const string windowName = "Threshold Adjuster";
         const string trackbarName = "Threshold";
         
         Cv2.NamedWindow(windowName, WindowFlags.AutoSize);
         
-        // 创建拉条，范围0-255
+        // Create a pull bar with a range of 0-255
         Cv2.CreateTrackbar(trackbarName, windowName, ref _currentThreshold, 255, OnThresholdChanged);
         
-        // 初始显示
+        // initial display
         UpdateThresholdImage(windowName);
         
-        // 等待用户按键
+        // Wait for user keystroke
         Console.WriteLine("按任意键关闭窗口...");
         Cv2.WaitKey(0);
         
-        // 清理资源
+        // Clean up resources
         Cv2.DestroyAllWindows();
         _originalImage?.Dispose();
         _grayImage?.Dispose();
     }
     
     /// <summary>
-    /// 阈值变化回调函数
+    /// Threshold change callback function
     /// </summary>
-    /// <param name="value">阈值</param>
-    /// <param name="userdata">用户数据指针（未使用）</param>
+    /// <param name="value">Threshold</param>
+    /// <param name="userdata">User data pointer (unused) </param>
     private void OnThresholdChanged(int value, IntPtr userdata)
     {
         _currentThreshold = value;
@@ -76,9 +76,9 @@ public class ThresholdWindow
     }
     
     /// <summary>
-    /// 更新二值化图像显示
+    /// Update binarized image display
     /// </summary>
-    /// <param name="windowName">窗口名称</param>
+    /// <param name="windowName">Window name</param>
     private void UpdateThresholdImage(string windowName)
     {
         if (_grayImage == null) return;

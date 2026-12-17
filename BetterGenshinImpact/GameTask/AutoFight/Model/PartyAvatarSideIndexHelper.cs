@@ -15,17 +15,17 @@ using OpenCvSharp;
 namespace BetterGenshinImpact.GameTask.AutoFight.Model;
 
 /// <summary>
-/// 用于处理主界面右侧角色编号的一些方法
+/// Some methods for processing the character number on the right side of the main interface
 /// </summary>
 public class PartyAvatarSideIndexHelper
 {
     /// <summary>
-    /// 角色编号以当前模板匹配结果的情况下的Y轴公差
+    /// The Y-axis tolerance if the character number matches the result of the current template
     /// </summary>
     private static readonly int IndexRectDistanceY = 96;
 
     /// <summary>
-    /// 检查当前联机状态
+    /// Check current online status
     /// </summary>
     /// <param name="imageRegion"></param>
     /// <returns></returns>
@@ -43,7 +43,7 @@ public class PartyAvatarSideIndexHelper
         }
 
         var status = new MultiGameStatus();
-        // 判断当前联机人数
+        // Determine the number of people currently connected
         var pRaList = imageRegion.FindMulti(RecognitionAssets.Get("AutoFight", "P", imageRegion));
         try
         {
@@ -53,30 +53,30 @@ public class PartyAvatarSideIndexHelper
                 var num = pRaList.Count + 1;
                 if (num > 4)
                 {
-                    throw new Exception("当前处于联机状态，但是队伍人数超过4人，无法识别");
+                    throw new Exception("Currently online, but the number of people in the team exceeds 4 and cannot be recognized.");
                 }
 
                 status.PlayerCount = num;
 
-                // 联机状态下判断
+                // Determine when online
                 using var onePRa = imageRegion.Find(RecognitionAssets.Get("AutoFight", "OneP", imageRegion));
                 if (onePRa.IsExist())
                 {
-                    logger.LogInformation("当前处于联机状态，且当前账号是房主，联机人数{Num}人", num);
+                    logger.LogInformation("Currently online, and the current account is the host, and the number of people connected is {Num}", num);
                     status.IsHost = true;
                 }
                 else
                 {
-                    logger.LogInformation("当前处于联机状态，且在别人世界中，联机人数{Num}人", num);
+                    logger.LogInformation("Currently online, and in other people's world, there are {Num} people online", num);
                 }
             }
             else
             {
-                // 没有其他联机玩家的情况下，也有可能是单人房主
+                // It is possible to be a single host even if there are no other online players.
                 using var onePRa = imageRegion.Find(RecognitionAssets.Get("AutoFight", "OneP", imageRegion));
                 if (onePRa.IsExist())
                 {
-                    logger.LogInformation("当前处于联机状态，但是没有其他玩家连入");
+                    logger.LogInformation("Currently online, but no other players are connected");
                     status.IsInMultiGame = true;
                     status.IsHost = true;
                     status.PlayerCount = 1;
@@ -95,13 +95,13 @@ public class PartyAvatarSideIndexHelper
     }
 
     /// <summary>
-    /// 根据已知的某个角色编号位置，计算其他角色编号的位置
+    /// Calculate the positions of other character numbers based on the known position of a character number
     /// </summary>
-    /// <param name="knownIndex">已知编号</param>
-    /// <param name="knownRect">已知编号矩形</param>
-    /// <param name="targetIndex">目标编号</param>
-    /// <param name="systemInfo">截图所属运行环境的画面信息，用于取素材缩放比例</param>
-    /// <returns>目标编号矩形</returns>
+    /// <param name="knownIndex">Known number </param>
+    /// <param name="knownRect">Known numbered rectangle</param>
+    /// <param name="targetIndex">Target number</param>
+    /// <param name="systemInfo"> Screen information of the running environment where the screenshot belongs, used to obtain the material scaling ratio </param>
+    /// <returns>Target number rectangle</returns>
     public static Rect GetIndexRectFromKnownIndexRect(int knownIndex, Rect knownRect, int targetIndex, ISystemInfo systemInfo)
     {
         var s = systemInfo.AssetScale;
@@ -113,10 +113,10 @@ public class PartyAvatarSideIndexHelper
     }
 
     /// <summary>
-    /// 根据出战角色标识位置反推角色编号位置
+    /// Reverse the character number position based on the character identification position.
     /// </summary>
-    /// <param name="currRect">出战角色标识矩形</param>
-    /// <param name="systemInfo">截图所属运行环境的画面信息，用于取素材缩放比例</param>
+    /// <param name="currRect">Character identification rectangle</param>
+    /// <param name="systemInfo"> Screen information of the running environment where the screenshot belongs, used to obtain the material scaling ratio </param>
     public static Rect GetIndexRectFromKnownCurrentAvatarFlag(Rect currRect, ISystemInfo systemInfo)
     {
         var s = systemInfo.AssetScale;
@@ -127,15 +127,15 @@ public class PartyAvatarSideIndexHelper
     {
         try
         {
-            // 新的动态获取角色编号位置逻辑
+            // New logic for dynamically obtaining role number position
             return GetAllIndexRectsNew(imageRegion, multiGameStatus, logger, systemInfo);
         }
         catch (Exception ex)
         {
-            logger.LogDebug(ex, "使用新方法获取角色编号位置失败");
-            logger.LogWarning("使用新方法获取角色编号位置失败，原因：" + ex.Message);
-            logger.LogWarning("尝试使用旧的写死位置逻辑");
-            // 旧的写死位置逻辑
+            logger.LogDebug(ex, "Failed to use new method to obtain role number position");
+            logger.LogWarning("Using the new method to obtain the role number position failed due to:" + ex.Message);
+            logger.LogWarning("Try using the old hard-coded positional logic");
+            // Old hard-coded position logic
             return GetAllIndexRectsOld(imageRegion, multiGameStatus);
         }
     }
@@ -157,7 +157,7 @@ public class PartyAvatarSideIndexHelper
             avatarIndexRectList = new List<Rect>(autoFightAssets.AvatarIndexRectList);
         }
 
-        // 6.0 版本 队伍下的 草露 进度条 导致位置偏移
+        // Version 6.0 The grass dew progress bar under the team causes the position to shift
         AvatarSideFixOffset(imageRegion, avatarSideIconRectList, avatarIndexRectList);
         return (avatarIndexRectList, avatarSideIconRectList);
     }
@@ -179,7 +179,7 @@ public class PartyAvatarSideIndexHelper
 
     public static (List<Rect>, List<Rect>) GetAllIndexRectsNew(ImageRegion imageRegion, MultiGameStatus multiGameStatus, ILogger logger, ISystemInfo systemInfo)
     {
-        // 找到编号块
+        // Find the numbered block
         var i1 = imageRegion.Find(ElementRecognition.Get("Index1", imageRegion));
         var i2 = imageRegion.Find(ElementRecognition.Get("Index2", imageRegion));
         var i3 = imageRegion.Find(ElementRecognition.Get("Index3", imageRegion));
@@ -188,29 +188,29 @@ public class PartyAvatarSideIndexHelper
         int existNum = indexRectList.Count(indexRect => indexRect != default);
         if (existNum == multiGameStatus.MaxControlAvatarCount)
         {
-            // 识别存在个数和当前能控制的最大角色数相等,意味者全部识别,直接返回
+            // The number of recognized characters is equal to the maximum number of characters that can currently be controlled, which means that all characters are recognized and returned directly.
             var notNullIndexRectList = indexRectList.Where(r => r != default).ToList();
             return (notNullIndexRectList, GetAvatarSideIconRectFromIndexRect(notNullIndexRectList, systemInfo));
         }
         else
         {
-            // 为什么这里要用箭头确认一遍？因为出战角色编号框的识别率不是100%，需要用箭头来辅助确认。这也是为了保证非满队情况下的队伍识别率
-            // 非出战角色编号框识别率100%
-            var curr = imageRegion.Find(ElementRecognition.Get("CurrentAvatarThreshold", imageRegion)); // 当前出战角色标识
+            // Why do you need to confirm it with an arrow here? Because the recognition rate of the character number box is not 100%, arrows need to be used to assist confirmation. This is also to ensure the team recognition rate when the team is not full.
+            // Non-combat character number box recognition rate 100%
+            var curr = imageRegion.Find(ElementRecognition.Get("CurrentAvatarThreshold", imageRegion)); // Current character ID
             if (curr.IsExist())
             {
                 var (knownIndex, knownRect) = GetKnownIndexAndRect(indexRectList);
                 if (knownRect == default)
                 {
-                    // 没有已知的编号位置，这种情况下可能是单人队
-                    // 直接用出战角色标识来反推
+                    // There are no known numbered positions, in this case it may be a one-man team
+                    // Directly use the battle character identification to infer
                     var oneIndexRect = GetIndexRectFromKnownCurrentAvatarFlag(curr.ToRect(), systemInfo);
-                    logger.LogInformation("当前编队中可能只存在一个角色（且角色编号未正确识别）");
+                    logger.LogInformation("There may be only one character in the current formation (and the character number is not correctly identified)");
                     return ([oneIndexRect], [GetAvatarSideIconRectFromIndexRect(oneIndexRect, systemInfo)]);
                 }
                 else
                 {
-                    // 有已知的编号位置，通过已知位置来推测其他位置
+                    // There are known numbered positions, and other positions can be inferred from the known positions.
                     for (int i = 0; i < indexRectList.Count; i++)
                     {
                         if (indexRectList[i] == default)
@@ -218,14 +218,14 @@ public class PartyAvatarSideIndexHelper
                             var rect = GetIndexRectFromKnownIndexRect(knownIndex, knownRect, i + 1, systemInfo);
                             if (IsIntersecting(curr.Y, curr.Height, rect.Y, rect.Height))
                             {
-                                // 如果和当前出战角色标识相交，说明这个位置是正确的
+                                // If it intersects with the identity of the currently playing character, it means that the position is correct.
                                 indexRectList[i] = rect;
-                                logger.LogInformation("当前出战角色未正确识别，通过出战标识推测角色编号为{Index}", i + 1);
+                                logger.LogInformation("The character currently participating in the battle has not been correctly identified. Based on the battle identification, it is estimated that the character number is {Index}", i + 1);
                             }
                         }
                     }
 
-                    // 校验推测结果（编号从 1 开始必定连续）
+                    // Verify the guessed results (the numbers must be consecutive starting from 1)
                     if (AreNullsAtEnd(indexRectList))
                     {
                         var notNullIndexRectList = indexRectList.Where(r => r != default).ToList();
@@ -233,14 +233,14 @@ public class PartyAvatarSideIndexHelper
                     }
                     else
                     {
-                        throw new Exception("校验角色列表识别结果失败，角色编号不是连续的！");
+                        throw new Exception("Verification of the character list recognition result failed. The character numbers are not consecutive!");
                     }
                 }
             }
             else
             {
-                // 没有出战角色标识的情况下，直接抛出错误走写死逻辑
-                throw new Exception("找不到出战角色编号块与当前出战角色标识！");
+                // If there is no character identification, an error will be thrown directly and the logic will be hard-coded.
+                throw new Exception("The battle character number block and the current battle character ID cannot be found!");
             }
         }
     }
@@ -271,21 +271,21 @@ public class PartyAvatarSideIndexHelper
 
     public static bool IsIntersecting(double y1, double h1, double y2, double h2)
     {
-        // 计算第一个区域的结束位置
+        // Calculate the end position of the first region
         double end1 = y1 + h1;
-        // 计算第二个区域的结束位置
+        // Calculate the end position of the second region
         double end2 = y2 + h2;
         return y1 < end2 && y2 < end1;
     }
 
     public static bool AreNullsAtEnd(List<Rect> list)
     {
-        int firstNullIndex = list.FindIndex(x => x == default); // 找到第一个 null 的索引
-        return firstNullIndex == -1 || list.Skip(firstNullIndex).All(x => x == default); // 检查从第一个 null 开始到末尾是否都是 null
+        int firstNullIndex = list.FindIndex(x => x == default); // Find the index of the first null
+        return firstNullIndex == -1 || list.Skip(firstNullIndex).All(x => x == default); // Check whether all nulls are null starting from the first null and ending at the end
     }
 
     /// <summary>
-    /// 6.0 版本 队伍下的 草露 进度条 导致位置偏移
+    /// Version 6.0 The grass dew progress bar under the team causes the position to shift
     /// 
     /// </summary>
     /// <param name="imageRegion"></param>
@@ -293,8 +293,8 @@ public class PartyAvatarSideIndexHelper
     /// <param name="avatarIndexRectList"></param>
     public static bool AvatarSideFixOffset(ImageRegion imageRegion, List<Rect> avatarSideIconRectList, List<Rect> avatarIndexRectList)
     {
-        // 角色序号 左上角 坐标偏移（+2, -5）后存在3个白色点，则认为存在 草露 进度条
-        // 存在 草露 进度条时候整体上移 14 个像素
+        // If there are 3 white points after the coordinate offset (+2, -5) of the upper left corner of the character number, it is considered that there is a grass dew progress bar.
+        // When the grass dew progress bar exists, the entire progress bar moves up by 14 pixels.
         var whitePointCount = 0;
         foreach (var rectIndex in avatarIndexRectList)
         {
@@ -312,7 +312,7 @@ public class PartyAvatarSideIndexHelper
             return false;
         }
 
-        TaskControl.Logger.LogInformation("检测到右侧队伍上偏移，进行位置偏移");
+        TaskControl.Logger.LogInformation("Detect the upward shift of the team on the right and perform position shift.");
 
         for (var i = 0; i < avatarSideIconRectList.Count; i++)
         {
@@ -332,9 +332,9 @@ public class PartyAvatarSideIndexHelper
     }
 
     /// <summary>
-    /// 识别当前出战角色编号
-    /// 1. 颜色识别只要成功一次就认为成功并返回(优先级最高)
-    /// 2. 出战标识识别成功，颜色识别失败，认为结果不确定，需要重试一次。2次后结果相同认为成功
+    /// Identify the number of the currently playing character
+    /// 1. As long as color recognition succeeds once, it will be considered successful and returned (highest priority)
+    /// 2. The battle logo recognition is successful, but the color recognition fails. The result is considered uncertain and needs to be tried again. If the result is the same after 2 times, it is considered successful.
     /// </summary>
     /// <param name="imageRegion"></param>
     /// <param name="rectArray"></param>
@@ -352,7 +352,7 @@ public class PartyAvatarSideIndexHelper
         var indexByArrow = FindActiveIndexRectByArrow(imageRegion, rectArray);
         if (indexByArrow > 0)
         {
-            // 累计识别次数
+            // Cumulative recognition times
             context.ActiveIndexByArrowCount[indexByArrow - 1]++;
             if (context.ActiveIndexByArrowCount[indexByArrow - 1] >= 2)
             {
@@ -360,16 +360,16 @@ public class PartyAvatarSideIndexHelper
                 return indexByArrow;
             }
 
-            return -2; // 重试
+            return -2; // Try again
         }
 
         context.TotalCheckFailedCount++;
-        return -1; // 两种方式都失败
+        return -1; // Both ways failed
     }
 
     // public static int FindDifferentRect(Mat greyMat, Rect[] rectArray)
     // {
-    //     // 取其中一个矩形和另外三个矩形进行比较
+    //     // Take one of the rectangles and compare it with the other three rectangles
     //     var one = new Mat(greyMat, rectArray[0]);
     //     for (int i = 1; i < rectArray.Length; i++)
     //     {
@@ -415,14 +415,14 @@ public class PartyAvatarSideIndexHelper
             }
             else
             {
-                // 方法2：边缘像素白色比例
+                // Method 2: Edge pixel white ratio
                 int m2 = FindActiveIndexRectByEdgeColor(mats);
                 if (m2 > 0)
                 {
                     return m2;
                 }
 
-                // 方法3：使用更加靠谱的差值识别（-1是未识别），但是不支持非满队
+                // Method 3: Use more reliable difference recognition (-1 is not recognized), but does not support non-full teams
                 if (mats.Length == 4)
                 {
                     var result = ImageDifferenceDetector.FindMostDifferentImage(mats);
@@ -445,11 +445,11 @@ public class PartyAvatarSideIndexHelper
 
     public static bool IsWhiteRect(Mat indexMat)
     {
-        var count1 = OpenCvCommonHelper.CountGrayMatColor(indexMat, 251, 255); // 白
-        var count2 = OpenCvCommonHelper.CountGrayMatColor(indexMat, 50, 54); // 黑色文字
+        var count1 = OpenCvCommonHelper.CountGrayMatColor(indexMat, 251, 255); // white
+        var count2 = OpenCvCommonHelper.CountGrayMatColor(indexMat, 50, 54); // black text
         if ((count1 + count2) * 1.0 / (indexMat.Width * indexMat.Height) > 0.35)
         {
-            // Debug.WriteLine($"白色矩形占比{(count1 + count2) * 1.0 / (indexMat.Width * indexMat.Height)}");
+            // Debug.WriteLine($"White rectangle proportion{(count1 + count2) * 1.0 / (indexMat.Width * indexMat.Height)}");
             return true;
         }
 
@@ -458,7 +458,7 @@ public class PartyAvatarSideIndexHelper
 
 
     /// <summary>
-    /// 使用出战标识识别出战
+    /// Use the battle mark to identify the battle
     /// </summary>
     /// <param name="imageRegion"></param>
     /// <param name="rectArray"></param>
@@ -470,7 +470,7 @@ public class PartyAvatarSideIndexHelper
             return 1;
         }
 
-        var curr = imageRegion.Find(ElementRecognition.Get("CurrentAvatarThreshold", imageRegion)); // 当前出战角色标识
+        var curr = imageRegion.Find(ElementRecognition.Get("CurrentAvatarThreshold", imageRegion)); // Current character ID
         if (curr.IsEmpty())
         {
             return -1;
@@ -488,7 +488,7 @@ public class PartyAvatarSideIndexHelper
     }
 
     /// <summary>
-    ///  通过边缘像素颜色识别出战角色编号
+    ///  Identify the combat character number by edge pixel color
     /// </summary>
     /// <param name="mats"></param>
     /// <returns></returns>
@@ -515,11 +515,11 @@ public class PartyAvatarSideIndexHelper
             }
             else if (whiteCount == mats.Length)
             {
-                // 如果四个都是白色，那就找内部有没有黑色
+                // If all four are white, then look for black inside.
                 int blackCount = 0, notBlackRectNum = -1;
                 for (int i = 0; i < mats.Length; i++)
                 {
-                    var count = OpenCvCommonHelper.CountGrayMatColorC1(mats[i], 50, 50); // 黑字
+                    var count = OpenCvCommonHelper.CountGrayMatColorC1(mats[i], 50, 50); // Black letters
                     if (count > 0)
                     {
                         blackCount++;
@@ -532,7 +532,7 @@ public class PartyAvatarSideIndexHelper
 
                 if (notBlackRectNum >= 1)
                 {
-                    TaskControl.Logger.LogDebug("当前所有编号边缘均为白色（背景过白），通过内部黑色像素识别出战编号为{Index}，存在黑色数字的角色编号有{C1}个，总角色数量{C2}", notBlackRectNum, blackCount, mats.Length);
+                    TaskControl.Logger.LogDebug("Currently, the edges of all numbers are white (the background is too white). The battle number is {Index} identified through internal black pixels. There are {C1} character numbers with black numbers, and the total number of characters is {C2}", notBlackRectNum, blackCount, mats.Length);
                     return notBlackRectNum;
                 }
             }
@@ -550,57 +550,57 @@ public class PartyAvatarSideIndexHelper
     }
 
     /// <summary>
-    /// 计算灰度图最边缘一圈中纯白色(255)像素的占比
+    /// Calculate the proportion of pure white (255) pixels in the outermost circle of the grayscale image
     /// </summary>
-    /// <returns>返回纯白像素占比 (0.0 到 1.0)</returns>
+    /// <returns>Returns pure white pixel ratio (0.0 to 1.0)</returns>
     public static double CalculateWhiteEdgePixelsRatio(Mat image)
     {
         int whiteCount = 0;
         int height = image.Height;
         int width = image.Width;
 
-        // 如果图片太小，无法获取边缘
+        // If the image is too small, edges cannot be obtained
         if (height < 1 || width < 1)
         {
             return 0.0;
         }
 
-        // 计算总边缘像素数
+        // Calculate the total number of edge pixels
         int totalCount = 2 * (width + height - 2);
 
-        // 顶边和底边
+        // top and bottom
         for (int x = 0; x < width; x++)
         {
-            // 顶边
+            // top edge
             if (image.At<byte>(0, x) == 255)
             {
                 whiteCount++;
             }
 
-            // 底边（避免只有一行时重复计数）
+            // Bottom (to avoid double counting when there is only one row)
             if (height > 1 && image.At<byte>(height - 1, x) == 255)
             {
                 whiteCount++;
             }
         }
 
-        // 左边和右边（不包括四个角，因为已经在顶边和底边中计算过）
+        // Left and right (excluding the four corners as they are already calculated in the top and bottom sides)
         for (int y = 1; y < height - 1; y++)
         {
-            // 左边
+            // left
             if (image.At<byte>(y, 0) == 255)
             {
                 whiteCount++;
             }
 
-            // 右边（避免只有一列时重复计数）
+            // Right (to avoid double counting when there is only one column)
             if (width > 1 && image.At<byte>(y, width - 1) == 255)
             {
                 whiteCount++;
             }
         }
 
-        // 计算并返回占比
+        // Calculate and return the proportion
         return totalCount > 0 ? (double)whiteCount / totalCount : 0.0;
     }
 }

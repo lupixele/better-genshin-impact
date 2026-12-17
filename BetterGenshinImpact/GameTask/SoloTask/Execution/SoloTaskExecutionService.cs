@@ -7,66 +7,66 @@ using System.Threading.Tasks;
 namespace BetterGenshinImpact.GameTask.SoloTask.Execution;
 
 /// <summary>
-/// 管理当前 BetterGI 进程中唯一允许存在的独立任务运行。
+/// Manages the only independent task running that is allowed to exist in the current BetterGI process.
 /// </summary>
 public sealed class SoloTaskExecutionService
 {
     /// <summary>
-    /// 实际运行一个任务请求的入口，测试可替换为可控执行器。
+    /// The entrance to actually run a task request, the test can be replaced with a controllable executor.
     /// </summary>
     private readonly Func<SoloTaskStartRequest, CancellationToken, Action, Task<SoloTaskRunResult>> _taskExecutor;
 
     /// <summary>
-    /// 独立任务注册表，用于校验请求和展示任务名称；测试构造时可为空。
+    /// Independent task registry, used to verify requests and display task names; can be empty during test construction.
     /// </summary>
     private readonly SoloTaskRegistry? _registry;
 
     /// <summary>
-    /// 运行协调器日志。
+    /// Run coordinator log.
     /// </summary>
     private readonly ILogger<SoloTaskExecutionService> _logger;
 
     /// <summary>
-    /// 保护活动运行与最近运行标识。
+    /// Protection active run and recent run identification.
     /// </summary>
     private readonly object _syncRoot = new();
 
     /// <summary>
-    /// 当前实例占用的独立任务运行。
+    /// Independent tasks occupied by the current instance run.
     /// </summary>
     private ActiveRun? _activeRun;
 
     /// <summary>
-    /// 最近完成的运行标识，用于对迟到的重复停止请求保持幂等。
+    /// The most recently completed run ID, used to maintain idempotence on late repeated stop requests.
     /// </summary>
     private Guid? _lastCompletedRunId;
 
     /// <summary>
-    /// 空闲时也保留最近状态版本和可选错误，确保查询结果不会倒退。
+    /// The most recent state version and optional errors are also retained when idle, ensuring that query results are not regressed.
     /// </summary>
     private SoloTaskStatusSnapshot _idleStatus = SoloTaskStatusSnapshot.Idle();
 
     /// <summary>
-    /// 本进程独立任务状态的单调版本号。
+    /// The monotonic version number of the independent task state of this process.
     /// </summary>
     private long _statusVersion;
 
     /// <summary>
-    /// 当前实例独立任务状态发生变化时触发。
+    /// Triggered when the status of the independent task of the current instance changes.
     /// </summary>
     public event EventHandler<SoloTaskStatusChangedEventArgs>? StatusChanged;
 
     /// <summary>
-    /// 一个运行在执行层完成清理后触发，并区分正常完成、取消、失败和拒绝。
+    /// A run is triggered after the execution layer completes cleanup and distinguishes between normal completion, cancellation, failure, and rejection.
     /// </summary>
     public event EventHandler<SoloTaskRunCompletedEventArgs>? RunCompleted;
 
     /// <summary>
-    /// 使用真实任务注册表创建进程内独立任务协调器。
+    /// Create an in-process independent task coordinator using a real task registry.
     /// </summary>
-    /// <param name="registry">独立任务注册表。</param>
-    /// <param name="configService">配置服务；任务启动时读取磁盘上的最新配置，供多个实例共用同一份配置文件。</param>
-    /// <param name="logger">日志。</param>
+    /// <param name="registry">Independent task registry. </param>
+    /// <param name="configService">Configuration service; reads the latest configuration on the disk when the task starts, so that multiple instances can share the same configuration file. </param>
+    /// <param name="logger">Log. </param>
     public SoloTaskExecutionService(
         SoloTaskRegistry registry,
         IConfigService configService,
@@ -76,7 +76,7 @@ public sealed class SoloTaskExecutionService
         _logger = logger;
         _taskExecutor = (request, cancellationToken, markRunning) =>
         {
-            // 请求携带完整参数；缺省时使用参数默认值
+            // The request carries complete parameters; by default, the default parameter values ​​are used.
             var descriptor = registry.Get(request.TaskId);
             var param = request.Parameters is null
                 ? descriptor.CreateDefaultParam()
@@ -87,7 +87,7 @@ public sealed class SoloTaskExecutionService
     }
 
     /// <summary>
-    /// 使用可控任务执行器创建协调器，供状态机单元测试使用。
+    /// Create a coordinator using a controllable task executor for use by state machine unit tests.
     /// </summary>
     internal SoloTaskExecutionService(
         Func<SoloTaskStartRequest, CancellationToken, Action, Task<SoloTaskRunResult>> taskExecutor,
@@ -98,7 +98,7 @@ public sealed class SoloTaskExecutionService
     }
 
     /// <summary>
-    /// 返回当前实例一致的独立任务状态快照。
+    /// Returns a consistent snapshot of the independent task state of the current instance.
     /// </summary>
     public SoloTaskStatusSnapshot GetStatus()
     {
@@ -109,7 +109,7 @@ public sealed class SoloTaskExecutionService
     }
 
     /// <summary>
-    /// 原子占用当前实例并在后台启动独立任务。
+    /// Atoms occupy the current instance and start independent tasks in the background.
     /// </summary>
     public Task<SoloTaskOperationResponse> StartAsync(SoloTaskStartRequest request)
     {
@@ -127,17 +127,17 @@ public sealed class SoloTaskExecutionService
 
                 return Task.FromResult(Reject(
                     active.Status,
-                    $"当前实例正在运行“{GetDisplayName(active.Request.TaskId)}”"));
+                    $"The current instance is running '{GetDisplayName(active.Request.TaskId)}'"));
             }
 
             if (request.RunId == Guid.Empty)
             {
-                return Task.FromResult(Reject(_idleStatus, "独立任务运行标识不能为空"));
+                return Task.FromResult(Reject(_idleStatus, "The independent task running ID cannot be empty"));
             }
 
             if (_registry is not null && !_registry.TryGet(request.TaskId, out _))
             {
-                return Task.FromResult(Reject(_idleStatus, $"未注册独立任务 {request.TaskId}"));
+                return Task.FromResult(Reject(_idleStatus, $"Unregistered independent tasks {request.TaskId}"));
             }
 
             status = CreateStatus(request, SoloTaskRunState.Starting);
@@ -151,7 +151,7 @@ public sealed class SoloTaskExecutionService
     }
 
     /// <summary>
-    /// 只停止与运行标识匹配的当前独立任务。
+    /// Stops only the current independent task matching the run ID.
     /// </summary>
     public Task<SoloTaskOperationResponse> StopAsync(SoloTaskStopRequest request)
     {
@@ -164,12 +164,12 @@ public sealed class SoloTaskExecutionService
             {
                 return Task.FromResult(request.RunId == _lastCompletedRunId
                     ? Accept(_idleStatus)
-                    : Reject(_idleStatus, "目标运行已经结束或不存在"));
+                    : Reject(_idleStatus, "The target run has ended or does not exist"));
             }
 
             if (_activeRun.Request.RunId != request.RunId)
             {
-                return Task.FromResult(Reject(_activeRun.Status, "目标运行已经发生变化，请刷新实例状态"));
+                return Task.FromResult(Reject(_activeRun.Status, "The target operation has changed, please refresh the instance status"));
             }
 
             if (_activeRun.Status.State == SoloTaskRunState.Stopping)
@@ -188,7 +188,7 @@ public sealed class SoloTaskExecutionService
     }
 
     /// <summary>
-    /// 执行已经成功占用实例的任务，并在所有清理完成后释放实例。
+    /// Execute the tasks that have successfully occupied the instance and release the instance after all cleanup is completed.
     /// </summary>
     private async Task ExecuteAsync(ActiveRun run)
     {
@@ -202,7 +202,7 @@ public sealed class SoloTaskExecutionService
         }
         catch (Exception exception)
         {
-            _logger.LogError(exception, "多实例独立任务运行协调器发生未处理异常");
+            _logger.LogError(exception, "An unhandled exception occurred in the multi-instance independent task running coordinator");
             result = new SoloTaskRunResult
             {
                 Outcome = SoloTaskRunOutcome.Faulted,
@@ -214,7 +214,7 @@ public sealed class SoloTaskExecutionService
     }
 
     /// <summary>
-    /// 游戏运行环境准备完成后把启动中状态切换为运行中。
+    /// After the game running environment is prepared, switch the starting status to running.
     /// </summary>
     private void MarkRunning(ActiveRun run)
     {
@@ -236,7 +236,7 @@ public sealed class SoloTaskExecutionService
     }
 
     /// <summary>
-    /// 发布终态并释放本轮取消令牌和实例占用。任务返回失败结果时，原因同样写入空闲状态供界面提示。
+    /// Publish the final state and release this round's cancellation token and instance occupation. When the task returns a failure result, the reason is also written into the idle state for interface prompts.
     /// </summary>
     private void Complete(ActiveRun run, SoloTaskRunResult result)
     {
@@ -265,12 +265,12 @@ public sealed class SoloTaskExecutionService
     }
 
     /// <summary>
-    /// 返回任务显示名；测试构造没有注册表时返回标识。
+    /// Returns the task display name; returns the ID if the test construct has no registry.
     /// </summary>
     private string GetDisplayName(string taskId) => _registry?.GetDisplayName(taskId) ?? taskId;
 
     /// <summary>
-    /// 创建仍占用实例的任务状态快照。
+    /// Create a snapshot of the task state that is still occupying the instance.
     /// </summary>
     private SoloTaskStatusSnapshot CreateStatus(
         SoloTaskStartRequest request,
@@ -286,7 +286,7 @@ public sealed class SoloTaskExecutionService
     }
 
     /// <summary>
-    /// 创建接受操作的统一响应。
+    /// Create a unified response that accepts the action.
     /// </summary>
     private static SoloTaskOperationResponse Accept(SoloTaskStatusSnapshot status)
     {
@@ -294,7 +294,7 @@ public sealed class SoloTaskExecutionService
     }
 
     /// <summary>
-    /// 创建拒绝操作的统一响应。
+    /// Create a unified response to deny the action.
     /// </summary>
     private static SoloTaskOperationResponse Reject(SoloTaskStatusSnapshot status, string message)
     {
@@ -307,7 +307,7 @@ public sealed class SoloTaskExecutionService
     }
 
     /// <summary>
-    /// 尽力取消运行，允许任务恰好结束并释放 CTS 的并发情况。
+    /// A best-effort cancellation of the run allows the task to finish exactly and release the CTS's concurrency.
     /// </summary>
     private static void TryCancel(CancellationTokenSource cancellation)
     {
@@ -317,12 +317,12 @@ public sealed class SoloTaskExecutionService
         }
         catch (ObjectDisposedException)
         {
-            // 运行已经完成并释放资源，无需再次取消。
+            // The run has completed and resources have been released without needing to be canceled again.
         }
     }
 
     /// <summary>
-    /// 安全发布状态变化，避免 UI 订阅方异常破坏任务清理。
+    /// Safely publish status changes to avoid UI subscriber exceptions that disrupt task cleanup.
     /// </summary>
     private void RaiseStatusChanged(SoloTaskStatusSnapshot status)
     {
@@ -332,12 +332,12 @@ public sealed class SoloTaskExecutionService
         }
         catch (Exception exception)
         {
-            _logger.LogWarning(exception, "发布独立任务状态变化失败");
+            _logger.LogWarning(exception, "Failed to publish independent task status changes");
         }
     }
 
     /// <summary>
-    /// 安全发布运行结束事件，订阅方异常不能破坏后台执行线程。
+    /// Safely publish the running end event, and subscriber exceptions cannot destroy the background execution thread.
     /// </summary>
     private void RaiseRunCompleted(SoloTaskStartRequest request, SoloTaskRunResult result)
     {
@@ -349,27 +349,27 @@ public sealed class SoloTaskExecutionService
         }
         catch (Exception exception)
         {
-            _logger.LogWarning(exception, "发布独立任务结束事件失败");
+            _logger.LogWarning(exception, "Failed to publish independent task end event");
         }
     }
 
     /// <summary>
-    /// 当前实例中一个活动独立任务的可变运行上下文。
+    /// The mutable runtime context of an active independent task in the current instance.
     /// </summary>
     private sealed class ActiveRun(SoloTaskStartRequest request, SoloTaskStatusSnapshot status)
     {
         /// <summary>
-        /// 本轮不可变启动请求。
+        /// Immutable start request for this round.
         /// </summary>
         public SoloTaskStartRequest Request { get; } = request;
 
         /// <summary>
-        /// 只属于本轮运行的取消令牌源。
+        /// Cancellation token source that only belongs to this run.
         /// </summary>
         public CancellationTokenSource Cancellation { get; } = new();
 
         /// <summary>
-        /// 当前对外发布的状态快照。
+        /// The current status snapshot released to the outside world.
         /// </summary>
         public SoloTaskStatusSnapshot Status { get; set; } = status;
     }

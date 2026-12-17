@@ -26,7 +26,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoArtifactSalvageTests
         }
 
         /// <summary>
-        /// 构造不连接真实游戏的 1080P 运行环境，只用于满足任务构造参数
+        /// Construct a 1080P running environment that is not connected to the real game and is only used to meet the task construction parameters
         /// </summary>
         private static GameRuntime CreateRuntime()
         {
@@ -39,7 +39,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoArtifactSalvageTests
         [InlineData(@"ArtifactGrid.png", 7, 176, 126, 154, ArtifactStatus.Locked)]
         [InlineData(@"ArtifactGrid.png", 139, 172, 136, 165, ArtifactStatus.Locked)]
         /// <summary>
-        /// 测试获取分解圣遗物Grid界面中圣遗物的状态，结果应正确
+        /// Test to obtain the status of the holy relics in the Grid interface for decomposing holy relics. The results should be correct.
         /// </summary>
         public void GetArtifactStatus_VariousStatus_ShouldBeRight(string screenshot, int x, int y, int width, int height, ArtifactStatus status)
         {
@@ -56,7 +56,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoArtifactSalvageTests
 
         [Fact(Skip = "该测试类暂不执行。")]
         /// <summary>
-        /// 测试获取分解圣遗物Grid界面中的圣遗物，以及其状态，结果应正确
+        /// Test to obtain the holy relics in the decomposition holy relics Grid interface and their status. The results should be correct.
         /// </summary>
         public void GetArtifactGridItems_AndStatus_ShouldBeRight()
         {
@@ -85,7 +85,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoArtifactSalvageTests
         private static ConcurrentDictionary<string, string> PaddleResultDic { get; } = new ConcurrentDictionary<string, string>();
 
         /// <summary>
-        /// 测试获取分解圣遗物界面右侧圣遗物的词缀等属性，使用正则表达式，结果应正确
+        /// Test to obtain the affixes and other attributes of the holy relic on the right side of the interface for decomposing holy relics. Use regular expressions and the result should be correct.
         /// </summary>
         /// <param name="screenshot"></param>
         [Theory(Skip = "该测试类暂不执行。")]
@@ -163,7 +163,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoArtifactSalvageTests
                     new ArtifactAffix(ArtifactAffixType.DEFPercent, 7.3f),
                     new ArtifactAffix(ArtifactAffixType.DEF, 16),
                     new ArtifactAffix(ArtifactAffixType.HPPercent, 5.8f)
-                ], 0), new CultureInfo("fr") }; // 一个百里挑一的识别失败的例子
+                ], 0), new CultureInfo("fr") }; // A rare example of recognition failure
                 yield return new object[] { "20250827163340_GetArtifactStat.png", new ArtifactStat("Couronne de Watatsumi", new ArtifactAffix(ArtifactAffixType.DEFPercent, 8.7f), [
                     new ArtifactAffix(ArtifactAffixType.HP, 299),
                     new ArtifactAffix(ArtifactAffixType.EnergyRecharge, 4.5f),
@@ -186,7 +186,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoArtifactSalvageTests
                     new ArtifactAffix(ArtifactAffixType.ATK, 18),
                     new ArtifactAffix(ArtifactAffixType.ElementalMastery, 23)
                 ], 0), new CultureInfo("zh-Hant") };
-                yield return new object[] { "202510311559_GetArtifactStat.png", new ArtifactStat("黃金乐曲的变奏",/* 应为"黄"*/ new ArtifactAffix(ArtifactAffixType.HP, 717f), [
+                yield return new object[] { "202510311559_GetArtifactStat.png", new ArtifactStat("黃金乐曲的变奏",/* Should be "yellow"*/ new ArtifactAffix(ArtifactAffixType.HP, 717f), [
                     new ArtifactAffix(ArtifactAffixType.DEF, 16),
                     new ArtifactAffix(ArtifactAffixType.ElementalMastery, 16),
                     new ArtifactAffix(ArtifactAffixType.ATKPercent, 4.1f),
@@ -196,7 +196,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoArtifactSalvageTests
         }
 
         /// <summary>
-        /// 测试获取分解圣遗物界面右侧圣遗物的各种结构化信息，结果应正确
+        /// Test to obtain various structured information of the holy relics on the right side of the interface for decomposing holy relics. The results should be correct.
         /// </summary>
         /// <param name="screenshot"></param>
         [Theory(Skip = "该测试类暂不执行。")]
@@ -261,7 +261,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoArtifactSalvageTests
         }
 
         /// <summary>
-        /// 测试JavaScript运行超时的情况，应抛出正确的异常
+        /// Tests when JavaScript runs timed out and should throw the correct exception
         /// </summary>
         /// <returns></returns>
         [Fact(Skip = "该测试类暂不执行。")]

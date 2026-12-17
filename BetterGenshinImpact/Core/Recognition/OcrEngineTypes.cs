@@ -1,12 +1,12 @@
-﻿namespace BetterGenshinImpact.Core.Recognition;
+namespace BetterGenshinImpact.Core.Recognition;
 
 public enum OcrEngineTypes
 {
-    // 通用
+    // Universal
     //Media,
     Paddle,
 
-    // 特定模型
+    // specific model
     YasModel,
 
     YapModel

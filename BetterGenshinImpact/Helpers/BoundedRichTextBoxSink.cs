@@ -14,26 +14,26 @@ using Serilog.Sinks.RichTextBox.Themes;
 
 namespace BetterGenshinImpact.Helpers;
 
-/// <summary>保留现有Serilog富文本格式，用有界队列及单个异步UI批次代替无限积压。</summary>
+/// <summary>Retain the existing Serilog rich text format and replace the infinite backlog with a bounded queue and a single asynchronous UI batch. </summary>
 public sealed class BoundedRichTextBoxSink : ILogEventSink, IDisposable
 {
-    /// <summary>待显示事件满时保留较新的通知；不会影响独立文件Sink。</summary>
+    /// <summary>Keep newer notifications when the display event is full; it will not affect the independent file Sink. </summary>
     private readonly Channel<LogEvent> _events;
-    /// <summary>沿用窗口提供的渲染目标。</summary>
+    /// <summary>Inherit the render target provided by the window. </summary>
     private readonly IRichTextBox _target;
-    /// <summary>每次UI投递的最大事件数。</summary>
+    /// <summary>The maximum number of events per UI delivery. </summary>
     private readonly int _batchSize;
-    /// <summary>沿用原包的格式模板、主题和XML转义。</summary>
+    /// <summary>Inherit the format template, theme and XML escaping of the original package. </summary>
     private readonly XamlOutputTemplateRenderer _formatter = new(RichTextBoxConsoleTheme.Literate,
         "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}", null);
-    /// <summary>取消队列等待和在途Dispatcher等待，不阻塞UI释放。</summary>
+    /// <summary>Cancel queue waiting and Dispatcher waiting in transit, without blocking UI release. </summary>
     private readonly CancellationTokenSource _stop = new();
-    /// <summary>可重复释放标记。</summary>
+    /// <summary>Repeatable release flag. </summary>
     private int _disposed;
-    /// <summary>拥有并观察后台泵的终止，不同步等待UI。</summary>
+    /// <summary> Owns and observes the termination of the background pump, without waiting for the UI. </summary>
     public Task Completion { get; }
 
-    /// <summary>默认最多128条待显示事件，单个UI批次不超过16条。</summary>
+    /// <summary> By default, there are a maximum of 128 events to be displayed, and a single UI batch does not exceed 16 events. </summary>
     public BoundedRichTextBoxSink(IRichTextBox target, int capacity = 128, int batchSize = 16)
     {
         ArgumentNullException.ThrowIfNull(target);
@@ -46,13 +46,13 @@ public sealed class BoundedRichTextBoxSink : ILogEventSink, IDisposable
         Completion = Task.Run(PumpAsync);
     }
 
-    /// <summary>生产线程只进行非阻塞投递，不做XAML序列化或Dispatcher同步等待。</summary>
+    /// <summary>The production thread only performs non-blocking delivery and does not do XAML serialization or Dispatcher synchronous waiting. </summary>
     public void Emit(LogEvent logEvent)
     {
         if (Volatile.Read(ref _disposed) == 0) _events.Writer.TryWrite(logEvent);
     }
 
-    /// <summary>后台按需等待，任意时刻最多一个UI批次在途；格式/渲染失败不逃逸到应用。</summary>
+    /// <summary>The background waits on demand, and at most one UI batch is in transit at any time; format/rendering failures do not escape to the application. </summary>
     private async Task PumpAsync()
     {
         var token = _stop.Token;
@@ -90,7 +90,7 @@ public sealed class BoundedRichTextBoxSink : ILogEventSink, IDisposable
         catch (Exception exception) { SelfLog.WriteLine("Overlay log pump failed: {0}", exception); }
     }
 
-    /// <summary>释放不等待Dispatcher，已排队的迟到渲染会自行拒绝。</summary>
+    /// <summary>The release does not wait for the Dispatcher, and queued late renderings will be rejected by themselves. </summary>
     public void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) != 0) return;

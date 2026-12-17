@@ -4,17 +4,17 @@ using System.Windows.Controls;
 namespace BetterGenshinImpact.View.Pages;
 
 /// <summary>
-/// 按键宏页面：管理和编辑不识图的键鼠宏
+/// Key macro page: manage and edit keyboard and mouse macros that cannot read images
 /// </summary>
 public partial class KeyMacroPage : UserControl
 {
     /// <summary>
-    /// 页面 ViewModel
+    /// Page ViewModel
     /// </summary>
     public KeyMacroPageViewModel ViewModel { get; }
 
     /// <summary>
-    /// 创建页面，ViewModel 由容器注入
+    /// Create the page, ViewModel is injected by the container
     /// </summary>
     public KeyMacroPage(KeyMacroPageViewModel viewModel)
     {

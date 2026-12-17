@@ -20,7 +20,7 @@
     <Grid>
         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
         <ui:TitleBar Title="{Binding Title, Mode=OneWay}" ShowMinimize="False" ShowMaximize="False" />
-        <!-- 隐式模板属于窗口本身；内容双向拉伸，子视图独立加载行资源。 -->
+        <!-- The implicit template belongs to the window itself; the content stretches in both directions, and the subviews load row resources independently. -->
         <ContentControl Grid.Row="1" Content="{Binding Mode=OneWay}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
         <Border Grid.Row="2" Padding="20,12" Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}">
             <Grid>
@@ -43,9 +43,9 @@
                     </TextBlock>
                 </Grid>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <ui:Button Content="确定" Style="{StaticResource ResinDialogButton}" Appearance="Primary" IsDefault="True"
+                    <ui:Button Content="OK" Style="{StaticResource ResinDialogButton}" Appearance="Primary" IsDefault="True"
                                IsEnabled="{Binding CanConfirm, Mode=OneWay}" Click="Confirm_Click" Margin="0,0,8,0" />
-                    <ui:Button Content="取消" Style="{StaticResource ResinDialogButton}" IsCancel="True" Click="Cancel_Click" />
+                    <ui:Button Content="Cancel" Style="{StaticResource ResinDialogButton}" IsCancel="True" Click="Cancel_Click" />
                 </StackPanel>
             </Grid>
         </Border>

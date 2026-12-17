@@ -8,18 +8,18 @@ using BetterGenshinImpact.Pulonia.Services;
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
 /// <summary>
-/// 设置方案的读取、保存与删除：方案是独立文件，不进入任何计划的撤销历史；保存后统一刷新全部打开文档。
+/// Set the reading, saving and deletion of the plan: the plan is an independent file and does not enter the undo history of any plan; after saving, all open documents will be refreshed uniformly.
 /// </summary>
 public partial class PuloniaPlanEditingSession
 {
-    /// <summary>当前已加载的设置方案，按名称排序。</summary>
+    /// <summary>Currently loaded setting plans, sorted by name. </summary>
     internal IReadOnlyList<PuloniaSettingsProfile> Profiles => _profiles;
 
     /// <summary>
-    /// 保存方案（新建或修改），成功后刷新全部文档的方案列表；修订冲突时抛出且不修改已加载的列表。
+    /// Save the plan (newly created or modified), and refresh the plan list of all documents after success; throw out when revision conflict occurs and do not modify the loaded list.
     /// </summary>
-    /// <param name="profile">要保存的方案草稿。</param>
-    /// <returns>保存后的新修订。</returns>
+    /// <param name="profile">The draft plan to be saved. </param>
+    /// <returns>New revision after saving. </returns>
     internal async Task<PuloniaSettingsProfile> SaveProfileAsync(PuloniaSettingsProfile profile)
     {
         var saved = await _store.SaveProfileAsync(profile);
@@ -28,30 +28,30 @@ public partial class PuloniaPlanEditingSession
     }
 
     /// <summary>
-    /// 删除方案：任何打开中的计划（包括未保存草稿）仍使用时拒绝，存储层再检查已保存的计划。
+    /// Delete plan: Reject if any open plans (including unsaved drafts) are still in use, and the storage layer will check the saved plans again.
     /// </summary>
-    /// <param name="profile">要删除的方案。</param>
-    /// <exception cref="InvalidOperationException">方案仍被使用。</exception>
+    /// <param name="profile">The scheme to be deleted. </param>
+    /// The <exception cref="InvalidOperationException"> scheme is still used. </exception>
     internal async Task DeleteProfileAsync(PuloniaSettingsProfile profile)
     {
         var usages = GetProfileUsages(profile.Id);
         if (usages.Count > 0)
-            throw new InvalidOperationException("以下位置仍在使用此方案，请先改掉后再删除：\n" + string.Join("\n", usages));
+            throw new InvalidOperationException("This solution is still used in the following locations, please change it first and then delete it: \n" + string.Join("\n", usages));
         await _store.DeleteProfileAsync(profile.Id, profile.Revision);
         await ReloadProfilesAsync();
     }
 
     /// <summary>
-    /// 列出打开中的计划里使用指定方案的节点，形如“计划「每日」· 分组「蒙德」”。
+    /// List the nodes using the specified plan in the open plan, in the form of "Plan "Daily" · Group "Mond"".
     /// </summary>
     internal IReadOnlyList<string> GetProfileUsages(string profileId)
         => AllDocuments.SelectMany(document => document.EnumerateNodes()
                 .Where(node => node.Model.ProfileId == profileId)
-                .Select(node => $"计划「{document.Name}」· " + (node.IsRoot ? "计划级设置" : $"「{node.Name}」")))
+                .Select(node => $"Plan「{document.Name}」·" + (node.IsRoot ? "Plan level settings" : $"「{node.Name}」")))
             .ToArray();
 
     /// <summary>
-    /// 重新读取方案并刷新全部文档的树标记、摘要和打开中的设置窗口；损坏文件只提示，不阻断其他方案。
+    /// Reread the plan and refresh the tree markers, summaries and open settings windows of all documents; only prompts for damaged files and does not block other plans.
     /// </summary>
     internal async Task ReloadProfilesAsync()
     {
@@ -60,6 +60,6 @@ public partial class PuloniaPlanEditingSession
         foreach (var document in AllDocuments)
             document.SetProfiles(_profiles);
         if (result.Failures.Count > 0)
-            ReportStatus($"有 {result.Failures.Count} 个设置方案文件无法读取，已跳过：" + string.Join("；", result.Failures.Select(item => item.ToString())));
+            ReportStatus($"There are {result.Failures.Count} configuration scheme files that cannot be read and have been skipped:" + string.Join("；", result.Failures.Select(item => item.ToString())));
     }
 }

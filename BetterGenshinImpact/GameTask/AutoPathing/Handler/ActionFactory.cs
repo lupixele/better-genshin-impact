@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using BetterGenshinImpact.Core.Config;
 using BetterGenshinImpact.GameTask.AutoGeniusInvokation.Model;
@@ -8,24 +8,24 @@ using BetterGenshinImpact.GameTask.Runtime;
 namespace BetterGenshinImpact.GameTask.AutoPathing.Handler;
 
 /// <summary>
-/// 路径点动作处理器工厂。处理器持有运行环境，缓存只在本工厂实例内有效（由 PathExecutor 每次运行创建）
+/// Waypoint action handler factory. The processor holds the running environment, and the cache is only valid within this factory instance (created by PathExecutor each time it runs)
 /// </summary>
-/// <param name="runtime">本次运行使用的运行环境</param>
-/// <param name="config">配置根</param>
+/// <param name="runtime">The operating environment used for this operation</param>
+/// <param name="config">Configure root </param>
 public class ActionFactory(GameRuntime runtime, AllConfig config)
 {
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime = runtime;
 
     /// <summary>
-    /// 配置根
+    /// Configure root
     /// </summary>
     private readonly AllConfig _config = config;
 
     /// <summary>
-    /// 已创建的处理器缓存，键为动作类型。处理器绑定了 <see cref="_runtime"/>，不能跨运行环境共享，所以不再是静态缓存
+    /// Created processor cache with key of action type. The processor is bound to <see cref="_runtime"/> and cannot be shared across running environments, so it is no longer a static cache.
     /// </summary>
     private readonly ConcurrentDictionary<string, IActionHandler> _handlers = new();
 
@@ -53,7 +53,7 @@ public class ActionFactory(GameRuntime runtime, AllConfig config)
                 "set_time" => new SetTimeHandler(_runtime),
                 "use_gadget" => new UseGadgetHandler(_runtime),
                 "pick_up_collect" => new PickUpCollectHandler(_runtime, _config),
-                _ => throw new ArgumentException("未知的后置 action 类型")
+                _ => throw new ArgumentException("Unknown back action type")
             };
         });
     }
@@ -66,7 +66,7 @@ public class ActionFactory(GameRuntime runtime, AllConfig config)
             {
                 "up_down_grab_leaf" => new UpDownGrabLeafHandler(_runtime),
                 "stop_flying" => new StopFlyingHandler(_runtime),
-                _ => throw new ArgumentException("未知的前置 action 类型")
+                _ => throw new ArgumentException("Unknown pre-action type")
             };
         });
     }

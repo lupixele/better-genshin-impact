@@ -8,22 +8,22 @@ using System.Windows.Media.Imaging;
 namespace BetterGenshinImpact.Service.Instance;
 
 /// <summary>
-/// 描述当前实例在窗口、标题栏和托盘中共用的视觉身份。
+/// Describes the visual identity shared by the current instance across windows, title bars, and trays.
 /// </summary>
 public sealed class InstanceVisualIdentity
 {
     /// <summary>
-    /// 运行时图标的基准像素尺寸。
+    /// The base pixel size of the runtime icon.
     /// </summary>
     private const int IconSize = 128;
 
     /// <summary>
-    /// 作为所有实例图标主体的现有 BetterGI Logo 资源地址。
+    /// The address of an existing BetterGI Logo resource that serves as the subject of all instance icons.
     /// </summary>
     private static readonly Uri LogoUri = new("pack://application:,,,/Resources/Images/logo.png", UriKind.Absolute);
 
     /// <summary>
-    /// 初始化不可变的实例视觉身份。
+    /// Initializes an immutable instance visual identity.
     /// </summary>
     private InstanceVisualIdentity(
         bool isPrimary,
@@ -46,51 +46,51 @@ public sealed class InstanceVisualIdentity
     }
 
     /// <summary>
-    /// 当前实例是否为主实例。
+    /// Whether the current instance is the primary instance.
     /// </summary>
     public bool IsPrimary { get; }
 
     /// <summary>
-    /// 不包含实例身份的应用标题。
+    /// App title that does not include the instance identity.
     /// </summary>
     public string ApplicationTitle { get; }
 
     /// <summary>
-    /// 当前实例在标题栏标签和菜单中展示的名称。
+    /// The name of the current instance as displayed in title bar labels and menus.
     /// </summary>
     public string DisplayName { get; }
 
     /// <summary>
-    /// 当前实例在 Windows 标题、任务栏和 Alt+Tab 中展示的完整标题。
+    /// The full title of the current instance as shown in the Windows title, taskbar, and Alt+Tab.
     /// </summary>
     public string WindowTitle { get; }
 
     /// <summary>
-    /// 当前实例的托盘提示文本。
+    /// The tray tooltip text for the current instance.
     /// </summary>
     public string TrayTooltipText { get; }
 
     /// <summary>
-    /// 当前实例的稳定强调色画刷。
+    /// A stable accent color brush for the current instance.
     /// </summary>
     public Brush AccentBrush { get; }
 
     /// <summary>
-    /// 不包含任何实例身份特征的原始 BetterGI Logo。
+    /// The original BetterGI logo without any instance identity.
     /// </summary>
     public ImageSource DefaultIconSource { get; }
 
     /// <summary>
-    /// 基于 BetterGI Logo、实例类型角标和实例强调色生成的图标。
+    /// An icon generated based on the BetterGI Logo, instance type badge, and instance accent color.
     /// </summary>
     public ImageSource IconSource { get; }
 
     /// <summary>
-    /// 根据实例上下文创建在当前进程生命周期内保持不变的视觉身份。
+    /// Create a visual identity based on instance context that persists throughout the lifetime of the current process.
     /// </summary>
-    /// <param name="context">当前实例上下文。</param>
-    /// <param name="applicationTitle">应用标题和版本信息。</param>
-    /// <returns>可供窗口和托盘共同绑定的视觉身份。</returns>
+    /// <param name="context">Current instance context. </param>
+    /// <param name="applicationTitle">App title and version information. </param>
+    /// <returns> Provides a visual identity for windows and trays to be bound together. </returns>
     public static InstanceVisualIdentity Create(InstanceContext context, string applicationTitle)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -115,31 +115,31 @@ public sealed class InstanceVisualIdentity
     }
 
     /// <summary>
-    /// 构造适合在紧凑标签和菜单中展示的实例名称。
+    /// Construct instance names suitable for display in compact labels and menus.
     /// </summary>
     private static string GetDisplayName(InstanceContext context)
     {
         return context.InstanceType switch
         {
-            BetterGiInstanceType.Primary => "主实例",
-            BetterGiInstanceType.ChildSession => $"桌面分身 · 会话 {context.WindowsSessionId}",
-            BetterGiInstanceType.WebView => $"云原神 · {context.InstanceName ?? "未命名"}",
-            _ => "BetterGI 实例"
+            BetterGiInstanceType.Primary => "master instance",
+            BetterGiInstanceType.ChildSession => $"Desktop clone · Session {context.WindowsSessionId}",
+            BetterGiInstanceType.WebView => $"Yunyuanshen ·{context.InstanceName ?? "Unnamed"}",
+            _ => "BetterGI instance"
         };
     }
 
     /// <summary>
-    /// 构造靠前显示实例差异、便于从任务栏和 Alt+Tab 快速识别的标题前缀。
+    /// Construct a title prefix that displays instance differences up front for quick identification from the taskbar and Alt+Tab.
     /// </summary>
     private static string GetWindowIdentity(InstanceContext context, string displayName)
     {
         return context.InstanceType == BetterGiInstanceType.WebView && !string.IsNullOrWhiteSpace(context.InstanceName)
-            ? $"{context.InstanceName} · 云原神"
+            ? $"{context.InstanceName}·Yun Yuanshen"
             : displayName;
     }
 
     /// <summary>
-    /// 主实例使用舒适蓝；桌面分身使用青绿系，云原神使用暖色系。
+    /// The main instance uses comfortable blue; the desktop clone uses turquoise, and Yun Yuanshen uses warm colors.
     /// </summary>
     private static Color GetAccentColor(InstanceContext context)
     {
@@ -163,7 +163,7 @@ public sealed class InstanceVisualIdentity
     }
 
     /// <summary>
-    /// 桌面分身使用的柔和青绿系强调色。
+    /// A soft turquoise accent color used on the desktop clone.
     /// </summary>
     private static readonly Color[] ChildSessionInstanceColors =
     [
@@ -174,7 +174,7 @@ public sealed class InstanceVisualIdentity
     ];
 
     /// <summary>
-    /// 云原神实例使用的柔和暖色系强调色，避免与主实例蓝色混淆。
+    /// The Yuanyuanshin instance uses a soft and warm accent color to avoid confusion with the blue color of the main instance.
     /// </summary>
     private static readonly Color[] WebViewInstanceColors =
     [
@@ -187,7 +187,7 @@ public sealed class InstanceVisualIdentity
     ];
 
     /// <summary>
-    /// 加载并冻结原始 BetterGI Logo，供单实例模式和角标图标共同使用。
+    /// Load and freeze the original BetterGI logo for use with single instance mode and the badge icon.
     /// </summary>
     private static ImageSource LoadLogo()
     {
@@ -201,7 +201,7 @@ public sealed class InstanceVisualIdentity
     }
 
     /// <summary>
-    /// 在原 Logo 右下角叠加类型与实例色角标，生成窗口与托盘共用图标。
+    /// Overlay the type and instance color icons in the lower right corner of the original logo to generate a common icon for windows and trays.
     /// </summary>
     private static ImageSource CreateIcon(
         ImageSource logo,
@@ -229,7 +229,7 @@ public sealed class InstanceVisualIdentity
     }
 
     /// <summary>
-    /// 用简化图形绘制主实例星标、桌面分身显示器或网页版云朵角标。
+    /// Use simplified graphics to draw the main instance star, desktop clone, or web version cloud star.
     /// </summary>
     private static void DrawTypeGlyph(
         DrawingContext drawingContext,
@@ -252,7 +252,7 @@ public sealed class InstanceVisualIdentity
     }
 
     /// <summary>
-    /// 绘制主实例使用的四芒星角标。
+    /// Draw the four-pointed star used by the main instance.
     /// </summary>
     private static void DrawPrimaryGlyph(DrawingContext drawingContext, Point center, Brush glyphBrush)
     {
@@ -274,7 +274,7 @@ public sealed class InstanceVisualIdentity
     }
 
     /// <summary>
-    /// 绘制桌面分身使用的显示器角标。
+    /// Draw the monitor corner marker used by the desktop clone.
     /// </summary>
     private static void DrawDesktopGlyph(DrawingContext drawingContext, Point center, Brush glyphBrush)
     {
@@ -297,7 +297,7 @@ public sealed class InstanceVisualIdentity
     }
 
     /// <summary>
-    /// 绘制网页版实例使用的云朵角标。
+    /// Draw the cloud icon used by the web version instance.
     /// </summary>
     private static void DrawCloudGlyph(DrawingContext drawingContext, Point center, Brush glyphBrush)
     {

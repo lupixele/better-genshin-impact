@@ -13,7 +13,7 @@ namespace BetterGenshinImpact.UnitTest.GameTaskTests.GetGridIconsTests
         [Theory]
         [InlineData(@"AutoArtifactSalvage\ArtifactAffixes.png", 5)]
         /// <summary>
-        /// 测试获取物品的黄色星星数，结果应正确
+        /// Test the number of yellow stars obtained by the item, the result should be correct
         /// </summary>
         public void GetStars_ShouldBeRight(string screenshot, int num)
         {

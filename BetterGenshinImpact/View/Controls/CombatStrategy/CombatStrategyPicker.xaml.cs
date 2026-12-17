@@ -7,29 +7,29 @@ using Wpf.Ui;
 
 namespace BetterGenshinImpact.View.Controls.CombatStrategy;
 
-/// <summary>战斗策略触发区和弹出层宿主；仅负责依赖属性同步与生命周期。</summary>
+/// <summary>Combat strategy trigger area and pop-up layer host; only responsible for dependent attribute synchronization and life cycle. </summary>
 public partial class CombatStrategyPicker : UserControl
 {
-    /// <summary>策略字符串，默认双向写回宿主。</summary>
+    /// <summary>Policy string, written back to the host bidirectionally by default. </summary>
     public static readonly DependencyProperty StrategyProperty = DependencyProperty.Register(nameof(Strategy), typeof(string),
         typeof(CombatStrategyPicker), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault,
             static (d, e) => ((CombatStrategyPicker)d).ViewModel.SetCurrent((string?)e.NewValue)));
-    /// <summary>入口允许的策略类型。</summary>
+    /// <summary>The policy type allowed by the entrance. </summary>
     public static readonly DependencyProperty AllowedKindsProperty = DependencyProperty.Register(nameof(AllowedKinds), typeof(CombatStrategyKind),
         typeof(CombatStrategyPicker), new PropertyMetadata(CombatStrategyKind.All,
             static (d, e) => ((CombatStrategyPicker)d).ViewModel.SetAllowedKinds((CombatStrategyKind)e.NewValue)));
-    /// <summary>当前策略的规范值、旧名称或绝对路径。</summary>
+    /// <summary>Canonical value, old name, or absolute path of the current policy. </summary>
     public string? Strategy { get => (string?)GetValue(StrategyProperty); set => SetValue(StrategyProperty, value); }
-    /// <summary>可选类型集合。</summary>
+    /// <summary>A collection of optional types. </summary>
     public CombatStrategyKind AllowedKinds { get => (CombatStrategyKind)GetValue(AllowedKindsProperty); set => SetValue(AllowedKindsProperty, value); }
-    /// <summary>每实例独立的选择器状态。</summary>
+    /// <summary>Independent selector state per instance. </summary>
     public CombatStrategyPickerViewModel ViewModel { get; }
 
-    /// <summary>创建独立 VM，保留宿主的 DataContext 供策略依赖属性绑定。</summary>
+    /// <summary>Create an independent VM and retain the host's DataContext for policy dependency attribute binding. </summary>
     public CombatStrategyPicker() : this(new CombatStrategyPickerViewModel(
         () => App.GetService<KeyMouseRecordService>()!, () => App.GetService<INavigationService>()!)) { }
 
-    /// <summary>注入每实例的状态，XAML 默认构造复用应用服务。</summary>
+    /// <summary>Inject the state of each instance, and XAML constructs reusable application services by default. </summary>
     public CombatStrategyPicker(CombatStrategyPickerViewModel viewModel)
     {
         ViewModel = viewModel;
@@ -39,12 +39,12 @@ public partial class CombatStrategyPicker : UserControl
         Unloaded += OnUnloaded;
     }
 
-    /// <summary>页面重复加载时重新挂接消息。</summary>
+    /// <summary>Rehook message when page loads repeatedly. </summary>
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         ViewModel.Attach(Application.Current?.MainWindow is { } mainWindow && Window.GetWindow(this) == mainWindow);
         ViewModel.SetCurrent(Strategy);
     }
-    /// <summary>页面卸载时取消后台任务与消息。</summary>
+    /// <summary>Cancel background tasks and messages when the page is unloaded. </summary>
     private void OnUnloaded(object sender, RoutedEventArgs e) => ViewModel.Detach();
 }

@@ -4,7 +4,7 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.Core.Input;
 
 /// <summary>
-/// 输入通道：后端内部的一路输出（前台或后台）
+/// Input channel: one output inside the backend (frontend or backend)
 /// </summary>
 public interface IInputChannel
 {
@@ -13,19 +13,19 @@ public interface IInputChannel
     IMouseInput Mouse { get; }
 
     /// <summary>
-    /// 模拟游戏动作，按键由用户的键位配置决定
+    /// Simulate game actions, the keys are determined by the user's key configuration
     /// </summary>
     IInputChannel SimulateAction(GIActions action, KeyType type = KeyType.KeyPress);
 
     /// <summary>
-    /// 按键是否处于按下状态，含鼠标键 VK_LBUTTON 等
+    /// Whether the button is pressed, including mouse button VK_LBUTTON, etc.
     /// </summary>
     bool IsKeyDown(User32.VK key);
 
     IInputChannel Sleep(int ms);
 
     /// <summary>
-    /// 释放本通道中处于按下状态的按键
+    /// Release the pressed button in this channel
     /// </summary>
     void ReleaseAll();
 }

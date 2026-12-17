@@ -5,16 +5,16 @@ using Wpf.Ui.Controls;
 
 namespace BetterGenshinImpact.View.Windows;
 
-/// <summary>字典查看窗口，公共物品目录不提供文件编辑入口。</summary>
+/// <summary>Dictionary viewing window, public goods directory does not provide file editing entry. </summary>
 public partial class AccountRecordsDictionaryDialog : FluentWindow
 {
-    /// <summary>绑定查看模型并应用主题。</summary>
+    /// <summary> Bind the view model and apply the theme. </summary>
     public AccountRecordsDictionaryDialog(AccountRecordsDictionaryViewModel viewModel)
     {
         DataContext = viewModel;
         InitializeComponent();
         SourceInitialized += (_, _) => WindowHelper.TryApplySystemBackdrop(this);
     }
-    /// <summary>支持 Esc 关闭。</summary>
+    /// <summary>Support Esc to close. </summary>
     private void CloseWindow(object sender, ExecutedRoutedEventArgs e) { e.Handled = true; Close(); }
 }

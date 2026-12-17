@@ -4,7 +4,7 @@ using Serilog.Events;
 namespace BetterGenshinImpact.Service.ExternalAccess.Logging;
 
 /// <summary>
-/// 将现有 Serilog 事件转交给非阻塞外部日志分发器。
+/// Handle existing Serilog events to a non-blocking external log distributor.
 /// </summary>
 public sealed class ExternalLogSink(ExternalLogHub logHub, string instanceIdentity) : ILogEventSink
 {

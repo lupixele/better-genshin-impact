@@ -1,12 +1,12 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 
 namespace BetterGenshinImpact.GameTask.AutoPathing.Model.Enum;
 
 public class PathingTaskType(string code, string msg)
 {
-    public static readonly PathingTaskType Collect = new("collect", "采集");
-    public static readonly PathingTaskType Mining = new("mining", "挖矿");
-    public static readonly PathingTaskType Farming = new("farming", "锄地");
+    public static readonly PathingTaskType Collect = new("collect", "collection");
+    public static readonly PathingTaskType Mining = new("mining", "Mining");
+    public static readonly PathingTaskType Farming = new("farming", "hoeing");
 
     public static IEnumerable<PathingTaskType> Values
     {

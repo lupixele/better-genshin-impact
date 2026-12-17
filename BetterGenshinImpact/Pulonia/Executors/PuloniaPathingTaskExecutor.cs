@@ -17,19 +17,19 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.Pulonia.Executors;
 
 /// <summary>
-/// 使用现有地图追踪能力执行 Pulonia 路线资源，并返回路线真实完成状态。
+/// Execute Pulonia route resources using existing map tracking capabilities and return the true completion status of the route.
 /// </summary>
 public sealed class PuloniaPathingTaskExecutor : IPuloniaTaskExecutor
 {
     /// <summary>
-    /// 注入的配置根，传给路线执行器。
+    /// Injected configuration root, passed to route executor.
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 使用配置根建立执行器。
+    /// Build the executor using the configuration root.
     /// </summary>
-    /// <param name="config">注入的配置根</param>
+    /// <param name="config">Injected configuration root </param>
     public PuloniaPathingTaskExecutor(AllConfig config)
     {
         _config = config;
@@ -39,8 +39,8 @@ public sealed class PuloniaPathingTaskExecutor : IPuloniaTaskExecutor
     public IReadOnlyList<PuloniaTaskDefinition> Definitions { get; } = [new()
     {
         TaskType = "pathing",
-        DisplayName = "地图追踪",
-        Description = "从已拉取的脚本仓库选择路线，并配置队伍、自动拾取与自动战斗选项。",
+        DisplayName = "Map Tracking",
+        Description = "Select a route from the pulled script repository and configure your party, auto-pickup, and auto-battle options.",
         RequiresGameSession = true,
         ResourceBaseDirectory = MapPathingViewModel.PathJsonPath,
         DefaultParameters = PuloniaTaskCommonSettings.CreateDefaults("pathing"),
@@ -50,12 +50,12 @@ public sealed class PuloniaPathingTaskExecutor : IPuloniaTaskExecutor
             ["properties"] = CreateParameterProperties(),
             ["additionalProperties"] = false
         },
-        // 地图追踪使用全部宿主共享设置和路线 CD；这些参数只能经共享设置修改。
+        // Map tracking uses all-host shared settings and route CDs; these parameters can only be modified through the shared settings.
         SettingBindings = PuloniaSettingCatalog.CreateBindings(
             [.. PuloniaSettingCatalog.HostCategories, PuloniaSettingCatalog.RouteCategory])
     }];
 
-    /// <summary>把路线 CD 加入地图追踪 Schema；Schema 本身只由 PuloniaRouteCooldown.CreateSchema 一处定义。</summary>
+    /// <summary>Add the route CD to the map tracking schema; the schema itself is only defined by PuloniaRouteCooldown.CreateSchema. </summary>
     private static JObject CreateParameterProperties()
     {
         var properties = PuloniaTaskCommonSettings.CreateSchemaProperties("pathing");
@@ -68,19 +68,19 @@ public sealed class PuloniaPathingTaskExecutor : IPuloniaTaskExecutor
         PuloniaTaskExecutionContext context, CancellationToken ct)
     {
         if (task.Resource is null && string.IsNullOrWhiteSpace(task.Path))
-            return PuloniaTaskOutcome.Failure("地图追踪节点没有固定资源。");
-        // 路线只使用本节点租约记录的运行环境；它已停止时当前节点失败
+            return PuloniaTaskOutcome.Failure("Map tracking nodes have no fixed resources.");
+        // The route only uses the running environment of this node's lease record; it is stopped when the current node fails
         if (!context.TryGetRuntime(out var runtime, out var runtimeError))
             return PuloniaTaskOutcome.Failure(runtimeError);
         var pathingTask = task.Resource is { } resource
             ? await ReadRepositoryRouteAsync(resource, ct).ConfigureAwait(false)
             : PathingTask.BuildFromFilePath(task.Path!);
         if (pathingTask is null)
-            return PuloniaTaskOutcome.Failure("路线版本高于当前 BetterGI，已拒绝执行。");
+            return PuloniaTaskOutcome.Failure("The route version is higher than the current BetterGI and execution has been refused.");
 
         var parameters = task.Parameters;
         var partyConfig = PuloniaTaskCommonSettings.FromParameters("pathing", parameters).PathingConfig;
-        // 触发器租约仅属于当前节点，异常或取消时也会撤销。
+        // The trigger lease belongs only to the current node and will also be revoked in case of exception or cancellation.
         using var autoPick = partyConfig.AutoPickEnabled
             ? TaskTriggerDispatcher.Instance().AddTrigger("AutoPick", null) : null;
         using var autoEat = partyConfig.AutoEatEnabled
@@ -93,8 +93,8 @@ public sealed class PuloniaPathingTaskExecutor : IPuloniaTaskExecutor
     }
 
     /// <summary>
-    /// 从已保留归档读取仓库路线正文，不落地缓存文件。
-    /// 逻辑路径取 User\AutoPathing 下对应的位置，只用于文件名、日志和按目录识别采集物。
+    /// Read the warehouse route text from the retained archive without landing the cached file.
+    /// The logical path takes the corresponding location under User\AutoPathing and is only used for file names, logs and identifying collected objects by directory.
     /// </summary>
     private static async Task<PathingTask?> ReadRepositoryRouteAsync(ScriptResourceReference resource, CancellationToken ct)
     {
@@ -108,13 +108,13 @@ public sealed class PuloniaPathingTaskExecutor : IPuloniaTaskExecutor
         return PathingTask.BuildFromJson(json, logicalPath);
     }
 
-    /// <summary>把本次路线结果对象转换为任务结果；成功状态只读取 IsSuccess，其他字段随结果完整保存。</summary>
+    /// <summary>Convert this route result object into task result; only read IsSuccess for the success status, and other fields will be completely saved with the result. </summary>
     internal static PuloniaTaskOutcome CreateOutcome(PathingResult result, string? resourceVersion)
     {
         var data = JObject.FromObject(result);
         data["resource_version"] = resourceVersion;
         return result.IsSuccess
-            ? PuloniaTaskOutcome.Success("地图追踪文件完整执行成功，按整份文件执行成功估算采集完成。", data)
-            : PuloniaTaskOutcome.Failure(result.ErrorMessage ?? "地图追踪路线未完整执行。", data);
+            ? PuloniaTaskOutcome.Success("The complete execution of the map tracking file is successful, and the collection is estimated to be completed based on the successful execution of the entire file.", data)
+            : PuloniaTaskOutcome.Failure(result.ErrorMessage ?? "The map tracking route was not fully executed.", data);
     }
 }

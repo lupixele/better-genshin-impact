@@ -7,7 +7,7 @@ namespace BetterGenshinImpact.Core.Recognition.OpenCv;
 public class TemplateMatchStabilityDetector : IDisposable
 {
     private Mat previousFrame;
-    private readonly double similarityThreshold = 0.98; // 相似度阈值（0-1）
+    private readonly double similarityThreshold = 0.98; // Similarity threshold (0-1)
     private readonly int stableFrameCount = 2;
     private int currentStableCount = 0;
     private double lastSimilarity = 0;
@@ -22,7 +22,7 @@ public class TemplateMatchStabilityDetector : IDisposable
             return false;
         }
 
-        // 使用归一化相关系数进行匹配
+        // Matching using normalized correlation coefficients
         double similarity = ComputeSimilarity(previousFrame, processed);
         lastSimilarity = similarity;
         
@@ -55,7 +55,7 @@ public class TemplateMatchStabilityDetector : IDisposable
     {
         Mat small = new Mat();
 
-        // 降采样加速
+        // Downsampling acceleration
         Cv2.Resize(frame, small, new Size(320, 180), 0, 0, InterpolationFlags.Area);
 
         return small;
@@ -63,24 +63,24 @@ public class TemplateMatchStabilityDetector : IDisposable
 
     private double ComputeSimilarity(Mat template, Mat image)
     {
-        // 确保两帧大小相同
+        // Make sure both frames are the same size
         if (template.Size() != image.Size())
         {
             return 0;
         }
 
-        // 使用归一化相关系数匹配
+        // Match using normalized correlation coefficient
         Mat result = new Mat();
         Cv2.MatchTemplate(image, template, result, TemplateMatchModes.CCoeffNormed);
 
-        // 获取匹配结果（只有一个值）
+        // Get matching results (only one value)
         double minVal, maxVal;
         Point minLoc, maxLoc;
         Cv2.MinMaxLoc(result, out minVal, out maxVal, out minLoc, out maxLoc);
 
         result.Dispose();
 
-        return maxVal; // 返回相关系数（-1 到 1，1 表示完全相同）
+        return maxVal; // Returns the correlation coefficient (-1 to 1, where 1 means identical)
     }
 
     public double GetLastSimilarity()

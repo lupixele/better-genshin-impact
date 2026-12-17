@@ -19,7 +19,7 @@ public partial class KeyBindingsWindow : FluentWindow
                 if (_instance == null || !_instance.IsLoaded)
                 {
                     _instance = new KeyBindingsWindow();
-                    // 不让他销毁窗口
+                    // Don't let him destroy the window
                     _instance.Closing += (s, e) =>
                     {
                         e.Cancel = true; 

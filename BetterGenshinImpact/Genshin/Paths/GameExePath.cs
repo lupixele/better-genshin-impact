@@ -1,4 +1,4 @@
-﻿using BetterGenshinImpact.GameTask.Common;
+using BetterGenshinImpact.GameTask.Common;
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
 using System;
@@ -10,7 +10,7 @@ using System.Text.RegularExpressions;
 namespace BetterGenshinImpact.Genshin.Paths;
 
 /// <summary>
-/// 已经弃用
+/// Already deprecated
 /// </summary>
 [Obsolete]
 internal partial class GameExePath
@@ -19,11 +19,11 @@ internal partial class GameExePath
     [
         @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\原神",
         @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Genshin Impact",
-        // @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\云·原神",
+        // @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Cloud·Genshin Impact",
     ]);
 
     /// <summary>
-    /// 游戏路径（云原神除外）
+    /// Game path (except Yun Yuanshen)
     /// </summary>
     public static string? GetWithoutCloud()
     {
@@ -31,10 +31,10 @@ internal partial class GameExePath
     }
 
     /// <summary>
-    /// 从注册表查找游戏路径
+    /// Find game path from registry
     /// </summary>
     /// <param name="key"></param>
-    /// <param name="isCloud">云原神</param>
+    /// <param name="isCloud">Yun Yuanshen</param>
     /// <returns></returns>
     private static string? GetGameExePathFromRegistry(string key, bool isCloud)
     {
@@ -68,7 +68,7 @@ internal partial class GameExePath
         }
         catch (Exception e)
         {
-            TaskControl.Logger.LogWarning(e, "从注册表和启动器查找游戏路径失败");
+            TaskControl.Logger.LogWarning(e, "Finding game path from registry and launcher failed");
         }
 
         return null;

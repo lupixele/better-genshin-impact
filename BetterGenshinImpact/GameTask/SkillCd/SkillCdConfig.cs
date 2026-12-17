@@ -4,37 +4,37 @@ using System;
 namespace BetterGenshinImpact.GameTask.SkillCd;
 
 /// <summary>
-/// 技能 CD 提示配置
+/// Skill CD prompt configuration
 /// </summary>
 [Serializable]
 public partial class SkillCdConfig : ObservableObject
 {
     /// <summary>
-    /// 是否启用
+    /// Whether to enable
     /// </summary>
     [ObservableProperty]
     private bool _enabled = false;
 
     /// <summary>
-    /// 特定角色CD修正配置列表
+    /// Specific role CD modification configuration list
     /// </summary>
     [ObservableProperty]
     private System.Collections.Generic.List<SkillCdRule> _customCdList = new();
 
     /// <summary>
-    /// 使用战技时触发（E键）
+    /// Triggered when using combat skills (E key)
     /// </summary>
     [ObservableProperty]
     private bool _triggerOnSkillUse = false;
 
     /// <summary>
-    /// 冷却为0时隐藏
+    /// Hide When Cooldown Is 0
     /// </summary>
     [ObservableProperty]
     private bool _hideWhenZero = false;
     
     /// <summary>
-    /// 计时器中心相对头像中心的横向偏移（1080P 像素），在遮罩编辑模式下拖拽调整，范围见 <see cref="SkillCdOverlayLayout"/>
+    /// Horizontal offset of the timer center relative to the avatar center (1080P pixels), drag and drop to adjust in mask editing mode, see <see cref="SkillCdOverlayLayout"/> for the range
     /// </summary>
     [ObservableProperty]
     private double _offsetX = SkillCdOverlayLayout.DefaultOffsetX;
@@ -49,7 +49,7 @@ public partial class SkillCdConfig : ObservableObject
     }
 
     /// <summary>
-    /// 计时器中心相对头像中心的纵向偏移（1080P 像素），在遮罩编辑模式下拖拽调整
+    /// Vertical offset of the timer center relative to the avatar center (1080P pixels), drag and adjust in mask editing mode
     /// </summary>
     [ObservableProperty]
     private double _offsetY = SkillCdOverlayLayout.DefaultOffsetY;
@@ -64,7 +64,7 @@ public partial class SkillCdConfig : ObservableObject
     }
 
     /// <summary>
-    /// 计时器缩放
+    /// Timer scaling
     /// </summary>
     [ObservableProperty]
     private double _scale = 1.0;
@@ -79,7 +79,7 @@ public partial class SkillCdConfig : ObservableObject
     }
 
     /// <summary>
-    /// 计时器位置恢复默认
+    /// Timer position restored to default
     /// </summary>
     public void ResetLayout()
     {
@@ -89,7 +89,7 @@ public partial class SkillCdConfig : ObservableObject
 }
 
 /// <summary>
-/// 角色CD修正规则
+/// Character CD modification rules
 /// </summary>
 public partial class SkillCdRule : ObservableObject
 {

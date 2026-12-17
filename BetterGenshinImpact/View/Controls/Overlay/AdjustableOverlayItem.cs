@@ -7,7 +7,7 @@ using System.Windows.Controls.Primitives;
 namespace BetterGenshinImpact.View.Controls.Overlay;
 
 /// <summary>
-/// 遮罩上可在编辑模式下拖拽移动、调整大小的区域，松开鼠标时通过 <see cref="LayoutCommitted"/> 提交布局
+/// The area on the mask that can be dragged, moved, and resized in edit mode. Submit the layout through <see cref="LayoutCommitted"/> when you release the mouse.
 /// </summary>
 public class AdjustableOverlayItem : ContentControl
 {
@@ -26,7 +26,7 @@ public class AdjustableOverlayItem : ContentControl
             new PropertyMetadata(false, OnIsEditEnabledChanged));
 
     /// <summary>
-    /// 是否允许拖动边缘调整大小；为 false 时编辑模式下只能整体移动
+    /// Whether to allow dragging edges to resize; when false, only overall movement can be done in edit mode
     /// </summary>
     public static readonly DependencyProperty IsResizableProperty =
         DependencyProperty.Register(
@@ -36,7 +36,7 @@ public class AdjustableOverlayItem : ContentControl
             new PropertyMetadata(true));
 
     /// <summary>
-    /// 拖动移动时允许的范围（与 Canvas 坐标同单位），为空时不限制
+    /// The allowed range when dragging and moving (same unit as Canvas coordinates), no limit when empty
     /// </summary>
     public static readonly DependencyProperty DragBoundsProperty =
         DependencyProperty.Register(
@@ -142,7 +142,7 @@ public class AdjustableOverlayItem : ContentControl
         {
             if (!(bool)e.NewValue)
             {
-                // 退出编辑可能先于 DragCompleted，需在关闭命中测试、释放拖拽捕获前提交布局。
+                // Exiting editing may precede DragCompleted, and the layout needs to be submitted before turning off hit testing and releasing drag capture.
                 item.CommitLayout();
             }
 
@@ -170,7 +170,7 @@ public class AdjustableOverlayItem : ContentControl
         var nextLeft = left + e.HorizontalChange;
         var nextTop = top + e.VerticalChange;
 
-        // 限制在允许范围内：范围比自身小时贴住范围左上角
+        // Limit to the allowed range: the range is smaller than itself and sticks to the upper left corner of the range
         var bounds = DragBounds;
         if (!bounds.IsEmpty)
         {

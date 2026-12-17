@@ -1,86 +1,86 @@
-# Pulonia 体力计划设计
+#Pulonia Physical Plan Design
 
-状态：提案，未实现（[路线图](../roadmap.md)步骤 11.1—11.3）。需求来源 [#3396](https://github.com/babalae/better-genshin-impact/issues/3396)、[#3716](https://github.com/babalae/better-genshin-impact/issues/3716)。  
-命名与存储已由[实例、账户与路线 CD 统筹设计](../../instance-account-model.md)更新：账本改称完成记录并按账户存放，作用域键删除。  
-[返回总览](../README.md) · [模型与配置](../model.md) · [多账号](../accounts.md) · [目标托管提案](managed-hosting.md)
+Status: Proposal, not implemented ([Roadmap](../roadmap.md)Steps 11.1-11.3). Demand sources [#3396](https://github.com/babalae/better-genshin-impact/issues/3396), [#3716](https://github.com/babalae/better-genshin-impact/issues/3716).
+Naming and storage have been updated from [Instance, Account and Route CD Coordination Design](../../instance-account-model.md): the ledger is renamed and the records are stored according to accounts, and the scope key is deleted.
+[Return to Overview](../README.md) · [Model and Configuration](../model.md) · [Multiple Accounts](../accounts.md) · [Target Hosting Proposal](managed-hosting.md)
 
-## 1. 定位
+## 1. Positioning
 
-体力计划是独立任务 `resin_plan`（任务计划类型 `solo.resin_plan`），放进一条龙中运行。它在一次运行里调度五个已有的独立任务：合成浓缩树脂、自动秘境、自动首领讨伐、自动幽境危战、自动地脉花。每个子任务刷什么、刷几次、用哪种树脂，都由体力计划根据预算决定。任务返回本次消耗树脂得到的全部奖励。
+The physical plan is an independent task `resin_plan` (task plan type `solo.resin_plan`), which is run in a train. It schedules five existing independent tasks in one run: synthesizing concentrated resin, automatic secret realm, automatic boss expedition, automatic secret realm danger battle, and automatic leyline flower. What to brush, how many times to brush, and what kind of resin to use for each subtask are all determined by the physical plan based on the budget. The task returns all the rewards obtained by consuming resin this time.
 
-- **账号**：由一条龙负责切号与 UID 核验（见[多账号](../accounts.md)）。体力计划只在当前登录的账号上执行，不保存任何账号数据。
-- **培养目标**：以游戏内养成计划为准，体力计划不另设角色选择。秘境需求通过提升指南读取。
-- **无状态**：每次运行都重新读取树脂、活动和提升指南，不保存跨运行的培养进度。参数只保存在节点上。
-- **子任务是内部步骤**：不写入 `PuloniaTask.Children`，也不新增任务计划节点。
+- **Account**: A one-stop service is responsible for account switching and UID verification (see [Multiple Accounts](../accounts.md)). The physical plan is only executed on the currently logged in account and does not save any account data.
+- **Cultivation Goals**: Based on the in-game development plan, there is no separate character selection for the physical strength plan. Secret realm requirements are read through the promotion guide.
+- **STATELESS**: Resin, activity and boost guides are re-read for each run, culture progress across runs is not saved. Parameters are only saved on the node.
+- **Subtask is an internal step**: Do not write `PuloniaTask.Children`, and do not add a new task plan node.
 
-| 术语 | 含义 |
+| Terminology | Meaning |
 | --- | --- |
-| 预算 | 本次允许消耗的树脂点数。原粹按实际点数计，浓缩每枚计 60 |
-| 阶段 | 体力计划内部按固定顺序执行的步骤，每个阶段调用一个子任务 |
-| 移涌活动 | 地脉移涌、盛材移涌、祝圣移涌。活动期间每天有 3 次双倍奖励 |
-| 双倍次数 | 移涌活动详情中的“今日剩余多倍产出次数”，记为 r。原粹 20 档领取一次用掉 1 次，40 档用掉 2 次 |
-| 移涌领取 | 在活动适用的内容里先用原粹领取几次，把当天的双倍次数用掉，见 [7.3](#73-各活动的执行方式) |
-| 紊乱爆发期 | 幽境危战的奖励阶段，只有在这个阶段才能在危战中消耗树脂 |
-| 提升指南 | 冒险之证中的“秘境 → 提升指南”，按游戏内养成计划列出可刷的材料秘境 |
-| 剩余承接 | 养成结束后剩下的预算，由第一个开启且可用的子任务全部用掉 |
+| Budget | The number of resin points allowed to be consumed this time. The original essence is calculated according to the actual points, and each condensed one is calculated as 60 |
+| Phase | The steps executed in a fixed order within the physical strength plan, each phase calls a subtask |
+| Migration activities | Migration of earth veins, Migration of materials, and Migration of consecration. There are double rewards 3 times a day during the event |
+| Double times | The "number of multiple outputs remaining today" in the details of the migration activity is recorded as r. The original 20 levels can be collected once and used once, and the 40 levels can be used 2 times |
+| Transfer to receive | Use the original content to receive a few times in the event applicable content, and use the double number of times on the day, see [7.3](#73-各活动的执行方式) |
+| Disorder outbreak period | The reward phase of the Netherworld battle. Only in this phase can resin be consumed in the battle |
+| Improvement Guide | "Secret Realm → Improvement Guide" in the Adventure Certificate lists the secret realms that can be farmed according to the in-game development plan |
+| Remaining undertaking | The remaining budget after the cultivation is completed will be used up by the first opened and available subtask |
 
-## 2. 范围
+## 2. Scope
 
-包含：
+Include:
 
-- 设置：体力用量上限、优先合成浓缩、参与任务开关、活动优先、活动严格用量；
-- 五个子任务的调度；
-- 秘境养成沿用提升指南方案；
-- 识别并优先处理移涌活动和紊乱爆发期；
-- 汇总全部奖励。
+- Settings: upper limit of stamina usage, priority for synthesis and concentration, participation in task switch, activity priority, strict activity usage;
+- Scheduling of five subtasks;
+- Secret realm cultivation follows the improvement guide plan;
+- Identify and prioritize migration activities and disorder outbreaks;
+- Summarize all rewards.
 
-不包含：
+Does not include:
 
-- 须臾树脂、脆弱树脂和原石；
-- 周本；
-- 按角色选择秘境或首领；
-- 自动升级、突破和材料合成；
-- 圣遗物评分；
-- 跨运行或跨账号共享预算；
-- 自动生成任务计划；
-- 危战勋望进度识别：本期只预留执行类，见 [7.9](#79-危战勋望进度识别预留)。
+- Temporary resin, fragile resin and rough stone;
+- Zhou Ben;
+- Select a secret realm or boss according to your role;
+- Automatic upgrades, breakthroughs and material synthesis;
+- Relic rating;
+- Share budgets across runs or accounts;
+- Automatically generate task plans;
+- Identification of the progress of the Dangerous War Honors: Only the execution category is reserved in this issue, see [7.9](#79-危战勋望进度识别预留).
 
-## 3. 参数
+## 3. Parameters
 
-| 参数 | 字段 | 默认 | 说明 |
+| Parameters | Fields | Default | Description |
 | --- | --- | --- | --- |
-| 体力用量 | `max_resin` | `0`（全部） | `0`：用完当前全部原粹和浓缩；大于 0：本次最多消耗这么多点 |
-| 优先合成浓缩树脂 | `craft_condensed_first` | 否 | 是：刷取前先把可用原粹合成浓缩，见 [5.3](#53-合成浓缩) |
-| 参与任务 | `domain.enabled`、`boss.enabled`、`stygian.enabled`、`ley_line.enabled` | 秘境开、首领关、危战开、地脉花开 | 首领战斗不稳定，默认不开启 |
-| 优先满足活动 | `event_priority` | 是 | 移涌活动和紊乱爆发期优先使用树脂，见[第 7 节](#7-活动优先)（11.2 加入）。已有节点参数为空时按默认值开启 |
-| 严格使用 60 树脂 | `event_strict_resin` | 否 | 只在移涌领取中生效。r=3 时，关闭：40 档领取 2 次，消耗 80 原粹；开启：20 档领取 3 次，正好 60 原粹。其他 r 见 [7.4](#74-移涌领取的用量)（11.2 加入） |
+| Stamina consumption | `max_resin` | `0` (all) | `0`: Use up all the current essence and concentrate; greater than 0: consume up to this many points this time |
+| Prioritize synthesis of concentrated resin | `craft_condensed_first` | No | Yes: Synthesize and concentrate the available raw materials before brushing, see [5.3](#53-合成浓缩) |
+| Participate in missions | `domain.enabled`, `boss.enabled`, `stygian.enabled`, `ley_line.enabled` | Secret realm is opened, boss level is opened, dangerous battle is opened, ley line flower blooms | The boss battle is unstable and is not enabled by default |
+| Prioritize satisfaction activities | `event_priority` | Yes | Prioritize the use of resin during migration activities and disorder outbreaks, see [Section 7](#7-活动优先) (added in 11.2). When the existing node parameters are empty, they are opened by default values ​​​​|
+| Strictly use 60 resin | `event_strict_resin` | No | Only effective during transfer. When r=3, close: get 2 times at level 40, consuming 80 essences; open: get 3 times at level 20, exactly 60 essences. For other r see [7.4](#74-移涌领取的用量) (added in 11.2) |
 
-每个子任务的设置沿用它现有的参数类，嵌套在节点参数中（`ResinPlanSubTask<TParam>`：`enabled` 与 `param`）。下表中的字段在运行时由体力计划改写，因此在子任务设置里隐藏。其余字段照常生效，例如队伍、战斗策略、国家、提升指南选项、备选秘境、超时。
+The settings of each subtask inherit its existing parameter class, nested in the node parameters (`ResinPlanSubTask<TParam>`: `enabled` and `param`). The fields in the table below are overwritten by the physical plan at runtime and are therefore hidden in the subtask settings. The remaining fields are valid as usual, such as team, battle strategy, country, promotion guide options, alternative crypts, and timeout.
 
-| 子任务 | 由体力计划决定的字段 |
+| Subtask | Fields determined by physical plan |
 | --- | --- |
 | `domain`（`AutoDomainParam`） | `resin_usage`、`domain_name`、`sunday_selected_value`、`training_guide_calculate_runs_enabled`、`reward_recognition_enabled`、`target_items`、`training_targets_json` |
-| `boss`（`AutoBossParam`） | `reward_recognition_enabled`、`target_items`；`combat_strategy_path` 隐藏，修改战斗策略时与 `strategy_name` 同时写入。`resin_usage` 保留，只取其中的次数（见下文） |
-| `stygian`（`AutoStygianOnslaughtParam`） | `resin_usage`，以及 [7.9](#79-危战勋望进度识别预留) 新增的 `dire_prestige_target`；`combat_script_bag_path` 隐藏，修改战斗策略时清空 |
+| `boss`（`AutoBossParam`） | `reward_recognition_enabled`, `target_items`; `combat_strategy_path` hidden, written at the same time as `strategy_name` when modifying the combat strategy. `resin_usage` Reserved, only take the number of times (see below) |
+| `stygian` (`AutoStygianOnslaughtParam`) | `resin_usage`, and [7.9](#79-危战勋望进度识别预留) Newly added `dire_prestige_target`; `combat_script_bag_path` Hidden, cleared when modifying combat strategies |
 | `ley_line`（`AutoLeyLineOutcropParam`） | `resin_usage`、`target_items` |
-| `craft`（`CraftCondensedResinParam`） | `min_resin_to_keep`，以及新增的 `craft_count`（合成浓缩树脂的设置页也不显示它） |
+| `craft` (`CraftCondensedResinParam`) | `min_resin_to_keep`, and the new `craft_count` (the settings page for synthetic concentrated resin also does not display it) |
 
-战斗策略的联动方式与该任务专属设置页一致，避免任务优先读取的隐藏字段让修改不生效。
+The linkage method of the combat strategy is consistent with the mission-specific settings page to avoid the hidden fields that the mission reads first and the modification will not take effect.
 
-秘境设置中由用户选择、体力计划会读取的三个秘境（设置弹窗中都是按国家分组的秘境选择框）：
+There are three secret realms selected by the user in the secret realm settings and read by the physical plan (the settings pop-up window contains secret realm selection boxes grouped by country):
 
-| 字段 | 名称 | 用途 | 可选秘境 | 空值的含义 |
+| Field | Name | Purpose | Optional secret realm | Meaning of null value |
 | --- | --- | --- | --- | --- |
-| `training_guide_fallback_domain_name` | 备选秘境 | 阶段 5 的剩余承接 | 全部材料与圣遗物秘境 | 不承接，保留剩余树脂 |
+| `training_guide_fallback_domain_name` | Alternative secret realm | Remaining inheritance of stage 5 | All materials and holy relic secret realm | Do not accept, keep the remaining resin |
 | `material_overflow_domain_name` | 盛材移涌秘境 | 阶段 2 的盛材移涌领取 | 精通秘境、炼武秘境 | 跟随培养计划：按提升指南选择秘境 |
-| `blessing_overflow_domain_name` | 祝圣移涌秘境 | 阶段 2 的祝圣移涌领取 | 祝圣秘境 | 跟随培养计划：刷提升指南中养成角色推荐圣遗物所在的秘境 |
+| `blessing_overflow_domain_name` | Consecrated Migration Secret Realm | Receiving Consecrated Migration in Phase 2 | Consecrated Migration Realm | Follow the training plan: The secret realm where the recommended holy relics are located in the character development guide |
 
-- 两个移涌活动秘境字段新增在 `AutoDomainParam` 中（只增不改），只在体力计划中生效。设置中先选秘境来源（跟随培养计划 / 指定秘境），跟随培养计划保存为空字符串；选“指定秘境”后才显示选择框，未选择秘境时确认会提示。
-- 普通自动秘境节点不读取、也不显示这两个字段（列入 `AutoDomainSettingsViewModel.EditedParameterNames`，与合成浓缩的 `craft_count` 相同）。
-- 地脉移涌没有秘境，沿用自动地脉花子设置的国家与类型。
-- 备选秘境与移涌活动无关，见 [7.3](#73-各活动的执行方式)。
+- Two Migration Activity Secret Realm fields are added in `AutoDomainParam` (only added, not changed), and only take effect in the physical plan. In the settings, first select the source of the secret realm (follow the training plan/specify the secret realm), and save the following training plan as an empty string; the selection box will be displayed after selecting "Specify the secret realm". If no secret realm is selected, a confirmation prompt will appear.
+- Ordinary automatic secret nodes do not read or display these two fields (listed as `AutoDomainSettingsViewModel.EditedParameterNames`, which is the same as the synthesized and concentrated `craft_count`).
+- There is no secret realm in Leyline Shift, and the country and type set by the automatic Leyline Hanako will be used.
+- The alternative secret realm has nothing to do with the migration activity, see [7.3](#73-各活动的执行方式).
 
-参数示意（子任务字段省略）：
+Parameter description (subtask field omitted):
 
 ```json
 {
@@ -97,16 +97,16 @@
 }
 ```
 
-首领的讨伐次数沿用首领自己的树脂使用设置，不另设参数：
+The leader's number of defeats follows the leader's own resin usage settings, and no additional parameters are set:
 
-- 指定次数：每次运行最多讨伐该次数；
-- 刷至耗尽：不设次数上限，只受体力用量与原粹限制；
-- 体力计划只使用原粹，首领设置中的须臾、脆弱补充不生效。首领设置弹窗中的树脂编辑器不提供这两项（能力 `ResinPlanBudget.BossCapability`）；
-- 体力计划内的首领默认“指定次数 1 次”，避免开启后在养成之前用光树脂。
+- Specified times: The maximum number of expeditions per run;
+- Brushing until exhausted: There is no upper limit for the number of times, only limited by the amount of stamina and essence;
+- The stamina plan only uses the original essence, and the momentary and fragile supplements in the boss settings do not take effect. The resin editor in the boss settings popup does not offer these two items (ability `ResinPlanBudget.BossCapability`);
+- The bosses in the stamina plan default to "1 designated number of times" to avoid running out of resin before growing up after being turned on.
 
-体力计划不使用节点编排参数 `total_run_count_limit`。
+The physical plan does not use the node orchestration parameter `total_run_count_limit`.
 
-## 4. 执行流程
+## 4. Execution process
 
 ```mermaid
 flowchart TD
@@ -124,47 +124,47 @@ flowchart TD
     R --> S[6 汇总奖励与消耗]
 ```
 
-| 阶段 | 执行条件 | 内容 |
+| Stage | Execution Conditions | Content |
 | --- | --- | --- |
-| 0 准备 | 总是 | 1. 回到主界面，在大地图顶栏读取原粹当前值、上限和浓缩数量（`ResinRecognition.RecognizeInBigMapTopBar`），计算预算。原粹读不到时任务失败（`resin_unknown`），不消耗树脂。<br>2. 开启“优先满足活动”或危战开启时，打开活动页识别活动，见 [7.2](#72-识别方式) |
-| 1 合成浓缩 | 开启优先合成，且读到了浓缩数量 | 按 [5.3](#53-合成浓缩) 算出份数后合成，完成后重新读取顶栏 |
-| 2 活动 | 开启“优先满足活动”，且识别到移涌活动或紊乱爆发期进行中 | 按 [7.3](#73-各活动的执行方式) 依次执行移涌领取，再按 [7.5](#75-紊乱爆发期) 执行危战。危战在爆发期用掉树脂后暂停阶段 3、4 |
-| 3 首领 | 首领开启，且未被紊乱爆发期暂停 | 按首领自己的树脂使用设置讨伐（指定次数或刷至耗尽），只用原粹 |
-| 4 秘境养成 | 秘境开启，且未被紊乱爆发期暂停 | 按[第 6 节](#6-秘境养成沿用提升指南)执行。提升指南的全部候选需求满足，或预算用尽时结束 |
-| 5 剩余承接 | 预算仍有剩余 | 依次检查危战、地脉花、备选秘境，由第一个开启且可用的任务用掉全部剩余预算；都不可用时保留剩余树脂。危战：活动页显示爆发期已结束时跳过（`event_ended`）；阶段 2 已执行过危战时不再执行；其余情况照常尝试，由危战任务自己判断是否已结束 |
-| 6 汇总 | 总是 | 合并各步骤的奖励与消耗，见[第 8 节](#8-返回结果) |
+| 0 Preparation | Always | 1. Return to the main interface, read the current value of the original, the upper limit and the amount of enrichment (`ResinRecognition.RecognizeInBigMapTopBar`) in the top bar of the big map, and calculate the budget. When the original content cannot be read, the mission fails (`resin_unknown`) and no resin is consumed. <br>2. When the "Priority Satisfaction Activity" is turned on or a dangerous battle is started, open the activity page to identify the activity, see [7.2](#72-识别方式) |
+| 1 Synthetic Condensation | Turn on priority synthesis and read the concentration quantity | Press [5.3](#53-合成浓缩) to calculate the number of copies and synthesize, and re-read the top bar after completion |
+| 2 Activities | Turn on the "Priority Satisfaction Activities", and recognize that migration activities or disorder outbreaks are in progress | Press [7.3](#73-各活动的执行方式) to receive migrations in sequence, and then press [7.5](#75-紊乱爆发期) to execute the crisis battle. Dangerous War pauses stages 3 and 4 after using up the resin during the outbreak period |
+| 3 bosses | The boss is activated and has not been suspended during the chaos outbreak period | Set up crusade according to the leader's own resin usage (specified times or brush until exhausted), only use the original essence |
+| 4 Secret Realm Cultivation | The Secret Realm is opened and has not been suspended during the disorder outbreak period | Press [Section 6](#6-秘境养成沿用提升指南) to execute. The promotion guide ends when all candidate requirements are met or the budget is exhausted |
+| 5 Remaining Undertake | There is still budget remaining | Check the Dangerous Battle, Leyline Flower, and Alternative Secret Realm in order, and use the entire remaining budget from the first opened and available task; keep the remaining resin when none is available. Dangerous battle: Skip when the activity page shows that the outbreak period has ended (`event_ended`); Phase 2 will not be executed if the Dangerous Battle has already been executed; in other cases, try as usual, and it is up to the Dangerous Battle mission to judge whether it has ended |
+| 6 Summary | Always | Combine the rewards and consumption of each step, see [Section 8](#8-返回结果) |
 
-- 子任务执行后，持有量标记为已变化；下一个需要树脂的阶段开始前重新读取顶栏树脂。没有执行子任务的阶段不重复读取。
-- 剩余预算按子任务报告中 `ResinUsageReport.Consumed` 折算的点数扣减（原粹按点数，浓缩及战前补充每个 60 点）。
-- 预算不足一次领取时，后续阶段跳过，原因为 `budget_reached`；预算足够但持有量不足时，原因为 `resin_exhausted`；读不到树脂时只跳过当前阶段，原因为 `resin_unknown`。
-- 子任务在体力计划内直接创建并通过 `ExecuteAsync` 调用（与“领取每日奖励”组合子任务的方式相同），共用体力计划的 `GameRuntime` 和取消令牌。参数先按 `SoloTaskJson` 复制一份再改写，节点参数不受影响。
+- After the subtask is executed, the holding amount is marked as changed; the top bar resin is re-read before the next stage that requires resin starts. Phases that do not execute subtasks do not read repeatedly.
+- The remaining budget is deducted by points converted from `ResinUsageReport.Consumed` in the sub-task report (original points, enrichment and pre-war replenishment are 60 points each).
+- When the budget is insufficient to collect once, the subsequent stages will be skipped, the reason is `budget_reached`; when the budget is sufficient but the holding amount is insufficient, the reason is `resin_exhausted`; when the resin cannot be read, only the current stage will be skipped, the reason is `resin_unknown`.
+- The subtask is created directly within the physical plan and called through `ExecuteAsync` (the same way as the "Receive Daily Reward" combines subtasks), sharing the `GameRuntime` and cancellation token of the physical plan. Press `SoloTaskJson` to copy the parameters first and then rewrite them. The node parameters will not be affected.
 
-## 5. 预算与树脂
+## 5. Budget and Resin
 
-### 5.1 点数口径
+### 5.1 point caliber
 
-- 只使用原粹和浓缩。子任务允许的树脂种类会被改写为这两种，首领的战前补充（须臾、脆弱）强制关闭。
-- 原粹按实际花费的点数计（20、40）。浓缩每枚计 60 点，一次领取可得 3 份奖励。
-- 全部模式：不设点数上限，每个阶段只受当时读取的持有量限制；运行期间自然恢复的原粹由后续“刷至耗尽”的阶段顺带用掉。
-- 限定模式：预算 B = `max_resin`，每个阶段同时受剩余预算和当时的持有量限制。只计领奖花掉的点数；合成浓缩是转换，不计入。
-- 浓缩图标已显示但数量识别失败时，视为“至少有 1 个”：全部模式照常刷至耗尽，限定模式不安排浓缩次数，也不合成。
+- Only use pure and concentrated products. The types of resin allowed in the sub-quest will be rewritten to these two, and the boss's pre-battle supplement (Temporary, Fragile) will be forcibly closed.
+- Originality is calculated based on the actual points spent (20, 40). Each concentrated piece is worth 60 points, and you can get 3 rewards at one time.
+- All modes: There is no upper limit on points, and each stage is only limited by the holding amount read at that time; the originality recovered naturally during operation will be used incidentally in the subsequent "brush to exhaustion" stage.
+- Limited mode: Budget B = `max_resin`, each stage is limited by the remaining budget and the current holdings. Only the points spent to claim the prize will be counted; synthetic concentrates are conversions and will not be counted.
+- When the enrichment icon is displayed but the quantity recognition fails, it is regarded as "at least 1": all modes will be refreshed until exhausted as usual, and the limited mode will not arrange the number of enrichments and will not be synthesized.
 
-### 5.2 各阶段的树脂设置
+### 5.2 Resin settings at each stage
 
-R 为本阶段开始时的剩余预算，O、C 为当前估算的原粹和浓缩数量。
+R is the remaining budget at the beginning of this stage, O and C are the current estimated pure and concentrated quantities.
 
-| 情况 | 子任务的 `resin_usage` |
+| Situation | `resin_usage` of subtask |
 | --- | --- |
-| 移涌领取 | `PerType`：只用原粹（浓缩次数为 0），次数与档位按 [7.4](#74-移涌领取的用量) 计算。r=3 时，严格关闭为 40 档 2 次（80 原粹），严格开启为 20 档 3 次（60 原粹） |
-| 首领 | `RunCount = min(首领设置的次数, ⌊min(R, O)/40⌋)`；首领为刷至耗尽时取 `⌊min(R, O)/40⌋`。只允许原粹 |
-| 限定模式下的其他阶段 | `PerType`：浓缩 `c = min(C, ⌊R/60⌋)`，原粹 `min(⌊O/20⌋, ⌊(R − 60c)/20⌋)`，档位 `Only20` |
-| 全部模式下的秘境养成、紊乱爆发期、剩余承接 | `Exhaust`，允许原粹和浓缩，档位按任务默认 |
+| Transfer to receive | `PerType`: Only use the original essence (the number of times of concentration is 0), the times and levels are calculated as [7.4](#74-移涌领取的用量). When r=3, the strict closing is 40 gears 2 times (80 originals), and the strict opening is 20 gears 3 times (60 originals) |
+| Leader | `RunCount = min(首领设置的次数, ⌊min(R, O)/40⌋)`; The leader will take `⌊min(R, O)/40⌋` when it is exhausted. Only originals allowed |
+| Other stages in limited mode | `PerType`: Concentrated `c = min(C, ⌊R/60⌋)`, Original `min(⌊O/20⌋, ⌊(R − 60c)/20⌋)`, Gear `Only20` |
+| Secret realm cultivation, disorder outbreak period, and remaining inheritance in all modes | `Exhaust`, original and condensed are allowed, and the gear is defaulted according to the mission |
 
-次数算出为 0 时跳过该阶段，原因为 `budget_reached`。
+When the number of times is calculated to be 0, this stage is skipped because the reason is `budget_reached`.
 
-### 5.3 合成浓缩
+### 5.3 Synthetic Condensation
 
-开启“优先合成浓缩树脂”时，在刷取之前合成：
+When "Prioritize synthesis of concentrated resin" is turned on, synthesize before brushing:
 
 ```text
 可合成原粹 X = 全部模式：O；限定模式：min(O, B − 60 × C)
@@ -172,110 +172,110 @@ X = X − 活动预留 − 首领预留
 份数 k = min(5 − C, ⌊X / 60⌋)
 ```
 
-- 限定模式下已有的浓缩先占用预算，避免合成本次用不上的浓缩。
-- 活动预留：本次会执行的每个移涌领取都按 [7.4](#74-移涌领取的用量) 预留原粹：严格关闭为 40 × ⌈r/2⌉，严格开启为 20 × r（r=3 时分别为 80、60）。“会执行”指前提满足且 r > 0（见 [7.3](#73-各活动的执行方式)）。双倍只对原粹生效，所以要先留出来（11.2 加入）。
-- 首领预留：首领开启、且未被紊乱爆发期暂停时，预留 40 × 首领设置的次数；首领为刷至耗尽时保留全部原粹，不合成。开启优先满足活动且爆发期进行中时，首领会被暂停，不预留。
-- 两项预留按饱和加法相加，首领刷至耗尽（`int.MaxValue`）时结果仍为“全部保留”，不会溢出。
-- 浓缩数量未识别时不合成。
-- k 大于 0 时，调用合成任务并传入新增的 `craft_count = k`。指定份数后，合成任务按份数合成，忽略 `min_resin_to_keep`。
-- 关闭“优先合成”时不合成，已有的浓缩照常使用。
+- In limited mode, existing concentrates will occupy the budget first to avoid synthesizing concentrates that are not used this time.
+- Event reservation: Press [7.4](#74-移涌领取的用量) to reserve the original essence for each transfer that will be executed this time: strictly closed is 40 × ⌈r/2⌉, strictly opened is 20 × r (80 and 60 respectively when r=3). "Will execute" means that the prerequisite is satisfied and r > 0 (see [7.3](#73-各活动的执行方式)). Doubling only takes effect on the original, so set it aside first (added in 11.2).
+- Leader reservation: When the leader is activated and has not been suspended during the chaos outbreak period, 40 × the number of times the leader is set are reserved; when the leader is exhausted, all the originals will be retained and will not be synthesized. When the priority satisfaction activity is enabled and the outbreak period is in progress, the leader will be suspended and will not be reserved.
+- The two reservations are added together according to saturated addition. When the boss is exhausted (`int.MaxValue`), the result is still "all reserved" and will not overflow.
+- It will not be synthesized if the concentration quantity is not recognized.
+- When k is greater than 0, call the synthesis task and pass in the new `craft_count = k`. After specifying the number of copies, the synthesis task will be synthesized according to the number of copies, ignoring `min_resin_to_keep`.
+- When "Priority Synthesis" is turned off, it will not be synthesized, and existing concentrates will be used as usual.
 
-## 6. 秘境养成：沿用提升指南
+## 6. Secret Realm Development: Follow the Improvement Guide
 
-秘境调度直接使用自动秘境现有的“根据提升指南选择秘境”方案（#3729），行为不做限制：
+The secret realm scheduling directly uses the existing "select a secret realm according to the promotion guide" solution (#3729) of the automatic secret realm, and there are no restrictions on the behavior:
 
-- 需求来自游戏内养成计划。提升指南列出当天可刷的材料秘境，入口浮窗给出“培养需求 X/Y”。
-- 一个秘境的需求满足后，继续刷提升指南中的下一个候选秘境，直到全部满足或预算用尽。
-- 次数计算、合成收益预留、按识别到的奖励更新库存、识别失败时按固定预算继续、低冒险等阶适配、诊断记录，这些设置都留在 `domain` 子设置中。
-- 只规划天赋书和武器突破材料。圣遗物秘境不在养成范围内。
+- The demand comes from the in-game development plan. The improvement guide lists the secret realms of materials that can be farmed that day, and the floating window at the entrance shows "Cultivation Requirements X/Y".
+- After the requirements for a secret realm are met, continue to the next candidate secret realm in the improvement guide until all are met or the budget is exhausted.
+- Times calculation, synthetic revenue reservation, inventory update according to recognized rewards, continuation according to fixed budget when recognition fails, low risk level adaptation, diagnostic recording, these settings are all left in the `domain` sub-settings.
+- Only plan talent books and weapon breakthrough materials. The secret realm of holy relics is not within the scope of cultivation.
 
-体力计划运行这一阶段时，改写以下字段：
+When running this phase of the physical program, overwrite the following fields:
 
-- `domain_name` 设为提升指南选项，`training_guide_calculate_runs_enabled = true`，`reward_recognition_enabled = true`；
-- 本次调用中清空 `training_guide_fallback_domain_name`，备选秘境改到阶段 5 执行，保证剩余承接的顺序固定。用户保存的值不变。
+- `domain_name` Set as upgrade guide option, `training_guide_calculate_runs_enabled = true`, `reward_recognition_enabled = true`;
+- In this call, `training_guide_fallback_domain_name` is cleared, and the alternative secret realm is changed to stage 5 for execution to ensure that the order of the remaining undertakings is fixed. The value saved by the user is unchanged.
 
-盛材移涌的双倍次数在阶段 2 单独领取（见 [7.3](#73-各活动的执行方式)），本阶段照常运行，不新增参数。原方案在本阶段新增 `TrainingGuideEventClaims` 和 `TrainingGuideEventOriginalTier`，限制前 N 次领奖只用原粹，现已取消，原因见 [7.10](#710-设计取舍与待确认)。
+The double number of Shengcai Shifts can be obtained separately in Phase 2 (see [7.3](#73-各活动的执行方式)). This phase will run as usual and no new parameters will be added. The original plan added `TrainingGuideEventClaims` and `TrainingGuideEventOriginalTier` at this stage, restricting the first N times to only use the original essence to receive prizes. It has been canceled. The reason is shown in [7.10](#710-设计取舍与待确认).
 
-## 7. 活动优先
+## 7. Activities take priority
 
-### 7.1 活动与规则
+### 7.1 Activities and Rules
 
-| 活动 | 适用内容 | 双倍奖励 |
+| Events | Applicable content | Double rewards |
 | --- | --- | --- |
-| 地脉移涌 | 地脉之花 | 摩拉、角色经验书 |
-| 盛材移涌（旧名精通移涌） | 精通秘境、炼武秘境 | 天赋培养素材、武器突破素材。天赋和武器合并在同一个活动中 |
-| 祝圣移涌 | 祝圣秘境 | 圣遗物。有幽境危战后大概率不再开放，仍保留支持 |
-| 幽境危战·紊乱爆发期 | 幽境危战 | 不是固定双倍。爆发期内满足条件后，可以消耗树脂领取圣遗物，并累计「危战勋望」以获得额外圣遗物奖励 |
+| Earthline Shifting | Earthline Flower | Mora, Character Experience Book |
+| Shengcai Yiyong (formerly known as Mastery Yiyong) | Mastery Secret Realm, Martial Arts Secret Realm | Talent cultivation materials, weapon breakthrough materials. Talents and weapons merged in the same event |
+| Consecrated Movement | Consecrated Secret Realm | Holy Relic. There is a high probability that it will no longer be open after Rift Crisis, but support will still be retained |
+| Battle in the Netherworld·Disorder Outbreak Period | Battle in the Netherworld | Not a fixed double. After meeting the conditions during the outbreak period, you can consume resin to receive holy relics, and accumulate "Dangerous War Honors" to obtain additional holy relic rewards |
 
-移涌活动的通用规则：
+General rules for migration activities:
 
-- 每个移涌活动每天 3 次双倍，按服务器游戏日（凌晨 4 点）重置。
-- 双倍由游戏自动生效：在适用内容中用原粹领取时，游戏按当天剩余次数给双倍，体力计划不需要额外操作。
-- 只有原粹享受双倍。浓缩既不享受双倍，也不消耗双倍次数。
-- 20 档领取一次用掉 1 次双倍，40 档用掉 2 次。只剩 1 次时用 40 档，只有一半享受双倍，另一半按普通奖励结算。
-- 当天剩余的双倍次数读不到，一律按完整 3 次安排。当天已经用过的话，多出的领取按普通奖励结算，树脂不会浪费。
-- 体力计划的用法（严格开关）见 [7.4](#74-移涌领取的用量)。
+- Each migration event is doubled 3 times per day, reset by server game day (4am).
+- The doubling is automatically effective by the game: when you use the original essence to receive it in the applicable content, the game will double the number of remaining times on the day, and the physical plan does not require additional operations.
+- Only the original enjoyment is doubled. Condensation neither enjoys double nor consumes double times.
+- If you collect 20 levels, you can use it twice once, and if you collect 40 levels, you can use it twice. When there is only 1 time left, use 40 levels. Only half will enjoy double rewards, and the other half will be settled as normal rewards.
+- The remaining double times of the day cannot be read, and all three times will be arranged. If it has been used on the same day, the excess received will be settled as a normal reward, and the resin will not be wasted.
+- See [7.4](#74-移涌领取的用量) for usage of physical plan (strict switch).
 
-### 7.2 识别方式
+### 7.2 Identification method
 
-识别在阶段 0 读完树脂后进行，满足任一条件时执行：开启“优先满足活动”；危战开启（需要知道紊乱爆发期是否已结束）。两者都关闭时不打开活动页。
+The identification is carried out after reading the resin in stage 0, and is executed when any condition is met: the "priority satisfaction activity" is turned on; the crisis battle is started (it is necessary to know whether the disorder outbreak period has ended). When both are closed, the active page is not opened.
 
-识别步骤（`ResinPlanEventDetector.DetectAsync`，已实现）：
+Recognition steps (`ResinPlanEventDetector.DetectAsync`, implemented):
 
-1. 回到主界面，按 F5（`GIActions.OpenTheEventsMenu`）打开活动页，确认左上角出现“活动一览”。没打开时再按一次。
-2. 按住 W 约 4 秒回到列表顶部，读取顶部可见的一屏。新活动排在最上面，所以只读这一屏；不在这一屏的活动按“没有”处理。
-3. 对列表中出现关键词的移涌活动逐个点开，读取详情中的“今日剩余多倍产出次数”（例如 `3/3`、`已用完`）。
-4. 在列表中点开幽境危战（看不到时按 S 逐项下移，最多 15 次），读取页面中部的紊乱爆发期提示。
-5. 回到主界面。
+1. Return to the main interface, press F5 (`GIActions.OpenTheEventsMenu`) to open the activity page, and confirm that “Activity List” appears in the upper left corner. Press again when it is not open.
+2. Press and hold W for about 4 seconds to return to the top of the list and read the screen visible at the top. New activities are ranked at the top, so only this screen can be read; activities that are not on this screen are treated as "none".
+3. Click on the migration activities with keywords in the list one by one, and read the "remaining multiple output times today" in the details (such as `3/3`, `已用完`).
+4. Click on Ripendanger in the list (press S to move down item by item when you can’t see it, up to 15 times), and read the chaos outbreak period prompt in the middle of the page.
+5. Return to the main interface.
 
-| 判定结果 | 关键词 |
+| Judgment results | Keywords |
 | --- | --- |
-| 地脉移涌 | 「地脉移涌」 |
-| 盛材移涌 | 「盛材移涌」或旧名「精通移涌」 |
-| 祝圣移涌 | 「祝圣移涌」 |
-| 紊乱爆发期 | 幽境危战页面出现「紊乱爆发期」；同时出现「已结束」为已结束，否则为进行中 |
+| Earth Veins Shifting | "Earth Veins Shifting" |
+| Shengcai Yiyong | "Shengcai Yiyong" or the old name "Mastery Yiyong" |
+| Consecrated Yiyong | "Consecrated Yiyong" |
+| Chaos Outbreak Period | "Disorder Outbreak Period" appears on the Netherworld War page; "Ended" appears at the same time to indicate that it has ended; otherwise, it is in progress |
 
-识别结果（`ResinPlanEventReport`）：
+Recognition result (`ResinPlanEventReport`):
 
-| 字段 | 内容 |
+| Field | Content |
 | --- | --- |
-| `recognized` | 是否打开了活动页并读到了列表；为 false 时其余字段不代表游戏状态 |
-| `overflows` | 每个移涌活动一项：种类、剩余次数 r（“已用完”为 0，读不到为空，调度时按 3）、每日上限 |
-| `stygian_burst` | 进行中、已结束、未识别（进入了危战页但没读到提示）、未找到危战 |
+| `recognized` | Whether the activity page is opened and the list is read; when false, the remaining fields do not represent the game status |
+| `overflows` | One item for each migration activity: type, remaining times r ("used up" is 0, if not read, it is empty, press 3 when scheduling), daily upper limit |
+| `stygian_burst` | In progress, ended, not recognized (entered the dangerous battle page but did not read the prompt), not found the dangerous battle |
 
-- 关键词集中定义在 `ResinPlanEventDetector` 中。只支持简体中文界面，与提升指南一致；其他语言识别不到活动，按“没有活动”处理。
-- 识别失败时也按“没有活动”处理，不暂停养成。
-- 危战任务现有的“紊乱爆发期已结束”识别继续生效。活动页误判时，危战返回 `Skipped(event_ended)`，体力计划随后恢复阶段 3、4。
+- Keywords are defined in `ResinPlanEventDetector`. Only the Simplified Chinese interface is supported, which is consistent with the improvement guide; activities cannot be recognized in other languages ​​and will be processed as "no activity".
+- When recognition fails, it will be treated as "no activity" and development will not be suspended.
+- The existing "Disorder Outbreak Period Ended" recognition for critical battle missions will continue to take effect. When the event page misjudges, the critical battle will return to `Skipped(event_ended)`, and the physical plan will then resume stages 3 and 4.
 
-### 7.3 各活动的执行方式
+### 7.3 How each activity is performed
 
-移涌领取是阶段 2 中单独执行的一次子任务：在活动适用的内容里先用原粹领取几次，把当天的双倍次数用掉。领取完成后，阶段 3—5 照常执行。
+The transfer collection is a sub-task performed separately in Phase 2: first use the original content to receive a few times in the applicable content of the event, and use up the double number of times that day. After the collection is completed, stages 3-5 will be carried out as usual.
 
-| 活动 | 前提 | 阶段 2 执行的子任务 | 前提不满足时 |
+| Activities | Prerequisites | Subtasks performed in Phase 2 | When the prerequisites are not met |
 | --- | --- | --- | --- |
-| 地脉移涌 | 地脉花开启 | 自动地脉花。国家、类型、队伍等沿用地脉花子设置，树脂按 [7.4](#74-移涌领取的用量) | 记为跳过，`event_task_disabled` |
-| 盛材移涌 | 秘境开启 | 自动秘境。盛材移涌秘境跟随培养计划时按提升指南选择秘境，参数改写与阶段 4 相同（见[第 6 节](#6-秘境养成沿用提升指南)）；指定秘境时刷该秘境，周日入口由游戏决定。树脂按 [7.4](#74-移涌领取的用量) | 秘境关闭：`event_task_disabled`。指定的秘境不是精通或炼武秘境：`event_domain_missing` |
-| 祝圣移涌 | 秘境开启 | 自动秘境。祝圣移涌秘境跟随培养计划时，先读取提升指南，刷列表中第一个祝圣秘境；指定秘境时刷该秘境。树脂按 [7.4](#74-移涌领取的用量) | 秘境关闭：`event_task_disabled`。指定的秘境不是祝圣秘境，或跟随培养计划时提升指南中没有祝圣秘境：`event_domain_missing` |
-| 紊乱爆发期（进行中） | 危战开启 | 自动幽境危战，用掉全部剩余预算，见 [7.5](#75-紊乱爆发期) | 记为跳过，`event_task_disabled` |
+| Leyline Shifting | Leyline Flower Opens | Automatic Leyline Flower. The country, type, team, etc. follow the settings of Leymai Hanako. The resin is marked as skipped by [7.4](#74-移涌领取的用量)|, and `event_task_disabled`|
+| Materials move | Secret realm opens | Automatic secret realm. When following the training plan, select the secret realm according to the improvement guide. The parameter rewriting is the same as in stage 4 (see [第 6 节](#6-秘境养成沿用提升指南)); when specifying the secret realm, refresh the secret realm. The Sunday entrance is determined by the game. Resin Press [7.4](#74-移涌领取的用量) | Secret Realm Closed: `event_task_disabled`. The designated secret realm is not a mastery or martial arts secret realm: `event_domain_missing` |
+| Consecrated Shift | Secret Realm Opened | Automatic Secret Realm. When following the training plan for the Consecrated Shifting Secret Realm, first read the improvement guide and brush the first Consecrated Secret Realm in the list; when specifying a secret realm, brush that secret realm. Resin press [7.4](#74-移涌领取的用量) | Secret realm closed: `event_task_disabled`. The designated Rift is not a Consecrated Rift, or there is no Consecrated Rift in the Ascension Guide when following the training plan: `event_domain_missing` |
+| Chaos outbreak period (in progress) | Crisis battle starts | Automatic secluded crisis battle, use up all remaining budget, see [7.5](#75-紊乱爆发期) | Marked as skipped, `event_task_disabled` |
 
-- 执行顺序固定：地脉移涌 → 盛材移涌 → 祝圣移涌 → 紊乱爆发期。限定模式下预算不够时，排在前面的先用。
-- 剩余次数 r 为 0 时记为跳过，原因 `event_claims_used_up`。
-- 秘境类型的判断：`MapLazyAssets.Get().DomainPositionMap` 中该秘境的类型。祝圣秘境为 `BlessDomain`，`tp.json` 中共有 22 个，例如罪祸的终末、虹灵的净土；精通秘境为 `MasteryDomain`，炼武秘境为 `ForgeryDomain`。荒坠的圣迹是精通秘境（掉天赋书），不是祝圣秘境。
-- 祝圣移涌“跟随培养计划”的做法：
-  1. 先按 [7.4](#74-移涌领取的用量) 算出领取次数。树脂不够领取时直接跳过，不打开提升指南。
-  2. 调用自动秘境新增的只读方法 `ScanTrainingGuideArtifactDomainsAsync`：打开冒险之证 → 秘境 → 提升指南，从上到下读完列表，按顺序收集其中的祝圣秘境，结束后回到主界面。它复用材料秘境的扫描（`ScanGuideDomains`），原来只用于证明页面识别成功、随后丢弃的祝圣秘境名称改为收集起来，不进入材料规划。
-  3. 取第一个祝圣秘境，作为本步对象刷取。没有祝圣秘境、提升指南提示暂无培养素材或识别失败时，记为跳过（`event_domain_missing`），说明请用户把角色加入养成计划或指定祝圣移涌秘境。
-- 合成浓缩前的活动预留：盛材移涌和祝圣移涌跟随培养计划时都按会领取预留（祝圣移涌要到领取时才知道提升指南里有没有祝圣秘境）。没有领取时，预留的原粹由后续阶段照常使用，只是少合成浓缩。
-- 阶段 4、5 进入同一类内容时，如果双倍次数还有剩余，游戏仍会自动给双倍，体力计划不再干预。
-- 提升指南当天没有可刷的需求时，盛材移涌这一步没有领奖，双倍次数不转用到其他秘境（首版不处理）。
+- The order of execution is fixed: Earth Vein Shifting → Materials Shifting → Consecration Shifting → Chaos Outbreak Period. When the budget is not enough in limited mode, the one in front will be used first.
+- When the remaining times r is 0, it is recorded as skipped, and the reason is `event_claims_used_up`.
+- Judgment of secret realm type: The type of secret realm in `MapLazyAssets.Get().DomainPositionMap`. There are 22 consecrated secret realms in `BlessDomain` and `tp.json`, such as the End of Sin and the Pure Land of Rainbow Spirit; the mastery secret realm is `MasteryDomain`, and the martial arts secret realm is `ForgeryDomain`. Huangluo's holy relic is a mastery secret realm (drops a talent book), not a consecrated secret realm.
+- Ordination Yiyong's "Follow the Training Plan" approach:
+  1. Press [7.4](#74-移涌领取的用量) first to calculate the number of redemptions. If there is not enough resin to collect it, skip it directly and do not open the improvement guide.
+  2. Call the new read-only method `ScanTrainingGuideArtifactDomainsAsync` of the automatic secret realm: Open the Adventure Certificate → Secret Realm → Improvement Guide, read the list from top to bottom, collect the consecrated secret realms in order, and return to the main interface after finishing. It reuses the scan of the material secret realm (`ScanGuideDomains`). The consecrated secret realm names that were originally only used to prove successful page recognition and then discarded are collected instead and do not enter the material planning.
+  3. Take the first consecrated secret realm and use it as the object of this step. When there is no consecrated secret realm, the upgrade guide prompts that there are no training materials, or the recognition fails, it is recorded as skipped (`event_domain_missing`), indicating that the user is required to add the character to the development plan or specify the consecrated moving secret realm.
+- Activity reservations before synthesis and concentration: Both Shengcai Yiyong and Consecrated Yiyong will receive reservations when following the training plan (Consecrated Yiyong will not be known until you collect it to know whether there is a consecrated secret realm in the improvement guide). When not collected, the reserved essence will be used as usual in subsequent stages, but it will be less synthesized and concentrated.
+- When entering the same type of content in stages 4 and 5, if there are still double times left, the game will still automatically give double times, and the physical plan will no longer intervene.
+- When there are no requirements to be refreshed on the day of the upgrade guide, no rewards will be claimed in the step of moving the materials, and the double times will not be transferred to other secret realms (not processed in the first edition).
 
-关闭“优先满足活动”时：
+When "Priority Satisfaction Activities" is turned off:
 
-- 不执行阶段 2，合成时不做活动预留；
-- 识别结果只用于阶段 5：活动页显示爆发期已结束时跳过危战，进行中时危战作为剩余承接的第一项；
-- 识别到移涌活动时，日志提示一次“未开启优先满足活动，移涌活动不单独领取”。
+- Phase 2 will not be executed, and no activities will be reserved during synthesis;
+- The recognition results are only used in stage 5: the activity page shows that the critical battle is skipped when the outbreak period has ended, and the critical battle is the first remaining item to be taken up when it is in progress;
+- When the Yiyong activity is recognized, the log prompts once "The priority satisfaction activity is not enabled, and the Yiyong activity will not be received separately."
 
-### 7.4 移涌领取的用量
+### 7.4 Amount of transfer received
 
 ```text
 r = 今日剩余双倍次数（读不到按 3）
@@ -288,47 +288,47 @@ P = 本次可用于领取的原粹：全部模式为 O，限定模式为 min(R, 
 n = 0：跳过；预算不足记 budget_reached，原粹不足记 resin_exhausted
 ```
 
-子任务的 `resin_usage` 为 `PerType`：`counts.original = n`、`counts.condensed = 0`、`original_tier` 按上面的结果。PerType 的次数是领奖次数，一次 40 档领取算 1 次、消耗 40 点。浓缩不享受双倍，所以不允许。
+The `resin_usage` of the subtask is `PerType`: `counts.original = n`, `counts.condensed = 0`, `original_tier` as per the above result. The number of PerType is the number of times to claim the prize. Each time you claim 40 levels, it counts as one time and consumes 40 points. Concentrates do not enjoy double, so they are not allowed.
 
-| 剩余次数 r | 严格关闭（默认） | 严格开启 |
+| Remaining times r | Strictly off (default) | Strictly on |
 | --- | --- | --- |
-| 3 | 40 档 × 2，80 原粹，打 2 次 | 20 档 × 3，60 原粹，打 3 次 |
-| 2 | 40 档 × 1，40 原粹，打 1 次 | 20 档 × 2，40 原粹，打 2 次 |
-| 1 | 40 档 × 1，40 原粹，一半享受双倍 | 20 档 × 1，20 原粹 |
-| 0 | 跳过 | 跳过 |
+| 3 | 40 levels × 2, 80 essence, hit 2 times | 20 levels × 3, 60 essence, hit 3 times |
+| 2 | 40 levels × 1, 40 originals, hit 1 time | 20 levels × 2, 40 originals, hit 2 times |
+| 1 | 40 levels × 1, 40 originals, half enjoy double | 20 levels × 1, 20 originals |
+| 0 | Skip | Skip |
 
-- 严格关闭以少打几次为先，允许最后一次只有一半享受双倍。严格开启保证每点原粹都享受双倍，但要多打一次。
-- 原粹或预算不够 40 × n 时，改用 20 档尽量多用双倍。例如 r=3 但只剩 60 原粹：20 档 × 3。
-- 子任务切不到 40 档时会自动改用 20 档（现有行为），实际消耗只会更少，不会超出预算。
-- 合成浓缩前的活动预留按同一口径：严格关闭为 40 × ⌈r/2⌉，严格开启为 20 × r（见 [5.3](#53-合成浓缩)）。
+- Strictly close to playing less times first, allowing only half the last time to enjoy double. Strictly turning it on ensures that you can enjoy double every point of essence, but you have to play it once more.
+- When the original or the budget is not enough for 40 × n, switch to 20 levels and use double as much as possible. For example r=3 but only 60 primitives remain: 20 steps × 3.
+- When the subtask cannot be switched to gear 40, it will automatically switch to gear 20 (existing behavior). The actual consumption will be less and the budget will not be exceeded.
+- Activity reservations before synthetic enrichment are of the same caliber: 40 × ⌈r/2⌉ for strictly closed and 20 × r for strictly open (see [5.3](#53-合成浓缩)).
 
-纯计算放在 `ResinPlanBudget`：
+Pure computation is placed at `ResinPlanBudget`:
 
-| 方法 | 作用 |
+| Method | Function |
 | --- | --- |
-| `BuildOverflowUsage(int? remaining, ResinPlanStock stock, int doubles, bool strict)` | 按上面的规则生成移涌领取的树脂设置；n 为 0 时返回 null |
-| `OverflowReserve(int doubles, bool strict)` | 合成前为一个移涌领取预留的原粹点数 |
+| `BuildOverflowUsage(int? remaining, ResinPlanStock stock, int doubles, bool strict)` | Generate the resin settings received by the migration according to the above rules; when n is 0, return null |
+| `OverflowReserve(int doubles, bool strict)` | The number of primordial points reserved for a transfer before synthesis |
 
-### 7.5 紊乱爆发期
+### 7.5 Disorder outbreak period
 
-条件：开启“优先满足活动”，危战开启，活动页显示紊乱爆发期进行中。
+Conditions: The "Priority Satisfaction Activity" is turned on, the dangerous battle is started, and the activity page shows that the disorder outbreak period is in progress.
 
-1. 阶段 2 的移涌领取全部结束后执行危战。`resin_usage` 与剩余承接相同：全部模式为刷至耗尽，限定模式按剩余预算生成 `PerType`。
-2. 危战结束后，按结果决定是否继续阶段 3、4：
+1. After all the migration collection in Phase 2 is completed, the critical battle will be carried out. `resin_usage` is the same as remaining undertaking: all modes are brushed until exhausted, and limited mode generates `PerType` according to the remaining budget.
+2. After the critical battle is over, decide whether to continue stages 3 and 4 based on the result:
 
-| 危战结果 | 阶段 3 首领、阶段 4 秘境养成 |
+| Crisis Battle Result | Stage 3 Boss, Stage 4 Secret Realm Development |
 | --- | --- |
-| `Skipped(event_ended)`：活动页误判，危战任务自己发现爆发期已结束 | 照常执行 |
-| `Failed`，或子任务抛出业务异常 | 照常执行 |
-| 结束原因为 `TargetReached`：勋望达到目标（[7.9](#79-危战勋望进度识别预留) 实现后才会出现） | 照常执行 |
-| 其他结果 | 记为跳过，原因 `stygian_burst` |
+| `Skipped(event_ended)`: The event page misjudged, and the critical battle mission discovered that the outbreak period was over | Perform as usual |
+| `Failed`, or the subtask throws a business exception | Execute as usual |
+| The end reason is `TargetReached`: Xunwang reaches the goal (it will appear after [7.9](#79-危战勋望进度识别预留) is achieved) | Execute as usual |
+| Other results | Marked as skipped, reason `stygian_burst` |
 
-3. 阶段 5 不再执行危战。地脉花、备选秘境在预算仍有剩余时照常承接，例如运行期间自然恢复的原粹。
-4. 合成浓缩时不为首领预留原粹（首领会被暂停）。危战可以使用浓缩。
+3. Phase 5 is no longer a dangerous battle. Leyline flowers and alternative secrets will be taken over as usual when there is still money left in the budget, such as the originality that will be naturally restored during operation.
+4. No essence is reserved for the leader when synthesizing the concentrate (the leader will be suspended). Condensation can be used in dangerous battles.
 
-### 7.6 运行顺序
+### 7.6 Running sequence
 
-`ResinPlanTask.RunAsync` 改动后的顺序：
+`ResinPlanTask.RunAsync` Changed order:
 
 ```text
 0  读取树脂；开启优先满足活动或危战开启时识别活动（7.2）
@@ -342,141 +342,141 @@ n = 0：跳过；预算不足记 budget_reached，原粹不足记 resin_exhauste
 6  汇总
 ```
 
-- 每个阶段开始前沿用现有的 `PlanUsageAsync`：上一个子任务执行过就重新读取顶栏树脂，再按剩余预算生成树脂设置。
-- 阶段 2 的子任务参数复用阶段 4、5 的改写方法，只替换 `resin_usage`。秘境参数改写提取成两个私有方法：`BuildTrainingDomainParam` 生成提升指南参数（阶段 2 盛材移涌跟随培养计划、阶段 4 共用）；`BuildManualDomainParam` 生成指定秘境参数（阶段 2 指定的移涌活动秘境与祝圣移涌、阶段 5 备选秘境共用）。
-- 自动秘境的领奖流程和自动地脉花不修改。`AutoDomainParam` 只新增两个移涌活动秘境字段（见第 3 节），自动秘境只新增只读方法 `ScanTrainingGuideArtifactDomainsAsync`，JS 宿主合同只增不改。
+- Use the existing `PlanUsageAsync` at the beginning of each stage: re-read the top column resin after the previous subtask has been executed, and then generate the resin settings according to the remaining budget.
+- The subtask parameters in Phase 2 reuse the rewriting methods of Phases 4 and 5, only replacing `resin_usage`. The secret realm parameters were rewritten and extracted into two private methods: `BuildTrainingDomainParam` Generate promotion guide parameters (shared by Phase 2 Shengcai Yiyong follow-up training plan and Phase 4); `BuildManualDomainParam` Generate specified secret realm parameters (shared by the designated Migrations activity secret realm in Phase 2 and the Consecrated Migrants and Phase 5 alternative secret realms).
+- The automatic secret realm reward collection process and the automatic Leyline Flower will not be modified. `AutoDomainParam` Only two new migration activity secret realm fields are added (see Section 3), the automatic secret realm only adds a read-only method `ScanTrainingGuideArtifactDomainsAsync`, and the JS host contract is only added but not changed.
 
-### 7.7 执行记录与原因码
+### 7.7 Execution records and reason codes
 
-阶段 2 的每一项都记为一个步骤，阶段为新增的 `ResinPlanStage.Event`（追加在枚举末尾；`SoloTaskJson` 按枚举名保存，不影响旧记录）。前提不满足时也记为跳过步骤，执行记录里就能看到“为什么没有领取活动”。
+Each item in stage 2 is recorded as a step, and the stage is the newly added `ResinPlanStage.Event` (appended at the end of the enumeration; `SoloTaskJson` is saved according to the enumeration name, without affecting the old record). If the prerequisite is not met, it will be recorded as skipping the step, and you can see "Why the event was not received" in the execution record.
 
-| 步骤名称 | 对象 |
+| step name | object |
 | --- | --- |
-| 地脉移涌·地脉花 | 国家·类型 |
-| 盛材移涌·秘境养成 | 根据提升指南选择秘境（跟随培养计划） |
-| 盛材移涌·指定秘境 | 指定的盛材移涌秘境 |
-| 祝圣移涌·祝圣秘境 | 指定的祝圣移涌秘境；跟随培养计划时为提升指南选出的秘境，没有选出时为“跟随培养计划” |
-| 紊乱爆发期·幽境危战 | 首领 N |
+| Earth Vein Shift·Ley Vein Flower | Country·Type |
+| Migration of Shengcai·Secret Realm Cultivation | Select the secret realm according to the improvement guide (follow the training plan) |
+| Shengcai Migration·Designated Secret Land | Designated Shengcai Migration Secret Land |
+| Consecrated Yiyong · Consecrated Secret Realm | The designated Consecrated Yiyong secret realm; the secret realm selected for the improvement guide when following the training plan, or "following the training plan" if not selected |
+| Chaos outbreak period·Dangerous battle in the underworld | Leader N |
 
-新增原因码（`ResinPlanReasons`）：
+Added reason code (`ResinPlanReasons`):
 
-| 原因码 | 含义 | 执行记录中的说明示例 |
+| Reason code | Meaning | Example of description in execution record |
 | --- | --- | --- |
-| `event_claims_used_up` | 今日双倍次数已用完 | 祝圣移涌今日双倍次数已用完，不再单独领取 |
-| `event_task_disabled` | 活动对应的子任务未开启 | 地脉移涌需要开启自动地脉花 |
-| `event_domain_missing` | 移涌活动没有可用的秘境：指定的秘境类型不符，或祝圣移涌跟随培养计划时提升指南中没有祝圣秘境 | 祝圣移涌跟随培养计划，但提升指南中没有圣遗物秘境：请先在游戏内把要培养圣遗物的角色加入养成计划，或在自动秘境设置中指定祝圣移涌秘境 |
-| `stygian_burst` | 紊乱爆发期优先使用树脂，本阶段不执行 | 紊乱爆发期优先，跳过秘境养成 |
+| `event_claims_used_up` | Today’s double times have been used up | Today’s double times of Consecrated Yiyong have been used up, no longer available separately |
+| `event_task_disabled` | The sub-task corresponding to the activity has not been enabled | Leyline Shifting requires the automatic Leyline Flower to be turned on |
+| `event_domain_missing` | There is no secret realm available for the Shifting event: the specified secret type does not match, or there is no consecrated secret realm in the upgrade guide when consecrating the migration to follow the training plan | Consecrating the secret realm to follow the cultivation plan, but there is no holy relic secret realm in the upgrade guide: please first add the character who wants to cultivate the holy relic to the development plan in the game, or specify the consecrated shifting secret realm in the automatic secret realm setting |
+| `stygian_burst` | Priority is given to the use of resin during the outbreak of disorder, and will not be performed at this stage | Priority is given to the period of outbreak of disorder, and cultivation in the secret realm is skipped |
 
-- 这些原因不算“树脂已用完”。`ResinPlanResults.IsExhausted` 只认 `resin_exhausted` 和 `budget_reached`，整次结果的判定不变。
-- `events` 字段只保存识别结果，处理结果看活动步骤。执行记录中“活动识别”一行（已实现）不变。
+- These reasons do not count as "resin out". `ResinPlanResults.IsExhausted` only recognizes `resin_exhausted` and `budget_reached`, and the judgment of the entire result remains unchanged.
+- The `events` field only saves the recognition results, and the processing results depend on the activity steps. The "Activity Identification" line in the execution record (implemented) remains unchanged.
 
-### 7.8 示例
+### 7.8 Example
 
-以 2026-10-29 的一次真实运行为例：全部模式，严格关闭，原粹 182，浓缩 0；活动页显示“祝圣移涌 3/3”，紊乱爆发期已结束；提升指南只有一个候选秘境「荒坠的圣迹」。
+Take a real run on 2026-10-29 as an example: all modes, strictly closed, original 182, condensed 0; the activity page shows "Consecrated Shift 3/3", the chaos outbreak period has ended; the upgrade guide has only one candidate secret realm "Desolate Falling Sacred Relic".
 
-| 祝圣移涌秘境 | 执行记录 |
+| Consecrated Yiyong Secret Realm | Execution Record |
 | --- | --- |
-| 跟随培养计划（默认），提升指南中有祝圣秘境 | 1. 祝圣移涌·祝圣秘境：读取提升指南，刷列表中第一个祝圣秘境，40 档 × 2，80 原粹，3 份双倍。<br>2. 秘境养成：荒坠的圣迹，按需求使用剩余的 102 原粹。<br>3. 幽境危战：跳过（`event_ended`）。<br>4. 剩余承接：原粹不足 20 时不再承接。 |
-| 跟随培养计划，提升指南中没有祝圣秘境 | 1. 祝圣移涌·祝圣秘境：跳过（`event_domain_missing`），说明请把角色加入养成计划或指定祝圣移涌秘境。<br>2. 秘境养成：荒坠的圣迹，按需求使用 182 原粹。<br>3. 幽境危战：跳过（`event_ended`）。 |
-| 指定罪祸的终末 | 1. 祝圣移涌·祝圣秘境：罪祸的终末，40 档 × 2，80 原粹，3 份双倍；不读取提升指南。<br>2. 之后与第一行相同。 |
+| Follow the training plan (default), there is a consecrated secret realm in the improvement guide | 1. Consecrated Shift·Consecrated Secret Realm: Read the improvement guide, and brush the first consecrated secret realm in the list, 40 files × 2, 80 essence, 3 double copies. <br>2. Cultivation in the Secret Realm: Use the remaining 102 essences of the Holy Relic in the Desolate Land as needed. <br>3. Battle in Netherland: Skip (`event_ended`). <br>4. Remaining acceptance: If the original value is less than 20, it will no longer be accepted. |
+| Following the training plan, there is no Consecrated Secret Realm in the upgrade guide | 1. Consecrated Shifting and Consecrated Secret Realm: Skip (`event_domain_missing`), please add the character to the development plan or specify the Consecrated Shifting Secret Realm. <br>2. Secret Realm Cultivation: Desolate Holy Relic, use 182 Essence as needed. <br>3. Netherland Danger Battle: Skip (`event_ended`). |
+| Specify the end of sin | 1. Consecrated Shift·Consecrated Secret Realm: The end of sin, 40 files × 2, 80 essences, 3 double copies; do not read the improvement guide. <br>2. Same as the first line after that. |
 
-同样条件下如果活动是“盛材移涌 3/3”：
+Under the same conditions, if the activity is "Shengcai Migong 3/3":
 
-1. 盛材移涌·秘境养成：打开提升指南，在第一个候选秘境（荒坠的圣迹）用原粹 40 档领取 2 次，80 原粹。
-2. 秘境养成：重新打开提升指南，按剩余需求继续刷，浓缩和原粹按自动秘境原有的选择方式使用。
+1. Migration of materials·Secret Realm Cultivation: Open the promotion guide, and use the original essence level 40 to receive 2 times in the first candidate secret realm (Desolate Holy Relic), 80 original essences.
+2. Secret Realm Development: Reopen the improvement guide and continue to grind according to the remaining needs. Condensation and original essence are used according to the original selection method of automatic secret realm.
 
-### 7.9 危战勋望进度识别（预留）
+### 7.9 Identification of progress in dangerous wars (reserved)
 
-最终方案：紊乱爆发期内，危战累计到 1200 危战勋望即视为活动需求已满足，剩余预算回到阶段 3—5 继续分配。
+Final plan: During the disorder outbreak period, when the number of critical battle credits reaches 1,200, it will be deemed that the activity needs have been met, and the remaining budget will return to stages 3-5 for continued allocation.
 
-本期只预留执行类和调用点，识别留空，待用户提供截图后单独实现：
+In this issue, only the execution class and call point are reserved, and the identification is left blank. It will be implemented separately after the user provides a screenshot:
 
-- 新增 `GameTask/AutoStygianOnslaught/StygianDirePrestigeReader.cs`：
-  - 方法 `Task<StygianDirePrestigeProgress?> ReadAsync(GameRuntime runtime, CancellationToken ct)`，本期固定返回 `null`；
-  - `StygianDirePrestigeProgress` 包含 `Current` 和 `Target`；
-  - 类注释写明：识别位置为危战界面的勋望进度，预期在领奖前调用，返回 `null` 表示未识别，调用方必须当作“未知”而不是 0，需要的截图由用户提供。
-- `AutoStygianOnslaughtParam` 新增 `DirePrestigeTarget`（`dire_prestige_target`，0 表示不限制）。紊乱爆发期优先时，体力计划传入 1200（常量 `StygianDirePrestigeReader.CommendationPrestige`）。
-- 危战任务每次领奖前调用 `ReadAsync`：
-  - 读到 `Current ≥ DirePrestigeTarget` 时停止，结束原因为 `TargetReached`；
-  - 返回 `null` 时继续，与本期“用完全部预算”的行为一致。
-- 识别实现完成后只替换 `ReadAsync` 的内部逻辑，参数、调用点和体力计划都不需要再改。
+- Added `GameTask/AutoStygianOnslaught/StygianDirePrestigeReader.cs`:
+  - Method `Task<StygianDirePrestigeProgress?> ReadAsync(GameRuntime runtime, CancellationToken ct)`, fixedly returns `null` in this period;
+  - `StygianDirePrestigeProgress` contains `Current` and `Target`;
+  - The class annotation states: The recognition position is the progress of the reward in the dangerous battle interface. It is expected to be called before receiving the prize. Returning `null` means it is not recognized. The caller must treat it as "unknown" instead of 0. The required screenshots are provided by the user.
+- `AutoStygianOnslaughtParam` Added `DirePrestigeTarget` (`dire_prestige_target`, 0 means no limit). When the disorder outbreak period takes priority, the physical strength plan is passed in 1200 (constant `StygianDirePrestigeReader.CommendationPrestige`).
+- Call `ReadAsync` before each reward in the dangerous battle mission:
+  - Stop when reading `Current ≥ DirePrestigeTarget`, the end reason is `TargetReached`;
+  - Continue when returning `null`, consistent with the behavior of "using the entire budget" for this period.
+- After the recognition implementation is completed, only the internal logic of `ReadAsync` will be replaced. The parameters, call points and physical plan do not need to be changed.
 
-### 7.10 设计取舍与待确认
+### 7.10 Design trade-offs and pending confirmation
 
-以下取舍已由用户确认（2026-10-29），11.2 按此实现：
+The following trade-offs have been confirmed by the user (2026-10-29), and 11.2 is implemented as follows:
 
-| 编号 | 取舍 | 理由 | 代价 |
+| Number | Trade-off | Reason | Price |
 | --- | --- | --- | --- |
-| E1 | 盛材移涌在阶段 2 单独跑一次提升指南秘境，不在阶段 4 内限制“前 N 次只用原粹” | 三种移涌领取的做法一致；不改自动秘境的两条树脂选择路径，也不给领奖流程加“前 N 次只用原粹”的参数 | 阶段 4 会再打开一次提升指南、再传送一次，约多 1 分钟 |
-| E2 | 祝圣移涌秘境和阶段 5 的备选秘境是同一个秘境时，分两次进入，不合并 | 阶段 2 与阶段 5 各自独立，阶段 5 可能根本轮不到 | 多传送一次 |
-| E3 | 严格关闭、剩余 1 次时用 40 档 | 与 r=3 的规则一致：严格关闭以少打几次为先 | 多出的 20 原粹按普通奖励结算 |
-| E4 | 提升指南当天没有需求时，盛材移涌的双倍次数不转用到备选秘境 | 首版聚焦主流程 | 这种情况下双倍次数作废 |
-| E5 | 只读活动列表顶部一屏 | 新活动排在最上面；已实现的识别如此 | 排在下面的移涌活动识别不到 |
-| E6 | 开启优先满足活动或危战开启时才识别活动 | 两者都关闭时识别结果没有用处 | 无 |
+| E1 | Shengcai Yiyong runs the promotion guide secret realm alone in Phase 2, and does not limit "only use the original essence for the first N times" in Phase 4 | The three methods of receiving the transfer are consistent; the two resin selection paths of the automatic secret realm are not changed, and the parameter of "only the original essence for the first N times" is not added to the reward process | Phase 4 will open the promotion guide again and transfer it again, which is about 1 minute longer |
+| E2 | When the Consecrated Migration Secret Realm and the alternative secret realm in Phase 5 are the same secret realm, they will be entered in two times and will not be merged | Phase 2 and Phase 5 are independent, and Phase 5 may not be able to turn at all | Teleport one more time |
+| E3 | Strictly closed, use 40 levels when there is 1 remaining shot | Consistent with the rule of r=3: Strictly closed, with fewer hits first | The extra 20 originals will be settled as ordinary rewards |
+| E4 | When there is no demand for the upgrade guide on the day, the double times of Shengcai Shiguang will not be transferred to the alternative secret realm | The first version focuses on the main process | In this case, the double times are invalid |
+| E5 | Read-only top screen of activity list | New activities are listed at the top; implemented recognition is like this | Migration activities listed below are not recognized |
+| E6 | Activities are only identified when priority satisfaction activities are enabled or critical battles are enabled | The identification results are useless when both are turned off | None |
 
-以下取舍按用户 2026-10-30 的要求（在自动秘境设置中选择活动秘境，默认跟随培养计划）新增，待验收：
+The following choices are added according to the user's requirements on 2026-10-30 (select the active secret realm in the automatic secret realm settings, and follow the training plan by default), pending acceptance:
 
-| 编号 | 取舍 | 理由 | 代价 |
+| Number | Trade-off | Reason | Price |
 | --- | --- | --- | --- |
-| E7 | 移涌活动秘境与备选秘境分开设置，祝圣移涌不再使用备选秘境 | 剩余树脂刷什么和移涌活动刷什么互不影响；备选秘境的说明不再一词两用 | 多两个设置项；之前把备选秘境设成祝圣秘境的用户，祝圣移涌改为跟随培养计划 |
-| E8 | 祝圣移涌跟随培养计划时，以提升指南列表中第一个祝圣秘境为准 | 提升指南按游戏内养成计划列出秘境，仓库中没有“角色 → 推荐圣遗物”的数据 | 多读一次提升指南，约多 1 分钟；提升指南列出祝圣秘境的规则与排序需要在游戏内验证 |
-| E9 | 盛材移涌指定秘境时不另设周日奖励序号 | 首版聚焦主流程 | 周日或限时全开时使用游戏默认入口 |
+| E7 | The migration secret realm and the alternative secret realm are set up separately, and the alternative secret realm is no longer used to consecrate the migration | The remaining resin to be brushed and the migration activity have no influence on each other; the description of the alternative secret realm is no longer dual-use | Two more setting items; for users who previously set the alternative secret realm to the consecration secret realm, the consecration migration will be changed to follow the training plan |
+| E8 | When the Consecrated Migrations follow the training plan, the first Consecrated Secret Realm in the list of the Upgrade Guide shall prevail | The Upgrade Guide lists the secret realms according to the in-game development plan, and there is no data of "Character → Recommended Holy Relics" in the warehouse | Read the Upgrade Guide one more time, about 1 minute longer; the rules and ordering of the Consecrated Secret Realms listed in the Upgrade Guide need to be verified in the game |
+| E9 | No additional Sunday reward serial number will be set when the Shengcai moves into the designated secret realm | The first edition focuses on the main process | Use the game's default entrance on Sundays or when it is fully open for a limited time |
 
-## 8. 返回结果
+## 8. Return results
 
-任务返回 `SoloTaskResult<ResinPlanData>`。在 Pulonia 中，它作为节点结果的 `Data`，随运行历史保存。
+The task returns `SoloTaskResult<ResinPlanData>`. In Pulonia, it is saved with the run history as `Data` of the node result.
 
-| 字段 | 内容 |
+| Field | Content |
 | --- | --- |
-| `rewards` | 全部步骤识别到的奖励，按名称合并为一个 `RewardSummary` |
-| `resin` | 各阶段合计的 `ResinUsageReport`（领奖次数、各类领奖次数与消耗），执行记录与单个子任务一样显示为“树脂使用” |
-| `budget` | 体力用量、开始时的原粹与浓缩、领奖消耗的合计点数、合成的浓缩份数 |
-| `events` | 活动识别结果（`ResinPlanEventReport`，见 [7.2](#72-识别方式)）。处理结果（执行、跳过及原因）记录在 `steps` 的活动步骤中，见 [7.7](#77-执行记录与原因码)（11.2 加入） |
-| `steps` | 每个阶段一项：阶段、名称、子任务 ID、对象（秘境、首领、地脉类型）、是否执行、结果类型、原因码、消息、`ResinUsageReport`、本步奖励、奖励是否已识别、合成份数 |
+| `rewards` | The rewards recognized in all steps are combined into one by name `RewardSummary` |
+| `resin` | The total of `ResinUsageReport` in each stage (number of awards received, times of receiving various awards and consumption), the execution record is displayed as "resin usage" like a single subtask |
+| `budget` | Stamina usage, starting essence and concentrate, total points consumed to receive the prize, number of synthesized concentrates |
+| `events` | Activity recognition result (`ResinPlanEventReport`, see [7.2](#72-识别方式)). The processing results (execution, skipping and reasons) are recorded in the activity steps of `steps`, see [7.7](#77-执行记录与原因码) (added in 11.2) |
+| `steps` | One item for each stage: stage, name, subtask ID, object (secret realm, boss, ley line type), whether to execute, result type, reason code, message, `ResinUsageReport`, reward for this step, whether the reward has been identified, number of synthesis copies |
 
-执行记录中，`budget` 显示为一行“体力预算”，`steps` 每个阶段显示一行“第 N 步 · 名称：结果（对象）：说明；奖励：…”，不展示原始 JSON。
+In the execution record, `budget` is displayed as a line of "physical budget", and `steps` is displayed as a line of "Step N·Name: Result (Object): Description; Reward:..." for each stage, and the original JSON is not displayed.
 
-各子任务的奖励识别：
+Reward identification for each sub-task:
 
-| 子任务 | 奖励识别 |
+| Subtasks | Reward identification |
 | --- | --- |
-| 自动秘境、自动首领 | 已有，体力计划强制开启 |
-| 自动幽境危战、自动地脉花 | 新增：在领奖结果页调用 `RewardResultRecognizer.RecognizeMultiPage`，写入 `ResinClaimData.Rewards` |
-| 合成浓缩 | 不产生奖励，只记录合成份数 |
+| Automatic secret realm, automatic boss | Already available, physical strength plan is forcibly enabled |
+| Automatic Underworld Danger, Automatic Leyline Flower | Newly added: Call `RewardResultRecognizer.RecognizeMultiPage` on the prize results page and write `ResinClaimData.Rewards` |
+| Synthetic Condensation | No rewards are generated, only the number of synthesized copies is recorded |
 
-奖励结果页的识别目前只支持 1920×1080。其他分辨率下，这些步骤标记为“奖励未识别”，领奖次数和树脂消耗照常返回。
+Recognition of reward results pages currently only supports 1920×1080. In other resolutions, these steps are marked as "Reward Unrecognized", and the number of reward claims and resin consumption are returned as usual.
 
-结果类型的判定：
+Determination of result type:
 
-| 结果 | 条件 |
+| Result | Condition |
 | --- | --- |
-| `Failed` | 准备失败；或有步骤失败，且本次没有任何领奖 |
-| `Partial` | 有步骤失败，但已有领奖 |
-| `Skipped(resin_exhausted)` | 没有领奖，且有阶段因预算或树脂不足而跳过 |
-| `Skipped(nothing_claimed)` | 没有领奖，但树脂仍有剩余，例如养成计划没有需求且其余任务都未开启 |
-| `Unverified` | 没有失败步骤，但存在 `Unverified` 步骤 |
-| `Success` | 其余情况 |
+| `Failed` | Preparation failed; or some steps failed, and no prizes were received this time |
+| `Partial` | Some steps failed, but the prize has been claimed |
+| `Skipped(resin_exhausted)` | Did not claim the prize, and some stages were skipped due to insufficient budget or resin |
+| `Skipped(nothing_claimed)` | No reward has been received, but there is still resin left, for example, there is no demand for the development plan and other tasks have not been started |
+| `Unverified` | There is no failed step, but there is `Unverified` step |
+| `Success` | Rest of cases |
 
-## 9. 一条龙接入
+## 9. One-stop access
 
-- 任务声明为 `[SoloTaskInfo("resin_plan", "体力计划", Group = "树脂与战斗", Order = 200, Scopes = SoloTaskScopes.Plan, OneDragonOrder = 2)]`。
-  - 只出现在任务计划与一条龙中。独立任务页的参数来自全局配置，体力计划没有对应配置，因此不在独立任务页提供。
-- 新建一条龙时，默认清单改为：领取邮件 → 体力计划 → 领取每日奖励 → 尘歌壶。
-  - 五个子任务的 `OneDragonOrder` 改为 0，仍可单独添加。
-  - 已有的一条龙配置不会被自动修改。
-- 同一计划同时启用体力计划和任一子任务时，一条龙清单的配置摘要中提示共用树脂（体力计划一行显示“⚠ 计划中另有消耗树脂的任务，会与体力计划共用树脂”，子任务一行显示“⚠ 与体力计划共用树脂”），不阻止运行。
-- 一条龙清单中体力计划的配置摘要显示体力用量、是否优先合成和参与的任务。
+-The mission statement is `[SoloTaskInfo("resin_plan", "体力计划", Group = "树脂与战斗", Order = 200, Scopes = SoloTaskScopes.Plan, OneDragonOrder = 2)]`.
+  - Only appears in Mission Plan and a Dragon. The parameters of the independent task page come from the global configuration. The physical plan has no corresponding configuration, so it is not provided on the independent task page.
+- When creating a new dragon, the default list is changed to: Receive mail → Physical plan → Receive daily rewards → Dust Song Pot.
+  - The `OneDragonOrder` of the five subtasks has been changed to 0, and they can still be added individually.
+  - Existing one-stop configuration will not be automatically modified.
+- When the physical plan and any subtask are enabled in the same plan, the configuration summary of the one-stop list prompts the sharing of resin (the physical plan line displays "⚠ There are other resin-consuming tasks in the plan, which will share resin with the physical plan", and the subtask line displays "⚠ shares the resin with the physical plan"), which does not prevent the operation.
+- The configuration summary of the stamina plan in the one-stop list shows the stamina usage, whether to prioritize synthesis and the tasks involved.
 
-## 10. 失败、取消与续跑
+## 10. Failure, cancellation and continuation
 
-- 子任务返回 `Failed` 或抛出业务异常（例如提升指南识别失败）时，该步骤记为失败。体力计划返回主界面，重新读取树脂，然后继续后面的阶段。
-- 取消和运行环境停止直接向外抛出，与其他独立任务一致。此时本次结果不返回，已领取的奖励只记录在日志中。
-- 续跑会重新执行整个体力计划。因为无状态，会按当前的树脂、活动和提升指南重新计算，已满足的需求不会重复刷。
-- 防止重复领奖由各子任务自己的领奖流程负责，体力计划不增加账本。
+- When the subtask returns `Failed` or throws a business exception (such as promotion guide identification failure), the step is recorded as a failure. The physical plan is to return to the main interface, re-read the resin, and then continue with the subsequent stages.
+- Canceling and running context stops being thrown directly out, consistent with other independent tasks. At this time, the results will not be returned, and the rewards received will only be recorded in the log.
+- Continuation of the run will re-implement the entire physical strength plan. Because it is stateless, it will be recalculated according to the current resin, activity and promotion guidelines, and the needs that have been met will not be repeated.
+- Preventing repeated awarding is the responsibility of each sub-task's own awarding process, and the physical plan does not increase the ledger.
 
-## 11. 类图
+## 11. Class diagram
 
-`existing` 为已有类型，`existing_extension` 为需要扩展的已有类型，`planned` 为新增类型，`reserved` 为本期只预留、留空实现的类型。
+`existing` is an existing type, `existing_extension` is an existing type that needs to be extended, `planned` is a new type, and `reserved` is a type that is only reserved and left blank for implementation in this period.
 
 ```mermaid
 classDiagram
@@ -562,11 +562,11 @@ classDiagram
     AutoStygianOnslaughtTask ..> StygianDirePrestigeReader : 达到目标即停
 ```
 
-体力计划没有持久化实体，不需要 ER 图：参数保存在节点上，结果保存在运行历史中。
+Physical planning has no persistent entities and does not require an ER diagram: parameters are saved on the nodes and results are saved in the run history.
 
-## 12. 界面
+## 12. Interface
 
-体力计划的设置视图（`SoloTaskSettings` 下的 View 与 ViewModel）：
+Settings view of physical strength plan (View and ViewModel under `SoloTaskSettings`):
 
 ```text
 限定体力用量      [关]      展开：最多消耗 [ 180 ] 点
@@ -582,56 +582,56 @@ classDiagram
 执行顺序          读取树脂 → 识别活动 → 合成 → 活动（移涌领取 → 紊乱爆发期）→ 首领 → 秘境养成 → 剩余：危战 → 地脉花 → 备选秘境
 ```
 
-- “优先满足活动”卡片放在“参与的任务”之后、“执行顺序”之前，样式与“优先合成浓缩”相同：头部开关绑定 `event_priority`，展开内容中的“严格使用 60 树脂”绑定 `event_strict_resin`，并在 `event_priority` 关闭时禁用。
+- The "Priority Satisfaction Activity" card is placed after "Quests Involved" and before "Execution Order", with the same style as "Priority Synthesis Enrichment": the head switch is bound to `event_priority`, the "Use Strictly 60 Resin" in expanded content is bound to `event_strict_resin`, and is disabled when `event_priority` is closed.
 
-- 秘境需求来自游戏内养成计划。界面提示用户先在游戏内把要培养的角色加入养成计划；剩余承接使用秘境设置中的备选秘境，移涌活动使用秘境设置中的盛材移涌秘境与祝圣移涌秘境（见第 3 节）。
-- 子任务卡片的摘要列出已填写的关键设置（队伍、备选秘境、手动指定的移涌活动秘境、首领、国家等）；跟随培养计划时不显示。首领卡片同时显示树脂使用，例如“领奖 1 次 · 原粹”。
-- 移涌活动秘境的设置卡片先选秘境来源（“跟随培养计划”“指定秘境”两个单选项），选指定秘境后显示选择框。选择框与备选秘境相同（按国家分组），只列出对应类型的秘境，不含“跟随培养计划”。选项由字段视图模型按 Schema 标记 `x-domain-picker`（`fallback`、`material_overflow`、`blessing_overflow`）提供。
-- 子任务的“设置”打开体力计划的子任务设置窗口：按该任务参数 Schema 生成与一条龙通用卡片相同的设置项，第 3 节表中由体力计划决定的字段不显示，窗口顶部说明这些字段由体力计划决定。确定时按 Schema 校验，取消丢弃草稿。
-  - 不复用各任务的专属设置页，因为专属页会编辑树脂使用和秘境选择，这些在体力计划中不生效或不支持。
-  - 提升指南相关字段（刷取偏好、合成收益预留、奖励识别、低冒险等阶适配、备选秘境等）补充了中文名、说明与选项，普通自动秘境节点的通用卡片同样受益。
-- 执行记录按阶段显示：对象、领奖次数、树脂用量、奖励，以及跳过原因。
-- 修改设置不会操作游戏。新页面沿用项目的 MVVM、Behaviors 和 `ThemedMessageBox` 规范。
+- The requirements for secret realms come from the in-game development plan. The interface prompts the user to first add the characters to be cultivated into the development plan in the game; for the remaining roles, the alternative secret realms in the secret realm settings will be used, and for the migration activities, the Shengcai Migration Secret Realm and the Consecrated Migration Secret Realm in the secret realm settings will be used (see Section 3).
+- The summary of the sub-task card lists the key settings that have been filled in (team, alternative secrets, manually designated migration activity secrets, bosses, countries, etc.); it will not be displayed when following the training plan. The boss card also shows resin usage, such as "Received 1 prize · Original".
+- In the setting card of the Secret Realm of the Migration Event, first select the secret realm source (two single options: "Follow the training plan" and "Specify the secret realm"). After selecting the designated secret realm, the selection box will be displayed. The selection box is the same as the alternative secrets (grouped by country). Only the corresponding types of secrets are listed, excluding "Follow the Training Plan". Options are provided by the field view model by Schema tag `x-domain-picker` (`fallback`, `material_overflow`, `blessing_overflow`).
+- The "Settings" of the subtask opens the subtask settings window of the physical plan: press the task parameter Schema to generate the same setting items as the one-stop general card. The fields determined by the physical plan in the section 3 table are not displayed. The top of the window states that these fields are determined by the physical plan. When confirmed, press Schema to verify and cancel discarding the draft.
+  - Do not reuse the exclusive settings page for each mission, because the exclusive page will edit resin usage and secret realm selection, which are not effective or supported in the physical plan.
+  - Relevant fields in the improvement guide (brushing preferences, synthetic income reservation, reward identification, low adventure level adaptation, alternative secret realms, etc.) have been supplemented with Chinese names, descriptions and options, and general cards for ordinary automatic secret realm nodes will also benefit.
+- Execution records are displayed by stage: objects, number of times to receive rewards, resin usage, rewards, and reasons for skipping.
+- Changing settings will not operate the game. The new page follows the project’s MVVM, Behaviors, and `ThemedMessageBox` specifications.
 
-## 13. 依据
+## 13. Basis
 
-游戏规则以游戏内公告为准：
+Game rules are subject to in-game announcements:
 
-- 活动名称、适用内容，以及紊乱爆发期的奖励机制：由用户整理确认（2026-10-25）。
-- 40 档消耗 2 次双倍：由用户确认（2026-10-25）。
-- 移涌活动每天 3 次、只对原粹生效、浓缩不享受双倍：[Game8 盛材移涌](https://game8.jp/genshin/661211)、[Game8 祝圣移涌](https://game8.jp/genshin/676971)、[Fandom 地脉移涌](https://genshin.fandom.com/wiki/Ley_Line_Overflow)。用户已确认。
-- 浓缩每枚由 60 原粹合成，一次领取得 3 份奖励：[GameWith](https://gamewith.jp/genshin/article/show/236811)。
-- 紊乱爆发期累计 1200 勋望的奖励：[Game8](https://game8.co/games/Genshin-Impact/archives/532636)。用户已确认可以读取。
+- Event name, applicable content, and reward mechanism during the disorder outbreak period: compiled and confirmed by the user (2026-10-25).
+- Level 40 consumes 2 doubles: Confirmed by user (2026-10-25).
+- The migration activity is available 3 times a day, only effective for the original essence, and the concentration does not enjoy double: [Game8 成 Material Migration](https://game8.jp/genshin/661211), [Game8 Consecrated Migration](https://game8.jp/genshin/676971), [Fandom Earthline Migration](https://genshin.fandom.com/wiki/Ley_Line_Overflow). User confirmed.
+- Each condense is synthesized from 60 essences, and you can get 3 rewards at one time: [GameWith](https://gamewith.jp/genshin/article/show/236811).
+- The reward for accumulating 1200 honors during the disorder outbreak period: [Game8](https://game8.co/games/Genshin-Impact/archives/532636). The user has confirmed that it can be read.
 
-外部资料的内容经过改写整理。
+The content of external materials has been rewritten and organized.
 
-## 14. 分步交付与验收
+## 14. Step-by-step delivery and acceptance
 
-每个子步骤分别提交、分别等待用户验收。危战勋望进度识别不在 11.1—11.3 之内，用户提供截图后单独排期。
+Each sub-step is submitted separately and waits for user acceptance. The progress recognition of "Dangerous Battle" is not within 11.1-11.3, and the user will provide a screenshot and schedule it separately.
 
-| 子步骤 | 交付 | 验收重点 |
+| Sub-steps | Delivery | Key points for acceptance |
 | --- | --- | --- |
-| 11.1 骨架 | 参数与设置视图、读取树脂、预算、合成浓缩（含 `craft_count`）、首领、秘境养成（提升指南）、剩余承接、结果汇总、一条龙默认清单 | 预算上限生效；首领默认不执行；提升指南可以刷多个秘境；剩余树脂按顺序承接；结果包含全部步骤的奖励和消耗 |
-| 11.2 活动优先 | `ResinPlanEventDetector`（识别已完成）、地脉移涌、盛材移涌与祝圣移涌领取（[7.3](#73-各活动的执行方式)、[7.4](#74-移涌领取的用量)）、严格 60 选项、紊乱爆发期（[7.5](#75-紊乱爆发期)）、活动步骤与原因码（[7.7](#77-执行记录与原因码)），以及 `StygianDirePrestigeReader` 的预留类与调用点 | r=3 时，关闭严格用 40 档刷两次共 80 原粹，开启用 20 档刷三次共 60 原粹；不用浓缩领取双倍；合成前先为活动预留原粹；爆发期暂停养成；识别不到活动时正常养成；前提不满足时执行记录写明原因 |
-| 11.3 奖励识别补齐 | 危战与地脉花的奖励识别 | 四个子任务的奖励都出现在结果中；分辨率不支持时有明确标记 |
+| 11.1 Skeleton | Parameters and setting view, reading resin, budget, synthesis concentration (including `craft_count`), boss, secret realm cultivation (enhancement guide), remaining inheritance, result summary, one-stop default list | The budget limit is in effect; the leader is not executed by default; the improvement guide can be used to brush multiple secret realms; the remaining resin is taken over in order; the result includes the rewards and consumption of all steps |
+| 11.2 Activity Priority | `ResinPlanEventDetector` (identification completed), Earth Line Shifting, Sheng Material Shifting and Consecrated Shifting Collection ([7.3](#73-各活动的执行方式), [7.4](#74-移涌领取的用量)), Strict 60 Options, Disorder Outbreak Period ([7.5](#75-紊乱爆发期)), Activity Steps and Reason Codes ([7.7](#77-执行记录与原因码)), and `StygianDirePrestigeReader` Reserved Classes and Call Points | r=3 When turned off, strictly use level 40 to brush twice for a total of 80 essences, and when turned on, use level 20 to brush three times for a total of 60 essences; no need to concentrate to get double; essences are reserved for activities before synthesis; cultivation is suspended during the outbreak period; cultivation is normal when the activity cannot be recognized; when the prerequisites are not met, the execution record states the reasons |
+| 11.3 Completion of reward identification | Reward identification of Dangerous Battle and Leyline Flower | The rewards of the four sub-tasks all appear in the results; there is a clear mark when the resolution is not supported |
 
-验收场景（用户使用真实数据，按当前子步骤选取）：
+Acceptance scenario (user uses real data and selects according to the current sub-step):
 
-1. 全部模式下树脂用完；限定为 120 点时，实际消耗不超过 120 点。
-2. 开启优先合成时，合成份数为后续首领和移涌活动留出了原粹；关闭时不合成。
-3. 提升指南的第一个秘境满足后，继续刷下一个候选秘境；全部满足后，剩余预算进入地脉花或备选秘境。
-4. 首领默认不执行；开启后按首领自己的树脂使用设置讨伐（指定次数或刷至耗尽），不使用须臾或脆弱。
-5. 地脉移涌期间，严格关闭时领取 2 次 40 档，开启时领取 3 次 20 档；没有活动时不受影响。
-6. 盛材移涌期间，阶段 2 先在提升指南秘境按第 5 条的规则只用原粹领取，之后秘境养成恢复正常选择。
-7. 祝圣移涌期间，祝圣移涌秘境跟随培养计划时，读取提升指南并刷其中第一个祝圣秘境；提升指南中没有祝圣秘境时，执行记录显示 `event_domain_missing` 及说明。指定祝圣秘境时直接刷该秘境。两种情况都按第 5 条的规则领取。
-7a. 盛材移涌秘境指定为某个精通或炼武秘境时，阶段 2 刷该秘境；跟随培养计划时与第 6 条相同。普通自动秘境节点的设置中不出现两个移涌活动秘境字段。
-8. 活动页显示紊乱爆发期进行中时，危战先用树脂，并暂停首领与秘境养成；爆发期结束后自动恢复养成。
-9. 某个子任务失败后，后续阶段继续执行，结果为 `Partial`，并附带失败原因。
-10. 一条龙切换账号后，体力计划按新账号的提升指南重新计算。
-11. 同一计划同时启用了体力计划和单独的自动秘境时，有共用树脂的提示。
+1. The resin is used up in all modes; when the limit is 120 points, the actual consumption does not exceed 120 points.
+2. When priority synthesis is turned on, the number of synthesized copies leaves the original essence for subsequent boss and migration activities; when it is turned off, it will not be synthesized.
+3. After the first secret realm in the upgrade guide is satisfied, continue to the next candidate secret realm; after all are satisfied, the remaining budget can be used to enter the Leyline Flower or alternative secret realm.
+4. The leader is not executed by default; after turning it on, the leader will be defeated according to his own resin usage settings (specified times or brushed until exhausted), without using Moment or Fragility.
+5. During the Earth Vein Shift, you can receive 40 gears twice when it is strictly closed, and you can receive 20 gears 3 times when it is on; it will not be affected when there is no activity.
+6. During the transfer of materials, in Phase 2, you can only use the original essence to receive it in the secret realm of the upgrade guide according to the rules in Article 5. After that, the secret realm cultivation will return to the normal selection.
+7. During the Consecrated Shifting Period, when the Consecrated Shifting Secret Realm follows the training plan, read the upgrade guide and refresh the first Consecrated Secret Realm in it; when there is no Consecrated Secret Realm in the upgrade guide, the execution record will display `event_domain_missing` and an explanation. When specifying a consecrated secret realm, brush the secret realm directly. In both cases collection is subject to the rules of Article 5.
+7a. When the Shengcaiyong secret realm is designated as a mastery or martial arts secret realm, the secret realm will be refreshed in stage 2; when following the training plan, it is the same as Article 6. The two Migration Activity Secret Realm fields do not appear in the settings of ordinary automatic secret realm nodes.
+8. When the activity page shows that the disorder outbreak period is in progress, the dangerous battle uses resin first, and the cultivation of leaders and secret realms is suspended; the cultivation will be automatically resumed after the outbreak period is over.
+9. After a subtask fails, subsequent stages continue to execute, and the result is `Partial`, along with the reason for the failure.
+10. After switching accounts in one-stop service, the physical strength plan will be recalculated according to the improvement guide of the new account.
+11. When the physical plan and a separate automatic secret realm are enabled in the same plan, there will be a prompt for sharing resin.
 
-实现遵循项目 MVVM、中文注释及 UTF-8 无 BOM 规范，编译验证按 AGENTS.md 执行。新增参数类属性只增不改，保持 JS 宿主合同兼容。
+The implementation complies with the project MVVM, Chinese annotations and UTF-8 BOM-free specifications, and the compilation verification is performed according to AGENTS.md. New parameter class attributes are only added but not modified to maintain JS host contract compatibility.
 
-## 15. 文档维护
+## 15. Document maintenance
 
-本文是提案，术语只维护在第 1 节；功能实现后再把稳定术语同步到 [CONTEXT.md](../../../../CONTEXT.md)。实现状态与验收结论只维护在[路线图](../roadmap.md)。
+This article is a proposal, and the terminology is only maintained in Section 1; the stable terminology will be synchronized to [CONTEXT.md](../../../../CONTEXT.md) after the function is implemented. The implementation status and acceptance conclusion are only maintained at [roadmap](../roadmap.md).

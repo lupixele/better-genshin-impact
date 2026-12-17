@@ -3,28 +3,28 @@ using System;
 namespace BetterGenshinImpact.GameTask.SoloTask;
 
 /// <summary>
-/// 独立任务可以出现的运行入口。
+/// A running entry where independent tasks can appear.
 /// </summary>
 [Flags]
 public enum SoloTaskScopes
 {
     /// <summary>
-    /// 不出现在任何入口。
+    /// Does not appear at any entrance.
     /// </summary>
     None = 0,
 
     /// <summary>
-    /// 可由独立任务页、热键和多实例单独运行。
+    /// Can be run independently by independent task pages, hotkeys and multiple instances.
     /// </summary>
     Standalone = 1,
 
     /// <summary>
-    /// 出现在任务计划和一条龙中，可被编排运行。
+    /// Appears in mission plans and dragons and can be scheduled to run.
     /// </summary>
     Plan = 2,
 
     /// <summary>
-    /// 两种入口都可用。
+    /// Both entrances are available.
     /// </summary>
     All = Standalone | Plan
 }

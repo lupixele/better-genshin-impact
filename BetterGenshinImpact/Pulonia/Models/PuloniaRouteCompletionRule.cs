@@ -5,50 +5,50 @@ using Newtonsoft.Json.Serialization;
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 完成记录中“记录时的刷新规则”摘要：模式、该模式用到的时长或重置时刻、识别的材料与规则来源。
-/// 只输出当前模式用到的字段，例如 <c>{ "mode": "rolling", "hours": 46, "material": "落落莓", "source": "目录自动识别" }</c>。
+/// Summary of "refresh rules when recording" in the completion record: mode, duration or reset time of the mode, identified material and source of the rule.
+/// Only the fields used in the current mode are output, such as <c>{ "mode": "rolling", "hours": 46, "material": "落落莓", "source": "目录自动识别" }</c>.
 /// </summary>
 public sealed class PuloniaRouteCompletionRule
 {
-    /// <summary>记录时生效的模式，不会是自动识别。</summary>
+    /// <summary>The mode in effect when recording will not be automatically recognized. </summary>
     [JsonProperty("mode", Required = Required.Always)]
     [JsonConverter(typeof(StringEnumConverter), typeof(SnakeCaseNamingStrategy))]
     public PuloniaRouteRefreshMode Mode { get; init; } = PuloniaRouteRefreshMode.Disabled;
 
-    /// <summary>滚动计时的小时数；只在滚动模式时有值。</summary>
+    /// <summary>Hours for rolling timing; only valid in rolling mode. </summary>
     [JsonProperty("hours", NullValueHandling = NullValueHandling.Ignore)]
     public double? Hours { get; init; }
 
-    /// <summary>日期间隔天数；只在日期间隔模式时有值。</summary>
+    /// <summary>Number of days between dates; only valid in date interval mode. </summary>
     [JsonProperty("days", NullValueHandling = NullValueHandling.Ignore)]
     public int? Days { get; init; }
 
-    /// <summary>服务器重置小时；只在每日、每周模式时有值。</summary>
+    /// <summary>Server reset hour; only has value in daily and weekly modes. </summary>
     [JsonProperty("reset_hour", NullValueHandling = NullValueHandling.Ignore)]
     public int? ResetHour { get; init; }
 
-    /// <summary>每周重置的星期（1 为周一）；只在每周模式时有值。</summary>
+    /// <summary>The day of the week for weekly reset (1 is Monday); only has value in weekly mode. </summary>
     [JsonProperty("reset_weekday", NullValueHandling = NullValueHandling.Ignore)]
     public int? ResetWeekday { get; init; }
 
-    /// <summary>识别的材料或类别目录名；未识别时为空。</summary>
+    /// <summary>Recognized material or category directory name; empty if not recognized. </summary>
     [JsonProperty("material", NullValueHandling = NullValueHandling.Ignore)]
     public string? Material { get; init; }
 
-    /// <summary>规则来源，写中文取值（目录自动识别、混合类别、未匹配规则、手动覆盖）。</summary>
+    /// <summary>Rule source, write Chinese value (directory automatic recognition, mixed category, unmatched rule, manual override). </summary>
     [JsonProperty("source", Required = Required.Always)]
     [JsonConverter(typeof(StringEnumConverter))]
     public PuloniaRouteRefreshRuleSource Source { get; init; } = PuloniaRouteRefreshRuleSource.Unmatched;
 
-    /// <summary>是否为文档标明数据不确定的参考规则；为 false 时不写出。</summary>
+    /// <summary>Whether the document indicates the reference rule for uncertain data; if it is false, it will not be written. </summary>
     [JsonProperty("is_reference", DefaultValueHandling = DefaultValueHandling.Ignore)]
     public bool IsReference { get; init; }
 
     /// <summary>
-    /// 从一份已固定的刷新规则生成摘要，只保留当前模式用到的字段。
+    /// Generate a summary from a fixed refresh rule, retaining only the fields used by the current schema.
     /// </summary>
-    /// <param name="rule">节点固定的刷新规则。</param>
-    /// <returns>规则摘要。</returns>
+    /// <param name="rule">Node fixed refresh rules. </param>
+    /// <returns> Summary of rules. </returns>
     public static PuloniaRouteCompletionRule From(PuloniaRouteRefreshRule rule) => new()
     {
         Mode = rule.Mode,
@@ -62,10 +62,10 @@ public sealed class PuloniaRouteCompletionRule
     };
 
     /// <summary>
-    /// 还原为可参与判定和生成说明文字的刷新规则；总览按它显示“记录时规则”和按记录时规则推算的状态。
+    /// Revert to the refresh rule that can participate in the determination and generate explanatory text; click it in the overview to display the status of "recording rules" and inference based on recording rules.
     /// </summary>
-    /// <param name="route">完成记录的路线身份。</param>
-    /// <returns>记录时的刷新规则。</returns>
+    /// <param name="route">Complete recorded route identity. </param>
+    /// <returns>Refresh rules when recording. </returns>
     public PuloniaRouteRefreshRule ToRefreshRule(string route) => new()
     {
         FileIdentity = route,

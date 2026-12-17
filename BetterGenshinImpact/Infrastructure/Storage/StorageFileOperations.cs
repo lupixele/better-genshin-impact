@@ -6,13 +6,13 @@ using System.Threading;
 namespace BetterGenshinImpact.Infrastructure.Storage;
 
 /// <summary>
-/// 存储清理用的文件操作：统计大小、尽力删除。
-/// 被占用或无权限的文件跳过并计数，不抛 IO 异常；不进入符号链接和目录联接，只删除链接本身。
+/// File operations for storage cleaning: size statistics, best-effort deletion.
+/// Files that are occupied or have no permissions are skipped and counted, and no IO exception is thrown; symbolic links and directory connections are not entered, and only the links themselves are deleted.
 /// </summary>
 internal static class StorageFileOperations
 {
     /// <summary>
-    /// 统计文件或目录占用的字节数；不存在时为 0，无法访问的部分忽略
+    /// Counts the number of bytes occupied by a file or directory; it is 0 if it does not exist, and the inaccessible parts are ignored.
     /// </summary>
     public static long Measure(string path, CancellationToken ct = default)
     {
@@ -34,7 +34,7 @@ internal static class StorageFileOperations
             ct.ThrowIfCancellationRequested();
             foreach (var entry in TryGetEntries(pending.Pop()) ?? [])
             {
-                // 链接指向的内容不属于这块区域
+                // The content pointed to by the link does not belong to this area
                 if (entry.Attributes.HasFlag(FileAttributes.ReparsePoint))
                 {
                     continue;
@@ -55,7 +55,7 @@ internal static class StorageFileOperations
     }
 
     /// <summary>
-    /// 清空区域路径：文件直接删除，目录删除其中的全部内容但保留目录本身
+    /// Clear the area path: files are deleted directly, directories are deleted but all contents are retained but the directory itself is retained.
     /// </summary>
     public static StorageCleanupResult Clear(string path, CancellationToken ct = default)
     {
@@ -70,7 +70,7 @@ internal static class StorageFileOperations
     }
 
     /// <summary>
-    /// 删除文件或整个目录（含只读文件）；不存在时视为成功
+    /// Delete a file or entire directory (including read-only files); considered successful if it does not exist
     /// </summary>
     public static StorageCleanupResult DeletePath(string path, CancellationToken ct = default)
     {
@@ -85,13 +85,13 @@ internal static class StorageFileOperations
     }
 
     /// <summary>
-    /// 删除目录及其内容；有内容删除失败时保留目录
+    /// Delete the directory and its contents; retain the directory if content deletion fails
     /// </summary>
     private static StorageCleanupResult DeleteDirectory(DirectoryInfo directory, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
 
-        // 链接只删除自身，不进入目标目录
+        // The link only deletes itself and does not enter the target directory.
         if (directory.Attributes.HasFlag(FileAttributes.ReparsePoint))
         {
             return TryDelete(directory.Delete) ? StorageCleanupResult.Empty : new StorageCleanupResult(0, 1, false);
@@ -116,7 +116,7 @@ internal static class StorageFileOperations
     }
 
     /// <summary>
-    /// 删除目录中的全部内容
+    /// Delete the entire contents of the directory
     /// </summary>
     private static StorageCleanupResult DeleteContents(DirectoryInfo directory, CancellationToken ct)
     {
@@ -138,7 +138,7 @@ internal static class StorageFileOperations
     }
 
     /// <summary>
-    /// 删除单个文件，去掉只读属性后再删除
+    /// Delete a single file, remove the read-only attribute and then delete it
     /// </summary>
     private static StorageCleanupResult DeleteFile(FileInfo file)
     {
@@ -156,7 +156,7 @@ internal static class StorageFileOperations
     }
 
     /// <summary>
-    /// 执行删除；目标已不存在视为成功，被占用或无权限视为失败
+    /// Execute deletion; the target no longer exists is considered a success, and it is considered a failure if it is occupied or has no permissions.
     /// </summary>
     private static bool TryDelete(Action delete)
     {
@@ -176,7 +176,7 @@ internal static class StorageFileOperations
     }
 
     /// <summary>
-    /// 列出目录内容；无法访问时返回 null
+    /// List directory contents; returns null if inaccessible
     /// </summary>
     private static FileSystemInfo[]? TryGetEntries(DirectoryInfo directory)
     {
@@ -191,7 +191,7 @@ internal static class StorageFileOperations
     }
 
     /// <summary>
-    /// 读取文件长度；文件已消失或无法访问时为 0
+    /// Read the file length; 0 if the file has disappeared or is inaccessible
     /// </summary>
     private static long TryGetLength(FileInfo file)
     {

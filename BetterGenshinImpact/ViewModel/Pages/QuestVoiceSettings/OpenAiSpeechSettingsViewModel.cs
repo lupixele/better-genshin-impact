@@ -4,12 +4,12 @@ using BetterGenshinImpact.Service;
 
 namespace BetterGenshinImpact.ViewModel.Pages.QuestVoiceSettings;
 
-/// <summary>OpenAI 兼容语音服务独立连接及请求参数。</summary>
+/// <summary>OpenAI compatible voice service independent connection and request parameters. </summary>
 public sealed partial class OpenAiSpeechSettingsViewModel : EngineSettingsViewModel
 {
-    /// <summary>沿用宿主配置与生产服务，不创建其他引擎的配置副本。</summary>
+    /// <summary>Inherit the host configuration and production service and do not create configuration copies of other engines. </summary>
     public OpenAiSpeechSettingsViewModel(QuestVoiceSettingsViewModel host, QuestVoiceSessionFactory factory, QuestVoiceService service)
         : base("openai-speech", host, factory, service) { }
-    /// <summary>当前播放器具备解码能力的格式。</summary>
+    /// <summary>Formats that the current player has decoding capabilities. </summary>
     public IReadOnlyList<string> AudioFormats { get; } = new[] { "mp3", "wav", "pcm" };
 }

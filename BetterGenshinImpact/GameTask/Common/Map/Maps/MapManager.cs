@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using BetterGenshinImpact.GameTask.Common.Map.Maps.Base;
 using BetterGenshinImpact.Service;
 
@@ -16,16 +16,16 @@ public static class MapManager
 
 
     /// <summary>
-    /// 获取指定类型的地图实例
+    /// Get a map instance of the specified type
     /// </summary>
-    /// <param name="mapType">地图类型</param>
-    /// <param name="matchingMethod">地图匹配方式</param>
-    /// <returns>地图实例</returns>
+    /// <param name="mapType">Map Type</param>
+    /// <param name="matchingMethod">Map matching method</param>
+    /// <returns>Map instance</returns>
     public static ISceneMap GetMap(MapTypes mapType, string matchingMethod)
     {
         if (string.IsNullOrEmpty(matchingMethod))
         {
-            // 静态入口没有创建方可以传参，暂时读配置根（见 task-context-removal.md 第 5 节）
+            // There is no creator of the static entry who can pass parameters and temporarily read the configuration root (see section 5 of task-context-removal.md)
             matchingMethod = ConfigService.Config!.PathingConditionConfig.MapMatchingMethod;
         }
         string key = $"{mapType}_{matchingMethod}";
@@ -37,7 +37,7 @@ public static class MapManager
 
         lock (LockObject)
         {
-            // 双重检查锁定
+            // double check lock
             if (_maps.TryGetValue(key, out map))
             {
                 return map;
@@ -62,7 +62,7 @@ public static class MapManager
                 MapTypes.SeaOfBygoneEras => new SeaOfBygoneErasMap(),
                 MapTypes.TempleOfSpace => new TempleOfSpaceMap(),
                 MapTypes.MoonCanon => new MoonCanonMap(),
-                _ => throw new System.ArgumentException($"未知的地图类型: {mapType}", nameof(mapType))
+                _ => throw new System.ArgumentException($"Unknown map type: {mapType}", nameof(mapType))
             };
         }
         else
@@ -76,7 +76,7 @@ public static class MapManager
                 MapTypes.SeaOfBygoneEras => new SeaOfBygoneErasMap(),
                 MapTypes.TempleOfSpace => new TempleOfSpaceMap(),
                 MapTypes.MoonCanon => new MoonCanonMap(),
-                _ => throw new System.ArgumentException($"未知的地图类型: {mapType}", nameof(mapType))
+                _ => throw new System.ArgumentException($"Unknown map type: {mapType}", nameof(mapType))
             };
         }
     }

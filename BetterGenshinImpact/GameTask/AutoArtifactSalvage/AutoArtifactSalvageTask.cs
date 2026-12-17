@@ -37,18 +37,18 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.AutoArtifactSalvage;
 
 /// <summary>
-/// 圣遗物自动分解
+/// Holy relics automatically decompose
 /// </summary>
-[SoloTaskInfo(TaskId, "自动分解圣遗物", Group = "工具", Order = 410)]
+[SoloTaskInfo(TaskId, "Auto Salvage Artifacts", Group = "tool", Order = 410)]
 public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, NoData>
 {
     /// <summary>
-    /// 独立任务稳定标识。
+    /// Independent task stability flag.
     /// </summary>
     public const string TaskId = "auto_artifact_salvage";
 
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
 
@@ -58,62 +58,62 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
     private CancellationToken ct;
 
     /// <summary>
-    /// 分解的最大星级，在 RunAsync 开头从参数赋值。
+    /// Maximum star rating for decomposition, assigned from parameters at the beginning of RunAsync.
     /// </summary>
     private int star;
 
     /// <summary>
-    /// “快速选择”按钮的本地化匹配串，随参数中的语言初始化。
+    /// The localized matching string of the "Quick Select" button is initialized with the language in the parameter.
     /// </summary>
     private string quickSelectLocalizedString = string.Empty;
 
     /// <summary>
-    /// 1—4 星圣遗物选项的本地化匹配串，随参数中的语言初始化。
+    /// 1-4 The localized matching string of the Star Holy Relic option, initialized with the language in the parameter.
     /// </summary>
     private string[] numOfStarLocalizedString = [];
 
     /// <summary>
-    /// 圣遗物副词条待激活本地化匹配串，随参数中的语言初始化。
+    /// The localized matching string for the holy relic adverb entry to be activated is initialized with the language in the parameter.
     /// </summary>
     private string artifactAffixUnactivatedFlagStr = string.Empty;
 
     /// <summary>
-    /// 逐个筛选 5 星圣遗物使用的 JavaScript；为空时只做快速分解。
+    /// JavaScript used to filter 5-star holy relics one by one; only do quick decomposition when empty.
     /// </summary>
     private string? javaScript;
 
     /// <summary>
-    /// 套装筛选条件。
+    /// Package filters.
     /// </summary>
     private string? artifactSetFilter;
 
     /// <summary>
-    /// 逐个筛选时最多检查的数量。
+    /// The maximum number of checks when filtering one by one.
     /// </summary>
     private int? maxNumToCheck;
 
     /// <summary>
-    /// 逐个筛选时识别失败的处理策略。
+    /// Identify failed processing strategies when filtering one by one.
     /// </summary>
     private RecognitionFailurePolicy? recognitionFailurePolicy;
 
     private readonly bool returnToMainUi = true;
 
     /// <summary>
-    /// 游戏语言，用于解析词条数值，随参数初始化。
+    /// Game language, used to parse entry values, initialized with parameters.
     /// </summary>
     private CultureInfo? cultureInfo;
 
     /// <summary>
-    /// 词条类型到本地化名称的映射，随参数中的语言初始化。
+    /// Mapping of term types to localized names, initialized with the language in the parameter.
     /// </summary>
     private FrozenDictionary<ArtifactAffixType, string> artifactAffixStrDic = FrozenDictionary<ArtifactAffixType, string>.Empty;
 
     /// <summary>
-    /// 创建圣遗物分解任务。业务参数通过 <see cref="RunAsync"/> 或识别方法传入。
+    /// Create a relic decomposition mission. Business parameters are passed in through <see cref="RunAsync"/> or identification methods.
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
-    /// <param name="logger">日志记录器，为空时使用默认日志</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
+    /// <param name="logger">Logger, use default log </param> when empty
     public AutoArtifactSalvageTask(GameRuntime runtime, ILogger? logger = null)
     {
         _runtime = runtime;
@@ -121,9 +121,9 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
     }
 
     /// <summary>
-    /// 从参数初始化本次运行的业务字段与本地化字符串（原构造函数中依赖参数的部分）。
+    /// Initialize the business fields and localized strings of this run from parameters (the parameter-dependent part of the original constructor).
     /// </summary>
-    /// <param name="param">本次运行的业务参数</param>
+    /// <param name="param">Business parameters for this run</param>
     private void InitializeFromParam(AutoArtifactSalvageTaskParam param)
     {
         this.star = param.Star;
@@ -135,9 +135,9 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
     }
 
     /// <summary>
-    /// 按参数中的游戏语言初始化识别用的游戏文本。
+    /// Initialize the game text for recognition according to the game language in the parameters.
     /// </summary>
-    /// <param name="param">提供游戏语言的参数</param>
+    /// <param name="param">Provide game language parameters</param>
     private void ApplyLocalization(AutoArtifactSalvageTaskParam param)
     {
         this.cultureInfo = param.GameCultureInfo;
@@ -157,18 +157,18 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
     }
 
     /// <summary>
-    /// 按 B 键打开背包并切换到目标分类
+    /// Press the B key to open the backpack and switch to the target category
     /// </summary>
-    /// <param name="runtime">运行环境</param>
-    /// <param name="gridScreenName">目标背包分类。</param>
-    /// <param name="input">输入模拟器。</param>
-    /// <param name="logger">日志记录器。</param>
-    /// <param name="ct">取消令牌。</param>
+    /// <param name="runtime">Operating environment</param>
+    /// <param name="gridScreenName">Target backpack classification. </param>
+    /// <param name="input">Enter the simulator. </param>
+    /// <param name="logger">Logger. </param>
+    /// <param name="ct">Cancel token. </param>
     public static async Task OpenInventory(GameRuntime runtime, GridScreenName gridScreenName, IInputChannel input, ILogger logger, CancellationToken ct)
     {
         var (recognitionObjectChecked, recognitionObjectUnchecked) = GetTabRecognitionObjects(gridScreenName, runtime.SystemInfo);
 
-        // B键打开背包
+        // B key opens the backpack
         input.SimulateAction(GIActions.OpenInventory);
         await runtime.Delay(1200, ct);
 
@@ -176,10 +176,10 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
         {
             using var ra = runtime.CaptureToRectArea();
 
-            // 判断是否在提示对话框（物品过期提示）
+            // Determine whether there is a prompt dialog box (item expiration prompt)
             if (Bv.IsInPromptDialog(ra))
             {
-                // 如果存在物品过期提示，则点击确认按钮
+                // If there is an item expiration prompt, click the confirm button
                 Bv.ClickWhiteConfirmButton(ra, new Rect(0, 0, ra.Width, (int)Math.Round(ra.Height - ra.Height * 0.2)));
                 runtime.Sleep(300, ct);
                 return false;
@@ -200,10 +200,10 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
                 return true;
             }
 
-            // 如果还在主界面就尝试再按下B键打开背包
+            // If you are still on the main interface, try pressing the B key again to open the backpack.
             if (Bv.IsInMainUi(ra))
             {
-                Debug.WriteLine("背包打开失败,再次尝试打开背包");
+                Debug.WriteLine("Failed to open the backpack, try opening the backpack again");
                 input.SimulateAction(GIActions.OpenInventory);
             }
 
@@ -212,7 +212,7 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
 
         if (!openBagSuccess)
         {
-            logger.LogError("未找到背包中{name}菜单按钮,打开背包失败", gridScreenName.GetDescription());
+            logger.LogError("The {name}menu button in the backpack was not found and failed to open the backpack.", gridScreenName.GetDescription());
             return;
         }
 
@@ -221,12 +221,12 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
     }
 
     /// <summary>
-    /// 取背包分类 tab 的选中/未选中元素识别对象。
+    /// Get the selected/unselected element identification object of the backpack classification tab.
     /// </summary>
-    /// <param name="gridScreenName">目标背包分类。</param>
-    /// <param name="systemInfo">运行环境的画面信息，用于按画面尺寸缩放素材。</param>
-    /// <returns>(选中元素, 未选中元素)。</returns>
-    /// <exception cref="NotSupportedException">不支持分类时抛出。</exception>
+    /// <param name="gridScreenName">Target backpack classification. </param>
+    /// <param name="systemInfo">Screen information of the running environment, used to scale materials according to the screen size. </param>
+    /// <returns>(selected element, unselected element). </returns>
+    /// <exception cref="NotSupportedException">Thrown when classification is not supported. </exception>
     private static (RecognitionObject Checked, RecognitionObject Unchecked) GetTabRecognitionObjects(GridScreenName gridScreenName, ISystemInfo systemInfo)
     {
         return gridScreenName switch
@@ -240,24 +240,24 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
             GridScreenName.Quest => (ElementRecognition.Get("BagQuestChecked", systemInfo), ElementRecognition.Get("BagQuestUnchecked", systemInfo)),
             GridScreenName.PreciousItems => (ElementRecognition.Get("BagPreciousItemChecked", systemInfo), ElementRecognition.Get("BagPreciousItemUnchecked", systemInfo)),
             GridScreenName.Furnishings => (ElementRecognition.Get("BagFurnishingChecked", systemInfo), ElementRecognition.Get("BagFurnishingUnchecked", systemInfo)),
-            _ => throw new NotSupportedException($"背包不支持的界面：{gridScreenName.GetDescription()}")
+            _ => throw new NotSupportedException($"Interface not supported by backpack: {gridScreenName.GetDescription()}")
         };
     }
 
     /// <summary>
-    /// 在已打开的背包界面内，切换到目标分类 tab（不返回主界面）。
-    /// 已在目标 tab 则直接返回；否则点击未选中按钮并等待切换完成。
+    /// In the opened backpack interface, switch to the target category tab (without returning to the main interface).
+    /// If you are already in the target tab, return directly; otherwise, click the unselected button and wait for the switch to complete.
     /// </summary>
-    /// <param name="runtime">运行环境</param>
-    /// <param name="targetTab">目标背包分类。</param>
-    /// <param name="input">输入模拟器。</param>
-    /// <param name="logger">日志记录器。</param>
-    /// <param name="ct">取消令牌。</param>
+    /// <param name="runtime">Operating environment</param>
+    /// <param name="targetTab">Target backpack classification. </param>
+    /// <param name="input">Enter the simulator. </param>
+    /// <param name="logger">Logger. </param>
+    /// <param name="ct">Cancel token. </param>
     public static async Task SwitchInventoryTab(GameRuntime runtime, GridScreenName targetTab, IInputChannel input, ILogger logger, CancellationToken ct)
     {
         var (checkedObj, uncheckedObj) = GetTabRecognitionObjects(targetTab, runtime.SystemInfo);
 
-        // 已在目标 tab 则直接返回
+        // Already in the target tab, return directly
         using (var ra0 = runtime.CaptureToRectArea())
         using (var checkedBtn0 = ra0.Find(checkedObj))
         {
@@ -267,7 +267,7 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
             }
         }
 
-        // 查找并点击未选中按钮
+        // Find and click the unchecked button
         bool clicked = false;
         for (int attempt = 0; attempt < 5; attempt++)
         {
@@ -284,28 +284,28 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
 
         if (!clicked)
         {
-            logger.LogError("未找到背包中{name}菜单按钮,切换分类失败", targetTab.GetDescription());
+            logger.LogError("The {name}menu button in the backpack was not found, and the category switching failed.", targetTab.GetDescription());
             return;
         }
 
-        // 等待目标 tab 变为选中状态
+        // Wait for the target tab to become selected
         var switched = await NewRetry.WaitForElementAppear(runtime, checkedObj, retryAction: null, ct, maxAttemptCount: 5, retryInterval: 500);
         if (!switched)
         {
-            logger.LogWarning("切换到{name}后未能确认已选中,继续尝试扫描", targetTab.GetDescription());
+            logger.LogWarning("After switching to {name}, it failed to confirm that it was selected and continued to try to scan.", targetTab.GetDescription());
         }
         await runtime.Delay(800, ct);
     }
 
     /// <summary>
-    /// 运行圣遗物分解：打开背包分解界面，按星级快速分解；配置了 JavaScript 时再逐个筛选 5 星圣遗物。
+    /// Run the decomposition of holy relics: Open the backpack decomposition interface and quickly decompose them by star level; when JavaScript is configured, 5-star holy relics will be filtered one by one.
     /// </summary>
-    /// <param name="param">本次运行的业务参数</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>未进入分解界面或找不到快速选择相关按钮时返回 Failed(page_not_reached)；其余正常结束返回 Unverified。</returns>
+    /// <param name="param">Business parameters for this run</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Returns to Failed(page_not_reached) when the decomposition interface is not entered or the quick selection related button cannot be found; otherwise it returns to Unverified after normal completion. </returns>
     public async Task<SoloTaskResult<NoData>> RunAsync(AutoArtifactSalvageTaskParam param, CancellationToken ct)
     {
-        // 依赖参数的初始化（原构造函数逻辑）
+        // Initialization of dependent parameters (original constructor logic)
         InitializeFromParam(param);
 
         this.ct = ct;
@@ -316,7 +316,7 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
 
         await OpenInventory(_runtime, GridScreenName.Artifacts, this.input, this.logger, this.ct);
 
-        // 点击分解按钮打开分解界面
+        // Click the decompose button to open the decomposition interface
         using var ra2 = _runtime.CaptureToRectArea();
         using var salvageBtn = ra2.Find(ElementRecognition.Get("BtnArtifactSalvage", ra2));
         if (salvageBtn.IsExist())
@@ -326,11 +326,11 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
         }
         else
         {
-            logger.LogError("未找到圣遗物分解按钮");
-            return SoloTaskResult.Failed(SoloTaskReasons.PageNotReached, "未找到圣遗物分解按钮");
+            logger.LogError("Relic disassembly button not found");
+            return SoloTaskResult.Failed(SoloTaskReasons.PageNotReached, "Relic disassembly button not found");
         }
 
-        // 快速选择（按钮出现可能较慢，重试识别，最多 10 次）
+        // Quick selection (buttons may be slower to appear, retry recognition up to 10 times)
         var quickSelectBtnFound = await NewRetry.WaitForAction(_runtime, () =>
         {
             using var ra3 = _runtime.CaptureToRectArea();
@@ -346,13 +346,13 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
         }, ct, retryTimes: 10, delayMs: 500);
         if (!quickSelectBtnFound)
         {
-            logger.LogError("重试10次后仍没有找到可匹配{regex}的按钮，终止分解", quickSelectLocalizedString);
-            return SoloTaskResult.Failed(SoloTaskReasons.PageNotReached, $"没有找到可匹配{quickSelectLocalizedString}的按钮，终止分解");
+            logger.LogError("After retrying for 10 times, no button matching {regex} was found, and the decomposition was terminated.", quickSelectLocalizedString);
+            return SoloTaskResult.Failed(SoloTaskReasons.PageNotReached, $"No matching button found for {quickSelectLocalizedString}, terminate decomposition");
         }
         await _runtime.Delay(500, ct);
 
-        // 确认选择
-        // 5.5 变成反选
+        // Confirm selection
+        // 5.5 becomes a reverse election
         using var ra4 = _runtime.CaptureToRectArea();
         if (star < 4)
         {
@@ -372,8 +372,8 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
                 }
                 if (!numOfStarFound)
                 {
-                    logger.LogError("没有找到可匹配{regex}的按钮，终止分解", numOfStarLocalizedString[i]);
-                    return SoloTaskResult.Failed(SoloTaskReasons.PageNotReached, $"没有找到可匹配{numOfStarLocalizedString[i]}的按钮，终止分解");
+                    logger.LogError("No matching button found for {regex}, terminate decomposition", numOfStarLocalizedString[i]);
+                    return SoloTaskResult.Failed(SoloTaskReasons.PageNotReached, $"No matches found{numOfStarLocalizedString[i]}button to terminate decomposition");
                 }
             }
         }
@@ -386,18 +386,18 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
         await _runtime.Delay(1500, ct);
 
 
-        // 点击分解
+        // Click to explode
         using var ra5 = _runtime.CaptureToRectArea();
         var salvageBtnConfirm = ra5.Find(ElementRecognition.Get("BtnArtifactSalvageConfirm", ra5));
         if (salvageBtnConfirm.IsExist())
         {
             salvageBtnConfirm.Click();
             await _runtime.Delay(1000, ct);
-            // 点击确认
+            // Click to confirm
             using var ra6 = _runtime.CaptureToRectArea();
             if (Bv.ClickBlackConfirmButton(ra6))
             {
-                logger.LogInformation("完成{Star}星圣遗物快速分解", star);
+                logger.LogInformation("Completed {Star}quick decomposition of Star Saint relics", star);
                 await _runtime.Delay(400, ct);
                 if (javaScript != null)
                 {
@@ -407,26 +407,26 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
             }
             else
             {
-                logger.LogInformation("未找到进行分解按钮，可能发生了卡顿");
+                logger.LogInformation("The decompose button was not found. There may be a glitch.");
             }
         }
         else
         {
-            logger.LogInformation("未找到圣遗物分解按钮，可能已经没有圣遗物需要快速分解");
+            logger.LogInformation("The holy relic decomposition button was not found. There may be no holy relics that need to be decomposed quickly.");
         }
 
-        // 分解5星
+        // Decompose 5 stars
         if (javaScript != null)
         {
             if (!string.IsNullOrWhiteSpace(this.artifactSetFilter))
             {
-                // 其实是点击筛选按钮……快速选择确认的这个按钮正好和筛选按钮位置重合，摆烂直接用了
+                // In fact, click the filter button... The button for quick selection and confirmation coincides with the position of the filter button, so it can be used directly.
                 quickSelectConfirmBtn.Click();
                 await _runtime.Delay(400, ct);
-                // 点击所属套装
+                // Click on the package
                 ra5.ClickTo(315, 190);
                 await _runtime.Delay(1000, ct);
-                // 遍历套装Grid勾选套装
+                // Traverse the set Grid and select the set
                 using IItemIconRecognizer iconRecognizer = ItemIconRecognizerFactory.CreateConfigured();
                 ArtifactSetFilterScreen gridScreen = new ArtifactSetFilterScreen(_runtime, new GridParams(new Rect(40, 100, 1300, 852), 2, 3, 40, 40, 0.024), this.logger, this.ct);
                 string drawKey = "ArtifactSetFilter";
@@ -443,7 +443,7 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
                         {
                             var rect = itemRegion.SelfToMaskWindowDrawingRect();
                             drawShapes.Add(rect);
-                            drawShapes.Add(new MaskWindowDrawingText("识别失败", new System.Windows.Point(rect.Bounds.X + rect.Bounds.Width / 3, rect.Bounds.Y)));
+                            drawShapes.Add(new MaskWindowDrawingText("Recognition failed", new System.Windows.Point(rect.Bounds.X + rect.Bounds.Width / 3, rect.Bounds.Y)));
                             itemRegion.DrawingBoard.Set(drawKey, drawShapes);
                         }
                         else
@@ -464,20 +464,20 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
                 {
                     _runtime.MaskWindowDrawingBoard.ClearAll();
                 }
-                // 点击确认筛选
+                // Click to confirm filtering
                 using var confirmFilterBtnRegion = _runtime.CaptureToRectArea();
                 Bv.ClickWhiteConfirmButton(confirmFilterBtnRegion);
                 await _runtime.Delay(1500, ct);
-                // 点击确认
+                // Click to confirm
                 using var confirmBtnRegion = _runtime.CaptureToRectArea();
                 Bv.ClickWhiteConfirmButton(confirmBtnRegion);
                 await _runtime.Delay(600, ct);
             }
 
-            // 逐一点选查看面板筛选
+            // Click to view panel filters
             await Salvage5Star();
-            logger.LogInformation("筛选完毕，请复查并手动分解");
-            return SoloTaskResult.Unverified("筛选完毕，请复查并手动分解");
+            logger.LogInformation("After screening, please review and manually decompose");
+            return SoloTaskResult.Unverified("After screening, please review and manually decompose");
         }
         else
         {
@@ -489,21 +489,21 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
             }
         }
 
-        // 现有流程没有分解结果的确认手段，结果为“已执行，未核验”
-        return SoloTaskResult.Unverified("圣遗物分解流程已结束。");
+        // The existing process does not have a confirmation method for the decomposition results, and the result is "executed, not verified"
+        return SoloTaskResult.Unverified("The decomposition process of holy relics has ended.");
     }
 
     private async Task Salvage5Star()
     {
-        string javaScript = this.javaScript ?? throw new ArgumentException($"{nameof(this.javaScript)}不能为空");
-        int count = this.maxNumToCheck ?? throw new ArgumentException($"{nameof(this.maxNumToCheck)}不能为空");
-        RecognitionFailurePolicy recognitionFailurePolicy = this.recognitionFailurePolicy ?? throw new ArgumentException($"{nameof(this.recognitionFailurePolicy)}不能为空");
+        string javaScript = this.javaScript ?? throw new ArgumentException($"{nameof(this.javaScript)}cannot be empty");
+        int count = this.maxNumToCheck ?? throw new ArgumentException($"{nameof(this.maxNumToCheck)}cannot be empty");
+        RecognitionFailurePolicy recognitionFailurePolicy = this.recognitionFailurePolicy ?? throw new ArgumentException($"{nameof(this.recognitionFailurePolicy)}cannot be empty");
 
         GridParams gridParams = GridParams.Templates[GridScreenName.ArtifactSalvage];
-        GridScreen gridScreen = new GridScreen(_runtime, gridParams, this.logger, this.ct); // 圣遗物分解Grid有4行9列
+        GridScreen gridScreen = new GridScreen(_runtime, gridParams, this.logger, this.ct); // The Holy Relic Decomposition Grid has 4 rows and 9 columns
         gridScreen.OnAfterTurnToNewPage += GridScreen.DrawItemsAfterTurnToNewPage;
         gridScreen.OnBeforeScroll += () => _runtime.MaskWindowDrawingBoard.ClearAll();
-        // 网格区域按运行环境的素材缩放比例换算
+        // The grid area is converted according to the material scaling ratio of the running environment
         Rect gridRoi = gridParams.GetRoi(_runtime.SystemInfo.AssetScale);
         try
         {
@@ -531,9 +531,9 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
                         {
                             if (recognitionFailurePolicy == RecognitionFailurePolicy.Skip)
                             {
-                                logger.LogError("识别失败，跳过当前圣遗物：{msg}", e.Message);
+                                logger.LogError("Recognition failed, skipping the current holy relic: {msg}", e.Message);
 
-                                itemRegion.Click(); // 反选取消
+                                itemRegion.Click(); // Cancel the election
                                 await _runtime.Delay(100, ct);
                                 continue;
                             }
@@ -549,7 +549,7 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
                         }
                         else
                         {
-                            itemRegion.Click(); // 反选取消
+                            itemRegion.Click(); // Cancel the election
                             await _runtime.Delay(100, ct);
                         }
                     }
@@ -557,7 +557,7 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
                     count--;
                     if (count <= 0)
                     {
-                        logger.LogInformation("检查次数已耗尽");
+                        logger.LogInformation("The number of checks has been exhausted");
                         break;
                     }
                 }
@@ -570,19 +570,19 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
     }
 
     /// <summary>
-    /// 是否匹配JavaScript的计算结果
+    /// Whether to match JavaScript calculation results
     /// </summary>
-    /// <param name="artifact">作为JS入参，JS使用“ArtifactStat”获取</param>
+    /// <param name="artifact"> is used as JS input parameter, and JS uses “ArtifactStat” to obtain </param>
     /// <param name="javaScript"></param>
-    /// <param name="cts">为空则默认创建一个3秒延迟的cts</param>
-    /// <returns>是否匹配。取JS的“Output”作为出参</returns>
+    /// If <param name="cts"> is empty, a cts</param> with a 3-second delay will be created by default.
+    /// Whether <returns> matches. Take the "Output" of JS as the output parameter</returns>
     /// <exception cref="InvalidOperationException"></exception>
     /// <exception cref="Exception"></exception>
     public async static Task<bool> IsMatchJavaScript(ArtifactStat artifact, string javaScript, ILogger? logger = null, TimeProvider? timeProvider = null)
     {
         logger = logger ?? App.GetLogger<AutoArtifactSalvageTask>();
         using V8ScriptEngine engine = new V8ScriptEngine(V8ScriptEngineFlags.UseCaseInsensitiveMemberBinding | V8ScriptEngineFlags.DisableGlobalMembers);
-        var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3), timeProvider ?? TimeProvider.System);    // 这里只是用JS写一个自定义判断方法，由于每个圣遗物都会执行一次，这个方法不应执行太久
+        var cts = new CancellationTokenSource(TimeSpan.FromSeconds(3), timeProvider ?? TimeProvider.System);    // Here we just use JS to write a custom judgment method. Since each holy relic will be executed once, this method should not be executed for too long.
         cts.Token.Register(() =>
         {
             try
@@ -591,33 +591,33 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"中断失败: {ex.Message}");
+                Console.WriteLine($"Interrupt failed: {ex.Message}");
             }
         });
         try
         {
-            // 传入输入参数
+            // Pass in input parameters
             engine.Script.ArtifactStat = artifact;
 
-            // 执行JavaScript代码
+            // Execute JavaScript code
             await Task.Run(() => engine.Execute(javaScript));
 
-            // 检查是否有输出
+            // Check if there is output
             if (!engine.Script.propertyIsEnumerable("Output"))
             {
-                throw new InvalidOperationException("JavaScript没有设置Output输出");
+                throw new InvalidOperationException("JavaScript does not set Output output");
             }
 
             if (engine.Script.Output is not bool)
             {
-                throw new InvalidOperationException("JavaScript的Output输出不是布尔类型");
+                throw new InvalidOperationException("JavaScript Output output is not of boolean type");
             }
 
             return (bool)engine.Script.Output;
         }
         catch (ScriptInterruptedException)
         {
-            logger.LogWarning("脚本执行超出3秒限制，请使用正确的JS代码（JavaScript execution timeout!）");
+            logger.LogWarning("The script execution exceeds the 3-second limit, please use the correct JS code (JavaScript execution timeout!)");
             throw;
         }
         catch (ScriptEngineException ex)
@@ -633,30 +633,30 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
         {
             if (string.IsNullOrEmpty(match.Value))
             {
-                msg = "匹配成功！";
+                msg = "Match successful!";
             }
             else
             {
-                msg = $"匹配成功：{match.Value}";
+                msg = $"Match successful: {match.Value}";
             }
         }
         else
         {
-            msg = "匹配失败！";
+            msg = "Match failed!";
         }
 
         return match.Success;
     }
 
     /// <summary>
-    /// 识别圣遗物属性卡片。供 OCR 对话框、单元测试等不运行任务的场景直接调用。
-    /// 会先按参数中的游戏语言和本地化器初始化识别用的本地化字符串。
+    /// Identify the holy relic attribute cards. It can be called directly by scenarios such as OCR dialog boxes and unit tests that do not run tasks.
+    /// The localization string used for initialization recognition will be initialized according to the game language and localizer in the parameters.
     /// </summary>
-    /// <param name="src">圣遗物属性卡片截图</param>
-    /// <param name="ocrService">OCR 服务</param>
-    /// <param name="param">提供游戏语言与本地化器的参数（只使用语言相关部分）</param>
-    /// <param name="allText">识别到的全部文本</param>
-    /// <returns>结构化的圣遗物属性</returns>
+    /// <param name="src">Screenshot of holy relic attribute card</param>
+    /// <param name="ocrService">OCR Service</param>
+    /// <param name="param"> Provide game language and localizer parameters (only use the language-related parts) </param>
+    /// <param name="allText">All recognized texts</param>
+    /// <returns>Structured Relic Properties</returns>
     public ArtifactStat GetArtifactStat(Mat src, IOcrService ocrService, AutoArtifactSalvageTaskParam param, out string allText)
     {
         ApplyLocalization(param);
@@ -664,16 +664,16 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
     }
 
     /// <summary>
-    /// 使用已初始化的本地化字符串识别圣遗物属性卡片。调用前必须已执行 <see cref="ApplyLocalization"/>。
+    /// Use an initialized localized string to identify relic attribute cards. <see cref="ApplyLocalization"/> must have been executed before calling.
     /// </summary>
-    /// <param name="src">圣遗物属性卡片截图</param>
-    /// <param name="ocrService">OCR 服务</param>
-    /// <param name="allText">识别到的全部文本</param>
-    /// <returns>结构化的圣遗物属性</returns>
+    /// <param name="src">Screenshot of holy relic attribute card</param>
+    /// <param name="ocrService">OCR Service</param>
+    /// <param name="allText">All recognized texts</param>
+    /// <returns>Structured Relic Properties</returns>
     private ArtifactStat RecognizeArtifactStat(Mat src, IOcrService ocrService, out string allText)
     {
         using Mat gray = src.CvtColor(ColorConversionCodes.BGR2GRAY);
-        using Mat hatKernel = Cv2.GetStructuringElement(MorphShapes.Rect, new Size(15, 15)/*需根据实际文本大小调整*/);   // 顶帽运算核
+        using Mat hatKernel = Cv2.GetStructuringElement(MorphShapes.Rect, new Size(15, 15)/*Need to be adjusted according to actual text size*/);   // top hat computing core
 
         using Mat nameRoi = gray.SubMat(new Rect(0, 0, src.Width, (int)(src.Height * 0.106)));
         //Cv2.ImShow("name", nameRoi);
@@ -686,7 +686,7 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
         #endregion
         #region 副词条预处理 还是不处理效果最好……
         using Mat levelAndMinorAffixRoi = gray.SubMat(new Rect(0, (int)(src.Height * 0.52), src.Width, (int)(src.Height * 0.48)));
-        //using Mat levelAndMinorAffixRoiThreshold = new Mat(); // otsu确定阈值大概在170
+        //using Mat levelAndMinorAffixRoiThreshold = new Mat(); // otsu determines that the threshold is about 170
         //double otsu = Cv2.Threshold(levelAndMinorAffixRoi, levelAndMinorAffixRoiThreshold, 0, 255, ThresholdTypes.Binary | ThresholdTypes.Otsu);
         //Cv2.ImShow($"levelAndMinorAffixRoi = {otsu}", levelAndMinorAffixRoiThreshold);
         //Cv2.WaitKey();
@@ -700,7 +700,7 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
         var mainAffixLines = mainAffixText.Split('\n');
         var levelAndMinorAffixOcrResult = ocrService.OcrResult(levelAndMinorAffixRoi);
         (string Text, Rect Rect)[] levelAndMinorAffixResult = levelAndMinorAffixOcrResult.Regions.Where(r => r.Score > 0.5)
-            .Where(r => r.Rect.BoundingRect().Left < levelAndMinorAffixRoi.Width * 0.1) // 一定是贴着左边的，排除套装效果文字也存在类似+15%的情况
+            .Where(r => r.Rect.BoundingRect().Left < levelAndMinorAffixRoi.Width * 0.1) // It must be on the left side. There is also a situation like +15% when excluding the set effect text.
             .OrderBy(r => r.Rect.Center.Y).ThenBy(r => r.Rect.Center.X).Select(r => (r.Text, r.Rect.BoundingRect())).ToArray();
         var levelAndMinorAffixLines = levelAndMinorAffixResult.Select(r => r.Text).ToArray();
         allText = string.Join('\n', new[]
@@ -712,17 +712,17 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
 
         string percentStr = "%";
 
-        // 名称
+        // Name
         string name = nameOcrResult.Text;
 
         #region 主词条
         var defaultMainAffix = this.artifactAffixStrDic.Select(kvp => kvp.Value).Distinct();
-        string mainAffixTypeLine = mainAffixLines.SingleOrDefault(l => defaultMainAffix.Contains(l)) ?? throw new Exception($"未找到主词条对应的行：\n{mainAffixText}");
+        string mainAffixTypeLine = mainAffixLines.SingleOrDefault(l => defaultMainAffix.Contains(l)) ?? throw new Exception($"The row corresponding to the main entry was not found: \n{mainAffixText}");
         ArtifactAffixType mainAffixType = this.artifactAffixStrDic.First(kvp => kvp.Value == mainAffixTypeLine).Key;
         string mainAffixValueLine = mainAffixLines.Select(l =>
         {
             string pattern = @"^([\d., ]*)(%?)$";
-            pattern = pattern.Replace("%", percentStr);   // 这样一行一行写只是为了IDE能保持正则字符串高亮
+            pattern = pattern.Replace("%", percentStr);   // Writing this line by line is just so that the IDE can keep the regular string highlighted.
             Match match = Regex.Match(l, pattern);
             if (match.Success)
             {
@@ -744,10 +744,10 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
             {
                 return null;
             }
-        }).Where(l => l != null).Cast<string>().SingleOrDefault() ?? throw new Exception($"未找到主词条数值对应的行：\n{mainAffixText}");
+        }).Where(l => l != null).Cast<string>().SingleOrDefault() ?? throw new Exception($"The row corresponding to the main entry value was not found: \n{mainAffixText}");
         if (!float.TryParse(mainAffixValueLine, NumberStyles.Any, this.cultureInfo, out float value))
         {
-            throw new Exception($"未识别的主词条数值：{mainAffixValueLine}");
+            throw new Exception($"Unrecognized main entry value: {mainAffixValueLine}");
         }
         ArtifactAffix mainAffix = new ArtifactAffix(mainAffixType, value);
         #endregion
@@ -816,20 +816,20 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
             }
             else
             {
-                throw new Exception($"未识别的副词条：{match.Groups[1].Value}");
+                throw new Exception($"Unrecognized adverb entry:{match.Groups[1].Value}");
             }
 
             if (!float.TryParse(match.Groups[2].Value.Replace("。", "."), NumberStyles.Any, cultureInfo, out float affixValue))
             {
-                throw new Exception($"未识别的副词条数值：{match.Groups[2].Value}");
+                throw new Exception($"Unrecognized adverb entry value:{match.Groups[2].Value}");
             }
 
             bool isUnactivated = false;
-            // 如果能显示判定未激活
+            // If it can be displayed that the judgment is not activated
             if (match.Groups[4].Value.Contains(this.artifactAffixUnactivatedFlagStr)) {
                 isUnactivated = true;
             }
-            // 否则，只有在已经成功识别至少 3 个词条后才执行额外的直方图分析。
+            // Otherwise, additional histogram analysis is performed only after at least 3 terms have been successfully identified.
             else if (minorAffixes.Count >= 3)
             {
                 using var lineRoi = levelAndMinorAffixRoi.SubMat(r.Rect);
@@ -844,13 +844,13 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
                     ranges: [new Rangef(0, 256)]
                 );
                 lineHistogram.GetArray(out float[] histogramFrequencies);
-                // 检查背景和前景像素是否符合未激活的特征。
+                // Check whether background and foreground pixels match inactive features.
                 const int backgroundIntensity = 222;
                 const int foregroundIntensity = 152;
                 var backgroundFrequency = histogramFrequencies[backgroundIntensity];
                 var foregroundFrequency = histogramFrequencies[foregroundIntensity];
                 var noiseFrequencyUpperBound = Math.Min(backgroundFrequency, foregroundFrequency);
-                // 检查这两个强度是否比所有其他强度更常见
+                // Check if these two intensities are more common than all other intensities
                 isUnactivated = backgroundFrequency > 0 &&
                                 foregroundFrequency > 0 &&
                                 backgroundFrequency > foregroundFrequency &&
@@ -878,10 +878,10 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
             {
                 return null;
             }
-        }).Where(l => l != null).Cast<string>().SingleOrDefault() ?? throw new Exception($"未找到等级对应的行：\n{levelAndMinorAffixLines}");
+        }).Where(l => l != null).Cast<string>().SingleOrDefault() ?? throw new Exception($"The row corresponding to the level was not found: \n{levelAndMinorAffixLines}");
         if (!int.TryParse(levelLine, out int level) || level < 0 || level > 20)
         {
-            throw new Exception($"未识别的等级：{levelLine}");
+            throw new Exception($"Unrecognized level: {levelLine}");
         }
         #endregion
 
@@ -892,47 +892,47 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
     {
         using Mat upperLine = new Mat(src, new Rect(0, 0, src.Width, (int)(src.Height * 0.19)));
         //using Mat hsvMat = upperLine.CvtColor(ColorConversionCodes.BGR2HSV_FULL);
-        //var pixel_hsv_pink = hsvMat.At<Vec3b>(17, 12);    // 注意是（Y，X）
-        //var pixel_hsv_grren = hsvMat.At<Vec3b>(8, 105);   // 注意是（Y，X）
+        //var pixel_hsv_pink = hsvMat.At<Vec3b>(17, 12); // Note that it is (Y, X)
+        //var pixel_hsv_grren = hsvMat.At<Vec3b>(8, 105); // Note that it is (Y, X)
 
-        // 粉色锁
+        // pink locks
         Scalar pinkhsv = OpenCvCommonHelper.CommonHSV2OpenCVHSVFull(new Scalar(9, 0.54, 1.00));
         var lowPink = new Scalar(pinkhsv.Val0 - 3, pinkhsv.Val1 - 25, pinkhsv.Val2 - 25);
         var highPink = new Scalar(pinkhsv.Val0 + 3, pinkhsv.Val1 + 25, pinkhsv.Val2);
         using Mat pinkMask = OpenCvCommonHelper.InRangeHsvFull(upperLine, lowPink, highPink);
 
-        using Mat pinkThreshold = pinkMask.Threshold(0, 255, ThresholdTypes.Binary); //二值化
+        using Mat pinkThreshold = pinkMask.Threshold(0, 255, ThresholdTypes.Binary); //binarization
 
         Cv2.FindContours(pinkThreshold, out var contours, out _, RetrievalModes.External,
             ContourApproximationModes.ApproxSimple, null);
 
-        var allPinkContours = contours.Where(c => c.Max(p => p.X) < pinkMask.Width * 0.2) // 都在左侧
-            .SelectMany(c => c); // 拼凑零碎的像素
+        var allPinkContours = contours.Where(c => c.Max(p => p.X) < pinkMask.Width * 0.2) // all on the left
+            .SelectMany(c => c); // Piecing together fragmented pixels
         if (allPinkContours.Any())
         {
             var bounding = Cv2.BoundingRect(allPinkContours);
-            if (bounding.Width > pinkMask.Width * 0.07 && bounding.Height > pinkMask.Height * 0.3) //不能太小
+            if (bounding.Width > pinkMask.Width * 0.07 && bounding.Height > pinkMask.Height * 0.3) //not too small
             {
                 return ArtifactStatus.Locked;
             }
         }
 
-        // 绿色线
+        // green line
         Scalar greenhsv = OpenCvCommonHelper.CommonHSV2OpenCVHSVFull(new Scalar(80, 0.76, 1.00));
         var lowGreen = new Scalar(greenhsv.Val0 - 3, greenhsv.Val1 - 10, greenhsv.Val2 - 5);
         var highGreen = new Scalar(greenhsv.Val0 + 3, greenhsv.Val1 + 10, greenhsv.Val2);
         using Mat greenMask = OpenCvCommonHelper.InRangeHsvFull(upperLine, lowGreen, highGreen);
 
-        Cv2.Threshold(greenMask, greenMask, 0, 255, ThresholdTypes.Binary); //二值化
+        Cv2.Threshold(greenMask, greenMask, 0, 255, ThresholdTypes.Binary); //binarization
 
         Cv2.FindContours(greenMask, out contours, out _, RetrievalModes.External,
             ContourApproximationModes.ApproxSimple, null);
 
-        var allGreenContours = contours.SelectMany(c => c); // 拼凑零碎的像素
+        var allGreenContours = contours.SelectMany(c => c); // Piecing together fragmented pixels
         if (allGreenContours.Any())
         {
             var bounding = Cv2.BoundingRect(allGreenContours);
-            if (bounding.Width > greenMask.Width * 0.2 && bounding.Height > greenMask.Height * 0.8) //不能太小；至少存在右上角勾号的绿色背景，忽略上底边的绿线（因有缩放动画，每次都要重新框定不利缩减步骤）
+            if (bounding.Width > greenMask.Width * 0.2 && bounding.Height > greenMask.Height * 0.8) //It cannot be too small; at least there is a green background of the check mark in the upper right corner, ignoring the green line on the upper bottom edge (due to the scaling animation, the unfavorable reduction steps must be reframed every time)
             {
                 return ArtifactStatus.Selected;
             }
@@ -942,22 +942,22 @@ public class AutoArtifactSalvageTask : ISoloTask<AutoArtifactSalvageTaskParam, N
     }
 
     /// <summary>
-    /// 圣遗物分解界面Grid元素的状态
+    /// The status of the Grid element in the holy relic decomposition interface
     /// </summary>
     public enum ArtifactStatus
     {
         /// <summary>
-        /// 啥也没有
+        /// Nothing
         /// </summary>
         None,
 
         /// <summary>
-        /// 左上角有粉色锁定标记
+        /// There is a pink lock mark in the upper left corner
         /// </summary>
         Locked,
 
         /// <summary>
-        /// 上下有绿色选择框
+        /// There are green selection boxes above and below
         /// </summary>
         Selected
     }

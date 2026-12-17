@@ -11,21 +11,21 @@ using BetterGenshinImpact.ViewModel.Controls;
 
 namespace BetterGenshinImpact.View.Behavior;
 
-/// <summary>处理右键选行、双击详情及置顶优先的列排序，保留其他菜单和键盘操作。</summary>
+/// <summary>Processes right-click row selection, double-click details and top priority column sorting, while retaining other menu and keyboard operations. </summary>
 public sealed class AccountRecordsRowSelectionBehavior : Behavior<DataGrid>
 {
-    /// <summary>双击物品行时打开只读详情。</summary>
+    /// <summary>Open read-only details when double-clicking on an item row. </summary>
     public static readonly DependencyProperty OpenDetailsCommandProperty = DependencyProperty.Register(
         nameof(OpenDetailsCommand), typeof(ICommand), typeof(AccountRecordsRowSelectionBehavior));
 
-    /// <summary>接收被双击行对应的物品。</summary>
+    /// <summary>Receive the item corresponding to the double-clicked row. </summary>
     public ICommand? OpenDetailsCommand
     {
         get => (ICommand?)GetValue(OpenDetailsCommandProperty);
         set => SetValue(OpenDetailsCommandProperty, value);
     }
 
-    /// <summary>监听预览事件，不阻止菜单继续打开。</summary>
+    /// <summary>Listen to preview events and do not prevent the menu from continuing to open. </summary>
     protected override void OnAttached()
     {
         base.OnAttached();
@@ -34,7 +34,7 @@ public sealed class AccountRecordsRowSelectionBehavior : Behavior<DataGrid>
         AssociatedObject.MouseDoubleClick += OpenDetails;
     }
 
-    /// <summary>只处理左键双击数据行，按钮保留自身交互。</summary>
+    /// <summary>Only handles double-clicking the data row with the left button, and the button retains its own interaction. </summary>
     private void OpenDetails(object sender, MouseButtonEventArgs e)
     {
         if (e.ChangedButton != MouseButton.Left || e.OriginalSource is not DependencyObject source) return;
@@ -50,7 +50,7 @@ public sealed class AccountRecordsRowSelectionBehavior : Behavior<DataGrid>
         OpenDetailsCommand.Execute(row.Item);
     }
 
-    /// <summary>只处理本表的数据行，不改变空白区域的选择。</summary>
+    /// <summary>Only process the data rows of this table and do not change the selection of blank areas. </summary>
     private void SelectRow(object sender, MouseButtonEventArgs e)
     {
         if (e.OriginalSource is DependencyObject source &&
@@ -61,10 +61,10 @@ public sealed class AccountRecordsRowSelectionBehavior : Behavior<DataGrid>
         }
     }
 
-    /// <summary>置顶始终优先；组内沿用列排序及 Shift 多列排序，状态排序保留有灯优先规则。</summary>
+    /// <summary>Top always takes priority; column sorting and Shift multi-column sorting are used within the group, and status sorting retains the light priority rule. </summary>
     private void SortRows(object sender, DataGridSortingEventArgs e)
     {
-        // 加载时保留表头及排序箭头，避免对尚未完整建立的行集合重复排序。
+        // Keep the table header and sorting arrow when loading to avoid repeated sorting of row sets that have not been completely established.
         if (AssociatedObject.DataContext is AccountRecordsInventoryViewModel { IsLoading: true })
         {
             e.Handled = true;
@@ -102,7 +102,7 @@ public sealed class AccountRecordsRowSelectionBehavior : Behavior<DataGrid>
         e.Column.SortDirection = direction;
     }
 
-    /// <summary>解除事件引用。</summary>
+    /// <summary>Unreference the event. </summary>
     protected override void OnDetaching()
     {
         AssociatedObject.PreviewMouseRightButtonDown -= SelectRow;

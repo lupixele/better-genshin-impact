@@ -3,32 +3,32 @@ using System;
 namespace BetterGenshinImpact.Service.ExternalAccess.Models;
 
 /// <summary>
-/// BetterGI 外部访问服务健康状态。
+/// BetterGI external access service health status.
 /// </summary>
 public sealed class BgiHealthDto
 {
     /// <summary>
-    /// 服务健康状态。
+    /// Service health status.
     /// </summary>
     public required string Status { get; init; }
 
     /// <summary>
-    /// 当前 BetterGI 实例角色。
+    /// The current BetterGI instance role.
     /// </summary>
     public required string InstanceRole { get; init; }
 
     /// <summary>
-    /// 当前进程标识。
+    /// Current process ID.
     /// </summary>
     public required int ProcessId { get; init; }
 
     /// <summary>
-    /// 当前实例的 UTC 启动时间。
+    /// The UTC startup time of the current instance.
     /// </summary>
     public required DateTimeOffset StartedAtUtc { get; init; }
 
     /// <summary>
-    /// 当前实例已运行的秒数。
+    /// The number of seconds the current instance has been running.
     /// </summary>
     public required long UptimeSeconds { get; init; }
 }

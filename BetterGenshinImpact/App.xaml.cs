@@ -77,7 +77,7 @@ using Wpf.Ui.DependencyInjection;
 using Wpf.Ui.Violeta.Appearance;
 using Wpf.Ui.Violeta.Controls;
 
-// Wine 平台适配
+// Wine platform adaptation
 using BetterGenshinImpact.Platform.Wine;
 using BetterGenshinImpact.Service.Tavern;
 
@@ -85,13 +85,13 @@ namespace BetterGenshinImpact;
 
 public partial class App : Application
 {
-    /// <summary>应用宿主已经构建时才供静态服务入口使用。</summary>
+    /// <summary>The static service entrance is available only when the application host has been built. </summary>
     private static volatile IServiceProvider? _applicationServices;
 
-    /// <summary>宿主由 WPF 应用实例创建，静态访问 App 不会执行启动流程。</summary>
+    /// <summary>The host is created by a WPF application instance, and static access to the App will not execute the startup process. </summary>
     private readonly IHost _host = CreateHost();
 
-    /// <summary>在 WPF 初始化资源之前发布已构建的应用服务。</summary>
+    /// <summary>Publish the built app service before WPF initializes the resources. </summary>
     public App()
     {
         _applicationServices = _host.Services;
@@ -102,7 +102,7 @@ public partial class App : Application
     // https://docs.microsoft.com/dotnet/core/extensions/dependency-injection
     // https://docs.microsoft.com/dotnet/core/extensions/configuration
     // https://docs.microsoft.com/dotnet/core/extensions/logging
-    /// <summary>仅在创建应用实例时执行集成检查、提权、实例协调及宿主注册。</summary>
+    /// <summary>Perform integration checks, privilege escalation, instance coordination, and host registration only when creating an application instance. </summary>
     private static IHost CreateHost() => Host.CreateDefaultBuilder()
         .CheckIntegration()
         .UseElevated()
@@ -117,14 +117,14 @@ public partial class App : Application
         .ConfigureLogging(builder => { builder.ClearProviders(); })
         .ConfigureServices((context, services) =>
             {
-                // 提前初始化配置
+                // Initialize configuration in advance
                 var configService = new ConfigService();
                 services.AddSingleton<IConfigService>(sp => configService);
                 var all = configService.Get();
-                // 只读的配置根，与 IConfigService.Get() 是同一个实例；需要保存的继续使用 IConfigService
+                // The read-only configuration root is the same instance as IConfigService.Get(); if you need to save it, continue to use IConfigService
                 services.AddSingleton(all);
 
-                // 网络：在任何请求发出前接管默认代理，第三方 SDK 和自建的 HttpClient 也跟随“网络与代理”设置
+                // Network: Take over the default proxy before any request is made, third-party SDKs and self-built HttpClient also follow the "Network and Proxy" settings
                 var appWebProxy = new AppWebProxy(all.NetworkConfig, HttpClient.DefaultProxy);
                 HttpClient.DefaultProxy = appWebProxy;
                 services.AddBgiHttpClients(appWebProxy);
@@ -133,14 +133,14 @@ public partial class App : Application
                 Directory.CreateDirectory(logFolder);
                 var logFile = Path.Combine(logFolder, "better-genshin-impact.log");
                 var instanceContext = InstanceBootstrap.Current.Context;
-                // 网页版实例带上实例名，例如 WebView(小号A):S1:P1234:T…
+                // The web version instance brings the instance name, for example, WebView(small number A):S1:P1234:T…
                 var instanceTypeLabel = instanceContext.InstanceName is { } instanceName
                     ? $"{instanceContext.InstanceType}({instanceName})"
                     : instanceContext.InstanceType.ToString();
                 var instanceIdentity =
                     $"{instanceTypeLabel}:S{instanceContext.WindowsSessionId}:P{instanceContext.ProcessId}:T{instanceContext.StartedAt.ToUnixTimeMilliseconds()}";
 
-                // 外部日志分发器必须先于 Serilog 创建，确保启动阶段日志也能进入回放缓冲。
+                // The external log distributor must be created before Serilog to ensure that startup phase logs can also enter the playback buffer.
                 var externalLogHub = new ExternalLogHub();
                 services.AddSingleton(externalLogHub);
 
@@ -149,7 +149,7 @@ public partial class App : Application
 
                 var loggerConfiguration = new LoggerConfiguration()
                     .WriteTo.Logger(fileLoggerConfiguration => fileLoggerConfiguration
-                        // 原始诊断独立留档；不再在文件额外复制仅供悬浮显示的OCR摘要。
+                        // The original diagnosis is archived independently; no additional OCR summary is copied to the file and is only for floating display.
                         .Filter.ByExcluding(QuestVoiceLog.IsSummary)
                         .Enrich.WithProperty("BgiInstance", instanceIdentity)
                         .WriteTo.File(logFile,
@@ -167,8 +167,8 @@ public partial class App : Application
                 loggerConfiguration.WriteTo.Sink(
                     new ExternalLogSink(externalLogHub, instanceIdentity),
                     LogEventLevel.Debug);
-                // 日志遮罩输出：仅当“遮罩启用且日志框可见”时才真正写入，隐藏时避免不必要的 UI 开销（#3161）。
-                // 条件改为运行时每次写入时动态判断，因此启动后通过快捷键切换 ShowLogBox 也能即时恢复日志（#3357）。
+                // Log mask output: only actually written when "mask is enabled and log box is visible", avoid unnecessary UI overhead when hidden (#3161).
+                // The condition is changed to be dynamically judged every time it is written during runtime, so the log can be restored instantly by switching ShowLogBox with shortcut keys after startup (#3357).
                 loggerConfiguration.WriteTo.Sink(
                     new ConditionalLogEventSink(
                         new LoggerConfiguration()
@@ -181,16 +181,16 @@ public partial class App : Application
                 Log.Logger = loggerConfiguration.CreateLogger();
                 services.AddLogging(c => c.AddSerilog());
 
-                // 配置和日志已经就绪，在任何推理服务或会话初始化前选定原生运行库。
+                // Configuration and logging are in place, and the native runtime is selected before any inference services or sessions are initialized.
                 all.HardwareAccelerationConfig ??= new();
                 var inferenceStartupStatus = InferenceRuntimeService.PrepareStartup(all.HardwareAccelerationConfig, InstanceBootstrap.Current.Context.IsRoot);
-                // 只规范配置并绑定运行库；待验证状态在主窗口实际开始验证时才落盘。
+                // Only the configuration is standardized and the runtime library is bound; the pending verification status is not set until the main window actually starts verification.
                 configService.Save();
                 services.AddSingleton(inferenceStartupStatus);
                 var onnxRuntimeLoader = new OnnxRuntimeLoader(all.HardwareAccelerationConfig, AppContext.BaseDirectory);
                 services.AddSingleton(onnxRuntimeLoader);
                 services.AddSingleton<IOnnxRuntimeSelection>(onnxRuntimeLoader);
-                // 下载服务同时是下载中心的任务列表和下载目录的存储区域，见 Docs/design/infrastructure-foundation.md 第 7 节
+                // The download service is both the download center's task list and the storage area for the download directory, see Section 7 of Docs/design/infrastructure-foundation.md
                 services.AddSingleton(sp => new DownloadService(
                     sp.GetRequiredService<IHttpClientFactory>().CreateClient(HttpClientNames.Download),
                     AppPaths.Downloads,
@@ -199,7 +199,7 @@ public partial class App : Application
                 services.AddSingleton<IDownloadMonitor>(sp => sp.GetRequiredService<DownloadService>());
                 services.AddSingleton<IStorageAreaProvider>(sp => sp.GetRequiredService<DownloadService>());
                 services.AddSingleton<DownloadCenterViewModel>();
-                // 运行库安装包经下载服务下载；NuGet、NVIDIA 元数据走 Default 客户端（自动解压缩 gzip）
+                // The runtime installation package is downloaded through the download service; NuGet and NVIDIA metadata go through the Default client (automatically decompresses gzip)
                 services.AddSingleton(sp => new OnnxRuntimeInstaller(
                     AppContext.BaseDirectory,
                     sp.GetRequiredService<IDownloadService>(),
@@ -215,8 +215,8 @@ public partial class App : Application
                 services.AddSingleton<HardwareAccelerationViewModelFactory>();
                 services.AddSingleton<IInferenceSettingsInteraction, InferenceSettingsInteraction>();
 
-                // 游戏语言可以由插件提供，此时插件尚未加载，不在这里校验或重置配置；
-                // 不可用的游戏语言（插件未启用，或历史版本可选的 ja/ru）在取值时回退，PluginManager.Initialize() 末尾记录警告
+                // The game language can be provided by the plug-in. At this time, the plug-in has not been loaded, and the configuration is not verified or reset here;
+                // Unavailable game languages ​​(the plug-in is not enabled, or the historical version is optional ja/ru) fall back when getting the value, and a warning is logged at the end of PluginManager.Initialize()
                 services.AddSingleton(GameTextService.Instance);
 
                 var i18nService = I18nService.Instance;
@@ -238,12 +238,12 @@ public partial class App : Application
 
                 services.AddNavigationViewPageProvider();
                 services.AddSingleton(InstanceBootstrap.Current);
-                // 基础设施：存储区域、旧目录清理与临时文件，见 Docs/design/infrastructure-foundation.md
+                // Infrastructure: storage area, old directory cleanup and temporary files, see Docs/design/infrastructure-foundation.md
                 services.AddSingleton<PendingCleanupStore>();
                 services.AddSingleton<IStorageService, StorageService>();
                 services.AddHostedService(sp => new LegacyDataCleaner(
                     instanceContext.IsRoot, sp.GetRequiredService<ILogger<LegacyDataCleaner>>()));
-                // 临时目录按“实例类型-进程号”命名，多个实例共用 Data/Temp 时互不影响
+                // The temporary directory is named according to "instance type-process number". Multiple instances share Data/Temp without affecting each other.
                 services.AddSingleton(sp => new TempFileService(
                     $"{instanceContext.InstanceType.ToString().ToLowerInvariant()}-{instanceContext.ProcessId}",
                     sp.GetRequiredService<ILogger<TempFileService>>()));
@@ -253,7 +253,7 @@ public partial class App : Application
                 services.AddSingleton<IStorageAreaProvider, ScriptUpdateBackupStorageAreaProvider>();
                 services.AddSingleton<IStorageAreaProvider, InferenceCacheStorageAreaProvider>();
                 services.AddSingleton<IStorageAreaProvider, AppStorageAreaProvider>();
-                // WebView2：环境入口是创建环境的唯一位置，同时登记软件内网页的 Profile；云原神实例的缓存由实例存储登记
+                // WebView2: The environment entrance is the only place to create an environment, and also registers the Profile of the web page in the software; the cache of Yuanyuanshen instances is registered by the instance storage
                 services.AddSingleton(sp => new WebViewEnvironmentProvider(
                     instanceContext.InstanceName, sp.GetRequiredService<ILogger<WebViewEnvironmentProvider>>()));
                 services.AddSingleton<IWebViewEnvironmentProvider>(sp => sp.GetRequiredService<WebViewEnvironmentProvider>());
@@ -263,27 +263,27 @@ public partial class App : Application
                 services.AddTransient<StorageManagementViewModel>();
                 services.AddTransient<StorageManagementWindow>();
                 services.AddSingleton<Func<StorageManagementWindow>>(sp => () => sp.GetRequiredService<StorageManagementWindow>());
-                // 窗口、任务栏、Alt+Tab 与托盘共用同一份实例视觉身份。
+                // Windows, taskbar, Alt+Tab, and tray share the same instance visual identity.
                 services.AddSingleton(_ => InstanceVisualIdentity.Create(
                     instanceContext,
-                    $"BetterGI · 更好的原神 · {Global.Version}{(RuntimeHelper.IsDebug ? " · Dev" : string.Empty)}"));
-                // 独立任务：启动时扫描主程序集中带 [SoloTaskInfo] 的任务类
+                    $"BetterGI · Better Genshin Impact ·{Global.Version}{(RuntimeHelper.IsDebug ? " · Dev" : string.Empty)}"));
+                // Independent task: scan the task class with [SoloTaskInfo] in the main assembly at startup
                 services.AddSingleton(_ => new SoloTaskRegistry([typeof(App).Assembly]));
-                // 可插拔机制：扫描主程序集中的可插拔能力和内置实现，把每个可插拔能力接口注册为代理；
-                // 插件宿主在启动时发现、启用插件，见 Docs/design/plugin-system.md
+                // Pluggable mechanism: Scan the main assembly for pluggable capabilities and built-in implementations, and register each pluggable capability interface as a proxy;
+                // The plug-in host discovers and enables plug-ins at startup, see Docs/design/plugin-system.md
                 all.PluginConfig ??= new();
                 var pluggables = new PluggableRegistry([typeof(App).Assembly], all.PluginConfig);
                 services.AddSingleton(pluggables);
                 pluggables.RegisterProxies(services);
                 services.AddSingleton<PluginManager>();
                 services.AddSingleton<IPluginSettingsDialogs, PluginSettingsDialogs>();
-                // 插件商店：拉取商店源索引、下载安装包，见 Docs/design/plugin-store.md
+                // Plug-in store: pull the store source index and download the installation package, see Docs/design/plugin-store.md
                 services.AddSingleton<PluginStoreService>();
                 services.AddSingleton<IPluginStoreSourcesDialog, PluginStoreSourcesDialog>();
                 services.AddSingleton<SoloTaskExecutionService>();
                 services.AddSingleton<InstanceService>();
                 services.AddHostedService(sp => sp.GetRequiredService<InstanceService>());
-                // 外部访问服务：协议适配层统一复用同一能力服务，仅 Primary 实例实际监听端口。
+                // External access service: The protocol adaptation layer uniformly reuses the same capability service, and only the Primary instance actually listens on the port.
                 services.AddSingleton<ExternalAccessState>();
                 services.AddSingleton<ExternalAccessTokenService>();
                 services.AddSingleton<IBgiExternalCapabilityService, BgiExternalCapabilityService>();
@@ -323,19 +323,19 @@ public partial class App : Application
                 services.AddView<PuloniaTaskPlanPage, PuloniaTaskPlanViewModel>();
                 services.AddView<PuloniaOneDragonPage, PuloniaOneDragonViewModel>();
                 services.AddView<PuloniaTaskHistoryPage, PuloniaTaskHistoryViewModel>();
-                // Pulonia 账户页：本实例当前账户、账户列表与详情，取代原账户管理窗口
+                // Pulonia account page: The current account, account list and details of this instance replace the original account management window
                 services.AddView<PuloniaAccountsPage, PuloniaAccountsPageViewModel>();
                 services.AddView<AccountRecordsPage, AccountRecordsPageViewModel>();
                 services.AddSingleton<InventoryCatalog>();
                 services.AddSingleton<InventoryStore>();
-                // 狛荷屋接入 Pulonia 账户目录：账户 UID 修改时数据目录随之改名，删除账户时一并删除狛荷屋记录。
+                // Koga House is connected to the Pulonia account directory: when the account UID is modified, the data directory will be renamed, and when the account is deleted, the Koga House records will also be deleted.
                 services.AddSingleton<IPuloniaAccountDataHandler, AccountRecordsAccountDataHandler>();
                 services.AddSingleton<InventoryIconCache>();
-                // 图标需要重新扫描或上传才能补齐，独立登记并要求确认清理。
+                // The icons need to be rescanned or uploaded to complete, and independent registration requires confirmation of cleaning.
                 services.AddSingleton<IStorageAreaProvider>(sp => sp.GetRequiredService<InventoryIconCache>());
                 services.AddTransient<AccountRecordsInventoryViewModel>();
                 services.AddView<MusicPage, MusicPageViewModel>();
-                // 自动配音：入口为实时触发页卡片，设置在独立窗口；设置模型为单例以保留草稿。
+                // Automatic dubbing: The entrance is a real-time trigger page card, which is set in an independent window; set the model as a singleton to retain the draft.
                 services.AddSingleton<RoutingCatalogStore>();
                 services.AddSingleton<QuestVoiceSettingsViewModel>();
                 services.AddSingleton<QuestVoiceCardViewModel>();
@@ -352,7 +352,7 @@ public partial class App : Application
                 services.AddView<GuideWindowSettingsPage, GuideWindowSettingsPageViewModel>();
                 services.AddView<PluginsPage, PluginsPageViewModel>();
 
-                // 一条龙 ViewModels
+                // One-stop ViewModels
                 // services.AddSingleton<CraftViewModel>();
                 // services.AddSingleton<DailyCommissionViewModel>();
                 // services.AddSingleton<DailyRewardViewModel>();
@@ -370,7 +370,7 @@ public partial class App : Application
                 services.AddSingleton<OverlayMetricsService>();
                 services.AddSingleton<CustomHtmlMaskService>();
 
-                // 遮罩窗口：业务侧只依赖 IMaskWindowDrawingBoard / IMaskWindowHost / IMaskWindowMapState
+                // Mask window: The business side only relies on IMaskWindowDrawingBoard / IMaskWindowHost / IMaskWindowMapState
                 services.AddSingleton<MaskWindowDrawingBoard>();
                 services.AddSingleton<IMaskWindowDrawingBoard>(sp => sp.GetRequiredService<MaskWindowDrawingBoard>());
                 services.AddSingleton<IMaskWindowSnapshotSource<MaskWindowDrawingSnapshot>>(sp => sp.GetRequiredService<MaskWindowDrawingBoard>());
@@ -381,7 +381,7 @@ public partial class App : Application
                 services.AddTransient<MaskWindow>();
                 services.AddSingleton<Func<MaskWindow>>(sp => () => sp.GetRequiredService<MaskWindow>());
                 services.AddSingleton<IMaskWindowHost, MaskWindowHost>();
-                // 悬浮小窗：服务只依赖窗口接口，窗口按需创建，见 Docs/design/guide-window.md
+                // Floating small window: The service only relies on the window interface, and the window is created on demand, see Docs/design/guide-window.md
                 services.AddSingleton<GuideLibraryStore>();
                 services.AddTransient<GuideWindowViewModel>();
                 services.AddTransient<GuideWindow>();
@@ -399,7 +399,7 @@ public partial class App : Application
                 services.AddSingleton<GameScreenshotService>();
                 services.AddSingleton<TaskStopService>();
                 services.AddSingleton<WindowsNotificationSuppressionService>();
-                // 游戏运行环境：按实例类型选定 Provider，见 Docs/design/game-runtime.md
+                // Game runtime environment: Select Provider by instance type, see Docs/design/game-runtime.md
                 services.AddSingleton<Win32RuntimeProvider>();
                 services.AddSingleton<IGameRuntimeProvider>(sp => sp.GetRequiredService<Win32RuntimeProvider>());
                 services.AddSingleton<WebPageRuntimeProvider>();
@@ -408,11 +408,11 @@ public partial class App : Application
                 services.AddSingleton<Func<CloudWebHostWindow>>(sp => () => sp.GetRequiredService<CloudWebHostWindow>());
                 services.AddSingleton<GameRuntimeService>();
                 services.AddSingleton<BetterGenshinImpact.Core.Recorder.KeyMouseRecordService>();
-                // 按键宏：宏目录存储与热键宿主，宿主随应用启动注册热键，见 Docs/design/key-macro.md
+                // Key macro: Macro directory storage and hotkey host. The host registers hotkeys when the application is started. See Docs/design/key-macro.md
                 services.AddSingleton<KeyMacroStore>();
                 services.AddSingleton<KeyMacroHotkeyHost>();
                 services.AddHostedService(sp => sp.GetRequiredService<KeyMacroHotkeyHost>());
-                // 云原神网页版实例：实例名存储与启动器（Primary 首页的管理窗口使用）
+                // Yuanshen web version instance: instance name storage and launcher (used in the management window of the Primary homepage)
                 services.AddSingleton<WebViewInstanceStore>();
                 services.AddSingleton<WebViewInstanceLauncher>();
                 services.AddTransient<CloudWebInstanceWindowViewModel>();
@@ -424,14 +424,14 @@ public partial class App : Application
                 services.AddHostedService(sp => sp.GetRequiredService<NotificationService>());
                 services.AddSingleton<NotifierManager>();
                 services.AddSingleton<IScriptService, ScriptService>();
-                // Pulonia：纯任务保持无游戏依赖；游戏能力通过统一协调器按需准备会话和输入所有权。
+                // Pulonia: Pure tasks remain free of game dependencies; game capabilities prepare sessions and input ownership on demand through the unified coordinator.
                 services.AddSingleton<PuloniaTaskStore>();
-                // Pulonia 账户：实例键由实例上下文映射，账户服务负责账户目录与各实例当前账户。
-                // 开发期不做数据迁移：旧格式的 User/Pulonia 数据直接删除后重建。
+                // Pulonia account: Instance keys are mapped by instance context, and the account service is responsible for the account directory and the current account of each instance.
+                // No data migration will be done during the development period: the User/Pulonia data in the old format will be directly deleted and rebuilt.
                 services.AddSingleton<IPuloniaInstanceKeyProvider>(sp =>
                     PuloniaInstanceKeyProvider.FromContext(sp.GetRequiredService<InstanceBootstrap>().Context));
                 services.AddSingleton<IPuloniaAccountService, PuloniaAccountService>();
-                // 本实例的在线标记 online.lock：所有实例启动时打开并保持到退出，供其他实例做切换前检查
+                // Online mark of this instance online.lock: Open when all instances start and keep until exit, for other instances to check before switching
                 services.AddSingleton<PuloniaInstancePresence>();
                 services.AddHostedService(sp => sp.GetRequiredService<PuloniaInstancePresence>());
                 services.AddSingleton<PuloniaTaskBuilder>();
@@ -448,8 +448,8 @@ public partial class App : Application
                 services.AddSingleton<PuloniaTaskResourceCatalog>();
                 services.AddSingleton(_ => BetterGenshinImpact.Core.Script.Repositories.ScriptRepositoryStore.Shared);
                 services.AddSingleton<PuloniaRepositoryManagementService>();
-                // 每个实例都是协调器：读写本实例的 User/Pulonia/instances/<实例目录名>/state.json，消费本实例的队列。
-                // 调度宿主与页面都依赖接口，只注册这一份单例；容器关闭时释放它（IAsyncDisposable）。
+                // Each instance is a coordinator: read and write User/Pulonia/instances/<实例目录名>/state.json of this instance, and consume the queue of this instance.
+                // Both the scheduling host and the page depend on the interface, and only this single instance is registered; it is released when the container is closed (IAsyncDisposable).
                 services.AddSingleton<IPuloniaTaskService>(sp => new PuloniaTaskService(
                     sp.GetRequiredService<PuloniaTaskStore>(),
                     sp.GetRequiredService<PuloniaTaskBuilder>(),
@@ -460,9 +460,9 @@ public partial class App : Application
                     sp.GetService<IPuloniaGenshinAccountSwitcher>(),
                     sp.GetRequiredService<ILogger<PuloniaTaskService>>(),
                     sp.GetRequiredService<IPuloniaAccountService>()));
-                // Pulonia 一步下发（pulonia.run.*）：主实例用下发客户端提交、停止并跟踪下发到子实例的运行；
-                // 子实例用下发宿主接受下发并回报状态（随宿主启动订阅，主实例上不启用）。
-                // 两者都在首次使用时才取得多实例服务，避免与其构造互相依赖
+                // Pulonia one-step delivery (pulonia.run.*): The main instance uses the delivery client to submit, stop and track the execution of delivery to child instances;
+                // The sub-instance uses the delivery host to accept the delivery and report the status (subscription is started with the host and not enabled on the main instance).
+                // Both obtain multi-instance services on first use to avoid dependencies on their construction
                 services.AddSingleton(sp => new PuloniaRunDispatcher(
                     () => sp.GetRequiredService<InstanceService>(),
                     sp.GetRequiredService<TimeProvider>(),
@@ -473,7 +473,7 @@ public partial class App : Application
                     () => sp.GetRequiredService<InstanceService>(),
                     sp.GetRequiredService<ILogger<PuloniaRunDispatchHost>>()));
                 services.AddHostedService(sp => sp.GetRequiredService<PuloniaRunDispatchHost>());
-                // 执行记录跨实例显示：合并本实例运行、其他实例 state.json 与共享历史，按修改标记缓存；执行记录页、新一条龙页与标题栏共用
+                // Execution records are displayed across instances: merge the running of this instance, other instance state.json and shared history, cache according to modification tags; execution record page, new one-stop page and title bar are shared
                 services.AddSingleton(sp => new PuloniaRunOverview(
                     sp.GetRequiredService<IPuloniaTaskService>(),
                     sp.GetRequiredService<PuloniaTaskStore>(),
@@ -481,10 +481,10 @@ public partial class App : Application
                 services.AddSingleton(TimeProvider.System);
                 services.AddSingleton<PuloniaTaskTriggerHost>();
                 services.AddHostedService(sp => sp.GetRequiredService<PuloniaTaskTriggerHost>());
-                // Pulonia 任务计划页、新一条龙页与账户页共用同一编辑会话；共享设置、路线 CD 与运行预览窗口由视图层提供。
-                // 路线 CD 总览只在账户页使用，由账户页视图模型按会话创建，不再单独注册。
+                // The Pulonia mission schedule page, new one-stop page, and account page share the same editing session; shared settings, route CD, and run preview windows are provided by the view layer.
+                // The route CD overview is only used on the account page. It is created by the account page view model on a per-session basis and is no longer registered separately.
                 services.AddSingleton<BetterGenshinImpact.ViewModel.Pages.Pulonia.PuloniaPlanEditingSession>();
-                // 触发设置的实例目录：执行实例选项（含未在线的云原神实例）、在线判断与其他实例的触发游标
+                // Instance directory for trigger settings: execution instance options (including Yuanyuanshen instances that are not online), online judgment, and trigger cursors for other instances
                 services.AddSingleton(sp => new BetterGenshinImpact.ViewModel.Pages.Pulonia.PuloniaTriggerInstanceCatalog(
                     sp.GetRequiredService<PuloniaTaskStore>(),
                     sp.GetRequiredService<IPuloniaAccountService>(),
@@ -492,9 +492,9 @@ public partial class App : Application
                     sp.GetRequiredService<WebViewInstanceStore>()));
                 services.AddSingleton<BetterGenshinImpact.ViewModel.Pages.Pulonia.IPuloniaTaskSettingsDialogs,
                     BetterGenshinImpact.View.Windows.Pulonia.PuloniaTaskSettingsDialogs>();
-                // 树脂设置公共弹窗；各宿主页面在后续接入时只依赖视图模型层接口。
+                // Resin sets a public pop-up window; each host page only relies on the view model layer interface for subsequent access.
                 services.AddSingleton<BetterGenshinImpact.ViewModel.Resin.IResinSettingsDialogs, ResinSettingsDialogs>();
-                // 体力计划子任务设置弹窗；设置视图模型只依赖接口，隔离环境下不打开窗口。
+                // The physical plan subtask setting pop-up window; setting the view model only relies on the interface and does not open the window in an isolated environment.
                 services.AddSingleton<BetterGenshinImpact.ViewModel.SoloTaskSettings.IResinPlanSettingsDialogs, ResinPlanSettingsDialogs>();
                 services.AddSingleton<IMusicScoreParser, MusicScoreParser>();
                 services.AddSingleton<IMusicStateStore, MusicStateStore>();
@@ -507,12 +507,12 @@ public partial class App : Application
                 services.AddSingleton<IKeyInputTransport, SendInputKeyInputTransport>();
                 services.AddSingleton<IMusicPlaybackService, MusicPlaybackService>();
                 services.AddSingleton<BgiOnnxFactory>();
-                // 绑定当前推理运行时的会话工厂，供可插拔实现（如各 OCR 模型）在构造函数中注入
+                // A session factory bound to the current inference runtime for pluggable implementations (such as various OCR models) to inject in the constructor
                 services.AddTransient(sp => sp.GetRequiredService<BgiOnnxFactory>().ForCurrentRuntime());
                 services.AddSingleton<OcrFactory>();
                 services.AddMemoryCache();
                 services.AddSingleton<IAppCache, CachingService>();
-                // 文件缓存与远程图片，见 Docs/design/infrastructure-foundation.md 第 5 节
+                // File caching and remote images, see Section 5 of Docs/design/infrastructure-foundation.md
                 services.AddSingleton(sp => new FileCache(AppPaths.FileCache, sp.GetRequiredService<TimeProvider>(),
                     sp.GetRequiredService<ILogger<FileCache>>()));
                 services.AddSingleton<IFileCache>(sp => sp.GetRequiredService<FileCache>());
@@ -538,15 +538,15 @@ public partial class App : Application
         .Build();
 
     /// <summary>
-    /// 异常与退出阶段直接使用应用拥有的 Serilog，不向可能已释放的 DI 容器索取日志服务。
+    /// The exception and exit phases directly use the Serilog owned by the application and do not request log services from the DI container that may have been released.
     /// </summary>
     private static readonly ExceptionLogWriter _exceptionLog = new(() => Log.ForContext<App>());
 
-    /// <summary>取得已初始化的应用服务容器，未启动应用时抛出异常。</summary>
+    /// <summary> Obtain the initialized application service container and throw an exception when the application is not started. </summary>
     public static IServiceProvider ServiceProvider => _applicationServices
-        ?? throw new InvalidOperationException("BetterGI 应用宿主尚未初始化。");
+        ?? throw new InvalidOperationException("BetterGI application host has not been initialized yet.");
 
-    /// <summary>为当前运行环境获取日志记录器，独立运行的组件使用空日志记录器。</summary>
+    /// <summary>Get the logger for the current running environment. Components running independently use an empty logger. </summary>
     public static ILogger<T> GetLogger<T>()
     {
         return _applicationServices?.GetService<ILogger<T>>() ?? NullLogger<T>.Instance;
@@ -578,35 +578,35 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.Normal;
-        // Wine 平台适配
+        // Wine platform adaptation
         WinePlatformAddon.ApplyApplicationConfig();
         base.OnStartup(e);
 
         try
         {
-            // 分配控制台窗口以支持控制台输出
+            // Allocate a console window to support console output
             ConsoleHelper.AllocateConsole("BetterGI Console");
             RegisterEvents();
             if (InstanceBootstrap.Current?.Context.IsRoot == true)
             {
-                // 推迟到本次启动的清理（推理缓存、网页数据等）必须在使用方加载之前执行
+                // Cleanup postponed to this launch (inference cache, web data, etc.) must be performed before the consumer loads
                 TryExecutePendingCleanup();
             }
 
             var inferenceRuntime = _host.Services.GetRequiredService<InferenceRuntimeService>();
-            // 此处只准备设备配置；模型验证和提示由主实例的 MainWindowViewModel.OnLoaded 执行。
+            // Only the device configuration is prepared here; model validation and prompting are performed by the main instance's MainWindowViewModel.OnLoaded.
             await inferenceRuntime.InitializeAsync();
-            // 插件：主窗口创建前发现并启用插件。OCR 预热在主窗口加载后执行，届时插件提供的模型已经可用
+            // Plug-ins: Discover and enable plug-ins before the main window is created. OCR warm-up is performed after the main window is loaded, when the model provided by the plug-in is already available
             _host.Services.GetRequiredService<PluginManager>().Initialize();
-            // 主窗口在宿主启动时创建；先在 UI 线程注册独立任务设置界面的隐式模板
+            // The main window is created when the host starts; first register the implicit template of the independent task setting interface in the UI thread
             SoloTaskSettingsTemplates.Register(Current.Resources, App.GetService<SoloTaskRegistry>()!);
             await _host.StartAsync();
             ServerTimeHelper.Initialize(_host.Services.GetRequiredService<IServerTimeProvider>());
-            // 自动配音随截图器和开关自动启停，启动时创建服务以订阅运行环境、任务模式和开关。
+            // Automatic dubbing starts and stops automatically with the screenshot and switch, and a service is created when starting to subscribe to the running environment, task mode and switch.
             _host.Services.GetRequiredService<QuestVoiceService>();
             if (InstanceBootstrap.Current?.Context.IsRoot == true)
             {
-                // 宿主启动完成后实例上下文已初始化；主实例尽力清理遗留锁，失败也不影响启动。
+                // After the host startup is completed, the instance context has been initialized; the main instance tries its best to clean up the remaining locks, and failure will not affect the startup.
                 TryCleanupPuloniaLockFiles();
                 await UrlProtocolHelper.RegisterAsync();
             }
@@ -614,47 +614,47 @@ public partial class App : Application
         catch (Exception ex)
         {
             Debug.WriteLine(ex);
-            ConsoleHelper.WriteError($"应用程序启动失败: {ex.Message}");
+            ConsoleHelper.WriteError($"Application startup failed: {ex.Message}");
 
             var dialogShown = false;
             try
             {
-                // 启动失败发生在 MainWindow 创建前，日志遮罩可能不可用；
-                // 视为致命异常，记录日志并尝试弹窗。
+                // The startup failure occurs before the MainWindow is created, and the log mask may not be available;
+                // Treat it as a fatal exception, record the log and try to pop up a window.
                 dialogShown = HandleException(ex, isTerminating: true);
             }
             catch (Exception ex2)
             {
                 Debug.WriteLine(ex2);
-                ConsoleHelper.WriteError($"应用程序启动失败打印日志时又失败了: {ex2.Message}");
+                ConsoleHelper.WriteError($"The application failed to start and failed again when printing the log: {ex2.Message}");
             }
 
-            // 启动早期 WPF Dispatcher 可能尚未就绪，HandleException 可能因此不弹窗。
-            // 仅在未显示 WPF 弹窗时，用不依赖 WPF 的 WinForms MessageBox 兜底，
-            // 避免用户连续看到两个错误对话框。
+            // When starting an early WPF Dispatcher, it may not be ready, so the HandleException may not pop up.
+            // Only when the WPF pop-up window is not displayed, use the WinForms MessageBox that does not rely on WPF.
+            // Avoid users seeing two error dialog boxes in a row.
             if (!dialogShown)
             {
                 try
                 {
                     System.Windows.Forms.MessageBox.Show(
-                        $"应用程序启动失败：{ex.Message}",
-                        "BetterGI 启动失败",
+                        $"Application startup failed: {ex.Message}",
+                        "BetterGI failed to start",
                         System.Windows.Forms.MessageBoxButtons.OK,
                         System.Windows.Forms.MessageBoxIcon.Error);
                 }
                 catch
                 {
-                    // 弹窗失败不影响退出。
+                    // Failure of the pop-up window does not affect exit.
                 }
             }
 
-            // 启动失败 = 无可用的主界面，直接退出，避免留下无窗口的残留进程。
+            // Startup failure = no main interface available, exit directly to avoid leaving windowless residual processes.
             Shutdown();
         }
 
     }
 
-    /// <summary>尽力执行上次登记、推迟到本次启动的存储清理；失败时只记录日志，不影响 BetterGI 启动。</summary>
+    /// <summary>Try to perform the storage cleanup that was registered last time and postponed to this startup; in case of failure, only the log is recorded and does not affect the startup of BetterGI. </summary>
     private void TryExecutePendingCleanup()
     {
         try
@@ -663,31 +663,31 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            Log.Warning(ex, "执行推迟的存储清理失败，已跳过且不影响程序启动。");
+            Log.Warning(ex, "Failed to perform deferred storage cleanup, skipped and does not affect program startup.");
         }
     }
 
-    /// <summary>尽力清理 Pulonia 遗留锁；失败时只记录日志，不影响 BetterGI 启动。</summary>
+    /// <summary>Try your best to clean up Pulonia legacy locks; only logs will be recorded in case of failure and will not affect BetterGI startup. </summary>
     private static void TryCleanupPuloniaLockFiles()
     {
         try
         {
-            // 主实例清理空闲锁，其他实例正在持有的活跃锁会因无法独占打开而保留。
+            // The main instance clears idle locks, and active locks held by other instances will be retained because they cannot be opened exclusively.
             var removedLockCount = BetterGenshinImpact.Core.Script.Repositories.ScriptRepositoryStore.Shared
                 .CleanupStaleLockFiles();
             if (removedLockCount > 0)
-                Log.Information("已清理 {LockFileCount} 个 Pulonia 遗留锁文件。", removedLockCount);
+                Log.Information("Cleaned {LockFileCount} Pulonia legacy lock files.", removedLockCount);
         }
         catch (Exception ex)
         {
             try
             {
                 Debug.WriteLine(ex);
-                Log.Warning(ex, "清理 Pulonia 遗留锁文件失败，已跳过且不影响程序启动。");
+                Log.Warning(ex, "Cleaning up Pulonia legacy lock files failed and has been skipped without affecting program startup.");
             }
             catch
             {
-                // 启动早期日志组件也可能不可用，锁清理失败必须保持完全无害。
+                // The early logging component may also be unavailable upon startup, and lock cleanup failures must remain completely harmless.
             }
         }
     }
@@ -699,21 +699,21 @@ public partial class App : Application
     {
         base.OnExit(e);
 
-        ConsoleHelper.WriteLine("BetterGI 应用程序正在关闭...");
+        ConsoleHelper.WriteLine("BetterGI app is closing...");
 
-        // 先通知当前运行退出，再停止宿主服务，避免任务在依赖项释放后继续执行。
+        // First notify the current operation to exit, and then stop the host service to prevent tasks from continuing to execute after dependencies are released.
         _host.Services.GetService<TaskStopService>()?.StopAll(TaskStopReason.ApplicationShutdown);
 
-        // 排空触发器在途 tick：本方法 finally 末尾会运行期销毁 ncnn Vulkan 全局实例，
-        // 若此时仍有 ncnn 推理在跑，拆卸期 atexit 的 destroy_gpu_instance 会进入 Intel ICD（igvk64）
-        // 的 loader-lock 路径并 fail-fast（0xc0000409）。TaskTriggerDispatcher 不是 hosted service，
-        // _host.StopAsync() 不会停它的 timer，必须显式同步停表并借同一把 _locker 等待上一帧识别结束。
-        // 必须在第一个 await 之前同步完成（async void 的续体排回已停止的 Dispatcher 会死锁）。
+        // Draining trigger in transit tick: At the end of this method finally, the ncnn Vulkan global instance will be destroyed during runtime.
+        // If there is still ncnn inference running at this time, the destroy_gpu_instance of atexit during the disassembly period will enter the Intel ICD (igvk64)
+        // loader-lock path and fail-fast (0xc0000409). TaskTriggerDispatcher is not a hosted service,
+        // _host.StopAsync() will not stop its timer. You must explicitly synchronize the stop watch and use the same _locker to wait for the end of the previous frame recognition.
+        // It must be completed synchronously before the first await (the continuation of async void will deadlock if it is returned to the stopped Dispatcher).
         var triggerDispatcher = _host.Services.GetService<TaskTriggerDispatcher>();
-        try { triggerDispatcher?.StopTimer(); } catch { /* 退出路径不抛 */ }
+        try { triggerDispatcher?.StopTimer(); } catch { /* Exit path is not thrown */ }
         try { triggerDispatcher?.PauseForInference().Dispose(); } catch { }
 
-        // BetterGI 先于游戏退出时，写回启动游戏前临时关闭的 Windows 自动 HDR
+        // BetterGI writes back Windows Auto HDR that was temporarily turned off before launching the game when the game exits
         try
         {
             WindowsAutoHdrRegistryHelper.Restore();
@@ -723,17 +723,17 @@ public partial class App : Application
             Debug.WriteLine(ex);
         }
 
-        // 在推理运行时、日志和临时文件清理之前排空配音任务；退出可以关闭本地 HTTP。
+        // Drain dubbing tasks before inference runtime, log and temporary file cleanup; exiting turns off local HTTP.
         try
         {
             await _host.Services.GetRequiredService<QuestVoiceService>().StopAsync(applicationExit: true);
         }
         catch (Exception ex)
         {
-            _exceptionLog.Error(ex, "自动配音退出收尾失败。");
+            _exceptionLog.Error(ex, "Automatic dubbing exit and ending failed.");
         }
 
-        // 写入防抖窗口内尚未落盘的配置改动
+        // Write configuration changes that have not yet been implemented within the anti-shake window
         try
         {
             _host.Services.GetService<IConfigService>()?.Flush();
@@ -743,7 +743,7 @@ public partial class App : Application
             Debug.WriteLine(ex);
         }
 
-        // 临时文件由 TempFileService 在宿主停止时删除
+        // Temporary files are deleted by TempFileService when the host stops
 
         try
         {
@@ -754,7 +754,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            _exceptionLog.Error(ex, "停止应用宿主时发生异常。");
+            _exceptionLog.Error(ex, "An exception occurred while stopping the application host.");
         }
         finally
         {
@@ -764,8 +764,8 @@ public partial class App : Application
             }
             catch (Exception ex)
             {
-                // 服务释放异常发生时容器可能已经失效，不能再调用 GetLogger。
-                _exceptionLog.Error(ex, "释放应用宿主时发生异常。");
+                // When a service release exception occurs, the container may have expired and GetLogger can no longer be called.
+                _exceptionLog.Error(ex, "An exception occurred while releasing the application host.");
             }
             finally
             {
@@ -775,16 +775,16 @@ public partial class App : Application
                 }
                 catch (Exception ex)
                 {
-                    _exceptionLog.Error(ex, "关闭与刷新日志时发生异常。");
+                    _exceptionLog.Error(ex, "An exception occurred when closing and refreshing the log.");
                 }
                 finally
                 {
-                    // 运行期销毁 ncnn Vulkan 全局实例（ncnn 官方要求的退出前调用）。
-                    // 仅在 shim 已加载过时执行；导出缺失视为运行库版本错配，记调试日志后跳过。
+                    // Destroy the ncnn Vulkan global instance during runtime (called before exit as officially required by ncnn).
+                    // Only executed when the shim has been loaded; missing exports are regarded as runtime version mismatches and will be skipped after recording debugging logs.
                     try { Core.Recognition.Ncnn.NcnnShim.TryDestroyGpuInstance(); }
                     catch (Exception ex) { Debug.WriteLine(ex); }
 
-                    // 释放控制台窗口
+                    // Release the console window
                     ConsoleHelper.FreeConsoleWindow();
                 }
             }
@@ -792,37 +792,37 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// 注册事件
+    /// Register event
     /// </summary>
     private void RegisterEvents()
     {
-        //Task线程内未捕获异常处理事件
+        //Uncaught exception handling event in Task thread
         TaskScheduler.UnobservedTaskException += TaskSchedulerUnobservedTaskException;
 
-        //UI线程未捕获异常处理事件（UI主线程）
+        //Exception handling event not caught by UI thread (UI main thread)
         this.DispatcherUnhandledException += AppDispatcherUnhandledException;
 
-        //非UI线程未捕获异常处理事件(例如自己创建的一个子线程)
+        //Exception handling events are not captured by non-UI threads (such as a child thread created by yourself)
         AppDomain.CurrentDomain.UnhandledException += CurrentDomainUnhandledException;
 
-        //进程退出兜底：销毁 ncnn Vulkan 全局实例。
-        //OnExit 是 async void，首个 await 之后主线程立即返回、CLR 关停不等待续体，
-        //收尾段落可能整段跑不到（实测 g_shutdown 仍为 false）；ProcessExit 在 CLR 关停阶段、
-        //早于任何 DLL 卸载时同步执行，是唯一可靠的退出点。
+        //Process exit: destroy ncnn Vulkan global instance.
+        //OnExit is async void. After the first await, the main thread returns immediately and the CLR shuts down without waiting for the continuation.
+        //The closing paragraph may not run in its entirety (the measured g_shutdown is still false); ProcessExit is in the CLR shutdown phase,
+        //Executed synchronously before any DLL is unloaded, it is the only reliable exit point.
         AppDomain.CurrentDomain.ProcessExit += OnProcessExitDestroyNcnn;
     }
 
     /// <summary>
-    ///     退出阶段兜底：销毁 ncnn Vulkan 全局实例，让 ncnn 注册的 atexit 钩子在
-    ///     <c>DLL_PROCESS_DETACH</c> 时走 <c>created == 0</c> 早退，不再进驱动拆卸路径。
+    ///     Exit phase: Destroy the ncnn Vulkan global instance and let the atexit hook registered by ncnn
+    ///     <c>DLL_PROCESS_DETACH</c> Exit when <c>created == 0</c> Exit early and no longer enter the driver removal path.
     ///     <para>
-    ///         Vulkan ICD（igvk64.dll）比 ncnn_shim.dll 后加载，因此在 <c>LdrShutdownProcess</c>
-    ///         中先卸载；此后 ncnn 的 atexit 钩子再调 vkDestroyInstance 会打到已被拆除的驱动状态，
-    ///         驱动抛 C++ 异常而拆卸期没有可用的异常处理器，最终 __fastfail(7)
-    ///         （0xc0000409，表现为关闭时"闪退"并留下 CrashDumps）。
+    ///         The Vulkan ICD (igvk64.dll) is loaded after ncnn_shim.dll, so in <c>LdrShutdownProcess</c>
+    ///         Uninstall first; then ncnn's atexit hook and then adjust vkDestroyInstance will reach the dismantled driver state.
+    ///         The driver throws a C++ exception and there is no exception handler available during teardown, and finally __fastfail(7)
+    ///         (0xc0000409, manifested as "crashing" and leaving CrashDumps when closing).
     ///     </para>
-    ///     <see cref="Core.Recognition.Ncnn.NcnnShim.TryDestroyGpuInstance" /> 幂等且不抛异常，
-    ///     与 OnExit 末尾的调用重复无害（ncnn 侧 created==0 早退）。
+    ///     <see cref="Core.Recognition.Ncnn.NcnnShim.TryDestroyGpuInstance" /> Idempotent and does not throw exceptions,
+    ///     Duplication with the call at the end of OnExit is harmless (created==0 exits early on the ncnn side).
     /// </summary>
     private static void OnProcessExitDestroyNcnn(object? sender, EventArgs e)
     {
@@ -840,7 +840,7 @@ public partial class App : Application
     {
         try
         {
-            // 忽略V8引擎释放后pending的Task回调抛出的异常
+            // Ignore the exception thrown by the pending Task callback after the V8 engine is released
             if (IsV8EngineReleasedException(e.Exception))
             {
                 return;
@@ -850,8 +850,8 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            _exceptionLog.Error(e.Exception, "原始未处理任务异常。");
-            _exceptionLog.Error(ex, "处理任务异常时再次发生异常。");
+            _exceptionLog.Error(e.Exception, "Raw unhandled task exception.");
+            _exceptionLog.Error(ex, "The exception occurred again while handling the task exception.");
         }
         finally
         {
@@ -874,22 +874,22 @@ public partial class App : Application
         return false;
     }
 
-    //非UI线程未捕获异常处理事件(例如自己创建的一个子线程)
+    //Exception handling events are not captured by non-UI threads (such as a child thread created by yourself)
     private static void CurrentDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)
     {
         try
         {
             if (e.ExceptionObject is Exception exception)
             {
-                // 用官方的 IsTerminating 判断是否致命：致命异常进程将终止，需同步弹窗确保用户可见。
+                // Use the official IsTerminating to determine whether it is fatal: the fatal exception process will be terminated, and the pop-up window needs to be synchronized to ensure that it is visible to the user.
                 HandleException(exception, isTerminating: e.IsTerminating);
             }
         }
         catch (Exception ex)
         {
             if (e.ExceptionObject is Exception original)
-                _exceptionLog.Error(original, "原始未处理线程异常。");
-            _exceptionLog.Error(ex, "处理线程异常时再次发生异常。");
+                _exceptionLog.Error(original, "Raw unhandled thread exception.");
+            _exceptionLog.Error(ex, "The exception occurred again while handling the thread exception.");
         }
         finally
         {
@@ -897,7 +897,7 @@ public partial class App : Application
         }
     }
 
-    //UI线程未捕获异常处理事件（UI主线程）
+    //Exception handling event not caught by UI thread (UI main thread)
     private static void AppDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         try
@@ -906,50 +906,50 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            _exceptionLog.Error(e.Exception, "原始未处理 UI 异常。");
-            _exceptionLog.Error(ex, "处理 UI 异常时再次发生异常。");
+            _exceptionLog.Error(e.Exception, "Raw unhandled UI exception.");
+            _exceptionLog.Error(ex, "The exception occurred again while handling the UI exception.");
         }
         finally
         {
-            //处理完后，我们需要将Handler=true表示已此异常已处理过
+            //After processing, we need to set Handler=true to indicate that this exception has been handled
             e.Handled = true;
         }
     }
 
     /// <summary>
-    /// 处理未处理异常。返回 true 表示已尝试显示弹窗（或已处理），false 表示未弹窗（Dispatcher 不可用）。
+    /// Handle unhandled exceptions. Returning true means that an attempt has been made to display the pop-up window (or has been processed), false means that the pop-up window has not been displayed (Dispatcher is not available).
     /// </summary>
     private static bool HandleException(Exception e, bool isTerminating = false)
     {
-        // 错误日志最先落盘并推送到日志遮罩（LogError ≥ Information 会进入遮罩 LogTextBox）。
-        // 文件日志：Debug 级别也写盘；遮罩：仅 Information 以上可见。
-        // 致命异常（IsTerminating）在日志末尾加 [FATAL] 标记，便于区分。
+        // The error log is first dropped and pushed to the log mask (LogError ≥ Information will enter the mask LogTextBox).
+        // File log: Debug level is also written to disk; mask: only Information and above are visible.
+        // Fatal exceptions (IsTerminating) are marked with [FATAL] at the end of the log for easy identification.
         var logMessage = isTerminating ? "UnHandle Exception [FATAL]" : "UnHandle Exception";
-        // 保留外层堆栈和全部 InnerException，不让异常处理自己的生命周期错误覆盖原始错误。
+        // Preserves the outer stack and all InnerExceptions, preventing exception handling's own lifecycle errors from overwriting the original errors.
         _exceptionLog.Error(e, logMessage);
 
-        // 可恢复异常（默认）：仅日志，不弹模态窗，避免阻塞 UI 线程。
-        // 通过日志遮罩提示用户：非致命异常已记录。
+        // Recoverable exceptions (default): log only, do not pop up the modal window, and avoid blocking the UI thread.
+        // Prompt the user through log mask: non-fatal exception has been logged.
         if (!isTerminating)
         {
-            const string nonFatalMessage = "发生非致命异常，已记录日志，请查看日志详情。";
+            const string nonFatalMessage = "A non-fatal exception occurred and the log has been recorded. Please check the log details.";
             _exceptionLog.Warning(nonFatalMessage);
             return false;
         }
 
-        // 终止性异常（如线程池未处理异常导致进程即将结束）：进程终止前同步弹窗兜底，
-        // 确保用户能看到报告（阻塞无妨，进程反正要终止）。
+        // Terminating exception (such as an unhandled exception in the thread pool causing the process to end): a synchronized pop-up window will be displayed before the process is terminated.
+        // Make sure the user can see the report (it doesn't matter if it blocks, the process will terminate anyway).
         var dispatcher = Application.Current?.Dispatcher;
         if (dispatcher is null
             || dispatcher.HasShutdownStarted
             || dispatcher.HasShutdownFinished)
         {
-            // Dispatcher 不可用（如启动早期或已关闭）：仅日志，不弹窗。
+            // Dispatcher is unavailable (such as early startup or closed): only logs, no pop-up windows.
             return false;
         }
 
-        // 确认 Dispatcher 可用后才记录"正在弹窗"，避免与实际行为不一致。
-        const string popupShownMessage = "发生致命异常，正在弹窗提示，同时已记录日志。";
+        // Confirm that Dispatcher is available before recording "pop-up window" to avoid inconsistency with actual behavior.
+        const string popupShownMessage = "A fatal exception has occurred, a pop-up window is popping up, and the log has been recorded.";
         _exceptionLog.Warning(popupShownMessage);
 
         try
@@ -960,10 +960,10 @@ public partial class App : Application
             }
             else
             {
-                // 双信号：startedSignal 表示 UI 线程开始执行弹窗（有限超时），
-                // completedSignal 表示弹窗已关闭（无超时等待）。
-                // ShowExceptionDialog 是模态的，用户读完并关闭才返回；
-                // 若只在"开始"后立即返回，进程终止会强杀刚创建的弹窗。
+                // Dual signals: startedSignal indicates that the UI thread starts executing the pop-up window (limited timeout),
+                // completedSignal indicates that the pop-up window has been closed (no timeout waiting).
+                // ShowExceptionDialog is modal and will not return until the user finishes reading and closes it;
+                // If you only return immediately after "Start", the process termination will kill the newly created pop-up window.
                 using var startedSignal = new System.Threading.ManualResetEventSlim(false);
                 using var completedSignal = new System.Threading.ManualResetEventSlim(false);
                 dispatcher.InvokeAsync(new Action(() =>
@@ -979,14 +979,14 @@ public partial class App : Application
                     }
                 }));
 
-                // 只为"UI 是否开始执行"设置超时：UI 线程被阻塞/死锁时避免无限等待。
+                // Only set a timeout for "whether the UI starts executing": avoid infinite waiting when the UI thread is blocked/deadlocked.
                 if (!startedSignal.Wait(TimeSpan.FromSeconds(3)))
                 {
-                    _exceptionLog.Warning("弹窗调度超时，异常已记录，进程即将退出。");
+                    _exceptionLog.Warning("The pop-up window scheduling has timed out, the exception has been recorded, and the process is about to exit.");
                     return false;
                 }
 
-                // 一旦确认开始执行，就等待弹窗关闭，确保用户能读完致命异常详情。
+                // Once the execution is confirmed, wait for the pop-up window to close to ensure that the user can finish reading the fatal exception details.
                 completedSignal.Wait();
             }
 
@@ -994,7 +994,7 @@ public partial class App : Application
         }
         catch
         {
-            // 弹窗失败不影响进程退出。
+            // The failure of the pop-up window does not affect the process exit.
             return false;
         }
     }
@@ -1009,13 +1009,7 @@ public partial class App : Application
         {
             // Fallback.
             System.Windows.Forms.MessageBox.Show(
-                $"""
-                 程序异常：{e.Source}
-                 --
-                 {e.StackTrace}
-                 --
-                 {e.Message}
-                 """
+                $"""Program exception: {e.Source}                  --                  {e.StackTrace}                  --                  {e.Message}"""
             );
         }
     }

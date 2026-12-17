@@ -12,20 +12,20 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// 集中展开引用、解析参数和固定资源版本的运行准备原型，不触碰游戏环境。
+/// Centrally expand references, parse parameters, and run-ready prototypes of fixed resource versions without touching the game environment.
 /// </summary>
 public sealed class PuloniaTaskBuilder
 {
     /// <summary>
-    /// 读取引用计划和设置方案的同一存储入口。
+    /// Read the same storage entry that references the plan and setup scheme.
     /// </summary>
     private readonly PuloniaTaskStore _store;
 
-    /// <summary>固定资源版本的共享仓库存储。</summary>
+    /// <summary>Shared warehouse storage of fixed resource versions. </summary>
     private readonly ScriptRepositoryStore _repositories;
 
     /// <summary>
-    /// 使用存储建立准备入口。
+    /// Use storage to create preparation portals.
     /// </summary>
     public PuloniaTaskBuilder(PuloniaTaskStore store, ScriptRepositoryStore? repositories = null)
     {
@@ -34,7 +34,7 @@ public sealed class PuloniaTaskBuilder
     }
 
     /// <summary>
-    /// 先固定编辑模型和准备选项，再在后台生成只读树。
+    /// The editing model and preparation options are fixed first, and then the read-only tree is generated in the background.
     /// </summary>
     public Task<PuloniaTaskSnapshot> BuildAsync(PuloniaTaskPlan plan, PuloniaTaskBuildOptions options, CancellationToken ct = default)
     {
@@ -42,26 +42,26 @@ public sealed class PuloniaTaskBuilder
         ArgumentNullException.ThrowIfNull(options);
         if (options.Definitions is null || options.PathVariables is null || options.ParameterOverrides is null
             || string.IsNullOrWhiteSpace(options.BaseDirectory))
-            throw new PuloniaTaskValidationException(plan.Id, "准备选项的集合或资源基础目录不能为空。");
+            throw new PuloniaTaskValidationException(plan.Id, "The collection of preparation options or the resource base directory cannot be empty.");
         var fixedPlan = PuloniaTaskJson.ClonePlan(plan);
         var fixedOptions = PuloniaTaskJson.Read<PuloniaTaskBuildOptions>(PuloniaTaskJson.Write(options));
         if (fixedOptions.TargetTaskId is { } targetId)
         {
-            // 禁用范围外的兄弟节点，保留祖先策略、稳定地址和完整配置快照。
+            // Disable out-of-scope siblings, retaining ancestor policies, stable addresses, and full configuration snapshots.
             if (!RestrictToTarget(fixedPlan.RootTask, targetId))
-                throw new PuloniaTaskValidationException(targetId, "触发器的目标节点不存在。");
+                throw new PuloniaTaskValidationException(targetId, "The target node of the trigger does not exist.");
         }
         if (fixedOptions.MaxDepth is <= 0 or > PuloniaTaskValidator.MaxTreeDepth
             || fixedOptions.MaxNodes is <= 0 or > PuloniaTaskValidator.MaxTreeNodes)
-            throw new PuloniaTaskValidationException(plan.Id, "准备深度或数量限制超出支持范围。");
+            throw new PuloniaTaskValidationException(plan.Id, "Preparation depth or quantity limit exceeds supported range.");
 
-        // 扫描和哈希都在后台进行；输入副本在返回 Task 前已固定，不受后续编辑影响。
+        // Both scanning and hashing occur in the background; the input copy is fixed before being returned to the Task and is unaffected by subsequent edits.
         return Task.Run(async () =>
         {
             using var context = new BuildContext(fixedOptions, ct);
-            // 能力说明来自执行器代码，合法性由 PuloniaTaskValidator.ValidateDefinitions 在单元测试（或注册时）保证，
-            // 不在每次准备时复验全部说明。
-            // 计划指定了账户时先固定账户资料：账户必须存在且填写了 UID，因为切换和核验都按 UID 找到目标。
+            // The capability description comes from the executor code, and the validity is guaranteed by PuloniaTaskValidator.ValidateDefinitions in unit testing (or registration),
+            // Do not recheck all instructions at each preparation.
+            // When the plan specifies an account, first fix the account information: the account must exist and fill in the UID, because switching and verification both find the target by UID.
             var account = await ResolveSpecifiedAccountAsync(fixedPlan, ct).ConfigureAwait(false);
             var planGraph = await PuloniaTaskValidator.ValidatePlanReferencesAsync(fixedPlan,
                 _store.LoadPlanAsync, ct).ConfigureAwait(false);
@@ -72,7 +72,7 @@ public sealed class PuloniaTaskBuilder
             foreach (var address in fixedOptions.ParameterOverrides.Keys)
             {
                 if (!context.UsedCallOverrides.Contains(address))
-                    throw new PuloniaTaskValidationException(address, "调用覆盖未指向启用的具体任务。");
+                    throw new PuloniaTaskValidationException(address, "The call override does not point to a specific task that is enabled.");
             }
             ct.ThrowIfCancellationRequested();
             return new PuloniaTaskSnapshot(fixedPlan, account, root, context.PlanJson, context.ProfileJson);
@@ -80,27 +80,27 @@ public sealed class PuloniaTaskBuilder
     }
 
     /// <summary>
-    /// 读取计划指定的账户资料并复制一份，排队期间修改账户目录或计划不影响本次运行；跟随当前账户时返回 null。
-    /// 账户图片每次采集或导入都新建、不覆盖，快照记录图片路径即可固定内容。
+    /// Read the account information specified by the plan and make a copy. Modifying the account directory or plan during queuing will not affect this run; when following the current account, null is returned.
+    /// Account pictures are created every time they are collected or imported and are not overwritten. Snapshots record the picture path to fix the content.
     /// </summary>
-    /// <param name="plan">已固定的计划副本</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>账户资料副本；跟随当前账户时为 null</returns>
-    /// <exception cref="PuloniaTaskValidationException">指定的账户不存在或没有 UID</exception>
+    /// <param name="plan">Pinned plan copy</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>A copy of account information; null when following the current account</returns>
+    /// <exception cref="PuloniaTaskValidationException">The specified account does not exist or does not have UID</exception>
     private async Task<PuloniaGenshinAccountProfile?> ResolveSpecifiedAccountAsync(PuloniaTaskPlan plan, CancellationToken ct)
     {
         if (plan.AccountId is not { } accountId)
             return null;
         var accounts = await _store.LoadAccountSettingsAsync(ct).ConfigureAwait(false);
         var account = accounts.Accounts.SingleOrDefault(item => item.Id == accountId)
-                      ?? throw new PuloniaTaskValidationException(plan.Id + "/account_id", "计划指定的账户不存在，请重新选择运行账户。");
+                      ?? throw new PuloniaTaskValidationException(plan.Id + "/account_id", "The account specified in the plan does not exist, please select a new running account.");
         if (string.IsNullOrEmpty(account.Uid))
             throw new PuloniaTaskValidationException(plan.Id + "/account_id",
-                $"计划指定的账户“{account.Name}”没有填写 UID，不能按 UID 切换和核验；请先填写 UID 或改为跟随当前账户。");
+                $"The account '{account.Name}' specified in the plan has no UID filled in, and cannot be switched and verified by UID; please fill in the UID first or follow the current account instead.");
         return PuloniaTaskJson.Read<PuloniaGenshinAccountProfile>(PuloniaTaskJson.Write(account));
     }
 
-    /// <summary>只允许目标子树及其祖先参与准备；范围外节点保留但不会读取资源。</summary>
+    /// <summary>Only the target subtree and its ancestors are allowed to participate in preparation; out-of-scope nodes are retained but will not read resources. </summary>
     private static bool RestrictToTarget(PuloniaTask task, string targetId)
     {
         if (task.Id == targetId)
@@ -116,12 +116,12 @@ public sealed class PuloniaTaskBuilder
     }
 
     /// <summary>
-    /// 递归构建节点；每一步都受取消、深度和总节点数限制。
+    /// Nodes are built recursively; each step is limited by cancellation, depth, and total number of nodes.
     /// </summary>
-    /// <param name="chain">祖先的设置链，由外到内，不含本节点。</param>
+    /// <param name="chain">The ancestor’s setting chain, from outside to inside, does not include this node. </param>
     /// <param name="referenceLevel">
-    /// 仅在构建被引用计划的根时传入：引用节点的设置层，排在被引用计划根之后、内部节点之前，
-    /// 使引用节点上的设置替换被引用计划的计划级设置，而内部节点的设置始终保留。
+    /// Only passed in when building the root of the referenced plan: the setting layer of the referenced node, ranked after the referenced plan root and before the internal node,
+    /// Causes the settings on the referencing node to override the plan-level settings for the referenced plan, while the settings on the internal node are always preserved.
     /// </param>
     private async Task<PuloniaTaskPreparedTask> BuildTaskAsync(BuildContext context, PuloniaTaskPlan plan,
         PuloniaTask task, string parentAddress, bool parentEnabled, PuloniaTaskPolicy inheritedPolicy,
@@ -143,7 +143,7 @@ public sealed class PuloniaTaskBuilder
 
         if (!enabled)
         {
-            // 保留禁用结构和有效开关，不读取资源/方案，也不展开已校验过的引用计划。
+            // Disabled structures and active switches are retained, resources/schemes are not read, and verified reference plans are not expanded.
             parameters = (JObject)task.Parameters.DeepClone();
             foreach (var child in task.Children)
                 children.Add(await BuildTaskAsync(context, plan, child, address, false, policy,
@@ -153,11 +153,11 @@ public sealed class PuloniaTaskBuilder
         {
             var targetId = planSource.PlanId!;
             if (planStack.Contains(targetId))
-                throw new PuloniaTaskValidationException(address, $"计划引用形成循环：{targetId}。");
+                throw new PuloniaTaskValidationException(address, $"Plan reference forms cycle: {targetId}.");
             var target = context.Plans[targetId];
             var nextStack = new HashSet<string>(planStack, StringComparer.Ordinal) { targetId };
 
-            // 共享设置跨越引用继续传播：外部祖先 → 被引用计划根 → 引用节点 → 被引用计划内部节点。
+            // Shared settings continue to propagate across references: external ancestor → referenced plan root → referencing node → referenced plan internal node.
             var referenceSettings = await CreateLevelAsync(context, task, address).ConfigureAwait(false);
             var repeatCount = task.RepeatCount ?? 1;
             for (var iteration = 1; iteration <= repeatCount; iteration++)
@@ -172,14 +172,14 @@ public sealed class PuloniaTaskBuilder
         else if (task.TaskType == "group")
         {
             var repeatCount = task.RepeatCount ?? 1;
-            // 本组设置作为最内一层追加；被引用计划的根之后紧跟引用节点的设置层。
+            // This group of settings is appended as the innermost layer; the root of the referenced plan is followed by the settings layer of the referencing node.
             var ownLevel = await CreateLevelAsync(context, task, address).ConfigureAwait(false);
             IReadOnlyList<PuloniaSettingLevel> nestedChain = referenceLevel is null
                 ? [.. chain, ownLevel]
                 : [.. chain, ownLevel, referenceLevel];
             if (task.Source is { Kind: "directory" } directory)
             {
-                // 目录内资源统一表示为相对路径：仓库资源从固定快照列出，本地资源扫描磁盘。
+                // Resources in the directory are uniformly expressed as relative paths: warehouse resources are listed from fixed snapshots, and local resources scan the disk.
                 IReadOnlyList<(string Relative, string? File)> entries;
                 if (directory.Resource is { } directoryResource)
                 {
@@ -188,7 +188,7 @@ public sealed class PuloniaTaskBuilder
                     entries = ScriptRepositoryStore.ListDirectoryResources(snapshot, directoryResource.RelativePath,
                             directory.Recursive).Select(relative => (relative, (string?)null)).ToArray();
                     if (entries.Count > context.Options.MaxNodes)
-                        throw new PuloniaTaskValidationException(address, "资源目录超过扫描数量限制。");
+                        throw new PuloniaTaskValidationException(address, "The resource directory exceeds the limit of the number of scans.");
                 }
                 else
                 {
@@ -197,12 +197,12 @@ public sealed class PuloniaTaskBuilder
                     entries = EnumerateFiles(context, directoryPath, "*.json", directory.Recursive, address)
                         .Select(file => (NormalizeRelativePath(directoryPath, file), (string?)file)).ToArray();
                 }
-                // ID 来自相对资源位置，与文件内容、数组顺序和组名无关；只差大小写的两个文件会得到同一 ID，明确报错。
+                // The ID comes from the relative resource location and has nothing to do with the file content, array order, and group name; two files that differ only in upper and lower case will get the same ID, and an error will be clearly reported.
                 var generatedIds = new HashSet<string>(StringComparer.Ordinal);
                 foreach (var entry in entries)
                 {
                     if (!generatedIds.Add(PuloniaId.FromResourcePath(entry.Relative)))
-                        throw new PuloniaTaskValidationException(address, $"目录中的资源 {entry.Relative} 与其他资源生成了相同的节点 ID。");
+                        throw new PuloniaTaskValidationException(address, $"Resource {entry.Relative} in the directory was generated with the same node ID as other resources.");
                 }
                 var manifest = new List<(string RelativePath, string? Version)>();
                 for (var iteration = 1; iteration <= repeatCount; iteration++)
@@ -225,10 +225,10 @@ public sealed class PuloniaTaskBuilder
                             manifest.Add((relative, prepared.ResourceVersion));
                     }
                 }
-                // 与创建任务、更新检查使用同一清单格式：相对路径\0子资源指纹\n。
+                // Use the same manifest format as creation tasks and update checks: relative path\0subresource fingerprint\n.
                 version = PuloniaTaskResourceFingerprint.ComputeManifestVersion(manifest);
                 if (directory.Version is not null && directory.Version != version)
-                    throw new PuloniaTaskValidationException(address, "引用目录内容与固定版本不一致，请确认新内容后更新计划。");
+                    throw new PuloniaTaskValidationException(address, "The content of the reference directory is inconsistent with the fixed version. Please confirm the new content and update the plan.");
             }
             else
             {
@@ -244,30 +244,30 @@ public sealed class PuloniaTaskBuilder
         else
         {
             var definition = PuloniaParameterResolver.FindDefinition(context.Options.Definitions, task)
-                             ?? throw new PuloniaTaskValidationException(address, $"未注册能力或资源 {task.TaskType}/{task.Path}。");
+                             ?? throw new PuloniaTaskValidationException(address, $"Unregistered capabilities or resources{task.TaskType}/{task.Path}。");
 
-            // 1. 设置链加上任务自身一层；方案在本次准备内只读取一次，缺失时已在建立层级时报错
+            // 1. Add the setting chain to the task itself; the plan is only read once during this preparation. If it is missing, an error will be reported when establishing the level.
             var ownLevel = await CreateLevelAsync(context, task, address).ConfigureAwait(false);
             IReadOnlyList<PuloniaSettingLevel> leafChain = [.. chain, ownLevel];
 
-            // 2. 与界面预览共用同一套层级解析，再按运行准备的要求把共享设置冲突和调用覆盖问题报为错误
+            // 2. Share the same set of hierarchical parsing with the interface preview, and then report shared setting conflicts and call coverage issues as errors according to the requirements for run preparation.
             var hasCallOverride = context.Options.ParameterOverrides.TryGetValue(address, out var callValues);
             if (hasCallOverride && callValues is null)
-                throw new PuloniaTaskValidationException(address, "调用覆盖必须是对象。");
+                throw new PuloniaTaskValidationException(address, "The calling override must be an object.");
             var resolution = PuloniaParameterResolver.Resolve(task, definition, leafChain, callValues);
             if (resolution.ConflictingParameters.Count > 0)
                 throw new PuloniaTaskValidationException(address,
-                    $"任务参数 {string.Join("、", resolution.ConflictingParameters)} 属于共享设置，请在共享设置中修改。");
+                    $"Task parameters {string.Join('、', resolution.ConflictingParameters)} belong to shared settings, please modify them in shared settings.");
             if (resolution.ConflictingCallParameters.Count > 0)
                 throw new PuloniaTaskValidationException(address,
-                    $"调用覆盖不能直接修改共享设置覆盖的参数 {string.Join("、", resolution.ConflictingCallParameters)}。");
+                    $"Calling an override cannot directly modify the parameters of the shared settings override {string.Join('、', resolution.ConflictingCallParameters)}.");
             if (resolution.UnusedLeafSettings.Count > 0)
                 throw new PuloniaTaskValidationException(address,
-                    $"任务类型 {task.TaskType} 不使用共享设置 {string.Join("、", resolution.UnusedLeafSettings)}。");
+                    $"Task type {task.TaskType} does not use shared settings {string.Join('、', resolution.UnusedLeafSettings)}.");
             if (hasCallOverride)
                 context.UsedCallOverrides.Add(address);
 
-            // 3. 来源文本随运行快照持久化
+            // 3. The source text is persisted with the running snapshot
             parameters = resolution.Parameters;
             foreach (var (name, layer) in resolution.Sources)
                 sources[name] = DescribeSource(layer, task, address);
@@ -278,7 +278,7 @@ public sealed class PuloniaTaskBuilder
             {
                 if (task.Resource is { } resource)
                 {
-                    // 仓库资源不写本机路径：执行器只按 resource 从已保留归档读取，指纹在固定快照上计算。
+                    // Warehouse resources do not write native paths: the executor only reads from the retained archive by resource, and the fingerprint is calculated on the fixed snapshot.
                     var snapshot = await OpenRetainedSnapshotAsync(context, resource, task.TaskType).ConfigureAwait(false);
                     path = null;
                     version = ComputeRepositoryVersion(context, snapshot, resource, task.TaskType, address);
@@ -294,12 +294,12 @@ public sealed class PuloniaTaskBuilder
                     }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                     {
-                        throw new PuloniaTaskValidationException(address, $"无法读取能力资源 {path}：{ex.Message}", ex);
+                        throw new PuloniaTaskValidationException(address, $"Unable to read capability resource {path}: {ex.Message}", ex);
                     }
                 }
                 if (task.ResourceVersion is not null && task.ResourceVersion != version)
                     throw new PuloniaTaskValidationException(address,
-                        "资源内容与任务创建时固定的版本不一致，请在任务计划中确认更新后再运行。");
+                        "The resource content is inconsistent with the version fixed when the task was created. Please confirm the update in the task plan before running it.");
             }
         }
 
@@ -310,13 +310,13 @@ public sealed class PuloniaTaskBuilder
     }
 
     /// <summary>
-    /// 仅在分组执行多轮时追加轮次地址，保持普通分组原有任务地址不变。
+    /// The round address is only added when the group is executed for multiple rounds, and the original task address of the ordinary group remains unchanged.
     /// </summary>
     private static string GetGroupIterationAddress(string address, int repeatCount, int iteration)
         => repeatCount > 1 ? address + "/#" + iteration : address;
 
     /// <summary>
-    /// 建立节点的设置层并固定其方案；同一方案在本次准备内只读取一次，缺失时直接报错，请求不入队。
+    /// Establish the setting layer of the node and fix its scheme; the same scheme is only read once in this preparation. If it is missing, an error will be reported directly and the request will not be added to the queue.
     /// </summary>
     private async Task<PuloniaSettingLevel> CreateLevelAsync(BuildContext context, PuloniaTask task, string address)
     {
@@ -325,7 +325,7 @@ public sealed class PuloniaTaskBuilder
         if (!context.Profiles.TryGetValue(profileId, out var profile))
         {
             profile = await _store.LoadProfileAsync(profileId, context.Cancellation).ConfigureAwait(false)
-                      ?? throw new PuloniaTaskValidationException(address, $"设置方案 {profileId} 不存在。");
+                      ?? throw new PuloniaTaskValidationException(address, $"Setting scheme {profileId} does not exist.");
             context.Profiles.Add(profileId, profile);
             context.ProfileJson.Add(profileId, PuloniaTaskJson.WriteProfile(profile));
         }
@@ -333,7 +333,7 @@ public sealed class PuloniaTaskBuilder
     }
 
     /// <summary>
-    /// 生成写入运行快照的顶层参数来源文本：默认值带类型，共享设置记为 settings，节点参数和调用覆盖指向运行地址。
+    /// Generate the top-level parameter source text written to the running snapshot: the default value has a type, the shared settings are recorded as settings, and the node parameters and call overrides point to the running address.
     /// </summary>
     private static string DescribeSource(PuloniaParameterLayer layer, PuloniaTask task, string address) => layer switch
     {
@@ -341,22 +341,22 @@ public sealed class PuloniaTaskBuilder
         PuloniaParameterLayer.Settings => "settings",
         PuloniaParameterLayer.Node => address,
         PuloniaParameterLayer.Call => "call/" + address,
-        _ => throw new ArgumentOutOfRangeException(nameof(layer), layer, "未知的参数来源层级。")
+        _ => throw new ArgumentOutOfRangeException(nameof(layer), layer, "Unknown parameter source level.")
     };
 
     /// <summary>
-    /// 生成写入运行快照的共享设置来源文本：default、node/&lt;地址&gt; 或 profile/&lt;方案 ID&gt;@&lt;地址&gt;。
+    /// Generate shared settings source text for writing running snapshots: default, node/&lt;address&gt; or profile/&lt;Scheme ID&gt;@&lt;address&gt;.
     /// </summary>
     private static string DescribeSettingSource(PuloniaSettingSource source) => source.Kind switch
     {
         PuloniaSettingSourceKind.Default => "default",
         PuloniaSettingSourceKind.Node => "node/" + source.Level!.Location,
         PuloniaSettingSourceKind.Profile => "profile/" + source.Level!.Node.ProfileId + "@" + source.Level.Location,
-        _ => throw new ArgumentOutOfRangeException(nameof(source), source.Kind, "未知的共享设置来源。")
+        _ => throw new ArgumentOutOfRangeException(nameof(source), source.Kind, "Unknown sharing settings source.")
     };
 
     /// <summary>
-    /// 合并策略的每个可继承字段，0 不被当成未填写。
+    /// For each inheritable field of the merge policy, 0 is not treated as unfilled.
     /// </summary>
     private static PuloniaTaskPolicy MergePolicy(PuloniaTaskPolicy inherited, PuloniaTaskPolicy current) => new()
     {
@@ -367,8 +367,8 @@ public sealed class PuloniaTaskBuilder
     };
 
     /// <summary>
-    /// 缓存每份计划及其参数来源，重复引用始终使用同一修订。
-    /// 计划已由 <see cref="PuloniaTaskValidator.ValidatePlanReferencesAsync"/> 校验，这里直接输出，不再重复校验。
+    /// Each plan and its parameter sources are cached, and repeated references always use the same revision.
+    /// The plan has been verified by <see cref="PuloniaTaskValidator.ValidatePlanReferencesAsync"/> and will be output directly here without repeated verification.
     /// </summary>
     private static void RegisterPlan(BuildContext context, PuloniaTaskPlan plan)
     {
@@ -377,22 +377,22 @@ public sealed class PuloniaTaskBuilder
     }
 
     /// <summary>
-    /// 解析显式路径变量；未知变量在原节点报错。
+    /// Parse explicit path variables; unknown variables report an error at the original node.
     /// </summary>
     private static string ResolvePath(BuildContext context, string path, string address, string? baseDirectory = null)
     {
         var expanded = Regex.Replace(path, "\\{([^{}]+)\\}", match =>
             context.Options.PathVariables.TryGetValue(match.Groups[1].Value, out var value)
                 ? value
-                : throw new PuloniaTaskValidationException(address, $"未知路径变量 {match.Value}。"));
+                : throw new PuloniaTaskValidationException(address, $"Unknown path variable {match.Value}."));
         if (expanded.Contains('{') || expanded.Contains('}'))
-            throw new PuloniaTaskValidationException(address, "资源路径包含未解析的变量。");
+            throw new PuloniaTaskValidationException(address, "Resource path contains unresolved variables.");
         return System.IO.Path.GetFullPath(expanded,
             System.IO.Path.GetFullPath(baseDirectory ?? context.Options.BaseDirectory));
     }
 
     /// <summary>
-    /// 有限扫描目录，跳过重解析点并稳定排序；访问失败不能生成空占位。
+    /// Limited scanning of directories, skipping reparse points and stable sorting; access failures cannot generate empty placeholders.
     /// </summary>
     private static string[] EnumerateFiles(BuildContext context, string path, string pattern, bool recursive, string address)
     {
@@ -402,7 +402,7 @@ public sealed class PuloniaTaskBuilder
         try
         {
             if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
-                throw new PuloniaTaskValidationException(address, "目录引用不能直接指向重解析点。");
+                throw new PuloniaTaskValidationException(address, "Directory references cannot point directly to reparse points.");
             var options = new EnumerationOptions
             {
                 RecurseSubdirectories = false,
@@ -420,7 +420,7 @@ public sealed class PuloniaTaskBuilder
                 {
                     context.Cancellation.ThrowIfCancellationRequested();
                     if (files.Count >= context.Options.MaxNodes)
-                        throw new PuloniaTaskValidationException(address, "资源目录超过扫描数量限制。");
+                        throw new PuloniaTaskValidationException(address, "The resource directory exceeds the limit of the number of scans.");
                     files.Add(file);
                 }
                 if (!recursive)
@@ -429,7 +429,7 @@ public sealed class PuloniaTaskBuilder
                 {
                     context.Cancellation.ThrowIfCancellationRequested();
                     if (current.Depth >= context.Options.MaxDepth || ++directoryCount > context.Options.MaxNodes)
-                        throw new PuloniaTaskValidationException(address, "目录层级或数量超过限制，不能只展开部分内容。");
+                        throw new PuloniaTaskValidationException(address, "The directory level or number exceeds the limit, and only part of the content cannot be expanded.");
                     pending.Push((directory, current.Depth + 1));
                 }
             }
@@ -440,16 +440,16 @@ public sealed class PuloniaTaskBuilder
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new PuloniaTaskValidationException(address, $"无法读取引用目录 {path}：{ex.Message}", ex);
+            throw new PuloniaTaskValidationException(address, $"Unable to read reference directory {path}: {ex.Message}", ex);
         }
     }
 
     /// <summary>
-    /// 只固定 JS 根目录 manifest.json 和 main.js 的指纹；不加载脚本引擎，不扫描其他资源。
+    /// Only the fingerprints of manifest.json and main.js in the JS root directory are fixed; the script engine is not loaded and other resources are not scanned.
     /// </summary>
     private static async Task<string> HashDirectoryAsync(BuildContext context, string path, string address)
     {
-        // 与 ComputeJavaScriptVersionAsync 相同的清单，只是单文件哈希经过本次准备的去重缓存。
+        // The same manifest as ComputeJavaScriptVersionAsync, except that the single file hash has been deduplicated and cached this time.
         var manifest = new List<(string RelativePath, string? Version)>();
         foreach (var file in PuloniaTaskResourceFingerprint.GetJavaScriptResourceFiles(path, context.Cancellation))
             manifest.Add((NormalizeRelativePath(path, file), await HashFileAsync(context, file, address).ConfigureAwait(false)));
@@ -457,7 +457,7 @@ public sealed class PuloniaTaskBuilder
     }
 
     /// <summary>
-    /// 记录文件内容哈希；相同文件在本次准备中只读取一次。
+    /// Record the file content hash; the same file is only read once in this preparation.
     /// </summary>
     private static async Task<string> HashFileAsync(BuildContext context, string path, string address)
     {
@@ -465,7 +465,7 @@ public sealed class PuloniaTaskBuilder
         if (context.ResourceHashes.TryGetValue(path, out var cached))
             return cached;
         if (context.ResourceHashes.Count >= context.Options.MaxNodes)
-            throw new PuloniaTaskValidationException(address, "本次资源文件总数超过限制。");
+            throw new PuloniaTaskValidationException(address, "The total number of resource files this time exceeds the limit.");
         var hash = await PuloniaTaskResourceFingerprint.ComputeFileVersionAsync(path, context.Cancellation)
             .ConfigureAwait(false);
         context.ResourceHashes.Add(path, hash);
@@ -473,14 +473,14 @@ public sealed class PuloniaTaskBuilder
     }
 
     /// <summary>
-    /// 统一相对路径分隔符，用于身份及清单指纹。
+    /// Unify relative path separators for identity and inventory fingerprinting.
     /// </summary>
     private static string NormalizeRelativePath(string directory, string file)
         => PuloniaTaskResourceFingerprint.NormalizeRelativePath(directory, file);
 
     /// <summary>
-    /// 确认仓库资源已保留，并返回本次准备中该修订的固定快照；同一修订的快照在一次准备内复用。
-    /// 缓存的快照不含新保留的范围时重新打开，准备结束后统一释放。
+    /// Confirm that the warehouse resources have been reserved and return the fixed snapshot of the revision in this preparation; the snapshot of the same revision is reused within one preparation.
+    /// The cached snapshot will be reopened when it does not contain the newly reserved range, and will be released uniformly after the preparation is completed.
     /// </summary>
     private async Task<ScriptRepositorySnapshot> OpenRetainedSnapshotAsync(BuildContext context,
         ScriptResourceReference reference, string taskType)
@@ -498,7 +498,7 @@ public sealed class PuloniaTaskBuilder
     }
 
     /// <summary>
-    /// 在固定快照上计算仓库资源指纹，算法与创建任务和更新检查一致；相同资源在本次准备中只计算一次。
+    /// The warehouse resource fingerprint is calculated on the fixed snapshot, and the algorithm is consistent with the creation task and update check; the same resource is only calculated once in this preparation.
     /// </summary>
     private static string ComputeRepositoryVersion(BuildContext context, ScriptRepositorySnapshot snapshot,
         ScriptResourceReference reference, string taskType, string address)
@@ -508,7 +508,7 @@ public sealed class PuloniaTaskBuilder
         if (context.RepositoryVersions.TryGetValue(key, out var cached))
             return cached;
         if (context.RepositoryVersions.Count + context.ResourceHashes.Count >= context.Options.MaxNodes)
-            throw new PuloniaTaskValidationException(address, "本次资源文件总数超过限制。");
+            throw new PuloniaTaskValidationException(address, "The total number of resource files this time exceeds the limit.");
         try
         {
             var version = PuloniaTaskResourceFingerprint.ComputeRepositoryVersion(snapshot, reference.RelativePath, taskType);
@@ -517,66 +517,66 @@ public sealed class PuloniaTaskBuilder
         }
         catch (Exception ex) when (ex is IOException or ArgumentException)
         {
-            throw new PuloniaTaskValidationException(address, $"无法读取仓库资源 {reference.RelativePath}：{ex.Message}", ex);
+            throw new PuloniaTaskValidationException(address, $"Unable to read warehouse resource {reference.RelativePath}: {ex.Message}", ex);
         }
     }
 
     /// <summary>
-    /// 仅属于一次准备的缓存与预算，不跨运行共享可变状态；释放时关闭本次打开的固定快照。
+    /// The cache and budget are only prepared once and do not share variable state across runs; the fixed snapshot opened this time is closed when released.
     /// </summary>
     private sealed class BuildContext : IDisposable
     {
         /// <summary>
-        /// 已固定的本次选项。
+        /// This option has been fixed.
         /// </summary>
         public PuloniaTaskBuildOptions Options { get; }
         /// <summary>
-        /// 本次取消令牌。
+        /// This time the token is cancelled.
         /// </summary>
         public CancellationToken Cancellation { get; }
         /// <summary>
-        /// 已展开节点数量。
+        /// The number of expanded nodes.
         /// </summary>
         public int NodeCount { get; set; }
         /// <summary>
-        /// 本次固定的计划。
+        /// Fixed plan this time.
         /// </summary>
         public Dictionary<string, PuloniaTaskPlan> Plans { get; } = new(StringComparer.Ordinal);
         /// <summary>
-        /// 序列化的计划副本。
+        /// Serialized copy of the plan.
         /// </summary>
         public Dictionary<string, string> PlanJson { get; } = new(StringComparer.Ordinal);
         /// <summary>
-        /// 本次固定的设置方案。
+        /// Fixed setting plan this time.
         /// </summary>
         public Dictionary<string, PuloniaSettingsProfile> Profiles { get; } = new(StringComparer.Ordinal);
         /// <summary>
-        /// 序列化的设置方案副本。
+        /// A serialized copy of the settings scheme.
         /// </summary>
         public Dictionary<string, string> ProfileJson { get; } = new(StringComparer.Ordinal);
         /// <summary>
-        /// 已固定的本地资源指纹，按完整路径索引。
+        /// Pinned local resource fingerprint, indexed by full path.
         /// </summary>
         public Dictionary<string, string> ResourceHashes { get; } = new(StringComparer.OrdinalIgnoreCase);
         /// <summary>
-        /// 已固定的仓库资源指纹，按仓库、修订、相对路径和类型索引。
+        /// Pinned repository resource fingerprints, indexed by repository, revision, relative path, and type.
         /// </summary>
         public Dictionary<(string Repository, string Revision, string Path, string Type), string> RepositoryVersions { get; } = new();
         /// <summary>
-        /// 本次准备打开的固定快照，按仓库和修订复用，准备结束后统一释放。
+        /// The fixed snapshots that are to be opened this time will be reused by warehouse and revision, and will be released uniformly after the preparation is completed.
         /// </summary>
         public Dictionary<(string Repository, string Revision), ScriptRepositorySnapshot> Snapshots { get; } = new();
         /// <summary>
-        /// 本次固定的目录清单，重复引用不重新枚举。
+        /// This fixed directory list will not be re-enumerated for repeated references.
         /// </summary>
         public Dictionary<(string Path, string Pattern, bool Recursive), string[]> DirectoryFiles { get; } = new();
         /// <summary>
-        /// 已消费的本次调用覆盖地址。
+        /// The consumed call covers the address.
         /// </summary>
         public HashSet<string> UsedCallOverrides { get; } = new(StringComparer.Ordinal);
 
         /// <summary>
-        /// 建立独立准备上下文。
+        /// Establish independent preparation context.
         /// </summary>
         public BuildContext(PuloniaTaskBuildOptions options, CancellationToken cancellation)
         {
@@ -585,7 +585,7 @@ public sealed class PuloniaTaskBuilder
         }
 
         /// <summary>
-        /// 释放本次准备打开的全部固定快照；准备结果不持有快照引用。
+        /// Release all fixed snapshots opened during this preparation; the preparation results do not hold snapshot references.
         /// </summary>
         public void Dispose()
         {

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using BetterGenshinImpact.Core.Config;
@@ -12,14 +12,14 @@ namespace BetterGenshinImpact.Core.Script.Dependence;
 public class Notification
 {
   /// <summary>
-  /// 配置根，用于读取 JS 通知开关
+  /// Configuration root, used to read JS notification switches
   /// </summary>
   private readonly AllConfig _config;
 
   /// <summary>
-  /// 创建脚本通知宿主
+  /// Create a script to notify the host
   /// </summary>
-  /// <param name="config">配置根（由 EngineExtend.InitHost 传入）</param>
+  /// <param name="config">Configuration root (passed in by EngineExtend.InitHost) </param>
   public Notification(AllConfig config)
   {
       _config = config;
@@ -49,7 +49,7 @@ public class Notification
         }
     }
 
-    private bool ValidateContent(string message)   // 不允许发送超过 500 字符的消息
+    private bool ValidateContent(string message)   // Messages longer than 500 characters are not allowed
     {
         if (message.Length > 500) return false;
     
@@ -57,7 +57,7 @@ public class Notification
             .Any(p => message.IndexOf(p, StringComparison.OrdinalIgnoreCase) >= 0);
     }
     
-    private bool CheckRateLimit()   // 不允许频繁发送消息
+    private bool CheckRateLimit()   // Frequent messaging is not allowed
     {
         var now = DateTime.Now;
         while (_callRecords.TryPeek(out var time) && now - time > _timeWindow)
@@ -75,53 +75,53 @@ public class Notification
     }
     
     /// <summary>
-    /// 发送成功通知
+    /// Send success notification
     /// </summary>
-    /// <param name="message">通知消息</param>
+    /// <param name="message">Notification message</param>
     public void Send(string message)
     {
         if (!CheckNotificationPermission())
         {
-            _logger.LogWarning("JS 通知关闭，消息被拦截: " + message);
+            _logger.LogWarning("JS notification is turned off and the message is intercepted:" + message);
             return;
         }
         if (!CheckRateLimit())
         {
-            _logger.LogWarning("通知频率超限，消息被拦截: " + message);
+            _logger.LogWarning("The notification frequency exceeds the limit and the message is intercepted:" + message);
             return;
         }
         if (!ValidateContent(message))
         {
-            _logger.LogWarning("通知内容违规，消息被拦截: " + message);
+            _logger.LogWarning("The content of the notification is illegal and the message is intercepted:" + message);
             return;
         }
         Notify.Event(NotificationEvent.JsCustom).Send(message);
-        _logger.LogInformation("通知发送成功：" + message);
+        _logger.LogInformation("Notification sent successfully:" + message);
     }
 
     /// <summary>
-    /// 发送错误通知
+    /// Send error notification
     /// </summary>
-    /// <param name="message">通知消息</param>
+    /// <param name="message">Notification message</param>
     public void Error(string message)
     {
         if (!CheckNotificationPermission())
         {
-            _logger.LogWarning("JS 通知关闭，消息被拦截: " + message);
+            _logger.LogWarning("JS notification is turned off and the message is intercepted:" + message);
             return;
         }
         if (!CheckRateLimit())
         {
-            _logger.LogWarning("通知频率超限，消息被拦截: " + message);
+            _logger.LogWarning("The notification frequency exceeds the limit and the message is intercepted:" + message);
             return;
         }
 
         if (!ValidateContent(message))
         {
-            _logger.LogWarning("通知内容违规，消息被拦截: " + message);
+            _logger.LogWarning("The content of the notification is illegal and the message is intercepted:" + message);
             return;
         }
         Notify.Event(NotificationEvent.JsError).Error(message);
-        _logger.LogInformation("错误通知发送成功：" + message);
+        _logger.LogInformation("Error notification sent successfully:" + message);
     }
 }

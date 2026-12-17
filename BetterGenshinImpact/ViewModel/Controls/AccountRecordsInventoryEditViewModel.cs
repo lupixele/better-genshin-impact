@@ -11,63 +11,63 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace BetterGenshinImpact.ViewModel.Controls;
 
-/// <summary>数量编辑和补充字典维护，合法名称不允许就地重命名。</summary>
+/// <summary>Quantity editing and supplementary dictionary maintenance, in-place renaming of legal names is not allowed. </summary>
 public partial class AccountRecordsInventoryEditViewModel : ObservableObject
 {
-    /// <summary>保存入口。</summary>
+    /// <summary>Save the entry. </summary>
     private readonly InventoryStore _store;
-    /// <summary>内置目录。</summary>
+    /// <summary>Built-in directory. </summary>
     private readonly InventoryCatalog _catalog;
-    /// <summary>叠加后的目录。</summary>
+    /// <summary>The superimposed directory. </summary>
     private readonly IReadOnlyDictionary<string, string> _definitions;
-    /// <summary>编辑开始时固定 UID，账号切换不能改变写入目标。</summary>
+    /// <summary>The UID is fixed when editing starts, and the writing target cannot be changed by account switching. </summary>
     private readonly string _uid;
-    /// <summary>待修订的原行。</summary>
+    /// <summary>Original line to be revised. </summary>
     private readonly AccountRecordsInventoryRow? _original;
-    /// <summary>用户明确反馈原上报错误，默认不选。</summary>
+    /// <summary>The user clearly reported the original reporting error and it is not selected by default. </summary>
     [ObservableProperty] private bool _markScanIncorrect;
-    /// <summary>仅有可追溯的核实记录时允许反馈。</summary>
+    /// <summary>Feedback is allowed when only traceable verification records are available. </summary>
     public bool CanMarkScanIncorrect => _original?.LastScanAttemptId != null;
-    /// <summary>保存成功后请求视图关闭。</summary>
+    /// <summary>Request the view to be closed after successful saving. </summary>
     public event Action? Saved;
-    /// <summary>名称字段仅新增或未知名称可编辑。</summary>
+    /// <summary>The name field can only be edited for new or unknown names. </summary>
     public bool CanEditName { get; }
-    /// <summary>已有内置分类不可改写，缺失分类允许补充。</summary>
+    /// <summary>The existing built-in categories cannot be overwritten, and missing categories can be added. </summary>
     public bool CanEditCategory => !_catalog.Items.TryGetValue(Name.Trim(), out var category) || string.IsNullOrEmpty(category);
-    /// <summary>确认补充的选项仅在未知名称时出现。</summary>
+    /// <summary>The option to confirm the supplement only appears when the name is unknown. </summary>
     public bool NeedsDefinition => !_definitions.ContainsKey(Name.Trim());
-    /// <summary>标准名称。</summary>
+    /// <summary>Standard name. </summary>
     [ObservableProperty] private string _name = "";
-    /// <summary>可见分类。</summary>
+    /// <summary>Visible categories. </summary>
     [ObservableProperty] private string _category = "";
-    /// <summary>用户输入的数量，在保存前校验。</summary>
+    /// <summary>The quantity entered by the user, verified before saving. </summary>
     [ObservableProperty] private string _quantityText = "";
-    /// <summary>明确授权将未知名称加入单独用户目录。</summary>
+    /// <summary>Explicitly authorize adding unknown names to individual user directories. </summary>
     [ObservableProperty] private bool _addToDictionary;
-    /// <summary>验证或存储错误。</summary>
+    /// <summary>Validation or storage error. </summary>
     [ObservableProperty] private string _message = "";
 
-    /// <summary>已有到期信息时展开编辑，不由补充字典控制。</summary>
+    /// <summary>Edit when there is already expiration information and is not controlled by the supplementary dictionary. </summary>
     public bool ShowExpirationEditor { get; }
-    /// <summary>本次人工确认的到期批次，可增删；未注明到期的数量仍由总数保留。</summary>
+    /// <summary>The expiration batches manually confirmed this time can be added or deleted; the quantity without expiry indicated will still be retained by the total number. </summary>
     public ObservableCollection<AccountRecordsExpirationEditRow> ExpirationRows { get; } = [];
 
-    /// <summary>新增空批次，要求用户填写实际到期时间，不猜测时间。</summary>
+    /// <summary>A new empty batch is added, requiring users to fill in the actual expiration time without guessing the time. </summary>
     [RelayCommand]
     private void AddExpiration()
     {
-        if (ExpirationRows.Count >= 100) { Message = "到期批次最多 100 条。"; return; }
+        if (ExpirationRows.Count >= 100) { Message = "The maximum number of expired batches is 100 items."; return; }
         ExpirationRows.Add(new AccountRecordsExpirationEditRow());
     }
 
-    /// <summary>移除本次确认中不再存在的批次。</summary>
+    /// <summary>Remove batches that no longer exist in this confirmation. </summary>
     [RelayCommand]
     private void RemoveExpiration(AccountRecordsExpirationEditRow? row)
     {
         if (row != null) ExpirationRows.Remove(row);
     }
 
-    /// <summary>从当前行初始化编辑数据。</summary>
+    /// <summary>Initialize edit data from the current row. </summary>
     public AccountRecordsInventoryEditViewModel(InventoryStore store, InventoryCatalog catalog, string uid,
         AccountRecordsInventoryRow? row, IReadOnlyDictionary<string, string> definitions)
     {
@@ -76,7 +76,7 @@ public partial class AccountRecordsInventoryEditViewModel : ObservableObject
         Name = row?.Name ?? "";
         var quantity = row?.Quantity ?? (row?.Error?.Code == "ReadFailed" ? null : row?.Error?.Incoming.Quantity);
         QuantityText = quantity?.ToString(CultureInfo.InvariantCulture) ?? "";
-        // 优先使用当前展示的推算批次，仍要求用户按游戏实际情况核对。
+        // Priority will be given to using the currently displayed estimated batches, and users are still required to check based on the actual situation of the game.
         var batches = row?.Expirations ?? row?.Recent.FirstOrDefault()?.Expirations ??
             (row?.Event?.State == "Pending" ? row.Event.Expirations : null);
         ShowExpirationEditor = batches != null;
@@ -89,7 +89,7 @@ public partial class AccountRecordsInventoryEditViewModel : ObservableObject
         RefreshCategory();
     }
 
-    /// <summary>名称变化后同步只读分类和补充选项。</summary>
+    /// <summary> Synchronize read-only classification and supplementary options after name change. </summary>
     partial void OnNameChanged(string value)
     {
         RefreshCategory();
@@ -97,28 +97,28 @@ public partial class AccountRecordsInventoryEditViewModel : ObservableObject
         AddToDictionary = false;
     }
 
-    /// <summary>优先展示字典中的分类。</summary>
+    /// <summary>Priority is given to categories in the dictionary. </summary>
     private void RefreshCategory() => Category = _definitions.TryGetValue(Name.Trim(), out var category) ? category : "";
 
-    /// <summary>校验后提交当前库存，同时结束本次修正的未知名称下的积压事项。</summary>
+    /// <summary>Submit the current inventory after verification, and at the same time end the backlog items under the unknown name of this revision. </summary>
     [RelayCommand]
     private async Task Save()
     {
         Message = "";
         var name = Name.Trim();
-        if (name.Length is 0 or > 128) { Message = "物品名称不能为空且不能超过 128 字符。"; return; }
+        if (name.Length is 0 or > 128) { Message = "Item name cannot be empty and cannot exceed 128 characters."; return; }
         if (!long.TryParse(QuantityText, NumberStyles.None, CultureInfo.InvariantCulture, out var quantity) || quantity < 0)
-        { Message = "当前实际库存数量须为不带分隔符的非负整数，且不超过 9223372036854775807。"; return; }
+        { Message = "The current actual inventory quantity must be a non-negative integer without separators and must not exceed 9223372036854775807."; return; }
         if (NeedsDefinition && (!AddToDictionary || string.IsNullOrWhiteSpace(Category)))
-        { Message = "物品名称未收录，且尚未填写分类或确认添加到补充字典。"; return; }
+        { Message = "The item name is not included, and the classification has not been filled in or confirmed to be added to the supplementary dictionary."; return; }
         List<InventoryExpiration>? batches = ShowExpirationEditor ? [] : null;
         foreach (var row in ExpirationRows)
         {
             if (!long.TryParse(row.QuantityText, NumberStyles.None, CultureInfo.InvariantCulture, out var count) || count <= 0)
-            { Message = "每个到期批次的数量必须为正整数。"; return; }
+            { Message = "The quantity of each expired batch must be a positive integer."; return; }
             batches!.Add(new InventoryExpiration { Quantity = count, ExpiresAt = row.ExpiresAtText.Trim() });
         }
-        // 在任何字典写入前复用服务层校验，避免到期输入无效时分类已部分保存。
+        // Reuse service layer validation before any dictionary writes to avoid partially saved classifications when expired input is invalid.
         var expirationError = InventoryStore.ValidateExpirations(batches, quantity);
         if (expirationError != null) { Message = expirationError; return; }
         try

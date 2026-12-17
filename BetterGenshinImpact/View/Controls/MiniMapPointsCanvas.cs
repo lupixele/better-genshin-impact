@@ -29,7 +29,7 @@ public sealed class MiniMapPointsCanvas : FrameworkElement
             new PropertyMetadata(null, OnLabelsSourceChanged));
 
     /// <summary>
-    /// 可视区域，由 VM 绑定
+    /// Viewable area, bound by VM
     /// </summary>
     public static readonly DependencyProperty ViewportProperty =
         DependencyProperty.Register(

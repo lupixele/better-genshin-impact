@@ -1,5 +1,5 @@
-// BetterGI 悬浮小窗播放桥（见 Docs/design/guide-window.md 7.1、7.2 节）。
-// 上报播放状态、字幕与网页事件，执行宿主命令。只在顶层文档运行，不接收网页传来的脚本。
+// BetterGI floating small window playback bridge (see Docs/design/guide-window.md sections 7.1 and 7.2).
+// Report playback status, subtitles and web page events, and execute host commands. It only runs on top-level documents and does not receive scripts from web pages.
 (() => {
     'use strict';
     if (window.top !== window || window.__bgiGuide) {
@@ -15,18 +15,18 @@
         }
     }) || null;
 
-    /** 发送消息给宿主 */
+    /** Send message to host */
     const post = (message) => {
         try {
             if (window.chrome && window.chrome.webview) {
                 window.chrome.webview.postMessage(message);
             }
         } catch (_) {
-            // 页面卸载期间发送失败可以忽略
+            // Sending failure during page unloading can be ignored
         }
     };
 
-    /** 调用站点适配，异常时返回默认值 */
+    /** Call site adaptation and return default value in case of exception */
     const call = (name, fallback, ...args) => {
         if (!site || typeof site[name] !== 'function') {
             return fallback;
@@ -39,14 +39,14 @@
         }
     };
 
-    /** 有限数值，否则返回默认值 */
+    /** A finite value, otherwise the default value is returned */
     const num = (value, fallback = 0) => (typeof value === 'number' && Number.isFinite(value) ? value : fallback);
     const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
     const ok = (extra) => Object.assign({ ok: true }, extra || {});
 
-    // ===== 视频查找 =====
+    // ===== Video search =====
 
-    /** 元素在视口内的可见面积 */
+    /** The visible area of ​​the element within the viewport */
     const visibleArea = (element) => {
         const rect = element.getBoundingClientRect();
         if (rect.width < 40 || rect.height < 30) {
@@ -61,7 +61,7 @@
         return width > 0 && height > 0 ? width * height : 0;
     };
 
-    /** 当前要控制的视频：站点适配优先，否则选显示面积最大的可见视频 */
+    /** The video currently to be controlled: site adaptation is given priority, otherwise the visible video with the largest display area is selected. */
     const findVideo = () => {
         const fromSite = call('findVideo', null);
         if (fromSite) {
@@ -87,7 +87,7 @@
         scheduleReport();
     };
 
-    /** 切换监听的视频元素 */
+    /** Switch monitored video elements */
     const bindVideo = (video) => {
         if (video === currentVideo) {
             return;
@@ -110,19 +110,19 @@
         scheduleReport();
     };
 
-    /** 宿主要求时，切集或新视频开始播放后重新应用沉浸模式 */
+    /** When requested by the host, re-apply immersive mode after cutting episodes or starting a new video. */
     const onPlay = () => {
         if (immersiveWanted && !isImmersive()) {
             setTimeout(() => applyImmersive(), 300);
         }
     };
 
-    // ===== 状态上报 =====
+    // ===== Status reporting =====
 
-    /** 去掉常见的标题后缀 */
+    /** Remove common title suffixes */
     const cleanTitle = (title) => (title || '').replace(/_哔哩哔哩_bilibili$/, '').trim();
 
-    /** 构造状态消息 */
+    /** Construct status message */
     const buildState = () => {
         const video = currentVideo;
         const information = call('info', {}) || {};
@@ -154,7 +154,7 @@
     let reportTimer = 0;
     let lastReportAt = 0;
 
-    /** 合并上报：每秒最多 4 条 */
+    /** Combined reporting: up to 4 reports per second */
     const scheduleReport = () => {
         if (reportTimer) {
             return;
@@ -167,13 +167,13 @@
         }, wait);
     };
 
-    // ===== 网址与视频切换 =====
+    // ===== URL and video switching =====
 
     let lastHref = location.href;
     let lastKey = null;
     let autoSubtitle = false;
 
-    /** 网址或视频标识变化：页内跳转、切集 */
+    /** Changes in URL or video logo: intra-page jumps, cuts */
     const checkNavigation = () => {
         if (location.href === lastHref) {
             return;
@@ -188,7 +188,7 @@
                 setTimeout(() => call('enableChineseSubtitle', null), 1500);
             }
             if (immersiveWanted) {
-                // 切换视频时播放器可能自己退出网页全屏，不能当作用户手动退出
+                // When switching videos, the player may exit the full-screen web page on its own and cannot be treated as a manual exit by the user.
                 immersiveConfirmed = false;
                 setTimeout(() => applyImmersive(), 800);
             }
@@ -206,11 +206,11 @@
     }
     window.addEventListener('popstate', () => setTimeout(checkNavigation, 0));
 
-    // ===== 字幕 =====
+    // ===== Subtitles =====
 
     let lastSubtitle = null;
 
-    /** 当前字幕：站点字幕层优先，否则读取显示中的 HTML5 字幕轨道 */
+    /** Current subtitles: The site subtitles layer takes precedence, otherwise the HTML5 subtitles track in the display is read. */
     const readSubtitle = () => {
         const fromSite = call('readSubtitle', null);
         if (typeof fromSite === 'string') {
@@ -241,7 +241,7 @@
 
     const SUBTITLE_STYLE_ID = '__bgi_guide_subtitle_style';
 
-    /** 隐藏网页内字幕：只改可见性，文本仍可读取 */
+    /** Hide subtitles in web pages: only the visibility is changed, the text can still be read */
     const setPageSubtitleHidden = (hidden) => {
         const existing = document.getElementById(SUBTITLE_STYLE_ID);
         if (existing) {
@@ -257,14 +257,14 @@ video::cue { color: transparent !important; background: transparent !important; 
         (document.head || document.documentElement).appendChild(style);
     };
 
-    // ===== 沉浸模式 =====
+    // ===== Immersion Mode =====
 
     const FOCUS_STYLE_ID = '__bgi_guide_focus_style';
     const FOCUS_ATTRIBUTE = 'data-bgi-guide-focus';
     let immersiveWanted = false;
     let immersiveConfirmed = false;
 
-    /** 当前是否处于沉浸状态 */
+    /** Whether you are currently immersed */
     const isImmersive = () => {
         const fromSite = call('isImmersive', null);
         if (typeof fromSite === 'boolean') {
@@ -273,7 +273,7 @@ video::cue { color: transparent !important; background: transparent !important; 
         return !!document.getElementById(FOCUS_STYLE_ID);
     };
 
-    /** 通用聚焦：把视频固定铺满视口 */
+    /** Universal focus: fix the video to fill the viewport */
     const genericFocus = (on) => {
         const existing = document.getElementById(FOCUS_STYLE_ID);
         if (existing) {
@@ -300,7 +300,7 @@ z-index: 2147483647 !important; background: #000 !important; object-fit: contain
         return true;
     };
 
-    /** 按 immersiveWanted 应用沉浸状态；站点播放器尚未加载时等待下一次重试 */
+    /** Press immersiveWanted to apply immersive state; wait for next retry while site player has not loaded yet */
     const applyImmersive = () => {
         if (site && typeof site.setImmersive === 'function') {
             return call('setImmersive', false, immersiveWanted);
@@ -308,7 +308,7 @@ z-index: 2147483647 !important; background: #000 !important; object-fit: contain
         return genericFocus(immersiveWanted);
     };
 
-    // ===== 心跳：重新查找视频、补报状态、重试沉浸、发现用户手动退出网页全屏 =====
+    // ===== Heartbeat: re-search for videos, report status, retry immersion, find that the user manually exits the web page full screen =====
 
     setInterval(() => {
         const video = findVideo();
@@ -325,7 +325,7 @@ z-index: 2147483647 !important; background: #000 !important; object-fit: contain
             if (now === true) {
                 immersiveConfirmed = true;
             } else if (now === false && immersiveConfirmed) {
-                // 进入过网页全屏后又退出了：用户在网页里按了 Esc 或点了按钮，尊重用户的选择
+                // After entering the web page in full screen and then exiting: the user pressed Esc or clicked a button on the web page, respect the user's choice
                 immersiveWanted = false;
                 immersiveConfirmed = false;
                 post({ type: 'event', name: 'immersiveExited' });
@@ -335,7 +335,7 @@ z-index: 2147483647 !important; background: #000 !important; object-fit: contain
         }
     }, 1000);
 
-    // ===== 输入框焦点：宿主据此进入交互模式，允许键盘输入 =====
+    // ===== Input box focus: The host enters interactive mode accordingly, allowing keyboard input =====
 
     const isEditable = (element) => !!element && (element.isContentEditable
         || element.tagName === 'TEXTAREA'
@@ -353,9 +353,9 @@ z-index: 2147483647 !important; background: #000 !important; object-fit: contain
         }
     }, true);
 
-    // ===== 命令 =====
+    // ===== Commands =====
 
-    /** 播放；被网站或自动播放策略拒绝时通知宿主 */
+    /** Play; notify host when rejected by website or autoplay policy */
     const playVideo = (video) => {
         try {
             const promise = video.play();
@@ -368,7 +368,7 @@ z-index: 2147483647 !important; background: #000 !important; object-fit: contain
         return ok();
     };
 
-    /** 切集：站点适配，否则使用页面的 rel=prev/next 链接 */
+    /** Cut set: site adaptation, otherwise use the rel=prev/next link of the page */
     const switchEpisode = (offset) => {
         const fromSite = call('switchEpisode', null, offset);
         if (fromSite) {
@@ -384,7 +384,7 @@ z-index: 2147483647 !important; background: #000 !important; object-fit: contain
 
     const videoCommands = ['play', 'pause', 'toggle', 'seekBy', 'seekTo', 'setRate', 'setVolume'];
 
-    /** 执行宿主命令，返回 { ok, reason } */
+    /** Execute the host command and return { ok, reason } */
     const exec = (command) => {
         const cmd = command && command.cmd;
         const value = Number(command && command.value) || 0;
@@ -478,7 +478,7 @@ z-index: 2147483647 !important; background: #000 !important; object-fit: contain
         writable: false,
     });
 
-    // ===== 初始化 =====
+    // ===== Initialization =====
 
     const init = () => {
         lastKey = (call('info', {}) || {}).videoKey || null;

@@ -14,37 +14,37 @@ using Newtonsoft.Json.Linq;
 
 namespace BetterGenshinImpact.ViewModel.Controls;
 
-/// <summary>字典只读预览项，保留完整原始字段供检查。</summary>
+/// <summary>Dictionary read-only preview item, retaining complete original fields for inspection. </summary>
 public sealed record AccountRecordsDictionaryEntry(string Name, string Details);
 
-/// <summary>公共目录只读；补充字典和来源字典支持外部编辑，补充字典可恢复预置分类。</summary>
+/// <summary>The public directory is read-only; the supplementary dictionary and source dictionary support external editing, and the supplementary dictionary can restore preset categories. </summary>
 public partial class AccountRecordsDictionaryViewModel : ObservableObject
 {
     private readonly string _path;
     private readonly InventoryCatalog _catalog;
-    /// <summary>由存储层提供恢复操作，视图模型不直接改写字典。</summary>
+    /// <summary>The storage layer provides recovery operations, and the view model does not directly rewrite the dictionary. </summary>
     private readonly Func<Task>? _restorePresetCategories;
     private AccountRecordsDictionaryEntry[] _entries = [];
-    /// <summary>窗口名称。</summary>
+    /// <summary>Window name. </summary>
     public string Title { get; }
-    /// <summary>公共目录不允许打开源文件编辑。</summary>
+    /// <summary>Public directories do not allow opening source files for editing. </summary>
     public bool CanEdit { get; }
-    /// <summary>仅补充字典显示初始值维护提醒。</summary>
+    /// <summary>Only supplementary dictionary displays initial value maintenance reminder. </summary>
     public bool IsSupplementaryDictionary { get; }
-    /// <summary>显式开启外部编辑入口。</summary>
+    /// <summary>Explicitly open the external editing entrance. </summary>
     [ObservableProperty] private bool _editingEnabled;
-    /// <summary>名称或原始字段搜索。</summary>
+    /// <summary>Name or original field search. </summary>
     [ObservableProperty] private string _searchText = "";
-    /// <summary>当前选中项。</summary>
+    /// <summary>The currently selected item. </summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(Details))] private AccountRecordsDictionaryEntry? _selected;
-    /// <summary>读取状态。</summary>
+    /// <summary>Read status. </summary>
     [ObservableProperty] private string _message = "";
-    /// <summary>过滤后的项目。</summary>
+    /// <summary>Filtered items. </summary>
     public ObservableCollection<AccountRecordsDictionaryEntry> Entries { get; } = [];
-    /// <summary>供复制的只读内容。</summary>
-    public string Details => Selected?.Details ?? "请选择条目。";
+    /// <summary>Read-only content for copying. </summary>
+    public string Details => Selected?.Details ?? "Please select an entry.";
 
-    /// <summary>固定文件与权限，避免通过界面修改公共目录。</summary>
+    /// <summary>Fix files and permissions to avoid modifying public directories through the interface. </summary>
     public AccountRecordsDictionaryViewModel(string title, string path, bool canEdit, InventoryCatalog catalog,
         bool isSupplementaryDictionary = false, Func<Task>? restorePresetCategories = null)
     {
@@ -53,49 +53,49 @@ public partial class AccountRecordsDictionaryViewModel : ObservableObject
         _restorePresetCategories = restorePresetCategories;
     }
 
-    /// <summary>确认后恢复预置分类，补回缺失项并保留用户新增条目。</summary>
+    /// <summary>After confirmation, the preset categories will be restored, missing items will be filled in, and user-added entries will be retained. </summary>
     [RelayCommand]
     private async Task RestorePresetCategories()
     {
         if (!CanEdit || !IsSupplementaryDictionary || !EditingEnabled || _restorePresetCategories == null) return;
-        if (await ThemedMessageBox.ShowAsync("将补回缺失的预置物品，并将它们的分类恢复为默认值。用户新增的其他条目会保留，库存数量不变。\n此字典由所有 UID 共用；原文件将保存为 .bak 备份。是否继续？",
-                "恢复预置分类", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+        if (await ThemedMessageBox.ShowAsync("Missing preset items will be replaced and their classification restored to default. Other items added by the user will be retained, and the inventory quantity will remain unchanged. \nThis dictionary is shared by all UIDs; the original file will be saved as a .bak backup. Continue?",
+                "Restore preset categories", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
         try
         {
             await AccountRecordsInteractionGate.Instance.ExecuteManualAsync(() => _restorePresetCategories());
             await Refresh();
         }
-        catch (Exception ex) { await ThemedMessageBox.ShowAsync(AccountRecordsErrorMessages.Describe(ex), "恢复预置分类", MessageBoxButton.OK); }
+        catch (Exception ex) { await ThemedMessageBox.ShowAsync(AccountRecordsErrorMessages.Describe(ex), "Restore preset categories", MessageBoxButton.OK); }
     }
 
-    /// <summary>查询变化时更新列表。</summary>
+    /// <summary>Update the list when the query changes. </summary>
     partial void OnSearchTextChanged(string value) => Filter();
 
-    /// <summary>重新载入外部编辑后的文件；公共目录仅读取物品名称与分类。</summary>
+    /// <summary>Reload externally edited files; the public directory only reads item names and categories. </summary>
     [RelayCommand]
     public async Task Refresh()
     {
         try
         {
             var entries = await Task.Run(() => !CanEdit
-                ? _catalog.Items.Select(pair => new AccountRecordsDictionaryEntry(pair.Key, $"名称：{pair.Key}\n分类：{pair.Value}")).ToArray()
+                ? _catalog.Items.Select(pair => new AccountRecordsDictionaryEntry(pair.Key, $"Name:{pair.Key}\nCategory:{pair.Value}")).ToArray()
                 : File.Exists(_path)
                     ? ReadDictionary().Properties().Select(property =>
                         new AccountRecordsDictionaryEntry(property.Name, property.Value.ToString(Formatting.Indented))).ToArray()
                     : []);
             _entries = entries.OrderBy(item => item.Name, StringComparer.CurrentCulture).ToArray();
             Filter();
-            Message = CanEdit && !File.Exists(_path) ? "字典文件尚未生成。" : $"共 {_entries.Length} 项。";
+            Message = CanEdit && !File.Exists(_path) ? "The dictionary file has not been generated yet." : $"Total {_entries.Length} items.";
         }
         catch (Exception ex)
         {
             _entries = [];
             Filter();
-            Message = $"读取失败：{AccountRecordsErrorMessages.Describe(ex)}";
+            Message = $"Read failed: {AccountRecordsErrorMessages.Describe(ex)}";
         }
     }
 
-    /// <summary>与库存读取使用相同校验，避免查看器接受存储层拒绝的字典。</summary>
+    /// <summary>Use the same validation as inventory reads to prevent the viewer from accepting dictionaries rejected by the storage layer. </summary>
     private JObject ReadDictionary()
     {
         var text = InventoryStore.NormalizeUserDictionary(_path, File.ReadAllText(_path));
@@ -103,7 +103,7 @@ public partial class AccountRecordsDictionaryViewModel : ObservableObject
         return JObject.Parse(text);
     }
 
-    /// <summary>保留选中条目并过滤，不修改实际字典。</summary>
+    /// <summary>Keep the selected entries and filter them without modifying the actual dictionary. </summary>
     private void Filter()
     {
         var name = Selected?.Name;
@@ -113,7 +113,7 @@ public partial class AccountRecordsDictionaryViewModel : ObservableObject
         Selected = Entries.FirstOrDefault(item => item.Name == name) ?? Entries.FirstOrDefault();
     }
 
-    /// <summary>只允许补充字典与来源 JSON 交给默认编辑程序。</summary>
+    /// <summary>Only allows supplementary dictionaries with source JSON passed to the default editor. </summary>
     [RelayCommand]
     private async Task OpenSource()
     {
@@ -122,11 +122,11 @@ public partial class AccountRecordsDictionaryViewModel : ObservableObject
         {
             await AccountRecordsInteractionGate.Instance.ExecuteManualAsync(() =>
             {
-                if (!File.Exists(_path)) throw new FileNotFoundException("字典文件尚未生成。", _path);
+                if (!File.Exists(_path)) throw new FileNotFoundException("The dictionary file has not been generated yet.", _path);
                 using var process = Process.Start(new ProcessStartInfo(_path) { UseShellExecute = true });
                 return Task.CompletedTask;
             });
         }
-        catch (Exception ex) { await ThemedMessageBox.ShowAsync(AccountRecordsErrorMessages.Describe(ex), "打开源文件", MessageBoxButton.OK); }
+        catch (Exception ex) { await ThemedMessageBox.ShowAsync(AccountRecordsErrorMessages.Describe(ex), "Open source file", MessageBoxButton.OK); }
     }
 }

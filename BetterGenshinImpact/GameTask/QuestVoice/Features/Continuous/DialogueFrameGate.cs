@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -10,34 +10,34 @@ using BetterGenshinImpact.GameTask.QuestVoice.Core.Configuration;
 using BetterGenshinImpact.GameTask.QuestVoice.Core.Continuous;
 using BetterGenshinImpact.GameTask.QuestVoice.Core.Ocr;
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Continuous;
-/// <summary>FrameGateDecision：原神自动配音的业务类型。</summary>
+/// <summary>FrameGateDecision: Genshin Impact’s automatic dubbing business type. </summary>
 public sealed record FrameGateDecision(bool Invalidate, bool Leave, bool Recognize, string Reason);
-/// <summary>DialogueFrameGate：原神自动配音的业务类型。</summary>
+/// <summary>DialogueFrameGate: Genshin Impact’s automatic dubbing business type. </summary>
 public sealed class DialogueFrameGate
 {
-    /// <summary>当前实例采用的配置快照。</summary>
+    /// <summary>The configuration snapshot used by the current instance. </summary>
     private readonly ContinuousSettings _settings;
-    /// <summary>用于稳定性比较的锚定墨迹签名。</summary>
+    /// <summary>Anchored ink signature for stability comparison. </summary>
     private ContinuousFrameSignature? _anchor;
-    /// <summary>最近接受的单调帧序号。</summary>
+    /// <summary>The most recently accepted monotonic frame number. </summary>
     private long _lastSequence = -1;
-    /// <summary>保存 _lastAt, _anchorAt, _absentAt, _lastOcrAt 对应的本轮状态或配置，不跨会话复用。</summary>
+    /// <summary>Save the current round status or configuration corresponding to _lastAt, _anchorAt, _absentAt, _lastOcrAt and not reuse across sessions. </summary>
     private TimeSpan? _lastAt, _anchorAt, _absentAt, _lastOcrAt;
-    /// <summary>当前锚定签名连续出现的帧数。</summary>
+    /// <summary>The number of frames in which the current anchor signature appears continuously. </summary>
     private int _frames;
-    /// <summary>标记本轮是否已经发出离开对白通知。</summary>
+    /// <summary> Marks whether the leaving dialogue notification has been issued this round. </summary>
     private bool _left;
-    /// <summary>主界面正向证据的连续起点与帧数；不把缺失对白当作退出证据。</summary>
+    /// <summary>The continuous starting point and frame number of positive evidence on the main interface; missing dialogue is not regarded as exit evidence. </summary>
     private TimeSpan? _exitAt;
-    /// <summary>连续观察到主界面且未选中对白的次数。</summary>
+    /// <summary>The number of times the main interface has been observed continuously with no dialogue selected. </summary>
     private int _exitFrames;
-    /// <summary>持续不确定场景的有界宽限，超时原因与可信退出明确区分。</summary>
+    /// <summary>Bounded grace for persistent uncertainty scenarios, with clear distinction between timeout reasons and trusted exits. </summary>
     private const int UncertainSceneTimeoutMilliseconds = 30_000;
-    /// <summary>Stable：当前业务对象的配置、身份或状态值。</summary>
+    /// <summary>Stable: The configuration, identity, or status value of the current business object. </summary>
     public bool Stable { get; private set; }
-    /// <summary>建立 DialogueFrameGate 的业务依赖与初始状态。</summary>
+    /// <summary>Establish the business dependencies and initial state of DialogueFrameGate. </summary>
     public DialogueFrameGate(ContinuousSettings settings) { ContinuousSettingsLoader.Validate(settings); _settings = settings; }
-    /// <summary>对单调到达的帧判断改变、稳定、复查与离开对白。</summary>
+    /// <summary> Judge changing, stabilizing, reviewing and leaving dialogue for monotonic arriving frames. </summary>
     public FrameGateDecision Observe(ContinuousFrameSnapshot frame, ContinuousFrameInspection inspection)
     {
         if (frame.Sequence <= _lastSequence || frame.ObservedAt <= _lastAt)
@@ -73,11 +73,11 @@ public sealed class DialogueFrameGate
         if (recognize) _lastOcrAt = frame.ObservedAt;
         return new(changed || gap, false, recognize, gap ? "ObservationGap" : changed ? "VisualChange" : recognize ? "StableOrRecheck" : "StabilizingOrUnchanged");
     }
-    /// <summary>重置视觉锚点及稳定状态。</summary>
+    /// <summary>Reset visual anchor point and stable state. </summary>
     public void Reset() { ResetStability(); _exitAt = null; _exitFrames = 0; }
-    /// <summary>未选中时只重置文字稳定性，连续可信退出证据由Observe单独维护。</summary>
+    /// <summary>When not selected, only the text stability is reset, and the continuous credible exit evidence is maintained solely by Observe. </summary>
     private void ResetStability() { _anchor = null; _anchorAt = null; _frames = 0; _lastOcrAt = null; Stable = false; }
-    /// <summary>按实际墨迹占用量计算签名差异。</summary>
+    /// <summary>Calculate signature difference based on actual ink usage. </summary>
     public static double Difference(ContinuousFrameSignature first, ContinuousFrameSignature second)
     {
         if (first.Identity != second.Identity || first.Regions.Count != second.Regions.Count) return 1;

@@ -21,26 +21,26 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.View;
 
 /// <summary>
-/// 引导式跟弹的置顶覆盖窗口。
+/// Top-level overlay window for guided follow-up.
 ///
-/// 窗口贴在游戏画面上、本身点击穿透（不抢游戏鼠标与焦点），只在画面上画引导圈：
-/// 本段要按的琴键上套一个高饱和亮色的圈（锚圈停在琴键边缘不动、一圈涟漪往外扩散提示「该按了」）——
-/// 圈的位置直接照原神演奏界面的真实琴键算（见 <see cref="MusicKeyLayout"/>），
-/// 不再自己画一块提示板（用户明确要求「在原神的演奏按键上面加提示」）。
-/// 判定由 <see cref="MusicGuidedSession"/> 直接读真实键盘事件完成，本窗口只负责显示。
+/// The window is attached to the game screen and clicked through (without grabbing the game mouse and focus), and only a guide circle is drawn on the screen:
+/// A highly saturated bright-colored circle is placed on the key to be pressed in this section (the anchor circle stops at the edge of the key, and a circle of ripples spreads outward to indicate "it's time to press")——
+/// The position of the circle is calculated directly according to the real keys on the Genshin Impact performance interface (see <see cref="MusicKeyLayout"/>).
+/// No longer draw a prompt board by yourself (the user explicitly requested "add prompts on Genshin Impact's performance keys").
+/// The judgment is completed by <see cref="MusicGuidedSession"/> directly reading the real keyboard event, and this window is only responsible for display.
 ///
-/// 覆盖层拿不到键盘焦点，所以所有「按键」都用异步键状态轮询：Esc 退出，
-/// Ctrl + 方向键等现场微调引导圈位置（微调结果自动写回配置）。
+/// The overlay cannot get keyboard focus, so all "key presses" use asynchronous key status polling: Esc to exit,
+/// Use Ctrl + arrow keys to fine-tune the position of the guide circle on-site (the fine-tuning results are automatically written back to the configuration).
 /// </summary>
 public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
 {
-    /// <summary>引导圈涟漪从贴住琴键到扩散消失一轮的时间</summary>
+    /// <summary>The time from when the guide circle ripples stick to the keys to when they spread and disappear</summary>
     private static readonly TimeSpan ContractionPeriod = TimeSpan.FromMilliseconds(1500);
 
-    /// <summary>按错时的红闪时间</summary>
+    /// <summary>The red flashing time when the wrong button is pressed</summary>
     private static readonly TimeSpan ErrorFlashDuration = TimeSpan.FromMilliseconds(420);
 
-    /// <summary>现场微调的按键（虚拟键码；覆盖层用 GetAsyncKeyState 轮询，不能用 WPF 键盘事件）</summary>
+    /// <summary>On-site fine-tuned keys (virtual key codes; the overlay uses GetAsyncKeyState polling, WPF keyboard events cannot be used) </summary>
     private const int VkControl = 0x11;
     private const int VkShift = 0x10;
     private const int VkReturn = 0x0D;
@@ -58,7 +58,7 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
     private const int VkOem6 = 0xDD;
     private const int VkR = 0x52;
 
-    private const string DefaultHint = "照着圈起来的琴键弹，整段弹对后自动显示下一段";
+    private const string DefaultHint = "Play according to the circled keys, and after playing the whole section correctly, the next section will be automatically displayed.";
 
     private const uint SwpNoSize = 0x0001;
     private const uint SwpNoMove = 0x0002;
@@ -74,19 +74,19 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
     private static readonly Brush ErrorBrush = new SolidColorBrush(Color.FromRgb(0xFF, 0x3B, 0x30));
     private static readonly Brush HintBrush = new SolidColorBrush(Color.FromArgb(0x99, 0xFF, 0xFF, 0xFF));
 
-    /// <summary>待按：高饱和青色，套在米白色的琴键按钮上最跳</summary>
+    /// <summary>Waiting to press: Highly saturated cyan, the most popular color on the off-white keyboard buttons </summary>
     private static readonly Brush PendingRingBrush = new SolidColorBrush(Color.FromRgb(0x00, 0xC8, 0xFF));
 
-    /// <summary>和弦里已经按住、但这次按键还没按全：亮金色，和青色的「待按」区分度最大</summary>
+    /// <summary>The chord has been held down, but this time the keys have not been pressed all the way: bright gold, the most distinguishable from the cyan "to be pressed" </summary>
     private static readonly Brush HeldRingBrush = new SolidColorBrush(Color.FromRgb(0xFF, 0xB3, 0x00));
 
-    /// <summary>这次按键已经弹对</summary>
+    /// <summary>This time the key has been played correctly </summary>
     private static readonly Brush SatisfiedRingBrush = new SolidColorBrush(Color.FromRgb(0x3D, 0xDC, 0x84));
 
-    /// <summary>按错时闪的红色</summary>
+    /// <summary> Flashing red when pressed incorrectly </summary>
     private static readonly Brush ErrorRingBrush = new SolidColorBrush(Color.FromRgb(0xFF, 0x3B, 0x30));
 
-    /// <summary>引导圈底下的深色描边：亮色圈压在米白琴键或天空亮处也不会糊掉</summary>
+    /// <summary>The dark stroke under the guide circle: the bright circle will not blur when pressed on the off-white piano keys or the bright part of the sky</summary>
     private static readonly Brush RingHaloBrush = new SolidColorBrush(Color.FromArgb(0xCC, 0x00, 0x1B, 0x2E));
 
     private static readonly Brush ChipPendingBrush = new SolidColorBrush(Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF));
@@ -113,12 +113,12 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
     private bool _isPumping;
     private MusicGuidedSession? _session;
 
-    /// <summary>游戏是否在前台的查询间隔（毫秒）</summary>
+    /// <summary>Query interval (milliseconds) whether the game is in the foreground </summary>
     private const int GameActiveCheckInterval = 250;
 
     /// <summary>
-    /// 「游戏是否在前台」的缓存时刻：覆盖层每 16ms 刷一帧，而查一次进程名要毫秒级，
-    /// 每帧都查不值当，所以 <see cref="IsGameActive"/> 把结果缓存 <see cref="GameActiveCheckInterval"/> 毫秒。
+    /// The cache time of "whether the game is in the foreground": the overlay refreshes a frame every 16ms, and it takes milliseconds to check the process name.
+    /// It's not worth checking every frame, so <see cref="IsGameActive"/> caches the results for <see cref="GameActiveCheckInterval"/> milliseconds.
     /// </summary>
     private long _gameActiveCheckedAt;
 
@@ -148,11 +148,11 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
         Closed += OnClosed;
     }
 
-    /// <summary>点右上角 ✕ 时触发（窗口是点击穿透的，通常用 Esc 退出）</summary>
+    /// <summary>Triggered when ✕ is clicked in the upper right corner (the window is click-through, usually exit with Esc) </summary>
     public event Action? ExitRequested;
 
     /// <summary>
-    /// 关联的引导会话：窗口尺寸变化时由渲染帧驱动会话重新换算键位位置。
+    /// Associated boot session: The rendering frame drives the session to rescale key positions when the window size changes.
     /// </summary>
     public MusicGuidedSession? Session
     {
@@ -161,25 +161,25 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
     }
 
     /// <summary>
-    /// 键位参数（与引导会话共用同一个配置实例）。
-    /// 现场微调改的就是这份配置，改完立刻让会话按新参数重画，并自动写回配置文件。
+    /// Key parameters (shares the same configuration instance as the boot session).
+    /// On-site fine-tuning changes this configuration. After the change, the session is immediately redrawn according to the new parameters and the configuration file is automatically written back.
     /// </summary>
     public MusicGuidedKeyLayoutConfig? KeyLayout { get; set; }
 
     /// <summary>
-    /// 判断游戏是否在前台，由创建方按当前运行环境提供；未设置时按前台窗口的进程名判断。
+    /// Determine whether the game is in the foreground, provided by the creator according to the current running environment; when not set, judge according to the process name of the foreground window.
     /// </summary>
     public Func<bool>? IsGameForeground { get; set; }
 
     /// <summary>
-    /// 已经贴住游戏窗口（Show() 之后 IsLoaded 不会同步变 true，所以只看句柄）。
+    /// The game window has been pasted (IsLoaded will not change to true synchronously after Show(), so only the handle is looked at).
     /// </summary>
     public bool IsAttached => _gameHandle != 0 && !_isClosing;
 
     public (double Width, double Height) CanvasSize
         => (Math.Max(1, OverlayCanvas.ActualWidth), Math.Max(1, OverlayCanvas.ActualHeight));
 
-    /// <summary>画面高度相对 1080P 的缩放比（引导圈参数都是 1080P 基准）</summary>
+    /// <summary>Scale ratio of screen height relative to 1080P (guiding circle parameters are all 1080P benchmark) </summary>
     private double LayoutScale
     {
         get
@@ -190,7 +190,7 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
     }
 
     /// <summary>
-    /// 打开窗口并把它贴到游戏窗口上。
+    /// Open the window and paste it over the game window.
     /// </summary>
     public bool Attach(nint gameHandle)
     {
@@ -216,7 +216,7 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
     }
 
     /// <summary>
-    /// 引导会话在键盘钩子线程 / 启动线程上回调，这些方法会碰 WPF 元素，统一转到 UI 线程。
+    /// The boot session is called back on the keyboard hook thread/startup thread. These methods will touch WPF elements and be transferred to the UI thread uniformly.
     /// </summary>
     private void OnUiThread(Action action)
     {
@@ -279,12 +279,12 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
         }
 
         SegmentText.Text = total <= 0
-            ? "本段键位"
-            : $"第 {index + 1} / {total} 段 · 本段 {presses.Count} 次按键";
+            ? "Keys in this section"
+            : $"No.{index + 1} / {total}paragraph · this paragraph{presses.Count}key press";
         TrackText.Text = trackName;
         UnmappedText.Text = missing.Count == 0
             ? string.Empty
-            : $"当前乐器没有这些键：{string.Join(' ', missing)}";
+            : $"The current instrument does not have these keys: {string.Join(' ', missing)}";
         UnmappedText.Visibility = missing.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
 
         RefreshChips(_segmentPresses);
@@ -300,9 +300,9 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
     }
 
     /// <summary>
-    /// 段内进度变化：状态面板给已弹完的按键打勾，画面上的引导圈换成
-    /// 「已弹完（绿、缩小变淡）／已按下（亮金、停在琴键上呼吸）／待按（青色锚圈 + 往外扩散的涟漪）」。
-    /// 每次都按当前状态整体重算，所以按错清空本段之后也能正确回到「待按」。
+    /// Changes in progress within a segment: The status panel ticks the keys that have been played, and the guide circle on the screen is replaced by
+    /// "Has been played (green, shrinks and fades)/has been pressed (bright gold, stops on the keys to breathe)/waiting to be pressed (cyan anchor ring + spreading ripples)".
+    /// The entire process is recalculated based on the current state every time, so if you press the wrong button and clear the section, you can correctly return to "waiting".
     /// </summary>
     private void ApplyProgress(IReadOnlyList<int> satisfiedPressIndices, IReadOnlyList<char> heldKeys)
     {
@@ -333,7 +333,7 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
             var order = FindCurrentOrder(visual.Key, satisfied);
             if (order < 0)
             {
-                // 这个键所参与的那次按键已经弹完了：留一个缩小的绿圈表示「按过了」
+                // The key that this key participated in has been played: a shrinking green circle is left to indicate "pressed"
                 visual.SetSatisfied();
             }
             else if (held != null && held.Contains(visual.Key))
@@ -361,8 +361,8 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
 
         HintText.Foreground = ErrorBrush;
         HintText.Text = string.IsNullOrEmpty(wrongKeys)
-            ? "按错了，本段重新来一次"
-            : $"按错（{wrongKeys}），本段重新来一次";
+            ? "I pressed the wrong button, please try this section again."
+            : $"If you press the wrong button ({wrongKeys}), try this section again.";
 
         foreach (var chip in _chips)
         {
@@ -385,7 +385,7 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
         ScheduleHintRestore();
     }
 
-    /// <summary>玩家抢拍（段内顺序不对）：不清段、不报错，只提示当前该按的是哪一次按键</summary>
+    /// <summary>Player grabs the shot (incorrect order within the segment): unclear segment, no error, only prompts which button to press currently </summary>
     public void UpdateOrderHint(string expectedKeys)
     {
         OnUiThread(() => UpdateOrderHintCore(expectedKeys));
@@ -399,8 +399,8 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
         }
 
         ShowTransientHint(HeldRingBrush, string.IsNullOrEmpty(expectedKeys)
-            ? "按顺序弹：先弹前面还没弹完的那次按键"
-            : $"按顺序弹：先按 {expectedKeys}");
+            ? "Play in order: Play the previously unfinished key first."
+            : $"Play in order: press {expectedKeys} first");
     }
 
     public void UpdateCompleted(string trackName)
@@ -417,8 +417,8 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
 
         HintText.Foreground = SatisfiedBrush;
         HintText.Text = string.IsNullOrEmpty(trackName)
-            ? "整首曲子都弹完了！"
-            : $"《{trackName}》整首都弹完了！";
+            ? "The whole song has been played!"
+            : $"'{trackName}' has been played in its entirety!";
 
         ClearRings();
     }
@@ -428,7 +428,7 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
         OnUiThread(() => UpdateStoppedCore(reason));
     }
 
-    /// <summary>显示键位来源（自动识别到的分辨率/参数，或回退到配置参数的原因）</summary>
+    /// <summary>Display key source (resolution/parameter automatically recognized, or reason for falling back to configuration parameters) </summary>
     public void UpdateDetection(string text)
     {
         OnUiThread(() => UpdateDetectionCore(text));
@@ -452,7 +452,7 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
         }
 
         HintText.Foreground = HintBrush;
-        HintText.Text = string.IsNullOrEmpty(reason) ? "引导式跟弹已结束" : $"引导式跟弹已结束：{reason}";
+        HintText.Text = string.IsNullOrEmpty(reason) ? "Guided follow-up has ended" : $"Guided follow-up has ended: {reason}";
 
         ClearRings();
     }
@@ -476,7 +476,7 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
     }
 
     /// <summary>
-    /// 找出这个键「还没弹完」的那次按键的段内序号；都弹完了（或本段里没有这个键）返回 -1。
+    /// Find the sequence number of the key in the segment that "has not yet been played" for this key; when the key has been played (or there is no such key in this segment), -1 is returned.
     /// </summary>
     private int FindCurrentOrder(char key, HashSet<int> satisfied)
     {
@@ -502,7 +502,7 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
     }
 
     /// <summary>
-    /// 按当前段落（以及现场微调后的位置）重建引导圈：本段要按的每个键一个圈。
+    /// Rebuild the guidance circle according to the current paragraph (and the position after fine-tuning in the field): one circle for each key to be pressed in this paragraph.
     /// </summary>
     private void RebuildRings(IReadOnlyDictionary<char, GuidedKeyPosition> positions)
     {
@@ -513,7 +513,7 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
         {
             if (!positions.TryGetValue(key, out var position))
             {
-                // 当前乐器没有这个键：不画圈，由状态面板里的提示列出来
+                // The current instrument does not have this key: no circle is drawn, and it is listed by the prompt in the status panel.
                 continue;
             }
 
@@ -524,7 +524,7 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
     }
 
     /// <summary>
-    /// 把窗口贴到游戏客户区上（与 HtmlMaskWindow 的定位方式一致）。
+    /// Paste the window to the game client area (consistent with the positioning method of HtmlMaskWindow).
     /// </summary>
     private void UpdateBounds()
     {
@@ -550,7 +550,7 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
     }
 
     /// <summary>
-    /// 游戏窗口被移动 / 缩放时跟随，并保证自己始终在最上层。
+    /// The game window follows when it is moved/zoomed and ensures that it is always on top.
     /// </summary>
     private void FollowGameWindow()
     {
@@ -581,8 +581,8 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
     }
 
     /// <summary>
-    /// 点击穿透 + 永不抢焦点：不接收鼠标，激活时也不会把游戏窗口顶下去
-    /// （用户要求「进入演奏后自动回到游戏界面」，覆盖层自己不能抢走前台）。
+    /// Click penetration + never grab focus: does not accept the mouse, and will not push the game window down when activated.
+    /// (The user requested "automatically return to the game interface after entering the performance", and the overlay itself cannot steal the front desk).
     /// </summary>
     public void SetClickThrough(bool enabled)
     {
@@ -611,7 +611,7 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
     }
 
     /// <summary>
-    /// 面板宽度按窗口宽度收窄，避免在窄游戏窗口里溢出。
+    /// The panel width is narrowed by the window width to avoid overflowing in narrow game windows.
     /// </summary>
     private void FitStatusPanel()
     {
@@ -644,10 +644,10 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
     }
 
     /// <summary>
-    /// 游戏是否在前台（结果缓存 <see cref="GameActiveCheckInterval"/> 毫秒，避免每帧查一次进程名）。
+    /// Whether the game is in the foreground (results are cached for <see cref="GameActiveCheckInterval"/> milliseconds to avoid looking up the process name every frame).
     ///
-    /// 覆盖层是置顶且点击穿透的，玩家随时可能切到别的程序；这时按下的 Esc / Ctrl 组合键都不该
-    /// 作用到引导会话上，否则在别处关个对话框就把整个跟弹会话退掉了。
+    /// The overlay is on top and can be clicked through. Players may switch to other programs at any time; the Esc/Ctrl key combination pressed at this time should not be used.
+    /// It applies to the boot session, otherwise closing a dialog box elsewhere will abort the entire boot session.
     /// </summary>
     private bool IsGameActive()
     {
@@ -663,7 +663,7 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
     }
 
     /// <summary>
-    /// 每帧刷新：让每个待按的键上的锚圈呼吸、涟漪往外扩散淡出。
+    /// Refresh every frame: Let the anchor circle on each key to be pressed breathe, and the ripples spread outward and fade out.
     /// </summary>
     private void RenderFrame()
     {
@@ -672,8 +672,8 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
             return;
         }
 
-        // 窗口是点击穿透的、拿不到键盘焦点，所以用异步键状态检测来支持 Esc 退出与现场微调。
-        // 只在游戏处于前台时才认这些热键：切到别的程序后按 Esc / Ctrl 不该影响引导会话。
+        // The window is click-through and cannot get keyboard focus, so asynchronous key status detection is used to support Esc exit and on-site fine-tuning.
+        // These hotkeys are only recognized when the game is in the foreground: pressing Esc / Ctrl after switching to another program should not affect the boot session.
         var gameActive = IsGameActive();
         if (gameActive && IsKeyDown((int)User32.VK.VK_ESCAPE))
         {
@@ -690,7 +690,7 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
 
         PollCalibration(gameActive);
 
-        // 游戏窗口在会话进行中被移动 / 缩放时，让会话把键位重新算一遍。
+        // Let the session recalculate keystrokes when the game window is moved/scaled during the session.
         PumpSession();
 
         if (_keys.Count == 0)
@@ -709,7 +709,7 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
     }
 
     /// <summary>
-    /// 画布尺寸变化时让会话重新换算键位；会话回调本窗口，加个重入保护。
+    /// Let the session recalculate key positions when the canvas size changes; the session calls back to this window and adds reentrancy protection.
     /// </summary>
     private void PumpSession()
     {
@@ -730,8 +730,8 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
     }
 
     /// <summary>
-    /// 现场微调引导圈位置：按住 Ctrl 再按方向键 / [ ] / , . / PgUp PgDn。
-    /// 只有「游戏在前台 + 按住 Ctrl」才响应，避免正常弹奏或切到别的程序时误触把键位改跑。
+    /// Fine-tune the position of the guidance circle on the spot: hold down Ctrl and press the direction keys / [ ] / , . / PgUp PgDn.
+    /// It only responds when "the game is in the foreground + hold down Ctrl" to avoid accidentally changing the key position when playing normally or switching to other programs.
     /// </summary>
     private void PollCalibration(bool gameActive)
     {
@@ -742,8 +742,8 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
 
         if (!gameActive || !IsKeyDown(VkControl))
         {
-            // 不在游戏前台、或者 Ctrl 一松开就清掉按键记录，
-            // 避免下次按下被当成「还按着」而漏掉一次微调
+            // Not in the foreground of the game, or the keystroke history is cleared as soon as Ctrl is released.
+            // Avoid the next press being treated as "still pressed" and missing a fine adjustment
             if (_downKeys.Count > 0)
             {
                 _downKeys.Clear();
@@ -834,7 +834,7 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
         }
         else if (PressedOnce(VkR))
         {
-            // Ctrl+R：重新从游戏画面里识别琴键的实际位置（换分辨率、改窗口大小之后不用重开）
+            // Ctrl+R: Re-identify the actual position of the keys from the game screen (no need to reopen after changing resolution or window size)
             RedetectKeys();
         }
         else if (PressedOnce(VkReturn))
@@ -844,11 +844,11 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
     }
 
     /// <summary>
-    /// 重新识别键位：会话会先把覆盖层从屏幕上撤下来（免得把引导圈自己截进去），
-    /// 抓一帧游戏画面重新量，量到就写回键位参数并立刻重画。
+    /// Re-recognize key positions: The session will first remove the overlay from the screen (so as not to cut the guide circle itself),
+    /// Capture a frame of the game screen and re-measure it. When the measurement is completed, write back the key parameters and redraw immediately.
     ///
-    /// 抓帧与识别在会话里被放到后台线程（见 <see cref="MusicGuidedSession.RedetectKeysAsync"/>）：
-    /// 这里是键盘钩子回调所在的 UI 线程，同步等着识别完成会把按键回调堵住，也会把覆盖层的定时器卡住。
+    /// Frame capture and recognition are placed on background threads in the session (see <see cref="MusicGuidedSession.RedetectKeysAsync"/>):
+    /// This is the UI thread where the keyboard hook callback is located. Synchronously waiting for the recognition to be completed will block the key callback and also block the overlay timer.
     /// </summary>
     private async void RedetectKeys()
     {
@@ -863,13 +863,13 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
             if (!await _session.RedetectKeysAsync())
             {
                 HintText.Foreground = HintBrush;
-                HintText.Text = "没能从画面里认出琴键，仍按当前参数画圈";
+                HintText.Text = "I couldn't recognize the keys on the screen, so I still circled the current parameters.";
                 ScheduleHintRestore();
             }
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"重新识别键位失败：{ex}");
+            Debug.WriteLine($"Failed to re-recognize keys: {ex}");
         }
         finally
         {
@@ -878,9 +878,9 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
     }
 
     /// <summary>
-    /// 微调生效：让会话按新参数重算位置并重画当前段（圈立刻跟着走），
-    /// 并把当前数值显示在状态面板上。布局配置是 ObservableObject，
-    /// 它的属性变更会被全局配置追踪器捕获并自动保存到 config.json。
+    /// Fine-tuning takes effect: Let the session recalculate the position according to the new parameters and redraw the current segment (the circle will follow immediately),
+    /// And display the current value on the status panel. The layout configuration is an ObservableObject,
+    /// Its property changes are captured by the global configuration tracker and automatically saved to config.json.
     /// </summary>
     private void ApplyCalibration()
     {
@@ -889,8 +889,8 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
             return;
         }
 
-        // 记下「这套数字是玩家自己调的」：下次开始引导就不要再自动识别把它们覆盖掉
-        // （用户要求：手动微调保存后，下次打开还是上次调好的位置）。
+        // Make a note of "This set of numbers was adjusted by the player himself": next time you start booting, don't automatically recognize and overwrite them.
+        // (User requirement: After manual fine-tuning is saved, the next time you open it, it will still be the position you adjusted last time).
         if (KeyLayout != null)
         {
             KeyLayout.ManualCalibrated = true;
@@ -917,11 +917,11 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
             return;
         }
 
-        ShowTransientHint(AccentBrush, $"键位：X {layout.BaseX:0}  Y {layout.BaseY:0} · 键距 {layout.ColumnSpacing:0} · "
-                                       + $"排距 {layout.RowSpacing:0} · 缩进 {layout.RowIndent:0} · 圈 {layout.RingRadius:0}（已自动保存，下次打开沿用）");
+        ShowTransientHint(AccentBrush, $"Key position: X {layout.BaseX:0} Y {layout.BaseY:0} · Bond distance {layout.ColumnSpacing:0} ·"
+                                       + $"Spacing {layout.RowSpacing:0} · Indent {layout.RowIndent:0} · Circle {layout.RingRadius:0} (It has been automatically saved and will be used next time you open it)");
     }
 
-    /// <summary>在提示行上显示一句话，几秒后自动恢复成默认提示</summary>
+    /// <summary>Display a sentence on the prompt line and automatically restore to the default prompt after a few seconds</summary>
     private void ShowTransientHint(Brush brush, string text)
     {
         HintText.Foreground = brush;
@@ -947,11 +947,11 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
         return timer;
     }
 
-    /// <summary>异步键状态：这个键现在按着吗</summary>
+    /// <summary>Asynchronous key status: Is this key pressed now</summary>
     private static bool IsKeyDown(int virtualKey)
         => (User32.GetAsyncKeyState(virtualKey) & 0x8000) != 0;
 
-    /// <summary>只在「刚按下」的那一帧返回 true（长按不会连续触发）</summary>
+    /// <summary> Only returns true in the frame "just pressed" (long press will not trigger continuously) </summary>
     private bool PressedOnce(int virtualKey)
     {
         if (!IsKeyDown(virtualKey))
@@ -963,42 +963,42 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
         return _downKeys.Add(virtualKey);
     }
 
-    /// <summary>引导圈的四种状态</summary>
+    /// <summary>The four states of the guidance circle</summary>
     private enum KeyState
     {
-        /// <summary>不在本段里</summary>
+        /// <summary>Not in this paragraph</summary>
         Idle,
 
-        /// <summary>本段要按，还没按</summary>
+        /// <summary>I need to press this paragraph, but I haven’t pressed it yet</summary>
         Pending,
 
-        /// <summary>和弦里已经按住，但这次按键还没按全</summary>
+        /// The <summary> chord has been held down, but this time the key has not been pressed all the way </summary>
         Held,
 
-        /// <summary>这一次按键已经弹对</summary>
+        /// <summary>This time the key has been played correctly </summary>
         Satisfied
     }
 
     /// <summary>
-    /// 一个引导圈 = 套在琴键边缘上的「锚圈」+ 一圈向外扩散的涟漪。
+    /// A guide ring = an "anchor ring" that fits around the edge of the key + a circle of ripples that spreads outward.
     ///
-    /// 锚圈不做收缩动画：它就停在琴键边缘上（半径 = 实测的琴键按钮半径），随时都能看出有没有套准，
-    /// 不会出现「圈缩到一半、看不出到底该套哪」的情况；「该按了」由从锚圈往外扩散淡出的涟漪表达。
-    /// 锚圈是深色描边 + 高饱和亮色细环两层，压在米白琴键上也够显眼。
+    /// The anchor ring does not perform shrinking animation: it stops on the edge of the key (radius = measured key button radius), and you can see whether there is registration at any time.
+    /// There will be no situation where "the circle shrinks to half and you can't see where to put it"; "it's time to press" is expressed by the ripples that spread out and fade out from the anchor circle.
+    /// The anchor ring is made of two layers of dark strokes and high-saturation bright-color thin rings, which are conspicuous even when pressed against the off-white keys.
     ///
-    /// 圈在最下方留了一个缺口（<see cref="GapHalfAngle"/>）：原神琴键按钮的底部压着唱名
-    /// （do / re / mi …）和键位字母块，整圆会从它们上面划过去，留出口之后圈只贴着按钮的边缘，
-    /// 挡住了键位就看不清该按哪个了。
+    /// The circle leaves a gap (<see cref="GapHalfAngle"/>) at the bottom: the bottom of the Genshin Impact key button presses the roll call
+    /// (do / re / mi...) and key letter blocks, the full circle will be drawn across them, leaving an opening and the circle will only stick to the edge of the button.
+    /// If the keys are blocked, you can't see which one to press.
     /// </summary>
     private sealed class KeyVisual
     {
-        /// <summary>底部缺口半角（度）：不画的部分 = 正下方 ± 这个角度</summary>
+        /// <summary>Bottom notch half angle (degree): The part not drawn = directly below ± this angle</summary>
         private const double GapHalfAngle = 45d;
 
-        /// <summary>锚圈：深色描边 + 亮色细环（始终停在琴键边缘）</summary>
+        /// <summary>Anchor ring: dark stroke + bright thin ring (always stop at the edge of the key) </summary>
         private readonly List<RingShape> _anchor = [];
 
-        /// <summary>涟漪：从锚圈往外扩散淡出的亮色圈</summary>
+        /// <summary>Ripples: A bright circle of color spreading out from the anchor circle</summary>
         private readonly List<RingShape> _ripple = [];
 
         private readonly ScaleTransform _anchorScale = new(1, 1);
@@ -1080,7 +1080,7 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
             Root.Opacity = 1;
         }
 
-        /// <summary>按当前状态设置静态外观（不参与呼吸动画）</summary>
+        /// <summary>Set a static appearance according to the current state (do not participate in breathing animation) </summary>
         private void Repaint()
         {
             if (_state == KeyState.Idle)
@@ -1097,7 +1097,7 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
                 _ => PendingRingBrush
             });
 
-            // 已弹完：整圈缩小变淡，留个「按过了」的痕迹（绿色的淡淡一小圈）
+            // Finished playing: The entire circle shrinks and fades, leaving a trace of "clicked" (a small green faint circle)
             var done = _state == KeyState.Satisfied;
             var scale = done ? 0.62 : 1d;
             _anchorScale.ScaleX = _anchorScale.ScaleY = scale;
@@ -1107,8 +1107,8 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
         }
 
         /// <summary>
-        /// 每帧刷新。待按时锚圈原地轻轻呼吸、涟漪从锚圈往外扩散淡出；按住后锚圈呼吸、涟漪收起；
-        /// 红闪期间做一次心跳式脉冲。
+        /// Refreshed every frame. When pressed, the anchor ring breathes gently in place, and the ripples spread out from the anchor ring and fade out; press and hold the anchor ring to breathe, and the ripples shrink;
+        /// Make a heartbeat pulse during the red flash.
         /// </summary>
         public void Render(double phase, long now)
         {
@@ -1139,14 +1139,14 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
 
             if (_state == KeyState.Held)
             {
-                // 已经按住：锚圈原地呼吸，不再往外扩散（等这一组和弦按全）
+                // Already pressed: the anchor circle breathes in place and no longer spreads outward (wait for this set of chords to be pressed completely)
                 _anchorScale.ScaleX = _anchorScale.ScaleY = 1 + 0.03 * Math.Sin(phase * 4 * Math.PI);
                 SetLayerOpacity(_anchor, 1);
                 SetLayerOpacity(_ripple, 0);
                 return;
             }
 
-            // 待按：锚圈始终标在琴键上（轻微呼吸），涟漪从锚圈往外扩散并淡出，提示「现在按」
+            // Waiting to press: The anchor ring is always marked on the key (slight breathing), the ripples spread out from the anchor ring and fade out, prompting "Press now"
             var breath = 0.5 + 0.5 * Math.Sin(phase * 2 * Math.PI);
             _anchorScale.ScaleX = _anchorScale.ScaleY = 1 + 0.015 * breath;
             SetLayerOpacity(_anchor, 0.8 + 0.2 * breath);
@@ -1158,7 +1158,7 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
             SetLayerOpacity(_ripple, fade);
         }
 
-        /// <summary>换整套圈的颜色（深色描边不跟着变，它只负责压底色）</summary>
+        /// <summary>Change the color of the entire set of circles (the dark stroke does not change accordingly, it is only responsible for pressing the background color) </summary>
         private void ApplyBrush(Brush brush)
         {
             foreach (var shape in _anchor.Where(x => x.Tinted))
@@ -1180,7 +1180,7 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
             }
         }
 
-        /// <summary>一层圈：一个按圆心对齐、可整体缩放的画布</summary>
+        /// <summary>One-layer circle: a canvas that is aligned with the center of the circle and can be scaled as a whole</summary>
         private static Canvas CreateLayer(double size, ScaleTransform scale)
         {
             return new Canvas
@@ -1194,7 +1194,7 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
         }
 
         /// <summary>
-        /// 画一段圆弧（底部留缺口）。角度按 WPF 画布算：y 轴向下，90° 正好是正下方，
+        /// Draw an arc (leaving a gap at the bottom). The angle is calculated according to the WPF canvas: the y-axis is downward, 90° is exactly below,
         /// 缺口 = 90°±<see cref="GapHalfAngle"/>，其余 270° 用一条大弧补上。
         /// </summary>
         private static void AddArc(Canvas host, List<RingShape> layer, double center, double radius,
@@ -1241,14 +1241,14 @@ public partial class MusicGuidedWindow : Window, IMusicGuidedOverlay
     }
 
     /// <summary>
-    /// 状态面板上的键位方块。宽度自适应：和弦的文本是 "E + T" 这种，比单键长得多，
-    /// 字号按文本长度降一档，保证整段的键位都能完整显示出来。
+    /// Keybox on the status panel. Width adaptive: The text of the chord is "E + T", which is much longer than the single key.
+    /// The font size is reduced by one step according to the length of the text to ensure that the entire key position can be fully displayed.
     /// </summary>
     private sealed class ChipVisual(string text)
     {
         public string Text { get; set; } = text;
 
-        /// <summary>单键 19，两三个键的和弦 15，更长的和弦 13</summary>
+        /// <summary>Single key 19, chords with two or three keys 15, longer chords 13</summary>
         public double FontSize { get; } = text.Length switch
         {
             <= 2 => 19,

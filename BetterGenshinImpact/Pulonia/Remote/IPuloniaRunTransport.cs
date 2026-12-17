@@ -6,46 +6,46 @@ using BetterGenshinImpact.Service.Instance;
 namespace BetterGenshinImpact.Pulonia.Remote;
 
 /// <summary>
-/// 一步下发（<c>pulonia.run.*</c>）的实例通信通道，由多实例服务实现，Pulonia 层只依赖这个接口。
-/// 主实例用 <see cref="SubmitRunAsync"/>、<see cref="CancelRunAsync"/> 与 <see cref="ChildInstanceDisconnected"/>；
-/// 子实例用 <see cref="ReportRunChangedAsync"/> 与 <see cref="RootConnected"/>。事件可能在管道后台线程触发，订阅方不能阻塞。
+/// The instance communication channel delivered in one step (<c>pulonia.run.*</c>) is implemented by the multi-instance service. The Pulonia layer only relies on this interface.
+/// The main instance uses <see cref="SubmitRunAsync"/>, <see cref="CancelRunAsync"/> and <see cref="ChildInstanceDisconnected"/>;
+/// Subinstances use <see cref="ReportRunChangedAsync"/> and <see cref="RootConnected"/>. Events may be triggered on the pipeline background thread, and subscribers cannot block.
 /// </summary>
 public interface IPuloniaRunTransport
 {
     /// <summary>
-    /// 主实例：某个子实例断开连接，参数为它登记时的端点。
+    /// Main instance: When a sub-instance is disconnected, the parameter is the endpoint when it registered.
     /// </summary>
     event Action<InstanceEndpoint>? ChildInstanceDisconnected;
 
     /// <summary>
-    /// 子实例：与主实例的连接登记成功（首次连接和每次重新连接后都触发）。
+    /// Subinstance: The connection registration with the main instance is successful (triggered after the first connection and every reconnection).
     /// </summary>
     event Action? RootConnected;
 
     /// <summary>
-    /// 主实例：请求子实例接受一次下发；子实例校验修订号并入队后返回运行 ID。
+    /// Main instance: Requests the sub-instance to accept one delivery; the sub-instance verifies the revision number and joins it in the queue and returns the running ID.
     /// </summary>
-    /// <param name="target">在线子实例</param>
-    /// <param name="request">下发内容</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>子实例的响应</returns>
-    /// <exception cref="InvalidOperationException">当前不是主实例、子实例不在线或子实例拒绝（原因在消息中）</exception>
+    /// <param name="target">Online sub-instance</param>
+    /// <param name="request">Distribute content</param>
+    /// <param name="ct">Cancel token</param>
+    /// Response of <returns>child instance</returns>
+    /// <exception cref="InvalidOperationException">Currently it is not the main instance, the sub-instance is not online or the sub-instance is rejected (the reason is in the message) </exception>
     Task<PuloniaRunSubmitResponse> SubmitRunAsync(InstanceEndpoint target, PuloniaRunSubmitRequest request, CancellationToken ct);
 
     /// <summary>
-    /// 主实例：请求子实例停止一个由主实例下发的运行；子实例发出取消后立即响应。
+    /// Main instance: Request the sub-instance to stop a run issued by the main instance; the sub-instance responds immediately after issuing the cancellation.
     /// </summary>
-    /// <param name="target">在线子实例</param>
-    /// <param name="request">要停止的运行</param>
-    /// <param name="ct">取消令牌</param>
-    /// <exception cref="InvalidOperationException">当前不是主实例、子实例不在线或子实例拒绝</exception>
+    /// <param name="target">Online sub-instance</param>
+    /// <param name="request">The operation to be stopped</param>
+    /// <param name="ct">Cancel token</param>
+    /// <exception cref="InvalidOperationException">The current instance is not the main instance, the sub-instance is not online, or the sub-instance is rejected</exception>
     Task CancelRunAsync(InstanceEndpoint target, PuloniaRunCancelRequest request, CancellationToken ct);
 
     /// <summary>
-    /// 子实例：向主实例上报一个主实例下发的运行的最新状态。
+    /// Sub-instance: reports the latest running status issued by a main instance to the main instance.
     /// </summary>
-    /// <param name="report">运行状态</param>
-    /// <param name="ct">取消令牌</param>
-    /// <exception cref="InvalidOperationException">尚未连接主实例或主实例拒绝</exception>
+    /// <param name="report">Running status</param>
+    /// <param name="ct">Cancel token</param>
+    /// <exception cref="InvalidOperationException">The master instance has not been connected or the master instance refused </exception>
     Task ReportRunChangedAsync(PuloniaRunChangedReport report, CancellationToken ct);
 }

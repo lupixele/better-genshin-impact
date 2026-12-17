@@ -19,8 +19,8 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.Service.Instance.MessageHandlers;
 
 /// <summary>
-/// 处理桌面分身相对鼠标消息，并管理主会话中的 Raw Input、鼠标隐藏和区域限制。
-/// 消息确认状态与本地捕获放在同一类中，确保只有 ChildSession 确认移动成功后才会启用
+/// Handles desktop clone-relative mouse messages and manages Raw Input, mouse hiding, and region restrictions in the main session.
+/// Message confirmation status is placed in the same class as local capture, ensuring that it will only be enabled after the ChildSession confirms that the move is successful.
 /// <see cref="LocalCursorCapture"/>。
 /// </summary>
 internal sealed class RelativeMouseMessageHandler
@@ -67,8 +67,8 @@ internal sealed class RelativeMouseMessageHandler
     }
 
     /// <summary>
-    /// ChildSession 只有在原神处于前台且整批 SendInput 均成功时才确认已处理。
-    /// 返回值会由连接层写回 Primary，作为隐藏和限制本地鼠标的必要条件。
+    /// The ChildSession is only acknowledged as being handled when Genshin Impact is in the foreground and the entire batch of SendInputs succeeds.
+    /// The return value will be written back to Primary by the connection layer as a necessary condition for hiding and restricting the local mouse.
     /// </summary>
     internal bool HandleBatch(
         InstanceConnection connection,
@@ -76,7 +76,7 @@ internal sealed class RelativeMouseMessageHandler
         IReadOnlyList<RelativeMouseSample> samples)
     {
         _logger.LogTrace(
-            "收到相对鼠标批次：序号 {FirstSequence}，样本数 {SampleCount}",
+            "Received relative mouse batch: serial number {FirstSequence}, sample number {SampleCount}",
             firstSequence,
             samples.Count);
         if (_context.InstanceType != BetterGiInstanceType.ChildSession
@@ -98,14 +98,14 @@ internal sealed class RelativeMouseMessageHandler
         {
             _logger.LogWarning(
                 exception,
-                "向前台原神发送管道相对鼠标移动失败：序号 {FirstSequence}",
+                "Failed to send pipeline relative mouse movement to frontend Genshin Impact: Serial number {FirstSequence}",
                 firstSequence);
             return false;
         }
     }
 
     /// <summary>
-    /// Primary 接收 ChildSession 的处理结果。无效连接和 Alt 按下期间的成功响应都会被忽略。
+    /// Primary receives the processing result of ChildSession. Invalid connections and successful responses during Alt presses are ignored.
     /// </summary>
     internal void HandleResult(
         InstanceConnection connection,
@@ -124,15 +124,15 @@ internal sealed class RelativeMouseMessageHandler
 
         var handled = result.Handled && Volatile.Read(ref _pressedAltMask) == 0;
         _logger.LogTrace(
-            "收到相对鼠标处理结果：末序号 {LastSequence}，已处理 {Handled}",
+            "Received relative mouse processing result: last serial number {LastSequence}, processed {Handled}",
             result.LastSequence,
             handled);
         SetHandlingConfirmed(handled);
     }
 
     /// <summary>
-    /// 注册需要接收相对鼠标数据的 ChildSession，并启动本地 Raw Input 监听。
-    /// 此时不会立即隐藏鼠标，必须先收到一次成功处理回执。
+    /// Register the ChildSession that needs to receive relative mouse data, and start local Raw Input listening.
+    /// At this time, the mouse will not be hidden immediately, and a successful processing receipt must be received first.
     /// </summary>
     internal InstanceIpcEnvelope HandleSubscribe(
         InstanceConnection connection,
@@ -140,14 +140,14 @@ internal sealed class RelativeMouseMessageHandler
     {
         if (_context.InstanceType != BetterGiInstanceType.Primary)
         {
-            throw new InvalidOperationException("只有 Primary 实例可以转发桌面分身相对鼠标数据。");
+            throw new InvalidOperationException("Only the Primary instance can forward desktop clone relative mouse data.");
         }
 
         var endpoint = connection.RemoteEndpoint
-                         ?? throw new InvalidOperationException("相对鼠标订阅方尚未注册为子实例。");
+                         ?? throw new InvalidOperationException("The relative mouse subscriber has not been registered as a child instance.");
         if (endpoint.InstanceType != BetterGiInstanceType.ChildSession)
         {
-            throw new InvalidOperationException("只有 ChildSession 子实例可以订阅相对鼠标数据。");
+            throw new InvalidOperationException("Only ChildSession child instances can subscribe to relative mouse data.");
         }
 
         _targets[endpoint.WindowsSessionId] = connection;
@@ -174,7 +174,7 @@ internal sealed class RelativeMouseMessageHandler
     }
 
     /// <summary>
-    /// 在子实例注销或连接断开时移除目标；最后一个目标移除后恢复本地鼠标状态。
+    /// Removes targets when a child instance logs off or is disconnected; restores local mouse state after the last target is removed.
     /// </summary>
     internal void RemoveTarget(int windowsSessionId)
     {
@@ -186,13 +186,13 @@ internal sealed class RelativeMouseMessageHandler
         Volatile.Read(ref _gameMouseModeEnabled) != 0;
 
     /// <summary>
-    /// 切换桌面分身鼠标模式。普通鼠标模式保留子实例订阅，但停止采集和管道转发。
+    /// Switch desktop clone mouse mode. Normal mouse mode retains child instance subscriptions but stops collection and pipeline forwarding.
     /// </summary>
     internal void SetGameMouseModeEnabled(bool enabled)
     {
         if (_context.InstanceType != BetterGiInstanceType.Primary)
         {
-            throw new InvalidOperationException("只有 Primary 实例可以切换桌面分身鼠标模式。");
+            throw new InvalidOperationException("Only the Primary instance can switch the desktop clone mouse mode.");
         }
 
         var newState = enabled ? 1 : 0;
@@ -214,7 +214,7 @@ internal sealed class RelativeMouseMessageHandler
     }
 
     /// <summary>
-    /// 停止整个相对鼠标管线。可从非 UI 线程调用，实际清理会切换到 UI 线程。
+    /// Stop the entire relative mouse pipeline. Can be called from a non-UI thread, actual cleanup is switched to the UI thread.
     /// </summary>
     internal void Stop()
     {
@@ -378,8 +378,8 @@ internal sealed class RelativeMouseMessageHandler
     }
 
     /// <summary>
-    /// 根据 RDP 焦点、Alt 状态和 ChildSession 回执更新捕获状态。
-    /// Raw Input 可以先启动以发送首个样本，但隐藏与 ClipCursor 必须等待成功回执。
+    /// Update capture status based on RDP focus, Alt status, and ChildSession receipts.
+    /// Raw Input can be started first to send the first sample, but Hide and ClipCursor must wait for a success receipt.
     /// </summary>
     private void RefreshCaptureState()
     {
@@ -424,13 +424,13 @@ internal sealed class RelativeMouseMessageHandler
             }
             catch (Exception exception)
             {
-                _logger.LogWarning(exception, "按住 Alt 时解除本地鼠标限制失败");
+                _logger.LogWarning(exception, "Failed to lift local mouse restrictions while holding down Alt");
             }
             return;
         }
 
-        // 订阅在整个转发生命周期内保持存活。焦点或 Alt 状态只暂停事件处理，
-        // 避免短暂的焦点判断抖动反复销毁、重建 Raw Input 消息线程。
+        // Subscriptions remain alive throughout the forwarding lifetime. Focus or Alt state only pauses event processing,
+        // Avoid short-term focus judgment jitter by repeatedly destroying and rebuilding the Raw Input message thread.
         try
         {
             lock (_subscriptionLock)
@@ -440,7 +440,7 @@ internal sealed class RelativeMouseMessageHandler
         }
         catch (Exception exception)
         {
-            _logger.LogWarning(exception, "启动桌面分身 Raw Input 相对鼠标捕获失败");
+            _logger.LogWarning(exception, "Failed to start desktop clone Raw Input relative mouse capture");
             Interlocked.Exchange(ref _captureEnabled, 0);
             Interlocked.Exchange(ref _handlingConfirmed, 0);
             StopRawInputCapture();
@@ -458,7 +458,7 @@ internal sealed class RelativeMouseMessageHandler
             }
             catch (Exception exception)
             {
-                _logger.LogWarning(exception, "隐藏并限制桌面分身本地鼠标失败");
+                _logger.LogWarning(exception, "Failed to hide and restrict desktop clone local mouse");
                 _localCursorCapture.Release();
             }
         }
@@ -521,7 +521,7 @@ internal sealed class RelativeMouseMessageHandler
 
     private static bool IsAltPressed()
     {
-        // 轮询异步键态，避免注册进程级键盘 Raw Input 后覆盖 RDP ActiveX 的输入目标。
+        // Poll the asynchronous key state to avoid overwriting the input target of RDP ActiveX after registering the process-level keyboard Raw Input.
         return IsKeyPressed(User32.VK.VK_LMENU)
                || IsKeyPressed(User32.VK.VK_RMENU);
     }
@@ -532,8 +532,8 @@ internal sealed class RelativeMouseMessageHandler
     }
 
     /// <summary>
-    /// 游戏现在能否接收输入：有运行环境时按运行环境判断，截图器未启动时按前台窗口的进程名判断。
-    /// 与 ChildSessionService 相同，按需从容器取 GameRuntimeService，不在构造时形成依赖
+    /// Whether the game can now receive input: judge by the running environment when there is a running environment, judge by the process name of the foreground window when the screenshot is not started.
+    /// Same as ChildSessionService, GameRuntimeService is fetched from the container on demand and does not form dependencies during construction.
     /// </summary>
     private bool IsGameOperable()
     {

@@ -10,22 +10,22 @@ using Wpf.Ui.Controls;
 namespace BetterGenshinImpact.View.Windows.Pulonia;
 
 /// <summary>
-/// Pulonia 任务创建弹窗；确认前只编辑临时状态，不修改任务树。
+/// Pulonia task creation pop-up window; only the temporary status is edited before confirmation, and the task tree is not modified.
 /// </summary>
 public partial class PuloniaTaskCreationDialog : FluentWindow
 {
     /// <summary>
-    /// 弹窗使用的创建视图模型。
+    /// The view model used to create the pop-up window.
     /// </summary>
     public PuloniaTaskCreationDialogViewModel ViewModel { get; }
 
     /// <summary>
-    /// 防止窗口重复加载资源索引。
+    /// Prevent the window from loading the resource index repeatedly.
     /// </summary>
     private bool _isInitialized;
 
     /// <summary>
-    /// 使用当前能力定义和指定创建入口建立弹窗。
+    /// Create a portal using the current capability definition and assignment to create a pop-up window.
     /// </summary>
     public PuloniaTaskCreationDialog(IReadOnlyList<PuloniaTaskDefinition> definitions,
         PuloniaTaskResourceCatalog resourceCatalog, string creationTaskType)
@@ -40,7 +40,7 @@ public partial class PuloniaTaskCreationDialog : FluentWindow
     }
 
     /// <summary>
-    /// 以模态方式显示创建弹窗，仅在确认成功后返回完整结果。
+    /// Display the creation popup modally and only return the complete result after successful confirmation.
     /// </summary>
     public static PuloniaTaskCreationResult? Show(IReadOnlyList<PuloniaTaskDefinition> definitions,
         PuloniaTaskResourceCatalog resourceCatalog, string creationTaskType, Window? owner = null)
@@ -53,7 +53,7 @@ public partial class PuloniaTaskCreationDialog : FluentWindow
     }
 
     /// <summary>
-    /// 窗口首次显示后再建立资源索引，让加载状态能够先呈现。
+    /// The resource index is established after the window is displayed for the first time so that the loading state can be presented first.
     /// </summary>
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -64,7 +64,7 @@ public partial class PuloniaTaskCreationDialog : FluentWindow
     }
 
     /// <summary>
-    /// 响应视图模型的确认或取消请求。
+    /// Responds to the view model's confirmation or cancellation request.
     /// </summary>
     private void OnRequestClose(object? sender, bool result)
     {
@@ -74,7 +74,7 @@ public partial class PuloniaTaskCreationDialog : FluentWindow
     }
 
     /// <summary>
-    /// 窗口关闭时解除事件订阅。
+    /// Unsubscribe from the event when the window is closed.
     /// </summary>
     private void OnClosed(object? sender, EventArgs e)
     {

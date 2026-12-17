@@ -7,8 +7,8 @@ using System.Threading;
 namespace BetterGenshinImpact.Core.Mask;
 
 /// <summary>
-/// 遮罩窗口绘制内容的存储。
-/// 业务线程写入不可变快照，UI 侧订阅 <see cref="Changed"/> 后合并拉取。
+/// Storage of the drawing content of the mask window.
+/// The business thread writes the immutable snapshot, and the UI side subscribes to <see cref="Changed"/> and then merges and pulls it.
 /// </summary>
 public sealed class MaskWindowDrawingBoard : IMaskWindowDrawingBoard, IMaskWindowSnapshotSource<MaskWindowDrawingSnapshot>
 {
@@ -31,7 +31,7 @@ public sealed class MaskWindowDrawingBoard : IMaskWindowDrawingBoard, IMaskWindo
             return;
         }
 
-        // 拷贝一份，调用方之后再修改原列表也不会影响已存的内容
+        // Make a copy. Modifying the original list later will not affect the existing content.
         var copy = shapes.ToArray();
         lock (_lock)
         {

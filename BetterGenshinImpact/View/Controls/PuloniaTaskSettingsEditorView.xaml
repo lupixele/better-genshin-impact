@@ -5,10 +5,10 @@
              ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
              ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
     <!--
-        任务设置编辑器（DataContext 为 PuloniaTaskSettingsEditorViewModel），新增与编辑弹窗共用：
-        1. 独立任务声明了专属设置界面：ContentControl 通过启动时全局注册的隐式模板渲染专属视图
-        2. 按参数 Schema 生成通用设置卡片，也补齐专属界面未编辑的参数
-        3. 两者都没有：显示无需设置的提示
+        Task settings editor (DataContext is PuloniaTaskSettingsEditorViewModel), newly added and shared with the editing pop-up window:
+        1. The independent task declares a dedicated setting interface: ContentControl renders a dedicated view through an implicit template registered globally at startup
+        2. Generate a general setting card according to the parameter schema, and also complete the unedited parameters of the exclusive interface
+        3. Neither: Display a prompt that no settings are required
     -->
     <UserControl.Resources>
         <ResourceDictionary>
@@ -18,14 +18,14 @@
         </ResourceDictionary>
     </UserControl.Resources>
     <StackPanel>
-        <!--  专属设置界面  -->
+        <!--  Exclusive setting interface  -->
         <ContentControl Content="{Binding DedicatedSettings, Mode=OneWay}"
                         HorizontalContentAlignment="Stretch"
                         VerticalContentAlignment="Stretch"
                         Focusable="False"
                         Visibility="{Binding HasDedicatedSettings, Converter={StaticResource FieldVisibility}, Mode=OneWay}" />
 
-        <!--  通用设置卡片  -->
+        <!--  General settings card  -->
         <ui:CardExpander Margin="0,0,0,8" ContentPadding="16"
                          Visibility="{Binding HasFields, Mode=OneWay, Converter={StaticResource FieldVisibility}}">
             <ui:CardExpander.Style>
@@ -39,8 +39,8 @@
             </ui:CardExpander.Style>
             <ui:CardExpander.Header>
                 <StackPanel>
-                    <ui:TextBlock Text="更多任务设置" FontTypography="Body" />
-                    <ui:TextBlock Text="展开配置此任务的其他执行参数。" TextWrapping="Wrap"
+                    <ui:TextBlock Text="More task settings" FontTypography="Body" />
+                    <ui:TextBlock Text="Expand to configure other execution parameters for this task." TextWrapping="Wrap"
                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                 </StackPanel>
             </ui:CardExpander.Header>
@@ -50,14 +50,14 @@
                           Visibility="{Binding HasFields, Converter={StaticResource FieldVisibility}, Mode=OneWay}" />
         </ui:CardExpander>
 
-        <!--  无需设置  -->
+        <!--  No setup required  -->
         <ui:CardControl Icon="{ui:SymbolIcon Info24}"
                         Visibility="{Binding IsEmpty, Converter={StaticResource FieldVisibility}, Mode=OneWay}">
             <ui:CardControl.Header>
                 <StackPanel>
-                    <ui:TextBlock FontTypography="Body" Text="此任务无需额外设置" />
+                    <ui:TextBlock FontTypography="Body" Text="No additional setup is required for this task" />
                     <ui:TextBlock Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                                  Text="运行时直接使用任务默认配置。"
+                                  Text="Use the task default configuration directly when running."
                                   TextWrapping="Wrap" />
                 </StackPanel>
             </ui:CardControl.Header>

@@ -18,57 +18,57 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace BetterGenshinImpact.ViewModel.Windows.Pulonia;
 
-/// <summary>创建弹窗的仓库切换与管理，只为当前选择加载资源。</summary>
+/// <summary>Create a pop-up window for warehouse switching and management, and only load resources for the current selection. </summary>
 public partial class PuloniaTaskCreationDialogViewModel
 {
-    /// <summary>正在替换仓库列表，绑定导致的选中变化不能重复启动索引加载。</summary>
+    /// <summary>Replacing the warehouse list, the selection change caused by binding cannot start index loading again. </summary>
     private bool _isUpdatingRepositories;
 
-    /// <summary>弹窗已关闭，后台请求不得再次填充资源或提交创建结果。</summary>
+    /// <summary>The pop-up window has been closed, and background requests must not fill in resources or submit creation results again. </summary>
     private bool _isClosed;
 
-    /// <summary>当前索引请求，关闭弹窗时取消等待来源锁和后台读取。</summary>
+    /// <summary>Current index request, cancel waiting for source lock and background reading when closing the pop-up window. </summary>
     private CancellationTokenSource? _resourceLoadCancellationTokenSource;
 
-    /// <summary>添加仓库完成后优先选择的稳定身份。</summary>
+    /// <summary>Add the stable identity that is preferred after the warehouse is completed. </summary>
     private string? _repositoryToSelect;
 
-    /// <summary>官方渠道的共享配置，仅在资源选择器初始化后监听，关闭时解除订阅。</summary>
+    /// <summary>The shared configuration of the official channel only listens after the resource selector is initialized and unsubscribes when it is closed. </summary>
     private ScriptConfig? _repositoryDisplayConfig;
 
-    /// <summary>管理窗口打开状态仅阻止父窗口操作，不表示正在读取或提取任务资源。</summary>
+    /// <summary>The open status of the management window only prevents parent window operations and does not mean that task resources are being read or extracted. </summary>
     [ObservableProperty]
     private bool _isRepositoryManagerOpen;
 
-    /// <summary>顶部选择器的仓库列表，仅包含未移除的来源。</summary>
+    /// <summary>Top selector's repository list, containing only sources that have not been removed. </summary>
     [ObservableProperty]
     private ObservableCollection<ScriptRepositoryRegistration> _repositories = [];
 
-    /// <summary>包装原始注册对象的展示项，提供短来源与类型，不改变任务资源身份。</summary>
+    /// <summary>Wrap the display item of the original registered object, provide short source and type, and do not change the identity of the task resource. </summary>
     [ObservableProperty]
     private ObservableCollection<PuloniaRepositoryChoiceViewModel> _repositoryChoices = [];
 
-    /// <summary>当前浏览的仓库，不影响任何已有任务的来源。</summary>
+    /// <summary>The currently browsed warehouse does not affect the source of any existing tasks. </summary>
     [ObservableProperty]
     private ScriptRepositoryRegistration? _selectedRepository;
 
-    /// <summary>地图追踪与 JS 显示仓库管理，其他任务仍沿用各自资源入口。</summary>
+    /// <summary>Map tracking and JS display warehouse management, other tasks still use their respective resource entrances. </summary>
     public bool SupportsRepositories => SelectedDefinition?.TaskType is "javascript" or "pathing";
 
-    /// <summary>读取索引、添加来源或确认任务期间禁用仓库管理，避免混用选择。</summary>
+    /// <summary>Disable repository management during index reading, adding sources, or confirming tasks to avoid mixing selections. </summary>
     public bool CanManageRepositories => SupportsRepositories && !IsBusy && !IsRepositoryManagerOpen && !_isClosed;
 
-    /// <summary>未下载、读取失败或没有资源时引导用户在独立窗口管理当前来源。</summary>
+    /// <summary>Guide the user to manage the current source in a separate window when it is not downloaded, failed to read, or has no resources. </summary>
     public bool ShowRepositoryGuidance => SupportsRepositories && !IsBusy && _allResources.Count == 0;
 
-    /// <summary>空状态对应的来源管理说明，预览不会自动触发下载。</summary>
+    /// <summary>The source management description corresponding to the empty status, the preview will not automatically trigger the download. </summary>
     public string RepositoryGuidance => SelectedRepository is { IsRemote: true } repository && !Directory.Exists(repository.Directory)
-        ? "当前仓库尚未同步，请打开仓库管理同步资源。" : "当前仓库没有可选资源，可打开仓库管理修改或添加来源。";
+        ? "The current warehouse has not been synchronized yet, please open warehouse management synchronization resources." : "There are no optional resources in the current warehouse. You can open warehouse management to modify or add sources.";
 
-    /// <summary>显示当前本地位置，帮助区分同名仓库和开发目录。</summary>
-    public string SelectedRepositoryDirectory => SelectedRepository?.Directory ?? "请选择或添加仓库";
+    /// <summary>Shows the current local location to help distinguish the warehouse with the same name from the development directory. </summary>
+    public string SelectedRepositoryDirectory => SelectedRepository?.Directory ?? "Please select or add a warehouse";
 
-    /// <summary>刷新列表并恢复当前或上次选择；只有目录信息，不读取其他仓库的索引。</summary>
+    /// <summary>Refresh the list and restore the current or last selection; only directory information, no indexes from other warehouses are read. </summary>
     private async Task ReloadRepositoriesAsync(CancellationToken ct)
     {
         var preferredId = _repositoryToSelect ?? SelectedRepository?.Id
@@ -81,7 +81,7 @@ public partial class PuloniaTaskCreationDialogViewModel
             Repositories = new ObservableCollection<ScriptRepositoryRegistration>(repositories);
             if (_repositoryDisplayConfig is null)
             {
-                // 对话框 ViewModel 由窗口直接 new，没有注入入口，暂时读配置根（见 task-context-removal.md 第 5 节）
+                // Dialog ViewModel is new directly from the window, without injection entry, and temporarily reads the configuration root (see section 5 of task-context-removal.md)
                 _repositoryDisplayConfig = BetterGenshinImpact.Service.ConfigService.Config!.ScriptConfig;
                 _repositoryDisplayConfig.PropertyChanged += OnRepositoryDisplayConfigChanged;
             }
@@ -96,7 +96,7 @@ public partial class PuloniaTaskCreationDialogViewModel
         finally { _isUpdatingRepositories = false; }
     }
 
-    /// <summary>官方渠道变化只刷新现有展示项，不重建列表、重新选中或读取仓库资源。</summary>
+    /// <summary>Official channel changes only refresh existing display items, and do not rebuild the list, re-select or read warehouse resources. </summary>
     private void OnRepositoryDisplayConfigChanged(object? sender, PropertyChangedEventArgs args)
     {
         if (_isClosed || args.PropertyName != nameof(ScriptConfig.SelectedChannelName)) return;
@@ -105,14 +105,14 @@ public partial class PuloniaTaskCreationDialogViewModel
         else dispatcher.BeginInvoke(RefreshRepositoryDisplayChannel);
     }
 
-    /// <summary>通过 UI 线程传播官方渠道摘要，已关闭的窗口不再处理排队通知。</summary>
+    /// <summary>Official channel summaries are propagated through the UI thread, and queued notifications are no longer processed for closed windows. </summary>
     private void RefreshRepositoryDisplayChannel()
     {
         if (_isClosed) return;
         foreach (var choice in RepositoryChoices) choice.UpdateOfficialChannel(_repositoryDisplayConfig?.SelectedChannelName);
     }
 
-    /// <summary>切换来源时先清空旧树和预览，再只读取当前来源的索引。</summary>
+    /// <summary>When switching sources, first clear the old tree and preview, and then only read the index of the current source. </summary>
     partial void OnSelectedRepositoryChanged(ScriptRepositoryRegistration? value)
     {
         OnPropertyChanged(nameof(SelectedRepositoryDirectory));
@@ -122,7 +122,7 @@ public partial class PuloniaTaskCreationDialogViewModel
         _ = InitializeAsync();
     }
 
-    /// <summary>清除旧来源的资源和参数预览，禁止加载失败时继续选择旧资源。</summary>
+    /// <summary>Clear resource and parameter previews from old sources, and prohibit continued selection of old resources when loading fails. </summary>
     private void ClearResourceSelection()
     {
         _filterCancellationTokenSource?.Cancel();
@@ -134,13 +134,13 @@ public partial class PuloniaTaskCreationDialogViewModel
     }
 
     /// <summary>
-    /// 打开当前选择的仓库管理，关闭后刷新列表并定位所选来源。
-    /// 添加本地/远程仓库与移除仓库都统一在管理窗口进行，仓库操作仅在资源选择空闲时可执行。
+    /// Opens the currently selected warehouse management, after closing it refreshes the list and locates the selected source.
+    /// Adding local/remote warehouses and removing warehouses are all performed in the management window. Warehouse operations can only be performed when the resource selection is idle.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanManageRepositories))]
     private async Task OpenRepositoryManagerAsync()
     {
-        // 停止已失去焦点的预览，让管理窗口更新仓库时及时取得来源锁。
+        // Stop previews that have lost focus, allowing the management window to obtain the source lock in time when updating the repository.
         IsRepositoryManagerOpen = true;
         _previewCancellationTokenSource?.Cancel();
         ++_previewGeneration;
@@ -152,20 +152,20 @@ public partial class PuloniaTaskCreationDialogViewModel
         }
         catch (Exception ex) when (IsRepositoryOperationError(ex))
         {
-            await ThemedMessageBox.ErrorAsync("无法打开仓库管理：" + ex.Message);
+            await ThemedMessageBox.ErrorAsync("Unable to open warehouse management:" + ex.Message);
         }
         finally { IsRepositoryManagerOpen = false; }
         if (!_isClosed) await InitializeAsync(forceRefresh: true);
     }
 
-    /// <summary>管理窗口的模态状态独立于资源加载，刷新父窗口按钮与进度展示。</summary>
+    /// <summary>The modal state of the management window is independent of resource loading, refreshing the parent window button and progress display. </summary>
     partial void OnIsRepositoryManagerOpenChanged(bool value)
     {
         OnPropertyChanged(nameof(IsLoading));
         NotifyRepositoryCommands();
     }
 
-    /// <summary>刷新仓库选择器与命令可执行状态。</summary>
+    /// <summary>Refresh the warehouse selector and command executable status. </summary>
     private void NotifyRepositoryCommands()
     {
         OnPropertyChanged(nameof(CanManageRepositories));
@@ -174,16 +174,16 @@ public partial class PuloniaTaskCreationDialogViewModel
         OnPropertyChanged(nameof(RepositoryGuidance));
     }
 
-    /// <summary>收敛可以向用户报告的仓库输入、磁盘和拉取错误。</summary>
+    /// <summary>Convergence repository input, disk, and pull errors that can be reported to the user. </summary>
     private static bool IsRepositoryOperationError(Exception exception)
         => exception is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException
             or LibGit2Sharp.LibGit2SharpException or Newtonsoft.Json.JsonException or System.Net.Http.HttpRequestException;
 
-    /// <summary>输入与目录对话框跟随当前活动窗口，避免显示在创建弹窗后面。</summary>
+    /// <summary>The input and directory dialog follows the currently active window to avoid appearing behind the creation pop-up window. </summary>
     private static Window? GetRepositoryDialogOwner()
         => Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) ?? Application.Current?.MainWindow;
 
-    /// <summary>关闭任何入口都取消资源请求，任务确认前的后台读取不得在关闭后提交。</summary>
+    /// <summary>Closing any entry will cancel the resource request. Background reads before task confirmation must not be submitted after closing. </summary>
     public void Close()
     {
         if (_isClosed) return;
@@ -194,7 +194,7 @@ public partial class PuloniaTaskCreationDialogViewModel
         _resourceLoadCancellationTokenSource?.Cancel();
         _previewCancellationTokenSource?.Cancel();
         _filterCancellationTokenSource?.Cancel();
-        // 窗口已关闭，删除当前预览的一次性目录。
+        // The window has been closed, deleting the currently previewed one-time directory.
         ReleasePreview();
         NotifyRepositoryCommands();
     }

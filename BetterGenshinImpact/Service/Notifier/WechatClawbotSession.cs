@@ -8,17 +8,17 @@ using Microsoft.Extensions.Logging;
 namespace BetterGenshinImpact.Service.Notifier;
 
 /// <summary>
-/// 微信 Clawbot 会话维持器。
+/// WeChat Clawbot session maintainer.
 ///
-/// 生命周期：构造 → StartAsync() → InitAsync（从 Store 恢复状态）+ RunLoopAsync（长轮询循环）→ Dispose。
-/// - StartAsync 仅恢复上次会话状态（快速完成），不阻塞发送。
-/// - RunLoopAsync 持续轮询 getupdates，刷新 context_token/get_updates_buf，
-///   并通过 WechatClawbotSessionStore 独立持久化，不写入 NotificationConfig，
-///   避免触发 AllConfig 的 PropertyChanged → Save() / RefreshNotifiers() 副作用。
-/// - Dispose 依次取消令牌、等待 _initTask 和 _loopTask 完整退出、再释放依赖资源，
-///   避免旧循环仍访问已释放的信号量/HttpClient 造成 ObjectDisposedException。
+/// Life cycle: Construction → StartAsync() → InitAsync (restore state from Store) + RunLoopAsync (long polling loop) → Dispose.
+/// - StartAsync only restores the last session state (quick completion) and does not block sending.
+/// - RunLoopAsync continuously polls getupdates and refreshes context_token/get_updates_buf,
+///   And persist independently through WechatClawbotSessionStore without writing NotificationConfig.
+///   Avoid triggering AllConfig's PropertyChanged → Save() / RefreshNotifiers() side effects.
+/// - Dispose cancels the token in sequence, waits for _initTask and _loopTask to exit completely, and then releases dependent resources.
+///   Avoid old loop still accessing the released semaphore/HttpClient causing ObjectDisposedException.
 ///
-/// 类似 QQ 渠道的 WebSocket 心跳，但 iLink 协议用 HTTP 长轮询实现。
+/// Similar to the WebSocket heartbeat of the QQ channel, but the iLink protocol is implemented using HTTP long polling.
 /// </summary>
 public sealed class WechatClawbotSession : IDisposable
 {
@@ -49,14 +49,14 @@ public sealed class WechatClawbotSession : IDisposable
         _toUserId = toUserId;
         _contextToken = string.Empty;
         _getUpdatesBuf = string.Empty;
-        // 长轮询专用 HttpClient：超时需大于服务端 hold 时间（35s），不能复用 30s 的共享客户端
+        // Long polling dedicated HttpClient: the timeout needs to be greater than the server hold time (35s), and the 30s shared client cannot be reused.
         _httpClient = App.GetService<IHttpClientFactory>()!.CreateClient(HttpClientNames.Notification);
         _httpClient.Timeout = TimeSpan.FromSeconds(60);
     }
 
     /// <summary>
-    /// 异步启动：恢复上次会话状态后启动后台长轮询循环（幂等）。
-    /// 返回的初始化任务仅负责恢复状态，在获取 context_token 前会被等待。
+    /// Asynchronous start: Start a background long polling loop (idempotent) after restoring the last session state.
+    /// The returned initialization task is only responsible for restoring the state and will be waited before obtaining the context_token.
     /// </summary>
     public Task StartAsync()
     {
@@ -71,7 +71,7 @@ public sealed class WechatClawbotSession : IDisposable
 
     private async Task InitAsync(CancellationToken ct)
     {
-        // 从独立存储恢复上次会话状态
+        // Restore last session state from independent storage
         var (token, buf) = await WechatClawbotSessionStore.LoadAsync(_botToken);
         if (ct.IsCancellationRequested)
             return;
@@ -82,8 +82,8 @@ public sealed class WechatClawbotSession : IDisposable
     }
 
     /// <summary>
-    /// 获取当前缓存的 context_token（线程安全，SemaphoreSlim 保护）。
-    /// 会等待 _initTask 完成（从 Store 恢复状态），确保不返回空令牌。
+    /// Get the currently cached context_token (thread-safe, protected by SemaphoreSlim).
+    /// Will wait for _initTask to complete (restoring state from Store), ensuring that empty tokens are not returned.
     /// </summary>
     public async Task<string> GetContextTokenAsync(CancellationToken ct)
     {
@@ -99,7 +99,7 @@ public sealed class WechatClawbotSession : IDisposable
             }
             catch (System.Exception)
             {
-                // 初始化失败时继续用空令牌，交由上层报错
+                // If the initialization fails, continue to use the empty token and hand it over to the upper layer to report an error.
             }
         }
 
@@ -115,12 +115,12 @@ public sealed class WechatClawbotSession : IDisposable
     }
 
     /// <summary>
-    /// 停止会话并释放所有资源。等待顺序：
-    /// 1. 取消 CTS（通知长轮询停止）
-    /// 2. 等待 _initTask（状态恢复）完成
-    /// 3. 等待 _loopTask（长轮询循环）完成
-    /// 4. 释放 CTS / SemaphoreSlim / HttpClient
-    /// 严格按此顺序执行，防止循环在资源释放后仍访问它们。
+    /// Stop the session and release all resources. Waiting order:
+    /// 1. Cancel CTS (notify long polling to stop)
+    /// 2. Wait for _initTask (status recovery) to complete
+    /// 3. Wait for _loopTask (long polling loop) to complete
+    /// 4. Release CTS / SemaphoreSlim / HttpClient
+    /// Executing in this order prevents loops from accessing resources after they have been released.
     /// </summary>
     public void Dispose()
     {
@@ -129,32 +129,32 @@ public sealed class WechatClawbotSession : IDisposable
         _disposed = true;
         _cts.Cancel();
 
-        // 先等初始化任务完成（它负责启动 _loopTask，但不等 _loopTask 结束）
+        // Wait for the initialization task to complete first (it is responsible for starting _loopTask, but does not wait for _loopTask to end)
         try
         {
             _initTask?.GetAwaiter().GetResult();
         }
         catch (OperationCanceledException)
         {
-            // 取消导致的退出是预期行为
+            // Exit due to cancellation is expected behavior
         }
         catch (System.Exception ex)
         {
-            Logger.LogWarning("微信 Clawbot 会话初始化停止异常: {Ex}", ex.Message);
+            Logger.LogWarning("WeChat Clawbot session initialization stopped abnormally: {Ex}", ex.Message);
         }
 
-        // 再等长轮询循环完整退出，避免其仍访问已释放的信号量/HttpClient
+        // Wait for the long polling loop to exit completely to avoid it still accessing the released semaphore/HttpClient
         try
         {
             _loopTask?.GetAwaiter().GetResult();
         }
         catch (OperationCanceledException)
         {
-            // 取消导致的退出是预期行为
+            // Exit due to cancellation is expected behavior
         }
         catch (System.Exception ex)
         {
-            Logger.LogWarning("微信 Clawbot 长轮询停止异常: {Ex}", ex.Message);
+            Logger.LogWarning("WeChat Clawbot long polling stop exception: {Ex}", ex.Message);
         }
 
         _cts.Dispose();
@@ -220,7 +220,7 @@ public sealed class WechatClawbotSession : IDisposable
                     }
                 }
 
-                // 独立持久化最新会话状态（不触发全局配置变更）
+                // Independently persist the latest session state (without triggering global configuration changes)
                 if (tokenDirty || !string.IsNullOrWhiteSpace(resp.GetUpdatesBuf))
                     await WechatClawbotSessionStore.SaveAsync(_botToken, _contextToken, _getUpdatesBuf);
             }
@@ -230,7 +230,7 @@ public sealed class WechatClawbotSession : IDisposable
             }
             catch (OperationCanceledException)
             {
-                // 长轮询客户端超时（>35s），视为正常事件间空闲，直接继续下一轮
+                // The long polling client times out (>35s), which is regarded as idle between normal events and continues directly to the next round.
             }
             catch (System.Exception ex)
             {
@@ -258,7 +258,7 @@ public sealed class WechatClawbotSession : IDisposable
         }
         catch (OperationCanceledException)
         {
-            // 正常关闭
+            // Normal shutdown
         }
     }
 }

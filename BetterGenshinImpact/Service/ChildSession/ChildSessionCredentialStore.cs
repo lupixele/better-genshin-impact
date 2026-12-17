@@ -7,14 +7,14 @@ using System.Text;
 namespace BetterGenshinImpact.Service.ChildSession;
 
 /// <summary>
-/// 桌面分身的登录凭据。部分电脑（如使用 PIN / Windows Hello 登录、未缓存密码凭据）
-/// 无法用当前登录凭据自动完成 RDP 身份验证，每次连接都会弹出密码框；
-/// 保存一次后由 BetterGI 在连接时直接提供给 RDP 控件。
+/// Login credentials for the desktop clone. Some computers (e.g. PIN/Windows Hello login, password credentials not cached)
+/// RDP authentication cannot be completed automatically with the current login credentials, and the password box will pop up every time you connect;
+/// After saving once, BetterGI directly provides it to the RDP control when connecting.
 /// </summary>
 internal sealed record ChildSessionCredential(string UserName, string Password);
 
 /// <summary>
-/// 把桌面分身凭据保存在 Windows 凭据管理器（当前用户、本机）中，不写入 BetterGI 配置文件。
+/// Save the desktop clone credentials in Windows Credential Manager (current user, local machine) and do not write to the BetterGI configuration file.
 /// </summary>
 internal static class ChildSessionCredentialStore
 {
@@ -43,7 +43,7 @@ internal static class ChildSessionCredentialStore
                 return null;
             }
 
-            throw new Win32Exception(error, "读取已保存的桌面分身登录密码失败。");
+            throw new Win32Exception(error, "Failed to read the saved desktop clone login password.");
         }
 
         try
@@ -78,7 +78,7 @@ internal static class ChildSessionCredentialStore
             {
                 Type = CredTypeGeneric,
                 TargetName = TargetName,
-                Comment = "BetterGI 桌面分身登录凭据",
+                Comment = "BetterGI desktop clone login credentials",
                 CredentialBlobSize = (uint)passwordBytes.Length,
                 CredentialBlob = blob,
                 Persist = CredPersistLocalMachine,
@@ -89,7 +89,7 @@ internal static class ChildSessionCredentialStore
             {
                 throw new Win32Exception(
                     Marshal.GetLastWin32Error(),
-                    "保存桌面分身登录密码到 Windows 凭据管理器失败。");
+                    "Failed to save desktop clone login password to Windows Credential Manager.");
             }
         }
         finally
@@ -107,13 +107,13 @@ internal static class ChildSessionCredentialStore
             var error = Marshal.GetLastWin32Error();
             if (error != ErrorNotFound)
             {
-                throw new Win32Exception(error, "删除已保存的桌面分身登录密码失败。");
+                throw new Win32Exception(error, "Failed to delete the saved desktop clone login password.");
             }
         }
     }
 
     /// <summary>
-    /// 默认用户名：当前登录的 Windows 账户（计算机名\用户名）。
+    /// Default username: the currently logged in Windows account (computer name\username).
     /// </summary>
     public static string GetDefaultUserName()
     {
@@ -122,7 +122,7 @@ internal static class ChildSessionCredentialStore
     }
 
     /// <summary>
-    /// 弹出 Windows 自带的凭据输入框。用户取消时返回 null。
+    /// The credentials input box that comes with Windows pops up. Returns null when user cancels.
     /// </summary>
     public static ChildSessionCredential? Prompt(IntPtr owner, string? defaultUserName)
     {
@@ -130,11 +130,11 @@ internal static class ChildSessionCredentialStore
         {
             Size = Marshal.SizeOf<CredUiInfo>(),
             ParentWindow = owner,
-            CaptionText = "BetterGI 桌面分身",
+            CaptionText = "BetterGI Virtual Desktop",
             MessageText =
-                "请输入当前 Windows 账户的用户名和密码（不是 PIN）。\n"
-                + "微软账户的用户名可填写 MicrosoftAccount\\你的邮箱。\n"
-                + "密码只保存在本机 Windows 凭据管理器中，之后连接桌面分身时自动登录。"
+                "Please enter your current Windows account username and password (not your PIN). \n"
+                + "The user name of the Microsoft account can be filled in MicrosoftAccount\\your email address. \n"
+                + "The password is only saved in the local Windows Credential Manager and is automatically logged in later when connecting to the desktop clone."
         };
 
         var inBuffer = IntPtr.Zero;
@@ -167,7 +167,7 @@ internal static class ChildSessionCredentialStore
 
             if (result != 0)
             {
-                throw new Win32Exception(result, "打开 Windows 凭据输入框失败。");
+                throw new Win32Exception(result, "Failed to open Windows Credentials input box.");
             }
 
             var userName = new StringBuilder(MaxCredentialFieldLength);
@@ -189,7 +189,7 @@ internal static class ChildSessionCredentialStore
             {
                 throw new Win32Exception(
                     Marshal.GetLastWin32Error(),
-                    "读取输入的凭据失败。");
+                    "Failed to read the entered credentials.");
             }
 
             var fullUserName = domainName.Length > 0

@@ -10,8 +10,8 @@ public class BitBltCapture : IGameCapture
     public bool IsCapturing { get; private set; }
     private readonly Stopwatch _sizeCheckTimer = new();
     private readonly ReaderWriterLockSlim _lockSlim = new();
-    private volatile nint _hWnd; // 需要加锁
-    private BitBltSession? _session; // 需要加锁
+    private volatile nint _hWnd; // Need to lock
+    private BitBltSession? _session; // Need to lock
     private RECT? _captureRect;
 
     private volatile bool _lastCaptureFailed;
@@ -26,7 +26,7 @@ public class BitBltCapture : IGameCapture
 
     public void Start(nint hWnd, Dictionary<string, object>? settings = null)
     {
-        // Win11 下需要关闭窗口化优化才能使用 BitBlt，由调用方在游戏启动前处理
+        // Under Win11, window optimization needs to be turned off to use BitBlt, which is handled by the caller before the game starts.
         _lockSlim.EnterWriteLock();
         try
         {
@@ -50,21 +50,21 @@ public class BitBltCapture : IGameCapture
 
 
     /// <summary>
-    /// 检查窗口大小，如果改变则更新截图尺寸。
+    /// Check the window size and update the screenshot size if it changes.
     /// </summary>
     private void CheckSession()
     {
         if (_lockSlim.WaitingWriteCount > 0 || !_lockSlim.TryEnterWriteLock(TimeSpan.FromSeconds(0.5)))
         {
-            // 写锁持有只会有两种情况:start和CheckSession。无论哪一种都会检查&更新session。
-            // 所以当有线程等待更新时，将直接返回
+            // There are only two situations where write locks are held: start and CheckSession. Either way will check & update the session.
+            // So when there is a thread waiting for update, it will return directly
             return;
         }
 
         try
         {
-            // 窗口状态变化可能会导致会话失效
-            // 上次截图失败则重置会话，避免一直截图失败
+            // Window state changes may cause session invalidation
+            // If the last screenshot failed, reset the session to avoid continuous screenshot failures.
             if (_session is not null && (_session.Invalid || _lastCaptureFailed))
             {
                 _session.Dispose();
@@ -74,7 +74,7 @@ public class BitBltCapture : IGameCapture
             if (!User32.GetClientRect(_hWnd, out var clientRect) || clientRect == default)
             {
                 //    Debug.Fail("Failed to get client rectangle");
-                // 窗口获取不到或者最小化
+                // The window cannot be obtained or is minimized
                 _session?.Dispose();
                 _session = null;
                 _captureRect = null;
@@ -94,11 +94,11 @@ public class BitBltCapture : IGameCapture
             {
                 if (_session.Width == width && _session.Height == height)
                 {
-                    // 窗口大小没有改变
+                    // Window size has not changed
                     return;
                 }
 
-                // 窗口尺寸被改变，释放资源，然后重新创建会话
+                // The window size is changed, resources are released, and the session is re-created
                 _session.Dispose();
             }
 
@@ -115,10 +115,10 @@ public class BitBltCapture : IGameCapture
     }
 
     /// <summary>
-    /// 递归只尝试一次，会设置标志，正常调用置假即可
+    /// The recursion is only tried once and the flag will be set. Just call it normally and set it to false.
     /// </summary>
-    /// <param name="recursive">递归标志</param>
-    /// <returns>截图</returns>
+    /// <param name="recursive">Recursion flag</param>
+    /// <returns>Screenshot</returns>
     private GameCaptureFrame? Capture(bool recursive)
     {
         if (_hWnd == IntPtr.Zero)
@@ -131,9 +131,9 @@ public class BitBltCapture : IGameCapture
             _sizeCheckTimer.Start();
         }
 
-        // 不会经常调整窗口尺寸的，所以隔一段时间检查一次就行
-        // 上次如果截图失败的话忽略计时器，避免重复截图失败
-        // 递归标志也说明上次截图失败
+        // The window size will not be adjusted frequently, so just check it every once in a while.
+        // If the screenshot failed last time, ignore the timer to avoid repeated screenshot failures.
+        // The recursion flag also indicates that the last screenshot failed
         if (_lastCaptureFailed || recursive || _sizeCheckTimer.ElapsedMilliseconds > 1000)
         {
             _sizeCheckTimer.Reset();
@@ -149,15 +149,15 @@ public class BitBltCapture : IGameCapture
                 : new GameCaptureFrame(mat, _captureRect);
             if (result is not null)
             {
-                // 成功截图
+                // Successful screenshot
                 _lastCaptureFailed = false;
                 return result;
             }
             else
             {
-                if (_lastCaptureFailed) return result; // 这不是首次失败,不再进行尝试
-                _lastCaptureFailed = true; // 设置失败标志
-                if (recursive) return result; // 已设置递归标志，说明也不是首次失败
+                if (_lastCaptureFailed) return result; // This is not the first failure, no more attempts will be made
+                _lastCaptureFailed = true; // Set failure flag
+                if (recursive) return result; // The recursion flag is set, indicating that this is not the first failure
             }
         }
         finally
@@ -168,13 +168,13 @@ public class BitBltCapture : IGameCapture
             }
         }
 
-        // 首次出现截图异常会跳到这里
-        // 首次出现错误重试截图，尽可能不出现截图失败(递归)
+        // If a screenshot exception occurs for the first time, it will jump here.
+        // Retry the screenshot when an error occurs for the first time, and try to avoid screenshot failure (recursion)
         return Capture(true);
     }
 
     /// <summary>
-    /// 截图功能的实现。需要加锁后调用，一般只由 Capture 方法调用。
+    /// Implementation of screenshot function. It needs to be called after locking, and is generally only called by the Capture method.
     /// </summary>
     /// <returns></returns>
     private Mat? Capture0()
@@ -185,7 +185,7 @@ public class BitBltCapture : IGameCapture
         }
         catch (Exception e)
         {
-            // 理论这里不应出现异常，除非窗口不存在了或者有什么bug
+            // In theory, there should be no exception here unless the window no longer exists or there is a bug.
             Error.WriteLine("[BitBlt]Failed to capture image {0}", e);
             return null;
         }

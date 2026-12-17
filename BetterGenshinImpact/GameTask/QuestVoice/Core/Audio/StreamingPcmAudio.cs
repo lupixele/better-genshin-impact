@@ -9,82 +9,82 @@ using NAudio.Wave;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Core.Audio;
 
-/// <summary>HTTP与播放分别持有引用的有限增量PCM源。</summary>
+/// <summary>HTTP and Playback each hold a reference to a limited incremental PCM source. </summary>
 public sealed class StreamingPcmAudio : IDisposable
 {
-    /// <summary>读者仅访问已Flush提交区域；不依赖设备速度阻塞HTTP。</summary>
+    /// <summary>Readers only access Flush-submitted areas; do not rely on device speed to block HTTP. </summary>
     private readonly FileStream _writer;
-    /// <summary>由固定缓存根和随机ID构造的本次PCM路径。</summary>
+    /// <summary>This PCM path constructed from a fixed cache root and a random ID. </summary>
     private readonly string _path;
-    /// <summary>不可变PCM格式。</summary>
+    /// <summary>Immutable PCM format. </summary>
     private readonly WaveFormat _format;
-    /// <summary>本次磁盘字节预算，达到上限会报错后排空HTTP。</summary>
+    /// <summary>This time the disk byte budget reaches the upper limit, an error will be reported and HTTP will be drained. </summary>
     private readonly long _maximumBytes;
-    /// <summary>传输初始引用和Ready/Playing引用分别配对释放。</summary>
+    /// <summary>Transfer initial reference and Ready/Playing reference are released in pairs respectively. </summary>
     private int _references = 1;
-    /// <summary>发布给读取者的已提交PCM长度。</summary>
+    /// <summary>The length of the submitted PCM published to readers. </summary>
     private long _committed;
-    /// <summary>正常完成、非静音证据和独占读取者标记。</summary>
+    /// <summary>Normal completion, non-silent evidence, and exclusive reader mark. </summary>
     private int _completed, _hasSignal, _readerTaken;
-    /// <summary>传输/格式故障必须传递给尚在播放的读取者。</summary>
+    /// <summary>Transmission/format failures must be passed to readers that are still playing. </summary>
     private Exception? _failure;
-    /// <summary>按实际缺料统计，不逐回调写日志。</summary>
+    /// <summary>According to actual material shortage statistics, no logs are written on a callback basis. </summary>
     private int _underruns;
-    /// <summary>实际插零总量。</summary>
+    /// <summary>The actual total amount of zeros inserted. </summary>
     private long _silenceBytes;
-    /// <summary>同一音频源的诊断身份，不是HTTP首声测量。</summary>
+    /// <summary>Diagnostic identity of the same audio source, not HTTP first tone measurement. </summary>
     public string Id { get; } = Guid.NewGuid().ToString("N");
 
-    /// <summary>创建本轮独立PCM归档；由传输所有者持有初始引用。</summary>
+    /// <summary> Creates an independent PCM archive for this round; initial reference is held by the transfer owner. </summary>
     public StreamingPcmAudio(string directory, int sampleRate, int channels, long maximumBytes = 32 * 1024 * 1024)
     {
         if (sampleRate is < 8000 or > 192000 || channels is < 1 or > 2 || maximumBytes <= 0 || maximumBytes > 32 * 1024 * 1024)
-            throw new ArgumentOutOfRangeException(nameof(maximumBytes), "PCM格式或32MiB有限归档预算无效。");
+            throw new ArgumentOutOfRangeException(nameof(maximumBytes), "Invalid PCM format or 32MiB limited archive budget.");
         _format = new(sampleRate, 16, channels); _maximumBytes = maximumBytes;
         Directory.CreateDirectory(directory);
         _path = Path.Combine(directory, Id + ".stream.pcm");
         _writer = new(_path, FileMode.CreateNew, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete,
             16384, FileOptions.Asynchronous | FileOptions.SequentialScan);
     }
-    /// <summary>首段非静音PCM是否已经达到可播放水位。</summary>
+    /// <summary>Whether the first non-silent PCM has reached the playable level. </summary>
     public bool IsReady => Volatile.Read(ref _failure) is null && Volatile.Read(ref _hasSignal) != 0
         && (PcmBytes >= _format.AverageBytesPerSecond / 5 || Volatile.Read(ref _completed) != 0);
-    /// <summary>已提交至有限spool的PCM字节数。</summary>
+    /// <summary>The number of PCM bytes submitted to the limited spool. </summary>
     public long PcmBytes => Interlocked.Read(ref _committed);
-    /// <summary>播放缺料次数。</summary>
+    /// <summary>The number of playback times due to lack of material. </summary>
     public int UnderrunEpisodes => Volatile.Read(ref _underruns);
-    /// <summary>因缺料插入的静音字节数。</summary>
+    /// <summary>The number of silent bytes inserted due to lack of material. </summary>
     public long UnderrunSilenceBytes => Interlocked.Read(ref _silenceBytes);
-    /// <summary>增量追加已经对齐的PCM，不能等待播放消费。</summary>
+    /// <summary> Incrementally append the aligned PCM and cannot wait for playback consumption. </summary>
     public async ValueTask AppendAsync(ReadOnlyMemory<byte> bytes, CancellationToken token)
     {
         if (Volatile.Read(ref _completed) != 0 || Volatile.Read(ref _failure) is not null)
-            throw new InvalidOperationException("PCM源已经结束。");
+            throw new InvalidOperationException("The PCM source has ended.");
         if (bytes.Length % _format.BlockAlign != 0 || PcmBytes + bytes.Length > _maximumBytes)
-            throw new VoiceException(VoiceErrorCode.InvalidAudio, "流式PCM帧不完整或超过32MiB音频预算。");
+            throw new VoiceException(VoiceErrorCode.InvalidAudio, "The streaming PCM frame is incomplete or exceeds the 32MiB audio budget.");
         var signal = ContainsSignal(bytes.Span);
         await _writer.WriteAsync(bytes, token).ConfigureAwait(false);
         await _writer.FlushAsync(token).ConfigureAwait(false);
         Interlocked.Add(ref _committed, bytes.Length);
         if (signal) Volatile.Write(ref _hasSignal, 1);
     }
-    /// <summary>只查看PCM采样，不把静音头部当作可接替语音。</summary>
+    /// <summary>Only view PCM samples and do not treat mute heads as replaceable voices. </summary>
     private static bool ContainsSignal(ReadOnlySpan<byte> bytes)
     {
         for (var i = 0; i + 1 < bytes.Length; i += 2)
             if (BinaryPrimitives.ReadInt16LittleEndian(bytes[i..]) != 0) return true;
         return false;
     }
-    /// <summary>只有正常EOF且完整校验后才发布完成。</summary>
+    /// <summary>The release is completed only after normal EOF and complete verification. </summary>
     public void Complete() => Volatile.Write(ref _completed, 1);
-    /// <summary>使消费者明确失败，不能伪装为较短的正常音频。</summary>
+    /// <summary> makes the consumer clear failure and cannot be disguised as shorter normal audio. </summary>
     public void Fail(Exception error) => Volatile.Write(ref _failure, error);
-    /// <summary>只在EOF后获取有界完整WAV供既有校验和归档。</summary>
+    /// <summary>Only obtain bounded complete WAV after EOF for existing checksum archiving. </summary>
     public byte[] ToWav()
     {
         var length = checked((int)PcmBytes);
         if (length == 0 || Volatile.Read(ref _hasSignal) == 0)
-            throw new VoiceException(VoiceErrorCode.InvalidAudio, "流式响应没有有效非静音PCM。");
+            throw new VoiceException(VoiceErrorCode.InvalidAudio, "Streaming response has no valid non-silent PCM.");
         var bytes = new byte[checked(length + 44)];
         "RIFF"u8.CopyTo(bytes); "WAVEfmt "u8.CopyTo(bytes.AsSpan(8)); "data"u8.CopyTo(bytes.AsSpan(36));
         BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(4), length + 36);
@@ -100,7 +100,7 @@ public sealed class StreamingPcmAudio : IDisposable
         reader.ReadExactly(bytes.AsSpan(44));
         return bytes;
     }
-    /// <summary>就绪/播放槽获取自己的引用，需配对Dispose。</summary>
+    /// <summary>Ready/Playing Slot gets its own reference and needs to be paired with Dispose. </summary>
     public void Retain()
     {
         while (true)
@@ -110,41 +110,41 @@ public sealed class StreamingPcmAudio : IDisposable
             if (Interlocked.CompareExchange(ref _references, count + 1, count) == count) return;
         }
     }
-    /// <summary>一个源只允许一个播放读取者。</summary>
+    /// <summary>Only one playback reader is allowed per source. </summary>
     public Reader CreateReader()
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _references) <= 0, this);
-        if (Interlocked.Exchange(ref _readerTaken, 1) != 0) throw new InvalidOperationException("PCM源仅允许一个播放读取者。");
+        if (Interlocked.Exchange(ref _readerTaken, 1) != 0) throw new InvalidOperationException("PCM sources only allow one playback reader.");
         return new(this, _path);
     }
-    /// <summary>释放一个所有者引用；最后释放时删除本轮PCM。</summary>
+    /// <summary>Release an owner reference; delete this round of PCM when finally released. </summary>
     public void Dispose()
     {
         if (Interlocked.Decrement(ref _references) != 0) return;
         _writer.Dispose();
         try { File.Delete(_path); }
-        catch (IOException) { /* 本轮缓存目录还会在宿主会话Dispose中清理。 */ }
-        catch (UnauthorizedAccessException) { /* 清理失败不覆盖原始传输/播放错误。 */ }
+        catch (IOException) { /* This round of cache directories will also be cleaned up in the host session Dispose. */ }
+        catch (UnauthorizedAccessException) { /* Cleanup failures do not overwrite original transfer/playback errors. */ }
     }
 
-    /// <summary>单设备顺序读取增量PCM，缺料插零、完成返回0。</summary>
+    /// <summary>Single device sequentially reads incremental PCM, inserts zero if material is missing, and returns 0 when completed. </summary>
     public sealed class Reader : IWaveProvider, IDisposable
     {
-        /// <summary>持有者在播放结束之后才释放源引用。</summary>
+        /// The holder of <summary> releases the source reference after the playback ends. </summary>
         private readonly StreamingPcmAudio _source;
-        /// <summary>只读取生产者已提交的文件区域。</summary>
+        /// <summary>Only read the file area submitted by the producer. </summary>
         private readonly FileStream _reader;
-        /// <summary>连续缺料最长两秒，避免无限静音等待。</summary>
+        /// <summary>Continuous material shortage can last up to two seconds to avoid infinite silent waiting. </summary>
         private long? _gapStarted;
-        /// <summary>建立一次播放的顺序读取句柄。</summary>
+        /// <summary>Create a playback sequence read handle. </summary>
         internal Reader(StreamingPcmAudio source, string path)
         {
             _source = source;
             _reader = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 4096, FileOptions.SequentialScan);
         }
-        /// <summary>PCM16输出格式。</summary>
+        /// <summary>PCM16 output format. </summary>
         public WaveFormat WaveFormat => _source._format;
-        /// <summary>按设备需要读取实际提交的PCM。</summary>
+        /// <summary>Read the actual submitted PCM as needed by the device. </summary>
         public int Read(byte[] buffer, int offset, int count)
         {
             if (Volatile.Read(ref _source._failure) is { } error) throw error;
@@ -153,7 +153,7 @@ public sealed class StreamingPcmAudio : IDisposable
             var available = _source.PcmBytes - _reader.Position;
             var real = (int)Math.Min(size, available);
             if (real > 0) _reader.ReadExactly(buffer.AsSpan(offset, real));
-            // 完成标记在已提交长度之后发布；再次检查长度，避免EOF并发时漏掉最后一块。
+            // The completion mark is issued after the length has been committed; the length is checked again to avoid missing the last block during EOF concurrency.
             if (real < size && Volatile.Read(ref _source._completed) != 0)
             {
                 var tail = (int)Math.Min(size - real, _source.PcmBytes - _reader.Position);
@@ -163,12 +163,12 @@ public sealed class StreamingPcmAudio : IDisposable
             if (real == size) { _gapStarted = null; return real; }
             if (_gapStarted is null) { _gapStarted = Stopwatch.GetTimestamp(); Interlocked.Increment(ref _source._underruns); }
             if (Stopwatch.GetElapsedTime(_gapStarted.Value) > TimeSpan.FromSeconds(2))
-                throw new VoiceException(VoiceErrorCode.PlaybackDevice, "流式音频连续缺料超过2秒；已停止本句输出，后台请求仍需排空。");
+                throw new VoiceException(VoiceErrorCode.PlaybackDevice, "The streaming audio is continuously out of content for more than 2 seconds; the output of this sentence has been stopped, and the background requests still need to be drained.");
             Array.Clear(buffer, offset + real, size - real);
             Interlocked.Add(ref _source._silenceBytes, size - real);
             return size;
         }
-        /// <summary>释放单次播放文件句柄。</summary>
+        /// <summary>Release the single playback file handle. </summary>
         public void Dispose() => _reader.Dispose();
     }
 }

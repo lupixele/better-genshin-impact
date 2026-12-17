@@ -4,25 +4,25 @@ using Microsoft.Xaml.Behaviors;
 
 namespace BetterGenshinImpact.View.Behavior;
 
-/// <summary>以 Behavior 将 PasswordBox 的内存值绑定到视图模型，不使用业务代码后置事件。</summary>
+/// <summary> Use Behavior to bind the memory value of PasswordBox to the view model without using post-events of business code. </summary>
 public sealed class PasswordBoxBindingBehavior : Behavior<PasswordBox>
 {
-    /// <summary>双向绑定的密码依赖属性。</summary>
+    /// <summary>Password-dependent properties for two-way binding. </summary>
     public static readonly DependencyProperty PasswordProperty = DependencyProperty.Register(nameof(Password), typeof(string),
         typeof(PasswordBoxBindingBehavior), new FrameworkPropertyMetadata(string.Empty,
             FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, OnPasswordChanged));
 
-    /// <summary>防止控件赋值和绑定回写互相递归。</summary>
+    /// <summary>Prevent control assignment and binding writeback from recursing each other. </summary>
     private bool _updating;
 
-    /// <summary>只在控件和视图模型之间传递的密码值。</summary>
+    /// <summary>Only the password value passed between the control and the view model. </summary>
     public string Password
     {
         get => (string)GetValue(PasswordProperty);
         set => SetValue(PasswordProperty, value);
     }
 
-    /// <summary>附加控件时恢复绑定初值并注册输入回写。</summary>
+    /// <summary>Restore the initial binding value and register input writeback when attaching a control. </summary>
     protected override void OnAttached()
     {
         base.OnAttached();
@@ -30,14 +30,14 @@ public sealed class PasswordBoxBindingBehavior : Behavior<PasswordBox>
         AssociatedObject.Password = Password;
     }
 
-    /// <summary>解除事件订阅，避免关闭窗口后继续持有控件。</summary>
+    /// <summary>Unsubscribe from the event to avoid continuing to hold the control after closing the window. </summary>
     protected override void OnDetaching()
     {
         AssociatedObject.PasswordChanged -= OnInputChanged;
         base.OnDetaching();
     }
 
-    /// <summary>依赖属性改变时同步控件，跳过已经相同或正在回写的值。</summary>
+    /// <summary>Synchronize controls when dependent properties change, skipping values ​​that are already the same or are being written back. </summary>
     private static void OnPasswordChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
     {
         var behavior = (PasswordBoxBindingBehavior)sender;
@@ -45,7 +45,7 @@ public sealed class PasswordBoxBindingBehavior : Behavior<PasswordBox>
         behavior.AssociatedObject.Password = (string?)args.NewValue ?? string.Empty;
     }
 
-    /// <summary>用户输入通过当前绑定回写，不替换 Password 属性上的 Binding。</summary>
+    /// <summary>User input is written back through the current binding, without replacing the Binding on the Password property. </summary>
     private void OnInputChanged(object sender, RoutedEventArgs args)
     {
         _updating = true;

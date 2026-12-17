@@ -1,115 +1,115 @@
-# BetterGI 游戏运行环境 GameRuntime 设计
+#BetterGI Game Runtime Environment GameRuntime Design
 
-> 状态：P1、P2 已实现（第 7 版） · 2026-10-24 · 前置：[InputHub 设计](input-hub.md)
+> Status: P1, P2 implemented (version 7) · 2026-10-24 · Prefix: [InputHub design](input-hub.md)
 
-第 7 版变更：
+Version 7 changes:
 
-- 云原神子实例恢复 BetterGI 主界面，标题栏用“云原神 · {实例名}”Tag 标识。
-- 固定 1920×1080 的 WebView2 宿主默认在虚拟屏幕外渲染；运行环境绑定后，首页 Banner 复用画中画的 WGC 最新帧更新链路，点击“进入云原神”可把原始宿主移到屏幕内。
-- 主界面与网页宿主分离：`Application.MainWindow` 始终是 BetterGI 主窗口，关闭网页宿主仍会退出云原神实例。
+- The Yunyuan Shenzi instance restores the BetterGI main interface, and the title bar is marked with the "Yunyuan Shen·{实例名}" tag.
+- The 1920×1080 WebView2 host is fixed to render outside the virtual screen by default; after the running environment is bound, the homepage Banner reuses the latest WGC frame update link of the picture-in-picture, and click "Enter Yuanyuanshen" to move the original host into the screen.
+- The main interface is separated from the web host: `Application.MainWindow` is always the BetterGI main window. Closing the web host will still exit the Yuanshen instance.
 
-第 6 版变更（维护者要求与 feat/yys 的目标对齐，正文已同步，汇总见第 11 节）：
+Changes in version 6 (the maintainer requested alignment with feat/yys' goals, the text has been synchronized, see Section 11 for a summary):
 
-- 实例名参数改为 `--instance-name`，并登记到根实例的端点。
-- 数据目录改为 `WebView2Data/CloudGame/<实例名>`。
-- 页面地址固定为 `https://ys.mihoyo.com/cloud/?autobegin=1`，删除 `CloudWebConfig`。
-- WebView2 禁止缩放、关闭状态栏，开发者工具只在 Debug 下可用。
-- 页面固定按 100% 渲染，不跟随系统缩放；宿主改为直接托管 `CoreWebView2Controller`，不再使用 WPF `WebView2` 控件（7.2）。
-- 宏回放改走 InputHub；网页版跳过本地原神设置检查。
+- The instance name parameter is changed to `--instance-name` and registered to the endpoint of the root instance.
+- The data directory is changed to `WebView2Data/CloudGame/<实例名>`.
+- The page address is fixed at `https://ys.mihoyo.com/cloud/?autobegin=1`, delete `CloudWebConfig`.
+- WebView2 disables zooming and closing the status bar, and developer tools are only available under Debug.
+- The page is fixedly rendered at 100% and does not scale with the system; the host is changed to host `CoreWebView2Controller` directly, and the WPF `WebView2` control (7.2) is no longer used.
+- Macro playback has been changed to use InputHub; the web version skips the local Genshin Impact setting check.
 
-第 5 版变更（维护者要求，正文已同步）：
+Changes in version 5 (requested by maintainer, text has been synchronized):
 
-- 网页版截图改用 WGC（`GraphicsCapture`），不再用 `GraphicsCaptureV2`。
-- 宿主客户区锁定为 1920×1080 物理像素，不能调整大小或最大化。
-- 网页版实例不显示主界面，只显示宿主窗口；关闭宿主即退出实例。原先为网页版准备的主界面改动随之删除。
+- Web version screenshots are changed to use WGC (`GraphicsCapture`) instead of `GraphicsCaptureV2`.
+- The host client area is locked to 1920×1080 physical pixels and cannot be resized or maximized.
+- The web version instance does not display the main interface, only the host window; closing the host will exit the instance. The changes to the main interface originally prepared for the web version have been deleted.
 
-第 4 版变更：P2 落地，与设计有出入的地方已同步到正文，汇总见第 11 节"P2 实施说明"。
+Changes in version 4: P2 has been implemented, and the differences with the design have been synchronized to the text. See Section 11 "P2 Implementation Instructions" for a summary.
 
-第 3 版变更：落实第 15 节的确认结果。
+Version 3 changes: Implementation of validation results in Section 15.
 
-- 页面默认地址为 `https://ys.mihoyo.com/cloud/`。
-- 网页版实例不响应任何热键。
-- 宿主禁用 Chromium 的遮挡与后台降频。
-- RTC 断线只停止截图器。
-- 文字输入只加注释，不做适配。
-- 配置共享问题由维护者另行安排。
+- The default address of the page is `https://ys.mihoyo.com/cloud/`.
+- The web version instance does not respond to any hotkeys.
+- The host disables Chromium's occlusion and background throttling.
+- RTC disconnection only stops the screenshot maker.
+- Only comments are added for text input without adaptation.
+- Configuration sharing issues will be arranged separately by the maintainer.
 
-第 2 版变更：
+Version 2 changes:
 
-- P1 优化：
-  - Provider 的两个启动方法合并为 `AcquireAsync`。
-  - WinEventHook 改为只订阅游戏进程，并去掉 SKIPOWN 标志。
-  - `WebPageGameWindow` 改为继承 `Win32GameWindow`。
-  - 启动统一切到 UI 线程执行。
-  - 截图参数改为集中构建。
-- P2 补充：
-  - 网页版实例改为"命名多实例"，WebView 数据按实例名存放。
-  - 补充宿主窗口、截图、输入精简与接入的设计。
+- P1 optimization:
+  - Provider's two startup methods are merged into `AcquireAsync`.
+  - WinEventHook is changed to only subscribe to the game process and remove the SKIPOWN flag.
+  - `WebPageGameWindow` is changed to inherit `Win32GameWindow`.
+  - Start unified switching to UI thread for execution.
+  - The screenshot parameters are changed to centralized construction.
+- P2 Supplement:
+  - The web version instance is changed to "named multiple instances", and WebView data is stored according to the instance name.
+  - Supplement the design of host window, screenshots, input streamlining and access.
 
-## 1. 背景
+## 1. Background
 
-BetterGI 目前只支持一种运行环境：本机上的一个 Win32 游戏窗口（本地原神或 Windows 云原神客户端）。代码里没有"运行环境"类型，整个程序用一个 `IntPtr GameHandle` 表示它，相关职责分散在四处：
+BetterGI currently only supports one running environment: a Win32 game window on the local machine (local Genshin Impact or Windows Cloud Genshin Impact client). There is no "running environment" type in the code. The entire program is represented by a `IntPtr GameHandle` and the related responsibilities are scattered everywhere:
 
-| 位置 | 承担的职责 |
+| Position | Responsibilities |
 | --- | --- |
-| `SystemControl`（静态） | 找窗口、启动和关闭游戏、前台判断、激活与焦点、窗口几何 |
-| `TaskContext.Init(hWnd)` | 写死 `new Win32InputBackend(hWnd)` 和 `new SystemInfo(hWnd)` |
-| `TaskTriggerDispatcher.Start(hWnd, mode, interval)` | 创建截图器、激活窗口、挂 WinEventHook；Tick 中判断存活、前台、最小化 |
-| `HomePageViewModel.OnStartTriggerAsync` | 启动编排：关 HDR → 找窗口 → 关联启动 → `Start(hWnd)` |
+| `SystemControl` (static) | Find the window, start and close the game, foreground judgment, activation and focus, window geometry |
+| `TaskContext.Init(hWnd)` | Write to death `new Win32InputBackend(hWnd)` and `new SystemInfo(hWnd)` |
+| `TaskTriggerDispatcher.Start(hWnd, mode, interval)` | Create screenshot, activate window, hang WinEventHook; determine survival, foreground, minimize in Tick |
+| `HomePageViewModel.OnStartTriggerAsync` | Start arrangement: HDR off → Find window → Associated startup → `Start(hWnd)` |
 
-云原神网页版运行在 WebView2 中，和 Win32 窗口有四点不同，现有的 hWnd 模型接不进去：
+Yuanyuanshen web version runs in WebView2, which is different from the Win32 window in four points. The existing hWnd model cannot be connected:
 
-1. 游戏"进程"就是 BetterGI 自己。`GameProcess.HasExited` 永远为 false；按进程名判断前台时，BetterGI 主窗口也会被当成游戏。
-2. 输入经 RTC 数据通道发往云端，不需要前台。但 `TaskControl` 的每次 Sleep / Delay 都会检查前台并抢焦点。
-3. 宿主窗口和调度器在同一进程。Dispatcher 的 WinEventHook 带 `WINEVENT_SKIPOWNPROCESS`，收不到宿主窗口的事件。
-4. 截图方式应该由运行环境决定，但现在只能来自用户配置。
+1. The game "process" is BetterGI itself. `GameProcess.HasExited` is always false; when judging the foreground by process name, the BetterGI main window will also be regarded as a game.
+2. The input is sent to the cloud via the RTC data channel, no front desk required. But every Sleep / Delay of `TaskControl` will check the foreground and grab the focus.
+3. The host window and scheduler are in the same process. Dispatcher's WinEventHook has `WINEVENT_SKIPOWNPROCESS` and cannot receive events from the host window.
+4. The screenshot method should be determined by the running environment, but now it can only come from user configuration.
 
-启动链路上还有几处反 DI 的写法：
-- `ScriptService.StartGameTask` 通过 `App.GetService<HomePageViewModel>()` 反向调用 ViewModel；
-- `TaskTriggerDispatcher` 自己创建截图器；
-- `TaskContext` 可以在任何地方被写入。
+There are several anti-DI writing methods on the startup link:
+- `ScriptService.StartGameTask` reversely calls ViewModel through `App.GetService<HomePageViewModel>()`;
+- `TaskTriggerDispatcher` Create your own screenshot maker;
+- `TaskContext` can be written anywhere.
 
-## 2. 目标与非目标
+## 2. Goals and non-goals
 
-目标：
+Target:
 
-- 把"窗口 + 截图 + 输入"收成一个可替换的单元 `GameRuntime`，由各环境的 Provider 产出。
-- 实现两种运行环境：Win32Window（现有行为）和 WebPage（云原神网页版）。
-- 网页版以命名实例运行，可以同时开多个，每个实例使用独立的 WebView 数据目录。
-- 运行环境由 DI 管理。`TaskContext`、`SystemControl`、`InputHub` 保留为静态入口并改为转发，500+ 调用点不改。
-- 精简 `TaskContext` 与现有的 WebSdk 输入实现。
+- Collect "window + screenshot + input" into a replaceable unit `GameRuntime`, which is produced by the Provider of each environment.
+- Implement two operating environments: Win32Window (existing behavior) and WebPage (Yun Yuanshen web version).
+- The web version runs as a named instance, and multiple instances can be opened at the same time. Each instance uses an independent WebView data directory.
+- The operating environment is managed by DI. `TaskContext`, `SystemControl`, `InputHub` are retained as static entries and changed to forwarding, and 500+ call points remain unchanged.
+- Streamlined `TaskContext` implementation with existing WebSdk input.
 
-非目标：
+Non-target:
 
-- 一个进程同时驱动多个游戏。一个进程同一时刻只有一个运行环境，多开靠多进程。
-- 主实例与网页版实例之间的任务下发和状态回传（`task.*` IPC）。
-- 按实例拆分 `User/config.json`。由维护者另行安排，见第 15 节。[实例、账户与路线 CD 统筹设计](instance-account-model.md#7-配置)已决定不按实例或账户拆分。
-- 网页版的文字输入适配，见 7.5。
-- 游戏画面没有铺满 WebView 时的子区域裁剪。
-- 静态调用点改为构造注入（P3 渐进进行）。
+- One process drives multiple games at the same time. A process has only one running environment at a time, and multiple processes rely on multiple processes.
+- Task delivery and status return between the main instance and the web version instance (`task.*` IPC).
+- Split by instance `User/config.json`. To be arranged separately by the maintainer, see Section 15. [Instance, account and route CD overall design] (instance-account-model.md#7-配置)Decided not to split by instance or account.
+- For web version text input adaptation, see 7.5.
+- Sub-area cropping when the game screen does not fill the WebView.
+- Static call points are changed to constructor injection (progressive in P3).
 
-## 3. 术语
+## 3. Terminology
 
-| 术语 | 含义 |
+| Terminology | Meaning |
 | --- | --- |
-| 运行环境（`GameRuntime`） | 一次绑定的产物：游戏窗口 + 截图器 + 输入后端。启动截图器即绑定，停止即解绑 |
-| 游戏窗口（`IGameWindow`） | 游戏画面所在的顶层 Win32 窗口；网页版就是宿主窗口 |
-| 画面区域（`GameViewport`） | 游戏画面在屏幕上的物理像素矩形，即现在的 `CaptureAreaRect` |
-| Provider（`IGameRuntimeProvider`） | 负责某种运行环境的获取和关闭，产出 `GameRuntime` |
-| 网页版实例 | 以 `--instance webview --instance-name <实例名>` 启动的独立 BetterGI.exe 进程 |
-| 实例名 | 网页版实例启动前由用户指定，用于区分实例和 WebView 数据目录 |
-| 宿主窗口（`CloudWebHostWindow`） | 网页版实例中承载云原神页面的 WPF 窗口 |
+| Running environment (`GameRuntime`) | The product of one binding: game window + screenshotter + input backend. Start the screenshot to bind, stop it to unbind |
+| Game window (`IGameWindow`) | The top-level Win32 window where the game screen is located; the web version is the host window |
+| Screen area (`GameViewport`) | The physical pixel rectangle of the game screen on the screen, which is currently `CaptureAreaRect` |
+| Provider (`IGameRuntimeProvider`) | Responsible for obtaining and closing a certain operating environment, output `GameRuntime` |
+| Web version instance | Independent BetterGI.exe process started with `--instance webview --instance-name <实例名>` |
+| Instance name | Specified by the user before starting the web version instance, used to distinguish the instance from the WebView data directory |
+| Host window (`CloudWebHostWindow`) | WPF window hosting the Yun Yuanshen page in the web version instance |
 
-实例类型与运行环境一一对应，不需要配置项：
+The instance type corresponds to the running environment one-to-one, and no configuration items are required:
 
-| 实例类型 `BetterGiInstanceType` | 运行环境 `GameRuntimeKind` | 游戏 |
+| Instance type `BetterGiInstanceType` | Running environment `GameRuntimeKind` | Game |
 | --- | --- | --- |
-| Primary / ChildSession | Win32Window | 本地原神、Windows 云原神 |
-| WebView | WebPage | 云原神网页版 |
+| Primary / ChildSession | Win32Window | Local Genshin Impact, Windows Cloud Genshin Impact |
+| WebView | WebPage | Yunyuanshen web version |
 
-Wine 不算运行环境：它仍然是 Win32 窗口，保留现有的 `WinePlatformAddon` 分支。
+Wine does not count as a runtime environment: it is still a Win32 window, retaining the existing `WinePlatformAddon` branch.
 
-## 4. 实例拓扑
+## 4. Instance topology
 
 ```text
 Primary（BetterGI.exe）
@@ -127,13 +127,13 @@ Primary（BetterGI.exe）
 网页版实例「小号B」……（结构相同，与「小号A」互不影响）
 ```
 
-- 每个进程各有一套运行环境、调度器和任务。`TaskContext`、`InputHub`、`TaskTriggerDispatcher` 都是进程级单例，天然隔离。
-- 网页版实例通过已有的根管道登记到 Primary（`WebViewConnectionsByProcessId`），本期不新增 IPC 操作。
-- 同名实例同一时刻只能运行一个，靠实例名互斥体保证（7.1）。
+- Each process has its own set of operating environment, scheduler and tasks. `TaskContext`, `InputHub`, and `TaskTriggerDispatcher` are all process-level singletons and are naturally isolated.
+- The web version instance is registered to Primary (`WebViewConnectionsByProcessId`) through the existing root pipe, and no new IPC operations will be added in this issue.
+- Only one instance with the same name can run at the same time, guaranteed by the instance name mutex (7.1).
 
-## 5. 运行环境抽象（L2）
+## 5. Runtime environment abstraction (L2)
 
-### 5.1 层级与依赖规则
+### 5.1 Hierarchy and dependency rules
 
 ```text
 L4 使用方    Task / Trigger / JS 脚本 / Region / 遮罩 / HomePageViewModel / ScriptService
@@ -145,14 +145,14 @@ L1 实现层    Win32   ：Win32GameWindow、Win32RuntimeProvider
 L0 原始层    SystemControl 的 Win32 函数 / Fischless.GameCapture / InputHub 各后端 / WebView2
 ```
 
-- 只允许上层依赖下层。L4 唯一可以直接用 L1 的地方是手动选窗：`Win32RuntimeProvider.AttachTo(hWnd)`，而且这个入口只在 Win32 实例中显示。
-- `IGameCapture` 和 `IInputBackend` 直接复用，不再包一层。
-- 目录：
-  - 抽象与实现放在 `GameTask/Runtime/{Win32,WebPage}`，命名空间为 `BetterGenshinImpact.GameTask.Runtime`；
-  - 宿主窗口放在 `View/Windows/CloudWebHostWindow.xaml`；
-  - 实例名存储与启动器放在 `Service/Instance/`。
+- Only the upper layer is allowed to depend on the lower layer. The only place where L4 can directly use L1 is the manual window selection: `Win32RuntimeProvider.AttachTo(hWnd)`, and this entry is only displayed in the Win32 instance.
+- `IGameCapture` and `IInputBackend` are directly reused without covering a layer.
+- Table of contents:
+  - The abstraction and implementation are placed in `GameTask/Runtime/{Win32,WebPage}`, and the namespace is `BetterGenshinImpact.GameTask.Runtime`;
+  - The host window is placed at `View/Windows/CloudWebHostWindow.xaml`;
+  - Instance name storage and launcher are placed at `Service/Instance/`.
 
-### 5.2 类图
+### 5.2 Class diagram
 
 ```mermaid
 classDiagram
@@ -229,7 +229,7 @@ classDiagram
     WebPageGameWindow --> CloudWebHostWindow : 观察
 ```
 
-### 5.3 接口定义
+### 5.3 Interface definition
 
 ```csharp
 namespace BetterGenshinImpact.GameTask.Runtime;
@@ -325,19 +325,19 @@ public interface IGameRuntimeProvider
 }
 ```
 
-`GameRuntimeService` 的公开成员：
+Public members of `GameRuntimeService`:
 
-| 成员 | 说明 |
+| Members | Description |
 | --- | --- |
-| `Kind` | 由实例类型决定，进程内不变 |
-| `Current` / `IsRunning` | 当前运行环境 |
-| `StartAsync(ct)` | 切到 UI 线程串行执行；已在运行时直接返回 true；停止请求会等待启动完成后再解绑 |
-| `Start(GameRuntime)` | 用外部构造的运行环境启动，只用于手动选窗 |
-| `StopAsync()` / `CloseGame()` | 等待启动完成后停止截图器 / 关闭游戏（转发给 Provider） |
-| `Started` / `Stopped` | 供 HomePageViewModel 管理遮罩和 MouseKeyMonitor |
-| `IsStarting` / `StartingChanged` | 正在执行 `AcquireAsync`（找窗、关联启动、网页版等待登录）。首页据此把启动按钮显示为"停止"，网页版实例显示等待提示 |
+| `Kind` | Determined by the instance type, unchanged within the process |
+| `Current` / `IsRunning` | Current operating environment |
+| `StartAsync(ct)` | Switch to the UI thread for serial execution; return true directly during runtime; the stop request will wait for the startup to be completed before unbinding |
+| `Start(GameRuntime)` | Start with an externally constructed runtime environment, only used for manual window selection |
+| `StopAsync()` / `CloseGame()` | Wait for startup to complete and then stop the screenshotter / close the game (forward to Provider) |
+| `Started` / `Stopped` | For HomePageViewModel to manage masks and MouseKeyMonitor |
+| `IsStarting` / `StartingChanged` | Executing `AcquireAsync` (window search, association startup, web version waiting for login). Accordingly, the home page displays the start button as "Stop", and the web version instance displays the waiting prompt |
 
-## 6. Win32 实现（P1）
+## 6. Win32 implementation (P1)
 
 ### 6.1 Win32GameWindow
 
@@ -361,124 +361,124 @@ public class Win32GameWindow : IGameWindow
 }
 ```
 
-WinEventHook 从 Dispatcher 搬进这里，同时做两处调整：
+WinEventHook was moved here from Dispatcher, and two adjustments were made at the same time:
 
-- `idProcess` 传 `ProcessId`，不再订阅全系统。现在的钩子会收到所有进程的 LOCATIONCHANGE 事件（光标、插入符移动也算），全部在 UI 线程上过滤。
-- 去掉 `WINEVENT_SKIPOWNPROCESS | WINEVENT_SKIPOWNTHREAD`。钩子已经限定到游戏进程，不再需要这两个标志；网页版宿主和 BetterGI 同进程，也因此能收到事件。回调仍然按 `hwnd == Handle && idObject == 0` 过滤。
+- `idProcess` passes `ProcessId` and no longer subscribes to the whole system. The current hook will receive LOCATIONCHANGE events from all processes (cursor and caret movements also count), all filtered on the UI thread.
+- Remove `WINEVENT_SKIPOWNPROCESS | WINEVENT_SKIPOWNTHREAD`. The hook has been limited to the game process, and these two flags are no longer needed; the web version host and BetterGI are in the same process, and therefore can receive events. Callbacks are still filtered by `hwnd == Handle && idObject == 0`.
 
 ### 6.2 Win32RuntimeProvider
 
-| 成员 | 行为 |
+| Members | Behavior |
 | --- | --- |
-| `AcquireAsync` | 按配置关闭 HDR，然后 `FindGenshinImpactHandle`。找到就 `AttachTo`；没找到时，开启了关联启动则 `StartFromLocalAsync` 后 `AttachTo`，否则提示"未找到原神窗口"并返回 null |
-| `AttachTo(hWnd)` | Activate，确认窗口没有最小化，`GameCaptureFactory.Create(配置的 CaptureMode)` 并 Start，然后组装 `GameRuntime`。输入为 `new Win32InputBackend(hWnd)` |
-| `CloseGame` | 调用 `SystemControl.CloseGameProcesses()`（原 `CloseGame` 的实现）：按进程名结束同 Session 的游戏进程 |
+| `AcquireAsync` | Turn off HDR as configured, then `FindGenshinImpactHandle`. If it is found, it will be `AttachTo`; if it is not found, if the association startup is enabled, it will be `StartFromLocalAsync` and then `AttachTo`, otherwise it will prompt "Genshin Impact window not found" and return null |
+| `AttachTo(hWnd)` | Activate, make sure the window is not minimized, `GameCaptureFactory.Create(配置的 CaptureMode)` and Start, then assemble `GameRuntime`. Enter as `new Win32InputBackend(hWnd)` |
+| `CloseGame` | Call `SystemControl.CloseGameProcesses()` (implementation of original `CloseGame`): end the game process of the same Session according to the process name |
 
-截图参数由 `GameCaptureSettings.From(AllConfig)` 集中构建，生成的就是现在 Dispatcher 里那个字典：`autoFixWin11BitBlt`、`MinUpdateIntervalMs`、`UseCpuConvert`。两个 Provider 都用它。
+The screenshot parameters are centrally constructed by `GameCaptureSettings.From(AllConfig)`, and the generated dictionary is the current dictionary in Dispatcher: `autoFixWin11BitBlt`, `MinUpdateIntervalMs`, `UseCpuConvert`. Both Providers use it.
 
-原 `TaskContext.GetGenshinGameProcessNameList` 移到 `SystemControl.GetGenshinGameProcessNameList()`，因为找窗函数 `FindGenshinImpactHandle` 仍在那里，`DialogueOptionVoiceDiagnosticService` 也直接使用它：
-- 已绑定 Win32 窗口时，返回 `Win32GameWindow.ProcessName`；
-- 否则返回候选进程名。
+The original `TaskContext.GetGenshinGameProcessNameList` is moved to `SystemControl.GetGenshinGameProcessNameList()`, because the windowing function `FindGenshinImpactHandle` is still there, and `DialogueOptionVoiceDiagnosticService` also uses it directly:
+- When the Win32 window is bound, `Win32GameWindow.ProcessName` is returned;
+- Otherwise the candidate process name is returned.
 
-`StartFromLocalAsync` 同样留在 `SystemControl`，作为 L0 函数由 Provider 调用。
+`StartFromLocalAsync` is also left at `SystemControl`, as the L0 function is called by the Provider.
 
-## 7. 网页版实现（P2）
+## 7. Web version implementation (P2)
 
-### 7.1 命名实例
+### 7.1 Named instances
 
-实例名规则由 `WebViewInstanceStore` 统一校验：
+Instance name rules are uniformly verified by `WebViewInstanceStore`:
 
-- 去掉首尾空白后长度为 1~32；
-- 不含 `\ / : * ? " < > |` 和控制字符，不以 `.` 结尾（因此也排除了 `.` 和 `..`）；
-- 不能是 Windows 保留名（CON、PRN、AUX、NUL、COM1~9、LPT1~9），按第一个 `.` 之前的部分判断，`CON.txt` 同样被拒绝；
-- 不区分大小写，不能重名。
+- The length is 1~32 after removing the leading and trailing blanks;
+- does not contain `\ / : * ? " < > |` and control characters, does not end with `.` (thus also excluding `.` and `..`);
+- It cannot be a Windows reserved name (CON, PRN, AUX, NUL, COM1~9, LPT1~9). Judging based on the part before the first `.`, `CON.txt` is also rejected;
+- It is not case sensitive and cannot have the same name.
 
-这套规则与 feat/yys 的 `WebViewInstanceName` 等价，唯一的区别是末尾空格：feat/yys 直接拒绝，这里去掉后接受。
+This set of rules is equivalent to `WebViewInstanceName` of feat/yys. The only difference is the trailing space: feat/yys is directly rejected, but is accepted after being removed here.
 
-`WebViewInstanceStore` 同时负责存储：
+`WebViewInstanceStore` Also responsible for storing:
 
-| 成员 | 说明 |
+| Members | Description |
 | --- | --- |
-| `Root` | `<exe目录>/WebView2Data/CloudGame`，与 feat/yys 一致。`WebView2Data` 本身是 HtmlMask 等功能共用的用户数据目录，它们不会使用 `CloudGame` 子目录，各实例的用户数据互相独立 |
-| `List()` | 列出 `Root` 下名称合法的子目录，目录就是实例名的唯一存储，不另建索引文件 |
-| `GetDataFolder(name)` | `Root/<name>`，作为该实例的 WebView2 用户数据目录 |
-| `Create(name)` / `Delete(name)` | 新建目录 / 删除目录。删除只在实例未运行时可用，UI 需要二次确认 |
+| `Root` | `<exe目录>/WebView2Data/CloudGame`, consistent with feat/yys. `WebView2Data` itself is the user data directory shared by HtmlMask and other functions. They will not use the `CloudGame` subdirectory. The user data of each instance is independent of each other |
+| `List()` | List the subdirectories with legal names under `Root`. The directory is the only storage for instance names. No additional index files are created |
+| `GetDataFolder(name)` | `Root/<name>`, as the WebView2 user data directory for this instance |
+| `Create(name)` / `Delete(name)` | Create new directory / Delete directory. Deletion is only available when the instance is not running, and the UI requires a second confirmation |
 | `IsRunning(name)` | `Mutex.TryOpenExisting(MutexName(name))` |
-| `MutexName(name)` | `Local\BetterGI.WebView.<小写实例名的 SHA-256 前 16 位>`。用哈希是为了避开非法字符和大小写差异 |
+| `MutexName(name)` | `Local\BetterGI.WebView.<小写实例名的 SHA-256 前 16 位>`. Hashing is used to avoid illegal characters and case differences |
 
-启动参数与实例身份：
+Startup parameters and instance identity:
 
-- `WebViewInstanceLauncher.Launch(name)` 的参数为 `--instance webview --instance-name <name> start`，路径取 `Environment.ProcessPath`。以 dotnet dll 方式运行时，参考 `ChildSessionProcessLauncher.CreateBetterGiStartInfo`。参数名与 feat/yys 一致。
-- `CommandLineOptions` 像处理 `--instance` 那样剥离 `--instance-name`，存为 `InstanceName`。`InstanceContext` 增加 `InstanceName`，只有 WebView 实例有值。
-- `InstanceBootstrap` 对 WebView 实例额外做两件事：
-  - 没有 `--instance-name` 或名称不合法时提示并退出；
-  - 获取实例名互斥体（进程内一直持有），已被占用时提示"实例「name」已在运行"并退出。带 `--restart-from-pid` 时最多等待 15 秒，让应用内重启的旧进程先退出；旧进程未释放就退出时按已获取处理（`AbandonedMutexException`）。
-  - 提示使用 WinForms MessageBox，和 App 启动失败时的兜底方式一样。
-- `WebViewInstanceLauncher.Launch` 只启动已存在的实例（目录存在）且未在运行的实例，启动前先 `IConfigService.Flush()`，与桌面分身一致。
-- `SystemControl.RestartApplication` 对 WebView 实例追加 `--instance-name`。
-- 日志标识 `BgiInstance` 带上实例名，例如 `WebView(小号A):S1:P1234:T…`。
-- 实例名随 `connection.open`（`ConnectionOpenRequest.InstanceName`）登记到根实例，写入 `InstanceEndpoint.InstanceName`，`webview.list` 按实例名排序。Primary 和其他实例因此能按名称识别网页版实例。
-  - 根实例不按名称判重，同名互斥只由互斥体保证。应用内重启时，旧进程的连接可能还没被根清理，在根上判重会误拒新进程。
+- The parameter of `WebViewInstanceLauncher.Launch(name)` is `--instance webview --instance-name <name> start`, and the path is `Environment.ProcessPath`. When running in dotnet dll mode, refer to `ChildSessionProcessLauncher.CreateBetterGiStartInfo`. Parameter names are consistent with feat/yys.
+- `CommandLineOptions` Strip `--instance-name` as you did `--instance` and save as `InstanceName`. `InstanceContext` Added `InstanceName`, only WebView instances have value.
+- `InstanceBootstrap` Do two additional things on the WebView instance:
+  - Prompt and exit when there is no `--instance-name` or the name is illegal;
+  - Obtain the instance name mutex (always held in the process). When it is occupied, it will prompt "Instance "name" is already running" and exit. When it is `--restart-from-pid`, wait up to 15 seconds to let the old process restarted in the application exit first; when the old process exits without releasing it, it will be treated as acquired (`AbandonedMutexException`).
+  - Prompt to use WinForms MessageBox, which is the same as the explanation method when the App fails to start.
+- `WebViewInstanceLauncher.Launch` Only starts existing instances (the directory exists) and is not running. `IConfigService.Flush()` must be set before starting, which is consistent with the desktop clone.
+- `SystemControl.RestartApplication` appends `--instance-name` to the WebView instance.
+- Log ID `BgiInstance` with instance name, such as `WebView(小号A):S1:P1234:T…`.
+- The instance name is registered with `connection.open` (`ConnectionOpenRequest.InstanceName`) to the root instance, and `InstanceEndpoint.InstanceName` and `webview.list` are written to sort by instance name. Primary and other instances can therefore identify the web version instance by name.
+  - The root instance is not judged by name, and mutual exclusion with the same name is only guaranteed by the mutex. When restarting within the application, the connection of the old process may not have been cleared by the root, and new processes may be mistakenly rejected if the root is reset.
 
-网页版实例与桌面分身一样创建 MainWindow，随后由 `ApplicationHostService.HandleWebViewActivation` 启动网页运行环境：
+The web version instance creates MainWindow in the same way as the desktop clone, and then starts the web page running environment by `ApplicationHostService.HandleWebViewActivation`:
 
-- 总是先导航首页，并调用 `HomePageViewModel.HandleActivation` → `GameRuntimeService.StartAsync`，与有没有 `start` 参数无关（例如应用内重启）。宿主窗口在 `StartAsync` 中创建，但不再替换 `Application.MainWindow`。
-- 一条龙与配置组走正常页面导航；配置组的命令行名称仍直接交给 `ScriptControlViewModel`。
-- 这些命令都由 `TaskRunner` 获取运行环境时自行启动截图器，与上面的自动启动走同一个串行的 `StartAsync`，不会重复绑定。
+- Always navigate to the homepage first and call `HomePageViewModel.HandleActivation` → `GameRuntimeService.StartAsync`, regardless of whether there is a `start` parameter (e.g. in-app restart). The host window is created in `StartAsync` but no longer replaces `Application.MainWindow`.
+- One-stop and configuration group use normal page navigation; the command line name of the configuration group is still given directly to `ScriptControlViewModel`.
+- These commands are automatically started by `TaskRunner` when obtaining the running environment. They go through the same serial `StartAsync` as the automatic startup above and will not be bound repeatedly.
 
-### 7.2 宿主窗口 CloudWebHostWindow
+### 7.2 Host window CloudWebHostWindow
 
-约束：
+constraint:
 
-- 使用系统标题栏的普通 WPF `Window`，不用自绘标题栏（例如 FluentWindow + ExtendsContentIntoTitleBar）。自绘标题栏属于 Win32 客户区，会被截进画面，坐标也会偏。
-- WebView2 铺满客户区，不留边距，也不放工具栏。
-- 页面固定按 100% 渲染，不跟随系统缩放：
-  - WebView2 默认按显示器 DPI 设置 `RasterizationScale`。150% 缩放时页面视口只有 1280×720 CSS 像素，页面自己的悬浮菜单、登录框等都会跟着放大，不同机器上的页面布局也不一样。
-  - 宿主关闭 `ShouldDetectMonitorScaleChanges`，把 `RasterizationScale` 固定为 1，`BoundsMode = UseRawPixels`、`Bounds` 为客户区物理像素。页面视口因此始终是 1920×1080 CSS 像素，`devicePixelRatio` 为 1。
-  - WPF 的 `WebView2` 控件不公开 `CoreWebView2Controller`，做不到这一点，所以宿主不用该控件，而是用 `CoreWebView2Environment.CreateCoreWebView2ControllerAsync(Handle)` 直接托管在窗口句柄上。宿主自己负责：客户区尺寸变化时更新 `Bounds`、窗口移动时 `NotifyParentWindowPositionChanged`、窗口激活时 `MoveFocus`（否则登录时键盘输入不进页面）、关闭时 `Close`。
-  - 标题栏和边框属于非客户区，仍由系统按 DPI 绘制，不影响截图。
-- 客户区锁定为 1920×1080 物理像素，不随 DPI 缩放，截图和识图直接工作在 1080P 下：
-  - `ResizeMode="CanMinimize"`：不能拖动调整大小，也不能最大化；
-  - `SourceInitialized` 中用 `SetWindowPos` 设置外框尺寸（当前边框 + 1920×1080），不走 DIP 换算，避免舍入误差；首次设置时按 `Screen.FromHandle` 的物理像素工作区居中，工作区放不下时记 warn，窗口会超出屏幕；
-  - `OnDpiChanged`（拖到 DPI 不同的显示器）中重新锁定，因为 WPF 会按 DIP 缩放窗口。
-- 不设 Topmost。现有 WGC 对 Topmost 窗口不做客户区裁剪。
-- 网页宿主不是 `Application.MainWindow`。它启动时保持显示状态但移动到虚拟桌面之外，使 WebView2/WGC 保留稳定的 1080P 渲染表面；用户点击首页 Banner 的“进入云原神”后，宿主移回主窗口所在屏幕并获得焦点。
-- 宿主标题为"云原神 · {实例名}"。关闭宿主窗口即退出实例（`Closed` 中 `BeginInvoke(Application.Shutdown)`），`CloseGame` 也会走到这里。
-- 首页 Banner 不再单独调用 WebView2 的页面快照 API。运行环境绑定后，它与画中画一样读取 `GameRuntime.Capture` 中的 WGC 最新帧，跟随 `CompositionTarget.Rendering` 原地更新 `WriteableBitmap`；只是显示缩放，不改变 WebView2 视口和自动化使用的 1920×1080 截图。离开首页或主窗口最小化时不复制预览帧。
+- Ordinary WPF `Window` using the system title bar instead of self-drawn title bar (such as FluentWindow + ExtendsContentIntoTitleBar). The self-drawn title bar belongs to the Win32 client area, will be cut into the screen, and the coordinates will be offset.
+- WebView2 fills the client area without leaving margins or toolbars.
+- The page is rendered at 100% and does not follow the system scaling:
+  - WebView2 defaults to monitor DPI setting `RasterizationScale`. When zoomed in at 150%, the page viewport is only 1280×720 CSS pixels, and the page's own floating menu, login box, etc. will be enlarged accordingly, and the page layout on different machines is also different.
+  - The host closes `ShouldDetectMonitorScaleChanges`, fixes `RasterizationScale` to 1, and `BoundsMode = UseRawPixels` and `Bounds` are physical pixels in the client area. The page viewport is therefore always 1920×1080 CSS pixels, with `devicePixelRatio` being 1.
+  - WPF's `WebView2` control is not public `CoreWebView2Controller` and cannot do this, so the host does not use this control, but uses `CoreWebView2Environment.CreateCoreWebView2ControllerAsync(Handle)` to host it directly on the window handle. The host is responsible for: updating `Bounds` when the size of the client area changes, `NotifyParentWindowPositionChanged` when the window is moved, `MoveFocus` when the window is activated (otherwise keyboard input will not enter the page when logging in), and `Close` when closing.
+  - The title bar and border belong to the non-client area and are still drawn by the system according to DPI, which does not affect the screenshot.
+- The client area is locked to 1920×1080 physical pixels and does not scale with DPI. Screenshots and image recognition work directly at 1080P:
+  - `ResizeMode="CanMinimize"`: Cannot be dragged to resize or maximize;
+  - Use `SetWindowPos` in `SourceInitialized` to set the outer frame size (current frame + 1920×1080) without using DIP conversion to avoid rounding errors; when setting it for the first time, press `Screen.FromHandle` to center the physical pixel workspace. If the workspace cannot fit in the workspace, mark warn and the window will exceed the screen;
+  - Relock in `OnDpiChanged` (drag to a monitor with a different DPI) because WPF scales the window by DIP.
+- No Topmost. The existing WGC does not crop the client area of ​​the Topmost window.
+- The web host is not `Application.MainWindow`. It remains displayed when started but moves outside the virtual desktop, allowing WebView2/WGC to retain a stable 1080P rendering surface; after the user clicks "Enter Yunyuanshen" on the home page Banner, the host moves back to the screen where the main window is located and gains focus.
+- The host title is "Yun Yuanshen · {实例名}". Close the host window to exit the instance (`Closed` in `BeginInvoke(Application.Shutdown)`), and `CloseGame` will also come here.
+- Home Page Banner no longer calls the page snapshot API of WebView2 separately. After the runtime environment is bound, it reads the latest WGC frame in `GameRuntime.Capture` just like picture-in-picture, and updates `WriteableBitmap` in place following `CompositionTarget.Rendering`; it just displays the zoom, without changing the WebView2 viewport and the 1920×1080 screenshot used by the automation. Preview frames are not copied when leaving the home page or minimizing the main window.
 
-初始化：
+initialization:
 
-1. 创建 `CoreWebView2Environment`，用户数据目录为 `WebViewInstanceStore.GetDataFolder(实例名)`，并通过 `AdditionalBrowserArguments` 禁用遮挡与后台降频：
+1. Create `CoreWebView2Environment`, the user data directory is `WebViewInstanceStore.GetDataFolder(实例名)`, and disable occlusion and background frequency reduction through `AdditionalBrowserArguments`:
    ```text
    --disable-features=CalculateNativeWinOcclusion
    --disable-backgrounding-occluded-windows
    --disable-renderer-backgrounding
    --disable-background-timer-throttling
    ```
-   - 前两项让宿主在被遮挡时照常渲染，否则 WGC 会一直拿到旧帧（7.4）。
-   - 后两项让页面在后台不降低优先级，也不限流定时器。SDK 的 `tapKey` / `click` 用 `setTimeout` 控制按住时长，限流后按键时序会被拉长。
-   - 每个实例的数据目录都是独立的，这些参数不会和 HtmlMask 等功能的 WebView2 环境冲突。
-2. `controller = await environment.CreateCoreWebView2ControllerAsync(Handle)`，然后设置（`ConfigureController`）。页面必须按 1:1 铺满 1920×1080 客户区，截图与输入坐标才一致：
-   - `ShouldDetectMonitorScaleChanges = false`，`RasterizationScale = 1`，`BoundsMode = UseRawPixels`：不跟随系统缩放（见上）；
-   - `IsZoomControlEnabled = false`，`ZoomFactor = 1`：禁止 Ctrl + 滚轮 / Ctrl + +/- 缩放（与 feat/yys 一致，下同）；
-   - `IsStatusBarEnabled = false`：左下角的链接状态栏会被截进画面；
-   - `AreDevToolsEnabled = RuntimeHelper.IsDebug`：开发者工具只在 Debug 下可用；
-   - `IsWebMessageEnabled = true`：输入桥依赖 WebMessage，显式开启。
-3. `bridge = await WebView2InputBridge.InstallAsync(core)`：注入 SDK 和分发脚本，然后返回桥（7.5）。
-4. 导航到固定地址 `https://ys.mihoyo.com/cloud/?autobegin=1`（常量 `CloudGameUrl`，与 feat/yys 一致）。`autobegin=1` 让页面加载后自动开始游戏，不需要手动点"开始游戏"。不提供配置项：`config.json` 由所有实例共享，没法按实例区分。
+   - The first two items allow the host to render as usual when occluded, otherwise WGC will always get the old frame (7.4).
+   - The last two items allow the page to remain in the background without lowering its priority or limiting the timer. SDK's `tapKey` / `click` use `setTimeout` to control the holding time. After the current limit, the key timing will be lengthened.
+   - The data directory of each instance is independent, and these parameters will not conflict with the WebView2 environment of functions such as HtmlMask.
+2. `controller = await environment.CreateCoreWebView2ControllerAsync(Handle)`, then set (`ConfigureController`). The page must fill the 1920×1080 client area at a 1:1 ratio, and the screenshot must be consistent with the input coordinates:
+   - `ShouldDetectMonitorScaleChanges = false`, `RasterizationScale = 1`, `BoundsMode = UseRawPixels`: do not follow the system scaling (see above);
+   - `IsZoomControlEnabled = false`, `ZoomFactor = 1`: Disable Ctrl + scroll wheel / Ctrl + +/- zoom (consistent with feat/yys, the same below);
+   - `IsStatusBarEnabled = false`: The link status bar in the lower left corner will be cut into the screen;
+   - `AreDevToolsEnabled = RuntimeHelper.IsDebug`: Developer tools are only available under Debug;
+   - `IsWebMessageEnabled = true`: The input bridge relies on WebMessage and is explicitly enabled.
+3. `bridge = await WebView2InputBridge.InstallAsync(core)`: Inject the SDK and distribution scripts, then return to the bridge (7.5).
+4. Navigate to fixed address `https://ys.mihoyo.com/cloud/?autobegin=1` (constant `CloudGameUrl`, same as feat/yys). `autobegin=1` Let the game start automatically after the page is loaded. There is no need to manually click "Start Game". No configuration items are provided: `config.json` is shared by all instances and cannot be distinguished by instance.
 
-就绪检测：
+Readiness check:
 
-- 用 DispatcherTimer 每秒调用一次 `bridge.GetStatusAsync()`。`rtcDataChannelState == "open"` 且 `gameDataStarted == true` 时，`IsGameReady` 为 true。
-- 已就绪之后，连续 3 次未就绪（约 3 秒）才判定为断开，避免单次查询失败就停掉任务。
-- 断开后只让截图器停止（Tick 发现 `IsAlive == false`），不自动刷新页面，也不自动重新绑定。网页版实例不响应热键；用户可从主界面重试启动，页面自身无法恢复时再关闭宿主并从 Primary 重启实例。
-- `IsGameReady` 用 volatile 字段保存。Tick 线程通过 `WebPageGameWindow.IsAlive` 读取它。
-- `WaitGameReadyAsync(ct)` 等到就绪为止，不设短超时，因为登录和排队可能要几分钟。就绪返回 true，宿主被关闭返回 false，取消时抛 `OperationCanceledException`。未就绪的原因（例如页面更新导致 ClientCore 模块找不到）只在变化时记一条 Debug 日志。
-- 初始化失败（例如未安装 WebView2 Runtime）时弹出错误提示并关闭窗口，等待中的启动随之返回。
+- Use DispatcherTimer to call `bridge.GetStatusAsync()` every second. When `rtcDataChannelState == "open"` and `gameDataStarted == true`, `IsGameReady` is true.
+- After being ready, it will be judged as disconnected if it is not ready three times in a row (about 3 seconds) to avoid stopping the task if a single query fails.
+- After disconnecting, only the screenshot maker is stopped (Tick found `IsAlive == false`), the page is not automatically refreshed, and the page is not automatically rebindd. The web version instance does not respond to hotkeys; users can retry starting from the main interface. If the page itself cannot be restored, then close the host and restart the instance from the Primary.
+- `IsGameReady` is saved with a volatile field. The Tick thread reads it via `WebPageGameWindow.IsAlive`.
+- `WaitGameReadyAsync(ct)` Wait until ready, no short timeout as logging in and queuing can take several minutes. Returns true when ready, returns false when the host is closed, and throws `OperationCanceledException` when canceled. For reasons of not being ready (for example, page update causing the ClientCore module not to be found), only a Debug log will be recorded when there is a change.
+- When initialization fails (for example, WebView2 Runtime is not installed), an error message pops up and the window is closed, and the waiting startup returns.
 
-### 7.3 运行环境：WebPageGameWindow 与 WebPageRuntimeProvider
+### 7.3 Running environment: WebPageGameWindow and WebPageRuntimeProvider
 
-宿主是一个真实的顶层 Win32 窗口，而且 WebView 铺满客户区，所以 `WebPageGameWindow` 继承 `Win32GameWindow`，只覆写三个成员：
+The host is a real top-level Win32 window, and WebView covers the client area, so `WebPageGameWindow` inherits `Win32GameWindow` and only overwrites three members:
 
 ```csharp
 public sealed class WebPageGameWindow(CloudWebHostWindow host) : Win32GameWindow(host.Handle)
@@ -499,13 +499,13 @@ public sealed class WebPageGameWindow(CloudWebHostWindow host) : Win32GameWindow
 }
 ```
 
-以下成员直接继承，不需要单独实现：
-- `Viewport`、`IsForeground`、`IsMinimized`、`ProcessId`（即当前进程）；
-- `ViewportChanged`：钩子限定到当前进程即可收到宿主事件。
+The following members are directly inherited and do not need to be implemented separately:
+- `Viewport`, `IsForeground`, `IsMinimized`, `ProcessId` (i.e. the current process);
+- `ViewportChanged`: The hook is limited to the current process to receive host events.
 
-`WebPageGameWindow` 还订阅宿主的 Closing 事件，在其中调用 `InputHub.ReleaseAll()`（input-hub.md 5.7.5 第 5 步）。Closing 在 UI 线程上触发，桥会直接投递 `releaseAll`（7.5），能在页面销毁前送达。
+`WebPageGameWindow` also subscribes to the host's Closing event, in which it calls `InputHub.ReleaseAll()` (input-hub.md 5.7.5 step 5). Closing is triggered on the UI thread, and the bridge will deliver `releaseAll`(7.5) directly, which can be delivered before the page is destroyed.
 
-`AcquireAsync` 在就绪后先调用一次 `window.Activate()`：宿主最小化时 WGC 拿不到帧，画面尺寸也不满足 `SystemInfo` 的要求。
+`AcquireAsync` Call `window.Activate()` once when ready: WGC cannot get the frame when the host is minimized, and the screen size does not meet the requirements of `SystemInfo`.
 
 `WebPageRuntimeProvider.AcquireAsync`：
 
@@ -519,78 +519,78 @@ public sealed class WebPageGameWindow(CloudWebHostWindow host) : Win32GameWindow
 4. return new GameRuntime(GameRuntimeKind.WebPage, window, capture, input)
 ```
 
-`CloseGame` 关闭宿主窗口（经 Dispatcher 切到 UI 线程），宿主关闭即退出实例。`GameRuntime.Dispose` 不关闭宿主，和"停止截图器不关闭本地游戏"一致。
+`CloseGame` Close the host window (switched to the UI thread via Dispatcher). The host will exit the instance when it is closed. `GameRuntime.Dispose` Do not close the host, which is consistent with "stopping the screenshot without closing the local game".
 
-### 7.4 截图
+### 7.4 Screenshots
 
-- 固定使用 WGC（`GraphicsCapture`，不是 `GraphicsCaptureV2`），对宿主窗口句柄截图，参数取 `GameCaptureSettings.From(config)`，不读 `CaptureMode`。
-  - 不读 `CaptureMode` 是因为 `config.json` 由所有实例共享，网页版实例改了它会影响 Primary。
-  - 网页版实例虽然显示主界面，但截图模式配置仍属于共享配置，不能由单个云原神实例改写。
-- `Fischless.GameCapture` 不改。现有 WGC 已经会从窗口裁出客户区，而 7.2 的约束保证客户区就是 1920×1080 的游戏画面。
-- 宿主和 BetterGI 同进程，WGC 可以用 `CreateForWindow` 截取本进程的窗口。WebView2 的内容在宿主的子 HWND 中渲染，由 DWM 合成到宿主窗口，需要实测确认能截到（13.2 #3）。
-- WGC 在没有新帧时会返回缓存帧。如果 Chromium 在宿主被遮挡时停止渲染，任务会拿到旧画面而不自知。因此宿主通过浏览器参数禁用了遮挡降帧（7.2），测试见 13.2 #5。
-- Banner 与自动化复用同一个 WGC `IGameCapture`；Banner 只读缓存最新帧用于 UI 展示，不创建第二条 WebView2 截图链。
+- Fixed using WGC (`GraphicsCapture`, not `GraphicsCaptureV2`) to take a screenshot of the host window handle. The parameter is `GameCaptureSettings.From(config)`, and `CaptureMode` is not read.
+  - The reason why `CaptureMode` is not read is because `config.json` is shared by all instances. Changing it on the web version instance will affect the Primary.
+  - Although the web version instance displays the main interface, the screenshot mode configuration is still a shared configuration and cannot be rewritten by a single Yuanyuanshin instance.
+- `Fischless.GameCapture` No changes. The existing WGC already cuts out the client area from the window, and the constraints of 7.2 ensure that the client area is the 1920×1080 game screen.
+- The host and BetterGI are in the same process, and WGC can use `CreateForWindow` to intercept the window of this process. The content of WebView2 is rendered in the host's sub-HWND and synthesized into the host window by DWM. Actual measurement is required to confirm that it can be intercepted (13.2 #3).
+- WGC returns cached frames when there are no new frames. If Chromium stops rendering when the host is occluded, the task will get the old image without knowing it. Therefore, the host disables occlusion frame reduction through browser parameters (7.2). For testing, see 13.2 #5.
+- Banner and automation reuse the same WGC `IGameCapture`; Banner only reads and caches the latest frame for UI display, and does not create a second WebView2 screenshot chain.
 
-### 7.5 输入：接入与精简
+### 7.5 Input: access and streamlining
 
-`Resources/JavaScript/ys-input-inject.js` 与 `E:\HuiTask\云原神\_analysis\ys-input-inject.js` 的内容一致，只是换行符不同。但 csproj 里没有任何打包项，发布后找不到这个脚本。
+The content of `Resources/JavaScript/ys-input-inject.js` is the same as that of `E:\HuiTask\云原神\_analysis\ys-input-inject.js`, except for the newline characters. But there are no packaging items in csproj, and the script cannot be found after publishing.
 
-现有 `Core/Input/Backends/WebSdk/` 有 5 个文件，精简为 4 个：
+There are currently 5 files in `Core/Input/Backends/WebSdk/`, which have been reduced to 4:
 
-| 文件 | 调整 |
+| File | Adjustment |
 | --- | --- |
-| `WebSdkChannel.cs` | 删除，内容并入 `WebSdkInputBackend` |
-| `WebSdkInputBackend.cs` | 改为 `WebSdkInputBackend : InputChannelBase, IInputBackend`。自身就是通道，`Foreground` 和 `Background` 都返回 `this`；`ReleaseAll()` 同时实现两个接口。保留 `Sdk` 属性作为扩展口 |
-| `WebView2InputBridge.cs` | 新增 `static Task<WebView2InputBridge> InstallAsync(CoreWebView2 core)`，负责注入嵌入资源中的 SDK 和 `BootstrapScript`；新增 `GetStatusAsync()`；投递改为非阻塞；删除 `InvokeFailed` |
-| `IWebInputBridge.cs` | 保留单个 `Invoke` 方法，修正注释里过时的脚本路径 |
-| `WebKeyCodes.cs` | 不变 |
+| `WebSdkChannel.cs` | Delete, merge content into `WebSdkInputBackend` |
+| `WebSdkInputBackend.cs` | changed to `WebSdkInputBackend : InputChannelBase, IInputBackend`. Itself is a channel, `Foreground` and `Background` both return `this`; `ReleaseAll()` implements two interfaces at the same time. Reserve the `Sdk` attribute as an extension port |
+| `WebView2InputBridge.cs` | Added `static Task<WebView2InputBridge> InstallAsync(CoreWebView2 core)`, responsible for injecting the SDK and `BootstrapScript` in embedded resources; added `GetStatusAsync()`; changed delivery to non-blocking; deleted `InvokeFailed` |
+| `IWebInputBridge.cs` | Keep a single `Invoke` method and correct the obsolete script path in the comments |
+| `WebKeyCodes.cs` | unchanged |
 
-桥的实现要点：
+Key points of bridge implementation:
 
-- 注入：`ys-input-inject.js` 设为 `EmbeddedResource`（LogicalName `BetterGenshinImpact.Resources.JavaScript.ys-input-inject.js`），`InstallAsync` 用 `AddScriptToExecuteOnDocumentCreatedAsync` 注入它和 `BootstrapScript`。宿主只需要调用这一个方法，构造函数和 `BootstrapScript` 改为私有。
-  - 注入脚本也会在子 frame 中执行，而子 frame 没有 `chrome.webview`：SDK 原文不改，外面包一层 `if (window.top === window)`；分发脚本同样只在顶层文档生效。
-- 调用：其他线程由 `Dispatcher.Invoke` 改为 `Dispatcher.BeginInvoke`，UI 线程上直接投递。
-  - 同优先级的调用按 FIFO 执行，同一线程内顺序不变；
-  - 任务线程不再阻塞，也不会在 UI 线程同步等待任务时死锁；
-  - UI 线程直接投递，保证宿主 Closing 中发出的 `releaseAll` 能在页面销毁前送达；
-  - 投递失败（例如页面已关闭）在 UI 线程内捕获并限频打 warn；桥已释放时 `Invoke` 同步抛 `InvalidOperationException`，与原契约一致。
-- 状态：`GetStatusAsync()` 执行 `ExecuteScriptAsync`，在页面内用 try/catch 包住 `window.__ysInputInject?.status()`，返回 `WebSdkStatus(RtcDataChannelState, GameDataStarted, Error)`，其中 `IsReady => RtcDataChannelState == "open" && GameDataStarted == true`。
-- 错误：删除 `InvokeFailed` 事件。它现在没有订阅者，页面断开改由状态轮询发现。页面回报的调用错误限频打 warn。
+- Inject: `ys-input-inject.js` set to `EmbeddedResource` (LogicalName `BetterGenshinImpact.Resources.JavaScript.ys-input-inject.js`), `InstallAsync` inject it with `AddScriptToExecuteOnDocumentCreatedAsync` and `BootstrapScript`. The host only needs to call this one method, and the constructor and `BootstrapScript` are changed to private.
+  - The injection script will also be executed in the sub-frame, but the sub-frame does not have `chrome.webview`: the original text of the SDK remains unchanged, and is wrapped with a layer of `if (window.top === window)`; the distribution script also only takes effect in the top-level document.
+- Call: Other threads are changed from `Dispatcher.Invoke` to `Dispatcher.BeginInvoke`, and delivery is made directly on the UI thread.
+  - Calls with the same priority are executed according to FIFO, and the order within the same thread remains unchanged;
+  - The task thread will no longer block, nor will it deadlock while the UI thread is waiting for tasks synchronously;
+  - The UI thread delivers directly to ensure that the `releaseAll` issued in the host Closing can be delivered before the page is destroyed;
+  - Delivery failure (for example, the page has been closed) is captured in the UI thread and warns at a limited frequency; when the bridge is released, `Invoke` is thrown synchronously with `InvalidOperationException`, consistent with the original contract.
+- Status: `GetStatusAsync()` Execute `ExecuteScriptAsync`, wrap `window.__ysInputInject?.status()` with try/catch in the page, return `WebSdkStatus(RtcDataChannelState, GameDataStarted, Error)`, of which `IsReady => RtcDataChannelState == "open" && GameDataStarted == true` is returned.
+- Error: Deleting `InvokeFailed` event. It now has no subscribers, and page disconnects are detected by status polling instead. The call error reported by the page is limited to warn.
 
-扩展方式：
+Extension method:
 
-- 键鼠接口表达不了的能力，直接调用 `WebSdkInputBackend.Sdk.Invoke(方法名, 参数)`，不用改接口。
-- 文字输入本期不适配，只在 `GlobalMethod.InputText` 上加注释。注释写明三点：
-  - 网页版下，写本机剪贴板对云端无效；
-  - 需要时可以把"写本机剪贴板"换成 `Sdk.Invoke("sendClipboard", text)`，或者直接调用 `Sdk.Invoke("sendIme", text)`；
-  - 两种方式都没有实测过。
-- `WebSdkInputBackend` 里相对移动和滚轮的系数 TODO 保留，P2 测试时一起标定。
+- For capabilities that cannot be expressed by the keyboard and mouse interface, call `WebSdkInputBackend.Sdk.Invoke(方法名, 参数)` directly without changing the interface.
+- Text input is not suitable for this issue, only add comments on `GlobalMethod.InputText`. The note states three points:
+  - In the web version, writing to the local clipboard does not work on the cloud;
+  - If necessary, you can change "Write to local clipboard" to `Sdk.Invoke("sendClipboard", text)`, or call `Sdk.Invoke("sendIme", text)` directly;
+  - Neither method has been tested in practice.
+- The relative movement and roller coefficients TODO in `WebSdkInputBackend` are retained and calibrated together during the P2 test.
 
-接入：由 `WebPageRuntimeProvider` 创建后端，`GameRuntimeService` 负责 `InputHub.Attach`。落地后同步更新 input-hub.md 的 5.7.5 和 5.9。
+Access: `WebPageRuntimeProvider` creates the backend, `GameRuntimeService` is responsible for `InputHub.Attach`. After landing, 5.7.5 and 5.9 of input-hub.md will be updated simultaneously.
 
-### 7.6 界面
+### 7.6 Interface
 
-Primary 的首页新增「云原神网页版」卡片，只在 `IsRoot` 时显示：
-- 实例名下拉框，数据来自 `WebViewInstanceStore.List()`，并用 `IsRunning` 标出运行中的实例（"名称（运行中）"）；
-- 刷新、启动、新建（`PromptDialog` 输入名称并校验）、删除（`ThemedMessageBox.QuestionAsync` 二次确认）四个按钮。
-- 实例正在运行时禁用启动和删除。运行状态在进入首页、启动实例 3 秒后、点击刷新时更新。
+A new "Yun Yuanshen Web Version" card is added to the homepage of Primary, which is only displayed at `IsRoot`:
+- Instance name drop-down box, the data comes from `WebViewInstanceStore.List()`, and `IsRunning` is used to mark the running instance ("Name (Running)");
+- Four buttons: Refresh, Start, Create (`PromptDialog` Enter name and verify), Delete (`ThemedMessageBox.QuestionAsync` Confirm twice).
+- Disable startup and deletion while the instance is running. The running status is updated when you enter the homepage, start the instance 3 seconds later, and click refresh.
 
-Primary 的首页：截图器启动过程中（`GameRuntimeService.IsStarting`），启动按钮显示为"停止"；停止按钮提交停止请求，在本次启动结束后解绑（获取完成后直接放弃，不再绑定）。
+Primary's homepage: During the startup process of the screenshot maker (`GameRuntimeService.IsStarting`), the start button displays "Stop"; the stop button submits a stop request and is unbound after the startup is completed (it will be given up directly after the acquisition is completed and will no longer be bound).
 
-网页版实例：
+Web version example:
 
-- 显示完整 BetterGI 主界面，标题栏有“云原神 · {实例名}”Tag；隐藏普通 Banner，改用占满内容宽度的 16:9 画框，在进入游戏并绑定 WGC 后显示实时预览。
-- 云原神画面不覆盖全局暗色遮罩或块状背景；左下角使用较小标题和状态文字，只给文字本身添加小范围投影。
-- 点击 Banner 的“进入云原神”打开保持 1920×1080 的原始网页宿主，用于登录、排队和直接操作；关闭宿主会结束实例。
-- 网页版禁止创建独立 `PictureInPictureWindow`；复用的只是它的截图帧到 `WriteableBitmap` 显示链路。
-- 任务由启动参数决定：默认启动截图器（实时触发器照常工作），一条龙、配置组、任务进度由对应的命令行参数触发。
-- “同时启动原神”等共享配置仍按原有逻辑显示和生效，边界由后续 UI 设计再决定。
-- 不响应任何热键，全局热键和键鼠监听都算在内：
-  - `HotKeyPageViewModel.IsHotKeyEnabled` 在网页版实例中为 false，跳过全部 `RegisterHotKey`；热键页只展示共享配置；
-  - 热键配置由所有实例共享，只能在 Primary 中编辑；
-  - 这样也避开了同一 Session 中全局热键只能被先启动的实例注册的问题。
+- Display the complete BetterGI main interface, with the "Yun Yuanshen·{实例名}" tag in the title bar; hide the ordinary Banner, use a 16:9 frame that fills the content width, and display a real-time preview after entering the game and binding WGC.
+- Yun Yuanshen's screen does not cover the global dark mask or block background; smaller titles and status text are used in the lower left corner, and only a small range of shadow is added to the text itself.
+- Click "Enter Yuanyuanshen" in the Banner to open the original web page host that maintains 1920×1080 for login, queuing and direct operations; closing the host will end the instance.
+- The web version prohibits the creation of independent `PictureInPictureWindow`; only its screenshot frame is reused to `WriteableBitmap` display link.
+- The task is determined by the startup parameters: the screenshot is started by default (the real-time trigger works as usual), and the one-stop, configuration group, and task progress are triggered by the corresponding command line parameters.
+- Shared configurations such as "Start Genshin Impact at the same time" will still be displayed and take effect according to the original logic, and the boundaries will be determined by subsequent UI design.
+- Does not respond to any hotkeys, including global hotkeys and keyboard and mouse monitoring:
+  - `HotKeyPageViewModel.IsHotKeyEnabled` is false in the web version instance, skip all `RegisterHotKey`; the hotkey page only displays the shared configuration;
+  - Hotkey configuration is shared by all instances and can only be edited in Primary;
+  - This also avoids the problem that global hotkeys in the same Session can only be registered by the instance started first.
 
-## 8. 生命周期、所有权与 DI
+## 8. Lifecycle, Ownership and DI
 
 ```text
 启动（首页按钮 / TaskRunner.AcquireRuntimeAsync / 命令行 start）
@@ -614,14 +614,14 @@ Primary 的首页：截图器启动过程中（`GameRuntimeService.IsStarting`�
     6. 触发 Stopped                                  HomePageViewModel 隐藏遮罩，停止 Banner 预览，取消订阅
 ```
 
-| 资源 | 创建方 | 释放方 |
+| Resources | Creator | Releaser |
 | --- | --- | --- |
 | `GameRuntime` | Provider | `GameRuntimeService.StopAsync` |
 | `IGameCapture`、`IGameWindow` | Provider | `GameRuntime.Dispose` |
-| `IInputBackend` | Provider | `InputHub`（被替换时） |
-| `CloudWebHostWindow` | `WebPageRuntimeProvider` | 用户关闭 / `CloseGame`，关闭后退出实例 |
-| `WebView2InputBridge` | `CloudWebHostWindow` | 宿主关闭时 |
-| 实例名互斥体 | `InstanceBootstrap` | 进程退出 |
+| `IInputBackend` | Provider | `InputHub` (when replaced) |
+| `CloudWebHostWindow` | `WebPageRuntimeProvider` | User closed / `CloseGame`, exited the instance after closing |
+| `WebView2InputBridge` | `CloudWebHostWindow` | When the host is closed |
+| Instance name mutex | `InstanceBootstrap` | Process exit |
 
 ```csharp
 services.AddSingleton<Win32RuntimeProvider>();
@@ -634,28 +634,28 @@ services.AddSingleton<WebViewInstanceStore>();
 services.AddSingleton<WebViewInstanceLauncher>();
 ```
 
-`GameRuntimeService` 通过构造函数注入：
-- `IEnumerable<IGameRuntimeProvider>`，按 `InstanceType == WebView ? WebPage : Win32Window` 从中选定；
+`GameRuntimeService` Injection via constructor:
+- `IEnumerable<IGameRuntimeProvider>`, press `InstanceType == WebView ? WebPage : Win32Window` to select;
 - `InstanceBootstrap`、`TaskTriggerDispatcher`、`IConfigService`、`ILogger<GameRuntimeService>`。
 
-`HomePageViewModel` 在启动时一定会被创建：Primary 中 `ApplicationHostService` 总是先导航到首页；网页版实例没有页面，由 `HandleWebViewActivation` 直接从 DI 取出它。所以遮罩交给它管理，`GameRuntimeService` 不依赖任何 View。
+`HomePageViewModel` will definitely be created at startup: in Primary, `ApplicationHostService` always navigates to the homepage first; the web version instance has no page, and `HandleWebViewActivation` takes it out directly from DI. So the mask is managed by it, and `GameRuntimeService` does not depend on any View.
 
-## 9. TaskContext 拆分
+## 9. TaskContext split
 
-使用次数按 `TaskContext.Instance().成员` 统计。
+The number of uses is counted as `TaskContext.Instance().成员`.
 
-| 成员 | 使用情况 | 处理 | 去向 |
+| Members | Usage | Processing | Destination |
 | --- | --- | --- | --- |
-| `Init(IntPtr)` | 1 处（Dispatcher.Start） | 删除 | `internal Bind(GameRuntime?)`，只由 `GameRuntimeService` 调用 |
-| `IsInitialized { set; }` | 读 17 处 / 16 个文件；外部写 1 处（HomePageViewModel.Stop） | 改为只读 | `=> Runtime is not null` |
-| `GameHandle { set; }` | 34 / 24 | 改为 private set，兼容保留 | Bind 时记录，解绑后保留最近一次的句柄（与改造前一致）；新代码用 `Runtime.Window` |
-| `DpiScale { set; }` | 27 / 22 | 改为 private set | Bind 时记录快照 |
-| `SystemInfo { set; }` | 119 / 64 | 改为 private set | Bind 时由 Viewport 构建 |
-| `GetGenshinGameProcessNameList()` | 3 处，全在 SystemControl | 移出 | 见 6.2 |
-| `LinkedStartGenshinTime` | 写 1 处；唯一的读取在 GameLoading.cs:80，已被注释 | 删除 | 这个状态无人读取 |
-| `CurrentScriptProject` | 写 1 处，读 3 处（Http、Notification、HtmlMaskWindow） | 移出 | `RunnerContext.CurrentScriptProject`，生命周期不变 |
-| `Config` | 296 / 120 | 暂留 | 只是转发配置。不加 Obsolete，避免产生 296 条警告；P3 迁移 |
-| `Instance()` | 506 / 173 | 保留 | 静态入口 |
+| `Init(IntPtr)` | 1 place (Dispatcher.Start) | Delete | `internal Bind(GameRuntime?)`, only called by `GameRuntimeService` |
+| `IsInitialized { set; }` | Read 17 places / 16 files; write 1 place externally (HomePageViewModel.Stop) | Change to read-only | `=> Runtime is not null` |
+| `GameHandle { set; }` | 34 / 24 | Changed to private set, compatible with retention | Recorded when Bind, retain the latest handle after unbinding (the same as before transformation); new code uses `Runtime.Window` |
+| `DpiScale { set; }` | 27 / 22 | Change to private set | Record snapshot when Bind |
+| `SystemInfo { set; }` | 119 / 64 | Changed to private set | Built by Viewport when Bind |
+| `GetGenshinGameProcessNameList()` | 3 places, all in SystemControl | Move out | See 6.2 |
+| `LinkedStartGenshinTime` | Write 1; the only read is in GameLoading.cs:80, which has been commented | Delete | This state is unreadable |
+| `CurrentScriptProject` | Write 1 place, read 3 places (Http, Notification, HtmlMaskWindow) | Move out | `RunnerContext.CurrentScriptProject`, life cycle unchanged |
+| `Config` | 296 / 120 | Persistent | Forwarding configuration only. Without Obsolete, avoid generating 296 warnings; P3 migration |
+| `Instance()` | 506 / 173 | Reserved | Static Entry |
 
 ```csharp
 public class TaskContext
@@ -694,213 +694,213 @@ public class TaskContext
 }
 ```
 
-`ISystemInfo` 同步删除 `GameProcess`、`GameProcessName`、`GameProcessId`。这三个成员共有 5 处使用，分别改为 `Window.IsAlive`、`Win32GameWindow` 和 `Window.ProcessId`。`SystemInfo` 的构造函数改为 `SystemInfo(GameViewport)`，原来的最小化检查移到 `AttachTo`。
+`ISystemInfo` Delete `GameProcess`, `GameProcessName`, `GameProcessId` simultaneously. There are a total of 5 uses of these three members, which were changed to `Window.IsAlive`, `Win32GameWindow` and `Window.ProcessId` respectively. The constructor of `SystemInfo` is changed to `SystemInfo(GameViewport)`, and the original minimization check is moved to `AttachTo`.
 
-## 10. 调用点改造
+## 10. Call point modification
 
-| 位置 | 改造后 | 期 |
+| Location | After Renovation | Period |
 | --- | --- | --- |
-| `HomePageViewModel` 启动 / 停止 / 手动选窗 | 调用 `GameRuntimeService`；遮罩和 MouseKeyMonitor 放在 Started / Stopped 中处理；删除 `_hWnd` 和 `OnUiTaskStartTick`（`UiTaskStartTickEvent` 只在注释代码里被触发） | P1 |
-| `ScriptService.StartGameTask`、`ArtifactOcrDialog` | 改为 `App.GetService<GameRuntimeService>()` 并调用 `StartAsync()`，不再反向获取 ViewModel。`StartGameTask` 是静态方法，调用方里还有直接 new 出来的 `TaskRunner`，无法构造注入，P3 再处理 | P1 |
-| `SystemControl.CloseGame()` | 保留为静态入口，转发到 `GameRuntimeService.CloseGame()`。调用点（`ScriptService`:419、`OneDragonFlowViewModel` 3 处）不改，因为 `OneDragonFlowViewModel` 也会被 `TaskSettingsPageViewModel` 直接 new，无法构造注入 | P1 |
-| `TaskTriggerDispatcher.Start` | `Start(GameRuntime, interval)`：只负责加载触发器、订阅 ViewportChanged、启动定时器；截图器和钩子移出 | P1 |
-| `TaskTriggerDispatcher.Tick` | 每帧检查 `Window.IsAlive`；最小化和前台判断改用 `Window` 的成员；`RequiresForeground == false` 时，失焦也执行全部触发器；遮罩白名单改为"前台属于本进程或游戏进程，或者是 Idle" | P1 |
-| `TaskTriggerDispatcher.SyncMaskWindowPosition` / `GlobalGameCapture` | 分别改读 `Window.Viewport` 和 `Runtime.Capture` | P1 |
-| `OverlayMetricsService`:411 | 改用 `Window.IsAlive` / `Window.ProcessId` | P1 |
-| `SystemControl.ActivateWindow()` | 转发到 `Runtime.Window.Activate()`，未启动时照旧抛出"请先启动BetterGI" | P1 |
-| `SystemControl.IsGenshinImpactActive / Minimized` | 不改，继续按 `TaskContext.GameHandle` 判断。绑定期间与 `Window` 的结果一致；解绑后 `GameHandle` 保留旧值，键鼠监听类热键的行为与改造前相同 | — |
-| `SystemControl.IsGenshinImpactActiveByProcess` | `RequiresForeground == false` 时返回 true，否则保持原逻辑。它的 9 个调用点实际是在问"现在能不能操作游戏" | P1 |
-| `SystemControl.StartFromLocalAsync` / `CloseGameProcesses`（原 `CloseGame` 的实现） | 保留为 L0 函数，由 `Win32RuntimeProvider` 调用 | P1 |
-| `TaskControl.CheckAndActivateGameWindow` | `RequiresForeground == false` 时，只在最小化时调用 `Activate()` | P1 |
-| `CommandLineOptions` / `InstanceContext` / `InstanceBootstrap` | 支持 `--instance-name`，获取实例名互斥体 | P2 |
-| `ConnectionOpenRequest` / `InstanceEndpoint` / `InstanceRequestHandler` / `InstanceService` | 登记与展示实例名，`webview.list` 按实例名排序 | P2 |
-| `KeyMouseMacroPlayer` | 改走 `InputHub.Foreground`，网页版中也能回放（input-hub.md 第 6 版） | P2 |
-| `MaskWindow` / `HomePageViewModel` | 网页版跳过本地原神的注册表设置检查和安装目录读取 | P2 |
-| `SystemControl.RestartApplication`、`App.xaml.cs` 日志标识 | 带上实例名 | P2 |
-| `BetterGenshinImpact.csproj` | 把 `ys-input-inject.js` 设为 EmbeddedResource | P2 |
-| `GlobalMethod.InputText` | 只加注释，说明网页版的替代方式（7.5） | P2 |
-| `HotKeyPageViewModel` | 网页版实例中不注册任何热键（兜底） | P2 |
-| `ApplicationHostService` | 所有实例都创建 MainWindow；网页版额外走 `HandleWebViewActivation`（7.1） | P2 |
-| `HomePage` | Primary 的「云原神网页版」卡片；网页版的 1080P 页面预览 Banner；启动按钮改绑 `IsTriggerButtonChecked`（7.6） | P2 |
+| `HomePageViewModel` Start/stop/manual window selection | Call `GameRuntimeService`; mask and MouseKeyMonitor are processed in Started / Stopped; delete `_hWnd` and `OnUiTaskStartTick` (`UiTaskStartTickEvent` is only triggered in the comment code) | P1 |
+| `ScriptService.StartGameTask`, `ArtifactOcrDialog` | Change to `App.GetService<GameRuntimeService>()` and call `StartAsync()`, no longer get the ViewModel in reverse. `StartGameTask` is a static method, and there is also `TaskRunner` that is directly new in the caller. It cannot be constructed and injected, and P3 will process it | P1 |
+| `SystemControl.CloseGame()` | Reserved as static entry, forwarded to `GameRuntimeService.CloseGame()`. The call points (`ScriptService`:419, `OneDragonFlowViewModel`3) do not change, because `OneDragonFlowViewModel` will also be directly new by `TaskSettingsPageViewModel` and cannot be constructed and injected | P1 |
+| `TaskTriggerDispatcher.Start` | `Start(GameRuntime, interval)`: Only responsible for loading triggers, subscribing to ViewportChanged, and starting timers; screenshotters and hooks are removed | P1 |
+| `TaskTriggerDispatcher.Tick` | Check `Window.IsAlive` every frame; minimize and foreground judgment are changed to use members of `Window`; when `RequiresForeground == false`, all triggers are also executed when out of focus; the mask whitelist is changed to "the foreground belongs to this process or game process, or is Idle" | P1 |
+| `TaskTriggerDispatcher.SyncMaskWindowPosition` / `GlobalGameCapture` | Change to `Window.Viewport` and `Runtime.Capture` respectively | P1 |
+| `OverlayMetricsService`:411 | Use `Window.IsAlive` / `Window.ProcessId` | P1 |
+| `SystemControl.ActivateWindow()` | Forwarded to `Runtime.Window.Activate()`, it will still throw "Please start BetterGI first" when it is not started | P1 |
+| `SystemControl.IsGenshinImpactActive / Minimized` | Do not change, continue to press `TaskContext.GameHandle` to judge. During binding, the result is consistent with `Window`; after unbinding, `GameHandle` retains the old value, and the behavior of keyboard and mouse monitoring hotkeys is the same as before the transformation | — |
+| `SystemControl.IsGenshinImpactActiveByProcess` | `RequiresForeground == false` Returns true, otherwise the original logic is maintained. Its 9 call points actually ask "Can I operate the game now?" | P1 |
+| `SystemControl.StartFromLocalAsync` / `CloseGameProcesses` (implementation of original `CloseGame`) | Retained as L0 function, called by `Win32RuntimeProvider` | P1 |
+| `TaskControl.CheckAndActivateGameWindow` | `RequiresForeground == false`, only called when minimized `Activate()` | P1 |
+| `CommandLineOptions` / `InstanceContext` / `InstanceBootstrap` | Support `--instance-name`, get instance name mutex | P2 |
+| `ConnectionOpenRequest` / `InstanceEndpoint` / `InstanceRequestHandler` / `InstanceService` | Register and display instance name, `webview.list` Sort by instance name | P2 |
+| `KeyMouseMacroPlayer` | Change to `InputHub.Foreground`, and can also be played back in the web version (input-hub.md version 6) | P2 |
+| `MaskWindow` / `HomePageViewModel` | The web version skips the local Genshin Impact registry setting check and installation directory reading | P2 |
+| `SystemControl.RestartApplication`, `App.xaml.cs` Log ID | Bring instance name | P2 |
+| `BetterGenshinImpact.csproj` | Set `ys-input-inject.js` to EmbeddedResource | P2 |
+| `GlobalMethod.InputText` | Just add comments to explain the alternative to the web version (7.5) | P2 |
+| `HotKeyPageViewModel` | No hotkeys are registered in the web version instance (secret) | P2 |
+| `ApplicationHostService` | All instances create a MainWindow; the web version takes an additional `HandleWebViewActivation` (7.1) | P2 |
+| `HomePage` | Primary's "Yun Yuanshen web version" card; web version's 1080P page preview Banner; start button changed `IsTriggerButtonChecked` (7.6) | P2 |
 
-以下调用点不用改：
-- `MaskWindow` / `HtmlMaskWindow` 定位；
-- `DpiHelper`、`AssertUtils.CheckGameResolution`、各任务的 `LogScreenResolution`；
+The following call points do not need to be changed:
+- `MaskWindow` / `HtmlMaskWindow` positioning;
+- `DpiHelper`, `AssertUtils.CheckGameResolution`, `LogScreenResolution` for each task;
 - `KeyMouseHook`；
-- `GameCaptureRegion` → `DesktopRegion` 点击链路；
-- 画中画定位（仅 Win32 实例；网页版不创建画中画窗口）。
+- `GameCaptureRegion` → `DesktopRegion` Click the link;
+- Picture-in-picture positioning (Win32 instance only; web version does not create a picture-in-picture window).
 
-它们只用 GameHandle 做几何计算。网页版的 Handle 也是真实的顶层窗口，并且 WebView 铺满客户区，所以算出来的结果与 Viewport 一致。网页版的坐标换算只是 0~65535 与屏幕像素之间的算术往返，不受多显示器影响。
+They only use GameHandle to do geometric calculations. The web version of Handle is also a real top-level window, and WebView covers the client area, so the calculated results are consistent with Viewport. The coordinate conversion in the web version is just an arithmetic round trip between 0~65535 and screen pixels, and is not affected by multiple monitors.
 
-## 11. 迁移步骤
+## 11. Migration steps
 
-P1：纯重构，只有 Win32 实现，除 12.1 所列差异外行为不变。
+P1: Pure refactor, Win32 only implementation, unchanged behavior except for the differences listed in 12.1.
 
-1. 新增 L2 类型：`GameRuntimeKind`、`GameViewport`、`IGameWindow`、`GameRuntime`、`IGameRuntimeProvider`。
-2. 新增 `Win32GameWindow`（包含 6.1 的钩子调整）、`Win32RuntimeProvider`、`GameCaptureSettings`。
-3. 新增 `GameRuntimeService` 并完成 DI 注册。首页、`ScriptService`、`OneDragonFlowViewModel` 改为调用它。
-4. 按第 9 节收缩 `TaskContext` 和 `ISystemInfo`。
-5. 按第 10 节改造 Dispatcher、`SystemControl`、`TaskControl`。
-6. 编译，然后按 13.1 回归。
+1. Added new L2 types: `GameRuntimeKind`, `GameViewport`, `IGameWindow`, `GameRuntime`, `IGameRuntimeProvider`.
+2. Added `Win32GameWindow` (including 6.1 hook adjustment), `Win32RuntimeProvider`, and `GameCaptureSettings`.
+3. Add `GameRuntimeService` and complete DI registration. Home, `ScriptService`, `OneDragonFlowViewModel` call it instead.
+4. Contract `TaskContext` and `ISystemInfo` as per Section 9.
+5. Modify Dispatcher, `SystemControl`, `TaskControl` as per Section 10.
+6. Compile and then return as per 13.1.
 
-P1 实施说明：
-- 已完成步骤 1~5，解决方案编译通过。13.1 的手动回归尚未进行。
-- P1 只注册了 `Win32RuntimeProvider`。`GameRuntimeService` 找不到 WebView 实例对应的 WebPage Provider 时，会记录警告并回退到 Win32，行为与改造前相同。这个回退标了 `TODO(P2)`，P2 注册 `WebPageRuntimeProvider` 后删除。
+P1 implementation instructions:
+- Steps 1~5 have been completed and the solution has been compiled and passed. Manual regression for 13.1 has not yet been performed.
+- P1 only registered `Win32RuntimeProvider`. `GameRuntimeService` When the WebPage Provider corresponding to the WebView instance cannot be found, a warning will be logged and fall back to Win32, with the same behavior as before the transformation. This rollback is marked `TODO(P2)`, and P2 is deleted after registration `WebPageRuntimeProvider`.
 
-P2：网页版。
+P2: Web version.
 
-1. 实例命名：`--instance-name` 参数、`InstanceName`、互斥体、重启参数、日志标识。
-2. `WebViewInstanceStore`、`WebViewInstanceLauncher`，以及 Primary 首页卡片。
-3. 按 7.5 精简输入，并把脚本改为嵌入资源。
-4. `CloudWebHostWindow`：初始化、注入、就绪检测。
-5. `WebPageGameWindow`、`WebPageRuntimeProvider`，并完成 DI 注册。
-6. 网页版实例界面（7.6）。
-7. 按 13.2 测试，并标定相对移动和滚轮系数。
+1. Instance naming: `--instance-name` parameters, `InstanceName`, mutex, restart parameters, log identifier.
+2. `WebViewInstanceStore`, `WebViewInstanceLauncher`, and Primary homepage card.
+3. Press 7.5 to simplify the input and change the script to embed resources.
+4. `CloudWebHostWindow`: Initialization, injection, readiness detection.
+5. `WebPageGameWindow`, `WebPageRuntimeProvider`, and complete DI registration.
+6. Web version instance interface (7.6).
+7. Test according to 13.2, and calibrate the relative movement and roller coefficient.
 
-P2 实施说明：
-- 已完成步骤 1~6，解决方案编译通过，命令行解析的单元测试（`InstanceIpcProtocolTests`）通过。步骤 7 的手动测试与系数标定尚未进行。
-- P1 的 Win32 回退已删除：找不到对应的 Provider 时 `GameRuntimeService` 直接抛异常。
-- 与设计的出入（正文已同步）：
-  - 获取期间收到停止请求时，获取完成后直接放弃，不绑定（原设计是绑定后再解绑，效果相同，但不会闪一下遮罩、也不会加载触发器）。网页版要立即结束等待，关闭宿主窗口即可。
-  - 桥在 UI 线程上直接投递，其他线程才用 `BeginInvoke`（7.5），否则 Closing 里的 `releaseAll` 送不到页面。
-  - SDK 注入外包 `if (window.top === window)`，分发脚本也只在顶层文档生效（7.5）。
-  - 网页版实例没有 `start` 参数也会自动打开宿主（7.1）。
-- 第 7 版调整（正文已同步）：
-  - 网页版实例恢复 MainWindow，标题栏显示实例 Tag；宿主不再覆盖 `Application.MainWindow`。
-  - 宿主默认移动到虚拟屏幕外保持 1920×1080 渲染，进入游戏后首页复用 WGC/画中画帧更新链路显示预览，点击按钮可打开原始宿主。
-- 第 5 版调整（正文已同步）：
-  - 截图由 `GraphicsCaptureV2` 改为 `GraphicsCapture`（7.3、7.4）。
-  - 宿主由"锁定 16:9、最小 1280×720"改为客户区固定 1920×1080 物理像素，`ResizeMode="CanMinimize"`，DPI 变化后重新锁定（7.2）。删除了 `WindowAspectRatioBehavior` 的使用、`WS_MAXIMIZEBOX` 处理和 `StateChanged` 兜底。
-  - 网页版实例不创建 MainWindow，宿主成为 `Application.MainWindow`，关闭即退出实例；命令行任务由 `ApplicationHostService.HandleWebViewActivation` 驱动（7.1、7.2）。原来的"随主窗口关闭"逻辑删除。
-  - 删除了看不到的网页版界面改动：MainWindow 徽章（`MainWindowViewModel.IsWebViewInstance` / `InstanceName`）、首页隐藏 Win32 设置和"等待云原神就绪"提示、热键页 InfoBar。
-  - RTC 断开后没有界面可以重新启动截图器，需要关闭宿主后从 Primary 重新启动（7.2）。
-- 新增文件：
+P2 implementation instructions:
+- Steps 1~6 have been completed, the solution compilation passed, and the unit test of command line parsing (`InstanceIpcProtocolTests`) passed. Manual testing and coefficient calibration of step 7 have not yet been performed.
+- The Win32 fallback of P1 has been removed: when the corresponding Provider cannot be found, `GameRuntimeService` will throw an exception directly.
+- Differences from the design (the text has been synchronized):
+  - When a stop request is received during the acquisition, it will be given up directly after the acquisition is completed without binding (the original design is to bind and then unbind, which has the same effect, but the mask will not flash and the trigger will not be loaded). To end the wait immediately for the web version, just close the host window.
+  - The bridge is delivered directly on the UI thread, and only other threads use `BeginInvoke` (7.5), otherwise `releaseAll` in Closing cannot deliver the page.
+  - SDK injection outsourcing `if (window.top === window)`, distribution script only takes effect in top-level documents (7.5).
+  - The web version instance without `start` parameter will also automatically open the host (7.1).
+- Adjustments to the 7th edition (the text has been synchronized):
+  - The web version instance restores MainWindow, and the title bar displays the instance Tag; the host no longer covers `Application.MainWindow`.
+  - The host is moved outside the virtual screen by default to maintain 1920×1080 rendering. After entering the game, the homepage reuses the WGC/picture-in-picture frame update link to display the preview. Click the button to open the original host.
+- Adjustments to the 5th edition (the text has been synchronized):
+  - Screenshot changed from `GraphicsCaptureV2` to `GraphicsCapture` (7.3, 7.4).
+  - The host is changed from "Lock 16:9, minimum 1280×720" to fixed 1920×1080 physical pixels in the client area, `ResizeMode="CanMinimize"`, and is re-locked after the DPI changes (7.2). Removed the use of `WindowAspectRatioBehavior`, the handling of `WS_MAXIMIZEBOX` and the cover-up of `StateChanged`.
+  - The web version instance does not create a MainWindow, the host becomes `Application.MainWindow`, and the instance exits when it is closed; the command line task is driven by `ApplicationHostService.HandleWebViewActivation` (7.1, 7.2). The original "close with main window" tombstone has been removed.
+  - Removed invisible web version interface changes: MainWindow badge (`MainWindowViewModel.IsWebViewInstance` / `InstanceName`), homepage hidden Win32 settings and "Waiting for Yun Yuanshen to be ready" prompt, hotkey page InfoBar.
+  - There is no interface to restart the screenshot after the RTC is disconnected. You need to shut down the host and restart from the Primary (7.2).
+- New files:
   - `GameTask/Runtime/WebPage/{WebPageGameWindow,WebPageRuntimeProvider}.cs`
   - `View/Windows/CloudWebHostWindow.xaml(.cs)`
   - `Service/Instance/{WebViewInstanceStore,WebViewInstanceLauncher}.cs`
   - `Model/CloudWebInstanceItem.cs`
-- 删除文件：`Core/Input/Backends/WebSdk/WebSdkChannel.cs`。
-- 第 6 版调整（与 feat/yys 的目标对齐，正文已同步）：
-  - 启动参数 `--name` 改为 `--instance-name`；实例名登记到根实例的端点（7.1）。
-  - 数据目录由 `WebView2Instances/<name>` 改为 `WebView2Data/CloudGame/<name>`（7.1）。旧目录不迁移，里面的登录态需要重新登录。
-  - 地址改为固定的 `https://ys.mihoyo.com/cloud/?autobegin=1`，删除 `CloudWebConfig`（7.2）。已保存到 `config.json` 的 `CloudWebConfig` 字段在读取时被忽略。
-  - 补上 WebView2 设置：禁止缩放、关闭状态栏、开发者工具只在 Debug 下可用（7.2）。
-  - 宏回放改走 InputHub；网页版跳过本地原神设置检查（第 10 节）。
+- Delete file: `Core/Input/Backends/WebSdk/WebSdkChannel.cs`.
+- Version 6 adjustments (aligned with feat/yys' goals, text synced):
+  - The startup parameter `--name` is changed to `--instance-name`; the instance name is registered to the endpoint of the root instance (7.1).
+  - Data directory changed from `WebView2Instances/<name>` to `WebView2Data/CloudGame/<name>` (7.1). The old directory will not be migrated, and the login status inside needs to be logged in again.
+  - Address changed to fixed `https://ys.mihoyo.com/cloud/?autobegin=1`, deleted `CloudWebConfig` (7.2). `CloudWebConfig` fields that have been saved to `config.json` are ignored when reading.
+  - Added WebView2 settings: disable zooming, turn off the status bar, and developer tools are only available under Debug (7.2).
+  - Macro playback is changed to use InputHub; the web version skips local Genshin Impact settings check (Section 10).
 
-P3：渐进收敛。
+P3: Gradual convergence.
 
-- 新代码改为注入 `GameRuntimeService` 并从 `GameRuntime` 取依赖；`GlobalGameCapture` 和 `TaskContext.GameHandle` 逐步下线。
-- `TaskContext.Config` 的调用点改为注入 `IConfigService`。
-- `CurrentScriptProject` 改为在 `EngineExtend.InitHost` 创建 Http / Notification / HtmlMask 时传入所属项目的权限。
+- The new code is changed to inject `GameRuntimeService` and take dependencies from `GameRuntime`; `GlobalGameCapture` and `TaskContext.GameHandle` are gradually offline.
+- The call point of `TaskContext.Config` is changed to inject `IConfigService`.
+- `CurrentScriptProject` Change to pass in the permissions of the project when `EngineExtend.InitHost` creates Http / Notification / HtmlMask.
 
-## 12. 行为变化
+## 12. Behavioral changes
 
-### 12.1 Win32（P1 之后）
+### 12.1 Win32 (after P1)
 
-- 触发频率的检查（必须大于 0）提前到获取运行环境之前，配置不合法时不会先去启动游戏。
-- （P2）获取运行环境期间（例如关联启动游戏时）首页启动按钮显示为"停止"。点击后提交停止请求，游戏仍会启动，但截图器不会绑定。原来这段时间按钮显示为"启动"，也无法中止。
-- 停止后，`InputHub` 换回一个未绑定窗口的 Win32 后端：前台输入照常可用，后台输入只打 warn。
-- 前台是另一个 BetterGI 实例时，本实例的遮罩会隐藏。原来按进程名 "BetterGI" 放行，多个实例的置顶遮罩会叠在一起。
-- WinEventHook 只接收游戏进程的事件，UI 线程上的回调次数明显减少。
-- Tick 每帧检查 `IsAlive`（原来只在失焦或截图器停止时才检查）。
-- DPI 取值不变，仍然是绑定时的快照。
+- The trigger frequency check (must be greater than 0) is advanced before obtaining the running environment. If the configuration is illegal, the game will not be started first.
+- (P2) During the acquisition of the running environment (such as when starting the game in association) the start button on the homepage is displayed as "Stop". After clicking to submit a stop request, the game will still start, but the screenshotter will not bind. It turns out that during this period the button was displayed as "Start" and could not be aborted.
+- After stopping, `InputHub` switch back to a Win32 backend with an unbound window: foreground input is still available, and background input only warns.
+- When the foreground is another BetterGI instance, the mask of this instance will be hidden. It turns out that if the process name is "BetterGI", the top masks of multiple instances will be stacked together.
+- WinEventHook only receives events from the game process, and the number of callbacks on the UI thread is significantly reduced.
+- Tick check `IsAlive` every frame (originally only checked when out of focus or screenshotter stopped).
+- The DPI value remains unchanged and is still the snapshot when binding.
 
-### 12.2 网页版与 Win32 的差异
+### 12.2 Differences between web version and Win32
 
-| 场景 | 网页版 |
+| Scene | Web version |
 | --- | --- |
-| 宿主失焦 | 截图和全部触发器照常运行，遮罩隐藏 |
-| 任务中的 Sleep / Delay | 不检查前台，不抢焦点；宿主最小化时自动还原 |
-| `ActivateWindow()` | 只从最小化还原，不置前 |
-| 截图方式 | 固定 WGC（`GraphicsCapture`），忽略截图模式配置 |
-| 画面尺寸 | 客户区固定 1920×1080 物理像素，不能调整大小；页面固定按 100% 渲染，不跟随系统缩放 |
-| 界面 | 完整 BetterGI 主界面；标题 Tag 标识实例，首页 Banner 复用 WGC 最新帧显示预览；不创建画中画小窗；关闭网页宿主即退出实例 |
-| 游戏退出判定 | 宿主窗口关闭，或 RTC 通道连续约 3 秒未就绪。之后只停止截图器，不自动刷新页面或重新绑定 |
-| 热键 | 不响应任何热键 |
-| 文字输入 `inputText` | 未适配，写本机剪贴板对云端无效 |
-| 遮罩 FPS 指标 | 不反映游戏帧率，因为页面在 WebView2 自己的进程中渲染 |
-| 本地原神设置检查 | 跳过（亮度、灵敏度、小地图等注册表检查，以及安装目录读取）。网页版的游戏设置保存在云端 |
-| 登录、排队、进入游戏 | 从 Banner 点击“进入云原神”，在原始 1080P 宿主中完成；绑定之后，游戏内流程与 Win32 相同 |
+| Host is out of focus | Screenshots and all triggers work as usual, mask is hidden |
+| Sleep / Delay in task | Do not check the foreground, do not grab focus; automatically restore when the host is minimized |
+| `ActivateWindow()` | Only restore from minimized, without bringing to front |
+| Screenshot mode | Fixed WGC (`GraphicsCapture`), ignore screenshot mode configuration |
+| Screen size | The client area is fixed at 1920×1080 physical pixels and cannot be resized; the page is fixed at 100% rendering and does not follow the system scaling |
+| Interface | Complete BetterGI main interface; the title Tag identifies the instance, and the home page Banner reuses the latest WGC frame to display the preview; does not create a small picture-in-picture window; close the web page host and exit the instance |
+| Game exit determination | The host window is closed, or the RTC channel is not ready for about 3 seconds. After that, it only stops the screenshot maker and does not automatically refresh the page or rebind |
+| Hotkeys | Does not respond to any hotkeys |
+| Text input `inputText` | Not adapted, writing to the local clipboard is invalid for the cloud |
+| Masked FPS metric | Does not reflect game framerate because the page is rendered in WebView2's own process |
+| Local Genshin Impact settings check | Skip (registry checks such as brightness, sensitivity, minimap, etc., and installation directory reading). The game settings of the web version are saved in the cloud |
+| Log in, queue, and enter the game | Click "Enter Yunyuan Shen" from the Banner to complete it in the original 1080P host; after binding, the in-game process is the same as Win32 |
 
-## 13. 手动测试
+## 13. Manual testing
 
-### 13.1 Win32 回归（P1）
+### 13.1 Win32 Return (P1)
 
-| # | 场景 | 关注点 |
+| # | Scene | Focus |
 | --- | --- | --- |
-| 1 | 游戏已运行，启动 / 停止截图器 | 遮罩显示和隐藏，触发器正常 |
-| 2 | 游戏未运行，分别开启、关闭关联启动 | 开启时启动并绑定游戏；关闭时提示"未找到原神窗口" |
-| 3 | 手动选窗 | 绑定到选中的窗口 |
-| 4 | 运行中切换截图模式 | 自动重启，新模式生效 |
-| 5 | 移动、缩放游戏窗口 | 遮罩跟随 |
-| 6 | 运行中关闭游戏 | 截图器自动停止 |
-| 7 | 任务中切走焦点，分别开关 `RestoreFocusOnLostEnabled` | 开启时抢回焦点，关闭时暂停并重试 |
-| 8 | 未手动启动截图器，直接运行调度组 | `TaskRunner` 自动启动截图器，遮罩正常显示 |
-| 9 | 一条龙结束后"关闭游戏" | 游戏被关闭，截图器随之停止 |
-| 10 | 在桌面分身实例中启动截图器 | 行为与改造前一致 |
+| 1 | Game is running, start/stop screenshotter | Mask shows and hides, triggers are normal |
+| 2 | The game is not running, turn on and off the associated startup separately | Start and bind the game when turned on; prompt "Genshin Impact window not found" when turned off |
+| 3 | Manual window selection | Bind to selected window |
+| 4 | Switch to screenshot mode during operation | Automatically restart and the new mode will take effect |
+| 5 | Move and zoom the game window | Mask following |
+| 6 | Close the game while running | The screenshot maker automatically stops |
+| 7 | To remove the focus during the task, switch `RestoreFocusOnLostEnabled` separately | Take back the focus when it is turned on, pause and try again when it is turned off |
+| 8 | Without manually starting the screenshot, run the scheduling group directly | `TaskRunner` Automatically start the screenshot, and the mask will display normally |
+| 9 | "Close the game" after the dragon is over | The game is closed and the screenshot maker stops |
+| 10 | Start the screenshotter in the desktop clone instance | The behavior is the same as before the transformation |
 
-### 13.2 网页版（P2）
+### 13.2 Web version (P2)
 
-| # | 场景 | 关注点 |
+| # | Scene | Focus |
 | --- | --- | --- |
-| 1 | 新建实例名：非法字符、保留名、与已有名称仅大小写不同 | 都被拒绝，并给出原因 |
-| 2 | 启动实例「A」 | 显示带“云原神 · A”Tag 的主界面；登录/排队期间 Banner 显示等待状态，进入游戏并绑定 WGC 后出现预览；页面视口仍为 1920×1080；数据写入 `WebView2Data/CloudGame/A` |
-| 3 | 100% 与 150% 缩放的显示器，以及在两者之间拖动宿主 | 客户区始终为 1920×1080 物理像素；截图尺寸、遮罩位置与画面一致，截到的是游戏画面而不是黑屏 |
-| 4 | 识图后点击、键盘移动、视角转动 | 坐标准确，按键不卡住 |
-| 5 | 宿主失焦、被其他窗口完全遮挡 | 任务继续，截图画面不冻结 |
-| 6 | 宿主最小化 | 任务的下一次 Sleep 自动还原窗口 |
-| 7 | 任务运行中关闭宿主窗口 | 没有卡住的按键，实例进程退出 |
-| 8 | 同时运行实例「A」「B」和 Primary | 各自登录不同账号，任务、遮罩、输入互不干扰 |
-| 9 | 实例「A」运行时再次启动「A」 | Primary 禁用启动按钮；手动用命令行启动时提示已在运行 |
-| 10 | 在实例「A」中通过设置页重启 | 重启后仍然是「A」，登录态保留 |
-| 11 | 删除未运行的实例「B」 | 二次确认后，目录被删除，列表中不再出现 |
-| 12 | 在网页版实例的宿主窗口处于前台时按热键 | 网页版实例没有反应；Primary 的热键照常工作 |
-| 13 | 运行中断开 RTC（例如断网或长时间挂机被踢） | 约 3 秒后截图器停止，页面保持原样，不自动刷新 |
-| 14 | 用命令行启动网页版实例并附带一条龙 / 配置组参数 | 进入游戏后自动绑定，并执行对应任务 |
-| 15 | 在宿主中按 Ctrl + 滚轮、Ctrl + +/-、F12 | 页面不缩放；Release 构建打不开开发者工具 |
-| 17 | 100%、150% 缩放下分别打开宿主，并在两块缩放不同的显示器之间拖动；Debug 下在开发者工具里查看 `devicePixelRatio`、`innerWidth` | 始终为 1 和 1920，页面布局与 100% 时相同；登录框能用键盘输入；移动窗口后下拉框位置正确 |
-| 16 | 网页版中运行含键鼠脚本的配置组、AutoBoss 宏路线 | 输入落到页面，桌面前台窗口收不到按键 |
+| 1 | New instance names: illegal characters, reserved names, and existing names that differ only in upper and lower case | are all rejected and the reasons are given |
+| 2 | Start instance "A" | Display the main interface with the "Yun Yuanshen · A" Tag; the Banner displays the waiting state during login/queuing, and a preview appears after entering the game and binding WGC; the page viewport is still 1920×1080; data is written `WebView2Data/CloudGame/A` |
+| 3 | 100% and 150% zoomed monitors, and dragging the host between the two | The client area is always 1920×1080 physical pixels; the screenshot size and mask position are consistent with the screen, and the game screen is captured instead of a black screen |
+| 4 | After reading the picture, click, move the keyboard, and rotate the perspective | The coordinates are accurate and the keys do not get stuck |
+| 5 | The host is out of focus and completely blocked by other windows | The task continues and the screenshot does not freeze |
+| 6 | Host minimization | The next Sleep of the task automatically restores the window |
+| 7 | Close the host window while the task is running | There are no stuck keys, and the instance process exits |
+| 8 | Run instances "A", "B" and Primary at the same time | Log in to different accounts, and tasks, masks, and inputs will not interfere with each other |
+| 9 | Start "A" again when instance "A" is running | Primary disables the start button; when manually started from the command line, it prompts that it is already running |
+| 10 | Restart through the settings page in instance "A" | After restarting, it is still "A", and the login status is retained |
+| 11 | Delete the non-running instance "B" | After the second confirmation, the directory is deleted and no longer appears in the list |
+| 12 | Pressing a hotkey while the web instance's host window is in the foreground | The web instance is unresponsive; Primary's hotkeys work as usual |
+| 13 | The RTC is disconnected during operation (for example, the network is disconnected or the machine is kicked after hanging up for a long time) | The screenshot maker will stop after about 3 seconds, and the page will remain as it is without automatic refresh |
+| 14 | Use the command line to start the web version instance and come with one-stop/configuration group parameters | Automatically bind after entering the game and perform corresponding tasks |
+| 15 | Press Ctrl + scroll wheel, Ctrl + +/-, F12 in the host | The page does not zoom; the Release build cannot open the developer tools |
+| 17 | Open the host under 100% and 150% zoom respectively, and drag between two monitors with different zooms; check in the developer tools under Debug `devicePixelRatio`, `innerWidth` | are always 1 and 1920, and the page layout is the same as 100%; the login box can be entered using the keyboard; the drop-down box is in the correct position after moving the window |
+| 16 | Running the configuration group and AutoBoss macro route containing keyboard and mouse scripts in the web version | The input falls to the page, and the desktop front window cannot receive the keys |
 
-## 14. 决策记录
+## 14. Decision Record
 
-| 议题 | 决定 | 原因 |
+| Issue | Decision | Reason |
 | --- | --- | --- |
-| 命名 | `GameRuntime` / `IGameWindow` / `GameViewport` / `IGameRuntimeProvider` / `GameRuntimeService`，实现按载体命名 | 仓库中 Session、Host、Instance、Launcher 已被占用；按载体命名能涵盖 Windows 云原神 |
-| 运行环境的粒度 | Win32Window 与 WebPage 两种 | 本地原神与 Windows 云原神的绑定方式相同 |
-| GameRuntime 用类还是接口 | sealed 组合类 | 差异都在 Provider 和 IGameWindow 里 |
-| Provider 的启动接口 | 只保留一个 `AcquireAsync` | "找不到就启动"的策略属于各个环境，编排层不需要按环境分支 |
-| 网页版窗口 | `WebPageGameWindow` 继承 `Win32GameWindow` | 宿主是真实顶层窗口，几何、前台、钩子都可以复用，只覆写三个成员 |
-| WinEventHook | 按游戏进程订阅，去掉 SKIPOWN 标志 | 一套实现同时适用于两种环境，也不再接收全系统的事件 |
-| 启动在哪个线程执行 | 统一切到 UI 线程 | 宿主窗口和 WinEventHook 都依赖消息循环，而 `TaskRunner` 可能从后台线程启动截图器 |
-| 运行环境如何选择 | 由实例类型决定 | 网页版一定运行在独立实例中 |
-| 多实例 | 按实例名运行多个进程，每个进程一个运行环境 | 进程级单例天然隔离；`WebView2InputBridge` 需要和 WebView2 同进程 |
-| 实例名存储 | 每个实例一个目录，不建索引文件 | 数据目录本身就是实例名的唯一来源，不会出现不一致 |
-| 同名互斥 | 命名互斥体，不走 IPC | 不依赖 Primary 是否在线，也不需要改协议 |
-| 截图方式 | 网页版固定 WGC（`GraphicsCapture`），由 Provider 决定 | 维护者指定用 WGC 而不是 V2；截图模式配置由所有实例共享，不能被网页版实例修改 |
-| 宿主尺寸 | 客户区固定 1920×1080 物理像素 | 维护者确认；识图直接工作在 1080P 下，不需要缩放 |
-| 页面缩放 | 固定 `RasterizationScale = 1`，不跟随系统；为此不用 WPF `WebView2` 控件，直接托管 `CoreWebView2Controller` | 维护者要求；WPF 控件不公开 Controller。用 `ZoomFactor = 1/DPI` 抵消也能做到，但缩放比例会有舍入误差，也不影响右键菜单、滚动条等；反射取私有字段则会随 SDK 升级失效 |
-| 网页版界面 | 显示完整主界面和实例 Tag；宿主后台渲染，Banner 显示缩略预览，关闭宿主仍退出实例 | 主界面负责配置与状态，原始 1080P 宿主负责登录、操作、截图和输入 |
-| 画面裁剪 | 不裁剪，约定 WebView 铺满客户区 | 复用现有 WGC 的客户区裁剪，只做几何计算的旧调用点不用改 |
-| 失焦策略 | 由 `IGameWindow.RequiresForeground` 声明 | 是否依赖前台是输入通道的属性，不是任务的属性 |
-| WebSdk 后端 | 后端兼任通道，脚本注入和状态查询收进桥 | 文件从 5 个减到 4 个，宿主只需调用一个方法 |
-| SDK 调用投递 | `BeginInvoke` 非阻塞 | 调用本身就是 fire-and-forget；FIFO 保证顺序，还能避免死锁 |
-| 页面断开如何发现 | 状态轮询，删除 `InvokeFailed` 事件 | 该事件没有订阅者；轮询还能覆盖长时间没有输入的情况 |
-| 静态入口 | 保留，改为只读转发 | 500+ 调用点，一次性迁移风险大 |
-| TaskContext.DpiScale | 绑定时快照 | 与现状一致 |
-| 输入后端所有权 | 交给 InputHub；停止时 Attach 一个未绑定后端 | 沿用 InputHub"替换即释放"的规则 |
-| 宿主窗口所有权 | 由 Provider 持有，GameRuntime 不关闭它 | 停止截图器不应关闭游戏 |
-| 页面地址 | 固定 `https://ys.mihoyo.com/cloud/?autobegin=1`，不提供配置 | 维护者要求与 feat/yys 对齐；自动开始游戏，配置文件又是所有实例共享的 |
-| 实例名参数与数据目录 | `--instance-name`，`WebView2Data/CloudGame/<name>` | 维护者要求与 feat/yys 对齐 |
-| 实例名登记 | 写入根实例的端点，但根不判重 | 名称对 Primary 可见；判重交给互斥体，避免应用内重启时被误拒 |
-| 宏回放 | 走 `InputHub.Foreground`，不区分后端 | 维护者要求；宏回放是对游戏的模拟操作 |
-| 网页版实例的热键 | 全部不响应 | 维护者确认；同时避开全局热键的跨实例冲突 |
-| 遮挡与后台降频 | 通过浏览器参数禁用 | 降频会影响自动化：WGC 会拿到旧帧，SDK 的按键时序会被拉长 |
-| RTC 断线 | 只停止截图器，并在代码注释中写明 | 维护者确认；自动重连涉及页面状态，本期不做 |
-| 文字输入 | 只加注释 | 这个功能不一定会用到 |
+| Naming | `GameRuntime` / `IGameWindow` / `GameViewport` / `IGameRuntimeProvider` / `GameRuntimeService`, realizing naming by carrier | Session, Host, Instance, and Launcher in the warehouse have been occupied; naming by carrier can cover Windows Yuanyuanshin |
+| The granularity of the running environment | Win32Window and WebPage | The binding methods of local Genshin Impact and Windows Cloud Genshin Impact are the same |
+| Should GameRuntime use classes or interfaces | sealed composite classes | The differences are all in Provider and IGameWindow |
+| Provider startup interface | Only one `AcquireAsync` is reserved | The "start if not found" strategy belongs to each environment, and the orchestration layer does not need to branch by environment |
+| Web version window | `WebPageGameWindow` Inherited `Win32GameWindow` | The host is the real top-level window. Geometry, front desk, and hooks can all be reused, and only three members are overwritten |
+| WinEventHook | Subscribe by game process, remove the SKIPOWN flag | One implementation is applicable to both environments, and no longer receives system-wide events |
+| Start which thread to execute | Unified switch to the UI thread | Both the host window and WinEventHook rely on the message loop, and `TaskRunner` may start the screenshotter from the background thread |
+| How to choose the running environment | Determined by the instance type | The web version must run in an independent instance |
+| Multiple instances | Run multiple processes by instance name, each process has a running environment | Process-level singleton is naturally isolated; `WebView2InputBridge` needs to be in the same process as WebView2 |
+| Instance name storage | One directory for each instance, no index file | The data directory itself is the only source of instance names, and there will be no inconsistency |
+| Mutex with the same name | Named mutex, no IPC | Does not depend on whether the Primary is online, and no need to change the protocol |
+| Screenshot method | The web version has a fixed WGC (`GraphicsCapture`), determined by the Provider | The maintainer specifies WGC instead of V2; the screenshot mode configuration is shared by all instances and cannot be modified by the web version instance |
+| Host size | Client area fixed at 1920×1080 physical pixels | Confirmed by the maintainer; image recognition works directly at 1080P, no scaling required |
+| Page scaling | Fixed `RasterizationScale = 1`, does not follow the system; no WPF `WebView2` control is used for this, directly hosted `CoreWebView2Controller` | Maintainer request; WPF control does not expose the Controller. It can also be done by using `ZoomFactor = 1/DPI` to offset, but there will be rounding errors in the scaling, and it will not affect the right-click menu, scroll bars, etc.; private fields taken by reflection will become invalid with the SDK upgrade |
+| Web version interface | Displays the complete main interface and instance tag; the host renders in the background, and the Banner displays a thumbnail preview, and the instance is still exited when the host is closed | The main interface is responsible for configuration and status, and the original 1080P host is responsible for login, operation, screenshots, and input |
+| Screen cropping | No cropping, agree that the WebView fills the client area | Reuse the client area cropping of the existing WGC, and the old call points that only do geometric calculations do not need to be changed |
+| Defocus strategy | Statement by `IGameWindow.RequiresForeground` | Whether to rely on the foreground is a property of the input channel, not a property of the task |
+| WebSdk backend | The backend serves as a channel, script injection and status query are integrated into the bridge | The number of files is reduced from 5 to 4, and the host only needs to call one method |
+| SDK call delivery | `BeginInvoke` Non-blocking | The call itself is fire-and-forget; FIFO guarantees order and avoids deadlock |
+| How to detect page disconnection | Status polling, delete `InvokeFailed` event | This event has no subscribers; polling can also cover the situation where there is no input for a long time |
+| Static entry | Reserved, changed to read-only forwarding | 500+ call points, one-time migration is risky |
+| TaskContext.DpiScale | Binding snapshot | Consistent with status quo |
+| Input backend ownership | Handed to InputHub; Attach an unbound backend when stopped | Follow InputHub's "replace and release" rule |
+| Host window ownership | Held by Provider, GameRuntime does not close it | Stopping the screenshotter should not close the game |
+| Page address | Fixed `https://ys.mihoyo.com/cloud/?autobegin=1`, no configuration provided | The maintainer requires alignment with feat/yys; automatically starts the game, and the configuration file is shared by all instances |
+| Instance name parameters and data directory | `--instance-name`, `WebView2Data/CloudGame/<name>` | The maintainer requires alignment with feat/yys |
+| Instance name registration | Write the endpoint of the root instance, but the root will not be judged | The name is visible to Primary; the judgment is given to the mutex to avoid being mistakenly rejected when restarting within the application |
+| Macro playback | Go `InputHub.Foreground`, no distinction between backends | Maintainer requirements; Macro playback is a simulated operation of the game |
+| Hotkeys for web version instances | All unresponsive | Confirmed by maintainer; avoid cross-instance conflicts of global hotkeys |
+| Occlusion and background underclocking | Disabled through browser parameters | Underclocking will affect automation: WGC will get old frames, and the SDK's key timing will be stretched |
+| RTC disconnection | Only stop the screenshot maker and state it in the code comments | Confirmed by the maintainer; automatic reconnection involves page status, which will not be done in this issue |
+| Text input | Add comments only | This function may not be used |
 
-## 15. 遗留事项
+## 15. Remaining matters
 
-第 2 版的待确认事项都已落实，结论见第 14 节。剩下一项由维护者另行安排，本设计不处理：
+All issues to be confirmed in version 2 have been implemented, and the conclusions can be found in Section 14. The remaining one will be arranged separately by the maintainer and will not be handled by this design:
 
-- 配置共享：所有实例读写同一个 `User/config.json`，没有跨进程锁，后写入的会覆盖先写入的。多个网页版实例同时运行时，这种情况更容易发生。
-  - 2026-10-31 [实例、账户与路线 CD 统筹设计第 7 节](instance-account-model.md#7-配置)的结论：通用配置只有一份，保持弱一致，不按实例或账户拆分。需要按账户区分的设置用 Pulonia 计划和设置方案表达；唯一按实例保存的是 Pulonia 的实例当前账户。
+- Configuration sharing: All instances read and write the same `User/config.json`, there is no cross-process lock, and what is written later will overwrite what is written first. This situation is more likely to occur when multiple web version instances are running at the same time.
+  - 2026-10-31 [Instance, Account and Route CD Overall Design Section 7](instance-account-model.md#7-配置)Conclusion: There is only one copy of the general configuration, which remains weakly consistent and is not split by instance or account. Settings that need to be differentiated by account are expressed in Pulonia plans and settings schemes; the only thing saved by instance is the current account of the instance of Pulonia.

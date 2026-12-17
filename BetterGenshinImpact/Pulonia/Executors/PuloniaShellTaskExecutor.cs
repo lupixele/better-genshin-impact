@@ -15,12 +15,12 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.Pulonia.Executors;
 
 /// <summary>
-/// 以独立子进程运行 Shell 节点，并在取消或超时时结束本次拥有的进程树。
+/// Run the Shell node as an independent child process, and end the owned process tree when canceled or timed out.
 /// </summary>
 public sealed class PuloniaShellTaskExecutor : IPuloniaTaskExecutor
 {
     /// <summary>
-    /// 单路标准输出保留的最大字符数，超过后继续排空但不再占用内存。
+    /// The maximum number of characters retained by a single standard output. After it is exceeded, it will continue to be emptied but will no longer occupy memory.
     /// </summary>
     private const int MaxCapturedCharacters = 64 * 1024;
 
@@ -29,7 +29,7 @@ public sealed class PuloniaShellTaskExecutor : IPuloniaTaskExecutor
     {
         TaskType = "shell",
         DisplayName = "Shell",
-        Description = "启动一个独立进程；命令、参数和工作目录会在创建前完成校验。",
+        Description = "Starts an independent process; commands, parameters, and working directory are verified before creation.",
         DefaultParameters = new(PuloniaTaskCommonSettings.CreateDefaults("shell"))
         {
             ["file_name"] = "cmd.exe",
@@ -51,7 +51,7 @@ public sealed class PuloniaShellTaskExecutor : IPuloniaTaskExecutor
             ["required"] = new JArray("file_name", "arguments"),
             ["additionalProperties"] = false
         },
-        // 命令、参数和工作目录是任务参数；执行方式（跳过、超时、窗口、输出）经共享设置继承。
+        // The command, arguments, and working directory are task parameters; execution mode (skip, timeout, window, output) is inherited by the shared settings.
         SettingBindings = PuloniaSettingCatalog.CreateBindings(PuloniaSettingCatalog.ShellCategory)
     }];
 
@@ -60,22 +60,22 @@ public sealed class PuloniaShellTaskExecutor : IPuloniaTaskExecutor
         PuloniaTaskExecutionContext context, CancellationToken ct)
     {
         var parameters = task.Parameters;
-        // 执行方式总是来自参数（共享设置），默认值与改造前未启用 Shell 配置时一致。
+        // The execution mode is always from the parameters (shared settings), and the default value is the same as when the shell configuration was not enabled before the transformation.
         BetterGenshinImpact.Core.Config.ShellConfig? shellConfig = PuloniaTaskCommonSettings.FromParameters("shell", parameters).ShellConfig;
         ct.ThrowIfCancellationRequested();
         if (shellConfig?.Disable == true)
-            return new PuloniaTaskOutcome(PuloniaTaskOutcomeKind.Skipped, "Shell 任务已按执行设置跳过。");
+            return new PuloniaTaskOutcome(PuloniaTaskOutcomeKind.Skipped, "Shell task skipped by execution settings.");
         if (shellConfig?.Timeout > int.MaxValue / 1000)
-            return PuloniaTaskOutcome.Failure("Shell 超时秒数过大。");
+            return PuloniaTaskOutcome.Failure("Shell timeout number of seconds is too large.");
 
-        // 只在显式启用 Shell 配置时增加时限；外部取消与节点策略仍沿用同一进程清理路径。
+        // The time limit is only increased when shell configuration is explicitly enabled; external cancellation and node policies still follow the same process cleanup path.
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         if (shellConfig?.Timeout > 0)
             timeout.CancelAfter(TimeSpan.FromSeconds(shellConfig.Timeout));
         var executionToken = timeout.Token;
         var fileName = parameters.Value<string>("file_name");
         if (string.IsNullOrWhiteSpace(fileName))
-            return PuloniaTaskOutcome.Failure("Shell file_name 不能为空。");
+            return PuloniaTaskOutcome.Failure("Shell file_name cannot be empty.");
 
         var startInfo = new ProcessStartInfo
         {
@@ -94,14 +94,14 @@ public sealed class PuloniaShellTaskExecutor : IPuloniaTaskExecutor
         try
         {
             if (!process.Start())
-                return PuloniaTaskOutcome.Failure($"Shell 进程 {fileName} 未能启动。");
+                return PuloniaTaskOutcome.Failure($"Shell process {fileName} failed to start.");
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or FileNotFoundException)
         {
-            return PuloniaTaskOutcome.Failure($"Shell 进程 {fileName} 启动失败：{ex.Message}");
+            return PuloniaTaskOutcome.Failure($"Shell process {fileName} failed to start: {ex.Message}");
         }
 
-        // 两路输出必须从进程启动后立即并行排空，避免子进程因管道缓冲区写满而死锁。
+        // The two outputs must be drained in parallel immediately after the process is started to prevent the child process from deadlocking due to the pipe buffer being full.
         var standardOutputTask = DrainAsync(process.StandardOutput);
         var standardErrorTask = DrainAsync(process.StandardError);
         try
@@ -110,23 +110,23 @@ public sealed class PuloniaShellTaskExecutor : IPuloniaTaskExecutor
         }
         catch (OperationCanceledException) when (executionToken.IsCancellationRequested)
         {
-            // 取消不等于进程退出；必须结束本次创建的整个进程树并确认退出后再把控制权交还协调器。
+            // Cancellation does not mean process exit; the entire process tree created this time must be ended and exit confirmed before returning control to the coordinator.
             var killError = TryKillProcessTree(process);
             await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
             await Task.WhenAll(standardOutputTask, standardErrorTask).ConfigureAwait(false);
             if (killError is not null)
-                throw new InvalidOperationException("结束 Shell 进程树失败，但已等待进程自行退出：" + killError.Message, killError);
+                throw new InvalidOperationException("Ending the shell process tree failed, but the process is waiting for it to exit on its own:" + killError.Message, killError);
             ct.ThrowIfCancellationRequested();
             if (shellConfig?.Timeout > 0)
-                return PuloniaTaskOutcome.Failure($"Shell 进程超过时限 {shellConfig.Timeout} 秒，已结束进程。");
+                return PuloniaTaskOutcome.Failure($"The Shell process has exceeded the time limit of {shellConfig.Timeout} seconds and the process has been terminated.");
             throw;
         }
 
         var output = await standardOutputTask.ConfigureAwait(false);
         var error = await standardErrorTask.ConfigureAwait(false);
-        // 输出开关控制实时日志；结构化执行记录仍保留诊断信息，管道始终排空。
+        // Output switches control real-time logging; structured execution records still retain diagnostic information, and pipelines are always drained.
         if (shellConfig?.Output == true && process.ExitCode == 0 && !string.IsNullOrWhiteSpace(output.Text))
-            TaskControl.Logger.LogInformation("Shell 命令输出：{Output}", output.Text);
+            TaskControl.Logger.LogInformation("Shell command output: {Output}", output.Text);
         var data = new JObject
         {
             ["exit_code"] = process.ExitCode,
@@ -136,12 +136,12 @@ public sealed class PuloniaShellTaskExecutor : IPuloniaTaskExecutor
             ["standard_error_truncated"] = error.Truncated
         };
         return process.ExitCode == 0
-            ? PuloniaTaskOutcome.Success($"Shell 进程正常退出，退出码 {process.ExitCode}。", data)
-            : PuloniaTaskOutcome.Failure($"Shell 进程异常退出，退出码 {process.ExitCode}。", data);
+            ? PuloniaTaskOutcome.Success($"The Shell process exits normally with exit code {process.ExitCode}.", data)
+            : PuloniaTaskOutcome.Failure($"The Shell process exited abnormally with exit code {process.ExitCode}.", data);
     }
 
     /// <summary>
-    /// 解析工作目录；未填写时使用应用程序基础目录。
+    /// Resolve the working directory; if not filled in, use the application base directory.
     /// </summary>
     private static string ResolveWorkingDirectory(string? configuredDirectory)
         => string.IsNullOrWhiteSpace(configuredDirectory)
@@ -149,7 +149,7 @@ public sealed class PuloniaShellTaskExecutor : IPuloniaTaskExecutor
             : Path.GetFullPath(configuredDirectory, AppContext.BaseDirectory);
 
     /// <summary>
-    /// 尽力结束进程树；进程已自然退出时无需重复处理。
+    /// Try your best to end the process tree; no need to repeat the process when the process has exited naturally.
     /// </summary>
     private static Exception? TryKillProcessTree(Process process)
     {
@@ -161,18 +161,18 @@ public sealed class PuloniaShellTaskExecutor : IPuloniaTaskExecutor
         }
         catch (InvalidOperationException)
         {
-            // 进程在检查后已退出，后续 WaitForExitAsync 仍会确认最终状态。
+            // The process has exited after checking, and subsequent WaitForExitAsync will still confirm the final status.
             return null;
         }
         catch (System.ComponentModel.Win32Exception ex)
         {
-            // 不能在结束失败时提前放行下一请求；调用方会继续等待该进程自行退出。
+            // The next request cannot be released early when the end fails; the caller will continue to wait for the process to exit on its own.
             return process.HasExited ? null : ex;
         }
     }
 
     /// <summary>
-    /// 持续排空一条输出流，只截取有限文本并标记是否截断。
+    /// Continuously drain an output stream, intercept only limited text and mark whether to truncate.
     /// </summary>
     private static async Task<CapturedText> DrainAsync(StreamReader reader)
     {
@@ -191,7 +191,7 @@ public sealed class PuloniaShellTaskExecutor : IPuloniaTaskExecutor
     }
 
     /// <summary>
-    /// 一路子进程输出的有限捕获结果。
+    /// A limited capture of the output of a subprocess.
     /// </summary>
     private readonly record struct CapturedText(string Text, bool Truncated);
 }

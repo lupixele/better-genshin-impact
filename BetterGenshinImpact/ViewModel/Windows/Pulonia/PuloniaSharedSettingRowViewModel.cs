@@ -10,146 +10,146 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.ViewModel.Windows.Pulonia;
 
 /// <summary>
-/// 共享设置编辑器中的一行：名称与说明、按编辑提示选择的控件、来源和恢复继承。
-/// 用户输入立即交给编辑器写入；从模型刷新时不回写。
+/// A single line in the shared settings editor: name and description, controls selected at the edit prompt, source, and revert inheritance.
+/// User input is immediately given to the editor for writing; it is not written back when refreshing from the model.
 /// </summary>
 public partial class PuloniaSharedSettingRowViewModel : ObservableObject
 {
-    /// <summary>所属编辑器。</summary>
+    /// The editor to which <summary> belongs. </summary>
     private readonly PuloniaSharedSettingsEditorViewModel _owner;
 
-    /// <summary>正在从模型刷新显示值，期间的属性变化不回写。</summary>
+    /// <summary>The display value is being refreshed from the model, and attribute changes during this period are not written back. </summary>
     private bool _isLoading;
 
-    /// <summary>最近一次从模型读到的值，用于避免重复写入和打断输入。</summary>
+    /// <summary>The latest value read from the model, used to avoid repeated writing and interrupting input. </summary>
     private JToken _loadedValue = JValue.CreateNull();
 
-    /// <summary>设置项定义。</summary>
+    /// <summary>Setting item definition. </summary>
     public PuloniaSettingDefinition Definition { get; }
 
-    /// <summary>设置项 ID。</summary>
+    /// <summary>Set item ID. </summary>
     public string Key => Definition.Key;
 
-    /// <summary>名称。</summary>
+    /// <summary>Name. </summary>
     public string DisplayName => Definition.DisplayName;
 
-    /// <summary>说明。</summary>
+    /// <summary>Description. </summary>
     public string Description => Definition.Description;
 
-    /// <summary>是否有说明。</summary>
+    /// <summary>Is there any explanation? </summary>
     public bool HasDescription => !string.IsNullOrEmpty(Definition.Description);
 
-    /// <summary>数值单位。</summary>
+    /// <summary>Numeric unit. </summary>
     public string Unit => Definition.Unit ?? string.Empty;
 
-    /// <summary>是否显示单位。</summary>
+    /// <summary>Whether to display the unit. </summary>
     public bool HasUnit => !string.IsNullOrEmpty(Definition.Unit);
 
-    /// <summary>所属类别名称，搜索结果中显示。</summary>
+    /// The category name of <summary> is displayed in the search results. </summary>
     public string CategoryName { get; }
 
-    /// <summary>是否为高级设置项。</summary>
+    /// <summary>Whether it is an advanced setting item. </summary>
     public bool IsAdvanced => Definition.IsAdvanced;
 
-    /// <summary>开关控件。</summary>
+    /// <summary>Switch control. </summary>
     public bool IsBoolean => Definition.Editor == PuloniaSettingEditorKind.Boolean;
 
-    /// <summary>文本控件。</summary>
+    /// <summary>Text control. </summary>
     public bool IsText => Definition.Editor == PuloniaSettingEditorKind.Text;
 
-    /// <summary>数字控件（整数或小数）。</summary>
+    /// <summary>Numeric control (integer or decimal). </summary>
     public bool IsNumber => Definition.Editor is PuloniaSettingEditorKind.Integer or PuloniaSettingEditorKind.Number;
 
-    /// <summary>数字控件允许的小数位数。</summary>
+    /// <summary>The number of decimal places allowed for numeric controls. </summary>
     public int MaxDecimalPlaces => Definition.Editor == PuloniaSettingEditorKind.Integer ? 0 : 3;
 
-    /// <summary>下拉选项控件。</summary>
+    /// <summary>Drop-down option control. </summary>
     public bool IsChoice => Definition.Editor == PuloniaSettingEditorKind.Choice;
 
-    /// <summary>战斗策略选择器。</summary>
+    /// <summary>Battle strategy selector. </summary>
     public bool IsCombatStrategy => Definition.Editor == PuloniaSettingEditorKind.CombatStrategy;
 
-    /// <summary>路线 CD 专用编辑入口。</summary>
+    /// <summary>Special editing entrance for route CD. </summary>
     public bool IsRouteCooldown => Definition.Editor == PuloniaSettingEditorKind.RouteCooldown;
 
-    /// <summary>固定选项。</summary>
+    /// <summary>Fixed options. </summary>
     public IReadOnlyList<PuloniaSettingChoice> Choices => Definition.Choices;
 
-    /// <summary>开关值。</summary>
+    /// <summary>Switch value. </summary>
     [ObservableProperty] private bool _boolValue;
 
-    /// <summary>文本值。</summary>
+    /// <summary>Text value. </summary>
     [ObservableProperty] private string _textValue = string.Empty;
 
-    /// <summary>数字值；为空表示未填写（仅可空数字有效）。</summary>
+    /// <summary>Numeric value; empty means not filled in (only empty numbers are valid). </summary>
     [ObservableProperty] private double? _numberValue;
 
-    /// <summary>选中的选项。</summary>
+    /// <summary>Selected option. </summary>
     [ObservableProperty] private PuloniaSettingChoice? _selectedChoice;
 
-    /// <summary>战斗策略名。</summary>
+    /// <summary>Battle strategy name. </summary>
     [ObservableProperty] private string _strategyValue = string.Empty;
 
-    /// <summary>当前值的简短文字，供路线 CD 等不内嵌编辑的项显示（路线 CD 显示规则摘要，如“自动识别”“每日 04:00”）。</summary>
+    /// <summary>Short text for the current value, for items such as Route CD that do not have inline editing (Route CD displays a rule summary, such as "Automatic recognition" "Daily 04:00"). </summary>
     [ObservableProperty] private string _valueText = string.Empty;
 
-    /// <summary>来源文字；界面只显示来源图标，文字放在悬停说明中，路线 CD 窗口也用它说明配置来源。</summary>
+    /// <summary>Source text; the interface only displays the source icon, the text is placed in the hover description, and the route CD window also uses it to describe the configuration source. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SourceToolTip))]
     private string _sourceText = string.Empty;
 
-    /// <summary>来源种类，决定来源图标。</summary>
+    /// <summary>Source type, determines the source icon. </summary>
     [ObservableProperty] private PuloniaSharedSettingSourceKind _sourceKind;
 
-    /// <summary>值的来历（悬停说明）。</summary>
+    /// The origin of the <summary> value (hover description). </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasHistory), nameof(SourceToolTip))]
     private string _historyText = string.Empty;
 
-    /// <summary>来源图标的悬停说明：来源文字，节点上另附沿设置链的每一层取值。</summary>
+    /// <summary>Hover description of the source icon: source text, with values ​​for each layer of the setting chain attached to the node. </summary>
     public string SourceToolTip => string.IsNullOrEmpty(HistoryText)
-        ? "来源：" + SourceText
-        : "来源：" + SourceText + "\n\n值的来历：\n" + HistoryText;
+        ? "source:" + SourceText
+        : "source:" + SourceText + "The origin of the \n\n value: \n" + HistoryText;
 
-    /// <summary>编辑对象自身覆盖了这一项。</summary>
+    /// <summary>The editing object itself overrides this item. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanReset))]
     private bool _isOverridden;
 
-    /// <summary>覆盖值与恢复继承后的值相同。</summary>
+    /// <summary>The overwritten value is the same as the value after restoring inheritance. </summary>
     [ObservableProperty] private bool _isSameAsInherited;
 
-    /// <summary>按依赖条件可编辑。</summary>
+    /// <summary>Editable according to dependency conditions. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanReset))]
     private bool _isEditable = true;
 
-    /// <summary>不可编辑的原因。</summary>
+    /// <summary>The reason why it cannot be edited. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasDisabledReason))]
     private string? _disabledReason;
 
-    /// <summary>是否显示不可编辑的原因。</summary>
+    /// <summary>Whether to display the reason why it cannot be edited. </summary>
     public bool HasDisabledReason => !string.IsNullOrEmpty(DisabledReason);
 
-    /// <summary>是否有可悬停查看的值来历。</summary>
+    /// <summary>Whether there is a value source that can be hovered over to view. </summary>
     public bool HasHistory => !string.IsNullOrEmpty(HistoryText);
 
-    /// <summary>恢复按钮的说明：节点上为恢复继承，方案中为移除。</summary>
-    public string ResetToolTip => _owner.ShowsInheritance ? "恢复继承（移除本节点的这项修改）" : "从方案中移除这一项";
+    /// <summary>Restore button description: Restore inheritance on the node, remove in the plan. </summary>
+    public string ResetToolTip => _owner.ShowsInheritance ? "Restore inheritance (remove this modification of this node)" : "Remove this item from the plan";
 
-    /// <summary>跨项约束或格式提示。</summary>
+    /// <summary>Cross-item constraints or format prompts. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasWarning))]
     private string? _warning;
 
-    /// <summary>是否有提示。</summary>
+    /// <summary>Is there any prompt? </summary>
     public bool HasWarning => !string.IsNullOrEmpty(Warning);
 
-    /// <summary>是否可以恢复继承。</summary>
+    /// <summary>Whether inheritance can be restored. </summary>
     public bool CanReset => IsOverridden && _owner.IsEditable;
 
-    /// <summary>建立一行。</summary>
+    /// <summary>Create a row. </summary>
     internal PuloniaSharedSettingRowViewModel(PuloniaSharedSettingsEditorViewModel owner, PuloniaSettingDefinition definition,
         string categoryName)
     {
@@ -158,11 +158,11 @@ public partial class PuloniaSharedSettingRowViewModel : ObservableObject
         CategoryName = categoryName;
     }
 
-    /// <summary>当前从模型读到的值。</summary>
+    /// <summary>The current value read from the model. </summary>
     internal JToken LoadedValue => _loadedValue;
 
     /// <summary>
-    /// 从模型刷新显示；值与上次相同时不改动控件，避免打断正在进行的输入。
+    /// Refresh the display from the model; do not change the control when the value is the same as last time to avoid interrupting ongoing input.
     /// </summary>
     internal void Load(JToken value, string source, PuloniaSharedSettingSourceKind sourceKind, bool overridden,
         bool sameAsInherited, string history)
@@ -205,24 +205,24 @@ public partial class PuloniaSharedSettingRowViewModel : ObservableObject
         }
     }
 
-    /// <summary>开关变化即写入。</summary>
+    /// <summary>The switch changes and is written. </summary>
     partial void OnBoolValueChanged(bool value) => Commit(new JValue(value));
 
-    /// <summary>选项变化即写入。</summary>
+    /// <summary>The option changes are written. </summary>
     partial void OnSelectedChoiceChanged(PuloniaSettingChoice? value)
     {
         if (value is not null)
             Commit(value.Value);
     }
 
-    /// <summary>战斗策略变化即写入。</summary>
+    /// <summary>Combat strategy changes are written immediately. </summary>
     partial void OnStrategyValueChanged(string value) => Commit(new JValue(value ?? string.Empty));
 
-    /// <summary>文本逐字写入；允许 null 的项清空时写 null。</summary>
+    /// <summary>The text is written verbatim; null is written when items that allow null are cleared. </summary>
     partial void OnTextValueChanged(string value)
         => Commit(string.IsNullOrEmpty(value) && AllowsNull() ? JValue.CreateNull() : new JValue(value ?? string.Empty));
 
-    /// <summary>数字变化即写入；未填写时只有可空项写 null，其余项保持原值并提示。</summary>
+    /// <summary>Write when the number changes; if it is not filled in, only the empty items can be written as null, and the other items will keep their original values ​​and prompt. </summary>
     partial void OnNumberValueChanged(double? value)
     {
         if (_isLoading)
@@ -232,7 +232,7 @@ public partial class PuloniaSharedSettingRowViewModel : ObservableObject
             if (AllowsNull())
                 Commit(JValue.CreateNull());
             else
-                Warning = "请填写数值，空值不会生效。";
+                Warning = "Please fill in the value, empty value will not take effect.";
             return;
         }
         Commit(Definition.Editor == PuloniaSettingEditorKind.Integer
@@ -240,19 +240,19 @@ public partial class PuloniaSharedSettingRowViewModel : ObservableObject
             : new JValue(value.Value));
     }
 
-    /// <summary>恢复继承（方案中为移除该项）。</summary>
+    /// <summary>Restore inheritance (remove this item in the plan). </summary>
     [RelayCommand]
     private void Reset() => _owner.Reset(this);
 
-    /// <summary>打开路线 CD 编辑窗口。</summary>
+    /// <summary>Open the route CD editing window. </summary>
     [RelayCommand]
     private void EditRouteCooldown() => _owner.EditRouteCooldown(this);
 
-    /// <summary>值类型是否允许 null。</summary>
+    /// <summary>Whether the value type allows null. </summary>
     private bool AllowsNull()
         => Definition.ValueSchema["type"] is JArray types && types.Values<string>().Contains("null");
 
-    /// <summary>把用户输入交给编辑器；刷新期间或值未变化时不写。</summary>
+    /// <summary> Pass user input to the editor; do not write during refresh or when the value has not changed. </summary>
     private void Commit(JToken value)
     {
         if (_isLoading || JToken.DeepEquals(_loadedValue, value))

@@ -4,10 +4,10 @@ using System.Runtime.InteropServices;
 
 namespace BetterGenshinImpact.Core.Recognition.OCR.Engine;
 
-/// <summary>OCR 概率行的 SIMD 最大值查找，保持标量逐项比较的首索引及异常值语义。</summary>
+/// <summary>OCR SIMD maximum lookup for probabilistic rows, preserving first index and outlier semantics for scalar term-wise comparisons. </summary>
 internal static class OcrArgMax
 {
-    /// <summary>返回最大概率及最早索引；短行、NaN 和特殊极值使用原来的标量逻辑。</summary>
+    /// <summary> Returns the maximum probability and earliest index; short lines, NaN, and special extreme values ​​use the original scalar logic. </summary>
     internal static (float Value, int Index) Find(ReadOnlySpan<float> row)
     {
         var lanes = Vector<float>.Count;
@@ -30,7 +30,7 @@ internal static class OcrArgMax
         }
         if (!float.IsFinite(value) || value == float.MinValue) return Scalar(row);
 
-        // 第二遍定位首个命中，从原数组返回值以保留正负零等位模式。
+        // The second pass locates the first hit and returns the value from the original array to retain the positive and negative zero equal bit pattern.
         var target = new Vector<float>(value);
         for (var i = 0; i < vectors.Length; i++)
         {
@@ -46,7 +46,7 @@ internal static class OcrArgMax
         return Scalar(row);
     }
 
-    /// <summary>保留原 Rec 实现的严格大于比较、默认索引及 float.MinValue 初值。</summary>
+    /// <summary>Retain the strict greater than comparison, default index and float.MinValue initial value of the original Rec implementation. </summary>
     private static (float Value, int Index) Scalar(ReadOnlySpan<float> row)
     {
         var value = float.MinValue;

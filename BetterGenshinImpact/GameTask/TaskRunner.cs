@@ -23,25 +23,25 @@ using Wpf.Ui.Violeta.Controls;
 namespace BetterGenshinImpact.GameTask;
 
 /// <summary>
-/// 用于以独立任务的方式执行任意方法
+/// Used to execute arbitrary methods as independent tasks
 /// </summary>
 public class TaskRunner
 {
     private readonly ILogger<TaskRunner> _logger = App.GetLogger<TaskRunner>();
 
     /// <summary>
-    /// 将停止按钮、全局热键和运行环境关闭转发到本轮局部 CTS。
+    /// Forward stop buttons, global hotkeys, and runtime environment shutdown to local CTS for this round.
     /// </summary>
     private readonly TaskStopService _taskStopService = App.GetService<TaskStopService>();
 
     /// <summary>
-    /// 独立任务运行期间的 Windows 通知抑制服务。
+    /// Windows Notification Suppression Service during standalone task running.
     /// </summary>
     private readonly WindowsNotificationSuppressionService _windowsNotificationSuppressionService =
         App.GetService<WindowsNotificationSuppressionService>()!;
 
     /// <summary>
-    /// 游戏运行环境的编排服务，用于按需启动截图器。TaskRunner 有多处直接 new，暂时从容器获取
+    /// The orchestration service of the game running environment is used to start the screenshotter on demand. TaskRunner has multiple direct news, which are temporarily obtained from the container.
     /// </summary>
     private readonly GameRuntimeService _gameRuntimeService = App.GetService<GameRuntimeService>()!;
 
@@ -50,12 +50,12 @@ public class TaskRunner
     }
 
     /// <summary>
-    /// 加锁并使用本轮独立取消令牌运行任务。
+    /// Lock and use this round's independent cancellation token to run the task.
     /// </summary>
-    /// <param name="action">接收本轮运行环境与取消令牌的任务操作。任务只使用这个运行环境，不查询"当前"</param>
-    /// <param name="waitForMainUi">本轮新启动截图器时是否等待进入可执行任务的游戏界面；截图器已在运行时不等待。</param>
-    /// <param name="requestToken">调用方附加的取消令牌。</param>
-    /// <param name="taskName">写入日志的任务名称，可为空。</param>
+    /// <param name="action">Receive the task operation of this round’s running environment and cancellation token. The task only uses this running environment and does not query "current"</param>
+    /// <param name="waitForMainUi">Whether to wait to enter the game interface where the screenshot can be executed when the screenshot is started this round; it will not wait when the screenshot is already running. </param>
+    /// <param name="requestToken">The cancellation token attached by the caller. </param>
+    /// <param name="taskName">The name of the task to write the log, which can be empty. </param>
     public async Task RunCurrentAsync(Func<GameRuntime, CancellationToken, Task> action, bool waitForMainUi = true,
         CancellationToken requestToken = default, string? taskName = null)
     {
@@ -63,12 +63,12 @@ public class TaskRunner
     }
 
     /// <summary>
-    /// 加锁运行任意任务操作，并返回明确的结束原因。
+    /// Run any task operation with a lock and return a clear end reason.
     /// </summary>
-    /// <param name="action">接收本轮运行环境与取消令牌的任务操作。</param>
-    /// <param name="waitForMainUi">本轮新启动截图器时是否等待进入可执行任务的游戏界面；截图器已在运行时不等待。</param>
-    /// <param name="requestToken">调用方附加的取消令牌。</param>
-    /// <param name="taskName">写入日志的任务名称，可为空。</param>
+    /// <param name="action">Receive the task operation of this round’s running environment and cancellation token. </param>
+    /// <param name="waitForMainUi">Whether to wait to enter the game interface where the screenshot can be executed when the screenshot is started this round; it will not wait when the screenshot is already running. </param>
+    /// <param name="requestToken">The cancellation token attached by the caller. </param>
+    /// <param name="taskName">The name of the task to write the log, which can be empty. </param>
     public Task<SoloTaskRunResult> RunCurrentWithResultAsync(
         Func<GameRuntime, CancellationToken, Task> action,
         bool waitForMainUi = true,
@@ -84,11 +84,11 @@ public class TaskRunner
     }
 
     /// <summary>
-    /// 在后台启动任务且不等待完成。
+    /// Starts the task in the background without waiting for completion.
     /// </summary>
-    /// <param name="action">接收本轮运行环境与取消令牌的任务操作。</param>
-    /// <param name="waitForMainUi">本轮新启动截图器时是否等待进入可执行任务的游戏界面；截图器已在运行时不等待。</param>
-    /// <param name="requestToken">调用方附加的取消令牌。</param>
+    /// <param name="action">Receive the task operation of this round’s running environment and cancellation token. </param>
+    /// <param name="waitForMainUi">Whether to wait to enter the game interface where the screenshot can be executed when the screenshot is started this round; it will not wait when the screenshot is already running. </param>
+    /// <param name="requestToken">The cancellation token attached by the caller. </param>
     public void FireAndForget(Func<GameRuntime, CancellationToken, Task> action, bool waitForMainUi = true,
         CancellationToken requestToken = default)
     {
@@ -96,12 +96,12 @@ public class TaskRunner
     }
 
     /// <summary>
-    /// 在线程池中运行任务操作。
+    /// Run task operations in the thread pool.
     /// </summary>
-    /// <param name="action">接收本轮运行环境与取消令牌的任务操作。</param>
-    /// <param name="waitForMainUi">本轮新启动截图器时是否等待进入可执行任务的游戏界面；截图器已在运行时不等待。</param>
-    /// <param name="requestToken">调用方附加的取消令牌。</param>
-    /// <param name="taskName">写入日志的任务名称，可为空。</param>
+    /// <param name="action">Receive the task operation of this round’s running environment and cancellation token. </param>
+    /// <param name="waitForMainUi">Whether to wait to enter the game interface where the screenshot can be executed when the screenshot is started this round; it will not wait when the screenshot is already running. </param>
+    /// <param name="requestToken">The cancellation token attached by the caller. </param>
+    /// <param name="taskName">The name of the task to write the log, which can be empty. </param>
     public async Task RunThreadAsync(Func<GameRuntime, CancellationToken, Task> action, bool waitForMainUi = true,
         CancellationToken requestToken = default, string? taskName = null)
     {
@@ -109,13 +109,13 @@ public class TaskRunner
     }
 
     /// <summary>
-    /// 运行编译期已知类型的独立任务。任务在拿到本轮运行环境之后才构造，构造期不会读到上一次绑定的旧值。
+    /// Runs an independent task of a type known at compile time. The task is constructed after getting the running environment of this round, and the old value of the last binding will not be read during the construction period.
     /// </summary>
-    /// <param name="create">用本轮运行环境构造任务。</param>
-    /// <param name="param">本次运行的业务参数。</param>
-    /// <param name="waitForMainUi">本轮新启动截图器时是否等待进入可执行任务的游戏界面。</param>
-    /// <param name="requestToken">调用方附加的取消令牌。</param>
-    /// <returns>运行结果，任务正常结束时包含任务结果。</returns>
+    /// <param name="create">Use this round’s running environment to construct tasks. </param>
+    /// <param name="param">Business parameters for this run. </param>
+    /// <param name="waitForMainUi">Whether to wait to enter the game interface where tasks can be executed when the screenshot is newly launched this round. </param>
+    /// <param name="requestToken">The cancellation token attached by the caller. </param>
+    /// <returns>Run result, including the task result when the task ends normally. </returns>
     public Task<SoloTaskRunResult> RunSoloTaskAsync<TParam, TData>(
         Func<GameRuntime, ISoloTask<TParam, TData>> create,
         TParam param,
@@ -134,14 +134,14 @@ public class TaskRunner
     }
 
     /// <summary>
-    /// 按描述符运行已注册的独立任务，供独立任务运行服务使用。
+    /// Runs registered independent tasks by descriptor for use by the independent task running service.
     /// </summary>
-    /// <param name="task">任务描述符。</param>
-    /// <param name="param">参数对象，类型必须是描述符的参数类型。</param>
-    /// <param name="onStarted">任务构造之后、开始运行之前调用，运行服务据此切换为“运行中”。</param>
-    /// <param name="config">配置根；为空时从服务容器解析。</param>
-    /// <param name="requestToken">调用方附加的取消令牌。</param>
-    /// <returns>运行结果，任务正常结束时包含任务结果。</returns>
+    /// <param name="task">Task descriptor. </param>
+    /// <param name="param">Parameter object, the type must be the parameter type of the descriptor. </param>
+    /// <param name="onStarted"> Called after task construction and before running, the running service is switched to "running" accordingly. </param>
+    /// <param name="config">Configuration root; resolved from the service container when empty. </param>
+    /// <param name="requestToken">The cancellation token attached by the caller. </param>
+    /// <returns>Run result, including the task result when the task ends normally. </returns>
     public Task<SoloTaskRunResult> RunSoloTaskAsync(
         SoloTaskDescriptor task,
         object param,
@@ -160,34 +160,34 @@ public class TaskRunner
     }
 
     /// <summary>
-    /// 加锁并使用本轮独立取消令牌运行任务，把异常和任务结果映射为运行结果。
+    /// Lock and use this round's independent cancellation token to run the task, and map exceptions and task results to running results.
     /// </summary>
-    /// <param name="action">接收本轮运行环境与取消令牌的任务操作，返回任务结果或 null。</param>
-    /// <param name="waitForMainUi">本轮新启动截图器时是否等待进入可执行任务的游戏界面。</param>
-    /// <param name="taskName">写入日志的任务名称，可为空。</param>
-    /// <param name="requestToken">调用方附加的取消令牌。</param>
-    /// <exception cref="InvalidOperationException">当前异步流已经持有任务会话。</exception>
+    /// <param name="action">Receive the task operation of this round’s running environment and cancellation token, and return the task result or null. </param>
+    /// <param name="waitForMainUi">Whether to wait to enter the game interface where tasks can be executed when the screenshot is newly launched this round. </param>
+    /// <param name="taskName">The name of the task to write the log, which can be empty. </param>
+    /// <param name="requestToken">The cancellation token attached by the caller. </param>
+    /// <exception cref="InvalidOperationException">The current asynchronous stream already holds a task session. </exception>
     private async Task<SoloTaskRunResult> RunCoreAsync(
         Func<GameRuntime, CancellationToken, Task<ISoloTaskResult?>> action,
         bool waitForMainUi,
         string? taskName,
         CancellationToken requestToken)
     {
-        // 会话内的代码已经持有任务锁，再次进入只会被拒绝，直接报错便于定位
+        // The code in the session already holds the task lock, and re-entry will only be rejected. An error will be reported directly for easy location.
         if (GameTaskSessionScope.IsActive)
         {
-            throw new InvalidOperationException("当前已在任务会话中，不能再通过 TaskRunner 启动任务，请直接调用任务的 RunAsync。");
+            throw new InvalidOperationException("Currently in the task session, the task can no longer be started through TaskRunner. Please call RunAsync of the task directly.");
         }
 
-        // 加锁
+        // Lock
         var hasLock = await TaskSemaphore.WaitAsync(0);
         if (!hasLock)
         {
-            _logger.LogError("任务启动失败：当前存在正在运行中的独立任务，请不要重复执行任务！");
+            _logger.LogError("Task startup failed: There is currently an independent task running. Please do not execute the task repeatedly!");
             return new SoloTaskRunResult
             {
                 Outcome = SoloTaskRunOutcome.Rejected,
-                ErrorMessage = "当前实例存在正在运行中的独立任务"
+                ErrorMessage = "There are independent tasks running on the current instance"
             };
         }
 
@@ -199,20 +199,20 @@ public class TaskRunner
         IDisposable? stopRegistration = null;
         IDisposable? notificationSuppression = null;
         var result = new SoloTaskRunResult { Outcome = SoloTaskRunOutcome.Completed };
-        // 进入任务模式后才有值，收尾时据此退出任务模式
+        // It only has value after entering the mission mode, and it will be used to exit the mission mode at the end.
         GameRuntime? taskRuntime = null;
         try
         {
-            // 成功取得独立任务锁后再修改系统设置，避免启动请求被拒绝时短暂切换勿扰。
+            // Modify the system settings after successfully obtaining the independent task lock to avoid briefly switching to Do Not Disturb when the startup request is rejected.
             notificationSuppression = _windowsNotificationSuppressionService.TrySuppressForSoloTask();
             stopRegistration = _taskStopService.Register(reason =>
             {
                 Interlocked.CompareExchange(ref stopReasonValue, (int)reason, -1);
                 TryCancel(runCancellation);
             });
-            _logger.LogInformation("→ {Text}", name + "任务启动！");
+            _logger.LogInformation("→ {Text}", name + "Mission starts!");
 
-            // 本轮令牌覆盖游戏启动等待、任务模式和全部业务操作。
+            // This round of tokens covers game startup waiting, mission mode and all business operations.
             var runtime = await AcquireRuntimeAsync(waitForMainUi, runCancellation.Token);
             runCancellation.Token.ThrowIfCancellationRequested();
             Init(runtime);
@@ -237,12 +237,12 @@ public class TaskRunner
         {
             if (!runCancellation.IsCancellationRequested)
             {
-                Notify.Event(NotificationEvent.TaskCancel).Success("任务正常结束");
+                Notify.Event(NotificationEvent.TaskCancel).Success("The task ends normally");
             }
-            _logger.LogInformation("任务中断:{Msg}", e.Message);
+            _logger.LogInformation("Task interrupted:{Msg}", e.Message);
             if (RunnerContext.Instance.IsContinuousRunGroup)
             {
-                // 连续执行时，抛出异常，终止执行
+                // During continuous execution, an exception is thrown and execution is terminated.
                 throw;
             }
 
@@ -257,11 +257,11 @@ public class TaskRunner
         {
             var stopReason = Volatile.Read(ref stopReasonValue) >= 0
                 ? ((TaskStopReason)Volatile.Read(ref stopReasonValue)).ToString()
-                : "调用方取消";
-            _logger.LogInformation("任务中断:{Msg}，来源：{Reason}", "任务被取消", stopReason);
+                : "caller cancels";
+            _logger.LogInformation("Task interrupted:{Msg}, source:{Reason}", "Task canceled", stopReason);
             if (RunnerContext.Instance.IsContinuousRunGroup)
             {
-                // 连续执行时，抛出异常，终止执行
+                // During continuous execution, an exception is thrown and execution is terminated.
                 throw;
             }
 
@@ -269,7 +269,7 @@ public class TaskRunner
         }
         catch (Exception e)
         {
-            Notify.Event(NotificationEvent.TaskError).Error("任务执行异常", e);
+            Notify.Event(NotificationEvent.TaskError).Error("Task execution exception", e);
             _logger.LogError(e.Message);
             _logger.LogDebug(e.StackTrace);
             result = new SoloTaskRunResult
@@ -289,11 +289,11 @@ public class TaskRunner
             }
             catch (Exception e)
             {
-                _logger.LogWarning(e, "清理独立任务模式时发生异常：{Message}", e.Message);
+                _logger.LogWarning(e, "Exception occurred while cleaning up independent task mode: {Message}", e.Message);
             }
             finally
             {
-                _logger.LogInformation("→ {Text}", name + "任务结束");
+                _logger.LogInformation("→ {Text}", name + "Mission ended");
                 try
                 {
                     RunnerContext.Instance.Clear();
@@ -309,7 +309,7 @@ public class TaskRunner
                         stopRegistration?.Dispose();
                         runCancellation.Dispose();
 
-                        // 释放锁
+                        // release lock
                         if (hasLock)
                         {
                             TaskSemaphore.Release();
@@ -323,10 +323,10 @@ public class TaskRunner
     }
 
     /// <summary>
-    /// 记录任务返回的业务结果；失败结果发送任务异常通知，保持与原来抛异常失败时相同的提醒。
+    /// Record the business results returned by the task; send task exception notifications for failed results, keeping the same reminder as when the original exception failed.
     /// </summary>
-    /// <param name="name">任务名称。</param>
-    /// <param name="taskResult">任务结果，委托运行时为 null。</param>
+    /// <param name="name">Task name. </param>
+    /// <param name="taskResult">Task result, null when the delegate runs. </param>
     private void ReportTaskResult(string name, ISoloTaskResult? taskResult)
     {
         if (taskResult is null)
@@ -336,25 +336,25 @@ public class TaskRunner
 
         if (taskResult.Kind == SoloTaskResultKind.Failed)
         {
-            _logger.LogError("{Name}任务失败：{Message}（{Reason}）", name, taskResult.Message, taskResult.ReasonCode);
-            Notify.Event(NotificationEvent.TaskError).Error($"{name}任务失败：{taskResult.Message}");
+            _logger.LogError("{Name}Task failed: {Message}({Reason})", name, taskResult.Message, taskResult.ReasonCode);
+            Notify.Event(NotificationEvent.TaskError).Error($"{name}Task failed: {taskResult.Message}");
             return;
         }
 
         if (!string.IsNullOrEmpty(taskResult.Message))
         {
-            _logger.LogInformation("{Name}任务结果：{Kind}，{Message}", name, taskResult.Kind, taskResult.Message);
+            _logger.LogInformation("{Name}Task results: {Kind}, {Message}", name, taskResult.Kind, taskResult.Message);
         }
     }
 
     /// <summary>
-    /// 获取本轮任务使用的运行环境：按需启动截图器 → 本轮新启动时等待进入可执行任务的界面 → 等待订阅脚本自动更新结束
+    /// Obtain the running environment used by this round of tasks: start the screenshotter on demand → wait to enter the executable task interface when this round is newly started → wait for the automatic update of the subscription script to complete
     /// </summary>
-    /// <param name="waitForMainUi">本轮新启动截图器时是否等待进入可执行任务的界面；截图器已在运行时不等待</param>
-    /// <param name="ct">本轮任务的取消令牌</param>
-    /// <returns>本轮任务使用的运行环境</returns>
-    /// <exception cref="NormalEndException">截图器无法启动，或等待期间截图器被停止</exception>
-    /// <exception cref="TimeoutException">等待进入游戏或等待订阅脚本更新超时</exception>
+    /// <param name="waitForMainUi">Whether to wait to enter the executable task interface when starting the screenshotter this round; do not wait when the screenshotter is already running</param>
+    /// <param name="ct">Cancellation token for this round of tasks</param>
+    /// <returns>The running environment used by this round of tasks</returns>
+    /// <exception cref="NormalEndException">The screenshot maker cannot be started, or the screenshot maker is stopped while waiting</exception>
+    /// <exception cref="TimeoutException">Timeout waiting to enter the game or waiting for the subscription script to update</exception>
     private async Task<GameRuntime> AcquireRuntimeAsync(bool waitForMainUi, CancellationToken ct)
     {
         var runtime = _gameRuntimeService.Current;
@@ -363,24 +363,24 @@ public class TaskRunner
             var started = await StartRuntimeOrThrowAsync(ct);
             if (waitForMainUi)
             {
-                // 识别是同步的截图与模板匹配，放到线程池执行，避免调用方在 UI 线程时卡住界面
+                // The screenshots identified as synchronous are matched with the template and put into the thread pool for execution to prevent the caller from getting stuck in the interface when using the UI thread.
                 await Task.Run(() => new WaitForGameReadyTask(started).Start(ct), ct);
             }
 
             runtime = started;
         }
 
-        // 自动更新会删除并重新检出用户脚本目录，等它结束后再执行任务
+        // Auto-update deletes and re-checks out the user scripts directory and waits for it to finish before executing the task
         await ScriptRepoUpdater.Instance.WaitForAutoUpdateAsync(ct);
         return runtime;
     }
 
     /// <summary>
-    /// 启动截图器并返回绑定的运行环境；无法启动时提示用户，并按正常中断结束本轮任务
+    /// Start the screenshot and return to the bound running environment; prompt the user if it cannot be started, and end the current round of tasks according to normal interruption.
     /// </summary>
-    /// <param name="ct">本轮任务的取消令牌</param>
-    /// <returns>本次启动绑定的运行环境</returns>
-    /// <exception cref="NormalEndException">截图器无法启动</exception>
+    /// <param name="ct">Cancellation token for this round of tasks</param>
+    /// <returns>The running environment bound to this startup</returns>
+    /// <exception cref="NormalEndException">Screenshot maker cannot be started</exception>
     private async Task<GameRuntime> StartRuntimeOrThrowAsync(CancellationToken ct)
     {
         var runtime = await _gameRuntimeService.StartAsync(ct);
@@ -390,13 +390,13 @@ public class TaskRunner
             return runtime;
         }
 
-        // 未找到窗口、用户取消等原因已由启动流程提示，这里直接结束任务，不再空等
-        UIDispatcherHelper.Invoke(() => { Toast.Warning("请先在启动页，启动截图器再使用本功能"); });
-        throw new NormalEndException("截图器未启动");
+        // Reasons such as window not found, user cancellation, etc. have been prompted by the startup process. End the task directly here, no more waiting.
+        UIDispatcherHelper.Invoke(() => { Toast.Warning("Please start the screenshot taker on the startup page before using this function."); });
+        throw new NormalEndException("Screenshotter does not start");
     }
 
     /// <summary>
-    /// 尽力取消本轮 CTS；并发结束导致 CTS 已释放时无需再次处理。
+    /// Try your best to cancel this round of CTS; there is no need to process it again when the CTS has been released due to the end of concurrency.
     /// </summary>
     private static void TryCancel(CancellationTokenSource cancellation)
     {
@@ -406,49 +406,49 @@ public class TaskRunner
         }
         catch (ObjectDisposedException)
         {
-            // 任务已完成并进入资源释放阶段，无需重复取消。
+            // The task has been completed and entered the resource release phase without repeated cancellation.
         }
     }
 
     /// <summary>
-    /// 进入任务模式：清理遮罩并激活游戏窗口
+    /// Enter mission mode: clean mask and activate game window
     /// </summary>
-    /// <param name="runtime">本轮运行环境</param>
+    /// <param name="runtime">Operating environment of this round</param>
     private static void Init(GameRuntime runtime)
     {
-        // 运行环境在启动等待期间被停止时，本轮任务直接结束
+        // When the running environment is stopped during the startup waiting period, the current round of tasks ends directly.
         runtime.ThrowIfStopping();
 
-        // 进入任务模式：用户开启的实时触发器在下一帧停用，任务期间只运行任务或脚本通过 AddTrigger 启用的触发器
+        // Enter task mode: real-time triggers enabled by the user are deactivated in the next frame, and only triggers enabled by tasks or scripts through AddTrigger are run during the task.
         TaskTriggerDispatcher.Instance().BeginTask();
 
-        // 地图遮罩触发器停用时也会复位，但要等下一帧；这里同步复位，保证任务第一次点击之前恢复点击穿透
-        // 清空绘制内容
+        // The map mask trigger will also be reset when it is deactivated, but it will have to wait for the next frame; here it is reset synchronously to ensure that click penetration is restored before the first click of the task.
+        // Clear drawing content
         runtime.MaskWindowMapState.Reset();
         runtime.MaskWindowDrawingBoard.ClearAll();
 
-        // 激活原神窗口；遮罩的显示由下一帧上报给 IMaskWindowHost 后自动恢复
+        // Activate the Genshin Impact window; the display of the mask will be automatically restored after being reported to IMaskWindowHost in the next frame.
         runtime.Window.Activate();
 
-        // 游戏获焦后再释放，避免鼠标抬起事件落到 BGI 界面。
-        // [输入状态安全] 任务启动前释放所有残留按键。
-        // 助手触发命令时，游戏角色可能正在赶路/鼓舞（W/Shift/空格等长按），按键可能残留按下状态。
-        // 若不在新任务开始前释放，残留按键会导致新任务角色持续移动或行为异常。
-        // 与 End() 中的 InputHub.ReleaseAll() 对称，保证任务以干净的输入状态进入。
+        // The game gets focus and then releases it to prevent mouse-up events from falling on the BGI interface.
+        // [Input state security] Release all remaining keys before starting the task.
+        // When the assistant triggers the command, the game character may be rushing/encouraging (long press W/Shift/Space, etc.), and the button may remain pressed.
+        // If not released before the start of a new mission, the remaining keystrokes will cause the character in the new mission to continue to move or behave abnormally.
+        // Symmetric with InputHub.ReleaseAll() in End(), ensuring that the task enters in a clean input state.
         InputHub.ReleaseAll();
     }
 
     /// <summary>
-    /// 退出任务模式：释放按键、清理遮罩
+    /// Exit mission mode: release the button and clear the mask
     /// </summary>
-    /// <param name="runtime">本轮运行环境</param>
+    /// <param name="runtime">Operating environment of this round</param>
     private static void End(GameRuntime runtime)
     {
-        // 退出任务模式，下一帧按用户配置恢复实时触发器。
-        // 放在最前面：即使截图器已在任务中停止，也要保证下次启动后不再停留在任务模式
+        // Exit task mode and resume real-time triggers according to user configuration in the next frame.
+        // Put it at the front: Even if the screenshot maker has been stopped in the task, make sure that it will not stay in task mode the next time it is started.
         TaskTriggerDispatcher.InstanceNullable()?.EndTask();
 
-        // 运行环境已在任务中停止：按键与遮罩已由解绑流程清理
+        // The running environment has been stopped in the task: keys and masks have been cleaned up by the unbinding process
         if (runtime.IsStopping)
         {
             return;

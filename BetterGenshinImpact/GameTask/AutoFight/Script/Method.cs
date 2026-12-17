@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using static BetterGenshinImpact.GameTask.Common.TaskControl;
@@ -9,23 +9,23 @@ public class Method
 {
     public static readonly Method Skill = new(["skill", "e"]);
     public static readonly Method Burst = new(["burst", "q"]);
-    public static readonly Method Attack = new(["attack", "普攻", "普通攻击"]);
-    public static readonly Method Charge = new(["charge", "重击"]);
-    public static readonly Method Wait = new(["wait", "after", "等待"]);
-    public static readonly Method Ready = new(["ready", "完成"]);
-    public static readonly Method Check = new(["check", "检测"]);
+    public static readonly Method Attack = new(["attack", "Basic attack", "Normal Attack"]);
+    public static readonly Method Charge = new(["charge", "Blow"]);
+    public static readonly Method Wait = new(["wait", "after", "wait"]);
+    public static readonly Method Ready = new(["ready", "Finish"]);
+    public static readonly Method Check = new(["check", "Detection"]);
 
-    public static readonly Method Walk = new(["walk", "行走"]);
+    public static readonly Method Walk = new(["walk", "walk"]);
     public static readonly Method W = new(["w"]);
     public static readonly Method A = new(["a"]);
     public static readonly Method S = new(["s"]);
     public static readonly Method D = new(["d"]);
 
-    public static readonly Method Aim = new(["aim", "r", "瞄准"]);
-    public static readonly Method Dash = new(["dash", "冲刺"]);
-    public static readonly Method Jump = new(["jump", "j", "跳跃"]);
+    public static readonly Method Aim = new(["aim", "r", "aim"]);
+    public static readonly Method Dash = new(["dash", "sprint"]);
+    public static readonly Method Jump = new(["jump", "j", "jump"]);
 
-    // 宏
+    // Macro
     public static readonly Method MouseDown = new(["mousedown"]);
     public static readonly Method MouseUp = new(["mouseup"]);
     public static readonly Method Click = new(["click"]);
@@ -58,7 +58,7 @@ public class Method
             yield return Dash;
             yield return Jump;
 
-            // 宏
+            // Macro
             yield return MouseDown;
             yield return MouseUp;
             yield return Click;
@@ -72,7 +72,7 @@ public class Method
     }
 
     /// <summary>
-    /// 别名
+    /// Alias
     /// </summary>
     public List<string> Alias { get; private set; }
 
@@ -91,7 +91,7 @@ public class Method
             }
         }
 
-        Logger.LogError($"战斗策略脚本中出现未知的方法：{method}");
-        throw new ArgumentException($"战斗策略脚本中出现未知的方法：{method}");
+        Logger.LogError($"An unknown method appears in the battle strategy script: {method}");
+        throw new ArgumentException($"An unknown method appears in the battle strategy script: {method}");
     }
 }

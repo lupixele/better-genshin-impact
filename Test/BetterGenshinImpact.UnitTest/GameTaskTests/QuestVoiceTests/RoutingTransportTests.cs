@@ -13,10 +13,10 @@ using Xunit;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>移植回归验证：RoutingTransportTests。</summary>
+/// <summary>Port regression verification: RoutingTransportTests. </summary>
 public sealed class RoutingTransportTests
 {
-    /// <summary>移植回归验证：Inline progress cancellation prevents next request and allows retry。</summary>
+    /// <summary>Port regression verification: Inline progress cancellation prevents next request and allows retry. </summary>
     [Theory]
     [InlineData(TtsPhase.SwitchingWeights, 0)]
     [InlineData(TtsPhase.Synthesizing, 2)]
@@ -50,16 +50,16 @@ public sealed class RoutingTransportTests
         Assert.Equal(1, posts);
     }
 
-    /// <summary>移植回归验证：Success。</summary>
+    /// <summary>Port regression verification: Success. </summary>
     internal static HttpResponseMessage Success() => new(HttpStatusCode.OK)
         { Content = new StringContent("{\"message\":\"success\"}") };
-    /// <summary>移植回归验证：Audio。</summary>
+    /// <summary>Port regression verification: Audio. </summary>
     internal static HttpResponseMessage Audio() => new(HttpStatusCode.OK)
         { Content = new ByteArrayContent(WavAndReferenceTests.Wave(32000, [200, -200])) };
-    /// <summary>移植回归验证：Handler。</summary>
+    /// <summary>Port regression verification: Handler. </summary>
     internal sealed class Handler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> handler) : HttpMessageHandler
     {
-        /// <summary>移植回归验证：SendAsync。</summary>
+        /// <summary>Port regression verification: SendAsync. </summary>
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
             => handler(request, cancellationToken);
     }

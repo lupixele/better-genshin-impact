@@ -30,65 +30,65 @@ public partial class NotifyIconViewModel : ObservableObject, IDisposable
 {
     private readonly ChildSessionService _childSessionService;
     /// <summary>
-    /// 为当前托盘入口提供实例名称、角色和强调色。
+    /// Provide the instance name, role, and accent color for the current tray entry.
     /// </summary>
     private readonly InstanceVisualIdentity _instanceVisualIdentity;
     /// <summary>
-    /// 提供主实例当前连接的 WebView2 子实例状态。
+    /// Provides the status of the WebView2 child instances currently connected to the master instance.
     /// </summary>
     private readonly InstanceService _instanceService;
     /// <summary>
-    /// 退出前确认是否有下载正在进行。
+    /// Check whether there is a download in progress before exiting.
     /// </summary>
     private readonly DownloadCenterViewModel _downloadCenter;
     /// <summary>
-    /// 悬浮小窗服务，托盘菜单提供显示/隐藏、恢复与打开剪贴板链接。
+    /// A floating window service, the tray menu provides show/hide, restore and open clipboard links.
     /// </summary>
     private readonly IGuideWindowService _guideWindowService;
     /// <summary>
-    /// 主窗口导航，用于打开悬浮小窗设置页。
+    /// Main window navigation, used to open the floating window settings page.
     /// </summary>
     private readonly INavigationService _navigationService;
     /// <summary>
-    /// 标记 ViewModel 已释放，防止退出阶段处理迟到的实例事件。
+    /// Marks the ViewModel as released to prevent the exit phase from processing late instance events.
     /// </summary>
     private bool _disposed;
 
     /// <summary>
-    /// 子实例始终展示身份；主实例仅在至少一个子实例在线时展示身份。
+    /// Child instances always assume identity; the master instance only assumes identity when at least one child instance is online.
     /// </summary>
     [ObservableProperty]
     private bool _isInstanceIdentityVisible;
 
     /// <summary>
-    /// 当前托盘菜单是否可以展示主实例专属的维护与实例管理入口。
+    /// Whether the current tray menu can display the main instance-specific maintenance and instance management entrance.
     /// </summary>
     public bool IsPrimaryInstance => _instanceVisualIdentity.IsPrimary;
 
     /// <summary>
-    /// 当前实例在托盘菜单顶部展示的名称。
+    /// The name of the current instance displayed at the top of the tray menu.
     /// </summary>
     public string InstanceDisplayName => _instanceVisualIdentity.DisplayName;
 
     /// <summary>
-    /// 根据实例角色明确退出动作的作用范围。
+    /// Explicitly scope the exit action based on the instance role.
     /// </summary>
-    public string ExitMenuText => _instanceVisualIdentity.IsPrimary ? "退出 BetterGI" : "退出此实例";
+    public string ExitMenuText => _instanceVisualIdentity.IsPrimary ? "Exit BetterGI" : "Exit this instance";
 
     /// <summary>
-    /// 当前实例在托盘菜单中使用的强调色画刷。
+    /// The accent color brush used by the current instance in the tray menu.
     /// </summary>
     public Brush InstanceAccentBrush => _instanceVisualIdentity.AccentBrush;
 
     /// <summary>
-    /// 托盘菜单是否展示悬浮小窗入口（只有主实例可用）。
+    /// Whether the tray menu displays the floating window entrance (only available in the main instance).
     /// </summary>
     public bool IsGuideWindowAvailable => _guideWindowService.IsAvailable;
 
     /// <summary>
-    /// 悬浮小窗显示/隐藏菜单项的文字，随小窗当前状态变化。
+    /// The floating small window displays/hides the text of the menu item, which changes with the current state of the small window.
     /// </summary>
-    public string GuideToggleText => _guideWindowService.State.IsShown ? "隐藏悬浮小窗" : "显示悬浮小窗";
+    public string GuideToggleText => _guideWindowService.State.IsShown ? "Hide floating window" : "Show floating window";
 
     public NotifyIconViewModel(
         ChildSessionService childSessionService,
@@ -112,12 +112,12 @@ public partial class NotifyIconViewModel : ObservableObject, IDisposable
             _instanceService.ConnectedInstancesChanged += OnConnectedInstancesChanged;
         }
 
-        // 小窗显示状态变化时刷新托盘菜单文字
+        // Refresh the tray menu text when the small window display status changes
         _guideWindowService.State.PropertyChanged += OnGuideStateChanged;
     }
 
     /// <summary>
-    /// 释放主实例托盘菜单持有的实例状态事件订阅。
+    /// Releases the instance status event subscription held by the master instance tray menu.
     /// </summary>
     public void Dispose()
     {
@@ -133,7 +133,7 @@ public partial class NotifyIconViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 小窗显示状态变化时通知托盘菜单文字更新（状态只在界面线程写入）。
+    /// Notify the tray menu text update when the small window display status changes (the status is only written in the interface thread).
     /// </summary>
     private void OnGuideStateChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -144,7 +144,7 @@ public partial class NotifyIconViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 在实例连接变化后刷新托盘菜单中的主实例身份入口。
+    /// Refresh the primary instance identity entry in the tray menu after an instance connection change.
     /// </summary>
     private void OnConnectedInstancesChanged(object? sender, EventArgs e)
     {
@@ -164,7 +164,7 @@ public partial class NotifyIconViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 根据主实例当前的子实例连接快照刷新身份入口可见性。
+    /// Refresh the identity portal visibility based on the master instance's current child instance connection snapshot.
     /// </summary>
     private void RefreshInstanceIdentityVisibility()
     {
@@ -181,25 +181,25 @@ public partial class NotifyIconViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 显示或隐藏悬浮小窗，未打开时打开。
+    /// Show or hide the floating small window and open it when it is not open.
     /// </summary>
     [RelayCommand]
     private void ToggleGuideWindow() => _guideWindowService.ToggleVisible();
 
     /// <summary>
-    /// 一键恢复小窗：关闭鼠标穿透、不透明度 100% 并移回可见位置。
+    /// Restore small windows with one click: turn off mouse penetration, set opacity to 100% and move back to visible position.
     /// </summary>
     [RelayCommand]
     private void RestoreGuideWindow() => _guideWindowService.RestoreEmergency();
 
     /// <summary>
-    /// 在小窗中打开剪贴板里的视频链接。
+    /// Open the video link in the clipboard in a small window.
     /// </summary>
     [RelayCommand]
     private void OpenGuideFromClipboard() => _guideWindowService.OpenFromClipboard();
 
     /// <summary>
-    /// 显示主窗口并打开悬浮小窗设置页。
+    /// Display the main window and open the floating window settings page.
     /// </summary>
     [RelayCommand]
     private void OpenGuideSettings()
@@ -235,27 +235,27 @@ public partial class NotifyIconViewModel : ObservableObject, IDisposable
     [RelayCommand]
     public async Task ExitAsync()
     {
-        // 子实例只退出当前进程；主实例退出前需要保护由其提供的共享能力。
+        // The sub-instance only exits the current process; the sharing capabilities provided by the main instance need to be protected before exiting.
         if (!_instanceVisualIdentity.IsPrimary)
         {
             await SaveAndShutdownAsync();
             return;
         }
 
-        // WebView2 实例依赖主实例提供 IPC 服务，应先关闭网页版实例再退出主实例。
+        // The WebView2 instance relies on the main instance to provide IPC services. You should close the web version instance first and then exit the main instance.
         if (_instanceService.HasConnectedWebViewInstance())
         {
             ThemedMessageBox.Warning(
-                "WebView2 云原神实例仍在运行，请先关闭所有 WebView2 实例，再退出 BetterGI。",
-                "WebView2 实例未关闭");
+                "WebView2 Yunshen instances are still running. Please close all WebView2 instances before exiting BetterGI.",
+                "WebView2 instance is not closed");
             return;
         }
 
         if (_childSessionService.HasActiveChildSession())
         {
             ThemedMessageBox.Warning(
-                "桌面分身仍在运行，请先关闭桌面分身，再退出 BetterGI。",
-                "桌面分身未关闭");
+                "The desktop clone is still running. Please close the desktop clone first and then exit BetterGI.",
+                "The desktop clone is not closed");
             return;
         }
 
@@ -263,13 +263,13 @@ public partial class NotifyIconViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 确认下载并保存配音草稿、共享配置后，关闭当前实例进程。
+    /// After confirming downloading and saving the dubbing draft and sharing configuration, close the current instance process.
     /// </summary>
     private async Task SaveAndShutdownAsync()
     {
         if (!await QuestVoiceSettingsExitGuard.PrepareAsync()) return;
-        // 有下载正在进行时确认退出，已下载的部分保留供下次续传。
-        // 不让尚未保存的配音草稿消耗本次下载退出确认。
+        // Confirm to exit when downloading is in progress, and the downloaded part will be retained for next resumption.
+        // Prevent unsaved dubbing drafts from consuming this download and exit confirmation.
         if (!_downloadCenter.ConfirmExit())
         {
             return;
@@ -282,7 +282,7 @@ public partial class NotifyIconViewModel : ObservableObject, IDisposable
     [RelayCommand]
     public async Task CheckUpdateAsync()
     {
-        // 检查更新
+        // Check for Updates
         await App.GetService<IUpdateService>()!.CheckUpdateAsync(new UpdateOption
         {
             Trigger = UpdateTrigger.Manual

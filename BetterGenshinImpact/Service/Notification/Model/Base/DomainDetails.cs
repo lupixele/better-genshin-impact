@@ -1,6 +1,6 @@
 namespace BetterGenshinImpact.Service.Notification.Model.Base;
 
-// TODO: 需要制定标准 (currently not referenced)
+// TODO: Need to develop standards (currently not referenced)
 public class DomainDetails
 {
     public string DomainName { get; set; } = string.Empty;

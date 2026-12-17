@@ -8,12 +8,12 @@ using BetterGenshinImpact.Service.Notifier.Exception;
 namespace BetterGenshinImpact.UnitTest.ServiceTests.NotificationTests;
 
 /// <summary>
-/// 在 HTTP 边界检查 ServerChan 通知器对 Max / SC3 / Turbo 路由、表单负载与错误处理的约束，不向外部发送通知。
+/// Checks the ServerChan notifier's constraints on Max/SC3/Turbo routing, form payload, and error handling at HTTP boundaries and does not send notifications externally.
 /// </summary>
 public class ServerChanNotifierTests
 {
     /// <summary>
-    /// ServerChan Max SendKey 应路由到 max.ft07.com 并严格保留大小写，同时发送兼容的表单负载。
+    /// ServerChan Max SendKey should be routed to max.ft07.com and be strictly case-preserving while sending a compatible form payload.
     /// </summary>
     [Fact]
     public async Task SendAsync_MaxSendKey_PostsToMaxEndpointAndPreservesCase()
@@ -43,7 +43,7 @@ public class ServerChanNotifierTests
     }
 
     /// <summary>
-    /// SendKey 前后包含空白字符时应先裁剪再路由。
+    /// When SendKey contains whitespace characters before and after, it should be trimmed before routing.
     /// </summary>
     [Fact]
     public async Task SendAsync_MaxSendKeyWithWhitespace_TrimsAndPostsToMaxEndpoint()
@@ -59,7 +59,7 @@ public class ServerChanNotifierTests
     }
 
     /// <summary>
-    /// ServerChan Max SendKey 的 UID 边界（1 位到 20 位正整数）均应正确路由并保留大小写。
+    /// ServerChan Max SendKey's UID boundaries (1 to 20 digit positive integers) should be routed correctly and case preserved.
     /// </summary>
     [Theory]
     [InlineData("scx-1-a", "https://1.max.ft07.com/scx-1-a.send")]
@@ -77,7 +77,7 @@ public class ServerChanNotifierTests
     }
 
     /// <summary>
-    /// ServerChan3 (sctp) SendKey 应继续路由到 push.ft07.com。
+    /// ServerChan3 (sctp) SendKey should continue routing to push.ft07.com.
     /// </summary>
     [Fact]
     public async Task SendAsync_Sc3SendKey_PostsToSc3Endpoint()
@@ -95,7 +95,7 @@ public class ServerChanNotifierTests
     }
 
     /// <summary>
-    /// ServerChan Turbo (SCT) SendKey 应继续路由到 sctapi.ftqq.com。
+    /// ServerChan Turbo (SCT) SendKey should continue to be routed to sctapi.ftqq.com.
     /// </summary>
     [Fact]
     public async Task SendAsync_TurboSendKey_PostsToTurboEndpoint()
@@ -113,7 +113,7 @@ public class ServerChanNotifierTests
     }
 
     /// <summary>
-    /// 非法的 scx- SendKey 必须明确抛出异常，绝不静默回退到 sctapi.ftqq.com，且不得在错误消息中泄露原始 Key。
+    /// Illegal scx-SendKey must explicitly throw an exception, never fall back silently to sctapi.ftqq.com, and must not reveal the original Key in the error message.
     /// </summary>
     [Theory]
     [InlineData("scx-0-abc")]
@@ -139,7 +139,7 @@ public class ServerChanNotifierTests
     }
 
     /// <summary>
-    /// 非法的 sctp SendKey 必须明确抛出异常，绝不回退到 sctapi.ftqq.com，且不得泄露原始 Key。
+    /// Illegal sctp SendKey must explicitly throw an exception, never fall back to sctapi.ftqq.com, and must not leak the original Key.
     /// </summary>
     [Theory]
     [InlineData("sctpabc")]
@@ -160,7 +160,7 @@ public class ServerChanNotifierTests
     }
 
     /// <summary>
-    /// 空字符串或仅含空白字符的 SendKey 应直接抛出异常而不发起网络请求。
+    /// An empty string or a SendKey containing only whitespace characters should throw an exception without making a network request.
     /// </summary>
     [Theory]
     [InlineData("")]
@@ -179,7 +179,7 @@ public class ServerChanNotifierTests
     }
 
     /// <summary>
-    /// 服务端返回非成功状态码时应抛出异常，且错误消息中不得包含 SendKey。
+    /// The server should throw an exception when returning a non-successful status code, and the error message must not contain SendKey.
     /// </summary>
     [Fact]
     public async Task SendAsync_HttpErrorStatus_ThrowsNotifierExceptionWithoutKeyLeak()
@@ -198,7 +198,7 @@ public class ServerChanNotifierTests
     }
 
     /// <summary>
-    /// 底层 HTTP 异常消息若包含 SendKey，包装为 NotifierException 时应脱敏避免凭据泄露。
+    /// If the underlying HTTP exception message contains SendKey, it should be desensitized when packaged as NotifierException to avoid credential leakage.
     /// </summary>
     [Fact]
     public async Task SendAsync_TransportExceptionContainingSendKey_MasksKeyInNotifierException()
@@ -218,7 +218,7 @@ public class ServerChanNotifierTests
     }
 
     /// <summary>
-    /// 解析 application/x-www-form-urlencoded 表单负载以便逐字段断言。
+    /// Parse application/x-www-form-urlencoded form payloads for field-by-field assertions.
     /// </summary>
     private static Dictionary<string, string> ParseFormUrlEncoded(string body)
     {
@@ -242,20 +242,20 @@ public class ServerChanNotifierTests
     }
 
     /// <summary>
-    /// 拦截并记录实际发出的 HTTP 请求，避免测试过程中访问外部网络。
+    /// Intercept and record the actual HTTP requests made to avoid accessing external networks during testing.
     /// </summary>
     private sealed class RecordingHandler : HttpMessageHandler
     {
-        /// <summary>按发送顺序记录的请求列表。</summary>
+        /// <summary>A list of requests recorded in the order they were sent. </summary>
         public List<CapturedRequest> Requests { get; } = [];
 
-        /// <summary>模拟响应的 HTTP 状态码。</summary>
+        /// <summary>The HTTP status code of the simulated response. </summary>
         public HttpStatusCode StatusCode { get; init; } = HttpStatusCode.OK;
 
-        /// <summary>可选的底层传输异常，用于验证异常脱敏逻辑。</summary>
+        /// <summary> Optional underlying transmission exception, used to verify exception desensitization logic. </summary>
         public System.Exception? ExceptionToThrow { get; init; }
 
-        /// <summary>记录请求信息并返回预设响应。</summary>
+        /// <summary>Record the request information and return the preset response. </summary>
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var body = request.Content == null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
@@ -280,22 +280,22 @@ public class ServerChanNotifierTests
         }
     }
 
-    /// <summary>供测试断言使用的已捕获 HTTP 请求快照。</summary>
+    /// <summary>A snapshot of captured HTTP requests for use in testing assertions. </summary>
     private sealed class CapturedRequest
     {
-        /// <summary>HTTP 请求方法。</summary>
+        /// <summary>HTTP request method. </summary>
         public HttpMethod Method { get; init; } = HttpMethod.Post;
 
-        /// <summary>完整请求 URL。</summary>
+        /// <summary>Full request URL. </summary>
         public string Url { get; init; } = string.Empty;
 
-        /// <summary>请求体的媒体类型。</summary>
+        /// <summary>The media type of the request body. </summary>
         public string? MediaType { get; init; }
 
-        /// <summary>请求体的字符集。</summary>
+        /// <summary>The character set of the request body. </summary>
         public string? CharSet { get; init; }
 
-        /// <summary>原始请求体内容。</summary>
+        /// <summary>Original request body content. </summary>
         public string? Body { get; init; }
     }
 }

@@ -2,12 +2,12 @@ using BetterGenshinImpact.GameTask.Common.Resin;
 
 namespace BetterGenshinImpact.ViewModel.Resin;
 
-/// <summary>树脂设置弹窗入口；由视图层实现，调用方只接收确认后的新值。</summary>
+/// <summary>Resin setting pop-up window entrance; implemented by the view layer, the caller only receives the new value after confirmation. </summary>
 public interface IResinSettingsDialogs
 {
-    /// <summary>复制并编辑树脂使用设置；取消时返回 null。</summary>
+    /// <summary>Copy and edit resin usage settings; returns null on cancel. </summary>
     ResinUsage? EditResinUsage(string taskName, ResinUsageCapability capability, ResinUsage current);
 
-    /// <summary>编辑合成后保留量；返回 0 表示默认合成，取消时返回 null。</summary>
+    /// <summary>The amount retained after editing the synthesis; returning 0 indicates the default synthesis, and returns null when canceling. </summary>
     int? EditCraftResin(int minResinToKeep);
 }

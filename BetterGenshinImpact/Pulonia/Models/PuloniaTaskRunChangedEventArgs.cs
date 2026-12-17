@@ -3,17 +3,17 @@ using System;
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 通知页面重新读取指定运行状态的事件参数。
+/// The notification page rereads the event parameters of the specified running status.
 /// </summary>
 public sealed class PuloniaTaskRunChangedEventArgs : EventArgs
 {
     /// <summary>
-    /// 状态发生变化的运行 ID。
+    /// The run ID whose status changed.
     /// </summary>
     public string RunId { get; }
 
     /// <summary>
-    /// 建立运行状态变化通知。
+    /// Establish operating status change notifications.
     /// </summary>
     public PuloniaTaskRunChangedEventArgs(string runId)
     {

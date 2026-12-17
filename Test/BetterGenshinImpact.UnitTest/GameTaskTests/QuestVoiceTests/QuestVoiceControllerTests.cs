@@ -8,10 +8,10 @@ using BetterGenshinImpact.GameTask.QuestVoice.Core.Tts;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>宿主启停、在途帧和重启的所有权测试，不启动主程序或游戏。</summary>
+/// <summary> Ownership test of host start and stop, in-flight frames and restart, without starting the main program or game. </summary>
 public sealed class QuestVoiceControllerTests
 {
-    /// <summary>多次启动共用一轮，停止后重新创建完整会话。</summary>
+    /// <summary>Start a shared round multiple times and recreate the complete session after stopping. </summary>
     [Fact]
     public async Task RepeatedStartIsSingleSessionAndRestartCreatesFreshSession()
     {
@@ -27,7 +27,7 @@ public sealed class QuestVoiceControllerTests
         Assert.Equal(2, factory.Created);
     }
 
-    /// <summary>下一帧不积压，停止必须等当前观察退出才释放依赖。</summary>
+    /// <summary>The next frame will not be backlogged. Stopping must wait until the current observation exits before releasing the dependency. </summary>
     [Fact]
     public async Task StopCancelsAndDrainsOwnedObservationBeforeDispose()
     {
@@ -43,7 +43,7 @@ public sealed class QuestVoiceControllerTests
         Assert.False(controller.TryObserve(new byte[] { 3 }, TimeSpan.FromMilliseconds(3)));
     }
 
-    /// <summary>某帧识别异常不会让整个会话失去后续帧。</summary>
+    /// <summary>A certain frame recognition exception will not cause the entire session to lose subsequent frames. </summary>
     [Fact]
     public async Task FailedFrameReleasesReservationAndCanRecover()
     {
@@ -53,7 +53,7 @@ public sealed class QuestVoiceControllerTests
         factory.Last!.FailObservation = true;
         Assert.True(controller.TryObserve(new byte[] { 1 }, TimeSpan.FromMilliseconds(1)));
         await factory.Last.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        // 失败被所有者观察并报告，等待预留槽归还。
+        // Failures are observed and reported by the owner, pending the return of the reserved slot.
         for (var i = 0; i < 100 && controller.IsObserving; i++) await Task.Delay(10);
         Assert.False(controller.IsObserving);
         factory.Last.FailObservation = false;
@@ -61,7 +61,7 @@ public sealed class QuestVoiceControllerTests
         await controller.StopAsync();
     }
 
-    /// <summary>运行页流程状态与声线路由结果展示文案保持真实映射。</summary>
+    /// <summary>The running page process status and the audio routing result display copy maintain true mapping. </summary>
     [Fact]
     public void StatusStageLabelsAndRoutedVoiceDisplayReflectRealRoutingOutcome()
     {
@@ -101,14 +101,14 @@ public sealed class QuestVoiceControllerTests
         Assert.Equal("默认 NPC（默认声线）", QuestVoiceStatus.FormatRoutedVoice(null, "默认 NPC"));
     }
 
-    /// <summary>模拟外部设备边界，仍运行真实会话所有者。</summary>
+    /// <summary>Simulate external device boundaries and still run the real session owner. </summary>
     private sealed class Factory : IQuestVoiceSessionFactory
     {
-        /// <summary>创建次数。</summary>
+        /// <summary>Number of creations. </summary>
         public int Created { get; private set; }
-        /// <summary>最近创建的会话。</summary>
+        /// <summary>Recently created sessions. </summary>
         public Session? Last { get; private set; }
-        /// <summary>创建一轮独立依赖。</summary>
+        /// <summary>Create a round of independent dependencies. </summary>
         public Task<IQuestVoiceSession> CreateAsync(CancellationToken token)
         {
             token.ThrowIfCancellationRequested();
@@ -117,24 +117,24 @@ public sealed class QuestVoiceControllerTests
         }
     }
 
-    /// <summary>可控观察等待器。</summary>
+    /// <summary>Controllable watch waiter. </summary>
     private sealed class Session : IQuestVoiceSession
     {
-        /// <summary>事件由真实核心测试覆盖，此替身只测试所有权。</summary>
+        /// The <summary> event is covered by the real core tests, this stand-in only tests ownership. </summary>
         public event Action<ContinuousFrameEvent>? FrameEvent { add { } remove { } }
-        /// <summary>事件由真实核心测试覆盖。</summary>
+        /// <summary> events are covered by real core tests. </summary>
         public event Action<ContinuousVoiceEvent>? VoiceEvent { add { } remove { } }
-        /// <summary>已进入观察。</summary>
+        /// <summary>has entered observation. </summary>
         public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        /// <summary>释放次数。</summary>
+        /// <summary>Number of releases. </summary>
         public int Disposed { get; private set; }
-        /// <summary>是否收到取消。</summary>
+        /// <summary>Whether a cancellation was received. </summary>
         public bool ObservationCancelled { get; private set; }
-        /// <summary>制造一次 OCR 错误。</summary>
+        /// <summary>Create an OCR error. </summary>
         public bool FailObservation { get; set; }
-        /// <summary>无设备启动。</summary>
+        /// <summary>No device to start. </summary>
         public Task StartAsync(CancellationToken token) => Task.CompletedTask;
-        /// <summary>等待取消以验证停止时仍持有帧。</summary>
+        /// <summary> Waiting for cancellation to verify frames are still held when stopped. </summary>
         public async Task ObserveAsync(long sequence, TimeSpan at, ReadOnlyMemory<byte> bytes, CancellationToken token, bool dialogueExitConfirmed = false)
         {
             Entered.TrySetResult();
@@ -142,11 +142,11 @@ public sealed class QuestVoiceControllerTests
             try { await Task.Delay(Timeout.Infinite, token); }
             catch (OperationCanceledException) { ObservationCancelled = true; throw; }
         }
-        /// <summary>停止由 controller 的 token 驱动。</summary>
+        /// <summary>Stop being driven by the controller’s token. </summary>
         public Task StopAsync() => Task.CompletedTask;
-        /// <summary>退出时中断连接。</summary>
+        /// <summary>Disconnect when exiting. </summary>
         public void AbortBackend() { }
-        /// <summary>释放验证。</summary>
+        /// <summary>Release verification. </summary>
         public ValueTask DisposeAsync() { Disposed++; return ValueTask.CompletedTask; }
     }
 }

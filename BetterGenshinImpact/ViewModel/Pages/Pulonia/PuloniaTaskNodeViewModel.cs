@@ -10,77 +10,77 @@ using Wpf.Ui.Controls;
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
 /// <summary>
-/// 包装一个可编辑任务节点，负责树显示属性和节点级编辑命令。
+/// Wraps an editable task node responsible for tree display properties and node-level editing commands.
 /// </summary>
 public partial class PuloniaTaskNodeViewModel : ObservableObject
 {
     /// <summary>
-    /// 节点所属的编辑文档。
+    /// The edit document to which the node belongs.
     /// </summary>
     private readonly PuloniaTaskPlanDocumentViewModel _document;
 
     /// <summary>
-    /// 当前包装的持久化模型。
+    /// The current package's persistence model.
     /// </summary>
     private readonly PuloniaTask _model;
 
     /// <summary>
-    /// 父节点；根节点为 null。
+    /// The parent node; the root node is null.
     /// </summary>
     private PuloniaTaskNodeViewModel? _parent;
 
     /// <summary>
-    /// 子节点包装集合，与模型 Children 保持相同顺序。
+    /// The children node wraps the collection in the same order as the model Children.
     /// </summary>
     public ObservableCollection<PuloniaTaskNodeViewModel> Children { get; } = [];
 
     /// <summary>
-    /// 持久化节点模型，仅向同一编辑模块开放。
+    /// The persistent node model is only open to the same editing module.
     /// </summary>
     internal PuloniaTask Model => _model;
 
     /// <summary>
-    /// 节点所属的编辑文档。
+    /// The edit document to which the node belongs.
     /// </summary>
     internal PuloniaTaskPlanDocumentViewModel Document => _document;
 
     /// <summary>
-    /// 父节点；根节点为 null。
+    /// The parent node; the root node is null.
     /// </summary>
     public PuloniaTaskNodeViewModel? Parent => _parent;
 
     /// <summary>
-    /// 稳定节点 ID。
+    /// Stable node ID.
     /// </summary>
     public string Id => _model.Id;
 
     /// <summary>
-    /// 持久化任务类型。
+    /// Persistence task type.
     /// </summary>
     public string TaskType => _model.TaskType;
 
     /// <summary>
-    /// 用户可见的任务类型名称。
+    /// User-visible task type name.
     /// </summary>
     public string TypeDisplayName => _model.Source?.Kind switch
     {
-        "plan" => "计划引用",
-        "directory" => "目录引用",
+        "plan" => "Plan reference",
+        "directory" => "directory reference",
         _ => _model.TaskType switch
         {
-            "group" => "分组",
-            "pathing" => "地图追踪",
-            "javascript" => "JS 脚本",
-            "keymouse" => "录制回放",
+            "group" => "Group",
+            "pathing" => "Map Tracking",
+            "javascript" => "JS Script",
+            "keymouse" => "Recording Playback",
             "shell" => "Shell",
-            "csharp" => "进程内 C#",
-            _ when PuloniaSoloTaskExecutor.IsSoloTaskType(_model.TaskType) => "独立任务",
+            "csharp" => "In-process C#",
+            _ when PuloniaSoloTaskExecutor.IsSoloTaskType(_model.TaskType) => "Independent Tasks",
             _ => _model.TaskType
         }
     };
 
     /// <summary>
-    /// 任务树名称前与类型对应的图标，便于快速区分分组、引用与各类任务；分类与 <see cref="TypeDisplayName"/> 一致。
+    /// The icon corresponding to the type before the task tree name makes it easy to quickly distinguish between groups, references and various types of tasks; the classification is consistent with <see cref="TypeDisplayName"/>.
     /// </summary>
     public SymbolRegular TypeIcon => _model.Source?.Kind switch
     {
@@ -100,74 +100,74 @@ public partial class PuloniaTaskNodeViewModel : ObservableObject
     };
 
     /// <summary>
-    /// 当前节点是否可以从本机内容更新并固定任务使用版本。
+    /// Whether the current node can be updated from native content and pinned to task usage version.
     /// </summary>
     public bool CanUpdateResourceVersion => _model.TaskType is "pathing" or "javascript" or "keymouse"
                                             || _model is { TaskType: "group", Source.Kind: "directory" };
 
-    /// <summary>最近读取的磁盘资源版本，仅用于更新提示，不自动写回计划。</summary>
+    /// <summary>The most recently read disk resource version is only used for update prompts and does not automatically write back the plan. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasResourceUpdate), nameof(HasResourceNotice), nameof(ResourceUpdateText), nameof(ResourceUpdateToolTip))]
     private string? _currentResourceVersion;
 
-    /// <summary>最近检查的来源提交，与资源指纹分开记录以防更新期间仅依赖发生变化。</summary>
+    /// <summary>The most recently checked source commit, recorded separately from the resource fingerprint in case only dependencies change during an update. </summary>
     public string? CurrentRepositoryRevision { get; set; }
 
-    /// <summary>任务当前使用资源正文声明的版本号，仅用于界面展示。</summary>
+    /// <summary>The task currently uses the version number declared in the resource body, which is only used for interface display. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResourceUpdateText), nameof(ResourceUpdateToolTip), nameof(ResourceVersionText))]
     private string? _approvedDeclaredVersion;
 
-    /// <summary>本机仓库当前资源正文声明的版本号，仅用于界面展示。</summary>
+    /// <summary>The version number declared in the current resource body of the local warehouse, which is only used for interface display. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResourceUpdateText), nameof(ResourceUpdateToolTip))]
     private string? _currentDeclaredVersion;
 
-    /// <summary>资源读取错误；读取失败不能被当成新版本供用户更新。</summary>
+    /// <summary>Resource reading error; failed reading cannot be regarded as a new version for users to update. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasResourceNotice), nameof(ResourceUpdateText), nameof(ResourceUpdateToolTip))]
     private string? _resourceCheckError;
 
-    /// <summary>计划引用中的资源更新数，引用节点也需要可见更新提示。</summary>
+    /// <summary>The number of resource updates in the planned reference. The reference node also needs to have visible update prompts. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasResourceUpdate), nameof(HasResourceNotice))]
     private int _referencedResourceUpdateCount;
 
-    /// <summary>资源版本不同或尚未固定，等待用户更新任务资源。</summary>
+    /// <summary>The resource version is different or has not been fixed yet, waiting for the user to update the task resource. </summary>
     public bool HasResourceUpdate => ReferencedResourceUpdateCount > 0 || (CanUpdateResourceVersion && CurrentResourceVersion is not null
         && CurrentResourceVersion != (_model.Source?.Kind == "directory" ? _model.Source.Version : _model.ResourceVersion));
 
-    /// <summary>树名称后是否显示资源更新或读取错误标签。</summary>
+    /// <summary> Whether to display resource update or read error tags after the tree name. </summary>
     public bool HasResourceNotice => HasResourceUpdate || ResourceCheckError is not null;
 
-    /// <summary>小标签的状态文本，不以颜色作为唯一提示。</summary>
+    /// <summary>The status text of the small label does not use color as the only prompt. </summary>
     public string ResourceUpdateText => ResourceCheckError is not null
-        ? ResourceCheckError.StartsWith("来源中已移除：", StringComparison.Ordinal) ? "来源中已移除"
-        : _model.Resource is not null || _model.Source?.Resource is not null ? "检查失败" : "资源不可用"
-        : ReferencedResourceUpdateCount > 0 ? $"{ReferencedResourceUpdateCount} 项有更新"
-        : HasDeclaredVersionChange ? $"有更新 {FormatDeclaredVersion(ApprovedDeclaredVersion)} → {FormatDeclaredVersion(CurrentDeclaredVersion)}"
-        : "有更新";
+        ? ResourceCheckError.StartsWith("Removed from source:", StringComparison.Ordinal) ? "Removed from source"
+        : _model.Resource is not null || _model.Source?.Resource is not null ? "Check failed" : "Resource unavailable"
+        : ReferencedResourceUpdateCount > 0 ? $"{ReferencedResourceUpdateCount} items have been updated"
+        : HasDeclaredVersionChange ? $"There is an update {FormatDeclaredVersion(ApprovedDeclaredVersion)} → {FormatDeclaredVersion(CurrentDeclaredVersion)}"
+        : "There is an update";
 
-    /// <summary>标签的具体原因，文件更新必须用户确认后才影响新运行。</summary>
+    /// The specific reason for the <summary> tag, file updates must be confirmed by the user before affecting new operations. </summary>
     public string ResourceUpdateToolTip => ResourceCheckError
         ?? (ReferencedResourceUpdateCount > 0
-            ? $"引用计划中有 {ReferencedResourceUpdateCount} 项任务资源可更新。"
+            ? $"There are {ReferencedResourceUpdateCount} task resources in the reference plan that can be updated."
             : HasDeclaredVersionChange
-                ? $"任务使用版本 {ApprovedDeclaredVersion}，本机仓库版本 {CurrentDeclaredVersion}。可右键更新此任务资源，或在计划卡片上更新整个计划。"
-                : "本机仓库内容与任务使用版本不同；可右键更新此任务资源，或在计划卡片上更新整个计划。");
+                ? $"The task uses version {ApprovedDeclaredVersion}, and the local warehouse version {CurrentDeclaredVersion}. You can right-click to update this task resource, or update the entire plan on the plan card."
+                : "The content of the local warehouse is different from the version used by the task; you can right-click to update this task resource, or update the entire plan on the plan card.");
 
-    /// <summary>声明版本仅在两端都有值且文字不同时显示箭头，不参与更新判断。</summary>
+    /// <summary>The declared version only displays arrows when there are values ​​at both ends and the text is different, and does not participate in update judgment. </summary>
     private bool HasDeclaredVersionChange => HasResourceUpdate
         && !string.IsNullOrWhiteSpace(ApprovedDeclaredVersion)
         && !string.IsNullOrWhiteSpace(CurrentDeclaredVersion)
         && !string.Equals(ApprovedDeclaredVersion, CurrentDeclaredVersion, StringComparison.Ordinal);
 
-    /// <summary>把仓库声明版本限制为适合任务树标签的长度，完整值仍通过悬停展示。</summary>
+    /// <summary>Limit the repository declaration version to the length that fits the task tree tag, and the full value is still displayed on hover. </summary>
     private static string FormatDeclaredVersion(string? version)
         => version is { Length: > 14 } ? version[..13] + "…" : version ?? string.Empty;
 
     /// <summary>
-    /// 当前固定的资源版本摘要。
+    /// Summary of currently pinned resource versions.
     /// </summary>
     public string ResourceVersionText
     {
@@ -177,12 +177,12 @@ public partial class PuloniaTaskNodeViewModel : ObservableObject
                 ? _model.Source.Version
                 : _model.ResourceVersion;
             if (!string.IsNullOrWhiteSpace(ApprovedDeclaredVersion)) return ApprovedDeclaredVersion;
-            return string.IsNullOrWhiteSpace(version) ? "未固定" : "已固定";
+            return string.IsNullOrWhiteSpace(version) ? "Not fixed" : "pinned";
         }
     }
 
     /// <summary>
-    /// 节点名称；失焦提交时作为一次可撤销编辑。
+    /// Node name; treated as an undoable edit when out of focus is submitted.
     /// </summary>
     public string Name
     {
@@ -197,7 +197,7 @@ public partial class PuloniaTaskNodeViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 节点资源定位；允许暂时无效并在保存时统一校验。
+    /// Node resource positioning; allowing temporary invalidation and unified verification when saving.
     /// </summary>
     public string? Path
     {
@@ -206,7 +206,7 @@ public partial class PuloniaTaskNodeViewModel : ObservableObject
         {
             if (_model.Resource is not null || _model.Path == value)
                 return;
-            // 路径修改后旧路径的检查结果不再有效，等待页面重新检查。
+            // After the path is modified, the check results of the old path are no longer valid, and the page needs to be rechecked.
             CurrentResourceVersion = null;
             ApprovedDeclaredVersion = null;
             CurrentDeclaredVersion = null;
@@ -217,7 +217,7 @@ public partial class PuloniaTaskNodeViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 资源路径改变后清除旧路径的检查结果，等待页面重新检查。
+    /// After the resource path is changed, clear the check results of the old path and wait for the page to be rechecked.
     /// </summary>
     internal void ResetResourceCheck()
     {
@@ -228,7 +228,7 @@ public partial class PuloniaTaskNodeViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 文档一次性提交配置弹窗的修改后，刷新名称、路径、执行次数和启用状态的绑定。
+    /// After the document is submitted to modify the configuration pop-up window at one time, the bindings of the name, path, execution times, and enabled status are refreshed.
     /// </summary>
     internal void NotifySettingsApplied()
     {
@@ -241,7 +241,7 @@ public partial class PuloniaTaskNodeViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 资源版本更新后通知侧栏和命令状态重新读取。
+    /// The notification sidebar and command status are re-read after the resource version is updated.
     /// </summary>
     internal void NotifyResourceVersionChanged()
     {
@@ -254,7 +254,7 @@ public partial class PuloniaTaskNodeViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 节点自身启用状态；修改父组不会覆盖子节点保存的选择。
+    /// The node itself is enabled; modifying the parent group will not overwrite the saved selections of the child nodes.
     /// </summary>
     public bool IsEnabled
     {
@@ -270,17 +270,17 @@ public partial class PuloniaTaskNodeViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 同时考虑全部父节点后的实际启用状态。
+    /// The actual enabled status of all parent nodes is also considered.
     /// </summary>
     public bool IsEffectivelyEnabled => _model.IsEnabled && (_parent?.IsEffectivelyEnabled ?? true);
 
     /// <summary>
-    /// 节点是否因父级关闭而暂停，不改变自身选择。
+    /// Whether the node is paused due to parent shutdown, without changing its own selection.
     /// </summary>
     public bool IsDisabledByParent => _model.IsEnabled && !(_parent?.IsEffectivelyEnabled ?? true);
 
     /// <summary>
-    /// 树视图展开状态；保存在编辑器界面状态中，不写入计划，也不进入撤销或运行快照。
+    /// Tree view expanded state; saved in the editor interface state, does not write plans, and does not enter undo or run snapshots.
     /// </summary>
     public bool IsExpanded
     {
@@ -295,17 +295,17 @@ public partial class PuloniaTaskNodeViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 是否为不可删除、不可拖动的计划根节点。
+    /// Whether it is a plan root node that cannot be deleted or dragged.
     /// </summary>
     public bool IsRoot => _parent is null;
 
     /// <summary>
-    /// 当前节点是否是允许配置执行次数的可见分组。
+    /// Whether the current node is a visible group that allows configured execution times.
     /// </summary>
     public bool CanConfigureRepeat => _model.TaskType == "group" && !IsRoot;
 
     /// <summary>
-    /// 分组完整执行子任务列表的次数；一次执行不写入冗余持久化字段。
+    /// Group the number of times the subtask list is completely executed; one execution does not write redundant persistence fields.
     /// </summary>
     public int RepeatCount
     {
@@ -324,32 +324,32 @@ public partial class PuloniaTaskNodeViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 分组执行多次时在任务树名称后显示的次数标记，例如“×3”；只执行一次时为空。
+    /// When the group is executed multiple times, the number of times mark displayed after the task tree name, such as "×3"; when the group is executed only once, it is empty.
     /// </summary>
     public string? RepeatBadgeText => CanConfigureRepeat && RepeatCount > 1 ? $"×{RepeatCount}" : null;
 
     /// <summary>
-    /// 是否显示分组执行次数标记。
+    /// Whether to display the group execution count mark.
     /// </summary>
     public bool HasRepeatBadge => RepeatBadgeText is not null;
 
     /// <summary>
-    /// 是否是具体能力节点。
+    /// Whether it is a specific capability node.
     /// </summary>
     public bool IsLeaf => _model.TaskType != "group";
 
     /// <summary>
-    /// 是否可以直接接收新子节点。
+    /// Whether it is possible to receive new child nodes directly.
     /// </summary>
     public bool CanAcceptChildren => _model.TaskType == "group" && _model.Source is null;
 
     /// <summary>
-    /// 当前节点是否包含可批量启用的直接或间接子节点。
+    /// Whether the current node contains direct or indirect child nodes that can be enabled in batches.
     /// </summary>
     public bool HasChildren => Children.Count > 0;
 
     /// <summary>
-    /// 建立节点包装并递归包装已有子节点。
+    /// Create a node wrapper and recursively wrap existing child nodes.
     /// </summary>
     internal PuloniaTaskNodeViewModel(PuloniaTaskPlanDocumentViewModel document, PuloniaTask model,
         PuloniaTaskNodeViewModel? parent)
@@ -362,7 +362,7 @@ public partial class PuloniaTaskNodeViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 更新父节点，仅供移动和恢复树结构时调用。
+    /// Update the parent node, only called when moving and restoring the tree structure.
     /// </summary>
     internal void SetParent(PuloniaTaskNodeViewModel? parent)
     {
@@ -376,7 +376,7 @@ public partial class PuloniaTaskNodeViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 通知当前节点和全部后代重新计算继承后的启用状态。
+    /// Notifies the current node and all descendants to recalculate the enabled state after inheritance.
     /// </summary>
     internal void NotifyEffectiveEnabledChangedRecursively()
     {
@@ -388,7 +388,7 @@ public partial class PuloniaTaskNodeViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 通知界面重新计算当前节点是否还能接收子节点。
+    /// Notify the interface to recalculate whether the current node can still receive child nodes.
     /// </summary>
     internal void NotifyCanAcceptChildrenChanged()
     {
@@ -397,11 +397,11 @@ public partial class PuloniaTaskNodeViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 引用来源变化后刷新由来源种类决定的节点显示和容器能力。
+    /// Refresh the node display and container capabilities determined by the source type after the reference source changes.
     /// </summary>
     internal void NotifySourceChanged()
     {
-        // 来源类型或目录定位改变后，旧来源的版本和引用计数都不能继续显示。
+        // After the source type or directory positioning is changed, the version and reference count of the old source will no longer be displayed.
         CurrentResourceVersion = null;
         ApprovedDeclaredVersion = null;
         CurrentDeclaredVersion = null;
@@ -414,7 +414,7 @@ public partial class PuloniaTaskNodeViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 通知界面刷新由计划重命名同步修改的根节点名称。
+    /// The notification interface refreshes the root node name modified by the planned rename synchronization.
     /// </summary>
     internal void NotifyNameChanged()
     {
@@ -422,7 +422,7 @@ public partial class PuloniaTaskNodeViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 判断指定节点是否位于当前节点的后代中，用于阻止拖拽环路。
+    /// Determine whether the specified node is located in the descendants of the current node, used to prevent drag loops.
     /// </summary>
     internal bool ContainsDescendant(PuloniaTaskNodeViewModel candidate)
     {
@@ -435,25 +435,25 @@ public partial class PuloniaTaskNodeViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 复制当前子树到进程内剪贴板。
+    /// Copies the current subtree to the in-process clipboard.
     /// </summary>
     [RelayCommand]
     private void Copy() => _document.CopyNode(this);
 
     /// <summary>
-    /// 删除当前节点；根节点不会执行删除。
+    /// Delete the current node; the root node will not be deleted.
     /// </summary>
     [RelayCommand]
     private void Delete() => _document.RemoveNode(this);
 
     /// <summary>
-    /// 将当前节点设为参数编辑器选中项。
+    /// Makes the current node the parameter editor selection.
     /// </summary>
     [RelayCommand]
     private void Select() => _document.SelectedNode = this;
 
     /// <summary>
-    /// 显式启用当前分组的全部后代，与父组自身开关相互独立。
+    /// Explicitly enables all descendants of the current group, independent of the parent group's own toggle.
     /// </summary>
     [RelayCommand]
     private void EnableAllChildren() => _document.EnableAllChildren(this);

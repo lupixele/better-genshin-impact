@@ -9,10 +9,10 @@ using Microsoft.Extensions.Logging;
 
 namespace BetterGenshinImpact.Core.Recognition.ONNX;
 
-/// <summary>仅属于本次启动的提示，不从持久化的历史验证错误恢复。</summary>
+/// <summary> is only a prompt for this startup and does not recover from persistent historical verification errors. </summary>
 public sealed record InferenceStartupStatus(string FallbackMessage, bool IsMainInstance = true);
 
-/// <summary>设备配置先发布；主窗口加载后的友好验证不作为业务初始化的前置条件。</summary>
+/// <summary>The device configuration is released first; friendly verification after the main window is loaded is not a prerequisite for service initialization. </summary>
 public sealed class InferenceRuntimeService(
     IConfigService configService, IOnnxRuntimeSelection loader, IInferenceDeviceDiscovery devices,
     IInferenceModelDiagnostics diagnostics, ILogger<BgiOnnxFactory> logger, InferenceStartupStatus? startupStatus = null) : IDisposable
@@ -28,7 +28,7 @@ public sealed class InferenceRuntimeService(
     private long _settingsRevision;
     private long _startupRevision;
     private PublishedRuntime Published => Volatile.Read(ref _published)
-        ?? throw new InvalidOperationException("推理初始化尚未完成。");
+        ?? throw new InvalidOperationException("Inference initialization has not been completed.");
     public ResolvedInferenceRuntime Current => Published.Runtime;
     public bool IsReady => Volatile.Read(ref _published) != null;
     public bool IsStopping => _lifetime.IsCancellationRequested;
@@ -45,14 +45,14 @@ public sealed class InferenceRuntimeService(
         config.LastValidationError ??= "";
         config.VerifiedSignature ??= "";
         config.ValidatedEngines ??= [];
-        // 新增 OCR 参数单独修正，避免无效比例或换用核心数较少的处理器时丢失其他引擎设置。
+        // Added separate correction of OCR parameters to avoid invalid ratio or loss of other engine settings when switching to a processor with fewer cores.
         config.PaddleOcrCpu = PaddleOcrCpuConfig.FromOptions((config.PaddleOcrCpu ?? new()).ToOptions().Normalize());
-        // ncnn 后端子配置的越界修正、运行库校验与默认值对齐都在其 Startup 中完成。
+        // The out-of-bounds correction, runtime verification and default value alignment of the ncnn back-terminal configuration are all completed in its Startup.
         var ncnnMessage = NcnnStartup.Prepare(config.Ncnn ??= new());
         fallbackMessage = JoinStartupMessages(fallbackMessage, ncnnMessage);
         if (config.IsExpectedConfiguration && !string.IsNullOrWhiteSpace(config.VerifiedSignature))
         {
-            // 兼容已有的单份验证签名：只恢复能与保存参数匹配的历史成功记录。
+            // Compatible with existing single verification signatures: only restore historical success records that match the saved parameters.
             foreach (var engine in Enum.GetValues<InferenceDeviceType>().Where(engine => engine != InferenceDeviceType.Cpu))
             {
                 var settings = config.GetEngineSettings(engine);
@@ -69,23 +69,23 @@ public sealed class InferenceRuntimeService(
         }
         else if (!config.InferenceDevice.IsSelectable())
         {
-            // TensorRT 已下线：只把生效引擎改回 CPU，其他引擎已保存的设备参数保持不变。
+            // TensorRT is offline: only the effective engine is changed back to CPU, and the saved device parameters of other engines remain unchanged.
             var retiredEngine = config.InferenceDevice;
             config.SwitchToCpu();
             config.LastFailedEngine = null;
             config.LastValidationError = "";
-            fallbackMessage = $"{retiredEngine} 推理引擎已停止提供（首次构建引擎耗时过长），本次已使用 CPU。\r\n\r\n" +
-                              "请在首页的“硬件加速设置”中选择其他引擎后重试。";
+            fallbackMessage = $"{retiredEngine} The inference engine has stopped being provided (it took too long to build the engine for the first time), and the CPU has been used this time. \r\n\r\n" +
+                              "Please select another engine in 'Hardware Acceleration Settings' on the homepage and try again.";
         }
         else if (isMainInstance && config.ValidationState == InferenceValidationState.Validating)
         {
             var failedEngine = config.InferenceDevice;
             config.SwitchToCpu();
             config.LastFailedEngine = failedEngine;
-            config.LastValidationError = "上一次推理验证未正常完成，已回退 CPU。";
-            fallbackMessage = $"{failedEngine} 上一次推理验证未正常完成，本次已使用 CPU。";
+            config.LastValidationError = "The last inference verification was not completed normally and the CPU was rolled back.";
+            fallbackMessage = $"{failedEngine} The last inference verification was not completed normally, and the CPU has been used this time.";
         }
-        // PendingRestart 在窗口加载前保持原样，真正开始验证时才记录 Validating。
+        // PendingRestart remains as is before the window loads, and Validating is logged only when validation actually starts.
         return new(fallbackMessage, isMainInstance);
     }
 
@@ -94,7 +94,7 @@ public sealed class InferenceRuntimeService(
             : string.IsNullOrEmpty(right) ? left
             : left + "\r\n\r\n" + right;
 
-    /// <summary>只准备设备与生效配置，不创建模型、运行推理或弹出提示。</summary>
+    /// <summary>Only prepares equipment and effective configurations, does not create models, run inference or pop up prompts. </summary>
     public Task InitializeAsync(CancellationToken token = default)
     {
         lock (_initializationLock) return _initializationTask ??= InitializeCoreAsync(token);
@@ -104,12 +104,12 @@ public sealed class InferenceRuntimeService(
     {
         if (IsReady) return;
         var config = Config;
-        // LastValidationError 只用于设置页的历史详情，不能冒充本次启动的失败重新弹窗。
+        // LastValidationError is only used to set the historical details of the page, and cannot pretend to be a pop-up window after the failure of this startup.
         if (loader.InferenceDevice != config.InferenceDevice)
         {
-            FallBack(config.InferenceDevice, "运行库加载",
+            FallBack(config.InferenceDevice, "Runtime library loading",
                 string.IsNullOrWhiteSpace(loader.FailureReason)
-                    ? "所选运行库无法加载或依赖不完整，请在硬件加速设置中重新检测并补齐依赖。"
+                    ? "The selected runtime library cannot be loaded or the dependencies are incomplete. Please re-detect and complete the dependencies in the hardware acceleration settings."
                     : loader.FailureReason,
                 loader.StatusText);
             return;
@@ -119,7 +119,7 @@ public sealed class InferenceRuntimeService(
             var selected = config.GetEngineSettings(config.InferenceDevice);
             var found = await Task.Run(() => devices.GetDevices(config.InferenceDevice, loader.RuntimeDirectory), token);
             var device = found.FirstOrDefault(d => d.Id == selected.DeviceId)
-                ?? throw new InvalidOperationException("保存的推理设备不可用，请重新选择设备。");
+                ?? throw new InvalidOperationException("The saved inference device is unavailable, please select a device again.");
             var runtime = ResolvedInferenceRuntime.Resolve(config, device, loader.RuntimeDirectory);
             var isValidated = runtime.Engine == InferenceDeviceType.Cpu
                 || (config.ValidationState == InferenceValidationState.None && config.VerifiedSignature == runtime.Fingerprint);
@@ -129,15 +129,15 @@ public sealed class InferenceRuntimeService(
         catch (OperationCanceledException) { throw; }
         catch (Exception e)
         {
-            logger.LogWarning(e, "[ONNX]推理设备初始化失败，回退 CPU");
-            var reason = e.Message.Contains("设备不可用", StringComparison.Ordinal)
+            logger.LogWarning(e, "[ONNX] Inference device initialization failed, falling back to CPU");
+            var reason = e.Message.Contains("Device unavailable", StringComparison.Ordinal)
                 ? e.Message
-                : "无法初始化保存的推理设备，请在硬件加速设置中重新选择设备。";
-            FallBack(config.InferenceDevice, "设备初始化", reason, e.Message);
+                : "Unable to initialize saved inference device, please reselect the device in hardware acceleration settings.";
+            FallBack(config.InferenceDevice, "Device initialization", reason, e.Message);
         }
     }
 
-    /// <summary>仅由主实例的 MainWindowViewModel.OnLoaded 调用；重复调用共用同一任务。</summary>
+    /// <summary> Called only by MainWindowViewModel.OnLoaded of the main instance; repeated calls share the same task. </summary>
     public Task ValidatePendingAsync(CancellationToken token = default)
     {
         if (!IsMainInstance) return Task.CompletedTask;
@@ -166,11 +166,11 @@ public sealed class InferenceRuntimeService(
             ownsSavedSettings = _settingsRevision == _startupRevision;
             if (ownsSavedSettings) Config.ValidationState = InferenceValidationState.Validating;
         }
-        // 验证中的状态必须先落盘，原生调用异常中断后下一次启动才能安全回退。
+        // The state under verification must be put to disk first. If the native call is abnormally interrupted, it can be safely rolled back at the next startup.
         if (ownsSavedSettings) configService.Save();
         try
         {
-            // 缺图不是引擎故障：古树场景仍待接入，先通过独立 OCR 会话验证引擎。
+            // The missing image is not an engine failure: the ancient tree scene still needs to be accessed, and the engine must be verified through an independent OCR session first.
             var factory = new BgiOnnxSessionFactory(logger, runtime);
             if (diagnostics.HasDomainTreeImage)
                 await diagnostics.ValidateTreeAsync(factory, linked.Token).ConfigureAwait(false);
@@ -181,7 +181,7 @@ public sealed class InferenceRuntimeService(
             {
                 Volatile.Write(ref _published, published with { IsValidated = true });
                 ownsSavedSettings = _settingsRevision == _startupRevision;
-                // 即使验证期间保存了其他引擎，也保留本次成功记录；不覆盖新的待重启设置。
+                // Even if other engines are saved during verification, this success record will be retained; new settings to be restarted will not be overwritten.
                 Config.RecordValidatedEngine(runtime.Engine);
                 if (ownsSavedSettings)
                 {
@@ -195,7 +195,7 @@ public sealed class InferenceRuntimeService(
         }
         catch (OperationCanceledException)
         {
-            // 正常退出取消友好验证并不说明引擎不可用，保留待验证设置供下次主实例加载。
+            // Normal exit to cancel friendly verification does not mean that the engine is unavailable, and the settings to be verified are retained for the next main instance to load.
             lock (_settingsLock)
             {
                 ownsSavedSettings = _settingsRevision == _startupRevision;
@@ -205,11 +205,11 @@ public sealed class InferenceRuntimeService(
         }
         catch (Exception e)
         {
-            logger.LogWarning(e, "[ONNX]主窗口推理验证失败，回退 CPU");
+            logger.LogWarning(e, "[ONNX] The main window inference verification failed and the CPU was rolled back");
             var validationError = e as InferenceValidationException;
             FallBack(runtime.Engine,
-                validationError?.Scene ?? "模型验证",
-                validationError?.UserReason ?? "加载或运行验证模型时发生错误，详细错误已记录到硬件加速设置和日志中。",
+                validationError?.Scene ?? "Model validation",
+                validationError?.UserReason ?? "An error occurred while loading or running the validation model, detailed errors were logged to the hardware acceleration settings and logs.",
                 e.ToString(),
                 _startupRevision);
         }
@@ -221,10 +221,10 @@ public sealed class InferenceRuntimeService(
     {
         lock (_settingsLock)
         {
-            // 非主实例只能回退本进程的运行时快照，不能改写主实例共享的持久化设置。
+            // Non-primary instances can only roll back the runtime snapshot of the process and cannot overwrite the persistence settings shared by the primary instance.
             if (IsMainInstance)
             {
-                // 验证期间用户可能已保存新的设置，旧验证结果不能覆盖下一次启动的选择。
+                // The user may have saved new settings during verification, and old verification results cannot overwrite the selection for the next launch.
                 if (validationRevision == null || _settingsRevision == validationRevision)
                 {
                     Config.SwitchToCpu();
@@ -232,10 +232,10 @@ public sealed class InferenceRuntimeService(
                 Config.LastFailedEngine = engine;
             }
             if (IsMainInstance)
-                Config.LastValidationError = $"失败环节：{stage}\r\n失败原因：{userReason}\r\n\r\n技术详情：{technicalDetails}";
-            StartupMessage = $"{engine} 加速验证失败，已自动切换为 CPU。\r\n\r\n" +
-                             $"失败环节：{stage}\r\n失败原因：{userReason}\r\n\r\n" +
-                             "软件仍可正常使用。你可以继续使用 CPU，或在首页的“硬件加速设置”中选择其他设备后重试。";
+                Config.LastValidationError = $"Failure link: {stage}\r\n Reason for failure: {userReason}\r\n\r\nTechnical details: {technicalDetails}";
+            StartupMessage = $"{engine} Acceleration verification failed and has been automatically switched to CPU. \r\n\r\n" +
+                             $"Failure link: {stage}\r\n Reason for failure: {userReason}\r\n\r\n" +
+                             "The software can still be used normally. You can continue to use the CPU, or select another device in 'Hardware Acceleration Settings' on the home page and try again.";
             var cpu = ResolvedInferenceRuntime.Cpu(Config.Cpu.CpuThreads, Config.PaddleOcrCpu.ToOptions(),
                 loader.RuntimeDirectory);
             Volatile.Write(ref _published, new(cpu, true));
@@ -248,11 +248,11 @@ public sealed class InferenceRuntimeService(
         InferenceBackend preferredBackend = InferenceBackend.Onnx)
     {
         if (!Enum.IsDefined(engine) || string.IsNullOrWhiteSpace(settings.DeviceId) || cpuThreads < 0 || cpuThreads > Environment.ProcessorCount)
-            throw new ArgumentException("推理设置不符合预期。");
-        if (paddleOcrCpu is { IsValid: false }) throw new ArgumentException("OCR CPU 线程策略参数不符合预期。");
-        if (ncnn is { IsValid: false }) throw new ArgumentException("ncnn 后端参数不符合预期。");
-        // TensorRT 已下线：任何调用方都不能再把生效引擎切回该引擎。
-        if (!engine.IsSelectable()) throw new ArgumentException($"{engine} 推理引擎已停止提供，请选择其他引擎。");
+            throw new ArgumentException("Inference settings are not as expected.");
+        if (paddleOcrCpu is { IsValid: false }) throw new ArgumentException("OCR CPU thread policy parameters are not as expected.");
+        if (ncnn is { IsValid: false }) throw new ArgumentException("ncnn backend parameters are not as expected.");
+        // TensorRT is offline: no caller can switch the active engine back to this engine.
+        if (!engine.IsSelectable()) throw new ArgumentException($"{engine} The inference engine has stopped being provided, please choose another engine.");
         lock (_settingsLock)
         {
             _settingsRevision++;
@@ -262,8 +262,8 @@ public sealed class InferenceRuntimeService(
             target.EnableModelCache = settings.EnableModelCache;
             config.Cpu.CpuThreads = cpuThreads;
             if (paddleOcrCpu != null) config.PaddleOcrCpu = PaddleOcrCpuConfig.FromOptions(paddleOcrCpu);
-            // 后端意图与 ncnn 参数和 ONNX 设置共用一次保存与一次 revision，让"应用并重启"对所有后端一致。
-            // 写入深拷贝：草稿对象后续修改不得影响已保存配置。
+            // Backend intents share one save and one revision with ncnn parameters and ONNX settings, making "apply and restart" consistent for all backends.
+            // Writing a deep copy: Subsequent modifications to the draft object must not affect the saved configuration.
             config.PreferredBackend = Enum.IsDefined(preferredBackend) ? preferredBackend : InferenceBackend.Onnx;
             if (ncnn != null) config.Ncnn.ApplySettings(ncnn);
             config.CpuOcr = cpuOcr;

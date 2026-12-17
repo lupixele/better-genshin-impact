@@ -8,118 +8,118 @@ using BetterGenshinImpact.Core.Script.Repositories;
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 运行准备生成的只读执行节点，保留来源定位但不把执行行为写进模型。
+/// Run the read-only execution node to be generated, retaining the source location but not writing the execution behavior into the model.
 /// </summary>
 public sealed class PuloniaTaskPreparedTask
 {
     /// <summary>
-    /// 构造时复制并冻结的参数，从不对外暴露，避免调用者通过 JToken 修改运行配置。
+    /// The parameters copied and frozen during construction are never exposed to the outside world to prevent the caller from modifying the running configuration through JToken.
     /// </summary>
     private readonly JObject _parameters;
 
     /// <summary>
-    /// 构造时复制并冻结的策略，从不对外暴露。
+    /// Strategies that are copied and frozen during construction are never exposed to the outside world.
     /// </summary>
     private readonly PuloniaTaskPolicy _policy;
 
     /// <summary>
-    /// 原计划 ID。
+    /// Original plan ID.
     /// </summary>
     [JsonProperty("plan_id")]
     public string PlanId { get; }
 
     /// <summary>
-    /// 展开节点 ID；目录资源使用相对路径生成的稳定 ID。
+    /// Expand the node ID; the directory resource uses a stable ID generated from a relative path.
     /// </summary>
     [JsonProperty("task_id")]
     public string TaskId { get; }
 
     /// <summary>
-    /// 编辑树中的来源节点 ID，目录展开项定位到其引用组。
+    /// The source node ID is edited in the tree and the catalog expansion is positioned to its reference group.
     /// </summary>
     [JsonProperty("source_task_id")]
     public string SourceTaskId { get; }
 
     /// <summary>
-    /// 包含计划调用路径和分组执行轮次的地址，不依赖名称或数组下标。
+    /// Contains the planned call path and the address of the grouped execution round, without relying on names or array subscripts.
     /// </summary>
     [JsonProperty("task_address")]
     public string TaskAddress { get; }
 
     /// <summary>
-    /// 准备时固定的名称。
+    /// Fixed name when preparing.
     /// </summary>
     [JsonProperty("name")]
     public string Name { get; }
 
     /// <summary>
-    /// 节点类型。
+    /// Node type.
     /// </summary>
     [JsonProperty("task_type")]
     public string TaskType { get; }
 
     /// <summary>
-    /// 含祖先开关的有效启用状态。
+    /// Contains the valid enabled state of the ancestor switch.
     /// </summary>
     [JsonProperty("is_enabled")]
     public bool IsEnabled { get; }
 
     /// <summary>
-    /// 本地资源解析后的绝对路径；仓库资源为空，执行器按 <see cref="Resource"/> 从已保留归档读取，
-    /// 运行快照不记录本机缓存位置。
+    /// The absolute path after local resource resolution; the warehouse resource is empty, and the executor presses <see cref="Resource"/> to read from the reserved archive.
+    /// Running snapshots do not record local cache locations.
     /// </summary>
     [JsonProperty("path")]
     public string? Path { get; }
 
-    /// <summary>本次固定的来源版本，JS 内部资源读取继承同一定位。</summary>
+    /// <summary>This is a fixed source version, and JS internal resource reading inherits the same positioning. </summary>
     [JsonProperty("resource", NullValueHandling = NullValueHandling.Ignore)]
     public ScriptResourceReference? Resource { get; }
 
     /// <summary>
-    /// 资源内容 SHA-256 或目录清单指纹；不代表资源已经缓存。
+    /// Resource content SHA-256 or directory listing fingerprint; does not mean the resource has been cached.
     /// </summary>
     [JsonProperty("resource_version")]
     public string? ResourceVersion { get; }
 
-    /// <summary>准备时固定的路线刷新规则（只用于地图追踪节点）；快照缺省时由原始资源定位恢复。</summary>
+    /// <summary> Fixed route refresh rules during preparation (only used for map tracking nodes); snapshots are restored by original resource positioning by default. </summary>
     [JsonProperty("refresh_rule", NullValueHandling = NullValueHandling.Ignore)]
     public PuloniaRouteRefreshRule? RefreshRule { get; }
 
     /// <summary>
-    /// 有效参数的防御性副本；修改返回值不影响运行树。
+    /// Defensive copy of valid parameters; modifying the return value does not affect the run tree.
     /// </summary>
     [JsonProperty("parameters")]
     public JObject Parameters => (JObject)_parameters.DeepClone();
 
     /// <summary>
-    /// 每个顶层参数的最终来源；由共享设置写入的顶层参数记为 settings，明细见 <see cref="SettingSources"/>。
+    /// The final source of each top-level parameter; top-level parameters written by shared settings are recorded as settings, see <see cref="SettingSources"/> for details.
     /// </summary>
     [JsonProperty("parameter_sources")]
     public IReadOnlyDictionary<string, string> ParameterSources { get; }
 
     /// <summary>
-    /// 本任务使用的每个共享设置项的来源：default、node/&lt;地址&gt; 或 profile/&lt;方案 ID&gt;@&lt;地址&gt;；旧快照为空。
+    /// The source of each shared setting item used by this task: default, node/&lt;Address&gt; or profile/&lt;Scheme ID&gt;@&lt;Address&gt;; the old snapshot is empty.
     /// </summary>
     [JsonProperty("setting_sources")]
     public IReadOnlyDictionary<string, string> SettingSources { get; }
 
-    /// <summary>没有共享设置来源时不写出，旧快照读入后再写出保持逐字一致。</summary>
+    /// <summary>Do not write out when there is no shared setting source. The old snapshot is read in and then written out to keep it consistent word for word. </summary>
     public bool ShouldSerializeSettingSources() => SettingSources.Count > 0;
 
     /// <summary>
-    /// 有效策略的防御性副本；修改返回值不影响运行树。
+    /// A defensive copy of a valid policy; modifying the return value does not affect the run tree.
     /// </summary>
     [JsonProperty("policy")]
     public PuloniaTaskPolicy Policy => _policy.Clone();
 
     /// <summary>
-    /// 展开后的只读子树，顺序与用户编排一致。
+    /// The expanded read-only subtree is in the same order as the user's arrangement.
     /// </summary>
     [JsonProperty("children")]
     public IReadOnlyList<PuloniaTaskPreparedTask> Children { get; }
 
     /// <summary>
-    /// 固定本次准备数据，所有可变对象均复制后保存。
+    /// The data prepared this time is fixed, and all variable objects are copied and saved.
     /// </summary>
     [JsonConstructor]
     internal PuloniaTaskPreparedTask(string planId, string taskId, string sourceTaskId, string taskAddress,

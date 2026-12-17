@@ -7,22 +7,22 @@ using System.ComponentModel;
 namespace BetterGenshinImpact.GameTask.AutoCombo.ComboBuild
 {
     /// <summary>
-    /// 经典复合节点目录
-    /// 工厂方法会被 CsTrees.MEAI 源生成器转换为 LLM 的工具调用方法，
-    /// [Description] 就是 LLM 可见的组合节点语义说明
+    /// Classic Composite Node Catalog
+    /// The factory method will be converted into an LLM tool call method by the CsTrees.MEAI source generator.
+    /// [Description] is the semantic description of the combined node visible to LLM
     /// </summary>
     internal class ClassicCompositesCatalog : IBehaviourCatalog
     {
-        [Description("打开一个 Sequence（序列）作用域。序列按顺序执行子节点，全部成功才成功，任一失败则失败。用于'先做A再做B'的流程。上一次 tick 处于 RUNNING 的子节点将作为起始点，跳过前面的子节点。")]
-        public Sequence Sequence([Description("节点名称")] string name, IEnumerable<Behaviour> children) => new Sequence(name, true, children);
+        [Description("Opens a Sequence scope. The sequence executes the child nodes in order, succeeding when all succeed, and failing if any one fails. Used for the process of 'do A first and then do B'. The child node that was RUNNING in the last tick will be used as the starting point, skipping the previous child nodes.")]
+        public Sequence Sequence([Description("Node name")] string name, IEnumerable<Behaviour> children) => new Sequence(name, true, children);
 
-        [Description("打开一个 Selector（选择）作用域。选择器按顺序尝试子节点，第一个成功就成功，全部失败才失败。用于'尝试A，失败则尝试B'的备选逻辑。上一次 tick 处于 RUNNING 的子节点将作为起始点，跳过前面的子节点。")]
-        public Selector Selector([Description("节点名称")] string name, IEnumerable<Behaviour> children) => new Selector(name, true, children);
+        [Description("Opens a Selector scope. The selector tries child nodes in order, succeeding if the first succeeds and failing if all fail. Alternative logic for 'try A, if that fails, try B'. The child node that was RUNNING in the last tick will be used as the starting point, skipping the previous child nodes.")]
+        public Selector Selector([Description("Node name")] string name, IEnumerable<Behaviour> children) => new Selector(name, true, children);
 
-        [Description("打开一个 ParallelAll（并行）作用域。并行同时执行所有子节点，全部成功才成功。")]
-        public Parallel ParallelAll([Description("节点名称")] string name, IEnumerable<Behaviour> children) => new Parallel(name, new ParallelPolicy.SuccessOnAll(), children);
+        [Description("Opens a ParallelAll (parallel) scope. Execute all child nodes in parallel at the same time until all succeed.")]
+        public Parallel ParallelAll([Description("Node name")] string name, IEnumerable<Behaviour> children) => new Parallel(name, new ParallelPolicy.SuccessOnAll(), children);
 
-        [Description("打开一个 ParallelOne（并行）作用域。并行同时执行所有子节点，任意一个成功就算成功。")]
-        public Parallel ParallelOne([Description("节点名称")] string name, IEnumerable<Behaviour> children) => new Parallel(name, new ParallelPolicy.SuccessOnOne(), children);
+        [Description("Opens a ParallelOne (parallel) scope. Execute all child nodes in parallel at the same time, and any success is considered a success.")]
+        public Parallel ParallelOne([Description("Node name")] string name, IEnumerable<Behaviour> children) => new Parallel(name, new ParallelPolicy.SuccessOnOne(), children);
     }
 }

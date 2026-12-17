@@ -4,7 +4,7 @@ using System.Globalization;
 namespace BetterGenshinImpact.GameTask.AutoEat;
 
 /// <summary>
-/// 自动吃药任务参数
+/// Automatic medication task parameters
 /// </summary>
 public class AutoEatParam : BaseTaskParam
 {
@@ -13,23 +13,23 @@ public class AutoEatParam : BaseTaskParam
     }
 
     /// <summary>
-    /// 是否显示通知
+    /// Whether to show notifications
     /// </summary>
     public bool ShowNotification { get; set; }
 
     /// <summary>
-    /// 检测间隔（毫秒）
+    /// Detection Interval (ms)
     /// </summary>
     public int CheckInterval { get; set; }
 
     /// <summary>
-    /// 吃药间隔（毫秒）
+    /// Medication interval (milliseconds)
     /// </summary>
     public int EatInterval { get; set; }
 
     /// <summary>
-    /// 食物名称
-    /// 如果传空就使用便携营养袋，否则进入背包查找对应食物并使用
+    /// food name
+    /// If it is empty, use the portable nutrition bag, otherwise enter the backpack to find the corresponding food and use it
     /// </summary>
     public string? FoodName { get; set; }
 }

@@ -15,60 +15,60 @@ using Wpf.Ui.Violeta.Controls;
 
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
-/// <summary>一条龙卡片设置的独立编辑字段；保留类型与原值，不写入全局配置。</summary>
+/// <summary>Independent editing fields for one-stop card settings; retain the type and original value, and do not write to the global configuration. </summary>
 public partial class PuloniaOneDragonParameterFieldViewModel : ObservableObject
 {
-    /// <summary>持久化参数键。</summary>
+    /// <summary>Persistent parameter key. </summary>
     public string Name { get; }
-    /// <summary>卡片标题。</summary>
+    /// <summary>Card title. </summary>
     public string DisplayName { get; }
-    /// <summary>卡片说明。</summary>
+    /// <summary>Card Description. </summary>
     public string Description { get; }
-    /// <summary>原始有效值；只保存用户实际改变的字段。</summary>
+    /// <summary>Original valid value; only the fields actually changed by the user are saved. </summary>
     private readonly JToken? _original;
-    /// <summary>底层标量编辑器，负责保留枚举和数字类型。</summary>
+    /// <summary>The underlying scalar editor, responsible for preserving enumeration and numeric types. </summary>
     private readonly PuloniaTaskParameterFieldViewModel _scalar;
-    /// <summary>数字输入初始值，避免打开界面把 null 转成 0。</summary>
+    /// <summary>Number input initial value to avoid opening the interface and converting null to 0. </summary>
     private readonly double _initialNumber;
-    /// <summary>初始文本，用于区分未编辑的空值与显式空文本。</summary>
+    /// <summary>Initial text, used to distinguish unedited null values ​​from explicit null text. </summary>
     private readonly string _initialText;
-    /// <summary>初始开关值，未编辑的可空布尔值仍保持 null。</summary>
+    /// <summary>Initial switch value, unedited nullable boolean remains null. </summary>
     private readonly bool _initialBoolean;
-    /// <summary>初始选项，未知或空选项不会仅因打开设置被改写。</summary>
+    /// <summary>Initial options, unknown or empty options will not be overwritten just by opening the settings. </summary>
     private readonly string? _initialChoice;
-    /// <summary>数组以有序子字段展示，保存时恢复数组类型。</summary>
+    /// <summary>The array is displayed in ordered subfields, and the array type is restored when saving. </summary>
     private readonly bool _isArray;
-    /// <summary>对象的子设置。</summary>
+    /// <summary>Object's child settings. </summary>
     public IReadOnlyList<PuloniaOneDragonParameterFieldViewModel> Children { get; }
-    /// <summary>下拉框选项。</summary>
+    /// <summary>Drop-down box options. </summary>
     public IReadOnlyList<string> Choices => _scalar.Choices;
-    /// <summary>树脂使用整体编辑形态，不递归展开原始嵌套字段。</summary>
+    /// <summary>Resin uses the overall editing mode and does not recursively expand the original nested fields. </summary>
     public bool IsResinUsage => _scalar.IsResinUsageEditor;
-    /// <summary>公共树脂入口，其他形态为 null。</summary>
+    /// <summary>Public resin entrance, other forms are null. </summary>
     public ResinUsageEntryViewModel? Resin => _scalar.Resin;
-    /// <summary>是否为对象卡片。</summary>
+    /// <summary>Whether it is an object card. </summary>
     public bool IsObject => Children.Count > 0;
-    /// <summary>是否为高级 JSON 设置。</summary>
+    /// <summary> Whether it is advanced JSON settings. </summary>
     public bool IsAdvancedJson => !IsObject && _scalar.IsJsonEditor;
-    /// <summary>是否为开关。</summary>
+    /// <summary> Whether it is a switch. </summary>
     public bool IsBoolean => _scalar.IsBooleanEditor;
-    /// <summary>是否为下拉框。</summary>
+    /// <summary>Whether it is a drop-down box. </summary>
     public bool IsChoice => _scalar.IsChoiceEditor;
-    /// <summary>是否为战斗策略选择器。</summary>
+    /// <summary>Whether it is a combat strategy selector. </summary>
     public bool IsCombatStrategy => _scalar.IsCombatStrategyEditor;
-    /// <summary>是否为秘境选择框。</summary>
+    /// <summary>Whether it is a secret realm selection box. </summary>
     public bool IsDomain => _scalar.IsDomainEditor;
-    /// <summary>是否为普通秘境选择框（备选秘境），不带秘境来源。</summary>
+    /// <summary>Whether it is an ordinary secret realm selection box (alternative secret realm) without a secret realm source. </summary>
     public bool IsPlainDomain => IsDomain && !HasDomainSource;
-    /// <summary>是否为带“秘境来源”的秘境字段（体力计划的移涌活动秘境）：空值表示跟随培养计划。</summary>
+    /// <summary>Whether it is a secret realm field with "secret realm source" (the secret realm of the migration activity of the physical strength plan): A null value means following the training plan. </summary>
     public bool IsSourcedDomain => IsDomain && HasDomainSource;
-    /// <summary>秘境选择框类型是否带秘境来源，由字段的选择框类型决定。</summary>
+    /// <summary>Whether the secret realm selection box type has a secret realm source is determined by the selection box type of the field. </summary>
     private bool HasDomainSource { get; }
-    /// <summary>秘境选择框的选项，按字段类型筛选（备选秘境、盛材移涌、祝圣移涌）；非秘境字段为空。</summary>
+    /// <summary>The options in the secret realm selection box are filtered by field type (alternative secret realm, material migration, consecration migration); non-secret fields are empty. </summary>
     public IReadOnlyList<ICascadingItem> DomainItems { get; }
     /// <summary>
-    /// 秘境选择框的选中项，与 <see cref="TextValue"/> 互转；选项只含真实秘境，跟随培养计划由秘境来源单选项选择。
-    /// 选择框给出空选项时不改写，清空由选择框的清空按钮直接写回 <see cref="TextValue"/>。
+    /// The selected item in the secret realm selection box is interchangeable with <see cref="TextValue"/>; the options only include real secret realms, and the secret realm source single option is selected according to the training plan.
+    /// When the selection box provides an empty option, it will not be rewritten. When cleared, the clear button of the selection box directly writes back <see cref="TextValue"/>.
     /// </summary>
     public ICascadingItem? SelectedDomainItem
     {
@@ -80,14 +80,14 @@ public partial class PuloniaOneDragonParameterFieldViewModel : ObservableObject
         }
     }
     /// <summary>
-    /// 带秘境来源时是否选择了“指定秘境”。空值既可能是跟随培养计划，也可能是刚切到指定秘境还没选，
-    /// 所以选择单独保存，不从文本推断。
+    /// Whether "Designated Secret Realm" is selected when bringing the secret realm source. The null value may be following the training plan, or it may be that the designated secret realm has just been switched and has not yet been selected.
+    /// So choose to save it separately and not infer it from the text.
     /// </summary>
     private bool _isManualDomain;
-    /// <summary>切到跟随培养计划前指定的秘境，切回指定秘境时恢复。</summary>
+    /// <summary>Switch to the secret realm designated before following the training plan, and recover when switching back to the designated secret realm. </summary>
     private string _lastManualDomainName = string.Empty;
     /// <summary>
-    /// 秘境来源为跟随培养计划：保存为空字符串。只处理选中，单选按钮在另一项被选中时写回的 false 忽略。
+    /// The source of the secret realm is the following training plan: saved as an empty string. Only handles selection, the false written back by the radio button when another item is selected is ignored.
     /// </summary>
     public bool IsFollowTrainingPlan
     {
@@ -101,7 +101,7 @@ public partial class PuloniaOneDragonParameterFieldViewModel : ObservableObject
             NotifyDomainSourceChanged();
         }
     }
-    /// <summary>秘境来源为指定秘境：恢复上一次指定的秘境；未选择秘境时确认会提示选择。</summary>
+    /// <summary>The source of the secret realm is the designated secret realm: the last designated secret realm is restored; if no secret realm is selected, the confirmation prompt will prompt for selection. </summary>
     public bool IsManualDomain
     {
         get => _isManualDomain;
@@ -113,28 +113,28 @@ public partial class PuloniaOneDragonParameterFieldViewModel : ObservableObject
             NotifyDomainSourceChanged();
         }
     }
-    /// <summary>秘境来源的说明：跟随时说明程序怎么选秘境，指定时说明选择框列出哪类秘境。</summary>
+    /// <summary>Explanation of the source of the secret realm: When following, explain how the program selects the secret realm, and when specifying, explain which types of secret realms are listed in the selection box. </summary>
     public string DomainSourceDescription => (_scalar.DomainPicker, _isManualDomain) switch
     {
-        (TrainingGuideDomainOptions.MaterialOverflowPicker, false) => "跟随培养计划：按提升指南选择精通或炼武秘境。",
-        (TrainingGuideDomainOptions.MaterialOverflowPicker, true) => "只列出精通秘境与炼武秘境。",
-        (TrainingGuideDomainOptions.BlessingOverflowPicker, false) => "跟随培养计划：刷提升指南中养成角色推荐圣遗物所在的祝圣秘境。",
-        (TrainingGuideDomainOptions.BlessingOverflowPicker, true) => "只列出祝圣秘境。",
+        (TrainingGuideDomainOptions.MaterialOverflowPicker, false) => "Follow the training plan: choose Mastery or Martial Arts Secret Realm according to the improvement guide.",
+        (TrainingGuideDomainOptions.MaterialOverflowPicker, true) => "Only the Secret Realm of Mastery and the Secret Realm of Martial Arts are listed.",
+        (TrainingGuideDomainOptions.BlessingOverflowPicker, false) => "Follow the training plan: brush the promotion guide to develop the character and recommend the consecrated secret realm where the holy relic is located.",
+        (TrainingGuideDomainOptions.BlessingOverflowPicker, true) => "Only consecrated mysteries are listed.",
         _ => string.Empty
     };
-    /// <summary>当前任务允许的策略类型。</summary>
+    /// <summary>The policy type allowed by the current task. </summary>
     public CombatStrategyKind AllowedStrategyKinds => _scalar.AllowedStrategyKinds;
-    /// <summary>是否为数字输入框。</summary>
+    /// <summary>Whether it is a numeric input box. </summary>
     public bool IsNumber { get; }
-    /// <summary>是否为文本输入框。</summary>
+    /// <summary>Whether it is a text input box. </summary>
     public bool IsText => _scalar.IsTextEditor && !IsNumber;
-    /// <summary>数字下限；最终以能力 Schema 校验为准。</summary>
+    /// <summary>Number lower limit; ultimately subject to capability Schema verification. </summary>
     public double Minimum { get; }
-    /// <summary>数字上限；最终以能力 Schema 校验为准。</summary>
+    /// <summary>Number upper limit; ultimately subject to capability Schema verification. </summary>
     public double Maximum { get; }
-    /// <summary>数值编辑草稿。</summary>
+    /// <summary>Numerical edit draft. </summary>
     [ObservableProperty] private double _numberValue;
-    /// <summary>文本或高级 JSON 草稿。</summary>
+    /// <summary>Text or advanced JSON draft. </summary>
     public string TextValue
     {
         get => _scalar.TextValue;
@@ -142,40 +142,40 @@ public partial class PuloniaOneDragonParameterFieldViewModel : ObservableObject
         {
             _scalar.TextValue = value;
             OnPropertyChanged();
-            // 秘境选择框的选中项由文本换算，清空或选择后同步刷新
+            // The selected item in the secret realm selection box is converted by text, cleared or refreshed synchronously after selection.
             if (IsDomain) OnPropertyChanged(nameof(SelectedDomainItem));
         }
     }
-    /// <summary>开关草稿。</summary>
+    /// <summary>Switch draft. </summary>
     public bool BooleanValue { get => _scalar.BooleanValue; set { _scalar.BooleanValue = value; OnPropertyChanged(); } }
-    /// <summary>下拉选项草稿。</summary>
+    /// <summary>Draft drop-down options. </summary>
     public string? SelectedChoice { get => _scalar.SelectedChoice; set { _scalar.SelectedChoice = value; OnPropertyChanged(); } }
 
-    /// <summary>不解析草稿即可判断是否输入过，切换行不会因无效 JSON 丢失草稿。</summary>
+    /// <summary>You can determine whether the input has been entered without parsing the draft, and switching lines will not lose the draft due to invalid JSON. </summary>
     internal bool HasInputChanges => IsResinUsage ? _scalar.HasResinChanges : IsObject ? Children.Any(child => child.HasInputChanges)
         : IsNumber ? !NumberValue.Equals(_initialNumber)
         : TextValue != _initialText || BooleanValue != _initialBoolean || SelectedChoice != _initialChoice;
 
-    /// <summary>检查参数来源是否仍与打开草稿时一致，避免覆盖后来修改的继承值。</summary>
+    /// <summary> Check whether the parameter source is still the same as when the draft was opened to avoid overwriting inherited values ​​that were modified later. </summary>
     internal bool MatchesOriginalValue(JToken? value) => JToken.DeepEquals(_original, value);
 
-    /// <summary>按能力参数生成老一条龙样式所需的字段，复杂对象递归展示。</summary>
+    /// <summary>Generate the fields required by the old one-stop style based on capability parameters, and display complex objects recursively. </summary>
     public PuloniaOneDragonParameterFieldViewModel(string name, JObject schema, JToken? value,
         bool required = false, IResinSettingsDialogs? dialogs = null)
     {
         Name = name;
-        // 战斗对象等子设置来自强类型配置，键可能是帕斯卡命名，先转为蛇形再查共用中文名。
+        // Combat object and other sub-settings come from strong type configuration. The key may be named by Pascal. First convert it to snake shape and then check the shared Chinese name.
         var displayKey = System.Text.Json.JsonNamingPolicy.SnakeCaseLower.ConvertName(name);
         DisplayName = schema.Value<string>("title") ?? PuloniaTaskFieldNames.GetDisplayName(displayKey);
         _original = value?.DeepClone();
         _scalar = new(name, schema, value, value is not null, required, dialogs);
         DomainItems = IsDomain ? TrainingGuideDomainOptions.ForPicker(_scalar.DomainPicker) : [];
-        // 移涌活动秘境：空值或旧版本的“跟随”选项值表示跟随培养计划，其余为指定秘境
+        // Migration activity secret realm: Null value or the "Follow" option value of the old version means following the training plan, and the rest are designated secret realms
         HasDomainSource = IsDomain && TrainingGuideDomainOptions.HasTrainingPlanSource(_scalar.DomainPicker);
         _isManualDomain = HasDomainSource && !IsFollowTrainingPlanValue(TextValue);
         if (Resin is not null)
             Resin.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Resin.Value)) OnPropertyChanged(nameof(Resin)); };
-        Description = schema.Value<string>("description") ?? (required ? "请选择或填写此项设置。" : "未修改的设置继续使用参数来源中的值。");
+        Description = schema.Value<string>("description") ?? (required ? "Please select or fill in this setting." : "Unmodified settings continue to use the values ​​from the parameter source.");
         _isArray = schema["type"] is JArray allowedTypes
             ? allowedTypes.Values<string>().Contains("array")
             : schema.Value<string>("type") == "array";
@@ -193,7 +193,7 @@ public partial class PuloniaOneDragonParameterFieldViewModel : ObservableObject
         _initialChoice = SelectedChoice;
     }
 
-    /// <summary>秘境来源变化后刷新两个单选项与说明。</summary>
+    /// <summary>The two single options and descriptions are refreshed after the source of the secret realm changes. </summary>
     private void NotifyDomainSourceChanged()
     {
         OnPropertyChanged(nameof(IsFollowTrainingPlan));
@@ -202,22 +202,22 @@ public partial class PuloniaOneDragonParameterFieldViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 移涌活动秘境的保存值是否表示跟随培养计划：空值，或旧版本选择框保存过的“跟随”选项值（与体力计划的读取规则一致）。
+    /// Whether the saved value of the Migration Activity Secret Realm represents following the training plan: a null value, or the "Follow" option value saved in the selection box of the old version (consistent with the reading rules of the physical strength plan).
     /// </summary>
-    /// <param name="value">保存的秘境名。</param>
-    /// <returns>跟随培养计划时返回 true。</returns>
+    /// <param name="value">The name of the saved secret. </param>
+    /// <returns>Return true when following the training plan. </returns>
     private static bool IsFollowTrainingPlanValue(string? value)
         => string.IsNullOrWhiteSpace(value)
            || value == TrainingGuideDomainOptions.FollowTrainingPlanOption
            || value == AutoDomainTask.TrainingGuideOption;
 
-    /// <summary>返回变化后的值；未编辑字段保留原始 null、缺失字段和 JSON 类型。</summary>
-    /// <exception cref="FormatException">输入无效，例如移涌活动秘境选了“指定秘境”但没有选择秘境。</exception>
+    /// <summary>Returns the changed value; unedited fields retain their original null, missing fields, and JSON types. </summary>
+    /// <exception cref="FormatException">The input is invalid. For example, "Specified Secret Realm" is selected for the Secret Realm of the Migration Event but no Secret Realm is selected. </exception>
     public JToken? BuildValue()
     {
-        // 指定秘境但未选择时不能保存为空字符串，否则会被当作跟随培养计划
+        // When the secret realm is specified but not selected, it cannot be saved as an empty string, otherwise it will be regarded as following the training plan.
         if (IsSourcedDomain && _isManualDomain && string.IsNullOrWhiteSpace(TextValue))
-            throw new FormatException($"请选择“{DisplayName}”，或改为跟随培养计划。");
+            throw new FormatException($"Please select '{DisplayName}' or follow the training plan instead.");
         if (IsResinUsage) return _scalar.HasResinChanges ? _scalar.BuildValue() : _original?.DeepClone();
         if (IsObject)
         {
@@ -226,7 +226,7 @@ public partial class PuloniaOneDragonParameterFieldViewModel : ObservableObject
             var result = _original is JObject original ? (JObject)original.DeepClone() : new JObject();
             foreach (var child in Children)
             {
-                // 展示时补出的默认值只用于输入提示，不能因兄弟字段变化而固化成覆盖。
+                // The default value added during display is only used for input prompts and cannot be overwritten due to changes in sibling fields.
                 if (!child.HasChanges()) continue;
                 var value = child.BuildValue();
                 if (value is not null) result[child.Name] = value;
@@ -236,16 +236,16 @@ public partial class PuloniaOneDragonParameterFieldViewModel : ObservableObject
         if (IsNumber)
         {
             if (NumberValue.Equals(_initialNumber)) return _original?.DeepClone();
-            if (!double.IsFinite(NumberValue)) throw new FormatException($"“{DisplayName}”必须是有效数字。");
+            if (!double.IsFinite(NumberValue)) throw new FormatException($"'{DisplayName}' must be a valid number.");
             _scalar.TextValue = NumberValue.ToString("R", CultureInfo.InvariantCulture);
         }
         else if (TextValue == _initialText && BooleanValue == _initialBoolean && SelectedChoice == _initialChoice)
             return _original?.DeepClone();
-        // 默认缺失的可选选项与数字不应仅因打开卡片就产生覆盖。
+        // Optional options and numbers that are missing by default should not be overwritten simply by opening the card.
         if (_original is null && (IsChoice && SelectedChoice is null || IsText && TextValue.Length == 0)) return null;
         return _scalar.BuildValue();
     }
 
-    /// <summary>判断字段是否改变，供一次性提交变化字段使用。</summary>
+    /// <summary> Determine whether the field has changed, for one-time submission of changed fields. </summary>
     public bool HasChanges() => !JToken.DeepEquals(_original, BuildValue());
 }

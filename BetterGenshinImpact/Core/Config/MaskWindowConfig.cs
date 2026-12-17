@@ -7,7 +7,7 @@ using System.Linq;
 namespace BetterGenshinImpact.Core.Config;
 
 /// <summary>
-///     遮罩窗口配置
+///     Mask window configuration
 /// </summary>
 [Serializable]
 public partial class MaskWindowConfig : ObservableObject
@@ -33,84 +33,84 @@ public partial class MaskWindowConfig : ObservableObject
     public const int MaxCrosshairGap = 1000;
 
     /// <summary>
-    ///     方位提示是否启用
+    ///     Whether the orientation prompt is enabled
     /// </summary>
     [ObservableProperty]
     private bool _directionsEnabled;
 
     /// <summary>
-    ///     是否在遮罩窗口上显示识别结果
+    ///     Whether to display recognition results on the mask window
     /// </summary>
     [ObservableProperty]
     private bool _displayRecognitionResultsOnMask = true;
 
     /// <summary>
-    ///     是否启用遮罩窗口
+    ///     Whether to enable the mask window
     /// </summary>
     [ObservableProperty]
     private bool _maskEnabled = true;
 
     ///// <summary>
-    ///// 显示遮罩窗口边框
+    /////Show mask window border
     ///// </summary>
     //[ObservableProperty] private bool _showMaskBorder = false;
 
     /// <summary>
-    ///     显示日志窗口
+    ///     show log window
     /// </summary>
     [ObservableProperty]
     private bool _showLogBox = true;
 
     /// <summary>
-    ///     显示状态指示
+    ///     Display status indication
     /// </summary>
     [ObservableProperty]
     private bool _showStatus = true;
 
     /// <summary>
-    ///     UID遮盖是否启用
+    ///     Whether UID masking is enabled
     /// </summary>
     [ObservableProperty]
     private bool _uidCoverEnabled;
 
     /// <summary>
-    ///     1080p下UID遮盖的位置与大小
+    ///     Position and size of UID mask under 1080p
     /// </summary>
     [NonSerialized]
     public static readonly Rect UidCoverRightBottomRect = new(1920 - 1685, 1080 - 1053, 178, 22);
 
     /// <summary>
-    ///     准星是否启用
+    ///     Is crosshair enabled?
     /// </summary>
     [ObservableProperty]
     private bool _crosshairEnabled;
 
     /// <summary>
-    ///     准星类型
+    ///     Crosshair Type
     /// </summary>
     [ObservableProperty]
     private CrosshairType _crosshairType = CrosshairType.Crosshair;
 
     /// <summary>
-    ///     准星颜色（十六进制）
+    ///     Crosshair color (hex)
     /// </summary>
     [ObservableProperty]
     private string _crosshairColor = "#FFFFFF";
 
     /// <summary>
-    ///     准星线宽
+    ///     Front sight line width
     /// </summary>
     [ObservableProperty]
     private int _crosshairLineWidth = 4;
 
     /// <summary>
-    ///     准星大小
+    ///     Front sight size
     /// </summary>
     [ObservableProperty]
     private int _crosshairSize = 30;
 
     /// <summary>
-    ///     中心点与十字线的间隔（仅 DotCrosshair 类型）
+    ///     The distance between the center point and the crosshairs (DotCrosshair type only)
     /// </summary>
     [ObservableProperty]
     private int _crosshairGap = 10;
@@ -143,59 +143,59 @@ public partial class MaskWindowConfig : ObservableObject
     }
 
     /// <summary>
-    ///     自定义准星图片路径
+    ///     Customize the crosshair image path
     /// </summary>
     [ObservableProperty]
     private string? _crosshairImagePath;
 
     /// <summary>
-    ///     自定义图片缩放方式
+    ///     Customize image zoom method
     /// </summary>
     [ObservableProperty]
     private CrosshairScaleMode _crosshairScaleMode = CrosshairScaleMode.Original;
 
     /// <summary>
-    /// 显示FPS
+    /// Show FPS
     /// </summary>
     [ObservableProperty]
     private bool _showFps = false;
 
     /// <summary>
-    /// 显示遮罩指标栏
+    /// Show mask indicator bar
     /// </summary>
     [ObservableProperty]
     private bool _showOverlayMetrics = false;
 
-    // 配置文件里使用 string key 便于兼容旧版本，读取后由 EnsureOverlayMetricItems 约束回固定枚举集合。
+    // The string key is used in the configuration file to facilitate compatibility with older versions. After reading, it is constrained back to the fixed enumeration collection by EnsureOverlayMetricItems.
     public Dictionary<string, bool> OverlayMetricItems { get; set; } = OverlayMetricItemDefaults.CreateDefaultItems();
 
     /// <summary>
-    /// 遮罩文本透明度 (0.0-1.0)
+    /// Mask text transparency (0.0-1.0)
     /// </summary>
     [ObservableProperty]
     private double _textOpacity = 1.0;
 
     /// <summary>
-    /// 是否启用遮罩 UI 缩放。关闭后直接使用各遮罩元素的基础尺寸。
+    /// Whether to enable mask UI scaling. After closing, the base size of each mask element is used directly.
     /// </summary>
     [ObservableProperty]
     private bool _overlayScalingEnabled = false;
 
     /// <summary>
-    /// 遮罩 UI 缩放率 (0.5-3.0)，叠加到日志、状态和 FPS 的基础字号上。
+    /// Mask UI scaling (0.5-3.0), superimposed on the base font size of logs, status, and FPS.
     /// </summary>
     [ObservableProperty]
     private double _logFontScale = 1.0;
 
-    /// <summary>遮罩日志缩放率允许的最小值。</summary>
+    /// <summary>The minimum value allowed for the mask log zoom rate. </summary>
     public const double MinLogFontScale = 0.5;
 
-    /// <summary>遮罩日志缩放率允许的最大值。</summary>
+    /// <summary>The maximum value allowed for the mask log zoom rate. </summary>
     public const double MaxLogFontScale = 3.0;
 
     /// <summary>
-    /// 纯函数：把任意缩放率夹取到 [MinLogFontScale, MaxLogFontScale]。无副作用，供 PBT。
-    /// NaN 视为非法，回落到 1.0。
+    /// Pure function: Clip any zoom ratio to [MinLogFontScale, MaxLogFontScale]. No side effects for PBT.
+    /// NaN is considered illegal and falls back to 1.0.
     /// </summary>
     public static double ComputeClampedScale(double scale)
     {
@@ -207,10 +207,10 @@ public partial class MaskWindowConfig : ObservableObject
     }
 
     /// <summary>
-    /// 纯函数：计算遮罩 UI 实际渲染尺寸。
-    /// 禁用缩放时直接返回有效的基础尺寸。
-    /// = baseSize × clamp(scale) × scaleTo1080pRatio / displayDpiScale，AwayFromZero 四舍五入。
-    /// 乘以 ScaleTo1080PRatio 适配不同游戏分辨率，除以 DisplayDpiScale 抵消 WPF 自动 DPI 缩放。
+    /// Pure function: calculates the actual rendering size of the mask UI.
+    /// Directly returns the effective base size when scaling is disabled.
+    /// = baseSize × clamp(scale) × scaleTo1080pRatio / displayDpiScale, AwayFromZero rounded.
+    /// Multiply by ScaleTo1080PRatio to adapt to different game resolutions, and divide by DisplayDpiScale to offset WPF automatic DPI scaling.
     /// </summary>
     public static double ComputeEffectiveSize(double baseSize, double scale, double scaleTo1080pRatio,
         double displayDpiScale, bool scalingEnabled)
@@ -229,8 +229,8 @@ public partial class MaskWindowConfig : ObservableObject
     }
 
     /// <summary>
-    /// 纯函数：计算按 1080p 基础尺寸排版的遮罩元素整体缩放倍数，只适配游戏分辨率并抵消 WPF 的 DPI 缩放，不叠加用户缩放率。
-    /// 禁用缩放时返回 1，由 WPF 自身的 DPI 缩放处理。
+    /// Pure function: Calculate the overall scaling factor of the mask element typed according to the 1080p basic size. It only adapts to the game resolution and offsets the DPI scaling of WPF. It does not superimpose the user scaling rate.
+    /// Returns 1 when scaling is disabled, handled by WPF's own DPI scaling.
     /// </summary>
     public static double ComputeEffectiveScale(double scaleTo1080pRatio, double displayDpiScale, bool scalingEnabled)
     {
@@ -245,7 +245,7 @@ public partial class MaskWindowConfig : ObservableObject
     }
 
     /// <summary>
-    /// 缩放率变更钩子：仅当传入值越界时回写夹取后的值（防 setter 递归）。
+    /// Zoom rate change hook: only write back the clamped value when the incoming value is out of bounds (to prevent setter recursion).
     /// </summary>
     partial void OnLogFontScaleChanged(double value)
     {
@@ -399,7 +399,7 @@ public partial class MaskWindowConfig : ObservableObject
 
     #region 剧情简介
 
-    // 剧情简介样式默认值，颜色使用 WPF 的 #AARRGGBB 格式
+    // Plot synopsis style default value, color uses WPF’s #AARRGGBB format
     public const string DefaultSynopsisTextColor = "#FFE6F0FF";
     public const string DefaultSynopsisBackgroundColor = "#D9161B26";
     public const string DefaultSynopsisAccentColor = "#FFE0C38C";
@@ -407,62 +407,62 @@ public partial class MaskWindowConfig : ObservableObject
     public const double MinSynopsisFontSize = 10;
     public const double MaxSynopsisFontSize = 72;
 
-    // 剧情简介展示区域按 1920x1080 折算比例保存，面板在区域内按内容收缩，超出区域高度的正文以省略号截断
+    // The plot synopsis display area is saved according to the 1920x1080 conversion ratio. The panel shrinks according to the content within the area. The text that exceeds the height of the area is truncated with an ellipsis.
     public const double DefaultSynopsisLeftRatio = 420.0 / 1920;
     public const double DefaultSynopsisTopRatio = 40.0 / 1080;
     public const double DefaultSynopsisWidthRatio = 1080.0 / 1920;
     public const double DefaultSynopsisHeightRatio = 360.0 / 1080;
 
     /// <summary>
-    ///     剧情简介正文颜色
+    ///     Plot synopsis text color
     /// </summary>
     [ObservableProperty]
     private string _synopsisTextColor = DefaultSynopsisTextColor;
 
     /// <summary>
-    ///     剧情简介底板颜色（含透明度）
+    ///     Plot introduction base plate color (including transparency)
     /// </summary>
     [ObservableProperty]
     private string _synopsisBackgroundColor = DefaultSynopsisBackgroundColor;
 
     /// <summary>
-    ///     剧情简介强调色：标题、边框和关键词
+    ///     Synopsis accent colors: titles, borders and keywords
     /// </summary>
     [ObservableProperty]
     private string _synopsisAccentColor = DefaultSynopsisAccentColor;
 
     /// <summary>
-    ///     剧情简介基础字号，按遮罩字体缩放规则换算为实际字号
+    ///     Basic font size of plot synopsis, converted to actual font size according to mask font scaling rules
     /// </summary>
     [ObservableProperty]
     private double _synopsisFontSize = DefaultSynopsisFontSize;
 
     /// <summary>
-    ///     剧情简介缩放率 (0.5-3.0)，启用遮罩字体缩放后叠加到剧情简介字号上
+    ///     Synopsis zoom rate (0.5-3.0), enable mask font scaling and superimpose it on the synopsis font size
     /// </summary>
     [ObservableProperty]
     private double _synopsisFontScale = 1.0;
 
     /// <summary>
-    ///     剧情简介展示区域左上角横坐标（相对遮罩宽度的比例）
+    ///     The abscissa of the upper left corner of the plot synopsis display area (ratio relative to the mask width)
     /// </summary>
     [ObservableProperty]
     private double _synopsisLeftRatio = DefaultSynopsisLeftRatio;
 
     /// <summary>
-    ///     剧情简介展示区域左上角纵坐标（相对遮罩高度的比例）
+    ///     The ordinate of the upper left corner of the plot synopsis display area (ratio relative to the mask height)
     /// </summary>
     [ObservableProperty]
     private double _synopsisTopRatio = DefaultSynopsisTopRatio;
 
     /// <summary>
-    ///     剧情简介展示区域最大宽度（相对遮罩宽度的比例）
+    ///     Maximum width of plot synopsis display area (ratio to mask width)
     /// </summary>
     [ObservableProperty]
     private double _synopsisWidthRatio = DefaultSynopsisWidthRatio;
 
     /// <summary>
-    ///     剧情简介展示区域最大高度（相对遮罩高度的比例）
+    ///     Maximum height of plot synopsis display area (ratio relative to mask height)
     /// </summary>
     [ObservableProperty]
     private double _synopsisHeightRatio = DefaultSynopsisHeightRatio;
@@ -488,7 +488,7 @@ public partial class MaskWindowConfig : ObservableObject
     }
 
     /// <summary>
-    ///     恢复剧情简介展示区域的默认位置与大小
+    ///     Restore the default position and size of the synopsis display area
     /// </summary>
     public void ResetSynopsisLayout()
     {
@@ -554,10 +554,10 @@ public partial class MaskWindowConfig : ObservableObject
 
     public void EnsureOverlayMetricItems()
     {
-        // 旧配置可能缺少新指标或残留废弃指标，这里统一补默认项并移除非法 key，避免 UI 渲染任意字符串。
+        // The old configuration may lack new indicators or residual obsolete indicators. Here, we will uniformly fill in the default items and remove illegal keys to prevent the UI from rendering arbitrary strings.
         OverlayMetricItems ??= [];
 
-        // 已废弃的 TriggerInterval、PeakProcessingCost、TriggerCost 不做迁移，由下方的非法 key 清理移除。
+        // The obsolete TriggerInterval, PeakProcessingCost, and TriggerCost will not be migrated and will be removed by illegal key cleaning below.
         foreach (var item in OverlayMetricItemDefaults.AllItems)
         {
             var key = item.ToString();
@@ -598,7 +598,7 @@ public partial class MaskWindowConfig : ObservableObject
 }
 
 /// <summary>
-///     准星类型
+///     Crosshair Type
 /// </summary>
 public enum CrosshairType
 {
@@ -610,7 +610,7 @@ public enum CrosshairType
 }
 
 /// <summary>
-///     自定义准星图片缩放方式
+///     Customize the crosshair image zoom method
 /// </summary>
 public enum CrosshairScaleMode
 {

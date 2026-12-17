@@ -22,7 +22,7 @@ public partial class WebImageInputViewModel : ViewModel
     private string _url = "";
 
     [ObservableProperty]
-    private string _buttonText = "确定";
+    private string _buttonText = "OK";
 
     [ObservableProperty]
     private bool _isEnabled = true;
@@ -36,8 +36,8 @@ public partial class WebImageInputViewModel : ViewModel
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "读取网络背景图片地址失败");
-            Toast.Warning($"读取网络背景图片地址失败：{ex.Message}");
+            _logger.LogWarning(ex, "Failed to read network background image address");
+            Toast.Warning($"Failed to read network background image address: {ex.Message}");
         }
     }
 
@@ -47,7 +47,7 @@ public partial class WebImageInputViewModel : ViewModel
         var url = Url.Trim();
         if (string.IsNullOrEmpty(url))
         {
-            Toast.Warning("请输入网络图片地址。");
+            Toast.Warning("Please enter the network image address.");
             return;
         }
 
@@ -55,19 +55,19 @@ public partial class WebImageInputViewModel : ViewModel
         var cancellationTokenSource = new CancellationTokenSource();
         _downloadCancellationTokenSource = cancellationTokenSource;
         IsEnabled = false;
-        ButtonText = "下载中...";
+        ButtonText = "Downloading...";
 
         try
         {
-            // 下载图片
-            // 保存图片到本地
+            // Download pictures
+            // Save pictures locally
             if (!await _bannerImageService.DownloadAndSaveAsync(url, cancellationTokenSource.Token))
             {
                 return;
             }
 
             cancellationTokenSource.Token.ThrowIfCancellationRequested();
-            // 写入文件
+            // write file
             _bannerImageService.SaveConfiguredUrl(url);
             Url = url;
             SubmitCompleted?.Invoke();
@@ -75,7 +75,7 @@ public partial class WebImageInputViewModel : ViewModel
         }
         catch (OperationCanceledException) when (cancellationTokenSource.IsCancellationRequested)
         {
-            // 用户关闭窗口或新下载替代旧下载时无需提示。
+            // There is no need to prompt the user when closing the window or when a new download replaces an old one.
         }
         catch (ArgumentException ex)
         {
@@ -83,8 +83,8 @@ public partial class WebImageInputViewModel : ViewModel
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "下载网络背景图片失败");
-            Toast.Error($"图片下载失败：{ex.Message}");
+            _logger.LogError(ex, "Failed to download network background image");
+            Toast.Error($"Image download failed: {ex.Message}");
         }
         finally
         {
@@ -95,7 +95,7 @@ public partial class WebImageInputViewModel : ViewModel
 
             cancellationTokenSource.Dispose();
             IsEnabled = true;
-            ButtonText = "确定";
+            ButtonText = "OK";
         }
     }
 

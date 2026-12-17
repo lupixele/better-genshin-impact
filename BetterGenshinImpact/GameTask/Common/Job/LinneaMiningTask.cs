@@ -23,37 +23,37 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.Common.Job;
 
 /// <summary>
-/// 莉奈娅挖矿
+/// Linaya Mining
 /// </summary>
 public class LinneaMiningTask
 {
     #region 配置参数
 
-    // 聚类距离阈值（基于宽度缩放）
+    // Cluster distance threshold (width-based scaling)
     private const double BaseClusterDistance = 400;
-    // 聚类面积基准值（1920宽度下的标准矿石面积）
+    // Baseline value of clustering area (standard ore area under 1920 width)
     private const double BaseClusterArea = 1800;
-    // 对准判定：使用目标矿物框四周扩张像素（基于宽度缩放）
+    // Alignment decision: Use expanded pixels around the target mineral box (width-based scaling)
     private const double BaseAlignmentExpansion = 3;
-    // 屏幕边缘忽略区域宽度（基于宽度缩放）
+    // Screen edges ignore area width (width-based scaling)
     private const double BaseEdgeIgnore = 200;
-    // 瞄准模式X轴灵敏度补偿系数
+    // Aiming mode X-axis sensitivity compensation coefficient
     private const double AimSensitivityFactorX = 0.45;
-    // 瞄准模式Y轴灵敏度补偿系数
+    // Aiming mode Y-axis sensitivity compensation coefficient
     private const double AimSensitivityFactorY = 0.80;
-    // 检测置信度阈值
+    // Detection confidence threshold
     private const float ConfidenceThreshold = 0.70f;
-    // 聚类面积差异倍率
+    // Cluster area difference ratio
     private const double AreaRatioThreshold = 4;
-    // 左转步长
+    // Left turn step size
     private const int LeftTurnStep = -250;
-    // 内层最大检测次数
+    // Maximum number of inner layer inspections
     private const int MaxInnerRetry = 7;
-    // 默认射箭次数
+    // Default number of arrows
     public const int DefaultMineCount = 1;
-    // 默认大循环次数
+    // Default maximum number of cycles
     public const int DefaultScanRounds = 1;
-    // 元素视野刷新间隔
+    // Element view refresh interval
     private const int ElementSightRefreshMs = 3000;
 
     #endregion
@@ -61,22 +61,22 @@ public class LinneaMiningTask
     private BgiYoloPredictor _predictor = null!;
 
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 构造时的输入坐标缩放比例快照
+    /// Snapshot of input coordinate scaling at construction time
     /// </summary>
     private readonly double _dpi;
 
     /// <summary>
-    /// 构造时捕获区域宽度相对 1920 的比例快照
+    /// Captures a proportional snapshot of the region width relative to 1920 when constructed
     /// </summary>
     private readonly double _widthScale;
 
     /// <summary>
-    /// 构造时捕获区域高度相对 1080 的比例快照
+    /// Captures a proportional snapshot of the region's height relative to 1080 when constructed
     /// </summary>
     private readonly double _heightScale;
     private readonly double ClusterDistanceThreshold;
@@ -89,11 +89,11 @@ public class LinneaMiningTask
     private int _debugIndex;
 
     /// <summary>
-    /// 创建莉奈娅挖矿任务
+    /// Create a Lenaya mining task
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
-    /// <param name="scanRounds">大循环次数</param>
-    /// <param name="mineCount">射箭次数</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
+    /// <param name="scanRounds">Maximum number of cycles</param>
+    /// <param name="mineCount">Number of arrows</param>
     public LinneaMiningTask(GameRuntime runtime, int scanRounds = DefaultScanRounds, int mineCount = DefaultMineCount)
     {
         _runtime = runtime;
@@ -116,7 +116,7 @@ public class LinneaMiningTask
         var aimingModeEntered = false;
         try
         {
-            // Logger.LogInformation("开始寻矿");
+            // Logger.LogInformation("Start prospecting");
 
             InputHub.Foreground.Keyboard.KeyPress(GIActions.SwitchAimingMode.ToActionKey().ToVK());
             aimingModeEntered = true;
@@ -179,11 +179,11 @@ public class LinneaMiningTask
         }
         catch (OperationCanceledException)
         {
-            Logger.LogInformation("取消挖矿");
+            Logger.LogInformation("Cancel mining");
         }
         catch (Exception e)
         {
-            Logger.LogError("挖矿异常: {Msg}", e.Message);
+            Logger.LogError("Mining exception: {Msg}", e.Message);
         }
         finally
         {
@@ -223,12 +223,12 @@ public class LinneaMiningTask
             var isLast = retry == MaxInnerRetry - 1;
             var isAligned = Math.Abs(offsetX) <= (cluster.TargetWidth + AlignmentExpansion * 2) / 2
                          && Math.Abs(offsetY) <= (cluster.TargetHeight + AlignmentExpansion * 2) / 2;
-            // 前面所有循环都检测成功时，以不计入总次数的方式兜底射击一次
+            // When all the previous loops are successfully detected, the shot will be fired once without being included in the total number of times.
             if (isAligned || (isLast && hadResult))
             {
                 InputHub.Foreground.Mouse.MiddleButtonUp();
                 await _runtime.Delay(300, ct);
-                Logger.LogInformation("开始挖矿");
+                Logger.LogInformation("Start mining");
                 await Mine(ct, totalDy < 0);
                 return (true, isAligned, 0, 0);
             }
@@ -252,7 +252,7 @@ public class LinneaMiningTask
     }
 
     /// <summary>
-    /// 执行挖矿操作
+    /// Perform mining operations
     /// </summary>
     private async Task Mine(CancellationToken ct, bool compensateUp)
     {
@@ -285,7 +285,7 @@ public class LinneaMiningTask
     }
 
     /// <summary>
-    /// 检测矿物，返回距屏幕中心最近的聚堆
+    /// Detects minerals and returns the cluster closest to the center of the screen
     /// </summary>
     private (MineralCluster? cluster, double centerX, double centerY) FindNearestMineralCluster()
     {
@@ -310,7 +310,7 @@ public class LinneaMiningTask
                 (int)box.Bounds.Height))
             .ToList();
 
-        // 画框
+        // picture frame
         var drawList = oreBoxes.Select(r => ra.ToMaskWindowDrawingRect(r)).ToList();
         ra.DrawingBoard.Set("BgiMine", drawList);
 
@@ -322,7 +322,7 @@ public class LinneaMiningTask
 
         var clusters = ClusterMinerals(oreBoxes);
 
-        // 画聚类目标矿物框
+        // Draw clustering target mineral box
         var expansion = (int)AlignmentExpansion;
         var clusterDrawList = clusters.Select(c =>
         {
@@ -332,7 +332,7 @@ public class LinneaMiningTask
         }).ToList();
         ra.DrawingBoard.Set("MiningCluster", clusterDrawList);
 
-        // 忽略屏幕边缘聚类，仅当中间区域存在聚类时生效
+        // Ignore screen edge clustering and only take effect when clustering exists in the middle area
         var imgW = ra.CacheImage.Width;
         var imgH = ra.CacheImage.Height;
         var centerClusters = clusters
@@ -348,7 +348,7 @@ public class LinneaMiningTask
     }
 
     /// <summary>
-    /// 贪心聚类：距离小于阈值的检测框归入同一簇，阈值根据元素面积动态缩放
+    /// Greedy clustering: Detection frames whose distance is less than the threshold are classified into the same cluster, and the threshold is dynamically scaled according to the element area.
     /// </summary>
     private List<MineralCluster> ClusterMinerals(List<Rect> rects)
     {
@@ -396,7 +396,7 @@ public class LinneaMiningTask
 }
 
 /// <summary>
-/// 矿物聚堆，维护一组相近矿物的检测框及质心
+/// Mineral clustering maintains a group of detection frames and centroids of similar minerals
 /// </summary>
 public class MineralCluster
 {
@@ -444,12 +444,12 @@ public class MineralCluster
         (double cx, double cy, double dist, double w, double h) target;
         if (PreferRight && sorted.Count >= 2)
         {
-            // 多轮旋转时：取最近2个中靠右的，对冲左转偏移
+            // When rotating in multiple rounds: take the right one among the two most recent ones to offset the left turn offset.
             target = sorted.Take(2).OrderByDescending(t => t.cx).First();
         }
         else
         {
-            // 单轮时：直接选最近的
+            // In a single round: directly choose the nearest one
             target = sorted.First();
         }
 

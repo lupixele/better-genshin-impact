@@ -8,27 +8,27 @@ using BetterGenshinImpact.Core.Recognition.ONNX;
 namespace BetterGenshinImpact.ViewModel.Pages.View;
 
 /// <summary>
-///     后端设置子 ViewModel（ncnn）对宿主页面的交互面。
-///     子 ViewModel 只依赖本接口而非 <c>HardwareAccelerationViewModel</c> 具体类型：
-///     页面实现可替换、单元测试可用 fake，页面与子 ViewModel 的耦合收敛在这里。
+///     The backend sets the interactive surface of the sub-ViewModel (ncnn) to the host page.
+///     The child ViewModel only relies on this interface instead of <c>HardwareAccelerationViewModel</c> Specific type:
+///     The page implementation can be replaced, unit testing can use fake, and the coupling between the page and the sub-ViewModel converges here.
 /// </summary>
 public interface IInferencePageContext
 {
-    /// <summary>页面当前的全局后端意图草稿（子 ViewModel 据此生成覆盖提示文案）。</summary>
+    /// <summary>The current global backend intent draft of the page (child ViewModel generates coverage prompt copy based on this). </summary>
     InferenceBackend SelectedBackendDraft { get; }
 
-    /// <summary>页面当前选中的 ONNX 执行引擎卡片；null 表示尚未完成首次刷新。</summary>
+    /// <summary>The ONNX execution engine card currently selected on the page; null means that the first refresh has not been completed. </summary>
     InferenceEngineCardViewModel? SelectedEngine { get; }
 
-    /// <summary>「OCR 使用 CPU」开关草稿（影响用途覆盖提示的目标描述）。</summary>
+    /// <summary> "OCR uses CPU" switch draft (target description that affects usage override prompts). </summary>
     bool ForceCpuOcr { get; }
 
-    /// <summary>以页面统一的操作语义执行一次后台操作（IsBusy / 进度区 / 取消按钮）。</summary>
+    /// <summary>Execute a background operation (IsBusy/Progress Area/Cancel Button) with the unified operation semantics of the page. </summary>
     Task RunOperationAsync(Func<CancellationToken, Task> action);
 
-    /// <summary>运行库下载确认弹窗（展示包清单与预计大小）。</summary>
+    /// <summary>Runtime library download confirmation pop-up window (displaying package list and estimated size). </summary>
     Task<bool> ConfirmDownloadAsync(IReadOnlyList<RuntimeDownloadPackage> packages);
 
-    /// <summary>页面进度区状态更新。</summary>
+    /// <summary>The page progress area status is updated. </summary>
     void ReportProgress(string message, double percentage, bool indeterminate);
 }

@@ -94,7 +94,7 @@ public sealed class MusicPlaybackService(
                 if (options.AutoSwitchInstrument
                     && !string.Equals(activeInstrumentName, profile.Name, StringComparison.OrdinalIgnoreCase))
                 {
-                    // 自动换乐器可能持续数秒，先发布当前曲目，让停止、暂停和切歌按钮保持可用。
+                    // Automatic instrument changing may last several seconds, releasing the current track first, leaving the stop, pause, and song-cut buttons available.
                     PrepareTrack(timeline, score.DisplayTitle, currentIndex, startPosition);
                     if (!await instrumentSwitcher.SwitchToAsync(profile.Name, cancellationToken))
                     {
@@ -170,7 +170,7 @@ public sealed class MusicPlaybackService(
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            // TaskRunner 负责记录任务取消
+            // TaskRunner is responsible for recording task cancellations
         }
         finally
         {
@@ -393,7 +393,7 @@ public sealed class MusicPlaybackService(
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
-                // 暂停、跳转、调速或切歌会中断当前等待，并从新锚点继续。
+                // Pausing, jumping, speeding up or cutting songs will interrupt the current wait and continue from the new anchor point.
             }
         }
     }
@@ -451,7 +451,7 @@ public sealed class MusicPlaybackService(
             _snapshot = CreateSnapshotLocked();
         }
 
-        _logger.LogInformation("正在播放：{TrackName}", trackName);
+        _logger.LogInformation("Now playing:{TrackName}", trackName);
         PublishSnapshot();
     }
 
@@ -546,7 +546,7 @@ public sealed class MusicPlaybackService(
         }
         catch (ObjectDisposedException)
         {
-            // 调度循环已经替换了控制令牌
+            // The dispatch loop has replaced the control token
         }
     }
 

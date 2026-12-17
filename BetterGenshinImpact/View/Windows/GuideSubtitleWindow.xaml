@@ -8,7 +8,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
         xmlns:vm="clr-namespace:BetterGenshinImpact.ViewModel.Windows"
-        Title="{i18n:T 字幕浮窗}"
+        Title="{i18n:T Subtitle floating window}"
         d:DataContext="{d:DesignInstance Type=vm:GuideSubtitleWindowViewModel}"
         AllowsTransparency="True"
         Background="Transparent"
@@ -24,7 +24,7 @@
         ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
         ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
 
-    <!--  字幕浮窗：默认鼠标穿透、不获得焦点；调整位置时可以拖动  -->
+    <!--  Subtitle floating window: mouse penetration by default, no focus; can be dragged when adjusting the position  -->
     <b:Interaction.Behaviors>
         <behavior:WindowInputStyleBehavior HideFromAltTab="True"
                                            IsActivatable="False"
@@ -40,14 +40,14 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!--  调整位置时的完成按钮，放在字幕上方  -->
+        <!--  Done button when adjusting position, placed above subtitles  -->
         <ui:Button Grid.Row="0"
                    Margin="0,0,0,4"
                    Padding="12,3"
                    HorizontalAlignment="Center"
                    Appearance="Primary"
                    Command="{Binding FinishAdjustCommand}"
-                   Content="{i18n:T 完成调整}"
+                   Content="{i18n:T Complete adjustment}"
                    Visibility="{Binding IsAdjusting, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
         <Border Grid.Row="1"
@@ -72,7 +72,7 @@
             </TextBlock>
         </Border>
 
-        <!--  调整位置：虚线边框（带浅色填充，便于按住拖动）、宽度手柄  -->
+        <!--  Adjust position: dashed border (with light fill for easier dragging), width handle  -->
         <Rectangle Grid.Row="1"
                    Cursor="SizeAll"
                    Fill="#30000000"

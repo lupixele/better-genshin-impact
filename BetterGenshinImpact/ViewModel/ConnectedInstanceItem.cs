@@ -11,22 +11,22 @@ using Wpf.Ui.Controls;
 namespace BetterGenshinImpact.ViewModel;
 
 /// <summary>
-/// 主窗口标题栏中一个在线子实例的展示项。实例身份只读；Pulonia 当前账户由主窗口按实例键读取共享设置后填入。
+/// A display item for online sub-instances in the title bar of the main window. The instance identity is read-only; the current Pulonia account is filled in after reading the sharing settings by pressing the instance key in the main window.
 /// </summary>
 public sealed partial class ConnectedInstanceItem : ObservableObject
 {
     /// <summary>
-    /// 标题栏直接展示的最大实例图标数量。
+    /// The maximum number of instance icons displayed directly in the title bar.
     /// </summary>
     internal const int MaximumVisibleItems = 3;
 
     /// <summary>
-    /// 不含账户的悬浮提示，账户变化时在其后追加当前账户。
+    /// The floating prompt does not include the account. When the account changes, the current account will be appended after it.
     /// </summary>
     private readonly string _baseToolTip;
 
     /// <summary>
-    /// 子实例的当前账户名称；账户目录只有一个账户、实例键无法确定或尚未读取时为 null，不显示账户部分。
+    /// The current account name of the sub-instance; when the account directory has only one account, the instance key cannot be determined or has not been read, it is null and the account part is not displayed.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasAccount))]
@@ -36,7 +36,7 @@ public sealed partial class ConnectedInstanceItem : ObservableObject
     private string? _accountName;
 
     /// <summary>
-    /// 子实例正在运行的 Pulonia 计划名（取自它 state.json 的活动运行，或主实例下发跟踪器）；没有活动运行或读不出时为 null。
+    /// The name of the Pulonia plan that the child instance is running (taken from the activity running in its state.json, or the tracker issued by the main instance); null when there is no activity running or cannot be read.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsRunning))]
@@ -45,9 +45,9 @@ public sealed partial class ConnectedInstanceItem : ObservableObject
     private string? _runningPlanName;
 
     /// <summary>
-    /// 创建一个在线子实例展示项。
+    /// Create an online sub-instance display item.
     /// </summary>
-    /// <param name="endpoint">已完成 IPC 登记的子实例端点。</param>
+    /// <param name="endpoint">The child instance endpoint that has completed IPC registration. </param>
     public ConnectedInstanceItem(InstanceEndpoint endpoint)
     {
         Endpoint = endpoint;
@@ -60,27 +60,27 @@ public sealed partial class ConnectedInstanceItem : ObservableObject
     }
 
     /// <summary>
-    /// 子实例的 IPC 端点，用于点击时重新校验并激活当前连接。
+    /// The IPC endpoint of the child instance, used to re-verify and activate the current connection on click.
     /// </summary>
     public InstanceEndpoint Endpoint { get; }
 
     /// <summary>
-    /// 子实例的 Pulonia 实例键，用于读写它的当前账户；无法确定（例如云原神实例缺少实例名）时为 null。
+    /// The Pulonia instance key of the child instance, used to read and write its current account; null when it cannot be determined (for example, the Yuanyuanshen instance lacks an instance name).
     /// </summary>
     public string? InstanceKey { get; }
 
     /// <summary>
-    /// 子实例类型对应的 WPF-UI 图标。
+    /// The WPF-UI icon corresponding to the subinstance type.
     /// </summary>
     public SymbolRegular Icon { get; }
 
     /// <summary>
-    /// 标题栏菜单中显示的实例名称。
+    /// The instance name shown in the title bar menu.
     /// </summary>
     public string DisplayName { get; }
 
     /// <summary>
-    /// 实例图标的完整悬浮提示；有账户部分时包含当前账户，正在运行计划时包含计划名。
+    /// A complete floating prompt of the instance icon; the current account is included when there is an account part, and the plan name is included when a plan is running.
     /// </summary>
     public string ToolTip
     {
@@ -88,41 +88,41 @@ public sealed partial class ConnectedInstanceItem : ObservableObject
         {
             var lines = new List<string> { DisplayName };
             if (AccountName is { } account)
-                lines.Add("当前账户：" + account);
+                lines.Add("Current account:" + account);
             if (RunningPlanName is { } plan)
-                lines.Add("正在运行：" + plan);
+                lines.Add("Running:" + plan);
             lines.Add(_baseToolTip);
             return string.Join("\n", lines);
         }
     }
 
-    /// <summary>是否显示账户部分。</summary>
+    /// <summary>Whether to display the account part. </summary>
     public bool HasAccount => AccountName is not null;
 
-    /// <summary>是否正在运行 Pulonia 计划。</summary>
+    /// <summary> Whether the Pulonia program is running. </summary>
     public bool IsRunning => RunningPlanName is not null;
 
-    /// <summary>右键菜单中修改当前账户的子菜单标题。</summary>
-    public string AccountMenuHeader => "当前账户：" + AccountName;
+    /// <summary>Modify the submenu title of the current account in the right-click menu. </summary>
+    public string AccountMenuHeader => "Current account:" + AccountName;
 
-    /// <summary>“+N”列表中显示的文字：实例名，有账户部分时加“ — 账户名”，正在运行计划时加“ · 运行中：计划名”。</summary>
+    /// <summary>The text displayed in the "+N" list: instance name, add "— account name" when there is an account part, and add "· Running: plan name" when the plan is running. </summary>
     public string MenuText
     {
         get
         {
             var text = AccountName is { } account ? $"{DisplayName} — {account}" : DisplayName;
-            return RunningPlanName is { } plan ? $"{text} · 运行中：{plan}" : text;
+            return RunningPlanName is { } plan ? $"{text} · Running: {plan}" : text;
         }
     }
 
-    /// <summary>可改为的账户，选择即直接写入该子实例的共享设置文件。</summary>
+    /// <summary>The account that can be changed to, select it to write directly to the shared settings file of the sub-instance. </summary>
     public ObservableCollection<PuloniaAccountChoiceViewModel> AccountOptions { get; } = [];
 
     /// <summary>
-    /// 填入子实例的当前账户与可选账户。
+    /// Fill in the current account and optional accounts of the child instance.
     /// </summary>
-    /// <param name="accountName">当前账户名称；“未确定”时传入“未确定”</param>
-    /// <param name="options">可改为的账户</param>
+    /// <param name="accountName">Current account name; if "Undetermined", pass in "Undetermined" </param>
+    /// <param name="options">Accounts that can be changed to </param>
     internal void SetAccount(string accountName, IEnumerable<PuloniaAccountChoiceViewModel> options)
     {
         AccountOptions.Clear();
@@ -132,7 +132,7 @@ public sealed partial class ConnectedInstanceItem : ObservableObject
     }
 
     /// <summary>
-    /// 不显示账户部分（账户目录只有一个账户或读取失败）。
+    /// The account section is not displayed (the account directory has only one account or the read fails).
     /// </summary>
     internal void ClearAccount()
     {
@@ -141,9 +141,9 @@ public sealed partial class ConnectedInstanceItem : ObservableObject
     }
 
     /// <summary>
-    /// 将已排序的端点快照转换成标题栏展示项。
+    /// Convert sorted endpoint snapshots into title bar display items.
     /// </summary>
-    /// <param name="endpoints">在线子实例端点集合。</param>
+    /// <param name="endpoints">Collection of online sub-instance endpoints. </param>
     internal static IReadOnlyList<ConnectedInstanceItem> CreateItems(
         IEnumerable<InstanceEndpoint> endpoints)
     {
@@ -151,9 +151,9 @@ public sealed partial class ConnectedInstanceItem : ObservableObject
     }
 
     /// <summary>
-    /// 取得标题栏中直接显示的前三个实例。
+    /// Get the first three instances shown directly in the title bar.
     /// </summary>
-    /// <param name="items">全部在线子实例展示项。</param>
+    /// <param name="items">All online sub-instance display items. </param>
     internal static IReadOnlyList<ConnectedInstanceItem> GetVisibleItems(
         IReadOnlyList<ConnectedInstanceItem> items)
     {
@@ -161,34 +161,34 @@ public sealed partial class ConnectedInstanceItem : ObservableObject
     }
 
     /// <summary>
-    /// 计算需要收进“+N”菜单的实例数量。
+    /// Calculate the number of instances that need to be included in the "+N" menu.
     /// </summary>
-    /// <param name="items">全部在线子实例展示项。</param>
+    /// <param name="items">All online sub-instance display items. </param>
     internal static int GetOverflowCount(IReadOnlyCollection<ConnectedInstanceItem> items)
     {
         return int.Max(0, items.Count - MaximumVisibleItems);
     }
 
     /// <summary>
-    /// 根据实例类型生成适合标题栏展示的名称。
+    /// Generate a name suitable for title bar display based on the instance type.
     /// </summary>
-    /// <param name="endpoint">在线子实例端点。</param>
+    /// <param name="endpoint">On the online child instance endpoint. </param>
     private static string CreateDisplayName(InstanceEndpoint endpoint)
     {
         return endpoint.InstanceType switch
         {
-            BetterGiInstanceType.ChildSession => $"桌面分身（Session {endpoint.WindowsSessionId}）",
+            BetterGiInstanceType.ChildSession => $"Desktop clone (Session {endpoint.WindowsSessionId})",
             BetterGiInstanceType.WebView when !string.IsNullOrWhiteSpace(endpoint.InstanceName) =>
-                $"云原神 · {endpoint.InstanceName}",
-            BetterGiInstanceType.WebView => $"云原神（进程 {endpoint.ProcessId}）",
-            _ => $"子实例（进程 {endpoint.ProcessId}）"
+                $"Yunyuan Shen · {endpoint.InstanceName}",
+            BetterGiInstanceType.WebView => $"Yunyuanshen (process {endpoint.ProcessId})",
+            _ => $"Child instance (process {endpoint.ProcessId})"
         };
     }
 
     /// <summary>
-    /// 由端点得到 Pulonia 实例键；类型未知或云原神实例名不合法时返回 null。
+    /// Get the Pulonia instance key from the endpoint; return null if the type is unknown or the Yuanyuanshen instance name is illegal.
     /// </summary>
-    /// <param name="endpoint">在线子实例端点。</param>
+    /// <param name="endpoint">On the online child instance endpoint. </param>
     private static string? TryGetInstanceKey(InstanceEndpoint endpoint)
     {
         if (endpoint.InstanceType is not (BetterGiInstanceType.ChildSession or BetterGiInstanceType.WebView))

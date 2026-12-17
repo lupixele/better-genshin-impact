@@ -6,12 +6,12 @@
              ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
     <UserControl.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="CombatStrategyStyles.xaml" /></ResourceDictionary.MergedDictionaries></ResourceDictionary></UserControl.Resources>
     <StackPanel>
-        <TextBlock Text="自动连招（实验）" FontSize="18" FontWeight="SemiBold" Margin="0,6,0,8" />
-        <TextBlock Text="根据已构建的连招树自动战斗。首次使用请先在自动连招页面完成队伍配置并构建连招树。" Style="{StaticResource StrategySecondaryTextStyle}" />
+        <TextBlock Text="Automatic combo (experimental)" FontSize="18" FontWeight="SemiBold" Margin="0,6,0,8" />
+        <TextBlock Text="Automatically fight based on constructed combo trees. When using it for the first time, please complete the team configuration and build the combo tree on the automatic combo page." Style="{StaticResource StrategySecondaryTextStyle}" />
         <Border Height="1" Background="{DynamicResource DividerStrokeColorDefaultBrush}" Margin="0,14" />
         <Border Padding="12" Background="{DynamicResource ControlFillColorSecondaryBrush}" CornerRadius="4">
             <TextBlock Text="{Binding StatusText, Mode=OneWay}" TextWrapping="Wrap" />
         </Border>
-        <ui:Button Content="选用自动连招" Command="{Binding SelectCommand, Mode=OneWay}" Appearance="Primary" Margin="0,16,0,0" />
+        <ui:Button Content="Choose automatic combos" Command="{Binding SelectCommand, Mode=OneWay}" Appearance="Primary" Margin="0,16,0,0" />
     </StackPanel>
 </UserControl>

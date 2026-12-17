@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -6,7 +6,7 @@ namespace BetterGenshinImpact.GameTask.LogParse;
 
 public class ConfigGroupMerger
 {
-    // 定义一天的起始时间为凌晨4点
+    // Define the start time of the day as 4 am
     private static readonly TimeSpan DayStartOffset = new TimeSpan(4, 0, 0);
 
     public List<LogParse.ConfigGroupEntity> MergeConfigGroups(List<LogParse.ConfigGroupEntity> groups)
@@ -14,7 +14,7 @@ public class ConfigGroupMerger
         if (groups == null || groups.Count == 0)
             return new List<LogParse.ConfigGroupEntity>();
 
-        // 反转列表为正序处理（最早的在前）
+        // Reverse the list into positive order (oldest first)
         var reversedGroups = new List<LogParse.ConfigGroupEntity>(groups);
         reversedGroups.Reverse();
 
@@ -25,11 +25,11 @@ public class ConfigGroupMerger
         {
             LogParse.ConfigGroupEntity next = reversedGroups[i];
 
-            // 检查名称相同且开始日期在同一天内
+            // Checks with the same name and start dates within the same day
             if (current.Name == next.Name && 
                 AreDatesInSameDay(current.StartDate, next.StartDate))
             {
-                // 创建新的合并组对象
+                // Create a new merge group object
                 current = new LogParse.ConfigGroupEntity
                 {
                     Name = current.Name,
@@ -40,7 +40,7 @@ public class ConfigGroupMerger
             }
             else
             {
-                // 保存当前组并开始新组
+                // Save current group and start a new group
                 result.Add(current);
                 current = CloneGroup(next);
             }
@@ -50,7 +50,7 @@ public class ConfigGroupMerger
         return result;
     }
 
-    // 合并两个任务列表
+    // Merge two task lists
     private List<LogParse.ConfigGroupEntity.ConfigTask> MergeTaskLists(
         List<LogParse.ConfigGroupEntity.ConfigTask> list1, 
         List<LogParse.ConfigGroupEntity.ConfigTask> list2)
@@ -61,13 +61,13 @@ public class ConfigGroupMerger
         var mergedList = new List<LogParse.ConfigGroupEntity.ConfigTask>(list1.Select(CloneTask));
         var clonedList2 = CloneTaskList(list2);
 
-        // 获取连接处的任务
+        // Get the task of the connection
         var lastTask = mergedList.Last();
         var firstTask = clonedList2.First();
 
         if (lastTask.Name == firstTask.Name)
         {
-            // 创建新的合并任务
+            // Create a new merge task
             var mergedTask = new LogParse.ConfigGroupEntity.ConfigTask
             {
                 IsMerger = true,
@@ -79,7 +79,7 @@ public class ConfigGroupMerger
                     ? lastTask.Fault : firstTask.Fault
             };
 
-            // 替换并连接列表
+            // Replace and concatenate lists
             mergedList[mergedList.Count - 1] = mergedTask;
             mergedList.AddRange(clonedList2.Skip(1));
         }
@@ -91,7 +91,7 @@ public class ConfigGroupMerger
         return mergedList;
     }
 
-    // 合并拾取字典
+    // Merge picking dictionaries
     private Dictionary<string, int> MergePickDictionaries(
         Dictionary<string, int> dict1, 
         Dictionary<string, int> dict2)
@@ -106,14 +106,14 @@ public class ConfigGroupMerger
         return result;
     }
 
-    // 判断两个日期是否在同一天（凌晨4点分界）
+    // Determine whether two dates are on the same day (divided at 4 a.m.)
     private bool AreDatesInSameDay(DateTime? date1, DateTime? date2)
     {
         if (date1 == null || date2 == null) return false;
         return (date1.Value - DayStartOffset).Date == (date2.Value - DayStartOffset).Date;
     }
 
-    // 辅助方法：取最小日期
+    // Helper method: get the minimum date
     private DateTime? MinDateTime(DateTime? d1, DateTime? d2)
     {
         if (d1 == null) return d2;
@@ -121,7 +121,7 @@ public class ConfigGroupMerger
         return d1 < d2 ? d1 : d2;
     }
 
-    // 辅助方法：取最大日期
+    // Auxiliary method: get the maximum date
     private DateTime? MaxDateTime(DateTime? d1, DateTime? d2)
     {
         if (d1 == null) return d2;
@@ -129,7 +129,7 @@ public class ConfigGroupMerger
         return d1 > d2 ? d1 : d2;
     }
 
-    // 克隆配置组
+    // Clone configuration group
     private LogParse.ConfigGroupEntity CloneGroup(LogParse.ConfigGroupEntity group)
     {
         return new LogParse.ConfigGroupEntity
@@ -141,13 +141,13 @@ public class ConfigGroupMerger
         };
     }
 
-    // 克隆任务列表
+    // Clone task list
     private List<LogParse.ConfigGroupEntity.ConfigTask> CloneTaskList(List<LogParse.ConfigGroupEntity.ConfigTask> tasks)
     {
         return tasks.Select(CloneTask).ToList();
     }
 
-    // 克隆单个任务
+    // Clone a single task
     private LogParse.ConfigGroupEntity.ConfigTask CloneTask(LogParse.ConfigGroupEntity.ConfigTask task)
     {
         return new LogParse.ConfigGroupEntity.ConfigTask
@@ -157,7 +157,7 @@ public class ConfigGroupMerger
             StartDate = task.StartDate,
             EndDate = task.EndDate,
             Picks = new Dictionary<string, int>(task.Picks),
-            Fault = task.Fault // 直接引用，不克隆（根据要求）
+            Fault = task.Fault // Direct reference, no cloning (upon request)
         };
     }
 }

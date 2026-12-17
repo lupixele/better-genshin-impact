@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -10,49 +10,49 @@ using BetterGenshinImpact.GameTask.QuestVoice.Core.Configuration;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Core.Tts;
 
-/// <summary>TtsPhase：原神自动配音的业务类型。</summary>
+/// <summary>TtsPhase: Genshin Impact automatic dubbing business type. </summary>
 public enum TtsPhase { SwitchingWeights, Synthesizing, Draining }
-/// <summary>VoiceState：原神自动配音的业务类型。</summary>
+/// <summary>VoiceState: Genshin Impact’s automatic dubbing business type. </summary>
 public enum VoiceState { Ready, Synthesizing, Playing, Draining, Completed, Cancelled, Failed, BackendUnknown, Recognizing, OcrCancelling, OcrCompleted, SelectingScene, SceneRejected, SceneUnknown, NoSpeakableText, Routing, RoutingCancelling }
-/// <summary>ReferenceFallback：原神自动配音的业务类型。</summary>
+/// <summary>ReferenceFallback: Genshin Impact automatic dubbing business type. </summary>
 public enum ReferenceFallback { None, CharacterHasNoEmotionTags, EmotionNotAvailable }
-/// <summary>ReferenceAudio：原神自动配音的业务类型。</summary>
+/// <summary>ReferenceAudio: Genshin Impact’s automatic dubbing business type. </summary>
 public sealed record ReferenceAudio(string Path, string PromptText, string? Emotion = null);
-/// <summary>VoiceBinding：原神自动配音的业务类型。</summary>
+/// <summary>VoiceBinding: Genshin Impact’s automatic dubbing business type. </summary>
 public sealed record VoiceBinding(string Name, string GptWeightsPath, string SovitsWeightsPath,
     IReadOnlyList<ReferenceAudio> References, TtsProviderSettings? Provider = null);
-/// <summary>ReferenceSelection：原神自动配音的业务类型。</summary>
+/// <summary>ReferenceSelection: Genshin Impact automatic dubbing business type. </summary>
 public sealed record ReferenceSelection(ReferenceAudio Audio, ReferenceFallback Fallback);
-/// <summary>TtsRequest：原神自动配音的业务类型。</summary>
+/// <summary>TtsRequest: Genshin Impact automatic dubbing business type. </summary>
 public sealed record TtsRequest(string Text, VoiceBinding Voice, string? Emotion = null);
-/// <summary>TtsResult：原神自动配音的业务类型。</summary>
+/// <summary>TtsResult: Genshin Impact automatic dubbing business type. </summary>
 public sealed record TtsResult(byte[] Wav, double SynthesisSeconds, double TimeToFirstByteSeconds,
     double AudioSeconds, int SampleRate, int Channels, ReferenceFallback ReferenceFallback,
     TtsAudioEncoding SourceEncoding = TtsAudioEncoding.Pcm16Wav);
-/// <summary>VoiceStatus：原神自动配音的业务类型。</summary>
+/// <summary>VoiceStatus: Genshin Impact automatic dubbing business type. </summary>
 public sealed record VoiceStatus(VoiceState State, string? Detail = null, string? ArtifactPath = null,
     VoiceErrorCode? Error = null);
 
-/// <summary>IWavProcessor：原神自动配音的业务类型。</summary>
+/// <summary>IWavProcessor: Genshin Impact automatic dubbing business type. </summary>
 public interface IWavProcessor
 {
-    /// <summary>校验完整 PCM16 WAV 首部、长度、采样率和非静音样本。</summary>
+    /// <summary>Verify complete PCM16 WAV header, length, sample rate and non-silent samples. </summary>
     WavAudio ValidateCompletedResponse(byte[] bytes);
 }
-/// <summary>WavAudio：原神自动配音的业务类型。</summary>
+/// <summary>WavAudio: Genshin Impact’s automatic dubbing business type. </summary>
 public sealed record WavAudio(byte[] Bytes, double DurationSeconds, int SampleRate, int Channels);
-/// <summary>ITtsEngine：原神自动配音的业务类型。</summary>
+/// <summary>ITtsEngine: The business type of automatic dubbing for Genshin Impact. </summary>
 public interface ITtsEngine
 {
-    /// <summary>串行切换声线权重并读取完整语音响应，取消后丢弃结果。</summary>
+    /// <summary> Switch the voice weight serially and read the complete voice response. Discard the result after canceling. </summary>
     Task<TtsResult> SynthesizeAsync(AppSettings settings, TtsRequest request,
         IProgress<TtsPhase>? progress, CancellationToken cancellationToken);
-    /// <summary>中断本地 HTTP 等待，不向后端发送关闭指令。</summary>
+    /// <summary>Interrupt local HTTP wait and do not send a shutdown command to the backend. </summary>
     void Shutdown();
 }
-/// <summary>IAudioArtifactStore：原神自动配音的业务类型。</summary>
+/// <summary>IAudioArtifactStore: Genshin Impact’s automatic dubbing business type. </summary>
 public interface IAudioArtifactStore
 {
-    /// <summary>将完整音频先写临时文件，再原子移动到本轮目录。</summary>
+    /// <summary>Write the complete audio to a temporary file first, and then atomically move it to the current round directory. </summary>
     Task<string> SaveAsync(string directory, byte[] wav, CancellationToken cancellationToken);
 }

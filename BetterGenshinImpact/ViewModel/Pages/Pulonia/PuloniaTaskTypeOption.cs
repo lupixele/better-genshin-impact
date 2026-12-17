@@ -1,22 +1,22 @@
 namespace BetterGenshinImpact.ViewModel.Pages.Pulonia;
 
 /// <summary>
-/// 新增叶子任务时可选择的任务类型。
+/// The task type that can be selected when adding a leaf task.
 /// </summary>
 public sealed class PuloniaTaskTypeOption
 {
     /// <summary>
-    /// 持久化的稳定任务类型。
+    /// A persistent stable task type.
     /// </summary>
     public string TaskType { get; }
 
     /// <summary>
-    /// 用户可见名称。
+    /// User visible name.
     /// </summary>
     public string DisplayName { get; }
 
     /// <summary>
-    /// 建立一个任务类型选项。
+    /// Create a task type option.
     /// </summary>
     public PuloniaTaskTypeOption(string taskType, string displayName)
     {

@@ -6,7 +6,7 @@
                  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:i18n="clr-namespace:BetterGenshinImpact.Service.I18n"
-                 Title="{i18n:T 演奏设置}"
+                 Title="{i18n:T Performance Settings}"
                  Width="720"
                  Height="760"
                  MinWidth="600"
@@ -47,7 +47,7 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Title="{i18n:T 演奏设置}">
+        <ui:TitleBar Title="{i18n:T Performance Settings}">
             <ui:TitleBar.Icon>
                 <ui:SymbolIcon Symbol="Settings24" />
             </ui:TitleBar.Icon>
@@ -70,11 +70,11 @@
                                 <ui:SymbolIcon Symbol="MusicNote224" />
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock FontWeight="SemiBold" Text="{i18n:T 输出设置}" />
+                                <TextBlock FontWeight="SemiBold" Text="{i18n:T Output Settings}" />
                                 <TextBlock Margin="0,3,0,0"
                                            FontSize="12"
                                            Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                                           Text="{i18n:T 设置当前曲目的乐器档案与移调；可在下方启用自动换乐器}" />
+                                           Text="{i18n:T Set the current track’s instrument profile and transpose. You can enable auto instrument switch below}" />
                             </StackPanel>
                         </Grid>
 
@@ -87,7 +87,7 @@
                             <StackPanel>
                                 <TextBlock Margin="1,0,0,6"
                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                           Text="{i18n:T 乐器档案}" />
+                                           Text="{i18n:T Instrument Archive}" />
                                 <ComboBox DisplayMemberPath="Name"
                                           ItemsSource="{Binding Profiles}"
                                           SelectedItem="{Binding SelectedInstrumentProfile}" />
@@ -95,7 +95,7 @@
                             <StackPanel Grid.Column="2">
                                 <TextBlock Margin="1,0,0,6"
                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                           Text="{i18n:T 半音移调}" />
+                                           Text="{i18n:T Semitone Transpose}" />
                                 <ui:NumberBox Maximum="24"
                                               Minimum="-24"
                                               SmallChange="1"
@@ -119,11 +119,11 @@
                                 <ui:SymbolIcon Symbol="Timer24" />
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock FontWeight="SemiBold" Text="{i18n:T 演奏控制}" />
+                                <TextBlock FontWeight="SemiBold" Text="{i18n:T Performance Controls}" />
                                 <TextBlock Margin="0,3,0,0"
                                            FontSize="12"
                                            Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                                           Text="{i18n:T 覆盖曲谱速度，并在每次需要时自动准备对应乐器}" />
+                                           Text="{i18n:T Override score speed and auto-prepare the matching instrument when needed}" />
                             </StackPanel>
                         </Grid>
 
@@ -133,12 +133,12 @@
                                 <ColumnDefinition Width="160" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center">
-                                <CheckBox Content="{i18n:T 使用自定义 BPM}"
+                                <CheckBox Content="{i18n:T Use Custom BPM}"
                                           IsChecked="{Binding Config.MusicConfig.UseCustomBpm, Mode=TwoWay}" />
                                 <TextBlock Margin="22,3,8,0"
                                            FontSize="12"
                                            Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                                           Text="{i18n:T 按曲谱原 BPM 等比例调整整首曲目的播放速度}" />
+                                           Text="{i18n:T Scale the whole track’s playback speed to the score’s original BPM}" />
                             </StackPanel>
                             <ui:NumberBox Grid.Column="1"
                                           IsEnabled="{Binding Config.MusicConfig.UseCustomBpm}"
@@ -152,12 +152,12 @@
 
                         <Separator Margin="0,14" />
 
-                        <CheckBox Content="{i18n:T 演奏前自动更换乐器}"
+                        <CheckBox Content="{i18n:T Auto-switch Instrument Before Playing}"
                                   IsChecked="{Binding Config.MusicConfig.AutoSwitchInstrument, Mode=TwoWay}" />
                         <TextBlock Margin="22,3,0,0"
                                    FontSize="12"
                                    Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                                   Text="{i18n:T 自动打开背包、装备当前输出乐器并使用；支持内置的十种乐器档案}" />
+                                   Text="{i18n:T 'Automatically open the bag, equip the current output instrument, and use it. Supports the 10 built-in instrument profiles'}" />
                     </StackPanel>
                 </Border>
 
@@ -170,13 +170,13 @@
                                                Symbol="Options24" />
                                 <TextBlock VerticalAlignment="Center"
                                            FontWeight="SemiBold"
-                                           Text="{i18n:T MIDI 轨道}" />
+                                           Text="{i18n:T MIDI Track}" />
                             </StackPanel>
                         </Expander.Header>
                         <StackPanel Margin="0,14,0,0">
                             <TextBlock Margin="0,0,0,8"
                                        Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                                       Text="{i18n:T 单独启用轨道，并查看音域与映射命中率。}" />
+                                       Text="{i18n:T Enable tracks individually and inspect range and mapping hit rate.}" />
                             <ItemsControl ItemsSource="{Binding SelectedMusicItem.Tracks}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -229,7 +229,7 @@
                                                Symbol="Settings24" />
                                 <TextBlock VerticalAlignment="Center"
                                            FontWeight="SemiBold"
-                                           Text="{i18n:T 音高映射}" />
+                                           Text="{i18n:T Pitch Mapping}" />
                             </StackPanel>
                         </Expander.Header>
                         <StackPanel Margin="0,14,0,0">
@@ -238,7 +238,7 @@
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock VerticalAlignment="Center" Text="{i18n:T 映射模式}" />
+                                <TextBlock VerticalAlignment="Center" Text="{i18n:T Mapping Mode}" />
                                 <ComboBox Grid.Column="1"
                                           Margin="12,0,0,0"
                                           ItemsSource="{Binding MappingModes}"
@@ -276,7 +276,7 @@
                                        HorizontalAlignment="Right"
                                        Appearance="Primary"
                                        Command="{Binding SaveProfilesCommand}"
-                                       Content="{i18n:T 保存映射}"
+                                       Content="{i18n:T Save Mapping}"
                                        Icon="{ui:SymbolIcon Save24}" />
                         </StackPanel>
                     </Expander>

@@ -12,10 +12,10 @@ using OpenCvSharp;
 
 namespace BetterGenshinImpact.GameTask.AutoDomain.TrainingGuide;
 
-/// <summary>浮窗局部 OCR。每种预处理方式连续读两帧，关键数字一致才接受。</summary>
-/// <param name="runtime">本次运行使用的运行环境，截图与等待都只使用它。</param>
-/// <param name="logger">任务日志。</param>
-/// <param name="ct">取消令牌。</param>
+/// <summary> Floating window partial OCR. Each preprocessing method reads two frames continuously, and only accepts the key numbers if they are consistent. </summary>
+/// <param name="runtime">The running environment used for this run, only use it for screenshots and waiting. </param>
+/// <param name="logger">Task log. </param>
+/// <param name="ct">Cancel token. </param>
 public sealed class TrainingGuidePopupRecognizer(GameRuntime runtime, ILogger logger, CancellationToken ct)
 {
     public async Task<TrainingGuideMaterialReading?> ReadStable(TrainingGuideMaterial expectedMaterial,
@@ -35,7 +35,7 @@ public sealed class TrainingGuidePopupRecognizer(GameRuntime runtime, ILogger lo
             var mode = attempt / 2;
             var debugPrefix = debugId == null ? null : $"{debugId}-attempt-{attempt + 1}-mode-{mode}";
             SaveDebugImage(capture.SrcMat, debugPrefix, "capture");
-            // 1080P 下 Y=830～1028，数量栏上下各预留约一行文字。
+            // Under 1080P, Y=830~1028, leave about one line of text above and below the quantity column.
             var footerTop = (int)Math.Floor(capture.Height * (830d / 1080));
             var footerRect = new Rect(
                 (int)(capture.Width * .365), footerTop,
@@ -43,27 +43,27 @@ public sealed class TrainingGuidePopupRecognizer(GameRuntime runtime, ILogger lo
                 (int)Math.Ceiling(capture.Height * (1028d / 1080)) - footerTop);
             var footer = ReadLines(capture, footerRect, mode, debugPrefix, "footer");
             var current = TrainingGuidePopupParser.ParseQuantities(expectedMaterial, string.Join("\n", footer));
-            diagnostic = $"图标材料：{expectedMaterial.Name}；底部：{string.Join(" | ", footer)}";
+            diagnostic = $"Icon material:{expectedMaterial.Name};bottom:{string.Join(" | ", footer)}";
             var consistent = current != null && SameNumbers(current, previous);
             var issue = current == null || (previous != null && !consistent);
             hadIssue |= issue;
             TrainingGuideDiagnostics.LogEntryVerification(captureId,
-                $"尝试={attempt + 1}/6；预处理={mode}；秘境={entry?.Domain}；入口={entry?.Entry}；裁剪={footerRect}；{diagnostic}；库存={current?.Stock}；目标={current?.Required}；有需求={current?.IsTarget}；两帧一致={consistent}；异常={issue}");
+                $"try ={attempt + 1}/6；预处理={mode};Secret Realm={entry?.Domain};entry ={entry?.Entry};crop={footerRect}；{diagnostic};Inventory ={current?.Stock}; target ={current?.Required};There is demand ={current?.IsTarget};Two frames are consistent ={consistent};Exception={issue}");
             if (current != null) parsedCount++;
             if (current != null && consistent)
             {
                 if (hadIssue)
                     TrainingGuideDiagnostics.AppendOcrIssue(captureId,
-                        $"最终结果=重试成功；尝试次数={attempt + 1}；材料={expectedMaterial.Name}；库存={current.Stock}；目标={(current.IsTarget ? current.Required.ToString() : "-")}");
+                        $"Final result = retry successfully; number of attempts ={attempt + 1};Material ={expectedMaterial.Name};Inventory ={current.Stock}; target ={(current.IsTarget ? current.Required.ToString() : "-")}");
                 return current;
             }
-            // 更换预处理方式后重新取得两帧一致的结果。
+            // After changing the preprocessing method, the consistent results of the two frames were obtained again.
             previous = attempt % 2 == 0 ? current : null;
             await runtime.Delay(300, ct);
         }
         TrainingGuideDiagnostics.AppendOcrIssue(captureId,
-            $"最终结果=重试耗尽；材料={expectedMaterial.Name}；有效解析次数={parsedCount}/6；未取得同一预处理方式下连续两帧一致结果");
-        logger.LogWarning("培养浮窗OCR失败：6次尝试中 {ParsedCount} 次字段解析成功，未取得连续两次有效且一致的结果；最后一次：{Detail}", parsedCount, diagnostic);
+            $"Final result = retry exhausted; material ={expectedMaterial.Name};Effective parsing times={parsedCount}/6；未取得同一预处理方式下连续两帧一致结果");
+        logger.LogWarning("Failed to cultivate floating window OCR: {ParsedCount} field parsing was successful in 6 attempts, but two consecutive valid and consistent results were not obtained; the last time: {Detail}", parsedCount, diagnostic);
         return null;
     }
 
@@ -101,7 +101,7 @@ public sealed class TrainingGuidePopupRecognizer(GameRuntime runtime, ILogger lo
         var blocks = region.FindMulti(RecognitionObject.Ocr(0, 0, region.Width, region.Height));
         try
         {
-            // 标签和红色库存可能拆成多个 OCR 框，先按同一行合并，再解析数字。
+            // Labels and red stocks may be split into multiple OCR boxes, first merged on the same line, and then the numbers parsed.
             var lines = new List<(double Y, List<Region> Blocks)>();
             var tolerance = capture.Height * .012 * (mode == 0 ? 1 : 2);
             foreach (var block in blocks.OrderBy(b => b.Y + b.Height / 2d))

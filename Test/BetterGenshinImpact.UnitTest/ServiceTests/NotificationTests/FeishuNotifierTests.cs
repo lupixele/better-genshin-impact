@@ -12,7 +12,7 @@ using SixLabors.ImageSharp.PixelFormats;
 namespace BetterGenshinImpact.UnitTest.ServiceTests.NotificationTests;
 
 /// <summary>
-/// 在 HTTP 边界检查飞书卡片通知的 JSON、图片顺序与错误处理，不向外部发送通知。
+/// Check the JSON, image order and error handling of Feishu card notifications at the HTTP boundary, and do not send notifications externally.
 /// </summary>
 public class FeishuNotifierTests
 {

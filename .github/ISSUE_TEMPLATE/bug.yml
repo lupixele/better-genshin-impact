@@ -1,31 +1,31 @@
-name: Bug report / 错误报告
-description: 提交可复现的问题，帮助我们定位错误 / Report a reproducible problem
+name: Bug report/bug report
+description: Submit a reproducible problem to help us locate the error / Report a reproducible problem
 title: "[bug] "
 type: Bug
 body:
   - type: checkboxes
     id: checks
     attributes:
-      label: 提交确认 / Checklist
+      label: Submit Confirmation/Checklist
       description: Checklist before submitting
       options:
-        - label: 我已经搜索过现有 issue，确认这不是重复问题 / I have searched existing issues and confirmed this is not a duplicate
+        - label: I have searched existing issues and confirmed this is not a duplicate / I have searched existing issues and confirmed this is not a duplicate
           required: true
-        - label: "我已阅读过[文档](https://www.bettergi.com/doc.html)，确认文档的内容无法解决我的问题 / I have read the [documentation](https://www.bettergi.com/doc.html) and confirmed it does not solve my problem"
+        - label: "I have read the [document](https://www.bettergi.com/doc.html) and confirmed that the content of the document does not solve my problem / I have read the [documentation](https://www.bettergi.com/doc.html) and confirmed it does not solve my problem"
           required: true
-        - label: 我愿意为了解决这个问题尽自己所能 / I am willing to do my part to help resolve this issue
+        - label: I am willing to do my part to help resolve this issue / I am willing to do my part to help resolve this issue
   - type: textarea
     id: environment
     attributes:
-      label: 系统环境
-      description: System environment，例如操作系统版本、运行时版本、显卡驱动版本
+      label: System environment
+      description: System environment, such as operating system version, runtime version, graphics card driver version
       placeholder: Windows 11 24H2 (26100.3775) / NVIDIA 572.83
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: BetterGI 版本号
+      label: BetterGI version number
       description: BetterGI Version
       placeholder: e.g. 0.58.0
     validations:
@@ -33,23 +33,23 @@ body:
   - type: textarea
     id: description
     attributes:
-      label: 问题描述
+      label: Problem description
       description: Describe the actual behavior and impact
-      placeholder: 请描述实际出现的问题，以及这个问题对使用造成了什么影响 / Describe the actual behavior and impact
+      placeholder: Please describe the actual behavior and impact
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
-      label: 期望结果
+      label: expected result
       description: Expected behavior
-      placeholder: 请描述你期望出现的正确行为或结果 / Describe the expected behavior or result
+      placeholder: Please describe the expected behavior or result/Describe the expected behavior or result
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: 复现步骤
+      label: Reproduction steps
       description: Reproduction steps
       placeholder: |-
         1. 打开…… / Open ...
@@ -60,8 +60,8 @@ body:
   - type: textarea
     id: logs
     attributes:
-      label: 日志与附件
-      description: Logs and attachments，可直接拖拽上传日志文件、压缩包、截图或视频
+      label: Logs and attachments
+      description: Logs and attachments, you can drag and drop directly to upload log files, compressed packages, screenshots or videos
       placeholder: |-
         可在这里补充日志和附件说明 / Add logs and attachment notes here:
         - 可直接粘贴关键日志片段 / Paste key log snippets directly

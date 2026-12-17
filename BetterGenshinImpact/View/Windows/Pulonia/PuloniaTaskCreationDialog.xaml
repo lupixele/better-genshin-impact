@@ -29,8 +29,8 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/BetterGI;component/View/Controls/Resin/ResinUsageResources.xaml" /></ResourceDictionary.MergedDictionaries>
         <!--
-        原生 TreeViewItem 在深色主题下会回退到高饱和系统蓝色，并让图标继承错误前景色。
-        资源树沿用任务计划树的主题化交互：自绘展开箭头、柔和悬停/选中背景和左侧强调条。
+        The native TreeViewItem falls back to the highly saturated system blue in dark themes, and causes the icon to inherit the wrong foreground color.
+        The resource tree follows the themed interactions of the task plan tree: self-drawn expansion arrows, soft hover/select background, and left emphasis bar.
         -->
         <Style x:Key="PathingResourceTreeViewItemStyle" TargetType="TreeViewItem">
             <Setter Property="Margin" Value="0,1" />
@@ -165,8 +165,8 @@
         </Style>
 
         <!--
-        JS 脚本和录制资源列表使用独立容器模板，避免原生 ListBoxItem 在深色主题下
-        回退到系统选中色，同时让名称与路径占满左侧资源栏并正确省略过长文本。
+        Use independent container templates for JS scripts and recording resource lists to avoid native ListBoxItem under dark themes.
+        Return to the system selected color, let the name and path fill the left resource bar, and correctly omit excessively long text.
         -->
         <Style x:Key="ResourceListBoxItemStyle" TargetType="ListBoxItem">
             <Setter Property="Margin" Value="0,1" />
@@ -226,7 +226,7 @@
             </Setter>
         </Style>
 
-        <!-- 所有能力共用同一份 Schema 字段模板，避免创建弹窗和后续参数编辑出现两套语义。 -->
+        <!-- All capabilities share the same Schema field template to avoid two sets of semantics when creating pop-up windows and subsequent parameter editing. -->
         <DataTemplate x:Key="ParameterFieldTemplate" DataType="{x:Type pulonia:PuloniaTaskParameterFieldViewModel}">
             <StackPanel Margin="0,0,0,14">
                 <ui:CardControl Margin="0,0,0,8">
@@ -238,14 +238,14 @@
     </ui:CardControl.Style>
     <ui:CardControl.Header>
         <StackPanel Margin="0,0,16,0">
-            <ui:TextBlock FontTypography="Body" Text="树脂使用" TextWrapping="Wrap" />
+            <ui:TextBlock FontTypography="Body" Text="Resin usage" TextWrapping="Wrap" />
             <ContentControl Content="{Binding Resin, Mode=OneWay}" ContentTemplate="{StaticResource ResinUsageSummaryTemplate}"
                             Margin="0,4,0,0" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                             HorizontalContentAlignment="Stretch" Focusable="False" />
         </StackPanel>
     </ui:CardControl.Header>
-    <ui:Button Content="设置" MinWidth="88" Command="{Binding Resin.EditCommand, Mode=OneWay}"
-               AutomationProperties.Name="设置树脂使用" ToolTip="{Binding Resin.Summary, Mode=OneWay}" />
+    <ui:Button Content="Settings" MinWidth="88" Command="{Binding Resin.EditCommand, Mode=OneWay}"
+               AutomationProperties.Name="Set up resin to use" ToolTip="{Binding Resin.Summary, Mode=OneWay}" />
 </ui:CardControl>
                 <StackPanel>
                     <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding IsResinUsageEditor, Mode=OneWay}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></StackPanel.Style>
@@ -308,8 +308,8 @@
                     </ComboBox.Style>
                 </ComboBox>
                 <ui:ToggleSwitch IsChecked="{Binding BooleanValue, Mode=TwoWay}"
-                                 OnContent="已开启"
-                                 OffContent="已关闭">
+                                 OnContent="Already turned on"
+                                 OffContent="Closed">
                     <ui:ToggleSwitch.Style>
                         <Style TargetType="ui:ToggleSwitch" BasedOn="{StaticResource {x:Type ui:ToggleSwitch}}">
                             <Setter Property="Visibility" Value="Collapsed" />
@@ -324,7 +324,7 @@
             </StackPanel>
         </DataTemplate>
 
-        <!-- JS 自定义设置表单（JavaScriptSettingFieldTemplate）已移至添加后弹出的 PuloniaJsScriptSettingsDialog，避免挤占运行设置区。 -->
+        <!-- The JS custom setting form (JavaScriptSettingFieldTemplate) has been moved to the PuloniaJsScriptSettingsDialog that pops up after adding it to avoid crowding out the running settings area. -->
             </ResourceDictionary>
     </ui:FluentWindow.Resources>
 
@@ -345,9 +345,9 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- 任务名称自动使用能力或资源的推荐名称，创建后可在计划树中重命名；菜单已传入具体任务类型，无需再选择能力。 -->
+            <!-- The task name automatically uses the recommended name of the capability or resource, and can be renamed in the plan tree after creation; the specific task type has been passed into the menu, so there is no need to select capabilities. -->
 
-            <!-- 资源型任务使用可搜索清单；只对当前选择按需读取详情。 -->
+            <!-- Resource tasks use a searchable list; details are read on demand only for the current selection. -->
             <Grid Grid.Row="1">
                 <Grid.Style>
                     <Style TargetType="Grid">
@@ -369,7 +369,7 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <!-- 仓库管理放在资源区顶部；列表只显示当前选择，不合并或展开其他来源。 -->
+                <!-- Warehouse management is placed at the top of the resource area; the list only displays the current selection and does not merge or expand other sources. -->
                 <Border Grid.Row="0" Grid.ColumnSpan="3"
                         Margin="0,0,0,10"
                         Padding="10"
@@ -394,7 +394,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Margin="0,0,10,0" VerticalAlignment="Center" Text="仓库" />
+                            <TextBlock Margin="0,0,10,0" VerticalAlignment="Center" Text="storehouse" />
                             <ComboBox Grid.Column="1"
                                       MinWidth="170"
                                       Margin="0,0,10,0"
@@ -404,13 +404,13 @@
                                       Style="{StaticResource PuloniaRepositorySelectorStyle}" />
                             <StackPanel Grid.Column="2" Orientation="Horizontal">
                                 <ui:Button Command="{Binding OpenRepositoryManagerCommand}"
-                                           Content="管理仓库"
-                                           ToolTip="打开 Pulonia 仓库管理，添加、同步和管理来源" />
+                                           Content="Manage warehouse"
+                                           ToolTip="Open Pulonia warehouse management to add, sync and manage sources" />
                             </StackPanel>
                         </Grid>
                         <TextBlock Margin="0,7,0,0" FontSize="11" TextWrapping="Wrap"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                   Text="当前列表读取本机仓库副本或本地仓库；添加任务不会访问远端。如需远端最新内容，请先同步仓库。" />
+                                   Text="The current list reads a local copy of the repository or a local repository; adding tasks does not access the remote. If you need the latest remote content, please synchronize the warehouse first." />
                     </StackPanel>
                 </Border>
 
@@ -430,14 +430,14 @@
                                     PlaceholderText="{Binding ResourceSearchPlaceholder}"
                                     ClearButtonEnabled="True"
                                     Icon="{ui:SymbolIcon Search24}" />
-                        <!-- 资源获取保留在新增流程内；仓库关闭后只刷新当前类型，避免进入页面时全量扫描。 -->
+                        <!-- Resource acquisition is retained in the new process; after the warehouse is closed, only the current type is refreshed to avoid full scanning when entering the page. -->
                         <StackPanel Grid.Row="1"
                                     Margin="0,8,0,0"
                                     HorizontalAlignment="Right"
                                     Orientation="Horizontal">
                             <ui:Button Margin="0,0,6,0"
                                        Command="{Binding OpenResourceRepositoryCommand}"
-                                       Content="获取更多资源">
+                                       Content="Get more resources">
                                 <ui:Button.Style>
                                     <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
                                         <Setter Property="Visibility" Value="Visible" />
@@ -450,10 +450,10 @@
                                 </ui:Button.Style>
                             </ui:Button>
                             <ui:Button Command="{Binding RefreshResourcesCommand}"
-                                       Content="刷新" />
+                                       Content="Refresh" />
                         </StackPanel>
                         <Grid Grid.Row="2" Margin="0,8,0,0">
-                            <!-- 地图追踪保留 d-v3 易理解的目录层级，同时用 Behavior 维持 MVVM 选中状态。 -->
+                            <!-- Map tracking retains d-v3's easy-to-understand directory hierarchy while using Behavior to maintain MVVM selected state. -->
                             <TreeView Padding="0"
                                       Background="Transparent"
                                       BorderThickness="0"
@@ -477,7 +477,7 @@
                                 <i:Interaction.Behaviors>
                                     <behavior:TreeViewSelectedItemBehavior SelectedItem="{Binding SelectedResourceTreeNode, Mode=TwoWay}" />
                                 </i:Interaction.Behaviors>
-                                <!-- TreeView 的 ItemContainerStyle 不会自动传给全部递归层级，补充隐式样式避免子目录回退系统模板。 -->
+                                <!-- TreeView's ItemContainerStyle will be automatically passed to the entire recursive level, adding implicit styles to prevent subdirectories from falling back to system templates. -->
                                 <TreeView.Resources>
                                     <Style BasedOn="{StaticResource PathingResourceTreeViewItemStyle}"
                                            TargetType="TreeViewItem" />
@@ -570,13 +570,13 @@
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
                             </ListBox>
-                            <!-- 未下载和空资源状态引导至统一管理窗口，不自动拉取或订阅。 -->
+                            <!-- Undownloaded and empty resource statuses are directed to the unified management window and are not automatically pulled or subscribed. -->
                             <StackPanel VerticalAlignment="Center" Margin="10"
                                         Visibility="{Binding ShowRepositoryGuidance, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <TextBlock Text="{Binding RepositoryGuidance}" TextWrapping="Wrap"
                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                 <ui:Button Margin="0,12,0,0" HorizontalAlignment="Left"
-                                           Content="打开仓库管理" Command="{Binding OpenRepositoryManagerCommand}" />
+                                           Content="Open warehouse management" Command="{Binding OpenRepositoryManagerCommand}" />
                             </StackPanel>
                         </Grid>
                     </Grid>
@@ -599,7 +599,7 @@
                             </Grid.RowDefinitions>
                             <StackPanel Margin="0,0,0,8">
                                 <TextBlock FontWeight="SemiBold" Text="{Binding ResourcePreviewTitle, Mode=OneWay}" />
-                                <!-- 地图追踪资源按目录自动识别的刷新规则；未识别时提示成功后不会跳过。 -->
+                                <!-- Refresh rules for automatically identifying map tracking resources by directory; if not identified, it will prompt success and will not be skipped. -->
                                 <TextBlock Margin="0,4,0,0"
                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                            Text="{Binding CooldownHint, Mode=OneWay}"
@@ -646,9 +646,9 @@
                         </Grid>
                     </Border>
                     <!--
-                    添加时只保留无法事后修改的目录添加方式，以及暂无其他可视化入口的录制回放选项。
-                    地图追踪与 JS 的队伍、拾取、战斗和路线 CD 不在这里填写（路线 CD 只在资源详情中显示识别结果）：新任务沿用所在分组或默认值，
-                    添加后在“编辑配置”中修改（分组也可统一设置）；视图模型仍保留这些字段供新一条龙弹窗使用。
+                    When adding, only the directory addition method that cannot be modified later is retained, and the recording and playback options of other visual entrances are not yet available.
+                    Map tracking and JS team, pickup, battle and route CD are not filled in here (route CD only displays the recognition result in the resource details): new tasks inherit the group or default value,
+                    After adding, modify it in "Edit Configuration" (grouping can also be set uniformly); the view model still retains these fields for new one-stop pop-up windows.
                     -->
                     <Border Grid.Row="1"
                             Margin="0,12,0,0"
@@ -675,7 +675,7 @@
                                     <StackPanel>
                                         <TextBlock Margin="0,0,0,5"
                                                    FontWeight="SemiBold"
-                                                   Text="目录添加方式" />
+                                                   Text="How to add a directory" />
                                         <ComboBox DisplayMemberPath="DisplayName"
                                                   ItemsSource="{Binding DirectoryImportModes}"
                                                   SelectedItem="{Binding SelectedDirectoryImportMode, Mode=TwoWay}" />
@@ -684,11 +684,11 @@
                                                    Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                                                    Text="{Binding DirectoryImportModeDescription}"
                                                    TextWrapping="Wrap" />
-                                        <CheckBox Content="包含全部子目录"
+                                        <CheckBox Content="Include all subdirectories"
                                                   IsChecked="{Binding IncludeSubdirectories, Mode=TwoWay}" />
                                     </StackPanel>
                                 </Border>
-                                <!-- 录制回放的“按录制延时回放”暂无其他可视化入口，仍在添加时设置。 -->
+                                <!-- There is currently no other visual entrance to the "Press Recording Delay Playback" for recording and playback, and it is still being set when it is added. -->
                                 <ItemsControl ItemsSource="{Binding ParameterFields, Mode=OneWay}"
                                               ItemTemplate="{StaticResource ParameterFieldTemplate}">
                                     <ItemsControl.Style>
@@ -702,7 +702,7 @@
                                         </Style>
                                     </ItemsControl.Style>
                                 </ItemsControl>
-                                <!-- 运行设置与 JS 脚本设置的去向提示；录制回放没有提示时折叠。 -->
+                                <!-- The destination prompt for run settings and JS script settings; collapsed when there is no prompt for recording playback. -->
                                 <Grid>
                                     <Grid.Style>
                                         <Style TargetType="Grid">
@@ -732,7 +732,7 @@
                 </Grid>
             </Grid>
 
-            <!-- 非资源任务直接展示 Schema 生成的参数表单。 -->
+            <!-- Non-resource tasks directly display the parameter form generated by Schema. -->
             <Border Grid.Row="1"
                     Padding="16"
                     Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
@@ -754,11 +754,11 @@
                         <TextBlock Margin="0,0,0,12"
                                    FontSize="15"
                                    FontWeight="SemiBold"
-                                   Text="创建设置" />
+                                   Text="Create settings" />
                         <ItemsControl ItemsSource="{Binding ParameterFields}"
                                       ItemTemplate="{StaticResource ParameterFieldTemplate}" />
                         <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                   Text="此任务无需额外参数，确认后即可添加。">
+                                   Text="This task requires no additional parameters and can be added after confirmation.">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -809,11 +809,11 @@
                                Margin="0,0,8,0"
                                Appearance="Primary"
                                Command="{Binding ConfirmCommand}"
-                               Content="添加任务"
+                               Content="Add task"
                                IsDefault="True" />
                     <ui:Button MinWidth="76"
                                Command="{Binding CancelCommand}"
-                               Content="取消"
+                               Content="Cancel"
                                IsCancel="True" />
                 </StackPanel>
             </Grid>

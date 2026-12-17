@@ -35,12 +35,12 @@
             <TextBlock Margin="0,0,0,10" Text="执行次数" />
             <TextBox Margin="0,0,0,20" Text="{Binding RunNum, Mode=TwoWay}" />-->
 
-                <TextBlock Margin="0,0,0,10" Text="{i18n:T 状态}" />
+                <TextBlock Margin="0,0,0,10" Text="{i18n:T Status}" />
                 <ComboBox DisplayMemberPath="Value"
                           ItemsSource="{Binding Source={StaticResource StatusDescriptionsProvider}}"
                           SelectedValue="{Binding Status, Mode=TwoWay}"
                           SelectedValuePath="Key" />
-                <TextBlock Margin="0,10,0,5" Text="{i18n:T JS 通知权限}"
+                <TextBlock Margin="0,10,0,5" Text="{i18n:T JS Notification Permission}"
                            Visibility="{Binding IsJsScript, Converter={StaticResource BoolToVisConverter}}"/>
                 <ComboBox Margin="0,0,0,10"
                           ItemsSource="{Binding JsNotificationOptions}"
@@ -52,14 +52,14 @@
                           Visibility="{Binding IsJsScript, Converter={StaticResource BoolToVisConverter}}">
                 </ComboBox>
 
-                <TextBlock Margin="0,10,0,5" Text="{i18n:T JS HTTP权限}"
+                <TextBlock Margin="0,10,0,5" Text="{i18n:T JS HTTP Permission}"
                            Visibility="{Binding IsJsScript, Converter={StaticResource BoolToVisConverter}}"/>
                 <TextBlock Margin="0,0,0,5"
-                           Text="{i18n:T 允许脚本发送HTTP请求，可能会带来安全风险，请谨慎开启。}"
+                           Text="{i18n:T Allow scripts to send HTTP requests. This may be a security risk; enable with caution.}"
                            Foreground="Orange"
                            Visibility="{Binding IsJsScript, Converter={StaticResource BoolToVisConverter}}"/>
                 <TextBlock Margin="0,0,0,5"
-                           Text="{i18n:T 注意：脚本更新http_allowed_urls后，需手动重新启用权限。}"
+                           Text="{i18n:T 'Note: after a script updates http_allowed_urls, re-enable the permission manually.'}"
                            Foreground="Orange"
                            Visibility="{Binding IsJsScript, Converter={StaticResource BoolToVisConverter}}"/>
                 <ItemsControl Margin="0,0,0,0" ItemsSource="{Binding JsHTTPInfoText}"

@@ -8,27 +8,27 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.ViewModel.Windows.Pulonia;
 
 /// <summary>
-/// 以设置方案草稿为编辑对象：不显示继承，修改只写入草稿，由方案管理窗口显式保存。
+/// Taking the setting plan draft as the editing object: inheritance is not displayed, modifications are only written to the draft, and are explicitly saved in the plan management window.
 /// </summary>
 public sealed class PuloniaProfileSharedSettingsTarget : PuloniaSharedSettingsTarget
 {
-    /// <summary>被编辑的方案草稿（独立副本）。</summary>
+    /// <summary>Edited draft plan (stand-alone copy). </summary>
     public PuloniaSettingsProfile Draft { get; }
 
-    /// <summary>草稿被修改过。</summary>
+    /// <summary>Draft has been modified. </summary>
     public bool IsDirty { get; private set; }
 
-    /// <summary>草稿内容变化，供方案管理窗口刷新保存状态。</summary>
+    /// <summary>The content of the draft changes and the save status is refreshed in the plan management window. </summary>
     public event EventHandler? DraftChanged;
 
-    /// <summary>以方案草稿建立编辑对象。</summary>
+    /// <summary>Create an editing object with a draft plan. </summary>
     public PuloniaProfileSharedSettingsTarget(PuloniaSettingsProfile draft) => Draft = draft;
 
     /// <inheritdoc />
-    public override string Title => $"设置方案「{Draft.Name}」";
+    public override string Title => $"Setting plan「{Draft.Name}」";
 
     /// <inheritdoc />
-    public override string Description => "方案只保存设置过的项；挂到节点后，这些项从该节点开始向下传播，节点自己修改的项优先。";
+    public override string Description => "The scheme only saves the set items; after being attached to a node, these items are propagated downward from the node, and items modified by the node itself take priority.";
 
     /// <inheritdoc />
     public override bool ShowsInheritance => false;
@@ -46,9 +46,9 @@ public sealed class PuloniaProfileSharedSettingsTarget : PuloniaSharedSettingsTa
     public override IReadOnlyDictionary<string, PuloniaSharedSettingEffectiveValue> GetEffective()
         => PuloniaSettingCatalog.Definitions.ToDictionary(definition => definition.Key, definition =>
             Draft.Settings.TryGetValue(definition.Key, out var value)
-                ? new PuloniaSharedSettingEffectiveValue(value.DeepClone(), "已在方案中设置", PuloniaSharedSettingSourceKind.Own)
+                ? new PuloniaSharedSettingEffectiveValue(value.DeepClone(), "Already set in the plan", PuloniaSharedSettingSourceKind.Own)
                 : new PuloniaSharedSettingEffectiveValue(definition.DefaultValue.DeepClone(),
-                    "未设置，挂到节点后沿用上层设置", PuloniaSharedSettingSourceKind.Default),
+                    "Not set, the upper level settings will be used after hanging to the node.", PuloniaSharedSettingSourceKind.Default),
             StringComparer.Ordinal);
 
     /// <inheritdoc />
@@ -85,7 +85,7 @@ public sealed class PuloniaProfileSharedSettingsTarget : PuloniaSharedSettingsTa
         MarkChanged();
     }
 
-    /// <summary>用整份设置替换草稿内容，例如“从全局配置创建”。</summary>
+    /// <summary>Replace the draft content with the entire setting, such as "Create from global configuration". </summary>
     public void ReplaceAll(JObject settings)
     {
         PuloniaTaskValidator.ValidateSettings(settings, "profile/" + Draft.Id);
@@ -93,10 +93,10 @@ public sealed class PuloniaProfileSharedSettingsTarget : PuloniaSharedSettingsTa
         MarkChanged();
     }
 
-    /// <summary>草稿名称改变后刷新标题。</summary>
+    /// <summary>Refresh the title after the draft name is changed. </summary>
     public void NotifyRenamed() => MarkChanged();
 
-    /// <summary>标记草稿已修改并通知编辑器与管理窗口。</summary>
+    /// <summary> Marks the draft as modified and notifies the editor and management window. </summary>
     private void MarkChanged()
     {
         IsDirty = true;

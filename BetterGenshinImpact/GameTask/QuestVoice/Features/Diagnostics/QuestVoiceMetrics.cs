@@ -5,16 +5,16 @@ using System.Threading;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Diagnostics;
 
-/// <summary>本轮计数/总时长/最大时长；仅快照时分配，不记录对白或资产路径。</summary>
+/// <summary>Current round count/total duration/maximum duration; only allocated during snapshot, no dialogue or asset path is recorded. </summary>
 public sealed class QuestVoiceMetrics
 {
-    /// <summary>各阶段原子计数。</summary>
+    /// <summary>Atomic counting at each stage. </summary>
     private readonly long[] _counts = new long[Enum.GetValues<QuestVoiceMetric>().Length];
-    /// <summary>各阶段累计Stopwatch ticks。</summary>
+    /// <summary> Accumulated Stopwatch ticks in each stage. </summary>
     private readonly long[] _ticks = new long[Enum.GetValues<QuestVoiceMetric>().Length];
-    /// <summary>各阶段最大Stopwatch ticks。</summary>
+    /// <summary>Maximum Stopwatch ticks in each stage. </summary>
     private readonly long[] _maximum = new long[Enum.GetValues<QuestVoiceMetric>().Length];
-    /// <summary>记录一次阶段完成，elapsedTicks为0时只计数。</summary>
+    /// <summary>Record the completion of a stage, and only count when elapsedTicks is 0. </summary>
     public void Record(QuestVoiceMetric metric, long elapsedTicks = 0)
     {
         var index = (int)metric;
@@ -27,7 +27,7 @@ public sealed class QuestVoiceMetrics
             previous = observed;
         }
     }
-    /// <summary>低频近似时刻快照；停止排空后为最终值。</summary>
+    /// <summary> Low-frequency approximate time snapshot; the final value after stopping emptying. </summary>
     public IReadOnlyDictionary<QuestVoiceMetric, QuestVoiceMeasurement> Snapshot()
     {
         var result = new Dictionary<QuestVoiceMetric, QuestVoiceMeasurement>();
@@ -41,31 +41,31 @@ public sealed class QuestVoiceMetrics
         return result;
     }
 }
-/// <summary>Count为边界次数，时长单位毫秒，不代表GPU kernel时长。</summary>
+/// <summary>Count is the boundary number, the duration is in milliseconds, and does not represent the GPU kernel duration. </summary>
 public sealed record QuestVoiceMeasurement(long Count, double TotalMilliseconds, double MaximumMilliseconds);
-/// <summary>只测现有边界，不改变调度和推理参数。</summary>
+/// <summary>Only tests the existing boundaries and does not change the scheduling and inference parameters. </summary>
 public enum QuestVoiceMetric
 {
-    /// <summary>宿主成功捕获后发给配音的回调。</summary>
+    /// <summary>The callback sent by the host to the dubbing after successful capture. </summary>
     ReceivedFrame,
-    /// <summary>忙或未到采样间隔。</summary>
+    /// <summary>Busy or the sampling interval has not expired. </summary>
     FilteredFrame,
-    /// <summary>Tick内复制。</summary>
+    /// Copy within <summary>Tick. </summary>
     Clone,
-    /// <summary>后台BMP编码。</summary>
+    /// <summary>Background BMP encoding. </summary>
     Encode,
-    /// <summary>主界面/对白模板检查。</summary>
+    /// <summary>Main interface/dialogue template check. </summary>
     ExitEvidence,
-    /// <summary>场景和签名检查。</summary>
+    /// <summary>Scene and signature checking. </summary>
     Inspection,
-    /// <summary>OCR候选单槽等待。</summary>
+    /// <summary>OCR candidate single slot waiting. </summary>
     OcrQueue,
-    /// <summary>整批OCR。</summary>
+    /// <summary>Entire batch OCR. </summary>
     OcrBatch,
-    /// <summary>解码和裁剪前处理。</summary>
+    /// <summary>Decoding and pre-cropping processing. </summary>
     Preprocess,
-    /// <summary>全局 OCR 推理墙钟，包括等待全局推理锁、CPU 和执行提供程序调度。</summary>
+    /// <summary>Global OCR inference wall clock, including waiting for global inference lock, CPU and execution provider scheduling. </summary>
     NativeRun,
-    /// <summary>OCR 排队或推理期间的取消。</summary>
+    /// <summary>OCR Cancellation during queuing or inference. </summary>
     Cancelled
 }

@@ -7,95 +7,95 @@ using BetterGenshinImpact.Core.Script.Repositories;
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 可编辑、可持久化的任务树节点；运行状态不写入此模型。
+/// Editable, persistent task tree node; running status is not written to this model.
 /// </summary>
 public sealed class PuloniaTask
 {
     /// <summary>
-    /// 稳定节点 ID，重命名和移动节点时保持不变。
+    /// Stable node IDs that remain unchanged when renaming and moving nodes.
     /// </summary>
     [JsonProperty("id", Required = Required.Always)]
     public string Id { get; set; } = PuloniaId.NewTaskId();
 
     /// <summary>
-    /// 用户可见的任务名称。
+    /// User-visible task name.
     /// </summary>
     [JsonProperty("name", Required = Required.Always)]
-    public string Name { get; set; } = "新任务";
+    public string Name { get; set; } = "new tasks";
 
     /// <summary>
-    /// 唯一的类型判别字段，例如 group、pathing 或 builtin.mail。
+    /// A unique type-discriminating field, such as group, pathing, or builtin.mail.
     /// </summary>
     [JsonProperty("task_type", Required = Required.Always)]
     public string TaskType { get; set; } = "group";
 
     /// <summary>
-    /// 资源定位；不参与节点身份判定。
+    /// Resource location; does not participate in node identity determination.
     /// </summary>
     [JsonProperty("path")]
     public string? Path { get; set; }
 
-    /// <summary>远程资源的明确来源与已确认仓库版本；旧 path 引用继续兼容读取。</summary>
+    /// <summary>Explicit sources and confirmed repository versions of remote resources; old path references continue to be read-compatible. </summary>
     [JsonProperty("resource", NullValueHandling = NullValueHandling.Ignore)]
     public ScriptResourceReference? Resource { get; set; }
 
-    /// <summary>能力说明匹配使用的资源身份，远程来源包含仓库 ID。</summary>
+    /// <summary>The capability description matches the resource identity used, and the remote source contains the warehouse ID. </summary>
     [JsonIgnore]
     public string? ResourceKey => Resource?.ScopeKey ?? Path;
 
     /// <summary>
-    /// 创建或显式更新时固定的资源内容指纹；资源发生变化时拒绝静默执行。
+    /// Fixed resource content fingerprint when created or explicitly updated; refuses to execute silently when the resource changes.
     /// </summary>
     [JsonProperty("resource_version")]
     public string? ResourceVersion { get; set; }
 
     /// <summary>
-    /// 节点自身开关；关闭父组不修改子节点开关。
+    /// The node's own switch; closing the parent group does not modify the child node switch.
     /// </summary>
     [JsonProperty("is_enabled")]
     public bool IsEnabled { get; set; } = true;
 
     /// <summary>
-    /// 只属于本任务、不向下传播的任务参数；保留缺省、null、false、0 和集合的区别。分组保持空对象。
+    /// Task parameters that only belong to this task and are not propagated downward; retain the difference between default, null, false, 0 and set. Grouping holds empty objects.
     /// </summary>
     [JsonProperty("parameters", Required = Required.DisallowNull)]
     public JObject Parameters { get; set; } = new();
 
     /// <summary>
-    /// 本节点的共享设置覆盖：设置项 ID 到值的稀疏集合，任意节点可写，向下传播；空对象表示全部继承。
+    /// Shared setting coverage of this node: a sparse collection of setting item IDs to values, writable by any node, propagated downward; an empty object indicates all inheritance.
     /// </summary>
     [JsonProperty("settings", Required = Required.DisallowNull)]
     public JObject Settings { get; set; } = new();
 
     /// <summary>
-    /// 本节点使用的设置方案 ID；方案在设置链中先于本节点自身的 <see cref="Settings"/> 生效。
+    /// The setting scheme ID used by this node; the scheme takes effect before this node's own <see cref="Settings"/> in the setting chain.
     /// </summary>
     [JsonProperty("profile_id", NullValueHandling = NullValueHandling.Ignore)]
     public string? ProfileId { get; set; }
 
     /// <summary>
-    /// 子任务顺序即执行顺序，叶子任务必须为空。
+    /// The order of subtasks is the order of execution, and leaf tasks must be empty.
     /// </summary>
     [JsonProperty("children", Required = Required.DisallowNull)]
     public List<PuloniaTask> Children { get; set; } = [];
 
     /// <summary>
-    /// 分组完整执行子任务列表的次数；null 与 1 都表示只执行一次。
+    /// The number of times the group completes the execution of the subtask list; both null and 1 mean execution only once.
     /// </summary>
     [JsonProperty("repeat_count", NullValueHandling = NullValueHandling.Ignore)]
     public int? RepeatCount { get; set; }
 
     /// <summary>
-    /// 可继承的执行策略，未填写字段继续继承。
+    /// Inheritable execution strategy, inheritance will continue if the fields are not filled in.
     /// </summary>
     [JsonProperty("policy", Required = Required.DisallowNull)]
     public PuloniaTaskPolicy Policy { get; set; } = new();
 
     /// <summary>
-    /// 目录或计划引用的来源；引用与可编辑子任务互斥。
+    /// The source of a catalog or plan reference; references and editable subtasks are mutually exclusive.
     /// </summary>
     [JsonProperty("source")]
     public PuloniaTaskSource? Source { get; set; }
 
-    // 树视图展开状态不属于计划，存于编辑器的 plan-view-state.json。
+    // The tree view expanded state does not belong to the plan and is stored in the editor's plan-view-state.json.
 }

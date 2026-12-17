@@ -13,16 +13,16 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.ViewModel.SoloTaskSettings;
 
 /// <summary>
-/// 自动秘境任务的专属设置草稿；对应 auto_domain 的常用参数，沿用旧一条龙卡片布局。
-/// 秘境来源分为“跟随培养计划”和“指定秘境”，培养计划设置只在跟随培养计划时显示。
+/// A draft of the exclusive settings for the automatic secret mission; corresponding to the common parameters of auto_domain, the old one-stop card layout is used.
+/// The source of the secret realm is divided into "following the training plan" and "specified secret realm". The training plan settings are only displayed when following the training plan.
 /// </summary>
 public partial class AutoDomainSettingsViewModel : SoloTaskSettingsViewModel
 {
     /// <inheritdoc />
     /// <remarks>
-    /// 移涌活动秘境只在体力计划中生效，界面不提供编辑；列在这里使其在普通自动秘境节点中不显示为通用卡片，并保持原值。
-    /// 体力计划的子任务设置弹窗直接按 Schema 生成卡片，不受此影响。
-    /// 培养计划设置（training_guide_*、自定义培养目标）放在秘境来源下方，不再作为通用卡片显示。
+    /// The moving secret realm is only effective in the physical plan, and the interface does not provide editing; listing it here prevents it from being displayed as a general card in ordinary automatic secret realm nodes, and keeps the original value.
+    /// The subtask setting pop-up window of the physical plan directly generates cards according to Schema and is not affected by this.
+    /// Training plan settings (training_guide_*, custom training goals) are placed under the source of the secret realm and are no longer displayed as general cards.
     /// </remarks>
     public override string[] EditedParameterNames =>
     [
@@ -33,143 +33,143 @@ public partial class AutoDomainSettingsViewModel : SoloTaskSettingsViewModel
         TrainingGuideFallbackSundayKey, TrainingGuideLowArKey, TrainingGuideDiagnosticsKey, TrainingTargetsJsonKey
     ];
 
-    /// <summary>周日或限时秘境的奖励序号选项；与旧一条龙的下拉一致。</summary>
+    /// <summary>Reward serial number options for Sundays or limited-time secret realms; consistent with the old one-stop drop-down. </summary>
     public static readonly string[] SundayChoices = ["", "1", "2", "3"];
-    /// <summary>分解圣遗物的最高星级选项。</summary>
+    /// <summary>The highest star option for decomposing holy relics. </summary>
     public static readonly string[] ArtifactStarChoices = ["4", "3", "2", "1"];
 
-    /// <summary>参数键：是否自动计算今日刷取次数。</summary>
+    /// <summary>Parameter key: Whether to automatically calculate the number of brushes today. </summary>
     private const string TrainingGuideCalculateRunsKey = "training_guide_calculate_runs_enabled";
-    /// <summary>参数键：刷取偏好（0 适量，1 充分）。</summary>
+    /// <summary>Parameter key: Swipe preference (0 for moderate amount, 1 for full). </summary>
     private const string TrainingGuideRunPreferenceKey = "training_guide_run_preference";
-    /// <summary>参数键：合成收益预留率。</summary>
+    /// <summary>Parameter key: Synthetic revenue reservation rate. </summary>
     private const string TrainingGuideReservePercentKey = "training_guide_crafting_bonus_reserve_percent";
-    /// <summary>参数键：按领奖结果更新养成库存。</summary>
+    /// <summary>Parameter key: Update the development inventory according to the award results. </summary>
     private const string TrainingGuideRewardRecognitionKey = "training_guide_reward_recognition_enabled";
-    /// <summary>参数键：奖励识别失败时按固定预算继续。</summary>
+    /// <summary>Parameter key: Continue with a fixed budget when reward recognition fails. </summary>
     private const string TrainingGuideRewardFailureBudgetKey = "training_guide_reward_failure_budget_enabled";
-    /// <summary>参数键：备选秘境。</summary>
+    /// <summary>Parameter key: Alternative secret realm. </summary>
     private const string TrainingGuideFallbackDomainKey = "training_guide_fallback_domain_name";
-    /// <summary>参数键：备选秘境的周日或限时奖励序号。</summary>
+    /// <summary>Parameter key: Sunday or limited-time reward serial number of the alternative secret realm. </summary>
     private const string TrainingGuideFallbackSundayKey = "training_guide_fallback_sunday_selected_value";
-    /// <summary>参数键：低冒险等阶适配。</summary>
+    /// <summary>Parameter key: low adventure level adaptation. </summary>
     private const string TrainingGuideLowArKey = "training_guide_low_ar_adaptation_enabled";
-    /// <summary>参数键：培养计划详细诊断。</summary>
+    /// <summary>Parameter key: Detailed diagnosis of culture plan. </summary>
     private const string TrainingGuideDiagnosticsKey = "training_guide_diagnostics_enabled";
-    /// <summary>参数键：自定义培养目标 JSON。</summary>
+    /// <summary>Parameter key: Custom training target JSON. </summary>
     private const string TrainingTargetsJsonKey = "training_targets_json";
 
-    /// <summary>载入时的队伍名快照；与当前输入对比决定是否提交。</summary>
+    /// <summary>Snapshot of team name when loading; compare with current input to decide whether to submit. </summary>
     private readonly string _originalPartyName;
-    /// <summary>载入时的秘境名快照。</summary>
+    /// <summary>Snapshot of the secret realm name when loading. </summary>
     private readonly string _originalDomainName;
-    /// <summary>载入时的周日奖励序号快照。</summary>
+    /// <summary>Snapshot of Sunday reward serial number when loading. </summary>
     private readonly string _originalSundayValue;
-    /// <summary>载入时的战斗策略显示名快照（由 combat_strategy_path 换算）。</summary>
+    /// <summary>Snapshot of combat strategy display name when loading (converted by combat_strategy_path). </summary>
     private readonly string _originalStrategyName;
-    /// <summary>载入时的圣遗物星级快照。</summary>
+    /// <summary>Relic star rating snapshot when loading. </summary>
     private readonly string _originalMaxArtifactStar;
-    /// <summary>载入时的自动分解快照。</summary>
+    /// <summary>Auto-exploded snapshot on loading. </summary>
     private readonly bool _originalAutoArtifactSalvage;
-    /// <summary>载入时的奖励识别快照。</summary>
+    /// <summary>Snapshot of reward recognition on loading. </summary>
     private readonly bool _originalRewardRecognitionEnabled;
-    /// <summary>载入时的“自动计算今日刷取次数”快照。</summary>
+    /// <summary>Snapshot of "Automatically calculate the number of brushes today" when loading. </summary>
     private readonly bool _originalCalculateRuns;
-    /// <summary>载入时的刷取偏好快照，已归一化为 0 或 1。</summary>
+    /// <summary>Snapshot of brush preferences on load, normalized to 0 or 1. </summary>
     private readonly int _originalRunPreference;
-    /// <summary>载入时的合成收益预留率快照，已限制在 0～20。</summary>
+    /// <summary>The synthetic revenue reservation rate snapshot when loading has been limited to 0~20. </summary>
     private readonly int _originalReservePercent;
-    /// <summary>载入时的“按领奖结果更新养成库存”快照。</summary>
+    /// <summary>Snapshot of "Update development inventory according to prize collection results" when loading. </summary>
     private readonly bool _originalGuideRewardRecognition;
-    /// <summary>载入时的“识别失败时按固定预算继续”快照。</summary>
+    /// <summary>Snapshot of "Continue with fixed budget on recognition failure" when loading. </summary>
     private readonly bool _originalRewardFailureBudget;
-    /// <summary>载入时的备选秘境快照。</summary>
+    /// <summary>Alternative secret realm snapshot when loading. </summary>
     private readonly string _originalFallbackDomainName;
-    /// <summary>载入时的备选秘境奖励序号快照。</summary>
+    /// <summary>A snapshot of the alternative secret realm reward serial number when loading. </summary>
     private readonly string _originalFallbackSundayValue;
-    /// <summary>载入时的低冒险等阶适配快照。</summary>
+    /// <summary> Low adventure level adaptation snapshot when loading. </summary>
     private readonly bool _originalLowArAdaptation;
-    /// <summary>载入时的培养计划详细诊断快照。</summary>
+    /// <summary>Detailed diagnostic snapshot of the culture plan upon loading. </summary>
     private readonly bool _originalDiagnostics;
-    /// <summary>载入时的自定义培养目标快照；null 显示为空文本。</summary>
+    /// <summary>Custom culture target snapshot when loading; null displays empty text. </summary>
     private readonly string _originalTrainingTargetsJson;
 
-    // 策略目录与当前值显示由统一的 CombatStrategyPicker 负责。
+    // The unified CombatStrategyPicker is responsible for the strategy directory and current value display.
 
-    /// <summary>进入秘境切换的队伍名称，留空不切换。</summary>
+    /// <summary>The name of the team to switch into the secret realm, leave it blank and not switch. </summary>
     [ObservableProperty] private string _partyName;
-    /// <summary>刷取的秘境名称；跟随培养计划时为提升指南选项值。</summary>
+    /// <summary>The name of the secret realm to be brushed; when following the training plan, it is used to improve the guide option value. </summary>
     [ObservableProperty] private string _domainName;
-    /// <summary>周日或限时秘境的奖励序号。</summary>
+    /// <summary>Reward serial number for Sunday or limited-time secret realm. </summary>
     [ObservableProperty] private string _sundayValue;
-    /// <summary>本任务使用的战斗策略名称；保存时写入 combat_strategy_path。</summary>
+    /// <summary>The name of the combat strategy used in this mission; write combat_strategy_path when saving. </summary>
     [ObservableProperty] private string _strategyName;
-    /// <summary>结束后是否自动分解圣遗物。</summary>
+    /// <summary>Whether the holy relics will be automatically decomposed after the end. </summary>
     [ObservableProperty] private bool _autoArtifactSalvage;
-    /// <summary>分解圣遗物的最高星级。</summary>
+    /// <summary>The highest star rating for decomposing holy relics. </summary>
     [ObservableProperty] private string _maxArtifactStar;
-    /// <summary>是否启用奖励名称识别。</summary>
+    /// <summary>Whether to enable reward name recognition. </summary>
     [ObservableProperty] private bool _rewardRecognitionEnabled;
 
-    /// <summary>是否自动计算今日刷取次数；关闭时只刷提升指南中的第一个秘境。</summary>
+    /// <summary>Whether to automatically calculate the number of brushes today; when turned off, only the first secret realm in the upgrade guide will be brushed. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsTrainingGuidePlanning))]
     private bool _trainingGuideCalculateRunsEnabled;
-    /// <summary>刷取偏好：0 适量刷取，1 充分刷取。</summary>
+    /// <summary>Swipe preference: 0 for moderate swiping, 1 for full swiping. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsTrainingGuideReservePercentEditable))]
     private int _trainingGuideRunPreference;
-    /// <summary>合成收益预留率（%），范围 0～20。</summary>
+    /// <summary>Synthetic income reservation rate (%), range 0~20. </summary>
     [ObservableProperty] private int _trainingGuideCraftingBonusReservePercent;
-    /// <summary>是否按领奖结果更新养成库存。</summary>
+    /// <summary>Whether to update the development inventory according to the award results. </summary>
     [ObservableProperty] private bool _trainingGuideRewardRecognitionEnabled;
-    /// <summary>奖励识别失败时是否按固定预算继续。</summary>
+    /// <summary>Whether to continue with a fixed budget when reward identification fails. </summary>
     [ObservableProperty] private bool _trainingGuideRewardFailureBudgetEnabled;
-    /// <summary>养成需求完成或无可刷秘境时刷取的备选秘境；空为不刷。</summary>
+    /// <summary>An alternative secret realm to be obtained when the development requirements are completed or there is no secret realm to be refreshed; empty means not to refresh. </summary>
     [ObservableProperty] private string _trainingGuideFallbackDomainName;
-    /// <summary>备选秘境的周日或限时奖励序号。</summary>
+    /// <summary>The Sunday or limited-time reward serial number of the alternative secret realm. </summary>
     [ObservableProperty] private string _trainingGuideFallbackSundayValue;
-    /// <summary>是否启用低冒险等阶适配。</summary>
+    /// <summary>Whether to enable low adventure level adaptation. </summary>
     [ObservableProperty] private bool _trainingGuideLowArAdaptationEnabled;
-    /// <summary>是否保存培养计划详细诊断。</summary>
+    /// <summary>Whether to save the detailed diagnosis of the culture plan. </summary>
     [ObservableProperty] private bool _trainingGuideDiagnosticsEnabled;
-    /// <summary>自定义培养目标 JSON；留空表示使用游戏内养成计划的需求。</summary>
+    /// <summary>Customized training target JSON; leaving blank indicates the need to use the in-game training plan. </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsTrainingGuidePlanning))]
     private string _trainingTargetsJson;
 
-    /// <summary>载入时的树脂设置副本，格式错误时以能力默认值作为比较基准。</summary>
+    /// <summary>A copy of the resin settings when loading. If the format is incorrect, the default value of the capability will be used as the basis for comparison. </summary>
     private readonly ResinUsage _originalResin;
-    /// <summary>只编辑当前参数草稿的树脂入口。</summary>
+    /// <summary>Only edit the resin entry of the current parameter draft. </summary>
     public ResinUsageEntryViewModel Resin { get; }
 
-    /// <summary>秘境来源：跟随培养计划或指定秘境，读写 <see cref="DomainName"/>。</summary>
+    /// <summary>Secret realm source: following the training plan or designated secret realm, reading and writing <see cref="DomainName"/>. </summary>
     public DomainSourceViewModel DomainSource { get; }
 
     /// <summary>
-    /// 是否按培养计划规划次数：开启自动计算，或填写了自定义培养目标（与任务的规划条件一致）。
-    /// 刷取偏好、合成预留、库存更新、备选秘境与诊断只在规划时生效。
+    /// Whether to plan the number of times according to the training plan: turn on automatic calculation, or fill in the custom training target (consistent with the planning conditions of the task).
+    /// Refresh preferences, synthesis reservations, inventory updates, alternative secrets, and diagnostics only take effect during planning.
     /// </summary>
     public bool IsTrainingGuidePlanning => TrainingGuideCalculateRunsEnabled || !string.IsNullOrWhiteSpace(TrainingTargetsJson);
 
-    /// <summary>合成收益预留率是否可编辑：充分刷取时任务固定按 0% 计算。</summary>
+    /// <summary>Whether the synthetic income reservation rate is editable: when the task is fully refreshed, the task is calculated as 0%. </summary>
     public bool IsTrainingGuideReservePercentEditable => TrainingGuideRunPreference == 0;
 
-    /// <summary>从当前有效参数读取全部字段。</summary>
-    /// <param name="original">当前有效参数快照。</param>
+    /// <summary>Read all fields from the currently valid parameters. </summary>
+    /// <param name="original">Snapshot of current valid parameters. </param>
     public AutoDomainSettingsViewModel(JObject original) : this(original, null) { }
 
-    /// <summary>通过 DI 注入可选弹窗服务；隔离容器未注册时仍能显示草稿。</summary>
+    /// <summary>Inject optional pop-up service through DI; drafts can still be displayed when the isolated container is not registered. </summary>
     [ActivatorUtilitiesConstructor]
     public AutoDomainSettingsViewModel(JObject original, IResinSettingsDialogs? dialogs = null) : base(original)
     {
         _originalResin = ResinUsageViewModelSupport.Read(Original["resin_usage"], AutoDomainTask.ResinCapability);
-        Resin = new("自动秘境", AutoDomainTask.ResinCapability, _originalResin, dialogs);
+        Resin = new("Auto Domain", AutoDomainTask.ResinCapability, _originalResin, dialogs);
         TrackEdits([Resin]);
         _originalPartyName = ReadString(Original, "party_name");
         _originalDomainName = ReadString(Original, "domain_name");
         _originalSundayValue = ReadString(Original, "sunday_selected_value");
-        // 默认参数里的策略可能是绝对路径，界面统一显示为策略名
+        // The strategy in the default parameters may be an absolute path, and the interface will uniformly display it as the strategy name.
         _originalStrategyName = ToStrategyName(ReadString(Original, "combat_strategy_path"));
         _originalMaxArtifactStar = ReadString(Original, "max_artifact_star");
         _originalAutoArtifactSalvage = ReadBool(Original, "auto_artifact_salvage");
@@ -182,7 +182,7 @@ public partial class AutoDomainSettingsViewModel : SoloTaskSettingsViewModel
         _autoArtifactSalvage = _originalAutoArtifactSalvage;
         _rewardRecognitionEnabled = _originalRewardRecognitionEnabled;
 
-        // 培养计划设置：缺失时按独立任务页的默认值显示，取值范围与任务参数一致
+        // Training plan settings: If missing, it will be displayed according to the default value of the independent task page, and the value range is consistent with the task parameters.
         _originalCalculateRuns = ReadBool(Original, TrainingGuideCalculateRunsKey, true);
         _originalRunPreference = ReadInt(Original, TrainingGuideRunPreferenceKey) == 1 ? 1 : 0;
         _originalReservePercent = Math.Clamp(ReadInt(Original, TrainingGuideReservePercentKey, 7), 0, 20);
@@ -204,30 +204,30 @@ public partial class AutoDomainSettingsViewModel : SoloTaskSettingsViewModel
         _trainingGuideDiagnosticsEnabled = _originalDiagnostics;
         _trainingTargetsJson = _originalTrainingTargetsJson;
 
-        // 秘境来源只拆分界面选项，跟随培养计划仍保存为 domain_name 的提升指南选项值
+        // The source of the secret realm only splits the interface options, and the following training plan is still saved as the improvement guide option value of domain_name
         DomainSource = new DomainSourceViewModel(() => DomainName, value => DomainName = value);
     }
 
-    /// <summary>秘境名变化（选择、清空或切换来源）后刷新秘境来源。</summary>
-    /// <param name="value">新的秘境名。</param>
+    /// <summary>The source of the secret realm is refreshed after the secret realm name changes (select, clear or switch sources). </summary>
+    /// <param name="value">New secret realm name. </param>
     partial void OnDomainNameChanged(string value) => DomainSource.Refresh();
 
-    /// <summary>收集全部卡片输入的真实变化。</summary>
-    /// <param name="changes">接收变化的对象。</param>
-    /// <exception cref="FormatException">自定义培养目标不是有效的目标列表。</exception>
+    /// <summary>Collect the real changes of all card inputs. </summary>
+    /// <param name="changes">Receive the changed object. </param>
+    /// <exception cref="FormatException">Custom training goal is not a valid goal list. </exception>
     public override void CollectChanges(JObject changes)
     {
         if (Resin.Value != _originalResin) changes["resin_usage"] = JObject.Parse(SoloTaskJson.Serialize(Resin.Value));
         WriteString(changes, "party_name", _originalPartyName, PartyName);
         WriteString(changes, "domain_name", _originalDomainName, DomainName);
         WriteString(changes, "sunday_selected_value", _originalSundayValue, SundayValue);
-        // 任务接受策略名或路径；修改时写入策略名，便于跨机器使用
+        // The task accepts policy name or path; write the policy name when modifying to facilitate cross-machine use.
         WriteString(changes, "combat_strategy_path", _originalStrategyName, StrategyName);
         WriteBool(changes, "auto_artifact_salvage", _originalAutoArtifactSalvage, AutoArtifactSalvage);
         WriteString(changes, "max_artifact_star", _originalMaxArtifactStar, MaxArtifactStar);
         WriteBool(changes, "reward_recognition_enabled", _originalRewardRecognitionEnabled, RewardRecognitionEnabled);
 
-        // 培养计划设置
+        // Training plan settings
         WriteBool(changes, TrainingGuideCalculateRunsKey, _originalCalculateRuns, TrainingGuideCalculateRunsEnabled);
         WriteInt(changes, TrainingGuideRunPreferenceKey, _originalRunPreference, TrainingGuideRunPreference == 1 ? 1 : 0);
         WriteInt(changes, TrainingGuideReservePercentKey, _originalReservePercent, Math.Clamp(TrainingGuideCraftingBonusReservePercent, 0, 20));
@@ -241,10 +241,10 @@ public partial class AutoDomainSettingsViewModel : SoloTaskSettingsViewModel
     }
 
     /// <summary>
-    /// 自定义培养目标变化时写入：留空保存为 null（使用游戏内养成计划），否则按任务的解析规则校验后保存。
+    /// Write when the custom training goal changes: leave it blank and save it as null (use the in-game development plan), otherwise save it after verification according to the task's parsing rules.
     /// </summary>
-    /// <param name="changes">接收变化的对象。</param>
-    /// <exception cref="FormatException">目标列表格式错误。</exception>
+    /// <param name="changes">Receive the changed object. </param>
+    /// <exception cref="FormatException">The target list format is wrong. </exception>
     private void CollectTrainingTargets(JObject changes)
     {
         var json = (TrainingTargetsJson ?? string.Empty).Trim();
@@ -261,7 +261,7 @@ public partial class AutoDomainSettingsViewModel : SoloTaskSettingsViewModel
         }
         catch (Exception e) when (e is ArgumentException or Newtonsoft.Json.JsonException)
         {
-            throw new FormatException($"自定义培养目标无效：{e.Message}", e);
+            throw new FormatException($"Invalid custom training goal: {e.Message}", e);
         }
 
         changes[TrainingTargetsJsonKey] = json;

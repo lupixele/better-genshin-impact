@@ -56,8 +56,8 @@ public partial class ChildSessionWindow : FluentWindow
         }
 
         var result = ThemedMessageBox.Show(
-            "关闭会断开 RDP 并注销桌面分身，其中所有正在运行的软件都会被关闭，未保存的数据会丢失。是否继续？",
-            "关闭 BetterGI 桌面分身",
+            "Shutting down disconnects RDP and logs off the desktop clone, in which all running software is closed and unsaved data is lost. Continue?",
+            "Close BetterGI desktop clone",
             MessageBoxButton.YesNo,
             ThemedMessageBox.MessageBoxIcon.Warning,
             MessageBoxResult.No,

@@ -5,13 +5,13 @@ using System.Threading;
 namespace BetterGenshinImpact.Core.Mask;
 
 /// <summary>
-/// 遮罩窗口绘制入口（业务侧）。
-/// 线程安全，所有方法只写数据并立即返回，不等待 UI；何时重绘由遮罩窗口自行决定。
+/// Mask window drawing entrance (business side).
+/// Thread-safe, all methods only write data and return immediately, without waiting for the UI; when to redraw is decided by the mask window.
 /// </summary>
 public interface IMaskWindowDrawingBoard
 {
     /// <summary>
-    /// 整组替换。shapes 为 null 或空时等价于 <see cref="Clear"/>；内容与当前相同则不做任何事
+    /// Whole set replacement. Equivalent to <see cref="Clear"/> when shapes is null or empty; does nothing if the content is the same as the current one
     /// </summary>
     void Set(MaskWindowDrawingGroup group, IReadOnlyList<MaskWindowDrawingShape>? shapes);
 
@@ -28,7 +28,7 @@ public static class MaskWindowDrawingBoardExtensions
     }
 
     /// <summary>
-    /// 返回一个作用域，Dispose 时清除该分组。用于"任务期间显示、结束即清"
+    /// Returns a scope and clears the group when Dispose. Used for "display during the task and clear after completion"
     /// </summary>
     public static IDisposable Scope(this IMaskWindowDrawingBoard board, MaskWindowDrawingGroup group)
     {

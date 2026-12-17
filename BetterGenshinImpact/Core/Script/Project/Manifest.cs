@@ -25,8 +25,8 @@ public class Manifest
     public string SettingsUi { get; set; } = string.Empty;
 
     /// <summary>
-    /// 脚本作者自己实现的 HTML 设置页入口（manifest 中的 settings_html），相对项目根目录；为空表示没有 HTML 设置页。
-    /// 路径只在打开设置和仓库确认添加时校验，不影响脚本运行。
+    /// The HTML settings page entry (settings_html in the manifest) implemented by the script author, relative to the project root directory; empty means there is no HTML settings page.
+    /// The path is only verified when opening the settings and confirming the addition of the warehouse, and does not affect the script running.
     /// </summary>
     public string SettingsHtml { get; set; } = string.Empty;
 
@@ -63,10 +63,10 @@ public class Manifest
             throw new FileNotFoundException("main js file not found.");
         }
 
-        // 比较版本号大小 BgiVersion
+        // Compare version numbers BgiVersion
         if (!string.IsNullOrWhiteSpace(BgiVersion) && Global.IsNewVersion(BgiVersion))
         {
-            TaskControl.Logger.LogError("脚本 {Name} 版本号要求 {BgiVersion} 大于当前 BetterGI 版本号 {CurrentVersion} ， 脚本可能无法正常工作，请更新 BetterGI 版本！", Name, BgiVersion, Global.Version);
+            TaskControl.Logger.LogError("The script {Name} version number requirement {BgiVersion} is greater than the current BetterGI version number {CurrentVersion}. The script may not work properly. Please update the BetterGI version!", Name, BgiVersion, Global.Version);
         }
     }
 

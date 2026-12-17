@@ -27,7 +27,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
 {
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(5);
     /// <summary>
-    /// 等待子实例接受一步下发的上限：子实例要读取计划、固定快照（含资源指纹）并入队后才响应，比普通请求慢。
+    /// The upper limit of waiting for the sub-instance to accept one-step delivery: the sub-instance must read the plan, fixed snapshot (including resource fingerprint) and merge it into the queue before responding, which is slower than ordinary requests.
     /// </summary>
     private static readonly TimeSpan PuloniaSubmitTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan ReconnectDelay = TimeSpan.FromSeconds(1);
@@ -38,11 +38,11 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
     private readonly InstanceRequestHandler _requestHandler;
     private readonly RelativeMouseMessageHandler _relativeMouseMessageHandler;
     /// <summary>
-    /// 当前进程独立任务的运行状态与启动停止入口。
+    /// The running status and start-stop entry of the independent task of the current process.
     /// </summary>
     private readonly SoloTaskExecutionService _soloTaskExecutionService;
     /// <summary>
-    /// 根实例缓存的在线子实例独立任务状态，键为子实例进程标识。
+    /// The root instance caches the online sub-instance independent task status, and the key is the sub-instance process ID.
     /// </summary>
     private readonly ConcurrentDictionary<int, SoloTaskStatusSnapshot> _remoteSoloTaskStatuses = new();
     private readonly CancellationTokenSource _lifetimeCancellationTokenSource = new();
@@ -79,7 +79,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
             _relativeMouseMessageHandler.SetGameMouseModeEnabled(
                 configService.Get().ChildSessionConfig.GameMouseModeEnabled);
         }
-        // Pulonia 一步下发的子实例宿主与主实例客户端依赖 Pulonia 服务，收到请求时才从容器取得，避免构造期循环依赖
+        // The sub-instance host and main instance client delivered by Pulonia in one step depend on the Pulonia service. They are obtained from the container only when a request is received, avoiding cyclic dependencies during the construction period.
         var puloniaRunMessageHandler = new PuloniaRunMessageHandler(
             Context,
             serviceProvider.GetRequiredService<PuloniaRunDispatchHost>,
@@ -115,12 +115,12 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
         }
         catch (TimeoutException exception)
         {
-            // 子实例可能随后仍接受了运行，它的状态上报会让主实例重新得知
+            // The child instance may still accept the operation later, and its status report will let the main instance know again
             throw new InvalidOperationException(
-                $"子实例在 {PuloniaSubmitTimeout.TotalSeconds:0} 秒内没有响应；如果它随后开始运行，状态会在这里显示。", exception);
+                $"The child instance has not responded for {PuloniaSubmitTimeout.TotalSeconds:0} seconds; if it then starts running, the status will be displayed here.", exception);
         }
         return response.Data?.ToObject<PuloniaRunSubmitResponse>(InstanceIpcProtocol.Serializer)
-               ?? throw new InvalidDataException("子实例返回的下发结果为空。");
+               ?? throw new InvalidDataException("The delivery result returned by the sub-instance is empty.");
     }
 
     /// <inheritdoc />
@@ -141,25 +141,25 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
     }
 
     /// <summary>
-    /// 主实例向指定子实例发送 Pulonia 一步下发请求，并校验响应成功。
+    /// The master instance sends a Pulonia one-step delivery request to the specified sub-instance and verifies that the response is successful.
     /// </summary>
-    /// <param name="endpoint">在线子实例</param>
-    /// <param name="operation">操作名</param>
-    /// <param name="data">请求数据</param>
-    /// <param name="timeout">等待响应的上限</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>成功的响应信封</returns>
-    /// <exception cref="InvalidOperationException">当前不是主实例、目标不在线或目标拒绝</exception>
+    /// <param name="endpoint">Online sub-instance</param>
+    /// <param name="operation">Operation name</param>
+    /// <param name="data">Request data</param>
+    /// <param name="timeout">The upper limit of waiting response</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Successful response envelope</returns>
+    /// <exception cref="InvalidOperationException"> is not currently the master instance, the target is not online, or the target is rejected </exception>
     private async Task<InstanceIpcEnvelope> SendPuloniaRequestToChildAsync(InstanceEndpoint endpoint, string operation,
         object data, TimeSpan timeout, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(endpoint);
         if (!Context.IsRoot)
         {
-            throw new InvalidOperationException("只有主实例可以向子实例下发 Pulonia 运行。");
+            throw new InvalidOperationException("Only the master instance can deliver Pulonia operations to sub-instances.");
         }
 
-        // 按端点重新解析当前有效连接；子实例重启后旧端点不再匹配
+        // Re-resolve currently valid connections by endpoint; old endpoints no longer match after child instance restarts
         var target = GetRequiredChildConnection(endpoint);
         var response = await target.Connection.SendRequestAsync(operation, data, timeout, ct)
             .ConfigureAwait(false);
@@ -168,9 +168,9 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
     }
 
     /// <summary>
-    /// 安全通知子实例断开，订阅方异常不影响连接清理
+    /// Security notification sub-instance disconnection, subscriber exception does not affect connection cleanup
     /// </summary>
-    /// <param name="endpoint">断开的子实例登记时的端点</param>
+    /// <param name="endpoint">Endpoint </param> when the disconnected child instance is registered
     private void RaiseChildInstanceDisconnected(InstanceEndpoint endpoint)
     {
         try
@@ -179,12 +179,12 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
         }
         catch (Exception exception)
         {
-            _logger.LogWarning(exception, "通知子实例断开失败");
+            _logger.LogWarning(exception, "Notify child instance of failure to disconnect");
         }
     }
 
     /// <summary>
-    /// 安全通知已登记到根实例，订阅方异常不影响连接流程
+    /// The security notification has been registered to the root instance, and subscriber exceptions will not affect the connection process.
     /// </summary>
     private void RaiseRootConnected()
     {
@@ -194,18 +194,18 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
         }
         catch (Exception exception)
         {
-            _logger.LogWarning(exception, "通知根实例连接登记失败");
+            _logger.LogWarning(exception, "Notify the root instance that connection registration failed");
         }
     }
 
     /// <summary>
-    /// 主实例中的在线子实例集合发生变化时触发。
-    /// 事件可能从命名管道后台线程触发，UI 订阅方需要自行切换到 UI 线程。
+    /// Triggered when the collection of online child instances in the main instance changes.
+    /// Events may be triggered from the named pipe background thread, and UI subscribers need to switch to the UI thread themselves.
     /// </summary>
     public event EventHandler? ConnectedInstancesChanged;
 
     /// <summary>
-    /// 本实例或任一在线子实例的独立任务状态发生变化时触发。
+    /// Triggered when the independent task status of this instance or any of its online sub-instances changes.
     /// </summary>
     public event EventHandler? SoloTaskStatusesChanged;
 
@@ -222,7 +222,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
     }
 
     /// <summary>
-    /// 返回当前界面允许管理的实例列表。只有主实例会列出在线子实例。
+    /// Returns the list of instances allowed to be managed by the current interface. Only the master instance will list online child instances.
     /// </summary>
     public InstanceEndpoint[] GetSoloTaskTargets()
     {
@@ -235,7 +235,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
     }
 
     /// <summary>
-    /// 返回指定实例最近一次同步到本进程的独立任务状态。
+    /// Returns the latest independent task status of the specified instance synchronized to this process.
     /// </summary>
     public SoloTaskStatusSnapshot GetSoloTaskStatus(InstanceEndpoint endpoint)
     {
@@ -251,7 +251,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
     }
 
     /// <summary>
-    /// 主动查询指定实例的真实独立任务状态；用于请求超时后校正本地缓存。
+    /// Actively query the real independent task status of the specified instance; used to correct the local cache after the request times out.
     /// </summary>
     public async Task<SoloTaskStatusSnapshot> RefreshSoloTaskStatusAsync(
         InstanceEndpoint endpoint,
@@ -265,7 +265,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
 
         if (!Context.IsRoot)
         {
-            throw new InvalidOperationException("只有主实例可以查询其他实例中的独立任务。");
+            throw new InvalidOperationException("Only the master instance can query independent tasks in other instances.");
         }
 
         var target = GetRequiredChildConnection(endpoint);
@@ -276,13 +276,13 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
             cancellationToken).ConfigureAwait(false);
         EnsureSuccessfulResponse(response);
         var status = response.Data?.ToObject<SoloTaskStatusSnapshot>(InstanceIpcProtocol.Serializer)
-                     ?? throw new InvalidDataException("目标实例返回的独立任务状态为空。");
+                     ?? throw new InvalidDataException("The standalone task status returned by the target instance is empty.");
         UpdateRemoteSoloTaskStatus(endpoint, status);
         return status;
     }
 
     /// <summary>
-    /// 在指定实例启动独立任务；远程实例只接受主实例转发。
+    /// Start an independent task on the specified instance; the remote instance only accepts forwarding from the main instance.
     /// </summary>
     public async Task<SoloTaskOperationResponse> StartSoloTaskAsync(
         InstanceEndpoint endpoint,
@@ -298,7 +298,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
 
         if (!Context.IsRoot)
         {
-            throw new InvalidOperationException("只有主实例可以控制其他实例中的独立任务。");
+            throw new InvalidOperationException("Only the master instance can control independent tasks in other instances.");
         }
 
         var target = GetRequiredChildConnection(endpoint);
@@ -309,13 +309,13 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
             cancellationToken).ConfigureAwait(false);
         EnsureSuccessfulResponse(response);
         var operation = response.Data?.ToObject<SoloTaskOperationResponse>(InstanceIpcProtocol.Serializer)
-                        ?? throw new InvalidDataException("目标实例返回的独立任务启动结果为空。");
+                        ?? throw new InvalidDataException("The independent task startup result returned by the target instance is empty.");
         UpdateRemoteSoloTaskStatus(endpoint, operation.Status);
         return operation;
     }
 
     /// <summary>
-    /// 停止指定实例中运行标识匹配的独立任务。
+    /// Stops independent tasks with matching IDs from running on the specified instance.
     /// </summary>
     public async Task<SoloTaskOperationResponse> StopSoloTaskAsync(
         InstanceEndpoint endpoint,
@@ -331,7 +331,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
 
         if (!Context.IsRoot)
         {
-            throw new InvalidOperationException("只有主实例可以控制其他实例中的独立任务。");
+            throw new InvalidOperationException("Only the master instance can control independent tasks in other instances.");
         }
 
         var target = GetRequiredChildConnection(endpoint);
@@ -342,14 +342,14 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
             cancellationToken).ConfigureAwait(false);
         EnsureSuccessfulResponse(response);
         var operation = response.Data?.ToObject<SoloTaskOperationResponse>(InstanceIpcProtocol.Serializer)
-                        ?? throw new InvalidDataException("目标实例返回的独立任务停止结果为空。");
+                        ?? throw new InvalidDataException("The independent task stop result returned by the target instance is empty.");
         UpdateRemoteSoloTaskStatus(endpoint, operation.Status);
         return operation;
     }
 
     /// <summary>
-    /// 获取主实例当前已完成 IPC 登记的在线子实例快照。
-    /// 桌面分身优先显示，云原神实例按名称排序。
+    /// Obtain a snapshot of the online sub-instance of the main instance that has completed IPC registration.
+    /// Desktop clones are displayed first, and Yuanshen instances are sorted by name.
     /// </summary>
     public InstanceEndpoint[] GetConnectedChildInstances()
     {
@@ -368,7 +368,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
     }
 
     /// <summary>
-    /// 检查主实例当前是否仍连接着 WebView2 网页版实例。
+    /// Check that the master instance is still connected to the WebView2 web version instance.
     /// </summary>
     public bool HasConnectedWebViewInstance()
     {
@@ -377,10 +377,10 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
     }
 
     /// <summary>
-    /// 请求主实例当前连接的指定子实例显示并激活自身主窗口。
+    /// Requests the specified sub-instance currently connected to the main instance to display and activate its own main window.
     /// </summary>
-    /// <param name="endpoint">需要激活的在线子实例。</param>
-    /// <param name="cancellationToken">取消等待 IPC 响应的令牌。</param>
+    /// <param name="endpoint">An online sub-instance that requires activation. </param>
+    /// <param name="cancellationToken">Cancel token waiting for IPC response. </param>
     public async Task ActivateChildInstanceAsync(
         InstanceEndpoint endpoint,
         CancellationToken cancellationToken = default)
@@ -388,7 +388,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
         ArgumentNullException.ThrowIfNull(endpoint);
         if (Context.InstanceType != BetterGiInstanceType.Primary)
         {
-            throw new InvalidOperationException("只有主实例可以激活子实例。");
+            throw new InvalidOperationException("Only the master instance can activate child instances.");
         }
 
         var target = GetRequiredChildConnection(endpoint);
@@ -401,10 +401,10 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
     }
 
     /// <summary>
-    /// 请求主实例当前连接的指定子实例正常退出。
+    /// Requests the specified sub-instance currently connected to the main instance to exit normally.
     /// </summary>
-    /// <param name="endpoint">需要关闭的在线子实例。</param>
-    /// <param name="cancellationToken">取消等待 IPC 响应的令牌。</param>
+    /// <param name="endpoint">Online sub-instances that need to be shut down. </param>
+    /// <param name="cancellationToken">Cancel token waiting for IPC response. </param>
     public async Task CloseChildInstanceAsync(
         InstanceEndpoint endpoint,
         CancellationToken cancellationToken = default)
@@ -412,7 +412,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
         ArgumentNullException.ThrowIfNull(endpoint);
         if (Context.InstanceType != BetterGiInstanceType.Primary)
         {
-            throw new InvalidOperationException("只有主实例可以关闭子实例。");
+            throw new InvalidOperationException("Only the master instance can shut down child instances.");
         }
 
         var target = GetRequiredChildConnection(endpoint);
@@ -425,7 +425,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
     }
 
     /// <summary>
-    /// 按标题栏展示规则为在线子实例生成稳定顺序。
+    /// Generate a stable order for online sub-instances according to title bar display rules.
     /// </summary>
     internal static InstanceEndpoint[] OrderConnectedChildInstances(
         IEnumerable<InstanceEndpoint> endpoints)
@@ -441,7 +441,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
     }
 
     /// <summary>
-    /// 根据端点标识重新解析当前有效连接，避免对已经被替换的旧连接执行操作。
+    /// Reparse the currently valid connection based on the endpoint identifier to avoid performing operations on old connections that have been replaced.
     /// </summary>
     private RegisteredInstanceConnection GetRequiredChildConnection(InstanceEndpoint endpoint)
     {
@@ -459,7 +459,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
                         endpoint.ProcessId,
                         out var webView)
                          && webView.Endpoint.WindowsSessionId == endpoint.WindowsSessionId => webView,
-                _ => throw new InvalidOperationException("目标子实例当前不在线。")
+                _ => throw new InvalidOperationException("The target child instance is currently offline.")
             };
         }
     }
@@ -470,7 +470,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
         {
             var firstServer = _bootstrap.TakeFirstServer()
                               ?? throw new InvalidOperationException(
-                                  "根实例未取得首个命名管道服务端。");
+                                  "The root instance did not obtain the first named pipe server.");
             _acceptLoopTask = AcceptLoopAsync(
                 firstServer,
                 _lifetimeCancellationTokenSource.Token);
@@ -483,7 +483,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
         }
 
         _logger.LogInformation(
-            "实例 IPC v2 已启动：{InstanceType}，进程 {ProcessId}，Session {SessionId}，根管道 {PipeName}",
+            "Instance IPC v2 started: {InstanceType}, Process {ProcessId}, Session {SessionId}, Root Pipe {PipeName}",
             Context.InstanceType,
             Context.ProcessId,
             Context.WindowsSessionId,
@@ -580,11 +580,11 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
     {
         if (string.IsNullOrWhiteSpace(operation))
         {
-            throw new ArgumentException("WebView 操作名称不能为空。", nameof(operation));
+            throw new ArgumentException("WebView action name cannot be empty.", nameof(operation));
         }
         if (Context.InstanceType == BetterGiInstanceType.WebView)
         {
-            throw new InvalidOperationException("WebView 不能向其他 WebView 发送消息。");
+            throw new InvalidOperationException("WebView cannot send messages to other WebViews.");
         }
 
         if (Context.InstanceType == BetterGiInstanceType.Primary)
@@ -594,7 +594,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
                     out var target))
             {
                 throw new InvalidOperationException(
-                    $"WebView 进程 {targetProcessId} 当前不在线。");
+                    $"WebView process {targetProcessId} is currently offline.");
             }
 
             var targetResponse = await target.Connection.SendRequestAsync(
@@ -700,14 +700,14 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
             {
                 _relativeMouseMessageHandler.RemoveTarget(disconnectedChildSessionId.Value);
                 _logger.LogInformation(
-                    "桌面分身 BetterGI 已断开：进程 {ProcessId}，Session {SessionId}",
+                    "Desktop clone BetterGI has been disconnected: Process {ProcessId}, Session {SessionId}",
                     endpoint.ProcessId,
                     endpoint.WindowsSessionId);
             }
             else if (connectedInstancesChanged)
             {
                 _logger.LogInformation(
-                    "WebView 已断开：进程 {ProcessId}，Session {SessionId}",
+                    "WebView disconnected: Process {ProcessId}, Session {SessionId}",
                     endpoint.ProcessId,
                     endpoint.WindowsSessionId);
             }
@@ -715,7 +715,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
             if (connectedInstancesChanged)
             {
                 _remoteSoloTaskStatuses.TryRemove(endpoint.ProcessId, out _);
-                // 下发到该子实例的 Pulonia 运行照常执行，主实例只把它们显示为“连接断开，状态未知”
+                // The Pulonia operations delivered to the sub-instance are executed as usual, and the main instance only displays them as "connection disconnected, status unknown"
                 RaiseChildInstanceDisconnected(endpoint);
                 NotifyConnectedInstancesChanged();
                 NotifySoloTaskStatusesChanged();
@@ -772,7 +772,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
         {
             if (!cancellationToken.IsCancellationRequested)
             {
-                _logger.LogError(exception, "根实例命名管道监听异常终止");
+                _logger.LogError(exception, "Root instance named pipe listener terminated abnormally");
             }
         }
         finally
@@ -837,7 +837,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
                     openResponse =
                         openResult.Data?.ToObject<ConnectionOpenResponse>(
                             InstanceIpcProtocol.Serializer)
-                        ?? throw new InvalidDataException("根实例连接响应缺少数据。");
+                        ?? throw new InvalidDataException("The root instance connection response is missing data.");
                 }
 
                 if (openResponse.Disposition
@@ -849,7 +849,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
                 if (openResponse.AssignedType != Context.InstanceType)
                 {
                     throw new InvalidOperationException(
-                        $"根实例分配了不匹配的客户端类型：{openResponse.AssignedType}。");
+                        $"The root instance is assigned a mismatching client type: {openResponse.AssignedType}.");
                 }
 
                 Context.SetRootSessionId(openResponse.RootSessionId);
@@ -866,7 +866,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
                 }
                 if (connection.Completion.IsCompleted)
                 {
-                    throw new IOException("根实例连接在完成登记前已经关闭。");
+                    throw new IOException("The root instance connection was closed before registration was completed.");
                 }
 
                 lock (_rootConnectionLock)
@@ -877,10 +877,10 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
                 includeActivationArguments = false;
                 restartFromProcessId = null;
                 _logger.LogInformation(
-                    "已连接 BetterGI 根实例：进程 {ProcessId}，Session {SessionId}",
+                    "Connected BetterGI root instance: Process {ProcessId}, Session {SessionId}",
                     openResponse.RootProcessId,
                     openResponse.RootSessionId);
-                // 根连接登记成功（含首次连接与重新连接）：Pulonia 在后台补发主实例下发、尚未结束的运行状态
+                // Root connection registration is successful (including first connection and reconnection): Pulonia reissues the running status issued by the main instance in the background and has not yet ended.
                 RaiseRootConnected();
 
                 if (Context.InstanceType == BetterGiInstanceType.ChildSession)
@@ -905,7 +905,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
                 {
                     _logger.LogWarning(
                         exception,
-                        "连接 BetterGI 根实例失败，稍后重试：{PipeName}",
+                        "Failed to connect to BetterGI root instance, try again later: {PipeName}",
                         Context.RootPipeName);
                 }
             }
@@ -916,7 +916,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
                 {
                     _logger.LogError(
                         exception,
-                        "连接 BetterGI 根实例时发生不可恢复的协议错误，停止重连：{PipeName}",
+                        "An unrecoverable protocol error occurred while connecting to the BetterGI root instance, stopping reconnection: {PipeName}",
                         Context.RootPipeName);
                     RequestApplicationShutdown();
                 }
@@ -937,7 +937,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
                     await connection.DisposeAsync().ConfigureAwait(false);
                 }
 
-                // 与根断开不取消主实例下发、本实例已接受的 Pulonia 运行；重新连上后补发它们的状态
+                // Disconnecting from the root does not cancel the Pulonia operation issued by the main instance and accepted by this instance; their status will be reissued after reconnecting.
             }
 
             if (!cancellationToken.IsCancellationRequested)
@@ -952,7 +952,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
         lock (_rootConnectionLock)
         {
             return _rootConnection
-                   ?? throw new InvalidOperationException("当前尚未连接 BetterGI 根实例。");
+                   ?? throw new InvalidOperationException("The BetterGI root instance is not currently connected.");
         }
     }
 
@@ -977,8 +977,8 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
             var commandLineOptions = CommandLineOptions.Parse(args);
             if (commandLineOptions.IsPuloniaAction)
             {
-                // 二次启动转发来的 --pulonia-run 提交到接收转发的本实例（主实例或桌面分身），
-                // 不激活主窗口，不与用户正在操作的桌面争抢焦点。
+                // The --pulonia-run forwarded by the secondary startup is submitted to the instance (main instance or desktop clone) that receives the forwarding.
+                // The main window is not activated and does not compete with the desktop that the user is operating on for focus.
                 _ = App.GetService<Pulonia.Services.PuloniaTaskTriggerHost>()?.HandleActivationAsync(commandLineOptions);
                 return;
             }
@@ -1005,7 +1005,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
     }
 
     /// <summary>
-    /// 将本进程状态变化发布给本地 UI；子实例同时尽力上报给根实例。
+    /// Publish the status changes of this process to the local UI; the sub-instances also try their best to report them to the root instance.
     /// </summary>
     private void OnLocalSoloTaskStatusChanged(object? sender, SoloTaskStatusChangedEventArgs e)
     {
@@ -1019,7 +1019,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
     }
 
     /// <summary>
-    /// 子实例通过已经登记的根连接上报自身独立任务状态。
+    /// Sub-instances report their independent task status through the registered root connection.
     /// </summary>
     private async Task ReportSoloTaskStatusToRootAsync(SoloTaskStatusSnapshot status)
     {
@@ -1040,25 +1040,25 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
         {
             if (!_lifetimeCancellationTokenSource.IsCancellationRequested)
             {
-                _logger.LogDebug(exception, "向根实例上报独立任务状态失败，重连后将重新同步");
+                _logger.LogDebug(exception, "Failed to report independent task status to the root instance, will be resynchronized after reconnection");
             }
         }
     }
 
     /// <summary>
-    /// 根实例接收子实例主动上报的任务状态并更新缓存。
+    /// The root instance receives the task status proactively reported by the child instances and updates the cache.
     /// </summary>
     private void ReceiveSoloTaskStatus(
         InstanceConnection connection,
         SoloTaskStatusSnapshot status)
     {
         var endpoint = connection.RemoteEndpoint
-                       ?? throw new InvalidOperationException("任务状态上报连接尚未完成登记。");
+                       ?? throw new InvalidOperationException("The task status reporting connection has not completed registration.");
         UpdateRemoteSoloTaskStatus(endpoint, status);
     }
 
     /// <summary>
-    /// 更新一个在线子实例的状态缓存并通知 UI。
+    /// Update an online child instance's state cache and notify the UI.
     /// </summary>
     private void UpdateRemoteSoloTaskStatus(
         InstanceEndpoint endpoint,
@@ -1094,7 +1094,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
     }
 
     /// <summary>
-    /// 连接集合变化后从所有在线子实例重新查询状态，用于首次连接和重连校正。
+    /// After the connection set changes, the status is requeried from all online sub-instances for first-time connection and reconnection correction.
     /// </summary>
     private async Task RefreshRemoteSoloTaskStatusesAsync()
     {
@@ -1124,7 +1124,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
                                               or TimeoutException
                                               or OperationCanceledException)
             {
-                _logger.LogDebug(exception, "查询子实例 {ProcessId} 的独立任务状态失败", endpoint.ProcessId);
+                _logger.LogDebug(exception, "Querying the independent task status of sub-instance {ProcessId} failed", endpoint.ProcessId);
             }
         }
 
@@ -1141,7 +1141,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
     }
 
     /// <summary>
-    /// 安全通知在线子实例集合变化，避免 UI 订阅方异常影响 IPC 登记流程。
+    /// Security notification of changes in the online sub-instance collection to prevent UI subscriber anomalies from affecting the IPC registration process.
     /// </summary>
     private void NotifyConnectedInstancesChanged()
     {
@@ -1151,7 +1151,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
         }
         catch (Exception exception)
         {
-            _logger.LogWarning(exception, "通知在线子实例集合变化失败");
+            _logger.LogWarning(exception, "Notification of online sub-instance collection change failure");
         }
 
         if (Context.IsRoot)
@@ -1161,7 +1161,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
     }
 
     /// <summary>
-    /// 安全通知独立任务状态变化，订阅方自行切回 UI 线程。
+    /// Safely notify independent task status changes, and the subscriber switches back to the UI thread by itself.
     /// </summary>
     private void NotifySoloTaskStatusesChanged()
     {
@@ -1171,12 +1171,12 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
         }
         catch (Exception exception)
         {
-            _logger.LogWarning(exception, "通知独立任务状态变化失败");
+            _logger.LogWarning(exception, "Failure to notify independent task status changes");
         }
     }
 
     /// <summary>
-    /// 判断端点是否表示当前进程。
+    /// Determines whether the endpoint represents the current process.
     /// </summary>
     private bool IsCurrentInstance(InstanceEndpoint endpoint)
     {
@@ -1197,7 +1197,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
     }
 
     /// <summary>
-    /// 在关闭请求的成功响应已经写回根实例后，关闭当前子实例应用。
+    /// After the successful response to the shutdown request has been written back to the root instance, close the current child instance application.
     /// </summary>
     internal static void RequestApplicationShutdownAfterResponse()
     {
@@ -1212,7 +1212,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
         }
 
         throw new InvalidOperationException(
-            response.ErrorMessage ?? response.ErrorCode ?? "实例 IPC 请求失败。");
+            response.ErrorMessage ?? response.ErrorCode ?? "Instance IPC request failed.");
     }
 
     private static async Task AwaitBackgroundTaskAsync(Task? task)
@@ -1229,7 +1229,7 @@ public sealed class InstanceService : IHostedService, IAsyncDisposable, IPulonia
                                           or OperationCanceledException
                                           or ObjectDisposedException)
         {
-            // HostedService 停止期间的正常清理。
+            // Normal cleanup during HostedService shutdown.
         }
     }
 }

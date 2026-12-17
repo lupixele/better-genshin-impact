@@ -52,12 +52,12 @@
                            Margin="5"
                            Appearance="Primary"
                            Click="BtnOkClick"
-                           Content="{i18n:T 刷新}"
+                           Content="{i18n:T Refresh}"
                            IsDefault="True" />
                 <ui:Button Name="BtnCancel"
                            Margin="5"
                            Click="BtnCancelClick"
-                           Content="{i18n:T 退出}"
+                           Content="{i18n:T Exit}"
                            IsCancel="True" />
             </StackPanel>
         </StackPanel>

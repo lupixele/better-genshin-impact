@@ -3,12 +3,12 @@
                     xmlns:controls="clr-namespace:BetterGenshinImpact.View.Controls">
 
     <ResourceDictionary.MergedDictionaries>
-        <!--  SizeChrome 显示宽高的  -->
+        <!--  SizeChrome displays width and height  -->
         <!-- <ResourceDictionary Source="SizeChrome.xaml"/> -->
         <ResourceDictionary Source="ResizeRotateChrome.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
-    <!--  可以拖拽调整大小的  -->
+    <!--  Can be dragged and resized  -->
     <ControlTemplate x:Key="MoveThumbTemplate" TargetType="{x:Type controls:MoveThumb}">
         <Rectangle Fill="Transparent" />
     </ControlTemplate>
@@ -36,7 +36,7 @@
         </Setter>
     </Style>
 
-    <!--  可以拖拽调整大小的 拖拽按钮在外面  -->
+    <!--  The drag button that can be dragged and resized is outside.  -->
     <ControlTemplate x:Key="OuterMoveThumbTemplate" TargetType="{x:Type controls:MoveThumb}">
         <!--<Rectangle x:Name="DragHandle" Fill="Blue" >
 

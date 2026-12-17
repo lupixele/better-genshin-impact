@@ -7,124 +7,124 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// 共享设置目录：代码注册的全部设置项，不持久化。首批覆盖地图追踪、JS 与 Shell 的宿主设置，
-/// 值类型与默认值取自宿主参数的 Schema 和默认值，保证“未设置”与能力默认值一致。
+/// Shared settings directory: all setting items registered by the code, not persisted. The first host settings covering map tracking, JS and Shell,
+/// The value type and default value are taken from the Schema and default value of the host parameter, ensuring that "unset" is consistent with the capability default value.
 /// </summary>
 public static class PuloniaSettingCatalog
 {
-    /// <summary>队伍与角色类别。</summary>
+    /// <summary>Team and character categories. </summary>
     public const string PartyCategory = "party";
 
-    /// <summary>战斗类别。</summary>
+    /// <summary>Combat category. </summary>
     public const string FightCategory = "fight";
 
-    /// <summary>战斗结束检测类别。</summary>
+    /// <summary>End of battle detection category. </summary>
     public const string FightEndCategory = "fight_end";
 
-    /// <summary>战斗中视觉识别类别。</summary>
+    /// <summary>Visual recognition category in combat. </summary>
     public const string FightVisionCategory = "fight_vision";
 
-    /// <summary>拾取类别。</summary>
+    /// <summary>Pick up category. </summary>
     public const string PickupCategory = "pickup";
 
-    /// <summary>行走类别。</summary>
+    /// <summary>Walking category. </summary>
     public const string TravelCategory = "travel";
 
-    /// <summary>赶路类别。</summary>
+    /// <summary> Rush category. </summary>
     public const string HurryCategory = "hurry";
 
-    /// <summary>食物类别。</summary>
+    /// <summary>Food category. </summary>
     public const string EatCategory = "eat";
 
-    /// <summary>路线 CD 类别；设置项 ID 为 <c>route.cooldown</c>。</summary>
+    /// <summary>Route CD category; setting item ID is <c>route.cooldown</c>. </summary>
     public const string RouteCategory = "route";
 
-    /// <summary>Shell 类别。</summary>
+    /// <summary>Shell category. </summary>
     public const string ShellCategory = "shell";
 
-    /// <summary>录制回放类别。</summary>
+    /// <summary>Recording and playback category. </summary>
     public const string KeyMouseCategory = "keymouse";
 
-    /// <summary>路线 CD 设置项 ID。</summary>
+    /// <summary>Route CD setting item ID. </summary>
     public const string RouteCooldownKey = "route.cooldown";
 
-    /// <summary>条件选队设置项 ID。</summary>
+    /// <summary>Conditional team selection setting item ID. </summary>
     public const string PartySourceKey = "party.source";
 
-    /// <summary>地图追踪与 JS 共用的宿主设置类别。</summary>
+    /// <summary>The host setting category shared by map tracking and JS. </summary>
     public static readonly string[] HostCategories =
         [PartyCategory, FightCategory, FightEndCategory, FightVisionCategory, PickupCategory, TravelCategory, HurryCategory, EatCategory];
 
-    /// <summary>全部类别，按编辑器顺序排列。</summary>
+    /// <summary>All categories, arranged in editor order. </summary>
     public static IReadOnlyList<PuloniaSettingCategory> Categories { get; } =
     [
-        new(PartyCategory, "队伍与角色", 10),
-        new(FightCategory, "战斗", 20),
-        new(FightEndCategory, "战斗结束检测", 30),
-        new(FightVisionCategory, "战斗中视觉识别", 40),
-        new(PickupCategory, "拾取", 50),
-        new(TravelCategory, "行走", 60),
-        new(HurryCategory, "赶路", 70),
-        new(EatCategory, "食物", 80),
-        new(RouteCategory, "路线 CD", 90),
-        new(KeyMouseCategory, "录制回放", 95),
+        new(PartyCategory, "Teams and roles", 10),
+        new(FightCategory, "fighting", 20),
+        new(FightEndCategory, "End of battle detection", 30),
+        new(FightVisionCategory, "Visual recognition in combat", 40),
+        new(PickupCategory, "pick up", 50),
+        new(TravelCategory, "walk", 60),
+        new(HurryCategory, "On the way", 70),
+        new(EatCategory, "food", 80),
+        new(RouteCategory, "Route CD", 90),
+        new(KeyMouseCategory, "Recording Playback", 95),
         new(ShellCategory, "Shell", 100)
     ];
 
-    /// <summary>宿主参数 Schema：地图追踪公共参数加路线 CD；JS 使用其中除路线 CD 外的部分。</summary>
+    /// <summary>Host parameter Schema: map tracking public parameters plus route CD; JS uses the part except route CD. </summary>
     private static readonly JObject HostSchema = CreateHostSchema();
 
-    /// <summary>宿主参数默认值，与地图追踪能力默认值相同。</summary>
+    /// <summary>The default value of host parameters is the same as the default value of map tracking capability. </summary>
     private static readonly JObject HostDefaults = PuloniaTaskCommonSettings.CreateDefaults("pathing");
 
-    /// <summary>Shell 宿主参数 Schema。</summary>
+    /// <summary>Shell host parameter Schema. </summary>
     private static readonly JObject ShellSchema = PuloniaTaskCommonSettings.CreateSchemaProperties("shell");
 
-    /// <summary>Shell 宿主参数默认值。</summary>
+    /// <summary>Shell host parameter default value. </summary>
     private static readonly JObject ShellDefaults = PuloniaTaskCommonSettings.CreateDefaults("shell");
 
-    /// <summary>录制回放参数 Schema，与录制回放能力说明一致。</summary>
+    /// <summary>Recording and playback parameter schema, consistent with the recording and playback capability description. </summary>
     private static readonly JObject KeyMouseSchema = new() { ["with_delay"] = new JObject { ["type"] = "boolean" } };
 
-    /// <summary>录制回放参数默认值，与录制回放能力说明一致。</summary>
+    /// <summary>The default value of recording and playback parameters is consistent with the description of recording and playback capabilities. </summary>
     private static readonly JObject KeyMouseDefaults = new() { ["with_delay"] = false };
 
-    /// <summary>类别内排序计数，仅在静态初始化期间使用。</summary>
+    /// <summary>Intra-category sort count, used only during static initialization. </summary>
     private static readonly Dictionary<string, int> OrderCounters = new(StringComparer.Ordinal);
 
-    /// <summary>全部设置项，按类别和类别内顺序排列。</summary>
+    /// <summary>All setting items are arranged by category and order within the category. </summary>
     public static IReadOnlyList<PuloniaSettingDefinition> Definitions { get; } = CreateDefinitions();
 
-    /// <summary>按 ID 索引的设置项。</summary>
+    /// <summary>Setting items indexed by ID. </summary>
     private static readonly IReadOnlyDictionary<string, PuloniaSettingDefinition> ByKey =
         Definitions.ToDictionary(item => item.Key, StringComparer.Ordinal);
 
-    /// <summary>查找设置项。</summary>
+    /// <summary>Find the setting item. </summary>
     public static bool TryGet(string key, out PuloniaSettingDefinition definition)
         => ByKey.TryGetValue(key, out definition!);
 
-    /// <summary>取得设置项，不存在时抛出异常。</summary>
+    /// <summary>Get the setting item and throw an exception if it does not exist. </summary>
     public static PuloniaSettingDefinition Get(string key)
         => ByKey.TryGetValue(key, out var definition)
             ? definition
-            : throw new KeyNotFoundException("未知的共享设置项：" + key);
+            : throw new KeyNotFoundException("Unknown shared settings:" + key);
 
-    /// <summary>取得类别。</summary>
+    /// <summary>Get the category. </summary>
     public static PuloniaSettingCategory GetCategory(string id) => Categories.First(item => item.Id == id);
 
     /// <summary>
-    /// 为宿主能力生成绑定：所选类别中的全部设置项映射到各自的参数路径。
+    /// Generate bindings for host capabilities: All settings in the selected category are mapped to their respective parameter paths.
     /// </summary>
-    /// <param name="categories">能力使用的类别。</param>
+    /// <param name="categories">Category of ability use. </param>
     public static IReadOnlyDictionary<string, string> CreateBindings(params string[] categories)
         => Definitions.Where(item => categories.Contains(item.Category))
             .ToDictionary(item => item.Key, item => item.ParameterPath, StringComparer.Ordinal);
 
     /// <summary>
-    /// 判断设置项的条件是否全部成立。
+    /// Determine whether all conditions of the setting items are met.
     /// </summary>
-    /// <param name="conditions">条件列表。</param>
-    /// <param name="valueOf">取得设置项有效值。</param>
+    /// <param name="conditions">Condition list. </param>
+    /// <param name="valueOf">Get the effective value of the setting item. </param>
     public static bool Evaluate(IReadOnlyList<PuloniaSettingCondition> conditions, Func<string, JToken?> valueOf)
         => conditions.All(condition =>
         {
@@ -133,193 +133,193 @@ public static class PuloniaSettingCatalog
             return condition.Negate ? !contained : contained;
         });
 
-    /// <summary>建立全部设置项；顺序即编辑器中的显示顺序。</summary>
+    /// <summary>Create all setting items; the order is the display order in the editor. </summary>
     private static List<PuloniaSettingDefinition> CreateDefinitions()
     {
         var avatarChoices = new List<PuloniaSettingChoice>
         {
-            new("", "不指定"), new("1", "1 号位"), new("2", "2 号位"), new("3", "3 号位"), new("4", "4 号位")
+            new("", "Not specified"), new("1", "Position 1"), new("2", "Position 2"), new("3", "Position 3"), new("4", "Position 4")
         };
         var fixedParty = new[] { When(PartySourceKey, "fixed") };
-        const string conditionReason = "由地图追踪条件配置决定";
+        const string conditionReason = "Determined by map tracking condition configuration";
         var hasGuardian = new[] { When(PartySourceKey, "fixed"), Unless("party.guardian_avatar_index", "") };
         var fightGuardian = new[] { Unless("fight.guardian_avatar", "") };
         var finishDetect = new[] { When("fight_end.enabled", true) };
         var rotate = new[] { When("fight_end.enabled", true), When("fight_end.rotate_find_enemy_enabled", true) };
         var hurry = new[] { Unless("hurry.avatar", "") };
-        var mavuika = new[] { When("hurry.avatar", "自动", "玛薇卡") };
-        var jumpFly = new[] { When("hurry.avatar", "自动", "玛薇卡"), When("hurry.mwk_jump_fly_enabled", true) };
+        var mavuika = new[] { When("hurry.avatar", "automatic", "Mavica") };
+        var jumpFly = new[] { When("hurry.avatar", "automatic", "Mavica"), When("hurry.mwk_jump_fly_enabled", true) };
         return
         [
-            // 队伍与角色
-            Define(PartyCategory, "source", PuloniaTaskCommonSettings.PartySourceParameter, "队伍与角色位来源",
-                "使用下方设置：按填写的队伍和角色位执行；按地图追踪条件配置：按条件配置自动选择队伍、行走位和生存位，其余设置不受影响。",
-                choices: [new("fixed", "使用下方设置"), new("condition", "按地图追踪条件配置")]),
-            Define(PartyCategory, "party_name", "party_name", "切换到的队伍",
-                "游戏中手动设置的队伍名称，为空则不切换。", enabledWhen: fixedParty, disabledReason: conditionReason),
-            Define(PartyCategory, "skip_party_switch", "skip_party_switch", "跳过队伍切换",
-                "开启后不切换队伍，直接使用当前队伍执行。"),
-            Define(PartyCategory, "visit_statue_before_switch", "is_visit_statue_before_switch_party", "切换队伍前前往神像",
-                "在七天神像切换队伍，避免异常状态导致切换失败。", enabledWhen: fixedParty, disabledReason: conditionReason),
-            Define(PartyCategory, "main_avatar_index", "main_avatar_index", "行走位",
-                "主要行走的角色在队伍内的编号；推荐与生存位相同，没有特殊需求无需配置。",
+            // Teams and roles
+            Define(PartyCategory, "source", PuloniaTaskCommonSettings.PartySourceParameter, "Source of team and character slots",
+                "Use the following settings: execute according to the filled-in team and role positions; configure according to map tracking conditions: automatically select the team, walking position and survival position according to the condition configuration, and the other settings will not be affected.",
+                choices: [new("fixed", "Use settings below"), new("condition", "Configure according to map tracking conditions")]),
+            Define(PartyCategory, "party_name", "party_name", "Team to switch to",
+                "The team name is manually set in the game. If it is empty, it will not be switched.", enabledWhen: fixedParty, disabledReason: conditionReason),
+            Define(PartyCategory, "skip_party_switch", "skip_party_switch", "Skip team switching",
+                "After opening, the team will not be switched and the current team will be used directly for execution."),
+            Define(PartyCategory, "visit_statue_before_switch", "is_visit_statue_before_switch_party", "Go to the statue before switching teams",
+                "Switch teams at the Seven-Heaven Statue to avoid switching failures caused by abnormal conditions.", enabledWhen: fixedParty, disabledReason: conditionReason),
+            Define(PartyCategory, "main_avatar_index", "main_avatar_index", "walking position",
+                "The number of the main walking character in the team; it is recommended to be the same as the survival position. There is no need to configure it if there are no special requirements.",
                 choices: avatarChoices, enabledWhen: fixedParty, disabledReason: conditionReason),
-            Define(PartyCategory, "guardian_avatar_index", "guardian_avatar_index", "生存位",
-                "开盾或回血的角色在队伍内的编号，推荐绮良良、莱依拉。",
+            Define(PartyCategory, "guardian_avatar_index", "guardian_avatar_index", "Survival bit",
+                "The number of the character in the team who opens the shield or restores blood. We recommend Qi Liangliang and Laila.",
                 choices: avatarChoices, enabledWhen: fixedParty, disabledReason: conditionReason),
-            Define(PartyCategory, "guardian_skill_interval", "guardian_elemental_skill_second_interval", "生存位战技间隔",
-                "生存位释放元素战技的间隔，可略大于实际技能 CD。", unit: "秒", visibleWhen: hasGuardian),
-            Define(PartyCategory, "guardian_skill_long_press", "guardian_elemental_skill_long_press", "生存位长按战技",
-                "钟离长按开盾、绮良良长按变猫等。", visibleWhen: hasGuardian),
+            Define(PartyCategory, "guardian_skill_interval", "guardian_elemental_skill_second_interval", "Survival position combat skill interval",
+                "The interval between releasing elemental combat skills in the survival position can be slightly larger than the actual skill CD.", unit: "Second", visibleWhen: hasGuardian),
+            Define(PartyCategory, "guardian_skill_long_press", "guardian_elemental_skill_long_press", "Long press combat skills in survival position",
+                "Zhongli can press and hold to open a shield, Qiliangliang can press and hold to turn into a cat, etc.", visibleWhen: hasGuardian),
 
-            // 战斗
-            Define(FightCategory, "strategy_name", "auto_fight_config.StrategyName", "战斗策略",
+            // fighting
+            Define(FightCategory, "strategy_name", "auto_fight_config.StrategyName", "battle strategy",
                 editor: PuloniaSettingEditorKind.CombatStrategy),
-            Define(FightCategory, "timeout", "auto_fight_config.Timeout", "战斗超时", "到达时间后自动停止战斗。", unit: "秒"),
-            Define(FightCategory, "action_scheduler_by_cd", "auto_fight_config.ActionSchedulerByCd", "按技能 CD 跳过出招",
-                "元素战技 CD 未结束时跳过此人出招。填人名或“人名,秒数”，多项用分号分隔，例如：白术;钟离,12;"),
-            Define(FightCategory, "swimming_enabled", "auto_fight_config.SwimmingEnabled", "游泳检测",
-                "战斗中进入游泳时先回战斗节点，失败则前往七天神像。"),
-            Define(FightCategory, "team_names", "auto_fight_config.TeamNames", "强制指定队伍角色",
-                "不识别队伍，直接按填写的角色名战斗，用英文逗号分隔。", advanced: true),
-            Define(FightCategory, "guardian_avatar", "auto_fight_config.GuardianAvatar", "盾奶位优先释放技能",
-                "战斗中实时检测并优先释放该位置角色的技能，选“不指定”为关闭。", advanced: true, choices: avatarChoices),
-            Define(FightCategory, "guardian_combat_skip", "auto_fight_config.GuardianCombatSkip", "盾奶位自动释放 E",
-                "禁用该角色的战斗策略，改为自动释放元素战技。", advanced: true, visibleWhen: fightGuardian),
-            Define(FightCategory, "burst_enabled", "auto_fight_config.BurstEnabled", "盾奶位自动释放 Q",
-                "禁用该角色的战斗策略，改为自动释放元素爆发。", advanced: true, visibleWhen: fightGuardian),
-            Define(FightCategory, "guardian_avatar_hold", "auto_fight_config.GuardianAvatarHold", "盾奶位长按战技",
-                "关闭为短按，开启为长按。", advanced: true, visibleWhen: fightGuardian),
+            Define(FightCategory, "timeout", "auto_fight_config.Timeout", "Combat timeout", "The battle will automatically stop after the time is reached.", unit: "Second"),
+            Define(FightCategory, "action_scheduler_by_cd", "auto_fight_config.ActionSchedulerByCd", "Press skill CD to skip the move",
+                "When the elemental combat skill CD is not over, this person will be skipped from attacking. Fill in the person's name or 'name, seconds', separate multiple items with semicolons, for example: Baizhu; Zhongli, 12;"),
+            Define(FightCategory, "swimming_enabled", "auto_fight_config.SwimmingEnabled", "swimming detection",
+                "If you enter swimming during the battle, go back to the battle node first. If you fail, go to the Seven Heavens Statue."),
+            Define(FightCategory, "team_names", "auto_fight_config.TeamNames", "Force assigned team roles",
+                "Without identifying the team, fight directly according to the filled-in character names, separated by English commas.", advanced: true),
+            Define(FightCategory, "guardian_avatar", "auto_fight_config.GuardianAvatar", "Prioritize the release of skills in the shield position",
+                "During the battle, the skills of the character at that position are detected in real time and released first. Select 'Don't Specify' to turn it off.", advanced: true, choices: avatarChoices),
+            Define(FightCategory, "guardian_combat_skip", "auto_fight_config.GuardianCombatSkip", "Shield breast position automatically released E",
+                "Disable the character's combat strategy and instead automatically release elemental combat skills.", advanced: true, visibleWhen: fightGuardian),
+            Define(FightCategory, "burst_enabled", "auto_fight_config.BurstEnabled", "Shield breast position automatically released Q",
+                "Disables the character's combat strategy and automatically releases elemental bursts instead.", advanced: true, visibleWhen: fightGuardian),
+            Define(FightCategory, "guardian_avatar_hold", "auto_fight_config.GuardianAvatarHold", "Shield breast position long press combat technique",
+                "Short press to turn off, long press to turn on.", advanced: true, visibleWhen: fightGuardian),
 
-            // 战斗结束检测
-            Define(FightEndCategory, "enabled", "auto_fight_config.FightFinishDetectEnabled", "自动检测战斗结束",
-                "检测到战斗已经结束时停止自动战斗。"),
-            Define(FightEndCategory, "fast_check_enabled", "auto_fight_config.FinishDetectConfig.FastCheckEnabled", "更快触发结束检查",
-                "完成一轮动作后，满足条件即触发一次战斗结束检查。", visibleWhen: finishDetect),
-            Define(FightEndCategory, "fast_check_params", "auto_fight_config.FinishDetectConfig.FastCheckParams", "快速检查参数",
-                "填秒数时距上次检查超过该时间触发检查，填人名时该角色动作后触发；多项用分号分隔，例如 5;白术;",
+            // End of battle detection
+            Define(FightEndCategory, "enabled", "auto_fight_config.FightFinishDetectEnabled", "Auto Detect Combat End",
+                "Stops auto-battle when it detects that the battle has ended."),
+            Define(FightEndCategory, "fast_check_enabled", "auto_fight_config.FinishDetectConfig.FastCheckEnabled", "Trigger end checks faster",
+                "After completing a round of actions, an end-of-combat check is triggered when conditions are met.", visibleWhen: finishDetect),
+            Define(FightEndCategory, "fast_check_params", "auto_fight_config.FinishDetectConfig.FastCheckParams", "Quickly check parameters",
+                "Fill in the seconds to trigger the check if the time since the last check exceeds this time. Fill in the name to trigger the check after the character's action; separate multiple items with semicolons, such as 5; Bai Shu;",
                 advanced: true, visibleWhen: [When("fight_end.enabled", true), When("fight_end.fast_check_enabled", true)]),
-            Define(FightEndCategory, "rotate_find_enemy_enabled", "auto_fight_config.FinishDetectConfig.RotateFindEnemyEnabled", "旋转寻找敌人位置",
-                "（实验性）检查战斗结束前先检测敌人，判断是否需要靠近或旋转寻找；与“敌人可见时跳过结束检查”互斥。", visibleWhen: finishDetect),
-            Define(FightEndCategory, "rotary_factor", "auto_fight_config.FinishDetectConfig.RotaryFactor", "旋转速度",
-                "1—13，越大越快，建议单次旋转约 360°。", advanced: true, visibleWhen: rotate),
-            Define(FightEndCategory, "check_before_burst", "auto_fight_config.FinishDetectConfig.CheckBeforeBurst", "Q 前检查",
-                "释放元素爆发前检测战斗是否已经结束。", advanced: true, visibleWhen: rotate),
-            Define(FightEndCategory, "is_first_check", "auto_fight_config.FinishDetectConfig.IsFirstCheck", "尝试面敌",
-                "开战时寻敌，战斗中尝试面向敌人。", advanced: true, visibleWhen: rotate),
+            Define(FightEndCategory, "rotate_find_enemy_enabled", "auto_fight_config.FinishDetectConfig.RotateFindEnemyEnabled", "Rotate to Find Enemies",
+                "(Experimental) Detect the enemy before checking the end of the battle to determine whether it needs to be approached or rotated to find it; mutually exclusive with 'Skip the end check when the enemy is visible'.", visibleWhen: finishDetect),
+            Define(FightEndCategory, "rotary_factor", "auto_fight_config.FinishDetectConfig.RotaryFactor", "Rotation speed",
+                "1-13, the bigger it is, the faster it is. It is recommended to rotate about 360° in a single time.", advanced: true, visibleWhen: rotate),
+            Define(FightEndCategory, "check_before_burst", "auto_fight_config.FinishDetectConfig.CheckBeforeBurst", "Q pre-check",
+                "Check whether the battle is over before releasing Elemental Burst.", advanced: true, visibleWhen: rotate),
+            Define(FightEndCategory, "is_first_check", "auto_fight_config.FinishDetectConfig.IsFirstCheck", "Try Facing Enemies",
+                "Look for the enemy when you start a battle, and try to face the enemy during the battle.", advanced: true, visibleWhen: rotate),
             Define(FightEndCategory, "skip_check_when_enemy_visible", "auto_fight_config.FinishDetectConfig.SkipFightEndCheckWhenEnemyVisible",
-                "敌人可见时跳过结束检查", "检测到敌人血条时跳过战斗结束检查；与“旋转寻找敌人位置”互斥。",
+                "Skip end check when enemy is visible", "Skip end-of-combat check when enemy health bar is detected; mutually exclusive with 'Rotate to find enemy location'.",
                 advanced: true, visibleWhen: finishDetect),
-            Define(FightEndCategory, "check_after_switch_avatar", "auto_fight_config.FinishDetectConfig.CheckAfterSwitchAvatar", "切人后再检查",
-                "切人后立即检查战斗结束，无需等待上一个动作后摇；目前仅 JSON 策略生效。", advanced: true, visibleWhen: finishDetect),
-            Define(FightEndCategory, "block_check_seconds", "auto_fight_config.FinishDetectConfig.BlockCheckBeforeBattleSeconds", "开战后阻断结束检查",
-                "开战后该时间内的结束检查直接视为战斗未结束，0 表示不阻断。", advanced: true, unit: "秒", visibleWhen: finishDetect),
-            Define(FightEndCategory, "paimon_check_enabled", "auto_fight_config.FinishDetectConfig.PaimonEndCheckEnabled", "派蒙辅助检测",
-                "按 L 后派蒙头像可见时提前跳出战斗结束检测。", visibleWhen: finishDetect),
-            Define(FightEndCategory, "paimon_check_delay", "auto_fight_config.FinishDetectConfig.PaimonEndCheckDelay", "派蒙检测延时",
-                "按 L 后等待该时间再检测派蒙头像。", advanced: true, unit: "秒",
+            Define(FightEndCategory, "check_after_switch_avatar", "auto_fight_config.FinishDetectConfig.CheckAfterSwitchAvatar", "Check after cutting the person",
+                "Check the end of the battle immediately after cutting someone, without waiting for the previous action to shake; currently only the JSON strategy is in effect.", advanced: true, visibleWhen: finishDetect),
+            Define(FightEndCategory, "block_check_seconds", "auto_fight_config.FinishDetectConfig.BlockCheckBeforeBattleSeconds", "After the start of the war, the blockade ends and the inspection",
+                "The end check within this period after the start of the battle is directly regarded as not over, and 0 means no blocking.", advanced: true, unit: "Second", visibleWhen: finishDetect),
+            Define(FightEndCategory, "paimon_check_enabled", "auto_fight_config.FinishDetectConfig.PaimonEndCheckEnabled", "Paimon Assist Detection",
+                "When Paimon's avatar is visible after pressing L, the battle end detection will be skipped early.", visibleWhen: finishDetect),
+            Define(FightEndCategory, "paimon_check_delay", "auto_fight_config.FinishDetectConfig.PaimonEndCheckDelay", "Paimon detection delay",
+                "Press L and wait for this time before detecting the Paimon avatar.", advanced: true, unit: "Second",
                 visibleWhen: [When("fight_end.enabled", true), When("fight_end.paimon_check_enabled", true)]),
-            Define(FightEndCategory, "check_end_delay", "auto_fight_config.FinishDetectConfig.CheckEndDelay", "检查前延时",
-                "触发结束检查前先等待，确保动作后摇结束；可为角色单独指定，例如 0.4;钟离,1.5", advanced: true, visibleWhen: finishDetect),
-            Define(FightEndCategory, "before_detect_delay", "auto_fight_config.FinishDetectConfig.BeforeDetectDelay", "按键后检查延时",
-                "按下切换队伍后检查屏幕色块的延时；无法结束战斗时可适当提高，例如 0.75，但不要大到真的打开队伍界面。",
-                advanced: true, unit: "秒", visibleWhen: finishDetect),
+            Define(FightEndCategory, "check_end_delay", "auto_fight_config.FinishDetectConfig.CheckEndDelay", "Delay before checking",
+                "Wait before triggering the end check to ensure that the action is completed after shaking; it can be specified individually for the character, such as 0.4; Zhongli, 1.5", advanced: true, visibleWhen: finishDetect),
+            Define(FightEndCategory, "before_detect_delay", "auto_fight_config.FinishDetectConfig.BeforeDetectDelay", "Check delay after key press",
+                "Check the delay of the color block on the screen after pressing to switch teams; when the battle cannot be ended, it can be increased appropriately, such as 0.75, but not so high that it actually opens the team interface.",
+                advanced: true, unit: "Second", visibleWhen: finishDetect),
 
-            // 战斗中视觉识别
-            Define(FightVisionCategory, "combat_targeting", "auto_fight_config.EnableCombatTargeting", "战斗中持续索敌",
-                "战斗过程中情况允许时持续尝试面朝敌人。", advanced: true),
-            Define(FightVisionCategory, "lock_lost_wait_time", "auto_fight_config.LockLostWaitTime", "脱锁等待时间",
-                "敌人不可见时等待该时间后开始旋转索敌。", advanced: true, unit: "秒"),
-            Define(FightVisionCategory, "targeting_interval", "auto_fight_config.TargetingDetectionInterval", "索敌识别间隔",
-                advanced: true, unit: "毫秒"),
-            Define(FightVisionCategory, "damage_number_mode", "auto_fight_config.DamageNumberRecognitionMode", "伤害数字识别方式",
-                "血条不可见或血条位置固定时，用伤害数字辅助定位敌人。", advanced: true,
-                choices: [new(0, "禁用"), new(1, "OCR 识别"), new(2, "颜色识别")]),
-            Define(FightVisionCategory, "draw_results", "auto_fight_config.DrawRecognitionResults", "绘制识别结果",
-                "在遮罩窗口上显示血条、伤害数字等识别结果的边框。", advanced: true),
+            // Visual recognition in combat
+            Define(FightVisionCategory, "combat_targeting", "auto_fight_config.EnableCombatTargeting", "Keep Searching for Enemies in Combat",
+                "During combat, continue to try to face the enemy when circumstances allow.", advanced: true),
+            Define(FightVisionCategory, "lock_lost_wait_time", "auto_fight_config.LockLostWaitTime", "Unlock waiting time",
+                "When the enemy is invisible, wait for this time and then start rotating to search for the enemy.", advanced: true, unit: "Second"),
+            Define(FightVisionCategory, "targeting_interval", "auto_fight_config.TargetingDetectionInterval", "enemy detection interval",
+                advanced: true, unit: "millisecond"),
+            Define(FightVisionCategory, "damage_number_mode", "auto_fight_config.DamageNumberRecognitionMode", "Injury number identification method",
+                "When the health bar is invisible or the position of the health bar is fixed, damage numbers are used to assist in locating the enemy.", advanced: true,
+                choices: [new(0, "Disable"), new(1, "OCR recognition"), new(2, "Color Recognition")]),
+            Define(FightVisionCategory, "draw_results", "auto_fight_config.DrawRecognitionResults", "Plot recognition results",
+                "Display the border of recognition results such as health bars, damage numbers, etc. on the mask window.", advanced: true),
 
-            // 拾取
-            Define(PickupCategory, "auto_pick", "auto_pick_enabled", "自动拾取", "拾取路线中的掉落物和采集物。"),
-            Define(PickupCategory, "after_fight_scan", "auto_fight_config.PickDropsAfterFightEnabled", "战后扫描掉落物光柱",
-                "战斗结束后旋转视角寻找掉落物光柱并靠近（没有万叶和琴时使用）。"),
-            Define(PickupCategory, "after_fight_scan_seconds", "auto_fight_config.PickDropsAfterFightSeconds", "光柱扫描最长时间",
-                unit: "秒", visibleWhen: [When("pickup.after_fight_scan", true)]),
-            Define(PickupCategory, "kazuha", "auto_fight_config.KazuhaPickupEnabled", "万叶或琴聚集材料",
-                "战斗结束后由万叶或琴长按元素战技聚集材料。"),
-            Define(PickupCategory, "kazuha_party_name", "auto_fight_config.KazuhaPartyName", "万叶拾取队伍",
-                "队伍中没有万叶时切换到这个队伍拾取，为空则不切换。", visibleWhen: [When("pickup.kazuha", true)]),
-            Define(PickupCategory, "qin_double", "auto_fight_config.QinDoublePickUp", "二次拾取",
-                "首次拾取为空时再次拾取，即使万叶刚用过技能也会强制拾取。", advanced: true),
-            Define(PickupCategory, "exp_based", "auto_fight_config.ExpBasedPickupEnabled", "按经验值判断是否拾取",
-                "未检测到精英怪经验值图标时跳过战后拾取。", advanced: true),
-            Define(PickupCategory, "battle_threshold", "auto_fight_config.BattleThresholdForLoot", "拾取战斗人次阈值",
-                "战斗人次小于该值时不执行战后拾取，不小于 2 才生效；留空表示不限制。", advanced: true),
-            Define(PickupCategory, "only_elite_mode", "auto_fight_config.OnlyPickEliteDropsMode", "只拾取精英掉落",
-                "需要路线标记了怪物类型；非精英点位按所选方式处理拾取。",
-                choices: [new("Closed", "关闭"), new("AllowAutoPickupForNonElite", "非精英允许自动拾取"),
-                    new("DisableAutoPickupForNonElite", "非精英关闭自动拾取")]),
+            // pick up
+            Define(PickupCategory, "auto_pick", "auto_pick_enabled", "Auto Pickup", "Pick up items dropped and collected along the route."),
+            Define(PickupCategory, "after_fight_scan", "auto_fight_config.PickDropsAfterFightEnabled", "Scanning the drop beam after battle",
+                "After the battle, rotate the camera to look for the dropped light beam and get close to it (used when Manyo and Qin are not available)."),
+            Define(PickupCategory, "after_fight_scan_seconds", "auto_fight_config.PickDropsAfterFightSeconds", "Maximum light beam scanning time",
+                unit: "Second", visibleWhen: [When("pickup.after_fight_scan", true)]),
+            Define(PickupCategory, "kazuha", "auto_fight_config.KazuhaPickupEnabled", "Manyo or Koto gathering materials",
+                "After the battle, Manyo or Qin press and hold elemental combat skills to gather materials."),
+            Define(PickupCategory, "kazuha_party_name", "auto_fight_config.KazuhaPartyName", "Manyo pickup team",
+                "If there is no Manyo in the team, switch to this team to pick up. If it is empty, it will not switch.", visibleWhen: [When("pickup.kazuha", true)]),
+            Define(PickupCategory, "qin_double", "auto_fight_config.QinDoublePickUp", "Secondary Pickup",
+                "If you pick it up again when it is empty for the first time, it will be forced to pick it up even if Manyo has just used the skill.", advanced: true),
+            Define(PickupCategory, "exp_based", "auto_fight_config.ExpBasedPickupEnabled", "Determine whether to pick up based on experience value",
+                "Skip post-battle pickup when no elite monster experience icon is detected.", advanced: true),
+            Define(PickupCategory, "battle_threshold", "auto_fight_config.BattleThresholdForLoot", "Pickup Combat Count Threshold",
+                "When the number of battles is less than this value, post-battle pickup will not be performed. It will only take effect if it is not less than 2; leaving it blank means no limit.", advanced: true),
+            Define(PickupCategory, "only_elite_mode", "auto_fight_config.OnlyPickEliteDropsMode", "Only pick up drops from elites",
+                "Requires routes marked with monster types; non-elite points handle pickups as selected.",
+                choices: [new("Closed", "Close"), new("AllowAutoPickupForNonElite", "Non-elites are allowed to pick up automatically"),
+                    new("DisableAutoPickupForNonElite", "Non-elites turn off automatic pickup")]),
 
-            // 行走
-            Define(TravelCategory, "auto_run", "auto_run_enabled", "自动冲刺"),
-            Define(TravelCategory, "auto_skip", "auto_skip_enabled", "自动跳过剧情", "行走途中意外进入剧情时自动脱离。"),
-            Define(TravelCategory, "gadget_interval", "use_gadget_interval_ms", "小道具使用间隔",
-                "移动期间自动使用小道具，0 为不使用。", unit: "毫秒"),
-            Define(TravelCategory, "recover_timing", "recover_timing", "低血量回复时机",
-                choices: [new(0, "任何路径点"), new(1, "只在传送点"), new(2, "不回复")]),
+            // walk
+            Define(TravelCategory, "auto_run", "auto_run_enabled", "Auto sprint"),
+            Define(TravelCategory, "auto_skip", "auto_skip_enabled", "Automatically skip plot", "Automatically exit when accidentally entering the plot while walking."),
+            Define(TravelCategory, "gadget_interval", "use_gadget_interval_ms", "Interval between use of small props",
+                "Small props are automatically used during movement, 0 means not used.", unit: "millisecond"),
+            Define(TravelCategory, "recover_timing", "recover_timing", "Low HP Recovery Timing",
+                choices: [new(0, "any waypoint"), new(1, "Only at teleport point"), new(2, "No reply")]),
 
-            // 赶路
-            Define(HurryCategory, "avatar", "hurry_on_avatar", "赶路角色",
-                "选择“自动”时优先用行走位赶路，不支持时尝试队伍中其他支持的角色。",
-                choices: [new("", "不赶路"), new("自动", "自动"), new("玛薇卡", "玛薇卡"), new("闲云", "闲云"), new("桑多涅", "桑多涅"),
-                    new("恰斯卡", "恰斯卡"), new("流浪者", "流浪者"), new("伊法", "伊法"), new("希诺宁", "希诺宁"),
-                    new("法尔伽", "法尔伽"), new("夜兰", "夜兰")]),
-            Define(HurryCategory, "travel_mode", "travel_mode", "赶路模式", "精准靠近适合采集，节点间减速；连续赶路适合锄地。",
-                choices: [new("精准靠近", "精准靠近"), new("连续赶路", "连续赶路")], visibleWhen: hurry),
-            Define(HurryCategory, "distance", "distance", "赶路启用距离", "节点距离大于此值时启用赶路技能，0 为关闭。",
-                unit: "米", visibleWhen: hurry),
-            Define(HurryCategory, "approach_stop_distance", "approach_stop_distance", "接近停车距离",
-                "到达节点前开始减速、下车或切人的距离，不能大于赶路启用距离。", unit: "米", visibleWhen: hurry),
-            Define(HurryCategory, "switch_to_walk", "switch_to_walk_enabled", "接近时切人步行", visibleWhen: hurry),
-            Define(HurryCategory, "frame_interval", "hurry_on_frame_interval", "赶路帧间隔",
-                "设备性能富余时可适当降低以提高稳定性，有效范围 1—150。", advanced: true, unit: "毫秒", visibleWhen: hurry),
-            Define(HurryCategory, "mwk_jump_fly_enabled", "mwk_jump_fly_enabled", "跳飞赶路", visibleWhen: mavuika),
-            Define(HurryCategory, "mwk_jump_fly_distance", "mwk_jump_fly_distance", "跳飞启用距离",
-                "节点距离大于此值时启用跳飞，需大于赶路启用距离。", unit: "米", visibleWhen: jumpFly),
-            Define(HurryCategory, "mwk_jump_fly_interval", "mwk_jump_fly_interval_seconds", "跳飞或跳跃间隔",
-                "闲云实际使用一半的值。", unit: "秒", visibleWhen: [When("hurry.avatar", "自动", "玛薇卡", "闲云")]),
-            Define(HurryCategory, "mwk_sprint_count", "mwk_jump_fly_sprint_count", "跳飞前额外冲刺次数",
-                "6 命玛薇卡可选，每次上车后前几次跳飞改为冲刺跳飞，推荐 3 次；0 为不使用。", visibleWhen: jumpFly),
-            Define(HurryCategory, "mwk_disable_sprint", "mwk_disable_sprint_enabled", "玛薇卡在车上禁用冲刺",
-                "0 命玛薇卡酌情开启，节约夜魂值。", visibleWhen: mavuika),
+            // On the way
+            Define(HurryCategory, "avatar", "hurry_on_avatar", "Traversal Character",
+                "When 'Auto' is selected, the walking position will be used first. If it is not supported, other supported characters in the team will be tried.",
+                choices: [new("", "Not in a hurry"), new("automatic", "automatic"), new("Mavica", "Mavica"), new("Xianyun", "Xianyun"), new("sandonie", "sandonie"),
+                    new("Chaska", "Chaska"), new("wanderer", "wanderer"), new("ifa", "ifa"), new("Xinonen", "Xinonen"),
+                    new("Falga", "Falga"), new("night orchid", "night orchid")]),
+            Define(HurryCategory, "travel_mode", "travel_mode", "Traversal Mode", "Accurate approach is suitable for gathering, slowing down between nodes; continuous driving is suitable for hoeing.",
+                choices: [new("Accurate approach", "Accurate approach"), new("Continuously rushing", "Continuously rushing")], visibleWhen: hurry),
+            Define(HurryCategory, "distance", "distance", "Traversal Enable Distance", "When the node distance is greater than this value, the rush skill is enabled, and 0 is turned off.",
+                unit: "rice", visibleWhen: hurry),
+            Define(HurryCategory, "approach_stop_distance", "approach_stop_distance", "Approach Stop Distance",
+                "The distance before reaching the node to start decelerating, getting off the vehicle or cutting off people cannot be greater than the rush activation distance.", unit: "rice", visibleWhen: hurry),
+            Define(HurryCategory, "switch_to_walk", "switch_to_walk_enabled", "Switch to Walker When Nearby", visibleWhen: hurry),
+            Define(HurryCategory, "frame_interval", "hurry_on_frame_interval", "rush frame interval",
+                "When the equipment performance is sufficient, it can be appropriately reduced to improve stability. The effective range is 1-150.", advanced: true, unit: "millisecond", visibleWhen: hurry),
+            Define(HurryCategory, "mwk_jump_fly_enabled", "mwk_jump_fly_enabled", "Jump and fly on your way", visibleWhen: mavuika),
+            Define(HurryCategory, "mwk_jump_fly_distance", "mwk_jump_fly_distance", "Jump-Fly Enable Distance",
+                "When the node distance is greater than this value, jumping is enabled, and it needs to be greater than the rush enable distance.", unit: "rice", visibleWhen: jumpFly),
+            Define(HurryCategory, "mwk_jump_fly_interval", "mwk_jump_fly_interval_seconds", "Jump or jump interval",
+                "Xianyun actually uses half the value.", unit: "Second", visibleWhen: [When("hurry.avatar", "automatic", "Mavica", "Xianyun")]),
+            Define(HurryCategory, "mwk_sprint_count", "mwk_jump_fly_sprint_count", "Extra Sprints Before Jump-Fly",
+                "6 lives Mavica is optional. The first few jumps after getting into the car will be changed to sprint jumps. 3 times are recommended; 0 means not to use.", visibleWhen: jumpFly),
+            Define(HurryCategory, "mwk_disable_sprint", "mwk_disable_sprint_enabled", "Disable sprint while Mavuika is on her Flamestrider",
+                "0 Life Mavica can be opened as appropriate to save night soul points.", visibleWhen: mavuika),
 
-            // 食物
-            Define(EatCategory, "auto_eat", "auto_eat_enabled", "自动吃药", "检测到红血时自动使用便携营养袋。"),
-            Define(EatCategory, "atk_dish", "auto_eat_config.DefaultAtkBoostingDishName", "默认攻击类料理",
-                "供 JS 按食物类型 1 调用；填写不带“美味的”等前缀的名称。"),
-            Define(EatCategory, "adventurers_dish", "auto_eat_config.DefaultAdventurersDishName", "默认冒险类料理",
-                "供 JS 按食物类型 2 调用。"),
-            Define(EatCategory, "def_dish", "auto_eat_config.DefaultDefBoostingDishName", "默认防御类料理",
-                "供 JS 按食物类型 3 调用。"),
+            // food
+            Define(EatCategory, "auto_eat", "auto_eat_enabled", "Auto Consume", "Automatically use a portable nutrition bag when red blood is detected."),
+            Define(EatCategory, "atk_dish", "auto_eat_config.DefaultAtkBoostingDishName", "Default attack type cuisine",
+                "For JS to call by food type 1; fill in the name without prefixes such as 'delicious'."),
+            Define(EatCategory, "adventurers_dish", "auto_eat_config.DefaultAdventurersDishName", "Default adventure cuisine",
+                "For JS to call by food type 2."),
+            Define(EatCategory, "def_dish", "auto_eat_config.DefaultDefBoostingDishName", "Default defense cuisine",
+                "For JS to call by food type 3."),
 
-            // 路线 CD
-            Define(RouteCategory, "cooldown", PuloniaRouteCooldown.ParameterName, "路线 CD",
-                "适用于采集、魔物、宝箱等地图追踪路线：按目录识别的刷新规则跳过仍在 CD 中的路线。",
+            // Route CD
+            Define(RouteCategory, "cooldown", PuloniaRouteCooldown.ParameterName, "Route CD",
+                "Applicable to map tracking routes for collection, monsters, treasure chests, etc.: Skip routes still in the CD based on the refresh rules identified by the directory.",
                 editor: PuloniaSettingEditorKind.RouteCooldown),
 
-            // 录制回放
-            Define(KeyMouseCategory, "with_delay", "with_delay", "按录制延时回放", "开启后按录制时的操作间隔回放；关闭时尽快连续回放。"),
+            // Recording Playback
+            Define(KeyMouseCategory, "with_delay", "with_delay", "Press record delay playback", "When turned on, playback is based on the operating interval during recording; when turned off, playback is continued as quickly as possible."),
 
             // Shell
-            Define(ShellCategory, "disabled", "shell_disabled", "跳过 Shell 任务", "开启后 Shell 任务直接跳过。"),
-            Define(ShellCategory, "timeout_seconds", "shell_timeout_seconds", "Shell 超时",
-                "超过时间后结束进程，0 为不限时；节点执行策略中的超时仍然有效。", unit: "秒"),
-            Define(ShellCategory, "no_window", "shell_no_window", "隐藏命令窗口"),
-            Define(ShellCategory, "output", "shell_output", "在日志中记录命令输出", "命令执行成功且有输出时写入日志。")
+            Define(ShellCategory, "disabled", "shell_disabled", "Skip shell tasks", "When enabled, the Shell task is skipped directly."),
+            Define(ShellCategory, "timeout_seconds", "shell_timeout_seconds", "Shell timeout",
+                "End the process after the time is exceeded, 0 means no time limit; the timeout in the node execution policy is still valid.", unit: "Second"),
+            Define(ShellCategory, "no_window", "shell_no_window", "Hide command window"),
+            Define(ShellCategory, "output", "shell_output", "Log command output", "When the command is executed successfully and there is output, it is written to the log.")
         ];
     }
 
     /// <summary>
-    /// 定义一个设置项；值类型和默认值取自所属宿主参数，编辑提示未指定时按选项和值类型推断。
+    /// Define a setting item; the value type and default value are taken from the host parameters, and are inferred by the option and value type when the editing prompt is not specified.
     /// </summary>
     private static PuloniaSettingDefinition Define(string category, string name, string path, string displayName,
         string description = "", bool advanced = false, PuloniaSettingEditorKind? editor = null,
@@ -333,8 +333,8 @@ public static class PuloniaSettingCatalog
             KeyMouseCategory => (KeyMouseSchema, KeyMouseDefaults),
             _ => (HostSchema, HostDefaults)
         };
-        var schema = FindSchema(schemaRoot, path) ?? throw new InvalidOperationException($"设置项 {category}.{name} 的参数路径 {path} 不存在。");
-        var defaultValue = FindValue(defaultsRoot, path) ?? throw new InvalidOperationException($"设置项 {category}.{name} 缺少默认值。");
+        var schema = FindSchema(schemaRoot, path) ?? throw new InvalidOperationException($"The parameter path {path} of the setting item {category}.{name} does not exist.");
+        var defaultValue = FindValue(defaultsRoot, path) ?? throw new InvalidOperationException($"Setting item {category}.{name} is missing a default value.");
         OrderCounters[category] = OrderCounters.GetValueOrDefault(category) + 1;
         return new PuloniaSettingDefinition
         {
@@ -356,7 +356,7 @@ public static class PuloniaSettingCatalog
         };
     }
 
-    /// <summary>按选项和值类型推断编辑提示。</summary>
+    /// <summary>Infer editing prompts by option and value type. </summary>
     private static PuloniaSettingEditorKind InferEditor(JObject schema, IReadOnlyList<PuloniaSettingChoice>? choices)
     {
         if (choices is { Count: > 0 })
@@ -368,7 +368,7 @@ public static class PuloniaSettingCatalog
             : PuloniaSettingEditorKind.Text;
     }
 
-    /// <summary>沿点分路径查找字段 Schema：首段在顶层属性中，后续段在嵌套对象的 properties 中。</summary>
+    /// <summary>Find the field Schema along the dotted path: the first segment is in the top-level properties, and subsequent segments are in the properties of the nested object. </summary>
     private static JObject? FindSchema(JObject properties, string path)
     {
         JObject? current = null;
@@ -382,7 +382,7 @@ public static class PuloniaSettingCatalog
         return current;
     }
 
-    /// <summary>沿点分路径查找默认值。</summary>
+    /// <summary>Find the default value along the dotted path. </summary>
     private static JToken? FindValue(JObject root, string path)
     {
         JToken? current = root;
@@ -395,7 +395,7 @@ public static class PuloniaSettingCatalog
         return current;
     }
 
-    /// <summary>建立宿主参数 Schema。</summary>
+    /// <summary>Create host parameter Schema. </summary>
     private static JObject CreateHostSchema()
     {
         var properties = PuloniaTaskCommonSettings.CreateSchemaProperties("pathing");
@@ -403,9 +403,9 @@ public static class PuloniaSettingCatalog
         return properties;
     }
 
-    /// <summary>条件：设置项取给定值之一。</summary>
+    /// <summary>Condition: The setting item takes one of the given values. </summary>
     private static PuloniaSettingCondition When(string key, params JToken[] values) => new(key, values);
 
-    /// <summary>条件：设置项不取给定值。</summary>
+    /// <summary>Condition: The setting item does not take the given value. </summary>
     private static PuloniaSettingCondition Unless(string key, params JToken[] values) => new(key, values, true);
 }

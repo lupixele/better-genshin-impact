@@ -1,5 +1,5 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 namespace BetterGenshinImpact.GameTask.QuestVoice.Core.Configuration;
 
-/// <summary>OCR 接受阈值；模型和设备跟随 BetterGI 全局 OCR 设置，阈值按 PP-OCRv6 的置信度标定。</summary>
+/// <summary>OCR acceptance threshold; models and devices follow BetterGI global OCR settings, and the threshold is calibrated according to the confidence of PP-OCRv6. </summary>
 public sealed record OcrSettings(double NameConfidence = .9, double DialogueConfidence = .8);

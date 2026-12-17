@@ -6,63 +6,63 @@ using System.Threading.Tasks;
 namespace BetterGenshinImpact.Core.Plugins.Pluggables;
 
 /// <summary>
-/// 一项可插拔能力的“槽”：记录已登记的实现、用户的选择、创建失败的实现和存活的实例。
-/// 切换实现时旧实例退役，进行中的调用在旧实例上完成后才释放它。
+/// A "slot" for pluggable capabilities: records registered implementations, user selections, failed implementations, and surviving instances.
+/// When switching implementations, the old instance is decommissioned and in-progress calls are completed on the old instance before it is released.
 /// </summary>
 internal sealed class PluggableSlot
 {
     /// <summary>
-    /// 所属注册表，用于创建实例和报告失败。
+    /// Owning registry, used to create instances and report failures.
     /// </summary>
     private readonly PluggableRegistry _registry;
 
     /// <summary>
-    /// 保护下面的全部状态。只做内存操作，不在锁内创建或释放实例。
+    /// Protect all states below. Only performs memory operations and does not create or release instances within the lock.
     /// </summary>
     private readonly object _gate = new();
 
     /// <summary>
-    /// 串行化实例创建：同一时刻只加载一个模型，并发调用等待同一个实例。
+    /// Serialized instance creation: Only one model is loaded at the same time, and concurrent calls wait for the same instance.
     /// </summary>
     private readonly object _createGate = new();
 
     /// <summary>
-    /// 已登记的实现，内置实现在构造时加入，插件实现在启用时加入。
+    /// Registered implementations, built-in implementations are added when constructed, plug-in implementations are added when enabled.
     /// </summary>
     private readonly List<PluggableImplDescriptor> _implementations;
 
     /// <summary>
-    /// 存活的实例，按实现标识索引。
+    /// Surviving instances, indexed by implementation ID.
     /// </summary>
     private readonly Dictionary<string, PluggableInstance> _instances = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// 创建实例失败的实现。用户重新选择或重新启用插件之前不再尝试，改用默认实现。
+    /// Implementation that fails when creating an instance. No more attempts are made until the user reselects or re-enables the plugin, and the default implementation is used instead.
     /// </summary>
     private readonly HashSet<string> _failed = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// 用户保存的选择，没有保存时为 null。
+    /// The selection saved by the user, or null if not saved.
     /// </summary>
     private string? _selectedId;
 
     /// <summary>
-    /// 不固定实现的代理最近一次使用的实现，换用其他实现时让它的实例退役。
+    /// An agent with an unfixed implementation uses the most recently used implementation, and retires its instances when another implementation is used.
     /// </summary>
     private string? _activeId;
 
     /// <summary>
-    /// 状态版本号。创建实例期间状态发生变化时丢弃新实例，重新解析。
+    /// Status version number. When the status changes during instance creation, the new instance is discarded and parsed again.
     /// </summary>
     private int _version;
 
     /// <summary>
-    /// 创建槽。
+    /// Create a slot.
     /// </summary>
-    /// <param name="registry">所属注册表。</param>
-    /// <param name="descriptor">可插拔能力。</param>
-    /// <param name="builtins">内置实现，恰好一个是默认实现。</param>
-    /// <param name="selectedId">配置中保存的选择。</param>
+    /// <param name="registry"> belongs to the registry. </param>
+    /// <param name="descriptor">Pluggable capability. </param>
+    /// <param name="builtins">Built-in implementations, exactly one is the default implementation. </param>
+    /// <param name="selectedId">Save selections in configuration. </param>
     public PluggableSlot(PluggableRegistry registry, PluggableDescriptor descriptor,
         IReadOnlyList<PluggableImplDescriptor> builtins, string? selectedId)
     {
@@ -74,17 +74,17 @@ internal sealed class PluggableSlot
     }
 
     /// <summary>
-    /// 可插拔能力。
+    /// Plugability.
     /// </summary>
     public PluggableDescriptor Descriptor { get; }
 
     /// <summary>
-    /// 默认实现。
+    /// Default implementation.
     /// </summary>
     public PluggableImplDescriptor Default { get; }
 
     /// <summary>
-    /// 当前可用的实现：内置在前（默认实现第一个），插件实现按插件名称排列。
+    /// Currently available implementations: built-ins first (default implementation first), plug-in implementations arranged by plug-in name.
     /// </summary>
     public IReadOnlyList<PluggableImplDescriptor> GetImplementations()
     {
@@ -100,7 +100,7 @@ internal sealed class PluggableSlot
     }
 
     /// <summary>
-    /// 是否已登记指定实现。
+    /// Whether the specified implementation has been registered.
     /// </summary>
     public bool Contains(string implementationId)
     {
@@ -111,7 +111,7 @@ internal sealed class PluggableSlot
     }
 
     /// <summary>
-    /// 当前的选择状态。
+    /// The current selection status.
     /// </summary>
     public PluggableSelectionState GetSelection()
     {
@@ -130,7 +130,7 @@ internal sealed class PluggableSlot
     }
 
     /// <summary>
-    /// 更改选择，并清除该实现的失败记录。下一次调用时生效。
+    /// Change the selection and clear the failure record for this implementation. It takes effect the next time it is called.
     /// </summary>
     public void Select(string implementationId)
     {
@@ -143,7 +143,7 @@ internal sealed class PluggableSlot
     }
 
     /// <summary>
-    /// 所有实例退役，下一次调用重新创建。
+    /// All instances are retired and recreated on the next call.
     /// </summary>
     public void Reset()
     {
@@ -163,7 +163,7 @@ internal sealed class PluggableSlot
     }
 
     /// <summary>
-    /// 登记插件提供的实现，并清除它们之前的失败记录。调用方已检查标识不重复。
+    /// Registers plugin-provided implementations and clears their previous failure records. The caller has checked that the identifiers are not duplicated.
     /// </summary>
     public void Add(IReadOnlyList<PluggableImplDescriptor> implementations)
     {
@@ -180,9 +180,9 @@ internal sealed class PluggableSlot
     }
 
     /// <summary>
-    /// 移除指定插件的全部实现，并让它们的实例退役。
+    /// Removes all implementations of the specified plugins and retires their instances.
     /// </summary>
-    /// <returns>没有该插件的实现时返回 null；否则返回各实例释放完成的任务。</returns>
+    /// <returns>Returns null if there is no implementation of the plug-in; otherwise, returns the completed tasks released by each instance. </returns>
     public IReadOnlyList<Task>? RemovePlugin(string pluginId)
     {
         List<PluggableInstance> retired = [];
@@ -216,15 +216,15 @@ internal sealed class PluggableSlot
     }
 
     /// <summary>
-    /// 为一次调用申请租约：按选择确定实现，没有实例时创建实例。
-    /// 插件实现创建失败时记为失败并改用默认实现；默认实现创建失败时异常照常抛出。
+    /// Apply for a lease for a call: Determine the implementation by selection, create an instance if there is no instance.
+    /// If the plug-in implementation fails to be created, it will be recorded as a failure and the default implementation will be used instead; if the default implementation fails to be created, the exception will be thrown as usual.
     /// </summary>
-    /// <param name="pinnedId">固定使用的实现标识，null 表示按用户选择。</param>
+    /// <param name="pinnedId">Fixed implementation identifier, null means selected by user. </param>
     public PluggableLease Acquire(string? pinnedId)
     {
         while (true)
         {
-            // 1. 在锁内解析实现，已有实例时直接取得租约
+            // 1. Analyze and implement within the lock, and obtain the lease directly when there is an instance
             PluggableImplDescriptor implementation;
             PluggableInstance? replaced = null;
             PluggableLease? lease = null;
@@ -234,7 +234,7 @@ internal sealed class PluggableSlot
                 implementation = ResolveLocked(pinnedId);
                 if (pinnedId is null && _activeId != implementation.Id)
                 {
-                    // 换用了新实现：上一个实现的实例退役，进行中的调用结束后释放
+                    // Switched to a new implementation: the instance of the previous implementation is retired and released after the ongoing call ends
                     if (_activeId is not null && _instances.Remove(_activeId, out var previous))
                     {
                         replaced = previous;
@@ -257,7 +257,7 @@ internal sealed class PluggableSlot
                 return lease;
             }
 
-            // 2. 串行创建实例。创建可能耗时（加载模型），期间不持有状态锁
+            // 2. Create instances serially. Creation may take time (loading the model), and no state lock is held during this period
             Exception? failure = null;
             lock (_createGate)
             {
@@ -268,7 +268,7 @@ internal sealed class PluggableSlot
                         continue;
                     }
 
-                    // 等待创建锁期间，其他调用可能已经创建好实例
+                    // While waiting for the lock to be created, other calls may have already created the instance.
                     if (_instances.TryGetValue(implementation.Id, out var created) && created.TryAcquire() is { } createdLease)
                     {
                         return createdLease;
@@ -302,12 +302,12 @@ internal sealed class PluggableSlot
                         }
                     }
 
-                    // 创建期间实现被移除或选择发生变化：丢弃新实例，重新解析
+                    // Implementation removed or selection changed during creation: discard new instance, reparse
                     instance.Retire();
                 }
             }
 
-            // 3. 在锁外报告失败（会触发界面刷新），然后按回退后的选择重试
+            // 3. Report failure outside the lock (will trigger interface refresh), and then press the selection after fallback to try again
             if (failure is not null)
             {
                 _registry.OnCreateFailed(implementation, failure);
@@ -316,9 +316,9 @@ internal sealed class PluggableSlot
     }
 
     /// <summary>
-    /// 按当前选择创建一个独立实例，不登记到槽中。创建失败时异常照常抛出，不影响全局选择。
+    /// Creates a standalone instance based on the current selection, without registering it to a slot. When the creation fails, the exception is thrown as usual and does not affect the global selection.
     /// </summary>
-    /// <param name="args">补充或覆盖的构造参数。</param>
+    /// <param name="args">Supplementary or overridden construction parameters. </param>
     public object CreateDetached(object[] args)
     {
         PluggableImplDescriptor implementation;
@@ -339,7 +339,7 @@ internal sealed class PluggableSlot
     }
 
     /// <summary>
-    /// 解析实际使用的实现：指定或保存的实现可用且没有失败时用它，否则用默认实现。
+    /// Resolve the actual implementation used: use the specified or saved implementation if it is available and does not fail, otherwise use the default implementation.
     /// </summary>
     private PluggableImplDescriptor ResolveLocked(string? requestedId)
     {
@@ -353,7 +353,7 @@ internal sealed class PluggableSlot
     }
 
     /// <summary>
-    /// 按标识查找已登记的实现。
+    /// Find registered implementations by identifier.
     /// </summary>
     private PluggableImplDescriptor? FindLocked(string implementationId)
         => _implementations.FirstOrDefault(i => i.Id == implementationId);

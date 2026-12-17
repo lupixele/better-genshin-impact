@@ -21,22 +21,22 @@ using SixLabors.ImageSharp.PixelFormats;
 namespace BetterGenshinImpact.Service.Notifier;
 
 /// <summary>
-/// Discord 机器人消息格式。
+/// Discord bot message format.
 /// </summary>
 public static class DiscordBotMessageFormats
 {
     /// <summary>
-    /// 纯文本消息
+    /// plain text message
     /// </summary>
     public const string Plain = "Plain";
 
     /// <summary>
-    /// 嵌入（embed）卡片
+    /// embed card
     /// </summary>
     public const string Embed = "Embed";
 
     /// <summary>
-    /// 判断配置值是否为嵌入卡片格式。配置可能来自旧版本或被手工修改，因此忽略大小写。
+    /// Determine whether the configuration value is in embedded card format. The configuration may be from an older version or modified manually, so case is ignored.
     /// </summary>
     public static bool IsEmbed(string? format)
     {
@@ -45,10 +45,10 @@ public static class DiscordBotMessageFormats
 }
 
 /// <summary>
-/// Discord 机器人通知器：使用 Bot Token 调用 Discord REST API，把消息推送到多个目标。
-/// 目标可以是频道，也可以是用户私信，两者可以混用。
-/// 与 <see cref="DiscordWebhookNotifier"/> 的区别是使用机器人身份，
-/// 可推送到机器人有权限的任意频道，且支持私信。
+/// Discord Bot Notifier: Use Bot Token to call the Discord REST API to push messages to multiple targets.
+/// The target can be a channel or a user's private message, and the two can be mixed.
+/// The difference from <see cref="DiscordWebhookNotifier"/> is the use of robot identity,
+/// It can be pushed to any channel to which the robot has permission, and private messages are supported.
 /// ref: https://discord.com/developers/docs/resources/message#create-message
 /// </summary>
 public class DiscordBotNotifier : INotifier
@@ -58,22 +58,22 @@ public class DiscordBotNotifier : INotifier
     private const string ApiBase = "https://discord.com/api/v10";
 
     /// <summary>
-    /// Discord 单条消息正文长度上限（字符），超出会被 API 拒绝。
+    /// The upper limit of the text length of a single Discord message (in characters), exceeding which will be rejected by the API.
     /// </summary>
     public const int MaxContentLength = 2000;
 
     /// <summary>
-    /// Discord 嵌入描述长度上限（字符）。
+    /// Discord embed description length limit in characters.
     /// </summary>
     public const int MaxEmbedDescriptionLength = 4096;
 
     /// <summary>
-    /// Discord 嵌入页脚长度上限（字符）。
+    /// Discord embedded footer maximum length in characters.
     /// </summary>
     public const int MaxEmbedFooterLength = 2048;
 
     /// <summary>
-    /// 嵌入卡片左侧色条颜色。
+    /// Embed the color of the color bar on the left side of the card.
     /// </summary>
     private const int EmbedColor = 0x3B82F6;
 
@@ -87,24 +87,24 @@ public class DiscordBotNotifier : INotifier
     private readonly DiscordBotApiClient _apiClient;
 
     /// <summary>
-    /// 是否使用嵌入卡片发送。嵌入与纯文本用不同的字段，不能同时使用。
+    /// Whether to send with embedded card. Embedded and plain text use different fields and cannot be used at the same time.
     /// </summary>
     private readonly bool _useEmbed;
 
     /// <summary>
-    /// 用户 ID → 私信频道 ID 缓存。Discord 对同一用户只会有一个私信频道，可以长期复用。
+    /// User ID → Private message channel ID cache. Discord will only have one private message channel for the same user, which can be reused for a long time.
     /// </summary>
     private readonly Dictionary<string, string> _directMessageChannels = new(StringComparer.Ordinal);
 
     private readonly SemaphoreSlim _directMessageLock = new(1, 1);
 
     /// <summary>
-    /// 推送目标快照。通知器重建时重新读取配置，因此这里只保存必要字段。
+    /// Push target snapshot. The configuration is re-read when the notifier is rebuilt, so only necessary fields are saved here.
     /// </summary>
     private sealed record TargetEntry(string Type, string Id, string DisplayName);
 
     /// <summary>
-    /// 按配置创建通知器：过滤掉没有 ID 的目标，并按截图编码选项准备编码器。
+    /// Create notifier by configuration: Filter out targets without ID and prepare encoder by screenshot encoding option.
     /// </summary>
     public DiscordBotNotifier(
         HttpClient httpClient,
@@ -122,7 +122,7 @@ public class DiscordBotNotifier : INotifier
             .Select(target => new TargetEntry(target.Type, target.Id.Trim(), target.DisplayName))
             .ToList() ?? [];
 
-        // 与 DiscordWebhookNotifier 保持一致：截图编码选项来自同一个下拉框，未识别时回落到 JPEG
+        // Consistent with DiscordWebhookNotifier: screenshot encoding options come from the same drop-down box, falling back to JPEG when not recognized
         var format = string.IsNullOrWhiteSpace(imageFormat)
             ? nameof(DiscordWebhookNotifier.ImageEncoderEnum.Jpeg)
             : imageFormat;
@@ -140,18 +140,18 @@ public class DiscordBotNotifier : INotifier
     public string Name { get; set; } = "Discord Bot";
 
     /// <summary>
-    /// 逐个目标发送。单个目标失败只记警告并继续，全部失败才向调用方抛异常，
-    /// 避免通知管理器误报成功，也避免一个坏目标阻断其他目标。
+    /// Sent target by target. If a single target fails, only a warning will be recorded and the process will continue. If all targets fail, an exception will be thrown to the caller.
+    /// This prevents the notification manager from falsely reporting success, and also prevents one bad target from blocking other targets.
     /// </summary>
     public async Task SendAsync(BaseNotificationData content)
     {
         if (string.IsNullOrWhiteSpace(_botToken))
-            throw new NotifierException("Discord 机器人 Token 未设置");
+            throw new NotifierException("Discord bot Token not set");
 
         if (_targets.Count == 0)
-            throw new NotifierException("尚未设置 Discord 推送目标");
+            throw new NotifierException("Discord push target not set yet");
 
-        // 截图只编码一次，多个目标共用，避免重复压缩
+        // Screenshots are only encoded once and shared by multiple targets to avoid repeated compression.
         var fileName = content.Screenshot == null ? null : $"screenshot.{_imageFormat}";
         var attachment = content.Screenshot == null ? null : await EncodeScreenshotAsync(content.Screenshot);
         var payload = BuildPayload(content, fileName);
@@ -172,16 +172,16 @@ public class DiscordBotNotifier : INotifier
             catch (System.Exception ex)
             {
                 lastError = ex.Message;
-                Logger.LogWarning("Discord 推送失败（目标 {target}），跳过该目标: {ex}", DescribeTarget(target), ex.Message);
+                Logger.LogWarning("Discord push failed (target {target}), skipped the target: {ex}", DescribeTarget(target), ex.Message);
             }
         }
 
         if (successCount == 0)
-            throw new NotifierException($"Discord 推送失败：{_targets.Count} 个目标全部失败，最后错误：{lastError}");
+            throw new NotifierException($"Discord push failed: {_targets.Count} targets all failed, final error: {lastError}");
     }
 
     /// <summary>
-    /// 解析用户的私信频道 ID，带缓存与并发保护（双重检查 + 信号量）。
+    /// Parse user's private message channel ID with caching and concurrency protection (double check + semaphore).
     /// </summary>
     private async Task<string> ResolveDirectMessageChannelAsync(string userId)
     {
@@ -201,7 +201,7 @@ public class DiscordBotNotifier : INotifier
             var channelId = await _apiClient.CreateDirectMessageChannelAsync(userId);
             if (string.IsNullOrEmpty(channelId))
             {
-                throw new NotifierException($"无法解析用户 {userId} 的私信频道");
+                throw new NotifierException($"Unable to parse the private message channel of user {userId}");
             }
 
             _directMessageChannels[userId] = channelId;
@@ -214,7 +214,7 @@ public class DiscordBotNotifier : INotifier
     }
 
     /// <summary>
-    /// 把消息发送到指定频道（频道 ID 或私信频道 ID 都适用）。
+    /// Send the message to the specified channel (either channel ID or private message channel ID works).
     /// </summary>
     private async Task PostMessageAsync(string channelId, Dictionary<string, object> payload, byte[]? attachment, string? fileName)
     {
@@ -247,12 +247,12 @@ public class DiscordBotNotifier : INotifier
         }
 
         var body = await response.Content.ReadAsStringAsync();
-        var detail = DiscordBotApiClient.ExtractErrorMessage(body) ?? response.ReasonPhrase ?? "未知错误";
-        throw new NotifierException($"Discord 推送失败 ({(int)response.StatusCode})：{detail}");
+        var detail = DiscordBotApiClient.ExtractErrorMessage(body) ?? response.ReasonPhrase ?? "unknown error";
+        throw new NotifierException($"Discord push failed ({(int)response.StatusCode}): {detail}");
     }
 
     /// <summary>
-    /// 按配置的编码器把截图编码为字节数组。
+    /// Encode the screenshot into a byte array according to the configured encoder.
     /// </summary>
     private async Task<byte[]> EncodeScreenshotAsync(Image<Rgb24> screenshot)
     {
@@ -262,7 +262,7 @@ public class DiscordBotNotifier : INotifier
     }
 
     /// <summary>
-    /// 日志里使用的目标名称：优先显示名，没有则退回 ID。
+    /// The target name used in the log: the display name takes precedence, otherwise the ID is returned.
     /// </summary>
     private static string DescribeTarget(TargetEntry target)
     {
@@ -270,7 +270,7 @@ public class DiscordBotNotifier : INotifier
     }
 
     /// <summary>
-    /// 组装消息体。纯文本用 content 字段，嵌入用 embeds 字段，两者不能同时出现在同一条消息里。
+    /// Assemble the message body. The content field is used for plain text and the embeds field is used for embedding. Both cannot appear in the same message at the same time.
     /// </summary>
     private Dictionary<string, object> BuildPayload(BaseNotificationData content, string? fileName)
     {
@@ -287,7 +287,7 @@ public class DiscordBotNotifier : INotifier
     }
 
     /// <summary>
-    /// 组装嵌入卡片。嵌入有独立的长度上限，正文与页脚各自截断。
+    /// Assemble the embedded card. Embeds have independent length limits, and body text and footers are truncated separately.
     /// </summary>
     private static Dictionary<string, object> BuildEmbedPayload(BaseNotificationData content, string? fileName)
     {
@@ -299,7 +299,7 @@ public class DiscordBotNotifier : INotifier
             ["timestamp"] = content.Timestamp.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ"),
         };
 
-        // 嵌入的图片通过 attachment:// 引用同一条消息里的附件
+        // Embedded images reference attachments in the same message via attachment://
         if (fileName != null)
         {
             embed["image"] = new { url = $"attachment://{fileName}" };
@@ -309,7 +309,7 @@ public class DiscordBotNotifier : INotifier
     }
 
     /// <summary>
-    /// 嵌入正文。嵌入至少要有一个非空字段，正文为空时用事件/结果兜底，避免被 Discord 拒绝。
+    /// Embed text. The embed must have at least one non-empty field. If the text is empty, use events/results to avoid being rejected by Discord.
     /// </summary>
     private static string BuildEmbedDescription(BaseNotificationData content)
     {
@@ -325,7 +325,7 @@ public class DiscordBotNotifier : INotifier
     }
 
     /// <summary>
-    /// 组装页脚文本（事件 | 结果），超出上限时截断。
+    /// Assemble footer text (event | result), truncated when upper limit is exceeded.
     /// </summary>
     private static string BuildFooter(BaseNotificationData content)
     {
@@ -334,8 +334,8 @@ public class DiscordBotNotifier : INotifier
     }
 
     /// <summary>
-    /// 组装消息正文：正文、事件/结果、时间戳三段。
-    /// Discord 对单条消息正文有 2000 字符上限，正文过长时截断正文并保留页脚信息。
+    /// Assemble the message body: body, event/result, and timestamp.
+    /// Discord has a 2000-character upper limit for a single message body. If the text is too long, it will be truncated and the footer information will be retained.
     /// </summary>
     public static string BuildContent(BaseNotificationData content)
     {
@@ -344,7 +344,7 @@ public class DiscordBotNotifier : INotifier
         var footer = $"-# {content.Event} | {content.Result}\n-# {content.Timestamp}";
         var message = content.Message?.Trim() ?? string.Empty;
 
-        // 预留页脚长度，正文超长时截断，保证整条消息不超过 Discord 上限
+        // Reserve the footer length and truncate the text when it is too long to ensure that the entire message does not exceed the Discord limit
         var budget = MaxContentLength - footer.Length - 1;
         if (budget < 0)
         {

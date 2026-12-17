@@ -8,42 +8,42 @@ using BetterGenshinImpact.Pulonia.Models;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// 执行记录的跨实例运行视图（统筹设计 6.5）：合并本实例内存中的运行（实时）、其他实例 <c>state.json</c> 中的排队、活动与待归档运行（只读），
-/// 以及所有实例共用的历史目录；同一运行 ID 以历史为准。共享历史与各实例的运行状态按修改标记缓存，标记不变时复用上次读取的结果。
-/// 不改变 <see cref="IPuloniaTaskService.ListRunsAsync"/> 只看本实例的语义；执行记录页、新一条龙页与主实例标题栏使用本类。
+/// Cross-instance run view of execution records (Coordinated Design 6.5): merges runs in memory of this instance (real-time), queued, active and pending archived runs in other instances <c>state.json</c> (read-only),
+/// And the history directory shared by all instances; for the same running ID, the history shall prevail. The shared history and running status of each instance are cached according to modification tags, and the last read result is reused when the tags remain unchanged.
+/// Do not change <see cref="IPuloniaTaskService.ListRunsAsync"/> Only look at the semantics of this instance; use this class for execution record pages, new one-stop pages and the title bar of the main instance.
 /// </summary>
 /// <remarks>
-/// 其他实例崩溃后留下的活动运行在它下次启动前仍按 state.json 显示；在线判断（online.lock）属于后续阶段。
+/// Activity runs left after other instances crash will still be displayed as state.json before it starts next time; online judgment (online.lock) belongs to the subsequent stage.
 /// </remarks>
 public sealed class PuloniaRunOverview
 {
-    /// <summary>本实例的任务服务，提供本实例内存中的实时运行。</summary>
+    /// <summary>The task service of this instance provides real-time operation in the memory of this instance. </summary>
     private readonly IPuloniaTaskService _taskService;
 
-    /// <summary>共享的 Pulonia 存储，只读读取其他实例的运行状态与共享历史。</summary>
+    /// <summary>Shared Pulonia storage, read-only access to the running status and shared history of other instances. </summary>
     private readonly PuloniaTaskStore _store;
 
-    /// <summary>串行化缓存的读取与替换；多个页面可能同时刷新。</summary>
+    /// <summary>Serialize cached reads and replacements; multiple pages may be refreshed simultaneously. </summary>
     private readonly SemaphoreSlim _gate = new(1, 1);
 
-    /// <summary>上次读取共享历史时的修改标记；为空表示尚未读取。</summary>
+    /// <summary>The modification mark when the shared history was last read; empty means it has not been read yet. </summary>
     private string? _historyStamp;
 
-    /// <summary>上次读取的共享历史视图；记录去掉了快照正文，快照在首次访问时从历史文件读取。</summary>
+    /// <summary>The last read shared history view; the record has the snapshot body removed and the snapshot was read from the history file on first access. </summary>
     private IReadOnlyList<PuloniaTaskRunView> _history = [];
 
-    /// <summary>其他实例运行状态的缓存，键为实例目录名。</summary>
+    /// <summary>Cache of running status of other instances, the key is the instance directory name. </summary>
     private readonly Dictionary<string, CachedState> _states = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>本实例的实例键；它的运行状态不从文件读取。</summary>
+    /// <summary>The instance key for this instance; its running status is not read from the file. </summary>
     public string CurrentInstanceKey { get; }
 
     /// <summary>
-    /// 建立跨实例运行视图；构造时不读取文件。
+    /// Creates a cross-instance run view; no files are read during construction.
     /// </summary>
-    /// <param name="taskService">本实例的任务服务</param>
-    /// <param name="store">共享的 Pulonia 存储</param>
-    /// <param name="currentInstanceKey">本实例的实例键</param>
+    /// <param name="taskService">Task service for this instance</param>
+    /// <param name="store">Shared Pulonia Storage</param>
+    /// <param name="currentInstanceKey">The instance key of this instance</param>
     public PuloniaRunOverview(IPuloniaTaskService taskService, PuloniaTaskStore store, string currentInstanceKey)
     {
         PuloniaInstanceKey.Validate(currentInstanceKey);
@@ -53,27 +53,27 @@ public sealed class PuloniaRunOverview
     }
 
     /// <summary>
-    /// 其他实例运行状态与共享历史的修改标记，只读取文件和目录元数据；与上次结果的
-    /// <see cref="PuloniaRunOverviewResult.ChangeStamp"/> 不同时才需要再次读取。本实例的变化由 <see cref="IPuloniaTaskService.RunChanged"/> 通知，不计入标记。
+    /// The running status of other instances and the modification marks of the shared history, only file and directory metadata are read; and the last result
+    /// When <see cref="PuloniaRunOverviewResult.ChangeStamp"/> is different, it needs to be read again. Changes to this instance are notified by <see cref="IPuloniaTaskService.RunChanged"/> and do not count towards marking.
     /// </summary>
-    /// <returns>修改标记</returns>
+    /// <returns>Modify mark</returns>
     public string GetChangeStamp()
         => CombineStamp(_store.ListOtherInstanceStateFiles(CurrentInstanceKey), _store.GetHistoryStamp());
 
     /// <summary>
-    /// 读取合并后的全部运行：本实例的运行取自内存（实时），其他实例的未归档运行取自它们的 state.json，已归档的取自共享历史。
-    /// 标记不变的共享历史与运行状态复用缓存；读不出的运行状态文件跳过并在结果中说明。
+    /// Read all merged runs: runs for this instance are taken from memory (live), unarchived runs of other instances are taken from their state.json, and archived ones are taken from shared history.
+    /// Shared history and running status reuse cache that are marked unchanged; running status files that cannot be read are skipped and explained in the results.
     /// </summary>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>按提交时间倒序的运行、读不出的运行状态文件和本次所依据的修改标记</returns>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Run in reverse order of submission time, unreadable running status file and modification mark based on this time</returns>
     public async Task<PuloniaRunOverviewResult> ListAsync(CancellationToken ct = default)
     {
-        // 1. 本实例的运行：内存中的当前运行是实时状态
+        // 1. Running of this instance: The current running in the memory is in real-time state
         var local = await _taskService.ListRunsAsync(ct).ConfigureAwait(false);
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            // 2. 先取标记再读取：读取期间其他实例的写入会让下一次比较发现变化，不会被漏掉
+            // 2. Get the mark first and then read: the writing of other instances during the reading will make the changes found in the next comparison and will not be missed.
             var stateFiles = _store.ListOtherInstanceStateFiles(CurrentInstanceKey);
             var historyStamp = _store.GetHistoryStamp();
             if (historyStamp != _historyStamp)
@@ -82,7 +82,7 @@ public sealed class PuloniaRunOverview
                 _historyStamp = historyStamp;
             }
 
-            // 3. 其他实例的未归档运行，逐个文件按标记复用
+            // 3. Unarchived runs of other instances are reused file by file and by mark.
             var (others, failures) = await ReadOtherStatesAsync(stateFiles, ct).ConfigureAwait(false);
             return new PuloniaRunOverviewResult(Merge(local, others), failures, CombineStamp(stateFiles, historyStamp));
         }
@@ -93,10 +93,10 @@ public sealed class PuloniaRunOverview
     }
 
     /// <summary>
-    /// 其他实例正在执行（运行中或停止中）的运行，取自它们 state.json 的活动运行；键为执行实例键。主实例标题栏据此显示子实例正在运行的计划。
+    /// Runs that other instances are executing (either running or stopped), are taken from their state.json's active runs; the keys are execution instance keys. The title bar of the main instance shows the running schedule of the sub-instance.
     /// </summary>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>执行实例键 → 活动运行</returns>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Execute instance key → Activity run</returns>
     public async Task<IReadOnlyDictionary<string, PuloniaTaskRunView>> ListOtherActiveRunsAsync(CancellationToken ct = default)
     {
         await _gate.WaitAsync(ct).ConfigureAwait(false);
@@ -116,11 +116,11 @@ public sealed class PuloniaRunOverview
     }
 
     /// <summary>
-    /// 其他实例 state.json 中的定时触发游标，键为实例键（统筹设计 9.5）：触发设置页据此显示其他实例负责的部分“已处理到 04:30”。
-    /// 与运行共用按修改标记的缓存；读不出的文件没有游标。
+    /// The key is the instance key in the scheduled trigger cursor in state.json of other instances (Coordinated Design 9.5): the trigger settings page accordingly displays that the part responsible for other instances has been "processed until 04:30".
+    /// A cache marked by modification is shared with the run; there is no cursor for files that cannot be read.
     /// </summary>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>实例键 → 游标</returns>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>InstanceKey → Cursor</returns>
     public async Task<IReadOnlyDictionary<string, IReadOnlyList<PuloniaTaskTriggerState>>> ListOtherTriggerCursorsAsync(
         CancellationToken ct = default)
     {
@@ -143,12 +143,12 @@ public sealed class PuloniaRunOverview
     }
 
     /// <summary>
-    /// 合并三部分运行：共享历史优先（运行一旦归档，历史就是最终结果）；本实例的运行补充历史中还没有的（含刚归档、尚未重读的）；
-    /// 最后是其他实例的未归档运行。
+    /// Merge three parts of the run: shared history takes priority (once the run is archived, the history is the final result); the run of this instance supplements the run that is not yet in the history (including those that have just been archived and have not yet been reread);
+    /// Finally there are unarchived runs of other instances.
     /// </summary>
-    /// <param name="local">本实例的运行（内存中的当前运行与本实例已知的历史）</param>
-    /// <param name="others">其他实例 state.json 中的运行</param>
-    /// <returns>按提交时间倒序、运行 ID 不重复的运行</returns>
+    /// <param name="local">The operation of this instance (the current operation in memory and the known history of this instance) </param>
+    /// <param name="others">Other instances running </param> in state.json
+    /// <returns>Run in reverse order of submission time and with non-duplicate run IDs</returns>
     private IReadOnlyList<PuloniaTaskRunView> Merge(IReadOnlyList<PuloniaTaskRunView> local, IReadOnlyList<PuloniaTaskRunView> others)
     {
         var runs = new Dictionary<string, PuloniaTaskRunView>(StringComparer.Ordinal);
@@ -162,10 +162,10 @@ public sealed class PuloniaRunOverview
     }
 
     /// <summary>
-    /// 重新读取共享历史；坏文件由存储跳过（启动时的恢复提示已说明），常驻的记录去掉快照正文，快照按需读取。
+    /// The shared history is re-read; bad files are skipped by storage (the recovery prompt at startup is explained), the snapshot body is removed from the resident record, and the snapshot is read on demand.
     /// </summary>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>历史视图</returns>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Historical View</returns>
     private async Task<IReadOnlyList<PuloniaTaskRunView>> LoadHistoryAsync(CancellationToken ct)
     {
         var history = await _store.ListHistoryWithFailuresAsync(ct).ConfigureAwait(false);
@@ -179,10 +179,10 @@ public sealed class PuloniaRunOverview
     }
 
     /// <summary>
-    /// 按需读取一份历史的快照 JSON；文件已不可读时返回空字符串，页面按“快照不可用”展示。
+    /// Read a historical snapshot JSON on demand; when the file is no longer readable, an empty string is returned and the page is displayed as "Snapshot Unavailable".
     /// </summary>
-    /// <param name="planId">计划 ID</param>
-    /// <param name="runId">运行 ID</param>
+    /// <param name="planId">Plan ID</param>
+    /// <param name="runId">Run ID</param>
     private string LoadHistorySnapshotJson(string planId, string runId)
     {
         try
@@ -197,12 +197,12 @@ public sealed class PuloniaRunOverview
     }
 
     /// <summary>
-    /// 读取其他实例的运行状态：标记与缓存相同的文件直接复用，变化的文件只读重读；读不出的文件按同一标记记住失败，文件变化后再试。
-    /// 已不存在的实例目录从缓存中移除。调用方必须持有 <see cref="_gate"/>。
+    /// Read the running status of other instances: files with the same mark as the cache are directly reused, changed files can only be read and re-read; files that cannot be read are remembered with the same mark and fail, and try again after the file changes.
+    /// Instance directories that no longer exist are removed from the cache. The caller must hold <see cref="_gate"/>.
     /// </summary>
-    /// <param name="files">其他实例的运行状态文件</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>其他实例的运行与读不出的文件</returns>
+    /// <param name="files">Running status files of other instances</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Running of other instances and unreadable files</returns>
     private async Task<(IReadOnlyList<PuloniaTaskRunView> Runs, IReadOnlyList<PuloniaTaskFileLoadFailure> Failures)>
         ReadOtherStatesAsync(IReadOnlyList<PuloniaInstanceStateFile> files, CancellationToken ct)
     {
@@ -227,11 +227,11 @@ public sealed class PuloniaRunOverview
     }
 
     /// <summary>
-    /// 只读读取一个实例的运行状态，转为不可变视图：排队请求、活动运行与待归档运行。
+    /// Read-only access to the running status of an instance into an immutable view: queued requests, active runs, and pending archived runs.
     /// </summary>
-    /// <param name="file">运行状态文件</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>缓存项；读不出时只记录失败原因</returns>
+    /// <param name="file">Run status file</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Cache item; when it cannot be read, only the failure reason </returns> is recorded
     private static async Task<CachedState> ReadStateAsync(PuloniaInstanceStateFile file, CancellationToken ct)
     {
         try
@@ -243,7 +243,7 @@ public sealed class PuloniaRunOverview
             if (state.ActiveRun is { } active)
                 records.Add(active);
             records.AddRange(state.PendingArchives);
-            // 记录读出后不再修改，视图直接包装；快照正文随 state.json 一起读出
+            // The record is not modified after being read, and the view is packaged directly; the snapshot text is read out together with state.json
             return new CachedState(file.Stamp,
                 records.Select(record => new PuloniaTaskRunView(record, isHistorical: false)).ToArray(),
                 state.TriggerStates.Select(cursor => cursor.Clone()).ToArray(), null);
@@ -256,20 +256,20 @@ public sealed class PuloniaRunOverview
     }
 
     /// <summary>
-    /// 组合修改标记：各实例运行状态文件的目录名与标记，加上共享历史标记。
+    /// Combined modification mark: the directory name and mark of each instance's running status file, plus the shared history mark.
     /// </summary>
-    /// <param name="files">其他实例的运行状态文件</param>
-    /// <param name="historyStamp">共享历史标记</param>
+    /// <param name="files">Running status files of other instances</param>
+    /// <param name="historyStamp">Shared history mark</param>
     private static string CombineStamp(IEnumerable<PuloniaInstanceStateFile> files, string historyStamp)
         => string.Join("|", files.Select(file => file.DirectoryName + "=" + file.Stamp)) + "#" + historyStamp;
 
     /// <summary>
-    /// 一个实例运行状态的缓存项。
+    /// A cache entry of the running status of an instance.
     /// </summary>
-    /// <param name="Stamp">读取时的文件修改标记</param>
-    /// <param name="Runs">文件中的运行</param>
-    /// <param name="Cursors">文件中的定时触发游标（该实例负责的定时触发器处理到哪个时刻）</param>
-    /// <param name="Failure">读不出时的原因；读取成功时为空</param>
+    /// <param name="Stamp">File modification mark when reading</param>
+    /// Run </param> in file <param name="Runs">
+    /// <param name="Cursors">The scheduled trigger cursor in the file (the time at which the scheduled trigger is processed by this instance) </param>
+    /// <param name="Failure">The reason when the reading cannot be made; it is empty when the reading is successful</param>
     private sealed record CachedState(string Stamp, IReadOnlyList<PuloniaTaskRunView> Runs,
         IReadOnlyList<PuloniaTaskTriggerState> Cursors, PuloniaTaskFileLoadFailure? Failure);
 }

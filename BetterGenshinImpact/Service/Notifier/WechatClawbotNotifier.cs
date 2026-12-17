@@ -20,22 +20,22 @@ using SixLabors.ImageSharp.PixelFormats;
 namespace BetterGenshinImpact.Service.Notifier;
 
 /// <summary>
-/// 微信 Clawbot 通知器。
-/// 通过微信 iLink 协议（ilinkai.weixin.qq.com）将 BetterGI 事件推送到用户微信。
-/// 支持文本消息和截图图片消息（CDN AES-128-ECB 加密上传）。
-/// 内置实现，不依赖 OpenClaw；扫码登录后由后台长轮询维持 context_token。
+/// WeChat Clawbot Notifier.
+/// Push BetterGI events to users' WeChat through the WeChat iLink protocol (ilinkai.weixin.qq.com).
+/// Supports text messages and screenshot image messages (CDN AES-128-ECB encrypted upload).
+/// Built-in implementation, does not rely on OpenClaw; after scanning the QR code to log in, the context_token is maintained by background long polling.
 /// </summary>
 public sealed class WechatClawbotNotifier : INotifier, IDisposable
 {
     private static readonly ILogger<WechatClawbotNotifier> Logger = App.GetLogger<WechatClawbotNotifier>();
 
     /// <summary>
-    /// 推送会话过期事件（静态）。sendmessage 检测到 ret=-2 prepare failed 时触发，
-    /// 供 UI（通知设置页）订阅以展示过期激活提示。
+    /// Push session expiration event (static). Triggered when sendmessage detects ret=-2 prepare failed,
+    /// For UI (notification settings page) to subscribe to display expired activation prompts.
     /// </summary>
     public static event Action<string>? SessionExpired;
 
-    public string Name { get; } = "微信 Clawbot";
+    public string Name { get; } = "WeChat Clawbot";
 
     private const int MaxRetry = 3;
 
@@ -47,12 +47,12 @@ public sealed class WechatClawbotNotifier : INotifier, IDisposable
     private readonly CancellationTokenSource _cts = new();
 
     /// <summary>
-    /// 构造微信通知器，固定构造时的凭证快照（bot_token、user_id、base_url），
-    /// 发送期间即使配置被重新绑定变更，旧实例也不会混用新旧凭证。
+    /// Construct the WeChat notifier and fix the credential snapshot (bot_token, user_id, base_url) during construction,
+    /// Even if the configuration is rebinded during sending, the old instance will not mix old and new credentials.
     /// </summary>
-    /// <param name="httpClient">共享的 HttpClient 实例（30s 超时）</param>
-    /// <param name="config">通知配置（读取绑定凭证，运行期不再读取）</param>
-    /// <param name="startSession">仅主实例启动长轮询会话；子实例（桌面分身等）保留发送能力但不推游标。</param>
+    /// <param name="httpClient">Shared HttpClient instance (30s timeout) </param>
+    /// <param name="config">Notification configuration (read binding credentials, no longer read during runtime) </param>
+    /// <param name="startSession">Only the main instance starts a long polling session; sub-instances (desktop clones, etc.) retain sending capabilities but do not push cursors. </param>
     public WechatClawbotNotifier(HttpClient httpClient, NotificationConfig config, bool startSession = true)
     {
         _httpClient = httpClient;
@@ -65,17 +65,17 @@ public sealed class WechatClawbotNotifier : INotifier, IDisposable
     }
 
     /// <summary>
-    /// 发送通知：先发文本，再发截图（如有）。
-    /// 截图上传链路：JPEG 编码 → getuploadurl 获取预签名 → AES-128-ECB 加密 → CDN POST 上传 → sendmessage。
-    /// 图片发送失败时自动降级为纯文本（文本已成功），不阻断主流程。
+    /// Send notification: send text first, then screenshot (if any).
+    /// Screenshot upload link: JPEG encoding → getuploadurl to obtain pre-signature → AES-128-ECB encryption → CDN POST upload → sendmessage.
+    /// When the picture fails to be sent, it is automatically downgraded to plain text (the text has been successfully sent) without blocking the main process.
     /// </summary>
     public async Task SendAsync(BaseNotificationData content)
     {
         if (string.IsNullOrWhiteSpace(_botToken))
-            throw new NotifierException("微信 Clawbot BotToken 为空，请先扫码登录");
+            throw new NotifierException("WeChat Clawbot BotToken is empty, please scan the code to log in first");
 
         if (string.IsNullOrWhiteSpace(_toUserId))
-            throw new NotifierException("微信 Clawbot 未绑定用户，请先完成绑定");
+            throw new NotifierException("WeChat Clawbot is not bound to the user, please complete the binding first");
 
         var ct = _cts.Token;
         try
@@ -91,8 +91,8 @@ public sealed class WechatClawbotNotifier : INotifier, IDisposable
                 }
                 catch (System.Exception ex)
                 {
-                    // 图片发送失败时降级为纯文本，不阻断通知
-                    Logger.LogWarning("微信 Clawbot 图片发送失败，降级为纯文本: {Ex}", ex.Message);
+                    // When the picture fails to be sent, it will be downgraded to plain text and notifications will not be blocked.
+                    Logger.LogWarning("WeChat Clawbot image sending failed and downgraded to plain text: {Ex}", ex.Message);
                 }
             }
         }
@@ -102,7 +102,7 @@ public sealed class WechatClawbotNotifier : INotifier, IDisposable
         }
         catch (System.Exception ex)
         {
-            throw new NotifierException($"发送微信 Clawbot 消息失败: {ex.Message}");
+            throw new NotifierException($"Failed to send WeChat Clawbot message: {ex.Message}");
         }
     }
 
@@ -114,7 +114,7 @@ public sealed class WechatClawbotNotifier : INotifier, IDisposable
     }
 
     /// <summary>
-    /// 生成通知文本，包含结果标记（成功/失败/警告）和时间戳。
+    /// Generate notification text, including result tag (success/failure/warning) and timestamp.
     /// </summary>
     private static string GenerateMessage(BaseNotificationData data)
     {
@@ -134,7 +134,7 @@ public sealed class WechatClawbotNotifier : INotifier, IDisposable
     }
 
     /// <summary>
-    /// 发送纯文本消息。注意：此请求非幂等，不重试，避免重复消息。
+    /// Send plain text messages. Note: This request is not idempotent and will not be retried to avoid duplicate messages.
     /// </summary>
     private async Task SendTextAsync(string text, CancellationToken ct)
     {
@@ -160,7 +160,7 @@ public sealed class WechatClawbotNotifier : INotifier, IDisposable
     }
 
     /// <summary>
-    /// 发送截图图片消息：先上传图片拿到 CDN 引用，再发图片消息。
+    /// Send screenshot image messages: Upload the image first to get CDN reference, and then send the image message.
     /// </summary>
     private async Task SendImageAsync(Image<Rgb24> screenshot, CancellationToken ct)
     {
@@ -194,10 +194,10 @@ public sealed class WechatClawbotNotifier : INotifier, IDisposable
                             media = new
                             {
                                 encrypt_query_param = uploaded.DownloadParam,
-                                // 注意：aes_key 是对 hex 字符串（ASCII 文本）做 base64，而非对原始密钥字节。
-                                // 官方实现 UploadedFileInfo.aeskey 为 hex 字符串，发送时
-                                // Buffer.from(hexString).toString("base64")；接收端按
-                                // base64解码 → ASCII → hex解码 还原 16 字节密钥。
+                                // Note: aes_key does base64 on a hex string (ASCII text), not on the raw key bytes.
+                                // The official implementation of UploadedFileInfo.aeskey is a hex string, when sending
+                                // Buffer.from(hexString).toString("base64"); the receiving end presses
+                                // base64 decoding → ASCII → hex decoding to restore the 16-byte key.
                                 aes_key = Convert.ToBase64String(Encoding.UTF8.GetBytes(uploaded.AesKeyHex)),
                                 encrypt_type = 1,
                             },
@@ -212,7 +212,7 @@ public sealed class WechatClawbotNotifier : INotifier, IDisposable
     }
 
     /// <summary>
-    /// 调用 sendmessage 接口。非幂等，不重试；读取响应体检查业务返回码。
+    /// Call the sendmessage interface. Non-idempotent, no retries; read the response body and check the business return code.
     /// </summary>
     private async Task SendMessageAsync(string body, CancellationToken ct)
     {
@@ -231,41 +231,41 @@ public sealed class WechatClawbotNotifier : INotifier, IDisposable
         var root = doc.RootElement;
         var ret = root.TryGetProperty("ret", out var retElement) ? retElement.GetInt32() : 0;
         var errcode = root.TryGetProperty("errcode", out var errcodeElement) ? errcodeElement.GetInt32() : 0;
-        // 与 getupdates 一致，ret / errcode 任一非零均视为业务失败
+        // Consistent with getupdates, any non-zero ret/errcode is considered a business failure
         if (ret != 0 || errcode != 0)
         {
             var errmsg = root.TryGetProperty("errmsg", out var errElement) ? errElement.GetString() : null;
 
-            // 微信 Clawbot 平台限制：超过 12~24 小时未在微信中给 Clawbot 私聊，推送会话过期（ret=-2 prepare failed）。
-            // 这是微信 ClawBot 协议的服务端推送权限限制，并非客户端 token 过期；
-            // 需提示用户在微信侧给 Clawbot 私聊任意内容以激活推送端口。
+            // WeChat Clawbot platform limitation: If you have not sent a private message to Clawbot in WeChat for more than 12~24 hours, the push session will expire (ret=-2 prepare failed).
+            // This is the server push permission restriction of the WeChat ClawBot protocol, not the expiration of the client token;
+            // Users need to be prompted to privately message Clawbot any content on WeChat to activate the push port.
             if (ret == -2 && errmsg != null && errmsg.Contains("prepare", StringComparison.OrdinalIgnoreCase))
             {
-                const string hint = "微信 Clawbot 推送权限已过期，请在微信侧给 Clawbot 私聊任意内容以激活推送端口";
+                const string hint = "The WeChat Clawbot push permission has expired. Please privately message Clawbot any content on WeChat to activate the push port.";
                 Logger.LogWarning("{Hint}", hint);
                 try
                 {
-                    // 隔离事件订阅者异常（如应用关闭期间 Dispatcher 不可用），
-                    // 确保订阅者抛出的异常不会吞掉下方要抛出的专门领域异常。
+                    // Isolate event subscriber exceptions (such as Dispatcher unavailable during application shutdown),
+                    // Ensure that exceptions thrown by subscribers do not swallow domain-specific exceptions thrown below.
                     SessionExpired?.Invoke(hint);
                 }
                 catch (System.Exception eventEx)
                 {
-                    Logger.LogWarning("微信 Clawbot 会话过期事件通知订阅者异常: {Ex}", eventEx.Message);
+                    Logger.LogWarning("WeChat Clawbot session expiration event notification subscriber exception: {Ex}", eventEx.Message);
                 }
                 throw new WechatClawbotSessionExpiredException(hint);
             }
 
-            throw new NotifierException($"sendmessage 返回错误 ret={ret} errcode={errcode} errmsg={errmsg}");
+            throw new NotifierException($"sendmessage returns error ret={ret} errcode={errcode} errmsg={errmsg}");
         }
     }
 
     /// <summary>
-    /// 上传图片到微信 CDN（幂等操作，全链路重试）：
-    /// 1. 计算明文 MD5、PKCS7 填充后密文大小、随机 filekey/aeskey
-    /// 2. POST getuploadurl → 获取 upload_full_url 或 upload_param
-    /// 3. AES-128-ECB 加密明文 → POST 密文到 CDN → 获取 x-encrypted-param
-    /// 4. 返回 downloadParam 供 sendmessage 的 image_item.media 引用
+    /// Upload images to WeChat CDN (idempotent operation, full link retry):
+    /// 1. Calculate plaintext MD5, PKCS7 padded ciphertext size, random filekey/aeskey
+    /// 2. POST getuploadurl → Get upload_full_url or upload_param
+    /// 3. AES-128-ECB encrypts plaintext → POST ciphertext to CDN → Get x-encrypted-param
+    /// 4. Return downloadParam for reference by image_item.media of sendmessage
     /// </summary>
     private async Task<WechatClawbotUploadedImage> UploadImageAsync(byte[] imageBytes, CancellationToken ct)
     {
@@ -283,7 +283,7 @@ public sealed class WechatClawbotNotifier : INotifier, IDisposable
     }
 
     /// <summary>
-    /// 调用 getuploadurl 接口获取 CDN 上传地址。
+    /// Call the getuploadurl interface to obtain the CDN upload address.
     /// </summary>
     private async Task<WechatClawbotUploadUrl> GetUploadUrlAsync(
         string filekey, int rawsize, string rawfilemd5, int filesize, string aeskeyHex, CancellationToken ct)
@@ -316,12 +316,12 @@ public sealed class WechatClawbotNotifier : INotifier, IDisposable
         var uploadParam = root.TryGetProperty("upload_param", out var up) ? up.GetString() : null;
         var uploadFullUrl = root.TryGetProperty("upload_full_url", out var ufu) ? ufu.GetString() : null;
         if (string.IsNullOrWhiteSpace(uploadParam) && string.IsNullOrWhiteSpace(uploadFullUrl))
-            throw new NotifierException("getuploadurl 未返回上传地址");
+            throw new NotifierException("getuploadurl did not return the upload address");
         return new WechatClawbotUploadUrl(uploadParam, uploadFullUrl);
     }
 
     /// <summary>
-    /// 将图片 AES-128-ECB 加密后 POST 到 CDN，返回下载加密参数（x-encrypted-param）。
+    /// Encrypt the image with AES-128-ECB and POST it to CDN, and return the download encryption parameter (x-encrypted-param).
     /// </summary>
     private async Task<string> UploadToCdnAsync(
         WechatClawbotUploadUrl uploadUrl, string filekey, byte[] imageBytes, byte[] aeskey, CancellationToken ct)
@@ -340,19 +340,19 @@ public sealed class WechatClawbotNotifier : INotifier, IDisposable
         if (!response.IsSuccessStatusCode)
         {
             var errText = await response.Content.ReadAsStringAsync(ct);
-            throw new WechatClawbotHttpException((int)response.StatusCode, $"CDN 上传失败 HTTP {(int)response.StatusCode}: {errText}");
+            throw new WechatClawbotHttpException((int)response.StatusCode, $"CDN upload failed HTTP {(int)response.StatusCode}: {errText}");
         }
 
         var downloadParam = response.Headers.TryGetValues("x-encrypted-param", out var values)
             ? string.Join(string.Empty, values)
             : null;
         if (string.IsNullOrWhiteSpace(downloadParam))
-            throw new NotifierException("CDN 上传响应缺少 x-encrypted-param");
+            throw new NotifierException("CDN upload response is missing x-encrypted-param");
         return downloadParam!;
     }
 
     /// <summary>
-    /// AES-128-ECB 加密（PKCS7 填充）。
+    /// AES-128-ECB encryption (PKCS7 padding).
     /// </summary>
     private static byte[] AesEcbEncrypt(byte[] plaintext, byte[] key)
     {
@@ -365,18 +365,18 @@ public sealed class WechatClawbotNotifier : INotifier, IDisposable
     }
 
     /// <summary>
-    /// 计算 AES-128-ECB（PKCS7）加密后的密文大小。
+    /// Calculate the ciphertext size after AES-128-ECB (PKCS7) encryption.
     /// </summary>
     private static int AesEcbPaddedSize(int plaintextSize) => ((plaintextSize + 16) / 16) * 16;
 
     /// <summary>
-    /// 判断异常是否可重试。分类策略：
-    /// - WechatClawbotHttpException：仅 5xx/429/400 可重试（401/403/404 客户端错误不重试）
-    /// - HttpRequestException（无状态码）：网络故障可重试
-    /// - OperationCanceledException：用户取消不可重试（超时已在调用方处理）
-    /// - JsonException/InvalidOperationException：数据错误不重试
-    /// - NotifierException：业务错误不重试
-    /// 注意：仅用于幂等操作（getuploadurl、CDN 上传），非幂等的 sendmessage 不走此路径。
+    /// Determine whether the exception can be retried. Classification strategy:
+    /// - WechatClawbotHttpException: Only 5xx/429/400 can be retried (401/403/404 client errors are not retried)
+    /// - HttpRequestException (no status code): network failure can be retried
+    /// - OperationCanceledException: User cancellation is not retryable (timeout has been handled on the caller)
+    /// - JsonException/InvalidOperationException: Data error does not retry
+    /// - NotifierException: Business error does not retry
+    /// Note: It is only used for idempotent operations (getuploadurl, CDN upload), non-idempotent sendmessage does not take this path.
     /// </summary>
     private static bool IsRetryable(System.Exception ex)
     {
@@ -396,15 +396,15 @@ public sealed class WechatClawbotNotifier : INotifier, IDisposable
             return false;
         if (ex is JsonException || ex is InvalidOperationException)
             return false;
-        // NotifierException 为业务错误（如 getuploadurl 缺少上传地址、CDN 响应缺少 x-encrypted-param），
-        // 属于确定性失败，不应重试，避免重复上传截图并累计退避延迟。
+        // NotifierException is a business error (such as getuploadurl missing upload address, CDN response missing x-encrypted-param),
+        // It is a deterministic failure and should not be retried to avoid repeatedly uploading screenshots and accumulating backoff delays.
         if (ex is NotifierException)
             return false;
         return true;
     }
 
     /// <summary>
-    /// 带指数退避的重试执行（有返回值版本）。
+    /// Retry execution with exponential backoff (version with return value).
     /// </summary>
     private async Task<T> WithRetryAsync<T>(Func<Task<T>> action, CancellationToken ct)
     {
@@ -421,7 +421,7 @@ public sealed class WechatClawbotNotifier : INotifier, IDisposable
                 await Task.Delay(TimeSpan.FromMilliseconds(1500 * (1 << attempt)), ct);
             }
         }
-        throw lastException ?? new NotifierException("微信 Clawbot 请求重试后仍失败");
+        throw lastException ?? new NotifierException("WeChat Clawbot request still fails after retrying");
     }
 
     private sealed record WechatClawbotUploadUrl(string? UploadParam, string? UploadFullUrl);
@@ -429,7 +429,7 @@ public sealed class WechatClawbotNotifier : INotifier, IDisposable
     private sealed record WechatClawbotUploadedImage(string DownloadParam, string AesKeyHex, int CiphertextSize);
 
     /// <summary>
-    /// 携带 HTTP 状态码的通知异常，供重试判定使用（避免把 401/403/404 等客户端错误当成可重试）。
+    /// Notification exceptions carrying HTTP status codes are used for retry determination (to avoid treating client errors such as 401/403/404 as retryable).
     /// </summary>
     private sealed class WechatClawbotHttpException(int statusCode, string message) : NotifierException(message)
     {

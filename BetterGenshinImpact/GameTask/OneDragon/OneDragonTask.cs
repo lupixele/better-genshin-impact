@@ -22,58 +22,58 @@ using Wpf.Ui.Violeta.Controls;
 namespace BetterGenshinImpact.GameTask.OneDragon;
 
 /// <summary>
-/// 一条龙：按配置依次执行内置任务和配置组，最后检查奖励并执行完成后操作。
-/// 注册为独立任务后，独立任务的按钮、多实例管理窗口与 task.* 跨实例请求都可以直接复用
+/// One-stop: Execute built-in tasks and configuration groups sequentially according to configuration, and finally check rewards and perform post-completion actions.
+/// After registering as an independent task, the buttons of the independent task, the multi-instance management window and task.* cross-instance requests can be directly reused.
 /// </summary>
-[SoloTaskInfo(TaskId, "一条龙", Group = "日常奖励", Order = 100, Scopes = SoloTaskScopes.Standalone)]
+[SoloTaskInfo(TaskId, "One Dragon", Group = "daily rewards", Order = 100, Scopes = SoloTaskScopes.Standalone)]
 public class OneDragonTask : ISoloTask<OneDragonParam, NoData>
 {
     /// <summary>
-    /// 稳定任务标识
+    /// Stable task ID
     /// </summary>
     public const string TaskId = "one_dragon";
 
     /// <summary>
-    /// 配置不存在或无法读取时的原因码
+    /// Reason code when the configuration does not exist or cannot be read
     /// </summary>
     public const string ConfigNotFoundReason = "one_dragon_config_not_found";
 
     /// <summary>
-    /// 配置中没有启用任务时的原因码
+    /// Reason code when the task is not enabled in the configuration
     /// </summary>
     public const string NoEnabledTaskReason = "one_dragon_no_enabled_task";
 
     /// <summary>
-    /// 配置组文件所在目录
+    /// The directory where the configuration group file is located
     /// </summary>
     private static readonly string ScriptGroupFolder = Global.Absolute(@"User\ScriptGroup");
 
     /// <summary>
-    /// 一条龙日志
+    /// One-stop log
     /// </summary>
     private readonly ILogger<OneDragonTask> _logger = App.GetLogger<OneDragonTask>();
 
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根。由独立任务运行服务传入启动时从磁盘读取的最新配置
+    /// Configure root. Passed in by the independent task running service the latest configuration read from disk at startup
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 配置组执行服务
+    /// Configure group execution services
     /// </summary>
     private readonly IScriptService _scriptService;
 
     /// <summary>
-    /// 创建一条龙任务
+    /// Create a one-stop task
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
-    /// <param name="config">配置根</param>
-    /// <param name="scriptService">配置组执行服务</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
+    /// <param name="config">Configure root </param>
+    /// <param name="scriptService">Configuration Group Execution Service</param>
     public OneDragonTask(GameRuntime runtime, AllConfig config, IScriptService scriptService)
     {
         _runtime = runtime;
@@ -82,14 +82,14 @@ public class OneDragonTask : ISoloTask<OneDragonParam, NoData>
     }
 
     /// <summary>
-    /// 执行一条龙。单个子任务失败只记录日志并继续后续任务；取消时抛出 OperationCanceledException
+    /// Execute one-stop service. If a single subtask fails, only the log will be recorded and subsequent tasks will continue; OperationCanceledException will be thrown when cancelled.
     /// </summary>
-    /// <param name="param">一条龙参数</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>任务结果</returns>
+    /// <param name="param">One-stop parameter</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Task Result</returns>
     public async Task<SoloTaskResult<NoData>> RunAsync(OneDragonParam param, CancellationToken ct)
     {
-        // 1. 读取一条龙配置
+        // 1. Read one-stop configuration
         var configName = string.IsNullOrEmpty(param.ConfigName) ? _config.SelectedOneDragonFlowConfigName : param.ConfigName;
         OneDragonFlowConfig? flowConfig;
         try
@@ -98,23 +98,23 @@ public class OneDragonTask : ISoloTask<OneDragonParam, NoData>
         }
         catch (Exception e) when (e is IOException or Newtonsoft.Json.JsonException or UnauthorizedAccessException)
         {
-            _logger.LogDebug(e, "读取一条龙配置失败");
-            return SoloTaskResult.Failed(ConfigNotFoundReason, $"读取一条龙配置「{configName}」失败：{e.Message}");
+            _logger.LogDebug(e, "Failed to read one-stop configuration");
+            return SoloTaskResult.Failed(ConfigNotFoundReason, $"Failed to read one-stop configuration '{configName}': {e.Message}");
         }
 
         if (flowConfig is null)
         {
-            return SoloTaskResult.Failed(ConfigNotFoundReason, $"未找到一条龙配置「{configName}」");
+            return SoloTaskResult.Failed(ConfigNotFoundReason, $"One-stop configuration '{configName}' not found");
         }
 
-        _logger.LogInformation("启用一条龙配置：{Name}", flowConfig.Name);
+        _logger.LogInformation("Enable one-stop configuration:{Name}", flowConfig.Name);
 
-        // 2. 还原任务列表，按"从此执行"标记跳过前面的任务
+        // 2. Restore the task list and press the "Execute from now on" mark to skip the previous tasks
         var tasks = SkipToStartTask(OneDragonTaskItem.CreateListFromConfig(flowConfig), param.StartTaskId);
         var enabledTasks = tasks.Where(t => t.IsEnabled).ToList();
         if (enabledTasks.Count == 0)
         {
-            return SoloTaskResult.Skipped(NoEnabledTaskReason, "一条龙配置中没有启用的任务");
+            return SoloTaskResult.Skipped(NoEnabledTaskReason, "There are no tasks enabled in the one-stop configuration");
         }
 
         foreach (var task in tasks)
@@ -124,15 +124,15 @@ public class OneDragonTask : ISoloTask<OneDragonParam, NoData>
 
         var builtInCount = enabledTasks.Count(t => t.IsBuiltIn);
         var scriptGroupCount = enabledTasks.Count - builtInCount;
-        _logger.LogInformation("启用一条龙任务的数量: {Count}", builtInCount);
-        _logger.LogInformation("启用配置组任务的数量: {Count}", scriptGroupCount);
+        _logger.LogInformation("Number of enabled one-stop tasks: {Count}", builtInCount);
+        _logger.LogInformation("Number of enabled configuration group tasks: {Count}", scriptGroupCount);
 
-        // 首领讨伐累计领奖次数由任务回调修改，修改后立即写回文件
+        // The cumulative number of rewards received from boss defeats is modified by the task callback, and is written back to the file immediately after modification.
         flowConfig.PropertyChanged += OnFlowConfigPropertyChanged;
         try
         {
-            // 3. 依次执行任务
-            Notify.Event(NotificationEvent.DragonStart).Success("一条龙启动");
+            // 3. Execute tasks in sequence
+            Notify.Event(NotificationEvent.DragonStart).Success("One-stop start");
             var builtInIndex = 1;
             var scriptGroupIndex = 1;
             foreach (var task in enabledTasks)
@@ -156,23 +156,23 @@ public class OneDragonTask : ISoloTask<OneDragonParam, NoData>
             flowConfig.PropertyChanged -= OnFlowConfigPropertyChanged;
         }
 
-        // 4. 检查奖励并通知
+        // 4. Check rewards and notify
         await new CheckRewardsTask(_runtime, _config).Start(ct);
         await Task.Delay(500, ct);
-        Notify.Event(NotificationEvent.DragonEnd).Success("一条龙和配置组任务结束");
-        _logger.LogInformation("一条龙和配置组任务结束");
+        Notify.Event(NotificationEvent.DragonEnd).Success("One-stop and configuration group tasks end");
+        _logger.LogInformation("One-stop and configuration group tasks end");
 
-        // 5. 完成后操作
+        // 5. Operation after completion
         RunCompletionAction(flowConfig.CompletionAction);
         return SoloTaskResult.Success();
     }
 
     /// <summary>
-    /// 有"从此执行"标记时，从被标记的任务开始；找不到标记的任务时从头开始
+    /// When there is an "Execute from here" mark, start from the marked task; if the marked task cannot be found, start from the beginning.
     /// </summary>
-    /// <param name="tasks">完整任务列表</param>
-    /// <param name="startTaskId">起始任务 Id</param>
-    /// <returns>本次要执行的任务列表</returns>
+    /// <param name="tasks">Full Task List</param>
+    /// <param name="startTaskId">Start Task Id</param>
+    /// <returns>List of tasks to be performed this time</returns>
     private List<OneDragonTaskItem> SkipToStartTask(List<OneDragonTaskItem> tasks, string? startTaskId)
     {
         if (string.IsNullOrEmpty(startTaskId))
@@ -183,24 +183,24 @@ public class OneDragonTask : ISoloTask<OneDragonParam, NoData>
         var index = tasks.FindIndex(t => t.Id == startTaskId);
         if (index < 0)
         {
-            _logger.LogWarning("一条龙：未找到标记的任务，将从头开始执行");
+            _logger.LogWarning("One-stop: If the marked task is not found, it will be executed from the beginning");
             return tasks;
         }
 
-        _logger.LogInformation("一条龙：任务将从 {Name} 开始执行", tasks[index].Name);
+        _logger.LogInformation("One-stop: The task will be executed starting from {Name}", tasks[index].Name);
         return tasks.Skip(index).ToList();
     }
 
     /// <summary>
-    /// 执行一个配置组。失败只记录日志并提示，不中断一条龙
+    /// Execute a configuration group. In case of failure, only logs and prompts are recorded, without interrupting the process.
     /// </summary>
-    /// <param name="groupName">配置组名</param>
-    /// <param name="ct">取消令牌</param>
+    /// <param name="groupName">Configuration group name </param>
+    /// <param name="ct">Cancel token</param>
     private async Task RunScriptGroupAsync(string groupName, CancellationToken ct)
     {
         try
         {
-            Notify.Event(NotificationEvent.DragonStart).Success("配置组任务启动");
+            Notify.Event(NotificationEvent.DragonStart).Success("Configuration group task starts");
             await Task.Delay(500, ct);
             var filePath = Path.Combine(ScriptGroupFolder, $"{groupName}.json");
             var group = ScriptGroup.FromJson(await File.ReadAllTextAsync(filePath, ct));
@@ -213,13 +213,13 @@ public class OneDragonTask : ISoloTask<OneDragonParam, NoData>
         }
         catch (Exception e)
         {
-            _logger.LogDebug(e, "执行配置组任务时失败");
-            Toast.Error("执行配置组任务时失败");
+            _logger.LogDebug(e, "Failed while executing configuration group task");
+            Toast.Error("Failed while executing configuration group task");
         }
     }
 
     /// <summary>
-    /// 首领讨伐累计领奖次数变化时写回文件；写入失败只记录日志，不中断任务
+    /// The file is written back when the cumulative number of boss defeats and rewards received changes; if writing fails, only the log is recorded and the task is not interrupted.
     /// </summary>
     private void OnFlowConfigPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -235,29 +235,29 @@ public class OneDragonTask : ISoloTask<OneDragonParam, NoData>
         }
         catch (Exception exception)
         {
-            _logger.LogWarning(exception, "保存首领讨伐累计领奖次数失败");
+            _logger.LogWarning(exception, "Failed to save the accumulated number of boss defeats and rewards.");
         }
     }
 
     /// <summary>
-    /// 执行一条龙结束后的操作
+    /// Execute the operations after the end of the one-stop process
     /// </summary>
-    /// <param name="completionAction">配置中的完成后操作</param>
+    /// Post-completion actions in <param name="completionAction">Configuration</param>
     private static void RunCompletionAction(string completionAction)
     {
         switch (completionAction)
         {
-            case "关闭游戏":
+            case "Close game":
                 SystemControl.CloseGame();
                 break;
-            case "关闭软件":
+            case "Close software":
                 Application.Current.Dispatcher.Invoke(() => { Application.Current.Shutdown(); });
                 break;
-            case "关闭游戏和软件":
+            case "Close games and software":
                 SystemControl.CloseGame();
                 Application.Current.Dispatcher.Invoke(() => { Application.Current.Shutdown(); });
                 break;
-            case "关机":
+            case "Shut down":
                 SystemControl.CloseGame();
                 SystemControl.Shutdown();
                 break;

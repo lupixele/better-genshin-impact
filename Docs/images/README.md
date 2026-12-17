@@ -1,3 +1,3 @@
-# 文档图片
+# Document image
 
-本目录存放文档引用的图片资源。正文中请使用相对路径引用，例如 `../images/example.png`。
+This directory stores image resources referenced by the document. Please use relative path references in the text, such as `../images/example.png`.

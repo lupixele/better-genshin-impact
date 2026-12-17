@@ -1,8 +1,8 @@
-﻿namespace BetterGenshinImpact.GameTask.Model.Area.Converter;
+namespace BetterGenshinImpact.GameTask.Model.Area.Converter;
 
 
 /// <summary>
-/// 平移变换
+/// translation transformation
 /// </summary>
 public class TranslationConverter(int offsetX, int offsetY) : INodeConverter
 {

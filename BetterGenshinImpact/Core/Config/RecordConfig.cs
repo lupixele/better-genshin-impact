@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using System;
 
 namespace BetterGenshinImpact.Core.Config;
@@ -7,20 +7,20 @@ namespace BetterGenshinImpact.Core.Config;
 public partial class RecordConfig : ObservableObject
 {
     /// <summary>
-    /// 视角每移动1度，需要MouseMoveBy的距离
-    /// 用作脚本记录度数后转化的鼠标移动距离
+    /// Every time the perspective moves 1 degree, the distance required by MouseMoveBy
+    /// Used as the converted mouse movement distance after the script records the degree.
     /// </summary>
     [ObservableProperty]
     private double _angle2MouseMoveByX = 1.0;
 
     /// <summary>
-    /// 视角每移动1度，需要DirectInput移动的单位
+    /// Every time the viewing angle moves 1 degree, the unit that DirectInput needs to move
     /// </summary>
     [ObservableProperty]
     private double _angle2DirectInputX = 1.0;
 
     /// <summary>
-    /// 图像识别记录相机视角朝向
+    /// Image recognition records camera perspective orientation
     /// </summary>
     [ObservableProperty]
     private bool _isRecordCameraOrientation = false;

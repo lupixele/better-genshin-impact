@@ -5,17 +5,17 @@ using Wpf.Ui.Controls;
 namespace BetterGenshinImpact.View.Windows;
 
 /// <summary>
-/// 一键宏配置窗口，按角色编辑手写宏脚本
+/// One-click macro configuration window, edit handwritten macro scripts by role
 /// </summary>
 public partial class AvatarMacroConfigWindow : FluentWindow
 {
     /// <summary>
-    /// 窗口 ViewModel
+    /// Window ViewModel
     /// </summary>
     private readonly AvatarMacroConfigViewModel _viewModel;
 
     /// <summary>
-    /// 创建窗口，配置文件读取失败时由 ViewModel 抛出异常
+    /// Create a window and throw an exception by ViewModel when the configuration file fails to be read.
     /// </summary>
     public AvatarMacroConfigWindow()
     {
@@ -29,9 +29,9 @@ public partial class AvatarMacroConfigWindow : FluentWindow
     }
 
     /// <summary>
-    /// 响应 ViewModel 的关闭请求
+    /// Respond to ViewModel's close request
     /// </summary>
-    /// <param name="dialogResult">对话框结果</param>
+    /// <param name="dialogResult">Dialog Result</param>
     private void OnCloseRequested(bool? dialogResult)
     {
         DialogResult = dialogResult;

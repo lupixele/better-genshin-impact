@@ -25,15 +25,15 @@ internal static class Program
             var scanResult = I18nScanner.Scan(projectDirectory);
             var plans = I18nJsonSynchronizer.CreatePlans(projectDirectory, options.ExtraI18nDirectories, scanResult.Keys, options.AddOnly);
 
-            Console.WriteLine($"已扫描 {scanResult.XamlFileCount} 个 XAML 文件和 {scanResult.CodeFileCount} 个 C# 文件，发现 {scanResult.Keys.Count} 个 i18n Key。");
-            Console.WriteLine(options.AddOnly ? "模式：只补充，保留废弃 Key。" : "模式：补充并删除废弃 Key。" );
+            Console.WriteLine($"Scanned {scanResult.XamlFileCount} XAML files and {scanResult.CodeFileCount} C# files and found {scanResult.Keys.Count} i18n Keys.");
+            Console.WriteLine(options.AddOnly ? "Mode: Supplement only, keep obsolete Key." : "Mode: Supplement and delete obsolete keys." );
 
             foreach (var plan in plans)
             {
-                var obsoleteAction = options.AddOnly ? "保留" : "删除";
+                var obsoleteAction = options.AddOnly ? "reserve" : "Delete";
                 Console.WriteLine(
-                    $"{Path.GetRelativePath(Environment.CurrentDirectory, plan.FilePath)}：补充 {plan.MissingKeys.Count}，{obsoleteAction} {plan.ObsoleteKeys.Count}" +
-                    (plan.RequiresWrite ? "。" : "，无需修改。"));
+                    $"{Path.GetRelativePath(Environment.CurrentDirectory, plan.FilePath)}: Supplementary {plan.MissingKeys.Count}, {obsoleteAction} {plan.ObsoleteKeys.Count}" +
+                    (plan.RequiresWrite ? "。" : ", no need to modify."));
             }
 
             var changedPlans = plans.Where(plan => plan.RequiresWrite).ToArray();
@@ -41,11 +41,11 @@ internal static class Program
             {
                 if (changedPlans.Length == 0)
                 {
-                    Console.WriteLine("多语言文件已同步。");
+                    Console.WriteLine("Multilingual files are synced.");
                     return SuccessExitCode;
                 }
 
-                Console.Error.WriteLine("多语言文件未同步，请运行同步命令后提交变更。");
+                Console.Error.WriteLine("Multi-language files are not synchronized. Please run the synchronization command and submit the changes.");
                 return OutOfSyncExitCode;
             }
 
@@ -55,13 +55,13 @@ internal static class Program
             }
 
             Console.WriteLine(changedPlans.Length == 0
-                ? "多语言文件无需修改。"
-                : $"已更新 {changedPlans.Length} 个多语言文件。");
+                ? "Multilingual files do not need to be modified."
+                : $"{changedPlans.Length} multilingual files updated.");
             return SuccessExitCode;
         }
         catch (Exception exception)
         {
-            Console.Error.WriteLine($"i18n 同步失败：{exception.Message}");
+            Console.Error.WriteLine($"i18n sync failed: {exception.Message}");
             return ErrorExitCode;
         }
     }
@@ -79,7 +79,7 @@ internal static class Program
         var fullPath = Path.GetFullPath(path);
         if (!File.Exists(Path.Combine(fullPath, "BetterGenshinImpact.csproj")))
         {
-            throw new DirectoryNotFoundException($"不是有效的 BetterGenshinImpact 项目目录：{fullPath}");
+            throw new DirectoryNotFoundException($"Not a valid BetterGenshinImpact project directory: {fullPath}");
         }
 
         return fullPath;
@@ -127,7 +127,7 @@ internal static class Program
                     case "--project":
                         if (++index >= args.Count)
                         {
-                            throw new ArgumentException("--project 后必须提供项目目录。");
+                            throw new ArgumentException("The project directory must be provided after --project.");
                         }
 
                         projectDirectory = args[index];
@@ -135,7 +135,7 @@ internal static class Program
                     case "--extra-i18n-dir":
                         if (++index >= args.Count)
                         {
-                            throw new ArgumentException("--extra-i18n-dir 后必须提供语言目录。");
+                            throw new ArgumentException("The language directory must be provided after --extra-i18n-dir.");
                         }
 
                         extraI18nDirectories.Add(args[index]);
@@ -151,7 +151,7 @@ internal static class Program
                         showHelp = true;
                         break;
                     default:
-                        throw new ArgumentException($"未知参数：{args[index]}");
+                        throw new ArgumentException($"Unknown parameters:{args[index]}");
                 }
             }
 

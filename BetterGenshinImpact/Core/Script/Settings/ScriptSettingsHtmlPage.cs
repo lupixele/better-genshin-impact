@@ -10,24 +10,24 @@ using BetterGenshinImpact.Core.Script.Repositories;
 namespace BetterGenshinImpact.Core.Script.Settings;
 
 /// <summary>
-/// 脚本通过 manifest.settings_html 声明的 HTML 设置页。
-/// 入口所在目录是页面网站的根目录，只有这个目录中扩展名在白名单内的文件会提供给页面。
+/// The script declares the HTML settings page via manifest.settings_html.
+/// The directory where the entrance is located is the root directory of the page website. Only files in this directory with extensions in the whitelist will be provided to the page.
 /// </summary>
 public sealed class ScriptSettingsHtmlPage
 {
-    /// <summary>单个文件的大小上限。</summary>
+    /// <summary>The maximum size of a single file. </summary>
     public const long MaxFileBytes = 10L * 1024 * 1024;
 
-    /// <summary>仓库资源设置页目录的文件数上限。</summary>
+    /// <summary>The upper limit of the number of files in the warehouse resource setting page directory. </summary>
     public const int MaxFileCount = 500;
 
-    /// <summary>仓库资源设置页目录的总大小上限。</summary>
+    /// <summary>The upper limit of the total size of the warehouse resource settings page directory. </summary>
     public const long MaxTotalBytes = 20L * 1024 * 1024;
 
-    /// <summary>保留地址的目录名，页面目录中同名子目录的文件不会提供给页面。</summary>
+    /// <summary>The directory name of the address is reserved. Files in subdirectories with the same name in the page directory will not be provided to the page. </summary>
     public const string ReservedDirectory = "__bgi";
 
-    /// <summary>可以提供给页面的扩展名及其 Content-Type。</summary>
+    /// <summary>Extensions that can be provided to the page and its Content-Type. </summary>
     internal static readonly IReadOnlyDictionary<string, string> ContentTypes =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -58,22 +58,22 @@ public sealed class ScriptSettingsHtmlPage
             [".webm"] = "video/webm",
         };
 
-    /// <summary>设置页目录（入口所在目录）的完整路径。</summary>
+    /// <summary>Set the full path of the page directory (the directory where the entry is located). </summary>
     public string PageDirectory { get; }
 
-    /// <summary>入口文件名，位于设置页目录下。</summary>
+    /// <summary>Entry file name, located in the settings page directory. </summary>
     public string EntryFile { get; }
 
-    /// <summary>页面使用的虚拟主机名；同一项目每次打开相同，网页存储按它隔离。</summary>
+    /// <summary>The virtual host name used by the page; it is the same every time the same project is opened, and the web page storage is isolated according to it. </summary>
     public string HostName { get; }
 
-    /// <summary>清单中的脚本名称。</summary>
+    /// <summary>The name of the script in the manifest. </summary>
     public string ScriptName { get; }
 
-    /// <summary>清单中的脚本版本。</summary>
+    /// <summary>Script version in manifest. </summary>
     public string ScriptVersion { get; }
 
-    /// <summary>入口地址。</summary>
+    /// <summary>Inlet address. </summary>
     public Uri EntryUri => new($"https://{HostName}/{Uri.EscapeDataString(EntryFile)}");
 
     private ScriptSettingsHtmlPage(string pageDirectory, string entryFile, string hostName, string scriptName,
@@ -87,21 +87,21 @@ public sealed class ScriptSettingsHtmlPage
     }
 
     /// <summary>
-    /// 按清单解析设置页，检查入口存在且路径上没有链接。
+    /// Parse the settings page by manifest, check that the entry exists and there are no links on the path.
     /// </summary>
-    /// <param name="projectDirectory">JS 项目目录；仓库资源为提取了设置页的预览目录。</param>
-    /// <param name="manifest">项目清单，SettingsHtml 不能为空。</param>
-    /// <param name="identity">决定主机名的项目身份；为空时使用项目目录。</param>
-    /// <exception cref="ArgumentException">settings_html 路径不合法。</exception>
-    /// <exception cref="IOException">入口不存在或路径上有链接。</exception>
+    /// <param name="projectDirectory">JS project directory; the warehouse resource is the preview directory of the settings page extracted. </param>
+    /// <param name="manifest">Project list, SettingsHtml cannot be empty. </param>
+    /// <param name="identity">Determines the project identity of the hostname; when empty, the project directory is used. </param>
+    /// <exception cref="ArgumentException">settings_html path is invalid. </exception>
+    /// <exception cref="IOException">The entry does not exist or there is a link on the path. </exception>
     public static ScriptSettingsHtmlPage Resolve(string projectDirectory, Manifest manifest, string? identity = null)
     {
         var root = Path.GetFullPath(projectDirectory);
         var entry = NormalizeEntry(manifest.SettingsHtml);
         if (HasReparsePoint(root, entry))
-            throw new IOException("设置页路径不能包含链接：" + manifest.SettingsHtml);
+            throw new IOException("The settings page path cannot contain links:" + manifest.SettingsHtml);
         if (!File.Exists(Path.Combine(root, entry)))
-            throw new FileNotFoundException("manifest 指定的设置页不存在：" + manifest.SettingsHtml);
+            throw new FileNotFoundException("The settings page specified by manifest does not exist:" + manifest.SettingsHtml);
 
         var slash = entry.LastIndexOf('/');
         var directory = slash < 0 ? root : Path.Combine(root, entry[..slash]);
@@ -111,10 +111,10 @@ public sealed class ScriptSettingsHtmlPage
     }
 
     /// <summary>
-    /// 规范 settings_html：项目内的相对路径，不含 ..，扩展名为 .html 或 .htm。
+    /// Specification settings_html: relative path within the project, excluding .., with an extension of .html or .htm.
     /// </summary>
-    /// <returns>以 / 分隔的相对路径。</returns>
-    /// <exception cref="ArgumentException">路径不合法。</exception>
+    /// <returns> Relative paths separated by /. </returns>
+    /// <exception cref="ArgumentException">The path is illegal. </exception>
     public static string NormalizeEntry(string settingsHtml)
     {
         try
@@ -125,33 +125,33 @@ public sealed class ScriptSettingsHtmlPage
         }
         catch (ArgumentException)
         {
-            // 统一报告下方的错误
+            // Uniform reporting of errors below
         }
 
-        throw new ArgumentException("settings_html 必须是项目内 .html 或 .htm 文件的相对路径：" + settingsHtml);
+        throw new ArgumentException("settings_html must be a relative path to a .html or .htm file within the project:" + settingsHtml);
     }
 
     /// <summary>
-    /// 检查仓库资源设置页目录的文件数与大小；本地目录直接读取，不受此限制。
+    /// Check the number and size of files in the directory on the warehouse resource settings page; the local directory is read directly and is not subject to this restriction.
     /// </summary>
-    /// <param name="fileSizes">目录中每个文件的字节数。</param>
-    /// <exception cref="IOException">超出上限。</exception>
+    /// <param name="fileSizes">Number of bytes for each file in the directory. </param>
+    /// <exception cref="IOException">Exceeds the upper limit. </exception>
     public static void CheckLimits(IReadOnlyCollection<long> fileSizes)
     {
         if (fileSizes.Count > MaxFileCount)
-            throw new IOException($"设置页目录最多包含 {MaxFileCount} 个文件，当前 {fileSizes.Count} 个。");
+            throw new IOException($"The settings page directory can contain at most {MaxFileCount} files, currently {fileSizes.Count}.");
         if (fileSizes.Any(size => size > MaxFileBytes))
-            throw new IOException("设置页目录中的单个文件不能超过 10 MB。");
+            throw new IOException("A single file in the settings page directory cannot exceed 10 MB.");
         if (fileSizes.Sum() > MaxTotalBytes)
-            throw new IOException("设置页目录总大小不能超过 20 MB。");
+            throw new IOException("The total size of the settings page directory cannot exceed 20 MB.");
     }
 
     /// <summary>
-    /// 把页面请求的地址路径解析为设置页目录中的文件。
-    /// 越界、位于保留目录、扩展名不在白名单、路径上有链接或超过大小上限时返回 null。
+    /// Resolve the address path requested by the page to the file in the settings page directory.
+    /// Returns null if it is out of bounds, in a reserved directory, the extension is not in the whitelist, there is a link on the path, or the upper size limit is exceeded.
     /// </summary>
-    /// <param name="urlPath">已解码的地址路径，例如 /css/style.css；/ 表示入口。</param>
-    /// <returns>文件完整路径。</returns>
+    /// <param name="urlPath">Decoded address path, such as /css/style.css; / represents the entry. </param>
+    /// <returns>Full path to the file. </returns>
     public string? ResolveFile(string urlPath)
     {
         string relative;
@@ -175,7 +175,7 @@ public sealed class ScriptSettingsHtmlPage
     }
 
     /// <summary>
-    /// 逐级检查相对路径上的目录和文件是否为链接，防止经链接读到目录以外的内容。
+    /// Check whether directories and files on relative paths are links step by step to prevent content outside the directory from being read through links.
     /// </summary>
     private static bool HasReparsePoint(string root, string relative)
     {

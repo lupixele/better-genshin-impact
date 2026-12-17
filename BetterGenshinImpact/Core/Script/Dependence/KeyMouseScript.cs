@@ -6,16 +6,16 @@ using System.Threading.Tasks;
 namespace BetterGenshinImpact.Core.Script.Dependence;
 
 /// <summary>
-/// 向 JS 暴露键鼠宏执行能力，并固定使用本次脚本的运行环境与取消令牌。
+/// Expose the keyboard and mouse macro execution capabilities to JS, and fix the running environment and cancellation token of this script.
 /// </summary>
-/// <param name="runtime">本次脚本运行使用的运行环境，键鼠宏在它上面重放</param>
-/// <param name="rootPath">脚本工作目录</param>
-/// <param name="ct">当前脚本执行的取消令牌</param>
+/// <param name="runtime">The running environment used for running this script, and the keyboard and mouse macros are replayed on it</param>
+/// <param name="rootPath">Script working directory</param>
+/// <param name="ct">Cancellation token for the current script execution</param>
 public class KeyMouseScript(GameRuntime runtime, string rootPath, CancellationToken ct)
 {
     public async Task Run(string json)
     {
-        // 登记本轮 JS 宿主操作；脚本停止后必须等待业务方法真正退出再释放游戏所有权。
+        // Register this round of JS host operations; after the script stops, you must wait for the business method to actually exit before releasing the game ownership.
         using var scriptOperation = ScriptHostOperations.Enter();
         await KeyMouseMacroPlayer.PlayMacro(runtime, json, ct, false);
         ct.ThrowIfCancellationRequested();

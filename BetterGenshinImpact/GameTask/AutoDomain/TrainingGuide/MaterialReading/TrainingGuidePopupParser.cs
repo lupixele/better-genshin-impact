@@ -5,10 +5,10 @@ namespace BetterGenshinImpact.GameTask.AutoDomain.TrainingGuide;
 public sealed record TrainingGuideMaterialReading(
     TrainingGuideMaterial Material, int Stock, int Required, bool IsTarget);
 
-/// <summary>只解析局部 OCR 的库存和培养目标。缺失数字不等于零。</summary>
+/// <summary>Only parses inventory and culture targets for local OCR. The missing number is not equal to zero. </summary>
 public static class TrainingGuidePopupParser
 {
-    /// <summary>材料身份由图标确认；只接受明确的库存/培养标签，不依赖描述、来源或可合成数量。</summary>
+    /// <summary>Material identity confirmed by icon; only clear inventory/culture label accepted, no reliance on description, source or craftable quantity. </summary>
     public static TrainingGuideMaterialReading? ParseQuantities(TrainingGuideMaterial material, string footer)
     {
         var lines = footer.Replace('／', '/').Split('\n');
@@ -20,7 +20,7 @@ public static class TrainingGuidePopupParser
             var inventory = Regex.Match(line, @"^当前拥有[:：]?([0-9]+)$");
             if (!demand.Success && !inventory.Success)
             {
-                if (line.Contains("培养需求") || line.Contains("当前拥有")) return null;
+                if (line.Contains("Cultivate needs") || line.Contains("currently own")) return null;
                 continue;
             }
             if (result != null) return null;

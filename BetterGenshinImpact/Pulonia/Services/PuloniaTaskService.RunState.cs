@@ -6,152 +6,152 @@ using BetterGenshinImpact.Pulonia.Models;
 
 namespace BetterGenshinImpact.Pulonia.Services;
 
-/// <summary>协调器内部的可变运行状态。</summary>
+/// <summary>Variable running state within the coordinator. </summary>
 public sealed partial class PuloniaTaskService
 {
     /// <summary>
-    /// 仅在协调器内部可变的一次未归档运行（排队、执行中或结束后未能归档）。
-    /// 可变字段的写入以及 <see cref="ToRecord"/>、<see cref="CreateView"/> 都要求调用方持有 <see cref="_runsGate"/>；
-    /// 只由本运行执行流程写入、随后又由同一流程读取的字段（如 <see cref="VerifiedUid"/>）可以在锁外读取。
+    /// An unarchived run that is variable only within the coordinator (failed to archive after being queued, executing, or finished).
+    /// Writing of variable fields and <see cref="ToRecord"/>, <see cref="CreateView"/> require the caller to hold <see cref="_runsGate"/>;
+    /// Fields (such as <see cref="VerifiedUid"/>) that are written only by the execution process of this run and are subsequently read by the same process can be read outside the lock.
     /// </summary>
     private sealed class RunState
     {
         /// <summary>
-        /// 运行 ID；提交、查询、取消和历史都使用此身份。
+        /// Run ID; commits, queries, cancellations, and history all use this identity.
         /// </summary>
         public string RunId { get; }
 
         /// <summary>
-        /// 固定后的调用请求；请求对象本身不再修改，持久记录和视图直接共用。
-        /// 运行开始确定运行账户后，整体替换为服务器偏移改为账户服务器时区的副本（见 <see cref="UseServerUtcOffset"/>）。
+        /// The call request is fixed; the request object itself is no longer modified, and the persistent records and views are directly shared.
+        /// After the run is started and the running account is determined, the overall replacement server offset is changed to a copy of the account server time zone (see <see cref="UseServerUtcOffset"/>).
         /// </summary>
         public PuloniaTaskRequest Request { get; private set; }
 
         /// <summary>
-        /// 执行实例键：提交或续跑时取本实例，写入运行记录的 <c>instance</c>。
+        /// Execution instance key: Take this instance when submitting or continuing the run, and write <c>instance</c> in the running record.
         /// </summary>
         public required string Instance { get; init; }
 
         /// <summary>
-        /// 提交时的计划名称。
+        /// The plan name at the time of submission.
         /// </summary>
         public string PlanName { get; }
 
         /// <summary>
-        /// 提交时固定的运行快照。
+        /// Fixed running snapshot at commit time.
         /// </summary>
         public PuloniaTaskSnapshot Snapshot { get; }
 
         /// <summary>
-        /// 已序列化的快照，写入状态和历史时无需重复序列化。
+        /// Serialized snapshots, no need to repeat serialization when writing state and history.
         /// </summary>
         public string SnapshotJson { get; }
 
         /// <summary>
-        /// 显式取消当前运行的令牌源。
+        /// Explicitly cancel the currently running token source.
         /// </summary>
         public CancellationTokenSource Cancellation { get; } = new();
 
         /// <summary>
-        /// 最终状态等待源，异步 continuation 不在状态锁内执行。
+        /// Final state wait sources, asynchronous continuations are not executed within state locks.
         /// </summary>
         public TaskCompletionSource<PuloniaTaskRunView> Completion { get; }
             = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         /// <summary>
-        /// 已完成的节点尝试结果。
+        /// Completed node attempt results.
         /// </summary>
         public List<PuloniaTaskNodeResult> NodeResults { get; } = [];
 
         /// <summary>
-        /// 本次完成的路线：完成记录已写入账户目录后，随节点结果一起落盘到运行状态，再随运行写入不可变历史。
+        /// The route of this completion: After the completion record has been written to the account directory, it will be placed in the running state along with the node results, and then the immutable history will be written along with the run.
         /// </summary>
         public List<PuloniaRouteCompletion> RouteCompletions { get; } = [];
 
         /// <summary>
-        /// 续跑时无需再次执行的节点地址。
+        /// The node address does not need to be executed again when running.
         /// </summary>
         public HashSet<string> CompletedTaskAddresses { get; } = new(StringComparer.Ordinal);
 
         /// <summary>
-        /// 显式续跑起点。
+        /// Explicit continuation starting point.
         /// </summary>
         public string? ResumeFromTaskAddress { get; }
 
         /// <summary>
-        /// 本次运行关联的历史运行 ID。
+        /// The historical run ID associated with this run.
         /// </summary>
         public string? ResumedFromRunId { get; }
 
         /// <summary>
-        /// 当前运行状态。
+        /// Current running status.
         /// </summary>
         public PuloniaTaskRunStatus Status { get; set; } = PuloniaTaskRunStatus.Queued;
 
         /// <summary>
-        /// 当前节点地址；只在内存中更新，不为它单独落盘（崩溃恢复依靠快照与节点结果）。
+        /// The current node address; it is only updated in memory and is not written to disk separately (crash recovery relies on snapshots and node results).
         /// </summary>
         public string? CurrentTaskAddress { get; set; }
 
         /// <summary>
-        /// 状态摘要；执行期间是面向用户的进度文字，逻辑判断不读取它。
+        /// Status summary; during execution, it is user-oriented progress text, and logical judgment does not read it.
         /// </summary>
-        public string Message { get; set; } = "运行快照已固定，正在等待串行执行。";
+        public string Message { get; set; } = "The running snapshot is pinned and awaiting serial execution.";
 
         /// <summary>
-        /// 提交时间。
+        /// Submission time.
         /// </summary>
         public DateTimeOffset SubmittedAt { get; private init; } = DateTimeOffset.UtcNow;
 
         /// <summary>
-        /// 开始时间。
+        /// Start time.
         /// </summary>
         public DateTimeOffset? StartedAt { get; set; }
 
         /// <summary>
-        /// 完成时间。
+        /// Completion time.
         /// </summary>
         public DateTimeOffset? FinishedAt { get; set; }
 
         /// <summary>
-        /// 最近一个在重试耗尽后失败的节点的失败说明；为空表示没有节点最终失败。正常走完计划时据此判定失败。
+        /// The failure description of the most recent node that failed after exhausting retries; empty means no node ultimately failed. When the plan is completed normally, it will be judged as a failure.
         /// </summary>
         public string? FailureMessage { get; set; }
 
-        /// <summary>指定账户的运行已耐久保存的实际 UID，编辑资料不能改写此身份；跟随当前账户时为空。</summary>
+        /// <summary>Specifies the actual UID of the account that has been permanently saved. Editing data cannot overwrite this identity; it is empty when following the current account. </summary>
         public string? VerifiedUid { get; set; }
 
         /// <summary>
-        /// 运行账户 ID，运行开始时确定；续跑的运行在开始前保存原运行的运行账户，用于核对实例当前账户。
+        /// The running account ID is determined when the run starts; the running account of the original run is saved before the continued run starts to check the current account of the instance.
         /// </summary>
         public string? AccountId { get; set; }
 
-        /// <summary>运行账户的来源；未确定时为空。</summary>
+        /// <summary>The source of the running account; empty if undetermined. </summary>
         public PuloniaTaskAccountSource? AccountSource { get; set; }
 
-        /// <summary>跟随当前账户时的 UID 比对结果；指定账户时为空。</summary>
+        /// <summary>UID comparison result when following the current account; empty when specifying an account. </summary>
         public PuloniaTaskUidCheck? UidCheck { get; set; }
 
-        /// <summary>UID 比对不一致时游戏中读到的 UID。</summary>
+        /// <summary>UID The UID read in the game when the comparison is inconsistent. </summary>
         public string? ObservedUid { get; set; }
 
         /// <summary>
-        /// 运行账户的占用句柄（统筹设计 4.5）：确定运行账户后取得，运行执行流程结束时释放；只在内存中，不落盘。
-        /// 只由本运行的执行流程读写。
+        /// The occupied handle of the running account (Overall Design 4.5): obtained after the running account is determined, and released at the end of the running execution process; only in the memory, not dropped to the disk.
+        /// Only read and written by the execution process of this run.
         /// </summary>
         public IDisposable? AccountOccupancy { get; set; }
 
         /// <summary>
-        /// 建立排队状态。
+        /// Create queue status.
         /// </summary>
-        /// <param name="runId">运行 ID。</param>
-        /// <param name="request">已校验的请求。</param>
-        /// <param name="planName">计划名称。</param>
-        /// <param name="snapshot">固定快照。</param>
-        /// <param name="snapshotJson">快照 JSON；为空时由快照序列化。</param>
-        /// <param name="completedTaskAddresses">续跑时跳过的地址。</param>
-        /// <param name="resumeFromTaskAddress">显式续跑起点。</param>
-        /// <param name="resumedFromRunId">来源历史运行 ID。</param>
+        /// <param name="runId">Run ID. </param>
+        /// <param name="request">Verified request. </param>
+        /// <param name="planName">Plan name. </param>
+        /// <param name="snapshot">Fixed snapshot. </param>
+        /// <param name="snapshotJson">Snapshot JSON; serialized by snapshot when empty. </param>
+        /// <param name="completedTaskAddresses">The address to skip when continuing the run. </param>
+        /// <param name="resumeFromTaskAddress">Explicit starting point for continued running. </param>
+        /// <param name="resumedFromRunId">Source historical run ID. </param>
         public RunState(string runId, PuloniaTaskRequest request, string planName,
             PuloniaTaskSnapshot snapshot, string? snapshotJson = null, IEnumerable<string>? completedTaskAddresses = null,
             string? resumeFromTaskAddress = null, string? resumedFromRunId = null)
@@ -168,9 +168,9 @@ public sealed partial class PuloniaTaskService
         }
 
         /// <summary>
-        /// 从 state.json 恢复尚未归档的运行；记录已由读取时校验，这里只复制，不重复校验请求。
+        /// Restore unarchived runs from state.json; records have been verified by reading, only copied here, no verification request repeated.
         /// </summary>
-        /// <param name="record">排队请求或未能归档的结束运行。</param>
+        /// <param name="record"> Queued request or failed to archive end run. </param>
         public static RunState FromRecord(PuloniaTaskRunRecord record)
         {
             var state = new RunState(record.RunId, record.Request, record.PlanName,
@@ -196,10 +196,10 @@ public sealed partial class PuloniaTaskService
         }
 
         /// <summary>
-        /// 把请求换成服务器偏移为指定值的副本；其余字段与原请求共用同一对象（参数覆盖不再修改）。
-        /// 调用方必须持有 <see cref="_runsGate"/>。
+        /// Replace the request with a copy of the server offset to the specified value; the remaining fields share the same object as the original request (parameter overrides are no longer modified).
+        /// The caller must hold <see cref="_runsGate"/>.
         /// </summary>
-        /// <param name="serverUtcOffsetMinutes">运行账户服务器时区的分钟偏移。</param>
+        /// <param name="serverUtcOffsetMinutes">The minute offset in the time zone of the running account server. </param>
         public void UseServerUtcOffset(int serverUtcOffsetMinutes)
         {
             if (Request.ServerUtcOffsetMinutes == serverUtcOffsetMinutes)
@@ -223,8 +223,8 @@ public sealed partial class PuloniaTaskService
         }
 
         /// <summary>
-        /// 建立可写入当前状态或不可变历史的记录：集合是新副本，请求、快照文本和集合元素沿用同一不可变实例。
-        /// 调用方必须持有 <see cref="_runsGate"/>。
+        /// Establish a record that can be written to the current state or immutable history: the collection is a new copy, and the request, snapshot text, and collection elements inherit the same immutable instance.
+        /// The caller must hold <see cref="_runsGate"/>.
         /// </summary>
         public PuloniaTaskRunRecord ToRecord() => new()
         {
@@ -252,7 +252,7 @@ public sealed partial class PuloniaTaskService
         };
 
         /// <summary>
-        /// 建立当前状态的不可变视图。调用方必须持有 <see cref="_runsGate"/>。
+        /// Create an immutable view of the current state. The caller must hold <see cref="_runsGate"/>.
         /// </summary>
         public PuloniaTaskRunView CreateView() => new(ToRecord(), isHistorical: false);
     }

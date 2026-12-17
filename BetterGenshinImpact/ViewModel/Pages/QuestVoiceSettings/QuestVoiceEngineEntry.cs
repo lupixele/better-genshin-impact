@@ -3,13 +3,13 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace BetterGenshinImpact.ViewModel.Pages.QuestVoiceSettings;
 
-/// <summary>设置窗口左侧引擎列表的一项：引擎信息、该引擎的设置模型，以及是否为默认引擎。</summary>
+/// <summary>One item in the engine list on the left side of the settings window: engine information, the setting model of the engine, and whether it is the default engine. </summary>
 public partial class QuestVoiceEngineEntry(TtsProviderInfo provider, object settings) : ObservableObject
 {
-    /// <summary>注册表中的引擎信息。</summary>
+    /// <summary>Engine information in the registry. </summary>
     public TtsProviderInfo Provider { get; } = provider;
-    /// <summary>该引擎的设置模型，由窗口按类型选择模板显示。</summary>
+    /// <summary>The setting model of this engine is displayed by selecting the template by type in the window. </summary>
     public object Settings { get; } = settings;
-    /// <summary>是否为正式配音使用的默认引擎，列表中显示 ★。</summary>
+    /// Whether <summary> is the default engine used for official dubbing, ★ is displayed in the list. </summary>
     [ObservableProperty] private bool _isDefault;
 }

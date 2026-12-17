@@ -11,67 +11,67 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace BetterGenshinImpact.ViewModel.Pages;
 
-/// <summary>旅行者、NPC、旁白及已知角色共用唯一声线目录，不复制模型资源。</summary>
+/// <summary>Travelers, NPCs, narrators and known characters share a unique voice directory and do not copy model resources. </summary>
 public partial class QuestVoiceManagementViewModel
 {
-    /// <summary>把引擎声音注册为可共享的稳定 Profile，避免在三条规则中重复输入 token。</summary>
+    /// <summary>Register the engine sound as a shareable and stable Profile to avoid repeatedly entering tokens in the three rules. </summary>
     public async Task RegisterProviderVoiceAsync(string providerId, string instanceId, string voiceId, string displayName)
     {
         await EnsureLoadedAsync();
         RequireEditable();
-            if (string.IsNullOrWhiteSpace(voiceId) || string.IsNullOrWhiteSpace(displayName)) throw new InvalidOperationException("请先填写声音与显示名称。");
+            if (string.IsNullOrWhiteSpace(voiceId) || string.IsNullOrWhiteSpace(displayName)) throw new InvalidOperationException("Please fill in the voice and display name first.");
             var existing = Profiles.FirstOrDefault(x => x.ProviderId == providerId && x.InstanceId == instanceId && x.ProviderVoiceId == voiceId);
-            if (existing is not null) { EditStatus = "此声音已经是声线：" + existing.Name; return; }
+            if (existing is not null) { EditStatus = "This sound is already a vocal line:" + existing.Name; return; }
             var id = UniqueId("voice", Profiles.SelectMany(x => new[] { x.Id, x.OriginalId }));
             var item = new QuestVoiceManagementProfile(new(id, displayName.Trim(), "", "", "", "", ProviderId: providerId,
                 InstanceId: Optional(instanceId), ProviderVoiceId: voiceId.Trim()));
             AddProfileItem(item); MarkDraftChanged(); NotifyLists();
-            EditStatus = "已添加为声线，可在“角色”页选择。";
+            EditStatus = "It has been added as a voice and can be selected on the 'Character' page.";
     }
-    /// <summary>远程资源只接受服务器路径，浏览入口仅对本机可用。</summary>
+    /// <summary>Remote resources only accept server paths, and the browsing portal is only available to this machine. </summary>
     public bool CanBrowseSelectedProfileAssets => SelectedProfile is { } item && item.InstanceId != "remote"
         && !(item.InstanceId == "" && _factory.RoutingServerSidePaths);
-    /// <summary>静态资源诊断不发网络请求；不以尚未测试连接冒充服务可用。</summary>
+    /// <summary>Static resource diagnosis does not send network requests; it does not pretend that the service is available through untested connections. </summary>
     public string SelectedProfileDiagnostic => SelectedProfile is { } item
-        ? (VoiceChoices.FirstOrDefault(x => x.Id == item.OriginalId)?.DisplayName ?? item.Name) + " · 服务可用性请通过连接测试或试听确认"
-        : "请选择或新建声线；未完成资源保留在草稿中。";
-    /// <summary>GPT 页面只显示 GPT 资源，其他引擎通过其设置页提供声音。</summary>
+        ? (VoiceChoices.FirstOrDefault(x => x.Id == item.OriginalId)?.DisplayName ?? item.Name) + "· Please confirm service availability through connection test or audition"
+        : "Please select or create a new voice; unfinished assets remain in drafts.";
+    /// <summary>The GPT page only displays GPT resources, other engines provide sounds through their settings pages. </summary>
     public IEnumerable<QuestVoiceManagementProfile> GptProfiles => Profiles.Where(x => x.ProviderId == "gpt-sovits");
-    /// <summary>空声线库只显示紧凑选择框，选中或新建后才展示资源编辑器。</summary>
+    /// <summary>The empty sound line library only displays a compact selection box, and the resource editor is displayed only after selecting or creating a new one. </summary>
     public bool HasSelectedGptProfile => SelectedGptProfile is not null;
-    /// <summary>列表刷新时的暂时空选择不清空正在编辑的 GPT 草稿。</summary>
+    /// <summary>The temporary empty selection when refreshing the list does not clear the GPT draft being edited. </summary>
     public QuestVoiceManagementProfile? SelectedGptProfile
     {
         get => SelectedProfile?.ProviderId == "gpt-sovits" ? SelectedProfile : null;
         set { if (value?.ProviderId == "gpt-sovits") SelectedProfile = value; }
     }
-    /// <summary>统一的可选目录，含继承默认及失效引用，不把空选择回写成第一项。</summary>
+    /// <summary>Unified optional directory, including inherited default and invalid references, and does not write back empty selections as the first item. </summary>
     public IEnumerable<QuestVoiceVoiceChoice> VoiceChoices
     {
         get
         {
-            var choices = new List<QuestVoiceVoiceChoice> { new("", "未单独指定（使用默认规则）") };
+            var choices = new List<QuestVoiceVoiceChoice> { new("", "Not specified separately (default rules used)") };
             foreach (var item in Profiles)
             {
                 var info = TtsProviderRegistry.Providers.FirstOrDefault(x => x.Id == item.ProviderId);
-                var diagnostic = info is null ? " · 引擎不可用" : "";
+                var diagnostic = info is null ? "· Engine unavailable" : "";
                 if (item.UsesGptAssets && item.InstanceId != "remote" && !(item.InstanceId == "" && _factory.RoutingServerSidePaths))
                 {
                     try
                     {
                         var voice = BuildProfile(item);
-                        if (RoutingVoiceAssets.HasMissingLocalFiles(voice)) diagnostic = " · 资源缺失";
+                        if (RoutingVoiceAssets.HasMissingLocalFiles(voice)) diagnostic = "· Lack of resources";
                     }
-                    catch { diagnostic = " · 路径待修正"; }
+                    catch { diagnostic = "· Path to be corrected"; }
                 }
                 choices.Add(new(item.OriginalId, $"{item.Name} · {info?.DisplayName ?? item.ProviderId}{diagnostic}"));
             }
             foreach (var id in Speakers.Select(x => x.VoiceId).Concat(new[] { FallbackVoiceId, NarratorVoiceId }).Where(x => !string.IsNullOrEmpty(x)).Distinct())
-                if (!choices.Any(x => Same(x.Id, id))) choices.Add(new(id, $"声线缺失：{id}（绑定保留）"));
+                if (!choices.Any(x => Same(x.Id, id))) choices.Add(new(id, $"Missing vocals: {id} (binding retained)"));
             return choices;
         }
     }
-    /// <summary>只编辑昵称即可，内部保留已有主角身份。</summary>
+    /// <summary> Just edit the nickname and keep the existing protagonist’s identity internally. </summary>
     public string TravelerVoiceId
     {
         get => Speakers.FirstOrDefault(x => Same(x.OriginalId, TravelerId) || Same(x.Id, TravelerId))?.VoiceId ?? "";
@@ -82,7 +82,7 @@ public partial class QuestVoiceManagementViewModel
             if (traveler is null)
             {
                 var id = UniqueId("traveler", Speakers.Select(x => x.Id));
-                traveler = new(new(id, new[] { "旅行者" }, Array.Empty<string>(), Array.Empty<string>(), null));
+                traveler = new(new(id, new[] { "traveler" }, Array.Empty<string>(), Array.Empty<string>(), null));
                 AddSpeakerItem(traveler);
                 TravelerId = id;
             }
@@ -90,7 +90,7 @@ public partial class QuestVoiceManagementViewModel
             OnPropertyChanged();
         }
     }
-    /// <summary>组合列表重建时统一通知；不向用户暴露内部 ID 作为主要标签。</summary>
+    /// <summary>Notify uniformly when the combination list is rebuilt; do not expose the internal ID as the main label to the user. </summary>
     private void NotifyVoiceChoices()
     {
         OnPropertyChanged(nameof(VoiceChoices));
@@ -102,16 +102,16 @@ public partial class QuestVoiceManagementViewModel
         OnPropertyChanged(nameof(SelectedNarratorVoiceId));
         OnPropertyChanged(nameof(SelectedSpeakerVoiceId));
     }
-    /// <summary>GPT 库新增自由命名的独立资源，不依赖默认引擎。</summary>
+    /// <summary>The GPT library adds freely named independent resources that do not rely on the default engine. </summary>
     [RelayCommand(CanExecute = nameof(CanEditDraft))]
     private void AddGptProfile() => Edit(() =>
     {
         var id = UniqueId("gpt.voice", Profiles.SelectMany(x => new[] { x.Id, x.OriginalId }));
-        var item = new QuestVoiceManagementProfile(new(id, "新声线", "", "", "", "", ProviderId: "gpt-sovits",
+        var item = new QuestVoiceManagementProfile(new(id, "new voice", "", "", "", "", ProviderId: "gpt-sovits",
             InstanceId: _owner.Config.UseRemoteService ? "remote" : "local"));
         AddProfileItem(item); SelectedProfile = item; MarkDraftChanged(); NotifyLists();
     });
-    /// <summary>文件选择仅用于本机资源；远程路径不得自动上传或本机验证。</summary>
+    /// <summary>File selection is for local resources only; remote paths must not be automatically uploaded or verified locally. </summary>
     [RelayCommand]
     private void BrowseProfileAsset(string kind)
     {
@@ -119,14 +119,14 @@ public partial class QuestVoiceManagementViewModel
         {
             if (SelectedProfile is not { } item) return;
             if (item.InstanceId == "remote" || item.InstanceId == "" && _factory.RoutingServerSidePaths)
-                throw new InvalidOperationException("远程实例请填写服务器已有路径。");
+                throw new InvalidOperationException("For remote instances, please fill in the existing path of the server.");
             var (title, filter, current) = kind switch
             {
-                "gpt" => ("选择 GPT 权重文件", "GPT 权重 (*.ckpt)|*.ckpt", item.GptWeightsPath),
-                "sovits" => ("选择 SoVITS 权重文件", "SoVITS 权重 (*.pth)|*.pth", item.SovitsWeightsPath),
-                _ => ("选择参考音频", "参考音频 (*.wav;*.mp3;*.flac;*.ogg)|*.wav;*.mp3;*.flac;*.ogg", item.ReferenceAudioPath)
+                "gpt" => ("Select GPT weights file", "GPT weight (*.ckpt)|*.ckpt", item.GptWeightsPath),
+                "sovits" => ("Select SoVITS weights file", "SoVITS weight (*.pth)|*.pth", item.SovitsWeightsPath),
+                _ => ("Select reference audio", "Reference audio (*.wav;*.mp3;*.flac;*.ogg)|*.wav;*.mp3;*.flac;*.ogg", item.ReferenceAudioPath)
             };
-            // 与设置窗口其他浏览按钮共用同一文件选择逻辑；资源保留完整路径。
+            // Shares the same file selection logic as other browse buttons in the settings window; resources retain full paths.
             if (QuestVoiceSettingsViewModel.PickFile(title, filter, current, useRelativeIfUnderStartup: false) is not { } selected) return;
             if (kind == "gpt") item.GptWeightsPath = selected;
             else if (kind == "sovits") item.SovitsWeightsPath = selected;

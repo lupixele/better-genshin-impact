@@ -28,7 +28,7 @@ public class WebpageWindow : Window
     }
 
     /// <summary>
-    /// 关闭窗口时释放网页，及时结束网页进程和媒体播放
+    /// Release the web page when closing the window and end the web page process and media playback in time
     /// </summary>
     protected override void OnClosed(EventArgs e)
     {

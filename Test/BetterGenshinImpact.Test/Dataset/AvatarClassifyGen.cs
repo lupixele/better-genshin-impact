@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using OpenCvSharp;
 
@@ -6,13 +6,13 @@ namespace BetterGenshinImpact.Test.Dataset;
 
 public class AvatarClassifyGen
 {
-    // 基础图像文件夹
+    // base image folder
     private const string BaseDir = @"E:\HuiTask\更好的原神\侧面头像\side_src";
     
-    // 产出文件夹
+    // Output folder
     private const string OutputDir = @"E:\HuiTask\更好的原神\侧面头像\dateset";
 
-    // 背景图像文件夹
+    // background image folder
     private static readonly string BackgroundDir = @"E:\HuiTask\更好的原神\侧面头像\background";
 
     private static readonly Random Rd = new Random();
@@ -21,42 +21,42 @@ public class AvatarClassifyGen
 
     public static void GenAll()
     {
-        // 读取基础图像
+        // Read base image
         List<string> sideImageFiles = Directory.GetFiles(BaseDir, "*.png", SearchOption.TopDirectoryOnly).ToList();
-        // 只用一个图像
+        // Use only one image
         // List<string> sideImageFiles = [];
         //
         // foreach (string imgName in ImgNames)
         // {
         //     sideImageFiles.Add(Path.Combine(BaseDir, imgName));
         // }
-        // 生成训练集
+        // Generate training set
         GenTo(sideImageFiles, Path.Combine(OutputDir, @"dateset\train"), 200);
-        // 生成测试集
+        // Generate test set
         GenTo(sideImageFiles, Path.Combine(OutputDir, @"dateset\test"), 40);
         // GenTo(new List<string> { sideImageFiles[1] }, Path.Combine(BaseDir, @"dateset\test"), 1);
     }
 
     static void GenTo(List<string> sideImageFiles, string dataFolder, int count)
     {
-        // 保留区域 从底边中心为固定点
+        // The reserved area is from the center of the bottom edge to the fixed point
         var reservedSize = new Size(60, 80);
 
         Directory.CreateDirectory(dataFolder);
-        // 循环生成每个基础图像对应的数据集
+        // Loop to generate the data set corresponding to each basic image
         foreach (string sideImageFile in sideImageFiles)
         {
-            // 获取基础图像文件名
+            // Get the base image file name
             string sideImageFileName = Path.GetFileNameWithoutExtension(sideImageFile);
             sideImageFileName = sideImageFileName.Replace("UI_AvatarIcon_Side_", "");
-            // 创建基础图像对应的数据集文件夹
+            // Create a data set folder corresponding to the basic image
             string sideDataFolder = Path.Combine(dataFolder, sideImageFileName);
             Directory.CreateDirectory(sideDataFolder);
 
-            // 读取基础图像
+            // Read base image
             Mat sideImageSrc = Cv2.ImRead(sideImageFile, ImreadModes.Unchanged);
             var channels = sideImageSrc.Split();
-            var alphaChannel = channels[3]; // 透明通道
+            var alphaChannel = channels[3]; // transparent channel
             for (int i = 0; i < 3; i++)
             {
                 Cv2.Multiply(channels[i], alphaChannel, channels[i], 1 / 255.0);
@@ -67,28 +67,28 @@ public class AvatarClassifyGen
 
             // Cv2.ImShow("avatar", sideImage);
 
-            // 循环生成图像
+            // Loop to generate images
             for (int i = 0; i < count; i++)
             {
-                // 随机挑选一张背景图像
+                // Randomly pick a background image
                 string backgroundImageFile = Path.Combine(BackgroundDir,
                     Directory.GetFiles(BackgroundDir, "*.png")[
                         Rd.Next(Directory.GetFiles(BackgroundDir, "*.png").Length)]);
 
-                // 从背景图像中随机取一块 128x128 的区域
+                // Randomly pick a 128x128 area from the background image
                 Mat backgroundImage = Cv2.ImRead(backgroundImageFile, ImreadModes.Color);
                 Rect backgroundRect = new Rect(Rd.Next(backgroundImage.Width - 128),
                     new Random().Next(backgroundImage.Height - 128), 128, 128);
                 Mat backgroundImageRegion = backgroundImage[backgroundRect];
 
-                // 随机平移、缩放保留区域
+                // Randomly pan and zoom the reserved area
                 float scale = (float)(Rd.NextDouble() * (1.6 - 0.7) + 0.7);
                 int w = (int)(sideImage.Width * scale);
                 int h = (int)(sideImage.Height * scale);
 
                 Debug.WriteLine($"{sideImageFileName} 生成随机缩放{scale}");
 
-                // 把保留区域合成到背景图像上
+                // Composite the reserved area to the background image
                 Mat backgroundImageRegionClone = backgroundImageRegion.Clone();
                 var resizedSideImage = new Mat();
                 Cv2.Resize(sideImage, resizedSideImage, new Size(128 * scale, 128 * scale));
@@ -142,7 +142,7 @@ public class AvatarClassifyGen
                 }
 
                 // Cv2.ImShow("avatarR", result);
-                // 保存生成的图像
+                // Save the generated image
                 Cv2.ImWrite(Path.Combine(sideDataFolder, $"{sideImageFileName}_{i}.png"), result);
             }
         }

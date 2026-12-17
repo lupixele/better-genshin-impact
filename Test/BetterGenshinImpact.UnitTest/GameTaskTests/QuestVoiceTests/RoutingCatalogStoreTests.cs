@@ -9,10 +9,10 @@ using Xunit;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>真实磁盘验证升级、备份、冲突和导出路径，不模拟文件系统。</summary>
+/// <summary>Real disk verification upgrades, backups, conflicts and export paths, does not simulate file systems. </summary>
 public sealed class RoutingCatalogStoreTests
 {
-    /// <summary>旧目录保存为版本二后，原始文件被备份且原角色与资产解析不变。</summary>
+    /// <summary>After the old directory is saved as version 2, the original files are backed up and the original character and asset resolution remain unchanged. </summary>
     [Fact]
     public async Task Legacy_roundtrip_and_export_preserve_assets_and_backup()
     {
@@ -30,7 +30,7 @@ public sealed class RoutingCatalogStoreTests
         Assert.Equal("genshin.aether", exported.Catalog.ProtagonistId);
     }
 
-    /// <summary>编辑期间的外部更新不能被旧草稿覆盖。</summary>
+    /// <summary>External updates during editing cannot be overwritten by old drafts. </summary>
     [Fact]
     public async Task Concurrent_external_edit_and_cancel_do_not_corrupt_existing_data()
     {
@@ -47,7 +47,7 @@ public sealed class RoutingCatalogStoreTests
         Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(fixture.CatalogPath)!, "*.tmp-*"));
     }
 
-    /// <summary>已有目标必须以读到的版本为条件，非法引用不能损坏目录。</summary>
+    /// <summary>The existing target must be conditioned on the read version, and illegal references cannot damage the directory. </summary>
     [Fact]
     public async Task Existing_target_and_invalid_references_are_rejected_before_writing()
     {
@@ -61,7 +61,7 @@ public sealed class RoutingCatalogStoreTests
         Assert.Equal(loaded.CatalogSha256, (await store.LoadAsync(fixture.CatalogPath)).CatalogSha256);
     }
 
-    /// <summary>选择新版本但不改变原数据内容。</summary>
+    /// <summary>Select the new version without changing the original data content. </summary>
     private static RoutingCatalog Upgrade(RoutingCatalog catalog) => new(2, catalog.Game, catalog.ProtagonistId,
         catalog.PlayerNames, catalog.NarratorVoiceId, catalog.FallbackVoiceId, catalog.MissingVoicePolicy, catalog.Speakers, catalog.Voices);
 }

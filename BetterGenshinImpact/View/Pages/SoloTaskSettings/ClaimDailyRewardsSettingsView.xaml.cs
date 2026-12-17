@@ -2,9 +2,9 @@ using System.Windows.Controls;
 
 namespace BetterGenshinImpact.View.Pages.SoloTaskSettings;
 
-/// <summary>领取每日奖励任务的专属设置卡片，绑定 ClaimDailyRewardsSettingsViewModel。</summary>
+/// <summary>Receive the exclusive settings card for daily reward tasks and bind it to ClaimDailyRewardsSettingsViewModel. </summary>
 public partial class ClaimDailyRewardsSettingsView : UserControl
 {
-    /// <summary>建立独立界面，DataContext 由宿主按当前任务注入。</summary>
+    /// <summary>Establish an independent interface, and the DataContext is injected by the host according to the current task. </summary>
     public ClaimDailyRewardsSettingsView() => InitializeComponent();
 }

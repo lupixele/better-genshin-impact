@@ -11,10 +11,10 @@ using BetterGenshinImpact.GameTask.QuestVoice.Features.Tts;
 using NAudio.Wave;
 using Xunit;
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
-/// <summary>移植回归验证：AudioPlayerTests。</summary>
+/// <summary>Port regression verification: AudioPlayerTests. </summary>
 public sealed class AudioPlayerTests
 {
-    /// <summary>移植回归验证：Already cancelled playback never opens a device。</summary>
+    /// <summary>Port regression verification: Already canceled playback never opens a device. </summary>
     [Fact]
     public async Task Already_cancelled_playback_never_opens_a_device()
     {
@@ -23,7 +23,7 @@ public sealed class AudioPlayerTests
         cancelled.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => player.PlayAsync([], cancelled.Token));
     }
-    /// <summary>移植回归验证：Malformed wave does not escape as unreachable backend。</summary>
+    /// <summary>Port regression verification: Malformed wave does not escape as unreachable backend. </summary>
     [Fact]
     public async Task Malformed_wave_does_not_escape_as_unreachable_backend()
     {
@@ -32,7 +32,7 @@ public sealed class AudioPlayerTests
         Assert.Equal(VoiceErrorCode.PlaybackDevice, error.Code);
     }
 
-    /// <summary>移植回归验证：Device failure during play does not leave a disposed player for stop or close。</summary>
+    /// <summary>Port regression verification: Device failure during play does not leave a disposed player for stop or close. </summary>
     [Fact]
     public async Task Device_failure_during_play_does_not_leave_a_disposed_player_for_stop_or_close()
     {
@@ -45,28 +45,28 @@ public sealed class AudioPlayerTests
         player.Stop();
     }
 
-    /// <summary>移植回归验证：FailingDevice。</summary>
+    /// <summary>Port regression verification: FailingDevice. </summary>
     private sealed class FailingDevice : IWavePlayer
     {
-        /// <summary>移植回归验证：Disposed。</summary>
+        /// <summary>Port regression verification: Disposed. </summary>
         public bool Disposed { get; private set; }
-        /// <summary>移植回归验证：Volume。</summary>
+        /// <summary>Port regression verification: Volume. </summary>
         public float Volume { get; set; }
-        /// <summary>移植回归验证：PlaybackState。</summary>
+        /// <summary>Port regression verification: PlaybackState. </summary>
         public PlaybackState PlaybackState => PlaybackState.Stopped;
-        /// <summary>移植回归验证：OutputWaveFormat。</summary>
+        /// <summary>Ported regression verification: OutputWaveFormat. </summary>
         public WaveFormat OutputWaveFormat => new(32000, 16, 1);
-        /// <summary>移植回归验证：PlaybackStopped。</summary>
+        /// <summary>Port regression verification: PlaybackStopped. </summary>
         public event EventHandler<StoppedEventArgs> PlaybackStopped { add { } remove { } }
-        /// <summary>移植回归验证：Init。</summary>
+        /// <summary>Port regression verification: Init. </summary>
         public void Init(IWaveProvider provider) { }
-        /// <summary>移植回归验证：Play。</summary>
+        /// <summary>Port regression verification: Play. </summary>
         public void Play() => throw new InvalidOperationException("Device vanished during Play");
-        /// <summary>请求当前输出设备停止。</summary>
+        /// <summary>Requests the current output device to stop. </summary>
         public void Stop() { if (Disposed) throw new ObjectDisposedException(nameof(FailingDevice)); }
-        /// <summary>移植回归验证：Pause。</summary>
+        /// <summary>Port regression verification: Pause. </summary>
         public void Pause() { }
-        /// <summary>释放本实例拥有的本地资源。</summary>
+        /// <summary>Release local resources owned by this instance. </summary>
         public void Dispose() => Disposed = true;
     }
 }

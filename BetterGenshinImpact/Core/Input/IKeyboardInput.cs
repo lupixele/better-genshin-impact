@@ -3,7 +3,7 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.Core.Input;
 
 /// <summary>
-/// 键盘输入。传入鼠标键 VK（VK_LBUTTON、VK_RBUTTON、VK_MBUTTON、VK_XBUTTON1、VK_XBUTTON2）时按对应鼠标键处理
+/// Keyboard input. When the mouse button VK (VK_LBUTTON, VK_RBUTTON, VK_MBUTTON, VK_XBUTTON1, VK_XBUTTON2) is passed in, the corresponding mouse button is processed.
 /// </summary>
 public interface IKeyboardInput
 {

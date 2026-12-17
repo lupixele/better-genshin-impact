@@ -5,8 +5,8 @@ using CsTrees.Blackboard;
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFishingTests
 {
     /// <summary>
-    /// 测试专用：从预设的 ImageRegion 队列中依次出队，写入 Blackboard 的 Screenshot 键。
-    /// 用于替代主项目的 TakeScreenshot 行为，使行为树测试不依赖真实截图。
+    /// Only for testing: Dequeue from the preset ImageRegion queue one by one and write to the Screenshot key of Blackboard.
+    /// Used to replace the TakeScreenshot behavior of the main project so that behavior tree testing does not rely on real screenshots.
     /// </summary>
     public partial class ScreenshotQueue : Behaviour
     {

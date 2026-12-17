@@ -12,33 +12,33 @@ using System.Windows.Media;
 namespace BetterGenshinImpact.ViewModel;
 
 /// <summary>
-/// 地图点位图标的静态门面。画布控件依赖 <see cref="ImageUpdated"/> 事件重绘，因此保留静态入口；
-/// 网络图标交给 <see cref="IRemoteImageService"/>（文件缓存 + 有上限的解码缓存），程序内的本地图标直接解码
+/// Static facade of map point icon. The canvas control relies on the <see cref="ImageUpdated"/> event redraw, so static entries are retained;
+/// The network icon is handed over to <see cref="IRemoteImageService"/> (file cache + decoding cache with upper limit), and the local icon in the program is directly decoded.
 /// </summary>
 internal static class MapIconImageCache
 {
     /// <summary>
-    /// 远程图片服务，每次从容器取得，避免类型初始化早于容器创建时永久为空
+    /// The remote image service is obtained from the container each time to avoid the type initialization being permanently empty earlier than when the container is created.
     /// </summary>
     private static IRemoteImageService? Remote => App.GetService<IRemoteImageService>();
 
     /// <summary>
-    /// 程序内置的本地图标（pack 资源、程序目录下的文件），数量由程序资源决定
+    /// Local icons built into the program (pack resources, files in the program directory), the number is determined by the program resources
     /// </summary>
     private static readonly ConcurrentDictionary<string, ImageSource> _localImages = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// 进行中的加载，同一图标只加载一次、只通知一次
+    /// During ongoing loading, the same icon will only be loaded once and notified once.
     /// </summary>
     private static readonly ConcurrentDictionary<string, Task<ImageSource?>> _inflight = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// 图标加载完成，参数为图标地址，在后台线程触发
+    /// The icon is loaded. The parameter is the icon address, which is triggered in the background thread.
     /// </summary>
     public static event EventHandler<string>? ImageUpdated;
 
     /// <summary>
-    /// 已加载时同步返回图标，否则返回 null
+    /// Returns the icon synchronously when loaded, otherwise returns null
     /// </summary>
     public static ImageSource? TryGet(string url)
     {
@@ -56,7 +56,7 @@ internal static class MapIconImageCache
     }
 
     /// <summary>
-    /// 加载图标，失败返回 null；ct 只取消本次等待，不中断共享的加载
+    /// Load the icon and return null if it fails; ct only cancels this wait and does not interrupt the shared loading.
     /// </summary>
     public static Task<ImageSource?> GetAsync(string url, CancellationToken ct)
     {
@@ -71,13 +71,13 @@ internal static class MapIconImageCache
             return Task.FromResult<ImageSource?>(cached);
         }
 
-        // 在线程池启动，保证加载结束时移除记录发生在加入之后，失败的图标下次还能重试
+        // Start the thread pool to ensure that the removal of records at the end of loading occurs after joining, and failed icons can be retried next time.
         var task = _inflight.GetOrAdd(url, u => Task.Run(() => LoadAsync(u)));
         return task.WaitAsync(ct);
     }
 
     /// <summary>
-    /// 加载并通知画布重绘
+    /// Load and notify the canvas to redraw
     /// </summary>
     private static async Task<ImageSource?> LoadAsync(string url)
     {
@@ -117,7 +117,7 @@ internal static class MapIconImageCache
     }
 
     /// <summary>
-    /// 是否为网络图标
+    /// Whether it is a network icon
     /// </summary>
     private static bool IsRemote(string url) =>
         url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||

@@ -1,28 +1,28 @@
-﻿using System;
+using System;
 using System.ComponentModel;
 
 namespace BetterGenshinImpact.GameTask.Common.Map.Maps.Base;
 
 public enum DisplayMapTypes
 {
-    [Description("提瓦特大陆")]
+    [Description("Teyvat Continent")]
     Teyvat,
 
-    [Description("层岩巨渊")]
+    [Description("stratified abyss")]
     TheChasm,
 
-    [Description("渊下宫")]
+    [Description("Yuanxia Palace")]
     Enkanomiya,
 
-    [Description("旧日之海")]
+    [Description("sea ​​of ​​old")]
     SeaOfBygoneEras,
 
-    [Description("远古圣山")]
+    [Description("ancient holy mountain")]
     AncientSacredMountain,
 
-    [Description("空之神殿")]
+    [Description("Temple of the Sky")]
     TempleOfSpace,
 
-    [Description("霜月")]
+    [Description("frost moon")]
     MoonCanon,
 }

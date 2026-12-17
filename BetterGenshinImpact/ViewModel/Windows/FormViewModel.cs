@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -23,7 +23,7 @@ public abstract partial class FormViewModel<T> : ObservableObject
     }
 
     /// <summary>
-    /// 默认添加至头部
+    /// Added to header by default
     /// </summary>
     /// <param name="item"></param>
     [RelayCommand]
@@ -41,17 +41,17 @@ public abstract partial class FormViewModel<T> : ObservableObject
     [RelayCommand]
     public void OnEditAt(int index)
     {
-        // 修改某行数据
-        // 弹出编辑窗口
+        // Modify a row of data
+        // pop up edit window
         // ...
 
-        // 保存结果
+        // Save results
         // List[index] = ?;
     }
 
     [RelayCommand]
     public void OnSave()
     {
-        // 保存整个改动后的结果
+        // Save the entire modified result
     }
 }

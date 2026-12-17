@@ -3,36 +3,36 @@ using Newtonsoft.Json;
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 按字段继承的执行策略；空字段表示未覆盖。
+/// Execution strategy inherited by field; empty field means not overridden.
 /// </summary>
 public sealed class PuloniaTaskPolicy
 {
     /// <summary>
-    /// 节点时限，单位秒，必须大于 0。
+    /// Node time limit, in seconds, must be greater than 0.
     /// </summary>
     [JsonProperty("timeout_seconds")]
     public double? TimeoutSeconds { get; set; }
 
     /// <summary>
-    /// 失败后行为：stop_plan、skip_group 或 continue。
+    /// Behavior after failure: stop_plan, skip_group or continue.
     /// </summary>
     [JsonProperty("failure_behavior")]
     public string? FailureBehavior { get; set; }
 
     /// <summary>
-    /// 有限重试次数；0 表示不重试。
+    /// Limited number of retries; 0 means no retries.
     /// </summary>
     [JsonProperty("max_retries")]
     public int? MaxRetries { get; set; }
 
     /// <summary>
-    /// 重试间隔，单位秒，允许显式设置为 0。
+    /// Retry interval, in seconds, allowed to be explicitly set to 0.
     /// </summary>
     [JsonProperty("retry_delay_seconds")]
     public double? RetryDelaySeconds { get; set; }
 
     /// <summary>
-    /// 复制全部字段；运行节点用它保存冻结副本并对外只给出副本。
+    /// Copies all fields; the running node uses it to save the frozen copy and expose only the copy to the outside world.
     /// </summary>
     public PuloniaTaskPolicy Clone() => new()
     {

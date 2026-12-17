@@ -6,10 +6,10 @@ using Wpf.Ui.Controls;
 
 namespace BetterGenshinImpact.View.Windows;
 
-/// <summary>树脂设置窗口外框，只负责主题与模态结果。</summary>
+/// <summary>The resin settings window frame is only responsible for the theme and modal results. </summary>
 public partial class ResinSettingsDialog : FluentWindow
 {
-    /// <summary>注入编辑器，标题、摘要、校验和内容模板均使用同一 DataContext。</summary>
+    /// <summary>Inject into the editor and use the same DataContext for title, summary, checksum, and content templates. </summary>
     public ResinSettingsDialog(IResinSettingsDialogContent content)
     {
         DataContext = content;
@@ -17,15 +17,15 @@ public partial class ResinSettingsDialog : FluentWindow
         SourceInitialized += OnSourceInitialized;
     }
 
-    /// <summary>跟随应用主题启用系统背景。</summary>
+    /// <summary> Follow the app theme to enable the system background. </summary>
     private void OnSourceInitialized(object? sender, EventArgs e) => WindowHelper.TryApplySystemBackdrop(this);
 
-    /// <summary>仅在当前草稿有效且确认完成后返回确定。</summary>
+    /// <summary>Return OK only if the current draft is valid and confirmation is complete. </summary>
     private void Confirm_Click(object sender, RoutedEventArgs e)
     {
         if (DataContext is IResinSettingsDialogContent { CanConfirm: true }) DialogResult = true;
     }
 
-    /// <summary>取消或 Esc 丢弃整个草稿。</summary>
+    /// <summary>Cancel or Esc to discard the entire draft. </summary>
     private void Cancel_Click(object sender, RoutedEventArgs e) => DialogResult = false;
 }

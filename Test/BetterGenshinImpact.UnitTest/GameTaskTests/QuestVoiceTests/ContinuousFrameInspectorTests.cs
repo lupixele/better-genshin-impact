@@ -16,10 +16,10 @@ using Xunit;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>移植回归验证：ContinuousFrameInspectorTests。</summary>
+/// <summary>Port regression verification: ContinuousFrameInspectorTests. </summary>
 public sealed class ContinuousFrameInspectorTests
 {
-    /// <summary>移植回归验证：Background motion outside and non ink inside rois does not change signature。</summary>
+    /// <summary>Transplantation regression verification: Background motion outside and non ink inside rois does not change signature. </summary>
     [Fact]
     public async Task Background_motion_outside_and_non_ink_inside_rois_does_not_change_signature()
     {
@@ -37,7 +37,7 @@ public sealed class ContinuousFrameInspectorTests
         Assert.Equal(0, DialogueFrameGate.Difference(first.Signature!, second.Signature!));
     }
 
-    /// <summary>移植回归验证：A short body or name stroke change is visible。</summary>
+    /// <summary>Transplantation regression verification: A short body or name stroke change is visible. </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -59,7 +59,7 @@ public sealed class ContinuousFrameInspectorTests
             > ContinuousFrameGateTests.Settings.SignatureDifferenceThreshold);
     }
 
-    /// <summary>移植回归验证：Dimensions and layout form part of signature identity。</summary>
+    /// <summary>Transplantation regression verification: Dimensions and layout form part of signature identity. </summary>
     [Fact]
     public async Task Dimensions_and_layout_form_part_of_signature_identity()
     {
@@ -72,7 +72,7 @@ public sealed class ContinuousFrameInspectorTests
         Assert.Equal(720, resized.Source.Height);
     }
 
-    /// <summary>移植回归验证：Rejected or unknown frames have no signature。</summary>
+    /// <summary>Port regression verification: Rejected or unknown frames have no signature. </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -83,7 +83,7 @@ public sealed class ContinuousFrameInspectorTests
         Assert.Null(result.Signature);
     }
 
-    /// <summary>移植回归验证：Loaded catalog overload does not reopen a changed file。</summary>
+    /// <summary>Port regression verification: Loaded catalog overload does not reopen a changed file. </summary>
     [Fact]
     public async Task Loaded_catalog_overload_does_not_reopen_a_changed_file()
     {
@@ -99,7 +99,7 @@ public sealed class ContinuousFrameInspectorTests
         });
     }
 
-    /// <summary>移植回归验证：Next observation reloads catalog and uses its actual color ranges。</summary>
+    /// <summary>Transplantation regression verification: Next observation reloads catalog and uses its actual color ranges. </summary>
     [Fact]
     public async Task Next_observation_reloads_catalog_and_uses_its_actual_color_ranges()
     {
@@ -128,7 +128,7 @@ public sealed class ContinuousFrameInspectorTests
         });
     }
 
-    /// <summary>移植回归验证：Signature tracks pixel distribution within the selected roi。</summary>
+    /// <summary>Transplantation regression verification: Signature tracks pixel distribution within the selected roi. </summary>
     [Fact]
     public async Task Signature_tracks_pixel_distribution_within_the_selected_roi()
     {
@@ -146,7 +146,7 @@ public sealed class ContinuousFrameInspectorTests
         Assert.True(DialogueFrameGate.Difference(first.Signature, second.Signature) > .01);
     }
 
-    /// <summary>移植回归验证：Inspect。</summary>
+    /// <summary>Port regression verification: Inspect. </summary>
     private static Task<ContinuousFrameInspection> Inspect(byte[] bytes, string? path = null)
     {
         var catalog = new SceneCatalog();
@@ -155,7 +155,7 @@ public sealed class ContinuousFrameInspectorTests
         return inspector.InspectAsync(new(0, TimeSpan.Zero, bytes), default);
     }
 
-    /// <summary>移植回归验证：Edit。</summary>
+    /// <summary>Port regression verification: Edit. </summary>
     private static byte[] Edit(byte[] bytes, Action<SKCanvas> draw)
     {
         using var bitmap = SKBitmap.Decode(bytes);
@@ -165,7 +165,7 @@ public sealed class ContinuousFrameInspectorTests
         return encoded.ToArray();
     }
 
-    /// <summary>移植回归验证：WithCatalog。</summary>
+    /// <summary>Port regression verification: WithCatalog. </summary>
     private static async Task WithCatalog(Func<string, Task> action)
     {
         var directory = Path.Combine(Path.GetTempPath(), "QuestVoiceFrameInspection", Guid.NewGuid().ToString("N"));

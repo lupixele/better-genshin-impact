@@ -12,22 +12,22 @@ using BetterGenshinImpact.GameTask.QuestVoice.Features.Continuous;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>移植回归验证：ContinuousFrameFixture。</summary>
+/// <summary>Port regression verification: ContinuousFrameFixture. </summary>
 internal sealed class ContinuousFrameFixture : IAsyncDisposable
 {
-    /// <summary>移植回归验证：Voice。</summary>
+    /// <summary>Port regression verification: Voice. </summary>
     public ContinuousVoiceFixture Voice { get; } = new();
-    /// <summary>移植回归验证：Inspect。</summary>
+    /// <summary>Port regression verification: Inspect. </summary>
     public Inspector Inspect { get; } = new();
-    /// <summary>移植回归验证：Ocr。</summary>
+    /// <summary>Port regression verification: Ocr. </summary>
     public Recognizer Ocr { get; } = new();
-    /// <summary>移植回归验证：Session。</summary>
+    /// <summary>Port regression verification: Session. </summary>
     public ContinuousFrameSession Session { get; private set; } = null!;
-    /// <summary>移植回归验证：Events。</summary>
+    /// <summary>Port regression verification: Events. </summary>
     public ConcurrentQueue<ContinuousFrameEvent> Events { get; } = new();
-    /// <summary>移植回归验证： events。</summary>
+    /// <summary>Ported regression verification: events. </summary>
     private readonly ConcurrentDictionary<(ContinuousFrameEventKind, long), TaskCompletionSource<ContinuousFrameEvent>> _events = new();
-    /// <summary>启动当前单轮管线；重复调用沿用既有启动任务。</summary>
+    /// <summary>Start the current single-round pipeline; repeated calls will use the existing startup task. </summary>
     public async Task StartAsync(bool ocrOnly = false, Func<IContinuousVoiceSession, IContinuousVoiceSession>? wrapVoice = null)
     {
         if (!ocrOnly) await Voice.StartAsync();
@@ -40,49 +40,49 @@ internal sealed class ContinuousFrameFixture : IAsyncDisposable
         };
         await Session.StartAsync();
     }
-    /// <summary>移植回归验证：Frame。</summary>
+    /// <summary>Port regression verification: Frame. </summary>
     public Task Frame(long sequence, int ms, int content = 1) => Session.ObserveAsync(sequence, TimeSpan.FromMilliseconds(ms), new byte[] { (byte)content });
-    /// <summary>移植回归验证：EventAsync。</summary>
+    /// <summary>Port regression verification: EventAsync. </summary>
     public Task<ContinuousFrameEvent> EventAsync(ContinuousFrameEventKind kind, long sequence) =>
         _events.GetOrAdd((kind, sequence), _ => new(TaskCreationOptions.RunContinuationsAsynchronously)).Task.WaitAsync(TimeSpan.FromSeconds(10));
-    /// <summary>移植回归验证：Stable。</summary>
+    /// <summary>Port regression verification: Stable. </summary>
     public async Task Stable(long first, int ms, int content = 1)
     { await Frame(first, ms, content); await Frame(first + 1, ms + 200, content); await Frame(first + 2, ms + 400, content); }
-    /// <summary>异步排空拥有的任务，再释放本轮资源。</summary>
+    /// <summary>Asynchronously empty all tasks and then release resources in this round. </summary>
     public async ValueTask DisposeAsync()
     {
         Inspect.Release.TrySetResult(); Ocr.ReleaseAll(); Voice.Engine.ReleaseAll(); Voice.Player.ReleaseAll();
         if (Session is not null) await Session.DisposeAsync();
         await Voice.DisposeAsync();
     }
-    /// <summary>移植回归验证：Inspector。</summary>
+    /// <summary>Port regression verification: Inspector. </summary>
     public sealed class Inspector : IContinuousFrameInspector
     {
-        /// <summary>移植回归验证：Hold。</summary>
+        /// <summary>Port regression verification: Hold. </summary>
         public bool Hold { get; set; }
-        /// <summary>在真实帧状态机测试中注入未知布局，不替代播放或候选逻辑。</summary>
+        /// <summary>Injects unknown layout into real frame state machine testing and does not replace playback or candidate logic. </summary>
         public SceneDecisionKind? NonSelectedKind { get; set; }
-        /// <summary>注入来自真实selector同键的可靠清空证据。</summary>
+        /// <summary>Inject reliable clearing evidence from the same key of the real selector. </summary>
         public bool ClearDialogueEvidence { get; set; }
-        /// <summary>模拟另一分隔线有像素但超过厚度上界，原Selected仍只有standard有效。</summary>
+        /// <summary>Simulates that another dividing line has pixels but exceeds the upper limit of thickness. The original Selected is still only valid. </summary>
         public bool InvalidOtherSeparatorEvidence { get; set; }
-        /// <summary>在清空帧移除原来唯一有效的分隔线。</summary>
+        /// <summary>Remove the only valid separator line in the clear frame. </summary>
         public bool DropSelectedSeparatorEvidence { get; set; }
-        /// <summary>未知布局的诊断原因。</summary>
+        /// <summary>Diagnostic reason for unknown layout. </summary>
         public string UnknownReason { get; set; } = "UnsupportedTextGeometry";
-        /// <summary>移植回归验证：Reached。</summary>
+        /// <summary>Port regression verification: Reached. </summary>
         public TaskCompletionSource Reached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        /// <summary>移植回归验证：Release。</summary>
+        /// <summary>Port regression verification: Release. </summary>
         public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        /// <summary>移植回归验证：Last。</summary>
+        /// <summary>Port regression verification: Last. </summary>
         public ContinuousFrameSnapshot? Last { get; private set; }
-        /// <summary>读取场景并量测对白区域墨迹。</summary>
+        /// <summary>Read the scene and measure the ink in the dialogue area. </summary>
         public async Task<ContinuousFrameInspection> InspectAsync(ContinuousFrameSnapshot frame, CancellationToken token)
         {
             Last = frame; Reached.TrySetResult();
             if (Hold) await Release.Task;
             var result = ContinuousFrameGateTests.Inspection(identity: frame.Bytes.Span[0].ToString(), selected: frame.Bytes.Span[0] != 0);
-            // 已选中帧的证据来自相同catalog；清空只改变正文，保留可信名字和分隔线。
+            // The evidence for the selected frame comes from the same catalog; clearing only changes the text, retaining trusted names and separators.
             if (result.Selection.Decision.Kind == SceneDecisionKind.Selected || ClearDialogueEvidence)
             {
                 var evidence = new Dictionary<string, double> { ["NamePixels"] = 200, ["NameTallComponents"] = 2,
@@ -98,58 +98,58 @@ internal sealed class ContinuousFrameFixture : IAsyncDisposable
                 { Profile = null, Decision = result.Selection.Decision with { Kind = kind, Reason = UnknownReason } } } : result;
         }
     }
-    /// <summary>移植回归验证：Recognition。</summary>
+    /// <summary>Port regression verification: Recognition. </summary>
     public sealed record Recognition(ContinuousFrameSnapshot Frame, CancellationToken Token)
     {
-        /// <summary>移植回归验证：Result。</summary>
+        /// <summary>Port regression verification: Result. </summary>
         public TaskCompletionSource<ImageOcrResult> Result { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        /// <summary>移植回归验证：Complete。</summary>
+        /// <summary>Port regression verification: Complete. </summary>
         public void Complete(string text = "hello", string? name = "甘雨") => Result.TrySetResult(new(1920, 1080,
             new(1920, 1080, []), [], name, text, new("model", "controlled"), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow));
     }
-    /// <summary>移植回归验证：Recognizer。</summary>
+    /// <summary>Ported regression verification: Recognizer. </summary>
     public sealed class Recognizer : ContinuousVoiceFixture.Calls<Recognition>, IContinuousFrameRecognizer
     {
-        /// <summary>移植回归验证： release。</summary>
+        /// <summary>Port regression verification: release. </summary>
         private bool _release;
-        /// <summary>在取消检查和配置约束下执行识别。</summary>
+        /// <summary>Perform recognition under unchecked and configured constraints. </summary>
         public Task<ImageOcrResult> RecognizeAsync(ContinuousFrameSnapshot frame, ContinuousFrameInspection inspection, CancellationToken token)
         { var call = new Recognition(frame, token); Add(call); if (_release) call.Complete(); return call.Result.Task; }
-        /// <summary>移植回归验证：ReleaseAll。</summary>
+        /// <summary>Port regression verification: ReleaseAll. </summary>
         public void ReleaseAll() { _release = true; foreach (var call in All) call.Complete(); }
     }
-    /// <summary>移植回归验证：ObservingVoice。</summary>
+    /// <summary>Port regression verification: ObservingVoice. </summary>
     public sealed class ObservingVoice(IContinuousVoiceSession inner) : IContinuousVoiceSession
     {
-        /// <summary>移植回归验证：ObservationEnding。</summary>
+        /// <summary>Port regression verification: ObservationEnding. </summary>
         public Action? ObservationEnding { get; set; }
-        /// <summary>读取当前不可变状态快照。</summary>
+        /// <summary>Read the current immutable state snapshot. </summary>
         public ContinuousVoiceSnapshot Snapshot => inner.Snapshot;
-        /// <summary>按发生顺序发布的业务事件。</summary>
+        /// <summary>Business events published in order of occurrence. </summary>
         public event Action<ContinuousVoiceEvent>? Event { add => inner.Event += value; remove => inner.Event -= value; }
-        /// <summary>启动当前单轮管线；重复调用沿用既有启动任务。</summary>
+        /// <summary>Start the current single-round pipeline; repeated calls will use the existing startup task. </summary>
         public Task StartAsync(CancellationToken token = default) => inner.StartAsync(token);
-        /// <summary>递增视觉版本并丢弃尚未播放的旧内容。</summary>
+        /// <summary> Increment the visual version and discard old content that has not been played yet. </summary>
         public void Invalidate(long revision) => inner.Invalidate(revision);
-        /// <summary>只接受当前版本与周期中尚未提交的对白候选。</summary>
+        /// <summary>Only accept dialogue candidates that have not yet been submitted in the current version and cycle. </summary>
         public void Offer(ContinuousDialogueCandidate candidate) => inner.Offer(candidate);
-        /// <summary>转发真实路由预检，包装器不能静默退化为“姓名一变即新句”。</summary>
+        /// <summary>Forward real route pre-check, the wrapper cannot silently degenerate into "a new sentence when the name changes". </summary>
         public Task<bool> MatchesCurrentDialogueAsync(ContinuousDialogueCandidate candidate, CancellationToken token = default)
             => inner.MatchesCurrentDialogueAsync(candidate, token);
-        /// <summary>离开对白时切换周期，停止播放并等待其实际退出。</summary>
+        /// <summary> Switch cycles when leaving dialogue, stop playback and wait for it to actually exit. </summary>
         public Task LeaveDialogueAsync(long revision) => inner.LeaveDialogueAsync(revision);
-        /// <summary>取得观察租约，在画面版本判定之前阻止新播放。</summary>
+        /// <summary> Obtain the observation lease and prevent new playback until the screen version is determined. </summary>
         public IDisposable BeginObservation() => new Lease(inner.BeginObservation(), () => ObservationEnding?.Invoke());
-        /// <summary>关闭输入后自然排空最新有效候选与播放。</summary>
+        /// <summary>After closing the input, the latest valid candidates will be automatically emptied and played. </summary>
         public Task CompleteAsync(CancellationToken token = default) => inner.CompleteAsync(token);
-        /// <summary>拒绝后续工作、取消未播内容，并等待已拥有的任务排空。</summary>
+        /// <summary>Reject follow-up work, cancel unbroadcast content, and wait for existing tasks to be cleared. </summary>
         public Task StopAsync(CancellationToken token = default) => inner.StopAsync(token);
-        /// <summary>异步排空拥有的任务，再释放本轮资源。</summary>
+        /// <summary>Asynchronously empty all tasks and then release resources in this round. </summary>
         public ValueTask DisposeAsync() => inner.DisposeAsync();
-        /// <summary>移植回归验证：Lease。</summary>
+        /// <summary>Port regression verification: Lease. </summary>
         private sealed class Lease(IDisposable inner, Action ending) : IDisposable
         {
-            /// <summary>释放本实例拥有的本地资源。</summary>
+            /// <summary>Release local resources owned by this instance. </summary>
             public void Dispose() { try { ending(); } finally { inner.Dispose(); } }
         }
     }

@@ -16,27 +16,27 @@ using Size = OpenCvSharp.Size;
 namespace BetterGenshinImpact.GameTask.Common;
 
 /// <summary>
-/// 绑定到某个运行环境的任务操作：截图、等待（含暂停与焦点恢复）、按 1080P 坐标点击。
-/// 只认传入的这个运行环境，不查询"当前"：运行环境停止后按正常中断处理，不会误操作新绑定的环境
+/// Task operations bound to a certain running environment: screenshot, wait (including pause and focus recovery), click according to 1080P coordinates.
+/// Only recognize the passed running environment, do not query "current": after the running environment is stopped, it will be processed as a normal interrupt, and the newly bound environment will not be mistakenly operated.
 /// </summary>
 public static class GameRuntimeExtensions
 {
     /// <summary>
-    /// 任务公共日志
+    /// Task public log
     /// </summary>
     private static ILogger Logger => TaskControl.Logger;
 
     /// <summary>
-    /// 配置根。扩展方法没有创建方可以传参，暂时读静态入口（见 task-context-removal.md 第 5 节）
+    /// Configure root. The extension method has no creator and can pass parameters and temporarily read the static entry (see section 5 of task-context-removal.md)
     /// </summary>
     private static AllConfig Config => ConfigService.Config!;
 
     #region 截图
 
     /// <summary>
-    /// 截取一帧并派生为 1080P 区域树（大于 1080P 时缩放）。运行环境已停止时按正常中断处理
+    /// Capture a frame and derive it as a 1080P region tree (scaled above 1080P). When the running environment has stopped, handle it as a normal interrupt.
     /// </summary>
-    /// <exception cref="NormalEndException">运行环境已停止</exception>
+    /// <exception cref="NormalEndException">The operating environment has stopped</exception>
     public static ImageRegion CaptureToRectArea(this GameRuntime runtime)
     {
         ThrowIfStopping(runtime);
@@ -47,8 +47,8 @@ public static class GameRuntimeExtensions
         }
         catch (Exception) when (runtime.IsStopping)
         {
-            // 截图期间运行环境被停止并释放：与停止前的检查一致，按正常中断处理
-            throw new NormalEndException("游戏运行环境已停止");
+            // The running environment was stopped and released during the screenshot: consistent with the check before stopping, and handled as a normal interruption
+            throw new NormalEndException("The game running environment has stopped");
         }
 
         return new CaptureContent(image, 0, 0, runtime.SystemInfo).CaptureRectArea;
@@ -59,7 +59,7 @@ public static class GameRuntimeExtensions
     #region 等待
 
     /// <summary>
-    /// 检查暂停与游戏焦点后等待。运行环境停止时中断
+    /// Wait after checking pause and game focus. Interrupt when running environment stops
     /// </summary>
     public static void CheckAndSleep(this GameRuntime runtime, int millisecondsTimeout)
     {
@@ -71,7 +71,7 @@ public static class GameRuntimeExtensions
     }
 
     /// <summary>
-    /// 重试焦点检查后等待，并在等待期间检查运行环境是否已停止
+    /// Wait after retrying the focus check, and while waiting check whether the running environment has stopped
     /// </summary>
     public static void Sleep(this GameRuntime runtime, int millisecondsTimeout)
     {
@@ -85,13 +85,13 @@ public static class GameRuntimeExtensions
     }
 
     /// <summary>
-    /// 同步等待，并把取消令牌传入暂停、焦点恢复和延时内部
+    /// Wait synchronously and pass the cancellation token into the pause, focus restoration and delay internals
     /// </summary>
     public static void Sleep(this GameRuntime runtime, int millisecondsTimeout, CancellationToken ct)
     {
         if (ct.IsCancellationRequested)
         {
-            throw new NormalEndException("取消自动任务");
+            throw new NormalEndException("Cancel automatic tasks");
         }
 
         if (millisecondsTimeout <= 0)
@@ -104,7 +104,7 @@ public static class GameRuntimeExtensions
         {
             if (ct.IsCancellationRequested)
             {
-                throw new NormalEndException("取消自动任务");
+                throw new NormalEndException("Cancel automatic tasks");
             }
 
             TrySuspend(wait);
@@ -113,18 +113,18 @@ public static class GameRuntimeExtensions
         wait.Sleep(millisecondsTimeout);
         if (ct.IsCancellationRequested)
         {
-            throw new NormalEndException("取消自动任务");
+            throw new NormalEndException("Cancel automatic tasks");
         }
     }
 
     /// <summary>
-    /// 异步等待。等待前的暂停与焦点恢复同样使用取消令牌，停止后不再阻塞任务收尾
+    /// Async await. The pause before waiting and focus recovery also use the cancellation token, and the task ending is no longer blocked after stopping.
     /// </summary>
     public static async Task Delay(this GameRuntime runtime, int millisecondsTimeout, CancellationToken ct)
     {
         if (ct.IsCancellationRequested)
         {
-            throw new NormalEndException("取消自动任务");
+            throw new NormalEndException("Cancel automatic tasks");
         }
 
         if (millisecondsTimeout <= 0)
@@ -137,14 +137,14 @@ public static class GameRuntimeExtensions
         {
             if (ct.IsCancellationRequested)
             {
-                throw new NormalEndException("取消自动任务");
+                throw new NormalEndException("Cancel automatic tasks");
             }
 
             TrySuspend(wait);
             CheckAndActivateGameWindow(runtime, wait);
         }, TimeSpan.FromSeconds(1), 100);
 
-        // 运行环境停止时也要立即结束等待
+        // When the operating environment stops, the wait must be terminated immediately.
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, runtime.Stopping);
         try
         {
@@ -152,36 +152,36 @@ public static class GameRuntimeExtensions
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested && runtime.IsStopping)
         {
-            throw new NormalEndException("游戏运行环境已停止");
+            throw new NormalEndException("The game running environment has stopped");
         }
 
         wait.ThrowIfStopped();
         if (ct.IsCancellationRequested)
         {
-            throw new NormalEndException("取消自动任务");
+            throw new NormalEndException("Cancel automatic tasks");
         }
     }
 
     /// <summary>
-    /// 等待快捷键解除暂停，运行环境停止后不继续等待
+    /// Wait for the shortcut key to release the pause, and do not continue to wait after the running environment stops.
     /// </summary>
     public static void TrySuspend(this GameRuntime runtime) => TrySuspend(CreateWait(runtime, CancellationToken.None));
 
     /// <summary>
-    /// 等待边界：本运行环境已停止或游戏已退出时中断
+    /// Waiting boundary: Interrupt when the running environment has stopped or the game has exited
     /// </summary>
     private static GameTaskWait CreateWait(GameRuntime runtime, CancellationToken ct) =>
         new(() => !runtime.IsStopping && runtime.Window.IsAlive, ct);
 
     /// <summary>
-    /// 在每轮暂停等待和恢复子任务前检查停止信号，取消时只归还本次暂停计数
+    /// Check the stop signal before each round of pause waiting and resumption of subtasks. When canceling, only the current pause count will be returned.
     /// </summary>
     private static void TrySuspend(GameTaskWait wait)
     {
         wait.ThrowIfStopped();
         var first = true;
         var autoPickStopped = false;
-        // 记录最开始的暂停状态
+        // Record the initial pause state
         var isSuspend = RunnerContext.Instance.IsSuspend;
         try
         {
@@ -192,20 +192,20 @@ public static class GameRuntimeExtensions
                 {
                     RunnerContext.Instance.StopAutoPick();
                     autoPickStopped = true;
-                    // 使快捷键本身释放
+                    // Make the shortcut key itself release
                     wait.Sleep(300);
                     foreach (User32.VK key in Enum.GetValues(typeof(User32.VK)))
                     {
                         wait.ThrowIfStopped();
-                        // 检查键是否被按下
+                        // Check if key is pressed
                         if (IsKeyPressed(key))
                         {
-                            Logger.LogWarning($"解除{key}的按下状态.");
+                            Logger.LogWarning($"Release the pressed state of {key}.");
                             InputHub.Foreground.Keyboard.KeyUp(key);
                         }
                     }
 
-                    Logger.LogWarning("快捷键触发暂停，等待解除");
+                    Logger.LogWarning("Shortcut key triggers pause, wait for release");
                     foreach (var item in RunnerContext.Instance.SuspendableDictionary)
                     {
                         wait.ThrowIfStopped();
@@ -219,10 +219,10 @@ public static class GameRuntimeExtensions
             }
 
             wait.ThrowIfStopped();
-            // 从暂停中解除
+            // Remove from suspension
             if (isSuspend)
             {
-                Logger.LogWarning("暂停已经解除");
+                Logger.LogWarning("The suspension has been lifted");
                 foreach (var item in RunnerContext.Instance.SuspendableDictionary)
                 {
                     wait.ThrowIfStopped();
@@ -232,7 +232,7 @@ public static class GameRuntimeExtensions
         }
         finally
         {
-            // 即使取消发生在暂停内部，也平衡本次拾取暂停计数；不会恢复已停止的子任务。
+            // Even if cancellation occurs inside a pause, the current pick pause count is balanced; stopped subtasks will not be resumed.
             if (autoPickStopped)
             {
                 RunnerContext.Instance.ResumeAutoPick();
@@ -241,7 +241,7 @@ public static class GameRuntimeExtensions
     }
 
     /// <summary>
-    /// 等待并恢复游戏焦点；取消、解绑或游戏退出时终止循环，不再尝试激活旧窗口
+    /// Wait and restore game focus; terminate the loop when canceling, unbinding, or the game exits, and no longer attempts to activate the old window
     /// </summary>
     private static void CheckAndActivateGameWindow(GameRuntime runtime, GameTaskWait wait)
     {
@@ -249,11 +249,11 @@ public static class GameRuntimeExtensions
         var window = runtime.Window;
         if (!window.RequiresForeground)
         {
-            // 输入不依赖前台的运行环境（网页版）不检查焦点、不抢前台，
-            // 只保证窗口没有最小化：最小化后截图器拿不到新帧
+            // Enter a running environment (web version) that does not rely on the foreground. It does not check focus or grab the foreground.
+            // Just make sure the window is not minimized: the screenshot maker cannot get new frames after minimizing it.
             if (window.IsMinimized)
             {
-                Logger.LogInformation("游戏窗口已最小化，尝试还原");
+                Logger.LogInformation("The game window has been minimized, try to restore it");
                 window.Activate();
             }
 
@@ -265,25 +265,25 @@ public static class GameRuntimeExtensions
             if (!runtime.IsOperable())
             {
                 var name = SystemControl.GetActiveByProcess();
-                Logger.LogWarning($"当前获取焦点的窗口为: {name}，不是原神，暂停");
-                throw new RetryException("当前获取焦点的窗口不是原神");
+                Logger.LogWarning($"The currently focused window is: {name}, not Genshin Impact, paused");
+                throw new RetryException("The currently focused window is not Genshin Impact");
             }
         }
 
         var count = 0;
-        // 未激活则尝试恢复窗口
+        // If not activated, try to restore the window
         while (!runtime.IsOperable())
         {
             wait.ThrowIfStopped();
             if (count >= 10 && count % 10 == 0)
             {
-                Logger.LogInformation("多次尝试未恢复，尝试最小化后激活窗口！");
+                Logger.LogInformation("It failed to recover after several attempts. Try to activate the window after minimizing it!");
                 SystemControl.MinimizeAndActivateWindow(window.Handle);
             }
             else
             {
                 var name = SystemControl.GetActiveByProcess();
-                Logger.LogInformation("当前获取焦点的窗口为: {Name}，不是原神，尝试恢复窗口", name);
+                Logger.LogInformation("The currently focused window is: {Name}, which is not Genshin Impact. Try to restore the window.", name);
                 SystemControl.FocusWindow(window.Handle);
             }
 
@@ -295,23 +295,23 @@ public static class GameRuntimeExtensions
     }
 
     /// <summary>
-    /// 运行环境已经开始解绑时按正常中断处理
+    /// When the operating environment has begun to unbind, handle it as a normal interrupt.
     /// </summary>
-    /// <exception cref="NormalEndException">运行环境已停止</exception>
+    /// <exception cref="NormalEndException">The operating environment has stopped</exception>
     public static void ThrowIfStopping(this GameRuntime runtime)
     {
         if (runtime.IsStopping)
         {
-            throw new NormalEndException("游戏运行环境已停止");
+            throw new NormalEndException("The game running environment has stopped");
         }
     }
 
     /// <summary>
-    /// 查询按键是否处于按下状态
+    /// Query whether the button is pressed
     /// </summary>
     private static bool IsKeyPressed(User32.VK key)
     {
-        // 检查高位是否为 1（表示按键被按下）
+        // Check whether the high bit is 1 (indicating that the button is pressed)
         return (User32.GetAsyncKeyState((int)key) & 0x8000) != 0;
     }
 
@@ -320,7 +320,7 @@ public static class GameRuntimeExtensions
     #region 窗口状态
 
     /// <summary>
-    /// 现在能不能操作游戏：输入不依赖前台的运行环境（网页版）恒为 true，否则判断前台窗口是否属于游戏进程
+    /// Can the game be operated now? The input of the running environment (web version) that does not depend on the foreground is always true, otherwise it is judged whether the foreground window belongs to the game process.
     /// </summary>
     public static bool IsOperable(this GameRuntime runtime)
     {
@@ -345,12 +345,12 @@ public static class GameRuntimeExtensions
     #region 模拟操作
 
     /// <summary>
-    /// 模拟长按指定动作。使用 try/finally 确保任务被取消或发生异常时按键也能释放，防止卡键
+    /// Simulate the specified action of long pressing. Use try/finally to ensure that the key can be released when the task is canceled or an exception occurs to prevent key jamming
     /// </summary>
-    /// <param name="runtime">运行环境</param>
-    /// <param name="action">需要模拟的游戏动作（如元素战技、普通攻击等）</param>
-    /// <param name="holdMs">长按持续的时间（毫秒）</param>
-    /// <param name="ct">取消令牌</param>
+    /// <param name="runtime">Operating environment</param>
+    /// <param name="action">Game actions that need to be simulated (such as elemental combat skills, normal attacks, etc.) </param>
+    /// <param name="holdMs">Long press duration (milliseconds) </param>
+    /// <param name="ct">Cancel token</param>
     public static async Task SimulateHoldActionAsync(this GameRuntime runtime, GIActions action, int holdMs, CancellationToken ct)
     {
         try
@@ -365,14 +365,14 @@ public static class GameRuntimeExtensions
     }
 
     /// <summary>
-    /// 模拟长按元素战技（如万叶长E）。包含释放前摇、长按以及释放后的缓冲延时
+    /// Simulate long-press elemental combat skills (such as Manyo E). Includes pre-release shake, long press and buffer delay after release
     /// </summary>
-    /// <param name="runtime">运行环境</param>
-    /// <param name="holdMs">元素战技按住的时间（毫秒）</param>
-    /// <param name="ct">取消令牌</param>
-    /// <param name="releaseLeftMouseBefore">是否在按下元素战技前先松开鼠标左键，避免输入冲突</param>
-    /// <param name="releaseLeftMouseDelayMs">松开鼠标左键后的缓冲时间（毫秒）</param>
-    /// <param name="postKeyUpDelayMs">元素战技释放后的缓冲时间（毫秒）</param>
+    /// <param name="runtime">Operating environment</param>
+    /// <param name="holdMs">Time to hold down elemental combat skills (milliseconds)</param>
+    /// <param name="ct">Cancel token</param>
+    /// <param name="releaseLeftMouseBefore">Whether to release the left mouse button before pressing the elemental combat skill to avoid input conflicts</param>
+    /// <param name="releaseLeftMouseDelayMs">Buffering time after releasing the left mouse button (milliseconds) </param>
+    /// <param name="postKeyUpDelayMs">Buffer time after elemental combat skills are released (milliseconds) </param>
     public static async Task SimulateHoldElementalSkillAsync(
         this GameRuntime runtime,
         int holdMs,
@@ -392,14 +392,14 @@ public static class GameRuntimeExtensions
     }
 
     /// <summary>
-    /// 模拟鼠标左键连续点击循环（如万叶长E后的下落攻击）。双层 try/finally 确保任何阶段取消或异常时左键都会释放
+    /// Simulates a continuous click cycle of the left mouse button (such as the falling attack after Manyo's E). Double-layer try/finally ensures that the left button will be released when any stage is canceled or abnormal.
     /// </summary>
-    /// <param name="runtime">运行环境</param>
-    /// <param name="repeatCount">循环点击的次数</param>
-    /// <param name="ct">取消令牌</param>
-    /// <param name="preUpDelayMs">每次点击前，预先抬起左键后的缓冲延时（毫秒）</param>
-    /// <param name="downHoldMs">鼠标左键按下的保持时间（毫秒）</param>
-    /// <param name="postUpDelayMs">每次点击完成后的等待时间（毫秒）</param>
+    /// <param name="runtime">Operating environment</param>
+    /// <param name="repeatCount">Number of loop clicks</param>
+    /// <param name="ct">Cancel token</param>
+    /// <param name="preUpDelayMs">The buffering delay after lifting the left button before each click (milliseconds) </param>
+    /// <param name="downHoldMs">Hold time of left mouse button press (milliseconds) </param>
+    /// <param name="postUpDelayMs">Waiting time after each click is completed (milliseconds) </param>
     public static async Task SimulateMouseLeftClickLoopAsync(
         this GameRuntime runtime,
         int repeatCount,
@@ -438,12 +438,12 @@ public static class GameRuntimeExtensions
     #region 按游戏捕获区域坐标点击
 
     /// <summary>
-    /// 在游戏捕获区域维度进行点击
+    /// Click on the game capture area dimension
     /// </summary>
-    /// <param name="runtime">运行环境</param>
+    /// <param name="runtime">Operating environment</param>
     /// <param name="posFunc">
-    /// 输出要点击的坐标（相对游戏捕获区域），参数为当前游戏捕获区域大小、捕获区域到 1080P 的缩放比例。
-    /// 方法内的魔法数字必须是 1080P 下的数字
+    /// Output the coordinates to be clicked (relative to the game capture area). The parameters are the size of the current game capture area and the scaling ratio of the capture area to 1080P.
+    /// The magic number in the method must be a number under 1080P
     /// </param>
     public static void GameRegionClick(this GameRuntime runtime, Func<Size, double, (double, double)> posFunc)
     {
@@ -452,7 +452,7 @@ public static class GameRuntimeExtensions
     }
 
     /// <summary>
-    /// 在游戏捕获区域维度移动鼠标，参数含义同 <see cref="GameRegionClick"/>
+    /// Move the mouse in the game capture area dimension, the parameter meaning is the same as <see cref="GameRegionClick"/>
     /// </summary>
     public static void GameRegionMove(this GameRuntime runtime, Func<Size, double, (double, double)> posFunc)
     {
@@ -461,7 +461,7 @@ public static class GameRuntimeExtensions
     }
 
     /// <summary>
-    /// 按游戏捕获区域维度的位移相对移动鼠标，参数含义同 <see cref="GameRegionClick"/>
+    /// Move the mouse relatively according to the displacement of the game capture area dimension. The parameter meaning is the same as <see cref="GameRegionClick"/>
     /// </summary>
     public static void GameRegionMoveBy(this GameRuntime runtime, Func<Size, double, (double, double)> deltaFunc)
     {
@@ -472,7 +472,7 @@ public static class GameRuntimeExtensions
     }
 
     /// <summary>
-    /// 输入 1080P 下的坐标，自动转换到当前游戏捕获区域大小下的坐标并点击
+    /// Enter the coordinates under 1080P, it will automatically convert to the coordinates under the current game capture area size and click
     /// </summary>
     public static void GameRegion1080PPosClick(this GameRuntime runtime, double cx, double cy)
     {
@@ -480,7 +480,7 @@ public static class GameRuntimeExtensions
     }
 
     /// <summary>
-    /// 输入 1080P 下的坐标，自动转换到当前游戏捕获区域大小下的坐标并移动鼠标
+    /// Enter the coordinates under 1080P, automatically convert to the coordinates under the current game capture area size and move the mouse
     /// </summary>
     public static void GameRegion1080PPosMove(this GameRuntime runtime, double cx, double cy)
     {
@@ -488,7 +488,7 @@ public static class GameRuntimeExtensions
     }
 
     /// <summary>
-    /// 把游戏捕获区域内的坐标换算为桌面坐标
+    /// Convert coordinates within the game capture area to desktop coordinates
     /// </summary>
     private static (double X, double Y) ToDesktop(GameRuntime runtime, Func<Size, double, (double, double)> posFunc)
     {

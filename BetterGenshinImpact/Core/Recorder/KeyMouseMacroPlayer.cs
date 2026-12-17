@@ -21,16 +21,16 @@ namespace BetterGenshinImpact.Core.Recorder;
 public class KeyMouseMacroPlayer
 {
     /// <summary>
-    /// 反序列化并重放键鼠宏。是否已经启动截图器由调用方检查（拿到 runtime 即表示已绑定）
+    /// Deserialize and replay keyboard and mouse macros. Whether the screenshotter has been started is checked by the caller (getting the runtime means it has been bound)
     /// </summary>
-    /// <param name="runtime">重放所作用的运行环境，用于分辨率适配、激活窗口与视角校正截图</param>
-    /// <param name="macro">键鼠宏 JSON</param>
-    /// <param name="ct">取消令牌</param>
-    /// <param name="withDelay">是否在开始前倒计时 3 秒</param>
+    /// <param name="runtime">Replay the operating environment used for resolution adaptation, activation window and perspective correction screenshots</param>
+    /// <param name="macro">Keyboard and mouse macro JSON</param>
+    /// <param name="ct">Cancel token</param>
+    /// <param name="withDelay"> Whether to count down 3 seconds before starting </param>
     public static async Task PlayMacro(GameRuntime runtime, string macro, CancellationToken ct, bool withDelay = true)
     {
         var script = JsonSerializer.Deserialize<KeyMouseScript>(macro, KeyMouseRecorder.JsonOptions) ?? throw new Exception("Failed to deserialize macro");
-        // 按本运行环境的截图区域与 DPI 适配录制时的坐标
+        // Adapt the coordinates when recording according to the screenshot area and DPI of this running environment
         script.Adapt(runtime.SystemInfo.CaptureAreaRect, runtime.SystemInfo.DpiScale);
         runtime.Window.Activate();
 
@@ -38,22 +38,22 @@ public class KeyMouseMacroPlayer
         {
             for (var i = 3; i >= 1; i--)
             {
-                TaskControl.Logger.LogInformation("{Sec}秒后进行重放...", i);
+                TaskControl.Logger.LogInformation("Replay in {Sec} seconds...", i);
                 await Task.Delay(1000, ct);
             }
 
-            TaskControl.Logger.LogInformation("开始重放");
+            TaskControl.Logger.LogInformation("Start replay");
         }
 
         await PlayMacro(runtime, script.MacroEvents, ct);
     }
 
     /// <summary>
-    /// 按时间轴重放已适配分辨率的键鼠事件
+    /// Replay resolution-adapted keyboard and mouse events according to the timeline
     /// </summary>
-    /// <param name="runtime">重放所作用的运行环境，视角校正时从它截图</param>
-    /// <param name="macroEvents">键鼠事件列表</param>
-    /// <param name="ct">取消令牌</param>
+    /// <param name="runtime">Replay the operating environment and take screenshots from it when correcting the perspective </param>
+    /// <param name="macroEvents">Keyboard and mouse event list</param>
+    /// <param name="ct">Cancel token</param>
     public static async Task PlayMacro(GameRuntime runtime, List<MacroEvent> macroEvents, CancellationToken ct)
     {
         WorkingArea = PrimaryScreen.WorkingArea;
@@ -68,15 +68,15 @@ public class KeyMouseMacroPlayer
             var timeToWait = e.Time - (DateTime.UtcNow - startTime).TotalMilliseconds;
             if (timeToWait < -1)
             {
-                TaskControl.Logger.LogDebug("无法原速重放事件{Event}，落后{TimeToWait}ms", e.Type.ToString(), (-timeToWait).ToString("F0"));
+                TaskControl.Logger.LogDebug("Unable to replay event {Event} at full speed, behind {TimeToWait}ms", e.Type.ToString(), (-timeToWait).ToString("F0"));
             }
             else
             {
                 await Task.Delay(TimeSpan.FromMilliseconds(timeToWait), ct);
             }
 
-            // 每个事件都从 InputHub 取当前通道，不缓存：回放期间截图器停止时后端会被替换。
-            // 扩展键标志由通道按真实键盘判断（Win32 见 ExtendedKeys），网页版由 WebSdk 后端映射
+            // Each event takes the current channel from the InputHub and is not cached: the backend is replaced when the screenshotter is stopped during playback.
+            // The extended key flag is determined by the channel according to the real keyboard (see ExtendedKeys for Win32), and the web version is mapped by the WebSdk backend
             var input = InputHub.Foreground;
             switch (e.Type)
             {
@@ -162,14 +162,14 @@ public class KeyMouseMacroPlayer
                     var num = (int)(e.MouseY / 120.0);
                     if (num != 0)
                     {
-                        // 不支持多次的场景，但是不会出现这种情况
+                        // Multiple scenarios are not supported, but this will not happen
                         input.Mouse.VerticalScroll(num);
                     }
 
                     break;
 
                 case MacroEventType.MouseMoveBy:
-                    // 同一份事件会循环重放，视角修正只作用于本次输入，不能改写录制数据。
+                    // The same event will be replayed in a loop. The angle correction only applies to this input and cannot rewrite the recorded data.
                     var mouseX = e.MouseX;
                     if (e.CameraOrientation != null)
                     {
@@ -177,10 +177,10 @@ public class KeyMouseMacroPlayer
                         var cao = CameraOrientation.Compute(capture.SrcMat);
                         var diff = ((int)Math.Round(cao) - (int)e.CameraOrientation + 180) % 360 - 180;
                         diff += diff < -180 ? 360 : 0;
-                        //过滤一下特别大的角度偏差
+                        //Filter out particularly large angle deviations
                         if (diff != 0 && diff < 8 && diff > -8)
                         {
-                            TaskControl.Logger.LogWarning("视角重放偏差{diff}°，尝试修正", diff);
+                            TaskControl.Logger.LogWarning("Viewing angle playback deviation {diff}°, try to correct it", diff);
                             mouseX -= diff;
                         }
                     }

@@ -8,65 +8,65 @@ using BetterGenshinImpact.ViewModel.Pages.Pulonia;
 namespace BetterGenshinImpact.ViewModel.Pages;
 
 /// <summary>
-/// 任务计划页计划标题旁的“运行账户”：编辑当前计划的 <see cref="PuloniaTaskPlan.AccountId"/>，
-/// 跟随当前账户（默认，不切换）或指定填写了 UID 的账户。修改走文档的自动保存与撤销；
-/// 规则与文案和新一条龙页共用 <see cref="PuloniaRunAccountText"/>。
+/// "Running Account" next to the plan title on the task planning page: edit <see cref="PuloniaTaskPlan.AccountId"/> of the current plan,
+/// Follow the current account (default, do not switch) or specify the account with UID filled in. Automatic saving and undoing of modified documents;
+/// The rules and copy are shared with the new one-stop page <see cref="PuloniaRunAccountText"/>.
 /// </summary>
 public partial class PuloniaTaskPlanViewModel
 {
-    /// <summary>最近一次读取的账户目录，用于选项、显示规则与提示。</summary>
+    /// <summary>The most recently read account directory, used for options, display rules and prompts. </summary>
     private IReadOnlyList<PuloniaGenshinAccountProfile> _runAccounts = [];
 
-    /// <summary>运行账户下拉框的选项：“跟随当前账户”加填写了 UID 的账户；键为账户 ID，跟随当前账户为空字符串。</summary>
+    /// <summary>The options of the running account drop-down box: "Follow current account" plus the account with UID filled in; the key is the account ID, and the follow current account is an empty string. </summary>
     public ObservableCollection<KeyValuePair<string, string>> RunAccountOptions { get; } = [];
 
-    /// <summary>当前计划的运行账户设置：空字符串表示跟随当前账户，否则为指定账户 ID。</summary>
+    /// <summary>The running account setting of the current plan: an empty string means following the current account, otherwise it is the specified account ID. </summary>
     public string SelectedRunAccountId
     {
         get => SelectedDocument?.Plan.AccountId ?? PuloniaRunAccountText.FollowCurrentKey;
         set
         {
-            // 下拉框重建选项时会先写回 null，不能据此把指定账户改成跟随当前账户。
+            // When the drop-down box rebuilds the options, null will be written back first, and the specified account cannot be changed to follow the current account accordingly.
             if (value is null || SelectedDocument is not { } document)
                 return;
             var accountId = value.Length == 0 ? null : value;
             if (accountId == document.Plan.AccountId)
                 return;
-            // 只能指定填写了 UID 的账户，因为切换和核验都要按 UID 找到目标。
+            // Only accounts with UIDs filled in can be specified, because switching and verification must find the target by UID.
             if (accountId is not null && !PuloniaRunAccountText.CanSpecify(accountId, _runAccounts))
                 return;
             document.ApplyMutation(() => document.Plan.AccountId = accountId, document.SelectedNode);
             NotifyRunAccountChanged();
             StatusMessage = accountId is null
-                ? "已改为跟随当前账户，将自动保存。"
-                : "运行账户已更改，运行前会切换到该账户并核验 UID；将自动保存。";
+                ? "Has been changed to follow the current account and will be automatically saved."
+                : "The running account has been changed. It will be switched to this account and the UID will be verified before running; it will be saved automatically.";
         }
     }
 
-    /// <summary>计划标题旁是否显示“运行账户”：计划指定了账户，或账户目录有多个账户时；只有一个账户且跟随当前账户时不显示。</summary>
+    /// <summary>Whether "Running Account" is displayed next to the plan title: When the plan specifies an account, or the account directory has multiple accounts; it is not displayed when there is only one account and it follows the current account. </summary>
     public bool ShowRunAccountEntry => SelectedDocument is { } document
                                        && PuloniaRunAccountText.ShouldShow(document.Plan.AccountId, _runAccounts.Count);
 
-    /// <summary>指定的运行账户不可用时的提示（账户已删除或没有 UID）；可用时为 null。</summary>
+    /// <summary>Prompt when the specified running account is unavailable (the account has been deleted or has no UID); null when available. </summary>
     public string? RunAccountProblem => PuloniaRunAccountText.GetProblem(SelectedDocument?.Plan.AccountId, _runAccounts);
 
-    /// <summary>是否需要显示运行账户不可用的提示。</summary>
+    /// <summary>Whether it is necessary to display a prompt that the running account is unavailable. </summary>
     public bool HasRunAccountProblem => RunAccountProblem is not null;
 
-    /// <summary>运行账户、计划切换、撤销或账户目录刷新后同步运行账户相关显示。</summary>
+    /// <summary>Synchronize the display related to running accounts after running accounts, plan switching, cancellation or account directory refresh. </summary>
     private void NotifyRunAccountChanged()
     {
         OnPropertyChanged(nameof(SelectedRunAccountId));
         OnPropertyChanged(nameof(ShowRunAccountEntry));
         OnPropertyChanged(nameof(RunAccountProblem));
         OnPropertyChanged(nameof(HasRunAccountProblem));
-        // 运行账户决定“CD 按账户”的默认账户
+        // The running account determines the default account for "CD By Account"
         NotifyCooldownAccountChanged();
-        // 运行账户也决定“运行于”单选还是多选与默认实例；换计划或改设置后恢复默认选择
+        // The running account also determines "Run on" single selection or multiple selection and the default instance; the default selection will be restored after changing the plan or changing the settings.
         RunTargets.SetPlan(SelectedDocument?.Id, SelectedDocument?.Plan.AccountId);
     }
 
-    /// <summary>读取账户目录并重建运行账户选项；读取失败时保留上一次的选项并在状态栏说明。</summary>
+    /// <summary>Read the account directory and rebuild the running account options; if the reading fails, keep the last option and explain it in the status bar. </summary>
     private async Task RefreshRunAccountsAsync()
     {
         try
@@ -79,7 +79,7 @@ public partial class PuloniaTaskPlanViewModel
         }
         catch (Exception ex)
         {
-            StatusMessage = "账户目录读取失败，运行账户无法显示：" + ex.Message;
+            StatusMessage = "Failed to read the account directory and the running account cannot be displayed:" + ex.Message;
         }
         NotifyRunAccountChanged();
     }

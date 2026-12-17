@@ -14,49 +14,49 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.ViewModel.SoloTaskSettings;
 
 /// <summary>
-/// 体力计划子任务设置弹窗的草稿：按子任务参数 Schema 生成设置卡片，隐藏由体力计划决定的字段。
-/// 战斗策略与任务优先读取的隐藏字段联动，保持与该任务专属设置页相同的写入方式。
+/// Draft of the physical plan subtask settings pop-up window: Generate settings cards based on the subtask parameter schema and hide the fields determined by the physical plan.
+/// Combat strategies are linked to the hidden fields read first by the mission, maintaining the same writing method as the mission-specific settings page.
 /// </summary>
 public sealed partial class ResinPlanSubTaskSettingsViewModel : ObservableObject
 {
-    /// <summary>打开弹窗时的完整参数；隐藏字段原样保留。</summary>
+    /// <summary>Complete parameters when opening the pop-up window; hidden fields remain intact. </summary>
     private readonly JObject _original;
 
-    /// <summary>子任务完整参数 Schema，确认时用于校验。</summary>
+    /// <summary>The complete parameter schema of the subtask, used for verification when confirming. </summary>
     private readonly JObject _schema;
 
-    /// <summary>子任务设置说明。</summary>
+    /// <summary>Subtask setting instructions. </summary>
     private readonly ResinPlanSubTaskSpec _spec;
 
-    /// <summary>窗口标题。</summary>
+    /// <summary>Window title. </summary>
     public string Title { get; }
 
-    /// <summary>弹窗顶部说明。</summary>
+    /// <summary>Instructions at the top of the pop-up window. </summary>
     public string Description { get; }
 
-    /// <summary>可编辑的设置卡片。</summary>
+    /// <summary>Editable settings card. </summary>
     public IReadOnlyList<PuloniaOneDragonParameterFieldViewModel> Fields { get; }
 
-    /// <summary>确认失败的原因；没有问题时为 null。</summary>
+    /// <summary> Reason for confirmation failure; null if there is no problem. </summary>
     [ObservableProperty] private string? _validationMessage;
 
-    /// <summary>建立子任务设置草稿。</summary>
-    /// <param name="spec">子任务设置说明。</param>
-    /// <param name="schema">子任务参数的完整 Schema。</param>
-    /// <param name="parameters">子任务当前参数。</param>
-    /// <param name="resinDialogs">可选的树脂设置弹窗，供嵌套的树脂字段使用。</param>
+    /// <summary>Create a draft of subtask settings. </summary>
+    /// <param name="spec">Subtask setting instructions. </param>
+    /// <param name="schema"> Complete Schema of subtask parameters. </param>
+    /// <param name="parameters">The current parameters of the subtask. </param>
+    /// <param name="resinDialogs"> Optional resin settings popup for use with nested resin fields. </param>
     public ResinPlanSubTaskSettingsViewModel(ResinPlanSubTaskSpec spec, JObject schema, JObject parameters,
         IResinSettingsDialogs? resinDialogs = null)
     {
         _spec = spec;
         _schema = schema;
         _original = (JObject)parameters.DeepClone();
-        Title = $"体力计划 · {spec.DisplayName}设置";
+        Title = $"Physical Plan · {spec.DisplayName}Settings";
         Description = spec.ResinCapability is null
-            ? "树脂使用、秘境选择与奖励识别由体力计划决定，这里不显示；未修改的设置保持原值。"
-            : "讨伐次数按下方树脂使用设置（指定次数或刷至耗尽），并受体力用量限制；体力计划只使用原粹树脂。未修改的设置保持原值。";
+            ? "Resin usage, secret realm selection and reward identification are determined by the physical plan and are not shown here; unmodified settings remain at their original values."
+            : "The number of crusades depends on the resin usage settings below (specify the number of times or brush until exhausted), and is limited by the amount of stamina used; the stamina plan only uses original resin. Unmodified settings retain their original values.";
 
-        // 1. 只展示用户可以决定的字段
+        // 1. Only display fields that users can decide
         var visible = (JObject)schema.DeepClone();
         if (visible["properties"] is JObject properties)
         {
@@ -66,14 +66,14 @@ public sealed partial class ResinPlanSubTaskSettingsViewModel : ObservableObject
             }
         }
 
-        // 2. 树脂使用只展示体力计划会采用的部分（例如首领去掉须臾、脆弱补充）；未修改时保留原值
+        // 2. The resin usage only displays the parts that will be used in the physical plan (for example, the leader removes the beard and the vulnerable supplement); if not modified, the original value is retained.
         var values = (JObject)_original.DeepClone();
         if (spec.ReadResinUsage(values) is { } resin)
         {
             values["resin_usage"] = JObject.Parse(SoloTaskJson.Serialize(resin));
         }
 
-        // 3. 任务优先读取联动字段时，策略卡片显示实际生效的策略
+        // 3. When the task reads the linkage field first, the policy card displays the actually effective policy.
         if (spec is { StrategyField: { } strategyField, StrategyMirrorField: { } mirrorField }
             && values[mirrorField] is JValue { Value: string mirror } && !string.IsNullOrWhiteSpace(mirror))
         {
@@ -90,9 +90,9 @@ public sealed partial class ResinPlanSubTaskSettingsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 按输入生成新的完整参数并校验；修改战斗策略时同时更新联动字段。
+    /// Press input to generate new complete parameters and verify them; when modifying the combat strategy, the linkage fields are updated at the same time.
     /// </summary>
-    /// <returns>新的完整参数；输入无效时返回 null，并在 <see cref="ValidationMessage"/> 中说明原因。</returns>
+    /// <returns>New complete parameter; returns null if input is invalid, and explains the reason in <see cref="ValidationMessage"/>. </returns>
     public JObject? TryBuild()
     {
         try
@@ -108,7 +108,7 @@ public sealed partial class ResinPlanSubTaskSettingsViewModel : ObservableObject
                 result[field.Name] = value;
                 if (field.Name == _spec.StrategyField && _spec.StrategyMirrorField is { } mirror)
                 {
-                    // 与专属设置页一致：首领同时写入策略路径，幽境清空脚本包路径后按策略名解析
+                    // Consistent with the exclusive settings page: the leader writes the strategy path at the same time, and the world clears the script package path and resolves it according to the strategy name.
                     result[mirror] = _spec.ClearMirror ? string.Empty : value.DeepClone();
                 }
             }

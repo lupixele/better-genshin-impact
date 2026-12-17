@@ -1,51 +1,51 @@
-# Pulonia 多仓库设计建议
+# Pulonia Multi-warehouse design suggestions
 
-> 归档于 2026-10-24：早期多仓库讨论草案，仍有效的原则已并入 [脚本仓库与任务资源](../repository-resources.md)。以下为原文，不代表当前实现；只修正了相对链接的路径。
+> Archived on 2026-10-24: Early multi-repository discussion draft, still valid principles merged into [script warehouse and task resources](../repository-resources.md). The following is the original text and does not represent the current implementation; only the relative link path has been corrected.
 
-状态：早期多仓库讨论草案。直接读取远程仓库、固定来源版本及可写工作目录现已实施，实际合同见[远程仓库资源读取](../repository-resources.md)。本文中的本地开发来源管理、来源筛选和调试界面仍为后续设想；与实际合同冲突的订阅目录、旧 API 映射和实施顺序不再作为当前实现依据。
+Status: Early multi-repository discussion draft. Direct reading of remote repositories, fixed source versions and writable working directories are now. See [Remote Repository Resource Reading](../repository-resources.md) for the actual implemented contract. The local development source management, source filtering, and debugging interfaces in this article are still forward-looking; subscription catalogs, old API mappings, and implementation sequences that conflict with actual contracts are no longer based on the current implementation.
 
-[任务模型](task-model.md) · [界面设计](../user-interface.md) · [迁移设计](../migration.md) · [领域术语](../../../../CONTEXT.md)
+[Task Model](task-model.md) · [Interface Design](../user-interface.md) · [Migration Design](../migration.md) · [Domain Terms](../../../../CONTEXT.md)
 
-## 设计目标
+## Design goals
 
-普通用户可以直接使用官方资源；需要第三方资源时，添加来源后即可与现有脚本一起使用；开发者可以直接注册自己的工作目录，远程更新不会覆盖它。一个计划允许同时引用多个仓库，同名资源互不替换。
+Ordinary users can directly use official resources; when third-party resources are needed, they can be used with existing scripts after adding the source; developers can directly register their own working directory, and remote updates will not overwrite it. One plan allows multiple warehouses to be referenced at the same time, and resources with the same name do not replace each other.
 
-统一资源选择入口，分别管理文件所有权。任务始终明确引用来源，仓库筛选、列表排序和默认浏览来源均不改变既有任务的运行目标。
+Unify resource selection portal and manage file ownership separately. Tasks always clearly reference the source, and warehouse filtering, list sorting, and default browsing sources do not change the running goals of existing tasks.
 
-当前落地语义统一为“本机仓库副本”“同步仓库”“刷新目录”“任务使用版本”和“更新任务资源”。添加任务只读取本机内容；同步仓库不修改计划，一键同步并更新只处理普通计划与新一条龙实际引用的仓库。本文后续出现的“仓库订阅”仅描述老配置组或早期设想，不是 Pulonia 新界面的操作名称。
+The current implementation semantics are unified into "local warehouse copy", "synchronized warehouse", "refresh directory", "task usage version" and "update task resources". Adding a task only reads local content; synchronizing the warehouse does not modify the plan. One-click synchronization and updating only process the normal plan and the warehouse actually referenced by the new one-stop service. The "warehouse subscription" that appears later in this article only describes the old configuration group or early vision, not the operational name of Pulonia's new interface.
 
-## 当前实现的边界
+## Current implementation boundaries
 
-- `ScriptRepoUpdater.CenterRepoPath` 根据所选渠道解析当前远程仓库，订阅记录已经按仓库目录分别保存。
-- `ScriptRepoUpdater.PathMapper` 仍把不同远程来源安装到共用的 `User/JsScript`、`User/AutoPathing` 等目录。来源隔离尚未贯穿安装内容。
-- `PuloniaTaskResourceCatalog` 按任务类型和单个资源根目录建立索引；资源描述与任务路径尚未包含仓库身份。
-- `PuloniaTaskBuilder` 通过 `ResourceBaseDirectory` 解析相对路径，资源专用参数作用域也使用当前资源 ID / 路径匹配。
-- `PuloniaJavaScriptTaskExecutor` 显式限制 JS 项目必须位于 `User/JsScript`；`ScriptProject` 构造逻辑也依赖该全局目录。
-- `AutoPathingScript.RunFileFromUser` 等旧脚本 API 使用全局资源目录。只改任务执行器仍不足以隔离脚本内部依赖。
-- 已有设计要求任务固定资源指纹、更新后显式确认，且不能在缺少旧内容时承诺精确续跑。本方案保留这些约束。
+- `ScriptRepoUpdater.CenterRepoPath` The current remote warehouse is parsed according to the selected channel, and the subscription records have been saved separately according to the warehouse directory.
+- `ScriptRepoUpdater.PathMapper` still installs different remote sources into shared `User/JsScript`, `User/AutoPathing`, etc. directories. Source isolation is not yet implemented throughout the installation content.
+- `PuloniaTaskResourceCatalog` Indexed by task type and individual resource root; resource descriptions and task paths do not yet include warehouse identities.
+- `PuloniaTaskBuilder` Resolve relative paths via `ResourceBaseDirectory` and resource-specific parameter scopes are also matched using the current resource ID/path.
+- `PuloniaJavaScriptTaskExecutor` explicitly restricts the JS project to be located in `User/JsScript`; `ScriptProject` construction logic also relies on this global directory.
+- Older scripting APIs such as `AutoPathingScript.RunFileFromUser` use the global resource directory. Just changing the task executor is still not enough to isolate the internal dependencies of the script.
+- The existing design requires tasks to have fixed resource fingerprints, explicit confirmation after updates, and cannot promise accurate continuation when old content is missing. This solution retains these constraints.
 
-## 分类与所有权
+## Classification and Ownership
 
-界面提供三种容易理解的来源，但底层仅需要两种内容管理方式。
+The interface provides three easy-to-understand sources, but under the hood only two ways of managing content are required.
 
-| 用户看到的来源 | 内容由谁维护 | 获取新内容的方式 | 典型操作 |
+| The sources users see | Who maintains the content | How to get new content | Typical operations |
 | --- | --- | --- | --- |
-| 官方仓库 | 远程发布方，程序管理本机副本 | 同步仓库 | 浏览、添加任务、查看更新 |
-| 第三方仓库 | 远程发布方，程序管理本机副本 | 同步仓库 | 添加地址、浏览、独立同步 |
-| 本地脚本 | 用户 | 导入文件或直接编辑 | 打开目录、刷新、添加任务 |
-| 开发工作目录 | 开发者 | 编辑器、Git 等开发工具 | 引用目录、试运行、打开编辑器 |
+| Official warehouse | Remote publisher, program manages local copy | Synchronized warehouse | Browse, add tasks, view updates |
+| Third-party warehouse | Remote publisher, program manages local copy | Synchronization warehouse | Add address, browse, independent synchronization |
+| Local script | User | Import files or edit directly | Open directory, refresh, add tasks |
+| Development working directory | Developer | Editor, Git and other development tools | Reference directory, trial run, open editor |
 
-“官方 / 第三方”是发布方身份；“远程托管 / 本地目录”决定程序能否更新文件；“开发用途”决定是否展示调试操作。三者不能揉成一个互斥枚举。官方标识应由应用认可的来源映射产生，第三方清单不能自行声明为官方。
+"Official/Third Party" is the identity of the publisher; "Remote Hosting/Local Directory" determines whether the program can update files; "Development Use" determines whether to display debugging operations. The three cannot be combined into a mutually exclusive enumeration. Official logos should be generated by source mapping recognized by the application, and third-party listings cannot declare themselves official.
 
-本地目录即使包含 `.git` 或配置了 Git remote，也仍是用户管理的目录。程序不自动 pull、reset、clean，也不把它加入远程更新目标。
+Even if the local directory contains `.git` or is configured with Git remote, it is still a user-managed directory. The program does not automatically pull, reset, or clean, nor does it add it to the remote update target.
 
-默认提供官方仓库和“我的本地脚本”。开发工作目录可以添加多个。添加本地目录时默认直接引用，导入到“我的本地脚本”则明确表示复制；两种动作不能共用含糊的“添加”行为。
+The official repository and "My Local Script" are provided by default. Multiple development working directories can be added. When adding a local directory, it is quoted directly by default, while importing into "My Local Script" explicitly means copying; the two actions cannot share the ambiguous "add" behavior.
 
-## 用户操作流程
+## User operation process
 
-### 添加任务
+### Add task
 
-保留当前“先选任务类型，再进入资源选择弹窗”的交互，增加来源筛选，不新增独立任务库页面。
+The current interaction of "select the task type first, then enter the resource selection pop-up window" is retained, source filtering is added, and an independent task library page is not added.
 
 ```text
 添加 JS 任务
@@ -61,50 +61,50 @@
 [管理脚本来源]  [获取更多资源]              [添加到计划]
 ```
 
-- 单一来源时弱化筛选控件；多个来源时显示仓库名称。名称、作者、目录和来源均可参与搜索。
-- 路线等目录树按仓库分组，不把多个仓库的同名目录合并成一棵实际目录树。
-- 同名资源保留多条结果，既不静默覆盖，也不根据优先级决定执行哪一个。
-- 搜索范围默认是已安装资源及本地目录；“获取更多资源”进入远程目录，完成获取后回到当前选择流程。
-- 任务树可以用紧凑来源标签展示第三方和开发资源，详情始终可查准确仓库与相对位置。
-- 搜索结果到添加任务之间若发生更新，最终确认应重新核对所选资源版本，不能使用另一个仓库或版本代替。
+- Weaken the filter control when using a single source; display the warehouse name when using multiple sources. Name, author, catalog and source can all be included in the search.
+- Directory trees such as routes are grouped by warehouse, and directories with the same name in multiple warehouses are not merged into one actual directory tree.
+- Resources with the same name retain multiple results, neither silently overwriting nor deciding which one to execute based on priority.
+- The search scope defaults to installed resources and local directories; "Get more resources" enters the remote directory, and returns to the current selection process after completing the acquisition.
+- The task tree can display third-party and development resources with compact source tags, and details can always be found in the exact warehouse and relative location.
+- If updates occur between the search results and adding the task, the selected resource version should be rechecked for final confirmation, and another warehouse or version cannot be used instead.
 
-### 管理脚本来源
+### Manage script sources
 
-入口放在资源弹窗与设置中，复用同一管理视图。每项显示名称、来源地址或本地位置、更新状态和引用情况。
+The entrance is placed in the resource pop-up window and settings, reusing the same management view. Each item displays the name, source address or local location, update status, and citations.
 
-- 远程来源提供“同步仓库”。不同仓库可分别同步，一项失败不影响其他来源；同步不修改任务使用版本。
-- 本地来源提供“打开目录”“刷新”“重新定位”，开发用途额外提供试运行相关选项。
-- 连接失败且已安装内容可用时保留离线运行；显示下载失败，不把已安装资源误标为消失。
-- “暂停自动更新”不影响已有任务运行；“隐藏于添加列表”也不改变引用解析。若提供彻底停用功能，应明确它会阻止相关任务运行。
-- 移除来源之前显示受影响的计划；移除后保留失效引用和修复入口，不能自动改绑同名资源。移除本地来源仅取消注册，不删除用户目录。
-- 远程地址更换若只是已确认的同一来源镜像，可以更新连接信息；若实际更换发布者，应添加新来源。迁移任务通过显式“替换资源来源”完成。
+- Remote sources provide "sync repository". Different warehouses can be synchronized separately, and the failure of one will not affect other sources; synchronization does not modify the version used by the task.
+- Local sources provide "Open Directory", "Refresh" and "Relocate", and additional trial run-related options are provided for development purposes.
+- Remain offline when connection fails and installed content is available; display download failure and do not mistakenly mark installed resources as disappearing.
+- "Pause automatic updates" does not affect the running of existing tasks; "Hide in add list" does not change reference resolution. If a clean disable function is provided, it should be clear that it will prevent the relevant tasks from running.
+- Affected plans are displayed before the source is removed; invalid references and repair entries are retained after removal, and resources with the same name cannot be automatically re-bound. Removing local sources only unregisters and does not delete the user directory.
+- If the remote address is changed to a confirmed image of the same source, the connection information can be updated; if the publisher is actually changed, a new source should be added. Migration tasks are accomplished by explicitly "replacing resource sources".
 
-### 开发者调试
+### Developer debugging
 
-推荐第一版采用独立开发来源与独立调试计划：注册工作目录 → 在该来源选择脚本 → 试运行当前文件。无需先复制到 `User/JsScript`。
+It is recommended that the first version adopt an independent development source and an independent debugging plan: register the working directory → select the script in the source → test run the current file. No need to copy to `User/JsScript` first.
 
-正式任务继续采用固定版本规则；“试运行当前文件”是显式运行操作，在每次开始时重新读取文件并记录实际指纹，不要求开发者每次手工更新计划固定值，也不修改其他正式计划。
+Formal tasks continue to use fixed version rules; "Trial run the current file" is an explicit running operation, which re-reads the file and records the actual fingerprint at each start. It does not require developers to manually update the fixed value of the plan each time, nor does it modify other formal plans.
 
-直接从工作目录运行时，运行期间编辑文件可能影响后续读取，不能宣称获得了不可变内容快照或可以精确恢复。可检测变化时提示停止后重跑；需要严格复现时另用内容快照运行。调试入口明确区分“重新运行当前文件”和“继续旧运行”。
+When running directly from the working directory, editing files during the run may affect subsequent reads, and it cannot be claimed that a snapshot of immutable content is obtained or can be restored accurately. When changes can be detected, you will be prompted to stop and rerun; when strict reproduction is required, use a content snapshot to run. The debug entry clearly differentiates between "re-running the current file" and "continuing the old run".
 
-后续确有需要再提供会话级资源替换：显式选择“本次用工作目录中的脚本替换某个任务资源”，记录原引用与实际引用，结束调试后失效。不能让本地同名脚本自动抢占官方脚本。
+If there is a need to provide session-level resource replacement in the future: explicitly select "Replace a certain task resource with a script in the working directory this time", record the original reference and the actual reference, and it will become invalid after debugging is completed. You cannot allow local scripts with the same name to automatically preempt official scripts.
 
-## 身份与引用
+## Identity and Reference
 
-### 仓库注册
+### Warehouse registration
 
-仓库注册至少保存：稳定的本机仓库 ID、显示名称、管理方式、连接信息或目录位置、按资源类型划分的根目录、更新偏好、开发用途标记。
+Repository registration saves at least: stable local repository ID, display name, management method, connection information or directory location, root directory by resource type, update preferences, development use flag.
 
-- 本机仓库 ID 与展示名称、磁盘位置分离；改名与重新定位不改变已有任务引用。
-- 一个仓库可以包含多种资源类型。本地用户可以直接选择 JS 项目集合目录或路线目录，不强制重组为远程仓库的目录布局；遇到未知布局时由用户指定资源类型及子目录。
-- 远程源身份与本机注册 ID 分离。导出计划携带不含凭据的来源描述，用于在另一台机器解析或建立对应注册；本机绝对路径不作为可移植身份。
-- 不同分支/发布频道如需并存，应建立独立的内容选择或注册，不能让同一任务引用随全局频道设置改变。镜像只是已确认同一来源的传输地址。
+- The local warehouse ID is separated from the display name and disk location; renaming and relocating do not change existing task references.
+- A warehouse can contain multiple resource types. Local users can directly select the JS project collection directory or route directory without being forced to reorganize into the directory layout of the remote warehouse; when encountering an unknown layout, the user can specify the resource type and subdirectory.
+- The remote source identity is separated from the local registration ID. Export plans carry a source description without credentials for parsing or establishing a corresponding registration on another machine; local absolute paths are not used as portable identities.
+- If different branches/release channels need to coexist, independent content selection or registration should be established, and the same task reference cannot be changed with the global channel settings. A mirror is simply a transport address that has been confirmed to come from the same source.
 
-### 任务资源引用
+### Task resource reference
 
-最低可行身份为“仓库 ID + 资源类型 + 仓库内相对路径”。任务类型已经保存在节点上，不需要再添加第二个可发生矛盾的类型判别字段。
+The lowest viable identity is "warehouse ID + resource type + relative path within the warehouse". The task type is already stored on the node, and there is no need to add a second conflicting type discrimination field.
 
-建议格式示意，字段尚未定稿：
+Suggested format, fields not yet finalized:
 
 ```json
 {
@@ -119,19 +119,19 @@
 }
 ```
 
-这里 `path` 相对该仓库的 JS 资源根目录。绝对运行路径由解析器产生，不由任务保存为主要身份。旧 `path` 格式经迁移转换；转换后只有一个权威定位字段。
+Here `path` is relative to the JS resource root directory of the warehouse. The absolute run path is generated by the parser and is not saved by the task as the primary identity. The old `path` format has been migrated; after the conversion there is only one canonical targeting field.
 
-现有 `PuloniaTaskSource` 表示分组的目录或计划来源，不应同时承担仓库管理对象。目录引用应复用相同的仓库定位值对象；计划引用仍按 PlanId 定位。
+Existing `PuloniaTaskSource` indicates the catalog or planning source of the grouping and should not also assume warehouse management objects. Catalog references should reuse the same warehouse location value object; plan references are still located by PlanId.
 
-资源专用预设、参数覆盖、索引缓存和资源详情都使用带仓库身份的键，避免第三方同名脚本复用错误参数。任务节点 ID 仍独立于资源身份；游戏副作用的 CD / 额度作用域也不能因为换仓库而自动重置。
+Resource-specific presets, parameter overrides, index caching, and resource details all use keys with warehouse identities to prevent third-party scripts with the same name from reusing incorrect parameters. The task node ID is still independent of the resource identity; the CD/credit scope of the game side effects cannot be automatically reset due to changing warehouses.
 
-第一版可接受资源在仓库内改路径后需要修复引用。以后仓库协议提供稳定资源 ID 时，再支持跨重命名定位，不预先建设复杂包管理系统。
+The first version accepts resources that need to be referenced after the path is changed in the warehouse. In the future, when the warehouse protocol provides stable resource IDs, it will support cross-rename positioning without building a complex package management system in advance.
 
-## 文件、更新与版本
+## Files, updates and versions
 
-### 目录所有权
+### Directory ownership
 
-远程安装内容按仓库隔离，“我的本地脚本”有独立目录，开发工作目录保留在开发者选择的位置。计划、参数和运行记录继续位于用户配置区域。
+Remote installation content is isolated by repository, "My Local Scripts" has a separate directory, and the development working directory remains in the location chosen by the developer. Plans, parameters and run records continue to be located in the user configuration area.
 
 ```text
 程序管理的资源区/
@@ -145,73 +145,73 @@
   项目源码/
 ```
 
-远程更新器只接受已注册的程序管理目标，不接受任意绝对目录。注册和更新都检查目录的真实边界，拒绝与本地工作目录相同或相互包含的目标；Windows 大小写、目录分隔符、重解析点等不能绕过该边界。
+The remote updater only accepts registered program management targets, not arbitrary absolute directories. Both registration and update check the true boundaries of the directory, rejecting targets that are the same as the local working directory or are mutually inclusive; Windows case, directory separators, reparse points, etc. cannot bypass this boundary.
 
-“不会覆盖开发目录”是写入权限与所有权约束，不能仅依赖路径命名、界面开关或某次更新时跳过同名目录。
+"The development directory will not be overwritten" is a write permission and ownership restriction. You cannot rely solely on path naming, interface switches, or skipping the directory with the same name during a certain update.
 
-### 同步仓库与更新任务资源
+### Synchronize warehouse and update task resources
 
-同步仓库是“获取新内容到本机仓库副本”，更新任务资源是“让计划采用本机内容”，两者分开。
+Synchronizing the warehouse is "getting new content to the local warehouse copy", and updating task resources is "letting the plan adopt the local content", which are separate.
 
-1. 在独立临时位置下载与验证，只刷新对应仓库的索引。
-2. 汇总哪些任务引用的内容变化，展示“3 个任务有可用更新”，支持批量查看和采用。
-3. 采用时检查参数定义、依赖和目录清单差异；不兼容项需要处理，兼容项可以批量确认。
-4. 保存更新后的计划引用与版本。正在运行的内容不被替换。
+1. Download and verify in an independent temporary location, and only refresh the index of the corresponding warehouse.
+2. Summarize the content changes referenced by which tasks, display "3 tasks have available updates", and support batch viewing and adoption.
+3. Check parameter definitions, dependencies and directory list differences when adopting; incompatible items need to be processed, and compatible items can be confirmed in batches.
+4. Save the updated plan reference and version. Running content is not replaced.
 
-初期沿用当前指纹校验时，旧内容被更新且没有内容缓存就必须阻止旧版本运行；不能把“记录了 hash”写成“已经保存了旧版本”。建立按需版本缓存后，旧计划才能继续使用已保留的内容。只缓存实际选用的资源及其依赖，无需每个计划复制整仓。
+When the current fingerprint verification is used in the early stage, if the old content is updated and there is no content cache, the old version must be prevented from running; "the hash is recorded" cannot be written as "the old version has been saved". Once the on-demand version cache is established, older plans can continue to use retained content. Only the actual selected resources and their dependencies are cached, without the need to copy the entire warehouse for each plan.
 
-运行与更新的最低保障是禁止更新正在使用的内容；跨进程实例也必须遵守。后续通过不可变版本目录与运行引用计数/租约实现并行下载、延迟清理。旧缓存仅在没有计划、运行或保留策略需要时才清理。
+The minimum guarantee for operation and updating is to prohibit updating content in use; this must also be observed for cross-process instances. Subsequent parallel downloads and delayed cleanup are implemented through immutable version directories and running reference counting/lease. Old caches are only cleaned when no scheduling, running, or retention policies require it.
 
-脚本可能写入项目文件，现有 `saved_files` 也有兼容需求。不可变代码缓存不能直接作为可写运行目录：新协议区分资源文件与可写用户数据；旧脚本需要兼容工作副本或暂缓纳入不可变缓存能力。迁移不能丢失已保存的用户数据，也不能把运行写入误认为发布版本变化。
+The script may be written into the project file, and existing `saved_files` also has compatibility requirements. The immutable code cache cannot be directly used as a writable run directory: the new protocol distinguishes resource files and writable user data; old scripts need to be compatible with working copies or be temporarily incorporated into the immutable cache capability. Migration cannot lose saved user data, nor can running writes be mistaken for release changes.
 
-### 脚本内部依赖
+### Script internal dependencies
 
-顶层任务与脚本内部读取必须共享明确的来源规则：项目内相对读取仍以项目为根；跨资源读取明确绑定仓库；没有显式绑定时不得搜索所有仓库并挑选第一个同名文件。
+Top-level tasks and script internal reads must share clear source rules: relative reads within the project are still based on the project; cross-resource reads are explicitly bound to the repository; without explicit binding, all repositories must not be searched and the first file with the same name is selected.
 
-旧 `RunFileFromUser` 等 API 暂时固定映射到迁移时的兼容来源，保持原有语义，并在文档中写清；新 API 接收显式来源，或由声明过的依赖映射提供来源。依赖解析结果也进入本次版本记录。
+APIs such as the old `RunFileFromUser` are temporarily mapped to compatible sources during migration, maintaining the original semantics and written clearly in the documentation; the new API receives explicit sources, or sources are provided by declared dependency mappings. The dependency analysis results are also entered into this version record.
 
-## 迁移与实施顺序
+## Migration and implementation sequence
 
-### 第一阶段：身份贯通与本地调试
+### Phase 1: Identity integration and local debugging
 
-- 建立仓库注册和资源引用模型，资源索引聚合多个已注册根目录。
-- 贯通创建弹窗、Builder、资源专用参数匹配、执行器和脚本项目加载，使本地开发目录真正可运行。
-- 旧资源位置注册为兼容来源，原任务逐步迁移为明确引用；绝对路径不能猜成任意已知仓库。
-- 旧目录可能混合下载内容与本地修改。无法证明来源的文件保持用户所有，不依据文件名或当前选中的远程仓库自动归属。
-- 在本地/兼容目录承诺不被远程覆盖之前，必须同时切断旧更新器向该目录的写入。不能只改 Pulonia，新旧入口继续共享有覆盖风险的目标。
-- 提供来源筛选、开发目录注册、显式试运行、失效引用重新定位。
+- Establish warehouse registration and resource reference models, and resource indexes aggregate multiple registered root directories.
+- Through the creation of pop-up windows, Builder, resource-specific parameter matching, executor and script project loading, the local development directory is truly runnable.
+- The old resource location is registered as a compatible source, and the original task is gradually migrated to an explicit reference; the absolute path cannot be guessed into any known warehouse.
+- Old directories may have a mix of downloaded content and local modifications. Files whose origin cannot be proven remain owned by the user and are not automatically attributed based on the file name or the currently selected remote repository.
+- Before the local/compatible directory is committed to not being overwritten remotely, writes to the directory by the old updater must also be cut off. You can't just change Pulonia, the old and new entrances continue to share targets that are at risk of overwriting.
+- Provides source filtering, development directory registration, explicit trial run, and invalid reference relocation.
 
-### 第二阶段：远程来源隔离
+### Phase 2: Remote Source Isolation
 
-- 将已有远程渠道迁为可并存的注册项，官方来源与第三方来源分别安装、订阅与更新。
-- 根据订阅记录和内容核对提出迁移映射；存在歧义或本地修改时保留原文件，由用户决定是否改绑远程资源。
-- 新远程下载进入专属目录；旧脚本 API 使用确定的兼容映射，不再从全局“当前仓库”推断来源。
-- 增加更新影响清单、批量采用、移除来源影响分析、计划导入的来源映射。
+- Migrate existing remote channels into registration items that can coexist, and install, subscribe and update official and third-party sources respectively.
+- Migration mapping is proposed based on subscription records and content verification; if there is ambiguity or local modification, the original file is retained, and the user decides whether to bind the remote resource.
+- The new remote download goes into a dedicated directory; the old script API uses a certain compatible mapping and no longer infers the source from the global "current repository".
+- Added source mapping for update impact list, batch adoption, removal source impact analysis, and planned import.
 
-### 第三阶段：版本缓存和高级开发体验
+### Phase 3: Version caching and advanced development experience
 
-- 按需保留资源内容及依赖，满足固定版本运行、回滚和精确续跑的内容要求。
-- 处理可写脚本数据与旧脚本兼容工作副本，再开放相应缓存能力。
-- 增加目录变更监听与防抖刷新，保留手动刷新作为兜底。
-- 根据实际需要增加调试会话临时替换、版本锁定界面等功能。
+- Retain resource content and dependencies on demand to meet the content requirements for fixed version running, rollback and accurate continuation.
+- Process writable script data and compatible working copies with old scripts, and then open the corresponding caching capabilities.
+- Add directory change monitoring and anti-shake refresh, and retain manual refresh as a backup.
+- Add functions such as temporary replacement of debugging sessions and version lock interface according to actual needs.
 
-职责可收敛为仓库注册、现有资源目录索引、资源解析、远程更新四部分。先扩展已有类能承担的职责，不为每个数据对象增加接口或新的管理页面。
+The responsibilities can be summarized into four parts: warehouse registration, existing resource directory indexing, resource analysis, and remote update. First expand the responsibilities that existing classes can bear, without adding interfaces or new management pages for each data object.
 
-仓库注册、资源身份、解析和更新属于应用共享的脚本资源能力，Pulonia 是使用方。现有 JS 列表、路线管理、仓库页面及脚本内部 API 应逐步使用同一套来源规则，避免只有新任务页面支持多仓库、旧入口仍依赖全局目录。
+Warehouse registration, resource identity, parsing and updating are script resource capabilities shared by applications, and Pulonia is the user. Existing JS lists, route management, warehouse pages and script internal APIs should gradually use the same set of source rules to avoid that only new task pages support multiple warehouses and old entries still rely on the global directory.
 
-## 验收场景
+## Acceptance scenario
 
-| 场景 | 预期行为 |
+| Scenario | Expected Behavior |
 | --- | --- |
-| 官方、第三方、开发目录有同名同路径脚本 | 可同时添加，执行各自绑定的来源 |
-| 更新官方仓库 | 仅改动官方托管内容，不改动第三方、本地和开发目录 |
-| 切换浏览来源或调整仓库列表顺序 | 已有任务的运行目标不变 |
-| 开发目录关联了官方 Git remote | 仍不被程序自动更新 |
-| 在编辑器改动开发脚本后再次试运行 | 使用当前文件并记录实际版本，无需重复确认正式计划版本 |
-| 一个远程仓库断网 | 已安装内容可用，其他仓库正常使用 |
-| 仓库目录迁移到另一块磁盘 | 重新定位后恢复引用，无需逐个重建任务 |
-| 移除仍被任务引用的仓库 | 提示受影响计划，引用保留为失效状态，不自动找同名替代 |
-| 旧混合目录中有开发者修改 | 保留内容与用户所有权，不直接执行覆盖迁移 |
-| 脚本通过旧 API 读取其他路线 | 按固定兼容来源解析，不受仓库排序影响 |
-| 资源变化后请求继续旧运行 | 有旧内容才恢复；仅有旧指纹时明确无法精确恢复 |
-| 运行过程中触发仓库更新 | 正在使用的内容不会被更新流程改写 |
+| The official, third-party, and development directories have scripts with the same name and the same path | They can be added at the same time to execute their respective binding sources |
+| Update official repository | Only change official hosted content, do not change third-party, local and development directories |
+| Switch the browsing source or adjust the order of the warehouse list | The running goals of existing tasks remain unchanged |
+| The development directory is associated with the official Git remote | Still not automatically updated by the program |
+| Trial run again after changing the development script in the editor | Use the current file and record the actual version without repeatedly confirming the official planned version |
+| One remote warehouse is disconnected | Installed content is available, but other warehouses can be used normally |
+| Migrate the warehouse directory to another disk | Restore references after relocation without rebuilding tasks one by one |
+| Remove the warehouse that is still referenced by the task | Prompt the affected plan, the reference will remain in an invalid state, and will not automatically find a replacement with the same name |
+| There are developer modifications in the old mixed directory | Content and user ownership are retained, and overwrite migration is not directly performed |
+| Script to read other routes via old API | Parsed by fixed compatible origin, not affected by repository ordering |
+| Request to continue the old operation after the resource changes | Restore only if there is old content; it is clear that it cannot be restored accurately when there are only old fingerprints |
+| Trigger warehouse update during operation | The content being used will not be overwritten by the update process |

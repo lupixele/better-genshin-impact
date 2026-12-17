@@ -4,17 +4,17 @@ using BetterGenshinImpact.ViewModel.Pages;
 namespace BetterGenshinImpact.View.Pages;
 
 /// <summary>
-/// Pulonia 任务计划编辑页面。
+/// Pulonia mission plan edit page.
 /// </summary>
 public partial class PuloniaTaskPlanPage : UserControl
 {
     /// <summary>
-    /// 页面使用的任务计划视图模型。
+    /// The task schedule view model used by the page.
     /// </summary>
     public PuloniaTaskPlanViewModel ViewModel { get; }
 
     /// <summary>
-    /// 建立页面并使用页面自身作为绑定根，保持 ViewModel 可显式访问。
+    /// Build the page and use the page itself as the binding root, keeping the ViewModel explicitly accessible.
     /// </summary>
     public PuloniaTaskPlanPage(PuloniaTaskPlanViewModel viewModel)
     {

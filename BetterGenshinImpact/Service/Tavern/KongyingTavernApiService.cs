@@ -36,7 +36,7 @@ public class KongyingTavernApiService : IKongyingTavernApiService
     private readonly HttpClient _httpClient;
 
     /// <summary>
-    /// 点位页缓存（Data/Cache/Files/kongying-tavern，30 天），加载时只保留最新的页
+    /// Point page cache (Data/Cache/Files/kongying-tavern, 30 days), only retain the latest page when loading
     /// </summary>
     private readonly IFileCache _fileCache;
     private readonly SemaphoreSlim _tokenGate = new(1, 1);
@@ -44,11 +44,11 @@ public class KongyingTavernApiService : IKongyingTavernApiService
     private DateTimeOffset _cachedTokenExpiresAt = DateTimeOffset.MinValue;
     private static readonly TimeSpan RefreshBeforeExpiry = TimeSpan.FromMinutes(1);
 
-    // 来自 https://cloud.yuanshen.site/api/area/get/list 列出地区
+    // From https://cloud.yuanshen.site/api/area/get/list List areas
     internal static readonly IReadOnlySet<long> MaskMapItemTypeExcludedAreaIds = new HashSet<long> { 7, 25, 42, 16, 4, 8, 10, 26, 32, 43, 48, 53, 55, 56 };
 
     /// <summary>
-    /// 不经 DI 创建（测试用），使用独立的缓存和客户端
+    /// Create without DI (for testing), use independent cache and client
     /// </summary>
     public KongyingTavernApiService()
         : this(new FileCache(AppPaths.FileCache), new HttpClient { Timeout = TimeSpan.FromSeconds(30) })
@@ -56,7 +56,7 @@ public class KongyingTavernApiService : IKongyingTavernApiService
     }
 
     /// <summary>
-    /// DI 构造。服务会在客户端上保存 OAuth 令牌，因此创建一次并长期持有；主处理器设置了连接池寿命，DNS 变化仍会生效
+    /// DI construct. The service saves the OAuth token on the client, so it is created once and held for a long time; the main processor sets the connection pool lifetime, and DNS changes will still take effect
     /// </summary>
     public KongyingTavernApiService(IFileCache fileCache, IHttpClientFactory httpClientFactory)
         : this(fileCache, httpClientFactory.CreateClient(HttpClientNames.GameApi))
@@ -146,7 +146,7 @@ public class KongyingTavernApiService : IKongyingTavernApiService
             var pageList = JsonConvert.DeserializeObject<List<ItemTypeVo>>(json);
             if (pageList is null)
             {
-                throw new InvalidOperationException($"item_doc/list_page_bin/{page.Md5} 返回内容无法反序列化为 List<ItemTypeVo>");
+                throw new InvalidOperationException($"item_doc/list_page_bin/{page.Md5}The returned content cannot be deserialized into List<ItemTypeVo>");
             }
 
             foreach (var item in pageList)
@@ -218,14 +218,14 @@ public class KongyingTavernApiService : IKongyingTavernApiService
 
         if (jsonBytes is not { Length: > 0 })
         {
-            throw new InvalidOperationException($"marker_doc/list_page_bin/{pageMd5} 返回内容为空");
+            throw new InvalidOperationException($"marker_doc/list_page_bin/{pageMd5}The return content is empty");
         }
 
         var json = Encoding.UTF8.GetString(jsonBytes);
         var pageList = JsonConvert.DeserializeObject<List<MarkerVo>>(json);
         if (pageList is null)
         {
-            throw new InvalidOperationException($"marker_doc/list_page_bin/{pageMd5} 返回内容无法反序列化为 List<MarkerVo>");
+            throw new InvalidOperationException($"marker_doc/list_page_bin/{pageMd5}The returned content cannot be deserialized into List<MarkerVo>");
         }
 
         return pageList;
@@ -265,7 +265,7 @@ public class KongyingTavernApiService : IKongyingTavernApiService
 
         if (result.Error)
         {
-            throw new InvalidOperationException($"item_doc/list_page_bin_md5 返回错误: {result.Message ?? "未知错误"}");
+            throw new InvalidOperationException($"item_doc/list_page_bin_md5 返回错误: {result.Message ?? "unknown error"}");
         }
 
         return result.Data ?? [];
@@ -298,7 +298,7 @@ public class KongyingTavernApiService : IKongyingTavernApiService
 
         if (result.Error)
         {
-            throw new InvalidOperationException($"marker_doc/list_page_bin_md5 返回错误: {result.Message ?? "未知错误"}");
+            throw new InvalidOperationException($"marker_doc/list_page_bin_md5 返回错误: {result.Message ?? "unknown error"}");
         }
 
         return result.Data ?? [];

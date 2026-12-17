@@ -56,13 +56,13 @@ public partial class ScriptControlViewModel : ViewModel
     private readonly IScriptService _scriptService;
 
     /// <summary>
-    /// 配置组配置
+    /// Configuration group configuration
     /// </summary>
     [ObservableProperty]
     private ObservableCollection<ScriptGroup> _scriptGroups = [];
 
     /// <summary>
-    /// 当前选中的配置组
+    /// Currently selected configuration group
     /// </summary>
     [ObservableProperty]
     private ScriptGroup? _selectedScriptGroup = null;
@@ -77,12 +77,12 @@ public partial class ScriptControlViewModel : ViewModel
     }
 
     /// <summary>
-    /// 配置根（DI 注入），实例方法使用
+    /// Configuration root (DI injection), instance method usage
     /// </summary>
     private readonly AllConfig _config;
 
     /// <summary>
-    /// 静态方法没有创建方可以传配置时使用的配置根（见 task-context-removal.md 第 5 节）
+    /// Configuration root used when static methods do not have a creator that can pass configuration (see task-context-removal.md section 5)
     /// </summary>
     private static AllConfig RootConfig => BetterGenshinImpact.Service.ConfigService.Config!;
 
@@ -97,7 +97,7 @@ public partial class ScriptControlViewModel : ViewModel
     [RelayCommand]
     private void OnAddScriptGroup()
     {
-        // 创建一个TextBox并设置自动聚焦
+        // Create a TextBox and set autofocus
         var textBox = new System.Windows.Controls.TextBox()
         {
             VerticalAlignment = VerticalAlignment.Top
@@ -107,15 +107,15 @@ public partial class ScriptControlViewModel : ViewModel
             textBox.Focus();
             textBox.SelectAll();
         };
-        var str = PromptDialog.Prompt("请输入配置组名称", "新增配置组", textBox);
+        var str = PromptDialog.Prompt("Please enter the configuration group name", "New Config Group", textBox);
         if (!string.IsNullOrEmpty(str))
         {
-            // 检查是否已存在
+            // Check if it already exists
             if (ScriptGroups.Any(x => x.Name == str))
             {
                 _snackbarService.Show(
-                    "配置组已存在",
-                    $"配置组 {str} 已经存在，请勿重复添加",
+                    "Configuration group already exists",
+                    $"Configuration group {str} already exists, please do not add it again.",
                     ControlAppearance.Caution,
                     null,
                     TimeSpan.FromSeconds(2)
@@ -131,8 +131,8 @@ public partial class ScriptControlViewModel : ViewModel
     [RelayCommand]
     private void ClearTasks()
     {
-        // 确认？
-        var result = ThemedMessageBox.Question("是否清空所有任务？", "清空任务", MessageBoxButton.YesNo, System.Windows.MessageBoxResult.No);
+        // confirm?
+        var result = ThemedMessageBox.Question("Clear all tasks?", "Clear tasks", MessageBoxButton.YesNo, System.Windows.MessageBoxResult.No);
         if (result != System.Windows.MessageBoxResult.Yes)
         {
             return;
@@ -178,14 +178,14 @@ public partial class ScriptControlViewModel : ViewModel
         }
 
 
-        // 创建 StackPanel
+        // Create StackPanel
         var stackPanel = new StackPanel
         {
             Orientation = Orientation.Vertical,
             Margin = new Thickness(10)
         };
 
-        // 创建 ComboBox
+        // Create ComboBox
         var rangeComboBox = new ComboBox
         {
             Width = 200,
@@ -194,13 +194,13 @@ public partial class ScriptControlViewModel : ViewModel
         };
         var rangeComboBoxItems = new List<object>
         {
-            new { Text = "当前配置组", Value = "CurrentConfig" },
-            new { Text = "所有", Value = "All" }
+            new { Text = "Current configuration group", Value = "CurrentConfig" },
+            new { Text = "all", Value = "All" }
         };
-        rangeComboBox.DisplayMemberPath = "Text"; // 显示的文本
-        rangeComboBox.SelectedValuePath = "Value"; // 绑定的值
+        rangeComboBox.DisplayMemberPath = "Text"; // displayed text
+        rangeComboBox.SelectedValuePath = "Value"; // bound value
         rangeComboBox.ItemsSource = rangeComboBoxItems;
-        rangeComboBox.SelectedIndex = 0; // 默认选中第一个项
+        rangeComboBox.SelectedIndex = 0; // The first item is selected by default
         stackPanel.Children.Add(rangeComboBox);
 
 
@@ -210,59 +210,59 @@ public partial class ScriptControlViewModel : ViewModel
             Margin = new Thickness(0, 0, 0, 10),
             VerticalAlignment = VerticalAlignment.Center
         };
-        // 定义范围选项数据
+        // Define scope option data
         var dayRangeComboBoxItems = new List<object>
         {
-            new { Text = "1天" , Value = "1" },
-            new { Text = "3天", Value = "3" },
-            new { Text = "7天", Value = "7" },
-            new { Text = "15天", Value = "15" },
-            new { Text = "31天", Value = "31" },
-            new { Text = "61天", Value = "61" },
-            new { Text = "92天", Value = "92" },
-            new { Text = "所有", Value = "All" }
+            new { Text = "1 day" , Value = "1" },
+            new { Text = "3 days", Value = "3" },
+            new { Text = "7 days", Value = "7" },
+            new { Text = "15 days", Value = "15" },
+            new { Text = "31 days", Value = "31" },
+            new { Text = "61 days", Value = "61" },
+            new { Text = "92 days", Value = "92" },
+            new { Text = "all", Value = "All" }
         };
         dayRangeComboBox.ItemsSource = dayRangeComboBoxItems;
-        dayRangeComboBox.DisplayMemberPath = "Text"; // 显示的文本
-        dayRangeComboBox.SelectedValuePath = "Value"; // 绑定的值
+        dayRangeComboBox.DisplayMemberPath = "Text"; // displayed text
+        dayRangeComboBox.SelectedValuePath = "Value"; // bound value
         dayRangeComboBox.SelectedIndex = 0;
         stackPanel.Children.Add(dayRangeComboBox);
 
         CheckBox mergerStatsSwitch = new CheckBox
         {
-            Content = "合并相邻同名配置组",
+            Content = "Merge adjacent configuration groups with the same name",
             VerticalAlignment = VerticalAlignment.Center
         };
         stackPanel.Children.Add(mergerStatsSwitch);
 
-        // 开关控件：ToggleButton 或 CheckBox
+        // Switch control: ToggleButton or CheckBox
         CheckBox faultStatsSwitch = new CheckBox
         {
-            Content = "异常情况统计",
+            Content = "Exception statistics",
             VerticalAlignment = VerticalAlignment.Center
         };
         stackPanel.Children.Add(faultStatsSwitch);
 
-        // 开关控件：ToggleButton 或 CheckBox
+        // Switch control: ToggleButton or CheckBox
         CheckBox hoeingStatsSwitch = new CheckBox
         {
-            Content = "统计锄地摩拉怪物数",
+            Content = "Count the number of monsters in Hoedemora",
             VerticalAlignment = VerticalAlignment.Center
         };
 
         //firstRow.Children.Add(toggleSwitch);
 
-        // 将第一行添加到 StackPanel
+        // Add the first line to the StackPanel
         stackPanel.Children.Add(hoeingStatsSwitch);
 
-        // 第二行：文本框和“？”按钮
+        // Second row: text box and "?" button
         StackPanel secondRow = new StackPanel
         {
             Orientation = Orientation.Horizontal,
             Margin = new Thickness(0, 0, 0, 10)
         };
 
-        // 文本框
+        // text box
         TextBox cookieTextBox = new TextBox
         {
             Width = 200,
@@ -270,7 +270,7 @@ public partial class ScriptControlViewModel : ViewModel
         };
         secondRow.Children.Add(cookieTextBox);
 
-        // “？”按钮
+        // "?" button
         Button questionButton = new Button
         {
             Content = "?",
@@ -286,10 +286,10 @@ public partial class ScriptControlViewModel : ViewModel
             Margin = new Thickness(0, 0, 0, 10)
         };
 
-        // 创建一个 TextBlock
+        // Create a TextBlock
         TextBlock hoeingDelayBlock = new TextBlock
         {
-            Text = "锄地延时(秒)：",
+            Text = "Hoeing delay (seconds):",
             VerticalAlignment = VerticalAlignment.Center,
             FontSize = 16,
             Margin = new Thickness(0, 0, 10, 0)
@@ -307,16 +307,16 @@ public partial class ScriptControlViewModel : ViewModel
         threeRow.Children.Add(hoeingDelayTextBox);
 
 
-        // 将第二行添加到 StackPanel
+        // Add the second line to the StackPanel
         stackPanel.Children.Add(secondRow);
         stackPanel.Children.Add(threeRow);
         //PrimaryButtonText
         var uiMessageBox = new Wpf.Ui.Controls.MessageBox
         {
-            Title = "日志分析",
+            Title = "Log Analysis",
             Content = stackPanel,
-            CloseButtonText = "取消",
-            PrimaryButtonText = "确定",
+            CloseButtonText = "Cancel",
+            PrimaryButtonText = "OK",
             Owner = Application.Current.MainWindow,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
         };
@@ -327,7 +327,7 @@ public partial class ScriptControlViewModel : ViewModel
         {
             WebpageWindow cookieWin = new()
             {
-                Title = "日志分析",
+                Title = "Log Analysis",
                 Width = 800,
                 Height = 600,
                 Owner = uiMessageBox,
@@ -339,7 +339,7 @@ public partial class ScriptControlViewModel : ViewModel
 
         questionButton.Click += OnQuestionButtonOnClick;
 
-        //对象赋值
+        //Object assignment
         rangeComboBox.SelectedValue = sgpc.RangeValue;
         dayRangeComboBox.SelectedValue = sgpc.DayRangeValue;
         cookieTextBox.Text = config.Cookie;
@@ -358,7 +358,7 @@ public partial class ScriptControlViewModel : ViewModel
             string dayRangeValue = ((dynamic)dayRangeComboBox.SelectedItem).Value;
             string cookieValue = cookieTextBox.Text;
 
-            //保存配置文件
+            //Save configuration file
             sgpc.DayRangeValue = dayRangeValue;
             sgpc.RangeValue = rangeValue;
             sgpc.HoeingStatsSwitch = hoeingStatsSwitch.IsChecked ?? false;
@@ -379,7 +379,7 @@ public partial class ScriptControlViewModel : ViewModel
 
             WebpageWindow win = new()
             {
-                Title = "日志分析",
+                Title = "Log Analysis",
                 Width = 800,
                 Height = 600,
                 Owner = Application.Current.MainWindow,
@@ -395,7 +395,7 @@ public partial class ScriptControlViewModel : ViewModel
             }
 
             LogParse.HtmlGenerationStatusChanged += OnHtmlGenerationStatusChanged;
-            Toast.Information("正在准备数据...");
+            Toast.Information("Preparing data...");
             List<(string FileName, string Date)> fs = LogParse.GetLogFiles(LogPath);
             if (dayRangeValue != "All")
             {
@@ -407,35 +407,35 @@ public partial class ScriptControlViewModel : ViewModel
             }
 
 
-            //最终确定是否打开锄地开关
+            //Finalize whether to turn on the hoe switch
             bool hoeingStats = false;
 
             if ((hoeingStatsSwitch.IsChecked ?? false) && string.IsNullOrEmpty(cookieValue))
             {
-                Toast.Warning("未填写cookie，此次将不启用锄地统计！");
+                Toast.Warning("If the cookie is not filled in, statistics will not be enabled this time!");
             }
 
-            //真正存储的gameinfo
+            //Really stored gameinfo
             GameInfo? realGameInfo = gameInfo;
-            //统计锄地开关打开，并且不为cookie不为空
+            //The statistics hoe switch is turned on, and the cookie is not empty.
             if ((hoeingStatsSwitch.IsChecked ?? false) && !string.IsNullOrEmpty(cookieValue))
             {
                 try
                 {
-                    Toast.Information("正在从米游社获取旅行札记数据，请耐心等待！");
+                    Toast.Information("Retrieving travel notes data from Miyoushe, please wait patiently!");
                     gameInfo = await TravelsDiaryDetailManager.UpdateTravelsDiaryDetailManager(cookieValue);
-                    Toast.Success($"米游社数据获取成功，开始进行解析，请耐心等待！");
+                    Toast.Success($"Miyoushe data has been successfully obtained and analysis has begun. Please wait patiently!");
                 }
                 catch (Exception e)
                 {
-                    _logger.LogWarning(e, "日志分析获取米游社数据失败：{Msg}", e.Message);
+                    _logger.LogWarning(e, "Log analysis failed to obtain Miyoushe data: {Msg}", e.Message);
                     if (realGameInfo != null)
                     {
-                        Toast.Warning($"访问米游社失败：{e.Message}，此次锄地统计不更新最新数据");
+                        Toast.Warning($"Failed to access Miyoushe: {e.Message}, the latest data will not be updated for this time.");
                     }
                     else
                     {
-                        Toast.Warning($"访问米游社失败：{e.Message}，此次不启用锄地统计");
+                        Toast.Warning($"Failed to access Miyoushe: {e.Message}, hoeing statistics will not be enabled this time");
                     }
                 }
             }
@@ -462,7 +462,7 @@ public partial class ScriptControlViewModel : ViewModel
 
             if (configGroupEntities.Count == 0)
             {
-                Toast.Warning("未解析出日志记录！");
+                Toast.Warning("Log record not parsed!");
                 LogParse.HtmlGenerationStatusChanged -= OnHtmlGenerationStatusChanged;
             }
             else
@@ -470,18 +470,18 @@ public partial class ScriptControlViewModel : ViewModel
                 configGroupEntities.Reverse();
                 try
                 {
-                    // 生成HTML并加载
+                    // Generate HTML and load it
                     win.NavigateToHtml(LogParse.GenerHtmlByConfigGroupEntity(configGroupEntities,
                     hoeingStats ? realGameInfo : null, sgpc));
                     win.ShowDialog();
-                    // 取消订阅事件
+                    // Unsubscribe from events
                     LogParse.HtmlGenerationStatusChanged -= OnHtmlGenerationStatusChanged;
 
                 }
                 catch (Exception ex)
                 {
                     LogParse.HtmlGenerationStatusChanged -= OnHtmlGenerationStatusChanged;
-                    Toast.Error($"生成日志分析时出错: {ex.Message}");
+                    Toast.Error($"Error while generating log analysis: {ex.Message}");
                 }
             }
         }
@@ -489,13 +489,13 @@ public partial class ScriptControlViewModel : ViewModel
 
     static string[] GetJsonFiles(string folderPath)
     {
-        // 检查文件夹是否存在
+        // Check if the folder exists
         if (!Directory.Exists(folderPath))
         {
             return new string[0];
         }
 
-        // 获取所有 .json 文件
+        // Get all .json files
         return Directory.GetFiles(folderPath, "*.json", SearchOption.TopDirectoryOnly);
     }
 
@@ -521,7 +521,7 @@ public partial class ScriptControlViewModel : ViewModel
                 if (!folderNames.Contains(project.FolderName))
                 {
                     folderNames.Add(project.FolderName);
-                    //根据文件夹更新
+                    //Update from Folder
                     var dirPath = $@"{MapPathingViewModel.PathJsonPath}\{project.FolderName}";
                     foreach (var jsonFile in GetJsonFiles(dirPath))
                     {
@@ -550,7 +550,7 @@ public partial class ScriptControlViewModel : ViewModel
             SelectedScriptGroup?.AddProject(scriptGroupProject);
         }
 
-        Toast.Success($"增加了{projects.Count - oldcount}个地图追踪任务");
+        Toast.Success($"Added {projects.Count - oldcount}map tracking missions");
         if (SelectedScriptGroup != null) WriteScriptGroup(SelectedScriptGroup);
     }
 
@@ -596,15 +596,15 @@ public partial class ScriptControlViewModel : ViewModel
             textBox.SelectAll();
         };
 
-        var str = PromptDialog.Prompt("请输入配置组名称", "复制配置组", textBox, item.Name);
+        var str = PromptDialog.Prompt("Please enter the configuration group name", "Copy configuration group", textBox, item.Name);
         if (!string.IsNullOrEmpty(str))
         {
-            // 检查是否已存在
+            // Check if it already exists
             if (ScriptGroups.Any(x => x.Name == str))
             {
                 _snackbarService.Show(
-                    "配置组已存在",
-                    $"配置组 {str} 已经存在，复制失败",
+                    "Configuration group already exists",
+                    $"Configuration group {str} already exists, replication failed",
                     ControlAppearance.Caution,
                     null,
                     TimeSpan.FromSeconds(2)
@@ -637,7 +637,7 @@ public partial class ScriptControlViewModel : ViewModel
             textBox.SelectAll();
         };
 
-        var str = PromptDialog.Prompt("请输入配置组名称", "重命名配置组", textBox, item.Name);
+        var str = PromptDialog.Prompt("Please enter the configuration group name", "Rename configuration group", textBox, item.Name);
         if (!string.IsNullOrEmpty(str))
         {
             if (item.Name == str)
@@ -645,12 +645,12 @@ public partial class ScriptControlViewModel : ViewModel
                 return;
             }
 
-            // 检查是否已存在
+            // Check if it already exists
             if (ScriptGroups.Any(x => x.Name == str))
             {
                 _snackbarService.Show(
-                    "配置组已存在",
-                    $"配置组 {str} 已经存在，重命名失败",
+                    "Configuration group already exists",
+                    $"Configuration group {str} already exists, renaming failed",
                     ControlAppearance.Caution,
                     null,
                     TimeSpan.FromSeconds(2)
@@ -682,8 +682,8 @@ public partial class ScriptControlViewModel : ViewModel
             ScriptGroups.Remove(item);
             File.Delete(Path.Combine(ScriptGroupPath, $"{item.Name}.json"));
             _snackbarService.Show(
-                "配置组删除成功",
-                $"配置组 {item.Name} 已经被删除",
+                "Configuration group deleted successfully",
+                $"Configuration group {item.Name} has been deleted",
                 ControlAppearance.Success,
                 null,
                 TimeSpan.FromSeconds(2)
@@ -691,10 +691,10 @@ public partial class ScriptControlViewModel : ViewModel
         }
         catch (Exception e)
         {
-            _logger.LogDebug(e, "删除配置组配置时失败");
+            _logger.LogDebug(e, "Failed when deleting configuration group configuration");
             _snackbarService.Show(
-                "删除配置组配置失败",
-                $"配置组 {item.Name} 删除失败！",
+                "Failed to delete configuration group configuration",
+                $"Deletion of configuration group {item.Name} failed!",
                 ControlAppearance.Danger,
                 null,
                 TimeSpan.FromSeconds(3)
@@ -708,7 +708,7 @@ public partial class ScriptControlViewModel : ViewModel
         var list = LoadAllJsScriptProjects();
         var stackPanel = CreateJsScriptSelectionPanel(list, typeof(CheckBox));
 
-        var result = PromptDialog.Prompt("请选择需要添加的JS脚本", "请选择需要添加的JS脚本", stackPanel, new Size(500, 600));
+        var result = PromptDialog.Prompt("Please select the JS script you need to add", "Please select the JS script you need to add", stackPanel, new Size(500, 600));
         if (!string.IsNullOrEmpty(result))
         {
             AddSelectedJsScripts((StackPanel)stackPanel.Content);
@@ -722,7 +722,7 @@ public partial class ScriptControlViewModel : ViewModel
         var filterTextBox = new TextBox
         {
             Margin = new Thickness(0, 0, 0, 10),
-            PlaceholderText = "输入搜索条件...",
+            PlaceholderText = "Enter search criteria...",
         };
         filterTextBox.TextChanged += delegate { ApplyJsScriptFilter(stackPanel, list, filterTextBox.Text, selectType); };
         stackPanel.Children.Add(filterTextBox);
@@ -733,7 +733,7 @@ public partial class ScriptControlViewModel : ViewModel
         {
             Content = stackPanel,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            //Height = 435 // 固定高度
+            //Height = 435 // fixed height
         };
 
         return scrollViewer;
@@ -827,7 +827,7 @@ public partial class ScriptControlViewModel : ViewModel
             combobox.Items.Add(fileInfo.Name);
         }
 
-        var str = PromptDialog.Prompt("请选择需要添加的键鼠脚本", "请选择需要添加的键鼠脚本", combobox);
+        var str = PromptDialog.Prompt("Please select the keyboard and mouse script you need to add", "Please select the keyboard and mouse script you need to add", combobox);
         if (!string.IsNullOrEmpty(str))
         {
             SelectedScriptGroup?.AddProject(ScriptGroupProject.BuildKeyMouseProject(str));
@@ -837,7 +837,7 @@ public partial class ScriptControlViewModel : ViewModel
     [RelayCommand]
     private void OnAddShell()
     {
-        var str = PromptDialog.Prompt("执行 shell 操作存在极大风险！请勿输入你看不懂的指令！以免引发安全隐患并损坏系统！\n执行 shell 的时候，游戏可能会失去焦点", "请输入需要执行的shell");
+        var str = PromptDialog.Prompt("Performing shell operations is extremely risky! Please do not enter instructions you do not understand! To avoid causing safety hazards and damaging the system! \nThe game may lose focus when executing the shell", "Please enter the shell that needs to be executed");
         if (!string.IsNullOrEmpty(str))
         {
             SelectedScriptGroup?.AddProject(ScriptGroupProject.BuildShellProject(str));
@@ -849,16 +849,16 @@ public partial class ScriptControlViewModel : ViewModel
     {
         try
         {
-            // 在后台线程中加载数据
+            // Load data in background thread
             var root = await Task.Run(() => FileTreeNodeHelper.LoadDirectory<PathingTask>(MapPathingViewModel.PathJsonPath));
 
-            // 异步创建选择面板
+            // Create a selection panel asynchronously
             var stackPanel = await CreatePathingScriptSelectionPanelAsync(root.Children);
 
-            // 显示选择对话框
+            // Show selection dialog
             var result = PromptDialog.Prompt(
-                "请选择需要添加的地图追踪任务",
-                "请选择需要添加的地图追踪任务",
+                "Please select the map tracking task you want to add",
+                "Please select the map tracking task you want to add",
                 stackPanel,
                 new Size(600, 720));
 
@@ -869,41 +869,41 @@ public partial class ScriptControlViewModel : ViewModel
         }
         catch (Exception ex)
         {
-            Toast.Error($"加载地图追踪任务失败: {ex.Message}");
-            _logger.LogError(ex, "加载地图追踪任务时发生错误");
+            Toast.Error($"Failed to load map tracking mission: {ex.Message}");
+            _logger.LogError(ex, "An error occurred while loading the map tracking mission");
         }
     }
 
-    // 添加防抖计时器字段
+    // Add anti-shake timer field
     private DispatcherTimer? _debounceTimer;
     private const int DebounceDelayMs = 300;
 
-    // 存储路径与UI元素的映射
+    // Mapping of storage paths and UI elements
     private readonly Dictionary<string, FrameworkElement> _nodeUIElements = [];
 
     /// <summary>
-    /// 异步创建地图追踪任务选择面板
+    /// Asynchronously create map tracking task selection panel
     /// </summary>
     private async Task<ScrollViewer> CreatePathingScriptSelectionPanelAsync(IEnumerable<FileTreeNode<PathingTask>> list)
     {
         var stackPanel = new StackPanel();
         CheckBox excludeCheckBox = new()
         {
-            Content = "排除已选择过的目录",
+            Content = "Exclude selected directories",
             VerticalAlignment = VerticalAlignment.Center,
         };
         CheckBox deepCheckBox = new()
         {
-            Content = "深度搜索",
+            Content = "Deep search",
             VerticalAlignment = VerticalAlignment.Center,
         };
         TextBox filterTextBox = new()
         {
             Margin = new Thickness(0, 0, 0, 10),
-            PlaceholderText = "输入筛选条件...",
+            PlaceholderText = "Enter filter criteria...",
         };
 
-        // 初始化防抖计时器
+        // Initialize anti-shake timer
         _debounceTimer = new DispatcherTimer
         {
             Interval = TimeSpan.FromMilliseconds(DebounceDelayMs)
@@ -921,7 +921,7 @@ public partial class ScriptControlViewModel : ViewModel
         {
             _debounceTimer.Stop();
 
-            // 设置计时器回调
+            // Set timer callback
             _debounceTimer.Tick -= OnDebounceTimerTick;
             _debounceTimer.Tick += OnDebounceTimerTick;
 
@@ -938,7 +938,7 @@ public partial class ScriptControlViewModel : ViewModel
         stackPanel.Children.Add(deepCheckBox);
         stackPanel.Children.Add(filterTextBox);
 
-        // 异步构建UI树
+        // Build UI tree asynchronously
         await BuildCompleteUITreeAsync(stackPanel, list, 0);
 
         filterTextBox.Focus();
@@ -953,11 +953,11 @@ public partial class ScriptControlViewModel : ViewModel
     }
 
     /// <summary>
-    /// 异步构建完整的UI树
+    /// Build a complete UI tree asynchronously
     /// </summary>
-    /// <param name="parentPanel">构建内容的父容器</param>
-    /// <param name="nodes">要构建的节点集合</param>
-    /// <param name="depth">构建的深度</param>
+    /// <param name="parentPanel">Build the content’s parent container</param>
+    /// <param name="nodes">The set of nodes to be built</param>
+    /// <param name="depth">Depth of build</param>
     private async Task BuildCompleteUITreeAsync(StackPanel parentPanel, IEnumerable<FileTreeNode<PathingTask>>? nodes, int depth)
     {
         if (nodes == null)
@@ -969,7 +969,7 @@ public partial class ScriptControlViewModel : ViewModel
         {
             var batch = nodeList.Skip(i).Take(1);
 
-            // 在UI线程中创建UI元素并添加到面板
+            // Create UI elements in the UI thread and add them to the panel
             await Application.Current.Dispatcher.InvokeAsync(async () =>
             {
                 foreach (var node in batch)
@@ -977,7 +977,7 @@ public partial class ScriptControlViewModel : ViewModel
                     var element = CreateUIElementForNode(node, depth);
                     parentPanel.Children.Add(element);
 
-                    // 如果是目录且有子节点，递归构建子节点
+                    // If it is a directory and has child nodes, build the child nodes recursively
                     if (node.IsDirectory && node.Children?.Any() == true && element is Expander expander)
                     {
                         if (expander.Content is StackPanel childPanel)
@@ -988,17 +988,17 @@ public partial class ScriptControlViewModel : ViewModel
                 }
             }, DispatcherPriority.Background);
 
-            // 让出控制权，避免长时间阻塞UI线程
+            // Give up control and avoid blocking the UI thread for a long time
             await Task.Delay(1);
         }
     }
     
     /// <summary>
-    /// 为单个节点创建UI元素
+    /// Create UI elements for individual nodes
     /// </summary>
-    /// <param name="node">文件树节点</param>
-    /// <param name="depth">节点深度</param>
-    /// <returns>创建的UI元素</returns>
+    /// <param name="node">File tree node</param>
+    /// <param name="depth">Node depth</param>
+    /// UI element created by <returns></returns>
     private FrameworkElement CreateUIElementForNode(FileTreeNode<PathingTask> node, int depth)
     {
         var checkBox = new CheckBox
@@ -1009,13 +1009,13 @@ public partial class ScriptControlViewModel : ViewModel
             Name = "dynamic_" + Guid.NewGuid().ToString().Replace("-", "_")
         };
 
-        // 存储路径与UI元素的映射
+        // Mapping of storage paths and UI elements
         if (!string.IsNullOrEmpty(node.FilePath))
             _nodeUIElements[node.FilePath] = checkBox;
 
         if (node.IsDirectory)
         {
-            // 如果父节点没有任何子内容，则不可勾选
+            // If the parent node does not have any child content, it cannot be checked.
             if (node.Children == null || node.Children.Count == 0)
                 checkBox.IsEnabled = false;
 
@@ -1030,20 +1030,20 @@ public partial class ScriptControlViewModel : ViewModel
                 Visibility = Visibility.Visible
             };
 
-            // 存储路径与UI元素的映射
+            // Mapping of storage paths and UI elements
             if (!string.IsNullOrEmpty(node.FilePath))
             {
                 _nodeUIElements[node.FilePath + "_expander"] = expander;
             }
 
-            // 修改事件处理：用户点击时只在全选和全不选之间切换
+            // Modify event handling: only switch between selecting all and unselecting all when the user clicks
             checkBox.Click += (s, e) => HandleDirectoryCheckBoxClick(checkBox, childPanel);
 
             return expander;
         }
         else
         {
-            // 为文件复选框添加状态改变事件，用于更新父级状态
+            // Add a state change event to the file checkbox to update the parent state
             checkBox.Checked += (s, e) => UpdateParentCheckBoxState(checkBox);
             checkBox.Unchecked += (s, e) => UpdateParentCheckBoxState(checkBox);
 
@@ -1052,11 +1052,11 @@ public partial class ScriptControlViewModel : ViewModel
     }
 
     /// <summary>
-    /// 异步应用筛选到已存在的节点
-    /// <param name="nodes">要筛选的节点集合</param>
-    /// <param name="filter">用户输入的筛选关键词</param>
-    /// <param name="excludeSelectedFolder">排除选择的目录</param>
-    /// <param name="isDeepSearch">深度搜索功能</param>
+    /// Asynchronously apply filters to existing nodes
+    /// <param name="nodes">Node set to be filtered</param>
+    /// <param name="filter">Filter keywords entered by the user</param>
+    /// <param name="excludeSelectedFolder">Exclude selected directories</param>
+    /// <param name="isDeepSearch">Depth search function</param>
     /// </summary>
     private async Task ApplyFilterToExistingNodesAsync(IEnumerable<FileTreeNode<PathingTask>> nodes, string filter, bool? excludeSelectedFolder = false, bool? isDeepSearch = false)
     {
@@ -1064,7 +1064,7 @@ public partial class ScriptControlViewModel : ViewModel
         {
             IEnumerable<FileTreeNode<PathingTask>> filteredNodes = nodes;
 
-            // 如果启用排除已选择过的目录，先过滤掉这些目录
+            // If excluding selected directories is enabled, these directories will be filtered out first.
             if (excludeSelectedFolder ?? false)
             {
                 List<string> skipFolderNames = SelectedScriptGroup?.Projects.ToList().Select(item => item.FolderName).Distinct().ToList() ?? [];
@@ -1081,10 +1081,10 @@ public partial class ScriptControlViewModel : ViewModel
             return filteredNodes;
         });
 
-        // 在UI线程中更新可见性
+        // Update visibility in UI thread
         await Application.Current.Dispatcher.InvokeAsync(() =>
         {
-            // 重置所有节点的可见性
+            // Reset visibility of all nodes
             foreach (var element in _nodeUIElements.Values)
                 element.Visibility = Visibility.Collapsed;
 
@@ -1093,15 +1093,15 @@ public partial class ScriptControlViewModel : ViewModel
     }
 
     /// <summary>
-    /// 更新节点的可见性和展开状态
+    /// Update node visibility and expanded status
     /// </summary>
-    /// <param name="nodes">要处理的文件树节点集合</param>
-    /// <param name="filter">用户输入的筛选关键词</param>
-    /// <param name="isDeepSearch">是否启用深度搜索</param>
-    /// <param name="depth">当前节点在树中的深度级别</param>
-    /// <param name="parentMatched">当前节点的父级是否已经匹配筛选条件</param>
-    /// <param name="returnMatchStatus">是否返回匹配状态（用于子节点处理）</param>
-    /// <returns>returnMatchStatus则返回是否包含匹配的节点</returns>
+    /// <param name="nodes">The set of file tree nodes to be processed</param>
+    /// <param name="filter">Filter keywords entered by the user</param>
+    /// <param name="isDeepSearch">Whether to enable deep search</param>
+    /// <param name="depth">The depth level of the current node in the tree</param>
+    /// <param name="parentMatched">Whether the parent of the current node already matches the filter condition</param>
+    /// <param name="returnMatchStatus"> Whether to return matching status (for child node processing) </param>
+    /// <returns>returnMatchStatus returns whether it contains matching nodes </returns>
     private bool UpdateNodesVisibility(IEnumerable<FileTreeNode<PathingTask>> nodes, string filter, bool? isDeepSearch, int depth = 0, bool parentMatched = false, bool returnMatchStatus = false)
     {
         bool containsMatch = false;
@@ -1114,7 +1114,7 @@ public partial class ScriptControlViewModel : ViewModel
             bool nodeMatches = !string.IsNullOrEmpty(filter) && IsNodeMatched(node, filter);
             bool shouldShow = ShouldShowNode(node, filter, isDeepSearch, depth, parentMatched);
 
-            // 更新节点可见性
+            // Update node visibility
             if (_nodeUIElements.TryGetValue(node.FilePath, out var element))
             {
                 element.Visibility = shouldShow ? Visibility.Visible : Visibility.Collapsed;
@@ -1122,15 +1122,15 @@ public partial class ScriptControlViewModel : ViewModel
                     containsMatch = true;
             }
 
-            // 如果是目录节点，递归处理子节点并更新展开状态
+            // If it is a directory node, recursively process the child nodes and update the expansion status
             if (node.IsDirectory && _nodeUIElements.TryGetValue(node.FilePath + "_expander", out var expanderElement) && expanderElement is Expander expander)
             {
                 if (shouldShow)
                 {
-                    // 递归处理子节点，传入returnMatchStatus = true来获取子节点匹配状态
+                    // Process child nodes recursively and pass in returnMatchStatus = true to obtain the matching status of child nodes.
                     bool childContainsMatch = UpdateNodesVisibility(node.Children, filter, isDeepSearch, depth + 1, nodeMatches || parentMatched, true);
 
-                    // 如果子节点包含匹配且需要返回匹配状态，当前层级也标记为包含匹配
+                    // If the child node contains a match and the match status needs to be returned, the current level is also marked as containing a match.
                     if (childContainsMatch && returnMatchStatus)
                         containsMatch = true;
 
@@ -1148,31 +1148,31 @@ public partial class ScriptControlViewModel : ViewModel
     }
 
     /// <summary>
-    /// 该节点是否应该显示
+    /// Whether this node should be displayed
     /// </summary>
-    /// <param name="node">要检查的节点</param>
-    /// <param name="filter">筛选条件</param>
-    /// <param name="isDeepSearch">是否启用深度搜索</param>
-    /// <param name="currentDepth">当前深度</param>
-    /// <param name="parentMatched">父节点是否已匹配</param>
-    /// <returns>是否应该显示该节点</returns>
+    /// <param name="node">Node to be checked</param>
+    /// <param name="filter">Filter criteria</param>
+    /// <param name="isDeepSearch">Whether to enable deep search</param>
+    /// <param name="currentDepth">Current depth</param>
+    /// Whether the parent node of <param name="parentMatched"> has matched </param>
+    /// <returns> Whether the node </returns> should be displayed
     private static bool ShouldShowNode(FileTreeNode<PathingTask> node, string filter, bool? isDeepSearch = false, int currentDepth = 0, bool parentMatched = false)
     {
-        // 如果没有筛选条件，显示所有节点
+        // If there are no filter conditions, display all nodes
         if (string.IsNullOrEmpty(filter))
             return true;
 
-        // 如果该节点任意层级父节点已匹配，则忽略深度限制显示其全部子内容
+        // If the parent node of the node is matched at any level, all its child contents will be displayed regardless of the depth limit.
         if (parentMatched)
             return true;
 
         bool currentNodeMatches = IsNodeMatched(node, filter);
 
-        // 如果该节点匹配，显示该节点
+        // If the node matches, display the node
         if (currentNodeMatches)
             return true;
 
-        // 不超过允许深度的前提下，递归目录节点，逐一判断其所有子节点是否应该显示
+        // Under the premise of not exceeding the allowed depth, recurse the directory node and determine whether all its child nodes should be displayed one by one.
         if (currentDepth >= GetMaxDepth(isDeepSearch, GetParentFolderName(node)))
             return false;
 
@@ -1180,7 +1180,7 @@ public partial class ScriptControlViewModel : ViewModel
         {
             foreach (var child in node.Children)
             {
-                // 递归时，传递当前节点的匹配状态，任意当前深度的节点应该显示，则当前节点也应该显示
+                // When recursing, pass the matching status of the current node. If any node at the current depth should be displayed, the current node should also be displayed.
                 if (ShouldShowNode(child, filter, isDeepSearch, currentDepth + 1, currentNodeMatches))
                     return true;
             }
@@ -1190,27 +1190,27 @@ public partial class ScriptControlViewModel : ViewModel
     }
 
     /// <summary>
-    /// 该节点是否匹配
+    /// Does the node match
     /// </summary>
-    /// <param name="node">要检查的节点</param>
-    /// <param name="filter">筛选条件</param>
-    /// <returns>是否匹配</returns>
+    /// <param name="node">Node to be checked</param>
+    /// <param name="filter">Filter criteria</param>
+    /// Does <returns> match </returns>
     private static bool IsNodeMatched(FileTreeNode<PathingTask> node, string filter)
     {
-        // 该节点名称是否匹配
+        // Does the node name match
         if (node.FileName?.Contains(filter, StringComparison.OrdinalIgnoreCase) == true)
             return true;
 
-        // 往前追溯，该节点路径中是否至少有一段匹配
+        // Looking back, whether there is at least a matching segment in the node path
         if (!string.IsNullOrEmpty(node.FilePath))
         {
             var relativePath = Path.GetRelativePath(MapPathingViewModel.PathJsonPath, node.FilePath);
             var pathSegments = relativePath.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 
-            // 处理路径段匹配，对于文件名需要去除扩展名
+            // Process path segment matching, and the extension needs to be removed from the file name
             foreach (var segment in pathSegments)
             {
-                // 如果这是最后一个段且不是目录，则去除扩展名后匹配
+                // If this is the last segment and is not a directory, then match after removing the extension
                 var segmentToMatch = segment;
                 if (segment == pathSegments.Last() && !node.IsDirectory)
                 {
@@ -1226,35 +1226,35 @@ public partial class ScriptControlViewModel : ViewModel
     }
 
     /// <summary>
-    /// 该节点是否应该自动展开
+    /// Whether the node should automatically expand
     /// </summary>
-    /// <param name="filter">筛选条件</param>
-    /// <param name="currentNodeMatches">当前节点是否匹配</param>
-    /// <param name="parentMatched">父节点是否已匹配</param>
-    /// <param name="childContainsMatch">子树是否包含匹配</param>
-    /// <param name="depth">当前深度</param>
-    /// <param name="isDeepSearch">是否启用深度搜索</param>
-    /// <param name="parentFolderName">父文件夹名称</param>
-    /// <returns>是否应该展开</returns>
+    /// <param name="filter">Filter criteria</param>
+    /// <param name="currentNodeMatches"> Whether the current node matches </param>
+    /// Whether the parent node of <param name="parentMatched"> has matched </param>
+    /// Does the <param name="childContainsMatch"> subtree contain matching </param>
+    /// <param name="depth">Current depth</param>
+    /// <param name="isDeepSearch">Whether to enable deep search</param>
+    /// <param name="parentFolderName">Parent folder name</param>
+    /// Should <returns> expand </returns>
     private static bool ShouldExpandNode(string filter, bool currentNodeMatches, bool parentMatched, bool childContainsMatch, int depth, bool? isDeepSearch, string? parentFolderName)
     {
-        // 如果没有筛选条件（输入框为空），所有节点都不展开
+        // If there are no filter conditions (the input box is empty), all nodes will not be expanded.
         if (string.IsNullOrEmpty(filter))
             return false;
 
-        // 如果该节点的父节点已匹配，子目录不再展开，便于浏览
+        // If the parent node of the node has been matched, the subdirectory will no longer be expanded to facilitate browsing.
         if (parentMatched)
             return false;
 
-        // 该节点的深度大于等于深度限制时，不再展开
+        // When the depth of the node is greater than or equal to the depth limit, it will no longer be expanded.
         if (depth >= GetMaxDepth(isDeepSearch, parentFolderName))
             return false;
 
-        // 该节点名称直接匹配，自动展开
+        // The node name directly matches and is automatically expanded.
         if (!string.IsNullOrEmpty(filter) && currentNodeMatches)
             return true;
 
-        // 该节点的子树中存在至少一个匹配的节点，自动展开该节点以显示深层匹配节点
+        // At least one matching node exists in the node's subtree. Automatically expand the node to display deep matching nodes.
         if (childContainsMatch)
             return true;
 
@@ -1262,61 +1262,61 @@ public partial class ScriptControlViewModel : ViewModel
     }
 
     /// <summary>
-    /// 获取该节点的父文件夹名称
+    /// Get the parent folder name of the node
     /// </summary>
-    /// <param name="node">节点</param>
-    /// <returns>父文件夹名称</returns>
+    /// <param name="node">Node</param>
+    /// <returns>Parent folder name</returns>
     private static string? GetParentFolderName(FileTreeNode<PathingTask> node)
     {
-        // 如果节点没有文件路径，返回 null
+        // If the node has no file path, returns null
         if (string.IsNullOrEmpty(node.FilePath))
             return null;
 
-        // 获取相对于 PathJsonPath 的路径
+        // Get the path relative to PathJsonPath
         var relativePath = Path.GetRelativePath(MapPathingViewModel.PathJsonPath, node.FilePath);
         var pathSegments = relativePath.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 
-        // 返回第一级目录名称
+        // Return the first-level directory name
         return pathSegments.Length > 0 ? pathSegments[0] : null;
     }
 
     /// <summary>
-    /// 获取允许的最大深度
+    /// Get the maximum depth allowed
     /// </summary>
-    /// <param name="isDeepSearch">是否启用深度搜索</param>
-    /// <param name="parentFolderName">父文件夹文件名内容</param>
-    /// <param name="currentNodeMatched">当前节点是否匹配</param>
-    /// <param name="parentMatched">父节点是否已匹配</param>
-    /// <returns>允许的深度</returns>
+    /// <param name="isDeepSearch">Whether to enable deep search</param>
+    /// <param name="parentFolderName">Parent folder file name content</param>
+    /// <param name="currentNodeMatched"> Whether the current node matches </param>
+    /// Whether the parent node of <param name="parentMatched"> has matched </param>
+    /// <returns>Allowed depth</returns>
     private static int GetMaxDepth(bool? isDeepSearch, string? parentFolderName, bool currentNodeMatched = false, bool parentMatched = false)
     {
-        // 如果开启深度搜索，允许全部子内容
+        // If deep search is enabled, all sub-content is allowed
         if (isDeepSearch == true)
             return int.MaxValue;
 
-        // 如果当前节点匹配或父节点已匹配，允许全部子内容
+        // Allow all child content if current node matches or parent node already matches
         if (currentNodeMatched || parentMatched)
             return int.MaxValue;
 
         int defaultDepth = 1;
 
-        // 特殊目录的深度扩展
-        if (parentFolderName == "地方特产")
+        // Deep expansion of special directories
+        if (parentFolderName == "local specialty")
             return defaultDepth + 1;
 
         return defaultDepth;
     }
 
     /// <summary>
-    /// 处理目录复选框点击事件
+    /// Handle directory checkbox click event
     /// </summary>
-    /// <param name="checkBox">被点击的目录复选框</param>
-    /// <param name="childPanel">子面板</param>
+    /// <param name="checkBox">Clicked directory checkbox</param>
+    /// <param name="childPanel">Sub-panel</param>
     private void HandleDirectoryCheckBoxClick(CheckBox checkBox, StackPanel childPanel)
     {
         var childCheckBoxes = GetAllChildCheckBoxes(childPanel);
 
-        // 判断目标状态：如果所有子项都已选中，则全不选；否则全选
+        // Determine the target status: If all sub-items are selected, unselect all; otherwise, select all
         bool allChildrenChecked = childCheckBoxes.Count > 0 && childCheckBoxes.All(cb => cb.IsChecked == true);
         bool targetState = !allChildrenChecked;
 
@@ -1326,10 +1326,10 @@ public partial class ScriptControlViewModel : ViewModel
     }
 
     /// <summary>
-    /// 递归获取面板中所有的子复选框
+    /// Recursively get all sub-checkboxes in the panel
     /// </summary>
-    /// <param name="panel">获取的面板</param>
-    /// <returns>所有子复选框列表</returns>
+    /// <param name="panel">Acquired panel</param>
+    /// <returns>List of all sub-checkboxes</returns>
     private List<CheckBox> GetAllChildCheckBoxes(StackPanel panel)
     {
         var checkBoxes = new List<CheckBox>();
@@ -1358,25 +1358,25 @@ public partial class ScriptControlViewModel : ViewModel
     }
 
     /// <summary>
-    /// 更新父级复选框的三态状态
+    /// Update the tri-state state of the parent checkbox
     /// </summary>
-    /// <param name="changedCheckBox">状态发生改变的复选框</param>
+    /// <param name="changedCheckBox">Checkbox</param> whose status has changed
     private void UpdateParentCheckBoxState(CheckBox changedCheckBox)
     {
-        // 查找父级复选框
+        // Find parent checkbox
         var parentCheckBox = FindParentCheckBox(changedCheckBox);
         if (parentCheckBox == null)
             return;
 
-        // 获取同级所有复选框
+        // Get all checkboxes at the same level
         var siblingCheckBoxes = GetSiblingCheckBoxes(changedCheckBox);
 
-        // 计算状态
+        // Calculation status
         int checkedCount = siblingCheckBoxes.Count(cb => cb.IsChecked == true);
         int uncheckedCount = siblingCheckBoxes.Count(cb => cb.IsChecked == false);
         int indeterminateCount = siblingCheckBoxes.Count(cb => cb.IsChecked == null);
 
-        // 设置父级复选框状态
+        // Set parent checkbox state
         if (checkedCount == siblingCheckBoxes.Count)
             parentCheckBox.IsChecked = true;
         else if (uncheckedCount == siblingCheckBoxes.Count)
@@ -1384,27 +1384,27 @@ public partial class ScriptControlViewModel : ViewModel
         else
             parentCheckBox.IsChecked = null;
 
-        // 递归更新上级父级
+        // Recursively update the parent
         UpdateParentCheckBoxState(parentCheckBox);
     }
 
     /// <summary>
-    /// 查找指定复选框的父级复选框
+    /// Finds the parent checkbox of a specified checkbox
     /// </summary>
-    /// <param name="checkBox">当前复选框</param>
-    /// <returns>父级复选框，如果没有则返回null</returns>
+    /// <param name="checkBox">Current checkbox</param>
+    /// <returns>The parent checkbox, or null if there is none</returns>
     private CheckBox? FindParentCheckBox(CheckBox checkBox)
     {
         var filePath = checkBox.Tag as string;
         if (string.IsNullOrEmpty(filePath))
             return null;
 
-        // 获取父目录路径
+        // Get parent directory path
         var parentPath = Path.GetDirectoryName(filePath);
         if (string.IsNullOrEmpty(parentPath))
             return null;
 
-        // 查找父级复选框
+        // Find parent checkbox
         if (_nodeUIElements.TryGetValue(parentPath, out var parentElement) && parentElement is CheckBox parentCheckBox)
         {
             return parentCheckBox;
@@ -1414,26 +1414,26 @@ public partial class ScriptControlViewModel : ViewModel
     }
 
     /// <summary>
-    /// 获取同级的所有复选框
+    /// Get all checkboxes at the same level
     /// </summary>
-    /// <param name="checkBox">当前复选框</param>
-    /// <returns>同级复选框列表</returns>
+    /// <param name="checkBox">Current checkbox</param>
+    /// <returns>Sibling checkbox list</returns>
     private static List<CheckBox> GetSiblingCheckBoxes(CheckBox checkBox)
     {
-        // 先尝试获取逻辑父级
+        // First try to get the logical parent
         var parent = LogicalTreeHelper.GetParent(checkBox) as FrameworkElement;
 
-        // 如果逻辑父级不存在，尝试可视化父级
+        // If logical parent does not exist, try visual parent
         parent ??= VisualTreeHelper.GetParent(checkBox) as FrameworkElement;
 
-        // 如果当前元素是Expander的Header，获取Expander的父级
+        // If the current element is the Expander's Header, get the Expander's parent
         if (parent is Expander expander)
         {
             parent = LogicalTreeHelper.GetParent(expander) as FrameworkElement ??
                      VisualTreeHelper.GetParent(expander) as FrameworkElement;
         }
 
-        // 遍历同级元素
+        // Traverse sibling elements
         var siblings = new List<CheckBox>();
         if (parent is StackPanel stackPanel)
         {
@@ -1450,10 +1450,10 @@ public partial class ScriptControlViewModel : ViewModel
     }
 
     /// <summary>
-    /// 递归设置子复选框状态
+    /// Set child checkbox state recursively
     /// </summary>
-    /// <param name="childStackPanel">子面板</param>
-    /// <param name="state">目标状态</param>
+    /// <param name="childStackPanel">Sub-panel</param>
+    /// <param name="state">Target status</param>
     private static void SetChildCheckBoxesState(StackPanel childStackPanel, bool state)
     {
         foreach (var child in childStackPanel.Children)
@@ -1514,7 +1514,7 @@ public partial class ScriptControlViewModel : ViewModel
     {
         var path = Global.ScriptPath();
         Directory.CreateDirectory(path);
-        // 获取所有脚本项目
+        // Get all script items
         var projects = Directory.GetDirectories(path)
             .Select(x =>
             {
@@ -1524,7 +1524,7 @@ public partial class ScriptControlViewModel : ViewModel
                 }
                 catch (Exception e)
                 {
-                    Toast.Warning($"加载单个脚本失败：{e.Message}");
+                    Toast.Warning($"Failed to load single script: {e.Message}");
                     return null;
                 }
             })
@@ -1537,7 +1537,7 @@ public partial class ScriptControlViewModel : ViewModel
     {
         var folder = Global.Absolute(@"User\KeyMouseScript");
         Directory.CreateDirectory(folder);
-        // 获取所有脚本项目
+        // Get all script items
         var files = Directory.GetFiles(folder, "*.*",
             SearchOption.AllDirectories);
 
@@ -1590,9 +1590,9 @@ public partial class ScriptControlViewModel : ViewModel
         var editor = new ScriptGroupProjectEditor(viewModel);
         var uiMessageBox = new Wpf.Ui.Controls.MessageBox
         {
-            Title = "修改通用设置",
+            Title = "Modify general settings",
             Content = editor,
-            CloseButtonText = "关闭",
+            CloseButtonText = "Close",
             Owner = Application.Current.MainWindow,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
         };
@@ -1621,7 +1621,7 @@ public partial class ScriptControlViewModel : ViewModel
 
         if (item.Type == "Javascript")
         {
-            // 声明了 HTML 设置页时优先打开；打不开时提示原因，脚本还提供了 settings_ui 则改用基础表单
+            // When the HTML settings page is declared, it will be opened first; if it cannot be opened, the reason will be prompted. If the script also provides settings_ui, the basic form will be used instead.
             if (!string.IsNullOrWhiteSpace(item.Project.Manifest.SettingsHtml))
             {
                 if (OpenJsScriptHtmlSettings(item, item.Project) is not { } reason)
@@ -1631,11 +1631,11 @@ public partial class ScriptControlViewModel : ViewModel
 
                 if (string.IsNullOrWhiteSpace(item.Project.Manifest.SettingsUi))
                 {
-                    Toast.Warning("无法打开脚本设置页面：" + reason);
+                    Toast.Warning("Unable to open script settings page:" + reason);
                     return;
                 }
 
-                Toast.Warning($"无法打开脚本设置页面：{reason}，已改用基础设置表单");
+                Toast.Warning($"Unable to open the script settings page: {reason}, the basic settings form has been used instead");
             }
 
             if (item.JsScriptSettingsObject == null)
@@ -1646,22 +1646,22 @@ public partial class ScriptControlViewModel : ViewModel
             var ui = item.Project.LoadSettingUi(item.JsScriptSettingsObject);
             if (ui == null)
             {
-                Toast.Warning("此脚本未提供自定义配置");
+                Toast.Warning("This script provides no custom configuration");
                 return;
             }
 
             var uiMessageBox = new Wpf.Ui.Controls.MessageBox
             {
-                Title = "修改JS脚本自定义设置    ",
+                Title = "Modify JS script custom settings",
                 Content = ui,
-                CloseButtonText = "关闭",
+                CloseButtonText = "Close",
                 Owner = Application.Current.MainWindow,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
             };
             WindowHelper.CenterOnVisibleOwner(uiMessageBox);
             uiMessageBox.ShowDialogAsync();
 
-            // 由于 JsScriptSettingsObject 的存在，这里只能手动再次保存配置
+            // Due to the existence of JsScriptSettingsObject, the configuration can only be saved manually again here.
             foreach (var group in ScriptGroups)
             {
                 WriteScriptGroup(group);
@@ -1669,16 +1669,16 @@ public partial class ScriptControlViewModel : ViewModel
         }
         else
         {
-            Toast.Warning("只有JS脚本才有自定义配置");
+            Toast.Warning("Only JS scripts have custom configurations");
         }
     }
 
     /// <summary>
-    /// 打开脚本作者实现的 HTML 设置页；页面每次保存都立即替换设置值并写入所属配置组文件。
+    /// Open the HTML settings page implemented by the script author; each time the page is saved, the setting values ​​are immediately replaced and written to the configuration group file to which it belongs.
     /// </summary>
-    /// <param name="item">配置组中的 JS 脚本。</param>
-    /// <param name="project">脚本项目。</param>
-    /// <returns>无法打开时的原因；正常打开并关闭后为 null。</returns>
+    /// <param name="item">Configure JS scripts in the group. </param>
+    /// <param name="project">Script project. </param>
+    /// <returns>The reason when it cannot be opened; it is null after it is opened and closed normally. </returns>
     private string? OpenJsScriptHtmlSettings(ScriptGroupProject item, ScriptProject project)
     {
         ScriptSettingsHtmlPage page;
@@ -1695,8 +1695,8 @@ public partial class ScriptControlViewModel : ViewModel
             () => ScriptSettingsJson.FromExpando(item.JsScriptSettingsObject),
             settings =>
             {
-                // 写入失败时异常交给页面显示，不只弹出提示
-                var group = item.GroupInfo ?? throw new InvalidOperationException("找不到脚本所在的配置组，无法保存。");
+                // When writing fails, the exception will be displayed on the page, not just a prompt will pop up.
+                var group = item.GroupInfo ?? throw new InvalidOperationException("The configuration group where the script is located cannot be found and cannot be saved.");
                 item.JsScriptSettingsObject = ScriptSettingsJson.ToExpando(settings);
                 SaveScriptGroupFile(group);
             }), Application.Current.MainWindow);
@@ -1722,8 +1722,8 @@ public partial class ScriptControlViewModel : ViewModel
             }
 
             _snackbarService.Show(
-                "脚本配置移除成功",
-                $"已移除 {item.FolderName} 下的所有关联配置",
+                "Script configuration removed successfully",
+                $"All associated configurations under {item.FolderName} have been removed",
                 ControlAppearance.Success,
                 null,
                 TimeSpan.FromSeconds(2)
@@ -1741,8 +1741,8 @@ public partial class ScriptControlViewModel : ViewModel
 
         SelectedScriptGroup?.Projects.Remove(item);
         _snackbarService.Show(
-            "脚本配置移除成功",
-            $"{item.Name} 的关联配置已经移除",
+            "Script configuration removed successfully",
+            $"The associated configuration of {item.Name} has been removed",
             ControlAppearance.Success,
             null,
             TimeSpan.FromSeconds(2)
@@ -1779,13 +1779,13 @@ public partial class ScriptControlViewModel : ViewModel
             }
             else
             {
-                _snackbarService.Show("打开失败", "目录不存在", ControlAppearance.Caution, null, TimeSpan.FromSeconds(2));
+                _snackbarService.Show("Open failed", "Directory does not exist", ControlAppearance.Caution, null, TimeSpan.FromSeconds(2));
             }
         }
         catch (Exception e)
         {
-            _logger.LogDebug(e, "打开脚本目录失败");
-            _snackbarService.Show("打开失败", e.Message, ControlAppearance.Danger, null, TimeSpan.FromSeconds(3));
+            _logger.LogDebug(e, "Failed to open script directory");
+            _snackbarService.Show("Open failed", e.Message, ControlAppearance.Danger, null, TimeSpan.FromSeconds(3));
         }
     }
     private void ScriptGroupsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -1815,14 +1815,14 @@ public partial class ScriptControlViewModel : ViewModel
             }
         }
 
-        // 补充排序字段
+        // Supplementary sorting field
         var i = 1;
         foreach (var group in ScriptGroups)
         {
             group.Index = i++;
         }
 
-        // 保存配置组配置
+        // Save configuration group configuration
         foreach (var group in ScriptGroups)
         {
             WriteScriptGroup(group);
@@ -1839,7 +1839,7 @@ public partial class ScriptControlViewModel : ViewModel
 
     private void ScriptProjectsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        // 补充排序字段
+        // Supplementary sorting field
         if (SelectedScriptGroup is { Projects.Count: > 0 })
         {
             var i = 1;
@@ -1849,7 +1849,7 @@ public partial class ScriptControlViewModel : ViewModel
             }
         }
 
-        // 保存配置组配置
+        // Save configuration group configuration
         if (SelectedScriptGroup != null)
         {
             WriteScriptGroup(SelectedScriptGroup);
@@ -1858,7 +1858,7 @@ public partial class ScriptControlViewModel : ViewModel
 
 
     /// <summary>
-    /// 把配置组写入文件，失败时抛出异常。
+    /// Write the configuration group to the file, throwing an exception if it fails.
     /// </summary>
     private void SaveScriptGroupFile(ScriptGroup scriptGroup)
     {
@@ -1879,10 +1879,10 @@ public partial class ScriptControlViewModel : ViewModel
         }
         catch (Exception e)
         {
-            _logger.LogDebug(e, "保存配置组配置时失败");
+            _logger.LogDebug(e, "Failed to save configuration group configuration");
             _snackbarService.Show(
-                "保存配置组配置失败",
-                $"{scriptGroup.Name} 保存失败！",
+                "Failed to save configuration group configuration",
+                $"{scriptGroup.Name} Save failed!",
                 ControlAppearance.Danger,
                 null,
                 TimeSpan.FromSeconds(3)
@@ -1933,10 +1933,10 @@ public partial class ScriptControlViewModel : ViewModel
                 }
                 catch (Exception e)
                 {
-                    _logger.LogDebug(e, "读取单个配置组配置时失败");
+                    _logger.LogDebug(e, "Failed while reading single configuration group configuration");
                     _snackbarService.Show(
-                        "读取配置组配置失败",
-                        "读取配置组配置失败:" + e.Message,
+                        "Failed to read configuration group configuration",
+                        "Failed to read configuration group configuration:" + e.Message,
                         ControlAppearance.Danger,
                         null,
                         TimeSpan.FromSeconds(3)
@@ -1944,7 +1944,7 @@ public partial class ScriptControlViewModel : ViewModel
                 }
             }
 
-            // 按index排序
+            // Sort by index
             groups.Sort((a, b) => a.Index.CompareTo(b.Index));
             foreach (var group in groups)
             {
@@ -1953,10 +1953,10 @@ public partial class ScriptControlViewModel : ViewModel
         }
         catch (Exception e)
         {
-            _logger.LogDebug(e, "读取配置组配置时失败");
+            _logger.LogDebug(e, "Failed while reading configuration group configuration");
             _snackbarService.Show(
-                "读取配置组配置失败",
-                "读取配置组配置失败！",
+                "Failed to read configuration group configuration",
+                "Failed to read configuration group configuration!",
                 ControlAppearance.Danger,
                 null,
                 TimeSpan.FromSeconds(3)
@@ -1976,15 +1976,15 @@ public partial class ScriptControlViewModel : ViewModel
         ScriptGroup group = new();
         if ("AutoCrystalflyExampleGroup" == scriptGroupExample)
         {
-            group.Name = "晶蝶示例组";
+            group.Name = "Crystal butterfly sample group";
             group.AddProject(new ScriptGroupProject(new ScriptProject("AutoCrystalfly")));
         }
 
         if (ScriptGroups.Any(x => x.Name == group.Name))
         {
             _snackbarService.Show(
-                "配置组已存在",
-                $"配置组 {group.Name} 已经存在，请勿重复添加",
+                "Configuration group already exists",
+                $"Configuration group {group.Name} already exists, please do not add it again.",
                 ControlAppearance.Caution,
                 null,
                 TimeSpan.FromSeconds(2)
@@ -2001,8 +2001,8 @@ public partial class ScriptControlViewModel : ViewModel
         if (SelectedScriptGroup == null)
         {
             _snackbarService.Show(
-                "未选择配置组",
-                "请先选择一个配置组",
+                "No configuration group selected",
+                "Please select a configuration group first",
                 ControlAppearance.Caution,
                 null,
                 TimeSpan.FromSeconds(2)
@@ -2026,14 +2026,14 @@ public partial class ScriptControlViewModel : ViewModel
         // var uiMessageBox = new Wpf.Ui.Controls.MessageBox
         // {
         //     Content = new ScriptGroupConfigView(SelectedScriptGroup.Config),
-        //     Title = "配置组设置"
+        //     Title = "Configuration Group Settings"
         // };
         //
         // await uiMessageBox.ShowDialogAsync();
 
         var dialogWindow = new FluentWindow
         {
-            Title = "配置组设置",
+            Title = "Config Group Settings",
             Content = new ScriptGroupConfigView(new ScriptGroupConfigViewModel(_config, SelectedScriptGroup.Config)),
             Width = 800,
             Height = 600,
@@ -2048,15 +2048,15 @@ public partial class ScriptControlViewModel : ViewModel
 
         // var dialogWindow = new WpfUiWindow(new ScriptGroupConfigView(SelectedScriptGroup.Config))
         // {
-        //     Title = "配置组设置"
+        //     Title = "Configuration Group Settings"
         // };
 
-        // 显示对话框
+        // show dialog
         var result = dialogWindow.ShowDialog();
 
         // if (result == true)
         // {
-        //     // 用户点击了确定或关闭
+        //     //The user clicked OK or Close
         // }
 
         WriteScriptGroup(SelectedScriptGroup);
@@ -2115,7 +2115,7 @@ public partial class ScriptControlViewModel : ViewModel
                 ls.AddRange(group.Projects);
             }
 
-            //拿出来后清空，和置状态
+            //After taking it out, clear it and set the status
             if (start)
             {
                 List<ValueTuple<string, int, string, string>> nextScheduledTask = RootConfig.NextScheduledTask;
@@ -2143,21 +2143,21 @@ public partial class ScriptControlViewModel : ViewModel
     [RelayCommand]
     public async Task OnStartMultiScriptGroupAsync()
     {
-        // 创建一个 StackPanel 来包含全选按钮和所有配置组的 CheckBox
+        // Create a StackPanel to contain the Select All button and CheckBox for all configuration groups
         var stackPanel = new StackPanel();
         var checkBoxes = new Dictionary<ScriptGroup, CheckBox>();
 
 
         var loopCheckBox = new CheckBox
         {
-            Content = "循环",
+            Content = "cycle",
         };
 
 
-        // 创建全选按钮
+        // Create a select all button
         var selectAllCheckBox = new CheckBox
         {
-            Content = "全选",
+            Content = "Select All",
             IsThreeState = true
         };
         selectAllCheckBox.Checked += (s, e) =>
@@ -2189,14 +2189,14 @@ public partial class ScriptControlViewModel : ViewModel
         stackPanel.Children.Add(loopCheckBox);
         stackPanel.Children.Add(selectAllCheckBox);
 
-        // 添加分割线
+        // Add dividing line
         var separator = new Separator
         {
             Margin = new Thickness(0, 4, 0, 4)
         };
         stackPanel.Children.Add(separator);
 
-        // 创建每个配置组的 CheckBox
+        // Create a CheckBox for each configuration group
         foreach (var scriptGroup in ScriptGroups)
         {
             if (scriptGroup.Config.PathingConfig.HideOnRepeat)
@@ -2234,15 +2234,15 @@ public partial class ScriptControlViewModel : ViewModel
 
         var uiMessageBox = new Wpf.Ui.Controls.MessageBox
         {
-            Title = "选择需要执行的配置组",
+            Title = "Select the configuration group that needs to be executed",
             Content = new ScrollViewer
             {
                 Content = stackPanel,
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                Height = 300 // 设置固定高度
+                Height = 300 // Set fixed height
             },
-            CloseButtonText = "关闭",
-            PrimaryButtonText = "确认执行",
+            CloseButtonText = "Close",
+            PrimaryButtonText = "Confirm execution",
             Owner = Application.Current.MainWindow,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
         };
@@ -2259,8 +2259,8 @@ public partial class ScriptControlViewModel : ViewModel
             if (selectedGroups.Count == 0)
             {
                 _snackbarService.Show(
-                    "未选择配置组",
-                    "请至少选择一个配置组进行执行",
+                    "No configuration group selected",
+                    "Please select at least one configuration group to execute",
                     ControlAppearance.Caution,
                     null,
                     TimeSpan.FromSeconds(3)
@@ -2292,7 +2292,7 @@ public partial class ScriptControlViewModel : ViewModel
             }
             catch (InvalidOperationException)
             {
-                _logger.LogWarning("传入的配置组名称不存在:{Name}", name);
+                _logger.LogWarning("The configuration group name passed in does not exist:{Name}", name);
             }
         }
 
@@ -2302,16 +2302,16 @@ public partial class ScriptControlViewModel : ViewModel
         }
         else
         {
-            _logger.LogWarning("需要执行的配置组为空");
+            _logger.LogWarning("The configuration group that needs to be executed is empty");
         }
     }
 
     /// <summary>
-    /// 在一个独立任务作用域内连续执行选中的配置组。
+    /// Continuously execute selected configuration groups within a separate task scope.
     /// </summary>
     public async Task StartGroups(List<ScriptGroup> scriptGroups, bool loop = false)
     {
-        _logger.LogInformation("开始连续执行选中配置组:{Names}", string.Join(",", scriptGroups.Select(x => x.Name)));
+        _logger.LogInformation("Start continuous execution of selected configuration group:{Names}", string.Join(",", scriptGroups.Select(x => x.Name)));
         await new TaskRunner().RunThreadAsync(async (runtime, ct) =>
         {
             RunnerContext.Instance.IsContinuousRunGroup = true;
@@ -2327,12 +2327,12 @@ public partial class ScriptControlViewModel : ViewModel
     }
 
     /// <summary>
-    /// 复用同一个顶层运行环境与取消令牌执行一次或多次配置组循环。
+    /// Reuse the same top-level operating environment and cancel the token to perform one or more configuration group loops.
     /// </summary>
-    /// <param name="runtime">所属顶层任务的运行环境</param>
-    /// <param name="scriptGroups">要执行的配置组</param>
-    /// <param name="loop">是否循环执行</param>
-    /// <param name="ct">所属顶层任务的取消令牌</param>
+    /// The running environment of the top-level task to which <param name="runtime"> belongs</param>
+    /// <param name="scriptGroups">Configuration group </param> to be executed
+    /// <param name="loop">Whether to loop </param>
+    /// Cancellation token </param> of the top-level task to which <param name="ct"> belongs
     private async Task StartGroupsCore(GameRuntime runtime, List<ScriptGroup> scriptGroups, bool loop, CancellationToken ct)
     {
         while (true)

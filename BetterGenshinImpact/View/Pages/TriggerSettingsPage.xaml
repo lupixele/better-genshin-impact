@@ -119,7 +119,7 @@
         <TextBlock Margin="0,0,0,12"
                    FontSize="18"
                    FontWeight="SemiBold"
-                   Text="{i18n:T 实时触发的自动化任务设置}" />
+                   Text="{i18n:T Real-time Trigger Automation Settings}" />
         <ui:CardExpander Margin="0,0,0,12"
                          ContentPadding="0"
                          Icon="{ui:SymbolIcon HandWave24}">
@@ -136,12 +136,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 自动拾取}"
+                                  Text="{i18n:T Auto Pickup}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 根据选择的名单模式，自动按下 F 拾取/交互}"
+                                  Text="{i18n:T Automatically press F to pick up or interact based on the list mode}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -165,13 +165,13 @@
                         Grid.Column="0"
                         FontTypography="Body"
                         TextWrapping="Wrap"
-                        Text="极速拾取模式" />
+                        Text="Extreme speed pickup mode" />
                     <ui:TextBlock
                         Grid.Row="1"
                         Grid.Column="0"
                         Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                         TextWrapping="Wrap"
-                        Text="打开时，将不再识别具体拾取内容，黑、白名单会失效" />
+                        Text="When opened, the specific picked-up content will no longer be recognized, and the black and white lists will be invalid" />
                     <ui:ToggleSwitch
                         Grid.Row="0"
                         Grid.RowSpan="2"
@@ -191,12 +191,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 选择自动拾取文字识别引擎}"
+                                  Text="{i18n:T Select the Auto Pickup OCR engine}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T Paddle可识别所有文字，速度慢，消耗少；Yap可识别部分文字，快且准，消耗大}"
+                                  Text="{i18n:T 'Paddle recognizes all text, slower with lower resource use; Yap recognizes some text, faster and more accurate with higher resource use.'}"
                                   TextWrapping="Wrap" />
                     <ComboBox Grid.Row="0"
                               Grid.RowSpan="2"
@@ -208,11 +208,11 @@
                 </Grid>
                 <StackPanel Margin="16,16,16,8">
                     <ui:TextBlock FontTypography="BodyStrong"
-                                  Text="{i18n:T 黑白名单模式}"
+                                  Text="{i18n:T Allowlist/Blocklist Mode}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Margin="0,2,0,0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 选择自动拾取的基础行为；两种模式互斥，切换后立即生效}"
+                                  Text="{i18n:T Choose the base Auto Pickup behavior. The two modes are mutually exclusive and apply immediately}"
                                   TextWrapping="Wrap" />
                 </StackPanel>
 
@@ -237,11 +237,11 @@
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                     <ui:TextBlock FontTypography="BodyStrong"
-                                                  Text="{i18n:T 黑名单模式}"
+                                                  Text="{i18n:T Blocklist Mode}"
                                                   TextWrapping="Wrap" />
                                     <ui:TextBlock Margin="0,4,0,0"
                                                   Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"
-                                                  Text="{i18n:T 除明确设置为“不拾取”的内容外，其余内容均会拾取}"
+                                                  Text="{i18n:T Everything is picked up except items explicitly set to skip}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                             </Grid>
@@ -275,7 +275,7 @@
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                     <StackPanel Orientation="Horizontal">
                                         <ui:TextBlock FontTypography="BodyStrong"
-                                                      Text="{i18n:T 白名单模式}"
+                                                      Text="{i18n:T Allowlist Mode}"
                                                       TextWrapping="Wrap" />
                                         <Border Margin="8,0,0,0"
                                                 Padding="6,2"
@@ -284,12 +284,12 @@
                                                 CornerRadius="4">
                                             <ui:TextBlock FontSize="11"
                                                           Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
-                                                          Text="{i18n:T 推荐}" />
+                                                          Text="{i18n:T Recommended}" />
                                         </Border>
                                     </StackPanel>
                                     <ui:TextBlock Margin="0,4,0,0"
                                                   Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"
-                                                  Text="{i18n:T 只拾取列表中的文本，其他文本全部忽略}"
+                                                  Text="{i18n:T Only pick up listed text; ignore everything else}"
                                                   TextWrapping="Wrap" />
                                 </StackPanel>
                             </Grid>
@@ -316,19 +316,19 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="{i18n:T 黑名单模式规则}"
+                                      Text="{i18n:T Blocklist Rules}"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="{i18n:T 在独立窗口中配置拾取、不拾取及模糊匹配规则}"
+                                      Text="{i18n:T 'Configure pickup, don’t-pick-up, and fuzzy-match rules in a separate window'}"
                                       TextWrapping="Wrap" />
                         <ui:Button Grid.Row="0"
                                    Grid.RowSpan="2"
                                    Grid.Column="1"
                                    Margin="0,0,8,0"
                                    Command="{Binding OpenBlacklistModeConfigCommand}"
-                                   Content="{i18n:T 配置规则}"
+                                   Content="{i18n:T Config Rules}"
                                    Icon="{ui:SymbolIcon Settings24}" />
                     </Grid>
                 </StackPanel>
@@ -346,19 +346,19 @@
                         <ui:TextBlock Grid.Row="0"
                                       Grid.Column="0"
                                       FontTypography="Body"
-                                      Text="{i18n:T 白名单模式规则}"
+                                      Text="{i18n:T Allowlist Rules}"
                                       TextWrapping="Wrap" />
                         <ui:TextBlock Grid.Row="1"
                                       Grid.Column="0"
                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                      Text="{i18n:T 在独立窗口中配置拾取列表和精确不拾取规则}"
+                                      Text="{i18n:T Configure the pickup list and exact don’t-pick-up rules in a separate window}"
                                       TextWrapping="Wrap" />
                         <ui:Button Grid.Row="0"
                                    Grid.RowSpan="2"
                                    Grid.Column="1"
                                    Margin="0,0,8,0"
                                    Command="{Binding OpenWhitelistModeConfigCommand}"
-                                   Content="{i18n:T 配置规则}"
+                                   Content="{i18n:T Config Rules}"
                                    Icon="{ui:SymbolIcon Settings24}" />
                     </Grid>
                 </StackPanel>
@@ -374,12 +374,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 自定义拾取按键}"
+                                  Text="{i18n:T Custom Pickup Key}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 默认为 F，自带了 E 和 G 按键，需要改成其他键的请阅读文档}"
+                                  Text="{i18n:T Default is F. E and G are also included. See the docs to change them}"
                                   TextWrapping="Wrap" />
                     <ComboBox Grid.Row="0"
                               Grid.RowSpan="2"
@@ -392,7 +392,7 @@
             </StackPanel>
         </ui:CardExpander>
 
-        <!--  自动剧情  -->
+        <!--  Auto Story  -->
         <ui:CardExpander Margin="0,0,0,12" ContentPadding="0">
             <ui:CardExpander.Icon>
                 <ui:FontIcon Glyph="&#xf075;" Style="{StaticResource FaFontIconStyle}" />
@@ -410,12 +410,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 自动剧情}"
+                                  Text="{i18n:T Auto Story}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 快速跳过剧情文本、自动选择选项、自动提交物品等}"
+                                  Text="{i18n:T 'Quickly skip story text, auto-select options, auto-submit items, and more'}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -437,12 +437,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 启用后台模式（会只用交互键进行剧情）}"
+                                  Text="{i18n:T Enable background mode (story uses only the interact key)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 游戏请不要最小化，不在对话中的时候鼠标会自动吸附回游戏中}"
+                                  Text="{i18n:T Do not minimize the game. The mouse will snap back when you are not in dialog}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -462,12 +462,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 后台剧情结束后自动切回游戏前台}"
+                                  Text="{i18n:T Bring the game to the foreground automatically after background story ends}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 仅在后台模式生效，识别到对话结束后会自动激活原神窗口}"
+                                  Text="{i18n:T Only applies in background mode. Automatically activates the Genshin Impact window after dialogue ends.}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -488,12 +488,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 画中画窗口（建议和后台模式同时开启）}"
+                                  Text="{i18n:T Picture-in-Picture Window (enable together with background mode)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 游戏失焦时展示小窗，滚轮缩放，左键返回游戏，右键关闭}"
+                                  Text="{i18n:T 'Show a mini window when the game is unfocused. Scroll to zoom, left-click to return, right-click to close'}"
                                   TextWrapping="Wrap" />
                     <ComboBox Grid.Row="0"
                               Grid.RowSpan="2"
@@ -521,12 +521,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="选择选项的方式"
+                                  Text="How to select options"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="后台模式下会自动切换到使用交互键"
+                                  Text="It will automatically switch to using interactive keys in background mode"
                                   TextWrapping="Wrap" />
                     <ComboBox Grid.Row="0"
                               Grid.RowSpan="2"
@@ -547,12 +547,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 快速跳过对话文本}"
+                                  Text="{i18n:T Quickly Skip Dialogue Text}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 如果你要听完整的主线语音的话，可以关闭此功能}"
+                                  Text="{i18n:T Disable this if you want to hear the full main story voice-over}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -573,12 +573,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 显示剧情简介}"
+                                  Text="{i18n:T Show synopsis}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 触发对话后将展示本轮对话的剧情简介，推荐在快速跳过对话文本时开启}"
+                                  Text="{i18n:T 'After the dialogue is triggered, the plot synopsis of this round of dialogue will be displayed. It is recommended to turn it on when quickly skipping the dialogue text.'}"
                                   TextWrapping="Wrap" />
                     <ComboBox Grid.Row="0"
                               Grid.RowSpan="2"
@@ -609,13 +609,13 @@
                             <ui:TextBlock Grid.Row="0"
                                           Grid.Column="0"
                                           FontTypography="Body"
-                                          Text="{i18n:T 剧情简介详细设置}"
+                                          Text="{i18n:T Plot synopsis and detailed settings}"
                                           TextWrapping="Wrap" />
                             <ui:TextBlock Grid.Row="1"
                                           Grid.Column="0"
                                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                           TextWrapping="Wrap"
-                                          Text="{i18n:T 调整剧情简介的识别性能、展示时长，以及外观设置入口}" />
+                                          Text="{i18n:T 'Adjust the recognition performance, display duration, and appearance settings of the plot summary'}" />
                         </Grid>
                     </ui:CardExpander.Header>
                     <StackPanel>
@@ -631,12 +631,12 @@
                             <ui:TextBlock Grid.Row="0"
                                           Grid.Column="0"
                                           FontTypography="Body"
-                                          Text="{i18n:T 性能层级}"
+                                          Text="{i18n:T performance level}"
                                           TextWrapping="Wrap" />
                             <ui:TextBlock Grid.Row="1"
                                           Grid.Column="0"
                                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                          Text="{i18n:T 【低/中/高】 越高识别效果越好，所需的计算机资源也更多。默认：中。}"
+                                          Text="{i18n:T '[Low/Medium/High] The higher the value, the better the recognition effect, and more computer resources are required. Default: Medium.'}"
                                           TextWrapping="Wrap" />
                             <ComboBox Grid.Row="0"
                                       Grid.RowSpan="2"
@@ -657,13 +657,13 @@
                             <ui:TextBlock Grid.Row="0"
                                           Grid.Column="0"
                                           FontTypography="Body"
-                                          Text="{i18n:T 展示持续时间（秒）}"
+                                          Text="{i18n:T Display duration (seconds)}"
                                           TextWrapping="Wrap" />
                             <ui:TextBlock Grid.Row="1"
                                           Grid.Column="0"
                                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                           TextWrapping="Wrap"
-                                          Text="{i18n:T 范围：5-120，默认值60。}" />
+                                          Text="{i18n:T 'Range: 5-120, default value 60.'}" />
                             <ui:TextBox Grid.Row="0"
                                         Grid.RowSpan="2"
                                         Grid.Column="1"
@@ -683,13 +683,13 @@
                             <ui:TextBlock Grid.Row="0"
                                           Grid.Column="0"
                                           FontTypography="Body"
-                                          Text="{i18n:T 提前结束时间（秒）}"
+                                          Text="{i18n:T Early end time (seconds)}"
                                           TextWrapping="Wrap" />
                             <ui:TextBlock Grid.Row="1"
                                           Grid.Column="0"
                                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                           TextWrapping="Wrap"
-                                          Text="{i18n:T 如果当前对话结束了，展示将提前多少秒关闭，范围：0-120，默认值50。}" />
+                                          Text="{i18n:T 'If the current conversation is over, how many seconds before the display will be closed, range: 0-120, default value 50.'}" />
                             <ui:TextBox Grid.Row="0"
                                         Grid.RowSpan="2"
                                         Grid.Column="1"
@@ -709,19 +709,19 @@
                             <ui:TextBlock Grid.Row="0"
                                           Grid.Column="0"
                                           FontTypography="Body"
-                                          Text="{i18n:T 外观与位置}"
+                                          Text="{i18n:T appearance and location}"
                                           TextWrapping="Wrap" />
                             <ui:TextBlock Grid.Row="1"
                                           Grid.Column="0"
                                           Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                          Text="{i18n:T 字体大小、颜色、展示位置等在「设置 - 遮罩窗口 - 剧情简介遮罩」中调整，展示位置支持在游戏画面上拖拽。}"
+                                          Text="{i18n:T 'Font size, color, display position, etc. can be adjusted in &quot;Settings - Mask Window - Synopsis Mask&quot;, and the display position supports dragging on the game screen.'}"
                                           TextWrapping="Wrap" />
                             <ui:Button Grid.Row="0"
                                        Grid.RowSpan="2"
                                        Grid.Column="1"
                                        Margin="0,0,8,0"
                                        Command="{Binding GoToSynopsisOverlaySettingsCommand}"
-                                       Content="{i18n:T 前往设置}"
+                                       Content="{i18n:T Go to Settings}"
                                        Icon="{ui:SymbolIcon ArrowRight24}" />
                         </Grid>
                     </StackPanel>
@@ -738,12 +738,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 自定义优先对话选项}"
+                                  Text="{i18n:T Custom Priority Dialog Options}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 优先级高于下边的 选择选项优先级}"
+                                  Text="{i18n:T Higher priority than the option priority below}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -773,13 +773,13 @@
                     <ui:TextBlock Grid.Row="0"  
                                   Grid.Column="0"  
                                   FontTypography="Body"  
-                                  Text="{i18n:T 自定义优先选项文本}"  
+                                  Text="{i18n:T Custom Priority Option Text}"  
                                   TextWrapping="Wrap" />  
                     <ui:TextBlock Grid.Row="1"  
                                   Grid.Column="0"  
                                   Margin="0,-10,0,0"  
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"  
-                                  Text="{i18n:T 多个选项用分号(中英文)分隔，或者换行}"  
+                                  Text="{i18n:T Separate multiple options with semicolons (Chinese or English) or line breaks}"  
                                   TextWrapping="Wrap" />  
                     <ui:TextBox Grid.Row="0"  
                                 Grid.RowSpan="2"  
@@ -804,12 +804,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 选择选项优先级}"
+                                  Text="{i18n:T Option Priority}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 进入对话后，对话选项的选择方式}"
+                                  Text="{i18n:T How dialog options are chosen after entering dialog}"
                                   TextWrapping="Wrap" />
                     <ComboBox Grid.Row="0"
                               Grid.RowSpan="2"
@@ -830,12 +830,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 选择对话选项前的延迟（毫秒）}"
+                                  Text="{i18n:T Delay Before Selecting a Dialog Option (ms)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 方便在自动剧情的情况下，依旧能够看清楚选项}"
+                                  Text="{i18n:T Lets you still read the options clearly during Auto Story}"
                                   TextWrapping="Wrap" />
                     <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -856,12 +856,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 听完语音后再选择对话选项}"
+                                  Text="{i18n:T Wait for voice lines before selecting dialogue options}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 通过游戏进程音频的人声检测判断台词结束；等待数秒仍未检测到语音时继续，无法读取游戏声音时使用上方固定延迟}"
+                                  Text="{i18n:T 'Detect line end from voice in the game process audio. Continue if no voice is detected after a few seconds. If game audio cannot be read, the fixed delay above is used'}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -881,12 +881,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T Silero VAD 实时诊断}"
+                                  Text="{i18n:T Silero VAD real-time diagnostics}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 开启后持续读取游戏进程音频并调用模型，不依赖对话选项或画面识别}"
+                                  Text="{i18n:T 'After being turned on, it will continue to read the game process audio and call the model, without relying on dialogue options or screen recognition.'}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -942,7 +942,7 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 模型概率}" />
+                                              Text="{i18n:T Model probability}" />
                                 <ui:TextBlock Margin="0,4,0,0"
                                               FontWeight="SemiBold"
                                               Text="{Binding VoiceDiagnosticState.ProbabilityText}" />
@@ -956,7 +956,7 @@
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <ui:TextBlock Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                              Text="{i18n:T 峰值}" />
+                                              Text="{i18n:T peak}" />
                                 <ui:TextBlock Margin="0,4,0,0"
                                               FontWeight="SemiBold"
                                               Text="{Binding VoiceDiagnosticState.PeakText}" />
@@ -1008,12 +1008,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 语音结束检测最大等待（秒）}"
+                                  Text="{i18n:T Max Voice-End Wait (s)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 超过该时间仍未检测到语音结束时会继续选择，避免卡住剧情}"
+                                  Text="{i18n:T 'If voice end is not detected by this time, continue choosing so the story does not stall'}"
                                   TextWrapping="Wrap" />
                     <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -1034,12 +1034,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 点击对话框确认按钮之前的延迟（毫秒）}"
+                                  Text="{i18n:T Delay Before Clicking Dialog Confirm (ms)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 方便在自动剧情的情况下，依旧能够看完全部对话框文字}"
+                                  Text="{i18n:T Lets you finish reading all dialog text during Auto Story}"
                                   TextWrapping="Wrap" />
                     <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -1060,12 +1060,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 自动提交物品}"
+                                  Text="{i18n:T Auto Submit Items}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 对话过程中出现提交物品界面，会自动提交，支持多个物品}"
+                                  Text="{i18n:T Automatically submit items when the submit screen appears during dialogue. Supports multiple items.}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -1085,12 +1085,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 自动关闭弹出页}"
+                                  Text="{i18n:T Auto-close Popups}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 关闭对话过程中出现的弹出页面，可能会误关地图、相机}"
+                                  Text="{i18n:T Close pop-ups during dialogue. May accidentally close the map or camera.}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -1110,12 +1110,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 凯瑟琳 - 自动领取『每日委托』奖励}"
+                                  Text="{i18n:T Katheryne — Auto-Claim Daily Commission Rewards}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 在与凯瑟琳对话时，会自动“领取『每日委托』奖励}"
+                                  Text="{i18n:T 'During dialogue with Katheryne, automatically claim Daily Commission rewards'}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -1136,18 +1136,18 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 凯瑟琳 - 自动重新派遣}"
+                                  Text="{i18n:T Katheryne — Auto Redispatch}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 自动领取已完成探索的奖励，并重新派遣}"
+                                  Text="{i18n:T Claim completed Expedition rewards and redispatch automatically}"
                                   TextWrapping="Wrap" />
                     <!--<ui:Button
                         Grid.Row="0"
                         Grid.RowSpan="2"
                         Grid.Column="1"
-                        Content="配置"
+                        Content="Configuration"
                         Margin="0,0,16,0"
                         Command="{Binding OpenReExploreCharacterBoxCommand}" />-->
                     <ui:ToggleSwitch Grid.Row="0"
@@ -1160,10 +1160,10 @@
         </ui:CardExpander>
 
 
-        <!--  自动配音：开关、运行状态与设置入口  -->
+        <!--  Automatic dubbing: switch, running status and setting entrance  -->
         <views:QuestVoiceCard DataContext="{Binding QuestVoice, Mode=OneWay}" />
 
-        <!--  自动邀约  -->
+        <!--  Auto Hangout  -->
         <ui:CardExpander Margin="0,0,0,12" ContentPadding="0">
             <ui:CardExpander.Icon>
                 <ui:FontIcon Glyph="&#xe5c8;" Style="{StaticResource FaFontIconStyle}" />
@@ -1181,12 +1181,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 自动邀约}"
+                                  Text="{i18n:T Auto Hangout}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 自动剧情开启的情况下此功能才会生效，自动选择邀约选项}"
+                                  Text="{i18n:T Only works when Auto Story is on. Automatically selects hangout options}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -1208,12 +1208,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 存在跳过按钮时自动点击}"
+                                  Text="{i18n:T Auto-click Skip when it appears}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 邀约过程中左上角存在跳过按钮时候，自动点击跳过}"
+                                  Text="{i18n:T 'During hangouts, automatically click Skip when the skip button is in the top-left'}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -1233,12 +1233,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 选择邀约分支（不支持气泡联想选择）}"
+                                  Text="{i18n:T Select hangout branch (bubble suggestion choices are not supported)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 会按照选择分支的关键词进行选项选择}"
+                                  Text="{i18n:T Selects dialogue options using branch keywords}"
                                   TextWrapping="Wrap" />
                     <StackPanel Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -1280,12 +1280,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 选择邀约选项前的延迟（毫秒）}"
+                                  Text="{i18n:T Delay Before Selecting a Hangout Option (ms)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 方便在自动邀约的情况下，依旧能够看清楚选项}"
+                                  Text="{i18n:T Lets you still read the options clearly during Auto Hangout}"
                                   TextWrapping="Wrap" />
                     <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -1313,12 +1313,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 半自动钓鱼}"
+                                  Text="{i18n:T Semi-Auto Fishing}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 半自动钓鱼需要手动抛竿（全自动钓鱼已迁移至独立任务下）}"
+                                  Text="{i18n:T Semi-auto fishing requires a manual cast (auto-fishing has moved to Standalone Tasks)}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -1340,17 +1340,17 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 全自动钓鱼已迁移至独立任务下}"
+                                  Text="{i18n:T Auto-fishing has moved to Standalone Tasks}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  TextWrapping="Wrap" Text="{i18n:T 全自动钓鱼已迁移至独立任务下，请到独立任务页配合快捷键使用}" />
+                                  TextWrapping="Wrap" Text="{i18n:T Auto-fishing has moved to Standalone Tasks. Use it from that page with a hotkey.}" />
                 </Grid>
             </StackPanel>
         </ui:CardExpander>
 
-        <!--  自动吃药  -->
+        <!--  Auto Consume  -->
         <ui:CardExpander Margin="0,0,0,12" ContentPadding="0">
             <ui:CardExpander.Icon>
                 <ui:FontIcon Glyph="&#xf0f1;" Style="{StaticResource FaFontIconStyle}" />
@@ -1368,12 +1368,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 自动吃药}"
+                                  Text="{i18n:T Auto Consume}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  TextWrapping="Wrap" Text="{i18n:T 检测角色红血状态，自动使用便携营养袋回复生命值}" />
+                                  TextWrapping="Wrap" Text="{i18n:T Detect low HP and automatically use NRE (Menu 30) to heal}" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
                                      Grid.Column="1"
@@ -1394,12 +1394,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 触发时间间隔（毫秒）}"
+                                  Text="{i18n:T Trigger Interval (ms)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 多少时间检查一次是否红血或需要复活}"
+                                  Text="{i18n:T How often to check for low HP or the need to revive}"
                                   TextWrapping="Wrap" />
                     <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -1419,12 +1419,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 吃药时间间隔（毫秒）}"
+                                  Text="{i18n:T Potion Interval (ms)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 防止频繁吃药}"
+                                  Text="{i18n:T Prevent Frequent Consuming}"
                                   TextWrapping="Wrap" />
                     <ui:TextBox Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -1435,7 +1435,7 @@
             </StackPanel>
         </ui:CardExpander>
 
-        <!--  快速传送  -->
+        <!--  Fast Teleport  -->
         <ui:CardExpander Margin="0,0,0,12" ContentPadding="0">
             <ui:CardExpander.Icon>
                 <ui:FontIcon Glyph="&#xf3c5;" Style="{StaticResource FaFontIconStyle}" />
@@ -1453,12 +1453,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 快速传送}"
+                                  Text="{i18n:T Fast Teleport}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 在大地图上点击传送点（或列表中有传送点）时，自动点击传送}"
+                                  Text="{i18n:T Automatically click Teleport when a waypoint is clicked on the map (or when a waypoint is in the list)}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -1480,12 +1480,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 点击候选列表传送点的间隔时间（毫秒）}"
+                                  Text="{i18n:T Interval Between Teleport Candidate Clicks (ms)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 普通用户请不要修改此配置，需要根据文字识别耗时配置，太低会导致点击失败}"
+                                  Text="{i18n:T Most users should not change this. Set it based on OCR time; too low may cause clicks to fail}"
                                   TextWrapping="Wrap" />
                     <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -1506,12 +1506,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 等待右侧传送弹出界面的时间（毫秒）}"
+                                  Text="{i18n:T Wait for the teleport popup on the right (ms)}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 普通用户请不要修改此配置，不建议低于80ms，太低会导致传送按钮识别不到}"
+                                  Text="{i18n:T Most users should not change this. Do not go below 80 ms or the teleport button may not be recognized}"
                                   TextWrapping="Wrap" />
                     <ui:TextBox Grid.Row="0"
                                 Grid.RowSpan="2"
@@ -1532,18 +1532,18 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 启用快捷键传送}"
+                                  Text="{i18n:T Enable Hotkey Teleport}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap">
-                        <Run Text="{i18n:T 按下}" />
+                        <Run Text="{i18n:T Press}" />
                         <Hyperlink Command="{Binding GoToHotKeyPageCommand}"
                                    Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}">
-                            <Run Text="{i18n:T [手动触发快速传送触发快捷键]}" />
+                            <Run Text="{i18n:T [Hotkey to Manually Trigger Fast Teleport]}" />
                         </Hyperlink>
-                        <Run Text="{i18n:T 后才进行快速传送}" />
+                        <Run Text="{i18n:T to perform fast teleport}" />
                     </ui:TextBlock>
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -1571,12 +1571,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 地图遮罩}"
+                                  Text="{i18n:T Map Overlay}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  TextWrapping="Wrap" Text="{i18n:T 在遮罩窗口中显示大地图位置与标点信息}" />
+                                  TextWrapping="Wrap" Text="{i18n:T Show map position and marker info on the overlay}" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
                                      Grid.Column="1"
@@ -1597,12 +1597,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 启用小地图遮罩}"
+                                  Text="{i18n:T Enable Minimap Overlay}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  Text="{i18n:T 在小地图上显示点位}"
+                                  Text="{i18n:T Show markers on the minimap}"
                                   TextWrapping="Wrap" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
@@ -1613,7 +1613,7 @@
             </StackPanel>
         </ui:CardExpander>
         
-        <!--  冷却提示  -->
+        <!--  Cooldown Hint  -->
         <ui:CardExpander 
             Margin="0,0,0,12"
             Icon="{ui:SymbolIcon Timer24}"
@@ -1631,12 +1631,12 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 冷却提示}"
+                                  Text="{i18n:T Cooldown Hint}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
-                                  TextWrapping="Wrap" Text="{i18n:T 在头像旁显示角色元素战技剩余冷却时间}" />
+                                  TextWrapping="Wrap" Text="{i18n:T Show remaining Elemental Skill cooldown next to the avatar}" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
                                      Grid.Column="1"
@@ -1657,18 +1657,18 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 角色 CD 配置}"
+                                  Text="{i18n:T Character CD Settings}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap"
-                                  Text="{i18n:T 填写此项，为指定的角色配置未识别到 CD 数字时的默认值。如玛薇卡开 E 会显示摩托车，识别不到CD。}" />
+                                  Text="{i18n:T 'Fill this in to set a default CD when no CD number is recognized for specified characters. For example, Mavuika’s Elemental Skill shows a bike and no CD.'}" />
                     <ui:Button Grid.Row="0"
                                Grid.RowSpan="2"
                                Grid.Column="1"
                                Margin="10,0,24,0"
-                               Content="{i18n:T 前往配置}"
+                               Content="{i18n:T Go to Config}"
                                Icon="{ui:SymbolIcon Settings24}"
                                Command="{Binding EditSkillCdConfigCommand}" />
                 </Grid>
@@ -1684,13 +1684,13 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 使用战技时触发}"
+                                  Text="{i18n:T Trigger When Using Elemental Skill}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap"
-                                  Text="{i18n:T 使用战技时也进行一次识别，否则仅在切人时触发}" />
+                                  Text="{i18n:T Also recognize when using Elemental Skill; otherwise only on character switch}" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
                                      Grid.Column="1"
@@ -1709,13 +1709,13 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 冷却为0时隐藏}"
+                                  Text="{i18n:T Hide When Cooldown Is 0}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap"
-                                  Text="{i18n:T 开启后倒计时为0时会隐藏计时器}" />
+                                  Text="{i18n:T 'When enabled, hide the timer when the countdown reaches 0'}" />
                     <ui:ToggleSwitch Grid.Row="0"
                                      Grid.RowSpan="2"
                                      Grid.Column="1"
@@ -1734,13 +1734,13 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 计时器大小}"
+                                  Text="{i18n:T Timer Size}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap"
-                                  Text="{i18n:T 调整头像旁冷却计时器的大小，计时器会随游戏分辨率自动缩放}" />
+                                  Text="{i18n:T Size of the cooldown timers next to the avatars. They also scale with the game resolution}" />
                     <StackPanel Grid.Row="0"
                                 Grid.RowSpan="2"
                                 Grid.Column="1"
@@ -1775,31 +1775,31 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="{i18n:T 计时器位置}"
+                                  Text="{i18n:T Timer Position}"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                                   TextWrapping="Wrap"
-                                  Text="{i18n:T 进入遮罩编辑模式后，在游戏画面上拖动示例计时器调整位置（仅可在角色头像附近移动），右键示例退出编辑}" />
+                                  Text="{i18n:T Enters overlay edit mode. Drag the sample timers on the game screen to reposition them (only near the character avatars). Right-click a sample to exit}" />
                     <ui:Button Grid.Row="0"
                                Grid.RowSpan="2"
                                Grid.Column="1"
                                Margin="16,0,8,0"
                                Command="{Binding EnterSkillCdLayoutEditCommand}"
-                               Content="{i18n:T 拖拽调整}"
+                               Content="{i18n:T Drag to Adjust}"
                                Icon="{ui:SymbolIcon ArrowMove24}" />
                     <ui:Button Grid.Row="0"
                                Grid.RowSpan="2"
                                Grid.Column="2"
                                Margin="0,0,8,0"
                                Command="{Binding ResetSkillCdLayoutCommand}"
-                               Content="{i18n:T 重置位置}" />
+                               Content="{i18n:T Reset Position}" />
                 </Grid>
             </StackPanel>
         </ui:CardExpander>
 
-        <!--  一键战斗  -->
+        <!--  One click battle  -->
         <!--<ui:CardExpander Margin="0,0,0,12" ContentPadding="0" Icon="{ui:SymbolIcon ArrowSync24}">
             <ui:CardExpander.Header>
                 <Grid>
@@ -1816,13 +1816,13 @@
                         Grid.Column="0"
                         FontTypography="Body"
                         TextWrapping="Wrap"
-                        Text="快捷战斗" />
+                        Text="Quick Battle" />
                     <ui:TextBlock
                         Grid.Row="1"
                         Grid.Column="0"
                         Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                         TextWrapping="Wrap"
-                        Text="实时识别当前出战角色，长按快捷后，循环执行当前角色战斗宏" />
+                        Text="Real-time recognition of the current character in battle, long press the shortcut to cycle through the current character's combat macro" />
                     <ui:ToggleSwitch
                         Grid.Row="0"
                         Grid.RowSpan="2"
@@ -1846,13 +1846,13 @@
                         Grid.Column="0"
                         FontTypography="Body"
                         TextWrapping="Wrap"
-                        Text="快捷键配置" />
+                        Text="Shortcut key configuration" />
                     <ui:TextBlock
                         Grid.Row="1"
                         Grid.Column="0"
                         Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                         TextWrapping="Wrap"
-                        Text="普通用户请不要修改此配置，需要根据文字识别耗时配置，太低会导致点击失败" />
+                        Text="Ordinary users please do not modify this configuration. It needs to be configured according to the time-consuming text recognition. If it is too low, the click will fail" />
                     <ui:TextBox
                         Grid.Row="0"
                         Grid.RowSpan="2"
@@ -1875,13 +1875,13 @@
                         Grid.Column="0"
                         FontTypography="Body"
                         TextWrapping="Wrap"
-                        Text="等待右侧传送弹出界面的时间（毫秒）" />
+                        Text="Time to wait for the right transmission pop-up interface (milliseconds)" />
                     <ui:TextBlock
                         Grid.Row="1"
                         Grid.Column="0"
                         Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
                         TextWrapping="Wrap"
-                        Text="普通用户请不要修改此配置，不建议低于80ms，太低会导致传送按钮识别不到" />
+                        Text="Ordinary users please do not modify this configuration. It is not recommended to go below 80ms. If it is too low, the transmit button will not be recognized." />
                     <ui:TextBox
                         Grid.Row="0"
                         Grid.RowSpan="2"

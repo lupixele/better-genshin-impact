@@ -8,41 +8,41 @@ namespace Fischless.GameCapture.BitBlt;
 
 public class BitBltSession : IDisposable
 {
-    // 窗口句柄
+    // window handle
     private readonly HWND _hWnd;
 
     private readonly object _lockObject = new();
 
-    // 位图句柄
+    // Bitmap handle
     private Gdi32.SafeHBITMAP _hBitmap;
 
-    // 位图数据指针，这个指针会在位图释放时自动释放
+    // Bitmap data pointer, this pointer will be automatically released when the bitmap is released
     private IntPtr _bitsPtr;
 
-    // 位图数据一行字节数
+    // Number of bytes per row of bitmap data
     private readonly int _stride;
 
-    // 缓冲区 CompatibleDC
+    // Buffer CompatibleDC
     private Gdi32.SafeHDC _hdcDest;
 
-    // 来源DC
+    // SourceDC
     private User32.SafeReleaseHDC _hdcSrc;
 
-    // 旧位图，析构时一起释放掉
+    // The old bitmap will be released together when it is destroyed.
     private HGDIOBJ _oldBitmap;
 
-    // Bitmap buffer 大小
+    // Bitmap buffer size
     private readonly int _bufferSize;
 
-    // Bitmap 内存池
+    // Bitmap memory pool
     private readonly ConcurrentStack<IntPtr> _bufferPool = [];
 
-    // 窗口原宽高
+    // Window original width and height
     public int Width { get; }
     public int Height { get; }
 
     /// <summary>
-    ///     不是所有的失效情况都能被检测到
+    ///     Not all failure conditions can be detected
     /// </summary>
     /// <returns></returns>
     public bool Invalid => _hWnd.IsNull || _hdcSrc.IsInvalid || _hdcDest.IsInvalid || _hBitmap.IsInvalid || _bitsPtr == 0;
@@ -55,7 +55,7 @@ public class BitBltSession : IDisposable
 
         if (w <= 0 || h <= 0) throw new Exception("Invalid width or height");
 
-        // 这俩仅做标记
+        // These two are only marked
         Width = w;
         Height = h;
 
@@ -68,24 +68,24 @@ public class BitBltSession : IDisposable
 
                 var hdcRasterCaps = Gdi32.GetDeviceCaps(_hdcSrc, Gdi32.DeviceCap.RASTERCAPS);
                 if ((hdcRasterCaps | 1) == 0) // RC_BITBLT
-                    // 设备不支持 BitBlt
+                    // Device does not support BitBlt
                     throw new Exception("BitBlt not supported");
 
                 var hdcSrcPixel = Gdi32.GetDeviceCaps(_hdcSrc, Gdi32.DeviceCap.BITSPIXEL);
-                // 颜色位数
+                // Number of color bits
                 if (hdcSrcPixel != 32 && hdcSrcPixel != 24)
-                    // 目前只考虑支持24/32位像素格式
+                    // Currently, only 24/32-bit pixel formats are considered to be supported.
                     throw new Exception("BitBlt only support 24 or 32 bit pixel color");
 
                 var hdcSrcPlanes = Gdi32.GetDeviceCaps(_hdcSrc, Gdi32.DeviceCap.PLANES);
-                // 颜色平面数
+                // Number of color planes
                 if (hdcSrcPlanes > 1)
-                    // 意味着色深不是标准色深
+                    // means the color depth is not the standard color depth
                     throw new Exception("BitBlt only support 1 plane");
 
                 var hdcClip = Gdi32.GetDeviceCaps(_hdcSrc, Gdi32.DeviceCap.CLIPCAPS);
                 if (hdcClip == 0)
-                    // 设备不支持剪切出单一窗口
+                    // The device does not support cutting out a single window
                     throw new Exception("Device does not support clipping");
 
                 _hdcDest = Gdi32.CreateCompatibleDC(_hdcSrc);
@@ -104,7 +104,7 @@ public class BitBltSession : IDisposable
                         biHeight = -Height, // Top-down image
                         biPlanes = 1,
                         biBitCount = 24,
-                        biCompression = Gdi32.BitmapCompressionMode.BI_RGB, // 内存里是BGR
+                        biCompression = Gdi32.BitmapCompressionMode.BI_RGB, // The memory is BGR
                         biSizeImage = 0
                     }
                 };
@@ -150,18 +150,18 @@ public class BitBltSession : IDisposable
     }
 
     /// <summary>
-    ///     调用GDI复制到缓冲区并返回新Mat
+    ///     Call GDI to copy to buffer and return new Mat
     /// </summary>
     public unsafe Mat? GetImage()
     {
         lock (_lockObject)
         {
-            // 截图
+            // screenshot
             var success = Gdi32.BitBlt(_hdcDest, 0, 0, Width, Height,
                 _hdcSrc, 0, 0, Gdi32.RasterOperationMode.SRCCOPY);
             if (!success || !Gdi32.GdiFlush()) return null;
 
-            // 新Mat
+            // NewMat
             var buffer = AcquireBuffer();
             var step = Width * 3;
             if (_stride == step)
@@ -195,7 +195,7 @@ public class BitBltSession : IDisposable
     }
 
     /// <summary>
-    ///     需加锁环境下访问，释放资源
+    ///     Access in a locked environment is required to release resources.
     /// </summary>
     private void ReleaseResources()
     {
@@ -203,7 +203,7 @@ public class BitBltSession : IDisposable
 
         if (!_oldBitmap.IsNull)
         {
-            // 先选回资源再释放_hBitmap
+            // Select resources first and then release _hBitmap
             Gdi32.SelectObject(_hdcDest, _oldBitmap);
             _oldBitmap = Gdi32.SafeHBITMAP.Null;
         }

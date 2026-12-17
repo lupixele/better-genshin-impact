@@ -55,7 +55,7 @@ public partial class MapPathingViewModel : ViewModel
 
     public AllConfig Config { get; set; }
 
-    // 添加抽屉ViewModel
+    // Add drawer ViewModel
     public DrawerViewModel DrawerVm { get; } = new DrawerViewModel();
 
     /// <inheritdoc/>
@@ -72,7 +72,7 @@ public partial class MapPathingViewModel : ViewModel
     {
         TreeList.Clear();
         var root = FileTreeNodeHelper.LoadDirectory<PathingTask>(PathJsonPath);
-        // 循环写入 root.Children
+        // Loop to write root.Children
         foreach (var item in root.Children)
         {
             SetIconForNodeAndChildren(item);
@@ -127,7 +127,7 @@ public partial class MapPathingViewModel : ViewModel
     [RelayCommand]
     public async Task OnStart(FileTreeNode<PathingTask>? item)
     {
-        // 如果没有传入参数，使用选中的节点
+        // If no parameters are passed in, the selected node is used
         if (item == null)
         {
             item = SelectNode;
@@ -140,7 +140,7 @@ public partial class MapPathingViewModel : ViewModel
 
         if (item.IsDirectory)
         {
-            Toast.Warning("执行多个地图追踪任务的时候，请使用调度器功能");
+            Toast.Warning("When performing multiple map tracking tasks, please use the scheduler function");
             return;
         }
 
@@ -175,8 +175,8 @@ public partial class MapPathingViewModel : ViewModel
         // var uiMessageBox = new Wpf.Ui.Controls.MessageBox
         // {
         //     Content = view,
-        //     Title = "地图追踪配置",
-        //     CloseButtonText = "关闭"
+        //     Title = "Map Tracking Configuration",
+        //     CloseButtonText = "Close"
         // };
         //
         // await uiMessageBox.ShowDialogAsync();
@@ -201,7 +201,7 @@ public partial class MapPathingViewModel : ViewModel
     [RelayCommand]
     public async Task OnDelete(FileTreeNode<PathingTask>? item)
     {
-        // 如果没有传入参数，使用选中的节点
+        // If no parameters are passed in, the selected node is used
         if (item == null)
         {
             item = SelectNode;
@@ -214,21 +214,21 @@ public partial class MapPathingViewModel : ViewModel
 
         if (string.IsNullOrEmpty(item.FilePath))
         {
-            Toast.Warning("无法删除：路径无效");
+            Toast.Warning("Unable to delete: invalid path");
             return;
         }
 
-        // 确定删除的内容类型
-        string itemType = item.IsDirectory ? "文件夹" : "文件";
-        string itemName = item.FileName ?? "未知项目";
+        // Determine the type of content to delete
+        string itemType = item.IsDirectory ? "folder" : "document";
+        string itemName = item.FileName ?? "Unknown item";
 
-        // 显示确认对话框
+        // Show confirmation dialog
         var messageBox = new Wpf.Ui.Controls.MessageBox
         {
-            Title = "删除确认",
-            Content = $"确定要删除{itemType} \"{itemName}\" 吗？\n\n此操作将永久删除该{itemType}及其所有内容，无法恢复！",
-            PrimaryButtonText = "删除",
-            CloseButtonText = "取消",
+            Title = "Delete confirmation",
+            Content = $"Are you sure you want to delete {itemType} \'{itemName}\'? \n\nThis operation will permanently delete the {itemType} and all its contents and cannot be restored!",
+            PrimaryButtonText = "Delete",
+            CloseButtonText = "Cancel",
             Owner = Application.Current.MainWindow,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
         };
@@ -241,40 +241,40 @@ public partial class MapPathingViewModel : ViewModel
             {
                 if (item.IsDirectory)
                 {
-                    // 删除目录
+                    // delete directory
                     if (Directory.Exists(item.FilePath))
                     {
                         Directory.Delete(item.FilePath, true);
-                        Toast.Success($"已删除文件夹: {itemName}");
-                        _logger.LogInformation("已删除地图追踪文件夹: {Name} ({Path})", itemName, item.FilePath);
+                        Toast.Success($"Deleted folder: {itemName}");
+                        _logger.LogInformation("Deleted map tracking folder: {Name} ({Path})", itemName, item.FilePath);
                     }
                     else
                     {
-                        Toast.Warning("文件夹不存在");
+                        Toast.Warning("Folder does not exist");
                     }
                 }
                 else
                 {
-                    // 删除文件
+                    // Delete files
                     if (File.Exists(item.FilePath))
                     {
                         File.Delete(item.FilePath);
-                        Toast.Success($"已删除文件: {itemName}");
-                        _logger.LogInformation("已删除地图追踪文件: {Name} ({Path})", itemName, item.FilePath);
+                        Toast.Success($"Deleted files: {itemName}");
+                        _logger.LogInformation("Deleted map tracking files: {Name} ({Path})", itemName, item.FilePath);
                     }
                     else
                     {
-                        Toast.Warning("文件不存在");
+                        Toast.Warning("File does not exist");
                     }
                 }
 
-                // 刷新列表
+                // Refresh list
                 InitScriptListViewData();
             }
             catch (Exception ex)
             {
-                Toast.Error($"删除失败: {ex.Message}");
-                _logger.LogError(ex, "删除地图追踪项失败");
+                Toast.Error($"Delete failed: {ex.Message}");
+                _logger.LogError(ex, "Failed to delete map tracking item");
             }
         }
     }
@@ -297,20 +297,20 @@ public partial class MapPathingViewModel : ViewModel
     {
         var item = SelectNode;
         
-        // 如果是右键点击，不打开抽屉
+        // If you right click, the drawer will not be opened.
         if (item == null || IsRightClickSelection)
         {
             return;
         }
 
-        // 如果是目录，检查是否存在README.md
+        // If it is a directory, check if README.md exists
         string? mdFilePath = null;
         if (item.IsDirectory && !string.IsNullOrEmpty(item.FilePath))
         {
             mdFilePath = FindMdFilePath(item.FilePath);
         }
 
-        // 设置抽屉位置和大小
+        // Set drawer position and size
         DrawerVm.DrawerPosition = DrawerPosition.Right;
 
         if (!string.IsNullOrEmpty(mdFilePath))
@@ -322,14 +322,14 @@ public partial class MapPathingViewModel : ViewModel
             DrawerVm.DrawerWidth = 350;
         }
 
-        // 统一的抽屉事件处理
+        // Unified drawer event handling
         DrawerVm.SetDrawerClosingAction(_ => { });
         DrawerVm.setDrawerOpenedAction(() => { SelectNode = null; });
 
-        // 创建要在抽屉中显示的内容
+        // Create content to display in the drawer
         var content = CreatePathingDetailContent(item, mdFilePath);
 
-        // 打开抽屉
+        // open drawer
         if (content != null)
         {
             DrawerVm.OpenDrawer(content);
@@ -354,7 +354,7 @@ public partial class MapPathingViewModel : ViewModel
 
     private object? CreatePathingDetailContent(FileTreeNode<PathingTask> node, string? mdFilePath = null)
     {
-        // 创建显示路径任务详情的控件
+        // Create a control that displays route task details
         var border = new Border
         {
             //Background = new SolidColorBrush(Color.FromRgb(0x2B, 0x2B, 0x2B)),
@@ -365,12 +365,12 @@ public partial class MapPathingViewModel : ViewModel
 
 
         var mainGrid = new Grid();
-        mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 标题行
-        mainGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // 内容行，占满剩余空间
+        mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // title line
+        mainGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // Content lines, occupying the remaining space
 
         border.Child = mainGrid;
 
-        // 添加标题
+        // Add title
         var titleTextBlock = new TextBlock
         {
             Text = node.FileName,
@@ -381,7 +381,7 @@ public partial class MapPathingViewModel : ViewModel
         Grid.SetRow(titleTextBlock, 0);
         mainGrid.Children.Add(titleTextBlock);
 
-        // 如果找到md文件，使用MarkdownView显示
+        // If the md file is found, use MarkdownView to display it
         if (!string.IsNullOrEmpty(mdFilePath))
         {
             var markdownView = new MarkdownView
@@ -400,7 +400,7 @@ public partial class MapPathingViewModel : ViewModel
         }
         else if (!node.IsDirectory && !string.IsNullOrEmpty(node.FilePath))
         {
-            // 如果是文件而不是目录，显示更多详情
+            // If it is a file rather than a directory, show more details
             try
             {
                 if (string.IsNullOrEmpty(node.Value?.Info.Description))
@@ -422,7 +422,7 @@ public partial class MapPathingViewModel : ViewModel
             {
                 var errorTextBlock = new TextBlock
                 {
-                    Text = $"读取文件信息时出错: {ex.Message}",
+                    Text = $"Error reading file information: {ex.Message}",
                     TextWrapping = TextWrapping.Wrap,
                     Margin = new Thickness(0, 10, 0, 0),
                     VerticalAlignment = VerticalAlignment.Stretch,
@@ -434,7 +434,7 @@ public partial class MapPathingViewModel : ViewModel
         }
         else
         {
-            // 显示目录信息 - 使用StackPanel包装多个TextBlock
+            // Display directory information - using StackPanel to wrap multiple TextBlocks
             var contentPanel = new StackPanel
             {
                 Margin = new Thickness(0, 10, 0, 0),
@@ -443,17 +443,17 @@ public partial class MapPathingViewModel : ViewModel
 
             contentPanel.Children.Add(new TextBlock
             {
-                Text = "这是一个目录，包含多个地图追踪任务。",
+                Text = "This is a directory containing multiple map tracking missions.",
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 0, 0, 15)
             });
 
-            // 添加子项信息
+            // Add sub-item information
             if (node.Children.Count > 0)
             {
                 contentPanel.Children.Add(new TextBlock
                 {
-                    Text = $"包含 {node.Children.Count} 个子项",
+                    Text = $"Contains {node.Children.Count} children",
                     Margin = new Thickness(0, 0, 0, 5)
                 });
             }

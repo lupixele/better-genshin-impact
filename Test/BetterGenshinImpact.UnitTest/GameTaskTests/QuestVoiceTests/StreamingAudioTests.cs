@@ -8,13 +8,13 @@ using BetterGenshinImpact.GameTask.QuestVoice.Features.Tts;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>验证真正增量PCM源的水位、读序、有限磁盘与所有权。</summary>
+/// <summary>Verify the water level, read order, limited disk and ownership of true incremental PCM sources. </summary>
 public sealed class StreamingAudioTests : IDisposable
 {
-    /// <summary>仅在本次测试独有目录中写入临时PCM。</summary>
+    /// <summary>Only write temporary PCM in the directory unique to this test. </summary>
     private readonly string _root = Path.Combine(Path.GetTempPath(), "QuestVoiceStreaming", Guid.NewGuid().ToString("N"));
 
-    /// <summary>不足水位或只有静音不能触发新句接替。</summary>
+    /// <summary>Insufficient water level or only silence cannot trigger new sentence replacement. </summary>
     [Fact]
     public async Task ReadyRequiresTwoHundredMillisecondsAndNonSilentSamples()
     {
@@ -28,7 +28,7 @@ public sealed class StreamingAudioTests : IDisposable
         Assert.NotEmpty(new WavProcessor().ValidateCompletedResponse(audio.ToWav()).Bytes);
     }
 
-    /// <summary>生产者继续追加，消费者维持一个连续音频输入；正常EOF不补静音。</summary>
+    /// <summary>The producer continues to add, and the consumer maintains a continuous audio input; normal EOF does not add silence. </summary>
     [Fact]
     public async Task GrowingPcmReadsInOrderAndCompletesWithoutExtraSilence()
     {
@@ -47,7 +47,7 @@ public sealed class StreamingAudioTests : IDisposable
         Assert.Equal(0, audio.UnderrunEpisodes);
     }
 
-    /// <summary>缺料时插零有明确计数，不把短读误当成自然结束。</summary>
+    /// <summary>There is a clear count for inserting zeros when there is a shortage of materials, so short readings are not mistaken as natural ends. </summary>
     [Fact]
     public async Task UnderrunIsCountedAndDoesNotDiscardLaterPcm()
     {
@@ -65,7 +65,7 @@ public sealed class StreamingAudioTests : IDisposable
         Assert.Equal(0, reader.Read(bytes, 0, 8));
     }
 
-    /// <summary>超过有限spool预算时失败，禁止无限缓存；拒绝不完整PCM帧。</summary>
+    /// <summary>Fails when the limited spool budget is exceeded, prohibiting unlimited caching; rejecting incomplete PCM frames. </summary>
     [Fact]
     public async Task RejectsOverBudgetAndUnalignedFrames()
     {
@@ -76,7 +76,7 @@ public sealed class StreamingAudioTests : IDisposable
         await Assert.ThrowsAsync<VoiceException>(async () => await audio.AppendAsync(new byte[2], default));
     }
 
-    /// <summary>HTTP所有者释放之后，已接替的播放仍能读到完整数据。</summary>
+    /// <summary>After the HTTP owner is released, the replaced playback can still read the complete data. </summary>
     [Fact]
     public async Task PlaybackLeaseKeepsSpoolAliveAfterHttpOwnerReleasesIt()
     {
@@ -91,7 +91,7 @@ public sealed class StreamingAudioTests : IDisposable
         Assert.Empty(Directory.GetFiles(_root));
     }
 
-    /// <summary>传输失败立即让读取失败，不能把剩余部分当正常完整音频。</summary>
+    /// <summary>The transmission failure will immediately cause the reading to fail, and the remaining part cannot be regarded as normal complete audio. </summary>
     [Fact]
     public async Task FailedSourceCannotBePlayedAsSuccessfulShortAudio()
     {
@@ -102,7 +102,7 @@ public sealed class StreamingAudioTests : IDisposable
         Assert.Throws<VoiceException>(() => reader.Read(new byte[4], 0, 4));
     }
 
-    /// <summary>持续缺料有有限上界，不因后端挂起无限输出静音。</summary>
+    /// <summary>The continuous shortage of materials has a finite upper bound, and the infinite output is not muted due to backend hang. </summary>
     [Fact]
     public async Task ContinuousUnderrunStopsWithinDefinedTwoSecondBudget()
     {
@@ -114,6 +114,6 @@ public sealed class StreamingAudioTests : IDisposable
         Assert.Equal(1, audio.UnderrunEpisodes);
     }
 
-    /// <summary>仅清理本例自己创建的隔离测试目录。</summary>
+    /// <summary>Only clean up the isolation test directory created by yourself in this example. </summary>
     public void Dispose() { if (Directory.Exists(_root)) Directory.Delete(_root, true); }
 }

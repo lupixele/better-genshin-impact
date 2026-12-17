@@ -1,9 +1,9 @@
-# 废弃 / 历史方案
+# Abandoned/Historical scheme
 
-本目录存放已废弃、未采纳或仅作历史参考的方案，避免与现行文档混淆。
+This directory stores solutions that have been abandoned, not adopted, or are only for historical reference to avoid confusion with current documents.
 
-迁入时请在原文开头注明废弃原因和替代文档（如有）。
+When moving in, please indicate the reason for abandonment and replacement documents (if any) at the beginning of the original text.
 
-## 文档列表
+## Document list
 
-暂无。
+None yet.

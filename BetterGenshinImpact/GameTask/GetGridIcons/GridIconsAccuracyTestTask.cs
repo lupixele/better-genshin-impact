@@ -25,18 +25,18 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.GetGridIcons;
 
 /// <summary>
-/// Grid 图标识别模型准确率测试：逐个点击物品，对比模型推理结果与 OCR/CV 识别结果
+/// Grid icon recognition model accuracy test: click on the items one by one and compare the model inference results with the OCR/CV recognition results
 /// </summary>
-[SoloTaskInfo(TaskId, "模型准确率测试", Group = "调试", Order = 620, Scopes = SoloTaskScopes.Standalone)]
+[SoloTaskInfo(TaskId, "Model accuracy test", Group = "debug", Order = 620, Scopes = SoloTaskScopes.Standalone)]
 public class GridIconsAccuracyTestTask : ISoloTask<GridIconsAccuracyTestParam, NoData>
 {
     /// <summary>
-    /// 任务标识。
+    /// Task ID.
     /// </summary>
     public const string TaskId = "grid_icons_accuracy_test";
 
     /// <summary>
-    /// 本次运行使用的运行环境
+    /// The operating environment used for this run
     /// </summary>
     private readonly GameRuntime _runtime;
 
@@ -46,29 +46,29 @@ public class GridIconsAccuracyTestTask : ISoloTask<GridIconsAccuracyTestParam, N
     private CancellationToken ct;
 
     /// <summary>
-    /// 最多测试的数量，为空表示不限；在 RunAsync 开头由参数赋值
+    /// The maximum number of tests, empty means no limit; assigned by parameters at the beginning of RunAsync
     /// </summary>
     private int? maxNumToTest;
 
     /// <summary>
-    /// 目标 Grid 界面；在 RunAsync 开头由参数赋值
+    /// Target Grid interface; assigned by parameters at the beginning of RunAsync
     /// </summary>
     private GridScreenName gridScreenName;
 
     /// <summary>
-    /// 创建 Grid 图标识别准确率测试任务
+    /// Create a Grid icon recognition accuracy test task
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境</param>
+    /// <param name="runtime">The operating environment used for this operation</param>
     public GridIconsAccuracyTestTask(GameRuntime runtime)
     {
         _runtime = runtime;
     }
 
     /// <summary>
-    /// 加载图标识别模型
+    /// Load icon recognition model
     /// </summary>
-    /// <param name="prototypes">原型向量</param>
-    /// <returns>推理会话</returns>
+    /// <param name="prototypes">Prototype vector</param>
+    /// <returns>Inference Session</returns>
     /// <exception cref="Exception"></exception>
     public static InferenceSession LoadModel(out Dictionary<string, float[]> prototypes)
     {
@@ -80,12 +80,12 @@ public class GridIconsAccuracyTestTask : ISoloTask<GridIconsAccuracyTestParam, N
 
             if (!metadata.CustomMetadataMap.TryGetValue("prefix_list", out string? prefixListJson))
             {
-                throw new Exception("模型文件缺少prefix_list");
+                throw new Exception("Model file is missing prefix_list");
             }
-            List<string> prefixList = System.Text.Json.JsonSerializer.Deserialize<List<string>>(prefixListJson) ?? throw new Exception();   // 不预测前缀
+            List<string> prefixList = System.Text.Json.JsonSerializer.Deserialize<List<string>>(prefixListJson) ?? throw new Exception();   // Do not predict prefixes
             #endregion
             #region 加载原型向量
-            var allLines = File.ReadLines(Global.Absolute(@"Assets\Model\Item\items.csv")).Skip(1);    // 跳过首行列名
+            var allLines = File.ReadLines(Global.Absolute(@"Assets\Model\Item\items.csv")).Skip(1);    // Skip first row name
             prototypes = new Dictionary<string, float[]>();
             foreach (string line in allLines)
             {
@@ -107,11 +107,11 @@ public class GridIconsAccuracyTestTask : ISoloTask<GridIconsAccuracyTestParam, N
     }
 
     /// <summary>
-    /// 遍历目标 Grid 界面，逐个统计模型识别的正确率。
+    /// Traverse the target Grid interface and count the accuracy of model identification one by one.
     /// </summary>
-    /// <param name="param">测试参数</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>测试结束返回 Success，消息中包含测试数量与正确率。</returns>
+    /// <param name="param">Test parameters</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>The test is completed and Success is returned. The message includes the number of tests and the accuracy rate. </returns>
     public async Task<SoloTaskResult<NoData>> RunAsync(GridIconsAccuracyTestParam param, CancellationToken ct)
     {
         this.ct = ct;
@@ -133,7 +133,7 @@ public class GridIconsAccuracyTestTask : ISoloTask<GridIconsAccuracyTestParam, N
                 await AutoArtifactSalvageTask.OpenInventory(_runtime, this.gridScreenName, this.input, this.logger, this.ct);
                 break;
             default:
-                logger.LogInformation("{name}暂不支持自动打开，请提前手动打开界面", gridScreenName.GetDescription());
+                logger.LogInformation("{name}Automatic opening is not supported at the moment. Please open the interface manually in advance.", gridScreenName.GetDescription());
                 break;
         }
 
@@ -154,7 +154,7 @@ public class GridIconsAccuracyTestTask : ISoloTask<GridIconsAccuracyTestParam, N
                 itemRegion.Click();
                 Task task1 = _runtime.Delay(300, ct);
 
-                // 用模型推理得到的结果
+                // Results obtained using model inference
                 Task<(string?, int)> task2 = Task.Run(() =>
                 {
                     using Mat icon = itemRegion.SrcMat.GetGridIcon();
@@ -166,7 +166,7 @@ public class GridIconsAccuracyTestTask : ISoloTask<GridIconsAccuracyTestParam, N
                 string? predName = result.Item1;
                 int predStarNum = result.Item2;
 
-                // 用CV方法得到的结果
+                // Results obtained using CV method
                 using var ra1 = _runtime.CaptureToRectArea();
                 using ImageRegion nameRegion = ra1.DeriveCrop(new Rect((int)(ra1.Width * 0.682), (int)(ra1.Width * 0.0625), (int)(ra1.Width * 0.256), (int)(ra1.Width * 0.03125)));
                 var ocrResult = OcrFactory.Paddle.OcrResult(nameRegion.SrcMat);
@@ -175,26 +175,26 @@ public class GridIconsAccuracyTestTask : ISoloTask<GridIconsAccuracyTestParam, N
                 using ImageRegion starRegion = ra1.DeriveCrop(new Rect((int)(ra1.Width * 0.682), (int)(ra1.Width * 0.1823), (int)(ra1.Width * 0.105), (int)(ra1.Width * 0.02345)));
                 int itemStarNum = GetGridIconsTask.GetStars(starRegion.SrcMat);
 
-                // 统计结果
+                // Statistical results
                 total_count++;
                 if (predName == null)
                 {
-                    logger.LogInformation($"模型没有识别，应为：{itemName}|{itemStarNum}星，❌，正确率{total_acc / total_count:0.00}");
+                    logger.LogInformation($"Model not recognized, should be:{itemName}|{itemStarNum}Star, ❌, accuracy{total_acc / total_count:0.00}");
                 }
                 else if (itemName.Contains(predName) && predStarNum == itemStarNum)
                 {
                     total_acc++;
-                    logger.LogInformation($"{predName}|{predStarNum}星，✔，正确率{total_acc / total_count:0.00}");
+                    logger.LogInformation($"{predName}|{predStarNum}Star, ✔, accuracy{total_acc / total_count:0.00}");
                 }
                 else
                 {
-                    logger.LogInformation($"{predName}|{predStarNum}星，应为：{itemName}|{itemStarNum}星，❌，正确率{total_acc / total_count:0.00}");
+                    logger.LogInformation($"{predName}|{predStarNum}Star, should be:{itemName}|{itemStarNum}Star, ❌, accuracy{total_acc / total_count:0.00}");
                 }
 
                 count--;
                 if (count <= 0)
                 {
-                    logger.LogInformation("检查次数已耗尽");
+                    logger.LogInformation("The number of checks has been exhausted");
                     break;
                 }
             }
@@ -204,19 +204,19 @@ public class GridIconsAccuracyTestTask : ISoloTask<GridIconsAccuracyTestParam, N
             _runtime.MaskWindowDrawingBoard.ClearAll();
         }
 
-        // 汇总本次测试的数量与正确率
+        // Summarize the number and accuracy of this test
         return total_count > 0
-            ? SoloTaskResult.Success($"共测试 {total_count} 个物品，正确率{total_acc / total_count:0.00}")
-            : SoloTaskResult.Success("没有测试任何物品");
+            ? SoloTaskResult.Success($"Total tests{total_count}items, accuracy{total_acc / total_count:0.00}")
+            : SoloTaskResult.Success("No items tested");
     }
 
     /// <summary>
-    /// 请自行裁剪缩放到125*125尺寸
+    /// Please crop and scale to 125*125 size by yourself
     /// </summary>
     /// <param name="mat"></param>
     /// <param name="session"></param>
     /// <param name="prototypes"></param>
-    /// <returns>(预测名称, 预测星级)</returns>
+    /// <returns>(predicted name, predicted star rating)</returns>
     /// <exception cref="Exception"></exception>
     public static (string?, int) Infer(Mat mat, InferenceSession session, Dictionary<string, float[]> prototypes)
     {
@@ -225,7 +225,7 @@ public class GridIconsAccuracyTestTask : ISoloTask<GridIconsAccuracyTestParam, N
             throw new ArgumentOutOfRangeException(nameof(mat), "输入图像尺寸应为125*125");
         }
         using Mat rgb = mat.CvtColor(ColorConversionCodes.BGR2RGB);
-        var tensor = new DenseTensor<float>(new[] { 1, 3, rgb.Height, rgb.Width });  // todo 放到BgiOnnxFactory那边去做个Mat->NamedOnnxValue的通用方法？
+        var tensor = new DenseTensor<float>(new[] { 1, 3, rgb.Height, rgb.Width });  // todo Put it in BgiOnnxFactory and make a general method of Mat->NamedOnnxValue?
         for (int y = 0; y < rgb.Height; y++)
         {
             for (int x = 0; x < rgb.Width; x++)
@@ -250,7 +250,7 @@ public class GridIconsAccuracyTestTask : ISoloTask<GridIconsAccuracyTestParam, N
             if (min2 == null || distance2 < min2)
             {
                 min2 = distance2;
-                if (min2 < 10 * 10) // todo：负样本距离10直接读取模型
+                if (min2 < 10 * 10) // todo: Negative sample distance 10 directly reads the model
                 {
                     pred_name = prototype.Key;
                 }
@@ -258,7 +258,7 @@ public class GridIconsAccuracyTestTask : ISoloTask<GridIconsAccuracyTestParam, N
         }
         if (min2 == null)
         {
-            throw new Exception("特征数据为空");
+            throw new Exception("Feature data is empty");
         }
         // min2 = Math.Sqrt(min2.Value);
         int pred_star = results[2].AsEnumerable<float>().ToList().IndexOf(results[2].AsEnumerable<float>().Max());

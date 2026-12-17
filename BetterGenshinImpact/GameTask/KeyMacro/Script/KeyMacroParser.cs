@@ -7,51 +7,51 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.GameTask.KeyMacro.Script;
 
 /// <summary>
-/// 按键宏脚本解析器。独立实现，不依赖战斗策略的解析代码。
-/// 书写规则：一行一条或多条指令（用 , 或 ; 分隔），整行 // 或 # 为注释，行尾 // 为备注，不区分大小写
+/// Keystroke macro script parser. It is implemented independently and does not rely on the parsing code of combat strategy.
+/// Writing rules: one or more instructions per line (separated by , or ;), the entire line // or # is a comment, the end of the line // is a comment, not case sensitive
 /// </summary>
 public static class KeyMacroParser
 {
     /// <summary>
-    /// wait 允许的最长秒数
+    /// The maximum number of seconds allowed to wait
     /// </summary>
     public const double MaxWaitSeconds = 3600;
 
     /// <summary>
-    /// 绝对坐标所用游戏画面的宽度。与 GameRegion1080PPosMove 和 JS 脚本的 moveMouseTo 一致，以 1920×1080 为准
+    /// The width of the game screen used for absolute coordinates. Consistent with GameRegion1080PPosMove and moveMouseTo of JS script, subject to 1920×1080
     /// </summary>
     public const int GameWidth = 1920;
 
     /// <summary>
-    /// 绝对坐标所用游戏画面的高度
+    /// The height of the game screen used in absolute coordinates
     /// </summary>
     public const int GameHeight = 1080;
 
     /// <summary>
-    /// 战斗策略中的包装指令和别名。按键宏不支持它们，出现时给出明确提示而不是“未知指令”
+    /// Wrapper directives and aliases in combat strategies. Key macros do not support them and give a clear prompt instead of "unknown command" when they appear
     /// </summary>
     private static readonly HashSet<string> CombatCommandNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "attack", "charge", "walk", "w", "a", "s", "d", "dash", "jump", "j", "skill", "e", "burst", "q",
-        "round", "ready", "check", "aim", "r", "普攻", "普通攻击", "重击", "行走", "冲刺", "跳跃", "完成", "检测", "瞄准"
+        "round", "ready", "check", "aim", "r", "Basic attack", "Normal Attack", "Blow", "walk", "sprint", "jump", "Finish", "Detection", "aim"
     };
 
     /// <summary>
-    /// 战斗策略中基础指令的别名 → 按键宏中的写法
+    /// Alias ​​of basic commands in combat strategy → Writing method in key macro
     /// </summary>
     private static readonly Dictionary<string, string> RenamedCommands = new(StringComparer.OrdinalIgnoreCase)
     {
         ["after"] = "wait",
-        ["等待"] = "wait",
+        ["wait"] = "wait",
         ["verticalscroll"] = "scroll"
     };
 
     /// <summary>
-    /// 解析脚本
+    /// parse script
     /// </summary>
-    /// <param name="script">脚本文本，可以为 null</param>
-    /// <param name="options">解析选项，为 null 时不做快捷键相关检查</param>
-    /// <returns>解析结果</returns>
+    /// <param name="script">Script text, can be null</param>
+    /// <param name="options">Parse option, if it is null, no shortcut key related check will be done</param>
+    /// <returns>Analysis result</returns>
     public static KeyMacroDocument Parse(string? script, KeyMacroParseOptions? options = null)
     {
         options ??= KeyMacroParseOptions.Default;
@@ -75,15 +75,15 @@ public static class KeyMacroParser
     }
 
     /// <summary>
-    /// 解析一行：拆出注释，按 , 和 ; 拆分指令，逐条解析
+    /// Parse a line: split out comments, split instructions by , and ; and parse them one by one
     /// </summary>
     private static void ParseLine(string rawLine, int lineNumber, List<KeyMacroStep> steps,
         List<KeyMacroDiagnostic> diagnostics, KeyMacroParseOptions options)
     {
-        // 1. 全角符号逐字替换为半角，长度不变，列位置与原文一致
+        // 1. Full-width symbols are replaced literally by half-width symbols, the length remains unchanged, and the column positions are consistent with the original text.
         var line = Normalize(rawLine);
 
-        // 2. 拆出注释：# 只作整行注释；// 之后都是注释（// 不会出现在任何参数里）
+        // 2. Remove comments: # Only make comments for the entire line; // are all comments after // (// will not appear in any parameters)
         string? comment = null;
         var code = line;
         if (line.TrimStart().StartsWith('#'))
@@ -118,7 +118,7 @@ public static class KeyMacroParser
             return;
         }
 
-        // 3. 逐条解析指令，行尾注释作为本行最后一条有效指令的备注
+        // 3. Parse the instructions one by one, and use the end-of-line comment as a comment on the last valid instruction in the line.
         var lastStepIndex = -1;
         foreach (var (start, text) in SplitTokens(code))
         {
@@ -137,7 +137,7 @@ public static class KeyMacroParser
     }
 
     /// <summary>
-    /// 全角括号、逗号、分号替换为半角
+    /// Replace full-width brackets, commas, and semicolons with half-width brackets
     /// </summary>
     private static string Normalize(string line)
     {
@@ -145,7 +145,7 @@ public static class KeyMacroParser
     }
 
     /// <summary>
-    /// 按括号外的 , 和 ; 拆分指令，返回每条指令去掉首尾空白后的起始列和文本，跳过空段
+    /// Split the instructions according to , and ; outside the brackets, return the starting column and text of each instruction after removing the leading and trailing blanks, skip the empty paragraphs
     /// </summary>
     private static IEnumerable<(int Start, string Text)> SplitTokens(string code)
     {
@@ -184,7 +184,7 @@ public static class KeyMacroParser
     }
 
     /// <summary>
-    /// 解析一条指令。无法识别时记录错误并返回 null
+    /// Parse an instruction. Logs an error and returns null if not recognized
     /// </summary>
     private static KeyMacroStep? ParseToken(string text, int line, int column, List<KeyMacroDiagnostic> diagnostics,
         KeyMacroParseOptions options)
@@ -192,7 +192,7 @@ public static class KeyMacroParser
         void Error(string message) =>
             diagnostics.Add(new KeyMacroDiagnostic(KeyMacroDiagnosticSeverity.Error, line, column, text.Length, message));
 
-        // 拆出指令名和参数
+        // Separate the command name and parameters
         string name;
         string? argText = null;
         var open = text.IndexOf('(');
@@ -200,7 +200,7 @@ public static class KeyMacroParser
         {
             if (text.Contains(')'))
             {
-                Error("括号不完整，缺少「(」");
+                Error("Incomplete brackets, missing '('");
                 return null;
             }
 
@@ -211,19 +211,19 @@ public static class KeyMacroParser
             var close = text.IndexOf(')', open);
             if (close < 0)
             {
-                Error("括号不完整，缺少「)」");
+                Error("Incomplete brackets, missing ')'");
                 return null;
             }
 
             if (close < text.Length - 1)
             {
-                Error("多条指令之间要用逗号分隔或换行");
+                Error("Multiple instructions must be separated by commas or newlines.");
                 return null;
             }
 
             if (text.IndexOf('(', open + 1) >= 0)
             {
-                Error("括号不能嵌套");
+                Error("Parentheses cannot be nested");
                 return null;
             }
 
@@ -233,13 +233,13 @@ public static class KeyMacroParser
 
         if (name.Length == 0)
         {
-            Error("缺少指令名");
+            Error("Missing command name");
             return null;
         }
 
         if (name.Any(char.IsWhiteSpace))
         {
-            Error("多条指令之间要用逗号分隔或换行");
+            Error("Multiple instructions must be separated by commas or newlines.");
             return null;
         }
 
@@ -254,7 +254,7 @@ public static class KeyMacroParser
             : argText.Split(',').Select(a => a.Trim()).ToArray();
         var step = new KeyMacroStep { Kind = info.Kind, Line = line, Column = column, Length = text.Length };
 
-        // 按指令类型校验参数
+        // Verify parameters by instruction type
         switch (info.Kind)
         {
             case KeyMacroCommandKind.KeyDown:
@@ -263,25 +263,25 @@ public static class KeyMacroParser
             {
                 if (args.Length != 1 || args[0].Length == 0)
                 {
-                    Error($"{info.Name} 需要一个按键，例如 {info.Example}");
+                    Error($"{info.Name} requires a key, such as {info.Example}");
                     return null;
                 }
 
                 if (KeyMacroKeys.IsMouseKeyName(args[0]))
                 {
-                    Error("鼠标键请用 click、mousedown、mouseup 指令");
+                    Error("Please use click, mousedown, mouseup commands for mouse keys.");
                     return null;
                 }
 
                 if (!KeyMacroKeys.TryParseKey(args[0], out var vk))
                 {
-                    Error($"无法识别的按键「{args[0]}」");
+                    Error($"Unrecognized key '{args[0]}'");
                     return null;
                 }
 
                 if (options.HotkeyKey == vk)
                 {
-                    Error($"不能包含自己的快捷键 {KeyMacroKeys.GetDisplayName(vk)}，宏发出的按键会再次触发自己");
+                    Error($"It cannot contain its own shortcut key {KeyMacroKeys.GetDisplayName(vk)}, and the keys issued by the macro will trigger itself again.");
                     return null;
                 }
 
@@ -291,26 +291,26 @@ public static class KeyMacroParser
             case KeyMacroCommandKind.MouseUp:
             case KeyMacroCommandKind.Click:
             {
-                // click 可以写 click(鼠标键, x, y)；mousedown、mouseup 只有鼠标键
+                // click can be written as click(mouse button, x, y); mousedown and mouseup only have mouse buttons.
                 var isClick = info.Kind == KeyMacroCommandKind.Click;
                 if (isClick ? (args.Length is 2 or > 3) : args.Length > 1)
                 {
                     Error(isClick
-                        ? "click 的参数是鼠标键，或鼠标键加坐标，例如 click(left) 或 click(left, 960, 540)"
-                        : $"{info.Name} 只能有一个鼠标键，例如 {info.Example}");
+                        ? "The parameter of click is the mouse button, or the mouse button plus coordinates, such as click(left) or click(left, 960, 540)"
+                        : $"{info.Name} can only have one mouse button, such as {info.Example}");
                     return null;
                 }
 
                 var button = KeyMacroMouseButton.Left;
                 if (args.Length >= 1 && !KeyMacroKeys.TryParseButton(args[0], out button))
                 {
-                    Error($"无法识别的鼠标键「{args[0]}」，可用 left、right、middle、x1、x2");
+                    Error($"Unrecognized mouse button '{args[0]}', available: left, right, middle, x1, x2");
                     return null;
                 }
 
                 if (options.HotkeyButton == button)
                 {
-                    Error($"不能包含自己的快捷键 {KeyMacroKeys.GetButtonDisplayName(button)}，宏发出的按键会再次触发自己");
+                    Error($"It cannot contain its own shortcut key {KeyMacroKeys.GetButtonDisplayName(button)}, and the keys issued by the macro will trigger itself again.");
                     return null;
                 }
 
@@ -331,7 +331,7 @@ public static class KeyMacroParser
             {
                 if (args.Length != 2 || !TryParseInt(args[0], out var x) || !TryParseInt(args[1], out var y))
                 {
-                    Error("moveby 需要两个整数，例如 moveby(100, 0)");
+                    Error("moveby requires two integers, for example moveby(100, 0)");
                     return null;
                 }
 
@@ -341,7 +341,7 @@ public static class KeyMacroParser
             {
                 if (args.Length != 2)
                 {
-                    Error("moveto 需要两个整数坐标，例如 moveto(960, 540)");
+                    Error("moveto requires two integer coordinates, for example moveto(960, 540)");
                     return null;
                 }
 
@@ -357,13 +357,13 @@ public static class KeyMacroParser
             {
                 if (args.Length != 1 || !TryParseInt(args[0], out var amount))
                 {
-                    Error("scroll 需要一个整数，正数向上，例如 scroll(1)");
+                    Error("scroll requires an integer, positive numbers go up, for example scroll(1)");
                     return null;
                 }
 
                 if (amount == 0)
                 {
-                    Error("scroll 的格数不能为 0");
+                    Error("The number of scroll cells cannot be 0");
                     return null;
                 }
 
@@ -375,26 +375,26 @@ public static class KeyMacroParser
                     || !double.TryParse(args[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds)
                     || !double.IsFinite(seconds))
                 {
-                    Error("wait 需要一个秒数，例如 wait(0.5)");
+                    Error("wait takes a number of seconds, for example wait(0.5)");
                     return null;
                 }
 
                 if (seconds < 0 || seconds > MaxWaitSeconds)
                 {
-                    Error($"wait 的秒数要在 0 到 {MaxWaitSeconds} 之间");
+                    Error($"The number of seconds to wait must be between 0 and {MaxWaitSeconds}");
                     return null;
                 }
 
                 return step with { WaitMs = (int)Math.Round(seconds * 1000) };
             }
             default:
-                Error($"未知指令 {name}");
+                Error($"Unknown command {name}");
                 return null;
         }
     }
 
     /// <summary>
-    /// 解析整数参数
+    /// Parse integer parameters
     /// </summary>
     private static bool TryParseInt(string text, out int value)
     {
@@ -402,26 +402,26 @@ public static class KeyMacroParser
     }
 
     /// <summary>
-    /// 解析游戏画面坐标：两个整数，范围 0–1920、0–1080（与 JS 脚本 moveMouseTo 的范围检查一致）
+    /// Parse the game screen coordinates: two integers, ranging from 0–1920, 0–1080 (consistent with the range check of the JS script moveMouseTo)
     /// </summary>
-    /// <param name="xText">横坐标文本</param>
-    /// <param name="yText">纵坐标文本</param>
-    /// <param name="example">出错时提示的示例写法</param>
-    /// <param name="x">横坐标</param>
-    /// <param name="y">纵坐标</param>
-    /// <param name="error">失败原因</param>
+    /// <param name="xText">Abscissa text</param>
+    /// <param name="yText">Vertical coordinate text</param>
+    /// <param name="example">Example writing prompt when error occurs</param>
+    /// <param name="x">Abscissa </param>
+    /// <param name="y">Vertical coordinate </param>
+    /// <param name="error">Failure reason</param>
     private static bool TryParsePosition(string xText, string yText, string example, out int x, out int y, out string error)
     {
         y = 0;
         if (!TryParseInt(xText, out x) || !TryParseInt(yText, out y))
         {
-            error = $"坐标需要两个整数，例如 {example}";
+            error = $"The coordinates require two integers, for example {example}";
             return false;
         }
 
         if (x < 0 || x > GameWidth || y < 0 || y > GameHeight)
         {
-            error = $"坐标要在游戏画面 {GameWidth}×{GameHeight} 内：x 为 0–{GameWidth}，y 为 0–{GameHeight}";
+            error = $"The coordinates must be within {GameWidth}×{GameHeight} on the game screen: x is 0–{GameWidth}, y is 0–{GameHeight}";
             return false;
         }
 
@@ -430,18 +430,18 @@ public static class KeyMacroParser
     }
 
     /// <summary>
-    /// 未知指令的提示：战斗策略指令说明不支持；拼写接近时给出建议
+    /// Tips for unknown commands: Combat strategy command instructions are not supported; suggestions are given when spelling is close
     /// </summary>
     private static string GetUnknownCommandMessage(string name)
     {
         if (RenamedCommands.TryGetValue(name, out var renamed))
         {
-            return $"按键宏里请用 {renamed} 代替 {name}";
+            return $"Please use {renamed} instead of {name} in the key macro";
         }
 
         if (CombatCommandNames.Contains(name))
         {
-            return $"不支持战斗策略指令 {name}，按键宏只支持基础键鼠指令";
+            return $"Combat strategy commands {name} are not supported, and key macros only support basic keyboard and mouse commands.";
         }
 
         var lower = name.ToLowerInvariant();
@@ -451,11 +451,11 @@ public static class KeyMacroParser
             .OrderBy(c => c.Distance)
             .Select(c => c.Name)
             .FirstOrDefault();
-        return suggestion != null ? $"未知指令 {name}，是否要写 {suggestion}？" : $"未知指令 {name}";
+        return suggestion != null ? $"Unknown command {name}, do you want to write {suggestion}?" : $"Unknown command {name}";
     }
 
     /// <summary>
-    /// 编辑距离（Levenshtein），用于拼写建议
+    /// Edit distance (Levenshtein) for spelling suggestions
     /// </summary>
     private static int GetEditDistance(string a, string b)
     {
@@ -482,7 +482,7 @@ public static class KeyMacroParser
     }
 
     /// <summary>
-    /// 整体检查：没有指令、循环模式缺少等待、按下后没有松开
+    /// Overall inspection: no instructions, lack of waiting in cycle mode, no release after pressing
     /// </summary>
     private static void CheckDocument(List<KeyMacroStep> steps, List<KeyMacroDiagnostic> diagnostics, KeyMacroParseOptions options)
     {
@@ -491,7 +491,7 @@ public static class KeyMacroParser
         {
             if (!diagnostics.Any(d => d.IsError))
             {
-                diagnostics.Add(new KeyMacroDiagnostic(KeyMacroDiagnosticSeverity.Warning, 0, 0, 0, "还没有任何指令"));
+                diagnostics.Add(new KeyMacroDiagnostic(KeyMacroDiagnosticSeverity.Warning, 0, 0, 0, "There are no instructions yet"));
             }
 
             return;
@@ -500,10 +500,10 @@ public static class KeyMacroParser
         if (options.Mode != KeyMacroTriggerMode.Once && commands.All(c => c.Kind != KeyMacroCommandKind.Wait || c.WaitMs == 0))
         {
             diagnostics.Add(new KeyMacroDiagnostic(KeyMacroDiagnosticSeverity.Warning, 0, 0, 0,
-                "循环模式下每轮没有等待，执行时每轮之间只间隔 10 毫秒"));
+                "There is no waiting in each round in loop mode, and there is only 10 milliseconds between each round during execution."));
         }
 
-        // 按顺序模拟按下状态，找出到结尾仍未松开的键
+        // Simulate the pressed state in sequence and find the keys that have not been released until the end
         var heldKeys = new Dictionary<User32.VK, KeyMacroStep>();
         var heldButtons = new Dictionary<KeyMacroMouseButton, KeyMacroStep>();
         foreach (var command in commands)
@@ -530,13 +530,13 @@ public static class KeyMacroParser
         foreach (var (key, step) in heldKeys)
         {
             diagnostics.Add(new KeyMacroDiagnostic(KeyMacroDiagnosticSeverity.Warning, step.Line, step.Column, step.Length,
-                $"{KeyMacroKeys.GetDisplayName(key)} 按下后没有松开，宏结束或停止时会自动松开"));
+                $"{KeyMacroKeys.GetDisplayName(key)} There is no release after pressing. It will be released automatically when the macro ends or stops."));
         }
 
         foreach (var (button, step) in heldButtons)
         {
             diagnostics.Add(new KeyMacroDiagnostic(KeyMacroDiagnosticSeverity.Warning, step.Line, step.Column, step.Length,
-                $"鼠标{KeyMacroKeys.GetButtonDisplayName(button)}按下后没有松开，宏结束或停止时会自动松开"));
+                $"The mouse {KeyMacroKeys.GetButtonDisplayName(button)} is not released after being pressed. It will be released automatically when the macro ends or stops."));
         }
     }
 }

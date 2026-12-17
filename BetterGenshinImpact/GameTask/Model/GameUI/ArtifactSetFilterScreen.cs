@@ -16,7 +16,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
     public class ArtifactSetFilterScreen : IAsyncEnumerable<Tuple<ImageRegion, Rect>>
     {
         /// <summary>
-        /// 所属运行环境，遍历时的截图、等待与滚动都只使用它
+        /// The running environment to which it belongs, only use it for screenshots, waiting and scrolling during traversal.
         /// </summary>
         private readonly GameRuntime _runtime;
         private readonly GridParams @params;
@@ -26,12 +26,12 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
         internal Action? OnBeforeScroll { get; set; }
 
         /// <summary>
-        /// 对圣遗物套装筛选界面的操作封装类
-        /// 直接对此类对象进行遍历即可获取所有项
-        /// 每次的截图是上次滚动后的，如果实时性要求高，应每次迭代自行截图
-        /// 在末页可能重复返回GridItem，须自行处理
+        /// Operation encapsulation class for the holy relic suit screening interface
+        /// Directly traverse this type of object to get all items
+        /// Each screenshot is taken after the last scroll. If real-time requirements are high, you should take screenshots by yourself for each iteration.
+        /// GridItem may be returned repeatedly on the last page and must be handled by yourself.
         /// </summary>
-        /// <param name="runtime">运行环境</param>
+        /// <param name="runtime">Operating environment</param>
         /// <param name="@params"></param>
         /// <param name="logger"></param>
         /// <param name="ct"></param>
@@ -50,7 +50,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
         public class GridEnumerator : IAsyncEnumerator<Tuple<ImageRegion, Rect>>
         {
             /// <summary>
-            /// 所属运行环境，翻页前的截图与等待都只使用它
+            /// The operating environment to which it belongs, only use it for taking screenshots and waiting before turning the page.
             /// </summary>
             private readonly GameRuntime _runtime;
             private readonly ArtifactSetFilterScreen owner;
@@ -124,7 +124,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
         }
 
         /// <summary>
-        /// 顺便把顺序也从左到右从上到下排好了
+        /// By the way, the order is also arranged from left to right and top to bottom.
         /// </summary>
         /// <param name="src"></param>
         /// <param name="columns"></param>
@@ -147,7 +147,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
                     .Where(c =>
                     {
                         Rect r = Cv2.BoundingRect(c);
-                        if (r.Width < src.Width / columns * 0.66)   // 剔除太小的
+                        if (r.Width < src.Width / columns * 0.66)   // Remove those that are too small
                         {
                             return false;
                         }
@@ -155,7 +155,7 @@ namespace BetterGenshinImpact.GameTask.Model.GameUI
                         {
                             return false;
                         }
-                        return Math.Abs((float)r.Width / r.Height - 8.63) < 0.4; // 按形状筛选
+                        return Math.Abs((float)r.Width / r.Height - 8.63) < 0.4; // Filter by shape
                     }).ToArray();
 
             IEnumerable<Rect> boxes = contours.Select(Cv2.BoundingRect);

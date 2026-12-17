@@ -12,10 +12,10 @@ using Xunit.Abstractions;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.MapMaskTests;
 
-/// <summary>SIFT 模式的小地图定位回归：区域分类、分层匹配和失败处理。</summary>
+/// <summary>SIFT mode minimap positioning regression: area classification, hierarchical matching and failure handling. </summary>
 public sealed class MiniMapSiftLocatorTests(ITestOutputHelper output)
 {
-    /// <summary>分层特征和分类模型尚未随 NuGet 包发布，缺失时跳过。包更新后这些文件会随主程序复制到输出目录。</summary>
+    /// <summary>Hierarchical features and classification models have not been released with NuGet packages and will be skipped if missing. After the package is updated, these files will be copied to the output directory along with the main program. </summary>
     private bool HasResources()
     {
         string[] files =
@@ -29,7 +29,7 @@ public sealed class MiniMapSiftLocatorTests(ITestOutputHelper output)
         return missing.Count == 0;
     }
 
-    /// <summary>新基捷城只能由分层匹配定位。真值与模板匹配的测试相同：中心约 (24356.2, 4730.1)，3 倍视野。</summary>
+    /// <summary>Xinjijie City can only be located by hierarchical matching. The ground truth is the same as the test for template matching: center about (24356.2, 4730.1), 3x field of view. </summary>
     [Theory]
     [InlineData("minimap-city")]
     [InlineData("minimap-city-4k")]
@@ -44,7 +44,7 @@ public sealed class MiniMapSiftLocatorTests(ITestOutputHelper output)
         using var image = new GameCaptureRegion(color.Clone(), 0, 0).DeriveTo1080P();
         var navigation = new NavigationInstance();
         var map = MapManager.GetMap(MapTypes.Teyvat, "SIFT");
-        // 第 1 帧走区域分类，后续帧走上次楼层。关闭全图匹配，证明结果来自分类的分区
+        // The first frame goes to the area classification, and the subsequent frames go to the previous floor. Turn off full-graph matching and prove that the results come from classified partitions
         for (var frame = 0; frame < 3; frame++)
         {
             var watch = Stopwatch.StartNew();
@@ -60,7 +60,7 @@ public sealed class MiniMapSiftLocatorTests(ITestOutputHelper output)
         }
     }
 
-    /// <summary>只提供坐标、楼层未知时，地表邻近块匹配不到，应改用覆盖该点的分层。</summary>
+    /// <summary>When only coordinates are provided and the floor is unknown, the adjacent blocks on the surface cannot be matched, and the layer covering the point should be used instead. </summary>
     [Fact]
     public void Locate_KnownPositionWithoutLayer_FindsCoveringLayer()
     {
@@ -78,7 +78,7 @@ public sealed class MiniMapSiftLocatorTests(ITestOutputHelper output)
         Assert.InRange(position.Y, 4725, 4735);
     }
 
-    /// <summary>上一个点位属于其他地图时不能沿用，应重新定位，否则会在错误位置附近匹配。</summary>
+    /// <summary>If the previous point belongs to another map, it cannot be used and should be repositioned, otherwise it will be matched near the wrong location. </summary>
     [Fact]
     public void Locate_AfterMapChanged_DiscardsPreviousPosition()
     {
@@ -91,11 +91,11 @@ public sealed class MiniMapSiftLocatorTests(ITestOutputHelper output)
         using var image = new GameCaptureRegion(color.Clone(), 0, 0).DeriveTo1080P();
         var navigation = new NavigationInstance();
         Assert.NotEqual(default, navigation.GetPositionStable(image, "Teyvat", "SIFT"));
-        // 缓存时间内也不能把提瓦特的坐标当作远古圣山的坐标返回，且新基捷城在远古圣山匹配不到
+        // During the cache time, the coordinates of Teyvat cannot be returned as the coordinates of the ancient holy mountain, and New Jije City cannot match the ancient holy mountain.
         Assert.Equal(default, navigation.GetPositionStableByCache(image, "AncientSacredMountain", "SIFT", 60000));
     }
 
-    /// <summary>噪声图不能产生坐标，成功后的失败帧也不能沿用上一次的结果。</summary>
+    /// <summary>The noise map cannot generate coordinates, and the failed frame after success cannot use the previous result. </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -123,7 +123,7 @@ public sealed class MiniMapSiftLocatorTests(ITestOutputHelper output)
         Assert.Null(result);
     }
 
-    /// <summary>从底图裁剪的地表视野能定位，且不带分层标识。覆盖提瓦特之外、没有切块的地图。</summary>
+    /// <summary>The surface view cropped from the base map can be positioned without layered identification. An untiled map covering the outside of Teyvat. </summary>
     [Fact]
     public void Locate_IndependentMapView_MatchesBaseMap()
     {
@@ -132,7 +132,7 @@ public sealed class MiniMapSiftLocatorTests(ITestOutputHelper output)
             return;
         }
 
-        // 1 倍视野：小地图 1 像素对应 260 / 156 个 1024 级底图像素
+        // 1x field of view: 1 pixel of the minimap corresponds to 260 / 156 1024-level background image pixels
         const int size = 353;
         using var baseMap = new Mat(Global.Absolute(@"Assets\Map\AncientSacredMountain\AncientSacredMountain_0_1024.png"), ImreadModes.Color);
         using var view = new Mat(baseMap, new Rect(2048 - size / 2, 2048 - size / 2, size, size));
@@ -148,7 +148,7 @@ public sealed class MiniMapSiftLocatorTests(ITestOutputHelper output)
         Assert.Equal("AncientSacredMountain_0", result.LayerId);
     }
 
-    /// <summary>分类模型与映射配套，且映射用到的每个楼层都有可加载的特征。</summary>
+    /// <summary>The classification model is matched with mapping, and each floor used in mapping has loadable features. </summary>
     [Fact]
     public void Resources_ModelRoutesAndLayers_AreConsistent()
     {
@@ -157,7 +157,7 @@ public sealed class MiniMapSiftLocatorTests(ITestOutputHelper output)
             return;
         }
 
-        // 类别名不一致时 Shared 为 null
+        // Shared is null when the category names are inconsistent.
         var classifier = MiniMapRegionClassifier.Shared;
         Assert.NotNull(classifier);
         using var blank = new Mat(212, 212, MatType.CV_8UC3, Scalar.Black);

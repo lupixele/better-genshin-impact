@@ -12,7 +12,7 @@ namespace BetterGenshinImpact.Helpers.Http;
 public class ProxySpeedTester
 {
     /// <summary>
-    /// 测速客户端，每次请求时从工厂创建，超时 15 秒
+    /// Speed ​​test client, created from the factory on each request, timeout 15 seconds
     /// </summary>
     private static HttpClient HttpClient
     {
@@ -25,7 +25,7 @@ public class ProxySpeedTester
     }
 
     /// <summary>
-    /// 代理地址已经无法使用在 babalae 的组织下
+    /// The proxy address is no longer available under the babalae organization.
     /// </summary>
     public static readonly List<string> ProxyUrls =
     [
@@ -36,10 +36,10 @@ public class ProxySpeedTester
     ];
 
     /// <summary>
-    /// 获得最快的代理地址
+    /// Get the fastest proxy address
     /// </summary>
     /// <param name="target"></param>
-    /// <returns>最快的代理地址,结果</returns>
+    /// <returns>Fastest proxy address, result</returns>
     public static async Task<(string, string)> GetFastestProxyAsync(string target)
     {
         return await GetFastestProxyAsync(ProxyUrls, target);
@@ -50,7 +50,7 @@ public class ProxySpeedTester
         List<string> urlList = [];
         foreach (var proxy in proxyAddresses)
         {
-            // 如果目标地址为空且代理地址为默认地址，则跳过
+            // Skip if destination address is empty and proxy address is default
             if (string.IsNullOrEmpty(target) && proxy == "{0}")
             {
                 continue;
@@ -63,7 +63,7 @@ public class ProxySpeedTester
 
         foreach (var proxy in proxyAddresses)
         {
-            // 如果目标地址为空且代理地址为默认地址，则跳过
+            // Skip if destination address is empty and proxy address is default
             if (string.IsNullOrEmpty(target) && proxy == "{0}")
             {
                 continue;
@@ -75,12 +75,12 @@ public class ProxySpeedTester
             }
         }
 
-        return (string.Empty, string.Empty); // 如果没有成功的结果，返回空
+        return (string.Empty, string.Empty); // If there is no successful result, return empty
     }
 
     public static async Task<(string, string)> GetFastestUrlAsync(List<string> urlList)
     {
-        var tasks = new List<Task<(string, string, bool)>>(); // 修改为包含成功标志的元组
+        var tasks = new List<Task<(string, string, bool)>>(); // modified to contain a tuple of success flags
         var cts = new CancellationTokenSource();
 
         foreach (var url in urlList)
@@ -94,21 +94,21 @@ public class ProxySpeedTester
             tasks.Remove(firstCompletedTask);
 
             var result = await firstCompletedTask;
-            if (result.Item3) // 检查是否成功
+            if (result.Item3) // Check if successful
             {
-                await cts.CancelAsync(); // 取消所有其他请求
-                return (result.Item1, result.Item2); // 返回第一个成功的地址
+                await cts.CancelAsync(); // Cancel all other requests
+                return (result.Item1, result.Item2); // Return the first successful address
             }
         }
 
-        return (string.Empty, string.Empty); // 如果没有成功的结果，返回空
+        return (string.Empty, string.Empty); // If there is no successful result, return empty
     }
 
     private static async Task<(string, string, bool)> TestUrlAsync(string url, CancellationToken cancellationToken)
     {
         try
         {
-            // 模拟代理测试请求
+            // Simulate proxy test requests
             var response = await HttpClient.GetAsync(url, cancellationToken);
             response.EnsureSuccessStatusCode();
             var content = await response.Content.ReadAsStringAsync(cancellationToken);

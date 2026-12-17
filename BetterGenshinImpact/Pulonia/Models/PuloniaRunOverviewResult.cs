@@ -3,11 +3,11 @@ using System.Collections.Generic;
 namespace BetterGenshinImpact.Pulonia.Models;
 
 /// <summary>
-/// 一次跨实例运行列表读取的结果。
+/// The result of running a list read across instances at once.
 /// </summary>
-/// <param name="Runs">合并后的运行，按提交时间倒序；同一运行 ID 只出现一次，已归档的以历史为准</param>
-/// <param name="StateFailures">读不出而跳过的其他实例运行状态文件</param>
-/// <param name="ChangeStamp">本次读取所依据的修改标记；之后标记不同才需要再次读取</param>
+/// <param name="Runs">The merged runs are in reverse order of submission time; the same run ID only appears once, and the archived ones are subject to history</param>
+/// <param name="StateFailures">Other instance running status files that could not be read and were skipped</param>
+/// <param name="ChangeStamp">The modification mark based on this reading; if the mark is different later, it needs to be read again</param>
 public sealed record PuloniaRunOverviewResult(
     IReadOnlyList<PuloniaTaskRunView> Runs,
     IReadOnlyList<PuloniaTaskFileLoadFailure> StateFailures,

@@ -4,42 +4,42 @@ using System.Linq;
 namespace BetterGenshinImpact.GameTask.AutoFishing.Model;
 
 /// <summary>
-/// 模仿Java实现的多属性枚举类
-/// 按形态大类分类的原神鱼类枚举
+/// Multi-attribute enumeration class imitating Java implementation
+/// Enumeration of Genshin Impact fish classified by morphological categories
 /// </summary>
 public class BigFishType
 {
-    public static readonly BigFishType Medaka = new("medaka", BaitType.FruitPasteBait, "花鳉", 0);
-    public static readonly BigFishType LargeMedaka = new("large medaka", BaitType.FruitPasteBait, "大花鳉", 1);
-    public static readonly BigFishType Stickleback = new("stickleback", BaitType.RedrotBait, "棘鱼", 2);
-    public static readonly BigFishType Koi = new("koi", BaitType.FakeFlyBait, "假龙", 3);
-    public static readonly BigFishType KoiHead = new("koi head", BaitType.FakeFlyBait, "假龙头", 3);
-    public static readonly BigFishType Butterflyfish = new("butterflyfish", BaitType.FalseWormBait, "蝶鱼", 4);
-    public static readonly BigFishType Pufferfish = new("pufferfish", BaitType.FakeFlyBait, "炮鲀", 5);
+    public static readonly BigFishType Medaka = new("medaka", BaitType.FruitPasteBait, "Killifish", 0);
+    public static readonly BigFishType LargeMedaka = new("large medaka", BaitType.FruitPasteBait, "giant flower killifish", 1);
+    public static readonly BigFishType Stickleback = new("stickleback", BaitType.RedrotBait, "stickleback", 2);
+    public static readonly BigFishType Koi = new("koi", BaitType.FakeFlyBait, "fake dragon", 3);
+    public static readonly BigFishType KoiHead = new("koi head", BaitType.FakeFlyBait, "fake faucet", 3);
+    public static readonly BigFishType Butterflyfish = new("butterflyfish", BaitType.FalseWormBait, "butterfly fish", 4);
+    public static readonly BigFishType Pufferfish = new("pufferfish", BaitType.FakeFlyBait, "pufferfish", 5);
 
-    public static readonly BigFishType Ray = new("ray", BaitType.FakeFlyBait, "鳐", 6);
+    public static readonly BigFishType Ray = new("ray", BaitType.FakeFlyBait, "ray", 6);
 
-    // public static readonly BigFishType FormaloRay = new("formalo ray", "飞蝇假饵", "佛玛洛鳐");
-    // public static readonly BigFishType DivdaRay = new("divda ray", "飞蝇假饵", "迪芙妲鳐");
-    public static readonly BigFishType Angler = new("angler", BaitType.SugardewBait, "角鲀", 7);
-    public static readonly BigFishType AxeMarlin = new("axe marlin", BaitType.SugardewBait, "斧枪鱼", 8);
-    public static readonly BigFishType HeartfeatherBass = new("heartfeather bass", BaitType.SourBait, "心羽鲈", 9);
-    public static readonly BigFishType MaintenanceMek = new("maintenance mek", BaitType.FlashingMaintenanceMekBait, "维护机关", 10);
-    public static readonly BigFishType Unihornfish = new("unihornfish", BaitType.SpinelgrainBait, "独角鱼", 10);
-    public static readonly BigFishType Sunfish = new("sunfish", BaitType.SpinelgrainBait, "翻车鲀", 7);
-    public static readonly BigFishType Rapidfish = new("rapidfish", BaitType.SpinelgrainBait, "斗士急流鱼", 9);
-    public static readonly BigFishType PhonyUnihornfish = new("phony unihornfish", BaitType.EmberglowBait, "燃素独角鱼", 10);
-    public static readonly BigFishType MagmaRapidfish = new("magma rapidfish", BaitType.EmberglowBait, "炽岩斗士急流鱼", 9);
-    public static readonly BigFishType SecretSourceScoutSweeper = new ("secret source", BaitType.EmberglowBait, "秘源机关・巡戒使", 9);
+    // public static readonly BigFishType FormaloRay = new("formalo ray", "fly bait", "formalo ray");
+    // public static readonly BigFishType DivdaRay = new("divda ray", "fly bait", "divda ray");
+    public static readonly BigFishType Angler = new("angler", BaitType.SugardewBait, "Cape puffer", 7);
+    public static readonly BigFishType AxeMarlin = new("axe marlin", BaitType.SugardewBait, "Marlin", 8);
+    public static readonly BigFishType HeartfeatherBass = new("heartfeather bass", BaitType.SourBait, "heart feather bass", 9);
+    public static readonly BigFishType MaintenanceMek = new("maintenance mek", BaitType.FlashingMaintenanceMekBait, "maintenance agency", 10);
+    public static readonly BigFishType Unihornfish = new("unihornfish", BaitType.SpinelgrainBait, "unicorn fish", 10);
+    public static readonly BigFishType Sunfish = new("sunfish", BaitType.SpinelgrainBait, "sunfish", 7);
+    public static readonly BigFishType Rapidfish = new("rapidfish", BaitType.SpinelgrainBait, "Fighter Rapids Fish", 9);
+    public static readonly BigFishType PhonyUnihornfish = new("phony unihornfish", BaitType.EmberglowBait, "Phlogiston unicornfish", 10);
+    public static readonly BigFishType MagmaRapidfish = new("magma rapidfish", BaitType.EmberglowBait, "Blazing Rock Fighter Rapid Fish", 9);
+    public static readonly BigFishType SecretSourceScoutSweeper = new ("secret source", BaitType.EmberglowBait, "Secret Source Agency・Patrol Envoy", 9);
 
-    public static readonly BigFishType MaulerShark = new ("mauler shark", BaitType.RefreshingLakkaBait, "凶凶鲨", 9);
-    public static readonly BigFishType CrystalEye = new("crystal eye", BaitType.RefreshingLakkaBait, "明眼鱼", 9);
-    public static readonly BigFishType AxeheadFish = new ("axehead", BaitType.BerryBait, "巨斧鱼", 9);
+    public static readonly BigFishType MaulerShark = new ("mauler shark", BaitType.RefreshingLakkaBait, "Fierce Shark", 9);
+    public static readonly BigFishType CrystalEye = new("crystal eye", BaitType.RefreshingLakkaBait, "brighteye fish", 9);
+    public static readonly BigFishType AxeheadFish = new ("axehead", BaitType.BerryBait, "giant ax fish", 9);
 
-    // 雪圆鳍为球形浅层鱼(炮鲀远亲), RodNet 借用炮鲀参数 (NetIndex=5)
-    public static readonly BigFishType Snowfin = new("snowfin", BaitType.GlimmeringBait, "雪鳍鱼", 5);
-    // 星花鱼沿用近期新增鱼类的默认 RodNet 参数 (NetIndex=9)
-    public static readonly BigFishType Starbloom = new("starbloom", BaitType.GlimmeringBait, "星花鱼", 9);
+    // The snow round fin is a spherical shallow fish (a distant relative of the puffer fish), RodNet borrows the parameters of the puffer fish (NetIndex=5)
+    public static readonly BigFishType Snowfin = new("snowfin", BaitType.GlimmeringBait, "snowfin", 5);
+    // Starfish follows the default RodNet parameters of recently added fish (NetIndex=9)
+    public static readonly BigFishType Starbloom = new("starbloom", BaitType.GlimmeringBait, "Star flower fish", 9);
 
     public static IEnumerable<BigFishType> Values
     {

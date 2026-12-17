@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -13,77 +13,77 @@ using System.Diagnostics;
 using BetterGenshinImpact.GameTask.QuestVoice.Features.Diagnostics;
 using BetterGenshinImpact.GameTask.QuestVoice.Core.Ocr;
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Continuous;
-/// <summary>ContinuousFrameSession：原神自动配音的业务类型。</summary>
+/// <summary>ContinuousFrameSession: Genshin Impact’s automatic dubbing business type. </summary>
 public sealed partial class ContinuousFrameSession : IAsyncDisposable
 {
-    /// <summary>保护异步操作所有权，确保停止等待已发出的工作。</summary>
+    /// <summary>Protect ownership of async operations and ensure you stop waiting for issued work. </summary>
     private readonly object _ownership = new();
-    /// <summary>保护通知队列，订阅者异常不会终止管线。</summary>
+    /// <summary>Protect the notification queue. Subscriber exceptions will not terminate the pipeline. </summary>
     private readonly object _notificationsGate = new();
-    /// <summary>按顺序投递的事件队列。</summary>
+    /// <summary>An event queue for sequential delivery. </summary>
     private readonly Queue<ContinuousFrameEvent> _notifications = new();
-    /// <summary>保存 _publication, _wake 对应的本轮状态或配置，不跨会话复用。</summary>
+    /// <summary>Save the current round status or configuration corresponding to _publication, _wake and not reuse across sessions. </summary>
     private readonly SemaphoreSlim _publication = new(1, 1), _wake = new(0, 1);
-    /// <summary>本轮生命周期取消源。</summary>
+    /// <summary>Canceling the source of this life cycle. </summary>
     private readonly CancellationTokenSource _lifetime = new();
-    /// <summary>本轮单调时钟，不受系统时间调整影响。</summary>
+    /// <summary>This round of monotonic clock is not affected by system time adjustment. </summary>
     private readonly Stopwatch _clock = new();
-    /// <summary>保护会话状态的同步锁。</summary>
+    /// <summary>A synchronization lock that protects session state. </summary>
     private readonly DialogueFrameGate _gate;
-    /// <summary>画面布局和墨迹签名观察器。</summary>
+    /// <summary>Screen layout and ink signature viewer. </summary>
     private readonly IContinuousFrameInspector _inspector;
-    /// <summary>稳定帧的 OCR 识别边界。</summary>
+    /// <summary> Stable frame OCR recognition boundaries. </summary>
     private readonly IContinuousFrameRecognizer _recognizer;
-    /// <summary>同轮配音协调器，由所有者负责排空。</summary>
+    /// <summary>Same wheel dubbing coordinator, owner is responsible for emptying. </summary>
     private readonly IContinuousVoiceSession? _voice;
-    /// <summary>业务诊断日志入口。</summary>
+    /// <summary>Business diagnosis log entry. </summary>
     private readonly ILogger _logger;
-    /// <summary>可选本轮计数器；不在热路径生成日志字符串。</summary>
+    /// <summary> Optional current round counter; does not generate log strings in hot paths. </summary>
     private readonly QuestVoiceMetrics? _metrics;
-    /// <summary>供读取方使用的不可变状态快照。</summary>
+    /// <summary>Immutable state snapshot for readers to use. </summary>
     private ContinuousFrameState _snapshot = new(0, 0, false, false, false);
-    /// <summary>保存 _observation, _ocrTask 对应的本轮状态或配置，不跨会话复用。</summary>
+    /// <summary>Save the current round status or configuration corresponding to _observation, _ocrTask and not reuse across sessions. </summary>
     private Task _observation = Task.CompletedTask, _ocrTask = Task.CompletedTask;
-    /// <summary>保存 _start, _startFinished, _complete, _stop, _dispose 对应的本轮状态或配置，不跨会话复用。</summary>
+    /// <summary>Save the current round status or configuration corresponding to _start, _startFinished, _complete, _stop, _dispose and not reuse across sessions. </summary>
     private TaskCompletionSource? _start, _startFinished, _complete, _stop, _dispose;
-    /// <summary>保存 _started, _accepting, _observing, _inputEnded 对应的本轮状态或配置，不跨会话复用。</summary>
+    /// <summary>Save the current round status or configuration corresponding to _started, _accepting, _observing, _inputEnded and not reuse across sessions. </summary>
     private bool _started, _accepting, _observing, _inputEnded;
-    /// <summary>标记正在投递事件，防止重入打乱事件顺序。</summary>
+    /// <summary> marks the event being delivered to prevent re-entry from disrupting the order of events. </summary>
     private bool _notifying;
-    /// <summary>停止后不再接受观察。</summary>
+    /// <summary>No longer under observation after stopping. </summary>
     private volatile bool _stopped;
-    /// <summary>保存 _revision, _epoch, _eventSequence, _lastInputSequence 对应的本轮状态或配置，不跨会话复用。</summary>
+    /// <summary>Save the current round status or configuration corresponding to _revision, _epoch, _eventSequence, _lastInputSequence and not reuse across sessions. </summary>
     private long _revision, _epoch, _eventSequence, _lastInputSequence = -1;
-    /// <summary>语音代际独立于视觉版本；只有接受新句、可信清空或离场才递增。</summary>
+    /// <summary>Voice generation is independent of the visual version; it is incremented only when new sentences are accepted, credible clears, or exits. </summary>
     private long _semanticGeneration, _dialogueOccurrence;
-    /// <summary>等待后续独立OCR证据的小幅变化；只影响取证调度。</summary>
+    /// <summary>Waiting for subsequent minor changes in independent OCR evidence; only affecting evidence collection scheduling. </summary>
     private TextConfirmation? _confirmation;
-    /// <summary>最近接受文字对应的可信对白锚点，用现有场景证据确认正文清空。</summary>
+    /// <summary>Recently accept credible dialogue anchors corresponding to text, and use existing scene evidence to confirm that the text is cleared. </summary>
     private ContinuousFrameInspection? _dialogueAnchor;
-    /// <summary>连续空正文的起点；单帧或跨观察间隙不构成话轮边界。</summary>
+    /// <summary>The starting point of continuous empty text; a single frame or across observation gaps does not constitute a turn boundary. </summary>
     private TimeSpan? _clearAt;
-    /// <summary>连续可靠清空帧数量，以及本段清空是否已经提交。</summary>
+    /// <summary>The number of consecutive and reliable clearing frames, and whether the clearing of this segment has been submitted. </summary>
     private int _clearFrames;
-    /// <summary>清空证据仅提交一次，恢复文字后才允许下一话轮。</summary>
+    /// <summary>Clear the evidence and submit it only once. The next turn will be allowed after the text is restored. </summary>
     private bool _clearCommitted;
-    /// <summary>最近接受帧的单调观察时间。</summary>
+    /// <summary>The monotonic observation time of the most recently received frame. </summary>
     private TimeSpan? _lastInputTime;
-    /// <summary>保存 _pending 对应的本轮状态或配置，不跨会话复用。</summary>
+    /// <summary>Save the current round status or configuration corresponding to _pending and do not reuse it across sessions. </summary>
     private OcrWork? _pending;
-    /// <summary>当前 OCR 工作取消源。</summary>
+    /// <summary>Current OCR job cancellation source. </summary>
     private CancellationTokenSource? _activeOcr;
-    /// <summary>最近正式接受的姓名与正文组合。</summary>
+    /// <summary>The most recently officially accepted name and text combination. </summary>
     private AcceptedText? _accepted;
 
-    /// <summary>建立 ContinuousFrameSession 的业务依赖与初始状态。</summary>
+    /// <summary>Establish the business dependencies and initial state of ContinuousFrameSession. </summary>
     public ContinuousFrameSession(ContinuousSettings settings, IContinuousFrameInspector inspector,
         IContinuousFrameRecognizer recognizer, IContinuousVoiceSession? voice = null, ILogger? logger = null, QuestVoiceMetrics? metrics = null)
     { _gate = new(settings); _inspector = inspector; _recognizer = recognizer; _voice = voice; _logger = logger ?? Log.Logger; _metrics = metrics; }
-    /// <summary>按发生顺序发布的业务事件。</summary>
+    /// <summary>Business events published in order of occurrence. </summary>
     public event Action<ContinuousFrameEvent>? Event;
-    /// <summary>读取当前不可变状态快照。</summary>
+    /// <summary>Read the current immutable state snapshot. </summary>
     public ContinuousFrameState Snapshot => Volatile.Read(ref _snapshot);
-    /// <summary>启动当前单轮管线；重复调用沿用既有启动任务。</summary>
+    /// <summary>Start the current single-round pipeline; repeated calls will use the existing startup task. </summary>
     public Task StartAsync(CancellationToken token = default)
     {
         token.ThrowIfCancellationRequested();
@@ -100,7 +100,7 @@ public sealed partial class ContinuousFrameSession : IAsyncDisposable
         _ = StartOwnedAsync(completion, token);
         return completion.Task;
     }
-    /// <summary>StartOwnedAsync：执行ContinuousFrameSession中的对应校验或计算步骤。</summary>
+    /// <summary>StartOwnedAsync: Execute the corresponding verification or calculation steps in ContinuousFrameSession. </summary>
     private async Task StartOwnedAsync(TaskCompletionSource completion, CancellationToken token)
     {
         try
@@ -149,7 +149,7 @@ public sealed partial class ContinuousFrameSession : IAsyncDisposable
         }
         return completion.Task;
     }
-    /// <summary>处理已预留的观察工作并在结束时归还所有权。</summary>
+    /// <summary>Process reserved observation work and return ownership at the end. </summary>
     private async Task ObserveOwnedAsync(ContinuousFrameSnapshot frame, IDisposable? lease, TaskCompletionSource completion, CancellationToken token)
     {
         Exception? failure = null;
@@ -204,7 +204,7 @@ public sealed partial class ContinuousFrameSession : IAsyncDisposable
         }
         finally { FinishObservation(lease, completion, failure); }
     }
-    /// <summary>先归还租约和并发预留，再通知调用方完成。</summary>
+    /// <summary>Return the lease and concurrent reservation first, and then notify the caller of completion. </summary>
     private void FinishObservation(IDisposable? lease, TaskCompletionSource completion, Exception? failure)
     {
         try { lease?.Dispose(); }
@@ -214,7 +214,7 @@ public sealed partial class ContinuousFrameSession : IAsyncDisposable
         lock (_ownership) _observing = false;
         if (failure is null) completion.TrySetResult(); else completion.TrySetException(failure);
     }
-    /// <summary>视觉版本只废弃截图/OCR；可信离场才结束语音所有权。</summary>
+    /// <summary>The visual version only discards screenshots/OCR; voice ownership ends only after trusted departure. </summary>
     private void Invalidate(ContinuousFrameSnapshot frame, string reason, bool leave = false)
     {
         _revision++;
@@ -232,24 +232,24 @@ public sealed partial class ContinuousFrameSession : IAsyncDisposable
         }
         Emit(ContinuousFrameEventKind.Invalidated, frame, reason);
     }
-    /// <summary>请求取消并记录回调异常，仍然继续排空所有权。</summary>
+    /// <summary>The request is canceled and the callback exception is logged, but ownership continues to be emptied. </summary>
     private void CancelSafely(CancellationTokenSource? cancellation)
     {
         try { cancellation?.Cancel(); }
         catch (AggregateException exception) { _logger.Error(exception, "Continuous frame cancellation callback failed; draining owned work"); }
         catch (ObjectDisposedException) { /* Completion already released the cancellation source. */ }
     }
-    /// <summary>唤醒管线泵重新检查可执行工作。</summary>
+    /// <summary>Wake up the pipeline pump and recheck the executable work. </summary>
     private void Pulse() { if (_wake.CurrentCount == 0) try { _wake.Release(); } catch (SemaphoreFullException) { } }
-    /// <summary>发布供其他线程读取的不可变快照。</summary>
+    /// <summary>Publish an immutable snapshot for other threads to read. </summary>
     private void UpdateSnapshot(bool completed = false) => Volatile.Write(ref _snapshot, new(_revision, _epoch, _gate.Stable, completed, _stopped, _semanticGeneration));
-    /// <summary>创建异步执行延续的完成信号，避免在状态锁内运行调用方。</summary>
+    /// <summary> Create a completion signal for asynchronous execution continuation to avoid running the caller inside a state lock. </summary>
     private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
-    /// <summary>OcrWork：原神自动配音的业务类型。</summary>
+    /// <summary>OcrWork: The business type of automatic dubbing for Genshin Impact. </summary>
     private sealed record OcrWork(ContinuousFrameSnapshot Frame, ContinuousFrameInspection Inspection, long Revision, long Epoch, long QueuedAt);
-    /// <summary>有界取证状态；不通过定时器制造接受证据。</summary>
+    /// <summary>Bounded forensic state; no timer is used to create and accept evidence. </summary>
     private sealed record TextConfirmation(AcceptedText Text, long Revision, long Epoch, long Generation,
         long SourceSequence, TimeSpan LastRequestedAt, int Attempts = 0);
-    /// <summary>AcceptedText：原神自动配音的业务类型。</summary>
+    /// <summary>AcceptedText: Genshin Impact automatic dubbing business type. </summary>
     private sealed record AcceptedText(string? Name, Core.Routing.SpeakerNameStatus Status, string Text);
 }

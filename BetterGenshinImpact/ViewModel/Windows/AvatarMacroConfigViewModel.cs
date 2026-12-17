@@ -18,61 +18,61 @@ using System.Text.Json;
 namespace BetterGenshinImpact.ViewModel.Windows;
 
 /// <summary>
-/// 一键宏配置窗口：按角色编辑 User/avatar_macro.json 中的宏脚本和宏编号
+/// One-click macro configuration window: edit macro scripts and macro numbers in User/avatar_macro.json by role
 /// </summary>
 public partial class AvatarMacroConfigViewModel : ViewModel
 {
     /// <summary>
-    /// 请求关闭窗口，参数为对话框结果
+    /// Request to close the window, the parameter is the dialog box result
     /// </summary>
     public event Action<bool?>? CloseRequested;
 
     /// <summary>
-    /// 一键宏配置文件路径
+    /// One-click macro configuration file path
     /// </summary>
     private readonly string _jsonPath;
 
     /// <summary>
-    /// 全部角色宏，保存时按此顺序写回
+    /// All character macros will be written back in this order when saving.
     /// </summary>
     private readonly List<AvatarMacroItemViewModel> _allAvatars;
 
     /// <summary>
-    /// 按搜索文本过滤后的角色列表
+    /// Role list filtered by search text
     /// </summary>
     public ObservableCollection<AvatarMacroItemViewModel> FilteredAvatars { get; } = [];
 
     /// <summary>
-    /// 宏编号下拉选项，0 表示使用默认战斗宏编号
+    /// Macro number drop-down option, 0 means use the default combat macro number
     /// </summary>
     public List<KeyValuePair<int, string>> MacroPriorityOptions { get; }
 
     /// <summary>
-    /// 角色搜索文本
+    /// Role search text
     /// </summary>
     [ObservableProperty]
     private string _searchText = string.Empty;
 
     /// <summary>
-    /// 当前编辑的角色
+    /// The currently edited role
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelectedAvatar))]
     private AvatarMacroItemViewModel? _selectedAvatar;
 
     /// <summary>
-    /// 当前显示的宏页签索引（0~4 对应宏 1~5）
+    /// Currently displayed macro tab index (0~4 corresponds to macros 1~5)
     /// </summary>
     [ObservableProperty]
     private int _selectedMacroIndex;
 
     /// <summary>
-    /// 是否已选中角色，未选中时隐藏编辑区
+    /// Whether the role is selected or not. Hide the editing area if it is not selected.
     /// </summary>
     public bool HasSelectedAvatar => SelectedAvatar != null;
 
     /// <summary>
-    /// 读取配置文件并创建编辑数据，配置文件格式错误时抛出异常
+    /// Read the configuration file and create editing data. An exception will be thrown when the configuration file format is incorrect.
     /// </summary>
     public AvatarMacroConfigViewModel()
     {
@@ -83,8 +83,8 @@ public partial class AvatarMacroConfigViewModel : ViewModel
         var defaultPriority = ConfigService.Config!.MacroConfig.CombatMacroPriority;
         MacroPriorityOptions =
         [
-            new(0, string.Format(t.Translate("使用默认宏编号（当前为 {0}）"), defaultPriority)),
-            .. Enumerable.Range(1, 5).Select(i => new KeyValuePair<int, string>(i, string.Format(t.Translate("宏 {0}"), i)))
+            new(0, string.Format(t.Translate("Use default macro number (currently {0})"), defaultPriority)),
+            .. Enumerable.Range(1, 5).Select(i => new KeyValuePair<int, string>(i, string.Format(t.Translate("Macro {0}"), i)))
         ];
 
         ApplyFilter();
@@ -92,15 +92,15 @@ public partial class AvatarMacroConfigViewModel : ViewModel
     }
 
     /// <summary>
-    /// 读取用户配置，并补充默认配置中新增的角色（例如版本更新后的新角色）
+    /// Read the user configuration and supplement the new roles in the default configuration (such as new roles after version update)
     /// </summary>
-    /// <param name="jsonPath">用户配置文件路径</param>
+    /// <param name="jsonPath">User profile path</param>
     private static List<AvatarMacroItemViewModel> LoadAvatars(string jsonPath)
     {
         var macros = ReadMacros(jsonPath);
         var names = new HashSet<string>(macros.Select(m => m.Name));
 
-        // 用户配置只在首次使用时从默认配置复制，之后新增的角色需要从默认配置补充
+        // The user configuration is only copied from the default configuration when used for the first time. New roles later need to be supplemented from the default configuration.
         var defaultPath = Global.Absolute("User/avatar_macro_default.json");
         if (File.Exists(defaultPath))
         {
@@ -111,9 +111,9 @@ public partial class AvatarMacroConfigViewModel : ViewModel
     }
 
     /// <summary>
-    /// 反序列化角色宏列表；模型由 System.Text.Json 序列化，这里保持一致
+    /// Deserialize role macro list; model is serialized by System.Text.Json, consistent here
     /// </summary>
-    /// <param name="path">配置文件路径</param>
+    /// <param name="path">Configuration file path</param>
     private static List<AvatarMacro> ReadMacros(string path)
     {
         var json = File.ReadAllText(path);
@@ -133,13 +133,13 @@ public partial class AvatarMacroConfigViewModel : ViewModel
             return;
         }
 
-        // 切换角色时直接定位到该角色实际会执行的宏
+        // When switching roles, directly locate the macro that the role will actually execute.
         var priority = value.MacroPriority > 0 ? value.MacroPriority : ConfigService.Config!.MacroConfig.CombatMacroPriority;
         SelectedMacroIndex = priority is >= 1 and <= 5 ? priority - 1 : 0;
     }
 
     /// <summary>
-    /// 按搜索文本刷新角色列表，并尽量保留当前选中项
+    /// Refresh the character list by search text and try to keep the current selection
     /// </summary>
     private void ApplyFilter()
     {
@@ -152,17 +152,17 @@ public partial class AvatarMacroConfigViewModel : ViewModel
             FilteredAvatars.Add(avatar);
         }
 
-        // Clear 会让列表把选中项置空，这里恢复
+        // Clear will make the list empty the selected item, restore it here
         SelectedAvatar = selected != null && FilteredAvatars.Contains(selected) ? selected : FilteredAvatars.FirstOrDefault();
     }
 
     /// <summary>
-    /// 校验全部宏脚本后写回配置文件；一键宏下次触发时会根据文件修改时间自动重新加载
+    /// Verify all macro scripts and write back the configuration file; the one-click macro will be automatically reloaded according to the file modification time the next time it is triggered.
     /// </summary>
     [RelayCommand]
     private void Save()
     {
-        // 1. 逐个解析非空脚本，收集格式错误
+        // 1. Parse non-empty scripts one by one and collect format errors
         var errors = new List<string>();
         foreach (var avatar in _allAvatars)
         {
@@ -180,18 +180,18 @@ public partial class AvatarMacroConfigViewModel : ViewModel
                 }
                 catch (Exception e)
                 {
-                    errors.Add($"{avatar.Name} - {string.Format(I18nService.Instance.Translate("宏 {0}"), i)}：{e.Message}");
+                errors.Add($"{avatar.Name} - {string.Format(I18nService.Instance.Translate("Macro {0}"), i)}: {e.Message}");
                 }
             }
         }
 
         if (errors.Count > 0)
         {
-            ThemedMessageBox.Error(I18nService.Instance.Translate("以下宏脚本格式有误，请修改后再保存：") + Environment.NewLine + string.Join(Environment.NewLine, errors));
+            ThemedMessageBox.Error(I18nService.Instance.Translate("The format of the following macro script is incorrect, please modify it before saving:") + Environment.NewLine + string.Join(Environment.NewLine, errors));
             return;
         }
 
-        // 2. 写回配置文件
+        // 2. Write back the configuration file
         try
         {
             var macros = _allAvatars.Select(a => a.ToModel()).ToList();
@@ -200,13 +200,13 @@ public partial class AvatarMacroConfigViewModel : ViewModel
         }
         catch (Exception e)
         {
-            ThemedMessageBox.Error(I18nService.Instance.Translate("保存一键宏配置失败：") + e.Message);
+            ThemedMessageBox.Error(I18nService.Instance.Translate("Failed to save one-click macro configuration:") + e.Message);
         }
     }
 
     /// <summary>
-    /// 放弃修改并关闭窗口
-    /// 暂不提示未保存的修改
+    /// Discard changes and close window
+    /// Do not prompt for unsaved changes yet
     /// </summary>
     [RelayCommand]
     private void Cancel()
@@ -215,7 +215,7 @@ public partial class AvatarMacroConfigViewModel : ViewModel
     }
 
     /// <summary>
-    /// 打开一键宏脚本说明文档
+    /// Open the one-click macro script documentation
     /// </summary>
     [RelayCommand]
     private void GoToOneKeyMacroUrl()

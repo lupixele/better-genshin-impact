@@ -1,32 +1,32 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using System;
 
 namespace BetterGenshinImpact.GameTask.QuickTeleport;
 
 /// <summary>
-/// 快速传送配置
+/// Quick transfer configuration
 /// </summary>
 [Serializable]
 public partial class QuickTeleportConfig : ObservableObject
 {
     /// <summary>
-    /// 快速传送是否启用
+    /// Is fast delivery enabled?
     /// </summary>
     [ObservableProperty] private bool _enabled = false;
 
     /// <summary>
-    /// 点击候选列表传送点的间隔时间(ms)
+    /// Interval time between clicks on the candidate list teleport point (ms)
     /// </summary>
     [ObservableProperty] private int _teleportListClickDelay = 200;
 
     /// <summary>
-    /// 等待右侧传送弹出界面的时间(ms)
-    /// 0.24 版本后，这个值可以设置为 0，因为识图时间变久了。0.24 版本前，建议设置为 100
+    /// The time to wait for the transmission pop-up interface on the right (ms)
+    /// After version 0.24, this value can be set to 0 because the image recognition time becomes longer. Before version 0.24, it is recommended to set it to 100
     /// </summary>
     [ObservableProperty] private int _waitTeleportPanelDelay = 50;
 
     /// <summary>
-    /// 使用快捷键传送
+    /// Send using shortcut keys
     /// </summary>
     [ObservableProperty] private bool _hotkeyTpEnabled = false;
 }

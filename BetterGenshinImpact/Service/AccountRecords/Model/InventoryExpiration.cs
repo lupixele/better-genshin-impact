@@ -4,14 +4,14 @@ using Newtonsoft.Json;
 
 namespace BetterGenshinImpact.Service.AccountRecords.Model;
 
-/// <summary>一次库存记录中具有相同到期时间的一批数量。</summary>
+/// <summary>A batch quantity with the same expiry time in an inventory record. </summary>
 public sealed class InventoryExpiration
 {
-    /// <summary>该批数量，必须为正整数。</summary>
+    /// <summary>The batch quantity must be a positive integer. </summary>
     public long Quantity { get; set; }
-    /// <summary>带时区的到期时间，写入时规范化为 UTC；缺省不允许。</summary>
+    /// <summary>Expiration time with time zone, normalized to UTC when written; not allowed by default. </summary>
     public string ExpiresAt { get; set; } = "";
-    /// <summary>经存储层校验后供展示和阈值计算使用的到期时刻。</summary>
+    /// <summary>Expiration time for display and threshold calculation after verification by the storage layer. </summary>
     [JsonIgnore]
     public DateTimeOffset Time => DateTimeOffset.Parse(ExpiresAt, CultureInfo.InvariantCulture);
 }

@@ -1,6 +1,6 @@
 namespace BetterGenshinImpact.ViewModel.Resin;
 
-/// <summary>刷至耗尽时使用补充树脂的确认内容。</summary>
-/// <param name="Title">确认标题。</param>
-/// <param name="Message">确认正文。</param>
+/// <summary> Use the confirmation content to replenish the resin when brushing it out. </summary>
+/// <param name="Title">Confirm title. </param>
+/// <param name="Message">Confirm the text. </param>
 public sealed record ResinConfirmation(string Title, string Message);

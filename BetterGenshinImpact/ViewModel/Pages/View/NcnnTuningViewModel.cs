@@ -7,8 +7,8 @@ using CommunityToolkit.Mvvm.Input;
 namespace BetterGenshinImpact.ViewModel.Pages.View;
 
 /// <summary>
-///     单套 ncnn 调优参数的设置页草稿：持有一份 <see cref="NcnnTuningSettings" /> 副本与一份已保存基线，
-///     提供脏检查与「恢复默认」。三套（检测 / 识别 / YOLO）各自独立实例，互不影响。
+///     Draft settings page for a single set of ncnn tuning parameters: holding a copy of <see cref="NcnnTuningSettings" /> and a saved baseline,
+///     Provides dirty checking and "restore default". The three sets (detection/identification/YOLO) are independent instances and do not affect each other.
 /// </summary>
 public partial class NcnnTuningViewModel : ObservableObject
 {
@@ -27,25 +27,25 @@ public partial class NcnnTuningViewModel : ObservableObject
 
     public string Description { get; }
 
-    /// <summary>可绑定的草稿参数（XAML 直接绑定 <c>DetTuning.Settings.UseFp16Packed</c>）。</summary>
+    /// <summary>Bindable draft parameters (XAML direct binding <c>DetTuning.Settings.UseFp16Packed</c>). </summary>
     public NcnnTuningSettings Settings { get; }
 
     public bool HasChanges => !Settings.Equals(_baseline);
 
-    public string ChangeSummary => HasChanges ? "已修改" : "与已保存一致";
+    public string ChangeSummary => HasChanges ? "Modified" : "Same as saved";
 
-    /// <summary>INT8 只有对应量化模型才真正生效，UI 用该提示避免误导。</summary>
-    public string Int8Hint => "需 int8 量化模型；未量化模型不会因为开启而变快。";
+    /// <summary>INT8 Only the corresponding quantitative model is truly effective. The UI uses this prompt to avoid misleading. </summary>
+    public string Int8Hint => "Requires int8 quantized model; unquantized model will not become faster by enabling it.";
 
-    public string PackingHint => "packing layout 仅在 ARM 等支持打包的平台上带来收益，x86 显卡通常无变化。";
+    public string PackingHint => "Packing layout only brings benefits on platforms that support packaging, such as ARM, and x86 graphics cards usually have no changes.";
 
-    public string PixelInputHint => "像素直输省掉一次 CHW 浮点写入，但要求模型输入为 0–255（自带归一化），默认关闭。";
+    public string PixelInputHint => "Pixel direct input saves a CHW floating point write, but requires the model input to be 0–255 (with built-in normalization), which is turned off by default.";
 
-    /// <summary>恢复本套参数为 ncnn 默认值（不影响其他两套）。</summary>
+    /// <summary>Restore this set of parameters to ncnn default values ​​(does not affect the other two sets). </summary>
     [RelayCommand]
     private void ResetToDefault() => Settings.CopyFrom(NcnnTuningSettings.CreateDefault(_baseline.Threads));
 
-    /// <summary>把当前草稿标记为已保存基线（应用成功后调用）。</summary>
+    /// <summary> Mark the current draft as a saved baseline (called after successful application). </summary>
     public void AcceptBaseline()
     {
         _baseline = Settings.NormalizedCopy();
@@ -53,7 +53,7 @@ public partial class NcnnTuningViewModel : ObservableObject
         OnPropertyChanged(nameof(ChangeSummary));
     }
 
-    /// <summary>用外部值重置草稿与基线（配置重载后调用）。</summary>
+    /// <summary>Reset draft and baseline with external values ​​(called after configuration reload). </summary>
     public void Reload(NcnnTuningSettings baseline)
     {
         _baseline = baseline.NormalizedCopy();
@@ -71,6 +71,6 @@ public partial class NcnnTuningViewModel : ObservableObject
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>任意字段变化（主 ViewModel 据此刷新底部摘要与按钮状态）。</summary>
+    /// <summary>Any field changes (the main ViewModel refreshes the bottom summary and button status accordingly). </summary>
     public event EventHandler? Changed;
 }

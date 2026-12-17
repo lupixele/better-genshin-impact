@@ -1,13 +1,13 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 
 namespace BetterGenshinImpact.GameTask.AutoPathing.Model.Enum;
 
 public class WaypointType(string code, string msg)
 {
-    public static readonly WaypointType Path = new("path", "途径点");
-    public static readonly WaypointType Target = new("target", "目标点");
-    public static readonly WaypointType Teleport = new("teleport", "传送点");
-    public static readonly WaypointType Orientation = new("orientation", "方位点");
+    public static readonly WaypointType Path = new("path", "way point");
+    public static readonly WaypointType Target = new("target", "target point");
+    public static readonly WaypointType Teleport = new("teleport", "Teleport point");
+    public static readonly WaypointType Orientation = new("orientation", "bearing point");
 
     public static IEnumerable<WaypointType> Values
     {

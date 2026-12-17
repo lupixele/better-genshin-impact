@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -22,46 +22,46 @@ public sealed partial class ContinuousVoiceSession(AppSettings settings, ITtsEng
     IAudioArtifactStore artifacts, IAudioPlayer player, IVoiceRoutingService? routing = null,
     ILogger? logger = null) : IContinuousVoiceSession
 {
-    /// <summary>保护会话状态的同步锁。</summary>
+    /// <summary>A synchronization lock that protects session state. </summary>
     private readonly object _gate = new();
-    /// <summary>本轮单调时钟，不受系统时间调整影响。</summary>
+    /// <summary>This round of monotonic clock is not affected by system time adjustment. </summary>
     private readonly Stopwatch _clock = new();
-    /// <summary>全部拥有的工作完成信号。</summary>
+    /// <summary>All owned work completion signals. </summary>
     private readonly TaskCompletionSource _completion = NewSignal();
-    /// <summary>唤醒等待中的管线泵。</summary>
+    /// <summary>Wake up the waiting pipeline pump. </summary>
     private TaskCompletionSource _changed = NewSignal();
-    /// <summary>按顺序投递的事件队列。</summary>
+    /// <summary>An event queue for sequential delivery. </summary>
     private readonly Queue<ContinuousVoiceEvent> _notifications = new();
-    /// <summary>标记正在投递事件，防止重入打乱事件顺序。</summary>
+    /// <summary> marks the event being delivered to prevent re-entry from disrupting the order of events. </summary>
     private bool _notifying;
-    /// <summary>保存 _started, _accepting, _stopping, _completed, _synthesisDone, _backendUnknown 对应的本轮状态或配置，不跨会话复用。</summary>
+    /// <summary>Save the current round status or configuration corresponding to _started, _accepting, _stopping, _completed, _synthesisDone, _backendUnknown and not reuse across sessions. </summary>
     private bool _started, _accepting, _stopping, _completed, _synthesisDone, _backendUnknown;
-    /// <summary>保存 _revision, _epoch, _sequence 对应的本轮状态或配置，不跨会话复用。</summary>
+    /// <summary>Save the current round status or configuration corresponding to _revision, _epoch, _sequence and not reuse across sessions. </summary>
     private long _revision, _epoch, _sequence;
-    /// <summary>已经提交候选的语义代际，覆盖待处理、合成、Ready与已播所有权。</summary>
+    /// <summary> Candidate semantic generations have been submitted, covering pending, composite, Ready and broadcast ownership. </summary>
     private long? _offeredRevision;
-    /// <summary>尚未归还的画面观察租约数量，阻止播放旧版本。</summary>
+    /// <summary>Observe the number of leases for footage that has not yet been returned, preventing older versions from being played. </summary>
     private int _observations;
-    /// <summary>保存 _pending, _synthesizing 对应的本轮状态或配置，不跨会话复用。</summary>
+    /// <summary>Save the current round status or configuration corresponding to _pending, _synthesizing and not reuse across sessions. </summary>
     private ContinuousVoiceWork? _pending, _synthesizing;
-    /// <summary>当前合成候选的取消源。</summary>
+    /// <summary>The cancellation source of the current composition candidate. </summary>
     private CancellationTokenSource? _synthesisCancellation;
-    /// <summary>完整音频或已达到有效PCM水位、等待接替旧句的流。</summary>
+    /// <summary>The complete audio may have reached the effective PCM water level and is waiting to be replaced by the old sentence stream. </summary>
     private ReadyAudio? _ready;
-    /// <summary>当前播放及其完成信号。</summary>
+    /// <summary>The current playback and its completion signal. </summary>
     private Playback? _playing;
-    /// <summary>当前语音的规范身份、正文与对白周期组合。</summary>
+    /// <summary>The canonical identity, text and dialogue cycle combination of the current voice. </summary>
     private DialogueKey? _currentKey;
-    /// <summary>当前身份是否已经开始播放，防止重复朗读。</summary>
+    /// <summary>Whether the current identity has started playing to prevent repeated reading. </summary>
     private bool _currentPlayed;
-    /// <summary>最近一次业务错误代码。</summary>
+    /// <summary>The latest business error code. </summary>
     private VoiceErrorCode? _error;
-    /// <summary>最近一次业务错误详情。</summary>
+    /// <summary>Details of the latest business error. </summary>
     private string? _errorDetail;
 
-    /// <summary>按发生顺序发布的业务事件。</summary>
+    /// <summary>Business events published in order of occurrence. </summary>
     public event Action<ContinuousVoiceEvent>? Event;
-    /// <summary>读取当前不可变状态快照。</summary>
+    /// <summary>Read the current immutable state snapshot. </summary>
     public ContinuousVoiceSnapshot Snapshot
     {
         get
@@ -71,7 +71,7 @@ public sealed partial class ContinuousVoiceSession(AppSettings settings, ITtsEng
         }
     }
 
-    /// <summary>启动当前单轮管线；重复调用沿用既有启动任务。</summary>
+    /// <summary>Start the current single-round pipeline; repeated calls will use the existing startup task. </summary>
     public Task StartAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -87,7 +87,7 @@ public sealed partial class ContinuousVoiceSession(AppSettings settings, ITtsEng
         return Task.CompletedTask;
     }
 
-    /// <summary>递增语义代际并丢弃尚未播放的旧内容。</summary>
+    /// <summary> Increment the semantic generation and discard old content that has not been played yet. </summary>
     public void Invalidate(long revision)
     {
         lock (_gate)
@@ -98,7 +98,7 @@ public sealed partial class ContinuousVoiceSession(AppSettings settings, ITtsEng
         }
     }
 
-    /// <summary>在状态锁内发布新的语义代际。</summary>
+    /// <summary>Publish a new semantic generation within the state lock. </summary>
     private void InvalidateCore(long revision)
     {
         if (revision <= _revision) throw new ArgumentOutOfRangeException(nameof(revision), "Revision must increase.");
@@ -109,7 +109,7 @@ public sealed partial class ContinuousVoiceSession(AppSettings settings, ITtsEng
         Pulse();
     }
 
-    /// <summary>只接受当前版本与周期中尚未提交的对白候选。</summary>
+    /// <summary>Only accept dialogue candidates that have not yet been submitted in the current version and cycle. </summary>
     public void Offer(ContinuousDialogueCandidate candidate)
     {
         ArgumentNullException.ThrowIfNull(candidate);
@@ -130,7 +130,7 @@ public sealed partial class ContinuousVoiceSession(AppSettings settings, ITtsEng
         }
     }
 
-    /// <summary>离开对白时切换周期，停止播放并等待其实际退出。</summary>
+    /// <summary> Switch cycles when leaving dialogue, stop playback and wait for it to actually exit. </summary>
     public Task LeaveDialogueAsync(long revision)
     {
         lock (_gate)
@@ -148,7 +148,7 @@ public sealed partial class ContinuousVoiceSession(AppSettings settings, ITtsEng
         }
     }
 
-    /// <summary>取得观察租约，在画面版本判定之前阻止新播放。</summary>
+    /// <summary> Obtain the observation lease and prevent new playback until the screen version is determined. </summary>
     public IDisposable BeginObservation()
     {
         lock (_gate)
@@ -160,13 +160,13 @@ public sealed partial class ContinuousVoiceSession(AppSettings settings, ITtsEng
         }
     }
 
-    /// <summary>归还观察租约并重新唤醒播放。</summary>
+    /// <summary>Return the observation lease and reawaken playback. </summary>
     private void EndObservation()
     {
         lock (_gate) { _observations--; Pulse(); }
     }
 
-    /// <summary>关闭输入后自然排空最新有效候选与播放。</summary>
+    /// <summary>After closing the input, the latest valid candidates will be automatically emptied and played. </summary>
     public Task CompleteAsync(CancellationToken cancellationToken = default)
     {
         lock (_gate)
@@ -182,7 +182,7 @@ public sealed partial class ContinuousVoiceSession(AppSettings settings, ITtsEng
         }
     }
 
-    /// <summary>拒绝后续工作、取消未播内容，并等待已拥有的任务排空。</summary>
+    /// <summary>Reject follow-up work, cancel unbroadcast content, and wait for existing tasks to be cleared. </summary>
     public Task StopAsync(CancellationToken cancellationToken = default)
     {
         lock (_gate)
@@ -200,14 +200,14 @@ public sealed partial class ContinuousVoiceSession(AppSettings settings, ITtsEng
         }
     }
 
-    /// <summary>异步排空拥有的任务，再释放本轮资源。</summary>
+    /// <summary>Asynchronously empty all tasks and then release resources in this round. </summary>
     public async ValueTask DisposeAsync() => await StopAsync().ConfigureAwait(false);
 
-    /// <summary>可取消调用方等待，但不放弃实际任务所有权。</summary>
+    /// <summary>cancels the caller's wait without relinquishing actual task ownership. </summary>
     private Task WaitForCompletion(CancellationToken token) => token.CanBeCanceled
         ? _completion.Task.WaitAsync(token) : _completion.Task;
 
-    /// <summary>观察两个管线泵完成并发布终态。</summary>
+    /// <summary>Observe the completion of the two pipeline pumps and release the final state. </summary>
     private async Task FinishAsync(Task synthesis, Task playback)
     {
         try
@@ -219,7 +219,7 @@ public sealed partial class ContinuousVoiceSession(AppSettings settings, ITtsEng
         catch (Exception exception) { _completion.TrySetException(exception); }
     }
 
-    /// <summary>丢弃待合成和已就绪但尚未播放的旧候选。</summary>
+    /// <summary>Discard old candidates that are pending composition and are ready but not yet played. </summary>
     private void DiscardUnplayed(string reason)
     {
         var pending = _pending; var ready = _ready;
@@ -230,26 +230,26 @@ public sealed partial class ContinuousVoiceSession(AppSettings settings, ITtsEng
         if (ready is not null) Emit(ContinuousVoiceEventKind.Discarded, ready.Work, reason);
     }
 
-    /// <summary>判断候选是否仍属于当前语义代际和对白周期。</summary>
+    /// <summary> Determine whether the candidate still belongs to the current semantic generation and dialogue cycle. </summary>
     private bool IsCurrent(ContinuousDialogueCandidate candidate) => !_stopping
         && candidate.Generation == _revision && candidate.Epoch == _epoch;
-    /// <summary>同时检查取消、语义代际与对白周期。</summary>
+    /// <summary>Also examines cancellation, semantic generation, and dialogue cycles. </summary>
     private void CheckCurrent(ContinuousVoiceWork work, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         if (!IsCurrent(work.Candidate)) throw new OperationCanceledException(token);
     }
-    /// <summary>拒绝尚未启动的单轮会话操作。</summary>
+    /// <summary>Reject single-round session operations that have not yet been started. </summary>
     private void RequireStarted()
     {
         if (!_started) throw new InvalidOperationException("Start the session first.");
     }
-    /// <summary>创建异步执行延续的完成信号，避免在状态锁内运行调用方。</summary>
+    /// <summary> Create a completion signal for asynchronous execution continuation to avoid running the caller inside a state lock. </summary>
     private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
-    /// <summary>唤醒管线泵重新检查可执行工作。</summary>
+    /// <summary>Wake up the pipeline pump and recheck the executable work. </summary>
     private void Pulse() { var old = _changed; _changed = NewSignal(); old.TrySetResult(); }
 
-    /// <summary>请求取消并记录回调异常，仍然继续排空所有权。</summary>
+    /// <summary>The request is canceled and the callback exception is logged, but ownership continues to be emptied. </summary>
     private void CancelSafely(CancellationTokenSource? cancellation)
     {
         try { cancellation?.Cancel(); }
@@ -285,33 +285,33 @@ public sealed partial class ContinuousVoiceSession(AppSettings settings, ITtsEng
         finally { _notifying = false; }
     }
 
-    /// <summary>ObservationLease：原神自动配音的业务类型。</summary>
+    /// <summary>ObservationLease: Genshin Impact automatic dubbing business type. </summary>
     private sealed class ObservationLease(ContinuousVoiceSession session) : IDisposable
     {
-        /// <summary>当前持有的会话引用。</summary>
+        /// <summary>The session reference currently held. </summary>
         private ContinuousVoiceSession? _session = session;
-        /// <summary>释放本实例拥有的本地资源。</summary>
+        /// <summary>Release local resources owned by this instance. </summary>
         public void Dispose() => Interlocked.Exchange(ref _session, null)?.EndObservation();
     }
-    /// <summary>DialogueKey：原神自动配音的业务类型。</summary>
+    /// <summary>DialogueKey: Genshin Impact’s automatic dubbing business type. </summary>
     private sealed record DialogueKey(long Epoch, long Occurrence, ContinuousVoiceIdentity Identity, string Text,
         string GptWeights, string SovitsWeights, string References, TtsProviderSettings? Provider, string? Emotion);
-    /// <summary>ReadyAudio：原神自动配音的业务类型。</summary>
+    /// <summary>ReadyAudio: Genshin Impact’s automatic dubbing business type. </summary>
     private sealed record ReadyAudio(ContinuousVoiceWork Work, DialogueKey Key, byte[] Bytes, StreamingPcmAudio? Stream = null);
-    /// <summary>Playback：原神自动配音的业务类型。</summary>
+    /// <summary>Playback: Genshin Impact’s automatic dubbing business type. </summary>
     private sealed class Playback(ContinuousVoiceWork work, DialogueKey key, StreamingPcmAudio? stream = null)
     {
-        /// <summary>由Ready转交的播放引用，不与候选取消令牌绑定。</summary>
+        /// <summary>The playback reference handed over by Ready is not bound to the candidate cancellation token. </summary>
         public StreamingPcmAudio? Stream { get; } = stream;
-        /// <summary>Work：当前业务对象的配置、身份或状态值。</summary>
+        /// <summary>Work: The configuration, identity, or status value of the current business object. </summary>
         public ContinuousVoiceWork Work { get; } = work;
-        /// <summary>Key：当前业务对象的配置、身份或状态值。</summary>
+        /// <summary>Key: Configuration, identity or status value of the current business object. </summary>
         public DialogueKey Key { get; } = key;
-        /// <summary>Cancellation：当前业务对象的配置、身份或状态值。</summary>
+        /// <summary>Cancellation: The configuration, identity, or status value of the current business object. </summary>
         public CancellationTokenSource Cancellation { get; } = new();
-        /// <summary>Completion：当前业务对象的配置、身份或状态值。</summary>
+        /// <summary>Completion: The configuration, identity, or status value of the current business object. </summary>
         public TaskCompletionSource Completion { get; } = NewSignal();
-        /// <summary>StopRequested：当前业务对象的配置、身份或状态值。</summary>
+        /// <summary>StopRequested: The configuration, identity, or status value of the current business object. </summary>
         public bool StopRequested { get; set; }
     }
 }

@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -8,10 +8,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using BetterGenshinImpact.GameTask.QuestVoice.Core.Tts;
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Tts;
-/// <summary>AudioArtifactStore：原神自动配音的业务类型。</summary>
+/// <summary>AudioArtifactStore: Genshin Impact’s automatic dubbing business type. </summary>
 public sealed class AudioArtifactStore : IAudioArtifactStore
 {
-    /// <summary>将完整音频先写临时文件，再原子移动到本轮目录。</summary>
+    /// <summary>Write the complete audio to a temporary file first, and then atomically move it to the current round directory. </summary>
     public async Task<string> SaveAsync(string directory, byte[] wav, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -27,7 +27,7 @@ public sealed class AudioArtifactStore : IAudioArtifactStore
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            throw new VoiceException(VoiceErrorCode.SaveFailed, $"无法保存音频：{path}；{exception.Message}", false, exception);
+            throw new VoiceException(VoiceErrorCode.SaveFailed, $"Unable to save audio: {path}; {exception.Message}", false, exception);
         }
         finally
         {

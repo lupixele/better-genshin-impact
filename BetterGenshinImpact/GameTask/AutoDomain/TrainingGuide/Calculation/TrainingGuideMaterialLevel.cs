@@ -1,8 +1,8 @@
 namespace BetterGenshinImpact.GameTask.AutoDomain.TrainingGuide;
 
 /// <summary>
-/// 一个材料家族中某一级材料的库存、需求和单次秘境预计掉落。
-/// 等级列表必须按从低到高的顺序传给计算器。
+/// The inventory, demand, and expected drop of a single secret realm for a certain level of material in a material family.
+/// The rank list must be passed to the calculator in order from lowest to highest.
 /// </summary>
 public sealed record TrainingGuideMaterialLevel(
     string Name,

@@ -14,10 +14,10 @@ using BetterGenshinImpact.GameTask.QuestVoice.Features.Tts;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>远程服务器资源语义和独立后端错误传播。</summary>
+/// <summary>Remote server resource semantics and independent backend error propagation. </summary>
 public sealed class RemoteTtsProviderTests
 {
-    /// <summary>反向代理子路径和服务器文件名均应原样进入 api_v2 请求。</summary>
+    /// <summary>Both the reverse proxy subpath and server filename should be entered unchanged into api_v2 requests. </summary>
     [Fact]
     public async Task RemoteGptUsesServerPathsAndPreservesProxyPrefix()
     {
@@ -41,7 +41,7 @@ public sealed class RemoteTtsProviderTests
         Assert.Equal(32000, result.SampleRate);
     }
 
-    /// <summary>远程映射支持 Linux、Windows 服务器路径，不能本地 resolve 或本地检查。</summary>
+    /// <summary>Remote mapping supports Linux and Windows server paths and cannot be resolved or checked locally. </summary>
     [Fact]
     public async Task RemoteRoutingPreservesServerAssets()
     {
@@ -61,7 +61,7 @@ public sealed class RemoteTtsProviderTests
         Assert.Equal("references/ganyu.wav", result.Voice.References[0].Path);
     }
 
-    /// <summary>错误代码不能替代 Provider 明确的远端状态判断。</summary>
+    /// <summary>Error codes cannot replace the Provider's explicit remote status determination. </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -77,10 +77,10 @@ public sealed class RemoteTtsProviderTests
         Assert.Equal(backendUnknown, fixture.Session.Snapshot.BackendUnknown);
     }
 
-    /// <summary>只替代 HTTP 传输，所有切权/合成逻辑仍运行生产代码。</summary>
+    /// <summary>Only replaces the HTTP transport, all cutting/compositing logic still runs production code. </summary>
     private sealed class Handler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> send) : HttpMessageHandler
     {
-        /// <summary>返回受控协议响应。</summary>
+        /// <summary> Returns a controlled protocol response. </summary>
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage message, CancellationToken token) => send(message, token);
     }
 }

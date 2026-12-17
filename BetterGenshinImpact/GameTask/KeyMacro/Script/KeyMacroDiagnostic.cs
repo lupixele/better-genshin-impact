@@ -1,38 +1,38 @@
 namespace BetterGenshinImpact.GameTask.KeyMacro.Script;
 
 /// <summary>
-/// 诊断级别
+/// diagnostic level
 /// </summary>
 public enum KeyMacroDiagnosticSeverity
 {
     /// <summary>
-    /// 错误：对应的指令不会执行
+    /// Error: The corresponding command will not be executed
     /// </summary>
     Error,
 
     /// <summary>
-    /// 警告：可以执行，但可能不符合预期
+    /// Warning: Works but may not behave as expected
     /// </summary>
     Warning
 }
 
 /// <summary>
-/// 解析时发现的一个问题
+/// A problem discovered during parsing
 /// </summary>
-/// <param name="Severity">级别</param>
-/// <param name="Line">行号，从 1 开始；0 表示针对整个脚本</param>
-/// <param name="Column">行内起始列，从 0 开始</param>
-/// <param name="Length">行内长度，0 表示整行</param>
-/// <param name="Message">提示文字</param>
+/// <param name="Severity">Level</param>
+/// <param name="Line">Line number, starting from 1; 0 means for the entire script </param>
+/// <param name="Column">Starting column in the row, starting from 0</param>
+/// <param name="Length">Length within the line, 0 means the entire line </param>
+/// <param name="Message">Prompt text</param>
 public sealed record KeyMacroDiagnostic(KeyMacroDiagnosticSeverity Severity, int Line, int Column, int Length, string Message)
 {
     /// <summary>
-    /// 是否为错误
+    /// Is it an error
     /// </summary>
     public bool IsError => Severity == KeyMacroDiagnosticSeverity.Error;
 
     /// <summary>
-    /// 带行号的展示文字
+    /// Display text with line numbers
     /// </summary>
-    public string DisplayText => Line > 0 ? $"第 {Line} 行：{Message}" : Message;
+    public string DisplayText => Line > 0 ? $"Row {Line}: {Message}" : Message;
 }

@@ -27,13 +27,13 @@
     </b:Interaction.Triggers>
 
     <UserControl.Resources>
-        <!-- ContextMenu 位于独立可视树，必须通过 Freezable 代理稳定访问页面 ViewModel。 -->
+        <!-- ContextMenu is located in an independent visual tree and must have stable access to the page ViewModel through the Freezable proxy. -->
         <behavior:BindingProxy x:Key="PageBindingProxy" Data="{Binding}" />
         <converters:MultiValueArrayConverter x:Key="MultiValueArrayConverter" />
 
         <!--
-            “添加独立任务”子菜单的菜单项。叶子项执行 AddSoloTaskCommand，参数为 [目标节点, 任务类型]；
-            目标节点取自父菜单项的 Tag，两处右键菜单因此共用同一个样式。分隔项显示为分隔线，不可点击、不可聚焦。
+            Menu item for the "Add Standalone Task" submenu. The leaf item executes AddSoloTaskCommand, and the parameters are [target node, task type];
+            The target node is taken from the Tag of the parent menu item, so the two right-click menus share the same style. The separated items are displayed as dividing lines and are not clickable or focusable.
         -->
         <Style x:Key="SoloTaskMenuItemStyle"
                BasedOn="{StaticResource {x:Type MenuItem}}"
@@ -71,7 +71,7 @@
             <Setter Property="CornerRadius" Value="8" />
         </Style>
 
-        <!-- 工具栏纯图标按钮：统一尺寸与透明外观，禁用时仍显示说明。 -->
+        <!-- Toolbar icon-only button: unified size and transparent appearance, description still displayed when disabled. -->
         <Style x:Key="ToolbarIconButtonStyle"
                BasedOn="{StaticResource {x:Type ui:Button}}"
                TargetType="ui:Button">
@@ -86,7 +86,7 @@
             <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
         </Style>
 
-        <!-- 工具栏带文字按钮：常用操作同时显示图标与文字，降低识别成本。 -->
+        <!-- Toolbar with text buttons: Commonly used operations display icons and text at the same time, reducing recognition costs. -->
         <Style x:Key="ToolbarTextButtonStyle"
                BasedOn="{StaticResource {x:Type ui:Button}}"
                TargetType="ui:Button">
@@ -99,7 +99,7 @@
             <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
         </Style>
 
-        <!-- 工具栏按钮分组之间的竖向分隔线。 -->
+        <!-- Vertical separator between groups of toolbar buttons. -->
         <Style x:Key="ToolbarDividerStyle" TargetType="Border">
             <Setter Property="Width" Value="1" />
             <Setter Property="Height" Value="18" />
@@ -108,7 +108,7 @@
             <Setter Property="Background" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
         </Style>
 
-        <!-- 任务树名称后的小标签（执行次数、路线 CD、资源更新、设置方案）共用的胶囊外观。 -->
+        <!-- A common capsule appearance for the small labels after the task tree name (number of executions, route CD, resource updates, setup plan). -->
         <Style x:Key="TreeBadgeStyle" TargetType="Border">
             <Setter Property="Margin" Value="8,0,0,0" />
             <Setter Property="Padding" Value="6,1" />
@@ -118,50 +118,50 @@
         </Style>
 
         <!--
-            工具栏与空状态“添加”按钮共用的弹出菜单，目标节点为工具栏插入位置：
-            选中分组时添加到组内末尾，选中任务时添加到其后，未选中时添加到计划末尾。
-            x:Shared=False 让每个按钮各持一份菜单实例，避免同一菜单挂到两个按钮上。
+            The pop-up menu shared by the toolbar and the empty state "Add" button, the target node is the toolbar insertion position:
+            When the group is selected, it is added to the end of the group, when the task is selected, it is added to the end, and when it is not selected, it is added to the end of the plan.
+            x:Shared=False allows each button to hold a menu instance to prevent the same menu from being hung on two buttons.
         -->
         <ContextMenu x:Key="AddTaskFlyout" x:Shared="False">
-            <ui:MenuItem Header="分组…"
+            <ui:MenuItem Header="Group…"
                          Command="{Binding Data.ViewModel.AddGroupCommand, Source={StaticResource PageBindingProxy}}"
                          CommandParameter="{Binding Data.ViewModel.InsertTargetNode, Source={StaticResource PageBindingProxy}, Mode=OneWay}"
                          Icon="{ui:SymbolIcon Folder24}" />
-            <!-- Tag 记录目标节点，子菜单项从父菜单项读取它作为命令参数的第一项。 -->
-            <ui:MenuItem Header="独立任务"
+            <!-- Tag records the target node, and the submenu item reads it from the parent menu item as the first item of the command parameter. -->
+            <ui:MenuItem Header="Independent Tasks"
                          Icon="{ui:SymbolIcon Apps24}"
                          ItemContainerStyle="{StaticResource SoloTaskMenuItemStyle}"
                          ItemsSource="{Binding Data.ViewModel.SoloTaskMenu, Source={StaticResource PageBindingProxy}, Mode=OneWay}"
                          Tag="{Binding Data.ViewModel.InsertTargetNode, Source={StaticResource PageBindingProxy}, Mode=OneWay}" />
             <Separator />
-            <ui:MenuItem Header="地图追踪任务…"
+            <ui:MenuItem Header="Map tracking mission…"
                          Command="{Binding Data.ViewModel.AddPathingTaskCommand, Source={StaticResource PageBindingProxy}}"
                          CommandParameter="{Binding Data.ViewModel.InsertTargetNode, Source={StaticResource PageBindingProxy}, Mode=OneWay}"
                          Icon="{ui:SymbolIcon Map24}" />
-            <ui:MenuItem Header="JS 脚本任务…"
+            <ui:MenuItem Header="JS script task…"
                          Command="{Binding Data.ViewModel.AddJavascriptTaskCommand, Source={StaticResource PageBindingProxy}}"
                          CommandParameter="{Binding Data.ViewModel.InsertTargetNode, Source={StaticResource PageBindingProxy}, Mode=OneWay}"
                          Icon="{ui:SymbolIcon Code24}" />
-            <ui:MenuItem Header="录制回放任务…"
+            <ui:MenuItem Header="Record playback task…"
                          Command="{Binding Data.ViewModel.AddKeyMouseTaskCommand, Source={StaticResource PageBindingProxy}}"
                          CommandParameter="{Binding Data.ViewModel.InsertTargetNode, Source={StaticResource PageBindingProxy}, Mode=OneWay}"
                          Icon="{ui:SymbolIcon Record24}" />
-            <ui:MenuItem Header="Shell 任务…"
+            <ui:MenuItem Header="Shell tasks…"
                          Command="{Binding Data.ViewModel.AddShellTaskCommand, Source={StaticResource PageBindingProxy}}"
                          CommandParameter="{Binding Data.ViewModel.InsertTargetNode, Source={StaticResource PageBindingProxy}, Mode=OneWay}"
                          Icon="{ui:SymbolIcon WindowConsole20}" />
-            <ui:MenuItem Header="进程内 C# 任务…"
+            <ui:MenuItem Header="In-process C# tasks…"
                          Command="{Binding Data.ViewModel.AddCSharpTaskCommand, Source={StaticResource PageBindingProxy}}"
                          CommandParameter="{Binding Data.ViewModel.InsertTargetNode, Source={StaticResource PageBindingProxy}, Mode=OneWay}"
                          Icon="{ui:SymbolIcon CodeBlock24}" />
             <Separator />
-            <ui:MenuItem Header="引用已有任务计划…"
+            <ui:MenuItem Header="Reference an existing task plan..."
                          Command="{Binding Data.ViewModel.AddPlanReferenceCommand, Source={StaticResource PageBindingProxy}}"
                          CommandParameter="{Binding Data.ViewModel.InsertTargetNode, Source={StaticResource PageBindingProxy}, Mode=OneWay}"
                          Icon="{ui:SymbolIcon Link24}" />
         </ContextMenu>
 
-        <!-- 计划列表不能使用系统默认高亮色，否则深色主题下会出现过亮蓝底。 -->
+        <!-- The plan list cannot use the system default highlight color, otherwise the bright blue background will appear under the dark theme. -->
         <Style x:Key="PlanListBoxItemStyle" TargetType="ListBoxItem">
             <Setter Property="Margin" Value="0,0,0,4" />
             <Setter Property="Padding" Value="12,10" />
@@ -223,8 +223,8 @@
         </Style>
 
         <!--
-        TreeViewItem 的系统模板会在深色主题下使用白色选中背景，并压缩嵌套项的内容宽度。
-        自定义模板让所有层级共用右边界，只有名称列随树深度缩进。
+        The system template for TreeViewItem uses a white selection background in dark themes and compresses the content width of nested items.
+        Customize the template so that all levels share the right margin, and only the name column is indented with the depth of the tree.
         -->
         <Style x:Key="TaskTreeViewItemStyle" TargetType="TreeViewItem">
             <Setter Property="Margin" Value="0,1,0,1" />
@@ -366,76 +366,76 @@
                     CornerRadius="4">
                 <Border.ContextMenu>
                     <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                        <ui:MenuItem Header="编辑配置…"
+                        <ui:MenuItem Header="Edit configuration…"
                                      Command="{Binding Data.ViewModel.EditNodeConfigurationCommand, Source={StaticResource PageBindingProxy}}"
                                      CommandParameter="{Binding}"
                                      Icon="{ui:SymbolIcon Edit24}"
                                      InputGestureText="F2" />
-                        <ui:MenuItem Header="共享设置…"
+                        <ui:MenuItem Header="Sharing settings…"
                                      Command="{Binding Data.ViewModel.EditNodeSharedSettingsCommand, Source={StaticResource PageBindingProxy}}"
                                      CommandParameter="{Binding}"
                                      Icon="{ui:SymbolIcon Settings24}" />
                         <Separator />
-                        <ui:MenuItem Header="添加分组"
+                        <ui:MenuItem Header="Add group"
                                      Command="{Binding Data.ViewModel.AddGroupCommand, Source={StaticResource PageBindingProxy}}"
                                      CommandParameter="{Binding}"
                                      Icon="{ui:SymbolIcon Folder24}" />
-                        <!-- Tag 记录目标节点，子菜单项从父菜单项读取它作为命令参数的第一项。 -->
-                        <ui:MenuItem Header="添加独立任务"
+                        <!-- Tag records the target node, and the submenu item reads it from the parent menu item as the first item of the command parameter. -->
+                        <ui:MenuItem Header="Add independent tasks"
                                      Icon="{ui:SymbolIcon Apps24}"
                                      ItemContainerStyle="{StaticResource SoloTaskMenuItemStyle}"
                                      ItemsSource="{Binding Data.ViewModel.SoloTaskMenu, Source={StaticResource PageBindingProxy}}"
                                      Tag="{Binding}" />
-                        <ui:MenuItem Header="添加地图追踪任务"
+                        <ui:MenuItem Header="Add Map Tracking Task"
                                      Command="{Binding Data.ViewModel.AddPathingTaskCommand, Source={StaticResource PageBindingProxy}}"
                                      CommandParameter="{Binding}"
                                      Icon="{ui:SymbolIcon Map24}" />
-                        <ui:MenuItem Header="添加 JS 脚本任务"
+                        <ui:MenuItem Header="Add JS script task"
                                      Command="{Binding Data.ViewModel.AddJavascriptTaskCommand, Source={StaticResource PageBindingProxy}}"
                                      CommandParameter="{Binding}"
                                      Icon="{ui:SymbolIcon Code24}" />
-                        <ui:MenuItem Header="添加录制回放任务"
+                        <ui:MenuItem Header="Add recording and playback tasks"
                                      Command="{Binding Data.ViewModel.AddKeyMouseTaskCommand, Source={StaticResource PageBindingProxy}}"
                                      CommandParameter="{Binding}"
                                      Icon="{ui:SymbolIcon Record24}" />
-                        <ui:MenuItem Header="添加 Shell 任务"
+                        <ui:MenuItem Header="Add shell task"
                                      Command="{Binding Data.ViewModel.AddShellTaskCommand, Source={StaticResource PageBindingProxy}}"
                                      CommandParameter="{Binding}"
                                      Icon="{ui:SymbolIcon WindowConsole20}" />
-                        <ui:MenuItem Header="添加进程内 C# 任务"
+                        <ui:MenuItem Header="Add an in-process C# task"
                                      Command="{Binding Data.ViewModel.AddCSharpTaskCommand, Source={StaticResource PageBindingProxy}}"
                                      CommandParameter="{Binding}"
                                      Icon="{ui:SymbolIcon CodeBlock24}" />
-                        <ui:MenuItem Header="引用已有任务计划…"
+                        <ui:MenuItem Header="Reference an existing task plan..."
                                      Command="{Binding Data.ViewModel.AddPlanReferenceCommand, Source={StaticResource PageBindingProxy}}"
                                      CommandParameter="{Binding}"
                                      Icon="{ui:SymbolIcon Link24}" />
                         <Separator />
-                        <ui:MenuItem Header="复制子树"
+                        <ui:MenuItem Header="copy subtree"
                                      Command="{Binding CopyCommand}"
                                      Icon="{ui:SymbolIcon Copy24}"
                                      InputGestureText="Ctrl+C" />
-                        <ui:MenuItem Header="粘贴"
+                        <ui:MenuItem Header="Paste"
                                      Command="{Binding Data.ViewModel.PasteCommand, Source={StaticResource PageBindingProxy}}"
                                      CommandParameter="{Binding}"
                                      Icon="{ui:SymbolIcon ClipboardPaste24}"
                                      InputGestureText="Ctrl+V"
                                      IsEnabled="{Binding Data.ViewModel.CanPaste, Source={StaticResource PageBindingProxy}}" />
-                        <ui:MenuItem Header="删除"
+                        <ui:MenuItem Header="Delete"
                                      Command="{Binding DeleteCommand}"
                                      Icon="{ui:SymbolIcon Delete24}"
                                      InputGestureText="Delete"
                                      IsEnabled="{Binding IsRoot, Converter={StaticResource InverseBooleanConverter}}" />
                         <Separator />
-                        <ui:MenuItem Header="撤销上次编辑"
+                        <ui:MenuItem Header="Undo last edit"
                                      Command="{Binding Data.ViewModel.SelectedDocument.UndoCommand, Source={StaticResource PageBindingProxy}}"
                                      Icon="{ui:SymbolIcon ArrowUndo24}"
                                      InputGestureText="Ctrl+Z" />
-                        <ui:MenuItem Header="启用全部子任务"
+                        <ui:MenuItem Header="Enable all subtasks"
                                      Command="{Binding EnableAllChildrenCommand}"
                                      Icon="{ui:SymbolIcon CheckmarkCircle24}"
                                      IsEnabled="{Binding HasChildren}" />
-                        <ui:MenuItem Header="更新此任务资源…"
+                        <ui:MenuItem Header="Update this task resource…"
                                      Command="{Binding Data.ViewModel.Session.UpdateResourceVersionCommand, Source={StaticResource PageBindingProxy}, Mode=OneWay}"
                                      CommandParameter="{Binding}"
                                      Icon="{ui:SymbolIcon ArrowDownload24}"
@@ -457,7 +457,7 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <!-- 类型图标：分组与引用使用强调色，叶子任务使用次要色，悬停显示类型名称。 -->
+                        <!-- Type icons: Use accent colors for groups and references, use secondary colors for leaf tasks, and display the type name on hover. -->
                         <ui:SymbolIcon x:Name="TypeIconElement"
                                        Margin="0,0,8,0"
                                        VerticalAlignment="Center"
@@ -471,16 +471,16 @@
                                    Text="{Binding Name, Mode=OneWay}"
                                    TextTrimming="CharacterEllipsis"
                                    ToolTip="{Binding Name, Mode=OneWay}" />
-                        <!-- 分组执行多次时显示次数，执行一次时隐藏。 -->
+                        <!-- The number of times is displayed when the grouping is executed multiple times, and hidden when the grouping is executed once. -->
                         <Border Grid.Column="2"
                                 Style="{StaticResource TreeBadgeStyle}"
-                                ToolTip="分组整体重复执行的次数"
+                                ToolTip="The number of times the group is repeated as a whole"
                                 Visibility="{Binding HasRepeatBadge, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <TextBlock FontSize="11"
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                        Text="{Binding RepeatBadgeText, Mode=OneWay}" />
                         </Border>
-                        <!-- 路线 CD 标记：CD 中显示剩余时间，分组显示汇总；未识别刷新规则用提示色，悬停查看规则与时间。 -->
+                        <!-- Route CD mark: The remaining time is displayed in the CD, and the summary is displayed in groups; if the refresh rule is not recognized, use a prompt color, hover to view the rule and time. -->
                         <Border Grid.Column="3"
                                 Style="{StaticResource TreeBadgeStyle}"
                                 ToolTip="{Binding CooldownToolTip, Mode=OneWay}"
@@ -498,7 +498,7 @@
                                 </TextBlock.Style>
                             </TextBlock>
                         </Border>
-                        <!-- 资源更新或读取错误标记：带图标的提示色胶囊，悬停查看原因。 -->
+                        <!-- Resource update or read error mark: prompt color capsule with icon, hover to view the reason. -->
                         <Border Grid.Column="4"
                                 Style="{StaticResource TreeBadgeStyle}"
                                 Visibility="{Binding HasResourceNotice, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"
@@ -515,7 +515,7 @@
                                            Foreground="{DynamicResource SystemFillColorCautionBrush}" />
                             </StackPanel>
                         </Border>
-                        <!-- 共享设置标记：方案名与本节点覆盖数量，悬停列出覆盖的设置项。 -->
+                        <!-- Shared setting mark: The plan name and the number of coverages of this node. Hover to list the covered setting items. -->
                         <StackPanel Grid.Column="5" Margin="8,0,0,0" Orientation="Horizontal" VerticalAlignment="Center"
                                     ToolTip="{Binding SharedSettingsToolTip, Mode=OneWay}"
                                     Visibility="{Binding HasSharedSettingsBadge, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -551,16 +551,16 @@
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                Text="{Binding TypeDisplayName, Mode=OneWay}"
                                TextTrimming="CharacterEllipsis" />
-                    <!-- 启用开关使用 Fluent Switch 样式；父级关闭时子节点开关仍保留自身选择，仅整行弱化显示。 -->
+                    <!-- The enable switch uses the Fluent Switch style; when the parent is closed, the child node switch still retains its own selection, and only the entire row is weakened. -->
                     <ui:ToggleSwitch Grid.Column="2"
                                      HorizontalAlignment="Center"
                                      VerticalAlignment="Center"
                                      IsChecked="{Binding IsEnabled, Mode=TwoWay}"
-                                     ToolTip="关闭父组不会改写子任务的选择" />
+                                     ToolTip="Closing the parent group does not override the selection of subtasks" />
                 </Grid>
             </Border>
             <HierarchicalDataTemplate.Triggers>
-                <!-- 分组与引用加粗并使用强调色图标，与叶子任务形成层级区分。 -->
+                <!-- Groups and references are bolded and use accent color icons to form a hierarchical distinction from leaf tasks. -->
                 <DataTrigger Binding="{Binding IsLeaf, Mode=OneWay}" Value="False">
                     <Setter TargetName="NodeNameText" Property="FontWeight" Value="SemiBold" />
                     <Setter TargetName="TypeIconElement" Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
@@ -569,7 +569,7 @@
                     <Setter TargetName="NodeRow" Property="Opacity" Value="0.52" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsDisabledByParent}" Value="True">
-                    <Setter TargetName="NodeRow" Property="ToolTip" Value="父组已关闭；该节点自身的启用选择仍保留" />
+                    <Setter TargetName="NodeRow" Property="ToolTip" Value="The parent group is closed; the node's own enable selection remains" />
                 </DataTrigger>
             </HierarchicalDataTemplate.Triggers>
         </HierarchicalDataTemplate>
@@ -598,13 +598,13 @@
                     </Grid.RowDefinitions>
                     <DockPanel Margin="4,0,0,8">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <!-- 新建计划不再只能通过右键菜单进入。 -->
+                            <!-- Creating a new plan is no longer only accessible via the right-click menu. -->
                             <ui:Button Style="{StaticResource ToolbarIconButtonStyle}"
                                        Icon="{ui:SymbolIcon Add24}"
                                        Command="{Binding ViewModel.NewPlanCommand, Mode=OneWay}"
-                                       ToolTip="新建任务计划"
-                                       AutomationProperties.Name="新建任务计划" />
-                            <!-- 三项资源操作收进带文字的菜单，避免多个相似箭头图标难以区分。 -->
+                                       ToolTip="Create a new task plan"
+                                       AutomationProperties.Name="Create a new task plan" />
+                            <!-- The three resource operations are integrated into a menu with text to avoid multiple similar arrow icons being difficult to distinguish. -->
                             <ui:DropDownButton Height="32"
                                                MinWidth="0"
                                                MinHeight="0"
@@ -613,28 +613,28 @@
                                                Appearance="Transparent"
                                                BorderThickness="0"
                                                Icon="{ui:SymbolIcon ArrowSync24}"
-                                               ToolTip="任务资源同步与更新"
-                                               AutomationProperties.Name="任务资源同步与更新">
+                                               ToolTip="Task resource synchronization and update"
+                                               AutomationProperties.Name="Task resource synchronization and update">
                                 <ui:DropDownButton.Flyout>
                                     <ContextMenu>
-                                        <ui:MenuItem Header="一键同步并更新"
+                                        <ui:MenuItem Header="Sync and update with one click"
                                                      Command="{Binding Data.ViewModel.Session.SyncAndUpdateResourcesCommand, Source={StaticResource PageBindingProxy}, Mode=OneWay}"
                                                      Icon="{ui:SymbolIcon ArrowSync24}"
-                                                     ToolTip="同步全部计划引用的仓库，并更新所有可用任务资源" />
-                                        <ui:MenuItem Header="使用本机仓库更新所有计划"
+                                                     ToolTip="Synchronize all warehouses referenced by the plan and update all available task resources" />
+                                        <ui:MenuItem Header="Update all plans using native repository"
                                                      Command="{Binding Data.ViewModel.Session.UpdateAllResourceVersionsCommand, Source={StaticResource PageBindingProxy}, Mode=OneWay}"
                                                      Icon="{ui:SymbolIcon ArrowDownload24}"
-                                                     ToolTip="使用本机仓库内容更新所有任务计划" />
-                                        <ui:MenuItem Header="检查任务资源更新"
+                                                     ToolTip="Update all task schedules with native repository content" />
+                                        <ui:MenuItem Header="Check for task resource updates"
                                                      Command="{Binding Data.ViewModel.Session.RefreshResourceVersionsCommand, Source={StaticResource PageBindingProxy}, Mode=OneWay}"
                                                      Icon="{ui:SymbolIcon ArrowClockwise24}"
-                                                     ToolTip="只检查本机仓库与任务使用版本，不访问远端" />
+                                                     ToolTip="Only checks the version used by the local warehouse and tasks, and does not access the remote end." />
                                     </ContextMenu>
                                 </ui:DropDownButton.Flyout>
                             </ui:DropDownButton>
                         </StackPanel>
                         <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
-                            <TextBlock FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" Text="计划" />
+                            <TextBlock FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" Text="plan" />
                             <TextBlock Margin="6,1,0,0"
                                        VerticalAlignment="Center"
                                        FontSize="12"
@@ -664,37 +664,37 @@
                         </ListBox.InputBindings>
                         <ListBox.ContextMenu>
                             <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                                <ui:MenuItem Header="新建计划"
+                                <ui:MenuItem Header="New plan"
                                              Icon="{ui:SymbolIcon Add24}"
                                              Command="{Binding Data.ViewModel.NewPlanCommand, Source={StaticResource PageBindingProxy}}" />
-                                <ui:MenuItem Header="重命名"
+                                <ui:MenuItem Header="Rename"
                                              Icon="{ui:SymbolIcon Rename24}"
                                              InputGestureText="F2"
                                              Command="{Binding Data.ViewModel.RenamePlanCommand, Source={StaticResource PageBindingProxy}}"
                                              CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}" />
-                                <ui:MenuItem Header="复制"
+                                <ui:MenuItem Header="Copy"
                                              Icon="{ui:SymbolIcon DocumentCopy24}"
                                              Command="{Binding Data.ViewModel.CopyPlanCommand, Source={StaticResource PageBindingProxy}}"
                                              CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}" />
-                                <ui:MenuItem Header="删除"
+                                <ui:MenuItem Header="Delete"
                                              Icon="{ui:SymbolIcon Delete24}"
                                              Command="{Binding Data.ViewModel.DeletePlanCommand, Source={StaticResource PageBindingProxy}}"
                                              CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}" />
                                 <Separator />
-                                <ui:MenuItem Header="预览本次执行…"
+                                <ui:MenuItem Header="Preview this execution…"
                                              Icon="{ui:SymbolIcon Eye24}"
                                              Command="{Binding Data.ViewModel.PreviewRunCommand, Source={StaticResource PageBindingProxy}}"
                                              CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}" />
                                 <Separator />
-                                <ui:MenuItem Header="计划共享设置…"
+                                <ui:MenuItem Header="Schedule sharing settings…"
                                              Icon="{ui:SymbolIcon Settings24}"
                                              Command="{Binding Data.ViewModel.EditPlanSharedSettingsCommand, Source={StaticResource PageBindingProxy}}"
                                              CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}" />
-                                <ui:MenuItem Header="设置方案…"
+                                <ui:MenuItem Header="Setup plan…"
                                              Icon="{ui:SymbolIcon Options24}"
                                              Command="{Binding Data.ViewModel.ManageSettingsProfilesCommand, Source={StaticResource PageBindingProxy}}" />
                                 <Separator />
-                                <ui:MenuItem Header="重新加载"
+                                <ui:MenuItem Header="reload"
                                              Icon="{ui:SymbolIcon ArrowClockwise24}"
                                              Command="{Binding Data.ViewModel.ReloadCommand, Source={StaticResource PageBindingProxy}}" />
                             </ContextMenu>
@@ -706,7 +706,7 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <!-- 双击重命名只响应名称区域，不能把图标按钮的快速点击当成重命名。 -->
+                                    <!-- Double-click renaming only responds to the name area, and quick clicking of the icon button cannot be regarded as renaming. -->
                                     <ContentControl VerticalAlignment="Center" Margin="0,0,4,0" HorizontalContentAlignment="Stretch">
                                         <b:Interaction.Triggers>
                                             <b:EventTrigger EventName="MouseDoubleClick">
@@ -721,7 +721,7 @@
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
                                                 <TextBlock FontWeight="SemiBold" Text="{Binding Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name, Mode=OneWay}" />
-                                                <!-- 自动保存失败时在卡片上常驻提示，悬停查看原因。 -->
+                                                <!-- When automatic saving fails, a permanent reminder will appear on the card. Hover to see the reason. -->
                                                 <ui:SymbolIcon Grid.Column="1"
                                                                Margin="4,0,0,0"
                                                                VerticalAlignment="Center"
@@ -740,7 +740,7 @@
                                                     </ui:SymbolIcon.Style>
                                                 </ui:SymbolIcon>
                                             </Grid>
-                                            <!-- 计划级设置方案（挂在计划根节点上）；方案缺失时用警示色。 -->
+                                            <!-- Set the plan at the plan level (hanging on the plan root node); use a warning color when the plan is missing. -->
                                             <TextBlock Margin="0,2,0,0"
                                                        FontSize="11"
                                                        Text="{Binding RootNode.ProfileDisplayText, Mode=OneWay}"
@@ -759,22 +759,22 @@
                                             </TextBlock>
                                         </StackPanel>
                                     </ContentControl>
-                                    <!-- 新运行入口位于每张计划卡片，不依赖历史选中状态；续跑仍使用记录视图中的独立命令。 -->
+                                    <!-- The new run entry is located on each plan card and does not depend on the historical selection state; continued runs still use independent commands in the record view. -->
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <!-- 资源已是最新或没有可更新项时，直接隐藏按钮而不是置灰。 -->
+                                        <!-- When the resource is already up to date or there are no items to update, the button will be hidden instead of grayed out. -->
                                         <ui:Button Width="26" Height="26" MinWidth="0" MinHeight="0" Padding="3" Margin="0,0,2,0"
                                                    Appearance="Transparent" Icon="{ui:SymbolIcon ArrowDownload24}"
                                                    Visibility="{Binding HasResourceUpdates, Converter={StaticResource BooleanToVisibilityConverter}}"
                                                    Command="{Binding Data.ViewModel.Session.ConfirmResourceUpdatesCommand, Source={StaticResource PageBindingProxy}, Mode=OneWay}"
                                                    CommandParameter="{Binding}" ToolTip="{Binding ResourceUpdateSummary}"
                                                    ToolTipService.ShowOnDisabled="True"
-                                                   AutomationProperties.Name="更新此计划任务资源" />
-                                        <!-- 快速执行按钮只在悬停或选中时显示，列表平时更整洁；占位保持不变，避免悬停时文字跳动。 -->
+                                                   AutomationProperties.Name="Update this scheduled task resource" />
+                                        <!-- The quick execution button is only displayed when hovering or selecting, so the list is usually tidier; the placeholder remains unchanged to avoid text jumping when hovering. -->
                                         <ui:Button Width="26" Height="26" MinWidth="0" MinHeight="0" Padding="3"
                                                    Appearance="Transparent" Icon="{ui:SymbolIcon Play24}"
                                                    Command="{Binding Data.ViewModel.RunPlanCommand, Source={StaticResource PageBindingProxy}}"
-                                                   CommandParameter="{Binding}" ToolTip="新执行此计划（默认不限时，不续跑历史）"
-                                                   AutomationProperties.Name="新执行此计划">
+                                                   CommandParameter="{Binding}" ToolTip="Newly execute this plan (default is no time limit, no continuation of history)"
+                                                   AutomationProperties.Name="New implementation of this plan">
                                             <ui:Button.Style>
                                                 <Style BasedOn="{StaticResource {x:Type ui:Button}}" TargetType="ui:Button">
                                                     <Setter Property="Visibility" Value="Hidden" />
@@ -794,18 +794,18 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
-                    <!-- 列表底部的操作提示，帮助发现拖动排序与双击重命名。 -->
+                    <!-- Operation tips at the bottom of the list help you discover drag sorting and double-click renaming. -->
                     <TextBlock Grid.Row="2"
                                Margin="4,8,4,0"
                                FontSize="11"
                                Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                               Text="拖动排序 · 双击重命名 · 右键更多操作"
+                               Text="Drag to sort · Double-click to rename · Right-click for more operations"
                                TextTrimming="CharacterEllipsis"
                                TextWrapping="NoWrap" />
                 </Grid>
             </Border>
 
-            <!-- 计划面板与任务面板之间的拖拽分割条，平时与背景同色，悬停时显色提示可拖拽。 -->
+            <!-- The drag-and-drop dividing bar between the plan panel and the task panel is usually the same color as the background. When hovering, the color will appear to indicate that it can be dragged. -->
             <GridSplitter Grid.Column="1"
                           Width="4"
                           HorizontalAlignment="Center"
@@ -829,7 +829,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-                    <!-- 计划头部：当前计划名称与执行入口对所有页签生效；未选中计划时隐藏。 -->
+                    <!-- Plan header: The current plan name and execution entry are valid for all tabs; hidden when no plan is selected. -->
                     <Grid Margin="16,14,14,4">
                         <Grid.Style>
                             <Style TargetType="Grid">
@@ -845,7 +845,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
-                            <!-- 名称较长时省略显示，重命名按钮紧跟名称。 -->
+                            <!-- If the name is long, it is omitted and the rename button follows the name. -->
                             <Grid HorizontalAlignment="Left">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -863,11 +863,11 @@
                                            Command="{Binding ViewModel.RenamePlanCommand, Mode=OneWay}"
                                            CommandParameter="{Binding ViewModel.SelectedDocument, Mode=OneWay}"
                                            Icon="{ui:SymbolIcon Rename24}"
-                                           ToolTip="重命名计划"
-                                           AutomationProperties.Name="重命名计划" />
+                                           ToolTip="Rename plan"
+                                           AutomationProperties.Name="Rename plan" />
                             </Grid>
                             <WrapPanel Margin="0,2,0,0">
-                                <!-- 计划级设置方案与共享设置入口：点击打开计划共享设置，方案缺失时用警示色。 -->
+                                <!-- Entrance to plan-level settings and sharing settings: Click to open the plan sharing settings. Use a warning color when the plan is missing. -->
                                 <ui:Button Margin="-6,0,10,0"
                                            Padding="6,3"
                                            MinHeight="0"
@@ -876,7 +876,7 @@
                                            Command="{Binding ViewModel.EditPlanSharedSettingsCommand, Mode=OneWay}"
                                            CommandParameter="{Binding ViewModel.SelectedDocument, Mode=OneWay}"
                                            ToolTip="{Binding ViewModel.SelectedDocument.RootNode.SharedSettingsSummary, Mode=OneWay}"
-                                           AutomationProperties.Name="计划共享设置">
+                                           AutomationProperties.Name="Plan sharing settings">
                                     <StackPanel Orientation="Horizontal">
                                         <ui:SymbolIcon Margin="0,0,5,0"
                                                        VerticalAlignment="Center"
@@ -899,7 +899,7 @@
                                         </TextBlock>
                                     </StackPanel>
                                 </ui:Button>
-                                <!-- 运行账户：跟随当前账户或指定填写了 UID 的账户；账户目录只有一个账户且计划跟随当前账户时不显示，规则与新一条龙相同。 -->
+                                <!-- Running account: follow the current account or specify an account with UID filled in; the account directory has only one account and it will not be displayed when it is planned to follow the current account. The rules are the same as the new one-stop. -->
                                 <StackPanel Margin="0,0,10,0"
                                             VerticalAlignment="Center"
                                             Orientation="Horizontal"
@@ -913,7 +913,7 @@
                                                VerticalAlignment="Center"
                                                FontSize="12"
                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                               Text="运行账户" />
+                                               Text="running account" />
                                     <ComboBox MinWidth="170"
                                               MaxWidth="280"
                                               VerticalAlignment="Center"
@@ -922,8 +922,8 @@
                                               SelectedValuePath="Key"
                                               ItemsSource="{Binding ViewModel.RunAccountOptions, Mode=OneWay}"
                                               SelectedValue="{Binding ViewModel.SelectedRunAccountId, Mode=TwoWay}"
-                                              ToolTip="跟随当前账户：不切换，为本实例当前账户执行。指定账户：运行前切换到该账户并核验 UID，只能选择填写了 UID 的账户。"
-                                              AutomationProperties.Name="运行账户" />
+                                              ToolTip="Follow current account: No switching, executed for the current account of this instance. Specify account: Switch to the account and verify the UID before running. Only accounts with UID filled in can be selected."
+                                              AutomationProperties.Name="running account" />
                                     <TextBlock MaxWidth="320"
                                                Margin="8,0,0,0"
                                                VerticalAlignment="Center"
@@ -934,8 +934,8 @@
                                                Visibility="{Binding ViewModel.HasRunAccountProblem, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                 </StackPanel>
                                 <!--
-                                    CD 按账户（统筹设计 5.6）：账户目录有多个账户时显示，默认按计划的运行账户（指定账户或本实例当前账户）。
-                                    临时改选只改变本页的任务树标记、摘要和路线 CD 表单，不修改计划和实例设置，切换计划或离开本页后恢复。
+                                    CD by account (Overall Design 5.6): Displayed when the account directory has multiple accounts. By default, it is based on the planned running account (the specified account or the current account of this instance).
+                                    Temporary reselection only changes the task tree mark, summary and route CD form of this page. It does not modify the plan and instance settings. It can be restored after switching plans or leaving this page.
                                 -->
                                 <StackPanel Margin="0,0,10,0"
                                             VerticalAlignment="Center"
@@ -950,7 +950,7 @@
                                                VerticalAlignment="Center"
                                                FontSize="12"
                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                               Text="CD 按账户" />
+                                               Text="CD by account" />
                                     <ComboBox MinWidth="120"
                                               MaxWidth="220"
                                               VerticalAlignment="Center"
@@ -959,8 +959,8 @@
                                               SelectedValuePath="Key"
                                               ItemsSource="{Binding ViewModel.CooldownAccountOptions, Mode=OneWay}"
                                               SelectedValue="{Binding ViewModel.SelectedCooldownAccountId, Mode=TwoWay}"
-                                              ToolTip="任务树的路线 CD 标记、计划摘要和路线 CD 表单按这个账户的完成记录显示。默认按计划的运行账户：指定账户的计划为该账户，跟随当前账户的计划为本实例当前账户。临时改选只影响本页显示，不修改计划和实例设置，切换计划后恢复。"
-                                              AutomationProperties.Name="CD 按账户" />
+                                              ToolTip="The task tree's route CD markers, plan summary, and route CD form are displayed by completion record for this account. The default running account is according to the plan: the plan of the specified account is this account, and the plan following the current account is the current account of this instance. Temporary reselection only affects the display of this page and does not modify the plan and instance settings. It will be restored after switching plans."
+                                              AutomationProperties.Name="CD by account" />
                                     <TextBlock Margin="8,0,0,0"
                                                VerticalAlignment="Center"
                                                FontSize="12"
@@ -968,7 +968,7 @@
                                                Text="{Binding ViewModel.CooldownAccountNotice, Mode=OneWay}"
                                                Visibility="{Binding ViewModel.HasCooldownAccountNotice, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                 </StackPanel>
-                                <!-- 开始前的路线 CD 摘要：本次会因 CD 跳过多少项、多少路线未识别刷新规则；逐项结果在运行预览中查看。 -->
+                                <!-- Route CD summary before starting: How many items will be skipped due to CD this time and how many routes will not recognize the refresh rule; the item-by-item results can be viewed in the run preview. -->
                                 <StackPanel VerticalAlignment="Center"
                                             Orientation="Horizontal"
                                             ToolTip="{Binding ViewModel.SelectedDocument.CooldownSummaryToolTip, Mode=OneWay}"
@@ -986,31 +986,31 @@
                             </WrapPanel>
                         </StackPanel>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal">
-                            <!-- 有可更新资源时才显示，悬停查看待更新数量。 -->
+                            <!-- It is only displayed when there are resources that can be updated. Hover to see the number to be updated. -->
                             <ui:Button Margin="0,0,8,0"
                                        Appearance="Caution"
                                        Command="{Binding ViewModel.Session.ConfirmResourceUpdatesCommand, Mode=OneWay}"
                                        CommandParameter="{Binding ViewModel.SelectedDocument, Mode=OneWay}"
-                                       Content="更新资源"
+                                       Content="Update resources"
                                        Icon="{ui:SymbolIcon ArrowDownload24}"
                                        ToolTip="{Binding ViewModel.SelectedDocument.ResourceUpdateSummary, Mode=OneWay}"
                                        ToolTipService.ShowOnDisabled="True"
                                        Visibility="{Binding ViewModel.SelectedDocument.HasResourceUpdates, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                            <!-- 查看路线 CD：跳到账户页的“路线 CD”，选中“CD 按账户”显示的账户，并按当前计划筛选。 -->
+                            <!-- View Route CDs: Jump to "Route CDs" on the account page, select the account displayed in "CDs by Account", and filter by current plan. -->
                             <ui:Button Margin="0,0,8,0"
                                        Command="{Binding ViewModel.ShowRouteCooldownsCommand, Mode=OneWay}"
-                                       Content="查看路线 CD"
+                                       Content="View route CD"
                                        Icon="{ui:SymbolIcon Timer24}"
-                                       ToolTip="到账户页查看当前显示账户的路线 CD 记录（按本计划筛选），可在那里清除记录" />
+                                       ToolTip="Go to the account page to view the route CD records for the currently displayed account (filtered by this plan), where you can clear the records" />
                             <ui:Button Margin="0,0,8,0"
                                        Command="{Binding ViewModel.PreviewRunCommand, Mode=OneWay}"
                                        CommandParameter="{Binding ViewModel.SelectedDocument, Mode=OneWay}"
-                                       Content="预览"
+                                       Content="Preview"
                                        Icon="{ui:SymbolIcon Eye24}"
-                                       ToolTip="按当前配置逐项查看本次会执行还是因路线 CD 跳过，可在预览中清除记录后开始执行" />
+                                       ToolTip="Check item by item according to the current configuration whether it will be executed this time or skipped due to route CD. You can clear the record in the preview and start execution." />
                             <!--
-                                运行于：主实例且有在线子实例时显示，与新一条龙页共用；跟随当前账户的计划可多选，每个实例各运行一次，
-                                指定账户的计划只能选一个。子实例不显示，运行提交到本实例。
+                                Running on: Main instance and displayed when there are online sub-instances, shared with the new one-stop page; multiple selections can be made following the plan of the current account, and each instance will be run once.
+                                Only one plan can be selected for a designated account. The sub-instance is not displayed and the operation is submitted to this instance.
                             -->
                             <controls:PuloniaRunTargetsView MaxWidth="280"
                                                             Margin="0,0,8,0"
@@ -1020,9 +1020,9 @@
                             <ui:Button Appearance="Primary"
                                        Command="{Binding ViewModel.RunPlanCommand, Mode=OneWay}"
                                        CommandParameter="{Binding ViewModel.SelectedDocument, Mode=OneWay}"
-                                       Content="开始执行"
+                                       Content="Start execution"
                                        Icon="{ui:SymbolIcon Play24}"
-                                       ToolTip="新执行此计划（默认不限时，不续跑历史）" />
+                                       ToolTip="Newly execute this plan (default is no time limit, no continuation of history)" />
                         </StackPanel>
                     </Grid>
                     <TabControl Grid.Row="1" BorderThickness="0" SelectedIndex="{Binding ViewModel.SelectedPlanTabIndex}">
@@ -1030,7 +1030,7 @@
                             <TabItem.Header>
                                 <StackPanel Orientation="Horizontal">
                                     <ui:SymbolIcon Margin="0,0,6,0" FontSize="16" Symbol="TaskListLtr24" />
-                                    <TextBlock VerticalAlignment="Center" Text="任务" />
+                                    <TextBlock VerticalAlignment="Center" Text="Task" />
                                 </StackPanel>
                             </TabItem.Header>
                             <Grid Margin="8">
@@ -1042,76 +1042,76 @@
                                             <RowDefinition Height="*" />
                                         </Grid.RowDefinitions>
                                         <!--
-                                            任务工具栏：添加位置跟随树的选中项（分组内追加、任务之后插入、未选中时添加到末尾），
-                                            单项操作作用于选中任务；与右键菜单复用同一组命令。路线 CD 摘要与执行入口已移到计划头部。
+                                            Task toolbar: Add selected items whose positions follow the tree (append within the group, insert after the task, and add to the end if not selected),
+                                            A single operation acts on the selected task; the same set of commands is reused with the right-click menu. Route CD summary and execution entries have been moved to the plan header.
                                         -->
                                         <DockPanel Margin="0,0,0,8" LastChildFill="False">
                                             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
                                                 <ui:DropDownButton Height="32"
                                                                    MinHeight="0"
                                                                    Padding="10,0"
-                                                                   Content="添加"
+                                                                   Content="Add"
                                                                    Flyout="{StaticResource AddTaskFlyout}"
                                                                    Icon="{ui:SymbolIcon Add24}"
-                                                                   ToolTip="选中分组时添加到组内，选中任务时添加到其后，未选中时添加到计划末尾；点击空白处可取消选中"
-                                                                   AutomationProperties.Name="添加任务" />
+                                                                   ToolTip="When the group is selected, it is added to the group, when the task is selected, it is added to the end, and when it is not selected, it is added to the end of the plan; click on the blank space to uncheck."
+                                                                   AutomationProperties.Name="Add task" />
                                                 <Border Style="{StaticResource ToolbarDividerStyle}" />
                                                 <ui:Button Style="{StaticResource ToolbarTextButtonStyle}"
                                                            Margin="0"
                                                            Command="{Binding ViewModel.EditNodeConfigurationCommand, Mode=OneWay}"
                                                            CommandParameter="{Binding ViewModel.SelectedTaskNode, Mode=OneWay}"
-                                                           Content="编辑"
+                                                           Content="edit"
                                                            Icon="{ui:SymbolIcon Edit24}"
                                                            IsEnabled="{Binding ViewModel.HasSelectedTaskNode, Mode=OneWay}"
-                                                           ToolTip="编辑选中任务的配置（F2 或双击）" />
+                                                           ToolTip="Edit the configuration of the selected task (F2 or double-click)" />
                                                 <ui:Button Style="{StaticResource ToolbarTextButtonStyle}"
                                                            Command="{Binding ViewModel.EditNodeSharedSettingsCommand, Mode=OneWay}"
                                                            CommandParameter="{Binding ViewModel.SelectedTaskNode, Mode=OneWay}"
-                                                           Content="共享设置"
+                                                           Content="Sharing settings"
                                                            Icon="{ui:SymbolIcon Settings24}"
                                                            IsEnabled="{Binding ViewModel.SelectedTaskNode.UsesSharedSettings, Mode=OneWay, FallbackValue=False}"
-                                                           ToolTip="修改选中分组或任务的共享设置；分组的修改会传给其下全部任务" />
+                                                           ToolTip="Modify the sharing settings of the selected group or task; changes to the group will be propagated to all tasks below it" />
                                                 <Border Style="{StaticResource ToolbarDividerStyle}" />
                                                 <ui:Button Style="{StaticResource ToolbarIconButtonStyle}"
                                                            Command="{Binding ViewModel.SelectedTaskNode.CopyCommand, Mode=OneWay}"
                                                            Icon="{ui:SymbolIcon Copy24}"
                                                            IsEnabled="{Binding ViewModel.HasSelectedTaskNode, Mode=OneWay}"
-                                                           ToolTip="复制选中任务及其子任务（Ctrl+C）"
-                                                           AutomationProperties.Name="复制" />
+                                                           ToolTip="Copy the selected task and its subtasks (Ctrl+C)"
+                                                           AutomationProperties.Name="Copy" />
                                                 <ui:Button Style="{StaticResource ToolbarIconButtonStyle}"
                                                            Command="{Binding ViewModel.PasteCommand, Mode=OneWay}"
                                                            CommandParameter="{Binding ViewModel.InsertTargetNode, Mode=OneWay}"
                                                            Icon="{ui:SymbolIcon ClipboardPaste24}"
                                                            IsEnabled="{Binding ViewModel.CanPaste, Mode=OneWay}"
-                                                           ToolTip="粘贴到选中位置（Ctrl+V）"
-                                                           AutomationProperties.Name="粘贴" />
+                                                           ToolTip="Paste into selected location (Ctrl+V)"
+                                                           AutomationProperties.Name="Paste" />
                                                 <ui:Button Style="{StaticResource ToolbarIconButtonStyle}"
                                                            Command="{Binding ViewModel.SelectedTaskNode.DeleteCommand, Mode=OneWay}"
                                                            Icon="{ui:SymbolIcon Delete24}"
                                                            IsEnabled="{Binding ViewModel.HasSelectedTaskNode, Mode=OneWay}"
-                                                           ToolTip="删除选中任务（Delete）"
-                                                           AutomationProperties.Name="删除" />
+                                                           ToolTip="Delete the selected task (Delete)"
+                                                           AutomationProperties.Name="Delete" />
                                                 <Border Style="{StaticResource ToolbarDividerStyle}" />
                                                 <ui:Button Style="{StaticResource ToolbarIconButtonStyle}"
                                                            Command="{Binding ViewModel.SelectedDocument.UndoCommand, Mode=OneWay}"
                                                            Icon="{ui:SymbolIcon ArrowUndo24}"
-                                                           ToolTip="撤销上次编辑（Ctrl+Z）"
-                                                           AutomationProperties.Name="撤销" />
+                                                           ToolTip="Undo last edit (Ctrl+Z)"
+                                                           AutomationProperties.Name="Cancel" />
                                             </StackPanel>
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                                                 <ui:Button Style="{StaticResource ToolbarIconButtonStyle}"
                                                            Command="{Binding ViewModel.ExpandAllNodesCommand, Mode=OneWay}"
                                                            Icon="{ui:SymbolIcon ArrowExpandAll24}"
-                                                           ToolTip="展开全部分组"
-                                                           AutomationProperties.Name="展开全部分组" />
+                                                           ToolTip="Expand all groups"
+                                                           AutomationProperties.Name="Expand all groups" />
                                                 <ui:Button Style="{StaticResource ToolbarIconButtonStyle}"
                                                            Command="{Binding ViewModel.CollapseAllNodesCommand, Mode=OneWay}"
                                                            Icon="{ui:SymbolIcon ArrowCollapseAll24}"
-                                                           ToolTip="折叠全部分组"
-                                                           AutomationProperties.Name="折叠全部分组" />
+                                                           ToolTip="Collapse all groups"
+                                                           AutomationProperties.Name="Collapse all groups" />
                                             </StackPanel>
                                         </DockPanel>
-                                        <!-- 列标题：左侧留出展开箭头与行内边距，使“名称”与任务行的图标对齐。 -->
+                                        <!-- Column header: Leave an expansion arrow and an inner margin on the left side to align the "name" with the icon of the task row. -->
                                         <Border Grid.Row="1"
                                                 Padding="31,6,11,6"
                                                 Background="{DynamicResource SubtleFillColorSecondaryBrush}"
@@ -1122,9 +1122,9 @@
                                                     <ColumnDefinition Width="105" />
                                                     <ColumnDefinition Width="70" />
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="名称" />
-                                                <TextBlock Grid.Column="1" Margin="8,0" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="类型" />
-                                                <TextBlock Grid.Column="2" HorizontalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="启用" />
+                                                <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="Name" />
+                                                <TextBlock Grid.Column="1" Margin="8,0" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="Type" />
+                                                <TextBlock Grid.Column="2" HorizontalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="enable" />
                                             </Grid>
                                         </Border>
                                         <TreeView x:Name="TaskTree"
@@ -1142,64 +1142,64 @@
                                                   ItemsSource="{Binding ViewModel.SelectedDocument.RootNode.Children}"
                                                    ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                                    ScrollViewer.VerticalScrollBarVisibility="Auto">
-                                            <!-- 计划根节点属于内部结构；在树空白处打开的菜单始终向根级任务集合操作。 -->
+                                            <!-- The plan root node belongs to the internal structure; menus opened in empty spaces in the tree always operate towards the root-level task collection. -->
                                             <TreeView.ContextMenu>
                                                 <ContextMenu>
-                                                    <ui:MenuItem Header="添加分组"
+                                                    <ui:MenuItem Header="Add group"
                                                                  Icon="{ui:SymbolIcon Folder24}"
                                                                  Command="{Binding Data.ViewModel.AddGroupCommand, Source={StaticResource PageBindingProxy}}"
                                                                  CommandParameter="{Binding Data.ViewModel.SelectedDocument.RootNode, Source={StaticResource PageBindingProxy}}" />
-                                                    <!-- 空白处菜单的目标节点固定为当前计划的根节点。 -->
-                                                    <ui:MenuItem Header="添加独立任务"
+                                                    <!-- The target node of the menu in the blank space is fixed to the root node of the current plan. -->
+                                                    <ui:MenuItem Header="Add independent tasks"
                                                                  Icon="{ui:SymbolIcon Apps24}"
                                                                  ItemContainerStyle="{StaticResource SoloTaskMenuItemStyle}"
                                                                  ItemsSource="{Binding Data.ViewModel.SoloTaskMenu, Source={StaticResource PageBindingProxy}}"
                                                                  Tag="{Binding Data.ViewModel.SelectedDocument.RootNode, Source={StaticResource PageBindingProxy}}" />
-                                                    <ui:MenuItem Header="添加地图追踪任务"
+                                                    <ui:MenuItem Header="Add Map Tracking Task"
                                                                  Icon="{ui:SymbolIcon Map24}"
                                                                  Command="{Binding Data.ViewModel.AddPathingTaskCommand, Source={StaticResource PageBindingProxy}}"
                                                                  CommandParameter="{Binding Data.ViewModel.SelectedDocument.RootNode, Source={StaticResource PageBindingProxy}}" />
-                                                    <ui:MenuItem Header="添加 JS 脚本任务"
+                                                    <ui:MenuItem Header="Add JS script task"
                                                                  Icon="{ui:SymbolIcon Code24}"
                                                                  Command="{Binding Data.ViewModel.AddJavascriptTaskCommand, Source={StaticResource PageBindingProxy}}"
                                                                  CommandParameter="{Binding Data.ViewModel.SelectedDocument.RootNode, Source={StaticResource PageBindingProxy}}" />
-                                                    <ui:MenuItem Header="添加录制回放任务"
+                                                    <ui:MenuItem Header="Add recording and playback tasks"
                                                                  Icon="{ui:SymbolIcon Record24}"
                                                                  Command="{Binding Data.ViewModel.AddKeyMouseTaskCommand, Source={StaticResource PageBindingProxy}}"
                                                                  CommandParameter="{Binding Data.ViewModel.SelectedDocument.RootNode, Source={StaticResource PageBindingProxy}}" />
-                                                    <ui:MenuItem Header="添加 Shell 任务"
+                                                    <ui:MenuItem Header="Add shell task"
                                                                  Icon="{ui:SymbolIcon WindowConsole20}"
                                                                  Command="{Binding Data.ViewModel.AddShellTaskCommand, Source={StaticResource PageBindingProxy}}"
                                                                  CommandParameter="{Binding Data.ViewModel.SelectedDocument.RootNode, Source={StaticResource PageBindingProxy}}" />
-                                                    <ui:MenuItem Header="添加进程内 C# 任务"
+                                                    <ui:MenuItem Header="Add an in-process C# task"
                                                                  Icon="{ui:SymbolIcon CodeBlock24}"
                                                                  Command="{Binding Data.ViewModel.AddCSharpTaskCommand, Source={StaticResource PageBindingProxy}}"
                                                                  CommandParameter="{Binding Data.ViewModel.SelectedDocument.RootNode, Source={StaticResource PageBindingProxy}}" />
-                                                    <ui:MenuItem Header="引用已有任务计划…"
+                                                    <ui:MenuItem Header="Reference an existing task plan..."
                                                                  Icon="{ui:SymbolIcon Link24}"
                                                                  Command="{Binding Data.ViewModel.AddPlanReferenceCommand, Source={StaticResource PageBindingProxy}}"
                                                                  CommandParameter="{Binding Data.ViewModel.SelectedDocument.RootNode, Source={StaticResource PageBindingProxy}}" />
                                                     <Separator />
-                                                    <ui:MenuItem Header="计划共享设置…"
+                                                    <ui:MenuItem Header="Schedule sharing settings…"
                                                                  Icon="{ui:SymbolIcon Settings24}"
                                                                  Command="{Binding Data.ViewModel.EditNodeSharedSettingsCommand, Source={StaticResource PageBindingProxy}}"
                                                                  CommandParameter="{Binding Data.ViewModel.SelectedDocument.RootNode, Source={StaticResource PageBindingProxy}}" />
-                                                    <ui:MenuItem Header="设置方案…"
+                                                    <ui:MenuItem Header="Setup plan…"
                                                                  Icon="{ui:SymbolIcon Options24}"
                                                                  Command="{Binding Data.ViewModel.ManageSettingsProfilesCommand, Source={StaticResource PageBindingProxy}}" />
                                                     <Separator />
-                                                    <ui:MenuItem Header="粘贴到计划末尾"
+                                                    <ui:MenuItem Header="Paste to the end of the plan"
                                                                  Icon="{ui:SymbolIcon ClipboardPaste24}"
                                                                  Command="{Binding Data.ViewModel.PasteCommand, Source={StaticResource PageBindingProxy}}"
                                                                  CommandParameter="{Binding Data.ViewModel.SelectedDocument.RootNode, Source={StaticResource PageBindingProxy}}"
                                                                  InputGestureText="Ctrl+V"
                                                                  IsEnabled="{Binding Data.ViewModel.CanPaste, Source={StaticResource PageBindingProxy}}" />
                                                     <Separator />
-                                                    <ui:MenuItem Header="撤销上次编辑"
+                                                    <ui:MenuItem Header="Undo last edit"
                                                                  Icon="{ui:SymbolIcon ArrowUndo24}"
                                                                  Command="{Binding Data.ViewModel.SelectedDocument.UndoCommand, Source={StaticResource PageBindingProxy}}"
                                                                  InputGestureText="Ctrl+Z" />
-                                                    <ui:MenuItem Header="启用全部任务"
+                                                    <ui:MenuItem Header="Enable all tasks"
                                                                  Icon="{ui:SymbolIcon CheckmarkCircle24}"
                                                                  Command="{Binding Data.ViewModel.SelectedDocument.RootNode.EnableAllChildrenCommand, Source={StaticResource PageBindingProxy}}"
                                                                  IsEnabled="{Binding Data.ViewModel.SelectedDocument.RootNode.HasChildren, Source={StaticResource PageBindingProxy}}" />
@@ -1233,12 +1233,12 @@
                                                 </b:EventTrigger>
                                             </b:Interaction.Triggers>
                                             <b:Interaction.Behaviors>
-                                                <!-- 点击空白处取消选中，工具栏“添加”“粘贴”随之回到计划末尾。 -->
+                                                <!-- Click on the blank space to deselect, and the toolbar "Add" and "Paste" will return to the end of the plan. -->
                                                 <behavior:TreeViewSelectedItemBehavior ClearSelectionOnEmptyClick="True"
                                                                                        SelectedItem="{Binding ViewModel.SelectedDocument.SelectedNode, Mode=TwoWay}" />
                                             </b:Interaction.Behaviors>
                                         </TreeView>
-                                        <!-- 空状态：说明与“添加任务”入口；文字不拦截鼠标，空白处右键仍打开树菜单。 -->
+                                        <!-- Empty state: Description and "Add Task" entry; the text does not block the mouse, and the tree menu is still opened by right-clicking in the blank space. -->
                                         <StackPanel Grid.Row="2"
                                                     HorizontalAlignment="Center"
                                                     VerticalAlignment="Center">
@@ -1252,18 +1252,18 @@
                                                        FontSize="15"
                                                        FontWeight="SemiBold"
                                                        IsHitTestVisible="False"
-                                                       Text="这个计划还没有任务" />
+                                                       Text="There are no tasks for this plan yet" />
                                             <TextBlock Margin="0,4,0,14"
                                                        HorizontalAlignment="Center"
                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                        IsHitTestVisible="False"
-                                                       Text="添加分组、独立任务或脚本任务，也可以在空白处右键添加" />
+                                                       Text="Add grouping, independent tasks or script tasks, you can also right-click in the blank space to add" />
                                             <ui:DropDownButton HorizontalAlignment="Center"
                                                                Appearance="Primary"
-                                                               Content="添加任务"
+                                                               Content="Add task"
                                                                Flyout="{StaticResource AddTaskFlyout}"
                                                                Icon="{ui:SymbolIcon Add24}"
-                                                               AutomationProperties.Name="添加任务" />
+                                                               AutomationProperties.Name="Add task" />
                                             <StackPanel.Style>
                                                 <Style TargetType="StackPanel">
                                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -1284,7 +1284,7 @@
                             <TabItem.Header>
                                 <StackPanel Orientation="Horizontal">
                                     <ui:SymbolIcon Margin="0,0,6,0" FontSize="16" Symbol="History24" />
-                                    <TextBlock VerticalAlignment="Center" Text="执行记录" />
+                                    <TextBlock VerticalAlignment="Center" Text="Execution record" />
                                 </StackPanel>
                             </TabItem.Header>
                             <controls:PuloniaTaskHistoryView Margin="12" DataContext="{Binding ViewModel.History}" />
@@ -1293,7 +1293,7 @@
                             <TabItem.Header>
                                 <StackPanel Orientation="Horizontal">
                                     <ui:SymbolIcon Margin="0,0,6,0" FontSize="16" Symbol="CalendarClock24" />
-                                    <TextBlock VerticalAlignment="Center" Text="触发方式" />
+                                    <TextBlock VerticalAlignment="Center" Text="Trigger mode" />
                                 </StackPanel>
                             </TabItem.Header>
                             <controls:PuloniaTaskTriggerView DataContext="{Binding ViewModel.TriggerSettings, Mode=OneWay}" />
@@ -1303,7 +1303,7 @@
             </Border>
         </Grid>
 
-        <!-- 拖动移动后共享设置变化的非模态提示：可查看明细、保留原值或忽略（接受新位置的继承）。 -->
+        <!-- Modeless prompt for changes in shared settings after dragging: view details, retain original values, or ignore (accept inheritance of new location). -->
         <Border Grid.Row="1"
                 Margin="0,10,0,0"
                 Padding="12,8"
@@ -1330,16 +1330,16 @@
                     <StackPanel Grid.Column="2" Margin="12,0,0,0" Orientation="Horizontal">
                         <ui:Button Margin="0,0,6,0"
                                    Command="{Binding ViewModel.ToggleMoveSettingsDetailsCommand, Mode=OneWay}"
-                                   Content="查看"
-                                   ToolTip="展开或收起各任务的设置变化" />
+                                   Content="View"
+                                   ToolTip="Expand or collapse settings changes for each task" />
                         <ui:Button Margin="0,0,6,0"
                                    Appearance="Primary"
                                    Command="{Binding ViewModel.KeepMovedSettingsCommand, Mode=OneWay}"
-                                   Content="保留原值"
-                                   ToolTip="把移动前的设置写到被移动的项目上，可与移动一起撤销" />
+                                   Content="Keep original value"
+                                   ToolTip="Write the settings before the move to the moved item, which can be undone together with the move." />
                         <ui:Button Command="{Binding ViewModel.DismissMoveSettingsNoticeCommand, Mode=OneWay}"
-                                   Content="忽略"
-                                   ToolTip="接受新位置继承的设置" />
+                                   Content="neglect"
+                                   ToolTip="Accept settings inherited by new location" />
                     </StackPanel>
                 </Grid>
                 <ScrollViewer MaxHeight="160"

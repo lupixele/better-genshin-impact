@@ -1,10 +1,10 @@
-﻿using BetterGenshinImpact.Helpers.Ui;
+using BetterGenshinImpact.Helpers.Ui;
 using BetterGenshinImpact.ViewModel.Pages.View;
 
 namespace BetterGenshinImpact.View.Pages.View;
 
 /// <summary>
-/// PathingConfigView.xaml 的交互逻辑
+/// Interaction logic of PathingConfigView.xaml
 /// </summary>
 public partial class PathingConfigView
 {

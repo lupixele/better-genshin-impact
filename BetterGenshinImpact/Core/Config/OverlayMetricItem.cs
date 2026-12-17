@@ -18,26 +18,26 @@ public enum OverlayMetricItem
 }
 
 /// <summary>
-/// 指标在遮罩指标栏中的分组。
+/// Grouping of indicators in masked indicator columns.
 /// </summary>
 public enum OverlayMetricGroup
 {
-    /// <summary>游戏自身的指标</summary>
+    /// <summary>Indicators of the game itself</summary>
     Game,
 
-    /// <summary>BetterGI 截图识别流程的指标</summary>
+    /// <summary>Indicators of BetterGI screenshot recognition process</summary>
     Recognition,
 
-    /// <summary>系统硬件占用</summary>
+    /// <summary>System hardware occupied</summary>
     System,
 
-    /// <summary>BetterGI 进程自身的资源占用</summary>
+    /// <summary>BetterGI process’s own resource usage</summary>
     Bgi
 }
 
 public static class OverlayMetricItemDefaults
 {
-    // 显式顺序同时决定遮罩指标栏显示顺序和设置页复选框顺序；同组指标需保持相邻，不要随手改回 Enum.GetValues。
+    // The explicit order determines both the display order of the mask indicator bar and the order of the check boxes on the settings page; indicators in the same group need to be kept adjacent, and do not change them back to Enum.GetValues.
     public static IReadOnlyList<OverlayMetricItem> AllItems { get; } =
     [
         OverlayMetricItem.GameFps,
@@ -58,7 +58,7 @@ public static class OverlayMetricItemDefaults
 
     public static bool IsEnabledByDefault(OverlayMetricItem item)
     {
-        // 默认只开启低风险的常用实时指标；硬件传感器项由用户按需开启，读不到时也不会占位显示。
+        // By default, only low-risk common real-time indicators are enabled; hardware sensor items are enabled by users on demand and will not be displayed when they cannot be read.
         return item is OverlayMetricItem.GameFps
             or OverlayMetricItem.ProcessingCost
             or OverlayMetricItem.CaptureCost
@@ -71,21 +71,21 @@ public static class OverlayMetricItemDefaults
     {
         return item switch
         {
-            OverlayMetricItem.GameFps => "游戏帧率",
-            OverlayMetricItem.ProcessingCost => "处理耗时",
-            OverlayMetricItem.CaptureCost => "截图耗时",
-            OverlayMetricItem.SkippedTicks => "跳过次数",
-            OverlayMetricItem.CpuUsage => "CPU占用",
-            OverlayMetricItem.GpuUsage => "显卡占用",
-            OverlayMetricItem.MemoryUsage => "内存占用",
-            OverlayMetricItem.BgiMemoryUsage => "BGI内存",
+            OverlayMetricItem.GameFps => "game frame rate",
+            OverlayMetricItem.ProcessingCost => "Processing time",
+            OverlayMetricItem.CaptureCost => "Taking screenshots takes time",
+            OverlayMetricItem.SkippedTicks => "Skips",
+            OverlayMetricItem.CpuUsage => "CPU usage",
+            OverlayMetricItem.GpuUsage => "Graphics card usage",
+            OverlayMetricItem.MemoryUsage => "Memory usage",
+            OverlayMetricItem.BgiMemoryUsage => "BGI memory",
             OverlayMetricItem.BgiCpuUsage => "BGI CPU",
             _ => item.ToString()
         };
     }
 
     /// <summary>
-    /// 指标所属分组。
+    /// The group to which the indicator belongs.
     /// </summary>
     public static OverlayMetricGroup GetGroup(OverlayMetricItem item)
     {
@@ -99,34 +99,34 @@ public static class OverlayMetricItemDefaults
     }
 
     /// <summary>
-    /// 分组在指标栏中显示的标签。
+    /// Groups the labels displayed in the indicator bar.
     /// </summary>
     public static string GetGroupName(OverlayMetricGroup group)
     {
         return group switch
         {
-            OverlayMetricGroup.Game => "游戏",
-            OverlayMetricGroup.Recognition => "识别",
-            OverlayMetricGroup.System => "系统",
+            OverlayMetricGroup.Game => "game",
+            OverlayMetricGroup.Recognition => "identify",
+            OverlayMetricGroup.System => "system",
             OverlayMetricGroup.Bgi => "BGI",
             _ => group.ToString()
         };
     }
 
     /// <summary>
-    /// 指标在遮罩指标栏中显示的短名称；分组标签已说明归属，这里只保留区分组内指标所需的部分。
+    /// The short name of the indicator displayed in the masked indicator column; the grouping label has explained the attribution, and only the parts required to distinguish the indicators within the group are retained here.
     /// </summary>
     public static string GetOverlayName(OverlayMetricItem item)
     {
         return item switch
         {
-            OverlayMetricItem.GameFps => "帧率",
-            OverlayMetricItem.ProcessingCost => "处理",
-            OverlayMetricItem.CaptureCost => "截图",
-            OverlayMetricItem.SkippedTicks => "跳过",
+            OverlayMetricItem.GameFps => "Frame rate",
+            OverlayMetricItem.ProcessingCost => "deal with",
+            OverlayMetricItem.CaptureCost => "screenshot",
+            OverlayMetricItem.SkippedTicks => "jump over",
             OverlayMetricItem.CpuUsage or OverlayMetricItem.BgiCpuUsage => "CPU",
             OverlayMetricItem.GpuUsage => "GPU",
-            OverlayMetricItem.MemoryUsage or OverlayMetricItem.BgiMemoryUsage => "内存",
+            OverlayMetricItem.MemoryUsage or OverlayMetricItem.BgiMemoryUsage => "Memory",
             _ => GetDisplayName(item)
         };
     }
@@ -135,15 +135,15 @@ public static class OverlayMetricItemDefaults
     {
         return item switch
         {
-            OverlayMetricItem.GameFps => "游戏当前渲染帧率。",
-            OverlayMetricItem.ProcessingCost => "BetterGI 每轮截图、识别和触发器处理的总耗时。",
-            OverlayMetricItem.CaptureCost => "单次获取游戏画面的耗时。",
-            OverlayMetricItem.SkippedTicks => "最近 1 秒内因上一轮未结束而跳过的调度次数。",
-            OverlayMetricItem.CpuUsage => "CPU 总占用率，读取不到时自动隐藏。",
-            OverlayMetricItem.GpuUsage => "原神当前使用显卡的整体占用率，按最繁忙 GPU 引擎计算；不可用时自动隐藏。",
-            OverlayMetricItem.MemoryUsage => "系统内存占用率，读取不到时自动隐藏。",
-            OverlayMetricItem.BgiMemoryUsage => "BetterGI 进程自身的专用工作集，与任务管理器“内存”列一致（不含 WebView2 子进程）。",
-            OverlayMetricItem.BgiCpuUsage => "BetterGI 进程自身占用的 CPU 使用率。",
+            OverlayMetricItem.GameFps => "The game's current rendering frame rate.",
+            OverlayMetricItem.ProcessingCost => "The total time taken for each round of screenshots, identification and trigger processing in BetterGI.",
+            OverlayMetricItem.CaptureCost => "The time taken to obtain the game screen for a single time.",
+            OverlayMetricItem.SkippedTicks => "The number of schedules skipped in the last 1 second because the previous round was not completed.",
+            OverlayMetricItem.CpuUsage => "The total CPU usage is automatically hidden when it cannot be read.",
+            OverlayMetricItem.GpuUsage => "The overall usage of the graphics card currently used by Genshin Impact, calculated based on the busiest GPU engine; automatically hidden when unavailable.",
+            OverlayMetricItem.MemoryUsage => "System memory usage, automatically hidden when it cannot be read.",
+            OverlayMetricItem.BgiMemoryUsage => "The BetterGI process's own dedicated working set, consistent with the Task Manager Memory column (excluding the WebView2 child process).",
+            OverlayMetricItem.BgiCpuUsage => "The CPU usage occupied by the BetterGI process itself.",
             _ => string.Empty
         };
     }

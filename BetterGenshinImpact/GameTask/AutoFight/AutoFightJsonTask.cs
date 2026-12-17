@@ -30,22 +30,22 @@ using BetterGenshinImpact.GameTask.SoloTask;
 namespace BetterGenshinImpact.GameTask.AutoFight;
 
 /// <summary>
-/// 自动战斗（JSON 策略实现）。不直接出现在任务菜单中，由 <see cref="AutoFightEntryTask"/> 或其他任务按策略类型选择调用
+/// Automated combat (JSON policy implementation). Does not appear directly in the task menu, but is selected by <see cref="AutoFightEntryTask"/> or other tasks according to the strategy type.
 /// </summary>
 public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
 {
     /// <summary>
-    /// 原因码：当前队伍没有可执行的 JSON 策略动作，战斗未执行
+    /// Reason code: The current team has no executable JSON strategy action and the battle has not been executed.
     /// </summary>
     public const string NoUsableActionReason = "no_usable_action";
 
     /// <summary>
-    /// 本次运行的战斗参数，在 RunAsync 开头赋值
+    /// The combat parameters for this run are assigned at the beginning of RunAsync
     /// </summary>
     private AutoFightParam _taskParam = null!;
 
     /// <summary>
-    /// 按参数中的策略路径解析得到的 JSON 战斗策略，在 RunAsync 开头赋值
+    /// The JSON battle strategy obtained by parsing the strategy path in the parameter is assigned at the beginning of RunAsync
     /// </summary>
     private JsonCombatStrategy _strategy = null!;
     private CancellationToken _ct;
@@ -54,46 +54,46 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
     private int _skipCheckCounter;
 
     /// <summary>
-    /// 本次战斗所在的运行环境
+    /// The operating environment of this battle
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 配置根
+    /// Configure root
     /// </summary>
     private readonly AllConfig _config;
 
     private readonly ReturnMainUiTask _returnMainUiTask;
 
     /// <summary>
-    /// 构造时取的素材缩放比例快照，运行环境生命周期内不变
+    /// A snapshot of the material scaling taken during construction, which remains unchanged during the life cycle of the running environment.
     /// </summary>
     private readonly double _assetScale;
 
     /// <summary>
-    /// 构造时取的 DPI 快照，运行环境生命周期内不变
+    /// The DPI snapshot taken during construction remains unchanged during the life cycle of the running environment.
     /// </summary>
     private readonly double _dpi;
 
     private static readonly object PickLock = new object();
 
     /// <summary>
-    /// 当前队伍中的角色名集合（用于过滤动作节点）
+    /// A collection of character names in the current team (used to filter action nodes)
     /// </summary>
     private HashSet<string> _teamCharacterNames = new(StringComparer.OrdinalIgnoreCase);
 
-    // 日志防刷：1秒内同一动作名至多输出一次日志
+    // Log anti-swipe: the same action name can output the log at most once in 1 second
     private string _lastLoggedActionName = "";
     private DateTime _lastLogTime = DateTime.MinValue;
 
     /// <summary>
-    /// 当前操作的角色名（私有状态，不污染全局 CurrentAvatarName）
+    /// The role name of the current operation (private state, does not pollute the global CurrentAvatarName)
     /// </summary>
     private string _currentAvatarName = "";
 
     /// <summary>
-    /// 展开后的优先级动作条目
-    /// 每个 JsonAction 展开为 1+N 个条目（1个主条件 + N个 morePriorities）
+    /// Expanded priority action items
+    /// Each JsonAction expands into 1+N items (1 main condition + N morePriorities)
     /// </summary>
     private class PrioritizedAction
     {
@@ -102,19 +102,19 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
         public int Priority { get; set; }
     }
 
-    // 战斗点位
+    // battle point
     public static WaypointForTrack? FightWaypoint { get; set; } = null;
 
     /// <summary>
-    /// 由本次战斗参数换算得到的战斗结束检测配置，在 RunAsync 开头赋值
+    /// The battle end detection configuration obtained by converting the parameters of this battle is assigned at the beginning of RunAsync
     /// </summary>
     private AutoFightTask.TaskFightFinishDetectConfig _finishDetectConfig = null!;
 
     /// <summary>
-    /// 创建自动战斗任务（JSON 策略）
+    /// Create automated combat missions (JSON policy)
     /// </summary>
-    /// <param name="runtime">本次战斗所在的运行环境</param>
-    /// <param name="config">配置根</param>
+    /// <param name="runtime">The operating environment where this battle is located</param>
+    /// <param name="config">Configure root </param>
     public AutoFightJsonTask(GameRuntime runtime, AllConfig config)
     {
         _runtime = runtime;
@@ -125,9 +125,9 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
     }
 
     /// <summary>
-    /// 依赖本次战斗参数的初始化：保存参数、读取并解析 JSON 策略文件、换算战斗结束检测配置
+    /// Depends on the initialization of the parameters of this battle: saving parameters, reading and parsing JSON strategy files, converting the battle end detection configuration
     /// </summary>
-    /// <param name="param">本次战斗参数</param>
+    /// <param name="param">This battle parameter</param>
     private void Initialize(AutoFightParam param)
     {
         _taskParam = param;
@@ -137,15 +137,15 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
     }
 
     /// <summary>
-    /// 运行自动战斗（JSON策略模式）：按优先级循环求值并执行动作，直至检测到战斗结束或超时，随后按参数执行战后拾取。
-    /// 战斗是否真正清场没有确认手段，正常结束时返回 Unverified；当前队伍没有可执行动作时返回 Skipped；取消时抛出 OperationCanceledException
+    /// Run automatic combat (JSON strategy mode): loop evaluation and execution of actions according to priority until the end of the battle or timeout is detected, and then perform post-battle pickup according to parameters.
+    /// There is no way to confirm whether the battle is truly cleared. Unverified is returned when it ends normally; Skipped is returned when the current team has no executable actions; OperationCanceledException is thrown when cancelled.
     /// </summary>
-    /// <param name="param">本次战斗参数</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>任务结果</returns>
+    /// <param name="param">This battle parameter</param>
+    /// <param name="ct">Cancel token</param>
+    /// <returns>Task Result</returns>
     public async Task<SoloTaskResult<NoData>> RunAsync(AutoFightParam param, CancellationToken ct)
     {
-        // 依赖参数的初始化必须在读取 _taskParam 之前完成
+        // Initialization of dependent parameters must be completed before reading _taskParam
         Initialize(param);
 
         _ct = ct;
@@ -176,19 +176,19 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
             LogScreenResolution();
             var combatScenes = CombatScenes.GetCombatScenesWithRetry(_runtime, _config);
     
-            // 收集当前队伍角色名
+            // Collect current team character names
             foreach (var avatar in combatScenes.GetAvatars())
             {
                 _teamCharacterNames.Add(avatar.Name);
             }
-            Logger.LogInformation("JSON 策略：当前队伍角色：{Names}", string.Join(", ", _teamCharacterNames));
+            Logger.LogInformation("JSON Strategy: Current team role: {Names}", string.Join(", ", _teamCharacterNames));
     
-            // 过滤可用动作：Character 为空（通用）或在当前队伍中
+            // Filter available actions: Character is empty (universal) or in the current team
             var filteredActions = _strategy.Actions
                 .Where(a => string.IsNullOrEmpty(a.Character) || _teamCharacterNames.Contains(a.Character))
                 .ToList();
     
-            // 展开为优先级条目：每个动作产生 1个主条目 + N个 morePriorities 条目
+            // Expand into priority entries: each action produces 1 main entry + N morePriorities entries
             var validActions = new List<PrioritizedAction>();
             foreach (var action in filteredActions)
             {
@@ -210,28 +210,28 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
                 }
             }
     
-            // 按优先级排序（LINQ OrderBy 为稳定排序）：同优先级条目保持策略中的出现顺序，
-            // 即动作声明顺序（每个动作的主条件条目在前、morePriorities 紧随其后，添加顺序即出现顺序）
+            // Sort by priority (LINQ OrderBy is stable sorting): items with the same priority maintain the order of appearance in the policy,
+            // That is, the order of action declaration (the main condition entry of each action comes first, morePriorities follows, and the order of addition is the order of appearance)
             validActions = validActions
                 .OrderBy(p => p.Priority)
                 .ToList();
     
-            Logger.LogInformation("JSON 策略：共 {Total} 个动作，展开为 {Expanded} 个优先级条目",
+            Logger.LogInformation("JSON policy: {Total} actions in total, expanded into {Expanded} priority entries",
                 _strategy.Actions.Count, validActions.Count);
     
             if (validActions.Count == 0)
             {
-                Logger.LogWarning("JSON 策略：没有可用的动作节点，跳过战斗");
-                // 当前队伍与策略不匹配，战斗未执行
-                return SoloTaskResult.Skipped(NoUsableActionReason, "JSON 策略：没有可用的动作节点，跳过战斗");
+                Logger.LogWarning("JSON Strategy: No action nodes available, skip combat");
+                // The current team does not match the strategy and the battle is not executed.
+                return SoloTaskResult.Skipped(NoUsableActionReason, "JSON Strategy: No action nodes available, skip combat");
             }
     
-            // 新的取消token
+            // New cancellation token
             cts2 = new CancellationTokenSource();
             cts2Registration = ct.Register(cts2.Cancel);
     
             combatScenes.BeforeTask(cts2.Token);
-            // 设置初始当前角色名（用于无 Character 字段的通用 action 回退）
+            // Set the initial current character name (for generic action fallback without Character field)
             _currentAvatarName = combatScenes.GetAvatars().FirstOrDefault()?.Name ?? _currentAvatarName;
             TimeSpan fightTimeout = TimeSpan.FromSeconds(_taskParam.Timeout);
             Stopwatch timeoutStopwatch = Stopwatch.StartNew();
@@ -243,11 +243,11 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
             var timeOutFlag = false;
             string lastFightName = "";
     
-            // 初始化条件求值器（传入策略动作名，供条件词法按名称合并连字符）
+            // Initialize the conditional evaluator (pass in the policy action name, and provide the conditional lexicon to combine hyphens by name)
             var evaluator = new ConditionEvaluator(combatScenes, () => _runtime.CaptureToRectArea(),
                 _strategy.Actions.Where(a => !string.IsNullOrEmpty(a.Name)).Select(a => a.Name));
     
-            // 基于经验值的战后拾取检测
+            // Experience based post-battle pickup detection
             if (_taskParam.KazuhaPickupEnabled && _taskParam.ExpBasedPickupEnabled)
             {
                 using var gameCaptureRegion = _runtime.CaptureToRectArea();
@@ -256,41 +256,41 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
                 expDetector.Start();
             }
 
-            // 战斗前动作
+            // Pre-battle actions
             await RunPreActions(combatScenes, evaluator);
     
-            // 战斗操作
+            // combat operations
             var fightTask = Task.Run(async () =>
             {
                 try
                 {
                     JsonAction? lastExecutedAction = null;
-                    // 战斗开始时重置最近一次检查时间，供更快触发战斗结束检查判断间隔使用
+                    // The latest check time is reset when the battle starts, so that the check judgment interval at the end of the battle can be triggered more quickly.
                     AutoFightTask.LastFightFinishCheckTime = DateTime.Now;
-                    // 记录开战时间，供"开战后一段时间阻断战斗结束检查"使用
+                    // Record the start time of the war for use by "blocking the end of battle check for a period of time after the start of the war"
                     AutoFightTask.FightStartTime = DateTime.Now;
-                    // 每场新战斗重置"敌人可见时跳过战斗结束检查"的连续跳过计数
+                    // Each new battle resets the continuous skip count for "Skip end of battle check when enemy is visible"
                     AutoFightTask.ResetSkipCheckCounter();
-                    TimeSpan checkFightFinishTime = TimeSpan.FromSeconds(_finishDetectConfig.CheckTime); //检查战斗结束的超时时间
+                    TimeSpan checkFightFinishTime = TimeSpan.FromSeconds(_finishDetectConfig.CheckTime); //Check the timeout for the end of the battle
 
-                    // 更快触发战斗结束检查（参照 txt 逻辑）：满足时间/人名条件时触发一次检查，无论是否发生换人；
-                    // 未发生换人时没有切人动作提供后摇等待，因此仍需要应用前摇等待
-                    // 返回是否检测到战斗结束
+                    // Trigger the end-of-combat check faster (refer to txt logic): trigger a check when the time/name conditions are met, regardless of whether a substitution occurs;
+                    // When no substitution occurs, there is no cutting action to provide back-swing waiting, so forward-swing waiting still needs to be applied.
+                    // Returns whether the end of the battle is detected
                     async Task<bool> FastCheckFightFinishAsync(string prevName, string actionName, bool afterSwitch = false)
                     {
                         if (_taskParam is not { FightFinishDetectEnabled: true } || !_finishDetectConfig.FastCheckEnabled)
                             return false;
 
-                        // 本动作执行后的实际角色（无 Character 时沿用当前角色）
+                        // The actual character after this action is executed (if there is no Character, the current character will be used)
                         var checkAvatarName = string.IsNullOrEmpty(actionName) ? _currentAvatarName : actionName;
 
                         if ((_finishDetectConfig.CheckTime > 0 &&
                              (DateTime.Now - AutoFightTask.LastFightFinishCheckTime) > checkFightFinishTime)
                             || _finishDetectConfig.CheckNames.Contains(prevName))
                         {
-                            // LastFightFinishCheckTime 由 CheckFightFinish 内部更新（动作中的 check 指令也会更新）
-                            // 切人后检查：切人动作已包含上一个动作后摇的等待，前置延时缩短为 50ms，仅保留检测界面打开后的 DetectDelayTime；
-                            // 若本动作未发生换人，则没有切人动作提供后摇等待，仍需应用前摇等待
+                            // LastFightFinishCheckTime is updated internally by CheckFightFinish (check instructions in actions are also updated)
+                            // Check after cutting: the cutting action already includes the wait for the previous action to shake, the pre-delay is shortened to 50ms, and only the DetectDelayTime after the detection interface is opened is retained;
+                            // If no substitution occurs in this action, there is no cutting action to provide back-rocking waiting, and forward-rocking waiting still needs to be applied.
                             int delayTime = _finishDetectConfig.DelayTime;
                             if (afterSwitch && checkAvatarName != prevName)
                             {
@@ -305,7 +305,7 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
                                 delayTime, _finishDetectConfig.DetectDelayTime);
                             if (endFlag)
                             {
-                                Logger.LogInformation("{Name} 检测到战斗结束", actionName);
+                                Logger.LogInformation("{Name} End of battle detected", actionName);
                                 return true;
                             }
                         }
@@ -316,19 +316,19 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
                     {
                         if (timeoutStopwatch.Elapsed > fightTimeout)
                         {
-                            Logger.LogInformation("战斗超时结束");
+                            Logger.LogInformation("The battle ends after timeout");
                             fightEndFlag = true;
                             timeOutFlag = true;
                             break;
                         }
     
-                        // 每次循环开始：截图一次，供所有条件求值复用
+                        // At the beginning of each cycle: screenshot once for reuse for all condition evaluations
                         using var capture = _runtime.CaptureToRectArea();
                         evaluator.SetCachedCapture(capture);
 
                         var anyExecuted = false;
 
-                        // 记录本轮循环开始时的角色，用于检测是否发生换人
+                        // Record the role at the beginning of this cycle, used to detect whether substitutions have occurred
                         var prevAvatarName = _currentAvatarName;
 
                         foreach (var prioritizedAction in validActions)
@@ -337,8 +337,8 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
     
                                 var action = prioritizedAction.Action;
     
-                                // 求值条件表达式：当前动作序号（用于 since/last-exec/count 缺省指代本动作）传动作真实 Index，
-                                // 不能传排序用的 Priority（MorePriority 条目的 Priority 与该动作 Index 不同，会导致缺省查询查不到记录）
+                                // Evaluation condition expression: The current action sequence number (used for since/last-exec/count refers to this action by default) is passed as the real Index,
+                                // The Priority used for sorting cannot be passed (the Priority of the MorePriority entry is different from the action Index, which will cause the default query to not find the record)
                                 var conditionMet = evaluator.Evaluate(
                                     prioritizedAction.Expression,
                                     action.Index,
@@ -350,16 +350,16 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
                                     continue;
                                 }
 
-                                // 更快触发战斗结束检查（默认在切人前触发；开启"切人后再执行战斗结束检查"时改为切人后触发）
+                                // Trigger the end-of-combat check faster (default is triggered before killing people; when "Execute end-of-combat check after killing people" is turned on, it will be triggered after killing people)
                                 var fightEndDetected = false;
 
-                                // 切人前检查（默认时机）
+                                // Check before cutting (default timing)
                                 if (!_finishDetectConfig.CheckAfterSwitchAvatar)
                                 {
                                     fightEndDetected = await FastCheckFightFinishAsync(prevAvatarName, action.Character);
                                 }
 
-                                // 指定角色的动作：执行前确保切换到该角色（战斗已结束时跳过切人）
+                                // Specify the character's actions: Make sure to switch to that character before executing (skip killing when the battle is over)
                                 if (!fightEndDetected && !string.IsNullOrEmpty(action.Character))
                                 {
                                     var avatar = combatScenes.SelectAvatar(action.Character);
@@ -369,7 +369,7 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
                                     _currentAvatarName = action.Character;
                                 }
 
-                                // 切人后再执行战斗结束检查：复用切人等待上一个动作后摇的时间，检查无需再等待
+                                // After cutting people, perform the end-of-combat check: reuse the time it took to wait for the last action after cutting people, and there is no need to wait any longer for the check.
                                 if (_finishDetectConfig.CheckAfterSwitchAvatar)
                                 {
                                     fightEndDetected = await FastCheckFightFinishAsync(prevAvatarName, action.Character, afterSwitch: true);
@@ -378,14 +378,14 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
                                 if (fightEndDetected)
                                 {
                                     _fightEndFlag = true;
-                                    // 战斗结束则跳过当前动作（切人、执行均不进行）
+                                    // When the battle ends, the current action will be skipped (neither cutting nor executing will be performed)
                                     break;
                                 }
     
-                                // 执行动作
+                                // perform action
                                 await ExecuteAction(combatScenes, action);
     
-                                // 确保E技能释放成功
+                                // Make sure the E skill is released successfully
                                 if (action.EnsureCast)
                                 {
                                     var characterName = string.IsNullOrEmpty(action.Character)
@@ -400,13 +400,13 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
                                             var retry = 5;
                                             while (!(await AutoFightSkill.AvatarSkillAsync(_runtime, Logger, avatar, false, 1, _ct, imageAfterAction)) && retry > 0)
                                             {
-                                                Logger.LogWarning("{Name} 未检测到技能冷却，重新执行", action.Name);
-                                                // 防止在纳塔飞天或爬墙
+                                                Logger.LogWarning("{Name} No skill cooldown detected, re-execute", action.Name);
+                                                // Prevent flying or wall climbing in Nata
                                                 InputHub.ReleaseAll();
                                                 InputHub.Foreground.SimulateAction(GIActions.NormalAttack);
                                                 InputHub.Foreground.SimulateAction(GIActions.Drop);
                                                 await _runtime.Delay(200, _ct);
-                                                // 重新执行整个动作
+                                                // Re-execute the entire action
                                                 await ExecuteAction(combatScenes, action);
                                                 var previousImage = imageAfterAction;
                                                 imageAfterAction = _runtime.CaptureToRectArea();
@@ -429,7 +429,7 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
     
                                 if (_fightEndFlag) break;
 
-                                // 执行完第一个满足条件的动作后重新判断
+                                // Re-judge after executing the first action that satisfies the condition
                                 break;
                             }
     
@@ -454,11 +454,11 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
                 }
             }, cts2.Token);
     
-            // 在持续索敌循环启动前标记战斗进行中，避免索敌循环因 FightStatusFlag 仍为 false 而立即退出
+            // Mark the battle in progress before starting the continuous enemy tracking loop to prevent the enemy tracking loop from exiting immediately because FightStatusFlag is still false
             AutoFightTask.FightStatusFlag = true;
     
-            // 启动持续索敌循环（异步后台运行，与战斗任务并发）
-            // 使用独立的 CancellationTokenSource，以便在战后独立取消索敌循环，不影响 cts2 关联的其他组件（如 expDetector）
+            // Start a continuous enemy-searching loop (runs asynchronously in the background, concurrently with combat tasks)
+            // Use an independent CancellationTokenSource to independently cancel the enemy detection loop after the battle, without affecting other components associated with cts2 (such as expDetector)
             using var targetingCts = CancellationTokenSource.CreateLinkedTokenSource(cts2.Token);
             Task? targetingTask = null;
             if (_taskParam.EnableCombatTargeting)
@@ -472,7 +472,7 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
                     catch (OperationCanceledException) { }
                     catch (Exception e)
                     {
-                        Logger.LogError(e, "持续索敌循环异常");
+                        Logger.LogError(e, "Continuous enemy tracking loop abnormality");
                     }
                 }, targetingCts.Token);
             }
@@ -483,8 +483,8 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
             }
             finally
             {
-                // 战斗结束后（无论正常/异常），停止并等待索敌循环完成清理（ReleaseAllKey / MiddleButtonClick），
-                // 避免其 finally 在拾取/切人过程中释放按键，干扰万叶E吸怪等操作
+                // After the battle ends (regardless of normal/abnormal), stop and wait for the enemy tracking loop to complete cleaning (ReleaseAllKey/MiddleButtonClick),
+                // Prevent it from finally releasing the button during the process of picking up/cutting people, interfering with operations such as Wanyo E sucking monsters.
                 if (targetingTask != null)
                 {
                     await targetingCts.CancelAsync();
@@ -495,12 +495,12 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
     
             try
             {
-                // 基于经验值检测结果的拾取判断
+                // Picking judgment based on empirical value detection results
                 if (_taskParam.KazuhaPickupEnabled && _taskParam.ExpBasedPickupEnabled && expDetector != null)
                 {
                     if (!expDetector.HasDetectedExperience)
                     {
-                        Logger.LogInformation("基于经验值判断：等待经验值检测结果");
+                        Logger.LogInformation("Judgment based on experience value: waiting for experience value detection results");
                         var waitMs = 1100;
                         while (!expDetector.HasDetectedExperience && waitMs > 0)
                         {
@@ -510,7 +510,7 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
                     }
     
                     var shouldPickup = expDetector.HasDetectedExperience;
-                    Logger.LogInformation("基于经验值判断：{Result} 战后拾取", shouldPickup ? "执行" : "不执行");
+                    Logger.LogInformation("Judgment based on experience value: {Result} Pick up after battle", shouldPickup ? "implement" : "Not executed");
     
                     if (!shouldPickup)
                     {
@@ -518,7 +518,7 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
                         {
                             await new ScanPickTask(_runtime, _config).Start(_ct, _taskParam.PickDropsAfterFightSeconds);
                         }
-                        return SoloTaskResult.Unverified("战斗结束，未检测到经验值，跳过万叶拾取");
+                        return SoloTaskResult.Unverified("The battle is over. No experience points are detected. Skip the Wanye pick-up.");
                     }
                 }
             }
@@ -527,17 +527,17 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
                 await StopExperienceDetectorAsync();
             }
     
-            // 战后拾取（完全参照 AutoFightTask）
-            // 战后拾取复用公共逻辑，保留 JSON 读取队伍失败时直接结束的行为。
+            // Post-battle pickup (completely based on AutoFightTask)
+            // The post-war pickup reuses common logic and retains the behavior of ending directly when the JSON reading team fails.
             await new FightPickupHelper(_runtime, _config, _taskParam)
                 .RunAsync(combatScenes, timeOutFlag, lastFightName, _ct, stopOnPartyReadFailure: true);
 
-            // 战斗与战后拾取流程正常走完；是否清场没有确认手段
-            return SoloTaskResult.Unverified("战斗结束");
+            // The battle and post-war pickup process is completed normally; there is no way to confirm whether the site has been cleared.
+            return SoloTaskResult.Unverified("The battle is over");
         }
         finally
         {
-            // 战斗可能在创建 fightTask 前因复活/恢复异常退出，统一清理战斗状态。
+            // The battle may exit due to resurrection/recovery exception before creating the fightTask, and the battle status will be cleared uniformly.
             AutoFightTask.FightStatusFlag = false;
             AvatarRecognition.ClearCurrentAutoFightParam();
             try
@@ -546,7 +546,7 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
             }
             catch (Exception e)
             {
-                Logger.LogWarning(e, "停止 JSON 战斗经验检测时发生异常");
+                Logger.LogWarning(e, "Exception while stopping JSON combat experience detection");
             }
             try
             {
@@ -554,7 +554,7 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
             }
             catch (Exception e)
             {
-                Logger.LogWarning(e, "取消 JSON 战斗令牌时发生异常");
+                Logger.LogWarning(e, "Exception while canceling JSON battle token");
             }
             finally
             {
@@ -566,7 +566,7 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
 
     private bool _fightEndFlag;
 
-    /// <summary>执行单个 JSON 动作节点</summary>
+    /// <summary>Execute a single JSON action node </summary>
     private async Task ExecuteAction(CombatScenes combatScenes, JsonAction action)
     {
         try
@@ -577,7 +577,7 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
 
             var commands = CombatScriptParser.ParseLinePart(action.Action, character);
 
-            // 执行前输出日志
+            // Output log before execution
             LogActionOnce(action.Name);
 
             CombatCommand? lastSubCmd = null;
@@ -590,30 +590,30 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
 
                 if (_fightEndFlag) break;
 
-                // 仅由 check 指令触发战斗结束检测
+                // End-of-combat detection is only triggered by the check command
                 if (cmd.Method == Method.Check && _taskParam.FightFinishDetectEnabled)
                 {
                     _fightEndFlag = await AutoFightTask.CheckFightFinish(_runtime, _finishDetectConfig, _ct,
                         _finishDetectConfig.DelayTime, _finishDetectConfig.DetectDelayTime);
                     if (_fightEndFlag)
                     {
-                        Logger.LogInformation("{Name} 检测到战斗结束", action.Name);
+                        Logger.LogInformation("{Name} End of battle detected", action.Name);
                         break;
                     }
                 }
             }
 
-            // 更新当前角色名，供后续无指定角色动作使用
+            // Update the current character name for subsequent actions without a specified character.
             _currentAvatarName = character;
         }
         catch (RetryException)
         {
-            // 复活/恢复信号必须传递给 PathExecutor，以便重跑当前路径段。
+            // The revive/resume signal must be passed to the PathExecutor in order to rerun the current path segment.
             throw;
         }
         catch (Exception e)
         {
-            Logger.LogError("自动战斗：{Name} 执行失败：{Msg}", action.Name, e.Message);
+            Logger.LogError("Auto-battle: {Name} Execution failure: {Msg}", action.Name, e.Message);
         }
         finally
         {
@@ -621,7 +621,7 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
         }
     }
 
-    /// <summary>日志防刷：同一动作名在1秒内至多输出一次日志</summary>
+    /// <summary>Log anti-brushing: The same action name can output log </summary> at most once in 1 second
     private void LogActionOnce(string actionName)
     {
         if (actionName == _lastLoggedActionName && (DateTime.Now - _lastLogTime).TotalSeconds < 1)
@@ -630,16 +630,16 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
         }
         _lastLoggedActionName = actionName;
         _lastLogTime = DateTime.Now;
-        Logger.LogInformation("自动战斗：{Name}", actionName);
+        Logger.LogInformation("Auto-battle: {Name}", actionName);
     }
 
-    /// <summary>执行战斗前动作</summary>
+    /// <summary>Perform pre-combat actions</summary>
     private async Task RunPreActions(CombatScenes combatScenes, ConditionEvaluator evaluator)
     {
         if (_strategy.Info.PreActions == null || _strategy.Info.PreActions.Count == 0)
             return;
 
-        Logger.LogInformation("JSON 策略：执行战斗前动作");
+        Logger.LogInformation("JSON Strategy: Perform pre-combat actions");
         using var capture = _runtime.CaptureToRectArea();
         evaluator.SetCachedCapture(capture);
 
@@ -665,19 +665,19 @@ public class AutoFightJsonTask : ISoloTask<AutoFightParam, NoData>
             }
             catch (RetryException e)
             {
-                Logger.LogWarning("战斗前动作要求中断当前战斗：{Msg}", e.Message);
+                Logger.LogWarning("Pre-combat action requires interrupting the current battle: {Msg}", e.Message);
                 throw;
             }
-            Logger.LogInformation("战斗前动作：{Action}", preAction);
+            Logger.LogInformation("Pre-battle actions: {Action}", preAction);
             await _runtime.Delay(300, _ct);
         }
     }
 
     /// <summary>
-    /// 检查并记录屏幕分辨率
+    /// Check and record screen resolution
     /// </summary>
     private void LogScreenResolution()
     {
-        AssertUtils.CheckGameResolution(_runtime, "自动战斗");
+        AssertUtils.CheckGameResolution(_runtime, "Auto Combat");
     }
 }

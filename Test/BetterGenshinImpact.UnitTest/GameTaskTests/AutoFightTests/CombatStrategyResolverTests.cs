@@ -4,14 +4,14 @@ using BetterGenshinImpact.GameTask.AutoFight.Strategy;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFightTests;
 
-/// <summary>验证所有引用写法、规范值、越界处理、内容识别与路由。</summary>
+/// <summary>Verify all reference writing, specification values, out-of-bounds processing, content identification and routing. </summary>
 [Collection("CombatStrategyFiles")]
 public sealed class CombatStrategyResolverTests : IDisposable
 {
-    /// <summary>本测试独占的策略文件。</summary>
+    /// <summary>Strategy file exclusive to this test. </summary>
     private readonly StrategyTestFiles _files = new();
 
-    /// <summary>同名优先 JSON，显式扩展名仍能唯一选择文本。</summary>
+    /// <summary>Same name takes precedence over JSON, explicit extension still enables unique text selection. </summary>
     [Fact]
     public void Parse_SameName_PreservesExplicitTextAndJsonPriority()
     {
@@ -24,7 +24,7 @@ public sealed class CombatStrategyResolverTests : IDisposable
         AssertReference(txt, CombatStrategyKind.Txt, txt, name + ".txt");
     }
 
-    /// <summary>支持单独的文本、JSON、固定项、范围和录制引用。</summary>
+    /// <summary>Supports individual text, JSON, fixed items, ranges and recording references. </summary>
     [Fact]
     public void Parse_AllReferenceForms_AreCanonicalAndIdempotent()
     {
@@ -44,7 +44,7 @@ public sealed class CombatStrategyResolverTests : IDisposable
         AssertReference(Path.GetDirectoryName(txt)!, CombatStrategyKind.AutoSelect, Path.GetDirectoryName(txt)!);
     }
 
-    /// <summary>外部 JSON 仅识别顶层 macroEvents，所属根目录的类型优先于内容。</summary>
+    /// <summary>External JSON only recognizes top-level macroEvents, and the type of the root directory it belongs to takes precedence over the content. </summary>
     [Fact]
     public void Parse_AbsoluteJson_UsesRootAndTopLevelContent()
     {
@@ -56,7 +56,7 @@ public sealed class CombatStrategyResolverTests : IDisposable
         Assert.Equal(CombatStrategyKind.KeyMouse, CombatStrategyResolver.Parse(_files.Macro("伪装.json", "{}")).Kind);
     }
 
-    /// <summary>越界引用即使指向存在文件也必须拒绝，重复解析不能把它转为外部绝对路径。</summary>
+    /// <summary>Out-of-bounds references must be rejected even if they point to existing files. Repeated parsing cannot convert them into external absolute paths. </summary>
     [Theory]
     [InlineData("auto:..\\AutoFight-other")]
     [InlineData("keymouse:..\\..\\outside.json")]
@@ -70,7 +70,7 @@ public sealed class CombatStrategyResolverTests : IDisposable
         Assert.Throws<FileNotFoundException>(() => CombatStrategyResolver.Resolve(value));
     }
 
-    /// <summary>对外保留的 JS 换算函数同步支持 JSON 名称与键鼠前缀。</summary>
+    /// <summary>The externally reserved JS conversion function supports JSON name and keyboard and mouse prefix simultaneously. </summary>
     [Fact]
     public void ResolveStrategyPath_DelegatesToUnifiedResolver()
     {
@@ -80,7 +80,7 @@ public sealed class CombatStrategyResolverTests : IDisposable
         Assert.Equal((macro, "keymouse"), AutoFightParam.ResolveStrategyPath("keymouse:" + Path.Combine(_files.Prefix, "回放")));
     }
 
-    /// <summary>前缀的目录/文件类型错误不能在重复解析时变成其他可执行策略。</summary>
+    /// Directory/file type errors with the <summary> prefix cannot be turned into other executable policies upon repeated parsing. </summary>
     [Fact]
     public void Parse_PrefixWithWrongFileSystemType_RemainsMissing()
     {
@@ -94,7 +94,7 @@ public sealed class CombatStrategyResolverTests : IDisposable
         }
     }
 
-    /// <summary>文件名自身包含策略扩展名时，规范值仍应能还原同一个文件。</summary>
+    /// <summary>When the file name itself contains the policy extension, the specification value should still restore the same file. </summary>
     [Fact]
     public void Parse_FileNameContainingExtension_RoundTrips()
     {
@@ -106,7 +106,7 @@ public sealed class CombatStrategyResolverTests : IDisposable
         AssertReference(macro, CombatStrategyKind.KeyMouse, macro);
     }
 
-    /// <summary>统一断言路径、规范值及解析幂等。</summary>
+    /// <summary>Unified assertion paths, canonical values, and analytical idempotence. </summary>
     private static void AssertReference(string? value, CombatStrategyKind kind, string path, string? canonical = null)
     {
         var result = CombatStrategyResolver.Parse(value);
@@ -120,6 +120,6 @@ public sealed class CombatStrategyResolverTests : IDisposable
         Assert.Equal(result.Path, CombatStrategyResolver.Parse(result.Value).Path, ignoreCase: true);
     }
 
-    /// <summary>只清理本测试自己的目录。</summary>
+    /// <summary>Only clean up this test’s own directory. </summary>
     public void Dispose() => _files.Dispose();
 }

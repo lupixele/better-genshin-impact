@@ -1,4 +1,4 @@
-﻿using OpenCvSharp;
+using OpenCvSharp;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -89,7 +89,7 @@ public static class CommonExtension
     }
 
     /// <summary>
-    /// 将矩形钳位到指定尺寸范围内（交集语义），防止 OpenCV ROI 越界
+    /// Clamp the rectangle to a specified size range (intersection semantics) to prevent OpenCV ROI from going out of bounds
     /// </summary>
     public static Rect ClampTo(this Rect rect, int maxWidth, int maxHeight)
     {
@@ -101,7 +101,7 @@ public static class CommonExtension
     }
 
     /// <summary>
-    /// 将矩形钳位到 Mat 范围内（交集语义），防止 OpenCV ROI 越界
+    /// Clamp the rectangle to the range of Mat (intersection semantics) to prevent OpenCV ROI from going out of bounds
     /// </summary>
     public static Rect ClampTo(this Rect rect, Mat mat)
     {

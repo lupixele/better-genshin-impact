@@ -28,52 +28,52 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 namespace BetterGenshinImpact.GameTask.CharacterDevelopment;
 
 /// <summary>
-/// 单个角色的信息识别结果。
+/// Information identification results for a single role.
 /// </summary>
 public sealed class CharacterDevelopmentResult
 {
-    /// <summary>调用方传入并规范化后的角色名称。</summary>
+    /// <summary>The role name passed in by the caller and normalized. </summary>
     public string CharacterName { get; set; } = string.Empty;
 
-    /// <summary>角色元素类型；旅行者和奇偶由模型识别，其余角色来自头像原型表。</summary>
+    /// <summary>Character element type; Traveler and Odd Couple are recognized by the model, the rest of the characters are from the avatar archetype table. </summary>
     public string? ElementType { get; set; }
 
-    /// <summary>角色当前等级。</summary>
+    /// <summary>Current level of the character. </summary>
     public int? Level { get; set; }
 
-    /// <summary>角色当前等级上限。</summary>
+    /// <summary>The current level limit of the character. </summary>
     public int? LevelLimit { get; set; }
 
-    /// <summary>经物品原型表编辑距离纠错后的标准武器名称。</summary>
+    /// <summary>The standard weapon name after correcting the editing distance of the item prototype table. </summary>
     public string? WeaponName { get; set; }
 
-    /// <summary>武器当前等级。</summary>
+    /// <summary>The current level of the weapon. </summary>
     public int? WeaponLevel { get; set; }
 
-    /// <summary>武器当前等级上限。</summary>
+    /// <summary>The current level limit of the weapon. </summary>
     public int? WeaponLevelLimit { get; set; }
 
-    /// <summary>普通攻击的界面显示等级。</summary>
+    /// <summary>The interface display level of normal attack. </summary>
     public int? AttackLevel { get; set; }
 
-    /// <summary>普通攻击是否显示命座带来的固定等级加成。</summary>
+    /// <summary>Whether normal attacks display the fixed level bonus brought by the life throne. </summary>
     public bool? AttackHasBonus { get; set; }
 
-    /// <summary>元素战技的界面显示等级。</summary>
+    /// <summary>The interface display level of elemental combat skills. </summary>
     public int? SkillLevel { get; set; }
 
-    /// <summary>元素战技是否显示“天赋等级+3”。</summary>
+    /// <summary>Whether elemental combat skills display "Talent Level +3". </summary>
     public bool? SkillHasBonus { get; set; }
 
-    /// <summary>元素爆发的界面显示等级。</summary>
+    /// <summary>The interface display level of Elemental Burst. </summary>
     public int? BurstLevel { get; set; }
 
-    /// <summary>元素爆发是否显示“天赋等级+3”。</summary>
+    /// <summary> Whether Elemental Burst displays "Talent Level +3". </summary>
     public bool? BurstHasBonus { get; set; }
 }
 
 /// <summary>
-/// 可选的信息分类。未请求分类对应的结果字段保持 <see langword="null"/>。
+/// Optional information classification. The result field corresponding to the unrequested classification remains <see langword="null"/>.
 /// </summary>
 [Flags]
 internal enum CharacterDevelopmentCategory
@@ -86,25 +86,25 @@ internal enum CharacterDevelopmentCategory
 }
 
 /// <summary>
-/// 角色养成识别任务入口。
+/// Character development identification task entrance.
 /// </summary>
 public sealed class CharacterDevelopmentTask
 {
     /// <summary>
-    /// 本次脚本运行使用的运行环境。
+    /// The running environment used to run this script.
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 当前脚本执行的取消令牌。
+    /// Cancellation token for the current script execution.
     /// </summary>
     private readonly CancellationToken _ct;
 
     /// <summary>
-    /// 创建角色养成识别脚本入口。
+    /// Create a character development identification script entry.
     /// </summary>
-    /// <param name="runtime">本次脚本运行使用的运行环境。</param>
-    /// <param name="ct">当前脚本执行的取消令牌。</param>
+    /// <param name="runtime">The running environment used to run this script. </param>
+    /// <param name="ct">The cancellation token for the current script execution. </param>
     public CharacterDevelopmentTask(GameRuntime runtime, CancellationToken ct)
     {
         _runtime = runtime;
@@ -112,13 +112,13 @@ public sealed class CharacterDevelopmentTask
     }
 
     /// <summary>
-    /// 获取单个角色的信息。
+    /// Get information about a single role.
     /// </summary>
-    /// <param name="characterName">目标角色名或已有别名。</param>
-    /// <param name="categories">使用分号分隔的分类：属性、武器、天赋；null 表示全部。</param>
+    /// <param name="characterName">The target character name may already have an alias. </param>
+    /// <param name="categories">Categories separated by semicolons: attributes, weapons, talents; null means all. </param>
     public async Task<CharacterDevelopmentResult> GetCharacter(string characterName, string? categories = null)
     {
-        // 登记本轮 JS 宿主操作；脚本停止后必须等待业务方法真正退出再释放游戏所有权。
+        // Register this round of JS host operations; after the script stops, you must wait for the business method to actually exit before releasing the game ownership.
         using var scriptOperation = ScriptHostOperations.Enter();
         var normalizedName = NormalizeCharacterName(characterName);
         var categoryFlags = ParseCategories(categories);
@@ -128,10 +128,10 @@ public sealed class CharacterDevelopmentTask
     }
 
     /// <summary>
-    /// 获取多个角色的信息。兼容 C# 字符串集合以及实现 <see cref="IList"/> 的 ClearScript JS Array。
+    /// Get information about multiple roles. Compatible with C# string collections and ClearScript JS Array implementing <see cref="IList"/>.
     /// </summary>
-    /// <param name="characterNames">目标角色名集合。</param>
-    /// <param name="categories">使用分号分隔的分类：属性、武器、天赋；null 表示全部。</param>
+    /// <param name="characterNames">A collection of target character names. </param>
+    /// <param name="categories">Categories separated by semicolons: attributes, weapons, talents; null means all. </param>
     public async Task<List<CharacterDevelopmentResult>> GetMultiCharacters(object characterNames, string? categories = null)
     {
         using var scriptOperation = ScriptHostOperations.Enter();
@@ -146,12 +146,12 @@ public sealed class CharacterDevelopmentTask
         ArgumentNullException.ThrowIfNull(characterNames);
         if (characterNames is string)
         {
-            throw new ArgumentException("多角色接口需要字符串集合或 JS Array，单个字符串请使用 GetCharacter。", nameof(characterNames));
+            throw new ArgumentException("The multi-character interface requires a string collection or JS Array. Please use GetCharacter for a single string.", nameof(characterNames));
         }
 
         if (characterNames is not IEnumerable enumerable)
         {
-            throw new ArgumentException("角色名参数必须是字符串集合或 JS Array。", nameof(characterNames));
+            throw new ArgumentException("The role name parameter must be a collection of strings or a JS Array.", nameof(characterNames));
         }
 
         List<string> names = [];
@@ -159,7 +159,7 @@ public sealed class CharacterDevelopmentTask
         {
             if (item is not string name)
             {
-                throw new ArgumentException("角色名集合中的每个元素都必须是字符串。", nameof(characterNames));
+                throw new ArgumentException("Each element in the rolenames collection must be a string.", nameof(characterNames));
             }
 
             names.Add(NormalizeCharacterName(name));
@@ -167,7 +167,7 @@ public sealed class CharacterDevelopmentTask
 
         if (names.Count == 0)
         {
-            throw new ArgumentException("角色名集合不能为空。", nameof(characterNames));
+            throw new ArgumentException("The role name collection cannot be empty.", nameof(characterNames));
         }
 
         return names;
@@ -178,7 +178,7 @@ public sealed class CharacterDevelopmentTask
         var name = characterName?.Trim() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(name))
         {
-            throw new ArgumentException("角色名不能为空。", nameof(characterName));
+            throw new ArgumentException("Role name cannot be empty.", nameof(characterName));
         }
 
         return name;
@@ -193,7 +193,7 @@ public sealed class CharacterDevelopmentTask
 
         if (string.IsNullOrWhiteSpace(categories))
         {
-            throw new ArgumentException("读取分类不能为空字符串。", nameof(categories));
+            throw new ArgumentException("Read classification cannot be an empty string.", nameof(categories));
         }
 
         CharacterDevelopmentCategory result = CharacterDevelopmentCategory.None;
@@ -202,10 +202,10 @@ public sealed class CharacterDevelopmentTask
             var category = rawCategory.Trim();
             result |= category switch
             {
-                "属性" => CharacterDevelopmentCategory.Attribute,
-                "武器" => CharacterDevelopmentCategory.Weapon,
-                "天赋" => CharacterDevelopmentCategory.Talent,
-                _ => throw new ArgumentException($"未知的角色信息分类：{rawCategory}", nameof(categories))
+                "property" => CharacterDevelopmentCategory.Attribute,
+                "arms" => CharacterDevelopmentCategory.Weapon,
+                "talent" => CharacterDevelopmentCategory.Talent,
+                _ => throw new ArgumentException($"Unknown character information classification: {rawCategory}", nameof(categories))
             };
         }
 
@@ -236,18 +236,18 @@ internal enum CharacterDevelopmentState
 }
 
 /// <summary>
-/// 在一次角色界面会话中完成一个或多个角色的信息读取，并在结束时统一返回主界面。
+/// Complete the information reading of one or more characters in one character interface session, and return to the main interface at the end.
 /// </summary>
 /// <remarks>
-/// 多角色流程会复用角色界面和头像列表；切换下一个角色前必须先回到“属性”页，
-/// 因为角色选择成功后的名称确认区域只在该页布局下稳定可用。
+/// The multi-role process will reuse the role interface and avatar list; you must return to the "Properties" page before switching to the next role.
+/// Because the name confirmation area after successful role selection is only stably available in this page layout.
 /// </remarks>
 internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<CharacterDevelopmentState, BvPage>
 {
-    private const string AttackTalentType = "普通攻击";
-    private const string SkillTalentType = "元素战技";
-    private const string BurstTalentType = "元素爆发";
-    // 最终返回的数据要求解析结果连续三帧一致；十次采样仍不稳定则终止当前任务。
+    private const string AttackTalentType = "Normal Attack";
+    private const string SkillTalentType = "Elemental Skill";
+    private const string BurstTalentType = "Elemental Burst";
+    // The final returned data requires that the analysis results are consistent for three consecutive frames; if the sampling is still unstable after ten times, the current task will be terminated.
     private const int MaxOcrAttempts = 10;
     private const int RequiredStableOcrCount = 3;
     private const int OcrRetryDelayMilliseconds = 200;
@@ -258,12 +258,12 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
     private readonly ILogger<CharacterDevelopmentStateMachineTask> _logger = App.GetLogger<CharacterDevelopmentStateMachineTask>();
 
     /// <summary>
-    /// 本次运行使用的运行环境。
+    /// The operating environment used for this run.
     /// </summary>
     private readonly GameRuntime _runtime;
 
     /// <summary>
-    /// 返回主界面子任务。
+    /// Return to the main interface subtask.
     /// </summary>
     private readonly ReturnMainUiTask _returnMainUiTask;
     private readonly CharacterDevelopmentCategory _categories;
@@ -271,7 +271,7 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
     private readonly List<CharacterDevelopmentResult> _results = [];
 
     /// <summary>
-    /// 构造时的素材缩放比例快照。
+    /// A snapshot of the asset's scale as it was constructed.
     /// </summary>
     private readonly double _assetScale;
     private readonly CharacterDevelopmentAssets _assets;
@@ -292,20 +292,20 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
     protected override ILogger Logger => _logger;
 
     private AvatarGridIconRecognizer Recognizer =>
-        _recognizer ?? throw new InvalidOperationException("角色养成识别：头像识别器尚未初始化。");
+        _recognizer ?? throw new InvalidOperationException("Character development recognition: The avatar recognizer has not been initialized yet.");
 
     private CharacterSelectionTarget CurrentTarget =>
-        _currentTarget ?? throw new InvalidOperationException("角色养成识别：当前角色尚未初始化。");
+        _currentTarget ?? throw new InvalidOperationException("Character development identification: The current character has not been initialized yet.");
 
     private CharacterDevelopmentResult CurrentResult =>
-        _currentResult ?? throw new InvalidOperationException("角色养成识别：当前结果尚未初始化。");
+        _currentResult ?? throw new InvalidOperationException("Character development identification: The current result has not been initialized yet.");
 
     /// <summary>
-    /// 创建角色养成识别状态机。
+    /// Create a character development recognition state machine.
     /// </summary>
-    /// <param name="runtime">本次运行使用的运行环境。</param>
-    /// <param name="characterNames">目标角色名列表。</param>
-    /// <param name="categories">需要读取的分类。</param>
+    /// <param name="runtime">The operating environment used for this operation. </param>
+    /// <param name="characterNames">List of target character names. </param>
+    /// <param name="categories">The category that needs to be read. </param>
     public CharacterDevelopmentStateMachineTask(GameRuntime runtime, IReadOnlyList<string> characterNames, CharacterDevelopmentCategory categories)
         : base(runtime)
     {
@@ -314,12 +314,12 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
         _assetScale = runtime.SystemInfo.AssetScale;
         if (characterNames.Count == 0)
         {
-            throw new ArgumentException("至少需要指定一个角色。", nameof(characterNames));
+            throw new ArgumentException("At least one role needs to be specified.", nameof(characterNames));
         }
 
         if (categories == CharacterDevelopmentCategory.None)
         {
-            throw new ArgumentException("至少需要指定一个读取分类。", nameof(categories));
+            throw new ArgumentException("At least one read category needs to be specified.", nameof(categories));
         }
 
         _categories = categories;
@@ -377,7 +377,7 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
                 }
                 catch (Exception cleanupException)
                 {
-                    _logger.LogWarning(cleanupException, "角色养成识别失败后返回主界面也失败");
+                    _logger.LogWarning(cleanupException, "After the character development recognition fails, returning to the main interface also fails.");
                 }
             }
 
@@ -403,9 +403,9 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
 
         (_pendingElementType, _pendingWeaponType) = CharacterSelectionHelper.GetFilterTypes(CurrentTarget, Recognizer);
         _logger.LogInformation(
-            "角色养成识别：准备角色 {Name}，元素筛选={Element}，武器筛选={Weapon}",
+            "Character development identification: prepare character {Name}, element screening={Element}, weapon screening={Weapon}",
             CurrentTarget.Name,
-            _pendingElementType ?? "跳过",
+            _pendingElementType ?? "jump over",
             _pendingWeaponType);
     }
 
@@ -463,7 +463,7 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
         }
 
         var text = OcrText(capture, Rect1080(1466, 131, 244, 38));
-        _logger.LogDebug("角色养成识别：OCR角色名称({name})", text);
+        _logger.LogDebug("Character development identification: OCR character name ({name})", text);
         var matched = CurrentTarget.MatchesDisplayText(text);
         return matched;
     }
@@ -582,7 +582,7 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
     [StateHandler(CharacterDevelopmentState.Unknown, RetryTimes = 3, RetryInterval = 500, TransitionTimeout = 7000)]
     private async Task<StateHandlerResult> HandleUnknown(BvPage page)
     {
-        _logger.LogWarning("角色养成识别：当前界面未知，尝试返回主界面");
+        _logger.LogWarning("Character development identification: The current interface is unknown, try to return to the main interface");
         await _returnMainUiTask.Start(_ct);
         _workflowState = CharacterDevelopmentState.OpenCharacterList;
         return StateHandlerResult.Success;
@@ -633,7 +633,7 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
 
         if (string.IsNullOrWhiteSpace(_pendingWeaponType))
         {
-            throw new InvalidOperationException($"角色 {CurrentTarget.Name} 缺少武器筛选类型。");
+            throw new InvalidOperationException($"Character {CurrentTarget.Name} Missing weapon filter type.");
         }
 
         _workflowState = string.IsNullOrWhiteSpace(_pendingElementType)
@@ -666,7 +666,7 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
                 _pendingElementType,
                 CharacterSelectionHelper.GetElementFilterOptionsRoi(_assetScale)))
         {
-            _logger.LogDebug("角色养成识别：未找到元素筛选项 {Element}", _pendingElementType);
+            _logger.LogDebug("Character development identification: element filter item not found {Element}", _pendingElementType);
             return Task.FromResult(StateHandlerResult.Retry);
         }
 
@@ -679,7 +679,7 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
         _workflowState = CharacterDevelopmentState.SelectWeaponFilter;
         if (string.IsNullOrWhiteSpace(_pendingWeaponType))
         {
-            throw new InvalidOperationException($"角色 {CurrentTarget.Name} 缺少武器筛选类型。");
+            throw new InvalidOperationException($"Character {CurrentTarget.Name} Missing weapon filter type.");
         }
 
         using var capture = _runtime.CaptureToRectArea();
@@ -697,7 +697,7 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
                 _pendingWeaponType,
                 CharacterSelectionHelper.GetWeaponFilterOptionsRoi(_assetScale)))
         {
-            _logger.LogDebug("角色养成识别：未找到武器筛选项 {Weapon}", _pendingWeaponType);
+            _logger.LogDebug("Character development identification: Weapon filter item not found {Weapon}", _pendingWeaponType);
             return Task.FromResult(StateHandlerResult.Retry);
         }
 
@@ -710,7 +710,7 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
         _workflowState = CharacterDevelopmentState.ConfirmFilterPanel;
         if (!CharacterSelectionHelper.TryClickText(
                 page,
-                "确认筛选",
+                "Confirm filter",
                 CharacterSelectionHelper.GetConfirmFilterRoi(_assetScale)))
         {
             return StateHandlerResult.Retry;
@@ -733,7 +733,7 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
             _ct);
         if (candidate == null)
         {
-            throw new InvalidOperationException($"未找到目标角色 {CurrentTarget.Name}。");
+            throw new InvalidOperationException($"Target character {CurrentTarget.Name} not found.");
         }
 
         CurrentResult.ElementType = candidate.ElementType;
@@ -762,7 +762,7 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
                         GetCategoryText(CharacterDevelopmentCategory.Attribute),
                         GetLeftTabsRoi()))
                 {
-                    _logger.LogDebug("角色养成识别：切换下一角色前未找到属性标签");
+                    _logger.LogDebug("Character development identification: Attribute tag not found before switching to next character");
                     return Task.FromResult(StateHandlerResult.Retry);
                 }
 
@@ -779,7 +779,7 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
         var category = _pendingCategories.Peek();
         if (!CharacterSelectionHelper.TryClickText(page, GetCategoryText(category), GetLeftTabsRoi()))
         {
-            _logger.LogDebug("角色养成识别：未找到标签页 {Category}", GetCategoryText(category));
+            _logger.LogDebug("Character Development Identification: Tab not found {Category}", GetCategoryText(category));
             return Task.FromResult(StateHandlerResult.Retry);
         }
 
@@ -811,7 +811,7 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
                 await ReadWeapon();
                 break;
             default:
-                throw new InvalidOperationException($"无法读取分类 {_currentCategory}。");
+                throw new InvalidOperationException($"Unable to read category {_currentCategory}.");
         }
 
         _workflowState = CharacterDevelopmentState.SwitchCategory;
@@ -839,7 +839,7 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
     {
         if (_talentIndex < 0 || _talentIndex >= _talentPoints.Count)
         {
-            throw new InvalidOperationException("天赋点击位置索引越界。");
+            throw new InvalidOperationException("The talent click position index is out of bounds.");
         }
 
         using var capture = _runtime.CaptureToRectArea();
@@ -870,7 +870,7 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
         {
             if (!_readTalentTypes.SetEquals([AttackTalentType, SkillTalentType, BurstTalentType]))
             {
-                throw new InvalidOperationException("未能完整识别普通攻击、元素战技和元素爆发三个天赋。");
+                throw new InvalidOperationException("The three talents of normal attack, elemental combat skills and elemental burst cannot be fully identified.");
             }
 
             InputHub.Foreground.Keyboard.KeyPress(User32.VK.VK_ESCAPE);
@@ -940,13 +940,13 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
     private bool IsTalentDetail(ImageRegion capture)
     {
         var text = OcrText(capture, Rect1080(100, 219, 125, 33));
-        var matched = text.Contains("天赋介绍", StringComparison.Ordinal);
+        var matched = text.Contains("Talent introduction", StringComparison.Ordinal);
         return matched;
     }
 
     private async Task ReadAttribute()
     {
-        var (level, limit) = await ReadLevelPairWithRetry(Rect1080(1467, 207, 172, 35), "角色等级");
+        var (level, limit) = await ReadLevelPairWithRetry(Rect1080(1467, 207, 172, 35), "character level");
         CurrentResult.Level = level;
         CurrentResult.LevelLimit = limit;
     }
@@ -954,14 +954,14 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
     private async Task ReadWeapon()
     {
         var weaponName = await ReadWeaponNameWithRetry();
-        var (level, limit) = await ReadLevelPairWithRetry(Rect1080(1464, 319, 147, 73), "武器等级");
+        var (level, limit) = await ReadLevelPairWithRetry(Rect1080(1464, 319, 147, 73), "Weapon level");
         CurrentResult.WeaponName = weaponName;
         CurrentResult.WeaponLevel = level;
         CurrentResult.WeaponLevelLimit = limit;
     }
 
     /// <summary>
-    /// 重复读取等级文本，直到解析后的“当前等级/等级上限”连续三次一致。
+    /// Read the level text repeatedly until the parsed "current level/level upper limit" is consistent three times in a row.
     /// </summary>
     private async Task<(int Level, int Limit)> ReadLevelPairWithRetry(Rect roi, string fieldName)
     {
@@ -993,12 +993,12 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
         }
 
         throw new InvalidOperationException(
-            $"{fieldName} OCR 在 {MaxOcrAttempts} 次内未达到连续 {RequiredStableOcrCount} 次一致，" +
-            $"最大连续次数={stableValues.MaxConsecutiveCount}，末次结果={lastText}");
+            $"{fieldName} OCR has not reached consistency for {RequiredStableOcrCount} consecutive times within {MaxOcrAttempts} times." +
+            $"Maximum number of consecutive times={stableValues.MaxConsecutiveCount}, last result={lastText}");
     }
 
     /// <summary>
-    /// 重复 OCR 武器名，并先通过标准武器表纠错；纠错后的名称连续三次一致才返回。
+    /// Repeat the OCR weapon name, and first correct the error through the standard weapon table; the corrected name will be consistent for three consecutive times before returning.
     /// </summary>
     private async Task<string> ReadWeaponNameWithRetry()
     {
@@ -1020,7 +1020,7 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
             else
             {
                 var weaponType = _pendingWeaponType
-                                 ?? throw new InvalidOperationException("角色养成识别：当前角色武器类型尚未初始化。");
+                                 ?? throw new InvalidOperationException("Character development identification: The current character's weapon type has not been initialized yet.");
                 var match = WeaponNameMatcher.Match(lastOcrText, weaponType);
                 lastMatchedName = match.Name;
                 _logger.LogDebug(
@@ -1047,8 +1047,8 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
         }
 
         throw new InvalidOperationException(
-            $"武器名称 OCR 在 {MaxOcrAttempts} 次内未达到连续 {RequiredStableOcrCount} 次一致，" +
-            $"最大连续次数={stableNames.MaxConsecutiveCount}，末次原文={lastOcrText}，末次匹配={lastMatchedName}");
+            $"The weapon name OCR has not been consistent for {RequiredStableOcrCount} consecutive times within {MaxOcrAttempts} times." +
+            $"Maximum number of consecutive times={stableNames.MaxConsecutiveCount}, last original text={lastOcrText}, last match={lastMatchedName}");
     }
 
     private bool TryFindTalentPoints(ImageRegion capture, out List<Point> points)
@@ -1091,9 +1091,9 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
     }
 
     /// <summary>
-    /// 从一帧天赋详情页解析天赋类型、显示等级和命座加成标记。
+    /// Parse the talent type, display level and zodiac bonus mark from a frame of talent details page.
     /// </summary>
-    /// <remarks>三项组成一个不可拆分的稳定性比较单元，不能依赖天赋点击顺序。</remarks>
+    /// <remarks>The three items form an indivisible stability comparison unit and cannot rely on the order of talent clicks. </remarks>
     private bool TryReadTalentDetail(ImageRegion capture, out string type, out int level, out bool hasBonus)
     {
         type = NormalizeTalentType(OcrText(capture, Rect1080(242, 13, 98, 36)));
@@ -1116,7 +1116,7 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
     }
 
     /// <summary>
-    /// 重复读取天赋详情，直到类型、等级和 HasBonus 三元组连续三次一致。
+    /// Read the talent details repeatedly until the type, level, and HasBonus triplet are consistent three times in a row.
     /// </summary>
     private async Task<(string Type, int Level, bool HasBonus)> ReadTalentDetailWithRetry()
     {
@@ -1150,8 +1150,8 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
         }
 
         throw new InvalidOperationException(
-            $"天赋详情 OCR 在 {MaxOcrAttempts} 次内未达到连续 {RequiredStableOcrCount} 次一致，" +
-            $"最大连续次数={stableValues.MaxConsecutiveCount}，末次结果={lastResult}");
+            $"Talent details OCR has not reached consistency for {RequiredStableOcrCount} consecutive times within {MaxOcrAttempts} times." +
+            $"Maximum number of consecutive times={stableValues.MaxConsecutiveCount}, last result={lastResult}");
     }
 
     internal static string NormalizeTalentType(string text)
@@ -1206,7 +1206,7 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
                 result.BurstHasBonus = hasBonus;
                 break;
             default:
-                throw new InvalidOperationException($"未知天赋类型：{type}");
+                throw new InvalidOperationException($"Unknown talent type: {type}");
         }
     }
 
@@ -1214,7 +1214,7 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
     {
         if (!TryParseLevelPair(text, out var level, out var limit))
         {
-            throw new InvalidOperationException($"无法从 {fieldName} OCR 结果中解析等级：{text}");
+            throw new InvalidOperationException($"Unable to resolve grade: {text} from {fieldName} OCR result");
         }
 
         return (level, limit);
@@ -1269,10 +1269,10 @@ internal sealed class CharacterDevelopmentStateMachineTask : StateMachineBase<Ch
     {
         return category switch
         {
-            CharacterDevelopmentCategory.Attribute => "属性",
-            CharacterDevelopmentCategory.Weapon => "武器",
-            CharacterDevelopmentCategory.Talent => "天赋",
-            _ => throw new ArgumentOutOfRangeException(nameof(category), category, "未知角色信息分类。")
+            CharacterDevelopmentCategory.Attribute => "property",
+            CharacterDevelopmentCategory.Weapon => "arms",
+            CharacterDevelopmentCategory.Talent => "talent",
+            _ => throw new ArgumentOutOfRangeException(nameof(category), category, "Unknown role information classification.")
         };
     }
 }

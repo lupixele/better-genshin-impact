@@ -1,17 +1,17 @@
 namespace BetterGenshinImpact.GameTask.Runtime;
 
 /// <summary>
-/// 游戏运行环境的种类，按游戏画面的载体划分。由实例类型决定，进程内不变
+/// The types of game running environments are divided according to the carrier of the game screen. Determined by the instance type, unchanged within the process
 /// </summary>
 public enum GameRuntimeKind
 {
     /// <summary>
-    /// 本机 Win32 游戏窗口：本地原神、Windows 云原神
+    /// Native Win32 game window: local Genshin Impact, Windows cloud Genshin Impact
     /// </summary>
     Win32Window,
 
     /// <summary>
-    /// WebView2 承载的云原神网页版
+    /// The web version of Yuanyuanshen hosted by WebView2
     /// </summary>
     WebPage,
 }

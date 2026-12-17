@@ -2,64 +2,64 @@ using System.Text.Json.Serialization;
 
 namespace BetterGenshinImpact.GameTask.Common.Resin;
 
-/// <summary>树脂种类，声明顺序即固定使用顺序。</summary>
+/// <summary>Resin type, the declaration order is the fixed usage order. </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<ResinKind>))]
 public enum ResinKind
 {
-    /// <summary>浓缩树脂。</summary>
+    /// <summary>Concentrated resin. </summary>
     Condensed,
-    /// <summary>原粹树脂。</summary>
+    /// <summary>Original resin. </summary>
     Original,
-    /// <summary>须臾树脂。</summary>
+    /// <summary>Resin for a moment. </summary>
     Transient,
-    /// <summary>脆弱树脂。</summary>
+    /// <summary>Fragile resin. </summary>
     Fragile
 }
 
-/// <summary>树脂使用的目标控制方式。</summary>
+/// <summary>Target control method for resin usage. </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<ResinUsageMode>))]
 public enum ResinUsageMode
 {
-    /// <summary>刷至允许的树脂耗尽。</summary>
+    /// <summary>Brush until the allowed resin is exhausted. </summary>
     Exhaust,
-    /// <summary>指定成功领奖次数。</summary>
+    /// <summary>Specify the number of times you have successfully claimed the prize. </summary>
     RunCount,
-    /// <summary>按树脂分别指定领奖次数。</summary>
+    /// <summary>Specify the number of times to receive prizes by resin. </summary>
     PerType
 }
 
-/// <summary>原粹树脂的领奖档位策略。</summary>
+/// <summary>Original Resin’s award winning position strategy. </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<OriginalResinTier>))]
 public enum OriginalResinTier
 {
-    /// <summary>沿用任务的默认档位规则。</summary>
+    /// <summary>Inherit the default gear rules of the task. </summary>
     Default,
-    /// <summary>优先消耗 40 点，不足时使用 20 点。</summary>
+    /// <summary>Consume 40 points first, and use 20 points when insufficient. </summary>
     Prefer40,
-    /// <summary>只使用 20 点档位。</summary>
+    /// <summary>Only uses the 20-point scale. </summary>
     Only20
 }
 
-/// <summary>任务使用某类树脂的方式。</summary>
+/// <summary>The mission uses a certain type of resin. </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<ResinKindSupport>))]
 public enum ResinKindSupport
 {
-    /// <summary>任务不支持此类树脂。</summary>
+    /// <summary>The mission does not support this type of resin. </summary>
     Unsupported,
-    /// <summary>领奖时直接使用。</summary>
+    /// <summary>Use directly when claiming the prize. </summary>
     Direct,
-    /// <summary>战前补充为原粹树脂。</summary>
+    /// <summary>Replenished before the war with pure resin. </summary>
     Replenish
 }
 
-/// <summary>因树脂规则结束领奖的原因。</summary>
+/// <summary>The reason for ending the prize collection due to resin rules. </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<ResinStopReason>))]
 public enum ResinStopReason
 {
-    /// <summary>已达到指定目标。</summary>
+    /// <summary>The specified goal has been reached. </summary>
     TargetReached,
-    /// <summary>允许的树脂已不足以继续领奖。</summary>
+    /// <summary>The allowed resin is no longer enough to continue claiming the prize. </summary>
     ResinExhausted,
-    /// <summary>界面未提供可用的树脂选项。</summary>
+    /// <summary>The interface does not provide available resin options. </summary>
     NoUsableOption
 }

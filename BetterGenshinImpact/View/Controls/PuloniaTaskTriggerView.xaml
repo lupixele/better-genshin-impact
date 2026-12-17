@@ -10,8 +10,8 @@
              ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
              ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
     <!--
-        任务计划页“触发方式”页签与一条龙“定时与热键”窗口共用此视图，DataContext 为 PuloniaPlanTriggersViewModel。
-        启用只通过列表卡片上的开关（立即保存）；右侧编辑区只保存配置字段。
+        The "Trigger Mode" tab of the task plan page shares this view with the one-stop "Timing and Hotkeys" window, and the DataContext is PuloniaPlanTriggersViewModel.
+        Enable only through the switch on the list card (save immediately); only the configuration fields are saved in the editing area on the right.
     -->
     <UserControl.Resources>
         <behavior:BindingProxy x:Key="TriggerPageProxy" Data="{Binding}" />
@@ -24,7 +24,7 @@
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="MinWidth" Value="0" />
         </Style>
-        <!-- 不使用系统 ListBox 高亮，保持深浅主题文字对比和卡片选中反馈。 -->
+        <!-- Do not use system ListBox highlighting, maintain dark and light theme text contrast and card selection feedback. -->
         <Style x:Key="TriggerCardStyle" TargetType="ListBoxItem">
             <Setter Property="Margin" Value="0,0,0,8" />
             <Setter Property="Padding" Value="12" />
@@ -65,12 +65,12 @@
         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
         <StackPanel Margin="0,0,0,12">
             <WrapPanel>
-                <Button Margin="0,0,8,6" Content="新增定时触发" Command="{Binding AddScheduleTriggerCommand, Mode=OneWay}" />
-                <Button Margin="0,0,8,6" Content="新增快捷键触发" Command="{Binding AddHotkeyTriggerCommand, Mode=OneWay}"
-                        ToolTip="默认使用键鼠监听 F8，可在右侧切换为全局热键" />
+                <Button Margin="0,0,8,6" Content="Add timer trigger" Command="{Binding AddScheduleTriggerCommand, Mode=OneWay}" />
+                <Button Margin="0,0,8,6" Content="Added shortcut key trigger" Command="{Binding AddHotkeyTriggerCommand, Mode=OneWay}"
+                        ToolTip="By default, keyboard and mouse are used to monitor F8, which can be switched to a global hotkey on the right" />
             </WrapPanel>
             <TextBlock FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                       Text="仅在 BGI 运行时生效。新触发器默认关闭：先保存配置，再使用列表卡片上的开关启用。开关会立即保存，不提交右侧未保存的修改。" />
+                       Text="Only takes effect when BGI is running. New triggers are off by default: save the configuration and then enable it using the switch on the list card. The switch saves immediately and does not commit unsaved changes on the right." />
         </StackPanel>
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions><ColumnDefinition Width="200" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
@@ -78,9 +78,9 @@
                      behavior:RightClickSelectBehavior.Enabled="True"
                      Padding="0" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                 <ListBox.ContextMenu>
-                    <!-- ContextMenu 不在可视树内，从 PlacementTarget 取回触发器列表的数据上下文。 -->
+                    <!-- ContextMenu is not within the visual tree and retrieves the data context for the trigger list from the PlacementTarget. -->
                     <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                        <MenuItem Header="删除"
+                        <MenuItem Header="Delete"
                                   Command="{Binding DeleteTriggerCommand, Mode=OneWay}"
                                   CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}" />
                     </ContextMenu>
@@ -93,14 +93,14 @@
                             <ui:ToggleSwitch Grid.Column="1" OnContent="" OffContent="" VerticalAlignment="Center"
                                              IsChecked="{Binding Enabled, Mode=OneWay}"
                                              Command="{Binding Data.ToggleTriggerEnabledCommand, Source={StaticResource TriggerPageProxy}, Mode=OneWay}"
-                                             CommandParameter="{Binding}" ToolTip="启用 / 停用（立即保存）"
-                                             AutomationProperties.Name="启用或停用触发器" />
+                                             CommandParameter="{Binding}" ToolTip="Enable/disable (save now)"
+                                             AutomationProperties.Name="Enable or disable triggers" />
                         </Grid>
                         <TextBlock Margin="0,6,0,0" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding RuntimeText, Mode=OneWay}" />
                     </StackPanel>
                 </DataTemplate></ListBox.ItemTemplate>
             </ListBox>
-            <TextBlock Grid.Column="2" Margin="18" Text="选择触发器查看配置，或点击上方按钮新增。">
+            <TextBlock Grid.Column="2" Margin="18" Text="Select a trigger to view the configuration, or click the button above to add a new one.">
                 <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap" /><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding TriggerEditor, Mode=OneWay}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
             </TextBlock>
             <Grid Grid.Column="2">
@@ -109,17 +109,17 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="0,0,12,12" DataContext="{Binding TriggerEditor, Mode=OneWay}">
                         <StackPanel Visibility="{Binding IsSchedule, Mode=OneWay, Converter={StaticResource BoolVisibility}}">
-                            <!-- 定时触发只保存控件输出的一份 Cron：简单设置与 Cron 模式只是两种编辑方式，不建立额外日程状态。 -->
+                            <!-- Scheduled triggering only saves a copy of the control output. Cron: simple settings and Cron mode are just two editing methods and do not create additional schedule states. -->
                             <controls:PuloniaScheduleEditor DataContext="{Binding ScheduleEditor, Mode=OneWay}" />
-                            <TextBlock Style="{StaticResource Label}" Text="服务器时区（上面的时间按此时区计算）" />
+                            <TextBlock Style="{StaticResource Label}" Text="Server time zone (the time above is calculated according to this time zone)" />
                             <ComboBox ItemsSource="{Binding ServerTimeZones, Mode=OneWay}" DisplayMemberPath="Value" SelectedValuePath="Key"
                                       SelectedValue="{Binding ServerTimeZone, Mode=TwoWay}" />
                             <!--
-                                执行实例（统筹设计 9.5）：列出主实例、桌面分身与已建立的云原神实例，不要求在线。
-                                计划跟随当前账户时可多选，指定账户时只能选一个（单选按钮，互斥由视图模型处理）。
+                                Execution instances (Coordinated Design 9.5): Lists the main instance, desktop clones, and established Yuanyuanshin instances, and is not required to be online.
+                                Multiple selections are possible when planning to follow the current account, but only one can be selected when specifying an account (radio buttons, mutual exclusion is handled by the view model).
                             -->
-                            <TextBlock Style="{StaticResource Label}" Text="执行实例" />
-                            <ItemsControl ItemsSource="{Binding InstanceOptions, Mode=OneWay}" AutomationProperties.Name="执行实例">
+                            <TextBlock Style="{StaticResource Label}" Text="Execution example" />
+                            <ItemsControl ItemsSource="{Binding InstanceOptions, Mode=OneWay}" AutomationProperties.Name="Execution example">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Grid Margin="0,2">
@@ -137,38 +137,38 @@
                                        Text="{Binding InstanceHint, Mode=OneWay}" />
                         </StackPanel>
                         <StackPanel Visibility="{Binding IsHotkey, Mode=OneWay, Converter={StaticResource BoolVisibility}}">
-                            <TextBlock Style="{StaticResource Label}" Text="快捷键（点击类型按钮可切换模式）" />
+                            <TextBlock Style="{StaticResource Label}" Text="Shortcut keys (click the type button to switch modes)" />
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                 <ui:Button Margin="0,0,8,0" MinHeight="36" Content="{Binding LocalizedHotkeyTypeName, Mode=OneWay}"
-                                           Command="{Binding SwitchHotkeyTypeCommand, Mode=OneWay}" ToolTip="切换全局热键 / 键鼠监听；切换后需重新设置键值" />
-                                <!-- 显式复用现有热键控件样式及类型名称，避免白底和错误捕获规则。 -->
+                                           Command="{Binding SwitchHotkeyTypeCommand, Mode=OneWay}" ToolTip="Switch global hotkey/keyboard and mouse monitoring; key values ​​need to be reset after switching" />
+                                <!-- Explicitly reuse existing hotkey control styles and type names to avoid white backgrounds and error trapping rules. -->
                                 <hotkey:HotKeyTextBox Grid.Column="1" MinWidth="56" MinHeight="36" Padding="12,6"
                                                       Style="{StaticResource DefaultTextBoxStyle}" TextAlignment="Center" VerticalContentAlignment="Center"
                                                       HotKeyTypeName="{Binding HotkeyTypeName, Mode=OneWay}" Hotkey="{Binding Hotkey, Mode=TwoWay}"
-                                                      ToolTip="点击后按下快捷键；Delete / Backspace / Esc 清空。键鼠监听支持鼠标侧键。" />
+                                                      ToolTip="After clicking, press the shortcut key; Delete / Backspace / Esc to clear. Keyboard and mouse monitoring supports side mouse buttons." />
                             </Grid>
                             <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="12" Text="{Binding HotkeyHelp, Mode=OneWay}" />
-                            <!-- 热键触发器没有执行实例：计划热键只在主实例注册和执行。 -->
+                            <!-- Hotkey triggers have no execution instance: Scheduled hotkeys are only registered and executed on the master instance. -->
                             <TextBlock Margin="0,4,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="12" Text="{Binding InstanceHint, Mode=OneWay}" />
                         </StackPanel>
                         <Border Margin="0,12,0,0" Padding="12" CornerRadius="6" Background="{DynamicResource SubtleFillColorSecondaryBrush}"><TextBlock Text="{Binding PreviewText, Mode=OneWay}" /></Border>
-                        <TextBlock Style="{StaticResource Label}" Text="运行范围" />
+                        <TextBlock Style="{StaticResource Label}" Text="Operating range" />
                         <ComboBox ItemsSource="{Binding Targets, Mode=OneWay}" DisplayMemberPath="Value" SelectedValuePath="Key" SelectedValue="{Binding TargetTaskId, Mode=TwoWay}" />
-                        <!-- 触发器不再选择账户：运行账户由计划的运行账户设置和实例当前账户决定。 -->
-                        <TextBlock Style="{StaticResource Label}" Text="同一计划已忙碌时" />
+                        <!-- Triggers no longer select an account: the running account is determined by the plan's running account setting and the instance's current account. -->
+                        <TextBlock Style="{StaticResource Label}" Text="When the same plan is already busy" />
                         <ComboBox ItemsSource="{Binding BusyPolicies, Mode=OneWay}" DisplayMemberPath="Value" SelectedValuePath="Key" SelectedValue="{Binding BusyPolicy, Mode=TwoWay}" />
-                        <TextBlock Margin="0,6,0,0" FontSize="12" Text="不同计划自动排队依次执行，不会同时操作游戏。选择“停止当前任务”时，保存或启用前会再次确认。" />
-                        <TextBlock Style="{StaticResource Label}" Text="允许延迟启动（分钟）" />
+                        <TextBlock Margin="0,6,0,0" FontSize="12" Text="Different plans are automatically queued and executed sequentially, and the games will not be operated at the same time. When &quot;Stop current task&quot; is selected, it will be confirmed again before saving or activating." />
+                        <TextBlock Style="{StaticResource Label}" Text="Allow delayed start (minutes)" />
                         <ui:TextBox Text="{Binding WindowMinutes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                        <CheckBox Margin="0,10,0,0" Content="离线 / 睡眠后，只补仍可延迟启动的最近一次" IsChecked="{Binding CatchUp, Mode=TwoWay}"
+                        <CheckBox Margin="0,10,0,0" Content="After offline/sleep, only the latest delay startup will be made." IsChecked="{Binding CatchUp, Mode=TwoWay}"
                                   Visibility="{Binding IsSchedule, Mode=OneWay, Converter={StaticResource BoolVisibility}}" />
                     </StackPanel>
                 </ScrollViewer>
                 <WrapPanel Grid.Row="1" Margin="0,12,0,0">
-                    <ui:Button Margin="0,0,8,4" Appearance="Primary" Content="保存配置" Command="{Binding SaveTriggerCommand, Mode=OneWay}" IsEnabled="{Binding TriggerEditor.IsValid, Mode=OneWay}" />
-                    <ui:Button Margin="0,0,8,4" Content="取消" Command="{Binding CancelTriggerEditCommand, Mode=OneWay}" />
-                    <ui:Button Margin="0,0,0,4" Appearance="Danger" Content="删除" Command="{Binding DeleteTriggerCommand, Mode=OneWay}">
+                    <ui:Button Margin="0,0,8,4" Appearance="Primary" Content="Save configuration" Command="{Binding SaveTriggerCommand, Mode=OneWay}" IsEnabled="{Binding TriggerEditor.IsValid, Mode=OneWay}" />
+                    <ui:Button Margin="0,0,8,4" Content="Cancel" Command="{Binding CancelTriggerEditCommand, Mode=OneWay}" />
+                    <ui:Button Margin="0,0,0,4" Appearance="Danger" Content="Delete" Command="{Binding DeleteTriggerCommand, Mode=OneWay}">
                         <ui:Button.Style><Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}"><Style.Triggers><DataTrigger Binding="{Binding SelectedTrigger, Mode=OneWay}" Value="{x:Null}"><Setter Property="IsEnabled" Value="False" /></DataTrigger></Style.Triggers></Style></ui:Button.Style>
                     </ui:Button>
                 </WrapPanel>

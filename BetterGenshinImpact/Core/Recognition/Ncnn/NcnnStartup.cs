@@ -4,37 +4,37 @@ using BetterGenshinImpact.Core.Config;
 namespace BetterGenshinImpact.Core.Recognition.Ncnn;
 
 /// <summary>
-///     ncnn 后端的启动准备：只修正越界值并按需对齐 shim 默认值，不重置用户开关。
-///     从 <see cref="ONNX.InferenceRuntimeService" /> 独立，ncnn 的启动细节不再侵入 ONNX 运行时服务。
+///     Startup preparation for ncnn backend: only correct out-of-bounds values ​​and align shim defaults as needed, without resetting user switches.
+///     Independent from <see cref="ONNX.InferenceRuntimeService" />, ncnn's startup details no longer invade the ONNX runtime service.
 /// </summary>
 public static class NcnnStartup
 {
     /// <summary>
-    ///     读取当前生效的 ncnn 配置；宿主环境（如单元测试）尚未初始化全局配置时返回 null，
-    ///     OCR / YOLO 的 ncnn 分流按关闭处理，保持 ONNX-only 路径可用。
+    ///     Read the currently effective ncnn configuration; return null when the host environment (such as unit testing) has not initialized the global configuration.
+    ///     The ncnn offload for OCR/YOLO is handled as closed, keeping ONNX-only paths available.
     /// </summary>
     public static NcnnConfig? TryGetActiveConfig()
         => ONNX.InferenceBackendRouter.TryGetConfig()?.Ncnn;
 
     /// <summary>
-    ///     规范 ncnn 配置（enum 越界回落、调优参数空值补齐与 Normalize 写回）。
-    ///     返回用户可读的问题提示（空串表示通过），由启动流程合并展示；只提示、不修复开关。
+    ///     Standardize ncnn configuration (enum out-of-bounds fallback, tuning parameter null value filling and Normalize writeback).
+    ///     Returns a user-readable problem prompt (an empty string indicates passing), which is merged and displayed by the startup process; only prompts and does not repair the switch.
     /// </summary>
     public static string Prepare(NcnnConfig config)
     {
-        // 调优参数被脚本等路径写空时补默认。
+        // When the tuning parameters are left empty by scripts and other paths, they will be filled with default values.
         config.DetTuning ??= NcnnTuningSettings.CreateDefault();
         config.RecTuning ??= NcnnTuningSettings.CreateDefault();
         config.YoloTuning ??= NcnnTuningSettings.CreateDefault();
-        // 只在确实使用 ncnn 时校验运行库并读取 shim 的真实默认值：
-        // 内置常量与 ncnn 版本漂移会改变着色器选择（bf16 packed 在部分设备上直接导致 Vulkan 崩溃）。
+        // Only verify the runtime and read the true default value of the shim if you actually use ncnn:
+        // Built-in constants and ncnn version drift can change shader selection (bf16 packed directly causes Vulkan to crash on some devices).
         var fallbackMessage = "";
         if (config.UseOcr || config.UseYolo)
         {
             var problem = ValidateRuntime();
             if (problem.Length > 0)
             {
-                // 只提示、不改写用户开关：让用户进设置页自行修正（关掉 ncnn 或补齐产物）。
+                // Only prompt, do not modify the user switch: let the user enter the settings page to modify it by themselves (turn off ncnn or complete the product).
                 fallbackMessage = problem;
             }
             else
@@ -49,7 +49,7 @@ public static class NcnnStartup
                 }
                 catch (Exception)
                 {
-                    // 默认值对齐失败只影响内置常量的校正，不影响推理正确性，忽略即可。
+                    // The failure of default value alignment only affects the correction of built-in constants, but does not affect the correctness of reasoning and can be ignored.
                 }
             }
         }
@@ -63,14 +63,14 @@ public static class NcnnStartup
     }
 
     /// <summary>
-    ///     校验 ncnn 运行库是否可用；有问题时返回可直接展示给用户的错误，空字符串表示通过。
-    ///     这里只检查不修复：ncnn 开关与模型产物都由用户在设置页决定。
+    ///     Verify whether the ncnn runtime library is available; if there is a problem, an error will be returned that can be directly displayed to the user. An empty string indicates passing.
+    ///     Here we only check but not repair: ncnn switches and model products are determined by the user on the settings page.
     /// </summary>
     public static string ValidateRuntime()
     {
         if (!NcnnShim.IsSupported())
             return NcnnShim.ShimMissingOrOutdatedText + "。\r\n\r\n"
-                   + "运行库由 NuGet 包 BetterGI.NcnnShim 随构建部署；"
+                   + "The runtime is deployed with the build by the NuGet package BetterGI.NcnnShim;"
                    + "请在“硬件加速设置的 ncnn 卡片中”关闭 OCR / YOLO 的 ncnn 开关，或更新该包。";
         return "";
     }

@@ -5,21 +5,21 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace BetterGenshinImpact.Service.AccountRecords;
 
-/// <summary>统一协调任务执行与人工写入；自动上报不经过此门禁。</summary>
+/// <summary>Uniformly coordinate task execution and manual writing; automatic reporting does not go through this access control. </summary>
 public sealed class AccountRecordsInteractionGate : ObservableObject
 {
-    /// <summary>所有任务及账号界面共用同一人工操作开关。</summary>
+    /// <summary>All tasks and account interfaces share the same manual operation switch. </summary>
     public static AccountRecordsInteractionGate Instance { get; } = new();
-    /// <summary>保护任务进入和人工提交，避免检查后任务开始的竞态。</summary>
+    /// <summary>Protect task entry and manual submission to avoid race conditions when tasks start after checking. </summary>
     private readonly SemaphoreSlim _gate = new(1, 1);
-    /// <summary>仍在持有人工操作锁的任务数量。</summary>
+    /// <summary>The number of tasks that still hold manual operation locks. </summary>
     private int _taskCount;
-    /// <summary>任务运行期间禁止人工更改账号数据。</summary>
+    /// <summary> Manual changes to account data are prohibited during task running. </summary>
     public bool IsLocked => Volatile.Read(ref _taskCount) > 0;
-    /// <summary>统一向人工操作说明拒绝原因。</summary>
-    public const string LockedMessage = "任务正在运行，暂不能人工修改狛荷屋数据；任务上报不受影响。";
+    /// <summary>Uniformly explain the reasons for rejection to the manual operation. </summary>
+    public const string LockedMessage = "The task is running, and it is not possible to manually modify the data of Koga House; task reporting will not be affected.";
 
-    /// <summary>任务启动时持有，结束、取消或异常时释放；支持多个调用者重叠。</summary>
+    /// <summary>Hold when the task starts and released when it ends, is canceled or abnormal; supports overlapping of multiple callers. </summary>
     public async Task<IDisposable> LockForTaskAsync(CancellationToken cancellationToken = default)
     {
         await _gate.WaitAsync(cancellationToken);
@@ -33,7 +33,7 @@ public sealed class AccountRecordsInteractionGate : ObservableObject
         });
     }
 
-    /// <summary>人工提交前检查；持有至写入结束，任务启动会等待已开始的提交完成。</summary>
+    /// <summary> Manual pre-submit check; held until the end of writing, the task startup will wait for the completion of the started submission. </summary>
     public async Task<IDisposable> EnterManualAsync()
     {
         await _gate.WaitAsync();
@@ -45,26 +45,26 @@ public sealed class AccountRecordsInteractionGate : ObservableObject
         return new Lease(() => _gate.Release());
     }
 
-    /// <summary>人工写入统一入口；锁只覆盖提交本身，不覆盖后续刷新、提示或弹窗。</summary>
+    /// <summary>Manually write the unified entrance; the lock only covers the submission itself, and does not cover subsequent refreshes, prompts or pop-ups. </summary>
     public async Task ExecuteManualAsync(Func<Task> action)
     {
         using var access = await EnterManualAsync();
         await action();
     }
 
-    /// <summary>执行有返回值的人工提交，异常时同样自动释放。</summary>
+    /// <summary>Execute manual submission with a return value, and it will also be automatically released in case of exception. </summary>
     public async Task<T> ExecuteManualAsync<T>(Func<Task<T>> action)
     {
         using var access = await EnterManualAsync();
         return await action();
     }
 
-    /// <summary>可重复释放的操作令牌。</summary>
+    /// <summary>A releasable operation token. </summary>
     private sealed class Lease(Action release) : IDisposable
     {
-        /// <summary>原子取走回调，避免重复解锁。</summary>
+        /// <summary>Atomic take away callback to avoid repeated unlocking. </summary>
         private Action? _release = release;
-        /// <summary>释放本次持有的锁。</summary>
+        /// <summary>Release the lock held this time. </summary>
         public void Dispose() => Interlocked.Exchange(ref _release, null)?.Invoke();
     }
 }

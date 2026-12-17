@@ -11,8 +11,8 @@ using OpenCvSharp.Internal.Vectors;
 namespace BetterGenshinImpact.Test.Simple.AllMap;
 
 /// <summary>
-/// 运行完毕MapPuzzle就来运行这个
-/// 每次地图更新都需要
+/// After running MapPuzzle, run this
+/// Required for every map update
 /// </summary>
 public class LargeSiftExtractor
 {
@@ -24,14 +24,14 @@ public class LargeSiftExtractor
     
     // public static void Gen1024()
     // {
-    //     var rootPath = @"E:\HuiTask\更好的原神\地图匹配\拼图结果\6.4";
+    //     var rootPath = @"E:\HuiTask\Better Genshin Impact\Map Match\Puzzle Results\6.4";
     //     var mainMap2048BlockMat = new Mat($@"{rootPath}\map_2048.png", ImreadModes.Color);
-    //     // 缩小 2048/1024 = 2
+    //     // reduce 2048/1024 = 2
     //     var targetFilePath = $@"{rootPath}\1024_map.png";
-    //     // opencv 缩小
+    //     // opencv zoom out
     //     var mainMap1024BlockMat =
     //         mainMap2048BlockMat.Resize(new Size(mainMap2048BlockMat.Width / 2, mainMap2048BlockMat.Height / 2));
-    //     // 转化为灰度图
+    //     //Convert to grayscale image
     //     mainMap1024BlockMat.SaveImage(targetFilePath);
     //     Debug.WriteLine("done!");
     // }
@@ -42,15 +42,15 @@ public class LargeSiftExtractor
 
         var rootPath = ROOT_PATH;
 
-        // 缩小 2048/256 = 8
+        // Zoom out 2048/256 = 8
         var targetFilePath = $@"{rootPath}\Teyvat_0_256.png";
         if (!File.Exists(targetFilePath))
         {
             var mainMap2048BlockMat = new Mat($@"{rootPath}\map_2048.png", ImreadModes.Color);
-            // opencv 缩小
+            // opencv zoom out
             var mainMap256BlockMat =
                 mainMap2048BlockMat.Resize(new Size(mainMap2048BlockMat.Width / 8, mainMap2048BlockMat.Height / 8));
-            // 转化为灰度图
+            // Convert to grayscale image
             mainMap256BlockMat = mainMap256BlockMat.CvtColor(ColorConversionCodes.BGR2GRAY);
             mainMap256BlockMat.SaveImage(targetFilePath);
         }
@@ -76,7 +76,7 @@ public class LargeSiftExtractor
         var allKeypoints = new List<KeyPoint>();
         var allDescriptors = new List<Mat>();
 
-        // 计算需要切分的块数
+        // Calculate the number of blocks that need to be split
         int rows = (int)Math.Ceiling(img.Height / (double)BLOCK_SIZE);
         int cols = (int)Math.Ceiling(img.Width / (double)BLOCK_SIZE);
         int totalBlocks = rows * cols;
@@ -112,14 +112,14 @@ public class LargeSiftExtractor
             allDescriptors.Add(blockResult.Descriptors);
         }
 
-        // 合并所有descriptors
+        // Merge all descriptors
         var finalDescriptors = new Mat();
         Cv2.VConcat(allDescriptors.ToArray(), finalDescriptors);
 
-        // 保存结果
+        // Save results
         SaveFeatures(allKeypoints, finalDescriptors, outputPath);
 
-        // 释放资源
+        // Release resources
         foreach (var desc in allDescriptors)
         {
             desc.Dispose();
@@ -130,18 +130,18 @@ public class LargeSiftExtractor
 
     private static (KeyPoint[] keypoints, Mat descriptors) ProcessBlock(Mat img, int row, int col, Feature2D sift)
     {
-        // 计算当前块的范围
+        // Calculate the extent of the current block
         int startY = row * BLOCK_SIZE;
         int startX = col * BLOCK_SIZE;
 
-        // 处理边缘情况
+        // Handle edge cases
         bool isEdgeRow = row == 0 || row == img.Height / BLOCK_SIZE;
         bool isEdgeCol = col == 0 || col == img.Width / BLOCK_SIZE;
 
 
         if (!isEdgeRow && !isEdgeCol)
         {
-            // 非边缘区域，使用重叠区域
+            // Non-edge areas, use overlapping areas
             int overlapStartY = Math.Max(0, startY - BLOCK_SIZE);
             int overlapStartX = Math.Max(0, startX - BLOCK_SIZE);
 
@@ -155,7 +155,7 @@ public class LargeSiftExtractor
             sift.DetectAndCompute(blockRegion, null, out kps, desc);
             Debug.WriteLine($"Block at ({row},{col}) - Original keypoints count: {kps.Length}");
 
-            // 找出中心区域关键点的索引
+            // Find the index of the key point in the central area
             var centralKeypointIndices = new List<int>();
             var centralKeypoints = new List<KeyPoint>();
 
@@ -172,7 +172,7 @@ public class LargeSiftExtractor
                 }
             }
 
-            // 创建新的描述符矩阵，只包含中心区域关键点的描述符
+            // Create a new descriptor matrix containing only descriptors for key points in the central area
             var centralDesc = new Mat(centralKeypointIndices.Count, desc.Cols, desc.Type());
             for (int i = 0; i < centralKeypointIndices.Count; i++)
             {
@@ -187,7 +187,7 @@ public class LargeSiftExtractor
         }
         else
         {
-            // 边缘区域，直接处理
+            // Edge areas, processed directly
             using var blockRegion = new Mat(img,
                 new Rect(startX, startY,
                     Math.Min(BLOCK_SIZE, img.Width - startX),
@@ -203,14 +203,14 @@ public class LargeSiftExtractor
 
     // private void SaveFeaturesOld(List<KeyPoint> keypoints, Mat descriptors, string outputPath)
     // {
-    //     Debug.WriteLine($"保存 {keypoints.Count} 个关键点和描述符到 {outputPath}");
+    //     Debug.WriteLine($"Save {keypoints.Count} keypoints and descriptors to {outputPath}");
     //     using var fs1 = new FileStorage(Path.Combine(outputPath, "mainMap2048Block_SIFT.kp"), FileStorage.Modes.Write);
     //     fs1.Write("kp", keypoints.ToArray());
     //     fs1.Release();
     //     using var fs2 = new FileStorage(Path.Combine(outputPath, "mainMap2048Block_SIFT.mat"), FileStorage.Modes.Write);
     //     fs2.Write("desc", descriptors);
     //     fs2.Release();
-    //     Debug.WriteLine("特征保存成功。");
+    //     Debug.WriteLine("Feature saved successfully.");
     // }
 
     private void SaveFeatures(List<KeyPoint> keypoints, Mat descriptors, string outputPath)

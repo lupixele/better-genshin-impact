@@ -4,14 +4,14 @@ using BetterGenshinImpact.Pulonia.Services;
 namespace BetterGenshinImpact.UnitTest.Pulonia;
 
 /// <summary>
-/// 运行状态归类的展示约定，不依赖 WPF。
+/// Display convention for running status classification, independent of WPF.
 /// </summary>
 public sealed class PuloniaTaskResultDisplayTests
 {
-    /// <summary>测试使用的固定时间。</summary>
+    /// <summary>The fixed time used by the test. </summary>
     private static readonly DateTimeOffset Now = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
-    /// <summary>一条龙行状态按完整地址前缀汇总，优先级为执行中、失败、待核验、完成。</summary>
+    /// <summary>The one-stop operation status is summarized according to the complete address prefix, and the priority is executing, failed, pending verification, and completed. </summary>
     [Fact]
     public void SubtreeStatus_UsesAddressPrefixAndPriority()
     {
@@ -35,7 +35,7 @@ public sealed class PuloniaTaskResultDisplayTests
             => PuloniaTaskRunClassifier.ClassifySubtree(row, status, current, results);
     }
 
-    /// <summary>核验提示看任一尝试，重放确认只看每个节点最后一次尝试与运行是否待处理。</summary>
+    /// <summary>The verification prompt looks at any attempt, and the replay confirmation only looks at the last attempt and run of each node to see whether it is pending. </summary>
     [Fact]
     public void UncertainOutcomes_DistinguishAnyAttemptFromLastAttempt()
     {
@@ -47,7 +47,7 @@ public sealed class PuloniaTaskResultDisplayTests
         Assert.True(PuloniaTaskRunClassifier.HasUncertainAttempt(retried));
         Assert.False(PuloniaTaskRunClassifier.RequiresReplayConfirmation(PuloniaTaskRunStatus.Failed, retried));
         Assert.True(PuloniaTaskRunClassifier.RequiresReplayConfirmation(PuloniaTaskRunStatus.NeedsAttention, retried));
-        // 最后一次尝试仍是部分成功时需要确认。
+        // Confirmation is required if the last attempt is still partially successful.
         Assert.True(PuloniaTaskRunClassifier.RequiresReplayConfirmation(PuloniaTaskRunStatus.Failed, [retried[1], retried[0]]));
 
         Assert.Equal(PuloniaTaskRunStatusCategory.Running, PuloniaTaskRunClassifier.Categorize(PuloniaTaskRunStatus.Cancelling));
@@ -58,7 +58,7 @@ public sealed class PuloniaTaskResultDisplayTests
         Assert.False(PuloniaTaskRunClassifier.IsActive(PuloniaTaskRunStatus.Interrupted));
     }
 
-    /// <summary>建立一次节点尝试结果。</summary>
+    /// <summary>The result of a node attempt. </summary>
     private static PuloniaTaskNodeResult Result(string address, PuloniaTaskNodeStatus status,
         PuloniaTaskOutcomeKind? outcome = null)
         => new(address, "节点", "solo.test", 1, status, "结果", Now, Now, outcomeKind: outcome);

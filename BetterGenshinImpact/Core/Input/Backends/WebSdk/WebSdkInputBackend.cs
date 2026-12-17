@@ -6,30 +6,30 @@ using Vanara.PInvoke;
 namespace BetterGenshinImpact.Core.Input.Backends.WebSdk;
 
 /// <summary>
-/// 云原神网页版后端：把通道操作翻译成页面 SDK（ys-input-inject.js）的函数调用。
-/// 网页版没有前后台之分，后端自身就是唯一的通道，<see cref="Foreground"/> 与 <see cref="Background"/> 都返回自己。
+/// Yuanyuanshen web version backend: translates channel operations into function calls of the page SDK (ys-input-inject.js).
+/// The web version has no distinction between front and backend. The backend itself is the only channel, and both <see cref="Foreground"/> and <see cref="Background"/> return themselves.
 /// <para>
-/// 指针位置由 SDK 保存（setAbsPosition），按键和相对移动默认使用它；按住时长使用 SDK 的默认值
-/// （keyHoldMs 60 ms、clickHoldMs 35 ms），需要调整时通过 <c>Sdk.Invoke("setDefaults", …)</c>。
+/// The pointer position is saved by the SDK (setAbsPosition), and keystrokes and relative movements use it by default; press and hold duration uses the SDK's default value
+/// (keyHoldMs 60 ms, clickHoldMs 35 ms), when adjustment is needed, pass <c>Sdk.Invoke("setDefaults", …)</c>.
 /// </para>
-/// 由 WebPageRuntimeProvider 创建，GameRuntimeService 负责 InputHub.Attach。
+/// Created by WebPageRuntimeProvider, GameRuntimeService is responsible for InputHub.Attach.
 /// </summary>
 public sealed class WebSdkInputBackend : InputChannelBase, IInputBackend
 {
-    // TODO(云原神网页版)：鼠标相对移动的偏差值尚未实测，暂按 1:1 透传。
-    // dx/dy 原样作为 ClientCore.mouseMove 的 rel 参数发送，与桌面端 SendInput 的相对位移是否等价尚未验证。
-    // 调用方传入前通常已乘过运行环境的 SystemInfo.DpiScale，标定时需要一并考虑。
-    // 实测后只调整这两个系数，不要在业务代码里补偿。
+    // TODO (Yun Yuanshen web version): The deviation value of the relative movement of the mouse has not been measured yet, and it is temporarily based on 1:1 transparent transmission.
+    // dx/dy is sent as the rel parameter of ClientCore.mouseMove. Whether the relative displacement is equivalent to SendInput on the desktop has not yet been verified.
+    // The caller usually multiplies SystemInfo.DpiScale of the running environment before passing it in, which needs to be taken into consideration when calibrating.
+    // After actual measurement, only adjust these two coefficients, do not compensate in the business code.
     private const double RelativeMoveScaleX = 1.0;
     private const double RelativeMoveScaleY = 1.0;
 
-    // TODO(云原神网页版)：滚轮的方向和步长尚未实测，暂按 Windows 的 120/格 透传。
+    // TODO (Yun Yuanshen web version): The direction and step length of the scroll wheel have not been measured yet. For now, use Windows’ 120/frame transparent transmission.
     private const int WheelDeltaPerClick = 120;
 
     private readonly Func<RECT> _canvasRect;
 
-    /// <param name="sdk">SDK 调用桥，由宿主持有并释放</param>
-    /// <param name="canvasRect">游戏画面在屏幕上的物理像素矩形，应与截图区域一致</param>
+    /// <param name="sdk">SDK call bridge, held and released by the host </param>
+    /// <param name="canvasRect">The physical pixel rectangle of the game screen on the screen should be consistent with the screenshot area</param>
     public WebSdkInputBackend(IWebInputBridge sdk, Func<RECT> canvasRect)
     {
         Sdk = sdk ?? throw new ArgumentNullException(nameof(sdk));
@@ -37,7 +37,7 @@ public sealed class WebSdkInputBackend : InputChannelBase, IInputBackend
     }
 
     /// <summary>
-    /// 扩展口：直接调用 SDK 的其他函数，用于键鼠接口表达不了的需求，例如 sendIme、sendClipboard、setDefaults、look
+    /// Extension port: Directly call other functions of the SDK for needs that cannot be expressed by the keyboard and mouse interface, such as sendIme, sendClipboard, setDefaults, look
     /// </summary>
     public IWebInputBridge Sdk { get; }
 
@@ -75,14 +75,14 @@ public sealed class WebSdkInputBackend : InputChannelBase, IInputBackend
         Sdk.Invoke("mouseMove", dx * RelativeMoveScaleX, dy * RelativeMoveScaleY);
 
     /// <summary>
-    /// 桌面 0~65535 坐标 -> 屏幕物理像素 -> 相对游戏画面归一化到 0~1
+    /// Desktop 0~65535 coordinates -> screen physical pixels -> normalized to 0~1 relative to the game screen
     /// </summary>
     protected override void OnMoveTo(double absX, double absY)
     {
         var rect = _canvasRect();
         if (rect.Width <= 0 || rect.Height <= 0)
         {
-            WarnUnsupported("游戏画面区域为空时的鼠标定位");
+            WarnUnsupported("Mouse positioning when the game screen area is empty");
             return;
         }
 
@@ -90,7 +90,7 @@ public sealed class WebSdkInputBackend : InputChannelBase, IInputBackend
         var x = Math.Clamp((absX * screen.Width / 65535d - rect.Left) / rect.Width, 0d, 1d);
         var y = Math.Clamp((absY * screen.Height / 65535d - rect.Top) / rect.Height, 0d, 1d);
 
-        // 位置由 SDK 保存，后续按键和相对移动都使用它
+        // The position is saved by the SDK and is used by subsequent keystrokes and relative movements
         Sdk.Invoke("setAbsPosition", x, y);
         Sdk.Invoke("mouseMove", 0, 0);
     }
@@ -100,8 +100,8 @@ public sealed class WebSdkInputBackend : InputChannelBase, IInputBackend
     #endregion
 
     /// <summary>
-    /// SDK 的 releaseAll 会释放页面侧记录的全部按键，本地记录同步清空。
-    /// 同时满足 <see cref="IInputChannel.ReleaseAll"/> 与 <see cref="IInputBackend.ReleaseAll"/>
+    /// The releaseAll of the SDK will release all the keys recorded on the page side, and the local records will be cleared simultaneously.
+    /// Satisfy <see cref="IInputChannel.ReleaseAll"/> and <see cref="IInputBackend.ReleaseAll"/> at the same time
     /// </summary>
     public override void ReleaseAll()
     {
@@ -112,13 +112,13 @@ public sealed class WebSdkInputBackend : InputChannelBase, IInputBackend
         }
         catch (InvalidOperationException e)
         {
-            // 页面或桥接已关闭时无法再发送释放指令。ReleaseAll 常在 finally 中调用，不能让它抛出并掩盖原异常
-            Logger.LogDebug(e, "云原神页面已关闭，跳过释放按键");
+            // Release commands can no longer be sent when the page or bridge is closed. ReleaseAll is often called in finally and cannot be allowed to throw and cover up the original exception.
+            Logger.LogDebug(e, "Yun Yuanshen page has been closed, skip the release button");
         }
     }
 
     /// <summary>
-    /// 桥接由宿主持有并释放，这里不释放
+    /// The bridge is held and released by the host and is not released here.
     /// </summary>
     public void Dispose()
     {
@@ -132,7 +132,7 @@ public sealed class WebSdkInputBackend : InputChannelBase, IInputBackend
         }
         else
         {
-            WarnUnsupported($"按键 {key}");
+            WarnUnsupported($"Button {key}");
         }
     }
 
@@ -150,7 +150,7 @@ public sealed class WebSdkInputBackend : InputChannelBase, IInputBackend
             return true;
         }
 
-        WarnUnsupported($"鼠标键 {button}");
+        WarnUnsupported($"Mouse key {button}");
         return false;
     }
 }

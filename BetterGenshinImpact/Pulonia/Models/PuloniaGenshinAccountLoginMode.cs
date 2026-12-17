@@ -1,14 +1,14 @@
 namespace BetterGenshinImpact.Pulonia.Models;
 
-/// <summary>PC 官服账号的登录选择方式。</summary>
+/// <summary> PC official server account login selection method. </summary>
 public enum PuloniaGenshinAccountLoginMode
 {
-    /// <summary>依次尝试图片、列表文字及可选登录凭据。</summary>
+    /// <summary>Try images, list text, and optional login credentials in order. </summary>
     Automatic,
-    /// <summary>匹配账号标识图片。</summary>
+    /// <summary> Match the account logo picture. </summary>
     Image,
-    /// <summary>通过 OCR 唯一匹配列表文字。</summary>
+    /// <summary>Uniquely match list text via OCR. </summary>
     ListText,
-    /// <summary>通过 Windows 凭据输入账号和密码。</summary>
+    /// <summary>Enter your account and password via Windows credentials. </summary>
     Password
 }

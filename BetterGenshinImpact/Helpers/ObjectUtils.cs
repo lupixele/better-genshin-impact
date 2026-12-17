@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Runtime.Serialization.Formatters.Binary;
 
@@ -21,14 +21,14 @@ public class ObjectUtils
     [Obsolete("Obsolete")]
     public static object Deserialize(byte[] bytes)
     {
-        //利用传来的byte[]创建一个内存流
+        //Create a memory stream using the passed byte[]
         var ms = new MemoryStream(bytes)
         {
             Position = 0
         };
         var formatter = new BinaryFormatter();
 #pragma warning disable SYSLIB0011
-        var obj = formatter.Deserialize(ms); //把内存流反序列成对象
+        var obj = formatter.Deserialize(ms); //Deserialize memory stream into object
 #pragma warning restore SYSLIB0011
         ms.Close();
         return obj;

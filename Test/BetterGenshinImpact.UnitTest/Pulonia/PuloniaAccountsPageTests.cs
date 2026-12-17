@@ -14,20 +14,20 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace BetterGenshinImpact.UnitTest.Pulonia;
 
 /// <summary>
-/// 账户页：用临时目录中的账户数据构造视图模型与页面，在 STA 线程实际实例化 XAML 并布局，
-/// 不启动主程序、不显示窗口、不触碰游戏。另验证删除账户时清理账户图片与运行账户入口的规则。
+/// Account page: Use the account data in the temporary directory to construct the view model and page, and actually instantiate and layout the XAML in the STA thread.
+/// Do not start the main program, do not display the window, and do not touch the game. Also verify the rules for cleaning up account pictures and running account portals when deleting accounts.
 /// </summary>
 public sealed class PuloniaAccountsPageTests : IDisposable
 {
-    /// <summary>本测试独占的目录，不接触用户真实账户与凭据。</summary>
+    /// <summary>This test is an exclusive directory and does not have access to the user’s real account and credentials. </summary>
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "bgi-" + BetterGenshinImpact.Helpers.ShortId.Create(null, 8));
 
-    /// <summary>有多个账户时显示列表，各行带 UID 尾号、作为哪些实例的当前账户与登录资料状态，布局不抛出异常。</summary>
+    /// <summary>Display a list when there are multiple accounts. Each row contains the UID tail number, the current account and login information status of which instances, and the layout does not throw an exception. </summary>
     [Fact] public Task PageInstantiatesAndLaysOutWithMultipleAccounts() => RunSta(async () =>
     {
         using var store = new PuloniaTaskStore(_directory);
         var accounts = new PuloniaAccountService(store, new PuloniaInstanceKeyProvider(PuloniaInstanceKey.Primary));
-        // 测试数据：“我的账户”加两个有 UID 的账户；云原神实例“小号a”的当前账户为“乙”
+        // Test data: "My Account" plus two accounts with UIDs; the current account of Yunyuanshen instance "Small A" is "B"
         var settings = await accounts.LoadAccountsAsync();
         settings.Accounts.Add(new PuloniaGenshinAccountProfile { Name = "乙", Uid = "100000002", ListText = "138****0000" });
         settings.Accounts.Add(new PuloniaGenshinAccountProfile { Name = "丙", Uid = "100000003", ServerTimeZone = PuloniaTaskServerTimeZone.Europe });
@@ -47,7 +47,7 @@ public sealed class PuloniaAccountsPageTests : IDisposable
         Assert.Equal("UID 尾号 0002", vm.Accounts[1].UidText);
         Assert.True(vm.Accounts[1].HasLoginProfile);
         Assert.False(vm.Accounts[2].HasLoginProfile);
-        // 选中的“我的账户”没有 UID，不能测试切换
+        // The selected "My Account" does not have a UID and the switch cannot be tested.
         Assert.False(vm.TestSwitchCommand.CanExecute(null));
 
         var page = new PuloniaAccountsPage(vm);
@@ -57,11 +57,11 @@ public sealed class PuloniaAccountsPageTests : IDisposable
         Assert.Equal(Visibility.Visible, ((FrameworkElement)list.Parent).Visibility);
         Assert.Equal(3, list.Items.Count);
         Assert.NotNull(list.ItemContainerGenerator.ContainerFromIndex(0));
-        // 顶部当前账户下拉框按账户 ID 选中本实例当前账户
+        // Select the current account of this instance by account ID in the current account drop-down box at the top.
         var current = Assert.Single(VisualChildren(page).OfType<ComboBox>().Where(box => ReferenceEquals(box.ItemsSource, vm.CurrentAccountOptions)));
         Assert.Equal(settings.Accounts[0].Id, current.SelectedValue);
 
-        // 选中其他账户、切换到“登录资料”页签后重新布局，草稿修改标记为未保存
+        // Select other accounts, switch to the "Login Information" tab, and then rearrange the layout. The draft modifications are marked as unsaved.
         vm.SelectedAccount = vm.Accounts[2];
         vm.SelectedDetailTabIndex = 1;
         Layout(page, 1100, 720);
@@ -69,7 +69,7 @@ public sealed class PuloniaAccountsPageTests : IDisposable
         Assert.True(vm.HasUnsavedChanges);
         Assert.True(vm.SaveCommand.CanExecute(null));
         Assert.True(vm.TestSwitchCommand.CanExecute(null));
-        // 调整顺序后保存，目录按新顺序写入，修改清除
+        // Save after adjusting the order, write the directory in the new order, and clear the modifications.
         vm.MoveUpCommand.Execute(null);
         Assert.Equal("丙", vm.Accounts[1].Name);
         await vm.SaveCommand.ExecuteAsync(null);
@@ -78,7 +78,7 @@ public sealed class PuloniaAccountsPageTests : IDisposable
         Assert.Equal(["我的账户", "丙", "乙"], saved.Accounts.Select(account => account.Name));
         Assert.Equal("139****1111", saved.Accounts[1].ListText);
 
-        // “狛荷屋”页签：实际实例化并布局；测试没有导航时按钮不可用，说明文字随所选账户的 UID 变化
+        // "Komaga House" tab: Actual instantiation and layout; the button is unavailable when there is no navigation in the test, and the description text changes with the UID of the selected account
         vm.SelectedDetailTabIndex = PuloniaAccountsPageViewModel.AccountRecordsTabIndex;
         Layout(page, 1100, 720);
         var open = Assert.Single(VisualChildren(page).OfType<Button>().Where(button => Equals(button.Content, "打开狛荷屋")));
@@ -91,7 +91,7 @@ public sealed class PuloniaAccountsPageTests : IDisposable
         Assert.StartsWith("这个账户还没有保存 UID", vm.AccountRecordsHint);
     });
 
-    /// <summary>只有一个账户时列表收起、直接显示该账户的详情，页首说明按设计文字。</summary>
+    /// <summary>When there is only one account, the list will be closed and the details of the account will be displayed directly. The description at the top of the page will be as designed. </summary>
     [Fact] public Task PageCollapsesListWithSingleAccount() => RunSta(async () =>
     {
         using var store = new PuloniaTaskStore(_directory);
@@ -103,7 +103,7 @@ public sealed class PuloniaAccountsPageTests : IDisposable
         Assert.Same(vm.Accounts[0], vm.SelectedAccount);
         Assert.StartsWith("只有一个账号时不需要任何设置。", vm.HeaderText);
         Assert.False(vm.DeleteAccountCommand.CanExecute(null));
-        // 云原神实例不能测试切换
+        // Yuanyuanshen instance cannot be tested for switching
         Assert.True(vm.IsCloudInstance);
         Assert.Equal("云原神实例不能切换账户。", vm.TestSwitchHint);
 
@@ -111,11 +111,11 @@ public sealed class PuloniaAccountsPageTests : IDisposable
         Layout(page, 900, 640);
         var list = Assert.Single(VisualChildren(page).OfType<ListBox>().Where(box => ReferenceEquals(box.ItemsSource, vm.Accounts)));
         Assert.Equal(Visibility.Collapsed, ((FrameworkElement)list.Parent).Visibility);
-        // 详情的名称输入框绑定到唯一账户
+        // The name input box of the details is bound to a unique account
         Assert.Contains(VisualChildren(page).OfType<TextBox>(), box => box.Text == PuloniaGenshinAccountProfile.MyAccountName);
     });
 
-    /// <summary>删除账户后，它不再被引用的账户图片（含被替换的旧图片）一并删除，其他账户的图片保留。</summary>
+    /// <summary>After deleting an account, the account pictures that are no longer referenced by it (including the replaced old pictures) will also be deleted, and the pictures of other accounts will be retained. </summary>
     [Fact] public async Task RemovingAccountDeletesItsUnreferencedImages()
     {
         using var store = new PuloniaTaskStore(_directory);
@@ -138,7 +138,7 @@ public sealed class PuloniaAccountsPageTests : IDisposable
         Assert.True(File.Exists(store.GetAccountImagePath(other.ImagePath!)));
     }
 
-    /// <summary>运行账户入口：只有一个账户且跟随当前账户时不显示；只能指定有 UID 的账户；指定的账户不可用时提示。</summary>
+    /// <summary>Run account entry: not displayed when there is only one account and following the current account; only accounts with UID can be specified; prompts when the specified account is unavailable. </summary>
     [Fact] public void RunAccountRulesMatchBothPages()
     {
         var my = PuloniaGenshinAccountProfile.CreateMyAccount(PuloniaTaskServerTimeZone.UtcPlus8);
@@ -157,24 +157,24 @@ public sealed class PuloniaAccountsPageTests : IDisposable
         Assert.Contains("没有 UID", PuloniaRunAccountText.GetProblem(my.Id, [my]));
     }
 
-    /// <summary>仅清理本测试创建的独占目录。</summary>
+    /// <summary>Only clean up the exclusive directory created by this test. </summary>
     public void Dispose()
     {
         if (Directory.Exists(_directory)) Directory.Delete(_directory, true);
     }
 
-    /// <summary>建立没有执行器、不触碰游戏的任务服务（队列为空，不会执行任何运行）；账户页只用它构造编辑会话。</summary>
+    /// <summary>Create a task service without an executor and without touching the game (the queue is empty and no operations will be performed); the account page only uses it to construct an editing session. </summary>
     private static PuloniaTaskService CreateService(PuloniaTaskStore store, IPuloniaAccountService accounts)
         => new(store, new PuloniaTaskBuilder(store), [], new PuloniaGameTaskCoordinator(null!),
             new TaskStopService(NullLogger<TaskStopService>.Instance), accountService: accounts);
 
-    /// <summary>建立账户页视图模型：编辑会话与页面共用同一账户服务，游戏操作替换为会使测试失败的空实现。</summary>
+    /// <summary>Establish the account page view model: the editing session and the page share the same account service, and the game operation is replaced with an empty implementation that will fail the test. </summary>
     private static PuloniaAccountsPageViewModel CreatePage(PuloniaTaskStore store, IPuloniaAccountService accounts,
         IPuloniaTaskService service)
         => new(accounts, store, new PuloniaGameTaskCoordinator(null!), new NoGameSwitcher(),
             new PuloniaPlanEditingSession(store, new PuloniaTaskClipboardService(), service, new PuloniaTaskResourceCatalog(), accounts));
 
-    /// <summary>按给定尺寸测量与排列，并完成一次布局。</summary>
+    /// <summary>Measure and arrange according to the given size, and complete a layout. </summary>
     private static void Layout(FrameworkElement element, double width, double height)
     {
         element.Measure(new Size(width, height));
@@ -182,7 +182,7 @@ public sealed class PuloniaAccountsPageTests : IDisposable
         element.UpdateLayout();
     }
 
-    /// <summary>遍历实际模板生成的控件，验证模板内部绑定而非仅验证外层尺寸。</summary>
+    /// <summary>Traverse the controls generated by the actual template and verify the internal bindings of the template instead of just verifying the outer dimensions. </summary>
     private static IEnumerable<DependencyObject> VisualChildren(DependencyObject parent)
     {
         for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
@@ -193,7 +193,7 @@ public sealed class PuloniaAccountsPageTests : IDisposable
         }
     }
 
-    /// <summary>给异步 ViewModel 提供 WPF 调度上下文，完成后结束线程。</summary>
+    /// <summary> Provide the WPF scheduling context to the asynchronous ViewModel and end the thread when completed. </summary>
     private static Task RunSta(Func<Task> action)
     {
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -214,7 +214,7 @@ public sealed class PuloniaAccountsPageTests : IDisposable
         return completion.Task;
     }
 
-    /// <summary>页面测试不执行游戏操作；任何调用都使测试失败。</summary>
+    /// The <summary> page test does not perform gameplay; any calls will fail the test. </summary>
     private sealed class NoGameSwitcher : IPuloniaGenshinAccountSwitcher
     {
         /// <inheritdoc />

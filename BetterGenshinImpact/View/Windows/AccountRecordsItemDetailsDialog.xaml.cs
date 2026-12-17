@@ -5,16 +5,16 @@ using Wpf.Ui.Controls;
 
 namespace BetterGenshinImpact.View.Windows;
 
-/// <summary>物品及最近来源记录的只读查看窗口。</summary>
+/// <summary>Read-only viewing window for items and recent source records. </summary>
 public partial class AccountRecordsItemDetailsDialog : FluentWindow
 {
-    /// <summary>绑定快照并应用主题。</summary>
+    /// <summary> Bind the snapshot and apply the theme. </summary>
     public AccountRecordsItemDetailsDialog(AccountRecordsItemDetailsViewModel viewModel)
     {
         DataContext = viewModel;
         InitializeComponent();
         SourceInitialized += (_, _) => WindowHelper.TryApplySystemBackdrop(this);
     }
-    /// <summary>Esc 关闭窗口。</summary>
+    /// <summary>Esc Close the window. </summary>
     private void CloseWindow(object sender, ExecutedRoutedEventArgs e) { e.Handled = true; Close(); }
 }

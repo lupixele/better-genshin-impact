@@ -29,7 +29,7 @@
                 <ui:TextBox x:Name="SearchTextBox"
                             Grid.Column="0"
                             Height="32"
-                            PlaceholderText="{i18n:T 搜索当前区域下的标点分类}"
+                            PlaceholderText="{i18n:T Search waypoint categories in the current region}"
                             Text="{Binding MapLabelSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 <ui:Button Grid.Column="1"
                            Width="34"

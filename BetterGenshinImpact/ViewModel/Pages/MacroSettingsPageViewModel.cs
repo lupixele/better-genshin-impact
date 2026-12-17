@@ -65,7 +65,7 @@ public partial class MacroSettingsPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 打开按键宏页面
+    /// Open the key macro page
     /// </summary>
     [RelayCommand]
     public void OnGoToKeyMacroPage()
@@ -74,7 +74,7 @@ public partial class MacroSettingsPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 打开一键宏配置窗口；配置文件无法解析时提示并改用 JSON 编辑器打开
+    /// Open the one-click macro configuration window; when the configuration file cannot be parsed, it will prompt and use the JSON editor to open it instead.
     /// </summary>
     [RelayCommand]
     public void OnEditAvatarMacro()
@@ -89,7 +89,7 @@ public partial class MacroSettingsPageViewModel : ViewModel
         }
         catch (Exception e)
         {
-            ThemedMessageBox.Error(I18nService.Instance.Translate("读取一键宏配置失败，请在 JSON 编辑器中修正：") + e.Message);
+            ThemedMessageBox.Error(I18nService.Instance.Translate("Failed to read the one-click macro configuration, please correct it in the JSON editor:") + e.Message);
             OnEditAvatarMacroJson();
             return;
         }
@@ -98,7 +98,7 @@ public partial class MacroSettingsPageViewModel : ViewModel
     }
 
     /// <summary>
-    /// 直接编辑一键宏 JSON 配置文件
+    /// Directly edit one-click macro JSON configuration files
     /// </summary>
     [RelayCommand]
     public void OnEditAvatarMacroJson()

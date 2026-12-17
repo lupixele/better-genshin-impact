@@ -29,11 +29,11 @@ public abstract class SceneBaseMapByTemplateMatch : SceneBaseMap
                 {
                     if (_layers.Count == 0)
                     {
-                        // 纯图像匹配可以脱离 WPF 运行，加载素材时不要为日志启动应用宿主。
+                        // Pure image matching can run outside of WPF and does not start the application host for logging when loading assets.
                         var logger = Application.Current is App ? TaskControl.Logger : null;
                         logger?.LogInformation("[TemplateMatch]提瓦特大陆地图模板加载中，可能耗时较久，请耐心等待...");
                         Layers = BaseMapLayerByTemplateMatch.LoadLayers(this);
-                        logger?.LogInformation("地图特征点加载完成！");
+                        logger?.LogInformation("Map feature points are loaded!");
                     }
                 }
             }
@@ -46,8 +46,8 @@ public abstract class SceneBaseMapByTemplateMatch : SceneBaseMap
     
     public struct MatchResult
     {
-        public BaseMapLayerByTemplateMatch? Layer = null; // 地图信息
-        public Point2f MapPos = new Point2f(0, 0);        // 匹配位置
+        public BaseMapLayerByTemplateMatch? Layer = null; // map information
+        public Point2f MapPos = new Point2f(0, 0);        // Match position
         public double Confidence = 0;
 
         public readonly bool IsSuccess(int rank)
@@ -71,7 +71,7 @@ public abstract class SceneBaseMapByTemplateMatch : SceneBaseMap
     
     public override void WarmUp()
     {
-        Console.WriteLine("提前加载地图，层数：" + Layers.Count);
+        Console.WriteLine("Load the map in advance, number of layers:" + Layers.Count);
     }
     
     public override Point2f GetMiniMapPosition(Mat colorMiniMapMat)
@@ -79,7 +79,7 @@ public abstract class SceneBaseMapByTemplateMatch : SceneBaseMap
         return GetMiniMapPosition(colorMiniMapMat, out _);
     }
 
-    /// <summary>全图匹配，同时返回命中的层。</summary>
+    /// <summary> Matches the entire image and returns the hit layer at the same time. </summary>
     private Point2f GetMiniMapPosition(Mat colorMiniMapMat, out BaseMapLayerByTemplateMatch? layer)
     {
         var result = new MatchResult();
@@ -93,7 +93,7 @@ public abstract class SceneBaseMapByTemplateMatch : SceneBaseMap
     }
 
     /// <summary>
-    /// 小地图局部匹配，失败不进行全局匹配，若需要全局请用全局匹配
+    /// Local matching on the mini map. If it fails, global matching will not be performed. If global matching is needed, please use global matching.
     /// </summary>
     /// <param name="colorMiniMapMat"></param>
     /// <param name="prevX"></param>
@@ -109,7 +109,7 @@ public abstract class SceneBaseMapByTemplateMatch : SceneBaseMap
         return GetMiniMapPosition(colorMiniMapMat, prevX, prevY, rank, out _);
     }
 
-    /// <summary>返回同一次小地图匹配的坐标和命中的层，失败时层为 null。</summary>
+    /// <summary>Returns the coordinates and hit layer of the same minimap match. If failed, the layer is null. </summary>
     internal Point2f GetMiniMapPosition(Mat colorMiniMapMat, float prevX, float prevY, int rank, out BaseMapLayerByTemplateMatch? layer)
     {
         if (prevX <= 0 || prevY <= 0)
@@ -134,7 +134,7 @@ public abstract class SceneBaseMapByTemplateMatch : SceneBaseMap
             return default;
         }
 
-        // 坐标和层都取自本次匹配，避免回读可变的上一次成功状态。
+        // The coordinates and layers are taken from this match to avoid reading back the variable last success status.
         PrevSuccessResult = result;
         layer = result.Layer;
         return ConvertGenshinMapCoordinatesToImageCoordinates(result.MapPos);
@@ -143,31 +143,31 @@ public abstract class SceneBaseMapByTemplateMatch : SceneBaseMap
     [Conditional("DEBUG")]
     private static void LogMatchResult(string stage, in MatchResult result)
     {
-        Debug.WriteLine($"{stage}: 坐标 ({result.MapPos.X:F4}, {result.MapPos.Y:F4}), 置信度 {result.Confidence:F4}");
+        Debug.WriteLine($"{stage}: coordinates ({result.MapPos.X:F4}, {result.MapPos.Y:F4}), confidence level {result.Confidence:F4}");
     }
 
     #region 模板匹配
     
     public void GlobalMatch(Mat miniMap, Mat mask, ref MatchResult result)
     {
-        SpeedTimer speedTimer = new SpeedTimer("全局匹配");
+        SpeedTimer speedTimer = new SpeedTimer("global match");
         using var context = new MatchContext(miniMap, mask);
         RoughMatchGlobal(context, ref result);
-        speedTimer.Record("全局粗匹配"); 
+        speedTimer.Record("global rough matching"); 
         ExactMatch(context, ref result);
-        speedTimer.Record("精确匹配");
+        speedTimer.Record("Exact Match");
         speedTimer.DebugPrint();
     }
 
-    // 局部匹配：在上一次匹配位置附近进行搜索
+    // Local match: Search near the location of the last match
     public void LocalMatch(Mat miniMap, Mat mask, Point2f pos, ref MatchResult result)
     {
-        SpeedTimer speedTimer = new SpeedTimer("局部匹配");
+        SpeedTimer speedTimer = new SpeedTimer("local match");
         using var context = new MatchContext(miniMap, mask);
         RoughMatchLocal(context, pos, ref result);
-        speedTimer.Record("局部粗匹配");
+        speedTimer.Record("local rough matching");
         ExactMatch(context, ref result);
-        speedTimer.Record("精确匹配");
+        speedTimer.Record("Exact Match");
         speedTimer.DebugPrint();
     }
     
@@ -181,7 +181,7 @@ public abstract class SceneBaseMapByTemplateMatch : SceneBaseMap
             result.MapPos = tempPos;
         }
         result.Confidence = context.NormalizerRough.Confidence();
-        LogMatchResult("全局粗匹配", result);
+        LogMatchResult("global rough matching", result);
     }
     
     public void RoughMatchLocal(MatchContext context, Point2f pos, ref MatchResult result)
@@ -203,7 +203,7 @@ public abstract class SceneBaseMapByTemplateMatch : SceneBaseMap
 
         if (result.IsSuccess(0))
         {
-            LogMatchResult("局部粗匹配", result);
+            LogMatchResult("local rough matching", result);
             return;
         }
         
@@ -217,7 +217,7 @@ public abstract class SceneBaseMapByTemplateMatch : SceneBaseMap
             flag = true;
         }
         if (flag) result.Confidence = context.NormalizerRough.Confidence();
-        LogMatchResult("局部粗匹配", result);
+        LogMatchResult("local rough matching", result);
         //if (CurResult.IsSuccess) return;
         //RoughMatchLocalChan(context, pos);
         //if (CurResult.IsSuccess) return;
@@ -225,7 +225,7 @@ public abstract class SceneBaseMapByTemplateMatch : SceneBaseMap
     }
 
     /// <summary>
-    /// 指定通道匹配，用于边缘位置匹配，暂时不用，等后续优化
+    /// Specify channel matching, which is used for edge position matching. It will not be used temporarily until subsequent optimization.
     /// </summary>
     /// <param name="context"></param>
     /// <param name="pos"></param>
@@ -258,7 +258,7 @@ public abstract class SceneBaseMapByTemplateMatch : SceneBaseMap
         {
             result.Confidence = 0;
         }
-        LogMatchResult("精确匹配", result);
+        LogMatchResult("Exact Match", result);
     }
     #endregion
     

@@ -2,11 +2,11 @@ using System;
 
 namespace BetterGenshinImpact.Core.Script.Repositories;
 
-/// <summary>当前仓库版本成功发布后的通知，不代表计划已经采用更新。</summary>
+/// <summary>Notification after the current warehouse version is successfully released does not mean that the update has been planned. </summary>
 public sealed class ScriptRepositoryChangedEventArgs(string repositoryId, string revision) : EventArgs
 {
-    /// <summary>发生变化的仓库 ID。</summary>
+    /// <summary>The warehouse ID that has changed. </summary>
     public string RepositoryId { get; } = repositoryId;
-    /// <summary>更新后的 Git 提交或文件式来源版本，不代表已为计划保留内容。</summary>
+    /// <summary>Updated Git commits or file source versions do not mean content has been reserved for the program. </summary>
     public string Revision { get; } = revision;
 }

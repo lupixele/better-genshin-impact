@@ -12,20 +12,20 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace BetterGenshinImpact.ViewModel.Controls;
 
-/// <summary>当前账号保留范围内的事件集合，包括未归档与已归档记录。</summary>
+/// <summary>A collection of events within the retention range of the current account, including unarchived and archived records. </summary>
 public partial class AccountRecordsEventsViewModel : ObservableObject
 {
-    /// <summary>完整快照；筛选只影响显示，不删除存储记录。</summary>
+    /// <summary>Full snapshot; filtering only affects display and does not delete stored records. </summary>
     private List<InventoryEvent> _allEvents = [];
-    /// <summary>完整账号快照；列表筛选不能隐藏影响归档资格的错误或待处理事件。</summary>
+    /// <summary>Full account snapshot; list filtering cannot hide errors or pending events that affect archiving eligibility. </summary>
     private InventoryDocument _inventory;
-    /// <summary>默认优先排查错误，关闭后查看全部事件。</summary>
+    /// <summary>The default priority is to troubleshoot errors and view all events after closing. </summary>
     [ObservableProperty] private bool _errorsOnly = true;
-    /// <summary>不区分大小写的关键词，空白表示不限制。</summary>
+    /// <summary>Case-insensitive keywords, blank means no limit. </summary>
     [ObservableProperty] private string _searchText = "";
-    /// <summary>关键词变化时重新筛选，并尽量保留当前选中项。</summary>
+    /// <summary>Re-filter when keywords change and try to keep the currently selected items. </summary>
     partial void OnSearchTextChanged(string value) => RefreshEvents(Selected?.Id);
-    /// <summary>匹配名称、来源、说明、事件标识及原始追溯内容。</summary>
+    /// <summary> Match name, source, description, event identifier and original traceability content. </summary>
     private static bool MatchesSearch(InventoryEvent item, string keyword) => keyword.Length == 0 ||
         item.Name.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
         item.Source.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
@@ -35,21 +35,21 @@ public partial class AccountRecordsEventsViewModel : ObservableObject
         item.AttemptId.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
         item.VerificationSource.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
         item.History.Any(line => line.Contains(keyword, StringComparison.OrdinalIgnoreCase));
-    /// <summary>切换筛选时尽量保留当前定位。</summary>
+    /// <summary>Try to keep the current positioning when switching filters. </summary>
     partial void OnErrorsOnlyChanged(bool value) => RefreshEvents(Selected?.Id);
-    /// <summary>按筛选重建显示集合，并同步批量操作入口。</summary>
+    /// <summary>Rebuild the display collection by filtering and synchronize the batch operation entry. </summary>
     private void RefreshEvents(string? id)
     {
         var keyword = SearchText.Trim();
-        // 一次替换显示集合，避免每次输入时逐条触发列表刷新。
+        // Replace the display collection at once to avoid triggering list refresh one by one each time you enter.
         Events = new(_allEvents.Where(item => (!ErrorsOnly || item.State == "Error") && MatchesSearch(item, keyword)).Reverse());
         OnPropertyChanged(nameof(Events));
         Selected = Events.FirstOrDefault(item => item.Id == id) ?? Events.FirstOrDefault();
         OnPropertyChanged(nameof(HasCompletedEvents));
     }
-    /// <summary>由调用者固定账号的归档与重载操作。</summary>
+    /// <summary>Archive and reload operations of fixed accounts by the caller. </summary>
     private readonly Func<string, IReadOnlyCollection<string>, Task<InventoryDocument>> _archiveCompleted;
-    /// <summary>按当前选中完成事件确定类型，仅计入筛选列表内未受阻的同类目标。</summary>
+    /// <summary>The type is determined by the currently selected completion event, and only unblocked similar targets in the filtered list are included. </summary>
     private InventoryEvent[] CompletedCandidates()
     {
         if (Selected is not { State: "Completed", Archived: false } selected) return [];
@@ -58,9 +58,9 @@ public partial class AccountRecordsEventsViewModel : ObservableObject
         if (!eligible.Any(item => item.Id == selected.Id)) return [];
         return eligible.Where(item => visible.Contains(item.Id)).ToArray();
     }
-    /// <summary>当前类型及筛选范围内至少两条合法目标时提供入口。</summary>
+    /// <summary>Entrance is provided when there are at least two legal targets within the current type and filtering range. </summary>
     public bool HasCompletedEvents => CompletedCandidates().Length >= 2;
-    /// <summary>归档后重载列表，保留当前事件定位。</summary>
+    /// <summary>Reload the list after archiving, retaining the current event positioning. </summary>
     [RelayCommand]
     private async Task ArchiveCompletedEvents()
     {
@@ -76,49 +76,49 @@ public partial class AccountRecordsEventsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            await ThemedMessageBox.ShowAsync(AccountRecordsErrorMessages.Describe(ex), "事件记录", MessageBoxButton.OK, ThemedMessageBox.MessageBoxIcon.Error);
+            await ThemedMessageBox.ShowAsync(AccountRecordsErrorMessages.Describe(ex), "event record", MessageBoxButton.OK, ThemedMessageBox.MessageBoxIcon.Error);
         }
     }
-    /// <summary>按创建顺序倒序展示。</summary>
+    /// <summary>Displayed in reverse order of creation. </summary>
     public ObservableCollection<InventoryEvent> Events { get; private set; } = [];
-    /// <summary>选中事件。</summary>
+    /// <summary>Select the event. </summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(Details))] [NotifyPropertyChangedFor(nameof(HistoryDetails))]
     [NotifyPropertyChangedFor(nameof(HasCompletedEvents))] private InventoryEvent? _selected;
-    /// <summary>主要说明与有效字段，原始证据独立展示。</summary>
+    /// <summary>Main description and valid fields, original evidence is displayed independently. </summary>
     public string Details
     {
         get
         {
-            if (Selected is not { } item) return "请选择事件。";
-            var status = item.State == "Aborted" ? "已终止（由人工确认库存替代）" : item.State;
+            if (Selected is not { } item) return "Please select an event.";
+            var status = item.State == "Aborted" ? "Terminated (replaced by manual inventory confirmation)" : item.State;
             var lines = new List<string>
             {
-                $"事件 ID：{item.Id}",
-                $"上报批次：{item.AttemptId}",
+                $"Event ID: {item.Id}",
+                $"Reported batch: {item.AttemptId}",
                 AccountRecordsErrorMessages.ForDisplay(item.Message),
-                $"状态：{status}    {(item.Archived ? "已归档" : "未归档")}",
+                $"state:{status}    {(item.Archived ? "Archived" : "Not archived")}",
                 "",
-                $"物品：{item.Name}",
-                $"起止时间：{item.TimeRange}",
-                $"来源：{item.Source}"
+                $"Item:{item.Name}",
+                $"Start and end time: {item.TimeRange}",
+                $"Source:{item.Source}"
             };
-            if (!string.IsNullOrWhiteSpace(item.VerificationSource)) lines.Add($"核实来源：{item.VerificationSource}");
-            lines.Add($"记录时间：{item.RecordedAt.ToLocalTime():yyyy-MM-dd HH:mm:ss}");
-            lines.Add($"{(item.Kind == "Delta" ? "增减数量" : "上报数量")}：{item.Quantity}");
-            if (item.Baseline is { } baseline) lines.Add($"原库存：{baseline}");
+            if (!string.IsNullOrWhiteSpace(item.VerificationSource)) lines.Add($"Verified source: {item.VerificationSource}");
+            lines.Add($"Recording time: {item.RecordedAt.ToLocalTime():yyyy-MM-dd HH:mm:ss}");
+            lines.Add($"{(item.Kind == "Delta" ? "Increase or decrease quantity" : "Quantity reported")}：{item.Quantity}");
+            if (item.Baseline is { } baseline) lines.Add($"Original stock:{baseline}");
             return string.Join("\n", lines);
         }
     }
-    /// <summary>保留未经改写的完整历史，供溯源及复制。</summary>
+    /// <summary>Retain the complete history without rewriting for traceability and reproduction. </summary>
     public string HistoryDetails => Selected == null ? "" : $"RepeatCount={Selected.RepeatCount}\nLastReceivedAt={Selected.LastReceivedAt:O}\n\n" + string.Join("\n\n", Selected.History);
-    /// <summary>由调用者提供快照，可按初始关键词筛选并定位到指定事件。</summary>
+    /// <summary>The snapshot is provided by the caller and can be filtered by initial keywords and located to the specified event. </summary>
     public AccountRecordsEventsViewModel(InventoryDocument inventory, string? id, Func<string, IReadOnlyCollection<string>, Task<InventoryDocument>> archiveCompleted, string? searchText = null)
     {
         _archiveCompleted = archiveCompleted;
         _inventory = inventory;
         _allEvents = inventory.Events.ToList();
         _searchText = searchText ?? "";
-        // 从具体提醒跳转时优先展示目标，避免默认过滤隐藏 Pending 或 Warning。
+        // When jumping from a specific reminder, the target is displayed first to avoid default filtering and hiding Pending or Warning.
         if (id != null && _allEvents.Any(item => item.Id == id && item.State != "Error")) _errorsOnly = false;
         RefreshEvents(id);
     }

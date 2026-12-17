@@ -7,49 +7,49 @@ using Wpf.Ui.Violeta.Controls;
 namespace BetterGenshinImpact.GameTask.AutoDomain.TrainingGuide;
 
 /// <summary>
-/// 秘境级联选择框的选项：备选秘境，以及体力计划移涌活动的秘境（只列出对应类型）。
-/// “跟随培养计划”是秘境来源，由界面单选项选择，不出现在选择框中。
-/// 选项复用 <see cref="DomainCascadingItems.Items"/> 的叶节点，兼容现有选中值转换器。
+/// Options for the secret realm cascade selection box: alternative secret realms, and secret realms for the physical plan migration activity (only corresponding types are listed).
+/// "Follow the training plan" is the source of the secret realm. It is selected by the single option on the interface and does not appear in the selection box.
+/// The option reuses the leaf node of <see cref="DomainCascadingItems.Items"/> and is compatible with existing selected value converters.
 /// </summary>
 public static class TrainingGuideDomainOptions
 {
-    /// <summary>选择框类型：备选秘境，列出全部秘境。</summary>
+    /// <summary>Selection box type: Alternative secrets, list all secrets. </summary>
     public const string FallbackPicker = "fallback";
 
-    /// <summary>选择框类型：盛材移涌秘境，只列出精通秘境与炼武秘境。</summary>
+    /// <summary>Selection box type: Shengcai Migong Secret Realm, only Mastery Secret Realm and Martial Arts Secret Realm are listed. </summary>
     public const string MaterialOverflowPicker = "material_overflow";
 
-    /// <summary>选择框类型：祝圣移涌秘境，只列出祝圣秘境。</summary>
+    /// <summary>Selection box type: Consecrated Yiyong Secret Realm, only the Consecrated Secret Realm is listed. </summary>
     public const string BlessingOverflowPicker = "blessing_overflow";
 
     /// <summary>
-    /// “跟随培养计划”的显示文字，用于体力计划的执行记录。
-    /// 旧版本选择框曾以它作为选项值，读取移涌活动秘境时仍按跟随培养计划处理。
+    /// The display text of "Follow the training plan" is used for the execution record of the physical strength plan.
+    /// The old version of the selection box used it as an option value, and when reading the secret realm of the Migration event, it was still processed according to the following training plan.
     /// </summary>
-    public const string FollowTrainingPlanOption = "跟随培养计划";
+    public const string FollowTrainingPlanOption = "Follow the training plan";
 
-    /// <summary>盛材移涌秘境的选项缓存。</summary>
+    /// <summary>Cache of options for Shengcai Migong Secret Realm. </summary>
     private static IReadOnlyList<ICascadingItem>? _materialOverflowItems;
 
-    /// <summary>祝圣移涌秘境的选项缓存。</summary>
+    /// <summary>The options cache for Consecrated Shifting Rift. </summary>
     private static IReadOnlyList<ICascadingItem>? _blessingOverflowItems;
 
-    /// <summary>备选秘境：按国家分组的全部秘境。</summary>
+    /// <summary>Alternative secrets: all secrets grouped by country. </summary>
     public static IReadOnlyList<ICascadingItem> Items => DomainCascadingItems.Items;
 
-    /// <summary>盛材移涌秘境：按国家分组的精通秘境与炼武秘境。</summary>
+    /// <summary>Shengcai Migong Secret Realm: Mastery Secret Realm and Martial Arts Secret Realm grouped by country. </summary>
     public static IReadOnlyList<ICascadingItem> MaterialOverflowItems =>
         _materialOverflowItems ??= BuildTypedItems("MasteryDomain", "ForgeryDomain");
 
-    /// <summary>祝圣移涌秘境：按国家分组的祝圣秘境。</summary>
+    /// <summary>Consecrated Yiyong Secret Realm: Consecrated Secret Realm grouped by country. </summary>
     public static IReadOnlyList<ICascadingItem> BlessingOverflowItems =>
         _blessingOverflowItems ??= BuildTypedItems("BlessDomain");
 
     public static IReadOnlyList<string> RewardSelectionIndices { get; } = ["", "1", "2", "3"];
 
-    /// <summary>按选择框类型返回选项；未知类型按备选秘境处理。</summary>
-    /// <param name="picker">选择框类型。</param>
-    /// <returns>级联选项。</returns>
+    /// <summary>Return options according to the selection box type; unknown types are processed as alternative secrets. </summary>
+    /// <param name="picker">Select box type. </param>
+    /// <returns>Cascading options. </returns>
     public static IReadOnlyList<ICascadingItem> ForPicker(string? picker) => picker switch
     {
         MaterialOverflowPicker => MaterialOverflowItems,
@@ -57,15 +57,15 @@ public static class TrainingGuideDomainOptions
         _ => Items
     };
 
-    /// <summary>选择框类型是否带“秘境来源”（跟随培养计划 / 指定秘境）：移涌活动秘境为空时跟随培养计划。</summary>
-    /// <param name="picker">选择框类型。</param>
-    /// <returns>移涌活动秘境返回 true；备选秘境返回 false。</returns>
+    /// <summary>Whether the selection box type contains "Secret Realm Source" (Follow the training plan/specify the secret realm): follow the training plan when the secret realm of the migration activity is empty. </summary>
+    /// <param name="picker">Select box type. </param>
+    /// <returns>The moving secret realm returns true; the alternative secret realm returns false. </returns>
     public static bool HasTrainingPlanSource(string? picker) => picker is MaterialOverflowPicker or BlessingOverflowPicker;
 
-    /// <summary>在选项中查找参数值对应的叶节点。</summary>
-    /// <param name="items">选择框的选项。</param>
-    /// <param name="name">参数中保存的秘境名。</param>
-    /// <returns>叶节点；空值或没有对应选项时为 null。</returns>
+    /// <summary>Find the leaf node corresponding to the parameter value in the option. </summary>
+    /// <param name="items">Select box options. </param>
+    /// <param name="name">The name of the secret realm saved in the parameter. </param>
+    /// <returns>Leaf node; null when there is an empty value or no corresponding option. </returns>
     public static ICascadingItem? Find(IReadOnlyList<ICascadingItem> items, string? name)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -81,9 +81,9 @@ public static class TrainingGuideDomainOptions
         return null;
     }
 
-    /// <summary>建立只含指定类型秘境的选项：国家组只保留对应类型的秘境，空组不显示。</summary>
-    /// <param name="types">保留的秘境类型（tp.json 的 type）。</param>
-    /// <returns>级联选项。</returns>
+    /// <summary>The option to create secret realms containing only specified types of secret realms: only secret realms of the corresponding type will be retained in the country group, and empty groups will not be displayed. </summary>
+    /// <param name="types">Reserved secret realm type (type of tp.json). </param>
+    /// <returns>Cascading options. </returns>
     private static IReadOnlyList<ICascadingItem> BuildTypedItems(params string[] types)
     {
         var domains = MapLazyAssets.Get().DomainPositionMap;

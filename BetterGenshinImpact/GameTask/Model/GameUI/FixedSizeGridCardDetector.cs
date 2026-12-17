@@ -21,7 +21,7 @@ internal sealed record FixedSizeGridCardDetectionParams(
 internal sealed record FixedSizeGridCard(Rect CardRect, Rect AvatarRect);
 
 /// <summary>
-/// 通过卡片底部白色区域反推固定尺寸网格卡片。
+/// Push back the fixed size grid card through the white area at the bottom of the card.
 /// </summary>
 internal static class FixedSizeGridCardDetector
 {
@@ -131,7 +131,7 @@ internal static class FixedSizeGridCardDetector
     {
         if (!LayoutParams.TryGetValue(layout, out var parameters))
         {
-            throw new ArgumentOutOfRangeException(nameof(layout), layout, "未知的固定尺寸网格卡片布局");
+            throw new ArgumentOutOfRangeException(nameof(layout), layout, "Unknown fixed size grid card layout");
         }
 
         return parameters;

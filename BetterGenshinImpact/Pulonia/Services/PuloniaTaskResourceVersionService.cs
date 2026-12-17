@@ -12,29 +12,29 @@ using Newtonsoft.Json.Linq;
 namespace BetterGenshinImpact.Pulonia.Services;
 
 /// <summary>
-/// 统一读取编辑树的当前资源版本，不执行脚本、不修改资源或计划。
-/// 调用方串行调用同一实例（任务计划页由 _resourceCheckGate 串行化），因此缓存使用普通字典。
+/// The current resource version of the edit tree is uniformly read without executing scripts or modifying resources or plans.
+/// The caller calls the same instance serially (the task schedule page is serialized by _resourceCheckGate), so the cache uses a normal dictionary.
 /// </summary>
 public sealed class PuloniaTaskResourceVersionService
 {
-    /// <summary>带数量、层级和重解析点保护的资源扫描入口。</summary>
+    /// <summary>Resource scanning portal with quantity, level and reparse point protection. </summary>
     private readonly PuloniaTaskResourceCatalog _catalog;
 
-    /// <summary>同一仓库版本内只读取一次资源指纹，定时检查不会反复读取正文。</summary>
+    /// <summary>The resource fingerprint is only read once within the same warehouse version, and the regular check will not read the text repeatedly. </summary>
     private readonly Dictionary<(string Repository, string Revision, string Path, string Type, bool Recursive, bool Directory), string> _versions = new();
 
-    /// <summary>同一固定版本的声明版本只解析一次；空字符串表示正文没有声明可展示的版本号。</summary>
+    /// <summary>The declared version of the same fixed version is only parsed once; an empty string means that the text does not declare a version number that can be displayed. </summary>
     private readonly Dictionary<(string Repository, string Revision, string Path, string Type), string> _declaredVersions = new();
 
-    /// <summary>复用页面资源目录服务，确保检查与用户确认采用相同的文件清单。</summary>
+    /// <summary>Reuse the page resource directory service to ensure that the same file list is used for checking and user confirmation. </summary>
     public PuloniaTaskResourceVersionService(PuloniaTaskResourceCatalog catalog) => _catalog = catalog;
 
-    /// <summary>读取资源的当前指纹；普通分组和纯任务没有外部资源，返回 null。</summary>
+    /// <summary>Read the current fingerprint of the resource; ordinary grouping and pure tasks have no external resources and return null. </summary>
     public async Task<string?> ReadCurrentVersionAsync(PuloniaTask task,
         IReadOnlyList<PuloniaTaskDefinition> definitions, CancellationToken ct = default)
         => (await ReadCurrentStateAsync(task, definitions, ct).ConfigureAwait(false)).CurrentContentVersion;
 
-    /// <summary>一次固定来源读取同时返回资源指纹、仓库修订和声明版本，确认操作不得接受未审阅的依赖版本。</summary>
+    /// <summary>A fixed source read returns resource fingerprints, warehouse revisions and declared versions at the same time. The confirmation operation must not accept unreviewed dependent versions. </summary>
     public async Task<PuloniaTaskResourceVersionState> ReadCurrentStateAsync(PuloniaTask task,
         IReadOnlyList<PuloniaTaskDefinition> definitions, CancellationToken ct = default)
     {
@@ -45,20 +45,20 @@ public sealed class PuloniaTaskResourceVersionService
     }
 
     /// <summary>
-    /// 一轮检查多个任务：每个仓库只打开一次当前快照，同一已确认版本最多打开一次归档，
-    /// 声明版本先查缓存再打开归档。单项读取失败只记录在该项结果中，不影响其他任务。
+    /// Check multiple tasks in one round: each warehouse only opens the current snapshot once, and the same confirmed version opens the archive at most once.
+    /// The declared version checks the cache before opening the archive. A single read failure is only recorded in the result and does not affect other tasks.
     /// </summary>
-    /// <param name="tasks">待检查的任务副本，读取期间不会被界面修改</param>
-    /// <param name="definitions">本地资源解析路径所需的能力定义</param>
-    /// <param name="ct">取消令牌</param>
-    /// <returns>与 <paramref name="tasks"/> 一一对应的检查结果</returns>
+    /// <param name="tasks">The task copy to be checked will not be modified by the interface during reading </param>
+    /// <param name="definitions">Definition of capabilities required for local resource resolution paths</param>
+    /// <param name="ct">Cancel token</param>
+    /// Check result </returns> corresponding to <returns> and <paramref name="tasks"/>
     public async Task<IReadOnlyList<PuloniaTaskResourceCheckResult>> ReadCurrentStatesAsync(IReadOnlyList<PuloniaTask> tasks,
         IReadOnlyList<PuloniaTaskDefinition> definitions, CancellationToken ct = default)
     {
         var results = new PuloniaTaskResourceCheckResult[tasks.Count];
         var repositoryTasks = new List<(int Index, ScriptResourceReference Reference)>();
 
-        // 本地路径资源逐项读取；仓库资源先收集，再按仓库分组共用读取会话。
+        // Local path resources are read item by item; warehouse resources are collected first, and then grouped by warehouse to share the reading session.
         for (var index = 0; index < tasks.Count; index++)
         {
             ct.ThrowIfCancellationRequested();
@@ -77,11 +77,11 @@ public sealed class PuloniaTaskResourceVersionService
             try { snapshot = await _catalog.Repositories.OpenCurrentAsync(group.Key, ct).ConfigureAwait(false); }
             catch (Exception ex) when (IsResourceReadError(ex))
             {
-                // 来源不可读时，本仓库的全部任务共用同一个错误。
+                // When the source is unreadable, all tasks in this warehouse share the same error.
                 foreach (var item in group) results[item.Index] = new PuloniaTaskResourceCheckResult(ex);
                 continue;
             }
-            // 本轮按已确认修订复用的归档读取会话；打开失败记为 null，本轮不再重试。
+            // In this round, the archive reading session is reused according to the confirmed revision; the opening failure is recorded as null, and there will be no retry in this round.
             var approvedSnapshots = new Dictionary<string, ScriptRepositorySnapshot?>(StringComparer.Ordinal);
             try
             {
@@ -106,21 +106,21 @@ public sealed class PuloniaTaskResourceVersionService
     }
 
     /// <summary>
-    /// 资源缺失、不可读、路径或配置无效等可展示为节点检查错误的异常；其他异常属于程序错误，继续向上抛出。
+    /// Exceptions such as missing resources, unreadable resources, invalid paths or configurations, etc. can be displayed as node check errors; other exceptions are program errors and continue to be thrown upward.
     /// </summary>
     private static bool IsResourceReadError(Exception ex)
         => ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException
             or LibGit2Sharp.LibGit2SharpException;
 
-    /// <summary>任务引用的仓库资源；本地路径资源返回 null。</summary>
+    /// <summary>The warehouse resource referenced by the task; the local path resource returns null. </summary>
     private static ScriptResourceReference? GetReference(PuloniaTask task) => task.Resource ?? task.Source?.Resource;
 
-    /// <summary>在已打开的当前快照上读取仓库资源状态；指纹按仓库修订缓存，声明版本只用于展示。</summary>
-    /// <param name="task">待检查的任务副本</param>
-    /// <param name="reference">任务引用的仓库资源</param>
-    /// <param name="snapshot">该仓库本轮的当前快照</param>
-    /// <param name="approvedSnapshots">本轮复用的已确认版本读取会话；为 null 时按需单独打开</param>
-    /// <param name="ct">取消令牌</param>
+    /// <summary>Read the warehouse resource status on the current snapshot that has been opened; the fingerprint is cached by warehouse revision, and the declared version is only for display. </summary>
+    /// <param name="task">Task copy to be checked</param>
+    /// <param name="reference">The warehouse resource referenced by the task</param>
+    /// <param name="snapshot">The current snapshot of this warehouse</param>
+    /// <param name="approvedSnapshots">The confirmed version reading session reused in this round; if it is null, open it separately on demand</param>
+    /// <param name="ct">Cancel token</param>
     private async Task<PuloniaTaskResourceVersionState> ReadRepositoryStateAsync(PuloniaTask task,
         ScriptResourceReference reference, ScriptRepositorySnapshot snapshot,
         Dictionary<string, ScriptRepositorySnapshot?>? approvedSnapshots, CancellationToken ct)
@@ -136,7 +136,7 @@ public sealed class PuloniaTaskResourceVersionService
             _versions[key] = version;
         }
         var currentDeclaredVersion = ReadDeclaredVersion(snapshot, reference.RelativePath, type, directory);
-        // 旧版本由快照存储保留，提示缓存只保留当前来源版本，避免每次更新都累积指纹。
+        // Old versions are retained by the snapshot store, and the prompt cache only retains the current source version to avoid accumulating fingerprints with each update.
         foreach (var old in _versions.Keys.Where(k => k.Repository == reference.RepositoryId && k.Revision != snapshot.Revision).ToArray())
             _versions.Remove(old);
         var approvedDeclaredVersion = await TryReadApprovedDeclaredVersionAsync(reference, type, directory,
@@ -144,7 +144,7 @@ public sealed class PuloniaTaskResourceVersionService
         return new PuloniaTaskResourceVersionState(version, snapshot.Revision, approvedDeclaredVersion, currentDeclaredVersion);
     }
 
-    /// <summary>读取本地路径资源与本地目录引用的当前指纹；不经过仓库存储。</summary>
+    /// <summary>Read the current fingerprints referenced by local path resources and local directories; without going through the warehouse storage. </summary>
     private async Task<PuloniaTaskResourceVersionState> ReadLocalStateAsync(PuloniaTask task,
         IReadOnlyList<PuloniaTaskDefinition> definitions, CancellationToken ct)
     {
@@ -153,7 +153,7 @@ public sealed class PuloniaTaskResourceVersionService
             var directory = ResolvePath(task.Source.Path, null);
             var files = await _catalog.GetDirectoryFilesAsync(directory, "*.json", task.Source.Recursive, ct).ConfigureAwait(false);
             if (files.Count == 0)
-                throw new IOException("引用目录中没有可运行的 JSON 资源，不能确认空版本。");
+                throw new IOException("There is no runnable JSON resource in the referenced directory, and an empty version cannot be confirmed.");
             return new PuloniaTaskResourceVersionState(
                 await PuloniaTaskResourceFingerprint.ComputeDirectoryVersionAsync(directory, files, ct).ConfigureAwait(false),
                 null, null, null);
@@ -162,7 +162,7 @@ public sealed class PuloniaTaskResourceVersionService
             return new PuloniaTaskResourceVersionState(null, null, null, null);
         var definition = definitions.FirstOrDefault(item => item.TaskType == task.TaskType && item.ResourceId == task.ResourceKey)
                          ?? definitions.FirstOrDefault(item => item.TaskType == task.TaskType && item.ResourceId is null)
-                         ?? throw new InvalidOperationException($"没有注册任务类型 {task.TaskType}。");
+                         ?? throw new InvalidOperationException($"Task type {task.TaskType} is not registered.");
         var path = ResolvePath(task.Path, definition.ResourceBaseDirectory);
         if (task.TaskType == "javascript")
         {
@@ -180,8 +180,8 @@ public sealed class PuloniaTaskResourceVersionService
     }
 
     /// <summary>
-    /// 从任务已经保留的精确版本读取声明版本；展示信息缺失不能影响内容更新检查。
-    /// 已确认版本的正文不可变，先查缓存，命中时不再打开已保留归档。
+    /// Read the statement version from the exact version that the task has retained; missing presentation information cannot affect content update checks.
+    /// The text of the confirmed version is immutable, the cache is checked first, and the retained archive will no longer be opened when it hits.
     /// </summary>
     private async Task<string?> TryReadApprovedDeclaredVersionAsync(ScriptResourceReference reference, string taskType,
         bool directory, Dictionary<string, ScriptRepositorySnapshot?>? approvedSnapshots, CancellationToken ct)
@@ -210,7 +210,7 @@ public sealed class PuloniaTaskResourceVersionService
         }
         catch
         {
-            // 声明版本仅用于展示，旧快照缺失或元数据损坏不能遮蔽内容指纹检查结果。
+            // Declared versions are for display only, missing old snapshots or corrupted metadata cannot obscure content fingerprinting results.
             return null;
         }
         finally
@@ -219,14 +219,14 @@ public sealed class PuloniaTaskResourceVersionService
         }
     }
 
-    /// <summary>从实际运行正文读取声明版本；目录引用没有唯一版本号，因此只返回 null。</summary>
+    /// <summary>Read the declaration version from the actual run text; the directory reference does not have a unique version number, so just null is returned. </summary>
     private string? ReadDeclaredVersion(ScriptRepositorySnapshot snapshot, string relativePath, string taskType,
         bool directory)
     {
         if (directory) return null;
         var key = (snapshot.Registration.Id, snapshot.Revision, relativePath, taskType);
         if (_declaredVersions.TryGetValue(key, out var cached)) return cached.Length == 0 ? null : cached;
-        // 固定版本的正文不变，正文损坏得到的 null 同样缓存，定时检查不会反复解析。
+        // The text of the fixed version remains unchanged, and the null obtained by the damaged text is also cached, and the scheduled check will not be parsed repeatedly.
         var value = TryReadDeclaredVersion(() => taskType switch
         {
             "javascript" => Manifest.FromJson(snapshot.ReadText("repo/" + relativePath + "/manifest.json")).Version,
@@ -238,8 +238,8 @@ public sealed class PuloniaTaskResourceVersionService
     }
 
     /// <summary>
-    /// 读取仅用于展示的声明版本；正文不是有效 JSON 或无法读取时返回 null，
-    /// 不能让一份损坏的 manifest 或路线遮蔽内容指纹检查结果，更新确认时再由内容校验拒绝。
+    /// Reads the presentation-only version of the declaration; returns null if the body is not valid JSON or cannot be read,
+    /// You cannot allow a corrupted manifest or route to obscure the content fingerprint check results and then be rejected by content verification when the update is confirmed.
     /// </summary>
     private static string? TryReadDeclaredVersion(Func<string?> read)
     {
@@ -247,7 +247,7 @@ public sealed class PuloniaTaskResourceVersionService
         catch (Exception ex) when (ex is not OperationCanceledException) { return null; }
     }
 
-    /// <summary>限制声明版本的展示长度并清理换行，防止仓库元数据破坏紧凑任务树布局。</summary>
+    /// <summary>Limit the display length of declaration versions and clean up line breaks to prevent warehouse metadata from destroying the compact task tree layout. </summary>
     private static string? NormalizeDeclaredVersion(string? value)
     {
         value = value?.Replace('\r', ' ').Replace('\n', ' ').Trim();
@@ -255,18 +255,18 @@ public sealed class PuloniaTaskResourceVersionService
         return value.Length <= 64 ? value : value[..64];
     }
 
-    /// <summary>使用一次完整检查结果确认新版本，调用方不需要重新拆分内容指纹和仓库修订。</summary>
+    /// <summary> Use a complete check result to confirm the new version, and the caller does not need to re-split the content fingerprint and warehouse revision. </summary>
     public Task<ScriptResourceReference?> PrepareUpdateAsync(PuloniaTask task,
         PuloniaTaskResourceVersionState expectedState, CancellationToken ct = default)
     {
         var expectedVersion = expectedState.CurrentContentVersion
-                              ?? throw new InvalidOperationException("当前任务没有可更新的资源版本。");
+                              ?? throw new InvalidOperationException("There is no updateable resource version for the current task.");
         return PrepareUpdateAsync(task, expectedVersion, ct, expectedState.CurrentRepositoryRevision);
     }
 
     /// <summary>
-    /// 确认前固定最新来源并完成保留；失败时调用方不得修改计划引用。
-    /// 修订与指纹核对、内容校验和保留在同一份固定来源上完成，不需要先释放来源锁再重新打开。
+    /// Pin the latest source and complete the retention before confirming; the caller must not modify the plan reference on failure.
+    /// Revisions, fingerprint verification, and content verification are completed on the same fixed source, and there is no need to release the source lock and then reopen it.
     /// </summary>
     public async Task<ScriptResourceReference?> PrepareUpdateAsync(PuloniaTask task, string expectedVersion,
         CancellationToken ct = default, string? expectedRevision = null)
@@ -278,18 +278,18 @@ public sealed class PuloniaTaskResourceVersionService
         return await _catalog.Repositories.RetainCurrentAsync(reference, type, snapshot =>
         {
             if (expectedRevision is not null && snapshot.Revision != expectedRevision)
-                throw new InvalidOperationException("确认期间仓库版本再次变化，请重新检查。");
+                throw new InvalidOperationException("The warehouse version changed again during the confirmation period, please check again.");
             var actual = PuloniaTaskResourceFingerprint.ComputeRepositoryVersion(snapshot, reference.RelativePath,
                 type, recursive, directory);
-            if (actual != expectedVersion) throw new InvalidOperationException("确认期间资源再次变化，请重新检查。");
+            if (actual != expectedVersion) throw new InvalidOperationException("The resources changed again during the confirmation period, please check again.");
         }, ct).ConfigureAwait(false);
     }
 
-    /// <summary>拒绝未解析变量和空路径，不用错误路径生成可供确认的指纹。</summary>
+    /// <summary>Reject unresolved variables and empty paths, and do not use wrong paths to generate fingerprints for confirmation. </summary>
     private static string ResolvePath(string? path, string? baseDirectory)
     {
         if (string.IsNullOrWhiteSpace(path) || path.Contains('{') || path.Contains('}'))
-            throw new InvalidOperationException("资源路径为空或包含尚未解析的变量，请先检查节点配置。");
+            throw new InvalidOperationException("The resource path is empty or contains unresolved variables, please check the node configuration first.");
         return Path.GetFullPath(path, Path.GetFullPath(baseDirectory ?? AppContext.BaseDirectory));
     }
 }

@@ -9,13 +9,13 @@ using OpenCvSharp;
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.AutoFightTests;
 
 /// <summary>
-/// 角色编号，角色头像识别测试
+/// Character number, character avatar recognition test
 /// </summary>
 public class PartyAvatarInitTests
 {
-#pragma warning disable CS8618 // 在退出构造函数时，不可为 null 的字段必须包含非 null 值。请考虑添加 "required" 修饰符或声明为可为 null。
+#pragma warning disable CS8618 // Non-nullable fields must contain non-null values ​​when exiting the constructor. Consider adding the "required" modifier or declaring it nullable.
     private static BgiYoloPredictor predictor;
-#pragma warning restore CS8618 // 在退出构造函数时，不可为 null 的字段必须包含非 null 值。请考虑添加 "required" 修饰符或声明为可为 null。
+#pragma warning restore CS8618 // Non-nullable fields must contain non-null values ​​when exiting the constructor. Consider adding the "required" modifier or declaring it nullable.
     private static BgiYoloPredictor Predictor
     {
         get
@@ -26,7 +26,7 @@ public class PartyAvatarInitTests
         }
     }
     /// <summary>
-    /// 测试普通的多人游戏下的角色头像识别
+    /// Test character avatar recognition in ordinary multiplayer games
     /// </summary>
     [Theory]
     [InlineData(@"AutoFight\联机满编\别人进我世界_2人.png", new[] { "阿蕾奇诺", "钟离" })]
@@ -36,18 +36,18 @@ public class PartyAvatarInitTests
     [InlineData(@"AutoFight\联机满编\我进别人世界_2人.png", new[] { "阿蕾奇诺", "钟离" })]
     [InlineData(@"AutoFight\联机满编\我进别人世界_3人.png", new[] { "阿蕾奇诺" })]
     [InlineData(@"AutoFight\联机满编\我进别人世界_4人.png", new[] { "阿蕾奇诺" })]
-    // 以下5条测试在Assets中无数据
-    //[InlineData(@"AutoFight\可识别异常场景\单人队.png", new[] { "茜特菈莉" })]
-    //[InlineData(@"AutoFight\可识别异常场景\三人队.png", new[] { "雷电将军", "温迪", "枫原万叶" })]
-    //[InlineData(@"AutoFight\可识别异常场景\小三角能识别_出战2号位无法识别.png", new[] { "丝柯克", "爱可菲", "夜兰", "芙宁娜" })]
-    //[InlineData(@"AutoFight\可识别异常场景\小三角能识别_出战4号位无法识别.png", new[] { "丝柯克", "爱可菲", "夜兰", "芙宁娜" })]
-    //[InlineData(@"AutoFight\可识别异常场景\草露.png", new[] { "纳西妲", "空", "芙宁娜", "菈乌玛" })]
+    // The following 5 tests have no data in Assets
+    //[InlineData(@"AutoFight\Identifiable Abnormal Scenes\Single Team.png", new[] { "茜特菈莉" })]
+    //[InlineData(@"AutoFight\Identifiable Abnormal Scene\Three-person Team.png", new[] { "雷电将军", "温迪", "枫原万叶" })]
+    //[InlineData(@"AutoFight\can identify abnormal scenes\small triangle can be identified_playing position 2 cannot be identified.png", new[] { "丝柯克", "爱可菲", "夜兰", "芙宁娜" })]
+    //[InlineData(@"AutoFight\can identify abnormal scenes\small triangle can be identified_playing position 4 cannot be identified.png", new[] { "丝柯克", "爱可菲", "夜兰", "芙宁娜" })]
+    //[InlineData(@"AutoFight\Identifiable Abnormal Scenes\Grass Dew.png", new[] { "纳西妲", "空", "芙宁娜", "菈乌玛" })]
     public void RecognisePartyAvatar_New_AvatarShouldBeRight(string screenshot1080P, string[]? expectedNames = null)
     {
         //
         Mat mat = new Mat(@$"..\..\..\Assets\{screenshot1080P}");
         FakeSystemInfo systemInfo = new FakeSystemInfo(new Vanara.PInvoke.RECT(0, 0, mat.Width, mat.Height), 1);
-        // 桌面 -> 游戏捕获区域 -> 1080P区域
+        // Desktop -> Game capture area -> 1080P area
         var gameCaptureRegion = systemInfo.DesktopRectArea.Derive(mat, systemInfo.CaptureAreaRect.X, systemInfo.CaptureAreaRect.Y);
         var imageRegion = gameCaptureRegion.DeriveTo1080P();
 
@@ -56,7 +56,7 @@ public class PartyAvatarInitTests
         FakeLogger logger = new FakeLogger();
 
         //
-        // 不连真实游戏的运行环境，画面信息取自截图尺寸
+        // Not connected to the running environment of the real game, the screen information is taken from the screenshot size
         var runtime = TestGameRuntime.Create(systemInfo);
         var combatScenes = new CombatScenes(runtime, new AllConfig(), Predictor, GameTask.AutoFight.Assets.AutoFightAssets.Get(imageRegion), logger).InitializeTeam(imageRegion, autoFightConfig);
 
@@ -73,17 +73,17 @@ public class PartyAvatarInitTests
     }
 
     /// <summary>
-    /// 测试普通的多人游戏下的角色头像识别
+    /// Test character avatar recognition in ordinary multiplayer games
     /// </summary>
     // [Theory]
-    // [InlineData(@"AutoFight\联机满编\别人进我世界_2人.png", new[] { "阿蕾奇诺", "钟离" })]
+    // [InlineData(@"AutoFight\Online Full Edition\Others Enter My World_2 People.png", new[] { "阿蕾奇诺", "钟离" })]
     // public void WhatAvatarIsActive_New_AvatarShouldBeRight(string screenshot1080P)
     // {
     //     //
     //     Mat mat = new Mat(@$"..\..\..\Assets\{screenshot1080P}");
     //     var systemInfo = new FakeSystemInfo(new Vanara.PInvoke.RECT(0, 0, mat.Width, mat.Height), 1);
     //     var runtime = TestGameRuntime.Create(systemInfo);
-    //     // 桌面 -> 游戏捕获区域 -> 1080P区域
+    //     // Desktop -> Game capture area -> 1080P area
     //     var gameCaptureRegion = systemInfo.DesktopRectArea.Derive(mat, systemInfo.CaptureAreaRect.X, systemInfo.CaptureAreaRect.Y);
     //     var imageRegion = gameCaptureRegion.DeriveTo1080P();
     //

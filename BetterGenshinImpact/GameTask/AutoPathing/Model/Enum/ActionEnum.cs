@@ -1,42 +1,42 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 
 namespace BetterGenshinImpact.GameTask.AutoPathing.Model.Enum;
 
 public class ActionEnum(string code, string msg, ActionUseWaypointTypeEnum useWaypointTypeEnum)
 {
-    public static readonly ActionEnum StopFlying = new("stop_flying", "下落攻击", ActionUseWaypointTypeEnum.Custom);
-    public static readonly ActionEnum ForceTp = new("force_tp", "当前点传送", ActionUseWaypointTypeEnum.Custom);
-    public static readonly ActionEnum NahidaCollect = new("nahida_collect", "纳西妲长按E收集", ActionUseWaypointTypeEnum.Custom);
-    public static readonly ActionEnum PickAround = new("pick_around", "尝试在周围拾取", ActionUseWaypointTypeEnum.Custom);
-    public static readonly ActionEnum Fight = new("fight", "战斗", ActionUseWaypointTypeEnum.Path);
-    public static readonly ActionEnum UpDownGrabLeaf = new("up_down_grab_leaf", "四叶印", ActionUseWaypointTypeEnum.Custom);
+    public static readonly ActionEnum StopFlying = new("stop_flying", "drop attack", ActionUseWaypointTypeEnum.Custom);
+    public static readonly ActionEnum ForceTp = new("force_tp", "Current point teleport", ActionUseWaypointTypeEnum.Custom);
+    public static readonly ActionEnum NahidaCollect = new("nahida_collect", "Nasida long press E to collect", ActionUseWaypointTypeEnum.Custom);
+    public static readonly ActionEnum PickAround = new("pick_around", "Try to pick up around", ActionUseWaypointTypeEnum.Custom);
+    public static readonly ActionEnum Fight = new("fight", "fighting", ActionUseWaypointTypeEnum.Path);
+    public static readonly ActionEnum UpDownGrabLeaf = new("up_down_grab_leaf", "four-leaf seal", ActionUseWaypointTypeEnum.Custom);
 
-    public static readonly ActionEnum HydroCollect = new("hydro_collect", "水元素力采集", ActionUseWaypointTypeEnum.Target);
-    public static readonly ActionEnum ElectroCollect = new("electro_collect", "雷元素力采集", ActionUseWaypointTypeEnum.Target);
-    public static readonly ActionEnum AnemoCollect = new("anemo_collect", "风元素力采集", ActionUseWaypointTypeEnum.Target);
-    public static readonly ActionEnum PyroCollect = new("pyro_collect", "火元素力采集", ActionUseWaypointTypeEnum.Target);
+    public static readonly ActionEnum HydroCollect = new("hydro_collect", "Water element power collection", ActionUseWaypointTypeEnum.Target);
+    public static readonly ActionEnum ElectroCollect = new("electro_collect", "Thunder element force collection", ActionUseWaypointTypeEnum.Target);
+    public static readonly ActionEnum AnemoCollect = new("anemo_collect", "Collection of wind elemental power", ActionUseWaypointTypeEnum.Target);
+    public static readonly ActionEnum PyroCollect = new("pyro_collect", "Fire elemental power collection", ActionUseWaypointTypeEnum.Target);
 
-    public static readonly ActionEnum CombatScript = new("combat_script", "战斗策略脚本", ActionUseWaypointTypeEnum.Custom); // 这个必须要 action_params 里面有脚本
+    public static readonly ActionEnum CombatScript = new("combat_script", "battle strategy script", ActionUseWaypointTypeEnum.Custom); // This must have a script in action_params
 
-    public static readonly ActionEnum Mining = new("mining", "挖矿", ActionUseWaypointTypeEnum.Custom);
-    public static readonly ActionEnum LinneaMining = new("linnea_mining", "莉奈娅挖矿", ActionUseWaypointTypeEnum.Custom);
-    public static readonly ActionEnum LogOutput = new("log_output", "输出日志", ActionUseWaypointTypeEnum.Custom);
+    public static readonly ActionEnum Mining = new("mining", "Mining", ActionUseWaypointTypeEnum.Custom);
+    public static readonly ActionEnum LinneaMining = new("linnea_mining", "Linaya Mining", ActionUseWaypointTypeEnum.Custom);
+    public static readonly ActionEnum LogOutput = new("log_output", "Output log", ActionUseWaypointTypeEnum.Custom);
     
-    public static readonly ActionEnum Fishing = new("fishing", "钓鱼", ActionUseWaypointTypeEnum.Custom);
-    public static readonly ActionEnum ExitAndRelogin = new("exit_and_relogin", "退出重新登录", ActionUseWaypointTypeEnum.Custom);
+    public static readonly ActionEnum Fishing = new("fishing", "fishing", ActionUseWaypointTypeEnum.Custom);
+    public static readonly ActionEnum ExitAndRelogin = new("exit_and_relogin", "Log out and log in again", ActionUseWaypointTypeEnum.Custom);
 
     public static readonly ActionEnum EnterAndExitWonderland =
-        new("wonderland_cycle", "进出千星奇域", ActionUseWaypointTypeEnum.Custom);
-    public static readonly ActionEnum SetTime = new("set_time", "设置时间", ActionUseWaypointTypeEnum.Custom);
-    public static readonly ActionEnum UseGadget = new("use_gadget", "使用小道具", ActionUseWaypointTypeEnum.Custom);
-    public static readonly ActionEnum PickUpCollect = new("pick_up_collect", "聚集材料", ActionUseWaypointTypeEnum.Custom);
+        new("wonderland_cycle", "In and out of the Thousand Stars Wonderland", ActionUseWaypointTypeEnum.Custom);
+    public static readonly ActionEnum SetTime = new("set_time", "Set time", ActionUseWaypointTypeEnum.Custom);
+    public static readonly ActionEnum UseGadget = new("use_gadget", "Use props", ActionUseWaypointTypeEnum.Custom);
+    public static readonly ActionEnum PickUpCollect = new("pick_up_collect", "aggregate material", ActionUseWaypointTypeEnum.Custom);
 
-    // 还有要加入的其他动作
-    // 滚轮F
-    // 触发自动战斗任务
-    // 执行 js 脚本(推荐)
-    // 执行键鼠脚本
-    // 纳西达采集
+    // There are other actions to add
+    // Roller F
+    // Trigger automatic combat mission
+    // Execute js script (recommended)
+    // Execute keyboard and mouse script
+    // Naseda Collection
 
     public static IEnumerable<ActionEnum> Values
     {
@@ -82,7 +82,7 @@ public class ActionEnum(string code, string msg, ActionUseWaypointTypeEnum useWa
 
 public enum ActionUseWaypointTypeEnum
 {
-    Custom, // 跟随路径点 Type
-    Path, // 强制 Path
-    Target // 强制 Target
+    Custom, // Follow waypoint Type
+    Path, // Mandatory Path
+    Target // Mandatory Target
 }

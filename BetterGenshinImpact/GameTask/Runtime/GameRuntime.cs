@@ -8,9 +8,9 @@ using System.Threading;
 namespace BetterGenshinImpact.GameTask.Runtime;
 
 /// <summary>
-/// 游戏运行环境：一次绑定的产物，由 <see cref="IGameRuntimeProvider"/> 创建，<see cref="GameRuntimeService"/> 负责结束。
-/// 两种环境的差异都在 Provider 和 <see cref="IGameWindow"/> 的实现里，这里只做组合；
-/// 绑定到它的操作（截图、等待、按 1080P 坐标点击）见 GameRuntimeExtensions
+/// Game running environment: a product of one-time binding, created by <see cref="IGameRuntimeProvider"/> and ended by <see cref="GameRuntimeService"/>.
+/// The difference between the two environments is in the implementation of Provider and <see cref="IGameWindow"/>, only combination is done here;
+/// Operations bound to it (screenshot, wait, click by 1080P coordinates) see GameRuntimeExtensions
 /// </summary>
 public sealed class GameRuntime(
     GameRuntimeKind kind,
@@ -22,64 +22,64 @@ public sealed class GameRuntime(
     IMaskWindowMapState maskWindowMapState) : IDisposable
 {
     /// <summary>
-    /// 解绑开始时取消。不释放：持有者在 Dispose 之后仍会读取 <see cref="Stopping"/>；
-    /// 这个 CTS 没有使用计时器，不释放也不会泄漏
+    /// Cancel when unbundling begins. Not released: The holder will still read <see cref="Stopping"/> after Dispose;
+    /// This CTS does not use a timer and will not be released or leaked.
     /// </summary>
     private readonly CancellationTokenSource _stopping = new();
 
     /// <summary>
-    /// 运行环境的种类
+    /// Type of operating environment
     /// </summary>
     public GameRuntimeKind Kind { get; } = kind;
 
     /// <summary>
-    /// 游戏画面所在的顶层窗口
+    /// The top-level window where the game screen is located
     /// </summary>
     public IGameWindow Window { get; } = window ?? throw new ArgumentNullException(nameof(window));
 
     /// <summary>
-    /// 已经 Start 的截图器
+    /// Screenshotter that has been started
     /// </summary>
     public IGameCapture Capture { get; } = capture ?? throw new ArgumentNullException(nameof(capture));
 
     /// <summary>
-    /// 绑定时交给 InputHub.Attach，之后由 InputHub 负责释放
+    /// It is handed over to InputHub.Attach when binding, and then InputHub is responsible for releasing it.
     /// </summary>
     public IInputBackend Input { get; } = input ?? throw new ArgumentNullException(nameof(input));
 
     /// <summary>
-    /// 当前画面区域及其分辨率派生数据，由 Provider 在启动截图器之前构建。
-    /// 窗口移动或缩放时由调度器同步 CaptureAreaRect；DpiScale 仍为绑定时快照
+    /// The current frame area and its resolution derived data, constructed by the Provider before starting the screenshotter.
+    /// CaptureAreaRect is synchronized by the scheduler when the window is moved or scaled; DpiScale remains a snapshot when bound
     /// </summary>
     public ISystemInfo SystemInfo { get; } = systemInfo ?? throw new ArgumentNullException(nameof(systemInfo));
 
     /// <summary>
-    /// 在这次运行环境的画面上叠加绘制，坐标为捕获像素。
-    /// 借用进程级的 DI 单例，不属于运行环境：Dispose 不释放；解绑时由 GameRuntimeService 清空内容
+    /// The drawing is overlaid on the screen of this running environment, and the coordinates are the captured pixels.
+    /// Borrowing process-level DI singleton, it does not belong to the running environment: Dispose does not release; the content is cleared by GameRuntimeService when unbinding
     /// </summary>
     public IMaskWindowDrawingBoard MaskWindowDrawingBoard { get; } =
         maskWindowDrawingBoard ?? throw new ArgumentNullException(nameof(maskWindowDrawingBoard));
 
     /// <summary>
-    /// 这次运行环境的地图点位状态（是否在大地图、视口）。
-    /// 与 <see cref="MaskWindowDrawingBoard"/> 相同：借用进程级的 DI 单例，Dispose 不释放；解绑时由 GameRuntimeService 重置
+    /// The map point status of this running environment (whether it is on the big map, viewport).
+    /// Same as <see cref="MaskWindowDrawingBoard"/>: Borrow the process-level DI singleton, Dispose does not release it; it is reset by GameRuntimeService when unbinding
     /// </summary>
     public IMaskWindowMapState MaskWindowMapState { get; } =
         maskWindowMapState ?? throw new ArgumentNullException(nameof(maskWindowMapState));
 
     /// <summary>
-    /// 本运行环境开始解绑时取消。运行期对象据此判断"我的运行环境已结束"，不需要查询当前绑定的是哪一个
+    /// Cancel when this operating environment starts to unbind. The runtime object determines "my running environment has ended" based on this, and there is no need to query which one is currently bound.
     /// </summary>
     public CancellationToken Stopping => _stopping.Token;
 
     /// <summary>
-    /// 本运行环境是否已经开始解绑
+    /// Has this operating environment started to unbind?
     /// </summary>
     public bool IsStopping => _stopping.IsCancellationRequested;
 
     /// <summary>
-    /// 由 GameRuntimeService 在解绑第一步调用，可重复调用。
-    /// 已注册的回调在调用线程（UI 线程）上同步执行，注册者只能做轻量操作
+    /// Called by GameRuntimeService in the first step of unbinding, it can be called repeatedly.
+    /// Registered callbacks are executed synchronously on the calling thread (UI thread), and the registrant can only perform light operations.
     /// </summary>
     internal void SignalStopping()
     {
@@ -90,7 +90,7 @@ public sealed class GameRuntime(
     }
 
     /// <summary>
-    /// 释放截图器和窗口监听。不关闭游戏，也不释放 <see cref="Input"/>、<see cref="MaskWindowDrawingBoard"/>、<see cref="MaskWindowMapState"/>
+    /// Release the screenshotter and window listener. Does not close the game and does not release <see cref="Input"/>, <see cref="MaskWindowDrawingBoard"/>, <see cref="MaskWindowMapState"/>
     /// </summary>
     public void Dispose()
     {

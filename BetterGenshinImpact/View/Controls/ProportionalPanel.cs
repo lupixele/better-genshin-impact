@@ -6,24 +6,24 @@ using System.Windows.Controls;
 namespace BetterGenshinImpact.View.Controls;
 
 /// <summary>
-/// 横向排列子元素，宽度按附加属性 <see cref="WeightProperty"/> 的比例分配。用于占用比例条等场景
+/// Arrange child elements horizontally, with width allocated in proportion to the attached attribute <see cref="WeightProperty"/>. Used for scenarios such as occupying proportion bars
 /// </summary>
 public sealed class ProportionalPanel : Panel
 {
     /// <summary>
-    /// 子元素的权重，权重越大占用的宽度越多；全部为 0 时不显示任何子元素
+    /// The weight of the child element. The greater the weight, the more width it occupies; when all are 0, no child elements will be displayed.
     /// </summary>
     public static readonly DependencyProperty WeightProperty = DependencyProperty.RegisterAttached(
         "Weight", typeof(double), typeof(ProportionalPanel),
         new FrameworkPropertyMetadata(0d, FrameworkPropertyMetadataOptions.AffectsParentArrange));
 
     /// <summary>
-    /// 读取子元素的权重
+    /// Read the weight of child elements
     /// </summary>
     public static double GetWeight(UIElement element) => (double)element.GetValue(WeightProperty);
 
     /// <summary>
-    /// 设置子元素的权重
+    /// Set the weight of child elements
     /// </summary>
     public static void SetWeight(UIElement element, double value) => element.SetValue(WeightProperty, value);
 
@@ -37,7 +37,7 @@ public sealed class ProportionalPanel : Panel
             height = Math.Max(height, child.DesiredSize.Height);
         }
 
-        // 宽度由父元素拉伸决定，这里不提出要求
+        // The width is determined by the stretching of the parent element and is not required here.
         return new Size(0, height);
     }
 

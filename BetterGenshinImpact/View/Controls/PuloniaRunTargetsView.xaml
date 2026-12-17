@@ -5,10 +5,10 @@
              xmlns:converters="clr-namespace:BetterGenshinImpact.View.Converters"
              Foreground="{DynamicResource TextFillColorPrimaryBrush}">
     <!--
-        任务计划页与新一条龙页共用的“运行于”，DataContext 为 PuloniaRunTargetsViewModel。
-        只在主实例且有在线子实例时显示：收起时按钮概括所选实例；展开后勾选实例（指定账户的计划只能选一个），
-        每项显示“实例名 — 当前账户”，账户目录有多个账户时可在下拉框中就地修改该实例的当前账户（立即保存）。
-        本视图只使用本地声明的资源，构造时不依赖父视图的资源树。
+        The "Run on" shared by the task schedule page and the new one-stop page, DataContext is PuloniaRunTargetsViewModel.
+        Only displayed when the main instance has online sub-instances: when collapsed, the button summarizes the selected instance; when expanded, select the instance (only one plan can be selected for the specified account),
+        Each item displays "Instance Name - Current Account". If the account directory has multiple accounts, you can modify the current account of the instance in the drop-down box (save immediately).
+        This view only uses locally declared resources and does not depend on the resource tree of the parent view during construction.
     -->
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="RunTargetsVisibility" />
@@ -17,13 +17,13 @@
     </UserControl.Resources>
 
     <Grid Visibility="{Binding IsChoiceVisible, Mode=OneWay, Converter={StaticResource RunTargetsVisibility}}">
-        <!-- 弹出层打开时按钮不响应点击，避免点击按钮关闭弹出层后又立即打开。 -->
+        <!-- The button does not respond to clicks when the pop-up layer is opened, to avoid clicking the button to close the pop-up layer and then open it immediately. -->
         <ui:Button HorizontalAlignment="Stretch"
                    HorizontalContentAlignment="Stretch"
                    Command="{Binding OpenCommand, Mode=OneWay}"
                    IsHitTestVisible="{Binding IsOpen, Mode=OneWay, Converter={StaticResource RunTargetsInverse}}"
-                   ToolTip="选择执行这份计划的实例；子实例使用它自己的当前账户运行，运行记录在执行记录页查看"
-                   AutomationProperties.Name="运行于">
+                   ToolTip="Select the instance to execute this plan; the sub-instance runs using its own current account, and the running records can be viewed on the execution record page"
+                   AutomationProperties.Name="Runs on">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
@@ -45,7 +45,7 @@
                                Symbol="ChevronDown16" />
             </Grid>
         </ui:Button>
-        <!-- 弹出层的定位点在按钮左下角，向下展开。 -->
+        <!-- The pop-up layer's anchor point is at the lower left corner of the button and expands downward. -->
         <ui:Flyout MinWidth="0"
                    MinHeight="0"
                    HorizontalAlignment="Left"
@@ -55,7 +55,7 @@
             <StackPanel MinWidth="300" MaxWidth="460">
                 <TextBlock Margin="0,0,0,4"
                            FontWeight="SemiBold"
-                           Text="运行于" />
+                           Text="Runs on" />
                 <TextBlock Margin="0,0,0,8"
                            FontSize="12"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
@@ -69,7 +69,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <!-- 跟随当前账户的计划可多选；指定账户的计划只能选一个实例。 -->
+                                <!-- You can select multiple plans following the current account; you can only select one instance for the plan of a specified account. -->
                                 <CheckBox VerticalAlignment="Center"
                                           Content="{Binding InstanceName, Mode=OneWay}"
                                           IsChecked="{Binding IsSelected, Mode=TwoWay}"
@@ -80,7 +80,7 @@
                                              IsChecked="{Binding IsSelected, Mode=TwoWay}"
                                              ToolTip="{Binding Display, Mode=OneWay}"
                                              Visibility="{Binding IsMultiSelect, Mode=OneWay, Converter={StaticResource RunTargetsVisibilityRevert}}" />
-                                <!-- 当前账户：多个账户时可就地修改，只有一个账户时只显示名称。 -->
+                                <!-- Current account: If there are multiple accounts, it can be modified on the spot. If there is only one account, only the name will be displayed. -->
                                 <StackPanel Grid.Column="1"
                                             Margin="12,0,0,0"
                                             VerticalAlignment="Center"
@@ -96,9 +96,9 @@
                                               ItemsSource="{Binding AccountChoices, Mode=OneWay}"
                                               SelectedValue="{Binding SelectedAccountId, Mode=TwoWay}"
                                               SelectedValuePath="Key"
-                                              ToolTip="该实例的当前账户：修改立即保存，正在运行的任务不受影响，下一次运行开始时生效"
+                                              ToolTip="Current account of this instance: Modifications are saved immediately, running tasks are not affected, and they take effect when the next run starts."
                                               Visibility="{Binding CanChangeAccount, Mode=OneWay, Converter={StaticResource RunTargetsVisibility}}"
-                                              AutomationProperties.Name="{Binding InstanceName, Mode=OneWay, StringFormat={}{0} 的当前账户}" />
+                                              AutomationProperties.Name="{Binding InstanceName, Mode=OneWay, StringFormat='Current account of {}{0}'}" />
                                     <TextBlock VerticalAlignment="Center"
                                                Text="{Binding AccountName, Mode=OneWay}"
                                                Visibility="{Binding CanChangeAccount, Mode=OneWay, Converter={StaticResource RunTargetsVisibilityRevert}}" />

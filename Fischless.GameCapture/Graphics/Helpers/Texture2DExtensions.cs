@@ -1,4 +1,4 @@
-﻿using SharpDX.Direct3D11;
+using SharpDX.Direct3D11;
 using System.Diagnostics;
 using OpenCvSharp;
 
@@ -20,7 +20,7 @@ public static class Texture2DExtensions
                 d3dDevice.ImmediateContext.CopyResource(surfaceTexture, staging);
             }
 
-            // 映射纹理以便CPU读取
+            // Map the texture so it can be read by the CPU
             var dataBox = d3dDevice.ImmediateContext.MapSubresource(
                 staging,
                 0,

@@ -6,14 +6,14 @@
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </UserControl.Resources>
-    <!-- 领取每日奖励：沿用旧一条龙的冒险家协会与好感队卡片。 -->
-    <!-- Fluent 设置布局：单项设置独立成卡，强关联设置使用展开卡片及带分隔线的设置行。 -->
+    <!-- Receive daily rewards: Use the old Adventurer's Association and Favorite Team cards. -->
+    <!-- Fluent settings layout: single settings are separated into independent cards, and strongly associated settings use expanded cards and setting rows with separators. -->
     <StackPanel>
         <ui:CardControl Style="{StaticResource SoloCard}">
             <ui:CardControl.Header>
                 <StackPanel Margin="0,0,16,0">
-                    <ui:TextBlock FontTypography="Body" Text="领取奖励的冒险家协会" TextWrapping="Wrap"/>
-                    <TextBlock Style="{StaticResource SoloDescription}" Text="前往所选地区领取每日委托奖励。"/>
+                    <ui:TextBlock FontTypography="Body" Text="Adventurers Association to receive rewards" TextWrapping="Wrap"/>
+                    <TextBlock Style="{StaticResource SoloDescription}" Text="Go to the selected area to receive daily commission rewards."/>
                 </StackPanel>
             </ui:CardControl.Header>
             <ComboBox Width="180" ItemsSource="{x:Static tasksVm:ClaimDailyRewardsSettingsViewModel.CountryChoices}" SelectedItem="{Binding Country, Mode=TwoWay}"/>
@@ -21,11 +21,11 @@
         <ui:CardControl Style="{StaticResource SoloCard}">
             <ui:CardControl.Header>
                 <StackPanel Margin="0,0,16,0">
-                    <ui:TextBlock FontTypography="Body" Text="领取前切换好感队" TextWrapping="Wrap"/>
-                    <TextBlock Style="{StaticResource SoloDescription}" Text="填写游戏内队伍名称；留空使用当前队伍。"/>
+                    <ui:TextBlock FontTypography="Body" Text="Switch the favor team before receiving it" TextWrapping="Wrap"/>
+                    <TextBlock Style="{StaticResource SoloDescription}" Text="Fill in the in-game team name; leave it blank to use the current team."/>
                 </StackPanel>
             </ui:CardControl.Header>
-            <ui:TextBox Width="210" Text="{Binding PartyName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="留空则不切换队伍"/>
+            <ui:TextBox Width="210" Text="{Binding PartyName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Leave empty to keep the current party"/>
         </ui:CardControl>
     </StackPanel>
 </UserControl>

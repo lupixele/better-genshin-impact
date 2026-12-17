@@ -11,10 +11,10 @@ using Xunit;
 
 namespace BetterGenshinImpact.UnitTest.GameTaskTests.QuestVoiceTests;
 
-/// <summary>移植回归验证：ContinuousVoiceSessionTests。</summary>
+/// <summary>Ported regression verification: ContinuousVoiceSessionTests. </summary>
 public sealed class ContinuousVoiceSessionTests
 {
-    /// <summary>移植回归验证：Replacement waits for routing synthesis save and actual old playback exit。</summary>
+    /// <summary>Transplantation regression verification: Replacement waits for routing synthesis save and actual old playback exit. </summary>
     [Fact]
     public async Task Replacement_waits_for_routing_synthesis_save_and_actual_old_playback_exit()
     {
@@ -40,7 +40,7 @@ public sealed class ContinuousVoiceSessionTests
         Assert.Equal(new[] { "A", "B" }, f.Player.All.Select(p => p.Text));
     }
 
-    /// <summary>移植回归验证：Latest pending is bounded and late synthesis cannot replace A。</summary>
+    /// <summary>Transplantation regression verification: Latest pending is bounded and late synthesis cannot replace A. </summary>
     [Fact]
     public async Task Latest_pending_is_bounded_and_late_synthesis_cannot_replace_A()
     {
@@ -54,7 +54,7 @@ public sealed class ContinuousVoiceSessionTests
         var next = await f.Player.NextAsync(); Assert.Equal("C100", next.Text);
     }
 
-    /// <summary>移植回归验证：Failure leaves A playing and new revision can retry without retry loop。</summary>
+    /// <summary>Transplantation regression verification: Failure leaves A playing and new revision can retry without retry loop. </summary>
     [Fact]
     public async Task Failure_leaves_A_playing_and_new_revision_can_retry_without_retry_loop()
     {
@@ -67,7 +67,7 @@ public sealed class ContinuousVoiceSessionTests
         retry.Complete(); await a.Stop.Task.WaitAsync(TimeSpan.FromSeconds(10));
     }
 
-    /// <summary>移植回归验证：Observation lease defers replacement and invalidation discards ready audio。</summary>
+    /// <summary>Port regression verification: Observation lease defers replacement and invalidation discards ready audio. </summary>
     [Fact]
     public async Task Observation_lease_defers_replacement_and_invalidation_discards_ready_audio()
     {
@@ -83,7 +83,7 @@ public sealed class ContinuousVoiceSessionTests
         a.Exit.SetResult(true); await f.Session.CompleteAsync();
     }
 
-    /// <summary>移植回归验证：Natural end is silence until replacement and complete waits for final playback。</summary>
+    /// <summary>Transplantation regression verification: Natural end is silence until replacement and complete waits for final playback. </summary>
     [Fact]
     public async Task Natural_end_is_silence_until_replacement_and_complete_waits_for_final_playback()
     {

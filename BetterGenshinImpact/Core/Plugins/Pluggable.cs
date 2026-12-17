@@ -4,44 +4,44 @@ using BetterGenshinImpact.Core.Plugins.Pluggables;
 namespace BetterGenshinImpact.Core.Plugins;
 
 /// <summary>
-/// 可插拔能力的静态入口，供没有经过服务容器创建的业务代码和插件使用。
-/// 经过服务容器创建的类直接在构造函数中注入可插拔能力接口即可，拿到的是同一个代理。
+/// Static entry with pluggable capabilities is used by business code and plug-ins that have not been created by the service container.
+/// For classes created through the service container, you can directly inject the pluggable capability interface into the constructor, and you will get the same proxy.
 /// </summary>
 /// <remarks>
-/// 静态类 <see cref="Pluggable"/> 与特性类 <see cref="PluggableAttribute"/> 可以并存：
-/// C# 解析 [Pluggable] 时只选派生自 Attribute 的类型。
+/// Static class <see cref="Pluggable"/> and attribute class <see cref="PluggableAttribute"/> can coexist:
+/// C# only selects types derived from Attribute when parsing [Pluggable].
 /// </remarks>
 public static class Pluggable
 {
     /// <summary>
-    /// 主程序的可插拔能力注册表。
+    /// Main program's pluggable capability registry.
     /// </summary>
     private static PluggableRegistry Registry =>
-        App.GetService<PluggableRegistry>() ?? throw new InvalidOperationException("可插拔机制尚未初始化。");
+        App.GetService<PluggableRegistry>() ?? throw new InvalidOperationException("The pluggable mechanism has not been initialized yet.");
 
     /// <summary>
-    /// 获取可插拔能力的代理。代理长期不变，每次调用转发给当前选中的实现，可以保存在字段中。
+    /// Get a pluggable capable agent. The proxy is immutable and each call forwarded to the currently selected implementation can be saved in a field.
     /// </summary>
-    /// <typeparam name="T">可插拔能力接口。</typeparam>
+    /// <typeparam name="T">Pluggable capability interface. </typeparam>
     public static T Get<T>() where T : class => Registry.GetProxy<T>();
 
     /// <summary>
-    /// 获取固定使用指定实现的代理；该实现不可用时回退到默认实现。
+    /// Gets a proxy that always uses the specified implementation; falls back to the default implementation when that implementation is unavailable.
     /// </summary>
-    /// <typeparam name="T">可插拔能力接口。</typeparam>
-    /// <param name="implementationId">完整的实现标识，如 builtin.ppocr_v6。</param>
+    /// <typeparam name="T">Pluggable capability interface. </typeparam>
+    /// <param name="implementationId">Complete implementation identifier, such as builtin.ppocr_v6. </param>
     public static T Get<T>(string implementationId) where T : class => Registry.GetProxy<T>(implementationId);
 
     /// <summary>
-    /// 让当前实例在进行中的调用结束后释放，下一次调用重新创建。用于实现依赖的配置发生变化时。
+    /// Have the current instance released at the end of the ongoing call and recreated on the next call. When the configuration used to implement dependencies changes.
     /// </summary>
-    /// <typeparam name="T">可插拔能力接口。</typeparam>
+    /// <typeparam name="T">Pluggable capability interface. </typeparam>
     public static void Reset<T>() where T : class => Registry.Reset<T>();
 
     /// <summary>
-    /// 按当前选中的实现创建一个不影响全局的独立实例，调用方负责释放（实现了 IDisposable 时）。
+    /// Create an independent instance according to the currently selected implementation that does not affect the global situation. The caller is responsible for releasing it (when IDisposable is implemented).
     /// </summary>
-    /// <typeparam name="T">可插拔能力接口。</typeparam>
-    /// <param name="args">补充或覆盖的构造参数，其余参数从服务容器解析。</param>
+    /// <typeparam name="T">Pluggable capability interface. </typeparam>
+    /// <param name="args"> Supplementary or overridden construction parameters, the remaining parameters are parsed from the service container. </param>
     public static T CreateDetached<T>(params object[] args) where T : class => Registry.CreateDetached<T>(args);
 }

@@ -24,7 +24,7 @@ using static BetterGenshinImpact.GameTask.Common.TaskControl;
 
 namespace BetterGenshinImpact.GameTask.AutoDomain;
 
-// 培养指南的秘境扫描、入口选择、库存读取与树脂规划。
+// Secret realm scanning, entrance selection, inventory reading and resin planning of the cultivation guide.
 public partial class AutoDomainTask
 {
     private bool _guidePlanning;
@@ -39,11 +39,11 @@ public partial class AutoDomainTask
         using var capture = _runtime.CaptureToRectArea();
         if (capture.Width == 1920 && capture.Height == 1080) return;
         if (!_taskParam.TrainingGuideRewardFailureBudgetEnabled)
-            throw new InvalidOperationException($"培养计划：当前截图分辨率 {capture.Width}×{capture.Height} 不支持奖励识别，且未开启固定预算兜底；请使用 1920×1080 或更高的 16:9 分辨率后重试");
+            throw new InvalidOperationException($"Training plan: The current screenshot resolution {capture.Width}×{capture.Height} does not support reward recognition, and the fixed budget is not enabled; please use 1920×1080 or higher 16:9 resolution and try again");
 
-        // 仅影响本次运行，不修改用户配置或任务参数。
+        // It only affects this run and does not modify user configuration or task parameters.
         _guideRewardResolutionUnsupported = true;
-        Logger.LogWarning("培养计划：当前截图分辨率 {Width}×{Height} 不支持奖励识别，本次任务按初始预算执行，请手动核实库存",
+        Logger.LogWarning("Training plan: The current screenshot resolution is {Width}×{Height}. Reward recognition is not supported. This task is executed according to the initial budget. Please manually verify the inventory.",
             capture.Width, capture.Height);
     }
     private readonly Dictionary<TrainingGuideEntry, double> _guideEntryPositions = new();
@@ -54,7 +54,7 @@ public partial class AutoDomainTask
     private readonly HashSet<string> _guideDomainsWithObservedDemand = new();
     private int _guideRounds;
     private int _guideRoundResin;
-    /// <summary>最近一次培养计划领奖后的树脂库存快照，用于预估剩余组合。</summary>
+    /// <summary>Resin inventory snapshot after receiving the award in the latest training plan, used to estimate the remaining combinations. </summary>
     private ResinStatus? _guideResinStatus;
     private IReadOnlyDictionary<string, int>? _guideRoundRewards;
     private string? _guideLevelKey;
@@ -63,7 +63,7 @@ public partial class AutoDomainTask
     private readonly HashSet<string> _guideProcessedLevels = new();
     private readonly HashSet<string> _guideProcessedDomains = new();
     private List<string>? _guideDomainCandidates;
-    /// <summary>本次运行的自定义培养目标；在 Initialize 中由参数解析，null 表示沿用游戏内培养计划。</summary>
+    /// <summary>The custom training target for this run; parsed by parameters in Initialize, null means the in-game training plan will be used. </summary>
     private Dictionary<TrainingGuideMaterial, int>? _guideCustomTargets;
     private readonly HashSet<string> _guideUnavailableFamilies = new();
     private sealed class GuideDomainCompleteException : Exception { }
@@ -102,13 +102,13 @@ public partial class AutoDomainTask
                 {
                     if (_guideUnavailableFamilies.Count > 0)
                     {
-                        Logger.LogWarning("自定义培养目标未全部完成，以下材料入口未开放或未识别，停止任务：{Families}",
+                        Logger.LogWarning("The custom training goals have not been completed. The following material entrances are not open or recognized. The task is stopped: {Families}",
                             string.Join("、", _guideUnavailableFamilies.Select(FormatGuideFamily)));
-                        // 目标未全部完成，不能按刷取完成结算
+                        // The goals are not all completed and settlement cannot be completed by swiping.
                         _stopReason = ResinStopReason.NoUsableOption;
                         return;
                     }
-                    // 培养计划已全部完成；配置了备选秘境时由备选秘境的领奖流程更新结束原因
+                    // The training plan has been completed; when an alternative secret realm is configured, the reason for the end will be updated by the award receiving process of the alternative secret realm.
                     _stopReason = ResinStopReason.TargetReached;
                     await RunGuideFallback();
                     return;
@@ -119,24 +119,24 @@ public partial class AutoDomainTask
             catch (GuideDomainCompleteException)
             {
                 _guideProcessedDomains.Add(_guideDomainName);
-                Logger.LogInformation("培养计划：{Domain} 当前没有待执行入口；未展示的高级材料不计入本次目标", _guideDomainName);
+                Logger.LogInformation("Training plan: {Domain} There is currently no entry to be executed; advanced materials that have not been displayed will not be counted towards this goal.", _guideDomainName);
                 _guideDomainName = null;
                 _guideActivePlan = null;
                 ClearGuideEntryQueue();
                 await new ReturnMainUiTask(_runtime).Start(_ct);
                 continue;
             }
-            // 树脂不足、次数用尽时结束任务，不切换下一秘境或备选秘境。
+            // The mission ends when the resin is insufficient and the times are exhausted, and the next secret realm or alternative secret realm will not be switched.
             if (_guideNextAction is GuideNextAction.Continue or GuideNextAction.Stop) return;
             if (!await Bv.WaitForMainUi(_runtime, _ct, 30))
-                throw new InvalidOperationException("退出秘境后未确认回到主界面，停止重新进入");
+                throw new InvalidOperationException("After exiting the secret realm, return to the main interface without confirmation and stop re-entering.");
             await _runtime.Delay(800, _ct);
             if (_guideNextAction == GuideNextAction.AdvancePlan)
             {
                 _guidePendingEntries.RemoveAll(e => _guideProcessedLevels.Contains(e.Key));
                 if (_guideScannedDomain == _guideDomainName && _guidePendingEntries.Count == 0)
                 {
-                    Logger.LogInformation("培养计划：{Domain} 已缓存的入口均已执行结束，不重进复查", _guideDomainName);
+                    Logger.LogInformation("Training plan: {Domain} All cached entries have been executed and will not be re-entered for review.", _guideDomainName);
                     _guideProcessedDomains.Add(_guideDomainName!);
                     _guideDomainName = null;
                     _guideActivePlan = null;
@@ -144,11 +144,11 @@ public partial class AutoDomainTask
                     ClearGuideEntryQueue();
                     continue;
                 }
-                Logger.LogInformation("培养计划：切换同秘境剩余目标，剩余 {Count} 个入口", _guidePendingEntries.Count);
+                Logger.LogInformation("Training plan: Switch the remaining targets in the same secret realm, and there are {Count} entrances left", _guidePendingEntries.Count);
             }
-            // 下一轮从 DoDomain -> TpDomain -> EnterDomain 的正常入口重新开始。
-            // 保留预算、完成记录和候选缓存；只让新画面重新建立入口坐标与选中状态。
-            Logger.LogInformation("培养计划：已确认出本，下一轮重新传送到 {Domain} 并重新选择入口", _guideDomainName);
+            // The next round starts again from the normal entry of DoDomain -> TpDomain -> EnterDomain.
+            // Keep the budget, completion record and candidate cache; only let the new screen re-establish the entrance coordinates and selected state.
+            Logger.LogInformation("Training plan: The issue has been confirmed. The next round will be re-transmitted to {Domain} and the entrance will be re-selected.", _guideDomainName);
         }
     }
 
@@ -166,58 +166,58 @@ public partial class AutoDomainTask
                 _guideCustomTargets.Keys.Select(m => TrainingGuideEntryCatalog.Entries.Single(e =>
                     e.Family == m.Family && e.IsWeapon == m.IsWeapon).Domain).Distinct().ToList();
             if (_guideCustomTargets != null)
-                Logger.LogInformation("自定义培养计划（目标库存）：{Targets}；跳过提升指南预读",
+                Logger.LogInformation("Custom cultivation plan (target inventory): {Targets}; skip promotion guide pre-reading",
                     string.Join("、", _guideCustomTargets.Select(p => $"{p.Key.Name}={p.Value}")));
         }
         var next = _guideDomainCandidates.FirstOrDefault(name => !_guideProcessedDomains.Contains(name));
-        if (next != null) Logger.LogInformation("培养计划：从本次缓存选择 {Domain}", next);
+        if (next != null) Logger.LogInformation("Training plan: Select {Domain} from this cache", next);
         return next;
     }
 
     /// <summary>
-    /// 只读扫描提升指南，按列表从上到下返回其中的祝圣秘境（养成计划角色推荐圣遗物所在的秘境）；不进入材料规划，结束后回到主界面。
-    /// 供体力计划在祝圣移涌期间“跟随培养计划”选择秘境；提升指南提示暂无培养素材或列表中没有祝圣秘境时返回空列表。
+    /// Read-only scan the improvement guide, and return to the consecrated secret realm (the secret realm where the recommended holy relics of the character development plan are located) from top to bottom in the list; do not enter the material planning, and return to the main interface after the end.
+    /// During the consecration transfer period, the stamina supply plan "follows the cultivation plan" and selects a secret realm; when the upgrade guide prompts that there are no training materials or there is no consecration secret realm in the list, the empty list will be returned.
     /// </summary>
-    /// <param name="ct">取消令牌。</param>
-    /// <returns>祝圣秘境名，按提升指南列表顺序。</returns>
-    /// <exception cref="InvalidOperationException">提升指南页面或列表识别失败。</exception>
+    /// <param name="ct">Cancel token. </param>
+    /// <returns>Consecrated secret realm names, in order of the ascension guide list. </returns>
+    /// <exception cref="InvalidOperationException">Promotion guide page or list recognition failed. </exception>
     public async Task<IReadOnlyList<string>> ScanTrainingGuideArtifactDomainsAsync(CancellationToken ct)
     {
         _ct = ct;
         var artifactDomains = new List<string>();
         await ScanGuideDomains(artifactDomains: artifactDomains);
-        Logger.LogInformation("提升指南：圣遗物秘境 {Domains}", artifactDomains.Count == 0 ? "无" : string.Join("、", artifactDomains));
+        Logger.LogInformation("Ascension Guide: Holy Relic Secret Realm {Domains}", artifactDomains.Count == 0 ? "none" : string.Join("、", artifactDomains));
         return artifactDomains;
     }
 
     /// <summary>
-    /// 扫描提升指南中的材料秘境，按列表顺序返回可进入材料规划的候选。
+    /// Scan the material secret realm in the improvement guide and return the candidates that can enter the material planning in list order.
     /// </summary>
-    /// <param name="firstOnly">找到第一个材料秘境后即停止。</param>
-    /// <param name="artifactDomains">需要时按列表顺序收集其中的祝圣秘境；为 null 时不收集。</param>
-    /// <returns>材料秘境候选。</returns>
+    /// <param name="firstOnly">Stop after finding the first material secret. </param>
+    /// <param name="artifactDomains">Collect the consecrated secrets in list order when needed; do not collect when null. </param>
+    /// <returns>Material secret realm candidate. </returns>
     private async Task<List<string>> ScanGuideDomains(bool firstOnly = false, List<string>? artifactDomains = null)
     {
         await OpenTrainingGuide();
         bool noTargets;
         using (var initial = _runtime.CaptureToRectArea())
         {
-            // 提升指南右侧中央的无目标提示区域，以 1920×1080 为基准缩放。
+            // Lift the untargeted hint area in the center right of the guide, scaled to 1920×1080.
             using var empty = initial.Find(RecognitionObject.Ocr(initial.Width * (880d / 1920),
                 initial.Height * (470d / 1080), initial.Width * (600d / 1920), initial.Height * (100d / 1080)));
             var text = string.Concat(empty.Text.Where(c => !char.IsWhiteSpace(c)));
-            noTargets = text.Contains("当前暂无可获取的培养素材", StringComparison.Ordinal);
-            TrainingGuideDiagnostics.Detail("候选秘境测试：滚动前无目标提示 OCR【{Text}】，确认无目标 {NoTargets}", empty.Text, noTargets);
+            noTargets = text.Contains("There are currently no training materials available.", StringComparison.Ordinal);
+            TrainingGuideDiagnostics.Detail("Candidate Secret Realm Test: No target prompt OCR [{Text}] before rolling, confirmed no target {NoTargets}", empty.Text, noTargets);
             if (!noTargets)
                 _runtime.GameRegion1080PPosMove((int)(initial.Width * .52), (int)(initial.Height * .45));
         }
         if (noTargets)
         {
-            Logger.LogInformation("提升指南：当前暂无可获取的培养材料，跳过列表扫描");
+            Logger.LogInformation("Improvement Guide: Currently there are no culture materials available, skip list scanning");
             await new ReturnMainUiTask(_runtime).Start(_ct);
             return new List<string>();
         }
-        // 这里只滚动秘境名称列表，不拖拽或点击冒险之证中的奖励材料。
+        // Here you only scroll the list of secret realm names, and do not drag or click on the reward materials in the adventure certificate.
         for (var i = 0; i < 20; i++) { InputHub.Foreground.Mouse.VerticalScroll(1); await _runtime.Delay(70, _ct); }
         await _runtime.Delay(500, _ct);
         var previous = new List<(string Name, int Y)>();
@@ -225,7 +225,7 @@ public partial class AutoDomainTask
         var confirmingBottom = false;
         var domains = new List<string>();
         var seen = new HashSet<string>();
-        // 周本和圣遗物秘境可作为页面识别成功的证据，但不能进入材料培养规划。
+        // Zhouben and the Secret Realm of Holy Relics can be used as evidence of successful page identification, but they cannot enter the material cultivation plan.
         var matcher = new TrainingGuideDomainMatcher(MapLazyAssets.Get().ScenesDic.Values
             .SelectMany(scene => scene.Points)
             .Where(point => point.Type is "BlessDomain" or "ForgeryDomain" or "MasteryDomain" or "TrounceDomain")
@@ -244,15 +244,15 @@ public partial class AutoDomainTask
                 (int)(capture.Width * .18), (int)(capture.Height * .46)));
             try
             {
-                TrainingGuideDiagnostics.Detail("候选秘境测试：第 {Pass} 次截图，OCR 共 {Count} 行", page + 1, rows.Count);
+                TrainingGuideDiagnostics.Detail("Candidate Secret Realm Test: The {Pass}th screenshot, a total of {Count} lines of OCR", page + 1, rows.Count);
                 foreach (var row in rows.OrderBy(r => r.Y))
                 {
                     var match = matcher.Match(row.Text);
-                    TrainingGuideDiagnostics.Detail("候选秘境测试：原文【{Raw}】，标准化【{Normalized}】，位置 ({X},{Y})，匹配【{Name}】，结果：{Result}",
+                    TrainingGuideDiagnostics.Detail("Candidate secret test: original text [{Raw}], standardized [{Normalized}], position ({X},{Y}), matching [{Name}], result: {Result}",
                         row.Text, NormalizeGuideDomainName(row.Text), row.X, row.Y,
-                        match?.Name ?? "无唯一匹配",
-                        match == null ? "不加入候选" : !match.Value.Supported ? "不支持材料规划" :
-                        seen.Contains(match.Value.Name) ? "重复候选" : "新增候选");
+                        match?.Name ?? "No unique match",
+                        match == null ? "Not a candidate" : !match.Value.Supported ? "Material planning is not supported" :
+                        seen.Contains(match.Value.Name) ? "duplicate candidate" : "Add candidate");
                     if (match == null) continue;
                     recognizedDomain = true;
                     if (match.Value.Supported) current.Add((match.Value.Name, row.Y));
@@ -262,46 +262,46 @@ public partial class AutoDomainTask
                         domains.Add(match.Value.Name);
                         if (firstOnly) break;
                     }
-                    // 祝圣秘境不进入材料规划；需要时按列表顺序收集，供体力计划的祝圣移涌选择
+                    // The consecrated secret realm does not enter the material planning; when needed, it is collected in the order of the list for the consecrated transfer selection of the physical strength plan.
                     else if (artifactDomains != null && IsBlessDomain(match.Value.Name)) artifactDomains.Add(match.Value.Name);
-                    else Logger.LogInformation("培养计划：忽略不支持材料规划的目标 {Domain}", match.Value.Name);
+                    else Logger.LogInformation("Training Plan: Ignore goals that do not support material planning {Domain}", match.Value.Name);
                 }
             }
             finally { foreach (var row in rows) row.Dispose(); }
             if (firstOnly && domains.Count > 0)
             {
                 await new ReturnMainUiTask(_runtime).Start(_ct);
-                Logger.LogInformation("提升指南：选择首个材料秘境 {Domain}，不继续扫描", domains[0]);
+                Logger.LogInformation("Improvement Guide: Select the first material secret realm {Domain} and do not continue scanning", domains[0]);
                 return domains;
             }
-            // 只比较材料秘境；图标乱码、地区文字和周本名称不参与位置判断。
+            // Only the material secret realms are compared; garbled icons, regional text and weekly names are not involved in position judgment.
             var tolerance = Math.Max(1, (int)Math.Round(capture.Height * 8d / 1080));
             var stable = current.Count > 0 && current.Count == previous.Count &&
                 current.Zip(previous, (a, b) => a.Name == b.Name && Math.Abs(a.Y - b.Y) <= tolerance).All(equal => equal);
             if (current.Count == 0 && previous.Count == 0 && !previousListImage.Empty())
             {
-                // 无材料本时用列表图像确认是否停止移动，不能把两次空 OCR 当作到底。
+                // When there is no material book, use the list image to confirm whether to stop moving. Do not treat two empty OCRs as the end.
                 stable = listImage.Size() == previousListImage.Size() &&
                     Cv2.Norm(listImage, previousListImage, NormTypes.L1) /
                     (listImage.Total() * listImage.Channels()) <= 1d;
             }
             stable &= domains.Count == countBefore;
-            TrainingGuideDiagnostics.Detail("候选秘境测试：第 {Pass} 次识别结束，位置稳定 {Stable}，停滚复核 {Confirming}，累计候选：{Domains}",
-                    page + 1, stable, confirmingBottom, domains.Count == 0 ? "（空）" : string.Join("、", domains));
+            TrainingGuideDiagnostics.Detail("Candidate Secret Realm Test: The {Pass} recognition is completed, the position is stable {Stable}, the rolling stop review is {Confirming}, and the cumulative candidates are: {Domains}",
+                    page + 1, stable, confirmingBottom, domains.Count == 0 ? "(null)" : string.Join("、", domains));
             if (stable && confirmingBottom)
             {
                 if (current.Count == 0 && !recognizedDomain)
                 {
                     using var empty = capture.Find(RecognitionObject.Ocr(capture.Width * .38, capture.Height * .25,
                         capture.Width * .45, capture.Height * .5));
-                    TrainingGuideDiagnostics.Detail("候选秘境测试：无目标提示复核 OCR【{Text}】", empty.Text);
-                    if (!(empty.Text.Contains("暂无") || empty.Text.Contains("没有") || empty.Text.Contains("已完成")))
-                        throw new InvalidOperationException("提升指南未识别到秘境，也未确认无目标提示；停止，不能将OCR失败当作目标完成");
+                    TrainingGuideDiagnostics.Detail("Candidate Secret Realm Test: No target prompt review OCR【{Text}】", empty.Text);
+                    if (!(empty.Text.Contains("None yet") || empty.Text.Contains("No") || empty.Text.Contains("Completed")))
+                        throw new InvalidOperationException("The upgrade guide did not recognize the secret realm, nor confirmed that there was no target prompt; it stopped, and OCR failure cannot be regarded as target completion.");
                 }
                 await new ReturnMainUiTask(_runtime).Start(_ct);
-                // 只读扫描圣遗物秘境时由调用方输出结果，不提示“缓存候选”
+                // When scanning the holy relic secret realm in a read-only manner, the caller outputs the results and does not prompt "cache candidate"
                 if (artifactDomains == null)
-                    Logger.LogInformation("培养计划：首次扫描缓存 {Count} 个候选秘境：{Domains}", domains.Count, string.Join("、", domains));
+                    Logger.LogInformation("Training plan: First scan cache {Count} candidate secret realms: {Domains}", domains.Count, string.Join("、", domains));
                 return domains;
             }
             previous = current;
@@ -309,11 +309,11 @@ public partial class AutoDomainTask
             confirmingBottom = stable;
             if (confirmingBottom)
             {
-                TrainingGuideDiagnostics.Detail("候选秘境测试：疑似到底，停止滚动并等待 800 毫秒后复核");
+                TrainingGuideDiagnostics.Detail("Candidate Secret Realm Test: Suspicious to the end, stop scrolling and wait 800 milliseconds before reviewing");
                 await _runtime.Delay(800, _ct);
                 continue;
             }
-            // 首次滚动三次避开标题影响，之后每轮八次；每批完成后再 OCR。
+            // Roll three times for the first time to avoid the title effect, and eight times per round after that; OCR after each batch is completed.
             var scrollSteps = page == 0 ? 3 : 8;
             for (var step = 0; step < scrollSteps; step++)
             {
@@ -322,12 +322,12 @@ public partial class AutoDomainTask
             }
             await _runtime.Delay(600, _ct);
         }
-        throw new InvalidOperationException("提升指南名称扫描达到上限，停止以避免遗漏目标");
+        throw new InvalidOperationException("Boost guide name scan reaches cap, stops to avoid missing targets");
     }
 
-    /// <summary>判断秘境是否为祝圣秘境（圣遗物秘境）。</summary>
-    /// <param name="name">秘境名。</param>
-    /// <returns>是祝圣秘境时返回 true。</returns>
+    /// <summary> Determine whether the secret realm is a consecrated secret realm (a sacred relic secret realm). </summary>
+    /// <param name="name">The name of the secret place. </param>
+    /// Returns true when <returns> is a consecrated secret realm. </returns>
     private static bool IsBlessDomain(string name)
         => MapLazyAssets.Get().DomainPositionMap.TryGetValue(name, out var position) && position.Type == "BlessDomain";
 
@@ -336,11 +336,11 @@ public partial class AutoDomainTask
         var name = _taskParam.TrainingGuideFallbackDomainName;
         if (string.IsNullOrWhiteSpace(name))
         {
-            Logger.LogInformation("培养计划：没有更多目标，未配置备选秘境，结束");
+            Logger.LogInformation("Training plan: no more goals, no alternative secret realm configured, ended");
             return;
         }
         if (name == TrainingGuideOption || !MapLazyAssets.Get().DomainPositionMap.ContainsKey(name))
-            throw new InvalidOperationException("培养计划备选秘境无效，必须选择手动秘境");
+            throw new InvalidOperationException("The alternative secret realm for the training plan is invalid and the manual secret realm must be selected.");
         var originalName = _taskParam.DomainName;
         var originalSelection = _taskParam.SundaySelectedValue;
         var originalRounds = _taskParam.DomainRoundNum;
@@ -354,7 +354,7 @@ public partial class AutoDomainTask
             _taskParam.DomainRoundNum = Math.Max(0, originalRounds - _guideRounds);
             if (_taskParam.DomainRoundNum > 0)
             {
-                Logger.LogInformation("培养计划：切换备选秘境 {Domain}", name);
+                Logger.LogInformation("Training plan: switch to alternative secret realm {Domain}", name);
                 await DoDomain();
             }
         }
@@ -367,7 +367,7 @@ public partial class AutoDomainTask
         }
     }
 
-    // 选择有培养需求的入口；启用次数计算时读取库存并建立刷取计划。
+    // Select the entrance with cultivation requirements; read the inventory and establish a brushing plan when enabling count calculation.
     private async Task SelectTrainingGuideLevel(bool allOpen)
     {
         var candidates = _taskParam.TrainingGuideLowARAdaptationEnabled
@@ -380,15 +380,15 @@ public partial class AutoDomainTask
                 await SelectGuideEntry(entry, 4);
                 if (await HasGuideEntryDemand(entry)) return;
             }
-            throw new InvalidOperationException("提升指南：所有入口均未识别到需求角色，停止挑战");
+            throw new InvalidOperationException("Improvement Guide: No required roles are identified at all entrances, so stop challenging.");
         }
-        // 已完成整座秘境的首次扫描时，直接选择剩余计划，不重复检查无需求入口。
+        // When you have completed the first scan of the entire secret realm, you can directly select the remaining plans and do not need to check the entrance again.
         if (_guideScannedDomain == _guideDomainName)
         {
             _guidePendingEntries.RemoveAll(e => _guideProcessedLevels.Contains(e.Key));
             if (_guidePendingEntries.Count == 0) throw new GuideDomainCompleteException();
             if (_guidePendingEntries.Any(e => !candidates.Contains(e.Entry)))
-                throw new InvalidOperationException("已规划入口不在当前开放列表中，停止使用旧计划");
+                throw new InvalidOperationException("The planned entrance is not in the current open list, stop using the old plan");
             await ActivateGuideEntry(_guidePendingEntries[0]);
             return;
         }
@@ -409,7 +409,7 @@ public partial class AutoDomainTask
             if (!_guidePlans.TryGetValue(key, out var plan)) _guidePlans[key] = plan = new(materials, difficulty);
             else if (GuideRewardRecognitionEnabled) plan.Refresh(materials);
             var remaining = RemainingGuideResin(plan);
-            if (remaining == null) throw new InvalidOperationException($"{entry.Entry}：已识别材料之间存在库存缺失，不能开始刷取");
+            if (remaining == null) throw new InvalidOperationException($"{entry.Entry}: There is a lack of inventory among the identified materials, and the brushing cannot be started.");
             ReportGuidePlan(entry.Entry, plan, remaining.Value, atEntry: true);
             if (remaining == 0) _guideProcessedLevels.Add(key);
             else planned.Add((entry, difficulty, key));
@@ -427,7 +427,7 @@ public partial class AutoDomainTask
         }
         if (planned.Count == 0 && _guideCustomTargets == null &&
             !_guideDomainsWithObservedDemand.Contains(_guideDomainName!))
-            throw new InvalidOperationException($"{_guideDomainName}：所有候选入口均未确认需求角色，停止培养任务，请检查游戏内培养计划；不刷新候选缓存、不进入备选秘境");
+            throw new InvalidOperationException($"{_guideDomainName}: All candidate entrances have not confirmed the required roles, and the training task has been stopped. Please check the in-game training plan; the candidate cache will not be refreshed, and the candidate secret realm will not be entered.");
         if (planned.Count == 0) throw new GuideDomainCompleteException();
         _guideScannedDomain = _guideDomainName;
         _guidePendingEntries.Clear();
@@ -439,7 +439,7 @@ public partial class AutoDomainTask
     {
         var actualDifficulty = await SelectGuideEntry(selected.Entry, selected.Difficulty);
         if (actualDifficulty != selected.Difficulty)
-            throw new InvalidOperationException("开始挑战前可用难度发生变化，停止使用旧的树脂预算");
+            throw new InvalidOperationException("Available difficulty changes before starting challenge, old resin budget stopped being used");
         _guideLevelKey = selected.Key;
         _guideActivePlan = _guidePlans[selected.Key];
     }
@@ -460,7 +460,7 @@ public partial class AutoDomainTask
             }
             await _runtime.Delay(400, _ct);
         }
-        // 入口名称用于关联材料家族，点击位置由开放模式确定。
+        // The portal name is used to associate the material family, and the click position is determined by the open mode.
         TrainingGuideEntry[] candidates;
         using (var capture = _runtime.CaptureToRectArea())
         {
@@ -475,7 +475,7 @@ public partial class AutoDomainTask
             finally { foreach (var row in rows) row.Dispose(); }
         }
         if (candidates.Length != (allOpen ? 3 : 1) || candidates.Distinct().Count() != candidates.Length)
-            throw new InvalidOperationException("提升指南：未识别到当前秘境的材料入口名称");
+            throw new InvalidOperationException("Improvement Guide: The material entrance name of the current secret realm is not recognized");
         for (var i = 0; i < candidates.Length; i++)
             _guideEntryPositions[candidates[i]] = allOpen ? .70 + i * .10 : 520d / 1080;
         return candidates;
@@ -494,7 +494,7 @@ public partial class AutoDomainTask
         using var screen = _runtime.CaptureToRectArea();
         var y = _guideEntryPositions[entry];
         screen.ClickTo(screen.Width * .25, screen.Height * y);
-        TrainingGuideDiagnostics.Detail("培养入口固定位置选择：{Entry}，X=25%，Y={Y:P1}", entry.Entry, y);
+        TrainingGuideDiagnostics.Detail("Cultivation entrance fixed position selection: {Entry}, X=25%, Y={Y:P1}", entry.Entry, y);
         await _runtime.Delay(700, _ct);
     }
 
@@ -504,17 +504,17 @@ public partial class AutoDomainTask
         Rect band;
         try
         {
-            var label = texts.FirstOrDefault(r => r.Text.Contains("可能获得奖励"));
-            if (label == null) throw new InvalidOperationException("秘境入口未识别到可能获得奖励区域");
-            // 从标题底部开始，保留图标边框，避免固定偏移切掉顶部或底部轮廓。
+            var label = texts.FirstOrDefault(r => r.Text.Contains("possible rewards"));
+            if (label == null) throw new InvalidOperationException("The entrance to the secret realm does not recognize the area where rewards may be obtained.");
+            // Start at the bottom of the header, preserving the icon border and avoiding fixed offsets cutting off the top or bottom outline.
             var top = label.Y + label.Height + (int)(capture.Height * .006);
             if (top < 0 || top >= capture.Height)
-                throw new InvalidOperationException("奖励标题下方没有有效截图区域，停止本入口扫描");
-            // 奖励区域包含图标及下方的需求角色横条；额外高度按 1080P 下 12px 缩放。
+                throw new InvalidOperationException("There is no valid screenshot area under the reward title. Stop scanning this entrance.");
+            // The bonus area contains the icon and the required character bar below; the additional height is scaled by 12px at 1080P.
             var height = Math.Min((int)(capture.Height * .145) +
                 (int)Math.Ceiling(capture.Height * (12d / 1080)), capture.Height - top);
             band = new Rect((int)(capture.Width * .475), top, (int)(capture.Width * .48), height);
-            TrainingGuideDiagnostics.Detail("秘境材料图标区域定位：画面 {Width}x{Height}，标题 ({X},{Y},{W},{H})，裁剪 {Band}",
+            TrainingGuideDiagnostics.Detail("Secret realm material icon area positioning: screen {Width}x{Height}, title ({X},{Y},{W},{H}), crop {Band}",
                 capture.Width, capture.Height, label.X, label.Y, label.Width, label.Height, band);
         }
         finally { foreach (var text in texts) text.Dispose(); }
@@ -539,7 +539,7 @@ public partial class AutoDomainTask
         {
             if (!await TrainingGuideDemandReader.ReadAsync(entry.Entry, strip, band, _ct))
             {
-                Logger.LogInformation("培养计划：{Level} 单帧未识别到需求角色，跳过本入口", entry.Entry);
+                Logger.LogInformation("Training plan: {Level} The required role is not recognized in a single frame, skip this entry", entry.Entry);
                 return new List<TrainingGuideMaterialReading>();
             }
             _guideDomainsWithObservedDemand.Add(_guideDomainName!);
@@ -551,7 +551,7 @@ public partial class AutoDomainTask
             (image, stage) => TrainingGuideDiagnostics.Save(image, stage, recognitionId);
         if (TrainingGuideDiagnostics.Enabled)
         {
-            locationDetails.AppendLine($"入口={level}；全屏={capture.Width}x{capture.Height}；奖励区域={band}；以下矩形/边界坐标均相对奖励区域");
+            locationDetails.AppendLine($"entrance={level};Full screen ={capture.Width}x{capture.Height};Bonus area ={band}；以下矩形/边界坐标均相对奖励区域");
             TrainingGuideDiagnostics.Save(strip, "strip", recognitionId);
         }
         IReadOnlyList<Rect> icons;
@@ -567,15 +567,15 @@ public partial class AutoDomainTask
         if (icons.Count == 0)
         {
             TrainingGuideDiagnostics.Save(strip, "entry-material-icons", recognitionId);
-            throw new InvalidOperationException("秘境入口未识别到奖励图标，已停止点击。" + TrainingGuideDiagnostics.TroubleshootingHint);
+            throw new InvalidOperationException("The reward icon was not recognized at the entrance to the secret realm and the click has been stopped." + TrainingGuideDiagnostics.TroubleshootingHint);
         }
         var materials = new List<TrainingGuideMaterialReading>();
         var identified = new List<(Rect Icon, TrainingGuideMaterial Material)>();
-        // 整个入口共用模型会话，先确认材料所属家族，再打开任何材料弹窗。
+        // The entire entrance shares the model session. First confirm the family to which the material belongs before opening any material pop-up window.
         using (var recognizer = ItemIconRecognizerFactory.CreateConfigured())
         {
-            // 前两项是固定通用奖励；第三项先核验好感经验，未匹配则正常识别材料。
-            TrainingGuideDiagnostics.Detail("培养图标扫描 {Level}：跳过前两个通用奖励，从第三项开始核验", level);
+            // The first two items are fixed universal rewards; the third item checks the favorability experience first, and if there is no match, the material will be recognized normally.
+            TrainingGuideDiagnostics.Detail("Training icon scan {Level}: Skip the first two general rewards and start verification from the third one", level);
             for (var index = 2; index < icons.Count; index++)
             {
                 _ct.ThrowIfCancellationRequested();
@@ -598,21 +598,21 @@ public partial class AutoDomainTask
                     TrainingGuideDiagnostics.Save(normalized, $"material-{index + 1}", recognitionId);
                 TrainingGuideDiagnostics.LogIconMatch(name,
                     recognitionId, level, index + 1);
-                TrainingGuideDiagnostics.Detail("培养图标识别 {Level}，位置 {Index}：{Name}", level, index + 1, name ?? "未识别");
+                TrainingGuideDiagnostics.Detail("Training icon recognition {Level}, position {Index}: {Name}", level, index + 1, name ?? "Not recognized");
                 if (material != null)
                 {
                     identified.Add((rect, material));
                     continue;
                 }
-                // 未识别和非培养奖励仅记录识别结果；遗漏培养材料由下方等级完整性校验拦截。
-                TrainingGuideDiagnostics.Detail("培养图标扫描 {Level}，位置 {Index}：未确认为培养材料，不计入需求，继续扫描", level, index + 1);
+                // Unidentified and non-cultivated rewards only record identification results; missing cultivation materials are intercepted by the level integrity check below.
+                TrainingGuideDiagnostics.Detail("Scanning of culture icon {Level}, position {Index}: not confirmed as culture material, not included in demand, continue scanning", level, index + 1);
             }
         }
-        // 奖励按等级从高到低排列，但低难度无需展示家族的全部等级。
+        // Rewards are arranged by level from high to low, but low difficulty does not require displaying all levels of the family.
         var tiersByPosition = identified.OrderBy(x => x.Icon.X).Select(x => x.Material.Tier).ToArray();
         var tiersInOrder = tiersByPosition.SequenceEqual(tiersByPosition.OrderByDescending(tier => tier));
         var family = identified.FirstOrDefault().Material;
-        // 跳过的图标可能包含识别失败的材料，必须确认该难度会掉落的全部等级。
+        // Skipped icons may contain materials that failed to be recognized, and all levels that will drop for that difficulty must be confirmed.
         var expectedTiers = family == null ? Array.Empty<int>() :
             TrainingGuideDropExpectations.Per20(family.IsWeapon, difficulty)
                 .Select((drop, tier) => (drop, tier)).Where(x => x.drop > 0).Select(x => x.tier).ToArray();
@@ -627,10 +627,10 @@ public partial class AutoDomainTask
             TrainingGuideDiagnostics.Save(capture.SrcMat, "capture", recognitionId);
             TrainingGuideDiagnostics.Save(strip, "strip", recognitionId);
             TrainingGuideDiagnostics.AppendOcrIssue(recognitionId,
-                $"入口={level}；难度={difficulty}；图标数量={icons.Count}；已识别={string.Join("、", identified.Select(x => x.Material.Name))}；横向等级={string.Join(",", tiersByPosition)}；预期等级={string.Join(",", expectedTiers)}；结果=家族不一致/等级缺失或顺序异常/与入口冲突");
-            throw new InvalidOperationException($"{level}：图标识别未确认材料家族或等级顺序，停止本入口扫描");
+                $"entrance={level};Difficulty ={difficulty}; Number of icons ={icons.Count};recognized={string.Join("、", identified.Select(x => x.Material.Name))};horizontal level={string.Join(",", tiersByPosition)}; expected level ={string.Join(",", expectedTiers)}；结果=家族不一致/等级缺失或顺序异常/与入口冲突");
+            throw new InvalidOperationException($"{level}: Icon recognition has not confirmed the material family or level sequence, stop scanning this portal.");
         }
-        // 图标家族确认入口后再筛选，非目标入口不读取弹窗。
+        // The icon family confirms the entrance before filtering, and the pop-up window is not read for non-target entrances.
         if (_guideCustomTargets != null &&
             !_guideCustomTargets.Keys.Any(m => m.Family == entry.Family && m.IsWeapon == entry.IsWeapon)) return materials;
         foreach (var (icon, expected) in identified)
@@ -652,7 +652,7 @@ public partial class AutoDomainTask
             }
             if (reading == null)
             {
-                throw new InvalidOperationException("秘境材料库存识别失败，停止以避免错误刷取。" + TrainingGuideDiagnostics.TroubleshootingHint);
+                throw new InvalidOperationException("The inventory of secret materials failed to be identified and stopped to avoid incorrect retrieval." + TrainingGuideDiagnostics.TroubleshootingHint);
             }
             if (_guideCustomTargets != null)
             {
@@ -662,9 +662,9 @@ public partial class AutoDomainTask
             materials.Add(reading);
         }
         if (!materials.Any(m => m.IsTarget))
-            Logger.LogInformation("培养计划：当前难度展示的材料没有培养需求");
+            Logger.LogInformation("Training plan: The materials displayed in the current difficulty level have no training requirements");
         if (materials.Select(m => m.Material.Family).Distinct().Count() != 1)
-            throw new InvalidOperationException("奖励材料未能归入同一材料家族，停止规划");
+            throw new InvalidOperationException("The reward materials cannot be classified into the same material family, and planning is stopped.");
         return materials;
     }
 
@@ -682,7 +682,7 @@ public partial class AutoDomainTask
             $"{m.Material.Name} {m.Stock}/{(m.IsTarget ? m.Required.ToString() : "-")}"));
         var inventoryLabel = !GuideRewardRecognitionEnabled || plan.HasMissingRewards
             ? "库存快照/目标（预算模式，不代表当前库存）" : "库存/目标";
-        Logger.LogInformation("培养材料（{InventoryLabel}）{Level}，难度 {Difficulty}：{Materials}", inventoryLabel, level, plan.Difficulty, materials);
+        Logger.LogInformation("Cultivation materials ({InventoryLabel}) {Level}, difficulty {Difficulty}: {Materials}", inventoryLabel, level, plan.Difficulty, materials);
         var allocation = atEntry ? string.Empty : DescribeGuideResinAllocation(remaining);
         if (atEntry)
             Logger.LogInformation("培养树脂规划 {Level}：当前进度 {Spent}/{Total}体；合成预留 {Reserve}%",
@@ -690,48 +690,48 @@ public partial class AutoDomainTask
         else
             Logger.LogInformation("培养树脂规划 {Level}：当前进度 {Spent}/{Total}体；{Allocation}；合成预留 {Reserve}%",
                 level, plan.KnownResinSpent, (long)plan.KnownResinSpent + remaining, allocation, GuideReservePercent);
-        var message = $"培养规划 · {level}\n" +
-            $"材料（{inventoryLabel}）：{materials}\n" +
-            $"树脂进度 {plan.KnownResinSpent}/{(long)plan.KnownResinSpent + remaining}体\n" +
+        var message = $"Training plan · {level}\n" +
+            $"Material ({inventoryLabel}): {materials}\n" +
+            $"resin progress{plan.KnownResinSpent}/{(long)plan.KnownResinSpent + remaining}Body\n" +
             allocation;
         if (!GuideRewardRecognitionEnabled || plan.HasMissingRewards)
         {
-            var reason = _guideRewardResolutionUnsupported ? "当前分辨率不支持培养奖励识别" : !GuideRewardRecognitionEnabled
-                ? "未启用培养奖励识别" : "奖励未能可靠识别";
-            message = $"{reason}，此材料按照初始预计体力刷取\n" +
-                $"树脂进度 {plan.KnownResinSpent}/{(long)plan.KnownResinSpent + remaining}体\n" +
+            var reason = _guideRewardResolutionUnsupported ? "The current resolution does not support training reward recognition" : !GuideRewardRecognitionEnabled
+                ? "Training reward recognition is not enabled" : "Reward not reliably identified";
+            message = $"{reason}, this material is obtained according to the initial estimated physical strength \n" +
+                $"resin progress{plan.KnownResinSpent}/{(long)plan.KnownResinSpent + remaining}Body\n" +
                 allocation;
         }
         if (remaining == 0)
         {
             var family = FormatGuideFamily(plan.Materials[0].Material.Family);
             message = plan.KnownResinSpent > 0 && (!GuideRewardRecognitionEnabled || plan.HasMissingRewards)
-                ? $"培养计划：{family}已按预算刷取 {plan.KnownResinSpent} 体，请手动核实库存"
-                : $"培养计划：{family}已满足需求（含可合成），库存/目标（高→低）：{DescribeGuideInventory(plan)}";
+                ? $"Training plan: {family} has been brushed according to the budget {plan.KnownResinSpent}, please manually verify the inventory"
+                : $"Training plan:{family}已满足需求（含可合成），库存/目标（高→低）：{DescribeGuideInventory(plan)}";
         }
         UIDispatcherHelper.BeginInvoke(() => Toast.Information(message.TrimEnd()));
     }
 
-    /// <summary>按剩余需求与可用库存选择本轮消耗：60 为浓缩树脂，40/20 为原粹树脂；0 表示没有可用组合。</summary>
-    /// <param name="remaining">当前材料剩余预计树脂。</param>
-    /// <param name="condensed">可用浓缩树脂个数。</param>
-    /// <param name="original">可用原粹树脂点数。</param>
-    /// <param name="allow40">原粹树脂档位设置是否允许 40 点。</param>
-    /// <returns>本轮消耗的树脂点数。</returns>
+    /// <summary>Choose the consumption for this round based on the remaining demand and available inventory: 60 is concentrated resin, 40/20 is pure resin; 0 means there is no available combination. </summary>
+    /// <param name="remaining">Estimated resin remaining in the current material. </param>
+    /// <param name="condensed">The number of available concentrated resins. </param>
+    /// <param name="original">Usable Original Resin Points. </param>
+    /// <param name="allow40">Whether the original resin level setting allows 40 points. </param>
+    /// <returns>The number of resin points consumed this round. </returns>
     private static int SelectGuideResinAmount(int remaining, int condensed, int original, bool allow40 = true) =>
         remaining <= 0 ? 0 : condensed > 0 && (remaining >= 60 || original < 20) ? 60 :
         allow40 && original >= 40 && remaining >= 40 ? 40 : original >= 20 ? 20 : 0;
 
-    /// <summary>描述完成剩余需求预计使用的树脂组合，用于日志与通知。</summary>
-    /// <param name="remaining">当前材料剩余预计树脂。</param>
-    /// <returns>面向用户的组合说明。</returns>
+    /// <summary>Describe the resin combination expected to be used to complete the remaining requirements, used for logs and notifications. </summary>
+    /// <param name="remaining">Estimated resin remaining in the current material. </param>
+    /// <returns>User-oriented combination instructions. </returns>
     private string DescribeGuideResinAllocation(int remaining)
     {
-        if (remaining <= 0) return "当前材料计划执行完毕";
+        if (remaining <= 0) return "The current material plan has been implemented";
         var usage = _taskParam.ResinUsage;
         if (usage.Mode == ResinUsageMode.PerType)
         {
-            // 分别指定：按固定使用顺序分配各类剩余次数；浓缩、须臾、脆弱每次按 60 体计
+            // Separately designated: Allocate the remaining times of each type according to a fixed order of use; Condensed, Moment, and Fragile are calculated at 60 units each time
             var counts = _selector.RemainingCounts;
             if (counts.Original > 0 && usage.OriginalTier == OriginalResinTier.Default)
                 return "指定额度包含未指定档位的原粹树脂，20/40体用量待领奖确认";
@@ -740,11 +740,11 @@ public partial class AutoDomainTask
                 ResinUsageText.DisplayName(kind), kind == ResinKind.Original ? originalPerClaim : 60,
                 Math.Max(0, counts[kind]))).ToArray();
             var plan = TrainingGuideResinPlanner.Allocate(new[] { remaining }, allowances);
-            return "按指定额度预计：" + string.Join("、", plan.Uses) +
-                (plan.UncoveredResin > 0 ? $"；额度尚缺{plan.UncoveredResin}体" : "");
+            return "Estimated according to the specified amount:" + string.Join("、", plan.Uses) +
+                (plan.UncoveredResin > 0 ? $";The quota is still short of {plan.UncoveredResin}" : "");
         }
-        if (_guideResinStatus == null) return "组合次数待领奖时读取树脂库存";
-        // 刷至耗尽或指定次数：只计入已允许的浓缩、原粹树脂
+        if (_guideResinStatus == null) return "Read the resin inventory when the number of combinations is waiting to be claimed.";
+        // Brushing until exhausted or specified times: only the allowed concentrated and original resin will be counted
         var condensed = usage.Allowed.Condensed ? _guideResinStatus.CondensedResinCount : 0;
         var original = usage.Allowed.Original ? _guideResinStatus.OriginalResinCount : 0;
         var allow40 = usage.OriginalTier != OriginalResinTier.Only20;
@@ -759,26 +759,26 @@ public partial class AutoDomainTask
             shortage -= amount;
         }
         var uses = string.Join("、", new[] { 60, 40, 20 }.Where(n => usesByAmount[n] > 0)
-            .Select(n => $"{n}体{usesByAmount[n]}次"));
-        return (uses.Length == 0 ? "暂无可用树脂" : "预计" + uses) +
-            (shortage > 0 ? $"；树脂尚缺{shortage}体" : shortage < 0 ? $"（预计超出{-shortage}体）" : "");
+            .Select(n => $"{n}body{usesByAmount[n]}Second-rate"));
+        return (uses.Length == 0 ? "No resin available yet" : "expected" + uses) +
+            (shortage > 0 ? $";Resin still lacks {shortage}body" : shortage < 0 ? $"(Estimated to exceed {-shortage}body)" : "");
     }
 
     /// <summary>
-    /// 刷至耗尽或指定次数时，按培养计划剩余需求在候选中选择树脂与原粹档位并领取；分别指定时由主流程按设置领取。
-    /// 浓缩、原粹树脂都不可用时，再按固定顺序使用已允许的须臾、脆弱树脂。
+    /// When the brush reaches exhaustion or the specified number of times, select the resin and original grades among the candidates according to the remaining requirements of the training plan and collect them; when they are designated separately, the main process will collect them according to the settings.
+    /// When the concentrated and original resins are not available, the allowed transient and fragile resins are used in a fixed order.
     /// </summary>
-    /// <param name="candidates">选择器按设置给出的本轮候选。</param>
-    /// <param name="status">领奖前顶栏树脂库存，不会被修改。</param>
-    /// <returns>成功领取时返回使用的树脂与原粹实际点数；没有可用组合或领取失败返回 null。</returns>
+    /// <param name="candidates">The selector is given the current round of candidates by setting. </param>
+    /// <param name="status">The resin inventory in the top column before receiving the prize will not be modified. </param>
+    /// <returns>The resin used and the actual points of originality are returned when successfully claimed; if there is no available combination or null is returned if the claim fails. </returns>
     private async Task<(ResinKind Kind, int OriginalSpent)?> UseTrainingGuideResin(IReadOnlyList<ResinKind> candidates,
         ResinStatus status)
     {
         var remaining = _guideActivePlan == null ? null : RemainingGuideResin(_guideActivePlan);
         if (remaining == null || remaining <= 0)
-            throw new InvalidOperationException("培养计划剩余需求无效，停止领取以避免错误消耗树脂");
+            throw new InvalidOperationException("The remaining requirements of the cultivation plan are invalid. Stop collecting to avoid erroneous consumption of resin.");
 
-        // 1. 按剩余需求选择本轮消耗
+        // 1. Select consumption for this round based on remaining demand
         _guideResinStatus = new ResinStatus
         {
             CondensedResinCount = status.CondensedResinCount,
@@ -799,15 +799,15 @@ public partial class AutoDomainTask
             kind = fallback.Value;
             amount = 60;
         }
-        Logger.LogInformation("培养树脂组合：{Allocation}", DescribeGuideResinAllocation(remaining.Value));
-        Logger.LogInformation("培养计划：剩余预计 {Remaining}体，本轮选择 {Amount}体{Resin}",
+        Logger.LogInformation("Culture resin combination: {Allocation}", DescribeGuideResinAllocation(remaining.Value));
+        Logger.LogInformation("Training plan: It is estimated that there are {Remaining}bodies left, and {Amount}bodies{Resin} will be selected in this round.",
             remaining, amount, ResinUsageText.DisplayName(kind));
 
-        // 2. 非原粹树脂直接领取，每次按 60 体计
+        // 2. Non-original resin can be obtained directly, and each time is worth 60 pieces.
         if (kind != ResinKind.Original)
         {
             using var capture = _runtime.CaptureToRectArea();
-            var (used, _) = ResinRewardPrompt.PressUseResin(_runtime, capture, kind, Logger, "培养计划", _ct,
+            var (used, _) = ResinRewardPrompt.PressUseResin(_runtime, capture, kind, Logger, "training plan", _ct,
                 _taskParam.GameCultureInfo);
             if (!used) return null;
             _guideRoundResin = 60;
@@ -815,10 +815,10 @@ public partial class AutoDomainTask
             return (kind, 0);
         }
 
-        // 3. 原粹树脂先切换到目标档位
-        if (!ResinRewardPrompt.SwitchOriginalTier(_runtime, amount, Logger, "培养计划", _ct)) return null;
+        // 3. First switch the original resin to the target gear
+        if (!ResinRewardPrompt.SwitchOriginalTier(_runtime, amount, Logger, "training plan", _ct)) return null;
         await _runtime.Delay(400, _ct);
-        // 切档后重新截图，并只校验原粹树脂所在行，不能使用旧截图或默认20体记账。
+        // Take a screenshot again after switching files, and only verify the row of the original resin. You cannot use the old screenshot or the default 20-body accounting.
         using var screen = _runtime.CaptureToRectArea();
         var texts = screen.FindMulti(RecognitionObject.Ocr(screen.Width * .25, screen.Height * .2, screen.Width * .5, screen.Height * .6));
         try
@@ -826,11 +826,11 @@ public partial class AutoDomainTask
             var cost = ReadGuideOriginalCost(texts);
             if (cost != amount)
             {
-                Logger.LogWarning("培养计划：未确认原粹树脂已切换到 {Amount}体，停止领取；识别消耗：{Cost}",
-                    amount, cost?.ToString() ?? "未确认");
+                Logger.LogWarning("Cultivation plan: Unconfirmed that the original resin has been switched to {Amount} body, and collection has been stopped; identification consumption: {Cost}",
+                    amount, cost?.ToString() ?? "Not confirmed");
                 return null;
             }
-            var (success, spent) = ResinRewardPrompt.PressUseResin(_runtime, texts, ResinKind.Original, Logger, "培养计划", _ct,
+            var (success, spent) = ResinRewardPrompt.PressUseResin(_runtime, texts, ResinKind.Original, Logger, "training plan", _ct,
                 _taskParam.GameCultureInfo);
             if (!success) return null;
             _guideRoundResin = amount;
@@ -840,16 +840,16 @@ public partial class AutoDomainTask
         finally { foreach (var text in texts) text.Dispose(); }
     }
 
-    /// <summary>读取领奖弹窗中原粹树脂行显示的唯一消耗档位。</summary>
-    /// <param name="regions">弹窗 OCR 结果。</param>
-    /// <returns>20 或 40；未找到原粹树脂行或同时出现两个档位时返回 null。</returns>
+    /// <summary>Read the unique consumption level displayed in the original resin row in the prize-receiving pop-up window. </summary>
+    /// <param name="regions">Pop-up OCR results. </param>
+    /// <returns>20 or 40; returns null if no original resin row is found or if both levels appear simultaneously. </returns>
     private int? ReadGuideOriginalCost(IReadOnlyList<Region> regions)
     {
         var pattern = ResinRewardPrompt.ResolveResinNamePattern(ResinKind.Original, GameTextService.Instance,
             _taskParam.GameCultureInfo);
         var name = regions.FirstOrDefault(r => Regex.IsMatch(r.Text, pattern));
         if (name == null) return null;
-        // 与领奖点击相同，按同行拼接文字，兼容 OCR 将名称与消耗量拆开的情况
+        // The same as the click to receive the award, the text is spliced ​​according to the same line, and it is compatible with the case where OCR separates the name and consumption amount.
         var line = string.Concat(regions.Where(r => ResinRewardPrompt.IsHeightOverlap(r, name))
             .OrderBy(r => r.X).Select(r => r.Text));
         var amounts = Regex.Matches(line, @"(?<!\d)(20|40)(?!\d)").Select(m => int.Parse(m.Value)).Distinct().ToArray();
@@ -858,7 +858,7 @@ public partial class AutoDomainTask
 
     private int? RemainingGuideResin(TrainingGuideFamilyPlan plan)
     {
-        // 首次入口预读即固定原预算，不能等漏记奖励后用已变化的库存倒推。
+        // The original budget is fixed when you first enter the pre-reading, and you cannot use the changed inventory to calculate backwards after missing rewards.
         var budgetRemaining = plan.RemainingInitialResin(GuideReservePercent);
         return !GuideRewardRecognitionEnabled || plan.HasMissingRewards
             ? budgetRemaining : plan.RemainingResin(GuideReservePercent);
@@ -870,30 +870,30 @@ public partial class AutoDomainTask
         _guideRounds++;
         var useRewards = GuideRewardRecognitionEnabled;
         if (_guideRoundResin <= 0)
-            throw new InvalidOperationException("培养计划：本轮树脂消耗未确认，无法可靠扣减预算，停止任务");
+            throw new InvalidOperationException("Training plan: The resin consumption of this round has not been confirmed, the budget cannot be reliably deducted, and the task has been stopped.");
         if (!useRewards || _guideActivePlan.HasMissingRewards)
         {
-            // 预算模式按实际消耗扣减预算，奖励由主流程汇总。
+            // The budget mode deducts the budget based on actual consumption, and rewards are summarized by the main process.
             _guideActivePlan.RecordResinSpent(_guideRoundResin);
         }
         else if (!_guideActivePlan.ApplyRewards(_guideRoundRewards, _guideRoundResin))
         {
             if (!_taskParam.TrainingGuideRewardFailureBudgetEnabled)
-                throw new InvalidOperationException("培养计划：奖励识别失败，未开启固定预算兜底，结束任务");
+                throw new InvalidOperationException("Training plan: Reward identification failed, fixed budget was not enabled, and the task was ended.");
             _guideActivePlan.MarkRewardsMissing();
-            Logger.LogError("培养计划：本轮奖励未可靠识别，{Family}后续按预算保守刷取", FormatGuideFamily(_guideActivePlan.Materials[0].Material.Family));
+            Logger.LogError("Training plan: This round of rewards has not been reliably identified, and {Family} will be withdrawn conservatively according to the budget in the future.", FormatGuideFamily(_guideActivePlan.Materials[0].Material.Family));
         }
         var remaining = RemainingGuideResin(_guideActivePlan);
         if (remaining == null)
-            throw new InvalidOperationException("培养计划：剩余树脂预算无法确认，停止任务");
+            throw new InvalidOperationException("Cultivation plan: The remaining resin budget cannot be confirmed, and the task is stopped.");
         if (!useRewards || _guideActivePlan.HasMissingRewards)
-            Logger.LogInformation("培养计划：按初始预算执行，本轮消耗 {Spent}体，剩余预计 {Remaining}体", _guideRoundResin, remaining);
+            Logger.LogInformation("Training plan: Executed according to the initial budget, this round consumes {Spent}body, and the remaining amount is estimated to be {Remaining}body", _guideRoundResin, remaining);
         if (remaining == 0 && _guideLevelKey != null) _guideProcessedLevels.Add(_guideLevelKey);
-        ReportGuidePlan(_guideLevelKey ?? "当前关卡", _guideActivePlan, remaining.Value);
+        ReportGuidePlan(_guideLevelKey ?? "Current level", _guideActivePlan, remaining.Value);
         if (remaining == 0)
         {
             if (!useRewards || _guideActivePlan.HasMissingRewards)
-                Logger.LogWarning("培养计划：{Family}已按预算刷取 {Spent} 体，请手动核实库存", FormatGuideFamily(_guideActivePlan.Materials[0].Material.Family), _guideActivePlan.KnownResinSpent);
+                Logger.LogWarning("Training plan: {Family} has been brushed according to the budget {Spent}, please manually verify the inventory", FormatGuideFamily(_guideActivePlan.Materials[0].Material.Family), _guideActivePlan.KnownResinSpent);
             else
                 Logger.LogInformation("培养计划：{Family}已满足需求（含可合成），库存/目标（高→低）：{Inventory}", FormatGuideFamily(_guideActivePlan.Materials[0].Material.Family), DescribeGuideInventory(_guideActivePlan));
         }

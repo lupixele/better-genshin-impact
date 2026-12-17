@@ -1,4 +1,4 @@
-// 移植自 QuestVoice 1fc59d9c；保留原神业务算法，宿主适配见 QuestVoiceSessionFactory。
+// Ported from QuestVoice 1fc59d9c; retains Genshin Impact business algorithm, see QuestVoiceSessionFactory for host adaptation.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,27 +10,27 @@ using SkiaSharp;
 
 namespace BetterGenshinImpact.GameTask.QuestVoice.Features.Ocr;
 
-/// <summary>按选中布局裁剪姓名和正文行，输出交给全局 OCR 的三通道图像。</summary>
+/// <summary>Crop the name and text lines according to the selected layout, and output the three-channel image to the global OCR. </summary>
 public sealed class ImagePreprocessor
 {
-    /// <summary>在后台解码同一帧并裁剪布局区域；返回的 Mat 由调用方释放。</summary>
+    /// <summary>Decode the same frame in the background and crop the layout area; the returned Mat is released by the caller. </summary>
     internal Task<(int Width, int Height, IReadOnlyList<PixelRect> Bounds, IReadOnlyList<Mat> Lines)> PrepareAsync(
         ReadOnlyMemory<byte> bytes, SceneProfile profile, CancellationToken cancellationToken, SpeakerInkPolicy? speakerInk = null) =>
         Task.Run(() => Prepare(bytes, profile, cancellationToken, speakerInk), cancellationToken);
 
-    /// <summary>裁剪选定区域；姓名区可按场景给出的金色墨迹策略去掉背景。</summary>
+    /// <summary>Crop the selected area; the background of the name area can be removed according to the golden ink strategy given in the scene. </summary>
     private static (int, int, IReadOnlyList<PixelRect>, IReadOnlyList<Mat>) Prepare(ReadOnlyMemory<byte> bytes,
         SceneProfile profile, CancellationToken token, SpeakerInkPolicy? speakerInk)
     {
         using var stream = SKData.CreateCopy(bytes.Span);
         using var codec = SKCodec.Create(stream);
         if (codec is null || codec.EncodedFormat is not (SKEncodedImageFormat.Png or SKEncodedImageFormat.Jpeg or SKEncodedImageFormat.Bmp))
-            throw new OcrException(OcrErrorCode.Image, "图片无法解码或格式不支持。");
+            throw new OcrException(OcrErrorCode.Image, "The image cannot be decoded or the format is not supported.");
         if (codec.Info.Width <= 0 || codec.Info.Height <= 0 || (long)codec.Info.Width * codec.Info.Height > 80_000_000)
-            throw new OcrException(OcrErrorCode.Image, "图片尺寸无效或超过 8000 万像素。");
+            throw new OcrException(OcrErrorCode.Image, "Image size is invalid or exceeds 80 million pixels.");
         using var bitmap = new SKBitmap(codec.Info.Width, codec.Info.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
         if (codec.GetPixels(bitmap.Info, bitmap.GetPixels()) != SKCodecResult.Success)
-            throw new OcrException(OcrErrorCode.Image, "图片数据不完整。");
+            throw new OcrException(OcrErrorCode.Image, "Image data is incomplete.");
         var bounds = profile.Regions.Select(r=>Scale(r.Bounds,profile.Width,profile.Height,bitmap.Width,bitmap.Height)).ToArray();
         var lines = new List<Mat>();
         try
@@ -41,7 +41,7 @@ public sealed class ImagePreprocessor
                 var rectangle = bounds[index];
                 using var crop = new SKBitmap();
                 if (!bitmap.ExtractSubset(crop,new SKRectI(rectangle.Left,rectangle.Top,rectangle.Right,rectangle.Bottom)))
-                    throw new OcrException(OcrErrorCode.Image,"无法裁剪布局区域。");
+                    throw new OcrException(OcrErrorCode.Image,"Unable to crop layout area.");
                 using var foreground = speakerInk is not null && profile.Regions[index].Kind == OcrRegionKind.Speaker
                     ? IsolateSpeaker(crop, speakerInk, token) : null;
                 lines.Add(ToMat(foreground ?? crop));
@@ -55,7 +55,7 @@ public sealed class ImagePreprocessor
         }
     }
 
-    /// <summary>只保留指定金色姓名墨迹，减少背景对姓名识别的干扰。</summary>
+    /// <summary> Only the designated golden name ink is retained to reduce background interference on name recognition. </summary>
     private static SKBitmap IsolateSpeaker(SKBitmap crop, SpeakerInkPolicy policy, CancellationToken token)
     {
         var range = new SceneColorRange(policy.MinRed, policy.MinGreen, policy.MinBlue, policy.MaxBlue,
@@ -74,21 +74,21 @@ public sealed class ImagePreprocessor
         catch { foreground.Dispose(); throw; }
     }
 
-    /// <summary>按参考分辨率缩放识别区域并检查合法边界。</summary>
+    /// <summary> Scale the identified area to the reference resolution and check for legal boundaries. </summary>
     public static PixelRect Scale(PixelRect box,int referenceWidth,int referenceHeight,int width,int height)
     {
         if (referenceWidth <= 0 || referenceHeight <= 0 || width <= 0 || height <= 0 || box.Left < 0 || box.Top < 0
             || box.Right > referenceWidth || box.Bottom > referenceHeight || box.Left >= box.Right || box.Top >= box.Bottom)
-            throw new OcrException(OcrErrorCode.Template,"无法缩放非法区域。");
+            throw new OcrException(OcrErrorCode.Template,"Unable to scale illegal areas.");
         return new((int)Math.Floor((double)box.Left*width/referenceWidth),(int)Math.Floor((double)box.Top*height/referenceHeight),
             (int)Math.Ceiling((double)box.Right*width/referenceWidth),(int)Math.Ceiling((double)box.Bottom*height/referenceHeight));
     }
 
-    /// <summary>把 BGRA 位图（可以是父图的子区域）复制为独立的 BGR Mat。</summary>
+    /// <summary>Copy the BGRA bitmap (which can be a child area of ​​the parent image) into an independent BGR Mat. </summary>
     public static Mat ToMat(SKBitmap bitmap)
     {
         if (bitmap.Width <= 0 || bitmap.Height <= 0)
-            throw new OcrException(OcrErrorCode.Image, "区域为空。");
+            throw new OcrException(OcrErrorCode.Image, "The area is empty.");
         using var bgra = Mat.FromPixelData(bitmap.Height, bitmap.Width, MatType.CV_8UC4, bitmap.GetPixels(), bitmap.RowBytes);
         return bgra.CvtColor(ColorConversionCodes.BGRA2BGR);
     }

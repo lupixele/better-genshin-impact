@@ -1,35 +1,35 @@
 namespace BetterGenshinImpact.GameTask.SoloTask;
 
 /// <summary>
-/// 通用原因码。原因码一旦发布就固定不变；只属于某个任务的原因码定义在该任务类旁边。
+/// Universal reason code. Reason codes are fixed once issued; reason codes that belong only to a task are defined next to that task class.
 /// </summary>
 public static class SoloTaskReasons
 {
-    /// <summary>开始时允许的树脂不足一次领奖，未执行挑战。</summary>
+    /// <summary>The resin allowed at the beginning was insufficient to claim the prize once, and the challenge was not executed. </summary>
     public const string ResinExhausted = "resin_exhausted";
 
     /// <summary>
-    /// 参数不满足业务要求。
+    /// Parameters do not meet business requirements.
     /// </summary>
     public const string InvalidParameter = "invalid_parameter";
 
     /// <summary>
-    /// 战斗策略不存在。
+    /// Combat strategy is non-existent.
     /// </summary>
     public const string StrategyNotFound = "strategy_not_found";
 
     /// <summary>
-    /// 没有进入目标界面。
+    /// Did not enter the target interface.
     /// </summary>
     public const string PageNotReached = "page_not_reached";
 
     /// <summary>
-    /// 游戏运行环境已停止。
+    /// The game environment has stopped.
     /// </summary>
     public const string RuntimeStopped = "runtime_stopped";
 
     /// <summary>
-    /// 达到次数或时间上限后结束。
+    /// It ends after reaching the maximum number of times or time.
     /// </summary>
     public const string LimitReached = "limit_reached";
 }

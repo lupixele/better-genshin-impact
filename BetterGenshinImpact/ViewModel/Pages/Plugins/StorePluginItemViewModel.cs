@@ -14,94 +14,94 @@ using static BetterGenshinImpact.ViewModel.Pages.Plugins.PluginText;
 namespace BetterGenshinImpact.ViewModel.Pages.Plugins;
 
 /// <summary>
-/// 商店卡片中的状态。
+/// The status in the store card.
 /// </summary>
 public enum StorePluginState
 {
     /// <summary>
-    /// 未安装，可以安装。
+    /// Not installed, can be installed.
     /// </summary>
     Install,
 
     /// <summary>
-    /// 已安装旧版本，可以更新。
+    /// An older version is installed and can be updated.
     /// </summary>
     Update,
 
     /// <summary>
-    /// 已安装最新的可安装版本，或新版本等待重启生效。
+    /// The latest installable version has been installed, or the new version is waiting to be restarted to take effect.
     /// </summary>
     Installed,
 
     /// <summary>
-    /// 没有与当前 BetterGI 兼容的版本。
+    /// There is no current compatible version of BetterGI.
     /// </summary>
     Incompatible,
 }
 
 /// <summary>
-/// 商店中的一个插件：卡片显示的信息、可安装版本、安装与更新（含下载进度和取消）。
-/// 同一个插件在“已安装”卡片和详情页中的更新也经由它执行，进度在各处同步显示。
+/// A plug-in in the store: information displayed by the card, installable versions, installations and updates (including download progress and cancellation).
+/// Updates to the same plug-in in the "Installed" card and details page are also executed through it, and the progress is displayed everywhere simultaneously.
 /// </summary>
 public sealed partial class StorePluginItemViewModel : ObservableObject
 {
     /// <summary>
-    /// 插件宿主，用于判断是否已安装。
+    /// Plug-in host, used to determine whether it is installed.
     /// </summary>
     private readonly PluginManager _manager;
 
     /// <summary>
-    /// 安装流程。
+    /// Installation process.
     /// </summary>
     private readonly PluginInstallFlow _installFlow;
 
     /// <summary>
-    /// 远程图片服务。
+    /// Remote picture service.
     /// </summary>
     private readonly IRemoteImageService _images;
 
     /// <summary>
-    /// 是否可以安装（只有主实例可以）。
+    /// Whether it can be installed (only the master instance can).
     /// </summary>
     private readonly bool _canManagePackages;
 
     /// <summary>
-    /// 取消进行中的下载。
+    /// Cancel a download in progress.
     /// </summary>
     private CancellationTokenSource? _cts;
 
     /// <summary>
-    /// 卡片状态。
+    /// Card status.
     /// </summary>
     [ObservableProperty]
     private StorePluginState _state;
 
     /// <summary>
-    /// 是否正在下载或安装。
+    /// Whether downloading or installing is in progress.
     /// </summary>
     [ObservableProperty]
     private bool _isBusy;
 
     /// <summary>
-    /// 下载进度（0～100），总大小未知时为 0。
+    /// Download progress (0~100), 0 when the total size is unknown.
     /// </summary>
     [ObservableProperty]
     private double _progress;
 
     /// <summary>
-    /// 下载进度文字，如“42%”“正在校验”。
+    /// Download progress text, such as "42%" and "Verifying".
     /// </summary>
     [ObservableProperty]
     private string _progressText = string.Empty;
 
     /// <summary>
-    /// 创建商店卡片。
+    /// Create store cards.
     /// </summary>
-    /// <param name="plugin">商店插件。</param>
-    /// <param name="source">插件所在的商店源。</param>
-    /// <param name="manager">插件宿主。</param>
-    /// <param name="installFlow">安装流程。</param>
-    /// <param name="images">远程图片服务。</param>
+    /// <param name="plugin">Store plugin. </param>
+    /// <param name="source">The store source where the plug-in is located. </param>
+    /// <param name="manager">Plug-in host. </param>
+    /// <param name="installFlow">Installation process. </param>
+    /// <param name="images">Remote picture service. </param>
     internal StorePluginItemViewModel(StorePlugin plugin, PluginStoreSource source, PluginManager manager,
         PluginInstallFlow installFlow, IRemoteImageService images)
     {
@@ -116,47 +116,47 @@ public sealed partial class StorePluginItemViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 商店插件。
+    /// Store plugin.
     /// </summary>
     public StorePlugin Plugin { get; private set; }
 
     /// <summary>
-    /// 插件所在的商店源。
+    /// The store source where the plugin is located.
     /// </summary>
     public PluginStoreSource Source { get; private set; }
 
     /// <summary>
-    /// 可安装版本：第一个与当前 BetterGI 兼容的版本。
+    /// Installable version: The first version compatible with the current version of BetterGI.
     /// </summary>
     public StorePluginVersion? InstallableVersion { get; private set; }
 
     /// <summary>
-    /// 没有兼容版本时的原因。
+    /// The reason why there is no compatible version.
     /// </summary>
     public string? IncompatibleReason { get; private set; }
 
     /// <summary>
-    /// 封面与图标。
+    /// Cover and icon.
     /// </summary>
     public PluginArtwork Artwork { get; }
 
     /// <summary>
-    /// 插件标识。
+    /// Plugin ID.
     /// </summary>
     public string Id => Plugin.Id;
 
     /// <summary>
-    /// 名称。
+    /// name.
     /// </summary>
     public string Name => Plugin.Name;
 
     /// <summary>
-    /// 一句话说明。
+    /// One sentence explanation.
     /// </summary>
     public string Summary => Plugin.Summary;
 
     /// <summary>
-    /// 作者与版本，如“BetterGI · 1.2.0”。
+    /// Author and version, such as "BetterGI · 1.2.0".
     /// </summary>
     public string SubtitleText
     {
@@ -168,54 +168,54 @@ public sealed partial class StorePluginItemViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 来源标记：内置源为“官方”，自定义源为“第三方”。
+    /// Source tag: built-in sources are "official" and custom sources are "third-party".
     /// </summary>
-    public string TrustText => Source.IsBuiltin ? T("官方") : T("第三方");
+    public string TrustText => Source.IsBuiltin ? T("official") : T("third party");
 
     /// <summary>
-    /// 封面右上角的角标：已安装、可更新；没有时为空。
+    /// The corner mark in the upper right corner of the cover: installed, updatable; empty if not available.
     /// </summary>
     public string CornerText => State switch
     {
-        StorePluginState.Update => T("可更新"),
-        StorePluginState.Installed => T("已安装"),
+        StorePluginState.Update => T("Updatable"),
+        StorePluginState.Installed => T("Installed"),
         _ => string.Empty,
     };
 
     /// <summary>
-    /// 是否显示角标。
+    /// Whether to display the corner mark.
     /// </summary>
     public bool HasCorner => State is StorePluginState.Update or StorePluginState.Installed;
 
     /// <summary>
-    /// 主按钮的文字：“安装”或“更新到 x.y.z”。
+    /// Main button text: "Install" or "Update to x.y.z".
     /// </summary>
     public string ActionText => State == StorePluginState.Update
-        ? F("更新到 {0}", InstallableVersion?.Version)
-        : T("安装");
+        ? F("Updated to {0}", InstallableVersion?.Version)
+        : T("Install");
 
     /// <summary>
-    /// 是否显示主按钮：可安装或可更新、未在进行中，且是主实例。
+    /// Whether to show the main button: installable or updateable, not in progress, and the master instance.
     /// </summary>
     public bool CanInstall => _canManagePackages && !IsBusy && State is StorePluginState.Install or StorePluginState.Update;
 
     /// <summary>
-    /// 是否显示“已安装”文字。
+    /// Whether to display the text "Installed".
     /// </summary>
     public bool IsInstalled => !IsBusy && State == StorePluginState.Installed;
 
     /// <summary>
-    /// 是否显示不兼容原因。
+    /// Whether to display the reason for incompatibility.
     /// </summary>
     public bool IsIncompatible => !IsBusy && State == StorePluginState.Incompatible;
 
     /// <summary>
-    /// 本地已安装的同标识插件，没有时为 null。
+    /// A plug-in with the same identity that has been installed locally, or null if there is no plug-in.
     /// </summary>
     public PluginEntry? InstalledEntry => _manager.Find(Plugin.Id) is { State: not PluginState.Uninstalled } entry ? entry : null;
 
     /// <summary>
-    /// 换成刷新后的索引中的同一插件，重新计算状态和图片。
+    /// Change to the same plugin in the refreshed index and recalculate status and images.
     /// </summary>
     internal void Update(StorePlugin plugin, PluginStoreSource source)
     {
@@ -228,7 +228,7 @@ public sealed partial class StorePluginItemViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 按已安装插件重新计算状态。插件安装、卸载、更新后调用。
+    /// Recalculate status by installed plugins. Called after plug-in installation, uninstallation, and update.
     /// </summary>
     public void Refresh()
     {
@@ -247,7 +247,7 @@ public sealed partial class StorePluginItemViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 安装或更新到可安装版本。
+    /// Install or update to an installable version.
     /// </summary>
     [RelayCommand]
     private async Task InstallAsync()
@@ -259,11 +259,11 @@ public sealed partial class StorePluginItemViewModel : ObservableObject
 
         IsBusy = true;
         Progress = 0;
-        ProgressText = T("准备下载");
+        ProgressText = T("Ready to download");
         _cts = new CancellationTokenSource();
         try
         {
-            // 进度在后台线程报告，切回界面线程更新
+            // The progress is reported in the background thread, and the interface thread is updated when switching back.
             var progress = new Progress<DownloadProgress>(OnProgress);
             await _installFlow.InstallFromStoreAsync(Plugin, version, Source, progress, _cts.Token);
         }
@@ -277,38 +277,38 @@ public sealed partial class StorePluginItemViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 取消进行中的下载。已下载的部分保留，下次继续。
+    /// Cancel a download in progress. The downloaded part is retained and will be continued next time.
     /// </summary>
     [RelayCommand]
     private void Cancel() => _cts?.Cancel();
 
     /// <summary>
-    /// 显示下载进度。
+    /// Show download progress.
     /// </summary>
     private void OnProgress(DownloadProgress progress)
     {
         Progress = progress.Percentage ?? 0;
         ProgressText = progress.State switch
         {
-            DownloadState.Queued => T("排队中"),
-            DownloadState.Verifying => T("正在校验"),
-            DownloadState.Completed => T("正在安装"),
-            _ => progress.Percentage is { } percentage ? $"{percentage:F0}%" : T("下载中"),
+            DownloadState.Queued => T("Queuing"),
+            DownloadState.Verifying => T("Verifying"),
+            DownloadState.Completed => T("Installing"),
+            _ => progress.Percentage is { } percentage ? $"{percentage:F0}%" : T("Downloading"),
         };
     }
 
     /// <summary>
-    /// 状态变化时通知依赖它的属性。
+    /// Notifies dependent properties when the state changes.
     /// </summary>
     partial void OnStateChanged(StorePluginState value) => NotifyActionState();
 
     /// <summary>
-    /// 进行状态变化时通知依赖它的属性。
+    /// Notifies dependent properties when a state change occurs.
     /// </summary>
     partial void OnIsBusyChanged(bool value) => NotifyActionState();
 
     /// <summary>
-    /// 通知按钮、角标相关的属性。
+    /// Properties related to notification buttons and badges.
     /// </summary>
     private void NotifyActionState()
     {
